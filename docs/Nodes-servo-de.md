@@ -464,7 +464,10 @@ Runde des Tasks `srv` einen eigenen Austausch auf dem UART, nach den
 Kanal-Writes und vor dem nächsten Lesevorgang der Abfrage; CONTROL, das
 AUS des Bildschirms und die Aus-Schreibvorgänge laufen zwischen zwei
 Frames, und der Write von CONTROL alle 50ms kommt vor dem nächsten Frame,
-wenn er fällig ist; ein Stapel verzögert ARM und THROTTLE also nie. Jeder Frame wird geprüft, wenn er an der Reihe ist:
+wenn er fällig ist; ein Stapel verzögert ARM und THROTTLE also nie. Ebenso
+der fällige Lesevorgang von STATUS: alle 500ms, alle 50ms, solange ein ARM
+auf ein fehlerfreies STATUS wartet, das es binnen seiner 300ms braucht.
+Jeder Frame wird geprüft, wenn er an der Reihe ist:
 
 | Frame | Beendet den Stapel als |
 | --- | --- |

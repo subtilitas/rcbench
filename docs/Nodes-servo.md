@@ -438,7 +438,9 @@ its own on the UART per turn of the `srv` task, after the channel writes
 and before the poll's next read; CONTROL, the screen's OFF and the
 all-off writes go between two frames, and CONTROL's write every 50ms
 comes before the next frame when it is due, so a batch never delays
-ARM and THROTTLE. Each frame is judged when its turn
+ARM and THROTTLE. So does the STATUS read when due: every 500ms, every
+50ms while an ARM waits for a fault-free STATUS, which it needs inside its
+300ms. Each frame is judged when its turn
 comes:
 
 | Frame | Ends the batch as |

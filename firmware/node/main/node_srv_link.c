@@ -1199,11 +1199,17 @@ static void srv_task(void *arg)
         if (s_pw.waiting && pw_run(2)) {
             continue;
         }
-        if (node_srv_poll_due(&s_poll, NODE_SRV_ROW_CONTROL, now_ms(),
-                              s_out.status_fast)) {
-            /* CONTROL's 50ms before a channel write or a tunnel frame. */
-            node_srv_poll_taken(&s_poll, NODE_SRV_ROW_CONTROL, now_ms());
-            do_control();
+        const node_srv_row_t urgent =
+            node_srv_poll_urgent(&s_poll, now_ms(), s_out.status_fast);
+        if (urgent != NODE_SRV_ROW_NONE) {
+            /* CONTROL's 50ms and STATUS's period (50ms while an ARM waits)
+             * before a channel write or a tunnel frame. */
+            node_srv_poll_taken(&s_poll, urgent, now_ms());
+            if (urgent == NODE_SRV_ROW_CONTROL) {
+                do_control();
+            } else {
+                do_read(urgent);
+            }
             continue;
         }
         if (node_srv_chan_work(now_ms()) || node_srv_tunq_work()) {
