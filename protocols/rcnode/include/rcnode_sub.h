@@ -58,7 +58,7 @@
  * next push repeats them with a larger age_ms.  Before the first answer
  * a slot pushes nothing.
  *
- * RCNODE_OP_SRV_STALL, a CONTROL write of 7 bytes (an rcnode_ctl_t):
+ * RCNODE_OP_SRV_STALL, a CONTROL write of 6 bytes (an rcnode_ctl_t):
  *
  * | Byte | Field |
  * |------|-------|

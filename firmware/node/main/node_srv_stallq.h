@@ -16,6 +16,7 @@
 
 #include <stdbool.h>
 
+#include "node_srv_ask.h"
 #include "node_srv_policy.h"
 #include "rcnode.h"
 
@@ -34,10 +35,12 @@ void node_srv_post_stall(const rcnode_ctl_t *c);
  * @brief From the pump: the SRV_STALL waiting taken, the sense windows
  *        judged, the rule ended with the link.
  * @param p        The policy (`srv`'s own).
+ * @param ask      The ARM card (`srv`'s own): a stall closes it.
  * @param ble_up   The link stands.
  * @param accepted The link took a hold on the node's card (p->card).
+ * @return true when a stall closed an open card.
  */
-void node_srv_stallq_pump(node_srv_pol_t *p, bool ble_up, bool accepted);
+bool node_srv_stallq_pump(node_srv_pol_t *p, nsa_t *ask, bool ble_up, bool accepted);
 
 #ifdef __cplusplus
 }

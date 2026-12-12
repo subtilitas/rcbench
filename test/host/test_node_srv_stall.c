@@ -37,14 +37,16 @@ static uint16_t *sx(node_srv_view_t *v, unsigned k, unsigned r)
     return &page[LINK_SX_E(k % LINK_SX_PER_PAGE, r)];
 }
 
-/** @brief Window @p num with channel @p k at @p ma mA (current samples
- *         when @p cur); every other channel without samples. */
+/** @brief Window @p num on both pages with channel @p k at @p ma mA
+ *         (current samples when @p cur); every other channel without. */
 static void window(node_srv_view_t *v, uint16_t num, unsigned k, int16_t ma, bool cur)
 {
     memset(v->win_a, 0, sizeof v->win_a);
     memset(v->win_b, 0, sizeof v->win_b);
     v->win_a[LINK_SX_WINDOW] = num;
     v->win_a[LINK_SX_FLAGS] = LINK_SX_HAVE;
+    v->win_b[LINK_SX_WINDOW] = num;
+    v->win_b[LINK_SX_FLAGS] = LINK_SX_HAVE;
     *sx(v, k, LINK_SX_E_MEAN_MA) = (uint16_t)ma;
     *sx(v, k, LINK_SX_E_FLAGS) = cur ? LINK_SX_E_CURRENT : 0u;
 }
@@ -82,12 +84,15 @@ TEST_CASE(the_write_round_trips_and_refuses_bit_9_and_its_ranges)
 {
     uint8_t b[RCNODE_CTL_MAX];
     rcnode_ctl_t c = stall(0x01FFu, 32767u, 20u);
-    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 7u);
+    /* Every byte written: a buffer of 0xA5 shows none of it. */
+    memset(b, 0xA5, sizeof b);
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 6u);
+    CHECK_EQ(b[6], 0xA5u);
     rcnode_ctl_t d;
-    CHECK_EQ(rcnode_dec_ctl(b, 7u, &d), RCNODE_OK);
+    CHECK_EQ(rcnode_dec_ctl(b, 6u, &d), RCNODE_OK);
     CHECK_EQ(memcmp(&c, &d, sizeof c), 0);
     c = stall(0x0001u, 1u, 1u);
-    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 7u);
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 6u);
     c = stall(0x0200u, 2000u, 3u);              /* bit 9: no S10 */
     CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 0u);
     c = stall(0x0001u, 0u, 3u);
@@ -99,11 +104,13 @@ TEST_CASE(the_write_round_trips_and_refuses_bit_9_and_its_ranges)
     c = stall(0x0001u, 2000u, 21u);
     CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 0u);
     c = stall(0u, 0u, 0u);                      /* the end: nothing judged */
-    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 7u);
-    const uint8_t raw[7] = { RCNODE_OP_SRV_STALL, 0x00u, 0x02u, 0xD0u, 0x07u, 3u, 0u };
-    CHECK_EQ(rcnode_dec_ctl(raw, 6u, &d), RCNODE_ERR_LEN);
-    const uint8_t bit9[7] = { RCNODE_OP_SRV_STALL, 0x00u, 0x02u, 0xD0u, 0x07u, 3u };
-    CHECK_EQ(rcnode_dec_ctl(bit9, 7u, &d), RCNODE_ERR_RANGE);
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 6u);
+    const uint8_t raw[7] = { RCNODE_OP_SRV_STALL, 0x01u, 0x00u, 0xD0u, 0x07u, 3u, 0u };
+    CHECK_EQ(rcnode_dec_ctl(raw, 5u, &d), RCNODE_ERR_LEN);
+    CHECK_EQ(rcnode_dec_ctl(raw, 7u, &d), RCNODE_ERR_LEN);
+    CHECK_EQ(rcnode_dec_ctl(raw, 6u, &d), RCNODE_OK);
+    const uint8_t bit9[6] = { RCNODE_OP_SRV_STALL, 0x00u, 0x02u, 0xD0u, 0x07u, 3u };
+    CHECK_EQ(rcnode_dec_ctl(bit9, 6u, &d), RCNODE_ERR_RANGE);
 }
 
 TEST_CASE(one_ma_under_the_threshold_never_stops)
@@ -291,6 +298,74 @@ TEST_CASE(the_stop_writes_the_all_off_writes_and_sets_the_event)
     CHECK(o.off);
 }
 
+TEST_CASE(s7_to_s9_count_only_windows_read_anew_from_page_b)
+{
+    nstall_t s;
+    node_srv_view_t v;
+    view(&v);
+    nstall_init(&s);
+    const rcnode_ctl_t c = stall(0x0100u, 2000u, 2u);   /* S9 only */
+    CHECK_EQ(nstall_set(&s, &c, true), RCNODE_SOY_OK);
+    window(&v, 10u, 8u, 2500, true);
+    CHECK_EQ(nstall_take(&s, &v), -1);                   /* B 10: 1 */
+    /* Page A moves on, page B stays at 10: S9's sample is not new. */
+    for (uint16_t a = 11u; a <= 20u; ++a) {
+        v.win_a[LINK_SX_WINDOW] = a;
+        CHECK_EQ(nstall_take(&s, &v), -1);
+    }
+    /* B read anew: the second window in a row. */
+    v.win_b[LINK_SX_WINDOW] = 11u;
+    CHECK_EQ(nstall_take(&s, &v), 8);
+    /* S1 on page A is likewise blind to page B's number. */
+    nstall_init(&s);
+    const rcnode_ctl_t c1 = stall(0x0001u, 2000u, 2u);
+    CHECK_EQ(nstall_set(&s, &c1, true), RCNODE_SOY_OK);
+    window(&v, 30u, 0u, 2500, true);
+    CHECK_EQ(nstall_take(&s, &v), -1);
+    v.win_b[LINK_SX_WINDOW] = 31u;
+    CHECK_EQ(nstall_take(&s, &v), -1);
+    v.win_a[LINK_SX_WINDOW] = 31u;
+    CHECK_EQ(nstall_take(&s, &v), 0);
+}
+
+/** @brief A stall while a card of kind @p accept is open: the card closes,
+ *         and a hold begun before the stall confirms nothing after it. */
+static void stall_with_card(bool accept)
+{
+    node_srv_pol_t p;
+    const uint32_t t = armed(&p, 0u);
+    node_srv_pol_safe(&p);
+    static const uint8_t addr[6] = { 1u, 2u, 3u, 4u, 5u, 6u };
+    nsa_t ask;
+    nsa_init(&ask);
+    if (accept) {
+        nsa_request_accept(&ask, addr, t);
+    } else {
+        nsa_request(&ask, LINK_ARM_ALL, addr, t);
+    }
+    CHECK(ask.open);
+    const uint8_t seq = ask.seq;
+    CHECK(nstall_stop(&p, &ask));
+    CHECK(!ask.open);
+    CHECK_EQ(ask.last, NSA_END_STOP);
+    /* The all-off writes answered, the KEEPALIVE fresh: the old hold. */
+    node_srv_out_t o;
+    node_srv_pol_step(&p, t + 1u, &o);
+    node_srv_pol_off_done(&p, o.off_gen);
+    node_srv_pol_keepalive(&p, t + 2u, false);
+    CHECK(node_srv_ask_confirm(&ask, &p, seq, t + 2u) != NODE_SRV_ARM_OK);
+    CHECK_EQ(p.panel, NODE_SRV_STOPPED);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    /* No card open: a second stop closes nothing. */
+    CHECK(!nstall_stop(&p, &ask));
+}
+
+TEST_CASE(a_stall_closes_an_open_arm_card_and_an_open_accept_card)
+{
+    stall_with_card(false);
+    stall_with_card(true);
+}
+
 static unsigned s_stalls;
 static void rec_ka(bool stop) { (void)stop; }
 static void rec_none(void) {}
@@ -324,6 +399,8 @@ int main(void)
     RUN(a_rule_needs_the_card_and_mask_0_ends_it);
     RUN(the_rule_ends_with_the_link_and_a_new_identity_starts_the_rows_again);
     RUN(the_stop_writes_the_all_off_writes_and_sets_the_event);
+    RUN(s7_to_s9_count_only_windows_read_anew_from_page_b);
+    RUN(a_stall_closes_an_open_arm_card_and_an_open_accept_card);
     RUN(srv_stall_reaches_its_post_and_a_sink_without_it_declines);
     return test_summary("node_srv_stall");
 }

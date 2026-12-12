@@ -39,10 +39,8 @@ static uint16_t get16(const uint8_t *b)
 
 size_t rcnode_sub_ctl_len(uint8_t op)
 {
-    if (op == RCNODE_OP_SRV_STALL) {
-        return 7u;
-    }
-    return (op == RCNODE_OP_SRV_THR || op == RCNODE_OP_SRV_SUB) ? 6u : 0u;
+    return (op == RCNODE_OP_SRV_THR || op == RCNODE_OP_SRV_SUB
+            || op == RCNODE_OP_SRV_STALL) ? 6u : 0u;
 }
 
 bool rcnode_sub_ctl_ok(const rcnode_ctl_t *c)

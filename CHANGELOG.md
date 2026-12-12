@@ -8,7 +8,7 @@ history is in git.
 
 ### Added
 
-- The servo node stops on a stall: SRV_STALL (0x22, 7 bytes: channels,
+- The servo node stops on a stall: SRV_STALL (0x22, 6 bytes: channels,
   threshold 1 to 32767mA, 1 to 20 windows in a row; channels 0 end the
   rule) on a link that took a hold on the node's card. A channel whose
   50ms sense window holds current samples with a mean at the threshold or

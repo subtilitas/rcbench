@@ -305,7 +305,7 @@ SRV_WINREP bis SRV_CMD sind der Kanalstrom und seine Writes
 | SRV_TUN (0x1F) | 6 + 13n, höchstens 240 | der Seitentunnel: bis zu 18 Link-Frames zum IOmcu, ein KEEPALIVE wie SRV_KAT mit denselben Flags und derselben Uhr |
 | SRV_THR (0x20) | 6 | Byte 1: seq; Bytes 2 und 3: THROTTLE 0 bis 10000; Bytes 4 und 5: die Gasausgänge, die es treibt, Bit k S<k+1>. CONTROL THROTTLE, solange jünger als 150ms |
 | SRV_SUB (0x21) | 6 | Byte 1: Slot 0 bis 3; Byte 2: Seite; Byte 3: Offset; Byte 4: Anzahl 1 bis 32, Offset + Anzahl höchstens 32; Byte 5: Periode in Schritten von 50ms, 1 bis 20, 0 beendet den Slot |
-| SRV_STALL (0x22) | 7 | Bytes 1 und 2: die Kanäle, Bit k S<k+1>, 0 beendet die Regel; Bytes 3 und 4: die Schwelle, 1 bis 32767mA; Byte 5: Fenster in Folge, 1 bis 20 |
+| SRV_STALL (0x22) | 6 | Bytes 1 und 2: die Kanäle, Bit k S<k+1>, 0 beendet die Regel; Bytes 3 und 4: die Schwelle, 1 bis 32767mA; Byte 5: Fenster in Folge, 1 bis 20 |
 | SRV_ACCEPT (0x23) | 1 | öffnet die ANNEHMEN-Karte; nur ihr 2s-Halten am Modul nimmt die Verbindung an und beendet ein Halten (Latch); es schaltet nichts scharf |
 | LANG (0x06) | 2 | die Sprache des Bildschirms, über den Knoten-Task |
 
@@ -587,10 +587,10 @@ Fenster geht vor der Prüfung über Funk.
 | ein SRV_STALL mit Kanälen auf einer Verbindung mit einem Halten auf der Karte des Moduls (ARM oder ACCEPT) | die Regel steht, jeder Zähler bei 0; op-Felder TAKEN, why 0 |
 | dasselbe auf einer Verbindung ohne solches Halten | abgelehnt, NO PANEL 1; keine Regel |
 | ein SRV_STALL mit Kanälen 0 | die Regel endet, auch auf einer Verbindung ohne das Halten |
-| ein neues Messfenster: ein Kanal der Regel mit Strommessungen und einem Mittel auf oder über der Schwelle | sein Zähler steigt um 1 |
-| ein neues Messfenster: unter der Schwelle oder ohne Strommessungen | sein Zähler beginnt wieder bei 0 |
-| ein Zähler erreicht die verlangten Fenster | ein Blockierstopp: STOP gehalten, jeder Ausgang aus (die Aus-Schreibvorgänge, auf einer schon gestoppten Verbindung erneut fällig), Ereignis 0x80, op-Felder op 0x22, TAKEN, why der Kanal 1 (S1) bis 9 (S9); die Regel endet |
-| Fenster, die die Abfrage zwischen zwei gelesenen nicht las | zählen nicht und brechen keinen Zähler |
+| ein neues Fenster auf der eigenen Seite des Kanals (S1 bis S6 SENSE_WIN_A, S7 bis S9 SENSE_WIN_B, jede Seite mit eigener Fensternummer): ein Kanal der Regel mit Strommessungen und einem Mittel auf oder über der Schwelle | sein Zähler steigt um 1 |
+| ein neues Fenster auf seiner Seite: unter der Schwelle oder ohne Strommessungen | sein Zähler beginnt wieder bei 0 |
+| ein Zähler erreicht die verlangten Fenster | ein Blockierstopp: STOP gehalten, jeder Ausgang aus (die Aus-Schreibvorgänge, auf einer schon gestoppten Verbindung erneut fällig), Ereignis 0x80, op-Felder op 0x22, TAKEN, why der Kanal 1 (S1) bis 9 (S9); eine offene ARM- oder ANNEHMEN-Karte schließt wie bei jedem STOP; die Regel endet |
+| Fenster, die die Abfrage zwischen zwei gelesenen nicht las, eine Seite erneut mit derselben Nummer gelesen | zählen nicht und brechen keinen Zähler |
 | eine neue IDENTITY | jeder Zähler bei 0 |
 | das Ende der Verbindung | die Regel endet |
 

@@ -487,7 +487,8 @@ static void pump(void)
     }
     node_srv_chan_pump(ble_up, now);
     node_srv_subq_pump(&s_pol, ble_up, s_pol.ble && s_pol.card, now);
-    node_srv_stallq_pump(&s_pol, ble_up, s_pol.ble && s_pol.card);
+    ask_end |= ask_closed(node_srv_stallq_pump(&s_pol, &s_ask, ble_up,
+                                               s_pol.ble && s_pol.card), "stall");
     node_srv_ka_gap_step(&s_ka_gap, now);
     if (console_ka) {
         /* Typed on the node's own USB port: a person at the node. */

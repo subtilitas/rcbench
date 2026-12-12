@@ -107,7 +107,7 @@ void rcnode_srv_ctl_get(const uint8_t *b, rcnode_ctl_t *c);
  *        RCNODE_OP_SRV_STALL (rcnode_sub.c).
  *
  * @param op RCNODE_OP_*.
- * @return 6 for THR and SUB, 7 for STALL; 0 for every other op.
+ * @return 6 for each of the three; 0 for every other op.
  */
 size_t rcnode_sub_ctl_len(uint8_t op);
 
@@ -124,7 +124,7 @@ bool rcnode_sub_ctl_ok(const rcnode_ctl_t *c);
  *        op byte.
  *
  * @param c   The write; another op writes nothing.
- * @param out The destination, 6 or 7 bytes.
+ * @param out The destination, 6 bytes.
  */
 void rcnode_sub_ctl_put(const rcnode_ctl_t *c, uint8_t *out);
 
@@ -132,7 +132,7 @@ void rcnode_sub_ctl_put(const rcnode_ctl_t *c, uint8_t *out);
  * @brief Read RCNODE_OP_SRV_THR's, _SUB's or _STALL's bytes after the
  *        op byte.
  *
- * @param b The 6 or 7 bytes; another op reads nothing.
+ * @param b The 6 bytes; another op reads nothing.
  * @param c Receives the fields; c->op is set.
  */
 void rcnode_sub_ctl_get(const uint8_t *b, rcnode_ctl_t *c);
