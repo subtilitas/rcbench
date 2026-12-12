@@ -81,6 +81,21 @@ bounding box, x by y by z.
 | `rcbench_case.step` | bench enclosure, the owner's Onshape export: assembly `rcbench_case` of 4 solids in 2 levels, 989610 bytes; each solid is valid by OpenCASCADE's check | 172.0 x 109.8 x 37.0 |
 | `rcbench_case_body.step`, `rcbench_case_body.stl` | bench enclosure body without the XT60 connector and its 2 contacts, from `rcbench_case.step`: one valid solid of 122.08cm3 in the export's frame. The STEP is plain AP214 with no assembly levels and the export's grey (sRGB 165, 165, 165), 2137835 bytes, and opens in Fusion 360 and other CAD. The STL is binary for printing, 403830 triangles, 20.2MB, meshed with a chordal deviation of 0.005mm and an angular deflection of 0.1rad (absolute) | 171.3 x 109.2 x 36.8 |
 
+### The bench enclosure's display
+
+The display window of `rcbench_case` is centered on the display board's
+screw holes. The glass of the Waveshare ESP32-P4 7B sits about 0.5mm off
+center to those holes: in CAD it overlaps the case by 0.505mm at the top
+and leaves 0.495mm at the bottom. The case is drawn for that and holds the
+display snugly, without play.
+
+1. Cut off the switch on the display board, best with a sharp side cutter.
+2. Put the side with the ribbon cables into the recess in the rim first.
+3. Press the display in past the switch's place, then press in the rest.
+
+Printed by the owner base down, with a raft and classic supports, at
+0.08mm layers on the fine profile; sanded and painted for a smooth finish.
+
 ## Parts and assemblies (`models/parts/`)
 
 | Files | Content | Box, mm |
