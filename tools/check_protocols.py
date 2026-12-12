@@ -671,9 +671,11 @@ ASSERTED = {
             " && (int)RCNODE_SOY_STOP == (int)NODE_SRV_PW_STOP"
             " && (int)RCNODE_SOY_NO_IOMCU == (int)NODE_SRV_PW_NO_IOMCU"
             " && (int)RCNODE_SOY_OFF_OWED == (int)NODE_SRV_PW_OFF_OWED",
-            "RCNODE_SSRC_OFF == LINK_PA_SRC_OFF && RCNODE_SSRC_PASS == LINK_PA_SRC_PASS"
+            "RCNODE_SSRC_OFF == LINK_PA_SRC_OFF"
+            " && RCNODE_SSRC_PASS == LINK_PA_SRC_PASS"
             " && RCNODE_SSRC_BENCH == LINK_PA_SRC_BENCH",
-            "RCNODE_SMV_MIN == LINK_PW_MV_MIN && RCNODE_SMV_MAX == LINK_PW_MV_MAX",
+            "RCNODE_SMV_MIN == LINK_PW_MV_MIN"
+            " && RCNODE_SMV_MAX == LINK_PW_MV_MAX",
         ),
         # The power node's shunt fits INFO's and SHUNT's 16 bits, the
         # smallest shunt runs at ADCRANGE 1 within the INA228 driver's
