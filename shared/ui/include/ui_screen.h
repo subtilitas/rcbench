@@ -367,6 +367,8 @@ void ui_router_shot_set_idle(bool idle);
 #define UI_NODE_CONFIRM 1u  /**< CONFIRM ON NODE: its card waits, amber */
 #define UI_NODE_ARMED   2u  /**< + NODE, or ARMED NODE alone: it drives */
 #define UI_NODE_LOST    3u  /**< NODE LOST: the latched STOP is its error */
+#define UI_NODE_RAIL    4u  /**< NODE RAIL ON: SAFE, its rail on, amber */
+#define UI_NODE_PORT    5u  /**< NODE PORT ON: SAFE, a port on, amber */
 /** @} */
 /** @brief ui_bench_status_t's prog_port for a held port whose number is
  *         not known. */

@@ -333,6 +333,15 @@ UI_TEXT(BAND_CONFIRM_NODE, 0,
 UI_TEXT(BAND_NODE_LOST, 0,
     "NODE LOST",
     "MODUL WEG")
+UI_TEXT(BAND_NODE_RAIL, 0,
+    "NODE RAIL ON",
+    "MODUL SCHIENE EIN")
+UI_TEXT(BAND_NODE_PORT, 0,
+    "NODE PORT ON",
+    "MODUL PORT EIN")
+UI_TEXT(BH_NODE_POWER, 0,
+    "The bench is SAFE, and the servo node's rail or a port of it is on. The SERVO NODE screen's POWER tab switches it off.",
+    "Der Prüfstand ist SAFE, und die Schiene oder ein Port des Servomoduls ist eingeschaltet. Der POWER-Tab der Seite SERVO NODE schaltet aus.")
 UI_TEXT(BH_NODE_ARMED, 0,
     "The servo node is ARMED: its pass-through and its bound outputs send pulses. Its own screen shows which.",
     "Das Servomodul ist ARMED: sein Pass-Through und seine zugeordneten Ausgänge geben Pulse aus. Sein Bildschirm zeigt welche.")

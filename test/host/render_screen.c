@@ -3411,6 +3411,8 @@ static void band_view(const char *view, ui_bench_status_t *st)
         st->armed_roles = st->armed ? UI_ARMED_MOTOR : 0u;
         st->node = strcmp(view, "band-node-confirm") == 0 ? UI_NODE_CONFIRM
                    : strcmp(view, "band-node-lost") == 0  ? UI_NODE_LOST
+                   : strcmp(view, "band-node-rail") == 0  ? UI_NODE_RAIL
+                   : strcmp(view, "band-node-port") == 0  ? UI_NODE_PORT
                                                           : UI_NODE_ARMED;
         st->stop_latched = st->node == UI_NODE_LOST;
     } else if (strcmp(view, "band-stop") == 0) {

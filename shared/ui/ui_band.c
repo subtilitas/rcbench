@@ -105,7 +105,8 @@ bool ui_band_safe_drives(const ui_bench_status_t *st)
     return st != NULL && !st->armed && !st->stop_latched
            && st->node != UI_NODE_ARMED
            && (st->prog_moving || st->prog_port != 0u
-               || st->node == UI_NODE_CONFIRM);
+               || st->node == UI_NODE_CONFIRM || st->node == UI_NODE_RAIL
+               || st->node == UI_NODE_PORT);
 }
 
 /**
@@ -155,6 +156,12 @@ static const char *chip_label(const ui_bench_status_t *st,
         }
         if (st->node == UI_NODE_CONFIRM) {
             return TR(BAND_CONFIRM_NODE);
+        }
+        if (st->node == UI_NODE_RAIL || st->node == UI_NODE_PORT) {
+            /* SAFE, and the servo node's power on: visible on every
+             * screen. */
+            return st->node == UI_NODE_RAIL ? TR(BAND_NODE_RAIL)
+                                            : TR(BAND_NODE_PORT);
         }
         /* What a SAFE bench still drives: the servo MOVE SERVO moves, or
          * the programming port a programmer holds.  11 cells at most, as
@@ -585,6 +592,12 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
         }
         if (!st->armed && st->node == UI_NODE_CONFIRM) {
             ids[n++] = TX_BH_NODE_CONFIRM;
+            ids[n++] = TX_BH_SAFE;
+            break;
+        }
+        if (!st->armed
+            && (st->node == UI_NODE_RAIL || st->node == UI_NODE_PORT)) {
+            ids[n++] = TX_BH_NODE_POWER;
             ids[n++] = TX_BH_SAFE;
             break;
         }

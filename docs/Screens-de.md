@@ -31,6 +31,7 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | ARMED MODUL | nur die Ausgänge des Servomoduls: ARM NODE, der lokale Prüfstand SAFE |
 | AM MODUL HALTEN (gelb) | noch keine: die Karte des Servomoduls wartet auf ihr 2s Halten |
 | MODUL WEG | statt STOP, wenn der eingerastete STOP ein Fehler des Servomoduls ist |
+| MODUL SCHIENE EIN, MODUL PORT EIN (gelb) | der Prüfstand SAFE und Schiene oder nur ein Port des Servomoduls eingeschaltet |
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und
 rastet wie ein Not-Aus-Taster ein. STOP zeigt dann `GESTOPPT` über

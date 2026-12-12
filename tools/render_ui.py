@@ -1386,6 +1386,9 @@ FIT_ONLY = {
     "band-node-only":    (None, "overview", "dark"),
     "band-node-confirm": (None, "overview", "dark"),
     "band-node-lost":    (None, "overview", "dark"),
+    # SAFE with the node's rail on, and with a port on alone.
+    "band-node-rail":    (None, "overview", "dark"),
+    "band-node-port":    (None, "overview", "dark"),
     "band-safe-any":    (None, "overview", "dark"),
     # The servo chip's box for an id set by NEW ID, for one picked and for
     # one typed.

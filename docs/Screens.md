@@ -29,6 +29,7 @@ The arm chip identifies the outputs enabled by switching to ARMED:
 | ARMED NODE | the servo node's outputs alone: ARM NODE, the local bench SAFE |
 | CONFIRM ON NODE (amber) | none yet: the servo node's card waits for its 2s hold |
 | NODE LOST | in place of STOP, when the latched STOP is an error of the servo node |
+| NODE RAIL ON, NODE PORT ON (amber) | the bench SAFE and the servo node's rail, or a port of it alone, on |
 
 STOP works on every screen. It switches to SAFE and latches, as an emergency
 stop button does: STOP then reads `STOPPED` over `HOLD 2s TO RESET` in a
