@@ -166,6 +166,12 @@ history is in git.
   `test/host/video_rauto.c`. The host renderers keep their
   `RCBENCH_VIDEO_*` inputs, which those tools use. The tool tests install
   no numpy.
+- `hardware/mechanical/models/parts/extra_2m.step`: the canopy is a
+  removable hatch (frame cut from the top skin, plywood doubler, 2 steel
+  dowels at the front, a spring latch at the rear, rails, a dowel socket
+  and a latch keeper) and the cowl is held by 3 M3 button head screws
+  with washers in T-nuts on a plywood ring on the firewall; 341 solids
+  instead of 315. Renders `renders/parts/extra_2m_*.png` redrawn.
 - The angle node's home hides ZERO and SETUP. On the round 1.85 a tap
   anywhere shows them; on the C6-1.47 a 5s hold does, with a bar of its
   progress, and a release before 5s cancels it. The touch that shows them
