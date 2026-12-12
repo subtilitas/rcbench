@@ -715,14 +715,15 @@ Der Task `blec` sendet die Writes (`shared/ui/srv_tun.c`):
 | Aufträge | einer zur Zeit, 1 bis 144 Link-Frames, gesendet als SRV_TUN-Writes zu 18 Frames (ab einer ATT-MTU von 246; bei kleinerer MTU (MTU - 12) / 13); der nächste Write wartet auf die Antwort des vorigen |
 | wann ein Write geht | nur im Platz des KEEPALIVE: der Control-Task lief in den letzten 100ms, der Strom läuft, ein KEEPALIVE ist fällig; Flags und Uhr werden bei diesem Senden eingetragen |
 | Antwort | `RCNODE_T_SRV_TANS` mit dem Tag des Writes (1 bis 255, nie 0); eine mit anderem Tag ist verspätet und wird verworfen; zusammengesetzt aus 40-Byte-Ereignissen, 243 Bytes in 7 |
-| keine Antwort | 1000ms nach dem bestätigten Write: TIMEOUT; 999ms ist rechtzeitig |
+| keine Antwort | 1000ms nach dem bestätigten Write: TIMEOUT; 999ms ist rechtzeitig, eine Antwort bei 1000ms ist ebenfalls TIMEOUT |
 | ein Write, den kein KEEPALIVE nimmt | 1000ms, nachdem er fällig wurde: NOT SENT, wenn nichts vom Auftrag ging, sonst TIMEOUT |
-| BUSY 4 | derselbe Write beim nächsten KEEPALIVE noch einmal, solange sein erstes BUSY jünger als 1000ms ist; dann BUSY |
+| BUSY 4 | derselbe Write beim nächsten KEEPALIVE noch einmal, solange sein erstes BUSY jünger als 1000ms ist; bei 1000ms BUSY, und danach geht kein weiterer Versuch |
 | DONE mit weniger Antworten als Frames | die letzte Antwort ist ein NACK: der Auftrag endet DONE |
 | REFUSED, NO ANSWER, DROPPED, CLOSED | der Auftrag endet mit den Antworten davor; nichts wird erneut gesendet, ein Write mit DROPPED also nie wiederholt (er kann angekommen sein) |
 | ein STOP des Panels (gehalten, Berührung tot, ein offener STOP) | ein noch nicht gesendeter Write geht nicht: NOT SENT, oder DROPPED, wenn ein Teil des Auftrags ging; ein Auftrag während des Stopps endet NOT SENT; ein laufender Write wartet auf die Antwort des Moduls |
 | Ende der Verbindung | LINK END, wenn ein Write des Auftrags ging, sonst NOT SENT |
-| das Modul lehnt die Op SRV_TUN ab | NONE; auf dieser Verbindung geht kein SRV_TUN mehr |
+| das Modul lehnt die Op SRV_TUN ab (ein ATT-Fehler, 0x101 bis 0x1FF) | NONE; auf dieser Verbindung geht kein SRV_TUN mehr |
+| der eigene Bluetooth-Stack des Panels sendet einen Write nicht (kein Puffer, belegt) | der Write geht beim nächsten KEEPALIVE noch einmal, binnen der 1000ms, die er fällig ist |
 
 `rio` hält einen `link_host_t` über einen Batch-Port (`link_batch_port()`,
 `shared/link/link_port.c`): ein Write oder Read von bis zu 32 Registern
@@ -746,7 +747,12 @@ ist veraltet. Reads brauchen eine Verbindung, die das Modul mit einem
 Halten auf seiner Karte angenommen hat: bis dahin endet jeder Durchlauf
 CLOSED. Anfragen von bis zu 4 Reads oder Writes warten höchstens zu
 viert, Sitzungen vor Reads des Abbilds; ihr Ergebnis geht an einen
-Callback auf `rio`.
+Callback auf `rio`. Eine Anfrage, deren Modus oder Registerfenster außerhalb
+des Bereichs liegt, wird schon beim Anfragen abgelehnt, also erreicht jede
+angenommene Anfrage ihren Callback. `rio` wartet auf einen Auftrag so lange,
+wie diese Grenzen bei der MTU der Verbindung dauern können, 7000ms je Write
+(`srv_tun_job_ms_max()`), und 1000ms mehr; ein Auftrag, von dem kein Write
+in die MTU passt, wird nicht gesendet.
 
 Nicht gemessen: die Zeit eines Auftrags über Funk und ob die
 ausgehandelte MTU 18 Frames trägt.

@@ -82,8 +82,9 @@ uint16_t srv_tun_writes_for(uint16_t n, uint16_t mtu)
 }
 
 uint16_t srv_tun_build(srv_tun_t *t, uint8_t ka, uint16_t ka_ms,
-                       uint16_t mtu)
+                       uint16_t mtu, uint32_t now_ms)
 {
+    srv_tun_tick(t, now_ms);   /* no write after its deadline */
     if (!srv_tun_due(t)) {
         return 0u;
     }
@@ -121,6 +122,7 @@ void srv_tun_sent(srv_tun_t *t, uint32_t now_ms)
         return;
     }
     t->state = SRV_TUN_WRITING;
+    t->went_before = t->went;
     t->went = true;
     ++t->writes;
 }
@@ -140,9 +142,18 @@ void srv_tun_written(srv_tun_t *t, bool ok, uint16_t status,
         finish(t, SRV_TUN_TIMEOUT);
     } else if (status == BLEU_STATUS_LOST) {
         finish(t, SRV_TUN_LINK_END);
-    } else {
+    } else if (status > SRV_TUN_ATT_BASE && status < SRV_TUN_ATT_END) {
+        /* The node answered the write with an ATT error: it has no
+         * tunnel. */
         t->none = true;
         finish(t, SRV_TUN_NONE);
+    } else {
+        /* The panel's own stack did not send it (no buffer, busy): the
+         * node never saw it.  It goes again at the next KEEPALIVE, within
+         * the 1000ms the write has been due. */
+        ++t->resends;
+        t->went = t->went_before;
+        t->state = SRV_TUN_DUE;
     }
 }
 
@@ -201,6 +212,13 @@ bool srv_tun_feed(srv_tun_t *t, const uint8_t *pkt, size_t len,
         ++t->late;
         return true;
     }
+    if (t->state == SRV_TUN_WAITING
+        && (uint32_t)(now_ms - t->acked_ms) >= SRV_TUN_ANSWER_MS) {
+        /* At 1000ms or later: the timeout, whichever came first. */
+        ++t->late;
+        finish(t, SRV_TUN_TIMEOUT);
+        return true;
+    }
     if (a.n > t->chunk || (a.status == RCNODE_TUN_BUSY && a.n != 0u)) {
         ++t->bad;
         return true;
@@ -218,6 +236,10 @@ void srv_tun_tick(srv_tun_t *t, uint32_t now_ms)
     if (t->state == SRV_TUN_WAITING
         && (uint32_t)(now_ms - t->acked_ms) >= SRV_TUN_ANSWER_MS) {
         finish(t, SRV_TUN_TIMEOUT);
+    } else if (t->state == SRV_TUN_DUE && t->busy_any
+               && (uint32_t)(now_ms - t->busy_ms) >= SRV_TUN_BUSY_MS) {
+        /* BUSY for 1000ms: no retry after it. */
+        finish(t, SRV_TUN_BUSY);
     } else if (t->state == SRV_TUN_DUE
                && (uint32_t)(now_ms - t->due_ms) >= SRV_TUN_ANSWER_MS) {
         /* No KEEPALIVE went for 1000ms: the panel did not pass or the
@@ -259,6 +281,15 @@ srv_tun_job_t *srv_tun_take(srv_tun_t *t)
     srv_tun_job_t *j = t->ended;
     t->ended = NULL;
     return j;
+}
+
+uint32_t srv_tun_job_ms_max(uint16_t n, uint16_t mtu)
+{
+    const uint32_t writes = srv_tun_writes_for(n, mtu);
+    /* A write: 1000ms due, 1000ms to its acknowledgement, 1000ms to its
+     * answer; BUSY adds 1000ms of retries and one last write. */
+    return writes * (3u * SRV_TUN_ANSWER_MS + SRV_TUN_BUSY_MS
+                     + 3u * SRV_TUN_ANSWER_MS);
 }
 
 bool srv_tun_usable(const srv_tun_t *t)

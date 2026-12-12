@@ -41,7 +41,7 @@ static rcnode_tun_t send_ack(uint8_t ka, uint16_t mtu)
 {
     rcnode_tun_t w;
     memset(&w, 0, sizeof w);
-    const uint16_t len = srv_tun_build(&g_t, ka, (uint16_t)g_now, mtu);
+    const uint16_t len = srv_tun_build(&g_t, ka, (uint16_t)g_now, mtu, g_now);
     CHECK(len > 0u);
     CHECK_EQ(rcnode_dec_tun(g_t.wire, len, &w), RCNODE_OK);
     srv_tun_sent(&g_t, g_now);
@@ -99,10 +99,21 @@ TEST_CASE(a_write_answered_at_999ms_is_taken_at_1000ms_times_out)
     srv_tun_tick(&g_t, g_now);
     CHECK(srv_tun_take(&g_t) == &g_job);
     CHECK_EQ(g_job.status, SRV_TUN_TIMEOUT);
-    /* Its answer after that is late and dropped. */
+    /* An answer at 1000ms that comes before the tick: TIMEOUT too. */
+    CHECK(srv_tun_take(&g_t) == NULL);
+    job(1u);
+    CHECK(srv_tun_put(&g_t, &g_job, g_now));
+    const uint8_t t4 = send_ack(0u, 247u).tag;
+    g_now += 1000u;
+    CHECK(answer(t4, 1u, RCNODE_TUN_DONE));
+    CHECK(srv_tun_take(&g_t) == &g_job);
+    CHECK_EQ(g_job.status, SRV_TUN_TIMEOUT);
+    CHECK_EQ(g_job.got, 0u);
+    /* An answer after a timeout is late and dropped. */
+    const uint32_t late = g_t.late;
     CHECK(answer(2u, 1u, RCNODE_TUN_DONE));
-    CHECK_EQ(g_t.late, 1u);
-    CHECK_EQ(g_t.ends[SRV_TUN_TIMEOUT], 1u);
+    CHECK_EQ(g_t.late, late + 1u);
+    CHECK_EQ(g_t.ends[SRV_TUN_TIMEOUT], 2u);
 }
 
 TEST_CASE(the_clock_wraps_inside_the_answer_limit)
@@ -162,12 +173,26 @@ TEST_CASE(busy_goes_again_while_its_first_is_under_1000ms)
     CHECK(answer(tag, 0u, RCNODE_TUN_BUSY));
     CHECK(srv_tun_due(&g_t));
     CHECK_EQ(g_t.busies, 2u);
+    /* At 1000ms no retry goes, even before a tick: the job ends BUSY. */
     g_now = first + 1000u;
-    (void)send_ack(0u, 247u);
-    CHECK(answer(tag, 0u, RCNODE_TUN_BUSY));
+    const uint32_t writes = g_t.writes;
+    CHECK_EQ(srv_tun_build(&g_t, 0u, 1u, 247u, g_now), 0u);
+    CHECK_EQ(g_t.writes, writes);
     CHECK(srv_tun_take(&g_t) == &g_job);
     CHECK_EQ(g_job.status, SRV_TUN_BUSY);
     CHECK_EQ(g_job.got, 0u);
+    /* The same by the tick alone. */
+    job(1u);
+    CHECK(srv_tun_put(&g_t, &g_job, g_now));
+    const uint8_t t3 = send_ack(0u, 247u).tag;
+    CHECK(answer(t3, 0u, RCNODE_TUN_BUSY));
+    g_now += 999u;
+    srv_tun_tick(&g_t, g_now);
+    CHECK(srv_tun_due(&g_t));
+    g_now += 1u;
+    srv_tun_tick(&g_t, g_now);
+    CHECK(srv_tun_take(&g_t) == &g_job);
+    CHECK_EQ(g_job.status, SRV_TUN_BUSY);
 
     /* A BUSY then the batch: answered, the BUSY clock reset. */
     job(1u);
@@ -198,7 +223,7 @@ TEST_CASE(dropped_is_never_sent_again)
     CHECK_EQ(g_job.status, SRV_TUN_DROPPED);
     CHECK_EQ(g_job.got, 18u);
     CHECK(!srv_tun_due(&g_t));
-    CHECK_EQ(srv_tun_build(&g_t, 0u, 1u, 247u), 0u);
+    CHECK_EQ(srv_tun_build(&g_t, 0u, 1u, 247u, g_now), 0u);
     CHECK_EQ(g_t.writes, 2u);
 
     /* DROPPED after 3 frames ran: their answers kept. */
@@ -252,6 +277,10 @@ TEST_CASE(a_job_of_138_frames_is_7_writes_of_18_and_one_of_12)
     CHECK_EQ(srv_tun_writes_for(138u, 247u), 8u);
     CHECK_EQ(srv_tun_writes_for(138u, 100u), 23u);   /* 6 a write */
     CHECK_EQ(srv_tun_writes_for(138u, 0u), 0u);
+    /* The longest a job can take: 7000ms a write. */
+    CHECK_EQ(srv_tun_job_ms_max(144u, 247u), 8u * 7000u);
+    CHECK_EQ(srv_tun_job_ms_max(144u, 64u), 36u * 7000u);  /* 4 a write */
+    CHECK_EQ(srv_tun_job_ms_max(1u, 23u), 0u);
     CHECK(srv_tun_put(&g_t, &g_job, g_now));
     unsigned writes = 0u;
     uint16_t sizes[8] = { 0 };
@@ -273,7 +302,7 @@ TEST_CASE(a_job_of_138_frames_is_7_writes_of_18_and_one_of_12)
     /* At an MTU of 23 no frame fits: nothing goes. */
     job(1u);
     CHECK(srv_tun_put(&g_t, &g_job, g_now));
-    CHECK_EQ(srv_tun_build(&g_t, 0u, 1u, 23u), 0u);
+    CHECK_EQ(srv_tun_build(&g_t, 0u, 1u, 23u, g_now), 0u);
     CHECK(srv_tun_take(&g_t) == &g_job);
     CHECK_EQ(g_job.status, SRV_TUN_NOT_SENT);
 }
@@ -357,12 +386,52 @@ TEST_CASE(the_link_end_and_failed_writes)
         fresh();
         job(1u);
         CHECK(srv_tun_put(&g_t, &g_job, g_now));
-        CHECK(srv_tun_build(&g_t, 0u, 1u, 247u) > 0u);
+        CHECK(srv_tun_build(&g_t, 0u, 1u, 247u, g_now) > 0u);
         srv_tun_sent(&g_t, g_now);
         srv_tun_written(&g_t, false, k[i].st, g_now);
         CHECK(srv_tun_take(&g_t) == &g_job);
         CHECK_EQ(g_job.status, k[i].want);
     }
+    /* The panel's own stack did not send it: due again, the tunnel stays,
+     * and the 1000ms the write has been due still hold. */
+    static const uint16_t local[] = { 6u, BLEU_STATUS_NOMEM, BLEU_STATUS_BUSY,
+                                      0x100u, 0x200u };
+    for (size_t i = 0u; i < sizeof local / sizeof local[0]; ++i) {
+        fresh();
+        job(1u);
+        CHECK(srv_tun_put(&g_t, &g_job, g_now));
+        CHECK(srv_tun_build(&g_t, 0u, 1u, 247u, g_now) > 0u);
+        srv_tun_sent(&g_t, g_now);
+        srv_tun_written(&g_t, false, local[i], g_now);
+        CHECK(srv_tun_due(&g_t));
+        CHECK(srv_tun_usable(&g_t));
+        CHECK_EQ(g_t.resends, 1u);
+        g_now += 999u;
+        CHECK(srv_tun_build(&g_t, 0u, 1u, 247u, g_now) > 0u);
+        g_now += 1u;
+        CHECK_EQ(srv_tun_build(&g_t, 0u, 1u, 247u, g_now), 0u);
+        CHECK(srv_tun_take(&g_t) == &g_job);
+        CHECK_EQ(g_job.status, SRV_TUN_NOT_SENT);   /* nothing went */
+    }
+    /* The ATT errors' edges: 0x101 and 0x1FF are the node's. */
+    static const uint16_t att[] = { 0x101u, 0x1FFu };
+    for (size_t i = 0u; i < 2u; ++i) {
+        fresh();
+        job(1u);
+        CHECK(srv_tun_put(&g_t, &g_job, g_now));
+        CHECK(srv_tun_build(&g_t, 0u, 1u, 247u, g_now) > 0u);
+        srv_tun_sent(&g_t, g_now);
+        srv_tun_written(&g_t, false, att[i], g_now);
+        CHECK(srv_tun_take(&g_t) == &g_job);
+        CHECK_EQ(g_job.status, SRV_TUN_NONE);
+    }
+    fresh();
+    job(1u);
+    CHECK(srv_tun_put(&g_t, &g_job, g_now));
+    CHECK(srv_tun_build(&g_t, 0u, 1u, 247u, g_now) > 0u);
+    srv_tun_sent(&g_t, g_now);
+    srv_tun_written(&g_t, false, 0x113u, g_now);
+    CHECK(srv_tun_take(&g_t) == &g_job);
     /* Refused: no SRV_TUN on this link, again on the next. */
     CHECK(!srv_tun_usable(&g_t));
     job(1u);

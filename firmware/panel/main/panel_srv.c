@@ -88,6 +88,7 @@ static atomic_int    s_job_st;   /**< JOB_* */
 static TaskHandle_t  s_waiter;   /**< the task waiting for s_job */
 static atomic_bool   s_tun_up;   /**< the tunnel stands, published */
 static atomic_uint   s_tun_gen;  /**< its generation, published */
+static atomic_uint   s_mtu;      /**< the link's ATT MTU, published */
 static uint32_t      s_rio_seen; /**< rio's errors the alert named */
 
 /**
@@ -265,6 +266,7 @@ void panel_srv_blec_publish(uint32_t now)
         atomic_fetch_add(&s_tun_gen, 1u);
     }
     atomic_store(&s_tun_up, up);
+    atomic_store(&s_mtu, s_ctl.b.mtu);
     taskENTER_CRITICAL(&s_mux);
     s_pub = s_pub_next;
     taskEXIT_CRITICAL(&s_mux);
@@ -360,9 +362,9 @@ bool panel_srv_tun_up(uint32_t *gen)
     return atomic_load(&s_tun_up);
 }
 
-/** @brief The longest `rio` waits for a job's end, ms: past every limit of
- *         srv_tun.h for 8 writes, each its 1000ms write and 1000ms answer. */
-#define TUN_GUARD_MS 20000u
+/** @brief What `rio` waits past srv_tun_job_ms_max() before it gives a job
+ *         up, ms: `blec`'s polls. */
+#define TUN_GUARD_SLACK_MS 1000u
 
 uint8_t panel_srv_tun_run(const rcnode_tun_frame_t *f, uint16_t n,
                           rcnode_tun_frame_t *ans, uint16_t *got)
@@ -372,6 +374,13 @@ uint8_t panel_srv_tun_run(const rcnode_tun_frame_t *f, uint16_t n,
         || n > SRV_TUN_JOB_MAX) {
         return SRV_TUN_NOT_SENT;
     }
+    /* As long as srv_tun.h's limits can take at the link's MTU; a job no
+     * write of which fits is not sent. */
+    const uint32_t most = srv_tun_job_ms_max(n, (uint16_t)atomic_load(&s_mtu));
+    if (most == 0u) {
+        return SRV_TUN_NOT_SENT;
+    }
+    const uint32_t guard = most + TUN_GUARD_SLACK_MS;
     int st = JOB_DONE;
     /* A job given up on that ended since: its slot is free again. */
     (void)atomic_compare_exchange_strong(&s_job_st, &st, JOB_FREE);
@@ -385,8 +394,8 @@ uint8_t panel_srv_tun_run(const rcnode_tun_frame_t *f, uint16_t n,
     atomic_store(&s_job_st, JOB_POSTED);
     const uint32_t t0 = now_ms();
     while (atomic_load(&s_job_st) != JOB_DONE) {
-        if (now_ms() - t0 >= TUN_GUARD_MS) {
-            ESP_LOGE(TAG, "tunnel job not ended in %ums", (unsigned)TUN_GUARD_MS);
+        if (now_ms() - t0 >= guard) {
+            ESP_LOGE(TAG, "tunnel job not ended in %ums", (unsigned)guard);
             return SRV_TUN_TIMEOUT;
         }
         (void)ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
