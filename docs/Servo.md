@@ -2771,6 +2771,11 @@ hold each port's source, current, voltage and its button.
 | ALL PORTS OFF | press | all 9 ports off, every port ON queued or owed dropped; the rail stays |
 | `HOLD 2s: ACTIVE PORTS ON` | 2s hold | every active port with a switch, without a BEC, that is off |
 
+A written set point stays on the keys until the node reads it back, so
+quick steps add up. The keys show the node's value again after 1500ms
+without the read-back, on a refused SRV_SETMV, on any OFF or SAFE, on a STOP,
+and when the link ends. Steps stay within 0.80V to 8.40V.
+
 ![POWER, a raise waiting for its hold](img/snode-raise.png)
 
 A port without a switch reads NO SWITCH, one with its own source BEC; a tap

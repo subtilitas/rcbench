@@ -40,6 +40,9 @@ extern "C" {
 #define SRVN_CRIT_MA 4000
 /** @brief A set point step of the keys, mV. */
 #define SRVN_MV_STEP 100u
+/** @brief A written set point stands over the node's read-back this long
+ *         at most, ms. */
+#define SRVN_MV_PEND_MS 1500u
 
 /** @brief The rail as the screen shows it. */
 typedef enum {

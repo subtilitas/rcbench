@@ -413,7 +413,7 @@ offen. Jedes AUS geht ohne das Tor.
 | SRV_SOURCE PASS-THROUGH oder BENCH | das Tor, SAFE | der Grund des Tors; ARMED 5: Modul oder IOmcu ARMED | wie SOURCE OFF |
 | SRV_PEAKS 0x01 | immer | | keiner: der Bildschirm des Moduls setzt seine Spitzen zurück |
 | SRV_PEAKS 0x02 | das Tor, PASS | der Grund des Tors; NO PASS 8 | PASS_STAT RESET 1 |
-| SRV_CMD | das Tor; CHAN_CFG und CHAN_CFG_HI gelesen; ein CMD jünger als 150ms, wenn es an der Reihe ist | der Grund des Tors; NO BENCH 9: kein Kanal davon ist SOURCE BENCH mit einem gebundenen Slot, der kein Gas ist; STALE 10 | CHANNELS oder CHANNELS_HI, der erste Kanal des Slots, ein Write je Folge benachbarter Register |
+| SRV_CMD | das Tor; CHAN_CFG und CHAN_CFG_HI gelesen; ein CMD jünger als 150ms, wenn es an der Reihe ist | der Grund des Tors; NO BENCH 9: kein Kanal davon ist SOURCE BENCH mit einem gebundenen Slot, der kein Gas ist; STALE 10 | CHANNELS oder CHANNELS_HI, der erste Kanal des Slots, ein Link-Frame für bis zu 4 benachbarte Register |
 
 Die Gründe des Tors: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. Der IOmcu
 nimmt SOURCE nur im Zustand SAFE: ein SOURCE OFF im Zustand ARMED erreicht
@@ -425,8 +425,11 @@ höchstens alle 20ms an den IOmcu. Ein ganz angenommenes CMD zählt nicht in
 op_seq. Der IOmcu nimmt die 9 Register von SOURCE in mehr als einem
 Link-Frame: ein SOURCE, das mit NACK oder ohne Antwort endet, kann zum Teil
 stehen, also wartet das nächste SOURCE, bis PASS wieder gelesen ist, und
-baut auf dem auf, was der IOmcu hält. Ein nicht geschriebenes CMD lässt das letzte Kommando des IOmcu
-stehen. Die Writes weichen CONTROL, dem AUS des Bildschirms und den
+baut auf dem auf, was der IOmcu hält. Das Alter eines CMD wird vor jedem
+seiner Link-Frames neu geprüft, und nach 150ms geht kein Frame erneut: ein
+CMD, das unterwegs 150ms alt wird, sendet keinen weiteren Frame, behält die
+schon angenommenen und endet als REFUSED, STALE 10. Ein nicht
+geschriebenes CMD lässt das letzte Kommando des IOmcu stehen. Die Writes weichen CONTROL, dem AUS des Bildschirms und den
 Aus-Schreibvorgängen wie die Lesevorgänge der Abfrage.
 
 Raten, aus den Paketgrößen berechnet: 124 Bytes x 20/s = 2.480B/s,
@@ -490,7 +493,7 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) | 2s Halten von KNOTEN SCHARF, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gehaltenen oder offenen STOP; öffnet die ARM-Karte des Knotens | nach STOP, SAFE und dem fälligen KEEPALIVE |
 | SRV_SAFE | Tippen auf KNOTEN SICHER | nach einem offenen STOP, vor dem KEEPALIVE |
 | SRV_POWER AUS, SRV_SOURCE OFF | ein Tippen der SERVO-NODE-Bildschirme: die Schiene, ein Port, die Quelle eines Kanals | nach SAFE, vor dem KEEPALIVE; erneut fällig, wenn der Write ohne Antwort abläuft, nicht wenn das Modul ihn ablehnt |
-| SRV_WINREP | einmal je Verbindung nach INFO, mit 1 Schritt (20 Pakete je Sekunde), solange SERVO NODE oben ist, sonst 2 (10); erneut bei jedem Wechsel | nach ARM |
+| SRV_WINREP | einmal je Verbindung nach INFO, mit 1 Schritt (20 Pakete je Sekunde), solange SERVO NODE oben ist, sonst 2 (10), und bei jeder Änderung der Rate; einer ohne Antwort geht erneut, einer, den das Modul ablehnt, nicht | nach ARM |
 | SRV_PWREP | einmal je Verbindung, beim ersten Öffnen von SERVO NODE; das Schienenpaket kommt dann alle 100ms bis zum Ende der Verbindung | nach WINREP |
 | SRV_KAT statt SRV_KA | ab dem WINREP, das das Servomodul annahm | alle 50ms, wie SRV_KA |
 | SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | die SERVO-NODE-Bildschirme: ein EIN nach ihrem 2s-Halten, ein CMD höchstens alle 50ms und nie älter als 150ms | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |

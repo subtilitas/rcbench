@@ -46,6 +46,19 @@ uint8_t node_srv_link_write(uint8_t page, uint8_t off, uint8_t n,
                             const uint16_t *regs, uint8_t *why);
 
 /**
+ * @brief node_srv_link_write() whose frame is not sent again after
+ *        @p until_ms: a CMD's deadline.  An answer to a frame already
+ *        sent still counts.
+ * @param page The page.  @param off The first register.
+ * @param n The count.  @param regs The values.
+ * @param why Receives the NACK's code with RCNODE_SOR_NACK.
+ * @param until_ms The last ms a retry may go, on the node's clock.
+ * @return RCNODE_SOR_TAKEN, _NACK or _NO_ANSWER.
+ */
+uint8_t node_srv_link_write_until(uint8_t page, uint8_t off, uint8_t n,
+                                  const uint16_t *regs, uint8_t *why, uint32_t until_ms);
+
+/**
  * @brief The view as `srv` holds it: read without the lock, `srv` being
  *        its only writer.
  * @return The view.

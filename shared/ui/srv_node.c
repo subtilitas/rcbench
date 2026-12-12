@@ -46,6 +46,19 @@ static bool fresh(const srv_node_t *c, uint32_t now_ms)
 }
 
 /**
+ * @brief Whether the stream lets an ARM go: no stream on this link, or
+ *        its last RCNODE_T_SRV_WIN younger than SRV_WIN_STALE_MS.  Asked
+ *        when ARM is asked for and again when it would go.
+ * @param c      The controller.
+ * @param now_ms The clock.
+ * @return true when it does.
+ */
+static bool stream_lets_arm(const srv_node_t *c, uint32_t now_ms)
+{
+    return c->win_st != SRV_WINS_ON || srv_win_fresh(&c->wm, now_ms);
+}
+
+/**
  * @brief The node no longer reads: a live one counts an error, once.
  * @param c The controller.
  */
@@ -362,7 +375,9 @@ void srv_node_event(srv_node_t *c, const bleu_evt_t *e, uint32_t now_ms)
  *        owed again, one the node refused is not; an ON, SETMV, PEAKS or
  *        CMD is not.  A refused LANG gets no more on
  *        this link; a refused WINREP is a node without the stream, a
- *        timed-out one goes again.
+ *        timed-out one goes again.  A rate change on a running stream
+ *        counts as sent once the node acknowledged it or refused it; one
+ *        that timed out goes again.
  * @param c The controller.
  */
 static void follow_write(srv_node_t *c)
@@ -375,16 +390,23 @@ static void follow_write(srv_node_t *c)
         if (c->wr_op == RCNODE_OP_LANG) {
             c->lang_sent = true;
             c->lang_was = c->lang_wr;
-        } else if (c->wr_op == RCNODE_OP_SRV_WINREP && c->win_st == SRV_WINS_SENT) {
-            c->win_st = SRV_WINS_ON;
+        } else if (c->wr_op == RCNODE_OP_SRV_WINREP) {
+            if (c->win_st == SRV_WINS_SENT) {
+                c->win_st = SRV_WINS_ON;
+            }
+            if (c->win_st == SRV_WINS_ON) {
+                c->win_sent = (uint8_t)c->wr_what;
+            }
         } else if (c->wr_op == RCNODE_OP_SRV_PWREP && c->pw_st == SRV_WINS_SENT) {
             c->pw_st = SRV_WINS_ON;
         }
     } else {
-        /* A refused WINREP or PWREP is an older node's answer, not a
+        /* A refused first WINREP or PWREP is an older node's answer, not a
          * failure. */
-        const bool probe = (c->wr_op == RCNODE_OP_SRV_WINREP
-                            || c->wr_op == RCNODE_OP_SRV_PWREP)
+        const bool probe = ((c->wr_op == RCNODE_OP_SRV_WINREP
+                             && c->win_st == SRV_WINS_SENT)
+                            || (c->wr_op == RCNODE_OP_SRV_PWREP
+                                && c->pw_st == SRV_WINS_SENT))
                            && c->b.wr_status != BLEU_STATUS_TIMEOUT
                            && c->b.wr_status != BLEU_STATUS_LOST;
         c->wr_failed += probe ? 0u : 1u;
@@ -412,6 +434,12 @@ static void follow_write(srv_node_t *c)
         } else if (c->wr_op == RCNODE_OP_SRV_PWREP && c->pw_st == SRV_WINS_SENT) {
             c->pw_st = c->b.wr_status == BLEU_STATUS_TIMEOUT ? SRV_WINS_OWED
                                                               : SRV_WINS_NONE;
+        } else if (c->wr_op == RCNODE_OP_SRV_WINREP && c->win_st == SRV_WINS_ON
+                   && c->b.wr_status != BLEU_STATUS_TIMEOUT
+                   && c->b.wr_status != BLEU_STATUS_LOST) {
+            /* A rate change the streaming node refuses goes no more; one
+             * that timed out leaves win_sent as it was: owed again. */
+            c->win_sent = (uint8_t)c->wr_what;
         } else if (c->wr_op == RCNODE_OP_LANG
                    && c->b.wr_status != BLEU_STATUS_LOST) {
             c->lang_none = true;
@@ -534,7 +562,7 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
             c->win_st = SRV_WINS_SENT;
             srv_win_expect(&c->wm, now_ms);
         }
-        c->win_sent = c->win_steps;
+        c->wr_what = w.win;   /* win_sent once the node answered */
         return true;
     }
     if (c->pw_want && c->pw_st == SRV_WINS_OWED) {
@@ -639,13 +667,14 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     if (off_due(c, now_ms)) {
         return true;
     }
-    if (c->arm_due && c->win_st == SRV_WINS_ON && !srv_win_fresh(&c->wm, now_ms)) {
+    if (c->arm_due && !stream_lets_arm(c, now_ms)) {
         /* The stream went stale while the ARM waited: it goes no more. */
         c->arm_due = false;
         ++c->arm_refused;
         c->arm_why = SRV_ARM_NO_NODE;
     }
-    const bool arm_ready = c->arm_due && c->alive && !c->stopped && fresh(c, now_ms);
+    const bool arm_ready = c->arm_due && c->alive && !c->stopped && fresh(c, now_ms)
+                           && stream_lets_arm(c, now_ms);
     const bool lang_ready = !c->lang_none
                             && (!c->lang_sent || c->lang_was != c->cfg.lang);
     const bool chan = c->alive && chan_ready(c, now_ms);
@@ -736,8 +765,7 @@ srv_arm_t srv_node_arm(srv_node_t *c, uint32_t now_ms)
         return SRV_ARM_NO_NODE;
     }
     srv_arm_t why = SRV_ARM_OK;
-    if (!fresh(c, now_ms)
-        || (c->win_st == SRV_WINS_ON && !srv_win_fresh(&c->wm, now_ms))) {
+    if (!fresh(c, now_ms) || !stream_lets_arm(c, now_ms)) {
         why = SRV_ARM_NO_NODE;
     } else if (c->stopped || c->stop_due) {
         why = SRV_ARM_STOPPED;

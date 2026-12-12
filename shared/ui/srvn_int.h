@@ -108,6 +108,8 @@ typedef struct {
     ui_hold_t   hold;        /**< the one hold of the screen */
     uint16_t    mv;          /**< the keys' set point, mV; 0 unread */
     bool        mv_raise;    /**< mv waits for the raise's hold */
+    bool        mv_pend;     /**< mv is written and not yet read back */
+    uint32_t    mv_pend_ms;  /**< the write's view time (view_ms) */
     srvn_req_t  q[SN_QUEUE]; /**< the requests but the OFFs, oldest first */
     int         qn;          /**< their count */
     bool        off_safe;    /**< SAFE owed to the panel */

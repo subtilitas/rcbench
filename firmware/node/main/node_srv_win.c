@@ -11,6 +11,7 @@
 
 #include "node_srv_bind.h"
 #include "node_srv_poll.h"
+#include "link_can.h"
 
 _Static_assert(RCNODE_SRV_CH == NSB_OUTS && RCNODE_SRV_CH == LINK_PA_CHANNELS,
                "the stream's channels are the node's outputs");
@@ -393,6 +394,46 @@ uint16_t nsw_cmd_channels(const node_srv_view_t *v, nsw_cmd_at_t *at)
         }
     }
     return m;
+}
+
+uint8_t nsw_cmd_send(const nsw_cmd_at_t *to, uint16_t mask, const uint16_t *cmd,
+                     uint32_t at, nsw_cmd_write_t write, uint32_t (*now)(void *ctx),
+                     void *ctx, uint8_t *why)
+{
+    static const uint8_t k_pages[2] = { LINK_PAGE_CHANNELS, LINK_PAGE_CHANNELS_HI };
+    for (unsigned p = 0; p < 2u; ++p) {
+        uint16_t regs[LINK_CH_COUNT];
+        uint8_t have = 0u;
+        for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+            if ((mask & (1u << k)) != 0u && to[k].page == k_pages[p]) {
+                regs[to[k].reg] = cmd[k];
+                have |= (uint8_t)(1u << to[k].reg);
+            }
+        }
+        for (unsigned r = 0; r < LINK_CH_COUNT;) {
+            if ((have & (1u << r)) == 0u) {
+                ++r;
+                continue;
+            }
+            unsigned e = r;
+            while (e + 1u < LINK_CH_COUNT && (have & (1u << (e + 1u))) != 0u
+                   && e + 1u - r < LINK_CAN_REGS_PER_FRAME) {
+                ++e;
+            }
+            /* The deadline holds for every request, not only the first. */
+            if ((uint32_t)(now(ctx) - at) > RCNODE_CMD_STALE_MS) {
+                *why = RCNODE_SOY_STALE;
+                return RCNODE_SOR_REFUSED;
+            }
+            const uint8_t res = write(ctx, k_pages[p], (uint8_t)r, (uint8_t)(e - r + 1u),
+                                      &regs[r], why);
+            if (res != RCNODE_SOR_TAKEN) {
+                return res;
+            }
+            r = e + 1u;
+        }
+    }
+    return RCNODE_SOR_TAKEN;
 }
 
 uint8_t nsw_judge_cmd(const node_srv_view_t *v, node_srv_pw_why_t gate,

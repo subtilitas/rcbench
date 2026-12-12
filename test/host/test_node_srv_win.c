@@ -9,9 +9,10 @@
  * reason (an OFF must never wait on the link); a set point written to an
  * IOmcu without RAIL_MV (board 3, board 4 before 4.44); a SOURCE other than
  * OFF sent while ARMED; a command written to a throttle, to a channel on
- * PASS-THROUGH, after 150ms, or before CHAN_CFG names the slot's role; a
- * SOURCE built on the view after an earlier one stood in part; a SOURCE write that changes channels it
- * was not asked for; IOmcu figures sent before IDENTITY or while lost; and
+ * PASS-THROUGH, after 150ms (at any of its requests), or before CHAN_CFG
+ * names the slot's role; a SOURCE built on the view after an earlier one
+ * stood in part; a SOURCE write that changes channels it was not asked
+ * for; IOmcu figures sent before IDENTITY or while lost; and
  * a repeated sense window not flagged.
  *
  * SPDX-License-Identifier: MIT
@@ -184,6 +185,89 @@ TEST_CASE(a_cmd_drives_bench_channels_with_a_servo_slot_only)
     /* Board 4 before 4.46: no SOURCE, a bound servo slot is BENCH. */
     v.identity[LINK_ID_PROTOCOL_MINOR] = 45u;
     CHECK_EQ(nsw_cmd_channels(&v, NULL), 0x000Du);
+}
+
+/** A scripted IOmcu for nsw_cmd_send(): each request takes @c took ms. */
+typedef struct {
+    uint32_t now;       /* the clock */
+    uint32_t took;      /* one request's time */
+    unsigned n;         /* requests sent */
+    uint8_t  page[8];   /* their pages */
+    uint8_t  off[8];    /* their first registers */
+    uint8_t  cnt[8];    /* their counts */
+    uint32_t age[8];    /* the CMD's age at each */
+    uint32_t at;        /* the CMD's arrival */
+} cmd_rig_t;
+
+static uint32_t cmd_rig_now(void *ctx)
+{
+    return ((const cmd_rig_t *)ctx)->now;
+}
+
+static uint8_t cmd_rig_write(void *ctx, uint8_t page, uint8_t off, uint8_t n,
+                             const uint16_t *regs, uint8_t *why)
+{
+    (void)regs;
+    (void)why;
+    cmd_rig_t *r = ctx;
+    if (r->n < 8u) {
+        r->page[r->n] = page;
+        r->off[r->n] = off;
+        r->cnt[r->n] = n;
+        r->age[r->n] = r->now - r->at;
+        ++r->n;
+    }
+    r->now += r->took;
+    return RCNODE_SOR_TAKEN;
+}
+
+/* Channels 1 to 6 on CHANNELS 0 to 5, channel 7 on CHANNELS_HI 0: three
+ * requests (4, 2 and 1 registers), the first at age 140ms, each taking
+ * @p took ms. */
+static uint8_t send_late(cmd_rig_t *r, uint32_t took, uint8_t *why)
+{
+    nsw_cmd_at_t to[RCNODE_SRV_CH];
+    memset(to, 0, sizeof to);
+    for (unsigned k = 0; k < 6u; ++k) {
+        to[k].page = LINK_PAGE_CHANNELS;
+        to[k].reg = (uint8_t)k;
+    }
+    to[6].page = LINK_PAGE_CHANNELS_HI;
+    to[6].reg = 0u;
+    uint16_t cmd[RCNODE_SRV_CH];
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        cmd[k] = 500u;
+    }
+    memset(r, 0, sizeof *r);
+    r->at = 0xFFFFFF00u;          /* across the clock's wrap */
+    r->now = r->at + 140u;
+    r->took = took;
+    *why = RCNODE_SOY_OK;
+    return nsw_cmd_send(to, 0x007Fu, cmd, r->at, cmd_rig_write, cmd_rig_now, r, why);
+}
+
+TEST_CASE(a_cmd_past_150ms_sends_no_further_request)
+{
+    /* Codex #1156: the deadline held at the first request only. */
+    cmd_rig_t r;
+    uint8_t why;
+    CHECK_EQ(send_late(&r, 5u, &why), RCNODE_SOR_TAKEN);
+    CHECK_EQ(r.n, 3u);
+    CHECK_EQ(r.cnt[0], 4u);
+    CHECK_EQ(r.cnt[1], 2u);
+    CHECK_EQ(r.off[1], 4u);
+    CHECK_EQ(r.page[2], LINK_PAGE_CHANNELS_HI);
+    CHECK_EQ(r.cnt[2], 1u);
+    /* 140, 150: the second goes at 150ms, the third at 160 does not. */
+    CHECK_EQ(send_late(&r, 10u, &why), RCNODE_SOR_REFUSED);
+    CHECK_EQ(why, RCNODE_SOY_STALE);
+    CHECK_EQ(r.n, 2u);
+    CHECK_EQ(r.age[1], 150u);
+    /* 140, 151: the second does not go. */
+    CHECK_EQ(send_late(&r, 11u, &why), RCNODE_SOR_REFUSED);
+    CHECK_EQ(why, RCNODE_SOY_STALE);
+    CHECK_EQ(r.n, 1u);
+    CHECK_EQ(r.age[0], 140u);
 }
 
 TEST_CASE(a_cmd_waits_for_both_chan_cfg_pages)
@@ -399,5 +483,6 @@ int main(void)
     RUN(nothing_of_the_iomcu_before_identity_or_while_lost);
     RUN(board_4_before_4_46_sends_the_commanded_pulse_while_armed);
     RUN(the_queue_holds_eight_and_ends_the_ninth);
+    RUN(a_cmd_past_150ms_sends_no_further_request);
     return test_summary("node_srv_win");
 }
