@@ -58,6 +58,7 @@
 #include "node_srv_chan.h"
 #include "node_srv_tunq.h"
 #include "node_srv_subq.h"
+#include "node_srv_thr.h"
 
 #include <stdatomic.h>
 #include <string.h>
@@ -966,7 +967,7 @@ static void do_read(node_srv_row_t row)
          * poll and the screen to CHANNELS for this link. */
         taskENTER_CRITICAL(&s_view_mux);
         s_view.absent_rows |= 1u << (unsigned)row;
-        s_view.read_rows |= 1u << (unsigned)row;
+        node_srv_view_took_row(&s_view, row);
         s_view.need_rows = node_srv_screen_rows(s_board, s_minor, s_view.absent_rows);
         taskEXIT_CRITICAL(&s_view_mux);
         apply_rows();
@@ -1036,7 +1037,7 @@ static void do_read(node_srv_row_t row)
     const size_t n = reply.count < cap ? reply.count : cap;
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(dst, reply.regs, n * sizeof(uint16_t));
-    s_view.read_rows |= 1u << (unsigned)row;
+    node_srv_view_took_row(&s_view, row);
     if (row == NODE_SRV_ROW_PASS) {
         ++s_view.pass_gen;
     }
@@ -1097,6 +1098,10 @@ ntun_x_t node_srv_link_xchg(const link_msg_t *req, link_msg_t *reply,
                             bool (*live)(void))
 {
     const uint32_t given = s_view.preempted;
+    /* Before the frame goes out, so a THROTTLE judged by the pump inside
+     * this exchange finds the bindings stale (nthr_wrote()).  `srv` alone
+     * writes the word; the screen does not read it. */
+    s_view.stale_rows |= req->op == LINK_OP_WRITE ? nthr_wrote(req->page) : 0u;
     s_xkind = NODE_SRV_X_READ;
     s_xlive = live;
     const bool a = req->op == LINK_OP_WRITE

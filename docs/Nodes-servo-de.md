@@ -515,14 +515,18 @@ Ein Central sendet eines alle 50ms, solange ein Gasausgang am Modul läuft.
 Der IOmcu schreibt einen THROTTLE an jeden Ausgang, dessen Slot ein
 Gasausgang ist (DShot, oder ein PWM-Slot, dessen CHAN_CFG ROLE das Gas
 ist) und an jeden DShot-Programmierport; der Write nennt darum die Ausgänge, die der Central meint, und das
-Modul nimmt ihn nur, wenn es genau diese sind. Das Modul prüft jedes
-SRV_THR, wenn sein Task `srv` es nimmt:
+Modul nimmt ihn nur, wenn es genau diese sind. Ein Tunnel-WRITE auf eine
+Seite der Belegung markiert die fünf Zeilen der Belegung als veraltet,
+bevor sein Frame hinausgeht, und fordert sie sofort an; das nächste Lesen
+einer Zeile löscht ihre Markierung. Das Modul prüft jedes SRV_THR, wenn
+sein Task `srv` es nimmt:
 
 | SRV_THR | Ergebnis (op_why) |
 | --- | --- |
 | seq gleich dem zuletzt geprüften auf dieser Verbindung | eine Wiederholung: nicht genommen, nicht genannt |
 | das Modul nicht ARMED, oder ARMED ohne das Gas in seinen Rollen | abgelehnt, NOT ARMED 11 |
-| die Belegung nicht gelesen (IDENTITY, dann OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI und PROG), oder die genannten Ausgänge sind nicht genau die Gasausgänge | abgelehnt, NOT THROTTLE 12 |
+| die Verbindung dieses Centrals hat kein Halten auf der Karte des Moduls (ARM oder ACCEPT): ein ARM, das `srv ka on` der Konsole über eine Trennung hielt, gehört nicht dem nächsten Central | abgelehnt, NO PANEL 1 |
+| die Belegung nicht gelesen (IDENTITY, dann OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI und PROG), oder nach einem Tunnel-WRITE auf OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI, PROG oder eine BIND-Seite nicht neu gelesen, oder die genannten Ausgänge sind nicht genau die Gasausgänge | abgelehnt, NOT THROTTLE 12 |
 | ein Wert ungleich 0, solange die Null des Ablaufs gehalten ist | nicht geschrieben, THR AGED 13 |
 | sonst | genommen; geschrieben mit dem nächsten Write von CONTROL, alle 50ms |
 

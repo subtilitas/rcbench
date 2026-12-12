@@ -488,13 +488,17 @@ writes one THROTTLE to every output whose slot is a throttle (DShot, or a
 PWM slot whose CHAN_CFG ROLE is the throttle) and to every DShot
 programming port, so the write names the
 outputs the central means, and the node takes it only when they are
-exactly those. The node judges each SRV_THR when its `srv` task takes it:
+exactly those. A tunnel WRITE to a binding page marks the five binding
+rows stale before its frame goes out and asks for them at once; each row's
+next read clears its mark. The node judges each SRV_THR when its `srv`
+task takes it:
 
 | SRV_THR | Result (op_why) |
 | --- | --- |
 | seq equal to the last one judged on this link | a repeat: not taken, not named |
 | the node not ARMED, or ARMED without the throttle among its roles | refused, NOT ARMED 11 |
-| the bindings not read (IDENTITY, then OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI and PROG), or the outputs named are not exactly the throttle outputs | refused, NOT THROTTLE 12 |
+| this central's link took no hold on the node's card (ARM or ACCEPT): an ARM that the console's `srv ka on` kept across a disconnect is not the next central's | refused, NO PANEL 1 |
+| the bindings not read (IDENTITY, then OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI and PROG), or not read again after a tunnel WRITE to OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI, PROG or a BIND page, or the outputs named are not exactly the throttle outputs | refused, NOT THROTTLE 12 |
 | a value other than 0 while the age-out's zero is latched | not written, THR AGED 13 |
 | otherwise | taken; written with CONTROL's next write, every 50ms |
 
