@@ -67,6 +67,18 @@
  *   a STOP owed) drops every ON, SETMV, SOURCE other than OFF and CMD
  *   owed.  The node judges each one (node_srv_win.h) and names a
  *   refusal in RCNODE_T_SRV_WIN's op fields or RCNODE_T_SRV_PW's.
+ * - The rail packet: RCNODE_OP_SRV_PWREP goes once a link while the
+ *   SERVO NODE screen asks for it (srv_node_pw_want()), as a channel
+ *   write; RCNODE_T_SRV_PW then comes every 100ms until the link ends (the
+ *   operation has no stop).  A node that refuses it (built before it)
+ *   gets no more on that link.  The packet counts as current for
+ *   SRV_STALE_MS (500ms).
+ * - A rail trip: a frame whose TRIPPED is not 0 after one of this link
+ *   whose TRIPPED was 0 owes SAFE, the rail's OFF and an OFF for every
+ *   port the IOmcu wants or drives (RCNODE_T_SRV_PW's want, all 9 without
+ *   it), and drops every ON owed: the node's rail is down, so its outputs
+ *   end SAFE and off, and a later RAIL ON brings no port back
+ *   (srv_node_view()'s trips counts them).
  *
  * Every function of one controller is called from one task.  Times are
  * unsigned differences of a free-running 32-bit ms clock.
@@ -201,6 +213,10 @@ typedef struct {
     bool     win_fresh;    /**< srv_win_fresh(): the fields of w are current */
     uint32_t win_age_ms;   /**< srv_win_age(), UINT32_MAX none */
     srv_win_t w;           /**< the channel stream's model */
+    uint8_t  pw_st;        /**< srv_wins_t of RCNODE_OP_SRV_PWREP */
+    bool     pw_fresh;     /**< an RCNODE_T_SRV_PW within SRV_STALE_MS */
+    rcnode_srv_pw_t pw;    /**< the last one, while fresh; zeros else */
+    uint32_t trips;        /**< rail trips seen on the frames, counted */
 } srv_view_t;
 
 /** @brief The controller.  Its members are private but for the tests. */
@@ -264,6 +280,12 @@ typedef struct {
     uint16_t     wr_what;    /**< SRV_POWER's target, SOURCE's mask, in flight */
     uint8_t      wr_src;     /**< SOURCE's source in flight */
     uint32_t     chan_writes; /**< channel writes handed to the central */
+    bool         pw_want;    /**< the screen asks for RCNODE_T_SRV_PW */
+    srv_wins_t   pw_st;      /**< RCNODE_OP_SRV_PWREP on this link */
+    bool         have_pw;    /**< pw holds a packet of this link */
+    rcnode_srv_pw_t pw;      /**< the last RCNODE_T_SRV_PW */
+    uint32_t     pw_ms;      /**< its arrival */
+    uint32_t     trips;      /**< rail trips seen on the frames, counted */
 } srv_node_t;
 
 /** @brief Clear: OFF, nothing bound.  @param c NULL does nothing. */
@@ -447,6 +469,14 @@ bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms);
  * @param steps 1 or 2; another value is 1.
  */
 void srv_node_win_rate(srv_node_t *c, uint8_t steps);
+
+/**
+ * @brief Whether the SERVO NODE screen wants the rail packet: RCNODE_OP_SRV_PWREP
+ *        goes once a link while it does.
+ * @param c    The controller; NULL does nothing.
+ * @param want The screen is open.
+ */
+void srv_node_pw_want(srv_node_t *c, bool want);
 
 /**
  * @brief A live node lost, counted: the panel acts on each new count as
