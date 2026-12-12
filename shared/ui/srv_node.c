@@ -584,7 +584,7 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
         c->pw_st = SRV_WINS_SENT;
         return true;
     }
-    /* The writes after the ONs wait for the stream the node took on. */
+    /* SETMV, SOURCE, PEAKS and CMD only with the stream running. */
     const bool on = c->win_st == SRV_WINS_ON;
     if (c->rail_on_due || c->port_on_due != 0u) {
         w.op = RCNODE_OP_SRV_POWER;
@@ -607,8 +607,7 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
             return false;
         }
         c->mv_due = false;
-    } else if (on && (c->src_due[RCNODE_SSRC_PASS] != 0u
-                      || c->src_due[RCNODE_SSRC_BENCH] != 0u)) {
+    } else if (on && (c->src_due[RCNODE_SSRC_PASS] != 0u || c->src_due[RCNODE_SSRC_BENCH] != 0u)) {
         w.op = RCNODE_OP_SRV_SOURCE;
         w.src = c->src_due[RCNODE_SSRC_PASS] != 0u ? RCNODE_SSRC_PASS : RCNODE_SSRC_BENCH;
         w.src_mask = c->src_due[w.src];
