@@ -265,6 +265,9 @@ rcbench_suite(srv_node_pw)
 # SERVO NODE: its model, its screen and its layout (srvn_*.c).
 rcbench_suite(srvn_model)
 rcbench_suite(srvn_screen)
+# Its drawing, every tab and state, on the node render_srvn.c poses.
+rcbench_suite(srvn_draw)
+target_sources(test_srvn_draw PRIVATE render_srvn.c)
 rcbench_suite(wireless_srv)
 rcbench_suite(wireless_ang)
 # ANGLE SOURCE NODE: the node's IMU model, its handout to the servo runs.
