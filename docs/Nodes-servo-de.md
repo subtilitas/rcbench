@@ -490,7 +490,7 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) | 2s Halten von KNOTEN SCHARF, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gehaltenen oder offenen STOP; öffnet die ARM-Karte des Knotens | nach STOP, SAFE und dem fälligen KEEPALIVE |
 | SRV_SAFE | Tippen auf KNOTEN SICHER | nach einem offenen STOP, vor dem KEEPALIVE |
 | SRV_POWER AUS, SRV_SOURCE OFF | ein Tippen der SERVO-NODE-Bildschirme: die Schiene, ein Port, die Quelle eines Kanals | nach SAFE, vor dem KEEPALIVE; erneut fällig, wenn der Write ohne Antwort abläuft, nicht wenn das Modul ihn ablehnt |
-| SRV_WINREP | einmal je Verbindung nach INFO, mit 1 Schritt (20 Pakete je Sekunde) oder 2 (10) | nach ARM |
+| SRV_WINREP | einmal je Verbindung nach INFO, mit 1 Schritt (20 Pakete je Sekunde) oder 2 (10), und bei jeder Änderung der Rate; einer ohne Antwort geht erneut, einer, den das Modul ablehnt, nicht | nach ARM |
 | SRV_KAT statt SRV_KA | ab dem WINREP, das das Servomodul annahm | alle 50ms, wie SRV_KA |
 | SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | die SERVO-NODE-Bildschirme: ein EIN nach ihrem 2s-Halten, ein CMD höchstens alle 50ms und nie älter als 150ms | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
 | LANG | einmal je Verbindung nach INFO und bei jedem Wechsel der Sprache des Panels | zuletzt |
