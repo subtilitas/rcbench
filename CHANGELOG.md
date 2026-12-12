@@ -115,6 +115,11 @@ history is in git.
 
 ### Changed
 
+- The German pronunciation page `sprechtext/` moved to the private Videos
+  repository, which publishes it at
+  <https://subtilitas.github.io/Videos/sprechtext/>. The Pages site of
+  rcbench no longer has a `sprechtext/` folder.
+
 - Video tools moved to the private videos repository: `tools/make_video.py`,
   `tools/video/`, `tools/video_audio.py`, `video_board.py`, `video_cad.py`,
   `video_check.py`, `video_scope.py`, `video_tap.py`, `video_voice.py`,
