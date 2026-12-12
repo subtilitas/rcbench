@@ -9,8 +9,9 @@
  * balance node): CS GPIO22, SCLK GPIO18, MOSI GPIO19, MISO GPIO21 with
  * the pad's pull-up, so a missing part reads 0xFF, INT1 GPIO14.
  *
- * The bus.  SPI2 in mode 3 at 5MHz, the part's highest (data sheet Rev. G,
- * Table 9); the 3,200Hz rate needs 2MHz or more.  Each FIFO pop is its own
+ * The bus.  SPI2 in mode 3 at 2MHz, the lowest clock the data sheet
+ * (Rev. G) gives for the 3,200Hz rate; the part allows up to 5MHz (Table 9).
+ * 2MHz carries the sensor lead up to 50cm of twisted-pair cable.  Each FIFO pop is its own
  * transaction of 3 bytes (the command 0xF2 and X), CS high between them,
  * and BAL_POP_GAP_US after each: the part needs 5µs from the end of a data
  * read to the next FIFO read ("Retrieving Data from FIFO").
@@ -66,7 +67,7 @@
 /** @} */
 
 #define BAL_HOST       SPI2_HOST  /**< the ESP32-C6's general SPI */
-#define BAL_SPI_HZ     5000000    /**< 5MHz, the part's highest */
+#define BAL_SPI_HZ     2000000    /**< 2MHz, the least for 3,200Hz */
 #define BAL_POP_GAP_US 4u     /**< after each pop: with the next command byte, over 5µs */
 #define BAL_STALL_MS   100u   /**< no watermark this long: a lost sensor */
 #define BAL_ST_N       32u    /**< samples a self-test mean takes */
