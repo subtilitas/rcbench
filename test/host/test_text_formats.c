@@ -55,7 +55,7 @@ static const format_args_t k_args[] = {
     /* The angle node's warm-up rate (wireless_ang.c): -12.7 to +12.7,
      * 0.1°C/min steps. */
     { TX_ANODE_WARM_RATE,     { "-12.7" } },
-    /* NODE ROLE (wireless_node.c): an entry's name, LEISTUNGSKNOTEN of 15
+    /* NODE ROLE (wireless_node.c): an entry's name, LEISTUNGSMODUL of 15
      * cells the widest, PNODE_ENTRY's field of 16. */
     { TX_NODE_ROLE_TAKEN,     { "WWWWWWWWWWWWWWWW" } },
     { TX_NODE_ROLE_SENT,      { "WWWWWWWWWWWWWWWW" } },
@@ -68,6 +68,15 @@ static const format_args_t k_args[] = {
     { TX_SNODE_LINK_FMT,      { "PANEL LOST", "HB OFF" } },
     { TX_SNODE_RAIL_ON,       { "88.40V" } },
     { TX_SNODE_RAIL_TRIPPED,  { "FFFF" } },
+    /* Port references (port_ref.c, servo_node_target.c): node port 1 to
+     * 9, board 3 or 4's GPIO up to 32, the compact name MODUL S9 of 8
+     * cells, a board number of 1 digit. */
+    { TX_PREF_NODE,           { "9" } },
+    { TX_PREF_NODE_FULL,      { "9", "32" } },
+    { TX_PREF_NODE_FULL_NOPIN, { "9" } },
+    { TX_PREF_NO_NODE,        { "WWWWWWWW" } },
+    { TX_PREF_NOT_BOARD,      { "WWWWWWWW", "9" } },
+    { TX_PREF_NOT_HERE,       { "WWWWWWWW" } },
     /* The balance step line (mbal_guide.c): step 1 to 5, a key's label
      * of 10 cells (STREIFEN B, TRIAL 240°), a trial mass up to 20.00g, a
      * trial at 240°, a blade count of 12; the correction up to 99.99g,
@@ -122,9 +131,9 @@ static const format_args_t k_args[] = {
     { TX_UPD_FETCH_VERSION,   { "65535.65535.65535", "65535.65535.65535" } },
     { TX_UPD_WIZ_FOR_PANEL,   { "65535.65535.65535" } },
     /* A refusal under an update: the longest UPD_RUNS_ name. */
-    { TX_ALERT_SUPPLY_UPD,  { "Das Leistungsknoten-Update" } },
-    { TX_ALERT_P5_UPD,      { "Das Leistungsknoten-Update" } },
-    { TX_ALERT_PROG_UPD,    { "Das Leistungsknoten-Update" } },
+    { TX_ALERT_SUPPLY_UPD,  { "Das Leistungsmodul-Update" } },
+    { TX_ALERT_P5_UPD,      { "Das Leistungsmodul-Update" } },
+    { TX_ALERT_PROG_UPD,    { "Das Leistungsmodul-Update" } },
     /* LOGS' footer messages: the name of a log the bench wrote. */
     { TX_LOG_CANNOT_OPEN,   { "ATEST001.CSV" } },
     { TX_LOG_IS_FOLDER,     { "ATEST001.CSV" } },

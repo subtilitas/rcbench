@@ -32,6 +32,8 @@ set(SRCS
     shot_hold.c
     stop_hold.c
     ui_pinlist.c
+    port_ref.c
+    servo_node_target.c
     ui_board.c
     ui_router.c
     ui_router_alert.c
@@ -229,6 +231,7 @@ set(SRCS
     bal_ctl.c
     ang_node.c
     srv_node.c
+    srv_win.c
     nb_core.c
     node_balance.c
     wireless_bal.c

@@ -586,9 +586,9 @@ TEST_CASE(the_display_node_names_its_row_and_its_step)
     CHECK_STR_EQ(line, "Node: 0.24.0. Release: 0.25.0.");
     ui_text_set_language(UI_LANG_DE);
     upd_dev_line(UPD_DEV_PNODE, &v, line, sizeof(line));
-    CHECK_STR_EQ(line, "Anzeigeknoten: 0.24.0. Release: 0.25.0.");
-    CHECK_STR_EQ(upd_dev_head(UPD_DEV_PNODE, &v), "ANZEIGEKNOTEN-FIRMWARE");
-    CHECK_STR_EQ(upd_wiz_name(UPD_WIZ_PNODE), "ANZEIGEKNOTEN");
+    CHECK_STR_EQ(line, "Anzeigemodul: 0.24.0. Release: 0.25.0.");
+    CHECK_STR_EQ(upd_dev_head(UPD_DEV_PNODE, &v), "ANZEIGEMODUL-FIRMWARE");
+    CHECK_STR_EQ(upd_wiz_name(UPD_WIZ_PNODE), "ANZEIGEMODUL");
     for (int lang = 0; lang < 2; ++lang) {
         ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
         v.running = (fw_version_t){ 255u, 255u, 255u, 0u };
@@ -626,13 +626,13 @@ TEST_CASE(the_ws185_and_c6147_nodes_name_their_row_and_their_step)
     } k[] = {
         { UPD_DEV_BOARD_WS185, "1.85 NODE FIRMWARE",
           "1.85 node: 0.24.0. Release: 0.25.0.", "1.85 NODE", "1.85 node",
-          "1.85-KNOTEN-FIRMWARE", "1.85-Knoten: 0.24.0. Release: 0.25.0.",
-          "1.85-KNOTEN", "1.85-Knoten" },
+          "1.85-MODUL-FIRMWARE", "1.85-Modul: 0.24.0. Release: 0.25.0.",
+          "1.85-MODUL", "1.85-Modul" },
         { UPD_DEV_BOARD_C6147, "C6-1.47 NODE FIRMWARE",
           "C6-1.47 node: 0.24.0. Release: 0.25.0.", "C6-1.47 NODE",
-          "C6-1.47 node", "C6-1.47-KNOTEN-FIRMWARE",
-          "C6-1.47: 0.24.0. Release: 0.25.0.", "C6-1.47-KNOTEN",
-          "C6-1.47-Knoten" },
+          "C6-1.47 node", "C6-1.47-MODUL-FIRMWARE",
+          "C6-1.47: 0.24.0. Release: 0.25.0.", "C6-1.47-MODUL",
+          "C6-1.47-Modul" },
     };
     char line[96];
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {

@@ -32,11 +32,16 @@
  * closes) and while it is sent (NODE_SRV_X_POWER, sent once, given up by
  * an OFF).  POWER and SUPPLY are read again after each write.
  *
+ * The central's channel stream and operations are node_srv_chan.c's: the
+ * pump hands it the link's state (node_srv_chan_pump()), and the task gives
+ * it a turn after the screen's switch (node_srv_chan_work()); its writes go
+ * through node_srv_link_write() and give way as the poll's reads do.
+ *
  * Order of work in each pass of the task: the pump; the all-off writes
  * while owed; CONTROL when owed now; the screen's OFF while owed;
  * IDENTITY after a link-up; CLEAR and the arming frame when due; the
- * screen's ON; the PD mini's wait when it writes; then the poll's next
- * row.  An exchange in flight when the all-off
+ * screen's ON; the PD mini's wait when it writes; the central's channel
+ * operations; its CMD; then the poll's next row.  An exchange in flight when the all-off
  * writes become owed is given up at the next pump, so they follow a STOP
  * within one pump (1ms) and one exchange's wire time.
  *
@@ -48,6 +53,7 @@
 #include "node_srv_frame.h"
 #include "node_srv_poll.h"
 #include "node_srv_pw.h"
+#include "node_srv_chan.h"
 
 #include <stdatomic.h>
 #include <string.h>
@@ -122,6 +128,8 @@ static nsp_t           s_pw;         /**< the screen's switch (node_srv_pw.h) */
 static uint8_t         s_pw_seq;     /**< s_pw's end.seq last put into the view */
 static atomic_uint     s_pw_off_req; /**< the screen's OFFs posted: NODE_SRV_PW_RAIL, port bits */
 static bool            s_noretry;    /**< the exchange is sent once: an ON */
+static bool            s_until_on;   /**< s_until holds for the exchange */
+static uint32_t        s_until;      /**< no retry after this ms: a CMD's deadline */
 static uint8_t         s_frame_ev;   /**< NODE_SRV_EV_* since the last RCNODE_T_SRV */
 static uint32_t        s_frame_ms;   /**< when the last RCNODE_T_SRV went */
 static atomic_bool     s_pw_rep;     /**< RCNODE_OP_SRV_PWREP on this link: RCNODE_T_SRV_PW goes too */
@@ -471,6 +479,7 @@ static void pump(void)
          * acceptance of the central ends with the central's link. */
         node_srv_pol_card_lost(&s_pol);
     }
+    node_srv_chan_pump(ble_up, now);
     node_srv_ka_gap_step(&s_ka_gap, now);
     if (console_ka) {
         /* Typed on the node's own USB port: a person at the node. */
@@ -627,8 +636,9 @@ static bool xchg(void *ctx, link_host_t *h, const link_msg_t *req,
             return false;
         }
         link_msg_t again;
-        if (s_noretry) {
-            link_host_retry_cancel(h);  /* an ON goes out once */
+        if (s_noretry || (s_until_on && (int32_t)(now_ms() - s_until) > 0)) {
+            /* An ON goes out once; a CMD not after its deadline. */
+            link_host_retry_cancel(h);
         }
         if (link_host_retry(h, now_ms(), &again)) {
             (void)send_msg(&again);
@@ -1037,6 +1047,9 @@ static void do_read(node_srv_row_t row)
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(dst, reply.regs, n * sizeof(uint16_t));
     s_view.read_rows |= 1u << (unsigned)row;
+    if (row == NODE_SRV_ROW_PASS) {
+        ++s_view.pass_gen;
+    }
     taskEXIT_CRITICAL(&s_view_mux);
     if (row == NODE_SRV_ROW_SUPPLY) {
         nsp_supply_taken(&s_pw);    /* the PD mini's wait may judge it */
@@ -1044,6 +1057,70 @@ static void do_read(node_srv_row_t row)
     if (row >= NODE_SRV_ROW_OUTPUTS) {
         apply_rows();   /* a throttle bound or unbound: BENCH */
     }
+}
+
+uint8_t node_srv_link_write(uint8_t page, uint8_t off, uint8_t n,
+                            const uint16_t *regs, uint8_t *why)
+{
+    link_msg_t reply;
+    s_xkind = NODE_SRV_X_READ;
+    if (!link_write_acked(&s_host, &k_port, page, off, n, regs, &reply)) {
+        return RCNODE_SOR_NO_ANSWER;
+    }
+    if (reply.op == LINK_OP_NACK) {
+        *why = (uint8_t)(reply.regs[0] != 0u ? reply.regs[0] : 0xFFu);
+        return RCNODE_SOR_NACK;
+    }
+    return RCNODE_SOR_TAKEN;
+}
+
+uint8_t node_srv_link_write_until(uint8_t page, uint8_t off, uint8_t n,
+                                  const uint16_t *regs, uint8_t *why, uint32_t until_ms)
+{
+    s_until = until_ms;
+    s_until_on = true;
+    const uint8_t res = node_srv_link_write(page, off, n, regs, why);
+    s_until_on = false;
+    return res;
+}
+
+const node_srv_view_t *node_srv_link_own(void)
+{
+    return &s_view;
+}
+
+void node_srv_link_took(uint8_t page, uint8_t off, uint8_t n, const uint16_t *regs)
+{
+    uint16_t *dst = NULL;
+    size_t cap = 0u;
+    if (page == LINK_PAGE_POWER) {
+        dst = s_view.power;
+        cap = LINK_PW_COUNT_RSN9;
+    } else if (page == LINK_PAGE_PASS) {
+        dst = s_view.pass;
+        cap = LINK_PA_COUNT;
+    } else if (page == LINK_PAGE_CHANNELS || page == LINK_PAGE_CHANNELS_HI) {
+        dst = &s_view.channels[page == LINK_PAGE_CHANNELS ? 0u : LINK_CH_COUNT];
+        cap = LINK_CH_COUNT;
+    }
+    if (dst == NULL || (size_t)off + n > cap) {
+        return;
+    }
+    taskENTER_CRITICAL(&s_view_mux);
+    memcpy(&dst[off], regs, (size_t)n * sizeof regs[0]);
+    taskEXIT_CRITICAL(&s_view_mux);
+}
+
+void node_srv_link_poll_now(node_srv_row_t row)
+{
+    node_srv_poll_now(&s_poll, row);
+}
+
+node_srv_pw_why_t node_srv_link_gate(uint32_t now)
+{
+    /* A central's ON rule: the card of its own link, never the console's
+     * source. */
+    return node_srv_ble_on_why(node_srv_pol_power_on(&s_pol, now), s_pol.card);
 }
 
 /**
@@ -1093,6 +1170,9 @@ static void srv_task(void *arg)
         if (s_pw.waiting && pw_run(2)) {
             continue;
         }
+        if (node_srv_chan_work(now_ms())) {
+            continue;
+        }
         if ((s_view.read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u
             && nsp_watch(&s_pw, s_view.power[LINK_PW_RAIL] != 0u)) {
             ESP_LOGW(NODE_TAG, "srv: RAIL reads 0: the PD mini the screen switched on goes off");
@@ -1130,6 +1210,7 @@ void node_srv_link_start(void)
     node_srv_rx_start(&s_rx);
     heartbeat_gen_init(&s_beat);
     node_srv_pause_init(&s_pause);
+    node_srv_chan_init();
     s_evq = xQueueCreate(SRV_EVQ_LEN, sizeof(srv_ev_t));
     const uart_config_t cfg = {
         .baud_rate = (int)LINK_UART_BAUD,

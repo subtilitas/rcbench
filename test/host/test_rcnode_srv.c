@@ -8,8 +8,10 @@
  * the node does not know taken as one without STOP, an ARM of 0 taken, a
  * servo write that reaches a power, balance or angle node, and a write of
  * those roles that reaches the servo node, a SRV_POWER with two targets or
- * none taken, and a rail packet's result, why or state past its last value
- * taken.  Expected bytes are written out
+ * none taken, a rail packet's result, why or state past its last value
+ * taken, a channel window with a mask bit past S9 or a source past BENCH
+ * taken, and a channel write out of its range taken (a set point outside
+ * 800 to 8400mV, a SOURCE of no channel, a command over 1000).  Expected bytes are written out
  * by hand from the layout table in rcnode.h.
  *
  * SPDX-License-Identifier: MIT
@@ -391,8 +393,252 @@ TEST_CASE(srv_power_is_four_bytes_with_one_target)
     CHECK_EQ(rcnode_dec_ctl(rep2, sizeof rep2, &d), RCNODE_ERR_LEN);
 }
 
+/** A window packet with every field set. */
+static rcnode_srv_win_t win(void)
+{
+    rcnode_srv_win_t w;
+    memset(&w, 0, sizeof w);
+    w.hdr.seq = 0x11u;
+    w.hdr.t_node = 0x01020304u;
+    w.num = 0xA0B0u;
+    w.swin = 0x1234u;
+    w.active = 0x0105u;
+    w.state = RCNODE_SRV_ARMED;
+    w.flags = RCNODE_SWF_SENSE | RCNODE_SWF_PASS | RCNODE_SWF_IOMCU;
+    w.ka_ms = 0x4455u;
+    w.ka_age_ms = 17u;
+    w.lost = 0x0100u;
+    w.glitch = 0x0004u;
+    w.have_i = 0x01FFu;
+    w.have_v = 0x0003u;
+    w.src = (uint32_t)RCNODE_SSRC_PASS | ((uint32_t)RCNODE_SSRC_BENCH << 16);
+    w.op_seq = 9u;
+    w.op = RCNODE_OP_SRV_SOURCE;
+    w.op_res = RCNODE_SOR_REFUSED;
+    w.op_why = RCNODE_SOY_ARMED;
+    w.ch[0].mean_ma = -12;
+    w.ch[0].max_ma = 840;
+    w.ch[0].mean_mv = 6012u;
+    w.ch[0].out_us = 1500u;
+    w.ch[0].in_us = 1499u;
+    w.ch[8].mean_ma = 300;
+    w.ch[8].in_us = 2000u;
+    return w;
+}
+
+TEST_CASE(a_window_packet_has_its_bytes_and_comes_back)
+{
+    const rcnode_srv_win_t w = win();
+    uint8_t b[RCNODE_SRV_WIN_LEN];
+    CHECK_EQ(rcnode_enc_srv_win(&w, b, sizeof b), 124u);
+    const uint8_t head[34] = {
+        0x52, 0x11, 0x04, 0x03, 0x02, 0x01, 0xB0, 0xA0, 0x34, 0x12,
+        0x05, 0x01, 0x03, 0x85, 0x55, 0x44, 0x11, 0x00, 0x00, 0x01,
+        0x04, 0x00, 0xFF, 0x01, 0x03, 0x00, 0x01, 0x00, 0x02, 0x00,
+        0x09, 0x1C, 0x01, 0x05,
+    };
+    CHECK(same_bytes(b, head, sizeof head));
+    const uint8_t s1[10] = { 0xF4, 0xFF, 0x48, 0x03, 0x7C, 0x17, 0xDC, 0x05, 0xDB, 0x05 };
+    CHECK(same_bytes(b + 34, s1, sizeof s1));
+    const uint8_t s9[10] = { 0x2C, 0x01, 0, 0, 0, 0, 0, 0, 0xD0, 0x07 };
+    CHECK(same_bytes(b + 114, s9, sizeof s9));
+    rcnode_pkt_t p;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+    CHECK_EQ(p.hdr.type, RCNODE_T_SRV_WIN);
+    CHECK_EQ(p.u.srv_win.num, 0xA0B0u);
+    CHECK_EQ(p.u.srv_win.src, w.src);
+    CHECK_EQ(p.u.srv_win.ch[0].mean_ma, -12);
+    CHECK_EQ(p.u.srv_win.ch[8].in_us, 2000u);
+    CHECK_EQ(p.u.srv_win.op_why, RCNODE_SOY_ARMED);
+    CHECK_EQ(rcnode_srv_src(p.u.srv_win.src, 0u), RCNODE_SSRC_PASS);
+    CHECK_EQ(rcnode_srv_src(p.u.srv_win.src, 8u), RCNODE_SSRC_BENCH);
+    CHECK_EQ(rcnode_srv_src(p.u.srv_win.src, 4u), RCNODE_SSRC_OFF);
+    CHECK_EQ(rcnode_srv_src(p.u.srv_win.src, 9u), RCNODE_SSRC_OFF);
+}
+
+TEST_CASE(the_window_packet_is_124_bytes_and_refuses_what_it_cannot_hold)
+{
+    CHECK_EQ(rcnode_len(RCNODE_T_SRV_WIN), 124u);
+    CHECK_EQ(RCNODE_PKT_LONG, RCNODE_SRV_WIN_LEN);
+    CHECK(rcnode_fits_mtu(127u, RCNODE_SRV_WIN_LEN));
+    CHECK(!rcnode_fits_mtu(126u, RCNODE_SRV_WIN_LEN));
+    uint8_t b[RCNODE_SRV_WIN_LEN];
+    rcnode_srv_win_t w = win();
+    CHECK_EQ(rcnode_enc_srv_win(&w, b, sizeof b - 1u), 0u);
+    w.state = RCNODE_SRV_ARM_ASK + 1u;
+    CHECK_EQ(rcnode_enc_srv_win(&w, b, sizeof b), 0u);
+    w = win();
+    w.have_v = 0x0200u;        /* a channel past S9 */
+    CHECK_EQ(rcnode_enc_srv_win(&w, b, sizeof b), 0u);
+    w = win();
+    w.src = 3u;                /* past BENCH */
+    CHECK_EQ(rcnode_enc_srv_win(&w, b, sizeof b), 0u);
+    w = win();
+    w.src = 1u << 18;          /* a tenth channel */
+    CHECK_EQ(rcnode_enc_srv_win(&w, b, sizeof b), 0u);
+    w = win();
+    w.op_res = RCNODE_SOR_NO_ANSWER + 1u;
+    CHECK_EQ(rcnode_enc_srv_win(&w, b, sizeof b), 0u);
+    /* The decoder holds the same line on bytes it is given. */
+    w = win();
+    CHECK_EQ(rcnode_enc_srv_win(&w, b, sizeof b), 124u);
+    rcnode_pkt_t p;
+    b[12] = 5u;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
+    b[12] = 3u;
+    b[26] = 0x03u;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
+    b[26] = 0x01u;
+    b[11] = 0x02u;             /* active bit 9 */
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
+    b[11] = 0x01u;
+    CHECK_EQ(rcnode_decode(b, sizeof b - 1u, &p), RCNODE_ERR_LEN);
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+}
+
+TEST_CASE(a_pass_packet_has_its_bytes_and_comes_back)
+{
+    rcnode_srv_pass_t q;
+    memset(&q, 0, sizeof q);
+    q.hdr.seq = 3u;
+    q.glitches = 0x0102u;
+    q.in[0].period_us = 20000u;
+    q.in[0].missed = 7u;
+    q.in[0].frames = 0xFFFEu;
+    q.in[8].period_us = 11000u;
+    uint8_t b[RCNODE_SRV_PASS_LEN];
+    CHECK_EQ(RCNODE_SRV_PASS_LEN, 62u);
+    CHECK_EQ(rcnode_len(RCNODE_T_SRV_PASS), 62u);
+    CHECK_EQ(rcnode_enc_srv_pass(&q, b, sizeof b - 1u), 0u);
+    CHECK_EQ(rcnode_enc_srv_pass(&q, b, sizeof b), 62u);
+    const uint8_t want[14] = { 0x53, 0x03, 0, 0, 0, 0, 0x02, 0x01,
+                               0x20, 0x4E, 0x07, 0x00, 0xFE, 0xFF };
+    CHECK(same_bytes(b, want, sizeof want));
+    CHECK_EQ(b[56], 0xF8u);
+    CHECK_EQ(b[57], 0x2Au);
+    rcnode_pkt_t p;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+    CHECK_EQ(p.u.srv_pass.in[0].frames, 0xFFFEu);
+    CHECK_EQ(p.u.srv_pass.in[8].period_us, 11000u);
+    CHECK_EQ(p.u.srv_pass.glitches, 0x0102u);
+}
+
+/** Encode @p c and decode it back; the byte count in @p n. */
+static rcnode_err_t round_ctl(const rcnode_ctl_t *c, size_t *n, rcnode_ctl_t *d)
+{
+    uint8_t b[RCNODE_CTL_MAX];
+    *n = rcnode_enc_ctl(c, b, sizeof b);
+    return *n == 0u ? RCNODE_ERR_RANGE : rcnode_dec_ctl(b, *n, d);
+}
+
+TEST_CASE(the_channel_writes_have_their_lengths_and_ranges)
+{
+    rcnode_ctl_t c;
+    rcnode_ctl_t d;
+    size_t n = 0u;
+    memset(&c, 0, sizeof c);
+    memset(&d, 0, sizeof d);
+    c.op = RCNODE_OP_SRV_WINREP;
+    c.win = 2u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_OK);
+    CHECK_EQ(n, 2u);
+    CHECK_EQ(d.win, 2u);
+    c.win = 3u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_SRV_KAT;
+    c.ka = RCNODE_KA_STOP;
+    c.ka_ms = 0xBEEFu;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_OK);
+    CHECK_EQ(n, 4u);
+    CHECK_EQ(d.ka, RCNODE_KA_STOP);
+    CHECK_EQ(d.ka_ms, 0xBEEFu);
+    c.ka = 0x02u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_SRV_SETMV;
+    c.mv_flags = RCNODE_SMV_HOLD;
+    c.mv = 8400u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_OK);
+    CHECK_EQ(n, 4u);
+    CHECK_EQ(d.mv, 8400u);
+    CHECK_EQ(d.mv_flags, RCNODE_SMV_HOLD);
+    c.mv = 8401u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+    c.mv = 799u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+    c.mv = 800u;
+    c.mv_flags = 0x02u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_SRV_SOURCE;
+    c.src = RCNODE_SSRC_BENCH;
+    c.src_mask = 0x01FFu;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_OK);
+    CHECK_EQ(n, 4u);
+    CHECK_EQ(d.src_mask, 0x01FFu);
+    c.src_mask = 0u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+    c.src_mask = 0x0200u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+    c.src_mask = 1u;
+    c.src = 3u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_SRV_PEAKS;
+    c.peaks = RCNODE_SPK_ALL;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_OK);
+    CHECK_EQ(n, 2u);
+    c.peaks = 0u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+    c.peaks = 0x04u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_SRV_CMD;
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        c.cmd[k] = (uint16_t)(k * 100u);
+    }
+    c.cmd[4] = RCNODE_CMD_NONE;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_OK);
+    CHECK_EQ(n, 19u);
+    CHECK_EQ(n, (size_t)RCNODE_CTL_MAX);
+    CHECK_EQ(d.cmd[8], 800u);
+    CHECK_EQ(d.cmd[4], RCNODE_CMD_NONE);
+    c.cmd[2] = 1001u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+    /* A short write is refused by its length. */
+    const uint8_t shrt[18] = { RCNODE_OP_SRV_CMD };
+    CHECK_EQ(rcnode_dec_ctl(shrt, sizeof shrt, &d), RCNODE_ERR_LEN);
+}
+
+TEST_CASE(the_channel_writes_are_the_servo_roles_alone)
+{
+    for (uint8_t op = RCNODE_OP_SRV_WINREP; op <= RCNODE_OP_SRV_CMD; ++op) {
+        CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, op));
+        CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, op));
+        CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_BALANCE, op));
+        CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, op));
+    }
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, (uint8_t)(RCNODE_OP_SRV_CMD + 1u)));
+    /* After #1152's two: 0x17 and 0x18 stay its own. */
+    CHECK_EQ(RCNODE_OP_SRV_WINREP, 0x19u);
+    CHECK_EQ(RCNODE_OP_SRV_CMD, 0x1Eu);
+    CHECK_EQ(RCNODE_T_SRV_WIN, 0x52u);
+    CHECK_EQ(RCNODE_T_SRV_PASS, 0x53u);
+}
+
 int main(void)
 {
+    RUN(a_window_packet_has_its_bytes_and_comes_back);
+    RUN(the_window_packet_is_124_bytes_and_refuses_what_it_cannot_hold);
+    RUN(a_pass_packet_has_its_bytes_and_comes_back);
+    RUN(the_channel_writes_have_their_lengths_and_ranges);
+    RUN(the_channel_writes_are_the_servo_roles_alone);
     RUN(a_rail_packet_has_its_bytes_and_comes_back);
     RUN(the_rail_packet_is_24_bytes_and_refuses_states_past_fault);
     RUN(srv_power_is_four_bytes_with_one_target);
