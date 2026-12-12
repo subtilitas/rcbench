@@ -3210,6 +3210,39 @@ beside pages, keypads and the programmer, so the button keeps naming the
 pin while they cover the left card. The footer's port line repeats it on
 every SERVO screen.
 
+![PORT's list with the servo node's ports](img/servo-port-node.png)
+
+While SERVO NODE is ON in SETUP > WIRELESS, the list adds the servo
+node's ports `NODE S1` to `NODE S9` (German `MODUL S1` to `MODUL S9`) as
+3 x 3 keys of 93 x 48px right of the local entries, which then take the
+left half of the list. A pick takes a node port only from a node whose
+last frame is younger than 500ms and whose IOmcu is board 4 (the rsn9
+carrier). It sets SERVO TESTER to NODE S1 to NODE S9, values 5 to 13 of
+the setting. Any other node port key is grey, its name in the warning
+colour, and a tap names the reason in the alert band:
+`NODE S3: NO SERVO NODE LINKED` or
+`NODE S3: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD 3`. A
+board 3 node keeps the SERVO NODE screen and SETUP > WIRELESS.
+
+A node target stays the target whatever the node does. The PORT button
+and the footer read `NODE S3` in the warning colour, and ARM is refused
+with the reason in the alert band and on the READY card; with the node
+linked on board 4 the reason is
+`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`. No SERVO
+function screen drives a node port in this build. A node target never
+falls back to the local outputs. A panel without node ports reads a
+stored NODE S1 to NODE S9 as OUTPUTS.
+
+Port names. A local port reads `GPIO 4` or `PROG PORT 1`. A node port
+reads `NODE S3` (German `MODUL S3`, 8 characters at most) on the PORT
+button, in the footer, in the list and in the alert band, and
+`SERVO NODE S3 GPIO 18` (German `SERVOMODUL S3 GPIO 18`, 21 characters
+at most) where its full name shows, with the GPIO from the node board's
+catalogue. `NODE` never starts a local pin's name. A line of both lists
+the local pins first, then the node ports, then `+N` for those that do
+not fit its 25 characters: `SERVO PWM GPIO 2 NODE S3`,
+`SERVO PWM GPIO 2 +2`.
+
 SERVO TESTER selects OUTPUTS or PORT 1, PORT 2, PORT 3 or PORT 4. With OUTPUTS,
 the PORT button names the GPIOs assigned to SERVO PWM in the active binding:
 `SERVO PWM GPIO 4` or `SERVO PWM GPIO 2 GPIO 4`. It fills the 25-character

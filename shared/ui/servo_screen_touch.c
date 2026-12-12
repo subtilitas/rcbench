@@ -15,6 +15,7 @@
 #include <math.h>
 
 #include "servo_limrun.h"
+#include "servo_node_target.h"
 #include "ui_screen.h"
 #include "ui_slider.h"
 #include "ui_widgets.h"
@@ -27,7 +28,7 @@
  * an armed bench are exclusive.  DISARM is always taken. */
 bool svs_arm_locked(void)
 {
-    return (prog_holds() || servo_limrun_running(&s.lim)
+    return (prog_holds() || servo_node_target_arm_refusal() != NULL || servo_limrun_running(&s.lim)
             || servo_rauto_running(&s.ra.run))
            && !s.gate.armed;
 }

@@ -1,0 +1,90 @@
+/**
+ * @file
+ * @brief The servo node's ports as SERVO's target; see servo_node_target.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "servo_node_target.h"
+
+#include <stdio.h>
+
+#include "out_bind.h"
+#include "port_ref.h"
+#include "settings.h"
+#include "ui_text.h"
+#include "wireless_srv.h"
+
+bool servo_node_target_listed(void)
+{
+    return settings_get_bool(SET_SNODE_EN);
+}
+
+bool servo_node_target_refusal(unsigned k, char *buf, size_t n)
+{
+    if (buf != NULL && n > 0u) {
+        buf[0] = '\0';
+    }
+    port_ref_t r;
+    if (!port_ref_node(k, &r)) {
+        return true;
+    }
+    char name[16];
+    (void)port_ref_compact(&r, name, sizeof(name));
+    const srv_view_t *v = wireless_srv_view();
+    const bool on = servo_node_target_listed();
+    if (!on || v == NULL || !v->fresh || v->f.board == 0u) {
+        if (buf != NULL && n > 0u) {
+            snprintf(buf, n, TR(PREF_NO_NODE), name);
+        }
+        return true;
+    }
+    if (v->f.board != (uint8_t)OUTBIND_BOARD_RSN9) {
+        if (buf != NULL && n > 0u) {
+            snprintf(buf, n, TR(PREF_NOT_BOARD), name,
+                     (unsigned)v->f.board);
+        }
+        return true;
+    }
+    return false;
+}
+
+unsigned servo_node_target(void)
+{
+    return port_ref_target_node(settings_get_int(SET_SERVO_TARGET));
+}
+
+bool servo_node_target_pick(unsigned k, bool locked)
+{
+    if (locked || k < 1u || k > PORT_REF_NODE_PORTS
+        || settings_held(SET_SERVO_TARGET)
+        || servo_node_target_refusal(k, NULL, 0u)) {
+        return false;
+    }
+    const int want = PORT_REF_TARGET_NODE_FIRST + (int)k - 1;
+    if (settings_get_int(SET_SERVO_TARGET) != want) {
+        settings_set(SET_SERVO_TARGET, (float)want);
+        settings_request_save();
+    }
+    return settings_get_int(SET_SERVO_TARGET) == want;
+}
+
+const char *servo_node_target_arm_refusal(void)
+{
+    /* Static: the band and the READY card read it after the call. */
+    static char line[96];
+    const unsigned k = servo_node_target();
+    if (k == 0u) {
+        return NULL;
+    }
+    if (servo_node_target_refusal(k, line, sizeof(line))) {
+        return line;
+    }
+    /* The node is there and on board 4: no SERVO screen of this build
+     * drives a node port. */
+    port_ref_t r;
+    char name[16];
+    (void)port_ref_node(k, &r);
+    (void)port_ref_compact(&r, name, sizeof(name));
+    snprintf(line, sizeof(line), TR(PREF_NOT_HERE), name);
+    return line;
+}

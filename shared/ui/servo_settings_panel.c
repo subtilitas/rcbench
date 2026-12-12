@@ -25,6 +25,7 @@
 #include "outputs.h"
 #include "servo_angle_pick.h"
 #include "servo_limrun.h"
+#include "servo_node_target.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_keypad.h"
@@ -88,6 +89,19 @@ gfx_rect_t choice_rect(int i)
     /* The PORT, SERVO, SERIES and IMU YAW lists: one column, entries and
      * refusals 60 cells; the ANGLE SOURCE list too while it holds 5
      * entries or fewer. */
+    if (s.ch.target == CH_PORT && s.ch.count > CHOICE_LOCAL) {
+        if (i < CHOICE_LOCAL) {
+            return (gfx_rect_t){ (int16_t)(OV_X + 10),
+                                 (int16_t)(OV_Y + 56 + i * 56),
+                                 (int16_t)OV_COL_W, UI_TAP_MIN };
+        }
+        /* The node's S1 to S9, 3 x 3 in the right column. */
+        const int k = i - CHOICE_LOCAL;
+        const int kw = (OV_COL_W - 2 * 8) / 3;
+        return (gfx_rect_t){ (int16_t)(OV_X + 20 + OV_COL_W + (k % 3) * (kw + 8)),
+                             (int16_t)(OV_Y + 56 + (k / 3) * 56),
+                             (int16_t)kw, UI_TAP_MIN };
+    }
     if (s.ch.target == CH_PORT || s.ch.target == CH_FAMILY
         || s.ch.target == CH_SERIES || s.ch.target == CH_ANGLE_FIX
         || (s.ch.target == CH_ANGLE && s.ch.count <= CHOICE_MAX / 2)) {
@@ -354,7 +368,7 @@ void open_choice(int target, setting_id_t id, const char *title)
 
 void choice_add(const char *label, int value)
 {
-    if (s.ch.count < CHOICE_MAX) {
+    if (s.ch.count < ((s.ch.target == CH_PORT) ? CHOICE_SLOTS : CHOICE_MAX)) {
         snprintf(s.ch.labels[s.ch.count], sizeof(s.ch.labels[0]), "%s", label);
         s.ch.values[s.ch.count] = value;
         ++s.ch.count;
@@ -386,8 +400,9 @@ bool target_locked_by_bench(setting_id_t id)
         return true;                    /* the programmer has the port */
     }
     if (id == SET_SERVO_PORT_PWM) {
-        if (settings_get_int(SET_SERVO_TARGET) == 0) {
-            return true;                /* no port to switch */
+        if (settings_get_int(SET_SERVO_TARGET) == 0
+            || servo_node_target() != 0u) {
+            return true;                /* no local port to switch */
         }
         if (settings_get_bool(SET_SERVO_PORT_PWM)) {
             /* Off is taken, armed or not, outside a run. */
@@ -1037,8 +1052,11 @@ void ov_rest(const touch_event_t *evt)
             if ((s.ch.refused & (1u << which)) != 0u
                 && s.ch.target == CH_ANGLE) {
                 angle_pick_refused(which);
-            } else if ((s.ch.refused & (1u << which)) != 0u) {
+            } else if ((s.ch.refused & (1u << which)) != 0u
+                       && s.ch.target == CH_PORT) {
                 /* A refused port: its line, in the band too. */
+                port_list_refused(s.ch.values[which], s.ch.labels[which]);
+            } else if ((s.ch.refused & (1u << which)) != 0u) {
                 ui_router_set_alert(s.ch.labels[which]);
             } else {
                 choose(which);
