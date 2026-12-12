@@ -251,7 +251,7 @@ shows.
 ## The panel's link
 
 The panel reaches the servo node through the node service of
-`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Sixteen control
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Seventeen control
 writes are the servo role's; the GATT (generic attribute profile) callback
 hands them to the `srv` task at once, beside the node task's queue, so a
 STOP never waits behind another write (`node_srv_frame.c`). The panel
@@ -262,7 +262,8 @@ SRV_POWER for its SERVO NODE screens too. SRV_WINREP to SRV_CMD are the
 channel stream and its writes ([The channel stream](#the-channel-stream)).
 SRV_TUN carries link frames to the IOmcu ([The page tunnel](#the-page-tunnel)),
 SRV_THR a throttle ([A central's throttle](#a-centrals-throttle)), SRV_SUB a
-page subscription ([Page subscriptions](#page-subscriptions)), and SRV_ACCEPT
+page subscription ([Page subscriptions](#page-subscriptions)), SRV_STALL the
+stall stop's rule ([The stall stop](#the-stall-stop)), and SRV_ACCEPT
 asks for the ACCEPT card ([The ARM card](#the-arm-card)).
 
 | Write | Bytes | Node does |
@@ -283,6 +284,7 @@ asks for the ACCEPT card ([The ARM card](#the-arm-card)).
 | SRV_TUN (0x1F) | 6 + 13n, 240 at most | the page tunnel: up to 18 link frames to the IOmcu, a KEEPALIVE as SRV_KAT with the same flags and clock |
 | SRV_THR (0x20) | 6 | byte 1: seq; bytes 2 and 3: THROTTLE 0 to 10000; bytes 4 and 5: the throttle outputs it drives, bit k S<k+1>. CONTROL THROTTLE while younger than 150ms |
 | SRV_SUB (0x21) | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 32 at most; byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot |
+| SRV_STALL (0x22) | 6 | bytes 1 and 2: the channels, bit k S<k+1>, 0 ends the rule; bytes 3 and 4: the threshold, 1 to 32767mA; byte 5: windows in a row, 1 to 20 |
 | SRV_ACCEPT (0x23) | 1 | opens the ACCEPT card; only its 2s hold on the node accepts the link and ends a latch; it arms nothing |
 | LANG (0x06) | 2 | the screen's language, through the node task |
 
@@ -300,7 +302,7 @@ beside STATUS every 1000ms:
 | faults | STATUS FAULTS |
 | tripped, fitted, port_on | POWER TRIPPED, FITTED and PORT_ON, bit k port k |
 | rail_mv, vin_mv | board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV, the PD mini that feeds the rail; 0 unread |
-| events | since the last frame: STOP taken, KEEPALIVE lost, link lost, IOmcu lost, ARM failed, ARMED, the ARM card closed without its hold |
+| events | since the last frame: STOP taken, KEEPALIVE lost, link lost, IOmcu lost, ARM failed, ARMED, the ARM card closed without its hold, 0x80 a stall stop taken |
 
 The IOmcu's fields read 0 until IDENTITY is taken. A frame the queue drops
 drops its events with it; the state fields of the next frame stand for
@@ -541,6 +543,28 @@ poll's reads do. A central takes a page as stale at 2 periods and 100ms
 Load, computed and not measured: BENCH (13 registers) and SENSE (14) at
 50ms add 40 reads a second on the UART, about 70 link frames a second
 beside the poll's ([The pages it reads](#the-pages-it-reads)).
+
+### The stall stop
+
+SRV_STALL sets a rule the node judges where the sense windows arrive,
+every 50ms (`node_srv_stall.c`, `node_srv_stallq.c`): no window crosses
+the radio before the judgement.
+
+| Event | Result |
+| --- | --- |
+| an SRV_STALL with channels on a link that took a hold on the node's card (ARM or ACCEPT) | the rule stands, every count at 0; op fields TAKEN, why 0 |
+| the same on a link without such a hold | refused, NO PANEL 1; no rule |
+| an SRV_STALL with channels 0 | the rule ends, also on a link without the hold |
+| a new window on the channel's own page (S1 to S6 SENSE_WIN_A, S7 to S9 SENSE_WIN_B, each page's own window number): a channel of the rule with current samples and a mean at the threshold or above | its count goes up by 1 |
+| a new window on its page: under the threshold, or without current samples | its count starts again at 0 |
+| a count reaches the windows asked | a stall stop: STOP latched, every output off (the all-off writes, owed again on a link already stopped), event 0x80, op fields op 0x22, TAKEN, why the channel 1 (S1) to 9 (S9); an open ARM or ACCEPT card closes as at any STOP; the rule ends |
+| windows the poll did not read between two it read, a page read again with the same number | neither count nor break a count |
+| a new IDENTITY | every count at 0 |
+| the link's end | the rule ends |
+
+1 window at 50ms is the shortest stall, 20 windows (1000ms) the longest.
+The STOP latches as any STOP: the next ARM or ACCEPT needs the node's card.
+The panel sends no SRV_STALL yet.
 
 ### The ARM card
 

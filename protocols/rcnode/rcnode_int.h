@@ -103,16 +103,16 @@ void rcnode_srv_ctl_put(const rcnode_ctl_t *c, uint8_t *out);
 void rcnode_srv_ctl_get(const uint8_t *b, rcnode_ctl_t *c);
 
 /**
- * @brief The length of RCNODE_OP_SRV_THR and RCNODE_OP_SRV_SUB
- *        (rcnode_sub.c).
+ * @brief The length of RCNODE_OP_SRV_THR, RCNODE_OP_SRV_SUB and
+ *        RCNODE_OP_SRV_STALL (rcnode_sub.c).
  *
  * @param op RCNODE_OP_*.
- * @return 6 for those two; 0 for every other op.
+ * @return 6 for each of the three; 0 for every other op.
  */
 size_t rcnode_sub_ctl_len(uint8_t op);
 
 /**
- * @brief Whether RCNODE_OP_SRV_THR or RCNODE_OP_SRV_SUB is in range.
+ * @brief Whether RCNODE_OP_SRV_THR, _SUB or _STALL is in range.
  *
  * @param c The write.
  * @return true when it is, and for every other op.
@@ -120,7 +120,7 @@ size_t rcnode_sub_ctl_len(uint8_t op);
 bool rcnode_sub_ctl_ok(const rcnode_ctl_t *c);
 
 /**
- * @brief Write RCNODE_OP_SRV_THR's or RCNODE_OP_SRV_SUB's bytes after the
+ * @brief Write RCNODE_OP_SRV_THR's, _SUB's or _STALL's bytes after the
  *        op byte.
  *
  * @param c   The write; another op writes nothing.
@@ -129,7 +129,7 @@ bool rcnode_sub_ctl_ok(const rcnode_ctl_t *c);
 void rcnode_sub_ctl_put(const rcnode_ctl_t *c, uint8_t *out);
 
 /**
- * @brief Read RCNODE_OP_SRV_THR's or RCNODE_OP_SRV_SUB's bytes after the
+ * @brief Read RCNODE_OP_SRV_THR's, _SUB's or _STALL's bytes after the
  *        op byte.
  *
  * @param b The 6 bytes; another op reads nothing.

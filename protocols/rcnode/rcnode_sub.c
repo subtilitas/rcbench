@@ -39,7 +39,8 @@ static uint16_t get16(const uint8_t *b)
 
 size_t rcnode_sub_ctl_len(uint8_t op)
 {
-    return (op == RCNODE_OP_SRV_THR || op == RCNODE_OP_SRV_SUB) ? 6u : 0u;
+    return (op == RCNODE_OP_SRV_THR || op == RCNODE_OP_SRV_SUB
+            || op == RCNODE_OP_SRV_STALL) ? 6u : 0u;
 }
 
 bool rcnode_sub_ctl_ok(const rcnode_ctl_t *c)
@@ -47,6 +48,14 @@ bool rcnode_sub_ctl_ok(const rcnode_ctl_t *c)
     if (c->op == RCNODE_OP_SRV_THR) {
         return c->thr <= RCNODE_THR_MAX && c->thr_mask != 0u
                && (c->thr_mask & (uint16_t)~RCNODE_SPT_PORTS) == 0u;
+    }
+    if (c->op == RCNODE_OP_SRV_STALL) {
+        if ((c->stall_mask & (uint16_t)~RCNODE_SPT_PORTS) != 0u) {
+            return false;
+        }
+        return c->stall_mask == 0u
+               || (c->stall_ma >= 1u && c->stall_ma <= RCNODE_STALL_MA_MAX
+                   && c->stall_wins >= 1u && c->stall_wins <= RCNODE_STALL_WINS_MAX);
     }
     if (c->op == RCNODE_OP_SRV_SUB) {
         if (c->sub_slot >= RCNODE_SUB_SLOTS || c->sub_period > RCNODE_SUB_PERIOD_MAX) {
@@ -71,6 +80,10 @@ void rcnode_sub_ctl_put(const rcnode_ctl_t *c, uint8_t *out)
         out[3] = c->sub_off;
         out[4] = c->sub_count;
         out[5] = c->sub_period;
+    } else if (c->op == RCNODE_OP_SRV_STALL) {
+        put16(out + 1, c->stall_mask);
+        put16(out + 3, c->stall_ma);
+        out[5] = c->stall_wins;
     }
 }
 
@@ -86,6 +99,10 @@ void rcnode_sub_ctl_get(const uint8_t *b, rcnode_ctl_t *c)
         c->sub_off = b[3];
         c->sub_count = b[4];
         c->sub_period = b[5];
+    } else if (c->op == RCNODE_OP_SRV_STALL) {
+        c->stall_mask = get16(b + 1);
+        c->stall_ma = get16(b + 3);
+        c->stall_wins = b[5];
     }
 }
 

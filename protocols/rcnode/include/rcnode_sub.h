@@ -58,6 +58,21 @@
  * next push repeats them with a larger age_ms.  Before the first answer
  * a slot pushes nothing.
  *
+ * RCNODE_OP_SRV_STALL, a CONTROL write of 6 bytes (an rcnode_ctl_t):
+ *
+ * | Byte | Field |
+ * |------|-------|
+ * | 0    | op, 0x22 |
+ * | 1-2  | mask: bit k, channel k; within RCNODE_SPT_PORTS; 0 ends the rule |
+ * | 3-4  | threshold, mA, 1 to RCNODE_STALL_MA_MAX (32767) |
+ * | 5    | windows in a row, 1 to RCNODE_STALL_WINS_MAX (20) |
+ *
+ * With mask 0, the threshold and the windows are not read.  A channel of
+ * the mask whose sense window's mean current is at the threshold or above
+ * for that many windows in a row is a stall: the node latches STOP, writes
+ * every output off and sets RCNODE_SEV_STALL; RCNODE_T_SRV_WIN's op fields
+ * read op 0x22, TAKEN, why the channel, 1 (S1) to 9 (S9).
+ *
  * This header is pure C and includes rcnode.h only.
  *
  * SPDX-License-Identifier: MIT
@@ -85,6 +100,11 @@ extern "C" {
 #define RCNODE_SUB_COUNT_MAX   32u  /**< the most registers of one slot: LINK_MAX_REGS */
 #define RCNODE_SUB_PERIOD_MAX  20u  /**< the longest period, steps: 1000ms */
 #define RCNODE_SUB_STEP_MS     50u  /**< one step of the period, ms */
+/** @} */
+
+/** @brief RCNODE_OP_SRV_STALL. @{ */
+#define RCNODE_STALL_MA_MAX   32767u  /**< the highest threshold: a sense window's mean is a signed 16-bit mA */
+#define RCNODE_STALL_WINS_MAX    20u  /**< the most windows in a row: 1000ms at 50ms windows */
 /** @} */
 
 /** @brief RCNODE_T_SRV_PAGE's lengths, bytes. @{ */

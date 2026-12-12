@@ -80,6 +80,15 @@ void node_srv_pol_stop(node_srv_pol_t *p, uint32_t now_ms)
     latch(p, NODE_SRV_STOPPED, NODE_SRV_EV_STOP);
 }
 
+void node_srv_pol_stall(node_srv_pol_t *p)
+{
+    /* A protection: every output off again, even on a latched link. */
+    disarm(p);
+    owe_off(p);
+    p->panel = NODE_SRV_STOPPED;
+    p->events |= NODE_SRV_EV_STALL;
+}
+
 void node_srv_pol_accept(node_srv_pol_t *p)
 {
     p->accepted = true;     /* the link, never the card: p->card stays */

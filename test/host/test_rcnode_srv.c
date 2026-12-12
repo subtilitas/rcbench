@@ -623,13 +623,13 @@ TEST_CASE(the_channel_writes_are_the_servo_roles_alone)
         CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_BALANCE, op));
         CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, op));
     }
-    /* 0x1F is the tunnel, 0x20 THR, 0x21 SUB and 0x23 ACCEPT; 0x22 is
-     * kept free. */
+    /* 0x1F is the tunnel, 0x20 THR, 0x21 SUB, 0x22 STALL and 0x23
+     * ACCEPT. */
     CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_TUN));
     CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_THR));
     CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_SUB));
     CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_ACCEPT));
-    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, 0x22u));
+    CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_STALL));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, 0x24u));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_SRV_TUN));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, RCNODE_OP_SRV_ACCEPT));
