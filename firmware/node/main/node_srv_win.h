@@ -1,0 +1,242 @@
+/**
+ * @file node_srv_win.h
+ * @brief The servo node's channel stream and the central's channel
+ *        operations: RCNODE_T_SRV_WIN and RCNODE_T_SRV_PASS from the view,
+ *        and the rules that take or refuse RCNODE_OP_SRV_SETMV,
+ *        RCNODE_OP_SRV_SOURCE, RCNODE_OP_SRV_PEAKS and RCNODE_OP_SRV_CMD.
+ *        Pure C, under the host suite (test_node_srv_win); the `srv` task
+ *        (node_srv_link.c) sends the packets and writes the IOmcu.
+ *
+ * The stream runs on a link whose central wrote RCNODE_OP_SRV_WINREP with
+ * 1 or 2 steps: RCNODE_T_SRV_WIN every 50ms or 100ms, RCNODE_T_SRV_PASS
+ * every 500ms while the IOmcu serves PASS_STAT.  Both are filled from the
+ * pages the poll reads (node_srv_poll.h): PASS and SENSE_WIN_A/B every
+ * 50ms, PASS_STAT every 500ms.  A packet repeats a sense window the poll
+ * did not read again (RCNODE_SWF_REPEAT); its own number (num) moves with
+ * every packet.  The stream ends with the link.
+ *
+ * Who may do what (RCNODE_T_SRV_WIN's op_why on a refusal):
+ *
+ * | Operation | Taken | Refused |
+ * | --- | --- | --- |
+ * | SETMV lower or equal | the IOmcu taken: always | NO_IOMCU, NO_RAIL |
+ * | SETMV higher, rail off | the link's gate (node_srv_pol_power_on()) | the gate's reason |
+ * | SETMV higher, rail on or starting | the gate and RCNODE_SMV_HOLD | HOLD |
+ * | SOURCE OFF | the IOmcu with PASS: always (the IOmcu itself takes it while SAFE only) | NO_IOMCU, NO_PASS |
+ * | SOURCE PASS-THROUGH or BENCH | the gate, SAFE | the gate's reason, ARMED |
+ * | PEAKS, the node's peaks | always | |
+ * | PEAKS, the IOmcu's counts | the gate, PASS | the gate's reason, NO_PASS |
+ * | CMD | the gate, a channel with SOURCE BENCH (or no PASS page) and a non-throttle slot bound, younger than 150ms | the gate's reason, NO_BENCH, STALE |
+ *
+ * The gate is the one node_srv_policy.h applies to the screen's ON and to
+ * SRV_POWER's: a linked central whose ARM was held on the node's screen,
+ * a KEEPALIVE within 300ms without STOP, the IOmcu answering, no all-off
+ * write owed.  Every OFF (SRV_POWER OFF, SOURCE OFF, a lower set point) is
+ * taken without it.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "node_srv.h"
+#include "rcnode.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief Operations waiting for the `srv` task. */
+#define NSW_FIFO 8u
+
+/** @brief One operation waiting. */
+typedef struct {
+    uint8_t  op;  /**< RCNODE_OP_SRV_SETMV, _SOURCE or _PEAKS */
+    uint8_t  a;   /**< SETMV's flags, SOURCE's source, PEAKS's bits */
+    uint16_t b;   /**< SETMV's mV, SOURCE's mask */
+} nsw_op_t;
+
+/** @brief The stream's and the operations' state, the `srv` task's own. */
+typedef struct {
+    uint8_t  steps;     /**< RCNODE_OP_SRV_WINREP's steps; 0 off */
+    uint16_t num;       /**< the next packet's number */
+    bool     swin_seen; /**< swin holds the last packet's window */
+    uint16_t swin;      /**< it */
+    bool     ka_have;   /**< a KAT taken on this link */
+    uint16_t ka_ms;     /**< its clock */
+    uint32_t ka_at;     /**< its arrival, ms */
+    uint8_t  op_seq;    /**< operations ended */
+    uint8_t  op;        /**< the last */
+    uint8_t  op_res;    /**< its RCNODE_SOR_* */
+    uint8_t  op_why;    /**< its RCNODE_SOY_* or NACK code */
+    nsw_op_t fifo[NSW_FIFO]; /**< waiting, oldest first */
+    uint8_t  n;         /**< in fifo */
+} nsw_t;
+
+/**
+ * @brief No stream, nothing waiting, no KAT.
+ * @param w The state; NULL does nothing.
+ */
+void nsw_init(nsw_t *w);
+
+/**
+ * @brief The link ended: the stream stops, the KAT and every operation
+ *        waiting go; the count of ended operations stays.
+ * @param w The state; NULL does nothing.
+ */
+void nsw_link_end(nsw_t *w);
+
+/**
+ * @brief RCNODE_OP_SRV_WINREP: the stream's period.  A new start numbers
+ *        its packets from 0.
+ * @param w     The state; NULL does nothing.
+ * @param steps 0 stops; 1 or 2 steps of RCNODE_SRV_WIN_MS; more is 2.
+ */
+void nsw_winrep(nsw_t *w, uint8_t steps);
+
+/**
+ * @brief A KAT taken: its clock is echoed from now on.
+ * @param w     The state; NULL does nothing.
+ * @param clock The central's clock, ms.
+ * @param now   Its arrival, ms.
+ */
+void nsw_kat(nsw_t *w, uint16_t clock, uint32_t now);
+
+/**
+ * @brief Queue an operation.  A full queue ends it at once as
+ *        RCNODE_SOR_NO_ANSWER.
+ * @param w  The state; NULL does nothing.
+ * @param op RCNODE_OP_SRV_SETMV, _SOURCE or _PEAKS.
+ * @param a  Its byte.
+ * @param b  Its 16 bits.
+ * @return Whether it was queued.
+ */
+bool nsw_push(nsw_t *w, uint8_t op, uint8_t a, uint16_t b);
+
+/**
+ * @brief The oldest operation waiting, taken off the queue.
+ * @param w   The state.
+ * @param out Receives it.
+ * @return false with none waiting, or a NULL argument.
+ */
+bool nsw_pop(nsw_t *w, nsw_op_t *out);
+
+/**
+ * @brief An operation ended: op_seq moves on and the packet names it.
+ * @param w   The state; NULL does nothing.
+ * @param op  RCNODE_OP_SRV_*.
+ * @param res RCNODE_SOR_*.
+ * @param why RCNODE_SOY_*, or the IOmcu's NACK code.
+ */
+void nsw_end(nsw_t *w, uint8_t op, uint8_t res, uint8_t why);
+
+/**
+ * @brief The channels the IOmcu counts as active: PASS-THROUGH (with
+ *        PASS), a bound OUTPUTS slot, or a programming port with a
+ *        function (node_srv_view.h's rule).
+ * @param v The view.
+ * @return Bit k for channel k; 0 before IDENTITY.
+ */
+uint16_t nsw_active(const node_srv_view_t *v);
+
+/**
+ * @brief Fill RCNODE_T_SRV_WIN but its header from the view.
+ * @param v   The view; its IOmcu fields count only while linked and not
+ *            lost.
+ * @param w   The state: num, the KAT's echo, the last operation.
+ * @param now The clock, ms, for the KAT's age.
+ * @param out Receives the packet; its hdr is kept.
+ */
+void nsw_fill_win(const node_srv_view_t *v, const nsw_t *w, uint32_t now,
+                  rcnode_srv_win_t *out);
+
+/**
+ * @brief A packet went: num moves on and its window is the last.
+ * @param w The state; NULL does nothing.
+ * @param p The packet sent.
+ */
+void nsw_sent(nsw_t *w, const rcnode_srv_win_t *p);
+
+/**
+ * @brief Fill RCNODE_T_SRV_PASS but its header from the view.
+ * @param v   The view.
+ * @param out Receives the packet; its hdr is kept.
+ * @return Whether the IOmcu serves PASS_STAT and it was read: false sends
+ *         nothing.
+ */
+bool nsw_fill_pass(const node_srv_view_t *v, rcnode_srv_pass_t *out);
+
+/**
+ * @brief Judge a SETMV.
+ * @param v    The view.
+ * @param gate node_srv_pol_power_on() now.
+ * @param mv   The set point, mV.
+ * @param hold RCNODE_SMV_HOLD was set.
+ * @return RCNODE_SOY_OK, or why not.
+ */
+uint8_t nsw_judge_setmv(const node_srv_view_t *v, node_srv_pw_why_t gate,
+                        uint16_t mv, bool hold);
+
+/**
+ * @brief Judge a SOURCE.
+ * @param v    The view.
+ * @param gate node_srv_pol_power_on() now.
+ * @param src  RCNODE_SSRC_*.
+ * @return RCNODE_SOY_OK, or why not.
+ */
+uint8_t nsw_judge_source(const node_srv_view_t *v, node_srv_pw_why_t gate,
+                         uint8_t src);
+
+/**
+ * @brief Judge a PEAKS's RCNODE_SPK_COUNTS (the node's own peaks are
+ *        always reset).
+ * @param v    The view.
+ * @param gate node_srv_pol_power_on() now.
+ * @return RCNODE_SOY_OK, or why not.
+ */
+uint8_t nsw_judge_counts(const node_srv_view_t *v, node_srv_pw_why_t gate);
+
+/**
+ * @brief The PASS registers 0 to 8 a SOURCE writes: SOURCE as read, the
+ *        channels of @p mask set to @p src.
+ * @param v    The view.
+ * @param src  RCNODE_SSRC_*.
+ * @param mask Bit k channel k.
+ * @param out  Receives RCNODE_SRV_CH registers.
+ */
+void nsw_source_regs(const node_srv_view_t *v, uint8_t src, uint16_t mask,
+                     uint16_t *out);
+
+/** @brief Where a channel's command goes on the IOmcu. */
+typedef struct {
+    uint8_t page; /**< LINK_PAGE_CHANNELS or LINK_PAGE_CHANNELS_HI */
+    uint8_t reg;  /**< the register, 0 to 7 */
+} nsw_cmd_at_t;
+
+/**
+ * @brief The channels a CMD may drive: SOURCE BENCH (every channel on an
+ *        IOmcu without PASS) with a slot bound whose driver is not a
+ *        throttle; and where each one's command goes.
+ * @param v  The view.
+ * @param at Receives RCNODE_SRV_CH entries; NULL is allowed.
+ * @return Bit k for channel k.
+ */
+uint16_t nsw_cmd_channels(const node_srv_view_t *v, nsw_cmd_at_t *at);
+
+/**
+ * @brief Judge a CMD.
+ * @param v       The view.
+ * @param gate    node_srv_pol_power_on() now.
+ * @param cmd     The commands, RCNODE_SRV_CH of them.
+ * @param age_ms  Its age when its turn came.
+ * @param mask    Receives the channels to write; NULL is allowed.
+ * @return RCNODE_SOY_OK, or why not.
+ */
+uint8_t nsw_judge_cmd(const node_srv_view_t *v, node_srv_pw_why_t gate,
+                      const uint16_t *cmd, uint32_t age_ms, uint16_t *mask);
+
+#ifdef __cplusplus
+}
+#endif

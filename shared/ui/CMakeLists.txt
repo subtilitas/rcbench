@@ -229,6 +229,7 @@ set(SRCS
     bal_ctl.c
     ang_node.c
     srv_node.c
+    srv_win.c
     nb_core.c
     node_balance.c
     wireless_bal.c

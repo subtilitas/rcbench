@@ -46,6 +46,27 @@
  *   RCNODE_BOARD_ES3C28P (2).
  * - LANG goes once a link after INFO, and again on each change; a node
  *   that refuses it gets no more on that link.
+ * - The channel stream (srv_win.h): RCNODE_OP_SRV_WINREP goes once a link
+ *   after INFO, with the steps srv_node_win_rate() set (1: 20 packets a
+ *   second, 2: 10).  A node that refuses it (built before it) streams
+ *   nothing and gets RCNODE_OP_SRV_KA as before; one that takes it gets
+ *   RCNODE_OP_SRV_KAT, the KEEPALIVE with the panel's clock, which
+ *   RCNODE_T_SRV_WIN echoes for the round trip.  The long packets come in
+ *   slices and are joined (srv_asm_feed()).
+ * - While the node's frame shows it ARMED or switching to it, a stream
+ *   whose last RCNODE_T_SRV_WIN is older than SRV_WIN_STALE_MS (300ms)
+ *   counts one error (REMOTE SERVO NODE LOST WHILE ARMED): once, until a
+ *   packet comes again.  ARM is refused while the stream runs and its last
+ *   packet is not fresh.
+ * - The channel writes for the SERVO NODE screens: rail and port
+ *   (RCNODE_OP_SRV_POWER), set point, sources, peaks and the BENCH
+ *   commands.  Every OFF (rail, port, SOURCE OFF) goes before the
+ *   KEEPALIVE, as SAFE does, and is owed again when its write times out
+ *   (not when the node refuses it); an ON is sent once, after the screen's
+ *   own 2s hold where the voltage rule asks for one.  A stop (stopped, or
+ *   a STOP owed) drops every ON, SETMV, SOURCE other than OFF and CMD
+ *   owed.  The node judges each one (node_srv_win.h) and names a
+ *   refusal in RCNODE_T_SRV_WIN's op fields or RCNODE_T_SRV_PW's.
  *
  * Every function of one controller is called from one task.  Times are
  * unsigned differences of a free-running 32-bit ms clock.
@@ -63,6 +84,7 @@
 #include "link_pages.h"
 #include "rcnode.h"
 #include "rnode_ctl.h"
+#include "srv_win.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -83,7 +105,16 @@ extern "C" {
                                 is younger than this: half the node's
                                 300ms, so a write of up to 150ms each way
                                 keeps both moving */
+#define SRV_CMD_MS     50u  /**< a CMD goes at most every this many ms */
 /** @} */
+
+/** @brief Where RCNODE_OP_SRV_WINREP stands on this link. */
+typedef enum {
+    SRV_WINS_OWED = 0, /**< not sent yet */
+    SRV_WINS_SENT,     /**< in flight */
+    SRV_WINS_ON,       /**< taken: the stream runs, KAT goes */
+    SRV_WINS_NONE,     /**< refused: a node built before it */
+} srv_wins_t;
 
 /** @brief The ARM value the panel sends: LINK_ARM_ALL, every role. */
 #define SRV_ARM_ALL LINK_ARM_ALL
@@ -166,6 +197,10 @@ typedef struct {
                                 came up */
     uint8_t  fw[3];        /**< the node's firmware from STATUS */
     bool     fw_known;     /**< a STATUS came on this link */
+    uint8_t  win_st;       /**< srv_wins_t */
+    bool     win_fresh;    /**< srv_win_fresh(): the fields of w are current */
+    uint32_t win_age_ms;   /**< srv_win_age(), UINT32_MAX none */
+    srv_win_t w;           /**< the channel stream's model */
 } srv_view_t;
 
 /** @brief The controller.  Its members are private but for the tests. */
@@ -207,6 +242,28 @@ typedef struct {
     bool         live;       /**< the last fresh frame showed an output live */
     uint32_t     errors;     /**< a live node lost, counted */
     bool         unbind_due; /**< the node asked to be forgotten */
+    srv_asm_t    as;         /**< the long packets' joiner */
+    srv_win_t    wm;         /**< the channel stream's model */
+    srv_wins_t   win_st;     /**< WINREP on this link */
+    uint8_t      win_steps;  /**< the steps WINREP asks for, 1 or 2 */
+    uint8_t      win_sent;   /**< the steps the last WINREP asked for */
+    bool         win_lost;   /**< the loss while ARMED counted, until a packet */
+    bool         rail_off_due; /**< SRV_POWER OFF of the rail owed */
+    uint16_t     port_off_due; /**< SRV_POWER OFF owed, bit k port k */
+    bool         rail_on_due;  /**< SRV_POWER ON of the rail owed */
+    uint16_t     port_on_due;  /**< SRV_POWER ON owed, bit k port k */
+    bool         mv_due;     /**< SETMV owed */
+    uint16_t     mv;         /**< its set point, mV */
+    bool         mv_hold;    /**< its RCNODE_SMV_HOLD */
+    uint16_t     src_due[3]; /**< SOURCE owed: the channels for each RCNODE_SSRC_* */
+    uint8_t      peaks_due;  /**< PEAKS owed: RCNODE_SPK_* */
+    bool         cmd_due;    /**< a CMD owed */
+    uint16_t     cmd[RCNODE_SRV_CH]; /**< it */
+    uint32_t     cmd_at;     /**< when it was set */
+    uint32_t     cmd_sent_ms; /**< when the last went */
+    uint16_t     wr_what;    /**< SRV_POWER's target, SOURCE's mask, in flight */
+    uint8_t      wr_src;     /**< SOURCE's source in flight */
+    uint32_t     chan_writes; /**< channel writes handed to the central */
 } srv_node_t;
 
 /** @brief Clear: OFF, nothing bound.  @param c NULL does nothing. */
@@ -318,6 +375,78 @@ srv_arm_t srv_node_arm(srv_node_t *c, uint32_t now_ms);
  *         owed goes all the same.
  */
 bool srv_node_safe(srv_node_t *c);
+
+/**
+ * @brief The rail on or off (RCNODE_OP_SRV_POWER, RCNODE_SPT_RAIL).  ON
+ *        after the screen's 2s hold: sent once, judged by the node; OFF on
+ *        the press: before the KEEPALIVE, owed again until written, and an
+ *        ON owed is dropped.
+ * @param c  The controller.
+ * @param on ON or OFF.
+ * @return false without a node whose INFO stands, or for NULL.
+ */
+bool srv_node_rail(srv_node_t *c, bool on);
+
+/**
+ * @brief Port @p k on or off (RCNODE_OP_SRV_POWER, one port's bit), as
+ *        srv_node_rail().
+ * @param c  The controller.
+ * @param k  The port, 0 to 8 (S1 to S9).
+ * @param on ON or OFF.
+ * @return false past port 8, without a node whose INFO stands, or for NULL.
+ */
+bool srv_node_port(srv_node_t *c, unsigned k, bool on);
+
+/**
+ * @brief The rail's set point (RCNODE_OP_SRV_SETMV).  The caller sets
+ *        @p hold after its 2s hold for a raise while the rail is on; a
+ *        lower value goes without it.  A newer one replaces one owed.
+ * @param c    The controller.
+ * @param mv   RCNODE_SMV_MIN to RCNODE_SMV_MAX.
+ * @param hold The 2s hold came first.
+ * @return false out of range, without the stream (SRV_WINS_ON), or NULL.
+ */
+bool srv_node_setmv(srv_node_t *c, uint16_t mv, bool hold);
+
+/**
+ * @brief Channels' source (RCNODE_OP_SRV_SOURCE), a tap.  A later source
+ *        for a channel replaces an earlier one owed; OFF goes before the
+ *        KEEPALIVE.
+ * @param c    The controller.
+ * @param mask Bit k channel k, within RCNODE_SPT_PORTS, not 0.
+ * @param src  RCNODE_SSRC_*.
+ * @return false for a bad mask or source, without the stream, or NULL.
+ */
+bool srv_node_source(srv_node_t *c, uint16_t mask, uint8_t src);
+
+/**
+ * @brief Reset peaks and counts (RCNODE_OP_SRV_PEAKS): RCNODE_SPK_PEAKS
+ *        resets the panel model's peaks at once and the node's own.
+ * @param c    The controller.
+ * @param what RCNODE_SPK_*, not 0.
+ * @return false for a bad value, without the stream, or NULL.
+ */
+bool srv_node_peaks(srv_node_t *c, uint8_t what);
+
+/**
+ * @brief The BENCH channels' commands (RCNODE_OP_SRV_CMD): the newest
+ *        replaces one owed; one goes at most every SRV_CMD_MS, and one
+ *        older than RCNODE_CMD_STALE_MS is not sent.
+ * @param c      The controller.
+ * @param cmd    RCNODE_SRV_CH commands, 0 to RCNODE_CMD_MAX or
+ *               RCNODE_CMD_NONE.
+ * @param now_ms The clock.
+ * @return false for a value out of range, without the stream, or NULL.
+ */
+bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms);
+
+/**
+ * @brief The stream's rate: 1 step (20 packets a second) or 2 (10, the
+ *        fallback of decision 1).  A running stream gets a new WINREP.
+ * @param c     The controller; NULL does nothing.
+ * @param steps 1 or 2; another value is 1.
+ */
+void srv_node_win_rate(srv_node_t *c, uint8_t steps);
 
 /**
  * @brief A live node lost, counted: the panel acts on each new count as

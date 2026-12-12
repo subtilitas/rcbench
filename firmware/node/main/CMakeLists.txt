@@ -17,11 +17,13 @@ if(CONFIG_RCNODE_ROLE_SERVO)
     # The remote servo node's ES3C28P: the link to its Core2350B, the
     # policy, the poll and the safety pins (node_srv.h), and its screen:
     # the bindings, the model and layout, the drawing, the touch and the
-    # display task (node_srv_view.h).
+    # display task (node_srv_view.h); the central's channel stream and its
+    # writes (node_srv_win.h, node_srv_chan.h).
     list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
                      node_srv_policy.c node_srv_poll.c node_srv_bind.c
                      node_srv_view.c node_srv_draw.c node_srv_touch.c node_srv_rail.c node_srv_pw.c
-                     node_srv_disp.c node_srv_frame.c node_srv_ask.c)
+                     node_srv_disp.c node_srv_frame.c node_srv_ask.c node_srv_win.c
+                     node_srv_chan.c)
 else()
     list(APPEND SRCS node_pwr.c node_pwr_sens.c)
     if(CONFIG_RCNODE_BOARD_C6_ZERO)

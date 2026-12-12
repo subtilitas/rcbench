@@ -1,0 +1,179 @@
+/**
+ * @file
+ * @brief The servo node's channel stream on the panel: the slices of a
+ *        long STREAM notification joined into one packet, and the model of
+ *        RCNODE_T_SRV_WIN and RCNODE_T_SRV_PASS (protocols/rcnode) that the
+ *        SERVO NODE screens read.  Pure C, under the host suite
+ *        (test_srv_win); srv_node.c owns one.
+ *
+ * Slices.  The panel's Bluetooth LE host cuts a notification into events
+ * of BLEU_EVT_DATA (40) bytes, in order (firmware/panel/main/panel_ble.h):
+ * RCNODE_T_SRV_WIN's 124 bytes come as 40, 40, 40 and 4, RCNODE_T_SRV_PASS's
+ * 62 as 40 and 22.  srv_asm_feed() joins them by the length the first
+ * slice's type names: each slice after it must be min(40, what is left).
+ * A slice that does not fit drops the part joined so far (counted in
+ * broken) and is taken as a new first slice, so a slice the panel's queue
+ * dropped costs that packet and never joins two packets into one.  A packet
+ * of RCNODE_PKT_MAX or less is one slice and passes as it is.
+ *
+ * The model:
+ *
+ * - Fresh: the last RCNODE_T_SRV_WIN is younger than SRV_WIN_STALE_MS
+ *   (300ms, the node's T_ka).  Its age counts from its arrival, or from
+ *   srv_win_expect() (the stream's start) before the first, so a stream
+ *   that never starts ages too.
+ * - Gaps: num counts the node's packets on its link; a step of 2 to
+ *   SRV_WIN_JUMP_MAX counts the missing ones in gaps, a step of 0 counts in
+ *   dups, any other step (the node restarted the stream) counts in
+ *   restarts and no gap.  The stream at 10 packets a second (WINREP 2
+ *   steps, the fallback of decision 1) counts no gaps: num moves by 1 a
+ *   packet at either rate.
+ * - Rate: packets in the last full second (per_s), 0 before one.
+ * - Round trip: the panel's clock (low 16 bits) less the echoed ka_ms of
+ *   each packet whose echo moved: rtt_ms (last) and rtt_max_ms; air_ms is
+ *   rtt_ms less the node's ka_age_ms.  Not measured on hardware (plan
+ *   measurement M2).
+ * - Peaks: per channel the highest window maximum (max_ma, with current
+ *   samples) since srv_win_reset_peaks() or the stream's start.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "rcnode.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief Times and limits. @{ */
+#define SRV_WIN_STALE_MS 300u  /**< RCNODE_T_SRV_WIN older than this is not
+                                    fresh: the node's T_ka */
+#define SRV_WIN_JUMP_MAX 200u  /**< a num step up to this counts its gap;
+                                    10s at 20 packets a second */
+#define SRV_WIN_SLICE    40u   /**< the panel's event: BLEU_EVT_DATA */
+/** @} */
+
+/** @brief The joiner of a long notification's slices. */
+typedef struct {
+    uint8_t  buf[RCNODE_PKT_LONG]; /**< the packet so far */
+    uint8_t  have;                 /**< bytes in buf; 0 none pending */
+    uint8_t  want;                 /**< its length by its type */
+    uint32_t joined;               /**< long packets joined */
+    uint32_t broken;               /**< parts dropped: a slice missing */
+} srv_asm_t;
+
+/**
+ * @brief Nothing pending, counts 0.
+ * @param a The joiner; NULL does nothing.
+ */
+void srv_asm_init(srv_asm_t *a);
+
+/**
+ * @brief Forget a part joined so far (a link's end); the counts stay.
+ * @param a The joiner; NULL does nothing.
+ */
+void srv_asm_drop(srv_asm_t *a);
+
+/**
+ * @brief One slice.
+ * @param a    The joiner.
+ * @param data The slice.
+ * @param len  Its bytes, 1 to SRV_WIN_SLICE.
+ * @param out  Receives the packet when one is whole: the slice itself, or
+ *             a.buf.
+ * @param n    Receives its length.
+ * @return true when @p out holds a packet to decode; false while a long
+ *         one waits for its next slice, and for a NULL argument or an
+ *         empty slice.
+ */
+bool srv_asm_feed(srv_asm_t *a, const uint8_t *data, size_t len,
+                  const uint8_t **out, size_t *n);
+
+/** @brief The stream's model. */
+typedef struct {
+    bool              have_win;  /**< win holds a packet of this stream */
+    rcnode_srv_win_t  win;       /**< the last RCNODE_T_SRV_WIN */
+    uint32_t          win_ms;    /**< its arrival */
+    uint32_t          since_ms;  /**< the stream's start (srv_win_expect()) */
+    bool              expect;    /**< since_ms is set */
+    bool              have_pass; /**< pass holds a packet of this stream */
+    rcnode_srv_pass_t pass;      /**< the last RCNODE_T_SRV_PASS */
+    uint32_t          pass_ms;   /**< its arrival */
+    uint32_t          wins;      /**< RCNODE_T_SRV_WIN taken */
+    uint32_t          gaps;      /**< packets missing by num */
+    uint32_t          dups;      /**< packets with the last num again */
+    uint32_t          restarts;  /**< num jumps not counted as gaps */
+    uint16_t          per_s;     /**< packets in the last full second */
+    uint16_t          sec_n;     /**< packets in the running second */
+    uint32_t          sec_ms;    /**< its start */
+    bool              rtt_ok;    /**< rtt_ms holds a round trip */
+    uint16_t          rtt_ms;    /**< the last round trip, ms */
+    uint16_t          rtt_max_ms; /**< the longest since the stream's start */
+    uint16_t          air_ms;    /**< rtt_ms less the node's ka_age_ms */
+    uint16_t          echo;      /**< the last ka_ms taken */
+    int32_t           peak_ma[RCNODE_SRV_CH]; /**< highest max_ma since the reset */
+} srv_win_t;
+
+/**
+ * @brief No packet, nothing counted.
+ * @param m The model; NULL does nothing.
+ */
+void srv_win_init(srv_win_t *m);
+
+/**
+ * @brief The stream starts now (the node took WINREP): the age counts from
+ *        here; the packets, counts and peaks of an earlier stream go.
+ * @param m      The model; NULL does nothing.
+ * @param now_ms The clock.
+ */
+void srv_win_expect(srv_win_t *m, uint32_t now_ms);
+
+/**
+ * @brief The stream ended (the link's end, a WINREP of 0): the model is
+ *        cleared, the age counts no more.
+ * @param m The model; NULL does nothing.
+ */
+void srv_win_stop(srv_win_t *m);
+
+/**
+ * @brief Take a decoded packet: RCNODE_T_SRV_WIN or RCNODE_T_SRV_PASS.
+ * @param m      The model.
+ * @param p      The packet.
+ * @param now_ms Its arrival, the panel's clock.
+ * @return true when it was one of the two; false for another type or a
+ *         NULL argument.
+ */
+bool srv_win_take(srv_win_t *m, const rcnode_pkt_t *p, uint32_t now_ms);
+
+/**
+ * @brief The last RCNODE_T_SRV_WIN's age.
+ * @param m      The model.
+ * @param now_ms The clock.
+ * @return ms since it came, or since srv_win_expect() before the first;
+ *         UINT32_MAX without either, and for NULL.
+ */
+uint32_t srv_win_age(const srv_win_t *m, uint32_t now_ms);
+
+/**
+ * @brief Whether the last RCNODE_T_SRV_WIN is fresh: younger than
+ *        SRV_WIN_STALE_MS.
+ * @param m      The model; NULL is not.
+ * @param now_ms The clock.
+ * @return true when it is.
+ */
+bool srv_win_fresh(const srv_win_t *m, uint32_t now_ms);
+
+/**
+ * @brief Reset every channel's peak.
+ * @param m The model; NULL does nothing.
+ */
+void srv_win_reset_peaks(srv_win_t *m);
+
+#ifdef __cplusplus
+}
+#endif

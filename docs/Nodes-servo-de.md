@@ -8,7 +8,9 @@ zeigt die Ausgänge des IOmcu, den er abfragt, auf seinem
 rsn9-Trägers. Der Bildschirm liest die Seiten aus
 [Die Verbindung zum Core2350B](Nodes-de.md#die-verbindung-zum-core2350b)
 und schreibt nur eine Registerseite: POWER, um die Servoschiene und die
-Versorgung jedes Ports zu schalten ([Die Schiene](#die-schiene)). Der Code
+Versorgung jedes Ports zu schalten ([Die Schiene](#die-schiene)). Die
+Kanal-Writes eines Centrals kommen hinzu: POWER RAIL_MV, PASS SOURCE,
+PASS_STAT RESET und CHANNELS ([Der Kanalstrom](#der-kanalstrom)). Der Code
 ist `firmware/node/main/node_srv_view.c` (Modell, Aufteilung, Texte),
 `node_srv_draw.c` (Zeichnen), `node_srv_rail.c` (Zustand, Gründe und
 Ablehnungen der Schiene), `node_srv_touch.c` (Berührung) und
@@ -266,13 +268,16 @@ Bildschirm zeigt.
 ## Die Verbindung zum Panel
 
 Das Panel erreicht den Servoknoten über den Knotendienst von
-`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Sechs
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Zwölf
 Steuer-Writes gehören der Servorolle; der GATT-Callback (Generic Attribute
 Profile) gibt sie sofort an den Task `srv`, neben der Warteschlange des
 Knoten-Tasks, damit ein STOP nie hinter einem anderen Write wartet
 (`node_srv_frame.c`). Das Panel schreibt die ersten vier; SRV_PWREP und
 SRV_POWER sind für einen Central, der die Schiene selbst schaltet, etwa
-die Android-App ([Schaltvorgänge eines Centrals](#schaltvorgänge-eines-centrals)).
+die Android-App ([Schaltvorgänge eines Centrals](#schaltvorgänge-eines-centrals));
+das Panel sendet SRV_POWER auch für seine SERVO-NODE-Bildschirme.
+SRV_WINREP bis SRV_CMD sind der Kanalstrom und seine Writes
+([Der Kanalstrom](#der-kanalstrom)).
 
 | Write | Bytes | Der Knoten tut |
 | --- | --- | --- |
@@ -283,6 +288,12 @@ die Android-App ([Schaltvorgänge eines Centrals](#schaltvorgänge-eines-central
 | SRV_SAFE (0x16) | 1 | ARM 0 sofort geschrieben, kein Halten; schließt die ARM-Karte |
 | SRV_PWREP (0x17) | 1 | `RCNODE_T_SRV_PW` auf STREAM neben jedem Frame, bis die Verbindung endet |
 | SRV_POWER (0x18) | 4 | Byte 1: 1 EIN, 0 AUS; Bytes 2 und 3: 0x8000 die Schiene oder das Bit eines Ports (0x0001 S1 bis 0x0100 S9). Ein AUS wie das AUS des Bildschirms; ein EIN nach den Regeln des EIN am Bildschirm |
+| SRV_WINREP (0x19) | 2 | Byte 1: die Periode des Stroms in Schritten von 50ms, 1 oder 2; 0 beendet ihn |
+| SRV_KAT (0x1A) | 4 | SRV_KA mit der Uhr des Centrals: Byte 1 die Flags, Bytes 2 und 3 die Uhr in ms, untere 16 Bit |
+| SRV_SETMV (0x1B) | 4 | Byte 1: 0x01 das 2s-Halten des Centrals ging voraus; Bytes 2 und 3: der Sollwert der Schiene, 800 bis 8400mV |
+| SRV_SOURCE (0x1C) | 4 | Byte 1: OFF 0, PASS-THROUGH 1, BENCH 2; Bytes 2 und 3: die Kanäle, Bit k S<k+1>, 0x0001 bis 0x01FF |
+| SRV_PEAKS (0x1D) | 2 | Byte 1: 0x01 die Spitzen des Moduls, 0x02 die PASS_STAT-Zähler des IOmcu |
+| SRV_CMD (0x1E) | 19 | 9 Kommandos zu 16 Bit, S1 zuerst: 0 bis 1000 des Wegs des Kanals, 0xFFFF keins |
 | LANG (0x06) | 2 | die Sprache des Bildschirms, über den Knoten-Task |
 
 Einen anderen Write nimmt der Knoten nicht an: ATT-Fehler 0x13.
@@ -338,6 +349,81 @@ Das Paket sagt nicht, wer das beendete EIN verlangt hat: ein Central
 erkennt sein eigenes Ende an `what` und daran, dass seq_end nach seinem
 Write weiterzählt. Die ATT-MTU muss 27 oder mehr sein.
 
+### Der Kanalstrom
+
+Nach SRV_WINREP sendet das Servomodul das letzte Fenster jedes Kanals und
+die Zähler der Eingänge auf STREAM, bis die Verbindung endet
+(`node_srv_win.c`). Es füllt sie aus den Seiten, die die Abfrage liest:
+PASS und SENSE_WIN_A/B alle 50ms, PASS_STAT alle 500ms, POWER alle 10ms
+auf Board 4 ab Protokoll 4.44 ([Die gelesenen Seiten](#die-gelesenen-seiten)).
+
+| Paket | Bytes | Alle | ATT-MTU |
+| --- | ---: | --- | ---: |
+| `RCNODE_T_SRV_WIN` (0x52) | 124 | 50ms (WINREP 1) oder 100ms (WINREP 2) | 127 oder mehr |
+| `RCNODE_T_SRV_PASS` (0x53) | 62 | 500ms, solange der IOmcu PASS_STAT hat | 65 oder mehr |
+
+`RCNODE_T_SRV_WIN`:
+
+| Bytes | Feld | Inhalt |
+| --- | --- | --- |
+| 0-5 | Header | Typ 0x52, das seq von STREAM, die µs-Uhr des Moduls |
+| 6-7 | num | die Nummer des Pakets auf dieser Verbindung, ab 0, modulo 65536: eine beim Central fehlende Nummer ist ein auf Funk verlorenes Paket |
+| 8-9 | swin | das Messfenster des IOmcu, SENSE_WIN_A WINDOW |
+| 10-11 | active | Bit k: S<k+1> aktiv (PASS-THROUGH, ein gebundener OUTPUTS-Slot oder ein Programmierport mit Funktion) |
+| 12 | state | das arm-Feld von `RCNODE_T_SRV`, 0 bis 4 |
+| 13 | flags | 0x01 ein Messfenster geschlossen; 0x02 swin wie im letzten Paket; 0x04 der IOmcu hat PASS; 0x08 LAPPED, 0x10 SESSION, 0x20 STALL, 0x40 NO CAPTURE (PASS FLAGS); 0x80 IDENTITY angenommen und der IOmcu nicht verloren |
+| 14-15 | ka_ms | die Uhr des letzten SRV_KAT, 0 vor einem |
+| 16-17 | ka_age_ms | ms von der Ankunft dieses SRV_KAT bis zu diesem Paket, höchstens 65535 |
+| 18-19, 20-21 | lost, glitch | PASS LOST und GLITCH, Bit k Eingang k |
+| 22-23, 24-25 | have_i, have_v | Bit k: das Fenster hat Strom-, Spannungswerte |
+| 26-29 | src | 2 Bit je Kanal, S1 in Bit 0-1: OFF 0, PASS-THROUGH 1, BENCH 2; 0 ohne PASS |
+| 30 | op_seq | die beendeten Kanal-Writes (SETMV, SOURCE, PEAKS, ein abgelehntes oder gescheitertes CMD), läuft bei 256 über |
+| 31-33 | op, op_res, op_why | der letzte davon: seine Op; TAKEN 0, REFUSED 1, NACK 2, NO ANSWER 3; bei REFUSED der Grund unten, bei NACK der NACK-Code des IOmcu |
+| 34-123 | 9 Kanäle zu 10 Bytes, S1 zuerst | mittlere mA (mit Vorzeichen), höchste mA (mit Vorzeichen), mittlere mV, OUT µs, IN µs des Fensters; 0 ohne Werte, ein Puls 0 für keinen oder verloren |
+
+Board 4 vor Protokoll 4.46 hat kein PASS: Flag 0x04 ist aus, src, lost,
+glitch und IN lesen 0, und OUT ist der Puls, auf den der Slot des Kanals
+im Zustand ARMED kommandiert ist. Jedes Feld des IOmcu liest 0, bis
+IDENTITY angenommen ist und solange der IOmcu verloren ist.
+
+`RCNODE_T_SRV_PASS`: Header, PASS_STAT GLITCHES (16 Bit), dann 9 Eingänge
+zu 6 Bytes, IN1 zuerst: PERIOD µs, MISSED (höchstens 65535), FRAMES
+(modulo 65536).
+
+Die Kanal-Writes und wer sie machen darf. Das Tor ist die EIN-Regel von
+SRV_POWER: eine Verbindung mit einem auf der ARM-Karte des Moduls
+gehaltenen ARM, ein KEEPALIVE binnen 300ms ohne STOP, der IOmcu antwortet,
+kein Aus-Schreibvorgang offen. Jedes AUS geht ohne das Tor.
+
+| Write | Angenommen | Abgelehnt (op_why) | Write an den IOmcu |
+| --- | --- | --- | --- |
+| SRV_SETMV, niedriger oder gleich | immer | NO IOMCU 3; NO RAIL 7: nicht Board 4 ab Protokoll 4.44, oder POWER noch nicht gelesen | POWER RAIL_MV |
+| SRV_SETMV, höher, Schiene aus | das Tor | der Grund des Tors, 1 bis 4 | POWER RAIL_MV |
+| SRV_SETMV, höher, RAIL 1 oder das RAIL ON des Moduls läuft | das Tor und das Halte-Flag in Byte 1 | HOLD 6 | POWER RAIL_MV |
+| SRV_SOURCE OFF | immer | NO IOMCU 3; NO PASS 8: keine PASS-Seite oder PASS noch nicht gelesen | PASS SOURCE 0 bis 8, die übrigen Kanäle wie gelesen |
+| SRV_SOURCE PASS-THROUGH oder BENCH | das Tor, SAFE | der Grund des Tors; ARMED 5: Modul oder IOmcu ARMED | wie SOURCE OFF |
+| SRV_PEAKS 0x01 | immer | | keiner: der Bildschirm des Moduls setzt seine Spitzen zurück |
+| SRV_PEAKS 0x02 | das Tor, PASS | der Grund des Tors; NO PASS 8 | PASS_STAT RESET 1 |
+| SRV_CMD | das Tor; ein CMD jünger als 150ms, wenn es an der Reihe ist | der Grund des Tors; NO BENCH 9: kein Kanal davon ist SOURCE BENCH mit einem gebundenen Slot, der kein Gas ist; STALE 10 | CHANNELS oder CHANNELS_HI, der erste Kanal des Slots, ein Write je Folge benachbarter Register |
+
+Die Gründe des Tors: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. Der IOmcu
+nimmt SOURCE nur im Zustand SAFE: ein SOURCE OFF im Zustand ARMED erreicht
+ihn und wird dort abgelehnt (op_res NACK, BUSY). Auf einem IOmcu ohne PASS
+(Board 4 vor 4.46) nimmt jeder gebundene Kanal, der kein Gas ist, CMD. Das
+Modul reiht bis zu 8 SETMV-, SOURCE- und PEAKS-Writes ein und beendet
+einen neunten sofort als NO ANSWER; ein CMD ersetzt das vorige und geht
+höchstens alle 20ms an den IOmcu. Ein ganz angenommenes CMD zählt nicht in
+op_seq. Ein nicht geschriebenes CMD lässt das letzte Kommando des IOmcu
+stehen. Die Writes weichen CONTROL, dem AUS des Bildschirms und den
+Aus-Schreibvorgängen wie die Lesevorgänge der Abfrage.
+
+Raten, aus den Paketgrößen berechnet: 124 Bytes x 20/s = 2.480B/s,
+`RCNODE_T_SRV_PASS` 124B/s, `RCNODE_T_SRV` 260B/s, STATUS 20B/s; vom
+Panel SRV_KAT (4 Bytes x 20/s). Ob der Funk 20 Pakete zu 124 Bytes je
+Sekunde trägt (Messung M1 des Plans) und die Umlaufzeit der Uhr von
+SRV_KAT (M2) sind auf Hardware nicht gemessen. WINREP 2 halbiert den Strom
+auf 10 Pakete je Sekunde.
+
 ### Die ARM-Karte
 
 ![Die ARM-Karte, 1,2s gehalten, die Schiene ein](img/de/node-srv-ask.png)
@@ -391,6 +477,10 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_STOP | jeder neue Stopp des Panels (`arming_stop_count()`) und jeder Fehler, auf den es reagiert | der erste Write; er wartet nur auf einen laufenden Write und geht erneut, wenn dieser scheitert |
 | SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) | 2s Halten von KNOTEN SCHARF, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gehaltenen oder offenen STOP; öffnet die ARM-Karte des Knotens | nach STOP, SAFE und dem fälligen KEEPALIVE |
 | SRV_SAFE | Tippen auf KNOTEN SICHER | nach einem offenen STOP, vor dem KEEPALIVE |
+| SRV_POWER AUS, SRV_SOURCE OFF | ein Tippen der SERVO-NODE-Bildschirme: die Schiene, ein Port, die Quelle eines Kanals | nach SAFE, vor dem KEEPALIVE; erneut fällig, wenn der Write ohne Antwort abläuft, nicht wenn das Modul ihn ablehnt |
+| SRV_WINREP | einmal je Verbindung nach INFO, mit 1 Schritt (20 Pakete je Sekunde) oder 2 (10) | nach ARM |
+| SRV_KAT statt SRV_KA | ab dem WINREP, das das Servomodul annahm | alle 50ms, wie SRV_KA |
+| SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | die SERVO-NODE-Bildschirme: ein EIN nach ihrem 2s-Halten, ein CMD höchstens alle 50ms und nie älter als 150ms | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
 | LANG | einmal je Verbindung nach INFO und bei jedem Wechsel der Sprache des Panels | zuletzt |
 
 Jeder Write geht mit Antwort, einer nach dem anderen. Beim
@@ -415,6 +505,32 @@ außerdem den STOP des Panels, was auch immer der eigene Prüfstand treibt
 das STOP-Flag, bis der STOP gelöst ist; ein Knoten, dessen Frames
 ausbleiben, während seine Writes noch ankommen, schaltet so seine
 Ausgänge aus.
+
+Ein Servomodul, das vor dem Strom gebaut ist, lehnt SRV_WINREP an seiner
+Op ab (ATT-Fehler 0x13): es bekommt SRV_KA und nimmt keinen
+Kanal-Write. Ein Modul, das es annahm, streamt ab dem Write; das Panel
+setzt jedes `RCNODE_T_SRV_WIN` aus den 40-Byte-Ereignissen zusammen, in
+die sein Host eine Notification schneidet (40, 40, 40 und 4 Bytes), und
+hält das Modell, das die SERVO-NODE-Bildschirme lesen
+(`shared/ui/srv_win.c`):
+
+| Wert | Regel |
+| --- | --- |
+| frisch | das letzte `RCNODE_T_SRV_WIN` jünger als 300ms, T_ka; vor dem ersten zählt das Alter ab dem WINREP |
+| Lücken | ein num-Schritt von 2 bis 200 zählt die Pakete dazwischen; dieselbe num noch einmal zählt als Wiederholung; ein größerer Schritt (das Modul startete den Strom neu) als Neustart, keine Lücke |
+| per_s | Pakete in der letzten vollen Sekunde |
+| Umlaufzeit | die Uhr des Panels minus ka_ms jedes Pakets, dessen Echo weiterging; minus ka_age_ms der Anteil des Funks |
+| Spitzen | je Kanal das höchste Fenstermaximum seit SRV_PEAKS 0x01 oder dem Start des Stroms |
+
+Ein Ereignis, das nicht zum Paket passt, das es fortsetzen würde,
+verwirft dieses Paket: zwei Pakete werden nie zu einem zusammengesetzt.
+Solange der Frame des Moduls ARMED oder das Schalten dorthin liest, ist
+ein Strom, dessen letztes Paket 300ms oder älter ist, ein Fehler des
+Panels, einmal bis wieder ein Paket kommt: REMOTE SERVO NODE LOST WHILE
+ARMED, SAFE und alle Ausgänge aus, wie bei den ausbleibenden Frames oben.
+Bei 10 Paketen je Sekunde liegen 100ms zwischen den Paketen, das zählt
+nicht als Verlust. KNOTEN SCHARF wird abgelehnt, solange der Strom läuft
+und sein letztes Paket nicht frisch ist.
 
 Der Control-Task gibt dem Client bei jedem Durchlauf seinen Zustand
 (`srv_faults_follow()` in `panel_supply.c`): die Zeit des Durchlaufs, das

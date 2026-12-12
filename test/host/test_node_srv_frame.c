@@ -33,10 +33,14 @@ static struct {
     int      pw_on;    /**< SRV_POWER ONs */
     int      pw_off;   /**< SRV_POWER OFFs */
     uint16_t pw_what;  /**< the last SRV_POWER's target */
+    int      chan;     /**< channel operations and KATs */
+    uint8_t  chan_op;  /**< the last one's op */
+    int      ka_first; /**< KEEPALIVEs that came before the KAT's clock */
 } s_rec;
 
 static void rec_ka(bool stop)
 {
+    s_rec.ka_first += s_rec.chan == 0 ? 1 : 0;
     ++s_rec.ka;
     s_rec.ka_stop += stop ? 1 : 0;
 }
@@ -56,14 +60,20 @@ static void rec_power(bool on, uint16_t what)
     s_rec.pw_what = what;
 }
 
+static void rec_chan(const rcnode_ctl_t *c)
+{
+    ++s_rec.chan;
+    s_rec.chan_op = c->op;
+}
+
 /** A central's address. */
 static const uint8_t k_addr[6] = { 1, 2, 3, 4, 5, 6 };
 
 static const node_srv_sink_t k_rec = { rec_ka, rec_stop, rec_arm, rec_safe,
-                                       rec_pwrep, rec_power };
+                                       rec_pwrep, rec_power, rec_chan };
 /** A sink of the four panel posts only. */
 static const node_srv_sink_t k_rec4 = { rec_ka, rec_stop, rec_arm, rec_safe,
-                                        NULL, NULL };
+                                        NULL, NULL, NULL };
 
 /** A write of @p op with its value. */
 static rcnode_ctl_t ctl(uint8_t op, uint8_t ka, uint16_t arm)
@@ -414,8 +424,38 @@ TEST_CASE(board_4_before_4_44_has_no_controller_registers)
     CHECK_EQ(r.check, 0x0BFFu);
 }
 
+TEST_CASE(kat_posts_its_clock_before_its_keepalive_and_channel_ops_post_once)
+{
+    memset(&s_rec, 0, sizeof s_rec);
+    rcnode_ctl_t c = ctl(RCNODE_OP_SRV_KAT, RCNODE_KA_STOP, 0u);
+    c.ka_ms = 0x1234u;
+    CHECK(node_srv_frame_control(&c, k_addr, &k_rec));
+    CHECK_EQ(s_rec.chan, 1);
+    CHECK_EQ(s_rec.ka, 1);
+    CHECK_EQ(s_rec.ka_stop, 1);
+    CHECK_EQ(s_rec.ka_first, 0);   /* the echo is in place before the KEEPALIVE */
+    static const uint8_t k_ops[5] = { RCNODE_OP_SRV_WINREP, RCNODE_OP_SRV_SETMV,
+                                      RCNODE_OP_SRV_SOURCE, RCNODE_OP_SRV_PEAKS,
+                                      RCNODE_OP_SRV_CMD };
+    for (unsigned i = 0; i < 5u; ++i) {
+        const rcnode_ctl_t o = ctl(k_ops[i], 0u, 0u);
+        CHECK(node_srv_frame_control(&o, k_addr, &k_rec));
+        CHECK_EQ(s_rec.chan_op, k_ops[i]);
+    }
+    CHECK_EQ(s_rec.chan, 6);
+    CHECK_EQ(s_rec.ka, 1);
+    /* A sink without them takes none: the node task's way, refused there. */
+    CHECK(!node_srv_frame_control(&c, k_addr, &k_rec4));
+    for (unsigned i = 0; i < 5u; ++i) {
+        const rcnode_ctl_t o = ctl(k_ops[i], 0u, 0u);
+        CHECK(!node_srv_frame_control(&o, k_addr, &k_rec4));
+    }
+    CHECK_EQ(s_rec.ka, 1);
+}
+
 int main(void)
 {
+    RUN(kat_posts_its_clock_before_its_keepalive_and_channel_ops_post_once);
     RUN(board_4_before_4_44_has_no_controller_registers);
     RUN(srv_power_posts_on_and_off_with_its_target_and_pwrep_its_flag);
     RUN(a_sink_without_the_rail_posts_takes_neither_rail_write);

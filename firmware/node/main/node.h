@@ -337,7 +337,8 @@ void node_ble_start(uint8_t role);
  *        a buffer drops it and counts it in node_ble_dropped().
  *
  * @param b The packet.
- * @param n Its length, RCNODE_PKT_MAX or less.
+ * @param n Its length, RCNODE_PKT_MAX or less; RCNODE_PKT_LONG or less on
+ *          the servo role.
  */
 void node_ble_stream(const uint8_t *b, size_t n);
 

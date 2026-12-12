@@ -178,6 +178,23 @@ void node_srv_post_power_ble(bool on, uint16_t what);
 void node_srv_post_pwrep(void);
 
 /**
+ * @brief A channel operation of the central, or a KAT's clock:
+ *        RCNODE_OP_SRV_WINREP, _KAT, _SETMV, _SOURCE, _PEAKS or _CMD.  The
+ *        `srv` task judges and does them (node_srv_win.h); a SETMV, SOURCE
+ *        or PEAKS waits in a queue of NSW_FIFO, a CMD replaces the one
+ *        before it.
+ * @param c The decoded write; another op does nothing.
+ */
+void node_srv_post_chan(const rcnode_ctl_t *c);
+
+/**
+ * @brief Whether a central's PEAKS asked to reset the screen's peaks since
+ *        the last call: the display task's question.
+ * @return true once per request.
+ */
+bool node_srv_link_take_peaks(void);
+
+/**
  * @brief A THROTTLE.
  * @param value 0 to 10000.
  */

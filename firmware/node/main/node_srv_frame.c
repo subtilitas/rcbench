@@ -85,6 +85,24 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
         }
         sink->power(c->pw_on != 0u, c->pw_what);
         return true;
+    case RCNODE_OP_SRV_KAT:
+        if (sink->chan == NULL) {
+            return false;
+        }
+        /* The clock first: the KEEPALIVE's packet echoes it. */
+        sink->chan(c);
+        sink->keepalive((c->ka & RCNODE_KA_STOP) != 0u);
+        return true;
+    case RCNODE_OP_SRV_WINREP:
+    case RCNODE_OP_SRV_SETMV:
+    case RCNODE_OP_SRV_SOURCE:
+    case RCNODE_OP_SRV_PEAKS:
+    case RCNODE_OP_SRV_CMD:
+        if (sink->chan == NULL) {
+            return false;
+        }
+        sink->chan(c);
+        return true;
     default:
         return false;
     }
