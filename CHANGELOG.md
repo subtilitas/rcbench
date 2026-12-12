@@ -26,6 +26,10 @@ history is in git.
   node's accept card. SAFE NODE acts on its press for every contact and
   ends an ARM hold of another contact. A SAFE bench with the node's rail
   or a port on reads `NODE RAIL ON` or `NODE PORT ON`.
+- `hardware/mechanical/models/parts/kst_a20_4515.step`: the KST A20-4515
+  servo measured in KST's STEP file, with its print, 8 screws, 3 wires and
+  plug (98 solids, 122.3 x 20.0 x 46.0mm), and its render
+  `renders/parts/kst_a20_4515.png`.
 - The servo node runs a central's link frames on its IOmcu: the page
   tunnel. SRV_TUN (0x1F, 6 + 13n bytes, up to 18 frames, 240 bytes) is
   answered on STREAM by `RCNODE_T_SRV_TANS` (0x54, 9 + 13n bytes, 243 at
@@ -215,6 +219,10 @@ history is in git.
 
 ### Changed
 
+- The ADXL345 balance node runs its SPI bus at 2MHz, not 5MHz, the lowest
+  clock the data sheet gives for the 3,200Hz rate. The sensor lead may be up
+  to 50cm of twisted-pair Ethernet cable (Cat 5e), with SCLK and SDO each
+  twisted with a ground; before, 10cm or shorter.
 - German UI, docs, web help, web flasher and privacy notice say Modul for
   node: Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul,
   Anzeigemodul, MODUL SUCHEN, Modulakku, the WIRELESS tile
