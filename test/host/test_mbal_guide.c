@@ -466,12 +466,12 @@ TEST_CASE(each_kind_reads_in_german)
     s.cap[1].fail = NB_FAIL_STALE;
     st = step(&r, &s);
     CHECK_STR_EQ(text(&st, NB_TWO_RUNS, ROTOR_PROP),
-                 "KEIN BERICHT: KNOTEN IN REICHWEITE HALTEN, TEST 0° NOCHMAL "
+                 "KEIN BERICHT: MODUL IN REICHWEITE HALTEN, TEST 0° NOCHMAL "
                  "DRÜCKEN");
     r.live = NB_LIVE_SIMULATED;
     st = step(&r, &s);
     CHECK_STR_EQ(text(&st, NB_TWO_RUNS, ROTOR_PROP),
-                 "KEIN AUSWUCHTKNOTEN: AUSWUCHTKNOTEN DRÜCKEN, EINSCHALTEN, "
+                 "KEIN AUSWUCHTMODUL: AUSWUCHTMODUL DRÜCKEN, EINSCHALTEN, "
                  "SUCHEN, BINDEN");
     ui_text_set_language(UI_LANG_EN);
 }

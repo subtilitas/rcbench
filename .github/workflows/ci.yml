@@ -778,16 +778,15 @@ jobs:
       # The runner image carries git, cmake and a C compiler, which the
       # end-to-end cases of the mutation tool build a three-file project
       # with.  test_gen_cats.py draws the cats with the Pillow the
-      # checked-in tables were made with.  numpy is what the cases of
-      # test_make_video.py import, OpenCV what test_label_qr.py reads its
-      # codes back with; pyserial is what test_ygesim.py's loop:// case
-      # opens.
+      # checked-in tables were made with.  OpenCV is what test_label_qr.py
+      # reads its codes back with; pyserial is what test_ygesim.py's
+      # loop:// case opens.
       # A case whose tool or module is missing fails here and skips on a
       # developer's machine (conftest.py, skip_or_fail and import_or_fail).
       - name: Install pytest and the modules the cases import
         run: >-
           python3 -m pip install --quiet pytest==9.1.1 markdown-it-py==3.0.0
-          pillow==12.3.0 numpy==2.5.3
+          pillow==12.3.0
           opencv-python-headless==5.0.0.93 pyserial==3.5
 
       # test_check_protocols.py holds the check's reading of a .pio file

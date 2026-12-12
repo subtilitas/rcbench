@@ -489,7 +489,7 @@ nimmt.
 
 `rail` und `port` schreiben die Page POWER mit ihren eigenen Regeln
 ([Link: POWER auf Board 4](Link-de.md#power-auf-board-4)): ein lebender
-Heartbeat, also das Display mit der Servoknoten-Firmware, ein Chip der
+Heartbeat, also das Display mit der Servomodul-Firmware, ein Chip der
 Stepping A4, die Portschalter und kein Gas-Ausgang auf dem Port. Ein
 abgewiesenes Schreiben gibt `nack POWER` mit dem Grund aus. `test` nimmt
 dieselben Regeln und dazu die Bank SAFE und RAIL 0; eine Abweisung gibt
@@ -515,7 +515,7 @@ einem Labornetzteil an VIN (J302) mit 12,0V und 1A Strombegrenzung:
    0x40, 0x41, 0x42 (INA3221), mit gestecktem J826-Modul auch auf 0x45
    oder 0x44. Die Leitungen von I2C1 bewegen sich nicht, oder 0x75 schweigt:
    seine Pull-ups hängen an der Versorgung des Wandlers, und die ist aus.
-5. Das Display mit der Servoknoten-Firmware stecken. `rsn9 status` liest
+5. Das Display mit der Servomodul-Firmware stecken. `rsn9 status` liest
    heartbeat running.
 6. `rsn9 test f7`: pass, ack 10ms oder weniger, Abfall auf 1,0V in 20ms
    (10,5ms erwartet).
@@ -535,13 +535,13 @@ einem Labornetzteil an VIN (J302) mit 12,0V und 1A Strombegrenzung:
 12. `rsn9 port 1 on`, ein Servo an Port 1, `rsn9 port 1 off`, und so fort
     für jeden Port, dann `rsn9 rail off`.
 13. Das Display schaltet die Schiene ebenso, mit dem Panel mit dem
-    Servoknoten verbunden: 2s Halten auf `2s: SCHIENE EIN` schreibt das
+    Servomodul verbunden: 2s Halten auf `2s: SCHIENE EIN` schreibt das
     Register RAIL auf 1 beim geltenden RAIL_MV (5000 nach einem Neustart),
     und die Schienenleiste zeigt `SCHIENE EIN 5.00V`; ein Druck auf
     `SCHIENE AUS` schreibt RAIL auf 0. Die Kanalansicht jedes Ports schaltet sein
     `PORT_WANT`-Bit auf dieselbe Weise. Eine Ablehnung steht 3s lang im
     Band des Displays
-    ([Der Bildschirm des Servoknotens](Nodes-servo-de.md#die-schiene)).
+    ([Der Bildschirm des Servomoduls](Nodes-servo-de.md#die-schiene)).
 
 Danach die Prüfungen aus der Liste der unbekannten Werte der
 Integrationsnotizen, mit Oszilloskop und Messgerät:
@@ -712,9 +712,9 @@ angeschlossen, bestimmt der langsamere Leser das Ausgabetempo. Ein
 USB-Host, der den Port offen lässt, aber das Lesen einstellt, hält die
 Ausgabe ebenfalls auf.
 
-## Die Rohwerte des Winkelknotens: `ang raw`
+## Die Rohwerte des Winkelmoduls: `ang raw`
 
-Die Knoten-Firmware in der Rolle ANGLE (`firmware/node/main/node_ang.c`)
+Die Modul-Firmware in der Rolle ANGLE (`firmware/node/main/node_ang.c`)
 beantwortet `ang raw` auf ihrer seriellen USB-Konsole. Sie gibt die
 nächsten 20 Stapel aus, je einen 20ms-Frame, so wie sie aus dem QMI8658
 gelesen wurden: FIFO_SMPL_CNT in Wörtern und Bytes (2 Byte je Wort),

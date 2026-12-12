@@ -131,6 +131,8 @@ static nsp_t           s_pw;         /**< the screen's switch (node_srv_pw.h) */
 static uint8_t         s_pw_seq;     /**< s_pw's end.seq last put into the view */
 static atomic_uint     s_pw_off_req; /**< the screen's OFFs posted: NODE_SRV_PW_RAIL, port bits */
 static bool            s_noretry;    /**< the exchange is sent once: an ON */
+static bool            s_until_on;   /**< s_until holds for the exchange */
+static uint32_t        s_until;      /**< no retry after this ms: a CMD's deadline */
 static uint8_t         s_frame_ev;   /**< NODE_SRV_EV_* since the last RCNODE_T_SRV */
 static uint32_t        s_frame_ms;   /**< when the last RCNODE_T_SRV went */
 static atomic_bool     s_pw_rep;     /**< RCNODE_OP_SRV_PWREP on this link: RCNODE_T_SRV_PW goes too */
@@ -649,8 +651,9 @@ static bool xchg(void *ctx, link_host_t *h, const link_msg_t *req,
             return false;
         }
         link_msg_t again;
-        if (s_noretry) {
-            link_host_retry_cancel(h);  /* an ON goes out once */
+        if (s_noretry || (s_until_on && (int32_t)(now_ms() - s_until) > 0)) {
+            /* An ON goes out once; a CMD not after its deadline. */
+            link_host_retry_cancel(h);
         }
         if (link_host_retry(h, now_ms(), &again)) {
             (void)send_msg(&again);
@@ -1084,6 +1087,16 @@ uint8_t node_srv_link_write(uint8_t page, uint8_t off, uint8_t n,
         return RCNODE_SOR_NACK;
     }
     return RCNODE_SOR_TAKEN;
+}
+
+uint8_t node_srv_link_write_until(uint8_t page, uint8_t off, uint8_t n,
+                                  const uint16_t *regs, uint8_t *why, uint32_t until_ms)
+{
+    s_until = until_ms;
+    s_until_on = true;
+    const uint8_t res = node_srv_link_write(page, off, n, regs, why);
+    s_until_on = false;
+    return res;
 }
 
 ntun_x_t node_srv_link_xchg(const link_msg_t *req, link_msg_t *reply)

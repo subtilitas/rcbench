@@ -344,7 +344,11 @@ After SRV_WINREP the node sends every channel's last window and the
 inputs' counts on STREAM until the link ends (`node_srv_win.c`). It fills
 them from the pages the poll reads: PASS and SENSE_WIN_A/B every 50ms,
 PASS_STAT every 500ms, POWER every 10ms on board 4 from protocol 4.44
-([The pages it reads](#the-pages-it-reads)).
+([The pages it reads](#the-pages-it-reads)). STREAM's seq counts these
+packets as it counts the frames: one number across `RCNODE_T_SRV`,
+`RCNODE_T_SRV_PW`, `RCNODE_T_SRV_WIN` and `RCNODE_T_SRV_PASS`, taken only
+for a packet that goes out. The panel counts a gap in it as a lost
+packet; STATUS has its own seq.
 
 | Packet | Bytes | Every | ATT MTU |
 | --- | ---: | --- | ---: |
@@ -394,7 +398,7 @@ without it.
 | SRV_SOURCE PASS-THROUGH or BENCH | the gate, SAFE | the gate's reason; ARMED 5: the node or the IOmcu ARMED | as SOURCE OFF |
 | SRV_PEAKS 0x01 | always | | none: the node's screen resets its peaks |
 | SRV_PEAKS 0x02 | the gate, PASS | the gate's reason; NO PASS 8 | PASS_STAT RESET 1 |
-| SRV_CMD | the gate; CHAN_CFG and CHAN_CFG_HI read; a CMD younger than 150ms when its turn comes | the gate's reason; NO BENCH 9: no channel of it is SOURCE BENCH with a non-throttle slot bound; STALE 10 | CHANNELS or CHANNELS_HI, the slot's first channel, one write a run of neighbouring registers |
+| SRV_CMD | the gate; CHAN_CFG and CHAN_CFG_HI read; a CMD younger than 150ms when its turn comes | the gate's reason; NO BENCH 9: no channel of it is SOURCE BENCH with a non-throttle slot bound; STALE 10 | CHANNELS or CHANNELS_HI, the slot's first channel, one link frame for up to 4 neighbouring registers |
 
 The gate's reasons: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. The IOmcu
 takes SOURCE while SAFE only: a SOURCE OFF while ARMED reaches it and is
@@ -405,7 +409,10 @@ ANSWER; a CMD replaces the one before it and goes to the IOmcu at most
 every 20ms. A CMD taken whole is not counted in op_seq. The IOmcu takes
 SOURCE's 9 registers in more than one link frame: a SOURCE that ends with
 a NACK or no answer may stand in part, so the next SOURCE waits until PASS
-was read again and builds on what the IOmcu holds. A CMD that is not
+was read again and builds on what the IOmcu holds. A CMD's age is judged
+again before each of its link frames, and a frame is not sent again after
+150ms: a CMD that turns 150ms old part way sends no further frame, keeps
+the frames already taken and ends REFUSED, STALE 10. A CMD that is not
 written leaves the IOmcu's last command in force. The writes give way to
 CONTROL, the screen's OFF and the all-off writes as the poll's reads do.
 
@@ -528,7 +535,7 @@ that the panel sends no write and takes no frame.
 | SRV_ARM, value `LINK_ARM_ALL` (0x0001) | ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card | after STOP, SAFE and the KEEPALIVE due |
 | SRV_SAFE | SAFE NODE's tap | after a STOP owed, before the KEEPALIVE |
 | SRV_POWER OFF, SRV_SOURCE OFF | a tap of the SERVO NODE screens: the rail, a port, a channel's source | after SAFE, before the KEEPALIVE; owed again when the write times out, not when the node refuses it |
-| SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) or 2 (10) | after ARM |
+| SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) or 2 (10), and on each change of the rate; one that times out goes again, one the node refuses does not | after ARM |
 | SRV_KAT in place of SRV_KA | from the WINREP the node took on | every 50ms, as SRV_KA |
 | SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | the SERVO NODE screens: an ON after their 2s hold, a CMD at most every 50ms and never older than 150ms | after WINREP, in this order, each once; a stop of the panel drops those owed |
 | LANG | once a link after INFO, and on each change of the panel's language | last |
