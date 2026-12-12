@@ -1140,3 +1140,7 @@ add_test(NAME la_sr_check
          COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/check_la_sr.py"
                  "${CMAKE_CURRENT_BINARY_DIR}/la_sr")
 set_tests_properties(la_sr_check PROPERTIES FIXTURES_REQUIRED la_sr_archives)
+# Port references: which IOmcu a port is on and its names (port_ref.h),
+# and the servo node's ports in SERVO's PORT list (servo_node_target.h).
+rcbench_suite(port_ref)
+rcbench_suite(servo_node_target)

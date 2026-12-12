@@ -27,6 +27,15 @@ history is in git.
   THIS PANEL`, `ARMS NOTHING`, `HOLD 2s: ACCEPT` (German `PANEL
   ANNEHMEN`). Its 2s hold accepts the link and ends a STOP or PANEL LOST
   latch without arming; the frame sets flag 0x0080 while it waits.
+- SERVO's PORT list names the servo node's ports `NODE S1` to `NODE S9`
+  (German `MODUL S1` to `MODUL S9`) while SERVO NODE is ON, as 3 x 3 keys
+  right of the local entries. A pick needs a linked node on board 4 and
+  sets SERVO TESTER to values 5 to 13; otherwise the key is grey and a tap
+  names the reason. A node target reads `NODE S3` in the warning colour
+  and refuses ARM with the reason; it never falls back to the local
+  outputs. Node ports have a compact name (`NODE S3`, 8 characters at
+  most) and a full one with the node board's GPIO (`SERVO NODE S3 GPIO
+  18`, 21 characters at most).
 - The servo node streams every channel to a central and takes the panel's
   channel writes. After SRV_WINREP (0x19) it sends `RCNODE_T_SRV_WIN`
   (0x52, 124 bytes) every 50ms, or 100ms with 2 steps: per channel S1 to
