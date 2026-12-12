@@ -584,6 +584,8 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
         c->pw_st = SRV_WINS_SENT;
         return true;
     }
+    /* SETMV, SOURCE, PEAKS and CMD only with the stream running. */
+    const bool on = c->win_st == SRV_WINS_ON;
     if (c->rail_on_due || c->port_on_due != 0u) {
         w.op = RCNODE_OP_SRV_POWER;
         w.pw_on = 1u;
@@ -597,9 +599,7 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
         } else {
             c->port_on_due &= (uint16_t)~w.pw_what;
         }
-    } else if (c->win_st != SRV_WINS_ON) {
-        return false;
-    } else if (c->mv_due) {
+    } else if (on && c->mv_due) {
         w.op = RCNODE_OP_SRV_SETMV;
         w.mv = c->mv;
         w.mv_flags = c->mv_hold ? RCNODE_SMV_HOLD : 0u;
@@ -607,7 +607,7 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
             return false;
         }
         c->mv_due = false;
-    } else if (c->src_due[RCNODE_SSRC_PASS] != 0u || c->src_due[RCNODE_SSRC_BENCH] != 0u) {
+    } else if (on && (c->src_due[RCNODE_SSRC_PASS] != 0u || c->src_due[RCNODE_SSRC_BENCH] != 0u)) {
         w.op = RCNODE_OP_SRV_SOURCE;
         w.src = c->src_due[RCNODE_SSRC_PASS] != 0u ? RCNODE_SSRC_PASS : RCNODE_SSRC_BENCH;
         w.src_mask = c->src_due[w.src];
@@ -615,14 +615,14 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
             return false;
         }
         c->src_due[w.src] = 0u;
-    } else if (c->peaks_due != 0u) {
+    } else if (on && c->peaks_due != 0u) {
         w.op = RCNODE_OP_SRV_PEAKS;
         w.peaks = c->peaks_due;
         if (!send(c, &w, now_ms)) {
             return false;
         }
         c->peaks_due = 0u;
-    } else if (c->cmd_due && (uint32_t)(now_ms - c->cmd_sent_ms) >= SRV_CMD_MS) {
+    } else if (on && c->cmd_due && (uint32_t)(now_ms - c->cmd_sent_ms) >= SRV_CMD_MS) {
         c->cmd_due = false;
         if ((uint32_t)(now_ms - c->cmd_at) > RCNODE_CMD_STALE_MS) {
             return false;   /* stale: the node would not write it either */

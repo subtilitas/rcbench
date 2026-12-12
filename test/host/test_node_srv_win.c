@@ -199,6 +199,7 @@ typedef struct {
     uint32_t at;        /* the CMD's arrival */
 } cmd_rig_t;
 
+// cppcheck-suppress constParameterCallback
 static uint32_t cmd_rig_now(void *ctx)
 {
     return ((const cmd_rig_t *)ctx)->now;
