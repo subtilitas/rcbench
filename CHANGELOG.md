@@ -160,6 +160,12 @@ history is in git.
   with an M10 nut and washer; the spinner's blade openings move with
   it; 343 solids instead of 341. `parts/propeller_21x10e.step` moves
   with the hub. Renders `renders/parts/extra_2m_*.png` redrawn.
+- German UI, docs, web help, web flasher and privacy notice say Modul for
+  node: Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul,
+  Anzeigemodul, MODUL SUCHEN, Modulakku, the WIRELESS tile
+  `IMU, DIAL, MODULE, DRUCKER`. The German wiki anchors follow the
+  headings (`#das-winkelmodul-als-winkelquelle`,
+  `#wireless-das-leistungsmodul`). English text keeps node.
 - The German pronunciation page `sprechtext/` moved to the private Videos
   repository, which publishes it at
   <https://subtilitas.github.io/Videos/sprechtext/>. The Pages site of
