@@ -1,19 +1,19 @@
-# Die Bildschirme des runden Knotens
+# Die Bildschirme des runden Moduls
 
 <sub>[English](Nodes-round.md) · **Deutsch**</sub>
 
-Der runde Knoten ist das Knoten-Image auf dem Waveshare
+Das runde Modul ist das Modul-Image auf dem Waveshare
 ESP32-S3-Touch-LCD-1.85 Rev2.1: ein ESP32-S3R8 mit rundem ST77916-Display
 von 360 × 360 Pixeln, einem CST816-Touch-Controller, einer QMI8658-IMU
 (inertiale Messeinheit) und einer einzelligen LiPo hinter einer
 Selbsthaltung. Das Board-Byte von INFO ist 3. Seine Rolle ist POWER (die
 Vorgabe) oder ANGLE, gewählt im eigenen SETUP oder mit `role pwr` /
-`role ang` auf der Konsole; ein Wechsel startet den Knoten neu. In der
-Rolle POWER liest er den INA228 an Stecker J7 (Pin 1 SCL IO10, Pin 2 SDA
-IO11, Pin 3 3,3V, Pin 4 GND) und bedient das Panel wie der
-Leistungsknoten ([Die Sensorknoten](Nodes-de.md)). In der Rolle ANGLE
-liest er den Ausschlag eines Ruders aus seinem QMI8658 und sendet ihn als
-Winkelknoten an das Panel. Diese Seite beschreibt seine Bildschirme in
+`role ang` auf der Konsole; ein Wechsel startet das Modul neu. In der
+Rolle POWER liest es den INA228 an Stecker J7 (Pin 1 SCL IO10, Pin 2 SDA
+IO11, Pin 3 3,3V, Pin 4 GND) und bedient das Panel wie das
+Leistungsmodul ([Die Sensormodule](Nodes-de.md)). In der Rolle ANGLE
+liest es den Ausschlag eines Ruders aus seinem QMI8658 und sendet ihn als
+Winkelmodul an das Panel. Diese Seite beschreibt seine Bildschirme in
 beiden Rollen, sein SETUP, das KALIBRIEREN in 6 Schritten und die Popups
 der Selbsthaltung. Die Bildschirme sind aus den Teilen des Panels gebaut
 ([Bildschirme](Screens-de.md)): das Band mit seinem Tag, der SETUP-Hub aus
@@ -36,7 +36,7 @@ Tastatur, Schaltflächen und Messwert-Karten.
 ## Das Glas
 
 Das Glas misst 47,0mm für 360 Pixel: 7,66px/mm. Das kleinste Ziel des
-Panels ist 48px bei 6,67px/mm, 7,2mm (`UI_TAP_MIN`). Am runden Knoten ist
+Panels ist 48px bei 6,67px/mm, 7,2mm (`UI_TAP_MIN`). Am runden Modul ist
 jedes Ziel (eine Schaltfläche, eine Zeile, eine Kachel, eine Taste) in
 beiden Richtungen 56px (7,3mm) oder größer. Jeder Text und jedes Ziel liegt
 innerhalb des sicheren Kreises, Radius 174 um die Mitte, 6px (0,8mm)
@@ -62,7 +62,7 @@ mehr als 10px (1,3mm; am Panel 8px) ist ein Ziehen: auf einer Liste
 blättert es in ganzen Zeilen, eine Zeile je 59px Weg, und tippt nichts.
 Eine Liste zeigt nie eine angeschnittene Zeile; ein Rollbalken neben den
 Zeilen zeigt, wo die gezeigten Zeilen stehen. Kein Bedienelement des
-Knotens schaltet Strom oder eine Spannung ein, also ist keines ein Halten.
+Moduls schaltet Strom oder eine Spannung ein, also ist keines ein Halten.
 
 Der Anzeige-Task läuft alle 20ms. Eine neue Seite oder eine, deren
 Elemente sich verschoben haben, hinzugekommen oder weggefallen sind (ein
@@ -108,24 +108,24 @@ Leistung gegen ihr Produkt. Unter den Karten stehen mAh und Wh des Laufs
 
 ## Die ANGLE-Startseite
 
-Die Karte AUSSCHLAG zeigt den Winkel, den die Anzeige des Knotens liest,
+Die Karte AUSSCHLAG zeigt den Winkel, den die Anzeige des Moduls liest,
 mit einer Nachkommastelle und Vorzeichen, gegen den eigenen Nullpunkt des
-Knotens, wenn einer gesetzt ist; darunter die BOGENSKALA und ein Balken
+Moduls, wenn einer gesetzt ist; darunter die BOGENSKALA und ein Balken
 aus der Mitte, der bei BOGENSKALA (Vorgabe 45°) den Rand der Karte
 erreicht, nach rechts bei positivem Winkel. Die Karte HINTERKANTE zeigt
 den Weg der Hinterkante, LÄNGE x sin(Winkel), in mm, wie die RUDER-Anzeige
 des Panels, und darunter die LÄNGE in Kraft. Der Tag trägt den Titel des
-Knotens und seine Achse, `X` oder `Y`.
+Moduls und seine Achse, `X` oder `Y`.
 
 | LÄNGE in Kraft | Woher sie kommt |
 | --- | --- |
-| die RUDER-LÄNGE des Panels, 10 bis 500mm | solange ein Panel verbunden ist und eine gesendet hat (`RCNODE_OP_LENGTH`); nie im Knoten gespeichert |
-| die eigene LÄNGE des Knotens, 0 oder 10 bis 500mm | ohne Verbindung, oder solange das verbundene Panel keine hat (seine LÄNGE unter 10mm) |
+| die RUDER-LÄNGE des Panels, 10 bis 500mm | solange ein Panel verbunden ist und eine gesendet hat (`RCNODE_OP_LENGTH`); nie im Modul gespeichert |
+| die eigene LÄNGE des Moduls, 0 oder 10 bis 500mm | ohne Verbindung, oder solange das verbundene Panel keine hat (seine LÄNGE unter 10mm) |
 | keine (0) | Striche und `LÄNGE FÜR mm EINGEBEN` in Bernstein |
 
 Unter den Karten stehen bis zu drei Statuszeilen:
 
-| Die Güte q des Scharniers um die Knotenachse | Zeilen |
+| Die Güte q des Scharniers um die Modulachse | Zeilen |
 | --- | --- |
 | 0,87g oder mehr | `SCHARNIER OK` in Grün |
 | 0,50g bis 0,87g | `SCHARNIER STEIL 0.62g` in Bernstein; nach der Kalibrierung `SCHARNIER WAAGERECHT` |
@@ -144,7 +144,7 @@ Bereich.
 Zentrale über die Verbindung kalibriert
 ([Einstellungen und KALIBRIEREN von einer Zentrale](Nodes-angle-de.md#einstellungen-und-kalibrieren-von-einer-zentrale)).
 `AUFWÄRMEN +0.4°C/min` steht danach in Bernstein, solange sich
-der Knoten nach dem Einschalten aufwärmt
+das Modul nach dem Einschalten aufwärmt
 ([Das Aufwärmen](Nodes-angle-de.md#das-aufwärmen)): die Chiptemperatur des
 QMI8658 ändert sich noch um mehr als 0.2°C/min, und der Offset des
 Beschleunigungssensors wandert mit. Die Rate fehlt, solange weniger als
@@ -152,7 +152,7 @@ Beschleunigungssensors wandert mit. Die Rate fehlt, solange weniger als
 NULLPUNKT zeigt 2s lang `NULLEN NACH AUFWÄRMEN` und die Rate und setzt
 keinen Nullpunkt.
 
-NULLPUNKT setzt die Anzeige des Knotens auf null, nur im RAM; die Frames
+NULLPUNKT setzt die Anzeige des Moduls auf null, nur im RAM; die Frames
 auf der Verbindung behalten die gemessenen Winkel. `NULLPUNKT GESETZT`,
 `NUR DIESE ANZEIGE` und `NICHT GESPEICHERT` stehen 2s in den Statuszeilen.
 Solange ein Panel verbunden ist, hält das Panel den Nullpunkt: NULLPUNKT
@@ -165,7 +165,7 @@ irgendwo auf das Glas zeigt sie; dieser Tipp drückt nichts, auch wo dann
 eine Taste steht. Sie bleiben 5s (`NB_BTN_MS`) nach der letzten Berührung
 stehen, und jede Berührung startet die 5s neu. Solange sie verborgen sind,
 zeigt die Leiste `TIPPEN: TASTEN`. Der C6-1.47 zeigt sie stattdessen nach
-5s Halten ([Der C6-1.47-Knoten](Nodes-c6147-de.md#touch)). Eine Berührung
+5s Halten ([Das C6-1.47-Modul](Nodes-c6147-de.md#touch)). Eine Berührung
 auf einem anderen Bildschirm zählt ebenso: zurück aus SETUP stehen die
 Tasten 5s. Ein Popup der Selbsthaltung oder der Update-Bildschirm über der
 Startseite nimmt seine Berührungen selbst: sein erster Tipp erreicht AUS
@@ -185,14 +185,14 @@ des Touch-Controllers erscheinen die Tasten nie, und `ang zero` und
 | ![NULLPUNKT und SETUP verborgen](img/de/rnode-angle-hidden.png) | 5s nach der letzten Berührung: ein Tipp zeigt sie |
 | ![FERNKALIBRIERUNG](img/de/rnode-angle-remote.png) | eine Zentrale kalibriert |
 | ![AUFWÄRMEN](img/de/rnode-angle-warming.png) | nach dem Einschalten: die Temperatur steigt um 0.4°C/min |
-| ![NULLPUNKT beim Aufwärmen abgelehnt](img/de/rnode-zero-warming.png) | NULLPUNKT getippt, während der Knoten sich aufwärmt |
+| ![NULLPUNKT beim Aufwärmen abgelehnt](img/de/rnode-zero-warming.png) | NULLPUNKT getippt, während das Modul sich aufwärmt |
 | ![AKKU SCHWACH](img/de/rnode-battery-low.png) | die Zelle bei 3,48V: die Batterie bei 20% in Bernstein |
 
 ## SETUP
 
 SETUP öffnet sich von der Startseite oder vom Startbildschirm, solange
 kein Panel verbunden ist; ein Tipp auf das gedimmte SETUP zeigt 2s `SETUP
-AM PANEL`. Solange SETUP offen ist, wirbt der Knoten nicht. SETUP ist ein
+AM PANEL`. Solange SETUP offen ist, wirbt das Modul nicht. SETUP ist ein
 Hub aus Kacheln; eine Kachel öffnet eine Liste ihrer Einstellungen mit dem
 Wert rechts; ein Tipp auf eine Zeile öffnet ihre Popup-Liste, ihr
 Ziffernfeld oder ihre Tastatur. Der Tag geht zurück: eine Popup-Liste zu
@@ -203,9 +203,9 @@ Tastatur haben keinen Tag: ABBRUCH geht zurück zur Liste.
 | --- | --- | --- |
 | beide | NODE | ROLLE: LEISTUNG oder WINKEL; NAME |
 | POWER | SENSOR | INA228-ADRESSE: AUTO oder 0x40 bis 0x4F; SHUNT: 50 bis 10.000uΩ; INA228-MESSBEREICH: AUTO, FINE oder COARSE |
-| POWER | LICHT | LICHT: AUS, LEISTUNG oder TEMPERATUR, der LED-Streifen an IO44 (Stecker J9 Pin 1), wie beim Anzeigeknoten ([Der LED-Streifen](Nodes-setup-de.md#der-led-streifen)) |
+| POWER | LICHT | LICHT: AUS, LEISTUNG oder TEMPERATUR, der LED-Streifen an IO44 (Stecker J9 Pin 1), wie beim Anzeigemodul ([Der LED-Streifen](Nodes-setup-de.md#der-led-streifen)) |
 | POWER | I2C-SCAN | die antwortenden Adressen von 0x08 bis 0x77: TCA9554 (0x20), PCF85063 (0x51) und QMI8658 (0x6B) des Boards mit Namen, INA228 und TMP1075 an ihren ID-Registern; ERNEUT scannt noch einmal |
-| ANGLE | MONTAGE | KNOTENACHSE: X (die Linie von der USB-C-Buchse zum gegenüberliegenden Rand) oder Y (quer dazu); LÄNGE: 0 (keine) oder 10 bis 500mm, die eigene des Knotens, ohne Verbindung benutzt; BOGENSKALA: 10, 20, 30, 45, 60 oder 90°, der Winkel, der den Balken füllt |
+| ANGLE | MONTAGE | MODULACHSE: X (die Linie von der USB-C-Buchse zum gegenüberliegenden Rand) oder Y (quer dazu); LÄNGE: 0 (keine) oder 10 bis 500mm, die eigene des Moduls, ohne Verbindung benutzt; BOGENSKALA: 10, 20, 30, 45, 60 oder 90°, der Winkel, der den Balken füllt |
 | ANGLE | ANZEIGE | DIMMEN NACH: AUS, 10, 30 oder 60s ohne Berührung oder Taste, dann 30% Hintergrundlicht; AUTO-AUS: AUS, 5, 10 oder 30min ohne Verbindung, Berührung oder Taste |
 | ANGLE | KALIBRIEREN | die Kalibrierung in 6 Schritten (unten); die Kachel zeigt `KALIBRIERT` in Grün oder `NICHT KALIBRIERT` in Bernstein |
 
@@ -224,12 +224,12 @@ die Leerzeichen an beiden Enden; ein leerer NAME ist kein Name.
 SPEICHERN auf dem Hub und auf jeder Liste speichert die Werte, die
 abweichen, löscht höchste und tiefste Werte und den Lauf und bleibt: es
 ist grün, solange ein Wert abweicht, sonst `GESPEICHERT` und gedimmt. Eine
-neue ROLLE startet den Knoten in ihr neu. Der Tag auf dem Hub mit
+neue ROLLE startet das Modul in ihr neu. Der Tag auf dem Hub mit
 abweichenden Werten öffnet UNGESPEICHERTE ÄNDERUNGEN: jede Zeile als
 `Name: gespeichert > jetzt`, und BLEIBEN (zurück zum Hub), VERWERFEN (zur
 Startseite, die vorigen Werte) und SPEICHERN (speichern, dann zur
 Startseite). 60s ohne Berührung oder eine Verbindung verlassen SETUP ohne
-zu speichern; KALIBRIEREN wartet. KNOTENACHSE, LÄNGE und BOGENSKALA liegen
+zu speichern; KALIBRIEREN wartet. MODULACHSE, LÄNGE und BOGENSKALA liegen
 im NVS-Namensraum "ang" (Schlüssel "axis", "len", "arc"), AUTO-AUS und
 DIMMEN NACH in "latch" ("autooff", "dim").
 
@@ -241,13 +241,13 @@ DIMMEN NACH in "latch" ("autooff", "dim").
 | ![NODE](img/de/rnode-setup-node.png) | ROLLE und NAME |
 | ![SENSOR](img/de/rnode-setup-sensor.png) | INA228-ADRESSE, SHUNT, INA228-MESSBEREICH |
 | ![LICHT](img/de/rnode-setup-light.png) | LICHT |
-| ![MONTAGE](img/de/rnode-setup-mount.png) | KNOTENACHSE, LÄNGE, BOGENSKALA |
+| ![MONTAGE](img/de/rnode-setup-mount.png) | MODULACHSE, LÄNGE, BOGENSKALA |
 | ![ANZEIGE](img/de/rnode-setup-screen.png) | DIMMEN NACH, AUTO-AUS |
 | ![ROLLE](img/de/rnode-setup-role.png) | die Popup-Liste der ROLLE |
 | ![INA228-ADRESSE](img/de/rnode-setup-addr.png) | die Popup-Liste der INA228-ADRESSE auf 0x45, geblättert |
 | ![INA228-MESSBEREICH](img/de/rnode-setup-range.png) | die Popup-Liste des INA228-MESSBEREICHS |
 | ![Die Werte von LICHT](img/de/rnode-setup-light-pick.png) | die Popup-Liste von LICHT |
-| ![KNOTENACHSE](img/de/rnode-setup-axis.png) | die Popup-Liste der KNOTENACHSE |
+| ![MODULACHSE](img/de/rnode-setup-axis.png) | die Popup-Liste der MODULACHSE |
 | ![BOGENSKALA](img/de/rnode-setup-arc.png) | die Popup-Liste der BOGENSKALA auf 45° |
 | ![DIMMEN NACH](img/de/rnode-setup-dim.png) | die Popup-Liste von DIMMEN NACH |
 | ![SHUNT](img/de/rnode-setup-shunt.png) | das Ziffernfeld des SHUNT bei 125uΩ |
@@ -288,7 +288,7 @@ nächsten Stapel. Ein Schritt beginnt auch
 neu, wenn 100ms (5 Frames) kein Messwert kommt. 1s nach einem Neubeginn
 zeigt die Zeile unter dem Balken in Bernstein den Grund: `BEWEGT 11mg` (die
 Streuung der Mittel, die ihn auslöste) oder `KEINE MESSWERTE`; der Balken
-zeigt das neue Fenster ab 0. Während sich der Knoten aufwärmt
+zeigt das neue Fenster ab 0. Während sich das Modul aufwärmt
 ([Das Aufwärmen](Nodes-angle-de.md#das-aufwärmen)) beginnt der Schritt alle
 20ms neu, und die Zeile zeigt `AUFWÄRMEN +0.4°C/min` in Bernstein: keine
 Seite wird aus einem wandernden Offset erfasst. Eine still liegende Seite wird 2,0s nach
@@ -312,20 +312,20 @@ Stapels und wie die gehaltene Achse. Eine neue stärkste Achse gilt, wenn
 3 Stapel in Folge (60ms) sie zeigen, wie beim Drehen auf die nächste
 Seite. Ein Messwert, der 1 oder 3 Byte versetzt in seinem 6-Byte-Rahmen
 gelesen wird, setzt das hohe Byte einer Achse mit dem niedrigen der
-nächsten zusammen: bei einem still liegenden Knoten verlässt sein |g| das
+nächsten zusammen: bei einem still liegenden Modul verlässt sein |g| das
 Band. Ein Lesen 2 oder 4 Byte versetzt vertauscht die Achsen: seine
 ersten 2 Stapel werden zurückgehalten, ein dritter in Folge geht durch
 wie eine Drehung. Die Konsolenzeile zählt die zurückgehaltenen
 Stapel (`cal drops`) und die FIFO-Resets (`FIFO resets`, eine Byte-Zahl,
 die keine ganzen Messwerte ergibt). `ang raw` gibt die nächsten 20 Stapel
 so aus, wie sie gelesen wurden
-([Die Bench-Konsole](BenchConsole-de.md#die-rohwerte-des-winkelknotens-ang-raw)).
+([Die Bench-Konsole](BenchConsole-de.md#die-rohwerte-des-winkelmoduls-ang-raw)).
 
 | Bildschirm | Zeigt |
 | --- | --- |
 | ![Ein Schritt läuft](img/de/rnode-cal-step.png) | Schritt 3, USB-C OBEN, 1,2s von 2s still gehalten |
 | ![Ein Schritt neu begonnen](img/de/rnode-cal-moved.png) | Schritt 3 vor 0,3s neu begonnen: `BEWEGT 11mg` in Bernstein |
-| ![Ein Schritt beim Aufwärmen](img/de/rnode-cal-warming.png) | Schritt 3, während sich der Knoten aufwärmt: keine Seite wird erfasst |
+| ![Ein Schritt beim Aufwärmen](img/de/rnode-cal-warming.png) | Schritt 3, während sich das Modul aufwärmt: keine Seite wird erfasst |
 | ![Ein Schritt erfasst](img/de/rnode-cal-taken.png) | die Seite erfasst: ihr \|g\|, die nächste Seite, WEITER |
 | ![Das Ergebnis](img/de/rnode-cal-result.png) | \|g\| jeder Seite kalibriert, ÜBERNOMMEN, GESPEICHERT |
 | ![Abgelehnt](img/de/rnode-cal-refused.png) | ABGELEHNT: ERNEUT oder FERTIG |
@@ -334,14 +334,14 @@ so aus, wie sie gelesen wurden
 
 Die Meldungen der Selbsthaltung erscheinen in beiden Rollen als Popups über
 jedem Bildschirm, auch über dem Update: ein Ring entlang des Glases in der
-Farbe der Meldung und der Titel des Knotens oben. Die PWR-Taste 5s
+Farbe der Meldung und der Titel des Moduls oben. Die PWR-Taste 5s
 gehalten warnt; ab 5s losgelassen fragt sie AUSSCHALTEN?; bis 10s
-weitergehalten löst sie die Bindung: der Knoten sendet STATUS mit
-`RCNODE_ST_UNBIND`, das verbundene Panel vergisst den Knoten wie bei
-seinem eigenen Lösen, und der Knoten beendet die Verbindung 300ms später
-und wirbt wieder. Ein Panel, das diesen STATUS verpasst, verbindet den
-Knoten nach dem Ende wieder. In AUSSCHALTEN? schaltet ein Tipp auf AUS den
-Knoten aus wie das AUS der Taste, ein Tipp auf AN LASSEN lässt ihn an; die
+weitergehalten löst sie die Bindung: das Modul sendet STATUS mit
+`RCNODE_ST_UNBIND`, das verbundene Panel vergisst das Modul wie bei
+seinem eigenen Lösen, und das Modul beendet die Verbindung 300ms später
+und wirbt wieder. Ein Panel, das diesen STATUS verpasst, verbindet das
+Modul nach dem Ende wieder. In AUSSCHALTEN? schaltet ein Tipp auf AUS das
+Modul aus wie das AUS der Taste, ein Tipp auf AN LASSEN lässt es an; die
 Taste nimmt die umrahmte Antwort (AN LASSEN, wenn das Popup aufgeht), und
 10s ohne Antwort nehmen AN LASSEN. Solange ein Popup steht, zählt kein
 anderer Tipp. Der LED-Streifen bekommt sein Aus-Bild, bevor die
@@ -359,23 +359,23 @@ Selbsthaltung gelöst wird.
 
 ## Flashen über USB
 
-Der USB-Serial/JTAG-Port des Knotens ist die Buchse J3. BOOT ist IO0: Bei
+Der USB-Serial/JTAG-Port des Moduls ist die Buchse J3. BOOT ist IO0: Bei
 einem Board ohne rcbench-Firmware halte die Taste, während das Kabel
-eingesteckt wird. Der Build ist der des Servoknotens
+eingesteckt wird. Der Build ist der des Servomoduls
 ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)) mit `-B build-ws185` und
 `sdkconfig.defaults;sdkconfig.ws185`. Der CI-Job "Node image" nennt das
 Merged-Image `rcbench-node-ws185-merged-<version>.bin`. Ein Release enthält
 es mit seiner `.sig`-Datei, und der [Web-Flasher](../flasher/README.md) führt
-es als Rundknoten. Es wird bei 0x0 geschrieben. Ein Release enthält auch
+es als Rundmodul. Es wird bei 0x0 geschrieben. Ein Release enthält auch
 das Application-Image `rcbench-node-ws185-<version>.bin` mit seiner
-`.sig`-Datei, die Datei, die ein Panel für das Update des Knotens über
+`.sig`-Datei, die Datei, die ein Panel für das Update des Moduls über
 Bluetooth LE nennt.
 
 ## Aktuelle Einschränkungen
 
-- Ein Panel, das den STATUS des Lösens verpasst, verbindet den Knoten nach
+- Ein Panel, das den STATUS des Lösens verpasst, verbindet das Modul nach
   dem Ende der Verbindung wieder.
-- Das Datum der Kalibrierung ist die Laufzeit des Knotens in Sekunden: die
+- Das Datum der Kalibrierung ist die Laufzeit des Moduls in Sekunden: die
   RTC (Echtzeituhr) PCF85063 wird nicht gelesen.
 - Die Tastatur zeigt 14 ihrer 40 Zeichen auf einmal: der Kreis fasst 18
   Tasten von 7,3mm.

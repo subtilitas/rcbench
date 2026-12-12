@@ -138,7 +138,7 @@ das Panel wendet sie an ([Das Panel](#das-panel)):
   ARM zurück, das unterwegs ist.
 - Kein BLE-Scan im Zustand ARMED: Die Funkzeit eines Scans würde dem Link
   fehlen, der den Knopf trägt. Die Regel gilt für den Scan des Dial, der
-  Knoten und der IMU. Ein Scan, der beim Schalten auf ARMED läuft, wird
+  Module und der IMU. Ein Scan, der beim Schalten auf ARMED läuft, wird
   beendet.
 - Navigation nur bei SAFE: Ein SELECT ist ein Tippen von einem Frame, es
   vollendet also kein 2s-Halten, und bei ARMED bewegt das Dial keinen Fokus
@@ -354,7 +354,7 @@ SETUP > WIRELESS > DIAL enthält die Zeilen des Dial
 0.5%, 1%, 2% oder 5% Gas (ab Werk 1%) und 0.5°, 1°, 2° oder 5° Hornwinkel (ab
 Werk 1°). Das erste Dial EIN startet Bluetooth LE auf dem ESP32-C6 des
 Boards, wie das erste IMU EIN; es läuft bis zum Neustart des Panels. Das
-Dial, die IMU und die Knoten sind Clients der Bluetooth-LE-Central des
+Dial, die IMU und die Module sind Clients der Bluetooth-LE-Central des
 Panels, mit einem Connect oder Scan zur Zeit zwischen ihnen.
 
 ### Suchen und Binden
@@ -399,7 +399,7 @@ ist sofort verloren, und bei ARMED ist dieser Verlust ein Fehler: SAFE,
 jeder Ausgang aus.
 
 Der Connect nach dem Binden startet sofort, wenn die Central frei ist. Eine
-IMU oder ein Knoten, EIN und an ein Gerät außer Reichweite gebunden, hält
+IMU oder ein Modul, EIN und an ein Gerät außer Reichweite gebunden, hält
 den einen Connect 5.000ms pro Versuch. Der Connect nach dem Binden nimmt
 den nächsten Zug des Hubs
 ([bleuart: der Hub](../protocols/bleuart/README.md#the-hub)): Ein

@@ -183,6 +183,12 @@ history is in git.
 
 ### Changed
 
+- German UI, docs, web help, web flasher and privacy notice say Modul for
+  node: Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul,
+  Anzeigemodul, MODUL SUCHEN, Modulakku, the WIRELESS tile
+  `IMU, DIAL, MODULE, DRUCKER`. The German wiki anchors follow the
+  headings (`#das-winkelmodul-als-winkelquelle`,
+  `#wireless-das-leistungsmodul`). English text keeps node.
 - The German pronunciation page `sprechtext/` moved to the private Videos
   repository, which publishes it at
   <https://subtilitas.github.io/Videos/sprechtext/>. The Pages site of

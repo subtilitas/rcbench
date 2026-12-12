@@ -1,8 +1,8 @@
-# Der C6-1.47-Knoten
+# Das C6-1.47-Modul
 
 <sub>[English](Nodes-c6147.md) · **Deutsch**</sub>
 
-Der C6-1.47-Knoten ist das Knoten-Image auf dem Waveshare
+Das C6-1.47-Modul ist das Modul-Image auf dem Waveshare
 ESP32-C6-Touch-LCD-1.47: ein ESP32-C6FH8 (8MB Flash im Gehäuse, kein
 PSRAM) mit einem 1,47"-IPS-Display von 172 × 320 Pixeln an einem JD9853,
 einem AXS5106L-Touch-Controller, einer QMI8658A-IMU (Inertial Measurement
@@ -10,14 +10,14 @@ Unit), einem TF-Karten-Sockel und einem Laderegler für eine LiPo-Zelle.
 Das Board-Byte in INFO ist 4, die Update-Art 7, das Release-Image
 `rcbench-node-c6147-<version>.bin`. Seine Rolle ist ANGLE (die Vorgabe)
 oder POWER, gewählt in seinem eigenen SETUP oder mit `role ang` /
-`role pwr` auf der Konsole; ein Wechsel startet den Knoten neu. In der
-Rolle ANGLE liest er den Ausschlag einer Ruderfläche aus seiner QMI8658
-und sendet ihn als Winkelknoten an das Panel. In der Rolle POWER liest er
-einen INA228 an SDA und SCL der Stiftleiste und bedient das Panel wie der
-Leistungsknoten ([Die Sensorknoten](Nodes-de.md)).
+`role pwr` auf der Konsole; ein Wechsel startet das Modul neu. In der
+Rolle ANGLE liest es den Ausschlag einer Ruderfläche aus seiner QMI8658
+und sendet ihn als Winkelmodul an das Panel. In der Rolle POWER liest es
+einen INA228 an SDA und SCL der Stiftleiste und bedient das Panel wie das
+Leistungsmodul ([Die Sensormodule](Nodes-de.md)).
 
-Der Knoten zeigt die Bildschirme des runden Knotens im Menüstil der Bench,
-gebaut für das Rechteck ([Die Bildschirme des runden Knotens](Nodes-round-de.md)):
+Das Modul zeigt die Bildschirme des runden Moduls im Menüstil der Bench,
+gebaut für das Rechteck ([Die Bildschirme des runden Moduls](Nodes-round-de.md)):
 denselben SETUP-Hub, dieselben Listen, Popup-Listen, Schritte von
 KALIBRIEREN und Popups der Selbsthaltung, dieselben Einstellungen und
 dieselbe Stromlogik. Diese Seite enthält, was abweicht: die Pins des
@@ -41,9 +41,9 @@ Aus dem Schaltplan von Waveshare
 (`ESP32-C6-Touch-LCD-1.47-Schematic-20261117.pdf`) und dem Board-Code des
 Werksbeispiels, beide in
 [github.com/waveshareteam/ESP32-C6-Touch-LCD-1.47](https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.47).
-`test_nc_board_c6147` hält die Tabelle des Knotens an diesen Werten fest.
+`test_nc_board_c6147` hält die Tabelle des Moduls an diesen Werten fest.
 
-| GPIO | Netz | Nutzung im Knoten |
+| GPIO | Netz | Nutzung im Modul |
 | --- | --- | --- |
 | 0 | BAT_ADC | die Zelle über R21 200kΩ und R22 100kΩ: Pin = Zelle / 3, ADC1 Kanal 0 bei 12dB |
 | 1 | LCD_SCL | SPI-Takt des Displays, mit der TF-Karte geteilt |
@@ -102,18 +102,18 @@ leuchtet, solange Strom anliegt; LED1 (CHG, rot) zeigt den Ladezustand.
 Der Ladestrom wird von R18 82kΩ eingestellt; sein Wert in mA ist hier
 nicht hergeleitet.
 
-Das Aus des Knotens ist Deep Sleep ohne Weckquelle: AUTO OFF, OFF vom
+Das Aus des Moduls ist Deep Sleep ohne Weckquelle: AUTO OFF, OFF vom
 Panel, `off` auf der Konsole, AUS in der Auswahl der Taste und die
 Abschaltung bei leerer Zelle (unter 3,30V bei drei Messungen in Folge)
 beenden die Verbindung, schalten die Beleuchtung dunkel und legen den Chip
-schlafen. Die RST-Taste startet den Knoten wieder, an der Zelle wie an
+schlafen. Die RST-Taste startet das Modul wieder, an der Zelle wie an
 USB; das Board zeigt nie AN USB. Die BOOT-Taste ist die Taste der
 Stromlogik: vor 1s losgelassen schaltet sie die Beleuchtung aus oder ein,
 5s gehalten warnt sie, ab 5s losgelassen fragt sie AUS / AN LASSEN, 10s
-gehalten vergisst das verbundene Panel den Knoten.
+gehalten vergisst das verbundene Panel das Modul.
 
-Ohne Latch behält das Board im Deep Sleep seine 3,3V; deshalb bringt der
-Knoten vorher jedes Teil in seinen sparsamsten Zustand: der Task der Rolle
+Ohne Latch behält das Board im Deep Sleep seine 3,3V; deshalb bringt das
+Modul vorher jedes Teil in seinen sparsamsten Zustand: der Task der Rolle
 ANGLE hält an, die QMI8658 bekommt in beiden Rollen CTRL7 0 und CTRL1
 sensorDisable; die Sensoren der Rolle POWER gehen in ihren eigenen Schlaf;
 der JD9853 bekommt DISPOFF und SLPIN; GPIO23 (die Beleuchtung) und GPIO20
@@ -139,11 +139,11 @@ VBAT (Stiftleiste Pin 2), USB abgezogen, zeigt sie nach `off`.
 
 Die QMI8658 (U3) sitzt auf der Rückseite. Ihre Achsen laut Aufdruck neben
 U3 (Schaltplan Blatt 2, Rückseite mit USB-C J4 oben): X nach rechts, Y zu
-J4, Z aus der Rückseite heraus. Der Knoten dreht jeden Messwert in das
-Knotensystem des 1.85, bevor Kalibrierung, Winkel und die Seiten von
-KALIBRIEREN ihn sehen ([Die Bildschirme des runden Knotens](Nodes-round-de.md)):
+J4, Z aus der Rückseite heraus. Das Modul dreht jeden Messwert in das
+Modulsystem des 1.85, bevor Kalibrierung, Winkel und die Seiten von
+KALIBRIEREN ihn sehen ([Die Bildschirme des runden Moduls](Nodes-round-de.md)):
 
-| Knotenachse | Richtung auf dem Board | Chip-Achse |
+| Modulachse | Richtung auf dem Board | Chip-Achse |
 | --- | --- | --- |
 | X | von der Boardmitte weg von USB-C | -Y |
 | Y | Z × X: mit USB-C oben in der Rückansicht nach rechts, vom Display aus gesehen nach links | +X |
@@ -154,22 +154,22 @@ Die Abbildung ist eine Drehung um 90° um Z, Determinante +1:
 `nc_board_c6147.h`. Beim 1.85 ist sie die Identität. Der Build bricht bei
 einer Abbildung ab, die keine echte Drehung ist (`node_ang.c`).
 
-Vorzeichen: Der Knoten liest seine Winkel für seinen Clip
+Vorzeichen: Das Modul liest seine Winkel für seinen Clip
 (`c6lcd147_clip`, rcbench_hardware
 `hardware/mechanical/_gen_c6lcd147_case.py`). Im Clip liegt das Board
-mit dem Display oben, Knoten-Y entlang des Scharniers, das USB-C-Ende zur
-Vorderkante: die ANGLE-Startseite nutzt KNOTENACHSE Y. Mit ZERO in Neutral zeigt
-die Hinterkante nach unten auf KNOTENACHSE Y positiv, wie beim 1.85.
-KNOTENACHSE X zeigt positiv, wenn die -Y-Kante des Knotens nach unten
+mit dem Display oben, Modul-Y entlang des Scharniers, das USB-C-Ende zur
+Vorderkante: die ANGLE-Startseite nutzt MODULACHSE Y. Mit ZERO in Neutral zeigt
+die Hinterkante nach unten auf MODULACHSE Y positiv, wie beim 1.85.
+MODULACHSE X zeigt positiv, wenn die -Y-Kante des Moduls nach unten
 geht: die rechte Kante, vom Display aus mit USB-C oben gesehen.
 `NC_ANG_SIGN` im Board-Header (-1; beim 1.85 +1) kehrt beide Winkel nach
 der Rechnung und vor ZERO, STREAM und dem Bildschirm um; die Kalibrierung
-bleibt im Knotensystem. `test_node_ang_policy` prüft die Vorzeichen
+bleibt im Modulsystem. `test_node_ang_policy` prüft die Vorzeichen
 beider Boards von 5° bis 40°.
 
 Die Schritte von KALIBRIEREN auf diesem Board: DISPLAY OBEN, DISPLAY
-UNTEN, USB-C OBEN, USB-C UNTEN, RECHTE KANTE OBEN (Knoten +Y unten), LINKE
-KANTE OBEN (Knoten +Y oben). Die Kanten heißen, wie das Display steht,
+UNTEN, USB-C OBEN, USB-C UNTEN, RECHTE KANTE OBEN (Modul +Y unten), LINKE
+KANTE OBEN (Modul +Y oben). Die Kanten heißen, wie das Display steht,
 USB-C oben; der 1.85, mit USB-C unten gelesen, nennt dieselben zwei
 Schritte LINKE KANTE OBEN und RECHTE KANTE OBEN (`NC_CAL_EDGE_SWAP` im
 Board-Header). KALIBRIEREN zeichnet immer aufrecht, also gelten diese
@@ -183,10 +183,10 @@ Das Stillhalten eines Schritts ist das des 1.85
 `BEWEGT 11mg` oder `KEINE MESSWERTE` in Bernstein.
 
 Der NVS-Eintrag der Kalibrierung trägt Version 2: Offsets und Skalen im
-Knotensystem. Ein Eintrag der Version 1 hält sie in den Achsen des Chips.
+Modulsystem. Ein Eintrag der Version 1 hält sie in den Achsen des Chips.
 Dieses Board wendet ihn nicht an: die ANGLE-Startseite zeigt
 `NICHT KALIBRIERT` und die Frames tragen UNCAL, bis KALIBRIEREN erneut
-läuft. Der 1.85, dessen Chip-Achsen das Knotensystem sind, wendet Einträge
+läuft. Der 1.85, dessen Chip-Achsen das Modulsystem sind, wendet Einträge
 der Version 1 weiter an.
 
 ## Bildschirme
@@ -206,14 +206,14 @@ des Rands (`test_node_bui`, Englisch und Deutsch, aufrecht und gedreht).
 | 226 bis 295 | die Leiste: ZURÜCK zuerst, wo der Bildschirm zurückgeht, 2 Schaltflächen von 70px |
 
 ZURÜCK ist die erste Schaltfläche der Leiste mit dem Wort des Panels
-(`ZURÜCK`): der Tag des runden Knotens ist auf dem 172px-Glas zu
+(`ZURÜCK`): der Tag des runden Moduls ist auf dem 172px-Glas zu
 schmal. Hat ein Bildschirm mehr Schaltflächen, als die Leiste fasst,
 stehen die übrigen in der Zeile darüber. Ein Bandname, der bei 6x12 breiter
 als das Glas ist, lässt sein erstes Wort weg: INA228-MESSBEREICH liest
 sich MESSBEREICH. Die Kacheln des Hubs zeigen nur ihre Namen; die Kachel
 KALIBRIEREN zeigt `KALIBRIERT` oder `NICHT KALIBRIERT`. Auf MAX/MIN heißt
 SPITZENWERTE ZURÜCKSETZEN `LÖSCHEN`. ZURÜCK beendet
-KALIBRIEREN; der Schritt davor gehört nur dem runden Knoten.
+KALIBRIEREN; der Schritt davor gehört nur dem runden Modul.
 
 Ziffernfeld und Tastatur des Panels fassen auf 172px keine Tasten von
 7,2mm. SHUNT und LÄNGE bekommen `-` und `+` des Panels mit
@@ -242,14 +242,14 @@ Leerzeichen an beiden Enden.
 | ![NULLPUNKT GESETZT](img/de/c6node-zero-set.png) | die 2s nach einem NULLPUNKT |
 | ![NULLPUNKT abgelehnt](img/de/c6node-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
 | ![FERNKALIBRIERUNG](img/de/c6node-angle-remote.png) | eine Zentrale kalibriert ([Einstellungen und KALIBRIEREN von einer Zentrale](Nodes-angle-de.md#einstellungen-und-kalibrieren-von-einer-zentrale)) |
-| ![Ein Schritt beim Aufwärmen](img/de/c6node-cal-warming.png) | KALIBRIEREN Schritt 3, während sich der Knoten aufwärmt |
+| ![Ein Schritt beim Aufwärmen](img/de/c6node-cal-warming.png) | KALIBRIEREN Schritt 3, während sich das Modul aufwärmt |
 | ![AUFWÄRMEN](img/de/c6node-angle-warming.png) | nach dem Einschalten: die Temperatur steigt um 0.4°C/min ([Das Aufwärmen](Nodes-angle-de.md#das-aufwärmen)) |
-| ![NULLPUNKT beim Aufwärmen abgelehnt](img/de/c6node-zero-warming.png) | NULLPUNKT getippt, während der Knoten sich aufwärmt |
+| ![NULLPUNKT beim Aufwärmen abgelehnt](img/de/c6node-zero-warming.png) | NULLPUNKT getippt, während das Modul sich aufwärmt |
 | ![AKKU SCHWACH](img/de/c6node-battery-low.png) | die Zelle bei 3,48V |
 | ![Der Hub](img/de/c6node-setup-hub.png) | der Hub der Rolle POWER |
 | ![Der ANGLE-Hub](img/de/c6node-setup-angle-hub.png) | der Hub der Rolle ANGLE |
 | ![SENSOR](img/de/c6node-setup-sensor.png) | INA228-ADRESSE, SHUNT; INA228-MESSBEREICH eine Zeile tiefer |
-| ![MONTAGE](img/de/c6node-setup-mount.png) | KNOTENACHSE, LÄNGE; BOGENSKALA eine Zeile tiefer |
+| ![MONTAGE](img/de/c6node-setup-mount.png) | MODULACHSE, LÄNGE; BOGENSKALA eine Zeile tiefer |
 | ![ANZEIGE](img/de/c6node-setup-screen.png) | DIMMEN NACH, AUTO-AUS; AUSRICHTUNG eine Zeile tiefer |
 | ![ROLLE](img/de/c6node-setup-role.png) | die Popup-Liste der ROLLE |
 | ![INA228-ADRESSE](img/de/c6node-setup-addr.png) | die Popup-Liste der INA228-ADRESSE auf 0x45 |
@@ -270,7 +270,7 @@ Leerzeichen an beiden Enden.
 | ![LICHT](img/de/c6node-setup-light.png) | LICHT |
 | ![INA228-MESSBEREICH](img/de/c6node-setup-range.png) | die Popup-Liste des INA228-MESSBEREICHS; das Band zeigt MESSBEREICH |
 | ![Die Werte von LICHT](img/de/c6node-setup-light-pick.png) | die Popup-Liste von LICHT |
-| ![KNOTENACHSE](img/de/c6node-setup-axis.png) | die Popup-Liste der KNOTENACHSE |
+| ![MODULACHSE](img/de/c6node-setup-axis.png) | die Popup-Liste der MODULACHSE |
 | ![BOGENSKALA](img/de/c6node-setup-arc.png) | die Popup-Liste der BOGENSKALA auf 45° |
 | ![DIMMEN NACH](img/de/c6node-setup-dim.png) | die Popup-Liste von DIMMEN NACH |
 | ![SETUP mit Verbindung](img/de/c6node-setup-panel.png) | SETUP mit Verbindung getippt |
@@ -294,7 +294,7 @@ SAVE speichert sie im NVS-Namensraum "node", Schlüssel "turn" (1 Byte: 0,
 HOCHFORMAT. Startbildschirm und Startseite drehen sich bei jedem Start
 und wenn SETUP sich schließt. Die Rolle POWER zeichnet im Hochformat, gleich was gespeichert ist.
 
-Die Drehung betrifft nur das Display: KNOTENACHSE, die Achsenabbildung
+Die Drehung betrifft nur das Display: MODULACHSE, die Achsenabbildung
 der IMU, das Vorzeichen und die Kalibrierung bleiben. Die Speicherzugriffs-
 steuerung (MADCTL) des JD9853 dreht das Bild: 0x00 im Hochformat, 0x60
 (Zeilen und Spalten getauscht, Spalten umgekehrt) für USB-C LINKS, 0xA0
@@ -324,7 +324,7 @@ sind, und dreht wieder auf der Startseite.
 | ![NULLPUNKT abgelehnt, quer](img/de/c6land-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
 | ![FERNKALIBRIERUNG, quer](img/de/c6land-angle-remote.png) | eine Zentrale kalibriert |
 | ![AUFWÄRMEN, quer](img/de/c6land-angle-warming.png) | nach dem Einschalten: AUFWÄRMEN +0.4°C/min |
-| ![NULLPUNKT beim Aufwärmen abgelehnt, quer](img/de/c6land-zero-warming.png) | NULLPUNKT getippt, während der Knoten sich aufwärmt |
+| ![NULLPUNKT beim Aufwärmen abgelehnt, quer](img/de/c6land-zero-warming.png) | NULLPUNKT getippt, während das Modul sich aufwärmt |
 | ![AKKU SCHWACH, quer](img/de/c6land-battery-low.png) | die Zelle bei 3,48V |
 | ![Der Startbildschirm, quer](img/de/c6land-boot.png) | der Startbildschirm der Rolle ANGLE gedreht |
 | ![Das Update, quer](img/de/c6land-update-ask.png) | ein angebotenes Firmware-Update |
@@ -380,7 +380,7 @@ sich im Bereich STEIL mit jedem Frame ändert, höchstens 53.584 Byte,
 10,7ms auf dem Bus; gedreht 50.832 Byte, 10,2ms. Ein gedrücktes Aussehen,
 das sich in denselben 20ms wie die Messwerte ändert, geht allein, die
 Messwerte 20ms später, so senden keine 20ms beides. Der Scharnier-Bereich
-hält 0,01g über seine Schwelle hinaus ([Die Bildschirme des runden Knotens](Nodes-round-de.md)).
+hält 0,01g über seine Schwelle hinaus ([Die Bildschirme des runden Moduls](Nodes-round-de.md)).
 
 ## Bauen und Flashen
 
@@ -403,7 +403,7 @@ Ein Board ohne rcbench-Firmware startet den Download-Modus des ROM, wenn
 BOOT (GPIO9) beim Einstecken des Kabels gehalten wird. Die Taste RST startet
 ein laufendes Board neu. Ein Release enthält das Merged-Image
 `rcbench-node-c6147-merged-<version>.bin` mit seiner `.sig`-Datei, und der
-[Web-Flasher](../flasher/README.md) führt es als C6-1.47-Knoten; er schreibt
+[Web-Flasher](../flasher/README.md) führt es als C6-1.47-Modul; er schreibt
 das Image an 0x0.
 
 ## Bekannte Einschränkungen
