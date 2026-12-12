@@ -136,7 +136,7 @@ size_t rcnode_enc_page(const rcnode_page_t *p, uint8_t *out, size_t cap)
     out[11] = p->why;
     put16(out + 12, p->age_ms);
     for (unsigned k = 0; k < p->n; ++k) {
-        put16(out + RCNODE_PAGE_HDR_LEN + 2u * k, p->regs[k]);
+        put16(out + RCNODE_PAGE_HDR_LEN + (size_t)2u * k, p->regs[k]);
     }
     return len;
 }
@@ -175,7 +175,7 @@ rcnode_err_t rcnode_dec_page(const uint8_t *b, size_t len, rcnode_page_t *out)
     out->why = b[11];
     out->age_ms = get16(b + 12);
     for (unsigned k = 0; k < n; ++k) {
-        out->regs[k] = get16(b + RCNODE_PAGE_HDR_LEN + 2u * k);
+        out->regs[k] = get16(b + RCNODE_PAGE_HDR_LEN + (size_t)2u * k);
     }
     return page_ok(out) ? RCNODE_OK : RCNODE_ERR_RANGE;
 }
