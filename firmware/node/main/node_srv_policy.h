@@ -27,12 +27,13 @@
  * start, so the first exchanges after every link-up are these.
  *
  * A link is accepted once an ARM is taken on it (node_srv_pol_arm(), after
- * the 2s hold on the node's ARM card, node_srv_ask.h), or by the console's
- * source (node_srv_pol_accept()); a disconnect ends the acceptance.  The
- * heartbeat and the screen's ON need an accepted link: a central that
- * only sends KEEPALIVEs raises neither.  A latch (PANEL LOST or STOP)
- * ends only with an ARM the node takes.  While it stands the heartbeat
- * stays withheld.
+ * the 2s hold on the node's ARM card, node_srv_ask.h), once the ACCEPT
+ * card's 2s hold is taken on it (node_srv_pol_accept_card()), or by the
+ * console's source (node_srv_pol_accept()); a disconnect ends the
+ * acceptance.  The heartbeat and the screen's ON need an accepted link: a
+ * central that only sends KEEPALIVEs raises neither.  A latch (PANEL LOST
+ * or STOP) ends only with an ARM or an ACCEPT the node takes.  While it
+ * stands the heartbeat stays withheld.
  *
  * The switch to ARMED follows the panel's (docs/Safety.md, "The first switch
  * to ARMED after a stop"): the heartbeat resumes, the IOmcu needs
@@ -244,6 +245,19 @@ void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value);
  */
 node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
                                     uint16_t roles);
+
+/**
+ * @brief The ACCEPT card's 2s hold on the node's screen
+ *        (node_srv_ask_confirm() for an ACCEPT card): checks what an ARM
+ *        checks but the roles and the switch to ARMED, then accepts the
+ *        link (accepted and card) and ends a latch.  Arms nothing: ARM
+ *        and the throttle stay as they are.
+ * @param p      The state.
+ * @param now_ms The clock.
+ * @return NODE_SRV_ARM_OK, or why it is refused: NO_PANEL, STOP (the STOP
+ *         flag on the last KEEPALIVE), NO_IOMCU, OFF_OWED.
+ */
+node_srv_arm_why_t node_srv_pol_accept_card(node_srv_pol_t *p, uint32_t now_ms);
 
 /**
  * @brief The panel's SAFE (DISARM): ARM 0 written at once.  No latch.

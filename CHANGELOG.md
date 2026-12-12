@@ -8,6 +8,23 @@ history is in git.
 
 ### Added
 
+- The servo node runs a central's link frames on its IOmcu: the page
+  tunnel. SRV_TUN (0x1F, 6 + 13n bytes, up to 18 frames, 240 bytes) is
+  answered on STREAM by `RCNODE_T_SRV_TANS` (0x54, 9 + 13n bytes, 243 at
+  most, ATT MTU 246) with one answer frame per frame run and a status:
+  DONE, REFUSED, NO ANSWER (1000ms), DROPPED, BUSY or CLOSED. The node
+  runs one frame per turn of its task, stops at the first NACK, refusal or
+  missing answer, drops the batch at a STOP, the all-off writes or the
+  link's end, and holds one batch. Writes pass only to an allowed list of
+  pages (OUTPUTS, CHAN_CFG, the BIND pages, KST, PROG, HITEC, SENSE_LIMIT,
+  ESC_WIRE, ESC_DATA, YGE_PROG, YGE_DATA, CONTROL MOTOR_POLES) and under
+  SRV_POWER's ON rule; reads need a link that took a hold on the node's
+  card. An SRV_TUN counts as a KEEPALIVE with its STOP flag.
+  `RCNODE_PKT_LONG` is 243 bytes.
+- The servo node's ACCEPT card: SRV_ACCEPT (0x23) opens it as `ACCEPT
+  THIS PANEL`, `ARMS NOTHING`, `HOLD 2s: ACCEPT` (German `PANEL
+  ANNEHMEN`). Its 2s hold accepts the link and ends a STOP or PANEL LOST
+  latch without arming; the frame sets flag 0x0080 while it waits.
 - The servo node streams every channel to a central and takes the panel's
   channel writes. After SRV_WINREP (0x19) it sends `RCNODE_T_SRV_WIN`
   (0x52, 124 bytes) every 50ms, or 100ms with 2 steps: per channel S1 to

@@ -94,6 +94,12 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
         sink->chan(c);
         sink->keepalive((c->ka & RCNODE_KA_STOP) != 0u);
         return true;
+    case RCNODE_OP_SRV_ACCEPT:
+        if (sink->accept == NULL) {
+            return false;
+        }
+        sink->accept(addr != NULL ? addr : k_none);
+        return true;
     case RCNODE_OP_SRV_WINREP:
     case RCNODE_OP_SRV_SETMV:
     case RCNODE_OP_SRV_SOURCE:
@@ -107,6 +113,24 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
     default:
         return false;
     }
+}
+
+bool node_srv_frame_tunnel(const rcnode_tun_t *t, const node_srv_sink_t *sink)
+{
+    if (t == NULL || sink == NULL || sink->tun == NULL) {
+        return false;
+    }
+    if (sink->chan != NULL) {
+        rcnode_ctl_t c;
+        memset(&c, 0, sizeof c);
+        c.op = RCNODE_OP_SRV_KAT;
+        c.ka = t->ka;
+        c.ka_ms = t->ka_ms;
+        sink->chan(&c);
+    }
+    sink->keepalive((t->ka & RCNODE_KA_STOP) != 0u);
+    sink->tun(t);
+    return true;
 }
 
 /**
@@ -134,7 +158,7 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
     }
     out->panel = (uint8_t)v->pol.panel;
     out->arm = (uint8_t)v->pol.arm;
-    if (v->pol.arm == NODE_SRV_SAFE && v->ask.open) {
+    if (v->pol.arm == NODE_SRV_SAFE && v->ask.open && !v->ask.accept) {
         out->arm = RCNODE_SRV_ARM_ASK;
     }
     uint16_t f = 0u;
@@ -143,6 +167,7 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
     f |= v->pol.iomcu_lost ? RCNODE_SF_IOMCU_LOST : 0u;
     f |= v->pw_rail_busy ? RCNODE_SF_RAIL_BUSY : 0u;
     f |= v->pol.ka_stop ? RCNODE_SF_KA_STOP : 0u;
+    f |= v->ask.open && v->ask.accept ? RCNODE_SF_ACCEPT_ASK : 0u;
     f |= v->pol.accepted ? RCNODE_SF_ACCEPTED : 0u;
     const bool id = v->linked;
     f |= (id && v->power[LINK_PW_RAIL] != 0u) ? RCNODE_SF_RAIL : 0u;

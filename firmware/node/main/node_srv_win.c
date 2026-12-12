@@ -209,7 +209,7 @@ void nsw_fill_win(const node_srv_view_t *v, const nsw_t *w, uint32_t now,
         return;
     }
     out->state = (uint8_t)v->pol.arm;
-    if (v->pol.arm == NODE_SRV_SAFE && v->ask.open) {
+    if (v->pol.arm == NODE_SRV_SAFE && v->ask.open && !v->ask.accept) {
         out->state = RCNODE_SRV_ARM_ASK;
     }
     if (!iomcu(v)) {

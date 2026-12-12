@@ -71,11 +71,23 @@ static const node_srv_sink_t k_sink = {
     .pwrep = node_srv_post_pwrep,
     .power = node_srv_post_power_ble,
     .chan = node_srv_post_chan,
+    .accept = node_srv_post_accept,
+    .tun = node_srv_post_tun,
 };
 
 bool node_srv_ble_control(const rcnode_ctl_t *c, const uint8_t addr[6])
 {
     return node_srv_frame_control(c, addr, &k_sink);
+}
+
+rcnode_err_t node_srv_ble_tunnel(const uint8_t *b, size_t n)
+{
+    rcnode_tun_t t;
+    const rcnode_err_t e = rcnode_dec_tun(b, n, &t);
+    if (e == RCNODE_OK) {
+        (void)node_srv_frame_tunnel(&t, &k_sink);
+    }
+    return e;
 }
 
 /** @brief LANG for the screen; no other control op of the power or balance

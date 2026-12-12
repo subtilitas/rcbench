@@ -164,6 +164,27 @@ node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
     return NODE_SRV_ARM_OK;
 }
 
+node_srv_arm_why_t node_srv_pol_accept_card(node_srv_pol_t *p, uint32_t now_ms)
+{
+    if (!p->ble || !p->ka_seen || mstime_elapsed(now_ms, p->ka_ms, NODE_SRV_KA_MS)) {
+        return NODE_SRV_ARM_NO_PANEL;
+    }
+    if (p->ka_stop) {
+        return NODE_SRV_ARM_STOP;
+    }
+    if (!p->answered || p->iomcu_lost || !p->identity_ok
+        || mstime_elapsed(now_ms, p->answer_ms, NODE_SRV_IOMCU_MS)) {
+        return NODE_SRV_ARM_NO_IOMCU;
+    }
+    if (p->off_owed) {
+        return NODE_SRV_ARM_OFF_OWED;
+    }
+    p->panel = NODE_SRV_LINKED;
+    p->accepted = true;
+    p->card = true;         /* only the card's hold calls this */
+    return NODE_SRV_ARM_OK;
+}
+
 void node_srv_pol_safe(node_srv_pol_t *p)
 {
     disarm(p);
