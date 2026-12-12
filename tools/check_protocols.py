@@ -468,6 +468,11 @@ ASSERTED = {
             "RCNODE_SRV_LEN <= BLEU_EVT_DATA",
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
             "SRV_BLE_OWNER < BLEU_OWNER_MAX",
+            "RCNODE_SRV_PW_LEN <= BLEU_EVT_DATA",
+        ),
+        # The servo node's long packets come in events of BLEU_EVT_DATA.
+        "shared/ui/srv_win.c": (
+            "SRV_WIN_SLICE == BLEU_EVT_DATA",
         ),
         # The printer's central: its owner in a token, a command in one
         # long write, an address in the view's printer field.
@@ -649,6 +654,26 @@ ASSERTED = {
             "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
             "RCNODE_SRV_LEN <= BLEU_EVT_DATA",
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
+            "RCNODE_SRV_PW_LEN <= BLEU_EVT_DATA",
+        ),
+        # The panel joins the servo node's long packets from its events: a
+        # short packet is one event, a long one's length fits a byte.
+        "shared/ui/srv_win.c": (
+            "RCNODE_PKT_MAX <= SRV_WIN_SLICE",
+            "RCNODE_PKT_LONG <= 255u",
+        ),
+        # The servo node's channel stream and writes: its channels are the
+        # node's outputs and PASS's, its sources PASS SOURCE's, SETMV's
+        # range RAIL_MV's, and the write reasons 1 to 4 the gate's.
+        "firmware/node/main/node_srv_win.c": (
+            "RCNODE_SRV_CH == NSB_OUTS && RCNODE_SRV_CH == LINK_PA_CHANNELS",
+            "(int)RCNODE_SOY_NO_PANEL == (int)NODE_SRV_PW_NO_PANEL"
+            " && (int)RCNODE_SOY_STOP == (int)NODE_SRV_PW_STOP"
+            " && (int)RCNODE_SOY_NO_IOMCU == (int)NODE_SRV_PW_NO_IOMCU"
+            " && (int)RCNODE_SOY_OFF_OWED == (int)NODE_SRV_PW_OFF_OWED",
+            "RCNODE_SSRC_OFF == LINK_PA_SRC_OFF && RCNODE_SSRC_PASS == LINK_PA_SRC_PASS"
+            " && RCNODE_SSRC_BENCH == LINK_PA_SRC_BENCH",
+            "RCNODE_SMV_MIN == LINK_PW_MV_MIN && RCNODE_SMV_MAX == LINK_PW_MV_MAX",
         ),
         # The power node's shunt fits INFO's and SHUNT's 16 bits, the
         # smallest shunt runs at ADCRANGE 1 within the INA228 driver's
