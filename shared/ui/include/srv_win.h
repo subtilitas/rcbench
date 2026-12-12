@@ -125,9 +125,9 @@ typedef struct {
     uint32_t          win_ms;    /**< its arrival */
     uint32_t          since_ms;  /**< the stream's start (srv_win_expect()) */
     bool              expect;    /**< since_ms is set */
-    bool              have_pass; /**< pass holds a packet of this stream */
-    rcnode_srv_pass_t pass;      /**< the last RCNODE_T_SRV_PASS */
-    uint32_t          pass_ms;   /**< its arrival */
+    bool              have_pst;  /**< pst holds a packet of this stream */
+    rcnode_srv_pass_t pst;       /**< the last RCNODE_T_SRV_PASS (pass-through stats) */
+    uint32_t          pst_ms;   /**< its arrival */
     uint32_t          wins;      /**< RCNODE_T_SRV_WIN taken */
     uint32_t          gaps;      /**< packets missing by num */
     uint32_t          dups;      /**< packets with the last num again */

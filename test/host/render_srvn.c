@@ -183,19 +183,19 @@ static void node(srv_view_t *v, unsigned i, bool armed, bool rail)
         v->w.win = *x;   /* the window the radio lost: in no ring */
         v->w.have_win = true;
     }
-    w->have_pass = true;
-    w->pass_ms = NOW;
-    w->pass.glitches = 3u;
+    w->have_pst = true;
+    w->pst_ms = NOW;
+    w->pst.glitches = 3u;
     static const uint16_t k_period[RCNODE_SRV_CH] = { 20000, 20000, 20000, 20000, 0,
                                                       0, 11000, 0, 0 };
     static const uint16_t k_missed[RCNODE_SRV_CH] = { 0, 0, 2, 0, 41, 0, 0, 0, 0 };
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-        w->pass.in[k].period_us = k_period[k];
-        w->pass.in[k].missed = k_missed[k];
-        w->pass.in[k].frames = k_period[k] != 0u ? (uint16_t)(5132u - k_missed[k])
+        w->pst.in[k].period_us = k_period[k];
+        w->pst.in[k].missed = k_missed[k];
+        w->pst.in[k].frames = k_period[k] != 0u ? (uint16_t)(5132u - k_missed[k])
                                : k == 4u ? 3310u : 0u;
     }
-    w->pass.in[6].frames = 9331u;
+    w->pst.in[6].frames = 9331u;
 }
 
 void render_srvn_pose(const char *view)
