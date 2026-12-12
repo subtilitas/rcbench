@@ -343,9 +343,12 @@ OPTION_RE = re.compile(r'^UI_OPTION\("([^"]+)",', re.M)
 # NODE) are the names of the parts themselves, which prose names together
 # wherever it compares the AS5600 with the IMU, its gaps, its counts or its
 # resolution; the pages that list ANGLE SOURCE's choices name all three.
+# SERVO TESTER (servo_target) lists NODE S1 to NODE S9 only while SERVO
+# NODE is ON: prose on the local choice names OUTPUTS and PORT 1 to 4, and
+# the node's nine are named as a range where the list shows them.
 NOT_MENUS = {"ina228_addr", "old_addr", "old_ch", "watch", "kb_see",
              "web_writes", "imu_axis", "imu_sign", "imu_rate", "pdmini_baud",
-             "dial_thr", "dial_srv", "angle_source"}
+             "dial_thr", "dial_srv", "angle_source", "servo_target"}
 
 
 def option_lists() -> dict[str, list[str]]:

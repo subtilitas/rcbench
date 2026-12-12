@@ -3469,6 +3469,39 @@ Servoprogrammierung sichtbar und zeigt den Pin auch bei verdecktem
 linken Feld. Die Portzeile der Fußleiste wiederholt ihn auf jedem
 SERVO-Bildschirm.
 
+![Die Liste von PORT mit den Ports des Servomoduls](img/de/servo-port-node.png)
+
+Ist SERVOMODUL in SETUP > WIRELESS eingeschaltet, ergänzt die Liste die
+Ports des Servomoduls `MODUL S1` bis `MODUL S9` als 3 x 3 Tasten von
+93 x 48px rechts der lokalen Einträge, die dann die linke Hälfte der
+Liste einnehmen. Eine Wahl nimmt einen Modulport nur von einem Modul an,
+dessen letzter Rahmen jünger als 500ms ist und dessen IOmcu Platine 4
+ist (der rsn9-Carrier). Sie setzt SERVO-TESTER auf MODUL S1 bis MODUL S9,
+die Werte 5 bis 13 der Einstellung. Jede andere Modulport-Taste ist grau,
+ihr Name in der Warnfarbe, und ein Tippen nennt den Grund im Alarmband:
+`MODUL S3: KEIN SERVOMODUL VERBUNDEN` oder
+`MODUL S3: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT PLATINE 3`. Ein
+Modul mit Platine 3 behält den Bildschirm SERVOMODUL und SETUP >
+WIRELESS.
+
+Ein Modulziel bleibt das Ziel, was das Modul auch tut. Die Taste PORT und
+die Fußleiste zeigen `MODUL S3` in der Warnfarbe, und ARM wird mit dem
+Grund im Alarmband und auf der READY-Karte abgelehnt; bei verbundenem
+Modul mit Platine 4 lautet er
+`MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
+Kein SERVO-Funktionsbildschirm treibt in diesem Build einen Modulport.
+Ein Modulziel fällt nie auf die lokalen Ausgänge zurück. Ein Panel ohne
+Modulports liest ein gespeichertes MODUL S1 bis MODUL S9 als OUTPUTS.
+
+Portnamen. Ein lokaler Port heißt `GPIO 4` oder `PROG-PORT 1`. Ein
+Modulport heißt `MODUL S3` (höchstens 8 Zeichen) auf der Taste PORT, in
+der Fußleiste, in der Liste und im Alarmband, und
+`SERVOMODUL S3 GPIO 18` (höchstens 21 Zeichen), wo sein voller Name
+steht, mit dem GPIO aus dem Katalog der Modulplatine. `MODUL` beginnt nie
+den Namen eines lokalen Pins. Eine Zeile mit beiden nennt zuerst die
+lokalen Pins, dann die Modulports, dann `+N` für die, die nicht in ihre
+25 Zeichen passen: `SERVO PWM GPIO 2 MODUL S3`, `SERVO PWM GPIO 2 +2`.
+
 SERVO-TESTER wählt OUTPUTS oder PORT 1, PORT 2, PORT 3 oder PORT 4. Bei OUTPUTS nennt die Taste PORT
 die der Rolle SERVO PWM zugeordneten GPIOs, etwa `SERVO PWM GPIO 4` oder
 `SERVO PWM GPIO 2 GPIO 4`. Es nutzt 25 Zeichen und zählt weitere Pins mit
