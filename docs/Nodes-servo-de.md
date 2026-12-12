@@ -567,13 +567,16 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_KA mit `RCNODE_KA_STOP` | der Control-Task lief in den letzten 100ms und der STOP des Panels ist gehalten oder die Berührung tot | alle 50ms |
 | kein SRV_KA | der Control-Task lief 100ms nicht, das Panel startet neu, Servomodul AUS, die Verbindung getrennt | das Modul hält PANEL LOST 300ms nach dem letzten KEEPALIVE |
 | SRV_STOP | jeder neue Stopp des Panels (`arming_stop_count()`) und jeder Fehler, auf den es reagiert | der erste Write; er wartet nur auf einen laufenden Write und geht erneut, wenn dieser scheitert |
-| SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) | 2s Halten von MODUL SCHARF, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gehaltenen oder offenen STOP; öffnet die ARM-Karte des Moduls | nach STOP, SAFE und dem fälligen KEEPALIVE |
-| SRV_SAFE | Tippen auf MODUL SICHER | nach einem offenen STOP, vor dem KEEPALIVE |
+| SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) für MODUL SCHARF, sonst die Rollen eines Laufs | der eine Zustand des Prüfstands nahm das ARM an ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)): 2s Halten von MODUL SCHARF, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gehaltenen oder offenen STOP; öffnet die ARM-Karte des Moduls | nach STOP, SAFE und dem fälligen KEEPALIVE |
+| SRV_ACCEPT (0x23, 1 Byte) | der eine Zustand des Prüfstands fordert die Annahme-Karte des Moduls an; ein Stopp und SAFE verwerfen es | wie SRV_ARM |
+| SRV_SAFE | Drücken von MODUL SICHER, jeder Kontakt; jeder Wechsel des Prüfstands auf SAFE, der das Modul mitnimmt | nach einem offenen STOP, vor dem KEEPALIVE |
 | SRV_POWER AUS, SRV_SOURCE OFF | ein Tippen der SERVO-NODE-Bildschirme: die Schiene, ein Port, die Quelle eines Kanals | nach SAFE, vor dem KEEPALIVE; erneut fällig, wenn der Write ohne Antwort abläuft, nicht wenn das Modul ihn ablehnt |
-| SRV_WINREP | einmal je Verbindung nach INFO, mit 1 Schritt (20 Pakete je Sekunde) oder 2 (10), und bei jeder Änderung der Rate; einer ohne Antwort geht erneut, einer, den das Modul ablehnt, nicht | nach ARM |
+| SRV_WINREP | einmal je Verbindung nach INFO, mit 1 Schritt (20 Pakete je Sekunde), solange SERVO NODE oben ist, sonst 2 (10), und bei jeder Änderung der Rate; einer ohne Antwort geht erneut, einer, den das Modul ablehnt, nicht | nach ARM |
+| SRV_PWREP | einmal je Verbindung, beim ersten Öffnen von SERVO NODE; das Schienenpaket kommt dann alle 100ms bis zum Ende der Verbindung | nach WINREP |
 | SRV_KAT statt SRV_KA | ab dem WINREP, das das Servomodul annahm | alle 50ms, wie SRV_KA |
 | SRV_TUN statt SRV_KAT | ein Auftrag des Seitentunnels wartet ([Der Seitentunnel des Panels](#der-seitentunnel-des-panels)) | im Platz des KEEPALIVE, mit dessen Flags und Uhr |
 | SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | die SERVO-NODE-Bildschirme: ein EIN nach ihrem 2s-Halten, ein CMD höchstens alle 50ms und nie älter als 150ms | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
+| SRV_SAFE, SRV_POWER AUS der Schiene und jedes gewünschten oder eingeschalteten Ports | ein Frame, dessen TRIPPED auf dieser Verbindung von 0 wechselt (die Schiene hat ausgelöst) | wie SAFE und die AUS oben; offene EIN entfallen |
 | LANG | einmal je Verbindung nach INFO und bei jedem Wechsel der Sprache des Panels | zuletzt |
 
 Jeder Write geht mit Antwort, einer nach dem anderen. Beim
@@ -704,6 +707,27 @@ läuft der Heartbeat des Moduls also erst nach einem Halten am Modul
 wieder; MODUL SICHER lässt es danach verbunden, mit Heartbeat und SAFE.
 Das Panel sendet SRV_ACCEPT noch nicht. ARM ASK ist SAFE: ein Modul, das
 verloren geht, während seine Karte wartet, ist kein Fehler des Panels.
+
+### Der eine Zustand des Prüfstands
+
+Jedes ARM des Moduls läuft über den einen Zustand des Prüfstands
+([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)).
+Ein direkt beim Client angefordertes ARM, von MODUL SCHARF oder der Seite
+SERVOMODUL, wird verworfen, bevor es geht, und an ihn übergeben; er sendet
+SRV_ARM einmal oder lehnt mit einer Zeile im Band ab. MODUL SCHARF wird
+abgelehnt, solange der lokale Prüfstand ARMED ist:
+`ERST DISARM: DAS SERVOMODUL WIRD VOR DEM PRÜFSTAND ARMED`. Ein beim
+Client angefordertes SAFE geht wie angefordert und schaltet auch den
+lokalen Prüfstand auf SAFE. MODUL SICHER wirkt beim Drücken, auch für einen
+zweiten oder dritten Kontakt. Ein mit MODUL SCHARF eingeschaltetes Modul
+bleibt ARMED, wenn SETUP > WIRELESS verlassen wird; ein danach gestarteter
+lokaler Lauf nimmt den lokalen Prüfstand dazu, und das Band zeigt
+`ARMED MOTOR + MODUL`. STOP, PANEL LOST, Verlust des IOmcu, ein Auslösen
+oder ein Fehler des Moduls, während es steuert, und ein Modul ARMED ohne
+ARM des Panels sind Fehler des Panels. Die Panel-Seite von SRV_ACCEPT
+(0x23, die Annahme-Karte des Moduls: ihr 2s Halten nimmt die Verbindung an
+und beendet den Latch des Moduls, ohne ARM) ist gebaut; keine Seite
+fordert es in diesem Release an.
 
 ## Ein Central zur Zeit
 

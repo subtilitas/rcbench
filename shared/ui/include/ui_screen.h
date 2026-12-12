@@ -95,6 +95,10 @@ typedef enum {
      * image, the switch to the logic analyser image and back, and the
      * logic analyser's capture while that image runs. */
     SCREEN_IOMCU,
+    /* SERVO NODE, from the ninth tile of the SERVO hub (srvn_screen.h): the
+     * servo node's 9 channels, its rail and its ports; its home tag returns
+     * to the hub. */
+    SCREEN_SERVO_NODE,
     SCREEN_COUNT
 } ui_screen_id_t;
 
@@ -361,6 +365,15 @@ void ui_router_shot_set_idle(bool idle);
  *  servos' and the programming ports'. */
 #define UI_ARMED_MOTOR 0x01u
 #define UI_ARMED_SERVO 0x02u  /**< servos' outputs are armed */
+/** @brief ui_bench_status_t's node: what the arm chip adds for the servo
+ *         node; the values are pair_chip_t's (bench_pair.h). @{ */
+#define UI_NODE_NONE    0u  /**< nothing */
+#define UI_NODE_CONFIRM 1u  /**< CONFIRM ON NODE: its card waits, amber */
+#define UI_NODE_ARMED   2u  /**< + NODE, or ARMED NODE alone: it drives */
+#define UI_NODE_LOST    3u  /**< NODE LOST: the latched STOP is its error */
+#define UI_NODE_RAIL    4u  /**< NODE RAIL ON: SAFE, its rail on, amber */
+#define UI_NODE_PORT    5u  /**< NODE PORT ON: SAFE, a port on, amber */
+/** @} */
 /** @brief ui_bench_status_t's prog_port for a held port whose number is
  *         not known. */
 #define UI_PROG_PORT_SOME 0xFFu
@@ -444,6 +457,12 @@ typedef struct {
     /** @brief A run holds it (scan_flow_run_active()): the chip on the
      *         accent's fill. */
     bool servo_run;
+    /**
+     * @brief What the arm chip adds for the servo node, a UI_NODE_* value
+     *        (bench_pair_chip()): from the node's own frame, so the chip
+     *        cannot miss a node that drives.
+     */
+    uint8_t node;
 } ui_bench_status_t;
 
 /**

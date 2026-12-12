@@ -166,9 +166,9 @@ bool srv_win_take(srv_win_t *m, const rcnode_pkt_t *p, uint32_t now_ms)
         return true;
     }
     if (p->hdr.type == RCNODE_T_SRV_PASS) {
-        m->pass = p->u.srv_pass;
-        m->pass_ms = now_ms;
-        m->have_pass = true;
+        m->pst = p->u.srv_pass;
+        m->pst_ms = now_ms;
+        m->have_pst = true;
         return true;
     }
     return false;

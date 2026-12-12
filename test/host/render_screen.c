@@ -85,6 +85,7 @@
 #include "splash_screen.h"
 #include "render_versions.h"
 #include "render_iomcu.h"
+#include "render_srvn.h"
 #include "outputs_screen.h"
 #include "picker_screen.h"
 #include "port_view.h"
@@ -2603,6 +2604,7 @@ static ui_screen_id_t id_of(const char *name)
         { "scan-code",  SCREEN_SCAN_CODE },
         { "about",      SCREEN_ABOUT },
         { "iomcu",      SCREEN_IOMCU },
+        { "servo-node", SCREEN_SERVO_NODE },
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
         if (strcmp(name, k[i].name) == 0) {
@@ -3404,6 +3406,18 @@ static void band_view(const char *view, ui_bench_status_t *st)
         ui_router_set_status(st);
         scan_flow_status(st);
         chip = UI_BAND_CHIP_SERVO;
+    } else if (strncmp(view, "band-node", 9) == 0) {
+        /* The servo node's words on the arm chip: ARMED MOTOR + NODE,
+         * ARMED NODE alone, CONFIRM ON NODE, NODE LOST; and the box. */
+        chip = UI_BAND_CHIP_ARMED;
+        st->armed = strcmp(view, "band-node") == 0;
+        st->armed_roles = st->armed ? UI_ARMED_MOTOR : 0u;
+        st->node = strcmp(view, "band-node-confirm") == 0 ? UI_NODE_CONFIRM
+                   : strcmp(view, "band-node-lost") == 0  ? UI_NODE_LOST
+                   : strcmp(view, "band-node-rail") == 0  ? UI_NODE_RAIL
+                   : strcmp(view, "band-node-port") == 0  ? UI_NODE_PORT
+                                                          : UI_NODE_ARMED;
+        st->stop_latched = st->node == UI_NODE_LOST;
     } else if (strcmp(view, "band-stop") == 0) {
         /* A latched STOP: STOPPED - HOLD 2s TO RESET in its frame, the
          * chip reading STOP, and its box. */
@@ -6040,6 +6054,7 @@ int main(int argc, char **argv)
     render_scanner_pose(view);
     render_about_pose(view);
     render_iomcu_pose(view);
+    render_srvn_pose(view);
     render_printer_pose(view);
     render_sbk_pose(view);
     /* Last: the guide opens over the screen as the poses left it. */

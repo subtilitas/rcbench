@@ -31,6 +31,7 @@
 #include "servo_screen.h"
 #include "settings_screen.h"
 #include "splash_screen.h"
+#include "srvn_screen.h"
 #include "supply_screen.h"
 #include "upd_screen.h"
 #include "wifi_screen.h"
@@ -138,6 +139,7 @@ const ui_screen_t *ui_router_screen(ui_screen_id_t id)
     case SCREEN_SCAN_CODE:    return scanner_code_screen();
     case SCREEN_ABOUT:        return about_screen();
     case SCREEN_IOMCU:        return iomcu_screen();
+    case SCREEN_SERVO_NODE:   return srvn_screen();
     default:              return overview_screen();
     }
 }
@@ -152,6 +154,7 @@ void ui_router_screens_invalidate(void)
     sbk_screen_invalidate();
     scanner_code_invalidate();
     iomcu_screen_invalidate();
+    srvn_screen_invalidate();
     about_screen_invalidate();
     analyser_invalidate();
     balance_invalidate();

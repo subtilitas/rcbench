@@ -23,6 +23,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel_ang.h"
+#include "panel_pair.h"
 #include "panel_srv.h"
 #include "panel_bal.h"
 #include "panel_imu.h"
@@ -431,10 +432,13 @@ static __attribute__((noinline)) void srv_faults_follow(void)
 {
     const error_bench_t b = error_bench();
     const uint32_t now = now_ms();
+    const uint32_t seq = arming_stop_count(&s_arm) + s_errors_acted;
     panel_srv_panel(b.live,
                     arming_stopped(&s_arm) || arming_touch_dead(&s_arm, now),
-                    arming_stop_count(&s_arm) + s_errors_acted);
-    const uint32_t count = panel_srv_errors();
+                    seq);
+    panel_pair_seq(seq, panel_srv_errors());
+    /* The node lost, and the pair's errors (panel_pair.h). */
+    const uint32_t count = panel_srv_errors() + panel_pair_errors();
     if (count == s_srv_watch.seen) {
         return;
     }
@@ -450,7 +454,7 @@ static __attribute__((noinline)) void srv_faults_follow(void)
         log_event_here(LOG_EVT_ERROR, LOG_SITE_NODE);
     }
     error_act(r.act, LOG_SITE_NODE);
-    control_alert(panel_srv_alert());
+    control_alert(panel_pair_alert());
 }
 
 /** @brief The operator's limits as the render side last stored them. */

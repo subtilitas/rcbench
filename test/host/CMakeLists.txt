@@ -268,7 +268,18 @@ rcbench_suite(srv_tun)
 rcbench_suite(srv_node_tun)
 rcbench_suite(rio)
 rcbench_suite(link_port_batch)
+rcbench_suite(srv_node_pw)
+# SERVO NODE: its model, its screen and its layout (srvn_*.c).
+rcbench_suite(srvn_model)
+rcbench_suite(srvn_screen)
+# Its drawing, every tab and state, on the node render_srvn.c poses.
+rcbench_suite(srvn_draw)
+target_sources(test_srvn_draw PRIVATE render_srvn.c)
 rcbench_suite(wireless_srv)
+# One bench state across the local IOmcu and the servo node: the pair,
+# and the node controller as the pair sees it.
+rcbench_suite(bench_pair)
+rcbench_suite(srv_pair)
 rcbench_suite(wireless_ang)
 # ANGLE SOURCE NODE: the node's IMU model, its handout to the servo runs.
 rcbench_suite(ang_source)

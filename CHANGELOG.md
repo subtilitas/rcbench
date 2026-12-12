@@ -23,6 +23,24 @@ history is in git.
   their _HI pages, PROG) is read every 1000ms; its timeouts are no error,
   it goes stale at 2500ms. The link code runs over it unchanged through a
   batch port (`link_batch_port()`): one job per call.
+- One bench state across the panel's IOmcu and the servo node's
+  (`shared/safety/bench_pair.c`, `firmware/panel/main/panel_pair.c`).
+  Every ARM of the node goes through it, whoever asks: one SRV_ARM a 2s
+  hold, the node first, the local arm after the node's ARMED, a node
+  ARMED while the local bench is ARMED refused (`DISARM FIRST`), a local
+  run added to a node ARMED alone. The node's card is given up at 11000ms.
+  Every switch to SAFE takes both in one control-task pass. A STOP, PANEL
+  LOST, IOmcu loss, ARM FAILED, trip or fault on the node while it drives,
+  and a node ARMED without the panel's ARM, are errors of the panel: STOP
+  latched, every output off. The arm chip reads `ARMED MOTOR + NODE`,
+  `ARMED NODE`, `CONFIRM ON NODE` and `NODE LOST` from the node's frame.
+  A run's rail and ports go on after both IOmcus are ARMED, never over
+  6000mV, and must read RUN under 3000ms after the acknowledged ON; a
+  measuring run's channel packets may come late (150ms, 250ms at 10 a
+  second) once in 10000ms. The panel sends SRV_ACCEPT (0x23) for the
+  node's accept card. SAFE NODE acts on its press for every contact and
+  ends an ARM hold of another contact. A SAFE bench with the node's rail
+  or a port on reads `NODE RAIL ON` or `NODE PORT ON`.
 - `hardware/mechanical/models/parts/kst_a20_4515.step`: the KST A20-4515
   servo measured in KST's STEP file, with its print, 8 screws, 3 wires and
   plug (98 solids, 122.3 x 20.0 x 46.0mm), and its render
@@ -91,6 +109,21 @@ history is in git.
   the panel drops every ON still owed. The 20 packets a
   second over the radio (plan measurement M1) and the round trip (M2) are
   not measured on hardware.
+- SERVO NODE, the ninth tile of the SERVO hub: the servo node's 9
+  channels, its rail and its 9 port switches over Bluetooth LE, in the
+  tabs CHANNELS, PASS and POWER, with a rail strip and the node's live
+  outputs in the footer. A row opens its channel view with the last 10s
+  of current and pulse. RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of
+  the set point while the rail is on (0.80V to 8.40V) and ARM are 2s
+  holds; RAIL OFF, PORT OFF, ALL PORTS OFF and DISARM act on the press,
+  also as a second finger; a source changes with a tap while the node is
+  SAFE. A figure older than 300ms reads `--`. The node's refusals show as
+  notices. The stream runs at 20 packets a second while the screen is on
+  top and at 10 otherwise; the panel asks for the rail packet
+  (SRV_PWREP) the first time the screen is open on a link. A rail trip on
+  the node's frames sends SAFE, the rail's OFF and an OFF for every port
+  wanted or on, and shows an alert on any screen. Leaving the screen
+  switches the node to SAFE.
 
 - The servo node takes two control writes for a central that switches the
   rail itself, such as the Android app: SRV_PWREP (0x17, 1 byte) starts
@@ -216,6 +249,10 @@ history is in git.
 
 ### Changed
 
+- The ADXL345 balance node runs its SPI bus at 2MHz, not 5MHz, the lowest
+  clock the data sheet gives for the 3,200Hz rate. The sensor lead may be up
+  to 50cm of twisted-pair Ethernet cable (Cat 5e), with SCLK and SDO each
+  twisted with a ground; before, 10cm or shorter.
 - German UI, docs, web help, web flasher and privacy notice say Modul for
   node: Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul,
   Anzeigemodul, MODUL SUCHEN, Modulakku, the WIRELESS tile

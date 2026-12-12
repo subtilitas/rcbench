@@ -234,11 +234,17 @@ set(SRCS
     srv_win.c
     srv_tun.c
     rio.c
+    srvn_req.c
+    srvn_model.c
+    srvn_screen.c
+    srvn_draw.c
+    srvn_tabs.c
     nb_core.c
     node_balance.c
     wireless_bal.c
     wireless_ang.c
     wireless_srv.c
+    srv_pair.c
     wireless_printer.c
     wireless_printer_drv.c
     motor_balance.c
@@ -263,6 +269,7 @@ if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include
                            REQUIRES gfx touch bench logfile settings sbus link outputs servo can esc
                                     text files clock bleuart witmotion dialknob rcnode sense fwupdate vibe devupd supvan prnengine scanner
+                                    safety
                            PRIV_REQUIRES mstime qrcodegen)
     # RCBENCH_TOUCH_INJECTOR comes with component text (shared/text).
 else()
@@ -270,5 +277,6 @@ else()
     target_include_directories(rcbench_ui PUBLIC include "${CMAKE_CURRENT_LIST_DIR}/../link/include" "${CMAKE_CURRENT_LIST_DIR}/../can/include")
     # RCBENCH_TOUCH_INJECTOR comes with rcbench_text (shared/text).
     target_link_libraries(rcbench_ui PUBLIC rcbench_gfx rcbench_touch rcbench_bench rcbench_logfile rcbench_settings rcbench_sbus rcbench_link rcbench_outputs rcbench_can rcbench_esc rcbench_servo rcbench_text rcbench_files rcbench_clock rcbench_bleuart rcbench_witmotion rcbench_dialknob rcbench_rcnode rcbench_sense rcbench_fwupdate rcbench_vibe rcbench_devupd rcbench_supvan rcbench_prnengine rcbench_scanner
+                          rcbench_safety
                           PRIVATE rcbench_mstime rcbench_qrcodegen)
 endif()
