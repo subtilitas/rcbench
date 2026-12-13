@@ -371,6 +371,25 @@ TEST_CASE(source_servo_node_takes_the_node_s_voltage_current_and_power)
     nmot_bench(&b, r, NMOT_PAGE_STALE_MS, true);
     CHECK((b.flags & (LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK
                       | LINK_BN_SENSED)) == 0u);
+    /* The bench's totals are not the node's: their flag goes, and the
+     * panel counts the node's 25.00A, 5s at 50ms: 34.7mAh. */
+    bench_local(&b);
+    b.flags |= LINK_BN_TOTALS_OK;
+    b.charge_mah = 0.0f;
+    bench_totals_t tot;
+    bench_totals_reset(&tot);
+    for (int k = 0; k < 100; ++k) {
+        nmot_bench(&b, r, 0u, true);
+        CHECK((b.flags & LINK_BN_TOTALS_OK) == 0u);
+        bench_totals_count(&tot, &b, 0.05f, true);
+    }
+    bench_totals_show(&tot, &b);
+    CHECK_NEAR(b.charge_mah, 25.0f * 5.0f / 3.6f, 0.5f);
+    /* SOURCE WIRED keeps the bench's totals as they are. */
+    bench_local(&b);
+    b.flags |= LINK_BN_TOTALS_OK;
+    nmot_bench(&b, r, 0u, false);
+    CHECK((b.flags & LINK_BN_TOTALS_OK) != 0u);
     /* No page: never the bench's INA228 under the node's name. */
     bench_local(&b);
     nmot_bench(&b, NULL, 0u, true);

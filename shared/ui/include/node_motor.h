@@ -148,7 +148,9 @@ void nmot_need(pair_need_t *out);
 /**
  * @brief The node's BENCH page into the bench state, after the bench's own
  *        page: speed, its peak and the temperatures; with @p src_node the
- *        voltage, current, power and their peaks as well (from_node set).
+ *        voltage, current, power and their peaks as well (from_node set),
+ *        and the bench's totals no longer valid (LINK_BN_TOTALS_OK clear):
+ *        the panel counts the node's current itself.
  *        Without a page, or one too old, their valid bits go.
  * @param b        The bench state; NULL does nothing.
  * @param regs     The page, LINK_BN_COUNT registers; NULL for none.

@@ -180,7 +180,9 @@ void nmot_bench(bench_state_t *b, const uint16_t *regs, uint32_t age_ms,
                                       | LINK_BN_SENSED);
     uint16_t f = (uint16_t)(b->flags & (uint16_t)~speed);
     if (src_node) {
-        f &= (uint16_t)~meter;
+        /* The bench's totals count the bench's INA228: with the node's
+         * current the panel counts its own (bench_totals_count()). */
+        f &= (uint16_t)~(uint16_t)(meter | LINK_BN_TOTALS_OK);
         b->from_node = true;
     }
     if (regs == NULL) {
