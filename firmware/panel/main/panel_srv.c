@@ -39,6 +39,12 @@
 #include "panel_rio.h"
 #include "panel_rnode.h"
 #include "panel_snode.h"
+#include "esc_wire_node.h"
+#include "esc_wire_panel.h"
+#include "yge_panel.h"
+#include "servo_node_target.h"
+#include "srv_accept.h"
+#include "srvn_model.h"
 #include "srv_node.h"
 #include "srv_tun.h"
 #include "srvn_screen.h"
@@ -97,6 +103,7 @@ static atomic_uint   s_pass_ms;  /**< the control task's last pass */
 static atomic_bool   s_passed;   /**< a pass came since the start */
 static atomic_uint   s_errors;   /**< the controller's errors, published */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
+static atomic_bool   s_pw_need;  /**< another screen needs the rail packets */
 static atomic_uint   s_nt_errors; /**< SERVO NODE > TEST's errors, published */
 static atomic_uint   s_nt_refused; /**< TEST ARMs refused for a touch loss */
 static unsigned      s_nt_refused_seen; /**< frame task: the last one handled */
@@ -227,7 +234,7 @@ void panel_srv_blec_poll(uint32_t now)
     }
     const bool open = atomic_load(&s_open);
     srv_node_win_rate(&s_ctl, srvn_req_win_steps(open));
-    srv_node_pw_want(&s_ctl, open);
+    srv_node_pw_want(&s_ctl, open || atomic_load(&s_pw_need));
     /* Alive: a pass of the control task within SRV_ALIVE_MS.  The clock
      * is read after the pass's time, so the age is never below 0. */
     const uint32_t pass = (uint32_t)atomic_load(&s_pass_ms);
@@ -371,6 +378,19 @@ void panel_srv_frame(bool armed)
     wireless_pane_set_srv(&s_seen.v);
     srvn_screen_set_view(&s_seen.v, now_ms());
     atomic_store(&s_open, srvn_screen_open());
+    /* The screens that need the node's tunnel (an ACCEPT card) and its rail
+     * packets (the set point), srv_accept.h. */
+    const srv_need_in_t need = {
+        .screen = ui_router_current(),
+        .node_on = settings_get_bool(SET_SNODE_EN) && srvn_up(&s_seen.v),
+        .servo_k = servo_node_target(),
+        .esc_k = esc_wire_node_k(false),
+        .yge_k = esc_wire_node_k(true),
+        .esc_open = esc_wire_pages.is_open(),
+        .yge_open = yge_pages.is_open(),
+    };
+    atomic_store(&s_pw_need, srv_pwrep_need(&need, false));
+    panel_pair_set_tun_need(srv_accept_need(&need));
     /* A bind that ended is kept in SETUP, with a save asked, so the node
      * is the bound one after a restart. */
     panel_rnode_keep(&s_seen.v.rv, s_seen.bind_seq, &s_kept_seq, armed,

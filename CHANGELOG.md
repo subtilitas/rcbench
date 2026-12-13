@@ -8,6 +8,14 @@ history is in git.
 
 ### Added
 
+- The panel asks the servo node's ACCEPT card itself when a screen needs
+  the node's page tunnel: OUTPUTS with the node on, KST and HITEC on a
+  node port, the ESC wire and YGE programmers while open. One
+  SRV_ACCEPT goes for each time a screen comes to need it, never while
+  anything is ARMED or arming, a card waits or the STOP is latched; it
+  arms nothing. The node's rail packets (SRV_PWREP) are asked as well
+  while a screen needs the tunnel or SERVO's target is a node port, not
+  only with SERVO NODE open.
 - SERVO NODE's BUS tab shows what each of the node's 9 wires carries
   (SERVO PWM with its rate and range or the input it passes, a throttle,
   a programming port, the programmer whose session holds it), the
