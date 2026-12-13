@@ -305,6 +305,15 @@ Kalibrierung davor. Das Ergebnis zeigt |g| jeder Seite, `ÜBERNOMMEN` und
 `GESPEICHERT` mit FERTIG, oder `ABGELEHNT` und `NEU KALIBRIEREN` mit
 ERNEUT und FERTIG.
 
+Eine gedruckte Platte hält Modul, Gehäuse und Klammer in jeder der 6
+Lagen: `lcd185_cal_plate` ([STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step),
+[STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl),
+[Die Kalibrierplatten](Nodes-angle-de.md#die-kalibrierplatten)),
+6 Mulden, in der Reihenfolge der Schritte nummeriert und mit den Namen der
+Schritte graviert. Das Modul liegt die 2s in seiner Mulde und wird zum
+Tippen auf WEITER herausgehoben, außer in Mulde 1, wo das Glas über der
+Platte steht.
+
 Ein Stapel Messwerte (ein 20ms-Frame) geht nur in einen Schritt ein, wenn
 das |g| jedes Messwerts zwischen 0,5g und 1,5g liegt und jeder Messwert
 dieselbe stärkste Achse mit demselben Vorzeichen hat wie der erste des

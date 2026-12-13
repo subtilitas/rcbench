@@ -32,6 +32,7 @@ history is in git.
 - SERVO's TEST on a servo node port: its HOLD 2s: ARM + START starts
   SERVO NODE > TEST on that port alone with SERVO > TEST's steps and
   limits and opens it on its TEST tab.
+- `docs/Nodes-angle.md` and `docs/Nodes-angle-de.md`: section "The calibration plates" with the sizes, STEP and STL links and renders of `lcd185_cal_plate` and `c6lcd147_cal_plate`; `docs/Nodes-round.md` and `docs/Nodes-c6147.md` link the plates' files, and `docs/Nodes-round-de.md` and `docs/Nodes-c6147-de.md` describe them as the English pages do.
 - `hardware/mechanical/models/casing/rpn_case_back.step`, `.stl`,
   `rpn_case_frame.step`, `.stl` and `rpn_case_bezel.step`, `.stl` with
   their renders: a printed case of 3 parts for the rpn power meter, its
