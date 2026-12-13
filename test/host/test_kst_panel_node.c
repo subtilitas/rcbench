@@ -156,6 +156,21 @@ TEST_CASE(a_node_port_is_not_held_to_the_panels_supply_limits)
     supply_screen_settings_loaded();
 }
 
+/* A session on a node port leaves the panel's SUPPLY screen alone: no
+ * programming port reads held there while the model holds S3. */
+TEST_CASE(a_node_session_does_not_hold_the_panels_supply)
+{
+    fresh_screen();
+    g_rig.rail = true;
+    link_up();
+    program_open();
+    on_node(0x0004u, 5000u, RIO_PROG_OK);
+    press_port();
+    settle();
+    CHECK(kst_prog_holds_port(M));
+    CHECK(!supply_screen_port_held());
+}
+
 int main(void)
 {
     RUN(connect_on_a_refused_node_port_sends_nothing);
@@ -164,5 +179,6 @@ int main(void)
     RUN(connect_with_no_other_port_on_goes_at_once);
     RUN(a_low_carrier_input_does_not_refuse_a_node_port);
     RUN(a_node_port_is_not_held_to_the_panels_supply_limits);
+    RUN(a_node_session_does_not_hold_the_panels_supply);
     return test_summary("kst_panel_node");
 }

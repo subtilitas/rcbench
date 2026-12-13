@@ -164,6 +164,20 @@ TEST_CASE(classic_is_refused_on_a_node_port)
     CHECK(pstate() != HITEC_PROG_PWM);
 }
 
+/* A session on a node port leaves the panel's SUPPLY screen alone. */
+TEST_CASE(a_node_session_does_not_hold_the_panels_supply)
+{
+    open_en();
+    on_node(0x0004u, 5000u, RIO_PROG_OK);
+    press_port();
+    for (unsigned n = 0; n < 3000u && !hitec_prog_holds_port(model()); ++n) {
+        pms();
+    }
+    CHECK(hitec_prog_holds_port(model()));
+    show();
+    CHECK(!supply_screen_port_held());
+}
+
 int main(void)
 {
     RUN(the_port_row_names_the_node_port_and_refuses);
@@ -172,5 +186,6 @@ int main(void)
     RUN(a_low_carrier_input_does_not_refuse_a_node_port);
     RUN(a_node_port_is_not_held_to_the_panels_supply_limits);
     RUN(classic_is_refused_on_a_node_port);
+    RUN(a_node_session_does_not_hold_the_panels_supply);
     return test_summary("hitec_panel_node");
 }
