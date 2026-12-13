@@ -196,6 +196,18 @@ bool snl_sweep_too_fast(uint16_t mhz);
 bool snl_watched(uint8_t st);
 
 /**
+ * @brief Whether a command that finds the command ring full is kept as a
+ *        DISARM owed rather than dropped: a DISARM, a refused sweep, and
+ *        every command that ends or holds a running sweep (HOLD, RELEASE,
+ *        one with ends_sweep).  The session then ends, SAFE to the node,
+ *        rather than going on with a curve the screen shows ended.
+ * @param cmd     The command; NULL gives false.
+ * @param refused A SWEEP refused before it was queued.
+ * @return true when a full ring ends the session for it.
+ */
+bool snl_full_ring_disarms(const servo_cmd_t *cmd, bool refused);
+
+/**
  * @brief The node channel's range for the port; a later one replaces it.
  * @param l The session; NULL does nothing.
  * @param r The range; NULL is unread.

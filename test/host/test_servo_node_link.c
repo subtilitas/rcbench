@@ -33,6 +33,7 @@
  * - the_same_curve_restated_under_new_speed_keeps_its_phase
  * - a_servo_run_arms_surfaces_only_and_arm_node_every_role
  * - a_running_node_sweep_is_watched_and_a_stall_stop_ends_it
+ * - a_full_ring_ends_the_session_for_every_sweep_stop
  *
  * SPDX-License-Identifier: MIT
  */
@@ -837,6 +838,52 @@ TEST_CASE(a_running_node_sweep_is_watched_and_a_stall_stop_ends_it)
     }
 }
 
+/* A full command ring keeps a DISARM, a refused sweep and every command
+ * that stops or holds a sweep as a DISARM owed; a plain position or a
+ * sweep start is dropped. */
+TEST_CASE(a_full_ring_ends_the_session_for_every_sweep_stop)
+{
+    static const struct {
+        servo_cmd_kind_t kind;
+        bool             ends_sweep;
+        bool             refused;
+        bool             disarms;
+    } k_cases[] = {
+        { SERVO_CMD_DISARM, false, false, true },
+        { SERVO_CMD_HOLD, false, false, true },
+        { SERVO_CMD_RELEASE, false, false, true },
+        { SERVO_CMD_POSITION, true, false, true },
+        { SERVO_CMD_CENTER, true, false, true },
+        { SERVO_CMD_SWEEP, false, true, true },
+        { SERVO_CMD_POSITION, false, false, false },
+        { SERVO_CMD_CENTER, false, false, false },
+        { SERVO_CMD_SWEEP, false, false, false },
+        { SERVO_CMD_ARM, false, false, false },
+    };
+    for (size_t i = 0; i < sizeof k_cases / sizeof k_cases[0]; ++i) {
+        servo_cmd_t c;
+        memset(&c, 0, sizeof c);
+        c.kind = k_cases[i].kind;
+        c.ends_sweep = k_cases[i].ends_sweep;
+        CHECK_EQ(snl_full_ring_disarms(&c, k_cases[i].refused),
+                 k_cases[i].disarms);
+    }
+    CHECK(!snl_full_ring_disarms(NULL, true));
+    /* The DISARM it becomes ends a running sweep: SAFE, no CMD after. */
+    up();
+    armed_on_s3();
+    servo_cmd_t c = sine_cmd(500u, 5u);
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    tick(300u);
+    post(SERVO_CMD_DISARM, 0u, 3u);
+    const unsigned at = g.nw;
+    tick(500u);
+    CHECK_EQ(snl_state(&l), SNL_IDLE);
+    CHECK_EQ(l.end, SNL_END_DISARM);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at), 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SAFE, at), 1u);
+}
+
 /** @brief A sine of @p mhz, 400 units, on S3, start sequence @p seq. */
 static servo_cmd_t sine_cmd(uint16_t mhz, uint16_t seq)
 {
@@ -974,5 +1021,6 @@ int main(void)
     RUN(the_same_curve_restated_under_new_speed_keeps_its_phase);
     RUN(a_servo_run_arms_surfaces_only_and_arm_node_every_role);
     RUN(a_running_node_sweep_is_watched_and_a_stall_stop_ends_it);
+    RUN(a_full_ring_ends_the_session_for_every_sweep_stop);
     return test_summary("servo_node_link");
 }
