@@ -3127,8 +3127,10 @@ The run ends, and no command goes after it, on DISARM (SAFE to the node
 on the press), every STOP and every error, the node's link without a
 frame for 500ms, its channel stream 300ms old, and the node's frame
 leaving ARMED. CURRENT, the rail line and the plot show the port's mean
-current and voltage from the node's channel stream; each reads dashes
-once the stream's last packet is 300ms old.
+current and voltage from the node's channel stream, under the port's
+name (`NODE S3`) as their meter; each reads dashes once the stream's last
+packet is 300ms old. SWEEP is offered when the node port has a surface
+bound, whatever the local IOmcu's outputs.
 
 Limits on a node port:
 

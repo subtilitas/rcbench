@@ -18,7 +18,9 @@
  *
  * The rules:
  *
- * - No CMD goes before ARMED, and none after the session ends.  It ends
+ * - No CMD goes before ARMED, and none after the session ends: its end
+ *   also drops a CMD the controller still holds for its writer
+ *   (srv_node_cmd_drop()).  It ends
  *   on the screen's DISARM (SAFE to the node), a STOP or an error of the
  *   panel (the controller stands stopped or its stop count moved), the
  *   node's link not UP (no frame for SRV_STALE_MS, 500ms), the channel
@@ -35,7 +37,9 @@
  *   card closed without its hold), or at SNL_CARD_MS (11000ms, the
  *   pair's PAIR_CARD_MS).  The screen takes the refusal by the ask's
  *   stamp (servo_screen_arm_refused()); the band's line is the pair's.
- * - The output: a position, CENTER and RELEASE (the profile's center), a
+ * - The output: a position, CENTER (the pulse it names, the trim in it;
+ *   the profile's middle when it names none), RELEASE (the profile's
+ *   middle), a
  *   sweep (servo_sweep.h, computed here every step and sent as CMDs) and
  *   HOLD.  SPEED (servo_cmd_t's slew_per_s, command units of the
  *   profile's range a second) is applied here.  The pulse goes to the
@@ -44,7 +48,8 @@
  *   other 8 ports get RCNODE_CMD_NONE.
  * - A CMD goes only when its value changed, at most every SRV_CMD_MS
  *   (50ms); the controller sends none older than RCNODE_CMD_STALE_MS
- *   (150ms).  At 50ms steps a sweep is 20 commands a second, so a sweep
+ *   (150ms).  One it dropped unsent for its age (a write in flight that
+ *   long) counts as not delivered: the value goes again with a new age.  At 50ms steps a sweep is 20 commands a second, so a sweep
  *   whose curve is shorter than SNL_SWEEP_PERIOD_MIN_MS (1000ms) is
  *   refused.
  *
@@ -147,6 +152,8 @@ typedef struct {
     uint16_t    sent;       /**< its value, 0 to RCNODE_CMD_MAX */
     uint32_t    sent_ms;    /**< when */
     uint32_t    cmds;       /**< CMDs handed to the controller, counted */
+    uint32_t    resends;    /**< handed CMDs the controller dropped unsent
+                                 (150ms old), handed again, counted */
     uint32_t    safes_sent; /**< SAFEs handed to the controller, counted */
 } snl_t;
 

@@ -16,6 +16,7 @@
 #include "link_pages.h"
 #include "out_bind.h"
 #include "rcnode.h"
+#include "servo_node_target.h"
 #include "servo_node_link.h"
 #include "srv_win.h"
 #include "srvn_screen.h"
@@ -189,4 +190,25 @@ uint16_t servo_node_drive_take_source(void)
     const uint16_t m = s_source_due;
     s_source_due = 0u;
     return m;
+}
+
+bool servo_node_drive_surfaces(bool local)
+{
+    const unsigned k = servo_node_target();
+    return k == 0u ? local : servo_node_drive_chan(k, NULL) == SND_OK;
+}
+
+bool servo_node_drive_feed_name(char *buf, size_t n)
+{
+    if (buf != NULL && n > 0u) {
+        buf[0] = '\0';
+    }
+    port_ref_t r;
+    if (!port_ref_node(servo_node_target(), &r)) {
+        return false;
+    }
+    if (buf != NULL && n > 0u) {
+        (void)port_ref_compact(&r, buf, n);
+    }
+    return true;
 }

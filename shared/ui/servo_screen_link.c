@@ -421,8 +421,28 @@ static void cur_follow(void)
  * @brief One point of the plot from the meter's reading: a quantity that did not
  *        arrive is a gap, not a zero.
  */
+/**
+ * @brief The plot follows the target's meter: a change between the local
+ *        meter and a node port, or from one node port to another, starts
+ *        the trace again, so no servo's history holds another's samples.
+ */
+static void feed_follow(void)
+{
+    const uint8_t k = (uint8_t)servo_node_target();
+    if (k != s.feed_node) {
+        s.feed_node = k;
+        ui_plot_clear(&s.power);
+        ++s.power_rev;
+    }
+}
+
+/**
+ * @brief Adds one sample of the target's rail (voltage, current, power) to
+ *        the power plot, after starting it again on a change of meter.
+ */
 static void rail_plot(void)
 {
+    feed_follow();
     const rail_t r = svs_rail_now();
     const float v[PS_COUNT] = {
         r.v_ok ? r.v : NAN,
@@ -875,6 +895,7 @@ void servo_screen_node_frame(void)
 {
     /* The node's readings move with its stream, not with a supply sample
      * or a window of the local IOmcu. */
+    feed_follow();
     if (servo_node_target() != 0u) {
         cur_follow();
     }

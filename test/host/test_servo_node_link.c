@@ -18,6 +18,8 @@
  * - the_cmd_goes_on_change_and_at_most_every_50ms
  * - a_cmd_150ms_old_is_not_sent_one_149ms_old_is
  * - a_safe_drops_the_cmd_owed
+ * - the_end_drops_a_cmd_still_waiting_for_the_writer
+ * - a_cmd_dropped_unsent_for_its_age_goes_again
  * - the_pulse_maps_onto_the_node_channel_range_with_none_elsewhere
  * - every_end_stops_the_cmds
  * - the_stream_ends_the_run_at_300ms_not_at_299
@@ -228,6 +230,80 @@ TEST_CASE(a_safe_drops_the_cmd_owed)
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, 0u), 0u);
 }
 
+/* A CMD handed to the controller while a write is in flight still waits
+ * for the writer when the stream turns 300ms old: at 299ms it is owed, at
+ * 300ms the run ends and drops it, and no CMD goes once the write is
+ * done.  The other ends drop it the same way (stop, link, the frame). */
+TEST_CASE(the_end_drops_a_cmd_still_waiting_for_the_writer)
+{
+    up();
+    armed_on_s3();
+    g.stream_hold = true;
+    const uint32_t last = g.stream_last;
+    while (g.now - last < 200u) {
+        tick(1u);
+    }
+    g.wr_delay = 200u;                  /* the next write waits 200ms */
+    for (unsigned t = 0; t < 60u && !g.wr_held; ++t) {
+        tick(1u);                       /* the next KEEPALIVE goes, held */
+    }
+    CHECK(g.wr_held);
+    CHECK(g.now - last < SNL_WIN_STALE_MS - 1u);
+    post(SERVO_CMD_POSITION, 1900u, 3u);
+    tick(1u);
+    CHECK_EQ(l.cmds, 1u);
+    CHECK(g.c.cmd_due);
+    const unsigned at = g.nw;
+    while (g.now - last < SNL_WIN_STALE_MS - 1u) {
+        tick(1u);
+    }
+    CHECK_EQ(snl_state(&l), SNL_ARMED);
+    CHECK(g.c.cmd_due);
+    tick(1u);
+    CHECK_EQ(snl_state(&l), SNL_IDLE);
+    CHECK_EQ(l.end, SNL_END_STREAM);
+    CHECK(!g.c.cmd_due);
+    g.wr_delay = 0u;
+    tick(400u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at), 0u);
+    srv_node_cmd_drop(NULL);
+}
+
+/* A write in flight 149ms: the CMD handed meanwhile goes at its end, once.
+ * 150ms: the controller drops it for its age; the run hands the same
+ * value again with a new age and it reaches the node. */
+TEST_CASE(a_cmd_dropped_unsent_for_its_age_goes_again)
+{
+    static const struct {
+        uint32_t held;     /* the write in flight, ms */
+        uint32_t resends;  /* CMDs handed again */
+    } k_cases[] = { { RCNODE_CMD_STALE_MS - 1u, 0u },
+                    { RCNODE_CMD_STALE_MS, 1u } };
+    for (size_t i = 0; i < sizeof k_cases / sizeof k_cases[0]; ++i) {
+        up();
+        armed_on_s3();
+        g.wr_delay = k_cases[i].held;
+        for (unsigned t = 0; t < 60u && !g.wr_held; ++t) {
+            tick(1u);
+        }
+        CHECK(g.wr_held);
+        g.wr_delay = 0u;                /* later writes answered at once */
+        const uint32_t held_at = g.wr_due - k_cases[i].held;
+        CHECK_EQ(g.now, held_at);
+        post(SERVO_CMD_POSITION, 1900u, 3u);
+        snl_step(&l, &g.c, g.now);      /* handed now, with the write */
+        CHECK_EQ(l.cmds, 1u);
+        const unsigned at = g.nw;
+        tick(k_cases[i].held + 100u);
+        CHECK_EQ(l.resends, k_cases[i].resends);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at), 1u);
+        const rcnode_ctl_t *w = last_cmd();
+        CHECK(w != NULL && w->cmd[2] == 900u);
+        tick(300u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at), 1u);
+    }
+}
+
 TEST_CASE(the_pulse_maps_onto_the_node_channel_range_with_none_elsewhere)
 {
     /* The ends and past them, the middle, rounding, a range of 0. */
@@ -256,8 +332,27 @@ TEST_CASE(the_pulse_maps_onto_the_node_channel_range_with_none_elsewhere)
     snl_post(&l, &c, 3u, &g.c, g.now);
     tick(60u);
     CHECK_EQ(l.sent, 0u);
-    /* CENTER and RELEASE: the profile's middle, 1500us. */
+    /* CENTER keeps the trimmed pulse it names: +100us of trim on a
+     * standard profile is 1600us, command 600. */
+    c.min_us = 1000u;
+    c.max_us = 2000u;
     c.kind = SERVO_CMD_CENTER;
+    c.value_us = 1600u;
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    tick(60u);
+    CHECK_EQ(l.sent, 600u);
+    /* RELEASE, and a CENTER that names no pulse: the profile's middle,
+     * 1500us. */
+    c.kind = SERVO_CMD_RELEASE;
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    tick(60u);
+    CHECK_EQ(l.sent, 500u);
+    c.kind = SERVO_CMD_CENTER;
+    c.value_us = 1700u;
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    tick(60u);
+    CHECK_EQ(l.sent, 700u);
+    c.value_us = 0u;
     snl_post(&l, &c, 3u, &g.c, g.now);
     tick(60u);
     CHECK_EQ(l.sent, 500u);
@@ -660,6 +755,8 @@ int main(void)
     RUN(the_cmd_goes_on_change_and_at_most_every_50ms);
     RUN(a_cmd_150ms_old_is_not_sent_one_149ms_old_is);
     RUN(a_safe_drops_the_cmd_owed);
+    RUN(the_end_drops_a_cmd_still_waiting_for_the_writer);
+    RUN(a_cmd_dropped_unsent_for_its_age_goes_again);
     RUN(the_pulse_maps_onto_the_node_channel_range_with_none_elsewhere);
     RUN(every_end_stops_the_cmds);
     RUN(the_stream_ends_the_run_at_300ms_not_at_299);
