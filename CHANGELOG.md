@@ -17,6 +17,15 @@ history is in git.
   armed, or with its ARM card waiting, whatever started it: a node ARMED
   by ARM NODE alone, with the local bench SAFE, gets the STOP of a 1000ms
   render stall or of a lost Dial as a run does.
+- `docs/RemoteServo.md` and `docs/RemoteServo-de.md`: the servo node in
+  the bench's screens on one page: the link, the port names, the node's
+  ARM and ACCEPT cards, every screen with node ports and what each task
+  takes on the panel and on the node, with links to Nodes-servo, Screens,
+  Servo and Safety. `docs/Safety.md` and `docs/Safety-de.md`: section
+  "Both IOmcus side by side", one table of the bench's and the node's
+  IOmcu (links, heartbeat, who arms, roles, order, holds, the ACCEPT
+  card, STOP, errors, the render-loop watchdog, the M5Stack Dial, command
+  age, the way out of a STOP).
 - The panel asks the servo node's ACCEPT card itself when a screen needs
   the node's page tunnel: OUTPUTS with the node on, KST and HITEC on a
   node port, the ESC wire and YGE programmers while open. One

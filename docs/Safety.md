@@ -862,20 +862,45 @@ A measuring run may lose one channel packet window: a gap of 2 periods
 plus 50ms (150ms at 50ms packets, 250ms at 100ms) rides once in 10000ms
 and is counted; a second within 10000ms is an error. A packet 300ms old
 while the node is ARMED is an error at once (the node controller's rule
-above). No run of this release measures on node channels.
+above). SERVO NODE's TEST run measures on node channels and keeps this
+rule itself ([Servo, SERVO NODE](Servo.md#servo-node-the-servo-nodes-channels));
+no screen hands it to the pair.
 
 Board 4's STATE and the node's set point come from the rail packet
 (RCNODE_T_SRV_PW), read while it is younger than 500ms. The node sends it
-every 100ms once the SERVO NODE screen asked for it on the link.
+every 100ms, once a link, from the first time SERVO NODE is on top, a
+screen needs the page tunnel or SERVO's target is a node port.
 
-Current limitations: on a link where the SERVO NODE screen was not opened
-the rail packet does not come, the set point reads unread, and a run that
-would switch the node's rail or a port by its ARM is refused. No screen of this release starts a run on node ports, so the
-order node-then-local, the run's power and the RUN deadline are
-host-tested only (`test_bench_pair`, `test_bench_pair_halts`,
-`test_srv_pair`). The panel's side of
-SRV_ACCEPT (0x23) is built and host-tested; no screen asks it yet. Not
-measured on hardware.
+### Both IOmcus side by side
+
+[The servo node in the bench's screens](RemoteServo.md) lists the screens
+that drive the node.
+
+| Subject | The bench's IOmcu (LOCAL) | The node's IOmcu (NODE) |
+| --- | --- | --- |
+| Reached by | the panel over CAN; an exchange is repeated after 50ms and given up after 1000ms (`LINK_HOST_TIMEOUT_MS`) | the ES3C28P over a UART at 1,000,000 baud, with the same repeat and give-up; the ES3C28P hears the panel over Bluetooth LE, a KEEPALIVE every 50ms |
+| Heartbeat wire | the panel's, an edge every 20ms; none while the panel's STOP is latched | the ES3C28P's IO21, an edge every 20ms while KEEPALIVEs without the STOP flag arrive on a link that took a hold on the node's card |
+| Fails safe on its own | link silent 200ms; no heartbeat edge for 150ms | the same rules on its UART and IO21 |
+| The panel stops (wedged, restarting, its control task still 100ms) | its heartbeat stops: the IOmcu fails safe within 150ms | no KEEPALIVE: 300ms after the last one, or at once on a disconnect, the ES3C28P latches PANEL LOST, IO21 stops and the all-off writes go (ARM 0, THROTTLE 0, RAIL 0, PORT_WANT 0, OUTPUT 0) |
+| The ES3C28P loses its IOmcu | | no answer for 1000ms: IOMCU LOST, SAFE; 3000ms: one RUN pulse restarts the IOmcu with its arm latch set |
+| Who arms | the panel's 2s ARM hold, then the arm sequence of [The first switch to ARMED after a stop](#the-first-switch-to-armed-after-a-stop) | the node's ARM card: the panel's SRV_ARM opens it, a 2s hold on the node's screen within 10s arms; the panel gives the card up at 11000ms |
+| Roles | the screen's run | ARM NODE and SERVO NODE's `HOLD 2s: ARM NODE`: every role (`LINK_ARM_ALL`), board 3 or 4; SERVO LIVE, SWEEP, RUDDER and SERVO NODE's TEST: surfaces only (`LINK_ARM_SURFACE`), board 4 |
+| Order | second: a local arm joins a node ARMED before; a run that needs the node while the local bench is ARMED is refused | first |
+| Holds per run | the panel's ARM hold | the panel's hold, and the 2s hold on the node's ARM card for each ARM of the node |
+| ACCEPT card | none | SRV_ACCEPT: a 2s hold on the node accepts the link and ends a STOP or PANEL LOST latch, and arms nothing. OUTPUTS, KST and HITEC on a node port, ESC wire and YGE ask it ([The panel's ACCEPT](Nodes-servo.md#the-panels-accept)) |
+| STOP | the panel's STOP, the hardware STOP button: the heartbeat drops in the same control-task pass | the panel's STOP reaches it as SRV_STOP, the first write to go, and as the STOP flag on every KEEPALIVE until the STOP's reset; on the node's own screen RAIL OFF and PORT OFF act on the press; a TEST run's stall rule stops it on the node |
+| DISARM, SAFE | ARM 0 on the control page | SRV_SAFE in the same control-task pass as the local DISARM, under the rules above |
+| Errors that end a run | every row of [Errors](#errors) | the node lost with an output live (link end, frames 500ms old); its channel stream 300ms old while ARMED; a page tunnel job of a session without an answer for 1000ms; the node's STOP, PANEL LOST, IOmcu loss, trip or fault while it is involved; the node ARMED without the panel's ARM. Each latches the panel's STOP: both SAFE, every output off |
+| Render-loop watchdog, 1000ms | while ARMED, the supply output on, the carrier's programming-port 5V live | while a SERVO run on a node port asks or runs, and a TEST run from its ARM until the node reads SAFE; not for a node ARMED by ARM NODE alone with the bench SAFE |
+| M5Stack Dial lost (1000ms without an EVENT, or the disconnect) | an error while ARMED or an arm waits | an error while a SERVO run on a node port asks or runs, or a TEST run is past PREP; none for a node ARMED by ARM NODE alone |
+| A command's age | ARM and THROTTLE written every 50ms | a channel command (SRV_CMD) 150ms old is neither sent by the panel nor written by the node; the node's IOmcu lets a channel go 500ms after its last write |
+| After a STOP | STOP's 2s hold resets the latch ([STOP](Stop.md)) | a hold on the node's ARM or ACCEPT card ends its latch; the page tunnel's reads stay open until the link ends |
+
+Current limitations: no screen asks one ARM of both IOmcus, and none
+asks the ARM to switch the node's rail or ports. The order
+node-then-local within one ARM, the run's power by the ARM and the RUN
+deadline are host-tested only (`test_bench_pair`,
+`test_bench_pair_halts`, `test_srv_pair`). Not measured on hardware.
 
 ## The rsn9 console image
 
