@@ -20,6 +20,7 @@ void rio_prog_init(rio_prog_t *p)
     memset(p, 0, sizeof(*p));
     kst_link_init(&p->kst);
     hitec_link_init(&p->hitec);
+    hitec_rx_link_init(&p->rx);
 }
 
 /**
@@ -195,7 +196,13 @@ void rio_prog_kst_cmd(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
     kst_link_start_t a;
     const bool takes = c->req.op == LINK_KST_OP_ENTER
                        || c->req.op == LINK_KST_OP_REBOOT;
-    if (takes && rio_prog_why(p, r, in) != RIO_PROG_OK) {
+    /* A REBOOT in the session that holds the port is LEAVE's power cycle
+     * after a write (kst_prog_leave()): the node's own gates only, the
+     * session's hold not counted against it. */
+    const bool own = c->req.op == LINK_KST_OP_REBOOT && kst_held(p)
+                     && !hitec_held(p);
+    const uint8_t why = own ? why_node(r, in) : rio_prog_why(p, r, in);
+    if (takes && why != RIO_PROG_OK) {
         a = KST_LINK_START_BUSY;
     } else if (c->req.port != target_port(r, in)) {
         a = KST_LINK_START_ARG;
@@ -204,6 +211,19 @@ void rio_prog_kst_cmd(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
     }
     p->kst_answer = (uint8_t)a;
     p->kst_answer_id = c->id;
+}
+
+/**
+ * @brief Whether the setting's receive mode is still to reach the node: a
+ *        PRECHARGE or PULL-UP asked and not acknowledged.
+ * @param p  The module.
+ * @param in What the other tasks say.
+ * @return true then: an OPEN waits.
+ */
+static bool rx_owed(rio_prog_t *p, const rio_prog_in_t *in)
+{
+    hitec_rx_link_want(&p->rx, in->rx_mode);
+    return hitec_rx_link_mark(&p->rx) == HITEC_RX_LINK_PENDING;
 }
 
 void rio_prog_hitec_cmd(rio_prog_t *p, const rio_t *r,
@@ -221,8 +241,10 @@ void rio_prog_hitec_cmd(rio_prog_t *p, const rio_t *r,
     const bool other = c->port != target_port(r, in)
                        && c->kind != HITEC_PROG_CMD_CLOSE;
     hitec_link_start_t a = HITEC_LINK_START_ARG;
+    /* An OPEN takes the receive mode the node holds: none while the
+     * setting's is not acknowledged yet (rx_owed()). */
     if (c->kind == HITEC_PROG_CMD_OPEN
-        && rio_prog_why(p, r, in) != RIO_PROG_OK) {
+        && (rio_prog_why(p, r, in) != RIO_PROG_OK || rx_owed(p, in))) {
         a = HITEC_LINK_START_BUSY;
     } else if (!other) {
         switch (c->kind) {
@@ -320,6 +342,7 @@ static void follow_link(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in)
             }
             kst_link_lost(&p->kst);
             hitec_link_lost(&p->hitec);
+            hitec_rx_link_lost(&p->rx);
             p->came = false;
         }
         if (!r->up) {
@@ -330,8 +353,31 @@ static void follow_link(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in)
         const uint16_t minor = r->snap.id[LINK_ID_PROTOCOL_MINOR];
         kst_link_came_up(&p->kst, minor);
         hitec_link_came_up(&p->hitec, minor);
+        hitec_rx_link_came_up(&p->rx, minor);
         p->came = true;
         p->gen = r->gen;
+    }
+}
+
+/**
+ * @brief The node's Hitec receive mode (register 23, hitec_rx_link.h): the
+ *        setting's written while owed, one write a pass, before any HITEC
+ *        exchange of the pass.
+ * @param p  The module.
+ * @param r  The context.
+ * @param in What the other tasks say.
+ */
+static void rx_service(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
+{
+    uint16_t v = 0u;
+    hitec_rx_link_want(&p->rx, in->rx_mode);
+    if (hitec_rx_link_next(&p->rx, in->now, &v)) {
+        /* xchg()'s ACK 0, NACK reason and NO_ANSWER -1 are
+         * hitec_rx_link_done()'s results as they stand. */
+        hitec_rx_link_done(&p->rx,
+                           xchg(r, true, LINK_PAGE_HITEC, LINK_HT_W_RX_MODE,
+                                1u, &v, NULL),
+                           in->now);
     }
 }
 
@@ -372,6 +418,7 @@ void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
              * tunnel from its next exchange on. */
             rio_hold(r, can_hold && rio_prog_held(p));
         }
+        rx_service(p, r, in);
         (void)hitec_link_service(&p->hitec, in->now, hitec_xchg, r);
         held = rio_prog_held(p);
     }
@@ -474,4 +521,13 @@ void rio_prog_hitec_feed(const rio_prog_pub_t *pub, hitec_prog_feed_t *f)
     feed_ports(pub, &f->target, f->port_pin, &f->port_pin_known);
     f->supply_read = false;
     f->fixed_on = pub->port_on;
+}
+
+void rio_prog_hitec_refusal(hitec_prog_feed_t *f, uint32_t id)
+{
+    if (f == NULL || id == 0u || (int32_t)(id - f->answer_id) <= 0) {
+        return;
+    }
+    f->answer_id = id;
+    f->answer = (uint8_t)HITEC_LINK_START_BUSY;
 }

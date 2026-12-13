@@ -754,6 +754,7 @@ __attribute__((noinline)) void kst_commands(void)
         kst_link_abort(&s_kst_link);
     }
     /* The node half aborts both of its modules on each new stop. */
+    panel_rio_prog_rx((uint8_t)atomic_load(&s_hitec_rx_want));
     panel_rio_prog_bench(stops,
                          arming_stopped(&s_arm)
                              || arming_touch_dead(&s_arm, now_ms()),

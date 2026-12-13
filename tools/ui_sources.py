@@ -302,7 +302,6 @@ SOURCES = [
     "shared/ui/srv_win.c",
     "shared/ui/srv_tun.c",
     "shared/ui/rio.c",
-    "shared/ui/rio_prog.c",
     "shared/ui/prog_node.c",
     "shared/ui/esc_wire_node.c",
     "shared/ui/srvn_req.c",
@@ -524,6 +523,8 @@ INCLUDES = [
 
 # The files of shared/ui/CMakeLists.txt that SOURCES leaves out, and why.
 EXCLUDED = {
+    "shared/ui/rio_prog.c":
+        "the node programmers' half, the rio task's; no screen draws it",
     "shared/ui/label_bitmap.c":
         "the printed label's canvas, the blec task's; no screen draws it",
     "shared/ui/label_layout.c":

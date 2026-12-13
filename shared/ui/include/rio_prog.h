@@ -54,6 +54,7 @@
 
 #include "hitec_link.h"
 #include "hitec_prog.h"
+#include "hitec_rx_link.h"
 #include "kst_link.h"
 #include "kst_prog.h"
 #include "rio.h"
@@ -96,6 +97,8 @@ typedef struct {
     bool     ext_held;   /**< the ESC wire or YGE programmer holds a node
                               port (rio_esc.h) */
     uint32_t stops;      /**< the panel's stops, counted */
+    uint8_t  rx_mode;    /**< SET_HITEC_RX, link_hitec_rx_t: how the
+                              node's Hitec D line receives */
     uint32_t now;        /**< the clock, ms */
 } rio_prog_in_t;
 
@@ -103,6 +106,7 @@ typedef struct {
 typedef struct {
     kst_link_t   kst;       /**< the node's KST page */
     hitec_link_t hitec;     /**< the node's HITEC page */
+    hitec_rx_link_t rx;     /**< its register 23, the receive mode */
     bool         came;      /**< both modules came up on this link */
     uint32_t     gen;       /**< the link they came up on */
     bool         stops_any; /**< stops holds a count */
@@ -268,6 +272,16 @@ void rio_prog_publish(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
  * @param f   The feed.
  */
 void rio_prog_kst_feed(const rio_prog_pub_t *pub, kst_prog_feed_t *f);
+
+/**
+ * @brief A HITEC command the control task claimed but could not hand to the
+ *        node half (its queue full): answered HITEC_LINK_START_BUSY in the
+ *        feed while its id is newer than the node's last answer, so the
+ *        model ends the wait with the refusal.
+ * @param f  The feed, after rio_prog_hitec_feed().
+ * @param id The refused command's id; 0 none.
+ */
+void rio_prog_hitec_refusal(hitec_prog_feed_t *f, uint32_t id);
 
 /**
  * @brief The HITEC model's link fields from a publication, as

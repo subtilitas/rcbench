@@ -221,6 +221,56 @@ TEST_CASE(the_hitec_feed_names_the_node_port)
     rio_prog_hitec_feed(&g_pub, NULL);
 }
 
+/* SET_HITEC_RX reaches the node's register 23 before an OPEN: written
+ * once the link is up, an OPEN BUSY while a changed mode is not
+ * acknowledged, taken after the next pass with the mode in force. */
+TEST_CASE(the_receive_mode_reaches_the_node_before_open)
+{
+    bench();
+    g_in.rx_mode = (uint8_t)LINK_HITEC_RX_PRECHARGE;
+    rig_up();
+    rig_passes(10u);
+    CHECK_EQ(g_port.rx_mode, (uint8_t)LINK_HITEC_RX_PRECHARGE);
+    g_in.rx_mode = (uint8_t)LINK_HITEC_RX_PULL_UP;
+    CHECK_EQ(send(HITEC_PROG_CMD_OPEN, 0u, 1u), HITEC_LINK_START_BUSY);
+    CHECK_EQ(hitec_port_state(&g_port), LINK_HITEC_FREE);
+    rig_pass();
+    CHECK_EQ(g_port.rx_mode, (uint8_t)LINK_HITEC_RX_PULL_UP);
+    CHECK_EQ(send(HITEC_PROG_CMD_OPEN, 0u, 2u), HITEC_LINK_START_OK);
+    CHECK_EQ(outcome().kind, HITEC_LINK_OUT_DONE);
+}
+
+/* A command the control task's full queue lost is answered BUSY in the
+ * feed once, newer than the node's last answer, and only then. */
+TEST_CASE(a_command_the_queue_lost_is_answered_busy)
+{
+    opened();
+    rig_pass();
+    hitec_prog_feed_t f;
+    memset(&f, 0, sizeof f);
+    rio_prog_hitec_feed(&g_pub, &f);
+    CHECK_EQ(f.answer_id, 1u);
+    rio_prog_hitec_refusal(&f, 0u);
+    CHECK_EQ(f.answer_id, 1u);
+    rio_prog_hitec_refusal(&f, 1u);
+    CHECK_EQ(f.answer, (uint8_t)HITEC_LINK_START_OK);
+    rio_prog_hitec_refusal(&f, 2u);
+    CHECK_EQ(f.answer_id, 2u);
+    CHECK_EQ(f.answer, (uint8_t)HITEC_LINK_START_BUSY);
+    /* A later answer of the node's wins over the older refusal. */
+    CHECK_EQ(send(HITEC_PROG_CMD_CLOSE, 0u, 3u), HITEC_LINK_START_OK);
+    rio_prog_publish(&g_rp, &g_r, &g_in, &g_pub);
+    rio_prog_hitec_feed(&g_pub, &f);
+    rio_prog_hitec_refusal(&f, 2u);
+    CHECK_EQ(f.answer_id, 3u);
+    CHECK_EQ(f.answer, (uint8_t)HITEC_LINK_START_OK);
+    /* Across the id wrap. */
+    f.answer_id = 0xFFFFFFFFu;
+    rio_prog_hitec_refusal(&f, 1u);
+    CHECK_EQ(f.answer_id, 1u);
+    rio_prog_hitec_refusal(NULL, 5u);
+}
+
 int main(void)
 {
     RUN(open_and_close_run_through_the_tunnel);
@@ -229,5 +279,7 @@ int main(void)
     RUN(a_stop_aborts_and_clear_and_close_follow);
     RUN(a_timeout_and_a_loss_while_held_are_errors);
     RUN(the_hitec_feed_names_the_node_port);
+    RUN(the_receive_mode_reaches_the_node_before_open);
+    RUN(a_command_the_queue_lost_is_answered_busy);
     return test_summary("rio_prog_hitec");
 }
