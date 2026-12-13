@@ -74,10 +74,16 @@ void lim_seam_begin(uint8_t fam)
     }
 }
 
+const char *lim_seam_supply_why(void)
+{
+    /* The carrier's input low: the session's PROG 5V would not come.  On
+     * a node port the node's rail feeds the session: its 5.00V instead. */
+    return nr_on() ? nr_rail_5v_why() : prog5v_box_input_why();
+}
+
 bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma)
 {
-    /* The carrier's input low: the session's PROG 5V would not come. */
-    if (prog5v_box_input_why() != NULL) {
+    if (lim_seam_supply_why() != NULL) {
         return false;
     }
     /* The session's supply is the run's, with or without a PD mini: the

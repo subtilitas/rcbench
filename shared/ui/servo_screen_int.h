@@ -1383,6 +1383,14 @@ const char *nr_meter_why(void);
 /** @brief The node's rail off, the port off, or the rail not at 5.00V.
  *  @return the line, NULL */
 const char *nr_rail_why(void);
+
+/**
+ * @brief The node rail's 5.00V alone (SNR_RAIL_MV within SNR_RAIL_TOL_MV),
+ *        the check a node run's programmer CONNECT makes in place of the
+ *        local PROG 5V input's (lim_seam_connect()).
+ * @return The rail's line, or NULL while it reads 4.90 to 5.10V.
+ */
+const char *nr_rail_5v_why(void);
 /** @brief The row a gate text belongs to.  @param why the text
  *  @return its row; NR_ROW_NONE for any other text */
 nr_row_t nr_row(const char *why);
@@ -1559,6 +1567,11 @@ void lim_seam_begin(uint8_t fam);
  *  @param ma the current limit, mA
  *  @return true when it started */
 bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
+/** @brief Why a programmer CONNECT of a run gets no supply: the rbmod
+ *         carrier's input under 13.5V, or on a node port the node's rail
+ *         outside 4.90 to 5.10V (nr_rail_5v_why()) and never the local
+ *         input.  @return the line, NULL */
+const char *lim_seam_supply_why(void);
 
 /* --- servo_run_supply.c: the runs' 5.0V ---------------------------------- */
 

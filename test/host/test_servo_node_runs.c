@@ -34,6 +34,7 @@
 #include "kst_panel.h"
 #include "link_pages_power.h"
 #include "out_bind.h"
+#include "prog5v_box.h"
 #include "prog_node.h"
 #include "rio_prog.h"
 #include "rcnode.h"
@@ -58,6 +59,8 @@ void nr_times(uint32_t *bench_ms, uint32_t *stale_ms);
 void svs_run_off(void);
 void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
                   uint16_t *shunt);
+bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
+const char *lim_seam_supply_why(void);
 
 /** @brief Readings of the angle source come with each packet. */
 static bool angle_feed;
@@ -658,6 +661,46 @@ TEST_CASE(a_session_cut_ends_a_node_limit_run_every_output_off)
     CHECK(all_off_queued());
 }
 
+/* A programmer CONNECT of a node run: the rbmod carrier's input under
+ * 13.5V refuses none, the node's rail outside 4.90 to 5.10V refuses it; a
+ * local target keeps the carrier's input check.  CONNECT itself gives the
+ * same answer with the carrier's input low as with it fine. */
+TEST_CASE(a_node_runs_connect_checks_the_node_rail_not_the_local_input)
+{
+    static const struct { uint16_t mv; bool ok; } k_rail[] = {
+        { 4899u, false }, { 4900u, true }, { 5000u, true },
+        { 5100u, true }, { 5101u, false }, { 6020u, false },
+    };
+    for (size_t i = 0; i < sizeof(k_rail) / sizeof(k_rail[0]); ++i) {
+        screen_on(SERVO_FN_LIMRUN, k_rail[i].mv);
+        kst_in_pwm();
+        prog5v_box_reset();
+        const bool fine = lim_seam_connect(SERVO_LIMRUN_FAM_KST, 5000u, 1000u);
+        kst_panel_cancel();
+        kst_in_pwm();
+        prog5v_box_publish(2u, 21u, (uint8_t)PROG5V_HELD_NONE);
+        prog5v_box_publish_input(5100u);
+        CHECK(prog5v_box_input_why() != NULL);
+        CHECK_EQ(lim_seam_supply_why() == NULL, k_rail[i].ok);
+        if (!k_rail[i].ok) {
+            CHECK(has(lim_seam_supply_why(), "5.00V"));
+        }
+        const bool low = lim_seam_connect(SERVO_LIMRUN_FAM_KST, 5000u, 1000u);
+        kst_panel_cancel();
+        CHECK_EQ(low, fine);
+        if (!k_rail[i].ok) {
+            CHECK(!low);
+        }
+    }
+    /* A local target: the carrier's input low refuses CONNECT. */
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    CHECK(lim_seam_supply_why() == prog5v_box_input_why());
+    CHECK(lim_seam_supply_why() != NULL);
+    CHECK(!lim_seam_connect(SERVO_LIMRUN_FAM_KST, 5000u, 1000u));
+    prog5v_box_reset();
+    CHECK(lim_seam_supply_why() == NULL);
+}
+
 TEST_CASE(the_run_off_on_a_node_port_is_safe_port_and_rail)
 {
     screen_on(SERVO_FN_LIMRUN, 5000u);
@@ -676,6 +719,7 @@ int main(void)
     RUN(a_node_limit_run_reads_the_ports_windows_and_a_second_late_gap_ends_it);
     RUN(a_node_rudder_auto_starts_through_its_hold_and_sequence);
     RUN(a_session_cut_ends_a_node_limit_run_every_output_off);
+    RUN(a_node_runs_connect_checks_the_node_rail_not_the_local_input);
     RUN(the_run_off_on_a_node_port_is_safe_port_and_rail);
     RUN(the_run_lines_name_each_node_port_its_channel_and_shunt);
     return test_summary("servo_node_runs");

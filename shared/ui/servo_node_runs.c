@@ -243,9 +243,12 @@ const char *nr_rail_why(void)
     if (why == SND_RAIL_OFF || why == SND_PORT_OFF) {
         return servo_node_drive_refusal(k, nr.rail, sizeof(nr.rail));
     }
-    if (why != SND_OK) {
-        return NULL;
-    }
+    return why == SND_OK ? nr_rail_5v_why() : NULL;
+}
+
+const char *nr_rail_5v_why(void)
+{
+    const unsigned k = servo_node_target();
     const uint16_t mv = srvn_screen_view()->f.rail_mv;
     const uint16_t d = mv > SNR_RAIL_MV ? (uint16_t)(mv - SNR_RAIL_MV)
                                         : (uint16_t)(SNR_RAIL_MV - mv);
