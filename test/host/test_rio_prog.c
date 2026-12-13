@@ -24,6 +24,7 @@
 #include "kst_reg.h"
 #include "kst_sim.h"
 #include "link_dev.h"
+#include "fw_c6.h"
 #include "kst_prog.h"
 #include "link_msg.h"
 
@@ -621,6 +622,26 @@ TEST_CASE(the_node_ports_power_reaches_the_models)
     CHECK(!g_pub.port_on);
 }
 
+/* The update exclusion (fw_c6.h) as the control task keeps it, the local
+ * hold or the node session's: open through a node session far past the
+ * start's FW_C6_PROG_CLAIM_MS, closed once LEAVE lets the port go. */
+TEST_CASE(a_node_session_holds_the_update_exclusion_throughout)
+{
+    entered();
+    fw_c6_prog_t c;
+    memset(&c, 0, sizeof c);
+    fw_c6_prog_claim(&c, g_ms);
+    const uint32_t t0 = g_ms;
+    while ((uint32_t)(g_ms - t0) < 3u * FW_C6_PROG_CLAIM_MS) {
+        rig_pass();
+        CHECK(fw_c6_prog_open(&c, rio_prog_held(&g_rp), g_ms));
+    }
+    CHECK_EQ(start(LINK_KST_OP_LEAVE, 0u, 30u), KST_LINK_START_OK);
+    (void)outcome();
+    rig_passes(300u);
+    CHECK(!fw_c6_prog_open(&c, rio_prog_held(&g_rp), g_ms));
+}
+
 /* NULL everywhere does nothing. */
 TEST_CASE(null_arguments)
 {
@@ -655,6 +676,7 @@ int main(void)
     RUN(a_session_runs_across_the_clock_wrap);
     RUN(a_kst_fault_counts);
     RUN(the_node_ports_power_reaches_the_models);
+    RUN(a_node_session_holds_the_update_exclusion_throughout);
     RUN(a_start_refused_by_the_caller_is_busy);
     RUN(null_arguments);
     return test_summary("rio_prog");
