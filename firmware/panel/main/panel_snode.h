@@ -45,9 +45,10 @@ bool panel_snode_route(const servo_cmd_t *sv);
 bool panel_snode_armed(bool local);
 
 /**
- * @brief Whether the render loop's watchdog watches for the node run: a
- *        session asking or running (snl_watched()), or commands still owed
- *        to it.  Any task.
+ * @brief Whether the render loop's watchdog and the Dial's loss watch for
+ *        a node run: a session asking or running (snl_watched()), commands
+ *        still owed to it, or a SERVO NODE > TEST run past PREP
+ *        (panel_srv_test_watched()).  Any task.
  * @return true while it is watched.
  */
 bool panel_snode_watched(void);

@@ -3164,6 +3164,7 @@ geht vor jedem anderen Schreiben an das Modul.
 Der Render-Watchdog des Panels überwacht einen Lauf von seinem ARM, bis
 das Modul nach dem Ende SAFE liest: eine Render-Schleife, die 1000ms
 steht, ist ein STOP des Prüfstands, und der Lauf endet mit jedem AUS. Ein
+in dieser Zeit verlorenes Dial ist ebenso ein Fehler mit dem STOP. Ein
 Fenster ohne Strommesswerte auf einem Kanal beginnt seine Blockierzählung
 neu, wie am Modul.
 

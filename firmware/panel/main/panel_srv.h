@@ -92,9 +92,10 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq);
 uint32_t panel_srv_errors(void);
 
 /**
- * @brief Control task: whether a SERVO NODE > TEST run is past PREP, as
- *        the frame task last published it.  The render watchdog watches
- *        the bench while it is: a frame task that stops leaves it true.
+ * @brief Any task: whether a SERVO NODE > TEST run is past PREP, as the
+ *        frame task last published it.  The render watchdog and the Dial's
+ *        loss watch the bench while it is (panel_snode_watched()): a frame
+ *        task that stops leaves it true.
  * @return true while it is.
  */
 bool panel_srv_test_watched(void);

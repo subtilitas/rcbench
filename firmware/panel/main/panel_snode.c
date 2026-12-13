@@ -19,6 +19,7 @@
 
 #include "panel.h"
 #include "panel_rio.h"
+#include "panel_srv.h"
 #include "rcnode.h"
 #include "servo_node_drive.h"
 #include "servo_node_link.h"
@@ -126,7 +127,7 @@ bool panel_snode_watched(void)
     const uint8_t st = s_pub.st;
     const bool owed = s_disarm_owed || s_n > 0u;
     taskEXIT_CRITICAL(&s_mux);
-    return snl_watched(st) || owed;
+    return snl_watched(st) || owed || panel_srv_test_watched();
 }
 
 bool panel_snode_armed(bool local)

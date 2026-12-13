@@ -2977,7 +2977,8 @@ every other write to the node.
 
 The panel's render watchdog watches a run from its ARM until the node
 reads SAFE after the end: a render loop still for 1000ms is a STOP of the
-bench's own, and the run ends with every OFF. A window without current
+bench's own, and the run ends with every OFF. A Dial lost during that
+time is an error with the STOP as well. A window without current
 samples on a channel starts its stall count again, as on the node.
 
 One late gap in 10s rides: the CSV names it in `gap (ms)` and the report

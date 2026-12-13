@@ -25,7 +25,6 @@
 #include "board_pins.h"
 #include "frame_watch.h"
 #include "panel_snode.h"
-#include "panel_srv.h"
 #include "gfx.h"
 #include "heartbeat.h"
 #include "outputs.h"
@@ -135,8 +134,8 @@ _Static_assert(FRAME_WATCH_MS == 1000u,
 
 /**
  * @brief The render loop, watched while the bench is ARMED, a servo node
- *        run asks or runs (panel_snode_watched()), a SERVO NODE > TEST run
- *        is past PREP (panel_srv_test_watched()), the supply's output is
+ *        run asks or runs or a SERVO NODE > TEST run is past PREP
+ *        (panel_snode_watched()), the supply's output is
  *        on, or the programming ports' own supply counts as live
  *        (s_psup_live) (frame_watch.h).
  *
@@ -159,8 +158,7 @@ static void render_watch(void)
     /* A servo node run steps on the `blec` task whatever the screen does:
      * it is watched as an ARMED bench is, and the STOP ends it. */
     if (frame_watch_step(&s_frame_watch, atomic_load(&s_render_progress),
-                         outputs_armed(&s_out) || panel_snode_watched()
-                             || panel_srv_test_watched(),
+                         outputs_armed(&s_out) || panel_snode_watched(),
                          atomic_load(&s_supply_live)
                              || atomic_load(&s_psup_live),
                          now_ms())) {
