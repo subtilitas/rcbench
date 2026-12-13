@@ -433,6 +433,11 @@ void srvn_screen_test_logger_busy(bool busy)
     ts.busy = busy;
 }
 
+bool srvn_screen_test_watched(void)
+{
+    return snt_watched(&ts.run);
+}
+
 bool srvn_screen_test_busy(void)
 {
     return snt_running(&ts.run) || snt_files_busy(&ts.run);

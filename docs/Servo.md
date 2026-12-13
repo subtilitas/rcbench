@@ -2975,6 +2975,11 @@ every other write to the node.
 | the rail not at the step 3000ms after its ON or a step's set point | yes: `SERVO NODE TEST: RAIL NOT AT THE STEP IN 3000ms` |
 | a late window gap, 2 periods plus 50ms (150ms at 20 windows a second, 250ms at 10) to under 300ms, a second time within 10s of the first | yes: `SERVO NODE TEST: A SECOND LATE WINDOW WITHIN 10s` |
 
+The panel's render watchdog watches a run from its ARM until the node
+reads SAFE after the end: a render loop still for 1000ms is a STOP of the
+bench's own, and the run ends with every OFF. A window without current
+samples on a channel starts its stall count again, as on the node.
+
 One late gap in 10s rides: the CSV names it in `gap (ms)` and the report
 counts it. Every error latches the panel's STOP: SAFE and every output off,
 the node's included. After the end, once the node reads SAFE, the run's

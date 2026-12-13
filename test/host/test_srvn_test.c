@@ -847,6 +847,56 @@ TEST_CASE(a_negative_current_is_no_stall_as_on_the_node)
     CHECK(run.fails[0] & SNT_F_STALL);
 }
 
+TEST_CASE(the_watchdog_watches_a_run_from_arm_until_idle)
+{
+    sim_init();
+    CHECK(!snt_watched(NULL));
+    CHECK(!snt_watched(&run));                 /* IDLE */
+    snt_cfg_t c = cfg_short();
+    CHECK_EQ(snt_start(&run, &c, &g.v, 0x01FFu, g.now), SNT_WHY_OK);
+    CHECK_EQ(run.st, (uint8_t)SNT_PREP);
+    CHECK(!snt_watched(&run));                 /* PREP switches nothing on */
+    for (int i = 0; i < 100 && run.st == (uint8_t)SNT_PREP; ++i) {
+        sim_run(50u);
+    }
+    CHECK_EQ(run.st, (uint8_t)SNT_ARM);
+    CHECK(snt_watched(&run));
+    for (int i = 0; i < 200 && run.st != (uint8_t)SNT_SETTLE; ++i) {
+        sim_run(50u);
+        CHECK(snt_watched(&run));
+    }
+    /* The end: watched until the node reads SAFE and the run is IDLE. */
+    g.safe_owed = false;
+    snt_abort(&run, SNT_END_USER, g.now);
+    CHECK_EQ(run.st, (uint8_t)SNT_END);
+    CHECK(snt_watched(&run));
+    sim_run(100u);
+    CHECK_EQ(run.st, (uint8_t)SNT_IDLE);
+    CHECK(!snt_watched(&run));
+}
+
+TEST_CASE(a_window_without_current_samples_starts_the_stall_row_again)
+{
+    sim_init();
+    snt_cfg_t c = cfg_short();
+    start_to_settle(&c);
+    g.stall_ma[0] = 2000;              /* at the threshold */
+    const unsigned need = run.stall_wins + SNT_STALL_EXTRA;
+    /* need - 1 windows, one without S1's samples, need - 1 again: no
+     * stop, as the node's count starts again on that window. */
+    sim_run((need - 1u) * 50u);
+    CHECK_EQ(run.stall_row[0], need - 1u);
+    g.v.w.win.have_i &= (uint16_t)~0x0001u;
+    sim_run(50u);
+    CHECK_EQ(run.stall_row[0], 0u);
+    g.v.w.win.have_i |= 0x0001u;
+    sim_run((need - 1u) * 50u);
+    CHECK(snt_running(&run));
+    CHECK_EQ(run.stall_row[0], need - 1u);
+    sim_run(50u);
+    CHECK_EQ(run.end, (uint8_t)SNT_END_STALL_P);
+}
+
 int main(void)
 {
     RUN(the_default_channels_have_a_switch_no_bec_and_no_throttle);
@@ -876,5 +926,7 @@ int main(void)
     RUN(a_step_cut_short_is_judged_on_its_sag);
     RUN(an_unwalked_brown_out_is_named_not_reached);
     RUN(a_negative_current_is_no_stall_as_on_the_node);
+    RUN(the_watchdog_watches_a_run_from_arm_until_idle);
+    RUN(a_window_without_current_samples_starts_the_stall_row_again);
     return test_summary("srvn_test");
 }

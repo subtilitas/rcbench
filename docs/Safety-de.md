@@ -16,7 +16,7 @@ verifiziert.
 | Stille-Watchdog des IOmcu, 200ms | der Link ist in einer der beiden Richtungen tot | gebaut und getestet |
 | Schleifen-Watchdog des IOmcu, 500ms | Core 0 des IOmcu bleibt in seiner Hauptschleife stehen: ein Fault, ein `panic()`, eine Schleife ohne Ende | gebaut; die Entscheidungen sind auf dem Host getestet (`test_loop_watch`, `test_reset_cause`) |
 | STOP-Kommando über den Link | ein bewusster Stopp, quittiert und gemeldet | geschrieben |
-| Watchdog der Render-Schleife, 1000ms | die Render-Schleife des Panels bleibt stehen, während der Prüfstand ARMED ist, ein Lauf von SERVO an einem Servomodul-Port anfragt oder läuft, der Ausgang des Netzteils an ist oder die 5V der Programmierports auf dem Carrier an sind | gebaut; die Entscheidung ist auf dem Host getestet (`test_frame_watch`) |
+| Watchdog der Render-Schleife, 1000ms | die Render-Schleife des Panels bleibt stehen, während der Prüfstand ARMED ist, ein Lauf von SERVO an einem Servomodul-Port anfragt oder läuft, ein Lauf von TEST auf SERVO NODE über PREP hinaus ist, der Ausgang des Netzteils an ist oder die 5V der Programmierports auf dem Carrier an sind | gebaut; die Entscheidung ist auf dem Host getestet (`test_frame_watch`) |
 
 Ein Druck auf STOP stoppt den Heartbeat, schaltet das eigene
 Ausgangsmodell des Panels auf SAFE und schreibt ARM = 0 auf die Control-Page.
@@ -110,7 +110,9 @@ letztes Kommando.
 Die Render-Schleife erhöht einen Zähler bei jedem Durchlauf. Die
 Control-Task liest ihn in jedem Durchlauf alle 5ms und in der Wartezeit
 jedes Link-Austauschs. Ist der Prüfstand ARMED, fragt ein Lauf von SERVO
-an einem Servomodul-Port an oder läuft er (`snl_watched()`), ist der
+an einem Servomodul-Port an oder läuft er (`snl_watched()`), ist ein
+Lauf von TEST auf SERVO NODE über PREP hinaus, von seinem ARM bis das
+Modul nach dem Ende SAFE liest (`snt_watched()`), ist der
 Ausgang des Netzteils an oder zählen auf dem rbmod-Carrier die 5V der
 Programmierports für die Sperren als an
 ([Die 5V der Programmierports auf dem Carrier](#die-5v-der-programmierports-auf-dem-carrier))

@@ -290,6 +290,14 @@ void srvn_screen_test_logger_busy(bool busy);
 bool srvn_screen_test_busy(void);
 
 /**
+ * @brief Frame task: whether a TEST run is past PREP (snt_watched()): the
+ *        node may be ARMED with its rail and ports on, so the render
+ *        watchdog watches it.
+ * @return true while it is.
+ */
+bool srvn_screen_test_watched(void);
+
+/**
  * @brief TEST's ends that are errors, counted: the panel acts on each new
  *        count as on an error (srvn_test.h).
  * @return The count.

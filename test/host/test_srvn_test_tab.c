@@ -371,6 +371,44 @@ TEST_CASE(the_table_keeps_the_runs_channels_after_the_node_is_gone)
     CHECK(srvn_part_rect(SRVN_P_T_ROW, 0).w > 0);
 }
 
+TEST_CASE(the_tab_hands_the_watchdog_a_run_past_prep)
+{
+    open_tab();
+    settings_set(SET_LOG_USER, 0.0f);
+    CHECK(!srvn_screen_test_watched());
+    hold_part(SRVN_P_T_RUN, 0, 0u);
+    CHECK(srvn_screen_test_busy());
+    CHECK(!srvn_screen_test_watched());          /* PREP */
+    const snt_io_t io = { io_ask, io_cmd, &g };
+    for (int i = 0; i < 100 && !srvn_screen_test_watched(); ++i) {
+        srvn_req_t r;
+        while (srvn_screen_take(&r)) {
+            io.ask(&g, (srvn_req_kind_t)r.kind, r.on, r.a, r.b);
+        }
+        g.now += 50u;
+        sim_state();
+        sim_window();
+        tab_view();
+        ui_router_tick(DT);
+    }
+    CHECK(srvn_screen_test_watched());
+    /* STOP TEST: watched until the node reads SAFE. */
+    tap_part(SRVN_P_T_RUN, 0);
+    CHECK(srvn_screen_test_watched());
+    for (int i = 0; i < 20 && srvn_screen_test_watched(); ++i) {
+        srvn_req_t r;
+        while (srvn_screen_take(&r)) {
+            io.ask(&g, (srvn_req_kind_t)r.kind, r.on, r.a, r.b);
+        }
+        g.now += 50u;
+        sim_state();
+        sim_window();
+        tab_view();
+        ui_router_tick(DT);
+    }
+    CHECK(!srvn_screen_test_watched());
+}
+
 int main(void)
 {
     RUN(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press);
@@ -379,5 +417,6 @@ int main(void)
     RUN(a_test_run_writes_no_rsrv_log_beside_it);
     RUN(a_run_without_files_takes_no_earlier_runs_file);
     RUN(the_table_keeps_the_runs_channels_after_the_node_is_gone);
+    RUN(the_tab_hands_the_watchdog_a_run_past_prep);
     return test_summary("srvn_test_tab");
 }

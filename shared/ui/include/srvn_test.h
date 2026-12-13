@@ -375,6 +375,15 @@ void snt_abort(snt_t *t, snt_end_t why, uint32_t now_ms);
 void snt_view(snt_t *t, const srv_view_t *v, uint32_t now_ms);
 
 /**
+ * @brief Whether the render watchdog watches the run: from ARM until it
+ *        is back to IDLE, END's wait for SAFE included, when the node may
+ *        be ARMED with its rail and ports on.  PREP switches nothing on.
+ * @param t The run; NULL is not watched.
+ * @return true while a stalled frame task must STOP the bench.
+ */
+bool snt_watched(const snt_t *t);
+
+/**
  * @brief Whether a run goes: PREP to BACK.
  * @param t The run; NULL is not.  @return true while it does.
  */

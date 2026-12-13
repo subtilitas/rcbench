@@ -676,7 +676,9 @@ static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
         const rcnode_srv_ch_t *c = &w->ch[k];
         const bool has_i = (w->have_i & (1u << k)) != 0u;
         const bool has_v = (w->have_v & (1u << k)) != 0u;
-        if (has_i) {
+        if (!has_i) {
+            t->stall_row[k] = 0u;   /* no samples: the row starts again, as on the node */
+        } else {
             total += c->mean_ma;
             /* The node's predicate: the signed mean at the threshold or
              * over (node_srv_stall.c); a negative reading is no stall. */
@@ -1027,6 +1029,11 @@ void snt_view(snt_t *t, const srv_view_t *v, uint32_t now_ms)
         send_cmd(t, now_ms);
     }
     after(t, v, now_ms);
+}
+
+bool snt_watched(const snt_t *t)
+{
+    return t != NULL && t->st >= (uint8_t)SNT_ARM && t->st <= (uint8_t)SNT_END;
 }
 
 bool snt_running(const snt_t *t)

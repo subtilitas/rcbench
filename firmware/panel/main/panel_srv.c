@@ -97,6 +97,9 @@ static atomic_bool   s_passed;   /**< a pass came since the start */
 static atomic_uint   s_errors;   /**< the controller's errors, published */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
 static atomic_uint   s_nt_errors; /**< SERVO NODE > TEST's errors, published */
+static atomic_bool   s_nt_watched; /**< a TEST run past PREP, published by
+                                        the frame task; a stalled frame task
+                                        leaves it standing */
 static unsigned      s_nt_seen;  /**< of them the alert named, control task's */
 static char          s_nt_alert[128]; /**< the alert's line, under s_mux */
 
@@ -380,6 +383,7 @@ void panel_srv_frame(bool armed)
     if (srvn_screen_take_cmd(m.ncmd) && xQueueSend(s_q, &m, 0) != pdTRUE) {
         ESP_LOGW(TAG, "queue full: TEST's command dropped");
     }
+    atomic_store(&s_nt_watched, srvn_screen_test_watched());
     /* TEST's errors, with the alert's line made here in the language
      * showing before the count moves. */
     const uint32_t nt = srvn_screen_test_errors();
@@ -400,6 +404,11 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq)
     atomic_store(&s_stop_seq, stop_seq);
     atomic_store(&s_pass_ms, now_ms());
     atomic_store(&s_passed, true);
+}
+
+bool panel_srv_test_watched(void)
+{
+    return atomic_load(&s_nt_watched);
 }
 
 uint32_t panel_srv_errors(void)

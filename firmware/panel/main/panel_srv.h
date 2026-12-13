@@ -92,6 +92,14 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq);
 uint32_t panel_srv_errors(void);
 
 /**
+ * @brief Control task: whether a SERVO NODE > TEST run is past PREP, as
+ *        the frame task last published it.  The render watchdog watches
+ *        the bench while it is: a frame task that stops leaves it true.
+ * @return true while it is.
+ */
+bool panel_srv_test_watched(void);
+
+/**
  * @brief `blec` task: the bytes of the node's long write, a SRV_TUN of the
  *        page tunnel (srv_tun.h).
  * @param a The BLEU_ACT_WRITE_EXT; a->h2 bytes are asked for.
