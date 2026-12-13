@@ -8270,7 +8270,7 @@ whatever the opening waits for. Step 2's card adds
 `Generic image on the rbmod carrier. The 2s hold installs rcbench-iomcu-rbmod.`
 in the warning colour, also with the same version on both sides. The
 hold and its gates are the update's. A hold completed on the generic
-image's offer just before the rbmod offer replaces it starts nothing: the
+image's offer shortly before the rbmod offer replaces it starts nothing: the
 rbmod image installs only from a hold completed on its own offer. A
 decline holds until the panel restarts, as for any offer.
 
