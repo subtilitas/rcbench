@@ -999,6 +999,11 @@ schaltet mit der Karte des Moduls scharf und schaltet Schiene und Ports.
 ihn aus und ein; das Modul behält die Wahl. Mit APP MODE aus liest ein
 ungebundenes Central nur und schaltet nur aus.
 
+Jeder Servo-Frame (RCNODE_T_SRV) trägt beides für den Link, auf dem er
+geht: Flag 0x0200 (`RCNODE_SF_BONDED`), solange das Modul den Link als
+gebunden zählt, Flag 0x0400 (`RCNODE_SF_APP_MODE`), solange APP MODE an
+ist.
+
 Was das Modul zeigt:
 
 | Wo | Gebundener Link | Link ohne Bond |

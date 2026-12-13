@@ -83,6 +83,14 @@ void node_srv_bsec_refuse(uint32_t now_ms);
 /** @brief FORGET ALL's 2s hold: every bond goes, the link ends. */
 void node_srv_bsec_forget(void);
 
+/**
+ * @brief The bond flags for the link the servo frame goes on.
+ * @param bonded   Receives whether the node counts the link as bonded;
+ *                 false with no link.
+ * @param app_mode Receives whether APP MODE is on.
+ */
+void node_srv_bsec_flags(bool *bonded, bool *app_mode);
+
 /** @brief APP MODE's 2s hold: on becomes off and off on, kept. */
 void node_srv_bsec_app_toggle(void);
 

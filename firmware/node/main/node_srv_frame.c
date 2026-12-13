@@ -215,6 +215,17 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
     out->events = events;
 }
 
+void node_srv_frame_bond(rcnode_srv_t *f, bool bonded, bool app_mode)
+{
+    if (f == NULL) {
+        return;
+    }
+    uint16_t g = (uint16_t)(f->flags & ~(RCNODE_SF_BONDED | RCNODE_SF_APP_MODE));
+    g |= bonded ? RCNODE_SF_BONDED : 0u;
+    g |= app_mode ? RCNODE_SF_APP_MODE : 0u;
+    f->flags = g;
+}
+
 void node_srv_ka_gap_take(node_srv_ka_gap_t *g, uint32_t ms)
 {
     if (g == NULL) {

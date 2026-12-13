@@ -937,6 +937,10 @@ node's card and switches the rail and ports. A 2s hold on the
 APP MODE button of the BOND screen switches it off and on; the node keeps
 it. With APP MODE off an unbonded central reads and switches off only.
 
+Every servo frame (RCNODE_T_SRV) carries both for the link it goes on:
+flag 0x0200 (`RCNODE_SF_BONDED`) while the node counts the link as bonded,
+flag 0x0400 (`RCNODE_SF_APP_MODE`) while APP MODE is on.
+
 What the node shows:
 
 | Where | Bonded link | Link without a bond |

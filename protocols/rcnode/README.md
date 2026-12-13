@@ -250,7 +250,9 @@ types only.
   the node's screen switches the rail on, `_KA_STOP` the last KEEPALIVE
   carried STOP, `_RAIL` POWER's RAIL reads 1, `_ACCEPTED` the link took
   an ARM held on the node, `_ACCEPT_ASK` (0x0080) the ACCEPT card waits,
-  `_THR_AGED` (0x0100) a THROTTLE aged out and its zero is latched), the IOmcu's board (3 or 4,
+  `_THR_AGED` (0x0100) a THROTTLE aged out and its zero is latched,
+  `_BONDED` (0x0200) the node counts this link as bonded, `_APP_MODE`
+  (0x0400) the node's APP MODE is on), the IOmcu's board (3 or 4,
   0 before IDENTITY) and protocol minor, its STATUS FAULTS, POWER's
   TRIPPED, FITTED and PORT_ON (bit k port k), the rail and the input in mV
   (board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV,
@@ -406,7 +408,11 @@ and refuses with ATT application error 0x80 (`RCNODE_ATT_BOND`), not
 
 A link is bonded when it is encrypted, authenticated (MITM-protected
 pairing), bonded and its key has 16 bytes. The panel sends the second and
-third classes only on such a link. The pairing and APP MODE are the node's
+third classes only on such a link. Every servo frame names both on the
+link it goes on: `RCNODE_SF_BONDED` (0x0200) is set while the node counts
+that link as bonded, `RCNODE_SF_APP_MODE` (0x0400) while APP MODE is on. A
+central reads from them which ops the node takes from it before it writes
+one. The pairing and APP MODE are the node's
 (`firmware/node/main/node_srv_bond.h`, `docs/Nodes-servo.md`).
 
 **Remote CALIBRATE.** AXIS, ARC, OWNLEN and CAL let a central do what the

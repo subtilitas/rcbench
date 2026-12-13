@@ -124,6 +124,16 @@ void node_srv_ka_gap_reset(node_srv_ka_gap_t *g);
 node_srv_pw_why_t node_srv_ble_on_why(node_srv_pw_why_t why, bool card);
 
 /**
+ * @brief The bond flags of RCNODE_T_SRV for the link the frame goes on:
+ *        RCNODE_SF_BONDED and RCNODE_SF_APP_MODE set or cleared, the
+ *        other flags kept.
+ * @param f        The frame; NULL does nothing.
+ * @param bonded   The node counts the link as bonded (nbd_bonded()).
+ * @param app_mode APP MODE is on.
+ */
+void node_srv_frame_bond(rcnode_srv_t *f, bool bonded, bool app_mode);
+
+/**
  * @brief The view as RCNODE_T_SRV_PW carries it.
  * @param v      The view; NULL gives a packet of zeros, state
  *               RCNODE_SPS_NONE.

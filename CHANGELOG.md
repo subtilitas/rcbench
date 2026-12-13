@@ -23,7 +23,9 @@ history is in git.
   NODE and every run on the node's outputs until the link is bonded, and
   asks the automatic ACCEPT of a screen that needs the tunnel once the
   bond stands. While the rail or a port is on, the BOND screen shows ALL
-  OFF in every pairing state; it acts on the press. Panel
+  OFF in every pairing state; it acts on the press. Every servo frame
+  names the link's bond and APP MODE: flags 0x0200 (`RCNODE_SF_BONDED`)
+  and 0x0400 (`RCNODE_SF_APP_MODE`). Panel
   and node need this release both: a node of it refuses an older panel's
   servo commands, sources and tunnel writes.
 - `docs/RemoteServo.md` and `docs/RemoteServo-de.md`: the servo node in

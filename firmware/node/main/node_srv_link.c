@@ -55,6 +55,7 @@
 #include "node.h"
 #include "node_srv.h"
 #include "node_srv_bind.h"
+#include "node_srv_bsec.h"
 #include "node_srv_frame.h"
 #include "node_srv_poll.h"
 #include "node_srv_pw.h"
@@ -215,6 +216,10 @@ static void frame_step(uint32_t now)
     f.hdr.seq = node_ble_stream_seq();
     f.hdr.t_node = (uint32_t)node_us();
     node_srv_frame_fill(&s_view, s_frame_ev, &f);
+    bool bonded = false;
+    bool app_mode = false;
+    node_srv_bsec_flags(&bonded, &app_mode);
+    node_srv_frame_bond(&f, bonded, app_mode);
     uint8_t b[RCNODE_SRV_LEN];
     if (rcnode_enc_srv(&f, b, sizeof b) == sizeof b) {
         node_ble_stream(b, sizeof b);

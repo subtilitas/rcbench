@@ -830,6 +830,8 @@ typedef struct {
 #define RCNODE_SF_ACCEPTED   0x0040u  /**< this link took an ARM or an ACCEPT held on the node, or the console's source stands */
 #define RCNODE_SF_ACCEPT_ASK 0x0080u  /**< the ACCEPT card waits for its 2s hold on the node's screen; arm reads SAFE */
 #define RCNODE_SF_THR_AGED   0x0100u  /**< a THROTTLE aged out at 150ms and was written as 0: later ones stay unwritten until one of 0 (rcnode_sub.h) */
+#define RCNODE_SF_BONDED     0x0200u  /**< the node counts the link this frame goes on as bonded: encrypted, authenticated, bonded, 16-byte key */
+#define RCNODE_SF_APP_MODE   0x0400u  /**< the node's APP MODE is on: an unbonded central may send RCNODE_BOND_APP ops */
 /** @} */
 
 /** @brief RCNODE_T_SRV events, each collected until the frame that carries

@@ -276,6 +276,13 @@ void node_srv_bsec_view(node_bond_view_t *out, uint32_t now_ms)
     out->app_mode = atomic_load(&s_app);
 }
 
+void node_srv_bsec_flags(bool *bonded, bool *app_mode)
+{
+    const uint16_t conn = nc_ble_conn();
+    *bonded = conn != BLE_HS_CONN_HANDLE_NONE && node_srv_bsec_bonded(conn);
+    *app_mode = atomic_load(&s_app);
+}
+
 void node_srv_bsec_pair(uint32_t now_ms)
 {
     taskENTER_CRITICAL(&s_mux);
