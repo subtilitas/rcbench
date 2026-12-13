@@ -378,7 +378,7 @@ packet; STATUS has its own seq.
 | 16-17 | ka_age_ms | ms from that SRV_KAT's arrival to this packet, 65535 at most |
 | 18-19, 20-21 | lost, glitch | PASS LOST and GLITCH, bit k input k |
 | 22-23, 24-25 | have_i, have_v | bit k: the window holds current samples, voltage samples |
-| 26-29 | src | 2 bits a channel, S1 at bits 0-1: OFF 0, PASS-THROUGH 1, BENCH 2; 0 without PASS |
+| 26-29 | src, clip | bits 0-17: 2 bits a channel, S1 at bits 0-1: OFF 0, PASS-THROUGH 1, BENCH 2; 0 without PASS. Bits 18-26: bit 18+k, S<k+1>'s window holds a current sample at an end of the meter's range (SENSE_WIN CLIP_HI or CLIP_LO), a sample the mean and highest mA leave out; set also without the have_i bit when every sample clipped |
 | 30 | op_seq | the channel writes that ended (SETMV, SOURCE, PEAKS, a refused or failed CMD, a change of SRV_THR's verdict), wrapping at 256 |
 | 31-33 | op, op_res, op_why | the last of them: its op; TAKEN 0, REFUSED 1, NACK 2, NO ANSWER 3; with REFUSED the reason below, with NACK the IOmcu's NACK code |
 | 34-123 | 9 channels, 10 bytes each, S1 first | mean mA (signed), highest mA (signed), mean mV, OUT µs, IN µs of the window; 0 without samples, a pulse 0 for none or lost |

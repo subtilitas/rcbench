@@ -3330,8 +3330,11 @@ names an output channel 0 to 7, so S9 has none. Every run on a node port
 reads the port's channel of the node's 50ms sense windows from
 RCNODE_T_SRV_WIN instead: mean and highest current and mean port voltage,
 stamped with the packet's arrival on the panel. The packet carries no
-lowest current and no lowest voltage; both read as the mean. Travel time
-is not judged on a node port.
+lowest current and no lowest voltage; both read as the mean. A current
+sample at an end of the INA3221's range is left out of the mean and the
+highest current, and the packet's clip bit for the port marks its window:
+LIMIT RUN and RUDDER AUTO end on it as on a clipped local sample, an
+error with every output off. Travel time is not judged on a node port.
 
 TEST's HOLD 2s: ARM + START on a node target starts SERVO NODE > TEST on
 that port alone ([TEST](#test)) with SERVO > TEST's steps, limits and HV
@@ -3346,7 +3349,7 @@ LIMIT RUN and RUDDER AUTO run their own steps on a node port:
 | Part | On a node port |
 | --- | --- |
 | meter | the port's windows; the meter's silence is the stream's 300ms, not the INA3221's 200ms |
-| pulse rate | the node slot's own OUTPUTS rate, which the report records; the local profile's rate does not reach the node |
+| pulse rate | the node slot's own OUTPUTS rate, which the report records and RUDDER AUTO's rate check on RANGE reads; the local profile's rate does not reach the node |
 | supply | the node's rail through the port's switch; no PD mini, PROG 5V or PORT PWM |
 | rail | 4.90 to 5.10V before START (`NODE S3: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB`): the programmer's sessions run at 5.00V, and the run switches neither the rail nor the port |
 | programmer | KST and HITEC D series through the page tunnel ([Programmers on a node port](#programmers-on-a-node-port)); the port's switch cycles the servo for each session |

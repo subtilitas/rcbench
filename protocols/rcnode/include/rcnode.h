@@ -1003,6 +1003,9 @@ typedef struct {
 /** @brief A CMD older than this when the node's turn comes is not written, ms. */
 #define RCNODE_CMD_STALE_MS 150u
 
+/** @brief The clip mask's first bit in RCNODE_T_SRV_WIN's 32-bit src word. */
+#define RCNODE_SRV_CLIP_SHIFT 18u
+
 /** @brief One channel of RCNODE_T_SRV_WIN, 10 bytes. */
 typedef struct {
     int16_t  mean_ma; /**< the window's mean current, mA; 0 without current samples */
@@ -1031,7 +1034,7 @@ typedef struct {
  * | 20-21   | glitch    |
  * | 22-23   | have_i    |
  * | 24-25   | have_v    |
- * | 26-29   | src       |
+ * | 26-29   | src in bits 0-17, clip in bits 18-26 |
  * | 30      | op_seq    |
  * | 31      | op        |
  * | 32      | op_res    |
@@ -1049,7 +1052,11 @@ typedef struct {
  * ka_ms, and the radio's share of it that less ka_age_ms.  lost and
  * glitch are PASS LOST and GLITCH.  have_i and have_v: bit k, channel k's
  * window holds current samples, voltage samples.  src: 2 bits a channel,
- * channel k at bits 2k and 2k+1, RCNODE_SSRC_*; 0 without PASS.  op_seq
+ * channel k at bits 2k and 2k+1, RCNODE_SSRC_*; 0 without PASS.  clip:
+ * bit k, channel k's window holds a current sample at an end of the
+ * meter's range (SENSE_WIN CLIP_HI or CLIP_LO), a sample its currents
+ * leave out; a window of clipped samples only has the bit without its
+ * have_i bit.  A node built before clip sends 0.  op_seq
  * counts the operations that ended (SETMV, SOURCE, PEAKS, CMD), wrapping
  * at 256; op, op_res and op_why describe the last (all 0 before the
  * first).  The encoder and the decoder refuse a state past
@@ -1071,6 +1078,7 @@ typedef struct {
     uint16_t        have_i;     /**< bit k: current samples */
     uint16_t        have_v;     /**< bit k: voltage samples */
     uint32_t        src;        /**< RCNODE_SSRC_* of channel k at bits 2k */
+    uint16_t        clip;       /**< bit k: a current sample at an end of the meter's range */
     uint8_t         op_seq;     /**< operations ended, wrapping */
     uint8_t         op;         /**< the last one's RCNODE_OP_SRV_* */
     uint8_t         op_res;     /**< RCNODE_SOR_* */

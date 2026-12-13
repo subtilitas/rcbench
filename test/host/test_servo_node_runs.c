@@ -78,6 +78,12 @@ static uint16_t prof_hz;
 /** @brief A window's highest current, mA, when not 0: else mean + 20mA. */
 static int16_t pkt_max;
 
+/** @brief S3's window holds a clipped current sample (clip bit 2). */
+static bool pkt_clip;
+
+/** @brief S3's window holds no current sample that is not clipped. */
+static bool pkt_no_i;
+
 /** @brief No snapshot read: a programmer session holds the tunnel. */
 static bool snap_frozen;
 
@@ -210,6 +216,14 @@ static void packet_at(uint32_t t, int16_t ma)
     w.ch[2].mean_ma = ma;
     w.ch[2].max_ma = pkt_max != 0 ? pkt_max : (int16_t)(ma + 20);
     w.ch[2].mean_mv = v.f.rail_mv;
+    if (pkt_clip) {
+        w.clip = 0x0004u;
+    }
+    if (pkt_no_i) {
+        w.have_i = (uint16_t)(w.have_i & ~0x0004u);
+        w.ch[2].mean_ma = 0;
+        w.ch[2].max_ma = 0;
+    }
     srvn_push(&v, &w, t);
     v.win_age_ms = 0u;
     push();
@@ -613,12 +627,17 @@ TEST_CASE(the_run_lines_name_each_node_port_its_channel_and_shunt)
 /* RUDDER AUTO on S3 with ANGLE SOURCE NODE, end to end: START's 2s hold,
  * the sequence, the node's card 3000ms, ARMED, the run; its report names
  * the node's port and channel; STOP RUN ends it with every output off. */
-/** @brief RUDDER AUTO on S3 with ANGLE SOURCE NODE started end to end:
- *         ZERO, START's 2s hold, the sequence, the node's card.
- *  @return whether the run goes. */
-static bool rauto_run_started(void)
+/** @brief RUDDER AUTO on S3 with ANGLE SOURCE NODE up to its START: the
+ *         angle source, ZERO at the surface's neutral, the packets. */
+static void rauto_ready_up(void)
 {
     screen_on(SERVO_FN_RAUTO, 5000u);
+    if (prof_hz != 0u) {
+        apply_profile(prof_type, prof_hz);  /* the local profile's rate */
+        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MIN_US] = 800u;
+        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MAX_US] = 2250u;
+        servo_node_drive_set_snap(&snap, now);
+    }
     kst_in_pwm();
     settings_set(SET_ANODE_EN, 1.0f);
     ang_view_t av;
@@ -641,6 +660,14 @@ static bool rauto_run_started(void)
     packet_at(now + 50u, 60);
     tap(98, SV_RUD_ZERO_Y);             /* ZERO at the surface's neutral */
     packet_at(now + 50u, 60);
+}
+
+/** @brief RUDDER AUTO on S3 with ANGLE SOURCE NODE started end to end:
+ *         ZERO, START's 2s hold, the sequence, the node's card.
+ *  @return whether the run goes. */
+static bool rauto_run_started(void)
+{
+    rauto_ready_up();
     CHECK(rauto_hold_blocked(NULL) == NULL);
     (void)posted(SERVO_CMD_NONE);
     ev(SV_RA_START_X, SV_RA_START_Y, TOUCH_EVENT_DOWN, 1);
@@ -731,6 +758,52 @@ TEST_CASE(an_engine_error_counts_and_stop_run_does_not)
         CHECK_EQ(servo_node_runs_errors(), errors);
         CHECK(all_off_queued());
         angle_feed = false;
+    }
+}
+
+/*
+ * A clipped current sample on the node port's meter: the IOmcu leaves it
+ * out of the currents and the stream carries the clip bit.  Each engine
+ * takes it as its clipped-sample abort, an error with every output off.
+ * Case 0: three samples that are not clipped and one clipped high (the
+ * window has its currents and the bit); case 1: one clipped low alone (the
+ * bit without have_i).  Windows without the bit run on.
+ */
+TEST_CASE(a_clipped_sample_on_the_node_meter_ends_the_run_as_an_error)
+{
+    for (int fn = 0; fn < 2; ++fn) {
+        for (int c = 0; c < 2; ++c) {
+            const bool up = fn == 0 ? limit_run_started()
+                                    : rauto_run_started();
+            if (!up) {
+                T_FAIL("run %d case %d did not start", fn, c);
+                continue;
+            }
+            for (int i = 0; i < 4; ++i) {
+                packet_at(now + 50u, 200);
+            }
+            CHECK(fn == 0 ? servo_screen_limit_running()
+                          : servo_screen_rauto_running());
+            const uint32_t errors = servo_node_runs_errors();
+            pkt_clip = true;
+            pkt_no_i = c == 1;
+            packet_at(now + 50u, 200);
+            pkt_clip = false;
+            pkt_no_i = false;
+            packet_at(now + 50u, 200);
+            CHECK(!servo_screen_limit_running());
+            CHECK(!servo_screen_rauto_running());
+            CHECK_EQ(servo_node_runs_errors(), errors + 1u);
+            char line[128];
+            CHECK(has(servo_node_runs_alert(line, sizeof(line)),
+                      "SERVO NODE RUN ENDED: "));
+            /* LIMIT RUN names the meter's end; RUDDER AUTO takes a
+             * clipped sample as one past its 3.0A ceiling. */
+            CHECK(has(line, fn == 0 ? "INA3221 at the end of its range"
+                                    : "3.0A"));
+            CHECK(all_off_queued());
+            angle_feed = false;
+        }
     }
 }
 
@@ -982,6 +1055,32 @@ TEST_CASE(a_node_run_records_the_node_slots_rate)
     CHECK_EQ(nr_rate_hz(333u), 333u);
 }
 
+/* RUDDER AUTO's frame-rate check on a node port reads the node slot's
+ * OUTPUTS rate, not the local profile's: STANDARD PWM at 333Hz leaves no
+ * 1000us pause after the margin's pulses past 2000us, yet a 50Hz slot
+ * under it is READY; the slot at that 333Hz is refused on the RANGE row. */
+TEST_CASE(rudder_autos_rate_check_reads_the_node_slots_rate)
+{
+    prof_type = 0;                      /* STANDARD PWM, 333Hz */
+    prof_hz = 333u;
+    rauto_ready_up();
+    prof_type = 0;
+    prof_hz = 0u;
+    CHECK_EQ(servo_screen_frame_hz(), 333u);
+    CHECK_EQ(nr_rate_hz(333u), 50u);
+    const char *why = rauto_hold_blocked(NULL);
+    CHECK(why == NULL);
+    snap.out[2u * LINK_OS_STRIDE + LINK_OS_RATE_HZ] = 333u;
+    servo_node_drive_set_snap(&snap, now);
+    rauto_row_t row = RAR_COUNT;
+    why = rauto_hold_blocked(&row);
+    CHECK(has(why, "MARGIN NEEDS"));
+    CHECK_EQ(row, RAR_RANGE);
+    snap.out[2u * LINK_OS_STRIDE + LINK_OS_RATE_HZ] = 50u;
+    servo_node_drive_set_snap(&snap, now);
+    angle_feed = false;
+}
+
 TEST_CASE(the_run_off_on_a_node_port_is_safe_port_and_rail)
 {
     screen_on(SERVO_FN_LIMRUN, 5000u);
@@ -1000,6 +1099,7 @@ int main(void)
     RUN(a_node_limit_run_reads_the_ports_windows_and_a_second_late_gap_ends_it);
     RUN(a_node_rudder_auto_starts_through_its_hold_and_sequence);
     RUN(an_engine_error_counts_and_stop_run_does_not);
+    RUN(a_clipped_sample_on_the_node_meter_ends_the_run_as_an_error);
     RUN(a_session_cut_ends_a_node_limit_run_every_output_off);
     RUN(a_node_runs_connect_checks_the_node_rail_not_the_local_input);
     RUN(the_channels_range_must_hold_the_runs_pulses);
@@ -1007,6 +1107,7 @@ int main(void)
     RUN(a_failed_node_sequence_switches_the_node_off_not_the_local_supplies);
     RUN(the_runs_channel_stands_through_an_expired_snapshot);
     RUN(a_node_run_records_the_node_slots_rate);
+    RUN(rudder_autos_rate_check_reads_the_node_slots_rate);
     RUN(the_run_off_on_a_node_port_is_safe_port_and_rail);
     RUN(the_run_lines_name_each_node_port_its_channel_and_shunt);
     return test_summary("servo_node_runs");

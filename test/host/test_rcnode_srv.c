@@ -496,6 +496,33 @@ TEST_CASE(the_window_packet_is_124_bytes_and_refuses_what_it_cannot_hold)
     CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
 }
 
+TEST_CASE(the_clip_mask_rides_above_the_sources_and_comes_back)
+{
+    uint8_t b[RCNODE_SRV_WIN_LEN];
+    rcnode_srv_win_t w = win();
+    w.clip = 0x0101u;          /* S1 and S9 */
+    CHECK_EQ(rcnode_enc_srv_win(&w, b, sizeof b), 124u);
+    /* Bits 18 and 26 of the src word: byte 28 bit 2, byte 29 bit 2. */
+    CHECK_EQ(b[28] & 0x04u, 0x04u);
+    CHECK_EQ(b[29] & 0x04u, 0x04u);
+    rcnode_pkt_t p;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+    CHECK_EQ(p.u.srv_win.clip, 0x0101u);
+    CHECK_EQ(p.u.srv_win.src, w.src);
+    /* A clip bit past S9 is refused both ways. */
+    w.clip = 0x0200u;
+    CHECK_EQ(rcnode_enc_srv_win(&w, b, sizeof b), 0u);
+    w = win();
+    CHECK_EQ(rcnode_enc_srv_win(&w, b, sizeof b), 124u);
+    b[29] |= 0x08u;            /* bit 27: a tenth channel's clip */
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
+    /* A node built before the mask sends 0 there. */
+    w = win();
+    CHECK_EQ(rcnode_enc_srv_win(&w, b, sizeof b), 124u);
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+    CHECK_EQ(p.u.srv_win.clip, 0u);
+}
+
 TEST_CASE(a_pass_packet_has_its_bytes_and_comes_back)
 {
     rcnode_srv_pass_t q;
@@ -648,6 +675,7 @@ int main(void)
 {
     RUN(a_window_packet_has_its_bytes_and_comes_back);
     RUN(the_window_packet_is_124_bytes_and_refuses_what_it_cannot_hold);
+    RUN(the_clip_mask_rides_above_the_sources_and_comes_back);
     RUN(a_pass_packet_has_its_bytes_and_comes_back);
     RUN(the_channel_writes_have_their_lengths_and_ranges);
     RUN(the_channel_writes_are_the_servo_roles_alone);

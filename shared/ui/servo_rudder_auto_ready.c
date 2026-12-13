@@ -194,9 +194,10 @@ static const char *check(int k)
         }
         /* And the frame rate leaves the profile's pause after the longest
          * of those pulses (max_rate_for(), the rule apply_profile()
-         * clamps by): the rate is not changed under the run. */
+         * clamps by): the rate is not changed under the run.  On a node
+         * port the rate is the node slot's (nr_rate_hz()). */
         const uint16_t top = max_rate_for(s.type, us[1]);
-        if (s.frame_hz > top) {
+        if (nr_rate_hz(s.frame_hz) > top) {
             s_rate.hz = top;
             snprintf(s_rate.why, sizeof(s_rate.why), TR(RA_RATE),
                      (unsigned)top);

@@ -257,10 +257,14 @@ size_t snr_windows(snr_t *r, const snr_in_t *in, uint32_t now_ms,
         if (out == NULL || n >= max) {
             continue;
         }
+        /* A clipped sample is not in the currents: the window carries it
+         * as the engines' clipped, also without a sample that is not. */
+        const bool clip = (w->clip & (1u << k)) != 0u;
         servo_test_win_t *o = &out[n++];
         memset(o, 0, sizeof(*o));
         o->number   = w->swin;
-        o->current  = cur;
+        o->current  = cur || clip;
+        o->clipped  = clip ? 1u : 0u;
         o->voltage  = (w->have_v & (1u << k)) != 0u;
         o->mean_ma  = cur ? ch->mean_ma : 0;
         o->max_ma   = cur ? ch->max_ma : 0;

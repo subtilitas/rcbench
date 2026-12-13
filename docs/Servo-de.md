@@ -3550,7 +3550,11 @@ stattdessen den Kanal des Ports aus den 50ms-Messfenstern des Moduls in
 RCNODE_T_SRV_WIN: mittleren und höchsten Strom und mittlere
 Portspannung, gestempelt mit der Ankunft des Pakets am Panel. Das Paket
 trägt keinen niedrigsten Strom und keine niedrigste Spannung; beide
-lesen als Mittelwert. Die Stellzeit wird an einem Modulport nicht
+lesen als Mittelwert. Ein Stromwert am Ende des Messbereichs des
+INA3221 fehlt im mittleren und höchsten Strom, und das Clip-Bit des
+Pakets für den Port markiert sein Fenster: LIMIT RUN und RUDDER AUTO
+enden daran wie an einem lokalen Wert am Bereichsende, ein Fehler mit
+allen Ausgängen aus. Die Stellzeit wird an einem Modulport nicht
 bewertet.
 
 HOLD 2s: ARM + START von TEST bei einem Modulziel startet SERVO NODE >
@@ -3567,7 +3571,7 @@ Schritten:
 | Teil | An einem Modulport |
 | --- | --- |
 | Messung | die Fenster des Ports; die Stille der Messung ist die 300ms des Kanalstroms, nicht die 200ms des INA3221 |
-| Pulsrate | die eigene OUTPUTS-Rate des Modulslots, die der Bericht festhält; die Rate des lokalen Profils erreicht das Modul nicht |
+| Pulsrate | die eigene OUTPUTS-Rate des Modulslots, die der Bericht festhält und die Ratenprüfung von RUDDER AUTO auf RANGE liest; die Rate des lokalen Profils erreicht das Modul nicht |
 | Versorgung | die Schiene des Moduls über den Schalter des Ports; kein PD mini, kein PROG 5V, kein PORT PWM |
 | Schiene | 4.90 bis 5.10V vor START (`MODUL S3: MODULSCHIENE AUF 5.00V STELLEN, POWER-TAB VON SERVOMODUL`): die Sitzungen des Programmierers laufen mit 5.00V, und der Lauf schaltet weder Schiene noch Port |
 | Programmierer | KST und HITEC D-Serie über den Seitentunnel ([Programmierer an einem Modulport](#programmierer-an-einem-modulport)); der Schalter des Ports schaltet das Servo für jede Sitzung aus und ein |

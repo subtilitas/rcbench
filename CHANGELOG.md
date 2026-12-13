@@ -32,7 +32,12 @@ history is in git.
   needs the node channel's CHAN_CFG range to hold the run's pulses and
   names both ranges when it does not; a pulse past it ends the run. A
   sequence that fails before the run switches the node's SAFE, port and
-  rail off, not the local supplies.
+  rail off, not the local supplies. A clipped current sample on the
+  port's meter ends the run as an error, as a clipped local sample does:
+  `RCNODE_T_SRV_WIN` carries a clip bit a channel in bits 18 to 26 of its
+  source word (node firmware; a panel built before it refuses a packet
+  that sets one). RUDDER AUTO's rate check on RANGE reads the node slot's
+  OUTPUTS rate, not the local profile's.
 - SERVO's TEST on a servo node port: its HOLD 2s: ARM + START starts
   SERVO NODE > TEST on that port alone with SERVO > TEST's steps and
   limits and opens it on its TEST tab.

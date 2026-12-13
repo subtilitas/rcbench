@@ -402,7 +402,7 @@ eigenes seq.
 | 16-17 | ka_age_ms | ms von der Ankunft dieses SRV_KAT bis zu diesem Paket, höchstens 65535 |
 | 18-19, 20-21 | lost, glitch | PASS LOST und GLITCH, Bit k Eingang k |
 | 22-23, 24-25 | have_i, have_v | Bit k: das Fenster hat Strom-, Spannungswerte |
-| 26-29 | src | 2 Bit je Kanal, S1 in Bit 0-1: OFF 0, PASS-THROUGH 1, BENCH 2; 0 ohne PASS |
+| 26-29 | src, clip | Bit 0-17: 2 Bit je Kanal, S1 in Bit 0-1: OFF 0, PASS-THROUGH 1, BENCH 2; 0 ohne PASS. Bit 18-26: Bit 18+k, das Fenster von S<k+1> hat einen Stromwert am Ende des Messbereichs (SENSE_WIN CLIP_HI oder CLIP_LO), einen Wert, den mittlere und höchste mA auslassen; gesetzt auch ohne das have_i-Bit, wenn jeder Wert am Ende lag |
 | 30 | op_seq | die beendeten Kanal-Writes (SETMV, SOURCE, PEAKS, ein abgelehntes oder gescheitertes CMD, ein Wechsel des Urteils über SRV_THR), läuft bei 256 über |
 | 31-33 | op, op_res, op_why | der letzte davon: seine Op; TAKEN 0, REFUSED 1, NACK 2, NO ANSWER 3; bei REFUSED der Grund unten, bei NACK der NACK-Code des IOmcu |
 | 34-123 | 9 Kanäle zu 10 Bytes, S1 zuerst | mittlere mA (mit Vorzeichen), höchste mA (mit Vorzeichen), mittlere mV, OUT µs, IN µs des Fensters; 0 ohne Werte, ein Puls 0 für keinen oder verloren |
