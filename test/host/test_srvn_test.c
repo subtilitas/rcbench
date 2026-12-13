@@ -974,6 +974,48 @@ TEST_CASE(brown_out_back_starts_from_the_level_at_its_voltage)
     CHECK_EQ(run.bo_mv[0], 5000u);
 }
 
+TEST_CASE(a_zero_volt_window_stays_the_lowest_reading)
+{
+    sim_init();
+    snt_cfg_t c = cfg_short();
+    c.chans = 0x0001u;
+    start_to_settle(&c);
+    sim_run(100u);
+    CHECK(run.steps[0].c[0].low_ok);
+    CHECK_EQ(run.steps[0].c[0].low_mv, 4800u);
+    /* A window of 0mV on S1 (its port collapsed), then 4.80V again. */
+    g.drop_mv = 4800u;
+    sim_run(50u);
+    CHECK(run.steps[0].c[0].low_ok);
+    CHECK_EQ(run.steps[0].c[0].low_mv, 0u);
+    g.drop_mv = 0u;
+    sim_run(100u);
+    CHECK_EQ(run.steps[0].c[0].low_mv, 0u);   /* not replaced by 4.80V */
+    /* The step's sag is the whole step: 4.80V, past the 0.50V limit. */
+    snt_abort(&run, SNT_END_USER, g.now);
+    CHECK_EQ(run.steps[0].sag_mv, 4800u);
+    CHECK(run.sag_fail);
+    char line[SNT_LINE_MAX];
+    bool zero = false;
+    for (unsigned i = 0u; snt_report_line(&run, i, line, sizeof(line)); ++i) {
+        zero = zero || (strncmp(line, "  S1:", 5) == 0 && strstr(line, "lowest 0.00V") != NULL);
+    }
+    CHECK(zero);
+    /* A cell without a voltage reading reads "--". */
+    sim_init();
+    g.v.w.win.have_v = 0u;
+    start_to_settle(&c);
+    sim_run(100u);
+    CHECK(!run.steps[0].c[0].low_ok);
+    snt_abort(&run, SNT_END_USER, g.now);
+    bool none = false;
+    for (unsigned i = 0u; snt_report_line(&run, i, line, sizeof(line)); ++i) {
+        none = none || (strncmp(line, "  S1:", 5) == 0 && strstr(line, "lowest --") != NULL);
+    }
+    CHECK(none);
+    CHECK_EQ(run.steps[0].sag_mv, 0u);
+}
+
 int main(void)
 {
     RUN(the_default_channels_have_a_switch_no_bec_and_no_throttle);
@@ -1008,5 +1050,6 @@ int main(void)
     RUN(a_lost_packet_breaks_every_stall_row);
     RUN(a_window_stamped_before_power_writes_no_row);
     RUN(brown_out_back_starts_from_the_level_at_its_voltage);
+    RUN(a_zero_volt_window_stays_the_lowest_reading);
     return test_summary("srvn_test");
 }

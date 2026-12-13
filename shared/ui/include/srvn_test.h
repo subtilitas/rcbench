@@ -201,11 +201,12 @@ typedef struct {
     int32_t  idle_ma;   /**< idle mean, mA */
     int32_t  hold_ma;   /**< holding mean, mA */
     int32_t  peak_ma;   /**< highest window maximum, mA */
-    uint16_t low_mv;    /**< lowest window mean voltage, mV; 0 none */
+    uint16_t low_mv;    /**< lowest window mean voltage, mV; valid with low_ok */
     uint8_t  moves;     /**< counted moves */
     uint8_t  seen;      /**< of them with movement */
     bool     idle_ok;   /**< idle_ma holds a mean */
     bool     hold_ok;   /**< hold_ma holds a mean */
+    bool     low_ok;    /**< low_mv holds a reading, 0mV included */
 } snt_cell_t;
 
 /** @brief One step's figures. */

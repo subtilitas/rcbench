@@ -338,7 +338,7 @@ static void cell_texts(const snt_cell_t *cell, char out[5][16])
     if (cell->peak_ma != 0) {
         (void)srvn_fmt_a(cell->peak_ma, out[2], 16);
     }
-    if (cell->low_mv != 0u) {
+    if (cell->low_ok) {
         (void)srvn_fmt_v(cell->low_mv, out[3], 16);
     }
     if (cell->moves != 0u) {

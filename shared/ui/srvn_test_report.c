@@ -341,9 +341,11 @@ static bool step_lines(const snt_t *t, const snt_step_t *s, walk_t *w)
         char h[16];
         char p[16];
         char l[16];
+        /* 0mV is a reading: low_ok, not the value, says none. */
+        const char *low = c->low_ok ? srvn_fmt_v(c->low_mv, l, sizeof(l)) : volts(0u, l, sizeof(l));
         if (line(w, TR(SNT_REP_CELL), k + 1u, amps(c->idle_ok, c->idle_ma, i, sizeof(i)),
                  amps(c->hold_ok, c->hold_ma, h, sizeof(h)),
-                 amps(true, c->peak_ma, p, sizeof(p)), volts(c->low_mv, l, sizeof(l)),
+                 amps(true, c->peak_ma, p, sizeof(p)), low,
                  (unsigned)c->seen, (unsigned)c->moves)) {
             return true;
         }

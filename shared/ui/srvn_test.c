@@ -320,13 +320,15 @@ snt_why_t snt_start(snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
 static void step_sag(const snt_t *t, snt_step_t *s)
 {
     uint16_t low = 0u;
+    bool any = false;
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-        const uint16_t mv = s->c[k].low_mv;
-        if ((t->cfg.chans & (1u << k)) != 0u && mv != 0u && (low == 0u || mv < low)) {
-            low = mv;
+        const snt_cell_t *c = &s->c[k];
+        if ((t->cfg.chans & (1u << k)) != 0u && c->low_ok && (!any || c->low_mv < low)) {
+            low = c->low_mv;
+            any = true;
         }
     }
-    s->sag_mv = (low != 0u && low < s->mv) ? (uint16_t)(s->mv - low) : 0u;
+    s->sag_mv = (any && low < s->mv) ? (uint16_t)(s->mv - low) : 0u;
 }
 
 /**
@@ -705,8 +707,10 @@ static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
             if (has_i && c->max_ma > cell->peak_ma) {
                 cell->peak_ma = c->max_ma;
             }
-            if (has_v && (cell->low_mv == 0u || c->mean_mv < cell->low_mv)) {
+            /* 0mV is a reading too: low_ok, not the value, says none. */
+            if (has_v && (!cell->low_ok || c->mean_mv < cell->low_mv)) {
                 cell->low_mv = c->mean_mv;
+                cell->low_ok = true;
             }
         }
         const float a = (float)c->mean_ma / 1000.0f;
