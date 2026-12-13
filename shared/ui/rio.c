@@ -375,6 +375,7 @@ static void snap_step(rio_t *r, uint32_t now_ms)
     if (r->step == STEP_END) {
         s->complete = true;
         s->at_ms = now_ms;
+        s->from_ms = r->pass_ms;
         s->status = SRV_TUN_DONE;
         r->step = STEP_NONE;
     }
@@ -438,6 +439,11 @@ const link_port_t *rio_port(const rio_t *r)
 uint8_t rio_last(const rio_t *r)
 {
     return r != NULL ? r->last : (uint8_t)SRV_TUN_NOT_SENT;
+}
+
+bool rio_held(const rio_t *r)
+{
+    return r != NULL && r->held;
 }
 
 uint32_t rio_errors(const rio_t *r)

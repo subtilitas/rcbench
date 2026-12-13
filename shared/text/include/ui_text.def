@@ -1273,6 +1273,41 @@ UI_TEXT(OUT_HOLD_UNBIND, 56,
     "HOLD 2s TO CLEAR ALL PIN ASSIGNMENTS",
     "2s HALTEN ZUM LÖSCHEN ALLER PIN-ZUORDNUNGEN")
 
+/* OUTPUTS with two boards (outputs_node.h): the board switch's segments,
+ * 14 cells of 10 x 20 each, and their counts, 14 cells of 8 x 16; the
+ * node view's lines under the protocol, two lines of 30 cells; the word
+ * of a write on its way, as OUT_WRITTEN. */
+UI_TEXT(OUT_SW_BENCH, 14,
+    "BENCH IOMCU",
+    "BENCH-IOMCU")
+UI_TEXT(OUT_SW_NODE, 14,
+    "SERVO NODE",
+    "SERVOMODUL")
+UI_TEXT(OUT_SW_COUNT, 14,
+    "%u OF %u PINS",
+    "%u VON %u PINS")
+UI_TEXT(OUT_NODE_BOARD, 60,
+    "BOARD 4 NODES ONLY: THIS NODE IS BOARD %u",
+    "NUR MODULE MIT PLATINE 4: DIESES HAT PLATINE %u")
+UI_TEXT(OUT_NODE_ARMED, 60,
+    "SERVO NODE ARMED: SWITCH IT TO SAFE TO BIND",
+    "SERVOMODUL ARMED: ERST SAFE, DANN ZUORDNEN")
+UI_TEXT(OUT_NODE_SESSION, 60,
+    "A PROGRAMMER SESSION HOLDS THE SERVO NODE",
+    "EINE PROGRAMMIER-SITZUNG BELEGT DAS SERVOMODUL")
+UI_TEXT(OUT_NODE_WAIT, 60,
+    "WAIT: THE LAST WRITE IS ON ITS WAY",
+    "WARTE: DER LETZTE SCHREIBVORGANG LÄUFT")
+UI_TEXT(OUT_NODE_HELD, 60,
+    "S%u IS %s'S: PICK %s TO UNTICK IT",
+    "S%u: %s. WÄHLE %s ZUM ABWÄHLEN")
+UI_TEXT(OUT_NODE_NOT_SENT, 60,
+    "NOT SENT: THE PANEL TOOK NO WRITE",
+    "NICHT GESENDET: DAS PANEL NAHM KEINEN AUFTRAG")
+UI_TEXT(OUT_NODE_WRITING, 30,
+    "WRITING",
+    "SCHREIBT")
+
 /* The screen guide's pages of OUTPUTS (help_outputs.c): the titles, the names of
  * marks the screen draws no label for, and what each mark does. */
 UI_TEXT(HG_OUT_TITLE_PINS, 0,
@@ -12336,6 +12371,84 @@ UI_TEXT(PREF_NOT_BOARD, 94,
 UI_TEXT(PREF_NOT_HERE, 94,
     "%s: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE",
     "%s: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL")
+
+/* The servo programmers on a servo node port (prog_node.c): why CONNECT
+ * is refused, each with the port's compact name, and the ask before a
+ * session at another voltage switches the node's other ports off. */
+UI_TEXT(PNP_WHY_TUNNEL, 94,
+    "%s: NO PAGE TUNNEL TO THE SERVO NODE",
+    "%s: KEIN SEITENTUNNEL ZUM SERVOMODUL")
+UI_TEXT(PNP_WHY_SNAP, 94,
+    "%s: THE NODE'S IOMCU IS NOT READ YET",
+    "%s: DER IOMCU DES MODULS IST NOCH NICHT GELESEN")
+UI_TEXT(PNP_WHY_NO_PORT, 94,
+    "%s: NO PROGRAMMING PORT OF THE NODE ON THIS PIN",
+    "%s: KEIN PROGRAMMIERPORT DES MODULS AUF DIESEM PIN")
+UI_TEXT(PNP_WHY_DSHOT, 94,
+    "%s: ITS PROGRAMMING PORT IS A DSHOT THROTTLE",
+    "%s: SEIN PROGRAMMIERPORT IST EIN DSHOT-GAS")
+UI_TEXT(PNP_WHY_ARMED, 94,
+    "%s: THE BENCH IS ARMED, DISARM FIRST",
+    "%s: DIE BANK IST ARMED, ERST DISARM")
+UI_TEXT(PNP_WHY_NODE_ARMED, 94,
+    "%s: THE SERVO NODE IS NOT SAFE",
+    "%s: DAS SERVOMODUL IST NICHT SAFE")
+UI_TEXT(PNP_WHY_BEC, 94,
+    "%s: A BEC FEEDS THIS PORT",
+    "%s: EIN BEC SPEIST DIESEN PORT")
+UI_TEXT(PNP_WHY_STOPPED, 94,
+    "%s: STOP LATCHED",
+    "%s: STOP GESETZT")
+UI_TEXT(PNP_WHY_OTHER, 94,
+    "%s: THE OTHER PROGRAMMER HOLDS A NODE PORT",
+    "%s: DER ANDERE PROGRAMMIERER HÄLT EINEN MODULPORT")
+UI_TEXT(PNP_WHY_CLASSIC, 94,
+    "%s: CLASSIC HITEC ON THE PANEL'S OWN PORTS ONLY, D SERIES HERE",
+    "%s: KLASSISCHE HITEC NUR AN DEN PORTS DES PANELS, D-SERIE HIER")
+UI_TEXT(PNP_RAIL, 14,
+    "NODE RAIL",
+    "MODULSCHIENE")
+UI_TEXT(PNP_RAIL_V, 27,
+    "NODE RAIL  %u.%02uV",
+    "MODULSCHIENE  %u.%02uV")
+UI_TEXT(PNP_ASK_TITLE, 27,
+    "NODE PORTS GO OFF",
+    "MODULPORTS GEHEN AUS")
+UI_TEXT(PNP_ASK, 94,
+    "%s AT %u.%02uV SWITCHES %s OFF",
+    "%s MIT %u.%02uV SCHALTET %s AUS")
+UI_TEXT(PNP_ASK_SET, 94,
+    "The node's rail is set to %u.%02uV for the other ports.",
+    "Die Modulschiene steht für die anderen Ports auf %u.%02uV.")
+UI_TEXT(PNP_ASK_UNSET, 94,
+    "The rail's set point is not read: they may go off.",
+    "Der Sollwert der Schiene ist nicht gelesen: sie können ausgehen.")
+UI_TEXT(PNP_ASK_STAY, 94,
+    "They stay off until the session ends.",
+    "Sie bleiben aus, bis die Sitzung endet.")
+UI_TEXT(PNP_HOLD_CONNECT, 30,
+    "HOLD 2s: CONNECT",
+    "2s HALTEN: VERBINDEN")
+
+/* MOTOR & ESC > PROGRAM's ESC wire and YGE pages on a servo node port
+ * (esc_wire_node.c, panel_esc.c, panel_yge.c): why CONNECT is refused
+ * beside the PNP_WHY_ lines, and the alert of a node pin that did not
+ * come back. */
+UI_TEXT(EWN_WHY_NO_ESC, 94,
+    "%s: NO THROTTLE OUTPUT OF THE NODE ON THIS PIN",
+    "%s: KEIN GAS-AUSGANG DES MODULS AUF DIESEM PIN")
+UI_TEXT(EWN_WHY_OTHER, 94,
+    "%s: ANOTHER PROGRAMMER HOLDS A NODE PORT",
+    "%s: EIN ANDERER PROGRAMMIERER HÄLT EINEN MODULPORT")
+UI_TEXT(EWN_ASK_REFUSED, 94,
+    "%s. SWITCH THEM OFF FIRST, OR USE BY HAND",
+    "%s. SCHALTE SIE ERST AUS, ODER NIMM BY HAND")
+UI_TEXT(ALERT_ESC_NOT_BACK_NODE, 94,
+    "ESC wire: NODE S%u did not take its pin back. ARM stays refused; CLOSE tries again.",
+    "ESC-Leitung: MODUL S%u nahm den Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
+UI_TEXT(ALERT_YGE_NOT_BACK_NODE, 94,
+    "YGE ESC: NODE S%u did not take its pin back. ARM stays refused; CLOSE tries again.",
+    "YGE-ESC: MODUL S%u nahm den Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
 
 /* The series of the programmer for servos by Hitec, in hitec_family_t's
  * order. */

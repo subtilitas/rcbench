@@ -57,6 +57,9 @@ extern "C" {
 #define ESC_PROG_MIN_MA 50u
 /** @brief The highest limit SUPPLY takes, mA. */
 #define ESC_PROG_MAX_MA 3000u
+/** @brief An OPEN's target on the servo node's port S<k>: this bit and k,
+ *         1 to 9 (rio_esc.h).  No LINK_EW_W_TARGET value carries it. */
+#define ESC_PROG_TARGET_NODE 0x8000u
 
 /** @brief What a command asks the link. */
 typedef enum {

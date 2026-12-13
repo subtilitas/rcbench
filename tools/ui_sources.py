@@ -215,6 +215,9 @@ SOURCES = [
     "shared/ui/esc_stick_draw_run.c",
     "shared/ui/esc_stick_guide.c",
     "shared/ui/outputs_screen.c",
+    "shared/ui/outputs_grid_draw.c",
+    "shared/ui/outputs_node.c",
+    "shared/ui/outputs_node_draw.c",
     "shared/ui/outputs_view.c",
     "shared/ui/outputs_port.c",
     "shared/ui/outputs_port_entry.c",
@@ -302,6 +305,9 @@ SOURCES = [
     "shared/ui/srv_win.c",
     "shared/ui/srv_tun.c",
     "shared/ui/rio.c",
+    "shared/ui/rio_bind.c",
+    "shared/ui/prog_node.c",
+    "shared/ui/esc_wire_node.c",
     "shared/ui/srvn_req.c",
     "shared/ui/srvn_model.c",
     "shared/ui/srvn_screen.c",
@@ -474,6 +480,10 @@ SOURCES = [
     "shared/outputs/out_board_rsn9.c",
     "shared/outputs/board_fix.c",
     "shared/outputs/servo_cmd.c",
+    # OUTPUTS' node view reads the node's pages as the bench's are read
+    # (bind_link_classify()); rio_bind.c writes them.
+    "shared/outputs/bind_link.c",
+    "shared/outputs/out_stage.c",
     "shared/can/can_selftest.c",
     "shared/link/link_can.c",
     "shared/link/link_control.c",
@@ -521,6 +531,8 @@ INCLUDES = [
 
 # The files of shared/ui/CMakeLists.txt that SOURCES leaves out, and why.
 EXCLUDED = {
+    "shared/ui/rio_prog.c":
+        "the node programmers' half, the rio task's; no screen draws it",
     "shared/ui/label_bitmap.c":
         "the printed label's canvas, the blec task's; no screen draws it",
     "shared/ui/label_layout.c":
@@ -545,4 +557,7 @@ EXCLUDED = {
         "the power node's central, the blec task's; WIRELESS reads its view",
     "shared/ui/pnode_meter.c":
         "the power node's readings, the blec and control tasks'; no screen",
+    "shared/ui/rio_esc.c":
+        "the ESC programmers' node half, the rio task's; the screens read "
+        "its judgment through esc_wire_node.c",
 }
