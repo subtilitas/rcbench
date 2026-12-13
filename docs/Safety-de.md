@@ -1247,7 +1247,10 @@ Aktuelle Einschränkungen:
   Render-Task Gesten verworfen hatte, und die Nummer des letzten Events, das
   er genommen hatte. Die Control-Task leert zuerst die Queue des Treibers und
   verwirft dann ein Schalten auf ARMED, wenn der Render-Task seither Gesten
-  verworfen hat oder einen Verlust-Eintrag noch nicht genommen hatte. Ist
+  verworfen hat oder einen Verlust-Eintrag noch nicht genommen hatte. Ein
+  Schalten auf ARMED für einen Servomodul-Port trägt dieselben zwei Zahlen
+  zum Bluetooth-Task, der es nach derselben Regel ablehnt, bevor das Modul
+  gefragt wird (`snl_touch_ok()`). Ist
   das Schalten auf ARMED ausgeführt, macht jeder Verlust (der Render-Task
   verwirft Gesten, oder im Strom des Treibers fehlt eine Nummer) es
   rückgängig, bis der Render-Task ARMED bestätigt; das tut

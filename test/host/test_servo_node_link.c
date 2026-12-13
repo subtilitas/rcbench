@@ -30,6 +30,7 @@
  * - a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs
  * - speed_slews_the_output_and_another_port_arm_sends_safe_first
  * - a_new_pulse_range_keeps_the_output_pulse_and_slews_from_it
+ * - an_arm_after_a_touch_loss_is_refused_before_the_node_is_asked
  * - a_refused_replacement_stops_the_running_sweep_where_it_is
  * - the_same_curve_restated_under_new_speed_keeps_its_phase
  * - a_servo_run_arms_surfaces_only_and_arm_node_every_role
@@ -987,6 +988,62 @@ TEST_CASE(a_new_pulse_range_keeps_the_output_pulse_and_slews_from_it)
     CHECK_EQ(l.at_mu, at);
 }
 
+/** @brief The `blec` task's take of a handed-over command (panel_snode.c):
+ *         refused when the touch stream invalidated it, else posted. */
+static void take(servo_cmd_kind_t kind, unsigned port, uint32_t gen_stamp,
+                 uint32_t gen_now, uint32_t notice, uint32_t consumed)
+{
+    servo_cmd_t c;
+    memset(&c, 0, sizeof c);
+    c.kind = kind;
+    c.min_us = 1000u;
+    c.max_us = 2000u;
+    c.ask = 78u;
+    if (!snl_touch_ok(&c, gen_stamp, gen_now, notice, consumed)) {
+        snl_refuse(&l, c.ask);
+        return;
+    }
+    snl_post(&l, &c, port, &g.c, g.now);
+}
+
+/* A node ARM passes the local ARM's touch check: a gesture dropped since
+ * the post (the count 1 on), or a loss notice 1 past the last event taken,
+ * refuses it with no ask of the node; the same count, or a notice already
+ * taken, lets it ask.  Other commands are not held to it. */
+TEST_CASE(an_arm_after_a_touch_loss_is_refused_before_the_node_is_asked)
+{
+    servo_cmd_t c;
+    memset(&c, 0, sizeof c);
+    c.kind = SERVO_CMD_ARM;
+    CHECK(snl_touch_ok(&c, 5u, 5u, 0u, 0u));
+    CHECK(!snl_touch_ok(&c, 5u, 6u, 0u, 0u));
+    CHECK(snl_touch_ok(&c, 5u, 5u, 40u, 40u));
+    CHECK(!snl_touch_ok(&c, 5u, 5u, 41u, 40u));
+    CHECK(snl_touch_ok(&c, 5u, 5u, 39u, 40u));
+    c.kind = SERVO_CMD_DISARM;
+    CHECK(snl_touch_ok(&c, 5u, 6u, 41u, 40u));
+    CHECK(!snl_touch_ok(NULL, 5u, 5u, 0u, 0u));
+    up();
+    const uint32_t asks = g.c.arm_asks;
+    take(SERVO_CMD_ARM, 3u, 5u, 6u, 0u, 0u);
+    CHECK_EQ(snl_state(&l), SNL_IDLE);
+    CHECK_EQ(g.c.arm_asks, asks);
+    CHECK_EQ(l.refusals, 1u);
+    CHECK_EQ(l.refused, 78u);
+    take(SERVO_CMD_ARM, 3u, 5u, 5u, 41u, 40u);
+    CHECK_EQ(g.c.arm_asks, asks);
+    CHECK_EQ(l.refusals, 2u);
+    take(SERVO_CMD_ARM, 3u, 5u, 5u, 40u, 40u);
+    CHECK_EQ(snl_state(&l), SNL_ASKED);
+    CHECK_EQ(g.c.arm_asks, asks + 1u);
+    CHECK_EQ(l.refusals, 2u);
+    /* A refused ARM leaves a session standing as it is. */
+    take(SERVO_CMD_ARM, 4u, 5u, 6u, 0u, 0u);
+    CHECK_EQ(snl_state(&l), SNL_ASKED);
+    CHECK_EQ(l.port, 3u);
+    snl_refuse(NULL, 1u);
+}
+
 TEST_CASE(speed_slews_the_output_and_another_port_arm_sends_safe_first)
 {
     up();
@@ -1050,6 +1107,7 @@ int main(void)
     RUN(a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs);
     RUN(speed_slews_the_output_and_another_port_arm_sends_safe_first);
     RUN(a_new_pulse_range_keeps_the_output_pulse_and_slews_from_it);
+    RUN(an_arm_after_a_touch_loss_is_refused_before_the_node_is_asked);
     RUN(a_refused_replacement_stops_the_running_sweep_where_it_is);
     RUN(the_same_curve_restated_under_new_speed_keeps_its_phase);
     RUN(a_servo_run_arms_surfaces_only_and_arm_node_every_role);

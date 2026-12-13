@@ -12,6 +12,7 @@
 #include "link_pages.h"
 #include "rcnode.h"
 #include "srv_win.h"
+#include "touch_loss.h"
 
 /** @brief The output's span in thousandths of a unit: 1,000 units. */
 #define SNL_SPAN_MU 1000000
@@ -247,6 +248,25 @@ bool snl_watched(uint8_t st)
 bool snl_dial_live(bool local_live, bool node_run)
 {
     return local_live || node_run;
+}
+
+bool snl_touch_ok(const servo_cmd_t *cmd, uint32_t gen_stamp,
+                  uint32_t gen_now, uint32_t notice, uint32_t consumed)
+{
+    if (cmd == NULL) {
+        return false;
+    }
+    return cmd->kind != SERVO_CMD_ARM
+           || arm_watch_take_ok(gen_stamp, gen_now, notice, consumed);
+}
+
+void snl_refuse(snl_t *l, uint32_t ask)
+{
+    if (l == NULL) {
+        return;
+    }
+    l->refused = ask;
+    ++l->refusals;
 }
 
 bool snl_full_ring_disarms(const servo_cmd_t *cmd, bool refused)

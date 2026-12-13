@@ -1121,7 +1121,9 @@ Current limitations:
   times the render task had dropped gestures and the number of the last
   event it had taken. The control task drains the driver's queue first, then
   drops the ARM when the render task has dropped gestures since, or has a
-  loss notice it had not yet taken. Once the ARM is applied, any loss (the
+  loss notice it had not yet taken. An ARM for a servo node port carries the
+  same two numbers to the Bluetooth task, which refuses it by the same
+  rule before the node is asked (`snl_touch_ok()`). Once the ARM is applied, any loss (the
   render task dropping gestures, or a gap in the driver's stream) undoes it
   until the render task acknowledges the ARMED bench, which a frame does
   only when it began ARMED and found the stream whole. The control task

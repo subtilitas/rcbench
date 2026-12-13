@@ -37,6 +37,8 @@ typedef struct {
     servo_cmd_t cmd;    /**< the screen's command */
     uint8_t     port;   /**< the target's node port, 1 to 9 */
     snl_range_t range;  /**< the port's channel range, from the snapshot */
+    uint32_t    loss_gen; /**< the render loop's gestures dropped, at the post */
+    uint32_t    consumed; /**< the last touch event it had taken, then */
 } snode_item_t;
 
 /** @brief The session as the frame task reads it. */
@@ -71,7 +73,8 @@ static uint32_t      s_refusals_told; /**< refusals the screen was told */
 static uint32_t      s_starts_told; /**< starts the screen was told */
 static uint32_t      s_helds_told;  /**< HOLDs the screen was told */
 
-bool panel_snode_route(const servo_cmd_t *sv)
+bool panel_snode_route(const servo_cmd_t *sv, uint32_t loss_gen,
+                       uint32_t consumed)
 {
     const unsigned k = servo_node_target();
     if (sv == NULL || k == 0u) {
@@ -92,6 +95,8 @@ bool panel_snode_route(const servo_cmd_t *sv)
     memset(&it, 0, sizeof(it));
     it.cmd = *sv;
     it.port = (uint8_t)k;
+    it.loss_gen = loss_gen;
+    it.consumed = consumed;
     snd_chan_t ch;
     if (servo_node_drive_chan(k, &ch) == SND_OK) {
         it.range.ok = true;
@@ -198,6 +203,15 @@ void panel_snode_blec(srv_node_t *c, uint32_t now)
         taskEXIT_CRITICAL(&s_mux);
         if (!have) {
             break;
+        }
+        /* An ARM posted before gestures were dropped, or before a loss
+         * notice the render loop had not taken, is refused here as the
+         * control task refuses a local one: no card, the screen told. */
+        if (!snl_touch_ok(&it.cmd, it.loss_gen, atomic_load(&s_loss_gen),
+                          s_tq_tx.lost_notice, it.consumed)) {
+            ESP_LOGW(TAG, "ARM after a touch loss: refused");
+            snl_refuse(&s_l, it.cmd.ask);
+            continue;
         }
         snl_set_range(&s_l, &it.range);
         snl_post(&s_l, &it.cmd, it.port, c, now);

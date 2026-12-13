@@ -564,7 +564,7 @@ void flush_screen_commands(uint32_t stops_now)
     }
     servo_cmd_t sv;
     /* A node port's command goes to the node (a DISARM to both). */
-    if (servo_screen_take(&sv) && !panel_snode_route(&sv)) {
+    if (servo_screen_take(&sv) && !panel_snode_route(&sv, loss_gen, consumed)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
