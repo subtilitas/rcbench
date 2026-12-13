@@ -79,6 +79,14 @@ bool prog_node_ask(const char *who, uint16_t mv, char *line, size_t size,
                    uint16_t *set);
 
 /**
+ * @brief The rbmod carrier's low input as it refuses CONNECT
+ *        (prog5v_box_input_why()), for a local target only: a session on
+ *        a node port runs from the node's rail, not from the carrier's M7.
+ * @return The line; NULL on a node target or with the input in range.
+ */
+const char *prog_node_input_why(void);
+
+/**
  * @brief Whether the target's node port reads on.
  * @return true while its PORT_ON bit is set in a fresh frame.
  */

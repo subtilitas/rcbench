@@ -23,7 +23,7 @@
 #include "kst_session.h"
 #include "link_pages.h"
 #include "ui_board.h"
-#include "prog5v_box.h"
+#include "prog_node.h"
 #include "prog_choice.h"
 #include "sprog.h"
 #include "ui_card_text.h"
@@ -518,7 +518,7 @@ static void act_press(const row_t *r, sprog_cell_t *cl)
              * carrier input, which the press names. */
             cl->press = SPROG_P_HOLD;
             cl->hint = TX_HOLD_HINT_CONNECT;
-            cl->why = prog5v_box_input_why();
+            cl->why = prog_node_input_why();
         }
     } else if (r->what == A_WRITE) {
         /* Green fading to the amber of the write's steps. */

@@ -9,6 +9,7 @@
 #include <stdio.h>
 
 #include "port_ref.h"
+#include "prog5v_box.h"
 #include "rcnode.h"
 #include "rio_prog.h"
 #include "settings.h"
@@ -106,6 +107,11 @@ const char *prog_node_why(void)
     }
     snprintf(line, sizeof(line), fmt, name);
     return line;
+}
+
+const char *prog_node_input_why(void)
+{
+    return prog_node_k() != 0u ? NULL : prog5v_box_input_why();
 }
 
 bool prog_node_port_on(void)
