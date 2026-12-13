@@ -170,9 +170,9 @@ static int chr_access(uint16_t conn, uint16_t attr,
 #if CONFIG_RCNODE_ROLE_SERVO
         /* Every write by its op and the link's bond: STOP and the OFFs from
          * any central, the panel's writes from a bond only. */
-        const uint8_t arg = c.op == RCNODE_OP_SRV_POWER ? c.pw_on
+        const uint8_t opa = c.op == RCNODE_OP_SRV_POWER ? c.pw_on
                             : c.op == RCNODE_OP_SRV_SOURCE ? c.src : 0u;
-        if (!node_srv_bsec_allows(conn, c.op, arg)) {
+        if (!node_srv_bsec_allows(conn, c.op, opa)) {
             return RCNODE_ATT_BOND;
         }
         /* The panel's KEEPALIVE, STOP, ARM and SAFE to `srv` at once:
