@@ -3494,8 +3494,11 @@ abgelehnt wird, zeigen die Taste PORT und die Fußleiste `MODUL S3` in der
 Warnfarbe, und der Grund steht im Alarmband und auf der READY-Karte. Bei
 verbundenem Modul mit Platine 4 treiben LIVE, SWEEP und RUDDER den Port,
 sobald er Befehle nimmt
-([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)); TEST,
-LIMIT RUN und RUDDER AUTO lehnen ab mit
+([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)), ebenso
+LIMIT RUN und RUDDER AUTO; das Halten von TEST startet SERVO NODE > TEST
+an dem Port
+([Servo](Servo-de.md#test-limit-run-und-rudder-auto-an-einem-modulport)).
+Die anderen Funktionsbildschirme lehnen ab mit
 `MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
 Ein Modulziel fällt nie auf die lokalen Ausgänge zurück. Ein Panel ohne
 Modulports liest ein gespeichertes MODUL S1 bis MODUL S9 als OUTPUTS.

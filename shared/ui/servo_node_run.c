@@ -297,7 +297,7 @@ servo_test_abort_t snr_abort_of(snr_end_t end)
     case SNR_END_USER:    return SERVO_TEST_AB_OPERATOR;
     case SNR_END_STOP:    return SERVO_TEST_AB_STOP;
     case SNR_END_LINK:    return SERVO_TEST_AB_SNODE_LOST;
-    case SNR_END_STREAM:  return SERVO_TEST_AB_WIN_STALE;
+    case SNR_END_STREAM:  return SERVO_TEST_AB_SNODE_LOST;
     case SNR_END_LATE:    return SERVO_TEST_AB_SNODE_LATE;
     case SNR_END_LEFT:    return SERVO_TEST_AB_SNODE_LEFT;
     case SNR_END_STALL:   return SERVO_TEST_AB_SNODE_STALL;

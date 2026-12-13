@@ -3286,9 +3286,12 @@ Die Liste PORT von SERVO nennt die Ports des Servomoduls `MODUL S1` bis
 `MODUL S9`, solange SERVOMODUL in SETUP > WIRELESS eingeschaltet ist.
 Eine Wahl braucht ein verbundenes Modul, dessen IOmcu Platine 4 ist; die
 Ports eines Moduls mit Platine 3 werden hier nicht angeboten. Das Ziel
-bleibt der Modulport, nie die lokalen Ausgänge. LIVE, SWEEP und RUDDER
-treiben einen Modulport; TEST, LIMIT RUN und RUDDER AUTO treiben nur
-lokale Ports und lehnen ARM bei einem Modulziel ab mit
+bleibt der Modulport, nie die lokalen Ausgänge. LIVE, SWEEP, RUDDER,
+LIMIT RUN und RUDDER AUTO treiben einen Modulport; das Halten von TEST
+startet SERVO NODE > TEST an diesem Port
+([TEST, LIMIT RUN und RUDDER AUTO an einem Modulport](#test-limit-run-und-rudder-auto-an-einem-modulport)).
+Die anderen Funktionsbildschirme treiben nur lokale Ports und lehnen ARM
+bei einem Modulziel ab mit
 `MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
 [Bildschirme](Screens-de.md#servo) beschreibt die Liste, die Ablehnungen
 und die Portnamen.
@@ -3432,6 +3435,75 @@ Grenzen an einem Modulport:
   die Zeile nennt OUTPUTS, wo diese Zuweisung geschieht.
 - Ein Befehl erreicht das Servo bis zu etwa 150ms nach einem lokalen bei
   50ms Verbindungsintervall: berechnet, nicht gemessen.
+
+### TEST, LIMIT RUN und RUDDER AUTO an einem Modulport
+
+Der IOmcu des Moduls misst keine Stellzeit an einem Modulport.
+SERVO_SENSE und SERVO_WIN bedienen einen INA3221-Kanal, den FAST-Kanal
+von SENSE_MAP; der Seitentunnel nimmt keinen Schreibzugriff auf
+SENSE_MAP oder SERVO_SENSE; und eine Erfassung nennt einen Ausgangskanal
+0 bis 7, S9 hat also keinen. Jeder Lauf an einem Modulport liest
+stattdessen den Kanal des Ports aus den 50ms-Messfenstern des Moduls in
+RCNODE_T_SRV_WIN: mittleren und höchsten Strom und mittlere
+Portspannung, gestempelt mit der Ankunft des Pakets am Panel. Das Paket
+trägt keinen niedrigsten Strom und keine niedrigste Spannung; beide
+lesen als Mittelwert. Die Stellzeit wird an einem Modulport nicht
+bewertet.
+
+HOLD 2s: ARM + START von TEST bei einem Modulziel startet SERVO NODE >
+TEST nur an diesem Port ([TEST](#test)) mit den Stufen, Grenzen und HV
+SERVO von SERVO > TEST und öffnet SERVOMODUL auf dem Tab TEST. Dort
+zeigt sich der Lauf, STOP TEST stoppt ihn beim Drücken, und seine
+Dateien NTESTnnn werden geschrieben. Die Zeile PORT der READY-Karte
+nennt, was SERVO NODE > TEST ablehnt; METER liest `MODUL S3`, SCHIENE
+die Schiene, die der Lauf selbst einschaltet und einstellt.
+
+LIMIT RUN und RUDDER AUTO laufen an einem Modulport mit ihren eigenen
+Schritten:
+
+| Teil | An einem Modulport |
+| --- | --- |
+| Messung | die Fenster des Ports; die Stille der Messung ist die 300ms des Kanalstroms, nicht die 200ms des INA3221 |
+| Versorgung | die Schiene des Moduls über den Schalter des Ports; kein PD mini, kein PROG 5V, kein PORT PWM |
+| Schiene | 4.90 bis 5.10V vor START (`MODUL S3: MODULSCHIENE AUF 5.00V STELLEN, POWER-TAB VON SERVOMODUL`): die Sitzungen des Programmierers laufen mit 5.00V, und der Lauf schaltet weder Schiene noch Port |
+| Programmierer | KST und HITEC D-Serie über den Seitentunnel ([Programmierer an einem Modulport](#programmierer-an-einem-modulport)); der Schalter des Ports schaltet das Servo für jede Sitzung aus und ein |
+| ARM | jeder Wechsel nach ARMED, der erste des Laufs und der nach jeder Sitzung des Programmierers, öffnet die ARM-Karte des Moduls: das Modul nimmt ihn nach 2s Halten auf seinem eigenen Bildschirm. Ablauf und Lauf warten dafür 12000ms (die Karte schließt nach 10000ms, das Panel gibt nach 11000ms auf, eine Sekunde mehr für den Frame, der es liest) |
+| Blockieren | die Blockierregel des Moduls am Port, 1.00A für 400ms (8 Fenster zu 50ms); das Panel bewertet die Fenster auch und stoppt 2 Fenster nach der Regel des Moduls |
+
+Was einen Lauf an einem Modulport beendet, jedes mit SAFE, Port AUS und
+Schiene AUS sofort angefordert (Regel des Eigentümers: ein Fehler
+schaltet alle Ausgänge ab), und die Zeile `ABORTED` des Berichts mit dem
+Grund:
+
+| Ende | Grund im Bericht | Fehler |
+| --- | --- | --- |
+| STOP RUN, beim Drücken | `vom Bediener gestoppt` | nein |
+| STOP des Panels, jeder Fehler, Verlust des Dial | `STOP` | der des Panels |
+| Verbindung des Moduls ohne Frame für 500ms | `Servomodul weg` | der von srv_node |
+| kein Fenster für 300ms | `Servomodul weg` | der von srv_node |
+| ein Fenster zweimal in 10s verspätet: 2 Perioden plus 50ms oder mehr (150ms bei 20 Paketen je Sekunde, 250ms bei 10); eine Verspätung wird überbrückt | `Modulfenster 2x spät in 10s` | ja |
+| das Modul verlässt ARMED, während der Lauf treibt | `Servomodul nicht mehr ARMED` | ja |
+| der Blockierstopp des Moduls | `Blockierstopp am Servomodul` | der STOP des Moduls |
+| die Blockierbewertung des Panels | `1s über Blockierschwelle` | ja |
+| eine Sitzung des Programmierers über den Seitentunnel 1000ms ohne Antwort | `Modulsitzung weg: 1000ms` | der des Tunnels |
+| Auslösen der Schiene | `Netzteil abgeschaltet` | ja |
+
+Das Alarmband liest `SERVOMODUL-LAUF BEENDET: <Grund>. SAFE, ALLE
+AUSGÄNGE AUS` für die eigenen Fehler des Laufs.
+
+Grenzen an einem Modulport:
+
+- Jede Sitzung des Programmierers in LIMIT RUN oder RUDDER AUTO braucht
+  2s Halten auf der ARM-Karte des Moduls, um wieder zu schärfen: bis zu 6
+  Mal in einem LIMIT RUN, der beide Seiten programmiert.
+- Stellzeit, Zeitmessung der Bewegung und der Brown-out-Gang von SERVO >
+  TEST laufen wie in SERVO NODE > TEST, nicht wie im lokalen TEST.
+- Die Blockierregel mit 1.00A für 400ms ist die von LIMIT RUN; die
+  Blockierschwelle von SERVO > TEST gilt nicht für LIMIT RUN und RUDDER
+  AUTO.
+- Nicht an Hardware gelaufen: die ARM-Karte zwischen den Sitzungen, die
+  Ankunftsschwankung der Fenster bei belegtem Funk und der Brown-out-Gang
+  am Sollwert der Schiene.
 
 ## Voraussetzungen
 

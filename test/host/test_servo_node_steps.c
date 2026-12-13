@@ -578,7 +578,7 @@ TEST_CASE(each_end_names_its_reason_and_the_node_reasons_are_errors)
     CHECK_EQ(snr_abort_of(SNR_END_USER), SERVO_TEST_AB_OPERATOR);
     CHECK_EQ(snr_abort_of(SNR_END_STOP), SERVO_TEST_AB_STOP);
     CHECK_EQ(snr_abort_of(SNR_END_LINK), SERVO_TEST_AB_SNODE_LOST);
-    CHECK_EQ(snr_abort_of(SNR_END_STREAM), SERVO_TEST_AB_WIN_STALE);
+    CHECK_EQ(snr_abort_of(SNR_END_STREAM), SERVO_TEST_AB_SNODE_LOST);
     CHECK_EQ(snr_abort_of(SNR_END_LATE), SERVO_TEST_AB_SNODE_LATE);
     CHECK_EQ(snr_abort_of(SNR_END_LEFT), SERVO_TEST_AB_SNODE_LEFT);
     CHECK_EQ(snr_abort_of(SNR_END_TRIP), SERVO_TEST_AB_TRIPPED);

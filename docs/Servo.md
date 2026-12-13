@@ -3088,9 +3088,12 @@ and sends nothing.
 SERVO's PORT list names the servo node's ports `NODE S1` to `NODE S9`
 while SERVO NODE is ON in SETUP > WIRELESS. A pick needs a linked node
 whose IOmcu is board 4; a board 3 node's ports are not offered here. The
-target stays the node port, never the local outputs. LIVE, SWEEP and
-RUDDER drive a node port; TEST, LIMIT RUN and RUDDER AUTO drive local
-ports only and refuse ARM on a node target with
+target stays the node port, never the local outputs. LIVE, SWEEP,
+RUDDER, LIMIT RUN and RUDDER AUTO drive a node port; TEST's hold starts
+SERVO NODE > TEST on that port
+([TEST, LIMIT RUN and RUDDER AUTO on a node port](#test-limit-run-and-rudder-auto-on-a-node-port)).
+The other function screens drive local ports only and refuse ARM on a
+node target with
 `NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`.
 [Screens](Screens.md#servo) has the list, the refusals and the port
 names.
@@ -3222,6 +3225,75 @@ Limits on a node port:
   OUTPUTS, where that binding is made.
 - A command reaches the servo up to about 150ms after a local one at a 50ms
   connection interval: computed, not measured.
+
+### TEST, LIMIT RUN and RUDDER AUTO on a node port
+
+The node's IOmcu does not time a move on a node port. SERVO_SENSE and
+SERVO_WIN serve one INA3221 channel, the SENSE_MAP's FAST channel; the
+page tunnel takes no write to SENSE_MAP or SERVO_SENSE; and a capture
+names an output channel 0 to 7, so S9 has none. Every run on a node port
+reads the port's channel of the node's 50ms sense windows from
+RCNODE_T_SRV_WIN instead: mean and highest current and mean port voltage,
+stamped with the packet's arrival on the panel. The packet carries no
+lowest current and no lowest voltage; both read as the mean. Travel time
+is not judged on a node port.
+
+TEST's HOLD 2s: ARM + START on a node target starts SERVO NODE > TEST on
+that port alone ([TEST](#test)) with SERVO > TEST's steps, limits and HV
+SERVO, and opens SERVO NODE on its TEST tab, where the run shows, STOP
+TEST stops it on the press and its NTESTnnn files are written. The
+READY card's PORT row names what SERVO NODE > TEST refuses, in its words
+(`THE RAIL'S SET POINT IS NOT READ YET`); METER reads `NODE S3`, and NODE
+RAIL the rail, which the run switches on and sets itself.
+
+LIMIT RUN and RUDDER AUTO run their own steps on a node port:
+
+| Part | On a node port |
+| --- | --- |
+| meter | the port's windows; the meter's silence is the stream's 300ms, not the INA3221's 200ms |
+| supply | the node's rail through the port's switch; no PD mini, PROG 5V or PORT PWM |
+| rail | 4.90 to 5.10V before START (`NODE S3: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB`): the programmer's sessions run at 5.00V, and the run switches neither the rail nor the port |
+| programmer | KST and HITEC D series through the page tunnel ([Programmers on a node port](#programmers-on-a-node-port)); the port's switch cycles the servo for each session |
+| ARM | each switch to ARMED, the run's first and the one after each programmer session, opens the node's card: the node takes it after a 2s hold on its own screen. The sequence and the run wait 12000ms for it (the card closes at 10000ms, the panel gives up at 11000ms, one more second for the frame that reads it) |
+| stall | the node's stall rule on the port, 1.00A for 400ms (8 windows at 50ms); the panel judges the windows too and stops 2 windows after the node's rule |
+
+The READY rows of a node port: PORT names the slot, role and SOURCE
+(`NO SERVO PWM`, `THROTTLE`, `TAP: SET BENCH`); METER the stream (`NODE
+S3`, or `NO CHANNEL STREAM`); RAIL (LIMIT RUN) and SUPPLY (`NODE RAIL`) the
+rail and the port's switch; PWM reads `--`.
+
+What ends a run on a node port, each with SAFE, the port OFF and the rail
+OFF asked at once (the owner rule: an error switches every output off),
+and the report's `ABORTED` line naming the reason:
+
+| End | Report reason | Error |
+| --- | --- | --- |
+| STOP RUN, on the press | `stopped by the operator` | no |
+| the panel's STOP, any error, a Dial loss | `STOP` | the panel's own |
+| the node's link without a frame for 500ms | `Servo node lost` | srv_node's |
+| no window for 300ms | `Servo node lost` | srv_node's |
+| a window late twice within 10s: 2 stream periods plus 50ms or more (150ms at 20 packets a second, 250ms at 10); one late gap rides | `Node windows late 2x in 10s` | yes |
+| the node leaving ARMED while the run drives | `Servo node left ARMED` | yes |
+| the node's stall stop | `Stall stop on the servo node` | the node's STOP |
+| the panel's stall judgment | `above Stall threshold for 1s` | yes |
+| a programmer session through the page tunnel unanswered 1000ms | `Node session cut: 1000ms` | the tunnel's |
+| a rail trip | `supply tripped` | yes |
+
+The alert band reads `SERVO NODE RUN ENDED: <reason>. SAFE, ALL OUTPUTS
+OFF` for the run's own errors.
+
+Limits on a node port:
+
+- Each programmer session of a LIMIT RUN or RUDDER AUTO needs a 2s hold
+  on the node's card to arm again: up to 6 holds in a LIMIT RUN that
+  programs both sides.
+- Travel time, the move's timing and the brown-out walk of SERVO > TEST
+  run as SERVO NODE > TEST runs them, not as the local TEST does.
+- The stall rule's 1.00A for 400ms is LIMIT RUN's; Stall threshold of
+  SERVO > TEST does not apply to LIMIT RUN and RUDDER AUTO.
+- Not run on hardware: the node's card between sessions, the windows'
+  arrival jitter on a busy radio and the brown-out walk on the rail's set
+  point.
 
 ## Prerequisites
 

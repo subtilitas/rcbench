@@ -547,7 +547,7 @@ port line, ARM and OPTIONS, and a PORT button over the right card that names the
 is asked, and while the programmer holds the port (`test_servo_port_button`,
 `test_servo_workbench`). While SERVO NODE is ON the list adds the node's NODE S1 to NODE S9,
 taken only from a linked board 4 node; a stored node target never falls back to the local
-outputs, and TEST, LIMIT RUN and RUDDER AUTO refuse ARM on it (`test_servo_node_target`).
+outputs, and the other function screens refuse ARM on it (`test_servo_node_target`).
 LIVE, SWEEP and RUDDER drive a node port: ARM through the bench's one state with the node's
 card, no CMD before the node's ARMED nor after a DISARM, STOP, error, link end, 300ms stale
 stream or the node leaving ARMED, a CMD on change at most every 50ms and none 150ms old, the
@@ -557,7 +557,17 @@ render and Dial watches, sweep stops kept from a full ring, the pulse range of a
 or session, a node ARM's touch check and the 100ms refresh of a held output
 (`test_servo_node_run`); the port's checks in their order, its
 readings dashed at 300ms, the READY rows of the node's rail and port and the SOURCE BENCH tap
-(`test_servo_node_drive`); port references and their names at their widths
+(`test_servo_node_drive`); LIMIT RUN and RUDDER AUTO on a node port: the port's windows as
+the meter, decision 4d's gap rule (149ms on time, 150ms late and riding, a second within
+9999ms ending the run, 10000ms riding again, 300ms ending it), the node's stall rule asked for
+the port alone and the panel's stop 2 windows past it, a session cut, a STOP, the link, a trip
+and the node leaving ARMED each ending the run with SAFE, the port and the rail off, and each
+end's report reason (`test_servo_node_steps`); a switch to ARMED taken at 11999ms going on,
+one not taken ending the run at 12000ms, the meter's silence at 300ms on a node port and
+200ms else (`test_servo_node_limrun`); TEST's hold handed to SERVO NODE > TEST on the port,
+the gates' rows for the port, the stream and a rail outside 4.90 to 5.10V, the sequence's
+12000ms wait for the node's card, and a node LIMIT RUN ended by a second late gap, a session
+cut or the node leaving ARMED (`test_servo_node_runs`); port references and their names at their widths
 (`test_port_ref`). No list, page of rows or PORT list opens while a finger holds
 another press on the screen or a session holds its port, and a page closes as the bench
 goes live (`test_servo_list_guards`, `test_servo_settings_holds`). The lists' rows
@@ -2494,7 +2504,8 @@ The host suite is 896 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_dial_sweep`, `test_servo_letgo`, `test_servo_curve`, `test_servo_supply`,
 `test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_target`,
 `test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,
-`test_servo_node_drive`,
+`test_servo_node_drive`, `test_servo_node_steps`, `test_servo_node_limrun`,
+`test_servo_node_runs`,
 `test_servo_rail`, `test_servo_meter`, `test_servo_settings`, `test_servo_trim_keypad`,
 `test_servo_test_panel`, `test_servo_error_safe`, `test_servo_limit_panel`,
 `test_servo_workbench`, `test_servo_arm`, `test_arm_refused`, `test_safe_press`,

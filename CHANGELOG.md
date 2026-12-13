@@ -8,6 +8,25 @@ history is in git.
 
 ### Added
 
+- SERVO's LIMIT RUN and RUDDER AUTO run on a servo node port (NODE S1 to
+  S9, board 4). The port's 50ms windows from the node are the run's
+  meter, and the meter's silence is the stream's 300ms. The node's stall
+  rule guards the port (1.00A for 400ms), and the panel stops 2 windows
+  after it. Each switch to ARMED, the first and the one after each
+  programmer session, waits up to 12000ms for the 2s hold on the node's
+  card. The programmer's sessions go through the page tunnel at 5.00V:
+  START needs the node's rail at 4.90 to 5.10V and the port on. A second
+  late window within 10s, the node leaving ARMED, its stall stop, a
+  session unanswered 1000ms, a rail trip, the link or the stream lost,
+  STOP and every error end the run with SAFE, the port and the rail off,
+  and the report names the reason (`Node windows late 2x in 10s`,
+  `Servo node left ARMED`, `Stall stop on the servo node`,
+  `Node session cut: 1000ms`, `Servo node lost`). Travel time is not
+  judged on a node port: SERVO_SENSE serves one INA3221 channel, which the
+  page tunnel cannot pick.
+- SERVO's TEST on a servo node port: its HOLD 2s: ARM + START starts
+  SERVO NODE > TEST on that port alone with SERVO > TEST's steps and
+  limits and opens it on its TEST tab.
 - SERVO NODE's TEST tab runs the automatic test on up to 9 servos of the
   servo node at once: SOURCE BENCH, ARM of the SURFACE role only (board
   4) through the node's card, the
