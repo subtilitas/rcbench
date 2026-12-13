@@ -3473,7 +3473,10 @@ Solange ARMED, wirken Position, CENTER, RELEASE, SWEEP und HOLD wie an
 einem lokalen Port; Drehknopf, Dial und die Auslenkung von RUDDER treiben
 den Port über sie. SPEED wendet das Panel an. Der Puls geht an das Modul
 als 0 bis 1000 von CHAN_CFG MIN_US bis MAX_US des Modulkanals. Ein Befehl
-geht, wenn sich sein Wert ändert, höchstens alle 50ms; das Panel sendet
+geht, wenn sich sein Wert ändert, höchstens alle 50ms, und derselbe Wert
+alle 100ms erneut, damit die IOmcu des Moduls, die einen Kanal 500ms nach
+dem letzten Schreiben loslässt, eine Position oder das Verweilen eines
+Sweeps hält; das Panel sendet
 keinen, der 150ms oder älter ist, und das Modul schreibt auch keinen. Eine
 Sweep-Kurve kürzer als 1000ms, eine Rate von SWEEP über 1.00Hz, wird
 abgelehnt mit `SWEEP AM MODULPORT: HÖCHSTENS 1.00Hz, 20 BEFEHLE JE SEKUNDE`.

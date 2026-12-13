@@ -1235,6 +1235,7 @@ rcbench_suite(servo_node_target)
 # controller (servo_node_link.h) and the port's checks, readings and READY
 # rows (servo_node_drive.h).
 rcbench_suite(servo_node_link)
+rcbench_suite(servo_node_run)
 rcbench_suite(servo_node_drive)
 target_include_directories(test_servo_node_drive PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")

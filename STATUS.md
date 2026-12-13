@@ -552,7 +552,10 @@ LIVE, SWEEP and RUDDER drive a node port: ARM through the bench's one state with
 card, no CMD before the node's ARMED nor after a DISARM, STOP, error, link end, 300ms stale
 stream or the node leaving ARMED, a CMD on change at most every 50ms and none 150ms old, the
 pulse on the node channel's range, the card's 1000ms and 11000ms ends across the clock's wrap,
-a sweep under 1000ms refused (`test_servo_node_link`); the port's checks in their order, its
+a sweep under 1000ms refused (`test_servo_node_link`); a servo run arming surfaces alone, the
+render and Dial watches, sweep stops kept from a full ring, the pulse range of a new command
+or session, a node ARM's touch check and the 100ms refresh of a held output
+(`test_servo_node_run`); the port's checks in their order, its
 readings dashed at 300ms, the READY rows of the node's rail and port and the SOURCE BENCH tap
 (`test_servo_node_drive`); port references and their names at their widths
 (`test_port_ref`). No list, page of rows or PORT list opens while a finger holds
@@ -2467,7 +2470,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 897 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 898 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2490,7 +2493,7 @@ The host suite is 897 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_frame_work`,
 `test_servo_dial_sweep`, `test_servo_letgo`, `test_servo_curve`, `test_servo_supply`,
 `test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_target`,
-`test_port_ref`, `test_servo_node_target`, `test_servo_node_link`,
+`test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,
 `test_servo_node_drive`,
 `test_servo_rail`, `test_servo_meter`, `test_servo_settings`, `test_servo_trim_keypad`,
 `test_servo_test_panel`, `test_servo_error_safe`, `test_servo_limit_panel`,

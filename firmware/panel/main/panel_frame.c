@@ -770,7 +770,8 @@ void panel_frame_loop(void)
                                                            : DK_LANG_EN,
                 .armed = armed || arm_wanted_now,
                 .motor_armed = motor_armed_now,
-                .servo_armed = servo_armed_now,
+                /* The target's: a node session's ARMED, as the screen. */
+                .servo_armed = panel_snode_armed(servo_armed_now),
                 .fault = faults != 0u,
                 .run_s = (uint16_t)(run_seconds > 0xFFFFu ? 0xFFFFu
                                                           : run_seconds),

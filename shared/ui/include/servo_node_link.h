@@ -50,6 +50,8 @@
  *   (50ms); the controller sends none older than RCNODE_CMD_STALE_MS
  *   (150ms).  One it dropped unsent for its age (a write in flight that
  *   long) counts as not delivered: the value goes again with a new age.
+ *   An unchanged output goes again every SNL_REFRESH_MS (100ms), so the
+ *   node's IOmcu never lets a held position go at its 500ms timeout.
  * - At 50ms steps a sweep is 20 commands a second, so a sweep whose curve
  *   is shorter than SNL_SWEEP_PERIOD_MIN_MS (1000ms) is refused.  A
  *   refused sweep stops a running one, held where it is.  The running
@@ -81,6 +83,11 @@ extern "C" {
 #define SNL_SETTLE_MS           1000u  /**< a node ARMED at the ask counts after this: PAIR_SAFE_SETTLE_MS */
 #define SNL_SWEEP_PERIOD_MIN_MS 1000u  /**< the shortest sweep curve on a node port */
 #define SNL_SWEEP_MHZ_MAX       1000u  /**< its rate: 1 cycle a second, thousandths */
+/** @brief An unchanged output goes again this often: the node's IOmcu lets
+ *         a channel go to its rest OUT_DEFAULT_TIMEOUT_MS (500ms) after its
+ *         last write, so a held position or a sweep's dwell is written
+ *         again well inside that. */
+#define SNL_REFRESH_MS          100u
 /** @} */
 
 /** @brief Where the session stands. */
@@ -207,6 +214,18 @@ bool snl_watched(uint8_t st);
  * @return true when a Dial loss is an error.
  */
 bool snl_dial_live(bool local_live, bool node_run);
+
+/**
+ * @brief Whether the servo counts as ARMED for the screen and the Dial: for
+ *        a local target the local bench's servo outputs; for NODE S@p
+ *        target a session ARMED on that port.
+ * @param local  The local servo outputs are ARMED.
+ * @param target 0 for local, else the node port, 1 to 9.
+ * @param st     The session's snl_state_t.
+ * @param port   Its port.
+ * @return true when ARMED.
+ */
+bool snl_target_armed(bool local, unsigned target, uint8_t st, uint8_t port);
 
 /**
  * @brief Whether a command handed over to the node session may be taken

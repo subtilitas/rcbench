@@ -37,7 +37,8 @@ history is in git.
   `NTESTnnn.TXT`; no RSRV log runs beside it.
 - SERVO's LIVE, SWEEP and RUDDER drive a servo node port (NODE S1 to S9,
   board 4). ARM goes through the bench's one state and the node's card;
-  the run sends the node's BENCH commands (SRV_CMD) on a change of value,
+  the run sends the node's BENCH commands (SRV_CMD) on a change of value
+  and the same value again every 100ms,
   at most every 50ms, never 150ms old, and none before the node's ARMED
   or after a DISARM, STOP, error, link end, 300ms old channel stream or
   the node leaving ARMED. ARM is refused, with the port named, without

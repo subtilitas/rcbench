@@ -24,6 +24,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel.h"
+#include "panel_rio_prog.h"
 #include "panel_srv.h"
 #include "srv_pair.h"
 #include "ui_text.h"
@@ -190,8 +191,15 @@ void panel_pair_service(void)
         };
         pair_need_t need;
         srv_pair_ask_need(&asked, &need);
-        (void)bench_pair_arm(&s_pair, &need, &l, &n, now, &act);
-        apply(&act, now);
+        if (s_prog_taken || panel_rio_prog_held()) {
+            /* Programming a servo and an armed bench are exclusive, a node
+             * port's session as a local one (panel_arm.c): no card. */
+            control_alert(s_prog_taken && (esc_taken() || yge_taken())
+                              ? TR(ALERT_ARM_ESC) : TR(ALERT_ARM_PROG));
+        } else {
+            (void)bench_pair_arm(&s_pair, &need, &l, &n, now, &act);
+            apply(&act, now);
+        }
     }
     const unsigned safe = atomic_load(&s_ask_safe);
     if (safe != s_safe_seen) {
