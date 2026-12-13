@@ -464,6 +464,7 @@ history is in git.
 
 ### Changed
 
+- `docs/Carrier.md` and `docs/Carrier-de.md` name the orientation of J1 and J2 on the rbmod V2: signal on top, + in the middle, GND at the bottom.
 - CI: the job `Frame cost of every screen` may run 40min. It took 15min to 20min on 2026-12-13 and was cancelled at a 20min limit.
 - The bench's one state across the local IOmcu and the servo node reads
   the node's rail packet: the set point and board 4's STATE while the
