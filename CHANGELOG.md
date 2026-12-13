@@ -8,6 +8,15 @@ history is in git.
 
 ### Added
 
+- `docs/RemoteServo.md`, `docs/Safety.md`, `docs/Nodes-servo.md` and their
+  German twins describe LIMIT RUN and RUDDER AUTO on node ports: the RUN
+  card and its run grant (one 2s hold a run, ended by the run's end, a
+  STOP, every error, the link, the IOmcu silent 1000ms, an ARM or ACCEPT
+  outside the run, 30000ms of SAFE), the roles, the stall rule of 1.00A for
+  400ms, the run's errors, SRV_RUN and SRV_STALL in the panel's writes and
+  the 20 packets a second while a node run goes. SERVO TEST on a node
+  target starts SERVO NODE > TEST. The tasks table names the ACCEPT card
+  the screens now ask.
 - SERVO's LIMIT RUN and RUDDER AUTO run on a servo node port (NODE S1 to
   S9, board 4). The port's 50ms windows from the node are the run's
   meter, and the meter's silence is the stream's 300ms. The node's stall
