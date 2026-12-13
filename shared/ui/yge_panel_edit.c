@@ -545,7 +545,7 @@ static void ygp_node_choices(void)
 void ygp_connect_row(int row)
 {
     const gfx_rect_t area = ygp_editor_area();
-    const supply_caps_t lim = supply_screen_caps();
+    const supply_caps_t lim = esc_wire_node_caps(true);
     const port_view_t *pv = port_view_get();
 
     ygp_editors_close();

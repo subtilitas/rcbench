@@ -8,10 +8,14 @@
 
 #include <stdio.h>
 
+#include "esc_prog.h"
+#include "link_pages_power.h"
 #include "port_ref.h"
 #include "prog_node.h"
 #include "rio_esc.h"
+#include "supply_screen.h"
 #include "ui_text.h"
+#include "yge_prog.h"
 
 /** @brief One page's state. */
 typedef struct {
@@ -159,4 +163,30 @@ bool esc_wire_node_target_text(bool yge, char *out, size_t size, bool *warn)
         *warn = esc_wire_node_why(yge) != NULL;
     }
     return true;
+}
+
+supply_caps_t esc_wire_node_caps(bool yge)
+{
+    if (page_of(yge)->k == 0u) {
+        return supply_screen_caps();
+    }
+    supply_caps_t c = supply_screen_caps();
+    c.v_min = (float)LINK_PW_MV_MIN / 1000.0f;
+    c.v_max = (float)LINK_PW_MV_MAX / 1000.0f;
+    c.i_min = (float)(yge ? YGE_PROG_MIN_MA : ESC_PROG_MIN_MA) / 1000.0f;
+    c.i_max = (float)(yge ? YGE_PROG_MAX_MA : ESC_PROG_MAX_MA) / 1000.0f;
+    return c;
+}
+
+void esc_wire_node_limits(bool yge, uint16_t *mv, uint16_t *ma)
+{
+    const supply_caps_t c = supply_screen_caps();
+    const bool node = page_of(yge)->k != 0u;
+    if (mv != NULL) {
+        *mv = node ? (uint16_t)LINK_PW_MV_MAX
+                   : (uint16_t)(c.v_max * 1000.0f + 0.5f);
+    }
+    if (ma != NULL) {
+        *ma = node ? 0u : (uint16_t)(c.i_max * 1000.0f + 0.5f);
+    }
 }

@@ -597,7 +597,7 @@ void ewp_connect_row(int row)
         ewp_choice_add(TR(EW_POWER_HAND), LINK_ESC_BY_HAND);
         break;
     case 2: {
-        const supply_caps_t lim = supply_screen_caps();
+        const supply_caps_t lim = esc_wire_node_caps(false);
         const float lo = (float)LINK_ESC_SUPPLY_MIN_MV / 1000.0f;
 
         ewp_s.kp_what = EWP_KP_VOLT;
@@ -606,7 +606,7 @@ void ewp_connect_row(int row)
         break;
     }
     case 3: {
-        const supply_caps_t lim = supply_screen_caps();
+        const supply_caps_t lim = esc_wire_node_caps(false);
         const float lo = (float)ESC_PROG_MIN_MA / 1000.0f;
 
         ewp_s.kp_what = EWP_KP_AMP;

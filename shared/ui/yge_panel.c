@@ -470,10 +470,10 @@ static void stage_follow(void)
 void yge_panel_feed(const yge_prog_feed_t *f)
 {
     yge_prog_t *m = &ygp_s.prog;
-    const supply_caps_t caps = supply_screen_caps();
+    uint16_t lim_mv, lim_ma;
 
-    yge_prog_limits(m, (uint16_t)(caps.v_max * 1000.0f + 0.5f),
-                    (uint16_t)(caps.i_max * 1000.0f + 0.5f));
+    esc_wire_node_limits(true, &lim_mv, &lim_ma);
+    yge_prog_limits(m, lim_mv, lim_ma);
     yge_prog_feed(m, f);
     /* What the model says newer than the note is what shows. */
     if (m->says != ygp_s.says_seen) {

@@ -34,6 +34,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "supply.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -114,6 +116,27 @@ const char *esc_wire_node_why(bool yge);
  * @return As esc_wire_node_why().
  */
 const char *esc_wire_node_refusal(bool yge, bool switched, uint16_t mv);
+
+/**
+ * @brief The supply limits a page's VOLTAGE and CURRENT LIMIT rows take:
+ *        the SUPPLY screen's (supply_screen_caps()) for a local target; for
+ *        a node port the node rail's set point range, LINK_PW_MV_MIN to
+ *        LINK_PW_MV_MAX (0.80V to 8.40V), and the current limit's own range
+ *        (the rail applies no current limit of the panel).
+ * @param yge YGE's page, else ESC wire's.
+ * @return The limits.
+ */
+supply_caps_t esc_wire_node_caps(bool yge);
+
+/**
+ * @brief The model's upper limits for a page (esc_prog_limits(),
+ *        yge_prog_limits()): the SUPPLY screen's for a local target; for a
+ *        node port LINK_PW_MV_MAX and no current limit.
+ * @param yge YGE's page, else ESC wire's.
+ * @param mv  Receives the voltage, mV; 0 none.
+ * @param ma  Receives the current limit, mA; 0 none.
+ */
+void esc_wire_node_limits(bool yge, uint16_t *mv, uint16_t *ma);
 
 /**
  * @brief The PORT row's text for a page's node port: its name, or with

@@ -284,6 +284,47 @@ TEST_CASE(the_port_row_keeps_every_node_port_reachable)
     node_clear();
 }
 
+/* A node port takes the node rail's limits, not the SUPPLY screen's: with
+ * SUPPLY capped at 5.00V 0.80A the node port's rows go to 8.40V and 3.00A,
+ * the model takes 7.40V with no current limit; a local target keeps
+ * SUPPLY's. */
+TEST_CASE(a_node_port_takes_the_node_rails_limits)
+{
+    session_up(up_am_rig);
+    node_clear();
+    supply_caps_t caps = SUPPLY_CAPS_PPS_DEFAULT;
+    caps.v_max = 5.0f;
+    caps.i_max = 0.8f;
+    supply_screen_set_caps(&caps);
+    uint16_t mv = 0u, ma = 0u;
+    esc_wire_node_limits(false, &mv, &ma);
+    CHECK_EQ(mv, 5000u);
+    CHECK_EQ(ma, 800u);
+    CHECK(esc_wire_node_caps(true).v_max < 5.01f);
+    esc_wire_node_pick(false, 3u);
+    esc_wire_node_limits(false, &mv, &ma);
+    CHECK_EQ(mv, 8400u);
+    CHECK_EQ(ma, 0u);
+    esc_wire_node_limits(false, NULL, NULL);
+    const supply_caps_t n = esc_wire_node_caps(false);
+    CHECK(n.v_max > 8.39f && n.v_max < 8.41f);
+    CHECK(n.v_min > 0.79f && n.v_min < 0.81f);
+    CHECK(n.i_max > 2.99f && n.i_max < 3.01f);
+    CHECK(esc_wire_node_caps(true).v_max < 5.01f);
+    esc_wire_node_pick(true, 3u);
+    CHECK(esc_wire_node_caps(true).i_max > 2.99f);
+    /* The feed hands the model the node's limits: 7.40V is in range. */
+    esc_wire_panel_feed(&g_f);
+    CHECK_EQ(ewp_s.prog.limit_mv, 8400u);
+    CHECK_EQ(ewp_s.prog.limit_ma, 0u);
+    /* The VOLTAGE row's keypad opens on the node's range. */
+    ewp_connect_row(2);
+    CHECK_EQ(ewp_s.kp_what, EWP_KP_VOLT);
+    caps = (supply_caps_t)SUPPLY_CAPS_PPS_DEFAULT;
+    supply_screen_set_caps(&caps);
+    node_clear();
+}
+
 int main(void)
 {
     RUN(the_node_port_is_named_and_picked);
@@ -292,5 +333,6 @@ int main(void)
     RUN(the_port_row_lists_node_ports_after_the_local_targets);
     RUN(connect_on_a_refused_node_port_sends_nothing);
     RUN(the_port_row_keeps_every_node_port_reachable);
+    RUN(a_node_port_takes_the_node_rails_limits);
     return test_summary("esc_wire_node");
 }
