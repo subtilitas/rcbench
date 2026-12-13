@@ -9680,7 +9680,7 @@ completed within the last 2500ms with IDENTITY naming board 3 or 4.
 Without that, the switch is not drawn and OUTPUTS shows the bench's IOmcu
 alone. A write to the node holds the tunnel and no snapshot pass runs
 meanwhile, so the last snapshot counts until the write's result comes, at
-most 15000ms. A node that stops answering during a visit takes the switch
+most 69000ms. A node that stops answering during a visit takes the switch
 with it, and the screen returns to the bench's view.
 
 ![The switch in the grid view's left column](img/outputs-node-grid.png)
@@ -9744,7 +9744,11 @@ A tunnel exchange of the write that ends unanswered, after 1000ms, with the
 link's end or BUSY is an error of the panel: its STOP latches, both IOmcus
 go SAFE and every output goes off
 ([Nodes-servo: The panel's page tunnel](Nodes-servo.md#the-panels-page-tunnel)).
-A write without a result after 15000ms reads NO LINK.
+A write without a result after 69000ms reads NO LINK: 34 exchanges (the
+33 of the write and the read of the cause) at their longest, 1000ms for a
+KEEPALIVE slot and 1000ms for the answer each, and 1000ms for the result
+to reach the screen. A write answered at any pace within those bounds is
+never cut by it.
 
 Only a node on board 4 (the rsn9 carrier) takes a binding here. A board 3
 node shows its outputs grey and the line

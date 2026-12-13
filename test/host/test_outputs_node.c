@@ -19,6 +19,7 @@
  * - a_refused_write_keeps_the_write_before_it
  * - a_write_keeps_the_node_view_while_it_holds_the_tunnel
  * - a_routine_reading_keeps_a_press_on_a_cell
+ * - a_slow_healthy_write_is_not_cut
  * - a_reading_is_taken_only_from_a_pass_after_the_write
  * - a_board_3_node_takes_no_binding_and_says_why
  * - held_and_reserved_cells_name_their_holder
@@ -494,12 +495,12 @@ TEST_CASE(a_write_lost_or_refused_leaves_nothing_assumed_bound)
     CHECK_STR_EQ(why_line(), "REFUSED: NO PIO OR PWM SLICE FREE");
     frame();
 
-    /* No result in 14999ms waits; at 15000ms it is NO LINK. */
+    /* No result in 68999ms waits; at 69000ms it is NO LINK. */
     CHECK(outputs_node_tap(5u));
     const uint32_t at = s_now;
-    outputs_node_set_snapshot(&s_snap, at + 14999u);
+    outputs_node_set_snapshot(&s_snap, at + 68999u);
     CHECK(outputs_node_writing());
-    outputs_node_set_snapshot(&s_snap, at + 15000u);
+    outputs_node_set_snapshot(&s_snap, at + 69000u);
     CHECK(!outputs_node_writing());
     CHECK_EQ(outputs_node_result(), OUTPUTS_NO_LINK);
     CHECK(!holds(outputs_node_binding(), 5u));
@@ -546,28 +547,63 @@ TEST_CASE(a_write_keeps_the_node_view_while_it_holds_the_tunnel)
     CHECK(outputs_node_available());
     CHECK(outputs_node_shown());
     CHECK_EQ(outputs_node_read_state(), BIND_READ_OK);
-    outputs_node_set_snapshot(&s_snap, at + 14999u);
+    outputs_node_set_snapshot(&s_snap, at + 68999u);
     CHECK(outputs_node_shown());
     CHECK(holds(outputs_node_binding(), 3u));
     /* The result came; the snapshot still stale: back to the bench. */
     rio_bind_res_t ok = { 1u, OUTPUTS_OK, RIO_BIND_SENT, LINK_BW_NONE,
-                          SRV_TUN_DONE, at + 14999u };
+                          SRV_TUN_DONE, at + 68999u };
     outputs_node_set_result(&ok);
-    outputs_node_set_snapshot(&s_snap, at + 14999u);
+    outputs_node_set_snapshot(&s_snap, at + 68999u);
     view()->tick(0.016f);
     CHECK(!outputs_node_available());
     CHECK(!outputs_node_shown());
     CHECK_EQ(outputs_node_read_state(), BIND_READ_NONE);
 
-    /* No result by 15000ms: NO LINK, and the stale node goes. */
+    /* No result by 69000ms: NO LINK, and the stale node goes. */
     on_node_pwm();
     const uint32_t at2 = s_snap.at_ms;
     CHECK(outputs_node_tap(4u));
-    outputs_node_set_snapshot(&s_snap, at2 + 14999u);
+    outputs_node_set_snapshot(&s_snap, at2 + 68999u);
     CHECK(outputs_node_shown());
-    outputs_node_set_snapshot(&s_snap, at2 + 15000u);
+    outputs_node_set_snapshot(&s_snap, at2 + 69000u);
     CHECK_EQ(outputs_node_result(), OUTPUTS_NO_LINK);
     CHECK(!outputs_node_available());
+}
+
+TEST_CASE(a_slow_healthy_write_is_not_cut)
+{
+    /* The bound is every exchange at its longest. */
+    CHECK_EQ(RIO_BIND_JOB_MAX_MS, 68000u);
+    CHECK_EQ(RIO_BIND_JOB_MAX_MS,
+             RIO_BIND_EXCHANGES * (1000u + SRV_TUN_ANSWER_MS));
+    /* 33 exchanges at 500ms and the WHY read at 1999ms: 18499ms, past the
+     * old 15000ms; the write stays on its way and its result lands. */
+    on_node_pwm();
+    const uint32_t at = s_snap.at_ms;
+    CHECK(outputs_node_tap(3u));
+    const uint32_t slow = 33u * 500u + 1999u;
+    outputs_node_set_snapshot(&s_snap, at + slow);
+    CHECK(outputs_node_writing());
+    CHECK(outputs_node_shown());
+    rio_bind_res_t res = { 1u, OUTPUTS_REFUSED, RIO_BIND_SENT,
+                           LINK_BW_SILICON, SRV_TUN_DONE, at + slow };
+    outputs_node_set_result(&res);
+    CHECK_EQ(outputs_node_result(), OUTPUTS_REFUSED);
+    CHECK_STR_EQ(why_line(), "REFUSED: NO PIO OR PWM SLICE FREE");
+    /* Every exchange at its longest still returns within the bound. */
+    on_node_pwm();
+    const uint32_t at2 = s_snap.at_ms;
+    CHECK(outputs_node_tap(4u));
+    outputs_node_set_snapshot(&s_snap, at2 + RIO_BIND_JOB_MAX_MS);
+    CHECK(outputs_node_writing());
+    res.seq = 1u;
+    res.result = OUTPUTS_OK;
+    res.why = (uint8_t)LINK_BW_NONE;
+    res.end_ms = at2 + RIO_BIND_JOB_MAX_MS;
+    outputs_node_set_result(&res);
+    CHECK_EQ(outputs_node_result(), OUTPUTS_OK);
+    CHECK(holds(outputs_node_binding(), 4u));
 }
 
 TEST_CASE(a_routine_reading_keeps_a_press_on_a_cell)
@@ -814,6 +850,7 @@ int main(void)
     RUN(a_refused_write_keeps_the_write_before_it);
     RUN(a_write_keeps_the_node_view_while_it_holds_the_tunnel);
     RUN(a_routine_reading_keeps_a_press_on_a_cell);
+    RUN(a_slow_healthy_write_is_not_cut);
     RUN(a_reading_is_taken_only_from_a_pass_after_the_write);
     RUN(a_board_3_node_takes_no_binding_and_says_why);
     RUN(held_and_reserved_cells_name_their_holder);
