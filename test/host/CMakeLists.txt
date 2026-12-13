@@ -262,6 +262,7 @@ rcbench_suite(ang_node)
 # The servo node on the panel: its controller on the rcnode central.
 rcbench_suite(srv_node)
 rcbench_suite(srv_win)
+rcbench_suite(srv_win_page)
 rcbench_suite(srv_node_win)
 # The panel's end of the page tunnel, the tunnel in the write scheduler,
 # the remote IOmcu context and the batch port under it.
@@ -283,6 +284,7 @@ rcbench_suite(wireless_srv)
 # One bench state across the local IOmcu and the servo node: the pair,
 # and the node controller as the pair sees it.
 rcbench_suite(bench_pair)
+rcbench_suite(bench_pair_halts)
 rcbench_suite(srv_pair)
 rcbench_suite(wireless_ang)
 # ANGLE SOURCE NODE: the node's IMU model, its handout to the servo runs.
