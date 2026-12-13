@@ -223,20 +223,35 @@ receiver-transmitter) of the ESP32-P4, on two free pins of the 12-pin header
 P3: `BOARD_SCAN_PIN_TX` GPIO4 and `BOARD_SCAN_PIN_RX` GPIO5 in
 `firmware/panel/components/board/include/board_pins.h`, at 9600 baud 8N1
 (8 data bits, no parity, 1 stop bit). The module's 6-pin connector goes to
-P3 as follows:
+P3 and to header H8 as follows:
 
-| GM861S pin | Signal | Panel header P3 |
+| GM861S pin | Signal | Panel |
 |---|---|---|
 | 1 | D+ | open |
 | 2 | D- | open |
-| 3 | GND | GND |
-| 4 | RXD | IO4 (the panel sends) |
-| 5 | TXD | IO5 (the panel receives) |
-| 6 | VCC 3.3V | 3V3, 70mA at most |
+| 3 | GND | H8 pin 2, GND (own 4-position plug) |
+| 4 | RXD | P3 IO4 (the panel sends) |
+| 5 | TXD | P3 IO5 (the panel receives) |
+| 6 | VCC 3.3V | P3 3V3, 70mA at most |
 
 - Cable: 30cm at most. Both sides run at 3.3V; no level shifter.
+- P3 has one GND pin; the e-stop's lead takes it. The scanner's GND wire
+  goes on its own 4-position plug (2.0mm pitch) to pin 2 of H8. In
+  Waveshare's schematic of the board (2025-09-25) H8's pin 2 and its
+  mounting pads are on the GND net, pin 1 is VCC and pin 3 is GPIO37.
+- The module sits inside the case, in the e-stop wall, its window facing
+  out: a round hole 19.2mm across at x -14.0mm, z 16.6mm of the bench's
+  frame (`hardware/mechanical/models/casing/rcbench_case_body.step`). The
+  flange bears on the wall's inner face, the window lies 1.2mm behind the
+  outer face, and 2 clips on the floor snap over the housing's rear rim.
+  The lead stays inside the case: 70mm to P3, 130mm to H8
+  (`parts/gm861s_lead.step`).
+- To read a servo's label, hold the label to the window. The maker's
+  manual gives 5cm to 30cm; the nearest distance that reads is estimated
+  at 5cm from the window, not measured.
 - IO34 and IO36 of P3 are strapping pins and stay unused. IO2 and IO3 are
-  the other free pair. Header H8 is UART0, the console's, and stays free.
+  the other free pair. Header H8 is UART0, the console's: its UART pins
+  (1, 3 and 4) stay free; its GND pin carries the scanner's GND.
 - With SETUP, SENSORS, Scanner OFF, UART1 is not installed and IO4 and IO5
   are inputs without pulls. ON installs UART1 with the pull-down on IO5: a
   pin with no module reads low (NOT CONNECTED), a module idling high is

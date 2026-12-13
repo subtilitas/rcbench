@@ -229,21 +229,37 @@ receiver-transmitter) des ESP32-P4, auf zwei freien Pins des 12-poligen
 Headers P3: `BOARD_SCAN_PIN_TX` GPIO4 und `BOARD_SCAN_PIN_RX` GPIO5 in
 `firmware/panel/components/board/include/board_pins.h`, mit 9600 Baud 8N1
 (8 Datenbits, keine Parität, 1 Stoppbit). Der 6-polige Stecker des Moduls
-geht so an P3:
+geht so an P3 und an den Header H8:
 
-| GM861S-Pin | Signal | Panel-Header P3 |
+| GM861S-Pin | Signal | Panel |
 |---|---|---|
 | 1 | D+ | offen |
 | 2 | D- | offen |
-| 3 | GND | GND |
-| 4 | RXD | IO4 (das Panel sendet) |
-| 5 | TXD | IO5 (das Panel empfängt) |
-| 6 | VCC 3,3V | 3V3, höchstens 70mA |
+| 3 | GND | H8 Pin 2, GND (eigener 4-poliger Stecker) |
+| 4 | RXD | P3 IO4 (das Panel sendet) |
+| 5 | TXD | P3 IO5 (das Panel empfängt) |
+| 6 | VCC 3,3V | P3 3V3, höchstens 70mA |
 
 - Kabel: höchstens 30cm. Beide Seiten arbeiten mit 3,3V; kein Pegelwandler.
+- P3 hat einen GND-Pin; ihn belegt die Leitung des Not-Aus. Der GND-Draht
+  des Scanners geht mit einem eigenen 4-poligen Stecker (Raster 2,0mm) an
+  Pin 2 von H8. Im Schaltplan der Platine von Waveshare (2025-09-25)
+  liegen Pin 2 von H8 und seine Befestigungspads am GND-Netz, Pin 1 ist
+  VCC und Pin 3 ist GPIO37.
+- Das Modul sitzt innen in der Wand des Not-Aus, sein Fenster zeigt nach
+  außen: ein rundes Loch von 19,2mm bei x -14,0mm, z 16,6mm im
+  Rahmen des Bench (`hardware/mechanical/models/casing/rcbench_case_body.step`).
+  Der Flansch liegt an der Innenseite der Wand, das Fenster 1,2mm hinter
+  der Außenseite, und 2 Klammern am Boden rasten über den hinteren Rand des
+  Gehäuses. Die Leitung bleibt im Gehäuse: 70mm zu P3, 130mm zu H8
+  (`parts/gm861s_lead.step`).
+- Zum Lesen das Etikett des Servos vor das Fenster halten. Das Handbuch
+  des Herstellers nennt 5cm bis 30cm; der kleinste Abstand, der liest, ist
+  auf 5cm vor dem Fenster geschätzt, nicht gemessen.
 - IO34 und IO36 von P3 sind Strapping-Pins und bleiben frei. IO2 und IO3
-  sind das andere freie Paar. Header H8 ist UART0, die Konsole, und bleibt
-  frei.
+  sind das andere freie Paar. Header H8 ist UART0, die Konsole: seine
+  UART-Pins (1, 3 und 4) bleiben frei; sein GND-Pin führt die Masse des
+  Scanners.
 - Mit SETUP, SENSORS, Scanner OFF ist UART1 nicht installiert und IO4 und
   IO5 sind Eingänge ohne Pull. ON installiert UART1 mit dem Pull-down an
   IO5: Ein Pin ohne Modul liest low (NOT CONNECTED), ein Modul, das high
