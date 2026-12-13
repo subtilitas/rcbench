@@ -931,8 +931,8 @@ UPDATES declining nothing; `test_upd_coproc` the offer that opens UPDATES at ste
 offer, SKIP THIS STEP and the home tag as the only declines, and SINGLE UPDATES' IOmcu section,
 whose 2s hold starts the same update, also after a declined offer.
 `test_cu_carrier` runs the rule for the generic image on the rbmod carrier (`fw_carrier.h`) at each
-boundary -- no signal, the INA3221 alone, the PD mini alone, both; each fact one step off; the logic
-analyser image; board 2 after the switch -- and the rbmod offer on UPDATES: READY on the carried
+boundary (no signal, the INA3221 alone, the PD mini alone, both; each fact one step off; the logic
+analyser image; board 2 after the switch) and the rbmod offer on UPDATES: READY on the carried
 build, held by ARMED, the radio and an install, its band line and card reason, the 2s hold's START.
 `panel_cu_rbmod_offer()` in `firmware/panel/main/panel_cu_images.c`, which gathers the facts from
 the SENSE and SUPPLY pages, is not in the host suite.
@@ -2476,7 +2476,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 899 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 900 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -3164,7 +3164,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1600 committed screenshots to the current render, 800 in English and the same 800 in German, and `render_ui.py --fit` fails on a string that
+1602 committed screenshots to the current render, 801 in English and the same 801 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
