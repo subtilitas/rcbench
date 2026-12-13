@@ -76,6 +76,12 @@ static const format_args_t k_args[] = {
     { TX_PREF_NODE_FULL_NOPIN, { "9" } },
     { TX_PREF_NO_NODE,        { "WWWWWWWW" } },
     { TX_PREF_NOT_BOARD,      { "WWWWWWWW", "9" } },
+    /* OUTPUTS with two boards (outputs_node.c): a board's pins bound of
+     * its pins, 27 at most; the IOmcu's board; the output and the longest
+     * protocol name, twice. */
+    { TX_OUT_SW_COUNT,        { "27", "27" } },
+    { TX_OUT_NODE_BOARD,      { "99" } },
+    { TX_OUT_NODE_HELD,       { "9", "DSHOT600 BIDIR", "DSHOT600 BIDIR" } },
     { TX_PREF_NOT_HERE,       { "WWWWWWWW" } },
     /* The balance step line (mbal_guide.c): step 1 to 5, a key's label
      * of 10 cells (STREIFEN B, TRIAL 240°), a trial mass up to 20.00g, a
