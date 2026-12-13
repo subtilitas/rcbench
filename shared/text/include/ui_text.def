@@ -12372,6 +12372,64 @@ UI_TEXT(PREF_NOT_HERE, 94,
     "%s: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE",
     "%s: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL")
 
+/* LIVE, SWEEP and RUDDER on a servo node port (servo_node_drive.h,
+ * servo_node_ready.c): what keeps ARM from the port, in the alert band
+ * (94 cells, the compact name MODUL S9 of 8 cells), the READY rows' states
+ * (20 cells) and the node rail row's label (10 cells). */
+UI_TEXT(SND_NO_STREAM, 94,
+    "%s: NO CHANNEL STREAM FROM THE SERVO NODE",
+    "%s: KEIN KANALSTROM VOM SERVOMODUL")
+UI_TEXT(SND_NOT_READ, 94,
+    "%s: THE NODE'S OUTPUTS ARE NOT READ YET",
+    "%s: AUSGÄNGE DES MODULS NOCH NICHT GELESEN")
+UI_TEXT(SND_NO_SLOT, 94,
+    "%s: NO SERVO PWM BOUND TO IT, BIND ONE ON OUTPUTS",
+    "%s: KEIN SERVO PWM ZUGEWIESEN, AUF OUTPUTS ZUWEISEN")
+UI_TEXT(SND_THROTTLE, 94,
+    "%s: BOUND AS A THROTTLE, NOT AS A SERVO",
+    "%s: ALS GAS ZUGEWIESEN, NICHT ALS SERVO")
+UI_TEXT(SND_SOURCE, 94,
+    "%s: SOURCE IS NOT BENCH, TAP THE PORT ROW TO SET BENCH",
+    "%s: QUELLE IST NICHT BENCH, TIPPE DIE PORT-ZEILE FÜR BENCH")
+UI_TEXT(SND_RAIL_OFF, 94,
+    "%s: NODE RAIL OFF, SERVO NODE'S POWER TAB SWITCHES IT ON",
+    "%s: MODULSCHIENE AUS, DER POWER-TAB VON SERVOMODUL SCHALTET SIE EIN")
+UI_TEXT(SND_PORT_OFF, 94,
+    "%s: PORT OFF, SERVO NODE'S POWER TAB SWITCHES IT ON",
+    "%s: PORT AUS, DER POWER-TAB VON SERVOMODUL SCHALTET IHN EIN")
+UI_TEXT(SND_SWEEP_FAST, 94,
+    "SWEEP ON A NODE PORT: 1.00Hz AT MOST, 20 COMMANDS A SECOND",
+    "SWEEP AM MODULPORT: HÖCHSTENS 1.00Hz, 20 BEFEHLE JE SEKUNDE")
+UI_TEXT(SND_SYNC_BOARDS, 94,
+    "BOTH SERVOS MUST BE ON ONE BOARD",
+    "BEIDE SERVOS MÜSSEN AN EINER PLATINE SEIN")
+UI_TEXT(SND_RAIL, 10,
+    "NODE RAIL",
+    "SCHIENE")
+UI_TEXT(SND_ROW_OFF, 20,
+    "S%u OFF",
+    "S%u AUS")
+UI_TEXT(SND_ROW_NO_STREAM, 20,
+    "NO STREAM",
+    "KEIN KANALSTROM")
+UI_TEXT(SND_ROW_NOT_READ, 20,
+    "NOT READ",
+    "NICHT GELESEN")
+UI_TEXT(SND_ROW_NO_SLOT, 20,
+    "NO SERVO PWM",
+    "KEIN SERVO PWM")
+UI_TEXT(SND_ROW_THROTTLE, 20,
+    "THROTTLE",
+    "GAS")
+UI_TEXT(SND_ROW_SOURCE, 20,
+    "TAP: SET BENCH",
+    "TIPPEN: BENCH")
+UI_TEXT(SND_ROW_OUT, 20,
+    "%s %uus",
+    "%s %uus")
+UI_TEXT(SND_ROW_OUT_NONE, 20,
+    "%s --us",
+    "%s --us")
 /* The servo programmers on a servo node port (prog_node.c): why CONNECT
  * is refused, each with the port's compact name, and the ask before a
  * session at another voltage switches the node's other ports off. */
@@ -16185,6 +16243,301 @@ UI_TEXT(SVN_TAB_GRAPH, 14,
 UI_TEXT(SVN_TAB_LOG, 14,
     "LOG",
     "LOG")
+UI_TEXT(SVN_TAB_TEST, 14,
+    "TEST",
+    "TEST")
+/* SERVO NODE > TEST (srvn_test*.c): up to 9 servos in one run. */
+UI_TEXT(SNT_CHANNELS, 21,
+    "CHANNELS",
+    "KANÄLE")
+UI_TEXT(SNT_MOVE, 21,
+    "MOVE",
+    "BEWEGUNG")
+UI_TEXT(SNT_SAG, 21,
+    "SAG LIMIT",
+    "EINBRUCH-GRENZE")
+UI_TEXT(SNT_MOVE_BOTH, 28,
+    "ONE BY ONE + ALL",
+    "EINZELN + ALLE")
+UI_TEXT(SNT_MOVE_ONE, 28,
+    "ONE BY ONE",
+    "EINZELN")
+UI_TEXT(SNT_MOVE_ALL, 28,
+    "ALL TOGETHER",
+    "ALLE ZUSAMMEN")
+UI_TEXT(SNT_ON, 28,
+    "ON",
+    "EIN")
+UI_TEXT(SNT_OFF, 28,
+    "OFF",
+    "AUS")
+UI_TEXT(SNT_HV_ON, 34,
+    "ON: 7.40V AND 8.40V RUN",
+    "EIN: 7.40V UND 8.40V LAUFEN")
+UI_TEXT(SNT_HV_HOLD, 34,
+    "HOLD 2s: HV SERVOS ONLY",
+    "2s: NUR HV-SERVOS")
+UI_TEXT(SNT_HINT_HV, 94,
+    "HOLD 2s: HV SERVO ON, FOR HV SERVOS ONLY",
+    "2s HALTEN: HV-SERVO EIN, NUR FÜR HV-SERVOS")
+UI_TEXT(SNT_HINT_START, 94,
+    "HOLD 2s TO ARM AND START THE TEST",
+    "2s HALTEN: ARM UND TEST STARTEN")
+UI_TEXT(SNT_START, 28,
+    "HOLD 2s: ARM + START",
+    "2s: ARM + START")
+UI_TEXT(SNT_FROM_SERVO, 58,
+    "STEPS %s, BROWN-OUT %s, FROM SERVO TEST",
+    "STUFEN %s, BROWN-OUT %s, AUS SERVO-TEST")
+UI_TEXT(SNT_DEFAULT, 28,
+    "DEFAULT",
+    "STANDARD")
+UI_TEXT(SNT_ST_READY, 58,
+    "READY",
+    "BEREIT")
+UI_TEXT(SNT_ST_CHANS, 58,
+    "SERVOS ON %s",
+    "SERVOS AN %s")
+UI_TEXT(SNT_ST_RUN, 58,
+    "RUNNING",
+    "LÄUFT")
+UI_TEXT(SNT_ST_PREP, 58,
+    "SOURCES TO BENCH, SET POINT TO THE FIRST STEP",
+    "QUELLEN AUF BENCH, SOLLWERT AUF DIE ERSTE STUFE")
+UI_TEXT(SNT_ST_CARD, 58,
+    "CONFIRM ON THE NODE: HOLD 2s ON ITS SCREEN",
+    "AM MODUL BESTÄTIGEN: 2s AUF SEINER ANZEIGE HALTEN")
+UI_TEXT(SNT_ST_POWER, 58,
+    "RAIL AND PORTS ON",
+    "SCHIENE UND PORTS EIN")
+UI_TEXT(SNT_ST_VERDICT, 58,
+    "RUN %s",
+    "LAUF %s")
+UI_TEXT(SNT_ST_ABORTED, 58,
+    "ABORTED",
+    "ABGEBROCHEN")
+UI_TEXT(SNT_MOVING, 18,
+    "MOVING",
+    "BEWEGT")
+UI_TEXT(SNT_C_VERDICT, 18,
+    "VERDICT",
+    "URTEIL")
+UI_TEXT(SNT_C_IDLE, 7,
+    "IDLE",
+    "RUHE")
+UI_TEXT(SNT_C_HOLD, 7,
+    "HOLD",
+    "HALTEN")
+UI_TEXT(SNT_C_PEAK, 7,
+    "PEAK",
+    "SPITZE")
+UI_TEXT(SNT_C_LOW, 7,
+    "LOW V",
+    "MIN V")
+UI_TEXT(SNT_C_MOVES, 6,
+    "MOVES",
+    "BEWEG")
+UI_TEXT(SNT_C_STEP, 5,
+    "STEP",
+    "STUFE")
+UI_TEXT(SNT_STEP_TITLE, 61,
+    "STEP %s",
+    "STUFE %s")
+UI_TEXT(SNT_STEPS_OF, 61,
+    "S%u PER STEP: TAP FOR ALL CHANNELS",
+    "S%u JE STUFE: TIPPEN FÜR ALLE KANÄLE")
+UI_TEXT(SNT_BO_GONE, 61,
+    "BROWN-OUT: NO MOVEMENT AT %s",
+    "BROWN-OUT: KEINE BEWEGUNG BEI %s")
+UI_TEXT(SNT_BO_KEPT, 61,
+    "BROWN-OUT: MOVED AT EVERY VOLTAGE",
+    "BROWN-OUT: BEI JEDER SPANNUNG BEWEGT")
+UI_TEXT(SNT_BO_NONE, 61,
+    "BROWN-OUT: NOT REACHED",
+    "BROWN-OUT: NICHT ERREICHT")
+UI_TEXT(SNT_BO_PART, 61,
+    "BROWN-OUT: MOVED DOWN TO %s, LOWER NOT REACHED",
+    "BROWN-OUT: BEWEGT BIS %s, TIEFER NICHT ERREICHT")
+UI_TEXT(SNT_V_PASS, 18,
+    "PASS",
+    "BESTANDEN")
+UI_TEXT(SNT_V_FAIL, 18,
+    "FAIL",
+    "NICHT BESTANDEN")
+UI_TEXT(SNT_V_UNSEEN, 18,
+    "NOT MEASURABLE",
+    "NICHT MESSBAR")
+UI_TEXT(SNT_NO_FILE, 94,
+    "NO TEST FILE: USER LOGS OFF, NO CARD, OR STILL WRITING",
+    "KEINE TESTDATEI: USER LOGS AUS, KEINE KARTE ODER NOCH IM SCHREIBEN")
+UI_TEXT(SNT_WHILE_RUN, 94,
+    "THE TEST RUNS: STOP TEST FIRST",
+    "DER TEST LÄUFT: ERST TEST BEENDEN")
+UI_TEXT(SNT_WHY_RUNNING, 94,
+    "A TEST OR ITS FILES STILL GO",
+    "EIN TEST ODER SEINE DATEIEN LAUFEN NOCH")
+UI_TEXT(SNT_WHY_NO_NODE, 94,
+    "NO SERVO NODE LINKED",
+    "KEIN SERVOMODUL VERBUNDEN")
+UI_TEXT(SNT_WHY_NO_STREAM, 94,
+    "NO CHANNEL STREAM FROM THE NODE",
+    "KEIN KANALSTROM VOM MODUL")
+UI_TEXT(SNT_WHY_STOPPED, 94,
+    "STOP LATCHED ON THE PANEL",
+    "STOP AM PANEL GESPERRT")
+UI_TEXT(SNT_WHY_NOT_SAFE, 94,
+    "THE NODE IS NOT SAFE: DISARM FIRST",
+    "DAS MODUL IST NICHT SAFE: ERST DISARM")
+UI_TEXT(SNT_WHY_NO_CHANS, 94,
+    "NO CHANNEL CHOSEN: CHANNELS",
+    "KEIN KANAL GEWÄHLT: KANÄLE")
+UI_TEXT(SNT_WHY_NO_SLOT, 94,
+    "S%u: NO SERVO PWM SLOT, OR A THROTTLE: BIND ONE IN OUTPUTS",
+    "S%u: KEIN SERVO-PWM-SLOT ODER EIN GAS: IN OUTPUTS BINDEN")
+UI_TEXT(SNT_WHY_BEC, 94,
+    "S%u: THE PORT HAS ITS OWN SOURCE (BEC)",
+    "S%u: DER PORT HAT EINE EIGENE QUELLE (BEC)")
+UI_TEXT(SNT_WHY_NO_STEPS, 94,
+    "NO STEP ON IN SERVO TEST; 7.40V AND 8.40V NEED HV SERVO",
+    "KEINE STUFE EIN IM SERVO-TEST; 7.40V UND 8.40V BRAUCHEN HV-SERVO")
+UI_TEXT(SNT_WHY_NO_SET, 94,
+    "THE RAIL'S SET POINT IS NOT READ YET",
+    "DER SOLLWERT DER SCHIENE IST NOCH NICHT GELESEN")
+UI_TEXT(SNT_WHY_LOG, 94,
+    "A LOG RUNS ON LOG: STOP LOG FIRST",
+    "EIN LOG LÄUFT AUF LOG: ERST LOG STOPPEN")
+UI_TEXT(SNT_LOG_TEST, 94,
+    "TEST RUNS: ITS NTEST FILES HOLD THE RUN",
+    "TEST LÄUFT: SEINE NTEST-DATEIEN HALTEN DEN LAUF")
+UI_TEXT(SNT_END_DONE, 58,
+    "COMPLETE",
+    "VOLLSTÄNDIG")
+UI_TEXT(SNT_END_STOP, 58,
+    "STOP OR AN ERROR ON THE PANEL",
+    "STOP ODER FEHLER AM PANEL")
+UI_TEXT(SNT_END_LINK, 58,
+    "SERVO NODE LOST",
+    "SERVOMODUL VERLOREN")
+UI_TEXT(SNT_END_STREAM, 58,
+    "NO WINDOW FROM THE NODE FOR 300ms",
+    "300ms KEIN FENSTER VOM MODUL")
+UI_TEXT(SNT_END_LATE, 58,
+    "A SECOND LATE WINDOW WITHIN 10s",
+    "ZWEITES SPÄTES FENSTER IN 10s")
+UI_TEXT(SNT_END_LEFT, 58,
+    "THE NODE LEFT ARMED",
+    "DAS MODUL HAT ARMED VERLASSEN")
+UI_TEXT(SNT_END_SCREEN, 58,
+    "SERVO NODE SCREEN LEFT",
+    "SERVOMODUL-ANZEIGE VERLASSEN")
+UI_TEXT(SNT_END_TRIP, 58,
+    "THE RAIL TRIPPED",
+    "DIE SCHIENE HAT AUSGELÖST")
+UI_TEXT(SNT_END_STALL, 58,
+    "STALL STOP ON THE NODE",
+    "BLOCKIERSTOPP AM MODUL")
+UI_TEXT(SNT_END_STALL_P, 58,
+    "STALL: THE NODE DID NOT STOP",
+    "BLOCKIERT: DAS MODUL HAT NICHT GESTOPPT")
+UI_TEXT(SNT_END_RAIL, 58,
+    "RAIL NOT AT THE STEP IN 3000ms",
+    "SCHIENE NICHT IN 3000ms AUF DER STUFE")
+UI_TEXT(SNT_END_PREP, 58,
+    "SOURCES OR SET POINT NOT READ BACK IN 3000ms",
+    "QUELLEN ODER SOLLWERT NICHT IN 3000ms GELESEN")
+UI_TEXT(SNT_END_CARD, 58,
+    "ARM NOT CONFIRMED ON THE NODE",
+    "ARM AM MODUL NICHT BESTÄTIGT")
+UI_TEXT(SNT_END_TOUCH, 58,
+    "TOUCH LOST SINCE START: NO ARM",
+    "BERÜHRUNG SEIT START VERLOREN: KEIN ARM")
+UI_TEXT(ALERT_SNT, 94,
+    "SERVO NODE TEST: %s. SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "SERVOMODUL-TEST: %s. AUF SAFE, ALLE AUSGÄNGE AUS")
+UI_TEXT(SNT_RULE_TAKEN, 120,
+    "taken",
+    "angenommen")
+UI_TEXT(SNT_RULE_REFUSED, 120,
+    "refused: the 4.00A critical limit was the only fast stop",
+    "abgelehnt: die kritische Grenze von 4.00A war der einzige schnelle Stopp")
+UI_TEXT(SNT_RULE_UNKNOWN, 120,
+    "not confirmed: the 4.00A critical limit may have been the only fast stop",
+    "nicht bestätigt: die kritische Grenze von 4.00A war womöglich der einzige schnelle Stopp")
+UI_TEXT(SNT_REP_TITLE, 120,
+    "SERVO NODE TEST",
+    "SERVOMODUL-TEST")
+UI_TEXT(SNT_REP_DUT, 120,
+    "Device: %s",
+    "Prüfling: %s")
+UI_TEXT(SNT_REP_NODE, 120,
+    "Node: %s, IOmcu link protocol 4.%u",
+    "Modul: %s, IOmcu-Linkprotokoll 4.%u")
+UI_TEXT(SNT_REP_FILE, 120,
+    "File: %s",
+    "Datei: %s")
+UI_TEXT(SNT_REP_CHANS, 120,
+    "Channels: %s",
+    "Kanäle: %s")
+UI_TEXT(SNT_REP_STEPS, 120,
+    "Steps: %s; moves: %s; HV SERVO %s",
+    "Stufen: %s; Bewegung: %s; HV-SERVO %s")
+UI_TEXT(SNT_REP_LIMITS, 120,
+    "Limits: idle %s, holding %s, stall %s, sag %s",
+    "Grenzen: Ruhe %s, Halten %s, Blockieren %s, Einbruch %s")
+UI_TEXT(SNT_REP_PORTS_OFF, 120,
+    "Other ports switched off at START (shared rail): %s",
+    "Andere Ports beim START ausgeschaltet (gemeinsame Schiene): %s")
+UI_TEXT(SNT_REP_RULE, 120,
+    "Stall stop on the node: %s",
+    "Blockierstopp am Modul: %s")
+UI_TEXT(SNT_REP_TRAVEL, 120,
+    "Travel time: not judged; 50ms windows do not time a move",
+    "Stellzeit: nicht bewertet; 50ms-Fenster messen keine Bewegungszeit")
+UI_TEXT(SNT_REP_STEP, 120,
+    "Step %s: lowest rail %s, highest total current %s, sag %s",
+    "Stufe %s: Schiene min %s, Summenstrom max %s, Einbruch %s")
+UI_TEXT(SNT_REP_CELL, 120,
+    "  S%u: idle %s, holding %s, peak %s, lowest %s, moves seen %u of %u",
+    "  S%u: Ruhe %s, Halten %s, Spitze %s, min %s, Bewegungen %u von %u")
+UI_TEXT(SNT_FAIL_IDLE, 120,
+    "idle current over the limit",
+    "Ruhestrom über der Grenze")
+UI_TEXT(SNT_FAIL_HOLD, 120,
+    "holding current over the limit",
+    "Haltestrom über der Grenze")
+UI_TEXT(SNT_FAIL_STALL, 120,
+    "a window at the stall threshold or over",
+    "ein Fenster auf der Blockierschwelle oder darüber")
+UI_TEXT(SNT_FAIL_UNSEEN, 120,
+    "a move showed no movement",
+    "eine Bewegung zeigte keine Bewegung")
+UI_TEXT(SNT_REP_RUN, 120,
+    "Run: %s%s",
+    "Lauf: %s%s")
+UI_TEXT(SNT_REP_SAG_FAIL, 120,
+    " (the sag reached SAG LIMIT)",
+    " (der Einbruch erreichte die EINBRUCH-GRENZE)")
+UI_TEXT(SNT_REP_BO_GONE, 120,
+    "Brown-out S%u: no movement at %s",
+    "Brown-out S%u: keine Bewegung bei %s")
+UI_TEXT(SNT_REP_BO_KEPT, 120,
+    "Brown-out S%u: moved at every voltage",
+    "Brown-out S%u: bei jeder Spannung bewegt")
+UI_TEXT(SNT_REP_BO_NONE, 120,
+    "Brown-out S%u: not reached, the run ended before it",
+    "Brown-out S%u: nicht erreicht, der Lauf endete davor")
+UI_TEXT(SNT_REP_BO_PART, 120,
+    "Brown-out S%u: moved down to %s, lower voltages not reached",
+    "Brown-out S%u: bewegt bis %s, tiefere Spannungen nicht erreicht")
+UI_TEXT(SNT_REP_GAPS, 120,
+    "Late window gaps %u, windows lost %u, rows not written %u",
+    "Späte Fensterlücken %u, verlorene Fenster %u, nicht geschriebene Zeilen %u")
+UI_TEXT(SNT_REP_ENDED, 120,
+    "Ended: %s",
+    "Beendet: %s")
+UI_TEXT(SNT_REP_ABORTED, 120,
+    "ABORTED: %s",
+    "ABGEBROCHEN: %s")
 UI_TEXT(SVN_G_10S, 0,
     "10s",
     "10s")

@@ -23,4 +23,12 @@ bool render_srvn_view(const char *view);
  */
 void render_srvn_pose(const char *view);
 
+/**
+ * @brief Pose a TEST view (render_srvn_test.c): snode-test,
+ *        snode-test-list, snode-test-run, snode-test-done,
+ *        snode-test-steps.
+ * @param view The view's name.
+ */
+void render_srvn_test_pose(const char *view);
+
 #endif

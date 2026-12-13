@@ -340,6 +340,17 @@ void servo_screen_set_armed(bool armed);
 void servo_screen_set_bench_armed(bool armed);
 
 /**
+ * @brief Each frame, after the servo node's view: with a servo node port
+ *        as the target, the CURRENT row and the rail line follow the
+ *        port's readings from the node (servo_node_drive.h), dashes once
+ *        they are 300ms old.  A change of the target's meter (the local
+ *        one, NODE S1 to S9) starts the power plot again; a node target's
+ *        plot takes one point a new channel packet, none from a local
+ *        meter.
+ */
+void servo_screen_node_frame(void);
+
+/**
  * Abandon a hold that is under way, because the bench has been stopped.
  *
  * Separate from servo_screen_set_armed() because a stop on a bench that was
@@ -583,6 +594,15 @@ void servo_screen_window(const sense_link_win_t *w, servo_source_id_t id,
  */
 int   servo_screen_power_points(void);
 float servo_screen_power_sample(int series, int back);
+
+/**
+ * @brief The seconds a power plot @p w columns wide shows, one sample a
+ *        column: 0.05s a column for the local meters, the node stream's
+ *        period (0.05s or 0.1s) for a node target.
+ * @param w The plot's width, columns.
+ * @return The span, s.
+ */
+float servo_screen_power_span_s(int w);
 
 /**
  * @brief The OUTPUT page's note while a rate is SERVO_RATE_IN_FORCE: two lines

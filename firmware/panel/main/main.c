@@ -1074,7 +1074,7 @@ void app_main(void)
      * And the card, on the same core and below it: a card write must not be
      * able to delay the safety line, so it runs in the gaps the control task
      * leaves rather than beside it on the core the renderer uses.  Its
-     * stack holds one line of a servo test, SERVO_TEST_LINE_MAX bytes, and
+     * stack holds one line of a run's files, TEST_LINE_MAX bytes, and
      * the deepest card chain: the card mounted again under a servo file's
      * walk, as a run's start mounts it (storage_check()).
      * tools/stack_check.py holds 6656 bytes to that chain.

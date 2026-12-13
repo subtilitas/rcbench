@@ -8,6 +8,36 @@ history is in git.
 
 ### Added
 
+- SERVO NODE's TEST tab runs the automatic test on up to 9 servos of the
+  servo node at once: SOURCE BENCH, ARM of the SURFACE role only (board
+  4) through the node's card, the
+  stall rule (SRV_STALL), the rail and the run's ports, then per step
+  SETTLE, idle current, moves one by one and all together, and an
+  optional brown-out walk. The steps and limits are SERVO TEST's; the tab
+  adds CHANNELS, MOVE, SAG LIMIT (0.50V default, 0 off) and HV SERVO.
+  Verdict per channel PASS, FAIL or NOT MEASURABLE; the run fails on a
+  channel or on a sag at the limit. A stall, the rail not at its step in
+  3000ms, or a second late window (150ms gap at 20 windows a second)
+  within 10s ends the run as an error. Every end switches the stall rule,
+  the ports and the rail off and the node SAFE, then restores the
+  channels' sources. With User logs ON the run writes `NTESTnnn.CSV` and
+  `NTESTnnn.TXT`; no RSRV log runs beside it.
+- SERVO's LIVE, SWEEP and RUDDER drive a servo node port (NODE S1 to S9,
+  board 4). ARM goes through the bench's one state and the node's card;
+  the run sends the node's BENCH commands (SRV_CMD) on a change of value
+  and the same value again every 100ms,
+  at most every 50ms, never 150ms old, and none before the node's ARMED
+  or after a DISARM, STOP, error, link end, 300ms old channel stream or
+  the node leaving ARMED. ARM is refused, with the port named, without
+  the channel stream, the node IOmcu's OUTPUTS read, a SERVO PWM slot on
+  the port, SOURCE BENCH, the node's rail or the port's switch on. The
+  READY card shows NODE RAIL and the port's OUT pulse; a tap on PORT asks
+  SOURCE BENCH. CURRENT and the plot read the port's current and voltage
+  from the node, dashes at 300ms. A sweep faster than 1.00Hz on a node
+  port is refused. ARM switches neither the node's rail nor its ports on.
+  The run arms the node for surfaces only (`LINK_ARM_SURFACE`, board 4):
+  a channel bound as a motor or as PASS-through throttle is not armed by
+  a servo run. ARM NODE still arms every role.
 - MOTOR & ESC > PROGRAM's ESC wire and YGE pages program an ESC on the
   servo node's ports `NODE S1` to `NODE S9`: the PORT row lists them after
   the local targets, and the session runs on the node's IOmcu through the
@@ -399,6 +429,9 @@ history is in git.
   behind the wing root's leading edge instead of 155.9. New render
   `renders/parts/extra_2m_wires.png`; the others redrawn where the wires
   show.
+- The servo node's controller sends no SRV_CMD that is 150ms old or
+  older, as the node takes one younger than 150ms only; SRV_SAFE drops a
+  CMD owed.
 - The balance nodes (analogue and ADXL345) take a USB-C charge wire: the
   ESP32-C6-Zero's USB VBUS, on the USB side of its B5819WS diode, to the
   CD42's VIN, so a USB-C cable on the board charges the cell. CD42 OUT stays
