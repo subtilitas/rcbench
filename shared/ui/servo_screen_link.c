@@ -21,6 +21,7 @@
 #include "outputs.h"
 #include "prog5v_box.h"
 #include "servo_limrun.h"
+#include "servo_node_drive.h"
 #include "servo_node_target.h"
 #include "ui_plot.h"
 #include "ui_text.h"
@@ -439,10 +440,16 @@ static void feed_follow(void)
 /**
  * @brief Adds one sample of the target's rail (voltage, current, power) to
  *        the power plot, after starting it again on a change of meter.
+ *        A node target's samples come with the node's channel packets
+ *        alone (servo_screen_node_frame()), never at a local meter's pace.
+ * @param node The sample is a new node channel packet's.
  */
-static void rail_plot(void)
+static void rail_plot(bool node)
 {
     feed_follow();
+    if ((servo_node_target() != 0u) != node) {
+        return;
+    }
     const rail_t r = svs_rail_now();
     const float v[PS_COUNT] = {
         r.v_ok ? r.v : NAN,
@@ -517,7 +524,7 @@ static void supply_sample(const supply_state_t *st, bool in_force)
         return;
     }
     if (in_force) {
-        rail_plot();
+        rail_plot(false);
     } else {
         /* The supply's last reading all the same, on the line and in the
          * row; no point of a trace that began after it was taken. */
@@ -644,7 +651,7 @@ void servo_screen_window(const sense_link_win_t *w, servo_source_id_t id,
         servo_rauto_window(&s.ra.run, &tw);
         test_tell();
     }
-    rail_plot();
+    rail_plot(false);
     cur_follow();
 }
 
@@ -905,6 +912,12 @@ void servo_screen_node_frame(void)
      * or a window of the local IOmcu. */
     feed_follow();
     if (servo_node_target() != 0u) {
+        /* One point a channel packet, none twice for the same packet. */
+        const uint32_t wins = servo_node_drive_wins();
+        if (wins != 0u && wins != s.node_wins) {
+            s.node_wins = wins;
+            rail_plot(true);
+        }
         cur_follow();
     }
 }

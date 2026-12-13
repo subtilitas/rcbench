@@ -344,7 +344,9 @@ void servo_screen_set_bench_armed(bool armed);
  *        as the target, the CURRENT row and the rail line follow the
  *        port's readings from the node (servo_node_drive.h), dashes once
  *        they are 300ms old.  A change of the target's meter (the local
- *        one, NODE S1 to S9) starts the power plot again.
+ *        one, NODE S1 to S9) starts the power plot again; a node target's
+ *        plot takes one point a new channel packet, none from a local
+ *        meter.
  */
 void servo_screen_node_frame(void);
 
