@@ -8,6 +8,20 @@ history is in git.
 
 ### Added
 
+- `hardware/mechanical/models/casing/rpn_case_back.step`, `.stl`,
+  `rpn_case_frame.step`, `.stl` and `rpn_case_bezel.step`, `.stl` with
+  their renders: a printed case of 3 parts for the rpn power meter, its
+  shield board and the ES3C28P display, 60.4 x 122.4 x 35.6mm in white
+  translucent PLA. 8 wire openings of 8.6mm for AWG 6 (American wire
+  gauge) wires in the long walls, split on their axis between back and
+  frame; USB-C opening and a slot for RESET and BOOT at +y; 4 screws
+  M3 x 8 from the front into the standoffs, the standoffs' studs into
+  threaded inserts in the back. The shield board is a placeholder of
+  50.0 x 86.0 x 1.6mm (estimate); no part is printed
+  ([Mechanical parts](hardware/mechanical/README.md)).
+- `hardware/mechanical/models/parts/rpn_led_strip.step` and its render:
+  2 pieces of WS2812B strip, 14 LEDs each at 160 LEDs per metre, in the
+  2 tunnels of `rpn_case_back`, LEDs facing outwards.
 - `hardware/mechanical/README.md`: the bench enclosure's display section:
   the window is centered on the display board's screw holes and the glass
   sits about 0.5mm off center; cut off the board's switch, put the
