@@ -1028,6 +1028,13 @@ bool srv_node_peaks(srv_node_t *c, uint8_t what)
     return true;
 }
 
+void srv_node_cmd_drop(srv_node_t *c)
+{
+    if (c != NULL) {
+        c->cmd_due = false;
+    }
+}
+
 bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms)
 {
     if (c == NULL || cmd == NULL || !node_up(c) || c->win_st != SRV_WINS_ON) {

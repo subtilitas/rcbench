@@ -18,7 +18,9 @@
  *
  * The rules:
  *
- * - No CMD goes before ARMED, and none after the session ends.  It ends
+ * - No CMD goes before ARMED, and none after the session ends: its end
+ *   also drops a CMD the controller still holds for its writer
+ *   (srv_node_cmd_drop()).  It ends
  *   on the screen's DISARM (SAFE to the node), a STOP or an error of the
  *   panel (the controller stands stopped or its stop count moved), the
  *   node's link not UP (no frame for SRV_STALE_MS, 500ms), the channel
@@ -35,7 +37,9 @@
  *   card closed without its hold), or at SNL_CARD_MS (11000ms, the
  *   pair's PAIR_CARD_MS).  The screen takes the refusal by the ask's
  *   stamp (servo_screen_arm_refused()); the band's line is the pair's.
- * - The output: a position, CENTER and RELEASE (the profile's center), a
+ * - The output: a position, CENTER (the pulse it names, the trim in it;
+ *   the profile's middle when it names none), RELEASE (the profile's
+ *   middle), a
  *   sweep (servo_sweep.h, computed here every step and sent as CMDs) and
  *   HOLD.  SPEED (servo_cmd_t's slew_per_s, command units of the
  *   profile's range a second) is applied here.  The pulse goes to the

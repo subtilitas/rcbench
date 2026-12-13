@@ -104,11 +104,14 @@ uint16_t snl_output(const snl_t *l)
 }
 
 /**
- * @brief End the session: no CMD goes after it.
- * @param l The session.  @param why How it ended.
+ * @brief End the session: no CMD goes after it, the one the controller
+ *        still holds for its writer included.
+ * @param l The session.  @param c The controller; NULL has none to drop.
+ * @param why How it ended.
  */
-static void end(snl_t *l, snl_end_t why)
+static void end(snl_t *l, srv_node_t *c, snl_end_t why)
 {
+    srv_node_cmd_drop(c);
     if (l->st == (uint8_t)SNL_ASKED) {
         l->refused = l->ask;
         ++l->refusals;
@@ -129,7 +132,7 @@ static void safe_end(snl_t *l, srv_node_t *c, snl_end_t why)
 {
     (void)srv_node_safe(c);
     ++l->safes_sent;
-    end(l, why);
+    end(l, c, why);
 }
 
 /**
@@ -171,7 +174,7 @@ static void arm(snl_t *l, const servo_cmd_t *cmd, unsigned port,
     if (port < 1u || port > RCNODE_SRV_CH || !stream || !l->range.ok
         || srv_node_arm_roles(c, LINK_ARM_SURFACE, now_ms) != SRV_ARM_OK) {
         l->st = (uint8_t)SNL_ASKED;     /* counted as refused by end() */
-        end(l, SNL_END_REFUSED);
+        end(l, c, SNL_END_REFUSED);
         return;
     }
     l->st = (uint8_t)SNL_ASKED;
@@ -256,11 +259,16 @@ void snl_post(snl_t *l, const servo_cmd_t *cmd, unsigned port,
         break;
     case SERVO_CMD_CENTER:
     case SERVO_CMD_RELEASE: {
+        /* CENTER names the screen's center with its trim
+         * (svs_deg_to_us(0)); RELEASE, and a CENTER naming none, the
+         * profile's middle. */
         uint16_t lo;
         uint16_t hi;
         profile(l, &lo, &hi);
+        const bool named = cmd->kind == SERVO_CMD_CENTER && cmd->value_us != 0u;
         l->drv = (uint8_t)SNL_DRV_POS;
-        l->want_us = (uint16_t)(((uint32_t)lo + hi) / 2u);
+        l->want_us = named ? cmd->value_us
+                           : (uint16_t)(((uint32_t)lo + hi) / 2u);
         sweep_stop(&l->sw);
         break;
     }
@@ -285,7 +293,7 @@ void snl_post(snl_t *l, const servo_cmd_t *cmd, unsigned port,
  * @brief The watch while ASKED: the card's ends and the node's ARMED.
  * @param l The session.  @param c The controller.  @param now_ms The clock.
  */
-static void watch_ask(snl_t *l, const srv_node_t *c, uint32_t now_ms)
+static void watch_ask(snl_t *l, srv_node_t *c, uint32_t now_ms)
 {
     const uint8_t arm_now = c->frame.arm;
     const uint32_t age = now_ms - l->ask_ms;
@@ -310,7 +318,7 @@ static void watch_ask(snl_t *l, const srv_node_t *c, uint32_t now_ms)
     }
     if ((!l->card && age >= SNL_CARD_SENT_MS) || age >= SNL_CARD_MS
         || (l->seen_ask && arm_now == RCNODE_SRV_SAFE)) {
-        end(l, SNL_END_REFUSED);
+        end(l, c, SNL_END_REFUSED);
     }
 }
 
@@ -372,7 +380,7 @@ void snl_step(snl_t *l, srv_node_t *c, uint32_t now_ms)
     }
     const snl_end_t why = must_end(l, c, now_ms);
     if (why != SNL_END_NONE) {
-        end(l, why);
+        end(l, c, why);
         return;
     }
     if (l->st == (uint8_t)SNL_ASKED) {

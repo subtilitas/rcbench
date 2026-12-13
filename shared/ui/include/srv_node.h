@@ -563,6 +563,13 @@ bool srv_node_peaks(srv_node_t *c, uint8_t what);
 bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms);
 
 /**
+ * @brief Drop the CMD owed, if one waits for the writer: a run that ended
+ *        sends none after its end.
+ * @param c The controller; NULL does nothing.
+ */
+void srv_node_cmd_drop(srv_node_t *c);
+
+/**
  * @brief The stream's rate: 1 step (20 packets a second) or 2 (10, the
  *        fallback of decision 1).  A running stream gets a new WINREP;
  *        one that times out goes again.
