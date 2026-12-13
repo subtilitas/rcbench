@@ -40,6 +40,8 @@
 #include "panel_rnode.h"
 #include "panel_snode.h"
 #include "esc_wire_node.h"
+#include "esc_wire_panel.h"
+#include "yge_panel.h"
 #include "servo_node_target.h"
 #include "srv_accept.h"
 #include "srvn_model.h"
@@ -384,6 +386,8 @@ void panel_srv_frame(bool armed)
         .servo_k = servo_node_target(),
         .esc_k = esc_wire_node_k(false),
         .yge_k = esc_wire_node_k(true),
+        .esc_open = esc_wire_pages.is_open(),
+        .yge_open = yge_pages.is_open(),
     };
     atomic_store(&s_pw_need, srv_pwrep_need(&need, false));
     panel_pair_set_tun_need(srv_accept_need(&need));

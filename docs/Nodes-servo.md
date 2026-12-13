@@ -877,7 +877,7 @@ through the bench's one state when a screen comes to need the tunnel
 | --- | --- |
 | OUTPUTS | with the servo node on and linked: the board switch and the node's bindings |
 | SERVO's KST and HITEC | with SERVO's target on a node port |
-| MOTOR's ESC wire and YGE programmers | with a node port picked |
+| MOTOR's ESC wire and YGE programmers | while open with the node on: the node ports they offer are read through the tunnel, so no port needs to be picked first |
 
 One SRV_ACCEPT goes for each time a screen comes to need it. The band
 reads CONFIRM ON NODE while the card waits, as for ARM's card. None goes

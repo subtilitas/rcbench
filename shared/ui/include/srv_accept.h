@@ -12,7 +12,9 @@
  * - OUTPUTS while the servo node is on and linked (its board switch and
  *   the node's bindings read through the tunnel);
  * - KST and HITEC with SERVO's target on a node port;
- * - MOTOR's ESC wire and YGE programmers with a node port picked.
+ * - MOTOR's ESC wire and YGE programmers while open with the node on: the
+ *   node ports they offer come from the node's pages read through the
+ *   tunnel, so the need does not wait for a port to be picked.
  *
  * The rules (srv_accept_step()):
  *
@@ -56,6 +58,8 @@ typedef struct {
     unsigned       servo_k; /**< SERVO's target: 0 local, else NODE S1 to S9 */
     unsigned       esc_k;   /**< the ESC wire programmer's node port, 0 none */
     unsigned       yge_k;   /**< the YGE programmer's node port, 0 none */
+    bool           esc_open; /**< MOTOR's ESC wire programmer is open */
+    bool           yge_open; /**< MOTOR's YGE programmer is open */
 } srv_need_in_t;
 
 /** @brief The ask, the control task's own. */
@@ -67,7 +71,8 @@ typedef struct {
  * @brief Whether the screen shown needs the node's page tunnel.
  * @param in The frame's view; NULL gives false.
  * @return true for OUTPUTS with the node on, KST or HITEC on a node port,
- *         MOTOR with an ESC wire or YGE node port picked.
+ *         MOTOR with the ESC wire or YGE programmer open or a node port of
+ *         theirs picked.
  */
 bool srv_accept_need(const srv_need_in_t *in);
 

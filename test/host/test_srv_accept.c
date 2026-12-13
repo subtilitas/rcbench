@@ -19,6 +19,7 @@
  * - a_need_found_armed_asks_once_the_bench_is_safe
  * - a_link_end_forgets_the_ask
  * - the_rail_packets_go_with_servo_node_closed
+ * - a_fresh_link_asks_accept_for_each_page_before_a_port_is_known
  *
  * SPDX-License-Identifier: MIT
  */
@@ -98,26 +99,33 @@ TEST_CASE(the_screens_that_need_the_tunnel_and_the_rail_packets)
         ui_screen_id_t screen;
         bool           on;
         unsigned       servo_k, esc_k, yge_k;
+        bool           esc_open, yge_open;
         bool           srvn_open;
         bool           accept, pwrep;
     } k[] = {
-        { SCREEN_OUTPUTS, true, 0u, 0u, 0u, false, true, true },
-        { SCREEN_OUTPUTS, false, 0u, 0u, 0u, true, false, false },
-        { SCREEN_SERVO_KST, true, 0u, 0u, 0u, false, false, false },
-        { SCREEN_SERVO_KST, true, 3u, 0u, 0u, false, true, true },
-        { SCREEN_SERVO_HITEC, true, 9u, 0u, 0u, false, true, true },
-        { SCREEN_SERVO_HITEC, true, 0u, 0u, 0u, false, false, false },
-        { SCREEN_MOTOR, true, 0u, 1u, 0u, false, true, true },
-        { SCREEN_MOTOR, true, 0u, 0u, 2u, false, true, true },
-        { SCREEN_MOTOR, true, 0u, 0u, 0u, false, false, false },
-        { SCREEN_SERVO_LIVE, true, 4u, 0u, 0u, false, false, true },
-        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, true, false, true },
-        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, false, false, false },
-        { SCREEN_SETUP, true, 0u, 3u, 0u, false, false, false },
+        { SCREEN_OUTPUTS, true, 0u, 0u, 0u, false, false, false, true, true },
+        { SCREEN_OUTPUTS, false, 0u, 0u, 0u, false, false, true, false, false },
+        { SCREEN_SERVO_KST, true, 0u, 0u, 0u, false, false, false, false, false },
+        { SCREEN_SERVO_KST, true, 3u, 0u, 0u, false, false, false, true, true },
+        { SCREEN_SERVO_HITEC, true, 9u, 0u, 0u, false, false, false, true, true },
+        { SCREEN_SERVO_HITEC, true, 0u, 0u, 0u, false, false, false, false, false },
+        /* A fresh link: the programmers open, no node port picked yet, as
+         * the ports they offer are read through the tunnel. */
+        { SCREEN_MOTOR, true, 0u, 0u, 0u, true, false, false, true, true },
+        { SCREEN_MOTOR, true, 0u, 0u, 0u, false, true, false, true, true },
+        { SCREEN_MOTOR, false, 0u, 0u, 0u, true, true, false, false, false },
+        { SCREEN_MOTOR, true, 0u, 1u, 0u, false, false, false, true, true },
+        { SCREEN_MOTOR, true, 0u, 0u, 2u, false, false, false, true, true },
+        { SCREEN_MOTOR, true, 0u, 0u, 0u, false, false, false, false, false },
+        { SCREEN_SERVO_LIVE, true, 4u, 0u, 0u, false, false, false, false, true },
+        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, false, false, true, false, true },
+        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, false, false, false, false, false },
+        { SCREEN_SETUP, true, 0u, 3u, 0u, true, true, false, false, false },
     };
     for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
         const srv_need_in_t in = { k[i].screen, k[i].on, k[i].servo_k,
-                                   k[i].esc_k, k[i].yge_k };
+                                   k[i].esc_k, k[i].yge_k, k[i].esc_open,
+                                   k[i].yge_open };
         CHECK_EQ(srv_accept_need(&in), k[i].accept);
         CHECK_EQ(srv_pwrep_need(&in, k[i].srvn_open), k[i].pwrep);
     }
@@ -268,14 +276,37 @@ TEST_CASE(a_link_end_forgets_the_ask)
 TEST_CASE(the_rail_packets_go_with_servo_node_closed)
 {
     up();
-    const srv_need_in_t off = { SCREEN_SERVO_KST, true, 0u, 0u, 0u };
+    const srv_need_in_t off = { SCREEN_SERVO_KST, true, 0u, 0u, 0u, false, false };
     srv_node_pw_want(&g.c, srv_pwrep_need(&off, false));
     pass(false, &k_safe, 500u);
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_PWREP, 0u), 0u);
-    const srv_need_in_t kst = { SCREEN_SERVO_KST, true, 3u, 0u, 0u };
+    const srv_need_in_t kst = { SCREEN_SERVO_KST, true, 3u, 0u, 0u, false, false };
     srv_node_pw_want(&g.c, srv_pwrep_need(&kst, false));
     pass(false, &k_safe, 500u);
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_PWREP, 0u), 1u);
+}
+
+/* A fresh link, no card held: each page that reads the node through the
+ * tunnel asks one ACCEPT as it opens, before any node port is picked or
+ * offered.  KST's and HITEC's node ports come from the node's frame (its
+ * board), not the tunnel, so their target is known on a fresh link. */
+TEST_CASE(a_fresh_link_asks_accept_for_each_page_before_a_port_is_known)
+{
+    static const srv_need_in_t k_pages[] = {
+        { SCREEN_OUTPUTS, true, 0u, 0u, 0u, false, false },
+        { SCREEN_MOTOR, true, 0u, 0u, 0u, true, false },
+        { SCREEN_MOTOR, true, 0u, 0u, 0u, false, true },
+        { SCREEN_SERVO_KST, true, 3u, 0u, 0u, false, false },
+        { SCREEN_SERVO_HITEC, true, 3u, 0u, 0u, false, false },
+    };
+    for (size_t i = 0; i < sizeof k_pages / sizeof k_pages[0]; ++i) {
+        up();
+        pass(false, &k_safe, 200u);
+        CHECK_EQ(s_accepts_sent, 0u);
+        pass(srv_accept_need(&k_pages[i]), &k_safe, 200u);
+        CHECK_EQ(s_accepts_sent, 1u);
+        CHECK_EQ(s_pair.st, PAIR_ACCEPT);
+    }
 }
 
 int main(void)
@@ -287,5 +318,6 @@ int main(void)
     RUN(a_need_found_armed_asks_once_the_bench_is_safe);
     RUN(a_link_end_forgets_the_ask);
     RUN(the_rail_packets_go_with_servo_node_closed);
+    RUN(a_fresh_link_asks_accept_for_each_page_before_a_port_is_known);
     return test_summary("srv_accept");
 }

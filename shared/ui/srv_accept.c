@@ -21,7 +21,10 @@ bool srv_accept_need(const srv_need_in_t *in)
     case SCREEN_SERVO_HITEC:
         return in->servo_k != 0u;
     case SCREEN_MOTOR:
-        return in->esc_k != 0u || in->yge_k != 0u;
+        /* Open before a port is picked: the ports offered are read
+         * through the tunnel. */
+        return in->esc_open || in->yge_open || in->esc_k != 0u
+               || in->yge_k != 0u;
     default:
         return false;
     }

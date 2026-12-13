@@ -934,7 +934,7 @@ beginnt (`srv_accept.h`):
 | --- | --- |
 | OUTPUTS | mit dem Servomodul eingeschaltet und verbunden: die Platinenwahl und die Zuweisungen des Moduls |
 | KST und HITEC von SERVO | mit dem Ziel von SERVO an einem Modulport |
-| ESC-Draht- und YGE-Programmierer von MOTOR | mit einem gewählten Modulport |
+| ESC-Draht- und YGE-Programmierer von MOTOR | solange sie mit eingeschaltetem Modul offen sind: die Modulports, die sie anbieten, werden durch den Tunnel gelesen, daher muss vorher kein Port gewählt sein |
 
 Ein SRV_ACCEPT geht für jedes Mal, das ein Bildschirm ihn zu brauchen
 beginnt. Das Band zeigt AM MODUL HALTEN, solange die Karte wartet, wie
