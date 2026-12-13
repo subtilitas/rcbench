@@ -1016,6 +1016,89 @@ TEST_CASE(a_zero_volt_window_stays_the_lowest_reading)
     CHECK_EQ(run.steps[0].sag_mv, 0u);
 }
 
+TEST_CASE(ports_outside_the_run_go_off_before_the_shared_rail_changes)
+{
+    sim_init();
+    g.v.f.port_on = 0x0018u;           /* S4 and S5 on, SAFE */
+    snt_cfg_t c = cfg_short();         /* S1 to S3 */
+    CHECK_EQ(snt_start(&run, &c, &g.v, 0x01FFu, g.now), SNT_WHY_OK);
+    CHECK_EQ(run.ports_off, 0x0018u);
+    int off_at = -1, mv_at = -1;
+    for (int i = 0; i < g.nreq; ++i) {
+        const srvn_req_t *r = &g.req[i];
+        if (off_at < 0 && r->kind == SRVN_REQ_PORT && r->on == 0u && r->a == 0x0018u) {
+            off_at = i;
+        }
+        if (mv_at < 0 && r->kind == SRVN_REQ_SETMV) {
+            mv_at = i;
+        }
+    }
+    CHECK(off_at >= 0);
+    CHECK(mv_at > off_at);
+    CHECK_EQ(g.v.f.port_on & 0x0018u, 0u);
+    /* PREP waits for the ports to read off: one switched on again holds it. */
+    g.v.f.port_on |= 0x0008u;
+    sim_run(200u);
+    CHECK_EQ(run.st, (uint8_t)SNT_PREP);
+    g.v.f.port_on &= (uint16_t)~0x0008u;
+    sim_run(100u);
+    CHECK_EQ(run.st, (uint8_t)SNT_ARM);
+    snt_abort(&run, SNT_END_USER, g.now);
+    CHECK(report_has("Other ports switched off at START (shared rail): S4-S5"));
+    /* None on: the line reads --, no port request. */
+    sim_init();
+    CHECK_EQ(snt_start(&run, &c, &g.v, 0x01FFu, g.now), SNT_WHY_OK);
+    CHECK_EQ(run.ports_off, 0u);
+    CHECK_EQ(count(SRVN_REQ_PORT, 0), 0);
+    snt_abort(&run, SNT_END_USER, g.now);
+    CHECK(report_has("Other ports switched off at START (shared rail): --"));
+}
+
+TEST_CASE(a_window_from_before_the_steps_set_point_is_not_its_minimum)
+{
+    sim_init();
+    snt_cfg_t c = cfg_short();
+    c.chans = 0x0001u;
+    c.move = SNT_MOVE_ALL;
+    c.n_steps = 2u;
+    c.steps_mv[1] = 6000u;
+    start_to_settle(&c);
+    /* The frame task views 20ms after each window's stamp, as the panel's
+     * publish lag does. */
+    for (int i = 0; i < 2400 && snt_running(&run) && run.step == 0u; ++i) {
+        g.now += 50u;
+        sim_state();
+        sim_window();
+        snt_view(&run, &g.v, g.now + 20u);
+    }
+    CHECK_EQ(run.step, 1u);
+    CHECK_EQ(run.st, (uint8_t)SNT_SET);
+    const uint32_t step_ms = run.step_ms;
+    CHECK_EQ(step_ms, g.now + 20u);
+    /* SET ends on the next view: the rail reads 6.00V. */
+    g.now += 30u;
+    sim_state();
+    snt_view(&run, &g.v, g.now);
+    CHECK_EQ(run.st, (uint8_t)SNT_SETTLE);
+    /* A window at 4.80V stamped 10ms before step 2's set point, handed
+     * in after it. */
+    const uint16_t rail = g.v.f.rail_mv;
+    g.v.f.rail_mv = 4800u;
+    g.now = step_ms - 10u;
+    sim_window();
+    g.v.f.rail_mv = rail;
+    g.now = step_ms + 40u;
+    snt_view(&run, &g.v, g.now);
+    CHECK(snt_running(&run));
+    CHECK(!run.steps[1].c[0].low_ok);
+    /* One stamped after it counts. */
+    g.now = step_ms + 50u;
+    sim_window();
+    snt_view(&run, &g.v, g.now);
+    CHECK(run.steps[1].c[0].low_ok);
+    CHECK_EQ(run.steps[1].c[0].low_mv, 6000u);
+}
+
 int main(void)
 {
     RUN(the_default_channels_have_a_switch_no_bec_and_no_throttle);
@@ -1051,5 +1134,7 @@ int main(void)
     RUN(a_window_stamped_before_power_writes_no_row);
     RUN(brown_out_back_starts_from_the_level_at_its_voltage);
     RUN(a_zero_volt_window_stays_the_lowest_reading);
+    RUN(ports_outside_the_run_go_off_before_the_shared_rail_changes);
+    RUN(a_window_from_before_the_steps_set_point_is_not_its_minimum);
     return test_summary("srvn_test");
 }

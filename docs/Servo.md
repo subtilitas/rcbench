@@ -2910,7 +2910,7 @@ A run, in its order:
 
 | State | What happens | Ends |
 | --- | --- | --- |
-| PREP | SOURCE BENCH for the run's channels whose source is another; the first step's set point | the node reads both back: ARM; 3000ms: the run ends, nothing switched on |
+| PREP | every port outside the run that is on switches off first, because the rail is shared, and the report names them; SOURCE BENCH for the run's channels whose source is another; the first step's set point | the node reads them back, the ports outside the run off: ARM; 3000ms: the run ends, nothing switched on |
 | ARM | ARM to the node for the SURFACE role on board 4 only, so a PASS-through throttle stays SAFE: its card waits for the 2s hold on its screen | the node ARMED: POWER; the card closed or 11000ms: the run ends, SAFE |
 | POWER | the node's stall rule (SRV_STALL), every run channel at its center, RAIL ON, each run port's ON | the rail at the step within 0.05V and every run port on, under 3000ms after the ON; at 3000ms an error |
 | SET | a later step's set point; a raise carries the run's hold | the rail within 0.05V of it under 3000ms; at 3000ms an error |
@@ -2930,7 +2930,8 @@ move is judged from the window means as the single test judges a
 reading: movement more than the threshold from the level before the
 command, arrival back within 0.05A of the destination's holding level. The
 windows of IDLE and HOLD are those stamped 150ms or more after the phase
-began; a window stamped before it is not the phase's. While the run
+began; a window stamped before it is not the phase's, and one stamped
+before a step's set point was asked is not that step's. While the run
 drives, its commands go to the node again every 100ms, so a command the
 panel's queue or the controller dropped arrives with the next.
 

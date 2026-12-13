@@ -16407,6 +16407,9 @@ UI_TEXT(SNT_REP_STEPS, 120,
 UI_TEXT(SNT_REP_LIMITS, 120,
     "Limits: idle %s, holding %s, stall %s, sag %s",
     "Grenzen: Ruhe %s, Halten %s, Blockieren %s, Einbruch %s")
+UI_TEXT(SNT_REP_PORTS_OFF, 120,
+    "Other ports switched off at START (shared rail): %s",
+    "Andere Ports beim START ausgeschaltet (gemeinsame Schiene): %s")
 UI_TEXT(SNT_REP_RULE, 120,
     "Stall stop on the node: %s",
     "Blockierstopp am Modul: %s")

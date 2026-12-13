@@ -287,6 +287,12 @@ snt_why_t snt_start(snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
         }
     }
     t->restore = false;
+    /* The rail is shared: a port outside the run that is on would see
+     * every set point the run asks.  It goes off before the first. */
+    t->ports_off = (uint16_t)(v->f.port_on & v->f.fitted & ~cfg->chans & RCNODE_SPT_PORTS);
+    if (t->ports_off != 0u) {
+        ask(t, SRVN_REQ_PORT, 0u, t->ports_off, 0u);
+    }
     if (bench != 0u) {
         ask(t, SRVN_REQ_SOURCE, RCNODE_SSRC_BENCH, bench, 0u);
     }
@@ -450,6 +456,7 @@ static void enter(snt_t *t, snt_state_t st, uint32_t now_ms)
 static void begin_set(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 {
     enter(t, SNT_SET, now_ms);
+    t->step_ms = now_ms;
     const uint16_t mv = snt_step_mv(t);
     /* A raise with the rail on: the run's 2s hold, and HV SERVO's for a
      * step over 6.00V, count as the raise's hold. */
@@ -673,7 +680,10 @@ static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
 {
     const rcnode_srv_win_t *w = &r->win;
     snt_step_t *s = cur_step(t);
-    const bool measure = t->st >= (uint8_t)SNT_SETTLE && s != NULL;
+    /* A window stamped before the step's set point was asked is the step
+     * before's voltage, not this one's. */
+    const bool measure = t->st >= (uint8_t)SNT_SETTLE && s != NULL
+                         && (int32_t)(r->ms - t->step_ms) >= 0;
     /* A window stamped before the phase began is the phase before's: the
      * difference is signed, so it does not wrap past the lag. */
     const bool late_ok = (int32_t)(r->ms - t->t0) >= (int32_t)SNT_LAG_MS;
@@ -865,7 +875,7 @@ static bool prep_done(const snt_t *t, const srv_view_t *v)
             }
         }
     }
-    return srvn_set_mv(v) == t->steps[0].mv;
+    return srvn_set_mv(v) == t->steps[0].mv && (v->f.port_on & t->ports_off) == 0u;
 }
 
 /**
@@ -893,6 +903,7 @@ static void begin_power(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 {
     enter(t, SNT_POWER, now_ms);
     t->run_ms = now_ms;
+    t->step_ms = now_ms;
     t->stall_seq = v->w.win.op_seq;
     t->stall_seq_ok = srvn_win(v);
     ask(t, SRVN_REQ_STALL, t->stall_wins, (uint16_t)(t->cfg.chans & RCNODE_SPT_PORTS),

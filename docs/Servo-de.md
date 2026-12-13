@@ -3093,7 +3093,7 @@ Ein Lauf, in seiner Reihenfolge:
 
 | Zustand | Was geschieht | Endet |
 | --- | --- | --- |
-| PREP | SOURCE BENCH für die Kanäle des Laufs mit anderer Quelle; der Sollwert der ersten Stufe | das Modul liest beide zurück: ARM; 3000ms: der Lauf endet, nichts eingeschaltet |
+| PREP | jeder eingeschaltete Port außerhalb des Laufs schaltet zuerst aus, weil die Schiene gemeinsam ist, und der Bericht nennt sie; SOURCE BENCH für die Kanäle des Laufs mit anderer Quelle; der Sollwert der ersten Stufe | das Modul liest sie zurück, die Ports außerhalb des Laufs aus: ARM; 3000ms: der Lauf endet, nichts eingeschaltet |
 | ARM | ARM an das Modul nur für die Rolle SURFACE auf Platine 4, so bleibt ein PASS-through-Gas SAFE: seine Karte wartet auf 2s Halten an seiner Anzeige | das Modul ARMED: POWER; die Karte geschlossen oder 11000ms: der Lauf endet, SAFE |
 | POWER | die Blockierregel des Moduls (SRV_STALL), jeder Kanal des Laufs in der Mitte, SCHIENE EIN, das EIN jedes Ports des Laufs | die Schiene auf der Stufe auf 0.05V genau und jeder Port des Laufs ein, unter 3000ms nach dem EIN; bei 3000ms ein Fehler |
 | SET | der Sollwert einer späteren Stufe; ein Anheben trägt das Halten des Laufs | die Schiene auf 0.05V genau daran unter 3000ms; bei 3000ms ein Fehler |
@@ -3114,7 +3114,8 @@ Eine Bewegung wird aus den Fenstermitteln bewertet, wie der Einzeltest
 einen Messwert bewertet: Bewegung mehr als die Schwelle vom Pegel vor dem
 Befehl, Ankunft zurück auf 0.05A am Haltepegel des Ziels. IDLE und HOLD
 nehmen die Fenster mit einem Zeitstempel 150ms oder mehr nach Beginn der
-Phase; ein Fenster mit einem Stempel davor gehört nicht zur Phase.
+Phase; ein Fenster mit einem Stempel davor gehört nicht zur Phase, und
+eines mit einem Stempel vor dem Sollwert einer Stufe nicht zu dieser Stufe.
 Solange der Lauf treibt, gehen seine Befehle alle 100ms erneut an das
 Modul, so kommt ein Befehl, den die Warteschlange des Panels oder der
 Controller verworfen hat, mit dem nächsten an.

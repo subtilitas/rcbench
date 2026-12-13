@@ -281,6 +281,7 @@ static bool head(const snt_t *t, walk_t *w)
     char b[24];
     char s[24];
     char x[40];
+    char o[40];
     char steps[48] = "";
     size_t at = 0u;
     for (unsigned i = 0; i < t->n_steps; ++i) {
@@ -306,6 +307,8 @@ static bool head(const snt_t *t, walk_t *w)
                    (unsigned)t->minor)
            || line(w, TR(SNT_REP_FILE), t->file[0] != '\0' ? t->file : "--")
            || line(w, TR(SNT_REP_CHANS), srvn_ranges(c->chans, x, sizeof(x)))
+           || line(w, TR(SNT_REP_PORTS_OFF),
+                   t->ports_off != 0u ? srvn_ranges(t->ports_off, o, sizeof(o)) : "--")
            || line(w, TR(SNT_REP_STEPS), steps, move,
                    c->hv ? TR(SNT_ON) : TR(SNT_OFF))
            || line(w, TR(SNT_REP_LIMITS), limit_a(c->idle_max_ma, a, sizeof(a)),

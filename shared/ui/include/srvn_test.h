@@ -237,6 +237,10 @@ typedef struct {
     uint32_t   runs;         /**< runs started, counted */
     uint32_t   t0;           /**< the state's start */
     uint32_t   run_ms;       /**< the run's start (POWER), for the CSV */
+    uint32_t   step_ms;      /**< the step's set point asked: its windows
+                                  are those stamped from here */
+    uint16_t   ports_off;    /**< ports outside the run switched off at
+                                  START: the rail is shared */
     uint32_t   cmd_ms;       /**< the commands last handed */
     uint32_t   ask_ms;       /**< the ARM's or a power write's ask */
     bool       seen_off;     /**< a frame read other than ARMED since the ARM */
