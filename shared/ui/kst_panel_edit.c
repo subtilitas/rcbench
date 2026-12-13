@@ -19,11 +19,11 @@
 #include "kst_port.h"
 #include "kst_reg.h"
 #include "link_pages.h"
-#include "prog5v_box.h"
 #include "prog_choice.h"
+#include "link_pages_power.h"
+#include "prog_node.h"
 #include "settings.h"
 #include "supply_screen.h"
-#include "ui_board.h"
 #include "ui_text.h"
 #include "ui_textkey.h"
 #include "ui_widgets.h"
@@ -35,7 +35,14 @@
 
 void kpn_supply_limits(kst_prog_t *p)
 {
-    if (ui_board_prog_5v_pin() >= 0) {
+    if (prog_node_k() != 0u) {
+        /* A node port runs from the node's rail: its set point range, not
+         * the panel's SUPPLY limits, and no current limit of the panel. */
+        kst_prog_supply_caps(p, (uint16_t)LINK_PW_MV_MAX, 0u);
+        kst_prog_supply_floor(p, 0u);
+        return;
+    }
+    if (prog_node_fixed_5v() >= 0) {
         kst_prog_supply_caps(p, 0u, 0u);
         kst_prog_supply_floor(p, 0u);
         return;
@@ -390,12 +397,17 @@ void kpn_act(const row_t *r)
     k.card_look = k.card_look || p->fed;
     switch (r->what) {
     case A_PORT:
-        if (st == KST_PROG_PWM && prog5v_box_input_why() != NULL) {
+        if (st == KST_PROG_PWM && prog_node_input_why() != NULL) {
             /* The carrier's input low: M7 makes no 5V for the session. */
-            ui_action_refused(prog5v_box_input_why());
+            ui_action_refused(prog_node_input_why());
+        } else if (st == KST_PROG_PWM && prog_node_why() != NULL) {
+            /* A servo node port that takes no session now. */
+            ui_action_refused(prog_node_why());
         } else if (st == KST_PROG_PWM) {
             kpn_supply_limits(p);
-            (void)kst_prog_connect(p, kpn_port_no());
+            if (!kpn_warn_node()) {
+                (void)kst_prog_connect(p, kpn_port_no());
+            }
         } else if (st == KST_PROG_PROGRAMMING) {
             kpn_warn_leave();
         } else if (st == KST_PROG_ENTERING || st == KST_PROG_WORKING
@@ -426,7 +438,7 @@ void kpn_act(const row_t *r)
         if (st == KST_PROG_PWM) {
             char label[KST_PANEL_LINE];
             const unsigned mv = kst_prog_supply_mv(p);
-            const int fixed = ui_board_prog_5v_pin();
+            const int fixed = prog_node_fixed_5v();
 
             if (fixed >= 0) {
                 /* The carrier's buck: 5V, nothing to set. */

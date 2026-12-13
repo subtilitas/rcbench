@@ -156,6 +156,13 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms);
 const srv_view_t *srvn_screen_view(void);
 
 /**
+ * @brief Another screen's OFF of node port S @p k (the KST and HITEC READY
+ *        card's supply row): queued as the screen's own port OFF.
+ * @param k 1 to 9; any other value does nothing.
+ */
+void srvn_screen_port_off(unsigned k);
+
+/**
  * @brief The next request for the controller.  The OFFs
  *        (srvn_req_is_off()) come first, SAFE, the rail, the ports in one
  *        mask, SOURCE OFF in one mask: each is a flag or a mask, so none is

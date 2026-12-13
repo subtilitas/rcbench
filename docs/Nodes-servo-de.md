@@ -822,6 +822,85 @@ wieder; MODUL SICHER lässt es danach verbunden, mit Heartbeat und SAFE.
 Das Panel sendet SRV_ACCEPT noch nicht. ARM ASK ist SAFE: ein Modul, das
 verloren geht, während seine Karte wartet, ist kein Fehler des Panels.
 
+### Programmierer an den Ports des Moduls
+
+Die Programmierer KST und HITEC führen ihre Sitzungen an `MODUL S1` bis
+`MODUL S9`, wenn das Ziel von SERVO ein Modulport ist. Der IOmcu des
+Moduls führt die Sitzung an seinem Programmierport, dessen PIN der GPIO
+dieses Ports ist (Platine 4: S1 bis S9 = GPIO 20, 16, 18, 24, 22, 26, 28,
+30, 32), wie die Seite PROG des Abbilds ihn liest. Das Panel schreibt für
+eine Sitzung nie einen PIN: ein PIN steht im Flash des IOmcu und wird auf
+OUTPUTS des Moduls gesetzt. Ein zweites KST-Linkmodul und ein zweites
+HITEC-Linkmodul laufen auf `rio` (`shared/ui/rio_prog.c`,
+`firmware/panel/main/panel_rio_prog.c`); die lokalen Programmierer auf
+dem Control-Task bleiben unberührt. Die Modelle der Bildschirme geben ihre
+Befehle an den Control-Task, der sie an `rio` weitergibt,
+solange das Ziel ein Modulport ist oder eine Sitzung einen hält.
+
+| Regel | Wert |
+| --- | --- |
+| CONNECT (KST ENTER oder REBOOT, HITEC OPEN) | angenommen mit stehendem Tunnel, einem Abbild jünger als 2500ms, Platine 4, einem Programmierport auf dem Pin des Ports, der kein DShot-Gas ist, keinem gesetzten STOP, SAFE der eigenen Bank, einem Frame des Moduls auf SAFE (nicht ARMED, beim Schärfen oder ARM ASK) und keiner anderen Sitzung an einem Modulport; sonst BUSY, nichts gesendet, der Grund im Band |
+| die Spannung | eine Sitzung mit einer anderen Spannung als dem Sollwert der Schiene schaltet die anderen Ports des Moduls aus und hält sie aus, bis sie endet (Regel der Platine 4). Ist ein anderer Port an, fragt der Bildschirm vorher: `KST MIT 5.00V SCHALTET S1, S2, S4 AUS`, ABBRECHEN oder `2s HALTEN: VERBINDEN`. Ist der Sollwert nicht gelesen (noch kein SRV_PW-Frame), fragt er, sobald ein anderer Port an ist. Nach der Sitzung bleiben Sollwert und Ports, wie sie sie ließ |
+| Austausche | höchstens 2 KST-Austausche und ein HITEC-Durchlauf je 10ms-Durchlauf von `rio`, jeder ein Tunnelauftrag |
+| der Tunnel gehalten | solange eine Sitzung einen Modulport hält oder eine Operation unterwegs ist, sobald auf der Verbindung ein Abbild vollständig war: kein Abbild-Durchlauf, und jeder Austausch im Modus Sitzung |
+| ein Tunnelauftrag, der in einer Sitzung ausläuft, ohne Antwort bleibt, mit der Verbindung endet oder BUSY bleibt | ein Fehler des Panels: STOP gesetzt, beide IOmcus SAFE, jeder Ausgang aus |
+| der Tunnel verloren, während eine Sitzung einen Modulport hält | ein Fehler des Panels, einmal je Verlust, außer der STOP des Panels ist schon gesetzt; eine Operation unterwegs endet NO ANSWER |
+| jeder neue Stopp des Panels | beide Linkmodule brechen ab: ein nicht gesendeter Befehl fällt weg, ein ABORT folgt, sobald der Tunnel wieder läuft; die Abschalt-Writes des Moduls schalten die Versorgung der Sitzung aus |
+| ein KST-Ergebnis, das ein Fehler ist | ein Fehler des Panels, wie an einem lokalen Port |
+| kein Modulziel und keine Sitzung | kein Verkehr zu den Seiten KST und HITEC des Moduls |
+
+Ein KST-WRITE durch den Tunnel sind die 6 vorbereiteten Fenster des
+Panels, der Befehl und 2 VIEW-Writes, 4 Register je Frame, dazwischen
+Statusreads alle 50ms; die Bytes des Servos laufen zwischen dem IOmcu des
+Moduls und dem Servo. `test_rio_prog` und `test_rio_prog_hitec` führen
+beide Programmierer durch das Tunnelmodell gegen die Seiten KST und HITEC
+des IOmcu: ENTER, READ ALL, WRITE, LEAVE, OPEN und CLOSE, jedes Tor, ein
+NACK, die Fehler des Tunnels in einer Sitzung und im Leerlauf, ein
+Stopp, der Verlust der Verbindung und der Überlauf der 32-Bit-Uhr.
+
+Nicht gemessen: die Zeit eines KST-Writes und einer Hitec-Sitzung durch
+den Tunnel.
+
+### ESC-Programmierung an den Ports des Moduls
+
+Die Seiten ESC-Leitung und YGE von MOTOR & ESC > PROGRAM programmieren
+einen ESC (Fahrtregler) an `MODUL S1` bis `MODUL S9`. Ihre Zeile PORT
+listet zuerst die lokalen Ziele, dann jeden Modulport, an dem das Modul
+ein Ziel hat. Ein zweites Linkmodul für die ESC-Leitung und ein zweites
+YGE-Linkmodul laufen auf `rio` (`shared/ui/rio_esc.c`, im selben Dienst
+wie die für KST und HITEC). Der IOmcu des Moduls führt die Sitzung wie
+der lokale ([LinkEsc](LinkEsc-de.md), [LinkYge](LinkYge-de.md)).
+
+| Seite | Ziel von `MODUL S<k>` am IOmcu des Moduls |
+| --- | --- |
+| ESC-Leitung | der Slot von OUTPUTS (untere oder obere Seite), dessen PIN der GPIO von S<k> ist und der einen Gas-Kanal ausgibt; sonst der Programmierport auf diesem Pin mit einer DShot-Funktion (`LINK_EW_TARGET_PORT`) |
+| YGE | der Programmierport, dessen PIN der GPIO von S<k> ist |
+
+| Regel | Wert |
+| --- | --- |
+| CONNECT (OPEN) | angenommen mit stehendem Tunnel, keiner anderen Sitzung an einem Modulport (KST, HITEC oder die andere ESC-Seite), einem Abbild jünger als 2500ms, Platine 4, einem Ziel auf dem Pin, keinem BEC am Port, keinem gesetzten STOP, SAFE der eigenen Bank und einem Frame des Moduls auf SAFE, in dieser Reihenfolge geprüft; sonst BUSY, nichts gesendet, `MODUL S3:` und der Grund auf der Seite |
+| ein Modul ARMED für einen Lauf, der das Gas des Ports treibt | abgewiesen wie ein Modul, das nicht SAFE ist |
+| Versorgung SWITCHED | SPANNUNG 0.80V bis 8.40V (Bereich des Sollwerts der Schiene) und keine Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für lokale Ports. Platine 4 speist den ESC aus der Schiene über den Schalter des Ports; eine andere Spannung als der Sollwert der Schiene schaltet jeden anderen Port aus. Ist ein anderer Port an, wird CONNECT abgewiesen mit `ESC MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM BY HAND`; ist der Sollwert nicht gelesen, wird es abgewiesen, sobald ein anderer Port an ist. BY HAND oder die Spannung des Sollwerts wird angenommen |
+| Austausche | höchstens 2 je Modul je 10ms-Durchlauf von `rio`, jeder ein Tunnelauftrag; ein Statusread von ESC_WIRE (21 Register) sind 6 Aufträge |
+| der Tunnel gehalten | solange eine Sitzung einen Modulport hält oder eine Anfrage unterwegs ist, sobald auf der Verbindung ein Abbild vollständig war |
+| ein Tunnelauftrag, der in einer Sitzung ausläuft (1000ms), ohne Antwort bleibt, mit der Verbindung endet oder BUSY bleibt | ein Fehler des Panels: STOP gesetzt, beide IOmcus SAFE, jeder Ausgang aus; der STOP der Seite folgt durch den Tunnel und parkt die Leitung bei ausgeschalteter Versorgung |
+| der Tunnel verloren, während eine Sitzung einen Modulport hält | ein Fehler des Panels, einmal je Verlust, außer sein STOP ist schon gesetzt; der Stopp PANEL LOST des Moduls trennt dort Leitung und Versorgung |
+| jeder neue Stopp des Panels | die Operation STOP der Seite (`esc_link_stop_follow()`, `yge_link_stop_follow()`) |
+| ein steigendes FAULT, `TORN`, `LOST`, ein nicht zurückgegebener Pin | gemeldet wie an einem lokalen Port und ein Fehler des Panels; ein nicht zurückgegebener Pin meldet `ESC-Leitung: MODUL S3 nahm seinen Pin nicht zurück` |
+| ein Befehl, den die volle Warteschlange zu `rio` verliert (4 tief) | dem Modell des Bildschirms mit BUSY beantwortet, das sein Warten beendet |
+| kein Modulport gewählt und keine Sitzung | kein Verkehr zu den Seiten ESC_WIRE und YGE_PROG des Moduls |
+
+`test_rio_esc` und `test_rio_esc_yge` führen beide Seiten durch das
+Tunnelmodell gegen die Seiten ESC_WIRE und YGE_PROG des IOmcu an den
+simulierten ESCs: OPEN, ENTER, READ, WRITE eines Blocks, LEAVE und CLOSE,
+jedes Tor, die Fehler des Tunnels in einer Sitzung und im Leerlauf, ein
+Stopp, der Verlust der Verbindung, `TORN`, ein nicht zurückgegebener Pin
+und der Überlauf der 32-Bit-Uhr. `test_esc_wire_node` und
+`test_yge_panel_node` prüfen die Zeilen PORT und die Abweisungen.
+
+Nicht gemessen: die Zeit eines Lesens und Schreibens eines ESC durch den
+Tunnel.
+
 ### Der eine Zustand des Prüfstands
 
 Jedes ARM des Moduls läuft über den einen Zustand des Prüfstands

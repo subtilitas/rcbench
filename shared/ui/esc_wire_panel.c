@@ -19,9 +19,9 @@
 #include "motor_screen.h"
 #include "outputs.h"
 #include "outputs_pages.h"
+#include "esc_wire_node.h"
 #include "port_view.h"
 #include "settings.h"
-#include "supply_screen.h"
 #include "ui_theme.h"
 
 ewp_state_t ewp_s;
@@ -549,7 +549,9 @@ void ewp_connect_values(esc_prog_connect_t *c)
     const bool hand = ewp_s.power == (uint8_t)LINK_ESC_BY_HAND;
 
     memset(c, 0, sizeof(*c));
-    if (ewp_s.target_at < ewp_s.target_count) {
+    if (esc_wire_node_k(false) != 0u) {
+        c->target = (uint16_t)(ESC_PROG_TARGET_NODE | esc_wire_node_k(false));
+    } else if (ewp_s.target_at < ewp_s.target_count) {
         c->target = ewp_s.targets[ewp_s.target_at].target;
     }
     c->power.power = ewp_s.power;
@@ -566,11 +568,18 @@ static void connect_now(void)
 {
     esc_prog_connect_t c;
 
-    if (ewp_s.target_at >= ewp_s.target_count) {
+    if (esc_wire_node_k(false) == 0u && ewp_s.target_at >= ewp_s.target_count) {
         ewp_note(TR(EW_NO_TARGET), true);
         return;
     }
     ewp_connect_values(&c);
+    /* A servo node port: nothing is sent while a reason holds. */
+    const char *why = esc_wire_node_refusal(
+        false, c.power.power != (uint8_t)LINK_ESC_BY_HAND, c.power.mv);
+    if (why != NULL) {
+        ewp_note(why, true);
+        return;
+    }
     ewp_s.note[0] = '\0';
     ewp_s.backup_unsaved = false;
     ewp_s.own_count = 0u;
@@ -699,10 +708,10 @@ void esc_wire_panel_feed(const esc_prog_feed_t *f)
 {
     esc_prog_t *m = &ewp_s.prog;
 
-    const supply_caps_t caps = supply_screen_caps();
+    uint16_t lim_mv, lim_ma;
 
-    esc_prog_limits(m, (uint16_t)(caps.v_max * 1000.0f + 0.5f),
-                    (uint16_t)(caps.i_max * 1000.0f + 0.5f));
+    esc_wire_node_limits(false, &lim_mv, &lim_ma);
+    esc_prog_limits(m, lim_mv, lim_ma);
     esc_prog_feed(m, f);
     /* What the model says newer than the note is what shows. */
     if (m->msg != ewp_s.msg_seen || m->detail != ewp_s.detail_seen) {
@@ -719,9 +728,11 @@ void esc_wire_panel_feed(const esc_prog_feed_t *f)
         ewp_s.backup_unsaved = false;
     }
     if (!ewp_s.supply_typed) {
-        /* SUPPLY's values, never a default of this session's. */
-        const uint16_t mv = (uint16_t)(supply_screen_set_v() * 1000.0f + 0.5f);
-        const uint16_t ma = (uint16_t)(supply_screen_set_i() * 1000.0f + 0.5f);
+        /* SUPPLY's values, never a default of this session's; a node
+         * port's own range on a node port, which SUPPLY does not move. */
+        uint16_t mv = ewp_s.mv;
+        uint16_t ma = ewp_s.ma;
+        esc_wire_node_untyped(false, &mv, &ma);
 
         /* A hold confirms what the page shows: a value that moves under it ends it. */
         if ((mv != ewp_s.mv || ma != ewp_s.ma) && ewp_s.hold_down
@@ -851,30 +862,6 @@ void esc_wire_panel_read_binding(const uint16_t *slots, const uint16_t *cfg,
         }
     }
     esc_wire_panel_set_targets(t, n, known);
-}
-
-bool esc_wire_panel_target_text(char *out, size_t size)
-{
-    const esc_link_readout_t *rd = &ewp_s.prog.f.rd;
-    uint16_t target;
-    uint8_t gpio;
-
-    if (rd->known && rd->held && rd->gpio != 0xFFu) {
-        target = rd->target;
-        gpio = rd->gpio;
-    } else if (ewp_s.target_at < ewp_s.target_count) {
-        target = ewp_s.targets[ewp_s.target_at].target;
-        gpio = ewp_s.targets[ewp_s.target_at].gpio;
-    } else {
-        snprintf(out, size, "%s", ewp_s.targets_known ? TR(EW_NO_PIN)
-                                                      : TR(EW_NOT_READ_YET));
-        return true;
-    }
-    snprintf(out, size,
-             (target & LINK_EW_TARGET_PORT) != 0u ? TR(EW_TARGET_PORT)
-                                                  : TR(EW_TARGET_SLOT),
-             (unsigned)(target & 0xFFu) + 1u, (unsigned)gpio);
-    return false;
 }
 
 /* ------------------------------------------------------------ the page set */
@@ -1012,8 +999,10 @@ static uint8_t esc_wire_ps_pin(void)
 {
     const esc_link_readout_t *rd = &ewp_s.prog.f.rd;
 
-    return rd->known && rd->held && rd->gpio != 0xFFu ? rd->gpio
-                                                      : (uint8_t)PROG_REG_NO_PIN;
+    /* A servo node port's GPIO is the node's, not one of this bench. */
+    return rd->known && rd->held && rd->gpio != 0xFFu && esc_wire_node_k(false) == 0u
+               ? rd->gpio
+               : (uint8_t)PROG_REG_NO_PIN;
 }
 
 const prog_page_set_t esc_wire_pages = {

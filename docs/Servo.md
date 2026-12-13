@@ -3095,6 +3095,52 @@ ports only and refuse ARM on a node target with
 [Screens](Screens.md#servo) has the list, the refusals and the port
 names.
 
+### Programmers on a node port
+
+KST and HITEC run their sessions on a node target. The session's PORT
+line and the READY card's PORT row read `NODE S3`; the supply row reads
+NODE RAIL, `ON AT CONNECT` with the session's voltage, or a red dot `ON`
+while the port reads on, and a tap on it then switches the port off as
+the SERVO NODE screen's OFF does. CONNECT is refused, with the port's
+name and the reason on the band and in red on the PORT row, while:
+
+| Reason | Band |
+| --- | --- |
+| no page tunnel to the node | `NODE S3: NO PAGE TUNNEL TO THE SERVO NODE` |
+| the node's IOmcu not read within 2500ms (the node takes reads only on a link accepted by a hold on its card) | `NODE S3: THE NODE'S IOMCU IS NOT READ YET` |
+| the node's IOmcu is not board 4 | `NODE S3: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD 3` |
+| no programming port of the node on the port's pin | `NODE S3: NO PROGRAMMING PORT OF THE NODE ON THIS PIN` |
+| that programming port is a DShot throttle | `NODE S3: ITS PROGRAMMING PORT IS A DSHOT THROTTLE` |
+| the panel's STOP latched | `NODE S3: STOP LATCHED` |
+| the bench ARMED | `NODE S3: THE BENCH IS ARMED, DISARM FIRST` |
+| the node not SAFE (ARMED, arming, its ARM card open) | `NODE S3: THE SERVO NODE IS NOT SAFE` |
+| the other programmer holds a node port | `NODE S3: THE OTHER PROGRAMMER HOLDS A NODE PORT` |
+| a BEC feeds the port | `NODE S3: A BEC FEEDS THIS PORT` |
+| HITEC with the classic series (HS-5xxx, HS-7xxx) | `NODE S3: CLASSIC HITEC ON THE PANEL'S OWN PORTS ONLY, D SERIES HERE` |
+
+Current limitation: classic Hitec servos program on the panel's own
+ports only. Their entry listens for the servo's second `+`, which comes 250
+to 267ms after the first, with a listen the panel starts once it has
+read the first one back. Through the page tunnel that read and the
+listen's start take several tunnel exchanges, and the listen can start
+after the second `+`; the tunnel's time per exchange on the bench is not
+measured. The D series has no such window and runs on node
+ports.
+
+The session's voltage is capped at 8.4V, the node rail's highest set
+point, with no current limit of the panel. The SUPPLY screen's limits,
+the carrier's fixed PROG 5V and its input check apply to the panel's own
+ports only: on the carrier the programmer sets a node port's voltage and
+current as on a PD mini, and the panel's SUPPLY screen is not held. A session at another voltage than
+the node rail's set point switches the node's other ports off until it
+ends. With another port on, CONNECT opens
+the page `NODE PORTS GO OFF` first: `KST AT 5.00V SWITCHES S1, S2, S4 OFF`,
+the set point the other ports run at (or that it is not read), CANCEL and
+`HOLD 2s: CONNECT`. A reason that comes while the page is open refuses at
+its hold. The rules of the session through the page tunnel, its errors
+and its stops are in
+[Programmers on the node's ports](Nodes-servo.md#programmers-on-the-nodes-ports).
+
 ### LIVE, SWEEP and RUDDER on a node port
 
 The screen's commands reach the node as its BENCH commands

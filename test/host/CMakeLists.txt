@@ -269,6 +269,20 @@ rcbench_suite(srv_node_win)
 rcbench_suite(srv_tun)
 rcbench_suite(srv_node_tun)
 rcbench_suite(rio)
+# The servo programmers on the node's ports: KST and HITEC through the
+# tunnel (rio_prog_rig.h).
+rcbench_suite(rio_prog)
+rcbench_suite(rio_prog_hitec)
+# The KST and HITEC screens on a node port: names, reasons, the ask.
+rcbench_suite(prog_node)
+rcbench_suite(kst_panel_node)
+rcbench_suite(hitec_panel_node)
+# The ESC programmers on the node's ports: ESC wire and YGE through the
+# tunnel (rio_esc_rig.h), and their screens' node ports.
+rcbench_suite(rio_esc)
+rcbench_suite(rio_esc_yge)
+rcbench_suite(esc_wire_node)
+rcbench_suite(yge_panel_node)
 rcbench_suite(link_port_batch)
 # OUTPUTS with two boards: the node's binding written through the remote
 # IOmcu context, and the board switch and the node's grid.
@@ -714,7 +728,8 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
         servo_family_pick hitec_series_row
         kst_panel_frame hitec_panel_frame prog5v_servo servo_supply prog5v_input servo_hub
         servo_angle_pick servo_settings_rows servo_profile_live servo_lists_rows
-        servo_live_zero graph_key servo_node_source servo_angle_pick_node)
+        servo_live_zero graph_key servo_node_source servo_angle_pick_node
+        prog_node)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 endforeach()
@@ -747,14 +762,15 @@ foreach(suite outputs_view outputs_node help_outputs dial_nav_hold pin_take)
 endforeach()
 # The session's suites read its state through its private seam, esc_wire_int.h.
 foreach(suite esc_wire_panel esc_wire_rows esc_wire_write esc_wire_stages esc_wire_screens
-        esc_wire_walk esc_wire_press)
+        esc_wire_walk esc_wire_press esc_wire_node)
     target_include_directories(test_${suite} PRIVATE
                                ${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui)
 endforeach()
 
 # The screens' suites of programming for YGE ESCs read its state through its
 # private seam, yge_panel_int.h.
-foreach(suite yge_panel yge_panel_write yge_panel_stages yge_panel_screens)
+foreach(suite yge_panel yge_panel_write yge_panel_stages yge_panel_screens
+        yge_panel_node)
     target_include_directories(test_${suite} PRIVATE
                                ${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui)
 endforeach()

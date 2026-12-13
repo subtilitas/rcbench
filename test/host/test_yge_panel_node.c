@@ -1,0 +1,104 @@
+/*
+ * MOTOR & ESC > PROGRAM's YGE page on a servo node port (the hooks of
+ * shared/ui/esc_wire_node.c in yge_panel.c and yge_panel_edit.c): the
+ * PORT row's node entries after the local ports, the pick, the OPEN's
+ * node port the model takes, and a CONNECT that sends nothing while a
+ * reason holds.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "yge_panel_rig.h"
+
+#include "esc_wire_node.h"
+#include "rio_esc.h"
+#include "supply_screen.h"
+
+/** @brief The node half's judgment of both pages. */
+static void judge(uint8_t why, uint16_t pins)
+{
+    const esc_wire_node_judge_t j = { why, false, pins };
+    esc_wire_node_set(&j, &j, 4u);
+}
+
+TEST_CASE(the_port_row_lists_node_ports_after_the_local_ports)
+{
+    char text[32];
+    yge_prog_connect_t c;
+
+    session_up();
+    judge(RIO_ESC_OK, (uint16_t)(1u << 4));
+    ygp_connect_row(YGP_C_PORT);
+    CHECK_EQ(ygp_s.ch_what, YGP_CH_PORT);
+    CHECK_EQ(ygp_s.ch_count, 5);
+    CHECK_STR_EQ(ygp_s.ch_labels[4], "NODE S5");
+    ygp_choice_done(4);
+    CHECK_EQ(esc_wire_node_k(true), 5u);
+    CHECK(!yge_panel_target_text(text, sizeof(text)));
+    CHECK_STR_EQ(text, "NODE S5");
+    CHECK_EQ(yge_pages.pin(), (uint8_t)PROG_REG_NO_PIN);
+    ygp_connect_values(&c);
+    CHECK_EQ(c.port, (uint8_t)(YGE_PROG_PORT_NODE + 5u));
+    CHECK(YGE_PROG_IS_NODE(c.port));
+    CHECK(!YGE_PROG_IS_NODE(YGE_PROG_PORT_NODE));
+    CHECK(!YGE_PROG_IS_NODE(YGE_PROG_PORT_NODE + 10u));
+    /* The model takes a node port's OPEN, and no other port above 3. */
+    static yge_prog_t m;
+    yge_prog_init(&m);
+    m.f.rd.phase = YGE_LINK_READY;
+    c.port = (uint8_t)(YGE_PROG_PORT_NODE + 10u);
+    CHECK_EQ(yge_prog_connect(&m, &c), YGE_PROG_MSG_RANGE);
+    c.port = (uint8_t)(YGE_PROG_PORT_NODE + 5u);
+    CHECK_EQ(yge_prog_connect(&m, &c), YGE_PROG_MSG_NONE);
+    /* A local port picked again clears it. */
+    ygp_connect_row(YGP_C_PORT);
+    ygp_choice_done(2);
+    CHECK_EQ(esc_wire_node_k(true), 0u);
+    CHECK_EQ(ygp_s.port, 2u);
+    esc_wire_node_pick(true, 0u);
+}
+
+TEST_CASE(connect_on_a_refused_node_port_sends_nothing)
+{
+    char want[96];
+
+    session_up();
+    judge(RIO_ESC_NO_TUNNEL, (uint16_t)(1u << 4));
+    esc_wire_node_pick(true, 5u);
+    bool warn = false;
+    char text[32];
+    warn = yge_panel_target_text(text, sizeof(text));
+    CHECK(warn);
+    yg_hold_ms(2100u);
+    snprintf(want, sizeof(want), TR(PNP_WHY_TUNNEL), "NODE S5");
+    CHECK_STR_EQ(yge_panel_message(), want);
+    CHECK(!yge_panel_holds_port());
+    esc_wire_node_pick(true, 0u);
+    judge(RIO_ESC_NO_NODE, 0u);
+}
+
+/* A node port's session keeps its own values as SUPPLY moves. */
+TEST_CASE(a_node_port_session_does_not_follow_supply)
+{
+    session_up();
+    ygp_s.supply_typed = false;
+    supply_screen_adopt(6.0f, 1.0f);
+    yge_panel_feed(&g_f);
+    CHECK_EQ(ygp_s.mv, 6000u);
+    esc_wire_node_pick(true, 5u);
+    supply_screen_adopt(7.0f, 1.5f);
+    yge_panel_feed(&g_f);
+    CHECK_EQ(ygp_s.mv, 6000u);
+    CHECK_EQ(ygp_s.ma, 1000u);
+    esc_wire_node_pick(true, 0u);
+    yge_panel_feed(&g_f);
+    CHECK_EQ(ygp_s.mv, 7000u);
+    CHECK_EQ(ygp_s.ma, 1500u);
+}
+
+int main(void)
+{
+    RUN(the_port_row_lists_node_ports_after_the_local_ports);
+    RUN(connect_on_a_refused_node_port_sends_nothing);
+    RUN(a_node_port_session_does_not_follow_supply);
+    return test_summary("yge_panel_node");
+}
