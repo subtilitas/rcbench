@@ -3388,6 +3388,8 @@ and the report's `ABORTED` line naming the reason:
 | the panel's stall judgment | `above Stall threshold for 1s` | yes |
 | a programmer session through the page tunnel unanswered 1000ms | `Node session cut: 1000ms` | yes |
 | a rail trip | `supply tripped` | yes |
+| the run's own protections: a sample at 3.0A, the meter's end, LIMIT RUN's stall rule and a window without the rail; RUDDER AUTO's binds and the angle source | the run's reason (`a sample at 3.0A or more`, ...) | yes |
+| the run's own outcomes: the bench not switched within 12000ms, a programmer step, what the servo holds | the run's reason | no; every output off |
 | a pulse past the node channel's CHAN_CFG range, which the node would hold at the channel's end | `Pulse past node channel range` | yes |
 
 Every end marked an error counts as one: the panel latches its STOP and

@@ -636,11 +636,20 @@ TEST_CASE(each_end_names_its_reason_and_the_node_reasons_are_errors)
                  "Stall stop on the servo node");
     /* The guard's errors are servo_test_abort_error()'s: every end but the
      * operator's, the panel's STOP and DONE. */
-    for (int e = SNR_END_DONE; e < SNR_ENDS; ++e) {
+    for (int e = SNR_END_DONE; e < SNR_END_ENGINE; ++e) {
         const bool err = e != SNR_END_DONE && e != SNR_END_USER
                          && e != SNR_END_STOP;
         CHECK_EQ(servo_test_abort_error(snr_abort_of((snr_end_t)e)), err);
     }
+    /* The engine's own error (a hard-current sample, the meter's end):
+     * counted, with no abort of the guard's to name it. */
+    up();
+    start_s3();
+    snr_stop(&run, SNR_END_ENGINE);
+    CHECK_EQ(run.errors, 1u);
+    CHECK_EQ(run.err_end, (uint8_t)SNR_END_ENGINE);
+    CHECK(all_off_from(0));
+    CHECK_EQ(snr_abort_of(SNR_END_ENGINE), SERVO_TEST_AB_NONE);
     /* The operator's and DONE through snr_stop(): no error. */
     for (int e = SNR_END_DONE; e <= SNR_END_USER; ++e) {
         up();

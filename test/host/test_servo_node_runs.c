@@ -64,9 +64,13 @@ bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
 const char *nr_range_why(void);
 bool nr_cmd_ok(uint16_t us);
 void lim_end_now(servo_test_abort_t why);
+void rauto_end_now(servo_test_abort_t why);
 const snt_t *sn_test_state(uint16_t *chans, uint8_t *move, uint16_t *sag_mv,
                            bool *hv, uint8_t *list, int *steps_of);
 const char *lim_seam_supply_why(void);
+
+/** @brief A window's highest current, mA, when not 0: else mean + 20mA. */
+static int16_t pkt_max;
 
 /** @brief No snapshot read: a programmer session holds the tunnel. */
 static bool snap_frozen;
@@ -198,7 +202,7 @@ static void packet_at(uint32_t t, int16_t ma)
     w.swin = pkt_swin++;
     w.state = v.f.arm;
     w.ch[2].mean_ma = ma;
-    w.ch[2].max_ma = (int16_t)(ma + 20);
+    w.ch[2].max_ma = pkt_max != 0 ? pkt_max : (int16_t)(ma + 20);
     w.ch[2].mean_mv = v.f.rail_mv;
     srvn_push(&v, &w, t);
     v.win_age_ms = 0u;
@@ -596,7 +600,10 @@ TEST_CASE(the_run_lines_name_each_node_port_its_channel_and_shunt)
 /* RUDDER AUTO on S3 with ANGLE SOURCE NODE, end to end: START's 2s hold,
  * the sequence, the node's card 3000ms, ARMED, the run; its report names
  * the node's port and channel; STOP RUN ends it with every output off. */
-TEST_CASE(a_node_rudder_auto_starts_through_its_hold_and_sequence)
+/** @brief RUDDER AUTO on S3 with ANGLE SOURCE NODE started end to end:
+ *         ZERO, START's 2s hold, the sequence, the node's card.
+ *  @return whether the run goes. */
+static bool rauto_run_started(void)
 {
     screen_on(SERVO_FN_RAUTO, 5000u);
     kst_in_pwm();
@@ -629,7 +636,12 @@ TEST_CASE(a_node_rudder_auto_starts_through_its_hold_and_sequence)
     }
     ev(SV_RA_START_X, SV_RA_START_Y, TOUCH_EVENT_UP, 1);
     CHECK(servo_node_runs_scope());
-    if (!arm_through(servo_screen_rauto_running, 10000u)) {
+    return arm_through(servo_screen_rauto_running, 10000u);
+}
+
+TEST_CASE(a_node_rudder_auto_starts_through_its_hold_and_sequence)
+{
+    if (!rauto_run_started()) {
         T_FAIL("RUDDER AUTO did not start: %s",
                rauto_hold_blocked(NULL) ? rauto_hold_blocked(NULL) : "-");
         return;
@@ -653,6 +665,60 @@ TEST_CASE(a_node_rudder_auto_starts_through_its_hold_and_sequence)
     CHECK(has(report, "NODE S3 0x40 CH3, 50ms windows"));
     CHECK(has(report, "Node windows late 2x in 10s"));
     angle_feed = false;
+}
+
+/* An error of the run's own engine is a run error as the guard's are: a
+ * window with a 3000mA sample and a 200mA mean trips LIMIT RUN's and
+ * RUDDER AUTO's hard-current protection (not the guard's stall rule), the
+ * count goes up and the alert names it; the operator's STOP RUN counts
+ * none. */
+TEST_CASE(an_engine_error_counts_and_stop_run_does_not)
+{
+    for (int fn = 0; fn < 2; ++fn) {
+        const bool up = fn == 0 ? limit_run_started() : rauto_run_started();
+        if (!up) {
+            T_FAIL("run %d did not start", fn);
+            continue;
+        }
+        packet_at(now + 50u, 200);
+        const uint32_t errors = servo_node_runs_errors();
+        pkt_max = 3000;
+        packet_at(now + 50u, 200);
+        pkt_max = 0;
+        packet_at(now + 50u, 200);
+        CHECK(!servo_screen_limit_running());
+        CHECK(!servo_screen_rauto_running());
+        CHECK_EQ(servo_node_runs_errors(), errors + 1u);
+        char line[128];
+        CHECK(has(servo_node_runs_alert(line, sizeof(line)),
+                  "SERVO NODE RUN ENDED: "));
+        CHECK(has(line, "3.0A"));
+        CHECK(all_off_queued());
+        angle_feed = false;
+    }
+    /* STOP RUN, the operator's: no error, every output off. */
+    for (int fn = 0; fn < 2; ++fn) {
+        const bool up = fn == 0 ? limit_run_started() : rauto_run_started();
+        if (!up) {
+            T_FAIL("run %d did not start", fn);
+            continue;
+        }
+        packet_at(now + 50u, 200);
+        const uint32_t errors = servo_node_runs_errors();
+        if (fn == 0) {
+            lim_end_now(SERVO_TEST_AB_OPERATOR);
+        } else {
+            rauto_end_now(SERVO_TEST_AB_OPERATOR);
+        }
+        for (int i = 0; i < 3; ++i) {
+            packet_at(now + 50u, 200);
+        }
+        CHECK(!servo_screen_limit_running());
+        CHECK(!servo_screen_rauto_running());
+        CHECK_EQ(servo_node_runs_errors(), errors);
+        CHECK(all_off_queued());
+        angle_feed = false;
+    }
 }
 
 TEST_CASE(a_session_cut_ends_a_node_limit_run_every_output_off)
@@ -894,6 +960,7 @@ int main(void)
     RUN(rudder_autos_gate_names_the_node_port_and_rail);
     RUN(a_node_limit_run_reads_the_ports_windows_and_a_second_late_gap_ends_it);
     RUN(a_node_rudder_auto_starts_through_its_hold_and_sequence);
+    RUN(an_engine_error_counts_and_stop_run_does_not);
     RUN(a_session_cut_ends_a_node_limit_run_every_output_off);
     RUN(a_node_runs_connect_checks_the_node_rail_not_the_local_input);
     RUN(the_channels_range_must_hold_the_runs_pulses);

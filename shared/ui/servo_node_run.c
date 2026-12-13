@@ -131,13 +131,15 @@ bool snr_start(snr_t *r, unsigned port, uint16_t stall_ma, uint32_t stall_ms,
  * @brief The run ends: the stall rule ended, and for every end but DONE
  *        SAFE, the port OFF and the rail OFF.
  *        Every end but the operator's (USER), the panel's STOP and DONE
- *        is an error, as servo_test_abort_error() classes its abort: the
- *        panel latches STOP for it and shows the run's alert.
+ *        is an error, as servo_test_abort_error() classes its abort, and
+ *        so is ENGINE, the run's own engine's error: the panel latches
+ *        STOP for it and shows the run's alert.
  * @param r The run.  @param why The end.
  */
 static void finish(snr_t *r, snr_end_t why)
 {
-    const bool error = servo_test_abort_error(snr_abort_of(why));
+    const bool error = why == SNR_END_ENGINE
+                       || servo_test_abort_error(snr_abort_of(why));
     if (!r->on) {
         return;
     }

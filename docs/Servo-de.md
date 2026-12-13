@@ -3606,6 +3606,8 @@ Grund:
 | die Blockierbewertung des Panels | `1s über Blockierschwelle` | ja |
 | eine Sitzung des Programmierers über den Seitentunnel 1000ms ohne Antwort | `Modulsitzung weg: 1000ms` | ja |
 | Auslösen der Schiene | `Netzteil abgeschaltet` | ja |
+| die eigenen Schutzregeln des Laufs: ein Messwert bei 3.0A, das Ende der Messung, die Blockierregel des LIMIT RUN und ein Fenster ohne Schiene; bei RUDDER AUTO das Festlaufen und die Winkelquelle | der Grund des Laufs | ja |
+| die eigenen Ergebnisse des Laufs: der Wechsel der Bank nicht in 12000ms, ein Schritt des Programmierers, was das Servo hält | der Grund des Laufs | nein; jeder Ausgang aus |
 | ein Puls jenseits des CHAN_CFG-Bereichs des Modulkanals, den das Modul am Ende des Kanals halten würde | `Puls über Modulkanalbereich` | ja |
 
 Jedes als Fehler markierte Ende zählt als einer: das Panel hält seinen

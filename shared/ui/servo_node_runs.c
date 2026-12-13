@@ -61,6 +61,7 @@ static struct nr_state {
     char     meter[128]; /**< nr_meter_why()'s line */
     char     rail[128];  /**< nr_rail_why()'s line */
     const char *prog;    /**< nr_prog_why()'s last line */
+    servo_str_t engine_why; /**< the engine's reason of the last ENGINE end */
 } nr; /**< The one guard of the SERVO screen. */
 
 /** @brief The guard's requests into SERVO NODE's queue. */
@@ -96,7 +97,10 @@ const char *servo_node_runs_alert(char *buf, size_t n)
 {
     if (buf != NULL && n != 0u) {
         const servo_test_abort_t why = snr_abort_of((snr_end_t)nr.run.err_end);
-        snprintf(buf, n, TR(SNR_ALERT), ui_servo_str(servo_test_abort_str(why)));
+        snprintf(buf, n, TR(SNR_ALERT),
+                 ui_servo_str(nr.run.err_end == (uint8_t)SNR_END_ENGINE
+                                  ? nr.engine_why
+                                  : servo_test_abort_str(why)));
     }
     return buf;
 }
@@ -221,9 +225,13 @@ void nr_frame(void)
     }
 }
 
-void nr_done(bool all_off)
+void nr_done(bool all_off, bool error, servo_str_t why)
 {
-    snr_stop(guard(), all_off ? SNR_END_USER : SNR_END_DONE);
+    if (error && snr_running(guard())) {
+        nr.engine_why = why;            /* the alert names it */
+    }
+    snr_stop(guard(), error ? SNR_END_ENGINE
+                            : all_off ? SNR_END_USER : SNR_END_DONE);
     servo_node_drive_hold(0u, NULL);
 }
 

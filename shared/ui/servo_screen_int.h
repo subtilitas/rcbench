@@ -1373,8 +1373,12 @@ bool nr_begin(void);
  *         and the run ended on the guard's end. */
 void nr_frame(void);
 /** @brief The run ended: the guard ends with it.
- *  @param all_off It ended on an error or a FAIL: every output off. */
-void nr_done(bool all_off);
+ *  @param all_off It ended on an error or a FAIL: every output off.
+ *  @param error It ended on an error of the bench (the engine's
+ *         servo_limrun_why_error() or servo_rauto_why_error()): counted
+ *         as a run error, the panel latches STOP.
+ *  @param why The engine's reason, for the alert. */
+void nr_done(bool all_off, bool error, servo_str_t why);
 /** @brief A node port's slot, role, source or reading not ready.
  *  @return the line; NULL when ready, or on a local target */
 const char *nr_port_why(void);
