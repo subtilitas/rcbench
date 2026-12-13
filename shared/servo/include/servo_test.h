@@ -561,6 +561,13 @@ typedef enum {
     SERVO_TEST_AB_NODE_GAPS,    /**< it went silent again less than
                                      SERVO_GAP_EVERY_MS after the start of
                                      the last time                       */
+    /* A run on a servo node port (servo_node_run.h). */
+    SERVO_TEST_AB_SNODE_LOST,   /**< the servo node's link lost          */
+    SERVO_TEST_AB_SNODE_LATE,   /**< its windows late twice in 10s       */
+    SERVO_TEST_AB_SNODE_LEFT,   /**< it left ARMED under the run         */
+    SERVO_TEST_AB_SNODE_STALL,  /**< its stall rule stopped the run      */
+    SERVO_TEST_AB_SNODE_SESSION,/**< a programmer session through the
+                                     page tunnel cut: no answer in 1000ms */
     SERVO_TEST_AB_COUNT
 } servo_test_abort_t;
 
@@ -1152,8 +1159,10 @@ servo_str_t servo_test_abort_str(servo_test_abort_t why);
  * @return true for SERVO_TEST_AB_SUPPLY_LOST, _TRIPPED, _STALE, _NOT_ON,
  *         _SET_NOT_TAKEN, _CAP, _STALL, _CC, every INA3221 reason and the
  *         angle source's six (_ENC_SILENT, _ENC_GAPS, _IMU_SILENT,
- *         _IMU_GAPS, _NODE_SILENT, _NODE_GAPS); false for the others and
- *         for a value out of range.
+ *         _IMU_GAPS, _NODE_SILENT, _NODE_GAPS) and the servo node's
+ *         five (_SNODE_LOST, _SNODE_LATE, _SNODE_LEFT, _SNODE_STALL,
+ *         _SNODE_SESSION); false for the others and for a value out of
+ *         range.
  */
 bool servo_test_abort_error(servo_test_abort_t why);
 /**

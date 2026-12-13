@@ -1233,5 +1233,8 @@ rcbench_suite(servo_node_target)
 rcbench_suite(servo_node_link)
 rcbench_suite(servo_node_run)
 rcbench_suite(servo_node_drive)
+# TEST, LIMIT RUN and RUDDER AUTO on a servo node port: the windows, the gap
+# rule, the stall rule and every end (servo_node_run.h).
+rcbench_suite(servo_node_steps)
 target_include_directories(test_servo_node_drive PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")

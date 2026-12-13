@@ -54,6 +54,7 @@ SOURCES = [
     "shared/ui/servo_node_drive.c",
     "shared/ui/servo_node_link.c",
     "shared/ui/servo_node_ready.c",
+    "shared/ui/servo_node_run.c",
     "shared/ui/prog_registry.c",
     "shared/ui/ui_watermark.c",
     "shared/ui/ui_router.c",

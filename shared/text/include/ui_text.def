@@ -12725,6 +12725,21 @@ UI_SERVO_TEXT(SERVO_STR_AB_NODE_SILENT,
 UI_SERVO_TEXT(SERVO_STR_AB_NODE_GAPS,
     "NODE dropped out twice in 10s",
     "NODE 2x in 10s ausgefallen")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_LOST,
+    "Servo node lost",
+    "Servomodul weg")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_LATE,
+    "Node windows late 2x in 10s",
+    "Modulfenster 2x spät in 10s")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_LEFT,
+    "Servo node left ARMED",
+    "Servomodul nicht mehr ARMED")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_STALL,
+    "Stall stop on the servo node",
+    "Blockierstopp am Servomodul")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SESSION,
+    "Node session cut: 1000ms",
+    "Modulsitzung weg: 1000ms")
 UI_SERVO_TEXT(SERVO_STR_START_OK,
     "",
     NULL)
