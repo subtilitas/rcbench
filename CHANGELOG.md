@@ -314,10 +314,9 @@ history is in git.
   its own link; the console's `srv ka on` never stands in for it, while it
   stands or after, and the card's acceptance ends with the central's link.
 - Models for the aerobatic model's films, in `hardware/mechanical/models/`:
-  `casing/kst_x10_holder.step` and `.stl`, a tray the bench stands in with
-  a tower that holds a KST X10 for the intake run (printed, PETG);
   `parts/gm861s.step`, the GM861S QR scanner module, and
-  `parts/gm861s_lead.step`, its 300 lead to the panel's P3;
+  `parts/gm861s_lead.step`, its lead inside the bench case to the panel's
+  P3 and H8;
   `parts/servo_extension_jr_1000.step`, a 1000 JR extension lead from J1
   (PROG PORT) or J2 to a servo in the model. Renders in
   `hardware/mechanical/renders/`.
@@ -445,6 +444,20 @@ history is in git.
 
 ### Changed
 
+- The QR scanner sits in the bench case's e-stop wall, its window facing
+  out, and the servo's label is held to it by hand:
+  `hardware/mechanical/models/casing/rcbench_case_body.step` and `.stl`
+  carry a hole 19.2mm across at x -14.0mm, z 16.6mm of the bench's frame,
+  round from outside, and 2 snap clips that hold the module from inside;
+  121.33cm3 instead of 122.08cm3. The body prints underside down without
+  support; the hole's round roof in the wall's outer 0.8mm prints as a
+  bridge 13.6mm wide.
+- The scanner's GND wire goes on its own plug to pin 2 of the panel's
+  header H8 (UART0, the console's), whose other pins stay open; P3's one
+  GND pin keeps the e-stop's lead. 3V3, IO4 and IO5 stay on P3. The lead
+  stays inside the case: 70mm to P3, 130mm to H8
+  (`parts/gm861s_lead.step`). docs/Building.md and the comment in
+  `board_pins.h` say so.
 - `docs/Carrier.md` and `docs/Carrier-de.md` name the orientation of J1 and J2 on the rbmod V2: signal on top, + in the middle, GND at the bottom.
 - CI: the job `Frame cost of every screen` may run 40min. It took 15min to 20min on 2026-12-13 and was cancelled at a 20min limit.
 - The bench's one state across the local IOmcu and the servo node reads
