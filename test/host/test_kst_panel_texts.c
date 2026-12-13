@@ -297,7 +297,8 @@ static const ui_text_id_t k_routed[] = {
     TX_HP_SUPPLY_5V_FIXED, TX_HP_SUPPLY_AS_IS, TX_OFF,  TX_ON,
     TX_SPROG_EDIT_NOTE, TX_SV_HOLD_TO_APPLY,  TX_SV_HV_1,  TX_SV_HV_2,
     TX_SV_HV_3,         TX_SV_HV_4,           TX_SV_HV_5,  TX_SV_TARGET_PN,
-    TX_SV_TARGET_PN_PIN,
+    TX_SV_TARGET_PN_PIN, TX_PNP_ASK_SET, TX_PNP_ASK_STAY, TX_PNP_ASK_TITLE,
+    TX_PNP_ASK_UNSET,    TX_PNP_HOLD_CONNECT, TX_PNP_RAIL_V,
 };
 
 /* Whether the overlay copies text @p id into one of its buffers. */

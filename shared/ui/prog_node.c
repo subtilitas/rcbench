@@ -62,22 +62,43 @@ static const srv_view_t *view(void)
 }
 
 /**
- * @brief The text of a reason of the node half.
- * @param why rio_prog_why_t.
- * @return Its format with one %s; NULL for OK and NO_TARGET.
+ * @brief The refusal of @p why for the port @p name into @p line, each
+ *        format a literal lookup (tools/check_formats.py).
+ * @param why  rio_prog_why_t.
+ * @param name The port's compact name.
+ * @param line Receives the line.
+ * @param n    Its size.
+ * @return false for a reason without its own line.
  */
-static const char *why_text(uint8_t why)
+static bool why_line(uint8_t why, const char *name, char *line, size_t n)
 {
     switch (why) {
-    case RIO_PROG_NO_TUNNEL:   return TR(PNP_WHY_TUNNEL);
-    case RIO_PROG_NO_SNAP:     return TR(PNP_WHY_SNAP);
-    case RIO_PROG_NO_PORT_PIN: return TR(PNP_WHY_NO_PORT);
-    case RIO_PROG_PORT_DSHOT:  return TR(PNP_WHY_DSHOT);
-    case RIO_PROG_LOCAL_ARMED: return TR(PNP_WHY_ARMED);
-    case RIO_PROG_NODE_ARMED:  return TR(PNP_WHY_NODE_ARMED);
-    case RIO_PROG_STOPPED:     return TR(PNP_WHY_STOPPED);
-    case RIO_PROG_OTHER_HELD:  return TR(PNP_WHY_OTHER);
-    default:                   return NULL;
+    case RIO_PROG_NO_TUNNEL:
+        snprintf(line, n, TR(PNP_WHY_TUNNEL), name);
+        return true;
+    case RIO_PROG_NO_SNAP:
+        snprintf(line, n, TR(PNP_WHY_SNAP), name);
+        return true;
+    case RIO_PROG_NO_PORT_PIN:
+        snprintf(line, n, TR(PNP_WHY_NO_PORT), name);
+        return true;
+    case RIO_PROG_PORT_DSHOT:
+        snprintf(line, n, TR(PNP_WHY_DSHOT), name);
+        return true;
+    case RIO_PROG_LOCAL_ARMED:
+        snprintf(line, n, TR(PNP_WHY_ARMED), name);
+        return true;
+    case RIO_PROG_NODE_ARMED:
+        snprintf(line, n, TR(PNP_WHY_NODE_ARMED), name);
+        return true;
+    case RIO_PROG_STOPPED:
+        snprintf(line, n, TR(PNP_WHY_STOPPED), name);
+        return true;
+    case RIO_PROG_OTHER_HELD:
+        snprintf(line, n, TR(PNP_WHY_OTHER), name);
+        return true;
+    default:
+        return false;
     }
 }
 
@@ -97,17 +118,14 @@ const char *prog_node_why(void)
                  v != NULL ? (unsigned)v->f.board : 0u);
         return line;
     }
-    const char *fmt = why_text(s_pn.why);
-    if (fmt == NULL) {
-        if (v != NULL && v->pw_fresh && (v->pw.bec & (1u << (k - 1u))) != 0u) {
-            fmt = TR(PNP_WHY_BEC);
-        }
+    if (why_line(s_pn.why, name, line, sizeof(line))) {
+        return line;
     }
-    if (fmt == NULL) {
-        return NULL;
+    if (v != NULL && v->pw_fresh && (v->pw.bec & (1u << (k - 1u))) != 0u) {
+        snprintf(line, sizeof(line), TR(PNP_WHY_BEC), name);
+        return line;
     }
-    snprintf(line, sizeof(line), fmt, name);
-    return line;
+    return NULL;
 }
 
 const char *prog_node_classic_why(void)
