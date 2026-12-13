@@ -264,7 +264,8 @@ static void send_pw(rig_t *g, uint16_t mv, uint8_t state)
     w.set_mv = mv;
     w.state = state;
     uint8_t b[RCNODE_SRV_PW_LEN];
-    notify_cut(g, b, rcnode_enc_srv_pw(&w, b, sizeof b));
+    const size_t n = rcnode_enc_srv_pw(&w, b, sizeof b);
+    notify_cut(g, b, n);
 }
 
 TEST_CASE(the_rail_packet_s_set_point_and_state_reach_the_pair)
