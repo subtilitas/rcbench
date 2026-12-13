@@ -812,6 +812,7 @@ arm is `arming.c`'s; with no node linked it runs alone.
 | Rule | What the panel does |
 | --- | --- |
 | Every ARM of the node | goes through the pair, whoever asks it (ARM NODE on SETUP > WIRELESS, the SERVO NODE screen, the SERVO screen's run on a node port): one SRV_ARM a 2s hold, none while the node's card waits, none while the node is ARMED for the roles the run needs |
+| A servo programmer session | every ARM of the node refused while a session holds a local programming port or a node port (`panel_rio_prog_held()`), as a local ARM is: `Cannot switch to ARMED: a port is in use by the servo programmer.`, nothing written |
 | The ARM's roles | the ones the asker names (`srv_pair_ask_need()`): ARM NODE every role (`LINK_ARM_ALL`), board 3 or 4; the SERVO screen's LIVE, SWEEP and RUDDER on a node port surfaces only (`LINK_ARM_SURFACE`), board 4, so a channel bound as a motor or as PASS-through throttle is not armed by a servo run |
 | ARM readiness | the node's frame within 500ms, its channel packet within 300ms, its IOmcu taken and answering, board 3 or 4 (board 4 for a run of a bench screen), no STOP on the panel. A run that switches the node's rail or a port on also needs the set point the node reports: read, 6000mV or less, and the run's own. A refusal writes nothing to either IOmcu |
 | Order | the node first, then the local bench. The local arm starts only after the node's frame reads ARMED |
