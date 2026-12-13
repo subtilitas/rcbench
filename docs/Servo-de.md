@@ -3472,7 +3472,7 @@ Schritten:
 
 Was einen Lauf an einem Modulport beendet, jedes mit SAFE, Port AUS und
 Schiene AUS sofort angefordert (Regel des Eigentümers: ein Fehler
-schaltet alle Ausgänge ab), und die Zeile `ABORTED` des Berichts mit dem
+schaltet alle Ausgänge ab), und die Zeile `ABGEBROCHEN` des Berichts mit dem
 Grund:
 
 | Ende | Grund im Bericht | Fehler |
