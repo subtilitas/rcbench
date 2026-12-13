@@ -10,6 +10,20 @@ history is in git.
 
 - `docs/Nodes-angle.md` and `docs/Nodes-angle-de.md`: section "The calibration plates" with the sizes, STEP and STL links and renders of `lcd185_cal_plate` and `c6lcd147_cal_plate`; `docs/Nodes-round.md` and `docs/Nodes-c6147.md` link the plates' files, and `docs/Nodes-round-de.md` and `docs/Nodes-c6147-de.md` describe them as the English pages do.
 
+- `hardware/mechanical/models/casing/rpn_case_back.step`, `.stl`,
+  `rpn_case_frame.step`, `.stl` and `rpn_case_bezel.step`, `.stl` with
+  their renders: a printed case of 3 parts for the rpn power meter, its
+  shield board and the ES3C28P display, 60.4 x 122.4 x 35.6mm in white
+  translucent PLA. 8 wire openings of 8.6mm for AWG 6 (American wire
+  gauge) wires in the long walls, split on their axis between back and
+  frame; USB-C opening and a slot for RESET and BOOT at +y; 4 screws
+  M3 x 8 from the front into the standoffs, the standoffs' studs into
+  threaded inserts in the back. The shield board is a placeholder of
+  50.0 x 86.0 x 1.6mm (estimate); no part is printed
+  ([Mechanical parts](hardware/mechanical/README.md)).
+- `hardware/mechanical/models/parts/rpn_led_strip.step` and its render:
+  2 pieces of WS2812B strip, 14 LEDs each at 160 LEDs per metre, in the
+  2 tunnels of `rpn_case_back`, LEDs facing outwards.
 - SERVO NODE's TEST tab runs the automatic test on up to 9 servos of the
   servo node at once: SOURCE BENCH, ARM of the SURFACE role only (board
   4) through the node's card, the
