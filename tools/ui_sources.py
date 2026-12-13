@@ -305,8 +305,9 @@ SOURCES = [
     "shared/ui/srv_win.c",
     "shared/ui/srv_tun.c",
     "shared/ui/rio.c",
-    "shared/ui/prog_node.c",
     "shared/ui/rio_bind.c",
+    "shared/ui/prog_node.c",
+    "shared/ui/esc_wire_node.c",
     "shared/ui/srvn_req.c",
     "shared/ui/srvn_model.c",
     "shared/ui/srvn_screen.c",
@@ -556,4 +557,7 @@ EXCLUDED = {
         "the power node's central, the blec task's; WIRELESS reads its view",
     "shared/ui/pnode_meter.c":
         "the power node's readings, the blec and control tasks'; no screen",
+    "shared/ui/rio_esc.c":
+        "the ESC programmers' node half, the rio task's; the screens read "
+        "its judgment through esc_wire_node.c",
 }

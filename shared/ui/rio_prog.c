@@ -177,7 +177,7 @@ uint8_t rio_prog_why(const rio_prog_t *p, const rio_t *r,
         return RIO_PROG_NO_TARGET;
     }
     const uint8_t why = why_node(r, in, false);
-    if (why == RIO_PROG_OK && (kst_held(p) || hitec_held(p))) {
+    if (why == RIO_PROG_OK && (kst_held(p) || hitec_held(p) || in->ext_held)) {
         return RIO_PROG_OTHER_HELD;
     }
     return why;
@@ -304,21 +304,8 @@ void rio_prog_busy(rio_prog_t *p, bool hitec, uint32_t id)
     }
 }
 
-/**
- * @brief One exchange on the node's IOmcu through the tunnel: a write of
- *        @p n registers, or a read of @p n into @p regs.
- * @param r     The context.
- * @param write A write.
- * @param page  The page.
- * @param off   Its first register.
- * @param n     Registers.
- * @param wregs A write's registers.
- * @param regs  Receives a read's; NULL for a write.
- * @return KST_LINK_ACK (HITEC_LINK_ACK), a NACK's reason, or
- *         KST_LINK_NO_ANSWER (HITEC_LINK_NO_ANSWER).
- */
-static int xchg(rio_t *r, bool write, uint8_t page, uint8_t off, uint8_t n,
-                const uint16_t *wregs, uint16_t *regs)
+int rio_prog_xchg(rio_t *r, bool write, uint8_t page, uint8_t off, uint8_t n,
+                  const uint16_t *wregs, uint16_t *regs)
 {
     link_msg_t reply;
     memset(&reply, 0, sizeof(reply));
@@ -351,11 +338,12 @@ _Static_assert(KST_LINK_ACK == HITEC_LINK_ACK
  * @param ctx  The context.
  * @param x    The exchange.
  * @param regs Receives a read's registers.
- * @return As xchg().
+ * @return As rio_prog_xchg().
  */
 static int hitec_xchg(void *ctx, const hitec_link_xfer_t *x, uint16_t *regs)
 {
-    return xchg((rio_t *)ctx, x->write, x->page, x->off, x->n, x->regs, regs);
+    return rio_prog_xchg((rio_t *)ctx, x->write, x->page, x->off, x->n,
+                         x->regs, regs);
 }
 
 /**
@@ -404,11 +392,11 @@ static void rx_service(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
     uint16_t v = 0u;
     hitec_rx_link_want(&p->rx, in->rx_mode);
     if (hitec_rx_link_next(&p->rx, in->now, &v)) {
-        /* xchg()'s ACK 0, NACK reason and NO_ANSWER -1 are
+        /* rio_prog_xchg()'s ACK 0, NACK reason and NO_ANSWER -1 are
          * hitec_rx_link_done()'s results as they stand. */
         hitec_rx_link_done(&p->rx,
-                           xchg(r, true, LINK_PAGE_HITEC, LINK_HT_W_RX_MODE,
-                                1u, &v, NULL),
+                           rio_prog_xchg(r, true, LINK_PAGE_HITEC,
+                                         LINK_HT_W_RX_MODE, 1u, &v, NULL),
                            in->now);
     }
 }
@@ -431,18 +419,22 @@ void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
      * found holding a port after a new link lets the pins be read first. */
     bool held = rio_prog_held(p);
     const bool can_hold = r->snap.complete;
+    /* An ESC wire or YGE session on a node port (ext_held) keeps the
+     * tunnel held through this half's exchanges too. */
+    const bool keep = in->ext_held;
     if (p->claim != NULL) {
         p->claim(p->claim_ctx, held);
     }
     if (p->came && (in->k != 0u || held)) {
-        rio_hold(r, held && can_hold);
+        rio_hold(r, (held || keep) && can_hold);
         for (unsigned i = 0u; i < RIO_PROG_PASS_MAX; ++i) {
             kst_link_xfer_t x;
             if (!kst_link_next(&p->kst, in->now, &x)) {
                 break;
             }
             uint16_t regs[LINK_MAX_REGS];
-            const int res = xchg(r, x.write, x.page, x.off, x.n, x.regs, regs);
+            const int res = rio_prog_xchg(r, x.write, x.page, x.off, x.n,
+                                          x.regs, regs);
             kst_link_done(&p->kst, res,
                           (!x.write && res == KST_LINK_ACK) ? regs : NULL);
             if (res == KST_LINK_NO_ANSWER) {
@@ -450,14 +442,19 @@ void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
             }
             /* An operation that went on its way in this pass holds the
              * tunnel from its next exchange on. */
-            rio_hold(r, can_hold && rio_prog_held(p));
+            rio_hold(r, can_hold && (keep || rio_prog_held(p)));
         }
         rx_service(p, r, in);
         (void)hitec_link_service(&p->hitec, in->now, hitec_xchg, r);
         held = rio_prog_held(p);
     }
-    rio_hold(r, held && can_hold);
+    rio_hold(r, (held || keep) && can_hold);
     p->held = held;
+}
+
+bool rio_prog_routes(uint8_t k, bool servo_held)
+{
+    return k != 0u || servo_held;
 }
 
 uint32_t rio_prog_errors(const rio_prog_t *p)

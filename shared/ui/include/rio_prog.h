@@ -81,7 +81,7 @@ typedef enum {
     RIO_PROG_LOCAL_ARMED,   /**< the panel's own bench is ARMED */
     RIO_PROG_NODE_ARMED,    /**< the node is ARMED, arming, or its card waits */
     RIO_PROG_STOPPED,       /**< the panel's STOP is latched */
-    RIO_PROG_OTHER_HELD,    /**< the other programmer holds a node port */
+    RIO_PROG_OTHER_HELD,    /**< another programmer holds a node port */
     RIO_PROG_WHY_COUNT,
 } rio_prog_why_t;
 
@@ -94,6 +94,10 @@ typedef struct {
     bool     port_on;    /**< the target's node port reads on (the node's
                               frame, PORT_ON bit k - 1) */
     bool     stopped;    /**< the panel's STOP latched or touch dead */
+    bool     ext_held;   /**< the ESC wire or YGE programmer holds a node
+                              port (rio_esc.h): no start here, and the
+                              tunnel stays held through this module's
+                              exchanges */
     uint32_t stops;      /**< the panel's stops, counted */
     uint8_t  rx_mode;    /**< SET_HITEC_RX, link_hitec_rx_t: how the
                               node's Hitec D line receives */
@@ -243,6 +247,34 @@ void rio_prog_busy(rio_prog_t *p, bool hitec, uint32_t id);
  * @param in What the other tasks say.
  */
 void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in);
+
+/**
+ * @brief Whether the KST and HITEC models' commands go to this module: SERVO's
+ *        target is a node port, or a KST or HITEC session holds one.  An ESC
+ *        wire or YGE session on the node (rio_esc.h) never routes them: a
+ *        local KST or HITEC session open beside it keeps its own IOmcu.
+ * @param k          SERVO's target's node port, 0 a local target.
+ * @param servo_held rio_prog_held() of this module, not the ESC half's.
+ * @return true then.
+ */
+bool rio_prog_routes(uint8_t k, bool servo_held);
+
+/**
+ * @brief One exchange on the node's IOmcu through the tunnel: a write of
+ *        @p n registers, or a read of @p n into @p regs.  The node's
+ *        ESC wire and YGE modules (rio_esc.h) use it too.
+ * @param r     The context.
+ * @param write A write.
+ * @param page  The page.
+ * @param off   Its first register.
+ * @param n     Registers.
+ * @param wregs A write's registers.
+ * @param regs  Receives a read's; NULL for a write.
+ * @return KST_LINK_ACK (HITEC_LINK_ACK, ESC_LINK_ACK, YGE_LINK_ACK), a
+ *         NACK's reason, or KST_LINK_NO_ANSWER (the same for the others).
+ */
+int rio_prog_xchg(rio_t *r, bool write, uint8_t page, uint8_t off, uint8_t n,
+                  const uint16_t *wregs, uint16_t *regs);
 
 /**
  * @brief The module's errors: losses while held and KST faults, counted;

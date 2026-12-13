@@ -12430,6 +12430,26 @@ UI_TEXT(PNP_HOLD_CONNECT, 30,
     "HOLD 2s: CONNECT",
     "2s HALTEN: VERBINDEN")
 
+/* MOTOR & ESC > PROGRAM's ESC wire and YGE pages on a servo node port
+ * (esc_wire_node.c, panel_esc.c, panel_yge.c): why CONNECT is refused
+ * beside the PNP_WHY_ lines, and the alert of a node pin that did not
+ * come back. */
+UI_TEXT(EWN_WHY_NO_ESC, 94,
+    "%s: NO THROTTLE OUTPUT OF THE NODE ON THIS PIN",
+    "%s: KEIN GAS-AUSGANG DES MODULS AUF DIESEM PIN")
+UI_TEXT(EWN_WHY_OTHER, 94,
+    "%s: ANOTHER PROGRAMMER HOLDS A NODE PORT",
+    "%s: EIN ANDERER PROGRAMMIERER HÄLT EINEN MODULPORT")
+UI_TEXT(EWN_ASK_REFUSED, 94,
+    "%s. SWITCH THEM OFF FIRST, OR USE BY HAND",
+    "%s. SCHALTE SIE ERST AUS, ODER NIMM BY HAND")
+UI_TEXT(ALERT_ESC_NOT_BACK_NODE, 94,
+    "ESC wire: NODE S%u did not take its pin back. ARM stays refused; CLOSE tries again.",
+    "ESC-Leitung: MODUL S%u nahm den Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
+UI_TEXT(ALERT_YGE_NOT_BACK_NODE, 94,
+    "YGE ESC: NODE S%u did not take its pin back. ARM stays refused; CLOSE tries again.",
+    "YGE-ESC: MODUL S%u nahm den Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
+
 /* The series of the programmer for servos by Hitec, in hitec_family_t's
  * order. */
 UI_OPTIONS(hitec_series)

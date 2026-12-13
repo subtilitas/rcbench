@@ -147,8 +147,8 @@ void publish_throttle_ramp(void)
 #include "panel_blec.h"
 #include "panel_ang.h"
 #include "panel_rio.h"
-#include "panel_rio_prog.h"
 #include "panel_rio_bind.h"
+#include "panel_rio_prog.h"
 #include "panel_srv.h"
 #include "panel_srvlog.h"
 #include "panel_bal.h"
@@ -1096,11 +1096,11 @@ void app_main(void)
     panel_ang_start();
     panel_srv_start();
     panel_srvlog_start();
-    /* The servo node's IOmcu through the page tunnel, on its own task,
-     * with the programmers' node half and OUTPUTS' node binding as its
+    /* The servo node's IOmcu through the page tunnel, on its own task;
+     * OUTPUTS' node binding and the programmers' node half are its
      * services. */
-    panel_rio_prog_start();
     panel_rio_bind_init();
+    panel_rio_prog_start();
     panel_rio_start();
     panel_blec_start();
     /* The QR scanner's task: UART1 on IO4 and IO5 while SETUP's Scanner

@@ -59,6 +59,7 @@
 #include "picker_screen.h"
 #include "prog_choice.h"
 #include "prog_node.h"
+#include "esc_wire_node.h"
 #include "scan_flow.h"
 #include "sensors_rows.h"
 #include "servo_link.h"
@@ -95,9 +96,10 @@ _Static_assert(SCAN_LINE_MAX == SERVO_SCAN_LINE_MAX,
 #define LINK_LOST_SCREEN_MS 4000u
 
 /**
- * @brief The programmers on a servo node port, every frame: SERVO's target
- *        and the node's frame to the node half, its judgment to the KST and
- *        HITEC screens (prog_node.h, panel_rio_prog.h).
+ * @brief The programmers on a servo node port, every frame: SERVO's target,
+ *        the ESC wire and YGE pages' node ports and the node's frame to the
+ *        node halves, their judgment to the KST, HITEC, ESC wire and YGE
+ *        screens (prog_node.h, esc_wire_node.h, panel_rio_prog.h).
  */
 static void prog_node_frame(void)
 {
@@ -109,6 +111,17 @@ static void prog_node_frame(void)
                         prog_node_port_on());
     panel_rio_prog_pub(&pub);
     prog_node_set(pub.why, pub.held);
+    /* The ESC wire and YGE pages' node ports, the same way. */
+    static rio_esc_pub_t epub;   /* frame task only: off its stack */
+    panel_rio_prog_esc_node((uint8_t)esc_wire_node_k(false),
+                            (uint8_t)esc_wire_node_k(true),
+                            fresh && v->pw_fresh ? v->pw.bec : 0u);
+    panel_rio_prog_esc_pub(&epub);
+    const esc_wire_node_judge_t ej = { epub.esc_why, epub.esc_held,
+                                       epub.esc_pins };
+    const esc_wire_node_judge_t yj = { epub.yge_why, epub.yge_held,
+                                       epub.yge_pins };
+    esc_wire_node_set(&ej, &yj, fresh ? v->f.board : 0u);
 }
 
 gfx_canvas_t *panel_canvas(void)

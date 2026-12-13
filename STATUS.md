@@ -2460,7 +2460,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 886 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 890 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2591,7 +2591,7 @@ The host suite is 886 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_pw`, `test_srv_win`, `test_srv_win_page`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_rio_prog`, `test_rio_prog_hitec`, `test_prog_node`, `test_link_port_batch`, `test_rio_bind`, `test_outputs_node`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_bench_pair_halts`, `test_srv_pair`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_pw`, `test_srv_win`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_rio_prog`, `test_rio_prog_hitec`, `test_prog_node`, `test_rio_esc`, `test_rio_esc_yge`, `test_esc_wire_node`, `test_yge_panel_node`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`, `test_srv_win_page`, `test_bench_pair_halts`, `test_rio_bind`, `test_outputs_node`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -2942,6 +2942,12 @@ copy; each way a request ends and each result of the page with its own word, a s
 between OPEN and ENTER, a command never carried out taken back at 2000ms; a draft of an earlier
 read refused on the panel and, sent past it, by the page as `STALE` with no frame to the ESC, and a
 loaded draft ended by the next read.
+`test_rio_esc` and `test_rio_esc_yge` run the ESC wire and YGE pages of a servo node's IOmcu
+through the page tunnel model (`test/host/rio_esc_rig.h`, `shared/ui/rio_esc.c`): the target
+of `NODE S<k>`, each gate of OPEN, a read and a block write, a tunnel failure in a session as
+an error followed by the page's STOP, the link's loss, `TORN`, a pin not given back and the
+32-bit clock's wrap. `test_esc_wire_node` and `test_yge_panel_node` run the PORT rows' node
+entries and CONNECT's refusals on a node port.
 `test_yge_card` runs the card's side (`shared/bench/yge_card.c`): the backup saved as
 `YGE001-5712`, a list in pages of 12, a load at and past 4620B, each refusal of the card.
 `test_yge_panel`, `test_yge_panel_write`, `test_yge_panel_stages` and `test_yge_panel_screens`
@@ -3283,7 +3289,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/kst_panel_touch.c` | 138 | 138 | 100.0% |
 | `shared/ui/kst_panel_run.c` | 154 | 148 | 96.1% |
 | `shared/ui/kst_panel_draw.c` | 353 | 348 | 98.6% |
-| `shared/ui/esc_wire_panel.c` | 578 | 549 | 95.0% |
+| `shared/ui/esc_wire_panel.c` | 569 | 540 | 94.9% |
 | `shared/ui/hitec_panel.c` | 228 | 228 | 100.0% |
 | `shared/ui/hitec_panel_text.c` | 512 | 509 | 99.4% |
 | `shared/ui/hitec_panel_edit.c` | 431 | 425 | 98.6% |
@@ -3415,9 +3421,11 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/srv_log.c` | 147 | 145 | 98.6% |
 | `shared/ui/srv_tun.c` | 168 | 164 | 97.6% |
 | `shared/ui/rio.c` | 234 | 229 | 97.9% |
-| `shared/ui/rio_prog.c` | 293 | 288 | 98.3% |
-| `shared/ui/prog_node.c` | 103 | 103 | 100.0% |
 | `shared/ui/rio_bind.c` | 51 | 48 | 94.1% |
+| `shared/ui/rio_prog.c` | 297 | 292 | 98.3% |
+| `shared/ui/prog_node.c` | 104 | 104 | 100.0% |
+| `shared/ui/rio_esc.c` | 321 | 319 | 99.4% |
+| `shared/ui/esc_wire_node.c` | 119 | 119 | 100.0% |
 | `shared/ui/srvn_req.c` | 30 | 30 | 100.0% |
 | `shared/ui/srvn_model.c` | 296 | 264 | 89.2% |
 | `shared/ui/srvn_screen.c` | 653 | 600 | 91.9% |
@@ -3615,17 +3623,17 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/bench/esc_prog_file.c` | 173 | 158 | 91.3% |
 | `shared/bench/esc_card.c` | 121 | 114 | 94.2% |
 | `shared/bench/yge_link.c` | 536 | 509 | 95.0% |
-| `shared/bench/yge_prog.c` | 402 | 390 | 97.0% |
+| `shared/bench/yge_prog.c` | 403 | 391 | 97.0% |
 | `shared/bench/yge_prog_file.c` | 138 | 129 | 93.5% |
 | `shared/bench/yge_card.c` | 101 | 101 | 100.0% |
-| `shared/ui/yge_panel.c` | 367 | 337 | 91.8% |
-| `shared/ui/yge_panel_edit.c` | 318 | 289 | 90.9% |
+| `shared/ui/yge_panel.c` | 378 | 348 | 92.1% |
+| `shared/ui/yge_panel_edit.c` | 330 | 301 | 91.2% |
 | `shared/ui/yge_panel_touch.c` | 325 | 290 | 89.2% |
 | `shared/ui/yge_panel_draw.c` | 337 | 323 | 95.8% |
 | `shared/ui/yge_panel_text.c` | 193 | 193 | 100.0% |
-| `shared/ui/esc_wire_edit.c` | 391 | 382 | 97.7% |
+| `shared/ui/esc_wire_edit.c` | 422 | 413 | 97.9% |
 | `shared/ui/esc_wire_touch.c` | 357 | 340 | 95.2% |
-| `shared/ui/esc_wire_draw.c` | 449 | 438 | 97.5% |
+| `shared/ui/esc_wire_draw.c` | 450 | 439 | 97.6% |
 | `shared/ui/esc_wire_text.c` | 250 | 245 | 98.0% |
 | `shared/ui/esc_wire_help.c` | 21 | 21 | 100.0% |
 | `shared/bench/hitec_link.c` | 529 | 529 | 100.0% |
@@ -3816,7 +3824,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **140048** | **136655** | **97.6%** |
+| **total** | **140540** | **137145** | **97.6%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->
