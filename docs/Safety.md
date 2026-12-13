@@ -16,7 +16,7 @@ hardware.
 | IOmcu silence watchdog, 200ms | the link is dead in either direction | built and tested |
 | IOmcu loop watchdog, 500ms | core 0 of the IOmcu stops passing its main loop: a fault, a `panic()`, a loop that does not end | built; the decisions are host-tested (`test_loop_watch`, `test_reset_cause`) |
 | STOP command over the link | a deliberate stop, acknowledged and reported | written |
-| Render-loop watchdog, 1000ms | the panel's render loop stops passing while the bench is ARMED, a SERVO run on a servo node port asks or runs, a SERVO NODE TEST run is past PREP, the supply output is on or the carrier's programming-port 5V is live | built; the decision is host-tested (`test_frame_watch`) |
+| Render-loop watchdog, 1000ms | the panel's render loop stops passing while the bench is ARMED, a SERVO run on a servo node port asks or runs, a SERVO NODE TEST run is past PREP, the servo node reads ARMED, ARM ASK or switching or its ARM card waits whatever started it (ARM NODE included), the supply output is on or the carrier's programming-port 5V is live | built; the decision is host-tested (`test_frame_watch`) |
 
 A pressed STOP stops the heartbeat, switches the panel's own output model to SAFE
 and writes ARM = 0 to the control page. While the link is up the panel
@@ -106,7 +106,9 @@ every 5ms pass and inside every link exchange's wait. While the bench is
 ARMED, while a SERVO run on a servo node port asks or runs
 (`snl_watched()`), while a SERVO NODE TEST run is past PREP, from its
 ARM until the node reads SAFE after its end (`snt_watched()`), while the
-supply output is on, or, on the rbmod
+servo node reads ARMED, ARM ASK or switching or the pair holds or waits
+for an ARM of it, whatever started it, ARM NODE alone included
+(`srv_pair_node_live()`), while the supply output is on, or, on the rbmod
 carrier, while the
 programming ports' 5V counts as live for the gates
 ([The carrier's programming-port 5V](#the-carriers-programming-port-5v)),
@@ -201,7 +203,7 @@ either goes.
 | A step of SERVO's start sequence fails on LIVE, SWEEP, RUDDER or RUDDER AUTO: PORT PWM, PROG 5V or the PD mini not read back within 1000ms, not ARMED within 500ms, a tap on the hold, a STOP ([Servo: AUTO end points](Servo.md#auto-end-points)) | SAFE | none open: ARM is refused while a session holds a port | off; PROG 5V off as well | the SERVO screen (`svs_all_off()`) |
 | The PD mini's own protection, its input sagging, no answer, no reading, an ON refused or let go, an output or set point that would not take, an ON taken across lost touch events | SAFE | the port's supply off, after a write that runs | off where it can be switched: the module's protection and a sagging input at once, a write included; the rest after a port's write, 10000ms at most | the IOmcu's driver for the output, the panel for SAFE |
 | A KST or Hitec operation ends in a fault of the servo or the wire (`kst_link_outcome_fault()`, `hitec_prog_ses_fault()`), or the ESC_WIRE page reports `FAULT` or reaches `NOT_BACK` (`esc_link_faults()`) | SAFE already: a session runs on a SAFE bench | the port's supply off; the operation has ended | off | the panel (`prog_faults_follow()`) |
-| The M5Stack Dial lost while ARMED, while an arm waits, or while a SERVO run on a servo node port asks or runs or a SERVO NODE TEST run is past PREP (`snl_dial_live()`; the STOP ends that run, SAFE to the node): 1000ms without an EVENT after its first one, or the disconnect ([The M5Stack Dial](Dial.md#the-link)); each loss one error | SAFE | none open: a session runs on a SAFE bench | off | the panel's control task (`dial_faults_follow()`), from the count the Bluetooth task keeps |
+| The M5Stack Dial lost while ARMED, while an arm waits, or while a SERVO run on a servo node port asks or runs, a SERVO NODE TEST run is past PREP, or the servo node is armed or its ARM card waits whatever started it, ARM NODE alone included (`snl_dial_live()`, `srv_pair_node_live()`; the STOP reaches the node): 1000ms without an EVENT after its first one, or the disconnect ([The M5Stack Dial](Dial.md#the-link)); each loss one error | SAFE | none open: a session runs on a SAFE bench | off | the panel's control task (`dial_faults_follow()`), from the count the Bluetooth task keeps |
 | The power node's readings lost in a run that reads BENCH, MOTOR & ESC's or ESC STICK's, while ARMED or while its arm waits, with INA228 SOURCE NODE: no reading for more than 300ms, or a second gap less than 10s after the start of the last, the rule of the measurement sensors; a SERVO or OUTPUTS run reads no INA228 and does not end on the node; such an ARM is refused while the node is OFF or sent no reading in the last 100ms ([The sensor nodes](Nodes.md#the-panel)); the readings feed no protection | SAFE | none open: a session runs on a SAFE bench | off | the panel's control task (`pnode_faults_follow()`), from the count the Bluetooth task keeps |
 
 SAFE means the panel asks DISARM. The request withholds the heartbeat while

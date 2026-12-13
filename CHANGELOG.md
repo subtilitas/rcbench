@@ -8,6 +8,15 @@ history is in git.
 
 ### Added
 
+- The servo node's ACCEPT is also asked by SERVO's LIVE, SWEEP, RUDDER,
+  TEST, LIMIT RUN and RUDDER AUTO with a node target and by SERVO NODE's
+  TEST and BUS tabs, whose checks read the node's pages: on a fresh link
+  their ARM, START and READ ALL 9 no longer wait for OUTPUTS to be opened
+  first.
+- The render-loop watchdog and the M5Stack Dial's loss watch a servo node
+  armed, or with its ARM card waiting, whatever started it: a node ARMED
+  by ARM NODE alone, with the local bench SAFE, gets the STOP of a 1000ms
+  render stall or of a lost Dial as a run does.
 - The panel asks the servo node's ACCEPT card itself when a screen needs
   the node's page tunnel: OUTPUTS with the node on, KST and HITEC on a
   node port, the ESC wire and YGE programmers while open. One

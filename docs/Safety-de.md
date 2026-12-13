@@ -16,7 +16,7 @@ verifiziert.
 | Stille-Watchdog des IOmcu, 200ms | der Link ist in einer der beiden Richtungen tot | gebaut und getestet |
 | Schleifen-Watchdog des IOmcu, 500ms | Core 0 des IOmcu bleibt in seiner Hauptschleife stehen: ein Fault, ein `panic()`, eine Schleife ohne Ende | gebaut; die Entscheidungen sind auf dem Host getestet (`test_loop_watch`, `test_reset_cause`) |
 | STOP-Kommando über den Link | ein bewusster Stopp, quittiert und gemeldet | geschrieben |
-| Watchdog der Render-Schleife, 1000ms | die Render-Schleife des Panels bleibt stehen, während der Prüfstand ARMED ist, ein Lauf von SERVO an einem Servomodul-Port anfragt oder läuft, ein Lauf von TEST auf SERVO NODE über PREP hinaus ist, der Ausgang des Netzteils an ist oder die 5V der Programmierports auf dem Carrier an sind | gebaut; die Entscheidung ist auf dem Host getestet (`test_frame_watch`) |
+| Watchdog der Render-Schleife, 1000ms | die Render-Schleife des Panels bleibt stehen, während der Prüfstand ARMED ist, ein Lauf von SERVO an einem Servomodul-Port anfragt oder läuft, ein Lauf von TEST auf SERVO NODE über PREP hinaus ist, das Servomodul ARMED, ARM ASK oder einen Wechsel liest oder seine ARM-Karte wartet, egal was es begann (MODUL SCHARF eingeschlossen), der Ausgang des Netzteils an ist oder die 5V der Programmierports auf dem Carrier an sind | gebaut; die Entscheidung ist auf dem Host getestet (`test_frame_watch`) |
 
 Ein Druck auf STOP stoppt den Heartbeat, schaltet das eigene
 Ausgangsmodell des Panels auf SAFE und schreibt ARM = 0 auf die Control-Page.
@@ -112,7 +112,10 @@ Control-Task liest ihn in jedem Durchlauf alle 5ms und in der Wartezeit
 jedes Link-Austauschs. Ist der Prüfstand ARMED, fragt ein Lauf von SERVO
 an einem Servomodul-Port an oder läuft er (`snl_watched()`), ist ein
 Lauf von TEST auf SERVO NODE über PREP hinaus, von seinem ARM bis das
-Modul nach dem Ende SAFE liest (`snt_watched()`), ist der
+Modul nach dem Ende SAFE liest (`snt_watched()`), liest das Servomodul
+ARMED, ARM ASK oder einen Wechsel oder hält das Paar ein ARM von ihm oder
+wartet darauf, egal was es begann, MODUL SCHARF allein eingeschlossen
+(`srv_pair_node_live()`), ist der
 Ausgang des Netzteils an oder zählen auf dem rbmod-Carrier die 5V der
 Programmierports für die Sperren als an
 ([Die 5V der Programmierports auf dem Carrier](#die-5v-der-programmierports-auf-dem-carrier))
@@ -216,7 +219,7 @@ wenn einer der beiden ausfällt.
 | Ein Schritt der Startfolge von SERVO scheitert auf LIVE, SWEEP, RUDER oder RUDER AUTO: PORT-PWM, PROG 5V oder der PD mini ohne Rückmeldung in 1000ms, nicht ARMED in 500ms, ein Tippen auf das Halten, ein STOP ([Servo: AUTO-Endpoints](Servo-de.md#auto-endpoints)) | SAFE | keine offen: ARM ist gesperrt, solange eine Sitzung einen Port hält | aus; PROG 5V ebenfalls aus | der SERVO-Bildschirm (`svs_all_off()`) |
 | Der eigene Schutz des PD mini, sein absinkender Eingang, keine Antwort, kein Messwert, ein abgewiesenes oder losgelassenes ON, ein Ausgang oder Sollwert, der nicht übernommen wird, ein ON über verlorene Touch-Ereignisse hinweg | SAFE | die Versorgung des Ports aus, nach einem laufenden Schreiben | aus, wo er sich schalten lässt: der Schutz des Moduls und ein absinkender Eingang sofort, auch während eines Schreibens; der Rest nach dem Schreiben eines Ports, höchstens 10000ms | der Treiber des IOmcu für den Ausgang, das Panel für SAFE |
 | Ein KST- oder Hitec-Vorgang endet in einer Störung des Servos oder der Leitung (`kst_link_outcome_fault()`, `hitec_prog_ses_fault()`), oder die ESC_WIRE-Page meldet `FAULT` oder erreicht `NOT_BACK` (`esc_link_faults()`) | schon SAFE: eine Sitzung läuft auf einem Prüfstand in SAFE | die Versorgung des Ports aus; der Vorgang ist zu Ende | aus | das Panel (`prog_faults_follow()`) |
-| Das M5Stack Dial geht bei ARMED, wartendem Arm oder einem anfragenden oder laufenden Lauf von SERVO an einem Servomodul-Port oder einem Lauf von TEST auf SERVO NODE über PREP hinaus verloren (`snl_dial_live()`; der STOP beendet diesen Lauf, SAFE an das Modul): 1000ms ohne EVENT nach seinem ersten, oder der Disconnect ([Das M5Stack Dial](Dial-de.md#der-link)); jeder Verlust ein Fehler | SAFE | keine offen: eine Sitzung läuft auf einem Prüfstand in SAFE | aus | der Control-Task des Panels (`dial_faults_follow()`), aus dem Zähler, den der Bluetooth-Task führt |
+| Das M5Stack Dial geht bei ARMED, wartendem Arm oder einem anfragenden oder laufenden Lauf von SERVO an einem Servomodul-Port oder einem Lauf von TEST auf SERVO NODE über PREP hinaus oder einem geschärften Servomodul oder einer wartenden ARM-Karte, egal was es begann, MODUL SCHARF allein eingeschlossen, verloren (`snl_dial_live()`, `srv_pair_node_live()`; der STOP erreicht das Modul): 1000ms ohne EVENT nach seinem ersten, oder der Disconnect ([Das M5Stack Dial](Dial-de.md#der-link)); jeder Verlust ein Fehler | SAFE | keine offen: eine Sitzung läuft auf einem Prüfstand in SAFE | aus | der Control-Task des Panels (`dial_faults_follow()`), aus dem Zähler, den der Bluetooth-Task führt |
 | Die Messwerte des Leistungsmoduls gehen in einem Lauf, der BENCH liest, dem von MOTOR & ESC oder ESC STICK, bei ARMED oder wartendem Arm mit INA228-QUELLE NODE verloren: mehr als 300ms kein Messwert, oder eine zweite Lücke weniger als 10s nach dem Beginn der letzten, die Regel der Messsensoren; ein SERVO- oder OUTPUTS-Lauf liest keinen INA228 und endet nicht am Modul; ein solcher ARM wird abgelehnt, solange das Modul AUS ist oder in den letzten 100ms keinen Messwert sendete ([Die Sensormodule](Nodes-de.md#das-panel)); die Messwerte speisen keine Schutzfunktion | SAFE | keine offen: eine Sitzung läuft auf einem Prüfstand in SAFE | aus | der Control-Task des Panels (`pnode_faults_follow()`), aus dem Zähler, den der Bluetooth-Task führt |
 
 SAFE heißt: das Panel fordert DISARM an. Solange die Anforderung steht, hält

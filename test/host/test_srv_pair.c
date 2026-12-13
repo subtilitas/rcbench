@@ -16,6 +16,7 @@
 #include "greatest.h"
 
 #include "arming.h"
+#include "frame_watch.h"
 #include "srv_rig.h"
 #include "srv_pair.h"
 #include "ui_band.h"
@@ -236,6 +237,76 @@ TEST_CASE(the_local_link_lost_while_armed_owes_the_node_its_stop)
     run(&g, 1u);
     CHECK(g.nw >= 1u);
     CHECK_EQ(g.w[0].op, RCNODE_OP_SRV_STOP);
+}
+
+/* The watches' armed node: its frame ARMED, ARM ASK or switching, or the
+ * pair holding or waiting for an ARM, whoever started it; SAFE with the
+ * pair idle or on an ACCEPT card is not. */
+TEST_CASE(any_node_armed_or_asked_counts_for_the_watches)
+{
+    pair_node_t n;
+    memset(&n, 0, sizeof n);
+    n.up = true;
+    static const struct { uint8_t arm, st; bool live; } k[] = {
+        { PAIR_NARM_SAFE, PAIR_IDLE, false },
+        { PAIR_NARM_SAFE, PAIR_ACCEPT, false },
+        { PAIR_NARM_ARMED, PAIR_IDLE, true },      /* ARM NODE, or none */
+        { PAIR_NARM_ASK, PAIR_IDLE, true },
+        { PAIR_NARM_SWITCHING, PAIR_IDLE, true },
+        { PAIR_NARM_SAFE, PAIR_CARD, true },       /* the SRV_ARM sent */
+        { PAIR_NARM_SAFE, PAIR_LOCAL, true },
+        { PAIR_NARM_SAFE, PAIR_POWER, true },
+        { PAIR_NARM_SAFE, PAIR_ARMED, true },
+    };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        n.arm = k[i].arm;
+        CHECK_EQ(srv_pair_node_live(&n, k[i].st), k[i].live);
+    }
+    n.up = false;
+    n.arm = PAIR_NARM_ARMED;                       /* a frame from no link */
+    CHECK(!srv_pair_node_live(&n, PAIR_IDLE));
+    CHECK(!srv_pair_node_live(NULL, PAIR_ARMED));
+}
+
+/* Only the node ARMED (ARM NODE), the local bench SAFE: a render loop
+ * still for 999ms does not trip, at 1000ms it does, and its STOP goes to
+ * the node first.  With the node SAFE the same stall trips nothing. */
+TEST_CASE(a_render_stall_with_only_the_node_armed_stops_the_node)
+{
+    for (int armed = 1; armed >= 0; --armed) {
+        static rig_t g;
+        up(&g);
+        frame(&g, armed ? RCNODE_SRV_ARMED : RCNODE_SRV_SAFE,
+              RCNODE_SF_ACCEPTED, 0u);
+        arming_t a;
+        arming_init(&a, g.now, 100u);
+        g.stop_seq = arming_stop_count(&a);
+        run(&g, 10u);
+        pair_node_t n;
+        srv_pair_node(&g.c, g.now, &n);
+        const bool live = srv_pair_node_live(&n, PAIR_IDLE);
+        CHECK_EQ(live, armed != 0);
+        frame_watch_t w;
+        const uint32_t t0 = g.now;
+        frame_watch_init(&w, 7u, t0);
+        CHECK(!frame_watch_step(&w, 7u, false || live, false,
+                                t0 + FRAME_WATCH_MS - 1u));
+        const bool trip = frame_watch_step(&w, 7u, false || live, false,
+                                           t0 + FRAME_WATCH_MS);
+        CHECK_EQ(trip, armed != 0);
+        clear_writes(&g);
+        if (trip) {
+            arming_stop(&a);                    /* render_watch()'s act */
+        }
+        g.stop_seq = arming_stop_count(&a);
+        run(&g, 1u);
+        if (armed) {
+            CHECK(g.nw >= 1u);
+            CHECK_EQ(g.w[0].op, RCNODE_OP_SRV_STOP);
+        } else {
+            CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_STOP, 0u), 0u);
+        }
+    }
 }
 
 TEST_CASE(the_band_s_texts_name_every_refusal_and_error)
@@ -592,6 +663,8 @@ int main(void)
     RUN(the_frame_reaches_the_pair_with_each_event_once);
     RUN(the_rail_packet_s_set_point_and_state_reach_the_pair);
     RUN(the_local_link_lost_while_armed_owes_the_node_its_stop);
+    RUN(any_node_armed_or_asked_counts_for_the_watches);
+    RUN(a_render_stall_with_only_the_node_armed_stops_the_node);
     RUN(the_band_s_texts_name_every_refusal_and_error);
     RUN(safe_node_acts_on_the_press_of_a_second_and_third_contact);
     RUN(safe_node_ends_an_arm_hold_of_another_contact);
