@@ -264,8 +264,9 @@ SRV_TUN carries link frames to the IOmcu ([The page tunnel](#the-page-tunnel)),
 SRV_THR a throttle ([A central's throttle](#a-centrals-throttle)), SRV_SUB a
 page subscription ([Page subscriptions](#page-subscriptions)), SRV_STALL the
 stall stop's rule ([The stall stop](#the-stall-stop)), which the panel
-sends for SERVO NODE's TEST, and SRV_ACCEPT asks for the ACCEPT card
-([The ARM card](#the-arm-card)).
+sends for SERVO NODE's TEST, SRV_ACCEPT asks for the ACCEPT card
+([The ARM card](#the-arm-card)), and SRV_RUN is the ARM of a run on a
+node port ([The run grant](#the-run-grant)).
 
 | Write | Bytes | Node does |
 | --- | --- | --- |
@@ -287,6 +288,7 @@ sends for SERVO NODE's TEST, and SRV_ACCEPT asks for the ACCEPT card
 | SRV_SUB (0x21) | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 32 at most; byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot |
 | SRV_STALL (0x22) | 6 | bytes 1 and 2: the channels, bit k S<k+1>, 0 ends the rule; bytes 3 and 4: the threshold, 1 to 32767mA; byte 5: windows in a row, 1 to 20 |
 | SRV_ACCEPT (0x23) | 1 | opens the ACCEPT card; only its 2s hold on the node accepts the link and ends a latch; it arms nothing |
+| SRV_RUN (0x24) | 4 | byte 1: 1 begin, 0 end; bytes 2 and 3: the ARM value, not 0 to begin, 0 to end. A begin without the run's grant opens the RUN card; with the grant of this central and these roles it arms at once. An end ends the grant |
 | LANG (0x06) | 2 | the screen's language, through the node task |
 
 The node takes no other write: ATT error 0x13.
@@ -626,6 +628,36 @@ it, or while the console's `srv ka on` stands. Until then its KEEPALIVEs make th
 node LINKED, but the heartbeat stays low and the screen refuses every ON.
 A disconnect ends the acceptance. [SECURITY.md](../SECURITY.md) states what
 an unknown central in range can and cannot do.
+
+### The run grant
+
+A LIMIT RUN or RUDDER AUTO on a node port (SERVO screen) goes SAFE for
+each servo programmer session and ARMED again after it. The panel sends
+each of these ARMs as SRV_RUN begin (`node_srv_grant.c`). The first opens
+the RUN card: the ARM card titled `ARM FOR ONE RUN`. Its 2s hold arms as
+the ARM card's does and grants the run to that central and those roles.
+The run's later ARMs take no card.
+
+| Event | Result |
+| --- | --- |
+| SRV_RUN begin without a grant | the RUN card opens; its hold arms and grants the run |
+| SRV_RUN begin with the grant, same central and roles | the ARM goes to the policy at once, with every check of an ARM; a refusal ends the grant |
+| SRV_RUN begin from another central or with other roles | the grant ends; the RUN card opens |
+| SRV_RUN end (the run's end, the screen left) | the grant ends |
+| SRV_SAFE | ARM 0 at once; the grant stands |
+| SRV_ARM or SRV_ACCEPT | the grant ends; the card opens as always |
+| STOP, a KEEPALIVE with the STOP flag, a stall stop | the grant ends |
+| PANEL LOST, the link's end | the grant ends |
+| the IOmcu silent 1000ms | the grant ends |
+| SAFE for 30000ms | the grant ends; the next SRV_RUN begin opens the card |
+
+Every latch ends the grant before anything else: an ARM after a STOP or
+PANEL LOST needs the card's hold, as always. The grant arms nothing by
+itself and is never written to flash: a restart of the node ends it. The
+panel sends SRV_RUN only from a LIMIT RUN's or RUDDER AUTO's ARM + START
+sequence to the run's end; every other ARM is SRV_ARM. A node before
+SRV_RUN answers it with ATT error 0x13, and the panel's wait for ARMED
+ends at 11000ms.
 
 ## The panel and the servo node
 

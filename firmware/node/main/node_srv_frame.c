@@ -121,6 +121,12 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
         }
         sink->stall(c);
         return true;
+    case RCNODE_OP_SRV_RUN:
+        if (sink->run == NULL) {
+            return false;
+        }
+        sink->run(c->run_on != 0u, c->arm, addr != NULL ? addr : k_none);
+        return true;
     case RCNODE_OP_SRV_WINREP:
     case RCNODE_OP_SRV_SETMV:
     case RCNODE_OP_SRV_SOURCE:
@@ -138,7 +144,8 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
 
 bool node_srv_frame_wants_addr(uint8_t op)
 {
-    return op == RCNODE_OP_SRV_ARM || op == RCNODE_OP_SRV_ACCEPT;
+    return op == RCNODE_OP_SRV_ARM || op == RCNODE_OP_SRV_ACCEPT
+           || op == RCNODE_OP_SRV_RUN;
 }
 
 bool node_srv_frame_tunnel(const rcnode_tun_t *t, const node_srv_sink_t *sink)

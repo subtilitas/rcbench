@@ -433,6 +433,7 @@ typedef struct {
 #define RCNODE_OP_SRV_SUB   0x21u /**< 6 bytes: op, slot 0 to 3, page, offset, count 1 to 32, period in steps of 50ms (1 to 20; 0 ends the slot); servo only: RCNODE_T_SRV_PAGE on this link (rcnode_sub.h) */
 #define RCNODE_OP_SRV_STALL 0x22u /**< 6 bytes: op, the channels (16 bits, within RCNODE_SPT_PORTS; 0 ends the rule), the threshold in mA (16 bits, 1 to RCNODE_STALL_MA_MAX), the windows in a row (1 to RCNODE_STALL_WINS_MAX); servo only: the node's stall stop (rcnode_sub.h) */
 #define RCNODE_OP_SRV_ACCEPT 0x23u /**< 1 byte: servo only: the node's ACCEPT card; its 2s hold accepts the link and ends a latch, and arms nothing */
+#define RCNODE_OP_SRV_RUN   0x24u /**< 4 bytes: op, 1 begin or 0 end, the IOmcu's ARM value (16 bits; not 0 to begin, 0 to end); servo only: a run's ARM, whose card's 2s hold grants the run's later ARMs of the same central and roles without a card (node_srv_grant.h) */
 #define RCNODE_OP_LENGTH 0x0Eu  /**< 3 bytes: op, the panel's LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only: the node shows the trailing edge's travel with it while linked, 0 gives it its own LENGTH back, and RCNODE_T_CONFIG carries LENGTH on this link from then on */
 /** @} */
 
@@ -566,7 +567,8 @@ typedef struct {
     uint8_t  range;   /**< RCNODE_OP_RANGE: RCNODE_RANGE_* */
     uint8_t  role;    /**< RCNODE_OP_ROLE: RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE */
     uint8_t  ka;      /**< RCNODE_OP_SRV_KA: RCNODE_KA_* */
-    uint16_t arm;     /**< RCNODE_OP_SRV_ARM: the ARM value, not 0 */
+    uint16_t arm;     /**< RCNODE_OP_SRV_ARM: the ARM value, not 0; RCNODE_OP_SRV_RUN: not 0 to begin, 0 to end */
+    uint8_t  run_on;  /**< RCNODE_OP_SRV_RUN: 1 begin, 0 end */
     uint8_t  pw_on;   /**< RCNODE_OP_SRV_POWER: 1 ON, 0 OFF */
     uint16_t pw_what; /**< RCNODE_OP_SRV_POWER: RCNODE_SPT_RAIL, or exactly one bit of RCNODE_SPT_PORTS */
     uint8_t  win;     /**< RCNODE_OP_SRV_WINREP: 0 to RCNODE_WIN_STEPS_MAX */

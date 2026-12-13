@@ -286,7 +286,8 @@ SRV_WINREP bis SRV_CMD sind der Kanalstrom und seine Writes
 ([Seitenabos](#seitenabos)), SRV_STALL die Regel des Blockierstopps
 ([Der Blockierstopp](#der-blockierstopp)), die das Panel für TEST auf
 SERVO NODE sendet, SRV_ACCEPT fragt die ANNEHMEN-Karte an
-([Die ARM-Karte](#die-arm-karte)).
+([Die ARM-Karte](#die-arm-karte)), und SRV_RUN ist das ARM eines Laufs an
+einem Modulport ([Die Laufreigabe](#die-laufreigabe)).
 
 | Write | Bytes | Das Modul tut |
 | --- | --- | --- |
@@ -308,6 +309,7 @@ SERVO NODE sendet, SRV_ACCEPT fragt die ANNEHMEN-Karte an
 | SRV_SUB (0x21) | 6 | Byte 1: Slot 0 bis 3; Byte 2: Seite; Byte 3: Offset; Byte 4: Anzahl 1 bis 32, Offset + Anzahl höchstens 32; Byte 5: Periode in Schritten von 50ms, 1 bis 20, 0 beendet den Slot |
 | SRV_STALL (0x22) | 6 | Bytes 1 und 2: die Kanäle, Bit k S<k+1>, 0 beendet die Regel; Bytes 3 und 4: die Schwelle, 1 bis 32767mA; Byte 5: Fenster in Folge, 1 bis 20 |
 | SRV_ACCEPT (0x23) | 1 | öffnet die ANNEHMEN-Karte; nur ihr 2s-Halten am Modul nimmt die Verbindung an und beendet ein Halten (Latch); es schaltet nichts scharf |
+| SRV_RUN (0x24) | 4 | Byte 1: 1 Beginn, 0 Ende; Bytes 2 und 3: der ARM-Wert, nicht 0 zum Beginn, 0 zum Ende. Ein Beginn ohne die Freigabe des Laufs öffnet die RUN-Karte; mit der Freigabe dieses Centrals und dieser Rollen schaltet er sofort scharf. Ein Ende beendet die Freigabe |
 | LANG (0x06) | 2 | die Sprache des Bildschirms, über den Modul-Task |
 
 Einen anderen Write nimmt das Modul nicht an: ATT-Fehler 0x13.
@@ -664,6 +666,38 @@ Konsole steht. Bis dahin machen ihre KEEPALIVEs das Modul LINKED, aber der
 Heartbeat bleibt aus und der Bildschirm lehnt jedes EIN ab. Eine Trennung
 beendet das Annehmen. [SECURITY.md](../SECURITY.md) nennt, was ein
 unbekanntes Central in Reichweite kann und was nicht.
+
+### Die Laufreigabe
+
+Ein LIMIT RUN oder RUDDER AUTO an einem Modulport (Bildschirm SERVO)
+geht für jede Sitzung des Servoprogrammierers nach SAFE und danach wieder
+nach ARMED. Das Panel sendet jedes dieser ARMs als SRV_RUN-Beginn
+(`node_srv_grant.c`). Das erste öffnet die RUN-Karte: die ARM-Karte mit
+dem Titel `ARM FÜR EINEN LAUF`. Ihr 2s-Halten schaltet scharf wie das der
+ARM-Karte und gibt den Lauf für dieses Central und diese Rollen frei. Die
+späteren ARMs des Laufs brauchen keine Karte.
+
+| Ereignis | Ergebnis |
+| --- | --- |
+| SRV_RUN-Beginn ohne Freigabe | die RUN-Karte öffnet sich; ihr Halten schaltet scharf und gibt den Lauf frei |
+| SRV_RUN-Beginn mit der Freigabe, gleiches Central und gleiche Rollen | das ARM geht sofort an die Regeln, mit jeder Prüfung eines ARM; eine Ablehnung beendet die Freigabe |
+| SRV_RUN-Beginn von einem anderen Central oder mit anderen Rollen | die Freigabe endet; die RUN-Karte öffnet sich |
+| SRV_RUN-Ende (Ende des Laufs, Bildschirm verlassen) | die Freigabe endet |
+| SRV_SAFE | ARM 0 sofort; die Freigabe bleibt |
+| SRV_ARM oder SRV_ACCEPT | die Freigabe endet; die Karte öffnet sich wie immer |
+| STOP, ein KEEPALIVE mit STOP-Flag, ein Blockierstopp | die Freigabe endet |
+| PANEL LOST, Ende der Verbindung | die Freigabe endet |
+| der IOmcu 1000ms still | die Freigabe endet |
+| SAFE für 30000ms | die Freigabe endet; der nächste SRV_RUN-Beginn öffnet die Karte |
+
+Jedes Halten (Latch) beendet die Freigabe zuerst: ein ARM nach einem STOP
+oder PANEL LOST braucht wie immer das Halten auf der Karte. Die Freigabe
+schaltet selbst nichts scharf und wird nie in den Flash geschrieben: ein
+Neustart des Moduls beendet sie. Das Panel sendet SRV_RUN nur vom
+Ablauf ARM + START eines LIMIT RUN oder RUDDER AUTO bis zum Ende des
+Laufs; jedes andere ARM ist SRV_ARM. Ein Modul ohne SRV_RUN beantwortet
+es mit ATT-Fehler 0x13, und das Warten des Panels auf ARMED endet nach
+11000ms.
 
 ## Das Panel und das Servomodul
 

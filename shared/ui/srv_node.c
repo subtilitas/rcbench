@@ -96,6 +96,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
         lose(c);
     }
     srv_tun_link(c->tun, up);
+    c->run_end_due = false;  /* a link's end ended the node's grant */
     c->info_read = false;
     c->info_ok = false;
     c->info_role = 0u;
@@ -738,6 +739,17 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         }
         return false;
     }
+    if (c->run_end_due) {
+        w.op = RCNODE_OP_SRV_RUN;
+        w.run_on = 0u;
+        w.arm = 0u;
+        if (send(c, &w, now_ms)) {
+            c->run_end_due = false;
+            ++c->run_ends;
+            return true;
+        }
+        return false;
+    }
     if (off_due(c, now_ms)) {
         return true;
     }
@@ -801,7 +813,9 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     if (arm_ready && stream_lets_arm(c, now_ms)) {
         const bool own = c->pair_due == SRV_PAIR_ARM;
         const uint16_t roles = own ? c->pair_roles : c->arm_roles;
-        w.op = RCNODE_OP_SRV_ARM;
+        /* A run's ARM: the node's card once, its grant after. */
+        w.op = c->run_scope ? RCNODE_OP_SRV_RUN : RCNODE_OP_SRV_ARM;
+        w.run_on = c->run_scope ? 1u : 0u;
         w.arm = roles != 0u ? roles : (uint16_t)SRV_ARM_ALL;
         if (send(c, &w, now_ms)) {
             if (own) {
@@ -924,6 +938,17 @@ srv_arm_t srv_node_accept(srv_node_t *c, uint32_t now_ms)
         ++c->accept_asks;
     }
     return why;
+}
+
+void srv_node_run_scope(srv_node_t *c, bool on)
+{
+    if (c == NULL || c->run_scope == on) {
+        return;
+    }
+    c->run_scope = on;
+    if (!on && c->linked) {
+        c->run_end_due = true;
+    }
 }
 
 srv_arm_t srv_node_pair_card(srv_node_t *c, srv_pair_due_t card,

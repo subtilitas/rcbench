@@ -229,6 +229,7 @@ typedef struct {
     uint8_t    ask_seq;    /**< its number, for the hold's post */
     uint16_t   ask_roles;  /**< the ARM value it asks for */
     bool       ask_accept; /**< an ACCEPT card: accepts the link, arms nothing */
+    bool       ask_run;    /**< a RUN card: its hold arms for the whole run (node_srv_grant.h) */
     uint8_t    ask_addr[6]; /**< the asking central, least significant byte first */
     uint8_t    ask_left_s; /**< its seconds left */
 } nss_model_t;
@@ -460,6 +461,7 @@ typedef enum {
     NSS_T_ACC_TITLE,    /**< ACCEPT THIS PANEL: the ACCEPT card's title */
     NSS_T_ACC_WHAT,     /**< ARMS NOTHING */
     NSS_T_ACC_HOLD,     /**< HOLD 2s: ACCEPT */
+    NSS_T_RUN_TITLE,    /**< ARM FOR ONE RUN: the RUN card's title */
     NSS_T_COUNT,        /**< the count */
 } nss_text_t;
 
