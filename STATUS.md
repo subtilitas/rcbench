@@ -546,8 +546,15 @@ port line, ARM and OPTIONS, and a PORT button over the right card that names the
 `protocol pins` and opens the choice of OUTPUTS and the 4 programming ports, locked while ARMED or ARM
 is asked, and while the programmer holds the port (`test_servo_port_button`,
 `test_servo_workbench`). While SERVO NODE is ON the list adds the node's NODE S1 to NODE S9,
-taken only from a linked board 4 node; a stored node target refuses ARM and never falls back to
-the local outputs (`test_servo_node_target`); port references and their names at their widths
+taken only from a linked board 4 node; a stored node target never falls back to the local
+outputs, and TEST, LIMIT RUN and RUDDER AUTO refuse ARM on it (`test_servo_node_target`).
+LIVE, SWEEP and RUDDER drive a node port: ARM through the bench's one state with the node's
+card, no CMD before the node's ARMED nor after a DISARM, STOP, error, link end, 300ms stale
+stream or the node leaving ARMED, a CMD on change at most every 50ms and none 150ms old, the
+pulse on the node channel's range, the card's 1000ms and 11000ms ends across the clock's wrap,
+a sweep under 1000ms refused (`test_servo_node_link`); the port's checks in their order, its
+readings dashed at 300ms, the READY rows of the node's rail and port and the SOURCE BENCH tap
+(`test_servo_node_drive`); port references and their names at their widths
 (`test_port_ref`). No list, page of rows or PORT list opens while a finger holds
 another press on the screen or a session holds its port, and a page closes as the bench
 goes live (`test_servo_list_guards`, `test_servo_settings_holds`). The lists' rows
@@ -2460,7 +2467,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 877 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 879 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2483,7 +2490,8 @@ The host suite is 877 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_frame_work`,
 `test_servo_dial_sweep`, `test_servo_letgo`, `test_servo_curve`, `test_servo_supply`,
 `test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_target`,
-`test_port_ref`, `test_servo_node_target`,
+`test_port_ref`, `test_servo_node_target`, `test_servo_node_link`,
+`test_servo_node_drive`,
 `test_servo_rail`, `test_servo_meter`, `test_servo_settings`, `test_servo_trim_keypad`,
 `test_servo_test_panel`, `test_servo_error_safe`, `test_servo_limit_panel`,
 `test_servo_workbench`, `test_servo_arm`, `test_arm_refused`, `test_safe_press`,

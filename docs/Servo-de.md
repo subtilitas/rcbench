@@ -3105,12 +3105,85 @@ Verbindung schon besteht, wird gezeigt und sendet nichts.
 Die Liste PORT von SERVO nennt die Ports des Servomoduls `MODUL S1` bis
 `MODUL S9`, solange SERVOMODUL in SETUP > WIRELESS eingeschaltet ist.
 Eine Wahl braucht ein verbundenes Modul, dessen IOmcu Platine 4 ist; die
-Ports eines Moduls mit Platine 3 werden hier nicht angeboten. Die
-SERVO-Funktionsbildschirme treiben nur lokale Ports: bei einem Modulziel
-wird ARM mit dem Grund abgelehnt, und das Ziel bleibt der Modulport, nie
-die lokalen Ausgänge. Die Kanäle des Moduls werden auf dem Bildschirm
-SERVOMODUL getrieben. [Bildschirme](Screens-de.md#servo) beschreibt die
-Liste, die Ablehnungen und die Portnamen.
+Ports eines Moduls mit Platine 3 werden hier nicht angeboten. Das Ziel
+bleibt der Modulport, nie die lokalen Ausgänge. LIVE, SWEEP und RUDDER
+treiben einen Modulport; TEST, LIMIT RUN und RUDDER AUTO treiben nur
+lokale Ports und lehnen ARM bei einem Modulziel ab mit
+`MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
+[Bildschirme](Screens-de.md#servo) beschreibt die Liste, die Ablehnungen
+und die Portnamen.
+
+### LIVE, SWEEP und RUDDER an einem Modulport
+
+Die Befehle des Bildschirms erreichen das Modul als seine BENCH-Befehle
+(`RCNODE_OP_SRV_CMD`, [Servomodul](Nodes-servo-de.md)). ARM braucht, in
+dieser Reihenfolge; die erste, die fehlt, ist die Zeile der ARM-Zeile und
+des Bands:
+
+| Prüfung | Zeile |
+| --- | --- |
+| der Kanalstrom des Moduls läuft, sein letztes Paket jünger als 300ms | `MODUL S3: KEIN KANALSTROM VOM SERVOMODUL` |
+| OUTPUTS und CHAN_CFG der IOmcu des Moduls über den Seitentunnel binnen 2500ms gelesen | `MODUL S3: AUSGÄNGE DES MODULS NOCH NICHT GELESEN` |
+| ein PWM-Slot treibt den GPIO des Ports (S1 bis S9 = GPIO 20, 16, 18, 24, 22, 26, 28, 30, 32) | `MODUL S3: KEIN SERVO PWM ZUGEWIESEN, AUF OUTPUTS ZUWEISEN` |
+| der erste Kanal des Slots ist eine Fläche (CHAN_CFG ROLE 1) | `MODUL S3: ALS GAS ZUGEWIESEN, NICHT ALS SERVO` |
+| seine SOURCE ist BENCH, wo die IOmcu PASS bedient | `MODUL S3: QUELLE IST NICHT BENCH, TIPPE DIE PORT-ZEILE FÜR BENCH` |
+| die Schiene des Moduls ist an | `MODUL S3: MODULSCHIENE AUS, DER POWER-TAB VON SERVOMODUL SCHALTET SIE EIN` |
+| der Port ist an, wo er einen Schalter hat | `MODUL S3: PORT AUS, DER POWER-TAB VON SERVOMODUL SCHALTET IHN EIN` |
+
+Die READY-Zeilen eines Modulziels:
+
+| Zeile | Zeigt |
+| --- | --- |
+| PORT | `MODUL S3 1500us`: OUT, den Puls, den das Modul am Pin misst (Platine 4 vor Protokoll 4.46: den befohlenen Puls); `MODUL S3 --us` ohne einen; oder den Zustand der ersten fehlenden Prüfung (`KEIN KANALSTROM`, `NICHT GELESEN`, `KEIN SERVO PWM`, `GAS`, `TIPPEN: BENCH`) |
+| SCHIENE | `EIN 6.02V`, `AUS`, `S3 AUS`, `--` ohne den Strom |
+| ARM | `2s HALTEN`, `AM MODUL HALTEN`, solange die Karte des Moduls wartet, `ARMED` |
+
+Ein Tippen auf PORT, solange die SOURCE des Kanals nicht BENCH ist und der
+Prüfstand SAFE ist, fragt das Modul nach SOURCE BENCH; sonst öffnet es die
+Liste PORT.
+
+Das 2s-Halten von ARM schaltet nichts ein: weder die lokale Versorgung
+noch Schiene oder Port des Moduls. Es fragt das ARM des Moduls über den
+einen Zustand des Prüfstands an
+([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)),
+der die Karte des Moduls öffnet: 2s Halten auf dem Bildschirm des Moduls
+binnen 10s. Der Bildschirm liest ARMED, sobald der Frame des Moduls
+ARMED liest. Das ARM wird abgelehnt, wenn binnen 1000ms nach dem Halten
+keine Karte geht (der eine Zustand des Prüfstands hat es abgelehnt, seine
+Zeile im Band), wenn die Karte ohne ihr Halten schließt, und 11000ms nach
+dem Halten. Ein Modul, das vor dem Halten ARMED war (MODUL SCHARF), zählt für
+den Lauf 1000ms nach dem Halten, ohne seither an das Modul gesendetes
+SAFE.
+
+Solange ARMED, wirken Position, CENTER, RELEASE, SWEEP und HOLD wie an
+einem lokalen Port; Drehknopf, Dial und die Auslenkung von RUDDER treiben
+den Port über sie. SPEED wendet das Panel an. Der Puls geht an das Modul
+als 0 bis 1000 von CHAN_CFG MIN_US bis MAX_US des Modulkanals. Ein Befehl
+geht, wenn sich sein Wert ändert, höchstens alle 50ms; das Panel sendet
+keinen, der 150ms oder älter ist, und das Modul schreibt auch keinen. Eine
+Sweep-Kurve kürzer als 1000ms, eine Rate von SWEEP über 1.00Hz, wird
+abgelehnt mit `SWEEP AM MODULPORT: HÖCHSTENS 1.00Hz, 20 BEFEHLE JE SEKUNDE`.
+
+Der Lauf endet, und kein Befehl geht danach, bei DISARM (SAFE an das Modul
+beim Drücken), jedem STOP und jedem Fehler, der Verbindung des Moduls ohne
+Frame für 500ms, seinem 300ms alten Kanalstrom und dem Frame des Moduls,
+der ARMED verlässt. CURRENT, die Schienenzeile und der Plot zeigen den
+mittleren Strom und die Spannung des Ports aus dem Kanalstrom des Moduls;
+jede liest Striche, sobald das letzte Paket des Stroms 300ms alt ist.
+
+Grenzen an einem Modulport:
+
+- ARM schaltet weder Schiene noch Port des Moduls ein; der POWER-Tab von
+  SERVOMODUL tut es, mit seinem eigenen 2s-Halten.
+- Das Modul armt mit jeder Rolle (`LINK_ARM_ALL`), wie MODUL SCHARF es armt.
+  Kein SERVO-Bildschirm befiehlt einen Gaskanal: SRV_CMD schreibt nie
+  einen.
+- Ein Puls jenseits des CHAN_CFG-Bereichs des Modulkanals wird an dessen
+  Ende gehalten; der Bereich des Profils ändert den des Moduls nicht.
+- Kein Bildschirm des Panels weist einen Slot an der IOmcu des Moduls zu;
+  die Zeile nennt OUTPUTS, wo diese Zuweisung geschieht.
+- Ein Befehl erreicht das Servo bis zu etwa 150ms nach einem lokalen bei
+  50ms Verbindungsintervall: berechnet, nicht gemessen.
 
 ## Voraussetzungen
 

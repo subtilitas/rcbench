@@ -340,6 +340,14 @@ void servo_screen_set_armed(bool armed);
 void servo_screen_set_bench_armed(bool armed);
 
 /**
+ * @brief Each frame, after the servo node's view: with a servo node port
+ *        as the target, the CURRENT row and the rail line follow the
+ *        port's readings from the node (servo_node_drive.h), dashes once
+ *        they are 300ms old.  Nothing for a local target.
+ */
+void servo_screen_node_frame(void);
+
+/**
  * Abandon a hold that is under way, because the bench has been stopped.
  *
  * Separate from servo_screen_set_armed() because a stop on a bench that was

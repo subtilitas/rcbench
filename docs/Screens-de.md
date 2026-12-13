@@ -3489,12 +3489,14 @@ ihr Name in der Warnfarbe, und ein Tippen nennt den Grund im Alarmband:
 Modul mit Platine 3 behält den Bildschirm SERVOMODUL und SETUP >
 WIRELESS.
 
-Ein Modulziel bleibt das Ziel, was das Modul auch tut. Die Taste PORT und
-die Fußleiste zeigen `MODUL S3` in der Warnfarbe, und ARM wird mit dem
-Grund im Alarmband und auf der READY-Karte abgelehnt; bei verbundenem
-Modul mit Platine 4 lautet er
+Ein Modulziel bleibt das Ziel, was das Modul auch tut. Solange ARM darauf
+abgelehnt wird, zeigen die Taste PORT und die Fußleiste `MODUL S3` in der
+Warnfarbe, und der Grund steht im Alarmband und auf der READY-Karte. Bei
+verbundenem Modul mit Platine 4 treiben LIVE, SWEEP und RUDDER den Port,
+sobald er Befehle nimmt
+([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)); TEST,
+LIMIT RUN und RUDDER AUTO lehnen ab mit
 `MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
-Kein SERVO-Funktionsbildschirm treibt in diesem Build einen Modulport.
 Ein Modulziel fällt nie auf die lokalen Ausgänge zurück. Ein Panel ohne
 Modulports liest ein gespeichertes MODUL S1 bis MODUL S9 als OUTPUTS.
 

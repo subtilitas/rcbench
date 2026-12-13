@@ -13,9 +13,11 @@
  *
  * A stored node target never falls back to a local output: with the node
  * absent, OFF or not on board 4 it stays NODE S<k>, the port line shows it
- * in the warning colour and ARM is refused with the reason.  ARM is also
- * refused on every SERVO function screen that drives local ports only;
- * in this build that is all of them.
+ * in the warning colour and ARM is refused with the reason.  LIVE, SWEEP
+ * and RUDDER drive a node port (servo_node_drive.h, servo_node_link.h):
+ * ARM is refused there until the port takes commands.  Every other SERVO
+ * function screen drives local ports only and refuses ARM on a node
+ * target.
  *
  * State: none of its own; it reads SET_SERVO_TARGET, SET_SNODE_EN and the
  * node's view (wireless_srv_view()).  The UI task's alone.
@@ -65,7 +67,9 @@ unsigned servo_node_target(void);
 bool servo_node_target_pick(unsigned k, bool locked);
 
 /**
- * @brief Why ARM is refused on the stored target: the pick's reasons, or
+ * @brief Why ARM is refused on the stored target: the pick's reasons;
+ *        on LIVE, SWEEP and RUDDER (servo_screen_fn()) the port's
+ *        (servo_node_drive_refusal()); elsewhere
  *        `NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY`.
  * @return The line, valid until the next call; NULL for a local target
  */

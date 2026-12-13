@@ -676,8 +676,8 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
         c->peaks_due = 0u;
     } else if (on && c->cmd_due && (uint32_t)(now_ms - c->cmd_sent_ms) >= SRV_CMD_MS) {
         c->cmd_due = false;
-        if ((uint32_t)(now_ms - c->cmd_at) > RCNODE_CMD_STALE_MS) {
-            return false;   /* stale: the node would not write it either */
+        if ((uint32_t)(now_ms - c->cmd_at) >= RCNODE_CMD_STALE_MS) {
+            return false;   /* stale: the node takes one younger only */
         }
         w.op = RCNODE_OP_SRV_CMD;
         memcpy(w.cmd, c->cmd, sizeof(w.cmd));
@@ -942,6 +942,7 @@ bool srv_node_safe(srv_node_t *c)
     drop_cards(c);           /* SAFE closes the card on the node */
     c->rail_on_due = false;  /* and drops every ON owed */
     c->port_on_due = 0u;
+    c->cmd_due = false;      /* and the BENCH command owed */
     if (!rnode_on(&c->core) || !c->linked || !c->info_ok) {
         return false;
     }

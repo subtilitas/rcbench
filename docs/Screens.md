@@ -3229,13 +3229,15 @@ colour, and a tap names the reason in the alert band:
 `NODE S3: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD 3`. A
 board 3 node keeps the SERVO NODE screen and SETUP > WIRELESS.
 
-A node target stays the target whatever the node does. The PORT button
-and the footer read `NODE S3` in the warning colour, and ARM is refused
-with the reason in the alert band and on the READY card; with the node
-linked on board 4 the reason is
-`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`. No SERVO
-function screen drives a node port in this build. A node target never
-falls back to the local outputs. A panel without node ports reads a
+A node target stays the target whatever the node does. While ARM is
+refused on it, the PORT button and the footer read `NODE S3` in the
+warning colour, and the reason shows in the alert band and on the READY
+card. With the node linked on board 4, LIVE, SWEEP and RUDDER drive the
+port once it takes commands
+([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)); TEST, LIMIT RUN
+and RUDDER AUTO refuse with
+`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`. A node
+target never falls back to the local outputs. A panel without node ports reads a
 stored NODE S1 to NODE S9 as OUTPUTS.
 
 Port names. A local port reads `GPIO 4` or `PROG PORT 1`. A node port

@@ -21,6 +21,7 @@
 #include "outputs.h"
 #include "prog5v_box.h"
 #include "servo_limrun.h"
+#include "servo_node_target.h"
 #include "ui_plot.h"
 #include "ui_text.h"
 #include "ui_value_gate.h"
@@ -29,6 +30,7 @@
 /* Last: the layout macros of the headers it includes have short names
  * (W, H, PAD), which no header included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_node_ready.h"
 
 /**
  * @brief What an edge of the value's state does, in one place.
@@ -361,6 +363,10 @@ rail_t svs_rail_now(void)
 {
     rail_t r;
     memset(&r, 0, sizeof(r));
+    /* A node target: the port's own readings from the node. */
+    if (node_ready_rail(&r)) {
+        return r;
+    }
     if (s.source == SERVO_SOURCE_INA3221) {
         if (!s.have_win || !s.link_up) {
             return r;
@@ -862,6 +868,15 @@ void servo_screen_set_knob(bool answers)
     if (answers != s.knob_answers) {
         s.knob_answers = answers;
         ++s.ctrl_rev;                   /* RUDDER's step keys go or come */
+    }
+}
+
+void servo_screen_node_frame(void)
+{
+    /* The node's readings move with its stream, not with a supply sample
+     * or a window of the local IOmcu. */
+    if (servo_node_target() != 0u) {
+        cur_follow();
     }
 }
 

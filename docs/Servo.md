@@ -2922,11 +2922,78 @@ and sends nothing.
 SERVO's PORT list names the servo node's ports `NODE S1` to `NODE S9`
 while SERVO NODE is ON in SETUP > WIRELESS. A pick needs a linked node
 whose IOmcu is board 4; a board 3 node's ports are not offered here. The
-SERVO function screens drive local ports only: on a node target ARM is
-refused with the reason, and the target stays the node port, never the
-local outputs. The node's channels are driven on the SERVO NODE screen.
+target stays the node port, never the local outputs. LIVE, SWEEP and
+RUDDER drive a node port; TEST, LIMIT RUN and RUDDER AUTO drive local
+ports only and refuse ARM on a node target with
+`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`.
 [Screens](Screens.md#servo) has the list, the refusals and the port
 names.
+
+### LIVE, SWEEP and RUDDER on a node port
+
+The screen's commands reach the node as its BENCH commands
+(`RCNODE_OP_SRV_CMD`, [Servo node](Nodes-servo.md)). ARM needs, in this
+order; the first that fails is the ARM row's line and the band's:
+
+| Check | Line |
+| --- | --- |
+| the node's channel stream runs, its last packet younger than 300ms | `NODE S3: NO CHANNEL STREAM FROM THE SERVO NODE` |
+| the node IOmcu's OUTPUTS and CHAN_CFG read through the page tunnel within 2500ms | `NODE S3: THE NODE'S OUTPUTS ARE NOT READ YET` |
+| a PWM slot drives the port's GPIO (S1 to S9 = GPIO 20, 16, 18, 24, 22, 26, 28, 30, 32) | `NODE S3: NO SERVO PWM BOUND TO IT, BIND ONE ON OUTPUTS` |
+| the slot's first channel is a surface (CHAN_CFG ROLE 1) | `NODE S3: BOUND AS A THROTTLE, NOT AS A SERVO` |
+| its SOURCE is BENCH, where the IOmcu serves PASS | `NODE S3: SOURCE IS NOT BENCH, TAP THE PORT ROW TO SET BENCH` |
+| the node's rail is on | `NODE S3: NODE RAIL OFF, SERVO NODE'S POWER TAB SWITCHES IT ON` |
+| the port is on, where it has a switch | `NODE S3: PORT OFF, SERVO NODE'S POWER TAB SWITCHES IT ON` |
+
+The READY rows of a node target:
+
+| Row | Shows |
+| --- | --- |
+| PORT | `NODE S3 1500us`: OUT, the pulse the node measures at the pin (board 4 before protocol 4.46: the commanded pulse); `NODE S3 --us` without one; or the first failed check's state (`NO STREAM`, `NOT READ`, `NO SERVO PWM`, `THROTTLE`, `TAP: SET BENCH`) |
+| NODE RAIL | `ON 6.02V`, `OFF`, `S3 OFF`, `--` without the stream |
+| ARM | `HOLD 2s`, `CONFIRM ON NODE` while the node's card waits, `ARMED` |
+
+A tap on PORT while the channel's SOURCE is not BENCH and the bench is
+SAFE asks the node for SOURCE BENCH; otherwise it opens the PORT list.
+
+ARM's 2s hold switches nothing on: neither the local supply nor the
+node's rail or port. It asks the node's ARM through the bench's one state
+([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)),
+which opens the node's card: a 2s hold on the node's screen within 10s.
+The screen reads ARMED once the node's frame reads ARMED. The ARM is
+refused when no card goes within 1000ms of the hold (the bench's one state
+refused it, its line in the band), when the card closes without its hold,
+and 11000ms after the hold. A node ARMED before the hold (ARM NODE) counts
+for the run 1000ms after the hold, with no SAFE sent to the node since.
+
+While ARMED, the position, CENTER, RELEASE, SWEEP and HOLD act as on a
+local port; the knob, the Dial and RUDDER's deflection drive the port
+through them. SPEED is applied on the panel. The pulse goes to the node as
+0 to 1000 of the node channel's CHAN_CFG MIN_US to MAX_US. A command goes
+when its value changes, at most every 50ms; the panel sends none 150ms
+old or older, and the node writes none either. A sweep curve shorter than
+1000ms, SWEEP's rate over 1.00Hz, is refused with
+`SWEEP ON A NODE PORT: 1.00Hz AT MOST, 20 COMMANDS A SECOND`.
+
+The run ends, and no command goes after it, on DISARM (SAFE to the node
+on the press), every STOP and every error, the node's link without a
+frame for 500ms, its channel stream 300ms old, and the node's frame
+leaving ARMED. CURRENT, the rail line and the plot show the port's mean
+current and voltage from the node's channel stream; each reads dashes
+once the stream's last packet is 300ms old.
+
+Limits on a node port:
+
+- ARM switches neither the node's rail nor the port on; SERVO NODE's
+  POWER tab does, with its own 2s holds.
+- The node arms with every role (`LINK_ARM_ALL`), as ARM NODE arms it. No
+  SERVO screen commands a throttle channel: SRV_CMD never writes one.
+- A pulse past the node channel's CHAN_CFG range is held to its end; the
+  profile's range does not change the node's.
+- No screen of the panel binds a slot on the node's IOmcu; the line names
+  OUTPUTS, where that binding is made.
+- A command reaches the servo up to about 150ms after a local one at a 50ms
+  connection interval: computed, not measured.
 
 ## Prerequisites
 

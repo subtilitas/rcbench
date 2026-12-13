@@ -34,6 +34,9 @@ set(SRCS
     ui_pinlist.c
     port_ref.c
     servo_node_target.c
+    servo_node_drive.c
+    servo_node_link.c
+    servo_node_ready.c
     ui_board.c
     ui_router.c
     ui_router_alert.c

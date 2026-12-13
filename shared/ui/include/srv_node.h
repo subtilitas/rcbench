@@ -489,8 +489,8 @@ srv_arm_t srv_node_pair_card(srv_node_t *c, srv_pair_due_t card,
 uint8_t srv_node_take_events(srv_node_t *c);
 
 /**
- * @brief SAFE, on the press: owed to a linked node; every ARM, ACCEPT and
- *        ON owed dropped.
+ * @brief SAFE, on the press: owed to a linked node; every ARM, ACCEPT,
+ *        ON and CMD owed dropped.
  * @param c The controller.
  * @return false without a node whose INFO stands, or for NULL; the ARM
  *         owed goes all the same.
@@ -552,7 +552,8 @@ bool srv_node_peaks(srv_node_t *c, uint8_t what);
 /**
  * @brief The BENCH channels' commands (RCNODE_OP_SRV_CMD): the newest
  *        replaces one owed; one goes at most every SRV_CMD_MS, and one
- *        older than RCNODE_CMD_STALE_MS is not sent.
+ *        RCNODE_CMD_STALE_MS (150ms) old or older is not sent: the node
+ *        takes one younger only.
  * @param c      The controller.
  * @param cmd    RCNODE_SRV_CH commands, 0 to RCNODE_CMD_MAX or
  *               RCNODE_CMD_NONE.

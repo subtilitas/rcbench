@@ -1,0 +1,220 @@
+/**
+ * @file panel_snode.c
+ * @brief LIVE, SWEEP and RUDDER on a servo node port, on the panel; see
+ *        panel_snode.h.
+ *
+ * Two hand-overs under one lock: the frame task's commands in a ring of
+ * SNODE_Q (8) with the DISARM owed past it and the SOURCE BENCH asks; the
+ * session's published state back.  The session itself is the `blec`
+ * task's alone.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "panel_snode.h"
+
+#include <string.h>
+
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+
+#include "panel.h"
+#include "panel_rio.h"
+#include "rcnode.h"
+#include "servo_node_drive.h"
+#include "servo_node_link.h"
+#include "servo_node_target.h"
+#include "servo_screen.h"
+#include "ui_screen.h"
+
+/** @brief The console lines' tag. */
+static const char *TAG = "snode";
+
+/** @brief Commands the ring holds. */
+#define SNODE_Q 8u
+
+/** @brief One command for the node and what goes with it. */
+typedef struct {
+    servo_cmd_t cmd;    /**< the screen's command */
+    uint8_t     port;   /**< the target's node port, 1 to 9 */
+    snl_range_t range;  /**< the port's channel range, from the snapshot */
+} snode_item_t;
+
+/** @brief The session as the frame task reads it. */
+typedef struct {
+    uint8_t  st;         /**< snl_state_t */
+    uint8_t  port;       /**< its port */
+    uint32_t refused;    /**< the last refused ARM's stamp */
+    uint32_t refusals;   /**< refusals, counted */
+    uint16_t start_seq;  /**< the last sweep start acknowledged */
+    uint32_t start_ms;   /**< its curve's phase 0 */
+    uint8_t  start_from; /**< servo_sweep_from_t */
+    uint32_t starts;     /**< starts, counted */
+    uint16_t pause_seq;  /**< the last HOLD acknowledged */
+    uint32_t kept_ms;    /**< its phase */
+    uint32_t helds;      /**< HOLDs, counted */
+} snode_pub_t;
+
+static portMUX_TYPE  s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards the hand-overs */
+static snode_item_t  s_q[SNODE_Q];  /**< the ring */
+static unsigned      s_head;        /**< the next to take */
+static unsigned      s_n;           /**< held */
+static bool          s_disarm_owed; /**< a DISARM the ring had no room for */
+static uint8_t       s_disarm_port; /**< its port */
+static uint16_t      s_source;      /**< SOURCE BENCH owed: bit k-1 port k */
+static snode_pub_t   s_pub;         /**< the session, published by `blec` */
+
+static snl_t         s_l;           /**< the session, `blec`'s own */
+static uint8_t       s_was;         /**< its state as last logged */
+
+static snode_pub_t   s_seen;        /**< the frame task's copy */
+static uint32_t      s_refusals_told; /**< refusals the screen was told */
+static uint32_t      s_starts_told; /**< starts the screen was told */
+static uint32_t      s_helds_told;  /**< HOLDs the screen was told */
+
+bool panel_snode_route(const servo_cmd_t *sv)
+{
+    const unsigned k = servo_node_target();
+    if (sv == NULL || k == 0u) {
+        return false;
+    }
+    if (sv->kind == SERVO_CMD_SWEEP && !sv->resume) {
+        const char *why = servo_node_drive_sweep_refusal(sv->sweep_mhz);
+        if (why != NULL) {
+            ui_router_set_alert(why);
+            servo_screen_sweep_refused();
+            return true;
+        }
+    }
+    snode_item_t it;
+    memset(&it, 0, sizeof(it));
+    it.cmd = *sv;
+    it.port = (uint8_t)k;
+    snd_chan_t ch;
+    if (servo_node_drive_chan(k, &ch) == SND_OK) {
+        it.range.ok = true;
+        it.range.min_us = ch.min_us;
+        it.range.max_us = ch.max_us;
+    }
+    bool queued = false;
+    taskENTER_CRITICAL(&s_mux);
+    if (s_n < SNODE_Q) {
+        s_q[(s_head + s_n) % SNODE_Q] = it;
+        ++s_n;
+        queued = true;
+    } else if (sv->kind == SERVO_CMD_DISARM) {
+        s_disarm_owed = true;
+        s_disarm_port = (uint8_t)k;
+    }
+    taskEXIT_CRITICAL(&s_mux);
+    if (!queued && sv->kind == SERVO_CMD_ARM) {
+        servo_screen_arm_refused(sv->ask);   /* no room: nothing asked */
+    }
+    if (!queued && sv->kind != SERVO_CMD_DISARM) {
+        ESP_LOGW(TAG, "queue full: command %d dropped", (int)sv->kind);
+    }
+    return sv->kind != SERVO_CMD_DISARM;
+}
+
+bool panel_snode_armed(bool local)
+{
+    const unsigned k = servo_node_target();
+    if (k == 0u) {
+        return local;
+    }
+    return s_seen.st == (uint8_t)SNL_ARMED && s_seen.port == k;
+}
+
+void panel_snode_frame(void)
+{
+    rio_snap_t snap;
+    panel_rio_snapshot(&snap);
+    servo_node_drive_set_snap(&snap, now_ms());
+    const uint16_t src = servo_node_drive_take_source();
+    taskENTER_CRITICAL(&s_mux);
+    s_seen = s_pub;
+    s_source |= src;
+    taskEXIT_CRITICAL(&s_mux);
+    if (s_seen.refusals != s_refusals_told) {
+        s_refusals_told = s_seen.refusals;
+        servo_screen_arm_refused(s_seen.refused);
+    }
+    if (s_seen.starts != s_starts_told) {
+        s_starts_told = s_seen.starts;
+        servo_screen_sweep_started(s_seen.start_seq,
+                                   now_ms() - s_seen.start_ms,
+                                   (servo_sweep_from_t)s_seen.start_from, 0u);
+    }
+    if (s_seen.helds != s_helds_told) {
+        s_helds_told = s_seen.helds;
+        servo_screen_sweep_held(s_seen.pause_seq, s_seen.kept_ms);
+    }
+    servo_screen_node_frame();
+}
+
+/**
+ * @brief The session's state to the console when it moved.
+ */
+static void log_state(void)
+{
+    if (s_l.st == s_was) {
+        return;
+    }
+    if (s_l.st == (uint8_t)SNL_IDLE) {
+        ESP_LOGI(TAG, "S%u run ended (%u)", (unsigned)s_l.port,
+                 (unsigned)s_l.end);
+    } else {
+        ESP_LOGI(TAG, "S%u run %s", (unsigned)s_l.port,
+                 s_l.st == (uint8_t)SNL_ARMED ? "ARMED" : "ARM asked");
+    }
+    s_was = s_l.st;
+}
+
+void panel_snode_blec(srv_node_t *c, uint32_t now)
+{
+    for (;;) {
+        snode_item_t it;
+        bool have = false;
+        taskENTER_CRITICAL(&s_mux);
+        if (s_n > 0u) {
+            it = s_q[s_head];
+            s_head = (s_head + 1u) % SNODE_Q;
+            --s_n;
+            have = true;
+        }
+        taskEXIT_CRITICAL(&s_mux);
+        if (!have) {
+            break;
+        }
+        snl_set_range(&s_l, &it.range);
+        snl_post(&s_l, &it.cmd, it.port, c, now);
+    }
+    bool disarm = false;
+    uint8_t port = 0u;
+    uint16_t src = 0u;
+    taskENTER_CRITICAL(&s_mux);
+    disarm = s_disarm_owed;
+    port = s_disarm_port;
+    s_disarm_owed = false;
+    src = s_source;
+    s_source = 0u;
+    taskEXIT_CRITICAL(&s_mux);
+    if (disarm) {
+        const servo_cmd_t off = { .kind = SERVO_CMD_DISARM };
+        snl_post(&s_l, &off, port, c, now);
+    }
+    if (src != 0u && !srv_node_source(c, src, RCNODE_SSRC_BENCH)) {
+        ESP_LOGW(TAG, "SOURCE BENCH 0x%03X not taken", (unsigned)src);
+    }
+    snl_step(&s_l, c, now);
+    log_state();
+    const snode_pub_t p = {
+        .st = s_l.st, .port = s_l.port, .refused = s_l.refused,
+        .refusals = s_l.refusals, .start_seq = s_l.start_seq,
+        .start_ms = s_l.start_ms, .start_from = s_l.start_from,
+        .starts = s_l.starts, .pause_seq = s_l.pause_seq,
+        .kept_ms = s_l.kept_ms, .helds = s_l.helds,
+    };
+    taskENTER_CRITICAL(&s_mux);
+    s_pub = p;
+    taskEXIT_CRITICAL(&s_mux);
+}

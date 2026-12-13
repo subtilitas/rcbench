@@ -8,6 +8,18 @@ history is in git.
 
 ### Added
 
+- SERVO's LIVE, SWEEP and RUDDER drive a servo node port (NODE S1 to S9,
+  board 4). ARM goes through the bench's one state and the node's card;
+  the run sends the node's BENCH commands (SRV_CMD) on a change of value,
+  at most every 50ms, never 150ms old, and none before the node's ARMED
+  or after a DISARM, STOP, error, link end, 300ms old channel stream or
+  the node leaving ARMED. ARM is refused, with the port named, without
+  the channel stream, the node IOmcu's OUTPUTS read, a SERVO PWM slot on
+  the port, SOURCE BENCH, the node's rail or the port's switch on. The
+  READY card shows NODE RAIL and the port's OUT pulse; a tap on PORT asks
+  SOURCE BENCH. CURRENT and the plot read the port's current and voltage
+  from the node, dashes at 300ms. A sweep faster than 1.00Hz on a node
+  port is refused. ARM switches neither the node's rail nor its ports on.
 - `hardware/mechanical/README.md`: the bench enclosure's display section:
   the window is centered on the display board's screw holes and the glass
   sits about 0.5mm off center; cut off the board's switch, put the
@@ -336,6 +348,9 @@ history is in git.
   behind the wing root's leading edge instead of 155.9. New render
   `renders/parts/extra_2m_wires.png`; the others redrawn where the wires
   show.
+- The servo node's controller sends no SRV_CMD that is 150ms old or
+  older, as the node takes one younger than 150ms only; SRV_SAFE drops a
+  CMD owed.
 - The balance nodes (analogue and ADXL345) take a USB-C charge wire: the
   ESP32-C6-Zero's USB VBUS, on the USB side of its B5819WS diode, to the
   CD42's VIN, so a USB-C cable on the board charges the cell. CD42 OUT stays

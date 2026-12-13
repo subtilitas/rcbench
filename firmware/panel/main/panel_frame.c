@@ -51,6 +51,7 @@
 #include "panel_sbk.h"
 #include "panel_scan.h"
 #include "panel_servo.h"
+#include "panel_snode.h"
 #include "panel_shot.h"
 #include "panel_trial.h"
 #include "pdmini.h"
@@ -287,7 +288,10 @@ void panel_frame_loop(void)
         if (!motor_armed_now) {
             motor_screen_set_armed(false);
         }
-        servo_screen_set_armed(servo_armed_now);
+        /* A node target: the session on the node, its refusals and its
+         * sweep's acknowledgements (panel_snode.h). */
+        panel_snode_frame();
+        servo_screen_set_armed(panel_snode_armed(servo_armed_now));
         servo_screen_set_bench_armed(armed_now);
         {
             /*

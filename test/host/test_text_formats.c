@@ -77,6 +77,18 @@ static const format_args_t k_args[] = {
     { TX_PREF_NO_NODE,        { "WWWWWWWW" } },
     { TX_PREF_NOT_BOARD,      { "WWWWWWWW", "9" } },
     { TX_PREF_NOT_HERE,       { "WWWWWWWW" } },
+    /* A node port's lines (servo_node_drive.c, servo_node_ready.c): the
+     * compact name of 8 cells, port 1 to 9, OUT up to 2500us. */
+    { TX_SND_NO_STREAM,       { "WWWWWWWW" } },
+    { TX_SND_NOT_READ,        { "WWWWWWWW" } },
+    { TX_SND_NO_SLOT,         { "WWWWWWWW" } },
+    { TX_SND_THROTTLE,        { "WWWWWWWW" } },
+    { TX_SND_SOURCE,          { "WWWWWWWW" } },
+    { TX_SND_RAIL_OFF,        { "WWWWWWWW" } },
+    { TX_SND_PORT_OFF,        { "WWWWWWWW" } },
+    { TX_SND_ROW_OFF,         { "9" } },
+    { TX_SND_ROW_OUT,         { "WWWWWWWW", "2500" } },
+    { TX_SND_ROW_OUT_NONE,    { "WWWWWWWW" } },
     /* The balance step line (mbal_guide.c): step 1 to 5, a key's label
      * of 10 cells (STREIFEN B, TRIAL 240°), a trial mass up to 20.00g, a
      * trial at 240°, a blade count of 12; the correction up to 99.99g,

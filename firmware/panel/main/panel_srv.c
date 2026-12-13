@@ -38,6 +38,7 @@
 #include "panel_pair.h"
 #include "panel_rio.h"
 #include "panel_rnode.h"
+#include "panel_snode.h"
 #include "srv_node.h"
 #include "srv_tun.h"
 #include "srvn_screen.h"
@@ -210,6 +211,9 @@ void panel_srv_blec_poll(uint32_t now)
     srv_node_panel(&s_ctl, alive, atomic_load(&s_stopped),
                    (uint32_t)atomic_load(&s_stop_seq));
     srv_node_radio(&s_ctl, panel_rnode_radio(), now);
+    /* SERVO's LIVE, SWEEP and RUDDER on a node port: their ARM and SAFE
+     * before the pair takes the asks, their CMD after the panel's state. */
+    panel_snode_blec(&s_ctl, now);
     /* Every ARM, ACCEPT and SAFE of the node through the bench's one
      * state, after the queue's and before the step's writes. */
     panel_pair_blec(&s_ctl, now);

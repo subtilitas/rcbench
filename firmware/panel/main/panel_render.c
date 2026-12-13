@@ -24,6 +24,7 @@
 #include "knob_task.h"
 #include "dial_panel.h"
 #include "panel_dial.h"
+#include "panel_snode.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
 #include "log_cursors.h"
@@ -562,7 +563,8 @@ void flush_screen_commands(uint32_t stops_now)
         send_cmd(&pc);
     }
     servo_cmd_t sv;
-    if (servo_screen_take(&sv)) {
+    /* A node port's command goes to the node (a DISARM to both). */
+    if (servo_screen_take(&sv) && !panel_snode_route(&sv)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
