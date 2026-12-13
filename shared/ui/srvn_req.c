@@ -55,6 +55,7 @@ bool srvn_req_apply(srv_node_t *c, const srvn_req_t *r, uint32_t now_ms)
     case SRVN_REQ_PEAKS:  return srv_node_peaks(c, r->on);
     case SRVN_REQ_ARM:    return srv_node_arm(c, now_ms) == SRV_ARM_OK;
     case SRVN_REQ_SAFE:   return srv_node_safe(c);
+    case SRVN_REQ_STALL:  return srv_node_stall(c, r->a, r->b, r->on);
     default:              return false;
     }
 }

@@ -123,6 +123,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
     memset(c->src_due, 0, sizeof(c->src_due));
     c->peaks_due = 0u;
     c->cmd_due = false;
+    c->stall_due = false;
     c->pw_st = SRV_WINS_OWED;
     c->have_pw = false;
 }
@@ -597,7 +598,8 @@ static bool chan_ready(const srv_node_t *c, uint32_t now_ms)
     }
     const bool cmd = c->cmd_due && (uint32_t)(now_ms - c->cmd_sent_ms) >= SRV_CMD_MS;
     return c->win_sent != c->win_steps || c->mv_due || c->src_due[RCNODE_SSRC_PASS] != 0u
-           || c->src_due[RCNODE_SSRC_BENCH] != 0u || c->peaks_due != 0u || cmd;
+           || c->src_due[RCNODE_SSRC_BENCH] != 0u || c->peaks_due != 0u || c->stall_due
+           || cmd;
 }
 
 /**
@@ -674,6 +676,15 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
             return false;
         }
         c->peaks_due = 0u;
+    } else if (on && c->stall_due) {
+        w.op = RCNODE_OP_SRV_STALL;
+        w.stall_mask = c->stall_mask;
+        w.stall_ma = c->stall_ma;
+        w.stall_wins = c->stall_wins;
+        if (!send(c, &w, now_ms)) {
+            return false;
+        }
+        c->stall_due = false;
     } else if (on && c->cmd_due && (uint32_t)(now_ms - c->cmd_sent_ms) >= SRV_CMD_MS) {
         c->cmd_due = false;
         if ((uint32_t)(now_ms - c->cmd_at) >= RCNODE_CMD_STALE_MS) {
@@ -1041,6 +1052,22 @@ bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms)
     memcpy(c->cmd, cmd, sizeof(c->cmd));
     c->cmd_at = now_ms;
     c->cmd_due = true;
+    return true;
+}
+
+bool srv_node_stall(srv_node_t *c, uint16_t mask, uint16_t ma, uint8_t wins)
+{
+    const bool rule = mask != 0u;
+    if (c == NULL || !node_up(c) || c->win_st != SRV_WINS_ON
+        || (mask & ~RCNODE_SPT_PORTS) != 0u
+        || (rule && (ma == 0u || ma > RCNODE_STALL_MA_MAX || wins == 0u
+                     || wins > RCNODE_STALL_WINS_MAX))) {
+        return false;
+    }
+    c->stall_mask = mask;
+    c->stall_ma = rule ? ma : 0u;
+    c->stall_wins = rule ? wins : 0u;
+    c->stall_due = true;
     return true;
 }
 

@@ -39,6 +39,8 @@ typedef enum {
     SRVN_REQ_PEAKS,    /**< reset on (RCNODE_SPK_*) */
     SRVN_REQ_ARM,      /**< ARM, after the footer's 2s hold */
     SRVN_REQ_SAFE,     /**< SAFE, on the press */
+    SRVN_REQ_STALL,    /**< the stall rule: channels a, threshold b mA,
+                            on windows in a row; a of 0 ends it */
 } srvn_req_kind_t;
 
 /** @brief One request. */
@@ -47,6 +49,7 @@ typedef struct {
     uint8_t  on;   /**< ON (1) or OFF (0); the hold flag; the source; the
                         peaks' bits */
     uint16_t a;    /**< the mask or the set point */
+    uint16_t b;    /**< STALL's threshold, mA; 0 for the others */
 } srvn_req_t;
 
 /**

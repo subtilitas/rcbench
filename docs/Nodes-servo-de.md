@@ -284,7 +284,8 @@ SRV_WINREP bis SRV_CMD sind der Kanalstrom und seine Writes
 ([Der Seitentunnel](#der-seitentunnel)), SRV_THR einen Gaswert
 ([Gas eines Centrals](#gas-eines-centrals)), SRV_SUB ein Seitenabo
 ([Seitenabos](#seitenabos)), SRV_STALL die Regel des Blockierstopps
-([Der Blockierstopp](#der-blockierstopp)), SRV_ACCEPT fragt die ANNEHMEN-Karte an
+([Der Blockierstopp](#der-blockierstopp)), die das Panel für TEST auf
+SERVO NODE sendet, SRV_ACCEPT fragt die ANNEHMEN-Karte an
 ([Die ARM-Karte](#die-arm-karte)).
 
 | Write | Bytes | Das Modul tut |

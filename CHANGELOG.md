@@ -8,6 +8,19 @@ history is in git.
 
 ### Added
 
+- SERVO NODE's TEST tab runs the automatic test on up to 9 servos of the
+  servo node at once: SOURCE BENCH, ARM through the node's card, the
+  stall rule (SRV_STALL), the rail and the run's ports, then per step
+  SETTLE, idle current, moves one by one and all together, and an
+  optional brown-out walk. The steps and limits are SERVO TEST's; the tab
+  adds CHANNELS, MOVE, SAG LIMIT (0.50V default, 0 off) and HV SERVO.
+  Verdict per channel PASS, FAIL or NOT MEASURABLE; the run fails on a
+  channel or on a sag at the limit. A stall, the rail not at its step in
+  3000ms, or a second late window (150ms gap at 20 windows a second)
+  within 10s ends the run as an error. Every end switches the stall rule,
+  the ports and the rail off and the node SAFE, then restores the
+  channels' sources. With User logs ON the run writes `NTESTnnn.CSV` and
+  `NTESTnnn.TXT`; no RSRV log runs beside it.
 - SERVO's LIVE, SWEEP and RUDDER drive a servo node port (NODE S1 to S9,
   board 4). ARM goes through the bench's one state and the node's card;
   the run sends the node's BENCH commands (SRV_CMD) on a change of value,

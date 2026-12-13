@@ -342,7 +342,7 @@ Der Lauf schreibt unabhängig von BERICHT `LIMITnnn.CSV` und den Bericht `LIMITn
 
 ![SERVO NODE: KANÄLE](view:snode)
 
-SERVO NODE öffnet von der neunten Kachel; ihre Zeile nennt das gebundene Modul und seine Verbindung. Die Kachel ist grau mit `KEIN SERVOMODUL GEBUNDEN`, solange Servomodul unter WIRELESS in SETUP AUS ist oder kein Modul gebunden ist. Der Bildschirm hat fünf Tabs: KANÄLE, PASS, POWER, GRAPH und LOG. Der Schienenstreifen darunter hält den Knopf der Schiene und ihren Zustand, den Sollwert, VIN, den Gesamtstrom, die eingeschalteten Ports und die Pakete je Sekunde des Stroms mit seinen Lücken. Die Fußzeile nennt die aktiven Ausgänge des Moduls und hält ARM oder DISARM.
+SERVO NODE öffnet von der neunten Kachel; ihre Zeile nennt das gebundene Modul und seine Verbindung. Die Kachel ist grau mit `KEIN SERVOMODUL GEBUNDEN`, solange Servomodul unter WIRELESS in SETUP AUS ist oder kein Modul gebunden ist. Der Bildschirm hat sechs Tabs: KANÄLE, PASS, POWER, GRAPH, LOG und TEST. Der Schienenstreifen darunter hält den Knopf der Schiene und ihren Zustand, den Sollwert, VIN, den Gesamtstrom, die eingeschalteten Ports und die Pakete je Sekunde des Stroms mit seinen Lücken. Die Fußzeile nennt die aktiven Ausgänge des Moduls und hält ARM oder DISARM.
 
 - Ein Wert, der älter als 300ms ist, zeigt `--`.
 - SCHIENE EIN, das EIN eines Ports, AKTIVE PORTS EIN, das Erhöhen des Sollwerts bei eingeschalteter Schiene und ARM sind 2s-Halten. ARM öffnet die Karte des Moduls: halte dort binnen 10s 2s.
@@ -360,6 +360,10 @@ GRAPH zeichnet in 9 Kacheln je eine Kurve je Kanal: Strom, Puls (ein in Weiß, a
 LOG schreibt `RSRVnnn.CSV`, eine Zeile je Fenster, 20 oder 10 je Sekunde: Zeit, Fensternummer, Zustand und je Kanal Quelle, Puls aus und ein, mittlerer und höchster Strom und Portspannung. Solange das Modul ARMED ist und Auto-Aufzeichnungen EIN, läuft ein Auto-Log im Ordner Auto-Aufzeichnungen; LOG STARTEN schreibt ein manuelles Log in den Ordner Testaufzeichnungen, SAFE oder ARMED, bis LOG STOPPEN. LÜCKEN zählt die fehlenden Fensternummern. GRAPH öffnet das letzte Log in LOGS.
 
 ![LOG](view:snode-log)
+
+TEST fährt den automatischen Test mit bis zu 9 Servos zugleich, die Schiene des Moduls als Versorgung und den Messer jedes Ports als den seines Servos. KANÄLE, BEWEGUNG, EINBRUCH-GRENZE und HV-SERVO gehören dem Tab; Stufen und Grenzen kommen aus dem SERVO-TEST. 2s: ARM + START setzt SOURCE BENCH, fragt ARM an (2s am Modul halten) und schaltet dann die Schiene und die Ports des Laufs ein. Jede Stufe schwingt ein, misst den Ruhestrom, bewegt jeden Servo allein und dann alle zusammen zum oberen Ende und zurück und misst den Haltestrom. Ein Urteil je Kanal: BESTANDEN, NICHT BESTANDEN oder NICHT MESSBAR; der Lauf besteht nicht, wenn ein Kanal nicht besteht oder der Einbruch die EINBRUCH-GRENZE erreicht. TEST BEENDEN wirkt beim Drücken. Ein Blockieren, ein zweites spätes Fenster binnen 10s oder eine Schiene, die in 3000ms nicht auf ihrer Stufe ist, beendet den Lauf als Fehler: SAFE, jeder Ausgang aus. Bei Testaufzeichnungen EIN schreibt der Lauf `NTESTnnn.CSV` und `NTESTnnn.TXT`.
+
+![TEST](view:snode-test-done)
 
 Eine Ablehnung des Moduls erscheint als Hinweis. Eine Auslösung der Schiene sendet SAFE und jedes AUS und zeigt einen Alarm auf jedem Bildschirm. Das Verlassen von SERVO NODE schaltet das Modul auf SAFE; Schiene und Ports bleiben, wie sie sind. Die Einzelheiten stehen in den [Servo-Abläufen](https://github.com/subtilitas/rcbench/blob/main/docs/Servo-de.md#servo-node-die-kanäle-des-servomoduls).
 

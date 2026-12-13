@@ -185,6 +185,7 @@ static void same_as_call(const rig_t *g, const srvn_req_t *r)
     case SRVN_REQ_PEAKS:  want = srv_node_peaks(&b.c, r->on); break;
     case SRVN_REQ_ARM:    want = srv_node_arm(&b.c, g->now) == SRV_ARM_OK; break;
     case SRVN_REQ_SAFE:   want = srv_node_safe(&b.c); break;
+    case SRVN_REQ_STALL:  want = srv_node_stall(&b.c, r->a, r->b, r->on); break;
     default:              break;
     }
     CHECK_EQ(got, want);
@@ -201,21 +202,23 @@ TEST_CASE(each_request_is_the_controllers_own_call)
     send_win(&g);
     run(&g, 100u);
     static const srvn_req_t k_reqs[] = {
-        { SRVN_REQ_RAIL, 1u, 0u },   { SRVN_REQ_RAIL, 0u, 0u },
-        { SRVN_REQ_PORT, 1u, 0x0006u }, { SRVN_REQ_PORT, 0u, 0x01FFu },
-        { SRVN_REQ_PORT, 1u, 0u },   { SRVN_REQ_SETMV, 0u, 4900u },
-        { SRVN_REQ_SETMV, 1u, 5100u }, { SRVN_REQ_SETMV, 0u, 100u },
-        { SRVN_REQ_SOURCE, RCNODE_SSRC_PASS, 0x01FFu },
-        { SRVN_REQ_SOURCE, RCNODE_SSRC_OFF, 0x0001u },
-        { SRVN_REQ_PEAKS, 0x01u, 0u }, { SRVN_REQ_ARM, 0u, 0u },
-        { SRVN_REQ_SAFE, 0u, 0u },   { SRVN_REQ_NONE, 0u, 0u },
-        { 0x7Fu, 0u, 0u },
+        { SRVN_REQ_RAIL, 1u, 0u, 0u },   { SRVN_REQ_RAIL, 0u, 0u, 0u },
+        { SRVN_REQ_PORT, 1u, 0x0006u, 0u }, { SRVN_REQ_PORT, 0u, 0x01FFu, 0u },
+        { SRVN_REQ_PORT, 1u, 0u, 0u },   { SRVN_REQ_SETMV, 0u, 4900u, 0u },
+        { SRVN_REQ_SETMV, 1u, 5100u, 0u }, { SRVN_REQ_SETMV, 0u, 100u, 0u },
+        { SRVN_REQ_SOURCE, RCNODE_SSRC_PASS, 0x01FFu, 0u },
+        { SRVN_REQ_SOURCE, RCNODE_SSRC_OFF, 0x0001u, 0u },
+        { SRVN_REQ_PEAKS, 0x01u, 0u, 0u }, { SRVN_REQ_ARM, 0u, 0u, 0u },
+        { SRVN_REQ_SAFE, 0u, 0u, 0u },   { SRVN_REQ_NONE, 0u, 0u, 0u },
+        { SRVN_REQ_STALL, 20u, 0x01FFu, 2000u }, { SRVN_REQ_STALL, 0u, 0u, 0u },
+        { SRVN_REQ_STALL, 21u, 0x0001u, 2000u },
+        { 0x7Fu, 0u, 0u, 0u },
     };
     for (size_t i = 0; i < sizeof(k_reqs) / sizeof(k_reqs[0]); ++i) {
         same_as_call(&g, &k_reqs[i]);
     }
     /* Taken for real on a streaming node: a port OFF of all nine. */
-    const srvn_req_t off = { SRVN_REQ_PORT, 0u, 0x01FFu };
+    const srvn_req_t off = { SRVN_REQ_PORT, 0u, 0x01FFu, 0u };
     CHECK(srvn_req_apply(&g.c, &off, g.now));
     CHECK(!srvn_req_apply(NULL, &off, g.now));
     CHECK(!srvn_req_apply(&g.c, NULL, g.now));
@@ -224,14 +227,14 @@ TEST_CASE(each_request_is_the_controllers_own_call)
 TEST_CASE(the_offs_are_the_requests_that_switch_off)
 {
     const srvn_req_t k_off[] = {
-        { SRVN_REQ_RAIL, 0u, 0u }, { SRVN_REQ_PORT, 0u, 1u },
-        { SRVN_REQ_SOURCE, RCNODE_SSRC_OFF, 1u }, { SRVN_REQ_SAFE, 0u, 0u },
+        { SRVN_REQ_RAIL, 0u, 0u, 0u }, { SRVN_REQ_PORT, 0u, 1u, 0u },
+        { SRVN_REQ_SOURCE, RCNODE_SSRC_OFF, 1u, 0u }, { SRVN_REQ_SAFE, 0u, 0u, 0u },
     };
     const srvn_req_t k_on[] = {
-        { SRVN_REQ_RAIL, 1u, 0u }, { SRVN_REQ_PORT, 1u, 1u },
-        { SRVN_REQ_SOURCE, RCNODE_SSRC_PASS, 1u }, { SRVN_REQ_SETMV, 0u, 4900u },
-        { SRVN_REQ_PEAKS, 1u, 0u }, { SRVN_REQ_ARM, 0u, 0u },
-        { SRVN_REQ_NONE, 0u, 0u },
+        { SRVN_REQ_RAIL, 1u, 0u, 0u }, { SRVN_REQ_PORT, 1u, 1u, 0u },
+        { SRVN_REQ_SOURCE, RCNODE_SSRC_PASS, 1u, 0u }, { SRVN_REQ_SETMV, 0u, 4900u, 0u },
+        { SRVN_REQ_PEAKS, 1u, 0u, 0u }, { SRVN_REQ_ARM, 0u, 0u, 0u },
+        { SRVN_REQ_NONE, 0u, 0u, 0u },
     };
     for (size_t i = 0; i < sizeof(k_off) / sizeof(k_off[0]); ++i) {
         CHECK(srvn_req_is_off(&k_off[i]));
@@ -265,6 +268,48 @@ TEST_CASE(a_trip_drops_every_card_owed)
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SAFE, 0u), 1u);
 }
 
+TEST_CASE(the_stall_rule_goes_once_as_a_channel_write_at_its_limits)
+{
+    static rig_t g;
+    rig_init(&g);
+    g.old_node = false;
+    g.stream_ms = 50u;
+    srv_node_win_rate(&g.c, 1u);
+    run(&g, 300u);
+    CHECK_EQ(g.c.win_st, SRV_WINS_ON);
+    /* Out of range: nothing owed. */
+    CHECK(!srv_node_stall(&g.c, 0x0200u, 2000u, 20u));   /* past S9 */
+    CHECK(!srv_node_stall(&g.c, 0x0001u, 0u, 20u));
+    CHECK(!srv_node_stall(&g.c, 0x0001u, RCNODE_STALL_MA_MAX + 1u, 20u));
+    CHECK(!srv_node_stall(&g.c, 0x0001u, 2000u, 0u));
+    CHECK(!srv_node_stall(&g.c, 0x0001u, 2000u, RCNODE_STALL_WINS_MAX + 1u));
+    CHECK(!srv_node_stall(NULL, 0x0001u, 2000u, 20u));
+    CHECK(!g.c.stall_due);
+    /* The limits taken; the later replaces the earlier. */
+    CHECK(srv_node_stall(&g.c, 0x0001u, 1u, 1u));
+    CHECK(srv_node_stall(&g.c, 0x01FFu, RCNODE_STALL_MA_MAX, RCNODE_STALL_WINS_MAX));
+    clear_writes(&g);
+    run(&g, 200u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_STALL, 0u), 1u);
+    for (unsigned i = 0; i < g.nw; ++i) {
+        if (g.w[i].op == RCNODE_OP_SRV_STALL) {
+            CHECK_EQ(g.w[i].stall_mask, 0x01FFu);
+            CHECK_EQ(g.w[i].stall_ma, RCNODE_STALL_MA_MAX);
+            CHECK_EQ(g.w[i].stall_wins, RCNODE_STALL_WINS_MAX);
+        }
+    }
+    /* The end of the rule: mask 0, threshold and windows not judged. */
+    CHECK(srv_node_stall(&g.c, 0u, 0u, 99u));
+    clear_writes(&g);
+    run(&g, 200u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_STALL, 0u), 1u);
+    /* One owed when the link ends goes no more. */
+    CHECK(srv_node_stall(&g.c, 0x0001u, 2000u, 20u));
+    config(&g, false, AR_ADDR);
+    CHECK(!g.c.stall_due);
+    CHECK(!srv_node_stall(&g.c, 0x0001u, 2000u, 20u));   /* no node */
+}
+
 int main(void)
 {
     RUN(pwrep_goes_once_a_link_only_while_wanted);
@@ -276,5 +321,6 @@ int main(void)
     RUN(a_trip_with_the_rail_packet_switches_off_the_wanted_ports);
     RUN(each_request_is_the_controllers_own_call);
     RUN(the_offs_are_the_requests_that_switch_off);
+    RUN(the_stall_rule_goes_once_as_a_channel_write_at_its_limits);
     return test_summary("srv_node_pw");
 }

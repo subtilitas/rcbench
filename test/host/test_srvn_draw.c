@@ -156,7 +156,8 @@ TEST_CASE(every_screenshot_view_draws_and_paints_the_panel)
     static const char *const k_views[] = {
         "snode", "snode-source", "snode-pass", "snode-power", "snode-raise",
         "snode-channel", "snode-fault", "snode-graph", "snode-graph-pulse",
-        "snode-graph-volt", "snode-log", "snode-log-ended",
+        "snode-graph-volt", "snode-log", "snode-log-ended", "snode-test",
+        "snode-test-list", "snode-test-run", "snode-test-done", "snode-test-steps",
     };
     uint64_t sums[sizeof(k_views) / sizeof(k_views[0])];
     for (size_t i = 0; i < sizeof(k_views) / sizeof(k_views[0]); ++i) {
@@ -285,6 +286,37 @@ TEST_CASE(the_light_theme_draws_every_tab)
     ui_theme_set(UI_THEME_DARK);
 }
 
+TEST_CASE(test_draws_its_states_its_lists_and_its_refusals)
+{
+    pose("snode-test-done");
+    uint64_t last = draw();
+    /* The MOVE and SAG LIMIT lists, then each choice. */
+    static const srvn_part_t k_tags[] = { SRVN_P_T_MOVE, SRVN_P_T_SAG };
+    for (size_t i = 0; i < sizeof(k_tags) / sizeof(k_tags[0]); ++i) {
+        tap_part(k_tags[i], 0);
+        const uint64_t open = draw();
+        CHECK(open != last);
+        tap_part(SRVN_P_T_LIST, 1);
+        last = draw();
+        CHECK(last != open);
+    }
+    /* A stale view: the rows read "--". */
+    srv_view_t v = posed();
+    v.fresh = false;
+    last = changed(&v, last);
+    /* The steps of a row and back. */
+    v.fresh = true;
+    last = changed(&v, last);
+    tap_part(SRVN_P_T_ROW, 0);
+    const uint64_t steps = draw();
+    CHECK(steps != last);
+    tap_part(SRVN_P_T_ROW, 0);
+    CHECK(draw() != steps);
+    ui_theme_set(UI_THEME_LIGHT);
+    CHECK(draw() != last);
+    ui_theme_set(UI_THEME_DARK);
+}
+
 int main(void)
 {
     RUN(every_screenshot_view_draws_and_paints_the_panel);
@@ -295,5 +327,6 @@ int main(void)
     RUN(the_source_list_draws_for_each_channel);
     RUN(a_running_hold_draws_its_progress);
     RUN(the_light_theme_draws_every_tab);
+    RUN(test_draws_its_states_its_lists_and_its_refusals);
     return test_summary("srvn_draw");
 }

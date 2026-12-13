@@ -245,6 +245,10 @@ set(SRCS
     srvn_graph.c
     srvn_graph_tab.c
     srvn_log_tab.c
+    srvn_test.c
+    srvn_test_report.c
+    srvn_test_tab.c
+    srvn_test_draw.c
     srv_log.c
     nb_core.c
     node_balance.c

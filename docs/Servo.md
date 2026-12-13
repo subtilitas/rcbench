@@ -2664,7 +2664,7 @@ hardware.
 
 | Part | Content |
 | --- | --- |
-| tabs | CHANNELS, PASS, POWER, GRAPH, LOG, 144px each |
+| tabs | CHANNELS, PASS, POWER, GRAPH, LOG, TEST, 144px each |
 | rail strip | the RAIL button; the rail's state; SET, the set point; TOTAL, the channels' window means added; PORTS n/9; VIN; the stream's rate and gaps; at the right end, while a log runs, its name and time (`RSRV007 00:42`) |
 | footer | the tab's name; the node's live outputs; ARM or DISARM |
 
@@ -2677,8 +2677,8 @@ BEC). The IOmcu drives the pulse by source and ARM alone, so without a
 current rail packet, where a BEC is not known, every channel with a source
 counts as live.
 
-The tabs TEST and BUS of the screen set are not on this screen. The tab row
-holds only working tabs, 144px each.
+The tab BUS of the screen set is not on this screen. The tab row holds
+only working tabs, 144px each.
 
 | Control | Gesture | Does |
 | --- | --- | --- |
@@ -2875,6 +2875,142 @@ or a folder the card refuses writes no file, said in the band, and the log
 ends (`NO FILE: CARD FULL`); a write or a close that fails is a card fault
 of the panel, an error that switches every output SAFE and off.
 
+### TEST
+
+![TEST, ready](img/snode-test.png)
+
+TEST is the automatic test of up to 9 servos in one run. The node's rail
+is the supply, and each port's INA3221 channel is that servo's meter. The
+run's steps, times and limits are SERVO > TEST's settings, read at START:
+the steps 4.80V, 6.00V, 7.40V and 8.40V that are ON, SETTLE, DWELL, TEST
+RANGE, BROWN-OUT with its LOWEST VOLTAGE and STEP, Idle current max,
+Holding current max and Stall threshold. The tab adds 4 choices:
+
+| Choice | Values | Default |
+| --- | --- | --- |
+| CHANNELS | any of S1 to S9; DEFAULT | every port with a switch, no BEC, and a SERVO PWM slot that is no throttle |
+| MOVE | ONE BY ONE + ALL, ONE BY ONE, ALL TOGETHER | ONE BY ONE + ALL |
+| SAG LIMIT | OFF, 0.20V, 0.30V, 0.50V, 0.75V, 1.00V | 0.50V |
+| HV SERVO | OFF; ON after a 2s hold on `HOLD 2s: HV SERVOS ONLY` | OFF |
+
+The choices hold until a restart. They change while no run goes; a tap
+during a run says `THE TEST RUNS: STOP TEST FIRST`. The 7.40V and 8.40V
+steps run with HV SERVO ON only.
+
+![TEST, the CHANNELS list](img/snode-test-list.png)
+
+`HOLD 2s: ARM + START` starts a run. It is refused with the first reason
+in the band: no node, no channel stream, the panel's STOP, the node not
+SAFE, no channel chosen, `S3: NO SERVO PWM SLOT, OR A THROTTLE: BIND ONE IN
+OUTPUTS`, `S4: THE PORT HAS ITS OWN SOURCE (BEC)`, no step, the set point not
+read, a manual log running on LOG, or the files of the last run still
+going to the card. The run does not bind a slot: OUTPUTS does.
+
+A run, in its order:
+
+| State | What happens | Ends |
+| --- | --- | --- |
+| PREP | SOURCE BENCH for the run's channels whose source is another; the first step's set point | the node reads both back: ARM; 3000ms: the run ends, nothing switched on |
+| ARM | ARM to the node: its card waits for the 2s hold on its screen | the node ARMED: POWER; the card closed or 11000ms: the run ends, SAFE |
+| POWER | the node's stall rule (SRV_STALL), every run channel at its center, RAIL ON, each run port's ON | the rail at the step within 0.05V and every run port on, under 3000ms after the ON; at 3000ms an error |
+| SET | a later step's set point; a raise carries the run's hold | the rail within 0.05V of it under 3000ms; at 3000ms an error |
+| SETTLE | every channel at its center | SETTLE |
+| IDLE | at the center: the idle current and its noise per channel | 1000ms |
+| MOVE ONE BY ONE | each channel in turn to the high end, held, back to the center; the others hold the center | each move's arrival, or 3000ms plus 150ms; the hold the longer of DWELL and 600ms |
+| MOVE ALL TOGETHER | every channel to the high end at once, held, back | as ONE BY ONE |
+| BROWN-OUT | from 5.00V down by STEP to LOWEST VOLTAGE: SET, SETTLE, IDLE, all to the high end and back | every channel's movement gone, or the lowest voltage |
+
+The high end is the center plus TEST RANGE of the channel's half travel
+(80%: command 900 of 1000, 1900us on a channel of 1000us to 2000us). A
+move is judged from the window means as the single test judges a
+reading: movement more than the threshold from the level before the
+command, arrival back within 0.05A of the destination's holding level. The
+windows of IDLE and HOLD are those that arrive 150ms or more after the
+phase began.
+
+![TEST, a run at 4.80V](img/snode-test-run.png)
+
+The right card lists the run's channels with the figures of the step
+running, or of the last step run: the verdict (while the run goes the
+present current, or MOVING), idle, holding and highest current, the lowest port
+voltage, and the moves with movement of those counted. A tap on a row
+lists that channel's figures per step and its brown-out voltage; a tap
+returns.
+
+Per channel and step: idle current, holding current (the higher of ONE BY
+ONE and ALL TOGETHER), the highest window maximum, the lowest window mean of
+the port's voltage, moves counted and moves with movement. Per step: the
+lowest rail, the highest sum of the run channels' window means, and the
+sag, the set point less the lowest port voltage of the step.
+
+Verdict per channel:
+
+| Verdict | When |
+| --- | --- |
+| FAIL | idle current over Idle current max, holding current over Holding current max (0 is not checked), or a window's mean at Stall threshold or over |
+| NOT MEASURABLE | a counted move showed no movement |
+| PASS | otherwise |
+
+The run fails when a channel fails, or when a step's sag reaches SAG
+LIMIT: at 0.50V a sag of 0.49V passes and 0.50V fails. Travel time is not
+judged: 50ms windows do not time a move.
+
+![TEST, the run complete](img/snode-test-done.png)
+
+What ends a run. Every end switches the stall rule off, the run's ports
+off, the rail off and the node SAFE, all at once; each OFF goes before
+every other write to the node.
+
+| End | Error of the panel |
+| --- | --- |
+| STOP TEST, on the press, also as a second or third finger | no |
+| the panel's STOP, DISARM, the node leaving ARMED, SERVO NODE left | no |
+| the node lost (no frame for 500ms), its stream lost (no window for 300ms), a rail trip | the node's own error, counted once where it is found |
+| the node's stall stop: a run channel at Stall threshold for 1000ms of windows (20 at 20 windows a second); the node latches STOP and names the channel | the node's STOP is the panel's error |
+| a channel at Stall threshold 2 windows past the node's rule while the node stays ARMED | yes: `SERVO NODE TEST: STALL: THE NODE DID NOT STOP` |
+| the rail not at the step 3000ms after its ON or a step's set point | yes: `SERVO NODE TEST: RAIL NOT AT THE STEP IN 3000ms` |
+| a late window gap, 2 periods plus 50ms (150ms at 20 windows a second, 250ms at 10) to under 300ms, a second time within 10s of the first | yes: `SERVO NODE TEST: A SECOND LATE WINDOW WITHIN 10s` |
+
+One late gap in 10s rides: the CSV names it in `gap (ms)` and the report
+counts it. Every error latches the panel's STOP: SAFE and every output off,
+the node's included. After the end, once the node reads SAFE, the run's
+channels get back the sources they had before the run. A source change
+waits while the panel stands stopped, and is dropped when the link ends.
+
+![TEST, S2's figures per step](img/snode-test-steps.png)
+
+A run with User logs ON writes `NTESTnnn.CSV` and its report `NTESTnnn.TXT`
+to the User log folder, in one number series with `ATESTnnn`, `LIMITnnn`
+and `RUDDRnnn`. A run writes no `RSRVnnn.CSV` beside them: no auto log
+starts while it goes, and START LOG is refused. GRAPH opens the CSV in
+LOGS, REPORT the report.
+
+The CSV holds one row a window from the node's ARMED to the run's end,
+separated by `;`:
+
+| Column | Content |
+| --- | --- |
+| `time (s)` | the window's arrival on the panel, from the node's ARMED |
+| `step (V)` | the step's set point |
+| `phase` | `power`, `set`, `settle`, `idle`, `move one`, `hold one`, `back one`, `move all`, `hold all`, `back all`, `brown-out`, `brown-out back` |
+| `moving` | 1 during a move |
+| `rail (V)`, `vin (V)` | the rail and the node's input from the node's frame |
+| `window` | the node's packet number, modulo 65536 |
+| `gap (ms)` | a late gap's length on the first row after it, else 0 |
+| `s<k> pulse (us)` | the last pulse out; empty for none |
+| `s<k> current (A)`, `s<k> max (A)` | the window's mean and highest current; empty without samples |
+| `s<k> voltage (V)` | the port's mean voltage; empty without samples |
+
+The last 4 columns repeat for each run channel: 8 and 4 a channel, 44 for
+9. The CSV has no `info` column. Rows wait in a ring of 16 for the card; a
+row that finds it full is not written, and the report counts it. The
+report names the device under test, the node and its IOmcu's link
+protocol, the file, the channels, the steps, MOVE, HV SERVO, the limits,
+whether the node took the stall rule, a table a step with a line a
+channel, the verdict a channel with its reasons, the run's verdict, the
+brown-out voltages, the late gaps, the windows lost and the rows not
+written, and `Ended: COMPLETE` or `ABORTED:` with the end.
+
 ### Refusals and the rail's trip
 
 The OFFs the screen hands the panel go before every other request and are
@@ -2905,8 +3041,20 @@ and sends nothing.
 - The rows of CHANNELS are 33px tall and those of PASS 27px, under the
   48px (7.2mm) of the other controls: 9 rows fit the body only so.
 - The rotary knob does not move on SERVO NODE.
-- The 4.00A critical limit is the only fast stop of the node's channels;
-  the panel's copy of a window is 50ms to 300ms old.
+- The 4.00A critical limit is the only fast stop of the node's channels
+  outside a TEST run, whose stall rule runs on the node; the panel's copy
+  of a window is 50ms to 300ms old. A node that refuses the stall rule
+  leaves the 4.00A limit as a TEST run's only fast stop: the report says
+  so.
+- TEST's rows are 30px tall, under the 48px of the other controls. Its
+  choices are not kept over a restart. The run sets SOURCE BENCH but binds
+  no SERVO PWM slot: OUTPUTS does. A run's rail ON counts from the panel's
+  request, 30ms to 100ms before the node takes it (one or two connection
+  intervals, computed): the 3000ms limit is that much shorter than one from
+  the node's acknowledgement.
+- TEST's lowest port voltage is the lowest window mean: a sag shorter than
+  a window, 50ms, shows reduced. The INA3221 samples a port's voltage
+  every 24ms.
 - The rail packet is asked for once a link; it then comes every 100ms
   until the link ends, also after SERVO NODE is left.
 - SENSE_LIMIT, the adjustable alert of each channel, is not set from SERVO

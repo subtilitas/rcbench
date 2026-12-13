@@ -4741,9 +4741,12 @@ Ordner Auto-Aufzeichnungen und Ordner Testaufzeichnungen:
 | `USER/LOGS` | `LIMITnnn.CSV` | ein Lauf von LIMIT RUN, eine Zeile je bewerteter Stellung ([Format](Servo-de.md#eingebaute-mechanische-endlage)); sein Bericht ist `LIMITnnn.TXT`, allein bei einem Lauf, der keine Stellung bewertet hat, oder einem von Firmware 0.23.17 und älter |
 | `USER/LOGS` | `RUDDRnnn.CSV` | ein Lauf von RUDER AUTO, eine Zeile je Messung, 13 Spalten, `info` die letzte (9 von Firmware 0.23.17 und älter); sein Bericht ist `RUDDRnnn.TXT` |
 | `USER/LOGS` | `RSRVnnn.CSV` | ein manuelles Log von LOG auf SERVO NODE, LOG STARTEN bis LOG STOPPEN |
+| `USER/LOGS` | `NTESTnnn.CSV` | ein Lauf von TEST auf SERVO NODE, eine Zeile je Fenster, 8 Spalten und 4 je Kanal ([Format](Servo-de.md#test)); sein Bericht ist `NTESTnnn.TXT` |
 
-`RSRVnnn.CSV` hat keine Spalte `info`; Firmware 0.24.0 und älter liest sie
-nicht (57 Spalten, sie nimmt 32 oder weniger). Jede der sechs anderen Arten
+`RSRVnnn.CSV` und `NTESTnnn.CSV` haben keine Spalte `info`; Firmware
+0.24.0 und älter liest keine `RSRVnnn.CSV` (57 Spalten, sie nimmt 32 oder
+weniger). LOGS hat keine Voreinstellung für `NTESTnnn.CSV`: es öffnet sie
+mit der Wahl der Importansicht. Jede der sechs anderen Arten
 endet mit einer Textspalte `info`: der eigenen
 Beschreibung des Laufs in der ersten Datenzeile, in jeder weiteren Zeile
 leer. Sie hält Paare `key=value`, verbunden mit `&`, in der Reihenfolge der

@@ -62,6 +62,7 @@ typedef enum {
     SRV_MSG_CFG = 0, /**< SETUP's values */
     SRV_MSG_CMD,     /**< a command of SETUP */
     SRV_MSG_REQ,     /**< a request of SERVO NODE */
+    SRV_MSG_NCMD,    /**< SERVO NODE > TEST's BENCH commands */
 } srv_msg_kind_t;
 
 /** @brief What the frame task posts: SETUP's values, a command or a
@@ -71,6 +72,7 @@ typedef struct {
     srv_cfg_t  cfg;  /**< SETUP's values */
     srv_cmd_t  cmd;  /**< SETUP's command */
     srvn_req_t req;  /**< SERVO NODE's request */
+    uint16_t   ncmd[RCNODE_SRV_CH]; /**< TEST's commands */
 } srv_msg_t;
 
 /** @brief What the `blec` task publishes for the frame task. */
@@ -94,6 +96,9 @@ static atomic_uint   s_pass_ms;  /**< the control task's last pass */
 static atomic_bool   s_passed;   /**< a pass came since the start */
 static atomic_uint   s_errors;   /**< the controller's errors, published */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
+static atomic_uint   s_nt_errors; /**< SERVO NODE > TEST's errors, published */
+static unsigned      s_nt_seen;  /**< of them the alert named, control task's */
+static char          s_nt_alert[128]; /**< the alert's line, under s_mux */
 
 /** @brief Where s_job stands. */
 enum { JOB_FREE = 0, JOB_POSTED, JOB_RUNNING, JOB_DONE };
@@ -196,6 +201,10 @@ void panel_srv_blec_poll(uint32_t now)
                 ESP_LOGW(TAG, "SERVO NODE request %u not taken",
                          (unsigned)m.req.kind);
             }
+        } else if (m.kind == SRV_MSG_NCMD) {
+            /* TEST's commands: dropped by the controller after a stop or
+             * a SAFE, and 150ms old or older (srv_node_cmd()). */
+            (void)srv_node_cmd(&s_ctl, m.ncmd, now);
         } else {
             run_command(&m.cmd, now);
         }
@@ -367,6 +376,21 @@ void panel_srv_frame(bool armed)
     while (uxQueueSpacesAvailable(s_q) > 0u && srvn_screen_take(&m.req)) {
         (void)xQueueSend(s_q, &m, 0);
     }
+    m.kind = SRV_MSG_NCMD;
+    if (srvn_screen_take_cmd(m.ncmd) && xQueueSend(s_q, &m, 0) != pdTRUE) {
+        ESP_LOGW(TAG, "queue full: TEST's command dropped");
+    }
+    /* TEST's errors, with the alert's line made here in the language
+     * showing before the count moves. */
+    const uint32_t nt = srvn_screen_test_errors();
+    if (nt != atomic_load(&s_nt_errors)) {
+        char line[sizeof(s_nt_alert)];
+        (void)srvn_screen_test_alert(line, sizeof(line));
+        taskENTER_CRITICAL(&s_mux);
+        memcpy(s_nt_alert, line, sizeof(s_nt_alert));
+        taskEXIT_CRITICAL(&s_mux);
+        atomic_store(&s_nt_errors, nt);
+    }
 }
 
 void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq)
@@ -380,7 +404,8 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq)
 
 uint32_t panel_srv_errors(void)
 {
-    return (uint32_t)atomic_load(&s_errors) + panel_rio_errors();
+    return (uint32_t)atomic_load(&s_errors) + panel_rio_errors()
+           + (uint32_t)atomic_load(&s_nt_errors);
 }
 
 const char *panel_srv_alert(void)
@@ -389,6 +414,15 @@ const char *panel_srv_alert(void)
     if (rio != s_rio_seen) {
         s_rio_seen = rio;
         return TR(ALERT_SRV_TUN_CUT);
+    }
+    const unsigned nt = atomic_load(&s_nt_errors);
+    if (nt != s_nt_seen) {
+        static char line[sizeof(s_nt_alert)];
+        s_nt_seen = nt;
+        taskENTER_CRITICAL(&s_mux);
+        memcpy(line, s_nt_alert, sizeof(line));
+        taskEXIT_CRITICAL(&s_mux);
+        return line;
     }
     return TR(ALERT_SRV_LOST);
 }

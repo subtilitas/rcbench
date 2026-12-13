@@ -263,8 +263,9 @@ channel stream and its writes ([The channel stream](#the-channel-stream)).
 SRV_TUN carries link frames to the IOmcu ([The page tunnel](#the-page-tunnel)),
 SRV_THR a throttle ([A central's throttle](#a-centrals-throttle)), SRV_SUB a
 page subscription ([Page subscriptions](#page-subscriptions)), SRV_STALL the
-stall stop's rule ([The stall stop](#the-stall-stop)), and SRV_ACCEPT
-asks for the ACCEPT card ([The ARM card](#the-arm-card)).
+stall stop's rule ([The stall stop](#the-stall-stop)), which the panel
+sends for SERVO NODE's TEST, and SRV_ACCEPT asks for the ACCEPT card
+([The ARM card](#the-arm-card)).
 
 | Write | Bytes | Node does |
 | --- | --- | --- |

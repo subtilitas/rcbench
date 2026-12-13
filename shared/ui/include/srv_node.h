@@ -61,8 +61,8 @@
  *   an ARM owed whose stream went stale is dropped and counted in
  *   arm_refused (SRV_ARM_NO_NODE).
  * - The channel writes for the SERVO NODE screens: rail and port
- *   (RCNODE_OP_SRV_POWER), set point, sources, peaks and the BENCH
- *   commands.  Every OFF (rail, port, SOURCE OFF) goes before the
+ *   (RCNODE_OP_SRV_POWER), set point, sources, peaks, the stall rule
+ *   (RCNODE_OP_SRV_STALL) and the BENCH commands.  Every OFF (rail, port, SOURCE OFF) goes before the
  *   KEEPALIVE, as SAFE does, and is owed again when its write times out
  *   (not when the node refuses it); an ON is sent once, after the screen's
  *   own 2s hold where the voltage rule asks for one.  A stop (stopped, or
@@ -106,6 +106,7 @@
 #include "rcnode.h"
 #include "rnode_ctl.h"
 #include "srv_tun.h"
+#include "rcnode_sub.h"
 #include "srv_win.h"
 
 #ifdef __cplusplus
@@ -332,6 +333,10 @@ typedef struct {
     rcnode_srv_pw_t pw;      /**< the last RCNODE_T_SRV_PW */
     uint32_t     pw_ms;      /**< its arrival */
     uint32_t     trips;      /**< rail trips seen on the frames, counted */
+    bool         stall_due;  /**< RCNODE_OP_SRV_STALL owed */
+    uint16_t     stall_mask; /**< its channels; 0 ends the rule */
+    uint16_t     stall_ma;   /**< its threshold, mA */
+    uint8_t      stall_wins; /**< its windows in a row */
 } srv_node_t;
 
 /** @brief Clear: OFF, nothing bound.  @param c NULL does nothing. */
@@ -561,6 +566,21 @@ bool srv_node_peaks(srv_node_t *c, uint8_t what);
  * @return false for a value out of range, without the stream, or NULL.
  */
 bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms);
+
+/**
+ * @brief The node's stall stop (RCNODE_OP_SRV_STALL, rcnode_sub.h): a
+ *        channel of @p mask whose window mean reaches @p ma for @p wins
+ *        windows in a row stops the node; a @p mask of 0 ends the rule.  A
+ *        later one replaces one owed; it goes as a channel write with the
+ *        stream running.  The node takes it on a link that holds an ARM or
+ *        ACCEPT of its card.
+ * @param c    The controller.
+ * @param mask Bit k channel k, within RCNODE_SPT_PORTS; 0 ends the rule.
+ * @param ma   The threshold, 1 to RCNODE_STALL_MA_MAX; any with mask 0.
+ * @param wins Windows in a row, 1 to RCNODE_STALL_WINS_MAX; any with mask 0.
+ * @return false for a bad value, without the stream, or NULL.
+ */
+bool srv_node_stall(srv_node_t *c, uint16_t mask, uint16_t ma, uint8_t wins);
 
 /**
  * @brief The stream's rate: 1 step (20 packets a second) or 2 (10, the

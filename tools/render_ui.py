@@ -84,6 +84,7 @@ SOURCES = [
     "test/host/render_iomcu.c",
     # SERVO NODE: the node's view handed in, a tab or a level tapped.
     "test/host/render_srvn.c",
+    "test/host/render_srvn_test.c",
     # ABOUT: the IOmcu's version named, the column scrolled.
     "test/host/render_about.c",
     # The label printer: SETUP > WIRELESS > PRINTER handed a view, SEARCH.
@@ -852,6 +853,13 @@ SCREENS = {
     "snode-graph-volt": ("snode-graph-volt.png", "servo-node", "dark"),
     "snode-log": ("snode-log.png", "servo-node", "dark"),
     "snode-log-ended": ("snode-log-ended.png", "servo-node", "dark"),
+    # TEST (render_srvn_test.c): ready, the CHANNELS list, a run, its
+    # result, one channel's steps.
+    "snode-test": ("snode-test.png", "servo-node", "dark"),
+    "snode-test-list": ("snode-test-list.png", "servo-node", "dark"),
+    "snode-test-run": ("snode-test-run.png", "servo-node", "dark"),
+    "snode-test-done": ("snode-test-done.png", "servo-node", "dark"),
+    "snode-test-steps": ("snode-test-steps.png", "servo-node", "dark"),
     "servo-hub-node": ("servo-hub-node.png", "servo", "dark"),
     "setup-about": ("setup-about.png", "about", "dark"),
     "setup-about-licences": ("setup-about-licences.png", "about", "dark"),
@@ -1677,7 +1685,7 @@ FIT_ONLY.update({f"outputs-cat-{i}": (None, "outputs", "dark")
 # text editor's question or its see-through keyboard over the screen: the
 # list, the bubble, the band, the box or the keys cover the labels under it
 # by design, so a fill drawn over a string is not a finding there.
-OVERLAY_VIEWS = {"snode-source",
+OVERLAY_VIEWS = {"snode-source", "snode-test-list",
                  "outputs-protocol", "outputs-port-dshot", "outputs-take",
                  "outputs-take-last", "outputs-grid-take",
                  "outputs-rbmod-take",
