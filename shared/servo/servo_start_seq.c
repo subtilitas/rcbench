@@ -366,7 +366,8 @@ void servo_seq_step(servo_seq_t *q, uint32_t now_ms,
     }
     if (q->step == (uint8_t)SERVO_SEQ_ARM) {
         /* The time first: an ARMED that came only after it fails. */
-        if (up(now_ms, q->step_ms, SERVO_SEQ_ARMED_MS)) {
+        if (up(now_ms, q->step_ms, q->need.arm_ms != 0u ? q->need.arm_ms
+                                                     : SERVO_SEQ_ARMED_MS)) {
             fail(q, SERVO_SEQ_PART_ARM, SERVO_SEQ_WHY_TIMEOUT, d);
             return;
         }

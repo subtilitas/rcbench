@@ -72,7 +72,7 @@ static bool lim_pd_answers(void)
  * servo rails does. */
 bool lim_fixed_supply(void)
 {
-    return prog_choice_carrier() && s.drive_target >= 1u
+    return !nr_on() && prog_choice_carrier() && s.drive_target >= 1u
            && s.drive_target <= LINK_PG_PORTS_MAX;
 }
 
@@ -82,7 +82,7 @@ bool lim_fixed_supply(void)
  */
 bool lim_pd_feeds(void)
 {
-    return lim_pd_answers() && !lim_fixed_supply();
+    return lim_pd_answers() && !lim_fixed_supply() && !nr_on();
 }
 
 /* Why the INA3221 is not the meter a run may start on, or NULL.  The limit
@@ -94,6 +94,9 @@ bool lim_pd_feeds(void)
  * bound as SERVO PWM (settings_sensors_set_tester_rail()). */
 const char *lim_meter_why(void)
 {
+    if (nr_on()) {
+        return nr_meter_why();      /* the node's channel stream */
+    }
     if (settings_sensors_fast() == LINK_SM_FAST_NONE
         || s.src_why == SERVO_SOURCE_WHY_OFF
         || s.src_why == SERVO_SOURCE_WHY_OLD
@@ -136,6 +139,15 @@ const char *lim_pwm_why(void)
  * the rbmod carrier's port the PROG 5V box on stands for the PD mini. */
 const char *lim_prog_why(void)
 {
+    if (nr_on()) {
+        /* A node port: the programmer free, and the node's half of it
+         * (prog_node.h); the port's switch cycles the servo's supply. */
+        if (servo_limrun_running(&s.lim)) {
+            return NULL;
+        }
+        return (prog_reg_servo_holds() || !lim_seam_ready(lim_family()))
+                   ? TR(SV_LIM_PROG_BUSY) : nr_prog_why();
+    }
     if (s.drive_target == 0u || s.drive_target == SERVO_SCREEN_TARGET_UNKNOWN
         || s.drive_target == SERVO_SCREEN_TARGET_NO_LINK) {
         return TR(SV_LIM_PROG_PORT);
@@ -190,7 +202,8 @@ const char *lim_prog_why(void)
  */
 const char *lim_write_why(void)
 {
-    if (!lim_reads() || servo_limrun_running(&s.lim) || lim_pd_feeds()
+    /* A node port's switch cycles the servo for each session. */
+    if (nr_on() || !lim_reads() || servo_limrun_running(&s.lim) || lim_pd_feeds()
         || lim_family() == SERVO_LIMRUN_FAM_HITEC_D) {
         return NULL;
     }
@@ -222,12 +235,9 @@ static void lim_cfg(servo_limrun_cfg_t *c)
     snprintf(c->dut, sizeof(c->dut), "%s", settings_text(SET_TEXT_DUT_NAME));
     svs_servo_id(c->servo_id, sizeof(c->servo_id));
     snprintf(c->type, sizeof(c->type), "%s", type()->name);
-    c->frame_hz = s.frame_hz;
-    (void)servo_target_line(c->output, sizeof(c->output), s.drive_target,
-                            s.drive_pin, s.drive_pwm, s.pins, s.pin_proto,
-                            s.pins_known);
-    c->shunt_dmohm = settings_sensors_meter_dmohm();
-    (void)sensors_rows_meter(c->meter, sizeof(c->meter));
+    c->frame_hz = nr_rate_hz(s.frame_hz);
+    nr_run_lines(c->output, sizeof(c->output), c->meter, sizeof(c->meter),
+                 &c->shunt_dmohm);
     c->enc_on = enc_on_now();
     (void)enc_name(c->source, sizeof(c->source));
     c->enc_imu = enc_wireless();
@@ -238,6 +248,7 @@ static void lim_cfg(servo_limrun_cfg_t *c)
                              : NULL,
                    c->servo_id);
     c->text = ui_servo_table();
+    nr_times(&c->bench_ms, &c->win_stale_ms);
 }
 
 /**
@@ -247,7 +258,7 @@ static void lim_cfg(servo_limrun_cfg_t *c)
 static bool lim_apply(const servo_limrun_do_t *d)
 {
     bool again = false;
-    if (d->command && value_live()) {
+    if (d->command && value_live() && nr_cmd_ok(d->cmd_us)) {
         s.commanded_deg = us_to_deg(d->cmd_us);
         post(SERVO_CMD_POSITION, d->cmd_us);
         /* A step: the servo's own travel, not SPEED's. */
@@ -256,12 +267,8 @@ static bool lim_apply(const servo_limrun_do_t *d)
     }
     if (d->off) {
         /* The supply that feeds the servo: on the carrier's port the PROG
-         * 5V, not the servo rails' PD mini. */
-        if (lim_fixed_supply()) {
-            prog5v_box_ask_off(PROG5V_BY_SERVO);
-        } else {
-            supply_screen_ask_off();
-        }
+         * 5V, on a node port its rail and the port, else the PD mini. */
+        svs_run_off();
     }
     if (d->release) {
         release();
@@ -416,6 +423,10 @@ static void lim_ended(void)
     s.lim_seen = false;
     s.lim_safe_due = true;
     s.lim_off_due = s.lim.verdict == SERVO_LIMRUN_FAIL;
+    nr_done(s.lim.verdict == SERVO_LIMRUN_FAIL
+            || s.lim.verdict == SERVO_LIMRUN_ABORTED,
+            servo_limrun_why_error(s.lim.why, s.lim.test_why),
+            servo_limrun_why_str(&s.lim));
     /* A run ended with a write on its way: no answer handed the file over,
      * and the session's own backup, saved before that write, holds the
      * servo as the run found it. */
@@ -467,7 +478,7 @@ void lim_end_now(servo_test_abort_t why)
  * start and nothing else. */
 void lim_meter_follow(servo_source_id_t id, uint32_t changes)
 {
-    if (!servo_limrun_running(&s.lim)
+    if (!servo_limrun_running(&s.lim) || nr_on()
         || (id == SERVO_SOURCE_INA3221 && changes == s.lim_changes)) {
         return;
     }
@@ -520,9 +531,7 @@ static bool lim_start(void)
     c.set_pulses = c.set_pulses && writes;
     /* The output's line as it reads now, with the pulse the steps
      * switched on. */
-    (void)servo_target_line(c.output, sizeof(c.output), s.drive_target,
-                            s.drive_pin, s.drive_pwm, s.pins, s.pin_proto,
-                            s.pins_known);
+    nr_run_lines(c.output, sizeof(c.output), NULL, 0u, NULL);
     if (!servo_limrun_start(&s.lim, &c, test_now())) {
         s.lim_note = TR(SV_LIM_REFUSED);
         return false;
@@ -536,10 +545,14 @@ static bool lim_start(void)
     s.lim_out.proto  = s.pin_proto;
     s.lim_changes = s.changes;
     s.lim_safe_due = false;
+    if (!nr_begin()) {
+        /* A node port without its stream: ended before anything moves. */
+        servo_limrun_abort(&s.lim, SERVO_TEST_AB_SNODE_LOST, test_now());
+    }
     if (c.read) {
         lim_seam_begin(c.family);
     }
-    if (!lim_fixed_supply()) {
+    if (!lim_no_pd()) {
         /* The supply as the run starts: with none read yet, one that does
          * not answer, so a PD mini that comes with its output on ends the
          * run.  Not on the carrier's port, whose supply is the PROG 5V. */
@@ -665,6 +678,9 @@ static void lim_safe_follow(void)
 
 void lim_tick(void)
 {
+    /* A node port's windows and its guard: LIMIT RUN's and RUDDER
+     * AUTO's, whichever runs. */
+    nr_frame();
     lim_hold_frame();
     lim_poll();
     lim_step();

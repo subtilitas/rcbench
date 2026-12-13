@@ -318,6 +318,8 @@ typedef struct {
                                    the AS5600 */
     float    settle_band_deg; /**< IMU PRECISION, °, above 0 with a
                                    window */
+    uint32_t bench_ms;        /**< as servo_limrun_cfg_t's */
+    uint32_t win_stale_ms;    /**< as servo_limrun_cfg_t's */
     /* For the report only. */
     char     dut[24];         /**< DUT NAME */
     char     servo_id[24];    /**< the labelled servo's id; "" for none */

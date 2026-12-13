@@ -3234,8 +3234,10 @@ refused on it, the PORT button and the footer read `NODE S3` in the
 warning colour, and the reason shows in the alert band and on the READY
 card. With the node linked on board 4, LIVE, SWEEP and RUDDER drive the
 port once it takes commands
-([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)); TEST, LIMIT RUN
-and RUDDER AUTO refuse with
+([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)), and so do
+LIMIT RUN and RUDDER AUTO; TEST's hold starts SERVO NODE > TEST on the
+port ([Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port)).
+The other function screens refuse with
 `NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`. A node
 target never falls back to the local outputs. A panel without node ports reads a
 stored NODE S1 to NODE S9 as OUTPUTS.
@@ -9749,6 +9751,7 @@ A tap writes nothing, and the line under the protocol says why, while:
 | --- | --- |
 | the node is ARMED, or its ARM card waits | `SERVO NODE ARMED: SWITCH IT TO SAFE TO BIND` |
 | a programmer session holds the node's tunnel | `A PROGRAMMER SESSION HOLDS THE SERVO NODE` |
+| a LIMIT RUN or RUDDER AUTO holds a node port's channel, from its start to its end | `A SERVO RUN HOLDS THE NODE PORT'S CHANNEL` |
 | a write is on its way | `WAIT: THE LAST WRITE IS ON ITS WAY` |
 | another protocol holds the output | `S3 IS DSHOT300'S: PICK DSHOT300 TO UNTICK IT` |
 | the panel's `rio` task took no write | `NOT SENT: THE PANEL TOOK NO WRITE` |

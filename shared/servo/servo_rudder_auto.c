@@ -1251,7 +1251,7 @@ static void safe_step(servo_rauto_t *r, uint32_t now_ms,
                                    : SERVO_RAUTO_PH_READ;
         r->phase_ms = now_ms;
         r->pend.connect = true;
-    } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_MS)) {
+    } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_OF(&r->cfg))) {
         abort_why(r, SERVO_RAUTO_WHY_BENCH, now_ms);
     }
 }
@@ -1308,7 +1308,7 @@ static void phase_step(servo_rauto_t *r, uint32_t now_ms,
             } else {
                 begin_measure(r, r->side, false, now_ms);
             }
-        } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_MS)) {
+        } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_OF(&r->cfg))) {
             abort_why(r, SERVO_RAUTO_WHY_BENCH, now_ms);
         }
         break;
@@ -1337,7 +1337,7 @@ void servo_rauto_step(servo_rauto_t *r, uint32_t now_ms,
         if (in->settle_ms > r->settle_ms) {
             r->settle_ms = in->settle_ms;
         }
-        if (due(now_ms, r->last_win_ms, SERVO_LIMRUN_WIN_STALE_MS)) {
+        if (due(now_ms, r->last_win_ms, SERVO_LIMRUN_STALE_OF(&r->cfg))) {
             servo_rauto_abort(r, SERVO_TEST_AB_WIN_STALE, now_ms);
         } else if (servo_gap_check(&r->gap, now_ms) == SERVO_GAP_TOO_LONG) {
             abort_why(r, SERVO_RAUTO_WHY_ANGLE, now_ms);

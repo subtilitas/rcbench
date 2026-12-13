@@ -67,6 +67,8 @@ typedef struct {
     uint8_t  role;    /**< CHAN_CFG ROLE */
     uint16_t min_us;  /**< CHAN_CFG MIN_US */
     uint16_t max_us;  /**< CHAN_CFG MAX_US */
+    uint16_t rate_hz; /**< the slot's OUTPUTS RATE_HZ */
+    uint16_t slew;    /**< CHAN_CFG SLEW, thousandths of the span a second; 0 at once */
 } snd_chan_t;
 
 /** @brief A node port's readings. */
@@ -93,6 +95,23 @@ void servo_node_drive_set_snap(const rio_snap_t *snap, uint32_t now_ms);
  * @return SND_OK, SND_NOT_READ, SND_NO_SLOT or SND_THROTTLE.
  */
 snd_why_t servo_node_drive_chan(unsigned k, snd_chan_t *out);
+
+/**
+ * @brief A LIMIT RUN or RUDDER AUTO holds node port @p k: its channel as
+ *        START validated it stands for servo_node_drive_chan() until the
+ *        run ends, also while a programmer session lets the snapshot
+ *        expire (RIO_SNAP_STALE_MS, 2500ms).  OUTPUTS writes no node
+ *        binding meanwhile (outputs_node.c), so the channel cannot change.
+ * @param k The port, 1 to 9; 0 or a NULL @p c releases it.
+ * @param c The channel.
+ */
+void servo_node_drive_hold(unsigned k, const snd_chan_t *c);
+
+/**
+ * @brief The port a run holds.
+ * @return 1 to 9; 0 none.
+ */
+unsigned servo_node_drive_held(void);
 
 /**
  * @brief Whether node port @p k takes the screen's commands now: the first

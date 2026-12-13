@@ -63,7 +63,7 @@ void node_srv_evq_pwrep_end(void)
  * @brief Queue an operation for the pump.
  * @param kind  EV_*.
  * @param value Its value.
- * @param addr  EV_ARM, EV_ACCEPT: the central's address; NULL gives zeros.
+ * @param addr  EV_ARM, EV_ACCEPT, EV_RUN: the central's address; NULL gives zeros.
  */
 static void post_addr(uint8_t kind, uint16_t value, const uint8_t addr[6])
 {
@@ -114,6 +114,11 @@ void node_srv_post_arm(uint16_t roles, const uint8_t addr[6])
 void node_srv_post_accept(const uint8_t addr[6])
 {
     post_addr(EV_ACCEPT, 0u, addr);
+}
+
+void node_srv_post_run(bool begin, uint16_t roles, const uint8_t addr[6])
+{
+    post_addr(begin ? EV_RUN : EV_RUN_END, roles, addr);
 }
 
 void node_srv_post_ask_hold(uint8_t seq)

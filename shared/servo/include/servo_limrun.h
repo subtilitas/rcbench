@@ -215,6 +215,12 @@ extern "C" {
 #define SERVO_LIMRUN_STALL_MS     400u  /**< how long, ms */
 /** @brief No window for this long ends the run: the automatic test's figure. */
 #define SERVO_LIMRUN_WIN_STALE_MS SERVO_TEST_WIN_STALE_MS
+/** @brief A configuration's bench switch time: its own, else the default. */
+#define SERVO_LIMRUN_BENCH_OF(c) \
+    ((c)->bench_ms != 0u ? (c)->bench_ms : SERVO_LIMRUN_BENCH_MS)
+/** @brief A configuration's meter silence: its own, else the default. */
+#define SERVO_LIMRUN_STALE_OF(c) \
+    ((c)->win_stale_ms != 0u ? (c)->win_stale_ms : SERVO_LIMRUN_WIN_STALE_MS)
 /** @brief The rail voltage, a window's mean, this far from the first window's
  *         ends the run as a changed supply. */
 #define SERVO_LIMRUN_RAIL_DV_MV   1000
@@ -282,6 +288,12 @@ typedef struct {
     bool     set_pulses;  /**< PULSE LOWER and PULSE UPPER to 1000 and
                                2000us before the search; read only */
     uint8_t  family;      /**< servo_limrun_family_t; set_pulses is KST only */
+    uint32_t bench_ms;    /**< each switch of the bench to SAFE or ARMED:
+                               0 is SERVO_LIMRUN_BENCH_MS; a servo node
+                               port's run waits for the node's card */
+    uint32_t win_stale_ms; /**< the meter's silence: 0 is
+                               SERVO_LIMRUN_WIN_STALE_MS; a servo node
+                               port's run takes the node's 300ms */
 
     /* For the report only. */
     char     dut[24];  /**< the servo's name, for the report */

@@ -120,6 +120,24 @@ static bool pd_output_on(void)
  */
 static const char *check(int k)
 {
+    if (nr_on()) {
+        /* A node port: no carrier, PD mini or PORT PWM, and a programming
+         * port of the node's IOmcu; the port, the stream and the rail are
+         * the node's (servo_node_runs.c). */
+        switch (k) {
+        case CK_INPUT: case CK_SAFE_5V: case CK_5V: case CK_PWM:
+        case CK_PD_5V: case CK_NOT_PORT:
+            return NULL;
+        case CK_NO_TARGET:
+            return nr_port_why();
+        case CK_METER: {
+            const char *why = nr_meter_why();
+            return why != NULL ? why : nr_rail_why();
+        }
+        default:
+            break;
+        }
+    }
     switch (k) {
     case CK_INPUT:
         /* The carrier's port with its input supply low: M7 makes no 5V. */
@@ -176,9 +194,10 @@ static const char *check(int k)
         }
         /* And the frame rate leaves the profile's pause after the longest
          * of those pulses (max_rate_for(), the rule apply_profile()
-         * clamps by): the rate is not changed under the run. */
+         * clamps by): the rate is not changed under the run.  On a node
+         * port the rate is the node slot's (nr_rate_hz()). */
         const uint16_t top = max_rate_for(s.type, us[1]);
-        if (s.frame_hz > top) {
+        if (nr_rate_hz(s.frame_hz) > top) {
             s_rate.hz = top;
             snprintf(s_rate.why, sizeof(s_rate.why), TR(RA_RATE),
                      (unsigned)top);
@@ -241,6 +260,13 @@ rauto_row_t rauto_row_of(const char *why)
     }
     if (prog5v_box_input_is(why)) {
         return RAR_SUPPLY;
+    }
+    switch (nr_row(why)) {          /* a node port's texts */
+    case NR_ROW_PORT:  return RAR_PORT;
+    case NR_ROW_METER: return RAR_METER;
+    case NR_ROW_RAIL:  return RAR_SUPPLY;
+    case NR_ROW_PROG:  return RAR_PROG;
+    default:           break;
     }
     /* Each text of the gate, by the row it belongs to.  A text is the
      * table's own string, so the pointers compare. */
@@ -391,6 +417,9 @@ static const ui_text_id_t k_label[RAR_COUNT] = {
  */
 static const char *supply_label(void)
 {
+    if (nr_on()) {
+        return TR(SND_RAIL);        /* the node's rail feeds the port */
+    }
     if (lim_fixed_supply()) {
         return "PROG 5V";
     }
@@ -407,6 +436,14 @@ static const char *supply_label(void)
 static void met_value(int i, char *b, size_t n, uint8_t *st)
 {
     b[0] = '\0';
+    if (nr_on() && (i == RAR_METER || i == RAR_SUPPLY || i == RAR_PWM)) {
+        /* A node port: the port's windows, the node's rail; no PORT PWM. */
+        (void)nr_value(i == RAR_METER ? NR_ROW_METER
+                       : i == RAR_PWM ? NR_ROW_NONE : NR_ROW_RAIL, b, n);
+        *st = (uint8_t)(i == RAR_PWM ? RDY_IDLE
+                        : i == RAR_SUPPLY ? RDY_LIVE : RDY_OK);
+        return;
+    }
     switch ((rauto_row_t)i) {
     case RAR_PORT:
         (void)ready_port_line(b, n);
@@ -556,7 +593,7 @@ bool rauto_ready_row(int i, rdy_row_t *r)
         /* The whole text for the band, its tag on the row. */
         r->st = (uint8_t)RDY_BAD;
         ready_set_why(r, mine);
-    } else if (i == RAR_PWM && !s.drive_pwm && safe_now()) {
+    } else if (i == RAR_PWM && !s.drive_pwm && safe_now() && !nr_on()) {
         /* PORT PWM on, the pulse not yet: it comes with the PROG 5V the
          * hold switches, which the read-back waits for. */
         r->st = (uint8_t)RDY_SEQ;

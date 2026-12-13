@@ -204,6 +204,9 @@ static inline void sim_window(void)
     srv_view_t *v = &g.v;
     rcnode_srv_win_t w = v->w.win;
     w.num = g.num++;
+    /* The next sense window the stream carries: every second one at 100ms
+     * packets. */
+    w.swin = (uint16_t)(v->w.win.swin + (v->win_steps == 2u ? 2u : 1u));
     w.state = v->f.arm;
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
         rcnode_srv_ch_t *c = &w.ch[k];

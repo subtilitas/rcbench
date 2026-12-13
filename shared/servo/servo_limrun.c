@@ -1227,7 +1227,7 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
         r->enc_deg   = in->enc_deg;
         /* The meter's silence: at SERVO_LIMRUN_WIN_STALE_MS without a
          * window, not after it. */
-        if (due(now_ms, r->last_win_ms, SERVO_LIMRUN_WIN_STALE_MS)) {
+        if (due(now_ms, r->last_win_ms, SERVO_LIMRUN_STALE_OF(&r->cfg))) {
             servo_limrun_abort(r, SERVO_TEST_AB_WIN_STALE, now_ms);
         } else if (servo_gap_check(&r->enc_gap, now_ms)
                    == SERVO_GAP_TOO_LONG) {
@@ -1260,7 +1260,7 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
                 r->phase    = SERVO_LIMRUN_PH_CONNECT;
                 r->phase_ms = now_ms;
                 r->pend.connect = true;
-            } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_MS)) {
+            } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_OF(&r->cfg))) {
                 abort_why(r, SERVO_LIMRUN_WHY_BENCH, now_ms);
             }
             break;
@@ -1283,7 +1283,7 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
                     begin_search(r, (uint8_t)r->probe_side,
                                  SERVO_LIMRUN_PH_PROBE, now_ms);
                 }
-            } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_MS)) {
+            } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_OF(&r->cfg))) {
                 abort_why(r, SERVO_LIMRUN_WHY_BENCH, now_ms);
             }
             break;

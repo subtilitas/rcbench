@@ -35,6 +35,7 @@ enum {
     ON_WHY_HELD,     /**< another protocol holds the pin */
     ON_WHY_CLASH,    /**< the PWM generator cannot take the pin */
     ON_WHY_NOT_SENT, /**< the apply hook took no write */
+    ON_WHY_RUN,      /**< a SERVO run holds the node port's channel */
 };
 
 /** @brief The node view's and the switch's state. */
