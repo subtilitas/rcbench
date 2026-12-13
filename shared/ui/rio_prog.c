@@ -412,6 +412,7 @@ void rio_prog_publish(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
     out->pport = target_port(r, in);
     out->why = rio_prog_why(p, r, in);
     out->held = rio_prog_held(p);
+    out->port_on = in->port_on && in->k >= 1u && in->k <= PORT_REF_NODE_PORTS;
     for (uint8_t port = 0u; port < LINK_PG_PORTS_MAX; ++port) {
         const uint16_t pin = snap_pin(&r->snap, port);
         out->pins[port] = pin >= 0xFFu ? 0xFFu : (uint8_t)pin;
@@ -467,6 +468,8 @@ void rio_prog_kst_feed(const rio_prog_pub_t *pub, kst_prog_feed_t *f)
     f->outcomes = pub->kst_outcomes;
     f->outcome = pub->kst_outcome;
     feed_ports(pub, &f->target, f->port_pin, &f->port_pin_known);
+    f->supply_read = false;
+    f->fixed_on = pub->port_on;
 }
 
 void rio_prog_hitec_feed(const rio_prog_pub_t *pub, hitec_prog_feed_t *f)
@@ -480,4 +483,6 @@ void rio_prog_hitec_feed(const rio_prog_pub_t *pub, hitec_prog_feed_t *f)
     f->outcomes = pub->ht_outcomes;
     f->outcome = pub->ht_outcome;
     feed_ports(pub, &f->target, f->port_pin, &f->port_pin_known);
+    f->supply_read = false;
+    f->fixed_on = pub->port_on;
 }

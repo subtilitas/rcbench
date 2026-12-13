@@ -46,6 +46,7 @@ static rprog_msg_t    s_msg;     /**< `rio`'s command taken, off its stack */
 static atomic_uint    s_k;       /**< the target's node port */
 static atomic_uint    s_board;   /**< the node IOmcu's board */
 static atomic_bool    s_node_armed; /**< the node's frame not SAFE */
+static atomic_bool    s_port_on; /**< the target's node port reads on */
 static atomic_uint    s_stops;   /**< the panel's stops */
 static atomic_bool    s_stopped; /**< its STOP latched */
 static atomic_bool    s_armed;   /**< its own outputs ARMED */
@@ -63,6 +64,7 @@ static void bench_now(uint32_t now, rio_prog_in_t *out)
     out->board = (uint8_t)atomic_load(&s_board);
     out->node_armed = atomic_load(&s_node_armed);
     out->local_armed = atomic_load(&s_armed);
+    out->port_on = atomic_load(&s_port_on);
     out->stopped = atomic_load(&s_stopped);
     out->stops = (uint32_t)atomic_load(&s_stops);
     out->now = now;
@@ -114,8 +116,10 @@ void panel_rio_prog_start(void)
     }
 }
 
-void panel_rio_prog_node(uint8_t k, uint8_t board, bool node_armed)
+void panel_rio_prog_node(uint8_t k, uint8_t board, bool node_armed,
+                         bool port_on)
 {
+    atomic_store(&s_port_on, port_on);
     atomic_store(&s_k, (unsigned)k);
     atomic_store(&s_board, (unsigned)board);
     atomic_store(&s_node_armed, node_armed);

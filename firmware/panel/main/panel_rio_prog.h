@@ -32,8 +32,10 @@ void panel_rio_prog_start(void);
  * @param k          The target's node port 1 to 9; 0 a local target.
  * @param board      The node IOmcu's board; 0 none.
  * @param node_armed The node's frame reads other than SAFE.
+ * @param port_on    The target's node port reads on in that frame.
  */
-void panel_rio_prog_node(uint8_t k, uint8_t board, bool node_armed);
+void panel_rio_prog_node(uint8_t k, uint8_t board, bool node_armed,
+                         bool port_on);
 
 /**
  * @brief Control task, every pass: the panel's bench.
