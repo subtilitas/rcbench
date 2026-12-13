@@ -2970,7 +2970,9 @@ While ARMED, the position, CENTER, RELEASE, SWEEP and HOLD act as on a
 local port; the knob, the Dial and RUDDER's deflection drive the port
 through them. SPEED is applied on the panel. The pulse goes to the node as
 0 to 1000 of the node channel's CHAN_CFG MIN_US to MAX_US. A command goes
-when its value changes, at most every 50ms; the panel sends none 150ms
+when its value changes, at most every 50ms, and the same value again
+every 100ms, so the node's IOmcu, which lets a channel go 500ms after its
+last write, holds a position or a sweep's dwell; the panel sends none 150ms
 old or older, and the node writes none either. A sweep curve shorter than
 1000ms, SWEEP's rate over 1.00Hz, is refused with
 `SWEEP ON A NODE PORT: 1.00Hz AT MOST, 20 COMMANDS A SECOND`. A HOLD,

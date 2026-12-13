@@ -459,9 +459,12 @@ void snl_step(snl_t *l, srv_node_t *c, uint32_t now_ms)
         ++l->resends;
     }
     const uint16_t v = snl_output(l);
+    /* A change goes at most every SRV_CMD_MS; the same value again after
+     * SNL_REFRESH_MS, before the node's IOmcu lets the channel go. */
     if (v == (uint16_t)RCNODE_CMD_NONE
-        || (l->sent_any && (v == l->sent
-                            || now_ms - l->sent_ms < SRV_CMD_MS))) {
+        || (l->sent_any
+            && (now_ms - l->sent_ms < SRV_CMD_MS
+                || (v == l->sent && now_ms - l->sent_ms < SNL_REFRESH_MS)))) {
         return;
     }
     uint16_t cmd[RCNODE_SRV_CH];

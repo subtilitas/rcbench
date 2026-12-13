@@ -31,6 +31,7 @@
  * - speed_slews_the_output_and_another_port_arm_sends_safe_first
  * - a_new_pulse_range_keeps_the_output_pulse_and_slews_from_it
  * - a_new_session_starts_from_the_node_rest_not_the_last_profile
+ * - a_held_output_goes_again_every_100ms_before_the_iomcu_timeout
  * - an_arm_after_a_touch_loss_is_refused_before_the_node_is_asked
  * - a_refused_replacement_stops_the_running_sweep_where_it_is
  * - the_same_curve_restated_under_new_speed_keeps_its_phase
@@ -43,6 +44,7 @@
 #include "srv_rig.h"
 
 #include "bench_pair.h"
+#include "outputs.h"
 #include "servo_node_link.h"
 #include "srv_pair.h"
 
@@ -121,6 +123,27 @@ static void armed_on_s3(void)
     tick(150u);
 }
 
+/** @brief The values S3's SRV_CMDs took from write @p from on, counted
+ *         once each: 1 for a held output however often it is refreshed. */
+static unsigned distinct_cmds(unsigned from)
+{
+    uint16_t seen[64];
+    unsigned n = 0u;
+    for (unsigned i = from; i < g.nw; ++i) {
+        if (g.w[i].op != RCNODE_OP_SRV_CMD) {
+            continue;
+        }
+        bool have = false;
+        for (unsigned k = 0; k < n; ++k) {
+            have = have || seen[k] == g.w[i].cmd[2];
+        }
+        if (!have && n < 64u) {
+            seen[n++] = g.w[i].cmd[2];
+        }
+    }
+    return n;
+}
+
 /** @brief The last SRV_CMD the node took, at index found; NULL none. */
 static const rcnode_ctl_t *last_cmd(void)
 {
@@ -156,17 +179,19 @@ TEST_CASE(a_node_run_asks_surface_roles_and_sends_no_cmd_before_armed)
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, 0u), 0u);
     CHECK_EQ(snl_output(&l), RCNODE_CMD_NONE);
     post(SERVO_CMD_POSITION, 1800u, 3u);
-    tick(100u);
+    tick(SNL_REFRESH_MS - 10u);
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, 0u), 1u);
     const rcnode_ctl_t *w = last_cmd();
     CHECK(w != NULL);
     for (unsigned k = 0; w != NULL && k < RCNODE_SRV_CH; ++k) {
         CHECK_EQ(w->cmd[k], k == 2u ? 800u : RCNODE_CMD_NONE);
     }
-    /* A position for another port is not this run's. */
+    /* A position for another port is not this run's: S3 holds 800. */
     post(SERVO_CMD_POSITION, 1000u, 4u);
-    tick(100u);
-    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, 0u), 1u);
+    tick(300u);
+    CHECK_EQ(distinct_cmds(0u), 1u);
+    w = last_cmd();
+    CHECK(w != NULL && w->cmd[2] == 800u && w->cmd[3] == RCNODE_CMD_NONE);
 }
 
 TEST_CASE(the_cmd_goes_on_change_and_at_most_every_50ms)
@@ -177,8 +202,8 @@ TEST_CASE(the_cmd_goes_on_change_and_at_most_every_50ms)
     tick(1u);
     CHECK_EQ(l.cmds, 1u);
     const uint32_t sent = l.sent_ms;
-    /* Unchanged: nothing more, however long. */
-    tick(200u);
+    /* Unchanged: nothing more before SNL_REFRESH_MS. */
+    tick(SNL_REFRESH_MS - 10u);
     CHECK_EQ(l.cmds, 1u);
     post(SERVO_CMD_POSITION, 1300u, 3u);
     tick(1u);
@@ -279,9 +304,10 @@ TEST_CASE(the_end_drops_a_cmd_still_waiting_for_the_writer)
     srv_node_cmd_drop(NULL);
 }
 
-/* A write in flight 149ms: the CMD handed meanwhile goes at its end, once.
- * 150ms: the controller drops it for its age; the run hands the same
- * value again with a new age and it reaches the node. */
+/* A write in flight 149ms with the session not stepped meanwhile (its
+ * 100ms refresh cannot come): the CMD handed before goes at its end.
+ * 150ms: the controller drops it for its age; the session's next step
+ * hands the same value again with a new age and it reaches the node. */
 TEST_CASE(a_cmd_dropped_unsent_for_its_age_goes_again)
 {
     static const struct {
@@ -304,13 +330,18 @@ TEST_CASE(a_cmd_dropped_unsent_for_its_age_goes_again)
         snl_step(&l, &g.c, g.now);      /* handed now, with the write */
         CHECK_EQ(l.cmds, 1u);
         const unsigned at = g.nw;
-        tick(k_cases[i].held + 100u);
+        for (uint32_t t = 0; t < k_cases[i].held + 1u; ++t) {
+            if (g.now % 100u == 0u) {
+                frame(&g, s_arm, 0u, s_ports);
+            }
+            run(&g, 1u);                /* the rig alone: no session step */
+        }
+        tick(60u);
         CHECK_EQ(l.resends, k_cases[i].resends);
-        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at), 1u);
+        CHECK(writes_of(&g, RCNODE_OP_SRV_CMD, at) >= 1u);
+        CHECK_EQ(distinct_cmds(at), 1u);
         const rcnode_ctl_t *w = last_cmd();
         CHECK(w != NULL && w->cmd[2] == 900u);
-        tick(300u);
-        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at), 1u);
     }
 }
 
@@ -691,7 +722,7 @@ TEST_CASE(a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs)
     tick(60u);
     const unsigned held = g.nw;
     tick(300u);
-    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, held), 0u);
+    CHECK(distinct_cmds(held) <= 1u);   /* refreshed where it holds */
     /* The resume carries the curve on. */
     c.kind = SERVO_CMD_SWEEP;
     c.resume = true;
@@ -924,7 +955,7 @@ TEST_CASE(a_refused_replacement_stops_the_running_sweep_where_it_is)
         tick(60u);                      /* the last CMD owed goes */
         const unsigned at = g.nw;
         tick(500u);
-        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at) > 0u, k_cases[i].runs);
+        CHECK_EQ(distinct_cmds(at) > 1u, k_cases[i].runs);
         CHECK_EQ(l.st, SNL_ARMED);
     }
 }
@@ -1075,6 +1106,48 @@ TEST_CASE(a_new_session_starts_from_the_node_rest_not_the_last_profile)
     CHECK(snl_output(&l) >= 500u && snl_output(&l) <= 502u);
 }
 
+/* A held position goes again 100ms after its last write, not at 99ms, so
+ * the node's IOmcu (500ms channel timeout) never lets it go: over 1000ms
+ * the node takes the same value 10 times, never 500ms apart. */
+TEST_CASE(a_held_output_goes_again_every_100ms_before_the_iomcu_timeout)
+{
+    up();
+    armed_on_s3();
+    post(SERVO_CMD_POSITION, 1800u, 3u);
+    tick(1u);
+    CHECK_EQ(l.cmds, 1u);
+    const uint32_t first = l.sent_ms;
+    while (g.now - first < SNL_REFRESH_MS - 1u) {
+        tick(1u);
+    }
+    CHECK_EQ(l.cmds, 1u);
+    tick(1u);
+    CHECK_EQ(l.cmds, 2u);
+    CHECK_EQ(l.sent_ms - first, SNL_REFRESH_MS);
+    CHECK_EQ(l.sent, 800u);
+    const unsigned at = g.nw;
+    tick(1000u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at), 10u);
+    uint32_t prev = g.now - 1000u;
+    for (unsigned i = at; i < g.nw; ++i) {
+        if (g.w[i].op == RCNODE_OP_SRV_CMD) {
+            CHECK_EQ(g.w[i].cmd[2], 800u);
+            CHECK(g.w_ms[i] - prev < OUT_DEFAULT_TIMEOUT_MS);
+            prev = g.w_ms[i];
+        }
+    }
+    /* A HOLD of a sweep holds by the same refresh. */
+    servo_cmd_t c = sine_cmd(500u, 5u);
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    tick(300u);
+    c.kind = SERVO_CMD_HOLD;
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    tick(60u);
+    const unsigned held = g.nw;
+    tick(500u);
+    CHECK(writes_of(&g, RCNODE_OP_SRV_CMD, held) >= 4u);
+}
+
 TEST_CASE(speed_slews_the_output_and_another_port_arm_sends_safe_first)
 {
     up();
@@ -1139,6 +1212,7 @@ int main(void)
     RUN(speed_slews_the_output_and_another_port_arm_sends_safe_first);
     RUN(a_new_pulse_range_keeps_the_output_pulse_and_slews_from_it);
     RUN(a_new_session_starts_from_the_node_rest_not_the_last_profile);
+    RUN(a_held_output_goes_again_every_100ms_before_the_iomcu_timeout);
     RUN(an_arm_after_a_touch_loss_is_refused_before_the_node_is_asked);
     RUN(a_refused_replacement_stops_the_running_sweep_where_it_is);
     RUN(the_same_curve_restated_under_new_speed_keeps_its_phase);

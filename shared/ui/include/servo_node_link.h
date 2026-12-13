@@ -50,6 +50,8 @@
  *   (50ms); the controller sends none older than RCNODE_CMD_STALE_MS
  *   (150ms).  One it dropped unsent for its age (a write in flight that
  *   long) counts as not delivered: the value goes again with a new age.
+ *   An unchanged output goes again every SNL_REFRESH_MS (100ms), so the
+ *   node's IOmcu never lets a held position go at its 500ms timeout.
  * - At 50ms steps a sweep is 20 commands a second, so a sweep whose curve
  *   is shorter than SNL_SWEEP_PERIOD_MIN_MS (1000ms) is refused.  A
  *   refused sweep stops a running one, held where it is.  The running
@@ -81,6 +83,11 @@ extern "C" {
 #define SNL_SETTLE_MS           1000u  /**< a node ARMED at the ask counts after this: PAIR_SAFE_SETTLE_MS */
 #define SNL_SWEEP_PERIOD_MIN_MS 1000u  /**< the shortest sweep curve on a node port */
 #define SNL_SWEEP_MHZ_MAX       1000u  /**< its rate: 1 cycle a second, thousandths */
+/** @brief An unchanged output goes again this often: the node's IOmcu lets
+ *         a channel go to its rest OUT_DEFAULT_TIMEOUT_MS (500ms) after its
+ *         last write, so a held position or a sweep's dwell is written
+ *         again well inside that. */
+#define SNL_REFRESH_MS          100u
 /** @} */
 
 /** @brief Where the session stands. */
