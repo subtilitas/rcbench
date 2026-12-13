@@ -51,9 +51,12 @@
  *   showed an output live), each of these is one error: a STOP, KEEPALIVE
  *   or IOmcu loss on the node, ARM FAILED, ARMED left without the panel's
  *   SAFE, a new TRIPPED bit, a new FAULTS bit while ARMED, STATE FAULT, the
- *   run's rail or port switched off.  A STOP taken on the node while the
- *   local bench is ARMED is one error as well.  A STOP the panel caused is
- *   none.
+ *   run's rail or port switched off, a THROTTLE aged out (the frame's
+ *   flag set where the last frame had it clear).  A STOP taken on the node
+ *   while the local bench is ARMED is one error as well.  A STOP the panel
+ *   caused is none.  A stall stop on the node (PAIR_EV_STALL) is one error
+ *   while the node is involved or the local bench is ARMED, whatever the
+ *   panel's own stops: the panel never causes one.
  * - A frame that reads ARMED while the pair holds no ARM of the node is
  *   SRV_SAFE and one error; frames within PAIR_SAFE_SETTLE_MS of the
  *   panel's own SAFE or stop are the node catching up and no error.
@@ -119,6 +122,7 @@ typedef enum {
 #define PAIR_EV_ARM_FAILED 0x10u /**< a switch to ARMED given up or refused */
 #define PAIR_EV_ARMED      0x20u /**< the IOmcu took the arming frame */
 #define PAIR_EV_ASK_END    0x40u /**< a card closed without its hold */
+#define PAIR_EV_STALL      0x80u /**< a stall stop: STOP latched, every output off */
 /** @} */
 
 /** @brief board 4's POWER STATE as the pair reads it. @{ */
@@ -150,6 +154,9 @@ typedef struct {
     uint32_t pw_acks;     /**< POWER ON writes the node acknowledged, counted */
     uint16_t set_mv;      /**< the rail's set point as the node reports it,
                                mV; 0 unread */
+    bool     thr_aged;    /**< a THROTTLE aged out on the node and was
+                               written as 0; latched there until a THROTTLE
+                               of 0, the next ARM or the link's end */
 } pair_node_t;
 
 /** @brief The local bench. */
@@ -206,6 +213,8 @@ typedef enum {
     PAIR_ERR_POWER_OFF,  /**< the run's rail or port went off */
     PAIR_ERR_RUN_LATE,   /**< no RUN within PAIR_RUN_MS, or the ON unacknowledged */
     PAIR_ERR_WIN_LATE,   /**< a second late gap within PAIR_LATE_WINDOW_MS */
+    PAIR_ERR_STALL,      /**< a stall stop on the node */
+    PAIR_ERR_THR_AGED,   /**< a THROTTLE aged out on the node */
 } pair_err_t;
 
 /** @brief The pair's state. */
@@ -274,6 +283,7 @@ typedef struct {
     uint16_t     last_tripped; /**< its TRIPPED */
     uint16_t     last_faults;  /**< its FAULTS */
     uint8_t      last_pw;   /**< its STATE */
+    bool         last_thr;  /**< its throttle age-out flag */
     bool         episode;   /**< an error was counted: no more until the
                                  node is uninvolved again */
     bool         late_any;  /**< a late gap rode */

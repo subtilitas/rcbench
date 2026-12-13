@@ -47,7 +47,10 @@ typedef struct {
 
 /**
  * @brief The node as the pair reads it, with the events since the last
- *        call taken from the controller (srv_node_take_events()).
+ *        call taken from the controller (srv_node_take_events()).  The set
+ *        point and board 4's STATE come from the rail packet
+ *        (RCNODE_T_SRV_PW) while it is younger than SRV_STALE_MS (500ms):
+ *        0 and PAIR_PW_STATE_NONE without one.
  * @param c      The controller; NULL gives a node that is not up.
  * @param now_ms The clock.
  * @param out    Receives it; NULL does nothing.

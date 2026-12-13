@@ -12,8 +12,9 @@
  * 62 as 40 and 22, each with its offset in the notification (the event's
  * h2) and the notification's number (h3).  srv_asm_feed() starts a packet
  * at offset 0 by the length its type names (RCNODE_T_SRV_TANS's by its
- * answers in byte 7: 9 + 13n, up to 243 bytes in 7 slices; srv_tun.h), and
- * takes a slice after it
+ * answers in byte 7: 9 + 13n, up to 243 bytes in 7 slices; srv_tun.h;
+ * RCNODE_T_SRV_PAGE's by its registers in byte 10: 14 + 2n, up to 78 bytes
+ * in 2 slices; rcnode_sub.h), and takes a slice after it
  * only from the same notification, at the offset joined so far, of
  * min(40, what is left) bytes.  Any other slice drops the part joined so
  * far (counted in broken); a slice past offset 0 never starts a packet.  So
@@ -85,11 +86,24 @@ typedef struct {
 typedef struct {
     uint8_t  buf[RCNODE_PKT_LONG]; /**< the packet so far */
     uint8_t  have;                 /**< bytes in buf; 0 none pending */
-    uint8_t  want;                 /**< its length by its type, a SRV_TANS's by its answers */
+    uint8_t  want;                 /**< its length: srv_asm_len() */
     uint16_t note;                 /**< its notification's number */
     uint32_t joined;               /**< long packets joined */
     uint32_t broken;               /**< parts dropped: a slice missing */
 } srv_asm_t;
+
+/**
+ * @brief The length of the packet a slice at offset 0 starts: by its type,
+ *        RCNODE_T_SRV_TANS's by its answers (byte 7), RCNODE_T_SRV_PAGE's
+ *        by its registers (byte 10).
+ * @param data The slice.
+ * @param len  Its bytes.
+ * @return The packet's bytes; 0 for a NULL or empty slice, an unknown
+ *         type, a slice too short to hold the count, or a count the type
+ *         does not take (SRV_TANS over 18 answers, SRV_PAGE over 32
+ *         registers).
+ */
+size_t srv_asm_len(const uint8_t *data, size_t len);
 
 /**
  * @brief Nothing pending, counts 0.
