@@ -325,8 +325,8 @@ void hpn_page_apply(int kind, bool drop)
     case W_NODE:
         /* The CONNECT the page asked about, if the port still takes it. */
         if (hitec_prog_state(p) == HITEC_PROG_PWM) {
-            if (prog_node_why() != NULL) {
-                ui_action_refused(prog_node_why());
+            if (hpn_node_why() != NULL) {
+                ui_action_refused(hpn_node_why());
             } else {
                 (void)hitec_prog_connect(p);
             }

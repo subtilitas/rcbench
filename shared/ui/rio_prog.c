@@ -247,12 +247,17 @@ void rio_prog_hitec_cmd(rio_prog_t *p, const rio_t *r,
     const bool other = c->port != target_port(r, in)
                        && c->kind != HITEC_PROG_CMD_CLOSE;
     hitec_link_start_t a = HITEC_LINK_START_ARG;
+    /* A classic OPEN is ARG: its entry's second `+` comes 250 to 267ms
+     * after the first, and no step through the tunnel meets it
+     * (prog_node_classic_why()). */
+    const bool classic = c->kind == HITEC_PROG_CMD_OPEN
+                         && c->family == (uint8_t)HITEC_CLASSIC;
     /* An OPEN takes the receive mode the node holds: none while the
      * setting's is not acknowledged yet (rx_owed()). */
     if (c->kind == HITEC_PROG_CMD_OPEN
         && (rio_prog_why(p, r, in) != RIO_PROG_OK || rx_owed(p, in))) {
         a = HITEC_LINK_START_BUSY;
-    } else if (!other) {
+    } else if (!other && !classic) {
         switch (c->kind) {
         case HITEC_PROG_CMD_OPEN:
             a = hitec_link_open(&p->hitec, c->port, c->family, c->drive,

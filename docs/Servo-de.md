@@ -3134,6 +3134,16 @@ im Band und rot in der Zeile PORT, solange:
 | das Modul nicht SAFE (ARMED, beim Schärfen, seine ARM-Karte offen) | `MODUL S3: DAS SERVOMODUL IST NICHT SAFE` |
 | der andere Programmierer hält einen Modulport | `MODUL S3: DER ANDERE PROGRAMMIERER HÄLT EINEN MODULPORT` |
 | ein BEC speist den Port | `MODUL S3: EIN BEC SPEIST DIESEN PORT` |
+| HITEC mit der klassischen Serie (HS-5xxx, HS-7xxx) | `MODUL S3: KLASSISCHE HITEC NUR AN DEN PORTS DES PANELS, D-SERIE HIER` |
+
+Aktuelle Einschränkung: klassische Hitec-Servos werden nur an den eigenen
+Ports des Panels programmiert. Ihr Einstieg wartet auf das zweite `+` des
+Servos, das 250 bis 267ms nach dem ersten kommt, mit einem Lauschen, das
+das Panel startet, sobald es das erste zurückgelesen hat. Durch den
+Seitentunnel brauchen dieses Lesen und der Start des Lauschens mehrere
+Tunnelaustausche, und das Lauschen kann nach dem zweiten `+` starten; die
+Zeit je Austausch an der Bank ist nicht gemessen. Die D-Serie
+hat kein solches Fenster und läuft an Modulports.
 
 Die Spannung der Sitzung ist auf 8.4V begrenzt, den höchsten Sollwert der
 Modulschiene, ohne Stromgrenze des Panels; die Grenzen des SUPPLY-Bildschirms und die

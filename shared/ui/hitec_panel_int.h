@@ -172,6 +172,14 @@ typedef struct {
  */
 bool hpn_switches_supply(void);
 
+/**
+ * @brief Why CONNECT is refused on the target's servo node port:
+ *        prog_node_why(), else for the classic series
+ *        prog_node_classic_why().
+ * @return The line; NULL on a local target or with none.
+ */
+const char *hpn_node_why(void);
+
 /** @brief The state, in hitec_panel.c; the files read it as hp. */
 extern hpn_state_t hitec_panel_h;
 /** @brief Short name for hitec_panel_h inside the overlay's files. */

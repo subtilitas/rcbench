@@ -23,7 +23,9 @@ history is in git.
   tunnel lost while a session holds a node port, are errors: STOP, both
   IOmcus SAFE, every output off. Every stop aborts both node sessions.
   The READY card's PORT row reads `NODE S3`, its supply row NODE RAIL,
-  whose tap switches the port off.
+  whose tap switches the port off. HITEC on a node port takes the D
+  series only: the classic entry's second `+` comes 250 to 267ms after
+  the first, inside the time a listen through the tunnel takes to start.
 - `hardware/mechanical/README.md`: the bench enclosure's display section:
   the window is centered on the display board's screw holes and the glass
   sits about 0.5mm off center; cut off the board's switch, put the
