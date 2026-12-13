@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "bleuart.h"
+#include "rcnode_sub.h"
 #include "rcnode_tun.h"
 
 _Static_assert(SRV_WIN_SLICE == BLEU_EVT_DATA, "a slice is one event");
@@ -29,6 +30,22 @@ void srv_asm_drop(srv_asm_t *a)
         a->have = 0u;
         a->want = 0u;
     }
+}
+
+size_t srv_asm_len(const uint8_t *data, size_t len)
+{
+    if (data == NULL || len == 0u) {
+        return 0u;
+    }
+    /* RCNODE_T_SRV_TANS names its length by its answers, byte 7;
+     * RCNODE_T_SRV_PAGE by its registers, byte 10. */
+    if (data[0] == RCNODE_T_SRV_TANS) {
+        return len > 7u ? rcnode_tans_len(data[7]) : 0u;
+    }
+    if (data[0] == RCNODE_T_SRV_PAGE) {
+        return len > 10u ? rcnode_page_len(data[10]) : 0u;
+    }
+    return rcnode_len(data[0]);
 }
 
 bool srv_asm_feed(srv_asm_t *a, const uint8_t *data, size_t len,
@@ -59,10 +76,7 @@ bool srv_asm_feed(srv_asm_t *a, const uint8_t *data, size_t len,
     if (off != 0u) {
         return false;   /* the rest of a notification whose start is gone */
     }
-    /* RCNODE_T_SRV_TANS names its length by its answers, byte 7. */
-    const size_t want = data[0] == RCNODE_T_SRV_TANS
-                            ? (len > 7u ? rcnode_tans_len(data[7]) : 0u)
-                            : rcnode_len(data[0]);
+    const size_t want = srv_asm_len(data, len);
     if (want > SRV_WIN_SLICE && want <= sizeof(a->buf) && len == SRV_WIN_SLICE) {
         memcpy(a->buf, data, len);
         a->have = (uint8_t)len;

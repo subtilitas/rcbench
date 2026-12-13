@@ -8,6 +8,20 @@ history is in git.
 
 ### Added
 
+- `hardware/mechanical/README.md`: the bench enclosure's display section:
+  the window is centered on the display board's screw holes and the glass
+  sits about 0.5mm off center; cut off the board's switch, put the
+  ribbon-cable side into the rim's recess first, then press in the rest;
+  the owner's print settings for the case front (Bambu Lab A1 mini, PETG,
+  0.08mm layers, 3 walls, 15% gyroid, supports from 15°, 5mm brim).
+- The servo node stops on a stall: SRV_STALL (0x22, 6 bytes: channels,
+  threshold 1 to 32767mA, 1 to 20 windows in a row; channels 0 end the
+  rule) on a link that took a hold on the node's card. A channel whose
+  50ms sense window holds current samples with a mean at the threshold or
+  above for that many windows in a row latches STOP and switches every
+  output off; the servo frame carries event 0x80 and the channel stream's
+  op fields name the channel. A window without current samples starts the
+  count again; the rule ends with its stop and with the link.
 - The servo node takes a central's throttle: SRV_THR (0x20, 6 bytes: seq,
   THROTTLE 0 to 10000, the throttle outputs it drives). The node takes it
   only while ARMED with the throttle among its roles, only from a central
@@ -323,7 +337,29 @@ history is in git.
   stays inside the case: 70mm to P3, 130mm to H8
   (`parts/gm861s_lead.step`). docs/Building.md and the comment in
   `board_pins.h` say so.
-
+- The bench's one state across the local IOmcu and the servo node reads
+  the node's rail packet: the set point and board 4's STATE while the
+  packet is younger than 500ms. A run that switches the node's rail or a
+  port by its ARM is taken with a reported set point of 6000mV or less
+  that equals the run's; board 4's STATE turning FAULT while the node is
+  involved is an error.
+- A stall stop on the servo node (event 0x80) is its own error on the
+  panel with the alert `A SERVO ON THE NODE STALLED: SWITCHED TO SAFE, ALL
+  OUTPUTS OFF`, never excused as the panel's own STOP; a throttle that
+  aged out on the node (servo frame flag 0x0100) while the node is
+  involved is an error with the alert `THE NODE'S THROTTLE CAME OVER
+  150ms LATE: SWITCHED TO SAFE, ALL OUTPUTS OFF`. Both latch the panel's
+  STOP and switch every output off, once an episode.
+- `hardware/mechanical/models/parts/extra_2m.step`: the ESC's 3 motor
+  leads run straight forward from its front end through a printed TPU
+  (thermoplastic polyurethane) grommet in a hole of 30 in the firewall
+  below the thrust line (y 0, z -57), bend on R20 to 3 pairs of 6.5mm
+  bullets and to the motor's leads, which leave the stator's rear face
+  through a hole of 39 in the cross mount; 10 AWG (American wire gauge)
+  wire, 5.0 across. 652 solids instead of 633, 56.5MB; 6127g, CG 153.6
+  behind the wing root's leading edge instead of 155.9. New render
+  `renders/parts/extra_2m_wires.png`; the others redrawn where the wires
+  show.
 - The balance nodes (analogue and ADXL345) take a USB-C charge wire: the
   ESP32-C6-Zero's USB VBUS, on the USB side of its B5819WS diode, to the
   CD42's VIN, so a USB-C cable on the board charges the cell. CD42 OUT stays
@@ -380,6 +416,11 @@ history is in git.
 
 ### Fixed
 
+- The panel joins a subscribed page (SRV_PAGE, 0x55, 14 + 2n bytes) by
+  the register count in its byte 10. A page of 14 to 32 registers spans
+  2 notification events of 40 bytes and was passed on as its first 40
+  bytes; a count over 32, or one that names another length than the
+  notification carries, joins nothing.
 - The servo node's application image carries its role record (kind 0) at
   byte 288, as the display node's carries kind 4. The linker script places
   `.rodata_custom_desc` without KEEP, and the servo image takes no update

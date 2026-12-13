@@ -1,0 +1,75 @@
+/**
+ * @file node_srv_evq.h
+ * @brief The panel's operations on their way to the `srv` task's pump
+ *        (node_srv_link.c): node_srv_post_*() of node_srv.h queue them,
+ *        the pump takes them.  Internal to the servo role.
+ *
+ * A KEEPALIVE, an ARM, an ACCEPT, the card's hold and release, a SAFE and
+ * an ON wait in a queue of NODE_SRV_EVQ_LEN (16); one that finds it full
+ * is dropped and logged.  A STOP and the screen's OFF never wait in it:
+ * each is an atomic flag the next pump takes first, so a full queue never
+ * holds them back.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief The queue's length, operations. */
+#define NODE_SRV_EVQ_LEN 16u
+
+/** @brief An operation from the panel. */
+typedef struct {
+    uint8_t  kind;    /**< EV_* */
+    uint16_t value;   /**< the KEEPALIVE's STOP flag, the ARM's roles or the card's seq */
+    uint32_t ms;      /**< when it was posted */
+    uint8_t  addr[6]; /**< EV_ARM, EV_ACCEPT: the central's address */
+} srv_ev_t;
+
+/** @brief srv_ev_t's kinds. */
+enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_PW_ON, EV_ASK_HOLD,
+       EV_ASK_RELEASE, EV_PW_ON_BLE, EV_ACCEPT };
+
+/**
+ * @brief Create the queue; until then every post is dropped.
+ * @return true when it exists.
+ */
+bool node_srv_evq_init(void);
+
+/**
+ * @brief The next operation waiting.
+ * @param ev Receives it.
+ * @return false when none waits.
+ */
+bool node_srv_evq_take(srv_ev_t *ev);
+
+/**
+ * @brief Take the STOP flag.
+ * @return true when a STOP was posted since the last call.
+ */
+bool node_srv_evq_stop_take(void);
+
+/**
+ * @brief Take the screen's OFFs.
+ * @return NODE_SRV_PW_RAIL and port bits posted since the last call.
+ */
+unsigned node_srv_evq_off_take(void);
+
+/**
+ * @brief Whether RCNODE_OP_SRV_PWREP came on this link.
+ * @return true when RCNODE_T_SRV_PW goes with the servo frame.
+ */
+bool node_srv_evq_pwrep(void);
+
+/** @brief The link ended: the next central asks for RCNODE_T_SRV_PW again. */
+void node_srv_evq_pwrep_end(void);
+
+#ifdef __cplusplus
+}
+#endif

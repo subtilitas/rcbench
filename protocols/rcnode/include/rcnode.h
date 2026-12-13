@@ -431,7 +431,8 @@ typedef struct {
 #define RCNODE_OP_SRV_TUN   0x1Fu /**< 6 + 13n bytes, n 1 to 18: op, RCNODE_KA_* flags, the central's ms clock (16 bits), tag, n, n link frames; servo only: the page tunnel, also a KEEPALIVE (rcnode_tun.h); not an rcnode_ctl_t */
 #define RCNODE_OP_SRV_THR   0x20u /**< 6 bytes: op, seq, THROTTLE 0 to RCNODE_THR_MAX (16 bits), the channels it drives (16 bits, within RCNODE_SPT_PORTS, not 0); servo only: CONTROL THROTTLE, written while younger than 150ms (rcnode_sub.h) */
 #define RCNODE_OP_SRV_SUB   0x21u /**< 6 bytes: op, slot 0 to 3, page, offset, count 1 to 32, period in steps of 50ms (1 to 20; 0 ends the slot); servo only: RCNODE_T_SRV_PAGE on this link (rcnode_sub.h) */
-#define RCNODE_OP_SRV_ACCEPT 0x23u /**< 1 byte: servo only: the node's ACCEPT card; its 2s hold accepts the link and ends a latch, and arms nothing (0x22 is kept for SRV_STALL) */
+#define RCNODE_OP_SRV_STALL 0x22u /**< 6 bytes: op, the channels (16 bits, within RCNODE_SPT_PORTS; 0 ends the rule), the threshold in mA (16 bits, 1 to RCNODE_STALL_MA_MAX), the windows in a row (1 to RCNODE_STALL_WINS_MAX); servo only: the node's stall stop (rcnode_sub.h) */
+#define RCNODE_OP_SRV_ACCEPT 0x23u /**< 1 byte: servo only: the node's ACCEPT card; its 2s hold accepts the link and ends a latch, and arms nothing */
 #define RCNODE_OP_LENGTH 0x0Eu  /**< 3 bytes: op, the panel's LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only: the node shows the trailing edge's travel with it while linked, 0 gives it its own LENGTH back, and RCNODE_T_CONFIG carries LENGTH on this link from then on */
 /** @} */
 
@@ -584,6 +585,9 @@ typedef struct {
     uint8_t  sub_off;  /**< RCNODE_OP_SRV_SUB: the first register */
     uint8_t  sub_count; /**< RCNODE_OP_SRV_SUB: 1 to RCNODE_SUB_COUNT_MAX; offset + count RCNODE_SUB_COUNT_MAX at most */
     uint8_t  sub_period; /**< RCNODE_OP_SRV_SUB: steps of RCNODE_SUB_STEP_MS, 1 to RCNODE_SUB_PERIOD_MAX; 0 ends the slot */
+    uint16_t stall_mask; /**< RCNODE_OP_SRV_STALL: bit k channel k, within RCNODE_SPT_PORTS; 0 ends the rule */
+    uint16_t stall_ma;   /**< RCNODE_OP_SRV_STALL: the threshold, mA, 1 to RCNODE_STALL_MA_MAX */
+    uint8_t  stall_wins; /**< RCNODE_OP_SRV_STALL: windows in a row, 1 to RCNODE_STALL_WINS_MAX */
     uint16_t len_mm;  /**< RCNODE_OP_LENGTH and RCNODE_OP_OWNLEN: LENGTH, mm (rcnode_len_ok()) */
     uint8_t  axis;    /**< RCNODE_OP_AXIS: RCNODE_AXIS_* */
     uint8_t  arc_deg; /**< RCNODE_OP_ARC: ARC SCALE, ° (rcnode_arc_ok()) */
@@ -831,6 +835,7 @@ typedef struct {
 #define RCNODE_SEV_ARM_FAILED 0x10u  /**< a switch to ARMED given up or refused */
 #define RCNODE_SEV_ARMED      0x20u  /**< the IOmcu took the arming frame */
 #define RCNODE_SEV_ASK_END    0x40u  /**< an ARM's card on the node closed without the hold */
+#define RCNODE_SEV_STALL      0x80u  /**< a stall stop taken (RCNODE_OP_SRV_STALL): STOP latched, every output off; the channel in RCNODE_T_SRV_WIN's op fields */
 /** @} */
 
 /**

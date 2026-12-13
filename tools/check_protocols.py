@@ -672,8 +672,8 @@ ASSERTED = {
             "RCNODE_TUN_MAX <= BLEU_WRITE_EXT_MAX",
             "SRV_TUN_ANSWER_MS == RCNODE_TUN_ANSWER_MS",
         ),
-        # The bench's one state reads the servo node's frame events and
-        # ports as they are.
+        # The bench's one state reads the servo node's frame events, ports
+        # and rail packet STATE as they are.
         "shared/ui/srv_pair.c": (
             "PAIR_EV_STOP == RCNODE_SEV_STOP"
             " && PAIR_EV_KA_LOST == RCNODE_SEV_KA_LOST"
@@ -681,8 +681,10 @@ ASSERTED = {
             " && PAIR_EV_IOMCU_LOST == RCNODE_SEV_IOMCU_LOST"
             " && PAIR_EV_ARM_FAILED == RCNODE_SEV_ARM_FAILED"
             " && PAIR_EV_ARMED == RCNODE_SEV_ARMED"
-            " && PAIR_EV_ASK_END == RCNODE_SEV_ASK_END",
+            " && PAIR_EV_ASK_END == RCNODE_SEV_ASK_END"
+            " && PAIR_EV_STALL == RCNODE_SEV_STALL",
             "PAIR_PW_PORTS == RCNODE_SPT_PORTS",
+            "PAIR_PW_STATE_NONE == RCNODE_SPS_NONE",
         ),
         # The servo node's channel stream and writes: its channels are the
         # node's outputs and PASS's, its sources PASS SOURCE's, SETMV's
@@ -737,6 +739,8 @@ ASSERTED = {
             "((NODE_SRV_EV_STOP | NODE_SRV_EV_KA_LOST | NODE_SRV_EV_BLE_LOST"
             " | NODE_SRV_EV_IOMCU_LOST | NODE_SRV_EV_ARM_FAILED"
             " | NODE_SRV_EV_ARMED) & RCNODE_SEV_ASK_END) == 0",
+            "NODE_SRV_EV_STALL == RCNODE_SEV_STALL"
+            " && (NODE_SRV_EV_STALL & RCNODE_SEV_ASK_END) == 0",
             # The rail packet: SRV_POWER's targets, the switch's ends and
             # the policy's reasons, and board 4's last STATE.
             "NODE_SRV_PW_RAIL == RCNODE_SPT_RAIL"

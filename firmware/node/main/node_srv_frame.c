@@ -26,6 +26,9 @@ _Static_assert(((NODE_SRV_EV_STOP | NODE_SRV_EV_KA_LOST | NODE_SRV_EV_BLE_LOST
                  | NODE_SRV_EV_IOMCU_LOST | NODE_SRV_EV_ARM_FAILED
                  | NODE_SRV_EV_ARMED) & RCNODE_SEV_ASK_END) == 0,
                "the card's event is none of the policy's");
+_Static_assert(NODE_SRV_EV_STALL == RCNODE_SEV_STALL
+               && (NODE_SRV_EV_STALL & RCNODE_SEV_ASK_END) == 0,
+               "the stall stop's event is the frame's");
 
 _Static_assert(NODE_SRV_PW_RAIL == RCNODE_SPT_RAIL
                && LINK_PW_PORT_ALL == RCNODE_SPT_PORTS,
@@ -111,6 +114,12 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
             return false;
         }
         sink->sub(c);
+        return true;
+    case RCNODE_OP_SRV_STALL:
+        if (sink->stall == NULL) {
+            return false;
+        }
+        sink->stall(c);
         return true;
     case RCNODE_OP_SRV_WINREP:
     case RCNODE_OP_SRV_SETMV:

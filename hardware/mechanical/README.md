@@ -80,6 +80,34 @@ bounding box, x by y by z.
 | `rcbench_case.step` | bench enclosure, the owner's Onshape export: assembly `rcbench_case` of 4 solids in 2 levels, 989610 bytes; each solid is valid by OpenCASCADE's check | 172.0 x 109.8 x 37.0 |
 | `rcbench_case_body.step`, `rcbench_case_body.stl` | bench enclosure body without the XT60 connector and its 2 contacts, from `rcbench_case.step`, with the GM861S scanner's mount in the e-stop wall (a teardrop hole 19.2 across, its window 1.2 behind the wall's outer face, and 2 snap clips on the floor; prints without support): one valid solid of 121.31cm3 in the export's frame. The STEP is plain AP214 with no assembly levels and the export's grey (sRGB 165, 165, 165), 2219392 bytes, and opens in Fusion 360 and other CAD. The STL is binary for printing, 405054 triangles, 20.3MB, meshed with a chordal deviation of 0.005mm and an angular deflection of 0.1rad (absolute) | 171.3 x 109.2 x 36.8 |
 
+### The bench enclosure's display
+
+The display window of `rcbench_case` is centered on the display board's
+screw holes. The glass of the Waveshare ESP32-P4 7B sits about 0.5mm off
+center to those holes: in CAD it overlaps the case by 0.505mm at the top
+and leaves 0.495mm at the bottom. The case is drawn for that and holds the
+display snugly, without play.
+
+1. Cut off the switch on the display board, best with a sharp side cutter.
+2. Put the side with the ribbon cables into the recess in the rim first.
+3. Press the display in past the switch's place, then press in the rest.
+
+The owner's print of the case front, from his Bambu Studio 2.8 project
+(profile "0.08mm High Quality @BBL A1M", base down; sanded and painted for
+a smooth finish):
+
+| Setting | Value |
+| --- | --- |
+| Printer, plate | Bambu Lab A1 mini, 0.4mm nozzle; Textured PEI Plate |
+| Filament | PETG |
+| Layers | 0.08mm, first layer 0.2mm; line width 0.42mm |
+| Walls | 3, classic generator, inner wall before outer wall, seam aligned |
+| Top and bottom | 9 top layers (0.8mm or more), 7 bottom layers, monotonic |
+| Infill | 15%, gyroid |
+| Support | normal (auto), from 15°, everywhere; Z gap 0.08mm top and bottom, XY gap 0.35mm; 2 interface layers top and bottom at 0.5mm spacing, base spacing 2.5mm |
+| Adhesion | brim, outer only, 5mm; no raft |
+| Compensation | elephant foot, XY contour and XY hole 0; no ironing |
+
 ## Parts and assemblies (`models/parts/`)
 
 | Files | Content | Box, mm |
@@ -92,7 +120,7 @@ bounding box, x by y by z.
 | `estop_m16_button.step` | M16 emergency stop button: button without nut and shim | 24.9 x 24.9 x 50.1 |
 | `estop_m16_nut.step` | M16 emergency stop button, nut: hex nut, 19.0mm across flats, 3.0mm | 19.0 x 21.9 x 3.0 |
 | `estop_m16_shim.step` | M16 emergency stop button, shim: square anti-rotation shim, 20.4mm side, bore 16.2mm, 0.8mm, tab 1.4mm tall | 20.4 x 20.4 x 2.2 |
-| `extra_2m.step` | aerobatic model aircraft of the Extra 300 type, 2000mm span, 1981mm long, at neutral: airframe with hinged ailerons, split elevators and rudder, horn balances, a removable canopy hatch (dowels at the front, spring latch at the rear) and a cowl on 3 M3 screws, 5 KST A20-4515 servos with arms, 4 titanium pushrods and 2 rudder cables with ball links, horns, 12S motor, ESC and 2 packs, the propeller of `propeller_21x10e.step` seated on the spinner backplate with an M10 nut and washer on the prop adapter's shaft, gear, wheel pants, tail wheel; no maker's marks on the airframe; 633 solids, 56.3MB | 1981.0 x 2000.0 x 754.5 |
+| `extra_2m.step` | aerobatic model aircraft of the Extra 300 type, 2000mm span, 1981mm long, at neutral: airframe with hinged ailerons, split elevators and rudder, horn balances, a removable canopy hatch (dowels at the front, spring latch at the rear) and a cowl on 3 M3 screws, 5 KST A20-4515 servos with arms, 4 titanium pushrods and 2 rudder cables with ball links, horns, 12S motor, ESC with its 3 motor leads through a grommet in the firewall below the thrust line and 3 pairs of 6.5mm bullets, 2 packs, the propeller of `propeller_21x10e.step` seated on the spinner backplate with an M10 nut and washer on the prop adapter's shaft, gear, wheel pants, tail wheel; no maker's marks on the airframe; 652 solids, 56.5MB | 1981.0 x 2000.0 x 754.5 |
 | `flap_drive_assembly.step` | KST X10 flap drive with wing: the two files above and the servo in its place; 55 solids, 4.0MB | 230.0 x 88.0 x 56.4 |
 | `flap_drive_wing.step` | wing section for the flap drive: wing shell, flap shell, cover of the servo's opening, spar web, rear web, the flap's nose wall, fairing over the rod's slot; 7 solids | 230.0 x 88.0 x 56.4 |
 | `flycolor_flydragon_lite_40a.step` | Flycolor FlyDragon Lite 40A ESC | 263.0 x 26.9 x 15.5 |
