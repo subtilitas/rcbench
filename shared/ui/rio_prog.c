@@ -120,9 +120,13 @@ bool rio_prog_held(const rio_prog_t *p)
  *        other programmer's hold left out.
  * @param r  The context.
  * @param in What the other tasks say.
+ * @param in_session A step of the session that holds the port: the
+ *        snapshot it paused counts at any age (rio_hold()), as long as
+ *        one completed and read the PROG page.
  * @return rio_prog_why_t.
  */
-static uint8_t why_node(const rio_t *r, const rio_prog_in_t *in)
+static uint8_t why_node(const rio_t *r, const rio_prog_in_t *in,
+                        bool in_session)
 {
     if (in->k < 1u || in->k > PORT_REF_NODE_PORTS) {
         return RIO_PROG_NO_TARGET;
@@ -130,7 +134,9 @@ static uint8_t why_node(const rio_t *r, const rio_prog_in_t *in)
     if (!r->up) {
         return RIO_PROG_NO_TUNNEL;
     }
-    if (!rio_snap_fresh(&r->snap, in->now) || !r->snap.have_prog) {
+    const bool fresh = in_session ? r->snap.complete
+                                  : rio_snap_fresh(&r->snap, in->now);
+    if (!fresh || !r->snap.have_prog) {
         return RIO_PROG_NO_SNAP;
     }
     if (in->board != (uint8_t)OUTBIND_BOARD_RSN9) {
@@ -161,7 +167,7 @@ uint8_t rio_prog_why(const rio_prog_t *p, const rio_t *r,
     if (p == NULL || r == NULL || in == NULL) {
         return RIO_PROG_NO_TARGET;
     }
-    const uint8_t why = why_node(r, in);
+    const uint8_t why = why_node(r, in, false);
     if (why == RIO_PROG_OK && (kst_held(p) || hitec_held(p))) {
         return RIO_PROG_OTHER_HELD;
     }
@@ -201,7 +207,7 @@ void rio_prog_kst_cmd(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
      * session's hold not counted against it. */
     const bool own = c->req.op == LINK_KST_OP_REBOOT && kst_held(p)
                      && !hitec_held(p);
-    const uint8_t why = own ? why_node(r, in) : rio_prog_why(p, r, in);
+    const uint8_t why = own ? why_node(r, in, true) : rio_prog_why(p, r, in);
     if (takes && why != RIO_PROG_OK) {
         a = KST_LINK_START_BUSY;
     } else if (c->req.port != target_port(r, in)) {

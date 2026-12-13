@@ -658,6 +658,30 @@ TEST_CASE(reboot_finishes_the_held_session)
     CHECK_EQ(start(LINK_KST_OP_ENTER, 0u, 5u), KST_LINK_START_BUSY);
 }
 
+/* A session longer than RIO_SNAP_STALE_MS: the snapshot it paused ages
+ * past 2500ms: a new start is refused at 2499ms by the session's hold and
+ * from 2500ms on as NO_SNAP; the session's own REBOOT 20s on goes. */
+TEST_CASE(reboot_in_a_long_session_takes_the_paused_snapshot)
+{
+    entered();
+    const uint32_t at = g_r.snap.at_ms;
+    g_in.now = at + RIO_SNAP_STALE_MS - 1u;
+    CHECK_EQ(rio_prog_why(&g_rp, &g_r, &g_in), RIO_PROG_OTHER_HELD);
+    CHECK_EQ(start(LINK_KST_OP_ENTER, 0u, 3u), KST_LINK_START_BUSY);
+    g_in.now = at + RIO_SNAP_STALE_MS;
+    CHECK_EQ(rio_prog_why(&g_rp, &g_r, &g_in), RIO_PROG_NO_SNAP);
+    CHECK_EQ(start(LINK_KST_OP_ENTER, 0u, 4u), KST_LINK_START_BUSY);
+    while ((uint32_t)(g_ms - at) < 20000u) {
+        rig_pass();
+    }
+    CHECK(rio_prog_held(&g_rp));
+    CHECK_EQ(g_r.snap.at_ms, at);
+    g_in.now = g_ms;
+    CHECK_EQ(rio_prog_why(&g_rp, &g_r, &g_in), RIO_PROG_NO_SNAP);
+    CHECK_EQ(start(LINK_KST_OP_REBOOT, 0u, 5u), KST_LINK_START_OK);
+    CHECK_EQ(outcome().kind, KST_LINK_OUT_DONE);
+}
+
 /* NULL everywhere does nothing. */
 TEST_CASE(null_arguments)
 {
@@ -695,6 +719,7 @@ int main(void)
     RUN(a_node_session_holds_the_update_exclusion_throughout);
     RUN(a_start_refused_by_the_caller_is_busy);
     RUN(reboot_finishes_the_held_session);
+    RUN(reboot_in_a_long_session_takes_the_paused_snapshot);
     RUN(null_arguments);
     return test_summary("rio_prog");
 }
