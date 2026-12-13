@@ -26,6 +26,7 @@
  * | the ARM card: a press that ends before 2s | the card closes (NSS_ACT_ASK_CANCEL) |
  * | the overview: a tap on the band left of the link dot | the BOND screen (NSS_ACT_BOND_OPEN) |
  * | the BOND screen: its buttons (node_srv_bscr.h) | nbs_act() |
+ * | the BOND screen: the press on `ALL OFF` (the rail or a port on), in every pairing state | the rail and every port off, at once (NSS_ACT_ALL_OFF) |
  * | the ARM card: the press on RAIL OFF | RAIL 0, at once; the card stays |
  *
  * What a hold does is decided where its press started (nss_hold_on()): a
@@ -91,6 +92,7 @@ typedef enum {
     NSS_ACT_BOND_APP,     /**< the APP MODE switch's 2s hold */
     NSS_ACT_BOND_SAME,    /**< SAME NUMBER's 2s hold */
     NSS_ACT_BOND_NO,      /**< NO, on the press */
+    NSS_ACT_ALL_OFF,      /**< the BOND screen's ALL OFF, on the press: the rail and every port off */
 } nss_act_t;
 
 /**

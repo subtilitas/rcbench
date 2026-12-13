@@ -25,6 +25,23 @@
 #define LABEL_X   10  /**< a label's left edge, px */
 #define VALUE_X  120  /**< a value's left edge, px */
 
+gfx_rect_t nbs_off_rect(const nss_model_t *m)
+{
+    return m->rail_asked || m->ports_on ? gfx_rect_make(214, 26, 100, 40)
+                                        : gfx_rect_make(0, 0, 0, 0);
+}
+
+/**
+ * @brief Whether a point is on ALL OFF.
+ * @param m The model.  @param x Screen px.  @param y Screen px.
+ * @return true on it.
+ */
+static bool on_off(const nss_model_t *m, int x, int y)
+{
+    const gfx_rect_t r = nbs_off_rect(m);
+    return r.w > 0 && nss_in_zone(r, x, y);
+}
+
 bool nbs_comparing(const nss_model_t *m)
 {
     return m->bond.st == NBD_P_COMPARE;
@@ -68,6 +85,9 @@ static int hit(const nss_model_t *m, int x, int y)
 
 uint8_t nbs_hold_on(const nss_model_t *m, int x, int y)
 {
+    if (on_off(m, x, y)) {
+        return NSS_HOLD_NONE;   /* ALL OFF acts on the press */
+    }
     const int b = hit(m, x, y);
     if (nbs_comparing(m)) {
         return b == NBS_B_PAIR ? (uint8_t)NSS_HOLD_B_SAME : (uint8_t)NSS_HOLD_NONE;
@@ -86,6 +106,10 @@ uint8_t nbs_hold_on(const nss_model_t *m, int x, int y)
 nss_act_t nbs_act(const nss_model_t *m, nss_ev_t ev, int x, int y)
 {
     const bool busy = nbs_comparing(m) || m->bond.st == NBD_P_WAIT;
+    if (ev == NSS_EV_PRESS && on_off(m, x, y)) {
+        /* In every pairing state, as the overview's RAIL OFF. */
+        return NSS_ACT_ALL_OFF;
+    }
     if (ev == NSS_EV_PRESS) {
         /* NO refuses on the press, as an OFF does. */
         return nbs_comparing(m) && hit(m, x, y) == NBS_B_FORGET ? NSS_ACT_BOND_NO
@@ -140,6 +164,8 @@ uint32_t nbs_sum(const nss_model_t *m)
     h = fnv(h, &m->bond.bonds, 1u);
     h = fnv(h, &m->bond.link, 1u);
     h = fnv(h, &m->bond.app_mode, sizeof m->bond.app_mode);
+    h = fnv(h, &m->rail_asked, sizeof m->rail_asked);
+    h = fnv(h, &m->ports_on, sizeof m->ports_on);
     const uint16_t pm = m->hold_on >= NSS_HOLD_B_PAIR ? m->hold_pm : 0u;
     h = fnv(h, &m->hold_on, 1u);
     return fnv(h, &pm, sizeof pm);
@@ -255,6 +281,13 @@ void nbs_draw(gfx_canvas_t *c, const nss_model_t *m)
         nss_text(m->bond.app_mode ? NSS_T_B_APP_ON : NSS_T_B_APP_OFF, L),
         m->bond.app_mode ? C_AMBER : C_TEXT);
     state_area(c, m);
+    const gfx_rect_t off = nbs_off_rect(m);
+    if (off.w > 0) {
+        gfx_fill_round_rect(c, off.x, off.y, off.w, off.h, 4, C_RED);
+        gfx_text_in(c, gfx_rect_make(off.x + 2, off.y, off.w - 4, off.h),
+                    nss_text(NSS_T_B_ALL_OFF, L), &gfx_font_8x16, C_TEXT, 1,
+                    GFX_ALIGN_CENTER);
+    }
     const char *hold = nss_text(NSS_T_B_HOLD, L);
     if (nbs_comparing(m)) {
         button(c, nbs_btn_rect(m, NBS_B_PAIR), nss_text(NSS_T_B_SAME, L), hold,

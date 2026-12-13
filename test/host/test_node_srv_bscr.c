@@ -5,7 +5,8 @@
  * The failures this is about: a pairing window, a deletion of every bond
  * or an APP MODE switch on a tap in place of the 2s hold; NO that waits for
  * the release; the comparison left by a tap on the title; an unbonded
- * central's link or ARM card that reads like the panel's.
+ * central's link or ARM card that reads like the panel's; a BOND screen
+ * that hides the local OFF while the rail or a port is on.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -108,6 +109,38 @@ TEST_CASE(the_title_opens_and_closes_the_screen)
     CHECK_EQ(nss_hold_on(&m, 40, 100), NSS_HOLD_ASK);
 }
 
+/* The rail or a port on: ALL OFF on the press in every pairing state,
+ * the comparison and its wait included, and never a hold. */
+TEST_CASE(all_off_acts_on_the_press_in_every_pairing_state)
+{
+    static const uint8_t k_st[] = { NBD_P_CLOSED, NBD_P_OPEN, NBD_P_WAIT, NBD_P_COMPARE,
+                                    NBD_P_PAIRED, NBD_P_FAILED, NBD_P_FULL };
+    for (int on = 0; on < 2; ++on) {
+        for (size_t i = 0; i < sizeof k_st; ++i) {
+            nss_model_t m = bond_model();
+            m.bond.st = k_st[i];
+            m.rail_asked = on == 0;
+            m.ports_on = on == 1;
+            const gfx_rect_t r = nbs_off_rect(&m);
+            CHECK(r.w > 0);
+            int x, y, k = -1;
+            mid(r, &x, &y);
+            CHECK_EQ(nss_hold_on(&m, x, y), NSS_HOLD_NONE);
+            CHECK_EQ(nss_act(&m, NSS_EV_PRESS, x, y, &k), NSS_ACT_ALL_OFF);
+            /* Clear of the buttons and the state's text. */
+            for (int b = 0; b < NBS_B_COUNT; ++b) {
+                const gfx_rect_t br = nbs_btn_rect(&m, b);
+                CHECK(br.w == 0 || br.y >= r.y + r.h + 2 * NSS_ZONE_PAD);
+            }
+        }
+    }
+    /* Nothing on: no box, and the press there does nothing. */
+    nss_model_t m = bond_model();
+    CHECK_EQ(nbs_off_rect(&m).w, 0);
+    int k = -1;
+    CHECK_EQ(nss_act(&m, NSS_EV_PRESS, 264, 46, &k), NSS_ACT_NONE);
+}
+
 /** @brief A frame to draw into. */
 static gfx_color_t s_fb[NSS_W * NSS_H];
 
@@ -175,6 +208,17 @@ TEST_CASE(every_state_draws_and_a_change_redraws)
     CHECK(count_in(&m, gfx_rect_make(0, 22, NSS_W, 80), text) > 0u);
 }
 
+TEST_CASE(all_off_draws_while_the_rail_is_on)
+{
+    nss_model_t m = bond_model();
+    m.bond.st = NBD_P_COMPARE;
+    const gfx_rect_t r = gfx_rect_make(214, 26, 100, 40);
+    const gfx_color_t red = GFX_RGB(255, 45, 85);
+    const unsigned off = count_in(&m, r, red);
+    m.rail_asked = true;
+    CHECK(count_in(&m, r, red) > off);
+}
+
 TEST_CASE(the_band_names_a_link_without_a_bond_in_amber)
 {
     nss_model_t m;
@@ -215,7 +259,9 @@ int main(void)
     RUN(each_button_is_a_2s_hold_and_a_tap_does_nothing);
     RUN(the_comparison_has_same_number_held_and_no_on_the_press);
     RUN(the_title_opens_and_closes_the_screen);
+    RUN(all_off_acts_on_the_press_in_every_pairing_state);
     RUN(every_state_draws_and_a_change_redraws);
+    RUN(all_off_draws_while_the_rail_is_on);
     RUN(the_band_names_a_link_without_a_bond_in_amber);
     RUN(the_arm_card_names_an_unbonded_central_in_amber);
     return test_summary("node_srv_bscr");

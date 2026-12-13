@@ -237,6 +237,8 @@ typedef struct {
     uint8_t    ask_addr[6]; /**< the asking central, least significant byte first */
     uint8_t    ask_left_s; /**< its seconds left */
     bool       ask_bonded; /**< the asking central's link is a bond */
+    bool       ports_on;   /**< POWER's PORT_ON has a port on: the BOND screen's
+                                ALL OFF shows (with rail_asked) */
     bool       bond_scr;   /**< the BOND screen shows (node_srv_bscr.h) */
     node_bond_view_t bond; /**< the bond as the BOND screen and the band show it */
 } nss_model_t;
@@ -495,6 +497,7 @@ typedef enum {
     NSS_T_B_FAILED,     /**< PAIRING FAILED */
     NSS_T_B_FULL,       /**< BONDS FULL: FORGET ALL FIRST */
     NSS_T_B_BACK,       /**< TAP THE TITLE: BACK */
+    NSS_T_B_ALL_OFF,    /**< ALL OFF: the BOND screen's rail and ports off */
     NSS_T_COUNT,        /**< the count */
 } nss_text_t;
 

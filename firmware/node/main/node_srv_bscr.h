@@ -12,6 +12,7 @@
  * | --- | --- | --- |
  * | rows | x 10, y 30, 52, 74 | `PANEL BONDS` n of 3, `THIS LINK` BONDED / UNBONDED / NONE, `APP MODE` ON / OFF and what it lets an app do |
  * | state | y 100 to 186 | the window's text and seconds, the number to compare (20x36 font), the wait, PAIRED, PAIRING FAILED or BONDS FULL |
+ * | ALL OFF | 214, 26, 100 x 40 | while the rail or a port is on (rail_asked, ports_on), in every pairing state: the press switches the rail and every port off |
  * | buttons | y 194, 40 high | PAIR, FORGET ALL, APP MODE OFF/ON, each 100 wide, each a 2s hold; in the comparison SAME NUMBER (200 wide, 2s hold) and NO (100 wide, on the press) |
  *
  * SPDX-License-Identifier: MIT
@@ -43,6 +44,13 @@ typedef enum {
     NBS_B_APP,        /**< APP MODE; none in the comparison */
     NBS_B_COUNT,      /**< the count */
 } nbs_btn_t;
+
+/**
+ * @brief ALL OFF's box, while the rail or a port is on.
+ * @param m The model.
+ * @return The box; empty while nothing is on.
+ */
+gfx_rect_t nbs_off_rect(const nss_model_t *m);
 
 /**
  * @brief Whether the comparison's buttons show: COMPARE.

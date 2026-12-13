@@ -128,7 +128,8 @@ SCENES = {
     "srv-bond": "the BOND screen: the panel bonded, 1.2s into PAIR's hold",
     "srv-bond-open": ("the pairing window with 21s left, an app linked "
                       "without a bond, APP MODE off"),
-    "srv-bond-cmp": "the comparison: 123 456, 24s left, 1.2s into SAME NUMBER",
+    "srv-bond-cmp": ("the comparison: 123 456, 24s left, 1.2s into "
+                     "SAME NUMBER, the rail on: ALL OFF"),
 }
 
 LANGS = {"en": ".", "de": "de"}

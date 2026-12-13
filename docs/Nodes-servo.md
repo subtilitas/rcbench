@@ -907,6 +907,10 @@ Pairing, once per panel and node:
    press.
 4. The node shows `PAIRED`, the panel `BONDED`.
 
+While the rail or a port is on, the BOND screen shows `ALL OFF` at the
+top right in every pairing state, the comparison and its wait included. A
+press on it switches the rail and every port off at once, without a hold.
+
 ![The BOND screen: the panel bonded, PAIR 1.2s into its hold](img/node-srv-bond.png)
 
 ![The pairing window with 21s left, an app linked without a bond](img/node-srv-bond-open.png)

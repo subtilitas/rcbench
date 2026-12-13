@@ -484,8 +484,10 @@ static int srv_scene(const char *scene, uint8_t lang)
         m.bond.link = NODE_BOND_LINK_BONDED;
     } else if (strcmp(scene, "srv-bond") == 0) {
         /* The BOND screen: the panel bonded, APP MODE on, 1.2s into
-         * PAIR's hold. */
+         * PAIR's hold; nothing on. */
         m.bond_scr = true;
+        v.power[LINK_PW_RAIL] = 0u;
+        v.power[LINK_PW_PORT_ON] = 0u;
         m.bond.bonds = 1u;
         m.bond.link = NODE_BOND_LINK_BONDED;
         m.bond.app_mode = true;
@@ -493,14 +495,18 @@ static int srv_scene(const char *scene, uint8_t lang)
         m.hold_pm = 600u;
     } else if (strcmp(scene, "srv-bond-open") == 0) {
         /* The window open with 21s left, an app linked without a bond,
-         * APP MODE off. */
+         * APP MODE off, nothing on. */
         m.bond_scr = true;
+        v.power[LINK_PW_RAIL] = 0u;
+        v.power[LINK_PW_PORT_ON] = 0u;
         m.bond.st = NBD_P_OPEN;
         m.bond.secs = 21u;
         m.bond.link = NODE_BOND_LINK_OPEN;
     } else if (strcmp(scene, "srv-bond-cmp") == 0) {
-        /* The comparison: 123 456, 24s left, 1.2s into SAME NUMBER. */
+        /* The comparison: 123 456, 24s left, 1.2s into SAME NUMBER, the
+         * rail on: ALL OFF. */
         m.bond_scr = true;
+        v.power[LINK_PW_RAIL] = 1u;
         m.bond.st = NBD_P_COMPARE;
         m.bond.num = 123456u;
         m.bond.secs = 24u;

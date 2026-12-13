@@ -234,6 +234,10 @@ static bool bond_act(nss_act_t a, uint32_t now)
         ESP_LOGI(TAG, "press: NO");
         node_srv_bsec_refuse(now);
         return true;
+    case NSS_ACT_ALL_OFF:
+        ESP_LOGI(TAG, "press: ALL OFF on the BOND screen");
+        node_srv_post_power(false, (uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+        return true;
     default:
         return false;
     }

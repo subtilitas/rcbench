@@ -20,7 +20,10 @@ history is in git.
   default, lets the phone app arm with the node's card and switch the rail
   and ports without a bond. The node's band reads `BONDED` or `APP LINK`,
   its ARM card `BONDED PANEL` or `UNBONDED CENTRAL`. The panel refuses ARM
-  NODE and every run on the node's outputs until the link is bonded. Panel
+  NODE and every run on the node's outputs until the link is bonded, and
+  asks the automatic ACCEPT of a screen that needs the tunnel once the
+  bond stands. While the rail or a port is on, the BOND screen shows ALL
+  OFF in every pairing state; it acts on the press. Panel
   and node need this release both: a node of it refuses an older panel's
   servo commands, sources and tunnel writes.
 - `docs/RemoteServo.md` and `docs/RemoteServo-de.md`: the servo node in

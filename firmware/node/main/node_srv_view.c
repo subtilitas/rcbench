@@ -100,6 +100,7 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_B_FAILED]    = { "PAIRING FAILED", "KOPPELN FEHLGESCHLAGEN" },
     [NSS_T_B_FULL]      = { "BONDS FULL: FORGET ALL FIRST", "BONDS VOLL: ERST ALLE LÖSCHEN" },
     [NSS_T_B_BACK]      = { "TAP THE TITLE: BACK", "TITEL TIPPEN: ZURÜCK" },
+    [NSS_T_B_ALL_OFF]   = { "ALL OFF", "ALLES AUS" },
 };
 
 const char *nss_text(int id, uint8_t lang)
@@ -353,6 +354,7 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->ask_accept = v->ask.accept;
     memcpy(m->ask_addr, v->ask.addr, sizeof m->ask_addr);
     m->ask_left_s = v->ask_left_s;
+    m->ports_on = (v->power[LINK_PW_PORT_ON] & LINK_PW_PORT_ALL) != 0u;
     m->data = v->pol.iomcu_lost ? NSS_DATA_LOST
               : !v->linked || (v->read_rows & v->need_rows) != v->need_rows ? NSS_DATA_WAIT
                                                                            : NSS_DATA_OK;

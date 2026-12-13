@@ -966,6 +966,11 @@ Koppeln, einmal je Panel und Modul:
    Drücken ab.
 4. Das Modul zeigt `GEKOPPELT`, das Panel `BONDED`.
 
+Solange die Schiene oder ein Port an ist, zeigt der BOND-Bildschirm oben
+rechts `ALLES AUS`, in jedem Kopplungszustand, auch beim Vergleich und
+beim Warten. Ein Druck darauf schaltet die Schiene und jeden Port sofort
+aus, ohne Halten.
+
 ![Der BOND-Bildschirm: das Panel gebunden, KOPPELN 1,2s gehalten](img/de/node-srv-bond.png)
 
 ![Das Koppelfenster mit 21s Rest, eine App ohne Bond verbunden](img/de/node-srv-bond-open.png)
