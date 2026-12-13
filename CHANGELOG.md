@@ -23,6 +23,8 @@ history is in git.
   while it runs. A STOP, an error, the link's end, a port not off in
   1000ms, a step over 30s and a second node port on beside the one read
   end it with all 9 node ports off. The tab row holds 7 tabs of 140px.
+- `docs/Nodes-angle.md` and `docs/Nodes-angle-de.md`: section "The calibration plates" with the sizes, STEP and STL links and renders of `lcd185_cal_plate` and `c6lcd147_cal_plate`; `docs/Nodes-round.md` and `docs/Nodes-c6147.md` link the plates' files, and `docs/Nodes-round-de.md` and `docs/Nodes-c6147-de.md` describe them as the English pages do.
+
 - `hardware/mechanical/models/casing/rpn_case_back.step`, `.stl`,
   `rpn_case_frame.step`, `.stl` and `rpn_case_bezel.step`, `.stl` with
   their renders: a printed case of 3 parts for the rpn power meter, its
@@ -435,6 +437,7 @@ history is in git.
 
 ### Changed
 
+- CI: the job `Frame cost of every screen` may run 40min. It took 15min to 20min on 2026-12-13 and was cancelled at a 20min limit.
 - The bench's one state across the local IOmcu and the servo node reads
   the node's rail packet: the set point and board 4's STATE while the
   packet is younger than 500ms. A run that switches the node's rail or a
