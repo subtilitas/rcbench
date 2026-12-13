@@ -158,6 +158,7 @@ TEST_CASE(every_screenshot_view_draws_and_paints_the_panel)
         "snode-channel", "snode-fault", "snode-graph", "snode-graph-pulse",
         "snode-graph-volt", "snode-log", "snode-log-ended", "snode-test",
         "snode-test-list", "snode-test-run", "snode-test-done", "snode-test-steps",
+        "snode-bus", "snode-bus-ask",
     };
     uint64_t sums[sizeof(k_views) / sizeof(k_views[0])];
     for (size_t i = 0; i < sizeof(k_views) / sizeof(k_views[0]); ++i) {

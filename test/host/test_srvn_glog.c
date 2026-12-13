@@ -148,7 +148,7 @@ TEST_CASE(graph_and_log_are_tabs_four_and_five)
     srv_view_t v;
     node(&v);
     open(&v);
-    CHECK_EQ(SRVN_TABS, 6);   /* TEST is the sixth */
+    CHECK_EQ(SRVN_TABS, 7);   /* TEST is the sixth, BUS the seventh */
     tap_part(SRVN_P_TAB, SRVN_TAB_GRAPH);
     CHECK_EQ(srvn_screen_tab(), SRVN_TAB_GRAPH);
     tap_part(SRVN_P_TAB, SRVN_TAB_LOG);

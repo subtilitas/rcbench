@@ -16,6 +16,23 @@ history is in git.
   arms nothing. The node's rail packets (SRV_PWREP) are asked as well
   while a screen needs the tunnel or SERVO's target is a node port, not
   only with SERVO NODE open.
+- SERVO NODE's BUS tab shows what each of the node's 9 wires carries
+  (SERVO PWM with its rate and range or the input it passes, a throttle,
+  a programming port, the programmer whose session holds it), the
+  session's state and the port's power. Its foot row opens KST, HITEC,
+  ESC WIRE or YGE on the selected port. `HOLD 2s: READ ALL 9` reads the
+  servo on each port through the KST and HITEC D sessions, one port on at
+  a time: it skips a port with a BEC, an unknown BEC state, a throttle, no
+  switch or no programming port and says so; with a node port on it asks
+  first (`READ ALL 9 AT 5.00V SWITCHES S3 OFF`). Each CONNECT reads the
+  Programming voltage (6.00V at most) and current again; KST and HITEC D
+  take the same values. LEAVE acts on the press and ends it, as do RAIL
+  OFF, ALL PORTS OFF and a port's OFF on any tab; TEST's START is refused
+  while it runs. A STOP, an error, the link's end, a port not off in
+  1000ms, a step over 30s and a second node port on beside the one read
+  end it with all 9 node ports off. The tab row holds 7 tabs of 140px.
+- `docs/Nodes-angle.md` and `docs/Nodes-angle-de.md`: section "The calibration plates" with the sizes, STEP and STL links and renders of `lcd185_cal_plate` and `c6lcd147_cal_plate`; `docs/Nodes-round.md` and `docs/Nodes-c6147.md` link the plates' files, and `docs/Nodes-round-de.md` and `docs/Nodes-c6147-de.md` describe them as the English pages do.
+
 - `hardware/mechanical/models/casing/rpn_case_back.step`, `.stl`,
   `rpn_case_frame.step`, `.stl` and `rpn_case_bezel.step`, `.stl` with
   their renders: a printed case of 3 parts for the rpn power meter, its

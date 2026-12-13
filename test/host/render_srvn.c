@@ -25,6 +25,7 @@
  *   USER/LOGS.
  * - servo-hub-node: the SERVO hub with the node bound and linked.
  * - snode-test*: TEST, posed by render_srvn_test.c.
+ * - snode-bus*: BUS, posed by render_srvn_bus.c.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -209,6 +210,10 @@ void render_srvn_pose(const char *view)
     settings_set_text(SET_TEXT_SNODE_NAME, "rcbench-srv-5B20");
     if (strncmp(view, "snode-test", 10) == 0) {
         render_srvn_test_pose(view);
+        return;
+    }
+    if (strncmp(view, "snode-bus", 9) == 0) {
+        render_srvn_bus_pose(view);
         return;
     }
     const bool graph = strncmp(view, "snode-graph", 11) == 0;
