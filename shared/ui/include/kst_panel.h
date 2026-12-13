@@ -390,6 +390,22 @@ const char *kst_panel_run_backup(void);
 /** The run is over: the programming voltage and current go back to the
  *  operator's.  The servo as the run found it stays held for RESTORE. */
 void kst_panel_run_end(void);
+/**
+ * @brief The programming voltage and current a run without its own supply
+ *        takes, read from the settings now as the page's opening reads
+ *        them: SET_SERVO_PROG_V held to a standard servo's (at most
+ *        KST_PANEL_STD_MV) and the port's lowest, SET_SERVO_PROG_I, PROG
+ *        WAIT.  The model takes them unless a session holds the port.
+ * @param mv Receives the voltage, mV.
+ * @param ma Receives the current limit, mA.
+ */
+void kst_panel_run_options(uint16_t *mv, uint16_t *ma);
+/**
+ * @brief The programming voltage the settings hold, as
+ *        kst_panel_run_options() takes it; nothing is changed.
+ * @return It, mV.
+ */
+uint16_t kst_panel_run_mv(void);
 
 /* --- for the tests ------------------------------------------------------------ */
 

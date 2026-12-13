@@ -16,7 +16,9 @@ history is in git.
   servo on each port through the KST and HITEC D sessions, one port on at
   a time: it skips a port with a BEC, an unknown BEC state, a throttle, no
   switch or no programming port and says so; with a node port on it asks
-  first (`READ ALL 9 AT 5.00V SWITCHES S3 OFF`). LEAVE acts on the press
+  first (`READ ALL 9 AT 5.00V SWITCHES S3 OFF`). Each CONNECT reads the
+  Programming voltage (6.00V at most) and current again; KST and HITEC D
+  take the same values. LEAVE acts on the press
   and ends it; a STOP, an error, the link's end, a port not off in 1000ms,
   a step over 30s and a second node port on beside the one read end it
   with all 9 node ports off. The tab row holds

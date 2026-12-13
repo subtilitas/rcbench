@@ -3076,7 +3076,10 @@ a time:
 The voltage question: with a node port on, the tap opens
 `NODE PORTS GO OFF` with `READ ALL 9 AT 5.00V SWITCHES S3 OFF`, the rail's
 set point, CANCEL and `HOLD 2s: READ ALL 9`. The voltage is the
-programmers' Programming voltage (`SET_SERVO_PROG_V`). Its hold switches those ports off; the
+programmers' Programming voltage (`SET_SERVO_PROG_V`), held to a standard
+servo's 6.00V at most. READ ALL 9 reads it and the Programming current
+again before each CONNECT, with or without a programmer's page opened
+before, and KST and HITEC D take the same values. Its hold switches those ports off; the
 first CONNECT waits until all 9 read off.
 
 ![BUS, the question before READ ALL 9](img/snode-bus-ask.png)

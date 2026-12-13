@@ -89,16 +89,24 @@ static const char *io_why(void *ctx)
     return prog_node_why();
 }
 
-/** @brief A run's CONNECT with the page's own voltage and current. */
+/**
+ * @brief A run's CONNECT at the programming voltage and current the
+ *        settings hold now, read and held to a standard servo's before each
+ *        CONNECT (kst_panel_run_options()): KST and HITEC D take the same
+ *        values, the ones the question named, whether a programmer's page
+ *        was ever opened or not.
+ */
 static bool io_connect(void *ctx, unsigned fam)
 {
     (void)ctx;
+    uint16_t mv = 0u, ma = 0u;
+    kst_panel_run_options(&mv, &ma);
     if (fam == (unsigned)SNB_FAM_HITEC) {
         hitec_panel_run_begin();
-        return hitec_panel_run_connect((uint8_t)HITEC_D, false, 0u, 0u) == HITEC_PROG_MSG_NONE;
+        return hitec_panel_run_connect((uint8_t)HITEC_D, true, mv, ma) == HITEC_PROG_MSG_NONE;
     }
     kst_panel_run_begin();
-    return kst_panel_run_connect(false, 0u, 0u) == KST_PROG_MSG_NONE;
+    return kst_panel_run_connect(true, mv, ma) == KST_PROG_MSG_NONE;
 }
 
 /** @brief The step's end; kst_panel_run_t and hitec_panel_run_t count as
@@ -295,7 +303,7 @@ static uint16_t ports_on(void)
 const char *sn_bus_ask_line(char *buf, size_t n)
 {
     char ports[48];
-    const uint16_t mv = (uint16_t)(settings_get(SET_SERVO_PROG_V) * 1000.0f + 0.5f);
+    const uint16_t mv = kst_panel_run_mv();
     snprintf(buf, n, TR(PNP_ASK), TR(SNB_READ_ALL), (unsigned)(mv / 1000u),
              (unsigned)(mv % 1000u / 10u), srvn_ranges(ports_on(), ports, sizeof(ports)));
     return buf;

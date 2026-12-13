@@ -516,6 +516,45 @@ TEST_CASE(every_cut_says_its_end_in_the_band)
     CHECK(alert_has("NO END IN 30s"));
 }
 
+TEST_CASE(each_connect_takes_the_settings_voltage_the_same_for_kst_and_hitec)
+{
+    open_tab();
+    models(1u);
+    const snb_io_t *io = &sn_bus_run()->io;
+    CHECK(io->pick(io->ctx, 1u));
+    /* The pages never opened; the setting changed since the start. */
+    settings_set(SET_SERVO_PROG_V, 5.5f);
+    settings_set(SET_SERVO_PROG_I, 1.2f);
+    CHECK(io->connect(io->ctx, SNB_FAM_KST));
+    CHECK_EQ(kst_prog_supply_mv(kst_panel_model()), 5500u);
+    CHECK_EQ(kst_prog_supply_ma(kst_panel_model()), 1200u);
+    io->abort(io->ctx, SNB_FAM_KST);
+    io->end(io->ctx, SNB_FAM_KST);
+    CHECK(io->connect(io->ctx, SNB_FAM_HITEC));
+    CHECK_EQ(hitec_prog_mv(hitec_panel_model()), 5500u);
+    CHECK_EQ(hitec_prog_ma(hitec_panel_model()), 1200u);
+    io->abort(io->ctx, SNB_FAM_HITEC);
+    io->end(io->ctx, SNB_FAM_HITEC);
+    /* Above a standard servo's 6.00V both take 6.00V, and the question
+     * names it. */
+    models(1u);
+    settings_set(SET_SERVO_PROG_V, 7.4f);
+    CHECK_EQ(kst_panel_run_mv(), 6000u);
+    CHECK(io->connect(io->ctx, SNB_FAM_KST));
+    CHECK_EQ(kst_prog_supply_mv(kst_panel_model()), 6000u);
+    io->abort(io->ctx, SNB_FAM_KST);
+    io->end(io->ctx, SNB_FAM_KST);
+    CHECK(io->connect(io->ctx, SNB_FAM_HITEC));
+    CHECK_EQ(hitec_prog_mv(hitec_panel_model()), 6000u);
+    io->abort(io->ctx, SNB_FAM_HITEC);
+    io->end(io->ctx, SNB_FAM_HITEC);
+    g.v.f.port_on = 0x0002u;
+    tab_view();
+    char line[128];
+    CHECK_STR_EQ(sn_bus_ask_line(line, sizeof(line)),
+                 "READ ALL 9 AT 6.00V SWITCHES S2 OFF");
+}
+
 int main(void)
 {
     RUN(read_all_starts_after_its_hold_and_leave_acts_on_the_press);
@@ -528,5 +567,6 @@ int main(void)
     RUN(read_all_connects_the_kst_model_and_a_stop_aborts_it);
     RUN(the_seams_reach_both_programmers);
     RUN(every_cut_says_its_end_in_the_band);
+    RUN(each_connect_takes_the_settings_voltage_the_same_for_kst_and_hitec);
     return test_summary("srvn_bus_tab");
 }

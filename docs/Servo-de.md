@@ -3272,7 +3272,10 @@ ist zur Zeit ein:
 Die Frage nach der Spannung: mit einem Modulport ein öffnet das Tippen
 `MODULPORTS GEHEN AUS` mit `ALLE 9 LESEN MIT 5.00V SCHALTET S3 AUS`, dem
 Sollwert der Schiene, ABBRECHEN und `2s HALTEN: ALLE 9 LESEN`. Die Spannung
-ist die Programmierspannung der Programmierer (`SET_SERVO_PROG_V`). Ihr
+ist die Programmierspannung der Programmierer (`SET_SERVO_PROG_V`),
+höchstens die 6.00V eines Standardservos. ALLE 9 LESEN liest sie und den
+Programmierstrom vor jedem VERBINDEN neu, mit oder ohne zuvor geöffnete
+Seite eines Programmierers, und KST und HITEC D nehmen dieselben Werte. Ihr
 Halten schaltet diese Ports aus; das erste VERBINDEN wartet, bis alle 9 aus
 lesen.
 
