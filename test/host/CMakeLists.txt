@@ -281,6 +281,8 @@ rcbench_suite(srv_log)
 rcbench_suite(srvn_glog)
 # TEST: up to 9 servos in one run, against a model of the node.
 rcbench_suite(srvn_test)
+# TEST's tab through the router, on the same model of the node.
+rcbench_suite(srvn_test_tab)
 rcbench_suite(wireless_srv)
 # One bench state across the local IOmcu and the servo node: the pair,
 # and the node controller as the pair sees it.

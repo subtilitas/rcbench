@@ -32,20 +32,19 @@ _Static_assert(SN_T_ROW_Y + 8 * SN_T_ROW_P + SN_T_ROW_H <= SN_FLOOR,
                "TEST's 9 rows end over the footer");
 _Static_assert(SN_X0 + SN_T_W < SN_T_RX, "TEST's two cards stand apart");
 
-/** @brief A list's box: its left, top, width, title line, rows' pitch. @{ */
-#define TL_X    262
-#define TL_Y    110
-#define TL_W    500
-#define TL_HEAD 44
-#define TL_RP   54
-/** @} */
+#define TL_X    262 /**< a list's box: its left, px */
+#define TL_Y    110 /**< its top, px */
+#define TL_W    500 /**< its width, px */
+#define TL_HEAD 44  /**< its title line, px */
+#define TL_RP   54  /**< its rows' pitch, px */
 _Static_assert(TL_Y + TL_HEAD + 5 * TL_RP + 4 <= SN_FLOOR, "the lists end over the footer");
 
-/** @brief The rows' columns, x from the card's left, and widths. @{ */
+/** @brief The rows' columns. */
 #define T_COLS 7
+/** @brief Each column's x from the card's left, px. */
 static const int k_cx[T_COLS] = { 10, 52, 204, 266, 328, 390, 448 };
+/** @brief Each column's width, px. */
 static const int k_cw[T_COLS] = { 40, 148, 60, 60, 60, 56, 52 };
-/** @} */
 
 /**
  * @brief The list's grid: its columns and rows for @p n entries.

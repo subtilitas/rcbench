@@ -380,8 +380,14 @@ _Static_assert(SNT_OUT_OPEN == SERVO_TEST_OUT_OPEN && SNT_OUT_CSV == SERVO_TEST_
                    && SNT_OUT_TXT == SERVO_TEST_OUT_TXT && SNT_OUT_END == SERVO_TEST_OUT_END,
                "TEST's lines are the servo test's kinds");
 
-/** @brief Whose run's files the logger has open: none, SERVO's, TEST's. */
-static enum { OWN_NONE = 0, OWN_SERVO, OWN_NT } s_test_owner;
+/** @brief Whose run's files the logger has open. */
+typedef enum {
+    OWN_NONE = 0, /**< none */
+    OWN_SERVO,    /**< SERVO's test or limit run */
+    OWN_NT,       /**< SERVO NODE > TEST's run */
+} test_owner_t;
+/** @brief Whose run's files the logger has open. */
+static test_owner_t s_test_owner;
 /** @brief The last OPEN sent was SERVO NODE > TEST's. */
 static bool s_test_open_nt;
 
