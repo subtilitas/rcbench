@@ -3235,9 +3235,11 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_workbench.c` | 65 | 65 | 100.0% |
 | `shared/ui/ui_target_row.c` | 93 | 92 | 98.9% |
 | `shared/ui/port_ref.c` | 134 | 129 | 96.3% |
-| `shared/ui/servo_node_target.c` | 46 | 45 | 97.8% |
-| `shared/ui/servo_node_drive.c` | 126 | 125 | 99.2% |
+| `shared/ui/servo_node_target.c` | 48 | 47 | 97.9% |
+| `shared/ui/servo_node_drive.c` | 138 | 137 | 99.3% |
 | `shared/ui/servo_node_link.c` | 273 | 269 | 98.5% |
+| `shared/ui/servo_node_run.c` | 194 | 194 | 100.0% |
+| `shared/ui/servo_node_runs.c` | 227 | 219 | 96.5% |
 | `shared/ui/servo_node_ready.c` | 67 | 67 | 100.0% |
 | `shared/ui/prog_registry.c` | 440 | 438 | 99.5% |
 | `shared/ui/ui_text.c` | 140 | 139 | 99.3% |
@@ -3276,24 +3278,24 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_board.c` | 56 | 56 | 100.0% |
 | `shared/ui/servo_screen.c` | 379 | 366 | 96.6% |
 | `shared/ui/servo_screen_sweep.c` | 509 | 486 | 95.5% |
-| `shared/ui/servo_screen_link.c` | 466 | 457 | 98.1% |
+| `shared/ui/servo_screen_link.c` | 467 | 458 | 98.1% |
 | `shared/ui/servo_screen_touch.c` | 313 | 307 | 98.1% |
 | `shared/ui/servo_screen_draw.c` | 466 | 440 | 94.4% |
 | `shared/ui/servo_settings_panel.c` | 699 | 641 | 91.7% |
 | `shared/ui/servo_settings_draw.c` | 348 | 316 | 90.8% |
 | `shared/ui/servo_test_panel.c` | 527 | 518 | 98.3% |
-| `shared/ui/servo_test_ready.c` | 367 | 358 | 97.5% |
+| `shared/ui/servo_test_ready.c` | 390 | 377 | 96.7% |
 | `shared/ui/servo_test_list.c` | 53 | 49 | 92.5% |
-| `shared/ui/servo_limit_panel.c` | 347 | 335 | 96.5% |
-| `shared/ui/servo_limit_ready.c` | 306 | 297 | 97.1% |
-| `shared/ui/servo_limit_card.c` | 236 | 213 | 90.2% |
+| `shared/ui/servo_limit_panel.c` | 354 | 341 | 96.3% |
+| `shared/ui/servo_limit_ready.c` | 329 | 319 | 97.0% |
+| `shared/ui/servo_limit_card.c` | 234 | 211 | 90.2% |
 | `shared/ui/servo_graph_key.c` | 100 | 97 | 97.0% |
-| `shared/ui/servo_limit_seam.c` | 90 | 86 | 95.6% |
+| `shared/ui/servo_limit_seam.c` | 92 | 88 | 95.7% |
 | `shared/ui/servo_workbench.c` | 183 | 179 | 97.8% |
 | `shared/ui/servo_rudder_panel.c` | 483 | 478 | 99.0% |
-| `shared/ui/servo_rudder_auto_panel.c` | 686 | 629 | 91.7% |
-| `shared/ui/servo_rudder_auto_ready.c` | 321 | 314 | 97.8% |
-| `shared/ui/servo_ready.c` | 554 | 538 | 97.1% |
+| `shared/ui/servo_rudder_auto_panel.c` | 683 | 625 | 91.5% |
+| `shared/ui/servo_rudder_auto_ready.c` | 344 | 336 | 97.7% |
+| `shared/ui/servo_ready.c` | 563 | 547 | 97.2% |
 | `shared/ui/servo_power_view.c` | 103 | 97 | 94.2% |
 | `shared/ui/servo_prog_ready.c` | 273 | 268 | 98.2% |
 | `shared/ui/servo_drive_ready.c` | 539 | 513 | 95.2% |
@@ -3385,7 +3387,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/sensors_rows.c` | 250 | 250 | 100.0% |
 | `shared/ui/outputs_screen.c` | 331 | 328 | 99.1% |
 | `shared/ui/outputs_grid_draw.c` | 288 | 286 | 99.3% |
-| `shared/ui/outputs_node.c` | 313 | 303 | 96.8% |
+| `shared/ui/outputs_node.c` | 316 | 306 | 96.8% |
 | `shared/ui/outputs_node_draw.c` | 248 | 243 | 98.0% |
 | `shared/ui/outputs_view.c` | 95 | 94 | 99.0% |
 | `shared/ui/outputs_port.c` | 199 | 197 | 99.0% |
@@ -3446,7 +3448,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/wireless_bal.c` | 148 | 136 | 91.9% |
 | `shared/ui/ang_node.c` | 309 | 305 | 98.7% |
 | `shared/ui/wireless_ang.c` | 232 | 210 | 90.5% |
-| `shared/ui/srv_node.c` | 669 | 636 | 95.1% |
+| `shared/ui/srv_node.c` | 686 | 652 | 95.0% |
 | `shared/ui/srv_win.c` | 131 | 129 | 98.5% |
 | `shared/ui/srv_log.c` | 147 | 145 | 98.6% |
 | `shared/ui/srv_tun.c` | 168 | 164 | 97.6% |
@@ -3464,9 +3466,9 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/srvn_graph.c` | 101 | 101 | 100.0% |
 | `shared/ui/srvn_graph_tab.c` | 160 | 155 | 96.9% |
 | `shared/ui/srvn_log_tab.c` | 143 | 135 | 94.4% |
-| `shared/ui/srvn_test.c` | 616 | 610 | 99.0% |
+| `shared/ui/srvn_test.c` | 607 | 601 | 99.0% |
 | `shared/ui/srvn_test_report.c` | 300 | 291 | 97.0% |
-| `shared/ui/srvn_test_tab.c` | 238 | 213 | 89.5% |
+| `shared/ui/srvn_test_tab.c` | 267 | 239 | 89.5% |
 | `shared/ui/srvn_test_draw.c` | 276 | 250 | 90.6% |
 | `shared/ui/srvn_bus.c` | 232 | 228 | 98.3% |
 | `shared/ui/srvn_bus_tab.c` | 323 | 306 | 94.7% |
@@ -3545,11 +3547,11 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/servo/servo_str.c` | 57 | 57 | 100.0% |
 | `shared/servo/servo_report.c` | 549 | 549 | 100.0% |
 | `shared/servo/servo_limrun.c` | 658 | 632 | 96.0% |
-| `shared/servo/servo_limrun_report.c` | 335 | 332 | 99.1% |
+| `shared/servo/servo_limrun_report.c` | 336 | 333 | 99.1% |
 | `shared/servo/servo_gap.c` | 33 | 33 | 100.0% |
 | `shared/servo/servo_angle.c` | 38 | 38 | 100.0% |
 | `shared/servo/servo_rudder_auto.c` | 697 | 681 | 97.7% |
-| `shared/servo/servo_rudder_auto_report.c` | 401 | 400 | 99.8% |
+| `shared/servo/servo_rudder_auto_report.c` | 402 | 401 | 99.8% |
 | `shared/servo/servo_rudder_auto_verify.c` | 31 | 30 | 96.8% |
 | `shared/servo/servo_rudder_auto_search.c` | 198 | 190 | 96.0% |
 | `shared/servo/servo_settle.c` | 63 | 63 | 100.0% |
@@ -3610,14 +3612,14 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `protocols/bleuart/bleuart_hub.c` | 319 | 317 | 99.4% |
 | `protocols/i2c_txq/i2c_txq.c` | 379 | 379 | 100.0% |
 | `protocols/witmotion/witmotion.c` | 118 | 118 | 100.0% |
-| `protocols/rcnode/rcnode.c` | 482 | 481 | 99.8% |
+| `protocols/rcnode/rcnode.c` | 483 | 482 | 99.8% |
 | `protocols/rcnode/rcnode_win.c` | 97 | 96 | 99.0% |
 | `protocols/rcnode/rcnode_adv.c` | 117 | 115 | 98.3% |
 | `protocols/rcnode/rcnode_cfg.c` | 63 | 63 | 100.0% |
 | `protocols/rcnode/rcnode_ang.c` | 102 | 102 | 100.0% |
 | `protocols/rcnode/rcnode_srv.c` | 275 | 275 | 100.0% |
 | `protocols/rcnode/rcnode_tun.c` | 125 | 124 | 99.2% |
-| `protocols/rcnode/rcnode_sub.c` | 120 | 120 | 100.0% |
+| `protocols/rcnode/rcnode_sub.c` | 130 | 130 | 100.0% |
 | `protocols/bleota/bleota.c` | 115 | 115 | 100.0% |
 | `protocols/bleota/bleota_dev.c` | 313 | 309 | 98.7% |
 | `protocols/dialknob/dialknob.c` | 551 | 541 | 98.2% |
@@ -3862,7 +3864,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **143389** | **139865** | **97.5%** |
+| **total** | **143960** | **140416** | **97.5%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->
