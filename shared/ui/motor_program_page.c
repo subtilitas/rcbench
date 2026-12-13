@@ -209,6 +209,20 @@ static void row_open(uint8_t i)
     ++p.rev;
 }
 
+bool mpp_open(const prog_page_set_t *ps)
+{
+    size_t n = 0;
+    const prog_reg_row_t *rows = prog_registry(&n);
+    for (size_t i = 0; ps != NULL && i < n; ++i) {
+        if (rows[i].page_set == ps && rows[i].device == PROG_DEV_MOTOR) {
+            const bool live = prog_reg_state(rows, n, i, caps_now()) == PROG_ROW_LIVE;
+            row_open((uint8_t)i);
+            return live;
+        }
+    }
+    return false;
+}
+
 bool mpp_event(const touch_event_t *evt)
 {
     if (evt == NULL) {

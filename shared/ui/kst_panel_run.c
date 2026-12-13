@@ -273,6 +273,16 @@ void kst_panel_run_begin(void)
     k.run.kept = false;
 }
 
+void kst_panel_run_options(uint16_t *mv, uint16_t *ma)
+{
+    if (!kst_panel_holds_port()) {
+        kpn_options_load();
+        k.loaded = true;
+    }
+    *mv = kst_prog_supply_mv(&k.prog);
+    *ma = kst_prog_supply_ma(&k.prog);
+}
+
 void kst_panel_run_end(void)
 {
     kst_prog_t *p = &k.prog;

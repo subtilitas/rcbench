@@ -294,7 +294,7 @@ rcbench_suite(srvn_model)
 rcbench_suite(srvn_screen)
 # Its drawing, every tab and state, on the node render_srvn.c poses.
 rcbench_suite(srvn_draw)
-target_sources(test_srvn_draw PRIVATE render_srvn.c render_srvn_test.c)
+target_sources(test_srvn_draw PRIVATE render_srvn.c render_srvn_test.c render_srvn_bus.c)
 rcbench_suite(srvn_graph)
 rcbench_suite(srv_log)
 rcbench_suite(srvn_glog)
@@ -304,6 +304,10 @@ rcbench_suite(srvn_test)
 rcbench_suite(srvn_test_tab)
 # TEST's engine at the edges the review found, on the same model.
 rcbench_suite(srvn_test_ends)
+# BUS: the rows and READ ALL 9 against a model of the programmers.
+rcbench_suite(srvn_bus)
+# BUS's tab through the router, on the TEST model of the node.
+rcbench_suite(srvn_bus_tab)
 rcbench_suite(wireless_srv)
 # One bench state across the local IOmcu and the servo node: the pair,
 # and the node controller as the pair sees it.
