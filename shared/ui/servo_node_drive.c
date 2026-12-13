@@ -168,6 +168,15 @@ uint32_t servo_node_drive_wins(void)
     return v != NULL ? v->w.wins : 0u;
 }
 
+uint16_t servo_node_drive_period_ms(void)
+{
+    const srv_view_t *v = view_streaming();
+    if (v == NULL) {
+        return 0u;
+    }
+    return (uint16_t)((v->win_steps == 2u ? 2u : 1u) * RCNODE_SRV_WIN_MS);
+}
+
 const char *servo_node_drive_sweep_refusal(uint16_t mhz)
 {
     return snl_sweep_too_fast(mhz) ? TR(SND_SWEEP_FAST) : NULL;

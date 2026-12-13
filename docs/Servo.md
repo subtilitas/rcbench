@@ -2989,7 +2989,8 @@ sweep and sends DISARM). CURRENT, the rail line and the plot show the
 port's mean current and voltage from the node's channel stream, under the
 port's name (`NODE S3`) as their meter; each reads dashes once the
 stream's last packet is 300ms old. The plot takes one point a channel
-packet (20 or 10 a second), none from a local meter. SWEEP is offered when the node port has a surface
+packet (20 or 10 a second), none from a local meter; its time axis is
+the stream's period, and a change of the period starts it again. SWEEP is offered when the node port has a surface
 bound, whatever the local IOmcu's outputs.
 
 Limits on a node port:

@@ -596,6 +596,15 @@ int   servo_screen_power_points(void);
 float servo_screen_power_sample(int series, int back);
 
 /**
+ * @brief The seconds a power plot @p w columns wide shows, one sample a
+ *        column: 0.05s a column for the local meters, the node stream's
+ *        period (0.05s or 0.1s) for a node target.
+ * @param w The plot's width, columns.
+ * @return The span, s.
+ */
+float servo_screen_power_span_s(int w);
+
+/**
  * @brief The OUTPUT page's note while a rate is SERVO_RATE_IN_FORCE: two lines
  *        into
  * @p l1 and @p l2 of @p size bytes each, for the rate @p hz, the drive

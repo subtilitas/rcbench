@@ -127,6 +127,13 @@ bool servo_node_drive_reading(unsigned k, snd_reading_t *out);
 uint32_t servo_node_drive_wins(void);
 
 /**
+ * @brief The node channel stream's period while it is current: its steps
+ *        (1 or 2) of RCNODE_SRV_WIN_MS (50ms).
+ * @return 50 or 100, ms; 0 without a current stream.
+ */
+uint16_t servo_node_drive_period_ms(void);
+
+/**
  * @brief The band's line refusing a sweep of @p mhz on a node port.
  * @param mhz Cycles a second, thousandths.
  * @return The line, or NULL for a rate the node port takes.

@@ -3180,7 +3180,8 @@ Schienenzeile und der Plot zeigen den mittleren Strom und die Spannung
 des Ports aus dem Kanalstrom des Moduls, mit dem Namen des Ports
 (`MODUL S3`) als Messgerät; jede liest Striche, sobald das letzte Paket
 des Stroms 300ms alt ist. Der Plot nimmt einen Punkt je Kanalpaket (20
-oder 10 je Sekunde), keinen von einem lokalen Messgerät. SWEEP wird angeboten,
+oder 10 je Sekunde), keinen von einem lokalen Messgerät; seine Zeitachse
+ist die Periode des Stroms, und ein Wechsel der Periode startet ihn neu. SWEEP wird angeboten,
 wenn am Modulport eine Fläche zugewiesen ist, was die lokalen Ausgänge der
 IOmcu auch zeigen.
 
