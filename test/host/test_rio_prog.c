@@ -716,6 +716,39 @@ TEST_CASE(null_arguments)
     rio_prog_hitec_feed(NULL, NULL);
 }
 
+/* An ESC wire or YGE session on a node port: the idle KST and HITEC status
+ * reads run with the tunnel held, so their failure is a session error; the
+ * same reads without it are none. */
+TEST_CASE(the_esc_halfs_hold_stays_through_the_servo_halfs_reads)
+{
+    fresh();
+    rig_up();
+    rig_passes(20u);
+    g_end = SRV_TUN_TIMEOUT;
+    g_end_all = true;
+    rig_passes(20u);
+    CHECK_EQ(rio_errors(&g_r), 0u);
+    CHECK(!g_r.held);
+    g_end = -1;
+    g_end_all = false;
+    rig_passes(300u);
+    const uint32_t errs = rio_errors(&g_r);
+    g_in.ext_held = true;
+    rig_pass();
+    CHECK(g_r.held);
+    const unsigned jobs = g_jobs;
+    g_end = SRV_TUN_TIMEOUT;
+    rig_passes(100u);
+    CHECK(g_jobs > jobs);
+    CHECK_EQ(rio_errors(&g_r), errs + 1u);
+    CHECK(g_r.held);
+    /* The ESC session ends: the hold goes with it. */
+    g_end = -1;
+    g_in.ext_held = false;
+    rig_pass();
+    CHECK(!g_r.held);
+}
+
 int main(void)
 {
     RUN(the_node_port_maps_to_the_programming_port_on_its_pin);
@@ -741,5 +774,6 @@ int main(void)
     RUN(reboot_in_a_long_session_takes_the_paused_snapshot);
     RUN(the_claim_is_published_before_the_first_exchange);
     RUN(null_arguments);
+    RUN(the_esc_halfs_hold_stays_through_the_servo_halfs_reads);
     return test_summary("rio_prog");
 }

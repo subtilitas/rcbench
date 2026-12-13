@@ -79,6 +79,19 @@ bool prog_node_ask(const char *who, uint16_t mv, char *line, size_t size,
                    uint16_t *set);
 
 /**
+ * @brief prog_node_ask() for node port @p k, whichever screen names it.
+ * @param k    1 to 9; another value has no ask.
+ * @param who  The programmer's name, `ESC` or `YGE`.
+ * @param mv   The session's voltage, mV; 0 not known.
+ * @param line Receives the ask's line.
+ * @param size Its size.
+ * @param set  Receives the rail's set point, mV; 0 not read; NULL leaves it.
+ * @return As prog_node_ask().
+ */
+bool prog_node_ask_at(unsigned k, const char *who, uint16_t mv, char *line,
+                      size_t size, uint16_t *set);
+
+/**
  * @brief Why a classic Hitec session does not run on the target's node
  *        port: its entry answers the servo's second `+` 250 to 267ms after
  *        the first, which no step through the page tunnel meets.

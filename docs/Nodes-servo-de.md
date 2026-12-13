@@ -860,6 +860,46 @@ Stopp, der Verlust der Verbindung und der Überlauf der 32-Bit-Uhr.
 Nicht gemessen: die Zeit eines KST-Writes und einer Hitec-Sitzung durch
 den Tunnel.
 
+### ESC-Programmierung an den Ports des Moduls
+
+Die Seiten ESC-Leitung und YGE von MOTOR & ESC > PROGRAM programmieren
+einen ESC (Fahrtregler) an `MODUL S1` bis `MODUL S9`. Ihre Zeile PORT
+listet zuerst die lokalen Ziele, dann jeden Modulport, an dem das Modul
+ein Ziel hat. Ein zweites Linkmodul für die ESC-Leitung und ein zweites
+YGE-Linkmodul laufen auf `rio` (`shared/ui/rio_esc.c`, im selben Dienst
+wie die für KST und HITEC). Der IOmcu des Moduls führt die Sitzung wie
+der lokale ([LinkEsc](LinkEsc-de.md), [LinkYge](LinkYge-de.md)).
+
+| Seite | Ziel von `MODUL S<k>` am IOmcu des Moduls |
+| --- | --- |
+| ESC-Leitung | der Slot von OUTPUTS (untere oder obere Seite), dessen PIN der GPIO von S<k> ist und der einen Gas-Kanal ausgibt; sonst der Programmierport auf diesem Pin mit einer DShot-Funktion (`LINK_EW_TARGET_PORT`) |
+| YGE | der Programmierport, dessen PIN der GPIO von S<k> ist |
+
+| Regel | Wert |
+| --- | --- |
+| CONNECT (OPEN) | angenommen mit stehendem Tunnel, keiner anderen Sitzung an einem Modulport (KST, HITEC oder die andere ESC-Seite), einem Abbild jünger als 2500ms, Platine 4, einem Ziel auf dem Pin, keinem BEC am Port, keinem gesetzten STOP, SAFE der eigenen Bank und einem Frame des Moduls auf SAFE, in dieser Reihenfolge geprüft; sonst BUSY, nichts gesendet, `MODUL S3:` und der Grund auf der Seite |
+| ein Modul ARMED für einen Lauf, der das Gas des Ports treibt | abgewiesen wie ein Modul, das nicht SAFE ist |
+| Versorgung SWITCHED | SPANNUNG 0.80V bis 8.40V (Bereich des Sollwerts der Schiene) und keine Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für lokale Ports. Platine 4 speist den ESC aus der Schiene über den Schalter des Ports; eine andere Spannung als der Sollwert der Schiene schaltet jeden anderen Port aus. Ist ein anderer Port an, wird CONNECT abgewiesen mit `ESC MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM BY HAND`; ist der Sollwert nicht gelesen, wird es abgewiesen, sobald ein anderer Port an ist. BY HAND oder die Spannung des Sollwerts wird angenommen |
+| Austausche | höchstens 2 je Modul je 10ms-Durchlauf von `rio`, jeder ein Tunnelauftrag; ein Statusread von ESC_WIRE (21 Register) sind 6 Aufträge |
+| der Tunnel gehalten | solange eine Sitzung einen Modulport hält oder eine Anfrage unterwegs ist, sobald auf der Verbindung ein Abbild vollständig war |
+| ein Tunnelauftrag, der in einer Sitzung ausläuft (1000ms), ohne Antwort bleibt, mit der Verbindung endet oder BUSY bleibt | ein Fehler des Panels: STOP gesetzt, beide IOmcus SAFE, jeder Ausgang aus; der STOP der Seite folgt durch den Tunnel und parkt die Leitung bei ausgeschalteter Versorgung |
+| der Tunnel verloren, während eine Sitzung einen Modulport hält | ein Fehler des Panels, einmal je Verlust, außer sein STOP ist schon gesetzt; der Stopp PANEL LOST des Moduls trennt dort Leitung und Versorgung |
+| jeder neue Stopp des Panels | die Operation STOP der Seite (`esc_link_stop_follow()`, `yge_link_stop_follow()`) |
+| ein steigendes FAULT, `TORN`, `LOST`, ein nicht zurückgegebener Pin | gemeldet wie an einem lokalen Port und ein Fehler des Panels; ein nicht zurückgegebener Pin meldet `ESC-Leitung: MODUL S3 nahm seinen Pin nicht zurück` |
+| ein Befehl, den die volle Warteschlange zu `rio` verliert (4 tief) | dem Modell des Bildschirms mit BUSY beantwortet, das sein Warten beendet |
+| kein Modulport gewählt und keine Sitzung | kein Verkehr zu den Seiten ESC_WIRE und YGE_PROG des Moduls |
+
+`test_rio_esc` und `test_rio_esc_yge` führen beide Seiten durch das
+Tunnelmodell gegen die Seiten ESC_WIRE und YGE_PROG des IOmcu an den
+simulierten ESCs: OPEN, ENTER, READ, WRITE eines Blocks, LEAVE und CLOSE,
+jedes Tor, die Fehler des Tunnels in einer Sitzung und im Leerlauf, ein
+Stopp, der Verlust der Verbindung, `TORN`, ein nicht zurückgegebener Pin
+und der Überlauf der 32-Bit-Uhr. `test_esc_wire_node` und
+`test_yge_panel_node` prüfen die Zeilen PORT und die Abweisungen.
+
+Nicht gemessen: die Zeit eines Lesens und Schreibens eines ESC durch den
+Tunnel.
+
 ### Der eine Zustand des Prüfstands
 
 Jedes ARM des Moduls läuft über den einen Zustand des Prüfstands

@@ -161,7 +161,12 @@ bool prog_node_port_on(void)
 bool prog_node_ask(const char *who, uint16_t mv, char *line, size_t size,
                    uint16_t *set)
 {
-    const unsigned k = prog_node_k();
+    return prog_node_ask_at(prog_node_k(), who, mv, line, size, set);
+}
+
+bool prog_node_ask_at(unsigned k, const char *who, uint16_t mv, char *line,
+                      size_t size, uint16_t *set)
+{
     const srv_view_t *v = view();
     if (set != NULL) {
         *set = 0u;
@@ -169,7 +174,7 @@ bool prog_node_ask(const char *who, uint16_t mv, char *line, size_t size,
     if (line != NULL && size > 0u) {
         line[0] = '\0';
     }
-    if (k == 0u || v == NULL) {
+    if (k == 0u || k > PORT_REF_NODE_PORTS || v == NULL) {
         return false;
     }
     const uint16_t others = (uint16_t)(v->f.port_on & RCNODE_SPT_PORTS

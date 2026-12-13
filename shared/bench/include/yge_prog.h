@@ -67,6 +67,12 @@ extern "C" {
 #define YGE_PROG_MIN_MA 50u
 /** @brief The highest limit SUPPLY takes, mA. */
 #define YGE_PROG_MAX_MA 3000u
+/** @brief An OPEN's port on the servo node's port S<k>: this value plus k,
+ *         1 to 9 (rio_esc.h).  A local programming port is 0 to 3. */
+#define YGE_PROG_PORT_NODE 0x10u
+/** @brief Whether @p port names a servo node port (YGE_PROG_PORT_NODE). */
+#define YGE_PROG_IS_NODE(port) \
+    ((port) > YGE_PROG_PORT_NODE && (port) <= YGE_PROG_PORT_NODE + 9u)
 
 /** @brief What a command asks the link. */
 typedef enum {
@@ -174,7 +180,8 @@ typedef enum {
 
 /** @brief What CONNECT asks. */
 typedef struct {
-    uint8_t port;           /**< the programming port, 0 to 3                 */
+    uint8_t port;           /**< the programming port, 0 to 3, or a servo
+                                 node port (YGE_PROG_IS_NODE())              */
     yge_link_power_t power; /**< the power, with the caller's values          */
 } yge_prog_connect_t;
 
