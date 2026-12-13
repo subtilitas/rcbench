@@ -100,6 +100,15 @@ bool prog_node_ask_at(unsigned k, const char *who, uint16_t mv, char *line,
 const char *prog_node_classic_why(void);
 
 /**
+ * @brief The carrier's fixed PROG 5V pin as the programmers' session
+ *        supply (ui_board_prog_5v_pin()), for a local target only: a node
+ *        port runs from the node's rail, whose voltage and current the
+ *        programmer sets.
+ * @return The pin; -1 on a node target or a panel without one.
+ */
+int prog_node_fixed_5v(void);
+
+/**
  * @brief The rbmod carrier's low input as it refuses CONNECT
  *        (prog5v_box_input_why()), for a local target only: a session on
  *        a node port runs from the node's rail, not from the carrier's M7.

@@ -104,8 +104,18 @@ typedef struct {
     uint32_t now;        /**< the clock, ms */
 } rio_prog_in_t;
 
+/**
+ * @brief Where a pass publishes whether a session holds or starts on a node
+ *        port, before its first blocking exchange (rio_prog_on_claim()).
+ * @param ctx  The caller's context.
+ * @param held A session holds a node port or has an operation started.
+ */
+typedef void (*rio_prog_claim_fn)(void *ctx, bool held);
+
 /** @brief The module.  Its members are private but for the tests. */
 typedef struct {
+    rio_prog_claim_fn claim; /**< rio_prog_on_claim(); NULL none */
+    void        *claim_ctx; /**< its context */
     kst_link_t   kst;       /**< the node's KST page */
     hitec_link_t hitec;     /**< the node's HITEC page */
     hitec_rx_link_t rx;     /**< its register 23, the receive mode */
@@ -156,6 +166,16 @@ typedef struct {
  * @param p The module; NULL does nothing.
  */
 void rio_prog_init(rio_prog_t *p);
+
+/**
+ * @brief The claim each pass publishes before its first exchange, after the
+ *        commands it took: an ARM judged while an operation's exchange
+ *        blocks the pass sees the hold.  rio_prog_init() clears it.
+ * @param p   The module; NULL does nothing.
+ * @param fn  The function; NULL none.
+ * @param ctx Its context.
+ */
+void rio_prog_on_claim(rio_prog_t *p, rio_prog_claim_fn fn, void *ctx);
 
 /**
  * @brief The node's programming port whose PIN is S @p k's GPIO.

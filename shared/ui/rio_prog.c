@@ -23,6 +23,15 @@ void rio_prog_init(rio_prog_t *p)
     hitec_rx_link_init(&p->rx);
 }
 
+void rio_prog_on_claim(rio_prog_t *p, rio_prog_claim_fn fn, void *ctx)
+{
+    if (p == NULL) {
+        return;
+    }
+    p->claim = fn;
+    p->claim_ctx = ctx;
+}
+
 /**
  * @brief The PIN of the node's programming port @p port, as the snapshot
  *        reads it.
@@ -413,6 +422,9 @@ void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
     /* An ESC wire or YGE session on a node port (ext_held) keeps the
      * tunnel held through this half's exchanges too. */
     const bool keep = in->ext_held;
+    if (p->claim != NULL) {
+        p->claim(p->claim_ctx, held);
+    }
     if (p->came && (in->k != 0u || held)) {
         rio_hold(r, (held || keep) && can_hold);
         for (unsigned i = 0u; i < RIO_PROG_PASS_MAX; ++i) {

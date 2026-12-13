@@ -22,7 +22,6 @@
 #include "kst_reg.h"
 #include "kst_session.h"
 #include "link_pages.h"
-#include "ui_board.h"
 #include "prog_node.h"
 #include "prog_choice.h"
 #include "sprog.h"
@@ -164,9 +163,9 @@ static void state_line(char *out, size_t n)
             /* The carrier's PORT row is locked: why. */
         } else if (!kpn_on_port()) {
             snprintf(out, n, "%s", TR(KP_NEED_TARGET));
-        } else if (ui_board_prog_5v_pin() >= 0) {
+        } else if (prog_node_fixed_5v() >= 0) {
             snprintf(out, n, TR(KP_STATE_PWM_5V), (unsigned)kpn_port_no() + 1u,
-                     (unsigned)ui_board_prog_5v_pin());
+                     (unsigned)prog_node_fixed_5v());
         } else if (kpn_flag(LINK_KS_F_RAIL)) {
             snprintf(out, n, TR(KP_STATE_PWM), (unsigned)kpn_port_no() + 1u,
                      (unsigned)(kst_prog_supply_mv(p) / 1000u),

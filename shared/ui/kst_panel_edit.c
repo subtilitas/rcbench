@@ -24,7 +24,6 @@
 #include "prog_node.h"
 #include "settings.h"
 #include "supply_screen.h"
-#include "ui_board.h"
 #include "ui_text.h"
 #include "ui_textkey.h"
 #include "ui_widgets.h"
@@ -43,7 +42,7 @@ void kpn_supply_limits(kst_prog_t *p)
         kst_prog_supply_floor(p, 0u);
         return;
     }
-    if (ui_board_prog_5v_pin() >= 0) {
+    if (prog_node_fixed_5v() >= 0) {
         kst_prog_supply_caps(p, 0u, 0u);
         kst_prog_supply_floor(p, 0u);
         return;
@@ -439,7 +438,7 @@ void kpn_act(const row_t *r)
         if (st == KST_PROG_PWM) {
             char label[KST_PANEL_LINE];
             const unsigned mv = kst_prog_supply_mv(p);
-            const int fixed = ui_board_prog_5v_pin();
+            const int fixed = prog_node_fixed_5v();
 
             if (fixed >= 0) {
                 /* The carrier's buck: 5V, nothing to set. */

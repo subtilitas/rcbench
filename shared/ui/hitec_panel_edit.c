@@ -27,7 +27,6 @@
 #include "prog_node.h"
 #include "settings.h"
 #include "supply_screen.h"
-#include "ui_board.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
 
@@ -496,7 +495,7 @@ void hpn_supply_caps(void)
         /* A node port runs from the node's rail: its set point range, not
          * the panel's SUPPLY limits, and no current limit of the panel. */
         hitec_prog_supply_caps(&hp.prog, (uint16_t)LINK_PW_MV_MAX, 0u);
-    } else if (ui_board_prog_5v_pin() >= 0) {
+    } else if (prog_node_fixed_5v() >= 0) {
         /* The carrier's ports run from their own fixed 5V, which the PD
          * mini's limits do not bound. */
         hitec_prog_supply_caps(&hp.prog, 0u, 0u);
@@ -590,10 +589,10 @@ static void more_open(const hitec_prog_t *p)
         (void)more_held(true);
         return;
     }
-    if (ui_board_prog_5v_pin() >= 0) {
+    if (prog_node_fixed_5v() >= 0) {
         /* The carrier's buck: 5V, nothing to set. */
         snprintf(label, sizeof(label), TR(KP_SUPPLY_5V_FIXED),
-                 (unsigned)ui_board_prog_5v_pin());
+                 (unsigned)prog_node_fixed_5v());
         hpn_choice_add(label, MORE_FIXED);
         rx_label(label, sizeof(label));
         hpn_choice_add(label, MORE_RX);

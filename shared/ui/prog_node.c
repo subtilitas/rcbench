@@ -15,6 +15,7 @@
 #include "settings.h"
 #include "ui_text.h"
 #include "srvn_screen.h"
+#include "ui_board.h"
 
 /** @brief The node half's last judgment, from the frame task. */
 typedef struct {
@@ -120,6 +121,11 @@ const char *prog_node_classic_why(void)
     (void)prog_node_name(name, sizeof(name));
     snprintf(line, sizeof(line), TR(PNP_WHY_CLASSIC), name);
     return line;
+}
+
+int prog_node_fixed_5v(void)
+{
+    return prog_node_k() != 0u ? -1 : ui_board_prog_5v_pin();
 }
 
 const char *prog_node_input_why(void)

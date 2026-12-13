@@ -682,6 +682,25 @@ TEST_CASE(reboot_in_a_long_session_takes_the_paused_snapshot)
     CHECK_EQ(outcome().kind, KST_LINK_OUT_DONE);
 }
 
+/* The claim is out before the ENTER's first exchange blocks the pass:
+ * an ARM judged on the control task during that exchange sees the hold.
+ * Idle, the claim reads no hold. */
+TEST_CASE(the_claim_is_published_before_the_first_exchange)
+{
+    fresh();
+    rio_prog_on_claim(&g_rp, rig_claim, NULL);
+    rig_up();
+    rig_passes(5u);
+    CHECK(!g_claim);
+    CHECK_EQ(start(LINK_KST_OP_ENTER, 0u, 1u), KST_LINK_START_OK);
+    g_claim_at_job = -1;
+    g_watch = true;
+    rig_pass();
+    CHECK_EQ(g_claim_at_job, 1);
+    CHECK(g_claim);
+    rio_prog_on_claim(NULL, rig_claim, NULL);
+}
+
 /* NULL everywhere does nothing. */
 TEST_CASE(null_arguments)
 {
@@ -753,6 +772,7 @@ int main(void)
     RUN(a_start_refused_by_the_caller_is_busy);
     RUN(reboot_finishes_the_held_session);
     RUN(reboot_in_a_long_session_takes_the_paused_snapshot);
+    RUN(the_claim_is_published_before_the_first_exchange);
     RUN(null_arguments);
     RUN(the_esc_halfs_hold_stays_through_the_servo_halfs_reads);
     return test_summary("rio_prog");
