@@ -47,6 +47,7 @@ static atomic_uint    s_k;       /**< the target's node port */
 static atomic_uint    s_board;   /**< the node IOmcu's board */
 static atomic_bool    s_node_armed; /**< the node's frame not SAFE */
 static atomic_bool    s_port_on; /**< the target's node port reads on */
+static atomic_uint    s_rx;      /**< SET_HITEC_RX, link_hitec_rx_t */
 static atomic_uint    s_stops;   /**< the panel's stops */
 static atomic_bool    s_stopped; /**< its STOP latched */
 static atomic_bool    s_armed;   /**< its own outputs ARMED */
@@ -67,6 +68,7 @@ static void bench_now(uint32_t now, rio_prog_in_t *out)
     out->port_on = atomic_load(&s_port_on);
     out->stopped = atomic_load(&s_stopped);
     out->stops = (uint32_t)atomic_load(&s_stops);
+    out->rx_mode = (uint8_t)atomic_load(&s_rx);
     out->now = now;
 }
 
@@ -130,6 +132,11 @@ void panel_rio_prog_bench(uint32_t stops, bool stopped, bool armed)
     atomic_store(&s_stops, stops);
     atomic_store(&s_stopped, stopped);
     atomic_store(&s_armed, armed);
+}
+
+void panel_rio_prog_rx(uint8_t mode)
+{
+    atomic_store(&s_rx, (unsigned)mode);
 }
 
 bool panel_rio_prog_routes(void)

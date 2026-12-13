@@ -54,6 +54,7 @@
 
 #include "hitec_link.h"
 #include "hitec_prog.h"
+#include "hitec_rx_link.h"
 #include "kst_link.h"
 #include "kst_prog.h"
 #include "rio.h"
@@ -94,6 +95,8 @@ typedef struct {
                               frame, PORT_ON bit k - 1) */
     bool     stopped;    /**< the panel's STOP latched or touch dead */
     uint32_t stops;      /**< the panel's stops, counted */
+    uint8_t  rx_mode;    /**< SET_HITEC_RX, link_hitec_rx_t: how the
+                              node's Hitec D line receives */
     uint32_t now;        /**< the clock, ms */
 } rio_prog_in_t;
 
@@ -101,6 +104,7 @@ typedef struct {
 typedef struct {
     kst_link_t   kst;       /**< the node's KST page */
     hitec_link_t hitec;     /**< the node's HITEC page */
+    hitec_rx_link_t rx;     /**< its register 23, the receive mode */
     bool         came;      /**< both modules came up on this link */
     uint32_t     gen;       /**< the link they came up on */
     bool         stops_any; /**< stops holds a count */

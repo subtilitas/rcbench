@@ -53,6 +53,13 @@ void panel_rio_prog_bench(uint32_t stops, bool stopped, bool armed);
 bool panel_rio_prog_routes(void);
 
 /**
+ * @brief Control task, every pass: SET_HITEC_RX, the receive mode the node's
+ *        Hitec D line is to have before an OPEN.
+ * @param mode link_hitec_rx_t.
+ */
+void panel_rio_prog_rx(uint8_t mode);
+
+/**
  * @brief Any task: whether a session holds a node port.
  * @return true then: the bench takes no arm.
  */
