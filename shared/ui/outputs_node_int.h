@@ -41,6 +41,8 @@ enum {
 typedef struct {
     bool       node;       /**< SERVO NODE picked on the switch */
     bool       visited;    /**< the node view was shown once */
+    bool       open_node;  /**< the next entry opens on the node's board
+                                (outputs_node_open_on()) */
     rio_snap_t snap;       /**< the snapshot last published */
     bool       have_snap;  /**< one was */
     uint32_t   now_ms;     /**< the clock it came with */

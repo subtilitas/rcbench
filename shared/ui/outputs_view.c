@@ -148,15 +148,18 @@ static void reset(void)
  * @brief A visit begins, on the overview or on what a TARGET row asked for
  *        (outputs_screen_open_on()), in the view the board wants.
  *
- * Every visit opens on the bench's board; the switch picks the node.
+ * Every visit opens on the bench's board unless the screen that sent the
+ * operator here asked for the node's (outputs_node_open_on()); the switch
+ * picks the node.
  * The board view's enter selects OFF, so the grid's comes after it and
  * applies what was asked; the board view follows it before the first frame,
  * so that frame and the cat picked on it show the entry opened on.
  */
 static void enter(void)
 {
-    /* Every visit opens on the bench's IOmcu. */
-    outputs_node_show(false);
+    /* Every visit opens on the bench's IOmcu, or on the node's where the
+     * screen that sent the operator here asked for it. */
+    outputs_node_show(outputs_node_take_open());
     picker_screen_set_binding(outputs_screen_binding());
     picker_screen()->enter();
     outputs_screen()->enter();

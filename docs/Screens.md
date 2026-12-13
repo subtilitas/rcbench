@@ -9744,7 +9744,9 @@ Without that, the switch is not drawn and OUTPUTS shows the bench's IOmcu
 alone. A write to the node holds the tunnel and no snapshot pass runs
 meanwhile, so the last snapshot counts until the write's result comes, at
 most 15000ms. A node that stops answering during a visit takes the switch
-with it, and the screen returns to the bench's view.
+with it, and the screen returns to the bench's view. A visit opens on the
+bench's board, except one from MOTOR & ESC's TARGET with the motors on the
+node alone, which opens on the node's.
 
 ![The switch in the grid view's left column](img/outputs-node-grid.png)
 

@@ -117,6 +117,21 @@ uint16_t outputs_node_board(void);
 bool outputs_node_shown(void);
 
 /**
+ * @brief The board the next entry of OUTPUTS opens on, for a screen that
+ *        sends the operator there (MOTOR & ESC's TARGET with motors on the
+ *        node): the entry takes it once (outputs_node_take_open()).
+ * @param node true for SERVO NODE; the entry ignores it while the node is
+ *             not available
+ */
+void outputs_node_open_on(bool node);
+
+/**
+ * @brief The board outputs_node_open_on() asked for, taken: false after.
+ * @return true when the entry opens on SERVO NODE
+ */
+bool outputs_node_take_open(void);
+
+/**
  * @brief Picks a board on the switch, as a tap on it does.
  * @param node true for SERVO NODE; ignored while the node is not available
  */

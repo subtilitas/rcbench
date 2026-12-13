@@ -74,6 +74,18 @@ bool outputs_node_shown(void)
     return on_s.node && outputs_node_available();
 }
 
+void outputs_node_open_on(bool node)
+{
+    on_s.open_node = node;
+}
+
+bool outputs_node_take_open(void)
+{
+    const bool node = on_s.open_node;
+    on_s.open_node = false;
+    return node;
+}
+
 void outputs_node_show(bool node)
 {
     const bool want = node && outputs_node_available();

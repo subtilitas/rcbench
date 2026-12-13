@@ -10530,7 +10530,9 @@ Bench. Ein Schreiben an das Modul hält den Tunnel, und solange läuft kein
 Snapshot-Durchlauf; der letzte Snapshot zählt dann, bis das Ergebnis des
 Schreibens kommt, höchstens 15000ms. Antwortet das Modul während eines
 Besuchs nicht, verschwindet
-der Umschalter und der Bildschirm kehrt zur Ansicht der Bench zurück.
+der Umschalter und der Bildschirm kehrt zur Ansicht der Bench zurück. Ein
+Besuch öffnet auf der Platine der Bench, außer einer von ZIEL in MOTOR &
+ESC mit den Motoren allein am Modul, der auf der des Moduls öffnet.
 
 ![Der Umschalter in der linken Spalte der Rasteransicht](img/de/outputs-node-grid.png)
 
