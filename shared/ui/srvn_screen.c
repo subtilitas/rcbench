@@ -121,7 +121,8 @@ static bool shown(srvn_part_t p)
     case SRVN_TAB_LOG:
         return p >= SRVN_P_LOG_RUN && p <= SRVN_P_LOG_NEXT;
     case SRVN_TAB_TEST:
-        return sn_test_shown(p);
+    case SRVN_TAB_BUS:
+        return sn_ext_shown(p);
     default:
         return false;
     }
@@ -144,6 +145,7 @@ static srvn_part_t part_at(int x, int y, int *k)
         SRVN_P_LOG_RUN, SRVN_P_LOG_GRAPH, SRVN_P_LOG_PREV, SRVN_P_LOG_NEXT,
         SRVN_P_T_LIST, SRVN_P_T_CHANS, SRVN_P_T_MOVE, SRVN_P_T_SAG, SRVN_P_T_HV,
         SRVN_P_T_RUN, SRVN_P_T_GRAPH, SRVN_P_T_REPORT, SRVN_P_T_ROW,
+        SRVN_P_B_CANCEL, SRVN_P_B_GO, SRVN_P_B_ROW, SRVN_P_B_PROG, SRVN_P_B_READ,
     };
     for (size_t i = 0; i < sizeof(k_order) / sizeof(k_order[0]); ++i) {
         const srvn_part_t p = k_order[i];
@@ -156,7 +158,7 @@ static srvn_part_t part_at(int x, int y, int *k)
                          || p == SRVN_P_TILE) ? (int)RCNODE_SRV_CH
                       : p == SRVN_P_SPAN ? (int)SRVN_SPANS
                       : p == SRVN_P_QTY  ? (int)SRVN_GQS
-                      : p >= SRVN_P_T_FIRST ? sn_test_count(p) : 1;
+                      : p >= SRVN_P_T_FIRST ? sn_ext_count(p) : 1;
         for (int j = 0; j < n; ++j) {
             if (gfx_rect_contains(srvn_part_rect(p, j), x, y)) {
                 *k = j;
@@ -250,7 +252,7 @@ static void open_last(void)
 bool sn_is_off(srvn_part_t p, int k)
 {
     if (p >= SRVN_P_T_FIRST) {
-        return sn_test_is_off(p, k);   /* STOP TEST with or without a node */
+        return sn_ext_is_off(p, k);   /* STOP TEST, LEAVE with or without a node */
     }
     if (p == SRVN_P_LOG_RUN) {
         return sn.log.on;   /* STOP LOG on the press, with or without a node */
@@ -285,7 +287,7 @@ bool sn_is_hold(srvn_part_t p, int k)
     case SRVN_P_MV_SET:
         return sn.mv_raise;
     default:
-        return p >= SRVN_P_T_FIRST && sn_test_is_hold(p, k);
+        return p >= SRVN_P_T_FIRST && sn_ext_is_hold(p, k);
     }
 }
 
@@ -343,7 +345,7 @@ srvn_why_t sn_why(srvn_part_t p, int k)
         return rail_up() ? SRVN_WHY_OK : srvn_on_why(v);
     }
     default:
-        return p >= SRVN_P_T_FIRST ? sn_test_why(p, k) : SRVN_WHY_OK;
+        return p >= SRVN_P_T_FIRST ? sn_ext_why(p, k) : SRVN_WHY_OK;
     }
 }
 
@@ -565,7 +567,7 @@ static void act_off(srvn_part_t p, int k)
         ask(SRVN_REQ_PORT, 0u, (uint16_t)(1u << port_of(p, k)));
         break;
     default:
-        sn_test_off(p, k);
+        sn_ext_off(p, k);
         break;
     }
 }
@@ -597,7 +599,7 @@ static void act_hold(srvn_part_t p, int k)
         sn.mv_pend_ms = sn.view_ms;
         break;
     default:
-        sn_test_hold(p, k);
+        sn_ext_hold(p, k);
         break;
     }
 }
@@ -613,7 +615,7 @@ static void act_tap(srvn_part_t p, int k)
         if (k >= 0 && k < (int)SRVN_TABS) {
             static const srvn_tab_t tabs[SRVN_TABS] = {
                 SRVN_TAB_CHANNELS, SRVN_TAB_PASS, SRVN_TAB_POWER, SRVN_TAB_GRAPH,
-                SRVN_TAB_LOG, SRVN_TAB_TEST
+                SRVN_TAB_LOG, SRVN_TAB_TEST, SRVN_TAB_BUS
             };
             sn.tab = tabs[k];
             sn.chan = -1;
@@ -684,7 +686,7 @@ static void act_tap(srvn_part_t p, int k)
         sn.chan = -1;
         break;
     default:
-        sn_test_tap(p, k);
+        sn_ext_tap(p, k);
         break;
     }
 }
@@ -719,7 +721,7 @@ static int hold_hint(srvn_part_t p)
     case SRVN_P_ARM:       return TX_HOLD_HINT_ARM;
     case SRVN_P_ACTIVE_ON: return TX_SVN_HINT_ACTIVE;
     case SRVN_P_MV_SET:    return TX_SVN_HINT_MV;
-    default:               return p >= SRVN_P_T_FIRST ? sn_test_hint(p) : TX_SVN_HINT_PORT;
+    default:               return p >= SRVN_P_T_FIRST ? sn_ext_hint(p) : TX_SVN_HINT_PORT;
     }
 }
 
@@ -740,9 +742,9 @@ static void on_down(const touch_event_t *evt)
         return;             /* one press at a time */
     }
     if (p == SRVN_P_NONE) {
-        if (sn.list >= 0 || sn_test_covered()) {
+        if (sn.list >= 0 || sn_ext_covered()) {
             sn.list = -1;   /* a press off a list closes it */
-            (void)sn_test_back();
+            (void)sn_ext_back();
             srvn_screen_invalidate();
         }
         return;
@@ -809,7 +811,7 @@ static void on_rest(const touch_event_t *evt)
                        && p != SRVN_P_LOG_NEXT;
     const srvn_why_t why = gated ? sn_why(p, k) : SRVN_WHY_OK;
     if (why != SRVN_WHY_OK && p >= SRVN_P_T_FIRST) {
-        sn_test_refused(p, k);
+        sn_ext_refused(p, k);
         return;
     }
     if (why != SRVN_WHY_OK) {
@@ -1059,7 +1061,7 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     srv_log_tell(&sn.log, &sn.log_io);
     mv_settle(&next, now_ms);
     news(&next);
-    sn_test_view(&next, now_ms);
+    sn_ext_view(&next, now_ms);
     if (!sn.mv_raise && !sn.mv_pend) {
         sn.mv = srvn_set_mv(&next);
     }
@@ -1083,7 +1085,7 @@ static void reset(void)
     void (*card)(void *ctx, srv_log_card_t *out) = sn.log_card;
     void *ctx = sn.log_ctx;
     memset(&sn, 0, sizeof(sn));
-    sn_test_reset();
+    sn_ext_reset();
     sn.log_io = io;
     sn.log_card = card;
     sn.log_ctx = ctx;
@@ -1111,7 +1113,7 @@ static void enter(void)
  *         ports stay as they are. */
 static void leave(void)
 {
-    sn_test_leave();
+    sn_ext_leave();
     if (sn.press_hold) {
         (void)ui_hold_left(&sn.hold);
     }
@@ -1130,7 +1132,7 @@ static void leave(void)
  *  @return true when a level closed. */
 static bool back(void)
 {
-    if (sn_test_back()) {
+    if (sn_ext_back()) {
         srvn_screen_invalidate();
         return true;
     }
@@ -1148,7 +1150,7 @@ static bool back(void)
 }
 
 /** @brief The list covers the body.  @return true while it is open. */
-static bool covered(void) { return sn.list >= 0 || sn_test_covered(); }
+static bool covered(void) { return sn.list >= 0 || sn_ext_covered(); }
 
 /**
  * @brief An OFF's press under the alert band or the guide's bubble.
@@ -1183,6 +1185,8 @@ static void render(gfx_canvas_t *c, int buffer_index)
         sn_draw_log(c);
     } else if (sn.tab == SRVN_TAB_TEST) {
         sn_draw_test(c);
+    } else if (sn.tab == SRVN_TAB_BUS) {
+        sn_draw_bus(c);
     } else {
         sn_draw_channels(c);
     }

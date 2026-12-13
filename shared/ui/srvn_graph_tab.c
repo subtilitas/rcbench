@@ -80,7 +80,7 @@ gfx_rect_t sn_gl_rect(srvn_part_t p, int k)
     case SRVN_P_LOG_NEXT:
         return gfx_rect_make(SN_LOG_RX + 162, SN_BTN_Y, 150, SN_BTN_H);
     default:
-        return sn_test_rect(p, k);
+        return sn_ext_rect(p, k);
     }
 }
 

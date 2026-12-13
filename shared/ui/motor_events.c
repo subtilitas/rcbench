@@ -76,6 +76,19 @@ static void session_opened(void)
     ++s.arm_rev;
 }
 
+bool motor_screen_open_program(const prog_page_set_t *ps)
+{
+    if (ui_router_current() != SCREEN_MOTOR || ps == NULL || !mwb_select(UI_WB_PROGRAM)) {
+        return false;
+    }
+    task_changed();
+    if (!mpp_open(ps)) {
+        return false;
+    }
+    session_opened();
+    return true;
+}
+
 /**
  * @brief The TARGET row tapped: OUTPUTS, where the throttle's pins are bound, on
  *        the protocol they are bound as; on the PROG PORT entry of a DShot

@@ -18,6 +18,7 @@
 #include "panel.h"
 #include "panel_rio.h"
 #include "rio_bind.h"
+#include "srvn_bus.h"
 
 /** @brief The console lines' tag. */
 static const char *TAG = "rio_bind";
@@ -95,6 +96,7 @@ void panel_rio_bind_frame(void)
     static rio_snap_t snap;     /* app_main only, off its stack */
     panel_rio_snapshot(&snap);
     outputs_node_set_snapshot(&snap, now_ms());
+    srvn_bus_set_snap(&snap, now_ms());
     outputs_node_set_session(atomic_load(&s_held));
     rio_bind_res_t res;
     bool due = false;

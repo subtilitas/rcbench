@@ -2829,7 +2829,7 @@ gemessen.
 
 | Teil | Inhalt |
 | --- | --- |
-| Tabs | KANÄLE, PASS, POWER, GRAPH, LOG, TEST, je 144px |
+| Tabs | KANÄLE, PASS, POWER, GRAPH, LOG, TEST, BUS, je 140px |
 | Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9; VIN; Takt und Lücken des Stroms; rechts, solange ein Log läuft, sein Name und seine Zeit (`RSRV007 00:42`) |
 | Fußzeile | der Name des Tabs; die aktiven Ausgänge des Moduls; ARM oder DISARM |
 
@@ -2841,9 +2841,6 @@ ist, seine Quelle nicht OFF ist und sein Port Strom hat (ein Port ohne
 Schalter folgt der Schiene) oder eine eigene Versorgung (BEC). Der IOmcu
 treibt den Puls nur nach Quelle und ARM; ohne aktuelles Schienenpaket, in
 dem ein BEC nicht bekannt ist, zählt jeder Kanal mit Quelle als aktiv.
-
-Der Tab BUS des Bildschirmsatzes ist nicht auf diesem Bildschirm. Die
-Tab-Reihe hält nur Tabs, die arbeiten, je 144px.
 
 | Bedienelement | Geste | Wirkung |
 | --- | --- | --- |
@@ -3221,6 +3218,88 @@ abgekürzten), die späten Lücken, die verlorenen Fenster und die
 nicht geschriebenen Zeilen, und `Beendet: VOLLSTÄNDIG` oder `ABGEBROCHEN:`
 mit dem Ende.
 
+### BUS
+
+BUS zeigt, was jede der 9 Leitungen des Moduls trägt, und öffnet die
+Programmierer an einem Port. Seine Zeilen lesen den Schnappschuss des
+Seitentunnels von der IOmcu des Moduls (OUTPUTS, CHAN_CFG, PROG), aktuell
+für 2500ms.
+
+![BUS, S3 gewählt](img/de/snode-bus.png)
+
+| Spalte | Inhalt |
+| --- | --- |
+| CH | `S1` bis `S9`; ein Tippen wählt die Zeile (Akzentrahmen) |
+| AUF DER LEITUNG | der OUTPUTS-Slot am GPIO des Ports: `SERVO PWM`, `MOTOR PWM` (Rolle Gas), `PPM`, `DSHOT150` bis `DSHOT600` (auch bidirektional); sonst ein Programmierport, dessen PIN dieser GPIO ist, `PROG-PORT` (oder `DSHOT600` für einen, der DShot ausgibt); sonst `KEINE`; `--` ohne aktuellen Schnappschuss. Eine Sitzung, die den Port hält, nennt ihren Programmierer: `KST`, `HITEC D`, `ESC WIRE`, `YGE` |
+| DETAIL | Takt und Kanalbereich eines SERVO-PWM-Slots (`50Hz 1000-2000us`) oder `PASS-THROUGH IN5`, solange die Quelle PASS-THROUGH ist; `GAS 50Hz`, `GAS`, `GAS, BIDIREKTIONAL`; `PROG-PORT 3` |
+| SITZUNG / SERVO | der Schritt von ALLE 9 LESEN am Port, an dem es arbeitet; `BEC 5.12V AM PORT` (gelb); der Befund von ALLE 9 LESEN; `KEIN PORTSTROM: GAS`; `SITZUNG OFFEN`; `NICHT VERBUNDEN` für einen Programmierport |
+| PORT | das Stromschild des Ports, wie auf KANÄLE |
+
+Die Fußreihe wirkt auf die gewählte Zeile:
+
+| Bedienelement | Geste | Wirkung |
+| --- | --- | --- |
+| `KST`, `HITEC` | Tippen | das Ziel von SERVO auf `MODUL S<k>`, dann SERVO > KST oder SERVO > HITEC; abgelehnt mit dem Grund unter der TARGET-Sperre von SERVO oder ohne Modul mit Platine 4 |
+| `ESC WIRE`, `YGE` | Tippen | PORT der Seite auf `MODUL S<k>`, dann MOTOR & ESC > PROGRAM mit offener Seite; abgelehnt mit `MODUL S3: ESC WIRE BIETET DIESEN PORT NICHT AN`, wo die Seite den Port nicht listet |
+| `2s HALTEN: ALLE 9 LESEN` | 2s halten | ALLE 9 LESEN; mit einem Modulport ein ist es `ALLE 9 LESEN`, ein Tippen, das zuerst fragt |
+| `VERLASSEN` | Drücken | solange ALLE 9 LESEN läuft: beendet es |
+
+Das VERBINDEN des Programmierers behält dort sein 2s-Halten, seine Frage
+nach der Spannung und seine READY-Karte, deren Zeile MODULSCHIENE die
+Schiene des Moduls und den Port nennt.
+
+ALLE 9 LESEN liest das Servo an jedem Port über die Sitzungen von KST und
+HITEC, S1 bis S9 der Reihe nach. Es schreibt nichts in ein Servo. Ein Port
+ist zur Zeit ein:
+
+1. Ein Port wird übersprungen, und seine Zeile sagt warum: ein BEC daran
+   (`ÜBERSPRUNGEN: EIN BEC SPEIST DEN PORT`), kein Schienenpaket in 500ms
+   (`ÜBERSPRUNGEN: BEC-ZUSTAND UNBEKANNT`), ein Gas daran
+   (`ÜBERSPRUNGEN: GAS AM PORT`: ein Slot der Rolle Gas, ein DShot-Treiber,
+   ein DShot-Programmierport), kein Schalter bestückt, oder kein
+   Programmierport auf seinem Pin.
+2. Das Ziel von SERVO geht auf `MODUL S<k>`. Die Speisung des
+   Programmierers nennt den Pin des Ports binnen 2000ms, sonst
+   `PROGRAMMIERER NICHT BEREIT IN 2s`.
+3. VERBINDEN von KST mit seinem Lesen. Antwortet kein Servo: VERBINDEN von
+   HITEC D mit seinem Lesen. Klassische Hitec-Servos werden nicht
+   versucht: sie programmieren nur an den Ports des Panels. Die Zeile liest
+   `KST V8 GELESEN`, `HITEC D485HW GELESEN` oder
+   `KEIN SERVO ANTWORTETE AUF KST ODER HITEC D`.
+4. VERLASSEN, dann das AUS des Ports. Der nächste Port beginnt, sobald
+   dieser aus liest, binnen 1000ms.
+
+Die Frage nach der Spannung: mit einem Modulport ein öffnet das Tippen
+`MODULPORTS GEHEN AUS` mit `ALLE 9 LESEN MIT 5.00V SCHALTET S3 AUS`, dem
+Sollwert der Schiene, ABBRECHEN und `2s HALTEN: ALLE 9 LESEN`. Die Spannung
+ist die Programmierspannung der Programmierer (`SET_SERVO_PROG_V`). Ihr
+Halten schaltet diese Ports aus; das erste VERBINDEN wartet, bis alle 9 aus
+lesen.
+
+![BUS, die Frage vor ALLE 9 LESEN](img/de/snode-bus-ask.png)
+
+ALLE 9 LESEN wird abgelehnt, mit dem Grund im Band, ohne Modul oder seinen
+Zustand, mit gesetztem STOP des Panels, an einem Modul mit Platine 3, mit
+Bank oder Modul nicht SAFE, während ein TEST-Lauf läuft, ohne aktuellen
+Schnappschuss, solange ein Programmierer einen Port hält oder nicht frei
+ist, unter der TARGET-Sperre von SERVO, und ohne Schienenpaket.
+
+| Ende | Band | Ausgeschaltet |
+| --- | --- | --- |
+| jeder Port war dran | `ALLE 9 LESEN: 2 SERVOS GELESEN, 3 PORTS ÜBERSPRUNGEN` | der letzte Port, durch sein AUS |
+| `VERLASSEN`, beim Drücken, auch als zweiter oder dritter Finger | `ALLE 9 LESEN BEI S3 VERLASSEN` | die Sitzung verlassen, ein laufender Vorgang abgebrochen; der Port |
+| SERVO NODE verlassen | keines | dasselbe |
+| der STOP des Panels oder ein Fehler | `ALLE 9 LESEN DURCH STOPP ABGEBROCHEN: ALLE MODULPORTS AUS` | der Vorgang abgebrochen, alle 9 Ports |
+| Verbindung oder Rahmen des Moduls weg | `ALLE 9 LESEN ABGEBROCHEN: MODULVERBINDUNG ENDETE, ALLE MODULPORTS AUS` | dasselbe |
+| ein Port nicht aus in 1000ms | `ALLE 9 LESEN ABGEBROCHEN: S3 NICHT AUS IN 1000ms, ALLE MODULPORTS AUS` | dasselbe |
+| ein VERBINDEN mit Lesen oder ein VERLASSEN ohne Ende in 30s | `ALLE 9 LESEN ABGEBROCHEN: S3 KEIN ENDE IN 30s, ALLE MODULPORTS AUS` | dasselbe |
+| ein zweiter Modulport liest ein neben dem gelesenen (etwa das EIN von POWER) | `ALLE 9 LESEN ABGEBROCHEN: EIN ZWEITER MODULPORT GING EIN, ALLE MODULPORTS AUS` | dasselbe |
+
+Jedes Ende stellt das Ziel von SERVO zurück, sobald keine Sitzung es hält.
+Die Regeln der Programmierer gelten weiter: ein Tunnelauftrag, der in einer
+Sitzung abläuft, ist ein Fehler des Panels
+([Programmierer an einem Modulport](#programmierer-an-einem-modulport)).
+
 ### Ablehnungen und die Auslösung der Schiene
 
 Die AUS, die der Bildschirm ans Panel gibt, gehen vor jeder anderen
@@ -3258,6 +3337,13 @@ Verbindung schon besteht, wird gezeigt und sendet nichts.
   läuft; die Kopie eines Fensters im Panel ist 50ms bis 300ms alt. Ein
   Modul, das die Blockierregel ablehnt, lässt die Grenze von 4.00A als
   einzigen schnellen Stopp eines TEST-Laufs: der Bericht sagt es.
+- Die Zeilen von BUS sind 27px hoch, unter den 48px der anderen
+  Bedienelemente. Die Programmierer, die es öffnet, laufen auf ihren
+  eigenen Bildschirmen; der Schienenstreifen von SERVO NODE liegt nicht
+  über ihnen.
+- ALLE 9 LESEN liest KST- und Hitec-D-Servos. Es liest keinen ESC über ESC
+  WIRE oder YGE: ein Port mit Gas wird übersprungen. Seine Zeit je Port ist
+  nicht an Hardware gemessen.
 - Die Zeilen von TEST sind 30px hoch, unter den 48px der anderen
   Bedienelemente. Seine Wahlen bleiben über einen Neustart nicht erhalten.
   Der Lauf setzt SOURCE BENCH, bindet aber keinen SERVO-PWM-Slot: das macht
@@ -3292,6 +3378,54 @@ lokale Ports und lehnen ARM bei einem Modulziel ab mit
 `MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
 [Bildschirme](Screens-de.md#servo) beschreibt die Liste, die Ablehnungen
 und die Portnamen.
+
+### Programmierer an einem Modulport
+
+KST und HITEC führen ihre Sitzungen an einem Modulziel. Die PORT-Zeile
+der Sitzung und die Zeile PORT der READY-Karte lesen `MODUL S3`; die
+Versorgungszeile liest MODULSCHIENE, `EIN BEI VERBINDEN` mit der Spannung
+der Sitzung, oder einen roten Punkt `EIN`, solange der Port an liest, und
+ein Tippen schaltet den Port dann aus wie das AUS des Bildschirms
+SERVOMODUL. CONNECT wird abgelehnt, mit dem Namen des Ports und dem Grund
+im Band und rot in der Zeile PORT, solange:
+
+| Grund | Band |
+| --- | --- |
+| kein Seitentunnel zum Modul | `MODUL S3: KEIN SEITENTUNNEL ZUM SERVOMODUL` |
+| der IOmcu des Moduls nicht binnen 2500ms gelesen (das Modul nimmt Reads nur auf einer Verbindung, die ein Halten auf seiner Karte angenommen hat) | `MODUL S3: DER IOMCU DES MODULS IST NOCH NICHT GELESEN` |
+| der IOmcu des Moduls ist nicht Platine 4 | `MODUL S3: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT PLATINE 3` |
+| kein Programmierport des Moduls auf dem Pin des Ports | `MODUL S3: KEIN PROGRAMMIERPORT DES MODULS AUF DIESEM PIN` |
+| dieser Programmierport ist ein DShot-Gas | `MODUL S3: SEIN PROGRAMMIERPORT IST EIN DSHOT-GAS` |
+| der STOP des Panels gesetzt | `MODUL S3: STOP GESETZT` |
+| die Bank ARMED | `MODUL S3: DIE BANK IST ARMED, ERST DISARM` |
+| das Modul nicht SAFE (ARMED, beim Schärfen, seine ARM-Karte offen) | `MODUL S3: DAS SERVOMODUL IST NICHT SAFE` |
+| der andere Programmierer hält einen Modulport | `MODUL S3: DER ANDERE PROGRAMMIERER HÄLT EINEN MODULPORT` |
+| ein BEC speist den Port | `MODUL S3: EIN BEC SPEIST DIESEN PORT` |
+| HITEC mit der klassischen Serie (HS-5xxx, HS-7xxx) | `MODUL S3: KLASSISCHE HITEC NUR AN DEN PORTS DES PANELS, D-SERIE HIER` |
+
+Aktuelle Einschränkung: klassische Hitec-Servos werden nur an den eigenen
+Ports des Panels programmiert. Ihr Einstieg wartet auf das zweite `+` des
+Servos, das 250 bis 267ms nach dem ersten kommt, mit einem Lauschen, das
+das Panel startet, sobald es das erste zurückgelesen hat. Durch den
+Seitentunnel brauchen dieses Lesen und der Start des Lauschens mehrere
+Tunnelaustausche, und das Lauschen kann nach dem zweiten `+` starten; die
+Zeit je Austausch an der Bank ist nicht gemessen. Die D-Serie
+hat kein solches Fenster und läuft an Modulports.
+
+Die Spannung der Sitzung ist auf 8.4V begrenzt, den höchsten Sollwert der
+Modulschiene, ohne Stromgrenze des Panels. Die Grenzen des
+SUPPLY-Bildschirms, die feste PROG 5V des Trägers und die Prüfung ihres
+Eingangs gelten nur für die eigenen Ports des Panels: auf dem Träger setzt
+der Programmierer Spannung und Strom eines Modulports wie bei einem PD
+mini, und der SUPPLY-Bildschirm des Panels wird nicht gehalten. Eine Sitzung mit einer anderen Spannung als dem Sollwert der
+Modulschiene schaltet die anderen Ports des Moduls aus, bis sie endet.
+Ist ein anderer Port an, öffnet CONNECT zuerst die Seite `MODULPORTS
+GEHEN AUS`: `KST MIT 5.00V SCHALTET S1, S2, S4 AUS`, der Sollwert, mit
+dem die anderen Ports laufen (oder dass er nicht gelesen ist), ABBRECHEN und
+`2s HALTEN: VERBINDEN`. Ein Grund, der kommt, während die Seite offen ist,
+lehnt bei ihrem Halten ab. Die Regeln der Sitzung durch den Seitentunnel,
+ihre Fehler und ihre Stopps stehen in
+[Programmierer an den Ports des Moduls](Nodes-servo-de.md#programmierer-an-den-ports-des-moduls).
 
 ### LIVE, SWEEP und RUDDER an einem Modulport
 
@@ -3381,54 +3515,6 @@ Grenzen an einem Modulport:
   die Zeile nennt OUTPUTS, wo diese Zuweisung geschieht.
 - Ein Befehl erreicht das Servo bis zu etwa 150ms nach einem lokalen bei
   50ms Verbindungsintervall: berechnet, nicht gemessen.
-
-### Programmierer an einem Modulport
-
-KST und HITEC führen ihre Sitzungen an einem Modulziel. Die PORT-Zeile
-der Sitzung und die Zeile PORT der READY-Karte lesen `MODUL S3`; die
-Versorgungszeile liest MODULSCHIENE, `EIN BEI VERBINDEN` mit der Spannung
-der Sitzung, oder einen roten Punkt `EIN`, solange der Port an liest, und
-ein Tippen schaltet den Port dann aus wie das AUS des Bildschirms
-SERVOMODUL. CONNECT wird abgelehnt, mit dem Namen des Ports und dem Grund
-im Band und rot in der Zeile PORT, solange:
-
-| Grund | Band |
-| --- | --- |
-| kein Seitentunnel zum Modul | `MODUL S3: KEIN SEITENTUNNEL ZUM SERVOMODUL` |
-| der IOmcu des Moduls nicht binnen 2500ms gelesen (das Modul nimmt Reads nur auf einer Verbindung, die ein Halten auf seiner Karte angenommen hat) | `MODUL S3: DER IOMCU DES MODULS IST NOCH NICHT GELESEN` |
-| der IOmcu des Moduls ist nicht Platine 4 | `MODUL S3: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT PLATINE 3` |
-| kein Programmierport des Moduls auf dem Pin des Ports | `MODUL S3: KEIN PROGRAMMIERPORT DES MODULS AUF DIESEM PIN` |
-| dieser Programmierport ist ein DShot-Gas | `MODUL S3: SEIN PROGRAMMIERPORT IST EIN DSHOT-GAS` |
-| der STOP des Panels gesetzt | `MODUL S3: STOP GESETZT` |
-| die Bank ARMED | `MODUL S3: DIE BANK IST ARMED, ERST DISARM` |
-| das Modul nicht SAFE (ARMED, beim Schärfen, seine ARM-Karte offen) | `MODUL S3: DAS SERVOMODUL IST NICHT SAFE` |
-| der andere Programmierer hält einen Modulport | `MODUL S3: DER ANDERE PROGRAMMIERER HÄLT EINEN MODULPORT` |
-| ein BEC speist den Port | `MODUL S3: EIN BEC SPEIST DIESEN PORT` |
-| HITEC mit der klassischen Serie (HS-5xxx, HS-7xxx) | `MODUL S3: KLASSISCHE HITEC NUR AN DEN PORTS DES PANELS, D-SERIE HIER` |
-
-Aktuelle Einschränkung: klassische Hitec-Servos werden nur an den eigenen
-Ports des Panels programmiert. Ihr Einstieg wartet auf das zweite `+` des
-Servos, das 250 bis 267ms nach dem ersten kommt, mit einem Lauschen, das
-das Panel startet, sobald es das erste zurückgelesen hat. Durch den
-Seitentunnel brauchen dieses Lesen und der Start des Lauschens mehrere
-Tunnelaustausche, und das Lauschen kann nach dem zweiten `+` starten; die
-Zeit je Austausch an der Bank ist nicht gemessen. Die D-Serie
-hat kein solches Fenster und läuft an Modulports.
-
-Die Spannung der Sitzung ist auf 8.4V begrenzt, den höchsten Sollwert der
-Modulschiene, ohne Stromgrenze des Panels. Die Grenzen des
-SUPPLY-Bildschirms, die feste PROG 5V des Trägers und die Prüfung ihres
-Eingangs gelten nur für die eigenen Ports des Panels: auf dem Träger setzt
-der Programmierer Spannung und Strom eines Modulports wie bei einem PD
-mini, und der SUPPLY-Bildschirm des Panels wird nicht gehalten. Eine Sitzung mit einer anderen Spannung als dem Sollwert der
-Modulschiene schaltet die anderen Ports des Moduls aus, bis sie endet.
-Ist ein anderer Port an, öffnet CONNECT zuerst die Seite `MODULPORTS
-GEHEN AUS`: `KST MIT 5.00V SCHALTET S1, S2, S4 AUS`, der Sollwert, mit
-dem die anderen Ports laufen (oder dass er nicht gelesen ist), ABBRECHEN und
-`2s HALTEN: VERBINDEN`. Ein Grund, der kommt, während die Seite offen ist,
-lehnt bei ihrem Halten ab. Die Regeln der Sitzung durch den Seitentunnel,
-ihre Fehler und ihre Stopps stehen in
-[Programmierer an den Ports des Moduls](Nodes-servo-de.md#programmierer-an-den-ports-des-moduls).
 
 ## Voraussetzungen
 

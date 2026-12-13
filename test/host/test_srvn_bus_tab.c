@@ -1,0 +1,461 @@
+/**
+ * @file test_srvn_bus_tab.c
+ * @brief SERVO NODE > BUS's tab (srvn_bus_tab.c, srvn_bus_draw.c) through
+ *        the router, against srvn_test_sim.h's model of the node and the
+ *        KST and HITEC models fed as the control task feeds them: READ ALL
+ *        9 after its 2s hold, refused with its reason (no snapshot, a
+ *        programmer not idle, the node not SAFE, a STOP, no rail state,
+ *        board 3, the target locked); the question before it switches
+ *        node ports off, its CANCEL and its hold; LEAVE on the press with
+ *        2 and 3 contacts down; a STOP and the link's end with all off;
+ *        SERVO NODE left; SERVO's target put back; the foot row's KST,
+ *        HITEC, ESC WIRE and YGE; the rows drawn.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "srvn_test_sim.h"
+
+#include "hitec_panel.h"
+#include "kst_panel.h"
+#include "port_ref.h"
+#include "prog_node.h"
+#include "rio_prog.h"
+#include "servo_node_target.h"
+#include "srvn_bus.h"
+#include "wireless_srv.h"
+
+/** @brief Board 4's GPIO of S1 to S9. */
+static const uint8_t k_gpio[RCNODE_SRV_CH] = { 20, 16, 18, 24, 22, 26, 28, 30, 32 };
+
+/** @brief The view to SERVO NODE and to WIRELESS, as the frame task. */
+static void tab_view(void)
+{
+    sim_state();
+    wireless_pane_set_srv(&g.v);
+    srvn_screen_set_view(&g.v, g.now);
+}
+
+/** @brief The tunnel's snapshot: programming ports on S1 to S4's pins, a
+ *         SERVO PWM slot on S5, a DShot one on S6. */
+static void snap(void)
+{
+    static rio_snap_t s;
+    memset(&s, 0, sizeof(s));
+    s.complete = true;
+    s.have_out = s.have_cfg = s.have_prog = s.have_id = true;
+    s.at_ms = g.now;
+    s.id[LINK_ID_PROTOCOL_MINOR] = 47u;
+    s.prog[LINK_PG_COUNT] = LINK_PG_PORTS_MAX;
+    for (unsigned p = 0; p < LINK_PG_PORTS_MAX; ++p) {
+        s.prog[LINK_PG_REG(p, LINK_PG_PIN)] = k_gpio[p];
+    }
+    uint16_t *o = &s.out[0];
+    o[LINK_OS_DRIVER] = LINK_DRIVER_PWM;
+    o[LINK_OS_PIN] = k_gpio[4];
+    o[LINK_OS_RANGE] = LINK_OS_RANGE_OF(0, 1u);
+    o[LINK_OS_RATE_HZ] = 50u;
+    s.cfg[LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
+    s.cfg[LINK_CC_MIN_US] = 1000u;
+    s.cfg[LINK_CC_MAX_US] = 2000u;
+    o = &s.out[LINK_OS_STRIDE];
+    o[LINK_OS_DRIVER] = LINK_DRIVER_DSHOT_BIDIR;
+    o[LINK_OS_PIN] = k_gpio[5];
+    o[LINK_OS_RANGE] = LINK_OS_RANGE_OF(1, 1u);
+    o[LINK_OS_RATE_HZ] = 600u;
+    srvn_bus_set_snap(&s, g.now);
+}
+
+/** @brief The KST and HITEC models in PWM, the feed naming programming
+ *         port @p target (1 + n; 0 none). */
+static void models(uint8_t target)
+{
+    kst_prog_feed_t k;
+    memset(&k, 0, sizeof(k));
+    k.rd.phase = KST_LINK_READY;
+    k.rd.known = true;
+    k.rd.port = LINK_KST_PWM;
+    k.target = target;
+    hitec_prog_feed_t h;
+    memset(&h, 0, sizeof(h));
+    h.rd.phase = HITEC_LINK_READY;
+    h.rd.known = true;
+    h.target = target;
+    for (unsigned p = 0; p < LINK_PG_PORTS_MAX; ++p) {
+        k.port_pin[p] = k_gpio[p];
+        h.port_pin[p] = k_gpio[p];
+    }
+    k.port_pin_known = 0x0Fu;
+    h.port_pin_known = 0x0Fu;
+    kst_panel_feed(&k);
+    hitec_panel_feed(&h);
+}
+
+/** @brief The center of a part, panel coordinates. */
+static void center(srvn_part_t p, int k, int *x, int *y)
+{
+    const gfx_rect_t r = srvn_part_rect(p, k);
+    *x = r.x + r.w / 2;
+    *y = UI_BAND_H + r.y + r.h / 2;
+}
+
+/** @brief A tap on a part. */
+static void tap_part(srvn_part_t p, int k)
+{
+    int x = 0, y = 0;
+    center(p, k, &x, &y);
+    tap(x, y);
+    ui_router_tick(DT);
+}
+
+/** @brief A 2s hold on a part. */
+static void hold_part(srvn_part_t p, int k)
+{
+    int x = 0, y = 0;
+    center(p, k, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, 1u);
+    for (int i = 0; i < 130; ++i) {
+        ui_router_tick(DT);
+    }
+    touch(x, y, TOUCH_EVENT_UP, 1u);
+    ui_router_tick(DT);
+}
+
+/** @brief Whether the alert band holds @p t. */
+static bool alert_has(const char *t)
+{
+    return ui_router_alert() != NULL && strstr(ui_router_alert(), t) != NULL;
+}
+
+/** @brief The ports the screen's queued OFFs name, or-ed; the rest dropped. */
+static uint16_t offs(void)
+{
+    uint16_t m = 0u;
+    srvn_req_t r;
+    while (srvn_screen_take(&r)) {
+        if (r.kind == SRVN_REQ_PORT && r.on == 0u) {
+            m |= r.a;
+            g.v.f.port_on &= (uint16_t)~r.a;
+        }
+    }
+    return m;
+}
+
+/** @brief READ ALL 9 runs. */
+static bool reading(void)
+{
+    return srvn_screen_tab() == SRVN_TAB_BUS && ui_router_current() == SCREEN_SERVO_NODE
+           && sn_bus_run()->st != (uint8_t)SNB_ST_IDLE;
+}
+
+/** @brief Frames of the model, the view and the queue, @p ms long. */
+static void frames(uint32_t ms)
+{
+    for (uint32_t t = 0; t < ms; t += 50u) {
+        g.now += 50u;
+        (void)offs();
+        tab_view();
+        ui_router_tick(DT);
+    }
+}
+
+/** @brief BUS on top with the model's node, SERVO's target local. */
+static void open_tab(void)
+{
+    settings_set_store(NULL);
+    settings_init();
+    fresh();
+    to_overview();
+    settings_set(SET_SNODE_EN, 1.0f);
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    sim_init();
+    snap();
+    models(0u);
+    prog_node_set(0u, false);
+    tab_view();
+    ui_router_goto(SCREEN_SERVO_NODE);
+    ui_router_tick(DT);
+    ui_router_set_alert(NULL);
+    tap_part(SRVN_P_TAB, SRVN_TAB_BUS);
+    CHECK_EQ(srvn_screen_tab(), SRVN_TAB_BUS);
+    (void)offs();
+}
+
+TEST_CASE(read_all_starts_after_its_hold_and_leave_acts_on_the_press)
+{
+    open_tab();
+    tap_part(SRVN_P_B_READ, 0);            /* a tap is a hint */
+    CHECK(!reading());
+    hold_part(SRVN_P_B_READ, 0);
+    CHECK(reading());
+    tab_view();
+    CHECK_EQ(sn_bus_run()->st, SNB_ST_SETTLE);
+    CHECK_EQ(servo_node_target(), 1u);
+    /* The foot row's programmers are refused while it runs. */
+    ui_router_set_alert(NULL);
+    tap_part(SRVN_P_B_PROG, 0);
+    CHECK(alert_has("LEAVE IT FIRST"));
+    CHECK_EQ(ui_router_current(), SCREEN_SERVO_NODE);
+    /* LEAVE as a third contact while two others are down. */
+    int x = 0, y = 0;
+    center(SRVN_P_B_ROW, 0, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, 1u);
+    touch(x + 4, y + 4, TOUCH_EVENT_DOWN, 2u);
+    center(SRVN_P_B_READ, 0, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, 3u);
+    CHECK(!reading());
+    CHECK_EQ(sn_bus_run()->end, SNB_END_LEFT);
+    CHECK_EQ(offs(), 0x0001u);
+    touch(x, y, TOUCH_EVENT_UP, 3u);
+    tab_view();
+    CHECK(alert_has("LEFT AT S1"));
+    /* SERVO's target is put back once no session holds it. */
+    CHECK_EQ(servo_node_target(), 0u);
+}
+
+TEST_CASE(read_all_reads_through_the_programmers_and_skips_a_bec_and_a_throttle)
+{
+    open_tab();
+    g.v.pw.bec = 0x0004u;                  /* S3: a BEC */
+    tab_view();
+    hold_part(SRVN_P_B_READ, 0);
+    CHECK(reading());
+    /* The feed never names a node port here: each port's turn ends NOT
+     * READY at 2000ms and its OFF follows. */
+    for (int i = 0; i < 400 && reading(); ++i) {
+        frames(50u);
+    }
+    CHECK(!reading());
+    const snb_t *r = sn_bus_run();
+    CHECK_EQ(r->end, SNB_END_DONE);
+    CHECK_EQ(r->res[0], SNB_RES_NOT_READY);
+    CHECK_EQ(r->res[2], SNB_RES_SKIP_BEC);
+    CHECK_EQ(r->res[4], SNB_RES_SKIP_NO_PORT);
+    CHECK_EQ(r->res[5], SNB_RES_SKIP_THROTTLE);
+    CHECK(alert_has("0 SERVOS READ, 6 PORTS SKIPPED"));
+    ui_router_render(&cv, 0);
+    ui_router_render(&cv, 1);
+}
+
+TEST_CASE(read_all_is_refused_with_its_reason)
+{
+    open_tab();
+    /* The programmers not idle: no model fed. */
+    kst_prog_init(kst_panel_model());
+    ui_router_set_alert(NULL);
+    hold_part(SRVN_P_B_READ, 0);
+    CHECK(!reading());
+    tap_part(SRVN_P_B_READ, 0);
+    CHECK(alert_has("A PROGRAMMER HOLDS A PORT OR IS NOT IDLE"));
+    models(0u);
+    /* No current snapshot. */
+    srvn_bus_set_snap(NULL, g.now);
+    ui_router_set_alert(NULL);
+    tap_part(SRVN_P_B_READ, 0);
+    CHECK(alert_has("IOMCU IS NOT READ YET"));
+    snap();
+    /* No rail state from the node. */
+    g.v.pw_fresh = false;
+    tab_view();
+    ui_router_set_alert(NULL);
+    tap_part(SRVN_P_B_READ, 0);
+    CHECK(alert_has("NO RAIL STATE"));
+    g.v.pw_fresh = true;
+    /* The node not SAFE. */
+    g.v.f.arm = RCNODE_SRV_ARMED;
+    tab_view();
+    ui_router_set_alert(NULL);
+    tap_part(SRVN_P_B_READ, 0);
+    CHECK(alert_has("THE SERVO NODE IS NOT SAFE"));
+    g.v.f.arm = RCNODE_SRV_SAFE;
+    /* Board 3. */
+    g.v.f.board = 3u;
+    tab_view();
+    ui_router_set_alert(NULL);
+    tap_part(SRVN_P_B_READ, 0);
+    CHECK(alert_has("BOARD 4"));
+    g.v.f.board = OUTBIND_BOARD_RSN9;
+    /* A STOP. */
+    g.v.stopped = true;
+    tab_view();
+    ui_router_set_alert(NULL);
+    tap_part(SRVN_P_B_READ, 0);
+    CHECK(alert_has("STOP LATCHED"));
+    g.v.stopped = false;
+    /* No node. */
+    g.v.fresh = false;
+    tab_view();
+    ui_router_set_alert(NULL);
+    tap_part(SRVN_P_B_READ, 0);
+    CHECK(!reading());
+    g.v.fresh = true;
+    tab_view();
+    hold_part(SRVN_P_B_READ, 0);
+    CHECK(reading());
+}
+
+TEST_CASE(the_question_comes_before_read_all_switches_ports_off)
+{
+    open_tab();
+    g.v.f.port_on = 0x0006u;               /* S2 and S3 on */
+    g.v.pw.set_mv = 6000u;
+    settings_set(SET_SERVO_PROG_V, 5.0f);
+    tab_view();
+    /* With a port on READ ALL 9 is a tap that asks. */
+    hold_part(SRVN_P_B_READ, 0);
+    CHECK(!reading());
+    CHECK(sn_bus_asking());
+    char line[128];
+    CHECK_STR_EQ(sn_bus_ask_line(line, sizeof(line)),
+                 "READ ALL 9 AT 5.00V SWITCHES S2-S3 OFF");
+    ui_router_render(&cv, 0);
+    ui_router_render(&cv, 1);
+    tap_part(SRVN_P_B_CANCEL, 0);
+    CHECK(!sn_bus_asking());
+    CHECK(!reading());
+    CHECK_EQ(offs(), 0u);
+    /* The home tag and a press off the card close it too. */
+    tap_part(SRVN_P_B_READ, 0);
+    CHECK(sn_bus_asking());
+    const gfx_rect_t r = ui_home_tag_rect(ui_router_title(ui_router_current()));
+    tap(r.x + r.w / 2, r.y + r.h / 2);
+    CHECK(!sn_bus_asking());
+    CHECK_EQ(ui_router_current(), SCREEN_SERVO_NODE);
+    tap_part(SRVN_P_B_READ, 0);
+    tap(20, UI_BAND_H + SN_BODY_Y + 2);
+    CHECK(!sn_bus_asking());
+    /* Its hold starts it: the ports on go off first. */
+    tap_part(SRVN_P_B_READ, 0);
+    hold_part(SRVN_P_B_GO, 0);
+    CHECK(reading());
+    CHECK(!sn_bus_asking());
+    CHECK_EQ(offs(), 0x0006u);
+    tab_view();
+    CHECK_EQ(sn_bus_run()->st, SNB_ST_SETTLE);
+}
+
+TEST_CASE(a_stop_the_links_end_and_leaving_end_read_all)
+{
+    for (int c = 0; c < 3; ++c) {
+        open_tab();
+        hold_part(SRVN_P_B_READ, 0);
+        tab_view();
+        CHECK(reading());
+        ui_router_set_alert(NULL);
+        if (c == 0) {
+            g.v.stopped = true;
+        } else if (c == 1) {
+            g.v.fresh = false;
+        } else {
+            ui_router_goto(SCREEN_OVERVIEW);
+        }
+        tab_view();
+        CHECK_EQ(sn_bus_run()->st, SNB_ST_IDLE);
+        CHECK_EQ(sn_bus_run()->end, c == 0 ? SNB_END_STOP
+                                    : c == 1 ? SNB_END_LINK : SNB_END_SCREEN);
+        CHECK_EQ(offs(), c == 2 ? 0x0001u : 0x01FFu);
+        if (c == 0) {
+            CHECK(alert_has("CUT BY A STOP"));
+        } else if (c == 1) {
+            CHECK(alert_has("LINK ENDED"));
+        }
+    }
+}
+
+TEST_CASE(the_foot_row_opens_a_programmer_on_the_selected_port)
+{
+    open_tab();
+    tap_part(SRVN_P_B_ROW, 2);
+    CHECK_EQ(sn_bus_sel(), 2);
+    tap_part(SRVN_P_B_PROG, 0);
+    CHECK_EQ(ui_router_current(), SCREEN_SERVO_KST);
+    CHECK_EQ(servo_node_target(), 3u);
+    ui_router_goto(SCREEN_SERVO_NODE);
+    ui_router_tick(DT);
+    tap_part(SRVN_P_TAB, SRVN_TAB_BUS);
+    tap_part(SRVN_P_B_PROG, 1);
+    CHECK_EQ(ui_router_current(), SCREEN_SERVO_HITEC);
+    ui_router_goto(SCREEN_SERVO_NODE);
+    ui_router_tick(DT);
+    tap_part(SRVN_P_TAB, SRVN_TAB_BUS);
+    /* ESC WIRE and YGE: the node does not offer the port here. */
+    ui_router_set_alert(NULL);
+    tap_part(SRVN_P_B_PROG, 2);
+    CHECK(alert_has("ESC WIRE DOES NOT OFFER THIS PORT"));
+    ui_router_set_alert(NULL);
+    tap_part(SRVN_P_B_PROG, 3);
+    CHECK(alert_has("YGE DOES NOT OFFER THIS PORT"));
+    CHECK_EQ(ui_router_current(), SCREEN_SERVO_NODE);
+    /* A node not on board 4 is no target. */
+    g.v.f.board = 3u;
+    tab_view();
+    ui_router_set_alert(NULL);
+    tap_part(SRVN_P_B_PROG, 0);
+    CHECK(alert_has("BOARD 4"));
+    CHECK_EQ(ui_router_current(), SCREEN_SERVO_NODE);
+}
+
+TEST_CASE(the_rows_draw_every_wire_and_state)
+{
+    open_tab();
+    g.v.pw.bec = 0x0080u;                  /* S8: a BEC */
+    g.v.w.win.have_v = 0x0080u;
+    g.v.w.win.ch[7].mean_mv = 5120;
+    tab_view();
+    ui_router_render(&cv, 0);
+    ui_router_render(&cv, 1);
+    snb_in_t in;
+    sn_bus_in(&in, &g.v);
+    CHECK(in.snap_ok);
+    CHECK_EQ(in.sess_k, 0u);
+    snb_row_t r;
+    snb_row(&in, 6u, &r);
+    CHECK_EQ(r.wire, SNB_WIRE_DSHOT_BIDIR);
+    /* A stale snapshot is not read. */
+    g.now += RIO_SNAP_STALE_MS;
+    srvn_bus_set_snap(NULL, g.now);
+    sn_bus_in(&in, &g.v);
+    CHECK(!in.snap_ok);
+    ui_router_render(&cv, 0);
+}
+
+TEST_CASE(read_all_connects_the_kst_model_and_a_stop_aborts_it)
+{
+    open_tab();
+    hold_part(SRVN_P_B_READ, 0);
+    CHECK(reading());
+    models(1u);                            /* the feed names S1's pin */
+    frames(100u);
+    CHECK_EQ(sn_bus_run()->st, SNB_ST_CONNECT);
+    CHECK_EQ(sn_bus_run()->fam, SNB_FAM_KST);
+    CHECK(kst_prog_state(kst_panel_model()) != KST_PROG_PWM);
+    ui_router_render(&cv, 0);
+    g.v.stopped = true;
+    tab_view();
+    CHECK(!reading());
+    CHECK_EQ(sn_bus_run()->end, SNB_END_STOP);
+    CHECK_EQ(sn_bus_run()->res[0], SNB_RES_CUT);
+    CHECK_EQ(offs(), 0x01FFu);
+    /* Refused by the node half: the line is kept, the port goes off. */
+    open_tab();
+    hold_part(SRVN_P_B_READ, 0);
+    models(1u);
+    prog_node_set(RIO_PROG_NODE_ARMED, false);
+    frames(100u);
+    CHECK_EQ(sn_bus_run()->res[0], SNB_RES_REFUSED);
+    CHECK(strstr(sn_bus_run()->why, "NOT SAFE") != NULL);
+    ui_router_render(&cv, 0);
+    prog_node_set(0u, false);
+}
+
+int main(void)
+{
+    RUN(read_all_starts_after_its_hold_and_leave_acts_on_the_press);
+    RUN(read_all_reads_through_the_programmers_and_skips_a_bec_and_a_throttle);
+    RUN(read_all_is_refused_with_its_reason);
+    RUN(the_question_comes_before_read_all_switches_ports_off);
+    RUN(a_stop_the_links_end_and_leaving_end_read_all);
+    RUN(the_foot_row_opens_a_programmer_on_the_selected_port);
+    RUN(the_rows_draw_every_wire_and_state);
+    RUN(read_all_connects_the_kst_model_and_a_stop_aborts_it);
+    return test_summary("srvn_bus_tab");
+}

@@ -8,6 +8,19 @@ history is in git.
 
 ### Added
 
+- SERVO NODE's BUS tab shows what each of the node's 9 wires carries
+  (SERVO PWM with its rate and range or the input it passes, a throttle,
+  a programming port, the programmer whose session holds it), the
+  session's state and the port's power. Its foot row opens KST, HITEC,
+  ESC WIRE or YGE on the selected port. `HOLD 2s: READ ALL 9` reads the
+  servo on each port through the KST and HITEC D sessions, one port on at
+  a time: it skips a port with a BEC, an unknown BEC state, a throttle, no
+  switch or no programming port and says so; with a node port on it asks
+  first (`READ ALL 9 AT 5.00V SWITCHES S3 OFF`). LEAVE acts on the press
+  and ends it; a STOP, an error, the link's end, a port not off in 1000ms,
+  a step over 30s and a second node port on beside the one read end it
+  with all 9 node ports off. The tab row holds
+  7 tabs of 140px.
 - SERVO NODE's TEST tab runs the automatic test on up to 9 servos of the
   servo node at once: SOURCE BENCH, ARM of the SURFACE role only (board
   4) through the node's card, the
