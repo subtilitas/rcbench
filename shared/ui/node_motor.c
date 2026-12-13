@@ -128,6 +128,9 @@ nmot_why_t nmot_ready(const nmot_in_t *in)
     if (in->board != NODE_BOARD_RSN9) {
         return NMOT_BOARD;
     }
+    if (!in->poles) {
+        return NMOT_POLES;
+    }
     if (!in->pw_fresh) {
         return NMOT_NO_RAIL_STATE;
     }
@@ -148,6 +151,7 @@ ui_text_id_t nmot_why_text(nmot_why_t why)
     switch (why) {
     case NMOT_TWO_BOARDS:    return TX_NMOT_TWO_BOARDS;
     case NMOT_BOARD:         return TX_PAIR_BOARD;
+    case NMOT_POLES:         return TX_NMOT_POLES;
     case NMOT_NO_RAIL_STATE: return TX_NMOT_NO_RAIL;
     case NMOT_BEC:           return TX_NMOT_BEC;
     case NMOT_NO_READING:    return TX_NMOT_NO_READING;
@@ -206,6 +210,55 @@ void nmot_bench(bench_state_t *b, const uint16_t *regs, uint32_t age_ms,
         f |= (uint16_t)(nf & meter);
     }
     b->flags = f;
+}
+
+void nmot_poles_init(nmot_poles_t *p)
+{
+    if (p != NULL) {
+        memset(p, 0, sizeof(*p));
+    }
+}
+
+bool nmot_poles_due(const nmot_poles_t *p, uint16_t poles, uint32_t gen,
+                    bool up, bool drives, uint32_t now_ms)
+{
+    if (p == NULL || !up || drives || p->busy
+        || nmot_poles_taken(p, poles, gen)) {
+        return false;
+    }
+    return !p->any || p->sent != poles || p->sent_gen != gen
+           || (uint32_t)(now_ms - p->sent_ms) >= NMOT_POLES_RETRY_MS;
+}
+
+void nmot_poles_sent(nmot_poles_t *p, uint16_t poles, uint32_t gen,
+                     uint32_t now_ms)
+{
+    if (p == NULL) {
+        return;
+    }
+    p->busy = true;
+    p->any = true;
+    p->sent = poles;
+    p->sent_gen = gen;
+    p->sent_ms = now_ms;
+}
+
+void nmot_poles_done(nmot_poles_t *p, bool acked)
+{
+    if (p == NULL || !p->busy) {
+        return;
+    }
+    p->busy = false;
+    if (acked) {
+        p->ok = true;
+        p->ok_poles = p->sent;
+        p->ok_gen = p->sent_gen;
+    }
+}
+
+bool nmot_poles_taken(const nmot_poles_t *p, uint16_t poles, uint32_t gen)
+{
+    return p != NULL && p->ok && p->ok_poles == poles && p->ok_gen == gen;
 }
 
 void nmot_gap_init(nmot_gap_t *g)

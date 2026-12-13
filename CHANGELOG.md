@@ -12,7 +12,8 @@ history is in git.
   board 4 node show on TARGET as `NODE S3`, and TARGET opens OUTPUTS on the
   node's board. ARM arms the node for the throttle first, then the bench's
   IOmcu; it is refused with motors on both boards (`NO ARM: MOTOR OUTPUTS
-  MUST BE ON ONE BOARD`), without the node's rail state, with a BEC on a
+  MUST BE ON ONE BOARD`), before the node took the motor's pole count
+  (written through the page tunnel), without the node's rail state, with a BEC on a
   run's output, and with INA228 SOURCE SERVO NODE and no reading within
   100ms. While both are ARMED the panel sends the throttle every 50ms
   (SRV_THR); STOP sends SRV_STOP and then THROTTLE 0 at once. The node's

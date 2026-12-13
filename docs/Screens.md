@@ -1121,13 +1121,18 @@ the node ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node
 the band reads `CONFIRM ON NODE` until the node's card is held 2s on its
 screen, within 10s, then `ARMED MOTOR + NODE`. The node is armed for the
 throttle role alone; the bench's IOmcu for its throttle role as in every
-MOTOR & ESC run. The rail and the node's ports are not switched. ARM is
+MOTOR & ESC run. The rail and the node's ports are not switched. The
+node's IOmcu derives the speed from bidirectional DShot with the motor's
+pole count, as the bench's does: the panel writes the count to it through
+the page tunnel on each link, on each change while the run does not
+drive, and again 1000ms after a write that was not acknowledged. ARM is
 refused, with nothing written, for these reasons, in this order:
 
 | Band line | Condition |
 | --- | --- |
 | `NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD` | throttle outputs on the bench's IOmcu and on the node |
 | `NO SERVO NODE ARM: ITS BOARD DOES NOT TAKE THIS RUN` | the node's IOmcu is not board 4 |
+| `NO ARM: THE SERVO NODE HAS NOT TAKEN THE MOTOR'S POLE COUNT YET` | the node's IOmcu has not acknowledged MOTOR & ESC's pole count on this link |
 | `NO ARM: NO RAIL STATE FROM THE SERVO NODE, ITS BEC CHECK CANNOT RUN` | no rail packet from the node within 500ms |
 | `NO ARM: A BEC FEEDS A MOTOR OUTPUT OF THE SERVO NODE` | the rail packet reads a BEC on one of the run's outputs |
 | `NO ARM: NO INA228 READING FROM THE SERVO NODE WITHIN 100ms` | INA228 SOURCE is SERVO NODE and the node's BENCH page has no voltage and current reading 99ms old or younger |

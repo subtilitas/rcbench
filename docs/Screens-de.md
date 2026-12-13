@@ -1209,13 +1209,18 @@ das Band zeigt `AM MODUL HALTEN`, bis die Karte des Moduls 2s auf seinem
 Bildschirm gehalten wurde, binnen 10s, dann `ARMED MOTOR + MODUL`. Das
 Modul ist nur für die Gasrolle scharf, der IOmcu des Prüfstands für seine
 Gasrolle wie in jedem Lauf von MOTOR & ESC. Schiene und Ports des Moduls
-schaltet ARM nicht. ARM wird ohne einen Write aus diesen Gründen
+schaltet ARM nicht. Der IOmcu des Moduls bildet die Drehzahl aus
+bidirektionalem DShot mit der Polzahl des Motors, wie der des Prüfstands:
+das Panel schreibt sie über den Seitentunnel auf jeder Verbindung, bei
+jeder Änderung, solange der Lauf nicht treibt, und erneut 1000ms nach
+einem nicht bestätigten Write. ARM wird ohne einen Write aus diesen Gründen
 abgelehnt, in dieser Reihenfolge:
 
 | Bandzeile | Bedingung |
 | --- | --- |
 | `KEIN ARM: MOTORAUSGÄNGE MÜSSEN AUF EINER PLATINE LIEGEN` | Gasausgänge am IOmcu des Prüfstands und am Modul |
 | `KEIN ARM DES SERVOMODULS: SEINE PLATINE NIMMT DIESEN LAUF NICHT` | der IOmcu des Moduls ist nicht Platine 4 |
+| `KEIN ARM: DAS SERVOMODUL HAT DIE POLZAHL DES MOTORS NOCH NICHT ÜBERNOMMEN` | der IOmcu des Moduls hat die Polzahl von MOTOR & ESC auf dieser Verbindung nicht bestätigt |
 | `KEIN ARM: KEIN SCHIENENZUSTAND VOM SERVOMODUL, BEC-PRÜFUNG NICHT MÖGLICH` | kein Schienenpaket vom Modul binnen 500ms |
 | `KEIN ARM: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVOMODULS` | das Schienenpaket meldet ein BEC an einem Ausgang des Laufs |
 | `KEIN ARM: KEINE INA228-MESSUNG VOM SERVOMODUL BINNEN 100ms` | INA228-QUELLE ist SERVOMODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung, die 99ms alt oder jünger ist |

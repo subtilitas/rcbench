@@ -25,6 +25,13 @@
  *   are not known), with a BEC on one of the run's outputs, and with INA228
  *   SOURCE SERVO NODE and no voltage and current reading from the node
  *   younger than NMOT_READING_MS (100ms).
+ * - The node's IOmcu holds the motor's pole count, as the bench's does: it
+ *   derives the speed from bidirectional DShot's eRPM with it, and reads
+ *   none with a count of 0.  The panel writes CONTROL MOTOR_POLES through
+ *   the page tunnel (nmot_poles_*()) on each link and IOmcu, on each change
+ *   while the run does not drive, and again NMOT_POLES_RETRY_MS (1000ms)
+ *   after a write that was not acknowledged; ARM is refused until the node
+ *   acknowledged the count in force (NMOT_POLES).
  * - The node's BENCH page (srv_thr.h's subscription) gives the run's speed
  *   and the ESC's temperatures; with INA228 SOURCE SERVO NODE its voltage,
  *   current and power too.  A page NMOT_PAGE_STALE_MS (200ms) old shows
@@ -61,6 +68,7 @@ extern "C" {
 #define NMOT_FIRST_MS        1000u /**< the first page after ARMED within this */
 #define NMOT_GAP_MS           300u /**< a gap this long is an error */
 #define NMOT_LATE_WINDOW_MS 10000u /**< one late gap rides in this window */
+#define NMOT_POLES_RETRY_MS  1000u /**< a pole count not taken goes again */
 /** @} */
 
 /** @brief Where the run's motors are. */
@@ -76,6 +84,7 @@ typedef enum {
     NMOT_OK = 0,         /**< it may */
     NMOT_TWO_BOARDS,     /**< motor outputs on both boards */
     NMOT_BOARD,          /**< the node's IOmcu is not board 4 */
+    NMOT_POLES,          /**< the node has not taken the pole count */
     NMOT_NO_RAIL_STATE,  /**< no current rail packet: BEC not known */
     NMOT_BEC,            /**< a BEC on one of the run's outputs */
     NMOT_NO_READING,     /**< INA228 SOURCE SERVO NODE without a reading */
@@ -86,6 +95,7 @@ typedef struct {
     nmot_target_t target;   /**< nmot_target() */
     uint16_t board;         /**< the node IOmcu's board, 0 not known */
     uint16_t mask;          /**< the node's throttle outputs, bit k S<k+1> */
+    bool     poles;         /**< the node took the pole count in force */
     bool     pw_fresh;      /**< a current rail packet */
     uint16_t bec;           /**< its BEC bits, bit k S<k+1> */
     bool     src_node;      /**< INA228 SOURCE is SERVO NODE */
@@ -93,6 +103,19 @@ typedef struct {
     uint32_t page_age_ms;   /**< its age */
     uint16_t page_flags;    /**< its LINK_BN_FLAGS */
 } nmot_in_t;
+
+/** @brief The pole count's write to the node.  Members private but for
+ *         tests. */
+typedef struct {
+    bool     busy;      /**< a write on its way */
+    bool     any;       /**< a write went */
+    uint32_t sent_ms;   /**< when */
+    uint16_t sent;      /**< its count */
+    uint32_t sent_gen;  /**< the link and IOmcu it went to */
+    bool     ok;        /**< the node acknowledged one */
+    uint16_t ok_poles;  /**< its count */
+    uint32_t ok_gen;    /**< on that link and IOmcu */
+} nmot_poles_t;
 
 /** @brief The gap judgement of a run.  Members private but for tests. */
 typedef struct {
@@ -159,6 +182,50 @@ void nmot_need(pair_need_t *out);
  */
 void nmot_bench(bench_state_t *b, const uint16_t *regs, uint32_t age_ms,
                 bool src_node);
+
+/**
+ * @brief Clear: nothing written or taken.  @param p NULL does nothing.
+ */
+void nmot_poles_init(nmot_poles_t *p);
+
+/**
+ * @brief Whether the pole count is to be written now: the node answers,
+ *        the run does not drive, none is on its way, the node has not
+ *        taken @p poles on @p gen, and none went within
+ *        NMOT_POLES_RETRY_MS (unless the count or @p gen changed since).
+ * @param p      The write; NULL is false.
+ * @param poles  The count in force (SET_MOTOR_POLES).
+ * @param gen    The link and IOmcu: changes with either.
+ * @param up     The node's IOmcu answers.
+ * @param drives The run drives.
+ * @param now_ms The clock.
+ * @return true when the caller writes it and calls nmot_poles_sent().
+ */
+bool nmot_poles_due(const nmot_poles_t *p, uint16_t poles, uint32_t gen,
+                    bool up, bool drives, uint32_t now_ms);
+
+/**
+ * @brief The write went.
+ * @param p NULL does nothing.  @param poles Its count.
+ * @param gen The link and IOmcu.  @param now_ms The clock.
+ */
+void nmot_poles_sent(nmot_poles_t *p, uint16_t poles, uint32_t gen,
+                     uint32_t now_ms);
+
+/**
+ * @brief The write ended.
+ * @param p     NULL does nothing.
+ * @param acked The node's IOmcu acknowledged it.
+ */
+void nmot_poles_done(nmot_poles_t *p, bool acked);
+
+/**
+ * @brief Whether the node took @p poles on @p gen.
+ * @param p NULL is false.  @param poles The count in force.
+ * @param gen The link and IOmcu.
+ * @return true when it did.
+ */
+bool nmot_poles_taken(const nmot_poles_t *p, uint16_t poles, uint32_t gen);
 
 /**
  * @brief Clear the judgement.  @param g NULL does nothing.

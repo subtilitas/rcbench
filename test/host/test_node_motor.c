@@ -188,6 +188,7 @@ static nmot_in_t ready_in(void)
     memset(&in, 0, sizeof in);
     in.target = NMOT_NODE;
     in.board = 4u;
+    in.poles = true;
     in.mask = S3;
     in.pw_fresh = true;
     in.src_node = true;
@@ -217,6 +218,10 @@ TEST_CASE(arm_is_refused_in_order_and_taken_at_the_limits)
     CHECK_EQ(nmot_ready(&in), NMOT_BOARD);
     in.board = 0u;
     CHECK_EQ(nmot_ready(&in), NMOT_BOARD);
+    in = ready_in();
+    in.poles = false;
+    in.pw_fresh = false;
+    CHECK_EQ(nmot_ready(&in), NMOT_POLES);
     in = ready_in();
     in.pw_fresh = false;
     CHECK_EQ(nmot_ready(&in), NMOT_NO_RAIL_STATE);
@@ -289,6 +294,46 @@ TEST_CASE(ina228_source_servo_node_changes_on_a_safe_bench_only)
     settings_set(SET_I228_SRC, 0.0f);
     CHECK_EQ(settings_get_int(SET_I228_SRC), 2);
     settings_set_armed(NULL);
+}
+
+/* ------------------------------------------------------ the pole count */
+
+TEST_CASE(the_pole_count_goes_to_the_node_per_link_and_change_and_again_at_1000ms)
+{
+    nmot_poles_t p;
+    nmot_poles_init(&p);
+    /* Not while the node does not answer, nor while the run drives. */
+    CHECK(!nmot_poles_due(&p, 14u, 1u, false, false, 100u));
+    CHECK(!nmot_poles_due(&p, 14u, 1u, true, true, 100u));
+    CHECK(nmot_poles_due(&p, 14u, 1u, true, false, 100u));
+    nmot_poles_sent(&p, 14u, 1u, 100u);
+    /* One on its way at a time. */
+    CHECK(!nmot_poles_due(&p, 14u, 1u, true, false, 5000u));
+    CHECK(!nmot_poles_taken(&p, 14u, 1u));
+    /* Not acknowledged: again at 1000ms, not at 999ms. */
+    nmot_poles_done(&p, false);
+    CHECK(!nmot_poles_taken(&p, 14u, 1u));
+    CHECK(!nmot_poles_due(&p, 14u, 1u, true, false, 100u + NMOT_POLES_RETRY_MS - 1u));
+    CHECK(nmot_poles_due(&p, 14u, 1u, true, false, 100u + NMOT_POLES_RETRY_MS));
+    /* A changed count goes at once. */
+    CHECK(nmot_poles_due(&p, 12u, 1u, true, false, 200u));
+    nmot_poles_sent(&p, 14u, 1u, 1100u);
+    nmot_poles_done(&p, true);
+    CHECK(nmot_poles_taken(&p, 14u, 1u));
+    CHECK(!nmot_poles_due(&p, 14u, 1u, true, false, 99999u));
+    /* Another count, or a new link or IOmcu: not taken, due at once. */
+    CHECK(!nmot_poles_taken(&p, 12u, 1u));
+    CHECK(nmot_poles_due(&p, 12u, 1u, true, false, 1101u));
+    CHECK(!nmot_poles_taken(&p, 14u, 2u));
+    CHECK(nmot_poles_due(&p, 14u, 2u, true, false, 1101u));
+    /* A late end of nothing on its way changes nothing. */
+    nmot_poles_done(&p, false);
+    CHECK(nmot_poles_taken(&p, 14u, 1u));
+    CHECK(!nmot_poles_taken(NULL, 14u, 1u));
+    CHECK(!nmot_poles_due(NULL, 14u, 1u, true, false, 0u));
+    nmot_poles_sent(NULL, 14u, 1u, 0u);
+    nmot_poles_done(NULL, true);
+    nmot_poles_init(NULL);
 }
 
 /* -------------------------------------------------------- the BENCH page */
@@ -511,6 +556,7 @@ int main(void)
     RUN(arm_is_refused_in_order_and_taken_at_the_limits);
     RUN(a_run_on_the_node_arms_the_node_for_its_throttle_then_the_bench);
     RUN(ina228_source_servo_node_changes_on_a_safe_bench_only);
+    RUN(the_pole_count_goes_to_the_node_per_link_and_change_and_again_at_1000ms);
     RUN(the_node_s_speed_and_temperature_replace_the_bench_s);
     RUN(source_servo_node_takes_the_node_s_voltage_current_and_power);
     RUN(a_gap_of_299ms_rides_and_300ms_is_one_error);
