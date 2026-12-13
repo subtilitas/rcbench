@@ -259,7 +259,7 @@ const char *kpn_head_line(int i)
         }
         return line[0];
     }
-    if (ui_board_prog_5v_pin() >= 0) {
+    if (prog_node_fixed_5v() >= 0) {
         return TR(HP_SUPPLY_5V_FIXED);
     }
     if (kpn_flag(LINK_KS_F_RAIL)) {

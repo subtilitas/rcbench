@@ -2961,8 +2961,10 @@ measured. The D series has no such window and runs on node
 ports.
 
 The session's voltage is capped at 8.4V, the node rail's highest set
-point, with no current limit of the panel; the SUPPLY screen's limits and the carrier's PROG 5V input check
-apply to the panel's own ports only. A session at another voltage than
+point, with no current limit of the panel. The SUPPLY screen's limits,
+the carrier's fixed PROG 5V and its input check apply to the panel's own
+ports only: on the carrier the programmer sets a node port's voltage and
+current as on a PD mini, and the panel's SUPPLY screen is not held. A session at another voltage than
 the node rail's set point switches the node's other ports off until it
 ends. With another port on, CONNECT opens
 the page `NODE PORTS GO OFF` first: `KST AT 5.00V SWITCHES S1, S2, S4 OFF`,

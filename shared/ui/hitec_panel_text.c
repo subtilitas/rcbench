@@ -17,7 +17,6 @@
 #include "hitec_move.h"
 #include "hitec_reg.h"
 #include "link_pages.h"
-#include "ui_board.h"
 #include "prog_choice.h"
 #include "prog_node.h"
 #include "ui_text.h"
@@ -389,7 +388,7 @@ static void supply_text(char *out, size_t n)
     const unsigned mv = held ? p->mv_open : hitec_prog_mv(p);
     const unsigned ma = held ? p->ma_open : hitec_prog_ma(p);
 
-    if (ui_board_prog_5v_pin() >= 0) {
+    if (prog_node_fixed_5v() >= 0) {
         /* The carrier's buck: 5V whatever is set. */
         snprintf(out, n, "%s", TR(HP_SUPPLY_5V_FIXED));
     } else if (hitec_prog_series(p) == (uint8_t)HITEC_D
@@ -474,9 +473,9 @@ static void pwm_line(char *out, size_t n)
         /* The carrier's PORT row is locked: why. */
     } else if (!hitec_prog_on_port(p)) {
         snprintf(out, n, "%s", TR(KP_NEED_TARGET));
-    } else if (ui_board_prog_5v_pin() >= 0) {
+    } else if (prog_node_fixed_5v() >= 0) {
         snprintf(out, n, TR(KP_STATE_PWM_5V), port,
-                 (unsigned)ui_board_prog_5v_pin());
+                 (unsigned)prog_node_fixed_5v());
     } else if (hitec_prog_series(p) == (uint8_t)HITEC_CLASSIC
                || hitec_prog_rail(p)) {
         snprintf(out, n, TR(KP_STATE_PWM), port, mv / 1000u,
@@ -945,7 +944,7 @@ bool hpn_switches_supply(void)
 {
     const hitec_prog_t *p = &hp.prog;
 
-    return ui_board_prog_5v_pin() >= 0
+    return prog_node_fixed_5v() >= 0
            || hitec_prog_series(p) == (uint8_t)HITEC_CLASSIC
            || hitec_prog_rail(p);
 }
@@ -960,7 +959,7 @@ void hitec_panel_session(prog_session_t *out)
     /* The supply the state line names before CONNECT (pwm_line()). */
     if (!hpn_switches_supply()) {
         out->supply = (uint8_t)PROG_SES_AS_IS;
-    } else if (ui_board_prog_5v_pin() >= 0) {
+    } else if (prog_node_fixed_5v() >= 0) {
         out->supply = (uint8_t)PROG_SES_5V;
     } else {
         out->supply = (uint8_t)PROG_SES_PD_MINI;

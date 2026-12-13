@@ -13,8 +13,10 @@
 #include "port_ref.h"
 #include "prog5v_box.h"
 #include "prog_node.h"
+#include "prog_registry.h"
 #include "rio_prog.h"
 #include "srvn_screen.h"
+#include "ui_board.h"
 
 /** @brief The node's view, handed in whole by node_view(). */
 static srv_view_t g_v;
@@ -171,6 +173,30 @@ TEST_CASE(a_node_session_does_not_hold_the_panels_supply)
     CHECK(!supply_screen_port_held());
 }
 
+/* On the rbmod carrier, whose own ports run from a fixed PROG 5V, a node
+ * port's session takes the voltage set: the session names it for the
+ * READY card's NODE RAIL row, and the local target names the fixed 5V. */
+TEST_CASE(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set)
+{
+    fresh_screen();
+    g_rig.rail = true;
+    link_up();
+    program_open();
+    ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+    CHECK(ui_board_prog_5v_pin() >= 0);
+    on_node(0u, 5000u, RIO_PROG_OK);
+    CHECK_EQ(prog_node_fixed_5v(), -1);
+    prog_session_t ses;
+    kst_panel_session(&ses);
+    CHECK(ses.supply != (uint8_t)PROG_SES_5V);
+    CHECK(ses.mv != 0u);
+    CHECK_EQ(ses.mv, (unsigned)kst_prog_supply_mv(M));
+    settings_set(SET_SERVO_TARGET, 1.0f);
+    kst_panel_session(&ses);
+    CHECK_EQ(ses.supply, (uint8_t)PROG_SES_5V);
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
+}
+
 int main(void)
 {
     RUN(connect_on_a_refused_node_port_sends_nothing);
@@ -180,5 +206,6 @@ int main(void)
     RUN(a_low_carrier_input_does_not_refuse_a_node_port);
     RUN(a_node_port_is_not_held_to_the_panels_supply_limits);
     RUN(a_node_session_does_not_hold_the_panels_supply);
+    RUN(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set);
     return test_summary("kst_panel_node");
 }
