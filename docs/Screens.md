@@ -9731,8 +9731,9 @@ A tap writes nothing, and the line under the protocol says why, while:
 | the pages read describe no binding | `NO VALID ASSIGNMENT IN THE PAGES` |
 | the pages are not read | `ASSIGNMENT NOT READ. EDITING LOCKED.` |
 
-A write that ends NO LINK or REFUSED puts the binding read last back on
-the screen: nothing is assumed bound. A refusal with a cause names it under
+A write that ends NO LINK or REFUSED puts back the binding last read or
+last written whole: nothing is assumed bound, and an earlier write the
+IOmcu took stays. A refusal with a cause names it under
 the protocol, as on the bench:
 
 ![DSHOT600 on S5 refused: no PIO block free](img/outputs-node-refused.png)

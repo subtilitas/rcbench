@@ -249,9 +249,13 @@ void outputs_node_set_result(const rio_bind_res_t *res)
     on_s.why = res->why;
     on_s.wrote = true;
     on_s.write_end = res->end_ms;
-    if (on_s.result != OUTPUTS_OK) {
-        /* Nothing is assumed bound: the binding read last, the selection
-         * kept. */
+    if (on_s.result == OUTPUTS_OK) {
+        /* Acknowledged whole: the binding in force, which a later write
+         * that fails falls back to until a reading replaces it. */
+        on_s.confirmed = on_s.bind;
+    } else {
+        /* Nothing is assumed bound: the binding read or written last, the
+         * selection kept. */
         const uint8_t chosen = on_s.bind.proto;
         on_s.bind = on_s.confirmed;
         outbind_set_proto(&on_s.bind, chosen);

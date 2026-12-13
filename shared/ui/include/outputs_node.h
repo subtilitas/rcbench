@@ -25,8 +25,8 @@
  * node is ARMED or its ARM card waits, while a programmer session holds
  * the node's tunnel, while a write is on its way, and while the binding
  * read is not one the model describes.  A write that ends NO LINK or
- * REFUSED puts the binding read back on the screen: nothing is assumed
- * bound.  A refusal with a cause names it (outputs_screen_set_why()'s
+ * REFUSED puts back the binding last read or last written whole: nothing
+ * is assumed bound, and an earlier write the IOmcu took stays.  A refusal with a cause names it (outputs_screen_set_why()'s
  * lines, `REFUSED: NO PIO OR PWM SLICE FREE`).
  *
  * The binding shown is read from the snapshot's OUTPUTS and CHAN_CFG

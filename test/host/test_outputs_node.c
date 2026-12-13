@@ -16,6 +16,7 @@
  * - a_node_tap_writes_the_node_and_a_bench_tap_the_bench
  * - a_tap_is_refused_while_armed_in_a_session_and_while_writing
  * - a_write_lost_or_refused_leaves_nothing_assumed_bound
+ * - a_refused_write_keeps_the_write_before_it
  * - a_reading_is_taken_only_from_a_pass_after_the_write
  * - a_board_3_node_takes_no_binding_and_says_why
  * - held_and_reserved_cells_name_their_holder
@@ -502,6 +503,35 @@ TEST_CASE(a_write_lost_or_refused_leaves_nothing_assumed_bound)
     CHECK(!holds(outputs_node_binding(), 5u));
 }
 
+TEST_CASE(a_refused_write_keeps_the_write_before_it)
+{
+    /* S3 written, S4 refused, then S5: no reading came between, and S3
+     * stays bound on the screen and in the next job. */
+    on_node_pwm();
+    CHECK(outputs_node_tap(3u));
+    rio_bind_res_t res = { 1u, OUTPUTS_OK, RIO_BIND_SENT, LINK_BW_NONE,
+                           SRV_TUN_DONE, s_now };
+    outputs_node_set_result(&res);
+    CHECK(outputs_node_tap(4u));
+    res.seq = 2u;
+    res.result = OUTPUTS_REFUSED;
+    res.why = (uint8_t)LINK_BW_SILICON;
+    outputs_node_set_result(&res);
+    CHECK(holds(outputs_node_binding(), 3u));
+    CHECK(!holds(outputs_node_binding(), 4u));
+    CHECK(outputs_node_tap(5u));
+    CHECK_EQ(s_job.seq, 3u);
+    CHECK(holds(&s_job.bind, 3u) && holds(&s_job.bind, 5u));
+    CHECK(!holds(&s_job.bind, 4u));
+    /* Lost as well: the same fallback. */
+    res.seq = 3u;
+    res.result = OUTPUTS_NO_LINK;
+    res.why = (uint8_t)LINK_BW_NONE;
+    outputs_node_set_result(&res);
+    CHECK(holds(outputs_node_binding(), 3u));
+    CHECK(!holds(outputs_node_binding(), 5u));
+}
+
 TEST_CASE(a_reading_is_taken_only_from_a_pass_after_the_write)
 {
     on_node_pwm();
@@ -712,6 +742,7 @@ int main(void)
     RUN(a_node_tap_writes_the_node_and_a_bench_tap_the_bench);
     RUN(a_tap_is_refused_while_armed_in_a_session_and_while_writing);
     RUN(a_write_lost_or_refused_leaves_nothing_assumed_bound);
+    RUN(a_refused_write_keeps_the_write_before_it);
     RUN(a_reading_is_taken_only_from_a_pass_after_the_write);
     RUN(a_board_3_node_takes_no_binding_and_says_why);
     RUN(held_and_reserved_cells_name_their_holder);

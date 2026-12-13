@@ -10517,7 +10517,8 @@ solange:
 | die Seiten nicht gelesen sind | `ZUORDNUNG NICHT AUSGELESEN. ÄNDERN GESPERRT.` |
 
 Ein Schreiben, das mit KEINE VERBINDUNG oder ABGELEHNT endet, stellt die
-zuletzt gelesene Bindung wieder dar: nichts gilt als gebunden. Eine
+zuletzt gelesene oder zuletzt ganz geschriebene Bindung wieder dar: nichts
+gilt als gebunden, und ein früheres Schreiben, das der IOmcu nahm, bleibt. Eine
 Ablehnung mit Ursache nennt diese unter dem Protokoll, wie an der Bench:
 
 ![DSHOT600 auf S5 abgelehnt: kein PIO-Block frei](img/de/outputs-node-refused.png)
