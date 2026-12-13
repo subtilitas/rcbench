@@ -32,6 +32,7 @@
  * - a_new_pulse_range_keeps_the_output_pulse_and_slews_from_it
  * - a_new_session_starts_from_the_node_rest_not_the_last_profile
  * - a_held_output_goes_again_every_100ms_before_the_iomcu_timeout
+ * - the_target_armed_state_is_the_node_session_on_that_port
  * - an_arm_after_a_touch_loss_is_refused_before_the_node_is_asked
  * - a_refused_replacement_stops_the_running_sweep_where_it_is
  * - the_same_curve_restated_under_new_speed_keeps_its_phase
@@ -1148,6 +1149,18 @@ TEST_CASE(a_held_output_goes_again_every_100ms_before_the_iomcu_timeout)
     CHECK(writes_of(&g, RCNODE_OP_SRV_CMD, held) >= 4u);
 }
 
+/* The screen's and the Dial's ARMED: the local outputs for a local
+ * target; a session ARMED on the target's own port for a node one. */
+TEST_CASE(the_target_armed_state_is_the_node_session_on_that_port)
+{
+    CHECK(snl_target_armed(true, 0u, SNL_IDLE, 0u));
+    CHECK(!snl_target_armed(false, 0u, SNL_ARMED, 3u));
+    CHECK(snl_target_armed(false, 3u, SNL_ARMED, 3u));
+    CHECK(!snl_target_armed(true, 3u, SNL_IDLE, 3u));
+    CHECK(!snl_target_armed(true, 3u, SNL_ASKED, 3u));
+    CHECK(!snl_target_armed(false, 4u, SNL_ARMED, 3u));
+}
+
 TEST_CASE(speed_slews_the_output_and_another_port_arm_sends_safe_first)
 {
     up();
@@ -1213,6 +1226,7 @@ int main(void)
     RUN(a_new_pulse_range_keeps_the_output_pulse_and_slews_from_it);
     RUN(a_new_session_starts_from_the_node_rest_not_the_last_profile);
     RUN(a_held_output_goes_again_every_100ms_before_the_iomcu_timeout);
+    RUN(the_target_armed_state_is_the_node_session_on_that_port);
     RUN(an_arm_after_a_touch_loss_is_refused_before_the_node_is_asked);
     RUN(a_refused_replacement_stops_the_running_sweep_where_it_is);
     RUN(the_same_curve_restated_under_new_speed_keeps_its_phase);
