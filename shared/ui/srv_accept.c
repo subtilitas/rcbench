@@ -9,6 +9,8 @@
 
 #include <stddef.h>
 
+#include "srvn_screen.h"
+
 bool srv_accept_need(const srv_need_in_t *in)
 {
     if (in == NULL || !in->node_on) {
@@ -17,9 +19,18 @@ bool srv_accept_need(const srv_need_in_t *in)
     switch (in->screen) {
     case SCREEN_OUTPUTS:
         return true;
+    case SCREEN_SERVO_LIVE:
+    case SCREEN_SERVO_SWEEP:
+    case SCREEN_SERVO_RUDDER:
+    case SCREEN_SERVO_TEST:
+    case SCREEN_SERVO_LIMRUN:
+    case SCREEN_SERVO_RAUTO:
     case SCREEN_SERVO_KST:
     case SCREEN_SERVO_HITEC:
         return in->servo_k != 0u;
+    case SCREEN_SERVO_NODE:
+        return in->srvn_tab == (uint8_t)SRVN_TAB_TEST
+               || in->srvn_tab == (uint8_t)SRVN_TAB_BUS;
     case SCREEN_MOTOR:
         /* Open before a port is picked: the ports offered are read
          * through the tunnel. */

@@ -11,7 +11,11 @@
  *
  * - OUTPUTS while the servo node is on and linked (its board switch and
  *   the node's bindings read through the tunnel);
- * - KST and HITEC with SERVO's target on a node port;
+ * - every SERVO function screen with SERVO's target on a node port: LIVE,
+ *   SWEEP and RUDDER (their ARM checks the node's OUTPUTS and CHAN_CFG),
+ *   TEST, LIMIT RUN and RUDDER AUTO, KST and HITEC;
+ * - SERVO NODE's TEST and BUS tabs (START and READ ALL 9 check the node's
+ *   pages);
  * - MOTOR's ESC wire and YGE programmers while open with the node on: the
  *   node ports they offer come from the node's pages read through the
  *   tunnel, so the need does not wait for a port to be picked.
@@ -60,6 +64,7 @@ typedef struct {
     unsigned       yge_k;   /**< the YGE programmer's node port, 0 none */
     bool           esc_open; /**< MOTOR's ESC wire programmer is open */
     bool           yge_open; /**< MOTOR's YGE programmer is open */
+    uint8_t        srvn_tab; /**< SERVO NODE's tab (srvn_tab_t) */
 } srv_need_in_t;
 
 /** @brief The ask, the control task's own. */
@@ -70,9 +75,9 @@ typedef struct {
 /**
  * @brief Whether the screen shown needs the node's page tunnel.
  * @param in The frame's view; NULL gives false.
- * @return true for OUTPUTS with the node on, KST or HITEC on a node port,
- *         MOTOR with the ESC wire or YGE programmer open or a node port of
- *         theirs picked.
+ * @return true for OUTPUTS with the node on, a SERVO function screen on a
+ *         node port, SERVO NODE's TEST or BUS tab, MOTOR with the ESC wire
+ *         or YGE programmer open or a node port of theirs picked.
  */
 bool srv_accept_need(const srv_need_in_t *in);
 
