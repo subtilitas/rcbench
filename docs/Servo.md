@@ -2950,8 +2950,11 @@ name and the reason on the band and in red on the PORT row, while:
 | the other programmer holds a node port | `NODE S3: THE OTHER PROGRAMMER HOLDS A NODE PORT` |
 | a BEC feeds the port | `NODE S3: A BEC FEEDS THIS PORT` |
 
-A session at another voltage than the node rail's set point switches the
-node's other ports off until it ends. With another port on, CONNECT opens
+The session's voltage is capped at 8.4V, the node rail's highest set
+point, with no current limit of the panel; the SUPPLY screen's limits and the carrier's PROG 5V input check
+apply to the panel's own ports only. A session at another voltage than
+the node rail's set point switches the node's other ports off until it
+ends. With another port on, CONNECT opens
 the page `NODE PORTS GO OFF` first: `KST AT 5.00V SWITCHES S1, S2, S4 OFF`,
 the set point the other ports run at (or that it is not read), CANCEL and
 `HOLD 2s: CONNECT`. A reason that comes while the page is open refuses at
