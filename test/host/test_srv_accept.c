@@ -30,6 +30,7 @@
 #include "bench_pair.h"
 #include "srv_accept.h"
 #include "srv_pair.h"
+#include "srvn_screen.h"
 
 /** @brief The rig, the pair and the ask, one test at a time. */
 static rig_t          g;
@@ -100,32 +101,51 @@ TEST_CASE(the_screens_that_need_the_tunnel_and_the_rail_packets)
         bool           on;
         unsigned       servo_k, esc_k, yge_k;
         bool           esc_open, yge_open;
+        uint8_t        tab;
         bool           srvn_open;
         bool           accept, pwrep;
     } k[] = {
-        { SCREEN_OUTPUTS, true, 0u, 0u, 0u, false, false, false, true, true },
-        { SCREEN_OUTPUTS, false, 0u, 0u, 0u, false, false, true, false, false },
-        { SCREEN_SERVO_KST, true, 0u, 0u, 0u, false, false, false, false, false },
-        { SCREEN_SERVO_KST, true, 3u, 0u, 0u, false, false, false, true, true },
-        { SCREEN_SERVO_HITEC, true, 9u, 0u, 0u, false, false, false, true, true },
-        { SCREEN_SERVO_HITEC, true, 0u, 0u, 0u, false, false, false, false, false },
+        { SCREEN_OUTPUTS, true, 0u, 0u, 0u, false, false, 0u, false, true, true },
+        { SCREEN_OUTPUTS, false, 0u, 0u, 0u, false, false, 0u, true, false, false },
+        { SCREEN_SERVO_KST, true, 0u, 0u, 0u, false, false, 0u, false, false, false },
+        { SCREEN_SERVO_KST, true, 3u, 0u, 0u, false, false, 0u, false, true, true },
+        { SCREEN_SERVO_HITEC, true, 9u, 0u, 0u, false, false, 0u, false, true, true },
+        { SCREEN_SERVO_HITEC, true, 0u, 0u, 0u, false, false, 0u, false, false, false },
         /* A fresh link: the programmers open, no node port picked yet, as
          * the ports they offer are read through the tunnel. */
-        { SCREEN_MOTOR, true, 0u, 0u, 0u, true, false, false, true, true },
-        { SCREEN_MOTOR, true, 0u, 0u, 0u, false, true, false, true, true },
-        { SCREEN_MOTOR, false, 0u, 0u, 0u, true, true, false, false, false },
-        { SCREEN_MOTOR, true, 0u, 1u, 0u, false, false, false, true, true },
-        { SCREEN_MOTOR, true, 0u, 0u, 2u, false, false, false, true, true },
-        { SCREEN_MOTOR, true, 0u, 0u, 0u, false, false, false, false, false },
-        { SCREEN_SERVO_LIVE, true, 4u, 0u, 0u, false, false, false, false, true },
-        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, false, false, true, false, true },
-        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, false, false, false, false, false },
-        { SCREEN_SETUP, true, 0u, 3u, 0u, true, true, false, false, false },
+        { SCREEN_MOTOR, true, 0u, 0u, 0u, true, false, 0u, false, true, true },
+        { SCREEN_MOTOR, true, 0u, 0u, 0u, false, true, 0u, false, true, true },
+        { SCREEN_MOTOR, false, 0u, 0u, 0u, true, true, 0u, false, false, false },
+        { SCREEN_MOTOR, true, 0u, 1u, 0u, false, false, 0u, false, true, true },
+        { SCREEN_MOTOR, true, 0u, 0u, 2u, false, false, 0u, false, true, true },
+        { SCREEN_MOTOR, true, 0u, 0u, 0u, false, false, 0u, false, false, false },
+        /* Every SERVO function screen on a node port: their ARM and START
+         * check the node's pages. */
+        { SCREEN_SERVO_LIVE, true, 4u, 0u, 0u, false, false, 0u, false, true, true },
+        { SCREEN_SERVO_LIVE, true, 0u, 0u, 0u, false, false, 0u, false, false, false },
+        { SCREEN_SERVO_SWEEP, true, 1u, 0u, 0u, false, false, 0u, false, true, true },
+        { SCREEN_SERVO_RUDDER, true, 2u, 0u, 0u, false, false, 0u, false, true, true },
+        { SCREEN_SERVO_TEST, true, 5u, 0u, 0u, false, false, 0u, false, true, true },
+        { SCREEN_SERVO_LIMRUN, true, 6u, 0u, 0u, false, false, 0u, false, true, true },
+        { SCREEN_SERVO_RAUTO, true, 7u, 0u, 0u, false, false, 0u, false, true, true },
+        { SCREEN_SERVO_RAUTO, false, 7u, 0u, 0u, false, false, 0u, false, false, false },
+        { SCREEN_SERVO, true, 7u, 0u, 0u, false, false, 0u, false, false, true },
+        /* SERVO NODE: TEST and BUS read the node's pages. */
+        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, false, false, SRVN_TAB_TEST, false, true, true },
+        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, false, false, SRVN_TAB_BUS, false, true, true },
+        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, false, false, SRVN_TAB_POWER, true, false, true },
+        { SCREEN_SERVO_NODE, false, 0u, 0u, 0u, false, false, SRVN_TAB_BUS, true, false, false },
+        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, false, false, 0u, true, false, true },
+        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, false, false, 0u, false, false, false },
+        { SCREEN_SETUP, true, 0u, 3u, 0u, true, true, 0u, false, false, false },
     };
     for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
-        const srv_need_in_t in = { k[i].screen, k[i].on, k[i].servo_k,
-                                   k[i].esc_k, k[i].yge_k, k[i].esc_open,
-                                   k[i].yge_open };
+        const srv_need_in_t in = {
+            .screen = k[i].screen, .node_on = k[i].on, .servo_k = k[i].servo_k,
+            .esc_k = k[i].esc_k, .yge_k = k[i].yge_k,
+            .esc_open = k[i].esc_open, .yge_open = k[i].yge_open,
+            .srvn_tab = k[i].tab,
+        };
         CHECK_EQ(srv_accept_need(&in), k[i].accept);
         CHECK_EQ(srv_pwrep_need(&in, k[i].srvn_open), k[i].pwrep);
     }
@@ -276,11 +296,11 @@ TEST_CASE(a_link_end_forgets_the_ask)
 TEST_CASE(the_rail_packets_go_with_servo_node_closed)
 {
     up();
-    const srv_need_in_t off = { SCREEN_SERVO_KST, true, 0u, 0u, 0u, false, false };
+    const srv_need_in_t off = { SCREEN_SERVO_KST, true, 0u, 0u, 0u, false, false, 0u };
     srv_node_pw_want(&g.c, srv_pwrep_need(&off, false));
     pass(false, &k_safe, 500u);
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_PWREP, 0u), 0u);
-    const srv_need_in_t kst = { SCREEN_SERVO_KST, true, 3u, 0u, 0u, false, false };
+    const srv_need_in_t kst = { SCREEN_SERVO_KST, true, 3u, 0u, 0u, false, false, 0u };
     srv_node_pw_want(&g.c, srv_pwrep_need(&kst, false));
     pass(false, &k_safe, 500u);
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_PWREP, 0u), 1u);
@@ -293,11 +313,19 @@ TEST_CASE(the_rail_packets_go_with_servo_node_closed)
 TEST_CASE(a_fresh_link_asks_accept_for_each_page_before_a_port_is_known)
 {
     static const srv_need_in_t k_pages[] = {
-        { SCREEN_OUTPUTS, true, 0u, 0u, 0u, false, false },
-        { SCREEN_MOTOR, true, 0u, 0u, 0u, true, false },
-        { SCREEN_MOTOR, true, 0u, 0u, 0u, false, true },
-        { SCREEN_SERVO_KST, true, 3u, 0u, 0u, false, false },
-        { SCREEN_SERVO_HITEC, true, 3u, 0u, 0u, false, false },
+        { SCREEN_OUTPUTS, true, 0u, 0u, 0u, false, false, 0u },
+        { SCREEN_MOTOR, true, 0u, 0u, 0u, true, false, 0u },
+        { SCREEN_MOTOR, true, 0u, 0u, 0u, false, true, 0u },
+        { SCREEN_SERVO_KST, true, 3u, 0u, 0u, false, false, 0u },
+        { SCREEN_SERVO_HITEC, true, 3u, 0u, 0u, false, false, 0u },
+        { SCREEN_SERVO_LIVE, true, 3u, 0u, 0u, false, false, 0u },
+        { SCREEN_SERVO_SWEEP, true, 3u, 0u, 0u, false, false, 0u },
+        { SCREEN_SERVO_RUDDER, true, 3u, 0u, 0u, false, false, 0u },
+        { SCREEN_SERVO_TEST, true, 3u, 0u, 0u, false, false, 0u },
+        { SCREEN_SERVO_LIMRUN, true, 3u, 0u, 0u, false, false, 0u },
+        { SCREEN_SERVO_RAUTO, true, 3u, 0u, 0u, false, false, 0u },
+        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, false, false, SRVN_TAB_TEST },
+        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, false, false, SRVN_TAB_BUS },
     };
     for (size_t i = 0; i < sizeof k_pages / sizeof k_pages[0]; ++i) {
         up();
