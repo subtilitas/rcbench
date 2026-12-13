@@ -30,6 +30,7 @@
  * - a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs
  * - speed_slews_the_output_and_another_port_arm_sends_safe_first
  * - a_new_pulse_range_keeps_the_output_pulse_and_slews_from_it
+ * - a_new_session_starts_from_the_node_rest_not_the_last_profile
  * - an_arm_after_a_touch_loss_is_refused_before_the_node_is_asked
  * - a_refused_replacement_stops_the_running_sweep_where_it_is
  * - the_same_curve_restated_under_new_speed_keeps_its_phase
@@ -1044,6 +1045,36 @@ TEST_CASE(an_arm_after_a_touch_loss_is_refused_before_the_node_is_asked)
     snl_refuse(NULL, 1u);
 }
 
+/* Two sessions with different profiles: the second, after DISARM and ARM
+ * again, slews from the node's rest (1500us) in its own profile, not
+ * from the first profile's middle.  10ms at 100 units a second is 1us. */
+TEST_CASE(a_new_session_starts_from_the_node_rest_not_the_last_profile)
+{
+    up();
+    armed_on_s3();
+    servo_cmd_t c;
+    memset(&c, 0, sizeof c);
+    c.kind = SERVO_CMD_POSITION;
+    c.min_us = 1100u;
+    c.max_us = 2100u;
+    c.value_us = 1600u;
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    tick(60u);
+    post(SERVO_CMD_DISARM, 0u, 3u);
+    s_arm = RCNODE_SRV_SAFE;
+    tick(300u);
+    CHECK_EQ(snl_state(&l), SNL_IDLE);
+    armed_on_s3();
+    CHECK_EQ(snl_state(&l), SNL_ARMED);
+    c.min_us = 900u;
+    c.max_us = 1900u;
+    c.value_us = 1700u;
+    c.slew_per_s = 100u;
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    tick(10u);
+    CHECK(snl_output(&l) >= 500u && snl_output(&l) <= 502u);
+}
+
 TEST_CASE(speed_slews_the_output_and_another_port_arm_sends_safe_first)
 {
     up();
@@ -1107,6 +1138,7 @@ int main(void)
     RUN(a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs);
     RUN(speed_slews_the_output_and_another_port_arm_sends_safe_first);
     RUN(a_new_pulse_range_keeps_the_output_pulse_and_slews_from_it);
+    RUN(a_new_session_starts_from_the_node_rest_not_the_last_profile);
     RUN(an_arm_after_a_touch_loss_is_refused_before_the_node_is_asked);
     RUN(a_refused_replacement_stops_the_running_sweep_where_it_is);
     RUN(the_same_curve_restated_under_new_speed_keeps_its_phase);

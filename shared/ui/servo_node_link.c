@@ -189,6 +189,10 @@ static void arm(snl_t *l, const servo_cmd_t *cmd, unsigned port,
     l->drv = (uint8_t)SNL_DRV_REST;
     l->at_set = false;
     l->sent_any = false;
+    /* A new session's output is in the node's own range until its first
+     * command brings a profile: none carries over from the last one. */
+    l->cmd_min_us = 0u;
+    l->cmd_max_us = 0u;
 }
 
 /**
