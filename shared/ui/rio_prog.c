@@ -23,6 +23,15 @@ void rio_prog_init(rio_prog_t *p)
     hitec_rx_link_init(&p->rx);
 }
 
+void rio_prog_on_claim(rio_prog_t *p, rio_prog_claim_fn fn, void *ctx)
+{
+    if (p == NULL) {
+        return;
+    }
+    p->claim = fn;
+    p->claim_ctx = ctx;
+}
+
 /**
  * @brief The PIN of the node's programming port @p port, as the snapshot
  *        reads it.
@@ -422,6 +431,9 @@ void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
      * found holding a port after a new link lets the pins be read first. */
     bool held = rio_prog_held(p);
     const bool can_hold = r->snap.complete;
+    if (p->claim != NULL) {
+        p->claim(p->claim_ctx, held);
+    }
     if (p->came && (in->k != 0u || held)) {
         rio_hold(r, held && can_hold);
         for (unsigned i = 0u; i < RIO_PROG_PASS_MAX; ++i) {

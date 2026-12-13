@@ -107,9 +107,22 @@ static void service(void *ctx, rio_t *r, uint32_t now)
     taskEXIT_CRITICAL(&s_mux);
 }
 
+/**
+ * @brief The claim of a pass before its first exchange
+ *        (rio_prog_claim_fn): the control task's ARM sees it at once.
+ * @param ctx  Not used.
+ * @param held A session holds or starts on a node port.
+ */
+static void claim(void *ctx, bool held)
+{
+    (void)ctx;
+    atomic_store(&s_held, held);
+}
+
 void panel_rio_prog_start(void)
 {
     rio_prog_init(&s_rp);
+    rio_prog_on_claim(&s_rp, claim, NULL);
     s_pub.pport = RIO_PROG_NO_PORT;
     s_pub.why = RIO_PROG_NO_TARGET;
     s_q = xQueueCreate(RPROG_Q_LEN, sizeof(rprog_msg_t));
