@@ -32,6 +32,18 @@
  *   while the run does not drive, and again NMOT_POLES_RETRY_MS (1000ms)
  *   after a write that was not acknowledged; ARM is refused until the node
  *   acknowledged the count in force (NMOT_POLES).
+ * - The node's IOmcu renders a PWM or PPM throttle between the bench's
+ *   Idle and Full pulse (SET_OUT_MIN_US, SET_OUT_MAX_US) as the bench's
+ *   does: every channel of CHAN_CFG (and CHAN_CFG_HI from protocol 4.41)
+ *   whose ROLE is the throttle holds them.  While the snapshot shows a
+ *   channel that does not, the panel writes the page with the pair put in
+ *   (nmot_endpoints_page()), again NMOT_POLES_RETRY_MS after the last, and
+ *   ARM is refused until a snapshot shows every one holding it
+ *   (NMOT_ENDPOINTS).
+ * - An INA228 reading of the node is a BENCH page with LINK_BN_SENSED set
+ *   beside the valid bits: voltage and current the ESC's telemetry gives
+ *   with the INA228 off are none, for ARM, for the bench state and for
+ *   ESC STICK's beeps.
  * - The node's BENCH page (srv_thr.h's subscription) gives the run's speed
  *   and the ESC's temperatures; with INA228 SOURCE SERVO NODE its voltage,
  *   current and power too.  A page NMOT_PAGE_STALE_MS (200ms) old shows
@@ -85,6 +97,8 @@ typedef enum {
     NMOT_TWO_BOARDS,     /**< motor outputs on both boards */
     NMOT_BOARD,          /**< the node's IOmcu is not board 4 */
     NMOT_POLES,          /**< the node has not taken the pole count */
+    NMOT_ENDPOINTS,      /**< the node's throttle channels do not hold
+                              Idle and Full pulse */
     NMOT_NO_RAIL_STATE,  /**< no current rail packet: BEC not known */
     NMOT_BEC,            /**< a BEC on one of the run's outputs */
     NMOT_NO_READING,     /**< INA228 SOURCE SERVO NODE without a reading */
@@ -96,6 +110,8 @@ typedef struct {
     uint16_t board;         /**< the node IOmcu's board, 0 not known */
     uint16_t mask;          /**< the node's throttle outputs, bit k S<k+1> */
     bool     poles;         /**< the node took the pole count in force */
+    bool     endpoints;     /**< its throttle channels hold Idle and Full
+                                 pulse (nmot_endpoints_hold()) */
     bool     pw_fresh;      /**< a current rail packet */
     uint16_t bec;           /**< its BEC bits, bit k S<k+1> */
     bool     src_node;      /**< INA228 SOURCE is SERVO NODE */
@@ -226,6 +242,38 @@ void nmot_poles_done(nmot_poles_t *p, bool acked);
  * @return true when it did.
  */
 bool nmot_poles_taken(const nmot_poles_t *p, uint16_t poles, uint32_t gen);
+
+/**
+ * @brief Whether every throttle-ROLE channel of the snapshot's CHAN_CFG
+ *        (CHAN_CFG_HI too from protocol minor 41) holds @p min_us and
+ *        @p max_us.
+ * @param sn     The snapshot; NULL or CHAN_CFG not read is false.
+ * @param min_us Idle pulse.  @param max_us Full pulse.
+ * @return true when every one does.
+ */
+bool nmot_endpoints_hold(const rio_snap_t *sn, uint16_t min_us,
+                         uint16_t max_us);
+
+/**
+ * @brief The CHAN_CFG page (@p hi false) or CHAN_CFG_HI (@p hi true) as
+ *        read, with @p min_us and @p max_us put in each throttle-ROLE
+ *        channel; ROLE and SLEW as read.
+ * @param sn     The snapshot; NULL is false.
+ * @param hi     The high page.
+ * @param min_us Idle pulse.  @param max_us Full pulse.
+ * @param regs   Receives LINK_CC_COUNT registers.
+ * @return true when the page as read differs: a write is owed.
+ */
+bool nmot_endpoints_page(const rio_snap_t *sn, bool hi, uint16_t min_us,
+                         uint16_t max_us, uint16_t *regs);
+
+/**
+ * @brief Whether a BENCH page carries an INA228 voltage and current:
+ *        both valid bits and LINK_BN_SENSED.
+ * @param flags Its LINK_BN_FLAGS.
+ * @return true when it does.
+ */
+bool nmot_ina228(uint16_t flags);
 
 /**
  * @brief Clear the judgement.  @param g NULL does nothing.

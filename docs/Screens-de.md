@@ -1213,7 +1213,10 @@ schaltet ARM nicht. Der IOmcu des Moduls bildet die Drehzahl aus
 bidirektionalem DShot mit der Polzahl des Motors, wie der des Prüfstands:
 das Panel schreibt sie über den Seitentunnel auf jeder Verbindung, bei
 jeder Änderung, solange der Lauf nicht treibt, und erneut 1000ms nach
-einem nicht bestätigten Write. ARM wird ohne einen Write aus diesen Gründen
+einem nicht bestätigten Write. Leerlauf- und Vollpuls schreibt es ebenso
+in jeden Kanal mit Gasrolle der CHAN_CFG-Pages des Moduls, solange der
+Snapshot einen zeigt, der sie nicht hält, erneut 1000ms nach seinem
+letzten Write. ARM wird ohne einen Write aus diesen Gründen
 abgelehnt, in dieser Reihenfolge:
 
 | Bandzeile | Bedingung |
@@ -1221,9 +1224,10 @@ abgelehnt, in dieser Reihenfolge:
 | `KEIN ARM: MOTORAUSGÄNGE MÜSSEN AUF EINER PLATINE LIEGEN` | Gasausgänge am IOmcu des Prüfstands und am Modul |
 | `KEIN ARM DES SERVOMODULS: SEINE PLATINE NIMMT DIESEN LAUF NICHT` | der IOmcu des Moduls ist nicht Platine 4 |
 | `KEIN ARM: DAS SERVOMODUL HAT DIE POLZAHL DES MOTORS NOCH NICHT ÜBERNOMMEN` | der IOmcu des Moduls hat die Polzahl von MOTOR & ESC auf dieser Verbindung nicht bestätigt |
+| `KEIN ARM: DAS GAS DES SERVOMODULS HÄLT LEERLAUF- UND VOLLPULS NOCH NICHT` | der Snapshot zeigt einen Kanal mit Gasrolle im CHAN_CFG des Moduls (und CHAN_CFG_HI ab Protokoll 4.41), dessen Bereich nicht Leerlaufpuls bis Vollpuls ist |
 | `KEIN ARM: KEIN SCHIENENZUSTAND VOM SERVOMODUL, BEC-PRÜFUNG NICHT MÖGLICH` | kein Schienenpaket vom Modul binnen 500ms |
 | `KEIN ARM: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVOMODULS` | das Schienenpaket meldet ein BEC an einem Ausgang des Laufs |
-| `KEIN ARM: KEINE INA228-MESSUNG VOM SERVOMODUL BINNEN 100ms` | INA228-QUELLE ist SERVOMODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung, die 99ms alt oder jünger ist |
+| `KEIN ARM: KEINE INA228-MESSUNG VOM SERVOMODUL BINNEN 100ms` | INA228-QUELLE ist SERVOMODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung seines INA228 (`SENSED` gesetzt), die 99ms alt oder jünger ist; die Telemetrie des ESC zählt nicht |
 
 Solange beide ARMED sind, sendet das Panel das Gas alle 50ms an das Modul
 ([Nodes-servo, Der Motorlauf des Panels](Nodes-servo-de.md#der-motorlauf-des-panels)).
@@ -1248,7 +1252,8 @@ AUSGÄNGE AUS`.
 [ESC STICK](#esc-stick) an einem Ausgang des Moduls zählt die Pieptöne des
 ESC nur aus dem INA228 des Moduls, eine Strommessung je Page von 50ms;
 RUN wird mit `KEINE PIEPTONQUELLE` abgelehnt, solange INA228-QUELLE nicht
-SERVOMODUL ist oder binnen 200ms keine Page mit Strom kam. Ob eine Page
+SERVOMODUL ist oder binnen 200ms keine Page mit Spannung und Strom des
+INA228 des Moduls (`SENSED` gesetzt) kam. Ob eine Page
 von 50ms jeden Piepton von 128ms erfasst, ist nicht bekannt.
 
 Aktuelle Einschränkungen: die Pages des Moduls werden nur auf einer

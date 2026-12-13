@@ -189,12 +189,13 @@ static nmot_in_t ready_in(void)
     in.target = NMOT_NODE;
     in.board = 4u;
     in.poles = true;
+    in.endpoints = true;
     in.mask = S3;
     in.pw_fresh = true;
     in.src_node = true;
     in.have_page = true;
     in.page_age_ms = NMOT_READING_MS - 1u;
-    in.page_flags = LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK;
+    in.page_flags = LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK | LINK_BN_SENSED;
     return in;
 }
 
@@ -220,8 +221,17 @@ TEST_CASE(arm_is_refused_in_order_and_taken_at_the_limits)
     CHECK_EQ(nmot_ready(&in), NMOT_BOARD);
     in = ready_in();
     in.poles = false;
+    in.endpoints = false;
     in.pw_fresh = false;
     CHECK_EQ(nmot_ready(&in), NMOT_POLES);
+    in = ready_in();
+    in.endpoints = false;
+    in.pw_fresh = false;
+    CHECK_EQ(nmot_ready(&in), NMOT_ENDPOINTS);
+    /* The ESC's telemetry with the INA228 off: no INA228 reading. */
+    in = ready_in();
+    in.page_flags = LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK;
+    CHECK_EQ(nmot_ready(&in), NMOT_NO_READING);
     in = ready_in();
     in.pw_fresh = false;
     CHECK_EQ(nmot_ready(&in), NMOT_NO_RAIL_STATE);
@@ -237,9 +247,9 @@ TEST_CASE(arm_is_refused_in_order_and_taken_at_the_limits)
     in.have_page = false;
     CHECK_EQ(nmot_ready(&in), NMOT_NO_READING);
     in = ready_in();
-    in.page_flags = LINK_BN_VOLTAGE_OK;
+    in.page_flags = LINK_BN_VOLTAGE_OK | LINK_BN_SENSED;
     CHECK_EQ(nmot_ready(&in), NMOT_NO_READING);
-    in.page_flags = LINK_BN_CURRENT_OK;
+    in.page_flags = LINK_BN_CURRENT_OK | LINK_BN_SENSED;
     CHECK_EQ(nmot_ready(&in), NMOT_NO_READING);
     /* SOURCE WIRED: the node's reading is not asked for. */
     in.src_node = false;
@@ -334,6 +344,70 @@ TEST_CASE(the_pole_count_goes_to_the_node_per_link_and_change_and_again_at_1000m
     nmot_poles_sent(NULL, 14u, 1u, 0u);
     nmot_poles_done(NULL, true);
     nmot_poles_init(NULL);
+}
+
+/* ------------------------------------------------------- the endpoints */
+
+/** @brief Board 4 at minor @p minor: channel 0 a throttle, channel 1 a
+ *         surface, every other channel unwritten (ROLE 0, the throttle's)
+ *         at 1000 to 2000us. */
+static void ep_snap(rio_snap_t *s, uint16_t minor)
+{
+    snap_of(s, 4u);
+    s->id[LINK_ID_PROTOCOL_MINOR] = minor;
+    for (unsigned c = 0; c < LINK_OUT_CHANNELS_ALL; ++c) {
+        uint16_t *r = &s->cfg[c * LINK_CC_STRIDE];
+        r[LINK_CC_ROLE] = LINK_CC_ROLE_THROTTLE;
+        r[LINK_CC_SLEW] = 7u;
+        r[LINK_CC_MIN_US] = LINK_CC_DEFAULT_MIN;
+        r[LINK_CC_MAX_US] = LINK_CC_DEFAULT_MAX;
+    }
+    s->cfg[1u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
+    s->cfg[1u * LINK_CC_STRIDE + LINK_CC_MIN_US] = 900u;
+}
+
+TEST_CASE(every_throttle_channel_of_the_node_holds_idle_and_full_or_no_arm)
+{
+    static rio_snap_t s;
+    uint16_t regs[LINK_CC_COUNT];
+    ep_snap(&s, 47u);
+    CHECK(nmot_endpoints_hold(&s, 1000u, 2000u));
+    /* A surface's own range is not the throttle's. */
+    CHECK(!nmot_endpoints_page(&s, false, 1000u, 2000u, regs));
+    CHECK(!nmot_endpoints_page(&s, true, 1000u, 2000u, regs));
+    /* Idle 1001us: every throttle channel owes it, on both pages. */
+    CHECK(!nmot_endpoints_hold(&s, 1001u, 2000u));
+    CHECK(!nmot_endpoints_hold(&s, 1000u, 1999u));
+    CHECK(nmot_endpoints_page(&s, false, 1001u, 1999u, regs));
+    CHECK_EQ(regs[LINK_CC_MIN_US], 1001u);
+    CHECK_EQ(regs[LINK_CC_MAX_US], 1999u);
+    CHECK_EQ(regs[LINK_CC_SLEW], 7u);
+    CHECK_EQ(regs[LINK_CC_STRIDE + LINK_CC_ROLE], LINK_CC_ROLE_SURFACE);
+    CHECK_EQ(regs[LINK_CC_STRIDE + LINK_CC_MIN_US], 900u);
+    CHECK(nmot_endpoints_page(&s, true, 1001u, 1999u, regs));
+    CHECK_EQ(regs[7u * LINK_CC_STRIDE + LINK_CC_MIN_US], 1001u);
+    /* The written pages read back: held. */
+    CHECK(nmot_endpoints_page(&s, false, 1001u, 1999u, &s.cfg[0]));
+    CHECK(!nmot_endpoints_hold(&s, 1001u, 1999u));
+    CHECK(nmot_endpoints_page(&s, true, 1001u, 1999u, &s.cfg[LINK_CC_COUNT]));
+    CHECK(nmot_endpoints_hold(&s, 1001u, 1999u));
+    /* The last channel of the high page alone off: not held. */
+    s.cfg[(LINK_OUT_CHANNELS_ALL - 1u) * LINK_CC_STRIDE + LINK_CC_MAX_US] = 2000u;
+    CHECK(!nmot_endpoints_hold(&s, 1001u, 1999u));
+    /* Before 4.41 the high page is not there: neither judged nor written. */
+    ep_snap(&s, 40u);
+    s.cfg[9u * LINK_CC_STRIDE + LINK_CC_MIN_US] = 0u;
+    CHECK(nmot_endpoints_hold(&s, 1000u, 2000u));
+    CHECK(!nmot_endpoints_page(&s, true, 1001u, 2000u, regs));
+    ep_snap(&s, 41u);
+    s.cfg[9u * LINK_CC_STRIDE + LINK_CC_MIN_US] = 0u;
+    CHECK(!nmot_endpoints_hold(&s, 1000u, 2000u));
+    /* CHAN_CFG not read: not held, nothing written. */
+    s.have_cfg = false;
+    CHECK(!nmot_endpoints_hold(&s, 1000u, 2000u));
+    CHECK(!nmot_endpoints_page(&s, false, 1001u, 2000u, regs));
+    CHECK(!nmot_endpoints_hold(NULL, 1000u, 2000u));
+    CHECK(!nmot_endpoints_page(NULL, false, 1000u, 2000u, regs));
 }
 
 /* -------------------------------------------------------- the BENCH page */
@@ -435,6 +509,15 @@ TEST_CASE(source_servo_node_takes_the_node_s_voltage_current_and_power)
     b.flags |= LINK_BN_TOTALS_OK;
     nmot_bench(&b, r, 0u, false);
     CHECK((b.flags & LINK_BN_TOTALS_OK) != 0u);
+    /* The node's INA228 off: the ESC's telemetry is no INA228 reading. */
+    CHECK(nmot_ina228(LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK | LINK_BN_SENSED));
+    CHECK(!nmot_ina228(LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK));
+    r[LINK_BN_FLAGS] &= (uint16_t)~LINK_BN_SENSED;
+    bench_local(&b);
+    nmot_bench(&b, r, 0u, true);
+    CHECK((b.flags & (LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK)) == 0u);
+    CHECK((b.flags & LINK_BN_RPM_OK) != 0u);
+    node_page(r);
     /* No page: never the bench's INA228 under the node's name. */
     bench_local(&b);
     nmot_bench(&b, NULL, 0u, true);
@@ -557,6 +640,7 @@ int main(void)
     RUN(a_run_on_the_node_arms_the_node_for_its_throttle_then_the_bench);
     RUN(ina228_source_servo_node_changes_on_a_safe_bench_only);
     RUN(the_pole_count_goes_to_the_node_per_link_and_change_and_again_at_1000ms);
+    RUN(every_throttle_channel_of_the_node_holds_idle_and_full_or_no_arm);
     RUN(the_node_s_speed_and_temperature_replace_the_bench_s);
     RUN(source_servo_node_takes_the_node_s_voltage_current_and_power);
     RUN(a_gap_of_299ms_rides_and_300ms_is_one_error);

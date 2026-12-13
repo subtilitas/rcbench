@@ -131,16 +131,18 @@ nmot_why_t nmot_ready(const nmot_in_t *in)
     if (!in->poles) {
         return NMOT_POLES;
     }
+    if (!in->endpoints) {
+        return NMOT_ENDPOINTS;
+    }
     if (!in->pw_fresh) {
         return NMOT_NO_RAIL_STATE;
     }
     if ((in->bec & in->mask) != 0u) {
         return NMOT_BEC;
     }
-    const uint16_t both = (uint16_t)(LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK);
     if (in->src_node
         && (!in->have_page || in->page_age_ms >= NMOT_READING_MS
-            || (in->page_flags & both) != both)) {
+            || !nmot_ina228(in->page_flags))) {
         return NMOT_NO_READING;
     }
     return NMOT_OK;
@@ -152,6 +154,7 @@ ui_text_id_t nmot_why_text(nmot_why_t why)
     case NMOT_TWO_BOARDS:    return TX_NMOT_TWO_BOARDS;
     case NMOT_BOARD:         return TX_PAIR_BOARD;
     case NMOT_POLES:         return TX_NMOT_POLES;
+    case NMOT_ENDPOINTS:     return TX_NMOT_ENDPOINTS;
     case NMOT_NO_RAIL_STATE: return TX_NMOT_NO_RAIL;
     case NMOT_BEC:           return TX_NMOT_BEC;
     case NMOT_NO_READING:    return TX_NMOT_NO_READING;
@@ -203,6 +206,10 @@ void nmot_bench(bench_state_t *b, const uint16_t *regs, uint32_t age_ms,
     bench_state_from_regs(b, &regs[LINK_BN_RPM], LINK_BN_RPM, 3u);
     bench_state_from_regs(b, &regs[LINK_BN_RPM_MAX], LINK_BN_RPM_MAX, 1u);
     f |= (uint16_t)(nf & speed);
+    if (src_node && (nf & LINK_BN_SENSED) == 0u) {
+        /* The ESC's telemetry, the INA228 off: no INA228 reading. */
+        nf &= (uint16_t)~meter;
+    }
     if (src_node) {
         bench_state_from_regs(b, regs, LINK_BN_VOLTAGE_CV, 3u);
         bench_state_from_regs(b, &regs[LINK_BN_VOLT_MIN_CV],
@@ -210,6 +217,62 @@ void nmot_bench(bench_state_t *b, const uint16_t *regs, uint32_t age_ms,
         f |= (uint16_t)(nf & meter);
     }
     b->flags = f;
+}
+
+bool nmot_ina228(uint16_t flags)
+{
+    const uint16_t all = (uint16_t)(LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK
+                                    | LINK_BN_SENSED);
+    return (flags & all) == all;
+}
+
+/**
+ * @brief The channels of the snapshot's CHAN_CFG pages the node's IOmcu
+ *        has: 8, or 16 from protocol minor 41.
+ * @param sn The snapshot.  @return The count.
+ */
+static unsigned cfg_channels(const rio_snap_t *sn)
+{
+    return sn->id[LINK_ID_PROTOCOL_MINOR] >= 41u ? LINK_OUT_CHANNELS_ALL
+                                                 : LINK_OUT_CHANNELS;
+}
+
+bool nmot_endpoints_hold(const rio_snap_t *sn, uint16_t min_us,
+                         uint16_t max_us)
+{
+    if (sn == NULL || !sn->have_cfg || !sn->have_id) {
+        return false;
+    }
+    for (unsigned c = 0u; c < cfg_channels(sn); ++c) {
+        const uint16_t *r = &sn->cfg[(size_t)c * LINK_CC_STRIDE];
+        if (r[LINK_CC_ROLE] == LINK_CC_ROLE_THROTTLE
+            && (r[LINK_CC_MIN_US] != min_us || r[LINK_CC_MAX_US] != max_us)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool nmot_endpoints_page(const rio_snap_t *sn, bool hi, uint16_t min_us,
+                         uint16_t max_us, uint16_t *regs)
+{
+    if (sn == NULL || regs == NULL || !sn->have_cfg || !sn->have_id
+        || (hi && cfg_channels(sn) == LINK_OUT_CHANNELS)) {
+        return false;
+    }
+    const uint16_t *page = &sn->cfg[hi ? (size_t)LINK_CC_COUNT : 0u];
+    memcpy(regs, page, (size_t)LINK_CC_COUNT * sizeof(regs[0]));
+    bool owed = false;
+    for (unsigned c = 0u; c < LINK_OUT_CHANNELS; ++c) {
+        uint16_t *r = &regs[(size_t)c * LINK_CC_STRIDE];
+        if (r[LINK_CC_ROLE] == LINK_CC_ROLE_THROTTLE
+            && (r[LINK_CC_MIN_US] != min_us || r[LINK_CC_MAX_US] != max_us)) {
+            r[LINK_CC_MIN_US] = min_us;
+            r[LINK_CC_MAX_US] = max_us;
+            owed = true;
+        }
+    }
+    return owed;
 }
 
 void nmot_poles_init(nmot_poles_t *p)

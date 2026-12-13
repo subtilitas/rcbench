@@ -58,6 +58,14 @@ static nmot_poles_t s_nm_poles;     /**< the write, frame task */
 static atomic_int  s_nm_poles_end;  /**< 0 none, 1 acknowledged, 2 not */
 static atomic_bool s_nm_poles_ok;   /**< the node took the count in force */
 
+/* The throttle endpoints' write to the node: the frame task's, its end
+ * from `rio`. */
+static bool        s_ep_busy;       /**< a write on its way */
+static bool        s_ep_any;        /**< a write went */
+static uint32_t    s_ep_ms;         /**< when */
+static atomic_bool s_ep_end;        /**< the write ended */
+static atomic_bool s_nm_ep_ok;      /**< the snapshot holds Idle and Full */
+
 /* The control task's own. */
 static nmot_gap_t  s_nm_gap;      /**< the run's gaps */
 static atomic_uint s_nm_errors;   /**< failed runs, counted */
@@ -133,6 +141,64 @@ static void poles_sync(const rio_snap_t *snap, bool up, uint32_t now)
     atomic_store(&s_nm_poles_ok, nmot_poles_taken(&s_nm_poles, poles, gen));
 }
 
+/**
+ * @brief The endpoints' write ended, on `rio`: the next snapshot tells.
+ * @param ctx Unused.  @param req The request.  @param res Its result.
+ */
+static void endpoints_end(void *ctx, const rio_req_t *req,
+                          const rio_res_t *res)
+{
+    (void)ctx;
+    (void)req;
+    (void)res;
+    atomic_store(&s_ep_end, true);
+}
+
+/**
+ * @brief Idle and Full pulse to every throttle channel of the node while
+ *        the snapshot shows one that does not hold them, again
+ *        NMOT_POLES_RETRY_MS after the last write; never while the run
+ *        drives.
+ * @param snap The snapshot.  @param up The node's IOmcu answers for a run.
+ * @param now  The clock.
+ */
+static void endpoints_sync(const rio_snap_t *snap, bool up, uint32_t now)
+{
+    if (atomic_exchange(&s_ep_end, false)) {
+        s_ep_busy = false;
+    }
+    const uint16_t lo = (uint16_t)settings_get_int(SET_OUT_MIN_US);
+    const uint16_t hi = (uint16_t)settings_get_int(SET_OUT_MAX_US);
+    const bool hold = up && nmot_endpoints_hold(snap, lo, hi);
+    atomic_store(&s_nm_ep_ok, hold);
+    if (hold || !up || atomic_load(&s_nm_drives) || s_ep_busy
+        || (s_ep_any && (uint32_t)(now - s_ep_ms) < NMOT_POLES_RETRY_MS)) {
+        return;
+    }
+    static rio_req_t req;   /* the frame task's only, off its stack */
+    memset(&req, 0, sizeof(req));
+    for (unsigned p = 0u; p < 2u; ++p) {
+        rio_op_t *op = &req.op[req.n];
+        if (nmot_endpoints_page(snap, p == 1u, lo, hi, op->regs)) {
+            op->write = true;
+            op->page = (uint8_t)(p == 1u ? LINK_PAGE_CHAN_CFG_HI
+                                         : LINK_PAGE_CHAN_CFG);
+            op->count = (uint8_t)LINK_CC_COUNT;
+            ++req.n;
+        }
+    }
+    if (req.n == 0u) {
+        return;
+    }
+    req.mode = (uint8_t)RIO_SNAPSHOT;   /* a failure goes again */
+    req.done = endpoints_end;
+    if (panel_rio_submit(&req)) {
+        s_ep_busy = true;
+        s_ep_any = true;
+        s_ep_ms = now;
+    }
+}
+
 void panel_node_motor_frame(const srv_view_t *v)
 {
     static rio_snap_t snap;     /* the frame task's only, off its stack */
@@ -158,6 +224,7 @@ void panel_node_motor_frame(const srv_view_t *v)
     atomic_store(&s_nm_bec, v != NULL ? v->pw.bec : 0u);
     motor_screen_set_node((uint16_t)atomic_load(&s_nm_mask), (uint8_t)target);
     poles_sync(&snap, known && target == NMOT_NODE, now);
+    endpoints_sync(&snap, known && target == NMOT_NODE, now);
     /* ESC STICK on a node output counts its beeps from the node's INA228:
      * a page with a current reading, one per 50ms. */
     uint16_t regs[LINK_BN_COUNT];
@@ -166,7 +233,7 @@ void panel_node_motor_frame(const srv_view_t *v)
     const bool have = page_now(now, regs, &age, &pages);
     const bool src = settings_get_int(SET_I228_SRC) == I228_SRC_SERVO_NODE;
     const bool reading = have && src && age < NMOT_PAGE_STALE_MS
-                         && (regs[LINK_BN_FLAGS] & LINK_BN_CURRENT_OK) != 0u;
+                         && nmot_ina228(regs[LINK_BN_FLAGS]);
     esc_stick_panel_set_node(target == NMOT_NODE, reading);
     static uint32_t fed;   /* the frame task's only */
     if (target == NMOT_NODE && have && pages != fed) {
@@ -215,6 +282,7 @@ bool panel_node_motor_arm(uint32_t ask)
         .target = target,
         .board = (uint16_t)atomic_load(&s_nm_board),
         .poles = atomic_load(&s_nm_poles_ok),
+        .endpoints = atomic_load(&s_nm_ep_ok),
         .mask = (uint16_t)atomic_load(&s_nm_mask),
         .pw_fresh = atomic_load(&s_nm_pw_fresh),
         .bec = (uint16_t)atomic_load(&s_nm_bec),

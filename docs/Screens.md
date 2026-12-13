@@ -1125,7 +1125,10 @@ MOTOR & ESC run. The rail and the node's ports are not switched. The
 node's IOmcu derives the speed from bidirectional DShot with the motor's
 pole count, as the bench's does: the panel writes the count to it through
 the page tunnel on each link, on each change while the run does not
-drive, and again 1000ms after a write that was not acknowledged. ARM is
+drive, and again 1000ms after a write that was not acknowledged. It writes Idle
+pulse and Full pulse the same way into every throttle-role channel of the
+node's CHAN_CFG pages while the snapshot shows one that does not hold
+them, again 1000ms after its last write. ARM is
 refused, with nothing written, for these reasons, in this order:
 
 | Band line | Condition |
@@ -1133,9 +1136,10 @@ refused, with nothing written, for these reasons, in this order:
 | `NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD` | throttle outputs on the bench's IOmcu and on the node |
 | `NO SERVO NODE ARM: ITS BOARD DOES NOT TAKE THIS RUN` | the node's IOmcu is not board 4 |
 | `NO ARM: THE SERVO NODE HAS NOT TAKEN THE MOTOR'S POLE COUNT YET` | the node's IOmcu has not acknowledged MOTOR & ESC's pole count on this link |
+| `NO ARM: THE SERVO NODE'S THROTTLE DOES NOT HOLD IDLE AND FULL PULSE YET` | the snapshot shows a throttle-role channel of the node's CHAN_CFG (and CHAN_CFG_HI from protocol 4.41) whose range is not Idle pulse to Full pulse |
 | `NO ARM: NO RAIL STATE FROM THE SERVO NODE, ITS BEC CHECK CANNOT RUN` | no rail packet from the node within 500ms |
 | `NO ARM: A BEC FEEDS A MOTOR OUTPUT OF THE SERVO NODE` | the rail packet reads a BEC on one of the run's outputs |
-| `NO ARM: NO INA228 READING FROM THE SERVO NODE WITHIN 100ms` | INA228 SOURCE is SERVO NODE and the node's BENCH page has no voltage and current reading 99ms old or younger |
+| `NO ARM: NO INA228 READING FROM THE SERVO NODE WITHIN 100ms` | INA228 SOURCE is SERVO NODE and the node's BENCH page has no voltage and current reading of its INA228 (`SENSED` set) 99ms old or younger; the ESC's telemetry does not count |
 
 While both are ARMED the panel sends the throttle to the node every 50ms
 ([Nodes-servo, The panel's motor run](Nodes-servo.md#the-panels-motor-run)).
@@ -1159,7 +1163,8 @@ OFF`.
 [ESC STICK](#esc-stick) on a node output counts the ESC's beeps from the
 node's INA228 alone, one current reading per 50ms page; RUN is refused
 with `NO BEEP SOURCE` while INA228 SOURCE is not SERVO NODE or no page
-with a current came within 200ms. Whether a 50ms page catches every beep
+with a voltage and current of the node's INA228 (`SENSED` set) came within
+200ms. Whether a 50ms page catches every beep
 of 128ms is not known.
 
 Current limitations: the node's pages read only on a link that took a
