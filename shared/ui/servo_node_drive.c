@@ -55,8 +55,9 @@ static const srv_view_t *view_streaming(void)
     return v;
 }
 
-/** @brief A run's channel, as START found it, and its port; 0 none. */
+/** @brief A run's channel, as START found it. */
 static snd_chan_t s_held;
+/** @brief The port a run holds, 1 to 9; 0 none. */
 static unsigned   s_held_k;
 
 void servo_node_drive_hold(unsigned k, const snd_chan_t *c)
