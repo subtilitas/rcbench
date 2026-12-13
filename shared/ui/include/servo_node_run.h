@@ -84,12 +84,11 @@ extern "C" {
  *         node's card waits up to 10000ms for its 2s hold, the panel up to
  *         SNL_CARD_MS (11000ms), plus 1000ms for the frame that reads it. */
 #define SNR_BENCH_MS       12000u
-/** @brief LIMIT RUN and RUDDER AUTO on a node port: the rail they start at,
- *         the programmer's session voltage, mV, and the tolerance of the
- *         rail's reading, mV. @{ */
+/** @brief LIMIT RUN and RUDDER AUTO on a node port: the rail they start
+ *         at, the programmer's session voltage, mV. */
 #define SNR_RAIL_MV         5000u
+/** @brief The tolerance of the rail's reading against SNR_RAIL_MV, mV. */
 #define SNR_RAIL_TOL_MV      100u
-/** @} */
 /** @} */
 
 /** @brief A gap's verdict (snr_gap_judge()). */

@@ -46,7 +46,7 @@
 #include "servo_screen_int.h"
 
 /** @brief The guard, its io set once, and what the panel tells it. */
-static struct {
+static struct nr_state {
     snr_t    run;        /**< the guard */
     bool     ready;      /**< its io set */
     uint32_t sessions;   /**< programmer sessions the tunnel cut, counted */
@@ -54,7 +54,7 @@ static struct {
     char     meter[128]; /**< nr_meter_why()'s line */
     char     rail[128];  /**< nr_rail_why()'s line */
     const char *prog;    /**< nr_prog_why()'s last line */
-} nr;
+} nr; /**< The one guard of the SERVO screen. */
 
 /** @brief The guard's requests into SERVO NODE's queue. */
 static void io_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
