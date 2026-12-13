@@ -97,6 +97,19 @@ void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *act,
                   bool safe_asked, uint32_t now_ms);
 
 /**
+ * @brief Whether the servo node counts as armed for the panel's watches
+ *        (the render loop's watchdog, the Dial's loss): its frame reads
+ *        ARMED, ARM ASK or switching, or the pair holds or waits for an ARM
+ *        of it (PAIR_CARD, PAIR_LOCAL, PAIR_POWER, PAIR_ARMED), whatever
+ *        started it: ARM NODE, a run of a screen, or none of the panel's.
+ *        An ACCEPT card arms nothing and does not count.
+ * @param node    The node as the pair reads it; NULL gives false.
+ * @param pair_st The pair's pair_state_t.
+ * @return true while a watch's trip is to STOP the node.
+ */
+bool srv_pair_node_live(const pair_node_t *node, uint8_t pair_st);
+
+/**
  * @brief The band's line for a refused ARM or ACCEPT, or an ended wait.
  * @param why The reason.
  * @return Its text, or TX_COUNT for one that gets no line (PAIR_OK,
