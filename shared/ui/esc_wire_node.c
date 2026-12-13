@@ -89,24 +89,49 @@ const char *esc_wire_node_name(unsigned k, char *out, size_t size)
 }
 
 /**
- * @brief The text of a reason of the node half.
- * @param why rio_esc_why_t.
- * @param yge YGE's page.
- * @return Its format with one %s; NULL for OK, NO_NODE and NOT_BOARD.
+ * @brief The refusal of @p why for the port @p name into @p line, each
+ *        format a literal lookup (tools/check_formats.py).
+ * @param why  rio_esc_why_t.
+ * @param yge  YGE's page.
+ * @param name The port's compact name.
+ * @param line Receives the line.
+ * @param n    Its size.
+ * @return false for OK, NO_NODE and NOT_BOARD: no line of their own here.
  */
-static const char *why_text(uint8_t why, bool yge)
+static bool why_line(uint8_t why, bool yge, const char *name, char *line,
+                     size_t n)
 {
     switch (why) {
-    case RIO_ESC_NO_TUNNEL:   return TR(PNP_WHY_TUNNEL);
-    case RIO_ESC_NO_SNAP:     return TR(PNP_WHY_SNAP);
-    case RIO_ESC_NO_PIN:      return yge ? TR(PNP_WHY_NO_PORT)
-                                         : TR(EWN_WHY_NO_ESC);
-    case RIO_ESC_BEC:         return TR(PNP_WHY_BEC);
-    case RIO_ESC_STOPPED:     return TR(PNP_WHY_STOPPED);
-    case RIO_ESC_LOCAL_ARMED: return TR(PNP_WHY_ARMED);
-    case RIO_ESC_NODE_ARMED:  return TR(PNP_WHY_NODE_ARMED);
-    case RIO_ESC_OTHER_HELD:  return TR(EWN_WHY_OTHER);
-    default:                  return NULL;
+    case RIO_ESC_NO_TUNNEL:
+        snprintf(line, n, TR(PNP_WHY_TUNNEL), name);
+        return true;
+    case RIO_ESC_NO_SNAP:
+        snprintf(line, n, TR(PNP_WHY_SNAP), name);
+        return true;
+    case RIO_ESC_NO_PIN:
+        if (yge) {
+            snprintf(line, n, TR(PNP_WHY_NO_PORT), name);
+        } else {
+            snprintf(line, n, TR(EWN_WHY_NO_ESC), name);
+        }
+        return true;
+    case RIO_ESC_BEC:
+        snprintf(line, n, TR(PNP_WHY_BEC), name);
+        return true;
+    case RIO_ESC_STOPPED:
+        snprintf(line, n, TR(PNP_WHY_STOPPED), name);
+        return true;
+    case RIO_ESC_LOCAL_ARMED:
+        snprintf(line, n, TR(PNP_WHY_ARMED), name);
+        return true;
+    case RIO_ESC_NODE_ARMED:
+        snprintf(line, n, TR(PNP_WHY_NODE_ARMED), name);
+        return true;
+    case RIO_ESC_OTHER_HELD:
+        snprintf(line, n, TR(EWN_WHY_OTHER), name);
+        return true;
+    default:
+        return false;
     }
 }
 
@@ -125,12 +150,7 @@ const char *esc_wire_node_why(bool yge)
                  (unsigned)s_ewn.board);
         return line;
     }
-    const char *fmt = why_text(pg->j.why, yge);
-    if (fmt == NULL) {
-        return NULL;
-    }
-    snprintf(line, sizeof(line), fmt, name);
-    return line;
+    return why_line(pg->j.why, yge, name, line, sizeof(line)) ? line : NULL;
 }
 
 const char *esc_wire_node_refusal(bool yge, bool switched, uint16_t mv)
