@@ -18,12 +18,25 @@ history is in git.
   switch or no programming port and says so; with a node port on it asks
   first (`READ ALL 9 AT 5.00V SWITCHES S3 OFF`). Each CONNECT reads the
   Programming voltage (6.00V at most) and current again; KST and HITEC D
-  take the same values. RAIL OFF, ALL PORTS OFF and a port's OFF on any
-  tab end the scan; TEST's START is refused while it runs. LEAVE acts on the press
-  and ends it; a STOP, an error, the link's end, a port not off in 1000ms,
-  a step over 30s and a second node port on beside the one read end it
-  with all 9 node ports off. The tab row holds
-  7 tabs of 140px.
+  take the same values. LEAVE acts on the press and ends it, as do RAIL
+  OFF, ALL PORTS OFF and a port's OFF on any tab; TEST's START is refused
+  while it runs. A STOP, an error, the link's end, a port not off in
+  1000ms, a step over 30s and a second node port on beside the one read
+  end it with all 9 node ports off. The tab row holds 7 tabs of 140px.
+- `hardware/mechanical/models/casing/rpn_case_back.step`, `.stl`,
+  `rpn_case_frame.step`, `.stl` and `rpn_case_bezel.step`, `.stl` with
+  their renders: a printed case of 3 parts for the rpn power meter, its
+  shield board and the ES3C28P display, 60.4 x 122.4 x 35.6mm in white
+  translucent PLA. 8 wire openings of 8.6mm for AWG 6 (American wire
+  gauge) wires in the long walls, split on their axis between back and
+  frame; USB-C opening and a slot for RESET and BOOT at +y; 4 screws
+  M3 x 8 from the front into the standoffs, the standoffs' studs into
+  threaded inserts in the back. The shield board is a placeholder of
+  50.0 x 86.0 x 1.6mm (estimate); no part is printed
+  ([Mechanical parts](hardware/mechanical/README.md)).
+- `hardware/mechanical/models/parts/rpn_led_strip.step` and its render:
+  2 pieces of WS2812B strip, 14 LEDs each at 160 LEDs per metre, in the
+  2 tunnels of `rpn_case_back`, LEDs facing outwards.
 - SERVO NODE's TEST tab runs the automatic test on up to 9 servos of the
   servo node at once: SOURCE BENCH, ARM of the SURFACE role only (board
   4) through the node's card, the
