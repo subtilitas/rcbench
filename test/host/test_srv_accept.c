@@ -1,0 +1,291 @@
+/**
+ * @file test_srv_accept.c
+ * @brief The panel's own ACCEPT ask and its rail packet ask (srv_accept.h)
+ *        over the scripted node of srv_rig.h and the bench's one state
+ *        (bench_pair.h, srv_pair.h).
+ *
+ * The failures this is about: a screen that needs the node's page tunnel
+ * reads CLOSED for want of an ACCEPT nobody asks; an ACCEPT sent while
+ * something is ARMED or a card waits; an ACCEPT sent again and again while
+ * its card waits or after the card was given up; the programmers' voltage
+ * ask and a run that switches node power finding no set point because the
+ * rail packets go only while SERVO NODE is open.
+ *
+ * Cases:
+ * - the_screens_that_need_the_tunnel_and_the_rail_packets
+ * - the_accept_waits_for_every_gate
+ * - one_accept_a_need_and_none_while_its_card_waits
+ * - a_card_given_up_at_11000ms_is_not_asked_again_until_the_need_comes_again
+ * - a_need_found_armed_asks_once_the_bench_is_safe
+ * - a_link_end_forgets_the_ask
+ * - the_rail_packets_go_with_servo_node_closed
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <string.h>
+
+#include "srv_rig.h"
+
+#include "bench_pair.h"
+#include "srv_accept.h"
+#include "srv_pair.h"
+
+/** @brief The rig, the pair and the ask, one test at a time. */
+static rig_t          g;
+static bench_pair_t   p;
+static srv_accept_t   a;
+static srv_pair_seen_t seen;
+static uint16_t       s_flags;  /**< the frames' flags */
+static uint8_t        s_arm;    /**< the frames' arm */
+static uint32_t       s_accepts_sent; /**< SRV_ACCEPT writes since up() */
+static uint32_t       s_base;   /**< the controller's count at up() */
+
+/** @brief A node up and SAFE on a link holding no card. */
+static void up(void)
+{
+    memset(&g, 0, sizeof g);
+    rig_up(&g);
+    s_flags = 0u;
+    s_arm = RCNODE_SRV_SAFE;
+    frame(&g, s_arm, s_flags, 0u);
+    run(&g, 5u);
+    frame(&g, s_arm, s_flags, 0u);
+    bench_pair_init(&p);
+    srv_accept_init(&a);
+    memset(&seen, 0, sizeof seen);
+    srv_pair_asks_t asks;
+    srv_pair_take(&g.c, &seen, &asks);
+    clear_writes(&g);
+    s_base = g.c.accepts;
+}
+
+/**
+ * @brief One control task pass and @p ms of the rig: the ask, the pair's
+ *        step and its writes, as panel_pair_service() and panel_pair_blec()
+ *        run them.
+ * @param need  A screen needs the tunnel.
+ * @param local The local bench.
+ * @param ms    The rig's time, a frame every 100ms.
+ */
+static void pass(bool need, const pair_local_t *local, uint32_t ms)
+{
+    for (uint32_t t = 0; t < ms; ++t) {
+        if (g.now % 100u == 0u) {
+            frame(&g, s_arm, s_flags, 0u);
+        }
+        pair_node_t n;
+        srv_pair_node(&g.c, g.now, &n);
+        pair_act_t act;
+        memset(&act, 0, sizeof act);
+        if (srv_accept_step(&a, need, &n, local, p.st == PAIR_IDLE)) {
+            (void)bench_pair_accept(&p, local, &n, g.now, &act);
+            srv_pair_own(&g.c, &seen, &act, false, g.now);
+        }
+        bench_pair_step(&p, local, &n, g.now, &act);
+        srv_pair_own(&g.c, &seen, &act, false, g.now);
+        run(&g, 1u);
+    }
+    /* The controller's count: the rig's write log holds the first
+     * AR_WRITES writes only. */
+    s_accepts_sent = g.c.accepts - s_base;
+}
+
+static const pair_local_t k_safe = { false, false, false, 0u };
+
+TEST_CASE(the_screens_that_need_the_tunnel_and_the_rail_packets)
+{
+    static const struct {
+        ui_screen_id_t screen;
+        bool           on;
+        unsigned       servo_k, esc_k, yge_k;
+        bool           srvn_open;
+        bool           accept, pwrep;
+    } k[] = {
+        { SCREEN_OUTPUTS, true, 0u, 0u, 0u, false, true, true },
+        { SCREEN_OUTPUTS, false, 0u, 0u, 0u, true, false, false },
+        { SCREEN_SERVO_KST, true, 0u, 0u, 0u, false, false, false },
+        { SCREEN_SERVO_KST, true, 3u, 0u, 0u, false, true, true },
+        { SCREEN_SERVO_HITEC, true, 9u, 0u, 0u, false, true, true },
+        { SCREEN_SERVO_HITEC, true, 0u, 0u, 0u, false, false, false },
+        { SCREEN_MOTOR, true, 0u, 1u, 0u, false, true, true },
+        { SCREEN_MOTOR, true, 0u, 0u, 2u, false, true, true },
+        { SCREEN_MOTOR, true, 0u, 0u, 0u, false, false, false },
+        { SCREEN_SERVO_LIVE, true, 4u, 0u, 0u, false, false, true },
+        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, true, false, true },
+        { SCREEN_SERVO_NODE, true, 0u, 0u, 0u, false, false, false },
+        { SCREEN_SETUP, true, 0u, 3u, 0u, false, false, false },
+    };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        const srv_need_in_t in = { k[i].screen, k[i].on, k[i].servo_k,
+                                   k[i].esc_k, k[i].yge_k };
+        CHECK_EQ(srv_accept_need(&in), k[i].accept);
+        CHECK_EQ(srv_pwrep_need(&in, k[i].srvn_open), k[i].pwrep);
+    }
+    CHECK(!srv_accept_need(NULL));
+    CHECK(!srv_pwrep_need(NULL, true));
+}
+
+TEST_CASE(the_accept_waits_for_every_gate)
+{
+    pair_node_t n;
+    memset(&n, 0, sizeof n);
+    n.up = true;
+    n.iomcu = true;
+    n.arm = PAIR_NARM_SAFE;
+    n.panel = PAIR_NPANEL_LINKED;
+    pair_local_t l = k_safe;
+    CHECK(srv_accept_due(&n, &l, true));
+    CHECK(!srv_accept_due(&n, &l, false));         /* the pair busy */
+    n.accepted = true;                              /* a card held */
+    CHECK(!srv_accept_due(&n, &l, true));
+    n.panel = PAIR_NPANEL_LOST;                     /* not this link's */
+    CHECK(srv_accept_due(&n, &l, true));
+    n.accepted = false;
+    n.panel = PAIR_NPANEL_LINKED;
+    static const uint8_t k_arm[] = { PAIR_NARM_ASK, PAIR_NARM_ARMED,
+                                     PAIR_NARM_SWITCHING };
+    for (size_t i = 0; i < sizeof k_arm; ++i) {
+        n.arm = k_arm[i];
+        CHECK(!srv_accept_due(&n, &l, true));
+    }
+    n.arm = PAIR_NARM_SAFE;
+    l.armed = true;
+    CHECK(!srv_accept_due(&n, &l, true));
+    l.armed = false;
+    l.arming = true;
+    CHECK(!srv_accept_due(&n, &l, true));
+    l.arming = false;
+    l.stopped = true;
+    CHECK(!srv_accept_due(&n, &l, true));
+    l.stopped = false;
+    n.iomcu = false;
+    CHECK(!srv_accept_due(&n, &l, true));
+    n.iomcu = true;
+    n.up = false;
+    CHECK(!srv_accept_due(&n, &l, true));
+    CHECK(!srv_accept_due(NULL, &l, true));
+    CHECK(!srv_accept_due(&n, NULL, true));
+    CHECK(!srv_accept_step(NULL, true, &n, &l, true));
+    CHECK(!srv_accept_step(&a, true, NULL, &l, true));
+    srv_accept_init(NULL);
+}
+
+/* A need asks one ACCEPT; while its card waits the pair is not idle and
+ * nothing more goes, however long, up to the card's 11000ms. */
+TEST_CASE(one_accept_a_need_and_none_while_its_card_waits)
+{
+    up();
+    pass(false, &k_safe, 300u);
+    CHECK_EQ(s_accepts_sent, 0u);                   /* no need, no ask */
+    pass(true, &k_safe, 200u);
+    CHECK_EQ(s_accepts_sent, 1u);
+    CHECK_EQ(p.st, PAIR_ACCEPT);
+    CHECK_EQ(p.accepts, 1u);
+    s_flags = RCNODE_SF_ACCEPT_ASK;                 /* the card shows */
+    pass(true, &k_safe, PAIR_CARD_MS - 1000u);
+    CHECK_EQ(s_accepts_sent, 1u);
+    CHECK_EQ(p.accepts, 1u);
+    /* The hold on the node's card: the link accepted, the pair idle, no
+     * ACCEPT more while the need stands. */
+    s_flags = RCNODE_SF_ACCEPTED;
+    pass(true, &k_safe, 300u);
+    CHECK_EQ(p.st, PAIR_IDLE);
+    pass(true, &k_safe, 2000u);
+    CHECK_EQ(s_accepts_sent, 1u);
+    /* A held card: leaving and coming back asks nothing. */
+    pass(false, &k_safe, 100u);
+    pass(true, &k_safe, 500u);
+    CHECK_EQ(s_accepts_sent, 1u);
+}
+
+/* No hold: the pair gives the card up at 11000ms, not at 10999ms.  The
+ * need still standing asks nothing more; leaving and coming back asks
+ * one ACCEPT again. */
+TEST_CASE(a_card_given_up_at_11000ms_is_not_asked_again_until_the_need_comes_again)
+{
+    up();
+    pass(true, &k_safe, 1u);
+    CHECK_EQ(s_accepts_sent, 1u);
+    CHECK_EQ(p.st, PAIR_ACCEPT);
+    const uint32_t t0 = g.now - 1u;
+    s_flags = RCNODE_SF_ACCEPT_ASK;
+    while (g.now - t0 < PAIR_CARD_MS) {
+        pass(true, &k_safe, 1u);
+    }
+    CHECK_EQ(p.st, PAIR_ACCEPT);                    /* at 10999ms */
+    pass(true, &k_safe, 1u);
+    CHECK_EQ(p.st, PAIR_IDLE);                      /* at 11000ms */
+    s_flags = 0u;
+    pass(true, &k_safe, 3000u);
+    CHECK_EQ(s_accepts_sent, 1u);
+    pass(false, &k_safe, 100u);
+    pass(true, &k_safe, 100u);
+    CHECK_EQ(s_accepts_sent, 2u);
+}
+
+/* Opened while the local bench is ARMED, or the node ARMED: no ACCEPT.
+ * The need still standing when both are SAFE asks it then. */
+TEST_CASE(a_need_found_armed_asks_once_the_bench_is_safe)
+{
+    up();
+    const pair_local_t armed = { true, false, false, 0u };
+    pass(true, &armed, 500u);
+    CHECK_EQ(s_accepts_sent, 0u);
+    const pair_local_t arming = { false, true, false, 0u };
+    pass(true, &arming, 500u);
+    CHECK_EQ(s_accepts_sent, 0u);
+    s_arm = RCNODE_SRV_ARMED;
+    frame(&g, s_arm, s_flags, 0u);
+    pass(true, &k_safe, 500u);
+    CHECK_EQ(s_accepts_sent, 0u);
+    const pair_local_t stopped = { false, false, true, 0u };
+    s_arm = RCNODE_SRV_SAFE;
+    pass(true, &stopped, 500u);
+    CHECK_EQ(s_accepts_sent, 0u);
+    pass(true, &k_safe, 200u);
+    CHECK_EQ(s_accepts_sent, 1u);
+}
+
+/* The link ends while the need stands: the next link asks again. */
+TEST_CASE(a_link_end_forgets_the_ask)
+{
+    up();
+    pass(true, &k_safe, 100u);
+    CHECK(a.asked);
+    pair_node_t n;
+    memset(&n, 0, sizeof n);                        /* no link */
+    CHECK(!srv_accept_step(&a, true, &n, &k_safe, true));
+    CHECK(!a.asked);
+    n.up = true;
+    n.iomcu = true;
+    n.arm = PAIR_NARM_SAFE;
+    CHECK(srv_accept_step(&a, true, &n, &k_safe, true));
+    CHECK(!srv_accept_step(&a, true, &n, &k_safe, true));
+}
+
+/* With SERVO NODE closed, KST on NODE S3 asks the rail packets: the
+ * SRV_PWREP write goes and the set point reaches the pair. */
+TEST_CASE(the_rail_packets_go_with_servo_node_closed)
+{
+    up();
+    const srv_need_in_t off = { SCREEN_SERVO_KST, true, 0u, 0u, 0u };
+    srv_node_pw_want(&g.c, srv_pwrep_need(&off, false));
+    pass(false, &k_safe, 500u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_PWREP, 0u), 0u);
+    const srv_need_in_t kst = { SCREEN_SERVO_KST, true, 3u, 0u, 0u };
+    srv_node_pw_want(&g.c, srv_pwrep_need(&kst, false));
+    pass(false, &k_safe, 500u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_PWREP, 0u), 1u);
+}
+
+int main(void)
+{
+    RUN(the_screens_that_need_the_tunnel_and_the_rail_packets);
+    RUN(the_accept_waits_for_every_gate);
+    RUN(one_accept_a_need_and_none_while_its_card_waits);
+    RUN(a_card_given_up_at_11000ms_is_not_asked_again_until_the_need_comes_again);
+    RUN(a_need_found_armed_asks_once_the_bench_is_safe);
+    RUN(a_link_end_forgets_the_ask);
+    RUN(the_rail_packets_go_with_servo_node_closed);
+    return test_summary("srv_accept");
+}

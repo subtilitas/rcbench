@@ -310,6 +310,7 @@ rcbench_suite(wireless_srv)
 rcbench_suite(bench_pair)
 rcbench_suite(bench_pair_halts)
 rcbench_suite(srv_pair)
+rcbench_suite(srv_accept)
 rcbench_suite(wireless_ang)
 # ANGLE SOURCE NODE: the node's IMU model, its handout to the servo runs.
 rcbench_suite(ang_source)

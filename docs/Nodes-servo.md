@@ -647,7 +647,7 @@ that the panel sends no write and takes no frame.
 | SRV_SAFE | SAFE NODE's press, any contact; SERVO's DISARM during a run on a node port; every switch of the bench to SAFE that takes the node | after a STOP owed, before the KEEPALIVE; drops the ARM, ACCEPT, ON and CMD owed |
 | SRV_POWER OFF, SRV_SOURCE OFF | a tap of the SERVO NODE screens: the rail, a port, a channel's source | after SAFE, before the KEEPALIVE; owed again when the write times out, not when the node refuses it |
 | SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) while SERVO NODE is on top, else 2 (10), and on each change of the rate; one that times out goes again, one the node refuses does not | after ARM |
-| SRV_PWREP | once a link, the first time SERVO NODE is on top; the rail packet then comes every 100ms until the link ends | after WINREP |
+| SRV_PWREP | once a link, the first time SERVO NODE is on top, a screen needs the page tunnel ([The panel's ACCEPT](#the-panels-accept)) or SERVO's target is a node port (`srv_pwrep_need()`); the rail packet then comes every 100ms until the link ends | after WINREP |
 | SRV_KAT in place of SRV_KA | from the WINREP the node took on | every 50ms, as SRV_KA |
 | SRV_TUN in place of SRV_KAT | a page tunnel job waits ([The panel's page tunnel](#the-panels-page-tunnel)) | in the KEEPALIVE's slot, with its flags and clock |
 | SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | the SERVO NODE screens; SERVO's PORT row asks SOURCE BENCH, and LIVE, SWEEP and RUDDER send SRV_CMD while their run on a node port is ARMED ([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)): an ON after its 2s hold, a CMD on a change of its value, at most every 50ms, none 150ms old or older | after WINREP, in this order, each once; a stop of the panel drops those owed |
@@ -767,7 +767,9 @@ ARM or an ACCEPT held on its card: until then NODE LINK reads `LINKED, ARM
 FIRST` and the heartbeat stays low. The node's STOP and PANEL LOST latches
 end only with such a hold as well, so after any stop the node's heartbeat
 edges again only after a hold on the node; SAFE NODE then leaves it
-linked, beating and SAFE. The panel does not send SRV_ACCEPT yet. ARM ASK is SAFE: a node lost while its
+linked, beating and SAFE. The panel asks the ACCEPT card itself where a
+screen needs the page tunnel ([The panel's ACCEPT](#the-panels-accept)).
+ARM ASK is SAFE: a node lost while its
 card waits is no error of the panel.
 
 ### Programmers on the node's ports
@@ -861,9 +863,31 @@ well. A node ARMED by ARM NODE stays ARMED when SETUP > WIRELESS is left;
 a local run started then adds the local bench, and the band reads
 `ARMED MOTOR + NODE`. The node's STOP, PANEL LOST, IOmcu loss, a trip or a
 fault while it drives, and a node ARMED without the panel's ARM, are
-errors of the panel. The panel's side of SRV_ACCEPT (0x23, the node's
-accept card: its 2s hold accepts the link and ends the node's latch
-without arming) is built; no screen asks it in this release.
+errors of the panel.
+
+### The panel's ACCEPT
+
+The node answers every page tunnel job of a link that took no hold on its
+card CLOSED. The panel sends SRV_ACCEPT (0x23, the node's accept card:
+its 2s hold accepts the link and ends the node's latch without arming)
+through the bench's one state when a screen comes to need the tunnel
+(`srv_accept.h`):
+
+| Screen | Needs the tunnel |
+| --- | --- |
+| OUTPUTS | with the servo node on and linked: the board switch and the node's bindings |
+| SERVO's KST and HITEC | with SERVO's target on a node port |
+| MOTOR's ESC wire and YGE programmers | with a node port picked |
+
+One SRV_ACCEPT goes for each time a screen comes to need it. The band
+reads CONFIRM ON NODE while the card waits, as for ARM's card. None goes
+while the link already holds a card, while the pair holds or waits for
+any card, while the node reads other than SAFE, while the local bench is
+ARMED or arming, or while the panel's STOP is latched; a need that finds
+one of them asks once they end. While the need stands no second
+SRV_ACCEPT goes, whether the card is held, closed without its hold or
+given up at 11000ms; leaving the screen and opening it again asks again.
+A new link asks again.
 
 ## One central at a time
 

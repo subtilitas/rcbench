@@ -8,6 +8,14 @@ history is in git.
 
 ### Added
 
+- The panel asks the servo node's ACCEPT card itself when a screen needs
+  the node's page tunnel: OUTPUTS with the node on, KST and HITEC on a
+  node port, the ESC wire and YGE programmers with a node port picked. One
+  SRV_ACCEPT goes for each time a screen comes to need it, never while
+  anything is ARMED or arming, a card waits or the STOP is latched; it
+  arms nothing. The node's rail packets (SRV_PWREP) are asked as well
+  while a screen needs the tunnel or SERVO's target is a node port, not
+  only with SERVO NODE open.
 - SERVO NODE's TEST tab runs the automatic test on up to 9 servos of the
   servo node at once: SOURCE BENCH, ARM of the SURFACE role only (board
   4) through the node's card, the

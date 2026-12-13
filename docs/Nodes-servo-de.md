@@ -686,7 +686,7 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_SAFE | Drücken von MODUL SICHER, jeder Kontakt; DISARM von SERVO während eines Laufs an einem Modulport; jeder Wechsel des Prüfstands auf SAFE, der das Modul mitnimmt | nach einem offenen STOP, vor dem KEEPALIVE; verwirft offenes ARM, ACCEPT, EIN und CMD |
 | SRV_POWER AUS, SRV_SOURCE OFF | ein Tippen der SERVO-NODE-Bildschirme: die Schiene, ein Port, die Quelle eines Kanals | nach SAFE, vor dem KEEPALIVE; erneut fällig, wenn der Write ohne Antwort abläuft, nicht wenn das Modul ihn ablehnt |
 | SRV_WINREP | einmal je Verbindung nach INFO, mit 1 Schritt (20 Pakete je Sekunde), solange SERVO NODE oben ist, sonst 2 (10), und bei jeder Änderung der Rate; einer ohne Antwort geht erneut, einer, den das Modul ablehnt, nicht | nach ARM |
-| SRV_PWREP | einmal je Verbindung, beim ersten Öffnen von SERVO NODE; das Schienenpaket kommt dann alle 100ms bis zum Ende der Verbindung | nach WINREP |
+| SRV_PWREP | einmal je Verbindung, beim ersten Öffnen von SERVO NODE, wenn ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](#das-accept-des-panels)) oder das Ziel von SERVO ein Modulport ist (`srv_pwrep_need()`); das Schienenpaket kommt dann alle 100ms bis zum Ende der Verbindung | nach WINREP |
 | SRV_KAT statt SRV_KA | ab dem WINREP, das das Servomodul annahm | alle 50ms, wie SRV_KA |
 | SRV_TUN statt SRV_KAT | ein Auftrag des Seitentunnels wartet ([Der Seitentunnel des Panels](#der-seitentunnel-des-panels)) | im Platz des KEEPALIVE, mit dessen Flags und Uhr |
 | SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | die SERVO-NODE-Bildschirme; die PORT-Zeile von SERVO fragt SOURCE BENCH an, und LIVE, SWEEP und RUDDER senden SRV_CMD, solange ihr Lauf an einem Modulport ARMED ist ([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)): ein EIN nach seinem 2s-Halten, ein CMD bei einer Änderung seines Werts, höchstens alle 50ms, keiner 150ms alt oder älter | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
@@ -819,7 +819,9 @@ ERST ARM`, und der Heartbeat bleibt aus. Auch das Halten STOP und PANEL
 LOST des Moduls endet nur mit einem solchen Halten; nach jedem Stopp
 läuft der Heartbeat des Moduls also erst nach einem Halten am Modul
 wieder; MODUL SICHER lässt es danach verbunden, mit Heartbeat und SAFE.
-Das Panel sendet SRV_ACCEPT noch nicht. ARM ASK ist SAFE: ein Modul, das
+Das Panel fordert die Annahme-Karte selbst an, wo ein Bildschirm den
+Seitentunnel braucht ([Das ACCEPT des Panels](#das-accept-des-panels)).
+ARM ASK ist SAFE: ein Modul, das
 verloren geht, während seine Karte wartet, ist kein Fehler des Panels.
 
 ### Programmierer an den Ports des Moduls
@@ -917,10 +919,33 @@ bleibt ARMED, wenn SETUP > WIRELESS verlassen wird; ein danach gestarteter
 lokaler Lauf nimmt den lokalen Prüfstand dazu, und das Band zeigt
 `ARMED MOTOR + MODUL`. STOP, PANEL LOST, Verlust des IOmcu, ein Auslösen
 oder ein Fehler des Moduls, während es steuert, und ein Modul ARMED ohne
-ARM des Panels sind Fehler des Panels. Die Panel-Seite von SRV_ACCEPT
-(0x23, die Annahme-Karte des Moduls: ihr 2s Halten nimmt die Verbindung an
-und beendet den Latch des Moduls, ohne ARM) ist gebaut; keine Seite
-fordert es in diesem Release an.
+ARM des Panels sind Fehler des Panels.
+
+### Das ACCEPT des Panels
+
+Das Modul beantwortet jeden Auftrag des Seitentunnels einer Verbindung,
+die kein Halten auf seiner Karte nahm, mit CLOSED. Das Panel sendet
+SRV_ACCEPT (0x23, die Annahme-Karte des Moduls: ihr 2s Halten nimmt die
+Verbindung an und beendet den Latch des Moduls, ohne ARM) über den einen
+Zustand des Prüfstands, wenn ein Bildschirm den Tunnel zu brauchen
+beginnt (`srv_accept.h`):
+
+| Bildschirm | Braucht den Tunnel |
+| --- | --- |
+| OUTPUTS | mit dem Servomodul eingeschaltet und verbunden: die Platinenwahl und die Zuweisungen des Moduls |
+| KST und HITEC von SERVO | mit dem Ziel von SERVO an einem Modulport |
+| ESC-Draht- und YGE-Programmierer von MOTOR | mit einem gewählten Modulport |
+
+Ein SRV_ACCEPT geht für jedes Mal, das ein Bildschirm ihn zu brauchen
+beginnt. Das Band zeigt AM MODUL HALTEN, solange die Karte wartet, wie
+bei der Karte von ARM. Keins geht, solange die Verbindung schon eine Karte
+hält, solange das Paar eine Karte hält oder auf eine wartet, solange das
+Modul nicht SAFE liest, solange der lokale Prüfstand ARMED ist oder
+schärft, oder solange der STOP des Panels steht; ein Bedarf, der eins davon
+findet, fragt, sobald es endet. Solange der Bedarf steht, geht kein
+zweites SRV_ACCEPT, ob die Karte gehalten, ohne Halten geschlossen oder
+nach 11000ms aufgegeben wurde; den Bildschirm zu verlassen und wieder zu
+öffnen fragt erneut. Eine neue Verbindung fragt erneut.
 
 ## Ein Central zur Zeit
 
