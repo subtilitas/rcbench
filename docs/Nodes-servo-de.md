@@ -933,7 +933,8 @@ beginnt (`srv_accept.h`):
 | Bildschirm | Braucht den Tunnel |
 | --- | --- |
 | OUTPUTS | mit dem Servomodul eingeschaltet und verbunden: die Platinenwahl und die Zuweisungen des Moduls |
-| KST und HITEC von SERVO | mit dem Ziel von SERVO an einem Modulport |
+| LIVE, SWEEP, RUDDER, TEST, LIMIT RUN, RUDDER AUTO, KST und HITEC von SERVO | mit dem Ziel von SERVO an einem Modulport: ARM und START prüfen OUTPUTS und CHAN_CFG des Moduls |
+| SERVO NODE | auf seinen Tabs TEST und BUS: START und READ ALL 9 prüfen die Seiten des Moduls |
 | ESC-Draht- und YGE-Programmierer von MOTOR | solange sie mit eingeschaltetem Modul offen sind: die Modulports, die sie anbieten, werden durch den Tunnel gelesen, daher muss vorher kein Port gewählt sein |
 
 Ein SRV_ACCEPT geht für jedes Mal, das ein Bildschirm ihn zu brauchen
