@@ -3065,7 +3065,12 @@ a time:
    of the throttle role, a DShot driver, a DShot programming port), no
    switch fitted, or no programming port on its pin.
 2. SERVO's target goes to `NODE S<k>`. The programmer's feed names the
-   port's pin within 2000ms, else `PROGRAMMER NOT READY IN 2s`.
+   port's pin within 2000ms, else `PROGRAMMER NOT READY IN 2s`. A session
+   holds the page tunnel, so the snapshot of the node's IOmcu is renewed
+   only after the session before ends (a pass every 1000ms, stale after
+   2500ms): a refusal for a snapshot not read yet is waited out up to
+   3500ms from the port's turn (and again from HITEC D's), and only one
+   still standing then reads `CONNECT REFUSED`.
 3. KST CONNECT with its read. No servo answering: HITEC D CONNECT with its
    read. Classic Hitec servos are not tried: they program on the panel's
    own ports only. The row reads `KST V8 READ`, `HITEC D485HW READ` or

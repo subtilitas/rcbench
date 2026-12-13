@@ -21,7 +21,10 @@
  *    programming port), no switch fitted, or no programming port on its
  *    pin;
  * 2. SERVO's target goes to `NODE S<k>`; the programmer's feed names the
- *    port's pin within SNB_SETTLE_MS (2000ms), else NOT READY;
+ *    port's pin within SNB_SETTLE_MS (2000ms), else NOT READY.  A refusal
+ *    that may pass (the tunnel's snapshot is renewed only once the session
+ *    before let the tunnel go) is waited out up to SNB_SNAP_MS (3500ms)
+ *    from the step's start; one still standing then is REFUSED;
  * 3. KST CONNECT with its read; no servo answering, HITEC D CONNECT with
  *    its read (classic Hitec is refused on node ports, prog_node.h);
  * 4. LEAVE, then the port's OFF; the next port starts only once this one
@@ -61,6 +64,10 @@ extern "C" {
 #define SNB_SETTLE_MS 2000u  /**< the programmer's feed names the port */
 #define SNB_OFF_MS    1000u  /**< a port reads off after its OFF */
 #define SNB_STEP_MS   30000u /**< a CONNECT with its read, or a LEAVE */
+#define SNB_SNAP_MS   3500u  /**< a refusal that may pass (the tunnel's
+                                  snapshot renewed after a session held
+                                  it, RIO_SNAP_MS 1000ms + RIO_SNAP_STALE_MS
+                                  2500ms) is waited out this long */
 /** @} */
 
 /** @brief The node's ports. */
@@ -175,6 +182,9 @@ typedef struct {
     bool (*settled)(void *ctx, unsigned fam, unsigned k);
     /** @brief Why CONNECT on the target is refused now, a line; NULL taken. */
     const char *(*why)(void *ctx);
+    /** @brief The refusal why() names may pass by itself: the snapshot is
+     *         not renewed yet. */
+    bool (*passing)(void *ctx);
     /** @brief CONNECT with its read on the target; false refused. */
     bool (*connect)(void *ctx, unsigned fam);
     /** @brief How the step asked last stands, snb_poll_t; its end is taken. */

@@ -36,6 +36,7 @@
 #include "port_ref.h"
 #include "prog_choice.h"
 #include "prog_node.h"
+#include "rio_prog.h"
 #include "servo_node_target.h"
 #include "settings.h"
 #include "srvn_bus.h"
@@ -87,6 +88,14 @@ static const char *io_why(void *ctx)
 {
     (void)ctx;
     return prog_node_why();
+}
+
+/** @brief The refusal may pass: the node half reads no current snapshot,
+ *         which the next pass after a session renews. */
+static bool io_passing(void *ctx)
+{
+    (void)ctx;
+    return prog_node_code() == (uint8_t)RIO_PROG_NO_SNAP;
 }
 
 /**
@@ -191,7 +200,7 @@ static snb_t *run(void)
 {
     if (!bs.ready) {
         const snb_io_t io = {
-            io_pick, io_settled, io_why, io_connect, io_poll, io_no_servo,
+            io_pick, io_settled, io_why, io_passing, io_connect, io_poll, io_no_servo,
             io_ident, io_leave, io_abort, io_end, io_ports_off, io_target, NULL,
         };
         snb_init(&bs.run, &io);

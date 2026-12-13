@@ -33,6 +33,7 @@ static struct {
     unsigned picked;       /**< SERVO's target's node port */
     bool pick_refused;     /**< every pick refused */
     const char *why;       /**< prog_node_why() */
+    bool passing;          /**< that refusal may pass (no snapshot yet) */
     bool settled;          /**< the feed names the port */
     uint8_t poll;          /**< what the step reads */
     bool no_servo[2];      /**< per programmer: no servo answers */
@@ -80,6 +81,12 @@ static const char *io_why(void *ctx)
 {
     (void)ctx;
     return m.why;
+}
+
+static bool io_passing(void *ctx)
+{
+    (void)ctx;
+    return m.passing;
 }
 
 static bool io_connect(void *ctx, unsigned fam)
@@ -196,7 +203,7 @@ static void setup(void)
     s->cfg[LINK_CC_MIN_US] = 1000u;
     s->cfg[LINK_CC_MAX_US] = 2000u;
     const snb_io_t io = {
-        io_pick, io_settled, io_why, io_connect, io_poll, io_no_servo, io_ident,
+        io_pick, io_settled, io_why, io_passing, io_connect, io_poll, io_no_servo, io_ident,
         io_leave, io_abort, io_end, io_ports_off, io_target, NULL,
     };
     snb_init(&run, &io);
@@ -690,6 +697,70 @@ TEST_CASE(a_second_port_on_beside_the_one_read_ends_with_all_off)
     CHECK_EQ(m.offs & SNB_ALL, SNB_ALL);
 }
 
+TEST_CASE(a_snapshot_not_yet_renewed_is_waited_out_up_to_3500ms)
+{
+    /* After a session of 3000ms the snapshot is stale: the next port's
+     * refusal passes once a pass renews it, within the wait. */
+    setup();
+    m.auto_ok = false;
+    m.why = "NODE S1: THE NODE'S IOMCU IS NOT READ YET";
+    m.passing = true;
+    CHECK(snb_start(&run, 0, 0u, m.now));
+    m.now += 10u;
+    step();
+    CHECK_EQ(run.st, SNB_ST_SETTLE);
+    const uint32_t t0 = run.t0;
+    m.now = t0 + 3000u;
+    step();
+    CHECK_EQ(run.st, SNB_ST_SETTLE);
+    CHECK_EQ(run.res[0], SNB_RES_NONE);
+    m.why = NULL;                          /* renewed */
+    m.passing = false;
+    m.now += 10u;
+    step();
+    CHECK_EQ(run.st, SNB_ST_CONNECT);
+    CHECK_EQ(m.connects[SNB_FAM_KST], 1);
+    /* Never renewed: refused at 3500ms, not at 3499ms. */
+    setup();
+    m.why = "NODE S1: THE NODE'S IOMCU IS NOT READ YET";
+    m.passing = true;
+    CHECK(snb_start(&run, 0, 0u, m.now));
+    m.now += 10u;
+    step();
+    const uint32_t t1 = run.t0;
+    m.now = t1 + SNB_SNAP_MS - 1u;
+    step();
+    CHECK_EQ(run.st, SNB_ST_SETTLE);
+    CHECK_EQ(run.res[0], SNB_RES_NONE);
+    m.now = t1 + SNB_SNAP_MS;
+    step();
+    CHECK_EQ(run.res[0], SNB_RES_REFUSED);
+    CHECK_STR_EQ(run.why, "NODE S1: THE NODE'S IOMCU IS NOT READ YET");
+    CHECK_EQ(m.connects[SNB_FAM_KST], 0);
+    /* The switch from KST to HITEC D starts the wait again. */
+    setup();
+    m.no_servo[SNB_FAM_KST] = true;
+    CHECK(snb_start(&run, 0, 0u, m.now));
+    m.now += 10u;
+    step();
+    m.now += 10u;
+    step();                                /* KST CONNECT */
+    m.now += 10u;
+    step();                                /* KST: no servo */
+    CHECK_EQ(run.fam, SNB_FAM_HITEC);
+    m.why = "NODE S1: THE NODE'S IOMCU IS NOT READ YET";
+    m.passing = true;
+    const uint32_t t2 = run.t0;
+    m.now = t2 + SNB_SNAP_MS - 1u;
+    step();
+    CHECK_EQ(run.st, SNB_ST_SETTLE);
+    m.why = NULL;
+    m.passing = false;
+    m.now += 1u;
+    step();
+    CHECK_EQ(m.connects[SNB_FAM_HITEC], 1);
+}
+
 int main(void)
 {
     RUN(a_row_names_what_drives_the_ports_pin);
@@ -708,5 +779,6 @@ int main(void)
     RUN(the_waits_hold_across_a_wrap_of_the_clock);
     RUN(null_arguments_do_nothing);
     RUN(a_second_port_on_beside_the_one_read_ends_with_all_off);
+    RUN(a_snapshot_not_yet_renewed_is_waited_out_up_to_3500ms);
     return test_summary("srvn_bus");
 }

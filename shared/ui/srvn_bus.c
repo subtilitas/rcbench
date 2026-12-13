@@ -252,6 +252,9 @@ static void settle(snb_t *s, uint32_t now)
         return;
     }
     const char *why = io->why(io->ctx);
+    if (why != NULL && io->passing(io->ctx) && (uint32_t)(now - s->t0) < SNB_SNAP_MS) {
+        return;   /* the snapshot comes after the session before */
+    }
     if (why == NULL && io->connect(io->ctx, s->fam)) {
         s->st = (uint8_t)SNB_ST_CONNECT;
         s->t0 = now;

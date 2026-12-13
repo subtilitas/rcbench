@@ -43,6 +43,13 @@ extern "C" {
 void prog_node_set(uint8_t why, bool held);
 
 /**
+ * @brief The node half's last judgment of a start, as prog_node_set() took
+ *        it.
+ * @return rio_prog_why_t.
+ */
+uint8_t prog_node_code(void);
+
+/**
  * @brief The node port SERVO's target names.
  * @return 1 to 9; 0 for a local target.
  */

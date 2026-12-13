@@ -3260,7 +3260,13 @@ ist zur Zeit ein:
    Programmierport auf seinem Pin.
 2. Das Ziel von SERVO geht auf `MODUL S<k>`. Die Speisung des
    Programmierers nennt den Pin des Ports binnen 2000ms, sonst
-   `PROGRAMMIERER NICHT BEREIT IN 2s`.
+   `PROGRAMMIERER NICHT BEREIT IN 2s`. Eine Sitzung hält den Seitentunnel,
+   daher wird der Schnappschuss der IOmcu des Moduls erst nach dem Ende der
+   Sitzung davor erneuert (ein Durchgang alle 1000ms, veraltet nach
+   2500ms): eine Ablehnung wegen eines noch nicht gelesenen Schnappschusses
+   wird bis zu 3500ms ab dem Zug des Ports (und erneut ab dem von HITEC D)
+   abgewartet, und erst eine, die dann noch steht, liest
+   `VERBINDEN ABGELEHNT`.
 3. VERBINDEN von KST mit seinem Lesen. Antwortet kein Servo: VERBINDEN von
    HITEC D mit seinem Lesen. Klassische Hitec-Servos werden nicht
    versucht: sie programmieren nur an den Ports des Panels. Die Zeile liest
