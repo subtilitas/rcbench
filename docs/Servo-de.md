@@ -3531,7 +3531,7 @@ Grenzen an einem Modulport:
   SRV_CMD schreibt nie einen.
 - Ein Puls jenseits des CHAN_CFG-Bereichs des Modulkanals wird an dessen
   Ende gehalten; der Bereich des Profils ändert den des Moduls nicht.
-- Kein Bildschirm des Panels weist einen Slot an der IOmcu des Moduls zu;
+- Die Bildschirme von SERVO weisen keinen Slot an der IOmcu des Moduls zu;
   die Zeile nennt OUTPUTS, wo diese Zuweisung geschieht.
 - Ein Befehl erreicht das Servo bis zu etwa 150ms nach einem lokalen bei
   50ms Verbindungsintervall: berechnet, nicht gemessen.
