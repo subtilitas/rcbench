@@ -507,3 +507,21 @@ void rio_esc_yge_feed(const rio_esc_pub_t *pub, yge_prog_feed_t *f)
     f->outcomes = pub->yge_outcomes;
     f->outcome = pub->yge_outcome;
 }
+
+void rio_esc_esc_refusal(esc_prog_feed_t *f, uint32_t id)
+{
+    if (f == NULL || id == 0u || (int32_t)(id - f->answer_id) <= 0) {
+        return;
+    }
+    f->answer_id = id;
+    f->answer = (uint8_t)ESC_LINK_START_BUSY;
+}
+
+void rio_esc_yge_refusal(yge_prog_feed_t *f, uint32_t id)
+{
+    if (f == NULL || id == 0u || (int32_t)(id - f->answer_id) <= 0) {
+        return;
+    }
+    f->answer_id = id;
+    f->answer = (uint8_t)YGE_LINK_START_BUSY;
+}

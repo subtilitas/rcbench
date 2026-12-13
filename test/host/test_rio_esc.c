@@ -562,6 +562,52 @@ TEST_CASE(an_esc_session_on_the_node_does_not_route_the_servo_programmers)
     CHECK(rio_prog_routes(9u, true));
 }
 
+/* A command the control task's full queue lost is answered BUSY in the
+ * feed once, newer than the node's last answer, and only then; ESC wire
+ * and YGE alike. */
+TEST_CASE(a_command_the_queue_lost_is_answered_busy)
+{
+    static esc_prog_feed_t f;
+    static yge_prog_feed_t y;
+
+    fresh_esc();
+    entered();
+    memset(&f, 0, sizeof f);
+    rio_esc_esc_feed(&tr_pub, &f);
+    const uint32_t last = f.answer_id;
+    CHECK(last != 0u);
+    rio_esc_esc_refusal(&f, 0u);
+    CHECK_EQ(f.answer_id, last);
+    rio_esc_esc_refusal(&f, last);
+    CHECK_EQ(f.answer, (uint8_t)ESC_LINK_START_OK);
+    rio_esc_esc_refusal(&f, last + 1u);
+    CHECK_EQ(f.answer_id, last + 1u);
+    CHECK_EQ(f.answer, (uint8_t)ESC_LINK_START_BUSY);
+    /* A later answer of the node's wins over the older refusal. */
+    CHECK_EQ(command(ESC_PROG_CMD_READ), ESC_LINK_START_OK);
+    rio_esc_publish(&tr_p, &tr_r, &tr_in, &tr_pub);
+    rio_esc_esc_feed(&tr_pub, &f);
+    rio_esc_esc_refusal(&f, last + 1u);
+    CHECK_EQ(f.answer_id, g_id);
+    CHECK_EQ(f.answer, (uint8_t)ESC_LINK_START_OK);
+    /* Across the id wrap. */
+    f.answer_id = 0xFFFFFFFFu;
+    rio_esc_esc_refusal(&f, 1u);
+    CHECK_EQ(f.answer_id, 1u);
+    rio_esc_esc_refusal(NULL, 5u);
+    /* YGE the same. */
+    memset(&y, 0, sizeof y);
+    y.answer_id = 7u;
+    rio_esc_yge_refusal(&y, 7u);
+    CHECK_EQ(y.answer, 0u);
+    rio_esc_yge_refusal(&y, 8u);
+    CHECK_EQ(y.answer_id, 8u);
+    CHECK_EQ(y.answer, (uint8_t)YGE_LINK_START_BUSY);
+    rio_esc_yge_refusal(&y, 0u);
+    CHECK_EQ(y.answer_id, 8u);
+    rio_esc_yge_refusal(NULL, 9u);
+}
+
 int main(void)
 {
     RUN(the_target_is_the_throttle_slot_or_the_dshot_port);
@@ -578,5 +624,6 @@ int main(void)
     RUN(a_session_runs_across_the_clock_wrap);
     RUN(busy_abort_feed_and_null);
     RUN(an_esc_session_on_the_node_does_not_route_the_servo_programmers);
+    RUN(a_command_the_queue_lost_is_answered_busy);
     return test_summary("rio_esc");
 }

@@ -102,13 +102,17 @@ static void yge_command(const yge_prog_cmd_t *c)
     s_yge_answer = (uint8_t)a;
 }
 
+/** @brief The last command the node half's full queue lost, 0 none:
+ *         answered BUSY in the node feed.  Control task only. */
+static uint32_t s_node_refused;
+
 /**
  * @brief Hand a command to the node half (panel_rio_prog.h) when it is the
  *        node's: an OPEN of a servo node port (YGE_PROG_IS_NODE()), any
  *        other while panel_rio_prog_esc_routes() says so.  The node half
  *        judges the OPEN's gates; what this task refuses (a stop latched,
  *        an update under way, its bench armed) goes answered BUSY.  A full
- *        queue loses it, and the model gives it up unanswered.
+ *        queue loses it: it is answered BUSY in the node feed.
  * @param c The command.
  * @return true when the node half took it.
  */
@@ -124,7 +128,11 @@ static bool yge_node_command(const yge_prog_cmd_t *c)
         !yge_prog_cmd_allowed(c->kind, arming_stopped(&s_arm))
         || ((open || c->kind == YGE_PROG_CMD_ENTER) && prog_start_refused_upd())
         || (open && outputs_armed(&s_out));
-    (void)panel_rio_prog_yge(c, busy);
+    if (!panel_rio_prog_yge(c, busy)) {
+        /* The queue is full: answered BUSY in the node feed, as the
+         * model's gate claim is spent. */
+        s_node_refused = c->id;
+    }
     return true;
 }
 
@@ -269,6 +277,7 @@ __attribute__((noinline)) void yge_publish(yge_prog_feed_t *f)
         /* A servo node port: the node's page, the panel's bench and the
          * node's. */
         rio_esc_yge_feed(&s_node_pub, f);
+        rio_esc_yge_refusal(f, s_node_refused);
         f->outcomes = s_yge_outcomes;
         f->outcome = s_yge_outcome;
         f->stopped = arming_stopped(&s_arm);

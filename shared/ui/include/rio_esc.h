@@ -282,6 +282,22 @@ void rio_esc_publish(rio_esc_t *p, const rio_t *r, const rio_esc_in_t *in,
 void rio_esc_esc_feed(const rio_esc_pub_t *pub, esc_prog_feed_t *f);
 
 /**
+ * @brief Answer a command the control task's full queue to the node half
+ *        lost: BUSY in the feed, when it is newer than the node's last
+ *        answer, so the model ends its wait with the refusal.
+ * @param f  The feed, after rio_esc_esc_feed(); NULL does nothing.
+ * @param id The lost command's id; 0 none.
+ */
+void rio_esc_esc_refusal(esc_prog_feed_t *f, uint32_t id);
+
+/**
+ * @brief rio_esc_esc_refusal() for the YGE model.
+ * @param f  The feed, after rio_esc_yge_feed(); NULL does nothing.
+ * @param id The lost command's id; 0 none.
+ */
+void rio_esc_yge_refusal(yge_prog_feed_t *f, uint32_t id);
+
+/**
  * @brief The YGE model's link fields from a publication, as
  *        rio_esc_esc_feed().
  * @param pub The publication.
