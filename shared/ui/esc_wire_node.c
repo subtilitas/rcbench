@@ -6,6 +6,7 @@
  */
 #include "esc_wire_node.h"
 
+#include <math.h>
 #include <stdio.h>
 
 #include "esc_prog.h"
@@ -165,6 +166,10 @@ bool esc_wire_node_target_text(bool yge, char *out, size_t size, bool *warn)
     return true;
 }
 
+_Static_assert(ESC_PROG_MIN_MA == YGE_PROG_MIN_MA
+                   && ESC_PROG_MAX_MA == YGE_PROG_MAX_MA,
+               "one current-limit range serves both pages on a node port");
+
 supply_caps_t esc_wire_node_caps(bool yge)
 {
     if (page_of(yge)->k == 0u) {
@@ -173,8 +178,8 @@ supply_caps_t esc_wire_node_caps(bool yge)
     supply_caps_t c = supply_screen_caps();
     c.v_min = (float)LINK_PW_MV_MIN / 1000.0f;
     c.v_max = (float)LINK_PW_MV_MAX / 1000.0f;
-    c.i_min = (float)(yge ? YGE_PROG_MIN_MA : ESC_PROG_MIN_MA) / 1000.0f;
-    c.i_max = (float)(yge ? YGE_PROG_MAX_MA : ESC_PROG_MAX_MA) / 1000.0f;
+    c.i_min = (float)ESC_PROG_MIN_MA / 1000.0f;
+    c.i_max = (float)ESC_PROG_MAX_MA / 1000.0f;
     return c;
 }
 
@@ -184,9 +189,9 @@ void esc_wire_node_limits(bool yge, uint16_t *mv, uint16_t *ma)
     const bool node = page_of(yge)->k != 0u;
     if (mv != NULL) {
         *mv = node ? (uint16_t)LINK_PW_MV_MAX
-                   : (uint16_t)(c.v_max * 1000.0f + 0.5f);
+                   : (uint16_t)lroundf(c.v_max * 1000.0f);
     }
     if (ma != NULL) {
-        *ma = node ? 0u : (uint16_t)(c.i_max * 1000.0f + 0.5f);
+        *ma = node ? 0u : (uint16_t)lroundf(c.i_max * 1000.0f);
     }
 }
