@@ -207,6 +207,7 @@ static void clear_figures(snt_t *t)
     memset(t->mv, 0, sizeof(t->mv));
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
         t->hold_a[k] = -1.0f;
+        t->out_a[k] = -1.0f;
         t->thr_a[k] = SERVO_MOVE_MIN_A;
         t->idle_a[k] = 0.0f;
     }
@@ -479,7 +480,13 @@ static void begin_move(snt_t *t, snt_state_t st, uint32_t now_ms)
             continue;
         }
         const float idle = t->idle_a[k];
-        const float held = t->hold_a[k] >= 0.0f ? t->hold_a[k] : idle;
+        /* The brown-out walk has no HOLD: BACK starts from OUT's last
+         * window at this voltage, not from the characterization's. */
+        const float level = t->bo ? t->out_a[k] : t->hold_a[k];
+        const float held = level >= 0.0f ? level : idle;
+        if (st == SNT_OUT) {
+            t->out_a[k] = -1.0f;
+        }
         const servo_move_cfg_t c = {
             .cmd_t = now_ms,
             .window_t = servo_move_window_ms(SNT_LAG_MS),
@@ -710,6 +717,9 @@ static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
             t->sq[k] += a * a;
             ++t->n[k];
         }
+        if (has_i && t->mv[k].on && t->st == (uint8_t)SNT_OUT) {
+            t->out_a[k] = a;
+        }
         if (has_i && t->mv[k].on
             && (t->st == (uint8_t)SNT_OUT || t->st == (uint8_t)SNT_BACK)) {
             (void)servo_move_sample(&t->mv[k].m, r->ms, a, SERVO_MOVE_CLIP_NONE);
@@ -743,14 +753,19 @@ static void take(snt_t *t, const srv_view_t *v, uint32_t now_ms)
     const srv_win_rec_t *r;
     const uint32_t late = 2u * period_ms(v) + SNT_LATE_EXTRA_MS;
     while ((r = srv_win_next(&v->w, &t->cur)) != NULL) {
-        if (!driving(t)) {
-            continue;   /* before ARMED, or ended: not the run's */
+        if (!driving(t) || (int32_t)(r->ms - t->run_ms) < 0) {
+            /* Before ARMED, stamped before POWER began, or ended: not the
+             * run's.  The CSV's time counts from POWER. */
+            continue;
         }
         if (t->have_win) {
             const uint32_t gap = r->ms - t->last_ms;
             const uint16_t step = (uint16_t)(r->win.num - t->last_num);
             if (step > 1u && step < 0x8000u) {
                 t->lost += (uint32_t)(step - 1u);
+                /* The node saw the windows the radio lost: no row of
+                 * stall readings runs across them. */
+                memset(t->stall_row, 0, sizeof(t->stall_row));
             }
             if (gap >= SNT_STALE_MS) {
                 finish(t, SNT_END_STREAM, 0u, false, now_ms);

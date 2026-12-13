@@ -3101,7 +3101,7 @@ Ein Lauf, in seiner Reihenfolge:
 | IDLE | in der Mitte: Ruhestrom und sein Rauschen je Kanal | 1000ms |
 | EINZELN | jeder Kanal nacheinander zum oberen Ende, gehalten, zurück zur Mitte; die anderen halten die Mitte | die Ankunft jeder Bewegung, oder 3000ms plus 150ms; das Halten das Längere von DWELL und 600ms |
 | ALLE ZUSAMMEN | jeder Kanal zugleich zum oberen Ende, gehalten, zurück | wie EINZELN |
-| BROWN-OUT | ab 5.00V abwärts um STEP bis LOWEST VOLTAGE: SET, SETTLE, IDLE, alle zum oberen Ende und zurück | die Bewegung jedes Kanals fort, oder die niedrigste Spannung |
+| BROWN-OUT | ab 5.00V abwärts um STEP bis LOWEST VOLTAGE: SET, SETTLE, IDLE, alle zum oberen Ende und zurück; BACK wird ab dem letzten Fenster von OUT bei dieser Spannung bewertet | die Bewegung jedes Kanals fort, oder die niedrigste Spannung |
 
 Das obere Ende ist die Mitte plus TEST RANGE des halben Wegs des Kanals
 (80%: Befehl 900 von 1000, 1900us auf einem Kanal von 1000us bis 2000us).
@@ -3166,7 +3166,8 @@ das Modul nach dem Ende SAFE liest: eine Render-Schleife, die 1000ms
 steht, ist ein STOP des Prüfstands, und der Lauf endet mit jedem AUS. Ein
 in dieser Zeit verlorenes Dial ist ebenso ein Fehler mit dem STOP. Ein
 Fenster ohne Strommesswerte auf einem Kanal beginnt seine Blockierzählung
-neu, wie am Modul.
+neu, und ein Paket, das der Funk verlor, die jedes Kanals, wie am Modul,
+das die Fenster dazwischen sah.
 
 Eine späte Lücke in 10s wird überbrückt: die CSV nennt sie in `gap (ms)`,
 der Bericht zählt sie. Jeder Fehler sperrt den STOP des Panels: SAFE und
@@ -3184,12 +3185,12 @@ daneben keine `RSRVnnn.CSV`: kein Auto-Log startet, solange er geht, und
 LOG STARTEN wird abgelehnt. GRAFIK öffnet die CSV in LOGS, BERICHT den
 Bericht.
 
-Die CSV hält eine Zeile je Fenster vom ARMED des Moduls bis zum Ende des
+Die CSV hält eine Zeile je Fenster vom Beginn von POWER bis zum Ende des
 Laufs, getrennt durch `;`:
 
 | Spalte | Inhalt |
 | --- | --- |
-| `time (s)` | die Ankunft des Fensters am Panel, ab dem ARMED des Moduls |
+| `time (s)` | die Ankunft des Fensters am Panel, ab dem Beginn von POWER; ein Fenster mit einem Stempel davor gehört nicht zum Lauf |
 | `step (V)` | der Sollwert der Stufe |
 | `phase` | `power`, `set`, `settle`, `idle`, `move one`, `hold one`, `back one`, `move all`, `hold all`, `back all`, `brown-out`, `brown-out back` |
 | `moving` | 1 während einer Bewegung |

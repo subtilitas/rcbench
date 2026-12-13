@@ -274,6 +274,10 @@ typedef struct {
     float      thr_a[RCNODE_SRV_CH]; /**< each channel's move threshold, A */
     float      idle_a[RCNODE_SRV_CH]; /**< its idle level at this voltage, A */
     float      hold_a[RCNODE_SRV_CH]; /**< its holding level, A; -1 none */
+    float      out_a[RCNODE_SRV_CH];  /**< the last window mean of OUT at
+                                           this voltage, A; -1 none: BACK's
+                                           level before it in the brown-out
+                                           walk, which has no HOLD */
     snt_mv_t   mv[RCNODE_SRV_CH];    /**< the segment's moves */
     uint16_t   bo_moved;     /**< brown-out: channels that moved at this voltage */
     uint16_t   bo_gone;      /**< channels whose movement is gone */

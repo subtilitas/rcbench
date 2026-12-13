@@ -211,8 +211,9 @@ static inline void sim_window(void)
         const bool alive = on && v->f.rail_mv >= g.dead_mv[k];
         int16_t ma = 0;
         if (on) {
-            ma = g.cmd[k] != RCNODE_CMD_NONE && g.cmd[k] != RCNODE_CMD_MAX / 2u ? g.hold_ma
-                                                                               : g.idle_ma;
+            /* A servo browned out draws its idle current, wherever sent. */
+            ma = alive && g.cmd[k] != RCNODE_CMD_NONE && g.cmd[k] != RCNODE_CMD_MAX / 2u
+                     ? g.hold_ma : g.idle_ma;
             if (alive && g.since[k] < 3u) {
                 ma = g.move_ma;
             }

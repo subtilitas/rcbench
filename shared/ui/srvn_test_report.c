@@ -145,7 +145,8 @@ size_t snt_csv_row(const snt_t *t, const srv_win_rec_t *r,
     if (t == NULL || r == NULL || v == NULL) {
         return 0u;
     }
-    const uint32_t ms = r->ms - t->run_ms;
+    /* take() hands no window stamped before POWER; 0 for one anyway. */
+    const uint32_t ms = (int32_t)(r->ms - t->run_ms) > 0 ? r->ms - t->run_ms : 0u;
     const bool moving = t->st == (uint8_t)SNT_OUT || t->st == (uint8_t)SNT_BACK;
     const uint16_t step = snt_step_mv(t);
     size_t at = put(buf, n, 0u, "%u.%03u;%u.%02u;%s;%u;%u.%03u;%u.%03u;%u;%u",

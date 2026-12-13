@@ -897,6 +897,83 @@ TEST_CASE(a_window_without_current_samples_starts_the_stall_row_again)
     CHECK_EQ(run.end, (uint8_t)SNT_END_STALL_P);
 }
 
+TEST_CASE(a_lost_packet_breaks_every_stall_row)
+{
+    sim_init();
+    snt_cfg_t c = cfg_short();
+    start_to_settle(&c);
+    g.stall_ma[0] = 2000;              /* at the threshold */
+    const unsigned need = run.stall_wins + SNT_STALL_EXTRA;
+    /* Every other packet lost, 100ms apart (under the 150ms late gap):
+     * the node saw the windows between, so no row builds up. */
+    for (unsigned i = 0; i < 2u * need; ++i) {
+        ++g.num;                       /* the radio lost one */
+        g.now += 100u;
+        sim_state();
+        sim_window();
+        snt_view(&run, &g.v, g.now);
+        CHECK(run.stall_row[0] <= 1u);
+    }
+    CHECK(snt_running(&run));
+    CHECK(run.lost > 0u);
+}
+
+TEST_CASE(a_window_stamped_before_power_writes_no_row)
+{
+    sim_init();
+    snt_cfg_t c = cfg_short();
+    c.files = true;
+    CHECK_EQ(snt_start(&run, &c, &g.v, 0x01FFu, g.now), SNT_WHY_OK);
+    const char *text = NULL;
+    while (snt_peek(&run, &text) != SNT_OUT_NONE) {
+        snt_pop(&run);
+    }
+    for (int i = 0; i < 100 && run.st != (uint8_t)SNT_ARM; ++i) {
+        sim_run(50u);
+    }
+    CHECK_EQ(run.st, (uint8_t)SNT_ARM);
+    /* The node ARMED: POWER begins on a view without a window. */
+    g.card_ms = 1u;
+    for (int i = 0; i < 40 && run.st == (uint8_t)SNT_ARM; ++i) {
+        sim_quiet(10u);
+    }
+    CHECK_EQ(run.st, (uint8_t)SNT_POWER);
+    const uint32_t origin = run.run_ms;
+    /* A window the radio stamped 1ms before, handed in after. */
+    g.now = origin - 1u;
+    sim_window();
+    g.now = origin + 10u;
+    snt_view(&run, &g.v, g.now);
+    CHECK_EQ(run.rows_n, 0u);
+    /* The next one is the first row, at 0.050s. */
+    g.now = origin + 50u;
+    sim_state();
+    sim_window();
+    snt_view(&run, &g.v, g.now);
+    CHECK_EQ(snt_peek(&run, &text), SNT_OUT_CSV);
+    CHECK(strncmp(text, "0.050;", 6) == 0);
+}
+
+TEST_CASE(brown_out_back_starts_from_the_level_at_its_voltage)
+{
+    sim_init();
+    g.hold_ma = 200;                   /* the characterization's holding level */
+    g.dead_mv[0] = 5500u;              /* S1 browned out at 5.00V */
+    snt_cfg_t c = cfg_short();
+    c.chans = 0x0001u;
+    c.move = SNT_MOVE_ALL;
+    c.steps_mv[0] = 6000u;
+    c.brownout = true;
+    c.bo_floor_mv = 4000u;
+    c.bo_step_mv = 500u;
+    start_to_settle(&c);
+    sim_to_end();
+    CHECK_EQ(run.end, (uint8_t)SNT_END_DONE);
+    CHECK_EQ(run.steps[0].c[0].hold_ma, 200);
+    /* A constant idle current at 5.00V is no movement out or back. */
+    CHECK_EQ(run.bo_mv[0], 5000u);
+}
+
 int main(void)
 {
     RUN(the_default_channels_have_a_switch_no_bec_and_no_throttle);
@@ -928,5 +1005,8 @@ int main(void)
     RUN(a_negative_current_is_no_stall_as_on_the_node);
     RUN(the_watchdog_watches_a_run_from_arm_until_idle);
     RUN(a_window_without_current_samples_starts_the_stall_row_again);
+    RUN(a_lost_packet_breaks_every_stall_row);
+    RUN(a_window_stamped_before_power_writes_no_row);
+    RUN(brown_out_back_starts_from_the_level_at_its_voltage);
     return test_summary("srvn_test");
 }

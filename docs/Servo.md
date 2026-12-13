@@ -2918,7 +2918,7 @@ A run, in its order:
 | IDLE | at the center: the idle current and its noise per channel | 1000ms |
 | MOVE ONE BY ONE | each channel in turn to the high end, held, back to the center; the others hold the center | each move's arrival, or 3000ms plus 150ms; the hold the longer of DWELL and 600ms |
 | MOVE ALL TOGETHER | every channel to the high end at once, held, back | as ONE BY ONE |
-| BROWN-OUT | from 5.00V down by STEP to LOWEST VOLTAGE: SET, SETTLE, IDLE, all to the high end and back | every channel's movement gone, or the lowest voltage |
+| BROWN-OUT | from 5.00V down by STEP to LOWEST VOLTAGE: SET, SETTLE, IDLE, all to the high end and back; BACK is judged from OUT's last window at that voltage | every channel's movement gone, or the lowest voltage |
 
 The high end is the center plus TEST RANGE of the channel's half travel
 (80%: command 900 of 1000, 1900us on a channel of 1000us to 2000us). A
@@ -2979,7 +2979,9 @@ The panel's render watchdog watches a run from its ARM until the node
 reads SAFE after the end: a render loop still for 1000ms is a STOP of the
 bench's own, and the run ends with every OFF. A Dial lost during that
 time is an error with the STOP as well. A window without current
-samples on a channel starts its stall count again, as on the node.
+samples on a channel starts its stall count again, and a packet the
+radio lost starts every channel's, as on the node, which saw the windows
+between.
 
 One late gap in 10s rides: the CSV names it in `gap (ms)` and the report
 counts it. Every error latches the panel's STOP: SAFE and every output off,
@@ -2995,12 +2997,12 @@ and `RUDDRnnn`. A run writes no `RSRVnnn.CSV` beside them: no auto log
 starts while it goes, and START LOG is refused. GRAPH opens the CSV in
 LOGS, REPORT the report.
 
-The CSV holds one row a window from the node's ARMED to the run's end,
+The CSV holds one row a window from POWER's start to the run's end,
 separated by `;`:
 
 | Column | Content |
 | --- | --- |
-| `time (s)` | the window's arrival on the panel, from the node's ARMED |
+| `time (s)` | the window's arrival on the panel, from POWER's start; a window stamped before it is not the run's |
 | `step (V)` | the step's set point |
 | `phase` | `power`, `set`, `settle`, `idle`, `move one`, `hold one`, `back one`, `move all`, `hold all`, `back all`, `brown-out`, `brown-out back` |
 | `moving` | 1 during a move |
