@@ -186,6 +186,9 @@ typedef struct {
     uint32_t starts_sent;       /**< STARTs handed to the update side       */
     uint32_t said_gen;          /**< the offer the band line was said for   */
     uint8_t  said_wait;         /**< the cu_wait_t it named                 */
+    /** @brief The offer_gen of the feed the last frame handed UPDATES: the
+     *         offer on screen while a hold completes between two frames. */
+    uint32_t drawn_gen;
 } cu_driver_t;
 
 /**
@@ -226,8 +229,9 @@ void coproc_update_why(uint8_t result, uint16_t error, char *buf, size_t n);
 /** What one frame hands to the update side. */
 typedef struct {
     unsigned starts;            /**< STARTs given by UPDATES' holds         */
-    uint32_t start_gen;         /**< with starts: the offer_gen the hold was
-                                     completed on (coproc_update_start_fits()) */
+    uint32_t start_gen;         /**< with starts: the offer_gen on screen
+                                     when the hold completed
+                                     (coproc_update_start_fits())           */
     bool     decline;           /**< the offer UPDATES showed was declined  */
 } cu_hand_t;
 
@@ -301,7 +305,10 @@ cu_sec_t coproc_update_section(const cu_driver_t *d, const cu_feed_t *f,
  * And UPDATES' IOmcu step: its state (coproc_update_section()) and the two
  * versions go to upd_screen_set_coproc() every frame, and a completed hold
  * (upd_screen_take_coproc()) on a section still READY opens the progress
- * and hands over a START.  The progress returns to UPDATES when the
+ * and hands over a START, with the offer_gen of the frame before
+ * (cu_driver_t.drawn_gen): the offer on screen while the hold completed.
+ * A hold that completed on an offer replaced since starts nothing, and the
+ * new offer shows for a hold of its own.  The progress returns to UPDATES when the
  * update ends or its START was spent.
  *
  * @param d      What the driver keeps between frames.

@@ -12,7 +12,9 @@
  * rcbench-iomcu-rbmod whatever the opening waits for, the card's reason,
  * the 2s hold's START; a generic offer without the carrier unchanged; a
  * START held for the generic offer spent unused once the rbmod offer
- * replaced it, and the rbmod image started only by a hold of its own.  And
+ * replaced it, a hold drained after the offer changed starting nothing
+ * on UPDATES and on SINGLE UPDATES, and the rbmod image started only by
+ * a hold of its own.  And
  * the update's step and failure lines, moved from the panel.
  *
  * SPDX-License-Identifier: MIT
@@ -393,6 +395,69 @@ TEST_CASE(a_start_held_for_the_generic_offer_never_installs_the_rbmod_image)
     CHECK(!coproc_update_start_fits(0u, 1u));
 }
 
+/* The exact interleaving: UPDATES shows the generic offer (gen 1), the
+ * hold completes in the router's tick, and the rbmod offer (gen 2) is in
+ * the feed before the next drive: the drained hold is for the offer on
+ * screen, not the new one, and starts nothing; the rbmod offer shows; a
+ * fresh 2s hold on it hands over a START for gen 2.  The same through
+ * SINGLE UPDATES' section, whose hold drains through the same latch. */
+TEST_CASE(a_hold_drained_after_the_offer_changed_starts_nothing)
+{
+    for (int single = 0; single < 2; ++single) {
+        drive_fresh();
+        g_feed.check = CU_CHECK_DIFFERENT;
+        g_feed.running = (cu_version_t){ 0, 18, 0, 0u };
+        g_feed.offered = true;
+        g_feed.offer_gen = 1u;
+        (void)frame(false);
+        CHECK_EQ(ui_router_current(), SCREEN_UPDATES);
+        CHECK_EQ(g_drv.drawn_gen, 1u);
+        int x = UP_ACT_X;
+        int y = UP_ACT_Y;
+        if (single != 0) {
+            upd_open_single(upd());
+            (void)frame(false);
+            x = UP_BTN_X;
+            y = UP_CU_Y;
+        }
+
+        ev(upd(), TOUCH_EVENT_DOWN, 1, x, y, 0);
+        float left = UI_HOLD_S + 0.02f;
+        while (left > 0.0f) {
+            const float dt = left > UI_HOLD_MAX_CREDIT_S
+                                 ? UI_HOLD_MAX_CREDIT_S : left;
+            upd()->tick(dt);
+            left -= dt;
+        }
+        /* The control task publishes the rbmod offer before the frame. */
+        offer_rbmod();
+        CHECK_EQ(g_feed.offer_gen, 2u);
+        const cu_hand_t h = frame(false);
+        CHECK_EQ(h.starts, 0u);
+        CHECK_EQ(g_drv.starts_sent, 0u);
+        CHECK_EQ(ui_router_current(), SCREEN_UPDATES);
+        CHECK(upd_screen_coproc()->rbmod);
+        CHECK_EQ(g_drv.drawn_gen, 2u);
+        CHECK_EQ(frame(false).starts, 0u);
+
+        /* A fresh 2s hold on the rbmod offer. */
+        ev(upd(), TOUCH_EVENT_UP, 1, x, y, 0);
+        (void)frame(false);
+        ev(upd(), TOUCH_EVENT_DOWN, 1, x, y, 0);
+        left = UI_HOLD_S + 0.02f;
+        while (left > 0.0f) {
+            const float dt = left > UI_HOLD_MAX_CREDIT_S
+                                 ? UI_HOLD_MAX_CREDIT_S : left;
+            upd()->tick(dt);
+            left -= dt;
+        }
+        const cu_hand_t h2 = frame(false);
+        CHECK_EQ(h2.starts, 1u);
+        CHECK_EQ(h2.start_gen, 2u);
+        CHECK(coproc_update_start_fits(h2.start_gen, g_feed.offer_gen));
+    }
+}
+
 /* ------------------------------------------ the update's step and why */
 
 TEST_CASE(each_phase_has_its_step_and_each_result_its_reason)
@@ -451,6 +516,7 @@ int main(void)
     RUN(an_armed_bench_holds_the_rbmod_offer_back);
     RUN(a_generic_board_without_the_carrier_gets_no_warning);
     RUN(a_start_held_for_the_generic_offer_never_installs_the_rbmod_image);
+    RUN(a_hold_drained_after_the_offer_changed_starts_nothing);
     RUN(each_phase_has_its_step_and_each_result_its_reason);
     return test_summary("cu_carrier");
 }

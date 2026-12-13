@@ -935,7 +935,8 @@ boundary (no signal, the INA3221 alone, the PD mini alone, both; each fact one s
 analyser image; board 2 after the switch) and the rbmod offer on UPDATES: READY on the carried
 build, held by ARMED, the radio and an install, its band line and card reason, the 2s hold's START,
 and a START held for the generic offer spent unused once the rbmod offer replaced it
-(`coproc_update_start_fits()`).
+(`coproc_update_start_fits()`), also a hold drained after the offer changed between two frames
+(`cu_driver_t.drawn_gen`), on UPDATES and on SINGLE UPDATES.
 `panel_cu_rbmod_offer()` in `firmware/panel/main/panel_cu_images.c`, which gathers the facts from
 the SENSE and SUPPLY pages, is not in the host suite.
 
