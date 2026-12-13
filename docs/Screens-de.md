@@ -3489,12 +3489,14 @@ ihr Name in der Warnfarbe, und ein Tippen nennt den Grund im Alarmband:
 Modul mit Platine 3 behält den Bildschirm SERVOMODUL und SETUP >
 WIRELESS.
 
-Ein Modulziel bleibt das Ziel, was das Modul auch tut. Die Taste PORT und
-die Fußleiste zeigen `MODUL S3` in der Warnfarbe, und ARM wird mit dem
-Grund im Alarmband und auf der READY-Karte abgelehnt; bei verbundenem
-Modul mit Platine 4 lautet er
+Ein Modulziel bleibt das Ziel, was das Modul auch tut. Solange ARM darauf
+abgelehnt wird, zeigen die Taste PORT und die Fußleiste `MODUL S3` in der
+Warnfarbe, und der Grund steht im Alarmband und auf der READY-Karte. Bei
+verbundenem Modul mit Platine 4 treiben LIVE, SWEEP und RUDDER den Port,
+sobald er Befehle nimmt
+([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)); TEST,
+LIMIT RUN und RUDDER AUTO lehnen ab mit
 `MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
-Kein SERVO-Funktionsbildschirm treibt in diesem Build einen Modulport.
 Ein Modulziel fällt nie auf die lokalen Ausgänge zurück. Ein Panel ohne
 Modulports liest ein gespeichertes MODUL S1 bis MODUL S9 als OUTPUTS.
 
@@ -4739,9 +4741,12 @@ Ordner Auto-Aufzeichnungen und Ordner Testaufzeichnungen:
 | `USER/LOGS` | `LIMITnnn.CSV` | ein Lauf von LIMIT RUN, eine Zeile je bewerteter Stellung ([Format](Servo-de.md#eingebaute-mechanische-endlage)); sein Bericht ist `LIMITnnn.TXT`, allein bei einem Lauf, der keine Stellung bewertet hat, oder einem von Firmware 0.23.17 und älter |
 | `USER/LOGS` | `RUDDRnnn.CSV` | ein Lauf von RUDER AUTO, eine Zeile je Messung, 13 Spalten, `info` die letzte (9 von Firmware 0.23.17 und älter); sein Bericht ist `RUDDRnnn.TXT` |
 | `USER/LOGS` | `RSRVnnn.CSV` | ein manuelles Log von LOG auf SERVO NODE, LOG STARTEN bis LOG STOPPEN |
+| `USER/LOGS` | `NTESTnnn.CSV` | ein Lauf von TEST auf SERVO NODE, eine Zeile je Fenster, 8 Spalten und 4 je Kanal ([Format](Servo-de.md#test)); sein Bericht ist `NTESTnnn.TXT` |
 
-`RSRVnnn.CSV` hat keine Spalte `info`; Firmware 0.24.0 und älter liest sie
-nicht (57 Spalten, sie nimmt 32 oder weniger). Jede der sechs anderen Arten
+`RSRVnnn.CSV` und `NTESTnnn.CSV` haben keine Spalte `info`; Firmware
+0.24.0 und älter liest keine `RSRVnnn.CSV` (57 Spalten, sie nimmt 32 oder
+weniger). LOGS hat keine Voreinstellung für `NTESTnnn.CSV`: es öffnet sie
+mit der Wahl der Importansicht. Jede der sechs anderen Arten
 endet mit einer Textspalte `info`: der eigenen
 Beschreibung des Laufs in der ersten Datenzeile, in jeder weiteren Zeile
 leer. Sie hält Paare `key=value`, verbunden mit `&`, in der Reihenfolge der

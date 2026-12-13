@@ -139,6 +139,7 @@ TEST_CASE(every_writer_names_its_runs_and_reads_the_number_back)
         { LOG_PREFIX_SUPPL, "SUPPL001.CSV", "SUPPL999.CSV", "SUPPL007.TXT" },
         { LOG_PREFIX_RUDDR, "RUDDR001.CSV", "RUDDR999.CSV", "RUDDR007.TXT" },
         { LOG_PREFIX_RSRV,  "RSRV001.CSV",  "RSRV999.CSV",  "RSRV007.TXT"  },
+        { LOG_PREFIX_NTEST, "NTEST001.CSV", "NTEST999.CSV", "NTEST007.TXT" },
         { LOG_PREFIX_BENCH, "BENCH001.CSV", "BENCH999.CSV", "BENCH007.TXT" },
         { LOG_PREFIX_ESC,   "ESC001.CSV",   "ESC999.CSV",   "ESC007.TXT"   },
     };
@@ -258,8 +259,8 @@ TEST_CASE(a_name_that_cannot_be_written_is_not_written_as_a_near_miss)
 TEST_CASE(a_number_is_carried_by_fourteen_names_and_each_takes_it)
 {
     char seen[LOG_NAME_FORMS][LOG_RUN_NAME_MAX];
-    CHECK_EQ(LOG_NAME_FORMS, 14);
-    CHECK_EQ(LOG_PREFIX_WRITTEN, 7);
+    CHECK_EQ(LOG_NAME_FORMS, 16);
+    CHECK_EQ(LOG_PREFIX_WRITTEN, 8);
     for (int f = 0; f < LOG_NAME_FORMS; ++f) {
         log_name_form(seen[f], sizeof(seen[f]), 512, f);
         CHECK_EQ(log_name_number(seen[f]), 512);

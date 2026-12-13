@@ -34,6 +34,9 @@ set(SRCS
     ui_pinlist.c
     port_ref.c
     servo_node_target.c
+    servo_node_drive.c
+    servo_node_link.c
+    servo_node_ready.c
     ui_board.c
     ui_router.c
     ui_router_alert.c
@@ -250,6 +253,10 @@ set(SRCS
     srvn_graph.c
     srvn_graph_tab.c
     srvn_log_tab.c
+    srvn_test.c
+    srvn_test_report.c
+    srvn_test_tab.c
+    srvn_test_draw.c
     srv_log.c
     nb_core.c
     node_balance.c

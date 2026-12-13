@@ -61,8 +61,8 @@
  *   an ARM owed whose stream went stale is dropped and counted in
  *   arm_refused (SRV_ARM_NO_NODE).
  * - The channel writes for the SERVO NODE screens: rail and port
- *   (RCNODE_OP_SRV_POWER), set point, sources, peaks and the BENCH
- *   commands.  Every OFF (rail, port, SOURCE OFF) goes before the
+ *   (RCNODE_OP_SRV_POWER), set point, sources, peaks, the stall rule
+ *   (RCNODE_OP_SRV_STALL) and the BENCH commands.  Every OFF (rail, port, SOURCE OFF) goes before the
  *   KEEPALIVE, as SAFE does, and is owed again when its write times out
  *   (not when the node refuses it); an ON is sent once, after the screen's
  *   own 2s hold where the voltage rule asks for one.  A stop (stopped, or
@@ -106,6 +106,7 @@
 #include "rcnode.h"
 #include "rnode_ctl.h"
 #include "srv_tun.h"
+#include "rcnode_sub.h"
 #include "srv_win.h"
 
 #ifdef __cplusplus
@@ -314,8 +315,10 @@ typedef struct {
     uint32_t     chan_writes; /**< channel writes handed to the central */
     srv_tun_t   *tun;        /**< the page tunnel, NULL none (srv_node_tun()) */
     uint16_t     arm_roles;  /**< the ARM value of the ARM owed */
-    uint32_t     arm_asks;   /**< srv_node_arm() and srv_node_arm_roles()
-                                  calls taken, counted */
+    bool         arm_board4; /**< the ARM owed is a merged screen's run:
+                                  board 4 only (srv_node_arm_run()) */
+    uint32_t     arm_asks;   /**< srv_node_arm(), srv_node_arm_roles() and
+                                  srv_node_arm_run() calls taken, counted */
     uint32_t     safe_asks;  /**< srv_node_safe() calls, counted */
     uint32_t     accept_asks; /**< srv_node_accept() calls taken, counted */
     bool         accept_due; /**< RCNODE_OP_SRV_ACCEPT is owed */
@@ -332,6 +335,10 @@ typedef struct {
     rcnode_srv_pw_t pw;      /**< the last RCNODE_T_SRV_PW */
     uint32_t     pw_ms;      /**< its arrival */
     uint32_t     trips;      /**< rail trips seen on the frames, counted */
+    bool         stall_due;  /**< RCNODE_OP_SRV_STALL owed */
+    uint16_t     stall_mask; /**< its channels; 0 ends the rule */
+    uint16_t     stall_ma;   /**< its threshold, mA */
+    uint8_t      stall_wins; /**< its windows in a row */
 } srv_node_t;
 
 /** @brief Clear: OFF, nothing bound.  @param c NULL does nothing. */
@@ -456,6 +463,21 @@ srv_arm_t srv_node_arm(srv_node_t *c, uint32_t now_ms);
 srv_arm_t srv_node_arm_roles(srv_node_t *c, uint16_t roles, uint32_t now_ms);
 
 /**
+ * @brief ARM for @p roles, as srv_node_arm_roles(), for a run that needs
+ *        board 4 (@p board4).  The bench's one state (srv_pair_take())
+ *        takes the roles and the board with the ask: a servo run on a
+ *        node port asks LINK_ARM_SURFACE on board 4, and no THROTTLE role
+ *        is armed by it.
+ * @param c      The controller.
+ * @param roles  The ARM value: LINK_ARM_ALL or LINK_ARM_ROLES bits, not 0.
+ * @param board4 The run needs board 4.
+ * @param now_ms The clock.
+ * @return As srv_node_arm_roles().
+ */
+srv_arm_t srv_node_arm_run(srv_node_t *c, uint16_t roles, bool board4,
+                           uint32_t now_ms);
+
+/**
  * @brief ACCEPT (RCNODE_OP_SRV_ACCEPT), once: the node's accept card,
  *        whose 2s hold accepts this link and ends the node's latch without
  *        arming.  Owed as an ARM is, and dropped by a stop or a SAFE.
@@ -489,8 +511,8 @@ srv_arm_t srv_node_pair_card(srv_node_t *c, srv_pair_due_t card,
 uint8_t srv_node_take_events(srv_node_t *c);
 
 /**
- * @brief SAFE, on the press: owed to a linked node; every ARM, ACCEPT and
- *        ON owed dropped.
+ * @brief SAFE, on the press: owed to a linked node; every ARM, ACCEPT,
+ *        ON and CMD owed dropped.
  * @param c The controller.
  * @return false without a node whose INFO stands, or for NULL; the ARM
  *         owed goes all the same.
@@ -552,7 +574,8 @@ bool srv_node_peaks(srv_node_t *c, uint8_t what);
 /**
  * @brief The BENCH channels' commands (RCNODE_OP_SRV_CMD): the newest
  *        replaces one owed; one goes at most every SRV_CMD_MS, and one
- *        older than RCNODE_CMD_STALE_MS is not sent.
+ *        RCNODE_CMD_STALE_MS (150ms) old or older is not sent: the node
+ *        takes one younger only.
  * @param c      The controller.
  * @param cmd    RCNODE_SRV_CH commands, 0 to RCNODE_CMD_MAX or
  *               RCNODE_CMD_NONE.
@@ -560,6 +583,28 @@ bool srv_node_peaks(srv_node_t *c, uint8_t what);
  * @return false for a value out of range, without the stream, or NULL.
  */
 bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms);
+
+/**
+ * @brief The node's stall stop (RCNODE_OP_SRV_STALL, rcnode_sub.h): a
+ *        channel of @p mask whose window mean reaches @p ma for @p wins
+ *        windows in a row stops the node; a @p mask of 0 ends the rule.  A
+ *        later one replaces one owed; it goes as a channel write with the
+ *        stream running.  The node takes it on a link that holds an ARM or
+ *        ACCEPT of its card.
+ * @param c    The controller.
+ * @param mask Bit k channel k, within RCNODE_SPT_PORTS; 0 ends the rule.
+ * @param ma   The threshold, 1 to RCNODE_STALL_MA_MAX; any with mask 0.
+ * @param wins Windows in a row, 1 to RCNODE_STALL_WINS_MAX; any with mask 0.
+ * @return false for a bad value, without the stream, or NULL.
+ */
+bool srv_node_stall(srv_node_t *c, uint16_t mask, uint16_t ma, uint8_t wins);
+
+/**
+ * @brief Drop the CMD owed, if one waits for the writer: a run that ended
+ *        sends none after its end.
+ * @param c The controller; NULL does nothing.
+ */
+void srv_node_cmd_drop(srv_node_t *c);
 
 /**
  * @brief The stream's rate: 1 step (20 packets a second) or 2 (10, the

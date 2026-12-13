@@ -68,6 +68,7 @@ typedef enum {
     SRVN_WHY_NONE_ACTIVE, /**< no active port to switch on */
     SRVN_WHY_USER_LOGS,  /**< START LOG while USER LOGS is off */
     SRVN_WHY_NO_LOG,     /**< GRAPH with no log written */
+    SRVN_WHY_TEST,       /**< START LOG while TEST runs: its NTEST files hold it */
 } srvn_why_t;
 
 /**

@@ -116,6 +116,8 @@ void srv_pair_take(srv_node_t *c, srv_pair_seen_t *seen, srv_pair_asks_t *out)
         seen->arm = c->arm_asks;
         c->arm_due = false;      /* the pair sends it, or not */
         out->arm = true;
+        out->arm_roles = c->arm_roles;
+        out->board4 = c->arm_board4;
     }
     if (c->accept_asks != seen->accept) {
         seen->accept = c->accept_asks;
@@ -125,6 +127,19 @@ void srv_pair_take(srv_node_t *c, srv_pair_seen_t *seen, srv_pair_asks_t *out)
     if (c->safe_asks != seen->safe) {
         seen->safe = c->safe_asks;
         out->safe = true;
+    }
+}
+
+void srv_pair_ask_need(const srv_pair_asks_t *asks, pair_need_t *out)
+{
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    out->node_roles = (uint16_t)SRV_ARM_ALL;
+    if (asks != NULL && asks->arm_roles != 0u) {
+        out->node_roles = asks->arm_roles;
+        out->board4 = asks->board4;
     }
 }
 

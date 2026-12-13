@@ -109,7 +109,7 @@ static void hold(srvn_part_t p, int k, float s, uint8_t id, bool up)
 /** @brief The next request, kind NONE for none. */
 static srvn_req_t next(void)
 {
-    srvn_req_t r = { 0u, 0u, 0u };
+    srvn_req_t r = { 0u, 0u, 0u, 0u };
     (void)srvn_screen_take(&r);
     return r;
 }
@@ -580,14 +580,14 @@ TEST_CASE(all_ports_off_ends_every_port_on_queued_and_owed)
     c.en = true;
     c.linked = true;
     c.info_ok = true;
-    const srvn_req_t on = { SRVN_REQ_PORT, 1u, 0x0002u };
+    const srvn_req_t on = { SRVN_REQ_PORT, 1u, 0x0002u, 0u };
     CHECK(srvn_req_apply(&c, &on, 0u));
     CHECK_EQ(c.port_on_due, 0x0002u);
     CHECK(srvn_req_apply(&c, &r, 0u));
     CHECK_EQ(c.port_on_due, 0u);
     CHECK_EQ(c.port_off_due, RCNODE_SPT_PORTS);
-    const srvn_req_t ron = { SRVN_REQ_RAIL, 1u, 0u };
-    const srvn_req_t roff = { SRVN_REQ_RAIL, 0u, 0u };
+    const srvn_req_t ron = { SRVN_REQ_RAIL, 1u, 0u, 0u };
+    const srvn_req_t roff = { SRVN_REQ_RAIL, 0u, 0u, 0u };
     CHECK(srvn_req_apply(&c, &ron, 0u));
     CHECK(srvn_req_apply(&c, &on, 0u));
     CHECK(srvn_req_apply(&c, &roff, 0u));

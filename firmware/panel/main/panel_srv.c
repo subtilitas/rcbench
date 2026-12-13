@@ -38,9 +38,11 @@
 #include "panel_pair.h"
 #include "panel_rio.h"
 #include "panel_rnode.h"
+#include "panel_snode.h"
 #include "srv_node.h"
 #include "srv_tun.h"
 #include "srvn_screen.h"
+#include "touch_loss.h"
 #include "ui_text.h"
 #include "wireless_node.h"
 #include "wireless_srv.h"
@@ -61,6 +63,7 @@ typedef enum {
     SRV_MSG_CFG = 0, /**< SETUP's values */
     SRV_MSG_CMD,     /**< a command of SETUP */
     SRV_MSG_REQ,     /**< a request of SERVO NODE */
+    SRV_MSG_NCMD,    /**< SERVO NODE > TEST's BENCH commands */
 } srv_msg_kind_t;
 
 /** @brief What the frame task posts: SETUP's values, a command or a
@@ -70,6 +73,7 @@ typedef struct {
     srv_cfg_t  cfg;  /**< SETUP's values */
     srv_cmd_t  cmd;  /**< SETUP's command */
     srvn_req_t req;  /**< SERVO NODE's request */
+    uint16_t   ncmd[RCNODE_SRV_CH]; /**< TEST's commands */
 } srv_msg_t;
 
 /** @brief What the `blec` task publishes for the frame task. */
@@ -93,6 +97,17 @@ static atomic_uint   s_pass_ms;  /**< the control task's last pass */
 static atomic_bool   s_passed;   /**< a pass came since the start */
 static atomic_uint   s_errors;   /**< the controller's errors, published */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
+static atomic_uint   s_nt_errors; /**< SERVO NODE > TEST's errors, published */
+static atomic_uint   s_nt_refused; /**< TEST ARMs refused for a touch loss */
+static unsigned      s_nt_refused_seen; /**< frame task: the last one handled */
+static uint32_t      s_nt_starts;  /**< frame task: the START count stamped */
+static uint32_t      s_nt_gen;     /**< the loss count stamped at START, s_mux */
+static uint32_t      s_nt_consumed; /**< the last touch event taken then, s_mux */
+static atomic_bool   s_nt_watched; /**< a TEST run past PREP, published by
+                                        the frame task; a stalled frame task
+                                        leaves it standing */
+static unsigned      s_nt_seen;  /**< of them the alert named, control task's */
+static char          s_nt_alert[128]; /**< the alert's line, under s_mux */
 
 /** @brief Where s_job stands. */
 enum { JOB_FREE = 0, JOB_POSTED, JOB_RUNNING, JOB_DONE };
@@ -135,6 +150,8 @@ static void post_cfg(void)
         ESP_LOGW(TAG, "queue full: settings not handed over");
     }
 }
+
+static bool test_touch_ok(void);
 
 /**
  * @brief One command of SETUP, with its console line.
@@ -191,10 +208,19 @@ void panel_srv_blec_poll(uint32_t now)
              * screen is thereby a call in this task that runs before the
              * bench's pair state takes its asks later in the same poll;
              * a call from the frame task would pass the pair state by. */
-            if (!srvn_req_apply(&s_ctl, &m.req, now)) {
+            if (m.req.kind == (uint8_t)SRVN_REQ_ARM_RUN && !test_touch_ok()) {
+                /* A touch lost since TEST's START: no card, as a local
+                 * ARM after a loss is refused (arm_watch_take_ok()). */
+                ESP_LOGW(TAG, "TEST's ARM after a touch loss: refused");
+                atomic_fetch_add(&s_nt_refused, 1u);
+            } else if (!srvn_req_apply(&s_ctl, &m.req, now)) {
                 ESP_LOGW(TAG, "SERVO NODE request %u not taken",
                          (unsigned)m.req.kind);
             }
+        } else if (m.kind == SRV_MSG_NCMD) {
+            /* TEST's commands: dropped by the controller after a stop or
+             * a SAFE, and 150ms old or older (srv_node_cmd()). */
+            (void)srv_node_cmd(&s_ctl, m.ncmd, now);
         } else {
             run_command(&m.cmd, now);
         }
@@ -210,6 +236,9 @@ void panel_srv_blec_poll(uint32_t now)
     srv_node_panel(&s_ctl, alive, atomic_load(&s_stopped),
                    (uint32_t)atomic_load(&s_stop_seq));
     srv_node_radio(&s_ctl, panel_rnode_radio(), now);
+    /* SERVO's LIVE, SWEEP and RUDDER on a node port: their ARM and SAFE
+     * before the pair takes the asks, their CMD after the panel's state. */
+    panel_snode_blec(&s_ctl, now);
     /* Every ARM, ACCEPT and SAFE of the node through the bench's one
      * state, after the queue's and before the step's writes. */
     panel_pair_blec(&s_ctl, now);
@@ -363,6 +392,27 @@ void panel_srv_frame(bool armed)
     while (uxQueueSpacesAvailable(s_q) > 0u && srvn_screen_take(&m.req)) {
         (void)xQueueSend(s_q, &m, 0);
     }
+    m.kind = SRV_MSG_NCMD;
+    if (srvn_screen_take_cmd(m.ncmd) && xQueueSend(s_q, &m, 0) != pdTRUE) {
+        ESP_LOGW(TAG, "queue full: TEST's command dropped");
+    }
+    atomic_store(&s_nt_watched, srvn_screen_test_watched());
+    const unsigned refused = atomic_load(&s_nt_refused);
+    if (refused != s_nt_refused_seen) {
+        s_nt_refused_seen = refused;
+        srvn_screen_test_arm_refused();
+    }
+    /* TEST's errors, with the alert's line made here in the language
+     * showing before the count moves. */
+    const uint32_t nt = srvn_screen_test_errors();
+    if (nt != atomic_load(&s_nt_errors)) {
+        char line[sizeof(s_nt_alert)];
+        (void)srvn_screen_test_alert(line, sizeof(line));
+        taskENTER_CRITICAL(&s_mux);
+        memcpy(s_nt_alert, line, sizeof(s_nt_alert));
+        taskEXIT_CRITICAL(&s_mux);
+        atomic_store(&s_nt_errors, nt);
+    }
 }
 
 void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq)
@@ -374,9 +424,42 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq)
     atomic_store(&s_passed, true);
 }
 
+void panel_srv_test_stamp(uint32_t loss_gen, uint32_t consumed)
+{
+    const uint32_t starts = srvn_screen_test_starts();
+    if (starts == s_nt_starts) {
+        return;
+    }
+    s_nt_starts = starts;
+    taskENTER_CRITICAL(&s_mux);
+    s_nt_gen = loss_gen;
+    s_nt_consumed = consumed;
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+/**
+ * @brief `blec` task: whether TEST's ARM may go as the touch stream stands:
+ *        no gesture dropped and no loss notice unconsumed since its START.
+ * @return true when it may.
+ */
+static bool test_touch_ok(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    const uint32_t gen = s_nt_gen;
+    const uint32_t consumed = s_nt_consumed;
+    taskEXIT_CRITICAL(&s_mux);
+    return arm_watch_take_ok(gen, atomic_load(&s_loss_gen), s_tq_tx.lost_notice, consumed);
+}
+
+bool panel_srv_test_watched(void)
+{
+    return atomic_load(&s_nt_watched);
+}
+
 uint32_t panel_srv_errors(void)
 {
-    return (uint32_t)atomic_load(&s_errors) + panel_rio_errors();
+    return (uint32_t)atomic_load(&s_errors) + panel_rio_errors()
+           + (uint32_t)atomic_load(&s_nt_errors);
 }
 
 const char *panel_srv_alert(void)
@@ -385,6 +468,15 @@ const char *panel_srv_alert(void)
     if (rio != s_rio_seen) {
         s_rio_seen = rio;
         return TR(ALERT_SRV_TUN_CUT);
+    }
+    const unsigned nt = atomic_load(&s_nt_errors);
+    if (nt != s_nt_seen) {
+        static char line[sizeof(s_nt_alert)];
+        s_nt_seen = nt;
+        taskENTER_CRITICAL(&s_mux);
+        memcpy(line, s_nt_alert, sizeof(line));
+        taskEXIT_CRITICAL(&s_mux);
+        return line;
     }
     return TR(ALERT_SRV_LOST);
 }

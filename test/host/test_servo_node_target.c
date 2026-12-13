@@ -230,7 +230,8 @@ TEST_CASE(a_pick_is_refused_while_armed_and_while_a_programmer_holds_the_port)
 /* A stored NODE S3 stays NODE S3 whatever the node does: absent, OFF,
  * board 3 or board 4.  The port line names it in the warning colour, ARM's
  * hold sends no ARM and the band says why, and the target never becomes
- * the local outputs (0). */
+ * the local outputs (0).  On board 4 LIVE and SWEEP name what the port
+ * lacks (here the channel stream); TEST drives local ports only. */
 TEST_CASE(a_stored_node_target_refuses_arm_and_never_falls_back_to_the_outputs)
 {
     static const struct {
@@ -241,7 +242,7 @@ TEST_CASE(a_stored_node_target_refuses_arm_and_never_falls_back_to_the_outputs)
         { false, 0u, "NO SERVO NODE LINKED" },
         { true, 0u, "NO SERVO NODE LINKED" },
         { true, OUTBIND_BOARD_RSN, "BOARD 3" },
-        { true, OUTBIND_BOARD_RSN9, "LOCAL PORTS ONLY" },
+        { true, OUTBIND_BOARD_RSN9, "NO CHANNEL STREAM" },
     };
     static const servo_fn_t k_fn[] = { SERVO_FN_LIVE, SERVO_FN_SWEEP };
     for (size_t c = 0; c < sizeof(k_cases) / sizeof(k_cases[0]); ++c) {
@@ -274,6 +275,13 @@ TEST_CASE(a_stored_node_target_refuses_arm_and_never_falls_back_to_the_outputs)
             CHECK_EQ(prog_choice_want_target(), 0u);
         }
     }
+    /* TEST on the same port: local ports only. */
+    live();
+    settings_set(SET_SERVO_TARGET, 7.0f);
+    node(OUTBIND_BOARD_RSN9);
+    go(SERVO_FN_TEST);
+    const char *why = servo_node_target_arm_refusal();
+    CHECK(why != NULL && strstr(why, "LOCAL PORTS ONLY") != NULL);
     /* A local target refuses nothing here. */
     live();
     CHECK(servo_node_target_arm_refusal() == NULL);
