@@ -936,23 +936,48 @@ Ein messender Lauf darf ein Fenster der Kanalpakete verlieren: Eine Lücke
 von 2 Perioden plus 50ms (150ms bei Paketen alle 50ms, 250ms bei 100ms)
 wird einmal in 10000ms hingenommen und gezählt; eine zweite binnen
 10000ms ist ein Fehler. Ein Paket 300ms alt bei ARMED Modul ist sofort ein
-Fehler (die Regel des Modul-Controllers oben). Kein Lauf dieses Release
-misst auf Kanälen des Moduls.
+Fehler (die Regel des Modul-Controllers oben). Der TEST-Lauf von SERVO
+NODE misst auf Kanälen des Moduls und hält diese Regel selbst
+([Servo, SERVO NODE](Servo-de.md#servo-node-die-kanäle-des-servomoduls));
+kein Bildschirm übergibt sie dem Paar.
 
 STATE der Platine 4 und der Sollwert des Moduls kommen aus dem
 Schienenpaket (RCNODE_T_SRV_PW), gelesen solange es jünger als 500ms ist.
-Das Modul sendet es alle 100ms, sobald die Seite SERVOMODUL es auf der
-Verbindung angefordert hat.
+Das Modul sendet es alle 100ms, einmal pro Verbindung angefordert, sobald
+SERVO NODE zum ersten Mal oben ist, ein Bildschirm den Seitentunnel
+braucht oder das Ziel von SERVO ein Modulport ist.
 
-Aktuelle Einschränkungen: Auf einer Verbindung, auf der die Seite
-SERVOMODUL nicht geöffnet wurde, kommt das Schienenpaket nicht, der Sollwert
-gilt als ungelesen, und ein Lauf, der per ARM Schiene oder Port des
-Moduls einschalten würde, wird abgelehnt. Keine Seite dieses Release startet einen
-Lauf auf Ports des Moduls; die Reihenfolge Modul-dann-lokal, die Leistung
-des Laufs und die RUN-Frist sind nur auf dem Host getestet
-(`test_bench_pair`, `test_bench_pair_halts`, `test_srv_pair`). Die Panel-Seite von SRV_ACCEPT
-(0x23) ist gebaut und auf dem Host getestet; noch keine Seite fordert es
-an. Nicht an Hardware gemessen.
+### Beide IOmcus nebeneinander
+
+[Das Servomodul in den Bildschirmen des Prüfstands](RemoteServo-de.md)
+nennt die Bildschirme, die das Modul treiben.
+
+| Thema | Der IOmcu des Prüfstands (LOCAL) | Der IOmcu des Moduls (NODE) |
+| --- | --- | --- |
+| Erreicht über | das Panel über CAN; ein Austausch wird nach 50ms wiederholt und nach 1000ms aufgegeben (`LINK_HOST_TIMEOUT_MS`) | den ES3C28P über einen UART mit 1.000.000 Baud, mit derselben Wiederholung und Aufgabe; der ES3C28P hört das Panel über Bluetooth LE, alle 50ms ein KEEPALIVE |
+| Heartbeat-Draht | der des Panels, alle 20ms eine Flanke; keine, solange der STOP des Panels eingerastet ist | IO21 des ES3C28P, alle 20ms eine Flanke, solange KEEPALIVEs ohne STOP-Flag auf einer Verbindung ankommen, auf der die Karte des Moduls gehalten wurde |
+| Geht von selbst sicher | Link 200ms still; 150ms keine Heartbeat-Flanke | dieselben Regeln an seinem UART und an IO21 |
+| Das Panel steht (hängt, startet neu, sein Control-Task 100ms still) | sein Heartbeat endet: der IOmcu geht binnen 150ms sicher | kein KEEPALIVE: 300ms nach dem letzten, oder sofort bei einer Trennung, rastet der ES3C28P PANEL LOST ein, IO21 endet und die Aus-Schreibungen gehen (ARM 0, THROTTLE 0, RAIL 0, PORT_WANT 0, OUTPUT 0) |
+| Der ES3C28P verliert seinen IOmcu | | 1000ms keine Antwort: IOMCU LOST, SAFE; 3000ms: ein RUN-Puls startet den IOmcu mit gesetztem Arm-Latch neu |
+| Wer ARMED schaltet | das 2s Halten von ARM am Panel, dann die Folge aus [Das erste Schalten auf ARMED nach einem Stopp](#das-erste-schalten-auf-armed-nach-einem-stopp) | die ARM-Karte des Moduls: das SRV_ARM des Panels öffnet sie, 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet ARMED; das Panel gibt die Karte nach 11000ms auf |
+| Rollen | der Lauf des Bildschirms | Modul scharf und `2s HALTEN: ARM MODUL` auf SERVO NODE: jede Rolle (`LINK_ARM_ALL`), Board 3 oder 4; LIVE, SWEEP, RUDDER von SERVO und TEST von SERVO NODE: nur Ruder (`LINK_ARM_SURFACE`), Board 4 |
+| Reihenfolge | als zweiter: ein lokales ARM kommt zu einem vorher ARMED Modul hinzu; ein Lauf, der das Modul braucht, während der lokale Prüfstand ARMED ist, wird abgelehnt | als erster |
+| Halten pro Lauf | das Halten von ARM am Panel | das Halten am Panel, dazu 2s Halten auf der ARM-Karte des Moduls für jedes ARM des Moduls |
+| ACCEPT-Karte | keine | SRV_ACCEPT: 2s Halten am Modul nimmt die Verbindung an und beendet einen STOP- oder PANEL-LOST-Latch, schaltet nichts ARMED. OUTPUTS, KST und HITEC an einem Modulport, ESC wire und YGE fordern sie an ([Das ACCEPT des Panels](Nodes-servo-de.md#das-accept-des-panels)) |
+| STOP | der STOP des Panels, der STOP-Taster am Prüfstand: der Heartbeat endet im selben Durchlauf des Control-Tasks | der STOP des Panels erreicht ihn als SRV_STOP, die erste Schreibung, die geht, und als STOP-Flag in jedem KEEPALIVE bis zum Zurücksetzen des STOP; auf dem eigenen Bildschirm des Moduls wirken RAIL OFF und PORT OFF beim Drücken; die Blockierregel eines TEST-Laufs stoppt ihn am Modul |
+| DISARM, SAFE | ARM 0 auf der Control-Seite | SRV_SAFE im selben Durchlauf des Control-Tasks wie das lokale DISARM, nach den Regeln oben |
+| Fehler, die einen Lauf beenden | jede Zeile von [Fehler](#fehler) | das Modul verloren bei aktivem Ausgang (Ende der Verbindung, Rahmen 500ms alt); sein Kanalstrom 300ms alt bei ARMED; ein Auftrag einer Sitzung im Seitentunnel ohne Antwort für 1000ms; STOP, PANEL LOST, Verlust des IOmcu, Auslösung oder Fehler am Modul, solange es beteiligt ist; das Modul ARMED ohne ARM des Panels. Jeder rastet den STOP des Panels ein: beide SAFE, alle Ausgänge aus |
+| Render-Loop-Watchdog, 1000ms | bei ARMED, eingeschaltetem Netzteilausgang, aktiven 5V der Programmierports des Carriers | solange ein Lauf von SERVO an einem Modulport anfragt oder läuft, und bei einem TEST-Lauf von seinem ARM, bis das Modul SAFE meldet; nicht für ein nur mit Modul scharf ARMED Modul bei SAFE Prüfstand |
+| M5Stack Dial verloren (1000ms ohne EVENT, oder die Trennung) | ein Fehler bei ARMED oder wartendem ARM | ein Fehler, solange ein Lauf von SERVO an einem Modulport anfragt oder läuft oder ein TEST-Lauf nach PREP ist; keiner für ein nur mit Modul scharf ARMED Modul |
+| Alter eines Befehls | ARM und THROTTLE alle 50ms geschrieben | ein Kanalbefehl (SRV_CMD), 150ms alt, wird weder vom Panel gesendet noch vom Modul geschrieben; der IOmcu des Moduls lässt einen Kanal 500ms nach dem letzten Schreiben los |
+| Nach einem STOP | 2s Halten von STOP setzt den Latch zurück ([STOP](Stop-de.md)) | ein Halten auf der ARM- oder ACCEPT-Karte des Moduls beendet seinen Latch; das Lesen im Seitentunnel bleibt offen, bis die Verbindung endet |
+
+Aktuelle Einschränkungen: Kein Bildschirm fordert ein ARM beider IOmcus
+an, und keiner fordert, dass das ARM Schiene oder Ports des Moduls
+einschaltet. Die Reihenfolge Modul-dann-lokal in einem ARM, die Leistung
+des Laufs durch das ARM und die RUN-Frist sind nur auf dem Host getestet
+(`test_bench_pair`, `test_bench_pair_halts`, `test_srv_pair`). Nicht an
+Hardware gemessen.
 
 ## Das rsn9-Konsolen-Image
 
