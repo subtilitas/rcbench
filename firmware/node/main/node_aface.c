@@ -28,7 +28,7 @@ static const uint8_t k_arc[NAF_ARC_N] = { 10u, 20u, 30u, 45u, 60u, 90u };
 
 /** @brief CALIBRATE's faces in the steps' order, acc_cal_face_id_t: +Z
  *         down (screen up), +Z up, +X down (USB-C up), +X up, +Y down
- *         (left edge up on the 1.85), +Y up. */
+ *         (left edge up), +Y up (right edge up). */
 static const int8_t k_cal_face[NAF_CAL_STEPS] = { 5, 4, 1, 0, 3, 2 };
 
 /** @brief The steps' names, in their order. */
@@ -37,9 +37,6 @@ static const dial_text_id_t k_cal_name[NAF_CAL_STEPS] = {
     DIAL_N_FACE_USB_DOWN, DIAL_N_FACE_LEFT_UP, DIAL_N_FACE_RIGHT_UP,
 };
 
-/** @brief The board's screen reads with USB-C at the top: steps 5 and 6
- *         name the other edges (naf_cal_edges()). */
-static bool s_edge_swap;
 /** @brief The screen's turn, NST_TURN_* (naf_cal_turn()). */
 static uint8_t s_turn;
 
@@ -136,11 +133,6 @@ int naf_cal_face(unsigned step)
     return step < NAF_CAL_STEPS ? k_cal_face[step] : -1;
 }
 
-void naf_cal_edges(bool swap)
-{
-    s_edge_swap = swap;
-}
-
 void naf_cal_turn(uint8_t turn)
 {
     s_turn = turn < NST_TURN_N ? turn : NST_TURN_NONE;
@@ -151,21 +143,16 @@ dial_text_id_t naf_cal_name(unsigned step)
     if (step >= NAF_CAL_STEPS) {
         return DIAL_N_RESULT;
     }
-    dial_text_id_t t = k_cal_name[step];
-    if (s_edge_swap) {
-        t = t == DIAL_N_FACE_LEFT_UP    ? DIAL_N_FACE_RIGHT_UP
-            : t == DIAL_N_FACE_RIGHT_UP ? DIAL_N_FACE_LEFT_UP
-                                        : t;
-    }
-    /* Turned with USB-C at the left, the portrait's left edge is the
-     * bottom one; with USB-C at the right, the top one. */
+    const dial_text_id_t t = k_cal_name[step];
+    /* Turned with USB-C at the left, the edge named left with USB-C at
+     * the bottom is the top one; with USB-C at the right, the bottom one. */
     if (s_turn == NST_TURN_NONE
         || (t != DIAL_N_FACE_LEFT_UP && t != DIAL_N_FACE_RIGHT_UP)) {
         return t;
     }
     const bool left = t == DIAL_N_FACE_LEFT_UP;
-    return left == (s_turn == NST_TURN_LEFT) ? DIAL_N_FACE_BOTTOM_UP
-                                             : DIAL_N_FACE_TOP_UP;
+    return left == (s_turn == NST_TURN_LEFT) ? DIAL_N_FACE_TOP_UP
+                                             : DIAL_N_FACE_BOTTOM_UP;
 }
 
 int32_t naf_edge_mm10(float deg, uint16_t len_mm)

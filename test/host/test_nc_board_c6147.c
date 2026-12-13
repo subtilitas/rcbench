@@ -173,9 +173,13 @@ TEST_CASE(the_imu_axes_turn_into_the_1_85s_frame)
     CHECK_EQ(NC_IMU_AXIS_X, -2);
     CHECK_EQ(NC_IMU_AXIS_Y, 1);
     CHECK_EQ(NC_IMU_AXIS_Z, 3);
-    /* The screen reads with USB-C at the top: node +Y is the left edge
-     * seen from it, CALIBRATE's +Y-down step reads RIGHT EDGE UP. */
-    CHECK_EQ(NC_CAL_EDGE_SWAP, 1);
+    /* Seen from the screen with USB-C (the clip) at the bottom, node +Y
+     * (chip X) is the right edge, as on the 1.85: CALIBRATE names the
+     * edges in that one frame on both boards (node_aface.c), so the
+     * +Y-down step reads LEFT EDGE UP and no header swaps them. */
+#ifdef NC_CAL_EDGE_SWAP
+#error "CALIBRATE's edge names take no board switch"
+#endif
     /* In its clip the USB-C end points to the leading edge: the angles'
      * sign is -1 so the trailing edge down reads positive. */
     CHECK_EQ(NC_ANG_SIGN, -1);
