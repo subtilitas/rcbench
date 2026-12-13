@@ -10526,7 +10526,10 @@ solange ein Snapshot über den Seitentunnel
 ([Nodes-servo: Der Seitentunnel des Panels](Nodes-servo-de.md#der-seitentunnel-des-panels))
 in den letzten 2500ms vollständig war und IDENTITY Board 3 oder 4 nennt.
 Ohne das zeichnet OUTPUTS keinen Umschalter und zeigt nur den IOmcu der
-Bench. Antwortet das Modul während eines Besuchs nicht, verschwindet
+Bench. Ein Schreiben an das Modul hält den Tunnel, und solange läuft kein
+Snapshot-Durchlauf; der letzte Snapshot zählt dann, bis das Ergebnis des
+Schreibens kommt, höchstens 15000ms. Antwortet das Modul während eines
+Besuchs nicht, verschwindet
 der Umschalter und der Bildschirm kehrt zur Ansicht der Bench zurück.
 
 ![Der Umschalter in der linken Spalte der Rasteransicht](img/de/outputs-node-grid.png)
@@ -10584,7 +10587,8 @@ solange:
 | die Seiten nicht gelesen sind | `ZUORDNUNG NICHT AUSGELESEN. ÄNDERN GESPERRT.` |
 
 Ein Schreiben, das mit KEINE VERBINDUNG oder ABGELEHNT endet, stellt die
-zuletzt gelesene Bindung wieder dar: nichts gilt als gebunden. Eine
+zuletzt gelesene oder zuletzt ganz geschriebene Bindung wieder dar: nichts
+gilt als gebunden, und ein früheres Schreiben, das der IOmcu nahm, bleibt. Eine
 Ablehnung mit Ursache nennt diese unter dem Protokoll, wie an der Bench:
 
 ![DSHOT600 auf S5 abgelehnt: kein PIO-Block frei](img/de/outputs-node-refused.png)

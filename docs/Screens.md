@@ -9741,8 +9741,10 @@ answers while a snapshot of it through the page tunnel
 ([Nodes-servo: The panel's page tunnel](Nodes-servo.md#the-panels-page-tunnel))
 completed within the last 2500ms with IDENTITY naming board 3 or 4.
 Without that, the switch is not drawn and OUTPUTS shows the bench's IOmcu
-alone. A node that stops answering during a visit takes the switch with
-it, and the screen returns to the bench's view.
+alone. A write to the node holds the tunnel and no snapshot pass runs
+meanwhile, so the last snapshot counts until the write's result comes, at
+most 15000ms. A node that stops answering during a visit takes the switch
+with it, and the screen returns to the bench's view.
 
 ![The switch in the grid view's left column](img/outputs-node-grid.png)
 
@@ -9794,8 +9796,9 @@ A tap writes nothing, and the line under the protocol says why, while:
 | the pages read describe no binding | `NO VALID ASSIGNMENT IN THE PAGES` |
 | the pages are not read | `ASSIGNMENT NOT READ. EDITING LOCKED.` |
 
-A write that ends NO LINK or REFUSED puts the binding read last back on
-the screen: nothing is assumed bound. A refusal with a cause names it under
+A write that ends NO LINK or REFUSED puts back the binding last read or
+last written whole: nothing is assumed bound, and an earlier write the
+IOmcu took stays. A refusal with a cause names it under
 the protocol, as on the bench:
 
 ![DSHOT600 on S5 refused: no PIO block free](img/outputs-node-refused.png)

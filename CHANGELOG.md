@@ -29,7 +29,7 @@ history is in git.
   pages and commit. A tap is refused with its reason while the node is
   ARMED or its card waits, while a programmer session holds the tunnel and
   while a write is on its way; a write that ends NO LINK or REFUSED shows
-  the binding read last, and a refusal's cause
+  the binding last read or last written whole, and a refusal's cause
   (`REFUSED: NO PIO OR PWM SLICE FREE`). A board 3 node's outputs are grey
   with `BOARD 4 NODES ONLY: THIS NODE IS BOARD 3`. A tunnel failure during
   the write is an error: STOP latched, every output off.

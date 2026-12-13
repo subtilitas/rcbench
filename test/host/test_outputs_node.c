@@ -16,6 +16,9 @@
  * - a_node_tap_writes_the_node_and_a_bench_tap_the_bench
  * - a_tap_is_refused_while_armed_in_a_session_and_while_writing
  * - a_write_lost_or_refused_leaves_nothing_assumed_bound
+ * - a_refused_write_keeps_the_write_before_it
+ * - a_write_keeps_the_node_view_while_it_holds_the_tunnel
+ * - a_routine_reading_keeps_a_press_on_a_cell
  * - a_reading_is_taken_only_from_a_pass_after_the_write
  * - a_board_3_node_takes_no_binding_and_says_why
  * - held_and_reserved_cells_name_their_holder
@@ -502,6 +505,102 @@ TEST_CASE(a_write_lost_or_refused_leaves_nothing_assumed_bound)
     CHECK(!holds(outputs_node_binding(), 5u));
 }
 
+TEST_CASE(a_refused_write_keeps_the_write_before_it)
+{
+    /* S3 written, S4 refused, then S5: no reading came between, and S3
+     * stays bound on the screen and in the next job. */
+    on_node_pwm();
+    CHECK(outputs_node_tap(3u));
+    rio_bind_res_t res = { 1u, OUTPUTS_OK, RIO_BIND_SENT, LINK_BW_NONE,
+                           SRV_TUN_DONE, s_now };
+    outputs_node_set_result(&res);
+    CHECK(outputs_node_tap(4u));
+    res.seq = 2u;
+    res.result = OUTPUTS_REFUSED;
+    res.why = (uint8_t)LINK_BW_SILICON;
+    outputs_node_set_result(&res);
+    CHECK(holds(outputs_node_binding(), 3u));
+    CHECK(!holds(outputs_node_binding(), 4u));
+    CHECK(outputs_node_tap(5u));
+    CHECK_EQ(s_job.seq, 3u);
+    CHECK(holds(&s_job.bind, 3u) && holds(&s_job.bind, 5u));
+    CHECK(!holds(&s_job.bind, 4u));
+    /* Lost as well: the same fallback. */
+    res.seq = 3u;
+    res.result = OUTPUTS_NO_LINK;
+    res.why = (uint8_t)LINK_BW_NONE;
+    outputs_node_set_result(&res);
+    CHECK(holds(outputs_node_binding(), 3u));
+    CHECK(!holds(outputs_node_binding(), 5u));
+}
+
+TEST_CASE(a_write_keeps_the_node_view_while_it_holds_the_tunnel)
+{
+    /* The write holds the tunnel, so the snapshot ages past 2500ms: the
+     * node view and its reading stay until the result. */
+    on_node_pwm();
+    const uint32_t at = s_snap.at_ms;
+    CHECK(outputs_node_tap(3u));
+    outputs_node_set_snapshot(&s_snap, at + 2500u);
+    view()->tick(0.016f);
+    CHECK(outputs_node_available());
+    CHECK(outputs_node_shown());
+    CHECK_EQ(outputs_node_read_state(), BIND_READ_OK);
+    outputs_node_set_snapshot(&s_snap, at + 14999u);
+    CHECK(outputs_node_shown());
+    CHECK(holds(outputs_node_binding(), 3u));
+    /* The result came; the snapshot still stale: back to the bench. */
+    rio_bind_res_t ok = { 1u, OUTPUTS_OK, RIO_BIND_SENT, LINK_BW_NONE,
+                          SRV_TUN_DONE, at + 14999u };
+    outputs_node_set_result(&ok);
+    outputs_node_set_snapshot(&s_snap, at + 14999u);
+    view()->tick(0.016f);
+    CHECK(!outputs_node_available());
+    CHECK(!outputs_node_shown());
+    CHECK_EQ(outputs_node_read_state(), BIND_READ_NONE);
+
+    /* No result by 15000ms: NO LINK, and the stale node goes. */
+    on_node_pwm();
+    const uint32_t at2 = s_snap.at_ms;
+    CHECK(outputs_node_tap(4u));
+    outputs_node_set_snapshot(&s_snap, at2 + 14999u);
+    CHECK(outputs_node_shown());
+    outputs_node_set_snapshot(&s_snap, at2 + 15000u);
+    CHECK_EQ(outputs_node_result(), OUTPUTS_NO_LINK);
+    CHECK(!outputs_node_available());
+}
+
+TEST_CASE(a_routine_reading_keeps_a_press_on_a_cell)
+{
+    on_node_pwm();
+    /* A reading of the same pins between the press and its release. */
+    const gfx_rect_t c3 = outputs_node_cell_rect(3u);
+    send(TOUCH_EVENT_DOWN, c3.x + 20, c3.y + 20);
+    const outbind_t same = node_bind(NODE, false);
+    snap(NODE, &same, 10500u, 11000u);
+    CHECK_EQ(outputs_node_read_state(), BIND_READ_OK);
+    send(TOUCH_EVENT_UP, c3.x + 20, c3.y + 20);
+    CHECK_EQ(s_node_writes, 1);
+    CHECK(holds(&s_job.bind, 3u));
+    rio_bind_res_t ok = { 1u, OUTPUTS_OK, RIO_BIND_SENT, LINK_BW_NONE,
+                          SRV_TUN_DONE, 11000u };
+    outputs_node_set_result(&ok);
+    /* A reading that moves a pin drops the press. */
+    const gfx_rect_t c4 = outputs_node_cell_rect(4u);
+    send(TOUCH_EVENT_DOWN, c4.x + 20, c4.y + 20);
+    const outbind_t moved = node_bind(NODE, true);
+    snap(NODE, &moved, 11000u, 12000u);
+    send(TOUCH_EVENT_UP, c4.x + 20, c4.y + 20);
+    CHECK_EQ(s_node_writes, 1);
+    /* And one that is not readable. */
+    send(TOUCH_EVENT_DOWN, c4.x + 20, c4.y + 20);
+    s_snap.have_cfg = false;
+    s_snap.at_ms = 13000u;
+    outputs_node_set_snapshot(&s_snap, 13000u);
+    send(TOUCH_EVENT_UP, c4.x + 20, c4.y + 20);
+    CHECK_EQ(s_node_writes, 1);
+}
+
 TEST_CASE(a_reading_is_taken_only_from_a_pass_after_the_write)
 {
     on_node_pwm();
@@ -712,6 +811,9 @@ int main(void)
     RUN(a_node_tap_writes_the_node_and_a_bench_tap_the_bench);
     RUN(a_tap_is_refused_while_armed_in_a_session_and_while_writing);
     RUN(a_write_lost_or_refused_leaves_nothing_assumed_bound);
+    RUN(a_refused_write_keeps_the_write_before_it);
+    RUN(a_write_keeps_the_node_view_while_it_holds_the_tunnel);
+    RUN(a_routine_reading_keeps_a_press_on_a_cell);
     RUN(a_reading_is_taken_only_from_a_pass_after_the_write);
     RUN(a_board_3_node_takes_no_binding_and_says_why);
     RUN(held_and_reserved_cells_name_their_holder);
