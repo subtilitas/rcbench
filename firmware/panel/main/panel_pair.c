@@ -48,6 +48,7 @@ static pair_act_t    s_todo;      /**< the pair's writes, for `blec` */
 static atomic_uint   s_ask_arm;    /**< ARMs other callers asked, counted */
 static atomic_uint   s_ask_safe;   /**< SAFEs other callers asked, counted */
 static atomic_uint   s_ask_accept; /**< ACCEPTs other callers asked, counted */
+static atomic_bool   s_node_live;  /**< srv_pair_node_live(), control task */
 static atomic_bool   s_tun_need;   /**< a screen needs the tunnel, frame task */
 static srv_accept_t  s_acc;        /**< the panel's own ACCEPT ask, control task */
 static atomic_uint   s_ask_need;   /**< the last ARM's roles, bit 16 board 4 */
@@ -226,7 +227,13 @@ void panel_pair_service(void)
     }
     bench_pair_step(&s_pair, &l, &n, now, &act);
     apply(&act, now);
+    atomic_store(&s_node_live, srv_pair_node_live(&n, (uint8_t)s_pair.st));
     atomic_store(&s_chip, (unsigned)bench_pair_chip(&s_pair, &l, &n));
+}
+
+bool panel_pair_node_live(void)
+{
+    return atomic_load(&s_node_live);
 }
 
 void panel_pair_set_tun_need(bool need)

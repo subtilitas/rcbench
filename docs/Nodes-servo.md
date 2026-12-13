@@ -876,7 +876,8 @@ through the bench's one state when a screen comes to need the tunnel
 | Screen | Needs the tunnel |
 | --- | --- |
 | OUTPUTS | with the servo node on and linked: the board switch and the node's bindings |
-| SERVO's KST and HITEC | with SERVO's target on a node port |
+| SERVO's LIVE, SWEEP, RUDDER, TEST, LIMIT RUN, RUDDER AUTO, KST and HITEC | with SERVO's target on a node port: ARM and START check the node's OUTPUTS and CHAN_CFG |
+| SERVO NODE | on its TEST and BUS tabs: START and READ ALL 9 check the node's pages |
 | MOTOR's ESC wire and YGE programmers | while open with the node on: the node ports they offer are read through the tunnel, so no port needs to be picked first |
 
 One SRV_ACCEPT goes for each time a screen comes to need it. The band
