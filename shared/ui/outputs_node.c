@@ -42,9 +42,23 @@ static bool snap_ok(void)
            && rio_snap_fresh(&on_s.snap, on_s.now_ms);
 }
 
+/**
+ * @brief Whether the node counts as answering: a current snapshot, or the
+ *        last one while a write is on its way.  The write holds the
+ *        tunnel, so no snapshot pass runs until it ends; the write's own
+ *        result, or its give-up after NODE_WRITE_GIVE_UP_MS, ends the wait.
+ * @return true when it does
+ */
+static bool node_answers(void)
+{
+    return snap_ok()
+           || (on_s.writing && on_s.have_snap && on_s.snap.have_id
+               && on_s.snap.complete && on_s.snap.gen == on_s.taken_gen);
+}
+
 uint16_t outputs_node_board(void)
 {
-    return snap_ok() ? on_s.snap.id[LINK_ID_HARDWARE] : 0u;
+    return node_answers() ? on_s.snap.id[LINK_ID_HARDWARE] : 0u;
 }
 
 bool outputs_node_available(void)
@@ -89,6 +103,7 @@ void outputs_node_show(bool node)
 static void take_reading(const bind_reading_t *r)
 {
     const uint8_t was_bound = outbind_chosen_total(&on_s.bind);
+    const outbind_t before = on_s.bind;
     const bind_read_t was_read = on_s.read;
     const uint16_t had = on_s.bind.board;
     const uint8_t chosen = on_s.bind.proto;
@@ -120,7 +135,13 @@ static void take_reading(const bind_reading_t *r)
         on_s.tap_why = ON_WHY_NONE;
     }
     on_s.read = r->state;
-    if (on_s.hit == ON_HIT_CELL) {
+    /* A press on a cell acts on its release; a reading that changes the
+     * pins under it, or leaves nothing editable, drops it.  An unchanged
+     * reading, the routine snapshot of every second, keeps it. */
+    const bool same = before.board == on_s.bind.board
+                      && memcmp(before.pins, on_s.bind.pins,
+                                sizeof(before.pins)) == 0;
+    if (on_s.hit == ON_HIT_CELL && (!same || r->state != BIND_READ_OK)) {
         on_s.hit = ON_HIT_NONE;
     }
     on_touched();
@@ -210,8 +231,9 @@ void outputs_node_set_snapshot(const rio_snap_t *snap, uint32_t now_ms)
             on_s.taken_at = sn->at_ms;
             take_reading(&r);
         }
-    } else if (on_s.read != BIND_READ_NONE) {
-        /* The snapshot went stale: nothing read is current. */
+    } else if (on_s.read != BIND_READ_NONE && !node_answers()) {
+        /* The snapshot went stale, no write on its way: nothing read is
+         * current. */
         bind_reading_t r;
         (void)bind_link_classify(&r, on_s.bind.board, NULL, NULL);
         on_s.taken = false;
