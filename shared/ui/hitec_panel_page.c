@@ -19,6 +19,7 @@
 
 #include "hitec_move.h"
 #include "hitec_reg.h"
+#include "prog_node.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
 
@@ -49,6 +50,28 @@ void hpn_page_open(int kind, bool danger, const char *title,
 void hpn_page_add(unsigned level, const char *s)
 {
     (void)sprog_page_line(&hp.f, s, page_level(level));
+}
+
+bool hpn_page_node(void)
+{
+    uint16_t set = 0u;
+    char line[SPROG_LINE];
+    if (!prog_node_ask("HITEC", hitec_prog_mv(&hp.prog), line, sizeof(line),
+                       &set)) {
+        return false;
+    }
+    hpn_page_open(W_NODE, false, TR(PNP_ASK_TITLE), TR(PNP_HOLD_CONNECT),
+                  TX_HOLD_HINT_CONNECT);
+    hpn_page_add(HITEC_PROG_WARN, line);
+    if (set != 0u) {
+        snprintf(line, sizeof(line), TR(PNP_ASK_SET), (unsigned)(set / 1000u),
+                 (unsigned)(set % 1000u / 10u));
+        hpn_page_add(HITEC_PROG_INFO, line);
+    } else {
+        hpn_page_add(HITEC_PROG_INFO, TR(PNP_ASK_UNSET));
+    }
+    hpn_page_add(HITEC_PROG_INFO, TR(PNP_ASK_STAY));
+    return true;
 }
 
 /**
@@ -298,6 +321,16 @@ void hpn_page_apply(int kind, bool drop)
         break;
     case W_MOVE:
         (void)hitec_prog_move_start(p);
+        break;
+    case W_NODE:
+        /* The CONNECT the page asked about, if the port still takes it. */
+        if (hitec_prog_state(p) == HITEC_PROG_PWM) {
+            if (prog_node_why() != NULL) {
+                ui_action_refused(prog_node_why());
+            } else {
+                (void)hitec_prog_connect(p);
+            }
+        }
         break;
     default:
         (void)hpn_write_go((uint8_t)HITEC_PROG_WR_RESTORE);

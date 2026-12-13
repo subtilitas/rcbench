@@ -21,6 +21,7 @@
 #include "link_pages.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
+#include "prog_node.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_board.h"
@@ -393,9 +394,14 @@ void kpn_act(const row_t *r)
         if (st == KST_PROG_PWM && prog5v_box_input_why() != NULL) {
             /* The carrier's input low: M7 makes no 5V for the session. */
             ui_action_refused(prog5v_box_input_why());
+        } else if (st == KST_PROG_PWM && prog_node_why() != NULL) {
+            /* A servo node port that takes no session now. */
+            ui_action_refused(prog_node_why());
         } else if (st == KST_PROG_PWM) {
             kpn_supply_limits(p);
-            (void)kst_prog_connect(p, kpn_port_no());
+            if (!kpn_warn_node()) {
+                (void)kst_prog_connect(p, kpn_port_no());
+            }
         } else if (st == KST_PROG_PROGRAMMING) {
             kpn_warn_leave();
         } else if (st == KST_PROG_ENTERING || st == KST_PROG_WORKING

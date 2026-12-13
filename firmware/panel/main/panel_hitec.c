@@ -34,6 +34,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel.h"
+#include "panel_rio_prog.h"
 #include "prog_link.h"
 #include "storage.h"
 #include "supply_link.h"
@@ -122,6 +123,15 @@ __attribute__((noinline)) void hitec_commands(void)
              * and not answered. */
             continue;
         }
+        if (panel_rio_prog_routes()) {
+            /* A servo node port: the node half on the `rio` task takes it,
+             * with its own gates (rio_prog.h); a full queue loses it, and
+             * the model gives it up unanswered. */
+            const bool c6 = cmd.kind == HITEC_PROG_CMD_OPEN
+                            && prog_start_refused_upd();
+            (void)panel_rio_prog_hitec(&cmd, c6);
+            continue;
+        }
         hitec_command(&cmd);
     }
     const uint32_t stops = arming_stop_count(&s_arm);
@@ -195,6 +205,31 @@ int hitec_taken_port(void)
                ? (int)rd.port_no : -1;
 }
 
+/** @brief The node half's publication, as the control task last took it.
+ *         Control task only: off its stack. */
+static rio_prog_pub_t s_node_pub;
+/** @brief The node half's HITEC outcomes counted into s_hitec_outcomes. */
+static uint32_t       s_node_seen;
+
+/**
+ * @brief The feed of a session on a servo node port: the node's HITEC
+ *        page, the panel's bench, and no supply reading (the node's rail
+ *        is the SERVO NODE screen's).
+ * @param f the feed
+ */
+static __attribute__((noinline)) void hitec_publish_node(hitec_prog_feed_t *f)
+{
+    memset(f, 0, sizeof(*f));
+    rio_prog_hitec_feed(&s_node_pub, f);
+    f->outcomes   = s_hitec_outcomes;
+    f->outcome    = s_hitec_outcome;
+    f->now_ms     = now_ms();
+    f->stopped    = arming_stopped(&s_arm);
+    f->armed      = outputs_armed(&s_out) || panel_rio_prog_node_armed();
+    f->card       = storage_mounted();
+    f->card_state = (uint8_t)storage_card_state();
+}
+
 /* What the model is fed, as it stands.  Under the snapshot's lock. */
 __attribute__((noinline)) void hitec_publish(hitec_prog_feed_t *f)
 {
@@ -203,6 +238,20 @@ __attribute__((noinline)) void hitec_publish(hitec_prog_feed_t *f)
     if (hitec_link_outcome(&s_hitec_link, &o)) {
         s_hitec_outcome = o;
         ++s_hitec_outcomes;
+    }
+    /* The node half's outcomes count on in the same counter. */
+    const bool node = panel_rio_prog_routes();
+    panel_rio_prog_pub(&s_node_pub);
+    if (s_node_pub.ht_outcomes != s_node_seen) {
+        s_node_seen = s_node_pub.ht_outcomes;
+        if (node) {
+            s_hitec_outcome = s_node_pub.ht_outcome;
+            ++s_hitec_outcomes;
+        }
+    }
+    if (node) {
+        hitec_publish_node(f);
+        return;
     }
     f->now_ms    = now_ms();
     hitec_link_readout(&s_hitec_link, &f->rd);

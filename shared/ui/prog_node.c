@@ -1,0 +1,160 @@
+/**
+ * @file
+ * @brief The KST and HITEC screens on a servo node port (prog_node.h).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "prog_node.h"
+
+#include <stdio.h>
+
+#include "port_ref.h"
+#include "rcnode.h"
+#include "rio_prog.h"
+#include "settings.h"
+#include "ui_text.h"
+#include "srvn_screen.h"
+
+/** @brief The node half's last judgment, from the frame task. */
+typedef struct {
+    uint8_t why;   /**< rio_prog_why_t */
+    bool    held;  /**< a session holds a node port */
+} pn_t;
+
+/** @brief The one instance. */
+static pn_t s_pn = { RIO_PROG_NO_TARGET, false };
+
+void prog_node_set(uint8_t why, bool held)
+{
+    s_pn.why = why;
+    s_pn.held = held;
+}
+
+unsigned prog_node_k(void)
+{
+    return port_ref_target_node(settings_get_int(SET_SERVO_TARGET));
+}
+
+const char *prog_node_name(char *out, size_t size)
+{
+    port_ref_t r;
+    if (out == NULL || size == 0u) {
+        return out;
+    }
+    out[0] = '\0';
+    if (port_ref_node(prog_node_k(), &r)) {
+        (void)port_ref_compact(&r, out, size);
+    }
+    return out;
+}
+
+/**
+ * @brief The view of the node, while its frame is fresh: SERVO NODE's,
+ *        which the frame task hands in whole every frame.
+ * @return It; NULL without one.
+ */
+static const srv_view_t *view(void)
+{
+    const srv_view_t *v = srvn_screen_view();
+    return (v != NULL && v->fresh) ? v : NULL;
+}
+
+/**
+ * @brief The text of a reason of the node half.
+ * @param why rio_prog_why_t.
+ * @return Its format with one %s; NULL for OK and NO_TARGET.
+ */
+static const char *why_text(uint8_t why)
+{
+    switch (why) {
+    case RIO_PROG_NO_TUNNEL:   return TR(PNP_WHY_TUNNEL);
+    case RIO_PROG_NO_SNAP:     return TR(PNP_WHY_SNAP);
+    case RIO_PROG_NO_PORT_PIN: return TR(PNP_WHY_NO_PORT);
+    case RIO_PROG_PORT_DSHOT:  return TR(PNP_WHY_DSHOT);
+    case RIO_PROG_LOCAL_ARMED: return TR(PNP_WHY_ARMED);
+    case RIO_PROG_NODE_ARMED:  return TR(PNP_WHY_NODE_ARMED);
+    case RIO_PROG_STOPPED:     return TR(PNP_WHY_STOPPED);
+    case RIO_PROG_OTHER_HELD:  return TR(PNP_WHY_OTHER);
+    default:                   return NULL;
+    }
+}
+
+const char *prog_node_why(void)
+{
+    /* Static: the band and the READY card read it after the call. */
+    static char line[96];
+    const unsigned k = prog_node_k();
+    if (k == 0u || s_pn.held) {
+        return NULL;
+    }
+    char name[16] = "";
+    (void)prog_node_name(name, sizeof(name));
+    const srv_view_t *v = view();
+    if (s_pn.why == RIO_PROG_NOT_BOARD) {
+        snprintf(line, sizeof(line), TR(PREF_NOT_BOARD), name,
+                 v != NULL ? (unsigned)v->f.board : 0u);
+        return line;
+    }
+    const char *fmt = why_text(s_pn.why);
+    if (fmt == NULL) {
+        if (v != NULL && v->pw_fresh && (v->pw.bec & (1u << (k - 1u))) != 0u) {
+            fmt = TR(PNP_WHY_BEC);
+        }
+    }
+    if (fmt == NULL) {
+        return NULL;
+    }
+    snprintf(line, sizeof(line), fmt, name);
+    return line;
+}
+
+bool prog_node_port_on(void)
+{
+    const unsigned k = prog_node_k();
+    const srv_view_t *v = view();
+    return k != 0u && v != NULL && (v->f.port_on & (1u << (k - 1u))) != 0u;
+}
+
+bool prog_node_ask(const char *who, uint16_t mv, char *line, size_t size,
+                   uint16_t *set)
+{
+    const unsigned k = prog_node_k();
+    const srv_view_t *v = view();
+    if (set != NULL) {
+        *set = 0u;
+    }
+    if (line != NULL && size > 0u) {
+        line[0] = '\0';
+    }
+    if (k == 0u || v == NULL) {
+        return false;
+    }
+    const uint16_t others = (uint16_t)(v->f.port_on & RCNODE_SPT_PORTS
+                                       & ~(1u << (k - 1u)));
+    const uint16_t set_mv = v->pw_fresh ? v->pw.set_mv : 0u;
+    if (set != NULL) {
+        *set = set_mv;
+    }
+    if (others == 0u || (mv != 0u && mv == set_mv)) {
+        return false;
+    }
+    char ports[40];
+    size_t at = 0u;
+    ports[0] = '\0';
+    for (unsigned i = 0u; i < PORT_REF_NODE_PORTS; ++i) {
+        if ((others & (1u << i)) == 0u) {
+            continue;
+        }
+        const int n = snprintf(&ports[at], sizeof(ports) - at, "%sS%u",
+                               at == 0u ? "" : ", ", i + 1u);
+        if (n < 0 || (size_t)n >= sizeof(ports) - at) {
+            break;
+        }
+        at += (size_t)n;
+    }
+    if (line != NULL && size > 0u) {
+        snprintf(line, size, TR(PNP_ASK), who != NULL ? who : "",
+                 (unsigned)(mv / 1000u), (unsigned)(mv % 1000u / 10u), ports);
+    }
+    return true;
+}

@@ -2460,7 +2460,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 877 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 882 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2543,7 +2543,7 @@ The host suite is 877 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_kst_pio`, `test_kst_port`, `test_kst_port_cut`, `test_kst_link`, `test_prog_port`,
 `test_prog_port_fn`, `test_kst_file`, `test_kst_prog`, `test_kst_prog_card`,
 `test_kst_prog_cycle`, `test_kst_prog_gone`, `test_kst_cycle_wait`, `test_kst_panel`,
-`test_kst_panel_leave`, `test_kst_panel_edit`, `test_kst_panel_write`, `test_kst_panel_gate`,
+`test_kst_panel_leave`, `test_kst_panel_edit`, `test_kst_panel_write`, `test_kst_panel_gate`, `test_kst_panel_node`,
 `test_kst_panel_texts`, `test_kst_panel_writepage`, `test_kst_panel_screen`,
 `test_kst_panel_notes`, `test_kst_panel_files`, `test_kst_panel_nocard`,
 `test_kst_panel_limrun`, `test_kst_panel_ports`, `test_kst_panel_layout`,
@@ -2558,7 +2558,7 @@ The host suite is 877 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_hitec_prog_codes`, `test_hitec_prog_write`, `test_hitec_prog_file`,
 `test_hitec_prog_backup`, `test_hitec_prog_chain`, `test_hitec_prog_unit`,
 `test_hitec_prog_reread`, `test_hitec_panel_unit`, `test_hitec_card`, `test_hitec_card_run`, `test_servo_store`,
-`test_hitec_panel`, `test_hitec_panel_states`, `test_hitec_panel_stop_fingers`, `test_hitec_panel_write`, `test_hitec_panel_gate`,
+`test_hitec_panel`, `test_hitec_panel_states`, `test_hitec_panel_stop_fingers`, `test_hitec_panel_write`, `test_hitec_panel_gate`, `test_hitec_panel_node`,
 `test_sprog`, `test_sprog_draw`, `test_sprog_page`,
 `test_hitec_panel_file`, `test_page_console`, `test_kst_card`, `test_prog_link`,
 `test_prog_link_ask`, `test_port_mail`, `test_port_screens`, `test_wifi_screen`,
@@ -2591,7 +2591,7 @@ The host suite is 877 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_pw`, `test_srv_win`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_pw`, `test_srv_win`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_rio_prog`, `test_rio_prog_hitec`, `test_prog_node`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -2695,7 +2695,7 @@ no test can fail on them: in `heartbeat_mon_window()`, `>` to `>=` and `HEARTBEA
 to `HEARTBEAT_MAX_GAP_MS - 1` on line 70 set a window of exactly 150ms to the 150ms it
 already is, and `>` to `>=` on line 73 stores the window already stored. A defined test case that is never called fails the build
 (`-Werror=unused-function`). `tools/check_docs.py` holds this list to
-`test/host/CMakeLists.txt`. Of the 32 `test_kst_*` binaries, 31 run against the servo and
+`test/host/CMakeLists.txt`. Of the 33 `test_kst_*` binaries, 32 run against the servo and
 line model in `test/host/kst_sim.h`; no servo is connected. 5 run the core of
 `protocols/kst/`; `test_kst_file` is the one for the configuration file and reads 40000
 random texts from 1 fixed seed. `test_servo_store` runs the card layer for those files,

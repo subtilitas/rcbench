@@ -19,6 +19,7 @@
 #include "link_pages.h"
 #include "ui_board.h"
 #include "prog_choice.h"
+#include "prog_node.h"
 #include "ui_text.h"
 
 /* Last: its layout macros and hp, the state, which no header included
@@ -410,6 +411,17 @@ bool hpn_port_line(int i, char *out, size_t n)
 
     if (i < 0 || i > 1) {
         return false;
+    }
+    if (prog_node_k() != 0u && i == 0) {
+        /* A servo node port: its name, or why CONNECT is refused there. */
+        const char *why = prog_node_why();
+        if (why != NULL) {
+            snprintf(out, n, "%s", why);
+        } else {
+            (void)prog_node_name(at, sizeof(at));
+            snprintf(out, n, "%s  %s", at, series_name(hitec_prog_series(p)));
+        }
+        return true;
     }
     if (st != HITEC_PROG_OTHER && !p->owned && !hitec_prog_on_port(p)) {
         snprintf(out, n, "%s", i == 0 ? TR(HP_PORT_NONE) : "");

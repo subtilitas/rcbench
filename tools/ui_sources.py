@@ -302,6 +302,8 @@ SOURCES = [
     "shared/ui/srv_win.c",
     "shared/ui/srv_tun.c",
     "shared/ui/rio.c",
+    "shared/ui/rio_prog.c",
+    "shared/ui/prog_node.c",
     "shared/ui/srvn_req.c",
     "shared/ui/srvn_model.c",
     "shared/ui/srvn_screen.c",

@@ -8,6 +8,22 @@ history is in git.
 
 ### Added
 
+- The KST and HITEC programmers run on the servo node's ports `NODE S1` to
+  `NODE S9`: with SERVO's target on a node port the session runs on the
+  node's programming port whose PIN is that port's GPIO, through the page
+  tunnel, on the `rio` task (`shared/ui/rio_prog.c`,
+  `firmware/panel/main/panel_rio_prog.c`). CONNECT is refused, with
+  `NODE S3:` and the reason on the band, without a tunnel, an IOmcu read
+  within 2500ms, board 4, a programming port on the pin, or with a DShot
+  port, a STOP, the bench ARMED, the node not SAFE, the other programmer
+  on a node port or a BEC on the port. A session at another voltage than
+  the rail's set point asks first while another node port is on:
+  `KST AT 5.00V SWITCHES S1, S2, S4 OFF`, CANCEL or `HOLD 2s: CONNECT`. A
+  tunnel job that times out or goes unanswered in a session, and the
+  tunnel lost while a session holds a node port, are errors: STOP, both
+  IOmcus SAFE, every output off. Every stop aborts both node sessions.
+  The READY card's PORT row reads `NODE S3`, its supply row NODE RAIL,
+  whose tap switches the port off.
 - `hardware/mechanical/README.md`: the bench enclosure's display section:
   the window is centered on the display board's screw holes and the glass
   sits about 0.5mm off center; cut off the board's switch, put the

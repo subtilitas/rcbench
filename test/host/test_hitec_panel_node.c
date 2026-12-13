@@ -1,0 +1,107 @@
+/*
+ * CONNECT of the HITEC programmer on a servo node port
+ * (hitec_panel_edit.c, hitec_panel_page.c, hitec_panel_text.c): the PORT
+ * row names the node port or the reason CONNECT is refused there, a
+ * refused CONNECT opens nothing, and the ask page before a session at
+ * another voltage switches the node's other ports off holds the OPEN back
+ * until its hold.  The session's link is hitec_prog_rig.h's: the overlay
+ * does not see which IOmcu answers.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "hitec_panel_rig.h"
+
+#include "port_ref.h"
+#include "prog_node.h"
+#include "rio_prog.h"
+#include "srvn_screen.h"
+
+/** @brief The node's view, handed in whole. */
+static srv_view_t g_v;
+
+/** @brief The target on node port S3, a fresh frame from a board 4 node
+ *         with ports @p on on and its rail at @p set_mv; the node half
+ *         judging @p why. */
+static void on_node(uint16_t on, uint16_t set_mv, uint8_t why)
+{
+    settings_set(SET_SNODE_EN, 1.0f);
+    settings_set(SET_SERVO_TARGET, (float)(PORT_REF_TARGET_NODE_FIRST + 2));
+    memset(&g_v, 0, sizeof(g_v));
+    g_v.fresh = true;
+    g_v.f.board = 4u;
+    g_v.f.port_on = on;
+    g_v.pw_fresh = set_mv != 0u;
+    g_v.pw.set_mv = set_mv;
+    srvn_screen_set_view(&g_v, 0u);
+    prog_node_set(why, false);
+}
+
+/** @brief Any line of the open page contains @p s. */
+static bool page_has(const char *s)
+{
+    for (int i = 0; hitec_panel_page_line(i) != NULL; ++i) {
+        if (strstr(hitec_panel_page_line(i), s) != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The PORT row's label names the node port; a reason replaces it and
+ * refuses CONNECT. */
+TEST_CASE(the_port_row_names_the_node_port_and_refuses)
+{
+    open_en();
+    on_node(0u, 5000u, RIO_PROG_OK);
+    show();
+    CHECK(strstr(hitec_panel_port_line(0), "NODE S3")
+          != NULL);
+    prog_node_set(RIO_PROG_NO_TUNNEL, false);
+    show();
+    CHECK(strstr(hitec_panel_port_line(0),
+                 TR(PNP_WHY_TUNNEL) + 4) != NULL);
+    press_port();
+    prun(500u);
+    CHECK_EQ(pstate(), HITEC_PROG_PWM);
+    CHECK_EQ(g_hw.takes, 0u);
+}
+
+/* Other node ports on at another set point: the page asks, its hold
+ * opens the port. */
+TEST_CASE(the_ask_page_holds_the_open_back)
+{
+    open_en();
+    on_node(0x0011u, 0u, RIO_PROG_OK);
+    hold_connect();
+    prun(200u);
+    CHECK_EQ(pstate(), HITEC_PROG_PWM);
+    CHECK(page_has("S1, S5"));
+    CHECK(page_has(TR(PNP_ASK_UNSET)));
+    hold(2.5f);
+    for (unsigned n = 0; n < 3000u && pstate() == HITEC_PROG_PWM; ++n) {
+        pms();
+    }
+    CHECK(pstate() != HITEC_PROG_PWM);
+}
+
+/* A reason that comes while the page is open refuses at its hold; with
+ * the set point read the page says it. */
+TEST_CASE(a_late_reason_refuses_at_the_hold)
+{
+    open_en();
+    on_node(0x0001u, 7400u, RIO_PROG_OK);
+    hold_connect();
+    CHECK(page_has("7.40V"));
+    prog_node_set(RIO_PROG_NODE_ARMED, false);
+    hold(2.5f);
+    prun(500u);
+    CHECK_EQ(pstate(), HITEC_PROG_PWM);
+}
+
+int main(void)
+{
+    RUN(the_port_row_names_the_node_port_and_refuses);
+    RUN(the_ask_page_holds_the_open_back);
+    RUN(a_late_reason_refuses_at_the_hold);
+    return test_summary("hitec_panel_node");
+}

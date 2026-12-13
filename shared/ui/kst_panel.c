@@ -24,6 +24,7 @@
 #include "kst_reg.h"
 #include "link_pages.h"
 #include "prog_choice.h"
+#include "prog_node.h"
 #include "ui_board.h"
 #include "settings.h"
 #include "ui_card_text.h"
@@ -206,10 +207,38 @@ bool kpn_programming(void)
     return kst_prog_state(&k.prog) == KST_PROG_PROGRAMMING;
 }
 
+/**
+ * @brief The head's line @p i on a servo node port: `NODE S3`, or why
+ *        CONNECT is refused there; then the node's rail at the session's
+ *        voltage.
+ * @param i    0 or 1
+ * @param line receives it, KST_PANEL_LINE bytes
+ * @return line
+ */
+static const char *node_head_line(int i, char *line)
+{
+    if (i == 0) {
+        const char *why = prog_node_why();
+        if (why != NULL) {
+            snprintf(line, KST_PANEL_LINE, "%s", why);
+        } else {
+            (void)prog_node_name(line, KST_PANEL_LINE);
+        }
+        return line;
+    }
+    const unsigned mv = kst_prog_supply_mv(&k.prog);
+    snprintf(line, KST_PANEL_LINE, TR(PNP_RAIL_V), mv / 1000u,
+             mv % 1000u / 10u);
+    return line;
+}
+
 const char *kpn_head_line(int i)
 {
     static char line[2][KST_PANEL_LINE];
 
+    if (prog_node_k() != 0u && (i == 0 || i == 1)) {
+        return node_head_line(i, line[i]);
+    }
     if (!kpn_on_port()) {
         return i == 0 ? TR(HP_PORT_NONE) : NULL;
     }

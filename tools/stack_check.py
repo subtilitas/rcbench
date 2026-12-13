@@ -405,6 +405,19 @@ PRNB_CALLS = {
                   "panel_prnfetch.c:io_remove"),
 }
 
+# The services of the `rio` task (firmware/panel/main/panel_rio.h):
+# panel_rio_add_service() hands each to rio_task(), which calls every one
+# each pass through its table, so the node half of the servo programmers
+# (panel_rio_prog.c, its link code on rio's batch port) is followed by
+# name.  rio_task()'s other call through a pointer, a request's end after
+# a refused rio_submit(), is not reached (panel_rio_submit() checks the
+# request first).  The same checks as PORT_CALLS;
+# test/tools/test_stack_check.py holds the table to every
+# panel_rio_add_service() in firmware/panel.
+RIO_CALLS = {
+    "rio_task": ("panel_rio_prog.c:service",),
+}
+
 # The Bluetooth LE host task, nimble_host: NimBLE's event loop runs every
 # piece of the host as an event through a pointer (ble_npl_event_run(),
 # inlined into nimble_port_run()), and a scan's reports reach the panel's
@@ -939,6 +952,7 @@ def main() -> int:
                                 SERVO_STORE_CALLS),
                                ("PRNB_CALLS", "shared/prnfiles",
                                 PRNB_CALLS),
+                               ("RIO_CALLS", "firmware/panel", RIO_CALLS),
                                ("NIMBLE_CALLS", "NimBLE",
                                 NIMBLE_CALLS if by_name.get("ble_host_task")
                                 else {})):

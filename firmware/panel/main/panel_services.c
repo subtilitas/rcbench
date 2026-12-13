@@ -24,6 +24,7 @@
 #include "outputs.h"
 #include "panel.h"
 #include "panel_devupd.h"
+#include "panel_rio_prog.h"
 #include "prog5v_box.h"
 #include "prog_link.h"
 #include "sense_link.h"
@@ -170,6 +171,7 @@ __attribute__((noinline)) void kst_port_look(void)
 uint32_t prog_faults(void)
 {
     return kst_link_faults(&s_kst_link)
+           + panel_rio_prog_errors()
            + hitec_prog_gate_faults(&s_hitec_gate)
            + esc_link_faults(&s_esc_link)
            + yge_link_faults(&s_yge_link);
@@ -720,11 +722,18 @@ __attribute__((noinline)) void kst_commands(void)
              * out and not answered. */
             continue;
         }
-        if (cmd.kind == KST_PROG_CMD_START) {
+        const bool takes = cmd.kind == KST_PROG_CMD_START
+                           && (cmd.req.op == LINK_KST_OP_ENTER
+                               || cmd.req.op == LINK_KST_OP_REBOOT);
+        if (panel_rio_prog_routes()) {
+            /* A servo node port: the node half on the `rio` task takes it,
+             * with its own gates (rio_prog.h). */
+            const bool c6 = takes && prog_start_refused_upd();
+            /* A full queue loses it: the model gives it up unanswered. */
+            (void)panel_rio_prog_kst(&cmd, c6);
+        } else if (cmd.kind == KST_PROG_CMD_START) {
             /* No port is taken on an armed bench: nothing is sent.  A
              * REBOOT is the CONNECT that switches the supply off first. */
-            const bool takes = cmd.req.op == LINK_KST_OP_ENTER
-                               || cmd.req.op == LINK_KST_OP_REBOOT;
             const bool c6 = takes && prog_start_refused_upd();
             s_kst_answer    = ((takes && outputs_armed(&s_out)) || c6)
                                   ? KST_LINK_START_BUSY
@@ -741,6 +750,11 @@ __attribute__((noinline)) void kst_commands(void)
         s_kst_stops = stops;
         kst_link_abort(&s_kst_link);
     }
+    /* The node half aborts both of its modules on each new stop. */
+    panel_rio_prog_bench(stops,
+                         arming_stopped(&s_arm)
+                             || arming_touch_dead(&s_arm, now_ms()),
+                         outputs_armed(&s_out));
     prog_hold_look();
 }
 
@@ -828,10 +842,36 @@ __attribute__((noinline)) void prog_link_service(void)
     servo_link_surfaces_publish();
 }
 
+/** @brief The node half's publication, as the control task last took it.
+ *         Control task only: off its stack. */
+static rio_prog_pub_t s_node_pub;
+/** @brief The node half's KST outcomes counted into s_kst_outcomes. */
+static uint32_t       s_node_kst_seen;
+
+/**
+ * @brief The feed of a session on a servo node port: the node's KST page,
+ *        the panel's bench, and no supply reading (the node's rail is the
+ *        SERVO NODE screen's).
+ * @param f the feed
+ */
+static __attribute__((noinline)) void kst_publish_node(kst_prog_feed_t *f)
+{
+    memset(f, 0, sizeof(*f));
+    rio_prog_kst_feed(&s_node_pub, f);
+    f->outcomes   = s_kst_outcomes;
+    f->outcome    = s_kst_outcome;
+    f->now_ms     = now_ms();
+    f->stopped    = arming_stopped(&s_arm);
+    f->armed      = outputs_armed(&s_out) || panel_rio_prog_node_armed();
+    f->card       = storage_mounted();
+    f->card_state = (uint8_t)storage_card_state();
+}
+
 /**
  * @brief What the programmer's model is fed, as it stands: the PD mini's
  *        output, its set voltage and its current limit where it is the
- *        supply, answers and is on.  Under the snapshot's lock.
+ *        supply, answers and is on; on a servo node port, the node's page
+ *        (kst_publish_node()).  Under the snapshot's lock.
  * @param f the feed
  */
 __attribute__((noinline)) void kst_publish(kst_prog_feed_t *f)
@@ -842,6 +882,21 @@ __attribute__((noinline)) void kst_publish(kst_prog_feed_t *f)
         /* A fault is counted by the module (kst_link_faults()): an error
          * taken by prog_faults_follow() in the next pump. */
         ++s_kst_outcomes;
+    }
+    /* The node half's outcomes count on in the same counter, so a target
+     * moved between the two shows the model no outcome it did not get. */
+    const bool node = panel_rio_prog_routes();
+    panel_rio_prog_pub(&s_node_pub);
+    if (s_node_pub.kst_outcomes != s_node_kst_seen) {
+        s_node_kst_seen = s_node_pub.kst_outcomes;
+        if (node) {
+            s_kst_outcome = s_node_pub.kst_outcome;
+            ++s_kst_outcomes;
+        }
+    }
+    if (node) {
+        kst_publish_node(f);
+        return;
     }
     f->now_ms = now_ms();
     kst_link_readout(&s_kst_link, &f->rd);

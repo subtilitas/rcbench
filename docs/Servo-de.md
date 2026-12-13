@@ -3106,11 +3106,44 @@ Die Liste PORT von SERVO nennt die Ports des Servomoduls `MODUL S1` bis
 `MODUL S9`, solange SERVOMODUL in SETUP > WIRELESS eingeschaltet ist.
 Eine Wahl braucht ein verbundenes Modul, dessen IOmcu Platine 4 ist; die
 Ports eines Moduls mit Platine 3 werden hier nicht angeboten. Die
-SERVO-Funktionsbildschirme treiben nur lokale Ports: bei einem Modulziel
-wird ARM mit dem Grund abgelehnt, und das Ziel bleibt der Modulport, nie
-die lokalen Ausgänge. Die Kanäle des Moduls werden auf dem Bildschirm
-SERVOMODUL getrieben. [Bildschirme](Screens-de.md#servo) beschreibt die
-Liste, die Ablehnungen und die Portnamen.
+SERVO-Funktionsbildschirme mit ARM treiben nur lokale Ports: bei einem
+Modulziel wird ARM mit dem Grund abgelehnt, und das Ziel bleibt der
+Modulport, nie die lokalen Ausgänge. Die Kanäle des Moduls werden auf dem
+Bildschirm SERVOMODUL getrieben. [Bildschirme](Screens-de.md#servo)
+beschreibt die Liste, die Ablehnungen und die Portnamen.
+
+### Programmierer an einem Modulport
+
+KST und HITEC führen ihre Sitzungen an einem Modulziel. Die PORT-Zeile
+der Sitzung und die Zeile PORT der READY-Karte lesen `MODUL S3`; die
+Versorgungszeile liest MODULSCHIENE, `EIN BEI VERBINDEN` mit der Spannung
+der Sitzung, oder einen roten Punkt `EIN`, solange der Port an liest, und
+ein Tippen schaltet den Port dann aus wie das AUS des Bildschirms
+SERVOMODUL. CONNECT wird abgelehnt, mit dem Namen des Ports und dem Grund
+im Band und rot in der Zeile PORT, solange:
+
+| Grund | Band |
+| --- | --- |
+| kein Seitentunnel zum Modul | `MODUL S3: KEIN SEITENTUNNEL ZUM SERVOMODUL` |
+| der IOmcu des Moduls nicht binnen 2500ms gelesen (das Modul nimmt Reads nur auf einer Verbindung, die ein Halten auf seiner Karte angenommen hat) | `MODUL S3: DER IOMCU DES MODULS IST NOCH NICHT GELESEN` |
+| der IOmcu des Moduls ist nicht Platine 4 | `MODUL S3: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT PLATINE 3` |
+| kein Programmierport des Moduls auf dem Pin des Ports | `MODUL S3: KEIN PROGRAMMIERPORT DES MODULS AUF DIESEM PIN` |
+| dieser Programmierport ist ein DShot-Gas | `MODUL S3: SEIN PROGRAMMIERPORT IST EIN DSHOT-GAS` |
+| der STOP des Panels gesetzt | `MODUL S3: STOP GESETZT` |
+| die Bank ARMED | `MODUL S3: DIE BANK IST ARMED, ERST DISARM` |
+| das Modul nicht SAFE (ARMED, beim Schärfen, seine ARM-Karte offen) | `MODUL S3: DAS SERVOMODUL IST NICHT SAFE` |
+| der andere Programmierer hält einen Modulport | `MODUL S3: DER ANDERE PROGRAMMIERER HÄLT EINEN MODULPORT` |
+| ein BEC speist den Port | `MODUL S3: EIN BEC SPEIST DIESEN PORT` |
+
+Eine Sitzung mit einer anderen Spannung als dem Sollwert der
+Modulschiene schaltet die anderen Ports des Moduls aus, bis sie endet.
+Ist ein anderer Port an, öffnet CONNECT zuerst die Seite `MODULPORTS
+GEHEN AUS`: `KST MIT 5.00V SCHALTET S1, S2, S4 AUS`, der Sollwert, mit
+dem die anderen Ports laufen (oder dass er nicht gelesen ist), ABBRECHEN und
+`2s HALTEN: VERBINDEN`. Ein Grund, der kommt, während die Seite offen ist,
+lehnt bei ihrem Halten ab. Die Regeln der Sitzung durch den Seitentunnel,
+ihre Fehler und ihre Stopps stehen in
+[Programmierer an den Ports des Moduls](Nodes-servo-de.md#programmierer-an-den-ports-des-moduls).
 
 ## Voraussetzungen
 

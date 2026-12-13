@@ -19,6 +19,7 @@
 #include "kst_limits.h"
 #include "kst_port.h"
 #include "kst_reg.h"
+#include "prog_node.h"
 #include "ui_card_text.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
@@ -495,6 +496,27 @@ void kpn_warn_hv(uint16_t mv)
     warn_text(KST_PROG_INFO, TR(SV_HV_5));
 }
 
+bool kpn_warn_node(void)
+{
+    uint16_t set = 0u;
+    char line[SPROG_LINE];
+    if (!prog_node_ask("KST", kst_prog_supply_mv(&k.prog), line,
+                       sizeof(line), &set)) {
+        return false;
+    }
+    warn_open(W_NODE, false, TR(PNP_ASK_TITLE), TR(PNP_HOLD_CONNECT),
+              TX_HOLD_HINT_CONNECT, false);
+    warn_text(KST_PROG_WARN, line);
+    if (set != 0u) {
+        snprintf(warn_line(KST_PROG_INFO), SPROG_LINE, TR(PNP_ASK_SET),
+                 (unsigned)(set / 1000u), (unsigned)(set % 1000u / 10u));
+    } else {
+        warn_text(KST_PROG_INFO, TR(PNP_ASK_UNSET));
+    }
+    warn_text(KST_PROG_INFO, TR(PNP_ASK_STAY));
+    return true;
+}
+
 /* The hold completed: what the page asked for.  The frame has closed the
  * page; its flash runs on. */
 void kpn_warn_apply(int what)
@@ -527,6 +549,16 @@ void kpn_warn_apply(int what)
             kpn_warn_release();
         } else {
             kpn_gated(true, NULL);
+        }
+        break;
+    case W_NODE:
+        /* The CONNECT the page asked about, if the port still takes it. */
+        if (kst_prog_state(&k.prog) == KST_PROG_PWM) {
+            if (prog_node_why() != NULL) {
+                ui_action_refused(prog_node_why());
+            } else {
+                (void)kst_prog_connect(&k.prog, kpn_port_no());
+            }
         }
         break;
     case W_HV:

@@ -92,7 +92,7 @@ enum { MORE_VERIFY = 0, MORE_DISCARD, MORE_RELEASE, MORE_VOLTAGE,
 /** @brief List value of a restore's source list that forgets the restore. */
 #define RESTORE_FORGET ((int)KST_PROG_FROM_COUNT)
 
-enum { W_SOFT = 0, W_RESTORE, W_RELEASE, W_LEAVE, W_CHECK, W_HV };
+enum { W_SOFT = 0, W_RESTORE, W_RELEASE, W_LEAVE, W_CHECK, W_HV, W_NODE };
 
 /* The keypad edits what an ENTER asks of the supply, not a row. */
 #define KP_VOLTAGE (-1)                 /**< keypad target: the supply voltage an ENTER asks for */
@@ -413,6 +413,14 @@ void kpn_warn_leave(void);
  * @param mv the voltage, mV
  */
 void kpn_warn_hv(uint16_t mv);
+
+/**
+ * @brief On a servo node port, the page that asks before a CONNECT at the
+ *        session's voltage switches the node's other ports off
+ *        (prog_node_ask()); its hold connects.
+ * @return true when the page opened: CONNECT waits for its hold
+ */
+bool kpn_warn_node(void);
 /**
  * @brief The page's hold completed: what page @p what asked for.
  * @param what the page, W_*
