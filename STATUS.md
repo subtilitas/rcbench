@@ -933,7 +933,9 @@ whose 2s hold starts the same update, also after a declined offer.
 `test_cu_carrier` runs the rule for the generic image on the rbmod carrier (`fw_carrier.h`) at each
 boundary (no signal, the INA3221 alone, the PD mini alone, both; each fact one step off; the logic
 analyser image; board 2 after the switch) and the rbmod offer on UPDATES: READY on the carried
-build, held by ARMED, the radio and an install, its band line and card reason, the 2s hold's START.
+build, held by ARMED, the radio and an install, its band line and card reason, the 2s hold's START,
+and a START held for the generic offer spent unused once the rbmod offer replaced it
+(`coproc_update_start_fits()`).
 `panel_cu_rbmod_offer()` in `firmware/panel/main/panel_cu_images.c`, which gathers the facts from
 the SENSE and SUPPLY pages, is not in the host suite.
 

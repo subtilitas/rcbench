@@ -256,6 +256,7 @@ static void start_from_updates(cu_driver_t *d, const cu_feed_t *f,
     s.blocks = 0u;
     ++d->starts_sent;
     ++out->starts;
+    out->start_gen = f->offer_gen;
     ui_router_goto(SCREEN_COPROC_UPDATE);
 }
 
@@ -271,6 +272,11 @@ cu_wait_t coproc_update_wait(const cu_feed_t *f, bool unsafe)
         return CU_WAIT_INSTALL;
     }
     return CU_WAIT_NONE;
+}
+
+bool coproc_update_start_fits(uint32_t start_gen, uint32_t offer_gen)
+{
+    return start_gen == offer_gen;
 }
 
 cu_step_t coproc_update_step_of(uint8_t phase)
@@ -370,6 +376,7 @@ void coproc_update_drive(cu_driver_t *d, const cu_feed_t *f, bool unsafe,
 {
     if (out != NULL) {
         out->starts = 0u;
+        out->start_gen = 0u;
         out->decline = false;
     }
     if (d == NULL || f == NULL || out == NULL) {

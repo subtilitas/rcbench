@@ -135,6 +135,11 @@ static cu_version_t s_cu_declined_for;
  */
 static atomic_uint s_cu_starts;
 /**
+ * @brief Render side -> control task: the offer_gen the newest START was
+ *        held for; stored before s_cu_starts grows.
+ */
+static atomic_uint s_cu_start_gen;
+/**
  * @brief The offer that was declined, its offer_gen; 0 for none.
  */
 static atomic_uint s_cu_declined_gen;
@@ -507,6 +512,13 @@ static void cu_rbmod_pass(void)
     }
     ESP_LOGW(TAG, "IOmcu runs the generic image on the rbmod carrier; "
                   "rcbench-iomcu-rbmod offered");
+    if (s_cu_rbmod_declined) {
+        /* Another image, declined or not: a START held before it is for
+         * the image gone (coproc_update_start_fits()). */
+        snap_lock();
+        ++s_snap.cu.offer_gen;
+        snap_unlock();
+    }
     cu_enter(s_cu_rbmod_declined ? CU_DECLINED : CU_OFFERED);
     cu_publish_check(CU_CHECK_RBMOD);
     cu_publish_offer(!s_cu_rbmod_declined);
@@ -580,6 +592,15 @@ bool cu_service(bool *link_up, bench_state_t *bench,
             return false;
         }
         s_cu_starts_taken = atomic_load(&s_cu_starts);
+        if (!coproc_update_start_fits(atomic_load(&s_cu_start_gen),
+                                      s_cu_offer_gen)) {
+            /* Held for an offer replaced since (the rbmod image's in place
+             * of the generic one): spent, and the offer standing now is
+             * made again for a hold of its own. */
+            ESP_LOGW(TAG, "IOmcu update START for a replaced offer: spent");
+            cu_publish_offer(s_cu_state == CU_OFFERED);
+            return false;
+        }
         /* Busy first, then the install's flag: see s_fw_installing. */
         atomic_store(&s_cu_busy, true);
         /* A radio held for the clock's NTP answer goes off now, so the
@@ -1390,6 +1411,7 @@ void cu_render_service(bool unsafe, bool link_up, const cu_snap_t *cs,
     cu_hand_t hand;
     coproc_update_drive(&driver, &feed, unsafe, &hand);
     if (hand.starts > 0u) {
+        atomic_store(&s_cu_start_gen, hand.start_gen);
         atomic_fetch_add(&s_cu_starts, hand.starts);
     }
     if (hand.decline) {

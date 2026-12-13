@@ -10,7 +10,9 @@
  * the screens: the rbmod check READY whatever the versions, held by
  * ARMED, the radio and an install as any offer; the band line naming
  * rcbench-iomcu-rbmod whatever the opening waits for, the card's reason,
- * the 2s hold's START; a generic offer without the carrier unchanged.  And
+ * the 2s hold's START; a generic offer without the carrier unchanged; a
+ * START held for the generic offer spent unused once the rbmod offer
+ * replaced it, and the rbmod image started only by a hold of its own.  And
  * the update's step and failure lines, moved from the panel.
  *
  * SPDX-License-Identifier: MIT
@@ -326,6 +328,71 @@ TEST_CASE(a_generic_board_without_the_carrier_gets_no_warning)
     CHECK(!card_has(ui_tr(TX_UPD_CU_RBMOD)));
 }
 
+/** @brief Hold UPDATES' current step control for @p s seconds. */
+static void step_hold(float s)
+{
+    ev(upd(), TOUCH_EVENT_DOWN, 1, UP_ACT_X, UP_ACT_Y, 0);
+    while (s > 0.0f) {
+        const float dt = s > UI_HOLD_MAX_CREDIT_S ? UI_HOLD_MAX_CREDIT_S : s;
+        upd()->tick(dt);
+        s -= dt;
+    }
+}
+
+/* The hold completes on the generic offer and the carrier's signals
+ * replace the offer before the control task takes the START: the START
+ * does not fit, nothing installs, the rbmod offer shows.  A hold of its
+ * own on the rbmod offer gives a START that fits. */
+TEST_CASE(a_start_held_for_the_generic_offer_never_installs_the_rbmod_image)
+{
+    drive_fresh();
+    g_feed.check = CU_CHECK_DIFFERENT;
+    g_feed.running = (cu_version_t){ 0, 18, 0, 0u };
+    g_feed.offered = true;
+    g_feed.offer_gen = 1u;
+    (void)frame(false);
+    CHECK_EQ(ui_router_current(), SCREEN_UPDATES);
+    CHECK(!upd_screen_coproc()->rbmod);
+
+    step_hold(UI_HOLD_S + 0.02f);
+    const cu_hand_t h = frame(false);
+    CHECK_EQ(h.starts, 1u);
+    CHECK_EQ(h.start_gen, 1u);
+    CHECK_EQ(ui_router_current(), SCREEN_COPROC_UPDATE);
+
+    /* The control task: the rbmod offer published (gen 2) before it takes
+     * the START, which then does not fit and is spent; the offer standing
+     * is made again (gen 3). */
+    offer_rbmod();
+    CHECK_EQ(g_feed.offer_gen, 2u);
+    CHECK(!coproc_update_start_fits(h.start_gen, g_feed.offer_gen));
+    g_feed.starts_taken = 1u;
+    ++g_feed.offer_gen;
+    (void)frame(false);
+    CHECK_EQ(ui_router_current(), SCREEN_UPDATES);
+    CHECK(upd_screen_coproc()->rbmod);
+    CHECK_EQ(upd_screen_coproc()->sec, CU_SEC_READY);
+    upd_wiz_t w;
+    upd_wiz_now(&w);
+    CHECK_EQ(w.current, (unsigned)UPD_WIZ_IOMCU);
+    CHECK(card_has(ui_tr(TX_UPD_CU_RBMOD)));
+    /* No hold under way: nothing more starts by itself. */
+    CHECK_EQ(frame(false).starts, 0u);
+
+    /* A fresh 2s hold on the rbmod offer: a START that fits. */
+    ev(upd(), TOUCH_EVENT_UP, 1, UP_ACT_X, UP_ACT_Y, 0);
+    step_hold(UI_HOLD_S + 0.02f);
+    const cu_hand_t h2 = frame(false);
+    CHECK_EQ(h2.starts, 1u);
+    CHECK_EQ(h2.start_gen, 3u);
+    CHECK(coproc_update_start_fits(h2.start_gen, g_feed.offer_gen));
+
+    /* The same generation fits; every other does, at the wrap too, not. */
+    CHECK(coproc_update_start_fits(0xFFFFFFFFu, 0xFFFFFFFFu));
+    CHECK(!coproc_update_start_fits(0xFFFFFFFFu, 0u));
+    CHECK(!coproc_update_start_fits(0u, 1u));
+}
+
 /* ------------------------------------------ the update's step and why */
 
 TEST_CASE(each_phase_has_its_step_and_each_result_its_reason)
@@ -383,6 +450,7 @@ int main(void)
     RUN(the_rbmod_offer_names_the_image_and_its_hold_starts_it);
     RUN(an_armed_bench_holds_the_rbmod_offer_back);
     RUN(a_generic_board_without_the_carrier_gets_no_warning);
+    RUN(a_start_held_for_the_generic_offer_never_installs_the_rbmod_image);
     RUN(each_phase_has_its_step_and_each_result_its_reason);
     return test_summary("cu_carrier");
 }

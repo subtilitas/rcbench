@@ -8965,8 +8965,11 @@ Bandzeile ist
 worauf das Öffnen auch wartet. Die Karte von Schritt 2 ergänzt
 `Generisches Image auf dem rbmod-Carrier. 2s Halten installiert rcbench-iomcu-rbmod.`
 in der Warnfarbe, auch bei gleicher Version auf beiden Seiten. Das Halten
-und seine Sperren sind die des Updates. Eine Ablehnung gilt bis zum
-Neustart des Panels, wie bei jedem Angebot.
+und seine Sperren sind die des Updates. Ein Halten, das auf dem Angebot
+des generischen Images endet, kurz bevor das rbmod-Angebot es ersetzt,
+startet nichts: Das rbmod-Image installiert nur ein Halten, das auf seinem
+eigenen Angebot endet. Eine Ablehnung gilt bis zum Neustart des Panels, wie
+bei jedem Angebot.
 
 ![Das rbmod-Image im Angebot](img/de/updates-rbmod.png)
 

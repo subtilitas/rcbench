@@ -175,9 +175,10 @@ static bool band_says(ui_text_id_t id)
 
 TEST_CASE(the_driver_takes_no_null)
 {
-    cu_hand_t h = { 5u, true };
+    cu_hand_t h = { .starts = 5u, .start_gen = 9u, .decline = true };
     coproc_update_drive(NULL, &g_feed, false, &h);
     CHECK_EQ(h.starts, 0u);
+    CHECK_EQ(h.start_gen, 0u);
     CHECK(!h.decline);
     coproc_update_drive(&g_drv, NULL, false, &h);
     coproc_update_drive(&g_drv, &g_feed, false, NULL);

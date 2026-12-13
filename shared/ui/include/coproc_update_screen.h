@@ -226,8 +226,23 @@ void coproc_update_why(uint8_t result, uint16_t error, char *buf, size_t n);
 /** What one frame hands to the update side. */
 typedef struct {
     unsigned starts;            /**< STARTs given by UPDATES' holds         */
+    uint32_t start_gen;         /**< with starts: the offer_gen the hold was
+                                     completed on (coproc_update_start_fits()) */
     bool     decline;           /**< the offer UPDATES showed was declined  */
 } cu_hand_t;
+
+/**
+ * @brief Whether a START may start the update: it was held for the offer
+ *        that stands now.  An offer replaced between the hold and the
+ *        control task's take (another image, as the rbmod image's offer
+ *        replaces the generic one) spends the START unused, and the new
+ *        offer needs a hold of its own.
+ *
+ * @param start_gen The offer_gen the hold was completed on (cu_hand_t).
+ * @param offer_gen The offer_gen of the offer published last.
+ * @return true when they are the same offer.
+ */
+bool coproc_update_start_fits(uint32_t start_gen, uint32_t offer_gen);
 
 /**
  * @brief Whether UPDATES' hold may start the update now, and if not why: the
