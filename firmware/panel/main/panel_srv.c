@@ -41,6 +41,7 @@
 #include "panel_snode.h"
 #include "srv_node.h"
 #include "srv_tun.h"
+#include "servo_node_runs.h"
 #include "srvn_screen.h"
 #include "touch_loss.h"
 #include "ui_text.h"
@@ -108,6 +109,7 @@ static atomic_bool   s_nt_watched; /**< a TEST run past PREP, published by
                                         leaves it standing */
 static unsigned      s_nt_seen;  /**< of them the alert named, control task's */
 static char          s_nt_alert[128]; /**< the alert's line, under s_mux */
+static uint32_t      s_nr_seen;    /**< servo_node_runs_errors() as last seen; frame task */
 
 /** @brief Where s_job stands. */
 enum { JOB_FREE = 0, JOB_POSTED, JOB_RUNNING, JOB_DONE };
@@ -404,10 +406,18 @@ void panel_srv_frame(bool armed)
     }
     /* TEST's errors, with the alert's line made here in the language
      * showing before the count moves. */
-    const uint32_t nt = srvn_screen_test_errors();
+    /* And the SERVO screen's LIMIT RUN and RUDDER AUTO on a node port
+     * (servo_node_runs.h), counted with TEST's. */
+    const uint32_t nr = servo_node_runs_errors();
+    const uint32_t nt = srvn_screen_test_errors() + nr;
     if (nt != atomic_load(&s_nt_errors)) {
         char line[sizeof(s_nt_alert)];
-        (void)srvn_screen_test_alert(line, sizeof(line));
+        if (nr != s_nr_seen) {
+            s_nr_seen = nr;
+            (void)servo_node_runs_alert(line, sizeof(line));
+        } else {
+            (void)srvn_screen_test_alert(line, sizeof(line));
+        }
         taskENTER_CRITICAL(&s_mux);
         memcpy(s_nt_alert, line, sizeof(s_nt_alert));
         taskEXIT_CRITICAL(&s_mux);

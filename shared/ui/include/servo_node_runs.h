@@ -1,0 +1,51 @@
+/**
+ * @file
+ * @brief LIMIT RUN and RUDDER AUTO on a servo node port, the panel's side:
+ *        the programmer sessions the page tunnel cut, the runs' own errors
+ *        and the alert band's line for them (servo_node_runs.c,
+ *        servo_node_run.h).  The frame task's.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Frame task, every frame: the programmer sessions through the page
+ *        tunnel cut, counted (panel_rio_errors()).  A count that moves
+ *        under a run on a node port ends it.
+ * @param n The count.
+ */
+void servo_node_runs_sessions(uint32_t n);
+
+/**
+ * @brief The runs' ends that are errors of their own, counted: a second
+ *        late window gap within 10s, the panel's stall judgment.  The panel
+ *        acts on each new count as on an error (every output off, STOP).
+ * @return The count.
+ */
+uint32_t servo_node_runs_errors(void);
+
+/**
+ * @brief The alert band's line for the last such error.
+ * @param buf Receives it.  @param n Its size.
+ * @return buf.
+ */
+const char *servo_node_runs_alert(char *buf, size_t n);
+
+/**
+ * @brief Whether a run on a node port goes (its guard runs).
+ * @return true then.
+ */
+bool servo_node_runs_running(void);
+
+#ifdef __cplusplus
+}
+#endif

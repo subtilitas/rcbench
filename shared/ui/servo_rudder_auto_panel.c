@@ -217,6 +217,7 @@ static void ra_cfg(servo_rauto_cfg_t *c)
     run_info_servo(c->info, sizeof(c->info), c->type, c->meter, c->source,
                    c->servo_id);
     c->text = ui_servo_table();
+    nr_times(&c->bench_ms, &c->win_stale_ms);
 }
 
 /* ----------------------------------------------------------- the run */
@@ -237,11 +238,7 @@ static bool ra_apply(const servo_rauto_do_t *d)
         ++s.ctrl_rev;
     }
     if (d->off) {
-        if (lim_fixed_supply()) {
-            prog5v_box_ask_off(PROG5V_BY_SERVO);
-        } else {
-            supply_screen_ask_off();
-        }
+        svs_run_off();      /* PROG 5V, a node port's rail, or the PD mini */
     }
     if (d->release) {
         release();
@@ -450,6 +447,7 @@ static void ra_ended(void)
     s.ra.seen = false;
     ra_widen();
     s.ra.off_due = s.ra.run.verdict == SERVO_RAUTO_FAIL;
+    nr_done(s.ra.run.verdict != SERVO_RAUTO_PASS);
     /* A run ended with its first write on its way: no answer handed the
      * file over, and the session's own backup, saved before that write,
      * holds the servo as the run found it. */
@@ -492,7 +490,7 @@ void rauto_end_now(servo_test_abort_t why)
 
 void rauto_meter_follow(servo_source_id_t id, uint32_t changes)
 {
-    if (!servo_rauto_running(&s.ra.run)
+    if (!servo_rauto_running(&s.ra.run) || nr_on()
         || (id == SERVO_SOURCE_INA3221 && changes == s.ra.changes)) {
         return;
     }
@@ -519,7 +517,7 @@ void rauto_angle(const servo_test_enc_t *e)
 void rauto_supply(const servo_test_reading_t *r)
 {
     if (r == NULL || !servo_rauto_running(&s.ra.run)
-        || servo_rauto_programming(&s.ra.run) || lim_fixed_supply()) {
+        || servo_rauto_programming(&s.ra.run) || lim_no_pd()) {
         return;
     }
     if (!s.ra.sup_watch) {
@@ -600,8 +598,11 @@ static bool ra_start(void)
     }
     s.ra.changes   = s.changes;
     s.ra.sup_watch = false;
+    if (!nr_begin()) {      /* a node port without its stream */
+        servo_rauto_abort(&s.ra.run, SERVO_TEST_AB_SNODE_LOST, test_now());
+    }
     lim_seam_begin(c.family);
-    if (!lim_fixed_supply()) {
+    if (!lim_no_pd()) {
         servo_test_reading_t r;
         memset(&r, 0, sizeof(r));
         if (s.have_sup) {

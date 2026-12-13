@@ -12430,6 +12430,13 @@ UI_TEXT(SND_ROW_OUT, 20,
 UI_TEXT(SND_ROW_OUT_NONE, 20,
     "%s --us",
     "%s --us")
+/* LIMIT RUN and RUDDER AUTO on a servo node port (servo_node_runs.c). */
+UI_TEXT(SNR_RAIL_5V, 94,
+    "%s: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB",
+    "%s: MODULSCHIENE AUF 5.00V STELLEN, POWER-TAB VON SERVOMODUL")
+UI_TEXT(SNR_ALERT, 94,
+    "SERVO NODE RUN ENDED: %s. SAFE, ALL OUTPUTS OFF",
+    "SERVOMODUL-LAUF BEENDET: %s. SAFE, ALLE AUSGÄNGE AUS")
 /* The servo programmers on a servo node port (prog_node.c): why CONNECT
  * is refused, each with the port's compact name, and the ask before a
  * session at another voltage switches the node's other ports off. */

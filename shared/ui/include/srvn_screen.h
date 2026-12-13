@@ -267,6 +267,31 @@ uint16_t srvn_screen_mv(void);
 bool srvn_screen_take_cmd(uint16_t *out);
 
 /**
+ * @brief Another screen's request to the node, into this screen's queue
+ *        as one of its own: an OFF is never dropped and drops the ONs
+ *        queued before it.  The SERVO screen's LIMIT RUN and RUDDER AUTO
+ *        on a node port (servo_node_runs.c).
+ * @param kind The request.  @param on Its on.  @param a Its a.
+ * @param b Its b.
+ */
+void srvn_screen_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b);
+
+/**
+ * @brief SERVO > TEST on node port S@p k: TEST's run (srvn_test.h) on that
+ *        port alone, with SERVO > TEST's steps and limits and @p hv as HV
+ *        SERVO.  With @p start the run starts (SERVO > TEST's 2s hold is
+ *        its START) and shows on the TEST tab; the caller opens SERVO NODE.
+ * @param k     1 to 9.
+ * @param hv    HV SERVO: the 7.4V and 8.4V steps run.
+ * @param start Start it; false only judges.
+ * @param buf   Receives a refusal's line.  @param n Its size.
+ * @return The refusal's line, or NULL when the run takes it (and, with
+ *         @p start, started); NULL for @p k out of range.
+ */
+const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
+                                  size_t n);
+
+/**
  * @brief TEST's next line for the card (srvn_test.h's snt_peek()).
  * @param text Receives the line.
  * @return SNT_OUT_*.

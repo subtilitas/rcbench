@@ -1,0 +1,305 @@
+/**
+ * @file servo_node_runs.c
+ * @brief LIMIT RUN and RUDDER AUTO with a servo node port as the SERVO
+ *        screen's target, and TEST's hand-over to SERVO NODE > TEST.
+ *
+ * LIMIT RUN and RUDDER AUTO run their own steps (servo_limrun.h,
+ * servo_rudder_auto.h) on `NODE S<k>`: the port's windows from the node's
+ * channel stream are their meter, the node's stall rule and every end are
+ * servo_node_run.h's, their commands go to the node through the screen's
+ * node session (servo_node_link.h) and their programmer sessions through
+ * the page tunnel (rio_prog.h, the KST and HITEC models route there while
+ * the target is a node port).  What a node port changes:
+ *
+ * - no PD mini, no PROG 5V and no PORT PWM: the node's rail feeds the
+ *   port, and the port's switch cycles the servo for a session;
+ * - the rail must read 5.00V (SNR_RAIL_MV, within SNR_RAIL_TOL_MV) and the
+ *   port must be on before START, both from SERVO NODE's POWER tab: the
+ *   programmer's sessions run at 5.00V, and the run switches neither;
+ * - each switch of the bench to ARMED, the run's first and the one after
+ *   each programmer session, opens the node's card: the node takes it
+ *   after a 2s hold on its own screen (decision 1), so each switch waits
+ *   up to SNR_BENCH_MS (12000ms);
+ * - the meter's silence is the node stream's 300ms (SNR_STALE_MS).
+ *
+ * The OFF a run asks at its end switches the port and the rail off, with
+ * SAFE (servo_node_run.h).  State: the run's guard, the frame task's.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include <stdio.h>
+#include <string.h>
+
+#include "port_ref.h"
+#include "prog_node.h"
+#include "servo_node_drive.h"
+#include "servo_node_run.h"
+#include "servo_node_runs.h"
+#include "servo_node_target.h"
+#include "srvn_model.h"
+#include "srvn_screen.h"
+#include "ui_text.h"
+
+/* Last: its layout macros have short names (W, H, PAD), which no header
+ * included after it may meet. */
+#include "servo_screen_int.h"
+
+/** @brief The guard, its io set once, and what the panel tells it. */
+static struct {
+    snr_t    run;        /**< the guard */
+    bool     ready;      /**< its io set */
+    uint32_t sessions;   /**< programmer sessions the tunnel cut, counted */
+    char     port[128];  /**< nr_port_why()'s line */
+    char     meter[128]; /**< nr_meter_why()'s line */
+    char     rail[128];  /**< nr_rail_why()'s line */
+    const char *prog;    /**< nr_prog_why()'s last line */
+} nr;
+
+/** @brief The guard's requests into SERVO NODE's queue. */
+static void io_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
+                   uint16_t b)
+{
+    (void)ctx;
+    srvn_screen_ask(kind, on, a, b);
+}
+
+/** @brief The guard, its io set once. @return It. */
+static snr_t *guard(void)
+{
+    if (!nr.ready) {
+        const snr_io_t io = { io_ask, NULL };
+        snr_init(&nr.run, &io);
+        nr.ready = true;
+    }
+    return &nr.run;
+}
+
+void servo_node_runs_sessions(uint32_t n)
+{
+    nr.sessions = n;
+}
+
+uint32_t servo_node_runs_errors(void)
+{
+    return nr.run.errors;
+}
+
+const char *servo_node_runs_alert(char *buf, size_t n)
+{
+    if (buf != NULL && n != 0u) {
+        const servo_test_abort_t why = snr_abort_of((snr_end_t)nr.run.err_end);
+        snprintf(buf, n, TR(SNR_ALERT), ui_servo_str(servo_test_abort_str(why)));
+    }
+    return buf;
+}
+
+bool servo_node_runs_running(void)
+{
+    return snr_running(&nr.run);
+}
+
+bool nr_on(void)
+{
+    return servo_node_target() != 0u;
+}
+
+bool lim_no_pd(void)
+{
+    return nr_on() || lim_fixed_supply();
+}
+
+void svs_run_off(void)
+{
+    const unsigned k = servo_node_target();
+    if (k != 0u) {
+        /* The node: SAFE, the port and the rail off (an OFF goes before
+         * every other write of the node's controller). */
+        srvn_screen_ask(SRVN_REQ_SAFE, 0u, 0u, 0u);
+        srvn_screen_ask(SRVN_REQ_PORT, 0u, (uint16_t)(1u << (k - 1u)), 0u);
+        srvn_screen_ask(SRVN_REQ_RAIL, 0u, 0u, 0u);
+    } else if (lim_fixed_supply()) {
+        prog5v_box_ask_off(PROG5V_BY_SERVO);
+    } else {
+        supply_screen_ask_off();
+    }
+}
+
+void nr_times(uint32_t *bench_ms, uint32_t *stale_ms)
+{
+    const bool on = nr_on();
+    *bench_ms = on ? SNR_BENCH_MS : 0u;
+    *stale_ms = on ? SNR_STALE_MS : 0u;
+}
+
+/**
+ * @brief What the guard watches now: the view, the sessions cut, and
+ *        whether the run's steps expect the node ARMED.
+ * @return It.
+ */
+static snr_in_t in_now(void)
+{
+    bool expect = false;
+    if (servo_limrun_running(&s.lim)) {
+        expect = !servo_limrun_switching(&s.lim)
+                 && !servo_limrun_programming(&s.lim);
+    } else if (servo_rauto_running(&s.ra.run)) {
+        expect = !servo_rauto_switching(&s.ra.run)
+                 && !servo_rauto_programming(&s.ra.run);
+    }
+    const snr_in_t in = { srvn_screen_view(), nr.sessions, expect };
+    return in;
+}
+
+bool nr_begin(void)
+{
+    const unsigned k = servo_node_target();
+    if (k == 0u) {
+        return true;
+    }
+    const snr_in_t in = in_now();
+    return snr_start(guard(), k, (uint16_t)SERVO_LIMRUN_STALL_MA,
+                     SERVO_LIMRUN_STALL_MS, &in, test_now());
+}
+
+void nr_frame(void)
+{
+    snr_t *g = guard();
+    const bool lim = servo_limrun_running(&s.lim);
+    const bool ra = servo_rauto_running(&s.ra.run);
+    const bool was = snr_running(g);
+    const snr_in_t in = in_now();
+    servo_test_win_t w[SRV_WIN_RING];
+    const size_t n = snr_windows(g, &in, test_now(), w, SRV_WIN_RING);
+    for (size_t i = 0; i < n; ++i) {
+        if (lim) {
+            servo_limrun_window(&s.lim, &w[i]);
+        } else if (ra) {
+            servo_rauto_window(&s.ra.run, &w[i]);
+        }
+    }
+    if (n != 0u) {
+        test_tell();
+    }
+    (void)snr_watch(g, &in, test_now());
+    /* An end of the guard's, in its windows or its watch, ends the run
+     * with its reason; the guard asked every output off already. */
+    if (!was || snr_running(g) || (!lim && !ra)) {
+        return;
+    }
+    const servo_test_abort_t why = snr_abort_of((snr_end_t)g->end);
+    if (lim) {
+        lim_end_now(why);
+    } else {
+        rauto_end_now(why);
+    }
+}
+
+void nr_done(bool all_off)
+{
+    snr_stop(guard(), all_off ? SNR_END_USER : SNR_END_DONE);
+}
+
+const char *nr_port_why(void)
+{
+    const unsigned k = servo_node_target();
+    const snd_why_t why = servo_node_drive_check(k);
+    if (why != SND_NOT_READ && why != SND_NO_SLOT && why != SND_THROTTLE
+        && why != SND_SOURCE) {
+        return NULL;
+    }
+    return servo_node_drive_refusal(k, nr.port, sizeof(nr.port));
+}
+
+const char *nr_meter_why(void)
+{
+    const unsigned k = servo_node_target();
+    if (servo_node_drive_check(k) != SND_NO_STREAM) {
+        return NULL;
+    }
+    return servo_node_drive_refusal(k, nr.meter, sizeof(nr.meter));
+}
+
+const char *nr_rail_why(void)
+{
+    const unsigned k = servo_node_target();
+    const snd_why_t why = servo_node_drive_check(k);
+    if (why == SND_RAIL_OFF || why == SND_PORT_OFF) {
+        return servo_node_drive_refusal(k, nr.rail, sizeof(nr.rail));
+    }
+    if (why != SND_OK) {
+        return NULL;
+    }
+    const uint16_t mv = srvn_screen_view()->f.rail_mv;
+    const uint16_t d = mv > SNR_RAIL_MV ? (uint16_t)(mv - SNR_RAIL_MV)
+                                        : (uint16_t)(SNR_RAIL_MV - mv);
+    if (d <= SNR_RAIL_TOL_MV) {
+        return NULL;
+    }
+    port_ref_t r;
+    char name[16] = "";
+    if (port_ref_node(k, &r)) {
+        (void)port_ref_compact(&r, name, sizeof(name));
+    }
+    snprintf(nr.rail, sizeof(nr.rail), TR(SNR_RAIL_5V), name);
+    return nr.rail;
+}
+
+nr_row_t nr_row(const char *why)
+{
+    if (why == NULL || !nr_on()) {
+        return NR_ROW_NONE;
+    }
+    if (why == nr.port) {
+        return NR_ROW_PORT;
+    }
+    if (why == nr.meter) {
+        return NR_ROW_METER;
+    }
+    if (why == nr.rail) {
+        return NR_ROW_RAIL;
+    }
+    return why == nr.prog ? NR_ROW_PROG : NR_ROW_NONE;
+}
+
+const char *nr_prog_why(void)
+{
+    const char *why = prog_node_why();
+    if (why == NULL && lim_family_now() == SERVO_LIMRUN_FAM_HITEC_C) {
+        why = prog_node_classic_why();
+    }
+    if (why != NULL) {
+        nr.prog = why;
+    }
+    return why;
+}
+
+bool nr_value(nr_row_t row, char *b, size_t n)
+{
+    const unsigned k = servo_node_target();
+    if (k == 0u) {
+        return false;
+    }
+    port_ref_t r;
+    char name[16] = "";
+    if (port_ref_node(k, &r)) {
+        (void)port_ref_compact(&r, name, sizeof(name));
+    }
+    const srv_view_t *v = srvn_screen_view();
+    switch (row) {
+    case NR_ROW_METER:
+        snprintf(b, n, "%s", name);
+        return true;
+    case NR_ROW_RAIL:
+        if (v->f.rail_mv != 0u) {
+            snprintf(b, n, "%u.%02uV", (unsigned)(v->f.rail_mv / 1000u),
+                     (unsigned)(v->f.rail_mv % 1000u / 10u));
+        } else {
+            snprintf(b, n, "--");
+        }
+        return true;
+    default:
+        snprintf(b, n, "--");
+        return true;
+    }
+}

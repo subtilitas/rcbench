@@ -1341,6 +1341,61 @@ void lim_begin(void);
 void lim_tick(void);
 /** @brief Follows the LEAVE of an ended run, whichever screen is up. */
 void lim_leave_follow(void);
+
+/* --- LIMIT RUN and RUDDER AUTO on a servo node port (servo_node_runs.c) */
+
+/** @brief The rows a node port's gate texts belong to. */
+typedef enum {
+    NR_ROW_NONE = 0, /**< not a node text */
+    NR_ROW_PORT,     /**< the port's slot, role, source, the reading */
+    NR_ROW_METER,    /**< the node's channel stream */
+    NR_ROW_RAIL,     /**< the node's rail and the port's switch */
+    NR_ROW_PROG,     /**< the programmer on the node port */
+} nr_row_t;
+/** @brief SERVO's target is a servo node port.  @return true then */
+bool nr_on(void);
+/** @brief No PD mini feeds the run: a node port, or the carrier's port.
+ *  @return true then */
+bool lim_no_pd(void);
+/** @brief A run's OFF: on a node port SAFE, the port and the rail off; on
+ *         the carrier's port its PROG 5V; else the PD mini's output. */
+void svs_run_off(void);
+/**
+ * @brief A run's bench switch time and meter silence on the target: a
+ *        node port's SNR_BENCH_MS and SNR_STALE_MS, else 0 (the run's own).
+ * @param bench_ms Receives the first.  @param stale_ms The second.
+ */
+void nr_times(uint32_t *bench_ms, uint32_t *stale_ms);
+/** @brief A run started on a node port: its guard starts (the node's stall
+ *         rule asked).  @return false when it refused: the run ends */
+bool nr_begin(void);
+/** @brief Every frame: the node's windows to the run, the guard's watch,
+ *         and the run ended on the guard's end. */
+void nr_frame(void);
+/** @brief The run ended: the guard ends with it.
+ *  @param all_off It ended on an error or a FAIL: every output off. */
+void nr_done(bool all_off);
+/** @brief A node port's slot, role, source or reading not ready.
+ *  @return the line; NULL when ready, or on a local target */
+const char *nr_port_why(void);
+/** @brief The node's channel stream not running.  @return the line, NULL */
+const char *nr_meter_why(void);
+/** @brief The node's rail off, the port off, or the rail not at 5.00V.
+ *  @return the line, NULL */
+const char *nr_rail_why(void);
+/** @brief The row a gate text belongs to.  @param why the text
+ *  @return its row; NR_ROW_NONE for any other text */
+nr_row_t nr_row(const char *why);
+/** @brief Why the programmer takes no session on the node port.
+ *  @return the line, NULL */
+const char *nr_prog_why(void);
+/**
+ * @brief A met row's value on a node port: METER the port's name, RAIL
+ *        the rail's reading.
+ * @param row The row.  @param b Receives it.  @param n Its size.
+ * @return false on a local target.
+ */
+bool nr_value(nr_row_t row, char *b, size_t n);
 /**
  * @brief Ends the run when the meter it reads changed under it.
  *
@@ -1905,9 +1960,11 @@ static inline bool test_needs_hv(void)
  */
 static inline bool lim_reads(void)
 {
-    return s.drive_target != 0u
+    /* A node port is a programming port of the node's IOmcu. */
+    return nr_on()
+        || (s.drive_target != 0u
         && s.drive_target != SERVO_SCREEN_TARGET_UNKNOWN
-        && s.drive_target != SERVO_SCREEN_TARGET_NO_LINK;
+        && s.drive_target != SERVO_SCREEN_TARGET_NO_LINK);
 }
 
 /**

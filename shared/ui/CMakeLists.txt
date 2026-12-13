@@ -38,6 +38,7 @@ set(SRCS
     servo_node_link.c
     servo_node_ready.c
     servo_node_run.c
+    servo_node_runs.c
     ui_board.c
     ui_router.c
     ui_router_alert.c
