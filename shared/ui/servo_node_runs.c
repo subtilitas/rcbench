@@ -175,8 +175,14 @@ bool nr_begin(void)
         return true;
     }
     const snr_in_t in = in_now();
-    return snr_start(guard(), k, (uint16_t)SERVO_LIMRUN_STALL_MA,
-                     SERVO_LIMRUN_STALL_MS, &in, test_now());
+    snd_chan_t c;
+    if (servo_node_drive_chan(k, &c) != SND_OK
+        || !snr_start(guard(), k, (uint16_t)SERVO_LIMRUN_STALL_MA,
+                      SERVO_LIMRUN_STALL_MS, &in, test_now())) {
+        return false;
+    }
+    servo_node_drive_hold(k, &c);       /* the channel START validated */
+    return true;
 }
 
 void nr_frame(void)
@@ -186,6 +192,9 @@ void nr_frame(void)
     const bool ra = servo_rauto_running(&s.ra.run);
     const bool was = snr_running(g);
     const snr_in_t in = in_now();
+    if (!was) {
+        servo_node_drive_hold(0u, NULL);
+    }
     servo_test_win_t w[SRV_WIN_RING];
     const size_t n = snr_windows(g, &in, test_now(), w, SRV_WIN_RING);
     for (size_t i = 0; i < n; ++i) {
@@ -215,6 +224,7 @@ void nr_frame(void)
 void nr_done(bool all_off)
 {
     snr_stop(guard(), all_off ? SNR_END_USER : SNR_END_DONE);
+    servo_node_drive_hold(0u, NULL);
 }
 
 /**

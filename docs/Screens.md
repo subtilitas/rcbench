@@ -9734,6 +9734,7 @@ A tap writes nothing, and the line under the protocol says why, while:
 | --- | --- |
 | the node is ARMED, or its ARM card waits | `SERVO NODE ARMED: SWITCH IT TO SAFE TO BIND` |
 | a programmer session holds the node's tunnel | `A PROGRAMMER SESSION HOLDS THE SERVO NODE` |
+| a LIMIT RUN or RUDDER AUTO holds a node port's channel, from its start to its end | `A SERVO RUN HOLDS THE NODE PORT'S CHANNEL` |
 | a write is on its way | `WAIT: THE LAST WRITE IS ON ITS WAY` |
 | another protocol holds the output | `S3 IS DSHOT300'S: PICK DSHOT300 TO UNTICK IT` |
 | the panel's `rio` task took no write | `NOT SENT: THE PANEL TOOK NO WRITE` |

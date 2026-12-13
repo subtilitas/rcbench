@@ -3357,7 +3357,11 @@ to PULSE MAX, for RUDDER AUTO also its margin's range from a 1500.0us
 NEUTRAL (950 to 2050us at 10%), for a Hitec D series LIMIT RUN 850 to
 2150us. A narrower channel refuses START on PORT with both ranges:
 `NODE S3: CHANNEL 1000-2000us, THE RUN NEEDS 950-2050us: SET CHAN_CFG ON
-OUTPUTS`. The run does not change the channel's range.
+OUTPUTS`. The run does not change the channel's range. From its start to
+its end the run holds the channel as START found it: its ARMs after each
+programmer session and its range check use it, also when the session
+lets the page tunnel's snapshot of the node expire (2500ms), and OUTPUTS
+writes no node binding meanwhile.
 
 An ARM + START sequence that fails before the run starts (its ARM not
 taken within 12000ms, a row refused under it) sends the node SAFE, the

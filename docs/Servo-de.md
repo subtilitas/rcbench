@@ -3579,7 +3579,11 @@ einen NEUTRAL von 1500.0us (950 bis 2050us bei 10%), für einen LIMIT RUN
 der Hitec-D-Serie 850 bis 2150us. Ein engerer Kanal lehnt START auf PORT
 mit beiden Bereichen ab: `MODUL S3: KANAL 1000-2000us, DER LAUF BRAUCHT
 950-2050us: CHAN_CFG IN OUTPUTS`. Der Lauf ändert den Bereich des Kanals
-nicht.
+nicht. Vom Start bis zum Ende hält der Lauf den Kanal, wie START ihn
+fand: seine ARMs nach jeder Sitzung des Programmierers und seine
+Bereichsprüfung nehmen ihn, auch wenn die Sitzung das Abbild des Moduls
+im Seitentunnel veralten lässt (2500ms), und OUTPUTS schreibt solange
+keine Bindung des Moduls.
 
 Ein Ablauf ARM + START, der vor dem Lauf scheitert (sein ARM nicht in
 12000ms angenommen, eine Zeile darunter abgelehnt), sendet dem Modul SAFE,

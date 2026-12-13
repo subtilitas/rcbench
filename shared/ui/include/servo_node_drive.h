@@ -95,6 +95,23 @@ void servo_node_drive_set_snap(const rio_snap_t *snap, uint32_t now_ms);
 snd_why_t servo_node_drive_chan(unsigned k, snd_chan_t *out);
 
 /**
+ * @brief A LIMIT RUN or RUDDER AUTO holds node port @p k: its channel as
+ *        START validated it stands for servo_node_drive_chan() until the
+ *        run ends, also while a programmer session lets the snapshot
+ *        expire (RIO_SNAP_STALE_MS, 2500ms).  OUTPUTS writes no node
+ *        binding meanwhile (outputs_node.c), so the channel cannot change.
+ * @param k The port, 1 to 9; 0 or a NULL @p c releases it.
+ * @param c The channel.
+ */
+void servo_node_drive_hold(unsigned k, const snd_chan_t *c);
+
+/**
+ * @brief The port a run holds.
+ * @return 1 to 9; 0 none.
+ */
+unsigned servo_node_drive_held(void);
+
+/**
  * @brief Whether node port @p k takes the screen's commands now: the first
  *        check that fails (see the file's head).
  * @param k 1 to 9; another value is SND_NO_SLOT.

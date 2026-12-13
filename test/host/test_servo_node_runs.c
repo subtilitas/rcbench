@@ -63,9 +63,13 @@ void nr_run_lines(char *out, size_t on, char *mbuf, size_t mn,
 bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
 const char *nr_range_why(void);
 bool nr_cmd_ok(uint16_t us);
+void lim_end_now(servo_test_abort_t why);
 const snt_t *sn_test_state(uint16_t *chans, uint8_t *move, uint16_t *sag_mv,
                            bool *hv, uint8_t *list, int *steps_of);
 const char *lim_seam_supply_why(void);
+
+/** @brief No snapshot read: a programmer session holds the tunnel. */
+static bool snap_frozen;
 
 /** @brief Readings of the angle source come with each packet. */
 static bool angle_feed;
@@ -199,7 +203,9 @@ static void packet_at(uint32_t t, int16_t ma)
     srvn_push(&v, &w, t);
     v.win_age_ms = 0u;
     push();
-    snap.at_ms = t - 100u;      /* the tunnel reads it again */
+    if (!snap_frozen) {
+        snap.at_ms = t - 100u;  /* the tunnel reads it again */
+    }
     servo_node_drive_set_snap(&snap, t);
     servo_screen_clock(t);
     if (angle_feed) {
@@ -835,6 +841,42 @@ TEST_CASE(a_failed_node_sequence_switches_the_node_off_not_the_local_supplies)
     }
 }
 
+/* A programmer session of 3000ms lets the tunnel's snapshot expire
+ * (RIO_SNAP_STALE_MS, 2500ms): the run's channel as START validated it
+ * stands for the run's ARMs and its range check, the run reads on, and
+ * the hold ends with the run. */
+TEST_CASE(the_runs_channel_stands_through_an_expired_snapshot)
+{
+    if (!limit_run_started()) {
+        T_FAIL("the limit run did not start: %s", lim_hold_blocked(NULL));
+        return;
+    }
+    CHECK_EQ(servo_node_drive_held(), 3u);
+    const uint32_t from = now;
+    snap_frozen = true;             /* no snapshot read in the session */
+    for (int i = 0; i < 60; ++i) {
+        packet_at(now + 50u, 60);
+    }
+    CHECK(now - from >= 3000u);
+    CHECK(servo_screen_limit_running());
+    snd_chan_t c;
+    CHECK_EQ(servo_node_drive_chan(3u, &c), SND_OK);
+    CHECK_EQ(c.min_us, 950u);
+    CHECK_EQ(c.max_us, 2050u);
+    CHECK(nr_cmd_ok(2050u));
+    /* Another port is not held: the expired snapshot reads nothing. */
+    CHECK_EQ(servo_node_drive_chan(4u, &c), SND_NOT_READ);
+    /* The run's end releases it. */
+    lim_end_now(SERVO_TEST_AB_OPERATOR);
+    for (int i = 0; i < 4; ++i) {
+        packet_at(now + 50u, 60);
+    }
+    CHECK(!servo_screen_limit_running());
+    CHECK_EQ(servo_node_drive_held(), 0u);
+    CHECK_EQ(servo_node_drive_chan(3u, &c), SND_NOT_READ);
+    snap_frozen = false;
+}
+
 TEST_CASE(the_run_off_on_a_node_port_is_safe_port_and_rail)
 {
     screen_on(SERVO_FN_LIMRUN, 5000u);
@@ -857,6 +899,7 @@ int main(void)
     RUN(the_channels_range_must_hold_the_runs_pulses);
     RUN(a_command_past_the_channels_range_ends_the_run);
     RUN(a_failed_node_sequence_switches_the_node_off_not_the_local_supplies);
+    RUN(the_runs_channel_stands_through_an_expired_snapshot);
     RUN(the_run_off_on_a_node_port_is_safe_port_and_rail);
     RUN(the_run_lines_name_each_node_port_its_channel_and_shunt);
     return test_summary("servo_node_runs");
