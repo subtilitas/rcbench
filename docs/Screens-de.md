@@ -8968,7 +8968,8 @@ in der Warnfarbe, auch bei gleicher Version auf beiden Seiten. Das Halten
 und seine Sperren sind die des Updates. Ein Halten, das auf dem Angebot
 des generischen Images endet, kurz bevor das rbmod-Angebot es ersetzt,
 startet nichts: Das rbmod-Image installiert nur ein Halten, das auf seinem
-eigenen Angebot endet. Eine Ablehnung gilt bis zum Neustart des Panels, wie
+eigenen Angebot beginnt und endet. Ein Wechsel des Angebots beendet jedes
+laufende IOmcu-Halten ohne Wirkung, in Schritt 2 und auf SINGLE UPDATES. Eine Ablehnung gilt bis zum Neustart des Panels, wie
 bei jedem Angebot.
 
 ![Das rbmod-Image im Angebot](img/de/updates-rbmod.png)

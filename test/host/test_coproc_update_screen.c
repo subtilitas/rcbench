@@ -191,7 +191,7 @@ TEST_CASE(a_start_from_updates_runs_the_progress_and_returns_to_updates)
     drive_fresh();
     offer();
     CHECK_EQ(ui_router_current(), SCREEN_UPDATES);
-    upd_single_fire_coproc();
+    upd_single_fire_coproc(upd_screen_coproc()->offer_gen);
     cu_hand_t h = frame();
     CHECK_EQ(h.starts, 1u);
     CHECK(!h.decline);
@@ -222,7 +222,7 @@ TEST_CASE(a_start_from_updates_runs_the_progress_and_returns_to_updates)
     g_feed.offered = true;
     g_feed.offer_gen = 7u;
     g_drv.shown_gen = 7u;
-    upd_single_fire_coproc();
+    upd_single_fire_coproc(upd_screen_coproc()->offer_gen);
     h = frame();
     CHECK_EQ(h.starts, 0u);
     CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);

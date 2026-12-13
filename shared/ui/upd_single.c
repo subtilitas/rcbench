@@ -21,6 +21,8 @@
 #include "upd_dev.h"
 #include "upd_screen.h"
 #include "upd_screen_int.h"
+#include "upd_wiz_view.h"
+#include "upd_wizard.h"
 
 _Static_assert(BH >= UI_TAP_MIN, "the page's buttons are a finger tall");
 _Static_assert(RY + BH + 16 <= CU_HEAD_Y,
@@ -45,6 +47,8 @@ typedef struct {
     bool          shown;      /**< the page covers UPDATES */
     upd_cu_view_t cu;         /**< the IOmcu section */
     bool          cu_req;     /**< the IOmcu hold completed, not yet taken */
+    uint32_t      cu_req_gen; /**< the offer cu_req's press began on */
+    uint32_t      cu_press_gen; /**< the offer the IOmcu hold's press began on */
     int           hit;        /**< the control the press began on */
     uint8_t       press_id;   /**< the press's contact */
     bool          have_press; /**< a press is on the IOmcu hold or BACK */
@@ -75,9 +79,24 @@ void upd_screen_set_coproc(const upd_cu_view_t *v)
     if (v == NULL || memcmp(v, &sp.cu, sizeof(sp.cu)) == 0) {
         return;
     }
+    const bool other_offer = v->offer_gen != sp.cu.offer_gen;
     sp.cu = *v;
+    if (other_offer) {
+        upd_single_offer_changed();
+    }
     drop_hold_if_gone();
     upd_screen_invalidate();
+}
+
+void upd_single_offer_changed(void)
+{
+    if (sp.have_press && sp.hit == SP_COPROC) {
+        (void)ui_hold_left(&sp.cu_hold);
+        sp.hit = SP_NONE;
+        sp.have_press = false;
+    }
+    upd_wiz_drop_step(UPD_WIZ_IOMCU);
+    sp.cu_req = false;
 }
 
 const upd_cu_view_t *upd_screen_coproc(void) { return &sp.cu; }
@@ -89,7 +108,15 @@ bool upd_screen_take_coproc(void)
     return was;
 }
 
-void upd_single_fire_coproc(void) { sp.cu_req = true; }
+uint32_t upd_screen_coproc_gen(void) { return sp.cu_req_gen; }
+
+void upd_single_fire_coproc(uint32_t gen)
+{
+    if (gen == sp.cu.offer_gen) {
+        sp.cu_req = true;
+        sp.cu_req_gen = gen;
+    }
+}
 
 /* ---------------------------------------------------------- the page */
 
@@ -196,6 +223,7 @@ void upd_single_event(const touch_event_t *evt)
             sp.have_press = true;
             sp.press_id = evt->point.id;
             if (sp.hit == SP_COPROC) {
+                sp.cu_press_gen = sp.cu.offer_gen;
                 ui_hold_begin(&sp.cu_hold, TX_HOLD_HINT_IOMCU_UPDATE);
             }
         }
@@ -242,7 +270,7 @@ bool upd_single_tick(float dt_s)
     if (coproc_allowed() && ui_hold_tick(&sp.cu_hold, dt_s)) {
         /* coproc_update_drive() takes it next frame and opens the
          * progress. */
-        sp.cu_req = true;
+        upd_single_fire_coproc(sp.cu_press_gen);
         ui_hold_reached(&sp.cu_hold);
     }
     return moving;

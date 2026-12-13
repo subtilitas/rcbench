@@ -256,7 +256,7 @@ static void start_from_updates(cu_driver_t *d, const cu_feed_t *f,
     s.blocks = 0u;
     ++d->starts_sent;
     ++out->starts;
-    out->start_gen = d->drawn_gen;
+    out->start_gen = upd_screen_coproc_gen();
     ui_router_goto(SCREEN_COPROC_UPDATE);
 }
 
@@ -371,25 +371,25 @@ static void show_offer(cu_driver_t *d, uint32_t gen)
     upd_wiz_drop_step(UPD_WIZ_IOMCU);
 }
 
-/**
- * @brief One frame of coproc_update_drive(), whose arguments it takes,
- *        checked.
- * @param d      What the driver keeps between frames.
- * @param f      The update as the application knows it this frame.
- * @param unsafe ARMED, an arm waiting, or the supply's output on or coming.
- * @param out    What this frame hands to the update side.
- */
-static void drive_frame(cu_driver_t *d, const cu_feed_t *f, bool unsafe,
-                        cu_hand_t *out)
+void coproc_update_drive(cu_driver_t *d, const cu_feed_t *f, bool unsafe,
+                         cu_hand_t *out)
 {
+    if (out != NULL) {
+        out->starts = 0u;
+        out->start_gen = 0u;
+        out->decline = false;
+    }
+    if (d == NULL || f == NULL || out == NULL) {
+        return;
+    }
     /* UPDATES' hold first.  The section is read again here, a frame after
      * the hold completed, and a hold the state no longer allows starts
-     * nothing.  Nor does one that completed on an offer replaced since
-     * the frame before: the operator held for the offer then on screen
-     * (the generic image's, say), and the new one (the rbmod image's)
-     * shows below for a hold of its own. */
+     * nothing.  Nor does one pressed on an offer replaced since: the
+     * operator held for the offer then on screen (the generic image's,
+     * say), and the new one (the rbmod image's) shows below for a hold of
+     * its own. */
     if (upd_screen_take_coproc()
-        && f->offer_gen == d->drawn_gen
+        && upd_screen_coproc_gen() == f->offer_gen
         && coproc_update_section(d, f, unsafe) == CU_SEC_READY
         && ui_router_current() == SCREEN_UPDATES) {
         start_from_updates(d, f, out);
@@ -414,6 +414,7 @@ static void drive_frame(cu_driver_t *d, const cu_feed_t *f, bool unsafe,
         .running    = f->running,
         .carried    = f->carried,
         .rbmod      = f->check == CU_CHECK_RBMOD,
+        .offer_gen  = f->offer_gen,
     };
     upd_screen_set_coproc(&sec);
 
@@ -451,22 +452,6 @@ static void drive_frame(cu_driver_t *d, const cu_feed_t *f, bool unsafe,
         s.opened = true;
         ui_router_goto(SCREEN_UPDATES);
     }
-}
-
-void coproc_update_drive(cu_driver_t *d, const cu_feed_t *f, bool unsafe,
-                         cu_hand_t *out)
-{
-    if (out != NULL) {
-        out->starts = 0u;
-        out->start_gen = 0u;
-        out->decline = false;
-    }
-    if (d == NULL || f == NULL || out == NULL) {
-        return;
-    }
-    drive_frame(d, f, unsafe, out);
-    /* What UPDATES shows from now until the next frame. */
-    d->drawn_gen = f->offer_gen;
 }
 
 /** @brief The screen's table: the progress takes no touch and has no

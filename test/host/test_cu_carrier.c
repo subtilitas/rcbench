@@ -28,6 +28,7 @@
 #include "link_pages.h"
 #include "link_update_host.h"
 #include "out_bind.h"
+#include "upd_single.h"
 #include "upd_wiz_view.h"
 #include "upd_wizard.h"
 
@@ -411,7 +412,7 @@ TEST_CASE(a_hold_drained_after_the_offer_changed_starts_nothing)
         g_feed.offer_gen = 1u;
         (void)frame(false);
         CHECK_EQ(ui_router_current(), SCREEN_UPDATES);
-        CHECK_EQ(g_drv.drawn_gen, 1u);
+        CHECK_EQ(upd_screen_coproc()->offer_gen, 1u);
         int x = UP_ACT_X;
         int y = UP_ACT_Y;
         if (single != 0) {
@@ -437,7 +438,7 @@ TEST_CASE(a_hold_drained_after_the_offer_changed_starts_nothing)
         CHECK_EQ(g_drv.starts_sent, 0u);
         CHECK_EQ(ui_router_current(), SCREEN_UPDATES);
         CHECK(upd_screen_coproc()->rbmod);
-        CHECK_EQ(g_drv.drawn_gen, 2u);
+        CHECK_EQ(upd_screen_coproc()->offer_gen, 2u);
         CHECK_EQ(frame(false).starts, 0u);
 
         /* A fresh 2s hold on the rbmod offer. */
@@ -456,6 +457,83 @@ TEST_CASE(a_hold_drained_after_the_offer_changed_starts_nothing)
         CHECK_EQ(h2.start_gen, 2u);
         CHECK(coproc_update_start_fits(h2.start_gen, g_feed.offer_gen));
     }
+}
+
+/** @brief Tick UPDATES @p s seconds in steps the hold credits whole. */
+static void upd_ticks(float s)
+{
+    while (s > 0.0f) {
+        const float dt = s > UI_HOLD_MAX_CREDIT_S ? UI_HOLD_MAX_CREDIT_S : s;
+        upd()->tick(dt);
+        s -= dt;
+    }
+}
+
+/* A hold under way when the offer changes: pressed on gen 1, the rbmod
+ * offer (gen 2) handed in at 1000ms, the finger kept down to 2100ms: no
+ * START, the hold ended unfired (the wizard's no longer holds; on SINGLE
+ * UPDATES a second finger is taken, which one press at a time refuses
+ * while the first still holds).  A new press on gen 2 for 2s hands over a
+ * START for gen 2.  On UPDATES' step and on SINGLE UPDATES. */
+TEST_CASE(an_offer_change_ends_every_iomcu_hold_under_way)
+{
+    for (int single = 0; single < 2; ++single) {
+        drive_fresh();
+        g_feed.check = CU_CHECK_DIFFERENT;
+        g_feed.running = (cu_version_t){ 0, 18, 0, 0u };
+        g_feed.offered = true;
+        g_feed.offer_gen = 1u;
+        (void)frame(false);
+        CHECK_EQ(ui_router_current(), SCREEN_UPDATES);
+        int x = UP_ACT_X;
+        int y = UP_ACT_Y;
+        if (single != 0) {
+            upd_open_single(upd());
+            (void)frame(false);
+            x = UP_BTN_X;
+            y = UP_CU_Y;
+        }
+        ev(upd(), TOUCH_EVENT_DOWN, 1, x, y, 0);
+        CHECK(single != 0 || upd_wiz_holding());
+        upd_ticks(1.0f);
+        CHECK_EQ(frame(false).starts, 0u);
+
+        offer_rbmod();                         /* gen 2 at 1000ms */
+        CHECK_EQ(frame(false).starts, 0u);
+        CHECK(!upd_wiz_holding());
+        upd_ticks(1.1f);                       /* the finger stays: 2100ms */
+        CHECK_EQ(frame(false).starts, 0u);
+        CHECK_EQ(frame(false).starts, 0u);
+        CHECK_EQ(g_drv.starts_sent, 0u);
+        CHECK_EQ(ui_router_current(), SCREEN_UPDATES);
+        CHECK(upd_screen_coproc()->rbmod);
+
+        /* A new press on gen 2: finger 2, the first one still down. */
+        ev(upd(), TOUCH_EVENT_DOWN, 2, x, y, 0);
+        CHECK(single != 0 || upd_wiz_holding());
+        upd_ticks(UI_HOLD_S - 0.01f);
+        CHECK_EQ(frame(false).starts, 0u);
+        upd_ticks(0.02f);
+        const cu_hand_t h = frame(false);
+        CHECK_EQ(h.starts, 1u);
+        CHECK_EQ(h.start_gen, 2u);
+        CHECK(coproc_update_start_fits(h.start_gen, g_feed.offer_gen));
+        ev(upd(), TOUCH_EVENT_UP, 2, x, y, 0);
+        ev(upd(), TOUCH_EVENT_UP, 1, x, y, 0);
+    }
+
+    /* A completed hold not yet taken is dropped by another offer, and a
+     * latch set for an offer no longer shown sets nothing. */
+    drive_fresh();
+    g_feed.check = CU_CHECK_DIFFERENT;
+    g_feed.offered = true;
+    g_feed.offer_gen = 1u;
+    (void)frame(false);
+    upd_single_fire_coproc(1u);
+    upd_single_offer_changed();
+    CHECK(!upd_screen_take_coproc());
+    upd_single_fire_coproc(7u);
+    CHECK(!upd_screen_take_coproc());
 }
 
 /* ------------------------------------------ the update's step and why */
@@ -517,6 +595,7 @@ int main(void)
     RUN(a_generic_board_without_the_carrier_gets_no_warning);
     RUN(a_start_held_for_the_generic_offer_never_installs_the_rbmod_image);
     RUN(a_hold_drained_after_the_offer_changed_starts_nothing);
+    RUN(an_offer_change_ends_every_iomcu_hold_under_way);
     RUN(each_phase_has_its_step_and_each_result_its_reason);
     return test_summary("cu_carrier");
 }

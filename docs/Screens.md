@@ -8271,7 +8271,9 @@ whatever the opening waits for. Step 2's card adds
 in the warning colour, also with the same version on both sides. The
 hold and its gates are the update's. A hold completed on the generic
 image's offer shortly before the rbmod offer replaces it starts nothing: the
-rbmod image installs only from a hold completed on its own offer. A
+rbmod image installs only from a hold pressed and completed on its own
+offer. A change of offer ends every IOmcu hold under way unfired, on step
+2 and on SINGLE UPDATES. A
 decline holds until the panel restarts, as for any offer.
 
 ![The rbmod image offered](img/updates-rbmod.png)
