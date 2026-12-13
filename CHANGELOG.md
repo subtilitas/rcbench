@@ -326,6 +326,19 @@ history is in git.
 
 ### Changed
 
+- The bench's one state across the local IOmcu and the servo node reads
+  the node's rail packet: the set point and board 4's STATE while the
+  packet is younger than 500ms. A run that switches the node's rail or a
+  port by its ARM is taken with a reported set point of 6000mV or less
+  that equals the run's; board 4's STATE turning FAULT while the node is
+  involved is an error.
+- A stall stop on the servo node (event 0x80) is its own error on the
+  panel with the alert `A SERVO ON THE NODE STALLED: SWITCHED TO SAFE, ALL
+  OUTPUTS OFF`, never excused as the panel's own STOP; a throttle that
+  aged out on the node (servo frame flag 0x0100) while the node is
+  involved is an error with the alert `THE NODE'S THROTTLE CAME OVER
+  150ms LATE: SWITCHED TO SAFE, ALL OUTPUTS OFF`. Both latch the panel's
+  STOP and switch every output off, once an episode.
 - The balance nodes (analogue and ADXL345) take a USB-C charge wire: the
   ESP32-C6-Zero's USB VBUS, on the USB side of its B5819WS diode, to the
   CD42's VIN, so a USB-C cable on the board charges the cell. CD42 OUT stays
@@ -382,6 +395,11 @@ history is in git.
 
 ### Fixed
 
+- The panel joins a subscribed page (SRV_PAGE, 0x55, 14 + 2n bytes) by
+  the register count in its byte 10. A page of 14 to 32 registers spans
+  2 notification events of 40 bytes and was passed on as its first 40
+  bytes; a count over 32, or one that names another length than the
+  notification carries, joins nothing.
 - The servo node's application image carries its role record (kind 0) at
   byte 288, as the display node's carries kind 4. The linker script places
   `.rodata_custom_desc` without KEEP, and the servo image takes no update
