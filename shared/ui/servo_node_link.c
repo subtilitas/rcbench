@@ -205,9 +205,6 @@ static void sweep(snl_t *l, const servo_cmd_t *cmd, uint32_t now_ms)
         ++l->starts;
         return;
     }
-    if (l->drv == (uint8_t)SNL_DRV_SWEEP && cmd->start_seq == l->start_seq) {
-        return;                     /* a repeat keeps the curve */
-    }
     const sweep_cfg_t cfg = {
         .kind = (sweep_kind_t)cmd->sweep_kind,
         .mhz = cmd->sweep_mhz,
@@ -215,8 +212,18 @@ static void sweep(snl_t *l, const servo_cmd_t *cmd, uint32_t now_ms)
         .dwell_ms = cmd->sweep_dwell_ms,
         .moves = 0u,
     };
+    const bool running = l->drv == (uint8_t)SNL_DRV_SWEEP;
+    if (running && cmd->start_seq == l->start_seq) {
+        return;                     /* a repeat keeps the curve */
+    }
     if (snl_sweep_too_fast(cfg.mhz) || !sweep_start(&l->sw, &cfg, now_ms)) {
-        return;                     /* refused before it was posted */
+        /* Refused: a running curve stops too, held where it is, so the
+         * node does not go on with a sweep the screen shows ended. */
+        if (running) {
+            sweep_stop(&l->sw);
+            l->drv = (uint8_t)SNL_DRV_HOLD;
+        }
+        return;
     }
     l->start_from = (uint8_t)(l->drv == (uint8_t)SNL_DRV_SWEEP
                                   ? SERVO_SWEEP_FROM_HERE

@@ -2973,7 +2973,8 @@ through them. SPEED is applied on the panel. The pulse goes to the node as
 when its value changes, at most every 50ms; the panel sends none 150ms
 old or older, and the node writes none either. A sweep curve shorter than
 1000ms, SWEEP's rate over 1.00Hz, is refused with
-`SWEEP ON A NODE PORT: 1.00Hz AT MOST, 20 COMMANDS A SECOND`.
+`SWEEP ON A NODE PORT: 1.00Hz AT MOST, 20 COMMANDS A SECOND`. A running
+sweep raised over 1.00Hz stops where it is.
 
 The run ends, and no command goes after it, on DISARM (SAFE to the node
 on the press), every STOP and every error, the node's link without a

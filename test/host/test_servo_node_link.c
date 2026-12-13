@@ -29,6 +29,7 @@
  * - the_arm_goes_through_the_bench_pair
  * - a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs
  * - speed_slews_the_output_and_another_port_arm_sends_safe_first
+ * - a_refused_replacement_stops_the_running_sweep_where_it_is
  *
  * SPDX-License-Identifier: MIT
  */
@@ -704,6 +705,48 @@ TEST_CASE(a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs)
     CHECK_EQ(l.helds, 1u);
 }
 
+/** @brief A sine of @p mhz, 400 units, on S3, start sequence @p seq. */
+static servo_cmd_t sine_cmd(uint16_t mhz, uint16_t seq)
+{
+    servo_cmd_t c;
+    memset(&c, 0, sizeof c);
+    c.kind = SERVO_CMD_SWEEP;
+    c.min_us = 1000u;
+    c.max_us = 2000u;
+    c.sweep_kind = SWEEP_SINE;
+    c.sweep_mhz = mhz;
+    c.sweep_span = 400u;
+    c.start_seq = seq;
+    return c;
+}
+
+/* A running sweep raised to 1001 thousandths (refused) stops where it is:
+ * no CMD follows.  Raised to 1000 it is a new curve and runs on. */
+TEST_CASE(a_refused_replacement_stops_the_running_sweep_where_it_is)
+{
+    static const struct {
+        uint16_t mhz;
+        bool     runs;
+    } k_cases[] = { { SNL_SWEEP_MHZ_MAX + 1u, false },
+                    { SNL_SWEEP_MHZ_MAX, true } };
+    for (size_t i = 0; i < sizeof k_cases / sizeof k_cases[0]; ++i) {
+        up();
+        armed_on_s3();
+        servo_cmd_t c = sine_cmd(500u, 5u);
+        snl_post(&l, &c, 3u, &g.c, g.now);
+        tick(300u);
+        c = sine_cmd(k_cases[i].mhz, 6u);
+        snl_post(&l, &c, 3u, &g.c, g.now);
+        CHECK_EQ(l.drv, k_cases[i].runs ? SNL_DRV_SWEEP : SNL_DRV_HOLD);
+        CHECK_EQ(l.starts, k_cases[i].runs ? 2u : 1u);
+        tick(60u);                      /* the last CMD owed goes */
+        const unsigned at = g.nw;
+        tick(500u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at) > 0u, k_cases[i].runs);
+        CHECK_EQ(l.st, SNL_ARMED);
+    }
+}
+
 TEST_CASE(speed_slews_the_output_and_another_port_arm_sends_safe_first)
 {
     up();
@@ -766,5 +809,6 @@ int main(void)
     RUN(the_arm_goes_through_the_bench_pair);
     RUN(a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs);
     RUN(speed_slews_the_output_and_another_port_arm_sends_safe_first);
+    RUN(a_refused_replacement_stops_the_running_sweep_where_it_is);
     return test_summary("servo_node_link");
 }

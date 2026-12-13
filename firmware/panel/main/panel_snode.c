@@ -77,12 +77,15 @@ bool panel_snode_route(const servo_cmd_t *sv)
     if (sv == NULL || k == 0u) {
         return false;
     }
+    bool refused = false;
     if (sv->kind == SERVO_CMD_SWEEP && !sv->resume) {
         const char *why = servo_node_drive_sweep_refusal(sv->sweep_mhz);
         if (why != NULL) {
+            /* The refused curve still goes to the session: it stops the
+             * curve running there (snl_post()). */
             ui_router_set_alert(why);
             servo_screen_sweep_refused();
-            return true;
+            refused = true;
         }
     }
     snode_item_t it;
@@ -101,7 +104,8 @@ bool panel_snode_route(const servo_cmd_t *sv)
         s_q[(s_head + s_n) % SNODE_Q] = it;
         ++s_n;
         queued = true;
-    } else if (sv->kind == SERVO_CMD_DISARM) {
+    } else if (sv->kind == SERVO_CMD_DISARM || refused) {
+        /* No room for a stop: the session ends instead. */
         s_disarm_owed = true;
         s_disarm_port = (uint8_t)k;
     }
@@ -109,7 +113,7 @@ bool panel_snode_route(const servo_cmd_t *sv)
     if (!queued && sv->kind == SERVO_CMD_ARM) {
         servo_screen_arm_refused(sv->ask);   /* no room: nothing asked */
     }
-    if (!queued && sv->kind != SERVO_CMD_DISARM) {
+    if (!queued && sv->kind != SERVO_CMD_DISARM && !refused) {
         ESP_LOGW(TAG, "queue full: command %d dropped", (int)sv->kind);
     }
     return sv->kind != SERVO_CMD_DISARM;
