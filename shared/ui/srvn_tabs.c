@@ -116,29 +116,7 @@ static void pulse_bar(gfx_canvas_t *c, int x, int w, int y, int h, unsigned in,
  */
 static const char *port_word(unsigned k, gfx_color_t *ink)
 {
-    const srv_view_t *v = &sn.view;
-    const uint16_t bit = (uint16_t)(1u << k);
-    *ink = UI_TEXT_DIM;
-    if (!srvn_up(v)) {
-        return k_none;
-    }
-    if ((v->f.tripped & bit) != 0u) {
-        *ink = UI_DANGER;
-        return "CRIT 4.0A";
-    }
-    if ((v->f.port_on & bit) != 0u) {
-        *ink = UI_OK;
-        return TR(SVN_PORT_ON);
-    }
-    if ((v->f.fitted & bit) == 0u) {
-        return TR(SVN_PORT_NOSW);
-    }
-    if (v->pw_fresh && (v->pw.bec & bit) != 0u) {
-        *ink = UI_WARN;
-        return "BEC";
-    }
-    *ink = UI_WARN;
-    return TR(SVN_PORT_OFF);
+    return srvn_port_tag(&sn.view, k, ink);
 }
 
 /**

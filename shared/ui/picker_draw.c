@@ -15,6 +15,7 @@
 
 #include "board_drawing.h"
 #include "link_pages.h"
+#include "outputs_node.h"
 #include "outputs_screen.h"
 #include "outputs_screen_int.h"
 #include "picker_port.h"
@@ -626,6 +627,7 @@ void pk_render(gfx_canvas_t *c, int buffer_index)
             draw_last_write(c);
         }
         outputs_unbind_draw(c);
+        outputs_node_sw_draw(c, true);
         draw_buttons(c);
         outputs_port_draw_list(c);
         if (s.open) {

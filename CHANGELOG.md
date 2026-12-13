@@ -45,6 +45,19 @@ history is in git.
   whose tap switches the port off. HITEC on a node port takes the D
   series only: the classic entry's second `+` comes 250 to 267ms after
   the first, inside the time a listen through the tunnel takes to start.
+- OUTPUTS with two boards: while the servo node is ON, linked and its
+  IOmcu answers through the page tunnel, every view of OUTPUTS shows a
+  board switch, `BENCH IOMCU` and `SERVO NODE`, each with its bound pins
+  (`3 OF 9 PINS`). SERVO NODE shows the node's outputs S1 to S9 as a 3 x 3
+  grid with each output's GPIO, its port's power tag and what holds it,
+  and binds every protocol on a board 4 node through the tunnel's staged
+  pages and commit. A tap is refused with its reason while the node is
+  ARMED or its card waits, while a programmer session holds the tunnel and
+  while a write is on its way; a write that ends NO LINK or REFUSED shows
+  the binding last read or last written whole, and a refusal's cause
+  (`REFUSED: NO PIO OR PWM SLICE FREE`). A board 3 node's outputs are grey
+  with `BOARD 4 NODES ONLY: THIS NODE IS BOARD 3`. A tunnel failure during
+  the write is an error: STOP latched, every output off.
 - `hardware/mechanical/README.md`: the bench enclosure's display section:
   the window is centered on the display board's screw holes and the glass
   sits about 0.5mm off center; cut off the board's switch, put the

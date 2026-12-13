@@ -284,6 +284,10 @@ rcbench_suite(rio_esc_yge)
 rcbench_suite(esc_wire_node)
 rcbench_suite(yge_panel_node)
 rcbench_suite(link_port_batch)
+# OUTPUTS with two boards: the node's binding written through the remote
+# IOmcu context, and the board switch and the node's grid.
+rcbench_suite(rio_bind)
+rcbench_suite(outputs_node)
 rcbench_suite(srv_node_pw)
 # SERVO NODE: its model, its screen and its layout (srvn_*.c).
 rcbench_suite(srvn_model)
@@ -477,7 +481,8 @@ target_compile_options(render_sbk_views PRIVATE ${STRICT})
 set(BOARD_DRAWING
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/iomcu/src/board_drawing_rp2350_can.c")
 foreach(suite board_drawing outputs_view picker_screen picker_screen_hold picker_screen_table picker_tags pin_take
-              picker_layout picker_cat port_screens help_outputs dial_nav_hold)
+              picker_layout picker_cat port_screens help_outputs dial_nav_hold
+              outputs_node)
     target_sources(test_${suite} PRIVATE "${BOARD_DRAWING}")
 endforeach()
 # The rpbb plant simulator: one converter and its output filter around
@@ -744,7 +749,8 @@ target_include_directories(test_port_screens PRIVATE
 # test_outputs_view holds the board view's layout through the same header,
 # test_help_outputs the guide's marks, test_dial_nav_hold CLEAR ALL's key,
 # test_pin_take the ports' PWM pins and the guide's pages.
-foreach(suite outputs_view help_outputs dial_nav_hold pin_take)
+# test_outputs_node the switch's place in the board view.
+foreach(suite outputs_view outputs_node help_outputs dial_nav_hold pin_take)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 endforeach()

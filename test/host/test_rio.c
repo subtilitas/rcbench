@@ -192,6 +192,9 @@ TEST_CASE(a_snapshot_pass_reads_every_page_once_a_second)
     CHECK(s->have_id && s->have_cat && s->have_out && s->have_cfg
           && s->have_prog);
     CHECK_EQ(s->status, SRV_TUN_DONE);
+    /* The pass started at the clock of its first read. */
+    CHECK_EQ(s->from_ms, 10000u);
+    CHECK(s->at_ms > s->from_ms);
     CHECK_EQ(s->id[LINK_ID_PROTOCOL_MINOR], 46u);
     CHECK_EQ(s->out[8], 608u);
     CHECK_EQ(s->out[LINK_OS_COUNT + 1u], 301u);     /* OUTPUTS_HI from 4.41 */
@@ -413,7 +416,10 @@ TEST_CASE(a_held_session_pauses_the_snapshot_and_its_link_code_counts)
 {
     fresh(46u);
     settle();
+    CHECK(!rio_held(&g_r));
     rio_hold(&g_r, true);
+    CHECK(rio_held(&g_r));
+    CHECK(!rio_held(NULL));
     const unsigned runs = g_runs;
     g_now += 5000u;
     CHECK(!rio_step(&g_r, g_now));
