@@ -247,7 +247,7 @@ geht so an P3 und an den Header H8:
   liegen Pin 2 von H8 und seine Befestigungspads am GND-Netz, Pin 1 ist
   VCC und Pin 3 ist GPIO37.
 - Das Modul sitzt innen in der Wand des Not-Aus, sein Fenster zeigt nach
-  außen: ein tropfenförmiges Loch von 19,2mm bei x -14,0mm, z 16,6mm im
+  außen: ein rundes Loch von 19,2mm bei x -14,0mm, z 16,6mm im
   Rahmen des Bench (`hardware/mechanical/models/casing/rcbench_case_body.step`).
   Der Flansch liegt an der Innenseite der Wand, das Fenster 1,2mm hinter
   der Außenseite, und 2 Klammern am Boden rasten über den hinteren Rand des

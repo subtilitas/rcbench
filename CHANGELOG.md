@@ -328,9 +328,11 @@ history is in git.
 - The QR scanner sits in the bench case's e-stop wall, its window facing
   out, and the servo's label is held to it by hand:
   `hardware/mechanical/models/casing/rcbench_case_body.step` and `.stl`
-  carry a teardrop hole 19.2mm across at x -14.0mm, z 16.6mm of the bench's
-  frame and 2 snap clips that hold the module from inside; 121.31cm3
-  instead of 122.08cm3. The body prints underside down without support.
+  carry a hole 19.2mm across at x -14.0mm, z 16.6mm of the bench's frame,
+  round from outside, and 2 snap clips that hold the module from inside;
+  121.33cm3 instead of 122.08cm3. The body prints underside down without
+  support; the hole's round roof in the wall's outer 0.8mm prints as a
+  bridge 13.6mm wide.
 - The scanner's GND wire goes on its own plug to pin 2 of the panel's
   header H8 (UART0, the console's), whose other pins stay open; P3's one
   GND pin keeps the e-stop's lead. 3V3, IO4 and IO5 stay on P3. The lead

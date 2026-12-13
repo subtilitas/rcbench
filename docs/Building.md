@@ -240,7 +240,7 @@ P3 and to header H8 as follows:
   Waveshare's schematic of the board (2025-09-25) H8's pin 2 and its
   mounting pads are on the GND net, pin 1 is VCC and pin 3 is GPIO37.
 - The module sits inside the case, in the e-stop wall, its window facing
-  out: a teardrop hole 19.2mm across at x -14.0mm, z 16.6mm of the bench's
+  out: a round hole 19.2mm across at x -14.0mm, z 16.6mm of the bench's
   frame (`hardware/mechanical/models/casing/rcbench_case_body.step`). The
   flange bears on the wall's inner face, the window lies 1.2mm behind the
   outer face, and 2 clips on the floor snap over the housing's rear rim.
