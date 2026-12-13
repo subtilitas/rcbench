@@ -346,6 +346,63 @@ TEST_CASE(the_pole_count_goes_to_the_node_per_link_and_change_and_again_at_1000m
     nmot_poles_init(NULL);
 }
 
+/* ------------------------------------------------- the IOmcu's restarts */
+
+TEST_CASE(an_uptime_500ms_behind_is_no_restart_and_501ms_is)
+{
+    nmot_boot_t b;
+    nmot_boot_init(&b);
+    CHECK(!nmot_boot_fresh(&b, 0u));
+    CHECK(nmot_boot_after(&b, 0u));
+    CHECK(!nmot_boot_feed(&b, 60000u, 1000u));
+    /* 500ms read 500ms on: the uptime ran with the clock. */
+    CHECK(!nmot_boot_feed(&b, 60500u, 1500u));
+    /* Read late, the uptime 500ms behind the clock: no restart. */
+    CHECK(!nmot_boot_feed(&b, 60500u, 2000u));
+    CHECK_EQ(b.boots, 0u);
+    /* 501ms behind: a restart, seen at its read. */
+    CHECK(nmot_boot_feed(&b, 60500u, 2501u));
+    CHECK_EQ(b.boots, 1u);
+    CHECK_EQ(b.boot_ms, 2501u);
+    /* A restart into a small uptime. */
+    CHECK(nmot_boot_feed(&b, 120u, 3001u));
+    CHECK_EQ(b.boots, 2u);
+    CHECK(!nmot_boot_feed(&b, 620u, 3501u));
+    /* A pass that started at the restart's read is not after it; one
+     * that started 1ms later is. */
+    CHECK(!nmot_boot_after(&b, 3001u));
+    CHECK(nmot_boot_after(&b, 3002u));
+    /* ARM needs an uptime read 999ms old at most. */
+    CHECK(nmot_boot_fresh(&b, 3501u + NMOT_BOOT_FRESH_MS - 1u));
+    CHECK(!nmot_boot_fresh(&b, 3501u + NMOT_BOOT_FRESH_MS));
+    /* Across both clocks' wrap. */
+    nmot_boot_init(&b);
+    CHECK(!nmot_boot_feed(&b, 0xFFFFFF00u, 0xFFFFFF00u));
+    CHECK(!nmot_boot_feed(&b, 0x00000100u, 0x00000100u));
+    CHECK(nmot_boot_feed(&b, 0x00000100u + 0u, 0x00000100u + 501u));
+    /* A restart makes the pole count taken before it not taken. */
+    nmot_poles_t p;
+    nmot_poles_init(&p);
+    nmot_boot_t r;
+    nmot_boot_init(&r);
+    (void)nmot_boot_feed(&r, 5000u, 100u);
+    const uint32_t g0 = nmot_poles_gen(1u, 0u, &r);
+    nmot_poles_sent(&p, 14u, g0, 100u);
+    nmot_poles_done(&p, true);
+    CHECK(nmot_poles_taken(&p, 14u, nmot_poles_gen(1u, 0u, &r)));
+    CHECK(nmot_boot_feed(&r, 10u, 600u));
+    const uint32_t g1 = nmot_poles_gen(1u, 0u, &r);
+    CHECK(g1 != g0);
+    CHECK(!nmot_poles_taken(&p, 14u, g1));
+    CHECK(nmot_poles_due(&p, 14u, g1, true, false, 601u));
+    CHECK(nmot_poles_gen(2u, 0u, NULL) != nmot_poles_gen(1u, 0u, NULL));
+    CHECK(nmot_poles_gen(1u, 1u, NULL) != nmot_poles_gen(1u, 0u, NULL));
+    CHECK(!nmot_boot_feed(NULL, 0u, 0u));
+    CHECK(!nmot_boot_fresh(NULL, 0u));
+    CHECK(nmot_boot_after(NULL, 0u));
+    nmot_boot_init(NULL);
+}
+
 /* ------------------------------------------------------- the endpoints */
 
 /** @brief Board 4 at minor @p minor: channel 0 a throttle, channel 1 a
@@ -641,6 +698,7 @@ int main(void)
     RUN(ina228_source_servo_node_changes_on_a_safe_bench_only);
     RUN(the_pole_count_goes_to_the_node_per_link_and_change_and_again_at_1000ms);
     RUN(every_throttle_channel_of_the_node_holds_idle_and_full_or_no_arm);
+    RUN(an_uptime_500ms_behind_is_no_restart_and_501ms_is);
     RUN(the_node_s_speed_and_temperature_replace_the_bench_s);
     RUN(source_servo_node_takes_the_node_s_voltage_current_and_power);
     RUN(a_gap_of_299ms_rides_and_300ms_is_one_error);

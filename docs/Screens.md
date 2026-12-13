@@ -1128,7 +1128,13 @@ the page tunnel on each link, on each change while the run does not
 drive, and again 1000ms after a write that was not acknowledged. It writes Idle
 pulse and Full pulse the same way into every throttle-role channel of the
 node's CHAN_CFG pages while the snapshot shows one that does not hold
-them, again 1000ms after its last write. ARM is
+them, again 1000ms after its last write. A restart of the node's IOmcu
+with the link standing sets its pole count back to 0: the panel reads the
+IOmcu's uptime every 500ms, takes an uptime more than 500ms behind the
+last one plus the time between the reads as a restart, and then writes
+the count again and judges the endpoints only from a snapshot pass that
+started after it. ARM needs an uptime read younger than 1000ms; a restart
+in the last 500ms before the hold can go unseen. ARM is
 refused, with nothing written, for these reasons, in this order:
 
 | Band line | Condition |

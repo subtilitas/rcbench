@@ -32,6 +32,14 @@
  *   while the run does not drive, and again NMOT_POLES_RETRY_MS (1000ms)
  *   after a write that was not acknowledged; ARM is refused until the node
  *   acknowledged the count in force (NMOT_POLES).
+ * - A restart of the node's IOmcu while the link stands sets its pole
+ *   count back to 0 and gives no new link.  The panel reads its STATUS
+ *   UPTIME every NMOT_BOOT_READ_MS (500ms) through the tunnel
+ *   (nmot_boot_feed()): an uptime more than NMOT_BOOT_SLACK_MS (500ms)
+ *   below the last one plus the time between the reads is a restart.  A
+ *   restart counts as a new IOmcu for the pole count, and the endpoints
+ *   count only from a snapshot pass that started after it.  ARM needs an
+ *   uptime read younger than NMOT_BOOT_FRESH_MS (1000ms).
  * - The node's IOmcu renders a PWM or PPM throttle between the bench's
  *   Idle and Full pulse (SET_OUT_MIN_US, SET_OUT_MAX_US) as the bench's
  *   does: every channel of CHAN_CFG (and CHAN_CFG_HI from protocol 4.41)
@@ -81,6 +89,9 @@ extern "C" {
 #define NMOT_GAP_MS           300u /**< a gap this long is an error */
 #define NMOT_LATE_WINDOW_MS 10000u /**< one late gap rides in this window */
 #define NMOT_POLES_RETRY_MS  1000u /**< a pole count not taken goes again */
+#define NMOT_BOOT_READ_MS     500u /**< the IOmcu's uptime read this often */
+#define NMOT_BOOT_SLACK_MS    500u /**< an uptime this far behind is a restart */
+#define NMOT_BOOT_FRESH_MS   1000u /**< ARM needs an uptime read this young */
 /** @} */
 
 /** @brief Where the run's motors are. */
@@ -132,6 +143,16 @@ typedef struct {
     uint16_t ok_poles;  /**< its count */
     uint32_t ok_gen;    /**< on that link and IOmcu */
 } nmot_poles_t;
+
+/** @brief The node IOmcu's restarts, from its uptime.  Members private
+ *         but for tests. */
+typedef struct {
+    bool     have;      /**< an uptime was read */
+    uint32_t uptime;    /**< the last, ms */
+    uint32_t at_ms;     /**< when it was read, panel clock */
+    uint32_t boots;     /**< restarts seen, counted */
+    uint32_t boot_ms;   /**< when the last was seen */
+} nmot_boot_t;
 
 /** @brief The gap judgement of a run.  Members private but for tests. */
 typedef struct {
@@ -274,6 +295,47 @@ bool nmot_endpoints_page(const rio_snap_t *sn, bool hi, uint16_t min_us,
  * @return true when it does.
  */
 bool nmot_ina228(uint16_t flags);
+
+/**
+ * @brief The key the pole count is taken under: a new link, IOmcu or
+ *        restart changes it (nmot_poles_taken()).
+ * @param link_gen The snapshot's gen.  @param id_gen Its id_gen.
+ * @param b        The restarts; NULL counts none.
+ * @return The key.
+ */
+uint32_t nmot_poles_gen(uint32_t link_gen, uint32_t id_gen,
+                        const nmot_boot_t *b);
+
+/**
+ * @brief Clear: no uptime read.  @param b NULL does nothing.
+ */
+void nmot_boot_init(nmot_boot_t *b);
+
+/**
+ * @brief One uptime read: a restart when it is more than
+ *        NMOT_BOOT_SLACK_MS below the last plus the time since it (32-bit
+ *        wrap of either clock taken).
+ * @param b      The tracker; NULL is false.
+ * @param uptime STATUS UPTIME, ms.
+ * @param at_ms  When it was read, panel clock.
+ * @return true when this read shows a restart.
+ */
+bool nmot_boot_feed(nmot_boot_t *b, uint32_t uptime, uint32_t at_ms);
+
+/**
+ * @brief Whether an uptime read is younger than NMOT_BOOT_FRESH_MS.
+ * @param b NULL is false.  @param now_ms The clock.
+ * @return true when it is.
+ */
+bool nmot_boot_fresh(const nmot_boot_t *b, uint32_t now_ms);
+
+/**
+ * @brief Whether a snapshot pass that started at @p from_ms counts after
+ *        the restarts seen: none seen, or it started after the last.
+ * @param b NULL is true.  @param from_ms The pass's start.
+ * @return true when it does.
+ */
+bool nmot_boot_after(const nmot_boot_t *b, uint32_t from_ms);
 
 /**
  * @brief Clear the judgement.  @param g NULL does nothing.

@@ -275,6 +275,51 @@ bool nmot_endpoints_page(const rio_snap_t *sn, bool hi, uint16_t min_us,
     return owed;
 }
 
+uint32_t nmot_poles_gen(uint32_t link_gen, uint32_t id_gen,
+                        const nmot_boot_t *b)
+{
+    return (link_gen << 16) ^ (id_gen << 8) ^ (b != NULL ? b->boots : 0u);
+}
+
+void nmot_boot_init(nmot_boot_t *b)
+{
+    if (b != NULL) {
+        memset(b, 0, sizeof(*b));
+    }
+}
+
+bool nmot_boot_feed(nmot_boot_t *b, uint32_t uptime, uint32_t at_ms)
+{
+    if (b == NULL) {
+        return false;
+    }
+    bool restart = false;
+    if (b->have) {
+        const uint32_t expect = b->uptime + (uint32_t)(at_ms - b->at_ms);
+        restart = (int32_t)(expect - uptime) > (int32_t)NMOT_BOOT_SLACK_MS;
+    }
+    if (restart) {
+        ++b->boots;
+        b->boot_ms = at_ms;
+    }
+    b->have = true;
+    b->uptime = uptime;
+    b->at_ms = at_ms;
+    return restart;
+}
+
+bool nmot_boot_fresh(const nmot_boot_t *b, uint32_t now_ms)
+{
+    return b != NULL && b->have
+           && (uint32_t)(now_ms - b->at_ms) < NMOT_BOOT_FRESH_MS;
+}
+
+bool nmot_boot_after(const nmot_boot_t *b, uint32_t from_ms)
+{
+    return b == NULL || b->boots == 0u
+           || (int32_t)(from_ms - b->boot_ms) > 0;
+}
+
 void nmot_poles_init(nmot_poles_t *p)
 {
     if (p != NULL) {

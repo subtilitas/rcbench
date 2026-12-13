@@ -1216,7 +1216,14 @@ jeder Änderung, solange der Lauf nicht treibt, und erneut 1000ms nach
 einem nicht bestätigten Write. Leerlauf- und Vollpuls schreibt es ebenso
 in jeden Kanal mit Gasrolle der CHAN_CFG-Pages des Moduls, solange der
 Snapshot einen zeigt, der sie nicht hält, erneut 1000ms nach seinem
-letzten Write. ARM wird ohne einen Write aus diesen Gründen
+letzten Write. Ein Neustart des IOmcu des Moduls bei stehender Verbindung
+setzt seine Polzahl auf 0 zurück: das Panel liest alle 500ms die Laufzeit
+des IOmcu, nimmt eine Laufzeit, die mehr als 500ms hinter der letzten plus
+der Zeit zwischen den Lesungen liegt, als Neustart, schreibt dann die
+Polzahl erneut und beurteilt die Endpunkte erst aus einem
+Snapshot-Durchlauf, der danach begann. ARM braucht eine Laufzeit-Lesung,
+die jünger als 1000ms ist; ein Neustart in den letzten 500ms vor dem
+Halten kann unbemerkt bleiben. ARM wird ohne einen Write aus diesen Gründen
 abgelehnt, in dieser Reihenfolge:
 
 | Bandzeile | Bedingung |

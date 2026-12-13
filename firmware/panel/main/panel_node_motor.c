@@ -58,6 +58,17 @@ static nmot_poles_t s_nm_poles;     /**< the write, frame task */
 static atomic_int  s_nm_poles_end;  /**< 0 none, 1 acknowledged, 2 not */
 static atomic_bool s_nm_poles_ok;   /**< the node took the count in force */
 
+/* The node IOmcu's uptime, for its restarts: the frame task's, its read
+ * from `rio`. */
+static nmot_boot_t s_boot;          /**< the tracker, frame task */
+static uint32_t    s_boot_gen;      /**< the snapshot link it is of */
+static bool        s_up_busy;       /**< a read on its way */
+static uint32_t    s_up_ms;         /**< when it went */
+static atomic_bool s_up_end;        /**< the read ended */
+static atomic_bool s_up_ok;         /**< with an uptime */
+static atomic_uint s_up_val;        /**< it, ms */
+static atomic_uint s_up_at;         /**< when it came, ms */
+
 /* The throttle endpoints' write to the node: the frame task's, its end
  * from `rio`. */
 static bool        s_ep_busy;       /**< a write on its way */
@@ -108,6 +119,62 @@ static void poles_end(void *ctx, const rio_req_t *req, const rio_res_t *res)
 }
 
 /**
+ * @brief The uptime read ended, on `rio`.
+ * @param ctx Unused.  @param req The request.  @param res Its result.
+ */
+static void uptime_end(void *ctx, const rio_req_t *req, const rio_res_t *res)
+{
+    (void)ctx;
+    (void)req;
+    const bool ok = res->status == SRV_TUN_DONE && res->done == 1u
+                    && res->reply[0].op == LINK_OP_DATA;
+    if (ok) {
+        atomic_store(&s_up_val, (unsigned)res->reply[0].regs[0]
+                                | ((unsigned)res->reply[0].regs[1] << 16));
+        atomic_store(&s_up_at, now_ms());
+    }
+    atomic_store(&s_up_ok, ok);
+    atomic_store(&s_up_end, true);
+}
+
+/**
+ * @brief The node IOmcu's STATUS UPTIME every NMOT_BOOT_READ_MS while a
+ *        run's motors are on the node, into the restart tracker; a new
+ *        link starts it again.
+ * @param snap The snapshot.  @param up The node's IOmcu answers for a run.
+ * @param now  The clock.
+ */
+static void boot_sync(const rio_snap_t *snap, bool up, uint32_t now)
+{
+    if (snap->gen != s_boot_gen) {
+        s_boot_gen = snap->gen;
+        nmot_boot_init(&s_boot);
+    }
+    if (atomic_exchange(&s_up_end, false)) {
+        s_up_busy = false;
+        if (atomic_load(&s_up_ok)) {
+            (void)nmot_boot_feed(&s_boot, (uint32_t)atomic_load(&s_up_val),
+                                 (uint32_t)atomic_load(&s_up_at));
+        }
+    }
+    if (!up || s_up_busy || (uint32_t)(now - s_up_ms) < NMOT_BOOT_READ_MS) {
+        return;
+    }
+    rio_req_t req;
+    memset(&req, 0, sizeof(req));
+    req.n = 1u;
+    req.mode = (uint8_t)RIO_SNAPSHOT;
+    req.op[0].page = (uint8_t)LINK_PAGE_STATUS;
+    req.op[0].offset = (uint8_t)LINK_ST_UPTIME_MS_LO;
+    req.op[0].count = 2u;
+    req.done = uptime_end;
+    if (panel_rio_submit(&req)) {
+        s_up_busy = true;
+        s_up_ms = now;
+    }
+}
+
+/**
  * @brief The motor's pole count to the node's IOmcu through the tunnel,
  *        on each link and IOmcu, on each change, again after a failure
  *        (nmot_poles_due()).
@@ -121,7 +188,8 @@ static void poles_sync(const rio_snap_t *snap, bool up, uint32_t now)
         nmot_poles_done(&s_nm_poles, end == 1);
     }
     const uint16_t poles = (uint16_t)settings_get_int(SET_MOTOR_POLES);
-    const uint32_t gen = (snap->gen << 8) ^ snap->id_gen;
+    /* A new link, IOmcu or restart is a new one for the count. */
+    const uint32_t gen = nmot_poles_gen(snap->gen, snap->id_gen, &s_boot);
     if (nmot_poles_due(&s_nm_poles, poles, gen, up,
                        atomic_load(&s_nm_drives), now)) {
         rio_req_t req;
@@ -138,7 +206,8 @@ static void poles_sync(const rio_snap_t *snap, bool up, uint32_t now)
             nmot_poles_sent(&s_nm_poles, poles, gen, now);
         }
     }
-    atomic_store(&s_nm_poles_ok, nmot_poles_taken(&s_nm_poles, poles, gen));
+    atomic_store(&s_nm_poles_ok, nmot_poles_taken(&s_nm_poles, poles, gen)
+                                 && nmot_boot_fresh(&s_boot, now));
 }
 
 /**
@@ -169,9 +238,12 @@ static void endpoints_sync(const rio_snap_t *snap, bool up, uint32_t now)
     }
     const uint16_t lo = (uint16_t)settings_get_int(SET_OUT_MIN_US);
     const uint16_t hi = (uint16_t)settings_get_int(SET_OUT_MAX_US);
-    const bool hold = up && nmot_endpoints_hold(snap, lo, hi);
+    /* A pass from before a restart tells nothing of the pages now, and
+     * its pages are no base for a write. */
+    const bool after = nmot_boot_after(&s_boot, snap->from_ms);
+    const bool hold = up && after && nmot_endpoints_hold(snap, lo, hi);
     atomic_store(&s_nm_ep_ok, hold);
-    if (hold || !up || atomic_load(&s_nm_drives) || s_ep_busy
+    if (hold || !up || !after || atomic_load(&s_nm_drives) || s_ep_busy
         || (s_ep_any && (uint32_t)(now - s_ep_ms) < NMOT_POLES_RETRY_MS)) {
         return;
     }
@@ -223,6 +295,7 @@ void panel_node_motor_frame(const srv_view_t *v)
     atomic_store(&s_nm_pw_fresh, v != NULL && v->pw_fresh);
     atomic_store(&s_nm_bec, v != NULL ? v->pw.bec : 0u);
     motor_screen_set_node((uint16_t)atomic_load(&s_nm_mask), (uint8_t)target);
+    boot_sync(&snap, known && target == NMOT_NODE, now);
     poles_sync(&snap, known && target == NMOT_NODE, now);
     endpoints_sync(&snap, known && target == NMOT_NODE, now);
     /* ESC STICK on a node output counts its beeps from the node's INA228:
