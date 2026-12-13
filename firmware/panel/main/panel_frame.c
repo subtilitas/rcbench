@@ -53,6 +53,8 @@
 #include "panel_sbk.h"
 #include "panel_scan.h"
 #include "panel_servo.h"
+#include "panel_snode.h"
+#include "servo_node_drive.h"
 #include "panel_shot.h"
 #include "panel_trial.h"
 #include "pdmini.h"
@@ -321,7 +323,10 @@ void panel_frame_loop(void)
         if (!motor_armed_now) {
             motor_screen_set_armed(false);
         }
-        servo_screen_set_armed(servo_armed_now);
+        /* A node target: the session on the node, its refusals and its
+         * sweep's acknowledgements (panel_snode.h). */
+        panel_snode_frame();
+        servo_screen_set_armed(panel_snode_armed(servo_armed_now));
         servo_screen_set_bench_armed(armed_now);
         {
             /*
@@ -353,8 +358,11 @@ void panel_frame_loop(void)
                                        (uint8_t)(drive & 0xFFu),
                                        (drive & DRIVE_PWM_BIT) != 0u);
             }
-            servo_screen_set_sweep(servo_link_sweep_able());
-            servo_screen_set_surfaces(servo_link_surfaces());
+            /* A node target's are its port's (servo_node_drive.h). */
+            servo_screen_set_sweep(
+                servo_node_drive_surfaces(servo_link_sweep_able()));
+            servo_screen_set_surfaces(
+                servo_node_drive_surfaces(servo_link_surfaces()));
             /* What the tester drives and whether the port renders its
              * pulse, to the control task; the port's pin, to both views of
              * the binding, from one read. */
@@ -762,7 +770,8 @@ void panel_frame_loop(void)
                                                            : DK_LANG_EN,
                 .armed = armed || arm_wanted_now,
                 .motor_armed = motor_armed_now,
-                .servo_armed = servo_armed_now,
+                /* The target's: a node session's ARMED, as the screen. */
+                .servo_armed = panel_snode_armed(servo_armed_now),
                 .fault = faults != 0u,
                 .run_s = (uint16_t)(run_seconds > 0xFFFFu ? 0xFFFFu
                                                           : run_seconds),

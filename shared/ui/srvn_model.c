@@ -245,6 +245,7 @@ const char *srvn_why_text(srvn_why_t why, unsigned k, const srv_view_t *v,
     case SRVN_WHY_NONE_ACTIVE: snprintf(buf, n, "%s", TR(SVN_NONE_ACTIVE)); break;
     case SRVN_WHY_USER_LOGS: snprintf(buf, n, "%s", TR(SVN_LOG_USER_OFF)); break;
     case SRVN_WHY_NO_LOG:    snprintf(buf, n, "%s", TR(SVN_LOG_NONE_YET)); break;
+    case SRVN_WHY_TEST:      snprintf(buf, n, "%s", TR(SNT_LOG_TEST)); break;
     case SRVN_WHY_OK:
     default:
         break;

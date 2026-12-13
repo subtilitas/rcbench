@@ -13,7 +13,8 @@
  *   USER/LOGS, the tests a user starts (USER LOGS on SETUP > SD CARD):
  *     ATESTnnn.CSV  the AUTOMATIC TEST, with its report ATESTnnn.TXT;
  *     LIMITnnn.TXT  a LIMIT RUN's report, alone;
- *     RSRVnnn.CSV   a log started with START LOG on SERVO NODE > LOG.
+ *     RSRVnnn.CSV   a log started with START LOG on SERVO NODE > LOG;
+ *     NTESTnnn.CSV  SERVO NODE > TEST, with its report NTESTnnn.TXT.
  *
  * Which screen armed the bench is read off the roles the arm asked for
  * (log_name_armed_prefix()): MOTOR & ESC and ESC STICK ask for the
@@ -122,22 +123,23 @@ typedef enum {
     LOG_PREFIX_SUPPL,       /**< "SUPPL": the SUPPLY output on while SAFE  */
     LOG_PREFIX_RUDDR,       /**< "RUDDR": RUDDER's AUTO end points        */
     LOG_PREFIX_RSRV,        /**< "RSRV": the servo node's 9 channels      */
+    LOG_PREFIX_NTEST,       /**< "NTEST": SERVO NODE > TEST, up to 9 servos */
     LOG_PREFIX_BENCH,       /**< "BENCH": firmware 0.21.0 and older          */
     LOG_PREFIX_ESC,         /**< "ESC": firmware 0.21.0 and older            */
     LOG_PREFIX_COUNT
 } log_prefix_t;
 
 /**
- * @brief How many prefixes this firmware writes: ATEST to RSRV.
+ * @brief How many prefixes this firmware writes: ATEST to NTEST.
  */
 #define LOG_PREFIX_WRITTEN ((int)LOG_PREFIX_BENCH)
 
 /**
  * @brief Every name a number written now can be carried by: each written prefix
- *        with ".CSV" and with ".TXT", 14 names.
+ *        with ".CSV" and with ".TXT", 16 names.
  *
  * A number is taken while any of them is in the folder; the numbering walk
- * reads all 9 prefixes.
+ * reads all 10 prefixes.
  */
 #define LOG_NAME_FORMS (LOG_PREFIX_WRITTEN * 2)
 
@@ -190,7 +192,7 @@ void log_run_name(char *out, size_t out_size, int number);
 
 /**
  * @brief The run number in @p name, or -1 when the name is not a run log under
- *        any of the 9 prefixes.
+ *        any of the 10 prefixes.
  *
  * Case is ignored, so a card taken to a computer and written back in lower
  * case still lists in run order.  The name has to be one of the prefixes,
@@ -231,7 +233,7 @@ int log_report_number(const char *name);
 
 /**
  * @brief The number @p name takes from its folder's series: a run log's or a
- *        report's, under any of the 9 prefixes, or -1 for a name that takes
+ *        report's, under any of the 10 prefixes, or -1 for a name that takes
  *        none.
  *
  * What the numbering walk reads.

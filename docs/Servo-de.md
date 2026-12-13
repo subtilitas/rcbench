@@ -2829,7 +2829,7 @@ gemessen.
 
 | Teil | Inhalt |
 | --- | --- |
-| Tabs | KANÄLE, PASS, POWER, GRAPH, LOG, je 144px |
+| Tabs | KANÄLE, PASS, POWER, GRAPH, LOG, TEST, je 144px |
 | Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9; VIN; Takt und Lücken des Stroms; rechts, solange ein Log läuft, sein Name und seine Zeit (`RSRV007 00:42`) |
 | Fußzeile | der Name des Tabs; die aktiven Ausgänge des Moduls; ARM oder DISARM |
 
@@ -2842,8 +2842,8 @@ Schalter folgt der Schiene) oder eine eigene Versorgung (BEC). Der IOmcu
 treibt den Puls nur nach Quelle und ARM; ohne aktuelles Schienenpaket, in
 dem ein BEC nicht bekannt ist, zählt jeder Kanal mit Quelle als aktiv.
 
-Die Tabs TEST und BUS des Bildschirmsatzes sind nicht auf diesem
-Bildschirm. Die Tab-Reihe hält nur Tabs, die arbeiten, je 144px.
+Der Tab BUS des Bildschirmsatzes ist nicht auf diesem Bildschirm. Die
+Tab-Reihe hält nur Tabs, die arbeiten, je 144px.
 
 | Bedienelement | Geste | Wirkung |
 | --- | --- | --- |
@@ -3054,6 +3054,173 @@ ablehnt, schreiben keine Datei, das Band sagt es, und das Log endet
 ist ein Kartenfehler des Panels, ein Fehler, der jeden Ausgang SAFE und aus
 schaltet.
 
+### TEST
+
+![TEST, bereit](img/de/snode-test.png)
+
+TEST ist der automatische Test von bis zu 9 Servos in einem Lauf. Die
+Schiene des Moduls ist die Versorgung, der INA3221-Kanal jedes Ports ist
+der Messer seines Servos. Stufen, Zeiten und Grenzen des Laufs sind die
+Einstellungen von SERVO > TEST, gelesen beim START: die eingeschalteten
+Stufen 4.80V, 6.00V, 7.40V und 8.40V, Einschwingzeit, DWELL, TEST RANGE,
+BROWN-OUT mit seiner LOWEST VOLTAGE und STEP, Ruhestrom max, Haltestrom max
+und Blockierschwelle. Der Tab fügt 4 Wahlen hinzu:
+
+| Wahl | Werte | Vorgabe |
+| --- | --- | --- |
+| KANÄLE | beliebige von S1 bis S9; STANDARD | jeder Port mit Schalter, ohne BEC, mit einem SERVO-PWM-Slot, der kein Gas ist |
+| BEWEGUNG | EINZELN + ALLE, EINZELN, ALLE ZUSAMMEN | EINZELN + ALLE |
+| EINBRUCH-GRENZE | AUS, 0.20V, 0.30V, 0.50V, 0.75V, 1.00V | 0.50V |
+| HV-SERVO | AUS; EIN nach 2s Halten auf `2s: NUR HV-SERVOS` | AUS |
+
+Die Wahlen gelten bis zu einem Neustart. Sie ändern sich, solange kein
+Lauf geht; ein Tippen während eines Laufs sagt
+`DER TEST LÄUFT: ERST TEST BEENDEN`. Die Stufen 7.40V und 8.40V laufen nur
+bei HV-SERVO EIN.
+
+![TEST, die Liste KANÄLE](img/de/snode-test-list.png)
+
+`2s: ARM + START` startet einen Lauf. Er wird mit dem ersten Grund im Band
+abgelehnt: kein Modul, kein Kanalstrom, der STOP des Panels, das Modul
+nicht SAFE, kein Kanal gewählt,
+`S3: KEIN SERVO-PWM-SLOT ODER EIN GAS: IN OUTPUTS BINDEN`,
+`S4: DER PORT HAT EINE EIGENE QUELLE (BEC)`, keine Stufe, der Sollwert nicht
+gelesen, ein manuelles Log auf LOG läuft, oder die Dateien des letzten
+Laufs gehen noch auf die Karte. Der Lauf bindet keinen Slot: das macht
+OUTPUTS.
+
+Ein Lauf, in seiner Reihenfolge:
+
+| Zustand | Was geschieht | Endet |
+| --- | --- | --- |
+| PREP | jeder eingeschaltete Port außerhalb des Laufs schaltet zuerst aus, weil die Schiene gemeinsam ist, und der Bericht nennt sie; SOURCE BENCH für die Kanäle des Laufs mit anderer Quelle; der Sollwert der ersten Stufe | das Modul liest sie zurück, die Ports außerhalb des Laufs aus: ARM; 3000ms: der Lauf endet, nichts eingeschaltet |
+| ARM | ARM an das Modul nur für die Rolle SURFACE auf Platine 4, so bleibt ein PASS-through-Gas SAFE: seine Karte wartet auf 2s Halten an seiner Anzeige | das Modul ARMED: POWER; die Karte geschlossen oder 11000ms: der Lauf endet, SAFE |
+| POWER | die Blockierregel des Moduls (SRV_STALL), jeder Kanal des Laufs in der Mitte, SCHIENE EIN, das EIN jedes Ports des Laufs | die Schiene auf der Stufe auf 0.05V genau und jeder Port des Laufs ein, unter 3000ms nach dem EIN; bei 3000ms ein Fehler |
+| SET | der Sollwert einer späteren Stufe; ein Anheben trägt das Halten des Laufs | die Schiene auf 0.05V genau daran unter 3000ms; bei 3000ms ein Fehler |
+| SETTLE | jeder Kanal in der Mitte | Einschwingzeit |
+| IDLE | in der Mitte: Ruhestrom und sein Rauschen je Kanal | 1000ms |
+| EINZELN | jeder Kanal nacheinander zum oberen Ende, gehalten, zurück zur Mitte; die anderen halten die Mitte | die Ankunft jeder Bewegung, oder 3000ms plus 150ms; das Halten das Längere von DWELL und 600ms |
+| ALLE ZUSAMMEN | jeder Kanal zugleich zum oberen Ende, gehalten, zurück | wie EINZELN |
+| BROWN-OUT | ab 5.00V abwärts um STEP bis LOWEST VOLTAGE: SET, SETTLE, IDLE, alle zum oberen Ende und zurück; BACK wird ab dem letzten Fenster von OUT bei dieser Spannung bewertet | die Bewegung jedes Kanals fort, oder die niedrigste Spannung |
+
+Das ARM des Laufs besteht dieselbe Prüfung wie ein lokales ARM: ein seit
+dem START-Halten verlorenes Berührungsereignis lehnt es ab, keine Karte
+öffnet, und der Lauf endet mit `BERÜHRUNG SEIT START VERLOREN: KEIN ARM`,
+SAFE angefragt, kein Fehler.
+
+Das obere Ende ist die Mitte plus TEST RANGE des halben Wegs des Kanals
+(80%: Befehl 900 von 1000, 1900us auf einem Kanal von 1000us bis 2000us).
+Eine Bewegung wird aus den Fenstermitteln bewertet, wie der Einzeltest
+einen Messwert bewertet: Bewegung mehr als die Schwelle vom Pegel vor dem
+Befehl, Ankunft zurück auf 0.05A am Haltepegel des Ziels. IDLE und HOLD
+nehmen die Fenster mit einem Zeitstempel 150ms oder mehr nach Beginn der
+Phase; ein Fenster mit einem Stempel davor gehört nicht zur Phase, und
+eines mit einem Stempel vor dem Sollwert einer Stufe nicht zu dieser Stufe.
+Solange der Lauf treibt, gehen seine Befehle alle 100ms erneut an das
+Modul, so kommt ein Befehl, den die Warteschlange des Panels oder der
+Controller verworfen hat, mit dem nächsten an.
+
+![TEST, ein Lauf bei 4.80V](img/de/snode-test-run.png)
+
+Die rechte Karte listet die Kanäle des Laufs mit den Werten der laufenden
+Stufe oder der zuletzt gelaufenen: das Urteil (während des Laufs der Strom
+aktuell oder BEWEGT), Ruhe-, Halte- und Spitzenstrom, die niedrigste
+Portspannung und die Bewegungen mit Bewegung von den gezählten. Ein Tippen
+auf eine Zeile listet die Werte des Kanals je Stufe und seine
+Brown-out-Spannung; ein Tippen kehrt zurück. Die Tabelle behält nach dem
+Ende die Kanäle des letzten Laufs, auch wenn das Modul fort ist.
+
+Je Kanal und Stufe: Ruhestrom, Haltestrom (der höhere von EINZELN und ALLE
+ZUSAMMEN), das höchste Fenstermaximum, das niedrigste Fenstermittel der
+Portspannung, gezählte Bewegungen und Bewegungen mit Bewegung. Je Stufe:
+die niedrigste Schiene, die höchste Summe der Fenstermittel der Kanäle des
+Laufs und der Einbruch, der Sollwert weniger die niedrigste Portspannung der
+Stufe.
+
+Urteil je Kanal:
+
+| Urteil | Wann |
+| --- | --- |
+| NICHT BESTANDEN | Ruhestrom über Ruhestrom max, Haltestrom über Haltestrom max (0 schaltet diese Grenze ab), oder ein vorzeichenbehaftetes Fenstermittel auf der Blockierschwelle oder darüber, wie das Modul es bewertet; ein negativer Strom ist kein Blockieren |
+| NICHT MESSBAR | eine gezählte Bewegung zeigte keine Bewegung |
+| BESTANDEN | sonst |
+
+Der Lauf ist nicht bestanden, wenn ein Kanal nicht besteht oder der
+Einbruch einer Stufe die EINBRUCH-GRENZE erreicht: bei 0.50V besteht ein
+Einbruch von 0.49V, einer von 0.50V nicht. Eine Stufe, die ein Stopp
+abkürzt, wird nach dem bis dahin erreichten Einbruch bewertet. Die Stellzeit wird nicht
+bewertet: 50ms-Fenster messen keine Bewegungszeit.
+
+![TEST, der Lauf vollständig](img/de/snode-test-done.png)
+
+Was einen Lauf beendet. Jedes Ende schaltet die Blockierregel, die Ports
+des Laufs und die Schiene aus und das Modul SAFE, alles zugleich; jedes AUS
+geht vor jedem anderen Schreiben an das Modul.
+
+| Ende | Fehler des Panels |
+| --- | --- |
+| TEST BEENDEN, beim Drücken, auch als zweiter oder dritter Finger | nein |
+| der STOP des Panels, DISARM, das Modul verlässt ARMED, SERVO NODE verlassen | nein |
+| das Modul verloren (500ms kein Frame), sein Strom verloren (300ms kein Fenster), ein Auslösen der Schiene | der eigene Fehler des Moduls, einmal gezählt, wo er gefunden wird |
+| der Blockierstopp des Moduls: ein Kanal des Laufs 1000ms an Fenstern auf der Blockierschwelle (20 bei 20 Fenstern je Sekunde); das Modul sperrt STOP und nennt den Kanal | der STOP des Moduls ist der Fehler des Panels |
+| ein Kanal auf der Blockierschwelle 2 Fenster über die Regel des Moduls hinaus, während das Modul ARMED bleibt | ja: `SERVOMODUL-TEST: BLOCKIERT: DAS MODUL HAT NICHT GESTOPPT` |
+| die Schiene 3000ms nach ihrem EIN oder dem Sollwert einer Stufe nicht auf der Stufe | ja: `SERVOMODUL-TEST: SCHIENE NICHT IN 3000ms AUF DER STUFE` |
+| eine späte Fensterlücke, 2 Perioden plus 50ms (150ms bei 20 Fenstern je Sekunde, 250ms bei 10) bis unter 300ms, ein zweites Mal binnen 10s nach der ersten | ja: `SERVOMODUL-TEST: ZWEITES SPÄTES FENSTER IN 10s` |
+
+Der Render-Watchdog des Panels überwacht einen Lauf von seinem ARM, bis
+das Modul nach dem Ende SAFE liest: eine Render-Schleife, die 1000ms
+steht, ist ein STOP des Prüfstands, und der Lauf endet mit jedem AUS. Ein
+in dieser Zeit verlorenes Dial ist ebenso ein Fehler mit dem STOP. Ein
+Fenster ohne Strommesswerte auf einem Kanal beginnt seine Blockierzählung
+neu, und ein Paket, das der Funk verlor, die jedes Kanals, wie am Modul,
+das die Fenster dazwischen sah.
+
+Eine späte Lücke in 10s wird überbrückt: die CSV nennt sie in `gap (ms)`,
+der Bericht zählt sie. Jeder Fehler sperrt den STOP des Panels: SAFE und
+jeder Ausgang aus, die des Moduls eingeschlossen. Nach dem Ende, sobald das
+Modul SAFE liest, bekommen die Kanäle des Laufs die Quellen zurück, die sie
+vor dem Lauf hatten. Ein Quellenwechsel wartet, solange das Panel gestoppt
+steht, und entfällt, wenn die Verbindung endet.
+
+![TEST, die Werte von S2 je Stufe](img/de/snode-test-steps.png)
+
+Ein Lauf bei Testaufzeichnungen EIN schreibt `NTESTnnn.CSV` und seinen
+Bericht `NTESTnnn.TXT` in den Ordner Testaufzeichnungen, in einer
+Nummernreihe mit `ATESTnnn`, `LIMITnnn` und `RUDDRnnn`. Ein Lauf schreibt
+daneben keine `RSRVnnn.CSV`: kein Auto-Log startet, solange er geht, und
+LOG STARTEN wird abgelehnt. GRAFIK öffnet die CSV in LOGS, BERICHT den
+Bericht.
+
+Die CSV hält eine Zeile je Fenster vom Beginn von POWER bis zum Ende des
+Laufs, getrennt durch `;`:
+
+| Spalte | Inhalt |
+| --- | --- |
+| `time (s)` | die Ankunft des Fensters am Panel, ab dem Beginn von POWER; ein Fenster mit einem Stempel davor gehört nicht zum Lauf |
+| `step (V)` | der Sollwert der Stufe |
+| `phase` | `power`, `set`, `settle`, `idle`, `move one`, `hold one`, `back one`, `move all`, `hold all`, `back all`, `brown-out`, `brown-out back` |
+| `moving` | 1 während einer Bewegung |
+| `rail (V)`, `vin (V)` | Schiene und Eingang aus dem Frame des Moduls |
+| `window` | die Paketnummer des Moduls, modulo 65536 |
+| `gap (ms)` | die Länge einer späten Lücke in der ersten Zeile danach, sonst 0 |
+| `s<k> pulse (us)` | der letzte Puls hinaus; leer ohne |
+| `s<k> current (A)`, `s<k> max (A)` | Mittel und höchster Strom des Fensters; leer ohne Messwerte |
+| `s<k> voltage (V)` | die mittlere Spannung des Ports; leer ohne Messwerte |
+
+Die letzten 4 Spalten wiederholen sich für jeden Kanal des Laufs: 8 und 4
+je Kanal, 44 für 9. Die CSV hat keine Spalte `info`. Zeilen warten in
+einem Ring von 16 auf die Karte; eine Zeile, die ihn voll findet, wird
+nicht geschrieben, und der Bericht zählt sie. Der Bericht nennt den
+Prüfling, das Modul und das Linkprotokoll seines IOmcu, die Datei, die
+Kanäle, die Stufen, BEWEGUNG, HV-SERVO, die Grenzen, ob das Modul die
+Blockierregel nahm, eine Tabelle je Stufe mit einer Zeile je Kanal, das
+Urteil je Kanal mit seinen Gründen, das Urteil des Laufs, die
+Brown-out-Spannungen (`nicht erreicht` für einen Gang, vor dem der Lauf
+endete, `bewegt bis 4.50V, tiefere Spannungen nicht erreicht` für einen
+abgekürzten), die späten Lücken, die verlorenen Fenster und die
+nicht geschriebenen Zeilen, und `Beendet: VOLLSTÄNDIG` oder `ABGEBROCHEN:`
+mit dem Ende.
+
 ### Ablehnungen und die Auslösung der Schiene
 
 Die AUS, die der Bildschirm ans Panel gibt, gehen vor jeder anderen
@@ -3087,7 +3254,20 @@ Verbindung schon besteht, wird gezeigt und sendet nichts.
   (7.2mm) der anderen Bedienelemente: nur so passen 9 Zeilen.
 - Der Drehknopf wirkt auf SERVO NODE nicht.
 - Die kritische Grenze von 4.00A ist der einzige schnelle Stopp der Kanäle
-  des Moduls; die Kopie eines Fensters im Panel ist 50ms bis 300ms alt.
+  des Moduls außerhalb eines TEST-Laufs, dessen Blockierregel am Modul
+  läuft; die Kopie eines Fensters im Panel ist 50ms bis 300ms alt. Ein
+  Modul, das die Blockierregel ablehnt, lässt die Grenze von 4.00A als
+  einzigen schnellen Stopp eines TEST-Laufs: der Bericht sagt es.
+- Die Zeilen von TEST sind 30px hoch, unter den 48px der anderen
+  Bedienelemente. Seine Wahlen bleiben über einen Neustart nicht erhalten.
+  Der Lauf setzt SOURCE BENCH, bindet aber keinen SERVO-PWM-Slot: das macht
+  OUTPUTS. SCHIENE EIN eines Laufs zählt ab der Anforderung des Panels,
+  30ms bis 100ms bevor das Modul sie nimmt (ein oder zwei
+  Verbindungsintervalle, berechnet): die Grenze von 3000ms ist um so viel
+  kürzer als eine ab der Bestätigung des Moduls.
+- Die niedrigste Portspannung von TEST ist das niedrigste Fenstermittel:
+  ein Einbruch kürzer als ein Fenster, 50ms, erscheint gemindert. Der
+  INA3221 misst die Spannung eines Ports alle 24ms.
 - Das Schienenpaket wird einmal je Verbindung angefordert; es kommt dann
   alle 100ms bis zum Ende der Verbindung, auch nach dem Verlassen von
   SERVO NODE.
@@ -3105,12 +3285,13 @@ Verbindung schon besteht, wird gezeigt und sendet nichts.
 Die Liste PORT von SERVO nennt die Ports des Servomoduls `MODUL S1` bis
 `MODUL S9`, solange SERVOMODUL in SETUP > WIRELESS eingeschaltet ist.
 Eine Wahl braucht ein verbundenes Modul, dessen IOmcu Platine 4 ist; die
-Ports eines Moduls mit Platine 3 werden hier nicht angeboten. Die
-SERVO-Funktionsbildschirme mit ARM treiben nur lokale Ports: bei einem
-Modulziel wird ARM mit dem Grund abgelehnt, und das Ziel bleibt der
-Modulport, nie die lokalen Ausgänge. Die Kanäle des Moduls werden auf dem
-Bildschirm SERVOMODUL getrieben. [Bildschirme](Screens-de.md#servo)
-beschreibt die Liste, die Ablehnungen und die Portnamen.
+Ports eines Moduls mit Platine 3 werden hier nicht angeboten. Das Ziel
+bleibt der Modulport, nie die lokalen Ausgänge. LIVE, SWEEP und RUDDER
+treiben einen Modulport; TEST, LIMIT RUN und RUDDER AUTO treiben nur
+lokale Ports und lehnen ARM bei einem Modulziel ab mit
+`MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
+[Bildschirme](Screens-de.md#servo) beschreibt die Liste, die Ablehnungen
+und die Portnamen.
 
 ### Programmierer an einem Modulport
 
@@ -3159,6 +3340,98 @@ dem die anderen Ports laufen (oder dass er nicht gelesen ist), ABBRECHEN und
 lehnt bei ihrem Halten ab. Die Regeln der Sitzung durch den Seitentunnel,
 ihre Fehler und ihre Stopps stehen in
 [Programmierer an den Ports des Moduls](Nodes-servo-de.md#programmierer-an-den-ports-des-moduls).
+
+### LIVE, SWEEP und RUDDER an einem Modulport
+
+Die Befehle des Bildschirms erreichen das Modul als seine BENCH-Befehle
+(`RCNODE_OP_SRV_CMD`, [Servomodul](Nodes-servo-de.md)). ARM braucht, in
+dieser Reihenfolge; die erste, die fehlt, ist die Zeile der ARM-Zeile und
+des Bands:
+
+| Prüfung | Zeile |
+| --- | --- |
+| der Kanalstrom des Moduls läuft, sein letztes Paket jünger als 300ms | `MODUL S3: KEIN KANALSTROM VOM SERVOMODUL` |
+| OUTPUTS und CHAN_CFG der IOmcu des Moduls über den Seitentunnel binnen 2500ms gelesen | `MODUL S3: AUSGÄNGE DES MODULS NOCH NICHT GELESEN` |
+| ein PWM-Slot treibt den GPIO des Ports (S1 bis S9 = GPIO 20, 16, 18, 24, 22, 26, 28, 30, 32) | `MODUL S3: KEIN SERVO PWM ZUGEWIESEN, AUF OUTPUTS ZUWEISEN` |
+| der erste Kanal des Slots ist eine Fläche (CHAN_CFG ROLE 1) | `MODUL S3: ALS GAS ZUGEWIESEN, NICHT ALS SERVO` |
+| seine SOURCE ist BENCH, wo die IOmcu PASS bedient | `MODUL S3: QUELLE IST NICHT BENCH, TIPPE DIE PORT-ZEILE FÜR BENCH` |
+| die Schiene des Moduls ist an | `MODUL S3: MODULSCHIENE AUS, DER POWER-TAB VON SERVOMODUL SCHALTET SIE EIN` |
+| der Port ist an, wo er einen Schalter hat | `MODUL S3: PORT AUS, DER POWER-TAB VON SERVOMODUL SCHALTET IHN EIN` |
+
+Die READY-Zeilen eines Modulziels:
+
+| Zeile | Zeigt |
+| --- | --- |
+| PORT | `MODUL S3 1500us`: OUT, den Puls, den das Modul am Pin misst (Platine 4 vor Protokoll 4.46: den befohlenen Puls); `MODUL S3 --us` ohne einen; oder den Zustand der ersten fehlenden Prüfung (`KEIN KANALSTROM`, `NICHT GELESEN`, `KEIN SERVO PWM`, `GAS`, `TIPPEN: BENCH`) |
+| SCHIENE | `EIN 6.02V`, `AUS`, `S3 AUS`, `--` ohne den Strom |
+| ARM | `2s HALTEN`, `AM MODUL HALTEN`, solange die Karte des Moduls wartet, `ARMED` |
+
+Ein Tippen auf PORT, solange die SOURCE des Kanals nicht BENCH ist und der
+Prüfstand SAFE ist, fragt das Modul nach SOURCE BENCH; sonst öffnet es die
+Liste PORT.
+
+Das 2s-Halten von ARM schaltet nichts ein: weder die lokale Versorgung
+noch Schiene oder Port des Moduls. Es fragt das ARM des Moduls über den
+einen Zustand des Prüfstands an
+([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)),
+der die Karte des Moduls öffnet: 2s Halten auf dem Bildschirm des Moduls
+binnen 10s. Der Bildschirm liest ARMED, sobald der Frame des Moduls
+ARMED liest. Das ARM wird abgelehnt, wenn binnen 1000ms nach dem Halten
+keine Karte geht (der eine Zustand des Prüfstands hat es abgelehnt, seine
+Zeile im Band), wenn die Karte ohne ihr Halten schließt, und 11000ms nach
+dem Halten. Ein Modul, das vor dem Halten ARMED war (MODUL SCHARF), zählt für
+den Lauf 1000ms nach dem Halten, ohne seither an das Modul gesendetes
+SAFE.
+
+Solange ARMED, wirken Position, CENTER, RELEASE, SWEEP und HOLD wie an
+einem lokalen Port; Drehknopf, Dial und die Auslenkung von RUDDER treiben
+den Port über sie. SPEED wendet das Panel an. Der Puls geht an das Modul
+als 0 bis 1000 von CHAN_CFG MIN_US bis MAX_US des Modulkanals. Ein Befehl
+geht, wenn sich sein Wert ändert, höchstens alle 50ms, und derselbe Wert
+alle 100ms erneut, damit die IOmcu des Moduls, die einen Kanal 500ms nach
+dem letzten Schreiben loslässt, eine Position oder das Verweilen eines
+Sweeps hält; das Panel sendet
+keinen, der 150ms oder älter ist, und das Modul schreibt auch keinen. Eine
+Sweep-Kurve kürzer als 1000ms, eine Rate von SWEEP über 1.00Hz, wird
+abgelehnt mit `SWEEP AM MODULPORT: HÖCHSTENS 1.00Hz, 20 BEFEHLE JE SEKUNDE`.
+Ein HOLD, RELEASE oder ein Befehl, der einen Sweep beendet, beendet den
+Lauf (SAFE an das Modul), wenn er den Befehlsring des Panels mit 8
+Einträgen voll findet, statt verloren zu gehen. Eine Render-Schleife,
+die 1000ms steht, stoppt den Lauf, wie sie einen lokalen stoppt.
+Ein laufender Sweep, über 1.00Hz gestellt, hält an, wo er ist. Ein neues
+SPEED, oder ein neuer Bereich, der die Kurve gleich lässt, lässt einen
+laufenden Sweep in seiner Phase weiterlaufen.
+
+Der Lauf endet, und kein Befehl geht danach, bei DISARM (SAFE an das Modul
+beim Drücken), jedem STOP und jedem Fehler, der Verbindung des Moduls ohne
+Frame für 500ms, seinem 300ms alten Kanalstrom, dem Frame des Moduls,
+der ARMED verlässt, und dem Verlust der Verbindung zur lokalen IOmcu (der
+Bildschirm beendet seinen Sweep und sendet DISARM). CURRENT, die
+Schienenzeile und der Plot zeigen den mittleren Strom und die Spannung
+des Ports aus dem Kanalstrom des Moduls, mit dem Namen des Ports
+(`MODUL S3`) als Messgerät; jede liest Striche, sobald das letzte Paket
+des Stroms 300ms alt ist. Der Plot nimmt einen Punkt je Kanalpaket (20
+oder 10 je Sekunde), keinen von einem lokalen Messgerät; seine Zeitachse
+ist die Periode des Stroms, und ein Wechsel der Periode startet ihn neu. SWEEP wird angeboten,
+wenn am Modulport eine Fläche zugewiesen ist, was die lokalen Ausgänge der
+IOmcu auch zeigen.
+
+Grenzen an einem Modulport:
+
+- ARM schaltet weder Schiene noch Port des Moduls ein; der POWER-Tab von
+  SERVOMODUL tut es, mit seinem eigenen 2s-Halten.
+- Das Modul armt nur für Ruder (`LINK_ARM_SURFACE`) und nur auf Board 4:
+  ein Kanal, als Motor oder als PASS-through-Gas gebunden, bleibt
+  ungeschärft, mit Strom oder ohne. MODUL SCHARF armt jede Rolle
+  (`LINK_ARM_ALL`). Ein Modul, das MODUL SCHARF für jede Rolle ARMED ließ,
+  bleibt es für den Lauf. Kein SERVO-Bildschirm befiehlt einen Gaskanal:
+  SRV_CMD schreibt nie einen.
+- Ein Puls jenseits des CHAN_CFG-Bereichs des Modulkanals wird an dessen
+  Ende gehalten; der Bereich des Profils ändert den des Moduls nicht.
+- Kein Bildschirm des Panels weist einen Slot an der IOmcu des Moduls zu;
+  die Zeile nennt OUTPUTS, wo diese Zuweisung geschieht.
+- Ein Befehl erreicht das Servo bis zu etwa 150ms nach einem lokalen bei
+  50ms Verbindungsintervall: berechnet, nicht gemessen.
 
 ## Voraussetzungen
 

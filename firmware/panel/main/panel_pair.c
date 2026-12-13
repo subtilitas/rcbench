@@ -24,6 +24,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel.h"
+#include "panel_rio_prog.h"
 #include "panel_srv.h"
 #include "srv_pair.h"
 #include "ui_text.h"
@@ -46,6 +47,7 @@ static pair_act_t    s_todo;      /**< the pair's writes, for `blec` */
 static atomic_uint   s_ask_arm;    /**< ARMs other callers asked, counted */
 static atomic_uint   s_ask_safe;   /**< SAFEs other callers asked, counted */
 static atomic_uint   s_ask_accept; /**< ACCEPTs other callers asked, counted */
+static atomic_uint   s_ask_need;   /**< the last ARM's roles, bit 16 board 4 */
 static srv_pair_seen_t s_seen;    /**< `blec`'s own: the controller's asks */
 
 static bench_pair_t  s_pair;      /**< the pair, the control task's own */
@@ -65,6 +67,10 @@ void panel_pair_blec(srv_node_t *c, uint32_t now)
     srv_pair_asks_t asks;
     srv_pair_take(c, &s_seen, &asks);
     if (asks.arm) {
+        /* Its roles and board before its count: the pair reads them with
+         * it (srv_pair_ask_need()). */
+        atomic_store(&s_ask_need, (unsigned)asks.arm_roles
+                                      | (asks.board4 ? 0x10000u : 0u));
         atomic_fetch_add(&s_ask_arm, 1u);
     }
     if (asks.safe) {
@@ -172,13 +178,28 @@ void panel_pair_service(void)
         bench_pair_lost(&s_pair, now);
     }
     /* SETUP > WIRELESS's and the SERVO NODE screen's ARM is ARM NODE: every
-     * role, board 3 or 4, no local arm, no power. */
+     * role, board 3 or 4.  The SERVO screen's run on a node port asks
+     * SURFACE on board 4 (srv_pair_ask_need()).  No local arm, no power. */
     const unsigned arm = atomic_load(&s_ask_arm);
     if (arm != s_arm_seen) {
         s_arm_seen = arm;
-        const pair_need_t need = { .node_roles = LINK_ARM_ALL };
-        (void)bench_pair_arm(&s_pair, &need, &l, &n, now, &act);
-        apply(&act, now);
+        const unsigned v = atomic_load(&s_ask_need);
+        const srv_pair_asks_t asked = {
+            .arm = true,
+            .arm_roles = (uint16_t)(v & 0xFFFFu),
+            .board4 = (v & 0x10000u) != 0u,
+        };
+        pair_need_t need;
+        srv_pair_ask_need(&asked, &need);
+        if (s_prog_taken || panel_rio_prog_held()) {
+            /* Programming a servo and an armed bench are exclusive, a node
+             * port's session as a local one (panel_arm.c): no card. */
+            control_alert(s_prog_taken && (esc_taken() || yge_taken())
+                              ? TR(ALERT_ARM_ESC) : TR(ALERT_ARM_PROG));
+        } else {
+            (void)bench_pair_arm(&s_pair, &need, &l, &n, now, &act);
+            apply(&act, now);
+        }
     }
     const unsigned safe = atomic_load(&s_ask_safe);
     if (safe != s_safe_seen) {

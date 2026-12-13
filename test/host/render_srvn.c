@@ -24,6 +24,7 @@
  * - snode-log-ended: LOG, SAFE, a manual log RSRV008.CSV closed in
  *   USER/LOGS.
  * - servo-hub-node: the SERVO hub with the node bound and linked.
+ * - snode-test*: TEST, posed by render_srvn_test.c.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -206,6 +207,10 @@ void render_srvn_pose(const char *view)
     settings_set(SET_SNODE_EN, 1.0f);
     settings_set_text(SET_TEXT_SNODE_ADDR, "D4:F9:8D:12:5B:20 P");
     settings_set_text(SET_TEXT_SNODE_NAME, "rcbench-srv-5B20");
+    if (strncmp(view, "snode-test", 10) == 0) {
+        render_srvn_test_pose(view);
+        return;
+    }
     const bool graph = strncmp(view, "snode-graph", 11) == 0;
     const bool armed = strcmp(view, "snode") == 0 || strcmp(view, "snode-pass") == 0
                        || strcmp(view, "snode-channel") == 0 || graph

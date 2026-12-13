@@ -120,6 +120,8 @@ static bool shown(srvn_part_t p)
         return p >= SRVN_P_SPAN && p <= SRVN_P_TILE;
     case SRVN_TAB_LOG:
         return p >= SRVN_P_LOG_RUN && p <= SRVN_P_LOG_NEXT;
+    case SRVN_TAB_TEST:
+        return sn_test_shown(p);
     default:
         return false;
     }
@@ -140,6 +142,8 @@ static srvn_part_t part_at(int x, int y, int *k)
         SRVN_P_CH_PEAKS, SRVN_P_CH_BACK, SRVN_P_CH_PORT, SRVN_P_CH_SRC,
         SRVN_P_SPAN, SRVN_P_QTY, SRVN_P_SCALE, SRVN_P_G_PEAKS, SRVN_P_TILE,
         SRVN_P_LOG_RUN, SRVN_P_LOG_GRAPH, SRVN_P_LOG_PREV, SRVN_P_LOG_NEXT,
+        SRVN_P_T_LIST, SRVN_P_T_CHANS, SRVN_P_T_MOVE, SRVN_P_T_SAG, SRVN_P_T_HV,
+        SRVN_P_T_RUN, SRVN_P_T_GRAPH, SRVN_P_T_REPORT, SRVN_P_T_ROW,
     };
     for (size_t i = 0; i < sizeof(k_order) / sizeof(k_order[0]); ++i) {
         const srvn_part_t p = k_order[i];
@@ -151,7 +155,8 @@ static srvn_part_t part_at(int x, int y, int *k)
                       : (p == SRVN_P_ROW || p == SRVN_P_SRC || p == SRVN_P_PORT
                          || p == SRVN_P_TILE) ? (int)RCNODE_SRV_CH
                       : p == SRVN_P_SPAN ? (int)SRVN_SPANS
-                      : p == SRVN_P_QTY  ? (int)SRVN_GQS : 1;
+                      : p == SRVN_P_QTY  ? (int)SRVN_GQS
+                      : p >= SRVN_P_T_FIRST ? sn_test_count(p) : 1;
         for (int j = 0; j < n; ++j) {
             if (gfx_rect_contains(srvn_part_rect(p, j), x, y)) {
                 *k = j;
@@ -200,7 +205,8 @@ static srv_log_in_t log_in(const srv_view_t *v)
         .up = srvn_up(v) && v->win_st == (uint8_t)SRV_WINS_ON,
         .armed = srvn_win(v) ? (st != RCNODE_SRV_SAFE && st != RCNODE_SRV_ARM_ASK)
                              : srvn_armed(v),
-        .auto_on = settings_get_bool(SET_LOG_AUTO),
+        /* A TEST run writes its own NTEST files and no RSRV beside them. */
+        .auto_on = settings_get_bool(SET_LOG_AUTO) && !srvn_screen_test_busy(),
         .user_on = settings_get_bool(SET_LOG_USER),
     };
     return in;
@@ -218,6 +224,9 @@ static srvn_why_t log_why(void)
     }
     if (v->win_st != (uint8_t)SRV_WINS_ON) {
         return SRVN_WHY_NO_STREAM;
+    }
+    if (srvn_screen_test_busy()) {
+        return SRVN_WHY_TEST;
     }
     return settings_get_bool(SET_LOG_USER) ? SRVN_WHY_OK : SRVN_WHY_USER_LOGS;
 }
@@ -240,6 +249,9 @@ static void open_last(void)
 
 bool sn_is_off(srvn_part_t p, int k)
 {
+    if (p >= SRVN_P_T_FIRST) {
+        return sn_test_is_off(p, k);   /* STOP TEST with or without a node */
+    }
     if (p == SRVN_P_LOG_RUN) {
         return sn.log.on;   /* STOP LOG on the press, with or without a node */
     }
@@ -273,7 +285,7 @@ bool sn_is_hold(srvn_part_t p, int k)
     case SRVN_P_MV_SET:
         return sn.mv_raise;
     default:
-        return false;
+        return p >= SRVN_P_T_FIRST && sn_test_is_hold(p, k);
     }
 }
 
@@ -331,7 +343,7 @@ srvn_why_t sn_why(srvn_part_t p, int k)
         return rail_up() ? SRVN_WHY_OK : srvn_on_why(v);
     }
     default:
-        return SRVN_WHY_OK;
+        return p >= SRVN_P_T_FIRST ? sn_test_why(p, k) : SRVN_WHY_OK;
     }
 }
 
@@ -353,7 +365,7 @@ static void cancel_hold(void);
 static bool undone(const srvn_req_t *q, const srvn_req_t *off)
 {
     switch (off->kind) {
-    case SRVN_REQ_SAFE:   return q->kind == SRVN_REQ_ARM;
+    case SRVN_REQ_SAFE:   return q->kind == SRVN_REQ_ARM || q->kind == SRVN_REQ_ARM_RUN;
     case SRVN_REQ_RAIL:   return (q->kind == SRVN_REQ_RAIL && q->on != 0u)
                                  || (q->kind == SRVN_REQ_PORT && q->on != 0u);
     case SRVN_REQ_PORT:   return q->kind == SRVN_REQ_PORT && q->on != 0u
@@ -385,9 +397,9 @@ static void drop_kind(srvn_req_kind_t kind)
  */
 static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
 {
-    const srvn_req_t r = { (uint8_t)kind, on, a };
+    const srvn_req_t r = { (uint8_t)kind, on, a, 0u };
     if (!srvn_req_is_off(&r)) {
-        if (kind == SRVN_REQ_ARM) {
+        if (kind == SRVN_REQ_ARM || kind == SRVN_REQ_ARM_RUN) {
             sn.arm_asked = true;
         }
         if (kind == SRVN_REQ_SETMV) {
@@ -427,6 +439,15 @@ static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
     }
 }
 
+void sn_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b)
+{
+    if (kind != SRVN_REQ_STALL) {
+        ask(kind, on, a);
+    } else if (sn.qn < SN_QUEUE) {
+        sn.q[sn.qn++] = (srvn_req_t){ (uint8_t)kind, on, a, b };
+    }
+}
+
 void srvn_screen_port_off(unsigned k)
 {
     if (k >= 1u && k <= 9u) {
@@ -436,7 +457,7 @@ void srvn_screen_port_off(unsigned k)
 
 bool srvn_screen_take(srvn_req_t *out)
 {
-    srvn_req_t r = { 0u, 0u, 0u };
+    srvn_req_t r = { 0u, 0u, 0u, 0u };
     if (sn.off_safe) {
         r.kind = SRVN_REQ_SAFE;
         sn.off_safe = false;
@@ -544,6 +565,7 @@ static void act_off(srvn_part_t p, int k)
         ask(SRVN_REQ_PORT, 0u, (uint16_t)(1u << port_of(p, k)));
         break;
     default:
+        sn_test_off(p, k);
         break;
     }
 }
@@ -575,6 +597,7 @@ static void act_hold(srvn_part_t p, int k)
         sn.mv_pend_ms = sn.view_ms;
         break;
     default:
+        sn_test_hold(p, k);
         break;
     }
 }
@@ -590,7 +613,7 @@ static void act_tap(srvn_part_t p, int k)
         if (k >= 0 && k < (int)SRVN_TABS) {
             static const srvn_tab_t tabs[SRVN_TABS] = {
                 SRVN_TAB_CHANNELS, SRVN_TAB_PASS, SRVN_TAB_POWER, SRVN_TAB_GRAPH,
-                SRVN_TAB_LOG
+                SRVN_TAB_LOG, SRVN_TAB_TEST
             };
             sn.tab = tabs[k];
             sn.chan = -1;
@@ -661,6 +684,7 @@ static void act_tap(srvn_part_t p, int k)
         sn.chan = -1;
         break;
     default:
+        sn_test_tap(p, k);
         break;
     }
 }
@@ -695,7 +719,7 @@ static int hold_hint(srvn_part_t p)
     case SRVN_P_ARM:       return TX_HOLD_HINT_ARM;
     case SRVN_P_ACTIVE_ON: return TX_SVN_HINT_ACTIVE;
     case SRVN_P_MV_SET:    return TX_SVN_HINT_MV;
-    default:               return TX_SVN_HINT_PORT;
+    default:               return p >= SRVN_P_T_FIRST ? sn_test_hint(p) : TX_SVN_HINT_PORT;
     }
 }
 
@@ -716,8 +740,9 @@ static void on_down(const touch_event_t *evt)
         return;             /* one press at a time */
     }
     if (p == SRVN_P_NONE) {
-        if (sn.list >= 0) {
-            sn.list = -1;   /* a press off the list closes it */
+        if (sn.list >= 0 || sn_test_covered()) {
+            sn.list = -1;   /* a press off a list closes it */
+            (void)sn_test_back();
             srvn_screen_invalidate();
         }
         return;
@@ -783,6 +808,10 @@ static void on_rest(const touch_event_t *evt)
                        && p != SRVN_P_TILE && p != SRVN_P_LOG_PREV
                        && p != SRVN_P_LOG_NEXT;
     const srvn_why_t why = gated ? sn_why(p, k) : SRVN_WHY_OK;
+    if (why != SRVN_WHY_OK && p >= SRVN_P_T_FIRST) {
+        sn_test_refused(p, k);
+        return;
+    }
     if (why != SRVN_WHY_OK) {
         char text[96];
         ui_action_refused(srvn_why_text(why, (unsigned)(port_of(p, k) >= 0
@@ -915,6 +944,7 @@ static void trip_drops(void)
         const bool on = q.kind == (uint8_t)SRVN_REQ_RAIL
                         || q.kind == (uint8_t)SRVN_REQ_PORT
                         || q.kind == (uint8_t)SRVN_REQ_ARM
+                        || q.kind == (uint8_t)SRVN_REQ_ARM_RUN
                         || q.kind == (uint8_t)SRVN_REQ_SOURCE
                         || (q.kind == (uint8_t)SRVN_REQ_SETMV && q.on != 0u);
         if (!on) {
@@ -1029,6 +1059,7 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     srv_log_tell(&sn.log, &sn.log_io);
     mv_settle(&next, now_ms);
     news(&next);
+    sn_test_view(&next, now_ms);
     if (!sn.mv_raise && !sn.mv_pend) {
         sn.mv = srvn_set_mv(&next);
     }
@@ -1052,6 +1083,7 @@ static void reset(void)
     void (*card)(void *ctx, srv_log_card_t *out) = sn.log_card;
     void *ctx = sn.log_ctx;
     memset(&sn, 0, sizeof(sn));
+    sn_test_reset();
     sn.log_io = io;
     sn.log_card = card;
     sn.log_ctx = ctx;
@@ -1079,6 +1111,7 @@ static void enter(void)
  *         ports stay as they are. */
 static void leave(void)
 {
+    sn_test_leave();
     if (sn.press_hold) {
         (void)ui_hold_left(&sn.hold);
     }
@@ -1097,6 +1130,10 @@ static void leave(void)
  *  @return true when a level closed. */
 static bool back(void)
 {
+    if (sn_test_back()) {
+        srvn_screen_invalidate();
+        return true;
+    }
     if (sn.list >= 0) {
         sn.list = -1;
         srvn_screen_invalidate();
@@ -1111,7 +1148,7 @@ static bool back(void)
 }
 
 /** @brief The list covers the body.  @return true while it is open. */
-static bool covered(void) { return sn.list >= 0; }
+static bool covered(void) { return sn.list >= 0 || sn_test_covered(); }
 
 /**
  * @brief An OFF's press under the alert band or the guide's bubble.
@@ -1144,6 +1181,8 @@ static void render(gfx_canvas_t *c, int buffer_index)
         sn_draw_graph(c);
     } else if (sn.tab == SRVN_TAB_LOG) {
         sn_draw_log(c);
+    } else if (sn.tab == SRVN_TAB_TEST) {
+        sn_draw_test(c);
     } else {
         sn_draw_channels(c);
     }

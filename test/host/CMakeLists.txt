@@ -294,10 +294,16 @@ rcbench_suite(srvn_model)
 rcbench_suite(srvn_screen)
 # Its drawing, every tab and state, on the node render_srvn.c poses.
 rcbench_suite(srvn_draw)
-target_sources(test_srvn_draw PRIVATE render_srvn.c)
+target_sources(test_srvn_draw PRIVATE render_srvn.c render_srvn_test.c)
 rcbench_suite(srvn_graph)
 rcbench_suite(srv_log)
 rcbench_suite(srvn_glog)
+# TEST: up to 9 servos in one run, against a model of the node.
+rcbench_suite(srvn_test)
+# TEST's tab through the router, on the same model of the node.
+rcbench_suite(srvn_test_tab)
+# TEST's engine at the edges the review found, on the same model.
+rcbench_suite(srvn_test_ends)
 rcbench_suite(wireless_srv)
 # One bench state across the local IOmcu and the servo node: the pair,
 # and the node controller as the pair sees it.
@@ -1221,3 +1227,11 @@ set_tests_properties(la_sr_check PROPERTIES FIXTURES_REQUIRED la_sr_archives)
 # and the servo node's ports in SERVO's PORT list (servo_node_target.h).
 rcbench_suite(port_ref)
 rcbench_suite(servo_node_target)
+# LIVE, SWEEP and RUDDER on a servo node port: the session on the node's
+# controller (servo_node_link.h) and the port's checks, readings and READY
+# rows (servo_node_drive.h).
+rcbench_suite(servo_node_link)
+rcbench_suite(servo_node_run)
+rcbench_suite(servo_node_drive)
+target_include_directories(test_servo_node_drive PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
