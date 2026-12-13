@@ -242,6 +242,48 @@ TEST_CASE(connect_on_a_refused_node_port_sends_nothing)
     node_clear();
 }
 
+/* Eight local targets and all nine node ports: 17 entries in three
+ * columns, every one reachable, none over another or the CANCEL. */
+TEST_CASE(the_port_row_keeps_every_node_port_reachable)
+{
+    esc_wire_target_t t[ESC_WIRE_TARGETS];
+
+    session_up(up_am_rig);
+    node_clear();
+    for (unsigned i = 0u; i < ESC_WIRE_TARGETS; ++i) {
+        t[i].target = (uint16_t)i;
+        t[i].gpio = (uint8_t)i;
+    }
+    esc_wire_panel_set_targets(t, ESC_WIRE_TARGETS, true);
+    judge(RIO_ESC_OK, false, 0x01FFu);
+    ewp_connect_row(0);
+    CHECK_EQ(ewp_s.ch_count, 17);
+    CHECK_STR_EQ(ewp_s.ch_labels[8], "NODE S1");
+    CHECK_STR_EQ(ewp_s.ch_labels[16], "NODE S9");
+    const gfx_rect_t cancel = ewp_choice_cancel_rect();
+    for (int i = 0; i < ewp_s.ch_count; ++i) {
+        const gfx_rect_t a = ewp_choice_rect(i);
+        CHECK(a.x >= ewp_s.area.x && a.x + a.w <= ewp_s.area.x + ewp_s.area.w);
+        CHECK(a.y + a.h <= cancel.y);
+        CHECK(a.w >= 200);
+        for (int j = i + 1; j < ewp_s.ch_count; ++j) {
+            const gfx_rect_t b = ewp_choice_rect(j);
+            CHECK(a.x + a.w <= b.x || b.x + b.w <= a.x
+                  || a.y + a.h <= b.y || b.y + b.h <= a.y);
+        }
+    }
+    /* A tap on the last picks NODE S9. */
+    ew_tap(ewp_choice_rect(16));
+    CHECK_EQ(esc_wire_node_k(false), 9u);
+    /* At 14 entries the list keeps its two columns. */
+    esc_wire_panel_set_targets(t, 5u, true);
+    ewp_connect_row(0);
+    CHECK_EQ(ewp_s.ch_count, 14);
+    CHECK_EQ(ewp_choice_rect(7).x, ewp_choice_rect(13).x);
+    CHECK(ewp_choice_rect(7).w > 400);
+    node_clear();
+}
+
 int main(void)
 {
     RUN(the_node_port_is_named_and_picked);
@@ -249,5 +291,6 @@ int main(void)
     RUN(a_switched_supply_that_switches_other_ports_off_is_refused);
     RUN(the_port_row_lists_node_ports_after_the_local_targets);
     RUN(connect_on_a_refused_node_port_sends_nothing);
+    RUN(the_port_row_keeps_every_node_port_reachable);
     return test_summary("esc_wire_node");
 }
