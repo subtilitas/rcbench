@@ -401,6 +401,10 @@ static void judge_frame(bench_pair_t *p, const pair_local_t *local,
                       || (was_linked && node->panel == PAIR_NPANEL_STOPPED);
     const bool lost = (ev & PAIR_EV_KA_LOST) != 0u
                       || (was_linked && node->panel == PAIR_NPANEL_LOST);
+    /* A stall stop latches STOP on the node too: judged first, never the
+     * panel's own. */
+    const bool stall = (ev & PAIR_EV_STALL) != 0u;
+    const bool thr_aged = node->thr_aged && !p->last_thr;
     /* A STOP the panel caused: stopped, the STOP flag on the KEEPALIVE, or
      * a stop counted within the settle. */
     const bool ours = local->stopped || node->ka_stop
@@ -408,7 +412,9 @@ static void judge_frame(bench_pair_t *p, const pair_local_t *local,
                           && (uint32_t)(now_ms - p->stop_ms)
                                  < PAIR_SAFE_SETTLE_MS
                           && p->stop_ms == p->settle_ms);
-    if (stop && !ours && (involved || local->armed)) {
+    if (stall && (involved || local->armed)) {
+        error(p, PAIR_ERR_STALL, now_ms, act);
+    } else if (stop && !ours && (involved || local->armed)) {
         error(p, PAIR_ERR_NODE_STOP, now_ms, act);
     } else if (lost && involved) {
         error(p, PAIR_ERR_NODE_LOST, now_ms, act);
@@ -432,6 +438,8 @@ static void judge_frame(bench_pair_t *p, const pair_local_t *local,
                    || (p->pw_mask & PAIR_PW_PORTS & (uint16_t)~node->port_on)
                           != 0u)) {
         error(p, PAIR_ERR_POWER_OFF, now_ms, act);
+    } else if (thr_aged && involved) {
+        error(p, PAIR_ERR_THR_AGED, now_ms, act);
     }
 }
 
@@ -579,6 +587,7 @@ void bench_pair_step(bench_pair_t *p, const pair_local_t *local,
         p->last_tripped = node->tripped;
         p->last_faults = node->faults;
         p->last_pw = node->pw_state;
+        p->last_thr = node->thr_aged;
     }
     ++p->passes;
     /* A stop of the panel, counted or standing, ends whatever waits or is
@@ -672,6 +681,7 @@ void bench_pair_step(bench_pair_t *p, const pair_local_t *local,
         p->last_tripped = node->tripped;
         p->last_faults = node->faults;
         p->last_pw = node->pw_state;
+        p->last_thr = node->thr_aged;
     } else if (!node->up) {
         p->last_live = false;
         p->last_panel = PAIR_NPANEL_NONE;

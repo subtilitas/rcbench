@@ -29,6 +29,9 @@
  * - the_arm_goes_through_the_bench_pair
  * - a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs
  * - speed_slews_the_output_and_another_port_arm_sends_safe_first
+ * - a_refused_replacement_stops_the_running_sweep_where_it_is
+ * - the_same_curve_restated_under_new_speed_keeps_its_phase
+ * - a_servo_run_arms_surfaces_only_and_arm_node_every_role
  *
  * SPDX-License-Identifier: MIT
  */
@@ -42,6 +45,7 @@
 static rig_t   g;
 static snl_t   l;
 static uint8_t s_arm;
+static uint16_t s_ports; /**< the node's powered ports, bit k-1 port k */
 
 /** @brief A node with the stream at 50ms, SAFE, and a session with the
  *         range 1000 to 2000us; the clock starts at @p t0. */
@@ -60,12 +64,13 @@ static void up_at(uint32_t t0)
     srv_node_radio(&g.c, IMU_RADIO_READY, g.now);
     srv_node_win_rate(&g.c, 1u);
     s_arm = RCNODE_SRV_SAFE;
+    s_ports = 0u;
     snl_init(&l);
     const snl_range_t r = { true, 1000u, 2000u };
     snl_set_range(&l, &r);
     for (unsigned t = 0; t < 300u; ++t) {
         if (g.now % 100u == 0u) {
-            frame(&g, s_arm, 0u, 0u);
+            frame(&g, s_arm, 0u, s_ports);
         }
         run(&g, 1u);
     }
@@ -80,7 +85,7 @@ static void tick(uint32_t ms)
 {
     for (uint32_t t = 0; t < ms; ++t) {
         if (g.now % 100u == 0u) {
-            frame(&g, s_arm, 0u, 0u);
+            frame(&g, s_arm, 0u, s_ports);
         }
         run(&g, 1u);
         snl_step(&l, &g.c, g.now);
@@ -583,7 +588,8 @@ TEST_CASE(the_arm_goes_through_the_bench_pair)
     pair_node_t n;
     srv_pair_node(&g.c, g.now, &n);
     const pair_local_t loc = { false, false, false, 0u };
-    const pair_need_t need = { .node_roles = LINK_ARM_SURFACE, .board4 = true };
+    pair_need_t need;
+    srv_pair_ask_need(&asks, &need);
     pair_act_t pa;
     CHECK_EQ(bench_pair_arm(&p, &need, &loc, &n, g.now, &pa), PAIR_OK);
     CHECK(pa.srv_arm);
@@ -704,6 +710,163 @@ TEST_CASE(a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs)
     CHECK_EQ(l.helds, 1u);
 }
 
+/** @brief The last SRV_ARM's value the node took; 0 none. */
+static uint16_t last_arm(void)
+{
+    for (unsigned i = g.nw; i > 0u; --i) {
+        if (g.w[i - 1u].op == RCNODE_OP_SRV_ARM) {
+            return g.w[i - 1u].arm;
+        }
+    }
+    return 0u;
+}
+
+/**
+ * @brief An ARM other callers asked, taken by the pair as the panel takes
+ *        it (srv_pair_take(), srv_pair_ask_need(), bench_pair_arm(),
+ *        srv_pair_own()) and written to the node.
+ * @param p The pair.  @param seen Its counts.  @param need Receives the need.
+ * @return The pair's answer.
+ */
+static pair_why_t pair_takes(bench_pair_t *p, srv_pair_seen_t *seen,
+                             pair_need_t *need)
+{
+    srv_pair_asks_t asks;
+    srv_pair_take(&g.c, seen, &asks);
+    CHECK(asks.arm);
+    srv_pair_ask_need(&asks, need);
+    pair_node_t n;
+    srv_pair_node(&g.c, g.now, &n);
+    const pair_local_t loc = { false, false, false, 0u };
+    pair_act_t pa;
+    const pair_why_t why = bench_pair_arm(p, need, &loc, &n, g.now, &pa);
+    srv_pair_own(&g.c, seen, &pa, false, g.now);
+    tick(150u);
+    return why;
+}
+
+/* A PASS-through channel on S1, its port powered: a LIVE ARM on S3 asks
+ * the node for SURFACE on board 4 only, so the throttle role is not
+ * armed.  ARM NODE asks every role, board 3 or 4. */
+TEST_CASE(a_servo_run_arms_surfaces_only_and_arm_node_every_role)
+{
+    up();
+    s_ports = 1u << 0;                  /* S1 powered */
+    tick(200u);
+    srv_pair_seen_t seen;
+    memset(&seen, 0, sizeof seen);
+    srv_pair_asks_t asks;
+    srv_pair_take(&g.c, &seen, &asks);
+    bench_pair_t p;
+    bench_pair_init(&p);
+    clear_writes(&g);
+    post(SERVO_CMD_ARM, 0u, 3u);
+    pair_need_t need;
+    CHECK_EQ(pair_takes(&p, &seen, &need), PAIR_OK);
+    CHECK_EQ(need.node_roles, LINK_ARM_SURFACE);
+    CHECK(need.board4);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 1u);
+    CHECK_EQ(last_arm(), LINK_ARM_SURFACE);
+    CHECK_EQ(last_arm() & (LINK_ARM_THROTTLE | LINK_ARM_ALL), 0u);
+    /* Board 3 refuses the run: it needs board 4. */
+    pair_node_t n;
+    srv_pair_node(&g.c, g.now, &n);
+    n.board = 3u;
+    const pair_local_t loc = { false, false, false, 0u };
+    CHECK_EQ(bench_pair_ready(&need, &loc, &n), PAIR_BOARD);
+    /* ARM NODE, the node's own screen: every role, board 3 as well. */
+    up();
+    s_ports = 1u << 0;
+    tick(200u);
+    memset(&seen, 0, sizeof seen);
+    srv_pair_take(&g.c, &seen, &asks);
+    bench_pair_init(&p);
+    clear_writes(&g);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_OK);
+    CHECK_EQ(pair_takes(&p, &seen, &need), PAIR_OK);
+    CHECK_EQ(need.node_roles, LINK_ARM_ALL);
+    CHECK(!need.board4);
+    CHECK_EQ(last_arm(), LINK_ARM_ALL);
+    srv_pair_node(&g.c, g.now, &n);
+    n.board = 3u;
+    CHECK_EQ(bench_pair_ready(&need, &loc, &n), PAIR_OK);
+    /* No ask: every role, as before. */
+    srv_pair_ask_need(NULL, &need);
+    CHECK_EQ(need.node_roles, LINK_ARM_ALL);
+    srv_pair_ask_need(&asks, NULL);
+}
+
+/** @brief A sine of @p mhz, 400 units, on S3, start sequence @p seq. */
+static servo_cmd_t sine_cmd(uint16_t mhz, uint16_t seq)
+{
+    servo_cmd_t c;
+    memset(&c, 0, sizeof c);
+    c.kind = SERVO_CMD_SWEEP;
+    c.min_us = 1000u;
+    c.max_us = 2000u;
+    c.sweep_kind = SWEEP_SINE;
+    c.sweep_mhz = mhz;
+    c.sweep_span = 400u;
+    c.start_seq = seq;
+    return c;
+}
+
+/* A running sweep raised to 1001 thousandths (refused) stops where it is:
+ * no CMD follows.  Raised to 1000 it is a new curve and runs on. */
+TEST_CASE(a_refused_replacement_stops_the_running_sweep_where_it_is)
+{
+    static const struct {
+        uint16_t mhz;
+        bool     runs;
+    } k_cases[] = { { SNL_SWEEP_MHZ_MAX + 1u, false },
+                    { SNL_SWEEP_MHZ_MAX, true } };
+    for (size_t i = 0; i < sizeof k_cases / sizeof k_cases[0]; ++i) {
+        up();
+        armed_on_s3();
+        servo_cmd_t c = sine_cmd(500u, 5u);
+        snl_post(&l, &c, 3u, &g.c, g.now);
+        tick(300u);
+        c = sine_cmd(k_cases[i].mhz, 6u);
+        snl_post(&l, &c, 3u, &g.c, g.now);
+        CHECK_EQ(l.drv, k_cases[i].runs ? SNL_DRV_SWEEP : SNL_DRV_HOLD);
+        CHECK_EQ(l.starts, k_cases[i].runs ? 2u : 1u);
+        tick(60u);                      /* the last CMD owed goes */
+        const unsigned at = g.nw;
+        tick(500u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at) > 0u, k_cases[i].runs);
+        CHECK_EQ(l.st, SNL_ARMED);
+    }
+}
+
+/* SPEED restates the running curve with a new start sequence: the phase
+ * goes on (no step back toward the center, no new start).  A changed
+ * rate, the boundary, is a new curve from here. */
+TEST_CASE(the_same_curve_restated_under_new_speed_keeps_its_phase)
+{
+    up();
+    armed_on_s3();
+    servo_cmd_t c = sine_cmd(500u, 5u);
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    tick(500u);                         /* a quarter cycle: at the far end */
+    const uint32_t start = l.sw.start_ms;
+    const uint16_t before = snl_output(&l);
+    CHECK(before >= 880u);
+    c = sine_cmd(500u, 6u);
+    c.slew_per_s = 2000u;
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    CHECK_EQ(l.slew_per_s, 2000u);
+    CHECK_EQ(l.starts, 1u);
+    CHECK_EQ(l.start_seq, 5u);
+    CHECK_EQ(l.sw.start_ms, start);
+    tick(1u);
+    CHECK(snl_output(&l) >= 880u);
+    c = sine_cmd(501u, 7u);
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    CHECK_EQ(l.starts, 2u);
+    CHECK_EQ(l.start_seq, 7u);
+    CHECK_EQ(l.start_from, SERVO_SWEEP_FROM_HERE);
+}
+
 TEST_CASE(speed_slews_the_output_and_another_port_arm_sends_safe_first)
 {
     up();
@@ -766,5 +929,8 @@ int main(void)
     RUN(the_arm_goes_through_the_bench_pair);
     RUN(a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs);
     RUN(speed_slews_the_output_and_another_port_arm_sends_safe_first);
+    RUN(a_refused_replacement_stops_the_running_sweep_where_it_is);
+    RUN(the_same_curve_restated_under_new_speed_keeps_its_phase);
+    RUN(a_servo_run_arms_surfaces_only_and_arm_node_every_role);
     return test_summary("servo_node_link");
 }

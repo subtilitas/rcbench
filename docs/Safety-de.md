@@ -881,7 +881,8 @@ Bluetooth LE (NODE). Beide teilen einen Zustand des Prüfstands
 
 | Regel | Was das Panel tut |
 | --- | --- |
-| Jedes ARM des Moduls | läuft über das Paar, egal wer es anfordert (MODUL SCHARF in SETUP > WIRELESS, die Seite SERVOMODUL): ein SRV_ARM pro 2s Halten, keins solange die Karte des Moduls wartet, keins solange das Modul für die Rollen des Laufs ARMED ist |
+| Jedes ARM des Moduls | läuft über das Paar, egal wer es anfordert (MODUL SCHARF in SETUP > WIRELESS, die Seite SERVOMODUL, der Lauf der Seite SERVO an einem Modulport): ein SRV_ARM pro 2s Halten, keins solange die Karte des Moduls wartet, keins solange das Modul für die Rollen des Laufs ARMED ist |
+| Die Rollen des ARM | die, die der Anfordernde nennt (`srv_pair_ask_need()`): MODUL SCHARF jede Rolle (`LINK_ARM_ALL`), Board 3 oder 4; LIVE, SWEEP und RUDDER der Seite SERVO an einem Modulport nur Ruder (`LINK_ARM_SURFACE`), Board 4, so dass ein Lauf eines Servos keinen Kanal schärft, der als Motor oder als PASS-through-Gas gebunden ist |
 | Bereitschaft für ARM | Rahmen des Moduls jünger als 500ms, Kanalpaket jünger als 300ms, sein IOmcu erkannt und antwortend, Platine 3 oder 4 (Platine 4 für einen Lauf einer Prüfstandsseite), kein STOP am Panel. Ein Lauf, der Schiene oder Port des Moduls einschaltet, braucht zudem den vom Modul gemeldeten Sollwert: gelesen, höchstens 6000mV und gleich dem des Laufs. Eine Ablehnung schreibt an keinen IOmcu |
 | Reihenfolge | erst das Modul, dann der lokale Prüfstand. Das lokale ARM beginnt erst, wenn der Rahmen des Moduls ARMED meldet |
 | Die Karte des Moduls | 11000ms nach dem SRV_ARM aufgegeben (das Modul schließt sie nach 10000ms). Die Frist wird geprüft, bevor ein ARMED-Rahmen gilt. ASK END, ARM FAILED, ein STOP oder PANEL LOST am Modul, ein Rahmen älter als 500ms, ein Kanalpaket 300ms alt, das Ende der Verbindung, ein STOP, eine tote Berührung oder DISARM beenden das Warten; jedes Ende sendet SRV_SAFE |
@@ -906,11 +907,16 @@ letzter Rahmen zeigte einen aktiven Ausgang), ist jedes davon ein Fehler,
 einmal bis das Modul wieder ruht: ein STOP am Modul, PANEL LOST oder ein
 KEEPALIVE älter als 300ms am Modul, sein IOmcu stumm, ARM FAILED, das
 Modul verlässt ARMED ohne SAFE des Panels, ein neues TRIPPED-Bit, ein
-neues FAULTS-Bit bei ARMED, Schiene oder Port des Laufs aus. Ein STOP am
-Modul bei ARMED lokalem Prüfstand ist ebenfalls ein Fehler. Ein vom Panel
-ausgelöster STOP ist keiner: Das Panel stand gestoppt, das letzte
-KEEPALIVE trug das STOP-Flag, oder ein Stopp des Panels kam in den letzten
-1000ms. Ein Rahmen mit ARMED oder dem Wechsel dorthin, während das Paar
+neues FAULTS-Bit bei ARMED, STATE der Platine 4 wird FAULT, Schiene oder
+Port des Laufs aus, ein am Modul gealtertes Gas (Flag 0x0100 im
+Servo-Rahmen gesetzt, im Rahmen davor nicht: 150ms kein THROTTLE, als 0
+geschrieben). Ein STOP am Modul bei ARMED lokalem Prüfstand ist ebenfalls
+ein Fehler. Ein vom Panel ausgelöster STOP ist keiner: Das Panel stand
+gestoppt, das letzte KEEPALIVE trug das STOP-Flag, oder ein Stopp des
+Panels kam in den letzten 1000ms. Ein Blockierstopp am Modul (Ereignis
+0x80) ist ein Fehler, solange das Modul beteiligt oder der lokale
+Prüfstand ARMED ist, unabhängig von Stopps des Panels; sein Alarm nennt
+die Blockade, nicht einen STOP. Ein Rahmen mit ARMED oder dem Wechsel dorthin, während das Paar
 kein ARM des Moduls hält, ist SRV_SAFE und ein Fehler; Rahmen binnen
 1000ms nach dem eigenen SAFE oder Stopp des Panels sind das Modul beim
 Nachziehen und kein Fehler. Der Arm-Chip des Bands liest das Modul aus
@@ -926,13 +932,18 @@ wird einmal in 10000ms hingenommen und gezählt; eine zweite binnen
 Fehler (die Regel des Modul-Controllers oben). Kein Lauf dieses Release
 misst auf Kanälen des Moduls.
 
-Aktuelle Einschränkungen: STATE FAULT der Platine 4 und der Sollwert des
-Moduls kommen aus dem Schienenpaket, das dieser Build nicht liest: STATE
-FAULT ist ungenutzt, und jeder Lauf, der per ARM Schiene oder Port des
+STATE der Platine 4 und der Sollwert des Moduls kommen aus dem
+Schienenpaket (RCNODE_T_SRV_PW), gelesen solange es jünger als 500ms ist.
+Das Modul sendet es alle 100ms, sobald die Seite SERVOMODUL es auf der
+Verbindung angefordert hat.
+
+Aktuelle Einschränkungen: Auf einer Verbindung, auf der die Seite
+SERVOMODUL nicht geöffnet wurde, kommt das Schienenpaket nicht, der Sollwert
+gilt als ungelesen, und ein Lauf, der per ARM Schiene oder Port des
 Moduls einschalten würde, wird abgelehnt. Keine Seite dieses Release startet einen
 Lauf auf Ports des Moduls; die Reihenfolge Modul-dann-lokal, die Leistung
 des Laufs und die RUN-Frist sind nur auf dem Host getestet
-(`test_bench_pair`, `test_srv_pair`). Die Panel-Seite von SRV_ACCEPT
+(`test_bench_pair`, `test_bench_pair_halts`, `test_srv_pair`). Die Panel-Seite von SRV_ACCEPT
 (0x23) ist gebaut und auf dem Host getestet; noch keine Seite fordert es
 an. Nicht an Hardware gemessen.
 

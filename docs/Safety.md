@@ -807,7 +807,8 @@ arm is `arming.c`'s; with no node linked it runs alone.
 
 | Rule | What the panel does |
 | --- | --- |
-| Every ARM of the node | goes through the pair, whoever asks it (ARM NODE on SETUP > WIRELESS, the SERVO NODE screen): one SRV_ARM a 2s hold, none while the node's card waits, none while the node is ARMED for the roles the run needs |
+| Every ARM of the node | goes through the pair, whoever asks it (ARM NODE on SETUP > WIRELESS, the SERVO NODE screen, the SERVO screen's run on a node port): one SRV_ARM a 2s hold, none while the node's card waits, none while the node is ARMED for the roles the run needs |
+| The ARM's roles | the ones the asker names (`srv_pair_ask_need()`): ARM NODE every role (`LINK_ARM_ALL`), board 3 or 4; the SERVO screen's LIVE, SWEEP and RUDDER on a node port surfaces only (`LINK_ARM_SURFACE`), board 4, so a channel bound as a motor or as PASS-through throttle is not armed by a servo run |
 | ARM readiness | the node's frame within 500ms, its channel packet within 300ms, its IOmcu taken and answering, board 3 or 4 (board 4 for a run of a bench screen), no STOP on the panel. A run that switches the node's rail or a port on also needs the set point the node reports: read, 6000mV or less, and the run's own. A refusal writes nothing to either IOmcu |
 | Order | the node first, then the local bench. The local arm starts only after the node's frame reads ARMED |
 | The node's card | given up 11000ms after the SRV_ARM (the node closes it at 10000ms). The deadline is judged before an ARMED frame is taken. ASK END, ARM FAILED, a STOP or PANEL LOST on the node, the node's frame older than 500ms, its channel packet 300ms old, the link's end, a STOP, a dead touch or DISARM end the wait; every end sends SRV_SAFE |
@@ -831,10 +832,15 @@ showed an output live), each of these is one error, once until the node
 is idle again: a STOP taken on the node, PANEL LOST or a KEEPALIVE older
 than 300ms on the node, its IOmcu silent, ARM FAILED, the node leaving
 ARMED without the panel's SAFE, a new TRIPPED bit, a new FAULTS bit while
-ARMED, the run's rail or port off. A STOP taken on the node while the
-local bench is ARMED is an error as well. A STOP the panel caused is none:
-the panel stood stopped, the node's last KEEPALIVE carried the STOP flag,
-or a stop of the panel came within the last 1000ms. A frame that reads
+ARMED, board 4's STATE turning FAULT, the run's rail or port off, a
+throttle that aged out on the node (the servo frame's flag 0x0100 set
+where the frame before had it clear: no THROTTLE for 150ms, written as 0).
+A STOP taken on the node while the local bench is ARMED is an error as
+well. A STOP the panel caused is none: the panel stood stopped, the node's
+last KEEPALIVE carried the STOP flag, or a stop of the panel came within
+the last 1000ms. A stall stop on the node (event 0x80) is an error while
+the node is involved or the local bench is ARMED, whatever the panel's own
+stops; its alert names the stall, not a STOP. A frame that reads
 ARMED, or a switch to it, while the pair holds no ARM of the node is
 SRV_SAFE and an error; frames within 1000ms of the panel's own SAFE or
 stop are the node catching up and no error. The band's arm chip reads the
@@ -849,12 +855,16 @@ and is counted; a second within 10000ms is an error. A packet 300ms old
 while the node is ARMED is an error at once (the node controller's rule
 above). No run of this release measures on node channels.
 
-Current limitations: board 4's STATE FAULT and the node's set point come
-from the rail packet, which this build does not read: STATE FAULT is
-unused, and every run that would switch the node's rail or a port by its
-ARM is refused. No screen of this release starts a run on node ports, so the
+Board 4's STATE and the node's set point come from the rail packet
+(RCNODE_T_SRV_PW), read while it is younger than 500ms. The node sends it
+every 100ms once the SERVO NODE screen asked for it on the link.
+
+Current limitations: on a link where the SERVO NODE screen was not opened
+the rail packet does not come, the set point reads unread, and a run that
+would switch the node's rail or a port by its ARM is refused. No screen of this release starts a run on node ports, so the
 order node-then-local, the run's power and the RUN deadline are
-host-tested only (`test_bench_pair`, `test_srv_pair`). The panel's side of
+host-tested only (`test_bench_pair`, `test_bench_pair_halts`,
+`test_srv_pair`). The panel's side of
 SRV_ACCEPT (0x23) is built and host-tested; no screen asks it yet. Not
 measured on hardware.
 

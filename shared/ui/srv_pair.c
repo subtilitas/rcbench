@@ -16,10 +16,13 @@ _Static_assert(PAIR_EV_STOP == RCNODE_SEV_STOP
                && PAIR_EV_IOMCU_LOST == RCNODE_SEV_IOMCU_LOST
                && PAIR_EV_ARM_FAILED == RCNODE_SEV_ARM_FAILED
                && PAIR_EV_ARMED == RCNODE_SEV_ARMED
-               && PAIR_EV_ASK_END == RCNODE_SEV_ASK_END,
+               && PAIR_EV_ASK_END == RCNODE_SEV_ASK_END
+               && PAIR_EV_STALL == RCNODE_SEV_STALL,
                "the pair reads the frame's events as they are");
 _Static_assert(PAIR_PW_PORTS == RCNODE_SPT_PORTS,
                "the pair's ports are the node's");
+_Static_assert(PAIR_PW_STATE_NONE == RCNODE_SPS_NONE,
+               "the pair reads the rail packet's STATE as it is");
 
 /**
  * @brief The frame's arm field as the pair reads it.
@@ -83,6 +86,12 @@ void srv_pair_node(srv_node_t *c, uint32_t now_ms, pair_node_t *out)
     out->faults = f->faults;
     out->tripped = f->tripped;
     out->port_on = (uint16_t)(f->port_on & RCNODE_SPT_PORTS);
+    out->thr_aged = (f->flags & RCNODE_SF_THR_AGED) != 0u;
+    /* The rail packet's set point and STATE, while it is current. */
+    if (c->have_pw && (uint32_t)(now_ms - c->pw_ms) < SRV_STALE_MS) {
+        out->set_mv = c->pw.set_mv;
+        out->pw_state = c->pw.state;
+    }
 }
 
 void srv_pair_take(srv_node_t *c, srv_pair_seen_t *seen, srv_pair_asks_t *out)
@@ -107,6 +116,8 @@ void srv_pair_take(srv_node_t *c, srv_pair_seen_t *seen, srv_pair_asks_t *out)
         seen->arm = c->arm_asks;
         c->arm_due = false;      /* the pair sends it, or not */
         out->arm = true;
+        out->arm_roles = c->arm_roles;
+        out->board4 = c->arm_board4;
     }
     if (c->accept_asks != seen->accept) {
         seen->accept = c->accept_asks;
@@ -116,6 +127,19 @@ void srv_pair_take(srv_node_t *c, srv_pair_seen_t *seen, srv_pair_asks_t *out)
     if (c->safe_asks != seen->safe) {
         seen->safe = c->safe_asks;
         out->safe = true;
+    }
+}
+
+void srv_pair_ask_need(const srv_pair_asks_t *asks, pair_need_t *out)
+{
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    out->node_roles = (uint16_t)SRV_ARM_ALL;
+    if (asks != NULL && asks->arm_roles != 0u) {
+        out->node_roles = asks->arm_roles;
+        out->board4 = asks->board4;
     }
 }
 
@@ -208,6 +232,8 @@ ui_text_id_t srv_pair_err_text(pair_err_t err)
     case PAIR_ERR_POWER_OFF:  return TX_PAIR_ERR_POWER_OFF;
     case PAIR_ERR_RUN_LATE:   return TX_PAIR_ERR_RUN_LATE;
     case PAIR_ERR_WIN_LATE:   return TX_PAIR_ERR_WIN_LATE;
+    case PAIR_ERR_STALL:      return TX_PAIR_ERR_STALL;
+    case PAIR_ERR_THR_AGED:   return TX_PAIR_ERR_THR_AGED;
     case PAIR_ERR_NONE:
     default:                  return TX_ALERT_SRV_LOST;
     }

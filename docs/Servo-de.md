@@ -3321,6 +3321,9 @@ geht, wenn sich sein Wert ändert, höchstens alle 50ms; das Panel sendet
 keinen, der 150ms oder älter ist, und das Modul schreibt auch keinen. Eine
 Sweep-Kurve kürzer als 1000ms, eine Rate von SWEEP über 1.00Hz, wird
 abgelehnt mit `SWEEP AM MODULPORT: HÖCHSTENS 1.00Hz, 20 BEFEHLE JE SEKUNDE`.
+Ein laufender Sweep, über 1.00Hz gestellt, hält an, wo er ist. Ein neues
+SPEED, oder ein neuer Bereich, der die Kurve gleich lässt, lässt einen
+laufenden Sweep in seiner Phase weiterlaufen.
 
 Der Lauf endet, und kein Befehl geht danach, bei DISARM (SAFE an das Modul
 beim Drücken), jedem STOP und jedem Fehler, der Verbindung des Moduls ohne
@@ -3336,9 +3339,12 @@ Grenzen an einem Modulport:
 
 - ARM schaltet weder Schiene noch Port des Moduls ein; der POWER-Tab von
   SERVOMODUL tut es, mit seinem eigenen 2s-Halten.
-- Das Modul armt mit jeder Rolle (`LINK_ARM_ALL`), wie MODUL SCHARF es armt.
-  Kein SERVO-Bildschirm befiehlt einen Gaskanal: SRV_CMD schreibt nie
-  einen.
+- Das Modul armt nur für Ruder (`LINK_ARM_SURFACE`) und nur auf Board 4:
+  ein Kanal, als Motor oder als PASS-through-Gas gebunden, bleibt
+  ungeschärft, mit Strom oder ohne. MODUL SCHARF armt jede Rolle
+  (`LINK_ARM_ALL`). Ein Modul, das MODUL SCHARF für jede Rolle ARMED ließ,
+  bleibt es für den Lauf. Kein SERVO-Bildschirm befiehlt einen Gaskanal:
+  SRV_CMD schreibt nie einen.
 - Ein Puls jenseits des CHAN_CFG-Bereichs des Modulkanals wird an dessen
   Ende gehalten; der Bereich des Profils ändert den des Moduls nicht.
 - Kein Bildschirm des Panels weist einen Slot an der IOmcu des Moduls zu;

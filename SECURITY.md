@@ -348,6 +348,13 @@ decides this from the card's address: the card does not tell the panel's
 address from another one. The planned remedy is pairing with bonding (LE
 Secure Connections), a planned slice that is not built.
 
+The panel's own ARM of the node names the roles of the run that asks it
+(`srv_pair_ask_need()`, `firmware/panel/main/panel_pair.c`): ARM NODE
+writes SRV_ARM with every role, the SERVO screen's run on a node port
+with SURFACE alone on board 4. A servo run so arms no channel bound as a
+motor or as PASS-through throttle, powered or not. A node left ARMED for
+every role by ARM NODE stays so.
+
 Current limitation, the panel's Bluetooth clients: the panel binds the
 M5Stack Dial, the power node, the balance node and the angle node by their
 stored address alone, with no pairing and no bonding. The trigger is a BLE device in

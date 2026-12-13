@@ -49,9 +49,12 @@
  * - A CMD goes only when its value changed, at most every SRV_CMD_MS
  *   (50ms); the controller sends none older than RCNODE_CMD_STALE_MS
  *   (150ms).  One it dropped unsent for its age (a write in flight that
- *   long) counts as not delivered: the value goes again with a new age.  At 50ms steps a sweep is 20 commands a second, so a sweep
- *   whose curve is shorter than SNL_SWEEP_PERIOD_MIN_MS (1000ms) is
- *   refused.
+ *   long) counts as not delivered: the value goes again with a new age.
+ * - At 50ms steps a sweep is 20 commands a second, so a sweep whose curve
+ *   is shorter than SNL_SWEEP_PERIOD_MIN_MS (1000ms) is refused.  A
+ *   refused sweep stops a running one, held where it is.  The running
+ *   curve restated (same shape, rate, amplitude and dwell) under a new
+ *   SPEED or range carries on at its phase.
  *
  * Every function of one session is called from one task.  Times are
  * unsigned differences of a free-running 32-bit ms clock.

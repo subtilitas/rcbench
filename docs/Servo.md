@@ -3121,7 +3121,9 @@ through them. SPEED is applied on the panel. The pulse goes to the node as
 when its value changes, at most every 50ms; the panel sends none 150ms
 old or older, and the node writes none either. A sweep curve shorter than
 1000ms, SWEEP's rate over 1.00Hz, is refused with
-`SWEEP ON A NODE PORT: 1.00Hz AT MOST, 20 COMMANDS A SECOND`.
+`SWEEP ON A NODE PORT: 1.00Hz AT MOST, 20 COMMANDS A SECOND`. A running
+sweep raised over 1.00Hz stops where it is. A new SPEED, or a new range
+that leaves the curve the same, keeps a running sweep at its phase.
 
 The run ends, and no command goes after it, on DISARM (SAFE to the node
 on the press), every STOP and every error, the node's link without a
@@ -3136,8 +3138,11 @@ Limits on a node port:
 
 - ARM switches neither the node's rail nor the port on; SERVO NODE's
   POWER tab does, with its own 2s holds.
-- The node arms with every role (`LINK_ARM_ALL`), as ARM NODE arms it. No
-  SERVO screen commands a throttle channel: SRV_CMD never writes one.
+- The node arms for surfaces only (`LINK_ARM_SURFACE`) and only on board
+  4: a channel bound as a motor or as PASS-through throttle stays unarmed,
+  powered or not. ARM NODE arms every role (`LINK_ARM_ALL`). A node that
+  ARM NODE left ARMED for every role stays so for the run. No SERVO
+  screen commands a throttle channel: SRV_CMD never writes one.
 - A pulse past the node channel's CHAN_CFG range is held to its end; the
   profile's range does not change the node's.
 - No screen of the panel binds a slot on the node's IOmcu; the line names

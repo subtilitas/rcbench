@@ -33,6 +33,9 @@ history is in git.
   SOURCE BENCH. CURRENT and the plot read the port's current and voltage
   from the node, dashes at 300ms. A sweep faster than 1.00Hz on a node
   port is refused. ARM switches neither the node's rail nor its ports on.
+  The run arms the node for surfaces only (`LINK_ARM_SURFACE`, board 4):
+  a channel bound as a motor or as PASS-through throttle is not armed by
+  a servo run. ARM NODE still arms every role.
 - `hardware/mechanical/README.md`: the bench enclosure's display section:
   the window is centered on the display board's screw holes and the glass
   sits about 0.5mm off center; cut off the board's switch, put the
@@ -351,6 +354,19 @@ history is in git.
 
 ### Changed
 
+- The bench's one state across the local IOmcu and the servo node reads
+  the node's rail packet: the set point and board 4's STATE while the
+  packet is younger than 500ms. A run that switches the node's rail or a
+  port by its ARM is taken with a reported set point of 6000mV or less
+  that equals the run's; board 4's STATE turning FAULT while the node is
+  involved is an error.
+- A stall stop on the servo node (event 0x80) is its own error on the
+  panel with the alert `A SERVO ON THE NODE STALLED: SWITCHED TO SAFE, ALL
+  OUTPUTS OFF`, never excused as the panel's own STOP; a throttle that
+  aged out on the node (servo frame flag 0x0100) while the node is
+  involved is an error with the alert `THE NODE'S THROTTLE CAME OVER
+  150ms LATE: SWITCHED TO SAFE, ALL OUTPUTS OFF`. Both latch the panel's
+  STOP and switch every output off, once an episode.
 - `hardware/mechanical/models/parts/extra_2m.step`: the ESC's 3 motor
   leads run straight forward from its front end through a printed TPU
   (thermoplastic polyurethane) grommet in a hole of 30 in the firewall
@@ -420,6 +436,11 @@ history is in git.
 
 ### Fixed
 
+- The panel joins a subscribed page (SRV_PAGE, 0x55, 14 + 2n bytes) by
+  the register count in its byte 10. A page of 14 to 32 registers spans
+  2 notification events of 40 bytes and was passed on as its first 40
+  bytes; a count over 32, or one that names another length than the
+  notification carries, joins nothing.
 - The servo node's application image carries its role record (kind 0) at
   byte 288, as the display node's carries kind 4. The linker script places
   `.rodata_custom_desc` without KEEP, and the servo image takes no update
