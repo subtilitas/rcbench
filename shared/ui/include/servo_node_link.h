@@ -196,6 +196,19 @@ bool snl_sweep_too_fast(uint16_t mhz);
 bool snl_watched(uint8_t st);
 
 /**
+ * @brief Whether the bench counts as live for the M5Stack Dial's loss
+ *        (dial_ctl_step()'s armed, error_bench_t's live): the local bench
+ *        ARMED or arming, or a servo node run that the Dial drives asking
+ *        or running (snl_watched(), panel_snode_watched()).  A loss while
+ *        live is an error: every output off and the STOP, which ends the
+ *        node run, SAFE to the node.
+ * @param local_live The local bench is ARMED, or a switch to ARMED waits.
+ * @param node_run   A node run asks, runs, or has commands owed.
+ * @return true when a Dial loss is an error.
+ */
+bool snl_dial_live(bool local_live, bool node_run);
+
+/**
  * @brief Whether a command that finds the command ring full is kept as a
  *        DISARM owed rather than dropped: a DISARM, a refused sweep, and
  *        every command that ends or holds a running sweep (HOLD, RELEASE,
