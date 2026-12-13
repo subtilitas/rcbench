@@ -58,7 +58,7 @@ void lim_begin(void);
 bool nr_on(void);
 void nr_times(uint32_t *bench_ms, uint32_t *stale_ms);
 void svs_run_off(void);
-void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
+void nr_run_lines(char *out, size_t on, char *mbuf, size_t mn,
                   uint16_t *shunt);
 bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
 const char *nr_range_why(void);
@@ -98,7 +98,7 @@ static srv_view_t v;
 static rio_snap_t snap;
 /** @brief The clock of the screen and the node's packets. */
 static uint32_t now;
-static uint16_t num, swin;
+static uint16_t pkt_num, pkt_swin;
 
 /** @brief The view as the frame task hands it over. */
 static void push(void)
@@ -119,8 +119,8 @@ static void ready_node(uint16_t rail_mv)
     settings_set(SET_SNODE_EN, 1.0f);
     memset(&v, 0, sizeof(v));
     now = 50000u;
-    num = 1u;
-    swin = 400u;
+    pkt_num = 1u;
+    pkt_swin = 400u;
     v.link = (uint8_t)SRV_LINK_UP;
     v.fresh = true;
     v.f.board = OUTBIND_BOARD_RSN9;
@@ -190,8 +190,8 @@ static void packet_at(uint32_t t, int16_t ma)
 {
     now = t;
     rcnode_srv_win_t w = v.w.win;
-    w.num = num++;
-    w.swin = swin++;
+    w.num = pkt_num++;
+    w.swin = pkt_swin++;
     w.state = v.f.arm;
     w.ch[2].mean_ma = ma;
     w.ch[2].max_ma = (int16_t)(ma + 20);
@@ -572,19 +572,19 @@ TEST_CASE(the_run_lines_name_each_node_port_its_channel_and_shunt)
     };
     for (unsigned k = 1u; k <= 9u; ++k) {
         settings_set(SET_SERVO_TARGET, (float)(k + 4u));
-        char out[28], meter[20];
+        char out[28], mtr[20];
         uint16_t shunt = 0u;
-        nr_run_lines(out, sizeof(out), meter, sizeof(meter), &shunt);
+        nr_run_lines(out, sizeof(out), mtr, sizeof(mtr), &shunt);
         CHECK_STR_EQ(out, k_out[k - 1u]);
-        CHECK_STR_EQ(meter, k_meter[k - 1u]);
+        CHECK_STR_EQ(mtr, k_meter[k - 1u]);
         CHECK_EQ(shunt, 200u);
     }
     settings_set(SET_SERVO_TARGET, 0.0f);
-    char out[28] = "", meter[20] = "x";
+    char out[28] = "", mtr[20] = "x";
     nr_run_lines(out, sizeof(out), NULL, 0u, NULL);
     CHECK(!has(out, "NODE"));
-    nr_run_lines(out, sizeof(out), meter, sizeof(meter), NULL);
-    CHECK(!has(meter, "NODE"));
+    nr_run_lines(out, sizeof(out), mtr, sizeof(mtr), NULL);
+    CHECK(!has(mtr, "NODE"));
 }
 
 /* RUDDER AUTO on S3 with ANGLE SOURCE NODE, end to end: START's 2s hold,
