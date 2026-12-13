@@ -10450,6 +10450,108 @@ IDENTITY-Register 5 am Link des IOmcu (Board 2).
   ([Carrier: Der Strommonitor](Carrier-de.md#der-strommonitor)). CH3 misst
   alle vier Ports zusammen.
 
+### Zwei Boards: das Servomodul
+
+Solange das Servomodul in SETUP > WIRELESS > SERVO NODE eingeschaltet ist,
+seine Verbindung steht und sein IOmcu antwortet, zeigt OUTPUTS einen
+Board-Umschalter: `BENCH-IOMCU` für den eigenen IOmcu des Panels und
+`SERVOMODUL` für den des Moduls, jeweils mit den darauf gebundenen Pins
+(`4 VON 26 PINS`, `3 VON 9 PINS`), die Bench zuerst. Der IOmcu antwortet,
+solange ein Snapshot über den Seitentunnel
+([Nodes-servo: Der Seitentunnel des Panels](Nodes-servo-de.md#der-seitentunnel-des-panels))
+in den letzten 2500ms vollständig war und IDENTITY Board 3 oder 4 nennt.
+Ohne das zeichnet OUTPUTS keinen Umschalter und zeigt nur den IOmcu der
+Bench. Ein Schreiben an das Modul hält den Tunnel, und solange läuft kein
+Snapshot-Durchlauf; der letzte Snapshot zählt dann, bis das Ergebnis des
+Schreibens kommt, höchstens 69000ms. Antwortet das Modul während eines
+Besuchs nicht, verschwindet
+der Umschalter und der Bildschirm kehrt zur Ansicht der Bench zurück.
+
+![Der Umschalter in der linken Spalte der Rasteransicht](img/de/outputs-node-grid.png)
+
+In der Rasteransicht steht der Umschalter in der linken Spalte, 300 x 60px,
+8px über LETZTER SCHREIBVORGANG, seine zwei Segmente je 146px breit. In der
+Platinenansicht steht er am Fuß der Spalte BELEGT, 168px breit, die
+Segmente je 52px hoch übereinander; die Liste BELEGT, LETZTER
+SCHREIBVORGANG und das Lösen aller Pins enden 8px darüber. Der Eintrag
+PROG-PORT der Rasteransicht füllt deren linke Spalte, dort erscheint der
+Umschalter also bei gewähltem Protokoll oder AUS. Ein Tipp auf ein Segment
+wählt sein Board und schreibt nichts.
+
+![Der Umschalter am Fuß der Spalte BELEGT](img/de/outputs-node-board.png)
+
+SERVOMODUL zeigt die Bindung des Moduls:
+
+![Das Raster des Moduls: S4 als SERVO PWM geschrieben](img/de/outputs-node.png)
+
+- Die linke Spalte ist die der Rasteransicht: PROTOKOLL und seine Liste
+  ohne PROG-PORT-Einträge, die Zählung, der Grund, der Umschalter und
+  LETZTER SCHREIBVORGANG.
+- S1 bis S9 stehen in 3 Reihen zu 3 Zellen, je 225 x 156px, 8px Abstand,
+  ab x 324. Eine Zelle zeigt das Kästchen, den Namen des Ausgangs in
+  20 x 36, seinen GPIO, die Port-Spannung wie auf CHANNELS von SERVO NODE
+  (`EIN`, `AUS`, `KEIN SCHALT`, `BEC`, `CRIT 4.0A`, oder `--` ohne Frame
+  des Moduls in 500ms) und was ihn hält: den Namen eines anderen
+  Protokolls, oder rot `PROG-PORT n` für einen Ausgang, den ein
+  Programmier-Port des Moduls mit einer Funktion außer NONE hält.
+- Das Bindungsmodell hat 8 Slots: 8 der 9 Ausgänge nehmen gleichzeitig
+  einen Pin (`3 VON 8 PINS`).
+- Ein Tipp auf eine Zelle schreibt die Bindung des Moduls sofort: die
+  vorbereiteten Seiten und ihr Commit über den Seitentunnel, 33 Austausche
+  an einen IOmcu ab Protokoll 4.41, etwa 1 bis 3,3s bei 30 bis 100ms je
+  Austausch (berechnet, nicht gemessen). Kein SERVO-Schreiben geht voraus:
+  der Tunnel lehnt SERVO ab, und das Frame-Rate-Register des Modul-IOmcu
+  bleibt auf seinem Startwert 0. LETZTER SCHREIBVORGANG zeigt `SCHREIBT`,
+  bis das Ergebnis kommt.
+- Das Raster des Moduls schreibt nie den IOmcu der Bench, und die
+  Ansichten der Bench schreiben nie das Modul.
+- Die gezeigte Bindung kommt aus dem Snapshot. Nach einem Schreiben zählt
+  nur ein Snapshot-Durchlauf, der nach dem Ende des Schreibens begann.
+
+Ein Tipp schreibt nichts, und die Zeile unter dem Protokoll sagt warum,
+solange:
+
+| Bedingung | Zeile |
+| --- | --- |
+| das Modul ARMED ist oder seine ARM-Karte wartet | `SERVOMODUL ARMED: ERST SAFE, DANN ZUORDNEN` |
+| eine Programmier-Sitzung den Tunnel des Moduls hält | `EINE PROGRAMMIER-SITZUNG BELEGT DAS SERVOMODUL` |
+| ein Schreiben unterwegs ist | `WARTE: DER LETZTE SCHREIBVORGANG LÄUFT` |
+| ein anderes Protokoll den Ausgang hält | `S3: DSHOT300. WÄHLE DSHOT300 ZUM ABWÄHLEN` |
+| der Task `rio` des Panels kein Schreiben nahm | `NICHT GESENDET: DAS PANEL NAHM KEINEN AUFTRAG` |
+| die gelesenen Seiten keine Bindung beschreiben | `KEINE GÜLTIGE ZUORDNUNG IN DEN PAGES` |
+| die Seiten nicht gelesen sind | `ZUORDNUNG NICHT AUSGELESEN. ÄNDERN GESPERRT.` |
+
+Ein Schreiben, das mit KEINE VERBINDUNG oder ABGELEHNT endet, stellt die
+zuletzt gelesene oder zuletzt ganz geschriebene Bindung wieder dar: nichts
+gilt als gebunden, und ein früheres Schreiben, das der IOmcu nahm, bleibt. Eine
+Ablehnung mit Ursache nennt diese unter dem Protokoll, wie an der Bench:
+
+![DSHOT600 auf S5 abgelehnt: kein PIO-Block frei](img/de/outputs-node-refused.png)
+
+Endet ein Tunnel-Austausch des Schreibens unbeantwortet, nach 1000ms, mit
+dem Ende der Verbindung oder BUSY, ist das ein Fehler des Panels: sein
+STOP rastet ein, beide IOmcus gehen auf SAFE und jeder Ausgang schaltet ab
+([Nodes-servo: Der Seitentunnel des Panels](Nodes-servo-de.md#der-seitentunnel-des-panels)).
+Ein Schreiben ohne Ergebnis nach 69000ms zeigt KEINE VERBINDUNG: 34
+Austausche (die 33 des Schreibens und das Lesen der Ursache) mit ihrer
+längsten Dauer, je 1000ms für einen KEEPALIVE-Platz und 1000ms für die
+Antwort, und 1000ms, bis das Ergebnis den Bildschirm erreicht. Ein
+Schreiben, das in diesen Grenzen in beliebigem Tempo antwortet, wird davon
+nie abgebrochen.
+
+Nur ein Modul auf Board 4 (dem rsn9-Carrier) nimmt hier eine Bindung. Ein
+Modul auf Board 3 zeigt seine Ausgänge grau und die Zeile
+`NUR MODULE MIT PLATINE 4: DIESES HAT PLATINE 3`:
+
+![Ein Modul auf Board 3](img/de/outputs-node-b3.png)
+
+Aktuelle Einschränkungen:
+
+- Eine Bindung des Moduls, die das Modell nicht beschreiben kann, wird nur
+  angezeigt: das Lösen aller Pins wird für das Modul nicht angeboten.
+- Die Bildschirmhilfe hat keine Seiten für das Raster des Moduls.
+- Die Schreibzeit über den Tunnel ist nicht gemessen.
+
 ### Die Übersicht: AUS
 
 Von SETUP aus öffnet OUTPUTS mit gewähltem AUS. Eine Zeile ZIEL öffnet

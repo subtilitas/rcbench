@@ -155,6 +155,20 @@ bind_write_t bind_link_write(link_host_t *h, const link_port_t *port,
             return res;
         }
     }
+    return bind_link_write_pages(h, port, minor, cfg, slots);
+}
+
+bind_write_t bind_link_write_pages(link_host_t *h, const link_port_t *port,
+                                   uint16_t minor, const uint16_t *cfg,
+                                   const uint16_t *slots)
+{
+    if (h == NULL || port == NULL || cfg == NULL || slots == NULL) {
+        return BIND_NO_LINK;
+    }
+    if (!bind_link_fits(minor, slots)) {
+        return BIND_REFUSED;
+    }
+    bind_write_t res = BIND_WRITTEN;
     if (minor < LINK_MINOR_BIND) {
         /*
          * CHAN_CFG first.  It says what a channel is; OUTPUTS says what
