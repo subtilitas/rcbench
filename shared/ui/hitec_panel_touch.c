@@ -17,6 +17,7 @@
 
 #include "hitec_live.h"
 #include "hitec_move.h"
+#include "prog_node.h"
 #include "supply_screen.h"
 #include "ui_widgets.h"
 
@@ -225,14 +226,19 @@ void hpn_supply_sync(void)
 {
     const hitec_prog_t *p = &hp.prog;
     const uint32_t leaves = hitec_prog_leaves(p);
+    /* A session on a servo node port runs from the node's rail: the
+     * panel's SUPPLY screen is not its supply. */
+    const bool node = prog_node_k() != 0u;
 
     /* A LEAVE is told before the word it ends: only its release offers
      * the operator's set points back. */
     if (leaves != hp.leaves_seen) {
         hp.leaves_seen = leaves;
-        supply_screen_hitec_leave_done();
+        if (!node) {
+            supply_screen_hitec_leave_done();
+        }
     }
-    supply_screen_set_hitec_held(hitec_prog_holds_port(p));
+    supply_screen_set_hitec_held(!node && hitec_prog_holds_port(p));
     /* The SUPPLY page's own word that a programming port holds it
      * (LINK_SP_PORT) counts too: it comes before the HITEC page is read,
      * and it says so of a KST port as well. */
