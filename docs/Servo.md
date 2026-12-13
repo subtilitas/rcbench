@@ -3351,7 +3351,7 @@ LIMIT RUN and RUDDER AUTO run their own steps on a node port:
 | rail | 4.90 to 5.10V before START (`NODE S3: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB`): the programmer's sessions run at 5.00V, and the run switches neither the rail nor the port |
 | programmer | KST and HITEC D series through the page tunnel ([Programmers on a node port](#programmers-on-a-node-port)); the port's switch cycles the servo for each session |
 | ARM | one 2s hold for the whole run: the run's first switch to ARMED opens the node's RUN card (`ARM FOR ONE RUN`), and its hold grants the run ([The run grant](Nodes-servo.md#the-run-grant)). The switches to ARMED after each programmer session take no card. The sequence and the run wait up to 12000ms for each switch (the card closes at 10000ms, the panel gives up at 11000ms, one more second for the frame that reads it). The grant ends with the run, a STOP, every error, the link, the Dial or the screen left; the next run needs a new hold |
-| stall | the node's stall rule on the port, 1.00A for 400ms: 8 of the node's 50ms sense windows, at either stream rate (20 or 10 packets a second). The panel judges the windows too, a packet at 10 a second standing for 2 windows, and stops 2 windows after the node's rule |
+| stall | the node's stall rule on the port, 1.00A for 400ms: 8 of the node's 50ms sense windows, at either stream rate (20 or 10 packets a second). The panel judges the windows too, a packet at 10 a second standing for 2 windows, and stops 2 windows after the node's rule; a window without the port's current reading starts both counts again |
 
 The node channel's CHAN_CFG range must hold the run's pulses: PULSE MIN
 to PULSE MAX, for RUDDER AUTO also its margin's range from a 1500.0us
