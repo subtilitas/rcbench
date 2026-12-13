@@ -325,6 +325,40 @@ TEST_CASE(a_node_port_takes_the_node_rails_limits)
     node_clear();
 }
 
+/* SUPPLY's set point is a local session's; a node port's session keeps
+ * its own values, inside the node rail's range, as SUPPLY moves. */
+TEST_CASE(a_node_port_session_does_not_follow_supply)
+{
+    session_up(up_am_rig);
+    node_clear();
+    ewp_s.supply_typed = false;
+    supply_screen_adopt(12.0f, 2.0f);
+    esc_wire_panel_feed(&g_f);
+    CHECK_EQ(ewp_s.mv, 12000u);
+    CHECK_EQ(ewp_s.ma, 2000u);
+    esc_wire_node_pick(false, 3u);
+    esc_wire_panel_feed(&g_f);
+    CHECK_EQ(ewp_s.mv, (uint16_t)LINK_PW_MV_MAX);
+    CHECK_EQ(ewp_s.ma, 2000u);
+    supply_screen_adopt(6.0f, 1.0f);
+    esc_wire_panel_feed(&g_f);
+    CHECK_EQ(ewp_s.mv, (uint16_t)LINK_PW_MV_MAX);
+    CHECK_EQ(ewp_s.ma, 2000u);
+    /* Back on a local target, SUPPLY's values again. */
+    esc_wire_node_pick(false, 0u);
+    esc_wire_panel_feed(&g_f);
+    CHECK_EQ(ewp_s.mv, 6000u);
+    CHECK_EQ(ewp_s.ma, 1000u);
+    /* Below the node rail's floor reads the floor; NULL does nothing. */
+    uint16_t mv = 100u, ma = 1u;
+    esc_wire_node_pick(true, 3u);
+    esc_wire_node_untyped(true, &mv, &ma);
+    CHECK_EQ(mv, (uint16_t)LINK_PW_MV_MIN);
+    CHECK_EQ(ma, (uint16_t)ESC_PROG_MIN_MA);
+    esc_wire_node_untyped(true, NULL, &ma);
+    node_clear();
+}
+
 int main(void)
 {
     RUN(the_node_port_is_named_and_picked);
@@ -334,5 +368,6 @@ int main(void)
     RUN(connect_on_a_refused_node_port_sends_nothing);
     RUN(the_port_row_keeps_every_node_port_reachable);
     RUN(a_node_port_takes_the_node_rails_limits);
+    RUN(a_node_port_session_does_not_follow_supply);
     return test_summary("esc_wire_node");
 }

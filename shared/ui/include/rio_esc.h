@@ -65,6 +65,7 @@
 #include "esc_link.h"
 #include "esc_prog.h"
 #include "rio.h"
+#include "rio_prog.h"
 #include "yge_link.h"
 #include "yge_prog.h"
 
@@ -113,6 +114,8 @@ typedef struct {
 
 /** @brief The module.  Its members are private but for the tests. */
 typedef struct {
+    rio_prog_claim_fn claim; /**< rio_esc_on_claim(); NULL none */
+    void        *claim_ctx; /**< its context */
     esc_link_t   esc;       /**< the node's ESC_WIRE page */
     yge_link_t   yge;       /**< the node's YGE_PROG page */
     bool         came;      /**< both modules came up on this link */
@@ -170,6 +173,17 @@ typedef struct {
  * @param p The module; NULL does nothing.
  */
 void rio_esc_init(rio_esc_t *p);
+
+/**
+ * @brief The claim each pass publishes before its first exchange, after the
+ *        commands it took, as rio_prog_on_claim() does for KST and HITEC:
+ *        an ARM judged while an ESC wire or YGE exchange blocks the pass
+ *        sees the hold.  rio_esc_init() clears it.
+ * @param p   The module; NULL does nothing.
+ * @param fn  The function; NULL none.
+ * @param ctx Its context.
+ */
+void rio_esc_on_claim(rio_esc_t *p, rio_prog_claim_fn fn, void *ctx);
 
 /**
  * @brief The node's ESC wire target on S @p k: its OUTPUTS slot that

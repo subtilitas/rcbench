@@ -57,6 +57,16 @@ static int            tr_end;        /* a status to end the next job with, -1 no
 static int            tr_end_after;  /* frames answered before it */
 static bool           tr_end_all;    /* every job, not only the next */
 static uint32_t       tr_cost;       /* ms a job takes */
+static bool           tr_claim;      /* the last claim the pass published */
+static bool           tr_watch;      /* note the claim at the next job */
+static int            tr_claim_at_job; /* it then: 1 held, 0 not, -1 none */
+
+/* The pass's claim (rio_prog_claim_fn). */
+static inline void tr_on_claim(void *ctx, bool held)
+{
+    (void)ctx;
+    tr_claim = held;
+}
 
 static void tr_rd(const uint16_t *src, uint8_t off, uint8_t n, uint16_t *out)
 {
@@ -125,6 +135,10 @@ static uint8_t tr_tun(void *ctx, const rcnode_tun_frame_t *f, uint16_t n,
 {
     (void)ctx;
     *got = 0u;
+    if (tr_watch) {
+        tr_claim_at_job = tr_claim ? 1 : 0;
+        tr_watch = false;
+    }
     ++tr_jobs;
     tr_far(tr_cost);
     for (uint16_t i = 0u; i < n; ++i) {

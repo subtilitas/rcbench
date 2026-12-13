@@ -23,7 +23,10 @@ history is in git.
   that times out or goes unanswered in a session, and the tunnel lost
   while a session holds a node port, are errors; every stop is the page's
   STOP operation. One session on the node at a time across KST, HITEC, ESC
-  wire and YGE.
+  wire and YGE. Each pass publishes the hold before its first tunnel
+  exchange, so an ARM judged during that exchange is refused. On a node
+  port untyped VOLTAGE and CURRENT LIMIT keep their values inside the node
+  rail's range and do not follow the SUPPLY screen's set point.
 - The KST and HITEC programmers run on the servo node's ports `NODE S1` to
   `NODE S9`: with SERVO's target on a node port the session runs on the
   node's programming port whose PIN is that port's GPIO, through the page

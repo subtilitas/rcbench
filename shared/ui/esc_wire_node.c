@@ -195,3 +195,33 @@ void esc_wire_node_limits(bool yge, uint16_t *mv, uint16_t *ma)
         *ma = node ? 0u : (uint16_t)lroundf(c.i_max * 1000.0f);
     }
 }
+
+/**
+ * @brief @p v kept inside @p lo to @p hi, both in units of 1/1000.
+ * @param v  The value.  @param lo The floor.  @param hi The ceiling.
+ * @return It, inside.
+ */
+static uint16_t inside(uint16_t v, float lo, float hi)
+{
+    const long l = lroundf(lo * 1000.0f);
+    const long h = lroundf(hi * 1000.0f);
+    if ((long)v < l) {
+        return (uint16_t)l;
+    }
+    return (long)v > h ? (uint16_t)h : v;
+}
+
+void esc_wire_node_untyped(bool yge, uint16_t *mv, uint16_t *ma)
+{
+    if (mv == NULL || ma == NULL) {
+        return;
+    }
+    if (page_of(yge)->k == 0u) {
+        *mv = (uint16_t)lroundf(supply_screen_set_v() * 1000.0f);
+        *ma = (uint16_t)lroundf(supply_screen_set_i() * 1000.0f);
+        return;
+    }
+    const supply_caps_t c = esc_wire_node_caps(yge);
+    *mv = inside(*mv, c.v_min, c.v_max);
+    *ma = inside(*ma, c.i_min, c.i_max);
+}

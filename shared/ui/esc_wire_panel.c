@@ -22,7 +22,6 @@
 #include "esc_wire_node.h"
 #include "port_view.h"
 #include "settings.h"
-#include "supply_screen.h"
 #include "ui_theme.h"
 
 ewp_state_t ewp_s;
@@ -729,9 +728,11 @@ void esc_wire_panel_feed(const esc_prog_feed_t *f)
         ewp_s.backup_unsaved = false;
     }
     if (!ewp_s.supply_typed) {
-        /* SUPPLY's values, never a default of this session's. */
-        const uint16_t mv = (uint16_t)(supply_screen_set_v() * 1000.0f + 0.5f);
-        const uint16_t ma = (uint16_t)(supply_screen_set_i() * 1000.0f + 0.5f);
+        /* SUPPLY's values, never a default of this session's; a node
+         * port's own range on a node port, which SUPPLY does not move. */
+        uint16_t mv = ewp_s.mv;
+        uint16_t ma = ewp_s.ma;
+        esc_wire_node_untyped(false, &mv, &ma);
 
         /* A hold confirms what the page shows: a value that moves under it ends it. */
         if ((mv != ewp_s.mv || ma != ewp_s.ma) && ewp_s.hold_down

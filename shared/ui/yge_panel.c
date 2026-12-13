@@ -18,7 +18,6 @@
 #include "link_pages.h"
 #include "openyge_session.h"
 #include "port_view.h"
-#include "supply_screen.h"
 #include "yge_panel_int.h"
 
 ygp_state_t ygp_s;
@@ -413,15 +412,17 @@ void yge_panel_gate(yge_prog_gate_t *g)
 
 /**
  * @brief SUPPLY's values, never a default of this session's, until the
- *        operator types others.
+ *        operator types others; on a node port the node rail's range,
+ *        which SUPPLY does not move (esc_wire_node_untyped()).
  */
 static void supply_follow(void)
 {
     if (ygp_s.supply_typed) {
         return;
     }
-    const uint16_t mv = (uint16_t)(supply_screen_set_v() * 1000.0f + 0.5f);
-    const uint16_t ma = (uint16_t)(supply_screen_set_i() * 1000.0f + 0.5f);
+    uint16_t mv = ygp_s.mv;
+    uint16_t ma = ygp_s.ma;
+    esc_wire_node_untyped(true, &mv, &ma);
 
     /* A hold confirms what the page shows: a value that moves under it ends
      * it. */

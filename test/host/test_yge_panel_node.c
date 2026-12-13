@@ -11,6 +11,7 @@
 
 #include "esc_wire_node.h"
 #include "rio_esc.h"
+#include "supply_screen.h"
 
 /** @brief The node half's judgment of both pages. */
 static void judge(uint8_t why, uint16_t pins)
@@ -75,9 +76,29 @@ TEST_CASE(connect_on_a_refused_node_port_sends_nothing)
     judge(RIO_ESC_NO_NODE, 0u);
 }
 
+/* A node port's session keeps its own values as SUPPLY moves. */
+TEST_CASE(a_node_port_session_does_not_follow_supply)
+{
+    session_up();
+    ygp_s.supply_typed = false;
+    supply_screen_adopt(6.0f, 1.0f);
+    yge_panel_feed(&g_f);
+    CHECK_EQ(ygp_s.mv, 6000u);
+    esc_wire_node_pick(true, 5u);
+    supply_screen_adopt(7.0f, 1.5f);
+    yge_panel_feed(&g_f);
+    CHECK_EQ(ygp_s.mv, 6000u);
+    CHECK_EQ(ygp_s.ma, 1000u);
+    esc_wire_node_pick(true, 0u);
+    yge_panel_feed(&g_f);
+    CHECK_EQ(ygp_s.mv, 7000u);
+    CHECK_EQ(ygp_s.ma, 1500u);
+}
+
 int main(void)
 {
     RUN(the_port_row_lists_node_ports_after_the_local_ports);
     RUN(connect_on_a_refused_node_port_sends_nothing);
+    RUN(a_node_port_session_does_not_follow_supply);
     return test_summary("yge_panel_node");
 }

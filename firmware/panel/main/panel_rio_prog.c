@@ -205,15 +205,17 @@ static void service(void *ctx, rio_t *r, uint32_t now)
 }
 
 /**
- * @brief The claim of a pass before its first exchange
- *        (rio_prog_claim_fn): the control task's ARM sees it at once.
+ * @brief The claim of either half's pass before its first exchange
+ *        (rio_prog_claim_fn): the control task's ARM sees it at once.  The
+ *        other half's hold counts too: one half's claim never clears it.
  * @param ctx  Not used.
- * @param held A session holds or starts on a node port.
+ * @param held A session of the calling half holds or starts on a node port.
  */
 static void claim(void *ctx, bool held)
 {
     (void)ctx;
-    atomic_store(&s_held, held);
+    atomic_store(&s_held,
+                 held || rio_prog_held(&s_rp) || rio_esc_held(&s_re));
 }
 
 void panel_rio_prog_start(void)
@@ -221,6 +223,7 @@ void panel_rio_prog_start(void)
     rio_prog_init(&s_rp);
     rio_esc_init(&s_re);
     rio_prog_on_claim(&s_rp, claim, NULL);
+    rio_esc_on_claim(&s_re, claim, NULL);
     s_pub.pport = RIO_PROG_NO_PORT;
     s_pub.why = RIO_PROG_NO_TARGET;
     s_epub.esc_why = RIO_ESC_NO_NODE;

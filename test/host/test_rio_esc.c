@@ -608,6 +608,36 @@ TEST_CASE(a_command_the_queue_lost_is_answered_busy)
     rio_esc_yge_refusal(NULL, 9u);
 }
 
+/* The claim is out before the OPEN's first exchange blocks the pass: an
+ * ARM judged on the control task during that exchange sees the hold.
+ * Idle, the claim reads no hold; after CLOSE none again. */
+TEST_CASE(the_claim_is_published_before_the_first_exchange)
+{
+    fresh_esc();
+    rio_esc_on_claim(&tr_p, tr_on_claim, NULL);
+    tr_link_up();
+    settle();
+    CHECK(!tr_claim);
+    memset(&g_cmd, 0, sizeof g_cmd);
+    g_cmd.kind = (uint8_t)ESC_PROG_CMD_OPEN;
+    g_cmd.id = ++g_id;
+    g_cmd.target = (uint16_t)(ESC_PROG_TARGET_NODE | tr_in.esc_k);
+    rio_esc_esc_cmd(&tr_p, &tr_r, &tr_in, &g_cmd);
+    CHECK_EQ(tr_p.esc_answer, ESC_LINK_START_OK);
+    tr_claim_at_job = -1;
+    tr_watch = true;
+    tr_pass();
+    CHECK_EQ(tr_claim_at_job, 1);
+    CHECK(tr_claim);
+    CHECK_EQ(outcome().kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(command(ESC_PROG_CMD_CLOSE), ESC_LINK_START_OK);
+    CHECK_EQ(outcome().kind, ESC_LINK_OUT_DONE);
+    tr_pass();
+    tr_pass();
+    CHECK(!tr_claim);
+    rio_esc_on_claim(NULL, tr_on_claim, NULL);
+}
+
 int main(void)
 {
     RUN(the_target_is_the_throttle_slot_or_the_dshot_port);
@@ -625,5 +655,6 @@ int main(void)
     RUN(busy_abort_feed_and_null);
     RUN(an_esc_session_on_the_node_does_not_route_the_servo_programmers);
     RUN(a_command_the_queue_lost_is_answered_busy);
+    RUN(the_claim_is_published_before_the_first_exchange);
     return test_summary("rio_esc");
 }

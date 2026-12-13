@@ -139,6 +139,17 @@ supply_caps_t esc_wire_node_caps(bool yge);
 void esc_wire_node_limits(bool yge, uint16_t *mv, uint16_t *ma);
 
 /**
+ * @brief A page's session values the operator has not typed: the SUPPLY
+ *        screen's set point on a local target; on a node port the values
+ *        held, kept inside the node rail's range (esc_wire_node_caps()).
+ *        A node port runs from the node's rail: SUPPLY does not move it.
+ * @param yge YGE's page, else ESC wire's.
+ * @param mv  In: the session's voltage, mV.  Out: the value to show.
+ * @param ma  In: its current limit, mA.  Out: the value to show.
+ */
+void esc_wire_node_untyped(bool yge, uint16_t *mv, uint16_t *ma);
+
+/**
  * @brief The PORT row's text for a page's node port: its name, or with
  *        none picked nothing.
  * @param yge  YGE's page, else ESC wire's.

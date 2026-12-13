@@ -28,6 +28,15 @@ void rio_esc_init(rio_esc_t *p)
     yge_link_init(&p->yge);
 }
 
+void rio_esc_on_claim(rio_esc_t *p, rio_prog_claim_fn fn, void *ctx)
+{
+    if (p == NULL) {
+        return;
+    }
+    p->claim = fn;
+    p->claim_ctx = ctx;
+}
+
 /**
  * @brief Whether OUTPUTS slot @p sl renders a throttle channel on @p gpio.
  * @param s    The snapshot.
@@ -415,6 +424,9 @@ void rio_esc_pass(rio_esc_t *p, rio_t *r, const rio_esc_in_t *in)
     esc_link_stop_follow(&p->esc, in->stops);
     yge_link_stop_follow(&p->yge, in->stops);
     const bool can_hold = r->snap.complete;
+    if (p->claim != NULL) {
+        p->claim(p->claim_ctx, rio_esc_held(p));
+    }
     if (p->came) {
         if (in->esc_k != 0u || esc_held(p)) {
             esc_turn(p, r, in->now, can_hold, in->ext_held);
