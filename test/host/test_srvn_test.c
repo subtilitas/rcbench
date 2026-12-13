@@ -677,6 +677,109 @@ TEST_CASE(phase_names_and_the_commands_follow_the_state)
     CHECK_EQ(cmd[0], RCNODE_CMD_NONE);
 }
 
+/* ------------------------------------------------------- the review's ends */
+
+TEST_CASE(the_csv_header_of_nine_channels_goes_whole)
+{
+    sim_init();
+    snt_cfg_t c = cfg_short();
+    c.chans = 0x01FFu;
+    c.files = true;
+    CHECK_EQ(snt_start(&run, &c, &g.v, 0x01FFu, g.now), SNT_WHY_OK);
+    const char *text = NULL;
+    CHECK_EQ(snt_peek(&run, &text), SNT_OUT_OPEN);
+    snt_pop(&run);
+    CHECK_EQ(snt_peek(&run, &text), SNT_OUT_CSV);
+    const size_t n = strlen(text);
+    CHECK(n + 1u <= SNT_LINE_MAX);
+    CHECK(n >= 13u && strcmp(text + n - 13u, "s9 voltage (V") != 0);
+    CHECK(n >= 14u && strcmp(text + n - 14u, "s9 voltage (V)") == 0);
+    unsigned fields = 1u;
+    for (size_t i = 0; i < n; ++i) {
+        fields += text[i] == ';' ? 1u : 0u;
+    }
+    CHECK_EQ(fields, 8u + 4u * 9u);
+    char buf[SNT_LINE_MAX];
+    CHECK_EQ(snt_csv_header(&c, buf, sizeof(buf)), n);
+}
+
+TEST_CASE(a_window_stamped_before_the_phase_is_not_its_sample)
+{
+    sim_init();
+    snt_cfg_t c = cfg_short();
+    start_to_settle(&c);
+    /* SETTLE ends on a view without a window: IDLE begins at t0. */
+    for (int i = 0; i < 40 && run.st == (uint8_t)SNT_SETTLE; ++i) {
+        sim_quiet(10u);
+    }
+    CHECK_EQ(run.st, (uint8_t)SNT_IDLE_PH);
+    const uint32_t t0 = run.t0;
+    /* A window the radio stamped 1ms before IDLE, handed in after it. */
+    g.now = t0 - 1u;
+    sim_window();
+    g.now = t0 + 20u;
+    snt_view(&run, &g.v, g.now);
+    CHECK_EQ(run.n[0], 0u);
+    CHECK_EQ(run.n[1], 0u);
+    /* One stamped at t0 + 150ms is. */
+    g.now = t0 + SNT_LAG_MS;
+    sim_window();
+    snt_view(&run, &g.v, g.now);
+    CHECK_EQ(run.n[0], 1u);
+}
+
+TEST_CASE(a_command_lost_on_the_way_goes_again_within_100ms)
+{
+    sim_init();
+    snt_cfg_t c = cfg_short();
+    start_to_settle(&c);
+    for (int i = 0; i < 100 && run.st != (uint8_t)SNT_IDLE_PH; ++i) {
+        sim_run(50u);
+    }
+    CHECK_EQ(run.st, (uint8_t)SNT_IDLE_PH);
+    /* S1's first OUT is lost; the run hands it again. */
+    g.drop_cmds = 1;
+    for (int i = 0; i < 100 && run.st == (uint8_t)SNT_IDLE_PH; ++i) {
+        sim_run(50u);
+    }
+    CHECK_EQ(run.st, (uint8_t)SNT_OUT);
+    CHECK_EQ(g.drop_cmds, 0);
+    CHECK(g.cmd[0] != RCNODE_CMD_MAX / 2u);     /* the OUT came again */
+    sim_to_end();
+    CHECK_EQ(run.end, (uint8_t)SNT_END_DONE);
+    CHECK_EQ(run.steps[0].c[0].moves, 4u);
+    CHECK_EQ(run.steps[0].c[0].seen, 4u);
+    CHECK_EQ(run.verdict[0], (uint8_t)SNT_V_PASS);
+    /* While the run drives the commands go at least every 100ms. */
+    sim_init();
+    start_to_settle(&c);
+    const int before = g.ncmd;
+    sim_run(500u);
+    CHECK(g.ncmd - before >= 5);
+}
+
+TEST_CASE(a_step_cut_short_is_judged_on_its_sag)
+{
+    sim_init();
+    g.drop_mv = 600u;   /* each port 0.60V under the rail */
+    snt_cfg_t c = cfg_short();
+    start_to_settle(&c);
+    sim_run(200u);
+    CHECK(snt_running(&run));
+    snt_abort(&run, SNT_END_USER, g.now);
+    CHECK_EQ(run.steps[0].sag_mv, 600u);
+    CHECK(run.sag_fail);
+    CHECK(run.run_fail);
+    /* At 0.40V under it, the 0.50V limit holds. */
+    sim_init();
+    g.drop_mv = 400u;
+    start_to_settle(&c);
+    sim_run(200u);
+    snt_abort(&run, SNT_END_USER, g.now);
+    CHECK_EQ(run.steps[0].sag_mv, 400u);
+    CHECK(!run.sag_fail);
+}
+
 int main(void)
 {
     RUN(the_default_channels_have_a_switch_no_bec_and_no_throttle);
@@ -700,5 +803,9 @@ int main(void)
     RUN(the_report_names_every_end_and_a_complete_run);
     RUN(the_csv_row_writes_empty_cells_without_samples);
     RUN(phase_names_and_the_commands_follow_the_state);
+    RUN(the_csv_header_of_nine_channels_goes_whole);
+    RUN(a_window_stamped_before_the_phase_is_not_its_sample);
+    RUN(a_command_lost_on_the_way_goes_again_within_100ms);
+    RUN(a_step_cut_short_is_judged_on_its_sag);
     return test_summary("srvn_test");
 }

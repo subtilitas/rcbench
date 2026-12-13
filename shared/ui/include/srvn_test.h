@@ -75,6 +75,7 @@ extern "C" {
 #define SNT_IDLE_MS       1000u  /**< IDLE's time: SERVO_TEST_IDLE_MS */
 #define SNT_HOLD_MIN_MS    600u  /**< the shortest HOLD: SERVO_TEST_HOLD_MIN_MS */
 #define SNT_LAG_MS         150u  /**< a window arrives up to this after it closed */
+#define SNT_CMD_AGAIN_MS   100u  /**< the commands handed again this often while the run drives */
 #define SNT_STALE_MS       300u  /**< a window gap this long ends the run */
 #define SNT_LATE_EXTRA_MS   50u  /**< late: 2 periods plus this */
 #define SNT_LATE_EVERY_MS 10000u /**< one late gap rides in this */
@@ -87,7 +88,7 @@ extern "C" {
 #define SNT_BO_MAX          31u  /**< brown-out voltages at most */
 #define SNT_HV_MV         6000u  /**< a step over this needs HV SERVO */
 #define SNT_ROWS            16u  /**< CSV rows held for the card */
-#define SNT_LINE_MAX       400u  /**< a line of the files, bytes */
+#define SNT_LINE_MAX       576u  /**< a line of the files, bytes: the CSV header for 9 channels is 558 characters */
 /** @} */
 
 /** @brief Where a run stands. */
@@ -234,6 +235,7 @@ typedef struct {
     uint32_t   runs;         /**< runs started, counted */
     uint32_t   t0;           /**< the state's start */
     uint32_t   run_ms;       /**< the run's start (POWER), for the CSV */
+    uint32_t   cmd_ms;       /**< the commands last handed */
     uint32_t   ask_ms;       /**< the ARM's or a power write's ask */
     bool       seen_off;     /**< a frame read other than ARMED since the ARM */
     bool       seen_ask;     /**< a frame read ARM ASK since the ARM */

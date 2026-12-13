@@ -30,10 +30,11 @@ static void ask(const snt_t *t, srvn_req_kind_t kind, uint8_t on, uint16_t a,
 
 /**
  * @brief The commands of the state, to the node.
- * @param t The run.
+ * @param t The run.  @param now_ms The clock.
  */
-static void send_cmd(const snt_t *t)
+static void send_cmd(snt_t *t, uint32_t now_ms)
 {
+    t->cmd_ms = now_ms;
     uint16_t cmd[RCNODE_SRV_CH];
     snt_commands(t, cmd);
     if (t->io.cmd != NULL) {
@@ -309,6 +310,23 @@ snt_why_t snt_start(snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
 /* --------------------------------------------------------------- the end */
 
 /**
+ * @brief A step's sag: its set point less the lowest port voltage of the
+ *        run's channels, 0 without a reading.
+ * @param t The run.  @param s The step.
+ */
+static void step_sag(const snt_t *t, snt_step_t *s)
+{
+    uint16_t low = 0u;
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        const uint16_t mv = s->c[k].low_mv;
+        if ((t->cfg.chans & (1u << k)) != 0u && mv != 0u && (low == 0u || mv < low)) {
+            low = mv;
+        }
+    }
+    s->sag_mv = (low != 0u && low < s->mv) ? (uint16_t)(s->mv - low) : 0u;
+}
+
+/**
  * @brief The verdicts from the figures.
  * @param t The run.
  */
@@ -387,6 +405,11 @@ static void finish(snt_t *t, snt_end_t why, uint8_t ch, bool error, uint32_t now
     }
     t->end = (uint8_t)why;
     t->end_ch = ch;
+    /* A step a stop cut short is judged on its sag so far as well. */
+    snt_step_t *cut = cur_step(t);
+    if (cut != NULL && t->st >= (uint8_t)SNT_SETTLE) {
+        step_sag(t, cut);
+    }
     judge(t);
     t->files_end = true;   /* the rows held, then the report */
     t->st = (uint8_t)SNT_END;
@@ -447,7 +470,7 @@ static void begin_move(snt_t *t, snt_state_t st, uint32_t now_ms)
 {
     const uint16_t m = movers(t);
     enter(t, st, now_ms);
-    send_cmd(t);
+    send_cmd(t, now_ms);
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
         t->mv[k].on = (m & (1u << k)) != 0u;
         if (!t->mv[k].on) {
@@ -488,14 +511,7 @@ static void next_step(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 {
     snt_step_t *s = cur_step(t);
     if (s != NULL) {
-        uint16_t low = 0u;
-        for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-            const uint16_t mv = s->c[k].low_mv;
-            if ((t->cfg.chans & (1u << k)) != 0u && mv != 0u && (low == 0u || mv < low)) {
-                low = mv;
-            }
-        }
-        s->sag_mv = (low != 0u && low < s->mv) ? (uint16_t)(s->mv - low) : 0u;
+        step_sag(t, s);
     } else {
         /* A brown-out voltage: the channels that showed no movement. */
         const uint16_t gone = (uint16_t)(t->cfg.chans & ~t->bo_moved & ~t->bo_gone);
@@ -645,7 +661,9 @@ static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
     const rcnode_srv_win_t *w = &r->win;
     snt_step_t *s = cur_step(t);
     const bool measure = t->st >= (uint8_t)SNT_SETTLE && s != NULL;
-    const bool late_ok = (uint32_t)(r->ms - t->t0) >= SNT_LAG_MS;
+    /* A window stamped before the phase began is the phase before's: the
+     * difference is signed, so it does not wrap past the lag. */
+    const bool late_ok = (int32_t)(r->ms - t->t0) >= (int32_t)SNT_LAG_MS;
     int32_t total = 0;
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
         if ((t->cfg.chans & (1u << k)) == 0u) {
@@ -854,7 +872,7 @@ static void begin_power(snt_t *t, const srv_view_t *v, uint32_t now_ms)
     ask(t, SRVN_REQ_STALL, t->stall_wins, (uint16_t)(t->cfg.chans & RCNODE_SPT_PORTS),
         t->cfg.stall_ma);
     t->stall_rule = 1u;
-    send_cmd(t);
+    send_cmd(t, now_ms);
     const srvn_rail_t r = srvn_rail(v);
     if (r != SRVN_RAIL_ON && r != SRVN_RAIL_STARTING) {
         ask(t, SRVN_REQ_RAIL, 1u, 0u, 0u);
@@ -996,6 +1014,12 @@ void snt_view(snt_t *t, const srv_view_t *v, uint32_t now_ms)
     }
     if (snt_running(t)) {
         advance(t, v, now_ms);
+    }
+    /* The commands go again while the run drives: one the panel's queue
+     * or the controller dropped (150ms old behind other writes) reaches
+     * the node with the next. */
+    if (driving(t) && (uint32_t)(now_ms - t->cmd_ms) >= SNT_CMD_AGAIN_MS) {
+        send_cmd(t, now_ms);
     }
     after(t, v, now_ms);
 }

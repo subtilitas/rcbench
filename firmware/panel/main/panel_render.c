@@ -379,6 +379,8 @@ void publish_supply_levels(void)
 _Static_assert(SNT_OUT_OPEN == SERVO_TEST_OUT_OPEN && SNT_OUT_CSV == SERVO_TEST_OUT_CSV
                    && SNT_OUT_TXT == SERVO_TEST_OUT_TXT && SNT_OUT_END == SERVO_TEST_OUT_END,
                "TEST's lines are the servo test's kinds");
+_Static_assert(SNT_LINE_MAX <= TEST_LINE_MAX && SERVO_TEST_LINE_MAX <= TEST_LINE_MAX,
+               "a line of either run fits the logger's");
 
 /** @brief Whose run's files the logger has open. */
 typedef enum {

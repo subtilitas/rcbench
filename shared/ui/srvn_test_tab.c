@@ -417,8 +417,10 @@ void srvn_screen_test_pop(void)
 
 void srvn_screen_test_files(const char *dir, const char *name, unsigned mount)
 {
-    if (ts.run.out_st == (uint8_t)SNT_FO_OPEN) {
-        return;   /* this run's OPEN has not gone: the answer is another's */
+    if (!ts.run.files || ts.run.out_st == (uint8_t)SNT_FO_OPEN) {
+        /* A run without files, or whose OPEN has not gone: the answer is
+         * an earlier run's. */
+        return;
     }
     (void)snprintf(ts.dir, sizeof(ts.dir), "%s", dir != NULL ? dir : "");
     (void)snprintf(ts.name, sizeof(ts.name), "%s", name != NULL ? name : "");

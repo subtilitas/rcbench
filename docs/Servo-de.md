@@ -3108,7 +3108,11 @@ Das obere Ende ist die Mitte plus TEST RANGE des halben Wegs des Kanals
 Eine Bewegung wird aus den Fenstermitteln bewertet, wie der Einzeltest
 einen Messwert bewertet: Bewegung mehr als die Schwelle vom Pegel vor dem
 Befehl, Ankunft zurück auf 0.05A am Haltepegel des Ziels. IDLE und HOLD
-nehmen die Fenster, die 150ms oder mehr nach Beginn der Phase ankommen.
+nehmen die Fenster mit einem Zeitstempel 150ms oder mehr nach Beginn der
+Phase; ein Fenster mit einem Stempel davor gehört nicht zur Phase.
+Solange der Lauf treibt, gehen seine Befehle alle 100ms erneut an das
+Modul, so kommt ein Befehl, den die Warteschlange des Panels oder der
+Controller verworfen hat, mit dem nächsten an.
 
 ![TEST, ein Lauf bei 4.80V](img/de/snode-test-run.png)
 
@@ -3136,7 +3140,8 @@ Urteil je Kanal:
 
 Der Lauf ist nicht bestanden, wenn ein Kanal nicht besteht oder der
 Einbruch einer Stufe die EINBRUCH-GRENZE erreicht: bei 0.50V besteht ein
-Einbruch von 0.49V, einer von 0.50V nicht. Die Stellzeit wird nicht
+Einbruch von 0.49V, einer von 0.50V nicht. Eine Stufe, die ein Stopp
+abkürzt, wird nach dem bis dahin erreichten Einbruch bewertet. Die Stellzeit wird nicht
 bewertet: 50ms-Fenster messen keine Bewegungszeit.
 
 ![TEST, der Lauf vollständig](img/de/snode-test-done.png)

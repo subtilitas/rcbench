@@ -53,6 +53,7 @@ typedef struct {
     uint8_t    since[RCNODE_SRV_CH];    /**< windows since a new command */
     bool       sources;   /**< SOURCE requests take */
     bool       safe_owed; /**< a SAFE the next state takes */
+    int        drop_cmds; /**< hand-overs of commands lost on the way */
 } sim_t;
 
 static sim_t g __attribute__((unused));
@@ -117,6 +118,10 @@ static inline void io_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t 
 static inline void io_cmd(void *ctx, const uint16_t *cmd)
 {
     sim_t *s = ctx;
+    if (s->drop_cmds > 0) {
+        --s->drop_cmds;   /* the panel's queue or the controller lost it */
+        return;
+    }
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
         if (cmd[k] != s->cmd[k]) {
             s->since[k] = 0u;

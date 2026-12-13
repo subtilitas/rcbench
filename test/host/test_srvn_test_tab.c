@@ -312,11 +312,45 @@ TEST_CASE(a_test_run_writes_no_rsrv_log_beside_it)
     CHECK(!srvn_screen_log()->on);
 }
 
+TEST_CASE(a_run_without_files_takes_no_earlier_runs_file)
+{
+    open_tab();
+    settings_set(SET_LOG_USER, 0.0f);
+    hold_part(SRVN_P_T_RUN, 0, 0u);
+    CHECK(srvn_screen_test_busy());
+    uint16_t chans = 0u;
+    uint8_t move = 0u, list = 0u;
+    uint16_t sag = 0u;
+    bool hv = false;
+    int of = 0;
+    const snt_t *r = sn_test_state(&chans, &move, &sag, &hv, &list, &of);
+    CHECK(!r->files);
+    /* The logger still names the last logged run's file every frame. */
+    srvn_screen_test_files("USER/LOGS", "NTEST007.CSV", 1u);
+    CHECK_STR_EQ(r->file, "");
+    /* A logged run takes its own once its OPEN went. */
+    ui_router_goto(SCREEN_OVERVIEW);
+    ui_router_tick(DT);
+    open_tab();
+    settings_set(SET_LOG_USER, 1.0f);
+    hold_part(SRVN_P_T_RUN, 0, 0u);
+    r = sn_test_state(&chans, &move, &sag, &hv, &list, &of);
+    CHECK(r->files);
+    srvn_screen_test_files("USER/LOGS", "NTEST007.CSV", 1u);
+    CHECK_STR_EQ(r->file, "");          /* its OPEN has not gone */
+    const char *text = NULL;
+    CHECK_EQ(srvn_screen_test_peek(&text), SNT_OUT_OPEN);
+    srvn_screen_test_pop();
+    srvn_screen_test_files("USER/LOGS", "NTEST008.CSV", 1u);
+    CHECK_STR_EQ(r->file, "NTEST008.CSV");
+}
+
 int main(void)
 {
     RUN(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press);
     RUN(the_tab_refuses_start_with_its_reason_and_keeps_choices_while_running);
     RUN(the_tab_drives_the_run_and_hands_its_commands_files_and_errors);
     RUN(a_test_run_writes_no_rsrv_log_beside_it);
+    RUN(a_run_without_files_takes_no_earlier_runs_file);
     return test_summary("srvn_test_tab");
 }

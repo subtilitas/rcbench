@@ -2925,8 +2925,10 @@ The high end is the center plus TEST RANGE of the channel's half travel
 move is judged from the window means as the single test judges a
 reading: movement more than the threshold from the level before the
 command, arrival back within 0.05A of the destination's holding level. The
-windows of IDLE and HOLD are those that arrive 150ms or more after the
-phase began.
+windows of IDLE and HOLD are those stamped 150ms or more after the phase
+began; a window stamped before it is not the phase's. While the run
+drives, its commands go to the node again every 100ms, so a command the
+panel's queue or the controller dropped arrives with the next.
 
 ![TEST, a run at 4.80V](img/snode-test-run.png)
 
@@ -2952,7 +2954,8 @@ Verdict per channel:
 | PASS | otherwise |
 
 The run fails when a channel fails, or when a step's sag reaches SAG
-LIMIT: at 0.50V a sag of 0.49V passes and 0.50V fails. Travel time is not
+LIMIT: at 0.50V a sag of 0.49V passes and 0.50V fails. A step a stop cuts
+short is judged on the sag it reached. Travel time is not
 judged: 50ms windows do not time a move.
 
 ![TEST, the run complete](img/snode-test-done.png)
