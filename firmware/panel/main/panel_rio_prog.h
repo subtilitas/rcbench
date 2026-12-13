@@ -6,7 +6,7 @@
  *        publication back.
  *
  * The KST and HITEC models run in the render loop and hand their commands
- * to the control task as before.  While SERVO's target is a node port, or
+ * to the control task.  While SERVO's target is a node port, or
  * a session holds one (panel_rio_prog_routes()), the control task hands
  * them on here instead of to its own link modules, and feeds the models
  * from the publication (panel_rio_prog_pub()).  The local programmers on

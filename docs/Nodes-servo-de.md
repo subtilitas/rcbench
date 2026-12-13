@@ -833,7 +833,7 @@ OUTPUTS des Moduls gesetzt. Ein zweites KST-Linkmodul und ein zweites
 HITEC-Linkmodul laufen auf `rio` (`shared/ui/rio_prog.c`,
 `firmware/panel/main/panel_rio_prog.c`); die lokalen Programmierer auf
 dem Control-Task bleiben unberührt. Die Modelle der Bildschirme geben ihre
-Befehle wie bisher an den Control-Task, der sie an `rio` weitergibt,
+Befehle an den Control-Task, der sie an `rio` weitergibt,
 solange das Ziel ein Modulport ist oder eine Sitzung einen hält.
 
 | Regel | Wert |

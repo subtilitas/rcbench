@@ -780,7 +780,7 @@ the IOmcu's flash, and it is set on the node's OUTPUTS. A second KST
 link module and a second HITEC link module run on `rio`
 (`shared/ui/rio_prog.c`, `firmware/panel/main/panel_rio_prog.c`); the
 local programmers on the control task are not touched. The screens' own
-models hand their commands to the control task as before, which hands
+models hand their commands to the control task, which hands
 them on to `rio` while the target is a node port or a session holds one.
 
 | Rule | Value |
