@@ -48,7 +48,8 @@
  *   other 8 ports get RCNODE_CMD_NONE.
  * - A CMD goes only when its value changed, at most every SRV_CMD_MS
  *   (50ms); the controller sends none older than RCNODE_CMD_STALE_MS
- *   (150ms).  At 50ms steps a sweep is 20 commands a second, so a sweep
+ *   (150ms).  One it dropped unsent for its age (a write in flight that
+ *   long) counts as not delivered: the value goes again with a new age.  At 50ms steps a sweep is 20 commands a second, so a sweep
  *   whose curve is shorter than SNL_SWEEP_PERIOD_MIN_MS (1000ms) is
  *   refused.
  *
@@ -151,6 +152,8 @@ typedef struct {
     uint16_t    sent;       /**< its value, 0 to RCNODE_CMD_MAX */
     uint32_t    sent_ms;    /**< when */
     uint32_t    cmds;       /**< CMDs handed to the controller, counted */
+    uint32_t    resends;    /**< handed CMDs the controller dropped unsent
+                                 (150ms old), handed again, counted */
     uint32_t    safes_sent; /**< SAFEs handed to the controller, counted */
 } snl_t;
 

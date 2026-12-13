@@ -388,6 +388,14 @@ void snl_step(snl_t *l, srv_node_t *c, uint32_t now_ms)
         return;
     }
     move(l, now_ms);
+    /* A CMD the controller dropped unsent (150ms old behind a write in
+     * flight: its last send is older than the hand-over) is not delivered:
+     * the value goes again, with a new age. */
+    if (l->sent_any && !c->cmd_due
+        && (int32_t)(c->cmd_sent_ms - l->sent_ms) < 0) {
+        l->sent_any = false;
+        ++l->resends;
+    }
     const uint16_t v = snl_output(l);
     if (v == (uint16_t)RCNODE_CMD_NONE
         || (l->sent_any && (v == l->sent

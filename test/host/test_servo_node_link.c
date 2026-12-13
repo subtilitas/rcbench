@@ -19,6 +19,7 @@
  * - a_cmd_150ms_old_is_not_sent_one_149ms_old_is
  * - a_safe_drops_the_cmd_owed
  * - the_end_drops_a_cmd_still_waiting_for_the_writer
+ * - a_cmd_dropped_unsent_for_its_age_goes_again
  * - the_pulse_maps_onto_the_node_channel_range_with_none_elsewhere
  * - every_end_stops_the_cmds
  * - the_stream_ends_the_run_at_300ms_not_at_299
@@ -266,6 +267,41 @@ TEST_CASE(the_end_drops_a_cmd_still_waiting_for_the_writer)
     tick(400u);
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at), 0u);
     srv_node_cmd_drop(NULL);
+}
+
+/* A write in flight 149ms: the CMD handed meanwhile goes at its end, once.
+ * 150ms: the controller drops it for its age; the run hands the same
+ * value again with a new age and it reaches the node. */
+TEST_CASE(a_cmd_dropped_unsent_for_its_age_goes_again)
+{
+    static const struct {
+        uint32_t held;     /* the write in flight, ms */
+        uint32_t resends;  /* CMDs handed again */
+    } k_cases[] = { { RCNODE_CMD_STALE_MS - 1u, 0u },
+                    { RCNODE_CMD_STALE_MS, 1u } };
+    for (size_t i = 0; i < sizeof k_cases / sizeof k_cases[0]; ++i) {
+        up();
+        armed_on_s3();
+        g.wr_delay = k_cases[i].held;
+        for (unsigned t = 0; t < 60u && !g.wr_held; ++t) {
+            tick(1u);
+        }
+        CHECK(g.wr_held);
+        g.wr_delay = 0u;                /* later writes answered at once */
+        const uint32_t held_at = g.wr_due - k_cases[i].held;
+        CHECK_EQ(g.now, held_at);
+        post(SERVO_CMD_POSITION, 1900u, 3u);
+        snl_step(&l, &g.c, g.now);      /* handed now, with the write */
+        CHECK_EQ(l.cmds, 1u);
+        const unsigned at = g.nw;
+        tick(k_cases[i].held + 100u);
+        CHECK_EQ(l.resends, k_cases[i].resends);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at), 1u);
+        const rcnode_ctl_t *w = last_cmd();
+        CHECK(w != NULL && w->cmd[2] == 900u);
+        tick(300u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at), 1u);
+    }
 }
 
 TEST_CASE(the_pulse_maps_onto_the_node_channel_range_with_none_elsewhere)
@@ -720,6 +756,7 @@ int main(void)
     RUN(a_cmd_150ms_old_is_not_sent_one_149ms_old_is);
     RUN(a_safe_drops_the_cmd_owed);
     RUN(the_end_drops_a_cmd_still_waiting_for_the_writer);
+    RUN(a_cmd_dropped_unsent_for_its_age_goes_again);
     RUN(the_pulse_maps_onto_the_node_channel_range_with_none_elsewhere);
     RUN(every_end_stops_the_cmds);
     RUN(the_stream_ends_the_run_at_300ms_not_at_299);
