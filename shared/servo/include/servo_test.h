@@ -568,6 +568,8 @@ typedef enum {
     SERVO_TEST_AB_SNODE_STALL,  /**< its stall rule stopped the run      */
     SERVO_TEST_AB_SNODE_SESSION,/**< a programmer session through the
                                      page tunnel cut: no answer in 1000ms */
+    SERVO_TEST_AB_SNODE_RANGE,  /**< a pulse past the node channel's
+                                     CHAN_CFG range                      */
     SERVO_TEST_AB_COUNT
 } servo_test_abort_t;
 
@@ -1160,8 +1162,8 @@ servo_str_t servo_test_abort_str(servo_test_abort_t why);
  *         _SET_NOT_TAKEN, _CAP, _STALL, _CC, every INA3221 reason and the
  *         angle source's six (_ENC_SILENT, _ENC_GAPS, _IMU_SILENT,
  *         _IMU_GAPS, _NODE_SILENT, _NODE_GAPS) and the servo node's
- *         five (_SNODE_LOST, _SNODE_LATE, _SNODE_LEFT, _SNODE_STALL,
- *         _SNODE_SESSION); false for the others and for a value out of
+ *         six (_SNODE_LOST, _SNODE_LATE, _SNODE_LEFT, _SNODE_STALL,
+ *         _SNODE_SESSION, _SNODE_RANGE); false for the others and for a value out of
  *         range.
  */
 bool servo_test_abort_error(servo_test_abort_t why);

@@ -28,7 +28,11 @@ history is in git.
   `Node session cut: 1000ms`, `Servo node lost`). Travel time is not
   judged on a node port: SERVO_SENSE serves one INA3221 channel, which the
   page tunnel cannot pick. The report names the port, its INA3221 channel
-  and its 20mΩ shunt (`NODE S3 GPIO 18`, `NODE S3 0x40 CH3`).
+  and its 20mΩ shunt (`NODE S3 GPIO 18`, `NODE S3 0x40 CH3`). START
+  needs the node channel's CHAN_CFG range to hold the run's pulses and
+  names both ranges when it does not; a pulse past it ends the run. A
+  sequence that fails before the run switches the node's SAFE, port and
+  rail off, not the local supplies.
 - SERVO's TEST on a servo node port: its HOLD 2s: ARM + START starts
   SERVO NODE > TEST on that port alone with SERVO > TEST's steps and
   limits and opens it on its TEST tab.

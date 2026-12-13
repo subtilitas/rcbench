@@ -3257,8 +3257,19 @@ LIMIT RUN and RUDDER AUTO run their own steps on a node port:
 | ARM | one 2s hold for the whole run: the run's first switch to ARMED opens the node's RUN card (`ARM FOR ONE RUN`), and its hold grants the run ([The run grant](Nodes-servo.md#the-run-grant)). The switches to ARMED after each programmer session take no card. The sequence and the run wait up to 12000ms for each switch (the card closes at 10000ms, the panel gives up at 11000ms, one more second for the frame that reads it). The grant ends with the run, a STOP, every error, the link, the Dial or the screen left; the next run needs a new hold |
 | stall | the node's stall rule on the port, 1.00A for 400ms: 8 of the node's 50ms sense windows, at either stream rate (20 or 10 packets a second). The panel judges the windows too, a packet at 10 a second standing for 2 windows, and stops 2 windows after the node's rule |
 
+The node channel's CHAN_CFG range must hold the run's pulses: PULSE MIN
+to PULSE MAX, for RUDDER AUTO also its margin's range from a 1500.0us
+NEUTRAL (950 to 2050us at 10%), for a Hitec D series LIMIT RUN 850 to
+2150us. A narrower channel refuses START on PORT with both ranges:
+`NODE S3: CHANNEL 1000-2000us, THE RUN NEEDS 950-2050us: SET CHAN_CFG ON
+OUTPUTS`. The run does not change the channel's range.
+
+An ARM + START sequence that fails before the run starts (its ARM not
+taken within 12000ms, a row refused under it) sends the node SAFE, the
+port OFF and the rail OFF, and switches no local supply.
+
 The READY rows of a node port: PORT names the slot, role and SOURCE
-(`NO SERVO PWM`, `THROTTLE`, `TAP: SET BENCH`); METER the stream (`NODE
+(`NO SERVO PWM`, `THROTTLE`, `TAP: SET BENCH`) or the channel's range; METER the stream (`NODE
 S3`, or `NO CHANNEL STREAM`); RAIL (LIMIT RUN) and SUPPLY (`NODE RAIL`) the
 rail and the port's switch; PWM reads `--`.
 
@@ -3278,6 +3289,7 @@ and the report's `ABORTED` line naming the reason:
 | the panel's stall judgment | `above Stall threshold for 1s` | yes |
 | a programmer session through the page tunnel unanswered 1000ms | `Node session cut: 1000ms` | yes |
 | a rail trip | `supply tripped` | yes |
+| a pulse past the node channel's CHAN_CFG range, which the node would hold at the channel's end | `Pulse past node channel range` | yes |
 
 Every end marked an error counts as one: the panel latches its STOP and
 the alert band reads `SERVO NODE RUN ENDED: <reason>. SAFE, ALL OUTPUTS

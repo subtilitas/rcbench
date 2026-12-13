@@ -104,6 +104,7 @@ bool servo_test_abort_error(servo_test_abort_t why)
     case SERVO_TEST_AB_SNODE_LEFT:
     case SERVO_TEST_AB_SNODE_STALL:
     case SERVO_TEST_AB_SNODE_SESSION:
+    case SERVO_TEST_AB_SNODE_RANGE:
         return true;
     default:
         return false;

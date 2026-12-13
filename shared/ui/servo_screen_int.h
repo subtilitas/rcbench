@@ -1378,6 +1378,14 @@ void nr_done(bool all_off);
 /** @brief A node port's slot, role, source or reading not ready.
  *  @return the line; NULL when ready, or on a local target */
 const char *nr_port_why(void);
+/** @brief The node channel's CHAN_CFG range not holding the pulses the run
+ *         asks (PULSE MIN and MAX, RUDDER AUTO's margin, a Hitec D's 850
+ *         to 2150us); part of nr_port_why().  @return the line, NULL */
+const char *nr_range_why(void);
+/** @brief A run's command on a node port within its channel's range; past
+ *         it the run ends (SERVO_TEST_AB_SNODE_RANGE).
+ *  @param us the pulse, us  @return true when it goes */
+bool nr_cmd_ok(uint16_t us);
 /** @brief The node's channel stream not running.  @return the line, NULL */
 const char *nr_meter_why(void);
 /** @brief The node's rail off, the port off, or the rail not at 5.00V.

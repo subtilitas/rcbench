@@ -50,6 +50,7 @@
  * included after it may meet. */
 #include "servo_screen_int.h"
 #include "servo_ready_int.h"
+#include "servo_rudder_auto_int.h"
 
 /** @brief The guard, its io set once, and what the panel tells it. */
 static struct nr_state {
@@ -216,13 +217,73 @@ void nr_done(bool all_off)
     snr_stop(guard(), all_off ? SNR_END_USER : SNR_END_DONE);
 }
 
+/**
+ * @brief The pulses the run on the screen asks at most: PULSE MIN and MAX;
+ *        for RUDDER AUTO also its margin's range from a 1500.0us NEUTRAL,
+ *        for a Hitec D series LIMIT RUN the series' 850 to 2150us.
+ * @param us Out: the lower and the upper end, us.
+ */
+static void need_us(uint16_t us[2])
+{
+    uint16_t m[2] = { s.min_us, s.max_us };
+    if (s.fn == SERVO_FN_RAUTO) {
+        servo_rauto_pulse_range(rauto_margin_now(), 0u, m);
+    } else if (lim_family_now() == SERVO_LIMRUN_FAM_HITEC_D) {
+        m[0] = (uint16_t)(SERVO_LIMRUN_HITEC_D_LOWER_DUS / 10u);
+        m[1] = (uint16_t)(SERVO_LIMRUN_HITEC_D_UPPER_DUS / 10u);
+    }
+    us[0] = m[0] < s.min_us ? m[0] : s.min_us;
+    us[1] = m[1] > s.max_us ? m[1] : s.max_us;
+}
+
+const char *nr_range_why(void)
+{
+    const unsigned k = servo_node_target();
+    snd_chan_t c;
+    if (k == 0u || servo_node_drive_chan(k, &c) != SND_OK) {
+        return NULL;
+    }
+    uint16_t us[2];
+    need_us(us);
+    if (c.min_us <= us[0] && c.max_us >= us[1]) {
+        return NULL;
+    }
+    port_ref_t r;
+    char name[16] = "";
+    if (port_ref_node(k, &r)) {
+        (void)port_ref_compact(&r, name, sizeof(name));
+    }
+    snprintf(nr.port, sizeof(nr.port), TR(SNR_CHAN_RANGE), name,
+             (unsigned)c.min_us, (unsigned)c.max_us, (unsigned)us[0],
+             (unsigned)us[1]);
+    return nr.port;
+}
+
+bool nr_cmd_ok(uint16_t us)
+{
+    snd_chan_t c;
+    const unsigned k = servo_node_target();
+    if (k == 0u || (servo_node_drive_chan(k, &c) == SND_OK
+                    && us >= c.min_us && us <= c.max_us)) {
+        return true;
+    }
+    /* The node would hold the pulse at its channel's end: the run ends
+     * rather than take an end it never reached. */
+    if (servo_limrun_running(&s.lim)) {
+        lim_end_now(SERVO_TEST_AB_SNODE_RANGE);
+    } else if (servo_rauto_running(&s.ra.run)) {
+        rauto_end_now(SERVO_TEST_AB_SNODE_RANGE);
+    }
+    return false;
+}
+
 const char *nr_port_why(void)
 {
     const unsigned k = servo_node_target();
     const snd_why_t why = servo_node_drive_check(k);
     if (why != SND_NOT_READ && why != SND_NO_SLOT && why != SND_THROTTLE
         && why != SND_SOURCE) {
-        return NULL;
+        return nr_range_why();
     }
     return servo_node_drive_refusal(k, nr.port, sizeof(nr.port));
 }

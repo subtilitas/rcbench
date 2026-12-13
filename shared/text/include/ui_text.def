@@ -12431,6 +12431,9 @@ UI_TEXT(SND_ROW_OUT_NONE, 20,
     "%s --us",
     "%s --us")
 /* LIMIT RUN and RUDDER AUTO on a servo node port (servo_node_runs.c). */
+UI_TEXT(SNR_CHAN_RANGE, 94,
+    "%s: CHANNEL %u-%uus, THE RUN NEEDS %u-%uus: SET CHAN_CFG ON OUTPUTS",
+    "%s: KANAL %u-%uus, DER LAUF BRAUCHT %u-%uus: CHAN_CFG IN OUTPUTS")
 UI_TEXT(SNR_RAIL_5V, 94,
     "%s: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB",
     "%s: MODULSCHIENE AUF 5.00V STELLEN, POWER-TAB VON SERVOMODUL")
@@ -12747,6 +12750,9 @@ UI_SERVO_TEXT(SERVO_STR_AB_SNODE_STALL,
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SESSION,
     "Node session cut: 1000ms",
     "Modulsitzung weg: 1000ms")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_RANGE,
+    "Pulse past node channel range",
+    "Puls über Modulkanalbereich")
 UI_SERVO_TEXT(SERVO_STR_START_OK,
     "",
     NULL)

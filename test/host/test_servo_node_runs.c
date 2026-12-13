@@ -60,6 +60,8 @@ void svs_run_off(void);
 void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
                   uint16_t *shunt);
 bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
+const char *nr_range_why(void);
+bool nr_cmd_ok(uint16_t us);
 const char *lim_seam_supply_why(void);
 
 /** @brief Readings of the angle source come with each packet. */
@@ -152,8 +154,8 @@ static void ready_node(uint16_t rail_mv)
     o[LINK_OS_RATE_HZ] = 50u;
     uint16_t *c = &snap.cfg[5u * LINK_CC_STRIDE];
     c[LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
-    c[LINK_CC_MIN_US] = 1000u;
-    c[LINK_CC_MAX_US] = 2000u;
+    c[LINK_CC_MIN_US] = 950u;      /* RUDDER AUTO's 10% margin */
+    c[LINK_CC_MAX_US] = 2050u;
     servo_node_drive_set_snap(&snap, now);
     (void)servo_node_drive_take_source();
     /* The node half of the programmers takes a session on S3. */
@@ -708,6 +710,115 @@ TEST_CASE(a_node_runs_connect_checks_the_node_rail_not_the_local_input)
     CHECK(lim_seam_supply_why() == NULL);
 }
 
+/* The node channel's CHAN_CFG range must hold the run's pulses: RUDDER
+ * AUTO's 10% margin 950 to 2050us takes a channel of 950 to 2050us and is
+ * refused on 951 or 2049, with both ranges on PORT; LIMIT RUN's PULSE MIN
+ * and MAX 1000 to 2000us take 1000 to 2000us. */
+TEST_CASE(the_channels_range_must_hold_the_runs_pulses)
+{
+    static const struct { uint16_t lo, hi; bool ok; } k_ra[] = {
+        { 950u, 2050u, true }, { 951u, 2050u, false },
+        { 950u, 2049u, false }, { 900u, 2100u, true },
+    };
+    for (size_t i = 0; i < sizeof(k_ra) / sizeof(k_ra[0]); ++i) {
+        screen_on(SERVO_FN_RAUTO, 5000u);
+        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MIN_US] = k_ra[i].lo;
+        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MAX_US] = k_ra[i].hi;
+        servo_node_drive_set_snap(&snap, now);
+        const char *why = nr_range_why();
+        CHECK_EQ(why == NULL, k_ra[i].ok);
+        if (!k_ra[i].ok) {
+            char want[96];
+            snprintf(want, sizeof(want),
+                     "NODE S3: CHANNEL %u-%uus, THE RUN NEEDS 950-2050us",
+                     (unsigned)k_ra[i].lo, (unsigned)k_ra[i].hi);
+            CHECK(has(why, want));
+            rauto_row_t row = RAR_COUNT;
+            CHECK(has(rauto_hold_blocked(&row), "THE RUN NEEDS"));
+            CHECK_EQ(row, RAR_PORT);
+        }
+    }
+    screen_on(SERVO_FN_LIMRUN, 5000u);
+    snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MIN_US] = 1000u;
+    snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MAX_US] = 2000u;
+    servo_node_drive_set_snap(&snap, now);
+    CHECK(nr_range_why() == NULL);
+    snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MIN_US] = 1001u;
+    servo_node_drive_set_snap(&snap, now);
+    limrun_row_t lrow = LRR_COUNT;
+    CHECK(has(lim_hold_blocked(&lrow), "CHANNEL 1001-2000us, THE RUN NEEDS 1000-2000us"));
+    CHECK_EQ(lrow, LRR_PORT);
+    /* A local target: no such check. */
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    CHECK(nr_range_why() == NULL);
+    CHECK(nr_cmd_ok(3000u));
+}
+
+/* A command past the channel's range while the run goes ends it: the node
+ * would hold the pulse at the channel's end and the run take an end it
+ * never reached. */
+TEST_CASE(a_command_past_the_channels_range_ends_the_run)
+{
+    if (!limit_run_started()) {
+        T_FAIL("the limit run did not start: %s", lim_hold_blocked(NULL));
+        return;
+    }
+    srvn_req_t q;
+    while (srvn_screen_take(&q)) { }
+    CHECK(nr_cmd_ok(950u));
+    CHECK(nr_cmd_ok(2050u));
+    CHECK(servo_screen_limit_running());
+    CHECK(!nr_cmd_ok(949u));
+    for (int i = 0; i < 20; ++i) {
+        packet_at(now + 50u, 60);
+    }
+    CHECK(!servo_screen_limit_running());
+    CHECK(all_off_queued());
+    CHECK(has(report, "Pulse past node channel range"));
+}
+
+/* An ARM + START sequence that fails before the run: its ARM not taken in
+ * 12000ms, or a row refused under the sequence.  Each sends the node SAFE,
+ * the port OFF and the rail OFF, and leaves the local supplies alone. */
+TEST_CASE(a_failed_node_sequence_switches_the_node_off_not_the_local_supplies)
+{
+    for (int k = 0; k < 2; ++k) {
+        screen_on(SERVO_FN_LIMRUN, 5000u);
+        kst_in_pwm();
+        prog5v_box_reset();
+        (void)posted(SERVO_CMD_NONE);
+        lim_begin();
+        CHECK(servo_node_runs_scope());
+        unsigned ms = 0u;
+        if (k == 0) {
+            /* The node's card never held: no ARMED within 12000ms. */
+            for (; ms < 13000u && servo_node_runs_scope(); ms += 50u) {
+                packet_at(now + 50u, 60);
+                (void)posted(SERVO_CMD_NONE);
+            }
+            CHECK(ms > 11950u);
+        } else {
+            /* The stream stops under the sequence. */
+            packet_at(now + 50u, 60);
+            v.win_age_ms = SRV_WIN_STALE_MS;
+            push();
+            for (; ms < 2000u && servo_node_runs_scope(); ms += 50u) {
+                now += 50u;
+                servo_node_drive_set_snap(&snap, now);
+                servo_screen_clock(now);
+                scr->tick(0.05f);
+                drain();
+            }
+            CHECK(ms < 2000u);
+        }
+        CHECK(!servo_node_runs_scope());
+        CHECK(!servo_screen_limit_running());
+        CHECK(all_off_queued());
+        CHECK(!supply_screen_output_live());
+        CHECK(!prog5v_box_on());
+    }
+}
+
 TEST_CASE(the_run_off_on_a_node_port_is_safe_port_and_rail)
 {
     screen_on(SERVO_FN_LIMRUN, 5000u);
@@ -727,6 +838,9 @@ int main(void)
     RUN(a_node_rudder_auto_starts_through_its_hold_and_sequence);
     RUN(a_session_cut_ends_a_node_limit_run_every_output_off);
     RUN(a_node_runs_connect_checks_the_node_rail_not_the_local_input);
+    RUN(the_channels_range_must_hold_the_runs_pulses);
+    RUN(a_command_past_the_channels_range_ends_the_run);
+    RUN(a_failed_node_sequence_switches_the_node_off_not_the_local_supplies);
     RUN(the_run_off_on_a_node_port_is_safe_port_and_rail);
     RUN(the_run_lines_name_each_node_port_its_channel_and_shunt);
     return test_summary("servo_node_runs");

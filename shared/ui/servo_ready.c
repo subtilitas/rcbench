@@ -850,9 +850,14 @@ void svs_all_off(void)
 }
 
 /* The supplies the sequence may have switched on, off: the carrier's PROG
- * 5V and the PD mini's output. */
+ * 5V and the PD mini's output; for LIMIT RUN and RUDDER AUTO on a node
+ * port the node's SAFE, the port and the rail, and no local supply. */
 void svs_supplies_off(void)
 {
+    if (nr_on() && (s.fn == SERVO_FN_LIMRUN || s.fn == SERVO_FN_RAUTO)) {
+        svs_run_off();
+        return;
+    }
     if (prog5v_box_shown()
         && (prog5v_box_on() || s.rdy.need.prog_5v)) {
         prog5v_box_ask_off(PROG5V_BY_SERVO);

@@ -3470,6 +3470,18 @@ Schritten:
 | ARM | einmal 2s Halten für den ganzen Lauf: der erste Wechsel nach ARMED öffnet die RUN-Karte des Moduls (`ARM FÜR EINEN LAUF`), und ihr Halten gibt die Freigabe für den Lauf ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)). Die Wechsel nach ARMED nach jeder Sitzung des Programmierers brauchen keine Karte. Ablauf und Lauf warten für jeden Wechsel bis zu 12000ms (die Karte schließt nach 10000ms, das Panel gibt nach 11000ms auf, eine Sekunde mehr für den Frame, der es liest). Die Freigabe endet mit dem Lauf, einem STOP, jedem Fehler, der Verbindung, dem Dial oder dem Verlassen des Bildschirms; der nächste Lauf braucht ein neues Halten |
 | Blockieren | die Blockierregel des Moduls am Port, 1.00A für 400ms: 8 der 50ms-Messfenster des Moduls, bei jeder Rate des Kanalstroms (20 oder 10 Pakete je Sekunde). Das Panel bewertet die Fenster auch, ein Paket bei 10 je Sekunde steht für 2 Fenster, und stoppt 2 Fenster nach der Regel des Moduls |
 
+Der CHAN_CFG-Bereich des Modulkanals muss die Pulse des Laufs fassen:
+PULSE MIN bis PULSE MAX, für RUDDER AUTO auch den Bereich seiner Marge um
+einen NEUTRAL von 1500.0us (950 bis 2050us bei 10%), für einen LIMIT RUN
+der Hitec-D-Serie 850 bis 2150us. Ein engerer Kanal lehnt START auf PORT
+mit beiden Bereichen ab: `MODUL S3: KANAL 1000-2000us, DER LAUF BRAUCHT
+950-2050us: CHAN_CFG IN OUTPUTS`. Der Lauf ändert den Bereich des Kanals
+nicht.
+
+Ein Ablauf ARM + START, der vor dem Lauf scheitert (sein ARM nicht in
+12000ms angenommen, eine Zeile darunter abgelehnt), sendet dem Modul SAFE,
+Port AUS und Schiene AUS und schaltet keine lokale Versorgung.
+
 Was einen Lauf an einem Modulport beendet, jedes mit SAFE, Port AUS und
 Schiene AUS sofort angefordert (Regel des Eigentümers: ein Fehler
 schaltet alle Ausgänge ab), und die Zeile `ABGEBROCHEN` des Berichts mit dem
@@ -3487,6 +3499,7 @@ Grund:
 | die Blockierbewertung des Panels | `1s über Blockierschwelle` | ja |
 | eine Sitzung des Programmierers über den Seitentunnel 1000ms ohne Antwort | `Modulsitzung weg: 1000ms` | ja |
 | Auslösen der Schiene | `Netzteil abgeschaltet` | ja |
+| ein Puls jenseits des CHAN_CFG-Bereichs des Modulkanals, den das Modul am Ende des Kanals halten würde | `Puls über Modulkanalbereich` | ja |
 
 Jedes als Fehler markierte Ende zählt als einer: das Panel hält seinen
 STOP, und das Alarmband liest `SERVOMODUL-LAUF BEENDET: <Grund>. SAFE,

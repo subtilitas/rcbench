@@ -258,7 +258,7 @@ static void lim_cfg(servo_limrun_cfg_t *c)
 static bool lim_apply(const servo_limrun_do_t *d)
 {
     bool again = false;
-    if (d->command && value_live()) {
+    if (d->command && value_live() && nr_cmd_ok(d->cmd_us)) {
         s.commanded_deg = us_to_deg(d->cmd_us);
         post(SERVO_CMD_POSITION, d->cmd_us);
         /* A step: the servo's own travel, not SPEED's. */
