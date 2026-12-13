@@ -64,6 +64,9 @@ typedef struct {
 /** @brief The tab (srvn_int.h). */
 static snt_tab_t ts = { .sag = 3u, .steps_of = -1 };
 
+/** @brief START holds taken since power-up; not reset with the screen. */
+static uint32_t s_starts;
+
 void sn_test_reset(void)
 {
     memset(&ts, 0, sizeof(ts));
@@ -288,6 +291,7 @@ void sn_test_hold(srvn_part_t p, int k)
     }
     ts.name[0] = '\0';
     ts.steps_of = -1;
+    ++s_starts;   /* the panel stamps the touch stream on it */
 }
 
 /**
@@ -431,6 +435,18 @@ void srvn_screen_test_files(const char *dir, const char *name, unsigned mount)
 void srvn_screen_test_logger_busy(bool busy)
 {
     ts.busy = busy;
+}
+
+uint32_t srvn_screen_test_starts(void)
+{
+    return s_starts;
+}
+
+void srvn_screen_test_arm_refused(void)
+{
+    if (ts.run.st == (uint8_t)SNT_ARM) {
+        snt_abort(&ts.run, SNT_END_TOUCH, ts.view_ms);
+    }
 }
 
 bool srvn_screen_test_watched(void)

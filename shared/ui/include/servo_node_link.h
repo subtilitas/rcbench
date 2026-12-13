@@ -209,6 +209,32 @@ bool snl_watched(uint8_t st);
 bool snl_dial_live(bool local_live, bool node_run);
 
 /**
+ * @brief Whether a command handed over to the node session may be taken
+ *        as the touch stream stands now: every command but ARM, and an
+ *        ARM the render loop posted with no gesture dropped since and no
+ *        loss notice it had not consumed (arm_watch_take_ok(), the check a
+ *        local ARM passes).
+ * @param cmd       The command; NULL gives false.
+ * @param gen_stamp The render loop's loss count stamped on it.
+ * @param gen_now   That count now.
+ * @param notice    The last loss notice queued; 0 none.
+ * @param consumed  The last touch event the render loop had consumed when
+ *                  it posted the command; 0 none.
+ * @return true when it may be taken.
+ */
+bool snl_touch_ok(const servo_cmd_t *cmd, uint32_t gen_stamp,
+                  uint32_t gen_now, uint32_t notice, uint32_t consumed);
+
+/**
+ * @brief An ARM refused before it reached the session (snl_touch_ok()):
+ *        counted and stamped as a refusal, the screen told as for any
+ *        other; nothing is asked of the node and a session stands as it is.
+ * @param l   The session; NULL does nothing.
+ * @param ask The ARM's stamp.
+ */
+void snl_refuse(snl_t *l, uint32_t ask);
+
+/**
  * @brief Whether a command that finds the command ring full is kept as a
  *        DISARM owed rather than dropped: a DISARM, a refused sweep, and
  *        every command that ends or holds a running sweep (HOLD, RELEASE,

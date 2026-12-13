@@ -298,6 +298,21 @@ bool srvn_screen_test_busy(void);
 bool srvn_screen_test_watched(void);
 
 /**
+ * @brief Frame task: the TEST START holds taken since power-up.  The panel
+ *        stamps the touch stream when the count moves, as it stamps a
+ *        local ARM, and checks the run's ARM against it.
+ * @return The count.
+ */
+uint32_t srvn_screen_test_starts(void);
+
+/**
+ * @brief Frame task: the panel refused the run's ARM: a touch was lost
+ *        since START (arm_watch_take_ok()).  A run waiting at ARM ends with
+ *        SNT_END_TOUCH, SAFE asked; nothing else changes.
+ */
+void srvn_screen_test_arm_refused(void);
+
+/**
  * @brief TEST's ends that are errors, counted: the panel acts on each new
  *        count as on an error (srvn_test.h).
  * @return The count.

@@ -42,6 +42,7 @@
 #include "srv_node.h"
 #include "srv_tun.h"
 #include "srvn_screen.h"
+#include "touch_loss.h"
 #include "ui_text.h"
 #include "wireless_node.h"
 #include "wireless_srv.h"
@@ -97,6 +98,11 @@ static atomic_bool   s_passed;   /**< a pass came since the start */
 static atomic_uint   s_errors;   /**< the controller's errors, published */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
 static atomic_uint   s_nt_errors; /**< SERVO NODE > TEST's errors, published */
+static atomic_uint   s_nt_refused; /**< TEST ARMs refused for a touch loss */
+static unsigned      s_nt_refused_seen; /**< frame task: the last one handled */
+static uint32_t      s_nt_starts;  /**< frame task: the START count stamped */
+static uint32_t      s_nt_gen;     /**< the loss count stamped at START, s_mux */
+static uint32_t      s_nt_consumed; /**< the last touch event taken then, s_mux */
 static atomic_bool   s_nt_watched; /**< a TEST run past PREP, published by
                                         the frame task; a stalled frame task
                                         leaves it standing */
@@ -144,6 +150,8 @@ static void post_cfg(void)
         ESP_LOGW(TAG, "queue full: settings not handed over");
     }
 }
+
+static bool test_touch_ok(void);
 
 /**
  * @brief One command of SETUP, with its console line.
@@ -200,7 +208,12 @@ void panel_srv_blec_poll(uint32_t now)
              * screen is thereby a call in this task that runs before the
              * bench's pair state takes its asks later in the same poll;
              * a call from the frame task would pass the pair state by. */
-            if (!srvn_req_apply(&s_ctl, &m.req, now)) {
+            if (m.req.kind == (uint8_t)SRVN_REQ_ARM_RUN && !test_touch_ok()) {
+                /* A touch lost since TEST's START: no card, as a local
+                 * ARM after a loss is refused (arm_watch_take_ok()). */
+                ESP_LOGW(TAG, "TEST's ARM after a touch loss: refused");
+                atomic_fetch_add(&s_nt_refused, 1u);
+            } else if (!srvn_req_apply(&s_ctl, &m.req, now)) {
                 ESP_LOGW(TAG, "SERVO NODE request %u not taken",
                          (unsigned)m.req.kind);
             }
@@ -384,6 +397,11 @@ void panel_srv_frame(bool armed)
         ESP_LOGW(TAG, "queue full: TEST's command dropped");
     }
     atomic_store(&s_nt_watched, srvn_screen_test_watched());
+    const unsigned refused = atomic_load(&s_nt_refused);
+    if (refused != s_nt_refused_seen) {
+        s_nt_refused_seen = refused;
+        srvn_screen_test_arm_refused();
+    }
     /* TEST's errors, with the alert's line made here in the language
      * showing before the count moves. */
     const uint32_t nt = srvn_screen_test_errors();
@@ -404,6 +422,33 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq)
     atomic_store(&s_stop_seq, stop_seq);
     atomic_store(&s_pass_ms, now_ms());
     atomic_store(&s_passed, true);
+}
+
+void panel_srv_test_stamp(uint32_t loss_gen, uint32_t consumed)
+{
+    const uint32_t starts = srvn_screen_test_starts();
+    if (starts == s_nt_starts) {
+        return;
+    }
+    s_nt_starts = starts;
+    taskENTER_CRITICAL(&s_mux);
+    s_nt_gen = loss_gen;
+    s_nt_consumed = consumed;
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+/**
+ * @brief `blec` task: whether TEST's ARM may go as the touch stream stands:
+ *        no gesture dropped and no loss notice unconsumed since its START.
+ * @return true when it may.
+ */
+static bool test_touch_ok(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    const uint32_t gen = s_nt_gen;
+    const uint32_t consumed = s_nt_consumed;
+    taskEXIT_CRITICAL(&s_mux);
+    return arm_watch_take_ok(gen, atomic_load(&s_loss_gen), s_tq_tx.lost_notice, consumed);
 }
 
 bool panel_srv_test_watched(void)

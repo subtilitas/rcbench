@@ -507,6 +507,8 @@ typedef struct {
     int32_t        cur_key;  /**< what the CURRENT row shows, as one number */
     uint32_t       node_wins; /**< the node channel packets plotted to,
                                    servo_node_drive_wins() */
+    uint16_t       node_period_ms; /**< the node stream's period the
+                                   plot's points are at, ms; 0 none */
     uint8_t        feed_node; /**< the node port the power plot's samples
                                    are of, 0 the local meter's */
     uint32_t       cur_rev;  /**< a count of the CURRENT row's changes */

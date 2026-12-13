@@ -912,10 +912,18 @@ void servo_screen_node_frame(void)
      * or a window of the local IOmcu. */
     feed_follow();
     if (servo_node_target() != 0u) {
-        /* One point a channel packet, none twice for the same packet. */
+        /* One point a channel packet, none twice for the same packet.  The
+         * plot's time base is the stream's period: a change of it (20 or
+         * 10 packets a second) starts the trace again, so no trace mixes
+         * two time bases. */
         const uint32_t wins = servo_node_drive_wins();
         if (wins != 0u && wins != s.node_wins) {
             s.node_wins = wins;
+            const uint16_t per = servo_node_drive_period_ms();
+            if (per != s.node_period_ms) {
+                s.node_period_ms = per;
+                ui_plot_clear(&s.power);
+            }
             rail_plot(true);
         }
         cur_follow();

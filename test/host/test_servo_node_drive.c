@@ -24,6 +24,7 @@
  * - the_plot_starts_again_when_the_target_meter_changes
  * - the_node_plot_samples_on_node_packets_alone
  * - a_local_link_loss_ends_a_node_sweep_with_a_disarm
+ * - the_node_plot_time_base_is_the_stream_period
  *
  * SPDX-License-Identifier: MIT
  */
@@ -552,6 +553,33 @@ TEST_CASE(a_local_link_loss_ends_a_node_sweep_with_a_disarm)
     }
 }
 
+/* A column a node packet: at 10 packets a second (2 steps) a 400-column
+ * plot shows 40s, at 20 a second 20s, as the local meters' do.  A change
+ * of the stream's period starts the trace again. */
+TEST_CASE(the_node_plot_time_base_is_the_stream_period)
+{
+    screen_on(SERVO_FN_LIVE);
+    v.win_steps = 2u;
+    node_packet(1u);
+    node_packet(2u);
+    CHECK_EQ(servo_node_drive_period_ms(), 100u);
+    CHECK_EQ(servo_screen_power_points(), 2);
+    CHECK(fabsf(servo_screen_power_span_s(400) - 40.0f) < 0.001f);
+    v.win_steps = 1u;
+    node_packet(3u);
+    CHECK_EQ(servo_node_drive_period_ms(), 50u);
+    CHECK_EQ(servo_screen_power_points(), 1);
+    CHECK(fabsf(servo_screen_power_span_s(400) - 20.0f) < 0.001f);
+    CHECK(fabsf(servo_screen_power_span_s(0)) < 0.001f);
+    /* No current stream: no period. */
+    v.win_age_ms = SRV_WIN_STALE_MS;
+    push();
+    CHECK_EQ(servo_node_drive_period_ms(), 0u);
+    /* A local target: 20 a second. */
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    CHECK(fabsf(servo_screen_power_span_s(400) - 20.0f) < 0.001f);
+}
+
 int main(void)
 {
     RUN(the_checks_refuse_in_their_order_and_name_the_port);
@@ -566,5 +594,6 @@ int main(void)
     RUN(the_plot_starts_again_when_the_target_meter_changes);
     RUN(the_node_plot_samples_on_node_packets_alone);
     RUN(a_local_link_loss_ends_a_node_sweep_with_a_disarm);
+    RUN(the_node_plot_time_base_is_the_stream_period);
     return test_summary("servo_node_drive");
 }

@@ -121,12 +121,6 @@ snd_why_t servo_node_drive_check(unsigned k)
 
 const char *servo_node_drive_refusal(unsigned k, char *buf, size_t n)
 {
-    static const ui_text_id_t k_line[] = {
-        [SND_NO_STREAM] = TX_SND_NO_STREAM, [SND_NOT_READ] = TX_SND_NOT_READ,
-        [SND_NO_SLOT] = TX_SND_NO_SLOT,     [SND_THROTTLE] = TX_SND_THROTTLE,
-        [SND_SOURCE] = TX_SND_SOURCE,       [SND_RAIL_OFF] = TX_SND_RAIL_OFF,
-        [SND_PORT_OFF] = TX_SND_PORT_OFF,
-    };
     const snd_why_t why = servo_node_drive_check(k);
     if (why == SND_OK || buf == NULL || n == 0u) {
         return why == SND_OK ? NULL : "";
@@ -136,7 +130,18 @@ const char *servo_node_drive_refusal(unsigned k, char *buf, size_t n)
     if (port_ref_node(k, &r)) {
         (void)port_ref_compact(&r, name, sizeof(name));
     }
-    snprintf(buf, n, ui_tr(k_line[why]), name);
+    /* Each format a literal lookup, so tools/check_formats.py holds it to
+     * this call. */
+    switch (why) {
+    case SND_NO_STREAM: snprintf(buf, n, TR(SND_NO_STREAM), name); break;
+    case SND_NOT_READ:  snprintf(buf, n, TR(SND_NOT_READ), name); break;
+    case SND_NO_SLOT:   snprintf(buf, n, TR(SND_NO_SLOT), name); break;
+    case SND_THROTTLE:  snprintf(buf, n, TR(SND_THROTTLE), name); break;
+    case SND_SOURCE:    snprintf(buf, n, TR(SND_SOURCE), name); break;
+    case SND_RAIL_OFF:  snprintf(buf, n, TR(SND_RAIL_OFF), name); break;
+    case SND_PORT_OFF:
+    default:            snprintf(buf, n, TR(SND_PORT_OFF), name); break;
+    }
     return buf;
 }
 
@@ -166,6 +171,15 @@ uint32_t servo_node_drive_wins(void)
 {
     const srv_view_t *v = view_streaming();
     return v != NULL ? v->w.wins : 0u;
+}
+
+uint16_t servo_node_drive_period_ms(void)
+{
+    const srv_view_t *v = view_streaming();
+    if (v == NULL) {
+        return 0u;
+    }
+    return (uint16_t)((v->win_steps == 2u ? 2u : 1u) * RCNODE_SRV_WIN_MS);
 }
 
 const char *servo_node_drive_sweep_refusal(uint16_t mhz)

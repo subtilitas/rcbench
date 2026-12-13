@@ -409,6 +409,53 @@ TEST_CASE(the_tab_hands_the_watchdog_a_run_past_prep)
     CHECK(!srvn_screen_test_watched());
 }
 
+TEST_CASE(an_arm_refused_for_a_touch_loss_ends_the_run_at_arm)
+{
+    open_tab();
+    settings_set(SET_LOG_USER, 0.0f);
+    const uint32_t starts = srvn_screen_test_starts();
+    /* A refused START counts nothing. */
+    srvn_screen_test_arm_refused();             /* no run: nothing */
+    CHECK(!srvn_screen_test_busy());
+    hold_part(SRVN_P_T_RUN, 0, 0u);
+    CHECK(srvn_screen_test_busy());
+    CHECK_EQ(srvn_screen_test_starts(), starts + 1u);
+    uint16_t chans = 0u, sag = 0u;
+    uint8_t move = 0u, list = 0u;
+    bool hv = false;
+    int of = 0;
+    const snt_t *r = sn_test_state(&chans, &move, &sag, &hv, &list, &of);
+    /* In PREP a refusal changes nothing. */
+    CHECK_EQ(r->st, (uint8_t)SNT_PREP);
+    srvn_screen_test_arm_refused();
+    CHECK_EQ(r->st, (uint8_t)SNT_PREP);
+    const snt_io_t io = { io_ask, io_cmd, &g };
+    for (int i = 0; i < 100 && r->st != (uint8_t)SNT_ARM; ++i) {
+        srvn_req_t q;
+        while (srvn_screen_take(&q)) {
+            io.ask(&g, (srvn_req_kind_t)q.kind, q.on, q.a, q.b);
+        }
+        g.now += 50u;
+        sim_state();
+        sim_window();
+        tab_view();
+        ui_router_tick(DT);
+    }
+    CHECK_EQ(r->st, (uint8_t)SNT_ARM);
+    /* The panel refused the ARM: the run ends there, SAFE asked. */
+    srvn_screen_test_arm_refused();
+    CHECK(!snt_running(r));
+    CHECK_EQ(r->end, (uint8_t)SNT_END_TOUCH);
+    CHECK_EQ(r->errors, 0u);
+    bool safe = false;
+    srvn_req_t q;
+    while (srvn_screen_take(&q)) {
+        safe = safe || q.kind == (uint8_t)SRVN_REQ_SAFE;
+    }
+    CHECK(safe);
+    CHECK_STR_EQ(snt_end_text(SNT_END_TOUCH), "TOUCH LOST SINCE START: NO ARM");
+}
+
 int main(void)
 {
     RUN(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press);
@@ -418,5 +465,6 @@ int main(void)
     RUN(a_run_without_files_takes_no_earlier_runs_file);
     RUN(the_table_keeps_the_runs_channels_after_the_node_is_gone);
     RUN(the_tab_hands_the_watchdog_a_run_past_prep);
+    RUN(an_arm_refused_for_a_touch_loss_ends_the_run_at_arm);
     return test_summary("srvn_test_tab");
 }

@@ -2920,6 +2920,10 @@ A run, in its order:
 | MOVE ALL TOGETHER | every channel to the high end at once, held, back | as ONE BY ONE |
 | BROWN-OUT | from 5.00V down by STEP to LOWEST VOLTAGE: SET, SETTLE, IDLE, all to the high end and back; BACK is judged from OUT's last window at that voltage | every channel's movement gone, or the lowest voltage |
 
+The run's ARM passes the check a local ARM passes: a touch event lost
+since the START hold refuses it, no card opens, and the run ends with
+`TOUCH LOST SINCE START: NO ARM`, SAFE asked, no error.
+
 The high end is the center plus TEST RANGE of the channel's half travel
 (80%: command 900 of 1000, 1900us on a channel of 1000us to 2000us). A
 move is judged from the window means as the single test judges a
@@ -3150,7 +3154,8 @@ sweep and sends DISARM). CURRENT, the rail line and the plot show the
 port's mean current and voltage from the node's channel stream, under the
 port's name (`NODE S3`) as their meter; each reads dashes once the
 stream's last packet is 300ms old. The plot takes one point a channel
-packet (20 or 10 a second), none from a local meter. SWEEP is offered when the node port has a surface
+packet (20 or 10 a second), none from a local meter; its time axis is
+the stream's period, and a change of the period starts it again. SWEEP is offered when the node port has a surface
 bound, whatever the local IOmcu's outputs.
 
 Limits on a node port:

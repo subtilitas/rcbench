@@ -3103,6 +3103,11 @@ Ein Lauf, in seiner Reihenfolge:
 | ALLE ZUSAMMEN | jeder Kanal zugleich zum oberen Ende, gehalten, zurück | wie EINZELN |
 | BROWN-OUT | ab 5.00V abwärts um STEP bis LOWEST VOLTAGE: SET, SETTLE, IDLE, alle zum oberen Ende und zurück; BACK wird ab dem letzten Fenster von OUT bei dieser Spannung bewertet | die Bewegung jedes Kanals fort, oder die niedrigste Spannung |
 
+Das ARM des Laufs besteht dieselbe Prüfung wie ein lokales ARM: ein seit
+dem START-Halten verlorenes Berührungsereignis lehnt es ab, keine Karte
+öffnet, und der Lauf endet mit `BERÜHRUNG SEIT START VERLOREN: KEIN ARM`,
+SAFE angefragt, kein Fehler.
+
 Das obere Ende ist die Mitte plus TEST RANGE des halben Wegs des Kanals
 (80%: Befehl 900 von 1000, 1900us auf einem Kanal von 1000us bis 2000us).
 Eine Bewegung wird aus den Fenstermitteln bewertet, wie der Einzeltest
@@ -3354,7 +3359,8 @@ Schienenzeile und der Plot zeigen den mittleren Strom und die Spannung
 des Ports aus dem Kanalstrom des Moduls, mit dem Namen des Ports
 (`MODUL S3`) als Messgerät; jede liest Striche, sobald das letzte Paket
 des Stroms 300ms alt ist. Der Plot nimmt einen Punkt je Kanalpaket (20
-oder 10 je Sekunde), keinen von einem lokalen Messgerät. SWEEP wird angeboten,
+oder 10 je Sekunde), keinen von einem lokalen Messgerät; seine Zeitachse
+ist die Periode des Stroms, und ein Wechsel der Periode startet ihn neu. SWEEP wird angeboten,
 wenn am Modulport eine Fläche zugewiesen ist, was die lokalen Ausgänge der
 IOmcu auch zeigen.
 

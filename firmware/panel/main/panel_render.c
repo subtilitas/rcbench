@@ -25,6 +25,7 @@
 #include "dial_panel.h"
 #include "panel_dial.h"
 #include "panel_snode.h"
+#include "panel_srv.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
 #include "log_cursors.h"
@@ -583,6 +584,7 @@ void flush_screen_commands(uint32_t stops_now)
 {
     const uint32_t loss_gen = atomic_load(&s_loss_gen);
     const uint32_t consumed = s_tq_rx.next - 1u;
+    panel_srv_test_stamp(loss_gen, consumed);   /* TEST's START, for its ARM */
     motor_cmd_t mc;
     while (motor_screen_poll_cmd(&mc)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_MOTOR, .motor = mc,
@@ -606,7 +608,7 @@ void flush_screen_commands(uint32_t stops_now)
     }
     servo_cmd_t sv;
     /* A node port's command goes to the node (a DISARM to both). */
-    if (servo_screen_take(&sv) && !panel_snode_route(&sv)) {
+    if (servo_screen_take(&sv) && !panel_snode_route(&sv, loss_gen, consumed)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),

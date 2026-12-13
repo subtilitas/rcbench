@@ -29,12 +29,17 @@
 /**
  * @brief Frame task: a command of the SERVO screen.  With a node port as
  *        the target it is queued for the node; a sweep too fast for a node
- *        port is refused here with its line.
- * @param sv The command.
+ *        port is refused here with its line.  It carries the touch
+ *        stream's stamps as a local command does: the `blec` task refuses
+ *        an ARM the stream has invalidated since (snl_touch_ok()).
+ * @param sv       The command.
+ * @param loss_gen The render loop's dropped gestures, counted, now.
+ * @param consumed The last touch event it took.
  * @return true when it is the node's alone; false for a local target and
  *         for a DISARM, which the control task takes as well.
  */
-bool panel_snode_route(const servo_cmd_t *sv);
+bool panel_snode_route(const servo_cmd_t *sv, uint32_t loss_gen,
+                       uint32_t consumed);
 
 /**
  * @brief Frame task: whether the SERVO screen's surfaces are ARMED.
