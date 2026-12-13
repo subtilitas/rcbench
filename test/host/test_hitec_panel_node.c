@@ -137,6 +137,33 @@ TEST_CASE(a_node_port_is_not_held_to_the_panels_supply_limits)
     supply_screen_settings_loaded();
 }
 
+/* The classic series on a node port: refused by name on the PORT line,
+ * no OPEN, the port in PWM; the D series on the same port
+ * takes the OPEN. */
+TEST_CASE(classic_is_refused_on_a_node_port)
+{
+    open_en();
+    on_node(0u, 5000u, RIO_PROG_OK);
+    CHECK(hitec_prog_series_set(hitec_panel_model(),
+                                (uint8_t)HITEC_CLASSIC));
+    show();
+    CHECK(strstr(hitec_panel_port_line(0), "NODE S3: CLASSIC HITEC") != NULL);
+    press_port();
+    prun(500u);
+    CHECK_EQ(pstate(), HITEC_PROG_PWM);
+    CHECK_EQ(g_hw.takes, 0u);
+    /* A local target: no classic refusal. */
+    settings_set(SET_SERVO_TARGET, 1.0f);
+    CHECK(prog_node_classic_why() == NULL);
+    on_node(0u, 5000u, RIO_PROG_OK);
+    CHECK(hitec_prog_series_set(hitec_panel_model(), (uint8_t)HITEC_D));
+    press_port();
+    for (unsigned n = 0; n < 3000u && pstate() == HITEC_PROG_PWM; ++n) {
+        pms();
+    }
+    CHECK(pstate() != HITEC_PROG_PWM);
+}
+
 int main(void)
 {
     RUN(the_port_row_names_the_node_port_and_refuses);
@@ -144,5 +171,6 @@ int main(void)
     RUN(a_late_reason_refuses_at_the_hold);
     RUN(a_low_carrier_input_does_not_refuse_a_node_port);
     RUN(a_node_port_is_not_held_to_the_panels_supply_limits);
+    RUN(classic_is_refused_on_a_node_port);
     return test_summary("hitec_panel_node");
 }

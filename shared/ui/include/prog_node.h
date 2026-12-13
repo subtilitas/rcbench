@@ -92,6 +92,14 @@ bool prog_node_ask_at(unsigned k, const char *who, uint16_t mv, char *line,
                       size_t size, uint16_t *set);
 
 /**
+ * @brief Why a classic Hitec session does not run on the target's node
+ *        port: its entry answers the servo's second `+` 250 to 267ms after
+ *        the first, which no step through the page tunnel meets.
+ * @return The line with the port's name; NULL on a local target.
+ */
+const char *prog_node_classic_why(void);
+
+/**
  * @brief The rbmod carrier's low input as it refuses CONNECT
  *        (prog5v_box_input_why()), for a local target only: a session on
  *        a node port runs from the node's rail, not from the carrier's M7.

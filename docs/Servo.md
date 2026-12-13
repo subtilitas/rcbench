@@ -2949,6 +2949,16 @@ name and the reason on the band and in red on the PORT row, while:
 | the node not SAFE (ARMED, arming, its ARM card open) | `NODE S3: THE SERVO NODE IS NOT SAFE` |
 | the other programmer holds a node port | `NODE S3: THE OTHER PROGRAMMER HOLDS A NODE PORT` |
 | a BEC feeds the port | `NODE S3: A BEC FEEDS THIS PORT` |
+| HITEC with the classic series (HS-5xxx, HS-7xxx) | `NODE S3: CLASSIC HITEC ON THE PANEL'S OWN PORTS ONLY, D SERIES HERE` |
+
+Current limitation: classic Hitec servos program on the panel's own
+ports only. Their entry listens for the servo's second `+`, which comes 250
+to 267ms after the first, with a listen the panel starts once it has
+read the first one back. Through the page tunnel that read and the
+listen's start take several tunnel exchanges, and the listen can start
+after the second `+`; the tunnel's time per exchange on the bench is not
+measured. The D series has no such window and runs on node
+ports.
 
 The session's voltage is capped at 8.4V, the node rail's highest set
 point, with no current limit of the panel; the SUPPLY screen's limits and the carrier's PROG 5V input check

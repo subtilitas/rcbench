@@ -271,6 +271,22 @@ TEST_CASE(a_command_the_queue_lost_is_answered_busy)
     rio_prog_hitec_refusal(NULL, 5u);
 }
 
+/* A classic OPEN on a node port is ARG: the page takes no port. */
+TEST_CASE(a_classic_open_is_refused)
+{
+    bench();
+    rig_up();
+    rig_passes(10u);
+    hitec_prog_cmd_t c = cmd(HITEC_PROG_CMD_OPEN, 0u, 1u);
+    c.family = HITEC_CLASSIC;
+    rio_prog_hitec_cmd(&g_rp, &g_r, &g_in, &c);
+    CHECK_EQ(g_rp.ht_answer_id, 1u);
+    CHECK_EQ(g_rp.ht_answer, (uint8_t)HITEC_LINK_START_ARG);
+    rig_passes(10u);
+    CHECK_EQ(hitec_port_state(&g_port), LINK_HITEC_FREE);
+    CHECK_EQ(send(HITEC_PROG_CMD_OPEN, 0u, 2u), HITEC_LINK_START_OK);
+}
+
 int main(void)
 {
     RUN(open_and_close_run_through_the_tunnel);
@@ -281,5 +297,6 @@ int main(void)
     RUN(the_hitec_feed_names_the_node_port);
     RUN(the_receive_mode_reaches_the_node_before_open);
     RUN(a_command_the_queue_lost_is_answered_busy);
+    RUN(a_classic_open_is_refused);
     return test_summary("rio_prog_hitec");
 }

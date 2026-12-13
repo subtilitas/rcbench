@@ -480,6 +480,16 @@ static void ask_write(uint8_t kind)
     }
 }
 
+const char *hpn_node_why(void)
+{
+    const char *why = prog_node_why();
+    if (why == NULL && prog_node_k() != 0u
+        && hitec_prog_series(&hp.prog) == (uint8_t)HITEC_CLASSIC) {
+        why = prog_node_classic_why();
+    }
+    return why;
+}
+
 void hpn_supply_caps(void)
 {
     if (prog_node_k() != 0u) {
@@ -511,9 +521,10 @@ static void port_act(hitec_prog_t *p)
     if (st == HITEC_PROG_PWM && prog_node_input_why() != NULL) {
         /* The carrier's input low: M7 makes no 5V for the session. */
         ui_action_refused(prog_node_input_why());
-    } else if (st == HITEC_PROG_PWM && prog_node_why() != NULL) {
-        /* A servo node port that takes no session now. */
-        ui_action_refused(prog_node_why());
+    } else if (st == HITEC_PROG_PWM && hpn_node_why() != NULL) {
+        /* A servo node port that takes no session now, or no classic
+         * one at all. */
+        ui_action_refused(hpn_node_why());
     } else if (st == HITEC_PROG_PWM) {
         hpn_supply_caps();
         if (!hpn_page_node()) {

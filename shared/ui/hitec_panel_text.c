@@ -414,7 +414,7 @@ bool hpn_port_line(int i, char *out, size_t n)
     }
     if (prog_node_k() != 0u && i == 0) {
         /* A servo node port: its name, or why CONNECT is refused there. */
-        const char *why = prog_node_why();
+        const char *why = hpn_node_why();
         if (why != NULL) {
             snprintf(out, n, "%s", why);
         } else {

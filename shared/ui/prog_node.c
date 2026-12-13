@@ -109,6 +109,19 @@ const char *prog_node_why(void)
     return line;
 }
 
+const char *prog_node_classic_why(void)
+{
+    /* Static: the band and the PORT line read it after the call. */
+    static char line[96];
+    if (prog_node_k() == 0u) {
+        return NULL;
+    }
+    char name[16] = "";
+    (void)prog_node_name(name, sizeof(name));
+    snprintf(line, sizeof(line), TR(PNP_WHY_CLASSIC), name);
+    return line;
+}
+
 const char *prog_node_input_why(void)
 {
     return prog_node_k() != 0u ? NULL : prog5v_box_input_why();
