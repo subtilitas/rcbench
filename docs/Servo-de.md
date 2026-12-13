@@ -3094,7 +3094,7 @@ Ein Lauf, in seiner Reihenfolge:
 | Zustand | Was geschieht | Endet |
 | --- | --- | --- |
 | PREP | SOURCE BENCH für die Kanäle des Laufs mit anderer Quelle; der Sollwert der ersten Stufe | das Modul liest beide zurück: ARM; 3000ms: der Lauf endet, nichts eingeschaltet |
-| ARM | ARM an das Modul: seine Karte wartet auf 2s Halten an seiner Anzeige | das Modul ARMED: POWER; die Karte geschlossen oder 11000ms: der Lauf endet, SAFE |
+| ARM | ARM an das Modul nur für die Rolle SURFACE auf Platine 4, so bleibt ein PASS-through-Gas SAFE: seine Karte wartet auf 2s Halten an seiner Anzeige | das Modul ARMED: POWER; die Karte geschlossen oder 11000ms: der Lauf endet, SAFE |
 | POWER | die Blockierregel des Moduls (SRV_STALL), jeder Kanal des Laufs in der Mitte, SCHIENE EIN, das EIN jedes Ports des Laufs | die Schiene auf der Stufe auf 0.05V genau und jeder Port des Laufs ein, unter 3000ms nach dem EIN; bei 3000ms ein Fehler |
 | SET | der Sollwert einer späteren Stufe; ein Anheben trägt das Halten des Laufs | die Schiene auf 0.05V genau daran unter 3000ms; bei 3000ms ein Fehler |
 | SETTLE | jeder Kanal in der Mitte | Einschwingzeit |

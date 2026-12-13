@@ -365,7 +365,7 @@ static void cancel_hold(void);
 static bool undone(const srvn_req_t *q, const srvn_req_t *off)
 {
     switch (off->kind) {
-    case SRVN_REQ_SAFE:   return q->kind == SRVN_REQ_ARM;
+    case SRVN_REQ_SAFE:   return q->kind == SRVN_REQ_ARM || q->kind == SRVN_REQ_ARM_RUN;
     case SRVN_REQ_RAIL:   return (q->kind == SRVN_REQ_RAIL && q->on != 0u)
                                  || (q->kind == SRVN_REQ_PORT && q->on != 0u);
     case SRVN_REQ_PORT:   return q->kind == SRVN_REQ_PORT && q->on != 0u
@@ -399,7 +399,7 @@ static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
 {
     const srvn_req_t r = { (uint8_t)kind, on, a, 0u };
     if (!srvn_req_is_off(&r)) {
-        if (kind == SRVN_REQ_ARM) {
+        if (kind == SRVN_REQ_ARM || kind == SRVN_REQ_ARM_RUN) {
             sn.arm_asked = true;
         }
         if (kind == SRVN_REQ_SETMV) {
@@ -937,6 +937,7 @@ static void trip_drops(void)
         const bool on = q.kind == (uint8_t)SRVN_REQ_RAIL
                         || q.kind == (uint8_t)SRVN_REQ_PORT
                         || q.kind == (uint8_t)SRVN_REQ_ARM
+                        || q.kind == (uint8_t)SRVN_REQ_ARM_RUN
                         || q.kind == (uint8_t)SRVN_REQ_SOURCE
                         || (q.kind == (uint8_t)SRVN_REQ_SETMV && q.on != 0u);
         if (!on) {

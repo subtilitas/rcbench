@@ -87,9 +87,9 @@ TEST_CASE(prep_sets_bench_and_the_set_point_then_asks_arm)
     CHECK(src != NULL && src->on == RCNODE_SSRC_BENCH && src->a == 0x0007u);
     const srvn_req_t *mv = last(SRVN_REQ_SETMV);
     CHECK(mv != NULL && mv->a == 4800u && mv->on == 0u);   /* rail off: no hold */
-    CHECK_EQ(count(SRVN_REQ_ARM, 0), 0);
+    CHECK_EQ(count(SRVN_REQ_ARM_RUN, 0), 0);
     sim_run(50u);
-    CHECK_EQ(count(SRVN_REQ_ARM, 0), 1);
+    CHECK_EQ(count(SRVN_REQ_ARM_RUN, 0), 1);
     CHECK_EQ(run.st, (uint8_t)SNT_ARM);
     CHECK_EQ(g.ncmd, 0);           /* no command before ARMED */
 }
@@ -106,7 +106,7 @@ TEST_CASE(prep_not_read_back_in_3000ms_ends_with_nothing_on)
     sim_quiet(1u);
     CHECK_EQ(g.now - t0, 3000u);
     CHECK_EQ(run.end, (uint8_t)SNT_END_PREP);
-    CHECK_EQ(count(SRVN_REQ_ARM, 0), 0);
+    CHECK_EQ(count(SRVN_REQ_ARM_RUN, 0), 0);
     CHECK_EQ(count(SRVN_REQ_SAFE, 0), 0);
     CHECK_EQ(count(SRVN_REQ_RAIL, 0), 0);
     CHECK_EQ(run.errors, 0u);

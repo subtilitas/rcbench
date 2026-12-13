@@ -2911,7 +2911,7 @@ A run, in its order:
 | State | What happens | Ends |
 | --- | --- | --- |
 | PREP | SOURCE BENCH for the run's channels whose source is another; the first step's set point | the node reads both back: ARM; 3000ms: the run ends, nothing switched on |
-| ARM | ARM to the node: its card waits for the 2s hold on its screen | the node ARMED: POWER; the card closed or 11000ms: the run ends, SAFE |
+| ARM | ARM to the node for the SURFACE role on board 4 only, so a PASS-through throttle stays SAFE: its card waits for the 2s hold on its screen | the node ARMED: POWER; the card closed or 11000ms: the run ends, SAFE |
 | POWER | the node's stall rule (SRV_STALL), every run channel at its center, RAIL ON, each run port's ON | the rail at the step within 0.05V and every run port on, under 3000ms after the ON; at 3000ms an error |
 | SET | a later step's set point; a raise carries the run's hold | the rail within 0.05V of it under 3000ms; at 3000ms an error |
 | SETTLE | every channel at its center | SETTLE |

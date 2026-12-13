@@ -118,7 +118,7 @@ static void take(void)
             }
             break;
         case SRVN_REQ_SETMV: v->pw.set_mv = r.a; break;
-        case SRVN_REQ_ARM:   m.arm = true; m.arm_ms = m.now; break;
+        case SRVN_REQ_ARM_RUN: m.arm = true; m.arm_ms = m.now; break;
         case SRVN_REQ_SAFE:  m.arm = false; m.safe = true; break;
         case SRVN_REQ_RAIL:  m.rail = r.on != 0u; m.rail_ms = m.now; break;
         case SRVN_REQ_PORT:

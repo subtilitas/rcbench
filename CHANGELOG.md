@@ -9,7 +9,8 @@ history is in git.
 ### Added
 
 - SERVO NODE's TEST tab runs the automatic test on up to 9 servos of the
-  servo node at once: SOURCE BENCH, ARM through the node's card, the
+  servo node at once: SOURCE BENCH, ARM of the SURFACE role only (board
+  4) through the node's card, the
   stall rule (SRV_STALL), the rail and the run's ports, then per step
   SETTLE, idle current, moves one by one and all together, and an
   optional brown-out walk. The steps and limits are SERVO TEST's; the tab

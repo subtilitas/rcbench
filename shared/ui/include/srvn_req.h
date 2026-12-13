@@ -41,6 +41,8 @@ typedef enum {
     SRVN_REQ_SAFE,     /**< SAFE, on the press */
     SRVN_REQ_STALL,    /**< the stall rule: channels a, threshold b mA,
                             on windows in a row; a of 0 ends it */
+    SRVN_REQ_ARM_RUN,  /**< TEST's ARM: LINK_ARM_SURFACE on board 4, so no
+                            THROTTLE role is armed by a test run */
 } srvn_req_kind_t;
 
 /** @brief One request. */

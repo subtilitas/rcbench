@@ -879,7 +879,7 @@ static void advance(snt_t *t, const srv_view_t *v, uint32_t now_ms)
             t->ask_ms = now_ms;
             t->seen_off = v->f.arm != RCNODE_SRV_ARMED;
             t->seen_ask = false;
-            ask(t, SRVN_REQ_ARM, 0u, 0u, 0u);
+            ask(t, SRVN_REQ_ARM_RUN, 0u, 0u, 0u);
         } else if (in >= SNT_PREP_MS) {
             finish(t, SNT_END_PREP, 0u, false, now_ms);
         }

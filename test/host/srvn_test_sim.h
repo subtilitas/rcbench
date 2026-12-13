@@ -80,7 +80,7 @@ static inline void io_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t 
     case SRVN_REQ_SETMV:
         v->pw.set_mv = a;
         break;
-    case SRVN_REQ_ARM:
+    case SRVN_REQ_ARM_RUN:
         s->arm_asked = true;
         s->arm_ms = s->now;
         break;

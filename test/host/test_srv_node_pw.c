@@ -4,12 +4,15 @@
  *        for while SERVO NODE wants it, once a link, and a node that
  *        refuses it; a rail trip on the frames owes SAFE and every OFF and
  *        drops the ONs owed; SERVO NODE's requests (srvn_req.h) handed to
- *        the controller as its own calls.
+ *        the controller as its own calls; TEST's ARM written with
+ *        SURFACE only.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "srv_rig.h"
 
+#include "bench_pair.h"
+#include "srv_pair.h"
 #include "srvn_req.h"
 
 /** @brief An RCNODE_T_SRV_PW from the node with set point @p mv. */
@@ -184,6 +187,9 @@ static void same_as_call(const rig_t *g, const srvn_req_t *r)
     case SRVN_REQ_SOURCE: want = srv_node_source(&b.c, r->a, r->on); break;
     case SRVN_REQ_PEAKS:  want = srv_node_peaks(&b.c, r->on); break;
     case SRVN_REQ_ARM:    want = srv_node_arm(&b.c, g->now) == SRV_ARM_OK; break;
+    case SRVN_REQ_ARM_RUN:
+        want = srv_node_arm_run(&b.c, LINK_ARM_SURFACE, true, g->now) == SRV_ARM_OK;
+        break;
     case SRVN_REQ_SAFE:   want = srv_node_safe(&b.c); break;
     case SRVN_REQ_STALL:  want = srv_node_stall(&b.c, r->a, r->b, r->on); break;
     default:              break;
@@ -209,6 +215,7 @@ TEST_CASE(each_request_is_the_controllers_own_call)
         { SRVN_REQ_SOURCE, RCNODE_SSRC_PASS, 0x01FFu, 0u },
         { SRVN_REQ_SOURCE, RCNODE_SSRC_OFF, 0x0001u, 0u },
         { SRVN_REQ_PEAKS, 0x01u, 0u, 0u }, { SRVN_REQ_ARM, 0u, 0u, 0u },
+        { SRVN_REQ_ARM_RUN, 0u, 0u, 0u },
         { SRVN_REQ_SAFE, 0u, 0u, 0u },   { SRVN_REQ_NONE, 0u, 0u, 0u },
         { SRVN_REQ_STALL, 20u, 0x01FFu, 2000u }, { SRVN_REQ_STALL, 0u, 0u, 0u },
         { SRVN_REQ_STALL, 21u, 0x0001u, 2000u },
@@ -234,7 +241,7 @@ TEST_CASE(the_offs_are_the_requests_that_switch_off)
         { SRVN_REQ_RAIL, 1u, 0u, 0u }, { SRVN_REQ_PORT, 1u, 1u, 0u },
         { SRVN_REQ_SOURCE, RCNODE_SSRC_PASS, 1u, 0u }, { SRVN_REQ_SETMV, 0u, 4900u, 0u },
         { SRVN_REQ_PEAKS, 1u, 0u, 0u }, { SRVN_REQ_ARM, 0u, 0u, 0u },
-        { SRVN_REQ_NONE, 0u, 0u, 0u },
+        { SRVN_REQ_ARM_RUN, 0u, 0u, 0u }, { SRVN_REQ_NONE, 0u, 0u, 0u },
     };
     for (size_t i = 0; i < sizeof(k_off) / sizeof(k_off[0]); ++i) {
         CHECK(srvn_req_is_off(&k_off[i]));
@@ -310,6 +317,98 @@ TEST_CASE(the_stall_rule_goes_once_as_a_channel_write_at_its_limits)
     CHECK(!srv_node_stall(&g.c, 0x0001u, 2000u, 20u));   /* no node */
 }
 
+/** @brief The last SRV_ARM written: its roles, 0 for none. */
+static uint16_t last_arm(const rig_t *g)
+{
+    for (unsigned i = g->nw; i > 0u; --i) {
+        if (g->w[i - 1u].op == RCNODE_OP_SRV_ARM) {
+            return g->w[i - 1u].arm;
+        }
+    }
+    return 0u;
+}
+
+/**
+ * @brief The ARM asked since @p seen, taken by the pair as the panel takes
+ *        it (srv_pair_take(), srv_pair_ask_need(), bench_pair_arm(),
+ *        srv_pair_own()) and written to the node.
+ * @param g The rig.  @param seen The pair's counts.
+ * @param need Receives the need.
+ * @return The pair's answer.
+ */
+static pair_why_t pair_takes(rig_t *g, srv_pair_seen_t *seen, pair_need_t *need)
+{
+    srv_pair_asks_t asks;
+    srv_pair_take(&g->c, seen, &asks);
+    CHECK(asks.arm);
+    srv_pair_ask_need(&asks, need);
+    pair_node_t n;
+    srv_pair_node(&g->c, g->now, &n);
+    const pair_local_t loc = { false, false, false, 0u };
+    bench_pair_t p;
+    bench_pair_init(&p);
+    pair_act_t pa;
+    const pair_why_t why = bench_pair_arm(&p, need, &loc, &n, g->now, &pa);
+    srv_pair_own(&g->c, seen, &pa, false, g->now);
+    for (unsigned t = 0; t < 150u; ++t) {
+        if (g->now % 100u == 0u) {
+            frame(g, RCNODE_SRV_SAFE, 0u, 0x0001u);
+        }
+        run(g, 1u);
+    }
+    return why;
+}
+
+/** @brief A node of this protocol, SAFE with S1 powered, its channel
+ *         stream at 50ms: an ARM may go. @param g The rig. */
+static void node_up(rig_t *g)
+{
+    rig_init(g);
+    g->old_node = false;
+    g->stream_ms = 50u;
+    srv_node_win_rate(&g->c, 1u);
+    for (unsigned t = 0; t < 500u; ++t) {
+        if (g->now % 100u == 0u) {
+            frame(g, RCNODE_SRV_SAFE, 0u, 0x0001u);
+        }
+        run(g, 1u);
+    }
+}
+
+/* SERVO NODE > TEST's ARM (SRVN_REQ_ARM_RUN) with S1's port powered: the
+ * pair asks SURFACE on board 4 and the SRV_ARM written carries no
+ * THROTTLE bit, so a PASS-through throttle stays SAFE.  The footer's ARM
+ * NODE (SRVN_REQ_ARM) still asks every role. */
+TEST_CASE(the_test_runs_arm_carries_surface_only)
+{
+    static rig_t g;
+    node_up(&g);
+    srv_pair_seen_t seen;
+    memset(&seen, 0, sizeof seen);
+    srv_pair_asks_t asks;
+    srv_pair_take(&g.c, &seen, &asks);
+    clear_writes(&g);
+    const srvn_req_t run_arm = { SRVN_REQ_ARM_RUN, 0u, 0u, 0u };
+    CHECK(srvn_req_apply(&g.c, &run_arm, g.now));
+    pair_need_t need;
+    CHECK_EQ(pair_takes(&g, &seen, &need), PAIR_OK);
+    CHECK_EQ(need.node_roles, LINK_ARM_SURFACE);
+    CHECK(need.board4);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 1u);
+    CHECK_EQ(last_arm(&g), LINK_ARM_SURFACE);
+    CHECK_EQ(last_arm(&g) & LINK_ARM_THROTTLE, 0u);
+    /* The footer's ARM NODE, by contrast: every role. */
+    node_up(&g);
+    memset(&seen, 0, sizeof seen);
+    srv_pair_take(&g.c, &seen, &asks);
+    clear_writes(&g);
+    const srvn_req_t node_arm = { SRVN_REQ_ARM, 0u, 0u, 0u };
+    CHECK(srvn_req_apply(&g.c, &node_arm, g.now));
+    CHECK_EQ(pair_takes(&g, &seen, &need), PAIR_OK);
+    CHECK_EQ(need.node_roles, LINK_ARM_ALL);
+    CHECK_EQ(last_arm(&g), LINK_ARM_ALL);
+}
+
 int main(void)
 {
     RUN(pwrep_goes_once_a_link_only_while_wanted);
@@ -322,5 +421,6 @@ int main(void)
     RUN(each_request_is_the_controllers_own_call);
     RUN(the_offs_are_the_requests_that_switch_off);
     RUN(the_stall_rule_goes_once_as_a_channel_write_at_its_limits);
+    RUN(the_test_runs_arm_carries_surface_only);
     return test_summary("srv_node_pw");
 }
