@@ -157,6 +157,8 @@ typedef struct {
     bool     thr_aged;    /**< a THROTTLE aged out on the node and was
                                written as 0; latched there until a THROTTLE
                                of 0, the next ARM or the link's end */
+    bool     bonded;      /**< the link is bonded (srv_node_bonded()): the
+                               panel's own writes, ACCEPT among them, go */
 } pair_node_t;
 
 /** @brief The local bench. */

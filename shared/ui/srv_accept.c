@@ -45,7 +45,9 @@ bool srv_accept_due(const pair_node_t *node, const pair_local_t *local,
         return false;
     }
     const bool held = node->accepted && node->panel == PAIR_NPANEL_LINKED;
-    return node->up && node->iomcu && !held
+    /* The link bonded: an ACCEPT before the stored key's encryption ends
+     * would be refused and not asked again. */
+    return node->up && node->bonded && node->iomcu && !held
            && node->arm == (uint8_t)PAIR_NARM_SAFE && pair_idle
            && !local->armed && !local->arming && !local->stopped;
 }
@@ -63,8 +65,9 @@ bool srv_accept_step(srv_accept_t *a, bool need, const pair_node_t *node,
     if (a == NULL || node == NULL) {
         return false;
     }
-    /* No need, or no link: the next need, or the next link, asks again. */
-    if (!need || !node->up) {
+    /* No need, no link or no bond: the next need, or the next bonded
+     * link, asks again; an ACCEPT a lost bond dropped is asked again. */
+    if (!need || !node->up || !node->bonded) {
         a->asked = false;
         return false;
     }

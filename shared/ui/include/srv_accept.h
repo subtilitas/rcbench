@@ -27,6 +27,10 @@
  *   panel's STOP is latched.  A need that finds one of them waits for it
  *   to end.  An ACCEPT arms nothing.
  * - A link's end forgets the ask: the next link asks again.
+ * - Only on a bonded link (srv_bond.h): a need that finds the stored key
+ *   still being checked waits for the bond and asks once it stands; a
+ *   bond that ends forgets the ask, so the next bond asks again; a bond
+ *   that fails asks none.
  *
  * The rail packets (RCNODE_OP_SRV_PWREP) carry the set point the pair
  * checks an ARM that switches node power against, and the programmers'
@@ -86,8 +90,9 @@ bool srv_accept_need(const srv_need_in_t *in);
 bool srv_pwrep_need(const srv_need_in_t *in, bool srvn_open);
 
 /**
- * @brief Whether an ACCEPT may go now, the need left out: the node up with
- *        its IOmcu, its link holding no card, the node SAFE, the pair idle,
+ * @brief Whether an ACCEPT may go now, the need left out: the node up on a
+ *        bonded link with its IOmcu, its link holding no card, the node
+ *        SAFE, the pair idle,
  *        the local bench neither ARMED nor arming, no STOP latched.
  * @param node      The node as the pair reads it.
  * @param local     The local bench.
