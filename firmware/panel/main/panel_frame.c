@@ -52,6 +52,7 @@
 #include "panel_scan.h"
 #include "panel_servo.h"
 #include "panel_snode.h"
+#include "servo_node_drive.h"
 #include "panel_shot.h"
 #include "panel_trial.h"
 #include "pdmini.h"
@@ -323,8 +324,11 @@ void panel_frame_loop(void)
                                        (uint8_t)(drive & 0xFFu),
                                        (drive & DRIVE_PWM_BIT) != 0u);
             }
-            servo_screen_set_sweep(servo_link_sweep_able());
-            servo_screen_set_surfaces(servo_link_surfaces());
+            /* A node target's are its port's (servo_node_drive.h). */
+            servo_screen_set_sweep(
+                servo_node_drive_surfaces(servo_link_sweep_able()));
+            servo_screen_set_surfaces(
+                servo_node_drive_surfaces(servo_link_surfaces()));
             /* What the tester drives and whether the port renders its
              * pulse, to the control task; the port's pin, to both views of
              * the binding, from one read. */

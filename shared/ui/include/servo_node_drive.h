@@ -136,6 +136,27 @@ const char *servo_node_drive_sync_refusal(const port_ref_t *a,
                                           const port_ref_t *b);
 
 /**
+ * @brief Whether the SERVO screen's target has a surface to drive and
+ *        sweep: for a node target its port's slot and channel
+ *        (servo_node_drive_chan() SND_OK); for a local target @p local,
+ *        the local IOmcu's answer.
+ * @param local The local IOmcu's answer (servo_link_surfaces() or
+ *              servo_link_sweep_able()).
+ * @return The answer for the target in force.
+ */
+bool servo_node_drive_surfaces(bool local);
+
+/**
+ * @brief The rail line's and the plot legend's meter for a node target:
+ *        the port's compact name (`NODE S3`, `MODUL S3`), a measurement
+ *        of the node's, never the panel's model.
+ * @param buf Receives it; "" for a local target.
+ * @param n   Its size.
+ * @return false for a local target.
+ */
+bool servo_node_drive_feed_name(char *buf, size_t n);
+
+/**
  * @brief SOURCE BENCH for node port @p k, a tap on the PORT row: owed
  *        until the panel takes it (servo_node_drive_take_source()).
  * @param k 1 to 9.
