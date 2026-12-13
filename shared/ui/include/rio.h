@@ -141,6 +141,9 @@ typedef struct {
     uint16_t prog[LINK_PG_REGS];     /**< PROG */
     bool     complete;   /**< a pass completed on this link */
     uint32_t at_ms;      /**< when the last one did */
+    uint32_t from_ms;    /**< when that pass started: a page read before a
+                              write the caller made shows in a pass that
+                              started before the write ended */
     uint8_t  status;     /**< the last pass's end: SRV_TUN_DONE, or the
                               status of the job that failed it */
 } rio_snap_t;
@@ -252,6 +255,12 @@ const link_port_t *rio_port(const rio_t *r);
  * @param r The context.  @return srv_tun_status_t; SRV_TUN_NOT_SENT for NULL.
  */
 uint8_t rio_last(const rio_t *r);
+
+/**
+ * @brief Whether a session holds the tunnel (rio_hold()).
+ * @param r The context.  @return true while held; false for NULL.
+ */
+bool rio_held(const rio_t *r);
 
 /**
  * @brief Session failures, counted: each new one is an error.

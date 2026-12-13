@@ -22,6 +22,35 @@ bool srvn_up(const srv_view_t *v)
     return v != NULL && v->link == (uint8_t)SRV_LINK_UP && v->fresh;
 }
 
+const char *srvn_port_tag(const srv_view_t *v, unsigned k, gfx_color_t *ink)
+{
+    gfx_color_t unused;
+    if (ink == NULL) {
+        ink = &unused;
+    }
+    *ink = UI_TEXT_DIM;
+    if (!srvn_up(v) || k >= 16u) {
+        return "--";
+    }
+    const uint16_t bit = (uint16_t)(1u << k);
+    if ((v->f.tripped & bit) != 0u) {
+        *ink = UI_DANGER;
+        return "CRIT 4.0A";
+    }
+    if ((v->f.port_on & bit) != 0u) {
+        *ink = UI_OK;
+        return TR(SVN_PORT_ON);
+    }
+    if ((v->f.fitted & bit) == 0u) {
+        return TR(SVN_PORT_NOSW);
+    }
+    *ink = UI_WARN;
+    if (v->pw_fresh && (v->pw.bec & bit) != 0u) {
+        return "BEC";
+    }
+    return TR(SVN_PORT_OFF);
+}
+
 bool srvn_win(const srv_view_t *v)
 {
     return srvn_up(v) && v->win_fresh && v->w.have_win;

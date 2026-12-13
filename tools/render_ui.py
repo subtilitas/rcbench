@@ -933,6 +933,15 @@ SCREENS = {
     # slice 2, PROG PORT 1 on its soldered pin.
     "outputs-rbmod": ("outputs-rbmod.png", "outputs", "dark"),
     "outputs-rbmod-port": ("outputs-rbmod-port.png", "outputs", "dark"),
+    # With a servo node on board 4 linked (render_outputs.c): the board
+    # switch at the IN USE column's foot and in the grid's left column; the
+    # node's grid with S4 written; a refusal for want of a PIO block; a
+    # board 3 node.
+    "outputs-node-board": ("outputs-node-board.png", "outputs", "dark"),
+    "outputs-node-grid": ("outputs-node-grid.png", "outputs", "dark"),
+    "outputs-node": ("outputs-node.png", "outputs", "dark"),
+    "outputs-node-refused": ("outputs-node-refused.png", "outputs", "dark"),
+    "outputs-node-b3": ("outputs-node-b3.png", "outputs", "dark"),
     # The question card: GPIO 7 of DSHOT600 tapped under SERVO PWM over the
     # board; GPIO 28, SERVO PWM's last pin, tapped under DSHOT600 BIDIR;
     # GPIO 16 of the sensor bus tapped, no card and the reason; a held cell

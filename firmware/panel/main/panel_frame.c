@@ -37,6 +37,7 @@
 #include "balance_screen.h"
 #include "panel_ang.h"
 #include "panel_pair.h"
+#include "panel_rio_bind.h"
 #include "panel_srv.h"
 #include "panel_bal.h"
 #include "panel_devimg.h"
@@ -596,6 +597,8 @@ void panel_frame_loop(void)
         const int last_write = atomic_load(&s_outputs_result);
         outputs_screen_set_result((outputs_result_t)(last_write & 0xFF));
         outputs_screen_set_why((uint8_t)(last_write >> 8));
+        /* The servo node's IOmcu, for OUTPUTS' node view. */
+        panel_rio_bind_frame();
 
         flush_screen_commands(stops_now);
         /* The active servo to the logger before a test's OPEN goes, a
