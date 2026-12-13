@@ -64,10 +64,16 @@ bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
 const char *nr_range_why(void);
 bool nr_cmd_ok(uint16_t us);
 void lim_end_now(servo_test_abort_t why);
+void apply_profile(int t, uint16_t hz);
+uint16_t nr_rate_hz(uint16_t local_hz);
 void rauto_end_now(servo_test_abort_t why);
 const snt_t *sn_test_state(uint16_t *chans, uint8_t *move, uint16_t *sag_mv,
                            bool *hv, uint8_t *list, int *steps_of);
 const char *lim_seam_supply_why(void);
+
+/** @brief The local profile a LIMIT RUN starts on, when prof_hz is not 0. */
+static int prof_type;
+static uint16_t prof_hz;
 
 /** @brief A window's highest current, mA, when not 0: else mean + 20mA. */
 static int16_t pkt_max;
@@ -303,6 +309,13 @@ static bool arm_through(bool (*running)(void), uint32_t ms)
 static bool limit_run_started(void)
 {
     screen_on(SERVO_FN_LIMRUN, 5000u);
+    if (prof_hz != 0u) {
+        apply_profile(prof_type, prof_hz);  /* the local profile's rate */
+        /* A node channel wide enough for the profile's range. */
+        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MIN_US] = 800u;
+        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MAX_US] = 2250u;
+        servo_node_drive_set_snap(&snap, now);
+    }
     kst_in_pwm();
     (void)posted(SERVO_CMD_NONE);
     settings_set(SET_LOG_USER, 1.0f);
@@ -943,6 +956,32 @@ TEST_CASE(the_runs_channel_stands_through_an_expired_snapshot)
     snap_frozen = false;
 }
 
+/* The node's slot runs its own OUTPUTS rate whatever the local profile's:
+ * a LIMIT RUN on a 50Hz node slot with HELI CYCLIC's 333Hz locally
+ * records and reports 50Hz; a local target keeps the profile's. */
+TEST_CASE(a_node_run_records_the_node_slots_rate)
+{
+    prof_type = 3;                      /* HELI CYCLIC, 333Hz */
+    prof_hz = 333u;
+    const bool up = limit_run_started();
+    prof_type = 0;
+    prof_hz = 0u;
+    if (!up) {
+        T_FAIL("the limit run did not start: %s", lim_hold_blocked(NULL));
+        return;
+    }
+    CHECK_EQ(servo_screen_frame_hz(), 333u);
+    CHECK_EQ(nr_rate_hz(333u), 50u);
+    lim_end_now(SERVO_TEST_AB_OPERATOR);
+    for (int i = 0; i < 20; ++i) {
+        packet_at(now + 50u, 60);
+    }
+    CHECK(has(report, "NODE S3 GPIO 18, 50Hz"));
+    CHECK(!has(report, "333Hz"));
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    CHECK_EQ(nr_rate_hz(333u), 333u);
+}
+
 TEST_CASE(the_run_off_on_a_node_port_is_safe_port_and_rail)
 {
     screen_on(SERVO_FN_LIMRUN, 5000u);
@@ -967,6 +1006,7 @@ int main(void)
     RUN(a_command_past_the_channels_range_ends_the_run);
     RUN(a_failed_node_sequence_switches_the_node_off_not_the_local_supplies);
     RUN(the_runs_channel_stands_through_an_expired_snapshot);
+    RUN(a_node_run_records_the_node_slots_rate);
     RUN(the_run_off_on_a_node_port_is_safe_port_and_rail);
     RUN(the_run_lines_name_each_node_port_its_channel_and_shunt);
     return test_summary("servo_node_runs");

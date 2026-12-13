@@ -1419,6 +1419,14 @@ const char *nr_prog_why(void);
  */
 void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
                   uint16_t *shunt);
+/**
+ * @brief The pulse rate a run records: on a node port the node slot's
+ *        OUTPUTS RATE_HZ, which the node runs whatever the local profile's
+ *        rate; else @p local_hz.
+ * @param local_hz The local profile's rate, Hz.
+ * @return The rate, Hz.
+ */
+uint16_t nr_rate_hz(uint16_t local_hz);
 
 /**
  * @brief A met row's value on a node port: METER the port's name, RAIL

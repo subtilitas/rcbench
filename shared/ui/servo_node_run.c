@@ -246,7 +246,10 @@ size_t snr_windows(snr_t *r, const snr_in_t *in, uint32_t now_ms,
         const unsigned k = (unsigned)r->port - 1u;
         const rcnode_srv_ch_t *ch = &w->ch[k];
         const bool cur = (w->have_i & (1u << k)) != 0u;
-        if (cur && stall_judge(r, ch, in->expect_armed,
+        if (!cur) {
+            r->stall_row = 0u;      /* no reading: the row starts again, as
+                                       the node's (node_srv_stall.c) */
+        } else if (stall_judge(r, ch, in->expect_armed,
                                period_ms(v) / RCNODE_SRV_WIN_MS)) {
             finish(r, SNR_END_STALL_P);
             return 0u;

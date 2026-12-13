@@ -413,6 +413,16 @@ void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
     }
 }
 
+uint16_t nr_rate_hz(uint16_t local_hz)
+{
+    snd_chan_t c;
+    const unsigned k = servo_node_target();
+    if (k == 0u || servo_node_drive_chan(k, &c) != SND_OK || c.rate_hz == 0u) {
+        return local_hz;
+    }
+    return c.rate_hz;               /* the node's slot runs its own rate */
+}
+
 bool nr_value(nr_row_t row, char *b, size_t n)
 {
     const unsigned k = servo_node_target();

@@ -235,7 +235,7 @@ static void lim_cfg(servo_limrun_cfg_t *c)
     snprintf(c->dut, sizeof(c->dut), "%s", settings_text(SET_TEXT_DUT_NAME));
     svs_servo_id(c->servo_id, sizeof(c->servo_id));
     snprintf(c->type, sizeof(c->type), "%s", type()->name);
-    c->frame_hz = s.frame_hz;
+    c->frame_hz = nr_rate_hz(s.frame_hz);
     nr_run_lines(c->output, sizeof(c->output), c->meter, sizeof(c->meter),
                  &c->shunt_dmohm);
     c->enc_on = enc_on_now();

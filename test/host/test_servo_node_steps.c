@@ -418,6 +418,57 @@ TEST_CASE(the_stall_rule_counts_50ms_windows_at_either_stream_rate)
     }
 }
 
+/* A window without S3's current reading starts the panel's row again, as
+ * the node's does: 4 at 1000mA, a gap, 4, a gap, 2 never stops though 10
+ * readings are at the threshold; 10 unbroken stop at the 10th (the node's
+ * 8 and the panel's 2 more).  A gap is no silence: the meter's 300ms
+ * stays the guard for long ones. */
+TEST_CASE(a_window_without_a_reading_starts_the_stall_row_again)
+{
+    up();
+    start_s3();
+    static const int k_seq[] = { 4, -1, 4, -1, 2 };
+    for (size_t i = 0; i < sizeof(k_seq) / sizeof(k_seq[0]); ++i) {
+        if (k_seq[i] < 0) {
+            g.v.w.win.have_i &= (uint16_t)~0x0004u;
+            pkt_at(g.now + 50u, 1000);
+            (void)step(true);
+            CHECK_EQ(run.stall_row, 0u);
+            g.v.w.win.have_i |= 0x0004u;
+            continue;
+        }
+        for (int n = 0; n < k_seq[i]; ++n) {
+            pkt_at(g.now + 50u, 1000);
+            (void)step(true);
+        }
+    }
+    CHECK(snr_running(&run));
+    CHECK_EQ(run.stall_row, 2u);
+    /* The gaps were windows: no silence, the stream goes on. */
+    CHECK_EQ(run.lost, 0u);
+    /* 10 unbroken: the 9th rides, the 10th stops. */
+    for (int n = 0; n < 9 - 2; ++n) {
+        pkt_at(g.now + 50u, 1000);
+        (void)step(true);
+    }
+    CHECK(snr_running(&run));
+    CHECK_EQ(run.stall_row, 9u);
+    pkt_at(g.now + 50u, 1000);
+    (void)step(true);
+    CHECK(!snr_running(&run));
+    CHECK_EQ(run.end, SNR_END_STALL_P);
+    /* Windows without readings for 300ms are no silence either, but no
+     * window at all for 300ms is. */
+    up();
+    start_s3();
+    pkt_at(g.now + 50u, 100);
+    (void)step(true);
+    g.now += SNR_STALE_MS;
+    (void)step(true);
+    CHECK(!snr_running(&run));
+    CHECK_EQ(run.end, SNR_END_STREAM);
+}
+
 TEST_CASE(no_stall_row_while_the_run_switches_the_bench_or_across_a_lost_window)
 {
     up();
@@ -445,7 +496,7 @@ TEST_CASE(no_stall_row_while_the_run_switches_the_bench_or_across_a_lost_window)
     g.v.w.win.have_i = (uint16_t)(0x01FFu & ~0x0004u);
     pkt_at(g.now + 50u, 2000);
     (void)step(true);
-    CHECK_EQ(run.stall_row, 1u);
+    CHECK_EQ(run.stall_row, 0u);
     g.v.w.win.have_i = 0x01FFu;
     pkt_at(g.now + 50u, 0);
     (void)step(true);
@@ -671,6 +722,7 @@ int main(void)
     RUN(a_300ms_gap_ends_the_run_299ms_does_not);
     RUN(the_panel_stops_a_stall_two_windows_past_the_nodes_rule);
     RUN(the_stall_rule_counts_50ms_windows_at_either_stream_rate);
+    RUN(a_window_without_a_reading_starts_the_stall_row_again);
     RUN(no_stall_row_while_the_run_switches_the_bench_or_across_a_lost_window);
     RUN(the_nodes_stall_stop_ends_the_run_every_output_off);
     RUN(a_session_cut_ends_the_run_as_an_error);

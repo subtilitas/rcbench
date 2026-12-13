@@ -3346,6 +3346,7 @@ LIMIT RUN and RUDDER AUTO run their own steps on a node port:
 | Part | On a node port |
 | --- | --- |
 | meter | the port's windows; the meter's silence is the stream's 300ms, not the INA3221's 200ms |
+| pulse rate | the node slot's own OUTPUTS rate, which the report records; the local profile's rate does not reach the node |
 | supply | the node's rail through the port's switch; no PD mini, PROG 5V or PORT PWM |
 | rail | 4.90 to 5.10V before START (`NODE S3: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB`): the programmer's sessions run at 5.00V, and the run switches neither the rail nor the port |
 | programmer | KST and HITEC D series through the page tunnel ([Programmers on a node port](#programmers-on-a-node-port)); the port's switch cycles the servo for each session |
