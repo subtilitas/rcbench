@@ -229,6 +229,17 @@ void rio_prog_busy(rio_prog_t *p, bool hitec, uint32_t id);
 void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in);
 
 /**
+ * @brief Whether the KST and HITEC models' commands go to this module: SERVO's
+ *        target is a node port, or a KST or HITEC session holds one.  An ESC
+ *        wire or YGE session on the node (rio_esc.h) never routes them: a
+ *        local KST or HITEC session open beside it keeps its own IOmcu.
+ * @param k          SERVO's target's node port, 0 a local target.
+ * @param servo_held rio_prog_held() of this module, not the ESC half's.
+ * @return true then.
+ */
+bool rio_prog_routes(uint8_t k, bool servo_held);
+
+/**
  * @brief One exchange on the node's IOmcu through the tunnel: a write of
  *        @p n registers, or a read of @p n into @p regs.  The node's
  *        ESC wire and YGE modules (rio_esc.h) use it too.

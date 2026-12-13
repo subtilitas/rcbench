@@ -72,8 +72,9 @@ void panel_rio_prog_esc_node(uint8_t esc_k, uint8_t yge_k, uint16_t bec);
 bool panel_rio_prog_esc_routes(bool yge, bool local_held);
 
 /**
- * @brief Any task: whether the programmers' commands go to the node: a
- *        node target, or a session holding a node port.
+ * @brief Any task: whether the KST and HITEC commands go to the node: a
+ *        node target, or a KST or HITEC session holding a node port
+ *        (rio_prog_routes()); an ESC wire or YGE session does not count.
  * @return true then.
  */
 bool panel_rio_prog_routes(void);

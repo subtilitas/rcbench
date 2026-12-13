@@ -429,6 +429,11 @@ void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
     p->held = held;
 }
 
+bool rio_prog_routes(uint8_t k, bool servo_held)
+{
+    return k != 0u || servo_held;
+}
+
 uint32_t rio_prog_errors(const rio_prog_t *p)
 {
     return p != NULL ? p->errors + kst_link_faults(&p->kst) : 0u;

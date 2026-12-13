@@ -20,6 +20,7 @@
 #include "link_msg.h"
 
 #include "rio_esc_rig.h"
+#include "rio_prog.h"
 
 /* ------------------------------------------------------- the node's IOmcu */
 
@@ -543,6 +544,24 @@ TEST_CASE(busy_abort_feed_and_null)
     CHECK_EQ(rio_esc_why(NULL, &tr_r, &tr_in, false), RIO_ESC_NO_NODE);
 }
 
+/* An ESC wire session on a node port beside a local KST or HITEC session:
+ * the servo programmers keep their own IOmcu.  Only SERVO's node target or
+ * a KST or HITEC session on the node routes them. */
+TEST_CASE(an_esc_session_on_the_node_does_not_route_the_servo_programmers)
+{
+    static rio_prog_t servo;
+
+    fresh_esc();
+    entered();
+    CHECK(tr_pub.esc_held);
+    rio_prog_init(&servo);
+    CHECK(!rio_prog_held(&servo));
+    CHECK(!rio_prog_routes(0u, rio_prog_held(&servo)));
+    CHECK(rio_prog_routes(3u, false));
+    CHECK(rio_prog_routes(0u, true));
+    CHECK(rio_prog_routes(9u, true));
+}
+
 int main(void)
 {
     RUN(the_target_is_the_throttle_slot_or_the_dshot_port);
@@ -558,5 +577,6 @@ int main(void)
     RUN(one_session_on_the_node_at_a_time);
     RUN(a_session_runs_across_the_clock_wrap);
     RUN(busy_abort_feed_and_null);
+    RUN(an_esc_session_on_the_node_does_not_route_the_servo_programmers);
     return test_summary("rio_esc");
 }

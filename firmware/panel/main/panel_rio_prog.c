@@ -64,7 +64,9 @@ static atomic_uint    s_rx;      /**< SET_HITEC_RX, link_hitec_rx_t */
 static atomic_uint    s_stops;   /**< the panel's stops */
 static atomic_bool    s_stopped; /**< its STOP latched */
 static atomic_bool    s_armed;   /**< its own outputs ARMED */
-static atomic_bool    s_held;    /**< a session holds a node port */
+static atomic_bool    s_held;    /**< a session of any programmer holds a
+                                      node port */
+static atomic_bool    s_servo_held; /**< a KST or HITEC session holds one */
 static atomic_uint    s_errors;  /**< rio_prog_errors() + rio_esc_errors() */
 static atomic_uint    s_esc_k;   /**< ESC wire's node port */
 static atomic_uint    s_yge_k;   /**< YGE's node port */
@@ -186,6 +188,7 @@ static void service(void *ctx, rio_t *r, uint32_t now)
     ein.ext_held = rio_prog_held(&s_rp);
     rio_prog_publish(&s_rp, r, &in, &s_next);
     rio_esc_publish(&s_re, r, &ein, &s_enext);
+    atomic_store(&s_servo_held, s_next.held);
     atomic_store(&s_held, s_next.held || s_enext.esc_held
                               || s_enext.yge_held);
     atomic_store(&s_esc_held, s_enext.esc_held);
@@ -255,7 +258,10 @@ void panel_rio_prog_rx(uint8_t mode)
 
 bool panel_rio_prog_routes(void)
 {
-    return atomic_load(&s_k) != 0u || atomic_load(&s_held);
+    /* The servo programmers' own hold: an ESC wire or YGE session on the
+     * node leaves a local KST or HITEC session on its IOmcu. */
+    return rio_prog_routes((uint8_t)atomic_load(&s_k),
+                           atomic_load(&s_servo_held));
 }
 
 bool panel_rio_prog_held(void)
