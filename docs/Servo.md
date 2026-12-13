@@ -2972,7 +2972,7 @@ every other write to the node.
 | STOP TEST, on the press, also as a second or third finger | no |
 | the panel's STOP, DISARM, the node leaving ARMED, SERVO NODE left | no |
 | the node lost (no frame for 500ms), its stream lost (no window for 300ms), a rail trip | the node's own error, counted once where it is found |
-| the node's stall stop: a run channel at Stall threshold for 1000ms of windows (20 at 20 windows a second); the node latches STOP and names the channel | the node's STOP is the panel's error |
+| the node's stall stop: a run channel at Stall threshold for 1000ms: 20 of the node's 50ms sense windows, at 20 or 10 packets a second; the node latches STOP and names the channel | the node's STOP is the panel's error |
 | a channel at Stall threshold 2 windows past the node's rule while the node stays ARMED | yes: `SERVO NODE TEST: STALL: THE NODE DID NOT STOP` |
 | the rail not at the step 3000ms after its ON or a step's set point | yes: `SERVO NODE TEST: RAIL NOT AT THE STEP IN 3000ms` |
 | a late window gap, 2 periods plus 50ms (150ms at 20 windows a second, 250ms at 10) to under 300ms, a second time within 10s of the first | yes: `SERVO NODE TEST: A SECOND LATE WINDOW WITHIN 10s` |

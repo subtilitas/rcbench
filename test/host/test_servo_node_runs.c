@@ -48,6 +48,7 @@
 #include "servo_angle.h"
 #include "srvn_push.h"
 #include "srvn_screen.h"
+#include "srvn_test.h"
 #include "wireless_srv.h"
 
 #include "servo_ready_int.h"
@@ -62,6 +63,8 @@ void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
 bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
 const char *nr_range_why(void);
 bool nr_cmd_ok(uint16_t us);
+const snt_t *sn_test_state(uint16_t *chans, uint8_t *move, uint16_t *sag_mv,
+                           bool *hv, uint8_t *list, int *steps_of);
 const char *lim_seam_supply_why(void);
 
 /** @brief Readings of the angle source come with each packet. */
@@ -313,6 +316,9 @@ TEST_CASE(test_on_a_node_port_hands_its_hold_to_servo_node_test)
     CHECK(test_ready_row(TRR_PD, &r));
     CHECK_STR_EQ(r.label, "NODE RAIL");
     CHECK_STR_EQ(r.value, "5.00V");
+    /* The stream at SERVO's 10 packets a second. */
+    v.win_steps = 2u;
+    push();
     /* The hold: no local ARM, no PD mini; SERVO NODE > TEST runs on S3
      * alone and shows. */
     test_hold_fired();
@@ -321,6 +327,16 @@ TEST_CASE(test_on_a_node_port_hands_its_hold_to_servo_node_test)
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_NODE);
     CHECK_EQ(srvn_screen_tab(), SRVN_TAB_TEST);
     CHECK(srvn_screen_test_busy());
+    /* Its stall rule: 1000ms as 20 of the node's 50ms sense windows, not
+     * 10 of the stream's 100ms packets. */
+    uint16_t chans = 0u;
+    uint8_t move = 0u, list = 0u;
+    uint16_t sag = 0u;
+    bool hv = false;
+    int steps_of = 0;
+    const snt_t *tr = sn_test_state(&chans, &move, &sag, &hv, &list, &steps_of);
+    CHECK(tr != NULL && tr->stall_wins == 20u);
+    CHECK_EQ(chans, 0x0004u);
     char line[128];
     CHECK(has(srvn_screen_test_port(3u, false, false, line, sizeof(line)),
               "A TEST OR ITS FILES STILL GO"));

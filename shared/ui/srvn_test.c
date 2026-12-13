@@ -273,7 +273,9 @@ snt_why_t snt_start(snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
     t->bo_done = 0u;
     t->bo_low_mv = 0u;
     t->trips0 = v->trips;
-    t->stall_wins = (uint8_t)(SNT_STALL_MS / period_ms(v));
+    /* The node counts its 50ms sense windows whatever rate the stream
+     * sends them at (servo_node_run.h): 20 for 1000ms. */
+    t->stall_wins = snr_stall_wins(SNT_STALL_MS, RCNODE_SRV_WIN_MS);
     (void)snprintf(t->node, sizeof(t->node), "%s", v->bound_name);
     t->minor = v->f.minor;
     /* The sources: BENCH for the run's channels, the others' kept. */
@@ -706,9 +708,10 @@ static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
                 if (!t->bo) {
                     t->fails[k] |= SNT_F_STALL;
                 }
-                if (t->stall_row[k] < 255u) {
-                    ++t->stall_row[k];
-                }
+                /* A packet stands for the sense windows of its period. */
+                const uint32_t row = (uint32_t)t->stall_row[k]
+                                     + period_ms(v) / RCNODE_SRV_WIN_MS;
+                t->stall_row[k] = (uint8_t)(row > 255u ? 255u : row);
             } else {
                 t->stall_row[k] = 0u;
             }

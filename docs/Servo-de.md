@@ -3159,7 +3159,7 @@ geht vor jedem anderen Schreiben an das Modul.
 | TEST BEENDEN, beim Drücken, auch als zweiter oder dritter Finger | nein |
 | der STOP des Panels, DISARM, das Modul verlässt ARMED, SERVO NODE verlassen | nein |
 | das Modul verloren (500ms kein Frame), sein Strom verloren (300ms kein Fenster), ein Auslösen der Schiene | der eigene Fehler des Moduls, einmal gezählt, wo er gefunden wird |
-| der Blockierstopp des Moduls: ein Kanal des Laufs 1000ms an Fenstern auf der Blockierschwelle (20 bei 20 Fenstern je Sekunde); das Modul sperrt STOP und nennt den Kanal | der STOP des Moduls ist der Fehler des Panels |
+| der Blockierstopp des Moduls: ein Kanal des Laufs 1000ms auf der Blockierschwelle: 20 der 50ms-Messfenster des Moduls, bei 20 oder 10 Paketen je Sekunde; das Modul sperrt STOP und nennt den Kanal | der STOP des Moduls ist der Fehler des Panels |
 | ein Kanal auf der Blockierschwelle 2 Fenster über die Regel des Moduls hinaus, während das Modul ARMED bleibt | ja: `SERVOMODUL-TEST: BLOCKIERT: DAS MODUL HAT NICHT GESTOPPT` |
 | die Schiene 3000ms nach ihrem EIN oder dem Sollwert einer Stufe nicht auf der Stufe | ja: `SERVOMODUL-TEST: SCHIENE NICHT IN 3000ms AUF DER STUFE` |
 | eine späte Fensterlücke, 2 Perioden plus 50ms (150ms bei 20 Fenstern je Sekunde, 250ms bei 10) bis unter 300ms, ein zweites Mal binnen 10s nach der ersten | ja: `SERVOMODUL-TEST: ZWEITES SPÄTES FENSTER IN 10s` |
