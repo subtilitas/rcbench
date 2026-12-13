@@ -3293,6 +3293,54 @@ lokale Ports und lehnen ARM bei einem Modulziel ab mit
 [Bildschirme](Screens-de.md#servo) beschreibt die Liste, die Ablehnungen
 und die Portnamen.
 
+### Programmierer an einem Modulport
+
+KST und HITEC führen ihre Sitzungen an einem Modulziel. Die PORT-Zeile
+der Sitzung und die Zeile PORT der READY-Karte lesen `MODUL S3`; die
+Versorgungszeile liest MODULSCHIENE, `EIN BEI VERBINDEN` mit der Spannung
+der Sitzung, oder einen roten Punkt `EIN`, solange der Port an liest, und
+ein Tippen schaltet den Port dann aus wie das AUS des Bildschirms
+SERVOMODUL. CONNECT wird abgelehnt, mit dem Namen des Ports und dem Grund
+im Band und rot in der Zeile PORT, solange:
+
+| Grund | Band |
+| --- | --- |
+| kein Seitentunnel zum Modul | `MODUL S3: KEIN SEITENTUNNEL ZUM SERVOMODUL` |
+| der IOmcu des Moduls nicht binnen 2500ms gelesen (das Modul nimmt Reads nur auf einer Verbindung, die ein Halten auf seiner Karte angenommen hat) | `MODUL S3: DER IOMCU DES MODULS IST NOCH NICHT GELESEN` |
+| der IOmcu des Moduls ist nicht Platine 4 | `MODUL S3: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT PLATINE 3` |
+| kein Programmierport des Moduls auf dem Pin des Ports | `MODUL S3: KEIN PROGRAMMIERPORT DES MODULS AUF DIESEM PIN` |
+| dieser Programmierport ist ein DShot-Gas | `MODUL S3: SEIN PROGRAMMIERPORT IST EIN DSHOT-GAS` |
+| der STOP des Panels gesetzt | `MODUL S3: STOP GESETZT` |
+| die Bank ARMED | `MODUL S3: DIE BANK IST ARMED, ERST DISARM` |
+| das Modul nicht SAFE (ARMED, beim Schärfen, seine ARM-Karte offen) | `MODUL S3: DAS SERVOMODUL IST NICHT SAFE` |
+| der andere Programmierer hält einen Modulport | `MODUL S3: DER ANDERE PROGRAMMIERER HÄLT EINEN MODULPORT` |
+| ein BEC speist den Port | `MODUL S3: EIN BEC SPEIST DIESEN PORT` |
+| HITEC mit der klassischen Serie (HS-5xxx, HS-7xxx) | `MODUL S3: KLASSISCHE HITEC NUR AN DEN PORTS DES PANELS, D-SERIE HIER` |
+
+Aktuelle Einschränkung: klassische Hitec-Servos werden nur an den eigenen
+Ports des Panels programmiert. Ihr Einstieg wartet auf das zweite `+` des
+Servos, das 250 bis 267ms nach dem ersten kommt, mit einem Lauschen, das
+das Panel startet, sobald es das erste zurückgelesen hat. Durch den
+Seitentunnel brauchen dieses Lesen und der Start des Lauschens mehrere
+Tunnelaustausche, und das Lauschen kann nach dem zweiten `+` starten; die
+Zeit je Austausch an der Bank ist nicht gemessen. Die D-Serie
+hat kein solches Fenster und läuft an Modulports.
+
+Die Spannung der Sitzung ist auf 8.4V begrenzt, den höchsten Sollwert der
+Modulschiene, ohne Stromgrenze des Panels. Die Grenzen des
+SUPPLY-Bildschirms, die feste PROG 5V des Trägers und die Prüfung ihres
+Eingangs gelten nur für die eigenen Ports des Panels: auf dem Träger setzt
+der Programmierer Spannung und Strom eines Modulports wie bei einem PD
+mini, und der SUPPLY-Bildschirm des Panels wird nicht gehalten. Eine Sitzung mit einer anderen Spannung als dem Sollwert der
+Modulschiene schaltet die anderen Ports des Moduls aus, bis sie endet.
+Ist ein anderer Port an, öffnet CONNECT zuerst die Seite `MODULPORTS
+GEHEN AUS`: `KST MIT 5.00V SCHALTET S1, S2, S4 AUS`, der Sollwert, mit
+dem die anderen Ports laufen (oder dass er nicht gelesen ist), ABBRECHEN und
+`2s HALTEN: VERBINDEN`. Ein Grund, der kommt, während die Seite offen ist,
+lehnt bei ihrem Halten ab. Die Regeln der Sitzung durch den Seitentunnel,
+ihre Fehler und ihre Stopps stehen in
+[Programmierer an den Ports des Moduls](Nodes-servo-de.md#programmierer-an-den-ports-des-moduls).
+
 ### LIVE, SWEEP und RUDDER an einem Modulport
 
 Die Befehle des Bildschirms erreichen das Modul als seine BENCH-Befehle
@@ -3339,7 +3387,10 @@ Solange ARMED, wirken Position, CENTER, RELEASE, SWEEP und HOLD wie an
 einem lokalen Port; Drehknopf, Dial und die Auslenkung von RUDDER treiben
 den Port über sie. SPEED wendet das Panel an. Der Puls geht an das Modul
 als 0 bis 1000 von CHAN_CFG MIN_US bis MAX_US des Modulkanals. Ein Befehl
-geht, wenn sich sein Wert ändert, höchstens alle 50ms; das Panel sendet
+geht, wenn sich sein Wert ändert, höchstens alle 50ms, und derselbe Wert
+alle 100ms erneut, damit die IOmcu des Moduls, die einen Kanal 500ms nach
+dem letzten Schreiben loslässt, eine Position oder das Verweilen eines
+Sweeps hält; das Panel sendet
 keinen, der 150ms oder älter ist, und das Modul schreibt auch keinen. Eine
 Sweep-Kurve kürzer als 1000ms, eine Rate von SWEEP über 1.00Hz, wird
 abgelehnt mit `SWEEP AM MODULPORT: HÖCHSTENS 1.00Hz, 20 BEFEHLE JE SEKUNDE`.

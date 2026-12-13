@@ -189,6 +189,10 @@ static void arm(snl_t *l, const servo_cmd_t *cmd, unsigned port,
     l->drv = (uint8_t)SNL_DRV_REST;
     l->at_set = false;
     l->sent_any = false;
+    /* A new session's output is in the node's own range until its first
+     * command brings a profile: none carries over from the last one. */
+    l->cmd_min_us = 0u;
+    l->cmd_max_us = 0u;
 }
 
 /**
@@ -243,6 +247,14 @@ static void sweep(snl_t *l, const servo_cmd_t *cmd, uint32_t now_ms)
 bool snl_watched(uint8_t st)
 {
     return st == (uint8_t)SNL_ASKED || st == (uint8_t)SNL_ARMED;
+}
+
+bool snl_target_armed(bool local, unsigned target, uint8_t st, uint8_t port)
+{
+    if (target == 0u) {
+        return local;
+    }
+    return st == (uint8_t)SNL_ARMED && port == target;
 }
 
 bool snl_dial_live(bool local_live, bool node_run)
@@ -455,9 +467,12 @@ void snl_step(snl_t *l, srv_node_t *c, uint32_t now_ms)
         ++l->resends;
     }
     const uint16_t v = snl_output(l);
+    /* A change goes at most every SRV_CMD_MS; the same value again after
+     * SNL_REFRESH_MS, before the node's IOmcu lets the channel go. */
     if (v == (uint16_t)RCNODE_CMD_NONE
-        || (l->sent_any && (v == l->sent
-                            || now_ms - l->sent_ms < SRV_CMD_MS))) {
+        || (l->sent_any
+            && (now_ms - l->sent_ms < SRV_CMD_MS
+                || (v == l->sent && now_ms - l->sent_ms < SNL_REFRESH_MS)))) {
         return;
     }
     uint16_t cmd[RCNODE_SRV_CH];

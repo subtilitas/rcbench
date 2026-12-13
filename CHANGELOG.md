@@ -24,7 +24,8 @@ history is in git.
   `NTESTnnn.TXT`; no RSRV log runs beside it.
 - SERVO's LIVE, SWEEP and RUDDER drive a servo node port (NODE S1 to S9,
   board 4). ARM goes through the bench's one state and the node's card;
-  the run sends the node's BENCH commands (SRV_CMD) on a change of value,
+  the run sends the node's BENCH commands (SRV_CMD) on a change of value
+  and the same value again every 100ms,
   at most every 50ms, never 150ms old, and none before the node's ARMED
   or after a DISARM, STOP, error, link end, 300ms old channel stream or
   the node leaving ARMED. ARM is refused, with the port named, without
@@ -37,6 +38,43 @@ history is in git.
   The run arms the node for surfaces only (`LINK_ARM_SURFACE`, board 4):
   a channel bound as a motor or as PASS-through throttle is not armed by
   a servo run. ARM NODE still arms every role.
+- MOTOR & ESC > PROGRAM's ESC wire and YGE pages program an ESC on the
+  servo node's ports `NODE S1` to `NODE S9`: the PORT row lists them after
+  the local targets, and the session runs on the node's IOmcu through the
+  page tunnel on the `rio` task (`shared/ui/rio_esc.c`). ESC wire takes
+  the node's OUTPUTS slot that renders a throttle on the port's GPIO, else
+  its DShot programming port on that pin; YGE takes the node's
+  programming port on that pin. CONNECT sends nothing and names the
+  reason (`NODE S3: THE SERVO NODE IS NOT SAFE`) without a tunnel, an
+  IOmcu read within 2500ms, board 4 or a target on the pin, with a BEC on
+  the port, a STOP, the bench ARMED, the node not SAFE, or another
+  programmer on a node port. A SWITCHED supply at a voltage other than the
+  rail's set point is refused while another node port is on. A tunnel job
+  that times out or goes unanswered in a session, and the tunnel lost
+  while a session holds a node port, are errors; every stop is the page's
+  STOP operation. One session on the node at a time across KST, HITEC, ESC
+  wire and YGE. Each pass publishes the hold before its first tunnel
+  exchange, so an ARM judged during that exchange is refused. On a node
+  port untyped VOLTAGE and CURRENT LIMIT keep their values inside the node
+  rail's range and do not follow the SUPPLY screen's set point.
+- The KST and HITEC programmers run on the servo node's ports `NODE S1` to
+  `NODE S9`: with SERVO's target on a node port the session runs on the
+  node's programming port whose PIN is that port's GPIO, through the page
+  tunnel, on the `rio` task (`shared/ui/rio_prog.c`,
+  `firmware/panel/main/panel_rio_prog.c`). CONNECT is refused, with
+  `NODE S3:` and the reason on the band, without a tunnel, an IOmcu read
+  within 2500ms, board 4, a programming port on the pin, or with a DShot
+  port, a STOP, the bench ARMED, the node not SAFE, the other programmer
+  on a node port or a BEC on the port. A session at another voltage than
+  the rail's set point asks first while another node port is on:
+  `KST AT 5.00V SWITCHES S1, S2, S4 OFF`, CANCEL or `HOLD 2s: CONNECT`. A
+  tunnel job that times out or goes unanswered in a session, and the
+  tunnel lost while a session holds a node port, are errors: STOP, both
+  IOmcus SAFE, every output off. Every stop aborts both node sessions.
+  The READY card's PORT row reads `NODE S3`, its supply row NODE RAIL,
+  whose tap switches the port off. HITEC on a node port takes the D
+  series only: the classic entry's second `+` comes 250 to 267ms after
+  the first, inside the time a listen through the tunnel takes to start.
 - OUTPUTS with two boards: while the servo node is ON, linked and its
   IOmcu answers through the page tunnel, every view of OUTPUTS shows a
   board switch, `BENCH IOMCU` and `SERVO NODE`, each with its bound pins

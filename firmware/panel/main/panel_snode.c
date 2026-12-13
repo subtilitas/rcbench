@@ -137,11 +137,8 @@ bool panel_snode_watched(void)
 
 bool panel_snode_armed(bool local)
 {
-    const unsigned k = servo_node_target();
-    if (k == 0u) {
-        return local;
-    }
-    return s_seen.st == (uint8_t)SNL_ARMED && s_seen.port == k;
+    return snl_target_armed(local, servo_node_target(), s_seen.st,
+                            s_seen.port);
 }
 
 void panel_snode_frame(void)

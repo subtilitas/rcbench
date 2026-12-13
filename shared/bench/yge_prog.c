@@ -408,7 +408,8 @@ yge_prog_msg_t yge_prog_connect(yge_prog_t *p, const yge_prog_connect_t *c)
         m = YGE_PROG_MSG_HELD;
     }
     if (m == YGE_PROG_MSG_NONE
-        && (c->port >= 4u || power_out_of_range(p, &c->power))) {
+        && ((c->port >= 4u && !YGE_PROG_IS_NODE(c->port))
+            || power_out_of_range(p, &c->power))) {
         m = YGE_PROG_MSG_RANGE;
     }
     if (m != YGE_PROG_MSG_NONE) {

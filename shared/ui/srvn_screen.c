@@ -448,6 +448,13 @@ void sn_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b)
     }
 }
 
+void srvn_screen_port_off(unsigned k)
+{
+    if (k >= 1u && k <= 9u) {
+        ask(SRVN_REQ_PORT, 0u, (uint16_t)(1u << (k - 1u)));
+    }
+}
+
 bool srvn_screen_take(srvn_req_t *out)
 {
     srvn_req_t r = { 0u, 0u, 0u, 0u };
