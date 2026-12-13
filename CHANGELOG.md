@@ -181,19 +181,12 @@ history is in git.
   its own link; the console's `srv ka on` never stands in for it, while it
   stands or after, and the card's acceptance ends with the central's link.
 - Models for the aerobatic model's films, in `hardware/mechanical/models/`:
-  `casing/kst_x10_holder.step` and `.stl`, a tray the bench stands in with
-  a tower that holds a KST X10 for the intake run (printed, PETG);
   `parts/gm861s.step`, the GM861S QR scanner module, and
-  `parts/gm861s_lead.step`, its 300 lead to the panel's P3;
+  `parts/gm861s_lead.step`, its lead inside the bench case to the panel's
+  P3 and H8;
   `parts/servo_extension_jr_1000.step`, a 1000 JR extension lead from J1
   (PROG PORT) or J2 to a servo in the model. Renders in
   `hardware/mechanical/renders/`.
-- `hardware/mechanical/models/casing/gm861s_stand.step` and `.stl`: a
-  printed stand (black PETG) that holds the GM861S scanner on the table in
-  front of the servo holder, its window 70mm from the label's QR code on an
-  axis tilted 12° up, with 2 hooks for the lead;
-  `parts/grommet_slot_10x6.step`, a generic rubber grommet for the scanner
-  lead's slot in the bench case. Renders in `hardware/mechanical/renders/`.
 - `hardware/mechanical/models/`: the ADXL345 balance node
   ([Nodes-adxl345](docs/Nodes-adxl345.md)) in the Extra 2m model for
   propeller balancing. Printed parts, STEP and STL:
@@ -318,16 +311,19 @@ history is in git.
 
 ### Changed
 
-- `hardware/mechanical/models/casing/rcbench_case_body.step` and `.stl`: a
-  slot 10.0mm x 6.0mm through the connector wall (x 14.0mm, z 16.0mm of the
-  bench's frame) takes the scanner lead's grommet; 121.92cm3 instead of
-  122.08cm3. `docs/Building.md` "QR scanner wiring", with the German twin,
-  names the slot, the stand and the two GND wires crimped into P3 pin 2.
-- `hardware/mechanical/models/parts/gm861s_lead.step`: the e-stop's GND wire
-  shares the scanner's GND contact in position 2 of the P3 plug; 78 solids
-  instead of 72.
-- `hardware/mechanical/models/casing/kst_x10_holder.step`: black PETG, as
-  the bench case, instead of grey.
+- The QR scanner sits in the bench case's e-stop wall, its window facing
+  out, and the servo's label is held to it by hand:
+  `hardware/mechanical/models/casing/rcbench_case_body.step` and `.stl`
+  carry a teardrop hole 19.2mm across at x -14.0mm, z 16.6mm of the bench's
+  frame and 2 snap clips that hold the module from inside; 121.31cm3
+  instead of 122.08cm3. The body prints underside down without support.
+- The scanner's GND wire goes on its own plug to pin 2 of the panel's
+  header H8 (UART0, the console's), whose other pins stay open; P3's one
+  GND pin keeps the e-stop's lead. 3V3, IO4 and IO5 stay on P3. The lead
+  stays inside the case: 70mm to P3, 130mm to H8
+  (`parts/gm861s_lead.step`). docs/Building.md and the comment in
+  `board_pins.h` say so.
+
 - The balance nodes (analogue and ADXL345) take a USB-C charge wire: the
   ESP32-C6-Zero's USB VBUS, on the USB side of its B5819WS diode, to the
   CD42's VIN, so a USB-C cable on the board charges the cell. CD42 OUT stays
