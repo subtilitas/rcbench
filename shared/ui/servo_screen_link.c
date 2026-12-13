@@ -21,6 +21,8 @@
 #include "outputs.h"
 #include "prog5v_box.h"
 #include "servo_limrun.h"
+#include "servo_node_drive.h"
+#include "servo_node_target.h"
 #include "ui_plot.h"
 #include "ui_text.h"
 #include "ui_value_gate.h"
@@ -29,6 +31,7 @@
 /* Last: the layout macros of the headers it includes have short names
  * (W, H, PAD), which no header included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_node_ready.h"
 
 /**
  * @brief What an edge of the value's state does, in one place.
@@ -361,6 +364,10 @@ rail_t svs_rail_now(void)
 {
     rail_t r;
     memset(&r, 0, sizeof(r));
+    /* A node target: the port's own readings from the node. */
+    if (node_ready_rail(&r)) {
+        return r;
+    }
     if (s.source == SERVO_SOURCE_INA3221) {
         if (!s.have_win || !s.link_up) {
             return r;
@@ -415,8 +422,34 @@ static void cur_follow(void)
  * @brief One point of the plot from the meter's reading: a quantity that did not
  *        arrive is a gap, not a zero.
  */
-static void rail_plot(void)
+/**
+ * @brief The plot follows the target's meter: a change between the local
+ *        meter and a node port, or from one node port to another, starts
+ *        the trace again, so no servo's history holds another's samples.
+ */
+static void feed_follow(void)
 {
+    const uint8_t k = (uint8_t)servo_node_target();
+    if (k != s.feed_node) {
+        s.feed_node = k;
+        ui_plot_clear(&s.power);
+        ++s.power_rev;
+    }
+}
+
+/**
+ * @brief Adds one sample of the target's rail (voltage, current, power) to
+ *        the power plot, after starting it again on a change of meter.
+ *        A node target's samples come with the node's channel packets
+ *        alone (servo_screen_node_frame()), never at a local meter's pace.
+ * @param node The sample is a new node channel packet's.
+ */
+static void rail_plot(bool node)
+{
+    feed_follow();
+    if ((servo_node_target() != 0u) != node) {
+        return;
+    }
     const rail_t r = svs_rail_now();
     const float v[PS_COUNT] = {
         r.v_ok ? r.v : NAN,
@@ -491,7 +524,7 @@ static void supply_sample(const supply_state_t *st, bool in_force)
         return;
     }
     if (in_force) {
-        rail_plot();
+        rail_plot(false);
     } else {
         /* The supply's last reading all the same, on the line and in the
          * row; no point of a trace that began after it was taken. */
@@ -618,7 +651,7 @@ void servo_screen_window(const sense_link_win_t *w, servo_source_id_t id,
         servo_rauto_window(&s.ra.run, &tw);
         test_tell();
     }
-    rail_plot();
+    rail_plot(false);
     cur_follow();
 }
 
@@ -749,6 +782,14 @@ void servo_screen_set_link(bool up)
             s.commanded_deg = clamp_travel(s.shown_deg);
             ++s.ctrl_rev;
         }
+        /* A node port's run steps on without the local IOmcu, while the
+         * screen above has ended its sweep and drive: it ends with them,
+         * SAFE to the node, so the node never moves behind a screen that
+         * shows it stopped. */
+        if (servo_node_target() != 0u
+            && (s.gate.armed || s.gate.arm_asked)) {
+            svs_ask_disarm();
+        }
     }
     s.link_up = up;
 }
@@ -862,6 +903,30 @@ void servo_screen_set_knob(bool answers)
     if (answers != s.knob_answers) {
         s.knob_answers = answers;
         ++s.ctrl_rev;                   /* RUDDER's step keys go or come */
+    }
+}
+
+void servo_screen_node_frame(void)
+{
+    /* The node's readings move with its stream, not with a supply sample
+     * or a window of the local IOmcu. */
+    feed_follow();
+    if (servo_node_target() != 0u) {
+        /* One point a channel packet, none twice for the same packet.  The
+         * plot's time base is the stream's period: a change of it (20 or
+         * 10 packets a second) starts the trace again, so no trace mixes
+         * two time bases. */
+        const uint32_t wins = servo_node_drive_wins();
+        if (wins != 0u && wins != s.node_wins) {
+            s.node_wins = wins;
+            const uint16_t per = servo_node_drive_period_ms();
+            if (per != s.node_period_ms) {
+                s.node_period_ms = per;
+                ui_plot_clear(&s.power);
+            }
+            rail_plot(true);
+        }
+        cur_follow();
     }
 }
 

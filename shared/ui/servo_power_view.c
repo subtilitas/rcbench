@@ -15,6 +15,8 @@
 
 #include "link_pages.h"
 #include "prog5v_box.h"
+#include "servo_node_drive.h"
+#include "servo_node_target.h"
 #include "sensors_rows.h"
 #include "supply_screen.h"
 #include "ui_text.h"
@@ -61,6 +63,11 @@ void svs_feed_now(svs_feed_t *f)
         return;
     }
     f->r = svs_rail_now();
+    f->plot = &s.power;
+    /* A node target: the node's port is the meter, a measurement. */
+    if (servo_node_drive_feed_name(f->name, sizeof(f->name))) {
+        return;
+    }
     const bool ina = (s.source == SERVO_SOURCE_INA3221);
     if (ina) {
         (void)sensors_rows_short(f->name, sizeof(f->name));
@@ -141,10 +148,21 @@ void svs_power_view(gfx_canvas_t *c, gfx_rect_t r)
     /* One sample a column: the axis names what the width shows, not the
      * PROG5V_PLOT_COLS columns the time base was made for. */
     const float span = p->span_s;
-    p->span_s = span * (float)r.w / (float)PROG5V_PLOT_COLS;
+    p->span_s = servo_screen_power_span_s(r.w);
     ui_plot_render(p, c, (gfx_rect_t){ r.x, (int16_t)(r.y + top), r.w,
                                        (int16_t)(r.h - top) });
     p->span_s = span;
+}
+
+float servo_screen_power_span_s(int w)
+{
+    /* A column a sample: the local meters' at 20 a second (the plot's
+     * own time base), a node target's at its stream's period. */
+    float per_s = s.power.span_s / (float)PROG5V_PLOT_COLS;
+    if (servo_node_target() != 0u && s.node_period_ms != 0u) {
+        per_s = (float)s.node_period_ms / 1000.0f;
+    }
+    return per_s * (float)(w > 0 ? w : 0);
 }
 
 gfx_rect_t svs_power_rect(void)

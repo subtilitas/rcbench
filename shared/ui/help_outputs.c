@@ -16,6 +16,7 @@
 
 #include <string.h>
 
+#include "outputs_node.h"
 #include "outputs_screen.h"
 #include "ui_help.h"
 #include "ui_text.h"
@@ -27,7 +28,8 @@ static char s_port_name[24];
 
 int outputs_help_count(void)
 {
-    if (outputs_view_screen()->covered()) {
+    /* The node view has no guide of its own. */
+    if (outputs_view_screen()->covered() || outputs_node_shown()) {
         return 0;
     }
     return outputs_view_is_board() ? 2 : 1;

@@ -441,11 +441,11 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | --- | --- | ---: | ---: | ---: |
 | `main` | `main_task`, ruft `app_main` und betreibt die UI | 8 192 | 5 632 | 1 520 |
 | `control` | `control_task` | 6 144 | 3 664 | 1 440 |
-| `runlog` | `log_task` | 6 656 | 4 144 | 1 472 |
+| `runlog` | `log_task` | 6 656 | 4 288 | 1 328 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3 072 | 1 168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3 072 | 1 296 | 736 |
 | `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensormodule aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servomoduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 1 840 | 1 216 |
-| `rio` | `rio_task`, der IOmcu des Servomoduls durch den Seitentunnel: sein Abbild und die Anfragen der anderen Tasks (`panel_rio.c`, `shared/ui/rio.c`); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5 120 | 3 200 | 880 |
+| `rio` | `rio_task`, der IOmcu des Servomoduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/ui/rio.c`, `panel_rio_prog.c`, `shared/ui/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5 120 | 3 200 | 880 |
 | `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4 096 | 1 200 | 1 856 |
 | `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 4 096 | 1 936 | 1 120 |
 | `touch` | `touch_task`, der GT911-Leser (`components/gt911`) | 4 096 | 1 392 | 1 664 |
@@ -505,9 +505,9 @@ und den Zeitstempel, den es schreibt (`get_fattime()`, `localtime_r()`, die
 Zeitzonen-Auswertung `_tzset_unlocked()` von picolibc und das `sscanf()`
 darunter). Das Werkzeug folgt jedem Aufruf, den das Einbinden machen kann,
 darunter `f_mkfs()`, das ein Einbinden ohne Formatieren nie erreicht. Der Start eines Laufs bindet die Karte ebenfalls auf diesem Task
-ein (`storage_check()`). Die Kette braucht 4 144 Bytes, darunter eine Zeile
-eines Servotests von 424 Bytes (`SERVO_TEST_LINE_MAX`) im Rahmen von
-`log_task()`; der Stack von 6 656 Bytes lässt 1 472 über der Marge von
+ein (`storage_check()`). Die Kette braucht 4 288 Bytes, darunter eine Zeile
+der Dateien eines Laufs von 576 Bytes (`TEST_LINE_MAX`) im Rahmen von
+`log_task()`; der Stack von 6 656 Bytes lässt 1 328 über der Marge von
 1 024 Bytes.
 
 Die tiefste Kette von `wifi_ctl` ist der Start des Netzwerk-Stacks in
@@ -548,7 +548,7 @@ oben ist deshalb eine Untergrenze:
   (`PORT_CALLS`, `FLASH_CALLS`, `BOOT_CALLS`, `SERVO_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  424
+  475
   solche Aufrufe sind von `main_task` aus erreichbar, die meisten in den
   Speicher- und Display-Treibern von ESP-IDF;
 - Sprünge über ein Register: eine Sprungtabelle, die in ihrer Funktion

@@ -505,6 +505,12 @@ typedef struct {
     /* The CURRENT row: what it shows (cur_key_of()), and its own count of
      * changes, so a changed digit repaints its value and not the card. */
     int32_t        cur_key;  /**< what the CURRENT row shows, as one number */
+    uint32_t       node_wins; /**< the node channel packets plotted to,
+                                   servo_node_drive_wins() */
+    uint16_t       node_period_ms; /**< the node stream's period the
+                                   plot's points are at, ms; 0 none */
+    uint8_t        feed_node; /**< the node port the power plot's samples
+                                   are of, 0 the local meter's */
     uint32_t       cur_rev;  /**< a count of the CURRENT row's changes */
     uint32_t       drawn_cur[2];  /**< cur_rev as each buffer drew it */
 

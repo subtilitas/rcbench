@@ -263,8 +263,9 @@ channel stream and its writes ([The channel stream](#the-channel-stream)).
 SRV_TUN carries link frames to the IOmcu ([The page tunnel](#the-page-tunnel)),
 SRV_THR a throttle ([A central's throttle](#a-centrals-throttle)), SRV_SUB a
 page subscription ([Page subscriptions](#page-subscriptions)), SRV_STALL the
-stall stop's rule ([The stall stop](#the-stall-stop)), and SRV_ACCEPT
-asks for the ACCEPT card ([The ARM card](#the-arm-card)).
+stall stop's rule ([The stall stop](#the-stall-stop)), which the panel
+sends for SERVO NODE's TEST, and SRV_ACCEPT asks for the ACCEPT card
+([The ARM card](#the-arm-card)).
 
 | Write | Bytes | Node does |
 | --- | --- | --- |
@@ -643,13 +644,13 @@ that the panel sends no write and takes no frame.
 | SRV_STOP | each new stop of the panel (`arming_stop_count()`) and each error it acts on | the first write to go; it waits only for a write in flight, and goes again when that write fails |
 | SRV_ARM, value `LINK_ARM_ALL` (0x0001) for ARM NODE, a run's roles otherwise | the bench's one state took the ARM ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)): ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card | after STOP, SAFE and the KEEPALIVE due |
 | SRV_ACCEPT (0x23, 1 byte) | the bench's one state asks the node's accept card; dropped by a stop and by SAFE | as SRV_ARM |
-| SRV_SAFE | SAFE NODE's press, any contact; every switch of the bench to SAFE that takes the node | after a STOP owed, before the KEEPALIVE |
+| SRV_SAFE | SAFE NODE's press, any contact; SERVO's DISARM during a run on a node port; every switch of the bench to SAFE that takes the node | after a STOP owed, before the KEEPALIVE; drops the ARM, ACCEPT, ON and CMD owed |
 | SRV_POWER OFF, SRV_SOURCE OFF | a tap of the SERVO NODE screens: the rail, a port, a channel's source | after SAFE, before the KEEPALIVE; owed again when the write times out, not when the node refuses it |
 | SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) while SERVO NODE is on top, else 2 (10), and on each change of the rate; one that times out goes again, one the node refuses does not | after ARM |
 | SRV_PWREP | once a link, the first time SERVO NODE is on top; the rail packet then comes every 100ms until the link ends | after WINREP |
 | SRV_KAT in place of SRV_KA | from the WINREP the node took on | every 50ms, as SRV_KA |
 | SRV_TUN in place of SRV_KAT | a page tunnel job waits ([The panel's page tunnel](#the-panels-page-tunnel)) | in the KEEPALIVE's slot, with its flags and clock |
-| SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | the SERVO NODE screens: an ON after their 2s hold, a CMD at most every 50ms and never older than 150ms | after WINREP, in this order, each once; a stop of the panel drops those owed |
+| SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | the SERVO NODE screens; SERVO's PORT row asks SOURCE BENCH, and LIVE, SWEEP and RUDDER send SRV_CMD while their run on a node port is ARMED ([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)): an ON after its 2s hold, a CMD on a change of its value, at most every 50ms, none 150ms old or older | after WINREP, in this order, each once; a stop of the panel drops those owed |
 | SRV_SAFE, SRV_POWER OFF of the rail and of each port wanted or on | a frame whose TRIPPED changes from 0 on this link (a rail trip) | as SAFE and the OFFs above; the ONs owed are dropped |
 | LANG | once a link after INFO, and on each change of the panel's language | last |
 
@@ -768,6 +769,83 @@ end only with such a hold as well, so after any stop the node's heartbeat
 edges again only after a hold on the node; SAFE NODE then leaves it
 linked, beating and SAFE. The panel does not send SRV_ACCEPT yet. ARM ASK is SAFE: a node lost while its
 card waits is no error of the panel.
+
+### Programmers on the node's ports
+
+The KST and HITEC programmers run their sessions on `NODE S1` to `NODE S9`
+when SERVO's target is a node port. The node's IOmcu runs the session on
+its programming port whose PIN is that port's GPIO (board 4: S1 to S9 =
+GPIO 20, 16, 18, 24, 22, 26, 28, 30, 32), as the snapshot's PROG page
+reads it. The panel never writes a PIN for a session: a PIN is kept in
+the IOmcu's flash, and it is set on the node's OUTPUTS. A second KST
+link module and a second HITEC link module run on `rio`
+(`shared/ui/rio_prog.c`, `firmware/panel/main/panel_rio_prog.c`); the
+local programmers on the control task are not touched. The screens' own
+models hand their commands to the control task, which hands
+them on to `rio` while the target is a node port or a session holds one.
+
+| Rule | Value |
+| --- | --- |
+| CONNECT (KST ENTER or REBOOT, HITEC OPEN) | taken with the tunnel up, a snapshot younger than 2500ms, board 4, a programming port on the port's pin that is no DShot throttle, no STOP latched, the panel's bench SAFE, the node's frame SAFE (not ARMED, arming or ARM ASK), and no other session on a node port; else BUSY and nothing sent, with the reason on the band |
+| the voltage | a session at another voltage than the rail's set point switches the node's other ports off and keeps them off until it ends (board 4's rule). With another port on, the screen asks first: `KST AT 5.00V SWITCHES S1, S2, S4 OFF`, CANCEL or `HOLD 2s: CONNECT`. With the set point not read (no SRV_PW frame yet) it asks whenever another port is on. After the session the set point and the ports stay as it left them |
+| exchanges | at most 2 KST exchanges and one HITEC pass every 10ms pass of `rio`, each a tunnel job |
+| the tunnel held | while a session holds a node port or an operation is on its way, once a snapshot completed on the link: no snapshot pass, and each exchange is in session mode |
+| a tunnel job that times out, goes unanswered, ends with the link or stays BUSY in a session | an error of the panel: STOP latched, both IOmcus SAFE, every output off |
+| the tunnel lost while a session holds a node port | an error of the panel, once a loss, unless the panel's STOP is latched already; an operation on its way ends NO ANSWER |
+| every new stop of the panel | both link modules abort: a command not sent is dropped, an ABORT follows once the tunnel runs again; the node's all-off writes switch the session's supply off |
+| a KST outcome that is a fault | an error of the panel, as on a local port |
+| no node target and no session | no traffic to the node's KST and HITEC pages |
+
+A KST WRITE through the tunnel is the panel's 6 staged windows, the
+command and 2 VIEW writes, 4 registers a frame, with status reads every
+50ms between; the servo's bytes go between the node's IOmcu and the servo.
+`test_rio_prog` and `test_rio_prog_hitec` run both programmers through
+the tunnel model against the IOmcu's KST and HITEC pages: ENTER, READ ALL,
+WRITE, LEAVE, OPEN and CLOSE, each gate, a NACK, the tunnel's failures in
+a session and idle, a stop, the link's loss and the 32-bit clock's wrap.
+
+Not measured: the time of a KST write and of a Hitec session through
+the tunnel.
+
+### ESC programming on the node's ports
+
+MOTOR & ESC > PROGRAM's ESC wire and YGE pages program an ESC
+(electronic speed controller) on `NODE S1` to `NODE S9`. Their PORT row
+lists the local targets first, then each node port the node has a target
+on. A second ESC wire link module and a second YGE link module run on
+`rio` (`shared/ui/rio_esc.c`, in the same service as the KST and HITEC
+ones). The node's IOmcu runs the session as the local one does
+([LinkEsc](LinkEsc.md), [LinkYge](LinkYge.md)).
+
+| Page | Target of `NODE S<k>` on the node's IOmcu |
+| --- | --- |
+| ESC wire | the OUTPUTS slot (low or high page) whose PIN is S<k>'s GPIO and that renders a throttle channel; else the programming port on that pin with a DShot function (`LINK_EW_TARGET_PORT`) |
+| YGE | the programming port whose PIN is S<k>'s GPIO |
+
+| Rule | Value |
+| --- | --- |
+| CONNECT (OPEN) | taken with the tunnel up, no other session on a node port (KST, HITEC, or the other ESC page), a snapshot younger than 2500ms, board 4, a target on the pin, no BEC on the port, no STOP latched, the panel's bench SAFE and the node's frame SAFE, judged in that order; else BUSY and nothing sent, with `NODE S3:` and the reason on the page |
+| a node ARMED for a run that drives the port's throttle | refused as the node not SAFE |
+| SWITCHED supply | VOLTAGE 0.80V to 8.40V (the rail's set point range) and no current limit of the panel; the SUPPLY screen's limits apply to local ports only. Board 4 feeds the ESC from the rail through the port's switch; a voltage other than the rail's set point switches every other port off. With another port on, CONNECT is refused with `ESC AT 7.40V SWITCHES S1, S9 OFF. SWITCH THEM OFF FIRST, OR USE BY HAND`; with the set point not read it is refused whenever another port is on. BY HAND, or the set point's own voltage, is taken |
+| exchanges | at most 2 of each module every 10ms pass of `rio`, each a tunnel job; a status read of ESC_WIRE (21 registers) is 6 jobs |
+| the tunnel held | while a session holds a node port or a request is on its way, once a snapshot completed on the link |
+| a tunnel job that times out (1000ms), goes unanswered, ends with the link or stays BUSY in a session | an error of the panel: STOP latched, both IOmcus SAFE, every output off; the page's STOP follows through the tunnel and parks the line with the supply off |
+| the tunnel lost while a session holds a node port | an error of the panel, once a loss, unless its STOP is latched already; the node's PANEL LOST stop cuts the line and the supply on the node |
+| every new stop of the panel | the page's STOP operation (`esc_link_stop_follow()`, `yge_link_stop_follow()`) |
+| a rising FAULT, `TORN`, `LOST`, a pin not given back | reported as on a local port, and an error of the panel; a pin not given back raises `ESC wire: NODE S3 did not take its pin back` |
+| a command the full queue to `rio` loses (4 deep) | answered BUSY to the screen's model, which ends its wait |
+| no node port named and no session | no traffic to the node's ESC_WIRE and YGE_PROG pages |
+
+`test_rio_esc` and `test_rio_esc_yge` run both pages through the tunnel
+model against the IOmcu's ESC_WIRE and YGE_PROG pages on the simulated
+ESCs: OPEN, ENTER, READ, WRITE of a block, LEAVE and CLOSE, each gate,
+the tunnel's failures in a session and idle, a stop, the link's loss,
+`TORN`, a pin not given back and the 32-bit clock's wrap.
+`test_esc_wire_node` and `test_yge_panel_node` hold the PORT rows and the
+refusals.
+
+Not measured: the time of a read and a write of an ESC through the
+tunnel.
 
 ### The bench's one state
 

@@ -4,7 +4,8 @@
  *        srvn_screen.c (state, touches, the screen's table), srvn_draw.c
  *        (the frame, the footer and the source list), srvn_tabs.c
  *        (CHANNELS, PASS, POWER and the channel view), srvn_graph_tab.c
- *        (GRAPH and the traces) and srvn_log_tab.c (LOG).
+ *        (GRAPH and the traces), srvn_log_tab.c (LOG) and srvn_bus_tab.c
+ *        with srvn_bus_draw.c (BUS).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,15 +17,17 @@
 
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
+#include "srvn_bus.h"
 #include "srvn_model.h"
 #include "srvn_screen.h"
+#include "srvn_test.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
 
 /** @brief The frame. @{ */
 #define SN_TAB_X   12   /**< the first tab's left edge, px */
 #define SN_TAB_Y   4    /**< the tabs' top, px */
-#define SN_TAB_W   144  /**< a tab's width, px: the full row's */
+#define SN_TAB_W   140  /**< a tab's width, px: 7 fill the row */
 #define SN_TAB_H   40   /**< their height, px */
 #define SN_TAB_GAP 4    /**< between two tabs, px */
 #define SN_STRIP_Y 48   /**< the rail strip's top, px */
@@ -87,6 +90,28 @@
 #define SN_LIST_W  500  /**< its width, px */
 #define SN_LIST_HEAD 44 /**< its title's line, px */
 #define SN_LIST_RP 60   /**< its rows' pitch, px */
+/** @} */
+
+/** @brief TEST. @{ */
+#define SN_T_W     492  /**< the run's card's width, px */
+#define SN_T_RX    508  /**< the channels' card's left edge, px */
+#define SN_T_TAG_X 196  /**< a choice's tag's left edge, px */
+#define SN_T_TAG_Y 146  /**< the first tag's top, px */
+#define SN_T_TAG_P 54   /**< the tags' pitch, px */
+#define SN_T_ROW_Y 146  /**< the first channel row's top, px */
+#define SN_T_ROW_P 32   /**< the rows' pitch, px */
+#define SN_T_ROW_H 30   /**< a row's height, px */
+#define SN_T_LIST_RP 30 /**< the CHANNELS list's rows' pitch, px */
+/** @} */
+
+/** @brief BUS. @{ */
+#define SN_B_ROW_Y  120 /**< the first row's top, px */
+#define SN_B_FOOT_X 208 /**< the foot row's first button's left edge, px */
+#define SN_B_PROG_W 120 /**< a programmer's button's width, px */
+#define SN_B_ASK_X  162 /**< the question's card's left edge, px */
+#define SN_B_ASK_Y  116 /**< its top, px */
+#define SN_B_ASK_W  700 /**< its width, px */
+#define SN_B_ASK_H  312 /**< its height, px */
 /** @} */
 
 /** @brief The requests the screen keeps until the panel takes them. */
@@ -224,6 +249,219 @@ gfx_rect_t sn_gl_rect(srvn_part_t p, int k);
  * @return buf.
  */
 const char *sn_log_state(char *buf, size_t n, gfx_color_t *ink);
+
+/**
+ * @brief A request into the screen's queue, as a control's: STALL with
+ *        its threshold @p b; the others as the screen's own (b unused).
+ * @param kind srvn_req_kind_t.  @param on Its on.  @param a Its a.
+ * @param b Its b.
+ */
+void sn_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b);
+
+/**
+ * @brief TEST's parts (srvn_test_tab.c): on the glass now.
+ * @param p The part.  @return true when it is.
+ */
+bool sn_test_shown(srvn_part_t p);
+
+/**
+ * @brief How many of a TEST part there are now.
+ * @param p The part.  @return Its count.
+ */
+int sn_test_count(srvn_part_t p);
+
+/**
+ * @brief Where a TEST part is (srvn_test_draw.c).
+ * @param p The part.  @param k Its index.
+ * @return Its box; an empty one for another part.
+ */
+gfx_rect_t sn_test_rect(srvn_part_t p, int k);
+
+/**
+ * @brief Whether a TEST part acts on the press now: STOP TEST, HV SERVO's
+ *        OFF.  @param p The part.  @param k Its index.  @return true then.
+ */
+bool sn_test_is_off(srvn_part_t p, int k);
+
+/**
+ * @brief Whether a TEST part is a 2s hold now.
+ * @param p The part.  @param k Its index.  @return true then.
+ */
+bool sn_test_is_hold(srvn_part_t p, int k);
+
+/**
+ * @brief Whether a TEST part takes its press now.
+ * @param p The part.  @param k Its index.
+ * @return SRVN_WHY_OK, else SRVN_WHY_NO_STATE (sn_test_refused() names it).
+ */
+srvn_why_t sn_test_why(srvn_part_t p, int k);
+
+/**
+ * @brief A refused TEST part's reason, in the band.
+ * @param p The part.  @param k Its index.
+ */
+void sn_test_refused(srvn_part_t p, int k);
+
+/**
+ * @brief A hold's hint for a TEST part released before 2s.
+ * @param p The part.  @return The text's id.
+ */
+int sn_test_hint(srvn_part_t p);
+
+/** @brief A TEST part's OFF on its press.  @param p The part.  @param k Its index. */
+void sn_test_off(srvn_part_t p, int k);
+
+/** @brief A TEST part's hold fired.  @param p The part.  @param k Its index. */
+void sn_test_hold(srvn_part_t p, int k);
+
+/** @brief A TEST part's tap.  @param p The part.  @param k Its index. */
+void sn_test_tap(srvn_part_t p, int k);
+
+/**
+ * @brief The view to TEST's run, every view.
+ * @param v The view.  @param now_ms The clock.
+ */
+void sn_test_view(const srv_view_t *v, uint32_t now_ms);
+
+/** @brief TEST at the start: no run, no figures, the choices' defaults. */
+void sn_test_reset(void);
+
+/** @brief SERVO NODE left: a TEST run ends. */
+void sn_test_leave(void);
+
+/**
+ * @brief The home tag on TEST: its list closes, then a channel's steps.
+ * @return true when a level closed.
+ */
+bool sn_test_back(void);
+
+/** @brief TEST's list covers the body.  @return true while it is open. */
+bool sn_test_covered(void);
+
+/** @brief TEST.  @param c The canvas. */
+void sn_draw_test(gfx_canvas_t *c);
+
+/**
+ * @brief TEST's state for the drawing.
+ * @param chans Receives the channels a run takes now.
+ * @param move Receives MOVE.  @param sag_mv Receives SAG LIMIT, mV.
+ * @param hv Receives HV SERVO.  @param list Receives the open list: 0
+ *        none, 1 CHANNELS, 2 MOVE, 3 SAG LIMIT.
+ * @param steps_of Receives the channel whose steps show, -1 none.
+ * @return The run.
+ */
+const snt_t *sn_test_state(uint16_t *chans, uint8_t *move, uint16_t *sag_mv,
+                           bool *hv, uint8_t *list, int *steps_of);
+
+/**
+ * @brief The channels of TEST's table: the last run's while it runs or
+ *        after its end, the choice before a run.
+ * @return Bit k channel k.
+ */
+uint16_t sn_test_rows(void);
+
+/**
+ * @brief SAG LIMIT's value @p k, mV.
+ * @param k The list's row.  @return It; 0 is OFF and past the list.
+ */
+uint16_t sn_test_sag(int k);
+
+/**
+ * @brief Whether START would be refused now.
+ * @return true then.
+ */
+bool sn_test_start_refused(void);
+
+/**
+ * @brief BUS's inputs for its rows and READ ALL 9 (srvn_bus_tab.c).
+ * @param in Receives them.  @param v The node's view.
+ */
+void sn_bus_in(snb_in_t *in, const srv_view_t *v);
+
+/** @brief READ ALL 9.  @return It; never NULL. */
+const snb_t *sn_bus_run(void);
+
+/** @brief BUS's selected row, 0 to 8.  @return It. */
+int sn_bus_sel(void);
+
+/** @brief BUS's question covers the body.  @return true while open. */
+bool sn_bus_asking(void);
+
+/**
+ * @brief The question's line: `READ ALL 9 AT 5.00V SWITCHES S1,S2 OFF`.
+ * @param buf Receives it.  @param n Its size.  @return buf.
+ */
+const char *sn_bus_ask_line(char *buf, size_t n);
+
+/**
+ * @brief Where a BUS part is (srvn_bus_draw.c).
+ * @param p The part.  @param k Its index.
+ * @return Its box; an empty one for another part.
+ */
+gfx_rect_t sn_bus_rect(srvn_part_t p, int k);
+
+/** @brief BUS.  @param c The canvas. */
+void sn_draw_bus(gfx_canvas_t *c);
+
+/**
+ * @brief The parts past CHANNELS' (TEST's and BUS's), each handed to its
+ *        tab's own: sn_test_*() for TEST's, srvn_bus_tab.c's for BUS's.
+ */
+
+/** @brief Whether a part is on the glass now.  @param p The part.  @return true then. */
+bool sn_ext_shown(srvn_part_t p);
+
+/** @brief How many of a part there are.  @param p The part.  @return Its count. */
+int sn_ext_count(srvn_part_t p);
+
+/** @brief Where a part is.  @param p The part.  @param k Its index.  @return Its box. */
+gfx_rect_t sn_ext_rect(srvn_part_t p, int k);
+
+/** @brief Whether a part acts on the press now.  @param p The part.  @param k Its index.  @return true then. */
+bool sn_ext_is_off(srvn_part_t p, int k);
+
+/** @brief Whether a part is a 2s hold now.  @param p The part.  @param k Its index.  @return true then. */
+bool sn_ext_is_hold(srvn_part_t p, int k);
+
+/** @brief Whether a part takes its press.  @param p The part.  @param k Its index.  @return SRVN_WHY_OK, else SRVN_WHY_NO_STATE. */
+srvn_why_t sn_ext_why(srvn_part_t p, int k);
+
+/** @brief A refused part's reason in the band.  @param p The part.  @param k Its index. */
+void sn_ext_refused(srvn_part_t p, int k);
+
+/** @brief A hold's hint for a release before 2s.  @param p The part.  @return The text's id. */
+int sn_ext_hint(srvn_part_t p);
+
+/** @brief A part's OFF on its press.  @param p The part.  @param k Its index. */
+void sn_ext_off(srvn_part_t p, int k);
+
+/** @brief A part's hold fired.  @param p The part.  @param k Its index. */
+void sn_ext_hold(srvn_part_t p, int k);
+
+/** @brief A part's tap.  @param p The part.  @param k Its index. */
+void sn_ext_tap(srvn_part_t p, int k);
+
+/** @brief The view to TEST and BUS, every view.  @param v The view.  @param now_ms The clock. */
+void sn_ext_view(const srv_view_t *v, uint32_t now_ms);
+
+/**
+ * @brief An OFF of the frame or POWER taken on its press: RAIL OFF, ALL
+ *        PORTS OFF or a port's OFF ends READ ALL 9 as LEAVE does.
+ * @param p The part.
+ */
+void sn_ext_user_off(srvn_part_t p);
+
+/** @brief TEST and BUS at the start. */
+void sn_ext_reset(void);
+
+/** @brief SERVO NODE left: a TEST run and READ ALL 9 end. */
+void sn_ext_leave(void);
+
+/** @brief The home tag: BUS's question, then TEST's levels close.  @return true when a level closed. */
+bool sn_ext_back(void);
+
+/** @brief Whether a list or the question covers the body.  @return true then. */
+bool sn_ext_covered(void);
 
 /**
  * @brief A text left in a box, vertically centered.

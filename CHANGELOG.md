@@ -8,6 +8,117 @@ history is in git.
 
 ### Added
 
+- SERVO NODE's BUS tab shows what each of the node's 9 wires carries
+  (SERVO PWM with its rate and range or the input it passes, a throttle,
+  a programming port, the programmer whose session holds it), the
+  session's state and the port's power. Its foot row opens KST, HITEC,
+  ESC WIRE or YGE on the selected port. `HOLD 2s: READ ALL 9` reads the
+  servo on each port through the KST and HITEC D sessions, one port on at
+  a time: it skips a port with a BEC, an unknown BEC state, a throttle, no
+  switch or no programming port and says so; with a node port on it asks
+  first (`READ ALL 9 AT 5.00V SWITCHES S3 OFF`). Each CONNECT reads the
+  Programming voltage (6.00V at most) and current again; KST and HITEC D
+  take the same values. LEAVE acts on the press and ends it, as do RAIL
+  OFF, ALL PORTS OFF and a port's OFF on any tab; TEST's START is refused
+  while it runs. A STOP, an error, the link's end, a port not off in
+  1000ms, a step over 30s and a second node port on beside the one read
+  end it with all 9 node ports off. The tab row holds 7 tabs of 140px.
+- `docs/Nodes-angle.md` and `docs/Nodes-angle-de.md`: section "The calibration plates" with the sizes, STEP and STL links and renders of `lcd185_cal_plate` and `c6lcd147_cal_plate`; `docs/Nodes-round.md` and `docs/Nodes-c6147.md` link the plates' files, and `docs/Nodes-round-de.md` and `docs/Nodes-c6147-de.md` describe them as the English pages do.
+
+- `hardware/mechanical/models/casing/rpn_case_back.step`, `.stl`,
+  `rpn_case_frame.step`, `.stl` and `rpn_case_bezel.step`, `.stl` with
+  their renders: a printed case of 3 parts for the rpn power meter, its
+  shield board and the ES3C28P display, 60.4 x 122.4 x 35.6mm in white
+  translucent PLA. 8 wire openings of 8.6mm for AWG 6 (American wire
+  gauge) wires in the long walls, split on their axis between back and
+  frame; USB-C opening and a slot for RESET and BOOT at +y; 4 screws
+  M3 x 8 from the front into the standoffs, the standoffs' studs into
+  threaded inserts in the back. The shield board is a placeholder of
+  50.0 x 86.0 x 1.6mm (estimate); no part is printed
+  ([Mechanical parts](hardware/mechanical/README.md)).
+- `hardware/mechanical/models/parts/rpn_led_strip.step` and its render:
+  2 pieces of WS2812B strip, 14 LEDs each at 160 LEDs per metre, in the
+  2 tunnels of `rpn_case_back`, LEDs facing outwards.
+- SERVO NODE's TEST tab runs the automatic test on up to 9 servos of the
+  servo node at once: SOURCE BENCH, ARM of the SURFACE role only (board
+  4) through the node's card, the
+  stall rule (SRV_STALL), the rail and the run's ports, then per step
+  SETTLE, idle current, moves one by one and all together, and an
+  optional brown-out walk. The steps and limits are SERVO TEST's; the tab
+  adds CHANNELS, MOVE, SAG LIMIT (0.50V default, 0 off) and HV SERVO.
+  Verdict per channel PASS, FAIL or NOT MEASURABLE; the run fails on a
+  channel or on a sag at the limit. A stall, the rail not at its step in
+  3000ms, or a second late window (150ms gap at 20 windows a second)
+  within 10s ends the run as an error. Every end switches the stall rule,
+  the ports and the rail off and the node SAFE, then restores the
+  channels' sources. With User logs ON the run writes `NTESTnnn.CSV` and
+  `NTESTnnn.TXT`; no RSRV log runs beside it.
+- SERVO's LIVE, SWEEP and RUDDER drive a servo node port (NODE S1 to S9,
+  board 4). ARM goes through the bench's one state and the node's card;
+  the run sends the node's BENCH commands (SRV_CMD) on a change of value
+  and the same value again every 100ms,
+  at most every 50ms, never 150ms old, and none before the node's ARMED
+  or after a DISARM, STOP, error, link end, 300ms old channel stream or
+  the node leaving ARMED. ARM is refused, with the port named, without
+  the channel stream, the node IOmcu's OUTPUTS read, a SERVO PWM slot on
+  the port, SOURCE BENCH, the node's rail or the port's switch on. The
+  READY card shows NODE RAIL and the port's OUT pulse; a tap on PORT asks
+  SOURCE BENCH. CURRENT and the plot read the port's current and voltage
+  from the node, dashes at 300ms. A sweep faster than 1.00Hz on a node
+  port is refused. ARM switches neither the node's rail nor its ports on.
+  The run arms the node for surfaces only (`LINK_ARM_SURFACE`, board 4):
+  a channel bound as a motor or as PASS-through throttle is not armed by
+  a servo run. ARM NODE still arms every role.
+- MOTOR & ESC > PROGRAM's ESC wire and YGE pages program an ESC on the
+  servo node's ports `NODE S1` to `NODE S9`: the PORT row lists them after
+  the local targets, and the session runs on the node's IOmcu through the
+  page tunnel on the `rio` task (`shared/ui/rio_esc.c`). ESC wire takes
+  the node's OUTPUTS slot that renders a throttle on the port's GPIO, else
+  its DShot programming port on that pin; YGE takes the node's
+  programming port on that pin. CONNECT sends nothing and names the
+  reason (`NODE S3: THE SERVO NODE IS NOT SAFE`) without a tunnel, an
+  IOmcu read within 2500ms, board 4 or a target on the pin, with a BEC on
+  the port, a STOP, the bench ARMED, the node not SAFE, or another
+  programmer on a node port. A SWITCHED supply at a voltage other than the
+  rail's set point is refused while another node port is on. A tunnel job
+  that times out or goes unanswered in a session, and the tunnel lost
+  while a session holds a node port, are errors; every stop is the page's
+  STOP operation. One session on the node at a time across KST, HITEC, ESC
+  wire and YGE. Each pass publishes the hold before its first tunnel
+  exchange, so an ARM judged during that exchange is refused. On a node
+  port untyped VOLTAGE and CURRENT LIMIT keep their values inside the node
+  rail's range and do not follow the SUPPLY screen's set point.
+- The KST and HITEC programmers run on the servo node's ports `NODE S1` to
+  `NODE S9`: with SERVO's target on a node port the session runs on the
+  node's programming port whose PIN is that port's GPIO, through the page
+  tunnel, on the `rio` task (`shared/ui/rio_prog.c`,
+  `firmware/panel/main/panel_rio_prog.c`). CONNECT is refused, with
+  `NODE S3:` and the reason on the band, without a tunnel, an IOmcu read
+  within 2500ms, board 4, a programming port on the pin, or with a DShot
+  port, a STOP, the bench ARMED, the node not SAFE, the other programmer
+  on a node port or a BEC on the port. A session at another voltage than
+  the rail's set point asks first while another node port is on:
+  `KST AT 5.00V SWITCHES S1, S2, S4 OFF`, CANCEL or `HOLD 2s: CONNECT`. A
+  tunnel job that times out or goes unanswered in a session, and the
+  tunnel lost while a session holds a node port, are errors: STOP, both
+  IOmcus SAFE, every output off. Every stop aborts both node sessions.
+  The READY card's PORT row reads `NODE S3`, its supply row NODE RAIL,
+  whose tap switches the port off. HITEC on a node port takes the D
+  series only: the classic entry's second `+` comes 250 to 267ms after
+  the first, inside the time a listen through the tunnel takes to start.
+- OUTPUTS with two boards: while the servo node is ON, linked and its
+  IOmcu answers through the page tunnel, every view of OUTPUTS shows a
+  board switch, `BENCH IOMCU` and `SERVO NODE`, each with its bound pins
+  (`3 OF 9 PINS`). SERVO NODE shows the node's outputs S1 to S9 as a 3 x 3
+  grid with each output's GPIO, its port's power tag and what holds it,
+  and binds every protocol on a board 4 node through the tunnel's staged
+  pages and commit. A tap is refused with its reason while the node is
+  ARMED or its card waits, while a programmer session holds the tunnel and
+  while a write is on its way; a write that ends NO LINK or REFUSED shows
+  the binding last read or last written whole, and a refusal's cause
+  (`REFUSED: NO PIO OR PWM SLICE FREE`). A board 3 node's outputs are grey
+  with `BOARD 4 NODES ONLY: THIS NODE IS BOARD 3`. A tunnel failure during
+  the write is an error: STOP latched, every output off.
 - `hardware/mechanical/README.md`: the bench enclosure's display section:
   the window is centered on the display board's screw holes and the glass
   sits about 0.5mm off center; cut off the board's switch, put the
@@ -339,6 +450,7 @@ history is in git.
   stays inside the case: 70mm to P3, 130mm to H8
   (`parts/gm861s_lead.step`). docs/Building.md and the comment in
   `board_pins.h` say so.
+- CI: the job `Frame cost of every screen` may run 40min. It took 15min to 20min on 2026-12-13 and was cancelled at a 20min limit.
 - The bench's one state across the local IOmcu and the servo node reads
   the node's rail packet: the set point and board 4's STATE while the
   packet is younger than 500ms. A run that switches the node's rail or a
@@ -362,6 +474,9 @@ history is in git.
   behind the wing root's leading edge instead of 155.9. New render
   `renders/parts/extra_2m_wires.png`; the others redrawn where the wires
   show.
+- The servo node's controller sends no SRV_CMD that is 150ms old or
+  older, as the node takes one younger than 150ms only; SRV_SAFE drops a
+  CMD owed.
 - The balance nodes (analogue and ADXL345) take a USB-C charge wire: the
   ESP32-C6-Zero's USB VBUS, on the USB side of its B5819WS diode, to the
   CD42's VIN, so a USB-C cable on the board charges the cell. CD42 OUT stays

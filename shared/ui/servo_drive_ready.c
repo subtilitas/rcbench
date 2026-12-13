@@ -93,6 +93,7 @@
 #include "servo_angle_pick.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
+#include "servo_node_ready.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_plot.h"
@@ -305,7 +306,8 @@ servo_seq_need_t drive_seq_need(void)
 
 bool drive_switches(void)
 {
-    if (!drive_shown()) {
+    /* A node target: ARM switches no local supply and no node power. */
+    if (!drive_shown() || servo_node_target() != 0u) {
         return false;
     }
     const servo_seq_need_t n = drive_seq_need();
@@ -326,6 +328,9 @@ bool drive_switches(void)
  */
 static void port_row(rdy_row_t *r)
 {
+    if (node_ready_port_row(r)) {
+        return;
+    }
     r->label = TR(SVH_PORT);
     r->fix = true;
     /* The line's whole text where it warns: its tag shows (PINS NOT READ),
@@ -360,6 +365,9 @@ static void port_row(rdy_row_t *r)
  */
 static void supply_row(rdy_row_t *r)
 {
+    if (node_ready_supply_row(r)) {
+        return;
+    }
     switch (feed_now()) {
     case FEED_P5:
         r->label = "PROG 5V";
@@ -454,8 +462,9 @@ static void arm_row(rdy_row_t *r)
     }
     r->st = (uint8_t)RDY_SEQ;
     snprintf(r->value, sizeof(r->value), "%s",
-             (s.gate.arm_asked || svs_seq_busy()) ? TR(RDY_ARMING)
-                                                  : TR(RDY_ARM_HOLD));
+             !(s.gate.arm_asked || svs_seq_busy()) ? TR(RDY_ARM_HOLD)
+             : servo_node_target() != 0u ? TR(BAND_CONFIRM_NODE)
+                                         : TR(RDY_ARMING));
 }
 
 /**
@@ -672,7 +681,10 @@ void drive_ready_tap(int i)
     }
     switch (kind_of(i)) {
     case DRR_PORT:
-        port_list_open();
+        /* A node port whose SOURCE is not BENCH: the tap asks BENCH. */
+        if (!node_ready_port_tap()) {
+            port_list_open();
+        }
         return;
     case DRR_ANGLE:
         angle_pick_open();

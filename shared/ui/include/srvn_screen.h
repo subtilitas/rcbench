@@ -8,13 +8,10 @@
  *
  * | Part | Box | Content |
  * | --- | --- | --- |
- * | tabs | y 4-44 | CHANNELS, PASS, POWER, GRAPH, LOG, 144px each from x 12 |
+ * | tabs | y 4-44 | CHANNELS, PASS, POWER, GRAPH, LOG, TEST, BUS, 140px each from x 12 |
  * | rail strip | y 50-92 | the RAIL button; the rail's state, set point, VIN, total current, ports on, the stream's rate and gaps |
  * | body | y 96-436 | the tab |
  * | footer | y 444-492 | the tab's name and the node's live outputs; ARM or DISARM; nothing right |
- *
- * The tabs TEST and BUS of the screen set are not on this build: the tab
- * row holds only tabs that work, at the 144px of the full row.
  *
  * GRAPH (srvn_graph.h): a tile a channel, 3 x 3, each one trace of the
  * last 10s or 60s of its current, pulse (in white, out in cyan) or port
@@ -26,6 +23,22 @@
  * LOG (srv_log.h): the servo node's RSRVnnn.CSV: its file, folder, what
  * started it, time, rows and gaps, the last 8 rows of one channel, START
  * LOG and STOP LOG, and GRAPH, which opens the last log in LOGS.
+ *
+ * TEST (srvn_test.h): the automatic test on up to 9 servos in one run.
+ * Left: the run's state, CHANNELS, MOVE, SAG LIMIT and HV SERVO, the steps
+ * and limits SERVO > TEST sets, and HOLD 2s: ARM + START, which becomes
+ * STOP TEST (on the press) while the run goes; GRAPH and REPORT open the
+ * last run's NTESTnnn files.  Right: a row a run channel with its verdict
+ * and figures; a tap on a row lists that channel's figures per step.
+ * HV SERVO's ON is a 2s hold (7.40V and 8.40V steps); its OFF a tap.
+ *
+ * BUS (srvn_bus.h): a row a port: what its wire carries (SERVO PWM with
+ * its rate and range or the receiver input it passes, a throttle, a
+ * programming port, the programmer whose session holds it), the session's
+ * state or READ ALL 9's finding, the port's power.  The foot row opens
+ * KST, HITEC, ESC WIRE or YGE on the selected port; HOLD 2s: READ ALL 9
+ * reads the servo on each port, one port on at a time, and becomes LEAVE
+ * (on the press) while it runs.
  *
  * Every control that switches the node's power on is a 2s hold: RAIL ON,
  * a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail
@@ -45,6 +58,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "gfx.h"
@@ -65,6 +79,8 @@ typedef enum {
     SRVN_TAB_POWER,        /**< the rail and the 9 port switches */
     SRVN_TAB_GRAPH,        /**< the 9 traces */
     SRVN_TAB_LOG,          /**< RSRVnnn.CSV */
+    SRVN_TAB_TEST,         /**< up to 9 servos in one run */
+    SRVN_TAB_BUS,          /**< each wire, the programmers, READ ALL 9 */
     SRVN_TABS
 } srvn_tab_t;
 
@@ -101,8 +117,25 @@ typedef enum {
     SRVN_P_LOG_GRAPH,    /**< LOG: GRAPH, the last log in LOGS */
     SRVN_P_LOG_PREV,     /**< LOG: the rows' channel before */
     SRVN_P_LOG_NEXT,     /**< LOG: the rows' channel after */
+    SRVN_P_T_CHANS,      /**< TEST: the CHANNELS tag, opens its list */
+    SRVN_P_T_MOVE,       /**< TEST: the MOVE tag, opens its list */
+    SRVN_P_T_SAG,        /**< TEST: the SAG LIMIT tag, opens its list */
+    SRVN_P_T_HV,         /**< TEST: HV SERVO: a 2s hold to ON, a tap to OFF */
+    SRVN_P_T_RUN,        /**< TEST: HOLD 2s: ARM + START, or STOP TEST */
+    SRVN_P_T_GRAPH,      /**< TEST: the last run's CSV in LOGS */
+    SRVN_P_T_REPORT,     /**< TEST: the last run's report */
+    SRVN_P_T_ROW,        /**< k: TEST: a run channel's row, its steps */
+    SRVN_P_T_LIST,       /**< k: TEST: a row of the open list */
+    SRVN_P_B_ROW,        /**< k: BUS: a port's row, selects it */
+    SRVN_P_B_PROG,       /**< k: BUS: KST, HITEC, ESC WIRE, YGE on it */
+    SRVN_P_B_READ,       /**< BUS: HOLD 2s: READ ALL 9, or LEAVE */
+    SRVN_P_B_CANCEL,     /**< BUS: the question's CANCEL */
+    SRVN_P_B_GO,         /**< BUS: the question's HOLD 2s: READ ALL 9 */
     SRVN_P_COUNT
 } srvn_part_t;
+
+/** @brief The first of TEST's parts. */
+#define SRVN_P_T_FIRST SRVN_P_T_CHANS
 
 /** @brief The source list's rows: OFF, PASS-THROUGH, BENCH, ALL 9 to
  *         PASS-THROUGH. */
@@ -132,6 +165,13 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms);
  * @return It; never NULL.
  */
 const srv_view_t *srvn_screen_view(void);
+
+/**
+ * @brief Another screen's OFF of node port S @p k (the KST and HITEC READY
+ *        card's supply row): queued as the screen's own port OFF.
+ * @param k 1 to 9; any other value does nothing.
+ */
+void srvn_screen_port_off(unsigned k);
 
 /**
  * @brief The next request for the controller.  The OFFs
@@ -228,6 +268,81 @@ bool srvn_screen_shared(void);
  *        read.  @return It.
  */
 uint16_t srvn_screen_mv(void);
+
+/**
+ * @brief TEST's commands for the node's BENCH channels, the newest; taken
+ *        once.  None while no run drives.
+ * @param out Receives RCNODE_SRV_CH commands.
+ * @return false with none owed.
+ */
+bool srvn_screen_take_cmd(uint16_t *out);
+
+/**
+ * @brief TEST's next line for the card (srvn_test.h's snt_peek()).
+ * @param text Receives the line.
+ * @return SNT_OUT_*.
+ */
+uint8_t srvn_screen_test_peek(const char **text);
+
+/** @brief TEST's line srvn_screen_test_peek() handed out is taken. */
+void srvn_screen_test_pop(void);
+
+/**
+ * @brief The logger's answer to TEST's OPEN: where the run's files went.
+ * @param dir   Their folder.  @param name The CSV's name, "" none.
+ * @param mount The mount they were written on.
+ */
+void srvn_screen_test_files(const char *dir, const char *name, unsigned mount);
+
+/**
+ * @brief Whether the logger still holds a test's OPEN or END: TEST takes
+ *        no START until it has answered.
+ * @param busy It does.
+ */
+void srvn_screen_test_logger_busy(bool busy);
+
+/**
+ * @brief Whether a TEST run goes or its files still have lines.
+ * @return true then.
+ */
+bool srvn_screen_test_busy(void);
+
+/**
+ * @brief Frame task: whether a TEST run is past PREP (snt_watched()): the
+ *        node may be ARMED with its rail and ports on, so the render
+ *        watchdog watches it.
+ * @return true while it is.
+ */
+bool srvn_screen_test_watched(void);
+
+/**
+ * @brief Frame task: the TEST START holds taken since power-up.  The panel
+ *        stamps the touch stream when the count moves, as it stamps a
+ *        local ARM, and checks the run's ARM against it.
+ * @return The count.
+ */
+uint32_t srvn_screen_test_starts(void);
+
+/**
+ * @brief Frame task: the panel refused the run's ARM: a touch was lost
+ *        since START (arm_watch_take_ok()).  A run waiting at ARM ends with
+ *        SNT_END_TOUCH, SAFE asked; nothing else changes.
+ */
+void srvn_screen_test_arm_refused(void);
+
+/**
+ * @brief TEST's ends that are errors, counted: the panel acts on each new
+ *        count as on an error (srvn_test.h).
+ * @return The count.
+ */
+uint32_t srvn_screen_test_errors(void);
+
+/**
+ * @brief The alert band's line for TEST's last error.
+ * @param buf Receives it.  @param n Its size.
+ * @return buf.
+ */
+const char *srvn_screen_test_alert(char *buf, size_t n);
 
 #ifdef __cplusplus
 }

@@ -84,6 +84,8 @@ SOURCES = [
     "test/host/render_iomcu.c",
     # SERVO NODE: the node's view handed in, a tab or a level tapped.
     "test/host/render_srvn.c",
+    "test/host/render_srvn_test.c",
+    "test/host/render_srvn_bus.c",
     # ABOUT: the IOmcu's version named, the column scrolled.
     "test/host/render_about.c",
     # The label printer: SETUP > WIRELESS > PRINTER handed a view, SEARCH.
@@ -852,6 +854,17 @@ SCREENS = {
     "snode-graph-volt": ("snode-graph-volt.png", "servo-node", "dark"),
     "snode-log": ("snode-log.png", "servo-node", "dark"),
     "snode-log-ended": ("snode-log-ended.png", "servo-node", "dark"),
+    # TEST (render_srvn_test.c): ready, the CHANNELS list, a run, its
+    # result, one channel's steps.
+    "snode-test": ("snode-test.png", "servo-node", "dark"),
+    "snode-test-list": ("snode-test-list.png", "servo-node", "dark"),
+    "snode-test-run": ("snode-test-run.png", "servo-node", "dark"),
+    "snode-test-done": ("snode-test-done.png", "servo-node", "dark"),
+    "snode-test-steps": ("snode-test-steps.png", "servo-node", "dark"),
+    # BUS (render_srvn_bus.c): the rows with S3 selected, the question
+    # before READ ALL 9 switches a port off.
+    "snode-bus": ("snode-bus.png", "servo-node", "dark"),
+    "snode-bus-ask": ("snode-bus-ask.png", "servo-node", "dark"),
     "servo-hub-node": ("servo-hub-node.png", "servo", "dark"),
     "setup-about": ("setup-about.png", "about", "dark"),
     "setup-about-licences": ("setup-about-licences.png", "about", "dark"),
@@ -925,6 +938,15 @@ SCREENS = {
     # slice 2, PROG PORT 1 on its soldered pin.
     "outputs-rbmod": ("outputs-rbmod.png", "outputs", "dark"),
     "outputs-rbmod-port": ("outputs-rbmod-port.png", "outputs", "dark"),
+    # With a servo node on board 4 linked (render_outputs.c): the board
+    # switch at the IN USE column's foot and in the grid's left column; the
+    # node's grid with S4 written; a refusal for want of a PIO block; a
+    # board 3 node.
+    "outputs-node-board": ("outputs-node-board.png", "outputs", "dark"),
+    "outputs-node-grid": ("outputs-node-grid.png", "outputs", "dark"),
+    "outputs-node": ("outputs-node.png", "outputs", "dark"),
+    "outputs-node-refused": ("outputs-node-refused.png", "outputs", "dark"),
+    "outputs-node-b3": ("outputs-node-b3.png", "outputs", "dark"),
     # The question card: GPIO 7 of DSHOT600 tapped under SERVO PWM over the
     # board; GPIO 28, SERVO PWM's last pin, tapped under DSHOT600 BIDIR;
     # GPIO 16 of the sensor bus tapped, no card and the reason; a held cell
@@ -1677,7 +1699,7 @@ FIT_ONLY.update({f"outputs-cat-{i}": (None, "outputs", "dark")
 # text editor's question or its see-through keyboard over the screen: the
 # list, the bubble, the band, the box or the keys cover the labels under it
 # by design, so a fill drawn over a string is not a finding there.
-OVERLAY_VIEWS = {"snode-source",
+OVERLAY_VIEWS = {"snode-source", "snode-test-list",
                  "outputs-protocol", "outputs-port-dshot", "outputs-take",
                  "outputs-take-last", "outputs-grid-take",
                  "outputs-rbmod-take",

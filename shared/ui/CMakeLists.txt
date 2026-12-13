@@ -34,6 +34,9 @@ set(SRCS
     ui_pinlist.c
     port_ref.c
     servo_node_target.c
+    servo_node_drive.c
+    servo_node_link.c
+    servo_node_ready.c
     ui_board.c
     ui_router.c
     ui_router_alert.c
@@ -179,6 +182,9 @@ set(SRCS
     settings_panes.c
     sensors_rows.c
     outputs_screen.c
+    outputs_grid_draw.c
+    outputs_node.c
+    outputs_node_draw.c
     outputs_view.c
     outputs_port.c
     outputs_port_entry.c
@@ -234,6 +240,11 @@ set(SRCS
     srv_win.c
     srv_tun.c
     rio.c
+    rio_bind.c
+    rio_prog.c
+    prog_node.c
+    rio_esc.c
+    esc_wire_node.c
     srvn_req.c
     srvn_model.c
     srvn_screen.c
@@ -242,6 +253,13 @@ set(SRCS
     srvn_graph.c
     srvn_graph_tab.c
     srvn_log_tab.c
+    srvn_test.c
+    srvn_test_report.c
+    srvn_test_tab.c
+    srvn_test_draw.c
+    srvn_bus.c
+    srvn_bus_tab.c
+    srvn_bus_draw.c
     srv_log.c
     nb_core.c
     node_balance.c

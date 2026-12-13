@@ -80,7 +80,7 @@ static void draw_tabs(gfx_canvas_t *c)
 {
     static const ui_text_id_t k_ids[SRVN_TABS] = {
         TX_SVN_TAB_CHANNELS, TX_SVN_TAB_PASS, TX_SVN_TAB_POWER,
-        TX_SVN_TAB_GRAPH, TX_SVN_TAB_LOG,
+        TX_SVN_TAB_GRAPH, TX_SVN_TAB_LOG, TX_SVN_TAB_TEST, TX_SNB_TAB,
     };
     ui_tabs_t t;
     ui_tabs_init_text(&t, k_ids, (int)SRVN_TABS,
@@ -204,6 +204,8 @@ static void draw_footer(gfx_canvas_t *c)
                  : sn.tab == SRVN_TAB_POWER ? TR(SVN_TAB_POWER)
                  : sn.tab == SRVN_TAB_GRAPH ? TR(SVN_TAB_GRAPH)
                  : sn.tab == SRVN_TAB_LOG   ? TR(SVN_TAB_LOG)
+                 : sn.tab == SRVN_TAB_TEST  ? TR(SVN_TAB_TEST)
+                 : sn.tab == SRVN_TAB_BUS   ? TR(SNB_TAB)
                                             : TR(SVN_TAB_CHANNELS));
     }
     gfx_color_t ink = UI_TEXT_DIM;

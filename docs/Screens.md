@@ -3229,13 +3229,15 @@ colour, and a tap names the reason in the alert band:
 `NODE S3: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD 3`. A
 board 3 node keeps the SERVO NODE screen and SETUP > WIRELESS.
 
-A node target stays the target whatever the node does. The PORT button
-and the footer read `NODE S3` in the warning colour, and ARM is refused
-with the reason in the alert band and on the READY card; with the node
-linked on board 4 the reason is
-`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`. No SERVO
-function screen drives a node port in this build. A node target never
-falls back to the local outputs. A panel without node ports reads a
+A node target stays the target whatever the node does. While ARM is
+refused on it, the PORT button and the footer read `NODE S3` in the
+warning colour, and the reason shows in the alert band and on the READY
+card. With the node linked on board 4, LIVE, SWEEP and RUDDER drive the
+port once it takes commands
+([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)); TEST, LIMIT RUN
+and RUDDER AUTO refuse with
+`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`. A node
+target never falls back to the local outputs. A panel without node ports reads a
 stored NODE S1 to NODE S9 as OUTPUTS.
 
 Port names. A local port reads `GPIO 4` or `PROG PORT 1`. A node port
@@ -4371,9 +4373,12 @@ folder and User log folder under [Setup](#setup) > SD CARD:
 | `USER/LOGS` | `LIMITnnn.CSV` | one LIMIT RUN, a row a judged position ([format](Servo.md#installed-mechanical-limit)); its report is `LIMITnnn.TXT`, alone for a run that judged no position or one of firmware 0.23.17 and older |
 | `USER/LOGS` | `RUDDRnnn.CSV` | one AUTO end points run on RUDDER, a row a measure, 13 columns, `info` the last (9 from firmware 0.23.17 and older); its report is `RUDDRnnn.TXT` |
 | `USER/LOGS` | `RSRVnnn.CSV` | one manual log of SERVO NODE's LOG, START LOG to STOP LOG |
+| `USER/LOGS` | `NTESTnnn.CSV` | one run of SERVO NODE's TEST, a row a window, 8 columns and 4 a channel ([format](Servo.md#test)); its report is `NTESTnnn.TXT` |
 
-`RSRVnnn.CSV` has no `info` column; firmware 0.24.0 and older do not read
-it (57 columns, they take 32 or fewer). Each of the six other kinds ends in
+`RSRVnnn.CSV` and `NTESTnnn.CSV` have no `info` column; firmware 0.24.0
+and older do not read an `RSRVnnn.CSV` (57 columns, they take 32 or fewer).
+LOGS has no preset for `NTESTnnn.CSV`: it opens with the import view's
+choice. Each of the six other kinds ends in
 a text column `info`: the run's own
 description on the first data row, empty on every other row. It holds
 `key=value` pairs joined by `&`, in the order of the table:
@@ -9667,6 +9672,101 @@ on the IOmcu's link (board 2).
   `WATCHED BY INA3221 PROG 5V`, while no channel watches the port itself
   ([Carrier: The current monitor](Carrier.md#the-current-monitor)). CH3
   reads all four ports together.
+
+### Two boards: the servo node
+
+While the servo node is ON in SETUP > WIRELESS > SERVO NODE, its link is
+up and its IOmcu answers, OUTPUTS draws a board switch: `BENCH IOMCU` for
+the panel's own IOmcu and `SERVO NODE` for the node's, each with the pins
+bound on it (`4 OF 26 PINS`, `3 OF 9 PINS`), the bench first. The IOmcu
+answers while a snapshot of it through the page tunnel
+([Nodes-servo: The panel's page tunnel](Nodes-servo.md#the-panels-page-tunnel))
+completed within the last 2500ms with IDENTITY naming board 3 or 4.
+Without that, the switch is not drawn and OUTPUTS shows the bench's IOmcu
+alone. A write to the node holds the tunnel and no snapshot pass runs
+meanwhile, so the last snapshot counts until the write's result comes, at
+most 69000ms. A node that stops answering during a visit takes the switch
+with it, and the screen returns to the bench's view.
+
+![The switch in the grid view's left column](img/outputs-node-grid.png)
+
+In the grid view the switch stands in the left column, 300 x 60px, 8px
+above LAST WRITE, its two segments 146px wide. In the board view it stands
+at the foot of the IN USE column, 168px wide, its segments 52px high one
+over the other; the IN USE list, LAST WRITE and UNBIND ALL PINS end 8px
+above it. The grid view's PROG PORT entry fills its left column, so there
+the switch is drawn with a protocol or OFF selected. A tap on a segment
+picks its board and writes nothing.
+
+![The switch at the foot of the IN USE column](img/outputs-node-board.png)
+
+SERVO NODE shows the node's binding:
+
+![The node's grid: S4 written as SERVO PWM](img/outputs-node.png)
+
+- The left column is the grid view's: PROTOCOL and its list without PROG
+  PORT entries, the count, the reason, the switch and LAST WRITE.
+- S1 to S9 stand in 3 rows of 3 cells, 225 x 156px each, 8px apart, from
+  x 324. A cell holds the tick box, the output's name in 20 x 36, its
+  GPIO, its port's power tag as on SERVO NODE's CHANNELS (`ON`, `PWR OFF`,
+  `NO SWITCH`, `BEC`, `CRIT 4.0A`, or `--` without a frame from the node
+  within 500ms) and what holds it: another protocol's name, or
+  `PROG PORT n` in red for an output a programming port of the node holds
+  with a function other than NONE.
+- The binding model holds 8 slots: 8 of the 9 outputs take a pin at once
+  (`3 OF 8 PINS`).
+- A tap on a cell writes the node's binding at once: the staged pages and
+  their commit through the page tunnel, 33 exchanges to an IOmcu of
+  protocol 4.41 or later, about 1 to 3.3s at 30 to 100ms an exchange
+  (computed, not measured). No SERVO write leads them: the tunnel refuses
+  SERVO, and the node IOmcu's frame rate register stays at its start
+  value 0. LAST WRITE reads `WRITING` until the result comes.
+- The bench's IOmcu is never written from the node's grid, and the
+  bench's views never write the node.
+- The binding shown is read from the snapshot. After a write, only a
+  snapshot pass that started after the write ended is taken.
+
+A tap writes nothing, and the line under the protocol says why, while:
+
+| Condition | Line |
+| --- | --- |
+| the node is ARMED, or its ARM card waits | `SERVO NODE ARMED: SWITCH IT TO SAFE TO BIND` |
+| a programmer session holds the node's tunnel | `A PROGRAMMER SESSION HOLDS THE SERVO NODE` |
+| a write is on its way | `WAIT: THE LAST WRITE IS ON ITS WAY` |
+| another protocol holds the output | `S3 IS DSHOT300'S: PICK DSHOT300 TO UNTICK IT` |
+| the panel's `rio` task took no write | `NOT SENT: THE PANEL TOOK NO WRITE` |
+| the pages read describe no binding | `NO VALID ASSIGNMENT IN THE PAGES` |
+| the pages are not read | `ASSIGNMENT NOT READ. EDITING LOCKED.` |
+
+A write that ends NO LINK or REFUSED puts back the binding last read or
+last written whole: nothing is assumed bound, and an earlier write the
+IOmcu took stays. A refusal with a cause names it under
+the protocol, as on the bench:
+
+![DSHOT600 on S5 refused: no PIO block free](img/outputs-node-refused.png)
+
+A tunnel exchange of the write that ends unanswered, after 1000ms, with the
+link's end or BUSY is an error of the panel: its STOP latches, both IOmcus
+go SAFE and every output goes off
+([Nodes-servo: The panel's page tunnel](Nodes-servo.md#the-panels-page-tunnel)).
+A write without a result after 69000ms reads NO LINK: 34 exchanges (the
+33 of the write and the read of the cause) at their longest, 1000ms for a
+KEEPALIVE slot and 1000ms for the answer each, and 1000ms for the result
+to reach the screen. A write answered at any pace within those bounds is
+never cut by it.
+
+Only a node on board 4 (the rsn9 carrier) takes a binding here. A board 3
+node shows its outputs grey and the line
+`BOARD 4 NODES ONLY: THIS NODE IS BOARD 3`:
+
+![A board 3 node](img/outputs-node-b3.png)
+
+Current limitations:
+
+- A node binding the model cannot describe is shown read-only: UNBIND ALL
+  PINS is not offered for the node.
+- The screen guide has no pages for the node's grid.
+- The write time through the tunnel is not measured.
 
 ### The overview: OFF
 

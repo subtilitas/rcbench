@@ -176,6 +176,14 @@ Board-Header). KALIBRIEREN zeichnet immer aufrecht, also gelten diese
 Namen in jeder AUSRICHTUNG. Die Konsole zeigt bei `ang cal face 3`
 `right edge up (+Y down)`, bei `ang cal face 2` `left edge up (+Y up)`.
 
+Die Kalibrierplatte `c6lcd147_cal_plate`
+([STEP](../hardware/mechanical/models/casing/c6lcd147_cal_plate.step),
+[STL](../hardware/mechanical/models/casing/c6lcd147_cal_plate.stl),
+[Die Kalibrierplatten](Nodes-angle-de.md#die-kalibrierplatten)) hält
+Modul, Gehäuse und Klammer in den 6 Lagen in der Reihenfolge dieses
+Boards, RECHTE KANTE OBEN vor LINKE KANTE OBEN, jede Mulde mit Nummer und
+Name ihres Schritts graviert.
+
 Das Stillhalten eines Schritts ist das des 1.85
 ([KALIBRIEREN](Nodes-round-de.md#kalibrieren)): Die Mittel seiner
 40ms-Blöcke liegen auf jeder Achse höchstens 8mg auseinander, eine Lücke

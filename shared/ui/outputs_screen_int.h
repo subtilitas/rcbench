@@ -201,6 +201,21 @@ void outputs_unbind_draw(gfx_canvas_t *c);
 const char *outputs_result_text(void);
 
 /**
+ * @brief The word for a write's result @p r: WRITTEN, NO LINK, REFUSED,
+ *        NOT WRITTEN.
+ * @param r the result
+ * @return the text in the language in force
+ */
+const char *outputs_result_word(outputs_result_t r);
+
+/**
+ * @brief The colour of outputs_result_word(@p r).
+ * @param r the result
+ * @return the colour
+ */
+gfx_color_t outputs_result_ink(outputs_result_t r);
+
+/**
  * @brief The colour of that word.
  * @return the colour
  */
@@ -211,6 +226,18 @@ gfx_color_t outputs_result_color(void);
  * @return the result outputs_screen_set_result() gave
  */
 outputs_result_t outputs_screen_result(void);
+
+/**
+ * @brief The reason line for a write that ended @p r with cause @p why
+ *        (a link_bind_why_t): only a REFUSED with a cause this build has a
+ *        text for has one.
+ * @param r   the result
+ * @param why the cause
+ * @param buf takes the line, or an empty string
+ * @param cap bytes at @p buf
+ * @return true when there is a line
+ */
+bool outputs_why_line(outputs_result_t r, uint8_t why, char *buf, size_t cap);
 
 /**
  * @brief The reason line for a write the IOmcu refused with a cause

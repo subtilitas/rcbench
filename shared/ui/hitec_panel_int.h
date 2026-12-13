@@ -117,7 +117,7 @@ enum { FL_SAVE = -2, FL_NEXT = -3 };
 #define HP_FS_POSITION (-1)
 /** @brief The hold pages. */
 enum { W_LEAVE = 0, W_RELEASE, W_SOFT, W_REPAIR, W_RESTORE, W_LOAD,
-       W_FACTORY, W_BACKUP, W_LOAD_MORE, W_MOVE };
+       W_FACTORY, W_BACKUP, W_LOAD_MORE, W_MOVE, W_NODE };
 /** @brief What the keypad edits. */
 enum { KP_NONE = 0, KP_VOLTAGE, KP_CURRENT, KP_VALUE };
 
@@ -171,6 +171,14 @@ typedef struct {
  * @return true when CONNECT switches a supply on
  */
 bool hpn_switches_supply(void);
+
+/**
+ * @brief Why CONNECT is refused on the target's servo node port:
+ *        prog_node_why(), else for the classic series
+ *        prog_node_classic_why().
+ * @return The line; NULL on a local target or with none.
+ */
+const char *hpn_node_why(void);
 
 /** @brief The state, in hitec_panel.c; the files read it as hp. */
 extern hpn_state_t hitec_panel_h;
@@ -392,6 +400,14 @@ void hpn_page_restore(void);
  * @param s     the line
  */
 void hpn_page_add(unsigned level, const char *s);
+
+/**
+ * @brief On a servo node port, the page that asks before a CONNECT at the
+ *        session's voltage switches the node's other ports off
+ *        (prog_node_ask()); its hold connects.
+ * @return true when the page opened: CONNECT waits for its hold
+ */
+bool hpn_page_node(void);
 
 /**
  * @brief Fit the open page above its buttons: the lines of the changed

@@ -269,17 +269,45 @@ rcbench_suite(srv_node_win)
 rcbench_suite(srv_tun)
 rcbench_suite(srv_node_tun)
 rcbench_suite(rio)
+# The servo programmers on the node's ports: KST and HITEC through the
+# tunnel (rio_prog_rig.h).
+rcbench_suite(rio_prog)
+rcbench_suite(rio_prog_hitec)
+# The KST and HITEC screens on a node port: names, reasons, the ask.
+rcbench_suite(prog_node)
+rcbench_suite(kst_panel_node)
+rcbench_suite(hitec_panel_node)
+# The ESC programmers on the node's ports: ESC wire and YGE through the
+# tunnel (rio_esc_rig.h), and their screens' node ports.
+rcbench_suite(rio_esc)
+rcbench_suite(rio_esc_yge)
+rcbench_suite(esc_wire_node)
+rcbench_suite(yge_panel_node)
 rcbench_suite(link_port_batch)
+# OUTPUTS with two boards: the node's binding written through the remote
+# IOmcu context, and the board switch and the node's grid.
+rcbench_suite(rio_bind)
+rcbench_suite(outputs_node)
 rcbench_suite(srv_node_pw)
 # SERVO NODE: its model, its screen and its layout (srvn_*.c).
 rcbench_suite(srvn_model)
 rcbench_suite(srvn_screen)
 # Its drawing, every tab and state, on the node render_srvn.c poses.
 rcbench_suite(srvn_draw)
-target_sources(test_srvn_draw PRIVATE render_srvn.c)
+target_sources(test_srvn_draw PRIVATE render_srvn.c render_srvn_test.c render_srvn_bus.c)
 rcbench_suite(srvn_graph)
 rcbench_suite(srv_log)
 rcbench_suite(srvn_glog)
+# TEST: up to 9 servos in one run, against a model of the node.
+rcbench_suite(srvn_test)
+# TEST's tab through the router, on the same model of the node.
+rcbench_suite(srvn_test_tab)
+# TEST's engine at the edges the review found, on the same model.
+rcbench_suite(srvn_test_ends)
+# BUS: the rows and READ ALL 9 against a model of the programmers.
+rcbench_suite(srvn_bus)
+# BUS's tab through the router, on the TEST model of the node.
+rcbench_suite(srvn_bus_tab)
 rcbench_suite(wireless_srv)
 # One bench state across the local IOmcu and the servo node: the pair,
 # and the node controller as the pair sees it.
@@ -463,7 +491,8 @@ target_compile_options(render_sbk_views PRIVATE ${STRICT})
 set(BOARD_DRAWING
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/iomcu/src/board_drawing_rp2350_can.c")
 foreach(suite board_drawing outputs_view picker_screen picker_screen_hold picker_screen_table picker_tags pin_take
-              picker_layout picker_cat port_screens help_outputs dial_nav_hold)
+              picker_layout picker_cat port_screens help_outputs dial_nav_hold
+              outputs_node)
     target_sources(test_${suite} PRIVATE "${BOARD_DRAWING}")
 endforeach()
 # The rpbb plant simulator: one converter and its output filter around
@@ -703,7 +732,8 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
         servo_family_pick hitec_series_row
         kst_panel_frame hitec_panel_frame prog5v_servo servo_supply prog5v_input servo_hub
         servo_angle_pick servo_settings_rows servo_profile_live servo_lists_rows
-        servo_live_zero graph_key servo_node_source servo_angle_pick_node)
+        servo_live_zero graph_key servo_node_source servo_angle_pick_node
+        prog_node)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 endforeach()
@@ -729,20 +759,22 @@ target_include_directories(test_port_screens PRIVATE
 # test_outputs_view holds the board view's layout through the same header,
 # test_help_outputs the guide's marks, test_dial_nav_hold CLEAR ALL's key,
 # test_pin_take the ports' PWM pins and the guide's pages.
-foreach(suite outputs_view help_outputs dial_nav_hold pin_take)
+# test_outputs_node the switch's place in the board view.
+foreach(suite outputs_view outputs_node help_outputs dial_nav_hold pin_take)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 endforeach()
 # The session's suites read its state through its private seam, esc_wire_int.h.
 foreach(suite esc_wire_panel esc_wire_rows esc_wire_write esc_wire_stages esc_wire_screens
-        esc_wire_walk esc_wire_press)
+        esc_wire_walk esc_wire_press esc_wire_node)
     target_include_directories(test_${suite} PRIVATE
                                ${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui)
 endforeach()
 
 # The screens' suites of programming for YGE ESCs read its state through its
 # private seam, yge_panel_int.h.
-foreach(suite yge_panel yge_panel_write yge_panel_stages yge_panel_screens)
+foreach(suite yge_panel yge_panel_write yge_panel_stages yge_panel_screens
+        yge_panel_node)
     target_include_directories(test_${suite} PRIVATE
                                ${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui)
 endforeach()
@@ -1199,3 +1231,11 @@ set_tests_properties(la_sr_check PROPERTIES FIXTURES_REQUIRED la_sr_archives)
 # and the servo node's ports in SERVO's PORT list (servo_node_target.h).
 rcbench_suite(port_ref)
 rcbench_suite(servo_node_target)
+# LIVE, SWEEP and RUDDER on a servo node port: the session on the node's
+# controller (servo_node_link.h) and the port's checks, readings and READY
+# rows (servo_node_drive.h).
+rcbench_suite(servo_node_link)
+rcbench_suite(servo_node_run)
+rcbench_suite(servo_node_drive)
+target_include_directories(test_servo_node_drive PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")

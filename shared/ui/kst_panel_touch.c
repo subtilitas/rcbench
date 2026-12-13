@@ -16,6 +16,7 @@
 
 #include "kst_port.h"
 #include "link_pages.h"
+#include "prog_node.h"
 #include "supply_screen.h"
 
 /* Last: k names the state, which no header included after it may meet. */
@@ -85,12 +86,17 @@ bool kst_panel_pressed(void)
 void kpn_supply_sync(void)
 {
     const uint32_t leaves = kst_prog_leaves(&k.prog);
+    /* A session on a servo node port runs from the node's rail: the
+     * panel's SUPPLY screen is not its supply. */
+    const bool node = prog_node_k() != 0u;
 
     if (leaves != k.leaves_seen) {
         k.leaves_seen = leaves;
-        supply_screen_kst_leave_done();
+        if (!node) {
+            supply_screen_kst_leave_done();
+        }
     }
-    supply_screen_set_port_held(kst_prog_holds_port(&k.prog));
+    supply_screen_set_port_held(!node && kst_prog_holds_port(&k.prog));
 }
 
 /**

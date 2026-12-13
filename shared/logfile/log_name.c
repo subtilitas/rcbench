@@ -36,6 +36,7 @@ static const char *const k_prefix[LOG_PREFIX_COUNT] = {
     [LOG_PREFIX_SUPPL] = "SUPPL",
     [LOG_PREFIX_RUDDR] = "RUDDR",
     [LOG_PREFIX_RSRV]  = "RSRV",
+    [LOG_PREFIX_NTEST] = "NTEST",
     [LOG_PREFIX_BENCH] = "BENCH",
     [LOG_PREFIX_ESC]   = "ESC",
 };
@@ -44,8 +45,8 @@ static const char *const k_prefix[LOG_PREFIX_COUNT] = {
  * most 8 characters before the dot. */
 _Static_assert(5 + RUN_DIGITS + SUFFIX_LEN == LOG_RUN_NAME_MAX - 1,
                "SUPPL999.CSV and ATEST999.CSV fill the buffer");
-_Static_assert(LOG_PREFIX_WRITTEN == 7 && LOG_NAME_FORMS == 14,
-               "seven prefixes written, fourteen names probed");
+_Static_assert(LOG_PREFIX_WRITTEN == 8 && LOG_NAME_FORMS == 16,
+               "eight prefixes written, sixteen names probed");
 _Static_assert(5 + RUN_DIGITS <= 8, "an 8.3 base name");
 
 /**

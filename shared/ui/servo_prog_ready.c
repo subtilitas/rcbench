@@ -46,8 +46,10 @@
 #include "hitec_wire.h"
 #include "kst_panel.h"
 #include "prog5v_box.h"
+#include "prog_node.h"
 #include "prog_registry.h"
 #include "settings.h"
+#include "srvn_screen.h"
 #include "supply_screen.h"
 #include "ui_footer.h"
 #include "ui_text.h"
@@ -157,6 +159,46 @@ static void supply_row(const prog_session_t *ps, rdy_row_t *r)
     }
 }
 
+/**
+ * @brief The PORT row on a servo node port: `NODE S3`, red with why CONNECT
+ *        is refused there, a red dot while the session holds it.
+ * @param ps the session
+ * @param r  the row, its label set
+ */
+static void node_port_row(const prog_session_t *ps, rdy_row_t *r)
+{
+    (void)prog_node_name(r->value, sizeof(r->value));
+    const char *why = prog_node_why();
+    if (why != NULL) {
+        r->st = (uint8_t)RDY_BAD;
+        ready_set_why(r, why);
+    } else {
+        r->st = (uint8_t)(ps->held ? RDY_LIVE : RDY_OK);
+    }
+}
+
+/**
+ * @brief The supply row on a servo node port: the node's rail through the
+ *        port's switch, which CONNECT switches on at the session's voltage;
+ *        the SERVO NODE screen switches it off.
+ * @param ps the session
+ * @param r  the row
+ */
+static void node_supply_row(const prog_session_t *ps, rdy_row_t *r)
+{
+    r->label = TR(PNP_RAIL);
+    if (prog_node_port_on()) {
+        r->st = (uint8_t)RDY_LIVE;
+        snprintf(r->value, sizeof(r->value), "%s", ui_on_off(1));
+        return;
+    }
+    r->st = (uint8_t)RDY_SEQ;
+    snprintf(s_pr.why, sizeof(s_pr.why), TR(PNP_RAIL_V),
+             (unsigned)(ps->mv / 1000u), (unsigned)(ps->mv % 1000u / 10u));
+    r->why = s_pr.why;
+    snprintf(r->value, sizeof(r->value), "%s", TR(PRR_AT_CONNECT));
+}
+
 /** @brief HITEC's rows in the card's order: SERIES under PORT. */
 static const uint8_t k_hitec_rows[] = { PRR_PORT, PRR_SERIES, PRR_SUPPLY,
                                         PRR_SERVO };
@@ -222,7 +264,9 @@ bool prog_ready_row(int i, rdy_row_t *r)
     case PRR_PORT:
         r->label = TR(SVH_PORT);
         r->fix = true;
-        if (s.drive_target == 0u) {
+        if (prog_node_k() != 0u) {
+            node_port_row(&ps, r);
+        } else if (s.drive_target == 0u) {
             r->st = (uint8_t)RDY_BAD;
             ready_set_why(r, TR(KP_NEED_TARGET_2));      /* NO PROG PORT */
         } else {
@@ -234,6 +278,10 @@ bool prog_ready_row(int i, rdy_row_t *r)
         series_row(&ps, r);
         return true;
     case PRR_SUPPLY:
+        if (prog_node_k() != 0u) {
+            node_supply_row(&ps, r);
+            return true;
+        }
         if (s.drive_target == 0u) {
             r->label = TR(RDY_SUPPLY);
             r->st = (uint8_t)RDY_IDLE;
@@ -288,7 +336,10 @@ void prog_ready_tap(int i)
          * and PROG 5V OFF do; the ports' 5V not while a port holds it. */
         prog_session_t ps;
         session_now(&ps);
-        if (ps.supply != (uint8_t)PROG_SES_5V) {
+        if (prog_node_k() != 0u) {
+            /* The node's port, as the SERVO NODE screen's OFF. */
+            srvn_screen_port_off(prog_node_k());
+        } else if (ps.supply != (uint8_t)PROG_SES_5V) {
             supply_screen_ask_off();
         } else if (prog5v_box_live()) {
             prog5v_box_ask_off(PROG5V_BY_SERVO);
