@@ -1,0 +1,253 @@
+/*
+ * MOTOR & ESC > PROGRAM's ESC wire page on a servo node port
+ * (shared/ui/esc_wire_node.c and its hooks in esc_wire_panel.c and
+ * esc_wire_edit.c): the node port's name in English and German, every
+ * reason CONNECT is refused, the refusal of a SWITCHED supply that would
+ * switch the node's other ports off, the PORT row's node entries after the
+ * local targets, and a CONNECT that sends nothing while a reason holds and
+ * an OPEN of the node port when none does.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "esc_wire_int.h"
+#include "esc_wire_rig.h"
+
+#include "esc_wire_node.h"
+#include "port_ref.h"
+#include "rio_esc.h"
+#include "srvn_screen.h"
+
+/** @brief The node's view as the frame task hands it on. */
+static srv_view_t g_v;
+
+/** @brief A fresh frame from a board 4 node with ports @p on on, its rail
+ *         set to @p set_mv (0 not read). */
+static void view(uint16_t on, uint16_t set_mv)
+{
+    memset(&g_v, 0, sizeof(g_v));
+    g_v.fresh = true;
+    g_v.f.board = 4u;
+    g_v.f.port_on = on;
+    g_v.pw_fresh = set_mv != 0u;
+    g_v.pw.set_mv = set_mv;
+    srvn_screen_set_view(&g_v, 0u);
+}
+
+/** @brief The node half's judgment: ESC wire's @p why with node ports
+ *         @p pins, YGE's the same. */
+static void judge(uint8_t why, bool held, uint16_t pins)
+{
+    const esc_wire_node_judge_t j = { why, held, pins };
+    esc_wire_node_set(&j, &j, 4u);
+}
+
+/** @brief Nothing picked, nothing judged. */
+static void node_clear(void)
+{
+    esc_wire_node_pick(false, 0u);
+    esc_wire_node_pick(true, 0u);
+    judge(RIO_ESC_NO_NODE, false, 0u);
+    view(0u, 0u);
+}
+
+TEST_CASE(the_node_port_is_named_and_picked)
+{
+    char name[16] = "";
+
+    node_clear();
+    ui_text_set_language(UI_LANG_EN);
+    CHECK_STR_EQ(esc_wire_node_name(3u, name, sizeof(name)), "NODE S3");
+    ui_text_set_language(UI_LANG_DE);
+    CHECK_STR_EQ(esc_wire_node_name(3u, name, sizeof(name)), "MODUL S3");
+    ui_text_set_language(UI_LANG_EN);
+    CHECK_STR_EQ(esc_wire_node_name(0u, name, sizeof(name)), "");
+    CHECK_STR_EQ(esc_wire_node_name(10u, name, sizeof(name)), "");
+    CHECK(esc_wire_node_name(3u, NULL, 4u) == NULL);
+    CHECK(esc_wire_node_name(3u, name, 0u) == name);
+    esc_wire_node_pick(false, 9u);
+    CHECK_EQ(esc_wire_node_k(false), 9u);
+    CHECK_EQ(esc_wire_node_k(true), 0u);
+    esc_wire_node_pick(false, 10u);
+    CHECK_EQ(esc_wire_node_k(false), 0u);
+    judge(RIO_ESC_OK, true, 0x0104u);
+    CHECK_EQ(esc_wire_node_offered(false), 0x0104u);
+    CHECK(esc_wire_node_held(true));
+    esc_wire_node_set(NULL, NULL, 0u);
+    CHECK_EQ(esc_wire_node_offered(true), 0x0104u);
+    bool warn = true;
+    CHECK(!esc_wire_node_target_text(false, name, sizeof(name), &warn));
+    CHECK(!warn);
+}
+
+TEST_CASE(every_reason_names_the_port)
+{
+    static const struct {
+        uint8_t why;
+        ui_text_id_t esc;
+        ui_text_id_t yge;
+    } k_why[] = {
+        { RIO_ESC_NO_TUNNEL, TX_PNP_WHY_TUNNEL, TX_PNP_WHY_TUNNEL },
+        { RIO_ESC_NO_SNAP, TX_PNP_WHY_SNAP, TX_PNP_WHY_SNAP },
+        { RIO_ESC_NO_PIN, TX_EWN_WHY_NO_ESC, TX_PNP_WHY_NO_PORT },
+        { RIO_ESC_BEC, TX_PNP_WHY_BEC, TX_PNP_WHY_BEC },
+        { RIO_ESC_STOPPED, TX_PNP_WHY_STOPPED, TX_PNP_WHY_STOPPED },
+        { RIO_ESC_LOCAL_ARMED, TX_PNP_WHY_ARMED, TX_PNP_WHY_ARMED },
+        { RIO_ESC_NODE_ARMED, TX_PNP_WHY_NODE_ARMED, TX_PNP_WHY_NODE_ARMED },
+        { RIO_ESC_OTHER_HELD, TX_EWN_WHY_OTHER, TX_EWN_WHY_OTHER },
+    };
+    char want[96];
+    char name[16] = "";
+    bool warn = false;
+
+    node_clear();
+    /* A local target: never a node reason. */
+    judge(RIO_ESC_STOPPED, false, 0u);
+    CHECK(esc_wire_node_why(false) == NULL);
+    esc_wire_node_pick(false, 3u);
+    esc_wire_node_pick(true, 3u);
+    for (size_t i = 0u; i < sizeof(k_why) / sizeof(k_why[0]); ++i) {
+        judge(k_why[i].why, false, 0u);
+        snprintf(want, sizeof(want), ui_tr(k_why[i].esc), "NODE S3");
+        CHECK_STR_EQ(esc_wire_node_why(false), want);
+        snprintf(want, sizeof(want), ui_tr(k_why[i].yge), "NODE S3");
+        CHECK_STR_EQ(esc_wire_node_why(true), want);
+        CHECK(esc_wire_node_target_text(false, name, sizeof(name), &warn));
+        CHECK_STR_EQ(name, "NODE S3");
+        CHECK(warn);
+    }
+    judge(RIO_ESC_NOT_BOARD, false, 0u);
+    esc_wire_node_set(NULL, NULL, 3u);
+    snprintf(want, sizeof(want), TR(PREF_NOT_BOARD), "NODE S3", 3u);
+    CHECK_STR_EQ(esc_wire_node_why(false), want);
+    /* Held: never refused; OK and NO_NODE: taken. */
+    judge(RIO_ESC_STOPPED, true, 0u);
+    CHECK(esc_wire_node_why(false) == NULL);
+    CHECK(esc_wire_node_refusal(false, true, 7400u) == NULL);
+    judge(RIO_ESC_OK, false, 0u);
+    CHECK(esc_wire_node_why(false) == NULL);
+    CHECK(esc_wire_node_target_text(false, name, sizeof(name), &warn));
+    CHECK(!warn);
+    CHECK(esc_wire_node_target_text(false, name, sizeof(name), NULL));
+    judge(RIO_ESC_NO_NODE, false, 0u);
+    CHECK(esc_wire_node_why(false) == NULL);
+}
+
+TEST_CASE(a_switched_supply_that_switches_other_ports_off_is_refused)
+{
+    char want[96];
+
+    node_clear();
+    esc_wire_node_pick(false, 3u);
+    esc_wire_node_pick(true, 3u);
+    judge(RIO_ESC_OK, false, 0u);
+    /* No other port on: taken at any voltage. */
+    view((uint16_t)(1u << 2), 6000u);
+    CHECK(esc_wire_node_refusal(false, true, 7400u) == NULL);
+    /* S1 and S9 on, the rail at 6.00V. */
+    view((uint16_t)((1u << 0) | (1u << 2) | (1u << 8)), 6000u);
+    snprintf(want, sizeof(want), TR(EWN_ASK_REFUSED),
+             "ESC AT 7.40V SWITCHES S1, S9 OFF");
+    CHECK_STR_EQ(esc_wire_node_refusal(false, true, 7400u), want);
+    snprintf(want, sizeof(want), TR(EWN_ASK_REFUSED),
+             "YGE AT 7.40V SWITCHES S1, S9 OFF");
+    CHECK_STR_EQ(esc_wire_node_refusal(true, true, 7400u), want);
+    /* At the set point, or BY HAND: taken. */
+    CHECK(esc_wire_node_refusal(false, true, 6000u) == NULL);
+    CHECK(esc_wire_node_refusal(false, false, 7400u) == NULL);
+    /* The set point not read: refused at any voltage. */
+    view((uint16_t)(1u << 0), 0u);
+    CHECK(esc_wire_node_refusal(false, true, 6000u) != NULL);
+    /* A reason of the node half comes first. */
+    judge(RIO_ESC_STOPPED, false, 0u);
+    snprintf(want, sizeof(want), TR(PNP_WHY_STOPPED), "NODE S3");
+    CHECK_STR_EQ(esc_wire_node_refusal(false, true, 7400u), want);
+    /* A local target: nothing here. */
+    esc_wire_node_pick(false, 0u);
+    CHECK(esc_wire_node_refusal(false, true, 7400u) == NULL);
+}
+
+TEST_CASE(the_port_row_lists_node_ports_after_the_local_targets)
+{
+    char text[32];
+
+    session_up(up_am_rig);
+    node_clear();
+    judge(RIO_ESC_OK, false, (uint16_t)((1u << 2) | (1u << 8)));
+    ewp_connect_row(0);
+    CHECK_EQ(ewp_s.ch_what, EWP_CH_TARGET);
+    CHECK_EQ(ewp_s.ch_count, 4);
+    CHECK_STR_EQ(ewp_s.ch_labels[2], "NODE S3");
+    CHECK_STR_EQ(ewp_s.ch_labels[3], "NODE S9");
+    CHECK_EQ(ewp_s.ch_values[2], ESC_WIRE_NODE_CHOICE + 3);
+    /* The node port picked: the PORT row names it, and the session's GPIO
+     * is not one of this bench's. */
+    ewp_choice_done(2);
+    CHECK_EQ(esc_wire_node_k(false), 3u);
+    CHECK(!esc_wire_panel_target_text(text, sizeof(text)));
+    CHECK_STR_EQ(text, "NODE S3");
+    CHECK_EQ(esc_wire_pages.pin(), (uint8_t)PROG_REG_NO_PIN);
+    esc_prog_connect_t c;
+    ewp_connect_values(&c);
+    CHECK_EQ(c.target, (uint16_t)(ESC_PROG_TARGET_NODE | 3u));
+    /* A local target picked again clears it. */
+    ewp_connect_row(0);
+    ewp_choice_done(1);
+    CHECK_EQ(esc_wire_node_k(false), 0u);
+    CHECK_EQ(ewp_s.target_at, 1u);
+    ewp_connect_values(&c);
+    CHECK_EQ(c.target, LINK_EW_TARGET_PORT);
+    node_clear();
+}
+
+/** @brief @p s of a hold of CONNECT, the feed kept as it is. */
+static void hold_hand(float s)
+{
+    const gfx_rect_t r = esc_wire_panel_hold_rect();
+    touch_event_t e = { .type = TOUCH_EVENT_DOWN,
+                        .point = { .id = 1, .x = (int16_t)(r.x + r.w / 2),
+                                   .y = (int16_t)(r.y + r.h / 2), .strength = 40 } };
+
+    CHECK(r.w > 0);
+    esc_wire_pages.event(&e);
+    for (float t = 0.0f; t < s; t += 0.005f) {
+        esc_wire_panel_feed(&g_f);
+        esc_wire_pages.tick(0.005f);
+    }
+    e.type = TOUCH_EVENT_UP;
+    esc_wire_pages.event(&e);
+    esc_wire_pages.tick(0.005f);
+}
+
+TEST_CASE(connect_on_a_refused_node_port_sends_nothing)
+{
+    static esc_prog_cmd_t c;
+    char want[96];
+
+    session_up(up_am_rig);
+    node_clear();
+    judge(RIO_ESC_NODE_ARMED, false, (uint16_t)(1u << 2));
+    esc_wire_node_pick(false, 3u);
+    g_hand = true;
+    hold_hand(2.2f);
+    snprintf(want, sizeof(want), TR(PNP_WHY_NODE_ARMED), "NODE S3");
+    CHECK_STR_EQ(esc_wire_panel_message(), want);
+    CHECK(!esc_wire_panel_next_cmd(&c));
+    /* No reason: CONNECT opens the node port. */
+    judge(RIO_ESC_OK, false, (uint16_t)(1u << 2));
+    hold_hand(2.2f);
+    CHECK(esc_wire_panel_next_cmd(&c));
+    CHECK_EQ(c.kind, ESC_PROG_CMD_OPEN);
+    CHECK_EQ(c.target, (uint16_t)(ESC_PROG_TARGET_NODE | 3u));
+    g_hand = false;
+    node_clear();
+}
+
+int main(void)
+{
+    RUN(the_node_port_is_named_and_picked);
+    RUN(every_reason_names_the_port);
+    RUN(a_switched_supply_that_switches_other_ports_off_is_refused);
+    RUN(the_port_row_lists_node_ports_after_the_local_targets);
+    RUN(connect_on_a_refused_node_port_sends_nothing);
+    return test_summary("esc_wire_node");
+}

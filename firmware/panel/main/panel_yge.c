@@ -25,6 +25,7 @@
 #include "link_host.h"
 #include "link_pages.h"
 #include "panel.h"
+#include "panel_rio_prog.h"
 #include "ui_text.h"
 #include "yge_link.h"
 #include "yge_prog.h"
@@ -101,10 +102,37 @@ static void yge_command(const yge_prog_cmd_t *c)
     s_yge_answer = (uint8_t)a;
 }
 
+/**
+ * @brief Hand a command to the node half (panel_rio_prog.h) when it is the
+ *        node's: an OPEN of a servo node port (YGE_PROG_IS_NODE()), any
+ *        other while panel_rio_prog_esc_routes() says so.  The node half
+ *        judges the OPEN's gates; what this task refuses (a stop latched,
+ *        an update under way, its bench armed) goes answered BUSY.  A full
+ *        queue loses it, and the model gives it up unanswered.
+ * @param c The command.
+ * @return true when the node half took it.
+ */
+static bool yge_node_command(const yge_prog_cmd_t *c)
+{
+    const bool open = c->kind == YGE_PROG_CMD_OPEN;
+    const bool node = open ? YGE_PROG_IS_NODE(c->port)
+                           : panel_rio_prog_esc_routes(true, yge_taken());
+    if (!node) {
+        return false;
+    }
+    const bool busy =
+        !yge_prog_cmd_allowed(c->kind, arming_stopped(&s_arm))
+        || ((open || c->kind == YGE_PROG_CMD_ENTER) && prog_start_refused_upd())
+        || (open && outputs_armed(&s_out));
+    (void)panel_rio_prog_yge(c, busy);
+    return true;
+}
+
 /*
  * The model's commands, every pass and whatever the link does: a command
  * with no link is answered YGE_LINK_START_DOWN.  Before yge_pass(), so a
- * command queued before a stop is dropped by it.
+ * command queued before a stop is dropped by it.  A servo node port's go
+ * to the node half (yge_node_command()).
  */
 __attribute__((noinline)) void yge_commands(void)
 {
@@ -116,7 +144,9 @@ __attribute__((noinline)) void yge_commands(void)
             /* Given up by the model while it waited here. */
             continue;
         }
-        yge_command(&cmd);
+        if (!yge_node_command(&cmd)) {
+            yge_command(&cmd);
+        }
     }
 }
 
@@ -166,6 +196,24 @@ static void yge_not_back_alert(void)
     }
 }
 
+/**
+ * @brief The alert a pin on a servo node port that did not come back gets.
+ */
+static void yge_node_not_back_alert(void)
+{
+    static uint32_t seen;   /* control task only */
+    uint8_t k = 0u;
+    const uint32_t n = panel_rio_prog_not_back(true, &k);
+
+    if (n != seen) {
+        char line[UI_ALERT_MAX];
+
+        seen = n;
+        snprintf(line, sizeof(line), TR(ALERT_YGE_NOT_BACK_NODE), (unsigned)k);
+        control_alert(line);
+    }
+}
+
 __attribute__((noinline)) void yge_pass(bool link_up)
 {
     yge_link_stop_follow(&s_yge_link, arming_stop_count(&s_arm));
@@ -173,6 +221,7 @@ __attribute__((noinline)) void yge_pass(bool link_up)
         (void)yge_link_service(&s_yge_link, now_ms(), yge_xchg, NULL);
     }
     yge_not_back_alert();
+    yge_node_not_back_alert();
 }
 
 bool yge_taken(void)
@@ -191,6 +240,12 @@ int yge_taken_port(void)
     return yge_prog_taken_port(&rd);
 }
 
+/** @brief The node half's publication, as this task last took it.  Off the
+ *         stack. */
+static rio_esc_pub_t s_node_pub;
+/** @brief The node half's YGE outcomes counted into s_yge_outcomes. */
+static uint32_t      s_node_seen;
+
 __attribute__((noinline)) void yge_publish(yge_prog_feed_t *f)
 {
     yge_link_outcome_t o;
@@ -199,7 +254,27 @@ __attribute__((noinline)) void yge_publish(yge_prog_feed_t *f)
         s_yge_outcome = o;
         ++s_yge_outcomes;
     }
+    /* The node half's outcomes count on in the same counter. */
+    const bool node = panel_rio_prog_esc_routes(true, yge_taken());
+    panel_rio_prog_esc_pub(&s_node_pub);
+    if (s_node_pub.yge_outcomes != s_node_seen) {
+        s_node_seen = s_node_pub.yge_outcomes;
+        if (node) {
+            s_yge_outcome = s_node_pub.yge_outcome;
+            ++s_yge_outcomes;
+        }
+    }
     f->now_ms = now_ms();
+    if (node) {
+        /* A servo node port: the node's page, the panel's bench and the
+         * node's. */
+        rio_esc_yge_feed(&s_node_pub, f);
+        f->outcomes = s_yge_outcomes;
+        f->outcome = s_yge_outcome;
+        f->stopped = arming_stopped(&s_arm);
+        f->armed = outputs_armed(&s_out) || panel_rio_prog_node_armed();
+        return;
+    }
     yge_link_readout(&s_yge_link, &f->rd);
     f->image = *yge_link_image(&s_yge_link);
     f->answer_id = s_yge_answer_id;

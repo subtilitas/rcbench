@@ -66,7 +66,7 @@ Der Streifen zeigt das Ziel der Sitzung, zum Beispiel `ZIEL SLOT 1 GPIO 0`, gefo
 
 | Zeile | Bereich | Vorgabe |
 |---|---|---|
-| ZIEL | Gas-Slots und DShot-Ports | der erste |
+| ZIEL | Gas-Slots und DShot-Ports, dann die Ports des Servomoduls mit einem ESC-Ziel (`MODUL S1` bis `MODUL S9`) | der erste |
 | VERSORGUNG | SWITCHED, BY HAND | SWITCHED |
 | SPANNUNG | 3,00V, oder die untere Grenze von SUPPLY, falls höher, bis zur oberen Grenze von SUPPLY für diese Platine und diese Einstellung | Sollwert von SUPPLY |
 | STROMBEGRENZUNG | 0,05A, oder die untere Grenze von SUPPLY, falls höher, bis zur oberen Grenze von SUPPLY für diese Platine und diese Einstellung | Sollwert von SUPPLY |
@@ -90,6 +90,10 @@ Nimm den Propeller ab. Schließe nur Signal und Masse an: Ein BEC (Battery Elimi
 ![Eintritt](img/de/motor-wire-entering.png)
 
 ![Wartet auf Strom](img/de/motor-wire-handwait.png)
+
+### An einem Port des Servomoduls
+
+Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servomoduls durch den Seitentunnel ([Servomodul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird. CONNECT sendet dann nichts und nennt den Grund, zum Beispiel `MODUL S3: DAS SERVOMODUL IST NICHT SAFE`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein ESC-Ziel auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. SWITCHED nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`ESC MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM BY HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
 
 ## Die Einstellungen
 

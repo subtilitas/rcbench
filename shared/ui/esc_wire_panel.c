@@ -19,6 +19,7 @@
 #include "motor_screen.h"
 #include "outputs.h"
 #include "outputs_pages.h"
+#include "esc_wire_node.h"
 #include "port_view.h"
 #include "settings.h"
 #include "supply_screen.h"
@@ -549,7 +550,9 @@ void ewp_connect_values(esc_prog_connect_t *c)
     const bool hand = ewp_s.power == (uint8_t)LINK_ESC_BY_HAND;
 
     memset(c, 0, sizeof(*c));
-    if (ewp_s.target_at < ewp_s.target_count) {
+    if (esc_wire_node_k(false) != 0u) {
+        c->target = (uint16_t)(ESC_PROG_TARGET_NODE | esc_wire_node_k(false));
+    } else if (ewp_s.target_at < ewp_s.target_count) {
         c->target = ewp_s.targets[ewp_s.target_at].target;
     }
     c->power.power = ewp_s.power;
@@ -566,11 +569,18 @@ static void connect_now(void)
 {
     esc_prog_connect_t c;
 
-    if (ewp_s.target_at >= ewp_s.target_count) {
+    if (esc_wire_node_k(false) == 0u && ewp_s.target_at >= ewp_s.target_count) {
         ewp_note(TR(EW_NO_TARGET), true);
         return;
     }
     ewp_connect_values(&c);
+    /* A servo node port: nothing is sent while a reason holds. */
+    const char *why = esc_wire_node_refusal(
+        false, c.power.power != (uint8_t)LINK_ESC_BY_HAND, c.power.mv);
+    if (why != NULL) {
+        ewp_note(why, true);
+        return;
+    }
     ewp_s.note[0] = '\0';
     ewp_s.backup_unsaved = false;
     ewp_s.own_count = 0u;
@@ -858,7 +868,11 @@ bool esc_wire_panel_target_text(char *out, size_t size)
     const esc_link_readout_t *rd = &ewp_s.prog.f.rd;
     uint16_t target;
     uint8_t gpio;
+    bool warn = false;
 
+    if (esc_wire_node_target_text(false, out, size, &warn)) {
+        return warn;
+    }
     if (rd->known && rd->held && rd->gpio != 0xFFu) {
         target = rd->target;
         gpio = rd->gpio;
@@ -1012,8 +1026,10 @@ static uint8_t esc_wire_ps_pin(void)
 {
     const esc_link_readout_t *rd = &ewp_s.prog.f.rd;
 
-    return rd->known && rd->held && rd->gpio != 0xFFu ? rd->gpio
-                                                      : (uint8_t)PROG_REG_NO_PIN;
+    /* A servo node port's GPIO is the node's, not one of this bench. */
+    return rd->known && rd->held && rd->gpio != 0xFFu && esc_wire_node_k(false) == 0u
+               ? rd->gpio
+               : (uint8_t)PROG_REG_NO_PIN;
 }
 
 const prog_page_set_t esc_wire_pages = {

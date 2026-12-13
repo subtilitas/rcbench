@@ -8,6 +8,22 @@ history is in git.
 
 ### Added
 
+- MOTOR & ESC > PROGRAM's ESC wire and YGE pages program an ESC on the
+  servo node's ports `NODE S1` to `NODE S9`: the PORT row lists them after
+  the local targets, and the session runs on the node's IOmcu through the
+  page tunnel on the `rio` task (`shared/ui/rio_esc.c`). ESC wire takes
+  the node's OUTPUTS slot that renders a throttle on the port's GPIO, else
+  its DShot programming port on that pin; YGE takes the node's
+  programming port on that pin. CONNECT sends nothing and names the
+  reason (`NODE S3: THE SERVO NODE IS NOT SAFE`) without a tunnel, an
+  IOmcu read within 2500ms, board 4 or a target on the pin, with a BEC on
+  the port, a STOP, the bench ARMED, the node not SAFE, or another
+  programmer on a node port. A SWITCHED supply at a voltage other than the
+  rail's set point is refused while another node port is on. A tunnel job
+  that times out or goes unanswered in a session, and the tunnel lost
+  while a session holds a node port, are errors; every stop is the page's
+  STOP operation. One session on the node at a time across KST, HITEC, ESC
+  wire and YGE.
 - The KST and HITEC programmers run on the servo node's ports `NODE S1` to
   `NODE S9`: with SERVO's target on a node port the session runs on the
   node's programming port whose PIN is that port's GPIO, through the page

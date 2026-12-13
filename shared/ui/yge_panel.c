@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "esc_wire_node.h"
 #include "link_pages.h"
 #include "openyge_session.h"
 #include "port_view.h"
@@ -289,7 +290,9 @@ void ygp_connect_values(yge_prog_connect_t *c)
     const bool hand = ygp_s.power == (uint8_t)LINK_YGE_BY_HAND;
 
     memset(c, 0, sizeof(*c));
-    c->port = ygp_s.port;
+    c->port = esc_wire_node_k(true) != 0u
+                  ? (uint8_t)(YGE_PROG_PORT_NODE + esc_wire_node_k(true))
+                  : ygp_s.port;
     c->power.power = ygp_s.power;
     c->power.mv = hand ? 0u : ygp_s.mv;
     c->power.ma = hand ? 0u : ygp_s.ma;
@@ -305,6 +308,24 @@ static void write_now(void)
 
     (void)yge_prog_write(&ygp_s.prog, ygp_s.draft, m->f.image.entries,
                          ygp_s.draft_reads, ygp_s.draft_crc);
+}
+
+/**
+ * @brief CONNECT, but on a servo node port nothing goes while a reason
+ *        holds (esc_wire_node_refusal()): the reason is the note.
+ * @param m The model.
+ * @param c The values.
+ */
+static void ygp_connect_node(yge_prog_t *m, const yge_prog_connect_t *c)
+{
+    const char *why = esc_wire_node_refusal(
+        true, c->power.power != (uint8_t)LINK_YGE_BY_HAND, c->power.mv);
+
+    if (why != NULL) {
+        ygp_note(why, true);
+        return;
+    }
+    (void)yge_prog_connect(m, c);
 }
 
 void ygp_hold_apply(void)
@@ -329,7 +350,7 @@ void ygp_hold_apply(void)
         switch (ygp_stage()) {
         case YGE_PANEL_CONNECT:
             ygp_connect_values(&c);
-            (void)yge_prog_connect(m, &c);
+            ygp_connect_node(m, &c);
             break;
         case YGE_PANEL_PIN_HELD:
             if (!ygp_s.no_again) {
@@ -505,7 +526,11 @@ bool yge_panel_target_text(char *out, size_t size)
     const port_view_t *pv = port_view_get();
     unsigned port = ygp_s.port;
     unsigned gpio = 0xFFu;
+    bool warn = false;
 
+    if (esc_wire_node_target_text(true, out, size, &warn)) {
+        return warn;
+    }
     if (rd->known && rd->held && rd->port < YGE_PANEL_PORTS) {
         port = rd->port;
         gpio = rd->gpio;
@@ -633,8 +658,10 @@ static uint8_t ygp_ps_pin(void)
 {
     const yge_link_readout_t *rd = &ygp_s.prog.f.rd;
 
-    return rd->known && rd->held && rd->gpio != 0xFFu ? rd->gpio
-                                                      : (uint8_t)PROG_REG_NO_PIN;
+    /* A servo node port's GPIO is the node's, not one of this bench. */
+    return rd->known && rd->held && rd->gpio != 0xFFu && esc_wire_node_k(true) == 0u
+               ? rd->gpio
+               : (uint8_t)PROG_REG_NO_PIN;
 }
 
 const prog_page_set_t yge_pages = {

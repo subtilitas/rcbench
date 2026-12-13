@@ -318,6 +318,8 @@ TRACKED = [
     "shared/ui/rio.c",
     "shared/ui/rio_prog.c",
     "shared/ui/prog_node.c",
+    "shared/ui/rio_esc.c",
+    "shared/ui/esc_wire_node.c",
     "shared/ui/srvn_req.c",
     "shared/ui/srvn_model.c",
     "shared/ui/srvn_screen.c",

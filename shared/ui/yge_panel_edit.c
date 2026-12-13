@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "esc_wire_node.h"
 #include "link_pages.h"
 #include "openyge_session.h"
 #include "port_view.h"
@@ -432,7 +433,12 @@ void ygp_choice_done(int i)
     ygp_editors_close();
     switch (what) {
     case YGP_CH_PORT:
-        ygp_s.port = (uint8_t)v;
+        if (v > ESC_WIRE_NODE_CHOICE) {
+            esc_wire_node_pick(true, (unsigned)(v - ESC_WIRE_NODE_CHOICE));
+        } else {
+            ygp_s.port = (uint8_t)v;
+            esc_wire_node_pick(true, 0u);
+        }
         break;
     case YGP_CH_POWER:
         ygp_s.power = (uint8_t)v;
@@ -518,6 +524,24 @@ static float lo_of(float a, float b)
     return a < b ? a : b;
 }
 
+/**
+ * @brief The PORT row's servo node ports, after the local ports
+ *        (esc_wire_node.h).
+ */
+static void ygp_node_choices(void)
+{
+    const uint16_t pins = esc_wire_node_offered(true);
+
+    for (unsigned k = 1u; k <= 9u; ++k) {
+        if ((pins & (1u << (k - 1u))) != 0u) {
+            char name[16] = "";
+
+            ygp_choice_add(esc_wire_node_name(k, name, sizeof(name)),
+                           ESC_WIRE_NODE_CHOICE + (int)k);
+        }
+    }
+}
+
 void ygp_connect_row(int row)
 {
     const gfx_rect_t area = ygp_editor_area();
@@ -544,6 +568,7 @@ void ygp_connect_row(int row)
             }
             ygp_choice_add(line, (int)p);
         }
+        ygp_node_choices();
         break;
     }
     case YGP_C_POWER:

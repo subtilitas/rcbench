@@ -806,6 +806,45 @@ a session and idle, a stop, the link's loss and the 32-bit clock's wrap.
 Not measured: the time of a KST write and of a Hitec session through
 the tunnel.
 
+### ESC programming on the node's ports
+
+MOTOR & ESC > PROGRAM's ESC wire and YGE pages program an ESC
+(electronic speed controller) on `NODE S1` to `NODE S9`. Their PORT row
+lists the local targets first, then each node port the node has a target
+on. A second ESC wire link module and a second YGE link module run on
+`rio` (`shared/ui/rio_esc.c`, in the same service as the KST and HITEC
+ones). The node's IOmcu runs the session as the local one does
+([LinkEsc](LinkEsc.md), [LinkYge](LinkYge.md)).
+
+| Page | Target of `NODE S<k>` on the node's IOmcu |
+| --- | --- |
+| ESC wire | the OUTPUTS slot (low or high page) whose PIN is S<k>'s GPIO and that renders a throttle channel; else the programming port on that pin with a DShot function (`LINK_EW_TARGET_PORT`) |
+| YGE | the programming port whose PIN is S<k>'s GPIO |
+
+| Rule | Value |
+| --- | --- |
+| CONNECT (OPEN) | taken with the tunnel up, no other session on a node port (KST, HITEC, or the other ESC page), a snapshot younger than 2500ms, board 4, a target on the pin, no BEC on the port, no STOP latched, the panel's bench SAFE and the node's frame SAFE, judged in that order; else BUSY and nothing sent, with `NODE S3:` and the reason on the page |
+| a node ARMED for a run that drives the port's throttle | refused as the node not SAFE |
+| SWITCHED supply | board 4 feeds the ESC from the rail through the port's switch; a voltage other than the rail's set point switches every other port off. With another port on, CONNECT is refused with `ESC AT 7.40V SWITCHES S1, S9 OFF. SWITCH THEM OFF FIRST, OR USE BY HAND`; with the set point not read it is refused whenever another port is on. BY HAND, or the set point's own voltage, is taken |
+| exchanges | at most 2 of each module every 10ms pass of `rio`, each a tunnel job; a status read of ESC_WIRE (21 registers) is 6 jobs |
+| the tunnel held | while a session holds a node port or a request is on its way, once a snapshot completed on the link |
+| a tunnel job that times out (1000ms), goes unanswered, ends with the link or stays BUSY in a session | an error of the panel: STOP latched, both IOmcus SAFE, every output off; the page's STOP follows through the tunnel and parks the line with the supply off |
+| the tunnel lost while a session holds a node port | an error of the panel, once a loss, unless its STOP is latched already; the node's PANEL LOST stop cuts the line and the supply on the node |
+| every new stop of the panel | the page's STOP operation (`esc_link_stop_follow()`, `yge_link_stop_follow()`) |
+| a rising FAULT, `TORN`, `LOST`, a pin not given back | reported as on a local port, and an error of the panel; a pin not given back raises `ESC wire: NODE S3 did not take its pin back` |
+| no node port named and no session | no traffic to the node's ESC_WIRE and YGE_PROG pages |
+
+`test_rio_esc` and `test_rio_esc_yge` run both pages through the tunnel
+model against the IOmcu's ESC_WIRE and YGE_PROG pages on the simulated
+ESCs: OPEN, ENTER, READ, WRITE of a block, LEAVE and CLOSE, each gate,
+the tunnel's failures in a session and idle, a stop, the link's loss,
+`TORN`, a pin not given back and the 32-bit clock's wrap.
+`test_esc_wire_node` and `test_yge_panel_node` hold the PORT rows and the
+refusals.
+
+Not measured: the time of a read and a write of an ESC through the
+tunnel.
+
 ### The bench's one state
 
 Every ARM of the node goes through the bench's one state

@@ -80,7 +80,7 @@ typedef enum {
     RIO_PROG_LOCAL_ARMED,   /**< the panel's own bench is ARMED */
     RIO_PROG_NODE_ARMED,    /**< the node is ARMED, arming, or its card waits */
     RIO_PROG_STOPPED,       /**< the panel's STOP is latched */
-    RIO_PROG_OTHER_HELD,    /**< the other programmer holds a node port */
+    RIO_PROG_OTHER_HELD,    /**< another programmer holds a node port */
     RIO_PROG_WHY_COUNT,
 } rio_prog_why_t;
 
@@ -91,6 +91,8 @@ typedef struct {
     bool     node_armed; /**< the node's frame reads other than SAFE */
     bool     local_armed; /**< the panel's own outputs are ARMED */
     bool     stopped;    /**< the panel's STOP latched or touch dead */
+    bool     ext_held;   /**< the ESC wire or YGE programmer holds a node
+                              port (rio_esc.h) */
     uint32_t stops;      /**< the panel's stops, counted */
     uint32_t now;        /**< the clock, ms */
 } rio_prog_in_t;
@@ -216,6 +218,23 @@ void rio_prog_busy(rio_prog_t *p, bool hitec, uint32_t id);
  * @param in What the other tasks say.
  */
 void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in);
+
+/**
+ * @brief One exchange on the node's IOmcu through the tunnel: a write of
+ *        @p n registers, or a read of @p n into @p regs.  The node's
+ *        ESC wire and YGE modules (rio_esc.h) use it too.
+ * @param r     The context.
+ * @param write A write.
+ * @param page  The page.
+ * @param off   Its first register.
+ * @param n     Registers.
+ * @param wregs A write's registers.
+ * @param regs  Receives a read's; NULL for a write.
+ * @return KST_LINK_ACK (HITEC_LINK_ACK, ESC_LINK_ACK, YGE_LINK_ACK), a
+ *         NACK's reason, or KST_LINK_NO_ANSWER (the same for the others).
+ */
+int rio_prog_xchg(rio_t *r, bool write, uint8_t page, uint8_t off, uint8_t n,
+                  const uint16_t *wregs, uint16_t *regs);
 
 /**
  * @brief The module's errors: losses while held and KST faults, counted;

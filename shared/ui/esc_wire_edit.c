@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "esc_wire_int.h"
+#include "esc_wire_node.h"
 #include "link_pages.h"
 #include "settings.h"
 #include "supply_screen.h"
@@ -470,7 +471,12 @@ void ewp_choice_done(int i)
     ewp_editors_close();
     switch (what) {
     case EWP_CH_TARGET:
-        ewp_s.target_at = (uint8_t)v;
+        if (v > ESC_WIRE_NODE_CHOICE) {
+            esc_wire_node_pick(false, (unsigned)(v - ESC_WIRE_NODE_CHOICE));
+        } else {
+            ewp_s.target_at = (uint8_t)v;
+            esc_wire_node_pick(false, 0u);
+        }
         break;
     case EWP_CH_POWER:
         ewp_s.power = (uint8_t)v;
@@ -547,6 +553,24 @@ void ewp_keypad_done(float v)
     ewp_editors_close();
 }
 
+/**
+ * @brief The PORT row's servo node ports, after the local targets
+ *        (esc_wire_node.h).
+ */
+static void ewp_node_choices(void)
+{
+    const uint16_t pins = esc_wire_node_offered(false);
+
+    for (unsigned k = 1u; k <= 9u; ++k) {
+        if ((pins & (1u << (k - 1u))) != 0u) {
+            char name[16] = "";
+
+            ewp_choice_add(esc_wire_node_name(k, name, sizeof(name)),
+                           ESC_WIRE_NODE_CHOICE + (int)k);
+        }
+    }
+}
+
 void ewp_connect_row(int row)
 {
     const gfx_rect_t area = ewp_editor_area();
@@ -565,6 +589,7 @@ void ewp_connect_row(int row)
                      (unsigned)(t->target & 0xFFu) + 1u, (unsigned)t->gpio);
             ewp_choice_add(line, (int)i);
         }
+        ewp_node_choices();
         break;
     case 1:
         ewp_s.ch_what = EWP_CH_POWER;

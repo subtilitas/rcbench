@@ -1,9 +1,9 @@
 /**
  * @file panel_rio_prog.h
- * @brief The servo programmers on the servo node's ports, on the panel:
- *        the node half (shared/ui/rio_prog.h) as a service of the `rio`
- *        task (panel_rio.h), its commands from the control task and its
- *        publication back.
+ * @brief The servo and ESC programmers on the servo node's ports, on the
+ *        panel: the node halves (shared/ui/rio_prog.h, shared/ui/rio_esc.h)
+ *        as a service of the `rio` task (panel_rio.h), their commands from
+ *        the control task and their publications back.
  *
  * The KST and HITEC models run in the render loop and hand their commands
  * to the control task.  While SERVO's target is a node port, or
@@ -12,6 +12,10 @@
  * from the publication (panel_rio_prog_pub()).  The local programmers on
  * the control task are not touched.
  *
+ * The ESC wire and YGE models route the same way while their own PORT
+ * names a node port (panel_rio_prog_esc_node()) or a session holds one
+ * (panel_rio_prog_esc_routes()).
+ *
  * SPDX-License-Identifier: MIT
  */
 #pragma once
@@ -19,9 +23,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "esc_prog.h"
 #include "hitec_prog.h"
 #include "kst_prog.h"
+#include "rio_esc.h"
 #include "rio_prog.h"
+#include "yge_prog.h"
 
 /** @brief Set up the queue and add the service; before panel_rio_start(). */
 void panel_rio_prog_start(void);
@@ -44,6 +51,25 @@ void panel_rio_prog_node(uint8_t k, uint8_t board, bool node_armed);
 void panel_rio_prog_bench(uint32_t stops, bool stopped, bool armed);
 
 /**
+ * @brief Frame task, every frame: the ESC wire and YGE screens' node ports
+ *        and the node ports a BEC feeds.
+ * @param esc_k ESC wire's node port 1 to 9; 0 a local target.
+ * @param yge_k YGE's node port 1 to 9; 0 a local port.
+ * @param bec   Bit k - 1 for S<k> a BEC feeds.
+ */
+void panel_rio_prog_esc_node(uint8_t esc_k, uint8_t yge_k, uint16_t bec);
+
+/**
+ * @brief Any task: whether ESC wire's (YGE's) commands go to the node: a
+ *        session holding a node port, or a node port named while no local
+ *        session holds a pin.
+ * @param yge        YGE's, else ESC wire's.
+ * @param local_held The local page holds a pin.
+ * @return true then.
+ */
+bool panel_rio_prog_esc_routes(bool yge, bool local_held);
+
+/**
  * @brief Any task: whether the programmers' commands go to the node: a
  *        node target, or a session holding a node port.
  * @return true then.
@@ -51,7 +77,7 @@ void panel_rio_prog_bench(uint32_t stops, bool stopped, bool armed);
 bool panel_rio_prog_routes(void);
 
 /**
- * @brief Any task: whether a session holds a node port.
+ * @brief Any task: whether a session of any programmer holds a node port.
  * @return true then: the bench takes no arm.
  */
 bool panel_rio_prog_held(void);
@@ -81,13 +107,47 @@ bool panel_rio_prog_kst(const kst_prog_cmd_t *c, bool busy);
 bool panel_rio_prog_hitec(const hitec_prog_cmd_t *c, bool busy);
 
 /**
+ * @brief Control task: an ESC wire command for the node, as
+ *        panel_rio_prog_kst().
+ * @param c    The command, copied.
+ * @param busy Answer it BUSY without carrying it out.
+ * @return false when the queue is full.
+ */
+bool panel_rio_prog_esc(const esc_prog_cmd_t *c, bool busy);
+
+/**
+ * @brief Control task: a YGE command for the node, as
+ *        panel_rio_prog_kst().
+ * @param c    The command, copied.
+ * @param busy Answer it BUSY without carrying it out.
+ * @return false when the queue is full.
+ */
+bool panel_rio_prog_yge(const yge_prog_cmd_t *c, bool busy);
+
+/**
+ * @brief Any task: the ESC node half's publication as last made.
+ * @param out Receives it; NULL does nothing.
+ */
+void panel_rio_prog_esc_pub(rio_esc_pub_t *out);
+
+/**
+ * @brief Any task: ESC wire's (YGE's) pins on the node that did not come
+ *        back, counted; each new one gets the alert.
+ * @param yge YGE's, else ESC wire's.
+ * @param k   Receives the node port of the last; NULL leaves it.
+ * @return The count.
+ */
+uint32_t panel_rio_prog_not_back(bool yge, uint8_t *k);
+
+/**
  * @brief Any task: the publication as last made.
  * @param out Receives it; NULL does nothing.
  */
 void panel_rio_prog_pub(rio_prog_pub_t *out);
 
 /**
- * @brief Any task: the node half's errors, counted (rio_prog_errors()).
+ * @brief Any task: the node halves' errors, counted (rio_prog_errors()
+ *        and rio_esc_errors()).
  * @return The count; each new one is an error of the panel.
  */
 uint32_t panel_rio_prog_errors(void);

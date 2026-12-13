@@ -236,6 +236,8 @@ set(SRCS
     rio.c
     rio_prog.c
     prog_node.c
+    rio_esc.c
+    esc_wire_node.c
     srvn_req.c
     srvn_model.c
     srvn_screen.c

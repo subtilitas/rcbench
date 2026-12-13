@@ -1,0 +1,162 @@
+/**
+ * @file
+ * @brief The ESC wire and YGE pages on a servo node port (esc_wire_node.h).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "esc_wire_node.h"
+
+#include <stdio.h>
+
+#include "port_ref.h"
+#include "prog_node.h"
+#include "rio_esc.h"
+#include "ui_text.h"
+
+/** @brief One page's state. */
+typedef struct {
+    esc_wire_node_judge_t j;  /**< the node half's last judgment */
+    uint8_t               k;  /**< the node port picked, 0 none */
+} ewn_page_t;
+
+/** @brief Both pages, ESC wire first, and the node's board. */
+typedef struct {
+    ewn_page_t page[2];  /**< [0] ESC wire, [1] YGE */
+    uint8_t    board;    /**< the node IOmcu's board */
+} ewn_t;
+
+/** @brief The one instance: nothing picked, nothing judged. */
+static ewn_t s_ewn = { { { { RIO_ESC_NO_NODE, false, 0u }, 0u },
+              { { RIO_ESC_NO_NODE, false, 0u }, 0u } }, 0u };
+
+/**
+ * @brief A page's state.
+ * @param yge YGE's.  @return It.
+ */
+static ewn_page_t *page_of(bool yge)
+{
+    return &s_ewn.page[yge ? 1 : 0];
+}
+
+void esc_wire_node_set(const esc_wire_node_judge_t *esc,
+                       const esc_wire_node_judge_t *yge, uint8_t board)
+{
+    if (esc != NULL) {
+        s_ewn.page[0].j = *esc;
+    }
+    if (yge != NULL) {
+        s_ewn.page[1].j = *yge;
+    }
+    s_ewn.board = board;
+}
+
+unsigned esc_wire_node_k(bool yge)
+{
+    return page_of(yge)->k;
+}
+
+void esc_wire_node_pick(bool yge, unsigned k)
+{
+    page_of(yge)->k = (uint8_t)(k <= PORT_REF_NODE_PORTS ? k : 0u);
+}
+
+uint16_t esc_wire_node_offered(bool yge)
+{
+    return page_of(yge)->j.pins;
+}
+
+bool esc_wire_node_held(bool yge)
+{
+    return page_of(yge)->j.held;
+}
+
+const char *esc_wire_node_name(unsigned k, char *out, size_t size)
+{
+    port_ref_t r;
+    if (out == NULL || size == 0u) {
+        return out;
+    }
+    out[0] = '\0';
+    if (port_ref_node(k, &r)) {
+        (void)port_ref_compact(&r, out, size);
+    }
+    return out;
+}
+
+/**
+ * @brief The text of a reason of the node half.
+ * @param why rio_esc_why_t.
+ * @param yge YGE's page.
+ * @return Its format with one %s; NULL for OK, NO_NODE and NOT_BOARD.
+ */
+static const char *why_text(uint8_t why, bool yge)
+{
+    switch (why) {
+    case RIO_ESC_NO_TUNNEL:   return TR(PNP_WHY_TUNNEL);
+    case RIO_ESC_NO_SNAP:     return TR(PNP_WHY_SNAP);
+    case RIO_ESC_NO_PIN:      return yge ? TR(PNP_WHY_NO_PORT)
+                                         : TR(EWN_WHY_NO_ESC);
+    case RIO_ESC_BEC:         return TR(PNP_WHY_BEC);
+    case RIO_ESC_STOPPED:     return TR(PNP_WHY_STOPPED);
+    case RIO_ESC_LOCAL_ARMED: return TR(PNP_WHY_ARMED);
+    case RIO_ESC_NODE_ARMED:  return TR(PNP_WHY_NODE_ARMED);
+    case RIO_ESC_OTHER_HELD:  return TR(EWN_WHY_OTHER);
+    default:                  return NULL;
+    }
+}
+
+const char *esc_wire_node_why(bool yge)
+{
+    /* Static: the page's note reads it after the call. */
+    static char line[96];
+    const ewn_page_t *pg = page_of(yge);
+    if (pg->k == 0u || pg->j.held) {
+        return NULL;
+    }
+    char name[16] = "";
+    (void)esc_wire_node_name(pg->k, name, sizeof(name));
+    if (pg->j.why == RIO_ESC_NOT_BOARD) {
+        snprintf(line, sizeof(line), TR(PREF_NOT_BOARD), name,
+                 (unsigned)s_ewn.board);
+        return line;
+    }
+    const char *fmt = why_text(pg->j.why, yge);
+    if (fmt == NULL) {
+        return NULL;
+    }
+    snprintf(line, sizeof(line), fmt, name);
+    return line;
+}
+
+const char *esc_wire_node_refusal(bool yge, bool switched, uint16_t mv)
+{
+    static char line[96];
+    const char *why = esc_wire_node_why(yge);
+    const ewn_page_t *pg = page_of(yge);
+    if (why != NULL || pg->k == 0u || pg->j.held || !switched) {
+        return why;
+    }
+    char ask[64];
+    if (!prog_node_ask_at(pg->k, yge ? "YGE" : "ESC", mv, ask, sizeof(ask),
+                          NULL)) {
+        return NULL;
+    }
+    snprintf(line, sizeof(line), TR(EWN_ASK_REFUSED), ask);
+    return line;
+}
+
+bool esc_wire_node_target_text(bool yge, char *out, size_t size, bool *warn)
+{
+    const ewn_page_t *pg = page_of(yge);
+    if (warn != NULL) {
+        *warn = false;
+    }
+    if (pg->k == 0u || out == NULL || size == 0u) {
+        return false;
+    }
+    (void)esc_wire_node_name(pg->k, out, size);
+    if (warn != NULL) {
+        *warn = esc_wire_node_why(yge) != NULL;
+    }
+    return true;
+}

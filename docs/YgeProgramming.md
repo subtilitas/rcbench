@@ -31,7 +31,7 @@ The strip on every page names the target, for example `TARGET PORT 1 GPIO 13`, f
 
 | Row | Range | Default |
 |---|---|---|
-| PORT | programming ports 1 to 4 | the first |
+| PORT | programming ports 1 to 4, then the servo node's ports with a programming port (`NODE S1` to `NODE S9`) | the first |
 | POWER | SWITCHED, BY HAND | SWITCHED |
 | VOLTAGE | 3.00V, or SUPPLY's lower limit if higher, to SUPPLY's upper limit for this board, at most 20.00V | SUPPLY's set point |
 | CURRENT LIMIT | 0.05A, or SUPPLY's lower limit if higher, to SUPPLY's upper limit, at most 3.00A | SUPPLY's set point |
@@ -56,6 +56,10 @@ Take the propeller off. Connect the telemetry signal and ground only. The thrott
 ![Waiting for power](img/motor-yge-handwait.png)
 
 ![Hold on CONNECT at 1s of 2s](img/motor-yge-fill-connect.png)
+
+### On a servo node port
+
+A `NODE S<k>` entry runs the session on the servo node's IOmcu through the page tunnel ([Servo node](Nodes-servo.md#esc-programming-on-the-nodes-ports)). The row reads `NODE S3`, in the warning colour while CONNECT on it is refused. CONNECT then sends nothing and names the reason, for example `NODE S3: THE SERVO NODE IS NOT SAFE`. Reasons: no tunnel to the node, the node's IOmcu not read in 2500ms, a board other than 4, no programming port on the pin, a BEC on the port, the STOP, the bench ARMED, the node not SAFE, another programmer on a node port. SWITCHED takes its supply from the node's rail: a voltage other than the rail's set point is refused while another node port is on (`YGE AT 7.40V SWITCHES S1, S9 OFF. SWITCH THEM OFF FIRST, OR USE BY HAND`). A tunnel failure in a session is an error: every output goes off on both IOmcus.
 
 ## The tabs
 

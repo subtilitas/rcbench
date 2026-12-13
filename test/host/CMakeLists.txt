@@ -276,6 +276,12 @@ rcbench_suite(rio_prog_hitec)
 rcbench_suite(prog_node)
 rcbench_suite(kst_panel_node)
 rcbench_suite(hitec_panel_node)
+# The ESC programmers on the node's ports: ESC wire and YGE through the
+# tunnel (rio_esc_rig.h), and their screens' node ports.
+rcbench_suite(rio_esc)
+rcbench_suite(rio_esc_yge)
+rcbench_suite(esc_wire_node)
+rcbench_suite(yge_panel_node)
 rcbench_suite(link_port_batch)
 rcbench_suite(srv_node_pw)
 # SERVO NODE: its model, its screen and its layout (srvn_*.c).
@@ -742,14 +748,15 @@ foreach(suite outputs_view help_outputs dial_nav_hold pin_take)
 endforeach()
 # The session's suites read its state through its private seam, esc_wire_int.h.
 foreach(suite esc_wire_panel esc_wire_rows esc_wire_write esc_wire_stages esc_wire_screens
-        esc_wire_walk esc_wire_press)
+        esc_wire_walk esc_wire_press esc_wire_node)
     target_include_directories(test_${suite} PRIVATE
                                ${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui)
 endforeach()
 
 # The screens' suites of programming for YGE ESCs read its state through its
 # private seam, yge_panel_int.h.
-foreach(suite yge_panel yge_panel_write yge_panel_stages yge_panel_screens)
+foreach(suite yge_panel yge_panel_write yge_panel_stages yge_panel_screens
+        yge_panel_node)
     target_include_directories(test_${suite} PRIVATE
                                ${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui)
 endforeach()
