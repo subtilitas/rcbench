@@ -120,6 +120,13 @@ const char *servo_node_drive_refusal(unsigned k, char *buf, size_t n);
 bool servo_node_drive_reading(unsigned k, snd_reading_t *out);
 
 /**
+ * @brief The node's channel packets taken (srv_win_t's wins) while the
+ *        stream is current: a change is a new reading of every port.
+ * @return The count; 0 without a current stream.
+ */
+uint32_t servo_node_drive_wins(void);
+
+/**
  * @brief The band's line refusing a sweep of @p mhz on a node port.
  * @param mhz Cycles a second, thousandths.
  * @return The line, or NULL for a rate the node port takes.

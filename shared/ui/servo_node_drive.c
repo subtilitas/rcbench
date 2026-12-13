@@ -162,6 +162,12 @@ bool servo_node_drive_reading(unsigned k, snd_reading_t *out)
     return true;
 }
 
+uint32_t servo_node_drive_wins(void)
+{
+    const srv_view_t *v = view_streaming();
+    return v != NULL ? v->w.wins : 0u;
+}
+
 const char *servo_node_drive_sweep_refusal(uint16_t mhz)
 {
     return snl_sweep_too_fast(mhz) ? TR(SND_SWEEP_FAST) : NULL;

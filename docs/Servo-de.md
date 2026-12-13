@@ -3339,11 +3339,14 @@ laufenden Sweep in seiner Phase weiterlaufen.
 
 Der Lauf endet, und kein Befehl geht danach, bei DISARM (SAFE an das Modul
 beim Drücken), jedem STOP und jedem Fehler, der Verbindung des Moduls ohne
-Frame für 500ms, seinem 300ms alten Kanalstrom und dem Frame des Moduls,
-der ARMED verlässt. CURRENT, die Schienenzeile und der Plot zeigen den
-mittleren Strom und die Spannung des Ports aus dem Kanalstrom des Moduls,
-mit dem Namen des Ports (`MODUL S3`) als Messgerät; jede liest Striche,
-sobald das letzte Paket des Stroms 300ms alt ist. SWEEP wird angeboten,
+Frame für 500ms, seinem 300ms alten Kanalstrom, dem Frame des Moduls,
+der ARMED verlässt, und dem Verlust der Verbindung zur lokalen IOmcu (der
+Bildschirm beendet seinen Sweep und sendet DISARM). CURRENT, die
+Schienenzeile und der Plot zeigen den mittleren Strom und die Spannung
+des Ports aus dem Kanalstrom des Moduls, mit dem Namen des Ports
+(`MODUL S3`) als Messgerät; jede liest Striche, sobald das letzte Paket
+des Stroms 300ms alt ist. Der Plot nimmt einen Punkt je Kanalpaket (20
+oder 10 je Sekunde), keinen von einem lokalen Messgerät. SWEEP wird angeboten,
 wenn am Modulport eine Fläche zugewiesen ist, was die lokalen Ausgänge der
 IOmcu auch zeigen.
 

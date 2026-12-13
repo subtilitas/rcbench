@@ -22,6 +22,8 @@
  * - a_node_port_with_a_surface_sweeps_without_local_surfaces
  * - the_feed_names_the_node_port_not_the_local_meter
  * - the_plot_starts_again_when_the_target_meter_changes
+ * - the_node_plot_samples_on_node_packets_alone
+ * - a_local_link_loss_ends_a_node_sweep_with_a_disarm
  *
  * SPDX-License-Identifier: MIT
  */
@@ -148,6 +150,14 @@ static bool has(const char *hay, const char *needle)
     return hay != NULL && strstr(hay, needle) != NULL;
 }
 
+/** @brief The node's next channel packet, @p n counted. */
+static void node_packet(uint32_t n)
+{
+    v.w.wins = n;
+    push();
+    servo_screen_node_frame();
+}
+
 TEST_CASE(the_checks_refuse_in_their_order_and_name_the_port)
 {
     char b[128];
@@ -253,10 +263,8 @@ TEST_CASE(the_readings_are_dashes_at_300ms_not_at_299)
     CHECK_EQ(r.mv, 5980u);
     CHECK_EQ(r.out_us, 1500u);
     /* The CURRENT row, the rail line and the plot read the node's: a
-     * supply sample pushes the plot's point. */
-    supply_state_t st;
-    memset(&st, 0, sizeof(st));
-    servo_screen_supply(&st);
+     * channel packet pushes the plot's point. */
+    node_packet(1u);
     CHECK(fabsf(servo_screen_power_sample(1, 0) - 1.234f) < 0.001f);
     CHECK(fabsf(servo_screen_power_sample(0, 0) - 5.98f) < 0.001f);
     CHECK(has(drow(LV_PORT).value, "NODE S3 1500us"));
@@ -266,10 +274,9 @@ TEST_CASE(the_readings_are_dashes_at_300ms_not_at_299)
     CHECK(!servo_node_drive_reading(3u, &r));
     CHECK(!r.fresh && !r.i_ok && !r.v_ok);
     CHECK_EQ(r.out_us, 0u);
-    servo_screen_supply(&st);
-    CHECK(isnan(servo_screen_power_sample(1, 0)));
-    CHECK(isnan(servo_screen_power_sample(0, 0)));
-    servo_screen_node_frame();
+    const int points = servo_screen_power_points();
+    node_packet(2u);                    /* stale: no point */
+    CHECK_EQ(servo_screen_power_points(), points);
     /* A window without current samples on S3: no current, the voltage. */
     v.win_age_ms = 0u;
     push();
@@ -278,13 +285,13 @@ TEST_CASE(the_readings_are_dashes_at_300ms_not_at_299)
     CHECK(servo_node_drive_reading(3u, &r));
     CHECK(!r.i_ok && r.v_ok);
     CHECK_EQ(r.ma, 0);
-    servo_screen_supply(&st);
+    node_packet(3u);
     CHECK(isnan(servo_screen_power_sample(1, 0)));
     v.w.win.ch[2].mean_ma = -1234;
     push();
     v.w.win.have_i = 0x0004u;
     push();
-    servo_screen_supply(&st);
+    node_packet(4u);
     CHECK(fabsf(servo_screen_power_sample(1, 0) + 1.234f) < 0.001f);
     /* No OUT pulse: the row reads the dashes. */
     v.w.win.ch[2].out_us = 0u;
@@ -474,15 +481,75 @@ TEST_CASE(the_plot_starts_again_when_the_target_meter_changes)
     settings_set(SET_SERVO_TARGET, 7.0f);           /* NODE S3 */
     servo_screen_node_frame();
     CHECK_EQ(servo_screen_power_points(), 0);
-    servo_screen_supply(&st);
-    servo_screen_node_frame();
+    node_packet(1u);
     CHECK_EQ(servo_screen_power_points(), 1);
     settings_set(SET_SERVO_TARGET, 8.0f);           /* NODE S4 */
     servo_screen_supply(&st);                       /* before the frame */
+    CHECK_EQ(servo_screen_power_points(), 0);
+    node_packet(2u);
     CHECK_EQ(servo_screen_power_points(), 1);
     settings_set(SET_SERVO_TARGET, 0.0f);
     servo_screen_node_frame();
     CHECK_EQ(servo_screen_power_points(), 0);
+}
+
+/* A node target's plot takes one point a new channel packet: none for the
+ * same packet twice, none from the local supply's samples, none from a
+ * stream 300ms old, and one at 299ms. */
+TEST_CASE(the_node_plot_samples_on_node_packets_alone)
+{
+    screen_on(SERVO_FN_LIVE);
+    supply_state_t st;
+    memset(&st, 0, sizeof(st));
+    servo_screen_node_frame();
+    CHECK_EQ(servo_screen_power_points(), 0);       /* no packet counted */
+    node_packet(1u);
+    CHECK_EQ(servo_screen_power_points(), 1);
+    servo_screen_node_frame();                      /* the same packet */
+    node_packet(1u);
+    CHECK_EQ(servo_screen_power_points(), 1);
+    servo_screen_supply(&st);                       /* a local meter's */
+    servo_screen_supply(&st);
+    CHECK_EQ(servo_screen_power_points(), 1);
+    node_packet(2u);
+    node_packet(3u);
+    CHECK_EQ(servo_screen_power_points(), 3);
+    v.win_age_ms = SRV_WIN_STALE_MS - 1u;
+    node_packet(4u);
+    CHECK_EQ(servo_screen_power_points(), 4);
+    v.win_age_ms = SRV_WIN_STALE_MS;
+    node_packet(5u);
+    CHECK_EQ(servo_screen_power_points(), 4);
+}
+
+/* The local IOmcu's link lost during a node sweep: the screen ends its
+ * sweep and the node run with it (DISARM, SAFE to the node).  A local
+ * target's run gets no DISARM from the screen: the panel's STOP for a
+ * local arm (arming_link_lost()) ends that one. */
+TEST_CASE(a_local_link_loss_ends_a_node_sweep_with_a_disarm)
+{
+    for (unsigned k = 0; k < 2u; ++k) {
+        screen_on(SERVO_FN_SWEEP);
+        servo_screen_set_link(true);
+        servo_screen_set_surfaces(true);
+        servo_screen_set_sweep(true);
+        if (k == 1u) {
+            settings_set(SET_SERVO_TARGET, 0.0f);
+        }
+        servo_screen_set_armed(true);
+        servo_cmd_t cmd;
+        while (servo_screen_take(&cmd)) { }
+        tap(SWEEP_X, BTN_Y);
+        CHECK_EQ(last_cmd().kind, SERVO_CMD_SWEEP);
+        while (servo_screen_take(&cmd)) { }
+        servo_screen_set_link(false);
+        bool disarm = false;
+        while (servo_screen_take(&cmd)) {
+            disarm = disarm || cmd.kind == SERVO_CMD_DISARM;
+        }
+        CHECK_EQ(disarm, k == 0u);
+        servo_screen_set_armed(false);
+    }
 }
 
 int main(void)
@@ -497,5 +564,7 @@ int main(void)
     RUN(a_node_port_with_a_surface_sweeps_without_local_surfaces);
     RUN(the_feed_names_the_node_port_not_the_local_meter);
     RUN(the_plot_starts_again_when_the_target_meter_changes);
+    RUN(the_node_plot_samples_on_node_packets_alone);
+    RUN(a_local_link_loss_ends_a_node_sweep_with_a_disarm);
     return test_summary("servo_node_drive");
 }
