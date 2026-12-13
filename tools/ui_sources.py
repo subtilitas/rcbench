@@ -215,6 +215,7 @@ SOURCES = [
     "shared/ui/esc_stick_draw_run.c",
     "shared/ui/esc_stick_guide.c",
     "shared/ui/outputs_screen.c",
+    "shared/ui/outputs_grid_draw.c",
     "shared/ui/outputs_view.c",
     "shared/ui/outputs_port.c",
     "shared/ui/outputs_port_entry.c",

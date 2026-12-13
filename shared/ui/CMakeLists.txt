@@ -179,6 +179,7 @@ set(SRCS
     settings_panes.c
     sensors_rows.c
     outputs_screen.c
+    outputs_grid_draw.c
     outputs_view.c
     outputs_port.c
     outputs_port_entry.c

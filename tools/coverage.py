@@ -251,6 +251,7 @@ TRACKED = [
     "shared/ui/sensors_pane.c",
     "shared/ui/sensors_rows.c",
     "shared/ui/outputs_screen.c",
+    "shared/ui/outputs_grid_draw.c",
     "shared/ui/outputs_view.c",
     "shared/ui/outputs_port.c",
     "shared/ui/outputs_port_entry.c",
