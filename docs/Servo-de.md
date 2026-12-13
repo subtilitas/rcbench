@@ -3135,7 +3135,7 @@ Urteil je Kanal:
 
 | Urteil | Wann |
 | --- | --- |
-| NICHT BESTANDEN | Ruhestrom über Ruhestrom max, Haltestrom über Haltestrom max (0 wird nicht geprüft), oder ein vorzeichenbehaftetes Fenstermittel auf der Blockierschwelle oder darüber, wie das Modul es bewertet; ein negativer Strom ist kein Blockieren |
+| NICHT BESTANDEN | Ruhestrom über Ruhestrom max, Haltestrom über Haltestrom max (0 schaltet diese Grenze ab), oder ein vorzeichenbehaftetes Fenstermittel auf der Blockierschwelle oder darüber, wie das Modul es bewertet; ein negativer Strom ist kein Blockieren |
 | NICHT MESSBAR | eine gezählte Bewegung zeigte keine Bewegung |
 | BESTANDEN | sonst |
 
@@ -3202,7 +3202,7 @@ Kanäle, die Stufen, BEWEGUNG, HV-SERVO, die Grenzen, ob das Modul die
 Blockierregel nahm, eine Tabelle je Stufe mit einer Zeile je Kanal, das
 Urteil je Kanal mit seinen Gründen, das Urteil des Laufs, die
 Brown-out-Spannungen (`nicht erreicht` für einen Gang, vor dem der Lauf
-endete, `bewegt bis 4.50V, tiefere Spannungen nicht geprüft` für einen
+endete, `bewegt bis 4.50V, tiefere Spannungen nicht erreicht` für einen
 abgekürzten), die späten Lücken, die verlorenen Fenster und die
 nicht geschriebenen Zeilen, und `Beendet: VOLLSTÄNDIG` oder `ABGEBROCHEN:`
 mit dem Ende.

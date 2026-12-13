@@ -795,7 +795,7 @@ static bool report_has(const char *want)
     return false;
 }
 
-TEST_CASE(an_unwalked_brown_out_is_named_untested_not_moved)
+TEST_CASE(an_unwalked_brown_out_is_named_not_reached)
 {
     snt_cfg_t c = cfg_short();
     c.chans = 0x0003u;
@@ -819,7 +819,7 @@ TEST_CASE(an_unwalked_brown_out_is_named_untested_not_moved)
     CHECK_EQ(run.bo_done, 2u);
     snt_abort(&run, SNT_END_USER, g.now);
     CHECK_EQ(run.bo_low_mv, 4500u);
-    CHECK(report_has("Brown-out S1: moved down to 4.50V, lower voltages not tested"));
+    CHECK(report_has("Brown-out S1: moved down to 4.50V, lower voltages not reached"));
     /* The whole walk: moved at every voltage. */
     sim_init();
     start_to_settle(&c);
@@ -874,7 +874,7 @@ int main(void)
     RUN(a_window_stamped_before_the_phase_is_not_its_sample);
     RUN(a_command_lost_on_the_way_goes_again_within_100ms);
     RUN(a_step_cut_short_is_judged_on_its_sag);
-    RUN(an_unwalked_brown_out_is_named_untested_not_moved);
+    RUN(an_unwalked_brown_out_is_named_not_reached);
     RUN(a_negative_current_is_no_stall_as_on_the_node);
     return test_summary("srvn_test");
 }

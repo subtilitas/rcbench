@@ -16244,8 +16244,8 @@ UI_TEXT(SNT_BO_NONE, 61,
     "BROWN-OUT: NOT REACHED",
     "BROWN-OUT: NICHT ERREICHT")
 UI_TEXT(SNT_BO_PART, 61,
-    "BROWN-OUT: MOVED DOWN TO %s, NO LOWER TESTED",
-    "BROWN-OUT: BEWEGT BIS %s, TIEFER NICHT GEPRÜFT")
+    "BROWN-OUT: MOVED DOWN TO %s, LOWER NOT REACHED",
+    "BROWN-OUT: BEWEGT BIS %s, TIEFER NICHT ERREICHT")
 UI_TEXT(SNT_V_PASS, 18,
     "PASS",
     "BESTANDEN")
@@ -16409,8 +16409,8 @@ UI_TEXT(SNT_REP_BO_NONE, 120,
     "Brown-out S%u: not reached, the run ended before it",
     "Brown-out S%u: nicht erreicht, der Lauf endete davor")
 UI_TEXT(SNT_REP_BO_PART, 120,
-    "Brown-out S%u: moved down to %s, lower voltages not tested",
-    "Brown-out S%u: bewegt bis %s, tiefere Spannungen nicht geprüft")
+    "Brown-out S%u: moved down to %s, lower voltages not reached",
+    "Brown-out S%u: bewegt bis %s, tiefere Spannungen nicht erreicht")
 UI_TEXT(SNT_REP_GAPS, 120,
     "Late window gaps %u, windows lost %u, rows not written %u",
     "Späte Fensterlücken %u, verlorene Fenster %u, nicht geschriebene Zeilen %u")

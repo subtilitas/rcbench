@@ -2950,7 +2950,7 @@ Verdict per channel:
 
 | Verdict | When |
 | --- | --- |
-| FAIL | idle current over Idle current max, holding current over Holding current max (0 is not checked), or a window's signed mean at Stall threshold or over, as the node judges it; a negative current is no stall |
+| FAIL | idle current over Idle current max, holding current over Holding current max (0 turns this limit off), or a window's signed mean at Stall threshold or over, as the node judges it; a negative current is no stall |
 | NOT MEASURABLE | a counted move showed no movement |
 | PASS | otherwise |
 
@@ -3013,7 +3013,7 @@ protocol, the file, the channels, the steps, MOVE, HV SERVO, the limits,
 whether the node took the stall rule, a table a step with a line a
 channel, the verdict a channel with its reasons, the run's verdict, the
 brown-out voltages (`not reached` for a walk the run ended before, `moved
-down to 4.50V, lower voltages not tested` for one it cut short), the late gaps, the windows lost and the rows not
+down to 4.50V, lower voltages not reached` for one it cut short), the late gaps, the windows lost and the rows not
 written, and `Ended: COMPLETE` or `ABORTED:` with the end.
 
 ### Refusals and the rail's trip
