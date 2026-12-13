@@ -674,15 +674,16 @@ that the panel sends no write and takes no frame.
 | SRV_KA with `RCNODE_KA_STOP` | the control task passed within 100ms and the panel's STOP is latched or touch is dead | every 50ms |
 | no SRV_KA | the control task has not passed for 100ms, the panel restarts, Servo node OFF, the link down | the node latches PANEL LOST 300ms after the last KEEPALIVE |
 | SRV_STOP | each new stop of the panel (`arming_stop_count()`) and each error it acts on | the first write to go; it waits only for a write in flight, and goes again when that write fails |
-| SRV_ARM, value `LINK_ARM_ALL` (0x0001) for ARM NODE, a run's roles otherwise | the bench's one state took the ARM ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)): ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card | after STOP, SAFE and the KEEPALIVE due |
+| SRV_ARM, value `LINK_ARM_ALL` (0x0001) for ARM NODE, a run's roles otherwise; SRV_RUN begin (0x24) in its place from a LIMIT RUN's or RUDDER AUTO's ARM + START on a node port to the run's end (`srv_node_run_scope()`) | the bench's one state took the ARM ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)): ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card, or the RUN card ([The run grant](#the-run-grant)) | after STOP, SAFE and the KEEPALIVE due |
+| SRV_RUN end | such a run's scope ends while the link stands (the run's end, the screen left) | after SAFE, once |
 | SRV_ACCEPT (0x23, 1 byte) | the bench's one state asks the node's accept card; dropped by a stop and by SAFE | as SRV_ARM |
 | SRV_SAFE | SAFE NODE's press, any contact; SERVO's DISARM during a run on a node port; every switch of the bench to SAFE that takes the node | after a STOP owed, before the KEEPALIVE; drops the ARM, ACCEPT, ON and CMD owed |
 | SRV_POWER OFF, SRV_SOURCE OFF | a tap of the SERVO NODE screens: the rail, a port, a channel's source | after SAFE, before the KEEPALIVE; owed again when the write times out, not when the node refuses it |
-| SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) while SERVO NODE is on top, else 2 (10), and on each change of the rate; one that times out goes again, one the node refuses does not | after ARM |
+| SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) while SERVO NODE is on top or a run on a node port goes, else 2 (10), and on each change of the rate; one that times out goes again, one the node refuses does not | after ARM |
 | SRV_PWREP | once a link, the first time SERVO NODE is on top, a screen needs the page tunnel ([The panel's ACCEPT](#the-panels-accept)) or SERVO's target is a node port (`srv_pwrep_need()`); the rail packet then comes every 100ms until the link ends | after WINREP |
 | SRV_KAT in place of SRV_KA | from the WINREP the node took on | every 50ms, as SRV_KA |
 | SRV_TUN in place of SRV_KAT | a page tunnel job waits ([The panel's page tunnel](#the-panels-page-tunnel)) | in the KEEPALIVE's slot, with its flags and clock |
-| SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | the SERVO NODE screens; SERVO's PORT row asks SOURCE BENCH, and LIVE, SWEEP and RUDDER send SRV_CMD while their run on a node port is ARMED ([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)): an ON after its 2s hold, a CMD on a change of its value, at most every 50ms, none 150ms old or older | after WINREP, in this order, each once; a stop of the panel drops those owed |
+| SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_STALL, SRV_CMD | the SERVO NODE screens; SERVO's PORT row asks SOURCE BENCH; SERVO NODE's TEST and SERVO's LIMIT RUN and RUDDER AUTO on a node port send SRV_STALL; LIVE, SWEEP, RUDDER, LIMIT RUN and RUDDER AUTO send SRV_CMD while their run on a node port is ARMED ([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)): an ON after its 2s hold, a CMD on a change of its value, at most every 50ms, none 150ms old or older | after WINREP, in this order, each once; a stop of the panel drops those owed |
 | SRV_SAFE, SRV_POWER OFF of the rail and of each port wanted or on | a frame whose TRIPPED changes from 0 on this link (a rail trip) | as SAFE and the OFFs above; the ONs owed are dropped |
 | LANG | once a link after INFO, and on each change of the panel's language | last |
 
@@ -887,8 +888,9 @@ tunnel.
 Every ARM of the node goes through the bench's one state
 ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)).
 An ARM asked of the client directly, by ARM NODE or the SERVO NODE
-screen, is dropped before it goes and handed to it; it sends SRV_ARM once,
-or refuses with a line on the band. ARM NODE is refused while the local
+screen, is dropped before it goes and handed to it; it sends SRV_ARM once
+(SRV_RUN during a LIMIT RUN or RUDDER AUTO on a node port), or refuses
+with a line on the band. ARM NODE is refused while the local
 bench is ARMED: `DISARM FIRST: THE SERVO NODE ARMS BEFORE THE BENCH`. A
 SAFE asked of the client goes as asked and switches the local bench to
 SAFE too. SAFE NODE acts on its press, for a second or third contact as
