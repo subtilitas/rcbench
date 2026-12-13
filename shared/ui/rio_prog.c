@@ -372,11 +372,11 @@ static void rx_service(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
     uint16_t v = 0u;
     hitec_rx_link_want(&p->rx, in->rx_mode);
     if (hitec_rx_link_next(&p->rx, in->now, &v)) {
-        /* xchg()'s ACK 0, NACK reason and NO_ANSWER -1 are
+        /* rio_prog_xchg()'s ACK 0, NACK reason and NO_ANSWER -1 are
          * hitec_rx_link_done()'s results as they stand. */
         hitec_rx_link_done(&p->rx,
-                           xchg(r, true, LINK_PAGE_HITEC, LINK_HT_W_RX_MODE,
-                                1u, &v, NULL),
+                           rio_prog_xchg(r, true, LINK_PAGE_HITEC,
+                                         LINK_HT_W_RX_MODE, 1u, &v, NULL),
                            in->now);
     }
 }
@@ -399,8 +399,11 @@ void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
      * found holding a port after a new link lets the pins be read first. */
     bool held = rio_prog_held(p);
     const bool can_hold = r->snap.complete;
+    /* An ESC wire or YGE session on a node port (ext_held) keeps the
+     * tunnel held through this half's exchanges too. */
+    const bool keep = in->ext_held;
     if (p->came && (in->k != 0u || held)) {
-        rio_hold(r, held && can_hold);
+        rio_hold(r, (held || keep) && can_hold);
         for (unsigned i = 0u; i < RIO_PROG_PASS_MAX; ++i) {
             kst_link_xfer_t x;
             if (!kst_link_next(&p->kst, in->now, &x)) {
@@ -416,13 +419,13 @@ void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
             }
             /* An operation that went on its way in this pass holds the
              * tunnel from its next exchange on. */
-            rio_hold(r, can_hold && rio_prog_held(p));
+            rio_hold(r, can_hold && (keep || rio_prog_held(p)));
         }
         rx_service(p, r, in);
         (void)hitec_link_service(&p->hitec, in->now, hitec_xchg, r);
         held = rio_prog_held(p);
     }
-    rio_hold(r, held && can_hold);
+    rio_hold(r, (held || keep) && can_hold);
     p->held = held;
 }
 

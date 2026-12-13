@@ -95,7 +95,9 @@ typedef struct {
                               frame, PORT_ON bit k - 1) */
     bool     stopped;    /**< the panel's STOP latched or touch dead */
     bool     ext_held;   /**< the ESC wire or YGE programmer holds a node
-                              port (rio_esc.h) */
+                              port (rio_esc.h): no start here, and the
+                              tunnel stays held through this module's
+                              exchanges */
     uint32_t stops;      /**< the panel's stops, counted */
     uint8_t  rx_mode;    /**< SET_HITEC_RX, link_hitec_rx_t: how the
                               node's Hitec D line receives */
