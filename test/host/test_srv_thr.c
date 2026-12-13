@@ -467,8 +467,21 @@ TEST_CASE(a_radio_gap_stops_the_motor_at_150ms_and_the_node_at_300ms)
     CHECK_EQ(p.panel, NODE_SRV_PANEL_LOST);
 }
 
+/*
+ * The writer's figures pinned: a case written in the names alone moves
+ * along with a changed figure.
+ */
+TEST_CASE(the_writer_s_times_and_slot_hold_their_figures)
+{
+    CHECK_EQ(SRV_THR_MS, 50u);
+    CHECK_EQ(SRV_THR_SUB_RETRY_MS, 250u);
+    CHECK_EQ(SRV_THR_SLOT, 0u);
+    CHECK_EQ(SRV_THR_PERIOD, 1u);
+}
+
 int main(void)
 {
+    RUN(the_writer_s_times_and_slot_hold_their_figures);
     RUN(a_throttle_goes_at_once_then_every_50ms_and_never_without_a_run);
     RUN(seq_counts_one_a_write_and_wraps_255_to_0);
     RUN(a_stop_sends_stop_then_a_throttle_of_0_at_once);

@@ -688,8 +688,27 @@ TEST_CASE(the_first_page_comes_within_999ms_of_armed_or_the_run_ends)
     nmot_gap_init(NULL);
 }
 
+/*
+ * The limits the cases above step across, pinned to their ms values: a
+ * case written in the names alone moves along with a changed figure.
+ */
+TEST_CASE(every_limit_holds_its_figure_in_ms)
+{
+    CHECK_EQ(NMOT_READING_MS, 100u);
+    CHECK_EQ(NMOT_PAGE_STALE_MS, 200u);
+    CHECK_EQ(NMOT_TELEM_STALE_MS, 2000u);
+    CHECK_EQ(NMOT_FIRST_MS, 1000u);
+    CHECK_EQ(NMOT_GAP_MS, 300u);
+    CHECK_EQ(NMOT_LATE_WINDOW_MS, 10000u);
+    CHECK_EQ(NMOT_POLES_RETRY_MS, 1000u);
+    CHECK_EQ(NMOT_BOOT_READ_MS, 500u);
+    CHECK_EQ(NMOT_BOOT_SLACK_MS, 500u);
+    CHECK_EQ(NMOT_BOOT_FRESH_MS, 1000u);
+}
+
 int main(void)
 {
+    RUN(every_limit_holds_its_figure_in_ms);
     RUN(the_node_mask_is_the_node_s_own_reading_of_the_pages);
     RUN(the_mask_is_not_known_without_every_page_or_a_node_board);
     RUN(the_motors_of_one_run_are_on_one_board);
