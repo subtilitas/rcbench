@@ -20,6 +20,7 @@
 #include "esc_stick_panel.h"
 #include "motor_screen.h"
 #include "node_motor.h"
+#include "outputs_node.h"
 #include "outputs.h"
 #include "panel.h"
 #include "panel_pair.h"
@@ -236,11 +237,15 @@ static void endpoints_sync(const rio_snap_t *snap, bool up, uint32_t now)
     if (atomic_exchange(&s_ep_end, false)) {
         s_ep_busy = false;
     }
+    outputs_node_set_other(s_ep_busy);
     const uint16_t lo = (uint16_t)settings_get_int(SET_OUT_MIN_US);
     const uint16_t hi = (uint16_t)settings_get_int(SET_OUT_MAX_US);
     /* A pass from before a restart tells nothing of the pages now, and
      * its pages are no base for a write. */
-    const bool after = nmot_boot_after(&s_boot, snap->from_ms);
+    /* Nor does a pass from before a binding write of OUTPUTS ended: the
+     * two writes are never built on one reading. */
+    const bool after = nmot_boot_after(&s_boot, snap->from_ms)
+                       && outputs_node_quiet_since(snap->from_ms);
     const bool hold = up && after && nmot_endpoints_hold(snap, lo, hi);
     atomic_store(&s_nm_ep_ok, hold);
     if (hold || !up || !after || atomic_load(&s_nm_drives) || s_ep_busy
@@ -269,6 +274,7 @@ static void endpoints_sync(const rio_snap_t *snap, bool up, uint32_t now)
         s_ep_any = true;
         s_ep_ms = now;
     }
+    outputs_node_set_other(s_ep_busy);
 }
 
 void panel_node_motor_frame(const srv_view_t *v)

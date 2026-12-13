@@ -47,6 +47,8 @@ typedef struct {
     bool       have_snap;  /**< one was */
     uint32_t   now_ms;     /**< the clock it came with */
     bool       session;    /**< a programmer session holds the tunnel */
+    bool       other;      /**< another write to the binding pages is on
+                                its way (outputs_node_set_other()) */
     outbind_t  bind;       /**< the binding shown */
     outbind_t  confirmed;  /**< the last one a reading confirmed */
     bind_read_t read;      /**< the last reading's state */

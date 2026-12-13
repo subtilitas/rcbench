@@ -1221,7 +1221,12 @@ setzt seine Polzahl auf 0 zurück: das Panel liest alle 500ms die Laufzeit
 des IOmcu, nimmt eine Laufzeit, die mehr als 500ms hinter der letzten plus
 der Zeit zwischen den Lesungen liegt, als Neustart, schreibt dann die
 Polzahl erneut und beurteilt die Endpunkte erst aus einem
-Snapshot-Durchlauf, der danach begann. ARM braucht eine Laufzeit-Lesung,
+Snapshot-Durchlauf, der danach begann. Der Endpunkt-Write und ein
+Zuordnungs-Write von OUTPUTS laufen nie auf einer Lesung: solange der
+Endpunkt-Write unterwegs ist, wird ein Tippen auf das Raster des Moduls
+abgelehnt, und die Endpunkte werden nur aus einem Snapshot-Durchlauf
+beurteilt und geschrieben, der nach dem Ende des letzten Zuordnungs-Writes
+begann. ARM braucht eine Laufzeit-Lesung,
 die jünger als 1000ms ist; ein Neustart in den letzten 500ms vor dem
 Halten kann unbemerkt bleiben. ARM wird ohne einen Write aus diesen Gründen
 abgelehnt, in dieser Reihenfolge:

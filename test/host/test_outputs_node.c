@@ -867,8 +867,38 @@ TEST_CASE(an_entry_asked_for_the_node_opens_on_it_once)
     CHECK(!outputs_node_shown());
 }
 
+/*
+ * MOTOR & ESC's endpoints write and a binding write never run on one
+ * reading: a tap is refused while the other write is on its way, and a
+ * snapshot pass counts for the other only from the binding write's end on.
+ */
+TEST_CASE(the_endpoints_write_and_a_binding_write_take_turns)
+{
+    on_node_pwm();
+    CHECK(outputs_node_quiet_since(s_now));
+    outputs_node_set_other(true);
+    CHECK(!outputs_node_tap(3u));
+    CHECK_EQ(s_node_writes, 0);
+    CHECK_STR_EQ(why_line(), "WAIT: THE LAST WRITE IS ON ITS WAY");
+    outputs_node_set_other(false);
+    CHECK(outputs_node_tap(3u));
+    CHECK_EQ(s_node_writes, 1);
+    /* On its way: no pass is quiet. */
+    CHECK(!outputs_node_quiet_since(s_now + 5000u));
+    const uint32_t end = s_now + 300u;
+    rio_bind_res_t ok = { 1u, OUTPUTS_OK, RIO_BIND_SENT, LINK_BW_NONE,
+                          SRV_TUN_DONE, end };
+    outputs_node_set_result(&ok);
+    /* A pass that started 1ms before the end is not after it; at the end
+     * it is. */
+    CHECK(!outputs_node_quiet_since(end - 1u));
+    CHECK(outputs_node_quiet_since(end));
+    CHECK(outputs_node_quiet_since(end + 1u));
+}
+
 int main(void)
 {
+    RUN(the_endpoints_write_and_a_binding_write_take_turns);
     RUN(an_entry_asked_for_the_node_opens_on_it_once);
     RUN(the_switch_is_hidden_without_a_node_that_answers);
     RUN(the_switch_counts_each_boards_pins_and_picks_the_board);

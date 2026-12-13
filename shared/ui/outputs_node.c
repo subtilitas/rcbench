@@ -273,6 +273,20 @@ void outputs_node_set_session(bool held)
     }
 }
 
+void outputs_node_set_other(bool busy)
+{
+    if (busy != on_s.other) {
+        on_s.other = busy;
+        on_touched();
+    }
+}
+
+bool outputs_node_quiet_since(uint32_t from_ms)
+{
+    return !on_s.writing
+           && (!on_s.wrote || (int32_t)(from_ms - on_s.write_end) >= 0);
+}
+
 void outputs_node_set_apply(outputs_node_apply_fn fn) { on_s.apply = fn; }
 
 void outputs_node_set_result(const rio_bind_res_t *res)
@@ -432,7 +446,7 @@ static uint8_t gate_now(void)
     if (on_s.session) {
         return ON_WHY_SESSION;
     }
-    if (on_s.writing) {
+    if (on_s.writing || on_s.other) {
         return ON_WHY_WAIT;
     }
     return ON_WHY_NONE;

@@ -78,6 +78,24 @@ void outputs_node_set_snapshot(const rio_snap_t *snap, uint32_t now_ms);
 void outputs_node_set_session(bool held);
 
 /**
+ * @brief Whether another write to the node's binding pages is on its way
+ *        (MOTOR & ESC's Idle and Full pulse, node_motor.h): a tap is
+ *        refused as while the view's own write is on its way, so the two
+ *        never run built on the same reading.
+ * @param busy true while one is
+ */
+void outputs_node_set_other(bool busy);
+
+/**
+ * @brief Whether a snapshot pass that started at @p from_ms reads the
+ *        node's binding as no write of this view leaves it open: none on
+ *        its way, and the last one ended at or before @p from_ms.
+ * @param from_ms the pass's start
+ * @return true when it does
+ */
+bool outputs_node_quiet_since(uint32_t from_ms);
+
+/**
  * @brief Posts one write of the node's binding.
  * @param job the job; copied
  * @return true when taken; false refuses the write

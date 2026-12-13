@@ -1133,7 +1133,11 @@ with the link standing sets its pole count back to 0: the panel reads the
 IOmcu's uptime every 500ms, takes an uptime more than 500ms behind the
 last one plus the time between the reads as a restart, and then writes
 the count again and judges the endpoints only from a snapshot pass that
-started after it. ARM needs an uptime read younger than 1000ms; a restart
+started after it. The endpoints write and a binding write of OUTPUTS never
+run on one reading: while the endpoints write is on its way a tap on the
+node's grid is refused (`WAIT: THE LAST WRITE IS ON ITS WAY`), and the
+endpoints are judged and written only from a snapshot pass that started
+after the last binding write ended. ARM needs an uptime read younger than 1000ms; a restart
 in the last 500ms before the hold can go unseen. ARM is
 refused, with nothing written, for these reasons, in this order:
 
