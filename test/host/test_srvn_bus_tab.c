@@ -447,6 +447,75 @@ TEST_CASE(read_all_connects_the_kst_model_and_a_stop_aborts_it)
     prog_node_set(0u, false);
 }
 
+TEST_CASE(the_seams_reach_both_programmers)
+{
+    open_tab();
+    models(1u);
+    const snb_io_t *io = &sn_bus_run()->io;
+    CHECK(io->pick(io->ctx, 1u));
+    CHECK(io->settled(io->ctx, SNB_FAM_KST, 1u));
+    CHECK(io->settled(io->ctx, SNB_FAM_HITEC, 1u));
+    CHECK(!io->settled(io->ctx, SNB_FAM_HITEC, 2u));
+    char t[SNB_IDENT];
+    io->ident(io->ctx, SNB_FAM_KST, t, sizeof(t));
+    CHECK(strncmp(t, "KST", 3) == 0);
+    io->ident(io->ctx, SNB_FAM_HITEC, t, sizeof(t));
+    CHECK(strncmp(t, "HITEC", 5) == 0);
+    CHECK(!io->leave(io->ctx, SNB_FAM_HITEC));   /* no session held */
+    CHECK(!io->no_servo(io->ctx, SNB_FAM_HITEC));
+    CHECK(!io->no_servo(io->ctx, SNB_FAM_KST));
+    CHECK(io->connect(io->ctx, SNB_FAM_HITEC));
+    CHECK_EQ(io->poll(io->ctx, SNB_FAM_HITEC), SNB_POLL_BUSY);
+    io->abort(io->ctx, SNB_FAM_HITEC);
+    io->end(io->ctx, SNB_FAM_HITEC);
+    io->abort(io->ctx, SNB_FAM_KST);
+    io->end(io->ctx, SNB_FAM_KST);
+    (void)io->poll(io->ctx, SNB_FAM_KST);
+    io->ports_off(io->ctx, 0x0010u);
+    CHECK_EQ(offs(), 0x0010u);
+    CHECK(io->why(io->ctx) == NULL);
+}
+
+TEST_CASE(every_cut_says_its_end_in_the_band)
+{
+    /* A second port on beside the one read. */
+    open_tab();
+    hold_part(SRVN_P_B_READ, 0);
+    tab_view();
+    g.v.f.port_on = 0x0100u;
+    ui_router_set_alert(NULL);
+    tab_view();
+    CHECK_EQ(sn_bus_run()->end, SNB_END_SECOND);
+    CHECK(alert_has("A SECOND NODE PORT WENT ON"));
+    /* A port held on past 1000ms after its OFF at the start. */
+    open_tab();
+    g.v.f.port_on = 0x0002u;
+    tab_view();
+    tap_part(SRVN_P_B_READ, 0);
+    hold_part(SRVN_P_B_GO, 0);
+    (void)srvn_screen_take(NULL);          /* the OFF lost on the way */
+    while (srvn_screen_take(NULL)) {
+    }
+    ui_router_set_alert(NULL);
+    for (int i = 0; i < 30; ++i) {
+        g.now += 50u;
+        tab_view();
+    }
+    CHECK_EQ(sn_bus_run()->end, SNB_END_OFF_LATE);
+    CHECK(alert_has("NOT OFF IN 1000ms"));
+    /* A step without end in 30s. */
+    open_tab();
+    hold_part(SRVN_P_B_READ, 0);
+    models(1u);
+    frames(100u);
+    CHECK_EQ(sn_bus_run()->st, SNB_ST_CONNECT);
+    ui_router_set_alert(NULL);
+    g.now += SNB_STEP_MS;
+    tab_view();
+    CHECK_EQ(sn_bus_run()->end, SNB_END_STEP_LATE);
+    CHECK(alert_has("NO END IN 30s"));
+}
+
 int main(void)
 {
     RUN(read_all_starts_after_its_hold_and_leave_acts_on_the_press);
@@ -457,5 +526,7 @@ int main(void)
     RUN(the_foot_row_opens_a_programmer_on_the_selected_port);
     RUN(the_rows_draw_every_wire_and_state);
     RUN(read_all_connects_the_kst_model_and_a_stop_aborts_it);
+    RUN(the_seams_reach_both_programmers);
+    RUN(every_cut_says_its_end_in_the_band);
     return test_summary("srvn_bus_tab");
 }
