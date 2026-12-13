@@ -239,6 +239,11 @@ static void sweep(snl_t *l, const servo_cmd_t *cmd, uint32_t now_ms)
     ++l->starts;
 }
 
+bool snl_watched(uint8_t st)
+{
+    return st == (uint8_t)SNL_ASKED || st == (uint8_t)SNL_ARMED;
+}
+
 void snl_post(snl_t *l, const servo_cmd_t *cmd, unsigned port,
               srv_node_t *c, uint32_t now_ms)
 {

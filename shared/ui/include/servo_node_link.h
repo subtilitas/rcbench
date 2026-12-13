@@ -185,6 +185,17 @@ uint16_t snl_us_to_cmd(uint16_t us, uint16_t min_us, uint16_t max_us);
 bool snl_sweep_too_fast(uint16_t mhz);
 
 /**
+ * @brief Whether a session in state @p st needs the render loop watched
+ *        (frame_watch.h): ASKED or ARMED.  A node run steps on the `blec`
+ *        task whatever the screen does, so a render loop that stands still
+ *        for FRAME_WATCH_MS (1000ms) must STOP it as it STOPs a local run;
+ *        the STOP ends the session (SAFE to the node).
+ * @param st snl_state_t.
+ * @return true while the session asks or runs.
+ */
+bool snl_watched(uint8_t st);
+
+/**
  * @brief The node channel's range for the port; a later one replaces it.
  * @param l The session; NULL does nothing.
  * @param r The range; NULL is unread.

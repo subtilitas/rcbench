@@ -32,6 +32,7 @@
  * - a_refused_replacement_stops_the_running_sweep_where_it_is
  * - the_same_curve_restated_under_new_speed_keeps_its_phase
  * - a_servo_run_arms_surfaces_only_and_arm_node_every_role
+ * - a_running_node_sweep_is_watched_and_a_stall_stop_ends_it
  *
  * SPDX-License-Identifier: MIT
  */
@@ -796,6 +797,46 @@ TEST_CASE(a_servo_run_arms_surfaces_only_and_arm_node_every_role)
     srv_pair_ask_need(&asks, NULL);
 }
 
+static servo_cmd_t sine_cmd(uint16_t mhz, uint16_t seq);
+
+/* The render watch covers the session from the ask to its end.  A render
+ * stall's STOP (the panel's stop latch, its stop count) ends a running
+ * sweep in the pass it is seen: no CMD after it. */
+TEST_CASE(a_running_node_sweep_is_watched_and_a_stall_stop_ends_it)
+{
+    CHECK(!snl_watched(SNL_IDLE));
+    CHECK(snl_watched(SNL_ASKED));
+    CHECK(snl_watched(SNL_ARMED));
+    CHECK(!snl_watched(SNL_ARMED + 1u));
+    for (unsigned k = 0; k < 2u; ++k) {
+        up();
+        CHECK(!snl_watched(snl_state(&l)));
+        post(SERVO_CMD_ARM, 0u, 3u);
+        CHECK(snl_watched(snl_state(&l)));
+        s_arm = RCNODE_SRV_ARM_ASK;
+        tick(200u);
+        s_arm = RCNODE_SRV_ARMED;
+        tick(150u);
+        CHECK(snl_watched(snl_state(&l)));
+        servo_cmd_t c = sine_cmd(500u, 5u);
+        snl_post(&l, &c, 3u, &g.c, g.now);
+        tick(300u);
+        CHECK(l.cmds > 0u);
+        if (k == 0u) {
+            g.stopped = true;           /* the watch's arming_stop() */
+        } else {
+            ++g.stop_seq;               /* or its count, alone */
+        }
+        const unsigned at = g.nw;
+        tick(1u);
+        CHECK_EQ(snl_state(&l), SNL_IDLE);
+        CHECK_EQ(l.end, SNL_END_STOP);
+        CHECK(!snl_watched(snl_state(&l)));
+        tick(500u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, at), 0u);
+    }
+}
+
 /** @brief A sine of @p mhz, 400 units, on S3, start sequence @p seq. */
 static servo_cmd_t sine_cmd(uint16_t mhz, uint16_t seq)
 {
@@ -932,5 +973,6 @@ int main(void)
     RUN(a_refused_replacement_stops_the_running_sweep_where_it_is);
     RUN(the_same_curve_restated_under_new_speed_keeps_its_phase);
     RUN(a_servo_run_arms_surfaces_only_and_arm_node_every_role);
+    RUN(a_running_node_sweep_is_watched_and_a_stall_stop_ends_it);
     return test_summary("servo_node_link");
 }

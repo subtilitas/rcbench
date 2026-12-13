@@ -45,6 +45,14 @@ bool panel_snode_route(const servo_cmd_t *sv);
 bool panel_snode_armed(bool local);
 
 /**
+ * @brief Whether the render loop's watchdog watches for the node run: a
+ *        session asking or running (snl_watched()), or commands still owed
+ *        to it.  Any task.
+ * @return true while it is watched.
+ */
+bool panel_snode_watched(void);
+
+/**
  * @brief Frame task, each frame: the page tunnel's snapshot to the port's
  *        checks, the session's refusals and sweep acknowledgements to the
  *        screen, SOURCE BENCH asks to the `blec` task.

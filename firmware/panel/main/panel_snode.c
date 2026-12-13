@@ -119,6 +119,15 @@ bool panel_snode_route(const servo_cmd_t *sv)
     return sv->kind != SERVO_CMD_DISARM;
 }
 
+bool panel_snode_watched(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    const uint8_t st = s_pub.st;
+    const bool owed = s_disarm_owed || s_n > 0u;
+    taskEXIT_CRITICAL(&s_mux);
+    return snl_watched(st) || owed;
+}
+
 bool panel_snode_armed(bool local)
 {
     const unsigned k = servo_node_target();

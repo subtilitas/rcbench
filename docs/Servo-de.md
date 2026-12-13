@@ -3163,6 +3163,8 @@ geht, wenn sich sein Wert ändert, höchstens alle 50ms; das Panel sendet
 keinen, der 150ms oder älter ist, und das Modul schreibt auch keinen. Eine
 Sweep-Kurve kürzer als 1000ms, eine Rate von SWEEP über 1.00Hz, wird
 abgelehnt mit `SWEEP AM MODULPORT: HÖCHSTENS 1.00Hz, 20 BEFEHLE JE SEKUNDE`.
+Eine Render-Schleife,
+die 1000ms steht, stoppt den Lauf, wie sie einen lokalen stoppt.
 Ein laufender Sweep, über 1.00Hz gestellt, hält an, wo er ist. Ein neues
 SPEED, oder ein neuer Bereich, der die Kurve gleich lässt, lässt einen
 laufenden Sweep in seiner Phase weiterlaufen.
