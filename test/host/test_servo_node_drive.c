@@ -21,6 +21,7 @@
  * - an_armed_node_run_locks_the_target_and_refuses_the_source_tap
  * - a_node_port_with_a_surface_sweeps_without_local_surfaces
  * - the_feed_names_the_node_port_not_the_local_meter
+ * - the_plot_starts_again_when_the_target_meter_changes
  *
  * SPDX-License-Identifier: MIT
  */
@@ -458,6 +459,32 @@ TEST_CASE(the_feed_names_the_node_port_not_the_local_meter)
     scr->render(&cv, 0);
 }
 
+/* The power plot holds one meter's samples: local to NODE S3, S3 to S4
+ * and back to local each start it again; the same target keeps it. */
+TEST_CASE(the_plot_starts_again_when_the_target_meter_changes)
+{
+    screen_on(SERVO_FN_LIVE);
+    supply_state_t st;
+    memset(&st, 0, sizeof(st));
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    servo_screen_node_frame();
+    servo_screen_supply(&st);
+    servo_screen_supply(&st);
+    CHECK_EQ(servo_screen_power_points(), 2);
+    settings_set(SET_SERVO_TARGET, 7.0f);           /* NODE S3 */
+    servo_screen_node_frame();
+    CHECK_EQ(servo_screen_power_points(), 0);
+    servo_screen_supply(&st);
+    servo_screen_node_frame();
+    CHECK_EQ(servo_screen_power_points(), 1);
+    settings_set(SET_SERVO_TARGET, 8.0f);           /* NODE S4 */
+    servo_screen_supply(&st);                       /* before the frame */
+    CHECK_EQ(servo_screen_power_points(), 1);
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    servo_screen_node_frame();
+    CHECK_EQ(servo_screen_power_points(), 0);
+}
+
 int main(void)
 {
     RUN(the_checks_refuse_in_their_order_and_name_the_port);
@@ -469,5 +496,6 @@ int main(void)
     RUN(an_armed_node_run_locks_the_target_and_refuses_the_source_tap);
     RUN(a_node_port_with_a_surface_sweeps_without_local_surfaces);
     RUN(the_feed_names_the_node_port_not_the_local_meter);
+    RUN(the_plot_starts_again_when_the_target_meter_changes);
     return test_summary("servo_node_drive");
 }
