@@ -416,9 +416,14 @@ static void enter(hitec_prog_t *p)
     const bool power = !classic && hitec_prog_rail(p);
 
     /* Its callers hand an idle session, and HITEC_SES_OFF_MS is within
-     * HITEC_SES_OFF_MS_MAX: the session takes the entry. */
-    (void)hitec_session_enter(&p->ses, power,
-                              classic ? (uint16_t)HITEC_SES_OFF_MS : 0u);
+     * HITEC_SES_OFF_MS_MAX: the session takes the entry.  A classic one in
+     * a single step where the IOmcu decodes both `+`. */
+    if (classic && hitec_prog_joint_entry(p)) {
+        (void)hitec_session_enter_joint(&p->ses, (uint16_t)HITEC_SES_OFF_MS);
+    } else {
+        (void)hitec_session_enter(&p->ses, power,
+                                  classic ? (uint16_t)HITEC_SES_OFF_MS : 0u);
+    }
     p->st = ST_SES;
     p->op = OP_ENTER;
 }
@@ -1247,6 +1252,11 @@ bool hitec_prog_stopped(const hitec_prog_t *p)
 bool hitec_prog_rail(const hitec_prog_t *p)
 {
     return p->fed && (p->f.rd.flags & LINK_HT_F_RAIL) != 0u;
+}
+
+bool hitec_prog_joint_entry(const hitec_prog_t *p)
+{
+    return p->fed && p->f.rd.minor >= LINK_MINOR_HITEC_ENTRY;
 }
 
 const hitec_image_t *hitec_prog_servo(const hitec_prog_t *p)

@@ -789,6 +789,7 @@ them on to `rio` while the target is a node port or a session holds one.
 | Rule | Value |
 | --- | --- |
 | CONNECT (KST ENTER or REBOOT, HITEC OPEN) | taken with the tunnel up, a snapshot younger than 2500ms, board 4, a programming port on the port's pin that is no DShot throttle, no STOP latched, the panel's bench SAFE, the node's frame SAFE (not ARMED, arming or ARM ASK), and no other session on a node port; else BUSY and nothing sent, with the reason on the band |
+| a classic Hitec OPEN | as above, and the node's IOmcu at link protocol 4.47 or later, which takes both `+` of the classic entry in one transaction ([The classic entry in one transaction](LinkHitec.md#the-classic-entry-in-one-transaction)); below 4.47 refused, nothing sent |
 | the voltage | a session at another voltage than the rail's set point switches the node's other ports off and keeps them off until it ends (board 4's rule). With another port on, the screen asks first: `KST AT 5.00V SWITCHES S1, S2, S4 OFF`, CANCEL or `HOLD 2s: CONNECT`. With the set point not read (no SRV_PW frame yet) it asks whenever another port is on. After the session the set point and the ports stay as it left them |
 | exchanges | at most 2 KST exchanges and one HITEC pass every 10ms pass of `rio`, each a tunnel job |
 | the tunnel held | while a session holds a node port or an operation is on its way, once a snapshot completed on the link: no snapshot pass, and each exchange is in session mode |

@@ -73,7 +73,7 @@ other tabs ask none.
 | SERVO's PORT list | `NODE S1` to `NODE S9` while Servo node is ON | [Screens, Servo](Screens.md#servo), [Servo](Servo.md#servo-node-ports-as-the-target) |
 | SERVO LIVE, SWEEP, RUDDER | drive a node port; a sweep 1.00Hz at most | [Servo](Servo.md#live-sweep-and-rudder-on-a-node-port) |
 | SERVO TEST, LIMIT RUN, RUDDER AUTO | refuse ARM on a node target: `NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE` | [Servo](Servo.md#servo-node-ports-as-the-target) |
-| SERVO > KST, SERVO > HITEC | sessions on a node port; Hitec D series only | [Servo](Servo.md#programmers-on-a-node-port), [Nodes-servo](Nodes-servo.md#programmers-on-the-nodes-ports) |
+| SERVO > KST, SERVO > HITEC | sessions on a node port; classic Hitec from a node IOmcu of link protocol 4.47 on | [Servo](Servo.md#programmers-on-a-node-port), [Nodes-servo](Nodes-servo.md#programmers-on-the-nodes-ports) |
 | MOTOR & ESC > PROGRAM, ESC wire and YGE | program an ESC (electronic speed controller) on a node port | [Nodes-servo](Nodes-servo.md#esc-programming-on-the-nodes-ports) |
 | OUTPUTS | board switch `BENCH IOMCU`, `SERVO NODE`; binds S1 to S9 | [Screens, Outputs](Screens.md#two-boards-the-servo-node) |
 | Status band | `ARMED NODE`, `ARMED MOTOR + NODE`, `CONFIRM ON NODE`, `NODE RAIL ON`, `NODE PORT ON`, `NODE LOST` | [Screens, The status band](Screens.md#the-status-band) |
@@ -86,7 +86,7 @@ other tabs ask none.
 | Bind a node port | OUTPUTS, segment `SERVO NODE`, a tap on S1 to S9, the node SAFE | the ACCEPT card's hold |
 | LIVE, SWEEP or RUDDER | target `NODE S3`; the port's SOURCE BENCH (a tap on the PORT row); the node's rail and the port on (SERVO NODE > POWER, 2s holds); ARM's 2s hold | a hold taken on this link before; the ARM card's hold within 10s |
 | TEST of up to 9 servos | SERVO NODE > TEST, `HOLD 2s: ARM + START` | a hold taken on this link before; the ARM card's hold within 10s |
-| Read or write a KST or Hitec D servo | target `NODE S3`, CONNECT | the ACCEPT card's hold |
+| Read or write a KST or Hitec servo | target `NODE S3`, CONNECT | the ACCEPT card's hold |
 | Program an ESC | PROGRAM's ESC wire or YGE page, PORT `NODE S3`, CONNECT's 2s hold | the ACCEPT card's hold |
 | Read all 9 servos | SERVO NODE > BUS, `HOLD 2s: READ ALL 9` | a hold taken on this link before |
 | The node's pass-through, the rail and ports by hand | SERVO NODE's `HOLD 2s: ARM NODE`, or Arm node on SETUP > WIRELESS > SERVO NODE; then POWER's ONs, 2s holds | the ARM card's hold within 10s |
@@ -115,8 +115,9 @@ has the rules and the table of both IOmcus side by side.
 - Motor runs on node outputs (MOTOR & ESC's runs, THROTTLE, ESC STICK) are
   not available yet.
 - SERVO TEST, LIMIT RUN and RUDDER AUTO drive local ports only.
-- Classic Hitec servos (HS-5xxx, HS-7xxx) program on the panel's own
-  ports only.
+- Classic Hitec servos (HS-5xxx, HS-7xxx) program on a node port only when
+  the node's IOmcu speaks link protocol 4.47 or later; an older one refuses
+  them.
 - No screen arms both IOmcus in one run: a local run joins a node that ARM
   NODE armed before.
 - SERVO NODE's TEST and BUS tabs and SERVO LIVE, SWEEP and RUDDER ask no

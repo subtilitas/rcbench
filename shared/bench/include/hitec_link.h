@@ -377,7 +377,8 @@ hitec_link_start_t hitec_link_clear(hitec_link_t *l, uint8_t port,
  * (hitec_ses_step_t) carries LINK_HT_W_CMD_MORE to an IOmcu of
  * LINK_MINOR_PORT_CUT (4.31) or later, and goes without it to an older one.  The set points and
  * the off time are not checked here: the page refuses them with
- * LINK_HITEC_REF_SUPPLY_RANGE.
+ * LINK_HITEC_REF_SUPPLY_RANGE.  A step decoded with HITEC_DEC_ENTRY needs an
+ * IOmcu of LINK_MINOR_HITEC_ENTRY (4.47) or later: ARG below it.
  *
  * @param l     The module.
  * @param port  The programming port, 0 to LINK_PG_PORTS_MAX - 1.
