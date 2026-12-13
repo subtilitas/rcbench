@@ -133,6 +133,29 @@ TEST_CASE(a_low_carrier_input_does_not_refuse_a_node_port)
     prog5v_box_reset();
 }
 
+/* A node port takes the node rail's limits, not the panel's SUPPLY
+ * screen's: a SUPPLY cap of 4.9V 0.8A under the programmer's 5.0V 1.0A
+ * refuses no CONNECT on S3, and the ENTER goes. */
+TEST_CASE(a_node_port_is_not_held_to_the_panels_supply_limits)
+{
+    fresh_screen();
+    settings_set(SET_SUPPLY_V_MAX, 4.9f);
+    settings_set(SET_SUPPLY_I_MAX, 0.8f);
+    supply_screen_settings_loaded();
+    g_rig.rail = true;
+    link_up();
+    program_open();
+    on_node(0x0004u, 5000u, RIO_PROG_OK);
+    press_port();
+    settle();
+    CHECK(msg() != KST_PROG_MSG_SUPPLY_CAPS);
+    CHECK(g_rig.starts >= 1u);
+    CHECK(kst_prog_state(M) != KST_PROG_PWM);
+    settings_set(SET_SUPPLY_V_MAX, 21.0f);
+    settings_set(SET_SUPPLY_I_MAX, 5.0f);
+    supply_screen_settings_loaded();
+}
+
 int main(void)
 {
     RUN(connect_on_a_refused_node_port_sends_nothing);
@@ -140,5 +163,6 @@ int main(void)
     RUN(the_ask_page_without_a_set_point_and_a_late_reason);
     RUN(connect_with_no_other_port_on_goes_at_once);
     RUN(a_low_carrier_input_does_not_refuse_a_node_port);
+    RUN(a_node_port_is_not_held_to_the_panels_supply_limits);
     return test_summary("kst_panel_node");
 }

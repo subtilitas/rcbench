@@ -20,6 +20,7 @@
 #include "kst_reg.h"
 #include "link_pages.h"
 #include "prog_choice.h"
+#include "link_pages_power.h"
 #include "prog_node.h"
 #include "settings.h"
 #include "supply_screen.h"
@@ -35,6 +36,13 @@
 
 void kpn_supply_limits(kst_prog_t *p)
 {
+    if (prog_node_k() != 0u) {
+        /* A node port runs from the node's rail: its set point range, not
+         * the panel's SUPPLY limits, and no current limit of the panel. */
+        kst_prog_supply_caps(p, (uint16_t)LINK_PW_MV_MAX, 0u);
+        kst_prog_supply_floor(p, 0u);
+        return;
+    }
     if (ui_board_prog_5v_pin() >= 0) {
         kst_prog_supply_caps(p, 0u, 0u);
         kst_prog_supply_floor(p, 0u);

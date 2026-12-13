@@ -115,11 +115,34 @@ TEST_CASE(a_low_carrier_input_does_not_refuse_a_node_port)
     prog5v_box_reset();
 }
 
+/* A node port takes the node rail's limits, not the panel's SUPPLY
+ * screen's: a cap of 3.3V or 0.5A refuses no OPEN on S3. */
+TEST_CASE(a_node_port_is_not_held_to_the_panels_supply_limits)
+{
+    for (int which = 0; which < 2; ++which) {
+        open_en();
+        settings_set(SET_SUPPLY_V_MAX, which == 0 ? 3.3f : 21.0f);
+        settings_set(SET_SUPPLY_I_MAX, which == 0 ? 5.0f : 0.5f);
+        supply_screen_settings_loaded();
+        on_node(0x0004u, 5000u, RIO_PROG_OK);
+        press_port();
+        for (unsigned n = 0; n < 3000u && pstate() == HITEC_PROG_PWM; ++n) {
+            pms();
+        }
+        CHECK(msg() != HITEC_PROG_MSG_SUPPLY_CAPS);
+        CHECK(pstate() != HITEC_PROG_PWM);
+    }
+    settings_set(SET_SUPPLY_V_MAX, 21.0f);
+    settings_set(SET_SUPPLY_I_MAX, 5.0f);
+    supply_screen_settings_loaded();
+}
+
 int main(void)
 {
     RUN(the_port_row_names_the_node_port_and_refuses);
     RUN(the_ask_page_holds_the_open_back);
     RUN(a_late_reason_refuses_at_the_hold);
     RUN(a_low_carrier_input_does_not_refuse_a_node_port);
+    RUN(a_node_port_is_not_held_to_the_panels_supply_limits);
     return test_summary("hitec_panel_node");
 }

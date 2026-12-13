@@ -3135,7 +3135,10 @@ im Band und rot in der Zeile PORT, solange:
 | der andere Programmierer hält einen Modulport | `MODUL S3: DER ANDERE PROGRAMMIERER HÄLT EINEN MODULPORT` |
 | ein BEC speist den Port | `MODUL S3: EIN BEC SPEIST DIESEN PORT` |
 
-Eine Sitzung mit einer anderen Spannung als dem Sollwert der
+Die Spannung der Sitzung ist auf 8.4V begrenzt, den höchsten Sollwert der
+Modulschiene, ohne Stromgrenze des Panels; die Grenzen des SUPPLY-Bildschirms und die
+Prüfung des PROG-5V-Eingangs des Trägers gelten nur für die eigenen Ports
+des Panels. Eine Sitzung mit einer anderen Spannung als dem Sollwert der
 Modulschiene schaltet die anderen Ports des Moduls aus, bis sie endet.
 Ist ein anderer Port an, öffnet CONNECT zuerst die Seite `MODULPORTS
 GEHEN AUS`: `KST MIT 5.00V SCHALTET S1, S2, S4 AUS`, der Sollwert, mit

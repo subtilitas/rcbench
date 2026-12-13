@@ -21,6 +21,7 @@
 #include "hitec_reg.h"
 #include "hitec_rx_link.h"
 #include "link_pages.h"
+#include "link_pages_power.h"
 #include "pdmini.h"
 #include "prog_choice.h"
 #include "prog_node.h"
@@ -481,7 +482,11 @@ static void ask_write(uint8_t kind)
 
 void hpn_supply_caps(void)
 {
-    if (ui_board_prog_5v_pin() >= 0) {
+    if (prog_node_k() != 0u) {
+        /* A node port runs from the node's rail: its set point range, not
+         * the panel's SUPPLY limits, and no current limit of the panel. */
+        hitec_prog_supply_caps(&hp.prog, (uint16_t)LINK_PW_MV_MAX, 0u);
+    } else if (ui_board_prog_5v_pin() >= 0) {
         /* The carrier's ports run from their own fixed 5V, which the PD
          * mini's limits do not bound. */
         hitec_prog_supply_caps(&hp.prog, 0u, 0u);
