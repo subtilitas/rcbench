@@ -232,10 +232,15 @@ CONFIG_BT_NIMBLE_MAX_CONNECTIONS=8
 # (CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL below).
 CONFIG_BT_NIMBLE_GATT_MAX_PROCS=16
 #
-# The sensor connects without pairing: no security manager.  Without it
-# NimBLE has no bond store, and nothing of Bluetooth's goes to NVS
-# (non-volatile storage).
-CONFIG_BT_NIMBLE_SECURITY_ENABLE=n
+# The security manager bonds with the servo node only
+# (main/panel_ble_sec.c): LE Secure Connections, no legacy pairing, the keys
+# in NVS (non-volatile storage), 3 bonds at most; the panel keeps one.
+# The other peripherals connect without pairing.
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=y
+CONFIG_BT_NIMBLE_SM_LEGACY=n
+CONFIG_BT_NIMBLE_SM_SC=y
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+CONFIG_BT_NIMBLE_MAX_BONDS=3
 #
 # The sensor advertises with legacy PDUs (protocol data units), so the
 # Bluetooth 5.0 features, extended advertising among them, stay off.
@@ -246,10 +251,13 @@ CONFIG_BT_NIMBLE_50_FEATURE_SUPPORT=n
 CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
 #
 # The host task nimble_host, priority 21 (configMAX_PRIORITIES - 4), on
-# core 0 with the UI; core 1 runs the control task.  Its stack is the
-# default, 4,096 bytes; tools/stack_check.py holds it.
+# core 0 with the UI; core 1 runs the control task.  Its stack is 5,120
+# bytes: the security manager's P-256 key exchange of the servo node's
+# pairing runs in it, through calls tools/stack_check.py does not follow
+# (its figure is a lower bound); 1,024 bytes over the 4,096 of the build
+# without it.
 CONFIG_BT_NIMBLE_PINNED_TO_CORE_0=y
-CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=4096
+CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=5120
 #
 # A full host queue drops advertising reports instead of blocking the
 # path from the C6; NimBLE logs warnings and errors only.

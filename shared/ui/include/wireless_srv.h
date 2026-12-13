@@ -102,6 +102,10 @@ extern const ui_setlist_custom_t wireless_srv_vin_row;   /**< INPUT */
 extern const ui_setlist_custom_t wireless_srv_ports_row; /**< PORTS ON */
 extern const ui_setlist_custom_t wireless_srv_faults_row; /**< FAULTS */
 extern const ui_setlist_custom_t wireless_srv_arm_row;   /**< ARM NODE */
+extern const ui_setlist_custom_t wireless_srv_bond_row;  /**< BOND */
+extern const ui_setlist_custom_t wireless_srv_pair_row;  /**< PAIR NODE, SAME NUMBER in a comparison */
+extern const ui_setlist_custom_t wireless_srv_not_same_row; /**< NOT THE SAME NUMBER, in a comparison only */
+extern const ui_setlist_custom_t wireless_srv_forget_row; /**< FORGET BOND */
 extern const ui_setlist_custom_t wireless_srv_safe_row;  /**< SAFE NODE */
 /** @} */
 

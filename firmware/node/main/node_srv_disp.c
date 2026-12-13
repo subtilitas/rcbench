@@ -47,6 +47,7 @@
 #include "nc_lcd.h"
 #include "nc_touch.h"
 
+#include "node_srv_bsec.h"
 #include "node_srv_draw.h"
 #include "node_srv_rail.h"
 #include "node_srv_touch.h"
@@ -179,9 +180,13 @@ static bool note_step(uint32_t now)
     return false;
 }
 
-/** @brief Build the model and draw what changed. */
-static void show(void)
+/**
+ * @brief Build the model and draw what changed.
+ * @param now The clock.
+ */
+static void show(uint32_t now)
 {
+    node_srv_bsec_view(&s_model.bond, now);
     nss_build(&s_model, &s_v, &s_trace, (uint8_t)atomic_load(&s_lang));
     gfx_damage_reset(&s_damage);
     gfx_damage_attach(&s_damage);
@@ -195,14 +200,56 @@ static void show(void)
 }
 
 /**
- * @brief Act on a touch event.
- * @param ev The event.
+ * @brief The BOND screen's actions (node_srv_bscr.h).
+ * @param a   The action.
+ * @param now The clock.
  * @return true when the screen changed.
  */
-static bool act(nss_ev_t ev)
+static bool bond_act(nss_act_t a, uint32_t now)
+{
+    switch (a) {
+    case NSS_ACT_BOND_OPEN:
+        s_model.bond_scr = true;
+        return true;
+    case NSS_ACT_BOND_BACK:
+        s_model.bond_scr = false;
+        return true;
+    case NSS_ACT_BOND_PAIR:
+        ESP_LOGI(TAG, "hold: PAIR");
+        node_srv_bsec_pair(now);
+        return true;
+    case NSS_ACT_BOND_FORGET:
+        ESP_LOGI(TAG, "hold: FORGET ALL");
+        node_srv_bsec_forget();
+        return true;
+    case NSS_ACT_BOND_APP:
+        ESP_LOGI(TAG, "hold: APP MODE");
+        node_srv_bsec_app_toggle();
+        return true;
+    case NSS_ACT_BOND_SAME:
+        ESP_LOGI(TAG, "hold: SAME NUMBER");
+        node_srv_bsec_confirm(now);
+        return true;
+    case NSS_ACT_BOND_NO:
+        ESP_LOGI(TAG, "press: NO");
+        node_srv_bsec_refuse(now);
+        return true;
+    default:
+        return false;
+    }
+}
+
+/**
+ * @brief Act on a touch event.
+ * @param ev  The event.
+ * @param now The clock.
+ * @return true when the screen changed.
+ */
+static bool act(nss_ev_t ev, uint32_t now)
 {
     int k = -1;
-    switch (nss_act(&s_model, ev, s_touch.x, s_touch.y, &k)) {
+    const nss_act_t a = nss_act(&s_model, ev, s_touch.x, s_touch.y, &k);
+    switch (a) {
     case NSS_ACT_OPEN:
         s_model.view = (int8_t)k;
         return true;
@@ -238,7 +285,7 @@ static bool act(nss_ev_t ev)
         node_srv_post_ask_release(s_model.hold_seq);
         return true;
     default:
-        return false;
+        return bond_act(a, now);
     }
 }
 
@@ -269,7 +316,7 @@ static void sdisp_task(void *arg)
     s_pw_seq = s_v.pw_seq;
     s_link_key = nss_link_key(&s_v);
     s_ask_key = (uint16_t)((s_v.ask.open ? 0x100u : 0u) | s_v.ask.seq);
-    show();
+    show((uint32_t)(node_us() / 1000u));
     nc_lcd_backlight(100u);
     if (!touch_init()) {
         ESP_LOGW(TAG, "no touch: the screen shows, the taps and the hold do not work");
@@ -285,13 +332,15 @@ static void sdisp_task(void *arg)
         const bool down = touch_read(&x, &y);
         const nss_ev_t ev = nss_touch_step(&s_touch, down, x, y, now);
         node_srv_link_view(&s_v);
+        node_srv_bsec_step(now);
         (void)nss_trace_take(&s_trace, &s_v);
         if (node_srv_link_take_peaks()) {
             ESP_LOGI(TAG, "central: every peak reset");
             nss_trace_reset_peaks(&s_trace);
         }
         const uint32_t key = nss_link_key(&s_v);
-        const uint16_t ask_key = (uint16_t)((s_v.ask.open ? 0x100u : 0u) | s_v.ask.seq);
+        const uint16_t ask_key = (uint16_t)((s_v.ask.open ? 0x100u : 0u) | s_v.ask.seq
+                                            | ((unsigned)s_model.bond.st << 9));
         if (key != s_link_key || ask_key != s_ask_key) {
             /* A loss, a STOP, a new link, the ARM card opening or closing:
              * a hold running across it never completes. */
@@ -305,7 +354,7 @@ static void sdisp_task(void *arg)
             nss_press_capture(&s_model, s_touch.x, s_touch.y);
         }
         const bool noted = note_step(now);
-        const bool acted = act(ev) || noted;
+        const bool acted = act(ev, now) || noted;
         const uint16_t pm = nss_touch_progress(&s_touch, now);
         const bool due = (int32_t)(now - next_frame) >= 0;
         if (due) {
@@ -314,7 +363,7 @@ static void sdisp_task(void *arg)
         if (due || acted || pm != shown_pm) {
             shown_pm = pm;
             s_model.hold_pm = pm;
-            show();
+            show(now);
         }
     }
 }

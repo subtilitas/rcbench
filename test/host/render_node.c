@@ -15,7 +15,8 @@
  * the F5B replay of f5b_replay.c on a 125µΩ shunt; the LIGHT chip from
  * node_light.c, LIGHT OFF but in the graph-light scenes); srv-1, srv-3,
  * srv-6, srv-9, srv-none, srv-chan, srv-hold, srv-rail-on, srv-rail-fault,
- * srv-refused, srv-port, srv-ask (the servo node's screen, node_srv_draw.c, over
+ * srv-refused, srv-port, srv-ask, srv-bond, srv-bond-open, srv-bond-cmp (the
+ * servo node's screen, node_srv_draw.c and node_srv_bscr.c, over
  * board 3's or board 4's pages as fixed below).
  * English is the node without a link; German is the node linked to a
  * panel set to German, or on the splash and SETUP the last panel's
@@ -383,7 +384,8 @@ static void srv_board4(node_srv_view_t *v, unsigned n)
 /**
  * @brief Draw a servo node scene into the frame.
  * @param scene srv-1, srv-3, srv-6, srv-9, srv-none, srv-chan, srv-hold,
- *              srv-rail-on, srv-rail-fault, srv-refused, srv-port, srv-ask.
+ *              srv-rail-on, srv-rail-fault, srv-refused, srv-port, srv-ask,
+ *              srv-bond, srv-bond-open, srv-bond-cmp.
  * @param lang  RCNODE_LANG_*.
  * @return 0, or 1 for an unknown scene.
  */
@@ -405,6 +407,8 @@ static int srv_scene(const char *scene, uint8_t lang)
         n = 9u;
     } else if (strcmp(scene, "srv-none") == 0) {
         n = 0u;
+    } else if (strncmp(scene, "srv-bond", 8) == 0) {
+        n = 3u;
     } else if (strcmp(scene, "srv-rail-on") == 0 || strcmp(scene, "srv-rail-fault") == 0
                || strcmp(scene, "srv-refused") == 0 || strcmp(scene, "srv-port") == 0
                || strcmp(scene, "srv-ask") == 0) {
@@ -476,6 +480,33 @@ static int srv_scene(const char *scene, uint8_t lang)
         memcpy(v.ask.addr, k_panel, sizeof v.ask.addr);
         v.ask_left_s = 8u;
         m.hold_on = NSS_HOLD_ASK;
+        m.hold_pm = 600u;
+        m.bond.link = NODE_BOND_LINK_BONDED;
+    } else if (strcmp(scene, "srv-bond") == 0) {
+        /* The BOND screen: the panel bonded, APP MODE on, 1.2s into
+         * PAIR's hold. */
+        m.bond_scr = true;
+        m.bond.bonds = 1u;
+        m.bond.link = NODE_BOND_LINK_BONDED;
+        m.bond.app_mode = true;
+        m.hold_on = NSS_HOLD_B_PAIR;
+        m.hold_pm = 600u;
+    } else if (strcmp(scene, "srv-bond-open") == 0) {
+        /* The window open with 21s left, an app linked without a bond,
+         * APP MODE off. */
+        m.bond_scr = true;
+        m.bond.st = NBD_P_OPEN;
+        m.bond.secs = 21u;
+        m.bond.link = NODE_BOND_LINK_OPEN;
+    } else if (strcmp(scene, "srv-bond-cmp") == 0) {
+        /* The comparison: 123 456, 24s left, 1.2s into SAME NUMBER. */
+        m.bond_scr = true;
+        m.bond.st = NBD_P_COMPARE;
+        m.bond.num = 123456u;
+        m.bond.secs = 24u;
+        m.bond.link = NODE_BOND_LINK_OPEN;
+        m.bond.app_mode = true;
+        m.hold_on = NSS_HOLD_B_SAME;
         m.hold_pm = 600u;
     } else if (strcmp(scene, "srv-port") == 0) {
         /* The channel view of S2 with the rail on and S2's port off,

@@ -75,6 +75,7 @@ static void tstep(rig_t *g)
         g->wr_delay = d;
     }
     srv_node_panel(&g->c, g->alive, g->stopped, g->stop_seq);
+    srv_node_bonded(&g->c, !g->unbonded && g->c.linked);
     for (int i = 0; i < 64 && srv_node_step(&g->c, g->now, g->armed, &a);
          ++i) {
         tact(g, &a);

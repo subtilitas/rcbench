@@ -947,6 +947,82 @@ zweites SRV_ACCEPT, ob die Karte gehalten, ohne Halten geschlossen oder
 nach 11000ms aufgegeben wurde; den Bildschirm zu verlassen und wieder zu
 öffnen fragt erneut. Eine neue Verbindung fragt erneut.
 
+## Bonding
+
+Das Modul bindet sich an das Panel mit LE (Low Energy) Secure Connections
+und Numeric Comparison: beide Bildschirme zeigen dieselbe 6-stellige Zahl,
+der Bediener bestätigt sie auf beiden. Der Schlüssel hat 16 Byte; beide
+Seiten halten ihn im NVS (nichtflüchtiger Speicher) über Neustarts. Das
+Modul hält höchstens 3 Bonds.
+
+Koppeln, einmal je Panel und Modul:
+
+1. Am Modul: `REMOTE SERVO` im Band tippen. Der BOND-Bildschirm öffnet
+   sich. `KOPPELN` 2s halten: das Koppelfenster ist 30s offen.
+2. Am Panel: SETUP > WIRELESS > SERVOMODUL, `Modul koppeln` 2s halten.
+3. Beide Bildschirme zeigen die Zahl, höchstens 30s. Vergleichen. Am
+   Modul `GLEICHE ZAHL` 2s halten, am Panel `Gleiche Zahl` 2s halten.
+   `NEIN` am Modul und `Nicht die gleiche Zahl` am Panel lehnen beim
+   Drücken ab.
+4. Das Modul zeigt `GEKOPPELT`, das Panel `BONDED`.
+
+![Der BOND-Bildschirm: das Panel gebunden, KOPPELN 1,2s gehalten](img/de/node-srv-bond.png)
+
+![Das Koppelfenster mit 21s Rest, eine App ohne Bond verbunden](img/de/node-srv-bond-open.png)
+
+![Der Vergleich: 123 456, 24s Rest](img/de/node-srv-bond-cmp.png)
+
+Außerhalb seines Fensters lehnt das Modul jedes Koppeln ab, bevor ein
+Schlüssel entsteht. Ein Koppeln ohne Vergleich oder mit
+kürzerem Schlüssel hinterlässt keinen Bond: das Modul löscht die Schlüssel
+und beendet den Link.
+
+Das Modul nimmt jedes Schreiben auf CONTROL nach seiner Operation und dem
+Link (`rcnode_srv_bond_class()`); ein abgelehntes Schreiben bekommt den
+ATT-Fehler 0x80 (`RCNODE_ATT_BOND`):
+
+| Schreiben | Jedes Central, APP MODE ein | Jedes Central, APP MODE aus | Gebundenes Central |
+| --- | --- | --- | --- |
+| Lesen, SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | ja | ja | ja |
+| SRV_ARM, SRV_POWER ON, SRV_PEAKS | ja | nein | ja |
+| SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS oder BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL | nein | nein | ja |
+
+STOP, SAFE und jedes AUS gehen von jedem Central durch. APP MODE ist ab
+Werk ein: die Telefon-App, die sich nicht bindet, verbindet sich, liest,
+schaltet mit der Karte des Moduls scharf und schaltet Schiene und Ports.
+2s Halten auf der APP-MODE-Taste des BOND-Bildschirms schaltet
+ihn aus und ein; das Modul behält die Wahl. Mit APP MODE aus liest ein
+ungebundenes Central nur und schaltet nur aus.
+
+Was das Modul zeigt:
+
+| Wo | Gebundener Link | Link ohne Bond |
+| --- | --- | --- |
+| das Wort des Links im Band | `BONDED` | `APP LINK`, gelb |
+| die ARM-Karte, unter der Adresse | `PANEL MIT BOND`, grün | `GERÄT OHNE BOND`, gelb |
+| DIESER LINK auf dem BOND-Bildschirm | `BONDED`, grün | `OHNE BOND`, gelb |
+
+Das Panel startet die Verschlüsselung auf jedem Link zum Modul, für das es
+einen Schlüssel hält. Seine SETUP-Zeile `Bond` zeigt `PRÜFT`, dann
+`BONDED`. Bis dahin sendet es nur die Schreiben der ersten Zeile und lehnt
+MODUL SCHARF und jeden Lauf auf den Ausgängen des Moduls ab mit `KEIN ARM
+DES SERVOMODULS OHNE BOND: ERST DAS SERVOMODUL KOPPELN`.
+
+| Fall | Was geschieht | Was tun |
+| --- | --- | --- |
+| das Modul verlor den Bond (ALLE LÖSCHEN, Flash gelöscht) | die Verschlüsselung des Panels scheitert; `Bond` zeigt `WEG: NEU KOPPELN` | neu koppeln; das Panel löscht zuerst seinen alten Schlüssel |
+| das Panel verlor den Bond (`Bond löschen`) | `Bond` zeigt `KEIN BOND` | neu koppeln; das Modul ersetzt bei offenem Fenster den alten Schlüssel |
+| Modul getauscht | das neue Modul hat keinen Bond; UNBIND löscht den Schlüssel des alten | das neue Modul binden, koppeln |
+| Panel getauscht | das Modul hält noch den Bond des alten Panels | ALLE LÖSCHEN am Modul, koppeln |
+| 3 Bonds am Modul | das Modul zeigt `BONDS VOLL: ERST ALLE LÖSCHEN` | ALLE LÖSCHEN, koppeln |
+| der Link endet während des Vergleichs | beide Seiten zeigen das gescheiterte Koppeln | neu koppeln |
+| Modul-Firmware vor dem Bonding | das Koppeln scheitert | das Modul aktualisieren |
+| Panel-Firmware vor dem Bonding | das Modul lehnt die eigenen Schreiben des Panels mit 0x80 ab | das Panel aktualisieren |
+
+`ALLE LÖSCHEN` am Modul (2s halten) löscht jeden Bond und beendet den
+Link. `Bond löschen` am Panel (2s halten) löscht den Schlüssel des Panels
+für das Modul.
+
 ## Ein Central zur Zeit
 
 Das Modul hält eine Bluetooth-LE-Verbindung: das Peripheral des

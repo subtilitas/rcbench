@@ -12,6 +12,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "panel_ble.h"
+#include "panel_ble_sec.h"
 
 #include <stdatomic.h>
 #include <string.h>
@@ -594,6 +595,11 @@ static int conn_event(struct ble_gap_event *ev, void *arg)
     case BLE_GAP_EVENT_MTU:
         ESP_LOGI(TAG, "MTU %u", (unsigned)ev->mtu.value);
         break;
+    case BLE_GAP_EVENT_ENC_CHANGE:
+    case BLE_GAP_EVENT_PASSKEY_ACTION:
+    case BLE_GAP_EVENT_REPEAT_PAIRING:
+        /* The servo node's bond (panel_ble_sec.h). */
+        return panel_ble_sec_gap(ev);
     default:
         break;
     }
@@ -847,6 +853,7 @@ static void ble_start_task(void *arg)
     (void)ble_att_set_preferred_mtu(BLEU_MTU);
     ble_hs_cfg.sync_cb = on_sync;
     ble_hs_cfg.reset_cb = on_reset;
+    panel_ble_sec_init();
     atomic_store(&s_host_t0, ble_now_ms());
     nimble_port_freertos_init(ble_host_task);
     bool synced =

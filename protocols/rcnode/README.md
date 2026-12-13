@@ -391,6 +391,24 @@ taken on any link; everything else needs SRV_POWER's ON rule, a raise of
 the running rail the hold flag, a SOURCE other than OFF a SAFE bench, and
 a CMD a BENCH channel and an age under 150ms (`RCNODE_CMD_STALE_MS`).
 
+**Servo node bond.** The servo node bonds with the panel by LE (Low
+Energy) Secure Connections with Numeric Comparison; the other roles have
+no security manager. The characteristics carry no encryption flag: the
+node judges each CONTROL write by `rcnode_srv_bond_class()` and the link,
+and refuses with ATT application error 0x80 (`RCNODE_ATT_BOND`), not
+0x05, on which Android starts a pairing by itself.
+
+| Class | Ops | Who sends it |
+| --- | --- | --- |
+| `RCNODE_BOND_ALWAYS` | SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | every central |
+| `RCNODE_BOND_APP` | SRV_ARM, SRV_POWER ON, SRV_PEAKS | a bonded central; an unbonded one while the node's APP MODE is on |
+| `RCNODE_BOND_PANEL` | SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL | a bonded central only |
+
+A link is bonded when it is encrypted, authenticated (MITM-protected
+pairing), bonded and its key has 16 bytes. The panel sends the second and
+third classes only on such a link. The pairing and APP MODE are the node's
+(`firmware/node/main/node_srv_bond.h`, `docs/Nodes-servo.md`).
+
 **Remote CALIBRATE.** AXIS, ARC, OWNLEN and CAL let a central do what the
 node's screen and console do. A value out of range is refused by the
 decoder (ATT error). A node built before them refuses each by its

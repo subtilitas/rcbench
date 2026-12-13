@@ -8,6 +8,21 @@ history is in git.
 
 ### Added
 
+- The panel and the servo node bond: LE Secure Connections with Numeric
+  Comparison, a 16-byte key kept in NVS on both ends. The node takes a
+  pairing only in the 30s window a 2s hold on PAIR on its BOND screen
+  (tap `REMOTE SERVO` in the band) opens; SETUP > WIRELESS > SERVO NODE
+  has BOND, PAIR NODE, FORGET BOND and, while the number shows, NOT THE
+  SAME NUMBER. The node takes the panel's own writes (SRV_ACCEPT,
+  SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB,
+  SRV_STALL) only on a bonded link and refuses the others with ATT error
+  0x80; STOP, SAFE and every OFF pass from every central. APP MODE, on by
+  default, lets the phone app arm with the node's card and switch the rail
+  and ports without a bond. The node's band reads `BONDED` or `APP LINK`,
+  its ARM card `BONDED PANEL` or `UNBONDED CENTRAL`. The panel refuses ARM
+  NODE and every run on the node's outputs until the link is bonded. Panel
+  and node need this release both: a node of it refuses an older panel's
+  servo commands, sources and tunnel writes.
 - The panel asks the servo node's ACCEPT card itself when a screen needs
   the node's page tunnel: OUTPUTS with the node on, KST and HITEC on a
   node port, the ESC wire and YGE programmers while open. One

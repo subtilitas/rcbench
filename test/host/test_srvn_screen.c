@@ -580,6 +580,7 @@ TEST_CASE(all_ports_off_ends_every_port_on_queued_and_owed)
     c.en = true;
     c.linked = true;
     c.info_ok = true;
+    c.bonded = true;
     const srvn_req_t on = { SRVN_REQ_PORT, 1u, 0x0002u, 0u };
     CHECK(srvn_req_apply(&c, &on, 0u));
     CHECK_EQ(c.port_on_due, 0x0002u);

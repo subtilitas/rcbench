@@ -60,6 +60,7 @@
 #include "wireless_bal.h"
 #include "wireless_pane.h"
 #include "wireless_srv.h"
+#include "srv_bond.h"
 #include "wl_search.h"
 
 bool render_imu_view(const char *view)
@@ -339,6 +340,7 @@ static void pose_srv(bool live)
     s.f.minor = 47u;
     s.f.fitted = 0x01FFu;
     s.f.vin_mv = 14950u;
+    s.bond = SRVB_BONDED;
     if (live) {
         s.f.arm = RCNODE_SRV_ARMED;
         s.f.flags |= RCNODE_SF_RAIL;
@@ -440,6 +442,7 @@ void render_imu_pose(const char *view)
     if (strcmp(view, "setup-wireless-srv-arm") == 0) {
         pose_srv(false);
         drag_list_up();
+        drag_list_up();   /* the bond's three rows push ARM NODE down */
         return;
     }
     if (strcmp(view, "setup-wireless-ang") == 0

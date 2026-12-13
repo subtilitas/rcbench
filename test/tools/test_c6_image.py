@@ -121,7 +121,8 @@ def test_the_sdkconfig_names_what_it_lacks():
 def test_the_committed_settings_are_held_by_needed():
     """Every line of firmware/c6/sdkconfig.rcbench is a NEEDED setting."""
     have = c6.settings_of(c6.RCBENCH.read_text())
-    assert have == {"CONFIG_BT_LE_MAX_CONNECTIONS": "8"}
+    assert have == {"CONFIG_BT_LE_MAX_CONNECTIONS": "8",
+                    "CONFIG_BT_LE_LL_CFG_FEAT_LE_ENCRYPTION": "y"}
     for k, v in have.items():
         assert c6.NEEDED[k] == v
     block = c6.rcbench_defaults(c6.RCBENCH.read_text())
