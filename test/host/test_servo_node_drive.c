@@ -19,6 +19,8 @@
  * - the_source_tap_asks_bench_once_and_only_while_it_is_the_reason
  * - live_rows_name_the_node_rail_and_port_and_arm_posts_without_steps
  * - an_armed_node_run_locks_the_target_and_refuses_the_source_tap
+ * - a_node_port_with_a_surface_sweeps_without_local_surfaces
+ * - the_feed_names_the_node_port_not_the_local_meter
  *
  * SPDX-License-Identifier: MIT
  */
@@ -410,6 +412,52 @@ TEST_CASE(an_armed_node_run_locks_the_target_and_refuses_the_source_tap)
     servo_screen_set_armed(false);
 }
 
+/* The local IOmcu with no surface output: a node port with a surface
+ * bound still offers SWEEP, and an ARMED run posts the sweep. */
+TEST_CASE(a_node_port_with_a_surface_sweeps_without_local_surfaces)
+{
+    screen_on(SERVO_FN_SWEEP);
+    CHECK(servo_node_drive_surfaces(false));
+    servo_screen_set_surfaces(servo_node_drive_surfaces(false));
+    servo_screen_set_sweep(servo_node_drive_surfaces(false));
+    servo_screen_set_armed(true);
+    servo_cmd_t junk;
+    while (servo_screen_take(&junk)) { }
+    tap(SWEEP_X, BTN_Y);
+    CHECK_EQ(last_cmd().kind, SERVO_CMD_SWEEP);
+    servo_screen_set_armed(false);
+    /* No slot on the node: none, whatever the local IOmcu answers. */
+    snap.out[2u * LINK_OS_STRIDE + LINK_OS_DRIVER] = LINK_DRIVER_NONE;
+    servo_node_drive_set_snap(&snap, NOW);
+    CHECK(!servo_node_drive_surfaces(true));
+    /* A local target: the local IOmcu's answer. */
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    CHECK(servo_node_drive_surfaces(true));
+    CHECK(!servo_node_drive_surfaces(false));
+}
+
+/* With the panel's supply model on, the rail line and the legend of a
+ * node target name the node's port and no model word: the readings are
+ * the node's measurement. */
+TEST_CASE(the_feed_names_the_node_port_not_the_local_meter)
+{
+    screen_on(SERVO_FN_LIVE);
+    char b[24];
+    CHECK(servo_node_drive_feed_name(b, sizeof(b)));
+    CHECK_STR_EQ(b, "NODE S3");
+    ui_text_set_language(UI_LANG_DE);
+    CHECK(servo_node_drive_feed_name(b, sizeof(b)));
+    CHECK_STR_EQ(b, "MODUL S3");
+    ui_text_set_language(UI_LANG_EN);
+    CHECK(servo_node_drive_feed_name(NULL, 0u));
+    /* The card drawn with the node's feed, the plot and the rail line. */
+    scr->render(&cv, 0);
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    CHECK(!servo_node_drive_feed_name(b, sizeof(b)));
+    CHECK_STR_EQ(b, "");
+    scr->render(&cv, 0);
+}
+
 int main(void)
 {
     RUN(the_checks_refuse_in_their_order_and_name_the_port);
@@ -419,5 +467,7 @@ int main(void)
     RUN(the_source_tap_asks_bench_once_and_only_while_it_is_the_reason);
     RUN(live_rows_name_the_node_rail_and_port_and_arm_posts_without_steps);
     RUN(an_armed_node_run_locks_the_target_and_refuses_the_source_tap);
+    RUN(a_node_port_with_a_surface_sweeps_without_local_surfaces);
+    RUN(the_feed_names_the_node_port_not_the_local_meter);
     return test_summary("servo_node_drive");
 }

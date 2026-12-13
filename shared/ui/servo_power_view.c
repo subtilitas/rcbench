@@ -15,6 +15,7 @@
 
 #include "link_pages.h"
 #include "prog5v_box.h"
+#include "servo_node_drive.h"
 #include "sensors_rows.h"
 #include "supply_screen.h"
 #include "ui_text.h"
@@ -61,6 +62,11 @@ void svs_feed_now(svs_feed_t *f)
         return;
     }
     f->r = svs_rail_now();
+    f->plot = &s.power;
+    /* A node target: the node's port is the meter, a measurement. */
+    if (servo_node_drive_feed_name(f->name, sizeof(f->name))) {
+        return;
+    }
     const bool ina = (s.source == SERVO_SOURCE_INA3221);
     if (ina) {
         (void)sensors_rows_short(f->name, sizeof(f->name));
