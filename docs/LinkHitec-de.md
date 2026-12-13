@@ -325,14 +325,14 @@ Panel stellt ihn auf einer classic-Leitung so bereit:
 
 | Der Mitschnitt | `DEC` |
 | --- | --- |
-| kein Byte | 4 `SILENT` |
-| ein Byte, das nicht `+` ist | 11 `ACK` |
-| ein schlechtes Stoppbit | 9 `FRAMING` |
-| ein Byte: das zweite `+` kam nicht im Fenster | 8 `LENGTH` |
-| das zweite Startbit weniger als 125ms nach dem ersten | 5 `EARLY` |
-| das zweite Startbit mehr als 1000ms nach dem ersten | 6 `LATE` |
-| ein drittes Byte | 8 `LENGTH` |
-| beide `+` | 0 `OK`; `VALUE` der Abstand in ganzen ms |
+| kein Byte | 4 SILENT |
+| ein Byte, das nicht `+` ist | 11 ACK |
+| ein schlechtes Stoppbit | 9 FRAMING |
+| ein Byte: das zweite `+` kam nicht im Fenster | 8 LENGTH |
+| das zweite Startbit weniger als 125ms nach dem ersten | 5 EARLY |
+| das zweite Startbit mehr als 1000ms nach dem ersten | 6 LATE |
+| ein drittes Byte | 8 LENGTH |
+| beide `+` | 0 OK; `VALUE` der Abstand in ganzen ms |
 
 125ms ist die Hälfte des kürzesten gemessenen Abstands. 1000ms ist das
 Fenster, das ein eigenes LISTEN dem zweiten `+` gibt. Das Fenster zählt

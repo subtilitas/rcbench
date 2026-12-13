@@ -300,14 +300,14 @@ panel stages it on a classic line as:
 
 | The capture | `DEC` |
 | --- | --- |
-| no byte | 4 `SILENT` |
-| a byte that is not `+` | 11 `ACK` |
-| a bad stop bit | 9 `FRAMING` |
-| one byte: the second `+` did not come within the window | 8 `LENGTH` |
-| the second start bit less than 125ms after the first | 5 `EARLY` |
-| the second start bit more than 1000ms after the first | 6 `LATE` |
-| a third byte | 8 `LENGTH` |
-| both `+` | 0 `OK`; `VALUE` the spacing in whole ms |
+| no byte | 4 SILENT |
+| a byte that is not `+` | 11 ACK |
+| a bad stop bit | 9 FRAMING |
+| one byte: the second `+` did not come within the window | 8 LENGTH |
+| the second start bit less than 125ms after the first | 5 EARLY |
+| the second start bit more than 1000ms after the first | 6 LATE |
+| a third byte | 8 LENGTH |
+| both `+` | 0 OK; `VALUE` the spacing in whole ms |
 
 125ms is half the shortest spacing measured. 1000ms is the window a
 separate LISTEN gives the second `+`. The window counts only the time
