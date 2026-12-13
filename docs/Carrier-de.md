@@ -32,8 +32,10 @@ nicht betrieben.
 
 ## Die Stecker J1 und J2
 
-Jede Position hat die Anschlüsse Signal, + und GND. In jeder
-Signalleitung liegt ein Serienwiderstand von 120Ω.
+Jede Position hat die Anschlüsse Signal, + und GND. Beim rbmod V2 liegt
+das Signal oben, + in der Mitte und GND unten: stecke ein Servo mit der
+Signalleitung nach oben. In jeder Signalleitung liegt ein
+Serienwiderstand von 120Ω.
 
 | J1 Position | Signal | GPIO | Schiene + |
 | --- | --- | --- | --- |
