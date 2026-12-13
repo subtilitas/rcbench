@@ -179,6 +179,9 @@ set(SRCS
     settings_panes.c
     sensors_rows.c
     outputs_screen.c
+    outputs_grid_draw.c
+    outputs_node.c
+    outputs_node_draw.c
     outputs_view.c
     outputs_port.c
     outputs_port_entry.c
@@ -236,6 +239,7 @@ set(SRCS
     rio.c
     rio_prog.c
     prog_node.c
+    rio_bind.c
     srvn_req.c
     srvn_model.c
     srvn_screen.c

@@ -18,6 +18,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "outputs_node.h"
 #include "picker_screen.h"
 #include "ui_text.h"
 
@@ -163,6 +164,9 @@ static bool clear(gfx_rect_t r)
         return false;
     }
     if (outputs_unbind_offered() && meets(g, outputs_unbind_rect())) {
+        return false;
+    }
+    if (meets(g, outputs_node_sw_rect(true))) {
         return false;
     }
     const int head_w = (HEAD_W > FACE_W) ? HEAD_W : FACE_W;
