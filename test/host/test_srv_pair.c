@@ -249,10 +249,83 @@ TEST_CASE(the_band_s_texts_name_every_refusal_and_error)
     }
     CHECK_EQ(srv_pair_why_text(PAIR_OK), TX_COUNT);
     CHECK_EQ(srv_pair_why_text(PAIR_WAITING), TX_COUNT);
-    for (int e = PAIR_ERR_NODE_STOP; e <= PAIR_ERR_WIN_LATE; ++e) {
+    for (int e = PAIR_ERR_NODE_STOP; e <= PAIR_ERR_THR_AGED; ++e) {
         CHECK(srv_pair_err_text((pair_err_t)e) != TX_ALERT_SRV_LOST);
     }
     CHECK_EQ(srv_pair_err_text(PAIR_ERR_NONE), TX_ALERT_SRV_LOST);
+}
+
+/* An RCNODE_T_SRV_PW from the node: set point @p mv, STATE @p state. */
+static void send_pw(rig_t *g, uint16_t mv, uint8_t state)
+{
+    rcnode_srv_pw_t w;
+    memset(&w, 0, sizeof w);
+    w.hdr.seq = g->seq++;
+    w.set_mv = mv;
+    w.state = state;
+    uint8_t b[RCNODE_SRV_PW_LEN];
+    const size_t n = rcnode_enc_srv_pw(&w, b, sizeof b);
+    notify_cut(g, b, n);
+}
+
+TEST_CASE(the_rail_packet_s_set_point_and_state_reach_the_pair)
+{
+    static rig_t g;
+    up(&g);
+    pair_node_t n;
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK_EQ(n.set_mv, 0u);                     /* no rail packet yet */
+    CHECK_EQ(n.pw_state, PAIR_PW_STATE_NONE);
+    /* A run switching the rail on at 5000mV: refused while unread. */
+    const pair_need_t need = { .node_roles = LINK_ARM_ALL, .rail_mv = 5000u,
+                               .ports = 0x0001u };
+    const pair_local_t loc = { .armed = false };
+    n.win_on = true;
+    n.win_age_ms = 10u;
+    CHECK_EQ(bench_pair_ready(&need, &loc, &n), PAIR_RAIL_MV);
+    send_pw(&g, 5000u, PAIR_PW_STATE_RUN);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_ACCEPTED, 0u);
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK_EQ(n.set_mv, 5000u);
+    CHECK_EQ(n.pw_state, PAIR_PW_STATE_RUN);
+    n.win_on = true;
+    n.win_age_ms = 10u;
+    CHECK_EQ(bench_pair_ready(&need, &loc, &n), PAIR_OK);
+    /* Another set point than the run's, or one over 6000mV: refused. */
+    send_pw(&g, 7200u, PAIR_PW_STATE_FAULT);
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK_EQ(n.set_mv, 7200u);
+    CHECK_EQ(n.pw_state, PAIR_PW_STATE_FAULT);
+    n.win_on = true;
+    n.win_age_ms = 10u;
+    CHECK_EQ(bench_pair_ready(&need, &loc, &n), PAIR_RAIL_MV);
+    /* The packet at 499ms counts; at 500ms it is unread again, while the
+     * frames stay fresh. */
+    send_pw(&g, 5000u, PAIR_PW_STATE_RUN);
+    for (int i = 0; i < 4; ++i) {
+        run(&g, 100u);
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_ACCEPTED, 0u);
+    }
+    run(&g, SRV_STALE_MS - 401u);
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK_EQ(n.set_mv, 5000u);
+    run(&g, 1u);
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK(n.up);
+    CHECK_EQ(n.set_mv, 0u);
+    CHECK_EQ(n.pw_state, PAIR_PW_STATE_NONE);
+    /* The throttle age-out flag. */
+    frame(&g, RCNODE_SRV_ARMED, RCNODE_SF_ACCEPTED | RCNODE_SF_THR_AGED, 0u);
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK(n.thr_aged);
+    frame(&g, RCNODE_SRV_ARMED, RCNODE_SF_ACCEPTED, 0u);
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK(!n.thr_aged);
+    /* The stall event reaches the pair. */
+    g.c.ev_new |= RCNODE_SEV_STALL;
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_ACCEPTED, 0u);
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK_EQ(n.events & PAIR_EV_STALL, PAIR_EV_STALL);
 }
 
 /* A list of two rows: an ARM row and a stop row counting its taps. */
@@ -517,6 +590,7 @@ int main(void)
     RUN(another_caller_s_arm_goes_to_the_pair_and_not_to_the_node);
     RUN(accept_goes_once_and_a_stop_or_safe_drops_it);
     RUN(the_frame_reaches_the_pair_with_each_event_once);
+    RUN(the_rail_packet_s_set_point_and_state_reach_the_pair);
     RUN(the_local_link_lost_while_armed_owes_the_node_its_stop);
     RUN(the_band_s_texts_name_every_refusal_and_error);
     RUN(safe_node_acts_on_the_press_of_a_second_and_third_contact);
