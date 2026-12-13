@@ -8,6 +8,44 @@ history is in git.
 
 ### Added
 
+- SERVO's LIMIT RUN and RUDDER AUTO run on a servo node port (NODE S1 to
+  S9, board 4). The port's 50ms windows from the node are the run's
+  meter, and the meter's silence is the stream's 300ms. The node's stall
+  rule guards the port (1.00A for 400ms), and the panel stops 2 windows
+  after it, both counted in the node's 50ms sense windows; the panel
+  counts each window it received once and never one the stream did not
+  carry, and a node run asks the stream at 20 packets a second. One 2s
+  hold on the node's RUN card (`ARM FOR ONE RUN`) arms the whole run: the first switch to ARMED waits up to 12000ms for
+  it, and the ARMs after each programmer session take no card (SRV_RUN,
+  0x24, node firmware). The grant ends with the run, a STOP, every error,
+  the link and 30000ms of SAFE. The programmer's sessions go through the
+  page tunnel at 5.00V:
+  START needs the node's rail at 4.90 to 5.10V and the port on. A second
+  late window within 10s, the node leaving ARMED, its stall stop, a
+  session unanswered 1000ms, a rail trip, the link or the stream lost,
+  STOP and every error end the run with SAFE, the port and the rail off,
+  and the report names the reason (`Node windows late 2x in 10s`,
+  `Servo node left ARMED`, `Stall stop on the servo node`,
+  `Node session cut: 1000ms`, `Servo node lost`). Travel time is not
+  judged on a node port: SERVO_SENSE serves one INA3221 channel, which the
+  page tunnel cannot pick. The report names the port, its INA3221 channel
+  and its 20mΩ shunt (`NODE S3 GPIO 18`, `NODE S3 0x40 CH3`). START
+  needs the node channel's CHAN_CFG range to hold the run's pulses and
+  names both ranges when it does not; a pulse past it ends the run. A
+  sequence that fails before the run switches the node's SAFE, port and
+  rail off, not the local supplies. A clipped current sample on the
+  port's meter ends the run as an error, as a clipped local sample does:
+  `RCNODE_T_SRV_WIN` carries a clip bit a channel in bits 18 to 26 of its
+  source word (node firmware; a panel built before it refuses a packet
+  that sets one). RUDDER AUTO's rate check on RANGE reads the node slot's
+  OUTPUTS rate, not the local profile's. A node channel with a CHAN_CFG
+  SLEW other than 0 refuses LIMIT RUN, RUDDER AUTO and TEST on PORT
+  (`NODE S3: CHANNEL SLEW 0.1%/s, THE RUN NEEDS 0: SET CHAN_CFG ON
+  OUTPUTS`): the node's IOmcu slews the output itself. A packet stamped
+  after the frame's clock is no silence of the stream.
+- SERVO's TEST on a servo node port: its HOLD 2s: ARM + START starts
+  SERVO NODE > TEST on that port alone with SERVO > TEST's steps and
+  limits and opens it on its TEST tab.
 - Classic Hitec servos (HS-5xxx, HS-7xxx) program on servo node ports.
   Link protocol 4.47 adds decoder 4 to the HITEC page: one POWER whose
   LISTEN takes both `+` of the classic entry, answers the first and checks
@@ -59,7 +97,6 @@ history is in git.
   1000ms, a step over 30s and a second node port on beside the one read
   end it with all 9 node ports off. The tab row holds 7 tabs of 140px.
 - `docs/Nodes-angle.md` and `docs/Nodes-angle-de.md`: section "The calibration plates" with the sizes, STEP and STL links and renders of `lcd185_cal_plate` and `c6lcd147_cal_plate`; `docs/Nodes-round.md` and `docs/Nodes-c6147.md` link the plates' files, and `docs/Nodes-round-de.md` and `docs/Nodes-c6147-de.md` describe them as the English pages do.
-
 - `hardware/mechanical/models/casing/rpn_case_back.step`, `.stl`,
   `rpn_case_frame.step`, `.stl` and `rpn_case_bezel.step`, `.stl` with
   their renders: a printed case of 3 parts for the rpn power meter, its

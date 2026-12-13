@@ -57,6 +57,7 @@ typedef enum {
 typedef struct {
     bool     open;     /**< the card shows */
     bool     accept;   /**< an ACCEPT card (RCNODE_OP_SRV_ACCEPT): its hold accepts the link and arms nothing */
+    bool     run;      /**< a RUN card (RCNODE_OP_SRV_RUN): its hold arms and grants the run (node_srv_grant.h) */
     uint8_t  seq;      /**< counts the cards opened */
     uint16_t roles;    /**< the ARM value asked for */
     uint8_t  addr[6];  /**< the asking central's address, least significant byte first */
@@ -79,6 +80,19 @@ void nsa_init(nsa_t *a);
  */
 void nsa_request(nsa_t *a, uint16_t roles, const uint8_t addr[6],
                  uint32_t now_ms);
+
+/**
+ * @brief A run's ARM from a central (RCNODE_OP_SRV_RUN) without the
+ *        run's grant: opens the RUN card, or renews an open RUN card of
+ *        the same roles and central.  A card of another kind open before
+ *        is replaced by a new card (a new seq).
+ * @param a      The card.
+ * @param roles  The ARM value.
+ * @param addr   The central's address; NULL gives zeros.
+ * @param now_ms The clock.
+ */
+void nsa_request_run(nsa_t *a, uint16_t roles, const uint8_t addr[6],
+                     uint32_t now_ms);
 
 /**
  * @brief An ACCEPT from a central (RCNODE_OP_SRV_ACCEPT): opens the ACCEPT

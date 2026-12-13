@@ -200,7 +200,7 @@ uint8_t rcnode_srv_src(uint32_t src, unsigned k)
 static bool srv_win_ok(const rcnode_srv_win_t *s)
 {
     const uint16_t masks = (uint16_t)(s->active | s->lost | s->glitch
-                                      | s->have_i | s->have_v);
+                                      | s->have_i | s->have_v | s->clip);
     if (s->state > RCNODE_SRV_ARM_ASK || (masks & (uint16_t)~CH_MASK) != 0u
         || s->op_res > RCNODE_SOR_NO_ANSWER
         || (s->src >> (2u * RCNODE_SRV_CH)) != 0u) {
@@ -231,8 +231,9 @@ size_t rcnode_enc_srv_win(const rcnode_srv_win_t *p, uint8_t *out, size_t cap)
     put16(out + 20, p->glitch);
     put16(out + 22, p->have_i);
     put16(out + 24, p->have_v);
-    put16(out + 26, (uint16_t)(p->src & 0xFFFFu));
-    put16(out + 28, (uint16_t)(p->src >> 16));
+    const uint32_t word = p->src | ((uint32_t)p->clip << RCNODE_SRV_CLIP_SHIFT);
+    put16(out + 26, (uint16_t)(word & 0xFFFFu));
+    put16(out + 28, (uint16_t)(word >> 16));
     out[30] = p->op_seq;
     out[31] = p->op;
     out[32] = p->op_res;
@@ -262,7 +263,11 @@ rcnode_err_t rcnode_srv_win_body(const uint8_t *b, rcnode_srv_win_t *s)
     s->glitch = get16(b + 20);
     s->have_i = get16(b + 22);
     s->have_v = get16(b + 24);
-    s->src = (uint32_t)get16(b + 26) | ((uint32_t)get16(b + 28) << 16);
+    const uint32_t word = (uint32_t)get16(b + 26) | ((uint32_t)get16(b + 28) << 16);
+    s->src = word & ((1u << RCNODE_SRV_CLIP_SHIFT) - 1u);
+    /* The clip mask's 9 bits and the 5 above them: a bit past channel 8's
+     * reaches the mask check. */
+    s->clip = (uint16_t)(word >> RCNODE_SRV_CLIP_SHIFT);
     s->op_seq = b[30];
     s->op = b[31];
     s->op_res = b[32];

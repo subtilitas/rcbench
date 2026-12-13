@@ -32,7 +32,7 @@
  *      1000ms are up, and fails the step only then.  Every other refusal
  *      fails it on the first reading.
  *   4. ARM: ARM asked where the bench is not ARMED; ARMED within
- *      SERVO_SEQ_ARMED_MS (500ms).
+ *      SERVO_SEQ_ARMED_MS (500ms), or need.arm_ms where it is set.
  *   5. RUN: the caller starts its run and says whether it took it
  *      (servo_seq_started()).
  *
@@ -127,6 +127,10 @@ typedef struct {
     bool clear;     /**< FAILSAFE CLEAR first: the IOmcu reported its
                          failsafe latched and the heartbeat trusted at
                          the hold                                      */
+    uint32_t arm_ms; /**< ARMED's time from ARM asked, ms: 0 is
+                          SERVO_SEQ_ARMED_MS; a servo node port's run
+                          waits for the 2s hold on the node's card
+                          (servo_node_run.h, SNR_BENCH_MS)            */
 } servo_seq_need_t;
 
 /** @brief What the bench reads now, each step. */

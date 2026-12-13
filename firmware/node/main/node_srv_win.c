@@ -232,6 +232,9 @@ void nsw_fill_win(const node_srv_view_t *v, const nsw_t *w, uint32_t now,
                 out->ch[k].mean_ma = (int16_t)sx(v, k, LINK_SX_E_MEAN_MA);
                 out->ch[k].max_ma = (int16_t)sx(v, k, LINK_SX_E_MAX_MA);
             }
+            if ((fl & (LINK_SX_E_CLIP_HI | LINK_SX_E_CLIP_LO)) != 0u) {
+                out->clip |= bit;
+            }
             if ((fl & LINK_SX_E_VOLTAGE) != 0u) {
                 out->have_v |= bit;
                 out->ch[k].mean_mv = sx(v, k, LINK_SX_E_MEAN_MV);

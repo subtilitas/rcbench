@@ -281,14 +281,18 @@ types only.
   flags (a window closed, the same window again, PASS served, PASS FLAGS,
   the IOmcu taken), the echo of the last SRV_KAT's clock and its age at
   the node, PASS LOST and GLITCH, the channels with current and voltage
-  samples, 2 bits of PASS SOURCE a channel, the last channel write's end
+  samples, 2 bits of PASS SOURCE a channel, the channels whose window
+  holds a current sample at an end of the meter's range (bits 18 to 26 of
+  the source word; a node built before them sends 0, and a central built
+  before them refuses a packet that sets one), the last channel write's end
   (`op_seq`, `op`, `RCNODE_SOR_*`, `RCNODE_SOY_*` or the IOmcu's NACK
   code), then 9 channels of 10 bytes: mean and highest mA (signed), mean
   mV, OUT µs and IN µs. `RCNODE_T_SRV_PASS` (0x53), 62 bytes, every
   500ms: PASS_STAT GLITCHES, then 9 inputs of PERIOD µs, MISSED and
   FRAMES. The encoder and the decoder refuse a state past 4, a mask bit
-  past channel 8, a source past BENCH (2) and a result past 3. The rules
-  for the channel writes are `firmware/node/main/node_srv_win.h`.
+  past channel 8 (also a clip bit), a source past BENCH (2) and a result
+  past 3. The rules for the channel writes are
+  `firmware/node/main/node_srv_win.h`.
 
 ### Control
 

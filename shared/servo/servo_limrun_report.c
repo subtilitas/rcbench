@@ -280,7 +280,7 @@ static bool head_lines(const servo_limrun_t *r, cur_t *c)
                  (double)SERVO_LIMRUN_HARD_MA / 1000.0,
                  (double)SERVO_LIMRUN_STALL_MA / 1000.0,
                  (unsigned)SERVO_LIMRUN_STALL_MS,
-                 (unsigned)SERVO_LIMRUN_WIN_STALE_MS,
+                 (unsigned)SERVO_LIMRUN_STALE_OF(g),
                  (unsigned)(SERVO_LIMRUN_SEARCH_MS / 1000u));
         return true;
     }

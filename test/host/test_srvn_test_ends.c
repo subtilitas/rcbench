@@ -210,6 +210,58 @@ TEST_CASE(the_watchdog_watches_a_run_from_arm_until_idle)
     CHECK(!snt_watched(&run));
 }
 
+/* The stall rule at either stream rate: the node counts its 50ms sense
+ * windows, so 1000ms asks 20 at 20 and at 10 packets a second.  The
+ * panel's own stop comes 2 windows past it at 20 a second (1050ms rides,
+ * the next packet stops); at 10 a second the panel receives every second
+ * window and counts no row of them, so the node's rule alone stops. */
+TEST_CASE(the_stall_rule_is_20_sense_windows_at_either_stream_rate)
+{
+    for (uint8_t steps = 1u; steps <= 2u; ++steps) {
+        sim_init();
+        g.v.win_steps = steps;
+        snt_cfg_t c = cfg_short();
+        start_to_settle(&c);
+        CHECK_EQ(run.stall_wins, 20u);
+        const srvn_req_t *r = last(SRVN_REQ_STALL);
+        CHECK(r != NULL && r->on == 20u);
+        g.stall_ma[0] = 2000;              /* at the threshold */
+        const uint32_t per = 50u * steps;
+        const unsigned packets = 22u / steps;
+        for (unsigned i = 0; i + 1u < packets; ++i) {
+            win_at(g.now + per);
+        }
+        CHECK(snt_running(&run));
+        /* At 10 a second the stream carries every second window: the row
+         * counts the windows received, never one it did not see, and the
+         * node's rule is the stop. */
+        CHECK_EQ(run.stall_row[0], steps == 1u ? 21u : 1u);
+        win_at(g.now + per);
+        if (steps == 1u) {
+            CHECK_EQ(run.end, (uint8_t)SNT_END_STALL_P);
+        } else {
+            CHECK(snt_running(&run));
+        }
+    }
+}
+
+/* 100ms packets over sense windows that alternate stall and idle, each
+ * carried one at the threshold: never 2 stall windows in a row on the
+ * node, and no panel stop after 40 packets. */
+TEST_CASE(alternating_windows_at_100ms_packets_stop_no_test)
+{
+    sim_init();
+    g.v.win_steps = 2u;
+    snt_cfg_t c = cfg_short();
+    start_to_settle(&c);
+    g.stall_ma[0] = 2000;
+    for (unsigned i = 0; i < 40u && snt_running(&run); ++i) {
+        win_at(g.now + 100u);
+        CHECK(run.stall_row[0] <= 1u);
+    }
+    CHECK(run.end != (uint8_t)SNT_END_STALL_P);
+}
+
 TEST_CASE(a_window_without_current_samples_starts_the_stall_row_again)
 {
     sim_init();
@@ -443,6 +495,8 @@ int main(void)
     RUN(an_unwalked_brown_out_is_named_not_reached);
     RUN(a_negative_current_is_no_stall_as_on_the_node);
     RUN(the_watchdog_watches_a_run_from_arm_until_idle);
+    RUN(the_stall_rule_is_20_sense_windows_at_either_stream_rate);
+    RUN(alternating_windows_at_100ms_packets_stop_no_test);
     RUN(a_window_without_current_samples_starts_the_stall_row_again);
     RUN(a_lost_packet_breaks_every_stall_row);
     RUN(a_window_stamped_before_power_writes_no_row);

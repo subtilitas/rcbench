@@ -196,6 +196,53 @@ TEST_CASE(arm_needs_a_current_frame_a_live_panel_and_no_stop)
     CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_NO_NODE);
 }
 
+/* A run on a node port: while it stands every ARM goes as SRV_RUN begin
+ * with its roles, the pair's too; its end owes one SRV_RUN end, before an
+ * ARM owed; outside it an ARM is SRV_ARM again. */
+TEST_CASE(a_runs_arms_go_as_run_and_its_end_once)
+{
+    static rig_t g;
+    rig_up(&g);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    srv_node_run_scope(&g.c, true);
+    srv_node_run_scope(&g.c, true);         /* no change, nothing owed */
+    clear_writes(&g);
+    CHECK_EQ(srv_node_arm_roles(&g.c, 0x0002u, g.now), SRV_ARM_OK);
+    run(&g, 60u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_RUN, 0u), 1u);
+    for (unsigned i = 0u; i < g.nw; ++i) {
+        if (g.w[i].op == RCNODE_OP_SRV_RUN) {
+            CHECK_EQ(g.w[i].run_on, 1u);
+            CHECK_EQ(g.w[i].arm, 0x0002u);
+        }
+    }
+    CHECK_EQ(srv_node_pair_card(&g.c, SRV_PAIR_ARM, 0x0002u, g.now), SRV_ARM_OK);
+    run(&g, 60u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_RUN, 0u), 2u);
+    /* The end: one SRV_RUN end, then a plain ARM again. */
+    clear_writes(&g);
+    srv_node_run_scope(&g.c, false);
+    CHECK_EQ(srv_node_arm_roles(&g.c, 0x0002u, g.now), SRV_ARM_OK);
+    run(&g, 100u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_RUN, 0u), 1u);
+    CHECK_EQ(g.c.run_ends, 1u);
+    unsigned end_at = g.nw, arm_at = g.nw;
+    for (unsigned i = 0u; i < g.nw; ++i) {
+        if (g.w[i].op == RCNODE_OP_SRV_RUN) {
+            CHECK_EQ(g.w[i].run_on, 0u);
+            CHECK_EQ(g.w[i].arm, 0u);
+            end_at = i;
+        } else if (g.w[i].op == RCNODE_OP_SRV_ARM && arm_at == g.nw) {
+            arm_at = i;
+        }
+    }
+    CHECK(end_at < arm_at);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 1u);
+    run(&g, 200u);
+    CHECK_EQ(g.c.run_ends, 1u);
+}
+
 TEST_CASE(a_stop_drops_an_arm_owed)
 {
     static rig_t g;
@@ -478,6 +525,7 @@ int main(void)
     RUN(arm_and_lang_go_on_a_link_that_answers_in_60ms);
     RUN(arm_and_lang_go_on_a_link_that_answers_in_100ms);
     RUN(a_stop_flag_change_goes_before_an_arm_or_lang_owed);
+    RUN(a_runs_arms_go_as_run_and_its_end_once);
     RUN(a_stop_drops_an_arm_owed);
     RUN(safe_is_owed_on_the_press);
     RUN(a_live_node_lost_is_one_error);

@@ -3494,8 +3494,11 @@ abgelehnt wird, zeigen die Taste PORT und die Fußleiste `MODUL S3` in der
 Warnfarbe, und der Grund steht im Alarmband und auf der READY-Karte. Bei
 verbundenem Modul mit Platine 4 treiben LIVE, SWEEP und RUDDER den Port,
 sobald er Befehle nimmt
-([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)); TEST,
-LIMIT RUN und RUDDER AUTO lehnen ab mit
+([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)), ebenso
+LIMIT RUN und RUDDER AUTO; das Halten von TEST startet SERVO NODE > TEST
+an dem Port
+([Servo](Servo-de.md#test-limit-run-und-rudder-auto-an-einem-modulport)).
+Die anderen Funktionsbildschirme lehnen ab mit
 `MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
 Ein Modulziel fällt nie auf die lokalen Ausgänge zurück. Ein Panel ohne
 Modulports liest ein gespeichertes MODUL S1 bis MODUL S9 als OUTPUTS.
@@ -10518,6 +10521,7 @@ solange:
 | --- | --- |
 | das Modul ARMED ist oder seine ARM-Karte wartet | `SERVOMODUL ARMED: ERST SAFE, DANN ZUORDNEN` |
 | eine Programmier-Sitzung den Tunnel des Moduls hält | `EINE PROGRAMMIER-SITZUNG BELEGT DAS SERVOMODUL` |
+| ein LIMIT RUN oder RUDDER AUTO den Kanal eines Modulports hält, von seinem Start bis zu seinem Ende | `EIN SERVO-LAUF BELEGT DEN KANAL DES MODULPORTS` |
 | ein Schreiben unterwegs ist | `WARTE: DER LETZTE SCHREIBVORGANG LÄUFT` |
 | ein anderes Protokoll den Ausgang hält | `S3: DSHOT300. WÄHLE DSHOT300 ZUM ABWÄHLEN` |
 | der Task `rio` des Panels kein Schreiben nahm | `NICHT GESENDET: DAS PANEL NAHM KEINEN AUFTRAG` |

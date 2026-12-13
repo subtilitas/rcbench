@@ -71,10 +71,10 @@ static const uint8_t k_addr[6] = { 1, 2, 3, 4, 5, 6 };
 
 static const node_srv_sink_t k_rec = { rec_ka, rec_stop, rec_arm, rec_safe,
                                        rec_pwrep, rec_power, rec_chan, NULL, NULL,
-                                       NULL, NULL, NULL };
+                                       NULL, NULL, NULL, NULL };
 /** A sink of the four panel posts only. */
 static const node_srv_sink_t k_rec4 = { rec_ka, rec_stop, rec_arm, rec_safe,
-                                        NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL };
+                                        NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL };
 
 /** A write of @p op with its value. */
 static rcnode_ctl_t ctl(uint8_t op, uint8_t ka, uint16_t arm)
@@ -289,12 +289,55 @@ TEST_CASE(accept_posts_its_card_and_the_open_card_reads_safe_with_a_flag)
     CHECK_EQ(f.flags & RCNODE_SF_ACCEPT_ASK, 0u);
 }
 
+/* RUN: begin with its roles and the central, end with 0; a sink without
+ * it takes none, and a RUN card reads ARM ASK as the ARM card does. */
+static int s_run_begin, s_run_end;
+static uint16_t s_run_roles;
+static uint8_t s_run_addr[6];
+static void rec_run(bool begin, uint16_t roles, const uint8_t addr[6])
+{
+    s_run_begin += begin ? 1 : 0;
+    s_run_end += begin ? 0 : 1;
+    s_run_roles = roles;
+    memcpy(s_run_addr, addr, sizeof s_run_addr);
+}
+
+TEST_CASE(run_posts_its_begin_and_end_with_the_central)
+{
+    node_srv_sink_t k = k_rec;
+    k.run = rec_run;
+    rcnode_ctl_t c = ctl(RCNODE_OP_SRV_RUN, 0u, 0x0002u);
+    c.run_on = 1u;
+    memset(&s_rec, 0, sizeof s_rec);
+    CHECK(node_srv_frame_control(&c, k_addr, &k));
+    CHECK_EQ(s_run_begin, 1);
+    CHECK_EQ(s_run_roles, 0x0002u);
+    CHECK_EQ(memcmp(s_run_addr, k_addr, 6), 0);
+    CHECK_EQ(s_rec.arm, 0);
+    c.run_on = 0u;
+    c.arm = 0u;
+    CHECK(node_srv_frame_control(&c, NULL, &k));
+    CHECK_EQ(s_run_end, 1);
+    CHECK(!node_srv_frame_control(&c, k_addr, &k_rec));
+    node_srv_view_t v;
+    view(&v, 4u);
+    v.pol.arm = NODE_SRV_SAFE;
+    v.ask.open = true;
+    v.ask.run = true;
+    rcnode_srv_t f;
+    memset(&f, 0, sizeof f);
+    node_srv_frame_fill(&v, 0u, &f);
+    CHECK_EQ(f.arm, RCNODE_SRV_ARM_ASK);
+}
+
 TEST_CASE(arm_and_accept_carry_the_centrals_address_and_nothing_else_does)
 {
     CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_ARM));
     CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_ACCEPT));
+    CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_RUN));
     for (unsigned op = 0u; op < 256u; ++op) {
-        if (op != RCNODE_OP_SRV_ARM && op != RCNODE_OP_SRV_ACCEPT) {
+        if (op != RCNODE_OP_SRV_ARM && op != RCNODE_OP_SRV_ACCEPT
+            && op != RCNODE_OP_SRV_RUN) {
             CHECK(!node_srv_frame_wants_addr((uint8_t)op));
         }
     }
@@ -527,6 +570,7 @@ int main(void)
     RUN(lang_and_null_are_not_servo_writes);
     RUN(an_open_card_reads_arm_ask_and_acceptance_is_a_flag);
     RUN(accept_posts_its_card_and_the_open_card_reads_safe_with_a_flag);
+    RUN(run_posts_its_begin_and_end_with_the_central);
     RUN(arm_and_accept_carry_the_centrals_address_and_nothing_else_does);
     RUN(board_4_reads_its_rail_from_power_and_board_3_from_supply);
     RUN(nothing_of_the_iomcu_before_its_identity);

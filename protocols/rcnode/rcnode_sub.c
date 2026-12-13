@@ -1,7 +1,8 @@
 /**
  * @file
  * @brief The servo node's throttle and page subscriptions:
- *        RCNODE_OP_SRV_THR and RCNODE_OP_SRV_SUB as control writes, and
+ *        RCNODE_OP_SRV_THR, RCNODE_OP_SRV_SUB, RCNODE_OP_SRV_STALL and
+ *        RCNODE_OP_SRV_RUN as control writes, and
  *        RCNODE_T_SRV_PAGE: encode and decode (rcnode_sub.h).
  *
  * SPDX-License-Identifier: MIT
@@ -39,12 +40,18 @@ static uint16_t get16(const uint8_t *b)
 
 size_t rcnode_sub_ctl_len(uint8_t op)
 {
+    if (op == RCNODE_OP_SRV_RUN) {
+        return 4u;
+    }
     return (op == RCNODE_OP_SRV_THR || op == RCNODE_OP_SRV_SUB
             || op == RCNODE_OP_SRV_STALL) ? 6u : 0u;
 }
 
 bool rcnode_sub_ctl_ok(const rcnode_ctl_t *c)
 {
+    if (c->op == RCNODE_OP_SRV_RUN) {
+        return c->run_on <= 1u && ((c->run_on == 1u) == (c->arm != 0u));
+    }
     if (c->op == RCNODE_OP_SRV_THR) {
         return c->thr <= RCNODE_THR_MAX && c->thr_mask != 0u
                && (c->thr_mask & (uint16_t)~RCNODE_SPT_PORTS) == 0u;
@@ -70,7 +77,10 @@ bool rcnode_sub_ctl_ok(const rcnode_ctl_t *c)
 
 void rcnode_sub_ctl_put(const rcnode_ctl_t *c, uint8_t *out)
 {
-    if (c->op == RCNODE_OP_SRV_THR) {
+    if (c->op == RCNODE_OP_SRV_RUN) {
+        out[1] = c->run_on;
+        put16(out + 2, c->arm);
+    } else if (c->op == RCNODE_OP_SRV_THR) {
         out[1] = c->thr_seq;
         put16(out + 2, c->thr);
         put16(out + 4, c->thr_mask);
@@ -89,7 +99,10 @@ void rcnode_sub_ctl_put(const rcnode_ctl_t *c, uint8_t *out)
 
 void rcnode_sub_ctl_get(const uint8_t *b, rcnode_ctl_t *c)
 {
-    if (c->op == RCNODE_OP_SRV_THR) {
+    if (c->op == RCNODE_OP_SRV_RUN) {
+        c->run_on = b[1];
+        c->arm = get16(b + 2);
+    } else if (c->op == RCNODE_OP_SRV_THR) {
         c->thr_seq = b[1];
         c->thr = get16(b + 2);
         c->thr_mask = get16(b + 4);
