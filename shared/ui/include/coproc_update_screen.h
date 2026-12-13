@@ -28,6 +28,7 @@
 #define RCBENCH_COPROC_UPDATE_SCREEN_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "ui_screen.h"
@@ -115,6 +116,9 @@ typedef enum {
     CU_CHECK_UPDATING,    /**< an update, or the BUY of an image on trial  */
     CU_CHECK_NO_BOARD,    /**< it reports a board this panel carries no
                                image for                                    */
+    CU_CHECK_RBMOD,       /**< it runs the generic image on the rbmod
+                               carrier (fw_carrier.h): the rbmod image is
+                               offered, whatever the build check found      */
 } cu_check_t;
 
 /**
@@ -200,6 +204,25 @@ cu_wait_t coproc_update_wait(const cu_feed_t *f, bool unsafe);
  */
 ui_text_id_t coproc_update_offer_text(cu_wait_t w);
 
+/**
+ * @brief The screen's step for a link_uph_t phase (LINK_UPH_*,
+ *        link_update_host.h).
+ * @param phase The update's phase.
+ * @return The step the progress names: PREPARE for LINK_UPH_PREPARE and
+ *         any phase it does not know.
+ */
+cu_step_t coproc_update_step_of(uint8_t phase);
+
+/**
+ * @brief Why an update stopped, in the alert's words: the reason for a
+ *        link_uph_t result (LINK_UPH_*), the refusal with its error code.
+ * @param result The update's result.
+ * @param error  The IOmcu's error code, for a refusal.
+ * @param buf    Receives the line; NULL writes nothing.
+ * @param n      The size of @p buf.
+ */
+void coproc_update_why(uint8_t result, uint16_t error, char *buf, size_t n);
+
 /** What one frame hands to the update side. */
 typedef struct {
     unsigned starts;            /**< STARTs given by UPDATES' holds         */
@@ -213,7 +236,8 @@ typedef struct {
  * not yet taken (@p d's starts_sent against @p f's starts_taken) is BUSY.
  *
  * The hold asks for another build (CU_CHECK_DIFFERENT; the same version
- * number with another build is one), offered or declined, a bench that is
+ * number with another build is one) or the generic image on the rbmod
+ * carrier (CU_CHECK_RBMOD, whatever the version), offered or declined, a bench that is
  * not @p unsafe, the radio wholly off and no panel install: the
  * conditions under which an offer opens UPDATES.  An older image is
  * READY.  One that runs the carried build is SAME: the check found
@@ -254,7 +278,9 @@ cu_sec_t coproc_update_section(const cu_driver_t *d, const cu_feed_t *f,
  * The band line of an offer UPDATES has not shown: once per offer, on the
  * first frame a screen with a band shows, ALERT_CU_OFFER, or the line that
  * names what the opening waits for (coproc_update_offer_text()); again
- * each time it waits for something else.  While an update run waits to
+ * each time it waits for something else.  The rbmod image's offer
+ * (CU_CHECK_RBMOD) says ALERT_CU_RBMOD in place of each, which names the
+ * image to install.  While an update run waits to
  * open UPDATES its own line stands, and the offer's counts as said.
  *
  * And UPDATES' IOmcu step: its state (coproc_update_section()) and the two

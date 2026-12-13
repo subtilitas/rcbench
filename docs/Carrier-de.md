@@ -410,6 +410,42 @@ Format) über USB, wie unter
 [Erster Lauf](FirstRun-de.md#aus-den-release-assets) beschrieben. Danach
 bietet das Panel jedem IOmcu das Image für dessen gemeldetes Board an.
 
+## Das generische Image auf dem Carrier
+
+Das generische Image, `rcbench-iomcu`, meldet auch auf dem Carrier Board 1
+(das von Hand verdrahtete Modul). Das Panel bietet dann das Image des
+Carriers an, `rcbench-iomcu-rbmod`, wenn zwei feste Teile des Carriers dem
+generischen Image antworten:
+
+| Signal | Was das Panel über den Link liest |
+| --- | --- |
+| Der Strommonitor | SENSE hält SDA GPIO 16 und SCL GPIO 17 und den INA3221 an 0x40; FLAGS hat ONLINE und ID_OK und nicht ID_WRONG; die Die-ID ist 0x3220 |
+| Der PD mini | SUPPLY hält TX GPIO 7 und RX GPIO 6, und das Modul antwortet (FLAGS Bit 0) |
+
+- Beide Signale sind nötig. Eines allein gibt keine Warnung und kein
+  Angebot: Ein INA3221-Modul an 0x40 auf GPIO 16/17 ist die
+  Standardverdrahtung eines von Hand gebauten Prüfstands, und ein PD mini
+  auf GPIO 7/6 ist eine Pinwahl, die jedem Prüfstand offensteht.
+- Jedes Signal braucht die Einstellungen des Panels für das Teil: unter
+  SENSORS den Sensorbus auf GPIO 16 / 17 (Standard) und 0x40 bestückt, in
+  den PD-mini-Einstellungen von SUPPLY den PD mini aktiv auf TX GPIO 7 und
+  RX GPIO 6. Fehlt eines davon, gibt es keine Warnung. Das Panel tastet die
+  Pins nicht selbst ab.
+- Die Schienen sind kein Signal: Mit ausgeschaltetem Ausgang des PD mini
+  und nicht getriebenem GPIO 21 lesen CH1 bis CH3 auf jedem Board fast 0V.
+- Kein Angebot, solange der IOmcu das Logic-Analyser-Image verwendet, und
+  keines an ein anderes Board als 1.
+- Das Panel prüft nach der Build-Prüfung jedes Verbindungsaufbaus, was
+  diese auch ergab. Das Angebot ist das normale IOmcu-Angebot mit dem
+  Image des Carriers: Das Band nennt das Image, der Schritt IOMCU von
+  UPDATES nennt den Grund, und 2s Halten installiert es mit denselben
+  Sperren (SAFE, Netzteilausgang aus, WLAN aus, keine Panel-Installation)
+  ([Bildschirme: IOmcu-Update](Screens-de.md#iomcu-update)). Der Panel-Build
+  enthält das Image nur, wenn er `rcbench-iomcu-rbmod` einbettet
+  (RCBENCH_IOMCU_RBMOD_BIN); jeder Release-Panel-Build tut das.
+- Nach der Installation meldet der IOmcu Board 2 und nimmt den normalen
+  Weg: Sein Build wird gegen `rcbench-iomcu-rbmod` geprüft.
+
 ## Am Panel
 
 Das Panel liest Board 2 vom IOmcu und zeigt die Pins des Carriers als

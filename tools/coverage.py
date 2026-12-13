@@ -700,6 +700,7 @@ TRACKED = [
     "shared/fwupdate/fw_upload.c",
     "shared/fwupdate/fw_release.c",
     "shared/fwupdate/fw_install.c",
+    "shared/fwupdate/fw_carrier.c",
     "shared/fwupdate/fw_boot.c",
     "shared/fwupdate/fw_run.c",
     "shared/fwupdate/fw_trial.c",

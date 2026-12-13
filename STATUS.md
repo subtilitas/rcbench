@@ -930,6 +930,12 @@ ROM's calls in `firmware/iomcu/src/update_hw.c` are not host-tested.
 UPDATES declining nothing; `test_upd_coproc` the offer that opens UPDATES at step 2 once per
 offer, SKIP THIS STEP and the home tag as the only declines, and SINGLE UPDATES' IOmcu section,
 whose 2s hold starts the same update, also after a declined offer.
+`test_cu_carrier` runs the rule for the generic image on the rbmod carrier (`fw_carrier.h`) at each
+boundary -- no signal, the INA3221 alone, the PD mini alone, both; each fact one step off; the logic
+analyser image; board 2 after the switch -- and the rbmod offer on UPDATES: READY on the carried
+build, held by ARMED, the radio and an install, its band line and card reason, the 2s hold's START.
+`panel_cu_rbmod_offer()` in `firmware/panel/main/panel_cu_images.c`, which gathers the facts from
+the SENSE and SUPPLY pages, is not in the host suite.
 
 The transfer time is not measured; the bus time for the 0.18 image is 7.1 to 8.6s. An IOmcu
 loaded before the table takes one USB load of `rcbench-iomcu-install.uf2`.
@@ -2531,7 +2537,7 @@ The host suite is 899 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_prog_choice`, `test_layout_screen`, `test_outputs_layout`, `test_outputs_view`,
 `test_picker_screen`, `test_picker_screen_hold`, `test_picker_screen_table`,
 `test_picker_tags`, `test_pin_take`, `test_pin_take_grid`, `test_picker_layout`, `test_picker_cat`, `test_board_drawing`, `test_busfault_screen`, `test_busfault_reconnect`,
-`test_coproc_update_screen`, `test_upd_coproc`, `test_upd_layout`, `test_text`, `test_text_formats`,
+`test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_upd_layout`, `test_text`, `test_text_formats`,
 `test_openyge_frame`, `test_openyge_status`, `test_openyge_params`, `test_openyge_map`,
 `test_openyge_guard`, `test_openyge_session`, `test_openyge_session_write`, `test_openyge_file`, `test_esc_profiles`, `test_esc_profile_family`,
 `test_esc_det`, `test_esc_stick_rules`, `test_esc_stick`, `test_esc_stick_hand`,

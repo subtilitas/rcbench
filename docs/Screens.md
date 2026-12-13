@@ -8261,6 +8261,19 @@ a band, and again when the opening waits for something else:
 | the panel's Wi-Fi off | `IOmcu runs a different build. UPDATES opens once the panel's Wi-Fi is off.` |
 | the panel's install to end | `IOmcu runs a different build. UPDATES opens after the panel firmware install.` |
 
+The generic image on the rbmod carrier is offered the carrier's image,
+`rcbench-iomcu-rbmod`, in place of its own
+([Carrier: The generic image on the carrier](Carrier.md#the-generic-image-on-the-carrier)).
+The offer opens UPDATES under the same conditions, and its band line is
+`IOmcu has the generic image on the rbmod carrier. Install rcbench-iomcu-rbmod on UPDATES.`
+whatever the opening waits for. Step 2's card adds
+`Generic image on the rbmod carrier. The 2s hold installs rcbench-iomcu-rbmod.`
+in the warning colour, also with the same version on both sides. The
+hold and its gates are the update's. A decline holds until the panel
+restarts, as for any offer.
+
+![The rbmod image offered](img/updates-rbmod.png)
+
 While an update run waits to open UPDATES after a restart
 ([After a restart](#after-a-restart)), the band carries the run's line
 and the offer says nothing: one line per frame. The run's opening and

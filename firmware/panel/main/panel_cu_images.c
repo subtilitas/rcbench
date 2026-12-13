@@ -8,8 +8,11 @@
 
 #include <string.h>
 
+#include "fw_carrier.h"
 #include "out_bind.h"
 #include "panel.h"
+#include "sense_link.h"
+#include "supply_link.h"
 
 /*
  * The IOmcu images this panel carries: the release's own, one per board,
@@ -17,8 +20,11 @@
  * hand) and RCBENCH_IOMCU_RBMOD_BIN (the rbmod carrier), main/CMakeLists.txt,
  * and their logic analyser images, RCBENCH_IOMCU_LA_BIN and
  * RCBENCH_IOMCU_RBMOD_LA_BIN.
- * Each IOmcu is offered the image of the board it reports and no other.  A
- * build without them carries none and offers no update.
+ * Each IOmcu is offered the image of the board it reports and no other,
+ * with one exception: a board-1 IOmcu on the generic image whose SENSE and
+ * SUPPLY pages show the rbmod carrier's INA3221 and PD mini is offered the
+ * carrier's image (panel_cu_rbmod_offer(), fw_carrier.h).  A build without
+ * them carries none and offers no update.
  *
  * Each image is two linker symbols, its start and its end (CU_SPAN()).
  */
@@ -131,4 +137,37 @@ bool panel_cu_any_image(void)
         }
     }
     return false;
+}
+
+_Static_assert(FW_CARRIER_GENERIC_BOARD == (unsigned)OUTBIND_BOARD_PICO_HEADER,
+               "the generic image reports the pico-header board");
+
+bool panel_cu_rbmod_offer(uint16_t board, bool la, fw_coproc_image_t *img)
+{
+    fw_carrier_facts_t f = {
+        .board = board,
+        .la_image = la,
+        .i3221_addr = sense_link_i3221_addr(&s_sense_link),
+        .sense_flags = sense_link_flags(&s_sense_link),
+        .i3221_id = sense_link_id(&s_sense_link, SENSE_LINK_INA3221),
+    };
+    f.sense_known = sense_link_held_pins(&s_sense_link, &f.sda, &f.scl);
+    f.supply_known = supply_link_held_pins(&s_supply_link, &f.pd_tx,
+                                           &f.pd_rx);
+    supply_state_t st;
+    memset(&st, 0, sizeof(st));
+    supply_link_state(&s_supply_link, now_ms(), &st);
+    f.pd_online = st.online;
+    if (img == NULL || !fw_carrier_generic_on_rbmod(&f)) {
+        return false;
+    }
+    fw_coproc_image_t tab[2];
+    const size_t n = cu_images_normal(tab);
+    const fw_coproc_image_t *r =
+        fw_coproc_image(tab, n, (uint16_t)OUTBIND_BOARD_RBMOD);
+    if (r == NULL) {
+        return false;
+    }
+    *img = *r;
+    return true;
 }

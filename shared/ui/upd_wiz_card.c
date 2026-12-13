@@ -232,6 +232,12 @@ static void iomcu_card(const upd_wiz_t *w)
 {
     const upd_wiz_step_t *st = &w->step[UPD_WIZ_IOMCU];
     versions(st, TR(UPD_CU_NOT_KNOWN), true);
+    /* The generic image on the rbmod carrier: why this step offers the
+     * carrier's image, with the version line above. */
+    if (upd_screen_coproc()->rbmod
+        && (st->state == UPD_WIZ_OPEN || st->state == UPD_WIZ_HELD)) {
+        add(TR(UPD_CU_RBMOD), UI_WARN, 12, true);
+    }
     if (st->state == UPD_WIZ_WAITING) {
         add(TR(UPD_WIZ_WAIT_IOMCU), UI_WARN, 12, true);
     } else if (st->state != UPD_WIZ_OPEN && st->state != UPD_WIZ_FAILED) {

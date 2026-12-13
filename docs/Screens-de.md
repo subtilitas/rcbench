@@ -8956,6 +8956,20 @@ wartet:
 | das WLAN des Panels aus | `IOmcu nutzt einen anderen Build. UPDATES öffnet, sobald das WLAN des Panels aus ist.` |
 | das Ende der Panel-Installation | `IOmcu nutzt einen anderen Build. UPDATES öffnet nach der Panel-Installation.` |
 
+Dem generischen Image auf dem rbmod-Carrier wird statt des eigenen das
+Image des Carriers angeboten, `rcbench-iomcu-rbmod`
+([Carrier: Das generische Image auf dem Carrier](Carrier-de.md#das-generische-image-auf-dem-carrier)).
+Das Angebot öffnet UPDATES unter denselben Bedingungen, und seine
+Bandzeile ist
+`Generisches IOmcu-Image auf dem rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES.`,
+worauf das Öffnen auch wartet. Die Karte von Schritt 2 ergänzt
+`Generisches Image auf dem rbmod-Carrier. 2s Halten installiert rcbench-iomcu-rbmod.`
+in der Warnfarbe, auch bei gleicher Version auf beiden Seiten. Das Halten
+und seine Sperren sind die des Updates. Eine Ablehnung gilt bis zum
+Neustart des Panels, wie bei jedem Angebot.
+
+![Das rbmod-Image im Angebot](img/de/updates-rbmod.png)
+
 Wartet nach einem Neustart ein Update-Lauf darauf, UPDATES zu öffnen
 ([Nach einem Neustart](#nach-einem-neustart)), trägt das Band die Zeile
 des Laufs, und das Angebot sagt nichts: eine Zeile je Frame. Das Öffnen

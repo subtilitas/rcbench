@@ -8,6 +8,15 @@ history is in git.
 
 ### Added
 
+- An IOmcu on the generic image (board 1) that sits on the rbmod carrier is
+  offered the carrier's image, `rcbench-iomcu-rbmod`. The panel takes it
+  for the carrier when two of the carrier's fixed parts answer: the
+  INA3221 at 0x40 on GPIO 16/17 (online, die ID 0x3220) and the PD mini on
+  TX GPIO 7 / RX GPIO 6. One alone offers nothing. The band says
+  `IOmcu has the generic image on the rbmod carrier. Install
+  rcbench-iomcu-rbmod on UPDATES.`, UPDATES' IOMCU step gives the reason,
+  and the 2s hold installs it under the update's gates (SAFE, supply
+  output off, Wi-Fi off, no panel install).
 - The panel asks the servo node's ACCEPT card itself when a screen needs
   the node's page tunnel: OUTPUTS with the node on, KST and HITEC on a
   node port, the ESC wire and YGE programmers while open. One

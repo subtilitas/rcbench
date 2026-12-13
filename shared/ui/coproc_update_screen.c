@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "fw_version.h"
+#include "link_update_host.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -222,7 +223,8 @@ cu_sec_t coproc_update_section(const cu_driver_t *d, const cu_feed_t *f,
     case CU_CHECK_USB:       return CU_SEC_USB;
     case CU_CHECK_NO_BOARD:  return CU_SEC_NO_BOARD;
     case CU_CHECK_SAME:      return CU_SEC_SAME;
-    case CU_CHECK_DIFFERENT: break;
+    case CU_CHECK_DIFFERENT:
+    case CU_CHECK_RBMOD:     break;
     case CU_CHECK_UPDATING:
     default:                 return CU_SEC_BUSY;
     }
@@ -271,6 +273,43 @@ cu_wait_t coproc_update_wait(const cu_feed_t *f, bool unsafe)
     return CU_WAIT_NONE;
 }
 
+cu_step_t coproc_update_step_of(uint8_t phase)
+{
+    switch (phase) {
+    case LINK_UPH_BEGIN:
+    case LINK_UPH_SEND:
+    case LINK_UPH_RESYNC:
+    case LINK_UPH_FINISH:      return CU_STEP_SEND;
+    case LINK_UPH_VERIFY:
+    case LINK_UPH_ACTIVATE:    return CU_STEP_VERIFY;
+    case LINK_UPH_RESTARTING:  return CU_STEP_RESTART;
+    case LINK_UPH_BUY:
+    case LINK_UPH_DONE:        return CU_STEP_BUY;
+    case LINK_UPH_PREPARE:
+    default:                   return CU_STEP_PREPARE;
+    }
+}
+
+void coproc_update_why(uint8_t result, uint16_t error, char *buf, size_t n)
+{
+    if (buf == NULL || n == 0u) {
+        return;
+    }
+    ui_text_id_t id;
+    switch (result) {
+    case LINK_UPH_NO_ANSWER:      id = TX_CU_WHY_NO_ANSWER;   break;
+    case LINK_UPH_BAD_DIGEST:     id = TX_CU_WHY_DIGEST;      break;
+    case LINK_UPH_BUSY:           id = TX_CU_WHY_BUSY;        break;
+    case LINK_UPH_RESTARTED_OUT:  id = TX_CU_WHY_RESTARTS;    break;
+    case LINK_UPH_NOT_STARTED:    id = TX_CU_WHY_NOT_STARTED; break;
+    case LINK_UPH_REFUSED:
+    default:
+        (void)snprintf(buf, n, TR(CU_WHY_REFUSED), (unsigned)error);
+        return;
+    }
+    (void)snprintf(buf, n, "%s", ui_tr(id));
+}
+
 ui_text_id_t coproc_update_offer_text(cu_wait_t w)
 {
     switch (w) {
@@ -301,7 +340,11 @@ static void say_offer(cu_driver_t *d, const cu_feed_t *f, bool unsafe)
     const bool fresh = f->offer_gen != d->said_gen;
     if (fresh || (w != CU_WAIT_NONE && (uint8_t)w != d->said_wait)) {
         if (!f->run_waits) {
-            ui_router_set_alert(ui_tr(coproc_update_offer_text(w)));
+            /* The rbmod image's offer names the image to install, whatever
+             * the opening waits for: the IOMCU step says that. */
+            ui_router_set_alert(ui_tr(f->check == CU_CHECK_RBMOD
+                                          ? TX_ALERT_CU_RBMOD
+                                          : coproc_update_offer_text(w)));
         }
         d->said_gen  = f->offer_gen;
         d->said_wait = (uint8_t)w;
@@ -360,6 +403,7 @@ void coproc_update_drive(cu_driver_t *d, const cu_feed_t *f, bool unsafe,
         .have_image = f->have_image,
         .running    = f->running,
         .carried    = f->carried,
+        .rbmod      = f->check == CU_CHECK_RBMOD,
     };
     upd_screen_set_coproc(&sec);
 
@@ -432,6 +476,11 @@ void upd_cu_text(const upd_cu_view_t *v, const char **line,
     case CU_SEC_INSTALL:  *line = TR(UPD_CU_INSTALL);   break;
     case CU_SEC_READY:
     default:
+        if (v->rbmod) {
+            /* The generic image on the carrier: the reason first. */
+            *line = TR(UPD_CU_RBMOD);
+            break;
+        }
         /* An older image in the warning colour, the same number of
          * another build plainly, else what the update does to the
          * bench. */

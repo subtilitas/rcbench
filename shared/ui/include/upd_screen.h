@@ -198,6 +198,9 @@ typedef struct {
     bool         have_image; /**< carried is an image this panel holds     */
     cu_version_t running;  /**< the version the IOmcu runs */
     cu_version_t carried;  /**< the version this panel carries */
+    bool         rbmod;    /**< the offer is the rbmod image for the
+                                generic image on the carrier
+                                (CU_CHECK_RBMOD)                          */
 } upd_cu_view_t;
 
 /**
