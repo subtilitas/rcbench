@@ -420,6 +420,7 @@ history is in git.
 
 ### Changed
 
+- CI: the job `Frame cost of every screen` may run 40min. It took 15min to 20min on 2026-12-13 and was cancelled at a 20min limit.
 - The bench's one state across the local IOmcu and the servo node reads
   the node's rail packet: the set point and board 4's STATE while the
   packet is younger than 500ms. A run that switches the node's rail or a
