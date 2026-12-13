@@ -236,11 +236,8 @@ static void lim_cfg(servo_limrun_cfg_t *c)
     svs_servo_id(c->servo_id, sizeof(c->servo_id));
     snprintf(c->type, sizeof(c->type), "%s", type()->name);
     c->frame_hz = s.frame_hz;
-    (void)servo_target_line(c->output, sizeof(c->output), s.drive_target,
-                            s.drive_pin, s.drive_pwm, s.pins, s.pin_proto,
-                            s.pins_known);
-    c->shunt_dmohm = settings_sensors_meter_dmohm();
-    (void)sensors_rows_meter(c->meter, sizeof(c->meter));
+    nr_run_lines(c->output, sizeof(c->output), c->meter, sizeof(c->meter),
+                 &c->shunt_dmohm);
     c->enc_on = enc_on_now();
     (void)enc_name(c->source, sizeof(c->source));
     c->enc_imu = enc_wireless();
@@ -532,9 +529,7 @@ static bool lim_start(void)
     c.set_pulses = c.set_pulses && writes;
     /* The output's line as it reads now, with the pulse the steps
      * switched on. */
-    (void)servo_target_line(c.output, sizeof(c.output), s.drive_target,
-                            s.drive_pin, s.drive_pwm, s.pins, s.pin_proto,
-                            s.pins_known);
+    nr_run_lines(c.output, sizeof(c.output), NULL, 0u, NULL);
     if (!servo_limrun_start(&s.lim, &c, test_now())) {
         s.lim_note = TR(SV_LIM_REFUSED);
         return false;

@@ -3254,8 +3254,8 @@ LIMIT RUN and RUDDER AUTO run their own steps on a node port:
 | supply | the node's rail through the port's switch; no PD mini, PROG 5V or PORT PWM |
 | rail | 4.90 to 5.10V before START (`NODE S3: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB`): the programmer's sessions run at 5.00V, and the run switches neither the rail nor the port |
 | programmer | KST and HITEC D series through the page tunnel ([Programmers on a node port](#programmers-on-a-node-port)); the port's switch cycles the servo for each session |
-| ARM | each switch to ARMED, the run's first and the one after each programmer session, opens the node's card: the node takes it after a 2s hold on its own screen. The sequence and the run wait 12000ms for it (the card closes at 10000ms, the panel gives up at 11000ms, one more second for the frame that reads it) |
-| stall | the node's stall rule on the port, 1.00A for 400ms (8 windows at 50ms); the panel judges the windows too and stops 2 windows after the node's rule |
+| ARM | one 2s hold for the whole run: the run's first switch to ARMED opens the node's RUN card (`ARM FOR ONE RUN`), and its hold grants the run ([The run grant](Nodes-servo.md#the-run-grant)). The switches to ARMED after each programmer session take no card. The sequence and the run wait up to 12000ms for each switch (the card closes at 10000ms, the panel gives up at 11000ms, one more second for the frame that reads it). The grant ends with the run, a STOP, every error, the link, the Dial or the screen left; the next run needs a new hold |
+| stall | the node's stall rule on the port, 1.00A for 400ms: 8 of the node's 50ms sense windows, at either stream rate (20 or 10 packets a second). The panel judges the windows too, a packet at 10 a second standing for 2 windows, and stops 2 windows after the node's rule |
 
 The READY rows of a node port: PORT names the slot, role and SOURCE
 (`NO SERVO PWM`, `THROTTLE`, `TAP: SET BENCH`); METER the stream (`NODE
@@ -3284,14 +3284,14 @@ OFF` for the run's own errors.
 
 Limits on a node port:
 
-- Each programmer session of a LIMIT RUN or RUDDER AUTO needs a 2s hold
-  on the node's card to arm again: up to 6 holds in a LIMIT RUN that
-  programs both sides.
+- The run's grant ends after 30000ms of SAFE without a switch to ARMED;
+  the next switch then opens the RUN card again. A programmer session
+  longer than that needs a second hold.
 - Travel time, the move's timing and the brown-out walk of SERVO > TEST
   run as SERVO NODE > TEST runs them, not as the local TEST does.
 - The stall rule's 1.00A for 400ms is LIMIT RUN's; Stall threshold of
   SERVO > TEST does not apply to LIMIT RUN and RUDDER AUTO.
-- Not run on hardware: the node's card between sessions, the windows'
+- Not run on hardware: the run grant between sessions, the windows'
   arrival jitter on a busy radio and the brown-out walk on the rail's set
   point.
 

@@ -32,6 +32,11 @@ void prog_node_set(uint8_t why, bool held)
     s_pn.held = held;
 }
 
+uint8_t prog_node_state(void)
+{
+    return s_pn.why;
+}
+
 unsigned prog_node_k(void)
 {
     return port_ref_target_node(settings_get_int(SET_SERVO_TARGET));

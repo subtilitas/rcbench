@@ -33,9 +33,14 @@
 
 #include "port_ref.h"
 #include "prog_node.h"
+#include "rsn9_pins.h"
+#include "sensors_rows.h"
+#include "settings_sensors.h"
+#include "rio_prog.h"
 #include "servo_node_drive.h"
 #include "servo_node_run.h"
 #include "servo_node_runs.h"
+#include "servo_screen.h"
 #include "servo_node_target.h"
 #include "srvn_model.h"
 #include "srvn_screen.h"
@@ -44,6 +49,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_int.h"
+#include "servo_ready_int.h"
 
 /** @brief The guard, its io set once, and what the panel tells it. */
 static struct nr_state {
@@ -97,6 +103,16 @@ const char *servo_node_runs_alert(char *buf, size_t n)
 bool servo_node_runs_running(void)
 {
     return snr_running(&nr.run);
+}
+
+bool servo_node_runs_scope(void)
+{
+    const servo_fn_t fn = servo_screen_fn();
+    if (!nr_on() || (fn != SERVO_FN_LIMRUN && fn != SERVO_FN_RAUTO)) {
+        return false;
+    }
+    return svs_seq_busy() || servo_limrun_running(&s.lim)
+           || servo_rauto_running(&s.ra.run);
 }
 
 bool nr_on(void)
@@ -264,6 +280,14 @@ nr_row_t nr_row(const char *why)
 
 const char *nr_prog_why(void)
 {
+    /* The run's own ARM: from its sequence on, the node and the bench
+     * ARMED or arming are the run's, not a refusal.  STOP and every other
+     * refusal stand. */
+    const uint8_t st = prog_node_state();
+    if (servo_node_runs_scope()
+        && (st == RIO_PROG_NODE_ARMED || st == RIO_PROG_LOCAL_ARMED)) {
+        return NULL;
+    }
     const char *why = prog_node_why();
     if (why == NULL && lim_family_now() == SERVO_LIMRUN_FAM_HITEC_C) {
         why = prog_node_classic_why();
@@ -272,6 +296,39 @@ const char *nr_prog_why(void)
         nr.prog = why;
     }
     return why;
+}
+
+void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
+                  uint16_t *shunt)
+{
+    const unsigned k = servo_node_target();
+    if (k == 0u) {
+        (void)servo_target_line(out, on, s.drive_target, s.drive_pin,
+                                s.drive_pwm, s.pins, s.pin_proto, s.pins_known);
+        if (meter != NULL) {
+            (void)sensors_rows_meter(meter, mn);
+        }
+        if (shunt != NULL) {
+            *shunt = settings_sensors_meter_dmohm();
+        }
+        return;
+    }
+    /* Board 4: S<k> on its GPIO, its INA3221 0x40 to 0x42 by threes, CH1
+     * to CH3, a 20mOhm shunt each (rsn9_pins.h). */
+    static const uint8_t k_gpio[RSN9_OUT_COUNT] = RSN9_OUT_PINS_INIT;
+    port_ref_t r;
+    char name[16] = "";
+    if (port_ref_node(k, &r)) {
+        (void)port_ref_compact(&r, name, sizeof(name));
+    }
+    snprintf(out, on, "%s GPIO %u", name, (unsigned)k_gpio[k - 1u]);
+    if (meter != NULL) {
+        snprintf(meter, mn, "%s 0x%02X CH%u", name,
+                 (unsigned)(0x40u + (k - 1u) / 3u), (k - 1u) % 3u + 1u);
+    }
+    if (shunt != NULL) {
+        *shunt = RSN9_SHUNT_DMOHM;
+    }
 }
 
 bool nr_value(nr_row_t row, char *b, size_t n)

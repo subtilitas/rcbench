@@ -28,12 +28,14 @@
  */
 
 #include "servo_screen_rig.h"
+#include "servo_spots.h"
 
 #include "link_pages.h"
 #include "kst_panel.h"
 #include "link_pages_power.h"
 #include "out_bind.h"
 #include "prog_node.h"
+#include "rio_prog.h"
 #include "rcnode.h"
 #include "servo_limrun.h"
 #include "servo_node_drive.h"
@@ -41,6 +43,8 @@
 #include "servo_node_runs.h"
 #include "servo_node_target.h"
 #include "srv_win.h"
+#include "wireless_ang.h"
+#include "servo_angle.h"
 #include "srvn_push.h"
 #include "srvn_screen.h"
 #include "wireless_srv.h"
@@ -52,6 +56,34 @@ void lim_begin(void);
 bool nr_on(void);
 void nr_times(uint32_t *bench_ms, uint32_t *stale_ms);
 void svs_run_off(void);
+void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
+                  uint16_t *shunt);
+
+/** @brief Readings of the angle source come with each packet. */
+static bool angle_feed;
+
+/** @brief The run's report as the card takes it. */
+static char report[16384];
+static size_t report_len;
+
+/** @brief The run's items for the card, taken: its report lines kept. */
+static void drain(void)
+{
+    const char *text = NULL;
+    servo_test_out_t o;
+    while ((o = servo_screen_test_peek(&text)) != SERVO_TEST_OUT_NONE) {
+        if (o == SERVO_TEST_OUT_TXT) {
+            const size_t n = strlen(text);
+            if (report_len + n + 2u < sizeof(report)) {
+                memcpy(report + report_len, text, n);
+                report_len += n;
+                report[report_len++] = '\n';
+                report[report_len] = '\0';
+            }
+        }
+        servo_screen_test_pop();
+    }
+}
 
 /** @brief The node's view and the tunnel's snapshot the cases edit. */
 static srv_view_t v;
@@ -159,9 +191,19 @@ static void packet_at(uint32_t t, int16_t ma)
     srvn_push(&v, &w, t);
     v.win_age_ms = 0u;
     push();
+    snap.at_ms = t - 100u;      /* the tunnel reads it again */
     servo_node_drive_set_snap(&snap, t);
     servo_screen_clock(t);
+    if (angle_feed) {
+        /* The surface still at 0.0 degrees, from the angle source. */
+        const servo_angle_in_t in = { .valid = true, .deg = 0.0f,
+                                      .still_ms = 5000u, .taken_ms = t };
+        servo_test_enc_t e;
+        (void)servo_angle_enc(&in, &e);
+        servo_screen_encoder(&e);
+    }
     scr->tick(0.05f);
+    drain();
 }
 
 /** @brief The requests SERVO NODE's queue holds, taken: whether it held
@@ -193,28 +235,65 @@ static bool posted(servo_cmd_kind_t kind)
 /** @brief A LIMIT RUN on S3 started through its hold's sequence: the ARM
  *         the sequence posts taken by the node (the screen reads ARMED).
  *  @return whether the run goes. */
-static bool limit_run_started(void)
+/** @brief The KST model's port in PWM, as the node half publishes it. */
+static void kst_in_pwm(void)
 {
-    screen_on(SERVO_FN_LIMRUN, 5000u);
-    /* The KST model's port in PWM, as the node half publishes it. */
     kst_prog_feed_t f;
     memset(&f, 0, sizeof(f));
     f.rd.phase = KST_LINK_READY;
     f.rd.known = true;
     f.rd.port = LINK_KST_PWM;
     kst_panel_feed(&f);
-    (void)posted(SERVO_CMD_NONE);
-    lim_begin();
-    for (int i = 0; i < 4 && !servo_screen_limit_running(); ++i) {
+}
+
+/** @brief The sequence's ARM as the panel and the node take it, for up to
+ *         @p ms: the node's card held 3000ms after the ARM (the
+ *         programmer's node half reads the node arming meanwhile, as
+ *         panel_frame.c publishes it), then the node ARMED and the bench.
+ *  @param running Whether the run goes.  @param ms The span.
+ *  @return Whether the run goes. */
+static bool arm_through(bool (*running)(void), uint32_t ms)
+{
+    bool asked = false;
+    uint32_t at = 0u;
+    for (uint32_t t = 0u; t < ms && !running(); t += 50u) {
         packet_at(now + 50u, 60);
-        if (posted(SERVO_CMD_ARM)) {
-            /* The node's card held: its frame reads ARMED. */
+        if (posted(SERVO_CMD_ARM) && !asked) {
+            asked = true;
+            at = t;
+        }
+        if (!asked) {
+            continue;
+        }
+        CHECK(servo_node_runs_scope());     /* every ARM asks RUN */
+        if (t - at < 3000u) {
+            v.f.arm = RCNODE_SRV_ARM_ASK;
+            push();
+            prog_node_set(RIO_PROG_NODE_ARMED, false);
+        } else {
             v.f.arm = RCNODE_SRV_ARMED;
             push();
+            prog_node_set(RIO_PROG_LOCAL_ARMED, false);
             servo_screen_set_armed(true);
         }
     }
-    return servo_screen_limit_running();
+    return running();
+}
+
+/** @brief A LIMIT RUN on S3 started through its hold's sequence, end to
+ *         end.  @return whether the run goes. */
+static bool limit_run_started(void)
+{
+    screen_on(SERVO_FN_LIMRUN, 5000u);
+    kst_in_pwm();
+    (void)posted(SERVO_CMD_NONE);
+    settings_set(SET_LOG_USER, 1.0f);
+    report_len = 0u;
+    report[0] = '\0';
+    CHECK(!servo_node_runs_scope());
+    lim_begin();
+    CHECK(servo_node_runs_scope());     /* the first ARM asks the RUN card */
+    return arm_through(servo_screen_limit_running, 10000u);
 }
 
 TEST_CASE(test_on_a_node_port_hands_its_hold_to_servo_node_test)
@@ -444,6 +523,109 @@ TEST_CASE(a_node_limit_run_reads_the_ports_windows_and_a_second_late_gap_ends_it
               "Node windows late 2x in 10s"));
     CHECK(has(line, "ALL OUTPUTS OFF"));
     CHECK(all_off_queued());
+    CHECK(!servo_node_runs_scope());
+    /* The report names the node's port, its INA3221 channel and shunt. */
+    for (int i = 0; i < 20; ++i) {
+        packet_at(now + 50u, 60);
+    }
+    CHECK(has(report, "NODE S3 GPIO 18, 50Hz"));
+    CHECK(has(report, "NODE S3 0x40 CH3, 50ms windows, shunt 20.0m"));
+    CHECK(has(report, "no window for 300ms"));
+    CHECK(has(report, "Node windows late 2x in 10s"));
+}
+
+/* The lines of every node port: S1 to S9 on their GPIOs, 3 INA3221s of 3
+ * channels; a local target keeps the local lines. */
+TEST_CASE(the_run_lines_name_each_node_port_its_channel_and_shunt)
+{
+    screen_on(SERVO_FN_LIMRUN, 5000u);
+    static const char *const k_out[9] = {
+        "NODE S1 GPIO 20", "NODE S2 GPIO 16", "NODE S3 GPIO 18",
+        "NODE S4 GPIO 24", "NODE S5 GPIO 22", "NODE S6 GPIO 26",
+        "NODE S7 GPIO 28", "NODE S8 GPIO 30", "NODE S9 GPIO 32",
+    };
+    static const char *const k_meter[9] = {
+        "NODE S1 0x40 CH1", "NODE S2 0x40 CH2", "NODE S3 0x40 CH3",
+        "NODE S4 0x41 CH1", "NODE S5 0x41 CH2", "NODE S6 0x41 CH3",
+        "NODE S7 0x42 CH1", "NODE S8 0x42 CH2", "NODE S9 0x42 CH3",
+    };
+    for (unsigned k = 1u; k <= 9u; ++k) {
+        settings_set(SET_SERVO_TARGET, (float)(k + 4u));
+        char out[28], meter[20];
+        uint16_t shunt = 0u;
+        nr_run_lines(out, sizeof(out), meter, sizeof(meter), &shunt);
+        CHECK_STR_EQ(out, k_out[k - 1u]);
+        CHECK_STR_EQ(meter, k_meter[k - 1u]);
+        CHECK_EQ(shunt, 200u);
+    }
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    char out[28] = "", meter[20] = "x";
+    nr_run_lines(out, sizeof(out), NULL, 0u, NULL);
+    CHECK(!has(out, "NODE"));
+    nr_run_lines(out, sizeof(out), meter, sizeof(meter), NULL);
+    CHECK(!has(meter, "NODE"));
+}
+
+/* RUDDER AUTO on S3 with ANGLE SOURCE NODE, end to end: START's 2s hold,
+ * the sequence, the node's card 3000ms, ARMED, the run; its report names
+ * the node's port and channel; STOP RUN ends it with every output off. */
+TEST_CASE(a_node_rudder_auto_starts_through_its_hold_and_sequence)
+{
+    screen_on(SERVO_FN_RAUTO, 5000u);
+    kst_in_pwm();
+    settings_set(SET_ANODE_EN, 1.0f);
+    ang_view_t av;
+    memset(&av, 0, sizeof av);
+    av.link = ANG_LINK_UP;
+    av.fresh = true;
+    av.qx = 10000u;
+    av.qy = 10000u;
+    av.flags = RCNODE_ANF_NO_YAW;
+    av.bat_known = true;
+    av.bat_mv = 4000u;
+    wireless_pane_set_ang(&av);
+    settings_set(SET_ANGLE_SOURCE, (float)SERVO_ANGLE_NODE);
+    servo_screen_set_node_axis(1u, true);
+    angle_feed = true;
+    settings_set(SET_LOG_USER, 1.0f);
+    report_len = 0u;
+    report[0] = '\0';
+    packet_at(now + 50u, 60);
+    packet_at(now + 50u, 60);
+    tap(98, SV_RUD_ZERO_Y);             /* ZERO at the surface's neutral */
+    packet_at(now + 50u, 60);
+    CHECK(rauto_hold_blocked(NULL) == NULL);
+    (void)posted(SERVO_CMD_NONE);
+    ev(SV_RA_START_X, SV_RA_START_Y, TOUCH_EVENT_DOWN, 1);
+    for (int i = 0; i < 46; ++i) {
+        packet_at(now + 50u, 60);
+    }
+    ev(SV_RA_START_X, SV_RA_START_Y, TOUCH_EVENT_UP, 1);
+    CHECK(servo_node_runs_scope());
+    if (!arm_through(servo_screen_rauto_running, 10000u)) {
+        T_FAIL("RUDDER AUTO did not start: %s",
+               rauto_hold_blocked(NULL) ? rauto_hold_blocked(NULL) : "-");
+        return;
+    }
+    CHECK(servo_node_runs_running());
+    srvn_req_t q;
+    while (srvn_screen_take(&q)) { }
+    /* The run's own end on a second late gap: every output off. */
+    packet_at(now + 50u, 60);           /* the guard's first window */
+    packet_at(now + 160u, 60);
+    CHECK(servo_screen_rauto_running());
+    packet_at(now + 50u, 60);
+    packet_at(now + 160u, 60);
+    CHECK(!servo_screen_rauto_running());
+    CHECK(all_off_queued());
+    CHECK(!servo_node_runs_scope());
+    for (int i = 0; i < 20; ++i) {
+        packet_at(now + 50u, 60);
+    }
+    CHECK(has(report, "NODE S3 GPIO 18"));
+    CHECK(has(report, "NODE S3 0x40 CH3, 50ms windows"));
+    CHECK(has(report, "Node windows late 2x in 10s"));
+    angle_feed = false;
 }
 
 TEST_CASE(a_session_cut_ends_a_node_limit_run_every_output_off)
@@ -492,7 +674,9 @@ int main(void)
     RUN(the_sequence_waits_12000ms_for_the_nodes_card_and_switches_nothing);
     RUN(rudder_autos_gate_names_the_node_port_and_rail);
     RUN(a_node_limit_run_reads_the_ports_windows_and_a_second_late_gap_ends_it);
+    RUN(a_node_rudder_auto_starts_through_its_hold_and_sequence);
     RUN(a_session_cut_ends_a_node_limit_run_every_output_off);
     RUN(the_run_off_on_a_node_port_is_safe_port_and_rail);
+    RUN(the_run_lines_name_each_node_port_its_channel_and_shunt);
     return test_summary("servo_node_runs");
 }

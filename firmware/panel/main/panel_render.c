@@ -26,6 +26,7 @@
 #include "panel_dial.h"
 #include "panel_snode.h"
 #include "panel_srv.h"
+#include "servo_node_runs.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
 #include "log_cursors.h"
@@ -607,6 +608,9 @@ void flush_screen_commands(uint32_t stops_now)
         send_cmd(&pc);
     }
     servo_cmd_t sv;
+    /* A run on a node port: its ARMs ask the node's RUN card and grant
+     * before the ARM goes. */
+    panel_srv_run_scope(servo_node_runs_scope());
     /* A node port's command goes to the node (a DISARM to both). */
     if (servo_screen_take(&sv) && !panel_snode_route(&sv, loss_gen, consumed)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,

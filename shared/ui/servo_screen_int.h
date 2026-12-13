@@ -1390,6 +1390,17 @@ nr_row_t nr_row(const char *why);
  *  @return the line, NULL */
 const char *nr_prog_why(void);
 /**
+ * @brief The run's OUTPUT and meter lines and its shunt: the local ones
+ *        (servo_target_line(), sensors_rows_meter()), or on a node port
+ *        `NODE S3 GPIO 18`, `NODE S3 0x40 CH3` and the port's 20mOhm.
+ * @param out The output line.  @param on Its size.
+ * @param meter The meter's name, or NULL.  @param mn Its size.
+ * @param shunt The shunt, 0.1mOhm, or NULL.
+ */
+void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
+                  uint16_t *shunt);
+
+/**
  * @brief A met row's value on a node port: METER the port's name, RAIL
  *        the rail's reading.
  * @param row The row.  @param b Receives it.  @param n Its size.

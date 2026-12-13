@@ -98,6 +98,7 @@ static atomic_uint   s_pass_ms;  /**< the control task's last pass */
 static atomic_bool   s_passed;   /**< a pass came since the start */
 static atomic_uint   s_errors;   /**< the controller's errors, published */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
+static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
 static atomic_uint   s_nt_errors; /**< SERVO NODE > TEST's errors, published */
 static atomic_uint   s_nt_refused; /**< TEST ARMs refused for a touch loss */
 static unsigned      s_nt_refused_seen; /**< frame task: the last one handled */
@@ -230,6 +231,7 @@ void panel_srv_blec_poll(uint32_t now)
     const bool open = atomic_load(&s_open);
     srv_node_win_rate(&s_ctl, srvn_req_win_steps(open));
     srv_node_pw_want(&s_ctl, open);
+    srv_node_run_scope(&s_ctl, atomic_load(&s_run_scope));
     /* Alive: a pass of the control task within SRV_ALIVE_MS.  The clock
      * is read after the pass's time, so the age is never below 0. */
     const uint32_t pass = (uint32_t)atomic_load(&s_pass_ms);
@@ -360,6 +362,11 @@ void panel_srv_text_changed(setting_text_id_t id)
     if (id == SET_TEXT_SNODE_ADDR || id == SET_TEXT_SNODE_NAME) {
         post_cfg();
     }
+}
+
+void panel_srv_run_scope(bool on)
+{
+    atomic_store(&s_run_scope, on);
 }
 
 void panel_srv_frame(bool armed)

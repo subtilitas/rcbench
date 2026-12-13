@@ -12,9 +12,13 @@ history is in git.
   S9, board 4). The port's 50ms windows from the node are the run's
   meter, and the meter's silence is the stream's 300ms. The node's stall
   rule guards the port (1.00A for 400ms), and the panel stops 2 windows
-  after it. Each switch to ARMED, the first and the one after each
-  programmer session, waits up to 12000ms for the 2s hold on the node's
-  card. The programmer's sessions go through the page tunnel at 5.00V:
+  after it, both counted in the node's 50ms sense windows at either
+  stream rate. One 2s hold on the node's RUN card (`ARM FOR ONE RUN`)
+  arms the whole run: the first switch to ARMED waits up to 12000ms for
+  it, and the ARMs after each programmer session take no card (SRV_RUN,
+  0x24, node firmware). The grant ends with the run, a STOP, every error,
+  the link and 30000ms of SAFE. The programmer's sessions go through the
+  page tunnel at 5.00V:
   START needs the node's rail at 4.90 to 5.10V and the port on. A second
   late window within 10s, the node leaving ARMED, its stall stop, a
   session unanswered 1000ms, a rail trip, the link or the stream lost,
@@ -23,7 +27,8 @@ history is in git.
   `Servo node left ARMED`, `Stall stop on the servo node`,
   `Node session cut: 1000ms`, `Servo node lost`). Travel time is not
   judged on a node port: SERVO_SENSE serves one INA3221 channel, which the
-  page tunnel cannot pick.
+  page tunnel cannot pick. The report names the port, its INA3221 channel
+  and its 20mΩ shunt (`NODE S3 GPIO 18`, `NODE S3 0x40 CH3`).
 - SERVO's TEST on a servo node port: its HOLD 2s: ARM + START starts
   SERVO NODE > TEST on that port alone with SERVO > TEST's steps and
   limits and opens it on its TEST tab.

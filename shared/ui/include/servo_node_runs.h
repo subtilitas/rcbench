@@ -46,6 +46,15 @@ const char *servo_node_runs_alert(char *buf, size_t n);
  */
 bool servo_node_runs_running(void);
 
+/**
+ * @brief Whether a LIMIT RUN or RUDDER AUTO on a node port stands, from
+ *        its ARM + START sequence to its end: while it does, every ARM of
+ *        the node goes as RCNODE_OP_SRV_RUN, so one 2s hold on the node's
+ *        card arms the whole run (node_srv_grant.h).
+ * @return true then.
+ */
+bool servo_node_runs_scope(void);
+
 #ifdef __cplusplus
 }
 #endif
