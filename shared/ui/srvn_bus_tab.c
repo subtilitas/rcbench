@@ -581,14 +581,29 @@ bool sn_ext_is_hold(srvn_part_t p, int k)
     return bus_part(p) ? sn_bus_is_hold(p, k) : sn_test_is_hold(p, k);
 }
 
+/**
+ * @brief Whether TEST's START is held back by READ ALL 9: both switch the
+ *        node's rail and ports, so neither starts while the other runs.
+ * @param p The part.  @return true for START while the scan runs.
+ */
+static bool test_start_held(srvn_part_t p)
+{
+    return p == SRVN_P_T_RUN && !srvn_screen_test_busy() && snb_running(&bs.run);
+}
+
 srvn_why_t sn_ext_why(srvn_part_t p, int k)
 {
+    if (test_start_held(p)) {
+        return SRVN_WHY_NO_STATE;
+    }
     return bus_part(p) ? sn_bus_why(p, k) : sn_test_why(p, k);
 }
 
 void sn_ext_refused(srvn_part_t p, int k)
 {
-    if (bus_part(p)) {
+    if (test_start_held(p)) {
+        ui_action_refused(TR(SNB_TEST_HELD));
+    } else if (bus_part(p)) {
         sn_bus_refused(p, k);
     } else {
         sn_test_refused(p, k);
@@ -611,6 +626,9 @@ void sn_ext_off(srvn_part_t p, int k)
 
 void sn_ext_hold(srvn_part_t p, int k)
 {
+    if (test_start_held(p)) {
+        return;              /* the hold's last frame met the scan */
+    }
     if (bus_part(p)) {
         sn_bus_hold(p, k);
     } else {
@@ -643,6 +661,13 @@ void sn_ext_leave(void)
 {
     sn_test_leave();
     sn_bus_leave();
+}
+
+void sn_ext_user_off(srvn_part_t p)
+{
+    if (p == SRVN_P_RAIL || p == SRVN_P_ALL_OFF || p == SRVN_P_PORT || p == SRVN_P_CH_PORT) {
+        snb_leave(&bs.run, (uint8_t)SNB_END_LEFT);
+    }
 }
 
 bool sn_ext_back(void)

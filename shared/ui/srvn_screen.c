@@ -547,6 +547,7 @@ static void mv_step(bool up)
  */
 static void act_off(srvn_part_t p, int k)
 {
+    sn_ext_user_off(p);   /* the operator's OFF ends READ ALL 9 */
     switch (p) {
     case SRVN_P_RAIL:
         ask(SRVN_REQ_RAIL, 0u, 0u);

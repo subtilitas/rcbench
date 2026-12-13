@@ -444,6 +444,13 @@ void sn_ext_tap(srvn_part_t p, int k);
 /** @brief The view to TEST and BUS, every view.  @param v The view.  @param now_ms The clock. */
 void sn_ext_view(const srv_view_t *v, uint32_t now_ms);
 
+/**
+ * @brief An OFF of the frame or POWER taken on its press: RAIL OFF, ALL
+ *        PORTS OFF or a port's OFF ends READ ALL 9 as LEAVE does.
+ * @param p The part.
+ */
+void sn_ext_user_off(srvn_part_t p);
+
 /** @brief TEST and BUS at the start. */
 void sn_ext_reset(void);
 

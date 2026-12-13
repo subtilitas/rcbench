@@ -3094,12 +3094,19 @@ without a rail packet.
 | --- | --- | --- |
 | every port's turn came | `READ ALL 9: 2 SERVOS READ, 3 PORTS SKIPPED` | the last port, by its OFF |
 | `LEAVE`, on the press, also as a second or third finger | `READ ALL 9 LEFT AT S3` | the session left, an operation on its way aborted; the port |
+| `RAIL OFF`, `ALL PORTS OFF` or a port's OFF, on any tab, on the press | `READ ALL 9 LEFT AT S3` | the same, and what the OFF switches off |
 | SERVO NODE left | none | the same |
 | the panel's STOP or an error | `READ ALL 9 CUT BY A STOP: ALL NODE PORTS OFF` | the operation aborted, all 9 ports |
 | the node's link or its frame gone | `READ ALL 9 CUT: THE SERVO NODE'S LINK ENDED, ALL NODE PORTS OFF` | the same |
 | a port not off in 1000ms | `READ ALL 9 CUT: S3 NOT OFF IN 1000ms, ALL NODE PORTS OFF` | the same |
 | a CONNECT with its read, or a LEAVE, not ended in 30s | `READ ALL 9 CUT: S3 NO END IN 30s, ALL NODE PORTS OFF` | the same |
 | a second node port reads on beside the one read (POWER's own ON, say) | `READ ALL 9 CUT: A SECOND NODE PORT WENT ON, ALL NODE PORTS OFF` | the same |
+
+READ ALL 9 goes on while another tab is shown; LEAVE is on BUS, and the
+rail strip's RAIL OFF ends it from every tab. TEST and READ ALL 9 exclude
+each other, since both switch the node's rail and ports: TEST's START is
+refused with `START: READ ALL 9 RUNS ON BUS, LEAVE IT FIRST` while the
+scan runs, and READ ALL 9 while a TEST run goes.
 
 Every end puts SERVO's target back once no session holds it. The
 programmers' own rules stay in force: a tunnel job that times out in a

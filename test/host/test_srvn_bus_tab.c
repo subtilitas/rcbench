@@ -555,6 +555,84 @@ TEST_CASE(each_connect_takes_the_settings_voltage_the_same_for_kst_and_hitec)
                  "READ ALL 9 AT 6.00V SWITCHES S2 OFF");
 }
 
+/** @brief A SERVO PWM slot on each of S1 to S9 for TEST (as test_srvn_test_tab.c). */
+static void test_slots(void)
+{
+    static rio_snap_t s;
+    memset(&s, 0, sizeof(s));
+    s.complete = true;
+    s.have_out = true;
+    s.have_cfg = true;
+    s.at_ms = g.now - 100u;
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        uint16_t *o = &s.out[k * LINK_OS_STRIDE];
+        o[LINK_OS_DRIVER] = LINK_DRIVER_PWM;
+        o[LINK_OS_PIN] = k_gpio[k];
+        o[LINK_OS_RANGE] = LINK_OS_RANGE_OF(k, 1u);
+        o[LINK_OS_RATE_HZ] = 50u;
+        uint16_t *cc = &s.cfg[k * LINK_CC_STRIDE];
+        cc[LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
+        cc[LINK_CC_MIN_US] = 1000u;
+        cc[LINK_CC_MAX_US] = 2000u;
+    }
+    servo_node_drive_set_snap(&s, g.now);
+}
+
+TEST_CASE(test_start_is_refused_while_read_all_runs_and_taken_after_it)
+{
+    open_tab();
+    settings_set(SET_LOG_USER, 0.0f);
+    test_slots();
+    hold_part(SRVN_P_B_READ, 0);
+    tab_view();
+    CHECK(reading());
+    /* TEST's START during the scan: refused with its reason. */
+    tap_part(SRVN_P_TAB, SRVN_TAB_TEST);
+    CHECK_EQ(sn_why(SRVN_P_T_RUN, 0), SRVN_WHY_NO_STATE);
+    ui_router_set_alert(NULL);
+    hold_part(SRVN_P_T_RUN, 0);
+    CHECK(!srvn_screen_test_busy());
+    tap_part(SRVN_P_T_RUN, 0);
+    CHECK(alert_has("READ ALL 9 RUNS ON BUS"));
+    /* Another tab leaves the scan running. */
+    CHECK_EQ(sn_bus_run()->st, SNB_ST_SETTLE);
+    /* The scan ends: START is TEST's own again and starts. */
+    tap_part(SRVN_P_TAB, SRVN_TAB_BUS);
+    tap_part(SRVN_P_B_READ, 0);            /* LEAVE on the press */
+    CHECK_EQ(sn_bus_run()->st, SNB_ST_IDLE);
+    tap_part(SRVN_P_TAB, SRVN_TAB_TEST);
+    (void)offs();
+    tab_view();
+    CHECK_EQ(sn_why(SRVN_P_T_RUN, 0), sn_test_why(SRVN_P_T_RUN, 0));
+    hold_part(SRVN_P_T_RUN, 0);
+    CHECK(srvn_screen_test_busy());
+    /* And BUS refuses READ ALL 9 while TEST runs. */
+    tap_part(SRVN_P_TAB, SRVN_TAB_BUS);
+    ui_router_set_alert(NULL);
+    tap_part(SRVN_P_B_READ, 0);
+    CHECK(alert_has("A TEST RUN GOES ON"));
+}
+
+TEST_CASE(an_off_of_the_rail_or_a_port_on_any_tab_ends_read_all)
+{
+    static const srvn_part_t k_parts[] = { SRVN_P_ALL_OFF, SRVN_P_PORT, SRVN_P_RAIL };
+    for (size_t i = 0; i < sizeof(k_parts) / sizeof(k_parts[0]); ++i) {
+        open_tab();
+        g.v.f.flags |= RCNODE_SF_RAIL;
+        g.v.pw.state = LINK_PW_STATE_RUN;
+        tab_view();
+        hold_part(SRVN_P_B_READ, 0);
+        tab_view();
+        g.v.f.port_on = 0x0001u;           /* S1, the port read */
+        tab_view();
+        CHECK(reading());
+        tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+        tap_part(k_parts[i], 0);
+        CHECK(!reading());
+        CHECK_EQ(sn_bus_run()->end, SNB_END_LEFT);
+    }
+}
+
 int main(void)
 {
     RUN(read_all_starts_after_its_hold_and_leave_acts_on_the_press);
@@ -568,5 +646,7 @@ int main(void)
     RUN(the_seams_reach_both_programmers);
     RUN(every_cut_says_its_end_in_the_band);
     RUN(each_connect_takes_the_settings_voltage_the_same_for_kst_and_hitec);
+    RUN(test_start_is_refused_while_read_all_runs_and_taken_after_it);
+    RUN(an_off_of_the_rail_or_a_port_on_any_tab_ends_read_all);
     return test_summary("srvn_bus_tab");
 }

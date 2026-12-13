@@ -3291,12 +3291,20 @@ ist, unter der TARGET-Sperre von SERVO, und ohne Schienenpaket.
 | --- | --- | --- |
 | jeder Port war dran | `ALLE 9 LESEN: 2 SERVOS GELESEN, 3 PORTS ÜBERSPRUNGEN` | der letzte Port, durch sein AUS |
 | `VERLASSEN`, beim Drücken, auch als zweiter oder dritter Finger | `ALLE 9 LESEN BEI S3 VERLASSEN` | die Sitzung verlassen, ein laufender Vorgang abgebrochen; der Port |
+| `SCHIENE AUS`, `ALLE PORTS AUS` oder das AUS eines Ports, auf jedem Tab, beim Drücken | `ALLE 9 LESEN BEI S3 VERLASSEN` | dasselbe, und was das AUS ausschaltet |
 | SERVO NODE verlassen | keines | dasselbe |
 | der STOP des Panels oder ein Fehler | `ALLE 9 LESEN DURCH STOPP ABGEBROCHEN: ALLE MODULPORTS AUS` | der Vorgang abgebrochen, alle 9 Ports |
 | Verbindung oder Rahmen des Moduls weg | `ALLE 9 LESEN ABGEBROCHEN: MODULVERBINDUNG ENDETE, ALLE MODULPORTS AUS` | dasselbe |
 | ein Port nicht aus in 1000ms | `ALLE 9 LESEN ABGEBROCHEN: S3 NICHT AUS IN 1000ms, ALLE MODULPORTS AUS` | dasselbe |
 | ein VERBINDEN mit Lesen oder ein VERLASSEN ohne Ende in 30s | `ALLE 9 LESEN ABGEBROCHEN: S3 KEIN ENDE IN 30s, ALLE MODULPORTS AUS` | dasselbe |
 | ein zweiter Modulport liest ein neben dem gelesenen (etwa das EIN von POWER) | `ALLE 9 LESEN ABGEBROCHEN: EIN ZWEITER MODULPORT GING EIN, ALLE MODULPORTS AUS` | dasselbe |
+
+ALLE 9 LESEN läuft weiter, während ein anderer Tab gezeigt wird; VERLASSEN
+liegt auf BUS, und SCHIENE AUS im Schienenstreifen beendet es von jedem Tab.
+TEST und ALLE 9 LESEN schließen einander aus, da beide Schiene und Ports des
+Moduls schalten: START von TEST wird mit
+`START: ALLE 9 LESEN LÄUFT AUF BUS, ERST VERLASSEN` abgelehnt, solange der
+Lauf geht, und ALLE 9 LESEN, solange ein TEST-Lauf geht.
 
 Jedes Ende stellt das Ziel von SERVO zurück, sobald keine Sitzung es hält.
 Die Regeln der Programmierer gelten weiter: ein Tunnelauftrag, der in einer
