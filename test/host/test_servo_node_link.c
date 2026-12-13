@@ -30,6 +30,7 @@
  * - a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs
  * - speed_slews_the_output_and_another_port_arm_sends_safe_first
  * - a_refused_replacement_stops_the_running_sweep_where_it_is
+ * - the_same_curve_restated_under_new_speed_keeps_its_phase
  *
  * SPDX-License-Identifier: MIT
  */
@@ -747,6 +748,35 @@ TEST_CASE(a_refused_replacement_stops_the_running_sweep_where_it_is)
     }
 }
 
+/* SPEED restates the running curve with a new start sequence: the phase
+ * goes on (no step back toward the center, no new start).  A changed
+ * rate, the boundary, is a new curve from here. */
+TEST_CASE(the_same_curve_restated_under_new_speed_keeps_its_phase)
+{
+    up();
+    armed_on_s3();
+    servo_cmd_t c = sine_cmd(500u, 5u);
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    tick(500u);                         /* a quarter cycle: at the far end */
+    const uint32_t start = l.sw.start_ms;
+    const uint16_t before = snl_output(&l);
+    CHECK(before >= 880u);
+    c = sine_cmd(500u, 6u);
+    c.slew_per_s = 2000u;
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    CHECK_EQ(l.slew_per_s, 2000u);
+    CHECK_EQ(l.starts, 1u);
+    CHECK_EQ(l.start_seq, 5u);
+    CHECK_EQ(l.sw.start_ms, start);
+    tick(1u);
+    CHECK(snl_output(&l) >= 880u);
+    c = sine_cmd(501u, 7u);
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    CHECK_EQ(l.starts, 2u);
+    CHECK_EQ(l.start_seq, 7u);
+    CHECK_EQ(l.start_from, SERVO_SWEEP_FROM_HERE);
+}
+
 TEST_CASE(speed_slews_the_output_and_another_port_arm_sends_safe_first)
 {
     up();
@@ -810,5 +840,6 @@ int main(void)
     RUN(a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs);
     RUN(speed_slews_the_output_and_another_port_arm_sends_safe_first);
     RUN(a_refused_replacement_stops_the_running_sweep_where_it_is);
+    RUN(the_same_curve_restated_under_new_speed_keeps_its_phase);
     return test_summary("servo_node_link");
 }

@@ -213,8 +213,13 @@ static void sweep(snl_t *l, const servo_cmd_t *cmd, uint32_t now_ms)
         .moves = 0u,
     };
     const bool running = l->drv == (uint8_t)SNL_DRV_SWEEP;
-    if (running && cmd->start_seq == l->start_seq) {
-        return;                     /* a repeat keeps the curve */
+    if (running && (cmd->start_seq == l->start_seq
+                    || (cfg.kind == l->sw.cfg.kind && cfg.mhz == l->sw.cfg.mhz
+                        && cfg.amplitude == l->sw.cfg.amplitude
+                        && cfg.dwell_ms == l->sw.cfg.dwell_ms))) {
+        /* A repeat, or the same curve restated under a new SPEED or range:
+         * it carries on at its phase, as the local IOmcu's does. */
+        return;
     }
     if (snl_sweep_too_fast(cfg.mhz) || !sweep_start(&l->sw, &cfg, now_ms)) {
         /* Refused: a running curve stops too, held where it is, so the

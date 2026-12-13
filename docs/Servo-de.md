@@ -3163,7 +3163,9 @@ geht, wenn sich sein Wert ändert, höchstens alle 50ms; das Panel sendet
 keinen, der 150ms oder älter ist, und das Modul schreibt auch keinen. Eine
 Sweep-Kurve kürzer als 1000ms, eine Rate von SWEEP über 1.00Hz, wird
 abgelehnt mit `SWEEP AM MODULPORT: HÖCHSTENS 1.00Hz, 20 BEFEHLE JE SEKUNDE`.
-Ein laufender Sweep, über 1.00Hz gestellt, hält an, wo er ist.
+Ein laufender Sweep, über 1.00Hz gestellt, hält an, wo er ist. Ein neues
+SPEED, oder ein neuer Bereich, der die Kurve gleich lässt, lässt einen
+laufenden Sweep in seiner Phase weiterlaufen.
 
 Der Lauf endet, und kein Befehl geht danach, bei DISARM (SAFE an das Modul
 beim Drücken), jedem STOP und jedem Fehler, der Verbindung des Moduls ohne

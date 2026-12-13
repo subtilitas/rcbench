@@ -52,7 +52,9 @@
  *   long) counts as not delivered: the value goes again with a new age.
  * - At 50ms steps a sweep is 20 commands a second, so a sweep whose curve
  *   is shorter than SNL_SWEEP_PERIOD_MIN_MS (1000ms) is refused.  A
- *   refused sweep stops a running one, held where it is.
+ *   refused sweep stops a running one, held where it is.  The running
+ *   curve restated (same shape, rate, amplitude and dwell) under a new
+ *   SPEED or range carries on at its phase.
  *
  * Every function of one session is called from one task.  Times are
  * unsigned differences of a free-running 32-bit ms clock.
