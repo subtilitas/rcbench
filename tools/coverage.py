@@ -346,6 +346,7 @@ TRACKED = [
     "shared/ui/srvn_bus_draw.c",
     "shared/ui/wireless_srv.c",
     "shared/ui/srv_pair.c",
+    "shared/ui/srv_accept.c",
     "shared/ui/wireless_printer.c",
     "shared/ui/motor_balance.c",
     "shared/ui/mbal_guide.c",

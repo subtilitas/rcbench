@@ -1,0 +1,117 @@
+/**
+ * @file
+ * @brief When the panel asks the servo node for ACCEPT and for its rail
+ *        packets: the screens that need the node's page tunnel, the gate
+ *        an ACCEPT passes, and the screens that need the rail's set point.
+ *
+ * The node takes page tunnel reads and writes only on a link a card hold
+ * accepted (an ARM or an ACCEPT); before that every tunnel job of the link
+ * answers CLOSED.  The panel asks for the ACCEPT card itself where a
+ * screen needs the tunnel:
+ *
+ * - OUTPUTS while the servo node is on and linked (its board switch and
+ *   the node's bindings read through the tunnel);
+ * - KST and HITEC with SERVO's target on a node port;
+ * - MOTOR's ESC wire and YGE programmers while open with the node on: the
+ *   node ports they offer come from the node's pages read through the
+ *   tunnel, so the need does not wait for a port to be picked.
+ *
+ * The rules (srv_accept_step()):
+ *
+ * - One ACCEPT for each time a screen comes to need it.  While the need
+ *   stands no other goes, whether the card is held, refused or given up
+ *   (PAIR_CARD_MS, 11000ms): leaving the screen and coming back asks again.
+ * - Not on a link that already holds a card, not while the pair holds or
+ *   waits for anything (PAIR_IDLE only), not while the node reads other
+ *   than SAFE, not while the local bench is ARMED or arming, not while the
+ *   panel's STOP is latched.  A need that finds one of them waits for it
+ *   to end.  An ACCEPT arms nothing.
+ * - A link's end forgets the ask: the next link asks again.
+ *
+ * The rail packets (RCNODE_OP_SRV_PWREP) carry the set point the pair
+ * checks an ARM that switches node power against, and the programmers'
+ * voltage ask: they are asked while SERVO NODE is open, while a screen
+ * needs the tunnel, and while SERVO's target is a node port
+ * (srv_pwrep_need()).
+ *
+ * Pure C.  The frame task computes the needs; the control task steps the
+ * ask.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "bench_pair.h"
+#include "ui_screen.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief What the frame task knows for the needs. */
+typedef struct {
+    ui_screen_id_t screen;  /**< the screen shown */
+    bool           node_on; /**< the servo node is enabled and linked */
+    unsigned       servo_k; /**< SERVO's target: 0 local, else NODE S1 to S9 */
+    unsigned       esc_k;   /**< the ESC wire programmer's node port, 0 none */
+    unsigned       yge_k;   /**< the YGE programmer's node port, 0 none */
+    bool           esc_open; /**< MOTOR's ESC wire programmer is open */
+    bool           yge_open; /**< MOTOR's YGE programmer is open */
+} srv_need_in_t;
+
+/** @brief The ask, the control task's own. */
+typedef struct {
+    bool asked;  /**< an ACCEPT went for the need standing */
+} srv_accept_t;
+
+/**
+ * @brief Whether the screen shown needs the node's page tunnel.
+ * @param in The frame's view; NULL gives false.
+ * @return true for OUTPUTS with the node on, KST or HITEC on a node port,
+ *         MOTOR with the ESC wire or YGE programmer open or a node port of
+ *         theirs picked.
+ */
+bool srv_accept_need(const srv_need_in_t *in);
+
+/**
+ * @brief Whether the node's rail packets are to be asked.
+ * @param in        The frame's view; NULL gives false.
+ * @param srvn_open SERVO NODE is open.
+ * @return true while the node is on and SERVO NODE is open, a screen needs
+ *         the tunnel, or SERVO's target is a node port.
+ */
+bool srv_pwrep_need(const srv_need_in_t *in, bool srvn_open);
+
+/**
+ * @brief Whether an ACCEPT may go now, the need left out: the node up with
+ *        its IOmcu, its link holding no card, the node SAFE, the pair idle,
+ *        the local bench neither ARMED nor arming, no STOP latched.
+ * @param node      The node as the pair reads it.
+ * @param local     The local bench.
+ * @param pair_idle The pair is PAIR_IDLE.
+ * @return true when it may; false for a NULL argument.
+ */
+bool srv_accept_due(const pair_node_t *node, const pair_local_t *local,
+                    bool pair_idle);
+
+/** @brief The ask at its start: nothing asked.  @param a NULL does nothing. */
+void srv_accept_init(srv_accept_t *a);
+
+/**
+ * @brief One step of the ask, every control task pass.
+ * @param a         The ask.
+ * @param need      A screen needs the tunnel now (srv_accept_need()).
+ * @param node      The node as the pair reads it.
+ * @param local     The local bench.
+ * @param pair_idle The pair is PAIR_IDLE.
+ * @return true when an ACCEPT is to be asked now (bench_pair_accept()).
+ */
+bool srv_accept_step(srv_accept_t *a, bool need, const pair_node_t *node,
+                     const pair_local_t *local, bool pair_idle);
+
+#ifdef __cplusplus
+}
+#endif

@@ -39,6 +39,14 @@ void panel_pair_blec(srv_node_t *c, uint32_t now);
 void panel_pair_service(void);
 
 /**
+ * @brief Frame task: whether the screen shown needs the node's page tunnel
+ *        (srv_accept_need()).  The control task asks the node's ACCEPT card
+ *        for it, once a need, by srv_accept_step()'s rules.
+ * @param need It does.
+ */
+void panel_pair_set_tun_need(bool need);
+
+/**
  * @brief Control task: a local switch to SAFE (disarm_here()), before it
  *        acts.  SRV_SAFE and the OFF of what the ARM switched on follow in
  *        this pass when the switch takes the node (bench_pair_local_safe()).
