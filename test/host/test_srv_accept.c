@@ -32,8 +32,8 @@
 
 /** @brief The rig, the pair and the ask, one test at a time. */
 static rig_t          g;
-static bench_pair_t   p;
-static srv_accept_t   a;
+static bench_pair_t   s_pair;
+static srv_accept_t   s_acc;
 static srv_pair_seen_t seen;
 static uint16_t       s_flags;  /**< the frames' flags */
 static uint8_t        s_arm;    /**< the frames' arm */
@@ -50,8 +50,8 @@ static void up(void)
     frame(&g, s_arm, s_flags, 0u);
     run(&g, 5u);
     frame(&g, s_arm, s_flags, 0u);
-    bench_pair_init(&p);
-    srv_accept_init(&a);
+    bench_pair_init(&s_pair);
+    srv_accept_init(&s_acc);
     memset(&seen, 0, sizeof seen);
     srv_pair_asks_t asks;
     srv_pair_take(&g.c, &seen, &asks);
@@ -75,14 +75,14 @@ static void pass(bool need, const pair_local_t *local, uint32_t ms)
         }
         pair_node_t n;
         srv_pair_node(&g.c, g.now, &n);
-        pair_act_t act;
-        memset(&act, 0, sizeof act);
-        if (srv_accept_step(&a, need, &n, local, p.st == PAIR_IDLE)) {
-            (void)bench_pair_accept(&p, local, &n, g.now, &act);
-            srv_pair_own(&g.c, &seen, &act, false, g.now);
+        pair_act_t pa;
+        memset(&pa, 0, sizeof pa);
+        if (srv_accept_step(&s_acc, need, &n, local, s_pair.st == PAIR_IDLE)) {
+            (void)bench_pair_accept(&s_pair, local, &n, g.now, &pa);
+            srv_pair_own(&g.c, &seen, &pa, false, g.now);
         }
-        bench_pair_step(&p, local, &n, g.now, &act);
-        srv_pair_own(&g.c, &seen, &act, false, g.now);
+        bench_pair_step(&s_pair, local, &n, g.now, &pa);
+        srv_pair_own(&g.c, &seen, &pa, false, g.now);
         run(&g, 1u);
     }
     /* The controller's count: the rig's write log holds the first
@@ -166,7 +166,7 @@ TEST_CASE(the_accept_waits_for_every_gate)
     CHECK(!srv_accept_due(NULL, &l, true));
     CHECK(!srv_accept_due(&n, NULL, true));
     CHECK(!srv_accept_step(NULL, true, &n, &l, true));
-    CHECK(!srv_accept_step(&a, true, NULL, &l, true));
+    CHECK(!srv_accept_step(&s_acc, true, NULL, &l, true));
     srv_accept_init(NULL);
 }
 
@@ -179,17 +179,17 @@ TEST_CASE(one_accept_a_need_and_none_while_its_card_waits)
     CHECK_EQ(s_accepts_sent, 0u);                   /* no need, no ask */
     pass(true, &k_safe, 200u);
     CHECK_EQ(s_accepts_sent, 1u);
-    CHECK_EQ(p.st, PAIR_ACCEPT);
-    CHECK_EQ(p.accepts, 1u);
+    CHECK_EQ(s_pair.st, PAIR_ACCEPT);
+    CHECK_EQ(s_pair.accepts, 1u);
     s_flags = RCNODE_SF_ACCEPT_ASK;                 /* the card shows */
     pass(true, &k_safe, PAIR_CARD_MS - 1000u);
     CHECK_EQ(s_accepts_sent, 1u);
-    CHECK_EQ(p.accepts, 1u);
+    CHECK_EQ(s_pair.accepts, 1u);
     /* The hold on the node's card: the link accepted, the pair idle, no
      * ACCEPT more while the need stands. */
     s_flags = RCNODE_SF_ACCEPTED;
     pass(true, &k_safe, 300u);
-    CHECK_EQ(p.st, PAIR_IDLE);
+    CHECK_EQ(s_pair.st, PAIR_IDLE);
     pass(true, &k_safe, 2000u);
     CHECK_EQ(s_accepts_sent, 1u);
     /* A held card: leaving and coming back asks nothing. */
@@ -206,15 +206,15 @@ TEST_CASE(a_card_given_up_at_11000ms_is_not_asked_again_until_the_need_comes_aga
     up();
     pass(true, &k_safe, 1u);
     CHECK_EQ(s_accepts_sent, 1u);
-    CHECK_EQ(p.st, PAIR_ACCEPT);
+    CHECK_EQ(s_pair.st, PAIR_ACCEPT);
     const uint32_t t0 = g.now - 1u;
     s_flags = RCNODE_SF_ACCEPT_ASK;
     while (g.now - t0 < PAIR_CARD_MS) {
         pass(true, &k_safe, 1u);
     }
-    CHECK_EQ(p.st, PAIR_ACCEPT);                    /* at 10999ms */
+    CHECK_EQ(s_pair.st, PAIR_ACCEPT);                    /* at 10999ms */
     pass(true, &k_safe, 1u);
-    CHECK_EQ(p.st, PAIR_IDLE);                      /* at 11000ms */
+    CHECK_EQ(s_pair.st, PAIR_IDLE);                      /* at 11000ms */
     s_flags = 0u;
     pass(true, &k_safe, 3000u);
     CHECK_EQ(s_accepts_sent, 1u);
@@ -251,16 +251,16 @@ TEST_CASE(a_link_end_forgets_the_ask)
 {
     up();
     pass(true, &k_safe, 100u);
-    CHECK(a.asked);
+    CHECK(s_acc.asked);
     pair_node_t n;
     memset(&n, 0, sizeof n);                        /* no link */
-    CHECK(!srv_accept_step(&a, true, &n, &k_safe, true));
-    CHECK(!a.asked);
+    CHECK(!srv_accept_step(&s_acc, true, &n, &k_safe, true));
+    CHECK(!s_acc.asked);
     n.up = true;
     n.iomcu = true;
     n.arm = PAIR_NARM_SAFE;
-    CHECK(srv_accept_step(&a, true, &n, &k_safe, true));
-    CHECK(!srv_accept_step(&a, true, &n, &k_safe, true));
+    CHECK(srv_accept_step(&s_acc, true, &n, &k_safe, true));
+    CHECK(!srv_accept_step(&s_acc, true, &n, &k_safe, true));
 }
 
 /* With SERVO NODE closed, KST on NODE S3 asks the rail packets: the
