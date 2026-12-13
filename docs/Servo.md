@@ -2664,7 +2664,7 @@ hardware.
 
 | Part | Content |
 | --- | --- |
-| tabs | CHANNELS, PASS, POWER, GRAPH, LOG, TEST, 144px each |
+| tabs | CHANNELS, PASS, POWER, GRAPH, LOG, TEST, BUS, 140px each |
 | rail strip | the RAIL button; the rail's state; SET, the set point; TOTAL, the channels' window means added; PORTS n/9; VIN; the stream's rate and gaps; at the right end, while a log runs, its name and time (`RSRV007 00:42`) |
 | footer | the tab's name; the node's live outputs; ARM or DISARM |
 
@@ -2676,9 +2676,6 @@ has power (a port without a switch follows the rail) or its own supply (a
 BEC). The IOmcu drives the pulse by source and ARM alone, so without a
 current rail packet, where a BEC is not known, every channel with a source
 counts as live.
-
-The tab BUS of the screen set is not on this screen. The tab row holds
-only working tabs, 144px each.
 
 | Control | Gesture | Does |
 | --- | --- | --- |
@@ -3029,6 +3026,98 @@ brown-out voltages (`not reached` for a walk the run ended before, `moved
 down to 4.50V, lower voltages not reached` for one it cut short), the late gaps, the windows lost and the rows not
 written, and `Ended: COMPLETE` or `ABORTED:` with the end.
 
+### BUS
+
+BUS shows what each of the node's 9 wires carries and opens the
+programmers on a port. Its rows read the page tunnel's snapshot of the
+node's IOmcu (OUTPUTS, CHAN_CFG, PROG), current for 2500ms.
+
+![BUS, S3 selected](img/snode-bus.png)
+
+| Column | Content |
+| --- | --- |
+| CH | `S1` to `S9`; a tap selects the row (accent outline) |
+| ON THE WIRE | the OUTPUTS slot on the port's GPIO: `SERVO PWM`, `MOTOR PWM` (a throttle role), `PPM`, `DSHOT150` to `DSHOT600` (bidirectional too); else a programming port whose PIN is that GPIO, `PROG PORT` (or `DSHOT600` for one rendering DShot); else `NONE`; `--` without a current snapshot. A session that holds the port names its programmer: `KST`, `HITEC D`, `ESC WIRE`, `YGE` |
+| DETAIL | a SERVO PWM slot's rate and channel range (`50Hz 1000-2000us`) or `PASS-THROUGH IN5` while the source is PASS-THROUGH; `THROTTLE 50Hz`, `THROTTLE`, `THROTTLE, BIDIRECTIONAL`; `PROG PORT 3` |
+| SESSION / SERVO | READ ALL 9's step on the port it works on; `BEC 5.12V ON THE PORT` (amber); READ ALL 9's finding; `NO PORT POWER: THROTTLE`; `SESSION OPEN`; `NOT CONNECTED` for a programming port |
+| PORT | the port's power tag, as on CHANNELS |
+
+The foot row acts on the selected row:
+
+| Control | Gesture | Does |
+| --- | --- | --- |
+| `KST`, `HITEC` | tap | SERVO's target to `NODE S<k>`, then SERVO > KST or SERVO > HITEC; refused with the reason under SERVO's TARGET lock or without a board 4 node |
+| `ESC WIRE`, `YGE` | tap | the page's PORT to `NODE S<k>`, then MOTOR & ESC > PROGRAM with the page open; refused with `NODE S3: ESC WIRE DOES NOT OFFER THIS PORT` where the page does not list the port |
+| `HOLD 2s: READ ALL 9` | 2s hold | READ ALL 9; with a node port on it is `READ ALL 9`, a tap that asks first |
+| `LEAVE` | press | while READ ALL 9 runs: ends it |
+
+The programmer's own CONNECT keeps its 2s hold there, its voltage question
+and its READY card, whose NODE RAIL row names the node's rail and the
+port.
+
+READ ALL 9 reads the servo on each port through the KST and HITEC
+sessions, S1 to S9 in turn. It writes nothing to a servo. One port is on at
+a time:
+
+1. A port is skipped, and its row says why: a BEC on it (`SKIPPED: A BEC
+   FEEDS THE PORT`), no rail packet in 500ms (`SKIPPED: BEC STATE NOT
+   KNOWN`), a throttle on it (`SKIPPED: A THROTTLE IS ON THE PORT`: a slot
+   of the throttle role, a DShot driver, a DShot programming port), no
+   switch fitted, or no programming port on its pin.
+2. SERVO's target goes to `NODE S<k>`. The programmer's feed names the
+   port's pin within 2000ms, else `PROGRAMMER NOT READY IN 2s`. A session
+   holds the page tunnel, so the snapshot of the node's IOmcu is renewed
+   only after the session before ends (a pass every 1000ms, stale after
+   2500ms): a refusal for a snapshot not read yet is waited out up to
+   3500ms from the port's turn (and again from HITEC D's), and only one
+   still standing then reads `CONNECT REFUSED`.
+3. KST CONNECT with its read. No servo answering: HITEC D CONNECT with its
+   read. Classic Hitec servos are not tried: they program on the panel's
+   own ports only. The row reads `KST V8 READ`, `HITEC D485HW READ` or
+   `NO SERVO ANSWERED KST OR HITEC D`.
+4. LEAVE, then the port's OFF. The next port starts once this one reads
+   off, within 1000ms.
+
+The voltage question: with a node port on, the tap opens
+`NODE PORTS GO OFF` with `READ ALL 9 AT 5.00V SWITCHES S3 OFF`, the rail's
+set point, CANCEL and `HOLD 2s: READ ALL 9`. The voltage is the
+programmers' Programming voltage (`SET_SERVO_PROG_V`), held to a standard
+servo's 6.00V at most. READ ALL 9 reads it and the Programming current
+again before each CONNECT, with or without a programmer's page opened
+before, and KST and HITEC D take the same values. Its hold switches those ports off; the
+first CONNECT waits until all 9 read off.
+
+![BUS, the question before READ ALL 9](img/snode-bus-ask.png)
+
+READ ALL 9 is refused, with the reason in the band, without a node or its
+state, with the panel's STOP latched, on a board 3 node, with the bench or
+the node not SAFE, while a TEST run goes, without a current snapshot, while
+a programmer holds a port or is not idle, under SERVO's TARGET lock, and
+without a rail packet.
+
+| End | Band | Switched off |
+| --- | --- | --- |
+| every port's turn came | `READ ALL 9: 2 SERVOS READ, 3 PORTS SKIPPED` | the last port, by its OFF |
+| `LEAVE`, on the press, also as a second or third finger | `READ ALL 9 LEFT AT S3` | the session left, an operation on its way aborted; the port |
+| `RAIL OFF`, `ALL PORTS OFF` or a port's OFF, on any tab, on the press | `READ ALL 9 LEFT AT S3` | the same, and what the OFF switches off |
+| SERVO NODE left | none | the same |
+| the panel's STOP or an error | `READ ALL 9 CUT BY A STOP: ALL NODE PORTS OFF` | the operation aborted, all 9 ports |
+| the node's link or its frame gone | `READ ALL 9 CUT: THE SERVO NODE'S LINK ENDED, ALL NODE PORTS OFF` | the same |
+| a port not off in 1000ms | `READ ALL 9 CUT: S3 NOT OFF IN 1000ms, ALL NODE PORTS OFF` | the same |
+| a CONNECT with its read, or a LEAVE, not ended in 30s | `READ ALL 9 CUT: S3 NO END IN 30s, ALL NODE PORTS OFF` | the same |
+| a second node port reads on beside the one read (POWER's own ON, say) | `READ ALL 9 CUT: A SECOND NODE PORT WENT ON, ALL NODE PORTS OFF` | the same |
+
+READ ALL 9 goes on while another tab is shown; LEAVE is on BUS, and the
+rail strip's RAIL OFF ends it from every tab. TEST and READ ALL 9 exclude
+each other, since both switch the node's rail and ports: TEST's START is
+refused with `START: READ ALL 9 RUNS ON BUS, LEAVE IT FIRST` while the
+scan runs, and READ ALL 9 while a TEST run goes.
+
+Every end puts SERVO's target back once no session holds it. The
+programmers' own rules stay in force: a tunnel job that times out in a
+session is an error of the panel
+([Programmers on a node port](#programmers-on-a-node-port)).
+
 ### Refusals and the rail's trip
 
 The OFFs the screen hands the panel go before every other request and are
@@ -3064,6 +3153,12 @@ and sends nothing.
   of a window is 50ms to 300ms old. A node that refuses the stall rule
   leaves the 4.00A limit as a TEST run's only fast stop: the report says
   so.
+- BUS's rows are 27px tall, under the 48px of the other controls. The
+  programmers it opens run on their own screens; SERVO NODE's rail strip
+  is not over them.
+- READ ALL 9 reads KST and Hitec D servos. It does not read an ESC by ESC
+  wire or YGE: a port with a throttle is skipped. Its time per port is not
+  measured on hardware.
 - TEST's rows are 30px tall, under the 48px of the other controls. Its
   choices are not kept over a restart. The run sets SOURCE BENCH but binds
   no SERVO PWM slot: OUTPUTS does. A run's rail ON counts from the panel's

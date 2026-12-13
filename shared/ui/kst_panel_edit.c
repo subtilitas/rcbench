@@ -286,6 +286,11 @@ static uint16_t std_mv(long mv)
                                        : (uint16_t)mv;
 }
 
+uint16_t kst_panel_run_mv(void)
+{
+    return std_mv(lroundf(settings_get(SET_SERVO_PROG_V) * 10.0f) * 100L);
+}
+
 /* The programmer's options as the settings keep them.  A voltage above a
  * standard servo's is the session's alone: the settings keep
  * KST_PANEL_STD_MV for it. */

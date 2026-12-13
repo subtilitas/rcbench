@@ -43,10 +43,11 @@ extern "C" {
 void prog_node_set(uint8_t why, bool held);
 
 /**
- * @brief The frame task's last rio_prog_why_t (prog_node_set()).
- * @return It.
+ * @brief The node half's last judgment of a start, as prog_node_set() took
+ *        it.
+ * @return rio_prog_why_t.
  */
-uint8_t prog_node_state(void);
+uint8_t prog_node_code(void);
 
 /**
  * @brief The node port SERVO's target names.

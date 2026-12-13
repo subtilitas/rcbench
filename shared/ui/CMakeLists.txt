@@ -259,6 +259,9 @@ set(SRCS
     srvn_test_report.c
     srvn_test_tab.c
     srvn_test_draw.c
+    srvn_bus.c
+    srvn_bus_tab.c
+    srvn_bus_draw.c
     srv_log.c
     nb_core.c
     node_balance.c

@@ -85,6 +85,7 @@ SOURCES = [
     # SERVO NODE: the node's view handed in, a tab or a level tapped.
     "test/host/render_srvn.c",
     "test/host/render_srvn_test.c",
+    "test/host/render_srvn_bus.c",
     # ABOUT: the IOmcu's version named, the column scrolled.
     "test/host/render_about.c",
     # The label printer: SETUP > WIRELESS > PRINTER handed a view, SEARCH.
@@ -860,6 +861,10 @@ SCREENS = {
     "snode-test-run": ("snode-test-run.png", "servo-node", "dark"),
     "snode-test-done": ("snode-test-done.png", "servo-node", "dark"),
     "snode-test-steps": ("snode-test-steps.png", "servo-node", "dark"),
+    # BUS (render_srvn_bus.c): the rows with S3 selected, the question
+    # before READ ALL 9 switches a port off.
+    "snode-bus": ("snode-bus.png", "servo-node", "dark"),
+    "snode-bus-ask": ("snode-bus-ask.png", "servo-node", "dark"),
     "servo-hub-node": ("servo-hub-node.png", "servo", "dark"),
     "setup-about": ("setup-about.png", "about", "dark"),
     "setup-about-licences": ("setup-about-licences.png", "about", "dark"),

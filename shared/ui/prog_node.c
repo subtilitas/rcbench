@@ -32,7 +32,7 @@ void prog_node_set(uint8_t why, bool held)
     s_pn.held = held;
 }
 
-uint8_t prog_node_state(void)
+uint8_t prog_node_code(void)
 {
     return s_pn.why;
 }

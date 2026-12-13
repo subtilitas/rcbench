@@ -347,7 +347,7 @@ const char *nr_prog_why(void)
     /* The run's own ARM: from its sequence on, the node and the bench
      * ARMED or arming are the run's, not a refusal.  STOP and every other
      * refusal stand. */
-    const uint8_t st = prog_node_state();
+    const uint8_t st = prog_node_code();
     if (servo_node_runs_scope()
         && (st == RIO_PROG_NODE_ARMED || st == RIO_PROG_LOCAL_ARMED)) {
         return NULL;
