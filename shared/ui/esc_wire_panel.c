@@ -863,34 +863,6 @@ void esc_wire_panel_read_binding(const uint16_t *slots, const uint16_t *cfg,
     esc_wire_panel_set_targets(t, n, known);
 }
 
-bool esc_wire_panel_target_text(char *out, size_t size)
-{
-    const esc_link_readout_t *rd = &ewp_s.prog.f.rd;
-    uint16_t target;
-    uint8_t gpio;
-    bool warn = false;
-
-    if (esc_wire_node_target_text(false, out, size, &warn)) {
-        return warn;
-    }
-    if (rd->known && rd->held && rd->gpio != 0xFFu) {
-        target = rd->target;
-        gpio = rd->gpio;
-    } else if (ewp_s.target_at < ewp_s.target_count) {
-        target = ewp_s.targets[ewp_s.target_at].target;
-        gpio = ewp_s.targets[ewp_s.target_at].gpio;
-    } else {
-        snprintf(out, size, "%s", ewp_s.targets_known ? TR(EW_NO_PIN)
-                                                      : TR(EW_NOT_READ_YET));
-        return true;
-    }
-    snprintf(out, size,
-             (target & LINK_EW_TARGET_PORT) != 0u ? TR(EW_TARGET_PORT)
-                                                  : TR(EW_TARGET_SLOT),
-             (unsigned)(target & 0xFFu) + 1u, (unsigned)gpio);
-    return false;
-}
-
 /* ------------------------------------------------------------ the page set */
 
 /**
