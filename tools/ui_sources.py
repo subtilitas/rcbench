@@ -321,6 +321,8 @@ SOURCES = [
     "shared/ui/wireless_srv.c",
     "shared/ui/srv_pair.c",
     "shared/safety/bench_pair.c",
+    # servo_node_link.c holds a node ARM to the touch-loss rule.
+    "shared/safety/touch_loss.c",
     "shared/ui/motor_balance.c",
     "shared/ui/mbal_guide.c",
     # The label printer: SETUP > WIRELESS > PRINTER, and the requests and
