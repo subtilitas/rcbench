@@ -20,12 +20,10 @@
 #define C_GREEN GFX_RGB(25, 230, 140)  /**< bonded, PAIRED */
 /** @} */
 
-/** @brief The rows' tops and the value's left edge, px. @{ */
-#define ROW_Y0    30
-#define ROW_PITCH 22
-#define LABEL_X   10
-#define VALUE_X  120
-/** @} */
+#define ROW_Y0    30  /**< the first row's top, px */
+#define ROW_PITCH 22  /**< between rows' tops, px */
+#define LABEL_X   10  /**< a label's left edge, px */
+#define VALUE_X  120  /**< a value's left edge, px */
 
 bool nbs_comparing(const nss_model_t *m)
 {
