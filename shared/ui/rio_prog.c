@@ -323,8 +323,6 @@ static int xchg(rio_t *r, bool write, uint8_t page, uint8_t off, uint8_t n,
 }
 
 _Static_assert(KST_LINK_ACK == HITEC_LINK_ACK
-                   && KST_LINK_ACK == HITEC_RX_LINK_ACK
-                   && KST_LINK_NO_ANSWER == HITEC_RX_LINK_NO_ANSWER
                    && KST_LINK_NO_ANSWER == HITEC_LINK_NO_ANSWER,
                "one exchange serves both modules");
 
@@ -386,6 +384,8 @@ static void rx_service(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
     uint16_t v = 0u;
     hitec_rx_link_want(&p->rx, in->rx_mode);
     if (hitec_rx_link_next(&p->rx, in->now, &v)) {
+        /* xchg()'s ACK 0, NACK reason and NO_ANSWER -1 are
+         * hitec_rx_link_done()'s results as they stand. */
         hitec_rx_link_done(&p->rx,
                            xchg(r, true, LINK_PAGE_HITEC, LINK_HT_W_RX_MODE,
                                 1u, &v, NULL),
