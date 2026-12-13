@@ -31,8 +31,9 @@ release.
 
 ## Connectors J1 and J2
 
-Each position is signal, + and GND. Every signal has a 120Ω series
-resistor.
+Each position is signal, + and GND. On the rbmod V2 the signal pin is on
+top, + in the middle and GND at the bottom: plug a servo with its signal
+wire up. Every signal has a 120Ω series resistor.
 
 | J1 position | Signal | GPIO | + rail |
 | --- | --- | --- | --- |
