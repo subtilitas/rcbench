@@ -642,6 +642,22 @@ TEST_CASE(a_node_session_holds_the_update_exclusion_throughout)
     CHECK(!fw_c6_prog_open(&c, rio_prog_held(&g_rp), g_ms));
 }
 
+/* REBOOT inside the session that holds the port, LEAVE's power cycle
+ * after a write (kst_prog_leave()): carried out, not judged as a new
+ * start against the session's own hold.  A stop still refuses it. */
+TEST_CASE(reboot_finishes_the_held_session)
+{
+    entered();
+    g_in.stopped = true;
+    CHECK_EQ(start(LINK_KST_OP_REBOOT, 0u, 3u), KST_LINK_START_BUSY);
+    g_in.stopped = false;
+    CHECK_EQ(start(LINK_KST_OP_REBOOT, 0u, 4u), KST_LINK_START_OK);
+    const kst_link_outcome_t o = outcome();
+    CHECK_EQ(o.kind, KST_LINK_OUT_DONE);
+    /* ENTER in the held session is still judged with the hold. */
+    CHECK_EQ(start(LINK_KST_OP_ENTER, 0u, 5u), KST_LINK_START_BUSY);
+}
+
 /* NULL everywhere does nothing. */
 TEST_CASE(null_arguments)
 {
@@ -678,6 +694,7 @@ int main(void)
     RUN(the_node_ports_power_reaches_the_models);
     RUN(a_node_session_holds_the_update_exclusion_throughout);
     RUN(a_start_refused_by_the_caller_is_busy);
+    RUN(reboot_finishes_the_held_session);
     RUN(null_arguments);
     return test_summary("rio_prog");
 }

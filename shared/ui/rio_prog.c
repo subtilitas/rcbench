@@ -195,7 +195,13 @@ void rio_prog_kst_cmd(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
     kst_link_start_t a;
     const bool takes = c->req.op == LINK_KST_OP_ENTER
                        || c->req.op == LINK_KST_OP_REBOOT;
-    if (takes && rio_prog_why(p, r, in) != RIO_PROG_OK) {
+    /* A REBOOT in the session that holds the port is LEAVE's power cycle
+     * after a write (kst_prog_leave()): the node's own gates only, the
+     * session's hold not counted against it. */
+    const bool own = c->req.op == LINK_KST_OP_REBOOT && kst_held(p)
+                     && !hitec_held(p);
+    const uint8_t why = own ? why_node(r, in) : rio_prog_why(p, r, in);
+    if (takes && why != RIO_PROG_OK) {
         a = KST_LINK_START_BUSY;
     } else if (c->req.port != target_port(r, in)) {
         a = KST_LINK_START_ARG;
