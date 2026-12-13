@@ -26,9 +26,10 @@ extern "C" {
 void servo_node_runs_sessions(uint32_t n);
 
 /**
- * @brief The runs' ends that are errors of their own, counted: a second
- *        late window gap within 10s, the panel's stall judgment.  The panel
- *        acts on each new count as on an error (every output off, STOP).
+ * @brief The runs' ends that are errors, counted: every end but the
+ *        operator's, the panel's STOP and DONE (servo_test_abort_error()).
+ *        The panel acts on each new count as on an error (every output
+ *        off, STOP).
  * @return The count.
  */
 uint32_t servo_node_runs_errors(void);

@@ -648,17 +648,24 @@ TEST_CASE(a_session_cut_ends_a_node_limit_run_every_output_off)
     CHECK(!servo_screen_limit_running());
     CHECK(all_off_queued());
     /* A node that leaves ARMED while the run holds the servo at its
-     * center, before the run asks SAFE: ended, every output off. */
+     * center, before the run asks SAFE: ended, every output off, and an
+     * error the panel latches STOP for, with the run's alert. */
     servo_node_runs_sessions(0u);
     CHECK(limit_run_started());
     while (srvn_screen_take(&q)) { }
     packet_at(now + 50u, 60);
     CHECK(servo_screen_limit_running());
+    const uint32_t errors = servo_node_runs_errors();
     v.f.arm = RCNODE_SRV_SAFE;
     push();
     packet_at(now + 50u, 60);
     CHECK(!servo_screen_limit_running());
     CHECK(all_off_queued());
+    CHECK_EQ(servo_node_runs_errors(), errors + 1u);
+    char line[128];
+    CHECK(has(servo_node_runs_alert(line, sizeof(line)),
+              "SERVO NODE RUN ENDED: Servo node left ARMED"));
+    CHECK(has(line, "SAFE, ALL OUTPUTS OFF"));
 }
 
 /* A programmer CONNECT of a node run: the rbmod carrier's input under

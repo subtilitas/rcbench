@@ -3478,18 +3478,19 @@ Grund:
 | Ende | Grund im Bericht | Fehler |
 | --- | --- | --- |
 | STOP RUN, beim Drücken | `vom Bediener gestoppt` | nein |
-| STOP des Panels, jeder Fehler, Verlust des Dial | `STOP` | der des Panels |
-| Verbindung des Moduls ohne Frame für 500ms | `Servomodul weg` | der von srv_node |
-| kein Fenster für 300ms | `Servomodul weg` | der von srv_node |
+| STOP des Panels, jeder Fehler, Verlust des Dial | `STOP` | nein: der STOP steht schon |
+| Verbindung des Moduls ohne Frame für 500ms | `Servomodul weg` | ja |
+| kein Fenster für 300ms | `Servomodul weg` | ja |
 | ein Fenster zweimal in 10s verspätet: 2 Perioden plus 50ms oder mehr (150ms bei 20 Paketen je Sekunde, 250ms bei 10); eine Verspätung wird überbrückt | `Modulfenster 2x spät in 10s` | ja |
 | das Modul verlässt ARMED, während der Lauf treibt | `Servomodul nicht mehr ARMED` | ja |
-| der Blockierstopp des Moduls | `Blockierstopp am Servomodul` | der STOP des Moduls |
+| der Blockierstopp des Moduls | `Blockierstopp am Servomodul` | ja |
 | die Blockierbewertung des Panels | `1s über Blockierschwelle` | ja |
-| eine Sitzung des Programmierers über den Seitentunnel 1000ms ohne Antwort | `Modulsitzung weg: 1000ms` | der des Tunnels |
+| eine Sitzung des Programmierers über den Seitentunnel 1000ms ohne Antwort | `Modulsitzung weg: 1000ms` | ja |
 | Auslösen der Schiene | `Netzteil abgeschaltet` | ja |
 
-Das Alarmband liest `SERVOMODUL-LAUF BEENDET: <Grund>. SAFE, ALLE
-AUSGÄNGE AUS` für die eigenen Fehler des Laufs.
+Jedes als Fehler markierte Ende zählt als einer: das Panel hält seinen
+STOP, und das Alarmband liest `SERVOMODUL-LAUF BEENDET: <Grund>. SAFE,
+ALLE AUSGÄNGE AUS`.
 
 Grenzen an einem Modulport:
 

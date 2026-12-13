@@ -3269,18 +3269,19 @@ and the report's `ABORTED` line naming the reason:
 | End | Report reason | Error |
 | --- | --- | --- |
 | STOP RUN, on the press | `stopped by the operator` | no |
-| the panel's STOP, any error, a Dial loss | `STOP` | the panel's own |
-| the node's link without a frame for 500ms | `Servo node lost` | srv_node's |
-| no window for 300ms | `Servo node lost` | srv_node's |
+| the panel's STOP, any error, a Dial loss | `STOP` | no: the STOP stands already |
+| the node's link without a frame for 500ms | `Servo node lost` | yes |
+| no window for 300ms | `Servo node lost` | yes |
 | a window late twice within 10s: 2 stream periods plus 50ms or more (150ms at 20 packets a second, 250ms at 10); one late gap rides | `Node windows late 2x in 10s` | yes |
 | the node leaving ARMED while the run drives | `Servo node left ARMED` | yes |
-| the node's stall stop | `Stall stop on the servo node` | the node's STOP |
+| the node's stall stop | `Stall stop on the servo node` | yes |
 | the panel's stall judgment | `above Stall threshold for 1s` | yes |
-| a programmer session through the page tunnel unanswered 1000ms | `Node session cut: 1000ms` | the tunnel's |
+| a programmer session through the page tunnel unanswered 1000ms | `Node session cut: 1000ms` | yes |
 | a rail trip | `supply tripped` | yes |
 
-The alert band reads `SERVO NODE RUN ENDED: <reason>. SAFE, ALL OUTPUTS
-OFF` for the run's own errors.
+Every end marked an error counts as one: the panel latches its STOP and
+the alert band reads `SERVO NODE RUN ENDED: <reason>. SAFE, ALL OUTPUTS
+OFF`.
 
 Limits on a node port:
 

@@ -140,7 +140,7 @@ typedef struct {
     bool     on;          /**< a run goes */
     uint8_t  port;        /**< 1 to 9 */
     uint8_t  end;         /**< snr_end_t of the last end */
-    uint32_t errors;      /**< ends that are errors of this module, counted */
+    uint32_t errors;      /**< ends that are errors (servo_test_abort_error()), counted */
     uint8_t  err_end;     /**< the last such end */
     uint16_t stall_ma;    /**< the stall threshold, mA */
     uint8_t  stall_wins;  /**< the node's rule: windows in a row */

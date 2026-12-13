@@ -332,7 +332,7 @@ TEST_CASE(a_300ms_gap_ends_the_run_299ms_does_not)
     CHECK(!snr_running(&run));
     CHECK_EQ(run.end, SNR_END_STREAM);
     CHECK(all_off_from(from));
-    CHECK_EQ(run.errors, 0u);   /* srv_node.h counts the stream's loss */
+    CHECK_EQ(run.errors, 1u);   /* an error: the panel latches STOP */
     /* A packet that arrives 300ms after the last ends it in the windows. */
     up();
     start_s3();
@@ -477,7 +477,7 @@ TEST_CASE(the_nodes_stall_stop_ends_the_run_every_output_off)
     (void)step(true);
     CHECK(!snr_running(&run));
     CHECK_EQ(run.end, SNR_END_STALL);   /* the stall, not the STOP, is named */
-    CHECK_EQ(run.errors, 0u);           /* the node's STOP is the pair's error */
+    CHECK_EQ(run.errors, 1u);           /* an error of the run's too */
     CHECK(all_off_from(from));
     CHECK_EQ(snr_abort_of(SNR_END_STALL), SERVO_TEST_AB_SNODE_STALL);
     /* A rule the node refused is kept as such. */
@@ -541,6 +541,14 @@ TEST_CASE(stop_link_trip_and_left_armed_each_end_the_run_all_off)
         CHECK_EQ(snr_watch(&run, &in, g.now), k_case[i].end);
         CHECK(!snr_running(&run));
         CHECK(all_off_from(0));
+        /* Every end but the panel's STOP is an error the panel latches
+         * STOP for, as servo_test_abort_error() classes its abort. */
+        const bool err = k_case[i].end != SNR_END_STOP;
+        CHECK_EQ(run.errors, err ? 1u : 0u);
+        CHECK_EQ(servo_test_abort_error(snr_abort_of(k_case[i].end)), err);
+        if (err) {
+            CHECK_EQ(run.err_end, (uint8_t)k_case[i].end);
+        }
     }
     /* No view at all: the link. */
     up();
@@ -626,6 +634,21 @@ TEST_CASE(each_end_names_its_reason_and_the_node_reasons_are_errors)
                  "Node session cut: 1000ms");
     CHECK_STR_EQ(servo_test_abort_name(SERVO_TEST_AB_SNODE_STALL),
                  "Stall stop on the servo node");
+    /* The guard's errors are servo_test_abort_error()'s: every end but the
+     * operator's, the panel's STOP and DONE. */
+    for (int e = SNR_END_DONE; e < SNR_ENDS; ++e) {
+        const bool err = e != SNR_END_DONE && e != SNR_END_USER
+                         && e != SNR_END_STOP;
+        CHECK_EQ(servo_test_abort_error(snr_abort_of((snr_end_t)e)), err);
+    }
+    /* The operator's and DONE through snr_stop(): no error. */
+    for (int e = SNR_END_DONE; e <= SNR_END_USER; ++e) {
+        up();
+        start_s3();
+        snr_stop(&run, (snr_end_t)e);
+        CHECK(!snr_running(&run));
+        CHECK_EQ(run.errors, 0u);
+    }
 }
 
 int main(void)

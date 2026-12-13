@@ -130,11 +130,14 @@ bool snr_start(snr_t *r, unsigned port, uint16_t stall_ma, uint32_t stall_ms,
 /**
  * @brief The run ends: the stall rule ended, and for every end but DONE
  *        SAFE, the port OFF and the rail OFF.
- * @param r The run.  @param why The end.  @param error It is an error of
- *        this module.
+ *        Every end but the operator's (USER), the panel's STOP and DONE
+ *        is an error, as servo_test_abort_error() classes its abort: the
+ *        panel latches STOP for it and shows the run's alert.
+ * @param r The run.  @param why The end.
  */
-static void finish(snr_t *r, snr_end_t why, bool error)
+static void finish(snr_t *r, snr_end_t why)
 {
+    const bool error = servo_test_abort_error(snr_abort_of(why));
     if (!r->on) {
         return;
     }
@@ -157,7 +160,7 @@ static void finish(snr_t *r, snr_end_t why, bool error)
 void snr_stop(snr_t *r, snr_end_t why)
 {
     if (r != NULL && why != SNR_END_NONE) {
-        finish(r, why, false);
+        finish(r, why);
     }
 }
 
@@ -216,10 +219,10 @@ size_t snr_windows(snr_t *r, const snr_in_t *in, uint32_t now_ms,
             switch (snr_gap_judge(gap, period_ms(v), r->late_any,
                                   rec->ms - r->late_ms)) {
             case SNR_GAP_STALE:
-                finish(r, SNR_END_STREAM, false);
+                finish(r, SNR_END_STREAM);
                 return 0u;
             case SNR_GAP_TWICE:
-                finish(r, SNR_END_LATE, true);
+                finish(r, SNR_END_LATE);
                 return 0u;
             case SNR_GAP_LATE:
                 r->late_any = true;
@@ -243,7 +246,7 @@ size_t snr_windows(snr_t *r, const snr_in_t *in, uint32_t now_ms,
         const bool cur = (w->have_i & (1u << k)) != 0u;
         if (cur && stall_judge(r, ch, in->expect_armed,
                                period_ms(v) / RCNODE_SRV_WIN_MS)) {
-            finish(r, SNR_END_STALL_P, true);
+            finish(r, SNR_END_STALL_P);
             return 0u;
         }
         if (out == NULL || n >= max) {
@@ -276,23 +279,23 @@ snr_end_t snr_watch(snr_t *r, const snr_in_t *in, uint32_t now_ms)
                                                       &r->stall_seq)
                                    : 0u;
     if (v == NULL || !srvn_up(v)) {
-        finish(r, SNR_END_LINK, false);
+        finish(r, SNR_END_LINK);
     } else if (ch != 0u) {
-        finish(r, SNR_END_STALL, false);
+        finish(r, SNR_END_STALL);
     } else if (v->stopped) {
-        finish(r, SNR_END_STOP, false);
+        finish(r, SNR_END_STOP);
     } else if (in->sessions != r->sess0) {
-        finish(r, SNR_END_SESSION, false);
+        finish(r, SNR_END_SESSION);
     } else if (v->trips != r->trips0) {
-        finish(r, SNR_END_TRIP, false);
+        finish(r, SNR_END_TRIP);
     } else if (!srvn_win(v)
                || (r->have_win
                    && (uint32_t)(now_ms - r->last_ms) >= SNR_STALE_MS)
                || (!r->have_win
                    && (uint32_t)(now_ms - r->start_ms) >= SNR_STALE_MS)) {
-        finish(r, SNR_END_STREAM, false);
+        finish(r, SNR_END_STREAM);
     } else if (in->expect_armed && v->f.arm != RCNODE_SRV_ARMED) {
-        finish(r, SNR_END_LEFT, false);
+        finish(r, SNR_END_LEFT);
     }
     return r->on ? SNR_END_NONE : (snr_end_t)r->end;
 }
