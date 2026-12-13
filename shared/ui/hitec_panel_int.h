@@ -174,8 +174,8 @@ bool hpn_switches_supply(void);
 
 /**
  * @brief Why CONNECT is refused on the target's servo node port:
- *        prog_node_why(), else for the classic series
- *        prog_node_classic_why().
+ *        prog_node_why(), else for the classic series on a node IOmcu
+ *        below 4.47 (hitec_prog_joint_entry()) prog_node_classic_why().
  * @return The line; NULL on a local target or with none.
  */
 const char *hpn_node_why(void);

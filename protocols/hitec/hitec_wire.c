@@ -436,6 +436,43 @@ hitec_rx_t hitec_listen_decode(const hitec_capture_t *cap, uint8_t want,
     return HITEC_RX_OK;
 }
 
+hitec_rx_t hitec_entry_decode(const hitec_capture_t *cap, uint8_t want,
+                              hitec_reply_t *out)
+{
+    hitec_rx_t r = hitec_listen_decode(cap, want, out);
+    const hitec_rx_byte_t *b;
+    uint32_t gap;
+
+    /* The first byte as a listen takes it; one alone lacks the second. */
+    if (r == HITEC_RX_OK) {
+        out->value = 0;
+        return HITEC_RX_ERR_LENGTH;
+    }
+    if (r != HITEC_RX_ERR_LENGTH) {
+        return r;
+    }
+    b = cap->byte;
+    out->value = 0;
+    if (b[1].framing != 0u) {
+        return HITEC_RX_ERR_FRAMING;
+    }
+    if (b[1].value != want) {
+        return HITEC_RX_ERR_ACK;
+    }
+    gap = b[1].at_ns >= b[0].at_ns ? b[1].at_ns - b[0].at_ns : 0u;
+    if (gap < HITEC_C_ENTRY_NEXT_MIN_NS) {
+        return HITEC_RX_ERR_EARLY;
+    }
+    if (gap > HITEC_C_ENTRY_NEXT_MAX_NS) {
+        return HITEC_RX_ERR_LATE;
+    }
+    out->value = (uint16_t)(gap / 1000000u);
+    if (cap->n > HITEC_C_ENTRY_LEN) {
+        return HITEC_RX_ERR_LENGTH;
+    }
+    return HITEC_RX_OK;
+}
+
 /* --- driver helpers ------------------------------------------------------- */
 
 uint32_t hitec_elapsed_us(uint32_t now, uint32_t since)

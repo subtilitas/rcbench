@@ -986,6 +986,21 @@ bool hitec_prog_stopped(const hitec_prog_t *p);
 bool hitec_prog_rail(const hitec_prog_t *p);
 
 /**
+ * @brief Whether the IOmcu that runs the port decodes the classic entry's
+ *        two `+` in one step (LINK_MINOR_HITEC_ENTRY, 4.47 or later).
+ *
+ * Then a classic CONNECT runs its entry as one POWER whose LISTEN takes both
+ * `+` (hitec_session_enter_joint()), on the panel's own ports and on a servo
+ * node's: the second `+` waits for no step of the panel.  Below 4.47 the
+ * entry has a second LISTEN, which the page tunnel to a node does not
+ * start in time.
+ *
+ * @param p The programmer.
+ * @return true once fed by such an IOmcu.
+ */
+bool hitec_prog_joint_entry(const hitec_prog_t *p);
+
+/**
  * @brief The servo as the last full read found it; NULL with none.
  *
  * @param p The programmer.

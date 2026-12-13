@@ -6,7 +6,8 @@
  *
  * The servo: a classic EEPROM of 256 cells answering 0x61 and 0x62, and,
  * with c_entry, the classic entry (the `+` after the power-up, the next
- * `+` HITEC_SIM_NEXT_US after it, and the version to 0x67); a D series
+ * `+` HITEC_SIM_NEXT_US after it, in the same capture for a listen of 2
+ * bytes that answers, and the version to 0x67); a D series
  * register file of 256 registers answering reads and taking writes, the
  * save and the reboot counted.  A LISTEN hears the boot
  * byte after an ON, the next `+` of a classic entry, or listen_n bytes.
@@ -77,6 +78,8 @@ static struct {
     /* The classic entry: a boot byte answered, the servo's next `+` comes
      * HITEC_SIM_NEXT_US after it; 0x67 gets the version and `+`. */
     bool     c_entry;
+    uint32_t next_us;       /* the next `+` after the first, us; 0
+                               HITEC_SIM_NEXT_US */
     bool     next_pending;
     uint32_t next_at_us;    /* the driver's clock of the next `+` */
     uint8_t  version;
@@ -167,14 +170,26 @@ static inline void servo_answers(const hitec_xfer_t *x)
 {
     g_drv.n_reply = 0;
     if (x->kind == HITEC_XFER_LISTEN) {
-        if (g_drv.boot_pending) {
+        const uint32_t next_us =
+            g_drv.next_us != 0u ? g_drv.next_us : HITEC_SIM_NEXT_US;
+
+        if (g_drv.boot_pending && g_drv.c_entry && x->answer != 0u
+            && x->max_rx >= 2u) {
+            /* One listen for both `+` (4.47): the next one next_us after
+             * the first's start bit, in the same capture. */
+            const uint8_t two[2] = { g_drv.boot_byte, HITEC_C_ACK };
+
+            reply_bytes(two, 2u, g_drv.boot_ns);
+            g_drv.reply[1].at_ns = g_drv.boot_ns + next_us * 1000u;
+            g_drv.boot_pending = false;
+        } else if (g_drv.boot_pending) {
             reply_bytes(&g_drv.boot_byte, 1u, g_drv.boot_ns);
             g_drv.boot_pending = false;
             if (g_drv.c_entry && x->answer != 0u
                 && (uint64_t)x->window_us * 1000u >= g_drv.boot_ns) {
                 g_drv.next_pending = true;
                 g_drv.next_at_us =
-                    g_drv.us + g_drv.boot_ns / 1000u + HITEC_SIM_NEXT_US;
+                    g_drv.us + g_drv.boot_ns / 1000u + next_us;
             }
         } else if (g_drv.next_pending) {
             const uint8_t plus = HITEC_C_ACK;

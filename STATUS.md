@@ -2561,6 +2561,7 @@ The host suite is 899 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_kst_panel_type`, `test_kst_panel_expert`, `test_hitec_wire`, `test_hitec_pio`,
 `test_hitec_pio_answer`, `test_hitec_line`, `test_hitec_pre`,
 `test_hitec_reg`, `test_hitec_reg_plan`, `test_hitec_session`, `test_hitec_session_write`,
+`test_hitec_entry`, `test_hitec_port_entry`,
 `test_hitec_session_move`, `test_hitec_live`, `test_hitec_move`, `test_hitec_find`,
 `test_hitec_port`,
 `test_hitec_port_stop`,
@@ -2841,6 +2842,15 @@ step; the D series plan's order and waits and the classic cell and balance pairs
 failed write marks not known, so a read comes before the next write; an abort, a cut and a
 lost step at each kind of step, and the wait an aborted, cut or lost step leaves; the 1000ms
 after a D series leave; the gaps across the wrap of a microsecond and a millisecond clock.
+
+`test_hitec_entry` and `test_hitec_port_entry` run the classic entry in one transaction (link
+protocol 4.47): the entry decoder with the second `+` at 125ms and 1000ms after the first and
+1ns or 1us outside, a byte too few and too many, each bad byte; the session's one POWER for
+both `+`, its one try and its refusals; the IOmcu page taking decoder 4 on a classic LISTEN
+or POWER only, a POWER running the entry with VALUE the spacing in ms, the window at its
+limit and 1us under it, and a stop cutting the LISTEN. `test_rio_prog_hitec` and
+`test_hitec_panel_node` hold the node's classic refusal below 4.47 and a classic CONNECT on a
+node port of 4.47.
 
 `test_hitec_session_move` runs the session's move on the same model: the D series write of
 0x1E, its 20ms gap and the read of 0x0C, a move without the read, the classic `66` and `65`;

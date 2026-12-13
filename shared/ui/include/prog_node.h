@@ -101,7 +101,9 @@ bool prog_node_ask_at(unsigned k, const char *who, uint16_t mv, char *line,
 /**
  * @brief Why a classic Hitec session does not run on the target's node
  *        port: its entry answers the servo's second `+` 250 to 267ms after
- *        the first, which no step through the page tunnel meets.
+ *        the first, which no step through the page tunnel meets.  The
+ *        caller asks only for a node IOmcu below 4.47; from 4.47 the node's
+ *        page takes both `+` in one step (hitec_prog_joint_entry()).
  * @return The line with the port's name; NULL on a local target.
  */
 const char *prog_node_classic_why(void);

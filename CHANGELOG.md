@@ -8,6 +8,15 @@ history is in git.
 
 ### Added
 
+- Classic Hitec servos (HS-5xxx, HS-7xxx) program on servo node ports.
+  Link protocol 4.47 adds decoder 4 to the HITEC page: one POWER whose
+  LISTEN takes both `+` of the classic entry, answers the first and checks
+  that the second comes 125 to 1000ms after it, on the IOmcu. The panel
+  runs the classic entry that way on every IOmcu of 4.47 or later, the
+  panel's own ports included, so the second `+` waits for no panel step.
+  A node whose IOmcu is older keeps the refusal
+  `NODE S3: CLASSIC HITEC ON THE PANEL'S OWN PORTS ONLY, D SERIES HERE`.
+  The bench console takes the decoder as `dec=e:0x2B`.
 - The panel asks the servo node's ACCEPT card itself when a screen needs
   the node's page tunnel: OUTPUTS with the node on, KST and HITEC on a
   node port, the ESC wire and YGE programmers while open. One
