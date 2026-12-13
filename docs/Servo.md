@@ -3313,7 +3313,7 @@ Limits on a node port:
   screen commands a throttle channel: SRV_CMD never writes one.
 - A pulse past the node channel's CHAN_CFG range is held to its end; the
   profile's range does not change the node's.
-- No screen of the panel binds a slot on the node's IOmcu; the line names
+- The SERVO screens bind no slot on the node's IOmcu; the line names
   OUTPUTS, where that binding is made.
 - A command reaches the servo up to about 150ms after a local one at a 50ms
   connection interval: computed, not measured.
