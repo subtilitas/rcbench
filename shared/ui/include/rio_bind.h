@@ -37,6 +37,24 @@
 extern "C" {
 #endif
 
+/**
+ * @brief The longest a job can take before rio_bind_run() returns: every
+ *        exchange it can carry, each at its own longest.  @{
+ */
+/** @brief Exchanges of one job: the 33 of bind_link_write_pages() to a
+ *         4.41 or later IOmcu and the read of BIND's WHY after a
+ *         refusal. */
+#define RIO_BIND_EXCHANGES 34u
+/** @brief One exchange at its longest: up to 1000ms for a KEEPALIVE slot
+ *         that takes the write, then SRV_TUN_ANSWER_MS for the answer;
+ *         past either the job ends. */
+#define RIO_BIND_EXCHANGE_MS (1000u + SRV_TUN_ANSWER_MS)
+/** @brief A job's bound: 34 x 2000ms = 68000ms.  A write healthy at any
+ *         pace returns before it; the screen gives up on a result only
+ *         after it (outputs_node.h). */
+#define RIO_BIND_JOB_MAX_MS (RIO_BIND_EXCHANGES * RIO_BIND_EXCHANGE_MS)
+/** @} */
+
 /** @brief Why rio_bind_run() refused a job without sending it. */
 typedef enum {
     RIO_BIND_SENT = 0, /**< the job was sent; result says how it ended */

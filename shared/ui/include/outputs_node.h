@@ -36,7 +36,7 @@
  *
  * A write holds the tunnel, so no snapshot pass runs meanwhile: the last
  * snapshot keeps the node available until the write's result, at most
- * 15000ms.  A press on a cell survives a reading that leaves the pins as
+ * 69000ms.  A press on a cell survives a reading that leaves the pins as
  * they were.
  *
  * Every function runs on the UI task.

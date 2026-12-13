@@ -10538,7 +10538,7 @@ in den letzten 2500ms vollständig war und IDENTITY Board 3 oder 4 nennt.
 Ohne das zeichnet OUTPUTS keinen Umschalter und zeigt nur den IOmcu der
 Bench. Ein Schreiben an das Modul hält den Tunnel, und solange läuft kein
 Snapshot-Durchlauf; der letzte Snapshot zählt dann, bis das Ergebnis des
-Schreibens kommt, höchstens 15000ms. Antwortet das Modul während eines
+Schreibens kommt, höchstens 69000ms. Antwortet das Modul während eines
 Besuchs nicht, verschwindet
 der Umschalter und der Bildschirm kehrt zur Ansicht der Bench zurück. Ein
 Besuch öffnet auf der Platine der Bench, außer einer von ZIEL in MOTOR &
@@ -10609,7 +10609,12 @@ Endet ein Tunnel-Austausch des Schreibens unbeantwortet, nach 1000ms, mit
 dem Ende der Verbindung oder BUSY, ist das ein Fehler des Panels: sein
 STOP rastet ein, beide IOmcus gehen auf SAFE und jeder Ausgang schaltet ab
 ([Nodes-servo: Der Seitentunnel des Panels](Nodes-servo-de.md#der-seitentunnel-des-panels)).
-Ein Schreiben ohne Ergebnis nach 15000ms zeigt KEINE VERBINDUNG.
+Ein Schreiben ohne Ergebnis nach 69000ms zeigt KEINE VERBINDUNG: 34
+Austausche (die 33 des Schreibens und das Lesen der Ursache) mit ihrer
+längsten Dauer, je 1000ms für einen KEEPALIVE-Platz und 1000ms für die
+Antwort, und 1000ms, bis das Ergebnis den Bildschirm erreicht. Ein
+Schreiben, das in diesen Grenzen in beliebigem Tempo antwortet, wird davon
+nie abgebrochen.
 
 Nur ein Modul auf Board 4 (dem rsn9-Carrier) nimmt hier eine Bindung. Ein
 Modul auf Board 3 zeigt seine Ausgänge grau und die Zeile

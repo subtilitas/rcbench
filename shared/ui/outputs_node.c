@@ -18,9 +18,11 @@
 #include "wireless_srv.h"
 
 /** @brief A write whose result has not come by then is taken as NO LINK:
- *         33 exchanges of up to 1000ms each end at the first that fails,
- *         so a result comes well within it. */
-#define NODE_WRITE_GIVE_UP_MS 15000u
+ *         the longest a job can run (RIO_BIND_JOB_MAX_MS, 68000ms) and 1000ms
+ *         for the result to cross to this task.  Every exchange answers or
+ *         ends the job within its own bound, so a healthy write at any
+ *         pace has its result before this. */
+#define NODE_WRITE_GIVE_UP_MS (RIO_BIND_JOB_MAX_MS + 1000u)
 
 on_state_t on_s;
 
