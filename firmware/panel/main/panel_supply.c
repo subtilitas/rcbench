@@ -375,13 +375,16 @@ static error_watch_t s_dial_watch;
  *        its losses while ARMED as an error: SAFE and every output off, the
  *        band's alert and its console line (dial_ctl.h).  A servo node run
  *        asking or running counts as ARMED for the Dial, which drives it
- *        (snl_dial_live()): its loss is the same error, and the error's
- *        STOP ends the run, SAFE to the node.  Control task only.
+ *        (snl_dial_live()), and so does a servo node armed or with its ARM
+ *        card waiting, whatever started it (panel_pair_node_live()): its
+ *        loss is the same error, and the error's STOP reaches the node.
+ *        Control task only.
  */
 static __attribute__((noinline)) void dial_faults_follow(void)
 {
     error_bench_t b = error_bench();
-    panel_dial_set_live(snl_dial_live(b.live, panel_snode_watched()));
+    const bool node = panel_snode_watched() || panel_pair_node_live();
+    panel_dial_set_live(snl_dial_live(b.live, node));
     panel_bal_set_live(b.live);
     panel_ang_set_live(b.live);
     panel_imu_set_live(b.live);
@@ -389,7 +392,7 @@ static __attribute__((noinline)) void dial_faults_follow(void)
     if (count == s_dial_watch.seen) {
         return;
     }
-    b.live = snl_dial_live(b.live, panel_snode_watched());
+    b.live = snl_dial_live(b.live, node);
     error_act(error_sites_follow(&s_dial_watch, count, &b), LOG_SITE_DIAL);
     control_alert(TR(ALERT_DIAL_LOST));
 }

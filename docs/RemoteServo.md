@@ -56,11 +56,11 @@ reads on a link that took a hold on either card, until the link ends.
 Its writes and every ON need the node's latch clear as well: after a
 STOP or PANEL LOST only a hold on a card ends the latch.
 
-OUTPUTS, SERVO > KST and SERVO > HITEC on a node port, and MOTOR & ESC's
-ESC wire and YGE pages ask the ACCEPT card themselves. SERVO NODE and
-SERVO LIVE, SWEEP and RUDDER ask none: they read the node's bindings
-through the tunnel, so they find them read only on a link that took a
-hold before, as binding a port on OUTPUTS does.
+OUTPUTS, every SERVO function screen on a node port (LIVE, SWEEP,
+RUDDER, TEST, LIMIT RUN, RUDDER AUTO, KST, HITEC), SERVO NODE's TEST
+and BUS tabs, and MOTOR & ESC's ESC wire and YGE pages ask the ACCEPT
+card themselves, one ask while the screen needs the node. SERVO NODE's
+other tabs ask none.
 
 ## Screens with node ports
 

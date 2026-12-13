@@ -59,12 +59,11 @@ gehalten wurde, bis die Verbindung endet. Seine Schreibzugriffe und jedes
 EIN brauchen zudem den Latch des Moduls frei: Nach einem STOP oder PANEL
 LOST beendet nur ein Halten auf einer Karte den Latch.
 
-OUTPUTS, SERVO > KST und SERVO > HITEC an einem Modulport sowie die Seiten
-ESC wire und YGE von MOTOR & ESC fordern die ACCEPT-Karte selbst an. SERVO
-NODE sowie LIVE, SWEEP und RUDDER von SERVO fordern keine an: Sie lesen
-die Bindungen des Moduls durch den Tunnel und finden sie daher nur auf
-einer Verbindung gelesen, auf der vorher gehalten wurde, wie beim Binden
-eines Ports auf OUTPUTS.
+OUTPUTS, jeder Funktionsbildschirm von SERVO an einem Modulport (LIVE,
+SWEEP, RUDDER, TEST, LIMIT RUN, RUDDER AUTO, KST, HITEC), die Tabs TEST
+und BUS von SERVO NODE sowie die Seiten ESC wire und YGE von MOTOR & ESC
+fordern die ACCEPT-Karte selbst an, eine Anfrage, solange der Bildschirm
+das Modul braucht. Die übrigen Tabs von SERVO NODE fordern keine an.
 
 ## Bildschirme mit Ports des Moduls
 

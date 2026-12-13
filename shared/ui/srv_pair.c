@@ -195,6 +195,19 @@ void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *act,
     seen->accept = c->accept_asks;
 }
 
+bool srv_pair_node_live(const pair_node_t *node, uint8_t pair_st)
+{
+    if (node == NULL) {
+        return false;
+    }
+    const bool pair_arm = pair_st == (uint8_t)PAIR_CARD
+                          || pair_st == (uint8_t)PAIR_LOCAL
+                          || pair_st == (uint8_t)PAIR_POWER
+                          || pair_st == (uint8_t)PAIR_ARMED;
+    const bool frame_arm = node->up && node->arm != (uint8_t)PAIR_NARM_SAFE;
+    return pair_arm || frame_arm;
+}
+
 ui_text_id_t srv_pair_why_text(pair_why_t why)
 {
     switch (why) {

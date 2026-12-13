@@ -17,6 +17,15 @@ history is in git.
   A node whose IOmcu is older keeps the refusal
   `NODE S3: CLASSIC HITEC ON THE PANEL'S OWN PORTS ONLY, D SERIES HERE`.
   The bench console takes the decoder as `dec=e:0x2B`.
+- The servo node's ACCEPT is also asked by SERVO's LIVE, SWEEP, RUDDER,
+  TEST, LIMIT RUN and RUDDER AUTO with a node target and by SERVO NODE's
+  TEST and BUS tabs, whose checks read the node's pages: on a fresh link
+  their ARM, START and READ ALL 9 no longer wait for OUTPUTS to be opened
+  first.
+- The render-loop watchdog and the M5Stack Dial's loss watch a servo node
+  armed, or with its ARM card waiting, whatever started it: a node ARMED
+  by ARM NODE alone, with the local bench SAFE, gets the STOP of a 1000ms
+  render stall or of a lost Dial as a run does.
 - `docs/RemoteServo.md` and `docs/RemoteServo-de.md`: the servo node in
   the bench's screens on one page: the link, the port names, the node's
   ARM and ACCEPT cards, every screen with node ports and what each task

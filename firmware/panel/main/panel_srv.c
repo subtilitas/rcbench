@@ -388,6 +388,7 @@ void panel_srv_frame(bool armed)
         .yge_k = esc_wire_node_k(true),
         .esc_open = esc_wire_pages.is_open(),
         .yge_open = yge_pages.is_open(),
+        .srvn_tab = (uint8_t)srvn_screen_tab(),
     };
     atomic_store(&s_pw_need, srv_pwrep_need(&need, false));
     panel_pair_set_tun_need(srv_accept_need(&need));
