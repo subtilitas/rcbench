@@ -17,6 +17,15 @@ history is in git.
   rcbench-iomcu-rbmod on UPDATES.`, UPDATES' IOMCU step gives the reason,
   and the 2s hold installs it under the update's gates (SAFE, supply
   output off, Wi-Fi off, no panel install).
+- Classic Hitec servos (HS-5xxx, HS-7xxx) program on servo node ports.
+  Link protocol 4.47 adds decoder 4 to the HITEC page: one POWER whose
+  LISTEN takes both `+` of the classic entry, answers the first and checks
+  that the second comes 125 to 1000ms after it, on the IOmcu. The panel
+  runs the classic entry that way on every IOmcu of 4.47 or later, the
+  panel's own ports included, so the second `+` waits for no panel step.
+  A node whose IOmcu is older keeps the refusal
+  `NODE S3: CLASSIC HITEC ON THE PANEL'S OWN PORTS ONLY, D SERIES HERE`.
+  The bench console takes the decoder as `dec=e:0x2B`.
 - The servo node's ACCEPT is also asked by SERVO's LIVE, SWEEP, RUDDER,
   TEST, LIMIT RUN and RUDDER AUTO with a node target and by SERVO NODE's
   TEST and BUS tabs, whose checks read the node's pages: on a fresh link
@@ -569,6 +578,17 @@ history is in git.
 
 ### Fixed
 
+- The C6-1.47 angle node names CALIBRATE's steps 5 and 6 seen from the
+  screen with USB-C, the clip's end, at the bottom, as it sits in use
+  and as the 1.85 names them: step 5 (node +Y down) reads LEFT EDGE UP,
+  step 6 (node +Y up) RIGHT EDGE UP, and the console's `ang cal face 3`
+  and `ang cal face 2` read `left edge up (+Y down)` and
+  `right edge up (+Y up)`. They read RIGHT EDGE UP and LEFT EDGE UP, the
+  names with USB-C at the top, so a node placed as the words say lay on
+  the wrong edge. Each step's pose is unchanged; the board headers no
+  longer carry `NC_CAL_EDGE_SWAP`. The calibration plate
+  `c6lcd147_cal_plate` (STEP, STL, renders) is engraved with the new
+  names; its recesses are unchanged.
 - The panel joins a subscribed page (SRV_PAGE, 0x55, 14 + 2n bytes) by
   the register count in its byte 10. A page of 14 to 32 registers spans
   2 notification events of 40 bytes and was passed on as its first 40

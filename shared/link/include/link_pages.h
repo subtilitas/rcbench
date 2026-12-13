@@ -205,9 +205,9 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 46, PASS and PASS_STAT on board 4
- *         (LINK_MINOR_RSN9_PASS). */
-#define LINK_PROTOCOL_MINOR 46u
+/** @brief The minor this build speaks: 47, the HITEC page's classic entry
+ *         decoder (LINK_MINOR_HITEC_ENTRY). */
+#define LINK_PROTOCOL_MINOR 47u
 
 /** @brief The first minor that serves BIND_CFG, BIND_OUT and BIND. */
 #define LINK_MINOR_BIND 10u
@@ -381,6 +381,20 @@ typedef enum {
  * the bit with LINK_NACK_BAD_VALUE.
  */
 #define LINK_MINOR_PORT_CUT 31u
+
+/**
+ * @brief The first minor whose HITEC page takes LINK_HITEC_DEC_ENTRY: a
+ * POWER or LISTEN of a classic line that receives 2 bytes and answers the
+ * first takes both `+` of the classic entry in one transaction, and the page
+ * checks their spacing (hitec_entry_decode()).
+ *
+ * The entry then needs no second LISTEN from the panel, so its timing does
+ * not depend on the link's round trip: the classic entry runs on a servo
+ * node port through the page tunnel.  An older minor refuses DECODE bit 2
+ * with LINK_HITEC_REF_RANGE; the panel sends it to a 4.47 or later IOmcu
+ * only and runs the entry with 2 transactions otherwise.
+ */
+#define LINK_MINOR_HITEC_ENTRY 47u
 
 /**
  * @brief The first minor with the PROG_SUPPLY page (LINK_PAGE_PROG_SUPPLY):
@@ -2020,7 +2034,7 @@ enum {
                               taken started nothing
                               (link_hitec_refusal_t; 0: it started) */
     LINK_HT_CAP    = 4,  /**< the last capture: bits 0-4 the bytes held,
-                              bits 8-11 LINK_HT_CAP_*, bits 12-13 the
+                              bits 8-11 LINK_HT_CAP_*, bits 12-14 the
                               decoder (link_hitec_dec_t) */
     LINK_HT_DEC    = 5,  /**< low byte the decoder's hitec_rx_t, high byte
                               the reply's id (D series) */
@@ -2097,10 +2111,11 @@ enum {
                                 LEVEL */
     LINK_HT_W_LEVEL_LO = 16, /**< LEVEL: how long, us, 1 to 4 000 000 */
     LINK_HT_W_LEVEL_HI = 17,
-    LINK_HT_W_DECODE = 18,   /**< bits 0-1 link_hitec_dec_t, bits 8-15 its
+    LINK_HT_W_DECODE = 18,   /**< bits 0-2 link_hitec_dec_t (bit 2 from
+                                  4.47), bits 8-15 its
                                   argument: the classic command whose reply
                                   is expected, the D series register read,
-                                  or the byte a listen wants */
+                                  or the byte a listen or an entry wants */
     LINK_HT_W_SUPPLY_MV = 19, /**< POWER: the supply voltage, mV,
                                    LINK_HITEC_SUPPLY_MIN_MV to
                                    LINK_HITEC_SUPPLY_MAX_MV */
@@ -2223,6 +2238,9 @@ typedef enum {
     LINK_HITEC_DEC_C = 1,       /**< hitec_c_decode() */
     LINK_HITEC_DEC_D = 2,       /**< hitec_d_decode() */
     LINK_HITEC_DEC_LISTEN = 3,  /**< hitec_listen_decode() */
+    LINK_HITEC_DEC_ENTRY = 4,   /**< (4.47) hitec_entry_decode(): the
+                                     classic entry's two `+`; classic
+                                     only */
 } link_hitec_dec_t;
 
 /** @brief The operations of a command. */

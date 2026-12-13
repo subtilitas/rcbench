@@ -286,6 +286,19 @@ bool hitec_xfer_valid(const hitec_xfer_t *x);
 #define HITEC_C_REPLY_LEN 2u
 
 /**
+ * @brief The classic entry: the servo's second `+` from the start bit of its
+ *        first, ns.
+ *
+ * Measured 250 to 267ms.  Accepted 125ms, half the shortest measured, to
+ * 1000ms, the window a separate LISTEN gives it (HITEC_SES_C_NEXT_WINDOW_US):
+ * a byte outside is not the servo's second `+`.
+ */
+#define HITEC_C_ENTRY_NEXT_MIN_NS  125000000u
+#define HITEC_C_ENTRY_NEXT_MAX_NS 1000000000u   /**< the latest second `+` accepted, ns */
+/** @brief Bytes of the classic entry: the servo's two `+`. */
+#define HITEC_C_ENTRY_LEN 2u
+
+/**
  * @brief A command and its 2-byte reply: 4 bytes, HITEC_C_GAP_BITS between
  *        them, HITEC_C_WINDOW_US, 2 bytes.
  *
@@ -525,6 +538,26 @@ hitec_rx_t hitec_d_decode(const hitec_capture_t *cap, uint8_t addr,
  */
 hitec_rx_t hitec_listen_decode(const hitec_capture_t *cap, uint8_t want,
                                hitec_reply_t *out);
+
+/**
+ * @brief Decode the classic entry's two bytes @p want in one capture: abort,
+ *        overflow, a byte at all, the first byte's stop bit and value, a
+ *        second byte, its stop bit and value, its time, no byte after it.
+ *
+ * The second byte starts HITEC_C_ENTRY_NEXT_MIN_NS to
+ * HITEC_C_ENTRY_NEXT_MAX_NS after the first: earlier is
+ * HITEC_RX_ERR_EARLY, later HITEC_RX_ERR_LATE.  One byte alone, and a third
+ * byte, are HITEC_RX_ERR_LENGTH.  delay_ns is the first byte's time from the
+ * start of the listen, value the second byte's distance from the first in
+ * whole ms.
+ *
+ * @param cap   Capture to decode.
+ * @param want  Byte expected twice.
+ * @param out   Receives the decoded reply.
+ * @return HITEC_RX_OK, or the code of the first failed check.
+ */
+hitec_rx_t hitec_entry_decode(const hitec_capture_t *cap, uint8_t want,
+                              hitec_reply_t *out);
 
 /* --- driver --------------------------------------------------------------- */
 

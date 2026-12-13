@@ -21,7 +21,7 @@ static const uint32_t D_BIT = 8681u;    /* ns */
 
 /* Ops of a script. */
 enum { SC_END = 0, SC_ENTER, SC_ENTER_ON, SC_READ_ALL, SC_READ_BLOCK,
-       SC_WRITE, SC_LEAVE };
+       SC_WRITE, SC_LEAVE, SC_ENTER_JOINT };
 
 typedef struct {
     hitec_ses_step_t st;
@@ -35,6 +35,7 @@ typedef struct {
     uint8_t ignore;       /* 1: the servo does not take a write of ign */
     uint8_t ign;
     uint32_t plus_ns;     /* the servo's `+` from the start of a listen */
+    uint32_t next_ns;     /* its next `+` after it, in a listen for both */
     uint16_t c_pos;       /* classic: the potentiometer 0x65 answers */
     uint16_t c_moved;     /* classic: the last target 0x66 took */
     uint32_t now;
@@ -65,6 +66,7 @@ static inline void rig_init(rig_t *r, uint8_t series, uint8_t clock, uint32_t t0
     r->now = t0;
     r->cost = clock == HITEC_SES_CLOCK_US ? 3000u : 3u;
     r->plus_ns = 160000000u;
+    r->next_ns = 258000000u;
     if (series == HITEC_CLASSIC) {
         hs5645(&img);
         r->version = img.version;
@@ -99,6 +101,10 @@ static inline void servo(rig_t *r, const hitec_ses_step_t *st, hitec_capture_t *
     if (x->kind == HITEC_XFER_LISTEN) {
         cap_byte(c, r->plus_ns, HITEC_C_ACK);
         c->answered = x->answer;
+        /* A listen for both `+` hears the next one next_ns on. */
+        if (x->max_rx >= 2u && x->answer != 0u) {
+            cap_byte(c, r->plus_ns + r->next_ns, HITEC_C_ACK);
+        }
     } else if (x->family == HITEC_CLASSIC) {
         const uint8_t a = x->tx[1];
 
@@ -150,6 +156,8 @@ static inline hitec_ses_result_t decode(const hitec_ses_step_t *st,
         res.rx = (uint8_t)hitec_d_decode(c, st->dec_arg, &rep);
     } else if (st->decoder == HITEC_DEC_LISTEN) {
         res.rx = (uint8_t)hitec_listen_decode(c, st->dec_arg, &rep);
+    } else if (st->decoder == HITEC_DEC_ENTRY) {
+        res.rx = (uint8_t)hitec_entry_decode(c, st->dec_arg, &rep);
     }
     res.value = rep.value;
     return res;
@@ -171,6 +179,9 @@ static inline bool rig_start(rig_t *r)
         break;
     case SC_ENTER_ON:
         res = hitec_session_enter(s, false, 0);
+        break;
+    case SC_ENTER_JOINT:
+        res = hitec_session_enter_joint(s, 500);
         break;
     case SC_READ_ALL:
         res = hitec_session_read_all(s);

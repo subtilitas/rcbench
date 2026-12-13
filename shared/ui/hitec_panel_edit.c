@@ -482,8 +482,11 @@ static void ask_write(uint8_t kind)
 const char *hpn_node_why(void)
 {
     const char *why = prog_node_why();
+    /* A classic entry on a node port needs the node's IOmcu to take both
+     * `+` in one step (4.47). */
     if (why == NULL && prog_node_k() != 0u
-        && hitec_prog_series(&hp.prog) == (uint8_t)HITEC_CLASSIC) {
+        && hitec_prog_series(&hp.prog) == (uint8_t)HITEC_CLASSIC
+        && !hitec_prog_joint_entry(&hp.prog)) {
         why = prog_node_classic_why();
     }
     return why;
@@ -522,7 +525,7 @@ static void port_act(hitec_prog_t *p)
         ui_action_refused(prog_node_input_why());
     } else if (st == HITEC_PROG_PWM && hpn_node_why() != NULL) {
         /* A servo node port that takes no session now, or no classic
-         * one at all. */
+         * one from its IOmcu below 4.47. */
         ui_action_refused(hpn_node_why());
     } else if (st == HITEC_PROG_PWM) {
         hpn_supply_caps();

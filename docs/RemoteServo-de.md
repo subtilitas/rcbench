@@ -76,7 +76,7 @@ das Modul braucht. Die übrigen Tabs von SERVO NODE fordern keine an.
 | PORT-Liste von SERVO | `MODUL S1` bis `MODUL S9`, solange Servomodul eingeschaltet ist | [Bildschirme, Servo](Screens-de.md#servo), [Servo](Servo-de.md#ports-des-servomoduls-als-ziel) |
 | SERVO LIVE, SWEEP, RUDDER | treiben einen Modulport; ein Sweep mit höchstens 1.00Hz | [Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport) |
 | SERVO TEST, LIMIT RUN, RUDDER AUTO | lehnen ARM an einem Modulziel ab: `MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL` | [Servo](Servo-de.md#ports-des-servomoduls-als-ziel) |
-| SERVO > KST, SERVO > HITEC | Sitzungen an einem Modulport; nur Hitec D-Serie | [Servo](Servo-de.md#programmierer-an-einem-modulport), [Nodes-servo](Nodes-servo-de.md#programmierer-an-den-ports-des-moduls) |
+| SERVO > KST, SERVO > HITEC | Sitzungen an einem Modulport; classic-Hitec ab einem IOmcu des Moduls mit Link-Protokoll 4.47 | [Servo](Servo-de.md#programmierer-an-einem-modulport), [Nodes-servo](Nodes-servo-de.md#programmierer-an-den-ports-des-moduls) |
 | MOTOR & ESC > PROGRAM, ESC wire und YGE | programmieren einen ESC (Electronic Speed Controller) an einem Modulport | [Nodes-servo](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls) |
 | OUTPUTS | Board-Schalter `BENCH-IOMCU`, `SERVOMODUL`; bindet S1 bis S9 | [Bildschirme, Outputs](Screens-de.md#zwei-boards-das-servomodul) |
 | Statusband | `ARMED MODUL`, `ARMED MOTOR + MODUL`, `AM MODUL HALTEN`, `MODUL SCHIENE EIN`, `MODUL PORT EIN`, `MODUL WEG` | [Bildschirme, Das Statusband](Screens-de.md#das-statusband) |
@@ -89,7 +89,7 @@ das Modul braucht. Die übrigen Tabs von SERVO NODE fordern keine an.
 | Einen Modulport binden | OUTPUTS, Segment `SERVOMODUL`, ein Tippen auf S1 bis S9, das Modul SAFE | das Halten der ACCEPT-Karte |
 | LIVE, SWEEP oder RUDDER | Ziel `MODUL S3`; SOURCE BENCH für den Port (Tippen auf die Zeile PORT); Schiene und Port des Moduls ein (SERVO NODE > POWER, 2s Halten); 2s Halten von ARM | ein früheres Halten auf dieser Verbindung; das Halten der ARM-Karte binnen 10s |
 | TEST von bis zu 9 Servos | SERVO NODE > TEST, `2s HALTEN: ARM + START` | ein früheres Halten auf dieser Verbindung; das Halten der ARM-Karte binnen 10s |
-| Ein KST- oder Hitec-D-Servo lesen oder schreiben | Ziel `MODUL S3`, CONNECT | das Halten der ACCEPT-Karte |
+| Ein KST- oder Hitec-Servo lesen oder schreiben | Ziel `MODUL S3`, CONNECT | das Halten der ACCEPT-Karte |
 | Einen ESC programmieren | Seite ESC wire oder YGE von PROGRAM, PORT `MODUL S3`, 2s Halten von CONNECT | das Halten der ACCEPT-Karte |
 | Alle 9 Servos lesen | SERVO NODE > BUS, `2s HALTEN: ALLE 9 LESEN` | ein früheres Halten auf dieser Verbindung |
 | Das Durchreichen des Moduls, Schiene und Ports von Hand | `2s HALTEN: ARM MODUL` auf SERVO NODE, oder Modul scharf in SETUP > WIRELESS > SERVOMODUL; dann die EIN von POWER, 2s Halten | das Halten der ARM-Karte binnen 10s |
@@ -120,8 +120,9 @@ enthält die Regeln und die Tabelle beider IOmcus nebeneinander.
 - Motorläufe an Ausgängen des Moduls (die Läufe von MOTOR & ESC, THROTTLE,
   ESC STICK) gibt es noch nicht.
 - SERVO TEST, LIMIT RUN und RUDDER AUTO treiben nur lokale Ports.
-- Klassische Hitec-Servos (HS-5xxx, HS-7xxx) werden nur an den eigenen
-  Ports des Panels programmiert.
+- Klassische Hitec-Servos (HS-5xxx, HS-7xxx) werden an einem Modulport nur
+  programmiert, wenn der IOmcu des Moduls Link-Protokoll 4.47 oder neuer
+  spricht; ein älterer weist sie ab.
 - Kein Bildschirm schaltet beide IOmcus in einem Lauf ARMED: Ein lokaler
   Lauf kommt zu einem Modul hinzu, das vorher mit Modul scharf ARMED
   wurde.

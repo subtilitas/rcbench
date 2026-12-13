@@ -42,7 +42,8 @@ _Static_assert((STAGE_WINDOWS - 1u) * STAGE_W + 3u == HITEC_LINK_STAGED,
                "stage windows");
 _Static_assert(STATUS_N == 16u && RUN_N == 32u && RUN_N <= LINK_MAX_REGS,
                "the page's halves");
-_Static_assert((int)HITEC_DEC_LISTEN == (int)LINK_HITEC_DEC_LISTEN
+_Static_assert((int)HITEC_DEC_ENTRY == (int)LINK_HITEC_DEC_ENTRY
+               && (int)HITEC_DEC_LISTEN == (int)LINK_HITEC_DEC_LISTEN
                && (int)HITEC_DEC_D == (int)LINK_HITEC_DEC_D
                && (int)HITEC_DEC_C == (int)LINK_HITEC_DEC_C,
                "the session's decoders are the page's");
@@ -386,7 +387,7 @@ static bool step_op(const hitec_ses_step_t *st, link_hitec_op_t *op)
 {
     const hitec_xfer_t *x = &st->xfer;
 
-    if (!hitec_xfer_valid(x) || st->decoder > (uint8_t)HITEC_DEC_LISTEN) {
+    if (!hitec_xfer_valid(x) || st->decoder > (uint8_t)HITEC_DEC_ENTRY) {
         return false;
     }
     if (st->kind == (uint8_t)HITEC_SES_STEP_POWER) {
@@ -425,7 +426,10 @@ hitec_link_start_t hitec_link_step(hitec_link_t *l, uint8_t port,
     if (s != HITEC_LINK_START_OK) {
         return s;
     }
-    if (port >= LINK_PG_PORTS_MAX || !step_op(st, &op)) {
+    /* The entry decoder from 4.47 only: an older page refuses it. */
+    if (port >= LINK_PG_PORTS_MAX || !step_op(st, &op)
+        || (st->decoder == (uint8_t)HITEC_DEC_ENTRY
+            && l->minor < LINK_MINOR_HITEC_ENTRY)) {
         return HITEC_LINK_START_ARG;
     }
     x = &st->xfer;

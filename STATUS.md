@@ -47,7 +47,7 @@ output signals.
 page, offset and count; a frame carries up to four registers; the transport
 does no reassembly; the IOmcu transmits only when asked. Worst-case
 payload 52kB/s against 12 to 30kB/s of expected traffic. Protocol version
-4.46. A request whose answer is lost is sent once more after 50ms.
+4.47. A request whose answer is lost is sent once more after 50ms.
 [Reference](docs/Link.md).
 
 **Safety.** The panel's control task drives GPIO28 (`PANEL_HEARTBEAT_PIN`, IO28 of header P3) from the core that does
@@ -2464,7 +2464,7 @@ CI (continuous integration) runs the workflows below on GitHub Actions.
 | --- | --- | --- |
 | `ci.yml` | push to `main`, the label `ci` added to a pull request, tag `v*`, manual | on Ubuntu 26.04: the host suite in five parallel jobs, joined by the job the branch ruleset requires; the same suite under ASan (AddressSanitizer) and UBSan (UndefinedBehaviorSanitizer); coverage `--check`; the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the font, screenshot, fit, translated-format, docs, mutation-run figure and wiki-link checks; `check_protocols.py --check`; `pio_budget.py --check`, the PIO and DMA budget of every board; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff with its docstring (D) rules; the pytest cases of the tools (`test/tools/`); `tools/doc_check.py --check`, the Doxygen comments of the C sources against `tools/doc_check_baseline.txt`, which on a pull request also fails on any warning in a C file the pull request adds or on a line it changes, on a C file it changes that has no `@file` block with a `@brief`, and on a comment block without `@brief` it adds or edits; on a pull request `tools/mutate.py` on the changed lines of `shared/` and of the cores under `protocols/`, which reports survivors and does not fail on one; the panel build on ESP-IDF (Espressif Internet-of-Things Development Framework) v6.1 for the ESP32-P4, with the check of the generated sdkconfig against `sdkconfig.defaults`, of the image against its update slot, of the embedded IOmcu image, of the touch injector and of exFAT, and a second build without the injector; the pico-sdk build of the IOmcu with `pinmap_check.py` and the stack check of its two cores, a second build with `-DSENSE_TRACE=ON`, with the same stack check, that fails when the default image holds a trace symbol, and a third with `-DIOMCU_CONSOLE=ON`, with the same stack check, that fails when the default image holds a console symbol; firmware artifacts including a merged panel image for offset 0 |
 | `docs.yml` | push to `main` touching `docs/`, manual | waits for the CI run on the same commit (`tools/ci_gate.py`, at most 5400s) and publishes `docs/` to the GitHub wiki when it passed |
-| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (9185 mutants in 115 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1190 mutants of `shared/safety` run every week and about 1,378 of the 7995 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
+| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (9194 mutants in 115 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1190 mutants of `shared/safety` run every week and about 1,378 of the 8004 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
 | `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds both images, packages them with checksums, creates a release, a pre-release for a release candidate or an odd minor number (`tools/release_kind.py`); beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
 | `dial.yml` | called by `ci.yml` and `release.yml` | the M5Stack Dial's image on ESP-IDF v6.1 for the ESP32-S3 and its test build with `RCBENCH_DIAL_HOOKS=ON`; the generated sdkconfig against `sdkconfig.defaults`, both images against their update slot, no hook in the released image; artifact `dial` |
 | `rpbb.yml` | called by `ci.yml` | the rpbb converter firmware on pico-sdk 2.3.0 for the RP2354B, with every function of its GPIO map checked against the SDK's `io_bank0.h` at compile time; artifact `rpbb` |
@@ -2480,7 +2480,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 900 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 902 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2571,6 +2571,7 @@ The host suite is 900 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_kst_panel_type`, `test_kst_panel_expert`, `test_hitec_wire`, `test_hitec_pio`,
 `test_hitec_pio_answer`, `test_hitec_line`, `test_hitec_pre`,
 `test_hitec_reg`, `test_hitec_reg_plan`, `test_hitec_session`, `test_hitec_session_write`,
+`test_hitec_entry`, `test_hitec_port_entry`,
 `test_hitec_session_move`, `test_hitec_live`, `test_hitec_move`, `test_hitec_find`,
 `test_hitec_port`,
 `test_hitec_port_stop`,
@@ -2851,6 +2852,15 @@ step; the D series plan's order and waits and the classic cell and balance pairs
 failed write marks not known, so a read comes before the next write; an abort, a cut and a
 lost step at each kind of step, and the wait an aborted, cut or lost step leaves; the 1000ms
 after a D series leave; the gaps across the wrap of a microsecond and a millisecond clock.
+
+`test_hitec_entry` and `test_hitec_port_entry` run the classic entry in one transaction (link
+protocol 4.47): the entry decoder with the second `+` at 125ms and 1000ms after the first and
+1ns or 1us outside, a byte too few and too many, each bad byte; the session's one POWER for
+both `+`, its one try and its refusals; the IOmcu page taking decoder 4 on a classic LISTEN
+or POWER only, a POWER running the entry with VALUE the spacing in ms, the window at its
+limit and 1us under it, and a stop cutting the LISTEN. `test_rio_prog_hitec` and
+`test_hitec_panel_node` hold the node's classic refusal below 4.47 and a classic CONNECT on a
+node port of 4.47.
 
 `test_hitec_session_move` runs the session's move on the same model: the D series write of
 0x1E, its 20ms gap and the read of 0x0C, a move without the read, the classic `66` and `65`;
@@ -3316,7 +3326,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/esc_wire_panel.c` | 569 | 540 | 94.9% |
 | `shared/ui/hitec_panel.c` | 228 | 228 | 100.0% |
 | `shared/ui/hitec_panel_text.c` | 512 | 509 | 99.4% |
-| `shared/ui/hitec_panel_edit.c` | 431 | 425 | 98.6% |
+| `shared/ui/hitec_panel_edit.c` | 432 | 426 | 98.6% |
 | `shared/ui/hitec_panel_page.c` | 171 | 169 | 98.8% |
 | `shared/ui/hitec_panel_touch.c` | 163 | 160 | 98.2% |
 | `shared/ui/hitec_panel_draw.c` | 240 | 239 | 99.6% |
@@ -3446,7 +3456,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/srv_tun.c` | 168 | 164 | 97.6% |
 | `shared/ui/rio.c` | 234 | 229 | 97.9% |
 | `shared/ui/rio_bind.c` | 51 | 48 | 94.1% |
-| `shared/ui/rio_prog.c` | 297 | 292 | 98.3% |
+| `shared/ui/rio_prog.c` | 303 | 298 | 98.3% |
 | `shared/ui/prog_node.c` | 106 | 106 | 100.0% |
 | `shared/ui/rio_esc.c` | 321 | 319 | 99.4% |
 | `shared/ui/esc_wire_node.c` | 119 | 119 | 100.0% |
@@ -3579,11 +3589,11 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `protocols/kst/kst_session.c` | 587 | 586 | 99.8% |
 | `protocols/kst/kst_pio.c` | 83 | 83 | 100.0% |
 | `protocols/kst/kst_file.c` | 593 | 593 | 100.0% |
-| `protocols/hitec/hitec_wire.c` | 247 | 247 | 100.0% |
+| `protocols/hitec/hitec_wire.c` | 269 | 269 | 100.0% |
 | `protocols/hitec/hitec_pio.c` | 159 | 159 | 100.0% |
 | `protocols/hitec/hitec_pre.c` | 215 | 207 | 96.3% |
 | `protocols/hitec/hitec_reg.c` | 497 | 497 | 100.0% |
-| `protocols/hitec/hitec_session.c` | 507 | 507 | 100.0% |
+| `protocols/hitec/hitec_session.c` | 520 | 520 | 100.0% |
 | `protocols/hitec/hitec_live.c` | 210 | 210 | 100.0% |
 | `protocols/escwire/ew_wire.c` | 28 | 28 | 100.0% |
 | `protocols/escwire/ew_pio.c` | 77 | 77 | 100.0% |
@@ -3641,13 +3651,13 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `protocols/mcp4728/mcp4728.c` | 53 | 53 | 100.0% |
 | `shared/logfile/servo_store.c` | 267 | 265 | 99.2% |
 | `shared/outputs/kst_port.c` | 665 | 664 | 99.8% |
-| `shared/outputs/hitec_port.c` | 552 | 549 | 99.5% |
+| `shared/outputs/hitec_port.c` | 558 | 555 | 99.5% |
 | `shared/outputs/esc_port.c` | 590 | 590 | 100.0% |
 | `shared/outputs/console_tunnel.c` | 78 | 78 | 100.0% |
 | `shared/outputs/esc_console.c` | 92 | 92 | 100.0% |
 | `shared/outputs/yge_port.c` | 489 | 484 | 99.0% |
 | `shared/outputs/yge_console.c` | 90 | 90 | 100.0% |
-| `shared/outputs/page_console.c` | 585 | 561 | 95.9% |
+| `shared/outputs/page_console.c` | 587 | 562 | 95.7% |
 | `shared/outputs/prog_port.c` | 460 | 460 | 100.0% |
 | `shared/bench/kst_link.c` | 450 | 448 | 99.6% |
 | `shared/bench/esc_link.c` | 560 | 540 | 96.4% |
@@ -3668,8 +3678,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/esc_wire_draw.c` | 450 | 439 | 97.6% |
 | `shared/ui/esc_wire_text.c` | 250 | 245 | 98.0% |
 | `shared/ui/esc_wire_help.c` | 21 | 21 | 100.0% |
-| `shared/bench/hitec_link.c` | 529 | 529 | 100.0% |
-| `shared/bench/hitec_prog.c` | 677 | 677 | 100.0% |
+| `shared/bench/hitec_link.c` | 531 | 531 | 100.0% |
+| `shared/bench/hitec_prog.c` | 681 | 681 | 100.0% |
 | `shared/bench/hitec_prog_write.c` | 568 | 567 | 99.8% |
 | `shared/bench/hitec_prog_file.c` | 455 | 452 | 99.3% |
 | `shared/bench/hitec_prog_run.c` | 111 | 104 | 93.7% |
@@ -3857,7 +3867,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **143468** | **139944** | **97.5%** |
+| **total** | **143445** | **139920** | **97.5%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->
@@ -4112,7 +4122,7 @@ stop, a pulled cable, the input lowered under a live set point in 0.5V steps.
 `stack_check.py --iomcu` measures 1560 bytes for the deepest chain and 528 for one interrupt
 on the 4096-byte stack, 1752 bytes above the 256-byte margin. The figures are those of the
 image CI builds with arm-none-eabi-gcc 14.2.1, and `stack_check.py --iomcu --check-doc`
-holds them. The depth is a lower bound: 316 calls through a register are not followed. The
+holds them. The depth is a lower bound: 317 calls through a register are not followed. The
 stack has no guard (`PICO_USE_STACK_GUARDS` is off). Not measured on hardware. An image
 built with another option set is measured only when CI builds it.
 

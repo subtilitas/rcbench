@@ -86,11 +86,6 @@
 #define NC_IMU_AXIS_Y 2 /**< node Y: chip Y */
 #define NC_IMU_AXIS_Z 3 /**< node Z: chip Z */
 /** @} */
-/** @brief 0: CALIBRATE names node +Y's edge the right one.  The screen
- *         reads with USB-C at the bottom: seen from the screen, node +Y is
- *         the right edge.  The step that takes node +Y down reads LEFT
- *         EDGE UP (node_aface.c, node_ang.c). */
-#define NC_CAL_EDGE_SWAP 0
 /** @brief The sign of both hinge angles (node_ang.c, after
  *         hinge_frame()): +1, the maths' own.  Screen up, AXIS X reads
  *         positive when the node's +Y edge goes down, AXIS Y when the

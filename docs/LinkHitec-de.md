@@ -19,6 +19,8 @@ von OPEN bis CLOSE
 Ab 4.31 markiert ein Schreiber die Schritte eines Schreibens, denen weitere
 folgen, und SUPPLY hält das OFF des Panels zurück, bis das Schreiben endet
 ([Ein OFF während eines Schreibens](#ein-off-während-eines-schreibens)).
+Ab 4.47 nimmt Dekoder 4 beide `+` des classic-Einstiegs in einer
+Transaktion ([Der classic-Einstieg in einer Transaktion](#der-classic-einstieg-in-einer-transaktion)).
 Die Page führt rohe Transaktionen des Hitec-Servoprotokolls aus
 [`protocols/hitec`](../protocols/hitec/README.md) auf einem
 [PROG](Link-de.md#die-programmierports)-Port aus: classic (HS-5xxx,
@@ -261,6 +263,7 @@ Ein SEND, ein LISTEN oder ein POWER nennt einen Dekoder für den Mitschnitt:
 | 1 | das classic-Kommandobyte | die Antwort, die dieses Kommando hat (`hitec_c_decode()`); nur classic |
 | 2 | das gelesene Register der D-Serie | die Antwort dieses Registers (`hitec_d_decode()`); nur D-Serie |
 | 3 | das erwartete Byte | ein Byte und nichts danach (`hitec_listen_decode()`) |
+| 4 | das erwartete Byte | dieses Byte zweimal, das zweite 125 bis 1000ms nach dem ersten, und nichts danach (`hitec_entry_decode()`); nur classic LISTEN und POWER (4.47) |
 
 Die Ergebniscodes der Dekoder sind `hitec_rx_t`: 0 OK, 1 ARG, 2 ABORTED,
 3 OVERFLOW, 4 SILENT, 5 EARLY, 6 LATE, 7 NAK, 8 LENGTH, 9 FRAMING, 10 GAP,
@@ -299,6 +302,62 @@ sowie das gesamte LISTEN eines LISTEN- oder POWER-Vorgangs mit
 Antwort. Bei Letzteren muss gewartet werden, weil die Antwort erst
 nach Empfang des ersten Bytes gesendet wird.
 
+## Der classic-Einstieg in einer Transaktion
+
+Ab 4.47 fährt ein POWER den ganzen classic-Einstieg auf dem IOmcu. Das
+Panel stellt ihn auf einer classic-Leitung so bereit:
+
+| Register | Wert |
+| --- | --- |
+| `WINDOW` | 3.000.000us: 2.000.000us für das erste `+` und 1.000.000us für das zweite |
+| `RX` | 2, Bit 8 gesetzt: das erste Byte beantworten |
+| `ANSWER` | 0x2B, `+` |
+| `DECODE` | 4 mit Argument 0x2B |
+| `OFF_MS` | 500 |
+
+1. POWER schaltet die Versorgung für 500ms aus und wieder an.
+2. Das LISTEN ab dem Einschalten nimmt das erste `+` des Servos und
+   beantwortet es am Ende seines Stoppbits mit `+`.
+3. Der Empfänger wartet ab dem Ende des Antwort-Stoppbits wieder. Er
+   nimmt das zweite `+` des Servos, gemessen 250 bis 267ms nach dem
+   ersten.
+4. Dekoder 4 prüft den Mitschnitt.
+
+| Der Mitschnitt | `DEC` |
+| --- | --- |
+| kein Byte | 4 SILENT |
+| ein Byte, das nicht `+` ist | 11 ACK |
+| ein schlechtes Stoppbit | 9 FRAMING |
+| ein Byte: das zweite `+` kam nicht im Fenster | 8 LENGTH |
+| das zweite Startbit weniger als 125ms nach dem ersten | 5 EARLY |
+| das zweite Startbit mehr als 1000ms nach dem ersten | 6 LATE |
+| ein drittes Byte | 8 LENGTH |
+| beide `+` | 0 OK; `VALUE` der Abstand in ganzen ms |
+
+125ms ist die Hälfte des kürzesten gemessenen Abstands. 1000ms ist das
+Fenster, das ein eigenes LISTEN dem zweiten `+` gibt. Das Fenster zählt
+nur die Wartezeit auf ein Startbit. Die 3.000.000us decken also das
+Warten auf das erste `+` und das Warten vom Ende der Antwort bis zum
+zweiten.
+
+Das zweite `+` braucht kein Kommando des Panels. Sein Zeitpunkt hängt
+deshalb nicht von der Umlaufzeit des Links ab, und der Einstieg läuft auf
+einem Port eines Servomoduls durch den Page-Tunnel. Ein IOmcu unter 4.47
+weist Bit 2 von `DECODE` mit `RANGE` ab. Das Panel sendet Dekoder 4 nur
+an 4.47 oder neuer und fährt den Einstieg bei einem älteren IOmcu als
+POWER für das erste `+` und eigenes LISTEN für das zweite.
+
+Auf der Bench-Konsole:
+
+```text
+hitec open 0 c
+hitec power 0 mv=5000 ma=1000 off=500 window=3000000 rx=2 answer=0x2B dec=e:0x2B
+```
+
+Der Lauf des PIO-Programms bei einem LISTEN für 2 Bytes mit Antwort ist
+auf dem Host modelliert (`test_hitec_pio_answer`). Der Mitschnitt beider
+`+` an einem Servo ist nicht gemessen.
+
 ## STOP, Schalten auf SAFE, Heartbeat-Verlust und Link-Verlust
 
 Ein verlorener Heartbeat, ein stiller Link oder das Schalten der Bank
@@ -336,7 +395,7 @@ Ein Lesen gibt diese Register:
 | 1 | `SEQ` | die `SEQ` des letzten angenommenen Kommandos; 0 beim Start |
 | 2 | `OP` | Bits 12 bis 15 die letzte gestartete Operation, Bits 0 bis 11 die seit OPEN gestarteten Transaktionen, bei 4095 gehalten |
 | 3 | `RESULT` | niederwertiges Byte das Ergebnis dieser Operation: 0 keins, 1 läuft, 2 fertig, 3 `SUPPLY`, 4 `START`, 5 `NO_LINE`, 6 `CUT`. Höherwertiges Byte, warum das letzte angenommene Kommando nichts gestartet hat, 0 wenn es gestartet hat |
-| 4 | `CAP` | Bits 0 bis 4 die gehaltenen Bytes. Bit 8 der Empfang endete bei seiner Anzahl, Bit 9 die Antwort ging hinaus, Bit 10 Überlauf, Bit 11 abgebrochen. Bits 12 und 13 der Dekoder |
+| 4 | `CAP` | Bits 0 bis 4 die gehaltenen Bytes. Bit 8 der Empfang endete bei seiner Anzahl, Bit 9 die Antwort ging hinaus, Bit 10 Überlauf, Bit 11 abgebrochen. Bits 12 bis 14 der Dekoder |
 | 5 | `DEC` | niederwertiges Byte das Ergebnis des Dekoders, höherwertiges Byte die ID der Antwort der D-Serie |
 | 6 | `VALUE` | der dekodierte Wert |
 | 7 | `VIEW` | was Register 16 bis 31 zeigen |
@@ -373,7 +432,7 @@ Ein Schreiben sieht andere Register:
 | 14 | `RX` | niederwertiges Byte die zu empfangenden Bytes, 0 bis 16, 0 nur ohne Fenster; Bit 8 das erste Byte beantworten (LISTEN, POWER) |
 | 15 | `ANSWER` | niederwertiges Byte die Antwort; Bit 8 der Pegel eines LEVEL |
 | 16, 17 | `LEVEL` | LEVEL: wie lange, us |
-| 18 | `DECODE` | Bits 0 und 1 der Dekoder, Bits 8 bis 15 sein Argument; Bits 2 bis 7 0 |
+| 18 | `DECODE` | Bits 0 bis 2 der Dekoder (Bit 2 ab 4.47), Bits 8 bis 15 sein Argument; Bits 3 bis 7 0 |
 | 19 | `SUPPLY_MV` | POWER: 4800 bis 6000mV |
 | 20 | `SUPPLY_MA` | POWER: 50 bis 3000mA |
 | 21 | `OFF_MS` | POWER: 0 bis 10.000ms |
@@ -415,7 +474,7 @@ in dieser Reihenfolge:
 | 9 | `STOPPED` | seither ein Stopp; erst CLEAR |
 | 5 | `UNSAFE` | dem Heartbeat wird nicht vertraut, oder der Link ist still |
 | 8 | `STAGED` | Register 4 bis 21 haben nicht die Prüfsumme, die `CRC` nennt |
-| 11 | `RANGE` | die bereitgestellte Transaktion ist keine, die die Leitung fährt, der Dekoder passt nicht zur Familie, oder ein reserviertes Bit ist gesetzt; auf einer PRECHARGE-Leitung auch ein LISTEN oder POWER, das antwortet, oder ein Empfangsfenster über 30.000us |
+| 11 | `RANGE` | die bereitgestellte Transaktion ist keine, die die Leitung fährt, der Dekoder passt nicht zur Familie oder zur Operation, oder ein reserviertes Bit ist gesetzt; auf einer PRECHARGE-Leitung auch ein LISTEN oder POWER, das antwortet, oder ein Empfangsfenster über 30.000us |
 | 13 | `NO_SUPPLY` | POWER ohne einen PD mini, der antwortet |
 | 12 | `SUPPLY_RANGE` | POWER: ein Sollwert oder die Auszeit außerhalb des Bereichs |
 | 3 | `HELD` | OPEN: die KST-Page hält den Port |
@@ -463,7 +522,9 @@ möglich. Der Aufrufer führt die Austausche aus, höchstens 4 je Durchlauf.
 Eine Anfrage geht in dieser Reihenfolge hinaus:
 
 1. OPEN und ein Schritt: die Register 4 bis 22 in 5 Frames zu 4, 4, 4, 4
-   und 3 Registern. `VIEW` (22) ist immer 2.
+   und 3 Registern. `VIEW` (22) ist immer 2. Ein Schritt mit Dekoder 4
+   geht nur an einen IOmcu ab 4.47; bei einem älteren wird die Anfrage
+   abgewiesen, bevor ein Frame geht.
 2. Das Kommando, Register 0 bis 3: `SEQ` eins über dem der Page, die
    Prüfsumme der Register 4 bis 21 und der Schlüssel bei jedem SEND und bei
    einem LISTEN oder POWER, das antwortet. Bit 4 geht mit einem Schritt,

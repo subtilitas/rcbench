@@ -82,42 +82,39 @@ TEST_CASE(stored_settings_out_of_their_choices_read_as_the_defaults)
     CHECK_EQ(naf_arc_deg(NAF_ARC_N), NAF_ARC_DEFAULT);
 }
 
-/** @brief CALIBRATE's edges are named as the board's screen reads them,
- *  upright and turned; each step's pose stays. */
-TEST_CASE(calibrate_names_the_edges_as_the_screen_reads)
+/** @brief CALIBRATE's edges are named seen from the screen with USB-C at
+ *  the bottom on every board, upright and turned; each step's pose stays. */
+TEST_CASE(calibrate_names_the_edges_with_usb_c_down)
 {
-    /* Step 5 takes node +Y down (acc_cal face 3), step 6 +Y up (face 2). */
+    /* Step 5 takes node +Y down (acc_cal face 3), step 6 +Y up (face 2).
+     * USB-C at the bottom, node +Y is the right edge on the 1.85 and on
+     * the C6-1.47: +Y down lifts the left edge. */
     CHECK_EQ(naf_cal_face(4u), 3);
     CHECK_EQ(naf_cal_face(5u), 2);
-    /* The 1.85: USB-C at the bottom, node +Y the right edge. */
-    naf_cal_edges(false);
+    naf_cal_turn(NST_TURN_NONE);
+    CHECK_EQ(naf_cal_name(0u), DIAL_N_FACE_SCREEN_UP);
+    CHECK_EQ(naf_cal_name(1u), DIAL_N_FACE_SCREEN_DOWN);
+    CHECK_EQ(naf_cal_name(2u), DIAL_N_FACE_USB_UP);
+    CHECK_EQ(naf_cal_name(3u), DIAL_N_FACE_USB_DOWN);
     CHECK_EQ(naf_cal_name(4u), DIAL_N_FACE_LEFT_UP);
     CHECK_EQ(naf_cal_name(5u), DIAL_N_FACE_RIGHT_UP);
-    /* The C6-1.47: USB-C at the top, node +Y the left edge. */
-    naf_cal_edges(true);
-    CHECK_EQ(naf_cal_name(4u), DIAL_N_FACE_RIGHT_UP);
-    CHECK_EQ(naf_cal_name(5u), DIAL_N_FACE_LEFT_UP);
-    CHECK_EQ(naf_cal_name(0u), DIAL_N_FACE_SCREEN_UP);
-    CHECK_EQ(naf_cal_name(2u), DIAL_N_FACE_USB_UP);
     CHECK_EQ(naf_cal_name(NAF_CAL_STEPS), DIAL_N_RESULT);
-    /* Turned, the long edges are the top and the bottom one. */
+    /* Turned with USB-C at the left, +Y is the bottom edge: step 5 lifts
+     * the top one.  With USB-C at the right, the other way round. */
     naf_cal_turn(NST_TURN_LEFT);
     CHECK_EQ(naf_cal_name(4u), DIAL_N_FACE_TOP_UP);
     CHECK_EQ(naf_cal_name(5u), DIAL_N_FACE_BOTTOM_UP);
     CHECK_EQ(naf_cal_name(1u), DIAL_N_FACE_SCREEN_DOWN);
+    CHECK_EQ(naf_cal_name(3u), DIAL_N_FACE_USB_DOWN);
     naf_cal_turn(NST_TURN_RIGHT);
     CHECK_EQ(naf_cal_name(4u), DIAL_N_FACE_BOTTOM_UP);
     CHECK_EQ(naf_cal_name(5u), DIAL_N_FACE_TOP_UP);
-    naf_cal_edges(false);
-    CHECK_EQ(naf_cal_name(4u), DIAL_N_FACE_TOP_UP);
-    naf_cal_turn(NST_TURN_LEFT);
-    CHECK_EQ(naf_cal_name(4u), DIAL_N_FACE_BOTTOM_UP);
+    CHECK_EQ(naf_cal_name(2u), DIAL_N_FACE_USB_UP);
     /* A turn out of range reads as upright. */
-    naf_cal_edges(true);
     naf_cal_turn(NST_TURN_N);
-    CHECK_EQ(naf_cal_name(4u), DIAL_N_FACE_RIGHT_UP);
+    CHECK_EQ(naf_cal_name(4u), DIAL_N_FACE_LEFT_UP);
+    CHECK_EQ(naf_cal_name(5u), DIAL_N_FACE_RIGHT_UP);
     naf_cal_turn(NST_TURN_NONE);
-    naf_cal_edges(false);
     CHECK_EQ(naf_cal_name(4u), DIAL_N_FACE_LEFT_UP);
 }
 
@@ -143,7 +140,7 @@ int main(void)
     RUN(the_travel_is_length_times_sine_rounded_to_a_tenth);
     RUN(length_is_0_or_10_to_500mm_by_1mm_then_5mm);
     RUN(stored_settings_out_of_their_choices_read_as_the_defaults);
-    RUN(calibrate_names_the_edges_as_the_screen_reads);
+    RUN(calibrate_names_the_edges_with_usb_c_down);
     RUN(full_scale_and_scan_lines);
     return test_summary("node_aface");
 }

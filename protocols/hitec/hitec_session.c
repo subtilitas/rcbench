@@ -367,6 +367,7 @@ hitec_ses_t hitec_session_enter(hitec_session_t *s, bool power,
     }
     s->off_ms = off_ms;
     s->in_mode = 0;
+    s->joint = 0;
     s->power = power ? 1u : 0u;
     hitec_image_init(&s->image, s->series);
     if (s->series == HITEC_CLASSIC) {
@@ -380,6 +381,20 @@ hitec_ses_t hitec_session_enter(hitec_session_t *s, bool power,
         }
     }
     return HITEC_SES_BUSY;
+}
+
+hitec_ses_t hitec_session_enter_joint(hitec_session_t *s, uint16_t off_ms)
+{
+    hitec_ses_t r;
+
+    if (s == NULL || s->series != HITEC_CLASSIC) {
+        return HITEC_SES_ERR_ARG;
+    }
+    r = hitec_session_enter(s, true, off_ms);
+    if (r == HITEC_SES_BUSY) {
+        s->joint = 1;
+    }
+    return r;
 }
 
 hitec_ses_t hitec_session_read_all(hitec_session_t *s)
@@ -618,8 +633,18 @@ static void build(hitec_session_t *s)
     st->kind = HITEC_SES_STEP_XFER;
     switch (s->phase) {
     case PH_C_POWER:
-        power_step(s, st, HITEC_SES_C_ENTRY_WINDOW_US, true);
-        st->decoder = HITEC_DEC_LISTEN;
+        if (s->joint != 0u) {
+            /* Both `+` in the POWER's LISTEN, the first answered. */
+            st->kind = HITEC_SES_STEP_POWER;
+            st->off_ms = s->off_ms;
+            (void)hitec_listen_xfer(HITEC_CLASSIC, HITEC_SES_C_JOINT_WINDOW_US,
+                                    HITEC_C_ENTRY_LEN, true, HITEC_C_ACK,
+                                    &st->xfer);
+            st->decoder = HITEC_DEC_ENTRY;
+        } else {
+            power_step(s, st, HITEC_SES_C_ENTRY_WINDOW_US, true);
+            st->decoder = HITEC_DEC_LISTEN;
+        }
         st->dec_arg = HITEC_C_ACK;
         break;
     case PH_C_NEXT:
@@ -953,7 +978,7 @@ static hitec_ses_t decoded(hitec_session_t *s, uint32_t now, uint8_t rx,
             return finish(s, HITEC_SES_ERR_ABORTED);
         }
         s->tries = 0;
-        if (s->phase == PH_C_POWER) {
+        if (s->phase == PH_C_POWER && s->joint == 0u) {
             /* The servo's next `+` comes 250ms on: listen at once. */
             s->phase = PH_C_NEXT;
             gap_from(s, now, 0u);

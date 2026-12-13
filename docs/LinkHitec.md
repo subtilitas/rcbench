@@ -16,7 +16,9 @@ From 4.29, a held port reserves the SUPPLY page from OPEN to CLOSE
 ([The supply while a port is held](#the-supply-while-a-port-is-held)). From
 4.31 a writer marks the steps of a write that more steps follow, and SUPPLY
 holds the panel's OFF back until the write ends
-([An OFF during a write](#an-off-during-a-write)).
+([An OFF during a write](#an-off-during-a-write)). From 4.47 decoder 4
+takes both `+` of the classic entry in one transaction
+([The classic entry in one transaction](#the-classic-entry-in-one-transaction)).
 The page executes raw transactions from the Hitec servo wire protocol in
 [`protocols/hitec`](../protocols/hitec/README.md) on one
 [PROG](Link.md#the-programming-ports) port: classic (HS-5xxx, HS-7xxx,
@@ -241,6 +243,7 @@ A SEND, a LISTEN or a POWER names a decoder for the capture:
 | 1 | the classic command byte | the reply that command has (`hitec_c_decode()`); classic only |
 | 2 | the D series register read | the answer of that register (`hitec_d_decode()`); D series only |
 | 3 | the byte wanted | one byte and nothing after it (`hitec_listen_decode()`) |
+| 4 | the byte wanted | that byte twice, the second 125 to 1000ms after the first, and nothing after it (`hitec_entry_decode()`); classic LISTEN and POWER only (4.47) |
 
 The decoders' result codes are `hitec_rx_t`: 0 OK, 1 ARG, 2 ABORTED,
 3 OVERFLOW, 4 SILENT, 5 EARLY, 6 LATE, 7 NAK, 8 LENGTH, 9 FRAMING, 10 GAP,
@@ -274,6 +277,60 @@ An OFF on the SUPPLY page waits up to 12ms for possible byte
 transmission. This covers a SEND's lead and bytes, and the entire LISTEN
 of a LISTEN or POWER operation that sends an answer. The latter must
 wait because the answer is sent when the first byte arrives.
+
+## The classic entry in one transaction
+
+From 4.47 one POWER runs the whole classic entry on the IOmcu. The
+panel stages it on a classic line as:
+
+| Register | Value |
+| --- | --- |
+| `WINDOW` | 3,000,000us: 2,000,000us for the first `+` and 1,000,000us for the second |
+| `RX` | 2, bit 8 set: answer the first byte |
+| `ANSWER` | 0x2B, `+` |
+| `DECODE` | 4 with argument 0x2B |
+| `OFF_MS` | 500 |
+
+1. POWER switches the supply off for 500ms and on again.
+2. The LISTEN from the ON takes the servo's first `+` and answers it
+   with `+` at the end of its stop bit.
+3. The receiver waits again from the end of the answer's stop bit. It
+   takes the servo's second `+`, measured 250 to 267ms after the first.
+4. Decoder 4 checks the capture.
+
+| The capture | `DEC` |
+| --- | --- |
+| no byte | 4 SILENT |
+| a byte that is not `+` | 11 ACK |
+| a bad stop bit | 9 FRAMING |
+| one byte: the second `+` did not come within the window | 8 LENGTH |
+| the second start bit less than 125ms after the first | 5 EARLY |
+| the second start bit more than 1000ms after the first | 6 LATE |
+| a third byte | 8 LENGTH |
+| both `+` | 0 OK; `VALUE` the spacing in whole ms |
+
+125ms is half the shortest spacing measured. 1000ms is the window a
+separate LISTEN gives the second `+`. The window counts only the time
+spent waiting for a start bit, so the 3,000,000us cover the wait for the
+first `+` and the wait from the end of the answer to the second.
+
+The second `+` needs no command from the panel. Its timing therefore
+does not depend on the link's round trip, and the entry runs on a servo
+node's port through the page tunnel. An IOmcu below 4.47 refuses
+`DECODE` bit 2 with `RANGE`. The panel sends decoder 4 to 4.47 or later
+only, and to an older IOmcu runs the entry as a POWER for the first `+`
+and a LISTEN of its own for the second.
+
+On the bench console:
+
+```text
+hitec open 0 c
+hitec power 0 mv=5000 ma=1000 off=500 window=3000000 rx=2 answer=0x2B dec=e:0x2B
+```
+
+The PIO program's run of a 2-byte LISTEN that answers is modelled on the
+host (`test_hitec_pio_answer`). The capture of both `+` on a servo is not
+measured.
 
 ## STOP, a switch to SAFE, heartbeat loss and link loss
 
@@ -310,7 +367,7 @@ A read gives these registers:
 | 1 | `SEQ` | the `SEQ` of the last command taken; 0 at start |
 | 2 | `OP` | bits 12 to 15 the last operation started, bits 0 to 11 the transactions started since OPEN, held at 4095 |
 | 3 | `RESULT` | low byte the result of that operation: 0 none, 1 running, 2 done, 3 `SUPPLY`, 4 `START`, 5 `NO_LINE`, 6 `CUT`. High byte why the last command taken started nothing, 0 when it started |
-| 4 | `CAP` | bits 0 to 4 the bytes held. Bit 8 the receive ended at its count, bit 9 the answer went out, bit 10 overflow, bit 11 aborted. Bits 12 and 13 the decoder |
+| 4 | `CAP` | bits 0 to 4 the bytes held. Bit 8 the receive ended at its count, bit 9 the answer went out, bit 10 overflow, bit 11 aborted. Bits 12 to 14 the decoder |
 | 5 | `DEC` | low byte the decoder's result, high byte the D series answer's ID |
 | 6 | `VALUE` | the decoded value |
 | 7 | `VIEW` | what registers 16 to 31 show |
@@ -347,7 +404,7 @@ A write sees other registers:
 | 14 | `RX` | low byte the bytes to receive, 0 to 16, 0 only with no window; bit 8 answer the first byte (LISTEN, POWER) |
 | 15 | `ANSWER` | low byte the answer; bit 8 the level of a LEVEL |
 | 16, 17 | `LEVEL` | LEVEL: how long, us |
-| 18 | `DECODE` | bits 0 and 1 the decoder, bits 8 to 15 its argument; bits 2 to 7 0 |
+| 18 | `DECODE` | bits 0 to 2 the decoder (bit 2 from 4.47), bits 8 to 15 its argument; bits 3 to 7 0 |
 | 19 | `SUPPLY_MV` | POWER: 4800 to 6000mV |
 | 20 | `SUPPLY_MA` | POWER: 50 to 3000mA |
 | 21 | `OFF_MS` | POWER: 0 to 10,000ms |
@@ -387,7 +444,7 @@ Transaction checks then follow this order:
 | 9 | `STOPPED` | a stop since; CLEAR first |
 | 5 | `UNSAFE` | heartbeat not trusted or link silent |
 | 8 | `STAGED` | registers 4 to 21 do not have the check `CRC` names |
-| 11 | `RANGE` | the staged transaction is not one the line runs, the decoder does not fit the family, or a reserved bit is set; on a PRECHARGE line also a LISTEN or POWER that answers, or a receive window above 30,000us |
+| 11 | `RANGE` | the staged transaction is not one the line runs, the decoder does not fit the family or the operation, or a reserved bit is set; on a PRECHARGE line also a LISTEN or POWER that answers, or a receive window above 30,000us |
 | 13 | `NO_SUPPLY` | POWER without a PD mini that answers |
 | 12 | `SUPPLY_RANGE` | POWER: a set point or the off time out of range |
 | 3 | `HELD` | OPEN: the KST page holds the port |
@@ -432,7 +489,9 @@ makes each exchange; one pass makes 4 at most.
 A request goes out in this order:
 
 1. OPEN and a step: registers 4 to 22 in 5 frames of 4, 4, 4, 4 and 3
-   registers. `VIEW` (22) is always 2.
+   registers. `VIEW` (22) is always 2. A step with decoder 4 goes to an
+   IOmcu of 4.47 or later only; to an older one the request is refused
+   before a frame goes.
 2. The command, registers 0 to 3: `SEQ` one above the page's, the check of
    registers 4 to 21, and the key with every SEND and with a LISTEN or POWER
    that answers. Bit 4 goes with a step the session marks `more`, to an

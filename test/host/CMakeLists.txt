@@ -280,6 +280,10 @@ rcbench_suite(rio_prog_hitec)
 rcbench_suite(prog_node)
 rcbench_suite(kst_panel_node)
 rcbench_suite(hitec_panel_node)
+# The classic Hitec entry in one transaction (4.47): the decoder, the
+# session's step and the IOmcu page.
+rcbench_suite(hitec_entry)
+rcbench_suite(hitec_port_entry)
 # The ESC programmers on the node's ports: ESC wire and YGE through the
 # tunnel (rio_esc_rig.h), and their screens' node ports.
 rcbench_suite(rio_esc)

@@ -79,7 +79,7 @@ end lifts the node out. Both print underside down in PETG
 | Plate | Node | Size (mm) | Files |
 |---|---|---|---|
 | `lcd185_cal_plate` | the 1.85 in `lcd185_case` with its clip | 172.8 x 180.2 x 20.0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
-| `c6lcd147_cal_plate` | the C6-1.47 in `c6lcd147_case` with its clip; RIGHT EDGE UP before LEFT EDGE UP, as its screen reads | 153.6 x 145.3 x 20.0 | [STEP](../hardware/mechanical/models/casing/c6lcd147_cal_plate.step), [STL](../hardware/mechanical/models/casing/c6lcd147_cal_plate.stl) |
+| `c6lcd147_cal_plate` | the C6-1.47 in `c6lcd147_case` with its clip | 153.6 x 145.3 x 20.0 | [STEP](../hardware/mechanical/models/casing/c6lcd147_cal_plate.step), [STL](../hardware/mechanical/models/casing/c6lcd147_cal_plate.stl) |
 
 | | |
 |---|---|

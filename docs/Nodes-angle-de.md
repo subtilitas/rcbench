@@ -84,7 +84,7 @@ Modul heraus. Beide werden mit der Unterseite nach unten in PETG
 | Platte | Modul | Größe (mm) | Dateien |
 |---|---|---|---|
 | `lcd185_cal_plate` | das 1.85 in `lcd185_case` mit seiner Klammer | 172,8 x 180,2 x 20,0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
-| `c6lcd147_cal_plate` | das C6-1.47 in `c6lcd147_case` mit seiner Klammer; RECHTE KANTE OBEN vor LINKE KANTE OBEN, wie sein Bildschirm liest | 153,6 x 145,3 x 20,0 | [STEP](../hardware/mechanical/models/casing/c6lcd147_cal_plate.step), [STL](../hardware/mechanical/models/casing/c6lcd147_cal_plate.stl) |
+| `c6lcd147_cal_plate` | das C6-1.47 in `c6lcd147_case` mit seiner Klammer | 153,6 x 145,3 x 20,0 | [STEP](../hardware/mechanical/models/casing/c6lcd147_cal_plate.step), [STL](../hardware/mechanical/models/casing/c6lcd147_cal_plate.stl) |
 
 | | |
 |---|---|
