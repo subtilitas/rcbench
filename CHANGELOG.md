@@ -14,8 +14,8 @@ history is in git.
   rule guards the port (1.00A for 400ms), and the panel stops 2 windows
   after it, both counted in the node's 50ms sense windows; the panel
   counts each window it received once and never one the stream did not
-  carry, and a node run asks the stream at 20 packets a second. One 2s hold on the node's RUN card (`ARM FOR ONE RUN`)
-  arms the whole run: the first switch to ARMED waits up to 12000ms for
+  carry, and a node run asks the stream at 20 packets a second. One 2s
+  hold on the node's RUN card (`ARM FOR ONE RUN`) arms the whole run: the first switch to ARMED waits up to 12000ms for
   it, and the ARMs after each programmer session take no card (SRV_RUN,
   0x24, node firmware). The grant ends with the run, a STOP, every error,
   the link and 30000ms of SAFE. The programmer's sessions go through the
@@ -46,6 +46,15 @@ history is in git.
 - SERVO's TEST on a servo node port: its HOLD 2s: ARM + START starts
   SERVO NODE > TEST on that port alone with SERVO > TEST's steps and
   limits and opens it on its TEST tab.
+- Classic Hitec servos (HS-5xxx, HS-7xxx) program on servo node ports.
+  Link protocol 4.47 adds decoder 4 to the HITEC page: one POWER whose
+  LISTEN takes both `+` of the classic entry, answers the first and checks
+  that the second comes 125 to 1000ms after it, on the IOmcu. The panel
+  runs the classic entry that way on every IOmcu of 4.47 or later, the
+  panel's own ports included, so the second `+` waits for no panel step.
+  A node whose IOmcu is older keeps the refusal
+  `NODE S3: CLASSIC HITEC ON THE PANEL'S OWN PORTS ONLY, D SERIES HERE`.
+  The bench console takes the decoder as `dec=e:0x2B`.
 - The servo node's ACCEPT is also asked by SERVO's LIVE, SWEEP, RUDDER,
   TEST, LIMIT RUN and RUDDER AUTO with a node target and by SERVO NODE's
   TEST and BUS tabs, whose checks read the node's pages: on a fresh link

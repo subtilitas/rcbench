@@ -148,7 +148,14 @@ vor 2s zeigt `Halte 2s, um zu verbinden und die Versorgung des Ports einzuschalt
      dass sie aus ist, vergehen 500ms ([VERLASSEN](#verlassen) nennt die
      gesamte Auszeit). Dann wird sie eingeschaltet, und LISTEN wartet auf
      das `+` des Servos. Sein zweites `+` folgt 250ms bis 267ms später;
-     anschließend liest 0x67 die Version aus.
+     anschließend liest 0x67 die Version aus. Ein IOmcu ab Link-Protokoll
+     4.47 nimmt beide `+` im LISTEN des POWER und prüft ihren Abstand
+     selbst; das zweite `+` wartet so auf keinen Schritt des Panels
+     ([Der classic-Einstieg in einer Transaktion](LinkHitec-de.md#der-classic-einstieg-in-einer-transaktion)).
+     Das läuft an den eigenen Ports des Panels und an den Ports eines
+     Servomoduls. Ein älterer IOmcu bekommt für das zweite `+` ein eigenes
+     LISTEN, und ein Servomodul mit einem solchen weist die klassische
+     Serie ab ([Servo, Programmierer an einem Modulport](Servo-de.md#programmierer-an-einem-modulport)).
 3. ALLES AUSLESEN: die Werte der Serie, jede Adresse mit 3 Versuchen.
 4. Das Modell wird erkannt: D-Serie an Register 0x00 (34485 ist der
    D485HW), klassisch an den Namenszellen. Die Meldung nennt es:

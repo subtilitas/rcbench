@@ -633,10 +633,11 @@ TEST_CASE(a_d_series_line_with_no_servo_says_so)
 
 TEST_CASE(a_classic_servo_that_does_not_answer_or_answers_wrong_says_so)
 {
-    /* No `+` within the window. */
+    /* No `+` within the window: 3s of waiting for both `+` in one
+     * listen. */
     rig();
     servo_hs5645();
-    g_drv.boot_ns = 2500000000u;
+    g_drv.boot_ns = 3500000000u;
     CHECK(hitec_prog_series_set(model(), HITEC_CLASSIC));
     connected();
     CHECK_EQ(msg(), HITEC_PROG_MSG_NO_C);
@@ -648,6 +649,34 @@ TEST_CASE(a_classic_servo_that_does_not_answer_or_answers_wrong_says_so)
     connected();
     CHECK_EQ(msg(), HITEC_PROG_MSG_ENTRY_BAD);
     CHECK(!hitec_prog_in_mode(model()));
+}
+
+/* The classic entry by the IOmcu's minor: from 4.47 one POWER whose
+ * LISTEN takes both `+`; below it the POWER's LISTEN for the first `+` and
+ * a LISTEN of its own for the next one.  Both enter. */
+TEST_CASE(a_classic_entry_runs_in_one_step_from_4_47_and_two_below)
+{
+    for (unsigned below = 0; below < 2u; ++below) {
+        rig();
+        if (below != 0u) {
+            hitec_link_came_up(&g_l, LINK_MINOR_HITEC_ENTRY - 1u);
+            until(HITEC_PROG_PWM);
+        }
+        servo_hs5645();
+        CHECK(hitec_prog_series_set(model(), HITEC_CLASSIC));
+        prun(20u);
+        CHECK_EQ(hitec_prog_joint_entry(model()), below == 0u);
+        CHECK_EQ(hitec_prog_connect(model()), HITEC_PROG_MSG_NONE);
+        for (unsigned n = 0; n < 5000u && g_drv.starts == 0u; ++n) {
+            pms();
+        }
+        CHECK_EQ(g_drv.x.max_rx, below == 0u ? 2u : 1u);
+        CHECK_EQ(g_port.dec, below == 0u ? LINK_HITEC_DEC_ENTRY
+                                         : LINK_HITEC_DEC_LISTEN);
+        settled();
+        CHECK(hitec_prog_in_mode(model()));
+        CHECK_EQ(model()->servo.version, 0x16u);
+    }
 }
 
 TEST_CASE(a_read_that_fails_on_every_try_names_the_address)
@@ -739,6 +768,7 @@ int main(void)
     RUN(an_abort_with_nothing_out_does_nothing);
     RUN(a_d_series_line_with_no_servo_says_so);
     RUN(a_classic_servo_that_does_not_answer_or_answers_wrong_says_so);
+    RUN(a_classic_entry_runs_in_one_step_from_4_47_and_two_below);
     RUN(a_read_that_fails_on_every_try_names_the_address);
     RUN(a_clear_refused_unsafe_and_a_clear_that_enters_again);
     RUN(a_port_closed_or_taken_under_the_model_ends_its_session);

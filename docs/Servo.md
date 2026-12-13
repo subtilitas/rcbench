@@ -3073,8 +3073,8 @@ a time:
    3500ms from the port's turn (and again from HITEC D's), and only one
    still standing then reads `CONNECT REFUSED`.
 3. KST CONNECT with its read. No servo answering: HITEC D CONNECT with its
-   read. Classic Hitec servos are not tried: they program on the panel's
-   own ports only. The row reads `KST V8 READ`, `HITEC D485HW READ` or
+   read. Classic Hitec servos are not tried; SERVO > PROGRAM programs them
+   on a node port of an IOmcu at link protocol 4.47 or later. The row reads `KST V8 READ`, `HITEC D485HW READ` or
    `NO SERVO ANSWERED KST OR HITEC D`.
 4. LEAVE, then the port's OFF. The next port starts once this one reads
    off, within 1000ms.
@@ -3215,16 +3215,18 @@ name and the reason on the band and in red on the PORT row, while:
 | the node not SAFE (ARMED, arming, its ARM card open) | `NODE S3: THE SERVO NODE IS NOT SAFE` |
 | the other programmer holds a node port | `NODE S3: THE OTHER PROGRAMMER HOLDS A NODE PORT` |
 | a BEC feeds the port | `NODE S3: A BEC FEEDS THIS PORT` |
-| HITEC with the classic series (HS-5xxx, HS-7xxx) | `NODE S3: CLASSIC HITEC ON THE PANEL'S OWN PORTS ONLY, D SERIES HERE` |
+| HITEC with the classic series (HS-5xxx, HS-7xxx), the node's IOmcu below link protocol 4.47 | `NODE S3: CLASSIC HITEC ON THE PANEL'S OWN PORTS ONLY, D SERIES HERE` |
 
-Current limitation: classic Hitec servos program on the panel's own
-ports only. Their entry listens for the servo's second `+`, which comes 250
-to 267ms after the first, with a listen the panel starts once it has
-read the first one back. Through the page tunnel that read and the
-listen's start take several tunnel exchanges, and the listen can start
-after the second `+`; the tunnel's time per exchange on the bench is not
-measured. The D series has no such window and runs on node
-ports.
+A classic Hitec servo's entry waits for the servo's second `+`, which
+comes 250 to 267ms after the first. From link protocol 4.47 the node's
+IOmcu takes both `+` in one transaction and checks their spacing itself
+([The classic entry in one transaction](LinkHitec.md#the-classic-entry-in-one-transaction)),
+so the entry needs no step of the panel between them and runs through
+the page tunnel. Current limitation: a node whose IOmcu is older refuses
+the classic series with the line above. Its entry would need a LISTEN the
+panel starts once it has read the first `+` back, and through the tunnel
+that listen can start after the second `+`. The D series has no such
+window and runs on node ports of any IOmcu with the HITEC page.
 
 The session's voltage is capped at 8.4V, the node rail's highest set
 point, with no current limit of the panel. The SUPPLY screen's limits,

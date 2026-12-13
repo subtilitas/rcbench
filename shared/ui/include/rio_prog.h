@@ -205,6 +205,15 @@ uint8_t rio_prog_why(const rio_prog_t *p, const rio_t *r,
 bool rio_prog_held(const rio_prog_t *p);
 
 /**
+ * @brief Whether the node's HITEC page runs a classic entry: its IOmcu
+ *        reported LINK_MINOR_HITEC_ENTRY (4.47) or later on this link, so
+ *        the page takes both `+` in one step.  Below it a classic OPEN is
+ *        refused (prog_node_classic_why()).
+ * @param p The module.  @return true then; false for NULL or a link down.
+ */
+bool rio_prog_classic_ok(const rio_prog_t *p);
+
+/**
  * @brief Carry out one command of the KST model on the node's page.  A
  *        START that takes a port (ENTER, REBOOT) is answered BUSY unless
  *        rio_prog_why() reads OK, and one on another port than the

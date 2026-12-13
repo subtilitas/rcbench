@@ -193,7 +193,14 @@ bytes and 1 released bit time.
 | `hitec d <port> read <id> <addr>` | a D series read: 88us of lead asked, driven low for 117.2us, 5 bytes, a window of 25,000us for 8 bytes, and the D series decoder |
 | `hitec d <port> write <id> <addr> <value>` | a D series write: 88us of lead asked, driven low for 89.0us, 7 bytes, nothing received |
 
-`<dec>` is `none`, `c:<cmd>`, `d:<addr>` or `l:<byte>`.
+`<dec>` is `none`, `c:<cmd>`, `d:<addr>`, `l:<byte>` or `e:<byte>`. `e:`
+is decoder 4 of protocol 4.47, the classic entry's two `+` in one
+capture; `dec=ENTRY` in the capture line names it
+([The classic entry in one transaction](LinkHitec.md#the-classic-entry-in-one-transaction)):
+
+```text
+hitec power 0 mv=5000 ma=1000 off=500 window=3000000 rx=2 answer=0x2B dec=e:0x2B
+```
 
 `more` as the last word of `send`, `listen`, `level`, `power`, `c` or `d`
 sets bit 4 of the command (`MORE`, protocol 4.31): more steps of this write

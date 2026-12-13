@@ -140,7 +140,14 @@ LEAVE on the same button take a tap; ABORT acts on the press.
    - Classic: POWER with the supply off, 500ms from the read that shows it
      off ([LEAVE](#leave) has the whole off time), then on, and a LISTEN
      for the servo's `+`; the servo's second `+` follows 250ms to 267ms
-     later; 0x67 then reads the version.
+     later; 0x67 then reads the version. An IOmcu of link protocol 4.47 or
+     later takes both `+` in the POWER's LISTEN and checks their spacing
+     itself, so the second `+` waits for no step of the panel
+     ([The classic entry in one transaction](LinkHitec.md#the-classic-entry-in-one-transaction)).
+     This runs on the panel's own ports and on a servo node's ports. An
+     older IOmcu gets a LISTEN of its own for the second `+`, and a servo
+     node with one refuses the classic series
+     ([Servo, Programmers on a node port](Servo.md#programmers-on-a-node-port)).
 3. READ ALL: the series' set, each address with 3 tries.
 4. The model is identified: D series by register 0x00 (34485 is the
    D485HW), classic by the name cells. The message names it:

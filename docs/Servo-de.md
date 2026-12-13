@@ -3270,7 +3270,8 @@ ist zur Zeit ein:
    `VERBINDEN ABGELEHNT`.
 3. VERBINDEN von KST mit seinem Lesen. Antwortet kein Servo: VERBINDEN von
    HITEC D mit seinem Lesen. Klassische Hitec-Servos werden nicht
-   versucht: sie programmieren nur an den Ports des Panels. Die Zeile liest
+   versucht; SERVO > PROGRAMM programmiert sie an einem Modulport eines
+   IOmcu ab Link-Protokoll 4.47. Die Zeile liest
    `KST V8 GELESEN`, `HITEC D485HW GELESEN` oder
    `KEIN SERVO ANTWORTETE AUF KST ODER HITEC D`.
 4. VERLASSEN, dann das AUS des Ports. Der nächste Port beginnt, sobald
@@ -3422,16 +3423,20 @@ im Band und rot in der Zeile PORT, solange:
 | das Modul nicht SAFE (ARMED, beim Schärfen, seine ARM-Karte offen) | `MODUL S3: DAS SERVOMODUL IST NICHT SAFE` |
 | der andere Programmierer hält einen Modulport | `MODUL S3: DER ANDERE PROGRAMMIERER HÄLT EINEN MODULPORT` |
 | ein BEC speist den Port | `MODUL S3: EIN BEC SPEIST DIESEN PORT` |
-| HITEC mit der klassischen Serie (HS-5xxx, HS-7xxx) | `MODUL S3: KLASSISCHE HITEC NUR AN DEN PORTS DES PANELS, D-SERIE HIER` |
+| HITEC mit der klassischen Serie (HS-5xxx, HS-7xxx), der IOmcu des Moduls unter Link-Protokoll 4.47 | `MODUL S3: KLASSISCHE HITEC NUR AN DEN PORTS DES PANELS, D-SERIE HIER` |
 
-Aktuelle Einschränkung: klassische Hitec-Servos werden nur an den eigenen
-Ports des Panels programmiert. Ihr Einstieg wartet auf das zweite `+` des
-Servos, das 250 bis 267ms nach dem ersten kommt, mit einem Lauschen, das
-das Panel startet, sobald es das erste zurückgelesen hat. Durch den
-Seitentunnel brauchen dieses Lesen und der Start des Lauschens mehrere
-Tunnelaustausche, und das Lauschen kann nach dem zweiten `+` starten; die
-Zeit je Austausch an der Bank ist nicht gemessen. Die D-Serie
-hat kein solches Fenster und läuft an Modulports.
+Der Einstieg eines klassischen Hitec-Servos wartet auf das zweite `+` des
+Servos, das 250 bis 267ms nach dem ersten kommt. Ab Link-Protokoll 4.47
+nimmt der IOmcu des Moduls beide `+` in einer Transaktion und prüft ihren
+Abstand selbst
+([Der classic-Einstieg in einer Transaktion](LinkHitec-de.md#der-classic-einstieg-in-einer-transaktion)),
+der Einstieg braucht also keinen Schritt des Panels dazwischen und läuft
+durch den Seitentunnel. Aktuelle Einschränkung: ein Modul mit älterem IOmcu
+weist die klassische Serie mit der Zeile oben ab. Sein Einstieg bräuchte
+ein Lauschen, das das Panel startet, sobald es das erste `+` zurückgelesen
+hat, und durch den Tunnel kann dieses Lauschen nach dem zweiten `+`
+starten. Die D-Serie hat kein solches Fenster und läuft an Modulports
+jedes IOmcu mit der HITEC-Page.
 
 Die Spannung der Sitzung ist auf 8.4V begrenzt, den höchsten Sollwert der
 Modulschiene, ohne Stromgrenze des Panels. Die Grenzen des

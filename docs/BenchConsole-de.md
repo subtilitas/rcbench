@@ -204,7 +204,15 @@ Bitzeiten Bytes und 1 losgelassene Bitzeit.
 | `hitec d <port> read <id> <addr>` | ein Lesen der D-Serie: 88us Vorlauf verlangt, 117,2us low getrieben, 5 Bytes, ein Fenster von 25.000us für 8 Bytes und der Dekoder der D-Serie |
 | `hitec d <port> write <id> <addr> <value>` | ein Schreiben der D-Serie: 88us Vorlauf verlangt, 89,0us low getrieben, 7 Bytes, nichts empfangen |
 
-`<dec>` ist `none`, `c:<cmd>`, `d:<addr>` oder `l:<byte>`.
+`<dec>` ist `none`, `c:<cmd>`, `d:<addr>`, `l:<byte>` oder `e:<byte>`.
+`e:` ist Dekoder 4 aus Protokoll 4.47, die beiden `+` des
+classic-Einstiegs in einem Mitschnitt; `dec=ENTRY` in der Zeile des
+Mitschnitts nennt ihn
+([Der classic-Einstieg in einer Transaktion](LinkHitec-de.md#der-classic-einstieg-in-einer-transaktion)):
+
+```text
+hitec power 0 mv=5000 ma=1000 off=500 window=3000000 rx=2 answer=0x2B dec=e:0x2B
+```
 
 `more` als letztes Wort von `send`, `listen`, `level`, `power`, `c` oder `d`
 setzt Bit 4 des Kommandos (MORE, Protokoll 4.31): weitere Schritte dieses
