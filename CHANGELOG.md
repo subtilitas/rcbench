@@ -8,6 +8,8 @@ history is in git.
 
 ### Added
 
+- `docs/Nodes-angle.md` and `docs/Nodes-angle-de.md`: section "The calibration plates" with the sizes, STEP and STL links and renders of `lcd185_cal_plate` and `c6lcd147_cal_plate`; `docs/Nodes-round.md` and `docs/Nodes-c6147.md` link the plates' files, and `docs/Nodes-round-de.md` and `docs/Nodes-c6147-de.md` describe them as the English pages do.
+
 - SERVO NODE's TEST tab runs the automatic test on up to 9 servos of the
   servo node at once: SOURCE BENCH, ARM of the SURFACE role only (board
   4) through the node's card, the
