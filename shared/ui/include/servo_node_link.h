@@ -185,6 +185,29 @@ uint16_t snl_us_to_cmd(uint16_t us, uint16_t min_us, uint16_t max_us);
 bool snl_sweep_too_fast(uint16_t mhz);
 
 /**
+ * @brief Whether a session in state @p st needs the render loop watched
+ *        (frame_watch.h): ASKED or ARMED.  A node run steps on the `blec`
+ *        task whatever the screen does, so a render loop that stands still
+ *        for FRAME_WATCH_MS (1000ms) must STOP it as it STOPs a local run;
+ *        the STOP ends the session (SAFE to the node).
+ * @param st snl_state_t.
+ * @return true while the session asks or runs.
+ */
+bool snl_watched(uint8_t st);
+
+/**
+ * @brief Whether a command that finds the command ring full is kept as a
+ *        DISARM owed rather than dropped: a DISARM, a refused sweep, and
+ *        every command that ends or holds a running sweep (HOLD, RELEASE,
+ *        one with ends_sweep).  The session then ends, SAFE to the node,
+ *        rather than going on with a curve the screen shows ended.
+ * @param cmd     The command; NULL gives false.
+ * @param refused A SWEEP refused before it was queued.
+ * @return true when a full ring ends the session for it.
+ */
+bool snl_full_ring_disarms(const servo_cmd_t *cmd, bool refused);
+
+/**
  * @brief The node channel's range for the port; a later one replaces it.
  * @param l The session; NULL does nothing.
  * @param r The range; NULL is unread.

@@ -239,6 +239,21 @@ static void sweep(snl_t *l, const servo_cmd_t *cmd, uint32_t now_ms)
     ++l->starts;
 }
 
+bool snl_watched(uint8_t st)
+{
+    return st == (uint8_t)SNL_ASKED || st == (uint8_t)SNL_ARMED;
+}
+
+bool snl_full_ring_disarms(const servo_cmd_t *cmd, bool refused)
+{
+    if (cmd == NULL) {
+        return false;
+    }
+    return refused || cmd->kind == SERVO_CMD_DISARM
+           || cmd->kind == SERVO_CMD_HOLD || cmd->kind == SERVO_CMD_RELEASE
+           || cmd->ends_sweep;
+}
+
 void snl_post(snl_t *l, const servo_cmd_t *cmd, unsigned port,
               srv_node_t *c, uint32_t now_ms)
 {

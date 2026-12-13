@@ -104,8 +104,9 @@ bool panel_snode_route(const servo_cmd_t *sv)
         s_q[(s_head + s_n) % SNODE_Q] = it;
         ++s_n;
         queued = true;
-    } else if (sv->kind == SERVO_CMD_DISARM || refused) {
-        /* No room for a stop: the session ends instead. */
+    } else if (snl_full_ring_disarms(sv, refused)) {
+        /* No room for a DISARM, or for a command that stops or holds a
+         * sweep: the session ends instead (SAFE to the node). */
         s_disarm_owed = true;
         s_disarm_port = (uint8_t)k;
     }
@@ -113,10 +114,19 @@ bool panel_snode_route(const servo_cmd_t *sv)
     if (!queued && sv->kind == SERVO_CMD_ARM) {
         servo_screen_arm_refused(sv->ask);   /* no room: nothing asked */
     }
-    if (!queued && sv->kind != SERVO_CMD_DISARM && !refused) {
+    if (!queued && !snl_full_ring_disarms(sv, refused)) {
         ESP_LOGW(TAG, "queue full: command %d dropped", (int)sv->kind);
     }
     return sv->kind != SERVO_CMD_DISARM;
+}
+
+bool panel_snode_watched(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    const uint8_t st = s_pub.st;
+    const bool owed = s_disarm_owed || s_n > 0u;
+    taskEXIT_CRITICAL(&s_mux);
+    return snl_watched(st) || owed;
 }
 
 bool panel_snode_armed(bool local)

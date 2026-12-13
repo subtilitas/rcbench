@@ -16,7 +16,7 @@ hardware.
 | IOmcu silence watchdog, 200ms | the link is dead in either direction | built and tested |
 | IOmcu loop watchdog, 500ms | core 0 of the IOmcu stops passing its main loop: a fault, a `panic()`, a loop that does not end | built; the decisions are host-tested (`test_loop_watch`, `test_reset_cause`) |
 | STOP command over the link | a deliberate stop, acknowledged and reported | written |
-| Render-loop watchdog, 1000ms | the panel's render loop stops passing while the bench is ARMED, the supply output is on or the carrier's programming-port 5V is live | built; the decision is host-tested (`test_frame_watch`) |
+| Render-loop watchdog, 1000ms | the panel's render loop stops passing while the bench is ARMED, a SERVO run on a servo node port asks or runs, the supply output is on or the carrier's programming-port 5V is live | built; the decision is host-tested (`test_frame_watch`) |
 
 A pressed STOP stops the heartbeat, switches the panel's own output model to SAFE
 and writes ARM = 0 to the control page. While the link is up the panel
@@ -103,7 +103,9 @@ the render loop's, and the outputs keep their last command.
 
 The render loop increments a counter once per pass. The control task reads it in
 every 5ms pass and inside every link exchange's wait. While the bench is
-ARMED, while the supply output is on, or, on the rbmod carrier, while the
+ARMED, while a SERVO run on a servo node port asks or runs
+(`snl_watched()`), while the supply output is on, or, on the rbmod
+carrier, while the
 programming ports' 5V counts as live for the gates
 ([The carrier's programming-port 5V](#the-carriers-programming-port-5v)),
 a counter that has not moved for
@@ -113,6 +115,8 @@ of the bench's own, through the path STOP takes:
 - the heartbeat drops in the same pass, and the IOmcu fails safe within
   150ms;
 - the supply output switches off in the same pass;
+- a SERVO run on a servo node port ends with the STOP: no command goes to
+  the node after it;
 - the alert `Screen stopped updating for 1s. Switched to SAFE, output off.`
   shows when the render loop draws again. A loop that never draws again
   shows nothing new.
