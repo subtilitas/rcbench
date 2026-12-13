@@ -53,6 +53,9 @@ QueueHandle_t s_hitec_q;
 static uint32_t             s_hitec_answer_id;
 /** @brief What the link module said to it: hitec_link_start_t. */
 static uint8_t              s_hitec_answer;
+/** @brief The last HITEC command the node half's full queue lost, 0 none:
+ *         answered BUSY in the node feed.  Control task only. */
+static uint32_t             s_node_refused;
 /** @brief Counts the outcomes handed out. */
 static uint32_t             s_hitec_outcomes;
 /** @brief The last outcome handed out. */
@@ -125,11 +128,13 @@ __attribute__((noinline)) void hitec_commands(void)
         }
         if (panel_rio_prog_routes()) {
             /* A servo node port: the node half on the `rio` task takes it,
-             * with its own gates (rio_prog.h); a full queue loses it, and
-             * the model gives it up unanswered. */
+             * with its own gates (rio_prog.h).  One a full queue loses is
+             * answered BUSY here (rio_prog_hitec_refusal()). */
             const bool c6 = cmd.kind == HITEC_PROG_CMD_OPEN
                             && prog_start_refused_upd();
-            (void)panel_rio_prog_hitec(&cmd, c6);
+            if (!panel_rio_prog_hitec(&cmd, c6)) {
+                s_node_refused = cmd.id;
+            }
             continue;
         }
         hitec_command(&cmd);
@@ -211,6 +216,7 @@ static rio_prog_pub_t s_node_pub;
 /** @brief The node half's HITEC outcomes counted into s_hitec_outcomes. */
 static uint32_t       s_node_seen;
 
+
 /**
  * @brief The feed of a session on a servo node port: the node's HITEC
  *        page, the panel's bench, and no supply reading (the node's rail
@@ -221,6 +227,7 @@ static __attribute__((noinline)) void hitec_publish_node(hitec_prog_feed_t *f)
 {
     memset(f, 0, sizeof(*f));
     rio_prog_hitec_feed(&s_node_pub, f);
+    rio_prog_hitec_refusal(f, s_node_refused);
     f->outcomes   = s_hitec_outcomes;
     f->outcome    = s_hitec_outcome;
     f->now_ms     = now_ms();

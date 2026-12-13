@@ -251,6 +251,16 @@ void rio_prog_publish(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
 void rio_prog_kst_feed(const rio_prog_pub_t *pub, kst_prog_feed_t *f);
 
 /**
+ * @brief A HITEC command the control task claimed but could not hand to the
+ *        node half (its queue full): answered HITEC_LINK_START_BUSY in the
+ *        feed while its id is newer than the node's last answer, so the
+ *        model ends the wait with the refusal.
+ * @param f  The feed, after rio_prog_hitec_feed().
+ * @param id The refused command's id; 0 none.
+ */
+void rio_prog_hitec_refusal(hitec_prog_feed_t *f, uint32_t id);
+
+/**
  * @brief The HITEC model's link fields from a publication, as
  *        rio_prog_kst_feed().
  * @param pub The publication.

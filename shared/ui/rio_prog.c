@@ -492,3 +492,12 @@ void rio_prog_hitec_feed(const rio_prog_pub_t *pub, hitec_prog_feed_t *f)
     f->supply_read = false;
     f->fixed_on = pub->port_on;
 }
+
+void rio_prog_hitec_refusal(hitec_prog_feed_t *f, uint32_t id)
+{
+    if (f == NULL || id == 0u || (int32_t)(id - f->answer_id) <= 0) {
+        return;
+    }
+    f->answer_id = id;
+    f->answer = (uint8_t)HITEC_LINK_START_BUSY;
+}
