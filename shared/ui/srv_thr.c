@@ -34,6 +34,7 @@ void srv_thr_link(srv_thr_t *t, bool up)
     t->any = false;
     t->zero_due = false;
     t->wr_op = 0u;
+    t->thr_last = false;
     t->have_page = false;
     t->sub = t->want ? (uint8_t)SRV_SUB_OWED : (uint8_t)SRV_SUB_OFF;
 }
@@ -116,7 +117,9 @@ bool srv_thr_build(const srv_thr_t *t, uint32_t now_ms, rcnode_ctl_t *w)
     if (t->wr_op != 0u) {
         return false;
     }
-    if (t->zero_due || run_due(t, now_ms)) {
+    /* A due SUB gets the turn after a THROTTLE; a zero never waits. */
+    const bool give_way = t->thr_last && sub_due(t, now_ms);
+    if (t->zero_due || (run_due(t, now_ms) && !give_way)) {
         w->op = RCNODE_OP_SRV_THR;
         w->thr_seq = (uint8_t)(t->any ? t->seq + 1u : 0u);
         /* The zero goes to the outputs the last value went to. */
@@ -147,6 +150,7 @@ void srv_thr_sent(srv_thr_t *t, const rcnode_ctl_t *w, uint32_t now_ms)
         return;
     }
     t->wr_op = w->op;
+    t->thr_last = w->op == RCNODE_OP_SRV_THR;
     if (w->op == RCNODE_OP_SRV_THR) {
         t->any = true;
         t->seq = w->thr_seq;

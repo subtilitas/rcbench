@@ -857,8 +857,11 @@ schreibt über den Client des Panels (`srv_thr.c`):
 | SRV_SUB Slot 0, Periode 0 | einmal, wenn die Motoren das Modul verlassen |
 
 SRV_THR und SRV_SUB gehen nach STOP, SAFE und den Aus-Writes und vor
-einem fälligen KEEPALIVE, solange der letzte jünger als 150ms ist. Das
-Alter der Seite ist die Zeit seit ihrer Ankunft plus ihr eigenes
+einem fälligen KEEPALIVE, solange der letzte jünger als 150ms ist. Ein
+fälliges SUB bekommt den Zug nach einem THROTTLE, einmal, wenn auch das
+nächste THROTTLE fällig ist: auf einer Verbindung, deren Writes 50ms oder
+länger dauern, nähme das THROTTLE sonst jeden Zug. Ein geschuldetes
+THROTTLE von 0 wartet nie. Das Alter der Seite ist die Zeit seit ihrer Ankunft plus ihr eigenes
 `age_ms`.
 
 ## Ein Central zur Zeit

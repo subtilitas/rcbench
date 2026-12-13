@@ -306,6 +306,63 @@ TEST_CASE(a_new_link_owes_the_subscription_again_and_forgets_its_page)
     CHECK_EQ(g.w[i].thr_seq, 0u);
 }
 
+/*
+ * A link whose writes take 50ms: the run's THROTTLE is due at every turn,
+ * and the SUB still goes, once, after a THROTTLE; a THROTTLE of 0 owed
+ * never waits for it.
+ */
+TEST_CASE(a_due_subscription_gets_a_turn_while_the_throttle_streams)
+{
+    static rig_t g;
+    up(&g);
+    srv_thr_set(&s_thr, true, S3, 5000u);
+    run(&g, 100u);
+    clear_writes(&g);
+    g.wr_delay = 50u;
+    run(&g, 100u);
+    const unsigned from = g.nw;
+    srv_thr_want(&s_thr, true);
+    run(&g, 400u);
+    const unsigned sub = first_of(&g, RCNODE_OP_SRV_SUB, from);
+    CHECK(sub < g.nw);
+    CHECK(sub > 0u);
+    /* The writer's last write before it, the KEEPALIVEs aside: a
+     * THROTTLE. */
+    unsigned before = sub;
+    while (before > 0u && g.w[before - 1u].op == RCNODE_OP_SRV_KAT) {
+        --before;
+    }
+    CHECK(before > 0u);
+    CHECK_EQ(g.w[before > 0u ? before - 1u : 0u].op, RCNODE_OP_SRV_THR);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SUB, 0u), 1u);
+    /* The THROTTLE went on after it. */
+    CHECK(first_of(&g, RCNODE_OP_SRV_THR, sub) < g.nw);
+    g.wr_delay = 0u;
+    /* The turn order, write by write: after a THROTTLE a due SUB, after
+     * the SUB the THROTTLE; a zero owed before either. */
+    srv_thr_t t;
+    srv_thr_init(&t);
+    srv_thr_set(&t, true, S3, 5000u);
+    rcnode_ctl_t w;
+    CHECK(srv_thr_build(&t, 1000u, &w));
+    CHECK_EQ(w.op, RCNODE_OP_SRV_THR);
+    srv_thr_sent(&t, &w, 1000u);
+    srv_thr_written(&t, true, 0u, 1050u);
+    srv_thr_want(&t, true);
+    CHECK(srv_thr_build(&t, 1050u, &w));
+    CHECK_EQ(w.op, RCNODE_OP_SRV_SUB);
+    srv_thr_sent(&t, &w, 1050u);
+    srv_thr_written(&t, false, 0xFFFFu, 1100u);   /* timed out: owed */
+    CHECK(srv_thr_build(&t, 1100u, &w));
+    CHECK_EQ(w.op, RCNODE_OP_SRV_THR);
+    srv_thr_sent(&t, &w, 1100u);
+    srv_thr_written(&t, true, 0u, 1150u);
+    srv_thr_panel(&t, true);                      /* a stop: 0 owed */
+    CHECK(srv_thr_build(&t, 1150u, &w));
+    CHECK_EQ(w.op, RCNODE_OP_SRV_THR);
+    CHECK_EQ(w.thr, 0u);
+}
+
 /* ---------------------------------------------- the node's own judgement */
 
 /** @brief Board 4 with a DShot throttle on S3, every row read. */
@@ -419,6 +476,7 @@ int main(void)
     RUN(the_bench_subscription_goes_once_and_its_pages_carry_their_age);
     RUN(a_refused_subscription_is_asked_again_at_250ms_and_a_nack_ends_it);
     RUN(a_new_link_owes_the_subscription_again_and_forgets_its_page);
+    RUN(a_due_subscription_gets_a_turn_while_the_throttle_streams);
     RUN(a_radio_gap_stops_the_motor_at_150ms_and_the_node_at_300ms);
     return test_summary("srv_thr");
 }

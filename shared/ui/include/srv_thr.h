@@ -26,6 +26,10 @@
  *   out at once; a NACK of the IOmcu ends it until it is wanted again.
  *   No longer wanted, an end (period 0) goes once.  A new link owes the
  *   SUB again; its packets are the new link's.
+ * - A SUB or its end that is due gets the turn after a THROTTLE of the run,
+ *   once, when that THROTTLE is due as well: on a link whose writes take
+ *   50ms or more the run's THROTTLE would take every turn.  A THROTTLE of
+ *   0 owed never gives way.
  * - The BENCH registers (srv_thr_bench()) come from the last DATA packet
  *   of the slot, with their age: the time since the packet arrived plus
  *   the node's age_ms in it.
@@ -80,6 +84,7 @@ typedef struct {
     bool     zero_due;  /**< a THROTTLE of 0 is owed at once */
     uint8_t  wr_op;     /**< this writer's write in flight, 0 none */
     uint16_t wr_thr;    /**< its THROTTLE */
+    bool     thr_last;  /**< this writer's last write was a THROTTLE */
     uint32_t thrs;      /**< THROTTLE writes handed over, counted */
     uint32_t zeros;     /**< of them with 0 */
     bool     want;      /**< the BENCH subscription is wanted */

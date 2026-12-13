@@ -802,8 +802,10 @@ writes through the panel's client (`srv_thr.c`):
 | SRV_SUB slot 0, period 0 | once, when the motors leave the node |
 
 SRV_THR and SRV_SUB go after STOP, SAFE and the OFFs, and before a
-KEEPALIVE that is due while the last one is younger than 150ms. The
-page's age is the time since it arrived plus its own `age_ms`.
+KEEPALIVE that is due while the last one is younger than 150ms. A SUB
+that is due gets the turn after a THROTTLE, once, when the next THROTTLE
+is due too: on a link whose writes take 50ms or more the THROTTLE would
+take every turn. A THROTTLE of 0 owed never waits. The page's age is the time since it arrived plus its own `age_ms`.
 
 ## One central at a time
 
