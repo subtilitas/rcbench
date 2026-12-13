@@ -278,9 +278,15 @@ void snl_post(snl_t *l, const servo_cmd_t *cmd, unsigned port,
     if (l->st != (uint8_t)SNL_ARMED || port != l->port) {
         return;                     /* no drive before ARMED */
     }
-    if (cmd->max_us > cmd->min_us) {
+    if (cmd->max_us > cmd->min_us
+        && (cmd->min_us != l->cmd_min_us || cmd->max_us != l->cmd_max_us)) {
+        /* The output stays the pulse it is (the node's rest, the middle of
+         * its channel range, before the first): only its units change, so
+         * SPEED slews from there. */
+        const uint16_t us = output_us(l);
         l->cmd_min_us = cmd->min_us;
         l->cmd_max_us = cmd->max_us;
+        l->at_mu = mu_of_us(l, us);
     }
     l->slew_per_s = cmd->slew_per_s;
     switch (cmd->kind) {

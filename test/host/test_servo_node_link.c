@@ -29,6 +29,7 @@
  * - the_arm_goes_through_the_bench_pair
  * - a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs
  * - speed_slews_the_output_and_another_port_arm_sends_safe_first
+ * - a_new_pulse_range_keeps_the_output_pulse_and_slews_from_it
  * - a_refused_replacement_stops_the_running_sweep_where_it_is
  * - the_same_curve_restated_under_new_speed_keeps_its_phase
  * - a_servo_run_arms_surfaces_only_and_arm_node_every_role
@@ -955,6 +956,37 @@ TEST_CASE(the_same_curve_restated_under_new_speed_keeps_its_phase)
     CHECK_EQ(l.start_from, SERVO_SWEEP_FROM_HERE);
 }
 
+/* The node rests at 1500us (its channel's 1000 to 2000us).  A position
+ * under a profile of 1100 to 2100us slews from 1500us: 10ms at 100 units a
+ * second is 1us on, CMD 501, not the 601 of the profile's middle.  A range
+ * changed mid-slew keeps the pulse too. */
+TEST_CASE(a_new_pulse_range_keeps_the_output_pulse_and_slews_from_it)
+{
+    up();
+    armed_on_s3();
+    servo_cmd_t c;
+    memset(&c, 0, sizeof c);
+    c.kind = SERVO_CMD_POSITION;
+    c.min_us = 1100u;
+    c.max_us = 2100u;
+    c.value_us = 1700u;
+    c.slew_per_s = 100u;
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    tick(10u);
+    CHECK(snl_output(&l) >= 500u && snl_output(&l) <= 502u);
+    tick(90u);                          /* 1510us */
+    const uint16_t before = snl_output(&l);
+    CHECK(before >= 509u && before <= 511u);
+    c.min_us = 900u;                    /* another profile, same target */
+    c.max_us = 2300u;
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    CHECK(snl_output(&l) >= before - 1u && snl_output(&l) <= before + 1u);
+    /* The same range again changes nothing. */
+    const int32_t at = l.at_mu;
+    snl_post(&l, &c, 3u, &g.c, g.now);
+    CHECK_EQ(l.at_mu, at);
+}
+
 TEST_CASE(speed_slews_the_output_and_another_port_arm_sends_safe_first)
 {
     up();
@@ -1017,6 +1049,7 @@ int main(void)
     RUN(the_arm_goes_through_the_bench_pair);
     RUN(a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs);
     RUN(speed_slews_the_output_and_another_port_arm_sends_safe_first);
+    RUN(a_new_pulse_range_keeps_the_output_pulse_and_slews_from_it);
     RUN(a_refused_replacement_stops_the_running_sweep_where_it_is);
     RUN(the_same_curve_restated_under_new_speed_keeps_its_phase);
     RUN(a_servo_run_arms_surfaces_only_and_arm_node_every_role);
