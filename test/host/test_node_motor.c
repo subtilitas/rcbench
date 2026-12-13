@@ -1,0 +1,501 @@
+/*
+ * MOTOR & ESC on the servo node's outputs (shared/ui/node_motor.c): the
+ * node's throttle outputs read from the remote IOmcu's snapshot, held to
+ * the node's own reading of the same pages (firmware/node/main/
+ * node_srv_thr.c's nthr_bound()); where the run's motors are; ARM's
+ * refusals in their order and at their limits; what the run asks of the
+ * bench's one state; the node's BENCH page in the bench state; the gap
+ * judgement at its ms boundaries and across the clock's wrap; INA228
+ * SOURCE SERVO NODE changed on a SAFE bench only.
+ *
+ * The failures this is about: a panel that sends a THROTTLE mask the node
+ * refuses (or one that spins a motor the operator did not mean); motors on
+ * two boards armed; a run armed with a BEC feeding a node port, or with a
+ * stale or partial INA228 reading; readings shown as current after 200ms;
+ * a stale BENCH page that rides past 300ms or twice in 10s.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "greatest.h"
+
+#include "bench_pair.h"
+#include "bench_state.h"
+#include "link_pages.h"
+#include "node_motor.h"
+#include "node_srv_bind.h"
+#include "node_srv_policy.h"
+#include "node_srv_poll.h"
+#include "node_srv_thr.h"
+#include "outputs.h"
+#include "settings.h"
+
+#include <string.h>
+
+/** @brief S1, S3, S5, S7, S8 and S9. @{ */
+#define S1 0x0001u
+#define S3 0x0004u
+#define S5 0x0010u
+#define S7 0x0040u
+#define S8 0x0080u
+#define S9 0x0100u
+/** @} */
+
+/** @brief A start that wraps the clock 1000ms in. */
+#define T_WRAP (0xFFFFFFFFu - 999u)
+
+/** @brief A snapshot of board @p board with every page read, nothing
+ *         bound. */
+static void snap_of(rio_snap_t *s, uint16_t board)
+{
+    memset(s, 0, sizeof *s);
+    s->have_id = true;
+    s->have_out = true;
+    s->have_cfg = true;
+    s->have_prog = true;
+    s->complete = true;
+    s->id[LINK_ID_HARDWARE] = board;
+}
+
+/** @brief Slot @p slot on output @p k (0 to 8) with @p driver, its range
+ *         from channel @p ch, @p n channels; channel @p role_ch's ROLE
+ *         @p role. */
+static void slot(rio_snap_t *s, unsigned slot, unsigned k, uint16_t driver,
+                 unsigned ch, unsigned n, unsigned role_ch, uint16_t role)
+{
+    uint16_t *o = &s->out[slot * LINK_OS_STRIDE];
+    o[LINK_OS_DRIVER] = driver;
+    o[LINK_OS_PIN] = nsb_pin(s->id[LINK_ID_HARDWARE], k);
+    o[LINK_OS_RANGE] = LINK_OS_RANGE_OF(ch, n);
+    o[LINK_OS_RATE_HZ] = driver == LINK_DRIVER_PWM ? 50u : 600u;
+    for (unsigned c = ch; c < ch + (n == 0u ? 1u : n); ++c) {
+        s->cfg[c * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
+    }
+    s->cfg[role_ch * LINK_CC_STRIDE + LINK_CC_ROLE] = role;
+}
+
+/** @brief Programming port @p q on output @p k with FUNC @p fn. */
+static void port(rio_snap_t *s, unsigned q, unsigned k, uint16_t fn,
+                 bool refused)
+{
+    if (s->prog[LINK_PG_COUNT] < q + 1u) {
+        s->prog[LINK_PG_COUNT] = (uint16_t)(q + 1u);
+    }
+    s->prog[LINK_PG_REG(q, LINK_PG_PIN)] = nsb_pin(s->id[LINK_ID_HARDWARE], k);
+    s->prog[LINK_PG_FUNC(q)] = fn;
+    if (refused) {
+        s->prog[LINK_PG_FLAGS] |= (uint16_t)LINK_PG_F_REFUSED(q);
+    }
+}
+
+/** @brief The node's own reading of the snapshot's pages. */
+static uint16_t node_reads(const rio_snap_t *s)
+{
+    node_srv_view_t v;
+    memset(&v, 0, sizeof v);
+    v.linked = true;
+    v.board = s->id[LINK_ID_HARDWARE];
+    v.read_rows = 0xFFFFFFFFu;
+    memcpy(v.outputs, s->out, sizeof v.outputs);
+    memcpy(v.chan_cfg, s->cfg, sizeof v.chan_cfg);
+    memcpy(v.prog, s->prog, sizeof v.prog);
+    bool known = false;
+    const uint16_t m = nthr_bound(&v, &known);
+    CHECK(known);
+    return m;
+}
+
+/** @brief A binding with every kind of output: DShot on S3, a PWM
+ *         throttle on S5, a surface on S1, a PPM slot on S7 whose third
+ *         channel is the throttle, a DShot port on S9, a refused one on S8
+ *         and a PWM port on S2. */
+static void every_kind(rio_snap_t *s, uint16_t board)
+{
+    snap_of(s, board);
+    slot(s, 0u, 2u, LINK_DRIVER_DSHOT, 0u, 1u, 0u, LINK_CC_ROLE_SURFACE);
+    slot(s, 1u, 4u, LINK_DRIVER_PWM, 1u, 1u, 1u, LINK_CC_ROLE_THROTTLE);
+    slot(s, 2u, 0u, LINK_DRIVER_PWM, 2u, 1u, 2u, LINK_CC_ROLE_SURFACE);
+    slot(s, 3u, 6u, LINK_DRIVER_PPM, 3u, 4u, 5u, LINK_CC_ROLE_THROTTLE);
+    port(s, 0u, 8u, LINK_PG_FN_DSHOT300, false);
+    port(s, 1u, 7u, LINK_PG_FN_DSHOT600, true);
+    port(s, 2u, 1u, LINK_PG_FN_SERVO_PWM, false);
+}
+
+/* ----------------------------------------------------- the node's outputs */
+
+TEST_CASE(the_node_mask_is_the_node_s_own_reading_of_the_pages)
+{
+    static rio_snap_t s;
+    for (uint16_t board = 3u; board <= 4u; ++board) {
+        every_kind(&s, board);
+        bool known = false;
+        const uint16_t m = nmot_node_mask(&s, &known);
+        CHECK(known);
+        CHECK_EQ(m, (uint16_t)(S3 | S5 | S7 | S9));
+        CHECK_EQ(m, node_reads(&s));
+    }
+    /* A second slot on S3's pin after a surface slot: the first wins, on
+     * both ends. */
+    snap_of(&s, 4u);
+    slot(&s, 0u, 2u, LINK_DRIVER_PWM, 0u, 1u, 0u, LINK_CC_ROLE_SURFACE);
+    slot(&s, 1u, 2u, LINK_DRIVER_DSHOT, 1u, 1u, 1u, LINK_CC_ROLE_THROTTLE);
+    CHECK_EQ(nmot_node_mask(&s, NULL), 0u);
+    CHECK_EQ(node_reads(&s), 0u);
+    /* A slot of the high bank's last channel. */
+    snap_of(&s, 4u);
+    slot(&s, LINK_OUT_SLOTS_ALL - 1u, 0u, LINK_DRIVER_PWM,
+         LINK_OUT_CHANNELS_ALL - 1u, 1u, LINK_OUT_CHANNELS_ALL - 1u,
+         LINK_CC_ROLE_THROTTLE);
+    CHECK_EQ(nmot_node_mask(&s, NULL), S1);
+    CHECK_EQ(node_reads(&s), S1);
+}
+
+TEST_CASE(the_mask_is_not_known_without_every_page_or_a_node_board)
+{
+    static rio_snap_t s;
+    every_kind(&s, 4u);
+    bool known = true;
+    s.have_prog = false;
+    CHECK_EQ(nmot_node_mask(&s, &known), 0u);
+    CHECK(!known);
+    every_kind(&s, 4u);
+    s.have_cfg = false;
+    CHECK_EQ(nmot_node_mask(&s, &known), 0u);
+    CHECK(!known);
+    every_kind(&s, 4u);
+    s.id[LINK_ID_HARDWARE] = 2u;     /* the bench's own carrier */
+    CHECK_EQ(nmot_node_mask(&s, &known), 0u);
+    CHECK(!known);
+    CHECK_EQ(nmot_node_mask(NULL, &known), 0u);
+    CHECK(!known);
+    CHECK_EQ(nmot_node_mask(NULL, NULL), 0u);
+}
+
+TEST_CASE(the_motors_of_one_run_are_on_one_board)
+{
+    CHECK_EQ(nmot_target(false, 0u), NMOT_NONE);
+    CHECK_EQ(nmot_target(true, 0u), NMOT_LOCAL);
+    CHECK_EQ(nmot_target(false, S3), NMOT_NODE);
+    CHECK_EQ(nmot_target(true, S3), NMOT_BOTH);
+}
+
+/* ------------------------------------------------------------------ ARM */
+
+/** @brief A run on S3 of board 4 that may ARM: SOURCE SERVO NODE with a
+ *         reading 99ms old. */
+static nmot_in_t ready_in(void)
+{
+    nmot_in_t in;
+    memset(&in, 0, sizeof in);
+    in.target = NMOT_NODE;
+    in.board = 4u;
+    in.mask = S3;
+    in.pw_fresh = true;
+    in.src_node = true;
+    in.have_page = true;
+    in.page_age_ms = NMOT_READING_MS - 1u;
+    in.page_flags = LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK;
+    return in;
+}
+
+TEST_CASE(arm_is_refused_in_order_and_taken_at_the_limits)
+{
+    nmot_in_t in = ready_in();
+    CHECK_EQ(nmot_ready(&in), NMOT_OK);
+    CHECK_EQ(nmot_ready(NULL), NMOT_OK);
+    /* The bench's run keeps its own rules. */
+    in.target = NMOT_LOCAL;
+    in.board = 0u;
+    CHECK_EQ(nmot_ready(&in), NMOT_OK);
+    in.target = NMOT_NONE;
+    CHECK_EQ(nmot_ready(&in), NMOT_OK);
+    in = ready_in();
+    in.target = NMOT_BOTH;
+    in.board = 3u;
+    CHECK_EQ(nmot_ready(&in), NMOT_TWO_BOARDS);
+    in = ready_in();
+    in.board = 3u;
+    CHECK_EQ(nmot_ready(&in), NMOT_BOARD);
+    in.board = 0u;
+    CHECK_EQ(nmot_ready(&in), NMOT_BOARD);
+    in = ready_in();
+    in.pw_fresh = false;
+    CHECK_EQ(nmot_ready(&in), NMOT_NO_RAIL_STATE);
+    in = ready_in();
+    in.bec = S3;
+    CHECK_EQ(nmot_ready(&in), NMOT_BEC);
+    in.bec = (uint16_t)(S1 | S5);     /* not the run's outputs */
+    CHECK_EQ(nmot_ready(&in), NMOT_OK);
+    in = ready_in();
+    in.page_age_ms = NMOT_READING_MS;
+    CHECK_EQ(nmot_ready(&in), NMOT_NO_READING);
+    in = ready_in();
+    in.have_page = false;
+    CHECK_EQ(nmot_ready(&in), NMOT_NO_READING);
+    in = ready_in();
+    in.page_flags = LINK_BN_VOLTAGE_OK;
+    CHECK_EQ(nmot_ready(&in), NMOT_NO_READING);
+    in.page_flags = LINK_BN_CURRENT_OK;
+    CHECK_EQ(nmot_ready(&in), NMOT_NO_READING);
+    /* SOURCE WIRED: the node's reading is not asked for. */
+    in.src_node = false;
+    in.have_page = false;
+    CHECK_EQ(nmot_ready(&in), NMOT_OK);
+    /* Every refusal has a line; OK none. */
+    for (int w = NMOT_TWO_BOARDS; w <= NMOT_NO_READING; ++w) {
+        CHECK(nmot_why_text((nmot_why_t)w) != TX_COUNT);
+    }
+    CHECK_EQ(nmot_why_text(NMOT_OK), TX_COUNT);
+    CHECK_STR_EQ(ui_tr(nmot_why_text(NMOT_TWO_BOARDS)),
+                 "NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD");
+}
+
+TEST_CASE(a_run_on_the_node_arms_the_node_for_its_throttle_then_the_bench)
+{
+    pair_need_t n;
+    memset(&n, 0xA5, sizeof n);
+    nmot_need(&n);
+    CHECK_EQ(n.node_roles, LINK_ARM_THROTTLE);
+    CHECK_EQ(n.local_roles, OUT_ROLE_BIT(OUT_ROLE_THROTTLE));
+    CHECK(n.board4);
+    CHECK(!n.measure);
+    CHECK_EQ(n.rail_mv, 0u);
+    CHECK_EQ(n.ports, 0u);
+    nmot_need(NULL);
+}
+
+/** @brief The bench as settings_set_armed() reads it. */
+static bool s_armed;
+
+/** @brief The ARMED source.  @return s_armed. */
+static bool armed_now(void)
+{
+    return s_armed;
+}
+
+TEST_CASE(ina228_source_servo_node_changes_on_a_safe_bench_only)
+{
+    settings_init();
+    CHECK(settings_safe_only(SET_I228_SRC));
+    CHECK_EQ(settings_def(SET_I228_SRC)->option_count, 3u);
+    CHECK_STR_EQ(settings_def(SET_I228_SRC)->options[2], "SERVO NODE");
+    settings_set_armed(armed_now);
+    s_armed = true;
+    settings_set(SET_I228_SRC, 2.0f);
+    CHECK_EQ(settings_get_int(SET_I228_SRC), 0);
+    s_armed = false;
+    settings_set(SET_I228_SRC, 2.0f);
+    CHECK_EQ(settings_get_int(SET_I228_SRC), 2);
+    s_armed = true;
+    settings_set(SET_I228_SRC, 0.0f);
+    CHECK_EQ(settings_get_int(SET_I228_SRC), 2);
+    settings_set_armed(NULL);
+}
+
+/* -------------------------------------------------------- the BENCH page */
+
+/** @brief The bench's own state: its INA228 at 12.00V and 3.00A, no
+ *         speed. */
+static void bench_local(bench_state_t *b)
+{
+    memset(b, 0, sizeof *b);
+    b->voltage = 12.0f;
+    b->current = 3.0f;
+    b->flags = LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK | LINK_BN_SENSED;
+}
+
+/** @brief The node's page: 16.80V, 25.00A, 420W, 21000rpm, 45.0C. */
+static void node_page(uint16_t *r)
+{
+    memset(r, 0, LINK_BN_COUNT * sizeof r[0]);
+    r[LINK_BN_VOLTAGE_CV] = 1680u;
+    r[LINK_BN_CURRENT_CA] = 2500u;
+    r[LINK_BN_POWER_W] = 420u;
+    r[LINK_BN_RPM] = 21000u;
+    r[LINK_BN_TEMP_ESC_DC] = 450u;
+    r[LINK_BN_RPM_MAX] = 22000u;
+    r[LINK_BN_FLAGS] = LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK | LINK_BN_RPM_OK
+                       | LINK_BN_TEMP_OK | LINK_BN_SENSED;
+}
+
+TEST_CASE(the_node_s_speed_and_temperature_replace_the_bench_s)
+{
+    bench_state_t b;
+    uint16_t r[LINK_BN_COUNT];
+    node_page(r);
+    bench_local(&b);
+    nmot_bench(&b, r, NMOT_PAGE_STALE_MS - 1u, false);
+    CHECK_NEAR(b.rpm, 21000.0f, 0.5f);
+    CHECK_NEAR(b.rpm_max, 22000.0f, 0.5f);
+    CHECK_NEAR(b.temp_esc, 45.0f, 0.05f);
+    CHECK((b.flags & LINK_BN_RPM_OK) != 0u);
+    CHECK((b.flags & LINK_BN_TEMP_OK) != 0u);
+    /* SOURCE WIRED: the bench's INA228 stays. */
+    CHECK_NEAR(b.voltage, 12.0f, 0.005f);
+    CHECK_NEAR(b.current, 3.0f, 0.005f);
+    CHECK((b.flags & LINK_BN_SENSED) != 0u);
+    CHECK(!b.from_node);
+    /* 200ms: the speed reads `--`, the temperature stands to 1999ms. */
+    bench_local(&b);
+    nmot_bench(&b, r, NMOT_PAGE_STALE_MS, false);
+    CHECK((b.flags & LINK_BN_RPM_OK) == 0u);
+    CHECK((b.flags & LINK_BN_TEMP_OK) != 0u);
+    bench_local(&b);
+    nmot_bench(&b, r, NMOT_TELEM_STALE_MS - 1u, false);
+    CHECK((b.flags & LINK_BN_TEMP_OK) != 0u);
+    bench_local(&b);
+    nmot_bench(&b, r, NMOT_TELEM_STALE_MS, false);
+    CHECK((b.flags & LINK_BN_TEMP_OK) == 0u);
+    /* No page: the node's figures read `--`, the bench's stand. */
+    bench_local(&b);
+    b.flags |= LINK_BN_RPM_OK;
+    nmot_bench(&b, NULL, 0u, false);
+    CHECK((b.flags & LINK_BN_RPM_OK) == 0u);
+    CHECK((b.flags & LINK_BN_VOLTAGE_OK) != 0u);
+    nmot_bench(NULL, r, 0u, false);
+}
+
+TEST_CASE(source_servo_node_takes_the_node_s_voltage_current_and_power)
+{
+    bench_state_t b;
+    uint16_t r[LINK_BN_COUNT];
+    node_page(r);
+    bench_local(&b);
+    nmot_bench(&b, r, NMOT_PAGE_STALE_MS - 1u, true);
+    CHECK_NEAR(b.voltage, 16.8f, 0.005f);
+    CHECK_NEAR(b.current, 25.0f, 0.005f);
+    CHECK_NEAR(b.power, 420.0f, 0.5f);
+    CHECK((b.flags & (LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK)) != 0u);
+    CHECK(b.from_node);
+    /* 200ms: voltage and current read `--` too. */
+    bench_local(&b);
+    nmot_bench(&b, r, NMOT_PAGE_STALE_MS, true);
+    CHECK((b.flags & (LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK
+                      | LINK_BN_SENSED)) == 0u);
+    /* No page: never the bench's INA228 under the node's name. */
+    bench_local(&b);
+    nmot_bench(&b, NULL, 0u, true);
+    CHECK((b.flags & (LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK)) == 0u);
+    CHECK(b.from_node);
+}
+
+/* ---------------------------------------------------------- the gaps */
+
+/** @brief Pages every 50ms from @p from for @p ms; the newest's age read
+ *         at each ms.  Returns whether an error was counted. */
+static bool pages(nmot_gap_t *g, uint32_t *now, uint32_t ms, uint32_t *last)
+{
+    bool err = false;
+    for (uint32_t k = 0; k < ms; ++k) {
+        ++*now;
+        if ((*now - *last) >= 50u) {
+            *last = *now;
+        }
+        err = nmot_gap_step(g, true, true, *now - *last, *now) || err;
+    }
+    return err;
+}
+
+/** @brief A gap of @p gap ms after a run of pages from @p t0. */
+static bool gap_of(uint32_t t0, uint32_t gap)
+{
+    nmot_gap_t g;
+    nmot_gap_init(&g);
+    uint32_t now = t0;
+    uint32_t last = t0;
+    CHECK(!nmot_gap_step(&g, true, true, 0u, now));
+    CHECK(!pages(&g, &now, 500u, &last));
+    bool err = false;
+    for (uint32_t k = 1; k <= gap; ++k) {
+        err = nmot_gap_step(&g, true, true, now + k - last, now + k) || err;
+    }
+    return err;
+}
+
+TEST_CASE(a_gap_of_299ms_rides_and_300ms_is_one_error)
+{
+    CHECK(!gap_of(1000u, 299u));
+    CHECK(gap_of(1000u, 300u));
+    CHECK(!gap_of(T_WRAP, 299u));
+    CHECK(gap_of(T_WRAP, 300u));
+}
+
+/** @brief Two late gaps of 250ms, the second @p apart ms after the
+ *         first began late. */
+static bool two_lates(uint32_t t0, uint32_t apart)
+{
+    nmot_gap_t g;
+    nmot_gap_init(&g);
+    uint32_t now = t0;
+    uint32_t last = t0;
+    (void)nmot_gap_step(&g, true, true, 0u, now);
+    CHECK(!pages(&g, &now, 200u, &last));
+    /* The first: late at 200ms, a page at 250ms. */
+    bool err = false;
+    for (uint32_t k = 0; k < 250u; ++k) {
+        ++now;
+        err = nmot_gap_step(&g, true, true, now - last, now) || err;
+    }
+    CHECK(!err);
+    CHECK_EQ(g.lates, 1u);
+    const uint32_t late_at = g.late_ms;
+    last = now;
+    /* Pages until the second gap turns late @p apart after the first. */
+    CHECK(!pages(&g, &now, late_at + apart - NMOT_PAGE_STALE_MS - now, &last));
+    last = now;
+    for (uint32_t k = 0; k < 250u; ++k) {
+        ++now;
+        err = nmot_gap_step(&g, true, true, now - last, now) || err;
+    }
+    return err;
+}
+
+TEST_CASE(a_second_late_gap_within_9999ms_is_an_error_and_at_10000ms_rides)
+{
+    CHECK(two_lates(1000u, NMOT_LATE_WINDOW_MS - 1u));
+    CHECK(!two_lates(1000u, NMOT_LATE_WINDOW_MS));
+    CHECK(two_lates(T_WRAP, NMOT_LATE_WINDOW_MS - 1u));
+    CHECK(!two_lates(T_WRAP, NMOT_LATE_WINDOW_MS));
+}
+
+TEST_CASE(the_first_page_comes_within_999ms_of_armed_or_the_run_ends)
+{
+    nmot_gap_t g;
+    nmot_gap_init(&g);
+    /* A page read before ARMED is not this run's. */
+    for (uint32_t t = 0; t < NMOT_FIRST_MS; ++t) {
+        CHECK(!nmot_gap_step(&g, true, true, 120u + t, 5000u + t));
+    }
+    CHECK(nmot_gap_step(&g, true, true, 1120u, 5000u + NMOT_FIRST_MS));
+    CHECK_EQ(g.errors, 1u);
+    /* One error a run. */
+    CHECK(!nmot_gap_step(&g, true, false, 0u, 5000u + 2u * NMOT_FIRST_MS));
+    /* SAFE clears; the next run's first page at 999ms. */
+    CHECK(!nmot_gap_step(&g, false, false, 0u, 9000u));
+    CHECK(!nmot_gap_step(&g, true, false, 0u, 10000u));
+    CHECK(!nmot_gap_step(&g, true, true, 0u, 10000u + NMOT_FIRST_MS - 1u));
+    CHECK(!nmot_gap_step(&g, true, true, 50u, 10000u + NMOT_FIRST_MS + 49u));
+    CHECK_EQ(g.errors, 1u);
+    /* A page that stops counting (the link went) ends the run at 300ms. */
+    CHECK(!nmot_gap_step(&g, true, false, 0u, 10000u + NMOT_FIRST_MS + 298u));
+    CHECK(nmot_gap_step(&g, true, false, 0u, 10000u + NMOT_FIRST_MS - 1u
+                                               + NMOT_GAP_MS));
+    CHECK_EQ(g.errors, 2u);
+    CHECK(!nmot_gap_step(NULL, true, true, 0u, 0u));
+    nmot_gap_init(NULL);
+}
+
+int main(void)
+{
+    RUN(the_node_mask_is_the_node_s_own_reading_of_the_pages);
+    RUN(the_mask_is_not_known_without_every_page_or_a_node_board);
+    RUN(the_motors_of_one_run_are_on_one_board);
+    RUN(arm_is_refused_in_order_and_taken_at_the_limits);
+    RUN(a_run_on_the_node_arms_the_node_for_its_throttle_then_the_bench);
+    RUN(ina228_source_servo_node_changes_on_a_safe_bench_only);
+    RUN(the_node_s_speed_and_temperature_replace_the_bench_s);
+    RUN(source_servo_node_takes_the_node_s_voltage_current_and_power);
+    RUN(a_gap_of_299ms_rides_and_300ms_is_one_error);
+    RUN(a_second_late_gap_within_9999ms_is_an_error_and_at_10000ms_rides);
+    RUN(the_first_page_comes_within_999ms_of_armed_or_the_run_ends);
+    return test_summary("node_motor");
+}

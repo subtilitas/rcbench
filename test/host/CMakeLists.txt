@@ -552,6 +552,23 @@ target_sources(test_node_srv_thr PRIVATE
 target_include_directories(test_node_srv_thr PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include")
+# The panel's THROTTLE and BENCH subscription to the servo node
+# (srv_thr.c through srv_node.c), its writes judged by the node's own
+# throttle rules; and MOTOR & ESC on the node's outputs (node_motor.c),
+# its throttle outputs held to the node's own reading of the pages.
+rcbench_suite(srv_thr)
+rcbench_suite(motor_node_target)
+rcbench_suite(node_motor)
+foreach(suite srv_thr node_motor)
+    target_sources(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_thr.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c")
+    target_include_directories(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include")
+endforeach()
 # The servo node's page subscriptions: the slots, their periods and pushes
 # (node_srv_sub.c).
 rcbench_suite(node_srv_sub)

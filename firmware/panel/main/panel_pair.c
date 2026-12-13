@@ -59,6 +59,9 @@ static unsigned      s_lost_seen; /**< of them taken, control task */
 static atomic_uint   s_errors;    /**< the pair's errors */
 static uint32_t      s_err_told;  /**< the errors panel_pair_alert() named */
 static atomic_uint   s_chip;      /**< UI_NODE_* for the frame task */
+static uint32_t      s_run_ask;   /**< a MOTOR & ESC run's stamp while its
+                                       ARM waits, 0 none; control task */
+static atomic_bool   s_run;       /**< the pair holds such a run */
 
 void panel_pair_blec(srv_node_t *c, uint32_t now)
 {
@@ -142,8 +145,16 @@ static void apply(const pair_act_t *act, uint32_t now)
     if (act->local_disarm) {
         atomic_store(&s_disarm_request, true);
     }
-    if (act->local_arm) {
+    if (act->local_arm && s_run_ask != 0u) {
+        /* A MOTOR & ESC run on the node: its screen's stamp goes along. */
+        arming_request_arm_ask(&s_arm, now, act->local_roles, s_run_ask);
+        s_run_ask = 0u;
+    } else if (act->local_arm) {
         arming_request_arm_roles(&s_arm, now, act->local_roles);
+    }
+    if (act->refused && s_run_ask != 0u) {
+        arming_refuse_ask(&s_arm, s_run_ask);
+        s_run_ask = 0u;
     }
     if (act->refused) {
         const ui_text_id_t t = srv_pair_why_text(s_pair.why);
@@ -194,7 +205,34 @@ void panel_pair_service(void)
     }
     bench_pair_step(&s_pair, &l, &n, now, &act);
     apply(&act, now);
+    if (bench_pair_state(&s_pair) == PAIR_IDLE) {
+        /* A wait that ended without a refusal (a stop, a DISARM): the
+         * screen's own stop answered it. */
+        s_run_ask = 0u;
+        atomic_store(&s_run, false);
+    }
     atomic_store(&s_chip, (unsigned)bench_pair_chip(&s_pair, &l, &n));
+}
+
+pair_why_t panel_pair_arm_run(const pair_need_t *need, uint32_t ask)
+{
+    const uint32_t now = now_ms();
+    pair_local_t l;
+    pair_node_t n;
+    pair_act_t act;
+    local_now(now, &l);
+    node_now(false, &n);
+    s_run_ask = ask;
+    const pair_why_t why = bench_pair_arm(&s_pair, need, &l, &n, now, &act);
+    apply(&act, now);
+    atomic_store(&s_run, why == PAIR_OK || why == PAIR_WAITING
+                         || atomic_load(&s_run));
+    return why;
+}
+
+bool panel_pair_run_armed(void)
+{
+    return atomic_load(&s_run) && bench_pair_state(&s_pair) == PAIR_ARMED;
 }
 
 void panel_pair_local_disarm(void)

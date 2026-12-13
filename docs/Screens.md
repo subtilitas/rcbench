@@ -1100,6 +1100,69 @@ under any of these conditions:
 | ARM held | the press is ARM's |
 | the [servo programmer](ServoProgrammer.md) holds a port | ARM is locked for the same reason |
 
+### MOTOR & ESC on the servo node
+
+Motors can run on the servo node's outputs S1 to S9 of an rsn9 carrier
+(board 4). Bind them on [OUTPUTS](#outputs), board `SERVO NODE`, as
+DShot, bidirectional DShot, MOTOR PWM or a DShot programming port. TARGET
+then names them as `NODE S3` (German `MODUL S3`), and a tap on TARGET opens
+OUTPUTS on the node's board. The node's throttle outputs are read from its
+IOmcu's OUTPUTS, CHAN_CFG and PROG pages by the rules the node itself
+applies, so the outputs the panel names are the ones the node takes.
+
+| TARGET reads | Condition |
+| --- | --- |
+| `NODE S3` | S3 of the node is a throttle, and no pin or port of the bench's IOmcu is |
+| `NODE S3 NODE S5` | two node outputs; as many as fit, then `+N` |
+| `GPIO 0 NODE S3` in the warning colour | throttle outputs on both boards: ARM is refused |
+
+ARM arms the node first, then the bench's IOmcu, as every run that uses
+the node ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)):
+the band reads `CONFIRM ON NODE` until the node's card is held 2s on its
+screen, within 10s, then `ARMED MOTOR + NODE`. The node is armed for the
+throttle role alone; the bench's IOmcu for its throttle role as in every
+MOTOR & ESC run. The rail and the node's ports are not switched. ARM is
+refused, with nothing written, for these reasons, in this order:
+
+| Band line | Condition |
+| --- | --- |
+| `NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD` | throttle outputs on the bench's IOmcu and on the node |
+| `NO SERVO NODE ARM: ITS BOARD DOES NOT TAKE THIS RUN` | the node's IOmcu is not board 4 |
+| `NO ARM: NO RAIL STATE FROM THE SERVO NODE, ITS BEC CHECK CANNOT RUN` | no rail packet from the node within 500ms |
+| `NO ARM: A BEC FEEDS A MOTOR OUTPUT OF THE SERVO NODE` | the rail packet reads a BEC on one of the run's outputs |
+| `NO ARM: NO INA228 READING FROM THE SERVO NODE WITHIN 100ms` | INA228 SOURCE is SERVO NODE and the node's BENCH page has no voltage and current reading 99ms old or younger |
+
+While both are ARMED the panel sends the throttle to the node every 50ms
+([Nodes-servo, The panel's motor run](Nodes-servo.md#the-panels-motor-run)).
+STOP sends SRV_STOP and then THROTTLE 0 at once. Without a THROTTLE the
+node writes 0 at 150ms and latches it; the panel takes the latch as an
+error. Without a KEEPALIVE the node switches to SAFE at 300ms. Every
+error ends the run with every output off, the node's included.
+
+The node's BENCH page comes every 50ms while the motors are on the node.
+It gives the speed, its peak and the ESC's temperatures; with INA228
+SOURCE `SERVO NODE` (SETUP > WIRELESS, set on a SAFE bench only) the
+voltage, current and power as well, and the log's source column reads
+`node`; a run on the bench's IOmcu reads the bench's INA228 with SERVO
+NODE set. A page 200ms old shows speed, voltage and current as `--`; 2000ms
+old, the temperatures too. While the run drives, the first page comes
+within 1000ms of ARMED; a gap of 200ms rides once in 10s; a second gap
+within 10s, or a gap of 300ms, ends the run as an error with the band's
+`THE SERVO NODE'S MOTOR READINGS STOPPED: SWITCHED TO SAFE, ALL OUTPUTS
+OFF`.
+
+[ESC STICK](#esc-stick) on a node output counts the ESC's beeps from the
+node's INA228 alone, one current reading per 50ms page; RUN is refused
+with `NO BEEP SOURCE` while INA228 SOURCE is not SERVO NODE or no page
+with a current came within 200ms. Whether a 50ms page catches every beep
+of 128ms is not known.
+
+Current limitations: the node's pages read only on a link that took a
+hold on the node's card (ARM or its accept card), and the BENCH page is
+refused before that: until then TARGET names no node output, and the
+INA228 reading the ARM needs with SOURCE SERVO NODE cannot come. Every
+throttle output of the node gets the one THROTTLE.
+
 ### The plot covers one run
 
 ![Motor and ESC, telemetry held](img/motor-held.png)

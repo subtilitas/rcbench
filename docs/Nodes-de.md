@@ -849,8 +849,8 @@ Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
   dessen erstes RUN-Paket ein anderes Tag trägt, ein neu gestartetes
   Modul, bekommt den Write noch einmal.
 
-INA228-QUELLE (WIRED, NODE; Vorgabe WIRED) legt fest, wessen INA228 MOTOR &
-ESC speist. Sie ändert sich nur bei SAFE: bei ARMED hat ihre Zeile keine
+INA228-QUELLE (WIRED, NODE, SERVOMODUL; Vorgabe WIRED) legt fest, wessen
+INA228 MOTOR & ESC speist; SERVOMODUL ist der des Servomoduls (Screens-de.md). Sie ändert sich nur bei SAFE: bei ARMED hat ihre Zeile keine
 Tasten, ein Druck darauf zeigt `Nur bei SAFE einstellbar` auf dem Band, und
 `settings_set()` und Zurücksetzen lassen sie stehen
 (`settings_safe_only()`), ebenso MODUL-SHUNT. Mit NODE nach jedem Lesen

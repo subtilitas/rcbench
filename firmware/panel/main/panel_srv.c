@@ -35,6 +35,7 @@
 #include "panel.h"
 #include "panel_ble.h"
 #include "panel_blec.h"
+#include "panel_node_motor.h"
 #include "panel_pair.h"
 #include "panel_rio.h"
 #include "panel_rnode.h"
@@ -98,6 +99,7 @@ static atomic_bool   s_open;     /**< SERVO NODE is on top */
 enum { JOB_FREE = 0, JOB_POSTED, JOB_RUNNING, JOB_DONE };
 
 static srv_tun_t     s_tun;      /**< the page tunnel, `blec`'s own */
+static srv_thr_t     s_thr;      /**< a motor run's writer, `blec`'s own */
 static srv_tun_job_t s_job;      /**< the one job, owned as s_job_st says */
 static atomic_int    s_job_st;   /**< JOB_* */
 static TaskHandle_t  s_waiter;   /**< the task waiting for s_job */
@@ -201,7 +203,8 @@ void panel_srv_blec_poll(uint32_t now)
     }
     const bool open = atomic_load(&s_open);
     srv_node_win_rate(&s_ctl, srvn_req_win_steps(open));
-    srv_node_pw_want(&s_ctl, open);
+    srv_node_pw_want(&s_ctl, open || panel_node_motor_pw_want());
+    panel_node_motor_blec(&s_thr, now);
     /* Alive: a pass of the control task within SRV_ALIVE_MS.  The clock
      * is read after the pass's time, so the age is never below 0. */
     const uint32_t pass = (uint32_t)atomic_load(&s_pass_ms);
@@ -309,6 +312,8 @@ void panel_srv_start(void)
     srv_node_init(&s_ctl);
     srv_tun_init(&s_tun);
     srv_node_tun(&s_ctl, &s_tun);
+    srv_thr_init(&s_thr);
+    srv_node_thr(&s_ctl, &s_thr);
     s_q = xQueueCreate(SRV_Q_LEN, sizeof(srv_msg_t));
     if (s_q == NULL) {
         ESP_LOGE(TAG, "queue not created; servo node off");
@@ -340,6 +345,7 @@ void panel_srv_frame(bool armed)
     s_seen = s_pub;
     taskEXIT_CRITICAL(&s_mux);
     wireless_pane_set_srv(&s_seen.v);
+    panel_node_motor_frame(&s_seen.v);
     srvn_screen_set_view(&s_seen.v, now_ms());
     atomic_store(&s_open, srvn_screen_open());
     /* A bind that ended is kept in SETUP, with a save asked, so the node
@@ -376,7 +382,8 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq)
 
 uint32_t panel_srv_errors(void)
 {
-    return (uint32_t)atomic_load(&s_errors) + panel_rio_errors();
+    return (uint32_t)atomic_load(&s_errors) + panel_rio_errors()
+           + panel_node_motor_errors();
 }
 
 const char *panel_srv_alert(void)
@@ -385,6 +392,12 @@ const char *panel_srv_alert(void)
     if (rio != s_rio_seen) {
         s_rio_seen = rio;
         return TR(ALERT_SRV_TUN_CUT);
+    }
+    static uint32_t nmot_seen;   /* the control task's only */
+    const uint32_t nmot = panel_node_motor_errors();
+    if (nmot != nmot_seen) {
+        nmot_seen = nmot;
+        return TR(NMOT_ERR_STALE);
     }
     return TR(ALERT_SRV_LOST);
 }

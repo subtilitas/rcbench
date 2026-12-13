@@ -91,6 +91,22 @@ bool esc_stick_panel_dial_hold(void);
  */
 void esc_stick_panel_set_throttle(bool read, uint8_t channels);
 
+/** @brief The channel number esc_stick_panel_meter() takes for the servo
+ *         node's INA228: past the INA3221's 12. */
+#define ESC_STICK_PANEL_NODE_CH 12u
+
+/**
+ * @brief The motors are on the servo node (node_motor.h), every frame.  A
+ *        run then counts its beeps from the node's INA228 alone (its BENCH
+ *        page's current, one window each 50ms, fed with
+ *        ESC_STICK_PANEL_NODE_CH): RUN is refused while it reads no
+ *        current (INA228 SOURCE not SERVO NODE, or no page within 200ms).
+ *        The bench's binding and tap do not count for it.
+ * @param node    The motors are on the node.
+ * @param reading The node's INA228 reads a current.
+ */
+void esc_stick_panel_set_node(bool node, bool reading);
+
 /**
  * @brief One supply sample, every one, in the order they were taken.
  *

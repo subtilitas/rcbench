@@ -88,6 +88,11 @@
  *   with that KEEPALIVE's flags and clock, and counts in kas; never while
  *   the panel is not alive.  RCNODE_T_SRV_TANS, the write's end, the link
  *   and the panel's stop go to the tunnel.
+ * - A MOTOR & ESC run on a node output (srv_node_thr(), srv_thr.h): its
+ *   THROTTLE and the BENCH subscription go after STOP, SAFE and the OFFs,
+ *   before a KEEPALIVE that is due while the last one is younger than
+ *   SRV_KA_SLACK_MS; RCNODE_T_SRV_PAGE, the write's end, the link and the
+ *   panel's stop go to the writer.
  *
  * Every function of one controller is called from one task.  Times are
  * unsigned differences of a free-running 32-bit ms clock.
@@ -105,6 +110,7 @@
 #include "link_pages.h"
 #include "rcnode.h"
 #include "rnode_ctl.h"
+#include "srv_thr.h"
 #include "srv_tun.h"
 #include "srv_win.h"
 
@@ -313,6 +319,8 @@ typedef struct {
     uint8_t      wr_src;     /**< SOURCE's source in flight */
     uint32_t     chan_writes; /**< channel writes handed to the central */
     srv_tun_t   *tun;        /**< the page tunnel, NULL none (srv_node_tun()) */
+    srv_thr_t   *thr;        /**< the THROTTLE and BENCH writer, NULL none
+                                  (srv_node_thr()) */
     uint16_t     arm_roles;  /**< the ARM value of the ARM owed */
     uint32_t     arm_asks;   /**< srv_node_arm() and srv_node_arm_roles()
                                   calls taken, counted */
@@ -345,6 +353,13 @@ void srv_node_init(srv_node_t *c);
  * @param t The tunnel (srv_tun.h), NULL none; kept by pointer.
  */
 void srv_node_tun(srv_node_t *c, srv_tun_t *t);
+
+/**
+ * @brief Use @p t for a MOTOR & ESC run's THROTTLE and BENCH subscription.
+ * @param c The controller; NULL does nothing.
+ * @param t The writer (srv_thr.h); NULL for none.
+ */
+void srv_node_thr(srv_node_t *c, srv_thr_t *t);
 
 /**
  * @brief Take SETUP's values (rnode_config()).  OFF stops a scan and ends

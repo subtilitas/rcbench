@@ -1,0 +1,218 @@
+/**
+ * @file panel_node_motor.c
+ * @brief MOTOR & ESC on the servo node's outputs on the panel
+ *        (panel_node_motor.h).
+ *
+ * The hand-overs between the tasks are atomics, and the BENCH page under
+ * its own lock.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "panel_node_motor.h"
+
+#include <stdatomic.h>
+#include <string.h>
+
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+
+#include "arming.h"
+#include "esc_stick_panel.h"
+#include "motor_screen.h"
+#include "node_motor.h"
+#include "outputs.h"
+#include "panel.h"
+#include "panel_pair.h"
+#include "panel_rio.h"
+#include "settings.h"
+#include "ui_text.h"
+
+/** @brief The console lines' tag. */
+static const char *TAG = "nmot";
+
+/** @brief INA228 SOURCE's option SERVO NODE, the third of `i228_src`. */
+#define I228_SRC_SERVO_NODE 2
+
+/* Frame task to the others. */
+static atomic_uint s_nm_target;   /**< nmot_target_t */
+static atomic_uint s_nm_mask;     /**< the node's throttle outputs */
+static atomic_uint s_nm_board;    /**< the node IOmcu's board, 0 not known */
+static atomic_bool s_nm_pw_fresh; /**< a current rail packet */
+static atomic_uint s_nm_bec;      /**< its BEC bits */
+
+/* Control task to `blec`. */
+static atomic_bool s_nm_drives;   /**< the run drives the node's throttle */
+static atomic_uint s_nm_thr;      /**< its THROTTLE */
+static atomic_bool s_nm_want;     /**< the BENCH subscription is wanted */
+
+/* `blec` to the control task, under s_mux. */
+static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards s_page */
+static bool        s_nm_have;                 /**< s_nm_regs holds a page */
+static uint16_t    s_nm_regs[LINK_BN_COUNT];  /**< the node's BENCH page */
+static uint32_t    s_nm_page_at;              /**< arrival minus its age */
+static uint32_t    s_nm_pages;                /**< pages taken, counted */
+
+/* The control task's own. */
+static nmot_gap_t  s_nm_gap;      /**< the run's gaps */
+static atomic_uint s_nm_errors;   /**< failed runs, counted */
+
+/**
+ * @brief The node's BENCH page as `blec` last published it.
+ * @param now   The clock.
+ * @param regs  Receives it, LINK_BN_COUNT registers.
+ * @param age   Receives its age.
+ * @param pages Receives the pages taken, counted; NULL for none.
+ * @return true with one.
+ */
+static bool page_now(uint32_t now, uint16_t *regs, uint32_t *age,
+                     uint32_t *pages)
+{
+    taskENTER_CRITICAL(&s_mux);
+    const bool have = s_nm_have;
+    memcpy(regs, s_nm_regs, sizeof(s_nm_regs));
+    const uint32_t at = s_nm_page_at;
+    const uint32_t n = s_nm_pages;
+    taskEXIT_CRITICAL(&s_mux);
+    *age = have ? (uint32_t)(now - at) : UINT32_MAX;
+    if (pages != NULL) {
+        *pages = n;
+    }
+    return have;
+}
+
+void panel_node_motor_frame(const srv_view_t *v)
+{
+    static rio_snap_t snap;     /* the frame task's only, off its stack */
+    const uint32_t now = now_ms();
+    panel_rio_snapshot(&snap);
+    bool known = false;
+    const uint16_t mask = rio_snap_fresh(&snap, now)
+                              ? nmot_node_mask(&snap, &known) : 0u;
+    const bool local = atomic_load(&s_throttle_pins) != 0u
+                       || motor_dshot_ports() != 0u;
+    nmot_target_t target = nmot_target(local, known ? mask : 0u);
+    if (atomic_load(&s_nm_drives)) {
+        /* A run that drives keeps its outputs: the binding cannot change
+         * while ARMED, and a snapshot gone stale is no reason to stop
+         * sending its THROTTLE. */
+        target = (nmot_target_t)atomic_load(&s_nm_target);
+    } else {
+        atomic_store(&s_nm_target, (unsigned)target);
+        atomic_store(&s_nm_mask, mask);
+        atomic_store(&s_nm_board, known ? snap.id[LINK_ID_HARDWARE] : 0u);
+    }
+    atomic_store(&s_nm_pw_fresh, v != NULL && v->pw_fresh);
+    atomic_store(&s_nm_bec, v != NULL ? v->pw.bec : 0u);
+    motor_screen_set_node((uint16_t)atomic_load(&s_nm_mask), (uint8_t)target);
+    /* ESC STICK on a node output counts its beeps from the node's INA228:
+     * a page with a current reading, one per 50ms. */
+    uint16_t regs[LINK_BN_COUNT];
+    uint32_t age = 0u;
+    uint32_t pages = 0u;
+    const bool have = page_now(now, regs, &age, &pages);
+    const bool src = settings_get_int(SET_I228_SRC) == I228_SRC_SERVO_NODE;
+    const bool reading = have && src && age < NMOT_PAGE_STALE_MS
+                         && (regs[LINK_BN_FLAGS] & LINK_BN_CURRENT_OK) != 0u;
+    esc_stick_panel_set_node(target == NMOT_NODE, reading);
+    static uint32_t fed;   /* the frame task's only */
+    if (target == NMOT_NODE && have && pages != fed) {
+        /* The window number from the page's time on the panel's clock. */
+        fed = pages;
+        esc_stick_panel_meter(ESC_STICK_PANEL_NODE_CH,
+                              (uint16_t)((now - age) / ESC_STICK_PANEL_WINDOW_MS),
+                              (int32_t)regs[LINK_BN_CURRENT_CA] * 10,
+                              reading);
+    }
+}
+
+void panel_node_motor_blec(srv_thr_t *t, uint32_t now)
+{
+    srv_thr_want(t, atomic_load(&s_nm_want));
+    srv_thr_set(t, atomic_load(&s_nm_drives),
+                (uint16_t)atomic_load(&s_nm_mask),
+                (uint16_t)atomic_load(&s_nm_thr));
+    uint16_t regs[LINK_BN_COUNT];
+    uint32_t age = 0u;
+    const bool have = srv_thr_bench(t, now, regs, &age);
+    taskENTER_CRITICAL(&s_mux);
+    if (have && (!s_nm_have || t->pages != s_nm_pages)) {
+        memcpy(s_nm_regs, regs, sizeof(s_nm_regs));
+        s_nm_page_at = now - age;
+        s_nm_pages = t->pages;
+    }
+    s_nm_have = have;
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+bool panel_node_motor_pw_want(void)
+{
+    return atomic_load(&s_nm_target) == (unsigned)NMOT_NODE
+           || atomic_load(&s_nm_target) == (unsigned)NMOT_BOTH;
+}
+
+bool panel_node_motor_arm(uint32_t ask)
+{
+    const nmot_target_t target = (nmot_target_t)atomic_load(&s_nm_target);
+    if (target != NMOT_NODE && target != NMOT_BOTH) {
+        return false;
+    }
+    const uint32_t now = now_ms();
+    nmot_in_t in = {
+        .target = target,
+        .board = (uint16_t)atomic_load(&s_nm_board),
+        .mask = (uint16_t)atomic_load(&s_nm_mask),
+        .pw_fresh = atomic_load(&s_nm_pw_fresh),
+        .bec = (uint16_t)atomic_load(&s_nm_bec),
+        .src_node = settings_get_int(SET_I228_SRC) == I228_SRC_SERVO_NODE,
+    };
+    uint16_t regs[LINK_BN_COUNT];
+    in.have_page = page_now(now, regs, &in.page_age_ms, NULL);
+    in.page_flags = in.have_page ? regs[LINK_BN_FLAGS] : 0u;
+    const nmot_why_t why = nmot_ready(&in);
+    if (why != NMOT_OK) {
+        ESP_LOGW(TAG, "ARM refused: reason %d", (int)why);
+        control_alert(ui_tr(nmot_why_text(why)));
+        arming_refuse_ask(&s_arm, ask);
+        return true;
+    }
+    pair_need_t need;
+    nmot_need(&need);
+    (void)panel_pair_arm_run(&need, ask);
+    return true;
+}
+
+void panel_node_motor_service(void)
+{
+    const uint32_t now = now_ms();
+    const bool node = atomic_load(&s_nm_target) == (unsigned)NMOT_NODE;
+    atomic_store(&s_nm_want, node);
+    const bool drives = node && panel_pair_run_armed() && outputs_armed(&s_out)
+                        && !arming_stopped(&s_arm)
+                        && !atomic_load(&s_disarm_request);
+    atomic_store(&s_nm_thr, drives ? s_throttle_hundredths : 0u);
+    atomic_store(&s_nm_drives, drives);
+    uint16_t regs[LINK_BN_COUNT];
+    uint32_t age = 0u;
+    const bool have = page_now(now, regs, &age, NULL);
+    if (nmot_gap_step(&s_nm_gap, drives, have, age, now)) {
+        ESP_LOGW(TAG, "the node's BENCH page stopped: the run ends");
+        atomic_store(&s_nm_errors, s_nm_gap.errors);
+    }
+}
+
+void panel_node_motor_bench(bench_state_t *b)
+{
+    if (b == NULL || atomic_load(&s_nm_target) != (unsigned)NMOT_NODE) {
+        return;
+    }
+    uint16_t regs[LINK_BN_COUNT];
+    uint32_t age = 0u;
+    const bool have = page_now(now_ms(), regs, &age, NULL);
+    nmot_bench(b, have ? regs : NULL, age,
+               settings_get_int(SET_I228_SRC) == I228_SRC_SERVO_NODE);
+}
+
+uint32_t panel_node_motor_errors(void)
+{
+    return (uint32_t)atomic_load(&s_nm_errors);
+}

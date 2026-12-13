@@ -8,6 +8,18 @@ history is in git.
 
 ### Added
 
+- MOTOR & ESC on the servo node's outputs: motors bound on S1 to S9 of a
+  board 4 node show on TARGET as `NODE S3`, and TARGET opens OUTPUTS on the
+  node's board. ARM arms the node for the throttle first, then the bench's
+  IOmcu; it is refused with motors on both boards (`NO ARM: MOTOR OUTPUTS
+  MUST BE ON ONE BOARD`), without the node's rail state, with a BEC on a
+  run's output, and with INA228 SOURCE SERVO NODE and no reading within
+  100ms. While both are ARMED the panel sends the throttle every 50ms
+  (SRV_THR); STOP sends SRV_STOP and then THROTTLE 0 at once. The node's
+  BENCH page comes every 50ms (SRV_SUB): speed and ESC temperatures, and
+  with the new INA228 SOURCE `SERVO NODE` voltage, current and power; a gap
+  of 300ms, or a second gap of 200ms within 10s, ends the run as an error.
+  ESC STICK on a node output counts beeps from the node's INA228.
 - OUTPUTS with two boards: while the servo node is ON, linked and its
   IOmcu answers through the page tunnel, every view of OUTPUTS shows a
   board switch, `BENCH IOMCU` and `SERVO NODE`, each with its bound pins

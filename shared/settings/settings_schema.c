@@ -598,9 +598,11 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
      * The power node (pnode_ctl.h, docs/Nodes.md): ON starts Bluetooth LE
      * and connects the bound node.  INA228 SOURCE says whose INA228 feeds
      * MOTOR & ESC's voltage, current and totals: WIRED the IOmcu's part,
-     * NODE the power node's readings over Bluetooth LE.  NODE feeds no
-     * protection; a run then ends on the node's dropouts as servo_gap.h
-     * says (pnode_meter.h).  NODE SHUNT is the shunt of the INA228 board
+     * NODE the power node's readings over Bluetooth LE, SERVO NODE the
+     * INA228 on the servo node's IOmcu (its BENCH page, node_motor.h).
+     * NODE feeds no protection; a run then ends on the node's dropouts as
+     * servo_gap.h says (pnode_meter.h); SERVO NODE ends a run on the
+     * servo node's gaps as node_motor.h says.  NODE SHUNT is the shunt of the INA228 board
      * on the node, in uOhm: RCNODE_SHUNT_MIN_UOHM to RCNODE_SHUNT_MAX_UOHM,
      * the MATEK I2C-INA-BM's 200 by default.  The panel writes it to the
      * node, which keeps it and ranges the part for it (ADCRANGE 1, 40.96mV

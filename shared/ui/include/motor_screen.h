@@ -210,6 +210,22 @@ bool motor_throttle_target(char *out, size_t size, uint8_t proto,
 uint8_t motor_dshot_ports(void);
 
 /**
+ * @brief The servo node's throttle outputs the TARGET row names.
+ * @return Bit k for S<k+1>; 0 none or not known.
+ */
+uint16_t motor_node_mask(void);
+
+/**
+ * @brief The servo node's throttle outputs, every frame (node_motor.h):
+ *        the TARGET row names them as `NODE S3`, in the warning colour
+ *        while the bench's IOmcu has motor outputs too, and opens OUTPUTS
+ *        on the node's board.
+ * @param mask   Bit k for S<k+1>; 0 none or not known.
+ * @param target nmot_target_t.
+ */
+void motor_screen_set_node(uint16_t mask, uint8_t target);
+
+/**
  * @brief The TARGET row's value box in 8-pixel cells (ui_target_row_cells()).
  *
  * @return the cells

@@ -1186,6 +1186,73 @@ in folgenden Fällen gesperrt und zeigt den gesperrten Rand:
 | ARM gehalten | der Druck gehört ARM |
 | die [Servoprogrammierung](ServoProgrammer-de.md) hält einen Port | ARM ist aus demselben Grund gesperrt |
 
+### MOTOR & ESC am Servomodul
+
+Motoren können an den Ausgängen S1 bis S9 des Servomoduls auf einem
+rsn9-Träger (Platine 4) laufen. Ordne sie auf [OUTPUTS](#outputs), Platine
+`SERVOMODUL`, als DShot, bidirektionales DShot, MOTOR PWM oder einen
+DShot-Programmierport zu. ZIEL nennt sie dann als `MODUL S3`, und ein
+Tippen auf ZIEL öffnet OUTPUTS auf der Platine des Moduls. Die Gasausgänge
+des Moduls liest das Panel aus den Pages OUTPUTS, CHAN_CFG und PROG seines
+IOmcu nach den Regeln, die das Modul selbst anwendet: die Ausgänge, die
+das Panel nennt, sind die, die das Modul nimmt.
+
+| ZIEL lautet | Bedingung |
+| --- | --- |
+| `MODUL S3` | S3 des Moduls ist ein Gasausgang, und kein Pin und kein Port des IOmcu des Prüfstands |
+| `MODUL S3 MODUL S5` | zwei Ausgänge des Moduls; so viele wie passen, dann `+N` |
+| `GPIO 0 MODUL S3` in Warnfarbe | Gasausgänge auf beiden Platinen: ARM wird abgelehnt |
+
+ARM schaltet zuerst das Modul scharf, dann den IOmcu des Prüfstands, wie
+jeder Lauf mit dem Modul ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)):
+das Band zeigt `AM MODUL HALTEN`, bis die Karte des Moduls 2s auf seinem
+Bildschirm gehalten wurde, binnen 10s, dann `ARMED MOTOR + MODUL`. Das
+Modul ist nur für die Gasrolle scharf, der IOmcu des Prüfstands für seine
+Gasrolle wie in jedem Lauf von MOTOR & ESC. Schiene und Ports des Moduls
+schaltet ARM nicht. ARM wird ohne einen Write aus diesen Gründen
+abgelehnt, in dieser Reihenfolge:
+
+| Bandzeile | Bedingung |
+| --- | --- |
+| `KEIN ARM: MOTORAUSGÄNGE MÜSSEN AUF EINER PLATINE LIEGEN` | Gasausgänge am IOmcu des Prüfstands und am Modul |
+| `KEIN ARM DES SERVOMODULS: SEINE PLATINE NIMMT DIESEN LAUF NICHT` | der IOmcu des Moduls ist nicht Platine 4 |
+| `KEIN ARM: KEIN SCHIENENZUSTAND VOM SERVOMODUL, BEC-PRÜFUNG NICHT MÖGLICH` | kein Schienenpaket vom Modul binnen 500ms |
+| `KEIN ARM: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVOMODULS` | das Schienenpaket meldet ein BEC an einem Ausgang des Laufs |
+| `KEIN ARM: KEINE INA228-MESSUNG VOM SERVOMODUL BINNEN 100ms` | INA228-QUELLE ist SERVOMODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung, die 99ms alt oder jünger ist |
+
+Solange beide ARMED sind, sendet das Panel das Gas alle 50ms an das Modul
+([Nodes-servo, Der Motorlauf des Panels](Nodes-servo-de.md#der-motorlauf-des-panels)).
+STOP sendet SRV_STOP und danach sofort THROTTLE 0. Ohne THROTTLE schreibt
+das Modul bei 150ms 0 und hält es; das Panel nimmt das Halten als Fehler.
+Ohne KEEPALIVE schaltet das Modul bei 300ms auf SAFE. Jeder Fehler beendet
+den Lauf mit allen Ausgängen aus, auch denen des Moduls.
+
+Die BENCH-Page des Moduls kommt alle 50ms, solange die Motoren am Modul
+liegen. Sie liefert die Drehzahl, ihre Spitze und die Temperaturen des
+ESC; mit INA228-QUELLE `SERVOMODUL` (SETUP > WIRELESS, nur bei SAFE
+einstellbar) auch Spannung, Strom und Leistung, und die Quellspalte des
+Logs lautet `node`; ein Lauf am IOmcu des Prüfstands liest mit
+SERVOMODUL dessen INA228. Eine Page, die 200ms alt ist, zeigt Drehzahl, Spannung
+und Strom als `--`; ab 2000ms auch die Temperaturen. Während der Lauf
+treibt, kommt die erste Page binnen 1000ms nach ARMED; eine Lücke von
+200ms wird einmal in 10s überbrückt; eine zweite Lücke binnen 10s oder
+eine Lücke von 300ms beendet den Lauf als Fehler mit der Bandzeile
+`MOTORMESSWERTE DES SERVOMODULS BLIEBEN AUS: AUF SAFE GESCHALTET, ALLE
+AUSGÄNGE AUS`.
+
+[ESC STICK](#esc-stick) an einem Ausgang des Moduls zählt die Pieptöne des
+ESC nur aus dem INA228 des Moduls, eine Strommessung je Page von 50ms;
+RUN wird mit `KEINE PIEPTONQUELLE` abgelehnt, solange INA228-QUELLE nicht
+SERVOMODUL ist oder binnen 200ms keine Page mit Strom kam. Ob eine Page
+von 50ms jeden Piepton von 128ms erfasst, ist nicht bekannt.
+
+Aktuelle Einschränkungen: die Pages des Moduls werden nur auf einer
+Verbindung gelesen, die einen Halt auf der Karte des Moduls nahm (ARM
+oder seine Annahmekarte), und die BENCH-Page wird vorher abgelehnt: bis
+dahin nennt ZIEL keinen Ausgang des Moduls, und die INA228-Messung, die
+ARM mit QUELLE SERVOMODUL braucht, kann nicht kommen. Jeder Gasausgang des
+Moduls bekommt das eine THROTTLE.
+
 ### Der Plot zeigt einen Lauf
 
 ![Motor und ESC, Telemetrie angehalten](img/de/motor-held.png)

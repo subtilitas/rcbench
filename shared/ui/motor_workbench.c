@@ -25,7 +25,9 @@
 #include <string.h>
 
 #include "motor_screen.h"
+#include "node_motor.h"
 #include "out_bind.h"
+#include "port_ref.h"
 #include "port_view.h"
 #include "ui_pinlist.h"
 #include "ui_target_row.h"
@@ -49,6 +51,8 @@ static struct {
     /** @brief ui_router_navigations() just after the TARGET row opened OUTPUTS, or
      * 0: the entry one navigation later is the way back. */
     uint32_t        outputs_nav;
+    uint16_t        node_mask;  /**< the servo node's throttle outputs */
+    uint8_t         node_target; /**< nmot_target_t */
 } w;  /**< The state of the strip and the TARGET row. */
 
 /**
@@ -183,6 +187,19 @@ unsigned motor_target_cells(void)
     return ui_target_row_cells(&w.trow);
 }
 
+bool mwb_set_node(uint16_t mask, uint8_t target)
+{
+    const bool changed = mask != w.node_mask || target != w.node_target;
+    w.node_mask = mask;
+    w.node_target = target;
+    return changed;
+}
+
+uint16_t motor_node_mask(void)
+{
+    return w.node_mask;
+}
+
 uint8_t motor_dshot_ports(void)
 {
     const port_view_t *v = port_view_get();
@@ -307,6 +324,13 @@ bool motor_throttle_target(char *out, size_t size, uint8_t proto,
 {
     if (out == NULL || size == 0u) {
         return false;
+    }
+    if (w.node_mask != 0u) {
+        /* Motors on the servo node: `NODE S3`; beside the bench's pins
+         * (two boards) in the warning colour, as ARM refuses it. */
+        (void)port_ref_list(out, size, NULL, known ? pins : 0u, w.node_mask,
+                            cells);
+        return w.node_target == (uint8_t)NMOT_BOTH;
     }
     if (!known) {
         snprintf(out, size, "%s", TR(MO_TGT_UNREAD));

@@ -1,0 +1,180 @@
+/**
+ * @file
+ * @brief MOTOR & ESC on the servo node's outputs: which board the run's
+ *        motors are on, whether a run on the node may ARM, what it asks of
+ *        the bench's one state (bench_pair.h), the node's BENCH readings in
+ *        the bench state the plot reads, and the judgement of their gaps
+ *        while the run drives.  Pure C; the panel's control task calls it
+ *        (firmware/panel/main/panel_node_motor.c).
+ *
+ * The rules (docs/Screens.md, "MOTOR & ESC on the servo node"):
+ *
+ * - The node's throttle outputs come from the remote IOmcu's snapshot
+ *   (rio.h) as the node itself reads them (node_srv_bind.h): an output of
+ *   S1 to S9 is a throttle when the first slot whose PIN is its GPIO is
+ *   DShot or bidirectional DShot, or renders a channel whose CHAN_CFG ROLE
+ *   is the throttle; a DShot programming port on its GPIO is one too.
+ *   Known only with IDENTITY's board 3 or 4 and OUTPUTS, CHAN_CFG and PROG
+ *   read on the link.
+ * - The motors of one run are on one board: throttle outputs on the bench's
+ *   IOmcu and on the node at once refuse ARM (NMOT_TWO_BOARDS).
+ * - A run on the node ARMs node first, then the bench (bench_pair.h): the
+ *   node with LINK_ARM_THROTTLE, board 4 only, no rail and no port; the
+ *   bench's IOmcu with the throttle role, as every MOTOR & ESC run.  ARM is
+ *   refused, nothing written, without the node's rail packet (its BEC bits
+ *   are not known), with a BEC on one of the run's outputs, and with INA228
+ *   SOURCE SERVO NODE and no voltage and current reading from the node
+ *   younger than NMOT_READING_MS (100ms).
+ * - The node's BENCH page (srv_thr.h's subscription) gives the run's speed
+ *   and the ESC's temperatures; with INA228 SOURCE SERVO NODE its voltage,
+ *   current and power too.  A page NMOT_PAGE_STALE_MS (200ms) old shows
+ *   speed, voltage and current as `--`; NMOT_TELEM_STALE_MS (2000ms) old
+ *   the temperatures too.
+ * - While the run drives, the newest page's age is judged: the first page
+ *   comes within NMOT_FIRST_MS (1000ms) of ARMED; a gap of
+ *   NMOT_PAGE_STALE_MS rides once in NMOT_LATE_WINDOW_MS (10000ms); a
+ *   second late gap within that window, or a gap of NMOT_GAP_MS (300ms), is
+ *   one error: the run ends, every output off.
+ *
+ * Times are unsigned differences of a free-running 32-bit ms clock.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "bench_pair.h"
+#include "bench_state.h"
+#include "rio.h"
+#include "ui_text.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief Times. @{ */
+#define NMOT_READING_MS       100u /**< ARM needs a reading this young */
+#define NMOT_PAGE_STALE_MS    200u /**< a BENCH page this old is late: 2 periods plus 100ms */
+#define NMOT_TELEM_STALE_MS  2000u /**< the temperatures this old read `--` */
+#define NMOT_FIRST_MS        1000u /**< the first page after ARMED within this */
+#define NMOT_GAP_MS           300u /**< a gap this long is an error */
+#define NMOT_LATE_WINDOW_MS 10000u /**< one late gap rides in this window */
+/** @} */
+
+/** @brief Where the run's motors are. */
+typedef enum {
+    NMOT_NONE = 0, /**< no throttle output known on either board */
+    NMOT_LOCAL,    /**< on the bench's IOmcu */
+    NMOT_NODE,     /**< on the servo node */
+    NMOT_BOTH,     /**< on both: ARM refused */
+} nmot_target_t;
+
+/** @brief Why a run on the node may not ARM. */
+typedef enum {
+    NMOT_OK = 0,         /**< it may */
+    NMOT_TWO_BOARDS,     /**< motor outputs on both boards */
+    NMOT_BOARD,          /**< the node's IOmcu is not board 4 */
+    NMOT_NO_RAIL_STATE,  /**< no current rail packet: BEC not known */
+    NMOT_BEC,            /**< a BEC on one of the run's outputs */
+    NMOT_NO_READING,     /**< INA228 SOURCE SERVO NODE without a reading */
+} nmot_why_t;
+
+/** @brief What ARM judges for a run on the node. */
+typedef struct {
+    nmot_target_t target;   /**< nmot_target() */
+    uint16_t board;         /**< the node IOmcu's board, 0 not known */
+    uint16_t mask;          /**< the node's throttle outputs, bit k S<k+1> */
+    bool     pw_fresh;      /**< a current rail packet */
+    uint16_t bec;           /**< its BEC bits, bit k S<k+1> */
+    bool     src_node;      /**< INA228 SOURCE is SERVO NODE */
+    bool     have_page;     /**< a BENCH page of the node */
+    uint32_t page_age_ms;   /**< its age */
+    uint16_t page_flags;    /**< its LINK_BN_FLAGS */
+} nmot_in_t;
+
+/** @brief The gap judgement of a run.  Members private but for tests. */
+typedef struct {
+    bool     on;        /**< the run drives */
+    uint32_t start_ms;  /**< since when */
+    bool     first;     /**< a page came */
+    uint32_t newest_ms; /**< the newest reading's time */
+    bool     in_gap;    /**< late now */
+    bool     late_any;  /**< a late gap rode */
+    uint32_t late_ms;   /**< when */
+    uint32_t lates;     /**< late gaps that rode, counted */
+    bool     failed;    /**< the run's error counted */
+    uint32_t errors;    /**< errors, counted */
+} nmot_gap_t;
+
+/**
+ * @brief The node's throttle outputs from the remote IOmcu's snapshot.
+ * @param sn    The snapshot; NULL reads none.
+ * @param known Receives whether it is known; may be NULL.
+ * @return Bit k for S<k+1>; 0 while not known.
+ */
+uint16_t nmot_node_mask(const rio_snap_t *sn, bool *known);
+
+/**
+ * @brief Where the run's motors are.
+ * @param local Throttle outputs on the bench's IOmcu (pins or DShot ports).
+ * @param node  The node's throttle outputs; 0 when none or not known.
+ * @return The target.
+ */
+nmot_target_t nmot_target(bool local, uint16_t node);
+
+/**
+ * @brief Whether a run may ARM: a run on the bench alone always may (its
+ *        own rules stand); on the node the rules of this file.
+ * @param in The run; NULL is NMOT_OK.
+ * @return NMOT_OK or the first reason.
+ */
+nmot_why_t nmot_ready(const nmot_in_t *in);
+
+/**
+ * @brief The band's line for a refusal.
+ * @param why The reason.
+ * @return Its text; TX_COUNT for NMOT_OK.
+ */
+ui_text_id_t nmot_why_text(nmot_why_t why);
+
+/**
+ * @brief What a run on the node asks of the bench's one state.
+ * @param out Receives it; NULL does nothing.
+ */
+void nmot_need(pair_need_t *out);
+
+/**
+ * @brief The node's BENCH page into the bench state, after the bench's own
+ *        page: speed, its peak and the temperatures; with @p src_node the
+ *        voltage, current, power and their peaks as well (from_node set).
+ *        Without a page, or one too old, their valid bits go.
+ * @param b        The bench state; NULL does nothing.
+ * @param regs     The page, LINK_BN_COUNT registers; NULL for none.
+ * @param age_ms   Its age.
+ * @param src_node INA228 SOURCE is SERVO NODE.
+ */
+void nmot_bench(bench_state_t *b, const uint16_t *regs, uint32_t age_ms,
+                bool src_node);
+
+/**
+ * @brief Clear the judgement.  @param g NULL does nothing.
+ */
+void nmot_gap_init(nmot_gap_t *g);
+
+/**
+ * @brief One pass of the judgement.
+ * @param g      The judgement; NULL is false.
+ * @param drives The run drives (the pair ARMED for it).
+ * @param have   A BENCH page is held.
+ * @param age_ms Its age.
+ * @param now_ms The clock.
+ * @return true when this pass counts the run's error.
+ */
+bool nmot_gap_step(nmot_gap_t *g, bool drives, bool have, uint32_t age_ms,
+                   uint32_t now_ms);
+
+#ifdef __cplusplus
+}
+#endif

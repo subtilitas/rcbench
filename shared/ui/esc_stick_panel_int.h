@@ -217,6 +217,8 @@ typedef struct {
      * read, and the channels it binds as a throttle (one bit each). */
     bool     bind_read;                 /**< whether the output binding is read */
     uint8_t  throttle_mask;             /**< channels bound as a throttle, one bit each */
+    bool     node;                      /**< the motors are on the servo node */
+    bool     node_reading;              /**< its INA228 reads a current */
 
     /* The search: the pattern the list shows, what it was when the
      * keyboard opened (CANCEL goes back to it), and the keyboard. */

@@ -96,6 +96,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
         lose(c);
     }
     srv_tun_link(c->tun, up);
+    srv_thr_link(c->thr, up);
     c->info_read = false;
     c->info_ok = false;
     c->info_role = 0u;
@@ -197,6 +198,13 @@ void srv_node_tun(srv_node_t *c, srv_tun_t *t)
     }
 }
 
+void srv_node_thr(srv_node_t *c, srv_thr_t *t)
+{
+    if (c != NULL) {
+        c->thr = t;
+    }
+}
+
 void srv_node_config(srv_node_t *c, const srv_cfg_t *cfg, uint32_t now_ms)
 {
     if (c == NULL || cfg == NULL) {
@@ -237,6 +245,7 @@ void srv_node_panel(srv_node_t *c, bool alive, bool stopped,
     c->stop_seq = stop_seq;
     c->seq_known = true;
     srv_tun_panel(c->tun, stopped || c->stop_due);
+    srv_thr_panel(c->thr, stopped || c->stop_due);
     if (stopped || c->stop_due) {
         /* A stop drops every ON owed; the OFFs stay owed. */
         drop_cards(c);
@@ -346,11 +355,17 @@ static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
         return;
     }
     rcnode_pkt_t p;
-    if (rcnode_decode(pkt, n, &p) != RCNODE_OK) {
+    rcnode_page_t pg;
+    const bool page = n > 0u && pkt[0] == RCNODE_T_SRV_PAGE;
+    if (page ? rcnode_dec_page(pkt, n, &pg) != RCNODE_OK
+             : rcnode_decode(pkt, n, &p) != RCNODE_OK) {
         ++c->bad;
         return;
     }
-    if (p.hdr.type == RCNODE_T_SRV || p.hdr.type == RCNODE_T_SRV_PW
+    if (page) {
+        p.hdr = pg.hdr;
+    }
+    if (page || p.hdr.type == RCNODE_T_SRV || p.hdr.type == RCNODE_T_SRV_PW
         || p.hdr.type == RCNODE_T_SRV_WIN || p.hdr.type == RCNODE_T_SRV_PASS) {
         /* These share the node's STREAM seq; STATUS counts its own, and
          * a packet of another role is no packet of this node's. */
@@ -359,6 +374,10 @@ static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
         }
         c->seq = p.hdr.seq;
         c->have_seq = true;
+    }
+    if (page) {
+        srv_thr_page(c->thr, &pg, now_ms);
+        return;
     }
     if ((c->win_st == SRV_WINS_SENT || c->win_st == SRV_WINS_ON)
         && srv_win_take(&c->wm, &p, now_ms)) {
@@ -486,6 +505,9 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
     }
     if (c->wr_op == RCNODE_OP_SRV_TUN) {
         srv_tun_written(c->tun, c->b.wr == BLEU_WR_OK, c->b.wr_status, now_ms);
+    }
+    if (srv_thr_owns(c->thr, c->wr_op)) {
+        srv_thr_written(c->thr, c->b.wr == BLEU_WR_OK, c->b.wr_status, now_ms);
     }
     c->wr_op = 0u;
 }
@@ -746,6 +768,7 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     const bool lang_ready = !c->lang_none
                             && (!c->lang_sent || c->lang_was != c->cfg.lang);
     const bool chan = c->alive && chan_ready(c, now_ms);
+    const bool thr = c->alive && srv_thr_due(c->thr, now_ms);
     const uint32_t ka_age = (uint32_t)(now_ms - c->t_ka);
     /* A slow link answers each write in 50ms or more, so a KEEPALIVE is
      * due at every completion; an ARM or LANG owed goes between them
@@ -753,7 +776,8 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     const bool ka_young = c->ka_any && ka_age < SRV_KA_SLACK_MS
                           && c->ka_stop_last == c->stopped;
     const bool ka_due = !c->ka_any || ka_age >= SRV_KA_MS;
-    if (c->alive && ka_due && !((arm_ready || lang_ready || chan) && ka_young)) {
+    if (c->alive && ka_due
+        && !((arm_ready || lang_ready || chan || thr) && ka_young)) {
         /* With the stream the KEEPALIVE carries the clock (KAT); 0 is no
          * echo on the node, so the clock skips it. */
         const uint16_t clock = (uint16_t)now_ms;
@@ -769,6 +793,14 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
             return true;
         }
         return false;
+    }
+    /* The run's THROTTLE and its BENCH subscription (srv_thr.h). */
+    if (thr && srv_thr_build(c->thr, now_ms, &w)) {
+        if (!send(c, &w, now_ms)) {
+            return false;
+        }
+        srv_thr_sent(c->thr, &w, now_ms);
+        return true;
     }
     if (arm_ready && accept) {
         /* SRV_ACCEPT: one byte, sent as the op (link protocol 4.47). */
