@@ -881,7 +881,8 @@ Bluetooth LE (NODE). Beide teilen einen Zustand des Prüfstands
 
 | Regel | Was das Panel tut |
 | --- | --- |
-| Jedes ARM des Moduls | läuft über das Paar, egal wer es anfordert (MODUL SCHARF in SETUP > WIRELESS, die Seite SERVOMODUL): ein SRV_ARM pro 2s Halten, keins solange die Karte des Moduls wartet, keins solange das Modul für die Rollen des Laufs ARMED ist |
+| Jedes ARM des Moduls | läuft über das Paar, egal wer es anfordert (MODUL SCHARF in SETUP > WIRELESS, die Seite SERVOMODUL, der Lauf der Seite SERVO an einem Modulport): ein SRV_ARM pro 2s Halten, keins solange die Karte des Moduls wartet, keins solange das Modul für die Rollen des Laufs ARMED ist |
+| Die Rollen des ARM | die, die der Anfordernde nennt (`srv_pair_ask_need()`): MODUL SCHARF jede Rolle (`LINK_ARM_ALL`), Board 3 oder 4; LIVE, SWEEP und RUDDER der Seite SERVO an einem Modulport nur Ruder (`LINK_ARM_SURFACE`), Board 4, so dass ein Lauf eines Servos keinen Kanal schärft, der als Motor oder als PASS-through-Gas gebunden ist |
 | Bereitschaft für ARM | Rahmen des Moduls jünger als 500ms, Kanalpaket jünger als 300ms, sein IOmcu erkannt und antwortend, Platine 3 oder 4 (Platine 4 für einen Lauf einer Prüfstandsseite), kein STOP am Panel. Ein Lauf, der Schiene oder Port des Moduls einschaltet, braucht zudem den vom Modul gemeldeten Sollwert: gelesen, höchstens 6000mV und gleich dem des Laufs. Eine Ablehnung schreibt an keinen IOmcu |
 | Reihenfolge | erst das Modul, dann der lokale Prüfstand. Das lokale ARM beginnt erst, wenn der Rahmen des Moduls ARMED meldet |
 | Die Karte des Moduls | 11000ms nach dem SRV_ARM aufgegeben (das Modul schließt sie nach 10000ms). Die Frist wird geprüft, bevor ein ARMED-Rahmen gilt. ASK END, ARM FAILED, ein STOP oder PANEL LOST am Modul, ein Rahmen älter als 500ms, ein Kanalpaket 300ms alt, das Ende der Verbindung, ein STOP, eine tote Berührung oder DISARM beenden das Warten; jedes Ende sendet SRV_SAFE |

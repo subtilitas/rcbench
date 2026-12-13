@@ -3181,9 +3181,12 @@ Grenzen an einem Modulport:
 
 - ARM schaltet weder Schiene noch Port des Moduls ein; der POWER-Tab von
   SERVOMODUL tut es, mit seinem eigenen 2s-Halten.
-- Das Modul armt mit jeder Rolle (`LINK_ARM_ALL`), wie MODUL SCHARF es armt.
-  Kein SERVO-Bildschirm befiehlt einen Gaskanal: SRV_CMD schreibt nie
-  einen.
+- Das Modul armt nur für Ruder (`LINK_ARM_SURFACE`) und nur auf Board 4:
+  ein Kanal, als Motor oder als PASS-through-Gas gebunden, bleibt
+  ungeschärft, mit Strom oder ohne. MODUL SCHARF armt jede Rolle
+  (`LINK_ARM_ALL`). Ein Modul, das MODUL SCHARF für jede Rolle ARMED ließ,
+  bleibt es für den Lauf. Kein SERVO-Bildschirm befiehlt einen Gaskanal:
+  SRV_CMD schreibt nie einen.
 - Ein Puls jenseits des CHAN_CFG-Bereichs des Modulkanals wird an dessen
   Ende gehalten; der Bereich des Profils ändert den des Moduls nicht.
 - Kein Bildschirm des Panels weist einen Slot an der IOmcu des Moduls zu;

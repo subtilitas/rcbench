@@ -172,7 +172,7 @@ static void arm(snl_t *l, const servo_cmd_t *cmd, unsigned port,
     l->port = (uint8_t)port;
     const bool stream = c != NULL && c->win_st == SRV_WINS_ON;
     if (port < 1u || port > RCNODE_SRV_CH || !stream || !l->range.ok
-        || srv_node_arm_roles(c, LINK_ARM_SURFACE, now_ms) != SRV_ARM_OK) {
+        || srv_node_arm_run(c, LINK_ARM_SURFACE, true, now_ms) != SRV_ARM_OK) {
         l->st = (uint8_t)SNL_ASKED;     /* counted as refused by end() */
         end(l, c, SNL_END_REFUSED);
         return;

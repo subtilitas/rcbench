@@ -20,6 +20,9 @@ history is in git.
   SOURCE BENCH. CURRENT and the plot read the port's current and voltage
   from the node, dashes at 300ms. A sweep faster than 1.00Hz on a node
   port is refused. ARM switches neither the node's rail nor its ports on.
+  The run arms the node for surfaces only (`LINK_ARM_SURFACE`, board 4):
+  a channel bound as a motor or as PASS-through throttle is not armed by
+  a servo run. ARM NODE still arms every role.
 - `hardware/mechanical/README.md`: the bench enclosure's display section:
   the window is centered on the display board's screw holes and the glass
   sits about 0.5mm off center; cut off the board's switch, put the

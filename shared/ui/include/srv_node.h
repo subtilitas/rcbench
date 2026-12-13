@@ -314,8 +314,10 @@ typedef struct {
     uint32_t     chan_writes; /**< channel writes handed to the central */
     srv_tun_t   *tun;        /**< the page tunnel, NULL none (srv_node_tun()) */
     uint16_t     arm_roles;  /**< the ARM value of the ARM owed */
-    uint32_t     arm_asks;   /**< srv_node_arm() and srv_node_arm_roles()
-                                  calls taken, counted */
+    bool         arm_board4; /**< the ARM owed is a merged screen's run:
+                                  board 4 only (srv_node_arm_run()) */
+    uint32_t     arm_asks;   /**< srv_node_arm(), srv_node_arm_roles() and
+                                  srv_node_arm_run() calls taken, counted */
     uint32_t     safe_asks;  /**< srv_node_safe() calls, counted */
     uint32_t     accept_asks; /**< srv_node_accept() calls taken, counted */
     bool         accept_due; /**< RCNODE_OP_SRV_ACCEPT is owed */
@@ -454,6 +456,21 @@ srv_arm_t srv_node_arm(srv_node_t *c, uint32_t now_ms);
  * @return As srv_node_arm(); SRV_ARM_NO_NODE for a roles value of 0.
  */
 srv_arm_t srv_node_arm_roles(srv_node_t *c, uint16_t roles, uint32_t now_ms);
+
+/**
+ * @brief ARM for @p roles, as srv_node_arm_roles(), for a run that needs
+ *        board 4 (@p board4).  The bench's one state (srv_pair_take())
+ *        takes the roles and the board with the ask: a servo run on a
+ *        node port asks LINK_ARM_SURFACE on board 4, and no THROTTLE role
+ *        is armed by it.
+ * @param c      The controller.
+ * @param roles  The ARM value: LINK_ARM_ALL or LINK_ARM_ROLES bits, not 0.
+ * @param board4 The run needs board 4.
+ * @param now_ms The clock.
+ * @return As srv_node_arm_roles().
+ */
+srv_arm_t srv_node_arm_run(srv_node_t *c, uint16_t roles, bool board4,
+                           uint32_t now_ms);
 
 /**
  * @brief ACCEPT (RCNODE_OP_SRV_ACCEPT), once: the node's accept card,

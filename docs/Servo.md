@@ -2990,8 +2990,11 @@ Limits on a node port:
 
 - ARM switches neither the node's rail nor the port on; SERVO NODE's
   POWER tab does, with its own 2s holds.
-- The node arms with every role (`LINK_ARM_ALL`), as ARM NODE arms it. No
-  SERVO screen commands a throttle channel: SRV_CMD never writes one.
+- The node arms for surfaces only (`LINK_ARM_SURFACE`) and only on board
+  4: a channel bound as a motor or as PASS-through throttle stays unarmed,
+  powered or not. ARM NODE arms every role (`LINK_ARM_ALL`). A node that
+  ARM NODE left ARMED for every role stays so for the run. No SERVO
+  screen commands a throttle channel: SRV_CMD never writes one.
 - A pulse past the node channel's CHAN_CFG range is held to its end; the
   profile's range does not change the node's.
 - No screen of the panel binds a slot on the node's IOmcu; the line names

@@ -881,6 +881,12 @@ static srv_arm_t arm_check(srv_node_t *c, uint32_t now_ms)
 
 srv_arm_t srv_node_arm_roles(srv_node_t *c, uint16_t roles, uint32_t now_ms)
 {
+    return srv_node_arm_run(c, roles, false, now_ms);
+}
+
+srv_arm_t srv_node_arm_run(srv_node_t *c, uint16_t roles, bool board4,
+                           uint32_t now_ms)
+{
     if (c == NULL || roles == 0u) {
         return SRV_ARM_NO_NODE;
     }
@@ -889,6 +895,7 @@ srv_arm_t srv_node_arm_roles(srv_node_t *c, uint16_t roles, uint32_t now_ms)
         c->arm_due = true;
         c->accept_due = false;   /* the later card replaces the earlier */
         c->arm_roles = roles;
+        c->arm_board4 = board4;
         ++c->arm_asks;
     }
     return why;
