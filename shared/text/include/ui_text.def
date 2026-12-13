@@ -1267,6 +1267,41 @@ UI_TEXT(OUT_HOLD_UNBIND, 56,
     "HOLD 2s TO CLEAR ALL PIN ASSIGNMENTS",
     "2s HALTEN ZUM LÖSCHEN ALLER PIN-ZUORDNUNGEN")
 
+/* OUTPUTS with two boards (outputs_node.h): the board switch's segments,
+ * 14 cells of 10 x 20 each, and their counts, 14 cells of 8 x 16; the
+ * node view's lines under the protocol, two lines of 30 cells; the word
+ * of a write on its way, as OUT_WRITTEN. */
+UI_TEXT(OUT_SW_BENCH, 14,
+    "BENCH IOMCU",
+    "BENCH-IOMCU")
+UI_TEXT(OUT_SW_NODE, 14,
+    "SERVO NODE",
+    "SERVOMODUL")
+UI_TEXT(OUT_SW_COUNT, 14,
+    "%u OF %u PINS",
+    "%u VON %u PINS")
+UI_TEXT(OUT_NODE_BOARD, 60,
+    "BOARD 4 NODES ONLY: THIS NODE IS BOARD %u",
+    "NUR MODULE MIT PLATINE 4: DIESES HAT PLATINE %u")
+UI_TEXT(OUT_NODE_ARMED, 60,
+    "SERVO NODE ARMED: SWITCH IT TO SAFE TO BIND",
+    "SERVOMODUL ARMED: ERST SAFE, DANN ZUORDNEN")
+UI_TEXT(OUT_NODE_SESSION, 60,
+    "A PROGRAMMER SESSION HOLDS THE SERVO NODE",
+    "EINE PROGRAMMIER-SITZUNG BELEGT DAS SERVOMODUL")
+UI_TEXT(OUT_NODE_WAIT, 60,
+    "WAIT: THE LAST WRITE IS ON ITS WAY",
+    "WARTE: DER LETZTE SCHREIBVORGANG LÄUFT")
+UI_TEXT(OUT_NODE_HELD, 60,
+    "S%u IS %s'S: PICK %s TO UNTICK IT",
+    "S%u: %s. WÄHLE %s ZUM ABWÄHLEN")
+UI_TEXT(OUT_NODE_NOT_SENT, 60,
+    "NOT SENT: THE PANEL TOOK NO WRITE",
+    "NICHT GESENDET: DAS PANEL NAHM KEINEN AUFTRAG")
+UI_TEXT(OUT_NODE_WRITING, 30,
+    "WRITING",
+    "SCHREIBT")
+
 /* The screen guide's pages of OUTPUTS (help_outputs.c): the titles, the names of
  * marks the screen draws no label for, and what each mark does. */
 UI_TEXT(HG_OUT_TITLE_PINS, 0,

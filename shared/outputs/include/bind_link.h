@@ -107,6 +107,28 @@ bind_write_t bind_link_write(link_host_t *h, const link_port_t *port,
                              const uint16_t *slots, bind_rate_t *rate);
 
 /**
+ * @brief The pages of bind_link_write() without the SERVO rate reset that
+ *        leads it: the staged pages and their commit from 4.10, the two
+ *        pages one after the other before it.
+ *
+ * For an IOmcu whose SERVO page the caller may not write: the servo
+ * node's page tunnel refuses every SERVO write, and its IOmcu's FRAME_HZ
+ * stays at its start value 0 (each slot at its own rate), since no central
+ * can change it.  A binding that does not fit @p minor
+ * (bind_link_fits()) is refused with nothing sent.
+ *
+ * @param h The link host to write through.
+ * @param port The link port the IOmcu answers on.
+ * @param minor The IOmcu's protocol minor version.
+ * @param cfg CHAN_CFG and CHAN_CFG_HI, LINK_CC_ALL registers.
+ * @param slots OUTPUTS and OUTPUTS_HI, LINK_OS_ALL registers.
+ * @return As bind_link_write().
+ */
+bind_write_t bind_link_write_pages(link_host_t *h, const link_port_t *port,
+                                   uint16_t minor, const uint16_t *cfg,
+                                   const uint16_t *slots);
+
+/**
  * @brief Why the IOmcu refused the binding write just made: BIND's
  *        LINK_BD_WHY, one exchange.
  *

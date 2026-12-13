@@ -16,6 +16,16 @@
  * outputs-rbmod-take: the rbmod carrier as outputs-rbmod poses it,
  * DSHOT300 picked and PWM01 tapped.
  *
+ * With a servo node on board 4 (rsn9), protocol 4.46, ON and linked, its
+ * IOmcu answering: S1 and S2 SERVO PWM, S3 DSHOT300, programming port 1
+ * on S7; S1 and S2 powered, S3 to S7 off, S8 a BEC, S9 without a switch.
+ * outputs-node-board: outputs as posed, the switch at the IN USE column's
+ * foot.  outputs-node-grid: outputs-grid with the switch in its left
+ * column.  outputs-node: SERVO NODE, SERVO PWM picked and S4 tapped,
+ * written.  outputs-node-refused: DSHOT600 picked and S5 tapped, refused
+ * for want of a PIO block.  outputs-node-b3: a board 3 node, its cells grey
+ * and the reason.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "render_outputs.h"
@@ -23,13 +33,17 @@
 #include <string.h>
 
 #include "out_bind.h"
+#include "outputs_node.h"
+#include "outputs_pages.h"
 #include "outputs_screen.h"
 #include "outputs_spots.h"
 #include "picker_screen.h"
 #include "settings.h"
 #include "settings_sensors.h"
+#include "srv_node.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
+#include "wireless_srv.h"
 
 /** @brief The drawing the IOmcu serves for the RP2350-CAN. */
 extern const uint8_t  board_drawing_rp2350_can[];
@@ -152,8 +166,9 @@ static void board_views(const char *view)
 
 /**
  * @brief The grid of a board with neither a shape nor a drawing.
+ * @param take true taps GPIO 5, held by DSHOT300
  */
-static void grid_view(void)
+static void grid_view(bool take)
 {
     const uint16_t learned = 4242u;
     uint16_t cat[LINK_CAT_COUNT] = { 0 };
@@ -171,11 +186,134 @@ static void grid_view(void)
         bind(&g, learned, "DSHOT300", i);
     }
     show(&g, "SERVO PWM");
-    tap(OU_CELL_X(5) + 60, OU_CELL_Y(5) + 30);
+    if (take) {
+        tap(OU_CELL_X(5) + 60, OU_CELL_Y(5) + 30);
+    }
+}
+
+/** @brief The node's IOmcu as the snapshot holds it. */
+static rio_snap_t s_snap;
+
+/** @brief A node job taken and left on its way. */
+static rio_bind_job_t s_job;
+
+/**
+ * @brief The node's apply hook: keeps the job.
+ * @param job the job
+ * @return true
+ */
+static bool node_post(const rio_bind_job_t *job)
+{
+    s_job = *job;
+    return true;
+}
+
+/**
+ * @brief The servo node ON, linked and answering as the file's comment
+ *        says, on IOmcu board @p board.
+ * @param board 3 or 4
+ */
+static void node_up(uint16_t board)
+{
+    settings_set(SET_SNODE_EN, 1.0f);
+    static srv_view_t v;
+    memset(&v, 0, sizeof(v));
+    v.link = (uint8_t)SRV_LINK_UP;
+    v.fresh = true;
+    v.f.board = (uint8_t)board;
+    v.f.fitted = 0x00FFu;
+    v.f.port_on = 0x0003u;
+    v.pw_fresh = true;
+    v.pw.bec = 0x0080u;
+    wireless_pane_set_srv(&v);
+    outbind_t b;
+    outbind_init(&b);
+    outbind_set_board(&b, board);
+    outbind_set_proto(&b, proto("SERVO PWM"));
+    (void)outbind_toggle(&b, outbind_cell_index(board, 0u));
+    (void)outbind_toggle(&b, outbind_cell_index(board, 1u));
+    outbind_set_proto(&b, proto("DSHOT300"));
+    (void)outbind_toggle(&b, outbind_cell_index(board, 2u));
+    memset(&s_snap, 0, sizeof(s_snap));
+    s_snap.gen = 1u;
+    s_snap.have_id = s_snap.have_cat = s_snap.have_out = true;
+    s_snap.have_cfg = s_snap.have_prog = true;
+    s_snap.id[LINK_ID_PROTOCOL_MAJOR] = 4u;
+    s_snap.id[LINK_ID_PROTOCOL_MINOR] = 46u;
+    s_snap.id[LINK_ID_HARDWARE] = board;
+    (void)outbind_to_slots(&b, s_snap.out);
+    outputs_slots_defaults(&s_snap.out[LINK_OS_COUNT]);
+    outbind_to_chan_cfg(&b, s_snap.cfg, 1000u, 2000u);
+    outputs_chan_cfg_defaults(&s_snap.cfg[LINK_CC_COUNT]);
+    s_snap.prog[LINK_PG_COUNT] = 1u;
+    s_snap.prog[LINK_PG_REG(0u, LINK_PG_PIN)] =
+        outbind_pins(board)[outbind_cell_index(board, 6u)].gpio;
+    s_snap.complete = true;
+    s_snap.from_ms = 1000u;
+    s_snap.at_ms = 1500u;
+    outputs_node_set_apply(node_post);
+    outputs_node_set_snapshot(&s_snap, 1600u);
+    ui_router_tick(0.0f);
+}
+
+/**
+ * @brief SERVO NODE picked on the switch, protocol @p picked selected and
+ *        S @p k tapped, its write ended @p result for cause @p why.
+ * @param picked the protocol
+ * @param k      the cell, 0 for none
+ * @param result the write's result
+ * @param why    its cause
+ */
+static void node_view(const char *picked, unsigned k, outputs_result_t result,
+                      uint8_t why)
+{
+    outputs_node_show(true);
+    outputs_node_select(proto(picked));
+    ui_router_tick(0.0f);
+    if (k == 0u) {
+        return;
+    }
+    const gfx_rect_t r = outputs_node_cell_rect(k);
+    tap(r.x + r.w / 2, r.y + r.h / 2);
+    const rio_bind_res_t res = { s_job.seq, (uint8_t)result,
+                                 (uint8_t)RIO_BIND_SENT, why,
+                                 (uint8_t)SRV_TUN_DONE, 1700u };
+    outputs_node_set_result(&res);
+    ui_router_tick(0.0f);
+}
+
+/**
+ * @brief The node's views; see the file's comment.
+ * @param view the view's name
+ * @return true when @p view is one of these
+ */
+static bool node_views(const char *view)
+{
+    if (strcmp(view, "outputs-node-board") == 0) {
+        node_up(OUTBIND_BOARD_RSN9);
+    } else if (strcmp(view, "outputs-node-grid") == 0) {
+        grid_view(false);
+        node_up(OUTBIND_BOARD_RSN9);
+    } else if (strcmp(view, "outputs-node") == 0) {
+        node_up(OUTBIND_BOARD_RSN9);
+        node_view("SERVO PWM", 4u, OUTPUTS_OK, (uint8_t)LINK_BW_NONE);
+    } else if (strcmp(view, "outputs-node-refused") == 0) {
+        node_up(OUTBIND_BOARD_RSN9);
+        node_view("DSHOT600", 5u, OUTPUTS_REFUSED, (uint8_t)LINK_BW_SILICON);
+    } else if (strcmp(view, "outputs-node-b3") == 0) {
+        node_up(OUTBIND_BOARD_RSN);
+        node_view("SERVO PWM", 0u, OUTPUTS_IDLE, (uint8_t)LINK_BW_NONE);
+    } else {
+        return false;
+    }
+    return true;
 }
 
 bool render_outputs_pose(const char *view)
 {
+    if (node_views(view)) {
+        return true;
+    }
     if (strcmp(view, "outputs-take") == 0
         || strcmp(view, "outputs-take-last") == 0
         || strcmp(view, "outputs-take-why") == 0) {
@@ -183,7 +321,7 @@ bool render_outputs_pose(const char *view)
         return true;
     }
     if (strcmp(view, "outputs-grid-take") == 0) {
-        grid_view();
+        grid_view(true);
         return true;
     }
     if (strcmp(view, "outputs-rbmod-take") == 0) {

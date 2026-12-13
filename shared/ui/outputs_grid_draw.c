@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "link_pages.h"
+#include "outputs_node.h"
 #include "pin_take.h"
 #include "ui_pinlist.h"
 #include "ui_screen.h"
@@ -92,9 +93,9 @@ int outputs_wrap(gfx_canvas_t *c, gfx_rect_t box, int pitch, const char *text,
     return lines;
 }
 
-const char *outputs_result_text(void)
+const char *outputs_result_word(outputs_result_t r)
 {
-    switch (s.result) {
+    switch (r) {
     case OUTPUTS_OK:      return TR(OUT_WRITTEN);
     case OUTPUTS_NO_LINK: return TR(OUT_NO_LINK);
     case OUTPUTS_REFUSED: return TR(OUT_REFUSED);
@@ -103,18 +104,22 @@ const char *outputs_result_text(void)
     }
 }
 
+const char *outputs_result_text(void) { return outputs_result_word(s.result); }
+
 outputs_result_t outputs_screen_result(void) { return s.result; }
 
-gfx_color_t outputs_result_color(void)
+gfx_color_t outputs_result_ink(outputs_result_t r)
 {
-    switch (s.result) {
+    switch (r) {
     case OUTPUTS_OK:      return UI_OK;
-    case OUTPUTS_NO_LINK: return UI_TEXT_FAINT;
     case OUTPUTS_REFUSED: return UI_DANGER;
+    case OUTPUTS_NO_LINK:
     case OUTPUTS_IDLE:
     default:              return UI_TEXT_FAINT;
     }
 }
+
+gfx_color_t outputs_result_color(void) { return outputs_result_ink(s.result); }
 
 /**
  * @brief The pins protocol @p p can hold on @p b's board: its own cap and
@@ -360,6 +365,7 @@ static void draw_left(gfx_canvas_t *c)
     }
 
     outputs_unbind_draw(c);
+    outputs_node_sw_draw(c, false);
 
     /* The result in the head face, on a second line where it is wider
      * than the column, its last line ending on the column's foot; LAST

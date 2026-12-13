@@ -71,6 +71,19 @@ typedef enum {
 } srvn_why_t;
 
 /**
+ * @brief Port @p k's power tag, as CHANNELS and OUTPUTS' node grid show
+ *        it: CRIT 4.0A (UI_DANGER) after a trip, ON (UI_OK), NO SWITCH
+ *        (dim) without a switch fitted, BEC (UI_WARN) where the port check
+ *        found one, else PWR OFF (UI_WARN); `--` (dim) without a current
+ *        frame.
+ * @param v   The view; NULL reads as none.
+ * @param k   The port, 0 for S1.
+ * @param ink Receives the colour; may be NULL.
+ * @return The tag, in the language in force.
+ */
+const char *srvn_port_tag(const srv_view_t *v, unsigned k, gfx_color_t *ink);
+
+/**
  * @brief Whether the node is linked with a current frame.
  * @param v The view; NULL is not.
  * @return true while it is.

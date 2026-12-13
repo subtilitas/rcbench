@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "link_pages.h"
+#include "outputs_node.h"
 #include "pin_take.h"
 #include "ui_pinlist.h"
 #include "ui_screen.h"
@@ -92,7 +93,8 @@ const outbind_t *outputs_screen_binding(void) { return &s.bind; }
 
 uint32_t outputs_screen_revision(void)
 {
-    return s.gen + outputs_port_revision() + pin_take_revision();
+    return s.gen + outputs_port_revision() + pin_take_revision()
+           + outputs_node_sw_revision();
 }
 
 /**
@@ -292,8 +294,12 @@ gfx_rect_t ou_pop_row_rect(int i)
 /** @brief Gives UNBIND ALL PINS' button. */
 gfx_rect_t ou_clear_rect(void)
 {
-    return s.board_view ? gfx_rect_make(OB_CLR_X, OB_CLR_Y, OB_CLR_W, OB_CLR_H)
-                        : gfx_rect_make(COL_X, CLR_Y, COL_W, CLR_H);
+    /* In the board view it stands on the IN USE column's foot, over the
+     * board switch while that is shown. */
+    return s.board_view
+               ? gfx_rect_make(OB_CLR_X, outputs_node_board_foot() - OB_CLR_H,
+                               OB_CLR_W, OB_CLR_H)
+               : gfx_rect_make(COL_X, CLR_Y, COL_W, CLR_H);
 }
 
 gfx_rect_t outputs_unbind_rect(void) { return ou_clear_rect(); }

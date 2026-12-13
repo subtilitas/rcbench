@@ -11,6 +11,7 @@
 
 #include "board_drawing.h"
 #include "link_pages.h"
+#include "outputs_node.h"
 #include "outputs_screen.h"
 #include "outputs_screen_int.h"
 #include "picker_screen.h"
@@ -282,7 +283,9 @@ gfx_rect_t pk_last_rect(void)
     for (int i = 0; i < (int)n; ++i) {
         gfx_rect_t k;
         if (pk_button_at(i, &k, NULL) && gfx_rect_intersect(top, k, &out)) {
-            const int foot = outputs_unbind_offered() ? OB_CLR_Y - 8 : FOOT;
+            const int foot = outputs_unbind_offered()
+                                 ? outputs_unbind_rect().y - 8
+                                 : outputs_node_board_foot();
             return gfx_rect_make(USE_X, foot - LAST_H, USE_W, LAST_H);
         }
     }
@@ -293,7 +296,8 @@ bool pk_last_shown(void) { return s.port < 0; }
 
 int pk_use_foot(void)
 {
-    int foot = outputs_unbind_offered() ? OB_CLR_Y - 8 : USE_FOOT;
+    int foot = outputs_unbind_offered() ? outputs_unbind_rect().y - 8
+                                        : outputs_node_board_foot();
     if (pk_last_shown()) {
         const gfx_rect_t last = pk_last_rect();
         if (last.x == USE_X && last.y - 8 < foot) {

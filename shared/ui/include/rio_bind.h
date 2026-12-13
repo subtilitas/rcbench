@@ -1,0 +1,82 @@
+/**
+ * @file
+ * @brief OUTPUTS' binding written to the servo node's IOmcu through the
+ *        remote IOmcu context (rio.h), on rio's task.  Pure C, under the
+ *        host suite (test_rio_bind); firmware/panel/main/panel_rio_bind.c
+ *        runs it as a rio service.
+ *
+ * A job is one binding of board 4 (the rsn9 carrier) from the screen's node
+ * view (outputs_node.h).  rio_bind_run() takes it in this order:
+ *
+ * | Check | Result |
+ * | --- | --- |
+ * | a session holds the tunnel (rio_held()) | REFUSED, RIO_BIND_SESSION, nothing sent |
+ * | no tunnel, or no complete snapshot within RIO_SNAP_STALE_MS (2500ms) | NO LINK, nothing sent |
+ * | the snapshot's IDENTITY names another board than the job's, or a board other than 4 | REFUSED, RIO_BIND_BOARD, nothing sent |
+ * | the binding does not fit the IOmcu's protocol minor (bind_link_fits()) | REFUSED, nothing sent |
+ *
+ * Then the pages of bind_link_write_pages(): 33 exchanges to a 4.41 or
+ * later IOmcu, each one tunnel job, in session mode (rio_hold()): a job
+ * that ends TIMEOUT, NO ANSWER, LINK END or BUSY counts an error of the
+ * panel (rio_errors()), which latches its STOP and switches every output
+ * off.  No SERVO rate reset leads them: the tunnel refuses every SERVO
+ * write (bind_link_write_pages()).  A refusal by the IOmcu is followed by
+ * a read of BIND's WHY (bind_link_why()).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "out_bind.h"
+#include "rio.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief Why rio_bind_run() refused a job without sending it. */
+typedef enum {
+    RIO_BIND_SENT = 0, /**< the job was sent; result says how it ended */
+    RIO_BIND_SESSION,  /**< a programmer session holds the tunnel */
+    RIO_BIND_NO_SNAP,  /**< no tunnel, or no current snapshot */
+    RIO_BIND_BOARD,    /**< the node's IOmcu is not the job's board 4 */
+    RIO_BIND_FIT,      /**< the binding does not fit the IOmcu's minor */
+} rio_bind_gate_t;
+
+/** @brief One binding to write. */
+typedef struct {
+    uint32_t  seq;  /**< the screen's write number, 1 and up */
+    outbind_t bind; /**< the binding, of board 4 */
+} rio_bind_job_t;
+
+/** @brief What became of a job. */
+typedef struct {
+    uint32_t seq;    /**< the job's */
+    uint8_t  result; /**< outputs_result_t: OK, NO LINK or REFUSED */
+    uint8_t  gate;   /**< rio_bind_gate_t */
+    uint8_t  why;    /**< link_bind_why_t the IOmcu gave, LINK_BW_NONE none */
+    uint8_t  status; /**< srv_tun_status_t of the last tunnel job */
+    uint32_t end_ms; /**< when it ended */
+} rio_bind_res_t;
+
+/**
+ * @brief Write @p job's binding to the node's IOmcu on @p r, the checks of
+ *        the table above first.
+ * @param r      The context, on its own task.
+ * @param job    The job.
+ * @param min_us The throttle channels' low endpoint, µs
+ *               (outbind_to_chan_cfg()).
+ * @param max_us Their high endpoint, µs.
+ * @param now_ms The clock when the job starts.
+ * @param out    Receives what became of it; its end_ms is the tunnel's
+ *               clock when it ended, or @p now_ms for a job not sent.
+ */
+void rio_bind_run(rio_t *r, const rio_bind_job_t *job, uint16_t min_us,
+                  uint16_t max_us, uint32_t now_ms, rio_bind_res_t *out);
+
+#ifdef __cplusplus
+}
+#endif
