@@ -5,7 +5,8 @@
  * Under test: the link up with INFO read and the whole model streamed; a
  * loss while ARMED at 999ms (none) and at 1,000ms (an error), and at the
  * disconnect; a loss while SAFE (none); a connect without an EVENT (no
- * loss however long); a scan refused while ARMED and started while SAFE;
+ * loss however long); a node run the Dial drives counting as ARMED for
+ * its loss, the error's act a STOP that ends it; a scan refused while ARMED and started while SAFE;
  * the scan listing the Dial's service only, as dk_adv_has_service() does;
  * a reconnect without a scan whose first EVENT moves nothing; the buttons'
  * held states handing on nothing, PRESS and HOLD counted; EVENTs dropped
@@ -20,6 +21,8 @@
 
 #include "bleuart.h"
 #include "dial_rig.h"
+#include "error_sites.h"
+#include "servo_node_link.h"
 
 /* A link comes up: connect, the service, INFO read; the stream then writes
  * SCREEN first and STATE, and every packet decodes. */
@@ -601,11 +604,43 @@ TEST_CASE(the_panel_streams_before_an_event_and_never_pauses_500ms)
     }
 }
 
+/* A servo node run the Dial drives, the local bench SAFE: asked or ARMED,
+ * the Dial's silence is an error at 1000ms, none at 999ms, and the error
+ * acts (the STOP the node run ends with); no run, no error. */
+TEST_CASE(a_dial_loss_during_a_node_run_is_an_error_with_a_stop)
+{
+    CHECK(!snl_dial_live(false, false));
+    CHECK(snl_dial_live(false, true));
+    CHECK(snl_dial_live(true, false));
+    static const uint8_t k_st[] = { SNL_IDLE, SNL_ASKED, SNL_ARMED };
+    for (size_t i = 0; i < sizeof k_st; ++i) {
+        const bool live = snl_dial_live(false, snl_watched(k_st[i]));
+        drig_t r;
+        drig_up(&r);
+        r.armed = live;
+        drig_event(&r, 0, 0u, DK_G_NONE);
+        drig_run(&r, 999u);
+        CHECK_EQ(r.c.errors, 0u);
+        drig_run(&r, 1u);
+        CHECK_EQ(r.c.errors, live ? 1u : 0u);
+        /* The control task's act for it (dial_faults_follow()). */
+        error_watch_t w = { 0u };
+        error_bench_t b;
+        memset(&b, 0, sizeof b);
+        b.live = live;
+        const error_act_t a = error_sites_follow(&w, 1u, &b);
+        CHECK_EQ(a.disarm, live);
+        error_step_t steps[ERROR_STEPS_MAX];
+        CHECK_EQ(error_act_steps(&a, steps) > 0u, live);
+    }
+}
+
 int main(void)
 {
     RUN(the_link_comes_up_and_the_model_streams);
     RUN(a_loss_while_armed_is_an_error_at_1000ms_not_999ms);
     RUN(a_loss_while_safe_is_no_error);
+    RUN(a_dial_loss_during_a_node_run_is_an_error_with_a_stop);
     RUN(a_disconnect_while_armed_is_an_error_at_once);
     RUN(a_connect_without_an_event_is_no_loss);
     RUN(an_unbind_ends_the_link_as_a_disconnect_does);

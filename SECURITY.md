@@ -372,7 +372,12 @@ role). The panel then takes that device's packets as the real one's:
   or the horn to CENTER, and a HOLD disarms or ends an ESC STICK run. The
   device also receives the screen model the panel streams to the Dial: the
   live readings and the run's state. It cannot ARM the bench and cannot
-  switch SUPPLY ON, PROG 5V or WRITE: those are the panel's 2s holds.
+  switch SUPPLY ON, PROG 5V or WRITE: those are the panel's 2s holds. On a
+  servo node port the Dial moves the node's servo with the local bench
+  SAFE; a Dial lost (1000ms without an EVENT, or the disconnect) while
+  that run asks or runs is an error, as while ARMED: every output off and
+  the STOP, which ends the node run with SAFE to the node
+  (`snl_dial_live()`).
   Turns while SAFE move no output and are not kept for the ARM. While the
   bench is SAFE the Dial's focus reaches the overview, SETUP, the SERVO
   hub and the OUTPUTS board view, so the device can open those screens,

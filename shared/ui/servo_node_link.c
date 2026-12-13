@@ -244,6 +244,11 @@ bool snl_watched(uint8_t st)
     return st == (uint8_t)SNL_ASKED || st == (uint8_t)SNL_ARMED;
 }
 
+bool snl_dial_live(bool local_live, bool node_run)
+{
+    return local_live || node_run;
+}
+
 bool snl_full_ring_disarms(const servo_cmd_t *cmd, bool refused)
 {
     if (cmd == NULL) {

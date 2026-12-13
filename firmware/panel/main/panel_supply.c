@@ -29,7 +29,9 @@
 #include "panel_imu.h"
 #include "panel_dial.h"
 #include "panel_pnode.h"
+#include "panel_snode.h"
 #include "panel.h"
+#include "servo_node_link.h"
 #include "servo_source.h"
 #include "supply.h"
 #include "supply_link.h"
@@ -371,13 +373,15 @@ static error_watch_t s_dial_watch;
 /**
  * @brief Whether the bench is ARMED, to the Dial's controller, and each of
  *        its losses while ARMED as an error: SAFE and every output off, the
- *        band's alert and its console line (dial_ctl.h).  Control task
- *        only.
+ *        band's alert and its console line (dial_ctl.h).  A servo node run
+ *        asking or running counts as ARMED for the Dial, which drives it
+ *        (snl_dial_live()): its loss is the same error, and the error's
+ *        STOP ends the run, SAFE to the node.  Control task only.
  */
 static __attribute__((noinline)) void dial_faults_follow(void)
 {
-    const error_bench_t b = error_bench();
-    panel_dial_set_live(b.live);
+    error_bench_t b = error_bench();
+    panel_dial_set_live(snl_dial_live(b.live, panel_snode_watched()));
     panel_bal_set_live(b.live);
     panel_ang_set_live(b.live);
     panel_imu_set_live(b.live);
@@ -385,6 +389,7 @@ static __attribute__((noinline)) void dial_faults_follow(void)
     if (count == s_dial_watch.seen) {
         return;
     }
+    b.live = snl_dial_live(b.live, panel_snode_watched());
     error_act(error_sites_follow(&s_dial_watch, count, &b), LOG_SITE_DIAL);
     control_alert(TR(ALERT_DIAL_LOST));
 }
