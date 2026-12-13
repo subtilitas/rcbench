@@ -110,7 +110,9 @@ bool snr_start(snr_t *r, unsigned port, uint16_t stall_ma, uint32_t stall_ms,
     r->on = true;
     r->port = (uint8_t)port;
     r->stall_ma = stall_ma;
-    r->stall_wins = snr_stall_wins(stall_ms, period_ms(v));
+    /* The node counts its 50ms sense windows, whatever rate the stream
+     * sends them at. */
+    r->stall_wins = snr_stall_wins(stall_ms, RCNODE_SRV_WIN_MS);
     r->trips0 = v->trips;
     r->sess0 = in->sessions;
     r->start_ms = now_ms;
@@ -167,10 +169,12 @@ bool snr_running(const snr_t *r)
 /**
  * @brief The panel's stall judgment of one window.
  * @param r The run.  @param ch The port's channel.  @param expect The run
- *        expects the node ARMED.
+ *        expects the node ARMED.  @param steps The 50ms windows a packet
+ *        stands for: 1 or 2.
  * @return true when it ends the run.
  */
-static bool stall_judge(snr_t *r, const rcnode_srv_ch_t *ch, bool expect)
+static bool stall_judge(snr_t *r, const rcnode_srv_ch_t *ch, bool expect,
+                        uint32_t steps)
 {
     /* The signed mean, as the node's rule takes it: a negative current is
      * no stall there either. */
@@ -178,9 +182,10 @@ static bool stall_judge(snr_t *r, const rcnode_srv_ch_t *ch, bool expect)
         r->stall_row = 0u;
         return false;
     }
-    if (r->stall_row < UINT8_MAX) {
-        ++r->stall_row;
-    }
+    /* One packet stands for the sense windows of its period: the row is
+     * counted in 50ms windows, as the node's rule counts. */
+    const uint32_t row = (uint32_t)r->stall_row + steps;
+    r->stall_row = (uint8_t)(row > UINT8_MAX ? UINT8_MAX : row);
     return r->stall_row >= (unsigned)r->stall_wins + SNR_STALL_EXTRA;
 }
 
@@ -236,7 +241,8 @@ size_t snr_windows(snr_t *r, const snr_in_t *in, uint32_t now_ms,
         const unsigned k = (unsigned)r->port - 1u;
         const rcnode_srv_ch_t *ch = &w->ch[k];
         const bool cur = (w->have_i & (1u << k)) != 0u;
-        if (cur && stall_judge(r, ch, in->expect_armed)) {
+        if (cur && stall_judge(r, ch, in->expect_armed,
+                               period_ms(v) / RCNODE_SRV_WIN_MS)) {
             finish(r, SNR_END_STALL_P, true);
             return 0u;
         }

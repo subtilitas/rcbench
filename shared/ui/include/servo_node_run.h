@@ -147,7 +147,7 @@ typedef struct {
     uint8_t  stall_rule;  /**< 0 not sent, 1 sent, 2 taken, 3 refused */
     bool     stall_seq_ok; /**< stall_seq holds the op_seq the rule went at */
     uint8_t  stall_seq;   /**< the window's op_seq when the rule went */
-    uint8_t  stall_row;   /**< windows in a row at the threshold or over */
+    uint8_t  stall_row;   /**< 50ms sense windows in a row at the threshold or over */
     bool     have_win;    /**< last_ms holds a packet's arrival */
     uint32_t last_ms;     /**< the last packet's arrival */
     uint16_t last_num;    /**< its number */

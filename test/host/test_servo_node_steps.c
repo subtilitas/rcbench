@@ -390,6 +390,34 @@ TEST_CASE(the_panel_stops_a_stall_two_windows_past_the_nodes_rule)
     CHECK_EQ(snr_abort_of(SNR_END_STALL_P), SERVO_TEST_AB_STALL);
 }
 
+/* The stream at 10 packets a second (SERVO's rate): the node's rule still
+ * counts its 50ms sense windows, 8 for 400ms, and the panel's row counts 2
+ * windows a packet, so it stops at 10 windows (5 packets), 1000ms. */
+TEST_CASE(the_stall_rule_counts_50ms_windows_at_either_stream_rate)
+{
+    for (uint8_t steps = 1u; steps <= 2u; ++steps) {
+        up();
+        g.v.win_steps = steps;
+        const snr_in_t in = in_now(true);
+        CHECK(snr_start(&run, 3u, 1000u, 400u, &in, g.now));
+        CHECK_EQ(g.req[0].on, 8u);
+        CHECK_EQ(run.stall_wins, 8u);
+        g.nreq = 0;
+        const uint32_t per = 50u * steps;
+        const int packets = 10 / steps;
+        for (int i = 0; i < packets - 1; ++i) {
+            pkt_at(g.now + per, 1000);
+            (void)step(true);
+        }
+        CHECK(snr_running(&run));
+        CHECK_EQ(run.stall_row, (unsigned)(10 - steps));
+        pkt_at(g.now + per, 1000);
+        (void)step(true);
+        CHECK(!snr_running(&run));
+        CHECK_EQ(run.end, SNR_END_STALL_P);
+    }
+}
+
 TEST_CASE(no_stall_row_while_the_run_switches_the_bench_or_across_a_lost_window)
 {
     up();
@@ -610,6 +638,7 @@ int main(void)
     RUN(a_late_gap_10s_after_the_first_rides_again);
     RUN(a_300ms_gap_ends_the_run_299ms_does_not);
     RUN(the_panel_stops_a_stall_two_windows_past_the_nodes_rule);
+    RUN(the_stall_rule_counts_50ms_windows_at_either_stream_rate);
     RUN(no_stall_row_while_the_run_switches_the_bench_or_across_a_lost_window);
     RUN(the_nodes_stall_stop_ends_the_run_every_output_off);
     RUN(a_session_cut_ends_the_run_as_an_error);
