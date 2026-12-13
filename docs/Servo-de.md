@@ -3121,7 +3121,8 @@ Stufe oder der zuletzt gelaufenen: das Urteil (während des Laufs der Strom
 aktuell oder BEWEGT), Ruhe-, Halte- und Spitzenstrom, die niedrigste
 Portspannung und die Bewegungen mit Bewegung von den gezählten. Ein Tippen
 auf eine Zeile listet die Werte des Kanals je Stufe und seine
-Brown-out-Spannung; ein Tippen kehrt zurück.
+Brown-out-Spannung; ein Tippen kehrt zurück. Die Tabelle behält nach dem
+Ende die Kanäle des letzten Laufs, auch wenn das Modul fort ist.
 
 Je Kanal und Stufe: Ruhestrom, Haltestrom (der höhere von EINZELN und ALLE
 ZUSAMMEN), das höchste Fenstermaximum, das niedrigste Fenstermittel der
@@ -3134,7 +3135,7 @@ Urteil je Kanal:
 
 | Urteil | Wann |
 | --- | --- |
-| NICHT BESTANDEN | Ruhestrom über Ruhestrom max, Haltestrom über Haltestrom max (0 wird nicht geprüft), oder ein Fenstermittel auf der Blockierschwelle oder darüber |
+| NICHT BESTANDEN | Ruhestrom über Ruhestrom max, Haltestrom über Haltestrom max (0 wird nicht geprüft), oder ein vorzeichenbehaftetes Fenstermittel auf der Blockierschwelle oder darüber, wie das Modul es bewertet; ein negativer Strom ist kein Blockieren |
 | NICHT MESSBAR | eine gezählte Bewegung zeigte keine Bewegung |
 | BESTANDEN | sonst |
 
@@ -3200,7 +3201,9 @@ Prüfling, das Modul und das Linkprotokoll seines IOmcu, die Datei, die
 Kanäle, die Stufen, BEWEGUNG, HV-SERVO, die Grenzen, ob das Modul die
 Blockierregel nahm, eine Tabelle je Stufe mit einer Zeile je Kanal, das
 Urteil je Kanal mit seinen Gründen, das Urteil des Laufs, die
-Brown-out-Spannungen, die späten Lücken, die verlorenen Fenster und die
+Brown-out-Spannungen (`nicht erreicht` für einen Gang, vor dem der Lauf
+endete, `bewegt bis 4.50V, tiefere Spannungen nicht geprüft` für einen
+abgekürzten), die späten Lücken, die verlorenen Fenster und die
 nicht geschriebenen Zeilen, und `Beendet: VOLLSTÄNDIG` oder `ABGEBROCHEN:`
 mit dem Ende.
 

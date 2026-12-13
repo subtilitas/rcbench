@@ -407,9 +407,19 @@ bool snt_report_line(const snt_t *t, unsigned i, char *buf, size_t n)
             continue;
         }
         char v[16];
-        if (t->bo_mv[k] != 0u
-                ? line(&w, TR(SNT_REP_BO_GONE), k + 1u, srvn_fmt_v(t->bo_mv[k], v, sizeof(v)))
-                : line(&w, TR(SNT_REP_BO_KEPT), k + 1u)) {
+        const bool walked = t->bo_done == t->n_bo
+                            || (t->end == (uint8_t)SNT_END_DONE && t->bo_done > 0u);
+        bool full;
+        if (t->bo_mv[k] != 0u) {
+            full = line(&w, TR(SNT_REP_BO_GONE), k + 1u, srvn_fmt_v(t->bo_mv[k], v, sizeof(v)));
+        } else if (walked) {
+            full = line(&w, TR(SNT_REP_BO_KEPT), k + 1u);
+        } else if (t->bo_done == 0u) {
+            full = line(&w, TR(SNT_REP_BO_NONE), k + 1u);
+        } else {
+            full = line(&w, TR(SNT_REP_BO_PART), k + 1u, srvn_fmt_v(t->bo_low_mv, v, sizeof(v)));
+        }
+        if (full) {
             return true;
         }
     }

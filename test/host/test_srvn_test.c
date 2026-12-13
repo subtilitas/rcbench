@@ -780,6 +780,73 @@ TEST_CASE(a_step_cut_short_is_judged_on_its_sag)
     CHECK(!run.sag_fail);
 }
 
+/**
+ * @brief Whether the report of the run holds @p want as a whole line.
+ * @param want The line.  @return true when it does.
+ */
+static bool report_has(const char *want)
+{
+    char line[SNT_LINE_MAX];
+    for (unsigned i = 0u; snt_report_line(&run, i, line, sizeof(line)); ++i) {
+        if (strcmp(line, want) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+TEST_CASE(an_unwalked_brown_out_is_named_untested_not_moved)
+{
+    snt_cfg_t c = cfg_short();
+    c.chans = 0x0003u;
+    c.move = SNT_MOVE_ALL;
+    c.brownout = true;
+    c.bo_floor_mv = 3000u;
+    c.bo_step_mv = 500u;
+    /* Stopped in PREP: no brown-out voltage reached. */
+    sim_init();
+    CHECK_EQ(snt_start(&run, &c, &g.v, 0x01FFu, g.now), SNT_WHY_OK);
+    snt_abort(&run, SNT_END_USER, g.now);
+    CHECK_EQ(run.bo_done, 0u);
+    CHECK(report_has("Brown-out S1: not reached, the run ended before it"));
+    CHECK(!report_has("Brown-out S1: moved at every voltage"));
+    /* Stopped after 2 of 5 voltages: moved down to 4.50V, no lower. */
+    sim_init();
+    start_to_settle(&c);
+    for (int i = 0; i < 2400 && snt_running(&run) && run.bo_done < 2u; ++i) {
+        sim_run(50u);
+    }
+    CHECK_EQ(run.bo_done, 2u);
+    snt_abort(&run, SNT_END_USER, g.now);
+    CHECK_EQ(run.bo_low_mv, 4500u);
+    CHECK(report_has("Brown-out S1: moved down to 4.50V, lower voltages not tested"));
+    /* The whole walk: moved at every voltage. */
+    sim_init();
+    start_to_settle(&c);
+    sim_to_end();
+    CHECK_EQ(run.end, (uint8_t)SNT_END_DONE);
+    CHECK_EQ(run.bo_done, 5u);
+    CHECK(report_has("Brown-out S1: moved at every voltage"));
+}
+
+TEST_CASE(a_negative_current_is_no_stall_as_on_the_node)
+{
+    sim_init();
+    snt_cfg_t c = cfg_short();
+    c.stall_ma = 500u;
+    start_to_settle(&c);
+    g.stall_ma[0] = -600;          /* past the threshold, negative */
+    sim_run(30u * 50u);
+    CHECK(snt_running(&run));
+    CHECK_EQ(run.stall_row[0], 0u);
+    CHECK((run.fails[0] & SNT_F_STALL) == 0u);
+    /* +500mA is at it, as the node's signed mean is. */
+    g.stall_ma[0] = 500;
+    sim_run(50u);
+    CHECK_EQ(run.stall_row[0], 1u);
+    CHECK(run.fails[0] & SNT_F_STALL);
+}
+
 int main(void)
 {
     RUN(the_default_channels_have_a_switch_no_bec_and_no_throttle);
@@ -807,5 +874,7 @@ int main(void)
     RUN(a_window_stamped_before_the_phase_is_not_its_sample);
     RUN(a_command_lost_on_the_way_goes_again_within_100ms);
     RUN(a_step_cut_short_is_judged_on_its_sag);
+    RUN(an_unwalked_brown_out_is_named_untested_not_moved);
+    RUN(a_negative_current_is_no_stall_as_on_the_node);
     return test_summary("srvn_test");
 }

@@ -342,6 +342,13 @@ const snt_t *sn_test_state(uint16_t *chans, uint8_t *move, uint16_t *sag_mv,
                            bool *hv, uint8_t *list, int *steps_of);
 
 /**
+ * @brief The channels of TEST's table: the last run's while it runs or
+ *        after its end, the choice before a run.
+ * @return Bit k channel k.
+ */
+uint16_t sn_test_rows(void);
+
+/**
  * @brief SAG LIMIT's value @p k, mV.
  * @param k The list's row.  @return It; 0 is OFF and past the list.
  */

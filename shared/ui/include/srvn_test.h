@@ -242,6 +242,8 @@ typedef struct {
     uint8_t    step;         /**< the step, an index of steps */
     uint8_t    n_steps;      /**< characterisation steps */
     uint8_t    n_bo;         /**< brown-out voltages */
+    uint8_t    bo_done;      /**< brown-out voltages walked to their end */
+    uint16_t   bo_low_mv;    /**< the lowest of them, mV; 0 none */
     bool       bo;           /**< the step is a brown-out voltage */
     uint8_t    bo_k;         /**< its index */
     bool       group_all;    /**< the moves are ALL TOGETHER */

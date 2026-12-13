@@ -268,6 +268,8 @@ snt_why_t snt_start(snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
     t->step = 0u;
     t->bo = false;
     t->bo_k = 0u;
+    t->bo_done = 0u;
+    t->bo_low_mv = 0u;
     t->trips0 = v->trips;
     t->stall_wins = (uint8_t)(SNT_STALL_MS / period_ms(v));
     (void)snprintf(t->node, sizeof(t->node), "%s", v->bound_name);
@@ -521,6 +523,8 @@ static void next_step(snt_t *t, const srv_view_t *v, uint32_t now_ms)
             }
         }
         t->bo_gone |= gone;
+        ++t->bo_done;
+        t->bo_low_mv = snt_step_mv(t);
     }
     if (!t->bo && t->step + 1u < t->n_steps) {
         ++t->step;
@@ -674,8 +678,9 @@ static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
         const bool has_v = (w->have_v & (1u << k)) != 0u;
         if (has_i) {
             total += c->mean_ma;
-            const int32_t mag = c->mean_ma < 0 ? -(int32_t)c->mean_ma : c->mean_ma;
-            if (mag >= (int32_t)t->cfg.stall_ma) {
+            /* The node's predicate: the signed mean at the threshold or
+             * over (node_srv_stall.c); a negative reading is no stall. */
+            if ((int32_t)c->mean_ma >= (int32_t)t->cfg.stall_ma) {
                 if (!t->bo) {
                     t->fails[k] |= SNT_F_STALL;
                 }

@@ -95,7 +95,7 @@ gfx_rect_t sn_test_rect(srvn_part_t p, int k)
     case SRVN_P_T_REPORT:
         return gfx_rect_make(SN_X0 + 368, SN_BTN_Y, SN_T_W - 376, SN_BTN_H);
     case SRVN_P_T_ROW:
-        return row_chan(chans, k) >= 0
+        return row_chan(sn_test_rows(), k) >= 0
             ? gfx_rect_make(SN_T_RX + 4, SN_T_ROW_Y + k * SN_T_ROW_P, SN_X1 - SN_T_RX - 8,
                             SN_T_ROW_H)
             : gfx_rect_make(0, 0, 0, 0);
@@ -483,8 +483,12 @@ static void steps_of(gfx_canvas_t *c, const snt_t *t, unsigned k)
         line[0] = '\0';
     } else if (t->bo_mv[k] != 0u) {
         snprintf(line, sizeof(line), TR(SNT_BO_GONE), srvn_fmt_v(t->bo_mv[k], v, sizeof(v)));
-    } else {
+    } else if (t->bo_done == t->n_bo || (t->end == (uint8_t)SNT_END_DONE && t->bo_done > 0u)) {
         snprintf(line, sizeof(line), "%s", TR(SNT_BO_KEPT));
+    } else if (t->bo_done == 0u) {
+        snprintf(line, sizeof(line), "%s", TR(SNT_BO_NONE));
+    } else {
+        snprintf(line, sizeof(line), TR(SNT_BO_PART), srvn_fmt_v(t->bo_low_mv, v, sizeof(v)));
     }
     sn_text(c, gfx_rect_make(SN_T_RX + 10, SN_T_ROW_Y + r * SN_T_ROW_P, SN_X1 - SN_T_RX - 20,
                              SN_T_ROW_H),
@@ -542,11 +546,12 @@ void sn_draw_test(gfx_canvas_t *c)
     run_card(c, t, chans, move, sag, hv);
     gfx_fill_round_rect(c, SN_T_RX, SN_BODY_Y, SN_X1 - SN_T_RX, SN_FLOOR - SN_BODY_Y,
                         UI_R_CARD, UI_PANEL);
-    const int k = of >= 0 ? row_chan(chans, of) : -1;
+    const uint16_t table = sn_test_rows();
+    const int k = of >= 0 ? row_chan(table, of) : -1;
     if (k >= 0) {
         steps_of(c, t, (unsigned)k);
     } else {
-        rows(c, t, chans);
+        rows(c, t, table);
     }
     if (list != 0u) {
         draw_list(c, list, chans, move, sag);

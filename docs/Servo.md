@@ -2937,7 +2937,8 @@ running, or of the last step run: the verdict (while the run goes the
 present current, or MOVING), idle, holding and highest current, the lowest port
 voltage, and the moves with movement of those counted. A tap on a row
 lists that channel's figures per step and its brown-out voltage; a tap
-returns.
+returns. The table keeps the last run's channels after its end, also when
+the node is gone.
 
 Per channel and step: idle current, holding current (the higher of ONE BY
 ONE and ALL TOGETHER), the highest window maximum, the lowest window mean of
@@ -2949,7 +2950,7 @@ Verdict per channel:
 
 | Verdict | When |
 | --- | --- |
-| FAIL | idle current over Idle current max, holding current over Holding current max (0 is not checked), or a window's mean at Stall threshold or over |
+| FAIL | idle current over Idle current max, holding current over Holding current max (0 is not checked), or a window's signed mean at Stall threshold or over, as the node judges it; a negative current is no stall |
 | NOT MEASURABLE | a counted move showed no movement |
 | PASS | otherwise |
 
@@ -3011,7 +3012,8 @@ report names the device under test, the node and its IOmcu's link
 protocol, the file, the channels, the steps, MOVE, HV SERVO, the limits,
 whether the node took the stall rule, a table a step with a line a
 channel, the verdict a channel with its reasons, the run's verdict, the
-brown-out voltages, the late gaps, the windows lost and the rows not
+brown-out voltages (`not reached` for a walk the run ended before, `moved
+down to 4.50V, lower voltages not tested` for one it cut short), the late gaps, the windows lost and the rows not
 written, and `Ended: COMPLETE` or `ABORTED:` with the end.
 
 ### Refusals and the rail's trip

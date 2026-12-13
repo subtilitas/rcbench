@@ -451,6 +451,14 @@ const char *srvn_screen_test_alert(char *buf, size_t n)
 
 /* ----------------------------------------------------- for the drawing */
 
+uint16_t sn_test_rows(void)
+{
+    /* A run, running or ended, keeps its own channels in the table: a
+     * node gone after it leaves the live choice empty. */
+    return snt_running(&ts.run) || ts.run.end != (uint8_t)SNT_END_NONE ? ts.run.cfg.chans
+                                                                        : chans_now();
+}
+
 const snt_t *sn_test_state(uint16_t *chans, uint8_t *move, uint16_t *sag_mv,
                            bool *hv, uint8_t *list, int *steps_of)
 {

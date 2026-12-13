@@ -345,6 +345,32 @@ TEST_CASE(a_run_without_files_takes_no_earlier_runs_file)
     CHECK_STR_EQ(r->file, "NTEST008.CSV");
 }
 
+TEST_CASE(the_table_keeps_the_runs_channels_after_the_node_is_gone)
+{
+    open_tab();
+    settings_set(SET_LOG_USER, 0.0f);
+    hold_part(SRVN_P_T_RUN, 0, 0u);
+    CHECK(srvn_screen_test_busy());
+    const uint16_t chans = sn_test_rows();
+    CHECK(chans != 0u);
+    CHECK(srvn_part_rect(SRVN_P_T_ROW, 0).w > 0);
+    /* The node gone: the run ends, its frame is empty. */
+    g.v.link = (uint8_t)SRV_LINK_CONNECTING;
+    g.v.fresh = false;
+    memset(&g.v.f, 0, sizeof(g.v.f));
+    tab_view();
+    ui_router_tick(DT);
+    uint16_t now_chans = 0u, sag = 0u;
+    uint8_t move = 0u, list = 0u;
+    bool hv = false;
+    int of = 0;
+    const snt_t *r = sn_test_state(&now_chans, &move, &sag, &hv, &list, &of);
+    CHECK(!snt_running(r));
+    CHECK_EQ(r->end, (uint8_t)SNT_END_LINK);
+    CHECK_EQ(sn_test_rows(), chans);       /* the run's rows stay */
+    CHECK(srvn_part_rect(SRVN_P_T_ROW, 0).w > 0);
+}
+
 int main(void)
 {
     RUN(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press);
@@ -352,5 +378,6 @@ int main(void)
     RUN(the_tab_drives_the_run_and_hands_its_commands_files_and_errors);
     RUN(a_test_run_writes_no_rsrv_log_beside_it);
     RUN(a_run_without_files_takes_no_earlier_runs_file);
+    RUN(the_table_keeps_the_runs_channels_after_the_node_is_gone);
     return test_summary("srvn_test_tab");
 }
