@@ -437,7 +437,7 @@ TEST_CASE(a_tap_is_refused_while_armed_in_a_session_and_while_writing)
     outputs_node_set_session(false);
     /* A LIMIT RUN or RUDDER AUTO holds a node port's channel: no binding
      * changes its CHAN_CFG under the run, between its sessions too. */
-    snd_chan_t held = { 0u, 5u, LINK_CC_ROLE_SURFACE, 950u, 2050u, 50u };
+    snd_chan_t held = { 0u, 5u, LINK_CC_ROLE_SURFACE, 950u, 2050u, 50u, 0u };
     servo_node_drive_hold(3u, &held);
     CHECK(!outputs_node_tap(3u));
     CHECK_STR_EQ(why_line(), "A SERVO RUN HOLDS THE NODE PORT'S CHANNEL");

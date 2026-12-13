@@ -262,7 +262,9 @@ typedef struct {
     bool       stall_seq_ok; /**< stall_seq holds the op_seq the rule went at */
     uint8_t    stall_seq;    /**< the window's op_seq when the rule went */
     uint8_t    stall_rule;   /**< 0 not sent, 1 sent, 2 taken, 3 refused */
-    uint8_t    stall_row[RCNODE_SRV_CH]; /**< 50ms sense windows in a row at the threshold */
+    uint8_t    stall_row[RCNODE_SRV_CH]; /**< 50ms sense windows in a row at the threshold, each one received */
+    bool       have_swin;    /**< last_swin holds a sense window taken */
+    uint16_t   last_swin;    /**< the last sense window taken (RCNODE_T_SRV_WIN swin) */
     uint8_t    stall_wins;   /**< the node's rule: 50ms sense windows in a row */
     bool       have_win;     /**< last_ms holds a window's arrival */
     uint32_t   last_ms;      /**< the last window's arrival */

@@ -20,6 +20,9 @@
  * - a_late_gap_10s_after_the_first_rides_again
  * - a_300ms_gap_ends_the_run_299ms_does_not
  * - the_panel_stops_a_stall_two_windows_past_the_nodes_rule
+ * - the_stall_rule_counts_50ms_windows_at_either_stream_rate
+ * - alternating_windows_at_100ms_packets_are_no_stall
+ * - a_packet_newer_than_the_frames_clock_is_no_silence
  * - no_stall_row_while_the_run_switches_the_bench_or_across_a_lost_window
  * - the_nodes_stall_stop_ends_the_run_every_output_off
  * - a_session_cut_ends_the_run_as_an_error
@@ -390,9 +393,13 @@ TEST_CASE(the_panel_stops_a_stall_two_windows_past_the_nodes_rule)
     CHECK_EQ(snr_abort_of(SNR_END_STALL_P), SERVO_TEST_AB_STALL);
 }
 
-/* The stream at 10 packets a second (SERVO's rate): the node's rule still
- * counts its 50ms sense windows, 8 for 400ms, and the panel's row counts 2
- * windows a packet, so it stops at 10 windows (5 packets), 1000ms. */
+/* The node's rule counts its 50ms sense windows, 8 for 400ms, at either
+ * stream rate.  The panel's row counts the windows it received, each once:
+ * at 20 packets a second (the rate a node run asks) it stops at the 10th
+ * window in a row (the node's 8 and 2 more).  At 10 a second the stream
+ * carries every second window, so the row never passes 1: a window the
+ * panel did not see is never counted high, and the node's rule is the
+ * stop there. */
 TEST_CASE(the_stall_rule_counts_50ms_windows_at_either_stream_rate)
 {
     for (uint8_t steps = 1u; steps <= 2u; ++steps) {
@@ -404,18 +411,58 @@ TEST_CASE(the_stall_rule_counts_50ms_windows_at_either_stream_rate)
         CHECK_EQ(run.stall_wins, 8u);
         g.nreq = 0;
         const uint32_t per = 50u * steps;
-        const int packets = 10 / steps;
-        for (int i = 0; i < packets - 1; ++i) {
+        for (int i = 0; i < 9; ++i) {
+            g.swin = (uint16_t)(g.swin + steps - 1u);
             pkt_at(g.now + per, 1000);
             (void)step(true);
         }
         CHECK(snr_running(&run));
-        CHECK_EQ(run.stall_row, (unsigned)(10 - steps));
+        CHECK_EQ(run.stall_row, steps == 1u ? 9u : 1u);
+        g.swin = (uint16_t)(g.swin + steps - 1u);
         pkt_at(g.now + per, 1000);
         (void)step(true);
-        CHECK(!snr_running(&run));
-        CHECK_EQ(run.end, SNR_END_STALL_P);
+        CHECK_EQ(snr_running(&run), steps == 2u);
+        if (steps == 1u) {
+            CHECK_EQ(run.end, SNR_END_STALL_P);
+        }
     }
+}
+
+/* 100ms packets over sense windows that alternate 1000mA and 0mA, the
+ * stream carrying each 1000mA one: never a stall on the node (no 2 high
+ * windows in a row), and no stop on the panel after 40 packets either. */
+TEST_CASE(alternating_windows_at_100ms_packets_are_no_stall)
+{
+    up();
+    g.v.win_steps = 2u;
+    start_s3();
+    for (int i = 0; i < 40; ++i) {
+        ++g.swin;                       /* the 0mA window, not carried */
+        pkt_at(g.now + 100u, 1000);
+        (void)step(true);
+    }
+    CHECK(snr_running(&run));
+    CHECK_EQ(run.stall_row, 1u);
+}
+
+/* The frame reads its clock before it copies the view: a packet stamped
+ * 1ms or 50ms after the frame's clock is no 300ms silence; one 300ms
+ * before it is. */
+TEST_CASE(a_packet_newer_than_the_frames_clock_is_no_silence)
+{
+    up();
+    start_s3();
+    pkt_at(g.now + 50u, 100);
+    const uint32_t at = g.now;
+    const snr_in_t in = in_now(true);
+    servo_test_win_t w[SRV_WIN_RING];
+    (void)snr_windows(&run, &in, at - 1u, w, SRV_WIN_RING);
+    CHECK_EQ(snr_watch(&run, &in, at - 1u), SNR_END_NONE);
+    CHECK_EQ(snr_watch(&run, &in, at - 50u), SNR_END_NONE);
+    CHECK(snr_running(&run));
+    CHECK(snr_watch(&run, &in, at + SNR_STALE_MS) != SNR_END_NONE);
+    CHECK(!snr_running(&run));
+    CHECK_EQ(run.end, SNR_END_STREAM);
 }
 
 /* A window without S3's current reading starts the panel's row again, as
@@ -722,6 +769,8 @@ int main(void)
     RUN(a_300ms_gap_ends_the_run_299ms_does_not);
     RUN(the_panel_stops_a_stall_two_windows_past_the_nodes_rule);
     RUN(the_stall_rule_counts_50ms_windows_at_either_stream_rate);
+    RUN(alternating_windows_at_100ms_packets_are_no_stall);
+    RUN(a_packet_newer_than_the_frames_clock_is_no_silence);
     RUN(a_window_without_a_reading_starts_the_stall_row_again);
     RUN(no_stall_row_while_the_run_switches_the_bench_or_across_a_lost_window);
     RUN(the_nodes_stall_stop_ends_the_run_every_output_off);

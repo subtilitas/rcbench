@@ -683,6 +683,16 @@ static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
 {
     const rcnode_srv_win_t *w = &r->win;
     snt_step_t *s = cur_step(t);
+    /* The rows count the windows received, each once: after one the
+     * stream did not carry (100ms packets carry every second one) a row
+     * starts again at 1. */
+    const bool sense = (w->flags & RCNODE_SWF_SENSE) != 0u;
+    const bool next = sense && t->have_swin
+                      && (uint16_t)(w->swin - t->last_swin) == 1u;
+    if (sense) {
+        t->have_swin = true;
+        t->last_swin = w->swin;
+    }
     /* A window stamped before the step's set point was asked is the step
      * before's voltage, not this one's. */
     const bool measure = t->st >= (uint8_t)SNT_SETTLE && s != NULL
@@ -708,9 +718,7 @@ static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
                 if (!t->bo) {
                     t->fails[k] |= SNT_F_STALL;
                 }
-                /* A packet stands for the sense windows of its period. */
-                const uint32_t row = (uint32_t)t->stall_row[k]
-                                     + period_ms(v) / RCNODE_SRV_WIN_MS;
+                const uint32_t row = next ? (uint32_t)t->stall_row[k] + 1u : 1u;
                 t->stall_row[k] = (uint8_t)(row > 255u ? 255u : row);
             } else {
                 t->stall_row[k] = 0u;
@@ -847,7 +855,7 @@ static void watch(snt_t *t, const srv_view_t *v, uint32_t now_ms)
             finish(t, SNT_END_STALL, ch, false, now_ms);
         } else if (v->f.arm != RCNODE_SRV_ARMED) {
             finish(t, SNT_END_LEFT, 0u, false, now_ms);
-        } else if (!srvn_win(v) || (t->have_win && (uint32_t)(now_ms - t->last_ms) >= SNT_STALE_MS)) {
+        } else if (!srvn_win(v) || (t->have_win && (int32_t)(now_ms - t->last_ms) >= (int32_t)SNT_STALE_MS)) {
             finish(t, SNT_END_STREAM, 0u, false, now_ms);
         }
     }

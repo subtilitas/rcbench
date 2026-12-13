@@ -79,6 +79,15 @@ void panel_srv_text_changed(setting_text_id_t id);
 void panel_srv_run_scope(bool on);
 
 /**
+ * @brief Frame task: whether a run on a node port goes, SERVO's or SERVO
+ *        NODE > TEST's: the channel stream then runs at 20 packets a
+ *        second (srvn_req_win_steps()), so the run receives every 50ms
+ *        sense window its stall row counts.
+ * @param on A run goes.
+ */
+void panel_srv_win_fast(bool on);
+
+/**
  * @brief Frame task: the view to SETUP and SETUP's commands to the task.
  * @param armed The bench is ARMED, or a switch to ARMED waits.
  */

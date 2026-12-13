@@ -1386,6 +1386,16 @@ const char *nr_port_why(void);
  *         asks (PULSE MIN and MAX, RUDDER AUTO's margin, a Hitec D's 850
  *         to 2150us); part of nr_port_why().  @return the line, NULL */
 const char *nr_range_why(void);
+
+/**
+ * @brief Why a run takes no node channel that slews: the node's IOmcu
+ *        applies CHAN_CFG SLEW itself, so LIMIT RUN, RUDDER AUTO and TEST
+ *        need SLEW 0 on the target's node channel.
+ * @return the refusal in nr's buffer, NODE S3: CHANNEL SLEW 0.1%/s, THE
+ *         RUN NEEDS 0: SET CHAN_CFG ON OUTPUTS; NULL for SLEW 0, a local
+ *         target or a channel not read
+ */
+const char *nr_slew_why(void);
 /** @brief A run's command on a node port within its channel's range; past
  *         it the run ends (SERVO_TEST_AB_SNODE_RANGE).
  *  @param us the pulse, us  @return true when it goes */

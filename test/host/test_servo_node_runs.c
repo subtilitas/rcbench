@@ -1081,6 +1081,44 @@ TEST_CASE(rudder_autos_rate_check_reads_the_node_slots_rate)
     angle_feed = false;
 }
 
+/* The node's IOmcu slews a channel itself (CHAN_CFG SLEW): LIMIT RUN,
+ * RUDDER AUTO and TEST refuse a node channel with SLEW 1, naming it on
+ * PORT, and take it at SLEW 0. */
+TEST_CASE(a_node_channel_that_slews_refuses_the_runs)
+{
+    static const char k_why[] =
+        "NODE S3: CHANNEL SLEW 0.1%/s, THE RUN NEEDS 0: SET CHAN_CFG ON OUTPUTS";
+    for (int fn = 0; fn < 3; ++fn) {
+        if (fn == 1) {
+            rauto_ready_up();
+            angle_feed = false;
+        } else {
+            screen_on(fn == 0 ? SERVO_FN_LIMRUN : SERVO_FN_TEST, 5000u);
+        }
+        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_SLEW] = 1u;
+        servo_node_drive_set_snap(&snap, now);
+        const char *why = fn == 0   ? lim_hold_blocked(NULL)
+                          : fn == 1 ? rauto_hold_blocked(NULL)
+                                    : test_hold_blocked(NULL);
+        CHECK(has(why, k_why));
+        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_SLEW] = 0u;
+        servo_node_drive_set_snap(&snap, now);
+        why = fn == 0   ? lim_hold_blocked(NULL)
+              : fn == 1 ? rauto_hold_blocked(NULL)
+                        : test_hold_blocked(NULL);
+        CHECK(!has(why, "SLEW"));
+    }
+    /* SLEW 0: the run goes. */
+    if (!limit_run_started()) {
+        T_FAIL("the limit run did not start: %s", lim_hold_blocked(NULL));
+        return;
+    }
+    lim_end_now(SERVO_TEST_AB_OPERATOR);
+    for (int i = 0; i < 20; ++i) {
+        packet_at(now + 50u, 60);
+    }
+}
+
 TEST_CASE(the_run_off_on_a_node_port_is_safe_port_and_rail)
 {
     screen_on(SERVO_FN_LIMRUN, 5000u);
@@ -1108,6 +1146,7 @@ int main(void)
     RUN(the_runs_channel_stands_through_an_expired_snapshot);
     RUN(a_node_run_records_the_node_slots_rate);
     RUN(rudder_autos_rate_check_reads_the_node_slots_rate);
+    RUN(a_node_channel_that_slews_refuses_the_runs);
     RUN(the_run_off_on_a_node_port_is_safe_port_and_rail);
     RUN(the_run_lines_name_each_node_port_its_channel_and_shunt);
     return test_summary("servo_node_runs");

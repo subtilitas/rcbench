@@ -105,6 +105,7 @@ static atomic_bool   s_passed;   /**< a pass came since the start */
 static atomic_uint   s_errors;   /**< the controller's errors, published */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
 static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
+static atomic_bool   s_win_fast;  /**< a run on a node port goes: the 50ms stream, frame task's */
 static atomic_bool   s_pw_need;  /**< another screen needs the rail packets */
 static atomic_uint   s_nt_errors; /**< SERVO NODE > TEST's errors, published */
 static atomic_uint   s_nt_refused; /**< TEST ARMs refused for a touch loss */
@@ -236,7 +237,7 @@ void panel_srv_blec_poll(uint32_t now)
         }
     }
     const bool open = atomic_load(&s_open);
-    srv_node_win_rate(&s_ctl, srvn_req_win_steps(open));
+    srv_node_win_rate(&s_ctl, srvn_req_win_steps(open, atomic_load(&s_win_fast)));
     srv_node_pw_want(&s_ctl, open);
     srv_node_run_scope(&s_ctl, atomic_load(&s_run_scope));
     srv_node_pw_want(&s_ctl, open || atomic_load(&s_pw_need));
@@ -375,6 +376,11 @@ void panel_srv_text_changed(setting_text_id_t id)
 void panel_srv_run_scope(bool on)
 {
     atomic_store(&s_run_scope, on);
+}
+
+void panel_srv_win_fast(bool on)
+{
+    atomic_store(&s_win_fast, on);
 }
 
 void panel_srv_frame(bool armed)

@@ -254,6 +254,25 @@ static void need_us(uint16_t us[2])
     us[1] = m[1] > s.max_us ? m[1] : s.max_us;
 }
 
+const char *nr_slew_why(void)
+{
+    const unsigned k = servo_node_target();
+    snd_chan_t c;
+    if (k == 0u || servo_node_drive_chan(k, &c) != SND_OK || c.slew == 0u) {
+        return NULL;
+    }
+    /* The node's IOmcu slews the channel itself: a run would judge the
+     * pulse it commanded while the output is still on its way. */
+    port_ref_t r;
+    char name[16] = "";
+    if (port_ref_node(k, &r)) {
+        (void)port_ref_compact(&r, name, sizeof(name));
+    }
+    snprintf(nr.port, sizeof(nr.port), TR(SNR_CHAN_SLEW), name,
+             (unsigned)(c.slew / 10u), (unsigned)(c.slew % 10u));
+    return nr.port;
+}
+
 const char *nr_range_why(void)
 {
     const unsigned k = servo_node_target();
@@ -264,7 +283,7 @@ const char *nr_range_why(void)
     uint16_t us[2];
     need_us(us);
     if (c.min_us <= us[0] && c.max_us >= us[1]) {
-        return NULL;
+        return nr_slew_why();
     }
     port_ref_t r;
     char name[16] = "";

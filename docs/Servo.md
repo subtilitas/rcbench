@@ -2651,8 +2651,9 @@ A channel's figure older than 300ms reads `--`; the pass counts read `--`
 after 1500ms. The rail strip names the packets a second and the gaps the
 panel counted on this link (`20/s GAPS 3`).
 
-The stream's rate: 20 packets a second while the screen is on top, 10
-otherwise. The stream runs on every link to a node that takes it, because
+The stream's rate: 20 packets a second while the screen is on top or a
+run on a node port goes (SERVO's LIMIT RUN, RUDDER AUTO, TEST, and SERVO
+NODE > TEST), 10 otherwise. The stream runs on every link to a node that takes it, because
 its loss while the node is ARMED is an error of the panel. At 10 a second
 it uses half the radio while no screen reads it, and the 300ms limit still
 spans 2 lost packets. The throughput at 20 a second is not measured on
@@ -3354,14 +3355,19 @@ LIMIT RUN and RUDDER AUTO run their own steps on a node port:
 | rail | 4.90 to 5.10V before START (`NODE S3: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB`): the programmer's sessions run at 5.00V, and the run switches neither the rail nor the port |
 | programmer | KST and HITEC D series through the page tunnel ([Programmers on a node port](#programmers-on-a-node-port)); the port's switch cycles the servo for each session |
 | ARM | one 2s hold for the whole run: the run's first switch to ARMED opens the node's RUN card (`ARM FOR ONE RUN`), and its hold grants the run ([The run grant](Nodes-servo.md#the-run-grant)). The switches to ARMED after each programmer session take no card. The sequence and the run wait up to 12000ms for each switch (the card closes at 10000ms, the panel gives up at 11000ms, one more second for the frame that reads it). The grant ends with the run, a STOP, every error, the link, the Dial or the screen left; the next run needs a new hold |
-| stall | the node's stall rule on the port, 1.00A for 400ms: 8 of the node's 50ms sense windows, at either stream rate (20 or 10 packets a second). The panel judges the windows too, a packet at 10 a second standing for 2 windows, and stops 2 windows after the node's rule; a window without the port's current reading starts both counts again |
+| stall | the node's stall rule on the port, 1.00A for 400ms: 8 of the node's 50ms sense windows, at either stream rate (20 or 10 packets a second). The run asks the stream at 20 packets a second. The panel judges the windows it receives too, each once, and stops 2 windows after the node's rule; a window the stream did not carry (at 10 packets a second every second one) is never counted, and the panel's row starts again after it. A window without the port's current reading starts both counts again |
 
 The node channel's CHAN_CFG range must hold the run's pulses: PULSE MIN
 to PULSE MAX, for RUDDER AUTO also its margin's range from a 1500.0us
 NEUTRAL (950 to 2050us at 10%), for a Hitec D series LIMIT RUN 850 to
 2150us. A narrower channel refuses START on PORT with both ranges:
 `NODE S3: CHANNEL 1000-2000us, THE RUN NEEDS 950-2050us: SET CHAN_CFG ON
-OUTPUTS`. The run does not change the channel's range. From its start to
+OUTPUTS`. The node's IOmcu applies the channel's CHAN_CFG SLEW itself,
+so a run would judge a pulse the output has not reached: LIMIT RUN,
+RUDDER AUTO and TEST refuse START on PORT for a SLEW other than 0
+(`NODE S3: CHANNEL SLEW 0.1%/s, THE RUN NEEDS 0: SET CHAN_CFG ON
+OUTPUTS`, SLEW in tenths of a percent of the span a second). The run
+does not change the channel's range or SLEW. From its start to
 its end the run holds the channel as START found it: its ARMs after each
 programmer session and its range check use it, also when the session
 lets the page tunnel's snapshot of the node expire (2500ms), and OUTPUTS

@@ -68,6 +68,7 @@ typedef struct {
     uint16_t min_us;  /**< CHAN_CFG MIN_US */
     uint16_t max_us;  /**< CHAN_CFG MAX_US */
     uint16_t rate_hz; /**< the slot's OUTPUTS RATE_HZ */
+    uint16_t slew;    /**< CHAN_CFG SLEW, thousandths of the span a second; 0 at once */
 } snd_chan_t;
 
 /** @brief A node port's readings. */

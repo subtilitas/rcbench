@@ -12,6 +12,18 @@
 #include "rcnode.h"
 #include "srvn_model.h"
 
+/**
+ * @brief The time from @p then to @p now, signed: a packet the view took
+ *        after the frame read its clock reads as 0 or less, not as a
+ *        wrapped 49 days.
+ * @param now The frame's clock, ms.  @param then The earlier time, ms.
+ * @return ms, negative when @p then is after @p now.
+ */
+static int32_t elapsed(uint32_t now, uint32_t then)
+{
+    return (int32_t)(now - then);
+}
+
 snr_gap_t snr_gap_judge(uint32_t gap_ms, uint32_t period_ms, bool late_any,
                         uint32_t since_late_ms)
 {
@@ -172,24 +184,29 @@ bool snr_running(const snr_t *r)
 }
 
 /**
- * @brief The panel's stall judgment of one window.
+ * @brief The panel's stall judgment of one sense window.
+ *
+ * The row counts the windows the panel received, each once: a window
+ * that follows the last taken one (swin one on) adds 1; after a window
+ * the stream did not carry (100ms packets carry every second one) the
+ * row starts again at 1, as the panel cannot read the window between.
  * @param r The run.  @param ch The port's channel.  @param expect The run
- *        expects the node ARMED.  @param steps The 50ms windows a packet
- *        stands for: 1 or 2.
+ *        expects the node ARMED.  @param swin The window's number.
  * @return true when it ends the run.
  */
 static bool stall_judge(snr_t *r, const rcnode_srv_ch_t *ch, bool expect,
-                        uint32_t steps)
+                        uint16_t swin)
 {
+    const bool next = r->have_swin && (uint16_t)(swin - r->last_swin) == 1u;
+    r->have_swin = true;
+    r->last_swin = swin;
     /* The signed mean, as the node's rule takes it: a negative current is
      * no stall there either. */
     if (!expect || (int32_t)ch->mean_ma < (int32_t)r->stall_ma) {
         r->stall_row = 0u;
         return false;
     }
-    /* One packet stands for the sense windows of its period: the row is
-     * counted in 50ms windows, as the node's rule counts. */
-    const uint32_t row = (uint32_t)r->stall_row + steps;
+    const uint32_t row = next ? (uint32_t)r->stall_row + 1u : 1u;
     r->stall_row = (uint8_t)(row > UINT8_MAX ? UINT8_MAX : row);
     return r->stall_row >= (unsigned)r->stall_wins + SNR_STALL_EXTRA;
 }
@@ -209,7 +226,9 @@ size_t snr_windows(snr_t *r, const snr_in_t *in, uint32_t now_ms,
             continue;               /* ended: passed by */
         }
         if (r->have_win) {
-            const uint32_t gap = rec->ms - r->last_ms;
+            const int32_t d = elapsed(rec->ms, r->last_ms);
+            const uint32_t gap = d > 0 ? (uint32_t)d : 0u;
+            const int32_t dl = elapsed(rec->ms, r->late_ms);
             const uint16_t step = (uint16_t)(rec->win.num - r->last_num);
             if (step > 1u && step < 0x8000u) {
                 r->lost += (uint32_t)(step - 1u);
@@ -219,7 +238,7 @@ size_t snr_windows(snr_t *r, const snr_in_t *in, uint32_t now_ms,
                 r->longest_ms = gap;
             }
             switch (snr_gap_judge(gap, period_ms(v), r->late_any,
-                                  rec->ms - r->late_ms)) {
+                                  dl > 0 ? (uint32_t)dl : 0u)) {
             case SNR_GAP_STALE:
                 finish(r, SNR_END_STREAM);
                 return 0u;
@@ -249,8 +268,7 @@ size_t snr_windows(snr_t *r, const snr_in_t *in, uint32_t now_ms,
         if (!cur) {
             r->stall_row = 0u;      /* no reading: the row starts again, as
                                        the node's (node_srv_stall.c) */
-        } else if (stall_judge(r, ch, in->expect_armed,
-                               period_ms(v) / RCNODE_SRV_WIN_MS)) {
+        } else if (stall_judge(r, ch, in->expect_armed, w->swin)) {
             finish(r, SNR_END_STALL_P);
             return 0u;
         }
@@ -299,9 +317,9 @@ snr_end_t snr_watch(snr_t *r, const snr_in_t *in, uint32_t now_ms)
         finish(r, SNR_END_TRIP);
     } else if (!srvn_win(v)
                || (r->have_win
-                   && (uint32_t)(now_ms - r->last_ms) >= SNR_STALE_MS)
+                   && elapsed(now_ms, r->last_ms) >= (int32_t)SNR_STALE_MS)
                || (!r->have_win
-                   && (uint32_t)(now_ms - r->start_ms) >= SNR_STALE_MS)) {
+                   && elapsed(now_ms, r->start_ms) >= (int32_t)SNR_STALE_MS)) {
         finish(r, SNR_END_STREAM);
     } else if (in->expect_armed && v->f.arm != RCNODE_SRV_ARMED) {
         finish(r, SNR_END_LEFT);

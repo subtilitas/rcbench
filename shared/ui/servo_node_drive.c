@@ -111,6 +111,7 @@ snd_why_t servo_node_drive_chan(unsigned k, snd_chan_t *out)
             out->min_us = cc[LINK_CC_MIN_US];
             out->max_us = cc[LINK_CC_MAX_US];
             out->rate_hz = r[LINK_OS_RATE_HZ];
+            out->slew = cc[LINK_CC_SLEW];
         }
         return cc[LINK_CC_ROLE] == LINK_CC_ROLE_SURFACE ? SND_OK
                                                         : SND_THROTTLE;

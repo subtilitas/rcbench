@@ -2816,7 +2816,8 @@ Ein Kanalwert, der älter als 300ms ist, zeigt `--`; die PASS-Zähler zeigen
 Lücken, die das Panel auf dieser Verbindung zählte (`20/s LÜCKEN 3`).
 
 Der Takt des Stroms: 20 Pakete je Sekunde, solange der Bildschirm oben
-ist, sonst 10. Der Strom läuft auf jeder Verbindung zu einem Modul, das ihn
+ist oder ein Lauf an einem Modulport läuft (LIMIT RUN, RUDDER AUTO und
+TEST von SERVO sowie SERVO NODE > TEST), sonst 10. Der Strom läuft auf jeder Verbindung zu einem Modul, das ihn
 annimmt, denn sein Ausfall bei einem Modul in ARMED ist ein Fehler des
 Panels. Bei 10 je Sekunde braucht er die halbe Funkzeit, solange kein
 Bildschirm ihn liest, und die Grenze von 300ms überbrückt weiter 2
@@ -3576,15 +3577,20 @@ Schritten:
 | Schiene | 4.90 bis 5.10V vor START (`MODUL S3: MODULSCHIENE AUF 5.00V STELLEN, POWER-TAB VON SERVOMODUL`): die Sitzungen des Programmierers laufen mit 5.00V, und der Lauf schaltet weder Schiene noch Port |
 | Programmierer | KST und HITEC D-Serie über den Seitentunnel ([Programmierer an einem Modulport](#programmierer-an-einem-modulport)); der Schalter des Ports schaltet das Servo für jede Sitzung aus und ein |
 | ARM | einmal 2s Halten für den ganzen Lauf: der erste Wechsel nach ARMED öffnet die RUN-Karte des Moduls (`ARM FÜR EINEN LAUF`), und ihr Halten gibt die Freigabe für den Lauf ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)). Die Wechsel nach ARMED nach jeder Sitzung des Programmierers brauchen keine Karte. Ablauf und Lauf warten für jeden Wechsel bis zu 12000ms (die Karte schließt nach 10000ms, das Panel gibt nach 11000ms auf, eine Sekunde mehr für den Frame, der es liest). Die Freigabe endet mit dem Lauf, einem STOP, jedem Fehler, der Verbindung, dem Dial oder dem Verlassen des Bildschirms; der nächste Lauf braucht ein neues Halten |
-| Blockieren | die Blockierregel des Moduls am Port, 1.00A für 400ms: 8 der 50ms-Messfenster des Moduls, bei jeder Rate des Kanalstroms (20 oder 10 Pakete je Sekunde). Das Panel bewertet die Fenster auch, ein Paket bei 10 je Sekunde steht für 2 Fenster, und stoppt 2 Fenster nach der Regel des Moduls; ein Fenster ohne Strommessung des Ports beginnt beide Zählungen neu |
+| Blockieren | die Blockierregel des Moduls am Port, 1.00A für 400ms: 8 der 50ms-Messfenster des Moduls, bei jeder Rate des Kanalstroms (20 oder 10 Pakete je Sekunde). Der Lauf fordert den Strom mit 20 Paketen je Sekunde an. Das Panel bewertet die empfangenen Fenster auch, jedes einmal, und stoppt 2 Fenster nach der Regel des Moduls; ein Fenster, das der Strom nicht trug (bei 10 Paketen je Sekunde jedes zweite), zählt nie, und die Zählung des Panels beginnt danach neu. Ein Fenster ohne Strommessung des Ports beginnt beide Zählungen neu |
 
 Der CHAN_CFG-Bereich des Modulkanals muss die Pulse des Laufs fassen:
 PULSE MIN bis PULSE MAX, für RUDDER AUTO auch den Bereich seiner Marge um
 einen NEUTRAL von 1500.0us (950 bis 2050us bei 10%), für einen LIMIT RUN
 der Hitec-D-Serie 850 bis 2150us. Ein engerer Kanal lehnt START auf PORT
 mit beiden Bereichen ab: `MODUL S3: KANAL 1000-2000us, DER LAUF BRAUCHT
-950-2050us: CHAN_CFG IN OUTPUTS`. Der Lauf ändert den Bereich des Kanals
-nicht. Vom Start bis zum Ende hält der Lauf den Kanal, wie START ihn
+950-2050us: CHAN_CFG IN OUTPUTS`. Der IOmcu des Moduls wendet den
+CHAN_CFG-SLEW des Kanals selbst an, ein Lauf bewertete also einen Puls,
+den der Ausgang noch nicht erreicht hat: LIMIT RUN, RUDDER AUTO und TEST
+lehnen START auf PORT bei einem SLEW ungleich 0 ab (`MODUL S3: KANAL-SLEW
+0.1%/s, DER LAUF BRAUCHT 0: CHAN_CFG IN OUTPUTS`, SLEW in Zehnteln eines
+Prozents der Spanne je Sekunde). Der Lauf ändert weder den Bereich noch
+den SLEW des Kanals. Vom Start bis zum Ende hält der Lauf den Kanal, wie START ihn
 fand: seine ARMs nach jeder Sitzung des Programmierers und seine
 Bereichsprüfung nehmen ihn, auch wenn die Sitzung das Abbild des Moduls
 im Seitentunnel veralten lässt (2500ms), und OUTPUTS schreibt solange

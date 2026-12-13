@@ -12,8 +12,9 @@ history is in git.
   S9, board 4). The port's 50ms windows from the node are the run's
   meter, and the meter's silence is the stream's 300ms. The node's stall
   rule guards the port (1.00A for 400ms), and the panel stops 2 windows
-  after it, both counted in the node's 50ms sense windows at either
-  stream rate. One 2s hold on the node's RUN card (`ARM FOR ONE RUN`)
+  after it, both counted in the node's 50ms sense windows; the panel
+  counts each window it received once and never one the stream did not
+  carry, and a node run asks the stream at 20 packets a second. One 2s hold on the node's RUN card (`ARM FOR ONE RUN`)
   arms the whole run: the first switch to ARMED waits up to 12000ms for
   it, and the ARMs after each programmer session take no card (SRV_RUN,
   0x24, node firmware). The grant ends with the run, a STOP, every error,
@@ -37,7 +38,11 @@ history is in git.
   `RCNODE_T_SRV_WIN` carries a clip bit a channel in bits 18 to 26 of its
   source word (node firmware; a panel built before it refuses a packet
   that sets one). RUDDER AUTO's rate check on RANGE reads the node slot's
-  OUTPUTS rate, not the local profile's.
+  OUTPUTS rate, not the local profile's. A node channel with a CHAN_CFG
+  SLEW other than 0 refuses LIMIT RUN, RUDDER AUTO and TEST on PORT
+  (`NODE S3: CHANNEL SLEW 0.1%/s, THE RUN NEEDS 0: SET CHAN_CFG ON
+  OUTPUTS`): the node's IOmcu slews the output itself. A packet stamped
+  after the frame's clock is no silence of the stream.
 - SERVO's TEST on a servo node port: its HOLD 2s: ARM + START starts
   SERVO NODE > TEST on that port alone with SERVO > TEST's steps and
   limits and opens it on its TEST tab.
