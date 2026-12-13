@@ -12,6 +12,7 @@
 #include "hitec_panel_rig.h"
 
 #include "port_ref.h"
+#include "prog5v_box.h"
 #include "prog_node.h"
 #include "rio_prog.h"
 #include "srvn_screen.h"
@@ -98,10 +99,27 @@ TEST_CASE(a_late_reason_refuses_at_the_hold)
     CHECK_EQ(pstate(), HITEC_PROG_PWM);
 }
 
+/* The rbmod carrier's input low refuses no CONNECT on a node port. */
+TEST_CASE(a_low_carrier_input_does_not_refuse_a_node_port)
+{
+    open_en();
+    prog5v_box_reset();
+    prog5v_box_publish(2u, 21u, (uint8_t)PROG5V_HELD_NONE);
+    prog5v_box_publish_input(5100u);
+    on_node(0x0004u, 5000u, RIO_PROG_OK);
+    press_port();
+    for (unsigned n = 0; n < 3000u && pstate() == HITEC_PROG_PWM; ++n) {
+        pms();
+    }
+    CHECK(pstate() != HITEC_PROG_PWM);
+    prog5v_box_reset();
+}
+
 int main(void)
 {
     RUN(the_port_row_names_the_node_port_and_refuses);
     RUN(the_ask_page_holds_the_open_back);
     RUN(a_late_reason_refuses_at_the_hold);
+    RUN(a_low_carrier_input_does_not_refuse_a_node_port);
     return test_summary("hitec_panel_node");
 }

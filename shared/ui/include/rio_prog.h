@@ -90,6 +90,8 @@ typedef struct {
     uint8_t  board;      /**< the node IOmcu's board from its frame; 0 none */
     bool     node_armed; /**< the node's frame reads other than SAFE */
     bool     local_armed; /**< the panel's own outputs are ARMED */
+    bool     port_on;    /**< the target's node port reads on (the node's
+                              frame, PORT_ON bit k - 1) */
     bool     stopped;    /**< the panel's STOP latched or touch dead */
     bool     ext_held;   /**< the ESC wire or YGE programmer holds a node
                               port (rio_esc.h) */
@@ -124,6 +126,7 @@ typedef struct {
                               RIO_PROG_NO_PORT */
     uint8_t  why;        /**< rio_prog_why_t of a start now */
     bool     held;       /**< a session holds a node port */
+    bool     port_on;    /**< the target's node port reads on */
     uint8_t  pins[LINK_PG_PORTS_MAX]; /**< the node's PROG pins, 0xFF none */
     kst_link_readout_t kst_rd;  /**< the node's KST page */
     bool     have_image;        /**< image holds the servo's image */
@@ -256,8 +259,11 @@ void rio_prog_publish(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
 /**
  * @brief The KST model's link fields from a publication: the readout, the
  *        images, the answer and outcome, the target (1 + the node's
- *        programming port on S<k>, 0 without one) and the port pins.  The
- *        supply, card and bench fields are the caller's.
+ *        programming port on S<k>, 0 without one), the port pins, and
+ *        the port's power as fixed_on: the node's rail through the port's
+ *        switch, on with no reading of its voltage or current, so the
+ *        model cycles the supply for CONNECT and after a write.  The card
+ *        and bench fields are the caller's.
  * @param pub The publication.
  * @param f   The feed.
  */

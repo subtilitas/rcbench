@@ -19,7 +19,7 @@
 
 #include "hitec_move.h"
 #include "hitec_reg.h"
-#include "prog5v_box.h"
+#include "prog_node.h"
 #include "prog_choice.h"
 #include "sprog.h"
 #include "ui_text.h"
@@ -374,7 +374,7 @@ static void head_cell(sprog_cell_t *cl)
          * takes a tap. */
         cl->press = SPROG_P_HOLD;
         cl->hint = TX_HOLD_HINT_CONNECT;
-        cl->why = prog5v_box_input_why();
+        cl->why = prog_node_input_why();
     }
 }
 

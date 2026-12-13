@@ -154,9 +154,12 @@ __attribute__((noinline)) void kst_port_look(void)
     kst_link_readout(&s_kst_link, &rd);
     s_prog_taken = kst_prog_port_taken(&rd) || hitec_taken() || esc_taken()
                    || yge_taken();
-    /* With a start claimed and not yet read back as a held port. */
+    /* With a start claimed and not yet read back as a held port; a
+     * session on a servo node port holds the exclusion as a local one. */
     atomic_store(&s_prog_open,
-                 fw_c6_prog_open(&s_c6_prog, s_prog_taken, now_ms()));
+                 fw_c6_prog_open(&s_c6_prog,
+                                 s_prog_taken || panel_rio_prog_held(),
+                                 now_ms()));
     /* The port the band's SAFE chip names: the KST session's, else the
      * Hitec page's, else the YGE_PROG page's, else some port while a HITEC
      * or YGE_PROG hold has no number. */

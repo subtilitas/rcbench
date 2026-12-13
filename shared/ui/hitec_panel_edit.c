@@ -22,7 +22,6 @@
 #include "hitec_rx_link.h"
 #include "link_pages.h"
 #include "pdmini.h"
-#include "prog5v_box.h"
 #include "prog_choice.h"
 #include "prog_node.h"
 #include "settings.h"
@@ -504,9 +503,9 @@ static void port_act(hitec_prog_t *p)
 {
     const hitec_prog_state_t st = hitec_prog_state(p);
 
-    if (st == HITEC_PROG_PWM && prog5v_box_input_why() != NULL) {
+    if (st == HITEC_PROG_PWM && prog_node_input_why() != NULL) {
         /* The carrier's input low: M7 makes no 5V for the session. */
-        ui_action_refused(prog5v_box_input_why());
+        ui_action_refused(prog_node_input_why());
     } else if (st == HITEC_PROG_PWM && prog_node_why() != NULL) {
         /* A servo node port that takes no session now. */
         ui_action_refused(prog_node_why());

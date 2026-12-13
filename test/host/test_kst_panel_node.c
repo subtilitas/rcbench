@@ -11,6 +11,7 @@
 #include "kst_panel_rig.h"
 
 #include "port_ref.h"
+#include "prog5v_box.h"
 #include "prog_node.h"
 #include "rio_prog.h"
 #include "srvn_screen.h"
@@ -112,11 +113,32 @@ TEST_CASE(connect_with_no_other_port_on_goes_at_once)
     CHECK_EQ(g_rig.starts, 1u);
 }
 
+/* The rbmod carrier's input low refuses a local target's CONNECT only:
+ * a node port runs from the node's rail, and its CONNECT goes. */
+TEST_CASE(a_low_carrier_input_does_not_refuse_a_node_port)
+{
+    fresh();
+    prog5v_box_reset();
+    prog5v_box_publish(2u, 21u, (uint8_t)PROG5V_HELD_NONE);
+    prog5v_box_publish_input(5100u);
+    CHECK(prog5v_box_input_why() != NULL);
+    settings_set(SET_SERVO_TARGET, 1.0f);
+    CHECK(prog_node_input_why() != NULL);
+    on_node(0x0004u, 6000u, RIO_PROG_OK);
+    CHECK(prog_node_input_why() == NULL);
+    link_up();
+    hold_connect();
+    rig_frames(50u);
+    CHECK_EQ(g_rig.starts, 1u);
+    prog5v_box_reset();
+}
+
 int main(void)
 {
     RUN(connect_on_a_refused_node_port_sends_nothing);
     RUN(the_ask_page_holds_connect_back_until_its_hold);
     RUN(the_ask_page_without_a_set_point_and_a_late_reason);
     RUN(connect_with_no_other_port_on_goes_at_once);
+    RUN(a_low_carrier_input_does_not_refuse_a_node_port);
     return test_summary("kst_panel_node");
 }

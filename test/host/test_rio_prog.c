@@ -24,6 +24,8 @@
 #include "kst_reg.h"
 #include "kst_sim.h"
 #include "link_dev.h"
+#include "fw_c6.h"
+#include "kst_prog.h"
 #include "link_msg.h"
 
 #define MV 5000u
@@ -583,6 +585,63 @@ TEST_CASE(a_start_refused_by_the_caller_is_busy)
     CHECK(!g_pub.held);
 }
 
+/* The node port's power reaches the models as fixed_on: on, CONNECT and
+ * a LEAVE after a write cycle the supply (pd_on() of kst_prog.c); off,
+ * or no node target, they do not. */
+TEST_CASE(the_node_ports_power_reaches_the_models)
+{
+    entered();
+    g_in.port_on = true;
+    rig_pass();
+    CHECK(g_pub.port_on);
+    kst_prog_feed_t f;
+    memset(&f, 0, sizeof f);
+    rio_prog_kst_feed(&g_pub, &f);
+    CHECK(f.fixed_on);
+    CHECK(!f.supply_read);
+    f.rd.flags |= LINK_KS_F_RAIL;
+    static kst_prog_t m;
+    kst_prog_init(&m);
+    kst_prog_feed(&m, &f);
+    CHECK(kst_prog_connect_cycles(&m));
+    hitec_prog_feed_t h;
+    memset(&h, 0, sizeof h);
+    rio_prog_hitec_feed(&g_pub, &h);
+    CHECK(h.fixed_on);
+    g_in.port_on = false;
+    rig_pass();
+    rio_prog_kst_feed(&g_pub, &f);
+    CHECK(!f.fixed_on);
+    f.rd.flags |= LINK_KS_F_RAIL;
+    kst_prog_feed(&m, &f);
+    CHECK(!kst_prog_connect_cycles(&m));
+    /* On, but no node target: not the session's port. */
+    g_in.port_on = true;
+    g_in.k = 0u;
+    rig_pass();
+    CHECK(!g_pub.port_on);
+}
+
+/* The update exclusion (fw_c6.h) as the control task keeps it, the local
+ * hold or the node session's: open through a node session far past the
+ * start's FW_C6_PROG_CLAIM_MS, closed once LEAVE lets the port go. */
+TEST_CASE(a_node_session_holds_the_update_exclusion_throughout)
+{
+    entered();
+    fw_c6_prog_t c;
+    memset(&c, 0, sizeof c);
+    fw_c6_prog_claim(&c, g_ms);
+    const uint32_t t0 = g_ms;
+    while ((uint32_t)(g_ms - t0) < 3u * FW_C6_PROG_CLAIM_MS) {
+        rig_pass();
+        CHECK(fw_c6_prog_open(&c, rio_prog_held(&g_rp), g_ms));
+    }
+    CHECK_EQ(start(LINK_KST_OP_LEAVE, 0u, 30u), KST_LINK_START_OK);
+    (void)outcome();
+    rig_passes(300u);
+    CHECK(!fw_c6_prog_open(&c, rio_prog_held(&g_rp), g_ms));
+}
+
 /* NULL everywhere does nothing. */
 TEST_CASE(null_arguments)
 {
@@ -616,6 +675,8 @@ int main(void)
     RUN(the_feed_names_the_node_port);
     RUN(a_session_runs_across_the_clock_wrap);
     RUN(a_kst_fault_counts);
+    RUN(the_node_ports_power_reaches_the_models);
+    RUN(a_node_session_holds_the_update_exclusion_throughout);
     RUN(a_start_refused_by_the_caller_is_busy);
     RUN(null_arguments);
     return test_summary("rio_prog");

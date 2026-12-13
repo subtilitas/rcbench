@@ -106,7 +106,8 @@ static void prog_node_frame(void)
     const srv_view_t *v = wireless_srv_view();
     const bool fresh = v != NULL && v->fresh;
     panel_rio_prog_node((uint8_t)prog_node_k(), fresh ? v->f.board : 0u,
-                        fresh && v->f.arm != RCNODE_SRV_SAFE);
+                        fresh && v->f.arm != RCNODE_SRV_SAFE,
+                        prog_node_port_on());
     panel_rio_prog_pub(&pub);
     prog_node_set(pub.why, pub.held);
     /* The ESC wire and YGE pages' node ports, the same way. */
