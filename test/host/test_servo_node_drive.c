@@ -22,6 +22,7 @@
  * - a_node_port_with_a_surface_sweeps_without_local_surfaces
  * - the_feed_names_the_node_port_not_the_local_meter
  * - the_plot_starts_again_when_the_target_meter_changes
+ * - a_local_link_loss_ends_a_node_sweep_with_a_disarm
  *
  * SPDX-License-Identifier: MIT
  */
@@ -485,6 +486,36 @@ TEST_CASE(the_plot_starts_again_when_the_target_meter_changes)
     CHECK_EQ(servo_screen_power_points(), 0);
 }
 
+/* The local IOmcu's link lost during a node sweep: the screen ends its
+ * sweep and the node run with it (DISARM, SAFE to the node).  A local
+ * target's run gets no DISARM from the screen: the panel's STOP for a
+ * local arm (arming_link_lost()) ends that one. */
+TEST_CASE(a_local_link_loss_ends_a_node_sweep_with_a_disarm)
+{
+    for (unsigned k = 0; k < 2u; ++k) {
+        screen_on(SERVO_FN_SWEEP);
+        servo_screen_set_link(true);
+        servo_screen_set_surfaces(true);
+        servo_screen_set_sweep(true);
+        if (k == 1u) {
+            settings_set(SET_SERVO_TARGET, 0.0f);
+        }
+        servo_screen_set_armed(true);
+        servo_cmd_t cmd;
+        while (servo_screen_take(&cmd)) { }
+        tap(SWEEP_X, BTN_Y);
+        CHECK_EQ(last_cmd().kind, SERVO_CMD_SWEEP);
+        while (servo_screen_take(&cmd)) { }
+        servo_screen_set_link(false);
+        bool disarm = false;
+        while (servo_screen_take(&cmd)) {
+            disarm = disarm || cmd.kind == SERVO_CMD_DISARM;
+        }
+        CHECK_EQ(disarm, k == 0u);
+        servo_screen_set_armed(false);
+    }
+}
+
 int main(void)
 {
     RUN(the_checks_refuse_in_their_order_and_name_the_port);
@@ -497,5 +528,6 @@ int main(void)
     RUN(a_node_port_with_a_surface_sweeps_without_local_surfaces);
     RUN(the_feed_names_the_node_port_not_the_local_meter);
     RUN(the_plot_starts_again_when_the_target_meter_changes);
+    RUN(a_local_link_loss_ends_a_node_sweep_with_a_disarm);
     return test_summary("servo_node_drive");
 }

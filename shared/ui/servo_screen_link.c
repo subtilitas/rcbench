@@ -775,6 +775,14 @@ void servo_screen_set_link(bool up)
             s.commanded_deg = clamp_travel(s.shown_deg);
             ++s.ctrl_rev;
         }
+        /* A node port's run steps on without the local IOmcu, while the
+         * screen above has ended its sweep and drive: it ends with them,
+         * SAFE to the node, so the node never moves behind a screen that
+         * shows it stopped. */
+        if (servo_node_target() != 0u
+            && (s.gate.armed || s.gate.arm_asked)) {
+            svs_ask_disarm();
+        }
     }
     s.link_up = up;
 }
