@@ -558,6 +558,18 @@ def test_prnb_calls_name_every_card_function_of_the_printer_files_fetch():
     assert rest == set()
 
 
+def test_rio_calls_name_every_service_of_the_rio_task():
+    """Rio calls name every service handed to panel_rio_add_service()."""
+    main = sc.ROOT / "firmware" / "panel" / "main"
+    found = set()
+    for src in sorted(main.glob("*.c")):
+        for m in re.finditer(r"panel_rio_add_service\(\s*(\w+)\s*,",
+                             src.read_text(encoding="utf-8")):
+            found.add(f"{src.name}:{m.group(1)}")
+    assert found
+    assert set(sc.RIO_CALLS["rio_task"]) == found
+
+
 def test_fault_calls_name_every_card_function_of_the_fault_log():
     """Fault calls name every card function of the fault log."""
     rest = io_table_holds(sc.FAULT_CALLS, "fault_log.h", "fault_log_io_t",

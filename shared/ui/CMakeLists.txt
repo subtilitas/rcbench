@@ -237,6 +237,8 @@ set(SRCS
     srv_win.c
     srv_tun.c
     rio.c
+    rio_prog.c
+    prog_node.c
     rio_bind.c
     srvn_req.c
     srvn_model.c

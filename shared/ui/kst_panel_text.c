@@ -18,7 +18,7 @@
 #include "link_pages.h"
 #include "ui_card_text.h"
 #include "prog_choice.h"
-#include "ui_board.h"
+#include "prog_node.h"
 #include "ui_text.h"
 
 /* Last: k names the state, which no header included after it may meet. */
@@ -523,7 +523,7 @@ int kst_panel_message_lines(const kst_prog_msg_t *m,
 
 bool kpn_switches_supply(void)
 {
-    return ui_board_prog_5v_pin() >= 0 || kpn_flag(LINK_KS_F_RAIL);
+    return prog_node_fixed_5v() >= 0 || kpn_flag(LINK_KS_F_RAIL);
 }
 
 void kst_panel_session(prog_session_t *out)
@@ -537,7 +537,7 @@ void kst_panel_session(prog_session_t *out)
     if (!kpn_switches_supply()) {
         out->supply = (uint8_t)PROG_SES_AS_IS;
         out->by_hand = true;
-    } else if (ui_board_prog_5v_pin() >= 0) {
+    } else if (prog_node_fixed_5v() >= 0) {
         out->supply = (uint8_t)PROG_SES_5V;
     } else {
         out->supply = (uint8_t)PROG_SES_PD_MINI;

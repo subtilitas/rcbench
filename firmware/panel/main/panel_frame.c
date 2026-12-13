@@ -46,6 +46,7 @@
 #include "panel_pnode.h"
 #include "panel_imu.h"
 #include "panel_print.h"
+#include "panel_rio_prog.h"
 #include "panel_prnfetch.h"
 #include "panel_main.h"
 #include "panel_perf.h"
@@ -57,6 +58,7 @@
 #include "pdmini.h"
 #include "picker_screen.h"
 #include "prog_choice.h"
+#include "prog_node.h"
 #include "scan_flow.h"
 #include "sensors_rows.h"
 #include "servo_link.h"
@@ -73,6 +75,7 @@
 #include "ui_screen.h"
 #include "ui_board.h"
 #include "ui_text.h"
+#include "wireless_srv.h"
 
 _Static_assert(SCAN_LINE_MAX == SERVO_SCAN_LINE_MAX,
                "the scanner's line (scan_line.h) is the scan flow's line "
@@ -90,6 +93,23 @@ _Static_assert(SCAN_LINE_MAX == SERVO_SCAN_LINE_MAX,
  * that took over on every blip would be a screen operators learn to dismiss.
  */
 #define LINK_LOST_SCREEN_MS 4000u
+
+/**
+ * @brief The programmers on a servo node port, every frame: SERVO's target
+ *        and the node's frame to the node half, its judgment to the KST and
+ *        HITEC screens (prog_node.h, panel_rio_prog.h).
+ */
+static void prog_node_frame(void)
+{
+    static rio_prog_pub_t pub;   /* frame task only: off its stack */
+    const srv_view_t *v = wireless_srv_view();
+    const bool fresh = v != NULL && v->fresh;
+    panel_rio_prog_node((uint8_t)prog_node_k(), fresh ? v->f.board : 0u,
+                        fresh && v->f.arm != RCNODE_SRV_SAFE,
+                        prog_node_port_on());
+    panel_rio_prog_pub(&pub);
+    prog_node_set(pub.why, pub.held);
+}
 
 gfx_canvas_t *panel_canvas(void)
 {
@@ -330,6 +350,7 @@ void panel_frame_loop(void)
              * (prog_choice.h); the settings as they are elsewhere. */
             prog_choice_set_far_minor(s_far_minor);
             prog_choice_tick();
+            prog_node_frame();
             atomic_store(&s_prog_want_target,
                          (unsigned)prog_choice_want_target());
             atomic_store(&s_prog_want_pwm, prog_choice_want_pwm());

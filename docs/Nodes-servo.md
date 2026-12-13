@@ -769,6 +769,43 @@ edges again only after a hold on the node; SAFE NODE then leaves it
 linked, beating and SAFE. The panel does not send SRV_ACCEPT yet. ARM ASK is SAFE: a node lost while its
 card waits is no error of the panel.
 
+### Programmers on the node's ports
+
+The KST and HITEC programmers run their sessions on `NODE S1` to `NODE S9`
+when SERVO's target is a node port. The node's IOmcu runs the session on
+its programming port whose PIN is that port's GPIO (board 4: S1 to S9 =
+GPIO 20, 16, 18, 24, 22, 26, 28, 30, 32), as the snapshot's PROG page
+reads it. The panel never writes a PIN for a session: a PIN is kept in
+the IOmcu's flash, and it is set on the node's OUTPUTS. A second KST
+link module and a second HITEC link module run on `rio`
+(`shared/ui/rio_prog.c`, `firmware/panel/main/panel_rio_prog.c`); the
+local programmers on the control task are not touched. The screens' own
+models hand their commands to the control task, which hands
+them on to `rio` while the target is a node port or a session holds one.
+
+| Rule | Value |
+| --- | --- |
+| CONNECT (KST ENTER or REBOOT, HITEC OPEN) | taken with the tunnel up, a snapshot younger than 2500ms, board 4, a programming port on the port's pin that is no DShot throttle, no STOP latched, the panel's bench SAFE, the node's frame SAFE (not ARMED, arming or ARM ASK), and no other session on a node port; else BUSY and nothing sent, with the reason on the band |
+| the voltage | a session at another voltage than the rail's set point switches the node's other ports off and keeps them off until it ends (board 4's rule). With another port on, the screen asks first: `KST AT 5.00V SWITCHES S1, S2, S4 OFF`, CANCEL or `HOLD 2s: CONNECT`. With the set point not read (no SRV_PW frame yet) it asks whenever another port is on. After the session the set point and the ports stay as it left them |
+| exchanges | at most 2 KST exchanges and one HITEC pass every 10ms pass of `rio`, each a tunnel job |
+| the tunnel held | while a session holds a node port or an operation is on its way, once a snapshot completed on the link: no snapshot pass, and each exchange is in session mode |
+| a tunnel job that times out, goes unanswered, ends with the link or stays BUSY in a session | an error of the panel: STOP latched, both IOmcus SAFE, every output off |
+| the tunnel lost while a session holds a node port | an error of the panel, once a loss, unless the panel's STOP is latched already; an operation on its way ends NO ANSWER |
+| every new stop of the panel | both link modules abort: a command not sent is dropped, an ABORT follows once the tunnel runs again; the node's all-off writes switch the session's supply off |
+| a KST outcome that is a fault | an error of the panel, as on a local port |
+| no node target and no session | no traffic to the node's KST and HITEC pages |
+
+A KST WRITE through the tunnel is the panel's 6 staged windows, the
+command and 2 VIEW writes, 4 registers a frame, with status reads every
+50ms between; the servo's bytes go between the node's IOmcu and the servo.
+`test_rio_prog` and `test_rio_prog_hitec` run both programmers through
+the tunnel model against the IOmcu's KST and HITEC pages: ENTER, READ ALL,
+WRITE, LEAVE, OPEN and CLOSE, each gate, a NACK, the tunnel's failures in
+a session and idle, a stop, the link's loss and the 32-bit clock's wrap.
+
+Not measured: the time of a KST write and of a Hitec session through
+the tunnel.
+
 ### The bench's one state
 
 Every ARM of the node goes through the bench's one state
