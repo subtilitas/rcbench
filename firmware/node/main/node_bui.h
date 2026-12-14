@@ -254,12 +254,23 @@ void nb_frame(nb_t *s, uint8_t geo);
 
 /**
  * @brief Whether the screen on show is drawn turned when ORIENTATION
- *        turns the screen: the boot screen and the home.  SETUP, its
- *        lists, popups and keys and CALIBRATE draw unturned.
+ *        turns the screen: the boot screen, the home and CALIBRATE.
+ *        SETUP's hub, its lists, popups and keys draw unturned.
  * @param s the state
  * @return true when it turns
  */
 bool nb_turnable(const nb_t *s);
+
+/**
+ * @brief The turn the screen on show draws in: ORIENTATION in force on
+ *        the boot screen and the home; on CALIBRATE the turn held at its
+ *        start (naf_cal_t's turn), so its steps' names, its frame and its
+ *        targets stay for the whole run; NST_TURN_NONE elsewhere and
+ *        where the screen does not turn (nb_turns()).
+ * @param s the state; NULL reads as NST_TURN_NONE
+ * @return NST_TURN_*
+ */
+uint8_t nb_turn(const nb_t *s);
 
 /**
  * @brief The values in force as the store holds them now; while SETUP is
