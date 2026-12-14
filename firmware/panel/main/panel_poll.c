@@ -923,7 +923,7 @@ void log_node_run_start(log_run_kind_t kind)
     panel_srv_win_log(s_log_node_ports != 0u);
     if (s_log_node_ports != 0u) {
         /* A window that came before the run is in none of its rows. */
-        (void)panel_srv_log_windows(&s_log_node_cur, NULL, 0u);
+        (void)panel_srv_log_windows(&s_log_node_cur, false, NULL, 0u);
     }
 }
 
@@ -1026,15 +1026,14 @@ void advance_model_and_log(bool link_up, float emitted,
     const unsigned windows = sense_link_windows(&s_sense_link);
     /* And each of the servo node's windows once, the newest on the row
      * with the sample: a pass with more of them than of the INA3221's
-     * writes a row for each (log_node.h). */
-    unsigned node_n = (s_log_node_ports != 0u)
-                          ? (unsigned)panel_srv_log_windows(
-                                &s_log_node_cur, s_log_node_rows,
-                                SRV_WIN_RING)
-                          : 0u;
-    if (!logged) {
-        node_n = 0u;    /* taken all the same: a later row holds none */
-    }
+     * writes a row for each (log_node.h).  Taken only on a pass that
+     * writes rows: a window that came on a pass between two samples waits
+     * in the node's ring for the next one (srv_win_log_pass()). */
+    const unsigned node_n =
+        (s_log_node_ports != 0u)
+            ? (unsigned)panel_srv_log_windows(&s_log_node_cur, logged,
+                                              s_log_node_rows, SRV_WIN_RING)
+            : 0u;
     const unsigned rows = log_cadence_rows((node_n > windows) ? node_n
                                                               : windows);
     for (unsigned k = 0u; k < rows; ++k) {

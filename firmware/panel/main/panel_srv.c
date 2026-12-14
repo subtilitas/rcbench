@@ -495,12 +495,15 @@ void panel_srv_win_log(bool on)
     atomic_store(&s_win_log, on);
 }
 
-size_t panel_srv_log_windows(srv_win_cursor_t *c, log_node_t *out,
-                             size_t max)
+size_t panel_srv_log_windows(srv_win_cursor_t *c, bool logged,
+                             log_node_t *out, size_t max)
 {
-    /* At most SRV_WIN_RING copies of a few dozen bytes under the lock. */
+    /* At most SRV_WIN_RING copies of a few dozen bytes under the lock.  A
+     * drop (out NULL, max 0) passes every window waiting. */
     taskENTER_CRITICAL(&s_mux);
-    const size_t n = srv_win_log_next(&s_pub.v.w, c, out, max);
+    const size_t n = (out == NULL)
+                         ? srv_win_log_next(&s_pub.v.w, c, NULL, 0u)
+                         : srv_win_log_pass(&s_pub.v.w, c, logged, out, max);
     taskEXIT_CRITICAL(&s_mux);
     return n;
 }

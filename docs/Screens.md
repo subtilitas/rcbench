@@ -1515,7 +1515,9 @@ above.
   that first carries it. A row without one has every node cell empty.
 - A pass of the panel's poll that brings more node windows than INA3221
   windows writes a row for each. The rows of one pass carry the same
-  `time`, and the newest node window is on the row with the sample.
+  `time`, and the newest node window is on the row with the sample. A
+  node window that arrives between two samples waits for the next sample
+  and is on one of its rows.
 - While such a run is ARMED the node's stream sends 20 packets a second,
   one a 50ms window. A step of 1 in `node window` between two rows that
   carry one is no gap. A step of 2 is one window the file does not hold: a

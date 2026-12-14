@@ -101,14 +101,17 @@ void panel_srv_win_log(bool on);
 
 /**
  * @brief Control task: the stream's windows the reader has not had, oldest
- *        first, from the view `blec` last published (srv_win_log_next()).
- * @param c   The reader's place.
- * @param out Receives the windows; NULL with @p max 0 passes all waiting.
- * @param max Its room.
+ *        first, from the view `blec` last published, on a pass that writes
+ *        rows (srv_win_log_pass()); on any other pass they wait.
+ * @param c      The reader's place.
+ * @param logged The pass writes rows.
+ * @param out    Receives the windows; NULL passes all waiting (a run's
+ *               start).
+ * @param max    Its room.
  * @return The windows written.
  */
-size_t panel_srv_log_windows(srv_win_cursor_t *c, log_node_t *out,
-                             size_t max);
+size_t panel_srv_log_windows(srv_win_cursor_t *c, bool logged,
+                             log_node_t *out, size_t max);
 
 /**
  * @brief Frame task: the view to SETUP and SETUP's commands to the task.

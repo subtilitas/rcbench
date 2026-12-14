@@ -460,6 +460,58 @@ TEST_CASE(a_window_number_step_of_2_marks_a_gap)
     CHECK_STR_EQ(got, "103");
 }
 
+/* The control task's log loop: a pass every 5ms, a bench sample (a pass
+ * that writes rows) every 50ms, the node's packets every 50ms between two
+ * samples, 20ms after each.  Every window must reach a row, once. */
+TEST_CASE(a_window_between_two_samples_waits_for_the_next)
+{
+    static srv_win_t m;
+    srv_win_init(&m);
+    srv_win_expect(&m, 0u);
+    srv_win_cursor_t c;
+    memset(&c, 0, sizeof(c));
+    const uint8_t f = (uint8_t)(RCNODE_SWF_IOMCU | RCNODE_SWF_SENSE);
+    log_node_t rows[SRV_WIN_RING];
+    uint16_t got[64];
+    unsigned n_got = 0u;
+    uint16_t num = 0u;
+    for (uint32_t t = 0u; t < 1000u; t += 5u) {
+        if (t % 50u == 20u) {
+            ++num;
+            stream(&m, num, (uint16_t)(200u + num), f, t);
+        }
+        const bool logged = t % 50u == 0u;
+        const size_t n = srv_win_log_pass(&m, &c, logged, rows,
+                                          SRV_WIN_RING);
+        CHECK(logged || n == 0u);
+        for (size_t k = 0u; k < n && n_got < 64u; ++k) {
+            got[n_got++] = rows[k].swin;
+        }
+    }
+    /* 20 packets; the last, at 970ms, waits past the loop's end. */
+    CHECK_EQ(num, 20u);
+    CHECK_EQ(n_got, 19u);
+    for (unsigned k = 0u; k < n_got; ++k) {
+        CHECK_EQ(got[k], (uint16_t)(201u + k));   /* each once, no step */
+    }
+    CHECK_EQ(srv_win_log_pass(&m, &c, true, rows, SRV_WIN_RING), 1u);
+    CHECK_EQ(rows[0].swin, 220u);
+    CHECK_EQ(c.missed, 0u);
+    CHECK_EQ(srv_win_log_pass(&m, &c, true, NULL, 4u), 0u);
+
+    /* The bound: no pass with rows for longer than the ring holds.  The
+     * windows the ring dropped are passed, and the file shows the step. */
+    for (uint16_t k = 1u; k <= SRV_WIN_RING + 2u; ++k) {
+        stream(&m, (uint16_t)(20u + k), (uint16_t)(220u + k), f,
+               1000u + 50u * k);
+        CHECK_EQ(srv_win_log_pass(&m, &c, false, rows, SRV_WIN_RING), 0u);
+    }
+    CHECK_EQ(srv_win_log_pass(&m, &c, true, rows, SRV_WIN_RING),
+             SRV_WIN_RING);
+    CHECK_EQ(c.missed, 2u);
+    CHECK_EQ(rows[0].swin, 223u);   /* 221 and 222 dropped: a step of 3 */
+}
+
 TEST_CASE(the_stream_helpers_take_null)
 {
     log_node_t n = node_win(5u);
@@ -488,6 +540,7 @@ int main(void)
     RUN(an_event_row_has_every_node_cell);
     RUN(nine_ports_at_their_widest_fit_and_read_back);
     RUN(a_window_number_step_of_2_marks_a_gap);
+    RUN(a_window_between_two_samples_waits_for_the_next);
     RUN(the_stream_helpers_take_null);
     return test_summary("log_node_cols");
 }

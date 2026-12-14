@@ -52,3 +52,12 @@ size_t srv_win_log_next(const srv_win_t *m, srv_win_cursor_t *c,
     }
     return n;
 }
+
+size_t srv_win_log_pass(const srv_win_t *m, srv_win_cursor_t *c,
+                        bool logged, log_node_t *out, size_t max)
+{
+    if (!logged || out == NULL) {
+        return 0u;              /* they wait for a pass with rows */
+    }
+    return srv_win_log_next(m, c, out, max);
+}

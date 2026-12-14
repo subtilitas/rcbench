@@ -1641,7 +1641,9 @@ oben.
 - Ein Durchlauf des Polls, der mehr Fenster des Moduls als des INA3221
   bringt, schreibt für jedes eine Zeile. Die Zeilen eines Durchlaufs tragen
   dieselbe `time`, und das neueste Fenster des Moduls steht in der Zeile
-  mit der Abtastung.
+  mit der Abtastung. Ein Fenster des Moduls, das zwischen zwei Abtastungen
+  ankommt, wartet auf die nächste Abtastung und steht in einer ihrer
+  Zeilen.
 - Solange ein solcher Lauf ARMED ist, sendet der Strom des Moduls 20
   Pakete in der Sekunde, eines je 50ms-Fenster. Ein Schritt von 1 in
   `node window` zwischen zwei Zeilen mit Fenster ist keine Lücke. Ein
