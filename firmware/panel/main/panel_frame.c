@@ -884,6 +884,15 @@ void panel_frame_loop(void)
         if (ui_board_apply_pins(settings_changed)) {
             settings_screen_invalidate();
         }
+        /* The rbmod carrier's binding read from an IOmcu of 4.48 with the
+         * port numbers just moved (at the first link, or from a file):
+         * SENSORS' rows at OUT n follow their leads (rbmod_order.h). */
+        if (outputs_screen_read_state() == BIND_READ_OK
+            && ui_board_order_outputs(outputs_screen_binding(),
+                                      prog_choice_offered(),
+                                      settings_changed)) {
+            settings_screen_invalidate();
+        }
 
         /*
          * A link that was up and has been gone for LINK_LOST_SCREEN_MS says

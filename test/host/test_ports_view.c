@@ -13,10 +13,12 @@
  * - a_rail_frames_its_two_j2_positions
  * - a_jst_row_frames_its_pin_and_refuses_a_narrow_box
  * - a_row_draws_the_connector_it_names
+ * - a_refusal_fits_the_half_width_entry
  *
  * SPDX-License-Identifier: MIT
  */
 
+#include <stdio.h>
 #include <string.h>
 
 #include "greatest.h"
@@ -27,6 +29,7 @@
 #include "settings.h"
 #include "settings_sensors.h"
 #include "ui_board.h"
+#include "ui_text.h"
 #include "ui_theme.h"
 
 #define W 600
@@ -232,6 +235,39 @@ TEST_CASE(a_row_draws_the_connector_it_names)
     CHECK_EQ(guard_canvas_touched(&s_g), 0u);
 }
 
+TEST_CASE(a_refusal_fits_the_half_width_entry)
+{
+    /* The entries beside J1 and J2: SERVO's PORT list (OV_COL_W, 295px)
+     * and KST's and HITEC's ((620 - 30) / 2), 48px tall. */
+    const gfx_rect_t r = gfx_rect_make(10, 10, 295, 48);
+    for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        ui_text_set_language((ui_lang_t)lang);
+        char why[64];
+        (void)snprintf(why, sizeof(why), TR(PC_SLICE), "PROGP01", 0u,
+                       "PWM04", 1u);
+        const int lines = ports_view_entry(NULL, r, why, 0u, 0xFFFFu, false);
+        CHECK(lines >= 2);
+        CHECK(lines * 18 - 2 <= r.h - 8);
+        /* The port's name opens the first line, whole. */
+        CHECK(gfx_text_width(&gfx_font_8x16, "PROGP01", 1) <= r.w - 20);
+        canvas();
+        CHECK_EQ(ports_view_entry(&s_c, r, why, UI_PANEL_SUNK, UI_WARN,
+                                  false), lines);
+        unsigned warn = 0u;
+        for (int x = r.x + 10; x < r.x + 10 + 7 * 8; ++x) {
+            for (int y = r.y; y < r.y + r.h / 2; ++y) {
+                warn += gfx_pixel_get(&s_c, x, y) == UI_WARN ? 1u : 0u;
+            }
+        }
+        CHECK(warn > 0u);
+        CHECK_EQ(guard_canvas_touched(&s_g), 0u);
+    }
+    ui_text_set_language(UI_LANG_EN);
+    /* An entry that fits keeps the 10 x 20 face on one line. */
+    CHECK_EQ(ports_view_entry(NULL, r, "PROGP02  GPIO 13", 0u, 0u, false), 1);
+    CHECK_EQ(ports_view_entry(NULL, r, NULL, 0u, 0u, false), 1);
+}
+
 int main(void)
 {
     RUN(nothing_is_drawn_off_the_carrier);
@@ -242,6 +278,7 @@ int main(void)
     RUN(a_rail_frames_its_two_j2_positions);
     RUN(a_jst_row_frames_its_pin_and_refuses_a_narrow_box);
     RUN(a_row_draws_the_connector_it_names);
+    RUN(a_refusal_fits_the_half_width_entry);
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
     return test_summary("ports_view");
 }

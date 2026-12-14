@@ -47,7 +47,7 @@ _Static_assert(offsetof(out_store_t, sense_map)
                   + (size_t)LINK_PG_PORTS_MAX * 4u * sizeof(uint16_t),
                "the configuration has no padding before the map");
 _Static_assert(offsetof(out_store_t, slots_hi)
-               == offsetof(out_store_t, spare8) + sizeof(uint16_t),
+               == offsetof(out_store_t, order) + sizeof(uint16_t),
                "version 9 appends to version 8");
 _Static_assert(offsetof(out_store_t, slots_hi) == 288u
                && sizeof(out_store_t) == 416u,

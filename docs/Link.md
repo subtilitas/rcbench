@@ -288,8 +288,9 @@ and programs a classic Hitec servo on a servo node's port only then
 From 4.48 the rbmod carrier numbers its programming ports and its outputs
 in their connector position order: PROG port 0 is J1 position 1 (GPIO 0)
 and output channel 0 the lowest bound of J2 positions 1 to 4 (GPIO 5, 4,
-2, 1). A carrier of 4.36 to 4.47 numbers its ports GPIO 13, 14, 15, 0, and
-the panel offers it no choice of port
+2, 1); at its start it puts a binding, channel settings and watches kept
+by an older image into that order. A carrier of 4.36 to 4.47 numbers its
+ports GPIO 13, 14, 15, 0, and the panel offers it no choice of port
 ([Carrier: Stored port numbers](Carrier.md#stored-port-numbers)).
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.

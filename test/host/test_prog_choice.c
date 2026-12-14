@@ -15,6 +15,7 @@
  * - a_node_target_goes_back_to_outputs_and_each_port_on_the_carrier
  * - a_store_in_the_old_port_order_lands_on_the_same_pin
  * - a_board_whose_ports_did_not_move_keeps_the_numbers
+ * - a_file_of_the_old_order_loaded_on_the_carrier_moves_once
  *
  * A chosen port that is not ready stays the destination: prog_link takes no
  * command for the servo outputs in its place.  The lock under an ARM asked
@@ -28,6 +29,7 @@
 #include "prog5v_box.h"
 #include "prog_choice.h"
 #include "servo_spots.h"
+#include "settings_file.h"
 #include "settings_sensors.h"
 #include "prog_link.h"
 #include "ui_board.h"
@@ -663,7 +665,8 @@ TEST_CASE(a_board_whose_ports_did_not_move_keeps_the_numbers)
     CHECK(ui_board_apply_pins(moved));
     CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 3);
     CHECK_EQ(settings_get_int(SET_INA_W(3)), SENS_W_PORT_1 + 2);
-    CHECK_EQ(settings_get_int(SET_RBMOD_PORTS), 1);
+    /* Off the carrier no output channel moves either. */
+    CHECK_EQ(settings_get_int(SET_RBMOD_PORTS), 2);
     /* The carrier after it: the numbers are taken as they are. */
     ui_board_set(RBMOD);
     CHECK(ui_board_apply_pins(moved));
@@ -680,6 +683,54 @@ TEST_CASE(a_board_whose_ports_did_not_move_keeps_the_numbers)
     done();
 }
 
+TEST_CASE(a_file_of_the_old_order_loaded_on_the_carrier_moves_once)
+{
+    /* The carrier linked, its numbers moved; then LOAD SETTINGS of a
+     * backup written before 4.48: PORT 1 (GPIO 13), 0x41 CH1 at PORT 4
+     * (GPIO 0), no rbmod_ports. */
+    old_store(3);
+    ui_board_set(RBMOD);
+    CHECK(ui_board_apply_pins(moved));
+    CHECK_EQ(settings_get_int(SET_RBMOD_PORTS), 1);
+    static const char k_file[] =
+        "rcbench settings, format 1\n"
+        "Panel: 0.23.15\n"
+        "Written: not known\n"
+        "srv_target = PORT 1\n"
+        "end\n";
+    static sf_load_t l;
+    CHECK_EQ(sf_parse(k_file, sizeof(k_file) - 1u, &l, NULL), SF_OK);
+    (void)sf_apply(&l);
+    settings_set(SET_INA_W(3), (float)(SENS_W_PORT_1 + 3));
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 1);
+    CHECK_EQ(settings_get_int(SET_RBMOD_PORTS), 0);
+    /* The next frame, the board unchanged: GPIO 13 is PORT 2, GPIO 0
+     * PORT 1. */
+    g_moved_target = 0;
+    CHECK(ui_board_apply_pins(moved));
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 2);
+    CHECK_EQ(settings_get_int(SET_INA_W(3)), SENS_W_PORT_1);
+    CHECK_EQ(g_moved_target, 1);
+    CHECK_EQ(settings_get_int(SET_RBMOD_PORTS), 1);
+    /* Once per file: the frames after it move nothing. */
+    CHECK(!ui_board_apply_pins(moved));
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 2);
+    CHECK_EQ(g_moved_target, 1);
+    /* A file of 4.48 or later carries the key and is taken as it is. */
+    static const char k_new[] =
+        "rcbench settings, format 1\n"
+        "Panel: 0.23.15\n"
+        "Written: not known\n"
+        "srv_target = PORT 1\n"
+        "rbmod_ports = 2\n"
+        "end\n";
+    CHECK_EQ(sf_parse(k_new, sizeof(k_new) - 1u, &l, NULL), SF_OK);
+    (void)sf_apply(&l);
+    CHECK(!ui_board_apply_pins(moved));
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 1);
+    done();
+}
+
 int main(void)
 {
     RUN(each_of_the_four_ports_is_chosen_and_kept_over_a_restart);
@@ -689,6 +740,7 @@ int main(void)
     RUN(progp01_beside_a_bound_pwm04_is_refused_by_name);
     RUN(a_store_in_the_old_port_order_lands_on_the_same_pin);
     RUN(a_board_whose_ports_did_not_move_keeps_the_numbers);
+    RUN(a_file_of_the_old_order_loaded_on_the_carrier_moves_once);
     RUN(servos_port_button_offers_the_carriers_ports_and_their_refusals);
     RUN(no_pulse_without_the_prog_5v);
     RUN(the_edges_take_no_buffer_and_ask_nothing_unread);

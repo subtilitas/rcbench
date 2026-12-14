@@ -315,11 +315,11 @@ static void draw_choice(gfx_canvas_t *c)
         }
         if (refused) {
             /* Its reason in the warning colour on a grey key: a tap
-             * repeats it in the band. */
-            ui_button_ink(c, choice_rect(k), s.ch.labels[k],
-                          ui_theme_color(UI_C_PANEL_SUNK),
-                          ui_theme_color(UI_C_WARN), down, true,
-                          SV_FONT_LABEL);
+             * repeats it in the band.  Beside J1 and J2 the key is half
+             * as wide, and a reason too long for it wraps. */
+            (void)ports_view_entry(c, choice_rect(k), s.ch.labels[k],
+                                   ui_theme_color(UI_C_PANEL_SUNK),
+                                   ui_theme_color(UI_C_WARN), down);
             continue;
         }
         ui_button_font(c, choice_rect(k), s.ch.labels[k], fill, down, true,

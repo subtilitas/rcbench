@@ -16026,8 +16026,8 @@ UI_SETTING_LABEL(SET_RBMOD_PORTS,
     "rbmod port order",
     "rbmod-Portreihenfolge")
 UI_SETTING_HELP(SET_RBMOD_PORTS,
-    "1: port numbers in J1 position order",
-    "1: Portnummern in J1-Positionsreihenfolge")
+    "1: port numbers in J1 order, 2: output channels too",
+    "1: Portnummern in J1-Reihenfolge, 2: auch Ausgangskanäle")
 UI_TEXT(SNODE_ENTRY, 16,
     "SERVO NODE",
     "SERVOMODUL")

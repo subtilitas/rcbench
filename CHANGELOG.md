@@ -584,10 +584,13 @@ history is in git.
   PWM0n is J2 position n (PWM01 to PWM04 on GPIO 5, 4, 2, 1) and PROGP0n
   J1 position n (PROGP01 to PROGP04 on GPIO 0, 13, 14, 15). Link protocol
   4.48; the panel offers the carrier's port choice from 4.48. At the first
-  link to a carrier the panel moves a stored SERVO TESTER PORT n and a
-  SENSORS row at PORT n to the number that keeps its GPIO and saves.
-  A kept output binding with two or more of GPIO 5, 4 and 2 bound reads
-  `NO VALID ASSIGNMENT IN THE PAGES` until it is cleared and bound again.
+  link to a carrier, and after loading a settings file without the key,
+  the panel moves a stored SERVO TESTER PORT n and a SENSORS row at PORT n
+  to the number that keeps its GPIO and saves; a SENSORS row at OUT n
+  follows its lead once the binding is read. At its start the carrier's
+  IOmcu sorts a kept binding into the new order with each channel's
+  settings and watch, and moves its kept port settings once, so a bench
+  keeps every protocol on its pin.
 - LAYOUT follows the bottom wall: J2, then J1, positions 4 to 1 left to
   right as cards, the + nets as brackets under them, the other connectors
   in two rows and the wall drawn to scale at 5.6px/mm.

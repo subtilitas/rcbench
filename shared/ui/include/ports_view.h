@@ -132,6 +132,23 @@ bool ports_view_jst(gfx_canvas_t *c, gfx_rect_t box, const char *ref,
                     const char *const *pins, int n, int lit);
 
 /**
+ * @brief An entry of a port list beside J1 and J2: a key with its label in
+ *        10 x 20 where it fits within 10px of either end, otherwise in
+ *        8 x 16 broken at spaces over as many lines as it takes, centered
+ *        in the key's height.  A refusal (PROGP01 SHARES PWM SLICE 0 WITH
+ *        PWM04 (GPIO 1)) keeps its port's name in the half-width key.
+ * @param c the canvas, or NULL to measure only
+ * @param r the key
+ * @param label its label
+ * @param fill the key's fill
+ * @param ink the label's colour
+ * @param pressed the key is held
+ * @return the label's lines: 1, or those of the 8 x 16 face
+ */
+int ports_view_entry(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+                     gfx_color_t fill, gfx_color_t ink, bool pressed);
+
+/**
  * @brief The connector a setting's row names on the carrier, drawn in its
  *        gap (ui_setlist_host_t::decor): J6 on PD mini TX and RX, J5 on
  *        Sensor SDA and SCL, J2's rail on a 0x40 WATCHES row at SERVO RAIL

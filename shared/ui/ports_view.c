@@ -22,6 +22,7 @@
 #include "ui_board.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "ui_widgets.h"
 
 /* ----------------------------------------------------------- the wall */
 
@@ -581,4 +582,31 @@ void ports_view_decor(gfx_canvas_t *c, setting_id_t id, gfx_rect_t box)
             }
         }
     }
+}
+
+/* ------------------------------------------------------ list entries */
+
+/** @brief The 8 x 16 face's line pitch in a narrow entry, px. */
+#define ENTRY_PITCH 18
+
+int ports_view_entry(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+                     gfx_color_t fill, gfx_color_t ink, bool pressed)
+{
+    const char *t = (label != NULL) ? label : "";
+    if (gfx_text_width(&gfx_font_10x20, t, 1) <= r.w - 20) {
+        if (c != NULL) {
+            ui_button_ink(c, r, t, fill, ink, pressed, true,
+                          &gfx_font_10x20);
+        }
+        return 1;
+    }
+    gfx_rect_t first = gfx_rect_make(r.x + 10, r.y, r.w - 20, 16);
+    const int lines = ui_text_wrap(NULL, first, ENTRY_PITCH, t,
+                                   &gfx_font_8x16, ink);
+    if (c != NULL) {
+        ui_button_ink(c, r, NULL, fill, ink, pressed, true, &gfx_font_10x20);
+        first.y = (int16_t)(r.y + (r.h - (lines * ENTRY_PITCH - 2)) / 2);
+        (void)ui_text_wrap(c, first, ENTRY_PITCH, t, &gfx_font_8x16, ink);
+    }
+    return lines;
 }

@@ -597,6 +597,7 @@ TRACKED = [
     "shared/outputs/out_bind.c",
     "shared/outputs/out_bind_take.c",
     "shared/outputs/board_fix.c",
+    "shared/outputs/rbmod_order.c",
     "shared/outputs/chip_gate.c",
     "shared/outputs/power_page.c",
     "shared/outputs/prog_rail.c",

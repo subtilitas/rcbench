@@ -74,28 +74,26 @@ SERVO PWM, PROGP03 und PROGP04 pulsen also nie zusammen.
 
 ### Gespeicherte Portnummern
 
-Die Namen folgen den Positionen ab Verbindungsprotokoll 4.48. Panel und
-IOmcu behalten, was der Bediener eingestellt hat, so:
+Die Namen folgen den Positionen ab Verbindungsprotokoll 4.48. Ein
+Carrier, der ein älteres Image lief, behält nach dem Update seine
+Zuordnung, seine Kanaleinstellungen, seine Messzuordnungen und seine
+Porteinstellungen auf demselben GPIO:
 
 | Was bleibt | Gespeichert als | Auf dem Carrier nach dem Update |
 | --- | --- | --- |
-| SERVO-TESTER PORT n (`srv_target`) | eine Portnummer in den Einstellungen des Panels | Ein Speicher ohne den Schlüssel `rbmod_ports` hält die Nummern, bei denen PORT 1 GPIO 13 ist. Bei der ersten Verbindung zu einem Carrier verschiebt das Panel PORT 1, 2, 3, 4 auf PORT 2, 3, 4, 1, derselbe GPIO, setzt `rbmod_ports` auf 1 und speichert. Auf einem anderen Board bleiben die Nummern. |
+| Die Zuordnung der Ausgänge (OUTPUTS) | Slots im Flash des IOmcu, vor 4.48 in der Reihenfolge GPIO 2, 4, 5, 1 | Beim Start sortiert der IOmcu die Slots in die Reihenfolge PWM01 bis PWM04 (GPIO 5, 4, 2, 1) und nummeriert die Kanäle in dieser Reihenfolge ab 0. Jedes Protokoll bleibt auf seinem Pin, und das Panel liest die Zuordnung ohne Fehler. Der Datensatz wird neu gespeichert. |
+| Rolle, Slew und Endpunkte jedes Kanals (CHAN_CFG) | nach Kanal im Flash des IOmcu | mit dem Kanal ihres Slots verschoben, sie bleiben also beim Pin |
+| Ein Wert MISST des IOmcu auf OUT n oder PORT n | nach Kanal- und Portnummer im Flash des IOmcu | OUT n folgt seinem Kanal. PORT n geht einmal auf die Nummer, die seinen GPIO behält: ein Datensatz ab 4.48 trägt `order` 1 und wird nicht erneut verschoben. |
+| Slew und Endpunkte der Ports | nach Portnummer im Flash des IOmcu | einmal mit den Portnummern verschoben |
+| SERVO-TESTER PORT n (`srv_target`) | eine Portnummer in den Einstellungen des Panels | Ein Speicher oder eine geladene Datei ohne den Schlüssel `rbmod_ports` hält die Nummern, bei denen PORT 1 GPIO 13 ist. Auf dem Carrier verschiebt das Panel PORT 1, 2, 3, 4 auf PORT 2, 3, 4, 1, derselbe GPIO, setzt `rbmod_ports` auf 1 und speichert: bei der ersten Verbindung und im Frame nach Einstellungen laden oder dem Wiederherstellen einer solchen Datei. Auf einem anderen Board bleiben die Nummern, und der Schlüssel geht auf 2. |
 | Eine Zeile MISST von SENSORS auf PORT 1 bis PORT 4 | eine Portnummer in den Einstellungen des Panels | mit SERVO-TESTER verschoben, auf denselben GPIO |
-| Die Zuordnung der Ausgänge | Slots nach GPIO im Flash des IOmcu | Jedes Protokoll bleibt auf seinem Pin. Die Kanäle zählen ab PWM01 (GPIO 5) aufwärts. |
-| Eine Zeile MISST von SENSORS auf OUT 1 bis OUT 8 | ein Ausgangskanal in den Einstellungen des Panels | nicht verschoben: OUT n ist der n-te Kanal der Zuordnung |
+| Eine Zeile MISST von SENSORS auf OUT 1 bis OUT 8 | ein Ausgangskanal in den Einstellungen des Panels | Mit `rbmod_ports` auf 1 und der Zuordnung des Carriers von einem IOmcu ab 4.48 gelesen geht die Zeile auf den Kanal, den ihre Leitung in der neuen Reihenfolge hat, und der Schlüssel auf 2 |
 
-Aktuelle Einschränkungen:
-
-- Eine gespeicherte Zuordnung mit zwei oder mehr von GPIO 5, 4 und 2
-  zählt ihre Kanäle ab GPIO 2 aufwärts. OUTPUTS liest sie als `KEINE
-  GÜLTIGE ZUORDNUNG IN DEN PAGES` und nimmt keinen Tipp auf einen Pin.
-  Halte `2s HALTEN ZUM LÖSCHEN ALLER PIN-ZUORDNUNGEN` 2s lang, dann ordne
-  die Pins neu zu.
-- Mit zwei oder mehr zugeordneten Ausgängen kann eine Zeile MISST von
-  0x41 bis 0x43 auf OUT n eine andere Leitung messen als vorher. Stelle
-  sie neu ein.
-- Ein Panel, das auf einen Build vor 4.48 zurückgesetzt wird, liest das
-  gespeicherte PORT n in der Reihenfolge, in der PORT 1 GPIO 13 ist.
+Ein Panel, das auf einen Build vor 4.48 zurückgesetzt wird, liest das
+gespeicherte PORT n in der Reihenfolge, in der PORT 1 GPIO 13 ist. Ein
+Panel ab 4.48 neben einem IOmcu vor 4.48 liest eine Zuordnung mit zwei
+oder mehr von GPIO 5, 4 und 2 als `KEINE GÜLTIGE ZUORDNUNG IN DEN PAGES`,
+bis der IOmcu das Image läuft, das das Panel trägt.
 
 ## Der Programmierport
 

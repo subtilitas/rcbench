@@ -72,26 +72,24 @@ PROGP03 and PROGP04 never pulse together.
 
 ### Stored port numbers
 
-The names follow the positions from link protocol 4.48. The panel and the
-IOmcu keep what the operator set as follows:
+The names follow the positions from link protocol 4.48. A carrier that
+ran an older image keeps its binding, its channel settings, its watches
+and its port settings on the same GPIO after the update:
 
 | What is kept | Kept as | On the carrier after the update |
 | --- | --- | --- |
-| SERVO TESTER PORT n (`srv_target`) | a port number in the panel's settings | A store without the key `rbmod_ports` holds the numbers where PORT 1 is GPIO 13. At the first link to a carrier the panel moves PORT 1, 2, 3, 4 to PORT 2, 3, 4, 1, the same GPIO, sets `rbmod_ports` to 1 and saves. On another board the numbers stay. |
+| The output binding (OUTPUTS) | slots in the IOmcu's flash, in the order GPIO 2, 4, 5, 1 before 4.48 | At its start the IOmcu sorts the slots into the order PWM01 to PWM04 (GPIO 5, 4, 2, 1) and numbers the channels from 0 in that order. Each protocol stays on its pin, and the panel reads the binding with no error. The record is saved again. |
+| Each channel's role, slew and endpoints (CHAN_CFG) | by channel in the IOmcu's flash | moved with its slot's channel, so they stay with the pin |
+| An IOmcu WATCHES value at OUT n or PORT n | by channel and port number in the IOmcu's flash | OUT n moves with its channel. PORT n moves to the number that keeps its GPIO, once: a record of 4.48 or later carries `order` 1 and is not moved again. |
+| The ports' kept slew and endpoints | by port number in the IOmcu's flash | moved once with the port numbers |
+| SERVO TESTER PORT n (`srv_target`) | a port number in the panel's settings | A store or a loaded file without the key `rbmod_ports` holds the numbers where PORT 1 is GPIO 13. On the carrier the panel moves PORT 1, 2, 3, 4 to PORT 2, 3, 4, 1, the same GPIO, sets `rbmod_ports` to 1 and saves: at the first link, and in the frame after Load settings or a restore of such a file. On another board the numbers stay and the key goes to 2. |
 | A SENSORS WATCHES row at PORT 1 to PORT 4 | a port number in the panel's settings | moved with SERVO TESTER, to the same GPIO |
-| The output binding | slots by GPIO in the IOmcu's flash | Each protocol stays on its pin. Channels count from PWM01 (GPIO 5) up. |
-| A SENSORS WATCHES row at OUT 1 to OUT 8 | an output channel in the panel's settings | not moved: OUT n is the nth channel of the binding |
+| A SENSORS WATCHES row at OUT 1 to OUT 8 | an output channel in the panel's settings | With `rbmod_ports` at 1 and the carrier's binding read from an IOmcu of 4.48, the row moves to the channel its lead has in the new order, and the key goes to 2 |
 
-Current limitations:
-
-- A kept binding with two or more of GPIO 5, 4 and 2 bound counts its
-  channels from GPIO 2 up. OUTPUTS reads it as `NO VALID ASSIGNMENT IN
-  THE PAGES` and takes no tap on a pin. Hold `HOLD 2s TO CLEAR ALL PIN
-  ASSIGNMENTS` for 2s, then bind the pins again.
-- With two or more outputs bound, a WATCHES row of 0x41 to 0x43 at OUT n
-  can watch another lead than before. Set it again.
-- A panel taken back to a build before 4.48 reads the stored PORT n in
-  the order where PORT 1 is GPIO 13.
+A panel taken back to a build before 4.48 reads the stored PORT n in the
+order where PORT 1 is GPIO 13. A panel of 4.48 beside an IOmcu older than
+4.48 reads a binding of two or more of GPIO 5, 4 and 2 as `NO VALID
+ASSIGNMENT IN THE PAGES` until the IOmcu runs the image the panel carries.
 
 ## The programming port
 

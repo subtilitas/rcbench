@@ -42,6 +42,7 @@
 #include "out_bind.h"
 #include "rcbench_version.h"
 #include "out_stage.h"
+#include "rbmod_order.h"
 #include "outputs_pages.h"
 #include "sense_limit.h"
 #include "sense_map.h"
@@ -585,6 +586,16 @@ int main(void)
      * their pins, disabled.
      */
     const outbind_roles_t *roles = outbind_roles(IOMCU_BOARD_ID);
+    /*
+     * The rbmod carrier's record of an image before link 4.48 rendered its
+     * outputs in the order GPIO 2, 4, 5, 1 and numbered its ports GPIO 13,
+     * 14, 15, 0.  It moves to the connector positions here, each slot,
+     * channel setting, watch and port setting on the same GPIO, and is
+     * saved once the loop runs (rbmod_order.h).
+     */
+    const bool order_moved = have_saved
+        && IOMCU_BOARD_ID == (uint16_t)OUTBIND_BOARD_RBMOD
+        && rbmod_order_store(&saved);
     if (roles != NULL) {
         if (!have_saved) {
             out_store_cfg_defaults(&saved);
@@ -793,6 +804,9 @@ int main(void)
     }
 #endif
     capabilities_update();
+    if (order_moved) {
+        save_outputs(&s_state);
+    }
     /* Which slot runs and whether it waits for BUY, before the first
      * request can ask. */
     update_hw_init(flash_busy, restart_prepare);

@@ -79,14 +79,34 @@ typedef void (*ui_board_changed_fn)(setting_id_t id);
  * at ON and its three WATCHES rows at the board's rails; every FITTED and
  * WATCHES row let go on any other board.  Before that, once, the stored
  * programming port numbers of the order before link 4.48 move to J1's
- * position order on the rbmod carrier (SET_RBMOD_PORTS).  Does
- * nothing while the board is the one applied last.  Once a frame, on the
- * task that owns the settings.
+ * position order on the rbmod carrier (SET_RBMOD_PORTS); the same again
+ * whenever the key reads 0 while the board stays, after settings loaded
+ * or restored from a file without it.  Nothing else while the board is
+ * the one applied last.  Once a frame, on the task that owns the
+ * settings.
  *
  * @param changed  Called for each setting whose value moved, or NULL.
- * @return true when the board differed from the one applied last.
+ * @return true when the board differed from the one applied last, or the
+ *         port numbers moved.
  */
 bool ui_board_apply_pins(ui_board_changed_fn changed);
+
+/**
+ * @brief While SET_RBMOD_PORTS is 1, with the rbmod carrier's binding read
+ *        from an IOmcu of link 4.48 or later: SETUP > SENSORS' WATCHES rows
+ *        at OUT n move to the channel the same lead has in J2's position
+ *        order (rbmod_order_channels()), and SET_RBMOD_PORTS goes to 2.
+ *
+ * The IOmcu has put its kept binding in that order at its start; the rows
+ * of the panel name channels of the order before it.
+ *
+ * @param b         The binding read, BIND_READ_OK.
+ * @param ports_48  The IOmcu speaks 4.48 or later (prog_choice_offered()).
+ * @param changed   Called for each setting whose value moved, or NULL.
+ * @return true when the rows were taken.
+ */
+bool ui_board_order_outputs(const outbind_t *b, bool ports_48,
+                            ui_board_changed_fn changed);
 
 #ifdef __cplusplus
 }

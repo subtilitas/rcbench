@@ -499,6 +499,7 @@ SOURCES = [
     "shared/outputs/out_board_rsn.c",
     "shared/outputs/out_board_rsn9.c",
     "shared/outputs/board_fix.c",
+    "shared/outputs/rbmod_order.c",
     "shared/outputs/servo_cmd.c",
     # OUTPUTS' node view reads the node's pages as the bench's are read
     # (bind_link_classify()); rio_bind.c writes them.

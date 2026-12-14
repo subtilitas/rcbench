@@ -315,7 +315,9 @@ an einem Port eines Servomoduls
 Ab 4.48 nummeriert der rbmod-Carrier seine Programmierports und seine
 Ausgänge in der Positionsfolge ihrer Stecker: PROG-Port 0 ist J1 Position 1
 (GPIO 0), Ausgangskanal 0 der niedrigste gebundene von J2 Positionen 1 bis
-4 (GPIO 5, 4, 2, 1). Ein Carrier mit 4.36 bis 4.47 nummeriert seine Ports
+4 (GPIO 5, 4, 2, 1); beim Start bringt er eine Zuordnung,
+Kanaleinstellungen und Messzuordnungen, die ein älteres Image gespeichert
+hat, in diese Reihenfolge. Ein Carrier mit 4.36 bis 4.47 nummeriert seine Ports
 GPIO 13, 14, 15, 0, und das Panel bietet ihm keine Wahl des Ports an
 ([Carrier: Gespeicherte Portnummern](Carrier-de.md#gespeicherte-portnummern)).
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt

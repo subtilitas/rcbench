@@ -4650,7 +4650,9 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     outbind_set_proto(&b, proto_named("SERVO PWM"));
     (void)outbind_toggle(&b, outbind_index_of(brd, 2u));
     (void)outbind_toggle(&b, outbind_index_of(brd, 4u));
-    outbind_set_proto(&b, proto_named("DSHOT300"));
+    /* -refused: PWM04 a PWM output, which refuses PROGP01 on slice 0. */
+    outbind_set_proto(&b, proto_named(strstr(view, "-refused") != NULL
+                                          ? "SERVO PWM" : "DSHOT300"));
     (void)outbind_toggle(&b, outbind_index_of(brd, 1u));
     outputs_screen_set_binding(&b);
     /* SUPPLY names the ports' own 5V, off between sessions, and the PROG
@@ -5272,7 +5274,7 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
             servo_list_tap(11, UI_SL_PART_VALUE);     /* NAME */
         } else if (strncmp(view, "servo-port", 10) == 0) {
             /* PORT's list; on the carrier of 4.48 J1 and J2 beside it. */
-            if (strcmp(view, "servo-port-rbmod") == 0) {
+            if (strncmp(view, "servo-port-rbmod", 16) == 0) {
                 prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
             }
             /* With SERVO NODE ON and a board 4 node linked: NODE S1 to

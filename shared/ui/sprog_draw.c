@@ -14,6 +14,7 @@
 #include "ports_view.h"
 #include "ui_layout.h"
 #include "ui_theme.h"
+#include "ui_widgets.h"
 
 /** @name The layout, px from the area's top left. */
 /** @{ */
@@ -835,10 +836,20 @@ static void draw_list(const sprog_t *f, gfx_canvas_t *c)
     for (int i = 0; i < f->list.count; ++i) {
         const bool current = f->list.value[i] == f->list.current;
 
-        ui_button_font(c, sprog_list_rect(f, i), f->list.label[i],
-                       fill_color(current ? SPROG_F_ACCENT : SPROG_F_SUNK),
-                       f->have && f->on == SPROG_ON_LIST && f->row == i,
-                       true, FONT);
+        const gfx_color_t fill =
+            fill_color(current ? SPROG_F_ACCENT : SPROG_F_SUNK);
+        const bool down = f->have && f->on == SPROG_ON_LIST && f->row == i;
+        if (f->list.ports) {
+            /* Half as wide beside J1 and J2: a refusal too long wraps. */
+            (void)ports_view_entry(c, sprog_list_rect(f, i), f->list.label[i],
+                                   fill,
+                                   ui_is_light(fill) ? UI_TEXT_ON_LIGHT
+                                                     : UI_TEXT,
+                                   down);
+            continue;
+        }
+        ui_button_font(c, sprog_list_rect(f, i), f->list.label[i], fill,
+                       down, true, FONT);
     }
     if (f->list.ports) {
         /* J1 and J2 right of the entries, the marked port's position lit,

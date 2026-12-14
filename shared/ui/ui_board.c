@@ -11,6 +11,7 @@
 #include <stddef.h>
 
 #include "link_pages.h"
+#include "rbmod_order.h"
 #include "settings_sensors.h"
 
 /** @brief The board's record, one instance per image. */
@@ -87,14 +88,15 @@ static const uint8_t k_old_port_now[4] = { 2u, 3u, 4u, 1u };
  * since only the carrier's ports changed order.  Either way the key goes to
  * 1 and a save is asked for.  An unknown board moves nothing yet.
  *
- * @param board    The board just recorded.
+ * @param board    The board recorded.
  * @param changed  Called for each setting whose value moved, or NULL.
+ * @return true when the key was 0 and the numbers were taken.
  */
-static void port_order(uint16_t board, ui_board_changed_fn changed)
+static bool port_order(uint16_t board, ui_board_changed_fn changed)
 {
     if (board == (uint16_t)OUTBIND_BOARD_UNKNOWN
         || settings_get_int(SET_RBMOD_PORTS) != 0) {
-        return;
+        return false;
     }
     if (board == (uint16_t)OUTBIND_BOARD_RBMOD) {
         const int t = settings_get_int(SET_SERVO_TARGET);
@@ -115,18 +117,49 @@ static void port_order(uint16_t board, ui_board_changed_fn changed)
             }
         }
     }
-    settings_set(SET_RBMOD_PORTS, 1.0f);
+    /* Off the carrier no output channel moves either. */
+    settings_set(SET_RBMOD_PORTS,
+                 (board == (uint16_t)OUTBIND_BOARD_RBMOD) ? 1.0f : 2.0f);
     settings_request_save();
+    return true;
+}
+
+bool ui_board_order_outputs(const outbind_t *b, bool ports_48,
+                            ui_board_changed_fn changed)
+{
+    uint8_t map[LINK_OUT_CHANNELS];
+    if (!ports_48 || settings_get_int(SET_RBMOD_PORTS) != 1
+        || !rbmod_order_channels(b, map)) {
+        return false;
+    }
+    /* SENSORS' WATCHES rows at OUT 1 to OUT 8: to the channel the same lead
+     * has now. */
+    for (int c = 0; c < SET_INA_CHANNELS; ++c) {
+        const setting_id_t w = SET_INA_W(c);
+        const int o = settings_get_int(w) - SENS_W_OUT_1;
+        if (o >= 0 && o < (int)LINK_OUT_CHANNELS
+            && map[o] != RBMOD_ORDER_NONE && map[o] != (uint8_t)o) {
+            settings_set(w, (float)(SENS_W_OUT_1 + map[o]));
+            if (changed != NULL) {
+                changed(w);
+            }
+        }
+    }
+    settings_set(SET_RBMOD_PORTS, 2.0f);
+    settings_request_save();
+    return true;
 }
 
 bool ui_board_apply_pins(ui_board_changed_fn changed)
 {
     const uint16_t board = ui_board();
     if (board == ub.applied) {
-        return false;
+        /* Settings loaded or restored from a file without the key, while
+         * the board stays: their port numbers move as at the first link. */
+        return port_order(board, changed);
     }
     ub.applied = board;
-    port_order(board, changed);
+    (void)port_order(board, changed);
     const outbind_roles_t *r = outbind_roles(board);
     static const setting_id_t k_ids[] = {
         SET_SENSE_SDA, SET_SENSE_SCL, SET_TONE_PIN, SET_PDMINI_TX,
