@@ -18,11 +18,14 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "bleuart.h"
+#include "log_node.h"
 #include "rcnode_tun.h"
 #include "settings.h"
+#include "srv_win.h"
 
 /**
  * @brief Set up the controller and its queue and hand it SETUP's values;
@@ -86,6 +89,26 @@ void panel_srv_run_scope(bool on);
  * @param on A run goes.
  */
 void panel_srv_win_fast(bool on);
+
+/**
+ * @brief Control task: whether a run whose file has node columns goes: the
+ *        channel stream then runs at 20 packets a second, one packet a 50ms
+ *        sense window, so a step of 2 in the file's `node window` is a
+ *        window the file does not hold (log_node.h).
+ * @param on Such a run goes.
+ */
+void panel_srv_win_log(bool on);
+
+/**
+ * @brief Control task: the stream's windows the reader has not had, oldest
+ *        first, from the view `blec` last published (srv_win_log_next()).
+ * @param c   The reader's place.
+ * @param out Receives the windows; NULL with @p max 0 passes all waiting.
+ * @param max Its room.
+ * @return The windows written.
+ */
+size_t panel_srv_log_windows(srv_win_cursor_t *c, log_node_t *out,
+                             size_t max);
 
 /**
  * @brief Frame task: the view to SETUP and SETUP's commands to the task.

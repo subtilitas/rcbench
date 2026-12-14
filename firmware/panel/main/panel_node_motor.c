@@ -464,6 +464,12 @@ void panel_node_motor_bench(bench_state_t *b)
     nmot_clip(b, src, clip, clipped, clip_age);
 }
 
+uint16_t panel_node_motor_log_ports(void)
+{
+    return (atomic_load(&s_nm_target) == (unsigned)NMOT_NODE)
+               ? (uint16_t)atomic_load(&s_nm_mask) : 0u;
+}
+
 uint32_t panel_node_motor_errors(void)
 {
     return (uint32_t)atomic_load(&s_nm_errors);

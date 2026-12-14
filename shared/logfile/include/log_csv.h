@@ -35,9 +35,10 @@ extern "C" {
  *
  * 64 columns: the fullest file the bench writes is 57, a servo node's
  * RSRVnnn.CSV (time, window, state and 6 columns for each of 9 channels,
- * srv_log.h); a bench run's file has 27 at most, a SERVO run's with three
- * INA3221 groups, its `event` and its `info` column (log_writer.h,
- * log_event.h, log_info.h).  7 more leave room for a later column; the
+ * srv_log.h); a bench run's file has 27 at most without a servo node
+ * target, a SERVO run's with three INA3221 groups, its `event` and its
+ * `info` column (log_writer.h, log_event.h, log_info.h), and 55 with all
+ * 9 node ports (log_node.h).  7 more leave room for a later column; the
  * import view scrolls its list.  A wider file is refused, and reporting the
  * limit beats a silent truncation.  Firmware 0.24.0 takes 32, 0.23.18 26,
  * 0.23.17 and older 25 (log_csv_opts_t.max_columns reads as they do).

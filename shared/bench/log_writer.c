@@ -13,6 +13,9 @@
 #include <stdio.h>
 #include <string.h>
 
+_Static_assert(LOG_WRITER_SUPPLY_LINE_MAX <= LOG_WRITER_LINE_MAX,
+               "a supply row is built in the bench row's buffer");
+
 /*
  * Units in the header row, not on a row of their own.  The reader counts a
  * separate units row as data, so a file in that shape reports its first row
@@ -65,17 +68,22 @@ static const char *source_word(bool modelled)
 }
 
 /**
- * @brief The last column of a bench row: the model's, the power node's, or
- *        a meter's.
+ * @brief The last column of a bench row: the model's, a node's, or a
+ *        meter's.
  *
+ * @param w The writer, for the servo node's window the row carries.
  * @param b The row.
  * @return LOG_WRITER_SRC_MODEL, LOG_WRITER_SRC_NODE or
  *         LOG_WRITER_SRC_MEASURED.
  */
-static const char *bench_source_word(const bench_state_t *b)
+static const char *bench_source_word(const log_writer_t *w,
+                                     const bench_state_t *b)
 {
     if (bench_state_simulated(b)) {
         return LOG_WRITER_SRC_MODEL;
+    }
+    if (w->node_ports != 0u && w->node.have) {
+        return LOG_WRITER_SRC_NODE;   /* the servo node's window is on it */
     }
     if (b->from_node && (b->flags & (uint16_t)LINK_BN_SENSED) != 0u) {
         return LOG_WRITER_SRC_NODE;
@@ -207,6 +215,47 @@ void log_writer_set_cols(log_writer_t *w, const log_cols_t *cols)
     }
 }
 
+void log_writer_set_node_ports(log_writer_t *w, uint16_t ports)
+{
+    if (w == NULL || w->header_done) {
+        return;
+    }
+    w->node_ports = (uint16_t)(ports & LOG_NODE_MASK);
+}
+
+void log_writer_set_node(log_writer_t *w, const log_node_t *row)
+{
+    if (w == NULL) {
+        return;
+    }
+    if (row == NULL) {
+        memset(&w->node, 0, sizeof(w->node));
+        return;
+    }
+    w->node = *row;
+}
+
+/**
+ * @brief The servo node's column names, each with its separator.
+ * @param w The writer.
+ * @return true when the sink took them all.
+ */
+static bool node_head(log_writer_t *w)
+{
+    const unsigned cols = log_node_cols(w->node_ports);
+    for (unsigned c = 0u; c < cols; ++c) {
+        char name[LOG_NODE_NAME_MAX + 1u];
+        (void)log_node_head(w->node_ports, c, name, LOG_NODE_NAME_MAX);
+        const size_t k = strlen(name);
+        name[k] = LOG_WRITER_SEP;
+        name[k + 1u] = '\0';
+        if (!put_head(w, name)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void log_writer_set_info(log_writer_t *w, const char *cell)
 {
     if (w == NULL || w->rows > 0u) {
@@ -278,7 +327,7 @@ static bool header(log_writer_t *w, bool servo)
     const char *const tail_servo = servo ? k_servo_cols : "";
     if (!w->by_map) {
         return put_head(w, k_ch123) && put_head(w, tail_servo)
-               && put_head(w, k_tail);
+               && node_head(w) && put_head(w, k_tail);
     }
     static const char *const k_what[3] = { "current (A)", "max (A)",
                                            "voltage (V)" };
@@ -293,7 +342,7 @@ static bool header(log_writer_t *w, bool servo)
             }
         }
     }
-    return put_head(w, tail_servo) && put_head(w, k_tail);
+    return put_head(w, tail_servo) && node_head(w) && put_head(w, k_tail);
 }
 
 bool log_writer_header(log_writer_t *w)
@@ -340,6 +389,7 @@ static int fmt(char *out, size_t cap, float v, int decimals)
 static bool finish_row(log_writer_t *w, float t_s, char *line, int n)
 {
     w->event[0] = '\0';     /* the event is this row's and no later one's */
+    w->node.have = false;   /* and so is the node's window */
     line[n++] = '\n';
     if (!put(w, line, (size_t)n)) {
         return false;
@@ -428,7 +478,7 @@ bool log_writer_supply_row(log_writer_t *w, float t_s,
     /* In the writer, not on the stack: the first row carries the info
      * cell. */
     char *line = w->line;
-    const size_t cap = sizeof(w->line);
+    const size_t cap = LOG_WRITER_SUPPLY_LINE_MAX;
     int n = fmt(line, cap, t_s, 3);
     if (n <= 0) {
         return false;   /* a row with no time is not a row */
@@ -683,7 +733,10 @@ static bool bench_row(log_writer_t *w, float t_s, const bench_state_t *b,
                && cell(line, cap, &n, sv != NULL && sv->angle_ok,
                        (sv != NULL) ? sv->angle_deg : 0.0f, 1);
     }
-    fits = fits && text_cell(line, cap, &n, bench_source_word(b))
+    /* The servo node's window, empty on a row without one. */
+    fits = fits && log_node_cells(line, cap, &n, LOG_WRITER_SEP,
+                                  w->node_ports, &w->node);
+    fits = fits && text_cell(line, cap, &n, bench_source_word(w, b))
            && text_cell(line, cap, &n, w->event)
            && text_cell(line, cap, &n, info_cell(w));
     if (!fits || (size_t)n + 2u >= cap) {

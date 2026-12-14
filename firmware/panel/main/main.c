@@ -864,6 +864,8 @@ void log_follow_runs(void)
         }
     }
     s_log_kind = wanted;
+    /* The servo node's columns of an ARMED run, none for any other. */
+    log_node_run_start(wanted);
     if (wanted == LOG_RUN_NONE) {
         return;
     }

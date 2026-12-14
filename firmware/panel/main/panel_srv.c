@@ -50,6 +50,7 @@
 #include "srv_bond.h"
 #include "srv_node.h"
 #include "srv_tun.h"
+#include "srv_win_log.h"
 #include "servo_node_runs.h"
 #include "srvn_screen.h"
 #include "touch_loss.h"
@@ -109,6 +110,7 @@ static atomic_uint   s_errors;   /**< the controller's errors, published */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
 static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
 static atomic_bool   s_win_fast;  /**< a run on a node port goes: the 50ms stream, frame task's */
+static atomic_bool   s_win_log;   /**< a run logs node columns: the 50ms stream, control task's */
 static atomic_bool   s_pw_need;  /**< another screen needs the rail packets */
 static atomic_uint   s_nt_errors; /**< SERVO NODE > TEST's errors, published */
 static atomic_uint   s_nt_refused; /**< TEST ARMs refused for a touch loss */
@@ -333,7 +335,9 @@ void panel_srv_blec_poll(uint32_t now)
      * goes on a link that is not bonded. */
     bond_poll(now);
     const bool open = atomic_load(&s_open);
-    srv_node_win_rate(&s_ctl, srvn_req_win_steps(open, atomic_load(&s_win_fast)));
+    srv_node_win_rate(&s_ctl, srvn_req_win_steps(
+                                     open, atomic_load(&s_win_fast)
+                                               || atomic_load(&s_win_log)));
     srv_node_run_scope(&s_ctl, atomic_load(&s_run_scope));
     srv_node_pw_want(&s_ctl, open || atomic_load(&s_pw_need)
                                  || panel_node_motor_pw_want());
@@ -484,6 +488,21 @@ void panel_srv_run_scope(bool on)
 void panel_srv_win_fast(bool on)
 {
     atomic_store(&s_win_fast, on);
+}
+
+void panel_srv_win_log(bool on)
+{
+    atomic_store(&s_win_log, on);
+}
+
+size_t panel_srv_log_windows(srv_win_cursor_t *c, log_node_t *out,
+                             size_t max)
+{
+    /* At most SRV_WIN_RING copies of a few dozen bytes under the lock. */
+    taskENTER_CRITICAL(&s_mux);
+    const size_t n = srv_win_log_next(&s_pub.v.w, c, out, max);
+    taskEXIT_CRITICAL(&s_mux);
+    return n;
 }
 
 void panel_srv_frame(bool armed)
