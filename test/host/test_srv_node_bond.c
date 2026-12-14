@@ -5,7 +5,9 @@
  * The failures this is about: a servo command, a source, a set point, an
  * ON, an ACCEPT or an ARM written on a link without a bond; STOP, SAFE,
  * an OFF or the KEEPALIVE held back for want of one; a bond lost while
- * writes are owed, and those writes sent later on the unbonded link.
+ * writes are owed, and those writes sent later on the unbonded link; a
+ * run's end owed on a link without a bond, refused at each poll and
+ * holding the OFFs and the KEEPALIVE behind it.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -127,11 +129,59 @@ TEST_CASE(a_new_link_starts_without_the_bond)
     CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_NO_NODE);
 }
 
+/* A run's end owed while the link has no bond is dropped, not left owed:
+ * the rail OFF queued with it goes in the same poll, the KEEPALIVE keeps
+ * its 50ms, and no SRV_RUN goes.  The scope's end on a link without a bond
+ * owes none. */
+TEST_CASE(a_run_end_without_a_bond_holds_nothing_back)
+{
+    static rig_t g;
+    up(&g, true);
+    srv_node_run_scope(&g.c, true);
+    g.unbonded = true;    /* the bond is gone; the link stands */
+    run(&g, 1u);
+    CHECK(!g.c.bonded);
+    srv_node_run_scope(&g.c, false);
+    CHECK(!g.c.run_end_due);
+    /* The end owed by a path that set it anyway: dropped at the poll. */
+    g.c.run_end_due = true;
+    CHECK(srv_node_rail(&g.c, false));
+    const unsigned from = g.nw;
+    run(&g, 1u);
+    CHECK(!g.c.run_end_due);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, from), 1u);
+    CHECK(!g.c.rail_off_due);
+    run(&g, 1000u);
+    CHECK(writes_of(&g, RCNODE_OP_SRV_KAT, from) >= 1000u / SRV_KA_MS - 2u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_RUN, from), 0u);
+    CHECK_EQ(g.c.run_ends, 0u);
+}
+
+/* On a bonded link the scope's end sends SRV_RUN end once. */
+TEST_CASE(a_run_end_on_a_bonded_link_goes_once)
+{
+    static rig_t g;
+    up(&g, true);
+    srv_node_run_scope(&g.c, true);
+    run(&g, 10u);
+    const unsigned from = g.nw;
+    srv_node_run_scope(&g.c, false);
+    CHECK(g.c.run_end_due);
+    CHECK(srv_node_rail(&g.c, false));
+    run(&g, 500u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_RUN, from), 1u);
+    CHECK_EQ(g.c.run_ends, 1u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, from), 1u);
+    CHECK(writes_of(&g, RCNODE_OP_SRV_KAT, from) >= 500u / SRV_KA_MS - 2u);
+}
+
 int main(void)
 {
     RUN(without_a_bond_only_the_writes_of_every_central_go);
     RUN(a_bond_lets_them_go);
     RUN(a_bond_lost_drops_what_is_owed_in_the_same_step);
     RUN(a_new_link_starts_without_the_bond);
+    RUN(a_run_end_without_a_bond_holds_nothing_back);
+    RUN(a_run_end_on_a_bonded_link_goes_once);
     return test_summary("srv_node_bond");
 }

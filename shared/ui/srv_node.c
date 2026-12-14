@@ -546,6 +546,8 @@ static uint16_t low_bit(uint16_t m)
     return (uint16_t)(m & (uint16_t)(~m + 1u));
 }
 
+static void drop_bonded(srv_node_t *c);
+
 /**
  * @brief An OFF owed: the rail's, a port's, a SOURCE OFF; one a call.
  * @param c      The controller.
@@ -713,9 +715,11 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
 
 /**
  * @brief The write due now, in its order: STOP, SAFE, an OFF (rail,
- *        port, SOURCE OFF), a KEEPALIVE (KAT with the stream), ARM, the
- *        channel writes (chan_due()), LANG.  None without a node whose INFO
- *        stands, or with a write in flight.
+ *        port, SOURCE OFF), a KEEPALIVE (KAT with the stream), a run's end,
+ *        ACCEPT, ARM, the channel writes (chan_due()), LANG.  None without
+ *        a node whose INFO stands, or with a write in flight.  On a link
+ *        without a bond every write that needs one is dropped first
+ *        (drop_bonded()), so none is owed in front of the others.
  * @param c      The controller.
  * @param now_ms The clock.
  * @return true when one went to the central.
@@ -724,6 +728,13 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
 {
     if (!c->info_ok || c->wr_op != 0u || !bleu_can_send(&c->b)) {
         return false;
+    }
+    if (!c->bonded) {
+        /* No write that needs a bond stays owed on a link without one: it
+         * would be refused and hold STOP, SAFE, the OFFs and the
+         * KEEPALIVE behind it.  A run's end goes with it: the node ends
+         * the grant on the link's end and after 30000ms of SAFE. */
+        drop_bonded(c);
     }
     rcnode_ctl_t w;
     memset(&w, 0, sizeof(w));
@@ -741,17 +752,6 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         if (send(c, &w, now_ms)) {
             c->safe_due = false;
             ++c->safes;
-            return true;
-        }
-        return false;
-    }
-    if (c->run_end_due) {
-        w.op = RCNODE_OP_SRV_RUN;
-        w.run_on = 0u;
-        w.arm = 0u;
-        if (send(c, &w, now_ms)) {
-            c->run_end_due = false;
-            ++c->run_ends;
             return true;
         }
         return false;
@@ -796,6 +796,19 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
             c->ka_stop_last = c->stopped;
             ++c->kas;
             c->ka_stops += c->stopped ? 1u : 0u;
+            return true;
+        }
+        return false;
+    }
+    if (c->run_end_due) {
+        /* A bonded link's own write: after STOP, SAFE, the OFFs and the
+         * KEEPALIVE, never in their way. */
+        w.op = RCNODE_OP_SRV_RUN;
+        w.run_on = 0u;
+        w.arm = 0u;
+        if (send(c, &w, now_ms)) {
+            c->run_end_due = false;
+            ++c->run_ends;
             return true;
         }
         return false;
@@ -955,7 +968,8 @@ void srv_node_run_scope(srv_node_t *c, bool on)
         return;
     }
     c->run_scope = on;
-    if (!on && c->linked) {
+    /* A run's end is a bonded link's write (RCNODE_BOND_PANEL). */
+    if (!on && c->linked && c->bonded) {
         c->run_end_due = true;
     }
 }
@@ -1023,8 +1037,8 @@ static bool bonded_up(const srv_node_t *c)
 
 /**
  * @brief Drop every write owed that needs a bond: the cards, the ONs, the
- *        set point, PASS and BENCH sources, peaks, the command and the
- *        stall rule.  The OFFs stay owed.
+ *        set point, PASS and BENCH sources, peaks, the command, the stall
+ *        rule and a run's end.  The OFFs stay owed.
  * @param c The controller.
  */
 static void drop_bonded(srv_node_t *c)
@@ -1038,6 +1052,7 @@ static void drop_bonded(srv_node_t *c)
     c->peaks_due = 0u;
     c->cmd_due = false;
     c->stall_due = false;
+    c->run_end_due = false;
 }
 
 void srv_node_bonded(srv_node_t *c, bool on)
