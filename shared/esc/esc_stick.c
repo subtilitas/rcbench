@@ -1167,10 +1167,10 @@ void esc_stick_step(esc_stick_t *e, const esc_stick_bench_t *b)
              * budget starts at its answer. */
             e->card_seen = true;
             e->phase_ms = e->now_ms;
-        } else if (e->card_seen && b->node != ESC_STICK_NODE_ARMED) {
-            /* The card refused or given up: at once. */
-            finish(e, ESC_STICK_ABORTED, ESC_STICK_R_NOT_ARMED);
-        } else if (in_phase >= ESC_STICK_ARM_WAIT_MS) {
+        } else if ((e->card_seen && b->node != ESC_STICK_NODE_ARMED)
+                   || in_phase >= ESC_STICK_ARM_WAIT_MS) {
+            /* The card refused or given up ends it at once; else the
+             * bench's own budget. */
             finish(e, ESC_STICK_ABORTED, ESC_STICK_R_NOT_ARMED);
         }
         return;

@@ -126,10 +126,6 @@ static bool run_due(const srv_thr_t *t, uint32_t now_ms)
 }
 
 /**
- * @brief Whether the SUB or its end is due.
- * @param t The writer.  @param now_ms The clock.  @return true when due.
- */
-/**
  * @brief Whether a slot's SUB or end is due.
  * @param st Its state.  @param ms Its refusal time.  @param want Wanted.
  * @param now_ms The clock.  @return true then.
@@ -141,6 +137,10 @@ static bool slot_due(uint8_t st, uint32_t ms, bool want, uint32_t now_ms)
                && (uint32_t)(now_ms - ms) >= SRV_THR_SUB_RETRY_MS);
 }
 
+/**
+ * @brief Whether a SUB or an end of either slot is due.
+ * @param t The writer.  @param now_ms The clock.  @return true when due.
+ */
 static bool sub_due(const srv_thr_t *t, uint32_t now_ms)
 {
     return slot_due(t->sub, t->sub_ms, t->want, now_ms)
