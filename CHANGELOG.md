@@ -8,6 +8,13 @@ history is in git.
 
 ### Added
 
+- The rbmod carrier's ports as the bench case shows them, beside every
+  control that sets or picks a soldered pin: OUTPUTS draws J2 and J1 with
+  the bottom wall right of the grid, the selected protocol's positions or
+  the shown PROG PORT lit; SERVO's PORT list and the PORT lists of KST
+  and HITEC draw J1 and J2 right of the entries; SUPPLY's PD mini TX and RX
+  rows draw J6, SENSORS' Sensor SDA and SCL rows J5, and the 0x40 rows at
+  a servo rail J2 with the rail's two positions framed.
 - The C6-1.47 angle node's ORIENTATION offers a 4th choice, USB-C BOTTOM
   (`USB-C UNTEN`): the portrait frame turned by 180° (JD9853 MADCTL 0xC0,
   the portrait window), touch turned with it. The boot screen, the home
@@ -590,6 +597,21 @@ history is in git.
 
 ### Changed
 
+- The rbmod carrier's port names follow the connector positions:
+  PWM0n is J2 position n (PWM01 to PWM04 on GPIO 5, 4, 2, 1) and PROGP0n
+  J1 position n (PROGP01 to PROGP04 on GPIO 0, 13, 14, 15). Link protocol
+  4.48; the panel offers the carrier's port choice from 4.48. At the first
+  link to a carrier whose IOmcu speaks 4.48, and after loading a settings
+  file without the key,
+  the panel moves a stored SERVO TESTER PORT n and a SENSORS row at PORT n
+  to the number that keeps its GPIO and saves; a SENSORS row at OUT n
+  follows its lead once the binding is read. At its start the carrier's
+  IOmcu sorts a kept binding into the new order with each channel's
+  settings and watch, and moves its kept port settings once, so a bench
+  keeps every protocol on its pin.
+- LAYOUT follows the bottom wall: J2, then J1, positions 4 to 1 left to
+  right as cards, the + nets as brackets under them, the other connectors
+  in two rows and the wall drawn to scale at 5.6px/mm.
 - The C6-1.47 angle node's CALIBRATE follows ORIENTATION: it draws in the
   turn in force when it starts and holds it to its end, the result
   included. Turned to USB-C LEFT or USB-C RIGHT it draws at 320 x 172:

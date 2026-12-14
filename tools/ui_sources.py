@@ -365,6 +365,8 @@ SOURCES = [
     # panes with (shared/files), the logger's open-file rule with it.
     "shared/ui/files_screen.c",
     "shared/ui/layout_screen.c",
+    "shared/ui/layout_wall.c",
+    "shared/ui/ports_view.c",
     "shared/ui/files_draw.c",
     "shared/ui/files_events.c",
     "shared/ui/files_text.c",
@@ -500,6 +502,7 @@ SOURCES = [
     "shared/outputs/out_board_rsn.c",
     "shared/outputs/out_board_rsn9.c",
     "shared/outputs/board_fix.c",
+    "shared/outputs/rbmod_order.c",
     "shared/outputs/servo_cmd.c",
     # OUTPUTS' node view reads the node's pages as the bench's are read
     # (bind_link_classify()); rio_bind.c writes them.

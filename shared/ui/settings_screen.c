@@ -35,6 +35,7 @@
 #include <string.h>
 
 #include "imu_view.h"
+#include "ports_view.h"
 #include "sense_link.h"
 #include "sensors_pane.h"
 #include "sensors_rows.h"
@@ -567,6 +568,7 @@ static const ui_setlist_host_t k_host = {
     .press       = host_press,
     .still       = host_still,
     .release     = host_release,
+    .decor       = ports_view_decor,
     .parts       = true,
 };
 

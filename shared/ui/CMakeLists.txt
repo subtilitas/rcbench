@@ -222,6 +222,8 @@ set(SRCS
     upd_wiz_card.c
     files_screen.c
     layout_screen.c
+    layout_wall.c
+    ports_view.c
     imu_ctl.c
     imu_ble.c
     imu_sensor.c

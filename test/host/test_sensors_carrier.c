@@ -170,7 +170,7 @@ TEST_CASE(the_tester_reads_the_rail_of_its_lowest_pin)
     /* No rail on the module, whatever the pins. */
     CHECK_EQ(ui_board_tester_rail(GP(2)), LINK_SM_WATCH_NONE);
     on_board(RBMOD);
-    /* PWM04 GP1 and PWM01 GP2 are rail A, PWM02 GP4 and PWM03 GP5 rail B. */
+    /* PWM04 GP1 and PWM03 GP2 are rail A, PWM02 GP4 and PWM01 GP5 rail B. */
     CHECK_EQ(ui_board_tester_rail(GP(1)), LINK_SM_WATCH_RAIL_A);
     CHECK_EQ(ui_board_tester_rail(GP(2)), LINK_SM_WATCH_RAIL_A);
     CHECK_EQ(ui_board_tester_rail(GP(4)), LINK_SM_WATCH_RAIL_B);

@@ -23,6 +23,7 @@
 #include "prog_registry.h"
 #include "kst_panel.h"
 #include "outputs.h"
+#include "ports_view.h"
 #include "servo_angle_pick.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
@@ -88,8 +89,10 @@ gfx_rect_t choice_rect(int i)
 {
     /* The PORT, SERVO, SERIES and IMU YAW lists: one column, entries and
      * refusals 60 cells; the ANGLE SOURCE list too while it holds 5
-     * entries or fewer. */
-    if (s.ch.target == CH_PORT && s.ch.count > CHOICE_LOCAL) {
+     * entries or fewer.  PORT on the rbmod carrier keeps the right column
+     * for J1 and J2 (ports_view.h). */
+    if (s.ch.target == CH_PORT
+        && (s.ch.count > CHOICE_LOCAL || ports_view_on())) {
         if (i < CHOICE_LOCAL) {
             return (gfx_rect_t){ (int16_t)(OV_X + 10),
                                  (int16_t)(OV_Y + 56 + i * 56),

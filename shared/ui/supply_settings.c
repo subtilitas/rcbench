@@ -31,6 +31,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ports_view.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_setlist.h"
@@ -274,6 +275,7 @@ static const ui_setlist_host_t k_host = {
     .range      = row_range,
     .invalidate = list_invalidate,
     .way_out    = list_way_out,
+    .decor      = ports_view_decor,
 };
 
 /* ---------------------------------------------------------- the interface */

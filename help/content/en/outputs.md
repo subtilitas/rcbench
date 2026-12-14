@@ -224,21 +224,21 @@ A stored binding that holds GPIO 13 keeps it: the programming port then has no p
 
 ## On the rbmod carrier
 
-![PWM01 to PWM04, PWM03 refused for slice 2](view:outputs-rbmod)
+![PWM01 to PWM04, PWM01 refused for slice 2](view:outputs-rbmod)
 
-The [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier) has fixed wiring, so you choose protocols rather than pins. Its grid shows PWM01 to PWM04 on GPIO 2, 4, 5 and 1, with each GPIO below its connector name. Tap an output to assign the selected protocol. The bound outputs take slots and channels in the order PWM01 to PWM04, and an unbound output takes none: PWM01 is channel 0 while it is bound, and with only PWM03 bound PWM03 is channel 0. Each protocol can use at most these 4 outputs: `SERVO PWM USES 4 PINS`.
+The [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier) has fixed wiring, so you choose protocols rather than pins. Its grid shows PWM01 to PWM04 on GPIO 5, 4, 2 and 1, J2 positions 1 to 4, with each GPIO below its connector name. Right of the grid J2 and J1 stand as the bottom wall of the case shows them: positions 4 to 1 left to right, signal on top, the outputs of the selected protocol lit. Tap an output to assign the selected protocol. The bound outputs take slots and channels in the order PWM01 to PWM04, and an unbound output takes none: PWM01 is channel 0 while it is bound, and with only PWM03 bound PWM03 is channel 0. Each protocol can use at most these 4 outputs: `SERVO PWM USES 4 PINS`.
 
-PWM02 and PWM03 are one PWM slice and run at one frame rate. A surface protocol (SERVO PWM) and a throttle protocol (MOTOR PWM) are not offered on the two together: the cell reads `SLICE OF PWM02` and a tap on it `PWM03 GPIO 5: SAME PWM SLICE AS PWM02 GPIO 4`. DShot runs on its own state machine and is offered beside either.
+PWM01 and PWM02 are one PWM slice and run at one frame rate. A surface protocol (SERVO PWM) and a throttle protocol (MOTOR PWM) are not offered on the two together: the cell reads `SLICE OF PWM02` and a tap on it `PWM01 GPIO 5: SAME PWM SLICE AS PWM02 GPIO 4`. DShot runs on its own state machine and is offered beside either.
 
-![PWM01 tapped under DSHOT300](view:outputs-rbmod-take)
+![PWM03 tapped under DSHOT300](view:outputs-rbmod-take)
 
-A tap on an output another protocol holds asks to move it, as on the board. The card names the output, `THE LEAD ON PWM01 GETS DSHOT300 FROM THE NEXT ARM.`
+A tap on an output another protocol holds asks to move it, as on the board. The card names the output, `THE LEAD ON PWM03 GETS DSHOT300 FROM THE NEXT ARM.`
 
 ![PROG PORT 1 on the carrier](view:outputs-rbmod-port)
 
-PROG PORT entries show their fixed connector and pin, for example `PROGP01 ON GPIO 13`. PIN and FUNCTION cannot be edited directly. FUNCTION shows SERVO PWM when the port serves the tester, otherwise PROGRAMMING.
+PROG PORT entries show their fixed connector and pin, for example `PROGP01 ON GPIO 0`. PIN and FUNCTION cannot be edited directly. FUNCTION shows SERVO PWM when the port serves the tester, otherwise PROGRAMMING.
 
-With IOmcu protocol 4.36 or later, SERVO TESTER and PORT PWM are available. Selecting a port requests its servo-pulse function. A conflicting PWM output on the same slice blocks the choice. PORT PWM ON is taken with PROG 5V off; the pulse starts once PROG 5V reads ON. ARM on SERVO's LIVE, SWEEP and RUDDER switches PROG 5V and PORT PWM on itself. Leaving SERVO switches off a PROG 5V that SERVO switched on. Older protocols hide the tester rows and show `PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.36`.
+With IOmcu protocol 4.48 or later, SERVO TESTER and PORT PWM are available. Selecting a port requests its servo-pulse function. A conflicting PWM output on the same slice blocks the choice. PORT PWM ON is taken with PROG 5V off; the pulse starts once PROG 5V reads ON. ARM on SERVO's LIVE, SWEEP and RUDDER switches PROG 5V and PORT PWM on itself. Leaving SERVO switches off a PROG 5V that SERVO switched on. Older protocols hide the tester rows and show `PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.48`.
 
 ## The overview: OFF
 

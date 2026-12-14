@@ -867,7 +867,7 @@ TEST_CASE(every_take_reason_ends_left_of_the_board)
         snprintf(s[4], sizeof(s[4]), ui_tr_in(g, TX_PK_TAKE_WHY_OFF), 28u,
                  "DSHOT600 BIDIR");
         snprintf(s[5], sizeof(s[5]), ui_tr_in(g, TX_OUT_OUT_SLICE_WHY),
-                 "PWM03", 5u, "PWM02", 4u);
+                 "PWM01", 5u, "PWM02", 4u);
         for (int i = 0; i < 6; ++i) {
             if (i < 5 && !wraps_inside(s[i], 350, 170)) {
                 T_FAIL("board, language %d: \"%s\"", l, s[i]);

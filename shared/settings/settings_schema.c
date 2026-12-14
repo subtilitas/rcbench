@@ -680,4 +680,17 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_SNODE_EN] = {
         "snd_en", "",
         SET_CAT_WIRELESS, SET_TYPE_BOOL, 0, 1, 1, 0, NULL, 0 },
+    /*
+     * 1: SET_SERVO_TARGET and the SENSORS WATCHES rows name the rbmod
+     * carrier's programming ports in J1's position order (link 4.48).  0,
+     * the default and what a store or a file without the key gives: the
+     * order where port 1 is GPIO 13.  ui_board_apply_pins() moves the
+     * ports on the first board it records and sets 1 (2 off the carrier);
+     * ui_board_order_outputs() moves the WATCHES rows at OUT n by the
+     * carrier's first binding read from an IOmcu of 4.48 and sets 2.  In
+     * no category: on no screen and in no category's reset.
+     */
+    [SET_RBMOD_PORTS] = {
+        "rbmod_ports", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 2, 1, 0, NULL, 0 },
 };

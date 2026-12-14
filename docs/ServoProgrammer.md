@@ -53,7 +53,7 @@ before a write is relied on.
   separate from the output channels and slots on OUTPUTS.
 - **SERVO TESTER** must select that port: PORT 1, PORT 2, PORT 3 or PORT 4
   ([the target](#the-target)). With the standard OUTPUTS selected, no
-  programming session can start. On the rbmod carrier with protocol 4.36
+  programming session can start. On the rbmod carrier with protocol 4.48
   or later, the port line of the programmer's SERVO tab selects the port
   and requests its
   SERVO PWM function; other boards use SETUP > OUTPUTS.
@@ -158,11 +158,14 @@ On boards without the carrier PORT chooser, selecting the standard outputs
 ### The port on the rbmod carrier
 
 On the [rbmod carrier](Carrier.md#the-programming-port) with an IOmcu of
-protocol 4.36 or later, the programmer chooses the port as well. Before
+protocol 4.48 or later, the programmer chooses the port as well. Before
 **CONNECT**, a tap on the SERVO tab's head, left of **CONNECT**, opens
 **PROGRAMMING PORT** with
-`PROGP01  GPIO 13`, `PROGP02  GPIO 14`, `PROGP03  GPIO 15` and
-`PROGP04  GPIO 0`. The entry chosen sets SERVO TESTER, the same setting
+`PROGP01  GPIO 0`, `PROGP02  GPIO 13`, `PROGP03  GPIO 14` and
+`PROGP04  GPIO 15`, J1 positions 1 to 4, and draws J1 and J2 right of the
+entries as the case's bottom wall shows them, the chosen port's position
+lit ([Screens: The ports beside a pin](Screens.md#the-ports-beside-a-pin)).
+The entry chosen sets SERVO TESTER, the same setting
 as the PROG PORT entries of **OUTPUTS**, and persists across restarts.
 
 - The panel asks the IOmcu for FUNC SERVO PWM on the chosen port and NONE
@@ -170,18 +173,18 @@ as the PROG PORT entries of **OUTPUTS**, and persists across restarts.
   the KST limit search follow once the port reads SERVO PWM. Until then
   the tester sends no command: nothing reaches the servo outputs in the
   port's place.
-- The KST head reads the port over its supply, `PROG PORT 2 GPIO 14` over
-  `5V FIXED`; the Hitec PORT row reads `PROG PORT 2 GPIO 14  D SERIES`.
+- The KST head reads the port over its supply, `PROG PORT 2 GPIO 13` over
+  `5V FIXED`; the Hitec PORT row reads `PROG PORT 2 GPIO 13  D SERIES`.
   Without a port both read `NO PROG PORT SET`.
 - **CONNECT** without a port says `Use the programming port to program a
   servo.` and `Tap the PORT row and choose a programming port.`; with an
-  IOmcu older than 4.36 the second line is
-  `Update the IOmcu to protocol 4.36 or later to choose a port.`
+  IOmcu older than 4.48 the second line is
+  `Update the IOmcu to protocol 4.48 or later to choose a port.`
 - The list does not open while ARMED or asked to arm, during a test, a
   sweep or a limit run, or while a programmer holds a port. The state line
   then says why: `LOCKED WHILE ARMED OR A TEST OR SWEEP RUNS`.
-- While PWM04 carries a PWM output, the PROGP04 entry reads
-  `PROGP04 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` and is not taken.
+- While PWM04 carries a PWM output, the PROGP01 entry reads
+  `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` and is not taken.
 - The ports run from M7's fixed 5V on GPIO 21. The tester's pulse goes out
   only while PROG 5V reads ON; a limit run and a servo test say
   `PROG 5V OFF: START SWITCHES IT ON` while it is off. A servo

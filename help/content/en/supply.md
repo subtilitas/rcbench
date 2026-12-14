@@ -165,7 +165,7 @@ The IOmcu also rejects reserved pins and pins used by an output, sensor bus, pha
 
 ![RX's GPIO 9 refused for PD mini TX](view:supply-pdmini-why)
 
-On the [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier) PD mini TX reads GPIO 7 and PD mini RX GPIO 6. These rows have no keys and open no keypad, and their help line reads `Soldered on this board. Not editable here.`. The values stored for them stay as they are and are in force again on a module wired by hand.
+On the [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier) PD mini TX reads GPIO 7 and PD mini RX GPIO 6. These rows have no keys and open no keypad, and their help line reads `Soldered on this board. Not editable here.`. The values stored for them stay as they are and are in force again on a module wired by hand. Each row draws the carrier's connector J6 beside its name, pins 1 to 4 +15V, TX, RX and GND, its own pin framed.
 
 ![PD mini TX and RX soldered](view:supply-pdmini-rbmod)
 

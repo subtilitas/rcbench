@@ -124,7 +124,7 @@ TEST_CASE(on_the_carrier_the_port_row_chooses_the_port)
     on_port_3(14u);
     g_rig.target = 0u;
     ui_board_set(OUTBIND_BOARD_RBMOD);
-    prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+    prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     settle();
     CHECK_STR_EQ(kst_panel_label(PG_SERVO, 0, 0), TR(HP_PORT_NONE));
     /* ARMED: the list does not open. */

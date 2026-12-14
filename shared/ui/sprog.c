@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ports_view.h"
 #include "ui_layout.h"
 
 /** @brief The tabs' top, px under the area's top. */
@@ -916,6 +917,7 @@ void sprog_list_open(sprog_t *f, int16_t what, const char *title,
     f->page.open = false;
     f->list.open = true;
     f->list.files = files;
+    f->list.ports = false;
     f->list.what = what;
     f->list.count = 0;
     f->list.current = SPROG_NO_VALUE;
@@ -951,6 +953,12 @@ bool sprog_list_add(sprog_t *f, const char *label, const char *sub,
         }
     }
     return true;
+}
+
+void sprog_list_ports(sprog_t *f)
+{
+    f->list.ports = f->list.open && ports_view_on();
+    ++f->rev;
 }
 
 void sprog_list_current(sprog_t *f, int32_t value)

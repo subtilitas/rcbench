@@ -96,13 +96,14 @@ Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) s
 | Zeile | Zeigt | Shunt zwischen |
 |---|---|---|
 | 0x40 bestückt | EIN | |
-| 0x40 CH1 misst | SCHIENE B | dem PD mini und Servoschiene B: PWM03, PWM02 |
-| 0x40 CH2 misst | SCHIENE A | dem PD mini und Servoschiene A: PWM01, PWM04 |
+| 0x40 CH1 misst | SCHIENE B | dem PD mini und Servoschiene B: PWM01, PWM02 |
+| 0x40 CH2 misst | SCHIENE A | dem PD mini und Servoschiene A: PWM03, PWM04 |
 | 0x40 CH3 misst | PROG PORTS 5V | den 5V von GPIO 21 und den Programmierports |
 
 - Shunts und Grenzen bleiben mit den oben genannten Bereichen einstellbar.
 - 0x41 bis 0x43 sind für Bausteine am Sensorbus-Stecker J5 frei.
-- Jede Millisekunde wird die Schiene des niedrigsten als SERVO PWM angesteuerten GPIO gemessen: CH2 für PWM01 (GPIO 2) oder PWM04 (GPIO 1), CH1 für PWM02 (GPIO 4) oder PWM03 (GPIO 5). Bei einem Programmierport als Ziel wird CH3 gemessen.
+- CH1 und CH2 zeichnen J2 neben ihren Namen, Positionen 4 bis 1, die zwei der Schiene umrahmt und rot unterstrichen. Sensor SDA und SCL zeichnen J5, Pins 1 bis 4 3V3, SCL, SDA und GND, ihr eigener Pin umrahmt.
+- Jede Millisekunde wird die Schiene des niedrigsten als SERVO PWM angesteuerten GPIO gemessen: CH2 für PWM03 (GPIO 2) oder PWM04 (GPIO 1), CH1 für PWM02 (GPIO 4) oder PWM01 (GPIO 5). Bei einem Programmierport als Ziel wird CH3 gemessen.
 - SERVO benennt das Messgerät nach der Schiene, etwa `INA SCHIENE A`. Eine Grenzmeldung lautet `INA3221 0x40 CH2 (SCHIENE A) über der Grenze von 0.80A.`.
 
 ## Grenzen

@@ -83,6 +83,10 @@ extern "C" {
 #define OUT_STORE_VERSION_V4 4u   /**< version 4, one-page slots */
 #define OUT_STORE_VERSION_V3 3u   /**< version 3, one-page slots */
 
+/** @brief out_store_t::order of a record whose port numbers follow the
+ *         rbmod carrier's J1 positions. */
+#define OUT_STORE_ORDER_POSITIONS 1u
+
 /**
  * @brief What is kept: the two pages that describe the outputs; the PD mini's
  *        wiring -- SUPPLY's ENABLE to BAUD -- so a module left on can be
@@ -109,7 +113,11 @@ typedef struct {
     uint16_t sense_map[LINK_SM_KEPT];  /**< sense_map_kept()              */
     uint16_t sense_map_set;            /**< 1: the map is in force        */
     uint16_t sense_limit[LINK_SM_CHANNELS]; /**< mA, 0 = none (4.27)      */
-    uint16_t spare8;  /**< 0; a whole number of 32-bit words again        */
+    /** @brief OUT_STORE_ORDER_POSITIONS when the record numbers the rbmod
+     *         carrier's programming ports in J1's position order (link
+     *         4.48, rbmod_order.h); 0 in a record of an older image.  Makes
+     *         the set a whole number of 32-bit words again. */
+    uint16_t order;
     uint16_t slots_hi[LINK_OS_COUNT];    /**< OUTPUTS_HI (version 9)       */
     uint16_t chan_cfg_hi[LINK_CC_COUNT]; /**< CHAN_CFG_HI (version 9)      */
 } out_store_t;

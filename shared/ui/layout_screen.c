@@ -8,7 +8,8 @@
  * the GPIO and the net on its + in 8 x 16 under the role, and what it
  * carries now on the right in 10 x 20, or 8 x 16 where that is too wide.
  * Under the columns one line says that a rev 1 board needs work by hand;
- * the help page lists it.
+ * the help page lists it.  The rbmod carrier is drawn as the bench case's
+ * bottom wall shows it instead (layout_wall.h).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -20,6 +21,7 @@
 
 #include "bind_link.h"
 #include "gfx.h"
+#include "layout_wall.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
 #include "ui_board.h"
@@ -319,6 +321,8 @@ static void render(gfx_canvas_t *c, int buffer_index)
     const outbind_roles_t *r = outbind_roles(now.board);
     if (r == NULL) {
         draw_none(c);
+    } else if (now.board == (uint16_t)OUTBIND_BOARD_RBMOD) {
+        layout_wall_draw(c, r);
     } else {
         int x = COL_GAP;
         for (int k = 0; k < (int)r->conn_count && k < 2; ++k) {

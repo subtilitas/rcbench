@@ -165,7 +165,7 @@ Der IOmcu lehnt außerdem reservierte Pins sowie durch Ausgänge, Sensorbus, Pha
 
 ![GPIO 9 von RX für PD mini TX abgelehnt](view:supply-pdmini-why)
 
-Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) stehen PD mini TX auf GPIO 7 und PD mini RX auf GPIO 6. Die Zeilen haben keine Tasten und kein Tastenfeld. Ihre Hilfe lautet `Auf Platine verlötet. Hier nicht änderbar.` Die gespeicherten Pinwerte bleiben erhalten und gelten wieder auf einem manuell verdrahteten Modul.
+Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) stehen PD mini TX auf GPIO 7 und PD mini RX auf GPIO 6. Die Zeilen haben keine Tasten und kein Tastenfeld. Ihre Hilfe lautet `Auf Platine verlötet. Hier nicht änderbar.` Die gespeicherten Pinwerte bleiben erhalten und gelten wieder auf einem manuell verdrahteten Modul. Jede Zeile zeichnet den Stecker J6 des Carriers neben ihren Namen, Pins 1 bis 4 +15V, TX, RX und GND, ihr eigener Pin umrahmt.
 
 ![PD mini TX und RX verlötet](view:supply-pdmini-rbmod)
 

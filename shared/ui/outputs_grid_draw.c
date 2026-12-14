@@ -15,6 +15,7 @@
 #include "link_pages.h"
 #include "outputs_node.h"
 #include "pin_take.h"
+#include "ports_view.h"
 #include "ui_pinlist.h"
 #include "ui_screen.h"
 #include "ui_text.h"
@@ -489,6 +490,41 @@ static void draw_popup(gfx_canvas_t *c)
     }
 }
 
+/**
+ * @brief The carrier's ports right of the grid: the PROG PORT shown lit, or
+ *        the outputs the selected protocol holds.
+ * @param c the canvas
+ */
+static void draw_ports(gfx_canvas_t *c)
+{
+    if (!ports_view_on()) {
+        return;
+    }
+    uint8_t lit = 0u;
+    const int port = outputs_screen_port_shown();
+    if (port >= 0 && port < 4) {
+        lit = PORTS_J1(port + 1);
+    } else {
+        const outbind_proto_t *p = ou_chosen_proto();
+        const outbind_proto_t *all = outbind_protos();
+        const outbind_pin_t *pins = outbind_pins(s.bind.board);
+        uint64_t gpios = 0u;
+        const int cells = (int)outbind_cell_count(s.bind.board);
+        for (int k = 0; p != NULL && all != NULL && pins != NULL && k < cells;
+             ++k) {
+            const uint8_t i = outbind_cell_index(s.bind.board, (uint8_t)k);
+            const uint8_t g = outbind_group_of(&s.bind, i);
+            if (g != 0u && &all[g] == p && pins[i].gpio < 64u) {
+                gpios |= (uint64_t)1u << pins[i].gpio;
+            }
+        }
+        lit = ports_view_lit_gpios(gpios);
+    }
+    const int x = GRID_X + CELL_W + 12;
+    ports_view_card(c, gfx_rect_make(x, GRID_Y, SCREEN_W - 8 - x,
+                                     PORTS_CARD_H), lit);
+}
+
 /** @brief Draws the screen. */
 void ou_render(gfx_canvas_t *c, int buffer_index)
 {
@@ -515,6 +551,7 @@ void ou_render(gfx_canvas_t *c, int buffer_index)
     for (int k = 0; k < cells; ++k) {
         draw_cell(c, (int)outbind_cell_index(s.bind.board, (uint8_t)k));
     }
+    draw_ports(c);
     if (s.open) {
         draw_popup(c);
     }

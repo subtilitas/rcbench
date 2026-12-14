@@ -11,6 +11,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <stdio.h>
+
 #include "outputs_screen_rig.h"
 
 #include "ui_board.h"
@@ -70,14 +72,19 @@ TEST_CASE(the_grid_is_pwm01_to_pwm04_named_by_their_role)
              OUTPUTS_CELL_FREE);
     CHECK_STR_EQ(label, "GPIO 1");
     char name[8];
-    CHECK(outputs_role_name(RBMOD, 2u, name, sizeof(name)));
-    CHECK_STR_EQ(name, "PWM01");
-    CHECK(outputs_role_name(RBMOD, 1u, name, sizeof(name)));
-    CHECK_STR_EQ(name, "PWM04");
-    CHECK(outputs_role_name(RBMOD, 15u, name, sizeof(name)));
-    CHECK_STR_EQ(name, "PROGP03");
-    CHECK(outputs_role_name(RBMOD, 0u, name, sizeof(name)));
-    CHECK_STR_EQ(name, "PROGP04");
+    /* Each name is its position: PWM0n J2 position n, PROGP0n J1
+     * position n. */
+    static const uint8_t k_out[4]  = { 5u, 4u, 2u, 1u };
+    static const uint8_t k_prog[4] = { 0u, 13u, 14u, 15u };
+    for (unsigned n = 0; n < 4u; ++n) {
+        char want[8];
+        CHECK(outputs_role_name(RBMOD, k_out[n], name, sizeof(name)));
+        snprintf(want, sizeof(want), "PWM%02u", n + 1u);
+        CHECK_STR_EQ(name, want);
+        CHECK(outputs_role_name(RBMOD, k_prog[n], name, sizeof(name)));
+        snprintf(want, sizeof(want), "PROGP%02u", n + 1u);
+        CHECK_STR_EQ(name, want);
+    }
     CHECK(!outputs_role_name(RBMOD, 22u, name, sizeof(name)));
     CHECK_STR_EQ(name, "");
     CHECK(!outputs_role_name(OUTBIND_BOARD_PICO_HEADER, 2u, name,
@@ -91,14 +98,14 @@ TEST_CASE(a_tap_gives_a_servo_output_the_protocol)
 {
     fresh_carrier();
     choose_named("SERVO PWM");
-    tap_pos(0);                      /* PWM01, GP2 */
+    tap_pos(0);                      /* PWM01, GP5 */
     tap_pos(3);                      /* PWM04, GP1 */
     CHECK_EQ(s_applied, 2);
     const uint8_t g = (uint8_t)proto_row("SERVO PWM");
-    CHECK_EQ(s_last.pins[g], ((uint32_t)1u << at(2u)) | ((uint32_t)1u << at(1u)));
+    CHECK_EQ(s_last.pins[g], ((uint32_t)1u << at(5u)) | ((uint32_t)1u << at(1u)));
     uint16_t regs[LINK_OS_COUNT];
     CHECK_EQ(outbind_to_slots(&s_last, regs), 2u);
-    CHECK_EQ(regs[LINK_OS_PIN], 2u);
+    CHECK_EQ(regs[LINK_OS_PIN], 5u);
     CHECK_EQ(regs[LINK_OS_STRIDE + LINK_OS_PIN], 1u);
     /* A tap past the fourth cell is no cell. */
     tap_pos(4);
@@ -121,22 +128,22 @@ TEST_CASE(a_throttle_beside_a_surface_on_slice_2_is_refused_by_name)
     CHECK_EQ(outputs_screen_cell(at(5u), label, sizeof(label)),
              OUTPUTS_CELL_HELD);
     CHECK_STR_EQ(label, "SLICE OF PWM02");
-    tap_pos(2);                      /* PWM03, GP5 */
+    tap_pos(0);                      /* PWM01, GP5 */
     CHECK_EQ(s_applied, 1);
-    CHECK_STR_EQ(reason(), "PWM03 GPIO 5: SAME PWM SLICE AS PWM02 GPIO 4");
+    CHECK_STR_EQ(reason(), "PWM01 GPIO 5: SAME PWM SLICE AS PWM02 GPIO 4");
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(reason(),
-                 "PWM03 GPIO 5: GLEICHER PWM-SLICE WIE PWM02 GPIO 4");
+                 "PWM01 GPIO 5: GLEICHER PWM-SLICE WIE PWM02 GPIO 4");
     ui_text_set_language(UI_LANG_EN);
-    /* PWM01 is another slice: taken. */
-    tap_pos(0);
+    /* PWM03 is another slice: taken. */
+    tap_pos(2);
     CHECK_EQ(s_applied, 2);
 }
 
 TEST_CASE(a_prog_port_entry_names_its_pin_and_offers_nothing)
 {
     fresh_carrier();
-    static const uint8_t pins[4] = { 13u, 14u, 15u, 0u };
+    static const uint8_t pins[4] = { 0u, 13u, 14u, 15u };
     outputs_screen_set_prog_ports(4u, pins);
     port_view_t v;
     port_view_unknown(&v);
@@ -150,8 +157,9 @@ TEST_CASE(a_prog_port_entry_names_its_pin_and_offers_nothing)
     tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);
     tap(OU_POP_X(1), OU_POP_ROW_Y(2));       /* PROG PORT 3 */
     CHECK_EQ(outputs_screen_port_shown(), 2);
-    /* An IOmcu older than 4.36 holds FUNC at NONE: no tester rows. */
-    CHECK_STR_EQ(reason(), "PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.36");
+    /* An IOmcu older than 4.48 numbers its ports otherwise or holds FUNC
+     * at NONE: no tester rows. */
+    CHECK_STR_EQ(reason(), "PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.48");
     /* PIN takes no tap: the screen stays. */
     tap(COL_X + 40, OU_PIN_Y);
     CHECK_EQ(outputs_screen_port_shown(), 2);
@@ -159,7 +167,7 @@ TEST_CASE(a_prog_port_entry_names_its_pin_and_offers_nothing)
 
     /* Back on the module the entry is the module's again. */
     ui_board_set(OUTBIND_BOARD_PICO_HEADER);
-    CHECK(strcmp(reason(), "PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.36")
+    CHECK(strcmp(reason(), "PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.48")
           != 0);
     port_view_unknown(&v);
     port_view_set(&v);

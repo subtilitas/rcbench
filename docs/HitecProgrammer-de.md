@@ -63,7 +63,7 @@ und von je 1 HS-5645MG, HS-7955TG und HS-5955TG (18.10. bis 20.10.2026)
   PORT 3 oder PORT 4, und der Port nennt einen Pin. Mit OUTPUTS lautet der Kopf
   `KEIN PROG-PORT GESETZT`, und VERBINDEN sagt `Zum Programmieren muss das
   Servo am Programmierport angeschlossen sein.`
-  Auf dem rbmod-Carrier mit einem IOmcu ab Protokoll 4.36 wählt die Zeile
+  Auf dem rbmod-Carrier mit einem IOmcu ab Protokoll 4.48 wählt die Zeile
   PORT den Port: ein Tipp auf ihre Beschriftung öffnet PROGP01 bis
   PROGP04, und VERBINDEN ohne Port sagt `Tippe auf die PORT-Zeile und wähle einen Programmierport.` ([Servo-Programmer: Der Port auf dem
   rbmod-Carrier](ServoProgrammer-de.md#der-port-auf-dem-rbmod-carrier)).

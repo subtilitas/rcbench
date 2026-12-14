@@ -1066,6 +1066,9 @@ UI_TEXT(OUT_PORT_FN_PROG, 0,
 UI_TEXT(OUT_PORT_SOLDERED, 60,
     "PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.36",
     "PIN FEST. DER TESTER BRAUCHT IOMCU-PROTOKOLL 4.36")
+UI_TEXT(OUT_PORT_SOLDERED_RBMOD, 60,
+    "PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.48",
+    "PIN FEST. DER TESTER BRAUCHT IOMCU-PROTOKOLL 4.48")
 UI_TEXT(OUT_PORT_NO_PIN, 27,
     "NO PIN KNOWN",
     "KEIN PIN BEKANNT")
@@ -1169,6 +1172,9 @@ UI_TEXT(PC_NEED_PORT_2, 116,
 UI_TEXT(PC_OLD_IOMCU, 116,
     "Update the IOmcu to protocol 4.36 or later to choose a port.",
     "Aktualisiere den IOmcu auf Protokoll 4.36 oder neuer, um einen Port zu wählen.")
+UI_TEXT(PC_OLD_IOMCU_RBMOD, 116,
+    "Update the IOmcu to protocol 4.48 or later to choose a port.",
+    "Aktualisiere den IOmcu auf Protokoll 4.48 oder neuer, um einen Port zu wählen.")
 UI_TEXT(OUT_PORT_HELD, 60,
     "LOCKED: SERVO PROGRAMMING USES THE PORT",
     "GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT")
@@ -2064,6 +2070,36 @@ UI_TEXT(LAYOUT_NONE, 0,
 UI_TEXT(LAYOUT_NONE_WHERE, 0,
     "ITS PINS ARE CHOSEN ON OUTPUTS.",
     "IHRE PINS WERDEN UNTER OUTPUTS GEWÄHLT.")
+/* The carrier's ports in the bench case (ports_view.h): beside OUTPUTS'
+ * grid, under LAYOUT's connectors, in the port lists and in the rows of
+ * SUPPLY and SENSORS that name a soldered pin. */
+UI_TEXT(PV_ORIENT, 0,
+    "S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM",
+    "S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN")
+UI_TEXT(PV_PROG_5V, 0,
+    "+ = PROG 5V, GPIO %u",
+    "+ = PROG 5V, GPIO %u")
+UI_TEXT(PV_RAIL_A, 0,
+    "+ RAIL A",
+    "+ SCHIENE A")
+UI_TEXT(PV_RAIL_B, 0,
+    "+ RAIL B",
+    "+ SCHIENE B")
+UI_TEXT(PV_WHERE, 0,
+    "J1, J2: BOTTOM WALL, RIGHT",
+    "J1, J2: UNTERE WAND, RECHTS")
+UI_TEXT(PV_RAILS, 0,
+    "RAILS A AND B: PD MINI ON J8",
+    "SCHIENEN A UND B: PD MINI AN J8")
+UI_TEXT(PV_WALL, 0,
+    "BOTTOM WALL, SEEN FROM THE FRONT",
+    "UNTERE WAND, VON VORN GESEHEN")
+UI_TEXT(PV_WALL_UP, 0,
+    "UPPER EDGE = DISPLAY SIDE",
+    "OBERER RAND = DISPLAYSEITE")
+UI_TEXT(PV_USBC, 0,
+    "USB-C IN",
+    "USB-C EINGANG")
 UI_TEXT(SET_HUB_WIFI, 0,
     "NETWORK, FILES, UPLOAD",
     "NETZWERK, DATEIEN, UPLOAD")
@@ -15992,6 +16028,12 @@ UI_SETTING_LABEL(SET_SNODE_EN,
 UI_SETTING_HELP(SET_SNODE_EN,
     "Remote servo node: heartbeat, rail, ports",
     "Abgesetztes Servomodul: Heartbeat, Schiene")
+UI_SETTING_LABEL(SET_RBMOD_PORTS,
+    "rbmod port order",
+    "rbmod-Portreihenfolge")
+UI_SETTING_HELP(SET_RBMOD_PORTS,
+    "1: port numbers in J1 order, 2: output channels too",
+    "1: Portnummern in J1-Reihenfolge, 2: auch Ausgangskanäle")
 UI_TEXT(SNODE_ENTRY, 16,
     "SERVO NODE",
     "SERVOMODUL")

@@ -1427,7 +1427,7 @@ static void hub_view(const char *view)
  * session.  Geometry from kst_panel.h.
  *
  * A view with a state before -rbmod, servo-kst-read-rbmod, is that state
- * on the rbmod carrier with an IOmcu of protocol 4.36: the PORT row names
+ * on the rbmod carrier with an IOmcu of protocol 4.48: the PORT row names
  * PROGP01 and the session switches PROG 5V.  The storyboard videos
  * draw from these; no page shows them.  Four states exist for them
  * only: -idle before CONNECT, -portlist with the READY card's PORT list
@@ -1449,6 +1449,8 @@ static void kst_view_steps(const char *view)
              (int)(expert_off ? fl - (sizeof(k_off) - 1u) : fl), full);
     const size_t vl = strlen(vb);
     const bool carrier = vl > 6u && strcmp(vb + vl - 6u, "-rbmod") == 0;
+    /* Any view on the carrier, -rbmod and -rbmod-input too. */
+    const bool on_carrier = strstr(full, "-rbmod") != NULL;
 
     if (carrier) {
         vb[vl - 6u] = '\0';
@@ -1491,6 +1493,7 @@ static void kst_view_steps(const char *view)
     }
     g_rig.load_ma = 37u;
     g_rig.no_pin = strcmp(v, "-nopin") == 0;
+    g_rig.pin_gp0 = on_carrier;     /* PROGP01 is GPIO 0 there */
     if (strcmp(v, "-target") == 0) {
         g_rig.target = 0u;
     }
@@ -1510,7 +1513,8 @@ static void kst_view_steps(const char *view)
         tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);   /* HV SERVO */
     }
     if (carrier) {
-        prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+        prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
+        settings_set(SET_SERVO_TARGET, 1.0f);   /* PROGP01, as the drive */
     }
     ui_router_goto(SCREEN_SERVO_KST);
     /* The PD mini's readings before CONNECT: 10s of them, 50ms apart. */
@@ -1521,7 +1525,8 @@ static void kst_view_steps(const char *view)
      * elsewhere (-target) the screen keeps SERVO PWM on its own pin. */
     if (g_rig.target != 0u) {
         servo_screen_set_drive(g_rig.target,
-                               g_rig.no_pin ? SERVO_SCREEN_NO_PIN : RIG_PIN,
+                               g_rig.no_pin ? SERVO_SCREEN_NO_PIN
+                               : g_rig.pin_gp0 ? 0u : RIG_PIN,
                                true);
     }
     ui_router_tick(0.02f);
@@ -2100,7 +2105,7 @@ static void rauto_rbmod_view(void)
     s_lr.win_end = g_rig.ms + 50u;
     limrun_ms(400u);
     s_lr.prog = false;              /* PORT PWM off: no pulse */
-    servo_screen_set_drive(1u, 13u, false);
+    servo_screen_set_drive(1u, 0u, false);  /* PROGP01, GPIO 0 */
     limrun_ms(40u);
 }
 
@@ -4612,9 +4617,9 @@ static void pose_analyser_views(ui_screen_id_t id, const char *view)
 /**
  * @brief The rbmod carrier's views: the board recorded and its interface
  *        pins held, before the screen is posed.  outputs-rbmod: SERVO PWM
- *        on PWM01 and PWM02, DSHOT300 on PWM04, MOTOR PWM picked and PWM03
+ *        on PWM03 and PWM02, DSHOT300 on PWM04, MOTOR PWM picked and PWM01
  *        tapped, refused for slice 2.  outputs-rbmod-port: PROG PORT 1 on
- *        GPIO 13, the tester's port, PORT PWM waiting for the PROG 5V.  setup-rbmod: the hub with LAYOUT as its last tile.
+ *        GPIO 0, the tester's port, PORT PWM waiting for the PROG 5V.  setup-rbmod: the hub with LAYOUT as its last tile.
  *        supply-pdmini-rbmod: the SETTINGS list at the PD mini, its pins
  *        soldered.
  *        layout-rbmod: LAYOUT with the same binding.  supply-rbmod:
@@ -4638,6 +4643,8 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     }
     const uint16_t brd = OUTBIND_BOARD_RBMOD;
     ui_board_set(brd);
+    /* An IOmcu of 4.48: the stored port numbers are in position order. */
+    prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     (void)ui_board_apply_pins(NULL);
     outbind_t b;
     outbind_init(&b);
@@ -4645,7 +4652,9 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     outbind_set_proto(&b, proto_named("SERVO PWM"));
     (void)outbind_toggle(&b, outbind_index_of(brd, 2u));
     (void)outbind_toggle(&b, outbind_index_of(brd, 4u));
-    outbind_set_proto(&b, proto_named("DSHOT300"));
+    /* -refused: PWM04 a PWM output, which refuses PROGP01 on slice 0. */
+    outbind_set_proto(&b, proto_named(strstr(view, "-refused") != NULL
+                                          ? "SERVO PWM" : "DSHOT300"));
     (void)outbind_toggle(&b, outbind_index_of(brd, 1u));
     outputs_screen_set_binding(&b);
     /* SUPPLY names the ports' own 5V, off between sessions, and the PROG
@@ -4676,7 +4685,7 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     v.count    = 4u;
     v.has_func = true;
     v.has_dshot = true;
-    static const uint8_t pins[LINK_PG_PORTS_MAX] = { 13u, 14u, 15u, 0u };
+    static const uint8_t pins[LINK_PG_PORTS_MAX] = { 0u, 13u, 14u, 15u };
     for (unsigned n = 0; n < LINK_PG_PORTS_MAX; ++n) {
         v.pin[n]  = pins[n];
         v.func[n] = (uint8_t)LINK_PG_FN_NONE;
@@ -4685,9 +4694,9 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     outputs_screen_set_prog_ports(4u, pins);
     outputs_screen_set_result(OUTPUTS_OK);
     if (strcmp(view, "outputs-rbmod-port") == 0) {
-        /* An IOmcu of 4.36: the tester on PROGP01, SERVO PWM there, PORT
+        /* An IOmcu of 4.48: the tester on PROGP01, SERVO PWM there, PORT
          * PWM ON waiting for the PROG 5V. */
-        prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+        prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
         settings_set(SET_SERVO_TARGET, 1.0f);
         settings_set(SET_SERVO_PORT_PWM, 1.0f);
         v.func[0] = (uint8_t)LINK_PG_FN_SERVO_PWM;
@@ -4698,10 +4707,10 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     }
     ui_router_goto(SCREEN_OUTPUTS);
     outputs_screen_select(proto_named("MOTOR PWM"));
-    /* PWM03, the grid's third cell. */
+    /* PWM01, the grid's first cell. */
     touch_event_t d = { TOUCH_EVENT_DOWN,
-                        { 0, (int16_t)(OU_CELL_X(2) + 60),
-                          (int16_t)(UI_BAND_H + OU_CELL_Y(2) + 26), 40 },
+                        { 0, (int16_t)(OU_CELL_X(0) + 60),
+                          (int16_t)(UI_BAND_H + OU_CELL_Y(0) + 26), 40 },
                         0u };
     touch_event_t u = d;
     u.type = TOUCH_EVENT_UP;
@@ -5156,12 +5165,12 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
         }
         if (strcmp(view, "servo-rbmod") == 0
             || strcmp(view, "servo-hub-rbmod-port") == 0) {
-            /* The carrier's PROG PORT 1 on GPIO 13, PORT PWM and the PROG
+            /* The carrier's PROG PORT 1 on GPIO 0, PORT PWM and the PROG
              * 5V off: ARM switches both on. */
-            prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+            prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
             settings_set(SET_SERVO_TARGET, 1.0f);
             settings_set(SET_SERVO_PORT_PWM, 0.0f);
-            servo_screen_set_drive(1u, 13u, false);
+            servo_screen_set_drive(1u, 0u, false);
         }
         if (strcmp(view, "servo-model") == 0) {
             /* No PD mini: the panel's model is the supply, and the line
@@ -5266,10 +5275,9 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
         } else if (strcmp(view, "servo-name") == 0) {
             servo_list_tap(11, UI_SL_PART_VALUE);     /* NAME */
         } else if (strncmp(view, "servo-port", 10) == 0) {
-            /* PORT's list; on the carrier of 4.36 PROGP04 refused beside
-             * the servo output bound on PWM04. */
-            if (strcmp(view, "servo-port-rbmod") == 0) {
-                prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+            /* PORT's list; on the carrier of 4.48 J1 and J2 beside it. */
+            if (strncmp(view, "servo-port-rbmod", 16) == 0) {
+                prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
             }
             /* With SERVO NODE ON and a board 4 node linked: NODE S1 to
              * S9 beside the local entries. */

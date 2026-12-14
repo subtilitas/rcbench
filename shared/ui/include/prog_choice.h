@@ -1,10 +1,10 @@
 /**
  * @file
  * @brief The programming port the servo tester and the programmers use on the
- *        rbmod carrier, chosen on the programmers' PORT row (protocol 4.36).
+ *        rbmod carrier, chosen on the programmers' PORT row (protocol 4.48).
  *
  * The choice is SET_SERVO_TARGET, as on a board whose pins are chosen: 1 to
- * 4 for PROGP01 to PROGP04, 0 for the servo outputs.  So prog_link's TARGET,
+ * 4 for PROGP01 to PROGP04 (J1 positions 1 to 4), 0 for the servo outputs.  So prog_link's TARGET,
  * the INA3221 channel the SERVO screen reads, the PROGRAM list's port and
  * the KST limit search follow it unchanged.
  *
@@ -16,9 +16,9 @@
  * takes no command (prog_link_no_drive()).
  *
  * The carrier's limits, by name:
- *   - PROGP04 (GPIO 0) shares PWM slice 0 with PWM04 (GPIO 1).  While PWM04
- *     carries a PWM output, PROGP04 is refused (prog_choice_refusal()): the
- *     binding of PWM01 to PWM04 wins.  PROGP02 and PROGP03 share slice 7
+ *   - PROGP01 (GPIO 0) shares PWM slice 0 with PWM04 (GPIO 1).  While PWM04
+ *     carries a PWM output, PROGP01 is refused (prog_choice_refusal()): the
+ *     binding of PWM01 to PWM04 wins.  PROGP03 and PROGP04 share slice 7
  *     and only one of them carries a pulse.
  *   - The ports run from M7's fixed 5V on GPIO 21.  The pulse is asked for
  *     only while the PROG 5V box reads ON (prog_choice_want_pwm()).
@@ -55,8 +55,17 @@ void prog_choice_set_far_minor(uint16_t minor);
 bool prog_choice_carrier(void);
 
 /**
- * @brief Whether the carrier's PORT list is offered: a carrier whose IOmcu
- *        speaks 4.36 or later (LINK_MINOR_CARRIER_PWM).
+ * @brief Whether the recorded board is the rbmod carrier, whose ports are
+ *        numbered by position from 4.48.
+ * @return true on the rbmod carrier
+ */
+bool prog_choice_rbmod(void);
+
+/**
+ * @brief Whether the carrier's PORT list is offered: FUNC SERVO PWM on its
+ *        ports, from 4.36 (LINK_MINOR_CARRIER_PWM); on the rbmod carrier
+ *        from 4.48 (LINK_MINOR_RBMOD_PORTS), where the ports are numbered
+ *        in their position order.
  * @return true when a port can be chosen
  */
 bool prog_choice_offered(void);
@@ -70,7 +79,7 @@ uint8_t prog_choice_port(void);
 /**
  * @brief Why port @p port cannot be chosen, by name, or false when it can.
  *
- * On the carrier: PROGP04 while PWM04, on its slice, carries a PWM output.
+ * On the carrier: PROGP01 while PWM04, on its slice, carries a PWM output.
  * Never on a board whose pins are chosen.
  *
  * @param port 1 to 4
@@ -105,7 +114,7 @@ bool prog_choice_lock_line(char *buf, size_t cap);
 bool prog_choice_pick(uint8_t port);
 
 /**
- * @brief The entry of port @p port in the PORT list: `PROGP01  GPIO 13`.
+ * @brief The entry of port @p port in the PORT list: `PROGP02  GPIO 13`.
  * @param port 1 to 4
  * @param buf  takes it
  * @param cap  its size

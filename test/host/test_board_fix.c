@@ -4,7 +4,7 @@
  * (shared/fwupdate fw_coproc_image()).
  *
  * Under test: the carrier's catalogue against its role table (every role
- * pin free, every other pin reserved and named, PROGP03 on GP15 and GP26
+ * pin free, every other pin reserved and named, PROGP04 on GP15 and GP26
  * unused); the reserved mask the IOmcu builds from it; the OUTPUTS page
  * judged whole (a driven slot on each servo output taken, on every other
  * pin refused, an undriven slot not judged); each pin register of SUPPLY,
@@ -12,7 +12,7 @@
  * refused, PROG's FUNC held to NONE or SERVO PWM; registers that are no pin left to
  * their page; a kept record of the module put on the carrier's pins with
  * its enables and ranges kept; the programming ports restored on the
- * carrier with a servo output beside PROGP04 in the silicon; a board whose
+ * carrier with a servo output beside PROGP01 in the silicon; a board whose
  * pins are chosen untouched; the channel roles in the slots' order on
  * the carrier; the image chosen for each board, none for an
  * unknown one or one whose image is not carried; the carrier's INA3221 at
@@ -53,9 +53,10 @@ TEST_CASE(the_carrier_is_a_board_with_its_role_pins)
     CHECK(outbind_roles(OUTBIND_BOARD_UNKNOWN) == NULL);
     CHECK(outbind_roles(5u) == NULL);   /* past the last board */
 
-    /* The owner's map, PROGP03 on GP15 on every carrier. */
-    static const uint8_t k_out[4]  = { 2u, 4u, 5u, 1u };
-    static const uint8_t k_prog[4] = { 13u, 14u, 15u, 0u };
+    /* The owner's map, each name its position: PWM0n J2 position n,
+     * PROGP0n J1 position n, PROGP04 on GP15 on every carrier. */
+    static const uint8_t k_out[4]  = { 5u, 4u, 2u, 1u };
+    static const uint8_t k_prog[4] = { 0u, 13u, 14u, 15u };
     CHECK_EQ(memcmp(r->out, k_out, sizeof(k_out)), 0);
     CHECK_EQ(memcmp(r->prog, k_prog, sizeof(k_prog)), 0);
     CHECK_EQ(r->sda, 16u);
@@ -117,11 +118,11 @@ TEST_CASE(every_role_pin_is_free_and_every_other_pin_reserved)
 TEST_CASE(an_output_index_is_the_carriers_numbering)
 {
     const outbind_roles_t *r = roles();
-    CHECK_EQ(board_fix_out_index(r, 2u), 0);   /* PWM01 */
+    CHECK_EQ(board_fix_out_index(r, 5u), 0);   /* PWM01, J2 position 1 */
     CHECK_EQ(board_fix_out_index(r, 4u), 1);
-    CHECK_EQ(board_fix_out_index(r, 5u), 2);
-    CHECK_EQ(board_fix_out_index(r, 1u), 3);   /* PWM04 */
-    CHECK_EQ(board_fix_out_index(r, 0u), -1);  /* PROGP04 */
+    CHECK_EQ(board_fix_out_index(r, 2u), 2);
+    CHECK_EQ(board_fix_out_index(r, 1u), 3);   /* PWM04, J2 position 4 */
+    CHECK_EQ(board_fix_out_index(r, 0u), -1);  /* PROGP01 */
     CHECK_EQ(board_fix_out_index(r, 3u), -1);
     CHECK_EQ(board_fix_out_index(r, 6u), -1);
     CHECK_EQ(board_fix_out_index(NULL, 2u), -1);
@@ -288,8 +289,8 @@ TEST_CASE(a_record_of_the_module_starts_on_the_carriers_pins)
     const outbind_roles_t *r = roles();
     out_store_t cfg;
     out_store_cfg_defaults(&cfg);
-    slot(cfg.slots, 0u, LINK_DRIVER_PWM, 2u);      /* PWM01: stays */
-    slot(cfg.slots, 1u, LINK_DRIVER_PWM, 13u);     /* PROGP01: goes */
+    slot(cfg.slots, 0u, LINK_DRIVER_PWM, 2u);      /* PWM03: stays */
+    slot(cfg.slots, 1u, LINK_DRIVER_PWM, 13u);     /* PROGP02: goes */
     slot(cfg.slots, 2u, LINK_DRIVER_DSHOT, 26u);   /* unused: goes */
     slot(cfg.slots, 3u, LINK_DRIVER_DSHOT, 1u);    /* PWM04: stays */
     cfg.supply[LINK_SP_ENABLE] = 1u;
@@ -373,7 +374,7 @@ TEST_CASE(the_carriers_ina3221_is_at_0x40_watching_its_three_supplies)
     const outbind_roles_t *r = roles();
     CHECK(r->ina.on);
     CHECK_EQ(r->ina.part, 0u);                    /* 0x40 */
-    /* CH1 rail B (PWM03, PWM02), CH2 rail A (PWM01, PWM04), CH3 J1. */
+    /* CH1 rail B (PWM01, PWM02), CH2 rail A (PWM03, PWM04), CH3 J1. */
     CHECK_EQ(r->ina.watch[0], LINK_SM_WATCH_RAIL_B);
     CHECK_EQ(r->ina.watch[1], LINK_SM_WATCH_RAIL_A);
     CHECK_EQ(r->ina.watch[2], LINK_SM_WATCH_PROG_5V);
@@ -511,10 +512,10 @@ TEST_CASE(the_defaults_are_what_an_old_record_starts_from)
     out_store_cfg_defaults(NULL);
 }
 
-TEST_CASE(the_ports_hold_their_pins_with_a_servo_output_beside_progp04)
+TEST_CASE(the_ports_hold_their_pins_with_a_servo_output_beside_progp01)
 {
     /*
-     * PWM04 (GP1) and PROGP04 (GP0) are one PWM slice.  On the carrier the
+     * PWM04 (GP1) and PROGP01 (GP0) are one PWM slice.  On the carrier the
      * ports are NONE, under no PWM rule, so a restore with PWM04 driven
      * gives every port its pin.
      */
@@ -544,9 +545,9 @@ TEST_CASE(the_ports_hold_their_pins_with_a_servo_output_beside_progp04)
 
 /*
  * On the carrier a port takes SERVO PWM (4.36) beside the servo outputs,
- * and the binding of PWM01 to PWM04 wins: PROGP04 (GP0) shares slice 0 with
+ * and the binding of PWM01 to PWM04 wins: PROGP01 (GP0) shares slice 0 with
  * PWM04 (GP1), so SERVO PWM there is refused while PWM04 carries a PWM
- * output; PROGP02 (GP14) and PROGP03 (GP15), slice 7, carry no output and
+ * output; PROGP03 (GP14) and PROGP04 (GP15), slice 7, carry no output and
  * take it.  DShot stays refused by board_fix_write_ok().
  */
 TEST_CASE(a_carrier_port_takes_servo_pwm_beside_the_outputs_binding)
@@ -651,9 +652,9 @@ static uint8_t at(uint8_t gpio) { return outbind_index_of(RBMOD, gpio); }
 TEST_CASE(the_grid_is_the_four_servo_outputs_in_their_order)
 {
     CHECK_EQ(outbind_cell_count(RBMOD), 4u);
-    CHECK_EQ(outbind_cell_index(RBMOD, 0u), at(2u));
+    CHECK_EQ(outbind_cell_index(RBMOD, 0u), at(5u));
     CHECK_EQ(outbind_cell_index(RBMOD, 1u), at(4u));
-    CHECK_EQ(outbind_cell_index(RBMOD, 2u), at(5u));
+    CHECK_EQ(outbind_cell_index(RBMOD, 2u), at(2u));
     CHECK_EQ(outbind_cell_index(RBMOD, 3u), at(1u));
     CHECK_EQ(outbind_cell_index(RBMOD, 4u), outbind_pin_count(RBMOD));
     /* The module's grid is its catalogue. */
@@ -684,13 +685,14 @@ TEST_CASE(a_protocol_goes_to_a_servo_output_and_nowhere_else)
             T_FAIL("GP%u took a protocol", k_no[i]);
         }
     }
-    /* PWM04 (GP1) shares slice 0 with PROGP04 (GP0): no programming port
+    /* PWM04 (GP1) shares slice 0 with PROGP01 (GP0): no programming port
      * carries PWM on the carrier, so the port's pin clashes with nothing. */
-    const uint8_t ports[4] = { 13u, 14u, 15u, 0u };
+    const uint8_t ports[4] = { 0u, 13u, 14u, 15u };
     CHECK_EQ(outbind_pwm_clash_ports(&b, at(4u), ports, 4u, NULL),
              OUTBIND_CLASH_NONE);
 
-    /* The page: PWM01 first, then PWM04, whatever their GPIOs. */
+    /* The page: PWM03 (GP2) first, then PWM04 (GP1), in cell order
+     * whatever their GPIOs. */
     uint16_t regs[LINK_OS_ALL] = { 0 };
     CHECK_EQ(outbind_to_slots(&b, regs), 2u);
     CHECK_EQ(regs[0u * LINK_OS_STRIDE + LINK_OS_PIN], 2u);
@@ -709,7 +711,7 @@ TEST_CASE(a_protocol_goes_to_a_servo_output_and_nowhere_else)
     CHECK_EQ(b.pins[proto_named("SERVO PWM")] & ((uint32_t)1u << at(13u)), 0u);
 }
 
-/* A surface on PWM01 (GP2) and a throttle on PWM04 (GP1): the channel
+/* A surface on PWM03 (GP2) and a throttle on PWM04 (GP1): the channel
  * roles follow the slots, PWM01 first, not the GPIO order, so the motor's
  * channel is a throttle and rests at its low end. */
 TEST_CASE(the_channel_roles_follow_the_slots_on_the_carrier)
@@ -734,7 +736,8 @@ TEST_CASE(the_channel_roles_follow_the_slots_on_the_carrier)
              proto_named("MOTOR PWM"));
     CHECK_EQ(outbind_role_proto(regs, cc, OUT_ROLE_SURFACE),
              proto_named("SERVO PWM"));
-    /* PWM03 and PWM02 bound too: four slots, channels in cell order. */
+    /* PWM02 (GP4) and PWM01 (GP5) bound too: four slots, channels in cell
+     * order, PWM01 first. */
     outbind_set_proto(&b, proto_named("SERVO PWM"));
     CHECK(outbind_toggle(&b, at(4u)));
     outbind_set_proto(&b, proto_named("DSHOT300"));
@@ -742,9 +745,9 @@ TEST_CASE(the_channel_roles_follow_the_slots_on_the_carrier)
     CHECK_EQ(outbind_to_slots(&b, regs), 4u);
     outbind_to_chan_cfg(&b, cc, 1000u, 2000u);
     static const uint16_t k_role[4] = {
-        LINK_CC_ROLE_SURFACE, LINK_CC_ROLE_SURFACE, LINK_CC_ROLE_THROTTLE,
+        LINK_CC_ROLE_THROTTLE, LINK_CC_ROLE_SURFACE, LINK_CC_ROLE_SURFACE,
         LINK_CC_ROLE_THROTTLE };
-    static const uint16_t k_pin[4] = { 2u, 4u, 5u, 1u };
+    static const uint16_t k_pin[4] = { 5u, 4u, 2u, 1u };
     for (unsigned n = 0; n < 4u; ++n) {
         CHECK_EQ(regs[n * LINK_OS_STRIDE + LINK_OS_PIN], k_pin[n]);
         CHECK_EQ(cc[n * LINK_CC_STRIDE + LINK_CC_ROLE], k_role[n]);
@@ -758,7 +761,7 @@ TEST_CASE(a_surface_and_a_throttle_do_not_share_slice_2)
     outbind_set_board(&b, RBMOD);
     outbind_set_proto(&b, proto_named("SERVO PWM"));
     CHECK(outbind_toggle(&b, at(4u)));          /* PWM02 a surface */
-    /* PWM03 (GP5) as a throttle: one slice, maybe two rates. */
+    /* PWM01 (GP5) as a throttle: one slice, maybe two rates. */
     outbind_set_proto(&b, proto_named("MOTOR PWM"));
     uint8_t with = 0u;
     CHECK_EQ(outbind_pwm_clash_ports(&b, at(5u), NULL, 0u, &with),
@@ -766,7 +769,7 @@ TEST_CASE(a_surface_and_a_throttle_do_not_share_slice_2)
     CHECK_EQ(with, 4u);
     CHECK(!outbind_can_add(&b, at(5u)));
     CHECK(!outbind_toggle(&b, at(5u)));
-    /* PWM01 and PWM04 are other slices; DShot is no PWM. */
+    /* PWM03 and PWM04 are other slices; DShot is no PWM. */
     CHECK(outbind_toggle(&b, at(2u)));
     outbind_set_proto(&b, proto_named("DSHOT300"));
     CHECK_EQ(outbind_pwm_clash_ports(&b, at(5u), NULL, 0u, NULL),
@@ -788,6 +791,47 @@ TEST_CASE(a_surface_and_a_throttle_do_not_share_slice_2)
                                      NULL), OUTBIND_CLASH_NONE);
 }
 
+/* A page an IOmcu kept in the order before link 4.48 counts channels from
+ * GP2 (the order where PWM01 is GP2).  Two of GP5, GP4 and GP2 bound: the order differs
+ * and the page is none this screen shows.  GP2 with GP1, or one pin: the
+ * order is the same and the page reads back on the same pins. */
+TEST_CASE(a_page_kept_in_the_old_order_reads_back_only_where_it_agrees)
+{
+    const uint8_t servo = proto_named("SERVO PWM");
+    uint16_t regs[LINK_OS_ALL];
+    outbind_t back;
+    static const uint8_t k_pairs[3][2] = { { 2u, 4u }, { 2u, 5u }, { 4u, 5u } };
+    for (unsigned k = 0; k < 3u; ++k) {
+        outbind_t b;
+        outbind_init(&b);
+        outbind_set_board(&b, RBMOD);
+        outbind_set_proto(&b, servo);
+        CHECK(outbind_toggle(&b, at(k_pairs[k][0])));
+        CHECK(outbind_toggle(&b, at(k_pairs[k][1])));
+        CHECK_EQ(outbind_to_slots(&b, regs), 2u);
+        /* Today's page: the higher-numbered GPIO of the two first. */
+        CHECK_EQ(regs[0u * LINK_OS_STRIDE + LINK_OS_PIN], k_pairs[k][1]);
+        CHECK(outbind_from_slots(&back, RBMOD, regs, NULL));
+        /* The old page: the two slots the other way round. */
+        regs[0u * LINK_OS_STRIDE + LINK_OS_PIN] = k_pairs[k][0];
+        regs[1u * LINK_OS_STRIDE + LINK_OS_PIN] = k_pairs[k][1];
+        CHECK(!outbind_from_slots(&back, RBMOD, regs, NULL));
+        CHECK_EQ(back.pins[servo], 0u);
+    }
+    /* GP2 then GP1 in both orders. */
+    outbind_t b;
+    outbind_init(&b);
+    outbind_set_board(&b, RBMOD);
+    outbind_set_proto(&b, servo);
+    CHECK(outbind_toggle(&b, at(2u)));
+    CHECK(outbind_toggle(&b, at(1u)));
+    CHECK_EQ(outbind_to_slots(&b, regs), 2u);
+    CHECK_EQ(regs[0u * LINK_OS_STRIDE + LINK_OS_PIN], 2u);
+    CHECK_EQ(regs[1u * LINK_OS_STRIDE + LINK_OS_PIN], 1u);
+    CHECK(outbind_from_slots(&back, RBMOD, regs, NULL));
+    CHECK_EQ(back.pins[servo], b.pins[servo]);
+}
+
 int main(void)
 {
     RUN(the_carrier_is_a_board_with_its_role_pins);
@@ -799,13 +843,14 @@ int main(void)
     RUN(a_board_whose_pins_are_chosen_is_not_judged);
     RUN(a_record_of_the_module_starts_on_the_carriers_pins);
     RUN(the_defaults_are_what_an_old_record_starts_from);
-    RUN(the_ports_hold_their_pins_with_a_servo_output_beside_progp04);
+    RUN(the_ports_hold_their_pins_with_a_servo_output_beside_progp01);
     RUN(a_carrier_port_takes_servo_pwm_beside_the_outputs_binding);
     RUN(each_board_is_offered_its_own_image);
     RUN(the_grid_is_the_four_servo_outputs_in_their_order);
     RUN(a_protocol_goes_to_a_servo_output_and_nowhere_else);
     RUN(the_channel_roles_follow_the_slots_on_the_carrier);
     RUN(a_surface_and_a_throttle_do_not_share_slice_2);
+    RUN(a_page_kept_in_the_old_order_reads_back_only_where_it_agrees);
     RUN(the_carriers_ina3221_is_at_0x40_watching_its_three_supplies);
     RUN(a_map_keeps_the_carriers_part_fitted_and_its_watches);
     RUN(a_kept_map_starts_with_the_carriers_part_in_force);

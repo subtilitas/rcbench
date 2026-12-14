@@ -2967,10 +2967,12 @@ PROG PORT 4. With OUTPUTS picked, CONNECT is locked and the page says
 `Use the programming port to program a servo.` and
 `Tap PORT and pick a PROG PORT.`
 
-On an rbmod carrier with IOmcu protocol 4.36 or later, tap the head of
+On an rbmod carrier with IOmcu protocol 4.48 or later, tap the head of
 KST's SERVO tab (HITEC's PORT label) before CONNECT to choose a
 programming port. The fixed pins
-are PROGP01 GPIO13, PROGP02 GPIO14, PROGP03 GPIO15 and PROGP04 GPIO0. The
+are PROGP01 GPIO 0, PROGP02 GPIO 13, PROGP03 GPIO 14 and PROGP04 GPIO 15,
+J1 positions 1 to 4. The list draws J1 and J2 right of its entries
+([The ports beside a pin](#the-ports-beside-a-pin)). The
 choice sets SERVO TESTER and requests SERVO PWM for that port and NONE
 for the other three. The tester waits for readback confirmation.
 
@@ -3336,7 +3338,7 @@ shares the PORT button's lock: ARMED, a sweep, a run or a programmer
 holding the port.
 
 ![PORT's list](img/servo-port.png)
-![PORT's list on the carrier, PROGP04 refused](img/servo-port-rbmod.png)
+![PORT's list on the carrier, J1 and J2 beside it](img/servo-port-rbmod.png)
 
 The PORT button, x 636 to 1016 and y 8 to 56 over the output card, names
 the driven protocol and pins. A tap opens the list of OUTPUTS and PROG
@@ -3344,7 +3346,9 @@ PORT 1, PROG PORT 2, PROG PORT 3 and PROG PORT 4 over the left card; a pick sets
 TARGET setting saved in NVS (non-volatile storage), as OUTPUTS' SERVO
 TESTER rows set it, and asks for a save. On the rbmod carrier the entries
 name each port's GPIO, and a port the carrier refuses shows its refusal
-line and takes no pick. Off the carrier, with the binding read and no
+line and takes no pick. The entries take the left column there, and J1
+and J2 stand in the right
+([The ports beside a pin](#the-ports-beside-a-pin)). Off the carrier, with the binding read and no
 output bound as SERVO PWM, the first entry reads `OUTPUTS: NO PIN, OPEN
 OUTPUTS` (German `OUTPUTS: KEIN PIN, OUTPUTS ÖFFNEN`): a pick sets OUTPUTS
 as the target and opens OUTPUTS on the SERVO PWM protocol, where its pins
@@ -3941,6 +3945,7 @@ and reports `PD mini wiring changed. Output off.`
 ![The PD mini's rows](img/supply-pdmini.png)
 
 On the [rbmod carrier](Carrier.md), PD mini TX is fixed at 7 and RX at 6.
+Each row draws J6 beside its name, its own pin framed.
 They have no step buttons or keypad and show
 `Soldered on this board. Not editable here.` Stored pin values are retained
 for a module wired by hand. PD mini and PD mini baud remain editable
@@ -9784,32 +9789,34 @@ on the IOmcu's link (board 2).
 
 ![OUTPUTS on the carrier](img/outputs-rbmod.png)
 
-- The grid has four cells: PWM01 to PWM04 on GPIO 2, 4, 5 and 1, the
-  name on top and the GPIO under it. A tap gives the selected protocol to
-  the output. The bound outputs take slots and channels in the order
-  PWM01 to PWM04, and an unbound output takes none: with only PWM03 bound,
-  PWM03 is channel 0.
+- The grid has four cells: PWM01 to PWM04 on GPIO 5, 4, 2 and 1, J2
+  positions 1 to 4, the name on top and the GPIO under it. A tap gives
+  the selected protocol to the output. The bound outputs take slots and
+  channels in the order PWM01 to PWM04, and an unbound output takes none:
+  with only PWM03 bound, PWM03 is channel 0.
+- Right of the grid J2 and J1 stand as the case's bottom wall shows them
+  ([The ports beside a pin](#the-ports-beside-a-pin)).
 - A protocol takes at most the 4 outputs: `SERVO PWM USES 4 PINS`.
-- PWM02 and PWM03 are PWM slice 2 and share one frame rate. A surface
+- PWM01 and PWM02 are PWM slice 2 and share one frame rate. A surface
   protocol and a throttle protocol on the two together are refused. The
   cell reads `SLICE OF PWM02`, and a tap on it
-  `PWM03 GPIO 5: SAME PWM SLICE AS PWM02 GPIO 4`. DShot runs on a PIO
+  `PWM01 GPIO 5: SAME PWM SLICE AS PWM02 GPIO 4`. DShot runs on a PIO
   (programmable input/output) state machine and is offered beside either.
 - The line under the protocol counts against 4: `0 OF 4 PINS`.
 - A tap on an output another protocol holds asks to move it, on a card
-  over columns 2 and 3; the card names the output, `THE LEAD ON PWM01
+  over columns 2 and 3; the card names the output, `THE LEAD ON PWM03
   GETS DSHOT300 FROM THE NEXT ARM.`. A move that breaks the slice 2 rule
   is refused with the line above.
 
-![PWM01 of SERVO PWM tapped under DSHOT300](img/outputs-rbmod-take.png)
+![PWM03 of SERVO PWM tapped under DSHOT300](img/outputs-rbmod-take.png)
 
 ![A PROG PORT entry on the carrier](img/outputs-rbmod-port.png)
 
-- Each PROG PORT entry names its pin, `PROGP01 ON GPIO 13`. PIN takes no
+- Each PROG PORT entry names its pin, `PROGP01 ON GPIO 0`. PIN takes no
   tap and opens no picker.
 - FUNCTION takes no tap. It reads `PROGRAMMING` for FUNC NONE and
   `SERVO PWM` on the port the servo tester drives.
-- With an IOmcu of protocol 4.36 or later, SERVO TESTER and PORT PWM are
+- With an IOmcu of protocol 4.48 or later, SERVO TESTER and PORT PWM are
   drawn as on the module. SERVO TESTER PORT n makes the port the tester's
   and the programmers' port, the same choice as the programmers' PORT row
   ([Servo programmer: The port on the rbmod carrier](ServoProgrammer.md#the-port-on-the-rbmod-carrier)).
@@ -9820,19 +9827,19 @@ on the IOmcu's link (board 2).
   arm, a test, a sweep or a limit run, a programmer holding a port. The
   line under the rows says why: `LOCKED WHILE ARMED OR A TEST OR SWEEP RUNS`
   or `LOCKED: SERVO PROGRAMMING USES THE PORT`.
-- PROGP04 (GPIO 0) shares PWM slice 0 with PWM04 (GPIO 1). While PWM04
-  carries a PWM output, PROGP04 is not offered, and the line reads
-  `PROGP04 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`. The binding of PWM01
+- PROGP01 (GPIO 0) shares PWM slice 0 with PWM04 (GPIO 1). While PWM04
+  carries a PWM output, PROGP01 is not offered, and the line reads
+  `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`. The binding of PWM01
   to PWM04 is never changed for a programming port: a PWM protocol given
-  to PWM04 sets PROGP04 back to FUNC NONE.
+  to PWM04 sets PROGP01 back to FUNC NONE.
 - The ports run from M7's fixed 5V on GPIO 21. PORT PWM ON is taken with
   PROG 5V off. The PROG 5V box is on SUPPLY, not here. On SERVO, ARM and
   ARM + START switch the 5V on, and leaving SERVO switches off a PROG 5V
   SERVO switched on. The line then reads
   `PORT PWM ON: ARM ON SERVO SWITCHES PROG 5V AND PULSES ON`, and no pulse goes
   out until PROG 5V is on. The pulse stops when PROG 5V goes off.
-- With an IOmcu older than 4.36, SERVO TESTER and PORT PWM are not drawn,
-  and the line reads `PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.36`.
+- With an IOmcu older than 4.48, SERVO TESTER and PORT PWM are not drawn,
+  and the line reads `PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.48`.
 - WATCHED BY names the carrier's INA3221 channel on the ports' 5V,
   `WATCHED BY INA3221 PROG 5V`, while no channel watches the port itself
   ([Carrier: The current monitor](Carrier.md#the-current-monitor)). CH3
@@ -10327,7 +10334,7 @@ next pick or tap:
 | `SERVO PWM USES 8 PINS`, `ALL 8 SLOTS IN USE` | the protocol selected can take no more pins |
 | `GPIO 16: SAME PWM CHANNEL AS GPIO 0` | SERVO PWM or MOTOR PWM on a pin whose compare register a PWM pin uses |
 | `GPIO 28: SHARES PWM SLICE WITH PROG PORT GPIO 13` | SERVO PWM or MOTOR PWM on a programming port's PWM slice |
-| `PWM03 GPIO 5: SAME PWM SLICE AS PWM02 GPIO 4` | the carrier's slice 2 rule |
+| `PWM01 GPIO 5: SAME PWM SLICE AS PWM02 GPIO 4` | the carrier's slice 2 rule |
 
 A PROG PORT entry asks nothing on a protocol's pin; its key stays grey with
 its tag.
@@ -10402,15 +10409,35 @@ drives nothing and takes no tap.
 
 ![LAYOUT on the carrier](img/layout-rbmod.png)
 
-| Column | Rows | Each row |
-| --- | --- | --- |
-| J1, `PROGRAMMING PORTS` | positions 1 to 4: PROGP04, PROGP01, PROGP02, PROGP03 | the position, the role, its GPIO and the net on its +, VCC_PROGPORT; on the right `PROGRAMMING` |
-| J2, `SERVO OUTPUTS` | positions 1 to 4: PWM03, PWM02, PWM01, PWM04 | the same, with VCC_SERVOPORT_B on positions 1 and 2 and VCC_SERVOPORT_A on 3 and 4; on the right the protocol bound on the output, `OFF` for none, `NOT READ` until the binding of this board is read |
-| `OTHER CONNECTORS` | J3 HEARTBEAT, J5 SENSOR I2C, J4 I2C 2 (`NOT DRIVEN`), J6 PD MINI, J9 TAP, PROG 5V EN on no connector | the name, what it carries, its GPIO |
+The screen follows the bottom wall of the case, seen from the front with
+the display towards you: J2, then J1, each position a card of
+115 x 120px, positions 4 to 1 left to right.
 
-The line under the columns reads
+| Part | Holds | Each card |
+| --- | --- | --- |
+| J2, `SERVO OUTPUTS` | positions 4 to 1: PWM04, PWM03, PWM02, PWM01 | the position, the role, its GPIO, and the protocol bound on the output, `OFF` for none, `NOT READ` until the binding of this board is read; under positions 4 and 3 a red bracket names VCC_SERVOPORT_A, under 2 and 1 VCC_SERVOPORT_B |
+| J1, `PROGRAMMING PORTS` | positions 4 to 1: PROGP04, PROGP03, PROGP02, PROGP01 | the same, `PROGRAMMING`; one bracket under all four names VCC_PROGPORT |
+| `OTHER CONNECTORS` | J3 HEARTBEAT, J5 SENSOR I2C, J4 I2C 2 (`NOT DRIVEN`), J6 PD MINI, J9 TAP, PROG 5V EN on no connector, in two rows of three | the name, what it carries, its GPIO |
+| The bottom wall | the case's bottom wall from 4mm to 23mm behind the glass at 5.6px/mm: XT60, `USB-C IN`, J2 and J1 with their position numbers and the pins' rows S, + and -; at the left of its middle `BOTTOM WALL, SEEN FROM THE FRONT` and `UPPER EDGE = DISPLAY SIDE` | |
+
+The line under the other connectors reads
 `A REV 1 BOARD NEEDS THREE MANUAL CHANGES. THE HELP PAGE LISTS THEM.`
 ([Carrier: Rev 1 rework](Carrier.md#rev-1-rework)).
+
+#### The ports beside a pin
+
+On the carrier the screens that set or pick a soldered pin draw the
+case's ports beside it, in the same view: signal on top (the display
+side), + in the middle, GND at the bottom, positions 4 to 1 left to right.
+
+| Screen | Drawn | Lit |
+| --- | --- | --- |
+| OUTPUTS, grid view | J2 and J1 with each position's number, name and GPIO, the + nets, the bottom wall at 2.75px/mm and three lines: `S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM`, `J1, J2: BOTTOM WALL, RIGHT`, `RAILS A AND B: PD MINI ON J8`; right of the grid, 380px tall | the outputs of the selected protocol, or the shown PROG PORT's J1 position |
+| SERVO's PORT list | J1, then J2, compact, right of the entries | the target's J1 position, or all of J2 for OUTPUTS |
+| KST's and HITEC's PORT list | the same | the port chosen |
+| SUPPLY, PD mini TX and RX | J6 with pins 1 to 4, +15V, TX, RX, GND | TX or RX |
+| SENSORS, Sensor SDA and SCL | J5 with pins 1 to 4, 3V3, SCL, SDA, GND | SDA or SCL |
+| SENSORS, 0x40 CH1 and CH2 watches | J2's positions 4 to 1, the rail's two framed and underlined | the rail the channel watches |
 
 A protocol bound or let go on OUTPUTS, and a change of board, repaint the
 screen. On a board whose pins are chosen it reads

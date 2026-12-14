@@ -152,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.47. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.48. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -312,6 +312,14 @@ Ein älterer IOmcu weist den Dekoder mit RANGE ab; das Panel sendet ihn nur
 an einen IOmcu ab 4.47 und programmiert ein classic-Hitec-Servo nur dann
 an einem Port eines Servomoduls
 ([Der classic-Einstieg in einer Transaktion](LinkHitec-de.md#der-classic-einstieg-in-einer-transaktion)).
+Ab 4.48 nummeriert der rbmod-Carrier seine Programmierports und seine
+Ausgänge in der Positionsfolge ihrer Stecker: PROG-Port 0 ist J1 Position 1
+(GPIO 0), Ausgangskanal 0 der niedrigste gebundene von J2 Positionen 1 bis
+4 (GPIO 5, 4, 2, 1); beim Start bringt er eine Zuordnung,
+Kanaleinstellungen und Messzuordnungen, die ein älteres Image gespeichert
+hat, in diese Reihenfolge. Ein Carrier mit 4.36 bis 4.47 nummeriert seine Ports
+GPIO 13, 14, 15, 0, und das Panel bietet ihm keine Wahl des Ports an
+([Carrier: Gespeicherte Portnummern](Carrier-de.md#gespeicherte-portnummern)).
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
@@ -1856,16 +1864,16 @@ Auf Board 2 hält der IOmcu jede Rolle auf ihrem Pin:
 - CATALOGUE listet die 26 Header-Pins des Moduls. Die Pins der Rollen sind
   frei; jeder andere Pin ist reserviert und wird jeder Page verweigert.
 - OUTPUTS und BIND_OUT: ein Slot mit Treiber liegt auf PWM01 bis PWM04
-  (GPIO 2, 4, 5 oder 1). Eine Page mit einem Slot mit Treiber auf einem
+  (GPIO 5, 4, 2 oder 1). Eine Page mit einem Slot mit Treiber auf einem
   anderen Pin wird mit BAD_VALUE abgelehnt. Ein Slot mit Treiber NONE wird
   nicht geprüft.
-- PROG: der PIN jedes Ports ist sein eigener Pin (Port 0 GPIO 13, Port 1
-  GPIO 14, Port 2 GPIO 15, Port 3 GPIO 0). FUNC ist ab jedem Start NONE; ab
+- PROG: der PIN jedes Ports ist sein eigener Pin (Port 0 GPIO 0, Port 1
+  GPIO 13, Port 2 GPIO 14, Port 3 GPIO 15; J1 Positionen 1 bis 4). FUNC ist ab jedem Start NONE; ab
   4.36 nimmt sie NONE oder SERVO PWM, den Puls des Servotesters
   ([Carrier: Der Programmierport](Carrier-de.md#der-programmierport)). Ein
   PIN-Schreiben eines anderen Pins, auch `LINK_PG_PIN_NONE`, und ein
   FUNC-Schreiben einer DShot-Rate werden mit BAD_VALUE abgelehnt; ein
-  Carrier mit 4.35 oder älter lehnt auch SERVO PWM ab. SERVO PWM auf Port 3
+  Carrier mit 4.35 oder älter lehnt auch SERVO PWM ab. SERVO PWM auf Port 0
   (GPIO 0) wird abgelehnt, solange PWM04 (GPIO 1, Slice 0) einen PWM-Slot
   trägt, wie auf jedem Board, und ein auf diesem Slice gebundener PWM-Slot
   lässt den Port zuerst los. Ein OUTPUTS-Schreiben oder ein BIND-Commit,

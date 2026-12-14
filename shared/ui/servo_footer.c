@@ -286,6 +286,7 @@ void port_list_pick(int value)
         /* The carrier's own rules: offered, not refused. */
         if (!prog_choice_pick((uint8_t)value)) {
             ui_router_set_alert(prog_choice_offered() ? TR(OUT_PORT_LOCKED)
+                                : prog_choice_rbmod() ? TR(PC_OLD_IOMCU_RBMOD)
                                                       : TR(PC_OLD_IOMCU));
         }
     } else if (settings_get_int(SET_SERVO_TARGET) != value) {

@@ -44,7 +44,7 @@ Ein Tippen auf eine nicht erfüllte Zeile nennt sie im Alarmband. Die Mitte der 
 
 - IOmcu 0.17.0 oder neuer, mit Protokoll 4.15 einschließlich LEAVE.
 - Ein Servo an einem IOmcu-Programmierport, PROG-PORT 1 bis 4, mit Pin und FUNKTION SERVO PWM. Bei manueller Verdrahtung verwendet Port 1 standardmäßig GPIO 13, Pad 17. Andere Pins werden im jeweiligen PROG-PORT-Eintrag auf Ausgänge gewählt. Carrier-Pins sind fest; siehe [Der Port und die Versorgung](#der-port-und-die-versorgung).
-- SERVO-TESTER auf diesem Port: PORT 1, PORT 2, PORT 3 oder PORT 4. Die [Taste PORT](servo-settings.md#die-taste-port) der anderen Funktionsseiten wählt ihn. Ab Carrier-Protokoll 4.36 kannst du den Port auch über die Portzeile im Reiter SERVO der Servoprogrammierung wählen.
+- SERVO-TESTER auf diesem Port: PORT 1, PORT 2, PORT 3 oder PORT 4. Die [Taste PORT](servo-settings.md#die-taste-port) der anderen Funktionsseiten wählt ihn. Ab Carrier-Protokoll 4.48 kannst du den Port auch über die Portzeile im Reiter SERVO der Servoprogrammierung wählen.
 - Prüfstand in SAFE. Bei ARMED wird VERBINDEN mit `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` abgelehnt. Solange der Port belegt ist, kann keine Seite auf ARMED schalten, und der Arm-Chip des Bands zeigt auf jeder Seite bernsteinfarben `SAFE PROG 1` bis `SAFE PROG 4`, ob SERVO verlassen ist oder nicht.
 
 ![Ein IOmcu ohne Programmierport](view:servo-kst-nopage)
@@ -83,7 +83,7 @@ Nur VERLASSEN löst die Frage aus. PORT FREIGEBEN, STOP, Fehler, Verbindungsverl
 
 Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) verwenden Programmierports eine eigene feste 5V-Versorgung über GPIO 21. WEITERES zeigt `PROGRAMMIERSPANNUNG: 5V FEST, GPIO 21`. Die Sitzung schaltet diese Schiene dort, wo die folgende Tabelle den PD-mini-Ausgang nennt. Währenddessen zeigt das Feld PROG 5V auf SUPPLY `BELEGT VON PROG-PORT n` und nimmt keinen Druck an. Außerhalb einer Sitzung kannst du dort PROG 5V EIN 2s halten oder PROG 5V AUS antippen.
 
-Ab Carrier-Protokoll 4.36 öffnet ein Tipp auf den Kopf des Reiters SERVO, links von VERBINDEN, vor VERBINDEN die Auswahl: PROGP01 (GPIO 13), PROGP02 (GPIO 14), PROGP03 (GPIO 15) oder PROGP04 (GPIO 0). Die Wahl setzt SERVO-TESTER und fordert SERVO PWM am gewählten Port sowie KEINE an den anderen drei an. Bis zur Bestätigung sendet der Tester keine Befehle. Bei ARMED oder ausstehender ARM-Anfrage, während Test, Sweep oder Endlagenlauf sowie bei belegtem Programmierport ist die Auswahl gesperrt. Auch ein PWM-Ausgang auf demselben Slice sperrt den betreffenden Port.
+Ab Carrier-Protokoll 4.48 öffnet ein Tipp auf den Kopf des Reiters SERVO, links von VERBINDEN, vor VERBINDEN die Auswahl: PROGP01 (GPIO 0), PROGP02 (GPIO 13), PROGP03 (GPIO 14) oder PROGP04 (GPIO 15), J1 Positionen 1 bis 4. J1 und J2 stehen rechts der Einträge, wie die untere Wand des Gehäuses sie zeigt, die Position des gewählten Ports hervorgehoben. Die Wahl setzt SERVO-TESTER und fordert SERVO PWM am gewählten Port sowie KEINE an den anderen drei an. Bis zur Bestätigung sendet der Tester keine Befehle. Bei ARMED oder ausstehender ARM-Anfrage, während Test, Sweep oder Endlagenlauf sowie bei belegtem Programmierport ist die Auswahl gesperrt. Auch ein PWM-Ausgang auf demselben Slice sperrt den betreffenden Port.
 
 ![Der KST-Programmer hält die 5V](view:servo-kst-rbmod)
 

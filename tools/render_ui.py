@@ -1258,6 +1258,10 @@ FIT_ONLY = {
     # The videos' views of the SERVO hub, RUDDER and its ANGLE SOURCE
     # list with the tester on the rbmod carrier's PROG PORT 1.
     "servo-hub-rbmod-port": (None, "servo", "dark"),
+    "servo-kst-portlist-rbmod": (None, "servo", "dark"),
+    # PORT's list beside J1 and J2 with PROGP01 refused: its reason wraps.
+    "servo-port-rbmod-refused": (None, "servo", "dark"),
+    "servo-hitec-portlist-rbmod": (None, "servo", "dark"),
     "servo-rudder-rbmod": (None, "servo", "dark"),
     "servo-rudder-angle-rbmod": (None, "servo", "dark"),
     # The menu's guide at pages 2 to 4, and MOTOR & ESC's band with the

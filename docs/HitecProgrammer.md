@@ -57,7 +57,7 @@ from 1 HS-5645MG, 1 HS-7955TG and 1 HS-5955TG (2026-10-18 to 2026-10-20)
   PORT 3 or PORT 4, and
   the port names a pin. With OUTPUTS the head reads `NO PROG PORT SET`
   and CONNECT says `Use the programming port to program a servo.`
-  On the rbmod carrier with an IOmcu of protocol 4.36 or later the PORT
+  On the rbmod carrier with an IOmcu of protocol 4.48 or later the PORT
   row chooses the port: a tap on its label opens PROGP01 to PROGP04, and
   CONNECT without a port says `Tap the PORT row and choose a programming
   port.` ([Servo programmer: The port on the rbmod carrier](ServoProgrammer.md#the-port-on-the-rbmod-carrier)).

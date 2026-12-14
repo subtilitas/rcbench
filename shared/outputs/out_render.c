@@ -189,7 +189,7 @@ static void ports_release_dshot(out_render_t *r)
  * Two channels of one slice run at one rate, and the PWM driver refuses the
  * second binding at another.  A slot comes first: a port bound earlier on
  * its slice would otherwise keep the slot unbound.  On the rbmod carrier
- * PROGP04 (GP0) shares slice 0 with PWM04 (GP1).
+ * PROGP01 (GP0) shares slice 0 with PWM04 (GP1).
  *
  * @param r The renderer.
  * @param pin The pin of a slot about to be bound as PWM.

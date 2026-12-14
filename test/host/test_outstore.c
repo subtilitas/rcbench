@@ -541,7 +541,7 @@ TEST_CASE(a_version_7_record_keeps_everything_and_leaves_the_map_derived)
     for (unsigned c = 0; c < LINK_SM_CHANNELS; ++c) {
         CHECK_EQ(out.sense_limit[c], 0u);
     }
-    CHECK_EQ(out.spare8, 0u);
+    CHECK_EQ(out.order, 0u);
 }
 
 /* A record as a save stages it: two pages, the record and then 0xFF. */

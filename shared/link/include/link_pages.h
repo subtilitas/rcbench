@@ -205,9 +205,9 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 47, the HITEC page's classic entry
- *         decoder (LINK_MINOR_HITEC_ENTRY). */
-#define LINK_PROTOCOL_MINOR 47u
+/** @brief The minor this build speaks: 48, the rbmod carrier's ports
+ *         numbered in their position order (LINK_MINOR_RBMOD_PORTS). */
+#define LINK_PROTOCOL_MINOR 48u
 
 /** @brief The first minor that serves BIND_CFG, BIND_OUT and BIND. */
 #define LINK_MINOR_BIND 10u
@@ -395,6 +395,18 @@ typedef enum {
  * only and runs the entry with 2 transactions otherwise.
  */
 #define LINK_MINOR_HITEC_ENTRY 47u
+
+/**
+ * @brief The first minor whose rbmod carrier numbers its ports in their
+ *        position order: programming port n is J1 position n (GPIO 0, 13,
+ *        14, 15) and servo output n is J2 position n (GPIO 5, 4, 2, 1).
+ *
+ * An older carrier numbers its programming ports GPIO 13, 14, 15, 0, so a
+ * port number means another pin there.  The panel offers the choice of a
+ * programming port on the carrier only to 4.48 or later (prog_choice.h).
+ * Nothing on the wire changes shape.
+ */
+#define LINK_MINOR_RBMOD_PORTS 48u
 
 /**
  * @brief The first minor with the PROG_SUPPLY page (LINK_PAGE_PROG_SUPPLY):
