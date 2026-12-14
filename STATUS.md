@@ -3289,7 +3289,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/supply_settings.c` | 154 | 148 | 96.1% |
 | `shared/ui/supply_guide.c` | 81 | 81 | 100.0% |
 | `shared/ui/prog5v_box.c` | 288 | 288 | 100.0% |
-| `shared/ui/prog_choice.c` | 127 | 126 | 99.2% |
+| `shared/ui/prog_choice.c` | 132 | 131 | 99.2% |
 | `shared/ui/ui_keypad.c` | 312 | 307 | 98.4% |
 | `shared/ui/ui_setting_keypad.c` | 138 | 135 | 97.8% |
 | `shared/ui/ui_textkey.c` | 613 | 590 | 96.2% |
@@ -3300,14 +3300,14 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/shot_hold.c` | 67 | 67 | 100.0% |
 | `shared/ui/stop_hold.c` | 51 | 51 | 100.0% |
 | `shared/ui/ui_pinlist.c` | 62 | 62 | 100.0% |
-| `shared/ui/ui_board.c` | 56 | 56 | 100.0% |
+| `shared/ui/ui_board.c` | 94 | 93 | 98.9% |
 | `shared/ui/servo_screen.c` | 379 | 366 | 96.6% |
 | `shared/ui/servo_screen_sweep.c` | 509 | 486 | 95.5% |
 | `shared/ui/servo_screen_link.c` | 467 | 458 | 98.1% |
 | `shared/ui/servo_screen_touch.c` | 313 | 307 | 98.1% |
 | `shared/ui/servo_screen_draw.c` | 466 | 440 | 94.4% |
-| `shared/ui/servo_settings_panel.c` | 699 | 641 | 91.7% |
-| `shared/ui/servo_settings_draw.c` | 348 | 316 | 90.8% |
+| `shared/ui/servo_settings_panel.c` | 700 | 642 | 91.7% |
+| `shared/ui/servo_settings_draw.c` | 355 | 323 | 91.0% |
 | `shared/ui/servo_test_panel.c` | 527 | 518 | 98.3% |
 | `shared/ui/servo_test_ready.c` | 394 | 381 | 96.7% |
 | `shared/ui/servo_test_list.c` | 53 | 49 | 92.5% |
@@ -3328,7 +3328,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/servo_guide.c` | 306 | 301 | 98.4% |
 | `shared/ui/servo_fn.c` | 85 | 84 | 98.8% |
 | `shared/ui/servo_hub.c` | 273 | 260 | 95.2% |
-| `shared/ui/servo_footer.c` | 187 | 182 | 97.3% |
+| `shared/ui/servo_footer.c` | 188 | 182 | 96.8% |
 | `shared/ui/servo_lists.c` | 253 | 250 | 98.8% |
 | `shared/ui/run_info.c` | 23 | 23 | 100.0% |
 | `shared/ui/servo_pick.c` | 99 | 99 | 100.0% |
@@ -3336,20 +3336,20 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/servo_run_supply.c` | 82 | 81 | 98.8% |
 | `shared/ui/servo_angle_pick.c` | 277 | 269 | 97.1% |
 | `shared/ui/servo_angle_node.c` | 151 | 142 | 94.0% |
-| `shared/ui/sprog.c` | 542 | 537 | 99.1% |
-| `shared/ui/sprog_draw.c` | 427 | 426 | 99.8% |
+| `shared/ui/sprog.c` | 547 | 542 | 99.1% |
+| `shared/ui/sprog_draw.c` | 437 | 436 | 99.8% |
 | `shared/ui/sprog_page.c` | 88 | 88 | 100.0% |
 | `shared/ui/kst_panel.c` | 354 | 346 | 97.7% |
 | `shared/ui/kst_panel_text.c` | 196 | 196 | 100.0% |
 | `shared/ui/kst_panel_warn.c` | 276 | 270 | 97.8% |
-| `shared/ui/kst_panel_edit.c` | 410 | 394 | 96.1% |
+| `shared/ui/kst_panel_edit.c` | 411 | 395 | 96.1% |
 | `shared/ui/kst_panel_touch.c` | 138 | 138 | 100.0% |
 | `shared/ui/kst_panel_run.c` | 161 | 155 | 96.3% |
 | `shared/ui/kst_panel_draw.c` | 353 | 348 | 98.6% |
 | `shared/ui/esc_wire_panel.c` | 569 | 540 | 94.9% |
 | `shared/ui/hitec_panel.c` | 228 | 228 | 100.0% |
 | `shared/ui/hitec_panel_text.c` | 512 | 509 | 99.4% |
-| `shared/ui/hitec_panel_edit.c` | 432 | 426 | 98.6% |
+| `shared/ui/hitec_panel_edit.c` | 433 | 427 | 98.6% |
 | `shared/ui/hitec_panel_page.c` | 171 | 169 | 98.8% |
 | `shared/ui/hitec_panel_touch.c` | 163 | 160 | 98.2% |
 | `shared/ui/hitec_panel_draw.c` | 240 | 239 | 99.6% |
@@ -3385,7 +3385,9 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/log_select.c` | 56 | 56 | 100.0% |
 | `shared/ui/log_table.c` | 340 | 320 | 94.1% |
 | `shared/ui/files_screen.c` | 702 | 680 | 96.9% |
-| `shared/ui/layout_screen.c` | 142 | 141 | 99.3% |
+| `shared/ui/layout_screen.c` | 144 | 137 | 95.1% |
+| `shared/ui/layout_wall.c` | 83 | 82 | 98.8% |
+| `shared/ui/ports_view.c` | 329 | 326 | 99.1% |
 | `shared/ui/files_draw.c` | 343 | 331 | 96.5% |
 | `shared/ui/files_events.c` | 228 | 227 | 99.6% |
 | `shared/ui/files_text.c` | 161 | 148 | 91.9% |
@@ -3405,18 +3407,18 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/settings_draw.c` | 109 | 105 | 96.3% |
 | `shared/ui/settings_rows.c` | 61 | 60 | 98.4% |
 | `shared/ui/ui_setlist.c` | 694 | 680 | 98.0% |
-| `shared/ui/ui_setlist_draw.c` | 304 | 286 | 94.1% |
+| `shared/ui/ui_setlist_draw.c` | 310 | 292 | 94.2% |
 | `shared/ui/ui_setlist_hold.c` | 67 | 66 | 98.5% |
 | `shared/ui/ui_footer.c` | 42 | 41 | 97.6% |
 | `shared/ui/sensors_pane.c` | 107 | 107 | 100.0% |
 | `shared/ui/sensors_rows.c` | 250 | 250 | 100.0% |
 | `shared/ui/outputs_screen.c` | 331 | 328 | 99.1% |
-| `shared/ui/outputs_grid_draw.c` | 288 | 286 | 99.3% |
+| `shared/ui/outputs_grid_draw.c` | 310 | 307 | 99.0% |
 | `shared/ui/outputs_node.c` | 331 | 321 | 97.0% |
 | `shared/ui/outputs_node_draw.c` | 248 | 243 | 98.0% |
 | `shared/ui/outputs_view.c` | 95 | 94 | 99.0% |
 | `shared/ui/outputs_port.c` | 199 | 197 | 99.0% |
-| `shared/ui/outputs_port_entry.c` | 426 | 419 | 98.4% |
+| `shared/ui/outputs_port_entry.c` | 428 | 420 | 98.1% |
 | `shared/ui/port_view.c` | 97 | 97 | 100.0% |
 | `shared/ui/port_mail.c` | 103 | 103 | 100.0% |
 | `shared/ui/picker_screen.c` | 417 | 412 | 98.8% |
@@ -3751,6 +3753,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/outputs/out_bind.c` | 569 | 556 | 97.7% |
 | `shared/outputs/out_bind_take.c` | 100 | 99 | 99.0% |
 | `shared/outputs/board_fix.c` | 159 | 159 | 100.0% |
+| `shared/outputs/rbmod_order.c` | 123 | 121 | 98.4% |
 | `shared/outputs/chip_gate.c` | 5 | 5 | 100.0% |
 | `shared/outputs/power_page.c` | 267 | 264 | 98.9% |
 | `shared/outputs/prog_rail.c` | 281 | 271 | 96.4% |
@@ -3896,7 +3899,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **144990** | **141424** | **97.5%** |
+| **total** | **145626** | **142044** | **97.5%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->
