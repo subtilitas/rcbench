@@ -6,8 +6,8 @@ from the fixed states in test/host/bui_scenes.h (test/host/render_bnode.c),
 drawn by nui_draw(): on the Waveshare ESP32-S3-Touch-LCD-1.85 at 360 x 360,
 on the Waveshare ESP32-C6-Touch-LCD-1.47 at 172 x 320 and, turned to
 landscape (ORIENTATION USB-C LEFT: the boot screen, the ANGLE home, the
-popups and CALIBRATE), at 320 x 172.  A PNG (Portable Network Graphics) image is written for each
-screen as the node's frame holds it: English into
+popups and CALIBRATE), at 320 x 172.  A PNG (Portable Network Graphics)
+image is written for each screen as the node's frame holds it: English into
 docs/img/rnode-<scene>.png, docs/img/c6node-<scene>.png and
 docs/img/c6land-<scene>.png, German into docs/img/de/.
 
