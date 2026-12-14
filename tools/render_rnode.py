@@ -5,8 +5,8 @@ The screens are the bench-style pages of firmware/node/main/node_bui*.c
 from the fixed states in test/host/bui_scenes.h (test/host/render_bnode.c),
 drawn by nui_draw(): on the Waveshare ESP32-S3-Touch-LCD-1.85 at 360 x 360,
 on the Waveshare ESP32-C6-Touch-LCD-1.47 at 172 x 320 and, turned to
-landscape (ORIENTATION, the boot screen, the ANGLE home and the popups),
-at 320 x 172.  A PNG (Portable Network Graphics) image is written for each
+landscape (ORIENTATION USB-C LEFT: the boot screen, the ANGLE home, the
+popups and CALIBRATE), at 320 x 172.  A PNG (Portable Network Graphics) image is written for each
 screen as the node's frame holds it: English into
 docs/img/rnode-<scene>.png, docs/img/c6node-<scene>.png and
 docs/img/c6land-<scene>.png, German into docs/img/de/.
@@ -140,6 +140,7 @@ SCENES = {
     "cal-moved": "CALIBRATE begun again 0.3s ago: MOVED 11mg in amber",
     "cal-warming": "step 3 while the node warms up: WARMING UP +0.3C/min",
     "cal-taken": "CALIBRATE step 3 taken: NEXT lights",
+    "cal-edge": "CALIBRATE step 5 taken: the edge named as the screen reads",
     "cal-result": "CALIBRATE's result: |g| per face, ACCEPTED",
     "cal-refused": "CALIBRATE refused: AGAIN, DONE",
     "off-warn": "the PWR key held 5s: release to switch off",
@@ -165,8 +166,10 @@ PORT_SKIP = {"setup-name-digits", "setup-shunt-refused", "on-usb",
 # The round 1.85 shows ZERO and SETUP on a tap: it has no hold scene.
 ROUND_SKIP = {"angle-hold"}
 
-# The C6-1.47 turned draws the boot screen, the ANGLE home and the popups.
-LAND_PREFIXES = ("boot", "angle", "zero-", "battery-", "off-", "update-")
+# The C6-1.47 turned draws the boot screen, the ANGLE home, the popups and
+# CALIBRATE.
+LAND_PREFIXES = ("boot", "angle", "zero-", "battery-", "off-", "update-",
+                 "cal-")
 
 # board -> (image prefix, the renderer's frame, its scenes).
 BOARDS = {
