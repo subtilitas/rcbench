@@ -164,8 +164,21 @@ CALIBRATE's steps on this board: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C
 DOWN, LEFT EDGE UP (node +Y down), RIGHT EDGE UP (node +Y up), as on
 the 1.85. The edges are named seen from the screen with USB-C, the
 clip's end, at the bottom, as the node sits in use: node +Y is then the
-right edge. CALIBRATE draws in portrait, USB-C at the top, in every
-ORIENTATION; its edge names stay in the USB-C-down frame. The console's `ang cal face 3` reads
+right edge. CALIBRATE draws in the ORIENTATION in force when it starts
+([Orientation](#orientation)). In PORTRAIT, USB-C at the top, the edge
+names stay in the USB-C-down frame: as the picture reads, step 5 LEFT
+EDGE UP lifts the edge at the right of the screen. Turned, steps 5 and 6
+name the edge as the picture reads:
+
+| ORIENTATION | Step 5 (node +Y down) | Step 6 (node +Y up) |
+| --- | --- | --- |
+| PORTRAIT | LEFT EDGE UP | RIGHT EDGE UP |
+| USB-C LEFT | TOP EDGE UP | BOTTOM EDGE UP |
+| USB-C RIGHT | BOTTOM EDGE UP | TOP EDGE UP |
+
+Steps 1 to 4 keep their names in every ORIENTATION. The calibration
+plate's engravings carry the PORTRAIT names; its step numbers hold in
+every ORIENTATION. The console's `ang cal face 3` reads
 `left edge up (+Y down)`, `ang cal face 2` `right edge up (+Y up)`.
 
 The calibration plate `c6lcd147_cal_plate`
@@ -256,6 +269,7 @@ drops the spaces at either end.
 | ![CALIBRATE](img/c6node-cal-step.png) | step 3, USB-C UP, held still 1.2s of 2s; BACK and NEXT |
 | ![CALIBRATE begun again](img/c6node-cal-moved.png) | step 3 begun again 0.3s ago: `MOVED 11mg` in amber |
 | ![CALIBRATE's result](img/c6node-cal-result.png) | \|g\| of each face, ACCEPTED, SAVED |
+| ![An edge step](img/c6node-cal-edge.png) | step 5 taken in PORTRAIT: LEFT EDGE UP, the USB-C-down name |
 | ![SWITCH OFF?](img/c6node-off-ask.png) | released from 5s: KEEP ON framed |
 | ![BATTERY EMPTY](img/c6node-battery-empty.png) | under 3.30V three readings in a row: 2s, then deep sleep |
 | ![A step taken](img/c6node-cal-taken.png) | the face taken: its \|g\|, the next face, NEXT |
@@ -303,8 +317,26 @@ the band's row holds the name at the left and the state line at the
 right (rows 6 to 23), the two cards stand side by side (rows 26 to 85),
 one state line under them in 6x12, and the strip holds ZERO and SETUP
 (rows 99 to 168). The cards drop their second line (ARC SCALE, LENGTH).
-SETUP, its lists, popups and steppers and CALIBRATE draw upright: the
-screen turns back while they are open and turns again on the home.
+SETUP's hub, its lists, popups and steppers draw upright: the screen
+turns back while they are open and turns again on the home and on
+CALIBRATE.
+
+CALIBRATE turned draws a step in 4 rows between the band (rows 6 to 23)
+and the strip: `STEP 3 / 6` in 6x12 left of the 6 dots (rows 26 to 39),
+the face's name in 16x28 (rows 41 to 68), `HOLD STILL 2s` or `TAKEN` in
+6x12 left of the stillness bar (rows 70 to 81), and the next face or why
+the step began again in 6x12 (rows 83 to 94). The strip holds BACK, which
+ends CALIBRATE, and NEXT (rows 99 to 168). The result shows `|g| PER
+FACE` (rows 26 to 37), the 6 faces' |g| in 2 rows of 3 in 8x16 (rows 40
+to 73), and ACCEPTED or REFUSED beside SAVED, NOT SAVED or CALIBRATE
+AGAIN (rows 78 to 93); the strip holds DONE, or AGAIN and DONE.
+
+CALIBRATE takes the ORIENTATION in force when it starts and holds it to
+its end, the result included; AGAIN takes the one in force again. SETUP
+holds its values while it is open, so ORIENTATION changes only by SAVE,
+which closes SETUP. A run never turns while the board is held in a face:
+a turn would rename the steps, move NEXT under the finger and redraw the
+whole frame.
 
 | Screen | Shows |
 | --- | --- |
@@ -325,6 +357,13 @@ screen turns back while they are open and turns again on the home.
 | ![SWITCH OFF?, landscape](img/c6land-off-ask.png) | released from 5s, in the ANGLE role |
 | ![BATTERY EMPTY, landscape](img/c6land-battery-empty.png) | under 3.30V: 2s, then deep sleep |
 | ![The update under way, landscape](img/c6land-update-send.png) | the transfer at 42% |
+| ![CALIBRATE, landscape](img/c6land-cal-step.png) | step 3, USB-C UP, held still 1.2s of 2s; BACK and NEXT |
+| ![CALIBRATE begun again, landscape](img/c6land-cal-moved.png) | step 3 begun again 0.3s ago: `MOVED 11mg` in amber |
+| ![CALIBRATE while warming up, landscape](img/c6land-cal-warming.png) | step 3 while the node warms up |
+| ![A step taken, landscape](img/c6land-cal-taken.png) | the face taken: its \|g\|, the next face, NEXT |
+| ![An edge step, landscape](img/c6land-cal-edge.png) | step 5 taken with USB-C LEFT: TOP EDGE UP, next BOTTOM EDGE UP |
+| ![CALIBRATE's result, landscape](img/c6land-cal-result.png) | \|g\| of each face, ACCEPTED, SAVED |
+| ![Refused, landscape](img/c6land-cal-refused.png) | REFUSED, CALIBRATE AGAIN: AGAIN or DONE |
 
 `python3 tools/render_rnode.py --board c6147l` writes the landscape screens,
 USB-C at the left, into `docs/img/c6land-*.png` and `docs/img/de/`. USB-C

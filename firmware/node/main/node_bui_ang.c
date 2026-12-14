@@ -324,6 +324,55 @@ void nb_page_angle(const nb_t *s, const nb_live_t *l, uint32_t now,
     nui_strip(p, b, 2u);
 }
 
+/** @brief CALIBRATE's result in landscape, rows 26 to 94: the 6 faces'
+ *  |g| in 2 rows of 3, then the verdict and whether it is kept side by
+ *  side.  @param c the run @param lang RCNODE_LANG_* @param p the page */
+static void cal_result_land(const naf_cal_t *c, uint8_t lang, nui_page_t *p)
+{
+    const nui_frame_t *f = nui_frame(p->geo);
+    nui_line(p, f->body_y, 12, nb_tx(lang, DIAL_N_G_PER_FACE), NUI_FONT_6,
+             UI_C_TEXT_DIM);
+    int x0 = 0;
+    int x1 = 0;
+    const int rh = 18;
+    const int y0 = f->body_y + 14;
+    (void)nui_span(f, y0, y0 + 2 * rh, &x0, &x1);
+    x0 += 8;
+    x1 -= 8;
+    const int cw = (x1 - x0) / 3;
+    for (unsigned i = 0u; i < NAF_CAL_STEPS; ++i) {
+        nui_item_t *it = nui_add(p, NUI_K_TEXT,
+                                 gfx_rect_make(x0 + (int)(i % 3u) * cw,
+                                               y0 + (int)(i / 3u) * rh, cw,
+                                               rh - 2), 0u);
+        snprintf(it->text, sizeof it->text, "%u  %u.%03ug", i + 1u,
+                 (unsigned)(c->g_mg[i] / 1000u),
+                 (unsigned)(c->g_mg[i] % 1000u));
+        it->font = NUI_FONT_8;
+        it->ink = c->g_mg[i] != 0u ? UI_C_TEXT : UI_C_TEXT_FAINT;
+    }
+    const int y = y0 + 2 * rh + 2;
+    (void)nui_span(f, y, y + 16, &x0, &x1);
+    const int half = (x1 - x0) / 2;
+    const char *word[2] = {
+        nb_tx(lang, c->ok ? DIAL_N_ACCEPTED : DIAL_N_REFUSED),
+        c->ok ? nb_tx(lang, c->saved ? DIAL_N_SAVED : DIAL_N_NOT_SAVED)
+              : nb_tx(lang, DIAL_N_CAL_AGAIN),
+    };
+    const uint8_t ink[2] = {
+        c->ok ? UI_C_OK : UI_C_DANGER,
+        c->ok && c->saved ? UI_C_TEXT_DIM : UI_C_WARN,
+    };
+    for (unsigned i = 0u; i < 2u; ++i) {
+        nui_item_t *it = nui_add(p, NUI_K_TEXT,
+                                 gfx_rect_make(x0 + 4 + (int)i * half, y,
+                                               half - 8, 16), 0u);
+        nui_copy(it->text, sizeof it->text, word[i]);
+        it->font = nui_fit(word[i], half - 8, 16, NUI_FONT_8);
+        it->ink = ink[i];
+    }
+}
+
 /** @brief CALIBRATE's result.  @param s the state @param l the readings
  *  @param p the page */
 static void cal_result(const nb_t *s, const nb_live_t *l, nui_page_t *p)
@@ -331,36 +380,41 @@ static void cal_result(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     const nui_frame_t *f = nui_frame(p->geo);
     const uint8_t lang = l->lang;
     const naf_cal_t *c = &s->cal;
-    nui_line(p, f->state_y, LINE_H, nb_tx(lang, DIAL_N_G_PER_FACE),
-             NUI_FONT_8, UI_C_TEXT_DIM);
-    int x0 = 0;
-    int x1 = 0;
-    const int rh = 22;
-    const int y0 = f->body_y;
-    (void)nui_span(f, y0, y0 + 3 * rh, &x0, &x1);
-    x0 += 24;
-    x1 -= 24;
-    const int cw = (x1 - x0) / 2;
-    for (unsigned i = 0u; i < NAF_CAL_STEPS; ++i) {
-        char v[16];
-        snprintf(v, sizeof v, "%u.%03ug", (unsigned)(c->g_mg[i] / 1000u),
-                 (unsigned)(c->g_mg[i] % 1000u));
-        nui_item_t *it = nui_add(p, NUI_K_TEXT,
-                                 gfx_rect_make(x0 + (int)(i % 2u) * cw,
-                                               y0 + (int)(i / 2u) * rh, cw,
-                                               rh - 4), 0u);
-        snprintf(it->text, sizeof it->text, "%u  %s", i + 1u, v);
-        it->font = NUI_FONT_10;
-        it->ink = c->g_mg[i] != 0u ? UI_C_TEXT : UI_C_TEXT_FAINT;
+    if (p->geo == NUI_GEO_LAND) {
+        cal_result_land(c, lang, p);
+    } else {
+        nui_line(p, f->state_y, LINE_H, nb_tx(lang, DIAL_N_G_PER_FACE),
+                 NUI_FONT_8, UI_C_TEXT_DIM);
+        int x0 = 0;
+        int x1 = 0;
+        const int rh = 22;
+        const int y0 = f->body_y;
+        (void)nui_span(f, y0, y0 + 3 * rh, &x0, &x1);
+        x0 += 24;
+        x1 -= 24;
+        const int cw = (x1 - x0) / 2;
+        for (unsigned i = 0u; i < NAF_CAL_STEPS; ++i) {
+            char v[16];
+            snprintf(v, sizeof v, "%u.%03ug", (unsigned)(c->g_mg[i] / 1000u),
+                     (unsigned)(c->g_mg[i] % 1000u));
+            nui_item_t *it = nui_add(p, NUI_K_TEXT,
+                                     gfx_rect_make(x0 + (int)(i % 2u) * cw,
+                                                   y0 + (int)(i / 2u) * rh,
+                                                   cw, rh - 4), 0u);
+            snprintf(it->text, sizeof it->text, "%u  %s", i + 1u, v);
+            it->font = NUI_FONT_10;
+            it->ink = c->g_mg[i] != 0u ? UI_C_TEXT : UI_C_TEXT_FAINT;
+        }
+        const int y = y0 + 3 * rh + 6;
+        nui_line(p, y, 28,
+                 nb_tx(lang, c->ok ? DIAL_N_ACCEPTED : DIAL_N_REFUSED),
+                 NUI_FONT_16, c->ok ? UI_C_OK : UI_C_DANGER);
+        nui_line(p, y + 32, LINE_H,
+                 c->ok ? (c->saved ? nb_tx(lang, DIAL_N_SAVED)
+                                   : nb_tx(lang, DIAL_N_NOT_SAVED))
+                       : nb_tx(lang, DIAL_N_CAL_AGAIN),
+                 NUI_FONT_8, c->ok && c->saved ? UI_C_TEXT_DIM : UI_C_WARN);
     }
-    const int y = y0 + 3 * rh + 6;
-    nui_line(p, y, 28, nb_tx(lang, c->ok ? DIAL_N_ACCEPTED : DIAL_N_REFUSED),
-             NUI_FONT_16, c->ok ? UI_C_OK : UI_C_DANGER);
-    nui_line(p, y + 32, LINE_H,
-             c->ok ? (c->saved ? nb_tx(lang, DIAL_N_SAVED)
-                               : nb_tx(lang, DIAL_N_NOT_SAVED))
-                   : nb_tx(lang, DIAL_N_CAL_AGAIN),
-             NUI_FONT_8, c->ok && c->saved ? UI_C_TEXT_DIM : UI_C_WARN);
     p->back = 0u;   /* DONE leaves: no BACK beside it on the strip */
     if (c->ok) {
         const nui_btn_t b = { nb_tx(lang, DIAL_N_DONE), NB_A_DONE, UI_C_OK,
@@ -375,73 +429,151 @@ static void cal_result(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     nui_strip(p, b, 2u);
 }
 
+/** @brief A CALIBRATE step's texts, the same in every frame. */
+typedef struct {
+    char    step[NUI_TXT]; /**< STEP 3 / 6 */
+    char    hold[NUI_TXT]; /**< HOLD STILL 2s, or TAKEN and the |g| */
+    char    why[NUI_TXT];  /**< the next face, or why it began again */
+    uint8_t why_ink;       /**< ui_color_id_t of why */
+    int16_t bar;           /**< the stillness held so far, permille */
+} cal_texts_t;
+
+/** @brief A step's texts.  @param c the run @param a the readings
+ *  @param lang RCNODE_LANG_* @param t receives them */
+static void cal_texts(const naf_cal_t *c, const naf_live_t *a, uint8_t lang,
+                      cal_texts_t *t)
+{
+    snprintf(t->step, sizeof t->step, nb_tx(lang, DIAL_N_STEP),
+             (unsigned)c->step + 1u, (unsigned)NAF_CAL_STEPS);
+    if (c->taken) {
+        snprintf(t->hold, sizeof t->hold, nb_tx(lang, DIAL_N_TAKEN),
+                 (unsigned)(a->cal_mg / 1000u), (unsigned)(a->cal_mg % 1000u));
+    } else {
+        nui_copy(t->hold, sizeof t->hold, nb_tx(lang, DIAL_N_HOLD_STILL));
+    }
+    const uint32_t ms = c->taken ? NAF_CAL_MS : a->cal_ms;
+    t->bar = (int16_t)(ms >= NAF_CAL_MS ? 1000u : ms * 1000u / NAF_CAL_MS);
+    if (c->taken) {
+        snprintf(t->why, sizeof t->why, nb_tx(lang, DIAL_N_NEXT_FACE),
+                 c->step + 1u < NAF_CAL_STEPS
+                     ? nb_tx(lang, naf_cal_name(c->step + 1u, c->turn))
+                     : nb_tx(lang, DIAL_N_RESULT));
+    } else if (a->cal_why == NAF_WHY_MOVED) {
+        snprintf(t->why, sizeof t->why, nb_tx(lang, DIAL_N_MOVED),
+                 (unsigned)a->cal_why_mg);
+    } else if (a->cal_why == NAF_WHY_GAP) {
+        snprintf(t->why, sizeof t->why, "%s", nb_tx(lang, DIAL_N_NO_SAMPLES));
+    } else if (a->cal_why == NAF_WHY_WARMING) {
+        warm_line(lang, a, t->why, sizeof t->why);
+    } else {
+        snprintf(t->why, sizeof t->why, nb_tx(lang, DIAL_N_SPREAD),
+                 (unsigned)a->cal_spread_mg);
+    }
+    t->why_ink = !c->taken && a->cal_why != NAF_WHY_NONE ? UI_C_WARN
+                                                         : UI_C_TEXT_DIM;
+}
+
+/** @brief The step dots.  @param p the page @param c the run @param x the
+ *  left @param y the top */
+static void cal_dots(nui_page_t *p, const naf_cal_t *c, int x, int y)
+{
+    nui_item_t *it = nui_add(p, NUI_K_STEPS,
+                             gfx_rect_make(x, y, 6 * 24, 14), 0u);
+    it->v = (int16_t)c->step;
+    it->v2 = (int16_t)NAF_CAL_STEPS;
+}
+
+/** @brief The stillness bar.  @param p the page @param t the texts
+ *  @param c the run @param r where */
+static void cal_bar(nui_page_t *p, const cal_texts_t *t, const naf_cal_t *c,
+                    gfx_rect_t r)
+{
+    nui_item_t *it = nui_add(p, NUI_K_BAR, r, 0u);
+    it->v = t->bar;
+    it->ink = c->taken ? UI_C_OK : UI_C_ACCENT;
+}
+
+/**
+ * @brief A step in landscape, rows 26 to 94 between the band and the
+ *        strip: STEP n / 6 left of the dots, the face's name, the hold's
+ *        line left of its bar, the next face or why it began again.
+ * @param p    the page
+ * @param c    the run
+ * @param t    the texts
+ * @param lang RCNODE_LANG_*
+ */
+static void cal_step_land(nui_page_t *p, const naf_cal_t *c,
+                          const cal_texts_t *t, uint8_t lang)
+{
+    const nui_frame_t *f = nui_frame(p->geo);
+    int x0 = 0;
+    int x1 = 0;
+    int y = f->body_y;
+    (void)nui_span(f, y, y + 14, &x0, &x1);
+    const int dx = x1 - 8 - 6 * 24;
+    nui_item_t *it = nui_add(p, NUI_K_TEXT,
+                             gfx_rect_make(x0 + 8, y + 1, dx - x0 - 16, 12),
+                             0u);
+    nui_copy(it->text, sizeof it->text, t->step);
+    it->font = NUI_FONT_6;
+    it->ink = UI_C_TEXT_DIM;
+    it->flags = NUI_F_LEFT;
+    cal_dots(p, c, dx, y);
+    y += 15;
+    const char *name = nb_tx(lang, naf_cal_name(c->step, c->turn));
+    (void)nui_span(f, y, y + 28, &x0, &x1);
+    nui_line(p, y, 28, name, nui_fit(name, x1 - x0 - 8, 28, NUI_FONT_16),
+             UI_C_ACCENT);
+    y += 29;
+    (void)nui_span(f, y, y + 12, &x0, &x1);
+    const int mid = (x0 + x1) / 2;
+    it = nui_add(p, NUI_K_TEXT, gfx_rect_make(x0 + 8, y, mid - x0 - 12, 12),
+                 0u);
+    nui_copy(it->text, sizeof it->text, t->hold);
+    it->font = NUI_FONT_6;
+    it->ink = c->taken ? UI_C_OK : UI_C_TEXT;
+    it->flags = NUI_F_LEFT;
+    cal_bar(p, t, c, gfx_rect_make(mid + 4, y + 2, x1 - 8 - mid - 4, 8));
+    y += 13;
+    nui_line(p, y, 12, t->why, NUI_FONT_6, t->why_ink);
+}
+
 void nb_page_cal(const nb_t *s, const nb_live_t *l, nui_page_t *p)
 {
     const nui_frame_t *f = nui_frame(p->geo);
     const uint8_t lang = l->lang;
     const naf_cal_t *c = &s->cal;
-    const naf_live_t *a = &l->ang;
     nui_band(p, nb_tx(lang, DIAL_N_CALIBRATE), nb_tx(lang, DIAL_N_BACK),
              NB_A_BACK, NULL);
     if (c->done) {
         cal_result(s, l, p);
         return;
     }
-    char b[NUI_TXT * 2];
-    snprintf(b, sizeof b, nb_tx(lang, DIAL_N_STEP), (unsigned)c->step + 1u,
-             (unsigned)NAF_CAL_STEPS);
-    nui_line(p, f->state_y, LINE_H, b, NUI_FONT_8, UI_C_TEXT_DIM);
-    int x0 = 0;
-    int x1 = 0;
-    int y = f->body_y;
-    if (nui_span(f, y, y + 14, &x0, &x1)) {
-        const int w = 6 * 24;
-        nui_item_t *it = nui_add(p, NUI_K_STEPS,
-                                 gfx_rect_make((f->w - w) / 2, y, w, 14), 0u);
-        it->v = (int16_t)c->step;
-        it->v2 = (int16_t)NAF_CAL_STEPS;
-    }
-    y += 20;
-    nui_line(p, y, 28, nb_tx(lang, naf_cal_name(c->step)), NUI_FONT_16,
-             UI_C_ACCENT);
-    y += 34;
-    if (c->taken) {
-        snprintf(b, sizeof b, nb_tx(lang, DIAL_N_TAKEN),
-                 (unsigned)(a->cal_mg / 1000u), (unsigned)(a->cal_mg % 1000u));
-        nui_line(p, y, LINE_H, b, NUI_FONT_10, UI_C_OK);
+    cal_texts_t t;
+    cal_texts(c, &l->ang, lang, &t);
+    if (p->geo == NUI_GEO_LAND) {
+        cal_step_land(p, c, &t, lang);
     } else {
-        nui_line(p, y, LINE_H, nb_tx(lang, DIAL_N_HOLD_STILL), NUI_FONT_8,
-                 UI_C_TEXT);
+        nui_line(p, f->state_y, LINE_H, t.step, NUI_FONT_8, UI_C_TEXT_DIM);
+        int x0 = 0;
+        int x1 = 0;
+        int y = f->body_y;
+        if (nui_span(f, y, y + 14, &x0, &x1)) {
+            cal_dots(p, c, (f->w - 6 * 24) / 2, y);
+        }
+        y += 20;
+        nui_line(p, y, 28, nb_tx(lang, naf_cal_name(c->step, c->turn)),
+                 NUI_FONT_16, UI_C_ACCENT);
+        y += 34;
+        nui_line(p, y, LINE_H, t.hold, c->taken ? NUI_FONT_10 : NUI_FONT_8,
+                 c->taken ? UI_C_OK : UI_C_TEXT);
+        y += LINE_P + 4;
+        if (nui_span(f, y, y + 8, &x0, &x1)) {
+            cal_bar(p, &t, c, gfx_rect_make(x0 + 40, y, x1 - x0 - 80, 8));
+        }
+        y += 14;
+        nui_line(p, y, LINE_H, t.why, NUI_FONT_8, t.why_ink);
     }
-    y += LINE_P + 4;
-    if (nui_span(f, y, y + 8, &x0, &x1)) {
-        nui_item_t *it = nui_add(p, NUI_K_BAR,
-                                 gfx_rect_make(x0 + 40, y, x1 - x0 - 80, 8),
-                                 0u);
-        const uint32_t ms = c->taken ? NAF_CAL_MS : a->cal_ms;
-        it->v = (int16_t)(ms >= NAF_CAL_MS ? 1000u : ms * 1000u / NAF_CAL_MS);
-        it->ink = c->taken ? UI_C_OK : UI_C_ACCENT;
-    }
-    y += 14;
-    if (c->taken) {
-        snprintf(b, sizeof b, nb_tx(lang, DIAL_N_NEXT_FACE),
-                 c->step + 1u < NAF_CAL_STEPS
-                     ? nb_tx(lang, naf_cal_name(c->step + 1u))
-                     : nb_tx(lang, DIAL_N_RESULT));
-    } else if (a->cal_why == NAF_WHY_MOVED) {
-        snprintf(b, sizeof b, nb_tx(lang, DIAL_N_MOVED),
-                 (unsigned)a->cal_why_mg);
-    } else if (a->cal_why == NAF_WHY_GAP) {
-        snprintf(b, sizeof b, "%s", nb_tx(lang, DIAL_N_NO_SAMPLES));
-    } else if (a->cal_why == NAF_WHY_WARMING) {
-        warm_line(lang, a, b, sizeof b);
-    } else {
-        snprintf(b, sizeof b, nb_tx(lang, DIAL_N_SPREAD),
-                 (unsigned)a->cal_spread_mg);
-    }
-    nui_line(p, y, LINE_H, b, NUI_FONT_8,
-             !c->taken && a->cal_why != NAF_WHY_NONE ? UI_C_WARN
-                                                     : UI_C_TEXT_DIM);
     const nui_btn_t bt[2] = {
         { nb_tx(lang, DIAL_N_BACK), NB_A_PREV, 0u,
           c->step == 0u ? NUI_F_OFF : 0u },

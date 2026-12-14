@@ -56,6 +56,8 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
     memset(b, 0, sizeof *b);
     memset(&v, 0, sizeof v);
     v.shunt = 125u;
+    /* Landscape: ORIENTATION USB-C LEFT, which CALIBRATE's names follow. */
+    v.turn = g_bs_geo == NUI_GEO_LAND ? NST_TURN_LEFT : NST_TURN_NONE;
     nb_init(&b->s, &v, role,
             (uint8_t)(NCORE_ROLE_BIT(RCNODE_ROLE_POWER)
                       | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)),
@@ -230,7 +232,7 @@ static const char *const k_bs_names[] = {
     "setup-dim", "setup-shunt", "setup-shunt-refused", "setup-length",
     "setup-name", "setup-name-digits", "setup-scan", "setup-leave",
     "setup-panel", "cal-step", "cal-moved", "cal-warming", "cal-taken",
-    "cal-result",
+    "cal-edge", "cal-result",
     "cal-refused",
     "off-warn", "off-ask", "battery-empty", "on-usb", "switching-off",
     "update-ask", "update-send",
@@ -244,8 +246,8 @@ static const char *const k_bs_names[] = {
  *        C6-1.47 upright draw every scene but the keyboard's pages and a
  *        typed value out of range (the C6-1.47 steps, it does not type),
  *        and ON USB and SWITCHING OFF, which the C6-1.47 sleeps through;
- *        the C6-1.47 turned draws the ANGLE home, the boot screen and the
- *        popups only.
+ *        the C6-1.47 turned draws the ANGLE home, the boot screen, the
+ *        popups and CALIBRATE only.
  * @param name the scene
  * @param geo  nui_geo_t
  * @return true when it is drawn
@@ -253,7 +255,7 @@ static const char *const k_bs_names[] = {
 static inline bool bs_on_frame(const char *name, uint8_t geo)
 {
     static const char *const k_land[] = {
-        "boot", "angle", "zero-", "battery-", "off-", "update-",
+        "boot", "angle", "zero-", "battery-", "off-", "update-", "cal-",
     };
     if (geo == NUI_GEO_ROUND) {
         return strcmp(name, "angle-hold") != 0;   /* a tap shows them */
@@ -443,6 +445,10 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         } else if (strcmp(name, "cal-taken") == 0) {
             nb_cal_taken(&b->s, true);
             b->l.ang.cal_mg = 1002u;
+        } else if (strcmp(name, "cal-edge") == 0) {
+            b->s.cal.step = 4u;   /* step 5: the first edge */
+            nb_cal_taken(&b->s, true);
+            b->l.ang.cal_mg = 998u;
         } else if (strcmp(name, "cal-result") == 0
                    || strcmp(name, "cal-refused") == 0) {
             static const uint16_t g[NAF_CAL_STEPS] = { 1001u, 999u, 1000u,

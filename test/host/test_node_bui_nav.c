@@ -626,24 +626,69 @@ TEST_CASE(c6_name_takes_cursor_and_characters)
     g_bs_geo = NUI_GEO_ROUND;
 }
 
-/** @brief ORIENTATION turns the boot screen and the home only: SETUP and
- *  CALIBRATE draw upright. */
-TEST_CASE(only_boot_and_home_turn)
+/** @brief ORIENTATION turns the boot screen, the home and CALIBRATE;
+ *  SETUP's hub draws upright.  CALIBRATE holds the turn it started in for
+ *  the whole run, AGAIN included; it ends with its run.  A turn out of
+ *  range and a screen that does not turn read upright. */
+TEST_CASE(boot_home_and_calibrate_turn)
 {
     static bs_t b;
+    static const uint8_t k_turns[] = { NST_TURN_NONE, NST_TURN_LEFT,
+                                       NST_TURN_RIGHT };
     g_bs_geo = NUI_GEO_PORT;
+    for (size_t i = 0u; i < sizeof k_turns; ++i) {
+        const uint8_t t = k_turns[i];
+        bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+        b.s.vals.turn = t;
+        CHECK(nb_turnable(&b.s));
+        CHECK_EQ(nb_turn(&b.s), t);
+        bs_home(&b);
+        CHECK(nb_turnable(&b.s));
+        CHECK_EQ(nb_turn(&b.s), t);
+        bs_setup(&b);
+        CHECK(!nb_turnable(&b.s));
+        CHECK_EQ(nb_turn(&b.s), NST_TURN_NONE);
+        CHECK_EQ(tap_on(&b, NB_A_TILE + NB_T_CAL), NRF_ACT_CAL);
+        CHECK_EQ(b.s.scr, NB_CAL);
+        CHECK(nb_turnable(&b.s));
+        CHECK_EQ(nb_turn(&b.s), t);
+        /* ORIENTATION changed under the run: the run keeps its turn. */
+        b.s.vals.turn = (uint8_t)((t + 1u) % NST_TURN_N);
+        nb_cal_taken(&b.s, true);
+        CHECK_EQ(tap_on(&b, NB_A_NEXT), NRF_ACT_CAL);
+        CHECK_EQ(nb_turn(&b.s), t);
+        static const uint16_t g[NAF_CAL_STEPS] = { 1000u, 1000u, 1000u,
+                                                   1000u, 1000u, 1000u };
+        nb_cal_done(&b.s, false, g, false);
+        CHECK_EQ(nb_turn(&b.s), t);   /* the result as the steps */
+        /* AGAIN begins a run: it takes the turn in force. */
+        CHECK_EQ(tap_on(&b, NB_A_AGAIN), NRF_ACT_CAL);
+        CHECK_EQ(nb_turn(&b.s), (t + 1u) % NST_TURN_N);
+        b.s.vals.turn = t;
+        CHECK_EQ(tap_on(&b, NB_A_BACK), NRF_ACT_CAL_END);
+        CHECK_EQ(b.s.scr, NB_HUB);
+        CHECK_EQ(nb_turn(&b.s), NST_TURN_NONE);
+    }
+    /* Out of range: upright, on the home and in CALIBRATE. */
     bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
-    CHECK(nb_turnable(&b.s));
-    bs_home(&b);
-    CHECK(nb_turnable(&b.s));
+    b.s.vals.turn = NST_TURN_N;
+    CHECK_EQ(nb_turn(&b.s), NST_TURN_NONE);
     bs_setup(&b);
-    CHECK(!nb_turnable(&b.s));
-    (void)bs_tap(&b, NB_A_TILE + NB_T_CAL);
-    CHECK(!nb_turnable(&b.s));
-    nb_turns(&b.s, false);
+    (void)tap_on(&b, NB_A_TILE + NB_T_CAL);
+    CHECK_EQ(b.s.cal.turn, NST_TURN_NONE);
+    CHECK_EQ(nb_turn(&b.s), NST_TURN_NONE);
+    /* A screen that does not turn: the 1.85, the POWER role. */
     bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
     nb_turns(&b.s, false);
+    b.s.vals.turn = NST_TURN_RIGHT;
     CHECK(!nb_turnable(&b.s));
+    CHECK_EQ(nb_turn(&b.s), NST_TURN_NONE);
+    bs_setup(&b);
+    (void)tap_on(&b, NB_A_TILE + NB_T_CAL);
+    CHECK_EQ(b.s.cal.turn, NST_TURN_NONE);
+    CHECK_EQ(nb_turn(&b.s), NST_TURN_NONE);
+    CHECK_EQ(nb_turn(NULL), NST_TURN_NONE);
+    CHECK(!nb_turnable(NULL));
     g_bs_geo = NUI_GEO_ROUND;
 }
 
@@ -866,7 +911,7 @@ int main(void)
     RUN(c6_back_is_the_strips_first_button);
     RUN(c6_steppers_step_inside_the_range);
     RUN(c6_name_takes_cursor_and_characters);
-    RUN(only_boot_and_home_turn);
+    RUN(boot_home_and_calibrate_turn);
     RUN(c6_name_shows_every_length_and_cursor);
     RUN(c6_shunt_stays_in_its_range_at_both_ends);
     return test_summary("node_bui_nav");

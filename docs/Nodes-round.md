@@ -310,6 +310,7 @@ whole samples). `ang raw` prints the next 20 batches as read
 | ![A step begun again](img/rnode-cal-moved.png) | step 3 begun again 0.3s ago: `MOVED 11mg` in amber |
 | ![A step while warming up](img/rnode-cal-warming.png) | step 3 while the node warms up: no face is taken |
 | ![A step taken](img/rnode-cal-taken.png) | the face taken: its \|g\|, the next face, NEXT |
+| ![An edge step](img/rnode-cal-edge.png) | step 5 taken: LEFT EDGE UP, next RIGHT EDGE UP |
 | ![The result](img/rnode-cal-result.png) | \|g\| of each face calibrated, ACCEPTED, SAVED |
 | ![Refused](img/rnode-cal-refused.png) | REFUSED: AGAIN or DONE |
 

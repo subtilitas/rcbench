@@ -37,9 +37,6 @@ static const dial_text_id_t k_cal_name[NAF_CAL_STEPS] = {
     DIAL_N_FACE_USB_DOWN, DIAL_N_FACE_LEFT_UP, DIAL_N_FACE_RIGHT_UP,
 };
 
-/** @brief The screen's turn, NST_TURN_* (naf_cal_turn()). */
-static uint8_t s_turn;
-
 /** @brief The language as the dial texts take it.  @param lang
  *  RCNODE_LANG_* @return DK_LANG_* */
 static uint8_t dk(uint8_t lang)
@@ -133,12 +130,7 @@ int naf_cal_face(unsigned step)
     return step < NAF_CAL_STEPS ? k_cal_face[step] : -1;
 }
 
-void naf_cal_turn(uint8_t turn)
-{
-    s_turn = turn < NST_TURN_N ? turn : NST_TURN_NONE;
-}
-
-dial_text_id_t naf_cal_name(unsigned step)
+dial_text_id_t naf_cal_name(unsigned step, uint8_t turn)
 {
     if (step >= NAF_CAL_STEPS) {
         return DIAL_N_RESULT;
@@ -146,12 +138,12 @@ dial_text_id_t naf_cal_name(unsigned step)
     const dial_text_id_t t = k_cal_name[step];
     /* Turned with USB-C at the left, the edge named left with USB-C at
      * the bottom is the top one; with USB-C at the right, the bottom one. */
-    if (s_turn == NST_TURN_NONE
+    if ((turn != NST_TURN_LEFT && turn != NST_TURN_RIGHT)
         || (t != DIAL_N_FACE_LEFT_UP && t != DIAL_N_FACE_RIGHT_UP)) {
         return t;
     }
     const bool left = t == DIAL_N_FACE_LEFT_UP;
-    return left == (s_turn == NST_TURN_LEFT) ? DIAL_N_FACE_TOP_UP
+    return left == (turn == NST_TURN_LEFT) ? DIAL_N_FACE_TOP_UP
                                              : DIAL_N_FACE_BOTTOM_UP;
 }
 
