@@ -390,6 +390,42 @@ For the first load, use the install UF2 (USB Flashing Format) over USB,
 as described in [First run](FirstRun.md#from-the-release-assets). The
 panel subsequently offers each IOmcu the image for its reported board.
 
+## The generic image on the carrier
+
+The generic image, `rcbench-iomcu`, reports board 1 (the module wired by
+hand) on the carrier too. The panel then offers the carrier's image,
+`rcbench-iomcu-rbmod`, when two of the carrier's fixed parts answer the
+generic image:
+
+| Signal | What the panel reads over the link |
+| --- | --- |
+| The current monitor | SENSE holds SDA GPIO 16 and SCL GPIO 17 and the INA3221 at 0x40; FLAGS has ONLINE and ID_OK and not ID_WRONG; the die ID is 0x3220 |
+| The PD mini | SUPPLY holds TX GPIO 7 and RX GPIO 6, and the module answers (FLAGS bit 0) |
+
+- Both signals are required. One alone gives no warning and no offer: an
+  INA3221 module at 0x40 on GPIO 16/17 is the default wiring of a bench
+  built by hand, and a PD mini on GPIO 7/6 is a pin choice open to any
+  bench.
+- Each signal needs the panel's settings to name the part: on SENSORS
+  the sensor bus on GPIO 16 / 17 (the default) and 0x40 fitted, on
+  SUPPLY's PD mini settings the PD mini enabled on TX GPIO 7 and RX GPIO 6.
+  With either unset there is no warning. The panel does not probe the
+  pins on its own.
+- The rails are no signal: with the PD mini's output off and GPIO 21 not
+  driven, CH1 to CH3 read near 0V on any board.
+- No offer while the IOmcu runs the logic analyser image, nor to any board
+  other than 1.
+- The panel looks after each link-up's build check, whatever that check
+  found. The offer is the normal IOmcu offer with the carrier's image: the
+  band names the image, UPDATES' IOMCU step gives the reason, and the 2s
+  hold installs it with the same gates (SAFE, supply output off, Wi-Fi
+  off, no panel install)
+  ([Screens: IOmcu update](Screens.md#iomcu-update)). The panel build
+  carries the image only when it embeds `rcbench-iomcu-rbmod`
+  (RCBENCH_IOMCU_RBMOD_BIN); every release panel build does.
+- After the install the IOmcu reports board 2 and takes the normal path:
+  its build is checked against `rcbench-iomcu-rbmod`.
+
 ## On the panel
 
 The panel reads board 2 from the IOmcu and shows the carrier's pins as

@@ -198,6 +198,13 @@ typedef struct {
     bool         have_image; /**< carried is an image this panel holds     */
     cu_version_t running;  /**< the version the IOmcu runs */
     cu_version_t carried;  /**< the version this panel carries */
+    bool         rbmod;    /**< the offer is the rbmod image for the
+                                generic image on the carrier
+                                (CU_CHECK_RBMOD)                          */
+    /** @brief The offer the section shows (cu_feed_t.offer_gen).  A press
+     *         on an IOmcu hold keeps the one it began on; another one
+     *         handed in ends every IOmcu hold under way unfired. */
+    uint32_t     offer_gen;
 } upd_cu_view_t;
 
 /**
@@ -220,6 +227,13 @@ const upd_cu_view_t *upd_screen_coproc(void);
  * @return true once after the hold completed; false until the next one
  */
 bool upd_screen_take_coproc(void);
+
+/**
+ * @brief The offer the hold upd_screen_take_coproc() hands over was pressed
+ *        on: upd_cu_view_t.offer_gen when its press began.
+ * @return The offer_gen; 0 before any hold completed.
+ */
+uint32_t upd_screen_coproc_gen(void);
 
 /**
  * @brief The section's state line for @p v, and its colour; defined

@@ -7844,6 +7844,12 @@ UI_TEXT(ALERT_CU_OFFER_WIFI, 94,
 UI_TEXT(ALERT_CU_OFFER_INSTALL, 94,
     "IOmcu runs a different build. UPDATES opens after the panel firmware install.",
     "IOmcu nutzt einen anderen Build. UPDATES öffnet nach der Panel-Installation.")
+/* The generic IOmcu image on the rbmod carrier (fw_carrier.h): the offer
+ * of the carrier's image names it, whatever the opening of UPDATES waits
+ * for. */
+UI_TEXT(ALERT_CU_RBMOD, 94,
+    "IOmcu has the generic image on the rbmod carrier. Install rcbench-iomcu-rbmod on UPDATES.",
+    "Generisches IOmcu-Image auf dem rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES.")
 UI_TEXT(ALERT_RUN_WAIT_SAFE, 94,
     "Update run: UPDATES opens once SAFE with the supply off.",
     "Update-Lauf: UPDATES öffnet bei SAFE und Netzteilausgang aus.")
@@ -10565,6 +10571,11 @@ UI_TEXT(UPD_CU_USB, 0,
     "Kein Update über CAN. Installiere Firmware einmal über USB.")
 /* UPDATES' IOmcu section: the IOmcu reports a board (LINK_ID_HARDWARE)
  * this panel build carries no IOmcu image for. */
+/* UPDATES' IOmcu step and SINGLE UPDATES' IOmcu section: the generic image
+ * runs on the rbmod carrier, and the hold installs the carrier's image. */
+UI_TEXT(UPD_CU_RBMOD, 0,
+    "Generic image on the rbmod carrier. The 2s hold installs rcbench-iomcu-rbmod.",
+    "Generisches Image auf dem rbmod-Carrier. 2s Halten installiert rcbench-iomcu-rbmod.")
 UI_TEXT(UPD_CU_NO_BOARD, 0,
     "No IOmcu image for this board in this panel build.",
     "Dieser Panel-Build enthält keine IOmcu-Firmware für diese Platine.")

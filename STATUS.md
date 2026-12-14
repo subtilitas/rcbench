@@ -945,6 +945,16 @@ ROM's calls in `firmware/iomcu/src/update_hw.c` are not host-tested.
 UPDATES declining nothing; `test_upd_coproc` the offer that opens UPDATES at step 2 once per
 offer, SKIP THIS STEP and the home tag as the only declines, and SINGLE UPDATES' IOmcu section,
 whose 2s hold starts the same update, also after a declined offer.
+`test_cu_carrier` runs the rule for the generic image on the rbmod carrier (`fw_carrier.h`) at each
+boundary (no signal, the INA3221 alone, the PD mini alone, both; each fact one step off; the logic
+analyser image; board 2 after the switch) and the rbmod offer on UPDATES: READY on the carried
+build, held by ARMED, the radio and an install, its band line and card reason, the 2s hold's START,
+and a START held for the generic offer spent unused once the rbmod offer replaced it
+(`coproc_update_start_fits()`); every IOmcu hold bound to the offer its press began on
+(`upd_cu_view_t.offer_gen`, `upd_screen_coproc_gen()`): a hold under way when the offer changes ends
+unfired and a completed one not yet taken is dropped, on UPDATES and on SINGLE UPDATES.
+`panel_cu_rbmod_offer()` in `firmware/panel/main/panel_cu_images.c`, which gathers the facts from
+the SENSE and SUPPLY pages, is not in the host suite.
 
 The transfer time is not measured; the bus time for the 0.18 image is 7.1 to 8.6s. An IOmcu
 loaded before the table takes one USB load of `rcbench-iomcu-install.uf2`.
@@ -2485,7 +2495,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 905 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 906 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2547,7 +2557,7 @@ The host suite is 905 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_prog_choice`, `test_layout_screen`, `test_outputs_layout`, `test_outputs_view`,
 `test_picker_screen`, `test_picker_screen_hold`, `test_picker_screen_table`,
 `test_picker_tags`, `test_pin_take`, `test_pin_take_grid`, `test_picker_layout`, `test_picker_cat`, `test_board_drawing`, `test_busfault_screen`, `test_busfault_reconnect`,
-`test_coproc_update_screen`, `test_upd_coproc`, `test_upd_layout`, `test_text`, `test_text_formats`,
+`test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_upd_layout`, `test_text`, `test_text_formats`,
 `test_openyge_frame`, `test_openyge_status`, `test_openyge_params`, `test_openyge_map`,
 `test_openyge_guard`, `test_openyge_session`, `test_openyge_session_write`, `test_openyge_file`, `test_esc_profiles`, `test_esc_profile_family`,
 `test_esc_det`, `test_esc_stick_rules`, `test_esc_stick`, `test_esc_stick_hand`,
@@ -3184,7 +3194,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1600 committed screenshots to the current render, 800 in English and the same 800 in German, and `render_ui.py --fit` fails on a string that
+1602 committed screenshots to the current render, 801 in English and the same 801 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -3418,10 +3428,10 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/wifi_kept.c` | 31 | 31 | 100.0% |
 | `shared/ui/wifi_view.c` | 15 | 15 | 100.0% |
 | `shared/ui/update_screen.c` | 180 | 179 | 99.4% |
-| `shared/ui/coproc_update_screen.c` | 212 | 212 | 100.0% |
+| `shared/ui/coproc_update_screen.c` | 248 | 248 | 100.0% |
 | `shared/ui/upd_screen.c` | 362 | 343 | 94.8% |
 | `shared/ui/upd_remind.c` | 163 | 153 | 93.9% |
-| `shared/ui/upd_single.c` | 166 | 164 | 98.8% |
+| `shared/ui/upd_single.c` | 183 | 181 | 98.9% |
 | `shared/ui/upd_settings.c` | 57 | 53 | 93.0% |
 | `shared/ui/upd_c6.c` | 152 | 149 | 98.0% |
 | `shared/ui/upd_dev.c` | 334 | 327 | 97.9% |
@@ -3429,8 +3439,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/upd_fetch.c` | 105 | 105 | 100.0% |
 | `shared/ui/upd_wizard.c` | 303 | 303 | 100.0% |
 | `shared/ui/upd_run.c` | 44 | 44 | 100.0% |
-| `shared/ui/upd_wiz_view.c` | 324 | 312 | 96.3% |
-| `shared/ui/upd_wiz_card.c` | 214 | 213 | 99.5% |
+| `shared/ui/upd_wiz_view.c` | 325 | 313 | 96.3% |
+| `shared/ui/upd_wiz_card.c` | 217 | 216 | 99.5% |
 | `shared/ui/imu_ctl.c` | 108 | 108 | 100.0% |
 | `shared/ui/imu_ble.c` | 150 | 149 | 99.3% |
 | `shared/ui/imu_sensor.c` | 234 | 234 | 100.0% |
@@ -3841,6 +3851,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/fwupdate/fw_upload.c` | 74 | 74 | 100.0% |
 | `shared/fwupdate/fw_release.c` | 439 | 439 | 100.0% |
 | `shared/fwupdate/fw_install.c` | 76 | 76 | 100.0% |
+| `shared/fwupdate/fw_carrier.c` | 22 | 22 | 100.0% |
 | `shared/fwupdate/fw_boot.c` | 53 | 53 | 100.0% |
 | `shared/fwupdate/fw_run.c` | 85 | 85 | 100.0% |
 | `shared/fwupdate/fw_trial.c` | 29 | 29 | 100.0% |
@@ -3874,7 +3885,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **144047** | **140502** | **97.5%** |
+| **total** | **144126** | **140581** | **97.5%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->
