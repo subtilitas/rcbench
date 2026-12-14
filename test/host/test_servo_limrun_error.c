@@ -193,7 +193,13 @@ TEST_CASE(which_reasons_are_errors)
             || why == SERVO_TEST_AB_ENC_SILENT || why == SERVO_TEST_AB_ENC_GAPS
             || why == SERVO_TEST_AB_IMU_SILENT || why == SERVO_TEST_AB_IMU_GAPS
             || why == SERVO_TEST_AB_NODE_SILENT
-            || why == SERVO_TEST_AB_NODE_GAPS;
+            || why == SERVO_TEST_AB_NODE_GAPS
+            || why == SERVO_TEST_AB_SNODE_LOST
+            || why == SERVO_TEST_AB_SNODE_LATE
+            || why == SERVO_TEST_AB_SNODE_LEFT
+            || why == SERVO_TEST_AB_SNODE_STALL
+            || why == SERVO_TEST_AB_SNODE_SESSION
+            || why == SERVO_TEST_AB_SNODE_RANGE;
         CHECK_EQ(servo_test_abort_error(why), error);
     }
 }

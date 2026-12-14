@@ -186,6 +186,13 @@ bool mwb_set_node(uint16_t mask, uint8_t target);
  * @return LIVE or PROGRAM
  */
 ui_wb_task_t mwb_task(void);
+
+/**
+ * @brief The strip's task @p task picked, as a tap on its tab.
+ * @param task The task.
+ * @return true when the strip shows it now.
+ */
+bool mwb_select(ui_wb_task_t task);
 /**
  * @brief A touch event.  @p strip: whether the strip takes presses (no keypad
  * over it); @p locked: whether the TARGET row does.
@@ -284,6 +291,13 @@ bool mpp_back(void);
  * @return true when it was the list's
  */
 bool mpp_event(const touch_event_t *evt);
+
+/**
+ * @brief PROGRAM's session of page set @p ps opens, as a tap on its row.
+ * @param ps The page set.
+ * @return false for a row that is not live or not PROGRAM's.
+ */
+bool mpp_open(const prog_page_set_t *ps);
 /**
  * @brief Whether a press on the list is under way; drop it.
  *

@@ -33,6 +33,7 @@
 #include "panel_devupd.h"
 #include "panel_node_motor.h"
 #include "panel_pair.h"
+#include "panel_rio_prog.h"
 #include "panel_pnode.h"
 #include "prog_link.h"
 #include "sense_link.h"
@@ -60,6 +61,17 @@ static uint16_t pct_to_span(float pct)
         return (uint16_t)OUT_SPAN;
     }
     return (uint16_t)((pct * (float)OUT_SPAN / 100.0f) + 0.5f);
+}
+
+/**
+ * @brief Whether a servo programmer holds a port: a local one
+ *        (s_prog_taken), or a session on a servo node port
+ *        (panel_rio_prog.h).  Programming and an armed bench are exclusive.
+ * @return true then
+ */
+static bool prog_or_node(void)
+{
+    return s_prog_taken || panel_rio_prog_held();
 }
 
 /**
@@ -389,7 +401,7 @@ void service_arming(bool link_up)
          * the bank stay here.
          */
         arming_hs_facts_t facts = { .link_up    = link_up,
-                                    .port_taken = s_prog_taken };
+                                    .port_taken = prog_or_node() };
         if (arming_handshake_step(&s_arm, ARMING_HS_HANDED, &facts, now_ms())
             == ARMING_HS_PROG) {
             control_alert(esc_taken() || yge_taken() ? TR(ALERT_ARM_ESC)
@@ -851,7 +863,7 @@ void drain_commands(bool link_up, bench_state_t *bench)
             arming_refuse_ask(&s_arm, ask);
             continue;
         }
-        if (arms && s_prog_taken) {
+        if (arms && prog_or_node()) {
             /* Programming a servo and an armed bench are exclusive,
              * whichever screen asks. */
             control_alert(esc_taken() || yge_taken() ? TR(ALERT_ARM_ESC)

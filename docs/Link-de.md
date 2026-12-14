@@ -152,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.46. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.47. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -305,6 +305,13 @@ und löschen; das Servomodul nutzt sie bei einem IOmcu ab 4.45
 ([Die Page POWER](#die-page-power)). Ab 4.46 liefert Board 4 PASS (0x41)
 und PASS_STAT (0x42) wie Board 3; das Servomodul liest sie von einem
 Board 4 ab 4.46 ([Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat)).
+Ab 4.47 nimmt HITEC Dekoder 4 in `DECODE`: ein classic POWER oder LISTEN
+für 2 Bytes, das das erste beantwortet, nimmt beide `+` des
+classic-Einstiegs in einer Transaktion, und die Page prüft ihren Abstand.
+Ein älterer IOmcu weist den Dekoder mit RANGE ab; das Panel sendet ihn nur
+an einen IOmcu ab 4.47 und programmiert ein classic-Hitec-Servo nur dann
+an einem Port eines Servomoduls
+([Der classic-Einstieg in einer Transaktion](LinkHitec-de.md#der-classic-einstieg-in-einer-transaktion)).
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 

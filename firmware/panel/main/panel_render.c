@@ -24,6 +24,9 @@
 #include "knob_task.h"
 #include "dial_panel.h"
 #include "panel_dial.h"
+#include "panel_snode.h"
+#include "panel_srv.h"
+#include "servo_node_runs.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
 #include "log_cursors.h"
@@ -35,6 +38,8 @@
 #include "servo_link.h"
 #include "servo_screen.h"
 #include "settings.h"
+#include "srvn_screen.h"
+#include "srvn_test.h"
 #include "storage.h"
 #include "supply_screen.h"
 #include "touch_loss.h"
@@ -365,29 +370,57 @@ void publish_supply_levels(void)
 }
 
 /*
- * The servo test's lines, from the screen to the logger, as many as the
- * queue takes; the rest wait in the screen's outbox for the next frame.
- * Every frame, whichever screen is up, so a run ended by leaving SERVO still
- * writes its report.  And where the files went back to the screen, once
- * the logger has answered every OPEN sent.
+ * The servo test's lines and SERVO NODE > TEST's, from the screens to the
+ * logger, as many as the queue takes; the rest wait in the screens'
+ * outboxes for the next frame.  One run's files at a time: from an OPEN to
+ * its END only that screen's lines go.  Every frame, whichever screen is
+ * up, so a run ended by leaving SERVO or SERVO NODE still writes its
+ * report.  And where the files went back to the screen that opened them,
+ * once the logger has answered every OPEN sent.
  */
+_Static_assert(SNT_OUT_OPEN == SERVO_TEST_OUT_OPEN && SNT_OUT_CSV == SERVO_TEST_OUT_CSV
+                   && SNT_OUT_TXT == SERVO_TEST_OUT_TXT && SNT_OUT_END == SERVO_TEST_OUT_END,
+               "TEST's lines are the servo test's kinds");
+_Static_assert(SNT_LINE_MAX <= TEST_LINE_MAX && SERVO_TEST_LINE_MAX <= TEST_LINE_MAX,
+               "a line of either run fits the logger's");
+
+/** @brief Whose run's files the logger has open. */
+typedef enum {
+    OWN_NONE = 0, /**< none */
+    OWN_SERVO,    /**< SERVO's test or limit run */
+    OWN_NT,       /**< SERVO NODE > TEST's run */
+} test_owner_t;
+/** @brief Whose run's files the logger has open. */
+static test_owner_t s_test_owner;
+/** @brief The last OPEN sent was SERVO NODE > TEST's. */
+static bool s_test_open_nt;
+
 void test_lines_service(void)
 {
     bool open_waits = false;     /* a new run's OPEN not yet queued */
     for (;;) {
         const char *text = NULL;
-        const servo_test_out_t k = servo_screen_test_peek(&text);
+        servo_test_out_t k = SERVO_TEST_OUT_NONE;
+        bool nt = false;
+        if (s_test_owner != OWN_NT) {
+            k = servo_screen_test_peek(&text);
+        }
+        if (k == SERVO_TEST_OUT_NONE && s_test_owner != OWN_SERVO) {
+            k = (servo_test_out_t)srvn_screen_test_peek(&text);
+            nt = k != SERVO_TEST_OUT_NONE;
+        }
         if (k == SERVO_TEST_OUT_NONE) {
             break;
         }
         test_line_t l;
         l.kind = (uint8_t)k;
-        l.prefix = (uint8_t)servo_screen_test_prefix();
+        l.prefix = nt ? (uint8_t)LOG_PREFIX_NTEST : (uint8_t)servo_screen_test_prefix();
         const bool open = k == SERVO_TEST_OUT_OPEN
                           || k == SERVO_TEST_OUT_OPEN_TXT;
         /* An OPEN carries the servo the run took at its START: none can
-         * be set while the run holds it (servo_screen_run_active()). */
-        const char *id = servo_active_id();
+         * be set while the run holds it (servo_screen_run_active()).
+         * TEST's files go to the User log folder: no servo. */
+        const char *id = nt ? "" : servo_active_id();
         snprintf(l.text, sizeof(l.text), "%s",
                  open ? ((id != NULL) ? id : "") : text);
         if (xQueueSend(s_test_q, &l, 0) != pdTRUE) {
@@ -396,11 +429,18 @@ void test_lines_service(void)
         }
         if (open) {
             atomic_fetch_add(&s_test_opens_sent, 1u);
+            s_test_owner = nt ? OWN_NT : OWN_SERVO;
+            s_test_open_nt = nt;
         }
         if (k == SERVO_TEST_OUT_END) {
             ++s_test_ends_sent;
+            s_test_owner = OWN_NONE;
         }
-        servo_screen_test_pop();
+        if (nt) {
+            srvn_screen_test_pop();
+        } else {
+            servo_screen_test_pop();
+        }
     }
     /* Not the last run's number for a run whose OPEN still waits.  The
      * counts are read before the number and the report state, which the
@@ -411,13 +451,18 @@ void test_lines_service(void)
     if (sent != 0u && !open_waits && done == sent) {
         log_test_files_t f;
         log_test_files(&f);
-        servo_screen_test_files_at(&f, atomic_load(&s_test_report));
+        if (s_test_open_nt) {
+            srvn_screen_test_files(f.dir, f.state > 0 ? f.name : "", f.mount);
+        } else {
+            servo_screen_test_files_at(&f, atomic_load(&s_test_report));
+        }
     }
     /* No run starts until the logger has taken the last run's OPEN and
      * END, and the screen has their answer: one number and one report
      * state in flight at a time, each the run's that sent it. */
-    servo_screen_test_logger_busy(open_waits || done != sent
-                                  || ends != s_test_ends_sent);
+    const bool busy = open_waits || done != sent || ends != s_test_ends_sent;
+    servo_screen_test_logger_busy(busy);
+    srvn_screen_test_logger_busy(busy);
 }
 
 /*
@@ -540,6 +585,7 @@ void flush_screen_commands(uint32_t stops_now)
 {
     const uint32_t loss_gen = atomic_load(&s_loss_gen);
     const uint32_t consumed = s_tq_rx.next - 1u;
+    panel_srv_test_stamp(loss_gen, consumed);   /* TEST's START, for its ARM */
     motor_cmd_t mc;
     while (motor_screen_poll_cmd(&mc)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_MOTOR, .motor = mc,
@@ -562,7 +608,14 @@ void flush_screen_commands(uint32_t stops_now)
         send_cmd(&pc);
     }
     servo_cmd_t sv;
-    if (servo_screen_take(&sv)) {
+    /* A run on a node port: its ARMs ask the node's RUN card and grant
+     * before the ARM goes. */
+    panel_srv_run_scope(servo_node_runs_scope());
+    /* A run's stall row counts every 50ms sense window: the stream at 20
+     * packets a second while one goes, SERVO NODE > TEST's too. */
+    panel_srv_win_fast(servo_node_runs_scope() || srvn_screen_test_watched());
+    /* A node port's command goes to the node (a DISARM to both). */
+    if (servo_screen_take(&sv) && !panel_snode_route(&sv, loss_gen, consumed)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),

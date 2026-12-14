@@ -161,18 +161,19 @@ stays in the node frame. `test_node_ang_policy` holds both boards' signs
 from 5° to 40°.
 
 CALIBRATE's steps on this board: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C
-DOWN, RIGHT EDGE UP (node +Y down), LEFT EDGE UP (node +Y up). The edges
-are named as the screen reads, USB-C at the top; the 1.85, read with
-USB-C at the bottom, names the same two steps LEFT EDGE UP and RIGHT EDGE
-UP (`NC_CAL_EDGE_SWAP` in the board header). CALIBRATE always draws
-upright, so these names hold in every ORIENTATION. The console's
-`ang cal face 3` reads `right edge up (+Y down)`, `ang cal face 2`
-`left edge up (+Y up)`.
+DOWN, LEFT EDGE UP (node +Y down), RIGHT EDGE UP (node +Y up), as on
+the 1.85. The edges are named seen from the screen with USB-C, the
+clip's end, at the bottom, as the node sits in use: node +Y is then the
+right edge. CALIBRATE draws in portrait, USB-C at the top, in every
+ORIENTATION; its edge names stay in the USB-C-down frame. The console's `ang cal face 3` reads
+`left edge up (+Y down)`, `ang cal face 2` `right edge up (+Y up)`.
 
 The calibration plate `c6lcd147_cal_plate`
-(`hardware/mechanical/models/casing/`) holds the node, case and clip, in
-the 6 positions in this board's order, RIGHT EDGE UP before LEFT EDGE
-UP, each recess engraved with its step's number and name.
+([STEP](../hardware/mechanical/models/casing/c6lcd147_cal_plate.step),
+[STL](../hardware/mechanical/models/casing/c6lcd147_cal_plate.stl),
+[The calibration plates](Nodes-angle.md#the-calibration-plates)) holds the node, case and clip, in
+the 6 positions in the steps' order, each recess engraved with its
+step's number and name.
 
 A step's stillness is the 1.85's
 ([CALIBRATE](Nodes-round.md#calibrate)): the means of its 40ms blocks lie

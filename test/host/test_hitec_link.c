@@ -97,7 +97,7 @@ TEST_CASE(a_request_answers_why_it_sends_nothing)
     st.kind = HITEC_SES_STEP_POWER;
     CHECK_EQ(hitec_link_step(&g_l, CH, &st, MV, MA, 1u), HITEC_LINK_START_ARG);
     st = c_read_step(0x12u);
-    st.decoder = HITEC_DEC_LISTEN + 1u;
+    st.decoder = HITEC_DEC_ENTRY + 1u;
     CHECK_EQ(hitec_link_step(&g_l, CH, &st, MV, MA, 1u), HITEC_LINK_START_ARG);
     st = c_read_step(0x12u);
     st.xfer.n_tx = 0u;

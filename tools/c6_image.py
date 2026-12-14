@@ -57,7 +57,8 @@ network_adapter whose version is the pinned one, when its SHA-256 is not
 appended, when it is larger than the C6's ota_0 slot of
 PROJECT/partitions.esp32c6.csv, when the sdkconfig lacks the settings below
 (BT controller over the SDIO link, which the panel's NimBLE over VHCI
-needs, and the 8 BLE connections of firmware/c6/sdkconfig.rcbench), and
+needs, and the 8 BLE connections and LE encryption of
+firmware/c6/sdkconfig.rcbench), and
 when the build moved a registry component of the lock file to another
 version or hash, or ESP-IDF to another version.
 
@@ -119,7 +120,7 @@ DESC_MAGIC = 0xABCD5432
 # controller alone (no host stack on the C6), its HCI (host controller
 # interface) over the transport in RAM (VHCI), Wi-Fi, and the panel's own
 # settings of firmware/c6/sdkconfig.rcbench: 8 BLE connections, as many as
-# the panel's host holds.
+# the panel's host holds, and LE encryption for the servo node's bond.
 NEEDED = {
     "CONFIG_IDF_TARGET": '"esp32c6"',
     "CONFIG_ESP_SDIO_HOST_INTERFACE": "y",
@@ -128,6 +129,7 @@ NEEDED = {
     "CONFIG_BT_LE_HCI_INTERFACE_USE_RAM": "y",
     "CONFIG_ESP_WIFI_ENABLED": "y",
     "CONFIG_BT_LE_MAX_CONNECTIONS": "8",
+    "CONFIG_BT_LE_LL_CFG_FEAT_LE_ENCRYPTION": "y",
 }
 
 

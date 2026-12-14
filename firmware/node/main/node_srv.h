@@ -168,6 +168,16 @@ void node_srv_post_ask_release(uint8_t seq);
 void node_srv_post_accept(const uint8_t addr[6]);
 
 /**
+ * @brief A run's ARM or its end (RCNODE_OP_SRV_RUN): under the run's grant
+ *        the ARM goes to the policy without a card, else the RUN card
+ *        opens; the end ends the grant (node_srv_grant.h).
+ * @param begin true for a run's ARM, false for its end.
+ * @param roles The ARM value; 0 with an end.
+ * @param addr  The writing central's address; NULL gives zeros.
+ */
+void node_srv_post_run(bool begin, uint16_t roles, const uint8_t addr[6]);
+
+/**
  * @brief A tunnel batch (RCNODE_OP_SRV_TUN) from the GATT callback: into
  *        the mailbox of one, or answered BUSY at once when it is full
  *        (node_srv_tunq.c).

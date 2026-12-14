@@ -74,6 +74,42 @@ TEST_CASE(the_numbers_are_the_plans)
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, RCNODE_OP_SRV_SUB));
 }
 
+/* SRV_RUN: 4 bytes; a begin carries roles, an end 0; any other pairing,
+ * a byte 1 over 1 and another length are refused. */
+TEST_CASE(run_begin_and_end_round_trip_and_mixed_values_are_refused)
+{
+    rcnode_ctl_t c;
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_SRV_RUN;
+    c.run_on = 1u;
+    c.arm = 0x0002u;
+    uint8_t b[RCNODE_CTL_MAX];
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 4u);
+    CHECK_EQ(b[0], 0x24u);
+    CHECK_EQ(b[1], 1u);
+    CHECK_EQ(b[2], 0x02u);
+    CHECK_EQ(b[3], 0x00u);
+    rcnode_ctl_t d;
+    CHECK_EQ(rcnode_dec_ctl(b, 4u, &d), RCNODE_OK);
+    CHECK_EQ(memcmp(&d, &c, sizeof d), 0);
+    c.run_on = 0u;
+    c.arm = 0u;
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 4u);
+    CHECK_EQ(rcnode_dec_ctl(b, 4u, &d), RCNODE_OK);
+    CHECK_EQ(d.run_on, 0u);
+    c.arm = 0x0002u;                            /* an end with roles */
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 0u);
+    c.run_on = 1u;
+    c.arm = 0u;                                 /* a begin without */
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 0u);
+    const uint8_t two[4] = { RCNODE_OP_SRV_RUN, 2u, 0x02u, 0x00u };
+    CHECK_EQ(rcnode_dec_ctl(two, 4u, &d), RCNODE_ERR_RANGE);
+    const uint8_t ok[5] = { RCNODE_OP_SRV_RUN, 1u, 0x02u, 0x00u, 0x00u };
+    CHECK_EQ(rcnode_dec_ctl(ok, 3u, &d), RCNODE_ERR_LEN);
+    CHECK_EQ(rcnode_dec_ctl(ok, 5u, &d), RCNODE_ERR_LEN);
+    CHECK_EQ(rcnode_dec_ctl(ok, 4u, &d), RCNODE_OK);
+}
+
 TEST_CASE(a_throttle_round_trips_at_0_and_10000_and_is_refused_at_10001)
 {
     rcnode_ctl_t c = thr(255u, 0u, 0x0001u);
@@ -286,6 +322,7 @@ TEST_CASE(a_page_reads_stale_at_2_periods_and_100ms)
 int main(void)
 {
     RUN(the_numbers_are_the_plans);
+    RUN(run_begin_and_end_round_trip_and_mixed_values_are_refused);
     RUN(a_throttle_round_trips_at_0_and_10000_and_is_refused_at_10001);
     RUN(a_throttle_needs_a_channel_within_s1_to_s9);
     RUN(a_throttle_of_5_or_7_bytes_is_refused_for_its_length);

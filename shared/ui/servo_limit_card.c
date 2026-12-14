@@ -446,12 +446,9 @@ void lim_render(gfx_canvas_t *c)
     gfx_text(c, LC_X, LC_MODE_Y, line, SV_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
     char out[32], meter[20];
-    (void)servo_target_line(out, sizeof(out), s.drive_target, s.drive_pin,
-                            s.drive_pwm, s.pins, s.pin_proto, s.pins_known);
+    nr_run_lines(out, sizeof(out), meter, sizeof(meter), NULL);
     snprintf(line, sizeof(line), TR(SV_LIM_LINE), out,
-             servo_limrun_running(&s.lim)
-                 ? s.lim.cfg.meter
-                 : sensors_rows_meter(meter, sizeof(meter)));
+             servo_limrun_running(&s.lim) ? s.lim.cfg.meter : meter);
     gfx_text(c, LC_X, LC_OUT_Y, line, SV_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
     draw_end(c, SERVO_LIMRUN_LO);

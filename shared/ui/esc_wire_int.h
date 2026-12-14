@@ -102,8 +102,9 @@ enum {
     EWP_W_RECORD, /**< the record is on its way                               */
 };
 
-/** @brief Entries of a choice list at most: two columns of 7. */
-#define EWP_CHOICE_MAX 14
+/** @brief Entries of a choice list at most: three columns of 7, room for
+ *         ESC_WIRE_TARGETS local targets and 9 servo node ports. */
+#define EWP_CHOICE_MAX 21
 /** @brief Lines of a hold page at most. */
 #define EWP_PAGE_LINES 14
 /** @brief Cells of a line at most, with the terminator. */

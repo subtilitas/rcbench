@@ -77,6 +77,7 @@
 #include "gfx.h"
 #include "node_srv.h"
 #include "node_srv_bind.h"
+#include "node_srv_bond.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -133,6 +134,10 @@ typedef enum {
     NSS_HOLD_PORT,      /**< the port's PORT_WANT bit: the PORT button's bar */
     NSS_HOLD_NONE,      /**< nothing: an OFF button, or one that cannot act */
     NSS_HOLD_ASK,       /**< the ARM card's ARM: its bar */
+    NSS_HOLD_B_PAIR,    /**< the BOND screen's PAIR */
+    NSS_HOLD_B_FORGET,  /**< its FORGET ALL */
+    NSS_HOLD_B_APP,     /**< its APP MODE switch */
+    NSS_HOLD_B_SAME,    /**< its SAME NUMBER in the comparison */
 } nss_hold_t;
 
 /** @brief What drives an active channel. */
@@ -229,8 +234,14 @@ typedef struct {
     uint8_t    ask_seq;    /**< its number, for the hold's post */
     uint16_t   ask_roles;  /**< the ARM value it asks for */
     bool       ask_accept; /**< an ACCEPT card: accepts the link, arms nothing */
+    bool       ask_run;    /**< a RUN card: its hold arms for the whole run (node_srv_grant.h) */
     uint8_t    ask_addr[6]; /**< the asking central, least significant byte first */
     uint8_t    ask_left_s; /**< its seconds left */
+    bool       ask_bonded; /**< the asking central's link is a bond */
+    bool       ports_on;   /**< POWER's PORT_ON has a port on: the BOND screen's
+                                ALL OFF shows (with rail_asked) */
+    bool       bond_scr;   /**< the BOND screen shows (node_srv_bscr.h) */
+    node_bond_view_t bond; /**< the bond as the BOND screen and the band show it */
 } nss_model_t;
 
 /** @brief The traces and the peaks, fed from the sense windows. */
@@ -293,7 +304,8 @@ uint32_t nss_link_key(const node_srv_view_t *v);
 
 /**
  * @brief Build the model from the node's view.
- * @param m     Receives the model; view, hold_pm, hold_on, hold_k, hold_seq and note are kept.
+ * @param m     Receives the model; view, hold_pm, hold_on, hold_k, hold_seq, note,
+ *              bond_scr and bond are kept; ask_bonded follows bond.
  * @param v     The node's view.
  * @param t     The traces and peaks.
  * @param lang  RCNODE_LANG_*, taken while a panel is linked.
@@ -460,6 +472,34 @@ typedef enum {
     NSS_T_ACC_TITLE,    /**< ACCEPT THIS PANEL: the ACCEPT card's title */
     NSS_T_ACC_WHAT,     /**< ARMS NOTHING */
     NSS_T_ACC_HOLD,     /**< HOLD 2s: ACCEPT */
+    NSS_T_BONDED,       /**< BONDED: the band's word for a bonded link */
+    NSS_T_APP_LINK,     /**< APP LINK: for an unbonded one */
+    NSS_T_ASK_BONDED,   /**< BONDED PANEL: the ARM card's central */
+    NSS_T_ASK_OPEN,     /**< UNBONDED CENTRAL */
+    NSS_T_B_TITLE,      /**< BOND */
+    NSS_T_B_BONDS,      /**< PANEL BONDS */
+    NSS_T_B_LINK,       /**< THIS LINK */
+    NSS_T_B_NONE,       /**< NONE */
+    NSS_T_B_OPEN,       /**< UNBONDED */
+    NSS_T_B_APP,        /**< APP MODE */
+    NSS_T_B_APP_ON,     /**< ON: APP ARMS WITH THE CARD */
+    NSS_T_B_APP_OFF,    /**< OFF: APP READS AND STOPS */
+    NSS_T_B_PAIR,       /**< PAIR */
+    NSS_T_B_FORGET,     /**< FORGET ALL */
+    NSS_T_B_SW_OFF,     /**< APP MODE OFF: the switch */
+    NSS_T_B_SW_ON,      /**< APP MODE ON: the switch */
+    NSS_T_B_HOLD,       /**< HOLD 2s: under a button */
+    NSS_T_B_WINDOW,     /**< PAIRING OPEN: START PAIR NODE ON THE PANEL */
+    NSS_T_B_SAME_Q,     /**< SAME NUMBER ON THE PANEL? */
+    NSS_T_B_SAME,       /**< SAME NUMBER: the button */
+    NSS_T_B_NO,         /**< NO */
+    NSS_T_B_WAIT,       /**< CONFIRMED: WAITING FOR THE PANEL */
+    NSS_T_B_PAIRED,     /**< PAIRED */
+    NSS_T_B_FAILED,     /**< PAIRING FAILED */
+    NSS_T_B_FULL,       /**< BONDS FULL: FORGET ALL FIRST */
+    NSS_T_B_BACK,       /**< TAP THE TITLE: BACK */
+    NSS_T_B_ALL_OFF,    /**< ALL OFF: the BOND screen's rail and ports off */
+    NSS_T_RUN_TITLE,    /**< ARM FOR ONE RUN: the RUN card's title */
     NSS_T_COUNT,        /**< the count */
 } nss_text_t;
 

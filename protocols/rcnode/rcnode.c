@@ -730,6 +730,7 @@ bool rcnode_ctl_for_role(uint8_t role, uint8_t op)
                || op == RCNODE_OP_SRV_SAFE || op == RCNODE_OP_SRV_PWREP
                || op == RCNODE_OP_SRV_POWER || op == RCNODE_OP_SRV_TUN
                || op == RCNODE_OP_SRV_ACCEPT || op == RCNODE_OP_SRV_THR
+               || op == RCNODE_OP_SRV_RUN
                || op == RCNODE_OP_SRV_SUB || op == RCNODE_OP_SRV_STALL
                || (op >= RCNODE_OP_SRV_WINREP && op <= RCNODE_OP_SRV_CMD);
     }
@@ -762,6 +763,38 @@ bool rcnode_ctl_for_role(uint8_t role, uint8_t op)
         return role == RCNODE_ROLE_POWER;
     default:
         return false;
+    }
+}
+
+rcnode_bond_t rcnode_srv_bond_class(uint8_t op, uint8_t arg)
+{
+    switch (op) {
+    case RCNODE_OP_SRV_KA:
+    case RCNODE_OP_SRV_KAT:
+    case RCNODE_OP_SRV_STOP:
+    case RCNODE_OP_SRV_SAFE:
+    case RCNODE_OP_SRV_PWREP:
+    case RCNODE_OP_SRV_WINREP:
+    case RCNODE_OP_LANG:
+        return RCNODE_BOND_ALWAYS;
+    case RCNODE_OP_SRV_POWER:
+        return arg == 0u ? RCNODE_BOND_ALWAYS : RCNODE_BOND_APP;
+    case RCNODE_OP_SRV_SOURCE:
+        return arg == RCNODE_SSRC_OFF ? RCNODE_BOND_ALWAYS : RCNODE_BOND_PANEL;
+    case RCNODE_OP_SRV_ARM:
+    case RCNODE_OP_SRV_PEAKS:
+        return RCNODE_BOND_APP;
+    case RCNODE_OP_SRV_ACCEPT:
+    case RCNODE_OP_SRV_SETMV:
+    case RCNODE_OP_SRV_CMD:
+    case RCNODE_OP_SRV_TUN:
+    case RCNODE_OP_SRV_THR:
+    case RCNODE_OP_SRV_SUB:
+    case RCNODE_OP_SRV_STALL:
+    case RCNODE_OP_SRV_RUN:
+        return RCNODE_BOND_PANEL;
+    default:
+        return RCNODE_BOND_NONE;
     }
 }
 

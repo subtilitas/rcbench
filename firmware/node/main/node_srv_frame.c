@@ -121,6 +121,12 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
         }
         sink->stall(c);
         return true;
+    case RCNODE_OP_SRV_RUN:
+        if (sink->run == NULL) {
+            return false;
+        }
+        sink->run(c->run_on != 0u, c->arm, addr != NULL ? addr : k_none);
+        return true;
     case RCNODE_OP_SRV_WINREP:
     case RCNODE_OP_SRV_SETMV:
     case RCNODE_OP_SRV_SOURCE:
@@ -138,7 +144,8 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
 
 bool node_srv_frame_wants_addr(uint8_t op)
 {
-    return op == RCNODE_OP_SRV_ARM || op == RCNODE_OP_SRV_ACCEPT;
+    return op == RCNODE_OP_SRV_ARM || op == RCNODE_OP_SRV_ACCEPT
+           || op == RCNODE_OP_SRV_RUN;
 }
 
 bool node_srv_frame_tunnel(const rcnode_tun_t *t, const node_srv_sink_t *sink)
@@ -213,6 +220,17 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
         out->vin_mv = v->supply[LINK_SP_VIN_MV];
     }
     out->events = events;
+}
+
+void node_srv_frame_bond(rcnode_srv_t *f, bool bonded, bool app_mode)
+{
+    if (f == NULL) {
+        return;
+    }
+    uint16_t g = (uint16_t)(f->flags & ~(RCNODE_SF_BONDED | RCNODE_SF_APP_MODE));
+    g |= bonded ? RCNODE_SF_BONDED : 0u;
+    g |= app_mode ? RCNODE_SF_APP_MODE : 0u;
+    f->flags = g;
 }
 
 void node_srv_ka_gap_take(node_srv_ka_gap_t *g, uint32_t ms)

@@ -122,6 +122,7 @@ log_preset_id_t log_preset_by_name(const char *name)
         [LOG_PREFIX_SUPPL] = LOG_PRESET_SUPPL,
         [LOG_PREFIX_RUDDR] = LOG_PRESET_RUDDR_SEARCH,
         [LOG_PREFIX_RSRV]  = LOG_PRESET_RSRV,
+        [LOG_PREFIX_NTEST] = LOG_PRESET_NONE,
         [LOG_PREFIX_BENCH] = LOG_PRESET_SERVO,
         [LOG_PREFIX_ESC]   = LOG_PRESET_MOTOR,
     };

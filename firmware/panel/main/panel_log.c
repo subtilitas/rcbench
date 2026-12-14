@@ -1000,8 +1000,8 @@ static void test_close(void)
  *               report after it: the AUTOMATIC TEST's ATESTnnn.CSV, the
  *               limit run's LIMITnnn.CSV, AUTO's RUDDRnnn.CSV.
  * @param prefix The run's writer as the screen names it; LOG_PREFIX_ATEST
- *               for one that is neither LOG_PREFIX_LIMIT nor
- *               LOG_PREFIX_RUDDR.
+ *               for one that is none of LOG_PREFIX_LIMIT, LOG_PREFIX_RUDDR
+ *               and LOG_PREFIX_NTEST (SERVO NODE > TEST).
  * @param id     The servo the run took at its START, "" for none: its
  *               files go to `Servos/<id>` (servo_take.h).
  */
@@ -1011,7 +1011,8 @@ static void test_open(bool txt, log_prefix_t prefix, const char *id)
     s_test_num    = -1;
     s_test_txt    = txt;
     s_test_prefix = txt ? LOG_PREFIX_LIMIT
-                  : (prefix == LOG_PREFIX_RUDDR || prefix == LOG_PREFIX_LIMIT)
+                  : (prefix == LOG_PREFIX_RUDDR || prefix == LOG_PREFIX_LIMIT
+                     || prefix == LOG_PREFIX_NTEST)
                         ? prefix
                         : LOG_PREFIX_ATEST;
     s_test_lines  = 0u;

@@ -74,6 +74,34 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_ACC_TITLE]   = { "ACCEPT THIS PANEL", "PANEL ANNEHMEN" },
     [NSS_T_ACC_WHAT]    = { "ARMS NOTHING", "SCHALTET NICHTS SCHARF" },
     [NSS_T_ACC_HOLD]    = { "HOLD 2s: ACCEPT", "2s HALTEN: ANNEHMEN" },
+    [NSS_T_BONDED]      = { "BONDED", "BONDED" },
+    [NSS_T_APP_LINK]    = { "APP LINK", "APP LINK" },
+    [NSS_T_ASK_BONDED]  = { "BONDED PANEL", "PANEL MIT BOND" },
+    [NSS_T_ASK_OPEN]    = { "UNBONDED CENTRAL", "GERÄT OHNE BOND" },
+    [NSS_T_B_TITLE]     = { "BOND", "BOND" },
+    [NSS_T_B_BONDS]     = { "PANEL BONDS", "BONDS" },
+    [NSS_T_B_LINK]      = { "THIS LINK", "DIESER LINK" },
+    [NSS_T_B_NONE]      = { "NONE", "KEINER" },
+    [NSS_T_B_OPEN]      = { "UNBONDED", "OHNE BOND" },
+    [NSS_T_B_APP]       = { "APP MODE", "APP MODE" },
+    [NSS_T_B_APP_ON]    = { "ON: APP ARMS WITH THE CARD", "EIN: APP ARMT MIT DER KARTE" },
+    [NSS_T_B_APP_OFF]   = { "OFF: APP READS AND STOPS", "AUS: APP LIEST UND STOPPT" },
+    [NSS_T_B_PAIR]      = { "PAIR", "KOPPELN" },
+    [NSS_T_B_FORGET]    = { "FORGET ALL", "ALLE LÖSCHEN" },
+    [NSS_T_B_SW_OFF]    = { "APP MODE OFF", "APP MODE AUS" },
+    [NSS_T_B_SW_ON]     = { "APP MODE ON", "APP MODE EIN" },
+    [NSS_T_B_HOLD]      = { "HOLD 2s", "2s HALTEN" },
+    [NSS_T_B_WINDOW]    = { "PAIRING OPEN: PAIR NODE ON THE PANEL", "KOPPELN OFFEN: AM PANEL MODUL KOPPELN" },
+    [NSS_T_B_SAME_Q]    = { "SAME NUMBER ON THE PANEL?", "GLEICHE ZAHL AM PANEL?" },
+    [NSS_T_B_SAME]      = { "SAME NUMBER", "GLEICHE ZAHL" },
+    [NSS_T_B_NO]        = { "NO", "NEIN" },
+    [NSS_T_B_WAIT]      = { "CONFIRMED: WAITING FOR THE PANEL", "BESTÄTIGT: WARTE AUF DAS PANEL" },
+    [NSS_T_B_PAIRED]    = { "PAIRED", "GEKOPPELT" },
+    [NSS_T_B_FAILED]    = { "PAIRING FAILED", "KOPPELN FEHLGESCHLAGEN" },
+    [NSS_T_B_FULL]      = { "BONDS FULL: FORGET ALL FIRST", "BONDS VOLL: ERST ALLE LÖSCHEN" },
+    [NSS_T_B_BACK]      = { "TAP THE TITLE: BACK", "TITEL TIPPEN: ZURÜCK" },
+    [NSS_T_B_ALL_OFF]   = { "ALL OFF", "ALLES AUS" },
+    [NSS_T_RUN_TITLE]   = { "ARM FOR ONE RUN", "ARM FÜR EINEN LAUF" },
 };
 
 const char *nss_text(int id, uint8_t lang)
@@ -303,9 +331,14 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     const uint8_t hold_on = m->hold_on;
     const int8_t hold_k = m->hold_k;
     const uint8_t hold_seq = m->hold_seq;
+    const bool bond_scr = m->bond_scr;
+    const node_bond_view_t bond = m->bond;
     char note[sizeof m->note];
     memcpy(note, m->note, sizeof note);
     memset(m, 0, sizeof *m);
+    m->bond_scr = bond_scr;
+    m->bond = bond;
+    m->ask_bonded = bond.link == NODE_BOND_LINK_BONDED;
     m->view = -1;
     m->hold_pm = hold;
     m->hold_on = hold_on;
@@ -320,8 +353,10 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->ask_seq = v->ask.seq;
     m->ask_roles = v->ask.roles;
     m->ask_accept = v->ask.accept;
+    m->ask_run = v->ask.run;
     memcpy(m->ask_addr, v->ask.addr, sizeof m->ask_addr);
     m->ask_left_s = v->ask_left_s;
+    m->ports_on = (v->power[LINK_PW_PORT_ON] & LINK_PW_PORT_ALL) != 0u;
     m->data = v->pol.iomcu_lost ? NSS_DATA_LOST
               : !v->linked || (v->read_rows & v->need_rows) != v->need_rows ? NSS_DATA_WAIT
                                                                            : NSS_DATA_OK;

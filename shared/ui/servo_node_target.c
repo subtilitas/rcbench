@@ -10,6 +10,8 @@
 
 #include "out_bind.h"
 #include "port_ref.h"
+#include "servo_node_drive.h"
+#include "servo_screen.h"
 #include "settings.h"
 #include "ui_text.h"
 #include "wireless_srv.h"
@@ -79,8 +81,19 @@ const char *servo_node_target_arm_refusal(void)
     if (servo_node_target_refusal(k, line, sizeof(line))) {
         return line;
     }
-    /* The node is there and on board 4: no SERVO screen of this build
-     * drives a node port. */
+    /* The node is there and on board 4: LIVE, SWEEP and RUDDER drive the
+     * port once it takes commands; the other screens drive none. */
+    const servo_fn_t fn = servo_screen_fn();
+    if (fn == SERVO_FN_LIVE || fn == SERVO_FN_SWEEP
+        || fn == SERVO_FN_RUDDER) {
+        return servo_node_drive_refusal(k, line, sizeof(line));
+    }
+    /* LIMIT RUN and RUDDER AUTO drive the port too: their own gates name
+     * what the port, the stream and the rail still lack (servo_node_runs.c),
+     * and their ARMs after a programmer session go to the node. */
+    if (fn == SERVO_FN_LIMRUN || fn == SERVO_FN_RAUTO) {
+        return NULL;
+    }
     port_ref_t r;
     char name[16];
     (void)port_ref_node(k, &r);

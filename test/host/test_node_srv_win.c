@@ -344,7 +344,9 @@ TEST_CASE(the_window_packet_holds_the_view)
     v.win_a[LINK_SX_E(1, LINK_SX_E_MEAN_MA)] = (uint16_t)-20;
     v.win_a[LINK_SX_E(1, LINK_SX_E_MAX_MA)] = 1234u;
     v.win_a[LINK_SX_E(1, LINK_SX_E_MEAN_MV)] = 6010u;
-    v.win_b[LINK_SX_E(2, LINK_SX_E_FLAGS)] = LINK_SX_E_VOLTAGE;    /* S9 */
+    /* S1 clipped high among samples that are not, S9 clipped low alone. */
+    v.win_a[LINK_SX_E(0, LINK_SX_E_FLAGS)] = LINK_SX_E_CURRENT | LINK_SX_E_CLIP_HI;
+    v.win_b[LINK_SX_E(2, LINK_SX_E_FLAGS)] = LINK_SX_E_VOLTAGE | LINK_SX_E_CLIP_LO;    /* S9 */
     v.win_b[LINK_SX_E(2, LINK_SX_E_MEAN_MV)] = 5990u;
     v.win_b[LINK_SX_E(2, LINK_SX_E_MAX_MA)] = 999u;               /* no current */
     nsw_t w;
@@ -362,8 +364,9 @@ TEST_CASE(the_window_packet_holds_the_view)
     CHECK_EQ(p.swin, 77u);
     CHECK_EQ(p.active, 0x0003u);
     CHECK_EQ(p.lost, 0x0100u);
-    CHECK_EQ(p.have_i, 0x0002u);
+    CHECK_EQ(p.have_i, 0x0003u);
     CHECK_EQ(p.have_v, 0x0102u);
+    CHECK_EQ(p.clip, 0x0101u);
     CHECK_EQ(p.ch[1].mean_ma, -20);
     CHECK_EQ(p.ch[1].max_ma, 1234);
     CHECK_EQ(p.ch[1].in_us, 1501u);

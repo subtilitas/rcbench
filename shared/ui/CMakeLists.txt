@@ -34,6 +34,11 @@ set(SRCS
     ui_pinlist.c
     port_ref.c
     servo_node_target.c
+    servo_node_drive.c
+    servo_node_link.c
+    servo_node_ready.c
+    servo_node_run.c
+    servo_node_runs.c
     ui_board.c
     ui_router.c
     ui_router_alert.c
@@ -240,6 +245,10 @@ set(SRCS
     node_motor.c
     rio.c
     rio_bind.c
+    rio_prog.c
+    prog_node.c
+    rio_esc.c
+    esc_wire_node.c
     srvn_req.c
     srvn_model.c
     srvn_screen.c
@@ -248,6 +257,13 @@ set(SRCS
     srvn_graph.c
     srvn_graph_tab.c
     srvn_log_tab.c
+    srvn_test.c
+    srvn_test_report.c
+    srvn_test_tab.c
+    srvn_test_draw.c
+    srvn_bus.c
+    srvn_bus_tab.c
+    srvn_bus_draw.c
     srv_log.c
     nb_core.c
     node_balance.c
@@ -255,6 +271,8 @@ set(SRCS
     wireless_ang.c
     wireless_srv.c
     srv_pair.c
+    srv_bond.c
+    srv_accept.c
     wireless_printer.c
     wireless_printer_drv.c
     motor_balance.c

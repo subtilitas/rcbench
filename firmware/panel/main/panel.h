@@ -987,11 +987,16 @@ typedef struct {
  *         queue is printed where it is made: no line is dropped. */
 #define CONSOLE_Q_LEN 2
 
+/** @brief The longest line of a run's files the logger takes, terminator
+ *         included: SERVO's (SERVO_TEST_LINE_MAX, 451) and SERVO NODE >
+ *         TEST's (SNT_LINE_MAX, 576, the CSV header of 9 channels). */
+#define TEST_LINE_MAX 576u
+
 /** @brief One line of a servo test's files, render loop -> logger. */
 typedef struct {
     uint8_t kind;                        /**< a servo_test_out_t */
     uint8_t prefix;                      /**< an OPEN's log_prefix_t */
-    char    text[SERVO_TEST_LINE_MAX];  /**< The line's text; an OPEN's is
+    char    text[TEST_LINE_MAX];        /**< The line's text; an OPEN's is
                                              the active servo's id, "" for
                                              none */
 } test_line_t;

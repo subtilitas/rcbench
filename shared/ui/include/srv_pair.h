@@ -40,9 +40,11 @@ typedef struct {
 
 /** @brief What other callers asked since the last srv_pair_take(). */
 typedef struct {
-    bool arm;     /**< an ARM: dropped, for the pair to judge */
-    bool safe;    /**< a SAFE: sent, and the local bench to SAFE with it */
-    bool accept;  /**< an ACCEPT: dropped, for the pair to judge */
+    bool     arm;       /**< an ARM: dropped, for the pair to judge */
+    bool     safe;      /**< a SAFE: sent, and the local bench to SAFE with it */
+    bool     accept;    /**< an ACCEPT: dropped, for the pair to judge */
+    uint16_t arm_roles; /**< the ARM's roles (LINK_ARM_*), 0 for none */
+    bool     board4;    /**< the ARM's run needs board 4 */
 } srv_pair_asks_t;
 
 /**
@@ -69,6 +71,17 @@ void srv_pair_take(srv_node_t *c, srv_pair_seen_t *seen,
                    srv_pair_asks_t *out);
 
 /**
+ * @brief What an ARM other callers asked needs of the pair: its roles and
+ *        board as asked.  The SERVO screen's run on a node port asks
+ *        LINK_ARM_SURFACE on board 4, so no THROTTLE role (a PASS-through
+ *        channel included) is armed by it; ARM NODE (srv_node_arm()) asks
+ *        LINK_ARM_ALL on board 3 or 4.  No local arm, no power.
+ * @param asks The asks; NULL, or no roles, gives LINK_ARM_ALL.
+ * @param out  Receives the need; NULL does nothing.
+ */
+void srv_pair_ask_need(const srv_pair_asks_t *asks, pair_need_t *out);
+
+/**
  * @brief The pair's own writes to the controller, counted as its own:
  *        SRV_SAFE, the power OFFs, SRV_ARM with its roles or SRV_ACCEPT
  *        (srv_node_pair_card(), apart from other callers' asks), the ONs
@@ -82,6 +95,19 @@ void srv_pair_take(srv_node_t *c, srv_pair_seen_t *seen,
  */
 void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *act,
                   bool safe_asked, uint32_t now_ms);
+
+/**
+ * @brief Whether the servo node counts as armed for the panel's watches
+ *        (the render loop's watchdog, the Dial's loss): its frame reads
+ *        ARMED, ARM ASK or switching, or the pair holds or waits for an ARM
+ *        of it (PAIR_CARD, PAIR_LOCAL, PAIR_POWER, PAIR_ARMED), whatever
+ *        started it: ARM NODE, a run of a screen, or none of the panel's.
+ *        An ACCEPT card arms nothing and does not count.
+ * @param node    The node as the pair reads it; NULL gives false.
+ * @param pair_st The pair's pair_state_t.
+ * @return true while a watch's trip is to STOP the node.
+ */
+bool srv_pair_node_live(const pair_node_t *node, uint8_t pair_st);
 
 /**
  * @brief The band's line for a refused ARM or ACCEPT, or an ended wait.

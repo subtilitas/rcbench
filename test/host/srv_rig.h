@@ -37,6 +37,7 @@ typedef struct {
     srv_node_t   c;
     uint32_t     now;
     bool         armed;
+    bool         unbonded;  /* the link has no bond (srv_node_bonded()) */
     uint8_t      proto, role, board;
     uint16_t     tok_conn;
     unsigned     fail_writes;
@@ -209,6 +210,9 @@ static inline void step(rig_t *g)
         g->wr_delay = d;
     }
     srv_node_panel(&g->c, g->alive, g->stopped, g->stop_seq);
+    /* The panel's glue hands the bond in each poll: bonded unless the
+     * case says otherwise. */
+    srv_node_bonded(&g->c, !g->unbonded && g->c.linked);
     for (int i = 0; i < 64 && srv_node_step(&g->c, g->now, g->armed, &a);
          ++i) {
         act(g, &a);

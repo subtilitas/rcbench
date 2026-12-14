@@ -3578,12 +3578,17 @@ ihr Name in der Warnfarbe, und ein Tippen nennt den Grund im Alarmband:
 Modul mit Platine 3 behält den Bildschirm SERVOMODUL und SETUP >
 WIRELESS.
 
-Ein Modulziel bleibt das Ziel, was das Modul auch tut. Die Taste PORT und
-die Fußleiste zeigen `MODUL S3` in der Warnfarbe, und ARM wird mit dem
-Grund im Alarmband und auf der READY-Karte abgelehnt; bei verbundenem
-Modul mit Platine 4 lautet er
+Ein Modulziel bleibt das Ziel, was das Modul auch tut. Solange ARM darauf
+abgelehnt wird, zeigen die Taste PORT und die Fußleiste `MODUL S3` in der
+Warnfarbe, und der Grund steht im Alarmband und auf der READY-Karte. Bei
+verbundenem Modul mit Platine 4 treiben LIVE, SWEEP und RUDDER den Port,
+sobald er Befehle nimmt
+([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)), ebenso
+LIMIT RUN und RUDDER AUTO; das Halten von TEST startet SERVO NODE > TEST
+an dem Port
+([Servo](Servo-de.md#test-limit-run-und-rudder-auto-an-einem-modulport)).
+Die anderen Funktionsbildschirme lehnen ab mit
 `MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
-Kein SERVO-Funktionsbildschirm treibt in diesem Build einen Modulport.
 Ein Modulziel fällt nie auf die lokalen Ausgänge zurück. Ein Panel ohne
 Modulports liest ein gespeichertes MODUL S1 bis MODUL S9 als OUTPUTS.
 
@@ -4828,9 +4833,12 @@ Ordner Auto-Aufzeichnungen und Ordner Testaufzeichnungen:
 | `USER/LOGS` | `LIMITnnn.CSV` | ein Lauf von LIMIT RUN, eine Zeile je bewerteter Stellung ([Format](Servo-de.md#eingebaute-mechanische-endlage)); sein Bericht ist `LIMITnnn.TXT`, allein bei einem Lauf, der keine Stellung bewertet hat, oder einem von Firmware 0.23.17 und älter |
 | `USER/LOGS` | `RUDDRnnn.CSV` | ein Lauf von RUDER AUTO, eine Zeile je Messung, 13 Spalten, `info` die letzte (9 von Firmware 0.23.17 und älter); sein Bericht ist `RUDDRnnn.TXT` |
 | `USER/LOGS` | `RSRVnnn.CSV` | ein manuelles Log von LOG auf SERVO NODE, LOG STARTEN bis LOG STOPPEN |
+| `USER/LOGS` | `NTESTnnn.CSV` | ein Lauf von TEST auf SERVO NODE, eine Zeile je Fenster, 8 Spalten und 4 je Kanal ([Format](Servo-de.md#test)); sein Bericht ist `NTESTnnn.TXT` |
 
-`RSRVnnn.CSV` hat keine Spalte `info`; Firmware 0.24.0 und älter liest sie
-nicht (57 Spalten, sie nimmt 32 oder weniger). Jede der sechs anderen Arten
+`RSRVnnn.CSV` und `NTESTnnn.CSV` haben keine Spalte `info`; Firmware
+0.24.0 und älter liest keine `RSRVnnn.CSV` (57 Spalten, sie nimmt 32 oder
+weniger). LOGS hat keine Voreinstellung für `NTESTnnn.CSV`: es öffnet sie
+mit der Wahl der Importansicht. Jede der sechs anderen Arten
 endet mit einer Textspalte `info`: der eigenen
 Beschreibung des Laufs in der ersten Datenzeile, in jeder weiteren Zeile
 leer. Sie hält Paare `key=value`, verbunden mit `&`, in der Reihenfolge der
@@ -9040,6 +9048,24 @@ wartet:
 | das WLAN des Panels aus | `IOmcu nutzt einen anderen Build. UPDATES öffnet, sobald das WLAN des Panels aus ist.` |
 | das Ende der Panel-Installation | `IOmcu nutzt einen anderen Build. UPDATES öffnet nach der Panel-Installation.` |
 
+Dem generischen Image auf dem rbmod-Carrier wird statt des eigenen das
+Image des Carriers angeboten, `rcbench-iomcu-rbmod`
+([Carrier: Das generische Image auf dem Carrier](Carrier-de.md#das-generische-image-auf-dem-carrier)).
+Das Angebot öffnet UPDATES unter denselben Bedingungen, und seine
+Bandzeile ist
+`Generisches IOmcu-Image auf dem rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES.`,
+worauf das Öffnen auch wartet. Die Karte von Schritt 2 ergänzt
+`Generisches Image auf dem rbmod-Carrier. 2s Halten installiert rcbench-iomcu-rbmod.`
+in der Warnfarbe, auch bei gleicher Version auf beiden Seiten. Das Halten
+und seine Sperren sind die des Updates. Ein Halten, das auf dem Angebot
+des generischen Images endet, kurz bevor das rbmod-Angebot es ersetzt,
+startet nichts: Das rbmod-Image installiert nur ein Halten, das auf seinem
+eigenen Angebot beginnt und endet. Ein Wechsel des Angebots beendet jedes
+laufende IOmcu-Halten ohne Wirkung, in Schritt 2 und auf SINGLE UPDATES. Eine Ablehnung gilt bis zum Neustart des Panels, wie
+bei jedem Angebot.
+
+![Das rbmod-Image im Angebot](img/de/updates-rbmod.png)
+
 Wartet nach einem Neustart ein Update-Lauf darauf, UPDATES zu öffnen
 ([Nach einem Neustart](#nach-einem-neustart)), trägt das Band die Zeile
 des Laufs, und das Angebot sagt nichts: eine Zeile je Frame. Das Öffnen
@@ -10604,6 +10630,7 @@ solange:
 | --- | --- |
 | das Modul ARMED ist oder seine ARM-Karte wartet | `SERVOMODUL ARMED: ERST SAFE, DANN ZUORDNEN` |
 | eine Programmier-Sitzung den Tunnel des Moduls hält | `EINE PROGRAMMIER-SITZUNG BELEGT DAS SERVOMODUL` |
+| ein LIMIT RUN oder RUDDER AUTO den Kanal eines Modulports hält, von seinem Start bis zu seinem Ende | `EIN SERVO-LAUF BELEGT DEN KANAL DES MODULPORTS` |
 | ein Schreiben unterwegs ist | `WARTE: DER LETZTE SCHREIBVORGANG LÄUFT` |
 | ein anderes Protokoll den Ausgang hält | `S3: DSHOT300. WÄHLE DSHOT300 ZUM ABWÄHLEN` |
 | der Task `rio` des Panels kein Schreiben nahm | `NICHT GESENDET: DAS PANEL NAHM KEINEN AUFTRAG` |

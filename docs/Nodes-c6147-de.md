@@ -168,13 +168,21 @@ bleibt im Modulsystem. `test_node_ang_policy` prüft die Vorzeichen
 beider Boards von 5° bis 40°.
 
 Die Schritte von KALIBRIEREN auf diesem Board: DISPLAY OBEN, DISPLAY
-UNTEN, USB-C OBEN, USB-C UNTEN, RECHTE KANTE OBEN (Modul +Y unten), LINKE
-KANTE OBEN (Modul +Y oben). Die Kanten heißen, wie das Display steht,
-USB-C oben; der 1.85, mit USB-C unten gelesen, nennt dieselben zwei
-Schritte LINKE KANTE OBEN und RECHTE KANTE OBEN (`NC_CAL_EDGE_SWAP` im
-Board-Header). KALIBRIEREN zeichnet immer aufrecht, also gelten diese
-Namen in jeder AUSRICHTUNG. Die Konsole zeigt bei `ang cal face 3`
-`right edge up (+Y down)`, bei `ang cal face 2` `left edge up (+Y up)`.
+UNTEN, USB-C OBEN, USB-C UNTEN, LINKE KANTE OBEN (Modul +Y unten), RECHTE
+KANTE OBEN (Modul +Y oben), wie beim 1.85. Die Kanten heißen vom Display
+aus gesehen mit USB-C, dem Ende der Klammer, unten, so wie das Modul im
+Einsatz sitzt: Modul +Y ist dann die rechte Kante. KALIBRIEREN zeichnet
+in jeder AUSRICHTUNG hochkant, USB-C oben; seine Kantennamen bleiben im
+Bezug USB-C unten. Die Konsole zeigt bei
+`ang cal face 3` `left edge up (+Y down)`, bei `ang cal face 2`
+`right edge up (+Y up)`.
+
+Die Kalibrierplatte `c6lcd147_cal_plate`
+([STEP](../hardware/mechanical/models/casing/c6lcd147_cal_plate.step),
+[STL](../hardware/mechanical/models/casing/c6lcd147_cal_plate.stl),
+[Die Kalibrierplatten](Nodes-angle-de.md#die-kalibrierplatten)) hält
+Modul, Gehäuse und Klammer in den 6 Lagen in der Reihenfolge der
+Schritte, jede Mulde mit Nummer und Name ihres Schritts graviert.
 
 Das Stillhalten eines Schritts ist das des 1.85
 ([KALIBRIEREN](Nodes-round-de.md#kalibrieren)): Die Mittel seiner

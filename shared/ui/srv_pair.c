@@ -70,6 +70,7 @@ void srv_pair_node(srv_node_t *c, uint32_t now_ms, pair_node_t *out)
     out->win_on = c->win_st == SRV_WINS_ON;
     out->win_steps = c->win_sent == 2u ? 2u : 1u;
     out->win_age_ms = srv_win_age(&c->wm, now_ms);
+    out->bonded = c->bonded;
     if (!out->up) {
         return;
     }
@@ -116,6 +117,8 @@ void srv_pair_take(srv_node_t *c, srv_pair_seen_t *seen, srv_pair_asks_t *out)
         seen->arm = c->arm_asks;
         c->arm_due = false;      /* the pair sends it, or not */
         out->arm = true;
+        out->arm_roles = c->arm_roles;
+        out->board4 = c->arm_board4;
     }
     if (c->accept_asks != seen->accept) {
         seen->accept = c->accept_asks;
@@ -125,6 +128,19 @@ void srv_pair_take(srv_node_t *c, srv_pair_seen_t *seen, srv_pair_asks_t *out)
     if (c->safe_asks != seen->safe) {
         seen->safe = c->safe_asks;
         out->safe = true;
+    }
+}
+
+void srv_pair_ask_need(const srv_pair_asks_t *asks, pair_need_t *out)
+{
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    out->node_roles = (uint16_t)SRV_ARM_ALL;
+    if (asks != NULL && asks->arm_roles != 0u) {
+        out->node_roles = asks->arm_roles;
+        out->board4 = asks->board4;
     }
 }
 
@@ -178,6 +194,19 @@ void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *act,
     seen->arm = c->arm_asks;
     seen->safe = c->safe_asks;
     seen->accept = c->accept_asks;
+}
+
+bool srv_pair_node_live(const pair_node_t *node, uint8_t pair_st)
+{
+    if (node == NULL) {
+        return false;
+    }
+    const bool pair_arm = pair_st == (uint8_t)PAIR_CARD
+                          || pair_st == (uint8_t)PAIR_LOCAL
+                          || pair_st == (uint8_t)PAIR_POWER
+                          || pair_st == (uint8_t)PAIR_ARMED;
+    const bool frame_arm = node->up && node->arm != (uint8_t)PAIR_NARM_SAFE;
+    return pair_arm || frame_arm;
 }
 
 ui_text_id_t srv_pair_why_text(pair_why_t why)

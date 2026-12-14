@@ -299,54 +299,64 @@ count (BLADES) or the rpm of the no-index mode (RPM), which changes its
 readings. The node drives no output and its
 readings feed no protection.
 
-Current limitation, the servo node (`firmware/node`, servo role): the node
-offers no pairing and no bonding, so its BLE link is not authenticated. It
-takes 1 connection at a time. The trigger is any BLE central in range that
-connects while no other central holds the node: the panel's Servo node is
-OFF, the panel is out of range, or its link has ended. A panel's link that
-ends latches PANEL LOST on the node first: the heartbeat stops and the
-all-off writes go out. Such a central can:
+The servo node (`firmware/node`, servo role) bonds with the panel: LE
+(Low Energy) Secure Connections only, Numeric Comparison, a 16-byte key,
+the keys in NVS (non-volatile storage) on both ends
+([Bonding](docs/Nodes-servo.md#bonding)). The node takes a pairing only
+inside the 30s window a 2s hold on PAIR on its own BOND screen opens;
+outside it the security manager refuses every Pairing Request before a key
+exists. A link encrypted without MITM (man-in-the-middle) protection or
+with a shorter key is deleted at once. The node keeps 3 bonds at most and
+refuses a fourth pairing; no bond is pushed out. The GATT characteristics
+carry no encryption flag: the node judges each CONTROL write by its op
+and the link (`rcnode_srv_bond_class()`, `node_srv_bond.h`) and refuses
+with ATT error 0x80 (`RCNODE_ATT_BOND`).
 
-- read the node's state frame, STATUS and INFO;
-- write SRV_KA: the node reads LINKED, but on a link that is not accepted
-  the heartbeat on IO21 stays low, every ON of the node's screen is
-  refused, and a STOP or PANEL LOST latch stays;
-- write SRV_STOP, or SRV_KA with the STOP flag: the node latches STOP and
-  writes every output off;
-- write SRV_SAFE: ARM 0;
-- write SRV_ARM: the node's ARM card opens for 10s with that central's
-  address and what it arms;
-- write SRV_ACCEPT: the node's ACCEPT card opens for 10s with that
-  central's address;
-- write SRV_TUN: a KEEPALIVE as SRV_KA, a STOP with its STOP flag; the
-  batch ends at its first frame, REFUSED or CLOSED: a read needs a link
-  that took a hold on the node's card, a write the gate of SRV_POWER's ON;
-- write SRV_POWER OFF: the rail or a port off, as the screen's OFF;
-- write SRV_PWREP: read the rail packet (POWER's PORT_WANT, BEC, set
-  point, board 4's STATE, REASON and CHECK);
-- write LANG: the screen's language;
-- hold the connection, so the panel cannot link: the outputs stay off.
+| Write | Any central, APP MODE on | Any central, APP MODE off | Bonded central |
+| --- | --- | --- | --- |
+| reads (STATUS, INFO, the stream), SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | yes | yes | yes |
+| SRV_ARM, SRV_POWER ON, SRV_PEAKS | yes | no | yes |
+| SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
 
-It cannot arm, raise the heartbeat, end a latch, switch the rail or a
-port on, or read or write an IOmcu page through the tunnel by itself. An
-ARM arms only after a 2s hold on the node's own screen
-([The ARM card](docs/Nodes-servo.md#the-arm-card)), and only the card the
-press started on; an ACCEPT accepts the link only after the same hold on
-its card and arms nothing. A taken ARM or ACCEPT accepts that link until it ends.
-From then the central's KEEPALIVE every 300ms or less keeps the heartbeat
-up, the ARM's roles stay in force, and the screen's ONs and the central's
-SRV_POWER ONs are taken, as for the panel. Through the page tunnel
-(SRV_TUN, [The page tunnel](docs/Nodes-servo.md#the-page-tunnel)) such a
-central reads every IOmcu page and writes the pages of the allowed list
-under the gate of SRV_POWER's ON: OUTPUTS, CHAN_CFG and their HI pages,
-the BIND pages, KST, PROG, HITEC, SENSE_LIMIT, ESC_WIRE, ESC_DATA,
-YGE_PROG, YGE_DATA and CONTROL's MOTOR_POLES. It can so rebind outputs,
-run a programmer session on a node port and change current limits. It
-cannot write ARM, THROTTLE, CLEAR, PASS SOURCE, POWER, SUPPLY, CHANNELS,
-SERVO or the update pages through the tunnel. THROTTLE has no write over Bluetooth LE. The person at the node
-decides this from the card's address: the card does not tell the panel's
-address from another one. The planned remedy is pairing with bonding (LE
-Secure Connections), a planned slice that is not built.
+APP MODE is a setting on the node's BOND screen, on by default, kept in
+NVS. It lets the phone app, which does not bond, arm the node with the
+node's own card hold and switch the rail and ports. A
+node without any bond takes the panel's own writes from nobody.
+
+The panel starts encryption on each link to the node it holds a key for.
+Until the link reads encrypted, authenticated, bonded and with a 16-byte
+key it sends only the writes every central may send, and refuses ARM and
+ACCEPT of the node. A node without the key fails the encryption: the panel
+shows BOND LOST and drives nothing on it.
+
+What bonding stops: an unbonded central's throttle, servo command,
+source, set point, tunnel write and ACCEPT; a relay that changes or
+replays a write of the panel's link (AES-CCM with its MIC and packet
+counter: a changed packet ends the link); a node that is not the bonded
+one feeding the panel readings; a pairing without the operator.
+
+Current limitation, the servo node's bond: a relay between panel and
+node can hold back or drop the panel's encrypted packets. STOP rides in
+every KEEPALIVE of the same length as one without it, so it cannot be
+dropped alone. A KEEPALIVE older than 300ms switches every output of the
+node off (PANEL LOST), so a held or dropped write ends the run within
+300ms. Jamming ends the link the same way. With APP MODE on an unbonded
+central still opens the node's ARM card; the card names it
+`UNBONDED CENTRAL` in amber, the panel's link `BONDED PANEL`. An operator
+who holds a card that names an unbonded central arms the node for that
+central: it then gets pass-through and the rail, never the panel's own
+writes. APP MODE off removes this. STOP, SAFE and the OFFs from any
+central stop a run: a nuisance, never an output switched on. The keys in
+NVS are not encrypted and secure boot is not used: physical access to
+the panel or the node gives the keys. FORGET ALL on the node and PAIR anew
+replace them.
+
+The panel's own ARM of the node names the roles of the run that asks it
+(`srv_pair_ask_need()`, `firmware/panel/main/panel_pair.c`): ARM NODE
+writes SRV_ARM with every role, the SERVO screen's run on a node port
+with SURFACE alone on board 4. A servo run so arms no channel bound as a
+motor or as PASS-through throttle, powered or not. A node left ARMED for
+every role by ARM NODE stays so.
 
 Current limitation, the panel's Bluetooth clients: the panel binds the
 M5Stack Dial, the power node, the balance node and the angle node by their
@@ -365,7 +375,12 @@ role). The panel then takes that device's packets as the real one's:
   or the horn to CENTER, and a HOLD disarms or ends an ESC STICK run. The
   device also receives the screen model the panel streams to the Dial: the
   live readings and the run's state. It cannot ARM the bench and cannot
-  switch SUPPLY ON, PROG 5V or WRITE: those are the panel's 2s holds.
+  switch SUPPLY ON, PROG 5V or WRITE: those are the panel's 2s holds. On a
+  servo node port the Dial moves the node's servo with the local bench
+  SAFE; a Dial lost (1000ms without an EVENT, or the disconnect) while
+  that run asks or runs is an error, as while ARMED: every output off and
+  the STOP, which ends the node run with SAFE to the node
+  (`snl_dial_live()`).
   Turns while SAFE move no output and are not kept for the ARM. While the
   bench is SAFE the Dial's focus reaches the overview, SETUP, the SERVO
   hub and the OUTPUTS board view, so the device can open those screens,

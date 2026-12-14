@@ -58,6 +58,23 @@ pair_why_t panel_pair_arm_run(const pair_need_t *need, uint32_t ask);
 bool panel_pair_run_armed(void);
 
 /**
+ * @brief Frame task: whether the screen shown needs the node's page tunnel
+ *        (srv_accept_need()).  The control task asks the node's ACCEPT card
+ *        for it, once a need, by srv_accept_step()'s rules.
+ * @param need It does.
+ */
+void panel_pair_set_tun_need(bool need);
+
+/**
+ * @brief Any task: whether the servo node counts as armed for the render
+ *        loop's watchdog and the Dial's loss (srv_pair_node_live()), as of
+ *        the control task's last pass: a node ARMED by ARM NODE alone, with
+ *        the local bench SAFE, included.
+ * @return true then.
+ */
+bool panel_pair_node_live(void);
+
+/**
  * @brief Control task: a local switch to SAFE (disarm_here()), before it
  *        acts.  SRV_SAFE and the OFF of what the ARM switched on follow in
  *        this pass when the switch takes the node (bench_pair_local_safe()).

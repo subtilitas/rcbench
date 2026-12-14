@@ -3312,13 +3312,17 @@ colour, and a tap names the reason in the alert band:
 `NODE S3: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD 3`. A
 board 3 node keeps the SERVO NODE screen and SETUP > WIRELESS.
 
-A node target stays the target whatever the node does. The PORT button
-and the footer read `NODE S3` in the warning colour, and ARM is refused
-with the reason in the alert band and on the READY card; with the node
-linked on board 4 the reason is
-`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`. No SERVO
-function screen drives a node port in this build. A node target never
-falls back to the local outputs. A panel without node ports reads a
+A node target stays the target whatever the node does. While ARM is
+refused on it, the PORT button and the footer read `NODE S3` in the
+warning colour, and the reason shows in the alert band and on the READY
+card. With the node linked on board 4, LIVE, SWEEP and RUDDER drive the
+port once it takes commands
+([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)), and so do
+LIMIT RUN and RUDDER AUTO; TEST's hold starts SERVO NODE > TEST on the
+port ([Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port)).
+The other function screens refuse with
+`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`. A node
+target never falls back to the local outputs. A panel without node ports reads a
 stored NODE S1 to NODE S9 as OUTPUTS.
 
 Port names. A local port reads `GPIO 4` or `PROG PORT 1`. A node port
@@ -4454,9 +4458,12 @@ folder and User log folder under [Setup](#setup) > SD CARD:
 | `USER/LOGS` | `LIMITnnn.CSV` | one LIMIT RUN, a row a judged position ([format](Servo.md#installed-mechanical-limit)); its report is `LIMITnnn.TXT`, alone for a run that judged no position or one of firmware 0.23.17 and older |
 | `USER/LOGS` | `RUDDRnnn.CSV` | one AUTO end points run on RUDDER, a row a measure, 13 columns, `info` the last (9 from firmware 0.23.17 and older); its report is `RUDDRnnn.TXT` |
 | `USER/LOGS` | `RSRVnnn.CSV` | one manual log of SERVO NODE's LOG, START LOG to STOP LOG |
+| `USER/LOGS` | `NTESTnnn.CSV` | one run of SERVO NODE's TEST, a row a window, 8 columns and 4 a channel ([format](Servo.md#test)); its report is `NTESTnnn.TXT` |
 
-`RSRVnnn.CSV` has no `info` column; firmware 0.24.0 and older do not read
-it (57 columns, they take 32 or fewer). Each of the six other kinds ends in
+`RSRVnnn.CSV` and `NTESTnnn.CSV` have no `info` column; firmware 0.24.0
+and older do not read an `RSRVnnn.CSV` (57 columns, they take 32 or fewer).
+LOGS has no preset for `NTESTnnn.CSV`: it opens with the import view's
+choice. Each of the six other kinds ends in
 a text column `info`: the run's own
 description on the first data row, empty on every other row. It holds
 `key=value` pairs joined by `&`, in the order of the table:
@@ -8339,6 +8346,23 @@ a band, and again when the opening waits for something else:
 | the panel's Wi-Fi off | `IOmcu runs a different build. UPDATES opens once the panel's Wi-Fi is off.` |
 | the panel's install to end | `IOmcu runs a different build. UPDATES opens after the panel firmware install.` |
 
+The generic image on the rbmod carrier is offered the carrier's image,
+`rcbench-iomcu-rbmod`, in place of its own
+([Carrier: The generic image on the carrier](Carrier.md#the-generic-image-on-the-carrier)).
+The offer opens UPDATES under the same conditions, and its band line is
+`IOmcu has the generic image on the rbmod carrier. Install rcbench-iomcu-rbmod on UPDATES.`
+whatever the opening waits for. Step 2's card adds
+`Generic image on the rbmod carrier. The 2s hold installs rcbench-iomcu-rbmod.`
+in the warning colour, also with the same version on both sides. The
+hold and its gates are the update's. A hold completed on the generic
+image's offer shortly before the rbmod offer replaces it starts nothing: the
+rbmod image installs only from a hold pressed and completed on its own
+offer. A change of offer ends every IOmcu hold under way unfired, on step
+2 and on SINGLE UPDATES. A
+decline holds until the panel restarts, as for any offer.
+
+![The rbmod image offered](img/updates-rbmod.png)
+
 While an update run waits to open UPDATES after a restart
 ([After a restart](#after-a-restart)), the band carries the run's line
 and the offer says nothing: one line per frame. The run's opening and
@@ -9812,6 +9836,7 @@ A tap writes nothing, and the line under the protocol says why, while:
 | --- | --- |
 | the node is ARMED, or its ARM card waits | `SERVO NODE ARMED: SWITCH IT TO SAFE TO BIND` |
 | a programmer session holds the node's tunnel | `A PROGRAMMER SESSION HOLDS THE SERVO NODE` |
+| a LIMIT RUN or RUDDER AUTO holds a node port's channel, from its start to its end | `A SERVO RUN HOLDS THE NODE PORT'S CHANNEL` |
 | a write is on its way | `WAIT: THE LAST WRITE IS ON ITS WAY` |
 | another protocol holds the output | `S3 IS DSHOT300'S: PICK DSHOT300 TO UNTICK IT` |
 | the panel's `rio` task took no write | `NOT SENT: THE PANEL TOOK NO WRITE` |

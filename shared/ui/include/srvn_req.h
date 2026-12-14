@@ -8,8 +8,8 @@
  *        suite (test_srvn_screen).
  *
  * The stream's rate: srvn_req_win_steps() gives 1 step (a window packet
- * every 50ms, 20 a second) while SERVO NODE is on top, and 2 steps (every
- * 100ms) otherwise.  The stream runs on every link whose node takes it
+ * every 50ms, 20 a second) while SERVO NODE is on top or a run on a node
+ * port goes, and 2 steps (every 100ms) otherwise.  The stream runs on every link whose node takes it
  * (srv_node.h): the loss of it while the node is ARMED is an error, so
  * it never stops; at 2 steps it costs half the radio while no screen
  * reads the channels, and 300ms without a packet (SRV_WIN_STALE_MS) still
@@ -39,6 +39,10 @@ typedef enum {
     SRVN_REQ_PEAKS,    /**< reset on (RCNODE_SPK_*) */
     SRVN_REQ_ARM,      /**< ARM, after the footer's 2s hold */
     SRVN_REQ_SAFE,     /**< SAFE, on the press */
+    SRVN_REQ_STALL,    /**< the stall rule: channels a, threshold b mA,
+                            on windows in a row; a of 0 ends it */
+    SRVN_REQ_ARM_RUN,  /**< TEST's ARM: LINK_ARM_SURFACE on board 4, so no
+                            THROTTLE role is armed by a test run */
 } srvn_req_kind_t;
 
 /** @brief One request. */
@@ -47,6 +51,7 @@ typedef struct {
     uint8_t  on;   /**< ON (1) or OFF (0); the hold flag; the source; the
                         peaks' bits */
     uint16_t a;    /**< the mask or the set point */
+    uint16_t b;    /**< STALL's threshold, mA; 0 for the others */
 } srvn_req_t;
 
 /**
@@ -75,9 +80,11 @@ bool srvn_req_apply(srv_node_t *c, const srvn_req_t *r, uint32_t now_ms);
 /**
  * @brief The stream's rate for the screen's state.
  * @param open SERVO NODE is on top.
- * @return 1 while open, else 2 (steps of RCNODE_SRV_WIN_MS).
+ * @param run  A run on a node port goes, SERVO's or SERVO NODE > TEST's:
+ *             its stall row counts every 50ms sense window.
+ * @return 1 while open or in a run, else 2 (steps of RCNODE_SRV_WIN_MS).
  */
-uint8_t srvn_req_win_steps(bool open);
+uint8_t srvn_req_win_steps(bool open, bool run);
 
 #ifdef __cplusplus
 }

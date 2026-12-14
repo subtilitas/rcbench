@@ -71,6 +71,23 @@ void panel_srv_settings_changed(setting_id_t id);
 void panel_srv_text_changed(setting_text_id_t id);
 
 /**
+ * @brief Frame task: whether a run on a node port stands
+ *        (servo_node_runs_scope()), published before the frame's servo
+ *        commands go, so the run's first ARM already asks the RUN card.
+ * @param on The run stands.
+ */
+void panel_srv_run_scope(bool on);
+
+/**
+ * @brief Frame task: whether a run on a node port goes, SERVO's or SERVO
+ *        NODE > TEST's: the channel stream then runs at 20 packets a
+ *        second (srvn_req_win_steps()), so the run receives every 50ms
+ *        sense window its stall row counts.
+ * @param on A run goes.
+ */
+void panel_srv_win_fast(bool on);
+
+/**
  * @brief Frame task: the view to SETUP and SETUP's commands to the task.
  * @param armed The bench is ARMED, or a switch to ARMED waits.
  */
@@ -90,6 +107,24 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq);
  * @return The count; each new one is an error.
  */
 uint32_t panel_srv_errors(void);
+
+/**
+ * @brief Any task: whether a SERVO NODE > TEST run is past PREP, as the
+ *        frame task last published it.  The render watchdog and the Dial's
+ *        loss watch the bench while it is (panel_snode_watched()): a frame
+ *        task that stops leaves it true.
+ * @return true while it is.
+ */
+bool panel_srv_test_watched(void);
+
+/**
+ * @brief Frame task, each frame as screen commands are stamped: the touch
+ *        stream's loss count and the last event taken, kept for TEST's ARM
+ *        when a START hold was taken since the last call.
+ * @param loss_gen The render loop's loss count.
+ * @param consumed The last touch event it took.
+ */
+void panel_srv_test_stamp(uint32_t loss_gen, uint32_t consumed);
 
 /**
  * @brief `blec` task: the bytes of the node's long write, a SRV_TUN of the

@@ -116,10 +116,14 @@ TEST_CASE(a_tap_opens_its_tile_and_the_band_brings_the_overview_back)
     const gfx_rect_t r = nss_tile_rect(m.n, 4u);
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, r.x + 5, r.y + 5, &k), NSS_ACT_OPEN);
     CHECK_EQ(k, 8);
-    /* The press alone, the graph, and the band of the overview: nothing. */
+    /* The press alone and the graph: nothing.  The overview's band: the
+     * title opens the BOND screen, the link word and the pill nothing. */
     CHECK_EQ(nss_act(&m, NSS_EV_PRESS, r.x + 5, r.y + 5, &k), NSS_ACT_NONE);
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, 100, 60, &k), NSS_ACT_NONE);
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 100, 5, &k), NSS_ACT_NONE);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 100, 5, &k), NSS_ACT_BOND_OPEN);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, NSS_DOT_X - 7, 21, &k), NSS_ACT_BOND_OPEN);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, NSS_DOT_X - 6, 5, &k), NSS_ACT_NONE);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 100, NSS_BAND_H, &k), NSS_ACT_NONE);
     /* The hold anywhere resets the peaks, on either screen. */
     CHECK_EQ(nss_act(&m, NSS_EV_HOLD, 100, 60, &k), NSS_ACT_RESET_PEAKS);
     m.view = 8;

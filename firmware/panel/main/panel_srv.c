@@ -34,14 +34,25 @@
 
 #include "panel.h"
 #include "panel_ble.h"
+#include "panel_ble_sec.h"
 #include "panel_blec.h"
 #include "panel_node_motor.h"
 #include "panel_pair.h"
 #include "panel_rio.h"
 #include "panel_rnode.h"
+#include "panel_snode.h"
+#include "esc_wire_node.h"
+#include "esc_wire_panel.h"
+#include "yge_panel.h"
+#include "servo_node_target.h"
+#include "srv_accept.h"
+#include "srvn_model.h"
+#include "srv_bond.h"
 #include "srv_node.h"
 #include "srv_tun.h"
+#include "servo_node_runs.h"
 #include "srvn_screen.h"
+#include "touch_loss.h"
 #include "ui_text.h"
 #include "wireless_node.h"
 #include "wireless_srv.h"
@@ -62,6 +73,7 @@ typedef enum {
     SRV_MSG_CFG = 0, /**< SETUP's values */
     SRV_MSG_CMD,     /**< a command of SETUP */
     SRV_MSG_REQ,     /**< a request of SERVO NODE */
+    SRV_MSG_NCMD,    /**< SERVO NODE > TEST's BENCH commands */
 } srv_msg_kind_t;
 
 /** @brief What the frame task posts: SETUP's values, a command or a
@@ -71,6 +83,7 @@ typedef struct {
     srv_cfg_t  cfg;  /**< SETUP's values */
     srv_cmd_t  cmd;  /**< SETUP's command */
     srvn_req_t req;  /**< SERVO NODE's request */
+    uint16_t   ncmd[RCNODE_SRV_CH]; /**< TEST's commands */
 } srv_msg_t;
 
 /** @brief What the `blec` task publishes for the frame task. */
@@ -94,6 +107,21 @@ static atomic_uint   s_pass_ms;  /**< the control task's last pass */
 static atomic_bool   s_passed;   /**< a pass came since the start */
 static atomic_uint   s_errors;   /**< the controller's errors, published */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
+static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
+static atomic_bool   s_win_fast;  /**< a run on a node port goes: the 50ms stream, frame task's */
+static atomic_bool   s_pw_need;  /**< another screen needs the rail packets */
+static atomic_uint   s_nt_errors; /**< SERVO NODE > TEST's errors, published */
+static atomic_uint   s_nt_refused; /**< TEST ARMs refused for a touch loss */
+static unsigned      s_nt_refused_seen; /**< frame task: the last one handled */
+static uint32_t      s_nt_starts;  /**< frame task: the START count stamped */
+static uint32_t      s_nt_gen;     /**< the loss count stamped at START, s_mux */
+static uint32_t      s_nt_consumed; /**< the last touch event taken then, s_mux */
+static atomic_bool   s_nt_watched; /**< a TEST run past PREP, published by
+                                        the frame task; a stalled frame task
+                                        leaves it standing */
+static unsigned      s_nt_seen;  /**< of them the alert named, control task's */
+static char          s_nt_alert[128]; /**< the alert's line, under s_mux */
+static uint32_t      s_nr_seen;    /**< servo_node_runs_errors() as last seen; frame task */
 
 /** @brief Where s_job stands. */
 enum { JOB_FREE = 0, JOB_POSTED, JOB_RUNNING, JOB_DONE };
@@ -107,6 +135,8 @@ static atomic_bool   s_tun_up;   /**< the tunnel stands, published */
 static atomic_uint   s_tun_gen;  /**< its generation, published */
 static atomic_uint   s_mtu;      /**< the link's ATT MTU, published */
 static uint32_t      s_rio_seen; /**< rio's errors the alert named */
+static srvb_t        s_bond;     /**< the bond with the node, `blec`'s own */
+static bool          s_bond_up;  /**< the link srvb_link() last saw */
 
 /**
  * @brief SETUP's values as the controller takes them.
@@ -138,6 +168,86 @@ static void post_cfg(void)
     }
 }
 
+static bool test_touch_ok(void);
+
+/**
+ * @brief A command of SETUP's bond rows to the bond.
+ * @param kind SRV_CMD_PAIR, _SAME, _NOT_SAME or _FORGET.
+ * @param now  The clock.
+ */
+static void bond_command(uint8_t kind, uint32_t now)
+{
+    bool ok = false;
+    switch (kind) {
+    case SRV_CMD_PAIR:     ok = srvb_pair(&s_bond, now); break;
+    case SRV_CMD_SAME:     ok = srvb_confirm(&s_bond, now); break;
+    case SRV_CMD_NOT_SAME: ok = srvb_refuse(&s_bond, now); break;
+    case SRV_CMD_FORGET:   ok = srvb_forget(&s_bond, now); break;
+    default:               return;
+    }
+    ESP_LOGI(TAG, "bond command %u %s, bond state %u", (unsigned)kind,
+             ok ? "taken" : "refused", (unsigned)s_bond.st);
+}
+
+/**
+ * @brief The bond each poll: the link's start and end, the host's
+ *        security events of this link, the clock, the actions owed on
+ *        NimBLE, and the bond handed to the controller before its writes.
+ * @param now The clock.
+ */
+static void bond_poll(uint32_t now)
+{
+    bleu_addr_t addr;
+    const bool have_addr = bleu_addr_parse(s_ctl.cfg.addr, &addr);
+    const bool up = s_ctl.linked && have_addr;
+    const uint16_t conn = s_ctl.b.conn;
+    if (up != s_bond_up) {
+        s_bond_up = up;
+        srvb_link(&s_bond, up, up && panel_ble_sec_has_key(&addr), now);
+    }
+    panel_sec_evt_t e;
+    while (panel_ble_sec_get(&e)) {
+        if (!up || e.conn != conn) {
+            continue;   /* another link's, or one that ended */
+        }
+        if (e.kind == PANEL_SEC_ENC) {
+            srvb_enc(&s_bond, e.status, e.bond, now);
+        } else if (e.kind == PANEL_SEC_NUM) {
+            srvb_number(&s_bond, e.num, now);
+        }
+    }
+    srvb_step(&s_bond, now);
+    for (srvb_act_t a = srvb_take(&s_bond); a != SRVB_ACT_NONE;
+         a = srvb_take(&s_bond)) {
+        switch (a) {
+        case SRVB_ACT_FORGET:
+            if (have_addr) {
+                panel_ble_sec_forget(&addr);
+            }
+            break;
+        case SRVB_ACT_SECURE:
+            if (up) {
+                (void)panel_ble_sec_start(conn);
+            }
+            break;
+        case SRVB_ACT_YES:
+        case SRVB_ACT_NO:
+            if (up) {
+                (void)panel_ble_sec_answer(conn, a == SRVB_ACT_YES);
+            }
+            break;
+        case SRVB_ACT_FORGET_OTHERS:
+            if (have_addr) {
+                panel_ble_sec_forget_others(&addr);
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    srv_node_bonded(&s_ctl, up && srvb_bonded(&s_bond));
+}
+
 /**
  * @brief One command of SETUP, with its console line.
  * @param cmd The command.
@@ -157,6 +267,12 @@ static void run_command(const srv_cmd_t *cmd, uint32_t now)
         char was[sizeof(s_ctl.cfg.addr)];
         memcpy(was, s_ctl.cfg.addr, sizeof(was));
         panel_rnode_log_unbind(TAG, srv_node_unbind(&s_ctl, now), was);
+        /* The node's keys go with its bind. */
+        bleu_addr_t a;
+        if (bleu_addr_parse(was, &a)) {
+            panel_ble_sec_forget(&a);
+        }
+        (void)srvb_forget(&s_bond, now);
     } else if (cmd->kind == SRV_CMD_ARM) {
         const srv_arm_t r = srv_node_arm(&s_ctl, now);
         if (r == SRV_ARM_OK) {
@@ -165,11 +281,14 @@ static void run_command(const srv_cmd_t *cmd, uint32_t now)
             ESP_LOGW(TAG, "ARM refused: %s",
                      r == SRV_ARM_STOPPED ? "the panel stands stopped"
                      : r == SRV_ARM_DEAD ? "the control task does not pass"
+                     : r == SRV_ARM_UNBONDED ? "the link is not bonded"
                                          : "no current frame of the node");
         }
     } else if (cmd->kind == SRV_CMD_SAFE) {
         ESP_LOGI(TAG, "SAFE to the node%s",
                  srv_node_safe(&s_ctl) ? "" : ": no node linked");
+    } else {
+        bond_command(cmd->kind, now);
     }
 }
 
@@ -193,17 +312,31 @@ void panel_srv_blec_poll(uint32_t now)
              * screen is thereby a call in this task that runs before the
              * bench's pair state takes its asks later in the same poll;
              * a call from the frame task would pass the pair state by. */
-            if (!srvn_req_apply(&s_ctl, &m.req, now)) {
+            if (m.req.kind == (uint8_t)SRVN_REQ_ARM_RUN && !test_touch_ok()) {
+                /* A touch lost since TEST's START: no card, as a local
+                 * ARM after a loss is refused (arm_watch_take_ok()). */
+                ESP_LOGW(TAG, "TEST's ARM after a touch loss: refused");
+                atomic_fetch_add(&s_nt_refused, 1u);
+            } else if (!srvn_req_apply(&s_ctl, &m.req, now)) {
                 ESP_LOGW(TAG, "SERVO NODE request %u not taken",
                          (unsigned)m.req.kind);
             }
+        } else if (m.kind == SRV_MSG_NCMD) {
+            /* TEST's commands: dropped by the controller after a stop or
+             * a SAFE, and 150ms old or older (srv_node_cmd()). */
+            (void)srv_node_cmd(&s_ctl, m.ncmd, now);
         } else {
             run_command(&m.cmd, now);
         }
     }
+    /* The bond before every write of this poll: none of the panel's own
+     * goes on a link that is not bonded. */
+    bond_poll(now);
     const bool open = atomic_load(&s_open);
-    srv_node_win_rate(&s_ctl, srvn_req_win_steps(open));
-    srv_node_pw_want(&s_ctl, open || panel_node_motor_pw_want());
+    srv_node_win_rate(&s_ctl, srvn_req_win_steps(open, atomic_load(&s_win_fast)));
+    srv_node_run_scope(&s_ctl, atomic_load(&s_run_scope));
+    srv_node_pw_want(&s_ctl, open || atomic_load(&s_pw_need)
+                                 || panel_node_motor_pw_want());
     panel_node_motor_blec(&s_thr, now);
     /* Alive: a pass of the control task within SRV_ALIVE_MS.  The clock
      * is read after the pass's time, so the age is never below 0. */
@@ -213,6 +346,9 @@ void panel_srv_blec_poll(uint32_t now)
     srv_node_panel(&s_ctl, alive, atomic_load(&s_stopped),
                    (uint32_t)atomic_load(&s_stop_seq));
     srv_node_radio(&s_ctl, panel_rnode_radio(), now);
+    /* SERVO's LIVE, SWEEP and RUDDER on a node port: their ARM and SAFE
+     * before the pair takes the asks, their CMD after the panel's state. */
+    panel_snode_blec(&s_ctl, now);
     /* Every ARM, ACCEPT and SAFE of the node through the bench's one
      * state, after the queue's and before the step's writes. */
     panel_pair_blec(&s_ctl, now);
@@ -277,6 +413,9 @@ void panel_srv_blec_publish(uint32_t now)
         return;
     }
     srv_node_view(&s_ctl, now, &s_pub_next.v);
+    s_pub_next.v.bond = s_bond.st;
+    s_pub_next.v.bond_num = s_bond.num;
+    s_pub_next.v.bond_secs = srvb_secs_left(&s_bond, now);
     const srv_link_t link = (srv_link_t)s_pub_next.v.link;
     if (link != s_was) {
         ESP_LOGI(TAG, "link %d -> %d, error %d code 0x%X, role %u "
@@ -295,7 +434,7 @@ void panel_srv_blec_publish(uint32_t now)
             xTaskNotifyGive(s_waiter);
         }
     }
-    const bool up = s_ctl.linked && s_ctl.info_ok
+    const bool up = s_ctl.linked && s_ctl.info_ok && s_ctl.bonded
                     && s_ctl.win_st == SRV_WINS_ON && srv_tun_usable(&s_tun);
     if (up && !atomic_load(&s_tun_up)) {
         atomic_fetch_add(&s_tun_gen, 1u);
@@ -310,6 +449,7 @@ void panel_srv_blec_publish(uint32_t now)
 void panel_srv_start(void)
 {
     srv_node_init(&s_ctl);
+    srvb_init(&s_bond);
     srv_tun_init(&s_tun);
     srv_node_tun(&s_ctl, &s_tun);
     srv_thr_init(&s_thr);
@@ -336,6 +476,16 @@ void panel_srv_text_changed(setting_text_id_t id)
     }
 }
 
+void panel_srv_run_scope(bool on)
+{
+    atomic_store(&s_run_scope, on);
+}
+
+void panel_srv_win_fast(bool on)
+{
+    atomic_store(&s_win_fast, on);
+}
+
 void panel_srv_frame(bool armed)
 {
     if (s_q == NULL) {
@@ -348,6 +498,20 @@ void panel_srv_frame(bool armed)
     panel_node_motor_frame(&s_seen.v);
     srvn_screen_set_view(&s_seen.v, now_ms());
     atomic_store(&s_open, srvn_screen_open());
+    /* The screens that need the node's tunnel (an ACCEPT card) and its rail
+     * packets (the set point), srv_accept.h. */
+    const srv_need_in_t need = {
+        .screen = ui_router_current(),
+        .node_on = settings_get_bool(SET_SNODE_EN) && srvn_up(&s_seen.v),
+        .servo_k = servo_node_target(),
+        .esc_k = esc_wire_node_k(false),
+        .yge_k = esc_wire_node_k(true),
+        .esc_open = esc_wire_pages.is_open(),
+        .yge_open = yge_pages.is_open(),
+        .srvn_tab = (uint8_t)srvn_screen_tab(),
+    };
+    atomic_store(&s_pw_need, srv_pwrep_need(&need, false));
+    panel_pair_set_tun_need(srv_accept_need(&need));
     /* A bind that ended is kept in SETUP, with a save asked, so the node
      * is the bound one after a restart. */
     panel_rnode_keep(&s_seen.v.rv, s_seen.bind_seq, &s_kept_seq, armed,
@@ -369,6 +533,35 @@ void panel_srv_frame(bool armed)
     while (uxQueueSpacesAvailable(s_q) > 0u && srvn_screen_take(&m.req)) {
         (void)xQueueSend(s_q, &m, 0);
     }
+    m.kind = SRV_MSG_NCMD;
+    if (srvn_screen_take_cmd(m.ncmd) && xQueueSend(s_q, &m, 0) != pdTRUE) {
+        ESP_LOGW(TAG, "queue full: TEST's command dropped");
+    }
+    atomic_store(&s_nt_watched, srvn_screen_test_watched());
+    const unsigned refused = atomic_load(&s_nt_refused);
+    if (refused != s_nt_refused_seen) {
+        s_nt_refused_seen = refused;
+        srvn_screen_test_arm_refused();
+    }
+    /* TEST's errors, with the alert's line made here in the language
+     * showing before the count moves. */
+    /* And the SERVO screen's LIMIT RUN and RUDDER AUTO on a node port
+     * (servo_node_runs.h), counted with TEST's. */
+    const uint32_t nr = servo_node_runs_errors();
+    const uint32_t nt = srvn_screen_test_errors() + nr;
+    if (nt != atomic_load(&s_nt_errors)) {
+        char line[sizeof(s_nt_alert)];
+        if (nr != s_nr_seen) {
+            s_nr_seen = nr;
+            (void)servo_node_runs_alert(line, sizeof(line));
+        } else {
+            (void)srvn_screen_test_alert(line, sizeof(line));
+        }
+        taskENTER_CRITICAL(&s_mux);
+        memcpy(s_nt_alert, line, sizeof(s_nt_alert));
+        taskEXIT_CRITICAL(&s_mux);
+        atomic_store(&s_nt_errors, nt);
+    }
 }
 
 void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq)
@@ -380,9 +573,42 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq)
     atomic_store(&s_passed, true);
 }
 
+void panel_srv_test_stamp(uint32_t loss_gen, uint32_t consumed)
+{
+    const uint32_t starts = srvn_screen_test_starts();
+    if (starts == s_nt_starts) {
+        return;
+    }
+    s_nt_starts = starts;
+    taskENTER_CRITICAL(&s_mux);
+    s_nt_gen = loss_gen;
+    s_nt_consumed = consumed;
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+/**
+ * @brief `blec` task: whether TEST's ARM may go as the touch stream stands:
+ *        no gesture dropped and no loss notice unconsumed since its START.
+ * @return true when it may.
+ */
+static bool test_touch_ok(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    const uint32_t gen = s_nt_gen;
+    const uint32_t consumed = s_nt_consumed;
+    taskEXIT_CRITICAL(&s_mux);
+    return arm_watch_take_ok(gen, atomic_load(&s_loss_gen), s_tq_tx.lost_notice, consumed);
+}
+
+bool panel_srv_test_watched(void)
+{
+    return atomic_load(&s_nt_watched);
+}
+
 uint32_t panel_srv_errors(void)
 {
     return (uint32_t)atomic_load(&s_errors) + panel_rio_errors()
+           + (uint32_t)atomic_load(&s_nt_errors)
            + panel_node_motor_errors();
 }
 
@@ -398,6 +624,15 @@ const char *panel_srv_alert(void)
     if (nmot != nmot_seen) {
         nmot_seen = nmot;
         return TR(NMOT_ERR_STALE);
+    }
+    const unsigned nt = atomic_load(&s_nt_errors);
+    if (nt != s_nt_seen) {
+        static char line[sizeof(s_nt_alert)];
+        s_nt_seen = nt;
+        taskENTER_CRITICAL(&s_mux);
+        memcpy(line, s_nt_alert, sizeof(line));
+        taskEXIT_CRITICAL(&s_mux);
+        return line;
     }
     return TR(ALERT_SRV_LOST);
 }

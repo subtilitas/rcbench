@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.46. The
+IOmcu transmits only in answer to a request. Protocol version 4.47. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -278,7 +278,13 @@ clear `PORT_WANT` bits in one step; the servo node uses them on an IOmcu
 of 4.45 or later ([The POWER page](#the-power-page)). From 4.46 board 4
 serves PASS (0x41) and PASS_STAT (0x42) as board 3 does; the servo node
 reads them from a board 4 at 4.46 or later
-([The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages)).
+([The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages)). From
+4.47 HITEC takes decoder 4 in `DECODE`: a classic POWER or LISTEN of 2
+bytes that answers the first takes both `+` of the classic entry in one
+transaction, and the page checks their spacing. An older IOmcu refuses
+the decoder with RANGE; the panel sends it to a 4.47 or later IOmcu only,
+and programs a classic Hitec servo on a servo node's port only then
+([The classic entry in one transaction](LinkHitec.md#the-classic-entry-in-one-transaction)).
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 

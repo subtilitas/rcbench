@@ -235,7 +235,7 @@ TEST_CASE(the_first_run_makes_each_level_and_takes_001)
     CHECK_EQ(g.created_number, 1);
     CHECK_EQ(g.mkdirs, 2u);
     CHECK_EQ(g.walks, 1u);
-    CHECK_EQ(g.probes, (unsigned)LOG_NAME_FORMS);   /* 14 probes */
+    CHECK_EQ(g.probes, (unsigned)LOG_NAME_FORMS);   /* 16 probes */
     CHECK_EQ(g.creates, 1u);
 
     /* The test's folder beside it, its own levels and its own 001. */

@@ -21,12 +21,12 @@
 #include "hitec_reg.h"
 #include "hitec_rx_link.h"
 #include "link_pages.h"
+#include "link_pages_power.h"
 #include "pdmini.h"
-#include "prog5v_box.h"
 #include "prog_choice.h"
+#include "prog_node.h"
 #include "settings.h"
 #include "supply_screen.h"
-#include "ui_board.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
 
@@ -479,9 +479,26 @@ static void ask_write(uint8_t kind)
     }
 }
 
+const char *hpn_node_why(void)
+{
+    const char *why = prog_node_why();
+    /* A classic entry on a node port needs the node's IOmcu to take both
+     * `+` in one step (4.47). */
+    if (why == NULL && prog_node_k() != 0u
+        && hitec_prog_series(&hp.prog) == (uint8_t)HITEC_CLASSIC
+        && !hitec_prog_joint_entry(&hp.prog)) {
+        why = prog_node_classic_why();
+    }
+    return why;
+}
+
 void hpn_supply_caps(void)
 {
-    if (ui_board_prog_5v_pin() >= 0) {
+    if (prog_node_k() != 0u) {
+        /* A node port runs from the node's rail: its set point range, not
+         * the panel's SUPPLY limits, and no current limit of the panel. */
+        hitec_prog_supply_caps(&hp.prog, (uint16_t)LINK_PW_MV_MAX, 0u);
+    } else if (prog_node_fixed_5v() >= 0) {
         /* The carrier's ports run from their own fixed 5V, which the PD
          * mini's limits do not bound. */
         hitec_prog_supply_caps(&hp.prog, 0u, 0u);
@@ -503,12 +520,18 @@ static void port_act(hitec_prog_t *p)
 {
     const hitec_prog_state_t st = hitec_prog_state(p);
 
-    if (st == HITEC_PROG_PWM && prog5v_box_input_why() != NULL) {
+    if (st == HITEC_PROG_PWM && prog_node_input_why() != NULL) {
         /* The carrier's input low: M7 makes no 5V for the session. */
-        ui_action_refused(prog5v_box_input_why());
+        ui_action_refused(prog_node_input_why());
+    } else if (st == HITEC_PROG_PWM && hpn_node_why() != NULL) {
+        /* A servo node port that takes no session now, or no classic
+         * one from its IOmcu below 4.47. */
+        ui_action_refused(hpn_node_why());
     } else if (st == HITEC_PROG_PWM) {
         hpn_supply_caps();
-        (void)hitec_prog_connect(p);
+        if (!hpn_page_node()) {
+            (void)hitec_prog_connect(p);
+        }
     } else if (st == HITEC_PROG_HELD) {
         hpn_page_leave();
     } else if (st == HITEC_PROG_OTHER) {
@@ -569,10 +592,10 @@ static void more_open(const hitec_prog_t *p)
         (void)more_held(true);
         return;
     }
-    if (ui_board_prog_5v_pin() >= 0) {
+    if (prog_node_fixed_5v() >= 0) {
         /* The carrier's buck: 5V, nothing to set. */
         snprintf(label, sizeof(label), TR(KP_SUPPLY_5V_FIXED),
-                 (unsigned)ui_board_prog_5v_pin());
+                 (unsigned)prog_node_fixed_5v());
         hpn_choice_add(label, MORE_FIXED);
         rx_label(label, sizeof(label));
         hpn_choice_add(label, MORE_RX);

@@ -16,6 +16,7 @@
 #include "wl_search.h"
 
 #include "wireless_srv.h"
+#include "srv_bond.h"
 
 /** @brief A view of a linked node: board 4, SAFE, the heartbeat on. */
 static srv_view_t linked(void)
@@ -56,19 +57,24 @@ TEST_CASE(the_entry_shows_its_rows_under_on)
     CHECK_EQ(rows[0].id, SET_SNODE_EN);
     CHECK(!settings_get_bool(SET_SNODE_EN));
     settings_set(SET_SNODE_EN, 1.0f);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_SRV, rows, WL_ENTRY_ROWS_MAX), 12);
+    /* BOND, PAIR NODE and FORGET BOND after BOUND NODE; NOT THE SAME
+     * NUMBER only while a number shows. */
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_SRV, rows, WL_ENTRY_ROWS_MAX), 15);
     CHECK(rows[1].custom == &wireless_srv_scan_row);
     CHECK(rows[2].custom == &wireless_srv_bind_row);
-    CHECK(rows[3].custom == &wireless_srv_link_row);
-    CHECK(rows[4].custom == &wireless_srv_iomcu_row);
-    CHECK(rows[5].custom == &wireless_srv_state_row);
-    CHECK(rows[6].custom == &wireless_srv_rail_row);
-    CHECK(rows[7].custom == &wireless_srv_vin_row);
-    CHECK(rows[8].custom == &wireless_srv_ports_row);
-    CHECK(rows[9].custom == &wireless_srv_faults_row);
-    CHECK(rows[10].custom == &wireless_srv_arm_row);
-    CHECK(rows[11].custom == &wireless_srv_safe_row);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_SRV, NULL, 0), 12);
+    CHECK(rows[3].custom == &wireless_srv_bond_row);
+    CHECK(rows[4].custom == &wireless_srv_pair_row);
+    CHECK(rows[5].custom == &wireless_srv_forget_row);
+    CHECK(rows[6].custom == &wireless_srv_link_row);
+    CHECK(rows[7].custom == &wireless_srv_iomcu_row);
+    CHECK(rows[8].custom == &wireless_srv_state_row);
+    CHECK(rows[9].custom == &wireless_srv_rail_row);
+    CHECK(rows[10].custom == &wireless_srv_vin_row);
+    CHECK(rows[11].custom == &wireless_srv_ports_row);
+    CHECK(rows[12].custom == &wireless_srv_faults_row);
+    CHECK(rows[13].custom == &wireless_srv_arm_row);
+    CHECK(rows[14].custom == &wireless_srv_safe_row);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_SRV, NULL, 0), 15);
     CHECK_EQ(wireless_pane_entry_of(SET_SNODE_EN), WL_ENTRY_SRV);
     char buf[32];
     CHECK_STR_EQ(wireless_pane_name(WL_ENTRY_SRV, buf, sizeof buf),
@@ -307,8 +313,93 @@ TEST_CASE(reset_keeps_the_bind)
     CHECK_STR_EQ(settings_text(SET_TEXT_SNODE_ADDR), "A0:B1:C2:7F:3A:10 R");
 }
 
+TEST_CASE(the_bond_rows_follow_the_pairing)
+{
+    fresh_hub();
+    settings_set(SET_SNODE_EN, 1.0f);
+    srv_view_t v;
+    memset(&v, 0, sizeof v);
+    char buf[48];
+    wireless_pane_set_srv(&v);
+    value(&wireless_srv_bond_row, buf, sizeof buf);
+    CHECK_STR_EQ(buf, "--");
+    CHECK(wireless_srv_pair_row.locked() != NULL);   /* no link */
+    v.bond = SRVB_UNBONDED;
+    wireless_pane_set_srv(&v);
+    value(&wireless_srv_bond_row, buf, sizeof buf);
+    CHECK_STR_EQ(buf, TR(SNODE_BOND_NOT));
+    CHECK(wireless_srv_pair_row.locked() == NULL);
+    CHECK_EQ(wireless_srv_pair_row.label_of(), TX_SNODE_ROW_PAIR);
+    CHECK(wireless_srv_forget_row.locked() == NULL);
+    /* The number: 123 456 with 24s left; SAME NUMBER, NOT THE SAME. */
+    v.bond = SRVB_COMPARE;
+    v.bond_num = 123456u;
+    v.bond_secs = 24u;
+    wireless_pane_set_srv(&v);
+    value(&wireless_srv_bond_row, buf, sizeof buf);
+    CHECK_STR_EQ(buf, "123 456  24s");
+    CHECK_STR_EQ(ui_router_alert(), TR(SNODE_BOND_ALERT_CMP));
+    CHECK_EQ(wireless_srv_pair_row.label_of(), TX_SNODE_ROW_SAME);
+    CHECK(wireless_srv_forget_row.locked() != NULL);
+    wl_row_t rows[WL_ENTRY_ROWS_MAX];
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_SRV, rows, WL_ENTRY_ROWS_MAX), 16);
+    CHECK(rows[5].custom == &wireless_srv_not_same_row);
+    CHECK(wireless_srv_not_same_row.stop);
+    v.bond = SRVB_WAIT;
+    wireless_pane_set_srv(&v);
+    CHECK(wireless_srv_pair_row.locked() != NULL);
+    v.bond = SRVB_BONDED;
+    wireless_pane_set_srv(&v);
+    CHECK_STR_EQ(ui_router_alert(), TR(SNODE_BOND_ALERT_OK));
+    value(&wireless_srv_bond_row, buf, sizeof buf);
+    CHECK_STR_EQ(buf, TR(SNODE_BOND_ON));
+    v.bond = SRVB_LOST;
+    wireless_pane_set_srv(&v);
+    CHECK_STR_EQ(ui_router_alert(), TR(SNODE_BOND_ALERT_LOST));
+    v.bond = SRVB_FAILED;
+    wireless_pane_set_srv(&v);
+    CHECK_STR_EQ(ui_router_alert(), TR(SNODE_BOND_ALERT_FAIL));
+    static const uint8_t k_rest[] = { SRVB_CHECKING, SRVB_PAIRING };
+    for (size_t i = 0; i < sizeof k_rest; ++i) {
+        v.bond = k_rest[i];
+        wireless_pane_set_srv(&v);
+        value(&wireless_srv_bond_row, buf, sizeof buf);
+        CHECK(buf[0] != '\0' && strcmp(buf, "--") != 0);
+    }
+    value(&wireless_srv_pair_row, buf, sizeof buf);
+    CHECK_STR_EQ(buf, TR(SNODE_PAIR_HOLD));
+    value(&wireless_srv_forget_row, buf, sizeof buf);
+    CHECK_STR_EQ(buf, TR(SNODE_FORGET_HOLD));
+    /* The holds and the tap queue their commands. */
+    wireless_srv_pair_row.held();
+    wireless_srv_forget_row.held();
+    wireless_srv_not_same_row.tap();
+    srv_cmd_t c;
+    CHECK(wireless_pane_take_srv(&c));
+    CHECK_EQ(c.kind, SRV_CMD_PAIR);
+    CHECK(wireless_pane_take_srv(&c));
+    CHECK_EQ(c.kind, SRV_CMD_FORGET);
+    CHECK(wireless_pane_take_srv(&c));
+    CHECK_EQ(c.kind, SRV_CMD_NOT_SAME);
+}
+
+TEST_CASE(an_arm_refused_unbonded_names_the_pairing)
+{
+    fresh_hub();
+    settings_set(SET_SNODE_EN, 1.0f);
+    srv_view_t v;
+    memset(&v, 0, sizeof v);
+    wireless_pane_set_srv(&v);
+    v.arm_refused = 1u;
+    v.arm_why = SRV_ARM_UNBONDED;
+    wireless_pane_set_srv(&v);
+    CHECK_STR_EQ(ui_router_alert(), TR(SNODE_ARM_UNBONDED));
+}
+
 int main(void)
 {
+    RUN(the_bond_rows_follow_the_pairing);
+    RUN(an_arm_refused_unbonded_names_the_pairing);
     RUN(the_entry_shows_its_rows_under_on);
     RUN(the_live_rows_read_the_frame);
     RUN(a_stale_node_reads_dashes);

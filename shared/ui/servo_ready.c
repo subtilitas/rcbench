@@ -784,6 +784,16 @@ servo_seq_need_t svs_seq_need(void)
         n.prog_5v = false;
         n.pd_mini = false;
     }
+    /* A node port: no pulse, PROG 5V or PD mini to switch (the node's
+     * rail and the port are SERVO NODE's), and ARMED after the node's
+     * card (servo_node_runs.c). */
+    if (nr_on()) {
+        n.port_pwm = false;
+        n.prog_5v  = false;
+        n.pd_mini  = false;
+        uint32_t stale = 0u;
+        nr_times(&n.arm_ms, &stale);
+    }
     /* A supply switched on: the INA3221's window under way still holds
      * the rail as it was, so the checks wait for one begun after it. */
     n.settle   = n.prog_5v || n.pd_mini;
@@ -840,9 +850,14 @@ void svs_all_off(void)
 }
 
 /* The supplies the sequence may have switched on, off: the carrier's PROG
- * 5V and the PD mini's output. */
+ * 5V and the PD mini's output; for LIMIT RUN and RUDDER AUTO on a node
+ * port the node's SAFE, the port and the rail, and no local supply. */
 void svs_supplies_off(void)
 {
+    if (nr_on() && (s.fn == SERVO_FN_LIMRUN || s.fn == SERVO_FN_RAUTO)) {
+        svs_run_off();
+        return;
+    }
     if (prog5v_box_shown()
         && (prog5v_box_on() || s.rdy.need.prog_5v)) {
         prog5v_box_ask_off(PROG5V_BY_SERVO);
@@ -895,7 +910,8 @@ static void name_failure(const char *refused)
     case SERVO_SEQ_WHY_TIMEOUT:
         if (p == SERVO_SEQ_PART_ARM) {
             snprintf(cause, sizeof(cause), TR(SQ_NOT_ARMED),
-                     (unsigned)SERVO_SEQ_ARMED_MS);
+                     (unsigned)(s.rdy.need.arm_ms != 0u ? s.rdy.need.arm_ms
+                                                        : SERVO_SEQ_ARMED_MS));
         } else {
             snprintf(cause, sizeof(cause), TR(SQ_NO_READBACK),
                      (unsigned)SERVO_SEQ_READBACK_MS);
@@ -1003,7 +1019,7 @@ bool svs_seq_begin(void)
      * ARM does.  Not while the heartbeat is distrusted: ARM writes its
      * CLEAR only once the IOmcu trusts the line, and no CLEAR lifts that
      * fault. */
-    s.rdy.need.clear = far_latched() && !far_line_out();
+    s.rdy.need.clear = !nr_on() && far_latched() && !far_line_out();
     s.rdy.fail = NULL;
     s.rdy.clear_owed = false;
     if (!servo_seq_begin(&s.rdy.seq, &s.rdy.need, seq_now())) {

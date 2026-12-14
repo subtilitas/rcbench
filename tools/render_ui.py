@@ -84,6 +84,8 @@ SOURCES = [
     "test/host/render_iomcu.c",
     # SERVO NODE: the node's view handed in, a tab or a level tapped.
     "test/host/render_srvn.c",
+    "test/host/render_srvn_test.c",
+    "test/host/render_srvn_bus.c",
     # ABOUT: the IOmcu's version named, the column scrolled.
     "test/host/render_about.c",
     # The label printer: SETUP > WIRELESS > PRINTER handed a view, SEARCH.
@@ -852,6 +854,17 @@ SCREENS = {
     "snode-graph-volt": ("snode-graph-volt.png", "servo-node", "dark"),
     "snode-log": ("snode-log.png", "servo-node", "dark"),
     "snode-log-ended": ("snode-log-ended.png", "servo-node", "dark"),
+    # TEST (render_srvn_test.c): ready, the CHANNELS list, a run, its
+    # result, one channel's steps.
+    "snode-test": ("snode-test.png", "servo-node", "dark"),
+    "snode-test-list": ("snode-test-list.png", "servo-node", "dark"),
+    "snode-test-run": ("snode-test-run.png", "servo-node", "dark"),
+    "snode-test-done": ("snode-test-done.png", "servo-node", "dark"),
+    "snode-test-steps": ("snode-test-steps.png", "servo-node", "dark"),
+    # BUS (render_srvn_bus.c): the rows with S3 selected, the question
+    # before READ ALL 9 switches a port off.
+    "snode-bus": ("snode-bus.png", "servo-node", "dark"),
+    "snode-bus-ask": ("snode-bus-ask.png", "servo-node", "dark"),
     "servo-hub-node": ("servo-hub-node.png", "servo", "dark"),
     "setup-about": ("setup-about.png", "about", "dark"),
     "setup-about-licences": ("setup-about-licences.png", "about", "dark"),
@@ -1045,6 +1058,7 @@ SCREENS = {
     # the offer's band line.
     "updates-run-iomcu": ("updates-run-iomcu.png", "updates", "dark"),
     "updates-offer": ("updates-offer.png", "updates", "dark"),
+    "updates-rbmod": ("updates-rbmod.png", "updates", "dark"),
     "updates-held": ("updates-held.png", "updates", "dark"),
     "updates-step-c6": ("updates-step-c6.png", "updates", "dark"),
     "updates-step-dial": ("updates-step-dial.png", "updates", "dark"),
@@ -1462,6 +1476,7 @@ FIT_ONLY = {
     "updates-cu-failed":   (None, "updates", "dark"),
     "updates-cu-usb":      (None, "updates", "dark"),
     "updates-cu-noboard":  (None, "updates", "dark"),
+    "updates-cu-rbmod":    (None, "updates", "dark"),
     "layout-module":       (None, "layout", "dark"),
     "updates-cu-unsafe":   (None, "updates", "dark"),
     "updates-cu-radio":    (None, "updates", "dark"),
@@ -1686,7 +1701,7 @@ FIT_ONLY.update({f"outputs-cat-{i}": (None, "outputs", "dark")
 # text editor's question or its see-through keyboard over the screen: the
 # list, the bubble, the band, the box or the keys cover the labels under it
 # by design, so a fill drawn over a string is not a finding there.
-OVERLAY_VIEWS = {"snode-source",
+OVERLAY_VIEWS = {"snode-source", "snode-test-list",
                  "outputs-protocol", "outputs-port-dshot", "outputs-take",
                  "outputs-take-last", "outputs-grid-take",
                  "outputs-rbmod-take",

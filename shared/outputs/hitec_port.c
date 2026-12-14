@@ -29,6 +29,9 @@ _Static_assert(HITEC_RX_MAX == 16 && HITEC_TX_MAX == 8,
                "the page carries 16 bytes in and 8 out");
 _Static_assert(LINK_HITEC_OP_COUNT <= 16, "the op is 4 bits");
 
+/** @brief LINK_HT_W_DECODE bits 0-2: the decoder (link_hitec_dec_t). */
+#define DEC_MASK 0x7u
+
 /** @brief The transaction count stops at this value (12 bits). */
 #define COUNT_MAX 0x0FFFu
 
@@ -141,6 +144,9 @@ static void finish(hitec_port_t *p)
     case LINK_HITEC_DEC_LISTEN:
         r = hitec_listen_decode(&p->cap, p->dec_arg, &p->reply);
         break;
+    case LINK_HITEC_DEC_ENTRY:
+        r = hitec_entry_decode(&p->cap, p->dec_arg, &p->reply);
+        break;
     case LINK_HITEC_DEC_NONE:
     default:
         p->reply.n = p->cap.n;
@@ -251,11 +257,11 @@ static void on_stop(hitec_port_t *p)
 static bool decoder_ok(const hitec_port_t *p, link_hitec_op_t op)
 {
     const uint16_t d = ST(p, LINK_HT_W_DECODE);
-    const uint8_t kind = (uint8_t)(d & 0x3u);
+    const uint8_t kind = (uint8_t)(d & DEC_MASK);
     const uint8_t arg = (uint8_t)(d >> 8);
     hitec_c_expect_t e;
 
-    if ((d & 0x00FCu) != 0u) {
+    if ((d & 0x00F8u) != 0u || kind > (uint8_t)LINK_HITEC_DEC_ENTRY) {
         return false;
     }
     if (op == LINK_HITEC_OP_LEVEL) {
@@ -267,6 +273,10 @@ static bool decoder_ok(const hitec_port_t *p, link_hitec_op_t op)
                && hitec_c_expect_of(arg, &e);
     case LINK_HITEC_DEC_D:
         return p->family == (uint8_t)HITEC_D;
+    case LINK_HITEC_DEC_ENTRY:
+        /* The classic entry's two `+`: a receive, never a frame out. */
+        return p->family == (uint8_t)HITEC_CLASSIC
+               && op != LINK_HITEC_OP_SEND;
     case LINK_HITEC_DEC_NONE:
     case LINK_HITEC_DEC_LISTEN:
     default:
@@ -594,7 +604,7 @@ static link_hitec_refusal_t transaction(hitec_port_t *p, link_hitec_op_t op,
         && (x.answer != 0u || x.window_us > HITEC_PRE_WINDOW_MAX_US)) {
         return LINK_HITEC_REF_RANGE;
     }
-    p->dec = (uint8_t)(ST(p, LINK_HT_W_DECODE) & 0x3u);
+    p->dec = (uint8_t)(ST(p, LINK_HT_W_DECODE) & DEC_MASK);
     p->dec_arg = (uint8_t)(ST(p, LINK_HT_W_DECODE) >> 8);
     if (op == LINK_HITEC_OP_POWER) {
         return power(p, &x, now_ms);

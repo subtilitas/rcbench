@@ -505,6 +505,12 @@ typedef struct {
     /* The CURRENT row: what it shows (cur_key_of()), and its own count of
      * changes, so a changed digit repaints its value and not the card. */
     int32_t        cur_key;  /**< what the CURRENT row shows, as one number */
+    uint32_t       node_wins; /**< the node channel packets plotted to,
+                                   servo_node_drive_wins() */
+    uint16_t       node_period_ms; /**< the node stream's period the
+                                   plot's points are at, ms; 0 none */
+    uint8_t        feed_node; /**< the node port the power plot's samples
+                                   are of, 0 the local meter's */
     uint32_t       cur_rev;  /**< a count of the CURRENT row's changes */
     uint32_t       drawn_cur[2];  /**< cur_rev as each buffer drew it */
 
@@ -1335,6 +1341,110 @@ void lim_begin(void);
 void lim_tick(void);
 /** @brief Follows the LEAVE of an ended run, whichever screen is up. */
 void lim_leave_follow(void);
+
+/* --- LIMIT RUN and RUDDER AUTO on a servo node port (servo_node_runs.c) */
+
+/** @brief The rows a node port's gate texts belong to. */
+typedef enum {
+    NR_ROW_NONE = 0, /**< not a node text */
+    NR_ROW_PORT,     /**< the port's slot, role, source, the reading */
+    NR_ROW_METER,    /**< the node's channel stream */
+    NR_ROW_RAIL,     /**< the node's rail and the port's switch */
+    NR_ROW_PROG,     /**< the programmer on the node port */
+} nr_row_t;
+/** @brief SERVO's target is a servo node port.  @return true then */
+bool nr_on(void);
+/** @brief No PD mini feeds the run: a node port, or the carrier's port.
+ *  @return true then */
+bool lim_no_pd(void);
+/** @brief A run's OFF: on a node port SAFE, the port and the rail off; on
+ *         the carrier's port its PROG 5V; else the PD mini's output. */
+void svs_run_off(void);
+/**
+ * @brief A run's bench switch time and meter silence on the target: a
+ *        node port's SNR_BENCH_MS and SNR_STALE_MS, else 0 (the run's own).
+ * @param bench_ms Receives the first.  @param stale_ms The second.
+ */
+void nr_times(uint32_t *bench_ms, uint32_t *stale_ms);
+/** @brief A run started on a node port: its guard starts (the node's stall
+ *         rule asked).  @return false when it refused: the run ends */
+bool nr_begin(void);
+/** @brief Every frame: the node's windows to the run, the guard's watch,
+ *         and the run ended on the guard's end. */
+void nr_frame(void);
+/** @brief The run ended: the guard ends with it.
+ *  @param all_off It ended on an error or a FAIL: every output off.
+ *  @param error It ended on an error of the bench (the engine's
+ *         servo_limrun_why_error() or servo_rauto_why_error()): counted
+ *         as a run error, the panel latches STOP.
+ *  @param why The engine's reason, for the alert. */
+void nr_done(bool all_off, bool error, servo_str_t why);
+/** @brief A node port's slot, role, source or reading not ready.
+ *  @return the line; NULL when ready, or on a local target */
+const char *nr_port_why(void);
+/** @brief The node channel's CHAN_CFG range not holding the pulses the run
+ *         asks (PULSE MIN and MAX, RUDDER AUTO's margin, a Hitec D's 850
+ *         to 2150us); part of nr_port_why().  @return the line, NULL */
+const char *nr_range_why(void);
+
+/**
+ * @brief Why a run takes no node channel that slews: the node's IOmcu
+ *        applies CHAN_CFG SLEW itself, so LIMIT RUN, RUDDER AUTO and TEST
+ *        need SLEW 0 on the target's node channel.
+ * @return the refusal in nr's buffer, NODE S3: CHANNEL SLEW 0.1%/s, THE
+ *         RUN NEEDS 0: SET CHAN_CFG ON OUTPUTS; NULL for SLEW 0, a local
+ *         target or a channel not read
+ */
+const char *nr_slew_why(void);
+/** @brief A run's command on a node port within its channel's range; past
+ *         it the run ends (SERVO_TEST_AB_SNODE_RANGE).
+ *  @param us the pulse, us  @return true when it goes */
+bool nr_cmd_ok(uint16_t us);
+/** @brief The node's channel stream not running.  @return the line, NULL */
+const char *nr_meter_why(void);
+/** @brief The node's rail off, the port off, or the rail not at 5.00V.
+ *  @return the line, NULL */
+const char *nr_rail_why(void);
+
+/**
+ * @brief The node rail's 5.00V alone (SNR_RAIL_MV within SNR_RAIL_TOL_MV),
+ *        the check a node run's programmer CONNECT makes in place of the
+ *        local PROG 5V input's (lim_seam_connect()).
+ * @return The rail's line, or NULL while it reads 4.90 to 5.10V.
+ */
+const char *nr_rail_5v_why(void);
+/** @brief The row a gate text belongs to.  @param why the text
+ *  @return its row; NR_ROW_NONE for any other text */
+nr_row_t nr_row(const char *why);
+/** @brief Why the programmer takes no session on the node port.
+ *  @return the line, NULL */
+const char *nr_prog_why(void);
+/**
+ * @brief The run's OUTPUT and meter lines and its shunt: the local ones
+ *        (servo_target_line(), sensors_rows_meter()), or on a node port
+ *        `NODE S3 GPIO 18`, `NODE S3 0x40 CH3` and the port's 20mOhm.
+ * @param out The output line.  @param on Its size.
+ * @param meter The meter's name, or NULL.  @param mn Its size.
+ * @param shunt The shunt, 0.1mOhm, or NULL.
+ */
+void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
+                  uint16_t *shunt);
+/**
+ * @brief The pulse rate a run records: on a node port the node slot's
+ *        OUTPUTS RATE_HZ, which the node runs whatever the local profile's
+ *        rate; else @p local_hz.
+ * @param local_hz The local profile's rate, Hz.
+ * @return The rate, Hz.
+ */
+uint16_t nr_rate_hz(uint16_t local_hz);
+
+/**
+ * @brief A met row's value on a node port: METER the port's name, RAIL
+ *        the rail's reading.
+ * @param row The row.  @param b Receives it.  @param n Its size.
+ * @return false on a local target.
+ */
+bool nr_value(nr_row_t row, char *b, size_t n);
 /**
  * @brief Ends the run when the meter it reads changed under it.
  *
@@ -1487,6 +1597,11 @@ void lim_seam_begin(uint8_t fam);
  *  @param ma the current limit, mA
  *  @return true when it started */
 bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
+/** @brief Why a programmer CONNECT of a run gets no supply: the rbmod
+ *         carrier's input under 13.5V, or on a node port the node's rail
+ *         outside 4.90 to 5.10V (nr_rail_5v_why()) and never the local
+ *         input.  @return the line, NULL */
+const char *lim_seam_supply_why(void);
 
 /* --- servo_run_supply.c: the runs' 5.0V ---------------------------------- */
 
@@ -1899,9 +2014,11 @@ static inline bool test_needs_hv(void)
  */
 static inline bool lim_reads(void)
 {
-    return s.drive_target != 0u
+    /* A node port is a programming port of the node's IOmcu. */
+    return nr_on()
+        || (s.drive_target != 0u
         && s.drive_target != SERVO_SCREEN_TARGET_UNKNOWN
-        && s.drive_target != SERVO_SCREEN_TARGET_NO_LINK;
+        && s.drive_target != SERVO_SCREEN_TARGET_NO_LINK);
 }
 
 /**

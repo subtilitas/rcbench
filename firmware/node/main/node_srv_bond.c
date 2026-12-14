@@ -1,0 +1,185 @@
+/**
+ * @file node_srv_bond.c
+ * @brief The servo node's bond rules and pairing window (node_srv_bond.h).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "node_srv_bond.h"
+
+#include <stddef.h>
+
+#include "rcnode.h"
+
+nbd_class_t nbd_class(uint8_t op, uint8_t arg)
+{
+    return (nbd_class_t)rcnode_srv_bond_class(op, arg);
+}
+
+bool nbd_bonded(const nbd_sec_t *s)
+{
+    return s != NULL && s->encrypted && s->authenticated && s->bonded
+           && s->key_size == NBD_KEY_BYTES;
+}
+
+bool nbd_allows(uint8_t op, uint8_t arg, bool bonded, bool app_mode)
+{
+    switch (nbd_class(op, arg)) {
+    case NBD_ALWAYS:
+        return true;
+    case NBD_APP:
+        return bonded || app_mode;
+    case NBD_PANEL:
+        return bonded;
+    default:
+        return false;
+    }
+}
+
+/**
+ * @brief Enter a state.
+ * @param p The window.  @param st The state.  @param now_ms The clock.
+ */
+static void enter(nbd_pair_t *p, nbd_pst_t st, uint32_t now_ms)
+{
+    p->st = (uint8_t)st;
+    p->t = now_ms;
+    if (st != NBD_P_COMPARE && st != NBD_P_WAIT) {
+        p->num = 0u;
+    }
+}
+
+void nbd_init(nbd_pair_t *p)
+{
+    p->st = NBD_P_CLOSED;
+    p->t = 0u;
+    p->num = 0u;
+}
+
+bool nbd_open(nbd_pair_t *p, uint32_t now_ms)
+{
+    if (p->st == NBD_P_COMPARE || p->st == NBD_P_WAIT) {
+        return false;
+    }
+    enter(p, NBD_P_OPEN, now_ms);
+    return true;
+}
+
+bool nbd_takes(const nbd_pair_t *p)
+{
+    return p->st == NBD_P_OPEN || p->st == NBD_P_COMPARE
+           || p->st == NBD_P_WAIT;
+}
+
+uint8_t nbd_sec_lvl(const nbd_pair_t *p)
+{
+    return (uint8_t)(nbd_takes(p) ? 0u : 1u);
+}
+
+nbd_ans_t nbd_number(nbd_pair_t *p, uint32_t num, uint32_t now_ms)
+{
+    if (p->st != NBD_P_OPEN || (uint32_t)(now_ms - p->t) >= NBD_OPEN_MS) {
+        return NBD_ANS_NO;
+    }
+    enter(p, NBD_P_COMPARE, now_ms);
+    p->num = num % 1000000u;
+    return NBD_ANS_NONE;
+}
+
+nbd_ans_t nbd_confirm(nbd_pair_t *p, uint32_t now_ms)
+{
+    if (p->st != NBD_P_COMPARE || (uint32_t)(now_ms - p->t) >= NBD_CMP_MS) {
+        return NBD_ANS_NONE;
+    }
+    enter(p, NBD_P_WAIT, now_ms);
+    return NBD_ANS_YES;
+}
+
+nbd_ans_t nbd_refuse(nbd_pair_t *p, uint32_t now_ms)
+{
+    if (p->st != NBD_P_COMPARE) {
+        return NBD_ANS_NONE;
+    }
+    enter(p, NBD_P_FAILED, now_ms);
+    return NBD_ANS_NO;
+}
+
+nbd_ans_t nbd_step(nbd_pair_t *p, uint32_t now_ms)
+{
+    const uint32_t age = now_ms - p->t;
+    switch (p->st) {
+    case NBD_P_OPEN:
+        if (age >= NBD_OPEN_MS) {
+            enter(p, NBD_P_CLOSED, now_ms);
+        }
+        return NBD_ANS_NONE;
+    case NBD_P_COMPARE:
+        if (age >= NBD_CMP_MS) {
+            enter(p, NBD_P_FAILED, now_ms);
+            return NBD_ANS_NO;
+        }
+        return NBD_ANS_NONE;
+    case NBD_P_WAIT:
+        if (age >= NBD_CMP_MS) {
+            enter(p, NBD_P_FAILED, now_ms);
+        }
+        return NBD_ANS_NONE;
+    case NBD_P_PAIRED:
+    case NBD_P_FAILED:
+    case NBD_P_FULL:
+        if (age >= NBD_NOTE_MS) {
+            enter(p, NBD_P_CLOSED, now_ms);
+        }
+        return NBD_ANS_NONE;
+    default:
+        return NBD_ANS_NONE;
+    }
+}
+
+nbd_res_t nbd_result(nbd_pair_t *p, int status, const nbd_sec_t *s,
+                     uint32_t now_ms)
+{
+    const bool pairing = p->st == NBD_P_COMPARE || p->st == NBD_P_WAIT;
+    const bool bond = status == 0 && nbd_bonded(s);
+    if (pairing) {
+        enter(p, bond && p->st == NBD_P_WAIT ? NBD_P_PAIRED : NBD_P_FAILED,
+              now_ms);
+    }
+    /* A link encrypted without a bond is no panel: its keys go.  A failed
+     * encryption leaves nothing to keep either. */
+    if (status == 0 && s != NULL && s->encrypted && !bond) {
+        return NBD_R_DROP;
+    }
+    return NBD_R_KEEP;
+}
+
+void nbd_link_end(nbd_pair_t *p, uint32_t now_ms)
+{
+    if (p->st == NBD_P_COMPARE || p->st == NBD_P_WAIT) {
+        enter(p, NBD_P_FAILED, now_ms);
+    }
+}
+
+void nbd_full(nbd_pair_t *p, uint32_t now_ms)
+{
+    enter(p, NBD_P_FULL, now_ms);
+}
+
+bool nbd_repeat(const nbd_pair_t *p)
+{
+    return nbd_takes(p);
+}
+
+uint8_t nbd_secs_left(const nbd_pair_t *p, uint32_t now_ms)
+{
+    /* The window and the comparison both last 30s. */
+    _Static_assert(NBD_OPEN_MS == NBD_CMP_MS, "one length for both");
+    const uint32_t len = NBD_OPEN_MS;
+    if (p->st != NBD_P_OPEN && p->st != NBD_P_COMPARE) {
+        return 0u;
+    }
+    const uint32_t age = now_ms - p->t;
+    if (age >= len) {
+        return 0u;
+    }
+    return (uint8_t)((len - age + 999u) / 1000u);
+}

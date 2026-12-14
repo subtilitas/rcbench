@@ -148,7 +148,7 @@ TEST_CASE(graph_and_log_are_tabs_four_and_five)
     srv_view_t v;
     node(&v);
     open(&v);
-    CHECK_EQ(SRVN_TABS, 5);
+    CHECK_EQ(SRVN_TABS, 7);   /* TEST is the sixth, BUS the seventh */
     tap_part(SRVN_P_TAB, SRVN_TAB_GRAPH);
     CHECK_EQ(srvn_screen_tab(), SRVN_TAB_GRAPH);
     tap_part(SRVN_P_TAB, SRVN_TAB_LOG);
@@ -207,7 +207,7 @@ TEST_CASE(graph_controls_pick_span_quantity_scale_and_tiles_open_a_channel)
     tap_part(SRVN_P_SCALE, 0);
     CHECK(srvn_screen_shared());
     tap_part(SRVN_P_G_PEAKS, 0);
-    srvn_req_t r = { 0u, 0u, 0u };
+    srvn_req_t r = { 0u, 0u, 0u, 0u };
     CHECK(srvn_screen_take(&r));
     CHECK_EQ(r.kind, SRVN_REQ_PEAKS);
     CHECK_EQ(r.on, RCNODE_SPK_PEAKS);

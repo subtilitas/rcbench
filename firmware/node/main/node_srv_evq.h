@@ -29,12 +29,12 @@ typedef struct {
     uint8_t  kind;    /**< EV_* */
     uint16_t value;   /**< the KEEPALIVE's STOP flag, the ARM's roles or the card's seq */
     uint32_t ms;      /**< when it was posted */
-    uint8_t  addr[6]; /**< EV_ARM, EV_ACCEPT: the central's address */
+    uint8_t  addr[6]; /**< EV_ARM, EV_ACCEPT, EV_RUN: the central's address */
 } srv_ev_t;
 
 /** @brief srv_ev_t's kinds. */
 enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_PW_ON, EV_ASK_HOLD,
-       EV_ASK_RELEASE, EV_PW_ON_BLE, EV_ACCEPT };
+       EV_ASK_RELEASE, EV_PW_ON_BLE, EV_ACCEPT, EV_RUN, EV_RUN_END };
 
 /**
  * @brief Create the queue; until then every post is dropped.

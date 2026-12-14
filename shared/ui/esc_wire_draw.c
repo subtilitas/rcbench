@@ -75,9 +75,12 @@ gfx_rect_t ewp_action_rect(int i)
 
 gfx_rect_t ewp_choice_rect(int i)
 {
+    /* Two columns of 7; a third for a list longer than 14 (8 local
+     * targets and 9 node ports on the PORT row). */
     const int rows = 7;
-    const int w = (ewp_s.area.w - 30) / 2;
-    const int col = i >= rows ? 1 : 0;
+    const int cols = ewp_s.ch_count > 2 * rows ? 3 : 2;
+    const int w = (ewp_s.area.w - 10 * (cols + 1)) / cols;
+    const int col = i / rows;
 
     return (gfx_rect_t){ (int16_t)(ewp_s.area.x + 10 + col * (w + 10)),
                          (int16_t)(ewp_s.area.y + 34 + (i - col * rows) * 50),

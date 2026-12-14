@@ -51,6 +51,11 @@ SOURCES = [
     "shared/ui/ui_target_row.c",
     "shared/ui/port_ref.c",
     "shared/ui/servo_node_target.c",
+    "shared/ui/servo_node_drive.c",
+    "shared/ui/servo_node_link.c",
+    "shared/ui/servo_node_ready.c",
+    "shared/ui/servo_node_run.c",
+    "shared/ui/servo_node_runs.c",
     "shared/ui/prog_registry.c",
     "shared/ui/ui_watermark.c",
     "shared/ui/ui_router.c",
@@ -308,6 +313,8 @@ SOURCES = [
     "shared/ui/node_motor.c",
     "shared/ui/rio.c",
     "shared/ui/rio_bind.c",
+    "shared/ui/prog_node.c",
+    "shared/ui/esc_wire_node.c",
     "shared/ui/srvn_req.c",
     "shared/ui/srvn_model.c",
     "shared/ui/srvn_screen.c",
@@ -316,10 +323,21 @@ SOURCES = [
     "shared/ui/srvn_graph.c",
     "shared/ui/srvn_graph_tab.c",
     "shared/ui/srvn_log_tab.c",
+    "shared/ui/srvn_test.c",
+    "shared/ui/srvn_test_report.c",
+    "shared/ui/srvn_test_tab.c",
+    "shared/ui/srvn_test_draw.c",
+    "shared/ui/srvn_bus.c",
+    "shared/ui/srvn_bus_tab.c",
+    "shared/ui/srvn_bus_draw.c",
     "shared/ui/srv_log.c",
     "shared/ui/wireless_srv.c",
     "shared/ui/srv_pair.c",
+    "shared/ui/srv_bond.c",
+    "shared/ui/srv_accept.c",
     "shared/safety/bench_pair.c",
+    # servo_node_link.c holds a node ARM to the touch-loss rule.
+    "shared/safety/touch_loss.c",
     "shared/ui/motor_balance.c",
     "shared/ui/mbal_guide.c",
     # The label printer: SETUP > WIRELESS > PRINTER, and the requests and
@@ -531,6 +549,8 @@ INCLUDES = [
 
 # The files of shared/ui/CMakeLists.txt that SOURCES leaves out, and why.
 EXCLUDED = {
+    "shared/ui/rio_prog.c":
+        "the node programmers' half, the rio task's; no screen draws it",
     "shared/ui/label_bitmap.c":
         "the printed label's canvas, the blec task's; no screen draws it",
     "shared/ui/label_layout.c":
@@ -555,4 +575,7 @@ EXCLUDED = {
         "the power node's central, the blec task's; WIRELESS reads its view",
     "shared/ui/pnode_meter.c":
         "the power node's readings, the blec and control tasks'; no screen",
+    "shared/ui/rio_esc.c":
+        "the ESC programmers' node half, the rio task's; the screens read "
+        "its judgment through esc_wire_node.c",
 }

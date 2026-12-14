@@ -54,12 +54,17 @@ bool srvn_req_apply(srv_node_t *c, const srvn_req_t *r, uint32_t now_ms)
     case SRVN_REQ_SOURCE: return srv_node_source(c, r->a, r->on);
     case SRVN_REQ_PEAKS:  return srv_node_peaks(c, r->on);
     case SRVN_REQ_ARM:    return srv_node_arm(c, now_ms) == SRV_ARM_OK;
+    case SRVN_REQ_ARM_RUN:
+        /* A test run arms surfaces only: a PASS-through throttle stays
+         * SAFE and cannot mirror the receiver during the run. */
+        return srv_node_arm_run(c, LINK_ARM_SURFACE, true, now_ms) == SRV_ARM_OK;
     case SRVN_REQ_SAFE:   return srv_node_safe(c);
+    case SRVN_REQ_STALL:  return srv_node_stall(c, r->a, r->b, r->on);
     default:              return false;
     }
 }
 
-uint8_t srvn_req_win_steps(bool open)
+uint8_t srvn_req_win_steps(bool open, bool run)
 {
-    return open ? 1u : 2u;
+    return (open || run) ? 1u : 2u;
 }

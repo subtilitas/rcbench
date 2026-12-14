@@ -414,13 +414,13 @@ its stack less 1024 bytes.
 | --- | --- | ---: | ---: | ---: |
 | `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 5,632 | 1,520 |
 | `control` | `control_task` | 6,144 | 3,664 | 1,440 |
-| `runlog` | `log_task` | 6,656 | 4,144 | 1,472 |
+| `runlog` | `log_task` | 6,656 | 4,288 | 1,328 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
 | `scan` | `scan_task`, the QR scanner's UART1 and its GM861 sequence (`panel_scan.c`) | 3,072 | 1,296 | 736 |
-| `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and both sensor nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the angle node's in `panel_ang.c`, the servo node's in `panel_srv.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 1,840 | 1,216 |
-| `rio` | `rio_task`, the servo node's IOmcu through the page tunnel: its snapshot and the requests of the other tasks (`panel_rio.c`, `shared/ui/rio.c`); the depth counts the link code's calls through the port as the control task's exchange, which `rio`'s batch port does not reach | 5,120 | 3,200 | 880 |
-| `blestart` | `ble_start_task`, the C6's link, its controller requests, the host's start and the wait for its sync, then gone (`panel_ble.c`) | 4,096 | 1,200 | 1,856 |
-| `nimble_host` | `ble_host_task`, NimBLE's host: HCI (host controller interface) to and from the C6, the scan's reports, the connection's and GATT's answers (`panel_ble.c`) | 4,096 | 1,936 | 1,120 |
+| `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and both sensor nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the angle node's in `panel_ang.c`, the servo node's in `panel_srv.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 2,016 | 1,040 |
+| `rio` | `rio_task`, the servo node's IOmcu through the page tunnel: its snapshot, the requests of the other tasks and the KST and HITEC sessions on node ports (`panel_rio.c`, `shared/ui/rio.c`, `panel_rio_prog.c`, `shared/ui/rio_prog.c`, its service followed by name); the depth counts the link code's calls through the port as the control task's exchange, which `rio`'s batch port does not reach | 5,120 | 3,200 | 880 |
+| `blestart` | `ble_start_task`, the C6's link, its controller requests, the host's start and the wait for its sync, then gone (`panel_ble.c`) | 4,096 | 1,696 | 1,360 |
+| `nimble_host` | `ble_host_task`, NimBLE's host: HCI (host controller interface) to and from the C6, the scan's reports, the connection's and GATT's answers (`panel_ble.c`) | 5,120 | 2,016 | 2,064 |
 | `touch` | `touch_task`, the GT911 reader (`components/gt911`) | 4,096 | 1,392 | 1,664 |
 | `wifi_ctl` | `worker`, which starts and stops the radio and the page's server (`components/wifi_access`) | 6,912 | 2,912 | 2,960 |
 | `mdns` | `mdns_task`, the mDNS (multicast domain name system) responder while the panel is joined to a home network | 4,096 | 1,440 | 1,616 |
@@ -453,7 +453,9 @@ priority 21 on core 0 and the stack `CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE`.
 Its depth follows NimBLE's events and the IMU scan's callback by name
 (`NIMBLE_CALLS`); the host's other calls through a pointer, the
 connection's and GATT's callbacks among them, are not followed, and the
-tool's output counts them. `blestart` ends once the wait for the host's
+tool's output counts them. The security manager's pairing with the servo
+node, its P-256 key exchange among it, runs through such calls: its depth
+is not measured, and the stack is 5,120 bytes, 1,024 over the default. `blestart` ends once the wait for the host's
 sync has ended. The `blec` task's depth stops at the NimBLE calls of
 `panel_ble_do()` that go through a pointer. The label printer's deepest
 chain is the label's layout (`print_ctl_poll()`, `label_layout_test_geom()`
@@ -476,9 +478,9 @@ the time stamp it writes (`get_fattime()`, `localtime_r()`, picolibc's
 time-zone parse `_tzset_unlocked()` and the `sscanf()` under it). The tool
 follows every call the mount can make, `f_mkfs()` among them, which a
 mount that never formats does not reach. A run's start mounts the card on this task as well
-(`storage_check()`). The chain needs 4,144 bytes, a servo test's line of
-424 bytes (`SERVO_TEST_LINE_MAX`) in `log_task()`'s frame among them; the
-stack of 6,656 bytes leaves 1,472 above the 1,024-byte margin.
+(`storage_check()`). The chain needs 4,288 bytes, a line of a run's files of
+576 bytes (`TEST_LINE_MAX`) in `log_task()`'s frame among them; the
+stack of 6,656 bytes leaves 1,328 above the 1,024-byte margin.
 
 `wifi_ctl`'s deepest chain is the start of the network stack in `worker()`:
 `esp_netif_init()` into lwIP's `netif_add()` and `netif_set_addr()`, the
@@ -512,7 +514,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   (`PORT_CALLS`, `FLASH_CALLS`, `BOOT_CALLS`, `SERVO_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  431 such
+  482 such
   calls are reachable from `main_task`, most of them in ESP-IDF's storage
   and display drivers;
 - jumps through a register: a switch table, which stays inside its
@@ -569,7 +571,7 @@ tool does not follow.
 | `runlog` | 6,656 | not measured |
 | `knob` | 3,072 | not measured |
 | `scan` | 3,072 | not measured |
-| `blec` | 4,096 | not measured |
+| 4,096 | 2,016 | 1,040 |
 | `touch` | 4,096 | not measured |
 | `wifi_ctl` | 6,912 | not measured |
 | `mdns` | 4,096 | not measured |
@@ -669,7 +671,7 @@ ones are counted as `tx_drop`.
 Each depth is a lower bound:
 
 - calls through a register are not followed, except a page's read and write
-  handler, which the tool reads out of the link's page table: 316 such calls
+  handler, which the tool reads out of the link's page table: 317 such calls
   are reachable from `main` in the image CI builds (arm-none-eabi-gcc
   14.2.1);
 - the 1,088-byte frame of newlib's `two_way_long_needle()` is left out.
@@ -748,7 +750,7 @@ after it:
 I (…) ble: host started; internal RAM <n>B free before, <n>B after; PSRAM <n>B before, <n>B after
 ```
 
-Its internal RAM: the `nimble_host` stack of 4,096 bytes for good, the
+Its internal RAM: the `nimble_host` stack of 5,120 bytes for good, the
 `blestart` stack of 4,096 bytes until the start has ended, and in .bss the
 event queue of 64 x 64 = 4,096 bytes, the 8 kept DISCONNECTs of 512 bytes
 and the clients' hub (`bleu_hub_t`) of 1,240 bytes. esp_hosted takes a

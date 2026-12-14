@@ -433,6 +433,13 @@ typedef struct {
 #define RCNODE_OP_SRV_SUB   0x21u /**< 6 bytes: op, slot 0 to 3, page, offset, count 1 to 32, period in steps of 50ms (1 to 20; 0 ends the slot); servo only: RCNODE_T_SRV_PAGE on this link (rcnode_sub.h) */
 #define RCNODE_OP_SRV_STALL 0x22u /**< 6 bytes: op, the channels (16 bits, within RCNODE_SPT_PORTS; 0 ends the rule), the threshold in mA (16 bits, 1 to RCNODE_STALL_MA_MAX), the windows in a row (1 to RCNODE_STALL_WINS_MAX); servo only: the node's stall stop (rcnode_sub.h) */
 #define RCNODE_OP_SRV_ACCEPT 0x23u /**< 1 byte: servo only: the node's ACCEPT card; its 2s hold accepts the link and ends a latch, and arms nothing */
+/** @brief The ATT (attribute protocol) application error a servo node
+ *         answers a CONTROL write with that needs a bonded link, or that
+ *         needs APP MODE on an unbonded one (firmware/node/main/
+ *         node_srv_bond.h).  Not 0x05 (insufficient authentication): on
+ *         0x05 Android starts pairing by itself. */
+#define RCNODE_ATT_BOND 0x80u
+#define RCNODE_OP_SRV_RUN   0x24u /**< 4 bytes: op, 1 begin or 0 end, the IOmcu's ARM value (16 bits; not 0 to begin, 0 to end); servo only: a run's ARM, whose card's 2s hold grants the run's later ARMs of the same central and roles without a card (node_srv_grant.h) */
 #define RCNODE_OP_LENGTH 0x0Eu  /**< 3 bytes: op, the panel's LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only: the node shows the trailing edge's travel with it while linked, 0 gives it its own LENGTH back, and RCNODE_T_CONFIG carries LENGTH on this link from then on */
 /** @} */
 
@@ -566,7 +573,8 @@ typedef struct {
     uint8_t  range;   /**< RCNODE_OP_RANGE: RCNODE_RANGE_* */
     uint8_t  role;    /**< RCNODE_OP_ROLE: RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE */
     uint8_t  ka;      /**< RCNODE_OP_SRV_KA: RCNODE_KA_* */
-    uint16_t arm;     /**< RCNODE_OP_SRV_ARM: the ARM value, not 0 */
+    uint16_t arm;     /**< RCNODE_OP_SRV_ARM: the ARM value, not 0; RCNODE_OP_SRV_RUN: not 0 to begin, 0 to end */
+    uint8_t  run_on;  /**< RCNODE_OP_SRV_RUN: 1 begin, 0 end */
     uint8_t  pw_on;   /**< RCNODE_OP_SRV_POWER: 1 ON, 0 OFF */
     uint16_t pw_what; /**< RCNODE_OP_SRV_POWER: RCNODE_SPT_RAIL, or exactly one bit of RCNODE_SPT_PORTS */
     uint8_t  win;     /**< RCNODE_OP_SRV_WINREP: 0 to RCNODE_WIN_STEPS_MAX */
@@ -824,6 +832,8 @@ typedef struct {
 #define RCNODE_SF_ACCEPTED   0x0040u  /**< this link took an ARM or an ACCEPT held on the node, or the console's source stands */
 #define RCNODE_SF_ACCEPT_ASK 0x0080u  /**< the ACCEPT card waits for its 2s hold on the node's screen; arm reads SAFE */
 #define RCNODE_SF_THR_AGED   0x0100u  /**< a THROTTLE aged out at 150ms and was written as 0: later ones stay unwritten until one of 0 (rcnode_sub.h) */
+#define RCNODE_SF_BONDED     0x0200u  /**< the node counts the link this frame goes on as bonded: encrypted, authenticated, bonded, 16-byte key */
+#define RCNODE_SF_APP_MODE   0x0400u  /**< the node's APP MODE is on: an unbonded central may send RCNODE_BOND_APP ops */
 /** @} */
 
 /** @brief RCNODE_T_SRV events, each collected until the frame that carries
@@ -1001,6 +1011,9 @@ typedef struct {
 /** @brief A CMD older than this when the node's turn comes is not written, ms. */
 #define RCNODE_CMD_STALE_MS 150u
 
+/** @brief The clip mask's first bit in RCNODE_T_SRV_WIN's 32-bit src word. */
+#define RCNODE_SRV_CLIP_SHIFT 18u
+
 /** @brief One channel of RCNODE_T_SRV_WIN, 10 bytes. */
 typedef struct {
     int16_t  mean_ma; /**< the window's mean current, mA; 0 without current samples */
@@ -1029,7 +1042,7 @@ typedef struct {
  * | 20-21   | glitch    |
  * | 22-23   | have_i    |
  * | 24-25   | have_v    |
- * | 26-29   | src       |
+ * | 26-29   | src in bits 0-17, clip in bits 18-26 |
  * | 30      | op_seq    |
  * | 31      | op        |
  * | 32      | op_res    |
@@ -1047,7 +1060,11 @@ typedef struct {
  * ka_ms, and the radio's share of it that less ka_age_ms.  lost and
  * glitch are PASS LOST and GLITCH.  have_i and have_v: bit k, channel k's
  * window holds current samples, voltage samples.  src: 2 bits a channel,
- * channel k at bits 2k and 2k+1, RCNODE_SSRC_*; 0 without PASS.  op_seq
+ * channel k at bits 2k and 2k+1, RCNODE_SSRC_*; 0 without PASS.  clip:
+ * bit k, channel k's window holds a current sample at an end of the
+ * meter's range (SENSE_WIN CLIP_HI or CLIP_LO), a sample its currents
+ * leave out; a window of clipped samples only has the bit without its
+ * have_i bit.  A node built before clip sends 0.  op_seq
  * counts the operations that ended (SETMV, SOURCE, PEAKS, CMD), wrapping
  * at 256; op, op_res and op_why describe the last (all 0 before the
  * first).  The encoder and the decoder refuse a state past
@@ -1069,6 +1086,7 @@ typedef struct {
     uint16_t        have_i;     /**< bit k: current samples */
     uint16_t        have_v;     /**< bit k: voltage samples */
     uint32_t        src;        /**< RCNODE_SSRC_* of channel k at bits 2k */
+    uint16_t        clip;       /**< bit k: a current sample at an end of the meter's range */
     uint8_t         op_seq;     /**< operations ended, wrapping */
     uint8_t         op;         /**< the last one's RCNODE_OP_SRV_* */
     uint8_t         op_res;     /**< RCNODE_SOR_* */
@@ -1280,6 +1298,32 @@ rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out);
  * SRV_SOURCE, SRV_PEAKS and SRV_CMD on the servo role.
  */
 bool rcnode_ctl_for_role(uint8_t role, uint8_t op);
+
+/** @brief Who may send a servo node's CONTROL op, by the link's bond
+ *         (firmware/node/main/node_srv_bond.h).  Both ends judge by it:
+ *         the node what it takes, the panel what it sends unbonded. */
+typedef enum {
+    RCNODE_BOND_ALWAYS = 0, /**< every central: reads, keep-alives, STOP and the writes that only switch off */
+    RCNODE_BOND_APP,        /**< a bonded central; an unbonded one while the node's APP MODE is on */
+    RCNODE_BOND_PANEL,      /**< a bonded central only */
+    RCNODE_BOND_NONE,       /**< nobody: not a servo op */
+} rcnode_bond_t;
+
+/**
+ * @brief The class of a servo node's CONTROL op.
+ *
+ * | Class | Ops |
+ * | --- | --- |
+ * | RCNODE_BOND_ALWAYS | SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG |
+ * | RCNODE_BOND_APP | SRV_ARM, SRV_POWER ON, SRV_PEAKS |
+ * | RCNODE_BOND_PANEL | SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN |
+ *
+ * @param op  The op, RCNODE_OP_*.
+ * @param arg SRV_POWER's on byte (1 ON), SRV_SOURCE's RCNODE_SSRC_*;
+ *            ignored for every other op.
+ * @return Its class; RCNODE_BOND_NONE for an op the servo role does not take.
+ */
+rcnode_bond_t rcnode_srv_bond_class(uint8_t op, uint8_t arg);
 
 /* ------------------------------------------------- the node's settings */
 

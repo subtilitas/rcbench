@@ -1,0 +1,321 @@
+/*
+ * The servo node's bond rules and pairing window
+ * (firmware/node/main/node_srv_bond.c).
+ *
+ * The failures this is about: a throttle, a servo command, a set point or
+ * a tunnel write taken from a central without a bond; STOP or an OFF
+ * refused to any central; the phone app's writes refused while APP MODE
+ * is on; a pairing taken outside the window the node's screen opened; a
+ * Just Works or short-key link kept as a bond; a window or comparison
+ * that outlives its 30s.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "greatest.h"
+
+#include "node_srv_bond.h"
+#include "rcnode.h"
+
+#include <stddef.h>
+
+/** @brief A bonded link's security. */
+static const nbd_sec_t k_bond = { true, true, true, 16u };
+
+/** @brief The phone app's writes (RCBenchAndroid scripts/node/srv_drive.gd)
+ *         with SRV_POWER's on byte. */
+static const uint8_t k_app_ops[][2] = {
+    { RCNODE_OP_SRV_KA, 0u },    { RCNODE_OP_SRV_STOP, 0u },
+    { RCNODE_OP_SRV_SAFE, 0u },  { RCNODE_OP_SRV_ARM, 0u },
+    { RCNODE_OP_SRV_POWER, 1u }, { RCNODE_OP_SRV_POWER, 0u },
+    { RCNODE_OP_SRV_PWREP, 0u }, { RCNODE_OP_LANG, 0u },
+};
+
+/** @brief The panel's own writes, which need a bond. */
+static const uint8_t k_panel_ops[] = {
+    RCNODE_OP_SRV_ACCEPT, RCNODE_OP_SRV_SETMV, RCNODE_OP_SRV_SOURCE,
+    RCNODE_OP_SRV_CMD,    RCNODE_OP_SRV_TUN,   RCNODE_OP_SRV_THR,
+    RCNODE_OP_SRV_SUB,    RCNODE_OP_SRV_STALL, RCNODE_OP_SRV_RUN,
+};
+
+/** @brief The writes that only switch off or read: every central. */
+static const uint8_t k_always_ops[] = {
+    RCNODE_OP_SRV_KA,    RCNODE_OP_SRV_KAT,    RCNODE_OP_SRV_STOP,
+    RCNODE_OP_SRV_SAFE,  RCNODE_OP_SRV_PWREP,  RCNODE_OP_SRV_WINREP,
+    RCNODE_OP_LANG,
+};
+
+TEST_CASE(an_unbonded_app_does_its_writes_with_app_mode_on)
+{
+    for (size_t i = 0; i < sizeof(k_app_ops) / sizeof(k_app_ops[0]); ++i) {
+        CHECK(nbd_allows(k_app_ops[i][0], k_app_ops[i][1], false, true));
+    }
+}
+
+TEST_CASE(an_unbonded_central_never_sends_the_panels_writes)
+{
+    for (size_t i = 0; i < sizeof(k_panel_ops); ++i) {
+        /* arg: SRV_SOURCE's PASS; every other op ignores it. */
+        CHECK_EQ(NBD_PANEL, nbd_class(k_panel_ops[i], RCNODE_SSRC_PASS));
+        CHECK(!nbd_allows(k_panel_ops[i], RCNODE_SSRC_PASS, false, true));
+        CHECK(!nbd_allows(k_panel_ops[i], RCNODE_SSRC_BENCH, false, false));
+        CHECK(nbd_allows(k_panel_ops[i], RCNODE_SSRC_PASS, true, false));
+    }
+}
+
+TEST_CASE(stop_and_the_offs_pass_from_every_central)
+{
+    for (size_t i = 0; i < sizeof(k_always_ops); ++i) {
+        CHECK_EQ(NBD_ALWAYS, nbd_class(k_always_ops[i], 0u));
+        CHECK(nbd_allows(k_always_ops[i], 0u, false, false));
+    }
+    CHECK(nbd_allows(RCNODE_OP_SRV_POWER, 0u, false, false));
+    CHECK(!nbd_allows(RCNODE_OP_SRV_POWER, 1u, false, false));
+    /* SOURCE OFF drives the output low: every central. */
+    CHECK(nbd_allows(RCNODE_OP_SRV_SOURCE, RCNODE_SSRC_OFF, false, false));
+    CHECK(!nbd_allows(RCNODE_OP_SRV_SOURCE, RCNODE_SSRC_BENCH, false, true));
+}
+
+TEST_CASE(app_mode_off_leaves_reading_and_switching_off)
+{
+    CHECK(!nbd_allows(RCNODE_OP_SRV_ARM, 0u, false, false));
+    CHECK(!nbd_allows(RCNODE_OP_SRV_PEAKS, 0u, false, false));
+    CHECK(nbd_allows(RCNODE_OP_SRV_ARM, 0u, true, false));
+    CHECK(nbd_allows(RCNODE_OP_SRV_PEAKS, 0u, true, false));
+}
+
+TEST_CASE(every_op_is_judged_by_the_table)
+{
+    unsigned always = 0u, app = 0u, panel = 0u;
+    for (unsigned op = 0u; op < 256u; ++op) {
+        for (unsigned on = 0u; on < 2u; ++on) {
+            const nbd_class_t c = nbd_class((uint8_t)op, (uint8_t)on);
+            for (unsigned m = 0u; m < 4u; ++m) {
+                const bool bonded = (m & 1u) != 0u;
+                const bool app_mode = (m & 2u) != 0u;
+                const bool want = c == NBD_ALWAYS
+                                  || (c == NBD_APP && (bonded || app_mode))
+                                  || (c == NBD_PANEL && bonded);
+                CHECK_EQ(want, nbd_allows((uint8_t)op, (uint8_t)on, bonded,
+                                           app_mode));
+            }
+            always += c == NBD_ALWAYS;
+            app += c == NBD_APP;
+            panel += c == NBD_PANEL;
+        }
+    }
+    /* 7 ops twice, POWER OFF and SOURCE OFF once; ARM and PEAKS twice,
+     * POWER ON once; 8 panel ops twice (SRV_RUN among them) and SOURCE
+     * PASS once. */
+    CHECK_EQ(16u, always);
+    CHECK_EQ(5u, app);
+    CHECK_EQ(17u, panel);
+    CHECK_EQ(NBD_NONE, nbd_class(RCNODE_OP_RUN, 0u));
+    CHECK(!nbd_allows(RCNODE_OP_NAME, 0u, true, true));
+}
+
+TEST_CASE(a_bond_is_encrypted_authenticated_stored_and_16_bytes)
+{
+    CHECK(nbd_bonded(&k_bond));
+    nbd_sec_t s = k_bond;
+    s.key_size = 15u;
+    CHECK(!nbd_bonded(&s));
+    s = k_bond;
+    s.encrypted = false;
+    CHECK(!nbd_bonded(&s));
+    s = k_bond;
+    s.authenticated = false;
+    CHECK(!nbd_bonded(&s));
+    s = k_bond;
+    s.bonded = false;
+    CHECK(!nbd_bonded(&s));
+    CHECK(!nbd_bonded(NULL));
+}
+
+/**
+ * @brief The window's run from @p t0: open, a number after @p num_at ms.
+ * @return The answer to the number.
+ */
+static nbd_ans_t number_after(nbd_pair_t *p, uint32_t t0, uint32_t num_at)
+{
+    nbd_init(p);
+    (void)nbd_open(p, t0);
+    (void)nbd_step(p, t0 + num_at);
+    return nbd_number(p, 123456u, t0 + num_at);
+}
+
+TEST_CASE(a_pairing_is_taken_only_while_the_window_is_open)
+{
+    nbd_pair_t p;
+    nbd_init(&p);
+    CHECK_EQ(1u, nbd_sec_lvl(&p));
+    CHECK_EQ(NBD_ANS_NO, nbd_number(&p, 1u, 0u));
+    CHECK(!nbd_repeat(&p));
+    const uint32_t t0 = 0xFFFFF000u; /* the 30s cross the clock's wrap */
+    CHECK_EQ(NBD_ANS_NONE, number_after(&p, t0, NBD_OPEN_MS - 1u));
+    CHECK_EQ(NBD_P_COMPARE, p.st);
+    CHECK_EQ(123456u, p.num);
+    CHECK_EQ(0u, nbd_sec_lvl(&p));
+    CHECK_EQ(NBD_ANS_NO, number_after(&p, t0, NBD_OPEN_MS));
+    CHECK_EQ(NBD_P_CLOSED, p.st);
+    CHECK_EQ(1u, nbd_sec_lvl(&p));
+}
+
+TEST_CASE(the_window_closes_at_30s_and_counts_down)
+{
+    nbd_pair_t p;
+    nbd_init(&p);
+    CHECK(nbd_open(&p, 1000u));
+    CHECK(nbd_repeat(&p));
+    CHECK_EQ(30u, nbd_secs_left(&p, 1000u));
+    CHECK_EQ(30u, nbd_secs_left(&p, 1001u));
+    CHECK_EQ(1u, nbd_secs_left(&p, 1000u + NBD_OPEN_MS - 1u));
+    CHECK_EQ(0u, nbd_secs_left(&p, 1000u + NBD_OPEN_MS));
+    (void)nbd_step(&p, 1000u + NBD_OPEN_MS - 1u);
+    CHECK_EQ(NBD_P_OPEN, p.st);
+    (void)nbd_step(&p, 1000u + NBD_OPEN_MS);
+    CHECK_EQ(NBD_P_CLOSED, p.st);
+    CHECK_EQ(0u, nbd_secs_left(&p, 1000u + NBD_OPEN_MS));
+}
+
+TEST_CASE(the_operator_confirms_and_the_bond_is_kept)
+{
+    nbd_pair_t p;
+    CHECK_EQ(NBD_ANS_NONE, number_after(&p, 0u, 5000u));
+    CHECK(!nbd_open(&p, 5001u)); /* no reopening mid-comparison */
+    CHECK_EQ(NBD_ANS_YES, nbd_confirm(&p, 5000u + NBD_CMP_MS - 1u));
+    CHECK_EQ(NBD_P_WAIT, p.st);
+    CHECK_EQ(NBD_ANS_NONE, nbd_confirm(&p, 5000u + NBD_CMP_MS));
+    CHECK_EQ(NBD_R_KEEP, nbd_result(&p, 0, &k_bond, 40000u));
+    CHECK_EQ(NBD_P_PAIRED, p.st);
+    CHECK_EQ(1u, nbd_sec_lvl(&p));
+    (void)nbd_step(&p, 40000u + NBD_NOTE_MS - 1u);
+    CHECK_EQ(NBD_P_PAIRED, p.st);
+    (void)nbd_step(&p, 40000u + NBD_NOTE_MS);
+    CHECK_EQ(NBD_P_CLOSED, p.st);
+}
+
+TEST_CASE(a_comparison_runs_out_at_30s_and_answers_no)
+{
+    nbd_pair_t p;
+    (void)number_after(&p, 0u, 0u);
+    CHECK_EQ(30u, nbd_secs_left(&p, 0u));
+    CHECK_EQ(NBD_ANS_NONE, nbd_step(&p, NBD_CMP_MS - 1u));
+    CHECK_EQ(NBD_ANS_NO, nbd_step(&p, NBD_CMP_MS));
+    CHECK_EQ(NBD_P_FAILED, p.st);
+    CHECK_EQ(NBD_ANS_NONE, nbd_confirm(&p, NBD_CMP_MS));
+}
+
+TEST_CASE(a_tap_on_no_or_the_links_end_fails_the_pairing)
+{
+    nbd_pair_t p;
+    (void)number_after(&p, 0u, 10u);
+    CHECK_EQ(NBD_ANS_NO, nbd_refuse(&p, 20u));
+    CHECK_EQ(NBD_P_FAILED, p.st);
+    CHECK_EQ(NBD_ANS_NONE, nbd_refuse(&p, 21u));
+    (void)number_after(&p, 0u, 10u);
+    nbd_link_end(&p, 30u);
+    CHECK_EQ(NBD_P_FAILED, p.st);
+    (void)number_after(&p, 0u, 10u);
+    (void)nbd_confirm(&p, 20u);
+    nbd_link_end(&p, 30u);
+    CHECK_EQ(NBD_P_FAILED, p.st);
+    nbd_init(&p);
+    (void)nbd_open(&p, 0u);
+    nbd_link_end(&p, 1u); /* an open window outlives a link */
+    CHECK_EQ(NBD_P_OPEN, p.st);
+}
+
+TEST_CASE(a_confirmed_pairing_that_never_ends_fails_at_30s)
+{
+    nbd_pair_t p;
+    (void)number_after(&p, 0u, 0u);
+    (void)nbd_confirm(&p, 100u);
+    (void)nbd_step(&p, 100u + NBD_CMP_MS - 1u);
+    CHECK_EQ(NBD_P_WAIT, p.st);
+    CHECK_EQ(NBD_ANS_NONE, nbd_step(&p, 100u + NBD_CMP_MS));
+    CHECK_EQ(NBD_P_FAILED, p.st);
+}
+
+TEST_CASE(a_link_without_a_bond_loses_its_keys)
+{
+    nbd_pair_t p;
+    nbd_init(&p);
+    nbd_sec_t jw = { true, false, true, 16u };
+    CHECK_EQ(NBD_R_DROP, nbd_result(&p, 0, &jw, 0u));
+    nbd_sec_t short_key = { true, true, true, 7u };
+    CHECK_EQ(NBD_R_DROP, nbd_result(&p, 0, &short_key, 0u));
+    /* A Just Works pairing inside the window: no number came. */
+    (void)nbd_open(&p, 0u);
+    CHECK_EQ(NBD_R_DROP, nbd_result(&p, 0, &jw, 10u));
+    CHECK_EQ(NBD_P_OPEN, p.st);
+    /* The bonded panel's link encrypted again while the window is open. */
+    CHECK_EQ(NBD_R_KEEP, nbd_result(&p, 0, &k_bond, 20u));
+    CHECK_EQ(NBD_P_OPEN, p.st);
+    /* A failed encryption keeps nothing and drops nothing. */
+    const nbd_sec_t none = { false, false, false, 0u };
+    CHECK_EQ(NBD_R_KEEP, nbd_result(&p, 6, &none, 30u));
+}
+
+TEST_CASE(a_pairing_that_fails_or_ends_unauthenticated_shows_failed)
+{
+    nbd_pair_t p;
+    (void)number_after(&p, 0u, 0u);
+    (void)nbd_confirm(&p, 10u);
+    const nbd_sec_t none = { false, false, false, 0u };
+    CHECK_EQ(NBD_R_KEEP, nbd_result(&p, 3, &none, 20u));
+    CHECK_EQ(NBD_P_FAILED, p.st);
+    /* Encrypted before the operator confirmed: no bond of the node's. */
+    (void)number_after(&p, 0u, 0u);
+    CHECK_EQ(NBD_R_KEEP, nbd_result(&p, 0, &k_bond, 20u));
+    CHECK_EQ(NBD_P_FAILED, p.st);
+}
+
+TEST_CASE(a_full_store_shows_and_a_hold_opens_again)
+{
+    nbd_pair_t p;
+    nbd_init(&p);
+    (void)nbd_open(&p, 0u);
+    nbd_full(&p, 5u);
+    CHECK_EQ(NBD_P_FULL, p.st);
+    CHECK_EQ(1u, nbd_sec_lvl(&p));
+    CHECK(nbd_open(&p, 6u));
+    CHECK_EQ(NBD_P_OPEN, p.st);
+}
+
+/* SRV_RUN, begin and end: the panel's, so an unbonded central never opens
+ * the RUN card or takes a run grant, APP MODE on or off. */
+TEST_CASE(srv_run_needs_a_bond_whatever_app_mode)
+{
+    CHECK_EQ(RCNODE_BOND_PANEL, rcnode_srv_bond_class(RCNODE_OP_SRV_RUN, 0u));
+    CHECK_EQ(NBD_PANEL, nbd_class(RCNODE_OP_SRV_RUN, 1u));
+    for (uint8_t arg = 0u; arg < 2u; ++arg) {
+        CHECK(!nbd_allows(RCNODE_OP_SRV_RUN, arg, false, true));   /* APP MODE on */
+        CHECK(!nbd_allows(RCNODE_OP_SRV_RUN, arg, false, false));  /* APP MODE off */
+        CHECK(nbd_allows(RCNODE_OP_SRV_RUN, arg, true, true));     /* bonded */
+        CHECK(nbd_allows(RCNODE_OP_SRV_RUN, arg, true, false));
+    }
+    /* The ARM card's class stays the app's. */
+    CHECK(nbd_allows(RCNODE_OP_SRV_ARM, 0u, false, true));
+    CHECK(!nbd_allows(RCNODE_OP_SRV_ARM, 0u, false, false));
+}
+
+int main(void)
+{
+    RUN(an_unbonded_app_does_its_writes_with_app_mode_on);
+    RUN(an_unbonded_central_never_sends_the_panels_writes);
+    RUN(stop_and_the_offs_pass_from_every_central);
+    RUN(app_mode_off_leaves_reading_and_switching_off);
+    RUN(every_op_is_judged_by_the_table);
+    RUN(a_bond_is_encrypted_authenticated_stored_and_16_bytes);
+    RUN(a_pairing_is_taken_only_while_the_window_is_open);
+    RUN(the_window_closes_at_30s_and_counts_down);
+    RUN(the_operator_confirms_and_the_bond_is_kept);
+    RUN(a_comparison_runs_out_at_30s_and_answers_no);
+    RUN(a_tap_on_no_or_the_links_end_fails_the_pairing);
+    RUN(a_confirmed_pairing_that_never_ends_fails_at_30s);
+    RUN(a_link_without_a_bond_loses_its_keys);
+    RUN(a_pairing_that_fails_or_ends_unauthenticated_shows_failed);
+    RUN(a_full_store_shows_and_a_hold_opens_again);
+    RUN(srv_run_needs_a_bond_whatever_app_mode);
+    return test_summary("node_srv_bond");
+}

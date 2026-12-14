@@ -239,10 +239,11 @@ extern "C" {
 /* ---------------------------------------------------------- QR scanner */
 /**
  * @brief The QR scanner (a GM861S module, panel_scan.h) on UART1, IO4 and
- *        IO5 of header P3, with the header's 3V3 and GND.  Module pin 4
+ *        IO5 of header P3, with P3's 3V3.  Its GND goes to pin 2 of
+ *        header H8: P3's one GND pin carries the e-stop.  Module pin 4
  *        (RXD) takes the panel's TX, module pin 5 (TXD) drives the
- *        panel's RX.  UART0 is the console's.  IO2, IO3 and IO29 of P3
- *        stay free.
+ *        panel's RX.  UART0 (H8's other pins) is the console's.  IO2,
+ *        IO3 and IO29 of P3 stay free.
  */
 #define BOARD_SCAN_UART    1
 /** @brief Panel TX to the module's RXD (pin 4): IO4 of header P3. */

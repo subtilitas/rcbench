@@ -223,20 +223,35 @@ receiver-transmitter) of the ESP32-P4, on two free pins of the 12-pin header
 P3: `BOARD_SCAN_PIN_TX` GPIO4 and `BOARD_SCAN_PIN_RX` GPIO5 in
 `firmware/panel/components/board/include/board_pins.h`, at 9600 baud 8N1
 (8 data bits, no parity, 1 stop bit). The module's 6-pin connector goes to
-P3 as follows:
+P3 and to header H8 as follows:
 
-| GM861S pin | Signal | Panel header P3 |
+| GM861S pin | Signal | Panel |
 |---|---|---|
 | 1 | D+ | open |
 | 2 | D- | open |
-| 3 | GND | GND |
-| 4 | RXD | IO4 (the panel sends) |
-| 5 | TXD | IO5 (the panel receives) |
-| 6 | VCC 3.3V | 3V3, 70mA at most |
+| 3 | GND | H8 pin 2, GND (own 4-position plug) |
+| 4 | RXD | P3 IO4 (the panel sends) |
+| 5 | TXD | P3 IO5 (the panel receives) |
+| 6 | VCC 3.3V | P3 3V3, 70mA at most |
 
 - Cable: 30cm at most. Both sides run at 3.3V; no level shifter.
+- P3 has one GND pin; the e-stop's lead takes it. The scanner's GND wire
+  goes on its own 4-position plug (2.0mm pitch) to pin 2 of H8. In
+  Waveshare's schematic of the board (2025-09-25) H8's pin 2 and its
+  mounting pads are on the GND net, pin 1 is VCC and pin 3 is GPIO37.
+- The module sits inside the case, in the e-stop wall, its window facing
+  out: a round hole 19.2mm across at x -14.0mm, z 16.6mm of the bench's
+  frame (`hardware/mechanical/models/casing/rcbench_case_body.step`). The
+  flange bears on the wall's inner face, the window lies 1.2mm behind the
+  outer face, and 2 clips on the floor snap over the housing's rear rim.
+  The lead stays inside the case: 70mm to P3, 130mm to H8
+  (`parts/gm861s_lead.step`).
+- To read a servo's label, hold the label to the window. The maker's
+  manual gives 5cm to 30cm; the nearest distance that reads is estimated
+  at 5cm from the window, not measured.
 - IO34 and IO36 of P3 are strapping pins and stay unused. IO2 and IO3 are
-  the other free pair. Header H8 is UART0, the console's, and stays free.
+  the other free pair. Header H8 is UART0, the console's: its UART pins
+  (1, 3 and 4) stay free; its GND pin carries the scanner's GND.
 - With SETUP, SENSORS, Scanner OFF, UART1 is not installed and IO4 and IO5
   are inputs without pulls. ON installs UART1 with the pull-down on IO5: a
   pin with no module reads low (NOT CONNECTED), a module idling high is
@@ -658,7 +673,7 @@ update and recovery, failures and the Bluetooth LE service.
 | --- | --- | --- |
 | `ci.yml` | push to `main`, tag `v*`, the label `ci` added to a pull request, once its reviews are clean (a push to a pull request starts no run; any other label starts a run that builds nothing and fails the required checks within 2min, and the head then needs `ci` taken off and added again), manual (`gh workflow run ci.yml --ref <branch>`, whose checks a pull request does not take) | host suite; the same suite under AddressSanitizer and UBSan (UndefinedBehaviorSanitizer); coverage floors and the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the checks that hold generated files to their sources (fonts, board drawings, cat tables, KiCad library, mechanical models, ESC profile tables, file manager strings); the file-size, docs, mutation-run figure, Wi-Fi secret, units, writing-rule, web help, `SECURITY.md` parser, wiki-link, screenshot and string-fit checks; the translated-format check; the check of the code the IOmcu builds for busy waits, sleeps, blocking calls and blocking prints (`tools/check_loop_waits.py`); the frame-cost job; the protocol module check; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff; the tools' pytest cases; the Doxygen comment check of `tools/doc_check.py`, which in a pull request also fails on any warning in a C file the pull request adds or on a line it changes; on a pull request the mutation check of the changed lines, which reports and does not fail on a survivor; the C6 radio's image from esp_hosted's `slave/` folder on ESP-IDF v6.1 for the ESP32-C6 (`c6.yml`, [The C6 image](C6.md#the-c6-image)); panel build on ESP-IDF v6.1 for the ESP32-P4 with the check of the generated sdkconfig against `sdkconfig.defaults` (`tools/check_sdkconfig.py`), the check of the image against its update slot, the check of the Dial's and every node image (`tools/c6_image.py device`, from the `dial` and `node` jobs), an image that carries the IOmcu images and holds the touch injector's symbols, the console's frame lines (`tools/check_perf_log.py`) and exFAT, and a second build with `RCBENCH_TOUCH_INJECTOR=OFF` and `RCBENCH_PERF_LOG=OFF` that fails when it holds an injector symbol or a frame line; IOmcu build on pico-sdk 2.3.0 with the pin map check and the stack check of its two cores, once more with `-DSENSE_TRACE=ON`, with the same stack check, failing when the default image holds a trace symbol, and once more with `-DIOMCU_CONSOLE=ON`, with the same stack check, failing when the default image holds a console symbol; the touch injector build on pico-sdk 2.3.0 for `waveshare_rp2350_zero`, not uploaded; the file manager's browser test (`Web file manager browser test`: the `wa_page_dump` target, then `test/web` on Node.js 24 and Chromium, traces and screenshots kept for 14 days on a failure only); firmware artifacts including a merged panel image for offset 0 |
 | `docs.yml` | push to `main` touching `docs/`, manual | waits for the CI run on the same commit and, when it passed, mirrors `docs/` to the GitHub wiki |
-| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (9185 mutants in 115 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1190 mutants of `shared/safety` run every week and about 1,378 of the 7995 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
+| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (9194 mutants in 115 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1190 mutants of `shared/safety` run every week and about 1,378 of the 8004 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
 | `c6.yml` | called by `ci.yml` and `release.yml` | the C6 radio's image and its checks (`tools/c6_image.py`); artifact `c6` |
 | `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds both images and the C6 radio's (`c6.yml`), the panel's carrying the IOmcu images, with `-D RCBENCH_PERF_LOG=OFF` and a check that it holds no frame line, packages them with checksums and creates a release, a pre-release for a release candidate or an odd minor number ([Releases](#releases)), then starts `pages.yml` on `main` so the web flasher offers the release; beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
 | `pages.yml` | the label `ci` added to a pull request, and a push to `main`, touching `configurator/`, `flasher/`, `viewer/`, `help/`, `docs/img/`, the help generator, `tools/flash_manifest.py`, the `Doxyfile` or `tools/install_doxygen.sh` (a push to a pull request starts no run); a push to `main` touching the C sources as well; a manual run on `main`, which `release.yml` starts after a release | type check, tests, data check, size budget and browser tests of the configurator; type check, tests, licence file check, size budget and browser tests of the web flasher; the table check, type check, tests, size budget and browser tests of the log viewer; the firmware images of the 6 newest releases and the newest stable one for the flasher (`tools/flash_manifest.py`); the web help build of `tools/help_site.py`; the C API reference built by Doxygen 1.18.0; on a push to `main` or a manual run on `main` it publishes the built page to GitHub Pages, with the web help under `help/`, the API reference under `api/`, the flasher under `flash/` and the log viewer under `logs/`. A run that changes only the C sources, the `Doxyfile` or `tools/install_doxygen.sh` builds the configurator page without its checks and runs no browser test |

@@ -14,7 +14,10 @@
  *    is one at every bit time up to 6 bits after it, the 6 bit times the
  *    program drops from the word;
  *  - a start bit right at the stop bit's end is not taken at its time: the
- *    receiver's first read sees it low and waits for the idle level.
+ *    receiver's first read sees it low and waits for the idle level;
+ *  - the classic entry in one LISTEN (4.47): 3,000,000us of window, both
+ *    `+` 59ms and 317ms after the release, the first answered, the capture
+ *    decoded by hitec_entry_decode() to 258ms.
  *
  * Not tested here: the chip (test_hitec_pio.c names what the model leaves to
  * it).
@@ -149,6 +152,33 @@ TEST_CASE(a_start_bit_right_at_the_answer_stop_bit_end_is_not_taken_at_its_time)
     }
 }
 
+TEST_CASE(one_listen_takes_both_plus_of_the_classic_entry)
+{
+    const line_case_t *c = &cases[0];
+    const double first = 59e6;
+    const double second = first + 258e6;
+    hitec_xfer_t x;
+    hitec_capture_t cap;
+    hitec_reply_t rep;
+
+    CHECK(hitec_listen_xfer(HITEC_CLASSIC, 3000000u, 2, true, HITEC_C_ACK,
+                            &x));
+    memset(&m, 0, sizeof(m));
+    ext_clear(c->idle);
+    ext_byte(HITEC_CLASSIC, first, bit_ns(HITEC_CLASSIC), HITEC_C_ACK, true);
+    ext_byte(HITEC_CLASSIC, second, bit_ns(HITEC_CLASSIC), HITEC_C_ACK, true);
+    CHECK(transact(150000000u, c->drive, &x, 2, 0));
+    CHECK_EQ(m.answers, 1u);
+    CHECK_EQ(m.n_rx, 2u);
+    captured(&cap, true);
+    CHECK_EQ(cap.n, 2);
+    CHECK_EQ(cap.overflow, 0);
+    check_at(cap.byte[0].at_ns, first);
+    check_at(cap.byte[1].at_ns, second);
+    CHECK_EQ(hitec_entry_decode(&cap, HITEC_C_ACK, &rep), HITEC_RX_OK);
+    CHECK_EQ(rep.value, 258);
+}
+
 int main(void)
 {
     if (!assemble(HITEC_LINE_PIO)) {
@@ -158,5 +188,6 @@ int main(void)
     RUN(the_receiver_waits_again_one_cycle_after_the_answer_stop_bit);
     RUN(a_start_bit_from_one_cycle_to_6_bits_after_the_answer_is_taken);
     RUN(a_start_bit_right_at_the_answer_stop_bit_end_is_not_taken_at_its_time);
+    RUN(one_listen_takes_both_plus_of_the_classic_entry);
     return test_summary("hitec_pio_answer");
 }

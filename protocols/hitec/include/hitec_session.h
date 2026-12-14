@@ -74,6 +74,15 @@ extern "C" {
  */
 #define HITEC_SES_C_NEXT_WINDOW_US 1000000u
 /**
+ * @brief Classic entry in one step (hitec_session_enter_joint()): the window
+ *        of the POWER's LISTEN for both `+`, us.
+ *
+ * The window counts only the time waiting for a start bit: the first `+`'s
+ * window and the next one's, 3,000,000us.
+ */
+#define HITEC_SES_C_JOINT_WINDOW_US \
+    (HITEC_SES_C_ENTRY_WINDOW_US + HITEC_SES_C_NEXT_WINDOW_US)
+/**
  * @brief The window of the LISTEN of a POWER that waits for no byte, us:
  *        the D series entry and the classic leave.
  */
@@ -117,6 +126,7 @@ typedef enum {
     HITEC_DEC_C = 1,       /**< hitec_c_decode(), argument the command */
     HITEC_DEC_D = 2,       /**< hitec_d_decode(), argument the register */
     HITEC_DEC_LISTEN = 3,  /**< hitec_listen_decode(), argument the byte */
+    HITEC_DEC_ENTRY = 4,   /**< hitec_entry_decode(), argument the byte */
 } hitec_dec_t;
 
 /** @brief One step. */
@@ -223,6 +233,7 @@ typedef struct {
     uint8_t  gap_on;       /**< 1: gap counts */
     uint8_t  addr;         /**< the address of the step */
     uint8_t  power;        /**< D series entry: cycle the supply */
+    uint8_t  joint;        /**< classic entry: both `+` in the POWER */
     uint8_t  compare;      /**< 1: the write compares with target */
     uint8_t  sent;         /**< 1: a plan step was handed out and its
                                 result fed, whatever it was */
@@ -273,6 +284,23 @@ bool hitec_session_init(hitec_session_t *s, uint8_t series, uint8_t clock);
  */
 hitec_ses_t hitec_session_enter(hitec_session_t *s, bool power,
                                 uint16_t off_ms);
+
+/**
+ * @brief Enter programming mode, a classic servo's two `+` in one step.
+ *
+ * As hitec_session_enter() for the classic series, with the POWER's LISTEN
+ * taking both `+`: HITEC_SES_C_JOINT_WINDOW_US, 2 bytes, the first answered
+ * with `+`, decoded with HITEC_DEC_ENTRY (hitec_entry_decode()).  No second
+ * LISTEN follows, so the second `+` does not wait for the caller's next
+ * step.  The page that runs the step needs the decoder (HITEC link page
+ * 4.47).
+ *
+ * @param s       Session of the classic series.
+ * @param off_ms  Supply off time, 0 to HITEC_SES_OFF_MS_MAX.
+ * @return HITEC_SES_BUSY when the entry starts; HITEC_SES_ERR_BUSY,
+ *         HITEC_SES_ERR_ARG, the latter for a D series session too.
+ */
+hitec_ses_t hitec_session_enter_joint(hitec_session_t *s, uint16_t off_ms);
 
 /**
  * @brief Read the series' full set: hitec_d_read_list() or

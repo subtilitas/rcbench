@@ -46,17 +46,24 @@
 #include "panel_pnode.h"
 #include "panel_imu.h"
 #include "panel_print.h"
+#include "panel_rio_prog.h"
+#include "panel_rio.h"
 #include "panel_prnfetch.h"
 #include "panel_main.h"
 #include "panel_perf.h"
 #include "panel_sbk.h"
 #include "panel_scan.h"
 #include "panel_servo.h"
+#include "panel_snode.h"
+#include "servo_node_drive.h"
 #include "panel_shot.h"
 #include "panel_trial.h"
 #include "pdmini.h"
 #include "picker_screen.h"
 #include "prog_choice.h"
+#include "prog_node.h"
+#include "servo_node_runs.h"
+#include "esc_wire_node.h"
 #include "scan_flow.h"
 #include "sensors_rows.h"
 #include "servo_link.h"
@@ -73,6 +80,7 @@
 #include "ui_screen.h"
 #include "ui_board.h"
 #include "ui_text.h"
+#include "wireless_srv.h"
 
 _Static_assert(SCAN_LINE_MAX == SERVO_SCAN_LINE_MAX,
                "the scanner's line (scan_line.h) is the scan flow's line "
@@ -90,6 +98,37 @@ _Static_assert(SCAN_LINE_MAX == SERVO_SCAN_LINE_MAX,
  * that took over on every blip would be a screen operators learn to dismiss.
  */
 #define LINK_LOST_SCREEN_MS 4000u
+
+/**
+ * @brief The programmers on a servo node port, every frame: SERVO's target,
+ *        the ESC wire and YGE pages' node ports and the node's frame to the
+ *        node halves, their judgment to the KST, HITEC, ESC wire and YGE
+ *        screens (prog_node.h, esc_wire_node.h, panel_rio_prog.h).
+ */
+static void prog_node_frame(void)
+{
+    static rio_prog_pub_t pub;   /* frame task only: off its stack */
+    const srv_view_t *v = wireless_srv_view();
+    const bool fresh = v != NULL && v->fresh;
+    panel_rio_prog_node((uint8_t)prog_node_k(), fresh ? v->f.board : 0u,
+                        fresh && v->f.arm != RCNODE_SRV_SAFE,
+                        prog_node_port_on());
+    panel_rio_prog_pub(&pub);
+    prog_node_set(pub.why, pub.held);
+    /* LIMIT RUN and RUDDER AUTO on a node port end on a session cut. */
+    servo_node_runs_sessions(panel_rio_errors());
+    /* The ESC wire and YGE pages' node ports, the same way. */
+    static rio_esc_pub_t epub;   /* frame task only: off its stack */
+    panel_rio_prog_esc_node((uint8_t)esc_wire_node_k(false),
+                            (uint8_t)esc_wire_node_k(true),
+                            fresh && v->pw_fresh ? v->pw.bec : 0u);
+    panel_rio_prog_esc_pub(&epub);
+    const esc_wire_node_judge_t ej = { epub.esc_why, epub.esc_held,
+                                       epub.esc_pins };
+    const esc_wire_node_judge_t yj = { epub.yge_why, epub.yge_held,
+                                       epub.yge_pins };
+    esc_wire_node_set(&ej, &yj, fresh ? v->f.board : 0u);
+}
 
 gfx_canvas_t *panel_canvas(void)
 {
@@ -288,7 +327,10 @@ void panel_frame_loop(void)
         if (!motor_armed_now) {
             motor_screen_set_armed(false);
         }
-        servo_screen_set_armed(servo_armed_now);
+        /* A node target: the session on the node, its refusals and its
+         * sweep's acknowledgements (panel_snode.h). */
+        panel_snode_frame();
+        servo_screen_set_armed(panel_snode_armed(servo_armed_now));
         servo_screen_set_bench_armed(armed_now);
         {
             /*
@@ -320,8 +362,11 @@ void panel_frame_loop(void)
                                        (uint8_t)(drive & 0xFFu),
                                        (drive & DRIVE_PWM_BIT) != 0u);
             }
-            servo_screen_set_sweep(servo_link_sweep_able());
-            servo_screen_set_surfaces(servo_link_surfaces());
+            /* A node target's are its port's (servo_node_drive.h). */
+            servo_screen_set_sweep(
+                servo_node_drive_surfaces(servo_link_sweep_able()));
+            servo_screen_set_surfaces(
+                servo_node_drive_surfaces(servo_link_surfaces()));
             /* What the tester drives and whether the port renders its
              * pulse, to the control task; the port's pin, to both views of
              * the binding, from one read. */
@@ -330,6 +375,7 @@ void panel_frame_loop(void)
              * (prog_choice.h); the settings as they are elsewhere. */
             prog_choice_set_far_minor(s_far_minor);
             prog_choice_tick();
+            prog_node_frame();
             atomic_store(&s_prog_want_target,
                          (unsigned)prog_choice_want_target());
             atomic_store(&s_prog_want_pwm, prog_choice_want_pwm());
@@ -728,7 +774,8 @@ void panel_frame_loop(void)
                                                            : DK_LANG_EN,
                 .armed = armed || arm_wanted_now,
                 .motor_armed = motor_armed_now,
-                .servo_armed = servo_armed_now,
+                /* The target's: a node session's ARMED, as the screen. */
+                .servo_armed = panel_snode_armed(servo_armed_now),
                 .fault = faults != 0u,
                 .run_s = (uint16_t)(run_seconds > 0xFFFFu ? 0xFFFFu
                                                           : run_seconds),

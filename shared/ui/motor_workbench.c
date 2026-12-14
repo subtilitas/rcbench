@@ -115,6 +115,13 @@ void mwb_opened_outputs(void)
 
 ui_wb_task_t mwb_task(void) { return ui_wb_strip_task(&w.wb); }
 
+bool mwb_select(ui_wb_task_t task)
+{
+    (void)ui_wb_strip_select(&w.wb, task);
+    ++w.rev;
+    return ui_wb_strip_task(&w.wb) == task;
+}
+
 uint32_t mwb_revision(void) { return w.rev; }
 
 gfx_rect_t mwb_strip_area(void)

@@ -10,8 +10,10 @@
  *
  * One central at a time.  Advertising runs whenever no link stands and
  * the protocol's adv() gives data: after the host's sync, after a failed
- * connect, after a disconnect and when the advertising ends.  No pairing
- * and no bonding.
+ * connect, after a disconnect and when the advertising ends.  Pairing and
+ * bonding are the protocol's: a protocol with a security hook takes the
+ * security manager's GAP events (the servo node, node_srv_bsec.c); the
+ * others have no security manager.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -56,6 +58,11 @@ typedef struct {
      *  @return true when the protocol took it; false hands it to the
      *  update (devota_subscribe()). */
     bool (*subscribe)(uint16_t conn, uint16_t attr, bool on);
+    /** @brief A security manager's GAP event: BLE_GAP_EVENT_ENC_CHANGE,
+     *  _PASSKEY_ACTION or _REPEAT_PAIRING.  Runs in the host task.  May be
+     *  NULL.  @param ev The event.  @return The value the GAP callback
+     *  returns for it (BLE_GAP_REPEAT_PAIRING_* for a repeat). */
+    int (*security)(struct ble_gap_event *ev);
 } nc_ble_proto_t;
 
 /**

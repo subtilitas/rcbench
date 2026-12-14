@@ -6,3 +6,13 @@
 # off, so tools/check_sdkconfig.py reads the three files as one list.
 CONFIG_RCNODE_ROLE_POWER=n
 CONFIG_RCNODE_ROLE_SERVO=y
+
+# The bond with the panel (main/node_srv_bsec.c): NimBLE's security
+# manager with LE Secure Connections only, no legacy pairing, and the bonds
+# in NVS (non-volatile storage), 3 at most.  The sensor images keep it off
+# (sdkconfig.defaults).
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=y
+CONFIG_BT_NIMBLE_SM_LEGACY=n
+CONFIG_BT_NIMBLE_SM_SC=y
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+CONFIG_BT_NIMBLE_MAX_BONDS=3

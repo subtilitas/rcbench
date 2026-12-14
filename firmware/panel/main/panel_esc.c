@@ -26,6 +26,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel.h"
+#include "panel_rio_prog.h"
 #include "ui_text.h"
 
 /** @brief The ESC_WIRE page's module (4.34).  Control task only. */
@@ -129,9 +130,44 @@ static void esc_not_back_alert(void)
     }
 }
 
+/** @brief The last command the node half's full queue lost, 0 none:
+ *         answered BUSY in the node feed.  Control task only. */
+static uint32_t s_node_refused;
+
+/**
+ * @brief Hand a command to the node half (panel_rio_prog.h) when it is the
+ *        node's: an OPEN of a servo node port (ESC_PROG_TARGET_NODE), any
+ *        other while panel_rio_prog_esc_routes() says so.  The node half
+ *        judges the OPEN's gates; what this task refuses (a stop latched,
+ *        an update under way, its bench armed) goes answered BUSY.  A full
+ *        queue loses it: it is answered BUSY in the node feed.
+ * @param c The command.
+ * @return true when the node half took it.
+ */
+static bool esc_node_command(const esc_prog_cmd_t *c)
+{
+    const bool open = c->kind == ESC_PROG_CMD_OPEN;
+    const bool node = open ? (c->target & ESC_PROG_TARGET_NODE) != 0u
+                           : panel_rio_prog_esc_routes(false, esc_taken());
+    if (!node) {
+        return false;
+    }
+    const bool busy =
+        !esc_prog_cmd_allowed(c->kind, arming_stopped(&s_arm))
+        || ((open || c->kind == ESC_PROG_CMD_ENTER) && prog_start_refused_upd())
+        || (open && outputs_armed(&s_out));
+    if (!panel_rio_prog_esc(c, busy)) {
+        /* The queue is full: answered BUSY in the node feed, as the
+         * model's gate claim is spent. */
+        s_node_refused = c->id;
+    }
+    return true;
+}
+
 /*
  * The model's commands, every pass and whatever the link does: a command with no
- * link is answered ESC_LINK_START_DOWN.
+ * link is answered ESC_LINK_START_DOWN.  A servo node port's go to the node
+ * half (esc_node_command()).
  *
  * And STOP.  Every stop this end latches, pressed or the bench's own, is the
  * page's STOP operation: with ARM refused from OPEN on no disarm reaches a
@@ -148,7 +184,9 @@ __attribute__((noinline)) void esc_commands(void)
             /* Given up by the model while it waited here. */
             continue;
         }
-        esc_command(&cmd);
+        if (!esc_node_command(&cmd)) {
+            esc_command(&cmd);
+        }
     }
     esc_link_stop_follow(&s_esc_link, arming_stop_count(&s_arm));
 }
@@ -183,12 +221,31 @@ static int esc_xchg(void *ctx, const esc_link_xfer_t *x, uint16_t *regs)
     return ESC_LINK_ACK;
 }
 
+/**
+ * @brief The alert a pin on a servo node port that did not come back gets.
+ */
+static void esc_node_not_back_alert(void)
+{
+    static uint32_t seen;   /* control task only */
+    uint8_t k = 0u;
+    const uint32_t n = panel_rio_prog_not_back(false, &k);
+
+    if (n != seen) {
+        char line[UI_ALERT_MAX];
+
+        seen = n;
+        snprintf(line, sizeof(line), TR(ALERT_ESC_NOT_BACK_NODE), (unsigned)k);
+        control_alert(line);
+    }
+}
+
 __attribute__((noinline)) void esc_pass(bool link_up)
 {
     if (link_up) {
         (void)esc_link_service(&s_esc_link, now_ms(), esc_xchg, NULL);
     }
     esc_not_back_alert();
+    esc_node_not_back_alert();
 }
 
 bool esc_taken(void)
@@ -199,6 +256,12 @@ bool esc_taken(void)
     return esc_prog_port_taken(&rd);
 }
 
+/** @brief The node half's publication, as this task last took it.  Off the
+ *         stack. */
+static rio_esc_pub_t s_node_pub;
+/** @brief The node half's ESC wire outcomes counted into s_esc_outcomes. */
+static uint32_t      s_node_seen;
+
 __attribute__((noinline)) void esc_publish(esc_prog_feed_t *f)
 {
     esc_link_outcome_t o;
@@ -207,13 +270,34 @@ __attribute__((noinline)) void esc_publish(esc_prog_feed_t *f)
         s_esc_outcome = o;
         ++s_esc_outcomes;
     }
+    /* The node half's outcomes count on in the same counter, so a target
+     * moved between the two shows the model no outcome it did not get. */
+    const bool node = panel_rio_prog_esc_routes(false, esc_taken());
+    panel_rio_prog_esc_pub(&s_node_pub);
+    if (s_node_pub.esc_outcomes != s_node_seen) {
+        s_node_seen = s_node_pub.esc_outcomes;
+        if (node) {
+            s_esc_outcome = s_node_pub.esc_outcome;
+            ++s_esc_outcomes;
+        }
+    }
     f->now_ms = now_ms();
+    f->stopped = arming_stopped(&s_arm);
+    if (node) {
+        /* A servo node port: the node's page, the panel's bench and the
+         * node's. */
+        rio_esc_esc_feed(&s_node_pub, f);
+        rio_esc_esc_refusal(f, s_node_refused);
+        f->outcomes = s_esc_outcomes;
+        f->outcome = s_esc_outcome;
+        f->armed = outputs_armed(&s_out) || panel_rio_prog_node_armed();
+        return;
+    }
     esc_link_readout(&s_esc_link, &f->rd);
     f->image = *esc_link_image(&s_esc_link);
     f->answer_id = s_esc_answer_id;
     f->answer = s_esc_answer;
     f->outcomes = s_esc_outcomes;
     f->outcome = s_esc_outcome;
-    f->stopped = arming_stopped(&s_arm);
     f->armed = outputs_armed(&s_out);
 }

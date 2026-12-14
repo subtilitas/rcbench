@@ -66,6 +66,26 @@ layouts and the session's steps are in
 
 The panel does not use these operations yet.
 
+## The calibration plates
+
+A printed plate holds the node, case and clip in each of the 6 positions
+of CALIBRATE ([CALIBRATE](Nodes-round.md#calibrate)). It lies on a table,
+underside down. Each recess takes the whole node in the one position its
+step asks for, floor parallel to the underside, engraved with the step's
+number and name as the node's screen shows it. A finger notch at each
+end lifts the node out. Both print underside down in PETG
+(polyethylene terephthalate glycol), no support.
+
+| Plate | Node | Size (mm) | Files |
+|---|---|---|---|
+| `lcd185_cal_plate` | the 1.85 in `lcd185_case` with its clip | 172.8 x 180.2 x 20.0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
+| `c6lcd147_cal_plate` | the C6-1.47 in `c6lcd147_case` with its clip | 153.6 x 145.3 x 20.0 | [STEP](../hardware/mechanical/models/casing/c6lcd147_cal_plate.step), [STL](../hardware/mechanical/models/casing/c6lcd147_cal_plate.stl) |
+
+| | |
+|---|---|
+| ![lcd185_cal_plate](../hardware/mechanical/renders/casing/lcd185_cal_plate_top.png) | ![lcd185_cal_plate with the node](../hardware/mechanical/renders/casing/lcd185_cal_plate_node.png) |
+| ![c6lcd147_cal_plate](../hardware/mechanical/renders/casing/c6lcd147_cal_plate_top.png) | ![c6lcd147_cal_plate with the node](../hardware/mechanical/renders/casing/c6lcd147_cal_plate_node.png) |
+
 ## The warm-up
 
 The node takes its angle from the accelerometer alone, and the

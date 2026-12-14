@@ -3048,6 +3048,7 @@ static void pose_upd(const char *view)
         { "updates-cu-failed",   CU_SEC_FAILED },
         { "updates-cu-usb",      CU_SEC_USB },
         { "updates-cu-noboard",  CU_SEC_NO_BOARD },
+        { "updates-cu-rbmod",    CU_SEC_READY },
         { "updates-cu-unsafe",   CU_SEC_UNSAFE },
         { "updates-cu-radio",    CU_SEC_RADIO },
         { "updates-cu-install",  CU_SEC_INSTALL },
@@ -3067,6 +3068,10 @@ static void pose_upd(const char *view)
         cu.running = ex_cu(EX_VER_NEWER);
     } else if (strcmp(view, "updates-cu-rebuilt") == 0) {
         cu.running = cu.carried;
+    } else if (strcmp(view, "updates-cu-rbmod") == 0) {
+        /* The generic image on the carrier, on the carried build. */
+        cu.running = cu.carried;
+        cu.rbmod = true;
     } else if (strcmp(view, "updates-cu-noimage") == 0) {
         cu.known = false;
         cu.have_image = false;

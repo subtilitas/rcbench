@@ -18,6 +18,7 @@
 #include "bench_state.h"
 #include "endpoints_link.h"
 #include "gfx.h"
+#include "prog_registry.h"
 #include "settings.h"
 #include "ui_keypad.h"
 #include "ui_screen.h"
@@ -268,6 +269,16 @@ int motor_screen_task(void);
  * @return true while it is
  */
 bool motor_screen_session_shown(void);
+
+/**
+ * @brief While MOTOR & ESC is on top: PROGRAM with page set @p ps's
+ *        session open, as a tap on its row of the list (SERVO NODE > BUS
+ *        opens ESC WIRE and YGE this way).
+ * @param ps The page set; a row of PROGRAM's list.
+ * @return false when MOTOR & ESC is not on top, for NULL, and for a row
+ *         that is not live (its reason shows on the list).
+ */
+bool motor_screen_open_program(const prog_page_set_t *ps);
 
 /**
  * @brief LIVE's view shown, a motor_pane_t: PLOT or TABLE.

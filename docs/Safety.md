@@ -16,7 +16,7 @@ hardware.
 | IOmcu silence watchdog, 200ms | the link is dead in either direction | built and tested |
 | IOmcu loop watchdog, 500ms | core 0 of the IOmcu stops passing its main loop: a fault, a `panic()`, a loop that does not end | built; the decisions are host-tested (`test_loop_watch`, `test_reset_cause`) |
 | STOP command over the link | a deliberate stop, acknowledged and reported | written |
-| Render-loop watchdog, 1000ms | the panel's render loop stops passing while the bench is ARMED, the supply output is on or the carrier's programming-port 5V is live | built; the decision is host-tested (`test_frame_watch`) |
+| Render-loop watchdog, 1000ms | the panel's render loop stops passing while the bench is ARMED, a SERVO run on a servo node port asks or runs, a SERVO NODE TEST run is past PREP, the servo node reads ARMED, ARM ASK or switching or its ARM card waits whatever started it (ARM NODE included), the supply output is on or the carrier's programming-port 5V is live | built; the decision is host-tested (`test_frame_watch`) |
 
 A pressed STOP stops the heartbeat, switches the panel's own output model to SAFE
 and writes ARM = 0 to the control page. While the link is up the panel
@@ -103,7 +103,13 @@ the render loop's, and the outputs keep their last command.
 
 The render loop increments a counter once per pass. The control task reads it in
 every 5ms pass and inside every link exchange's wait. While the bench is
-ARMED, while the supply output is on, or, on the rbmod carrier, while the
+ARMED, while a SERVO run on a servo node port asks or runs
+(`snl_watched()`), while a SERVO NODE TEST run is past PREP, from its
+ARM until the node reads SAFE after its end (`snt_watched()`), while the
+servo node reads ARMED, ARM ASK or switching or the pair holds or waits
+for an ARM of it, whatever started it, ARM NODE alone included
+(`srv_pair_node_live()`), while the supply output is on, or, on the rbmod
+carrier, while the
 programming ports' 5V counts as live for the gates
 ([The carrier's programming-port 5V](#the-carriers-programming-port-5v)),
 a counter that has not moved for
@@ -113,6 +119,8 @@ of the bench's own, through the path STOP takes:
 - the heartbeat drops in the same pass, and the IOmcu fails safe within
   150ms;
 - the supply output switches off in the same pass;
+- a SERVO run on a servo node port ends with the STOP: no command goes to
+  the node after it;
 - the alert `Screen stopped updating for 1s. Switched to SAFE, output off.`
   shows when the render loop draws again. A loop that never draws again
   shows nothing new.
@@ -195,7 +203,7 @@ either goes.
 | A step of SERVO's start sequence fails on LIVE, SWEEP, RUDDER or RUDDER AUTO: PORT PWM, PROG 5V or the PD mini not read back within 1000ms, not ARMED within 500ms, a tap on the hold, a STOP ([Servo: AUTO end points](Servo.md#auto-end-points)) | SAFE | none open: ARM is refused while a session holds a port | off; PROG 5V off as well | the SERVO screen (`svs_all_off()`) |
 | The PD mini's own protection, its input sagging, no answer, no reading, an ON refused or let go, an output or set point that would not take, an ON taken across lost touch events | SAFE | the port's supply off, after a write that runs | off where it can be switched: the module's protection and a sagging input at once, a write included; the rest after a port's write, 10000ms at most | the IOmcu's driver for the output, the panel for SAFE |
 | A KST or Hitec operation ends in a fault of the servo or the wire (`kst_link_outcome_fault()`, `hitec_prog_ses_fault()`), or the ESC_WIRE page reports `FAULT` or reaches `NOT_BACK` (`esc_link_faults()`) | SAFE already: a session runs on a SAFE bench | the port's supply off; the operation has ended | off | the panel (`prog_faults_follow()`) |
-| The M5Stack Dial lost while ARMED or while an arm waits: 1000ms without an EVENT after its first one, or the disconnect ([The M5Stack Dial](Dial.md#the-link)); each loss one error | SAFE | none open: a session runs on a SAFE bench | off | the panel's control task (`dial_faults_follow()`), from the count the Bluetooth task keeps |
+| The M5Stack Dial lost while ARMED, while an arm waits, or while a SERVO run on a servo node port asks or runs, a SERVO NODE TEST run is past PREP, or the servo node is armed or its ARM card waits whatever started it, ARM NODE alone included (`snl_dial_live()`, `srv_pair_node_live()`; the STOP reaches the node): 1000ms without an EVENT after its first one, or the disconnect ([The M5Stack Dial](Dial.md#the-link)); each loss one error | SAFE | none open: a session runs on a SAFE bench | off | the panel's control task (`dial_faults_follow()`), from the count the Bluetooth task keeps |
 | The power node's readings lost in a run that reads BENCH, MOTOR & ESC's or ESC STICK's, while ARMED or while its arm waits, with INA228 SOURCE NODE: no reading for more than 300ms, or a second gap less than 10s after the start of the last, the rule of the measurement sensors; a SERVO or OUTPUTS run reads no INA228 and does not end on the node; such an ARM is refused while the node is OFF or sent no reading in the last 100ms ([The sensor nodes](Nodes.md#the-panel)); the readings feed no protection | SAFE | none open: a session runs on a SAFE bench | off | the panel's control task (`pnode_faults_follow()`), from the count the Bluetooth task keeps |
 
 SAFE means the panel asks DISARM. The request withholds the heartbeat while
@@ -807,7 +815,10 @@ arm is `arming.c`'s; with no node linked it runs alone.
 
 | Rule | What the panel does |
 | --- | --- |
-| Every ARM of the node | goes through the pair, whoever asks it (ARM NODE on SETUP > WIRELESS, the SERVO NODE screen): one SRV_ARM a 2s hold, none while the node's card waits, none while the node is ARMED for the roles the run needs |
+| Every ARM of the node | goes through the pair, whoever asks it (ARM NODE on SETUP > WIRELESS, the SERVO NODE screen, the SERVO screen's run on a node port): one SRV_ARM a 2s hold, none while the node's card waits, none while the node is ARMED for the roles the run needs |
+| One hold per run (LIMIT RUN, RUDDER AUTO on a node port) | from the run's ARM + START sequence to its end every ARM goes as SRV_RUN: the first opens the node's RUN card, whose 2s hold grants the run to the panel and the run's roles; the ARMs after each programmer session take no card. The grant ends with the run (SRV_RUN end), a STOP, every error (the panel's STOP), a latch, PANEL LOST, the link, the IOmcu silent 1000ms, an ARM or ACCEPT outside the run, and 30000ms of SAFE. Every granted ARM is checked as an ARM; SAFE, the port OFF and the rail OFF on every end are unchanged ([The run grant](Nodes-servo.md#the-run-grant)) |
+| A servo programmer session | every ARM of the node refused while a session holds a local programming port or a node port (`panel_rio_prog_held()`), as a local ARM is: `Cannot switch to ARMED: a port is in use by the servo programmer.`, nothing written |
+| The ARM's roles | the ones the asker names (`srv_pair_ask_need()`): ARM NODE every role (`LINK_ARM_ALL`), board 3 or 4; the SERVO screen's LIVE, SWEEP, RUDDER, LIMIT RUN and RUDDER AUTO on a node port and SERVO NODE's TEST surfaces only (`LINK_ARM_SURFACE`), board 4, so a channel bound as a motor or as PASS-through throttle is not armed by a servo run |
 | ARM readiness | the node's frame within 500ms, its channel packet within 300ms, its IOmcu taken and answering, board 3 or 4 (board 4 for a run of a bench screen), no STOP on the panel. A run that switches the node's rail or a port on also needs the set point the node reports: read, 6000mV or less, and the run's own. A refusal writes nothing to either IOmcu |
 | Order | the node first, then the local bench. The local arm starts only after the node's frame reads ARMED |
 | The node's card | given up 11000ms after the SRV_ARM (the node closes it at 10000ms). The deadline is judged before an ARMED frame is taken. ASK END, ARM FAILED, a STOP or PANEL LOST on the node, the node's frame older than 500ms, its channel packet 300ms old, the link's end, a STOP, a dead touch or DISARM end the wait; every end sends SRV_SAFE |
@@ -852,20 +863,47 @@ A measuring run may lose one channel packet window: a gap of 2 periods
 plus 50ms (150ms at 50ms packets, 250ms at 100ms) rides once in 10000ms
 and is counted; a second within 10000ms is an error. A packet 300ms old
 while the node is ARMED is an error at once (the node controller's rule
-above). No run of this release measures on node channels.
+above). SERVO NODE's TEST run and SERVO's LIMIT RUN and RUDDER AUTO on a
+node port measure on node channels and keep this rule themselves
+([Servo, SERVO NODE](Servo.md#servo-node-the-servo-nodes-channels),
+[Servo, TEST, LIMIT RUN and RUDDER AUTO on a node port](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port));
+no screen hands it to the pair.
 
 Board 4's STATE and the node's set point come from the rail packet
 (RCNODE_T_SRV_PW), read while it is younger than 500ms. The node sends it
-every 100ms once the SERVO NODE screen asked for it on the link.
+every 100ms, once a link, from the first time SERVO NODE is on top, a
+screen needs the page tunnel or SERVO's target is a node port.
 
-Current limitations: on a link where the SERVO NODE screen was not opened
-the rail packet does not come, the set point reads unread, and a run that
-would switch the node's rail or a port by its ARM is refused. No screen of this release starts a run on node ports, so the
-order node-then-local, the run's power and the RUN deadline are
-host-tested only (`test_bench_pair`, `test_bench_pair_halts`,
-`test_srv_pair`). The panel's side of
-SRV_ACCEPT (0x23) is built and host-tested; no screen asks it yet. Not
-measured on hardware.
+### Both IOmcus side by side
+
+[The servo node in the bench's screens](RemoteServo.md) lists the screens
+that drive the node.
+
+| Subject | The bench's IOmcu (LOCAL) | The node's IOmcu (NODE) |
+| --- | --- | --- |
+| Reached by | the panel over CAN; an exchange is repeated after 50ms and given up after 1000ms (`LINK_HOST_TIMEOUT_MS`) | the ES3C28P over a UART at 1,000,000 baud, with the same repeat and give-up; the ES3C28P hears the panel over Bluetooth LE, a KEEPALIVE every 50ms |
+| Heartbeat wire | the panel's, an edge every 20ms; none while the panel's STOP is latched | the ES3C28P's IO21, an edge every 20ms while KEEPALIVEs without the STOP flag arrive on a link that took a hold on the node's card |
+| Fails safe on its own | link silent 200ms; no heartbeat edge for 150ms | the same rules on its UART and IO21 |
+| The panel stops (wedged, restarting, its control task still 100ms) | its heartbeat stops: the IOmcu fails safe within 150ms | no KEEPALIVE: 300ms after the last one, or at once on a disconnect, the ES3C28P latches PANEL LOST, IO21 stops and the all-off writes go (ARM 0, THROTTLE 0, RAIL 0, PORT_WANT 0, OUTPUT 0) |
+| The ES3C28P loses its IOmcu | | no answer for 1000ms: IOMCU LOST, SAFE; 3000ms: one RUN pulse restarts the IOmcu with its arm latch set |
+| Who arms | the panel's 2s ARM hold, then the arm sequence of [The first switch to ARMED after a stop](#the-first-switch-to-armed-after-a-stop) | the node's ARM card: the panel's SRV_ARM opens it, a 2s hold on the node's screen within 10s arms; the panel gives the card up at 11000ms |
+| Roles | the screen's run | ARM NODE and SERVO NODE's `HOLD 2s: ARM NODE`: every role (`LINK_ARM_ALL`), board 3 or 4; SERVO LIVE, SWEEP, RUDDER, LIMIT RUN, RUDDER AUTO and SERVO NODE's TEST: surfaces only (`LINK_ARM_SURFACE`), board 4 |
+| Order | second: a local arm joins a node ARMED before; a run that needs the node while the local bench is ARMED is refused | first |
+| Holds per run | the panel's ARM hold | the panel's hold, and a 2s hold on the node's card: for LIMIT RUN and RUDDER AUTO one hold on the RUN card for the whole run (SRV_RUN, [The run grant](Nodes-servo.md#the-run-grant)); for every other run the ARM card's hold for each ARM of the node. The grant ends with the run, a STOP, every error, a latch, PANEL LOST, the link's end, the IOmcu silent 1000ms, an ARM or ACCEPT outside the run, and 30000ms of SAFE |
+| ACCEPT card | none | SRV_ACCEPT: a 2s hold on the node accepts the link and ends a STOP or PANEL LOST latch, and arms nothing. OUTPUTS, every SERVO function screen on a node port, SERVO NODE's TEST and BUS tabs, ESC wire and YGE ask it ([The panel's ACCEPT](Nodes-servo.md#the-panels-accept)) |
+| STOP | the panel's STOP, the hardware STOP button: the heartbeat drops in the same control-task pass | the panel's STOP reaches it as SRV_STOP, the first write to go, and as the STOP flag on every KEEPALIVE until the STOP's reset; on the node's own screen RAIL OFF and PORT OFF act on the press; the stall rule (SRV_STALL) of a run stops it on the node: SERVO NODE's TEST at its Stall threshold for 20 windows of 50ms, LIMIT RUN and RUDDER AUTO at 1.00A for 8 windows (400ms), and the panel stops the run 2 windows past the node's rule |
+| DISARM, SAFE | ARM 0 on the control page | SRV_SAFE in the same control-task pass as the local DISARM, under the rules above |
+| Errors that end a run | every row of [Errors](#errors) | the node lost with an output live (link end, frames 500ms old); its channel stream 300ms old while ARMED; a page tunnel job of a session without an answer for 1000ms; the node's STOP, PANEL LOST, IOmcu loss, trip or fault while it is involved; the node ARMED without the panel's ARM; in a TEST, LIMIT RUN or RUDDER AUTO on node ports also a second late window within 10000ms and the panel's own stall judgment, and in LIMIT RUN and RUDDER AUTO a clipped current sample (the window's clip bit) and a pulse past the node channel's CHAN_CFG range. Each latches the panel's STOP: both SAFE, every output off |
+| Render-loop watchdog, 1000ms | while ARMED, the supply output on, the carrier's programming-port 5V live | while a SERVO run on a node port asks or runs, a TEST run from its ARM until the node reads SAFE, and while the node reads ARMED, ARM ASK or switching or its ARM card waits, whatever started it, ARM NODE alone with the bench SAFE included (`srv_pair_node_live()`) |
+| M5Stack Dial lost (1000ms without an EVENT, or the disconnect) | an error while ARMED or an arm waits | an error while a SERVO run on a node port asks or runs, a TEST run is past PREP, or the node reads ARMED, ARM ASK or switching or its ARM card waits, whatever started it, ARM NODE alone included |
+| A command's age | ARM and THROTTLE written every 50ms | a channel command (SRV_CMD) 150ms old is neither sent by the panel nor written by the node; the node's IOmcu lets a channel go 500ms after its last write |
+| After a STOP | STOP's 2s hold resets the latch ([STOP](Stop.md)) | a hold on the node's ARM or ACCEPT card ends its latch; the page tunnel's reads stay open until the link ends |
+
+Current limitations: no screen asks one ARM of both IOmcus, and none
+asks the ARM to switch the node's rail or ports. The order
+node-then-local within one ARM, the run's power by the ARM and the RUN
+deadline are host-tested only (`test_bench_pair`,
+`test_bench_pair_halts`, `test_srv_pair`). Not measured on hardware.
 
 ## The rsn9 console image
 
@@ -1116,7 +1154,9 @@ Current limitations:
   times the render task had dropped gestures and the number of the last
   event it had taken. The control task drains the driver's queue first, then
   drops the ARM when the render task has dropped gestures since, or has a
-  loss notice it had not yet taken. Once the ARM is applied, any loss (the
+  loss notice it had not yet taken. An ARM for a servo node port carries the
+  same two numbers to the Bluetooth task, which refuses it by the same
+  rule before the node is asked (`snl_touch_ok()`). Once the ARM is applied, any loss (the
   render task dropping gestures, or a gap in the driver's stream) undoes it
   until the render task acknowledges the ARMED bench, which a frame does
   only when it began ARMED and found the stream whole. The control task
@@ -1207,7 +1247,7 @@ Current limitations:
   knob's alone; what answers on the board is not measured.
 - The M5Stack Dial, a second knob over Bluetooth LE, takes the rotary knob's
   path and rules; no Dial event switches anything on, a Dial lost while ARMED
-  is an error ([Errors](#errors)), and no Dial scan runs while ARMED ([The
+  or during a SERVO run on a servo node port is an error ([Errors](#errors)), and no Dial scan runs while ARMED ([The
   M5Stack Dial](Dial.md#safety)).
 - If the touch controller stops answering for 500ms, the bench switches to SAFE and
   refuses to switch to ARMED. The panel is the only place a STOP button exists.
