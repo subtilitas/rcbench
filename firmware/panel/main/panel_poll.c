@@ -30,8 +30,10 @@
 #include "panel_la.h"
 #include "panel_node_motor.h"
 #include "panel_pnode.h"
+#include "panel_srv.h"
 #include "prog_link.h"
 #include "sense_link.h"
+#include "servo_node_target.h"
 #include "servo_page.h"
 #include "servo_screen.h"
 #include "servo_source.h"
@@ -898,6 +900,33 @@ static void servo_window_take(bench_state_t *bench)
     }
 }
 
+/** @brief The run's servo node ports with columns in its file
+ *         (log_node.h); control task. */
+static uint16_t         s_log_node_ports;
+/** @brief The log's place in the node's stream; control task. */
+static srv_win_cursor_t s_log_node_cur;
+/** @brief The node's windows of one pass, oldest first; control task. */
+static log_node_t       s_log_node_rows[SRV_WIN_RING];
+
+void log_node_run_start(log_run_kind_t kind)
+{
+    uint16_t ports = 0u;
+    if (kind == LOG_RUN_SERVO) {
+        const unsigned k = servo_node_target();
+        if (k >= 1u && k <= LOG_NODE_PORTS) {
+            ports = (uint16_t)(1u << (k - 1u));
+        }
+    } else if (kind == LOG_RUN_MOTOR) {
+        ports = panel_node_motor_log_ports();
+    }
+    s_log_node_ports = (uint16_t)(ports & LOG_NODE_MASK);
+    panel_srv_win_log(s_log_node_ports != 0u);
+    if (s_log_node_ports != 0u) {
+        /* A window that came before the run is in none of its rows. */
+        (void)panel_srv_log_windows(&s_log_node_cur, false, NULL, 0u);
+    }
+}
+
 /** @brief The THROTTLE in force at the IOmcu (bench_throttle_t), for the
  *         log's rows.  Zero-initialised: nothing in force. */
 bench_throttle_t s_bench_throttle;
@@ -995,7 +1024,18 @@ void advance_model_and_log(bool link_up, float emitted,
      * the render side has each once, and a window taken before a run is
      * in none of its rows. */
     const unsigned windows = sense_link_windows(&s_sense_link);
-    const unsigned rows    = log_cadence_rows(windows);
+    /* And each of the servo node's windows once, the newest on the row
+     * with the sample: a pass with more of them than of the INA3221's
+     * writes a row for each (log_node.h).  Taken only on a pass that
+     * writes rows: a window that came on a pass between two samples waits
+     * in the node's ring for the next one (srv_win_log_pass()). */
+    const unsigned node_n =
+        (s_log_node_ports != 0u)
+            ? (unsigned)panel_srv_log_windows(&s_log_node_cur, logged,
+                                              s_log_node_rows, SRV_WIN_RING)
+            : 0u;
+    const unsigned rows = log_cadence_rows((node_n > windows) ? node_n
+                                                              : windows);
     for (unsigned k = 0u; k < rows; ++k) {
         if (k < windows) {
             servo_window_take(bench);
@@ -1008,8 +1048,12 @@ void advance_model_and_log(bool link_up, float emitted,
             rail_sample(bench, dt_s, driving);
         }
         if (logged) {
-            log_row_t row = { .kind = s_log_kind, .t_s = t_s };
+            log_row_t row = { .kind = s_log_kind, .t_s = t_s,
+                              .node_ports = s_log_node_ports };
             bench_state_log_row(bench, last, &row.u.bench);
+            if (k + node_n >= rows) {
+                row.node = s_log_node_rows[k + node_n - rows];
+            }
             /* The rail's figures, the pulse and the angle go with the
              * sample, on the last row. */
             if (s_log_kind == LOG_RUN_SERVO && last) {

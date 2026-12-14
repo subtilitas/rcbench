@@ -1478,7 +1478,9 @@ the switch arms no motor. It has two more columns before `source`:
 
 `source` is `measured` for rows produced by a meter, `node` for rows whose
 INA228 figures come from the power node (INA228 source NODE,
-[WIRELESS: the power node](#wireless-the-power-node)), and `model` for rows
+[WIRELESS: the power node](#wireless-the-power-node)) or from the servo node
+(INA228 source SERVO NODE) and for rows that carry a servo node window
+([Servo node columns](#servo-node-columns-in-a-run-file)), and `model` for rows
 produced by the panel's model (the SIMULATED mark). Supply files use the
 same final column, without `node`. Files without it end at `ch3 voltage` or `energy`;
 LOGS and the tools read both forms. `source` is text and is never plotted.
@@ -1486,6 +1488,54 @@ After it, `event` says what happened to the run at a row
 ([Events](#events-in-a-run-file)), and `info` holds the run's description
 on the first row: DUT name on a SERVO file, the run note, the date and the
 firmware ([Logs](#logs)).
+
+#### Servo node columns in a run file
+
+A SERVO or MOTOR file whose run has a servo node target carries the
+node's columns before `source`. The target is the SERVO run's port
+`NODE S<k>`, or the MOTOR & ESC run's throttle outputs on the node. A file
+of a run without a node target has none of these columns and the layout
+above.
+
+```
+...;angle (deg);node window;node s3 current (A);node s3 max (A);node s3 voltage (V);source;event;info
+```
+
+| Column | Unit | Source | Content |
+| --- | --- | --- | --- |
+| `node window` | count | the node's channel stream, packet RCNODE_T_SRV_WIN, field `swin` | the node IOmcu's sense window number (SENSE_WIN_A WINDOW), one every 50ms, 0 to 65535, wraps |
+| `node s<k> current (A)` | A, to 0.001 | the same packet, port S<k> | the window's mean current |
+| `node s<k> max (A)` | A, to 0.001 | the same packet, port S<k> | the window's highest current |
+| `node s<k> voltage (V)` | V, to 0.001 | the same packet, port S<k> | the window's mean port voltage |
+
+- One `node window` column, then three columns per node port of the run,
+  S1 first. A MOTOR run with throttle outputs on S1 and S4 has 7 node
+  columns; a SERVO run on `NODE S3` has 4.
+- Each node window is on one row only, as the INA3221's `window`: the row
+  that first carries it. A row without one has every node cell empty.
+- A pass of the panel's poll that brings more node windows than INA3221
+  windows writes a row for each. The rows of one pass carry the same
+  `time`, and the newest node window is on the row with the sample. A
+  node window that arrives between two samples waits for the next sample
+  and is on one of its rows.
+- While such a run is ARMED the node's stream sends 20 packets a second,
+  one a 50ms window. A step of 1 in `node window` between two rows that
+  carry one is no gap. A step of 2 is one window the file does not hold: a
+  packet the radio lost, a packet the stream carried without a new window,
+  or a window the panel's ring of 8 packets (400ms) dropped. A step of n is
+  n - 1 windows missing.
+- The current cells are empty for a window without current samples,
+  among them a window whose samples were all at an end of the meter's
+  range (clipped). The voltage cell is empty for a window without voltage
+  samples.
+- A row with a node window has `source` `node`, unless the row is the
+  panel's model: then `model`.
+- `voltage`, `current`, `power`, `charge`, `energy`, `pulse` and `angle` of
+  a SERVO file keep their meaning above: the panel's own meters and command.
+- The fullest file, a SERVO run with 3 INA3221 groups and all 9 node ports,
+  has 55 columns and a header of at most 983 bytes. LOGS reads up to 64
+  columns. Firmware 0.24.0 reads 32 at most and refuses a file with the
+  node columns of 2 or more ports: 33 columns and more.
 
 #### Events in a run file
 

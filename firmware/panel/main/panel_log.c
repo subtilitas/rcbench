@@ -703,8 +703,12 @@ static __attribute__((noinline)) void log_open_info(log_run_kind_t kind,
  * which is why the scan is here and not on the task that beats the safety
  * line.  It runs when the run's first row arrives, one sample interval
  * (50ms) after the arm or the supply's switch-on.
+ *
+ * @param run        The run the first row belongs to.
+ * @param kind       Its kind.
+ * @param node_ports Its servo node ports with columns (log_node.h).
  */
-static void log_open(uint32_t run, log_run_kind_t kind)
+static void log_open(uint32_t run, log_run_kind_t kind, uint16_t node_ports)
 {
     s_log_run_id      = run;
     s_log_file        = NULL;
@@ -782,6 +786,8 @@ static void log_open(uint32_t run, log_run_kind_t kind)
      * run's file keeps them, as the map takes no change while it drives. */
     log_cols_t cols;
     log_writer_set_cols(&s_log, sense_log_cols(&cols) ? &cols : NULL);
+    /* The servo node's columns of a run with a node target. */
+    log_writer_set_node_ports(&s_log, node_ports);
     log_open_info(kind, s_log_id);
 }
 
@@ -1333,7 +1339,7 @@ void log_task(void *arg)
             if (s_log_run_id != 0u) {
                 log_close();
             }
-            log_open(row.run, row.kind);
+            log_open(row.run, row.kind, row.node_ports);
         }
         /*
          * A failed write latches the writer and every later row is rejected,
@@ -1351,6 +1357,7 @@ void log_task(void *arg)
             char ev[LOG_EVENT_MAX];
             (void)log_event_format(&row.event, ev, sizeof(ev));
             log_writer_set_event(&s_log, ev);
+            log_writer_set_node(&s_log, &row.node);
             if (row.end) {
                 (void)log_writer_event_row(&s_log, row.t_s);
             } else if (row.kind == LOG_RUN_SUPPLY) {
