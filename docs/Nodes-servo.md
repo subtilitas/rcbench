@@ -1023,12 +1023,7 @@ writes through the panel's client (`srv_thr.c`):
 | SRV_THR of 0 | at once after the SRV_STOP of a stop, and at the run's end; again when it timed out; no value but 0 while the panel stands stopped |
 | SRV_SUB slot 0, BENCH registers 0 to 12, period 1 (50ms) | while the run's motors are on the node; again 250ms after a refusal (no card held on the link yet), at once after a timeout, and on each new link |
 | SRV_SUB slot 0, period 0 | once, when the motors leave the node |
-
-SRV_THR and SRV_SUB go on a bonded link only. Each change of the bond
-starts them anew, as a new link does: seq from 0, the SUB owed again. A
-bond that ends while the run is ARMED is an error on the panel: no
-SRV_THR from that pass on, the STOP latched, SRV_STOP at once; the node
-writes 0 at 150ms after the last SRV_THR.
+| no SRV_THR, no SRV_SUB | on a link without the bond; each change of the bond starts both anew (seq 0, SUB owed); the bond's end in an ARMED run is an error: STOP latched, SRV_STOP at once, the node's THROTTLE 0 at 150ms |
 
 SRV_THR and SRV_SUB go after STOP, SAFE and the OFFs, and before a
 KEEPALIVE that is due while the last one is younger than 150ms. A SUB

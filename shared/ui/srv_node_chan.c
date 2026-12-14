@@ -1,0 +1,138 @@
+/**
+ * @file
+ * @brief The servo node's controller on the panel: the rail, the ports,
+ *        the set point, the sources, the peaks, the command, the stall
+ *        rule, the window rate and the rail packets asked (srv_node.h).
+ *        Each setter marks a write owed; srv_node.c's step sends it.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "srv_node.h"
+#include "srv_node_int.h"
+
+#include <string.h>
+
+bool srv_node_rail(srv_node_t *c, bool on)
+{
+    if (c == NULL || !srv_node_up(c) || (on && !c->bonded)) {
+        return false;
+    }
+    if (on) {
+        c->rail_on_due = true;
+    } else {
+        c->rail_on_due = false;
+        c->port_on_due = 0u;
+        c->rail_off_due = true;
+    }
+    return true;
+}
+
+bool srv_node_port(srv_node_t *c, unsigned k, bool on)
+{
+    if (c == NULL || k >= RCNODE_SRV_CH || !srv_node_up(c)
+        || (on && !c->bonded)) {
+        return false;
+    }
+    const uint16_t bit = (uint16_t)(1u << k);
+    if (on) {
+        c->port_on_due |= bit;
+    } else {
+        c->port_on_due &= (uint16_t)~bit;
+        c->port_off_due |= bit;
+    }
+    return true;
+}
+
+bool srv_node_setmv(srv_node_t *c, uint16_t mv, bool hold)
+{
+    if (c == NULL || mv < RCNODE_SMV_MIN || mv > RCNODE_SMV_MAX
+        || !srv_node_bonded_up(c) || c->win_st != SRV_WINS_ON) {
+        return false;
+    }
+    c->mv_due = true;
+    c->mv = mv;
+    c->mv_hold = hold;
+    return true;
+}
+
+bool srv_node_source(srv_node_t *c, uint16_t mask, uint8_t src)
+{
+    if (c == NULL || src > RCNODE_SSRC_BENCH || mask == 0u
+        || (mask & (uint16_t)~RCNODE_SPT_PORTS) != 0u || !srv_node_up(c)
+        || c->win_st != SRV_WINS_ON || (src != RCNODE_SSRC_OFF && !c->bonded)) {
+        return false;
+    }
+    for (unsigned s = 0; s < 3u; ++s) {
+        c->src_due[s] &= (uint16_t)~mask;   /* the later tap wins */
+    }
+    c->src_due[src] |= mask;
+    return true;
+}
+
+bool srv_node_peaks(srv_node_t *c, uint8_t what)
+{
+    if (c == NULL || what == 0u || (what & (uint8_t)~RCNODE_SPK_ALL) != 0u
+        || !srv_node_bonded_up(c) || c->win_st != SRV_WINS_ON) {
+        return false;
+    }
+    if ((what & RCNODE_SPK_PEAKS) != 0u) {
+        srv_win_reset_peaks(&c->wm);
+    }
+    c->peaks_due |= what;
+    return true;
+}
+
+void srv_node_cmd_drop(srv_node_t *c)
+{
+    if (c != NULL) {
+        c->cmd_due = false;
+    }
+}
+
+bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms)
+{
+    if (c == NULL || cmd == NULL || !srv_node_bonded_up(c)
+        || c->win_st != SRV_WINS_ON) {
+        return false;
+    }
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        if (cmd[k] > RCNODE_CMD_MAX && cmd[k] != RCNODE_CMD_NONE) {
+            return false;
+        }
+    }
+    memcpy(c->cmd, cmd, sizeof(c->cmd));
+    c->cmd_at = now_ms;
+    c->cmd_due = true;
+    return true;
+}
+
+bool srv_node_stall(srv_node_t *c, uint16_t mask, uint16_t ma, uint8_t wins)
+{
+    const bool rule = mask != 0u;
+    if (c == NULL || !srv_node_bonded_up(c) || c->win_st != SRV_WINS_ON
+        || (mask & ~RCNODE_SPT_PORTS) != 0u
+        || (rule && (ma == 0u || ma > RCNODE_STALL_MA_MAX || wins == 0u
+                     || wins > RCNODE_STALL_WINS_MAX))) {
+        return false;
+    }
+    c->stall_mask = mask;
+    c->stall_ma = rule ? ma : 0u;
+    c->stall_wins = rule ? wins : 0u;
+    c->stall_due = true;
+    return true;
+}
+
+void srv_node_win_rate(srv_node_t *c, uint8_t steps)
+{
+    if (c != NULL) {
+        c->win_steps = steps == 2u ? 2u : 1u;
+    }
+}
+
+void srv_node_pw_want(srv_node_t *c, bool want)
+{
+    if (c != NULL) {
+        c->pw_want = want;
+    }
+}

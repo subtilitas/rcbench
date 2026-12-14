@@ -6,6 +6,7 @@
  */
 
 #include "srv_node.h"
+#include "srv_node_int.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -1050,25 +1051,6 @@ bool srv_node_safe(srv_node_t *c)
 }
 
 /**
- * @brief Whether a node whose INFO stands is linked.
- * @param c The controller.  @return true when it is.
- */
-static bool node_up(const srv_node_t *c)
-{
-    return rnode_on(&c->core) && c->linked && c->info_ok;
-}
-
-/**
- * @brief Whether a bonded node whose INFO stands is linked: the panel's
- *        own writes may be owed.
- * @param c The controller.  @return true when it is.
- */
-static bool bonded_up(const srv_node_t *c)
-{
-    return node_up(c) && c->bonded;
-}
-
-/**
  * @brief Drop every write owed that needs a bond: the cards, the ONs, the
  *        set point, PASS and BENCH sources, peaks, the command, the stall
  *        rule and a run's end.  The OFFs stay owed.
@@ -1103,128 +1085,6 @@ void srv_node_bonded(srv_node_t *c, bool on)
         srv_thr_link(c->thr, on);
     }
     c->bonded = on;
-}
-
-bool srv_node_rail(srv_node_t *c, bool on)
-{
-    if (c == NULL || !node_up(c) || (on && !c->bonded)) {
-        return false;
-    }
-    if (on) {
-        c->rail_on_due = true;
-    } else {
-        c->rail_on_due = false;
-        c->port_on_due = 0u;
-        c->rail_off_due = true;
-    }
-    return true;
-}
-
-bool srv_node_port(srv_node_t *c, unsigned k, bool on)
-{
-    if (c == NULL || k >= RCNODE_SRV_CH || !node_up(c) || (on && !c->bonded)) {
-        return false;
-    }
-    const uint16_t bit = (uint16_t)(1u << k);
-    if (on) {
-        c->port_on_due |= bit;
-    } else {
-        c->port_on_due &= (uint16_t)~bit;
-        c->port_off_due |= bit;
-    }
-    return true;
-}
-
-bool srv_node_setmv(srv_node_t *c, uint16_t mv, bool hold)
-{
-    if (c == NULL || mv < RCNODE_SMV_MIN || mv > RCNODE_SMV_MAX || !bonded_up(c)
-        || c->win_st != SRV_WINS_ON) {
-        return false;
-    }
-    c->mv_due = true;
-    c->mv = mv;
-    c->mv_hold = hold;
-    return true;
-}
-
-bool srv_node_source(srv_node_t *c, uint16_t mask, uint8_t src)
-{
-    if (c == NULL || src > RCNODE_SSRC_BENCH || mask == 0u
-        || (mask & (uint16_t)~RCNODE_SPT_PORTS) != 0u || !node_up(c)
-        || c->win_st != SRV_WINS_ON || (src != RCNODE_SSRC_OFF && !c->bonded)) {
-        return false;
-    }
-    for (unsigned s = 0; s < 3u; ++s) {
-        c->src_due[s] &= (uint16_t)~mask;   /* the later tap wins */
-    }
-    c->src_due[src] |= mask;
-    return true;
-}
-
-bool srv_node_peaks(srv_node_t *c, uint8_t what)
-{
-    if (c == NULL || what == 0u || (what & (uint8_t)~RCNODE_SPK_ALL) != 0u
-        || !bonded_up(c) || c->win_st != SRV_WINS_ON) {
-        return false;
-    }
-    if ((what & RCNODE_SPK_PEAKS) != 0u) {
-        srv_win_reset_peaks(&c->wm);
-    }
-    c->peaks_due |= what;
-    return true;
-}
-
-void srv_node_cmd_drop(srv_node_t *c)
-{
-    if (c != NULL) {
-        c->cmd_due = false;
-    }
-}
-
-bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms)
-{
-    if (c == NULL || cmd == NULL || !bonded_up(c) || c->win_st != SRV_WINS_ON) {
-        return false;
-    }
-    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-        if (cmd[k] > RCNODE_CMD_MAX && cmd[k] != RCNODE_CMD_NONE) {
-            return false;
-        }
-    }
-    memcpy(c->cmd, cmd, sizeof(c->cmd));
-    c->cmd_at = now_ms;
-    c->cmd_due = true;
-    return true;
-}
-
-bool srv_node_stall(srv_node_t *c, uint16_t mask, uint16_t ma, uint8_t wins)
-{
-    const bool rule = mask != 0u;
-    if (c == NULL || !bonded_up(c) || c->win_st != SRV_WINS_ON
-        || (mask & ~RCNODE_SPT_PORTS) != 0u
-        || (rule && (ma == 0u || ma > RCNODE_STALL_MA_MAX || wins == 0u
-                     || wins > RCNODE_STALL_WINS_MAX))) {
-        return false;
-    }
-    c->stall_mask = mask;
-    c->stall_ma = rule ? ma : 0u;
-    c->stall_wins = rule ? wins : 0u;
-    c->stall_due = true;
-    return true;
-}
-
-void srv_node_win_rate(srv_node_t *c, uint8_t steps)
-{
-    if (c != NULL) {
-        c->win_steps = steps == 2u ? 2u : 1u;
-    }
-}
-
-void srv_node_pw_want(srv_node_t *c, bool want)
-{
-    if (c != NULL) {
-        c->pw_want = want;
-    }
 }
 
 uint32_t srv_node_errors(const srv_node_t *c)
@@ -1284,7 +1144,7 @@ void srv_node_view(const srv_node_t *c, uint32_t now_ms, srv_view_t *out)
     out->win_age_ms = srv_win_age(&c->wm, now_ms);
     out->w = c->wm;
     out->pw_st = (uint8_t)c->pw_st;
-    out->pw_fresh = node_up(c) && c->have_pw
+    out->pw_fresh = srv_node_up(c) && c->have_pw
                     && (uint32_t)(now_ms - c->pw_ms) < SRV_STALE_MS;
     if (out->pw_fresh) {
         out->pw = c->pw;

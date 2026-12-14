@@ -1089,13 +1089,7 @@ schreibt über den Client des Panels (`srv_thr.c`):
 | SRV_THR mit 0 | sofort nach dem SRV_STOP eines Stopps und am Ende des Laufs; erneut nach einer Zeitüberschreitung; kein anderer Wert als 0, solange das Panel gestoppt steht |
 | SRV_SUB Slot 0, BENCH-Register 0 bis 12, Periode 1 (50ms) | solange die Motoren des Laufs am Modul liegen; erneut 250ms nach einer Ablehnung (noch keine Karte auf der Verbindung gehalten), sofort nach einer Zeitüberschreitung und auf jeder neuen Verbindung |
 | SRV_SUB Slot 0, Periode 0 | einmal, wenn die Motoren das Modul verlassen |
-
-SRV_THR und SRV_SUB gehen nur über einen Link mit Bond. Jeder Wechsel des
-Bonds beginnt sie neu, wie eine neue Verbindung: seq ab 0, das SUB erneut
-geschuldet. Endet der Bond, während der Lauf ARMED ist, ist das auf dem
-Panel ein Fehler: ab diesem Durchlauf kein SRV_THR mehr, der STOP
-eingerastet, sofort SRV_STOP; das Modul schreibt 150ms nach dem letzten
-SRV_THR 0.
+| kein SRV_THR, kein SRV_SUB | auf einem Link ohne Bond; jeder Wechsel des Bonds beginnt beide neu (seq 0, SUB geschuldet); das Ende des Bonds in einem ARMED-Lauf ist ein Fehler: STOP eingerastet, sofort SRV_STOP, THROTTLE des Moduls 0 bei 150ms |
 
 SRV_THR und SRV_SUB gehen nach STOP, SAFE und den Aus-Writes und vor
 einem fälligen KEEPALIVE, solange der letzte jünger als 150ms ist. Ein
