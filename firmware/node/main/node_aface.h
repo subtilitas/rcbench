@@ -168,8 +168,9 @@ int naf_cal_face(unsigned step);
 
 /**
  * @brief The name of a CALIBRATE step, as the board's edges read on the
- *        screen in a turn.  Upright the edges of steps 5 and 6 are named
- *        LEFT and RIGHT with USB-C at the bottom; turned to landscape they
+ *        screen in a turn.  In portrait the edges of steps 5 and 6 are
+ *        named LEFT and RIGHT with USB-C at the bottom, as the picture
+ *        reads in NST_TURN_BOTTOM; turned to landscape they
  *        read as the top and the bottom edge (USB-C at the left) or the
  *        bottom and the top edge (USB-C at the right).
  * @param step 0 to NAF_CAL_STEPS - 1

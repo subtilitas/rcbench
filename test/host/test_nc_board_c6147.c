@@ -119,7 +119,7 @@ TEST_CASE(the_display_window_lies_in_the_controllers_columns)
     CHECK_EQ(NC_TP_MIRROR_X, 1);
 }
 
-TEST_CASE(each_turn_sets_the_exchange_and_one_mirror)
+TEST_CASE(each_turn_sets_its_exchange_and_mirrors)
 {
     /* MY 0x80, MX 0x40, MV 0x20; RGB order and the rest stay 0. */
     CHECK_EQ(NC_LCD_TURNS, 1);
@@ -131,6 +131,11 @@ TEST_CASE(each_turn_sets_the_exchange_and_one_mirror)
     /* The two landscape turns are each other turned by 180°: both
      * mirrors differ. */
     CHECK_EQ(NC_LCD_MADCTL_LEFT ^ NC_LCD_MADCTL_RIGHT, 0xC0u);
+    /* USB-C at the bottom: both mirrors, no exchange: the portrait
+     * picture turned by 180°. */
+    CHECK_EQ(NC_LCD_MADCTL_BOTTOM, 0x40u | 0x80u);
+    CHECK_EQ(NC_LCD_MADCTL_BOTTOM & 0x3Fu, 0u);
+    CHECK_EQ(NC_LCD_MADCTL_NONE ^ NC_LCD_MADCTL_BOTTOM, 0xC0u);
     /* The 172 visible columns lie NC_LCD_COL0 from either end of the
      * controller's 240: one offset serves both mirrors. */
     CHECK_EQ(240 - NC_LCD_W - NC_LCD_COL0, NC_LCD_COL0);
@@ -192,7 +197,7 @@ int main(void)
     RUN(no_two_functions_share_a_pin);
     RUN(the_cell_reaches_an_adc1_pin_inside_its_range);
     RUN(the_display_window_lies_in_the_controllers_columns);
-    RUN(each_turn_sets_the_exchange_and_one_mirror);
+    RUN(each_turn_sets_its_exchange_and_mirrors);
     RUN(deep_sleep_holds_the_backlight_dark_and_the_touch_in_reset);
     RUN(the_i2c_addresses_are_the_parts_and_clear_of_the_power_roles);
     RUN(the_imu_axes_turn_into_the_1_85s_frame);

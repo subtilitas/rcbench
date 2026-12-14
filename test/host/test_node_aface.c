@@ -108,6 +108,12 @@ TEST_CASE(calibrate_names_the_edges_with_usb_c_down)
     CHECK_EQ(naf_cal_name(4u, NST_TURN_RIGHT), DIAL_N_FACE_BOTTOM_UP);
     CHECK_EQ(naf_cal_name(5u, NST_TURN_RIGHT), DIAL_N_FACE_TOP_UP);
     CHECK_EQ(naf_cal_name(2u, NST_TURN_RIGHT), DIAL_N_FACE_USB_UP);
+    /* USB-C at the bottom names them as PORTRAIT does: the names' own
+     * frame. */
+    for (unsigned k = 0u; k <= NAF_CAL_STEPS; ++k) {
+        CHECK_EQ(naf_cal_name(k, NST_TURN_BOTTOM),
+                 naf_cal_name(k, NST_TURN_NONE));
+    }
     /* A turn out of range reads as upright. */
     CHECK_EQ(naf_cal_name(4u, NST_TURN_N), DIAL_N_FACE_LEFT_UP);
     CHECK_EQ(naf_cal_name(5u, NST_TURN_N), DIAL_N_FACE_RIGHT_UP);
@@ -166,8 +172,9 @@ static dial_text_id_t lifted(unsigned step, vec3_t usb)
 
 /** @brief Each step's name is the side the step's gravity check lifts as
  *  the screen reads: turned, the edge on top or at the bottom of the
- *  picture; upright, the edge left or right with USB-C at the bottom,
- *  which the portrait picture (USB-C at the top) shows mirrored. */
+ *  picture; in portrait, the edge left or right with USB-C at the
+ *  bottom: as the picture reads with USB-C at the bottom, mirrored in the
+ *  picture with USB-C at the top. */
 TEST_CASE(calibrate_names_follow_the_lifted_side_per_turn)
 {
     const vec3_t top = { 0, 1, 0 };
@@ -178,6 +185,7 @@ TEST_CASE(calibrate_names_follow_the_lifted_side_per_turn)
         CHECK_EQ(naf_cal_name(k, NST_TURN_LEFT), lifted(k, left));
         CHECK_EQ(naf_cal_name(k, NST_TURN_RIGHT), lifted(k, right));
         CHECK_EQ(naf_cal_name(k, NST_TURN_NONE), lifted(k, bottom));
+        CHECK_EQ(naf_cal_name(k, NST_TURN_BOTTOM), lifted(k, bottom));
     }
     /* Portrait as the picture reads, USB-C at the top: steps 5 and 6 lift
      * the right and the left edge, the names say LEFT and RIGHT. */

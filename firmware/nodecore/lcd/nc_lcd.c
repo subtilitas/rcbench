@@ -154,13 +154,14 @@ void nc_lcd_size(int *w, int *h)
 #if defined(NC_LCD_TURNS) && NC_LCD_TURNS
 bool nc_lcd_turn(unsigned turn)
 {
-    static const uint8_t k_madctl[3] = {
+    static const uint8_t k_madctl[4] = {
         NC_LCD_MADCTL_NONE, NC_LCD_MADCTL_LEFT, NC_LCD_MADCTL_RIGHT,
+        NC_LCD_MADCTL_BOTTOM,
     };
-    if (!s_ready || turn > 2u) {
+    if (!s_ready || turn > 3u) {
         return false;
     }
-    const bool land = turn != 0u;
+    const bool land = turn == 1u || turn == 2u;
     if (!nc_lcd_drv_turn(k_madctl[turn], land)) {
         ESP_LOGW(TAG, "the turn %u was refused", turn);
         return false;

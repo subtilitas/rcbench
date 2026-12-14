@@ -61,6 +61,9 @@ void nui_turn_point(uint8_t turn, int w, int h, int px, int py, int *x,
     } else if (turn == NUI_TURN_RIGHT) {
         tx = h - 1 - py;
         ty = px;
+    } else if (turn == NUI_TURN_BOTTOM) {
+        tx = w - 1 - px;
+        ty = h - 1 - py;
     }
     if (x != NULL) {
         *x = tx;
