@@ -16,6 +16,7 @@
  * - a_store_in_the_old_port_order_lands_on_the_same_pin
  * - a_board_whose_ports_did_not_move_keeps_the_numbers
  * - a_file_of_the_old_order_loaded_on_the_carrier_moves_once
+ * - an_older_carrier_iomcu_keeps_the_old_numbers_until_4_48
  *
  * A chosen port that is not ready stays the destination: prog_link takes no
  * command for the servo outputs in its place.  The lock under an ARM asked
@@ -613,6 +614,8 @@ static void old_store(int old)
     CHECK(settings_save());
     settings_init();
     g_moved_target = 0;
+    /* An IOmcu of 4.48, which numbers its ports by position. */
+    prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
 }
 
 TEST_CASE(a_store_in_the_old_port_order_lands_on_the_same_pin)
@@ -731,6 +734,35 @@ TEST_CASE(a_file_of_the_old_order_loaded_on_the_carrier_moves_once)
     done();
 }
 
+TEST_CASE(an_older_carrier_iomcu_keeps_the_old_numbers_until_4_48)
+{
+    /* Only the panel updated: the carrier's IOmcu speaks 4.47 and numbers
+     * GPIO 13 as port 1.  The stored PORT 1 and the watch at PORT 1 stay
+     * as they are, and what the panel sends names GPIO 13. */
+    old_store(1);
+    prog_choice_set_far_minor((uint16_t)(LINK_MINOR_RBMOD_PORTS - 1u));
+    ui_board_set(RBMOD);
+    (void)ui_board_apply_pins(moved);
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 1);
+    CHECK_EQ(settings_get_int(SET_INA_W(3)), SENS_W_PORT_1);
+    CHECK_EQ(settings_sensors_watch_code(settings_get_int(SET_INA_W(3))),
+             (uint16_t)LINK_SM_WATCH_PORT(0u));
+    CHECK_EQ(settings_get_int(SET_RBMOD_PORTS), 0);
+    CHECK_EQ(g_moved_target, 0);
+    /* Every frame asks again; with no link nothing moves either. */
+    prog_choice_set_far_minor(0u);
+    CHECK(!ui_board_apply_pins(moved));
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 1);
+    /* The IOmcu updated to 4.48: GPIO 13 is port 2 now, and moves. */
+    prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
+    CHECK(ui_board_apply_pins(moved));
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 2);
+    CHECK_EQ(settings_sensors_watch_code(settings_get_int(SET_INA_W(3))),
+             (uint16_t)LINK_SM_WATCH_PORT(1u));
+    CHECK_EQ(settings_get_int(SET_RBMOD_PORTS), 1);
+    done();
+}
+
 int main(void)
 {
     RUN(each_of_the_four_ports_is_chosen_and_kept_over_a_restart);
@@ -741,6 +773,7 @@ int main(void)
     RUN(a_store_in_the_old_port_order_lands_on_the_same_pin);
     RUN(a_board_whose_ports_did_not_move_keeps_the_numbers);
     RUN(a_file_of_the_old_order_loaded_on_the_carrier_moves_once);
+    RUN(an_older_carrier_iomcu_keeps_the_old_numbers_until_4_48);
     RUN(servos_port_button_offers_the_carriers_ports_and_their_refusals);
     RUN(no_pulse_without_the_prog_5v);
     RUN(the_edges_take_no_buffer_and_ask_nothing_unread);

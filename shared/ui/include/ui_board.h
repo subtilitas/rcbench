@@ -79,7 +79,8 @@ typedef void (*ui_board_changed_fn)(setting_id_t id);
  * at ON and its three WATCHES rows at the board's rails; every FITTED and
  * WATCHES row let go on any other board.  Before that, once, the stored
  * programming port numbers of the order before link 4.48 move to J1's
- * position order on the rbmod carrier (SET_RBMOD_PORTS); the same again
+ * position order on the rbmod carrier once its IOmcu speaks 4.48
+ * (SET_RBMOD_PORTS); the same again
  * whenever the key reads 0 while the board stays, after settings loaded
  * or restored from a file without it.  Nothing else while the board is
  * the one applied last.  Once a frame, on the task that owns the

@@ -11,6 +11,7 @@
 #include <stddef.h>
 
 #include "link_pages.h"
+#include "prog_choice.h"
 #include "rbmod_order.h"
 #include "settings_sensors.h"
 
@@ -88,6 +89,12 @@ static const uint8_t k_old_port_now[4] = { 2u, 3u, 4u, 1u };
  * since only the carrier's ports changed order.  Either way the key goes to
  * 1 and a save is asked for.  An unknown board moves nothing yet.
  *
+ * On the carrier the numbers move only once its IOmcu speaks 4.48 or later
+ * (prog_choice_offered()): an IOmcu of 4.36 to 4.47 numbers its ports in
+ * the old order, and every port number the panel sends it -- SERVO TESTER's
+ * TARGET and the SENSE_MAP watches -- is right for it as stored.  Until
+ * then the key stays 0 and each frame asks again.
+ *
  * @param board    The board recorded.
  * @param changed  Called for each setting whose value moved, or NULL.
  * @return true when the key was 0 and the numbers were taken.
@@ -99,6 +106,9 @@ static bool port_order(uint16_t board, ui_board_changed_fn changed)
         return false;
     }
     if (board == (uint16_t)OUTBIND_BOARD_RBMOD) {
+        if (!prog_choice_offered()) {
+            return false;           /* no IOmcu of 4.48 linked yet */
+        }
         const int t = settings_get_int(SET_SERVO_TARGET);
         if (t >= 1 && t <= 4) {
             settings_set(SET_SERVO_TARGET, (float)k_old_port_now[t - 1]);

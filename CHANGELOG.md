@@ -584,7 +584,8 @@ history is in git.
   PWM0n is J2 position n (PWM01 to PWM04 on GPIO 5, 4, 2, 1) and PROGP0n
   J1 position n (PROGP01 to PROGP04 on GPIO 0, 13, 14, 15). Link protocol
   4.48; the panel offers the carrier's port choice from 4.48. At the first
-  link to a carrier, and after loading a settings file without the key,
+  link to a carrier whose IOmcu speaks 4.48, and after loading a settings
+  file without the key,
   the panel moves a stored SERVO TESTER PORT n and a SENSORS row at PORT n
   to the number that keeps its GPIO and saves; a SENSORS row at OUT n
   follows its lead once the binding is read. At its start the carrier's

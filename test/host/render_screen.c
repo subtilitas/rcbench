@@ -4643,6 +4643,8 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     }
     const uint16_t brd = OUTBIND_BOARD_RBMOD;
     ui_board_set(brd);
+    /* An IOmcu of 4.48: the stored port numbers are in position order. */
+    prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     (void)ui_board_apply_pins(NULL);
     outbind_t b;
     outbind_init(&b);
