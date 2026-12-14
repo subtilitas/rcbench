@@ -18,7 +18,8 @@
  * its I2C SCAN names the AXS5106L and the QMI8658.  In the ANGLE role the
  * stored ORIENTATION (nst_vals_t's turn) turns the boot screen and the
  * home to 320 x 172 landscape (NUI_GEO_LAND), USB-C at the left or the
- * right: the display's controller (nc_lcd_turn()), the frame's canvas,
+ * right, or by 180° in portrait (NUI_GEO_PORT), USB-C at the bottom: the
+ * display's controller (nc_lcd_turn()), the frame's canvas,
  * the pages' frame (nb_frame()) and the touch's points (nui_turn_point())
  * turn together.  CALIBRATE turns as well, in the turn held from its
  * start (nb_turn()); SETUP's hub, lists, popups and keys draw upright:
@@ -119,7 +120,8 @@ _Static_assert(pdMS_TO_TICKS(TP_TIMEOUT_MS) >= 1,
 #define BOARD_LINE "WAVESHARE C6 1.47"
 _Static_assert(NST_TURN_NONE == NUI_TURN_NONE
                && NST_TURN_LEFT == NUI_TURN_LEFT
-               && NST_TURN_RIGHT == NUI_TURN_RIGHT,
+               && NST_TURN_RIGHT == NUI_TURN_RIGHT
+               && NST_TURN_BOTTOM == NUI_TURN_BOTTOM,
                "the stored TURN is the screens'");
 #else
 /** @brief The screens' frame. */
@@ -292,10 +294,12 @@ static void turn_to(uint8_t turn)
         nc_lcd_size(&w, &h);
         s_turn = t;
         gfx_canvas_init(&s_canvas, s_canvas.pixels, w, h, 0);
-        nb_frame(&s_nrf, t == NST_TURN_NONE ? NUI_GEO_PORT : NUI_GEO_LAND);
+        const bool land = t == NST_TURN_LEFT || t == NST_TURN_RIGHT;
+        nb_frame(&s_nrf, land ? NUI_GEO_LAND : NUI_GEO_PORT);
         s_drawn = false;   /* the frame is drawn anew */
         ESP_LOGI(TAG, "screen turned: %s", t == NST_TURN_NONE ? "portrait"
-                 : t == NST_TURN_LEFT ? "USB-C left" : "USB-C right");
+                 : t == NST_TURN_LEFT ? "USB-C left"
+                 : t == NST_TURN_RIGHT ? "USB-C right" : "USB-C bottom");
     }
     node_board_lcd_give();
 }

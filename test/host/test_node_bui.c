@@ -22,6 +22,7 @@
 
 #include "bui_scenes.h"
 #include "dial_text.h"
+#include "node_bui_int.h"
 
 /** @brief The frame drawn into. */
 static gfx_color_t s_fb[360 * 360];
@@ -226,16 +227,19 @@ TEST_CASE(the_language_switch_reaches_the_pages)
 }
 
 /**
- * @brief The landscape page's touch: every point of the upright glass
- *        lands on one point of the turned frame, each once; every point
- *        that lands in a target's box hits that target (nui_hit()).
- * @param p    the page, NUI_GEO_LAND
- * @param turn NUI_TURN_LEFT or NUI_TURN_RIGHT
+ * @brief A turned page's touch: every point of the upright glass lands on
+ *        one point of the turned frame, each once; every point that lands
+ *        in a target's box hits that target (nui_hit()).
+ * @param p    the page: NUI_GEO_LAND, or NUI_GEO_PORT for USB-C at the
+ *             bottom
+ * @param turn NUI_TURN_LEFT, NUI_TURN_RIGHT or NUI_TURN_BOTTOM
  * @param name the scene, for the message
  */
-static void check_land_touch(const nui_page_t *p, uint8_t turn,
+static void check_turn_touch(const nui_page_t *p, uint8_t turn,
                              const char *name)
 {
+    const int fw = nui_frame(p->geo)->w;
+    const int fh = nui_frame(p->geo)->h;
     static uint8_t seen[172 * 320];
     static unsigned hits[NUI_ITEMS];
     memset(seen, 0, sizeof seen);
@@ -245,12 +249,12 @@ static void check_land_touch(const nui_page_t *p, uint8_t turn,
             int x = -1;
             int y = -1;
             nui_turn_point(turn, 172, 320, px, py, &x, &y);
-            if (x < 0 || x >= 320 || y < 0 || y >= 172) {
+            if (x < 0 || x >= fw || y < 0 || y >= fh) {
                 T_FAIL("%s/%u: %d,%d lands outside at %d,%d", name, turn, px,
                        py, x, y);
                 return;
             }
-            ++seen[y * 320 + x];
+            ++seen[y * fw + x];
             for (unsigned i = 0u; i < p->n; ++i) {
                 if (p->it[i].act != 0u
                     && gfx_rect_contains(p->it[i].r, x, y)) {
@@ -299,19 +303,22 @@ static void check_apart(const nui_page_t *p, const char *name, unsigned lang)
     }
 }
 
-/** @brief CALIBRATE turned, USB-C at the left and at the right, English
- *  and German: every step from 1 to 6 held, taken, begun again and
- *  warming, the result accepted and refused, fits the 320 x 172 frame
- *  with no two boxes on top of each other; the step's name is the turn's
- *  (TOP or BOTTOM EDGE UP on steps 5 and 6); BACK and NEXT, AGAIN and
- *  DONE take the touch in both turns. */
+/** @brief CALIBRATE turned, USB-C at the left and at the right (320 x
+ *  172) and at the bottom (172 x 320), English and German: every step
+ *  from 1 to 6 held, taken, begun again and warming, the result accepted
+ *  and refused, fits the frame with no two boxes on top of each other;
+ *  the step's name is the turn's (TOP or BOTTOM EDGE UP on steps 5 and 6
+ *  in landscape, LEFT or RIGHT EDGE UP with USB-C at the bottom); BACK
+ *  and NEXT, AGAIN and DONE take the touch in every turn. */
 TEST_CASE(calibrate_turned_fits_and_takes_the_touch)
 {
     static bs_t b;
     static nui_page_t p;
-    static const uint8_t k_turns[2] = { NST_TURN_LEFT, NST_TURN_RIGHT };
-    g_bs_geo = NUI_GEO_LAND;
-    for (unsigned t = 0u; t < 2u; ++t) {
+    static const uint8_t k_turns[3] = { NST_TURN_LEFT, NST_TURN_RIGHT,
+                                        NST_TURN_BOTTOM };
+    for (unsigned t = 0u; t < 3u; ++t) {
+        g_bs_geo = k_turns[t] == NST_TURN_BOTTOM ? NUI_GEO_PORT
+                                                 : NUI_GEO_LAND;
         for (uint8_t lang = 0u; lang < 2u; ++lang) {
             for (unsigned v = 0u; v < NAF_CAL_STEPS * 4u + 2u; ++v) {
                 bs_start(&b, RCNODE_ROLE_ANGLE, lang);
@@ -345,10 +352,10 @@ TEST_CASE(calibrate_turned_fits_and_takes_the_touch)
                 (void)nui_clipped();
                 bs_page(&b, &p);
                 char name[24];
-                snprintf(name, sizeof name, "cal-land-%u", v);
+                snprintf(name, sizeof name, "cal-turn-%u", v);
                 check_page(&p, name, (uint8_t)(lang + 10u * t));
                 check_apart(&p, name, (unsigned)(lang + 10u * t));
-                check_land_touch(&p, k_turns[t], name);
+                check_turn_touch(&p, k_turns[t], name);
                 if (step < NAF_CAL_STEPS) {
                     const char *want = dial_text(
                         lang == RCNODE_LANG_DE ? DK_LANG_DE : DK_LANG_EN,
@@ -370,6 +377,53 @@ TEST_CASE(calibrate_turned_fits_and_takes_the_touch)
     g_bs_geo = NUI_GEO_ROUND;
 }
 
+/** @brief ORIENTATION's popup on the C6-1.47 upright, English and
+ *  German: its 4 choices fit at every scroll place, each shows at one of
+ *  them, and each one taken is the value SAVE stores. */
+TEST_CASE(orientation_popup_offers_4_choices_that_fit)
+{
+    static bs_t b;
+    static nui_page_t p;
+    static const dial_text_id_t k_word[NST_TURN_N] = {
+        DIAL_N_TURN_NONE, DIAL_N_TURN_LEFT, DIAL_N_TURN_RIGHT,
+        DIAL_N_TURN_BOTTOM,
+    };
+    g_bs_geo = NUI_GEO_PORT;
+    CHECK_EQ(NST_TURN_N, 4u);
+    for (uint8_t lang = 0u; lang < 2u; ++lang) {
+        bs_start(&b, RCNODE_ROLE_ANGLE, lang);
+        bs_setup(&b);
+        bs_row(&b, NRF_ROW_TURN);
+        CHECK_EQ(b.s.scr, NB_PICK);
+        CHECK_EQ(nb_opts(&b.s, NRF_ROW_TURN), NST_TURN_N);
+        bool seen[NST_TURN_N] = { false, false, false, false };
+        for (int k = 0; k < 6; ++k) {
+            (void)nui_clipped();
+            bs_page(&b, &p);
+            check_page(&p, "turn-pick", lang);
+            for (unsigned c = 0u; c < NST_TURN_N; ++c) {
+                const nui_item_t *it = nui_find(&p, (uint16_t)(NB_A_OPT + c));
+                if (it != NULL) {
+                    seen[c] = true;
+                    CHECK_STR_EQ(it->text,
+                                 dial_text(lang == RCNODE_LANG_DE
+                                               ? DK_LANG_DE : DK_LANG_EN,
+                                           k_word[c]));
+                }
+            }
+            nb_scroll(&b.s, 1, b.now);
+        }
+        for (unsigned c = 0u; c < NST_TURN_N; ++c) {
+            CHECK(seen[c]);
+        }
+        nb_opt_take(&b.s, NRF_ROW_TURN, NST_TURN_BOTTOM);
+        CHECK_EQ(b.s.edit.turn, NST_TURN_BOTTOM);
+        nb_opt_take(&b.s, NRF_ROW_TURN, NST_TURN_N);   /* out of range */
+        CHECK_EQ(b.s.edit.turn, NST_TURN_BOTTOM);
+    }
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
 int main(void)
 {
     RUN(every_scene_fits_every_glass_in_both_languages);
@@ -377,5 +431,6 @@ int main(void)
     RUN(the_keys_reach_every_character);
     RUN(the_language_switch_reaches_the_pages);
     RUN(calibrate_turned_fits_and_takes_the_touch);
+    RUN(orientation_popup_offers_4_choices_that_fit);
     return test_summary("node_bui");
 }

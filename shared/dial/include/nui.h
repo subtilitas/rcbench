@@ -323,6 +323,8 @@ gfx_color_t nui_color(uint8_t id);
 #define NUI_TURN_NONE  0u /**< upright */
 #define NUI_TURN_LEFT  1u /**< landscape, USB-C at the left */
 #define NUI_TURN_RIGHT 2u /**< landscape, USB-C at the right */
+#define NUI_TURN_BOTTOM 3u /**< portrait turned by 180°, USB-C at the
+                              bottom */
 /** @} */
 
 /**

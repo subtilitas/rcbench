@@ -135,15 +135,20 @@
  *         0.  MV with MX writes the frame's columns down the panel's rows
  *         and its rows from the panel's right column leftwards: the
  *         picture reads upright with USB-C at the left.  MV with MY: with
- *         USB-C at the right.  The directions follow the controller's
- *         address rules (the ST7789's, which the JD9853 shares); they are
- *         not measured on the board.  In landscape the controller's 240
- *         columns are the frame's rows: the 172 visible ones start at
- *         NC_LCD_COL0 from either end (34 + 172 + 34 = 240), the 320 rows
- *         at 0. @{ */
-#define NC_LCD_MADCTL_NONE  0x00u /**< portrait, USB-C at the top */
-#define NC_LCD_MADCTL_LEFT  0x60u /**< MV | MX: USB-C at the left */
-#define NC_LCD_MADCTL_RIGHT 0xA0u /**< MV | MY: USB-C at the right */
+ *         USB-C at the right.  MX with MY, no exchange, reverses both:
+ *         the portrait picture turned by 180°, USB-C at the bottom.  The
+ *         directions follow the controller's address rules (the
+ *         ST7789's, which the JD9853 shares); they are not measured on
+ *         the board.  In landscape the controller's 240 columns are the
+ *         frame's rows: the 172 visible ones start at NC_LCD_COL0 from
+ *         either end (34 + 172 + 34 = 240), the 320 rows at 0.  USB-C at
+ *         the bottom keeps the portrait window: the 34 columns either
+ *         side make MX's reversed columns the same 172, and the 320 rows
+ *         are all of the controller's. @{ */
+#define NC_LCD_MADCTL_NONE   0x00u /**< portrait, USB-C at the top */
+#define NC_LCD_MADCTL_LEFT   0x60u /**< MV | MX: USB-C at the left */
+#define NC_LCD_MADCTL_RIGHT  0xA0u /**< MV | MY: USB-C at the right */
+#define NC_LCD_MADCTL_BOTTOM 0xC0u /**< MY | MX: USB-C at the bottom */
 /** @} */
 
 /** @brief The display's commands of the deep sleep's entry: the picture

@@ -77,12 +77,15 @@ typedef enum {
 /** @} */
 
 /** @brief TURN: how the screen reads, the display turned by 90° with its
- *  USB-C end at the left or at the right (nui.h's NUI_TURN_*).
- *  Another stored value reads as NST_TURN_NONE. @{ */
-#define NST_TURN_NONE  0u  /**< portrait, USB-C at the top; the default */
-#define NST_TURN_LEFT  1u  /**< landscape, USB-C at the left */
-#define NST_TURN_RIGHT 2u  /**< landscape, USB-C at the right */
-#define NST_TURN_N     3u  /**< the count */
+ *  USB-C end at the left or at the right, or by 180° with it at the
+ *  bottom (nui.h's NUI_TURN_*).  Another stored value reads as
+ *  NST_TURN_NONE; firmware that knows 0 to 2 only reads a stored 3 as
+ *  NST_TURN_NONE. @{ */
+#define NST_TURN_NONE   0u  /**< portrait, USB-C at the top; the default */
+#define NST_TURN_LEFT   1u  /**< landscape, USB-C at the left */
+#define NST_TURN_RIGHT  2u  /**< landscape, USB-C at the right */
+#define NST_TURN_BOTTOM 3u  /**< portrait, USB-C at the bottom */
+#define NST_TURN_N      4u  /**< the count */
 /** @} */
 
 /** @brief Where the values are kept. */
