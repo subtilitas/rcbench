@@ -6,9 +6,9 @@ history is in git.
 
 ## Unreleased
 
-## 0.24.1-rc6 - 2026-12-14
+## 0.24.1-rc1 - 2026-12-14
 
-0.24.1-rc6 is a release candidate of 0.24.1. A release candidate is a
+0.24.1-rc1 is a release candidate of 0.24.1. A release candidate is a
 testing release whatever its minor number: GitHub publishes it as a
 pre-release and does not mark it as latest, and RELEASES: STABLE never
 offers it. It runs on the ESP32-P4 panel, as 0.24.0-rc5 does; an
@@ -43,19 +43,19 @@ the carrier's image.
 The panel image with both IOmcu images and both logic analyser images is
 5,264,992 bytes, 2,861,472 bytes (35.2%) under its slot of 8,126,464
 (release build, measured on this tree). The C6 radio's esp_hosted stays
-2.13.0. The assets are those of 0.24.0-rc5 under the new version: `rcbench-panel-p4-v0.24.1-rc6.zip`,
-`rcbench-panel-p4-v0.24.1-rc6.bin`, `rcbench-iomcu-v0.24.1-rc6.zip`,
-`rcbench-iomcu-rbmod-v0.24.1-rc6.zip`, `rcbench-iomcu-rsn9-v0.24.1-rc6.zip`,
-`rcbench-iomcu-rsn9-console-v0.24.1-rc6.zip`, the C6 images of 2.13.0,
-the node images `rcbench-node-{pwr,bal,display,c6147,ws185}-0.24.1-rc6.bin`
-with their merged images, `rcbench-node-srv-merged-0.24.1-rc6.bin`, the
+2.13.0. The assets are those of 0.24.0-rc5 under the new version: `rcbench-panel-p4-v0.24.1-rc1.zip`,
+`rcbench-panel-p4-v0.24.1-rc1.bin`, `rcbench-iomcu-v0.24.1-rc1.zip`,
+`rcbench-iomcu-rbmod-v0.24.1-rc1.zip`, `rcbench-iomcu-rsn9-v0.24.1-rc1.zip`,
+`rcbench-iomcu-rsn9-console-v0.24.1-rc1.zip`, the C6 images of 2.13.0,
+the node images `rcbench-node-{pwr,bal,display,c6147,ws185}-0.24.1-rc1.bin`
+with their merged images, `rcbench-node-srv-merged-0.24.1-rc1.bin`, the
 Dial's and the K518 Dial's images, a `.sig` beside each `.bin`, the
-printers' bundle `rcbench-printers-v0.24.1-rc6.txt` with its `.sig`, and
+printers' bundle `rcbench-printers-v0.24.1-rc1.txt` with its `.sig`, and
 `SHA256SUMS`.
 
 A bench on 0.24.0-rc1 to 0.24.0-rc5 set to RELEASES: TESTING is offered
-0.24.1-rc6. A bench on 0.23.18 or older set to TESTING is not, as for
-0.24.0-rc5: load it once by hand, `rcbench-panel-p4-v0.24.1-rc6.bin` and
+0.24.1-rc1. A bench on 0.23.18 or older set to TESTING is not, as for
+0.24.0-rc5: load it once by hand, `rcbench-panel-p4-v0.24.1-rc1.bin` and
 its `.sig` on the Wi-Fi page, or the web flasher over USB.
 
 The entries below cover the pull requests merged since v0.24.0-rc5:

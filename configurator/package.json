@@ -1,7 +1,7 @@
 {
   "name": "rcbench-configurator",
   "private": true,
-  "version": "0.24.1-rc6",
+  "version": "0.24.1-rc1",
   "type": "module",
   "engines": {
     "node": ">=24"
