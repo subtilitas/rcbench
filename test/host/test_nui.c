@@ -323,8 +323,9 @@ TEST_CASE(hit_finds_the_topmost_target)
 }
 
 /** @brief A turned screen's touch point: the upright glass's corners land
- *  where the turn puts them, every point once, and the two turns are each
- *  other's half turn. */
+ *  where the turn puts them, every point once, and the two landscape turns
+ *  are each other's half turn; USB-C at the bottom is the half turn of the
+ *  portrait frame. */
 TEST_CASE(a_turn_maps_every_touch_point_once)
 {
     enum { W = 172, H = 320 };
@@ -339,7 +340,15 @@ TEST_CASE(a_turn_maps_every_touch_point_once)
     CHECK(x == H - 1 && y == 0);
     nui_turn_point(NUI_TURN_NONE, W, H, 5, 7, &x, &y);
     CHECK(x == 5 && y == 7);
-    nui_turn_point(3u, W, H, 5, 7, &x, &y);   /* another reads upright */
+    /* USB-C at the bottom: the upright top-left corner is the
+     * bottom-right, the frame stays portrait. */
+    nui_turn_point(NUI_TURN_BOTTOM, W, H, 0, 0, &x, &y);
+    CHECK(x == W - 1 && y == H - 1);
+    nui_turn_point(NUI_TURN_BOTTOM, W, H, W - 1, H - 1, &x, &y);
+    CHECK(x == 0 && y == 0);
+    nui_turn_point(4u, W, H, 5, 7, &x, &y);   /* another reads upright */
+    CHECK(x == 5 && y == 7);
+    nui_turn_point(0xFFu, W, H, 5, 7, &x, &y);
     CHECK(x == 5 && y == 7);
     nui_turn_point(NUI_TURN_LEFT, W, H, 5, 7, NULL, NULL);
     static uint8_t hit[W * H];
@@ -365,6 +374,26 @@ TEST_CASE(a_turn_maps_every_touch_point_once)
         }
         CHECK_EQ(bad, 0);
     }
+    /* USB-C at the bottom: every point once in the portrait frame, and
+     * twice turned is no turn. */
+    memset(hit, 0, sizeof hit);
+    int bad = 0;
+    for (int py = 0; py < H; ++py) {
+        for (int px = 0; px < W; ++px) {
+            nui_turn_point(NUI_TURN_BOTTOM, W, H, px, py, &x, &y);
+            if (x < 0 || x >= W || y < 0 || y >= H
+                || hit[y * W + x]++ != 0u) {
+                ++bad;
+            }
+            int x2 = 0;
+            int y2 = 0;
+            nui_turn_point(NUI_TURN_BOTTOM, W, H, x, y, &x2, &y2);
+            if (x2 != px || y2 != py) {
+                ++bad;
+            }
+        }
+    }
+    CHECK_EQ(bad, 0);
 }
 
 int main(void)

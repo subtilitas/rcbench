@@ -6,15 +6,18 @@ from the fixed states in test/host/bui_scenes.h (test/host/render_bnode.c),
 drawn by nui_draw(): on the Waveshare ESP32-S3-Touch-LCD-1.85 at 360 x 360,
 on the Waveshare ESP32-C6-Touch-LCD-1.47 at 172 x 320 and, turned to
 landscape (ORIENTATION USB-C LEFT: the boot screen, the ANGLE home, the
-popups and CALIBRATE), at 320 x 172.  A PNG (Portable Network Graphics)
-image is written for each screen as the node's frame holds it: English into
-docs/img/rnode-<scene>.png, docs/img/c6node-<scene>.png and
-docs/img/c6land-<scene>.png, German into docs/img/de/.
+popups and CALIBRATE), at 320 x 172, and with ORIENTATION USB-C BOTTOM
+(the boot screen, the ANGLE home and CALIBRATE) at 172 x 320.  A PNG
+(Portable Network Graphics) image is written for each screen as the
+node's frame holds it: English into docs/img/rnode-<scene>.png,
+docs/img/c6node-<scene>.png, docs/img/c6land-<scene>.png and
+docs/img/c6bottom-<scene>.png, German into docs/img/de/.
 
     python3 tools/render_rnode.py                 # every screen, every board
     python3 tools/render_rnode.py meter -o /tmp/m.png --lang de --board ws185
     python3 tools/render_rnode.py --board c6147 angle
     python3 tools/render_rnode.py --board c6147l angle   # landscape
+    python3 tools/render_rnode.py --board c6147b cal-edge   # USB-C BOTTOM
     python3 tools/render_rnode.py --check         # the committed images match
 
 --check compares pixels, not encoded bytes, and fails on any difference.
@@ -128,6 +131,7 @@ SCENES = {
     "setup-axis": "NODE AXIS's popup list",
     "setup-arc": "ARC SCALE's popup list",
     "setup-dim": "DIM AFTER's popup list",
+    "setup-turn": "ORIENTATION's popup list down to USB-C BOTTOM",
     "setup-shunt": "SHUNT's keypad at 125uOhm",
     "setup-shunt-refused": "SHUNT's keypad: 20uOhm refused, the range amber",
     "setup-length": "LENGTH's keypad at 55mm",
@@ -163,13 +167,18 @@ LANGS = {"en": ".", "de": "de"}
 PORT_SKIP = {"setup-name-digits", "setup-shunt-refused", "on-usb",
              "switching-off"}
 
-# The round 1.85 shows ZERO and SETUP on a tap: it has no hold scene.
-ROUND_SKIP = {"angle-hold"}
+# The round 1.85 shows ZERO and SETUP on a tap: it has no hold scene; its
+# screen does not turn: no ORIENTATION.
+ROUND_SKIP = {"angle-hold", "setup-turn"}
 
 # The C6-1.47 turned draws the boot screen, the ANGLE home, the popups and
 # CALIBRATE.
 LAND_PREFIXES = ("boot", "angle", "zero-", "battery-", "off-", "update-",
                  "cal-")
+
+# The C6-1.47 with ORIENTATION USB-C BOTTOM: the portrait frame, which the
+# display turns by 180°; CALIBRATE names the edges as this picture reads.
+BOTTOM_SCENES = ["boot", "angle", "cal-step", "cal-edge", "cal-result"]
 
 # board -> (image prefix, the renderer's frame, its scenes).
 BOARDS = {
@@ -177,6 +186,7 @@ BOARDS = {
     "c6147": ("c6node", "port", [n for n in SCENES if n not in PORT_SKIP]),
     "c6147l": ("c6land", "land",
                [n for n in SCENES if n.startswith(LAND_PREFIXES)]),
+    "c6147b": ("c6bottom", "bottom", BOTTOM_SCENES),
 }
 
 

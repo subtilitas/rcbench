@@ -634,7 +634,7 @@ TEST_CASE(boot_home_and_calibrate_turn)
 {
     static bs_t b;
     static const uint8_t k_turns[] = { NST_TURN_NONE, NST_TURN_LEFT,
-                                       NST_TURN_RIGHT };
+                                       NST_TURN_RIGHT, NST_TURN_BOTTOM };
     g_bs_geo = NUI_GEO_PORT;
     for (size_t i = 0u; i < sizeof k_turns; ++i) {
         const uint8_t t = k_turns[i];

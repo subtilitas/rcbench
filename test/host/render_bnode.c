@@ -7,7 +7,9 @@
  *        nui_draw() (shared/dial).  Driven by tools/render_rnode.py, whose
  *        committed images CI compares with the current render.
  *
- *     render_bnode <out.ppm> <scene> <en|de> [round|port|land]
+ *     render_bnode <out.ppm> <scene> <en|de> [round|port|land|bottom]
+ *
+ * bottom: the portrait frame with ORIENTATION USB-C BOTTOM.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -53,13 +55,15 @@ int main(int argc, char **argv)
     if ((argc != 4 && argc != 5)
         || (strcmp(argv[3], "en") != 0 && strcmp(argv[3], "de") != 0)) {
         fprintf(stderr, "usage: render_bnode <out.ppm> <scene> <en|de>"
-                        " [round|port|land]\n");
+                        " [round|port|land|bottom]\n");
         return 1;
     }
     if (argc == 5) {
-        g_bs_geo = strcmp(argv[4], "port") == 0   ? NUI_GEO_PORT
-                   : strcmp(argv[4], "land") == 0 ? NUI_GEO_LAND
-                                                  : NUI_GEO_ROUND;
+        const bool bottom = strcmp(argv[4], "bottom") == 0;
+        g_bs_geo = strcmp(argv[4], "port") == 0 || bottom ? NUI_GEO_PORT
+                   : strcmp(argv[4], "land") == 0         ? NUI_GEO_LAND
+                                                          : NUI_GEO_ROUND;
+        g_bs_turn = bottom ? NST_TURN_BOTTOM : NST_TURN_NONE;
     }
     static bs_t b;
     static nui_page_t p;

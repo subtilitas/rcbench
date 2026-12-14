@@ -41,6 +41,11 @@ static const nscan_part_t k_bs_parts[] = {
 /** @brief The frame the scenes are built for: NUI_GEO_*. */
 static uint8_t g_bs_geo = NUI_GEO_ROUND;
 
+/** @brief ORIENTATION in the scenes' values on a portrait frame:
+ *  NST_TURN_NONE or NST_TURN_BOTTOM (render_bnode's "bottom"); landscape
+ *  takes NST_TURN_LEFT. */
+static uint8_t g_bs_turn = NST_TURN_NONE;
+
 /**
  * @brief A node started at 0ms in a role: shunt 125µΩ, AUTO, no name.
  * @param b    the scene
@@ -57,7 +62,8 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
     memset(&v, 0, sizeof v);
     v.shunt = 125u;
     /* Landscape: ORIENTATION USB-C LEFT, which CALIBRATE's names follow. */
-    v.turn = g_bs_geo == NUI_GEO_LAND ? NST_TURN_LEFT : NST_TURN_NONE;
+    v.turn = g_bs_geo == NUI_GEO_LAND ? NST_TURN_LEFT
+             : g_bs_geo == NUI_GEO_PORT ? g_bs_turn : NST_TURN_NONE;
     nb_init(&b->s, &v, role,
             (uint8_t)(NCORE_ROLE_BIT(RCNODE_ROLE_POWER)
                       | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)),
@@ -229,7 +235,7 @@ static const char *const k_bs_names[] = {
     "setup-angle-hub", "setup-node", "setup-sensor", "setup-light",
     "setup-mount", "setup-screen", "setup-role", "setup-addr",
     "setup-range", "setup-light-pick", "setup-axis", "setup-arc",
-    "setup-dim", "setup-shunt", "setup-shunt-refused", "setup-length",
+    "setup-dim", "setup-turn", "setup-shunt", "setup-shunt-refused", "setup-length",
     "setup-name", "setup-name-digits", "setup-scan", "setup-leave",
     "setup-panel", "cal-step", "cal-moved", "cal-warming", "cal-taken",
     "cal-edge", "cal-result",
@@ -242,7 +248,8 @@ static const char *const k_bs_names[] = {
 #define BS_N (sizeof k_bs_names / sizeof k_bs_names[0])
 
 /**
- * @brief Whether a scene is drawn on a frame: the round glass and the
+ * @brief Whether a scene is drawn on a frame: the round glass (but
+ *        ORIENTATION's popup, which it does not offer) and the
  *        C6-1.47 upright draw every scene but the keyboard's pages and a
  *        typed value out of range (the C6-1.47 steps, it does not type),
  *        and ON USB and SWITCHING OFF, which the C6-1.47 sleeps through;
@@ -258,7 +265,9 @@ static inline bool bs_on_frame(const char *name, uint8_t geo)
         "boot", "angle", "zero-", "battery-", "off-", "update-", "cal-",
     };
     if (geo == NUI_GEO_ROUND) {
-        return strcmp(name, "angle-hold") != 0;   /* a tap shows them */
+        /* A tap shows them; the round glass does not turn. */
+        return strcmp(name, "angle-hold") != 0
+               && strcmp(name, "setup-turn") != 0;
     }
     if (geo == NUI_GEO_PORT) {
         /* The C6-1.47 sleeps in the latch's OFF step: no ON USB, no
@@ -325,6 +334,7 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
                      || strcmp(name, "setup-axis") == 0
                      || strcmp(name, "setup-arc") == 0
                      || strcmp(name, "setup-dim") == 0
+                     || strcmp(name, "setup-turn") == 0
                      || strcmp(name, "setup-length") == 0;
     bs_start(b, ang ? RCNODE_ROLE_ANGLE : RCNODE_ROLE_POWER, lang);
     if (ang) {
@@ -491,7 +501,8 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         { "setup-role", NRF_ROW_ROLE }, { "setup-addr", NRF_ROW_ADDR },
         { "setup-range", NRF_ROW_RANGE }, { "setup-light-pick", NRF_ROW_LIGHT },
         { "setup-axis", NRF_ROW_AXIS }, { "setup-arc", NRF_ROW_ARC },
-        { "setup-dim", NRF_ROW_DIM }, { "setup-shunt", NRF_ROW_SHUNT },
+        { "setup-dim", NRF_ROW_DIM }, { "setup-turn", NRF_ROW_TURN },
+        { "setup-shunt", NRF_ROW_SHUNT },
         { "setup-shunt-refused", NRF_ROW_SHUNT },
         { "setup-length", NRF_ROW_LEN }, { "setup-name", NRF_ROW_NAME },
         { "setup-name-digits", NRF_ROW_NAME },
@@ -514,6 +525,8 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
             bs_type(b, "55");
         } else if (strcmp(name, "setup-name") == 0) {
             bs_type(b, "F5B-");
+        } else if (strcmp(name, "setup-turn") == 0) {
+            nb_scroll(&b->s, 2, b->now);   /* down to USB-C BOTTOM */
         } else if (strcmp(name, "setup-name-digits") == 0) {
             bs_type(b, "F5B-PACK");
             (void)bs_tap(b, NB_A_PAGE);

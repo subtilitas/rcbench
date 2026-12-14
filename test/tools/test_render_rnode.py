@@ -152,3 +152,12 @@ def test_the_landscape_board_draws_the_home_boot_popups_and_calibrate():
     assert "setup-name-digits" not in rt.BOARDS["c6147"][2]
     assert "on-usb" not in rt.BOARDS["c6147"][2]
     assert "switching-off" not in scenes
+
+
+def test_the_bottom_board_draws_home_boot_and_calibrate_in_portrait():
+    """USB-C BOTTOM renders the portrait frame with that ORIENTATION."""
+    prefix, frame, scenes = rt.BOARDS["c6147b"]
+    assert (prefix, frame) == ("c6bottom", "bottom")
+    assert {"boot", "angle", "cal-edge", "cal-result"} <= set(scenes)
+    assert "setup-turn" in rt.BOARDS["c6147"][2]
+    assert "setup-turn" not in rt.BOARDS["ws185"][2]

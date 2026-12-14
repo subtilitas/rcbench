@@ -503,12 +503,20 @@ TEST_CASE(turn_defaults_to_portrait_is_kept_and_reads_out_of_range_as_it)
     v.turn = NST_TURN_NONE;
     CHECK_EQ(nst_setup_save(&s, &io, &v, 0u), NST_CH_TURN);
     CHECK_EQ(f.val[NST_K_TURN][0], NST_TURN_NONE);
-    /* The last value and the first out of range: 2 reads, 3 and 255 read
+    /* USB-C at the bottom saves and reads back; it is the last value. */
+    v = s.v;
+    v.turn = NST_TURN_BOTTOM;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 0u), NST_CH_TURN);
+    CHECK_EQ(f.val[NST_K_TURN][0], 3u);
+    /* The last value and the first out of range: 3 reads, 4 and 255 read
      * as portrait. */
-    const uint8_t last = NST_TURN_RIGHT;
+    const uint8_t last = NST_TURN_BOTTOM;
+    CHECK_EQ(NST_TURN_N, 4u);
     put(&f, NST_K_TURN, &last, 1);
     nst_load(&s, &io, false);
-    CHECK_EQ(s.v.turn, NST_TURN_RIGHT);
+    CHECK_EQ(s.v.turn, NST_TURN_BOTTOM);
+    nst_load(&s, &io, true);
+    CHECK_EQ(s.v.turn, NST_TURN_BOTTOM);
     const uint8_t bad[2] = { NST_TURN_N, 0xFFu };
     for (int i = 0; i < 2; ++i) {
         put(&f, NST_K_TURN, &bad[i], 1);

@@ -235,7 +235,8 @@ void naf_value(uint8_t lang, char kind, unsigned v, char *buf, size_t n)
     case 't':
         snprintf(buf, n, "%s", nt(lang, v == NST_TURN_LEFT ? DIAL_N_TURN_LEFT
                                   : v == NST_TURN_RIGHT ? DIAL_N_TURN_RIGHT
-                                                        : DIAL_N_TURN_NONE));
+                                  : v == NST_TURN_BOTTOM ? DIAL_N_TURN_BOTTOM
+                                                         : DIAL_N_TURN_NONE));
         break;
     default:
         snprintf(buf, n, "%s", nt(lang, v != 0u ? DIAL_N_CALIBRATED

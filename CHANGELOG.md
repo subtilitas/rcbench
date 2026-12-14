@@ -15,6 +15,16 @@ history is in git.
   and HITEC draw J1 and J2 right of the entries; SUPPLY's PD mini TX and RX
   rows draw J6, SENSORS' Sensor SDA and SCL rows J5, and the 0x40 rows at
   a servo rail J2 with the rail's two positions framed.
+- The C6-1.47 angle node's ORIENTATION offers a 4th choice, USB-C BOTTOM
+  (`USB-C UNTEN`): the portrait frame turned by 180° (JD9853 MADCTL 0xC0,
+  the portrait window), touch turned with it. The boot screen, the home
+  and CALIBRATE draw in it; CALIBRATE holds it from its start as the
+  other turns. Its edge names LEFT EDGE UP and RIGHT EDGE UP then match
+  the picture. SAVE stores it as 3 under "node"/"turn"; firmware that
+  offers 3 choices only reads a stored 3 as PORTRAIT. The 0xC0 direction
+  is not measured on the board. New renders `docs/img/c6bottom-*.png`
+  and `docs/img/c6node-setup-turn.png`
+  ([Orientation](docs/Nodes-c6147.md#orientation)).
 - SERVOnnn.CSV and MOTORnnn.CSV of a run with a servo node target carry the
   node's columns before `source`: `node window` (the node IOmcu's 50ms
   sense window number) and per node port `node s<k> current (A)`,

@@ -175,16 +175,21 @@ Einsatz sitzt: Modul +Y ist dann die rechte Kante. KALIBRIEREN zeichnet
 in der AUSRICHTUNG, die bei seinem Start gilt
 ([Ausrichtung](#ausrichtung)). Im HOCHFORMAT, USB-C oben, bleiben die
 Kantennamen im Bezug USB-C unten: so wie das Bild sich liest, hebt
-Schritt 5 LINKE KANTE OBEN die Kante rechts am Display. Gedreht nennen
-die Schritte 5 und 6 die Kante so, wie das Bild sich liest:
+Schritt 5 LINKE KANTE OBEN die Kante rechts am Display. In USB-C UNTEN
+liest sich das Bild im eigenen Bezug der Namen: LINKS und RECHTS sind die
+Kanten links und rechts am Display. Ins Querformat gedreht nennen die
+Schritte 5 und 6 die Kante so, wie das Bild sich liest:
 
 | AUSRICHTUNG | Schritt 5 (Modul +Y unten) | Schritt 6 (Modul +Y oben) |
 | --- | --- | --- |
 | HOCHFORMAT | LINKE KANTE OBEN | RECHTE KANTE OBEN |
 | USB-C LINKS | OBERE KANTE OBEN | UNTERE KANTE OBEN |
 | USB-C RECHTS | UNTERE KANTE OBEN | OBERE KANTE OBEN |
+| USB-C UNTEN | LINKE KANTE OBEN | RECHTE KANTE OBEN |
 
-Die Schritte 1 bis 4 behalten ihre Namen in jeder AUSRICHTUNG. Die
+In USB-C LINKS, USB-C RECHTS und USB-C UNTEN ist jeder Name die Seite,
+die nach oben zeigt, so wie das Bild sich liest; im HOCHFORMAT sind die
+Schritte 5 und 6 gegen das Bild gespiegelt. Die Schritte 1 bis 4 behalten ihre Namen in jeder AUSRICHTUNG. Die
 Gravuren der Kalibrierplatte tragen die Namen des HOCHFORMATS; ihre
 Schrittnummern gelten in jeder AUSRICHTUNG. Die Konsole zeigt bei
 `ang cal face 3` `left edge up (+Y down)`, bei `ang cal face 2`
@@ -295,6 +300,7 @@ Leerzeichen an beiden Enden.
 | ![MODULACHSE](img/de/c6node-setup-axis.png) | die Popup-Liste der MODULACHSE |
 | ![BOGENSKALA](img/de/c6node-setup-arc.png) | die Popup-Liste der BOGENSKALA auf 45° |
 | ![DIMMEN NACH](img/de/c6node-setup-dim.png) | die Popup-Liste von DIMMEN NACH |
+| ![AUSRICHTUNG](img/de/c6node-setup-turn.png) | die Popup-Liste von AUSRICHTUNG, bis USB-C UNTEN gerollt |
 | ![SETUP mit Verbindung](img/de/c6node-setup-panel.png) | SETUP mit Verbindung getippt |
 | ![Die Warnung des Ausschaltens](img/de/c6node-off-warn.png) | die BOOT-Taste 5s gehalten |
 | ![Das Update](img/de/c6node-update-ask.png) | ein Firmware-Update: die BOOT-Taste 1s gehalten nimmt es an |
@@ -309,10 +315,15 @@ dem Rendern.
 AUSRICHTUNG im SETUP der Rolle ANGLE dreht das Display: HOCHFORMAT (172 x
 320, USB-C oben, die Voreinstellung), USB-C LINKS oder USB-C RECHTS (320
 x 172, das Board um 90° gedreht, sein USB-C-Ende zeigt nach links oder
-rechts). Dann liest jede Flügelseite die Startseite aufrecht. Die Zeile
-ist die dritte der Kachel ANZEIGE, nach AUTO-AUS; nur dieses Board bietet sie.
-SAVE speichert sie im NVS-Namensraum "node", Schlüssel "turn" (1 Byte: 0,
-1 oder 2); ein gespeicherter Wert außerhalb davon liest sich als
+rechts) oder USB-C UNTEN (172 x 320, das Board um 180° gedreht, das
+Modul so, wie es in der Klammer sitzt, mit USB-C unten gesehen). Dann
+liest jede Flügelseite die Startseite aufrecht. Die Zeile ist die dritte
+der Kachel ANZEIGE, nach AUTO-AUS; nur dieses Board bietet sie. Ihre
+Popup-Liste zeigt die 4 Möglichkeiten zu je 2 Zeilen und rollt. SAVE
+speichert sie im NVS-Namensraum "node", Schlüssel "turn" (1 Byte: 0
+HOCHFORMAT, 1 USB-C LINKS, 2 USB-C RECHTS, 3 USB-C UNTEN); ein
+gespeicherter Wert außerhalb davon liest sich als HOCHFORMAT. Firmware,
+die nur 3 Möglichkeiten bietet, liest eine gespeicherte 3 als
 HOCHFORMAT. Startbildschirm und Startseite drehen sich bei jedem Start
 und wenn SETUP sich schließt. Die Rolle POWER zeichnet im Hochformat, gleich was gespeichert ist.
 
@@ -320,10 +331,14 @@ Die Drehung betrifft nur das Display: MODULACHSE, die Achsenabbildung
 der IMU, das Vorzeichen und die Kalibrierung bleiben. Die Speicherzugriffs-
 steuerung (MADCTL) des JD9853 dreht das Bild: 0x00 im Hochformat, 0x60
 (Zeilen und Spalten getauscht, Spalten umgekehrt) für USB-C LINKS, 0xA0
-(getauscht, Zeilen umgekehrt) für USB-C RECHTS (`NC_LCD_MADCTL_*` im
-Board-Header). Die 240 Spalten des Controllers halten die 172 sichtbaren
-ab Spalte 34; im Querformat sind sie die Zeilen des Bildes, und die 34
-geht ins Zeilenfenster. Die Touch-Punkte drehen sich mit dem Bild
+(getauscht, Zeilen umgekehrt) für USB-C RECHTS, 0xC0 (Zeilen und Spalten
+umgekehrt, nicht getauscht) für USB-C UNTEN (`NC_LCD_MADCTL_*` im
+Board-Header). Diese Richtungen folgen den Adressregeln des Controllers;
+sie sind am Board nicht gemessen. Die 240 Spalten des Controllers halten
+die 172 sichtbaren ab Spalte 34; im Querformat sind sie die Zeilen des
+Bildes, und die 34 geht ins Zeilenfenster. USB-C UNTEN behält das
+Fenster des Hochformats: auf beiden Seiten liegen 34 Spalten, also sind
+die umgekehrten Spalten dieselben 172. Die Touch-Punkte drehen sich mit dem Bild
 (`nui_turn_point()`).
 
 Gedreht zeichnen Startbildschirm, ANGLE-Startseite und Popups in 320 x
@@ -385,6 +400,21 @@ Bild neu zeichnen.
 `python3 tools/render_rnode.py --board c6147l` schreibt die Bildschirme im
 Querformat, USB-C links, nach `docs/img/c6land-*.png` und `docs/img/de/`.
 USB-C RECHTS zeigt dasselbe Bild; das Display dreht es andersherum.
+
+USB-C UNTEN zeichnet das Bild, das Layout und die Touch-Ziele des
+Hochformats, und das Display dreht das Bild um 180°. Die Touch-Punkte
+drehen sich mit. Die Namen von KALIBRIEREN sind die der Tabelle oben.
+
+| Bildschirm | Zeigt |
+| --- | --- |
+| ![Der Startbildschirm, USB-C UNTEN](img/de/c6bottom-boot.png) | der Startbildschirm der Rolle ANGLE |
+| ![ANGLE, USB-C UNTEN](img/de/c6bottom-angle.png) | +12,4°, verbunden |
+| ![KALIBRIEREN, USB-C UNTEN](img/de/c6bottom-cal-step.png) | Schritt 3, USB-C OBEN |
+| ![Ein Kantenschritt, USB-C UNTEN](img/de/c6bottom-cal-edge.png) | Schritt 5 erfasst: LINKE KANTE OBEN, die Kante links im Bild; danach RECHTE KANTE OBEN |
+| ![Das Ergebnis, USB-C UNTEN](img/de/c6bottom-cal-result.png) | \|g\| jeder Seite, ÜBERNOMMEN, GESPEICHERT |
+
+`python3 tools/render_rnode.py --board c6147b` schreibt sie nach
+`docs/img/c6bottom-*.png` und `docs/img/de/`.
 
 ## Touch
 

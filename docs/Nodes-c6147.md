@@ -167,7 +167,9 @@ clip's end, at the bottom, as the node sits in use: node +Y is then the
 right edge. CALIBRATE draws in the ORIENTATION in force when it starts
 ([Orientation](#orientation)). In PORTRAIT, USB-C at the top, the edge
 names stay in the USB-C-down frame: as the picture reads, step 5 LEFT
-EDGE UP lifts the edge at the right of the screen. Turned, steps 5 and 6
+EDGE UP lifts the edge at the right of the screen. In USB-C BOTTOM the
+picture reads in the names' own frame: LEFT and RIGHT are the edges at
+the left and the right of the screen. Turned to landscape, steps 5 and 6
 name the edge as the picture reads:
 
 | ORIENTATION | Step 5 (node +Y down) | Step 6 (node +Y up) |
@@ -175,8 +177,11 @@ name the edge as the picture reads:
 | PORTRAIT | LEFT EDGE UP | RIGHT EDGE UP |
 | USB-C LEFT | TOP EDGE UP | BOTTOM EDGE UP |
 | USB-C RIGHT | BOTTOM EDGE UP | TOP EDGE UP |
+| USB-C BOTTOM | LEFT EDGE UP | RIGHT EDGE UP |
 
-Steps 1 to 4 keep their names in every ORIENTATION. The calibration
+In USB-C LEFT, USB-C RIGHT and USB-C BOTTOM every name is the side that
+points up as the picture reads; in PORTRAIT steps 5 and 6 are mirrored
+against the picture. Steps 1 to 4 keep their names in every ORIENTATION. The calibration
 plate's engravings carry the PORTRAIT names; its step numbers hold in
 every ORIENTATION. The console's `ang cal face 3` reads
 `left edge up (+Y down)`, `ang cal face 2` `right edge up (+Y up)`.
@@ -282,6 +287,7 @@ drops the spaces at either end.
 | ![NODE AXIS](img/c6node-setup-axis.png) | NODE AXIS's popup list |
 | ![ARC SCALE](img/c6node-setup-arc.png) | ARC SCALE's popup list on 45° |
 | ![DIM AFTER](img/c6node-setup-dim.png) | DIM AFTER's popup list |
+| ![ORIENTATION](img/c6node-setup-turn.png) | ORIENTATION's popup list scrolled to USB-C BOTTOM |
 | ![SETUP while linked](img/c6node-setup-panel.png) | SETUP tapped while linked |
 | ![The switch-off's warning](img/c6node-off-warn.png) | the BOOT key held 5s |
 | ![The update](img/c6node-update-ask.png) | a firmware update: the BOOT key held 1s accepts |
@@ -295,11 +301,15 @@ the render.
 
 ORIENTATION in the ANGLE role's SETUP turns the screen: PORTRAIT (172 x
 320, USB-C at the top, the default), USB-C LEFT or USB-C RIGHT (320 x
-172, the board turned 90° so its USB-C end points left or right). Either
-wing side then reads the home upright. The row is the SCREEN tile's
-third, after AUTO OFF; only this board offers it. SAVE stores it in NVS
-namespace "node", key "turn" (1 byte: 0, 1 or 2); a stored value out of
-range reads as PORTRAIT. The boot screen and the home turn at every
+172, the board turned 90° so its USB-C end points left or right), or
+USB-C BOTTOM (172 x 320, the board turned 180°, the node as it sits in
+the clip seen with USB-C at the bottom). Either wing side then reads the
+home upright. The row is the SCREEN tile's third, after AUTO OFF; only
+this board offers it. Its popup list holds the 4 choices in 2 rows at a
+time and scrolls. SAVE stores it in NVS namespace "node", key "turn" (1
+byte: 0 PORTRAIT, 1 USB-C LEFT, 2 USB-C RIGHT, 3 USB-C BOTTOM); a stored
+value out of range reads as PORTRAIT. Firmware that offers 3 choices
+only reads a stored 3 as PORTRAIT. The boot screen and the home turn at every
 start and when SETUP closes. The POWER role draws in portrait whatever
 is stored.
 
@@ -307,9 +317,13 @@ The turn is the display's only: NODE AXIS, the IMU's axis map, the sign
 and the calibration stay as they are. The JD9853's memory access control
 (MADCTL) turns the picture: 0x00 in portrait, 0x60 (row and column
 exchanged, columns reversed) for USB-C LEFT, 0xA0 (exchanged, rows
-reversed) for USB-C RIGHT (`NC_LCD_MADCTL_*` in the board header). The
-controller's 240 columns hold the 172 visible ones from column 34; in
-landscape they are the frame's rows, and the 34 goes to the row window.
+reversed) for USB-C RIGHT, 0xC0 (rows and columns reversed, no exchange)
+for USB-C BOTTOM (`NC_LCD_MADCTL_*` in the board header). These
+directions follow the controller's address rules; they are not measured
+on the board. The controller's 240 columns hold the 172 visible ones from
+column 34; in landscape they are the frame's rows, and the 34 goes to the
+row window. USB-C BOTTOM keeps the portrait window: 34 columns lie on
+either side, so the reversed columns are the same 172.
 The touch's points turn with the picture (`nui_turn_point()`).
 
 Turned, the boot screen, the ANGLE home and the popups draw at 320 x 172:
@@ -368,6 +382,21 @@ whole frame.
 `python3 tools/render_rnode.py --board c6147l` writes the landscape screens,
 USB-C at the left, into `docs/img/c6land-*.png` and `docs/img/de/`. USB-C
 RIGHT shows the same frame; the display turns it the other way.
+
+USB-C BOTTOM draws the portrait frame, layout and touch targets as
+PORTRAIT does, and the display turns the picture by 180°. The touch's
+points turn with it. CALIBRATE's names are those of the table above.
+
+| Screen | Shows |
+| --- | --- |
+| ![The boot screen, USB-C BOTTOM](img/c6bottom-boot.png) | the ANGLE role's boot screen |
+| ![ANGLE, USB-C BOTTOM](img/c6bottom-angle.png) | +12.4°, linked |
+| ![CALIBRATE, USB-C BOTTOM](img/c6bottom-cal-step.png) | step 3, USB-C UP |
+| ![An edge step, USB-C BOTTOM](img/c6bottom-cal-edge.png) | step 5 taken: LEFT EDGE UP, the edge at the left of the picture; next RIGHT EDGE UP |
+| ![CALIBRATE's result, USB-C BOTTOM](img/c6bottom-cal-result.png) | \|g\| of each face, ACCEPTED, SAVED |
+
+`python3 tools/render_rnode.py --board c6147b` writes them into
+`docs/img/c6bottom-*.png` and `docs/img/de/`.
 
 ## Touch
 
