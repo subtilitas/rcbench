@@ -309,6 +309,7 @@ SOURCES = [
     "shared/ui/srv_node.c",
     "shared/ui/srv_node_chan.c",
     "shared/ui/srv_win.c",
+    "shared/ui/srv_win_log.c",
     "shared/ui/srv_tun.c",
     "shared/ui/srv_thr.c",
     "shared/ui/node_motor.c",
@@ -466,6 +467,7 @@ SOURCES = [
     "shared/bench/status_poll.c",
     # LOGS' SERVO run, written by the logger itself.
     "shared/bench/log_writer.c",
+    "shared/bench/log_node.c",
     "shared/servo/servo_sim.c",
     "shared/servo/servo_sweep.c",
     "shared/servo/servo_move.c",

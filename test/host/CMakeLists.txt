@@ -265,6 +265,8 @@ rcbench_suite(ang_node)
 # The servo node on the panel: its controller on the rcnode central.
 rcbench_suite(srv_node)
 rcbench_suite(srv_win)
+# The servo node's columns in SERVO and MOTOR files.
+rcbench_suite(log_node_cols)
 rcbench_suite(srv_win_page)
 rcbench_suite(srv_node_win)
 # The panel's end of the page tunnel, the tunnel in the write scheduler,

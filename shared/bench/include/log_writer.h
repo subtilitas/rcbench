@@ -23,6 +23,7 @@
 #include "log_cols.h"
 #include "log_event.h"
 #include "log_info.h"
+#include "log_node.h"
 #include "sense_link.h"
 #include "supply.h"
 
@@ -49,9 +50,13 @@ typedef struct {
 } log_sink_t;
 
 /** @brief The longest bench row, terminator included: 256 bytes of figures,
- *         an `event` cell (LOG_EVENT_MAX) and the first row's `info` cell
- *         (LOG_INFO_MAX). */
-#define LOG_WRITER_LINE_MAX (256u + LOG_EVENT_MAX + LOG_INFO_MAX)
+ *         256 for the servo node's 28 columns (log_node.h), an `event` cell
+ *         (LOG_EVENT_MAX) and the first row's `info` cell (LOG_INFO_MAX). */
+#define LOG_WRITER_LINE_MAX (512u + LOG_EVENT_MAX + LOG_INFO_MAX)
+/** @brief The longest supply row, terminator included: 256 bytes of
+ *         figures, the `event` and the `info` cell.  A supply file has no
+ *         node columns. */
+#define LOG_WRITER_SUPPLY_LINE_MAX (256u + LOG_EVENT_MAX + LOG_INFO_MAX)
 
 /**
  * @brief A log writer: its sink, its counts and its latched failure.
@@ -71,6 +76,11 @@ typedef struct {
      */
     bool       by_map;
     log_cols_t cols;  /**< the INA3221 column groups when by_map is set */
+    /** @brief The servo node's ports with columns (log_writer_set_node_ports()),
+     *         bit k for S<k+1>; 0 for none. */
+    uint16_t   node_ports;
+    /** @brief The node window the next row carries (log_writer_set_node()). */
+    log_node_t node;
     /**
      * @brief A bench row as it is built: up to 27 cells, here rather than on the
      *        stack of the task that writes the card.
@@ -119,14 +129,16 @@ typedef struct {
  *        "model" for a row the panel's model produced (LINK_BN_SIMULATED on a
  *        bench row, supply_state_t.modelled on a supply row), "node" for a
  *        bench row whose INA228 figures came from the power node over
- *        Bluetooth LE (bench_state_t.from_node with LINK_BN_SENSED).
+ *        Bluetooth LE (bench_state_t.from_node with LINK_BN_SENSED) or
+ *        from the servo node, and for a row that carries a window of the
+ *        servo node (log_writer_set_node()) in a file with its columns.
  *
  * A reader takes a file with the column and a file without it; a file written
  * without it ends at the previous column.
  */
 #define LOG_WRITER_SRC_MEASURED "measured"
 #define LOG_WRITER_SRC_MODEL    "model"  /**< the last column of a row the panel's model produced */
-#define LOG_WRITER_SRC_NODE     "node"   /**< the last column of a row with the power node's INA228 figures */
+#define LOG_WRITER_SRC_NODE     "node"   /**< the last column of a row with a node's figures */
 
 /**
  * @brief Sets up a writer on a sink.
@@ -148,6 +160,32 @@ void log_writer_init(log_writer_t *w, const log_sink_t *sink);
  * @param cols The INA3221 columns, or NULL.
  */
 void log_writer_set_cols(log_writer_t *w, const log_cols_t *cols);
+
+/**
+ * @brief The servo node's columns of this file (log_node.h), before its
+ *        header: one `node window` column and three per port of @p ports,
+ *        before `source`.  0, and no call, writes none: the file reads as
+ *        a file of a run without a node target.
+ *
+ * Taken until the header is written, ignored after.  A bench file only;
+ * a supply file has none.
+ *
+ * @param w     The writer; NULL does nothing.
+ * @param ports The run's node ports, bit k for S<k+1>; bits past S9 are
+ *              dropped.
+ */
+void log_writer_set_node_ports(log_writer_t *w, uint16_t ports);
+
+/**
+ * @brief The node window the next bench row carries; the row after it has
+ *        the node cells empty again, as with log_writer_set_event().  A row
+ *        that carries one and is not the panel's model has `node` in its
+ *        `source` cell.
+ *
+ * @param w   The writer; NULL does nothing.
+ * @param row The window, or NULL (or row->have false) for none.
+ */
+void log_writer_set_node(log_writer_t *w, const log_node_t *row);
 
 /**
  * @brief The run's description (log_info.h), written into the file's last
