@@ -42,10 +42,14 @@ enum {
 typedef struct {
     bool       node;       /**< SERVO NODE picked on the switch */
     bool       visited;    /**< the node view was shown once */
+    bool       open_node;  /**< the next entry opens on the node's board
+                                (outputs_node_open_on()) */
     rio_snap_t snap;       /**< the snapshot last published */
     bool       have_snap;  /**< one was */
     uint32_t   now_ms;     /**< the clock it came with */
     bool       session;    /**< a programmer session holds the tunnel */
+    bool       other;      /**< another write to the binding pages is on
+                                its way (outputs_node_set_other()) */
     outbind_t  bind;       /**< the binding shown */
     outbind_t  confirmed;  /**< the last one a reading confirmed */
     bind_read_t read;      /**< the last reading's state */

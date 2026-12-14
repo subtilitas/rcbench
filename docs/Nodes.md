@@ -802,8 +802,8 @@ fourth client, owner 3
   to a node whose first RUN packet carries another tag, a node that started
   again, gets the write again.
 
-INA228 SOURCE (WIRED, NODE; WIRED by default) says whose INA228 feeds MOTOR
-& ESC. It changes only while SAFE: while ARMED its row has no keys, a
+INA228 SOURCE (WIRED, NODE, SERVO NODE; WIRED by default) says whose INA228
+feeds MOTOR & ESC; SERVO NODE is the servo node's (Screens.md). It changes only while SAFE: while ARMED its row has no keys, a
 press on it shows `Set on a SAFE bench only` on the band, and
 `settings_set()` and RESET leave it (`settings_safe_only()`), as NODE
 SHUNT. With NODE,

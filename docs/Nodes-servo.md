@@ -522,9 +522,10 @@ value is written again; the next ARM taken and the link's end end it too,
 a SAFE does not. A central that drives a throttle takes the flag as an
 error and ends its run. Without the latch a radio gap of 150 to 299ms cuts the motor and the next
 SRV_THR restores the old throttle in one step. A STOP, the all-off writes,
-a SAFE and the PANEL LOST latch write THROTTLE 0 at once. The panel sends
-no SRV_THR and no SRV_SUB yet: the node takes them from any central that
-holds the card.
+a SAFE and the PANEL LOST latch write THROTTLE 0 at once. The panel
+sends SRV_THR and SRV_SUB for a MOTOR & ESC run on a node output
+([The panel's motor run](#the-panels-motor-run)); the node takes them from
+any central that holds the card.
 
 SRV_CMD never writes a throttle output: the IOmcu's CHANNELS write would
 reach it (its bank channel carries the throttle role), so the node leaves
@@ -1009,6 +1010,30 @@ NODE FIRST`.
 
 `FORGET ALL` on the node (2s hold) deletes every bond and ends the link.
 `Forget bond` on the panel (2s hold) deletes the panel's key for the node.
+
+### The panel's motor run
+
+A MOTOR & ESC run whose throttle outputs are on the node
+([Screens, MOTOR & ESC on the servo node](Screens.md#motor--esc-on-the-servo-node))
+writes through the panel's client (`srv_thr.c`):
+
+| Write | When |
+| --- | --- |
+| SRV_THR, the run's THROTTLE and its outputs | at once when the run starts to drive, then every 50ms; seq counts up by 1 and wraps 255 to 0, and starts at 0 on each link |
+| SRV_THR of 0 | at once after the SRV_STOP of a stop, and at the run's end; again when it timed out; no value but 0 while the panel stands stopped |
+| SRV_SUB slot 0, BENCH registers 0 to 12, period 1 (50ms) | while the run's motors are on the node; again 250ms after a refusal (no card held on the link yet), at once after a timeout, and on each new link |
+| SRV_SUB slot 1, SENSE register FLAGS (12), period 1 (50ms) | with slot 0, after it, by the same rules: the INA228's clip bit beside its readings |
+| SRV_SUB slot 0, period 0 | once, when the motors leave the node |
+| no SRV_THR, no SRV_SUB | on a link without the bond; each change of the bond starts both anew (seq 0, SUB owed); the bond's end in an ARMED run is an error: STOP latched, SRV_STOP at once, the node's THROTTLE 0 at 150ms |
+
+SRV_THR and SRV_SUB go after STOP, SAFE and the OFFs, and before a
+KEEPALIVE that is due while the last one is younger than 150ms. While
+the run drives, one other write at most goes between two THROTTLEs: a
+THROTTLE that is due after another write (a KEEPALIVE, a SUB, the
+tunnel) goes before everything but STOP, SAFE and the OFFs, and a SUB
+gets a turn only right after a THROTTLE. On a link whose writes take
+60ms two THROTTLEs are 120ms apart at most, under the node's 150ms. A
+THROTTLE of 0 owed never waits. The page's age is the time since it arrived plus its own `age_ms`.
 
 ## One central at a time
 

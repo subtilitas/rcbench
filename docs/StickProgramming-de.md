@@ -524,7 +524,7 @@ gezeichnet.
 
 | Phase | Gas | Netzteil | Endet |
 | --- | --- | --- | --- |
-| ARMING | MIN | aus, angefordert aus | wenn der Prüfstand ARMED meldet; nach 3000ms: WEITERHIN SAFE |
+| ARMING | MIN | aus, angefordert aus | wenn der Prüfstand ARMED meldet; nach 3000ms: WEITERHIN SAFE. An den Ausgängen des Servomoduls, solange seine ARM-Karte wartet, auf die 11000ms des Paars; die 3000ms zählen ab der Antwort der Karte; eine aufgegebene oder abgelehnte Karte: sofort WEITERHIN SAFE |
 | SIGNAL | MIN, dann Einschaltstellung | aus | der Knüppel bleibt auf MIN, bis das Netzteil in Messwerten seit der Ausschaltanforderung des Laufs aus meldet (sein eigener Zustand aus, der Strom 200ms lang bei höchstens 20mA), geht dann in die Einschaltstellung und bleibt dort 1000ms, damit der ESC das Signal beim Start sieht; nicht innerhalb von 3000ms aus: NETZTEIL BLEIBT EIN. Hat sich der Knüppel bewegt, beendet ein Messwert mit Ausgang an oder Strom oben den Lauf sofort mit NETZTEIL BLEIBT EIN, 1000ms ohne Messwert mit KEINE MESSWERTE |
 | HANDGRIFF | Einschaltstellung | aus, gemeldet aus | vor einem Einschalten mit fälligem Schritt, erst gefragt, wenn das Netzteil aus meldet: ERLEDIGT, dann EINSCHALTEN; kein ERLEDIGT in 60s: NICHT BESTÄTIGT; ein Messwert mit Ausgang an oder Strom oben: sofort NETZTEIL BLEIBT EIN; 1000ms kein Messwert: KEINE MESSWERTE |
 | EINSCHALTEN | Einstiegsstellung | an | wenn ein Messwert den Ausgang an meldet; nach 3000ms: EINSCHALTEN NICHT BESTÄTIGT |
@@ -909,7 +909,7 @@ Liste.
 | INA3221 VERLOREN | 1000ms kein neues Fenster des INA3221-Kanals, während der ESC versorgt ist oder gleich versorgt wird | an |
 | PIEPTON VERLOREN | der Phasenabgriff hat einen Piepton verloren, oder ein Piepton kam nicht beim Lauf an | an |
 | ABGRIFF ANGEHALTEN | die Erfassung des Phasenabgriffs hat angehalten, oder kein Statuslesen sagt, dass sie läuft | an |
-| WEITERHIN SAFE | nicht ARMED innerhalb von 3000ms | an |
+| WEITERHIN SAFE | nicht ARMED innerhalb von 3000ms, oder die ARM-Karte des Servomoduls aufgegeben oder abgelehnt | an |
 | EINSCHALTEN NICHT BESTÄTIGT | der Ausgang nicht innerhalb von 3000ms als an gemeldet | an |
 | NETZTEIL BLEIBT EIN | das Netzteil meldet den Ausgang nicht innerhalb von 3000ms nach der Anforderung des Laufs aus, mit dem Strom unten (beim Start, vor einem Einschalten oder am Ende), oder ein Messwert mit Ausgang an oder Strom oben, während nach einem Schritt an einem stromlosen ESC gefragt wird | an |
 | TOUCH-SIGNAL VERLOREN | Touch-Ereignisse verloren, solange das ARM des Laufs noch nicht genommen oder der Prüfstand noch nicht ARMED war | an |

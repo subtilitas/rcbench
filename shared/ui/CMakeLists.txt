@@ -239,8 +239,11 @@ set(SRCS
     bal_ctl.c
     ang_node.c
     srv_node.c
+    srv_node_chan.c
     srv_win.c
     srv_tun.c
+    srv_thr.c
+    node_motor.c
     rio.c
     rio_bind.c
     rio_prog.c

@@ -18,6 +18,7 @@
 #include "ui_tabs.h"
 #include "ui_value_gate.h"
 #include "prog_registry.h"
+#include "outputs_node.h"
 #include "outputs_screen.h"
 #include "port_view.h"
 #include "ui_footer.h"
@@ -101,6 +102,9 @@ bool motor_screen_open_program(const prog_page_set_t *ps)
 static void open_outputs(void)
 {
     const uint8_t ports = motor_dshot_ports();
+    /* Motors on the servo node alone: OUTPUTS on the node's board. */
+    outputs_node_open_on(motor_node_mask() != 0u && s.thr_pins == 0u
+                         && ports == 0u);
     if (s.thr_pins == 0u && ports != 0u && (ports & (ports - 1u)) == 0u) {
         /* One DShot programming port and no slot: its PROG PORT entry. */
         uint8_t k = 0u;

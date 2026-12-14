@@ -231,6 +231,49 @@ TEST_CASE(the_first_standing_refusal_shows_before_a_profile)
 }
 
 /*
+ * The motors on the servo node: the bench's binding, tap and INA3221 no
+ * longer count; the node's INA228 is the one beep source, and RUN is
+ * refused until a current of it came in.  A window of the bench's INA3221
+ * is not taken for the node's, nor the node's for the bench's.
+ */
+/** @brief Whether the bench's tag reads NO BEEP SOURCE. */
+static bool no_source(void)
+{
+    const char *t = esc_stick_panel_bench_tag();
+    return t != NULL && strcmp(t, TR(SP_TAG_NO_SOURCE)) == 0;
+}
+
+TEST_CASE(on_a_node_output_only_the_node_s_ina228_counts_the_beeps)
+{
+    fresh();
+    open_stick();
+    esc_stick_panel_set_throttle(true, 0x01u);
+    supply_reads_off();      /* the bench's INA3221: its beep source */
+    CHECK(esc_stick_panel_bench_tag() == NULL);
+    esc_stick_panel_set_node(true, false);
+    CHECK(no_source());
+    esc_stick_panel_set_node(true, true);
+    CHECK(no_source());
+    esc_stick_panel_meter(0u, 7u, 900, true);   /* the bench's: not taken */
+    CHECK(no_source());
+    esc_stick_panel_meter(ESC_STICK_PANEL_NODE_CH, 8u, 900, true);
+    CHECK(esc_stick_panel_bench_tag() == NULL);
+    /* No binding of the bench's needed. */
+    esc_stick_panel_set_throttle(false, 0x00u);
+    CHECK(esc_stick_panel_bench_tag() == NULL);
+    /* The node's INA228 stops reading: refused again. */
+    esc_stick_panel_set_node(true, false);
+    CHECK(no_source());
+    /* Back on the bench: the node's window is no beep source of it. */
+    esc_stick_panel_set_node(false, true);
+    esc_stick_panel_set_throttle(true, 0x01u);
+    esc_stick_panel_meter(ESC_STICK_PANEL_NODE_CH, 9u, 900, true);
+    CHECK(no_source());
+    supply_reads_off();
+    CHECK(esc_stick_panel_bench_tag() == NULL);
+}
+
+/*
  * The warning open, and the bench stops being able to carry a run: the
  * warning closes and the note says why.  Put right again, the next hold
  * at HOLD TO RUN is no run: RUN has to be pressed anew.
@@ -603,6 +646,7 @@ int main(void)
     RUN(no_run_starts_while_the_servo_programmer_holds_a_port);
     RUN(no_run_starts_without_a_throttle_pin_a_read_binding_or_a_supply);
     RUN(the_first_standing_refusal_shows_before_a_profile);
+    RUN(on_a_node_output_only_the_node_s_ina228_counts_the_beeps);
     RUN(a_bench_that_loses_its_throttle_closes_the_warning);
     RUN(a_run_needs_a_change_and_the_warning_held_two_seconds);
     RUN(a_hold_that_is_interrupted_starts_nothing);

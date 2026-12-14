@@ -634,6 +634,14 @@ ASSERTED = {
             "RCNODE_CONFIG_LEN <= BLEU_EVT_DATA",
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
         ),
+        # The panel's motor run on the servo node: its BENCH subscription
+        # is one of the node's slots and the whole BENCH page fits it.
+        "shared/ui/srv_thr.c": (
+            "SRV_THR_SLOT < RCNODE_SUB_SLOTS",
+            "LINK_BN_COUNT <= RCNODE_SUB_COUNT_MAX",
+            "SRV_THR_SENSE_SLOT < RCNODE_SUB_SLOTS"
+            " && SRV_THR_SENSE_SLOT != SRV_THR_SLOT",
+        ),
         # The panel's name keyboard holds a node's name and no more.
         "shared/ui/wireless_pnode.c": (
             "UI_TEXTKEY_NODE_MAX == RCNODE_UNAME_MAX",

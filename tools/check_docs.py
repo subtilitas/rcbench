@@ -345,10 +345,14 @@ OPTION_RE = re.compile(r'^UI_OPTION\("([^"]+)",', re.M)
 # resolution; the pages that list ANGLE SOURCE's choices name all three.
 # SERVO TESTER (servo_target) lists NODE S1 to NODE S9 only while SERVO
 # NODE is ON: prose on the local choice names OUTPUTS and PORT 1 to 4, and
-# the node's nine are named as a range where the list shows them.
+# the node's nine are named as a range where the list shows them.  INA228
+# SOURCE (i228_src: WIRED, NODE, SERVO NODE) holds NODE inside SERVO NODE,
+# the servo node's name on every page that mentions it; the pages that list
+# INA228 SOURCE's choices name all three.
 NOT_MENUS = {"ina228_addr", "old_addr", "old_ch", "watch", "kb_see",
              "web_writes", "imu_axis", "imu_sign", "imu_rate", "pdmini_baud",
-             "dial_thr", "dial_srv", "angle_source", "servo_target"}
+             "dial_thr", "dial_srv", "angle_source", "servo_target",
+             "i228_src"}
 
 
 def option_lists() -> dict[str, list[str]]:

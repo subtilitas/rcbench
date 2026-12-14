@@ -77,6 +77,18 @@ bool outputs_node_shown(void)
     return on_s.node && outputs_node_available();
 }
 
+void outputs_node_open_on(bool node)
+{
+    on_s.open_node = node;
+}
+
+bool outputs_node_take_open(void)
+{
+    const bool node = on_s.open_node;
+    on_s.open_node = false;
+    return node;
+}
+
 void outputs_node_show(bool node)
 {
     const bool want = node && outputs_node_available();
@@ -262,6 +274,20 @@ void outputs_node_set_session(bool held)
     }
 }
 
+void outputs_node_set_other(bool busy)
+{
+    if (busy != on_s.other) {
+        on_s.other = busy;
+        on_touched();
+    }
+}
+
+bool outputs_node_quiet_since(uint32_t from_ms)
+{
+    return !on_s.writing
+           && (!on_s.wrote || (int32_t)(from_ms - on_s.write_end) >= 0);
+}
+
 void outputs_node_set_apply(outputs_node_apply_fn fn) { on_s.apply = fn; }
 
 void outputs_node_set_result(const rio_bind_res_t *res)
@@ -424,7 +450,7 @@ static uint8_t gate_now(void)
     if (servo_node_drive_held() != 0u) {
         return ON_WHY_RUN;      /* the run's channel range stands */
     }
-    if (on_s.writing) {
+    if (on_s.writing || on_s.other) {
         return ON_WHY_WAIT;
     }
     return ON_WHY_NONE;

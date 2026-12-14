@@ -21,6 +21,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "bench_pair.h"
 #include "srv_node.h"
 
 /**
@@ -37,6 +38,24 @@ void panel_pair_blec(srv_node_t *c, uint32_t now);
  *        asks, the pair's pass and its actions.
  */
 void panel_pair_service(void);
+
+/**
+ * @brief Control task: a MOTOR & ESC run's ARM with its motors on the
+ *        node (node_motor.h): the node first, then the local arm under
+ *        the screen's @p ask; a refusal refuses @p ask with the band's
+ *        line.
+ * @param need The run.
+ * @param ask  The screen's stamp.
+ * @return bench_pair_arm()'s answer.
+ */
+pair_why_t panel_pair_arm_run(const pair_need_t *need, uint32_t ask);
+
+/**
+ * @brief Control task: whether the pair holds a run of
+ *        panel_pair_arm_run() with every IOmcu ARMED.
+ * @return true while it does.
+ */
+bool panel_pair_run_armed(void);
 
 /**
  * @brief Frame task: whether the screen shown needs the node's page tunnel

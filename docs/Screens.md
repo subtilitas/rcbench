@@ -1100,6 +1100,102 @@ under any of these conditions:
 | ARM held | the press is ARM's |
 | the [servo programmer](ServoProgrammer.md) holds a port | ARM is locked for the same reason |
 
+### MOTOR & ESC on the servo node
+
+Motors can run on the servo node's outputs S1 to S9 of an rsn9 carrier
+(board 4). Bind them on [OUTPUTS](#outputs), board `SERVO NODE`, as
+DShot, bidirectional DShot, MOTOR PWM or a DShot programming port. TARGET
+then names them as `NODE S3` (German `MODUL S3`), and a tap on TARGET opens
+OUTPUTS on the node's board. The node's throttle outputs are read from its
+IOmcu's OUTPUTS, CHAN_CFG and PROG pages by the rules the node itself
+applies, so the outputs the panel names are the ones the node takes.
+
+| TARGET reads | Condition |
+| --- | --- |
+| `NODE S3` | S3 of the node is a throttle, and no pin or port of the bench's IOmcu is |
+| `NODE S3 NODE S5` | two node outputs; as many as fit, then `+N` |
+| `GPIO 0 NODE S3` in the warning colour | throttle outputs on both boards: ARM is refused |
+
+ARM arms the node first, then the bench's IOmcu, as every run that uses
+the node ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)):
+the band reads `CONFIRM ON NODE` until the node's card is held 2s on its
+screen, within 10s, then `ARMED MOTOR + NODE`. The node is armed for the
+throttle role alone; the bench's IOmcu for its throttle role as in every
+MOTOR & ESC run. The rail and the node's ports are not switched. The
+node's IOmcu derives the speed from bidirectional DShot with the motor's
+pole count, as the bench's does: the panel writes the count to it through
+the page tunnel on each link, on each change while the run does not
+drive, and again 1000ms after a write that was not acknowledged. It writes Idle
+pulse and Full pulse the same way into every throttle-role channel of the
+node's CHAN_CFG pages while the snapshot shows one that does not hold
+them, again 1000ms after its last write. A restart of the node's IOmcu
+with the link standing sets its pole count back to 0: the panel reads the
+IOmcu's uptime every 500ms, takes an uptime more than 500ms behind the
+last one plus the time between the reads as a restart, and then writes
+the count again and judges the endpoints only from a snapshot pass that
+started after it. The endpoints write and a binding write of OUTPUTS never
+run on one reading: while the endpoints write is on its way a tap on the
+node's grid is refused (`WAIT: THE LAST WRITE IS ON ITS WAY`), and the
+endpoints are judged and written only from a snapshot pass that started
+after the last binding write ended. ARM needs an uptime read younger than 1000ms; a restart
+in the last 500ms before the hold can go unseen. ARM is
+refused, with nothing written, for these reasons, in this order:
+
+| Band line | Condition |
+| --- | --- |
+| `NO ARM: THE LINK TO THE SERVO NODE IS NOT BONDED: PAIR THE SERVO NODE FIRST` | the link to the node is not bonded ([Nodes-servo, Bonding](Nodes-servo.md#bonding)) |
+| `NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD` | throttle outputs on the bench's IOmcu and on the node |
+| `NO SERVO NODE ARM: ITS BOARD DOES NOT TAKE THIS RUN` | the node's IOmcu is not board 4 |
+| `NO ARM: THE SERVO NODE HAS NOT TAKEN THE MOTOR'S POLE COUNT YET` | the node's IOmcu has not acknowledged MOTOR & ESC's pole count on this link |
+| `NO ARM: THE SERVO NODE'S THROTTLE DOES NOT HOLD IDLE AND FULL PULSE YET` | the snapshot shows a throttle-role channel of the node's CHAN_CFG (and CHAN_CFG_HI from protocol 4.41) whose range is not Idle pulse to Full pulse |
+| `NO ARM: NO RAIL STATE FROM THE SERVO NODE, ITS BEC CHECK CANNOT RUN` | no rail packet from the node within 500ms |
+| `NO ARM: A BEC FEEDS A MOTOR OUTPUT OF THE SERVO NODE` | the rail packet reads a BEC on one of the run's outputs |
+| `NO ARM: NO INA228 READING FROM THE SERVO NODE WITHIN 100ms` | INA228 SOURCE is SERVO NODE and the node's BENCH page has no voltage and current reading of its INA228 (`SENSED` set) 99ms old or younger, or no clip bit of its INA228 (SENSE FLAGS) 99ms old or younger; the ESC's telemetry does not count |
+
+While both are ARMED the panel sends the throttle to the node every 50ms
+([Nodes-servo, The panel's motor run](Nodes-servo.md#the-panels-motor-run)).
+STOP sends SRV_STOP and then THROTTLE 0 at once. Without a THROTTLE the
+node writes 0 at 150ms and latches it; the panel takes the latch as an
+error. Without a KEEPALIVE the node switches to SAFE at 300ms. Every
+error ends the run with every output off, the node's included.
+
+The throttle and the BENCH page go on a bonded link only; the node
+refuses SRV_THR, SRV_SUB and SRV_STALL from a link without the bond. A
+bond that ends while the run is ARMED is an error: from that pass on no
+THROTTLE goes, the panel's STOP latches, SRV_STOP goes and every output
+is switched off, and the band reads `THE SERVO NODE'S BOND ENDED IN THE
+MOTOR RUN: SWITCHED TO SAFE, ALL OUTPUTS OFF`. The node's own rule writes
+THROTTLE 0 at 150ms after the last one, inside the KEEPALIVE's 300ms.
+
+The node's BENCH page comes every 50ms while the motors are on the node.
+It gives the speed, its peak and the ESC's temperatures; with INA228
+SOURCE `SERVO NODE` (SETUP > WIRELESS, set on a SAFE bench only) the
+voltage, current and power as well, and the log's source column reads
+`node`; a run on the bench's IOmcu reads the bench's INA228 with SERVO
+NODE set. A page 200ms old shows speed, voltage and current as `--`; 2000ms
+old, the temperatures too. With SOURCE SERVO NODE, CLIPPED is the node
+INA228's, from its SENSE FLAGS every 50ms; without that bit 199ms old or
+younger, voltage, current and power read `--`. While the run drives, the first page comes
+within 1000ms of ARMED; a gap of 200ms rides once in 10s; a second gap
+within 10s, or a gap of 300ms, ends the run as an error with the band's
+`THE SERVO NODE'S MOTOR READINGS STOPPED: SWITCHED TO SAFE, ALL OUTPUTS
+OFF`.
+
+[ESC STICK](#esc-stick) on a node output counts the ESC's beeps from the
+node's INA228 alone, one current reading per 50ms page; RUN is refused
+with `NO BEEP SOURCE` while INA228 SOURCE is not SERVO NODE or no page
+with a voltage and current of the node's INA228 (`SENSED` set) came within
+200ms. While the node's ARM card waits, the run's ARMING waits on the
+pair's 11000ms; its 3000ms count from the card's answer, and a card
+given up or refused ends the run `STILL SAFE` at once. Whether a 50ms page catches every beep
+of 128ms is not known.
+
+Current limitations: the node's pages read only on a link that took a
+hold on the node's card (ARM or its accept card), and the BENCH page is
+refused before that: until then TARGET names no node output, and the
+INA228 reading the ARM needs with SOURCE SERVO NODE cannot come. Every
+throttle output of the node gets the one THROTTLE.
+
 ### The plot covers one run
 
 ![Motor and ESC, telemetry held](img/motor-held.png)
@@ -9705,7 +9801,9 @@ Without that, the switch is not drawn and OUTPUTS shows the bench's IOmcu
 alone. A write to the node holds the tunnel and no snapshot pass runs
 meanwhile, so the last snapshot counts until the write's result comes, at
 most 69000ms. A node that stops answering during a visit takes the switch
-with it, and the screen returns to the bench's view.
+with it, and the screen returns to the bench's view. A visit opens on the
+bench's board, except one from MOTOR & ESC's TARGET with the motors on the
+node alone, which opens on the node's.
 
 ![The switch in the grid view's left column](img/outputs-node-grid.png)
 

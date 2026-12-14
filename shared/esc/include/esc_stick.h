@@ -55,7 +55,9 @@ extern "C" {
 #define ESC_STICK_SIGNAL_MS 1000u
 /**
  * @brief How long the bench is given to arm, and the supply to report its
- *        output on, ms.
+ *        output on, ms.  A run on the servo node's outputs waits for the
+ *        node's ARM card on the pair's own deadline (bench_pair.h,
+ *        PAIR_CARD_MS); this budget counts from the card's answer.
  */
 #define ESC_STICK_ARM_WAIT_MS   3000u
 /** @brief Time the supply is given to report its output on, ms. */
@@ -627,6 +629,13 @@ bool esc_stick_reason_is_fault(esc_stick_reason_t r);
  */
 const char *esc_stick_phase_text(esc_stick_phase_t ph);
 
+/** @brief The servo node's ARM card for a run on its outputs. */
+typedef enum {
+    ESC_STICK_NODE_NONE = 0, /**< no card waits, the node not ARMED */
+    ESC_STICK_NODE_CARD,     /**< the node's card waits for its hold */
+    ESC_STICK_NODE_ARMED,    /**< the node is ARMED */
+} esc_stick_node_t;
+
 /**
  * @brief What the bench is doing, each step.
  */
@@ -637,6 +646,7 @@ typedef struct {
     bool     link_up;        /**< the link to the IOmcu is up              */
     uint32_t pressed;        /**< of the stops, the ones an operator
                                   pressed, counted with the stop itself  */
+    uint8_t  node;           /**< esc_stick_node_t                       */
 } esc_stick_bench_t;
 
 /**
@@ -772,6 +782,7 @@ typedef struct {
                                              stick at the entry, the supply
                                              read off                     */
     bool                 armed_seen;    /**< whether the bench has been seen ARMED during ARMING */
+    bool                 card_seen;     /**< the node's ARM card was seen waiting during ARMING */
 
     esc_stick_out_t      out; /**< what the bench is to do after the step */
 

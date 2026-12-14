@@ -1186,6 +1186,111 @@ in folgenden Fällen gesperrt und zeigt den gesperrten Rand:
 | ARM gehalten | der Druck gehört ARM |
 | die [Servoprogrammierung](ServoProgrammer-de.md) hält einen Port | ARM ist aus demselben Grund gesperrt |
 
+### MOTOR & ESC am Servomodul
+
+Motoren können an den Ausgängen S1 bis S9 des Servomoduls auf einem
+rsn9-Träger (Platine 4) laufen. Ordne sie auf [OUTPUTS](#outputs), Platine
+`SERVOMODUL`, als DShot, bidirektionales DShot, MOTOR PWM oder einen
+DShot-Programmierport zu. ZIEL nennt sie dann als `MODUL S3`, und ein
+Tippen auf ZIEL öffnet OUTPUTS auf der Platine des Moduls. Die Gasausgänge
+des Moduls liest das Panel aus den Pages OUTPUTS, CHAN_CFG und PROG seines
+IOmcu nach den Regeln, die das Modul selbst anwendet: die Ausgänge, die
+das Panel nennt, sind die, die das Modul nimmt.
+
+| ZIEL lautet | Bedingung |
+| --- | --- |
+| `MODUL S3` | S3 des Moduls ist ein Gasausgang, und kein Pin und kein Port des IOmcu des Prüfstands |
+| `MODUL S3 MODUL S5` | zwei Ausgänge des Moduls; so viele wie passen, dann `+N` |
+| `GPIO 0 MODUL S3` in Warnfarbe | Gasausgänge auf beiden Platinen: ARM wird abgelehnt |
+
+ARM schaltet zuerst das Modul scharf, dann den IOmcu des Prüfstands, wie
+jeder Lauf mit dem Modul ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)):
+das Band zeigt `AM MODUL HALTEN`, bis die Karte des Moduls 2s auf seinem
+Bildschirm gehalten wurde, binnen 10s, dann `ARMED MOTOR + MODUL`. Das
+Modul ist nur für die Gasrolle scharf, der IOmcu des Prüfstands für seine
+Gasrolle wie in jedem Lauf von MOTOR & ESC. Schiene und Ports des Moduls
+schaltet ARM nicht. Der IOmcu des Moduls bildet die Drehzahl aus
+bidirektionalem DShot mit der Polzahl des Motors, wie der des Prüfstands:
+das Panel schreibt sie über den Seitentunnel auf jeder Verbindung, bei
+jeder Änderung, solange der Lauf nicht treibt, und erneut 1000ms nach
+einem nicht bestätigten Write. Leerlauf- und Vollpuls schreibt es ebenso
+in jeden Kanal mit Gasrolle der CHAN_CFG-Pages des Moduls, solange der
+Snapshot einen zeigt, der sie nicht hält, erneut 1000ms nach seinem
+letzten Write. Ein Neustart des IOmcu des Moduls bei stehender Verbindung
+setzt seine Polzahl auf 0 zurück: das Panel liest alle 500ms die Laufzeit
+des IOmcu, nimmt eine Laufzeit, die mehr als 500ms hinter der letzten plus
+der Zeit zwischen den Lesungen liegt, als Neustart, schreibt dann die
+Polzahl erneut und beurteilt die Endpunkte erst aus einem
+Snapshot-Durchlauf, der danach begann. Der Endpunkt-Write und ein
+Zuordnungs-Write von OUTPUTS laufen nie auf einer Lesung: solange der
+Endpunkt-Write unterwegs ist, wird ein Tippen auf das Raster des Moduls
+abgelehnt, und die Endpunkte werden nur aus einem Snapshot-Durchlauf
+beurteilt und geschrieben, der nach dem Ende des letzten Zuordnungs-Writes
+begann. ARM braucht eine Laufzeit-Lesung,
+die jünger als 1000ms ist; ein Neustart in den letzten 500ms vor dem
+Halten kann unbemerkt bleiben. ARM wird ohne einen Write aus diesen Gründen
+abgelehnt, in dieser Reihenfolge:
+
+| Bandzeile | Bedingung |
+| --- | --- |
+| `KEIN ARM: DER LINK ZUM SERVOMODUL HAT KEINEN BOND: ERST DAS SERVOMODUL KOPPELN` | der Link zum Modul hat keinen Bond ([Nodes-servo, Bonding](Nodes-servo-de.md#bonding)) |
+| `KEIN ARM: MOTORAUSGÄNGE MÜSSEN AUF EINER PLATINE LIEGEN` | Gasausgänge am IOmcu des Prüfstands und am Modul |
+| `KEIN ARM DES SERVOMODULS: SEINE PLATINE NIMMT DIESEN LAUF NICHT` | der IOmcu des Moduls ist nicht Platine 4 |
+| `KEIN ARM: DAS SERVOMODUL HAT DIE POLZAHL DES MOTORS NOCH NICHT ÜBERNOMMEN` | der IOmcu des Moduls hat die Polzahl von MOTOR & ESC auf dieser Verbindung nicht bestätigt |
+| `KEIN ARM: DAS GAS DES SERVOMODULS HÄLT LEERLAUF- UND VOLLPULS NOCH NICHT` | der Snapshot zeigt einen Kanal mit Gasrolle im CHAN_CFG des Moduls (und CHAN_CFG_HI ab Protokoll 4.41), dessen Bereich nicht Leerlaufpuls bis Vollpuls ist |
+| `KEIN ARM: KEIN SCHIENENZUSTAND VOM SERVOMODUL, BEC-PRÜFUNG NICHT MÖGLICH` | kein Schienenpaket vom Modul binnen 500ms |
+| `KEIN ARM: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVOMODULS` | das Schienenpaket meldet ein BEC an einem Ausgang des Laufs |
+| `KEIN ARM: KEINE INA228-MESSUNG VOM SERVOMODUL BINNEN 100ms` | INA228-QUELLE ist SERVOMODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung seines INA228 (`SENSED` gesetzt), die 99ms alt oder jünger ist; die Telemetrie des ESC zählt nicht |
+
+Solange beide ARMED sind, sendet das Panel das Gas alle 50ms an das Modul
+([Nodes-servo, Der Motorlauf des Panels](Nodes-servo-de.md#der-motorlauf-des-panels)).
+STOP sendet SRV_STOP und danach sofort THROTTLE 0. Ohne THROTTLE schreibt
+das Modul bei 150ms 0 und hält es; das Panel nimmt das Halten als Fehler.
+Ohne KEEPALIVE schaltet das Modul bei 300ms auf SAFE. Jeder Fehler beendet
+den Lauf mit allen Ausgängen aus, auch denen des Moduls.
+
+Gas und BENCH-Page gehen nur über einen Link mit Bond; das Modul lehnt
+SRV_THR, SRV_SUB und SRV_STALL von einem Link ohne Bond ab. Endet der
+Bond, während der Lauf ARMED ist, ist das ein Fehler: ab diesem Durchlauf
+geht kein THROTTLE mehr, der STOP des Panels rastet ein, SRV_STOP geht
+und alle Ausgänge werden ausgeschaltet; das Band zeigt `BOND ZUM
+SERVOMODUL IM MOTORLAUF VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`.
+Die eigene Regel des Moduls schreibt 150ms nach dem letzten THROTTLE 0,
+innerhalb der 300ms des KEEPALIVE.
+
+Die BENCH-Page des Moduls kommt alle 50ms, solange die Motoren am Modul
+liegen. Sie liefert die Drehzahl, ihre Spitze und die Temperaturen des
+ESC; mit INA228-QUELLE `SERVOMODUL` (SETUP > WIRELESS, nur bei SAFE
+einstellbar) auch Spannung, Strom und Leistung, und die Quellspalte des
+Logs lautet `node`; ein Lauf am IOmcu des Prüfstands liest mit
+SERVOMODUL dessen INA228. Eine Page, die 200ms alt ist, zeigt Drehzahl, Spannung
+und Strom als `--`; ab 2000ms auch die Temperaturen. Mit QUELLE
+SERVOMODUL ist CLIPPED das des INA228 des Moduls, aus seinen SENSE-FLAGS
+alle 50ms; ohne dieses Bit, 199ms alt oder jünger, zeigen Spannung, Strom
+und Leistung `--`. Während der Lauf
+treibt, kommt die erste Page binnen 1000ms nach ARMED; eine Lücke von
+200ms wird einmal in 10s überbrückt; eine zweite Lücke binnen 10s oder
+eine Lücke von 300ms beendet den Lauf als Fehler mit der Bandzeile
+`MOTORMESSWERTE DES SERVOMODULS BLIEBEN AUS: AUF SAFE GESCHALTET, ALLE
+AUSGÄNGE AUS`.
+
+[ESC STICK](#esc-stick) an einem Ausgang des Moduls zählt die Pieptöne des
+ESC nur aus dem INA228 des Moduls, eine Strommessung je Page von 50ms;
+RUN wird mit `KEINE PIEPTONQUELLE` abgelehnt, solange INA228-QUELLE nicht
+SERVOMODUL ist oder binnen 200ms keine Page mit Spannung und Strom des
+INA228 des Moduls (`SENSED` gesetzt) kam. Solange die ARM-Karte des
+Moduls wartet, wartet ARMING auf die 11000ms des Paars; seine 3000ms
+zählen ab der Antwort der Karte, und eine aufgegebene oder abgelehnte
+Karte beendet den Lauf sofort mit `WEITERHIN SAFE`. Ob eine Page
+von 50ms jeden Piepton von 128ms erfasst, ist nicht bekannt.
+
+Aktuelle Einschränkungen: die Pages des Moduls werden nur auf einer
+Verbindung gelesen, die einen Halt auf der Karte des Moduls nahm (ARM
+oder seine Annahmekarte), und die BENCH-Page wird vorher abgelehnt: bis
+dahin nennt ZIEL keinen Ausgang des Moduls, und die INA228-Messung, die
+ARM mit QUELLE SERVOMODUL braucht, kann nicht kommen. Jeder Gasausgang des
+Moduls bekommt das eine THROTTLE.
+
 ### Der Plot zeigt einen Lauf
 
 ![Motor und ESC, Telemetrie angehalten](img/de/motor-held.png)
@@ -10489,7 +10594,9 @@ Bench. Ein Schreiben an das Modul hält den Tunnel, und solange läuft kein
 Snapshot-Durchlauf; der letzte Snapshot zählt dann, bis das Ergebnis des
 Schreibens kommt, höchstens 69000ms. Antwortet das Modul während eines
 Besuchs nicht, verschwindet
-der Umschalter und der Bildschirm kehrt zur Ansicht der Bench zurück.
+der Umschalter und der Bildschirm kehrt zur Ansicht der Bench zurück. Ein
+Besuch öffnet auf der Platine der Bench, außer einer von ZIEL in MOTOR &
+ESC mit den Motoren allein am Modul, der auf der des Moduls öffnet.
 
 ![Der Umschalter in der linken Spalte der Rasteransicht](img/de/outputs-node-grid.png)
 

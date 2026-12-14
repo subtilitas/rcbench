@@ -300,7 +300,8 @@ bool motor_screen_peak_shown(int channel)
  */
 bool mo_no_motor_pin(void)
 {
-    return s.thr_pins_known && s.thr_pins == 0u && motor_dshot_ports() == 0u;
+    return s.thr_pins_known && s.thr_pins == 0u && motor_dshot_ports() == 0u
+           && motor_node_mask() == 0u;
 }
 
 /**
@@ -453,6 +454,13 @@ void motor_screen_set_throttle_pins(uint64_t gpio_mask, bool known)
     if (gpio_mask != s.thr_pins || known != s.thr_pins_known) {
         s.thr_pins       = gpio_mask;
         s.thr_pins_known = known;
+        ++s.ctrl_rev;                   /* the TARGET row says it */
+    }
+}
+
+void motor_screen_set_node(uint16_t mask, uint8_t target)
+{
+    if (mwb_set_node(mask, target)) {
         ++s.ctrl_rev;                   /* the TARGET row says it */
     }
 }

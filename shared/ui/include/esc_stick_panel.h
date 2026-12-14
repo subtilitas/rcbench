@@ -62,6 +62,15 @@ void esc_stick_panel_bench(uint32_t now_ms, bool armed, uint32_t stops,
                              uint32_t pressed, bool link_up);
 
 /**
+ * @brief The servo node's ARM card for a run on its outputs, each frame
+ *        (the pair's chip): while it waits the run's ARMING waits on the
+ *        pair's deadline; its local 3000ms count from the answer; a card
+ *        given up or refused ends the ARMING at once.
+ * @param node esc_stick_node_t; another value reads as NONE.
+ */
+void esc_stick_panel_node_card(uint8_t node);
+
+/**
  * @brief A STOP latch was released by its reset: what a stop ends, this
  *        ends.  The warning's hold under way drops, and a run that queued
  *        an ARM the application has not taken ends with STOP, so a hold
@@ -90,6 +99,22 @@ bool esc_stick_panel_dial_hold(void);
  * @param channels the throttle channels, one bit each
  */
 void esc_stick_panel_set_throttle(bool read, uint8_t channels);
+
+/** @brief The channel number esc_stick_panel_meter() takes for the servo
+ *         node's INA228: past the INA3221's 12. */
+#define ESC_STICK_PANEL_NODE_CH 12u
+
+/**
+ * @brief The motors are on the servo node (node_motor.h), every frame.  A
+ *        run then counts its beeps from the node's INA228 alone (its BENCH
+ *        page's current, one window each 50ms, fed with
+ *        ESC_STICK_PANEL_NODE_CH): RUN is refused while it reads no
+ *        current (INA228 SOURCE not SERVO NODE, or no page within 200ms).
+ *        The bench's binding and tap do not count for it.
+ * @param node    The motors are on the node.
+ * @param reading The node's INA228 reads a current.
+ */
+void esc_stick_panel_set_node(bool node, bool reading);
 
 /**
  * @brief One supply sample, every one, in the order they were taken.

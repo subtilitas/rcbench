@@ -173,6 +173,14 @@ void mwb_cancel(void);
  */
 void mwb_opened_outputs(void);
 /**
+ * @brief The servo node's throttle outputs and where the run's motors are
+ *        (node_motor.h), for the TARGET row.
+ * @param mask   Bit k for S<k+1>; 0 none or not known.
+ * @param target nmot_target_t.
+ * @return true when either changed.
+ */
+bool mwb_set_node(uint16_t mask, uint8_t target);
+/**
  * @brief Gives the task the strip shows.
  *
  * @return LIVE or PROGRAM

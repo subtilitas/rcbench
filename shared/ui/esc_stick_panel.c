@@ -200,6 +200,11 @@ static sp_bench_t sp_bench_block(void)
     if (supply_screen_model()) {
         return SP_BENCH_MODEL;
     }
+    if (t->node) {
+        /* On the servo node: its own INA228 is the one beep source. */
+        return sp_source() != ESC_STICK_SRC_NONE ? SP_BENCH_OK
+                                                 : SP_BENCH_SOURCE;
+    }
     if (!t->bind_read) {
         return SP_BENCH_BIND;
     }
@@ -253,10 +258,17 @@ const char *esc_stick_panel_bench_tag(void)
  */
 esc_stick_src_t sp_source(void)
 {
+    if (s.st.node) {
+        return (s.st.node_reading && s.m_have
+                && s.m_ch == ESC_STICK_PANEL_NODE_CH
+                && (int32_t)(s.st.now_ms - s.m_rx)
+                       <= (int32_t)ESC_STICK_STALE_MS)
+                   ? ESC_STICK_SRC_METER : ESC_STICK_SRC_NONE;
+    }
     if (s.tone.state == TONE_STATE_RUNNING && s.tone.read) {
         return ESC_STICK_SRC_TAP;
     }
-    if (s.m_have
+    if (s.m_have && s.m_ch != ESC_STICK_PANEL_NODE_CH
         && (int32_t)(s.st.now_ms - s.m_rx) <= (int32_t)ESC_STICK_STALE_MS) {
         return ESC_STICK_SRC_METER;
     }
@@ -529,7 +541,7 @@ static void sp_start(void)
         return;     /* the note says why */
     }
     const esc_stick_bench_t b = { t->now_ms, t->armed, t->stops,
-                                  t->link_up, t->pressed };
+                                  t->link_up, t->pressed, t->node_card };
     const char *why = NULL;
     const esc_stick_src_t src = sp_source();
     if (!esc_stick_start(&t->run, t->p, ch, n, &tm, mv, ma, src, &b, &why)) {
@@ -709,7 +721,7 @@ void esc_stick_panel_tick(float dt_s)
     t->was_running = running;
     if (running) {
         const esc_stick_bench_t b = { t->now_ms, t->armed, t->stops,
-                                      t->link_up, t->pressed };
+                                      t->link_up, t->pressed, t->node_card };
         esc_stick_step(&t->run, &b);
         sp_follow();
         /* A light that changes repaints both buffers: the signature moves
@@ -849,6 +861,12 @@ void esc_stick_panel_bench(uint32_t now_ms, bool armed, uint32_t stops,
     t->link_up = link_up;
 }
 
+void esc_stick_panel_node_card(uint8_t node)
+{
+    s.st.node_card = node <= (uint8_t)ESC_STICK_NODE_ARMED
+                         ? node : (uint8_t)ESC_STICK_NODE_NONE;
+}
+
 bool esc_stick_panel_dial_hold(void)
 {
     if (!esc_stick_running(&s.st.run)) {
@@ -869,6 +887,12 @@ void esc_stick_panel_set_throttle(bool read, uint8_t channels)
 {
     s.st.bind_read = read;
     s.st.throttle_mask = read ? channels : 0u;
+}
+
+void esc_stick_panel_set_node(bool node, bool reading)
+{
+    s.st.node = node;
+    s.st.node_reading = node && reading;
 }
 
 void esc_stick_panel_tone(const tone_readout_t *r)
@@ -906,6 +930,11 @@ void esc_stick_panel_tone(const tone_readout_t *r)
 void esc_stick_panel_meter(unsigned channel, uint16_t window, int32_t max_ma,
                            bool current_ok)
 {
+    /* The servo node's INA228 alone while the motors are on the node, the
+     * bench's channels alone while they are not. */
+    if (s.st.node != (channel == ESC_STICK_PANEL_NODE_CH)) {
+        return;
+    }
     /* Counted on across the number's wrap, ESC_STICK_PANEL_WINDOW_MS a
      * window on the IOmcu's clock; another channel starts the count again. */
     if (!s.m_have || channel != s.m_ch) {

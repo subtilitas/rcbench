@@ -28,6 +28,7 @@
 #include "outputs_pages.h"
 #include "panel.h"
 #include "panel_la.h"
+#include "panel_node_motor.h"
 #include "panel_pnode.h"
 #include "prog_link.h"
 #include "sense_link.h"
@@ -146,6 +147,8 @@ static bool poll_bench(bench_state_t *bench)
         /* And the power node's readings over them while INA228 SOURCE is
          * NODE: BENCH's own then move to the ESC's figures. */
         panel_pnode_bench(bench);
+        /* And the servo node's while the run's motors are on it. */
+        panel_node_motor_bench(bench);
         /* And every channel's last window, armed or not: readings.  After
          * SERVO_WIN, so the pages hold the ring's newest window or a newer
          * one, and a row of the ring finds its window on them. */

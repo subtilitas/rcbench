@@ -64,9 +64,11 @@ TEST_CASE(the_entry_shows_on_and_source_off_and_its_rows_on)
     CHECK_EQ(settings_get_int(SET_I228_SRC), 0);
     CHECK_STR_EQ(settings_def(SET_PNODE_EN)->key, "pnode_en");
     CHECK_STR_EQ(settings_def(SET_I228_SRC)->key, "i228_src");
-    CHECK_EQ(settings_def(SET_I228_SRC)->option_count, 2u);
+    CHECK_EQ(settings_def(SET_I228_SRC)->option_count, 3u);
     CHECK_STR_EQ(settings_def(SET_I228_SRC)->options[0], "WIRED");
     CHECK_STR_EQ(settings_def(SET_I228_SRC)->options[1], "NODE");
+    /* The servo node's INA228 (node_motor.h). */
+    CHECK_STR_EQ(settings_def(SET_I228_SRC)->options[2], "SERVO NODE");
     CHECK_EQ(settings_def(SET_PNODE_EN)->cat, SET_CAT_WIRELESS);
     CHECK_EQ(settings_def(SET_I228_SRC)->cat, SET_CAT_WIRELESS);
     CHECK_STR_EQ(settings_text(SET_TEXT_PNODE_ADDR), "");

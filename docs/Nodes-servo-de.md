@@ -553,9 +553,10 @@ ein SAFE nicht. Ein Central, der Gas gibt, nimmt das Flag als Fehler und
 beendet seinen Lauf. Ohne das Halten schneidet eine Funklücke von 150 bis
 299ms den Motor ab, und das nächste SRV_THR stellt das alte Gas in einem
 Schritt wieder her. Ein STOP, die Aus-Schreibvorgänge, ein SAFE und das
-Halten PANEL LOST schreiben THROTTLE 0 sofort. Das Panel sendet noch kein
-SRV_THR und kein SRV_SUB: das Modul nimmt sie von jedem Central, der die
-Karte hält.
+Halten PANEL LOST schreiben THROTTLE 0 sofort. Das Panel sendet SRV_THR
+und SRV_SUB für einen Lauf von MOTOR & ESC an einem Ausgang des Moduls
+([Der Motorlauf des Panels](#der-motorlauf-des-panels)); das Modul nimmt
+sie von jedem Central, der die Karte hält.
 
 SRV_CMD schreibt nie einen Gasausgang: der CHANNELS-Write des IOmcu
 erreichte ihn (sein Bankkanal trägt die Gasrolle), also lässt das Modul
@@ -1075,6 +1076,28 @@ DES SERVOMODULS OHNE BOND: ERST DAS SERVOMODUL KOPPELN`.
 `ALLE LÖSCHEN` am Modul (2s halten) löscht jeden Bond und beendet den
 Link. `Bond löschen` am Panel (2s halten) löscht den Schlüssel des Panels
 für das Modul.
+
+### Der Motorlauf des Panels
+
+Ein Lauf von MOTOR & ESC, dessen Gasausgänge am Modul liegen
+([Screens, MOTOR & ESC am Servomodul](Screens-de.md#motor--esc-am-servomodul)),
+schreibt über den Client des Panels (`srv_thr.c`):
+
+| Write | Wann |
+| --- | --- |
+| SRV_THR, das Gas des Laufs und seine Ausgänge | sofort, wenn der Lauf zu treiben beginnt, dann alle 50ms; seq zählt um 1 hoch, läuft von 255 auf 0 über und beginnt auf jeder Verbindung bei 0 |
+| SRV_THR mit 0 | sofort nach dem SRV_STOP eines Stopps und am Ende des Laufs; erneut nach einer Zeitüberschreitung; kein anderer Wert als 0, solange das Panel gestoppt steht |
+| SRV_SUB Slot 0, BENCH-Register 0 bis 12, Periode 1 (50ms) | solange die Motoren des Laufs am Modul liegen; erneut 250ms nach einer Ablehnung (noch keine Karte auf der Verbindung gehalten), sofort nach einer Zeitüberschreitung und auf jeder neuen Verbindung |
+| SRV_SUB Slot 1, SENSE-Register FLAGS (12), Periode 1 (50ms) | mit Slot 0, nach ihm, nach denselben Regeln: das Clip-Bit des INA228 neben seinen Messwerten |
+| SRV_SUB Slot 0, Periode 0 | einmal, wenn die Motoren das Modul verlassen |
+| kein SRV_THR, kein SRV_SUB | auf einem Link ohne Bond; jeder Wechsel des Bonds beginnt beide neu (seq 0, SUB geschuldet); das Ende des Bonds in einem ARMED-Lauf ist ein Fehler: STOP eingerastet, sofort SRV_STOP, THROTTLE des Moduls 0 bei 150ms |
+
+SRV_THR und SRV_SUB gehen nach STOP, SAFE und den Aus-Writes und vor
+einem fälligen KEEPALIVE, solange der letzte jünger als 150ms ist. Im Lauf geht höchstens
+ein anderer Write zwischen zwei THROTTLEs: ein nach einem anderen Write fälliges THROTTLE
+geht vor allem außer STOP, SAFE und den Aus-Writes, ein SUB nur direkt nach einem THROTTLE;
+bei 60ms je Write liegen zwei THROTTLEs höchstens 120ms auseinander. Ein geschuldetes THROTTLE von 0 wartet nie. Das Alter der Seite ist die Zeit seit ihrer Ankunft plus ihr eigenes
+`age_ms`.
 
 ## Ein Central zur Zeit
 

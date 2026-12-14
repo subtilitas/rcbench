@@ -31,6 +31,7 @@
 #include "outputs_screen.h"
 #include "panel.h"
 #include "panel_devupd.h"
+#include "panel_node_motor.h"
 #include "panel_pair.h"
 #include "panel_rio_prog.h"
 #include "panel_pnode.h"
@@ -309,6 +310,7 @@ void service_arming(bool link_up)
     /* The servo node's half of the bench's state first: a SAFE it asks of
      * the local bench is served by service_disarm() below. */
     panel_pair_service();
+    panel_node_motor_service();   /* a MOTOR & ESC run on the node */
     /*
      * STOP latches rather than clearing on the next frame: a stop that lasts
      * one frame is one the IOmcu may never see, and its monostable holds
@@ -678,7 +680,11 @@ static void apply_motor_cmd(const motor_cmd_t *mc, bool link_up,
         /* The throttle's outputs, and no other: a servo bound beside the
          * motor stays without a pulse.  Armed for the surfaces, the bench
          * disarms first (arming_request_arm_roles()).  The screen's
-         * stamp goes with it, for a refusal to name. */
+         * stamp goes with it, for a refusal to name.  Motors on the
+         * servo node: the node first, through the bench's one state. */
+        if (panel_node_motor_arm(mc->ask)) {
+            break;
+        }
         arming_request_arm_ask(&s_arm, now_ms(),
                                OUT_ROLE_BIT(OUT_ROLE_THROTTLE), mc->ask);
         break;

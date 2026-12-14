@@ -78,6 +78,24 @@ void outputs_node_set_snapshot(const rio_snap_t *snap, uint32_t now_ms);
 void outputs_node_set_session(bool held);
 
 /**
+ * @brief Whether another write to the node's binding pages is on its way
+ *        (MOTOR & ESC's Idle and Full pulse, node_motor.h): a tap is
+ *        refused as while the view's own write is on its way, so the two
+ *        never run built on the same reading.
+ * @param busy true while one is
+ */
+void outputs_node_set_other(bool busy);
+
+/**
+ * @brief Whether a snapshot pass that started at @p from_ms reads the
+ *        node's binding as no write of this view leaves it open: none on
+ *        its way, and the last one ended at or before @p from_ms.
+ * @param from_ms the pass's start
+ * @return true when it does
+ */
+bool outputs_node_quiet_since(uint32_t from_ms);
+
+/**
  * @brief Posts one write of the node's binding.
  * @param job the job; copied
  * @return true when taken; false refuses the write
@@ -115,6 +133,21 @@ uint16_t outputs_node_board(void);
  * @return true when it does
  */
 bool outputs_node_shown(void);
+
+/**
+ * @brief The board the next entry of OUTPUTS opens on, for a screen that
+ *        sends the operator there (MOTOR & ESC's TARGET with motors on the
+ *        node): the entry takes it once (outputs_node_take_open()).
+ * @param node true for SERVO NODE; the entry ignores it while the node is
+ *             not available
+ */
+void outputs_node_open_on(bool node);
+
+/**
+ * @brief The board outputs_node_open_on() asked for, taken: false after.
+ * @return true when the entry opens on SERVO NODE
+ */
+bool outputs_node_take_open(void);
 
 /**
  * @brief Picks a board on the switch, as a tap on it does.

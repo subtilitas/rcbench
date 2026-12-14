@@ -427,6 +427,81 @@ TEST_CASE(a_bench_that_will_not_arm_or_power_ends_the_run)
     ended_safe();
 }
 
+/** @brief A run started on a bench that does not arm, at its ARMING. */
+static uint32_t arming_run(void)
+{
+    rig("hobbywing-flyfun-8item");
+    r.arm_refused = true;
+    esc_stick_change_t c[1] = { change(1, 2) };
+    CHECK(start(c, 1));
+    CHECK_EQ(r.e.phase, ESC_STICK_ARMING);
+    return r.e.phase_ms;
+}
+
+/** @brief Steps until @p t (the step at @p t not taken). */
+static void step_to(uint32_t t)
+{
+    while (r.now != t && esc_stick_running(&r.e)) {
+        tick();
+    }
+}
+
+/*
+ * ARMING's budget: 3000ms on the bench alone.  With the servo node's ARM
+ * card waiting, the run waits on the pair's deadline (11000ms): ARMING
+ * holds at 10999ms and ends at once when the card is given up at 11000ms;
+ * an answered card starts the 3000ms then.
+ */
+TEST_CASE(arming_waits_3000ms_alone_and_on_the_node_s_card_its_deadline)
+{
+    /* The bench alone: running at 2999ms, NOT ARMED at 3000ms. */
+    uint32_t t0 = arming_run();
+    step_to(t0 + ESC_STICK_ARM_WAIT_MS - 1u);
+    tick();
+    CHECK(esc_stick_running(&r.e));
+    tick();
+    CHECK(!esc_stick_running(&r.e));
+    CHECK_EQ(r.e.reason, ESC_STICK_R_NOT_ARMED);
+    CHECK_EQ(r.now - 1u - t0, ESC_STICK_ARM_WAIT_MS);
+
+    /* The card waits 10999ms: running; given up at 11000ms: at once. */
+    t0 = arming_run();
+    r.node = ESC_STICK_NODE_CARD;
+    step_to(t0 + 10999u);
+    tick();
+    CHECK(esc_stick_running(&r.e));
+    CHECK_EQ(r.e.phase, ESC_STICK_ARMING);
+    r.node = ESC_STICK_NODE_NONE;
+    tick();
+    CHECK(!esc_stick_running(&r.e));
+    CHECK_EQ(r.e.reason, ESC_STICK_R_NOT_ARMED);
+    CHECK_EQ(r.now - 1u - t0, 11000u);
+    ended_safe();
+
+    /* The card answered at 10999ms, the bench then not arming: the 3000ms
+     * count from the card's last step. */
+    t0 = arming_run();
+    r.node = ESC_STICK_NODE_CARD;
+    step_to(t0 + 10999u);
+    r.node = ESC_STICK_NODE_ARMED;
+    const uint32_t last_card = r.now - 1u;
+    step_to(last_card + ESC_STICK_ARM_WAIT_MS);
+    CHECK(esc_stick_running(&r.e));
+    tick();
+    CHECK(!esc_stick_running(&r.e));
+    CHECK_EQ(r.e.reason, ESC_STICK_R_NOT_ARMED);
+
+    /* The card answered and the bench arms: the run goes on. */
+    t0 = arming_run();
+    r.node = ESC_STICK_NODE_CARD;
+    step_to(t0 + 5000u);
+    r.node = ESC_STICK_NODE_ARMED;
+    r.arm_refused = false;
+    run_for(100u);
+    CHECK(esc_stick_running(&r.e));
+    CHECK(r.e.phase != ESC_STICK_ARMING);
+}
+
 TEST_CASE(a_current_that_stays_high_ends_the_run)
 {
     rig("hobbywing-flyfun-8item");
@@ -895,6 +970,7 @@ int main(void)
     RUN(readings_the_panel_never_saw_are_late);
     RUN(a_reading_ahead_of_the_step_is_not_stale);
     RUN(a_bench_that_will_not_arm_or_power_ends_the_run);
+    RUN(arming_waits_3000ms_alone_and_on_the_node_s_card_its_deadline);
     RUN(a_current_that_stays_high_ends_the_run);
     RUN(every_reason_and_phase_has_its_words);
     RUN(the_red_light_is_for_ends_nobody_chose);

@@ -470,7 +470,7 @@ A change of either light repaints both screen buffers.
 
 | Phase | Throttle | Supply | Ends |
 | --- | --- | --- | --- |
-| ARMING | MIN | off, asked off | when the bench reports ARMED; after 3000ms: STILL SAFE |
+| ARMING | MIN | off, asked off | when the bench reports ARMED; after 3000ms: STILL SAFE. On the servo node's outputs, while the node's ARM card waits, on the pair's 11000ms; the 3000ms count from the card's answer; a card given up or refused: STILL SAFE at once |
 | SIGNAL | MIN, then the power-up position | off | the stick stays at MIN until the supply reads off in readings taken since the run asked it off (its own state off, the current at or under 20mA for 200ms), then goes to the power-up position and is held there 1000ms, so the ESC sees the signal when it starts; not off within 3000ms: SUPPLY STAYS ON. Once the stick has moved, a reading with the output on or the current up ends the run at once with SUPPLY STAYS ON, and no reading for 1000ms with NO READINGS |
 | MANUAL STEP | the power-up position | off, read off | before a power-up with a step due, asked only once the supply reads off: DONE, then POWER ON; no DONE in 60s: NOT CONFIRMED; a reading with the output on or the current up: SUPPLY STAYS ON at once; no reading for 1000ms: NO READINGS |
 | POWER ON | entry position | on | when a sample reports the output on; after 3000ms: POWER NOT CONFIRMED |
@@ -811,7 +811,7 @@ A profile corrected on the SD card is listed with its correction.
 | STOP | STOP pressed, in the band or on a screen, while the run was under way | dark |
 | BENCH STOPPED | a stop the bench raised itself while the run was under way: touch silent for 500ms, touch events lost under a STOP press or under the switch to ARMED, or the IOmcu's refusal or failsafe; the band names which | lit |
 | SAFE | the bench was switched to SAFE during the run | lit |
-| STILL SAFE | the bench did not report ARMED within 3000ms | lit |
+| STILL SAFE | the bench did not report ARMED within 3000ms, or the servo node's ARM card was given up or refused | lit |
 | LINK LOST | the IOmcu answered at some time during the run and stopped answering | lit |
 | SUPPLY OFF | the output went off: a trip, or an ON the supply let go | lit |
 | SUPPLY NOT ANSWERING | the supply stopped answering | lit |
