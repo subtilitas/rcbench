@@ -42,11 +42,17 @@ static uint8_t        s_arm;    /**< the frames' arm */
 static uint32_t       s_accepts_sent; /**< SRV_ACCEPT writes since up() */
 static uint32_t       s_base;   /**< the controller's count at up() */
 
-/** @brief A node up and SAFE on a link holding no card. */
-static void up(void)
+/**
+ * @brief A node up and SAFE on a link holding no card, the link bonded
+ *        or, with @p checking, its stored key still being checked.
+ * @param checking The bond has not stood yet.
+ */
+static void up_bond(bool checking)
 {
     memset(&g, 0, sizeof g);
-    rig_up(&g);
+    rig_init(&g);
+    g.unbonded = checking;   /* rig_init() clears it */
+    run(&g, 50u);
     s_flags = 0u;
     s_arm = RCNODE_SRV_SAFE;
     frame(&g, s_arm, s_flags, 0u);
@@ -59,6 +65,12 @@ static void up(void)
     srv_pair_take(&g.c, &seen, &asks);
     clear_writes(&g);
     s_base = g.c.accepts;
+}
+
+/** @brief A node up and SAFE on a bonded link holding no card. */
+static void up(void)
+{
+    up_bond(false);
 }
 
 /**
@@ -158,11 +170,15 @@ TEST_CASE(the_accept_waits_for_every_gate)
     pair_node_t n;
     memset(&n, 0, sizeof n);
     n.up = true;
+    n.bonded = true;
     n.iomcu = true;
     n.arm = PAIR_NARM_SAFE;
     n.panel = PAIR_NPANEL_LINKED;
     pair_local_t l = k_safe;
     CHECK(srv_accept_due(&n, &l, true));
+    n.bonded = false;                               /* the key not yet taken */
+    CHECK(!srv_accept_due(&n, &l, true));
+    n.bonded = true;
     CHECK(!srv_accept_due(&n, &l, false));         /* the pair busy */
     n.accepted = true;                              /* a card held */
     CHECK(!srv_accept_due(&n, &l, true));
@@ -285,10 +301,33 @@ TEST_CASE(a_link_end_forgets_the_ask)
     CHECK(!srv_accept_step(&s_acc, true, &n, &k_safe, true));
     CHECK(!s_acc.asked);
     n.up = true;
+    n.bonded = true;
     n.iomcu = true;
     n.arm = PAIR_NARM_SAFE;
     CHECK(srv_accept_step(&s_acc, true, &n, &k_safe, true));
     CHECK(!srv_accept_step(&s_acc, true, &n, &k_safe, true));
+}
+
+/* A screen that needs the tunnel stays open across a reconnect: frames
+ * come while the stored key is still being checked; the ACCEPT waits for
+ * the bond and goes once, and a bond that fails asks none. */
+TEST_CASE(a_reconnect_asks_accept_once_the_link_is_bonded)
+{
+    up_bond(true);       /* CHECKING: the encryption has not ended */
+    pass(true, &k_safe, 1000u);
+    CHECK_EQ(s_accepts_sent, 0u);
+    CHECK(!s_acc.asked);
+    g.unbonded = false;  /* BONDED */
+    pass(true, &k_safe, 300u);
+    CHECK_EQ(s_accepts_sent, 1u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ACCEPT, 0u), 1u);
+    pass(true, &k_safe, 2000u);
+    CHECK_EQ(s_accepts_sent, 1u);                    /* once */
+    /* The bond fails: no ACCEPT however long the screen stays open. */
+    up_bond(true);
+    pass(true, &k_safe, 3000u);
+    CHECK_EQ(s_accepts_sent, 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ACCEPT, 0u), 0u);
 }
 
 /* With SERVO NODE closed, KST on NODE S3 asks the rail packets: the
@@ -309,7 +348,9 @@ TEST_CASE(the_rail_packets_go_with_servo_node_closed)
 /* A fresh link, no card held: each page that reads the node through the
  * tunnel asks one ACCEPT as it opens, before any node port is picked or
  * offered.  KST's and HITEC's node ports come from the node's frame (its
- * board), not the tunnel, so their target is known on a fresh link. */
+ * board), not the tunnel, so their target is known on a fresh link.  On a
+ * reconnect whose stored key is still being checked each page asks its
+ * ACCEPT once the bond stands, not before. */
 TEST_CASE(a_fresh_link_asks_accept_for_each_page_before_a_port_is_known)
 {
     static const srv_need_in_t k_pages[] = {
@@ -334,6 +375,16 @@ TEST_CASE(a_fresh_link_asks_accept_for_each_page_before_a_port_is_known)
         pass(srv_accept_need(&k_pages[i]), &k_safe, 200u);
         CHECK_EQ(s_accepts_sent, 1u);
         CHECK_EQ(s_pair.st, PAIR_ACCEPT);
+        /* The same page across a reconnect whose stored key is still
+         * being checked: no ACCEPT until the bond stands, then one. */
+        up_bond(true);
+        pass(srv_accept_need(&k_pages[i]), &k_safe, 1000u);
+        CHECK_EQ(s_accepts_sent, 0u);
+        g.unbonded = false;
+        pass(srv_accept_need(&k_pages[i]), &k_safe, 300u);
+        CHECK_EQ(s_accepts_sent, 1u);
+        pass(srv_accept_need(&k_pages[i]), &k_safe, 1000u);
+        CHECK_EQ(s_accepts_sent, 1u);
     }
 }
 
@@ -345,6 +396,7 @@ int main(void)
     RUN(a_card_given_up_at_11000ms_is_not_asked_again_until_the_need_comes_again);
     RUN(a_need_found_armed_asks_once_the_bench_is_safe);
     RUN(a_link_end_forgets_the_ask);
+    RUN(a_reconnect_asks_accept_once_the_link_is_bonded);
     RUN(the_rail_packets_go_with_servo_node_closed);
     RUN(a_fresh_link_asks_accept_for_each_page_before_a_port_is_known);
     return test_summary("srv_accept");

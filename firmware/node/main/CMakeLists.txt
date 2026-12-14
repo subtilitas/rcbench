@@ -21,7 +21,9 @@ if(CONFIG_RCNODE_ROLE_SERVO)
     # writes (node_srv_win.h, node_srv_chan.h); the page tunnel
     # (node_srv_tun.h, node_srv_tunq.h); the central's THROTTLE and page
     # subscriptions (node_srv_thr.h, node_srv_sub.h, node_srv_subq.h); the
-    # stall stop (node_srv_stall.h, node_srv_stallq.h); the panel's operations
+    # stall stop (node_srv_stall.h, node_srv_stallq.h); the bond with the
+    # panel, its gate and the BOND screen (node_srv_bond.h, node_srv_bsec.h,
+    # node_srv_bscr.h); the panel's operations
     # on their way to the pump (node_srv_evq.h).
     list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
                      node_srv_policy.c node_srv_poll.c node_srv_bind.c
@@ -29,7 +31,8 @@ if(CONFIG_RCNODE_ROLE_SERVO)
                      node_srv_disp.c node_srv_frame.c node_srv_ask.c node_srv_grant.c node_srv_win.c
                      node_srv_chan.c node_srv_tun.c node_srv_tunq.c
                      node_srv_thr.c node_srv_sub.c node_srv_subq.c
-                     node_srv_stall.c node_srv_stallq.c node_srv_evq.c)
+                     node_srv_stall.c node_srv_stallq.c node_srv_evq.c
+                     node_srv_bond.c node_srv_bsec.c node_srv_bscr.c)
 else()
     list(APPEND SRCS node_pwr.c node_pwr_sens.c)
     if(CONFIG_RCNODE_BOARD_C6_ZERO)
@@ -77,10 +80,10 @@ idf_component_register(SRCS ${SRCS}
 target_include_directories(${COMPONENT_LIB} PRIVATE
                            "${CMAKE_CURRENT_LIST_DIR}/../../../shared/outputs/include")
 # Stricter than ESP-IDF's default.  -Wconversion on every file but
-# node_ble.c: NimBLE's os_mbuf.h trips it in an inline function each file
-# that includes it compiles.
+# node_ble.c and node_srv_bsec.c: NimBLE's os_mbuf.h trips it in an inline
+# function each file that includes it compiles.
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Werror -Wshadow)
 set(CONV ${SRCS})
-list(REMOVE_ITEM CONV node_ble.c)
+list(REMOVE_ITEM CONV node_ble.c node_srv_bsec.c)
 set_source_files_properties(${CONV} PROPERTIES COMPILE_OPTIONS
                             "-Wconversion;-Wno-sign-conversion")

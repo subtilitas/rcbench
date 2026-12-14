@@ -70,6 +70,7 @@ void srv_pair_node(srv_node_t *c, uint32_t now_ms, pair_node_t *out)
     out->win_on = c->win_st == SRV_WINS_ON;
     out->win_steps = c->win_sent == 2u ? 2u : 1u;
     out->win_age_ms = srv_win_age(&c->wm, now_ms);
+    out->bonded = c->bonded;
     if (!out->up) {
         return;
     }

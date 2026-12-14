@@ -202,6 +202,7 @@ typedef enum {
     SRV_ARM_NO_NODE,    /**< no current frame of a node whose INFO stands */
     SRV_ARM_STOPPED,    /**< the panel stands stopped */
     SRV_ARM_DEAD,       /**< the panel is not alive */
+    SRV_ARM_UNBONDED,   /**< the link is not bonded (srv_bond.h) */
 } srv_arm_t;
 
 /** @brief A command of SETUP > WIRELESS for the controller. */
@@ -212,6 +213,10 @@ typedef enum {
     SRV_CMD_UNBIND = RNODE_CMD_UNBIND, /**< forget the bound node */
     SRV_CMD_ARM = RNODE_CMD_ROLE,      /**< ARM, after the row's 2s hold */
     SRV_CMD_SAFE,                      /**< SAFE, on the press */
+    SRV_CMD_PAIR,                      /**< PAIR NODE, after its 2s hold (srv_bond.h) */
+    SRV_CMD_SAME,                      /**< SAME NUMBER, after its 2s hold */
+    SRV_CMD_NOT_SAME,                  /**< NOT SAME, on the press */
+    SRV_CMD_FORGET,                    /**< FORGET BOND, after its 2s hold */
 } srv_cmd_kind_t;
 
 /** @brief One command (rnode_view.h). */
@@ -248,6 +253,9 @@ typedef struct {
     bool     pw_fresh;     /**< an RCNODE_T_SRV_PW within SRV_STALE_MS */
     rcnode_srv_pw_t pw;    /**< the last one, while fresh; zeros else */
     uint32_t trips;        /**< rail trips seen on the frames, counted */
+    uint8_t  bond;         /**< srvb_st_t of the panel's bond */
+    uint32_t bond_num;     /**< the number to compare in SRVB_COMPARE */
+    uint8_t  bond_secs;    /**< the comparison's seconds left */
 } srv_view_t;
 
 /** @brief The controller.  Its members are private but for the tests. */
@@ -343,10 +351,26 @@ typedef struct {
     uint16_t     stall_mask; /**< its channels; 0 ends the rule */
     uint16_t     stall_ma;   /**< its threshold, mA */
     uint8_t      stall_wins; /**< its windows in a row */
+    bool         bonded;     /**< the link is bonded (srv_node_bonded()):
+                                  the writes of RCNODE_BOND_APP and
+                                  RCNODE_BOND_PANEL may go */
 } srv_node_t;
 
 /** @brief Clear: OFF, nothing bound.  @param c NULL does nothing. */
 void srv_node_init(srv_node_t *c);
+
+/**
+ * @brief The link's bond (srv_bond.h's srvb_bonded()), each poll.  Without
+ *        it the panel sends only the writes every central may send
+ *        (RCNODE_BOND_ALWAYS: KEEPALIVE, STOP, SAFE, the OFFs, PWREP,
+ *        WINREP, LANG), refuses ARM and ACCEPT with SRV_ARM_UNBONDED and
+ *        the ONs, set points, sources, peaks, commands and stall rules
+ *        with false; its loss drops every one of them owed and the
+ *        tunnel's writes.  A new link starts without it.
+ * @param c  The controller; NULL does nothing.
+ * @param on The link is bonded.
+ */
+void srv_node_bonded(srv_node_t *c, bool on);
 
 /**
  * @brief The page tunnel the write scheduler serves: a job's SRV_TUN goes

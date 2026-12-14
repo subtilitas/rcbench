@@ -321,6 +321,10 @@ rcbench_suite(wireless_srv)
 rcbench_suite(bench_pair)
 rcbench_suite(bench_pair_halts)
 rcbench_suite(srv_pair)
+# The panel's bond with the servo node (srv_bond.c).
+rcbench_suite(srv_bond)
+# The servo node's controller without and with a bonded link.
+rcbench_suite(srv_node_bond)
 rcbench_suite(srv_accept)
 rcbench_suite(wireless_ang)
 # ANGLE SOURCE NODE: the node's IMU model, its handout to the servo runs.
@@ -551,6 +555,13 @@ target_sources(test_node_srv_ask PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
 target_include_directories(test_node_srv_ask PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The servo node's bond: which writes a central sends by its link's
+# security and APP MODE, and the pairing window (node_srv_bond.c).
+rcbench_suite(node_srv_bond)
+target_sources(test_node_srv_bond PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c")
+target_include_directories(test_node_srv_bond PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The servo node's run grant: one 2s hold on the RUN card arms a node run
 # for its whole run (node_srv_grant.c, with the card and the policy).
 rcbench_suite(node_srv_grant)
@@ -613,15 +624,17 @@ target_include_directories(test_node_srv_stall PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The servo node's screen: the bindings, the model, traces, layout and
 # texts, the drawing (node_srv_bind.c, node_srv_view.c, node_srv_draw.c),
-# and its touch (node_srv_touch.c).
+# the BOND screen (node_srv_bscr.c), and its touch (node_srv_touch.c).
 rcbench_suite(node_srv_view)
 rcbench_suite(node_srv_touch)
-foreach(suite node_srv_view node_srv_touch)
+rcbench_suite(node_srv_bscr)
+foreach(suite node_srv_view node_srv_touch node_srv_bscr)
     target_sources(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_view.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_draw.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bscr.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rail.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_touch.c")
     target_include_directories(test_${suite} PRIVATE

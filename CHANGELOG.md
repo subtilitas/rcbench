@@ -8,6 +8,26 @@ history is in git.
 
 ### Added
 
+- The panel and the servo node bond: LE Secure Connections with Numeric
+  Comparison, a 16-byte key kept in NVS on both ends. The node takes a
+  pairing only in the 30s window a 2s hold on PAIR on its BOND screen
+  (tap `REMOTE SERVO` in the band) opens; SETUP > WIRELESS > SERVO NODE
+  has BOND, PAIR NODE, FORGET BOND and, while the number shows, NOT THE
+  SAME NUMBER. The node takes the panel's own writes (SRV_ACCEPT,
+  SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB,
+  SRV_STALL, SRV_RUN) only on a bonded link and refuses the others with ATT error
+  0x80; STOP, SAFE and every OFF pass from every central. APP MODE, on by
+  default, lets the phone app arm with the node's card and switch the rail
+  and ports without a bond. The node's band reads `BONDED` or `APP LINK`,
+  its ARM card `BONDED PANEL` or `UNBONDED CENTRAL`. The panel refuses ARM
+  NODE and every run on the node's outputs until the link is bonded, and
+  asks the automatic ACCEPT of a screen that needs the tunnel once the
+  bond stands. While the rail or a port is on, the BOND screen shows ALL
+  OFF in every pairing state; it acts on the press. Every servo frame
+  names the link's bond and APP MODE: flags 0x0200 (`RCNODE_SF_BONDED`)
+  and 0x0400 (`RCNODE_SF_APP_MODE`). Panel
+  and node need this release both: a node of it refuses an older panel's
+  servo commands, sources and tunnel writes.
 - An IOmcu on the generic image (board 1) that sits on the rbmod carrier is
   offered the carrier's image, `rcbench-iomcu-rbmod`. The panel takes it
   for the carrier when two of the carrier's fixed parts answer: the

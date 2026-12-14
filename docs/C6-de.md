@@ -431,7 +431,8 @@ Interface) zwischen beiden als VHCI (virtuelles HCI) über die SDIO-Verbindung
 des Wi-Fi, Schnittstelle `ESP_HCI_IF`: keine zusätzlichen Pins.
 `firmware/panel/sdkconfig.defaults` enthält die Konfiguration unter
 "Bluetooth LE through the ESP32-C6": Central und Observer, 8 Verbindungen,
-kein Security Manager, keine Funktionen von Bluetooth 5.0, der Speicher von
+der Security Manager für den Bond mit dem Servomodul (LE Secure
+Connections, Schlüssel im NVS), keine Funktionen von Bluetooth 5.0, der Speicher von
 NimBLE im PSRAM, sein Host-Task auf Kern 0.
 
 `firmware/panel/main/panel_ble.c` startet den Host einmal, mit
@@ -487,13 +488,12 @@ von selbst neu und schreibt `ble: synced again`. Die Events aus den
 Callbacks des Hosts gehen in eine FreeRTOS-Queue mit 64 Elementen zu 64
 Bytes (`panel_ble.h`); eine volle Queue verwirft das Event und zählt es.
 
-Jeder Start des Hosts schreibt `NimBLE: Failed to persist local IRK
-(rc=8)`. Der Host erzeugt bei seinem Start einen zufälligen IRK (Identity
-Resolving Key) und gibt ihn dem Bond-Speicher (`ble_hs_pvcy.c`). Das Panel
-konfiguriert keinen Speicher: kein Security Manager, kein Bonding. Das
-Schreiben antwortet `BLE_HS_ENOTSUP`, 8. Das Panel scannt und verbindet mit
-seiner öffentlichen Adresse und löst keine privaten Adressen auf; der
-Schlüssel wird nie benutzt.
+Der Host erzeugt bei seinem Start einen zufälligen IRK (Identity Resolving
+Key) und gibt ihn dem Bond-Speicher (`ble_hs_pvcy.c`), dem NVS-Speicher von
+NimBLE (`panel_ble_sec.c`). Das Panel scannt und verbindet mit seiner
+öffentlichen Adresse und löst keine privaten Adressen auf; der Schlüssel
+wird nie benutzt. Der Bond mit dem Servomodul ist
+[Bonding](Nodes-servo-de.md#bonding).
 
 Auf dem C6 des Boards (Firmware 0.0.0, `capabilities: 0xd`) hat die Station
 am 2026-11-05 gemessen: ein Sync 13ms nach dem Start des Host-Tasks,

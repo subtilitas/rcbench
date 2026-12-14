@@ -444,10 +444,10 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | `runlog` | `log_task` | 6 656 | 4 288 | 1 328 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3 072 | 1 168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3 072 | 1 296 | 736 |
-| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensormodule aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servomoduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 1 840 | 1 216 |
+| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensormodule aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servomoduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 2 016 | 1 040 |
 | `rio` | `rio_task`, der IOmcu des Servomoduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/ui/rio.c`, `panel_rio_prog.c`, `shared/ui/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5 120 | 3 200 | 880 |
-| `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4 096 | 1 200 | 1 856 |
-| `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 4 096 | 1 936 | 1 120 |
+| `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4 096 | 1 696 | 1 360 |
+| `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 5 120 | 2 016 | 2 064 |
 | `touch` | `touch_task`, der GT911-Leser (`components/gt911`) | 4 096 | 1 392 | 1 664 |
 | `wifi_ctl` | `worker`, startet und stoppt den Funk und den Server der Seite (`components/wifi_access`) | 6 912 | 2 912 | 2 960 |
 | `mdns` | `mdns_task`, der mDNS-Responder (Multicast Domain Name System), solange das Panel mit einem Heimnetz verbunden ist | 4 096 | 1 440 | 1 616 |
@@ -482,7 +482,10 @@ Einstieg des Panels an, Priorität 21 auf Kern 0, Stack
 NimBLE und dem Callback des IMU-Scans über ihre Namen (`NIMBLE_CALLS`); den
 übrigen Aufrufen des Hosts über einen Zeiger, darunter die Callbacks der
 Verbindung und von GATT, folgt sie nicht, die Ausgabe des Werkzeugs zählt
-sie. `blestart` endet, sobald das Warten auf den Sync des Hosts vorbei ist.
+sie. Das Koppeln mit dem Servomodul durch den Security Manager, darunter
+sein P-256-Schlüsseltausch, läuft über solche Aufrufe: seine Tiefe ist
+nicht gemessen, und der Stack hat 5 120 Bytes, 1 024 über dem Standard.
+`blestart` endet, sobald das Warten auf den Sync des Hosts vorbei ist.
 Die Tiefe des Tasks `blec` endet an den NimBLE-Aufrufen von
 `panel_ble_do()`, die über einen Zeiger gehen. Die tiefste Kette des
 Etikettendruckers ist das Layout des Etiketts (`print_ctl_poll()`,
@@ -610,7 +613,7 @@ zeigt Speicherbedarf, den das Werkzeug nicht verfolgt.
 | `runlog` | 6 656 | nicht gemessen |
 | `knob` | 3 072 | nicht gemessen |
 | `scan` | 3 072 | nicht gemessen |
-| `blec` | 4 096 | nicht gemessen |
+| 4 096 | 2 016 | 1 040 |
 | `touch` | 4 096 | nicht gemessen |
 | `wifi_ctl` | 6 912 | nicht gemessen |
 | `mdns` | 4 096 | nicht gemessen |
@@ -800,7 +803,7 @@ Speicher davor und danach:
 I (…) ble: host started; internal RAM <n>B free before, <n>B after; PSRAM <n>B before, <n>B after
 ```
 
-Sein interner RAM: der Stack von `nimble_host` mit 4 096 Bytes auf Dauer,
+Sein interner RAM: der Stack von `nimble_host` mit 5 120 Bytes auf Dauer,
 der Stack von `blestart` mit 4 096 Bytes, bis der Start vorbei ist, und in
 .bss die Event-Queue mit 64 x 64 = 4 096 Bytes, die 8 aufgehobenen
 DISCONNECTs mit 512 Bytes und der Hub der Clients (`bleu_hub_t`) mit 1 240

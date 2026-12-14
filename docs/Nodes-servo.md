@@ -925,6 +925,91 @@ SRV_ACCEPT goes, whether the card is held, closed without its hold or
 given up at 11000ms; leaving the screen and opening it again asks again.
 A new link asks again.
 
+## Bonding
+
+The node bonds with the panel by LE (Low Energy) Secure Connections with
+Numeric Comparison: both screens show the same 6-digit number and the
+operator confirms it on both. The key has 16 bytes; both ends keep it in
+NVS (non-volatile storage) across restarts. The node keeps 3 bonds at most.
+
+Pairing, once per panel and node:
+
+1. On the node: tap `REMOTE SERVO` in the band. The BOND screen opens.
+   Hold `PAIR` for 2s: the pairing window opens for 30s.
+2. On the panel: SETUP > WIRELESS > SERVO NODE, hold `Pair node` for 2s.
+3. Both screens show the number, for 30s at most. Compare them. On the
+   node hold `SAME NUMBER` for 2s, on the panel hold `Same number` for 2s.
+   `NO` on the node and `Not the same number` on the panel refuse on the
+   press.
+4. The node shows `PAIRED`, the panel `BONDED`.
+
+While the rail or a port is on, the BOND screen shows `ALL OFF` at the
+top right in every pairing state, the comparison and its wait included. A
+press on it switches the rail and every port off at once, without a hold.
+
+![The BOND screen: the panel bonded, PAIR 1.2s into its hold](img/node-srv-bond.png)
+
+![The pairing window with 21s left, an app linked without a bond](img/node-srv-bond-open.png)
+
+![The comparison: 123 456, 24s left](img/node-srv-bond-cmp.png)
+
+Outside its window the node refuses every pairing before a key exists. A
+pairing without the comparison or with a shorter key leaves
+no bond: the node deletes its keys and ends the link.
+
+The node takes each CONTROL write by its op and the link
+(`rcnode_srv_bond_class()`); a refused write gets ATT error 0x80
+(`RCNODE_ATT_BOND`):
+
+| Write | Any central, APP MODE on | Any central, APP MODE off | Bonded central |
+| --- | --- | --- | --- |
+| reads, SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | yes | yes | yes |
+| SRV_ARM, SRV_POWER ON, SRV_PEAKS | yes | no | yes |
+| SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
+
+SRV_RUN is the panel's: the phone app does not send it, and its RUN
+card's hold grants the run's later ARMs without a card, more than APP
+MODE's ARM with the card. An unbonded central's SRV_RUN gets 0x80 with
+APP MODE on or off, and its RUN card never opens.
+
+STOP, SAFE and every OFF pass from every central. APP MODE is on by
+default: the phone app, which does not bond, links, reads, arms with the
+node's card and switches the rail and ports. A 2s hold on the
+APP MODE button of the BOND screen switches it off and on; the node keeps
+it. With APP MODE off an unbonded central reads and switches off only.
+
+Every servo frame (RCNODE_T_SRV) carries both for the link it goes on:
+flag 0x0200 (`RCNODE_SF_BONDED`) while the node counts the link as bonded,
+flag 0x0400 (`RCNODE_SF_APP_MODE`) while APP MODE is on.
+
+What the node shows:
+
+| Where | Bonded link | Link without a bond |
+| --- | --- | --- |
+| the band's link word | `BONDED` | `APP LINK`, amber |
+| the ARM card, under the address | `BONDED PANEL`, green | `UNBONDED CENTRAL`, amber |
+| the BOND screen's THIS LINK | `BONDED`, green | `UNBONDED`, amber |
+
+The panel starts encryption on each link to the node it holds a key for.
+Its SETUP row `Bond` reads `CHECKING`, then `BONDED`. Until then it sends
+the writes of the first row only, and refuses ARM NODE and every run on
+the node's outputs with `NO SERVO NODE ARM WITHOUT A BOND: PAIR THE SERVO
+NODE FIRST`.
+
+| Case | What happens | What to do |
+| --- | --- | --- |
+| the node lost the bond (FORGET ALL, flash erased) | the panel's encryption fails; `Bond` reads `LOST: PAIR AGAIN` | pair again; the panel deletes its old key first |
+| the panel lost the bond (`Forget bond`) | `Bond` reads `NOT BONDED` | pair again; the node, its window open, replaces the old key |
+| node replaced | the new node has no bond; UNBIND deletes the old node's key | bind the new node, pair |
+| panel replaced | the node still holds the old panel's bond | FORGET ALL on the node, pair |
+| 3 bonds on the node | the node shows `BONDS FULL: FORGET ALL FIRST` | FORGET ALL, pair |
+| the link ends during the comparison | both sides show the pairing failed | pair again |
+| node firmware before bonding | the pairing fails | update the node |
+| panel firmware before bonding | the node refuses the panel's own writes with 0x80 | update the panel |
+
+`FORGET ALL` on the node (2s hold) deletes every bond and ends the link.
+`Forget bond` on the panel (2s hold) deletes the panel's key for the node.
+
 ## One central at a time
 
 The node keeps one Bluetooth LE link: the node core's peripheral holds one

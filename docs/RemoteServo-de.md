@@ -25,7 +25,11 @@ Regeln:
 SETUP > WIRELESS > SERVOMODUL bindet das Modul und schaltet die
 Verbindung ein ([WIRELESS: das Servomodul](Screens-de.md#wireless-das-servomodul)).
 Das Panel sendet alle 50ms ein KEEPALIVE; das Modul rastet 300ms nach dem
-letzten PANEL LOST ein und schaltet jeden Ausgang aus.
+letzten PANEL LOST ein und schaltet jeden Ausgang aus. Panel und Modul
+koppeln einmal (KOPPELN am BOND-Bildschirm des Moduls, dann `Modul
+koppeln` am Panel, [Bonding](Nodes-servo-de.md#bonding)); bis der Link
+gebunden ist, lehnt das Panel Modul scharf und jeden Lauf auf den
+Ausgängen des Moduls ab.
 
 Die Bildschirme des Prüfstands nehmen nur ein Modul mit Board 4. Ein
 Modul mit Board 3 behält den Bildschirm SERVO NODE, SETUP > WIRELESS und

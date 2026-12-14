@@ -11,3 +11,8 @@
 # controller's start (ESP-IDF's Kconfig help); the static DIRAM of the
 # build is 201,939 bytes with 6 and with 8, 250,173 bytes left.
 CONFIG_BT_LE_MAX_CONNECTIONS=8
+
+# LE encryption in the controller: the panel's bond with the servo node
+# (firmware/panel/main/panel_ble_sec.c) runs AES-CCM here.  esp_hosted's
+# controller-only build has it on by default; the line pins it.
+CONFIG_BT_LE_LL_CFG_FEAT_LE_ENCRYPTION=y

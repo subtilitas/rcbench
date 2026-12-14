@@ -6,6 +6,8 @@
  */
 #include "node_srv_draw.h"
 
+#include "node_srv_bscr.h"
+
 #include <stdio.h>
 #include <string.h>
 
@@ -106,6 +108,7 @@ static uint32_t band_sum(const nss_model_t *m)
     uint32_t h = 2166136261u;
     h = fnv(h, &m->lang, 1u);
     h = fnv(h, &m->link, 1u);
+    h = fnv(h, &m->bond.link, 1u);
     h = fnv(h, &m->pill, 1u);
     h = fnv_s(h, m->note);
     return fnv(h, &bar, sizeof bar);
@@ -145,8 +148,13 @@ static void draw_band(gfx_canvas_t *c, const nss_model_t *m)
         const gfx_color_t dot = link == NSS_LINK_LINKED ? C_GREEN
                                 : link == NSS_LINK_STANDALONE ? C_DIM : C_RED;
         gfx_fill_circle(c, NSS_DOT_X, NSS_BAND_H / 2, 3, dot);
-        (void)gfx_text(c, NSS_LINK_X, 5, nss_text(k_word[link], m->lang),
-                       &gfx_font_6x12, link == NSS_LINK_LINKED ? C_TEXT : dot, 1);
+        /* A link: BONDED for a bond, APP LINK in amber for a central
+         * without one (node_srv_bond.h). */
+        const bool open = link == NSS_LINK_LINKED && m->bond.link == NODE_BOND_LINK_OPEN;
+        const bool bonded = link == NSS_LINK_LINKED && m->bond.link == NODE_BOND_LINK_BONDED;
+        const int word = bonded ? NSS_T_BONDED : open ? NSS_T_APP_LINK : k_word[link];
+        (void)gfx_text(c, NSS_LINK_X, 5, nss_text(word, m->lang), &gfx_font_6x12,
+                       open ? C_AMBER : link == NSS_LINK_LINKED ? C_TEXT : dot, 1);
     }
     const uint8_t pill = m->pill;
     const gfx_color_t face = pill == NSS_PILL_ARMED ? C_RED
@@ -672,6 +680,7 @@ static uint32_t ask_sum(const nss_model_t *m)
     h = fnv(h, &m->ask_accept, sizeof m->ask_accept);
     h = fnv(h, &m->ask_run, sizeof m->ask_run);
     h = fnv(h, m->ask_addr, sizeof m->ask_addr);
+    h = fnv(h, &m->ask_bonded, sizeof m->ask_bonded);
     h = fnv(h, &m->ask_left_s, 1u);
     h = fnv(h, &m->rail_asked, sizeof m->rail_asked);
     return fnv(h, &pm, sizeof pm);
@@ -696,8 +705,12 @@ static void draw_ask(gfx_canvas_t *c, const nss_model_t *m)
     const uint8_t *a = m->ask_addr;
     (void)snprintf(from, sizeof from, "%s %02X:%02X:%02X:%02X:%02X:%02X",
                    nss_text(NSS_T_ASK_FROM, L), a[5], a[4], a[3], a[2], a[1], a[0]);
-    gfx_text_in(c, gfx_rect_make(r.x, r.y + 36, r.w, 14), from, &gfx_font_6x12, C_DIM, 1,
+    gfx_text_in(c, gfx_rect_make(r.x, r.y + 30, r.w, 14), from, &gfx_font_6x12, C_DIM, 1,
                 GFX_ALIGN_CENTER);
+    /* Whether the asking central holds a bond: an unbonded one in amber. */
+    gfx_text_in(c, gfx_rect_make(r.x, r.y + 44, r.w, 14),
+                nss_text(m->ask_bonded ? NSS_T_ASK_BONDED : NSS_T_ASK_OPEN, L),
+                &gfx_font_6x12, m->ask_bonded ? C_GREEN : C_AMBER, 1, GFX_ALIGN_CENTER);
     const char *what = nss_text(acc ? NSS_T_ACC_WHAT : ask_what(m->ask_roles), L);
     const gfx_font_t *f = fit(what, r.w - 12, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
     gfx_text_in(c, gfx_rect_make(r.x + 6, r.y + 58, r.w - 12, 20), what, f, C_TEXT, 1,
@@ -729,9 +742,12 @@ static void draw_ask(gfx_canvas_t *c, const nss_model_t *m)
 int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
                const nss_trace_t *t)
 {
-    const nss_chan_t *ch = m->ask ? NULL : viewed(m);
-    /* -2: the ARM card, which covers the overview and the channel view. */
-    const int8_t view = m->ask ? (int8_t)-2 : ch != NULL ? m->view : (int8_t)-1;
+    const bool bond = !m->ask && m->bond_scr;
+    const nss_chan_t *ch = m->ask || bond ? NULL : viewed(m);
+    /* -2: the ARM card, which covers the overview, the channel view and
+     * the BOND screen; -3: the BOND screen. */
+    const int8_t view = m->ask ? (int8_t)-2 : bond ? (int8_t)-3
+                        : ch != NULL ? m->view : (int8_t)-1;
     const bool whole = !v->drawn || view != v->view || (view == -1 && m->n != v->n);
     if (whole) {
         gfx_fill_rect(c, 0, 0, NSS_W, NSS_H, C_BG);
@@ -747,6 +763,13 @@ int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
         const uint32_t s = ask_sum(m);
         if (whole || s != v->tiles) {
             draw_ask(c, m);
+            v->tiles = s;
+            ++parts;
+        }
+    } else if (bond) {
+        const uint32_t s = nbs_sum(m);
+        if (whole || s != v->tiles) {
+            nbs_draw(c, m);
             v->tiles = s;
             ++parts;
         }

@@ -14,9 +14,12 @@
  * (node_ble_hold_adv()).  The scan response and the GAP (generic access
  * profile) name carry the node's own name when one is set (node_set.c),
  * else "rcbench-pwr-XXXX"; a central finds the node by its manufacturer
- * data either way.  No pairing and no bonding: the readings are measurements,
- * and the panel's host has no security manager.  The panel asks for the
- * connection parameters; the node asks for none of its own.
+ * data either way.  The sensor roles have no pairing and no bonding: the
+ * readings are measurements.  The servo role bonds with the panel (LE
+ * Secure Connections, node_srv_bsec.h) and takes each CONTROL write by
+ * its op and the link's bond (node_srv_bond.h); a refused write gets ATT
+ * error RCNODE_ATT_BOND.  The panel asks for the connection parameters;
+ * the node asks for none of its own.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -35,6 +38,7 @@
 #include "nc_ble.h"
 #if CONFIG_RCNODE_ROLE_SERVO
 #include "node_srv.h"
+#include "node_srv_bsec.h"
 #include "node_srv_frame.h"
 #endif
 
@@ -144,7 +148,11 @@ static int chr_access(uint16_t conn, uint16_t attr,
         }
 #if CONFIG_RCNODE_ROLE_SERVO
         if (n > 0u && b[0] == RCNODE_OP_SRV_TUN) {
-            /* The page tunnel: its own layout, up to 240 bytes. */
+            /* The page tunnel: its own layout, up to 240 bytes; a bonded
+             * link's only. */
+            if (!node_srv_bsec_allows(conn, RCNODE_OP_SRV_TUN, 0u)) {
+                return RCNODE_ATT_BOND;
+            }
             const rcnode_err_t te = node_srv_ble_tunnel(b, n);
             return te == RCNODE_OK ? 0
                    : te == RCNODE_ERR_LEN ? BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN
@@ -160,6 +168,13 @@ static int chr_access(uint16_t conn, uint16_t attr,
             return BLE_ATT_ERR_VALUE_NOT_ALLOWED;
         }
 #if CONFIG_RCNODE_ROLE_SERVO
+        /* Every write by its op and the link's bond: STOP and the OFFs from
+         * any central, the panel's writes from a bond only. */
+        const uint8_t opa = c.op == RCNODE_OP_SRV_POWER ? c.pw_on
+                            : c.op == RCNODE_OP_SRV_SOURCE ? c.src : 0u;
+        if (!node_srv_bsec_allows(conn, c.op, opa)) {
+            return RCNODE_ATT_BOND;
+        }
         /* The panel's KEEPALIVE, STOP, ARM and SAFE to `srv` at once:
          * none waits behind the node task's queue.  An ARM and an ACCEPT
          * carry the central's address to the node's card. */
@@ -288,6 +303,9 @@ static void on_disconnect(int reason)
 {
     (void)reason;
     atomic_store(&s_stream_sub, false);
+#if CONFIG_RCNODE_ROLE_SERVO
+    node_srv_bsec_link_end();
+#endif
     node_link_end_post();
 }
 
@@ -317,6 +335,9 @@ static const nc_ble_proto_t k_proto = {
     .connected = NULL,
     .disconnected = on_disconnect,
     .subscribe = on_subscribe,
+#if CONFIG_RCNODE_ROLE_SERVO
+    .security = node_srv_bsec_gap,
+#endif
 };
 
 /**
@@ -375,6 +396,9 @@ void node_ble_start(uint8_t role)
         ESP_LOGE(NODE_TAG, "ble: start failed");
         return;
     }
+#if CONFIG_RCNODE_ROLE_SERVO
+    node_srv_bsec_start();
+#endif
     const gpio_config_t key = {
         .pin_bit_mask = 1ull << NODE_PIN_BOOT,
         .mode = GPIO_MODE_INPUT,

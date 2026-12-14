@@ -24,7 +24,10 @@ rules:
 SETUP > WIRELESS > SERVO NODE binds the node and switches the link on
 ([WIRELESS: the servo node](Screens.md#wireless-the-servo-node)). The
 panel sends a KEEPALIVE every 50ms; the node latches PANEL LOST 300ms
-after the last one and switches every output off.
+after the last one and switches every output off. Panel and node bond
+once (PAIR on the node's BOND screen, then `Pair node` on the panel,
+[Bonding](Nodes-servo.md#bonding)); until the link is bonded the panel
+refuses ARM NODE and every run on the node's outputs.
 
 The bench screens take a node on board 4 only. A node on board 3 keeps
 the SERVO NODE screen, SETUP > WIRELESS and ARM NODE; its ports are grey

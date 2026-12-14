@@ -16,6 +16,7 @@
 #include "ui_theme.h"
 #include "wireless_node.h"
 #include "wl_search.h"
+#include "srv_bond.h"
 
 /** @brief The node as the panel last read it. */
 static srv_view_t s_srv;
@@ -117,6 +118,121 @@ const ui_setlist_custom_t wireless_srv_bind_row = {
     .help = TX_BNODE_ROW_BIND_HELP,
     .value_text = bind_value,
     .tap = bind_open,
+};
+
+/* -------------------------------------------------------------- the bond */
+
+/** @brief Whether the node's number shows: SRVB_COMPARE.  @return true. */
+static bool comparing(void)
+{
+    return s_srv.bond == SRVB_COMPARE;
+}
+
+/** @brief BOND: where the bond stands, the number in a comparison.
+ *  @param out The text. @param n Its size. */
+static void bond_value(char *out, size_t n)
+{
+    switch (s_srv.bond) {
+    case SRVB_UNBONDED: snprintf(out, n, "%s", TR(SNODE_BOND_NOT)); break;
+    case SRVB_CHECKING: snprintf(out, n, "%s", TR(SNODE_BOND_CHECKING)); break;
+    case SRVB_BONDED:   snprintf(out, n, "%s", TR(SNODE_BOND_ON)); break;
+    case SRVB_LOST:     snprintf(out, n, "%s", TR(SNODE_BOND_LOST)); break;
+    case SRVB_PAIRING:  snprintf(out, n, "%s", TR(SNODE_BOND_PAIRING)); break;
+    case SRVB_COMPARE:
+        snprintf(out, n, TR(SNODE_BOND_CMP), (unsigned)(s_srv.bond_num / 1000u % 1000u),
+                 (unsigned)(s_srv.bond_num % 1000u), (unsigned)s_srv.bond_secs);
+        break;
+    case SRVB_WAIT:     snprintf(out, n, "%s", TR(SNODE_BOND_WAIT)); break;
+    case SRVB_FAILED:   snprintf(out, n, "%s", TR(SNODE_BOND_FAILED)); break;
+    default:            snprintf(out, n, "--"); break;
+    }
+}
+
+/** @brief PAIR NODE takes no hold without a link or while the answer
+ *         waits.  @return Why, NULL while it takes one. */
+static const char *pair_locked(void)
+{
+    if (s_srv.bond == SRVB_NONE || s_srv.bond == SRVB_FAILED) {
+        return TR(SNODE_LOCK_NO_LINK);
+    }
+    return s_srv.bond == SRVB_PAIRING || s_srv.bond == SRVB_WAIT
+           ? TR(SNODE_LOCK_PAIRING) : NULL;
+}
+
+/** @brief PAIR NODE's name: SAME NUMBER in a comparison.  @return It. */
+static ui_text_id_t pair_label(void)
+{
+    return comparing() ? TX_SNODE_ROW_SAME : TX_SNODE_ROW_PAIR;
+}
+
+/** @brief PAIR NODE's button.  @param out The text. @param n Its size. */
+static void pair_value(char *out, size_t n)
+{
+    snprintf(out, n, "%s", comparing() ? TR(SNODE_SAME_HOLD) : TR(SNODE_PAIR_HOLD));
+}
+
+/** @brief PAIR NODE's 2s hold: SAME NUMBER in a comparison, else PAIR. */
+static void pair_held(void)
+{
+    (void)wln_push(&s_f, comparing() ? SRV_CMD_SAME : SRV_CMD_PAIR, 0u);
+}
+
+/** @brief FORGET BOND takes no hold while a pairing runs.
+ *  @return Why, NULL while it takes one. */
+static const char *forget_locked(void)
+{
+    return comparing() || s_srv.bond == SRVB_WAIT ? TR(SNODE_LOCK_PAIRING) : NULL;
+}
+
+/** @brief FORGET BOND's button.  @param out The text. @param n Its size. */
+static void forget_value(char *out, size_t n)
+{
+    snprintf(out, n, "%s", TR(SNODE_FORGET_HOLD));
+}
+
+/** @brief FORGET BOND's 2s hold. */
+static void forget_held(void)
+{
+    (void)wln_push(&s_f, SRV_CMD_FORGET, 0u);
+}
+
+/** @brief NOT THE SAME NUMBER, on the press. */
+static void not_same_tap(void)
+{
+    (void)wln_push(&s_f, SRV_CMD_NOT_SAME, 0u);
+}
+
+const ui_setlist_custom_t wireless_srv_bond_row = {
+    .label = TX_SNODE_ROW_BOND,
+    .help = TX_SNODE_ROW_BOND_HELP,
+    .value_text = bond_value,
+    .live = true,
+};
+
+const ui_setlist_custom_t wireless_srv_pair_row = {
+    .label = TX_SNODE_ROW_PAIR,
+    .help = TX_SNODE_ROW_PAIR_HELP,
+    .value_text = pair_value,
+    .locked = pair_locked,
+    .label_of = pair_label,
+    .held = pair_held,
+    .hold_hint = TX_HOLD_HINT_ARM,
+};
+
+const ui_setlist_custom_t wireless_srv_forget_row = {
+    .label = TX_SNODE_ROW_FORGET,
+    .help = TX_SNODE_ROW_FORGET_HELP,
+    .value_text = forget_value,
+    .locked = forget_locked,
+    .held = forget_held,
+    .hold_hint = TX_HOLD_HINT_ARM,
+};
+
+const ui_setlist_custom_t wireless_srv_not_same_row = {
+    .label = TX_SNODE_ROW_NOT_SAME,
+    .help = TX_SNODE_ROW_NOT_SAME_HELP,
+    .tap = not_same_tap,
+    .stop = true,
 };
 
 /* ------------------------------------------------------- the live values */
@@ -381,6 +497,8 @@ int wireless_srv_rows(wl_row_t *out, int max)
 {
     static const ui_setlist_custom_t *const k_rows[] = {
         &wireless_srv_scan_row, &wireless_srv_bind_row,
+        &wireless_srv_bond_row, &wireless_srv_pair_row,
+        &wireless_srv_not_same_row, &wireless_srv_forget_row,
         &wireless_srv_link_row, &wireless_srv_iomcu_row,
         &wireless_srv_state_row, &wireless_srv_rail_row,
         &wireless_srv_vin_row, &wireless_srv_ports_row,
@@ -397,6 +515,10 @@ int wireless_srv_rows(wl_row_t *out, int max)
         return n;
     }
     for (size_t i = 0; i < sizeof(k_rows) / sizeof(k_rows[0]); ++i, ++n) {
+        if (k_rows[i] == &wireless_srv_not_same_row && !comparing()) {
+            --n;   /* NOT THE SAME NUMBER only while the number shows */
+            continue;
+        }
         if (out != NULL && n < max) {
             out[n].id = (setting_id_t)0;
             out[n].custom = k_rows[i];
@@ -525,8 +647,27 @@ static bool same(const srv_view_t *a, const srv_view_t *b)
         && a->f.flags == b->f.flags && a->f.board == b->f.board
         && a->f.minor == b->f.minor && a->f.faults == b->f.faults
         && a->f.tripped == b->f.tripped && a->f.port_on == b->f.port_on
+        && a->bond == b->bond && a->bond_num == b->bond_num
+        && a->bond_secs == b->bond_secs
         && a->f.rail_mv / 10u == b->f.rail_mv / 10u
         && a->f.vin_mv / 10u == b->f.vin_mv / 10u;
+}
+
+/**
+ * @brief The band's notice of a change of the bond.
+ * @param was The bond's last state.  @param now Its state now.
+ */
+static void bond_alert(uint8_t was, uint8_t now)
+{
+    if (now == SRVB_COMPARE) {
+        ui_router_set_alert(TR(SNODE_BOND_ALERT_CMP));
+    } else if (now == SRVB_BONDED && was == SRVB_WAIT) {
+        ui_router_set_alert(TR(SNODE_BOND_ALERT_OK));
+    } else if (now == SRVB_FAILED) {
+        ui_router_set_alert(TR(SNODE_BOND_ALERT_FAIL));
+    } else if (now == SRVB_LOST) {
+        ui_router_set_alert(TR(SNODE_BOND_ALERT_LOST));
+    }
 }
 
 void wireless_pane_set_srv(const srv_view_t *v)
@@ -547,13 +688,16 @@ void wireless_pane_set_srv(const srv_view_t *v)
     const bool was_ask = s_srv.fresh && s_srv.f.arm == RCNODE_SRV_ARM_ASK;
     const bool is_ask = next.fresh && next.f.arm == RCNODE_SRV_ARM_ASK;
     const bool ask_end = v != NULL && was_ask && next.fresh && next.f.arm == RCNODE_SRV_SAFE;
+    const uint8_t bond_was = s_srv.bond;
     s_srv = next;
     settings_screen_invalidate();
     wln_alerts(&s_f, &was, v != NULL, NULL, s_srv.info_proto != 0u);
     if (arm_no) {
-        ui_router_set_alert(next.arm_why == SRV_ARM_STOPPED
-                                ? TR(SNODE_ARM_STOPPED)
-                                : TR(SNODE_ARM_NO_NODE));
+        ui_router_set_alert(next.arm_why == SRV_ARM_STOPPED ? TR(SNODE_ARM_STOPPED)
+                            : next.arm_why == SRV_ARM_UNBONDED ? TR(SNODE_ARM_UNBONDED)
+                                                                : TR(SNODE_ARM_NO_NODE));
+    } else if (v != NULL && next.bond != bond_was) {
+        bond_alert(bond_was, next.bond);
     } else if (is_ask && !was_ask) {
         ui_router_set_alert(TR(SNODE_ASK_ALERT));
     } else if (ask_end) {

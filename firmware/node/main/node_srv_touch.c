@@ -6,6 +6,8 @@
  */
 #include "node_srv_touch.h"
 
+#include "node_srv_bscr.h"
+
 #include <stddef.h>
 
 void nss_touch_init(nss_touch_t *t)
@@ -90,6 +92,9 @@ uint8_t nss_hold_on(const nss_model_t *m, int x, int y)
         return m->rail_asked && nss_in_zone(nss_ask_rail_rect(), x, y) ? NSS_HOLD_NONE
                                                                       : NSS_HOLD_ASK;
     }
+    if (m->bond_scr) {
+        return nbs_hold_on(m, x, y);
+    }
     const nss_chan_t *c = viewed(m);
     if (nss_in_zone(nss_rail_rect(c != NULL), x, y)) {
         /* No ON while the data waits or is lost: RAIL OFF, or nothing. */
@@ -133,6 +138,9 @@ nss_act_t nss_act(const nss_model_t *m, nss_ev_t ev, int x, int y, int *k)
     if (m->ask) {
         return ask_act(m, ev, x, y);
     }
+    if (m->bond_scr) {
+        return nbs_act(m, ev, x, y);
+    }
     const nss_chan_t *c = viewed(m);
     const bool on_rail = nss_in_zone(nss_rail_rect(c != NULL), x, y);
     const bool on_port = c != NULL && nss_in_zone(nss_port_rect(), x, y);
@@ -169,6 +177,10 @@ nss_act_t nss_act(const nss_model_t *m, nss_ev_t ev, int x, int y, int *k)
     }
     if (c != NULL) {
         return y >= 0 && y < NSS_BAND_H ? NSS_ACT_BACK : NSS_ACT_NONE;
+    }
+    if (y >= 0 && y < NSS_BAND_H) {
+        /* The title, left of the link dot: the BOND screen. */
+        return x < NSS_DOT_X - 6 ? NSS_ACT_BOND_OPEN : NSS_ACT_NONE;
     }
     const int i = nss_hit_tile(m->n, x, y);
     if (i < 0) {

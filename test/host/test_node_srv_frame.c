@@ -556,6 +556,40 @@ TEST_CASE(a_central_s_on_needs_the_card)
     CHECK_EQ(node_srv_ble_on_why(NODE_SRV_PW_OFF_OWED, false), NODE_SRV_PW_OFF_OWED);
 }
 
+/* The bond flags name the link the frame goes on: each of the four
+ * states encodes and decodes; the other flags stay as filled. */
+TEST_CASE(the_frame_names_the_links_bond_and_app_mode)
+{
+    static node_srv_view_t v;
+    memset(&v, 0, sizeof v);
+    v.beat = true;
+    v.pol.thr_aged = true;
+    for (int b = 0; b < 2; ++b) {
+        for (int a = 0; a < 2; ++a) {
+            rcnode_srv_t f;
+            memset(&f, 0, sizeof f);
+            node_srv_frame_fill(&v, 0u, &f);
+            node_srv_frame_bond(&f, b != 0, a != 0);
+            uint8_t buf[RCNODE_SRV_LEN];
+            f.hdr.type = RCNODE_T_SRV;
+            CHECK_EQ(rcnode_enc_srv(&f, buf, sizeof buf), (size_t)RCNODE_SRV_LEN);
+            rcnode_pkt_t p;
+            CHECK_EQ(rcnode_decode(buf, sizeof buf, &p), RCNODE_OK);
+            const rcnode_srv_t d = p.u.srv;
+            CHECK_EQ((d.flags & RCNODE_SF_BONDED) != 0u, b != 0);
+            CHECK_EQ((d.flags & RCNODE_SF_APP_MODE) != 0u, a != 0);
+            CHECK_EQ(d.flags & (RCNODE_SF_BEAT | RCNODE_SF_THR_AGED),
+                     RCNODE_SF_BEAT | RCNODE_SF_THR_AGED);
+            /* Cleared again on a link that is not bonded. */
+            node_srv_frame_bond(&f, false, false);
+            CHECK_EQ(f.flags & (RCNODE_SF_BONDED | RCNODE_SF_APP_MODE), 0u);
+        }
+    }
+    /* The bits are free of every other flag. */
+    CHECK_EQ((RCNODE_SF_BONDED | RCNODE_SF_APP_MODE) & 0x01FFu, 0u);
+    node_srv_frame_bond(NULL, true, true);
+}
+
 int main(void)
 {
     RUN(kat_posts_its_clock_before_its_keepalive_and_channel_ops_post_once);
@@ -575,5 +609,6 @@ int main(void)
     RUN(board_4_reads_its_rail_from_power_and_board_3_from_supply);
     RUN(nothing_of_the_iomcu_before_its_identity);
     RUN(every_policy_state_encodes);
+    RUN(the_frame_names_the_links_bond_and_app_mode);
     return test_summary("node_srv_frame");
 }

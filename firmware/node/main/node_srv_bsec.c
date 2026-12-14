@@ -1,0 +1,333 @@
+/**
+ * @file node_srv_bsec.c
+ * @brief The servo node's bond on NimBLE (node_srv_bsec.h).
+ *
+ * The window (s_pair) is shared by the host task (GAP events, the
+ * CONTROL gate) and the display task (the screen's holds and its clock):
+ * s_mux guards it.  NimBLE's calls (answers, deletions, the link's end)
+ * run outside the lock.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "node_srv_bsec.h"
+
+#include <stdatomic.h>
+#include <string.h>
+
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "host/ble_hs.h"
+#include "host/ble_sm.h"
+#include "host/ble_store.h"
+#include "nc_ble.h"
+#include "node.h"
+#include "node_srv_bond.h"
+#include "nvs.h"
+
+/** @brief NimBLE's NVS store (store/config); no header declares it. */
+void ble_store_config_init(void);
+
+/** @brief The clock, ms.  @return It. */
+static uint32_t node_ms(void)
+{
+    return (uint32_t)(node_us() / 1000u);
+}
+
+/** @brief The log's tag. */
+static const char *TAG = "bond";
+/** @brief APP MODE's NVS namespace and key. */
+static const char *NVS_NS = "srvbond";
+static const char *NVS_APP = "app"; /**< APP MODE: 1 on, 0 off */
+
+static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards s_pair */
+static nbd_pair_t   s_pair;          /**< the window */
+static atomic_bool  s_app = true;    /**< APP MODE */
+static atomic_uint_least16_t s_cmp_conn = BLE_HS_CONN_HANDLE_NONE; /**< the comparison's link */
+
+/**
+ * @brief The link's security.
+ * @param conn The connection.
+ * @param out  Receives it.
+ * @return true when the link stands.
+ */
+static bool sec_of(uint16_t conn, nbd_sec_t *out)
+{
+    struct ble_gap_conn_desc d;
+    if (ble_gap_conn_find(conn, &d) != 0) {
+        return false;
+    }
+    out->encrypted = d.sec_state.encrypted != 0u;
+    out->authenticated = d.sec_state.authenticated != 0u;
+    out->bonded = d.sec_state.bonded != 0u;
+    out->key_size = (uint8_t)d.sec_state.key_size;
+    return true;
+}
+
+/**
+ * @brief Answer the number on the comparison's link.
+ * @param a NBD_ANS_YES or NBD_ANS_NO; NBD_ANS_NONE does nothing.
+ */
+static void answer(nbd_ans_t a)
+{
+    const uint16_t conn = (uint16_t)atomic_load(&s_cmp_conn);
+    if (a == NBD_ANS_NONE || conn == BLE_HS_CONN_HANDLE_NONE) {
+        return;
+    }
+    struct ble_sm_io io;
+    memset(&io, 0, sizeof io);
+    io.action = BLE_SM_IOACT_NUMCMP;
+    io.numcmp_accept = a == NBD_ANS_YES ? 1u : 0u;
+    const int rc = ble_sm_inject_io(conn, &io);
+    ESP_LOGI(TAG, "number %s, rc %d", a == NBD_ANS_YES ? "confirmed"
+                                                       : "refused", rc);
+    if (a == NBD_ANS_NO) {
+        atomic_store(&s_cmp_conn, BLE_HS_CONN_HANDLE_NONE);
+    }
+}
+
+/** @brief The security level for NimBLE from the window: pairing taken
+ *         only while it is open.  Called under s_mux. */
+static void set_level(void)
+{
+    ble_hs_cfg.sm_sec_lvl = nbd_sec_lvl(&s_pair);
+}
+
+/**
+ * @brief Delete a link's keys and end it.
+ * @param conn The connection.
+ */
+static void drop(uint16_t conn)
+{
+    struct ble_gap_conn_desc d;
+    if (ble_gap_conn_find(conn, &d) == 0) {
+        (void)ble_store_util_delete_peer(&d.peer_id_addr);
+    }
+    (void)ble_gap_terminate(conn, BLE_ERR_AUTH_FAIL);
+}
+
+/**
+ * @brief The store is full or overflows: refuse, push nothing out.
+ * @param event The store's event.
+ * @param arg   Unused.
+ * @return BLE_HS_ESTORE_CAP: the pairing fails.
+ */
+static int store_full(struct ble_store_status_event *event, void *arg)
+{
+    (void)event;
+    (void)arg;
+    taskENTER_CRITICAL(&s_mux);
+    nbd_full(&s_pair, node_ms());
+    set_level();
+    taskEXIT_CRITICAL(&s_mux);
+    ESP_LOGW(TAG, "bond store full: pairing refused");
+    return BLE_HS_ESTORE_CAP;
+}
+
+void node_srv_bsec_start(void)
+{
+    nbd_init(&s_pair);
+    ble_hs_cfg.sm_io_cap = BLE_HS_IO_DISPLAY_YESNO;
+    ble_hs_cfg.sm_bonding = 1u;
+    ble_hs_cfg.sm_mitm = 1u;
+    ble_hs_cfg.sm_sc = 1u;
+    ble_hs_cfg.sm_sc_only = 1u;
+    ble_hs_cfg.sm_our_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
+    ble_hs_cfg.sm_their_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
+    ble_hs_cfg.store_status_cb = store_full;
+    set_level();
+    ble_store_config_init();
+    nvs_handle_t h;
+    uint8_t v = 1u;
+    if (nvs_open(NVS_NS, NVS_READONLY, &h) == ESP_OK) {
+        (void)nvs_get_u8(h, NVS_APP, &v);
+        nvs_close(h);
+    }
+    atomic_store(&s_app, v != 0u);
+    int n = 0;
+    (void)ble_store_util_count(BLE_STORE_OBJ_TYPE_PEER_SEC, &n);
+    ESP_LOGI(TAG, "%d bond(s), APP MODE %s", n, v != 0u ? "ON" : "OFF");
+}
+
+/**
+ * @brief ENC_CHANGE: the window's result, and a link without a bond
+ *        loses its keys.
+ * @param ev The event.
+ */
+static void enc_change(const struct ble_gap_event *ev)
+{
+    const uint16_t conn = ev->enc_change.conn_handle;
+    nbd_sec_t s;
+    memset(&s, 0, sizeof s);
+    (void)sec_of(conn, &s);
+    taskENTER_CRITICAL(&s_mux);
+    const nbd_res_t r = nbd_result(&s_pair, ev->enc_change.status, &s,
+                                   node_ms());
+    set_level();
+    taskEXIT_CRITICAL(&s_mux);
+    atomic_store(&s_cmp_conn, BLE_HS_CONN_HANDLE_NONE);
+    ESP_LOGI(TAG, "encryption %d: enc %u auth %u bonded %u key %u",
+             ev->enc_change.status, (unsigned)s.encrypted,
+             (unsigned)s.authenticated, (unsigned)s.bonded,
+             (unsigned)s.key_size);
+    if (r == NBD_R_DROP) {
+        ESP_LOGW(TAG, "a link encrypted without a bond: keys deleted");
+        drop(conn);
+    }
+}
+
+/**
+ * @brief PASSKEY_ACTION: only Numeric Comparison is answered; the number
+ *        shows while the window is open, else it is refused at once.
+ * @param ev The event.
+ */
+static void passkey(const struct ble_gap_event *ev)
+{
+    const uint16_t conn = ev->passkey.conn_handle;
+    struct ble_sm_io io;
+    memset(&io, 0, sizeof io);
+    io.action = ev->passkey.params.action;
+    if (ev->passkey.params.action != BLE_SM_IOACT_NUMCMP) {
+        /* DisplayYesNo against another capability: no comparison, no
+         * bond.  The pairing fails on the missing answer's timeout. */
+        ESP_LOGW(TAG, "passkey action %u not taken",
+                 (unsigned)ev->passkey.params.action);
+        return;
+    }
+    taskENTER_CRITICAL(&s_mux);
+    const nbd_ans_t a = nbd_number(&s_pair, ev->passkey.params.numcmp,
+                                   node_ms());
+    taskEXIT_CRITICAL(&s_mux);
+    atomic_store(&s_cmp_conn, conn);
+    answer(a);
+}
+
+int node_srv_bsec_gap(struct ble_gap_event *ev)
+{
+    switch (ev->type) {
+    case BLE_GAP_EVENT_ENC_CHANGE:
+        enc_change(ev);
+        return 0;
+    case BLE_GAP_EVENT_PASSKEY_ACTION:
+        passkey(ev);
+        return 0;
+    case BLE_GAP_EVENT_REPEAT_PAIRING: {
+        taskENTER_CRITICAL(&s_mux);
+        const bool retry = nbd_repeat(&s_pair);
+        taskEXIT_CRITICAL(&s_mux);
+        if (!retry) {
+            return BLE_GAP_REPEAT_PAIRING_IGNORE;
+        }
+        struct ble_gap_conn_desc d;
+        if (ble_gap_conn_find(ev->repeat_pairing.conn_handle, &d) == 0) {
+            (void)ble_store_util_delete_peer(&d.peer_id_addr);
+        }
+        return BLE_GAP_REPEAT_PAIRING_RETRY;
+    }
+    default:
+        return 0;
+    }
+}
+
+bool node_srv_bsec_bonded(uint16_t conn)
+{
+    nbd_sec_t s;
+    return sec_of(conn, &s) && nbd_bonded(&s);
+}
+
+bool node_srv_bsec_allows(uint16_t conn, uint8_t op, uint8_t arg)
+{
+    return nbd_allows(op, arg, node_srv_bsec_bonded(conn),
+                      atomic_load(&s_app));
+}
+
+void node_srv_bsec_link_end(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    nbd_link_end(&s_pair, node_ms());
+    set_level();
+    taskEXIT_CRITICAL(&s_mux);
+    atomic_store(&s_cmp_conn, BLE_HS_CONN_HANDLE_NONE);
+}
+
+void node_srv_bsec_step(uint32_t now_ms)
+{
+    taskENTER_CRITICAL(&s_mux);
+    const nbd_ans_t a = nbd_step(&s_pair, now_ms);
+    set_level();
+    taskEXIT_CRITICAL(&s_mux);
+    answer(a);
+}
+
+void node_srv_bsec_view(node_bond_view_t *out, uint32_t now_ms)
+{
+    memset(out, 0, sizeof *out);
+    taskENTER_CRITICAL(&s_mux);
+    out->st = s_pair.st;
+    out->num = s_pair.num;
+    out->secs = nbd_secs_left(&s_pair, now_ms);
+    taskEXIT_CRITICAL(&s_mux);
+    int n = 0;
+    (void)ble_store_util_count(BLE_STORE_OBJ_TYPE_PEER_SEC, &n);
+    out->bonds = (uint8_t)(n < 0 ? 0 : (n > 255 ? 255 : n));
+    const uint16_t conn = nc_ble_conn();
+    out->link = conn == BLE_HS_CONN_HANDLE_NONE ? NODE_BOND_LINK_NONE
+                : node_srv_bsec_bonded(conn) ? NODE_BOND_LINK_BONDED
+                                             : NODE_BOND_LINK_OPEN;
+    out->app_mode = atomic_load(&s_app);
+}
+
+void node_srv_bsec_flags(bool *bonded, bool *app_mode)
+{
+    const uint16_t conn = nc_ble_conn();
+    *bonded = conn != BLE_HS_CONN_HANDLE_NONE && node_srv_bsec_bonded(conn);
+    *app_mode = atomic_load(&s_app);
+}
+
+void node_srv_bsec_pair(uint32_t now_ms)
+{
+    taskENTER_CRITICAL(&s_mux);
+    const bool ok = nbd_open(&s_pair, now_ms);
+    set_level();
+    taskEXIT_CRITICAL(&s_mux);
+    ESP_LOGI(TAG, "pairing window %s", ok ? "open for 30s" : "busy");
+}
+
+void node_srv_bsec_confirm(uint32_t now_ms)
+{
+    taskENTER_CRITICAL(&s_mux);
+    const nbd_ans_t a = nbd_confirm(&s_pair, now_ms);
+    taskEXIT_CRITICAL(&s_mux);
+    answer(a);
+}
+
+void node_srv_bsec_refuse(uint32_t now_ms)
+{
+    taskENTER_CRITICAL(&s_mux);
+    const nbd_ans_t a = nbd_refuse(&s_pair, now_ms);
+    set_level();
+    taskEXIT_CRITICAL(&s_mux);
+    answer(a);
+}
+
+void node_srv_bsec_forget(void)
+{
+    const uint16_t conn = nc_ble_conn();
+    const int rc = ble_store_clear();
+    ESP_LOGW(TAG, "every bond deleted, rc %d", rc);
+    if (conn != BLE_HS_CONN_HANDLE_NONE) {
+        (void)ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
+    }
+}
+
+void node_srv_bsec_app_toggle(void)
+{
+    const bool on = !atomic_load(&s_app);
+    atomic_store(&s_app, on);
+    nvs_handle_t h;
+    if (nvs_open(NVS_NS, NVS_READWRITE, &h) == ESP_OK) {
+        (void)nvs_set_u8(h, NVS_APP, on ? 1u : 0u);
+        (void)nvs_commit(h);
+        nvs_close(h);
+    }
+    ESP_LOGI(TAG, "APP MODE %s", on ? "ON" : "OFF");
+}

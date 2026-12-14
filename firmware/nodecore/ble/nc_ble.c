@@ -73,7 +73,7 @@ void nc_ble_advertise(void)
  * @brief GAP events, in the host task.
  * @param ev  the event
  * @param arg unused
- * @return 0
+ * @return 0, or the security hook's value for its events
  */
 static int gap_event(struct ble_gap_event *ev, void *arg)
 {
@@ -126,6 +126,10 @@ static int gap_event(struct ble_gap_event *ev, void *arg)
     case BLE_GAP_EVENT_MTU:
         ESP_LOGI(TAG, "MTU %u", (unsigned)ev->mtu.value);
         break;
+    case BLE_GAP_EVENT_ENC_CHANGE:
+    case BLE_GAP_EVENT_PASSKEY_ACTION:
+    case BLE_GAP_EVENT_REPEAT_PAIRING:
+        return s_p->security != NULL ? s_p->security(ev) : 0;
     default:
         break;
     }

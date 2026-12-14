@@ -269,6 +269,7 @@ set(SRCS
     wireless_ang.c
     wireless_srv.c
     srv_pair.c
+    srv_bond.c
     srv_accept.c
     wireless_printer.c
     wireless_printer_drv.c

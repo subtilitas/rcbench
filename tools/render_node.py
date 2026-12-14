@@ -62,6 +62,7 @@ SOURCES = [
     "shared/link/link_crc.c",
     "firmware/node/main/node_srv_view.c",
     "firmware/node/main/node_srv_draw.c",
+    "firmware/node/main/node_srv_bscr.c",
     "firmware/node/main/node_srv_rail.c",
     "shared/link/link_pw_names.c",
     "protocols/rcnode/rcnode.c",
@@ -124,6 +125,11 @@ SCENES = {
     "srv-port": "board 4's view of S2, its port off, 1.2s into its hold",
     "srv-ask": ("board 4, the panel's ARM: the ARM card 1.2s into its "
                 "hold, RAIL OFF at hand"),
+    "srv-bond": "the BOND screen: the panel bonded, 1.2s into PAIR's hold",
+    "srv-bond-open": ("the pairing window with 21s left, an app linked "
+                      "without a bond, APP MODE off"),
+    "srv-bond-cmp": ("the comparison: 123 456, 24s left, 1.2s into "
+                     "SAME NUMBER, the rail on: ALL OFF"),
 }
 
 LANGS = {"en": ".", "de": "de"}

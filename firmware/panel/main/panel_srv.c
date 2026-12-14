@@ -34,6 +34,7 @@
 
 #include "panel.h"
 #include "panel_ble.h"
+#include "panel_ble_sec.h"
 #include "panel_blec.h"
 #include "panel_pair.h"
 #include "panel_rio.h"
@@ -45,6 +46,7 @@
 #include "servo_node_target.h"
 #include "srv_accept.h"
 #include "srvn_model.h"
+#include "srv_bond.h"
 #include "srv_node.h"
 #include "srv_tun.h"
 #include "servo_node_runs.h"
@@ -131,6 +133,8 @@ static atomic_bool   s_tun_up;   /**< the tunnel stands, published */
 static atomic_uint   s_tun_gen;  /**< its generation, published */
 static atomic_uint   s_mtu;      /**< the link's ATT MTU, published */
 static uint32_t      s_rio_seen; /**< rio's errors the alert named */
+static srvb_t        s_bond;     /**< the bond with the node, `blec`'s own */
+static bool          s_bond_up;  /**< the link srvb_link() last saw */
 
 /**
  * @brief SETUP's values as the controller takes them.
@@ -165,6 +169,84 @@ static void post_cfg(void)
 static bool test_touch_ok(void);
 
 /**
+ * @brief A command of SETUP's bond rows to the bond.
+ * @param kind SRV_CMD_PAIR, _SAME, _NOT_SAME or _FORGET.
+ * @param now  The clock.
+ */
+static void bond_command(uint8_t kind, uint32_t now)
+{
+    bool ok = false;
+    switch (kind) {
+    case SRV_CMD_PAIR:     ok = srvb_pair(&s_bond, now); break;
+    case SRV_CMD_SAME:     ok = srvb_confirm(&s_bond, now); break;
+    case SRV_CMD_NOT_SAME: ok = srvb_refuse(&s_bond, now); break;
+    case SRV_CMD_FORGET:   ok = srvb_forget(&s_bond, now); break;
+    default:               return;
+    }
+    ESP_LOGI(TAG, "bond command %u %s, bond state %u", (unsigned)kind,
+             ok ? "taken" : "refused", (unsigned)s_bond.st);
+}
+
+/**
+ * @brief The bond each poll: the link's start and end, the host's
+ *        security events of this link, the clock, the actions owed on
+ *        NimBLE, and the bond handed to the controller before its writes.
+ * @param now The clock.
+ */
+static void bond_poll(uint32_t now)
+{
+    bleu_addr_t addr;
+    const bool have_addr = bleu_addr_parse(s_ctl.cfg.addr, &addr);
+    const bool up = s_ctl.linked && have_addr;
+    const uint16_t conn = s_ctl.b.conn;
+    if (up != s_bond_up) {
+        s_bond_up = up;
+        srvb_link(&s_bond, up, up && panel_ble_sec_has_key(&addr), now);
+    }
+    panel_sec_evt_t e;
+    while (panel_ble_sec_get(&e)) {
+        if (!up || e.conn != conn) {
+            continue;   /* another link's, or one that ended */
+        }
+        if (e.kind == PANEL_SEC_ENC) {
+            srvb_enc(&s_bond, e.status, e.bond, now);
+        } else if (e.kind == PANEL_SEC_NUM) {
+            srvb_number(&s_bond, e.num, now);
+        }
+    }
+    srvb_step(&s_bond, now);
+    for (srvb_act_t a = srvb_take(&s_bond); a != SRVB_ACT_NONE;
+         a = srvb_take(&s_bond)) {
+        switch (a) {
+        case SRVB_ACT_FORGET:
+            if (have_addr) {
+                panel_ble_sec_forget(&addr);
+            }
+            break;
+        case SRVB_ACT_SECURE:
+            if (up) {
+                (void)panel_ble_sec_start(conn);
+            }
+            break;
+        case SRVB_ACT_YES:
+        case SRVB_ACT_NO:
+            if (up) {
+                (void)panel_ble_sec_answer(conn, a == SRVB_ACT_YES);
+            }
+            break;
+        case SRVB_ACT_FORGET_OTHERS:
+            if (have_addr) {
+                panel_ble_sec_forget_others(&addr);
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    srv_node_bonded(&s_ctl, up && srvb_bonded(&s_bond));
+}
+
+/**
  * @brief One command of SETUP, with its console line.
  * @param cmd The command.
  * @param now The clock.
@@ -183,6 +265,12 @@ static void run_command(const srv_cmd_t *cmd, uint32_t now)
         char was[sizeof(s_ctl.cfg.addr)];
         memcpy(was, s_ctl.cfg.addr, sizeof(was));
         panel_rnode_log_unbind(TAG, srv_node_unbind(&s_ctl, now), was);
+        /* The node's keys go with its bind. */
+        bleu_addr_t a;
+        if (bleu_addr_parse(was, &a)) {
+            panel_ble_sec_forget(&a);
+        }
+        (void)srvb_forget(&s_bond, now);
     } else if (cmd->kind == SRV_CMD_ARM) {
         const srv_arm_t r = srv_node_arm(&s_ctl, now);
         if (r == SRV_ARM_OK) {
@@ -191,11 +279,14 @@ static void run_command(const srv_cmd_t *cmd, uint32_t now)
             ESP_LOGW(TAG, "ARM refused: %s",
                      r == SRV_ARM_STOPPED ? "the panel stands stopped"
                      : r == SRV_ARM_DEAD ? "the control task does not pass"
+                     : r == SRV_ARM_UNBONDED ? "the link is not bonded"
                                          : "no current frame of the node");
         }
     } else if (cmd->kind == SRV_CMD_SAFE) {
         ESP_LOGI(TAG, "SAFE to the node%s",
                  srv_node_safe(&s_ctl) ? "" : ": no node linked");
+    } else {
+        bond_command(cmd->kind, now);
     }
 }
 
@@ -236,6 +327,9 @@ void panel_srv_blec_poll(uint32_t now)
             run_command(&m.cmd, now);
         }
     }
+    /* The bond before every write of this poll: none of the panel's own
+     * goes on a link that is not bonded. */
+    bond_poll(now);
     const bool open = atomic_load(&s_open);
     srv_node_win_rate(&s_ctl, srvn_req_win_steps(open, atomic_load(&s_win_fast)));
     srv_node_pw_want(&s_ctl, open);
@@ -316,6 +410,9 @@ void panel_srv_blec_publish(uint32_t now)
         return;
     }
     srv_node_view(&s_ctl, now, &s_pub_next.v);
+    s_pub_next.v.bond = s_bond.st;
+    s_pub_next.v.bond_num = s_bond.num;
+    s_pub_next.v.bond_secs = srvb_secs_left(&s_bond, now);
     const srv_link_t link = (srv_link_t)s_pub_next.v.link;
     if (link != s_was) {
         ESP_LOGI(TAG, "link %d -> %d, error %d code 0x%X, role %u "
@@ -334,7 +431,7 @@ void panel_srv_blec_publish(uint32_t now)
             xTaskNotifyGive(s_waiter);
         }
     }
-    const bool up = s_ctl.linked && s_ctl.info_ok
+    const bool up = s_ctl.linked && s_ctl.info_ok && s_ctl.bonded
                     && s_ctl.win_st == SRV_WINS_ON && srv_tun_usable(&s_tun);
     if (up && !atomic_load(&s_tun_up)) {
         atomic_fetch_add(&s_tun_gen, 1u);
@@ -349,6 +446,7 @@ void panel_srv_blec_publish(uint32_t now)
 void panel_srv_start(void)
 {
     srv_node_init(&s_ctl);
+    srvb_init(&s_bond);
     srv_tun_init(&s_tun);
     srv_node_tun(&s_ctl, &s_tun);
     s_q = xQueueCreate(SRV_Q_LEN, sizeof(srv_msg_t));

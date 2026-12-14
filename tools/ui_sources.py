@@ -331,6 +331,7 @@ SOURCES = [
     "shared/ui/srv_log.c",
     "shared/ui/wireless_srv.c",
     "shared/ui/srv_pair.c",
+    "shared/ui/srv_bond.c",
     "shared/ui/srv_accept.c",
     "shared/safety/bench_pair.c",
     # servo_node_link.c holds a node ARM to the touch-loss rule.
