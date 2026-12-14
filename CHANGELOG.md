@@ -572,6 +572,17 @@ history is in git.
 
 ### Changed
 
+- The C6-1.47 angle node's CALIBRATE follows ORIENTATION: it draws in the
+  turn in force when it starts and holds it to its end, the result
+  included. Turned to USB-C LEFT or USB-C RIGHT it draws at 320 x 172:
+  `STEP 3 / 6` beside the dots, the face's name, the hold's line beside
+  its bar, the next face, and BACK and NEXT on the strip; the result
+  shows the 6 faces' |g| in 2 rows of 3. Steps 5 and 6 read TOP EDGE UP
+  and BOTTOM EDGE UP with USB-C LEFT, BOTTOM EDGE UP and TOP EDGE UP with
+  USB-C RIGHT; in PORTRAIT they keep LEFT EDGE UP and RIGHT EDGE UP, the
+  names with USB-C at the bottom. New renders: `docs/img/c6land-cal-*.png`
+  and the `cal-edge` scene on every board
+  ([Orientation](docs/Nodes-c6147.md#orientation)).
 - The QR scanner sits in the bench case's e-stop wall, its window facing
   out, and the servo's label is held to it by hand:
   `hardware/mechanical/models/casing/rcbench_case_body.step` and `.stl`

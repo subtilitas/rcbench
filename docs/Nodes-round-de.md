@@ -336,6 +336,7 @@ so aus, wie sie gelesen wurden
 | ![Ein Schritt neu begonnen](img/de/rnode-cal-moved.png) | Schritt 3 vor 0,3s neu begonnen: `BEWEGT 11mg` in Bernstein |
 | ![Ein Schritt beim Aufwärmen](img/de/rnode-cal-warming.png) | Schritt 3, während sich das Modul aufwärmt: keine Seite wird erfasst |
 | ![Ein Schritt erfasst](img/de/rnode-cal-taken.png) | die Seite erfasst: ihr \|g\|, die nächste Seite, WEITER |
+| ![Ein Kantenschritt](img/de/rnode-cal-edge.png) | Schritt 5 erfasst: LINKE KANTE OBEN, danach RECHTE KANTE OBEN |
 | ![Das Ergebnis](img/de/rnode-cal-result.png) | \|g\| jeder Seite kalibriert, ÜBERNOMMEN, GESPEICHERT |
 | ![Abgelehnt](img/de/rnode-cal-refused.png) | ABGELEHNT: ERNEUT oder FERTIG |
 

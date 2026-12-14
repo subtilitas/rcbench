@@ -13,8 +13,8 @@
  * are named seen from the screen with USB-C at the bottom, as the node
  * sits in use, on every board: node +Y is the right edge.  TOP EDGE UP and
  * BOTTOM EDGE UP name the two where the screen is turned to landscape
- * (naf_cal_turn()).  Each step takes the same pose of the board in every
- * turn.
+ * (naf_cal_name()'s turn).  Each step takes the same pose of the board in
+ * every turn.
  *
  * Texts: the UI_DIAL_TEXT entries DIAL_N_* of shared/text's table, English
  * or German (RCNODE_LANG_*).
@@ -126,6 +126,8 @@ typedef struct {
     bool     saved;                 /**< the calibration is kept in NVS */
     uint16_t g_mg[NAF_CAL_STEPS];   /**< each face's calibrated |g|, mg,
                                          in the steps' order */
+    uint8_t  turn;                  /**< NST_TURN_* the run draws in, held
+                                         from its start (nb_turn()) */
 } naf_cal_t;
 
 /**
@@ -165,23 +167,16 @@ uint16_t naf_len_turn(uint16_t mm, int32_t n);
 int naf_cal_face(unsigned step);
 
 /**
- * @brief Which way the screen reads, for the names of CALIBRATE's steps 5
- *        and 6: turned to landscape, the edges named LEFT and RIGHT with
- *        USB-C at the bottom read as the top and the bottom edge (USB-C at
- *        the left) or the bottom and the top edge (USB-C at the right).
- *        node_rdisp.c
- *        sets it with the screen's turn.
- * @param turn NST_TURN_*; another reads as NST_TURN_NONE
- */
-void naf_cal_turn(uint8_t turn);
-
-/**
  * @brief The name of a CALIBRATE step, as the board's edges read on the
- *        screen as it is turned (naf_cal_turn()).
+ *        screen in a turn.  Upright the edges of steps 5 and 6 are named
+ *        LEFT and RIGHT with USB-C at the bottom; turned to landscape they
+ *        read as the top and the bottom edge (USB-C at the left) or the
+ *        bottom and the top edge (USB-C at the right).
  * @param step 0 to NAF_CAL_STEPS - 1
+ * @param turn NST_TURN_*; another reads as NST_TURN_NONE
  * @return its text; DIAL_N_RESULT for another step
  */
-dial_text_id_t naf_cal_name(unsigned step);
+dial_text_id_t naf_cal_name(unsigned step, uint8_t turn);
 
 /**
  * @brief The trailing edge's travel, LENGTH x sin(angle), in 0.1mm,

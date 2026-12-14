@@ -172,8 +172,21 @@ UNTEN, USB-C OBEN, USB-C UNTEN, LINKE KANTE OBEN (Modul +Y unten), RECHTE
 KANTE OBEN (Modul +Y oben), wie beim 1.85. Die Kanten heißen vom Display
 aus gesehen mit USB-C, dem Ende der Klammer, unten, so wie das Modul im
 Einsatz sitzt: Modul +Y ist dann die rechte Kante. KALIBRIEREN zeichnet
-in jeder AUSRICHTUNG hochkant, USB-C oben; seine Kantennamen bleiben im
-Bezug USB-C unten. Die Konsole zeigt bei
+in der AUSRICHTUNG, die bei seinem Start gilt
+([Ausrichtung](#ausrichtung)). Im HOCHFORMAT, USB-C oben, bleiben die
+Kantennamen im Bezug USB-C unten: so wie das Bild sich liest, hebt
+Schritt 5 LINKE KANTE OBEN die Kante rechts am Display. Gedreht nennen
+die Schritte 5 und 6 die Kante so, wie das Bild sich liest:
+
+| AUSRICHTUNG | Schritt 5 (Modul +Y unten) | Schritt 6 (Modul +Y oben) |
+| --- | --- | --- |
+| HOCHFORMAT | LINKE KANTE OBEN | RECHTE KANTE OBEN |
+| USB-C LINKS | OBERE KANTE OBEN | UNTERE KANTE OBEN |
+| USB-C RECHTS | UNTERE KANTE OBEN | OBERE KANTE OBEN |
+
+Die Schritte 1 bis 4 behalten ihre Namen in jeder AUSRICHTUNG. Die
+Gravuren der Kalibrierplatte tragen die Namen des HOCHFORMATS; ihre
+Schrittnummern gelten in jeder AUSRICHTUNG. Die Konsole zeigt bei
 `ang cal face 3` `left edge up (+Y down)`, bei `ang cal face 2`
 `right edge up (+Y up)`.
 
@@ -269,6 +282,7 @@ Leerzeichen an beiden Enden.
 | ![KALIBRIEREN](img/de/c6node-cal-step.png) | Schritt 3, USB-C OBEN, 1,2s von 2s still gehalten; ZURÜCK und WEITER |
 | ![KALIBRIEREN neu begonnen](img/de/c6node-cal-moved.png) | Schritt 3 vor 0,3s neu begonnen: `BEWEGT 11mg` in Bernstein |
 | ![Das Ergebnis](img/de/c6node-cal-result.png) | \|g\| jeder Seite, ÜBERNOMMEN, GESPEICHERT |
+| ![Ein Kantenschritt](img/de/c6node-cal-edge.png) | Schritt 5 im HOCHFORMAT erfasst: LINKE KANTE OBEN, der Name im Bezug USB-C unten |
 | ![AUSSCHALTEN?](img/de/c6node-off-ask.png) | ab 5s losgelassen: AN LASSEN umrahmt |
 | ![AKKU LEER](img/de/c6node-battery-empty.png) | unter 3,30V bei drei Lesungen in Folge: 2s, dann Deep Sleep |
 | ![Ein Schritt erfasst](img/de/c6node-cal-taken.png) | die Seite erfasst: ihr \|g\|, die nächste Seite, WEITER |
@@ -317,9 +331,29 @@ Gedreht zeichnen Startbildschirm, ANGLE-Startseite und Popups in 320 x
 (Zeilen 6 bis 23), die zwei Karten stehen nebeneinander (Zeilen 26 bis
 85), darunter eine Statuszeile in 6x12, und die Leiste hält NULLPUNKT und
 SETUP (Zeilen 99 bis 168). Die Karten lassen ihre zweite Zeile weg
-(BOGENSKALA, LÄNGE). SETUP, seine Listen, Popups und Schrittschalter und
-KALIBRIEREN zeichnen aufrecht: das Display dreht zurück, solange sie offen
-sind, und dreht wieder auf der Startseite.
+(BOGENSKALA, LÄNGE). Der Hub von SETUP, seine Listen, Popups und
+Schrittschalter zeichnen aufrecht: das Display dreht zurück, solange sie
+offen sind, und dreht wieder auf der Startseite und bei KALIBRIEREN.
+
+KALIBRIEREN zeichnet gedreht einen Schritt in 4 Zeilen zwischen dem Band
+(Zeilen 6 bis 23) und der Leiste: `SCHRITT 3 / 6` in 6x12 links der 6
+Punkte (Zeilen 26 bis 39), der Name der Seite in 16x28 (Zeilen 41 bis
+68), `2s STILL HALTEN` oder `ERFASST` in 6x12 links des Balkens der
+Ruhe (Zeilen 70 bis 81), und die nächste Seite oder der Grund des
+Neubeginns in 6x12 (Zeilen 83 bis 94). Die Leiste hält ZURÜCK, das
+KALIBRIEREN beendet, und WEITER (Zeilen 99 bis 168). Das Ergebnis zeigt
+`|g| JE SEITE` (Zeilen 26 bis 37), das |g| der 6 Seiten in 2 Zeilen zu 3
+in 8x16 (Zeilen 40 bis 73) und ÜBERNOMMEN oder ABGELEHNT neben
+GESPEICHERT, NICHT GESPEICHERT oder NEU KALIBRIEREN (Zeilen 78 bis 93);
+die Leiste hält FERTIG oder ERNEUT und FERTIG.
+
+KALIBRIEREN nimmt die AUSRICHTUNG, die bei seinem Start gilt, und hält
+sie bis zu seinem Ende, das Ergebnis eingeschlossen; ERNEUT nimmt wieder
+die geltende. SETUP hält seine Werte, solange es offen ist; AUSRICHTUNG
+ändert sich also nur durch SAVE, das SETUP schließt. Ein Lauf dreht nie,
+während das Board in einer Lage gehalten wird: eine Drehung würde die
+Schritte umbenennen, WEITER unter dem Finger verschieben und das ganze
+Bild neu zeichnen.
 
 | Bildschirm | Zeigt |
 | --- | --- |
@@ -340,6 +374,13 @@ sind, und dreht wieder auf der Startseite.
 | ![AUSSCHALTEN?, quer](img/de/c6land-off-ask.png) | ab 5s losgelassen, in der Rolle ANGLE |
 | ![AKKU LEER, quer](img/de/c6land-battery-empty.png) | unter 3,30V: 2s, dann Deep Sleep |
 | ![Das laufende Update, quer](img/de/c6land-update-send.png) | die Übertragung bei 42% |
+| ![KALIBRIEREN, quer](img/de/c6land-cal-step.png) | Schritt 3, USB-C OBEN, 1,2s von 2s still gehalten; ZURÜCK und WEITER |
+| ![KALIBRIEREN neu begonnen, quer](img/de/c6land-cal-moved.png) | Schritt 3 vor 0,3s neu begonnen: `BEWEGT 11mg` in Bernstein |
+| ![KALIBRIEREN beim Aufwärmen, quer](img/de/c6land-cal-warming.png) | Schritt 3, während sich das Modul aufwärmt |
+| ![Ein Schritt erfasst, quer](img/de/c6land-cal-taken.png) | die Seite erfasst: ihr \|g\|, die nächste Seite, WEITER |
+| ![Ein Kantenschritt, quer](img/de/c6land-cal-edge.png) | Schritt 5 mit USB-C LINKS erfasst: OBERE KANTE OBEN, danach UNTERE KANTE OBEN |
+| ![Das Ergebnis, quer](img/de/c6land-cal-result.png) | \|g\| jeder Seite, ÜBERNOMMEN, GESPEICHERT |
+| ![Abgelehnt, quer](img/de/c6land-cal-refused.png) | ABGELEHNT, NEU KALIBRIEREN: ERNEUT oder FERTIG |
 
 `python3 tools/render_rnode.py --board c6147l` schreibt die Bildschirme im
 Querformat, USB-C links, nach `docs/img/c6land-*.png` und `docs/img/de/`.

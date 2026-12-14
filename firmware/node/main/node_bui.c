@@ -57,7 +57,24 @@ void nb_frame(nb_t *s, uint8_t geo)
 
 bool nb_turnable(const nb_t *s)
 {
-    return s != NULL && s->turns && (s->scr == NB_BOOT || s->scr == NB_HOME);
+    return s != NULL && s->turns
+           && (s->scr == NB_BOOT || s->scr == NB_HOME || s->scr == NB_CAL);
+}
+
+/** @brief ORIENTATION in force where the screen turns.  @param s the state
+ *  @return NST_TURN_*; one out of range reads as NST_TURN_NONE */
+static uint8_t turn_set(const nb_t *s)
+{
+    return s->turns && s->vals.turn < NST_TURN_N ? s->vals.turn
+                                                 : (uint8_t)NST_TURN_NONE;
+}
+
+uint8_t nb_turn(const nb_t *s)
+{
+    if (!nb_turnable(s)) {
+        return NST_TURN_NONE;
+    }
+    return s->scr == NB_CAL ? s->cal.turn : turn_set(s);
 }
 
 bool nb_in_setup(const nb_t *s)
@@ -217,6 +234,7 @@ static nrf_act_t save(nb_t *s, uint32_t now)
 static nrf_act_t cal_start(nb_t *s)
 {
     memset(&s->cal, 0, sizeof s->cal);
+    s->cal.turn = turn_set(s);   /* held until CALIBRATE ends */
     s->scr = NB_CAL;
     return NRF_ACT_CAL;
 }

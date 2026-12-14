@@ -20,9 +20,10 @@
  * home to 320 x 172 landscape (NUI_GEO_LAND), USB-C at the left or the
  * right: the display's controller (nc_lcd_turn()), the frame's canvas,
  * the pages' frame (nb_frame()) and the touch's points (nui_turn_point())
- * turn together.  SETUP and CALIBRATE draw upright: the screen turns back
- * while they are open (nb_turnable()).  The POWER role stays in
- * portrait.
+ * turn together.  CALIBRATE turns as well, in the turn held from its
+ * start (nb_turn()); SETUP's hub, lists, popups and keys draw upright:
+ * the screen turns back while they are open (nb_turnable()).  The POWER
+ * role stays in portrait.
  *
  * The `pwr` task hands every closed window to node_disp_window(), every
  * accumulator packet and its calibration to node_disp_acc() and every
@@ -181,7 +182,6 @@ static bool           s_ang;          /**< the angle role runs */
 static atomic_bool    s_owns;         /**< the round GUI draws the screen */
 #if CONFIG_RCNODE_BOARD_C6147
 static uint8_t        s_turn;         /**< NUI_TURN_* the screen reads in */
-static uint8_t        s_turn_set;     /**< NST_TURN_* ORIENTATION holds */
 #endif
 
 bool node_disp_owns_screen(void)
@@ -274,9 +274,9 @@ static bool touch_read(int *x, int *y)
 
 /**
  * @brief Turn the screen: the display's controller, the canvas over the
- *        frame, the screens' frame (nb_frame()), the touch's points and
- *        CALIBRATE's edge names.  The POWER role stays in portrait.  Holds
- *        the display's mutex.
+ *        frame, the screens' frame (nb_frame()) and the touch's points.
+ *        CALIBRATE's edge names follow its held turn (nb_turn()).  The
+ *        POWER role stays in portrait.  Holds the display's mutex.
  * @param turn NST_TURN_*
  */
 static void turn_to(uint8_t turn)
@@ -294,7 +294,6 @@ static void turn_to(uint8_t turn)
         gfx_canvas_init(&s_canvas, s_canvas.pixels, w, h, 0);
         nb_frame(&s_nrf, t == NST_TURN_NONE ? NUI_GEO_PORT : NUI_GEO_LAND);
         s_drawn = false;   /* the frame is drawn anew */
-        naf_cal_turn(t);
         ESP_LOGI(TAG, "screen turned: %s", t == NST_TURN_NONE ? "portrait"
                  : t == NST_TURN_LEFT ? "USB-C left" : "USB-C right");
     }
@@ -579,9 +578,6 @@ static void values_step(void)
     nst_vals_t vals;
     node_set_vals(&vals);   /* a NAME or shunt the panel wrote */
     face_vals(&s_nrf, &vals);
-#if CONFIG_RCNODE_BOARD_C6147
-    s_turn_set = vals.turn;   /* an ORIENTATION SETUP saved */
-#endif
     if (s_ang) {
         naf_set_t a;
         node_ang_set_get(&a);   /* an axis the console wrote */
@@ -640,9 +636,9 @@ static void input_step(uint32_t now, bool linked)
     }
     adv_step();
 #if CONFIG_RCNODE_BOARD_C6147
-    /* ORIENTATION turns the boot screen and the home; SETUP and CALIBRATE
-     * draw upright. */
-    turn_to(nb_turnable(&s_nrf) ? s_turn_set : NST_TURN_NONE);
+    /* ORIENTATION turns the boot screen, the home and CALIBRATE (in the
+     * turn held from its start); SETUP's other screens draw upright. */
+    turn_to(nb_turn(&s_nrf));
 #endif
 }
 
@@ -676,8 +672,7 @@ static void disp_task(void *arg)
     }
 #if CONFIG_RCNODE_BOARD_C6147
     nb_turns(&s_nrf, s_ang);
-    s_turn_set = v.turn;
-    turn_to(v.turn);   /* the boot screen turns */
+    turn_to(nb_turn(&s_nrf));   /* the boot screen turns */
 #endif
     show(now, node_ble_linked());
     if (!touch_init()) {

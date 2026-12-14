@@ -5,7 +5,9 @@
  * 6px inside the glass's edge); every target is 56px (7.3mm) or more in
  * both directions, the panel's 7.2mm or more; no two targets overlap and
  * nothing lies under a target; every text fits its item; no page runs out
- * of items.  The same on the C6-1.47's frames, upright and turned.
+ * of items.  The same on the C6-1.47's frames, upright and turned;
+ * CALIBRATE turned in both directions with no two boxes on top of each
+ * other and its targets hit through the turned touch.
  *
  * The failures this is about: a German word that runs out of its button;
  * a row or a key cut by the round edge; a button too small to hit on a
@@ -19,6 +21,7 @@
 #include "greatest.h"
 
 #include "bui_scenes.h"
+#include "dial_text.h"
 
 /** @brief The frame drawn into. */
 static gfx_color_t s_fb[360 * 360];
@@ -222,11 +225,157 @@ TEST_CASE(the_language_switch_reaches_the_pages)
     CHECK(m != NULL && strcmp(m->sub, "ADRESSE, SHUNT, BEREICH") == 0);
 }
 
+/**
+ * @brief The landscape page's touch: every point of the upright glass
+ *        lands on one point of the turned frame, each once; every point
+ *        that lands in a target's box hits that target (nui_hit()).
+ * @param p    the page, NUI_GEO_LAND
+ * @param turn NUI_TURN_LEFT or NUI_TURN_RIGHT
+ * @param name the scene, for the message
+ */
+static void check_land_touch(const nui_page_t *p, uint8_t turn,
+                             const char *name)
+{
+    static uint8_t seen[172 * 320];
+    static unsigned hits[NUI_ITEMS];
+    memset(seen, 0, sizeof seen);
+    memset(hits, 0, sizeof hits);
+    for (int py = 0; py < 320; ++py) {
+        for (int px = 0; px < 172; ++px) {
+            int x = -1;
+            int y = -1;
+            nui_turn_point(turn, 172, 320, px, py, &x, &y);
+            if (x < 0 || x >= 320 || y < 0 || y >= 172) {
+                T_FAIL("%s/%u: %d,%d lands outside at %d,%d", name, turn, px,
+                       py, x, y);
+                return;
+            }
+            ++seen[y * 320 + x];
+            for (unsigned i = 0u; i < p->n; ++i) {
+                if (p->it[i].act != 0u
+                    && gfx_rect_contains(p->it[i].r, x, y)) {
+                    ++hits[i];
+                    if (nui_hit(p, x, y, NULL) != p->it[i].act) {
+                        T_FAIL("%s/%u: %d,%d misses \"%s\"", name, turn, x,
+                               y, p->it[i].text);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+    for (size_t k = 0u; k < sizeof seen; ++k) {
+        if (seen[k] != 1u) {
+            T_FAIL("%s/%u: frame point %zu landed on %u times", name, turn, k,
+                   seen[k]);
+            return;
+        }
+    }
+    for (unsigned i = 0u; i < p->n; ++i) {
+        if (p->it[i].act != 0u
+            && hits[i] != (unsigned)(p->it[i].r.w * p->it[i].r.h)) {
+            T_FAIL("%s/%u: \"%s\" takes %u of its %d points", name, turn,
+                   p->it[i].text, hits[i], p->it[i].r.w * p->it[i].r.h);
+        }
+    }
+}
+
+/** @brief No two of a page's drawn boxes overlap, targets or not.
+ *  @param p the page @param name the scene, for the message
+ *  @param lang RCNODE_LANG_* */
+static void check_apart(const nui_page_t *p, const char *name, unsigned lang)
+{
+    for (unsigned i = 0u; i < p->n; ++i) {
+        for (unsigned k = i + 1u; k < p->n; ++k) {
+            gfx_rect_t o;
+            if (p->it[i].kind != NUI_K_RIM && p->it[k].kind != NUI_K_RIM
+                && gfx_rect_intersect(p->it[i].r, p->it[k].r, &o) && o.w > 0
+                && o.h > 0) {
+                T_FAIL("%s/%u: \"%s\" (kind %u) and \"%s\" (kind %u) overlap",
+                       name, lang, p->it[i].text, p->it[i].kind,
+                       p->it[k].text, p->it[k].kind);
+            }
+        }
+    }
+}
+
+/** @brief CALIBRATE turned, USB-C at the left and at the right, English
+ *  and German: every step from 1 to 6 held, taken, begun again and
+ *  warming, the result accepted and refused, fits the 320 x 172 frame
+ *  with no two boxes on top of each other; the step's name is the turn's
+ *  (TOP or BOTTOM EDGE UP on steps 5 and 6); BACK and NEXT, AGAIN and
+ *  DONE take the touch in both turns. */
+TEST_CASE(calibrate_turned_fits_and_takes_the_touch)
+{
+    static bs_t b;
+    static nui_page_t p;
+    static const uint8_t k_turns[2] = { NST_TURN_LEFT, NST_TURN_RIGHT };
+    g_bs_geo = NUI_GEO_LAND;
+    for (unsigned t = 0u; t < 2u; ++t) {
+        for (uint8_t lang = 0u; lang < 2u; ++lang) {
+            for (unsigned v = 0u; v < NAF_CAL_STEPS * 4u + 2u; ++v) {
+                bs_start(&b, RCNODE_ROLE_ANGLE, lang);
+                b.s.vals.turn = k_turns[t];
+                bs_setup(&b);
+                (void)bs_tap(&b, NB_A_TILE + NB_T_CAL);
+                CHECK_EQ(nb_turn(&b.s), k_turns[t]);
+                const unsigned step = v / 4u;
+                naf_live_t *a = &b.l.ang;
+                if (step >= NAF_CAL_STEPS) {
+                    static const uint16_t g[NAF_CAL_STEPS] = {
+                        1001u, 999u, 1000u, 1002u, 998u, 1000u };
+                    nb_cal_done(&b.s, v % 2u == 0u, g, v % 2u == 0u);
+                } else {
+                    b.s.cal.step = (uint8_t)step;
+                    a->cal_ms = 1200u;
+                    a->cal_spread_mg = 999u;
+                    if (v % 4u == 1u) {
+                        nb_cal_taken(&b.s, true);
+                        a->cal_mg = 1002u;
+                    } else if (v % 4u == 2u) {
+                        a->cal_why = NAF_WHY_MOVED;
+                        a->cal_why_mg = 999u;
+                    } else if (v % 4u == 3u) {
+                        a->cal_why = NAF_WHY_WARMING;
+                        a->warming = true;
+                        a->warm_rated = true;
+                        a->warm = -99;
+                    }
+                }
+                (void)nui_clipped();
+                bs_page(&b, &p);
+                char name[24];
+                snprintf(name, sizeof name, "cal-land-%u", v);
+                check_page(&p, name, (uint8_t)(lang + 10u * t));
+                check_apart(&p, name, (unsigned)(lang + 10u * t));
+                check_land_touch(&p, k_turns[t], name);
+                if (step < NAF_CAL_STEPS) {
+                    const char *want = dial_text(
+                        lang == RCNODE_LANG_DE ? DK_LANG_DE : DK_LANG_EN,
+                        naf_cal_name(step, k_turns[t]));
+                    bool shown = false;
+                    for (unsigned i = 0u; i < p.n; ++i) {
+                        shown = shown || strcmp(p.it[i].text, want) == 0;
+                    }
+                    CHECK(shown);
+                    CHECK(nui_find(&p, NB_A_NEXT) != NULL);
+                    CHECK(nui_find(&p, NB_A_BACK) != NULL);
+                } else {
+                    CHECK(nui_find(&p, NB_A_DONE) != NULL);
+                    CHECK((nui_find(&p, NB_A_AGAIN) != NULL) == (v % 2u != 0u));
+                }
+            }
+        }
+    }
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
 int main(void)
 {
     RUN(every_scene_fits_every_glass_in_both_languages);
     RUN(every_popup_place_and_keyboard_page_fits);
     RUN(the_keys_reach_every_character);
     RUN(the_language_switch_reaches_the_pages);
+    RUN(calibrate_turned_fits_and_takes_the_touch);
     return test_summary("node_bui");
 }
