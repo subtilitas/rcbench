@@ -6,6 +6,65 @@ history is in git.
 
 ## Unreleased
 
+## 0.24.1-rc1 - 2026-12-14
+
+0.24.1-rc1 is a release candidate of 0.24.1. A release candidate is a
+testing release whatever its minor number: GitHub publishes it as a
+pre-release and does not mark it as latest, and RELEASES: STABLE never
+offers it. It runs on the ESP32-P4 panel, as 0.24.0 does; an
+ESP32-S3 panel stays on the 0.22 line and is not offered it. The patch
+number is 1, so every image reports 0.24.1: the IOmcu, the nodes and the
+Dial report MAJOR.MINOR.PATCH without the rc. The Android app takes node
+firmware of 0.24.1 or later as one that reports the bond flags.
+
+Update together. Load the panel, every IOmcu and every servo node from
+this release:
+
+- The panel and the servo node bond (LE Secure Connections). A servo node
+  of this release refuses an older panel's servo commands, sources and
+  tunnel writes; a panel of this release refuses ARM NODE and every run on
+  the node's outputs until the link is bonded.
+- The link protocol is 4.48 (0.24.0: 4.45): PASS on board 4 (4.46),
+  the classic Hitec entry on the IOmcu (4.47), the rbmod carrier's ports
+  by position (4.48). The panel offers an IOmcu that runs another build
+  this release's image over CAN (Controller Area Network) at link-up.
+- The servo node takes no update from a panel: load it and its board 3 or
+  4 IOmcu over USB, or with the [web flasher](flasher/README.md).
+
+Since 0.24.0 the servo node runs the bench's work on its outputs:
+OUTPUTS binds its S1 to S9, SERVO NODE has channels, pass-through, the
+rail, GRAPH, LOG, TEST and BUS tabs, TEST, LIMIT RUN and RUDDER AUTO run
+on node ports, the KST, HITEC, ESC wire and YGE programmers run on them,
+and MOTOR & ESC drives a motor on a node output. SERVO and MOTOR files
+log the node's windows. The C6-1.47 node's CALIBRATE follows ORIENTATION,
+which offers USB-C BOTTOM. A generic IOmcu on the rbmod carrier is offered
+the carrier's image.
+
+The panel image with both IOmcu images and both logic analyser images is
+5,265,008 bytes, 2,861,456 bytes (35.2%) under its slot of 8,126,464
+(release build, measured on this tree). The C6 radio's esp_hosted stays
+2.13.0. The assets are those of 0.24.0 under the new version:
+`rcbench-panel-p4-v0.24.1-rc1.zip`,
+`rcbench-panel-p4-v0.24.1-rc1.bin`, `rcbench-iomcu-v0.24.1-rc1.zip`,
+`rcbench-iomcu-rbmod-v0.24.1-rc1.zip`, `rcbench-iomcu-rsn9-v0.24.1-rc1.zip`,
+`rcbench-iomcu-rsn9-console-v0.24.1-rc1.zip`, the C6 images of 2.13.0,
+the node images `rcbench-node-{pwr,bal,display,c6147,ws185}-0.24.1-rc1.bin`
+with their merged images, `rcbench-node-srv-merged-0.24.1-rc1.bin`, the
+Dial's and the K518 Dial's images, a `.sig` beside each `.bin`, the
+printers' bundle `rcbench-printers-v0.24.1-rc1.txt` with its `.sig`, and
+`SHA256SUMS`.
+
+A bench on 0.24.0-rc1 to 0.24.0-rc5 or on 0.24.0 set to RELEASES:
+TESTING is offered 0.24.1-rc1. A bench on 0.23.18 or older set to
+TESTING is not, as for 0.24.0-rc5: load it once by hand,
+`rcbench-panel-p4-v0.24.1-rc1.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB.
+
+The entries below cover the pull requests merged since v0.24.0-rc5, whose
+code 0.24.0 releases:
+#1118, #1142, #1145 to #1162, #1164 to #1175, #1177 to #1194 and #1196 to
+#1200.
+
 ### Added
 
 - The rbmod carrier's ports as the bench case shows them, beside every
@@ -750,6 +809,12 @@ history is in git.
   all six node images. A servo node image of v0.24.0-rc5 or earlier has
   no record and reads as the display node in the web flasher and the
   Android app.
+
+## 0.24.0 - 2026-12-14
+
+0.24.0 is the stable release of 0.24.0-rc5's code. Its firmware differs
+from 0.24.0-rc5 only in its version number. The changes since 0.23.18
+are in the 0.24.0-rc1 to 0.24.0-rc5 sections below.
 
 ## 0.24.0-rc5 - 2026-12-11
 
