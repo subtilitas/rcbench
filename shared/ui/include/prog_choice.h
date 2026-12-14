@@ -55,9 +55,17 @@ void prog_choice_set_far_minor(uint16_t minor);
 bool prog_choice_carrier(void);
 
 /**
- * @brief Whether the carrier's PORT list is offered: a carrier whose IOmcu
- *        speaks 4.48 or later (LINK_MINOR_RBMOD_PORTS): FUNC SERVO PWM on
- *        its ports (4.36) and the ports numbered in their position order.
+ * @brief Whether the recorded board is the rbmod carrier, whose ports are
+ *        numbered by position from 4.48.
+ * @return true on the rbmod carrier
+ */
+bool prog_choice_rbmod(void);
+
+/**
+ * @brief Whether the carrier's PORT list is offered: FUNC SERVO PWM on its
+ *        ports, from 4.36 (LINK_MINOR_CARRIER_PWM); on the rbmod carrier
+ *        from 4.48 (LINK_MINOR_RBMOD_PORTS), where the ports are numbered
+ *        in their position order.
  * @return true when a port can be chosen
  */
 bool prog_choice_offered(void);

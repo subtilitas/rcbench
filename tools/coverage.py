@@ -231,6 +231,7 @@ TRACKED = [
     "shared/ui/log_table.c",
     "shared/ui/files_screen.c",
     "shared/ui/layout_screen.c",
+    "shared/ui/layout_wall.c",
     "shared/ui/ports_view.c",
     "shared/ui/files_draw.c",
     "shared/ui/files_events.c",

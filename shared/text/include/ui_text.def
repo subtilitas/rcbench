@@ -1064,6 +1064,9 @@ UI_TEXT(OUT_PORT_FN_PROG, 0,
     "PROGRAMMING",
     "PROGRAMMIERUNG")
 UI_TEXT(OUT_PORT_SOLDERED, 60,
+    "PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.36",
+    "PIN FEST. DER TESTER BRAUCHT IOMCU-PROTOKOLL 4.36")
+UI_TEXT(OUT_PORT_SOLDERED_RBMOD, 60,
     "PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.48",
     "PIN FEST. DER TESTER BRAUCHT IOMCU-PROTOKOLL 4.48")
 UI_TEXT(OUT_PORT_NO_PIN, 27,
@@ -1167,6 +1170,9 @@ UI_TEXT(PC_NEED_PORT_2, 116,
     "Tap the PORT row and choose a programming port.",
     "Tippe auf die PORT-Zeile und wähle einen Programmierport.")
 UI_TEXT(PC_OLD_IOMCU, 116,
+    "Update the IOmcu to protocol 4.36 or later to choose a port.",
+    "Aktualisiere den IOmcu auf Protokoll 4.36 oder neuer, um einen Port zu wählen.")
+UI_TEXT(PC_OLD_IOMCU_RBMOD, 116,
     "Update the IOmcu to protocol 4.48 or later to choose a port.",
     "Aktualisiere den IOmcu auf Protokoll 4.48 oder neuer, um einen Port zu wählen.")
 UI_TEXT(OUT_PORT_HELD, 60,

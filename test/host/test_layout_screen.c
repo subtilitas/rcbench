@@ -10,6 +10,7 @@
  * - a_board_without_soldered_pins_has_no_positions
  * - the_picture_repaints_when_the_binding_moves
  * - a_binding_of_this_board_after_one_of_another_repaints
+ * - the_servo_nodes_keep_their_columns
  *
  * SPDX-License-Identifier: MIT
  */
@@ -195,6 +196,59 @@ TEST_CASE(a_binding_of_this_board_after_one_of_another_repaints)
     CHECK(draw_guarded(0));
 }
 
+/* A canvas the screen was last drawn into by draw_on(). */
+static gfx_color_t s_px[GUARD_CANVAS_PIXELS(SCREEN_W, UI_BODY_H)];
+static gfx_canvas_t s_c;
+
+/* The screen drawn for @p board, nothing bound, read. */
+static void draw_on(uint16_t board)
+{
+    fresh();
+    outbind_t b;
+    outbind_init(&b);
+    outbind_set_board(&b, board);
+    outputs_screen_set_binding(&b);
+    ui_board_set(board);
+    layout_screen()->reset();
+    guard_canvas_t g;
+    guard_canvas_init(&g, &s_c, s_px, SCREEN_W, UI_BODY_H);
+    layout_screen()->render(&s_c, -1);
+    CHECK_EQ(guard_canvas_touched(&g), 0u);
+}
+
+TEST_CASE(the_servo_nodes_keep_their_columns)
+{
+    /* Boards 3 and 4: J1 and J2 in two columns of 320px from x 16, a row
+     * of 72px for each of their positions from y 56 at 80px apart, as
+     * before the carrier's wall order; only the carrier draws the wall. */
+    static const uint16_t k_boards[2] = { (uint16_t)OUTBIND_BOARD_RSN,
+                                          (uint16_t)OUTBIND_BOARD_RSN9 };
+    for (unsigned n = 0; n < 2u; ++n) {
+        draw_on(k_boards[n]);
+        const outbind_roles_t *r = outbind_roles(k_boards[n]);
+        CHECK(r != NULL);
+        for (int k = 0; r != NULL && k < (int)r->conn_count && k < 2; ++k) {
+            const int x = 16 + k * (320 + 16);
+            for (int p = 0; p < (int)r->conns[k].count && p < 4; ++p) {
+                CHECK_EQ(gfx_pixel_get(&s_c, x + 290, 56 + p * 80 + 66),
+                         UI_PANEL);
+            }
+            /* No row past the connector's positions. */
+            const int past = (int)r->conns[k].count;
+            if (past < 4) {
+                CHECK(gfx_pixel_get(&s_c, x + 290, 56 + past * 80 + 66)
+                      != UI_PANEL);
+            }
+        }
+        /* The other connectors' column from x 688. */
+        CHECK_EQ(gfx_pixel_get(&s_c, 688 + 290, 56 + 40), UI_PANEL);
+    }
+    /* The carrier: its cards, 115px wide from x 16, at y 44. */
+    draw_on(RBMOD);
+    CHECK_EQ(gfx_pixel_get(&s_c, 16 + 100, 44 + 114), UI_PANEL);
+    ui_board_set(OUTBIND_BOARD_UNKNOWN);
+}
+
 int main(void)
 {
     RUN(j1_and_j2_follow_the_connectors_position_order);
@@ -203,6 +257,7 @@ int main(void)
     RUN(a_board_without_soldered_pins_has_no_positions);
     RUN(the_picture_repaints_when_the_binding_moves);
     RUN(a_binding_of_this_board_after_one_of_another_repaints);
+    RUN(the_servo_nodes_keep_their_columns);
     ui_board_set(OUTBIND_BOARD_UNKNOWN);
     return test_summary("layout_screen");
 }

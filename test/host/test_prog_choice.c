@@ -251,10 +251,28 @@ TEST_CASE(an_older_iomcu_and_a_board_whose_pins_are_chosen_are_unchanged)
     CHECK(!prog_choice_want_pwm());
     prog_choice_tick();
     CHECK_EQ(g_asks, 0);
-    CHECK_EQ(prog_choice_text(TX_KP_NEED_TARGET_2), (int)TX_PC_OLD_IOMCU);
+    CHECK_EQ(prog_choice_text(TX_KP_NEED_TARGET_2),
+             (int)TX_PC_OLD_IOMCU_RBMOD);
     prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     CHECK_EQ(prog_choice_text(TX_KP_NEED_TARGET_2), (int)TX_PC_NEED_PORT_2);
     CHECK_EQ(prog_choice_text(TX_KP_NEED_TARGET), (int)TX_KP_NEED_TARGET);
+
+    /* The servo nodes' boards, whose ports did not move: offered from 4.36
+     * as before 4.48, and below it the update line names 4.36. */
+    static const uint16_t k_nodes[2] = { (uint16_t)OUTBIND_BOARD_RSN,
+                                         (uint16_t)OUTBIND_BOARD_RSN9 };
+    for (unsigned n = 0; n < 2u; ++n) {
+        ui_board_set(k_nodes[n]);
+        CHECK(prog_choice_carrier());
+        CHECK(!prog_choice_rbmod());
+        prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+        CHECK(prog_choice_offered());
+        prog_choice_set_far_minor((uint16_t)(LINK_MINOR_CARRIER_PWM - 1u));
+        CHECK(!prog_choice_offered());
+        CHECK_EQ(prog_choice_text(TX_KP_NEED_TARGET_2), (int)TX_PC_OLD_IOMCU);
+    }
+    ui_board_set(RBMOD);
+    prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
 
     /* The module: the settings pass through, no ask, no refusal, no 5V. */
     ui_board_set(OUTBIND_BOARD_PICO_HEADER);

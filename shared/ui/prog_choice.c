@@ -52,9 +52,19 @@ bool prog_choice_carrier(void)
     return ui_board_roles() != NULL;
 }
 
+bool prog_choice_rbmod(void)
+{
+    return ui_board() == (uint16_t)OUTBIND_BOARD_RBMOD;
+}
+
 bool prog_choice_offered(void)
 {
-    return prog_choice_carrier() && s.minor >= LINK_MINOR_RBMOD_PORTS;
+    /* The rbmod carrier's ports are numbered by position from 4.48; a
+     * board whose ports did not move offers them from 4.36 as before. */
+    const uint16_t need = prog_choice_rbmod()
+                              ? (uint16_t)LINK_MINOR_RBMOD_PORTS
+                              : (uint16_t)LINK_MINOR_CARRIER_PWM;
+    return prog_choice_carrier() && s.minor >= need;
 }
 
 uint8_t prog_choice_port(void)
@@ -237,6 +247,9 @@ int prog_choice_text(int id)
     if (id != (int)TX_KP_NEED_TARGET_2 || !prog_choice_carrier()) {
         return id;
     }
-    return prog_choice_offered() ? (int)TX_PC_NEED_PORT_2
-                                 : (int)TX_PC_OLD_IOMCU;
+    if (prog_choice_offered()) {
+        return (int)TX_PC_NEED_PORT_2;
+    }
+    return prog_choice_rbmod() ? (int)TX_PC_OLD_IOMCU_RBMOD
+                               : (int)TX_PC_OLD_IOMCU;
 }

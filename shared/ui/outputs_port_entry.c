@@ -396,7 +396,9 @@ bool outputs_screen_port_reason(char *buf, size_t cap)
     if (!known()) {
         snprintf(buf, cap, "%s", TR(OUT_PORT_NOT_READ));
     } else if (soldered() && !carrier_tester()) {
-        snprintf(buf, cap, "%s", TR(OUT_PORT_SOLDERED));
+        snprintf(buf, cap, "%s", prog_choice_rbmod()
+                                     ? TR(OUT_PORT_SOLDERED_RBMOD)
+                                     : TR(OUT_PORT_SOLDERED));
     } else if (carrier_tester()) {
         carrier_reason(buf, cap);
     } else if (prog_reg_esc_holds()) {
