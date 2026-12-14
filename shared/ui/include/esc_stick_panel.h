@@ -62,6 +62,15 @@ void esc_stick_panel_bench(uint32_t now_ms, bool armed, uint32_t stops,
                              uint32_t pressed, bool link_up);
 
 /**
+ * @brief The servo node's ARM card for a run on its outputs, each frame
+ *        (the pair's chip): while it waits the run's ARMING waits on the
+ *        pair's deadline; its local 3000ms count from the answer; a card
+ *        given up or refused ends the ARMING at once.
+ * @param node esc_stick_node_t; another value reads as NONE.
+ */
+void esc_stick_panel_node_card(uint8_t node);
+
+/**
  * @brief A STOP latch was released by its reset: what a stop ends, this
  *        ends.  The warning's hold under way drops, and a run that queued
  *        an ARM the application has not taken ends with STOP, so a hold

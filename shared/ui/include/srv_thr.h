@@ -26,10 +26,17 @@
  *   out at once; a NACK of the IOmcu ends it until it is wanted again.
  *   No longer wanted, an end (period 0) goes once.  A new link owes the
  *   SUB again; its packets are the new link's.
- * - A SUB or its end that is due gets the turn after a THROTTLE of the run,
- *   once, when that THROTTLE is due as well: on a link whose writes take
- *   50ms or more the run's THROTTLE would take every turn.  A THROTTLE of
- *   0 owed never gives way.
+ * - SENSE subscription: with the BENCH one, slot SRV_THR_SENSE_SLOT reads
+ *   the IOmcu's SENSE register FLAGS every 50ms, by the same rules, after
+ *   the BENCH SUB: the INA228's clip bit (LINK_SN_I228_CLIPPED) beside
+ *   its readings (srv_thr_clip()).
+ * - While the run drives, one other write at most stands between two
+ *   THROTTLEs: a THROTTLE due after another write on the link (a
+ *   KEEPALIVE, a card, the tunnel, a SUB) goes before everything but
+ *   STOP, SAFE and the OFFs (srv_thr_first()), and a SUB or its end that
+ *   is due gets the turn only right after a THROTTLE.  On a link whose
+ *   writes take 60ms two THROTTLEs are 120ms apart at most, under the
+ *   node's 150ms.  A THROTTLE of 0 owed never gives way.
  * - The BENCH registers (srv_thr_bench()) come from the last DATA packet
  *   of the slot, with their age: the time since the packet arrived plus
  *   the node's age_ms in it.
@@ -57,6 +64,7 @@ extern "C" {
 #define SRV_THR_SUB_RETRY_MS 250u /**< a refused SUB is asked again after this */
 #define SRV_THR_SLOT           0u /**< the BENCH page's slot */
 #define SRV_THR_PERIOD         1u /**< its period, steps of 50ms */
+#define SRV_THR_SENSE_SLOT     1u /**< the SENSE FLAGS register's slot */
 /** @} */
 
 /** @brief Where the BENCH subscription stands on this link. */
@@ -84,7 +92,8 @@ typedef struct {
     bool     zero_due;  /**< a THROTTLE of 0 is owed at once */
     uint8_t  wr_op;     /**< this writer's write in flight, 0 none */
     uint16_t wr_thr;    /**< its THROTTLE */
-    bool     thr_last;  /**< this writer's last write was a THROTTLE */
+    bool     thr_last;  /**< the link's last write was this writer's
+                             THROTTLE (srv_thr_other()) */
     uint32_t thrs;      /**< THROTTLE writes handed over, counted */
     uint32_t zeros;     /**< of them with 0 */
     bool     want;      /**< the BENCH subscription is wanted */
@@ -95,6 +104,13 @@ typedef struct {
     rcnode_page_t page; /**< it */
     uint32_t page_ms;   /**< its arrival */
     uint32_t pages;     /**< DATA packets taken, counted */
+    uint8_t  sense;     /**< srv_sub_st_t of the SENSE slot */
+    uint32_t sense_ms;  /**< when it was refused */
+    uint8_t  wr_slot;   /**< the slot of the SUB in flight */
+    bool     have_sense; /**< sense_flags holds a DATA packet of this link */
+    uint16_t sense_flags; /**< its SENSE FLAGS */
+    uint32_t sense_at;  /**< its arrival */
+    uint16_t sense_age; /**< its age_ms */
 } srv_thr_t;
 
 /** @brief Clear: no run, nothing wanted.  @param t NULL does nothing. */
@@ -142,6 +158,24 @@ void srv_thr_want(srv_thr_t *t, bool want);
 bool srv_thr_due(const srv_thr_t *t, uint32_t now_ms);
 
 /**
+ * @brief Whether the run's THROTTLE (or a 0 owed) is due and another write
+ *        went on the link since the last one: it then goes before every
+ *        write but STOP, SAFE and the OFFs, so at most one other write
+ *        stands between two THROTTLEs while the run drives.
+ * @param t      The writer; NULL is false.
+ * @param now_ms The clock.
+ * @return true then.
+ */
+bool srv_thr_first(const srv_thr_t *t, uint32_t now_ms);
+
+/**
+ * @brief Another write than this writer's went on the link (a KEEPALIVE,
+ *        a card, a channel write, LANG, the tunnel).
+ * @param t The writer; NULL does nothing.
+ */
+void srv_thr_other(srv_thr_t *t);
+
+/**
  * @brief The write due now, in its order: a THROTTLE of 0 owed, a
  *        THROTTLE of the run, the SUB or its end.
  * @param t      The writer; NULL is false.
@@ -184,6 +218,18 @@ bool srv_thr_owns(const srv_thr_t *t, uint8_t op);
  * @param now_ms Its arrival.
  */
 void srv_thr_page(srv_thr_t *t, const rcnode_page_t *p, uint32_t now_ms);
+
+/**
+ * @brief The INA228's clip bit from the last SENSE FLAGS packet.
+ * @param t       The writer; NULL is false.
+ * @param now_ms  The clock.
+ * @param clipped Receives LINK_SN_I228_CLIPPED; NULL writes none.
+ * @param age_ms  Receives its age: since the packet plus its age_ms; NULL
+ *                writes none.
+ * @return true with a packet of SENSE FLAGS.
+ */
+bool srv_thr_clip(const srv_thr_t *t, uint32_t now_ms, bool *clipped,
+                  uint32_t *age_ms);
 
 /**
  * @brief The BENCH registers of the last DATA packet.

@@ -10,9 +10,46 @@
 
 #include <string.h>
 
+#include "link_pages_sense.h"
+
 _Static_assert(SRV_THR_SLOT < RCNODE_SUB_SLOTS, "the slot is one of the node's");
 _Static_assert(LINK_BN_COUNT <= RCNODE_SUB_COUNT_MAX,
                "the BENCH page fits one slot");
+_Static_assert(SRV_THR_SENSE_SLOT < RCNODE_SUB_SLOTS
+               && SRV_THR_SENSE_SLOT != SRV_THR_SLOT,
+               "the SENSE slot is another of the node's");
+
+/**
+ * @brief A slot's state: the BENCH slot's or the SENSE slot's.
+ * @param t The writer.  @param slot The slot.  @return Its srv_sub_st_t.
+ */
+static uint8_t *st_of(srv_thr_t *t, uint8_t slot)
+{
+    return slot == SRV_THR_SENSE_SLOT ? &t->sense : &t->sub;
+}
+
+/**
+ * @brief A slot's refusal time.
+ * @param t The writer.  @param slot The slot.  @return It.
+ */
+static uint32_t *ms_of(srv_thr_t *t, uint8_t slot)
+{
+    return slot == SRV_THR_SENSE_SLOT ? &t->sense_ms : &t->sub_ms;
+}
+
+/**
+ * @brief A slot's state when the subscriptions are (no longer) wanted.
+ * @param st   Its state.  @param want Whether they are.
+ * @return The new state.
+ */
+static uint8_t st_want(uint8_t st, bool want)
+{
+    if (want) {
+        return (uint8_t)SRV_SUB_OWED;
+    }
+    return st == SRV_SUB_ON || st == SRV_SUB_SENT ? (uint8_t)SRV_SUB_END
+                                                  : (uint8_t)SRV_SUB_OFF;
+}
 
 /** @brief The central's status for a write that timed out. */
 #define STATUS_TIMEOUT 0xFFFFu
@@ -37,6 +74,8 @@ void srv_thr_link(srv_thr_t *t, bool up)
     t->thr_last = false;
     t->have_page = false;
     t->sub = t->want ? (uint8_t)SRV_SUB_OWED : (uint8_t)SRV_SUB_OFF;
+    t->sense = t->sub;
+    t->have_sense = false;
 }
 
 void srv_thr_set(srv_thr_t *t, bool run, uint16_t mask, uint16_t thr)
@@ -71,13 +110,8 @@ void srv_thr_want(srv_thr_t *t, bool want)
         return;
     }
     t->want = want;
-    if (want) {
-        t->sub = (uint8_t)SRV_SUB_OWED;
-    } else if (t->sub == SRV_SUB_ON || t->sub == SRV_SUB_SENT) {
-        t->sub = (uint8_t)SRV_SUB_END;
-    } else {
-        t->sub = (uint8_t)SRV_SUB_OFF;
-    }
+    t->sub = st_want(t->sub, want);
+    t->sense = st_want(t->sense, want);
 }
 
 /**
@@ -95,17 +129,41 @@ static bool run_due(const srv_thr_t *t, uint32_t now_ms)
  * @brief Whether the SUB or its end is due.
  * @param t The writer.  @param now_ms The clock.  @return true when due.
  */
+/**
+ * @brief Whether a slot's SUB or end is due.
+ * @param st Its state.  @param ms Its refusal time.  @param want Wanted.
+ * @param now_ms The clock.  @return true then.
+ */
+static bool slot_due(uint8_t st, uint32_t ms, bool want, uint32_t now_ms)
+{
+    return st == SRV_SUB_OWED || st == SRV_SUB_END
+           || (st == SRV_SUB_REFUSED && want
+               && (uint32_t)(now_ms - ms) >= SRV_THR_SUB_RETRY_MS);
+}
+
 static bool sub_due(const srv_thr_t *t, uint32_t now_ms)
 {
-    return t->sub == SRV_SUB_OWED || t->sub == SRV_SUB_END
-           || (t->sub == SRV_SUB_REFUSED && t->want
-               && (uint32_t)(now_ms - t->sub_ms) >= SRV_THR_SUB_RETRY_MS);
+    return slot_due(t->sub, t->sub_ms, t->want, now_ms)
+           || slot_due(t->sense, t->sense_ms, t->want, now_ms);
 }
 
 bool srv_thr_due(const srv_thr_t *t, uint32_t now_ms)
 {
     return t != NULL && t->wr_op == 0u
            && (t->zero_due || run_due(t, now_ms) || sub_due(t, now_ms));
+}
+
+bool srv_thr_first(const srv_thr_t *t, uint32_t now_ms)
+{
+    return t != NULL && t->wr_op == 0u && !t->thr_last
+           && (t->zero_due || run_due(t, now_ms));
+}
+
+void srv_thr_other(srv_thr_t *t)
+{
+    if (t != NULL) {
+        t->thr_last = false;
+    }
 }
 
 bool srv_thr_build(const srv_thr_t *t, uint32_t now_ms, rcnode_ctl_t *w)
@@ -117,7 +175,8 @@ bool srv_thr_build(const srv_thr_t *t, uint32_t now_ms, rcnode_ctl_t *w)
     if (t->wr_op != 0u) {
         return false;
     }
-    /* A due SUB gets the turn after a THROTTLE; a zero never waits. */
+    /* A due SUB gets the turn right after a THROTTLE, never after
+     * another write; a zero never waits. */
     const bool give_way = t->thr_last && sub_due(t, now_ms);
     if (t->zero_due || (run_due(t, now_ms) && !give_way)) {
         w->op = RCNODE_OP_SRV_THR;
@@ -128,20 +187,22 @@ bool srv_thr_build(const srv_thr_t *t, uint32_t now_ms, rcnode_ctl_t *w)
         w->thr_mask = t->run ? t->mask : t->last_mask;
         return w->thr_mask != 0u;
     }
-    if (sub_due(t, now_ms)) {
-        w->op = RCNODE_OP_SRV_SUB;
-        w->sub_slot = (uint8_t)SRV_THR_SLOT;
-        if (t->sub == SRV_SUB_END) {
-            w->sub_period = 0u;
-            return true;
-        }
-        w->sub_page = (uint8_t)LINK_PAGE_BENCH;
-        w->sub_off = 0u;
-        w->sub_count = (uint8_t)LINK_BN_COUNT;
-        w->sub_period = (uint8_t)SRV_THR_PERIOD;
+    if (!sub_due(t, now_ms)) {
+        return false;
+    }
+    /* The BENCH slot first, then the SENSE slot. */
+    const bool bench = slot_due(t->sub, t->sub_ms, t->want, now_ms);
+    w->op = RCNODE_OP_SRV_SUB;
+    w->sub_slot = (uint8_t)(bench ? SRV_THR_SLOT : SRV_THR_SENSE_SLOT);
+    if ((bench ? t->sub : t->sense) == SRV_SUB_END) {
+        w->sub_period = 0u;
         return true;
     }
-    return false;
+    w->sub_page = (uint8_t)(bench ? LINK_PAGE_BENCH : LINK_PAGE_SENSE);
+    w->sub_off = (uint8_t)(bench ? 0u : LINK_SN_FLAGS);
+    w->sub_count = (uint8_t)(bench ? LINK_BN_COUNT : 1u);
+    w->sub_period = (uint8_t)SRV_THR_PERIOD;
+    return true;
 }
 
 void srv_thr_sent(srv_thr_t *t, const rcnode_ctl_t *w, uint32_t now_ms)
@@ -162,8 +223,9 @@ void srv_thr_sent(srv_thr_t *t, const rcnode_ctl_t *w, uint32_t now_ms)
         ++t->thrs;
         t->zeros += w->thr == 0u ? 1u : 0u;
     } else if (w->op == RCNODE_OP_SRV_SUB) {
-        t->sub = w->sub_period == 0u ? (uint8_t)SRV_SUB_OFF
-                                     : (uint8_t)SRV_SUB_SENT;
+        t->wr_slot = w->sub_slot;
+        *st_of(t, w->sub_slot) = w->sub_period == 0u ? (uint8_t)SRV_SUB_OFF
+                                                     : (uint8_t)SRV_SUB_SENT;
     }
 }
 
@@ -183,17 +245,18 @@ void srv_thr_written(srv_thr_t *t, bool ok, uint16_t status, uint32_t now_ms)
         }
         return;
     }
-    if (op != RCNODE_OP_SRV_SUB || t->sub != SRV_SUB_SENT) {
+    uint8_t *st = st_of(t, t->wr_slot);
+    if (op != RCNODE_OP_SRV_SUB || *st != SRV_SUB_SENT) {
         return;
     }
     if (ok) {
-        t->sub = (uint8_t)SRV_SUB_ON;
+        *st = (uint8_t)SRV_SUB_ON;
     } else if (timeout) {
-        t->sub = (uint8_t)SRV_SUB_OWED;
+        *st = (uint8_t)SRV_SUB_OWED;
     } else {
         /* Refused by the central or the node: asked again later. */
-        t->sub = (uint8_t)SRV_SUB_REFUSED;
-        t->sub_ms = now_ms;
+        *st = (uint8_t)SRV_SUB_REFUSED;
+        *ms_of(t, t->wr_slot) = now_ms;
     }
 }
 
@@ -202,41 +265,73 @@ bool srv_thr_owns(const srv_thr_t *t, uint8_t op)
     return t != NULL && t->wr_op != 0u && t->wr_op == op;
 }
 
+/**
+ * @brief A slot's state on one of its packets that is not DATA.
+ * @param t The writer.  @param slot The slot.  @param status Its status.
+ * @param now_ms Its arrival.
+ */
+static void slot_status(srv_thr_t *t, uint8_t slot, uint8_t status,
+                        uint32_t now_ms)
+{
+    uint8_t *st = st_of(t, slot);
+    if (status == RCNODE_SUB_DATA) {
+        if (*st == SRV_SUB_SENT) {
+            *st = (uint8_t)SRV_SUB_ON;   /* packets before the answer */
+        }
+    } else if (status == RCNODE_SUB_REFUSED) {
+        if (t->want) {
+            *st = (uint8_t)SRV_SUB_REFUSED;
+            *ms_of(t, slot) = now_ms;
+        }
+    } else if (status == RCNODE_SUB_NACK) {
+        *st = (uint8_t)SRV_SUB_NACK;
+    } else if (*st == SRV_SUB_ON) {   /* ENDED */
+        *st = t->want ? (uint8_t)SRV_SUB_OWED : (uint8_t)SRV_SUB_OFF;
+    }
+}
+
 void srv_thr_page(srv_thr_t *t, const rcnode_page_t *p, uint32_t now_ms)
 {
-    if (t == NULL || p == NULL || p->slot != SRV_THR_SLOT) {
+    if (t == NULL || p == NULL
+        || (p->slot != SRV_THR_SLOT && p->slot != SRV_THR_SENSE_SLOT)) {
         return;
     }
-    switch (p->status) {
-    case RCNODE_SUB_DATA:
-        t->page = *p;
-        t->page_ms = now_ms;
-        t->have_page = true;
-        ++t->pages;
-        if (t->sub == SRV_SUB_SENT) {
-            t->sub = (uint8_t)SRV_SUB_ON;   /* packets before the answer */
-        }
-        break;
-    case RCNODE_SUB_REFUSED:
+    const bool data = p->status == RCNODE_SUB_DATA;
+    if (p->status == RCNODE_SUB_REFUSED || p->status == RCNODE_SUB_NACK) {
         t->why = p->why;
-        t->have_page = false;
-        if (t->want) {
-            t->sub = (uint8_t)SRV_SUB_REFUSED;
-            t->sub_ms = now_ms;
-        }
-        break;
-    case RCNODE_SUB_NACK:
-        t->why = p->why;
-        t->have_page = false;
-        t->sub = (uint8_t)SRV_SUB_NACK;
-        break;
-    default:   /* ENDED */
-        t->have_page = false;
-        if (t->sub == SRV_SUB_ON) {
-            t->sub = t->want ? (uint8_t)SRV_SUB_OWED : (uint8_t)SRV_SUB_OFF;
-        }
-        break;
     }
+    if (p->slot == SRV_THR_SENSE_SLOT) {
+        t->have_sense = data && p->page == LINK_PAGE_SENSE
+                        && p->off == LINK_SN_FLAGS && p->n >= 1u;
+        if (t->have_sense) {
+            t->sense_flags = p->regs[0];
+            t->sense_at = now_ms;
+            t->sense_age = p->age_ms;
+        }
+    } else {
+        t->have_page = data;
+        if (data) {
+            t->page = *p;
+            t->page_ms = now_ms;
+            ++t->pages;
+        }
+    }
+    slot_status(t, p->slot, p->status, now_ms);
+}
+
+bool srv_thr_clip(const srv_thr_t *t, uint32_t now_ms, bool *clipped,
+                  uint32_t *age_ms)
+{
+    if (t == NULL || !t->have_sense) {
+        return false;
+    }
+    if (clipped != NULL) {
+        *clipped = (t->sense_flags & LINK_SN_I228_CLIPPED) != 0u;
+    }
+    if (age_ms != NULL) {
+        *age_ms = (uint32_t)(now_ms - t->sense_at) + t->sense_age;
+    }
+    return true;
 }
 
 bool srv_thr_bench(const srv_thr_t *t, uint32_t now_ms, uint16_t *regs,

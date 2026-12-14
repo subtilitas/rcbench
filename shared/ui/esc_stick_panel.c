@@ -541,7 +541,7 @@ static void sp_start(void)
         return;     /* the note says why */
     }
     const esc_stick_bench_t b = { t->now_ms, t->armed, t->stops,
-                                  t->link_up, t->pressed };
+                                  t->link_up, t->pressed, t->node_card };
     const char *why = NULL;
     const esc_stick_src_t src = sp_source();
     if (!esc_stick_start(&t->run, t->p, ch, n, &tm, mv, ma, src, &b, &why)) {
@@ -721,7 +721,7 @@ void esc_stick_panel_tick(float dt_s)
     t->was_running = running;
     if (running) {
         const esc_stick_bench_t b = { t->now_ms, t->armed, t->stops,
-                                      t->link_up, t->pressed };
+                                      t->link_up, t->pressed, t->node_card };
         esc_stick_step(&t->run, &b);
         sp_follow();
         /* A light that changes repaints both buffers: the signature moves
@@ -859,6 +859,12 @@ void esc_stick_panel_bench(uint32_t now_ms, bool armed, uint32_t stops,
     t->stops = stops;
     t->pressed = pressed;
     t->link_up = link_up;
+}
+
+void esc_stick_panel_node_card(uint8_t node)
+{
+    s.st.node_card = node <= (uint8_t)ESC_STICK_NODE_ARMED
+                         ? node : (uint8_t)ESC_STICK_NODE_NONE;
 }
 
 bool esc_stick_panel_dial_hold(void)

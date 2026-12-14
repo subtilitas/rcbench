@@ -1150,7 +1150,7 @@ refused, with nothing written, for these reasons, in this order:
 | `NO ARM: THE SERVO NODE'S THROTTLE DOES NOT HOLD IDLE AND FULL PULSE YET` | the snapshot shows a throttle-role channel of the node's CHAN_CFG (and CHAN_CFG_HI from protocol 4.41) whose range is not Idle pulse to Full pulse |
 | `NO ARM: NO RAIL STATE FROM THE SERVO NODE, ITS BEC CHECK CANNOT RUN` | no rail packet from the node within 500ms |
 | `NO ARM: A BEC FEEDS A MOTOR OUTPUT OF THE SERVO NODE` | the rail packet reads a BEC on one of the run's outputs |
-| `NO ARM: NO INA228 READING FROM THE SERVO NODE WITHIN 100ms` | INA228 SOURCE is SERVO NODE and the node's BENCH page has no voltage and current reading of its INA228 (`SENSED` set) 99ms old or younger; the ESC's telemetry does not count |
+| `NO ARM: NO INA228 READING FROM THE SERVO NODE WITHIN 100ms` | INA228 SOURCE is SERVO NODE and the node's BENCH page has no voltage and current reading of its INA228 (`SENSED` set) 99ms old or younger, or no clip bit of its INA228 (SENSE FLAGS) 99ms old or younger; the ESC's telemetry does not count |
 
 While both are ARMED the panel sends the throttle to the node every 50ms
 ([Nodes-servo, The panel's motor run](Nodes-servo.md#the-panels-motor-run)).
@@ -1173,7 +1173,9 @@ SOURCE `SERVO NODE` (SETUP > WIRELESS, set on a SAFE bench only) the
 voltage, current and power as well, and the log's source column reads
 `node`; a run on the bench's IOmcu reads the bench's INA228 with SERVO
 NODE set. A page 200ms old shows speed, voltage and current as `--`; 2000ms
-old, the temperatures too. While the run drives, the first page comes
+old, the temperatures too. With SOURCE SERVO NODE, CLIPPED is the node
+INA228's, from its SENSE FLAGS every 50ms; without that bit 199ms old or
+younger, voltage, current and power read `--`. While the run drives, the first page comes
 within 1000ms of ARMED; a gap of 200ms rides once in 10s; a second gap
 within 10s, or a gap of 300ms, ends the run as an error with the band's
 `THE SERVO NODE'S MOTOR READINGS STOPPED: SWITCHED TO SAFE, ALL OUTPUTS
@@ -1183,7 +1185,9 @@ OFF`.
 node's INA228 alone, one current reading per 50ms page; RUN is refused
 with `NO BEEP SOURCE` while INA228 SOURCE is not SERVO NODE or no page
 with a voltage and current of the node's INA228 (`SENSED` set) came within
-200ms. Whether a 50ms page catches every beep
+200ms. While the node's ARM card waits, the run's ARMING waits on the
+pair's 11000ms; its 3000ms count from the card's answer, and a card
+given up or refused ends the run `STILL SAFE` at once. Whether a 50ms page catches every beep
 of 128ms is not known.
 
 Current limitations: the node's pages read only on a link that took a

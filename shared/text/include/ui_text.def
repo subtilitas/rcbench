@@ -5905,8 +5905,8 @@ UI_TEXT(SP_WHY_RATE, 96,
     "3 readings in a row arrived too late for BEEP MIN or GAP MIN.",
     "3 Messwerte in Folge kamen zu spät für PIEPTON MIN oder PAUSE MIN.")
 UI_TEXT(SP_WHY_NOT_ARMED, 96,
-    "The bench did not reach ARMED within 3000ms.",
-    "Der Prüfstand hat ARMED nicht innerhalb von 3000ms erreicht.")
+    "The bench did not reach ARMED within 3000ms, or the servo node's card was not held.",
+    "ARMED nicht binnen 3000ms erreicht, oder die Karte des Servomoduls nicht gehalten.")
 UI_TEXT(SP_WHY_NO_POWER, 96,
     "The supply did not confirm output ON within 3000ms.",
     "Das Netzteil hat den Ausgang nicht innerhalb von 3000ms als EIN bestätigt.")

@@ -407,7 +407,8 @@ static bool one_stick_run(uint32_t seed, unsigned id)
         }
     }
     uint32_t now = rnd();
-    esc_stick_bench_t b = { now, false, rnd(), true, rnd() };
+    esc_stick_bench_t b = { now, false, rnd(), true, rnd(),
+                            (uint8_t)(rnd() % 3u) };
     const char *why = NULL;
     if (!esc_stick_start(&es, p, ch, n, &t, 7600u, 1000u,
                          ESC_STICK_SRC_METER, &b, &why)) {

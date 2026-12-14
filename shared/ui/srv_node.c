@@ -737,8 +737,27 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
 }
 
 /**
+ * @brief The run's THROTTLE or BENCH subscription, as srv_thr_build()
+ *        picks it.
+ * @param c      The controller.
+ * @param w      Room for the write.
+ * @param now_ms The clock.
+ * @return true when one went to the central.
+ */
+static bool thr_send(srv_node_t *c, rcnode_ctl_t *w, uint32_t now_ms)
+{
+    if (!srv_thr_build(c->thr, now_ms, w) || !send(c, w, now_ms)) {
+        return false;
+    }
+    srv_thr_sent(c->thr, w, now_ms);
+    return true;
+}
+
+/**
  * @brief The write due now, in its order: STOP, SAFE, an OFF (rail,
- *        port, SOURCE OFF), a KEEPALIVE (KAT with the stream), a run's end,
+ *        port, SOURCE OFF), the run's THROTTLE due after another write
+ *        (srv_thr_first()), a KEEPALIVE (KAT with the stream), a run's end,
+ *        the run's THROTTLE or SUB,
  *        ACCEPT, ARM, the channel writes (chan_due()), LANG.  None without
  *        a node whose INFO stands, or with a write in flight.  On a link
  *        without a bond every write that needs one is dropped first
@@ -781,6 +800,12 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     }
     if (off_due(c, now_ms)) {
         return true;
+    }
+    /* A THROTTLE due after another write goes now: one write at most
+     * between two, on a link of 60ms writes 120ms, under the node's
+     * 150ms (srv_thr_first()). */
+    if (c->alive && c->bonded && srv_thr_first(c->thr, now_ms)) {
+        return thr_send(c, &w, now_ms);
     }
     if ((c->arm_due || c->pair_due == SRV_PAIR_ARM) && !stream_lets_arm(c, now_ms)) {
         /* The stream went stale while the ARM waited: it goes no more. */
@@ -840,11 +865,7 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         return false;
     }
     /* The run's THROTTLE and its BENCH subscription (srv_thr.h). */
-    if (thr && srv_thr_build(c->thr, now_ms, &w)) {
-        if (!send(c, &w, now_ms)) {
-            return false;
-        }
-        srv_thr_sent(c->thr, &w, now_ms);
+    if (thr && thr_send(c, &w, now_ms)) {
         return true;
     }
     if (arm_ready && accept) {
@@ -922,9 +943,13 @@ bool srv_node_step(srv_node_t *c, uint32_t now_ms, bool armed,
         lose(c);
     }
     if (rnode_step(&c->core, now_ms, armed, out)) {
+        srv_thr_other(c->thr);   /* the core's read holds the link too */
         return true;
     }
     if (write_due(c, now_ms)) {
+        if (!srv_thr_owns(c->thr, c->wr_op)) {
+            srv_thr_other(c->thr);
+        }
         return bleu_step(&c->b, now_ms, out);
     }
     return false;

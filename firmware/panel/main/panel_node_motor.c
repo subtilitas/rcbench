@@ -55,6 +55,9 @@ static bool        s_nm_have;                 /**< s_nm_regs holds a page */
 static uint16_t    s_nm_regs[LINK_BN_COUNT];  /**< the node's BENCH page */
 static uint32_t    s_nm_page_at;              /**< arrival minus its age */
 static uint32_t    s_nm_pages;                /**< pages taken, counted */
+static bool        s_nm_clip_have;            /**< a clip bit of the node */
+static bool        s_nm_clip;                 /**< it */
+static uint32_t    s_nm_clip_at;              /**< arrival minus its age */
 
 /* The pole count's write to the node: the frame task's, its end from
  * `rio`. */
@@ -347,7 +350,30 @@ void panel_node_motor_blec(srv_thr_t *t, bool bonded, uint32_t now)
         s_nm_pages = t->pages;
     }
     s_nm_have = have;
+    bool clipped = false;
+    uint32_t clip_age = 0u;
+    s_nm_clip_have = srv_thr_clip(t, now, &clipped, &clip_age);
+    s_nm_clip = clipped;
+    s_nm_clip_at = now - clip_age;
     taskEXIT_CRITICAL(&s_mux);
+}
+
+/**
+ * @brief The node INA228's clip bit as `blec` last published it.
+ * @param now     The clock.
+ * @param clipped Receives it.
+ * @param age     Receives its age; UINT32_MAX without one.
+ * @return true with one.
+ */
+static bool clip_now(uint32_t now, bool *clipped, uint32_t *age)
+{
+    taskENTER_CRITICAL(&s_mux);
+    const bool have = s_nm_clip_have;
+    *clipped = s_nm_clip;
+    const uint32_t at = s_nm_clip_at;
+    taskEXIT_CRITICAL(&s_mux);
+    *age = have ? (uint32_t)(now - at) : UINT32_MAX;
+    return have;
 }
 
 bool panel_node_motor_pw_want(void)
@@ -377,6 +403,8 @@ bool panel_node_motor_arm(uint32_t ask)
     uint16_t regs[LINK_BN_COUNT];
     in.have_page = page_now(now, regs, &in.page_age_ms, NULL);
     in.page_flags = in.have_page ? regs[LINK_BN_FLAGS] : 0u;
+    bool clipped = false;
+    in.have_clip = clip_now(now, &clipped, &in.clip_age_ms);
     const nmot_why_t why = nmot_ready(&in);
     if (why != NMOT_OK) {
         ESP_LOGW(TAG, "ARM refused: reason %d", (int)why);
@@ -426,9 +454,14 @@ void panel_node_motor_bench(bench_state_t *b)
     }
     uint16_t regs[LINK_BN_COUNT];
     uint32_t age = 0u;
-    const bool have = page_now(now_ms(), regs, &age, NULL);
-    nmot_bench(b, have ? regs : NULL, age,
-               settings_get_int(SET_I228_SRC) == I228_SRC_SERVO_NODE);
+    const uint32_t now = now_ms();
+    const bool have = page_now(now, regs, &age, NULL);
+    const bool src = settings_get_int(SET_I228_SRC) == I228_SRC_SERVO_NODE;
+    nmot_bench(b, have ? regs : NULL, age, src);
+    bool clipped = false;
+    uint32_t clip_age = 0u;
+    const bool clip = clip_now(now, &clipped, &clip_age);
+    nmot_clip(b, src, clip, clipped, clip_age);
 }
 
 uint32_t panel_node_motor_errors(void)

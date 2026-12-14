@@ -213,6 +213,7 @@ typedef struct {
              pressed;                       /**< presses taken since the last tick        */
     bool armed,                             /**< whether the bench is ARMED               */
          link_up;                           /**< whether the IOmcu link is up             */
+    uint8_t  node_card;                 /**< esc_stick_node_t: the node's ARM card */
     /* The output binding, as the application last said: whether one is
      * read, and the channels it binds as a throttle (one bit each). */
     bool     bind_read;                 /**< whether the output binding is read */

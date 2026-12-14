@@ -197,6 +197,8 @@ static nmot_in_t ready_in(void)
     in.have_page = true;
     in.page_age_ms = NMOT_READING_MS - 1u;
     in.page_flags = LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK | LINK_BN_SENSED;
+    in.have_clip = true;
+    in.clip_age_ms = NMOT_READING_MS - 1u;
     return in;
 }
 
@@ -266,6 +268,15 @@ TEST_CASE(arm_is_refused_in_order_and_taken_at_the_limits)
     CHECK_EQ(nmot_ready(&in), NMOT_NO_READING);
     in.page_flags = LINK_BN_CURRENT_OK | LINK_BN_SENSED;
     CHECK_EQ(nmot_ready(&in), NMOT_NO_READING);
+    /* The reading's clip bit: missing, or 100ms old, is no reading. */
+    in = ready_in();
+    in.have_clip = false;
+    CHECK_EQ(nmot_ready(&in), NMOT_NO_READING);
+    in = ready_in();
+    in.clip_age_ms = NMOT_READING_MS;
+    CHECK_EQ(nmot_ready(&in), NMOT_NO_READING);
+    in.clip_age_ms = NMOT_READING_MS - 1u;
+    CHECK_EQ(nmot_ready(&in), NMOT_OK);
     /* SOURCE WIRED: the node's reading is not asked for. */
     in.src_node = false;
     in.have_page = false;
@@ -669,6 +680,43 @@ static bool gap_of(uint32_t t0, uint32_t gap)
     return err;
 }
 
+/*
+ * CLIPPED with INA228 SOURCE SERVO NODE is the node INA228's: the node
+ * clipped and the bench's INA228 not reads CLIPPED; the reverse does not.
+ * A clip bit missing or 200ms old makes voltage, current and power `--`
+ * (199ms keeps them).  With SOURCE WIRED the bench's own CLIPPED stands.
+ */
+TEST_CASE(clipped_is_the_node_ina228_s_with_source_servo_node)
+{
+    const uint16_t meter = (uint16_t)(LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK
+                                      | LINK_BN_SENSED);
+    bench_state_t b;
+    memset(&b, 0, sizeof b);
+    b.flags = meter;
+    b.clipped = false;                            /* the bench's: clear */
+    nmot_clip(&b, true, true, true, 0u);
+    CHECK(b.clipped);
+    CHECK_EQ(b.flags & meter, meter);
+    b.clipped = true;                             /* the bench's: clipped */
+    nmot_clip(&b, true, true, false, NMOT_PAGE_STALE_MS - 1u);
+    CHECK(!b.clipped);
+    CHECK_EQ(b.flags & meter, meter);
+    /* 200ms old: not known, the readings `--`. */
+    nmot_clip(&b, true, true, true, NMOT_PAGE_STALE_MS);
+    CHECK(!b.clipped);
+    CHECK_EQ(b.flags & meter, 0u);
+    b.flags = meter;
+    nmot_clip(&b, true, false, false, 0u);
+    CHECK_EQ(b.flags & meter, 0u);
+    /* SOURCE WIRED: nothing changes. */
+    b.flags = meter;
+    b.clipped = true;
+    nmot_clip(&b, false, true, false, 0u);
+    CHECK(b.clipped);
+    CHECK_EQ(b.flags, meter);
+    nmot_clip(NULL, true, true, true, 0u);
+}
+
 TEST_CASE(a_gap_of_299ms_rides_and_300ms_is_one_error)
 {
     CHECK(!gap_of(1000u, 299u));
@@ -775,6 +823,7 @@ int main(void)
     RUN(an_uptime_500ms_behind_is_no_restart_and_501ms_is);
     RUN(the_node_s_speed_and_temperature_replace_the_bench_s);
     RUN(source_servo_node_takes_the_node_s_voltage_current_and_power);
+    RUN(clipped_is_the_node_ina228_s_with_source_servo_node);
     RUN(a_gap_of_299ms_rides_and_300ms_is_one_error);
     RUN(a_second_late_gap_within_9999ms_is_an_error_and_at_10000ms_rides);
     RUN(the_first_page_comes_within_999ms_of_armed_or_the_run_ends);

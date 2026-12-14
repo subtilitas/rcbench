@@ -639,6 +639,7 @@ ASSERTED = {
         "shared/ui/srv_thr.c": (
             "SRV_THR_SLOT < RCNODE_SUB_SLOTS",
             "LINK_BN_COUNT <= RCNODE_SUB_COUNT_MAX",
+            "SRV_THR_SENSE_SLOT < RCNODE_SUB_SLOTS && SRV_THR_SENSE_SLOT != SRV_THR_SLOT",
         ),
         # The panel's name keyboard holds a node's name and no more.
         "shared/ui/wireless_pnode.c": (

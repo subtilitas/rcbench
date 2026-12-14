@@ -1264,7 +1264,10 @@ ESC; mit INA228-QUELLE `SERVOMODUL` (SETUP > WIRELESS, nur bei SAFE
 einstellbar) auch Spannung, Strom und Leistung, und die Quellspalte des
 Logs lautet `node`; ein Lauf am IOmcu des Prüfstands liest mit
 SERVOMODUL dessen INA228. Eine Page, die 200ms alt ist, zeigt Drehzahl, Spannung
-und Strom als `--`; ab 2000ms auch die Temperaturen. Während der Lauf
+und Strom als `--`; ab 2000ms auch die Temperaturen. Mit QUELLE
+SERVOMODUL ist CLIPPED das des INA228 des Moduls, aus seinen SENSE-FLAGS
+alle 50ms; ohne dieses Bit, 199ms alt oder jünger, zeigen Spannung, Strom
+und Leistung `--`. Während der Lauf
 treibt, kommt die erste Page binnen 1000ms nach ARMED; eine Lücke von
 200ms wird einmal in 10s überbrückt; eine zweite Lücke binnen 10s oder
 eine Lücke von 300ms beendet den Lauf als Fehler mit der Bandzeile
@@ -1275,7 +1278,10 @@ AUSGÄNGE AUS`.
 ESC nur aus dem INA228 des Moduls, eine Strommessung je Page von 50ms;
 RUN wird mit `KEINE PIEPTONQUELLE` abgelehnt, solange INA228-QUELLE nicht
 SERVOMODUL ist oder binnen 200ms keine Page mit Spannung und Strom des
-INA228 des Moduls (`SENSED` gesetzt) kam. Ob eine Page
+INA228 des Moduls (`SENSED` gesetzt) kam. Solange die ARM-Karte des
+Moduls wartet, wartet ARMING auf die 11000ms des Paars; seine 3000ms
+zählen ab der Antwort der Karte, und eine aufgegebene oder abgelehnte
+Karte beendet den Lauf sofort mit `WEITERHIN SAFE`. Ob eine Page
 von 50ms jeden Piepton von 128ms erfasst, ist nicht bekannt.
 
 Aktuelle Einschränkungen: die Pages des Moduls werden nur auf einer

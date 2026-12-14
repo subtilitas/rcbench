@@ -145,7 +145,8 @@ nmot_why_t nmot_ready(const nmot_in_t *in)
     }
     if (in->src_node
         && (!in->have_page || in->page_age_ms >= NMOT_READING_MS
-            || !nmot_ina228(in->page_flags))) {
+            || !nmot_ina228(in->page_flags) || !in->have_clip
+            || in->clip_age_ms >= NMOT_READING_MS)) {
         return NMOT_NO_READING;
     }
     return NMOT_OK;
@@ -221,6 +222,22 @@ void nmot_bench(bench_state_t *b, const uint16_t *regs, uint32_t age_ms,
         f |= (uint16_t)(nf & meter);
     }
     b->flags = f;
+}
+
+void nmot_clip(bench_state_t *b, bool src_node, bool have, bool clipped,
+               uint32_t age_ms)
+{
+    if (b == NULL || !src_node) {
+        return;
+    }
+    if (have && age_ms < NMOT_PAGE_STALE_MS) {
+        b->clipped = clipped;
+        return;
+    }
+    /* A bound not known: the readings are none. */
+    b->clipped = false;
+    b->flags &= (uint16_t)~(uint16_t)(LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK
+                                      | LINK_BN_SENSED);
 }
 
 bool nmot_ina228(uint16_t flags)

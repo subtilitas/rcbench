@@ -32,6 +32,7 @@ typedef struct {
     uint32_t now;
     bool     armed;
     bool     arm_refused;     /* the bench never arms                 */
+    uint8_t  node;            /* esc_stick_node_t: the node's ARM card */
     uint32_t stops;
     uint32_t pressed;         /* of the stops, those pressed          */
     bool     link;
@@ -159,7 +160,8 @@ static inline void rig(const char *id)
 
 static inline esc_stick_bench_t bench(void)
 {
-    esc_stick_bench_t b = { r.now, r.armed, r.stops, r.link, r.pressed };
+    esc_stick_bench_t b = { r.now, r.armed, r.stops, r.link, r.pressed,
+                            r.node };
     return b;
 }
 

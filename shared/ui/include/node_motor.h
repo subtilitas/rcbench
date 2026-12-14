@@ -60,6 +60,13 @@
  *   beside the valid bits: voltage and current the ESC's telemetry gives
  *   with the INA228 off are none, for ARM, for the bench state and for
  *   ESC STICK's beeps.
+ * - The node INA228's clip bit comes with its readings: SENSE's FLAGS
+ *   through the second subscription (srv_thr.h).  With INA228 SOURCE
+ *   SERVO NODE the bench state's CLIPPED is the node's (nmot_clip()); a
+ *   clip bit missing or NMOT_PAGE_STALE_MS (200ms) old makes voltage,
+ *   current and power read `--`, as a reading whose bound is not known is
+ *   no reading.  ARM with SOURCE SERVO NODE needs it younger than
+ *   NMOT_READING_MS (100ms) too.
  * - The node's BENCH page (srv_thr.h's subscription) gives the run's speed
  *   and the ESC's temperatures; with INA228 SOURCE SERVO NODE its voltage,
  *   current and power too.  A page NMOT_PAGE_STALE_MS (200ms) old shows
@@ -139,6 +146,8 @@ typedef struct {
     bool     have_page;     /**< a BENCH page of the node */
     uint32_t page_age_ms;   /**< its age */
     uint16_t page_flags;    /**< its LINK_BN_FLAGS */
+    bool     have_clip;     /**< the node's SENSE FLAGS (its clip bit) */
+    uint32_t clip_age_ms;   /**< their age */
 } nmot_in_t;
 
 /** @brief The pole count's write to the node.  Members private but for
@@ -311,6 +320,20 @@ bool nmot_endpoints_page(const rio_snap_t *sn, bool hi, uint16_t min_us,
  * @return true when it does.
  */
 bool nmot_ina228(uint16_t flags);
+
+/**
+ * @brief The node INA228's clip bit into the bench state, after
+ *        nmot_bench(), with INA228 SOURCE SERVO NODE: CLIPPED is the
+ *        node's; without a clip bit younger than NMOT_PAGE_STALE_MS the
+ *        voltage, current and power read `--` and CLIPPED is clear.
+ * @param b        The bench state; NULL does nothing.
+ * @param src_node INA228 SOURCE is SERVO NODE; else nothing changes.
+ * @param have     A clip bit came on this link.
+ * @param clipped  It: the node's INA228 clipped.
+ * @param age_ms   Its age.
+ */
+void nmot_clip(bench_state_t *b, bool src_node, bool have, bool clipped,
+               uint32_t age_ms);
 
 /**
  * @brief The key the pole count is taken under: a new link, IOmcu or

@@ -18,6 +18,7 @@
 #include "srv_rig.h"
 
 #include "heartbeat.h"
+#include "link_pages_sense.h"
 #include "link_pages.h"
 #include "node_srv_bind.h"
 #include "node_srv_policy.h"
@@ -53,6 +54,16 @@ static unsigned first_of(const rig_t *g, uint8_t op, unsigned from)
         }
     }
     return g->nw;
+}
+
+/** @brief The SUB writes of slot @p slot from @p from on. */
+static unsigned subs(const rig_t *g, uint8_t slot, unsigned from)
+{
+    unsigned n = 0u;
+    for (unsigned i = from; i < g->nw; ++i) {
+        n += g->w[i].op == RCNODE_OP_SRV_SUB && g->w[i].sub_slot == slot;
+    }
+    return n;
 }
 
 /** @brief One RCNODE_T_SRV_PAGE of slot 0 from the node. */
@@ -222,7 +233,8 @@ TEST_CASE(the_bench_subscription_goes_once_and_its_pages_carry_their_age)
     clear_writes(&g);
     srv_thr_want(&s_thr, true);
     run(&g, 100u);
-    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SUB, 0u), 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SLOT, 0u), 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SENSE_SLOT, 0u), 1u);
     const unsigned i = first_of(&g, RCNODE_OP_SRV_SUB, 0u);
     CHECK_EQ(g.w[i].sub_slot, SRV_THR_SLOT);
     CHECK_EQ(g.w[i].sub_page, LINK_PAGE_BENCH);
@@ -247,10 +259,118 @@ TEST_CASE(the_bench_subscription_goes_once_and_its_pages_carry_their_age)
     clear_writes(&g);
     srv_thr_want(&s_thr, false);
     run(&g, 500u);
-    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SUB, 0u), 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SLOT, 0u), 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SENSE_SLOT, 0u), 1u);
     CHECK_EQ(g.w[first_of(&g, RCNODE_OP_SRV_SUB, 0u)].sub_period, 0u);
     page(&g, RCNODE_SUB_ENDED, 0u, 0u, 0u);
     CHECK(!srv_thr_bench(&s_thr, g.now, NULL, NULL));
+}
+
+/** @brief One RCNODE_T_SRV_PAGE of the SENSE slot: FLAGS @p flags. */
+static void sense_page(rig_t *g, uint8_t status, uint16_t age, uint16_t flags)
+{
+    rcnode_page_t p;
+    memset(&p, 0, sizeof p);
+    p.hdr.seq = g->seq++;
+    p.slot = SRV_THR_SENSE_SLOT;
+    p.status = status;
+    p.page = LINK_PAGE_SENSE;
+    p.off = LINK_SN_FLAGS;
+    p.age_ms = age;
+    if (status == RCNODE_SUB_DATA) {
+        p.n = 1u;
+        p.regs[0] = flags;
+    }
+    uint8_t b[RCNODE_PAGE_MAX];
+    const size_t n = rcnode_enc_page(&p, b, sizeof b);
+    CHECK(n > 0u);
+    notify_cut(g, b, n);
+}
+
+/*
+ * The SENSE slot beside the BENCH one: SENSE register FLAGS, one register,
+ * every 50ms, after the BENCH SUB.  Its packet gives the INA228's clip
+ * bit with its age; a refusal is asked again at 250ms, an end forgets
+ * it, a new link too.
+ */
+TEST_CASE(the_sense_flags_slot_carries_the_ina228_clip_bit)
+{
+    static rig_t g;
+    up(&g);
+    clear_writes(&g);
+    srv_thr_want(&s_thr, true);
+    run(&g, 100u);
+    const unsigned b = first_of(&g, RCNODE_OP_SRV_SUB, 0u);
+    CHECK(b < g.nw);
+    CHECK_EQ(g.w[b].sub_slot, SRV_THR_SLOT);
+    const unsigned k = first_of(&g, RCNODE_OP_SRV_SUB, b + 1u);
+    CHECK(k < g.nw);
+    CHECK_EQ(g.w[k].sub_slot, SRV_THR_SENSE_SLOT);
+    CHECK_EQ(g.w[k].sub_page, LINK_PAGE_SENSE);
+    CHECK_EQ(g.w[k].sub_off, LINK_SN_FLAGS);
+    CHECK_EQ(g.w[k].sub_count, 1u);
+    CHECK_EQ(g.w[k].sub_period, SRV_THR_PERIOD);
+    CHECK_EQ(s_thr.sense, SRV_SUB_ON);
+    bool clipped = true;
+    uint32_t age = 0u;
+    CHECK(!srv_thr_clip(&s_thr, g.now, &clipped, &age));
+    CHECK(!srv_thr_clip(NULL, g.now, NULL, NULL));
+    sense_page(&g, RCNODE_SUB_DATA, 20u, LINK_SN_I228_CLIPPED);
+    CHECK(srv_thr_clip(&s_thr, g.now, &clipped, &age));
+    CHECK(clipped);
+    CHECK_EQ(age, 20u);
+    run(&g, 30u);
+    sense_page(&g, RCNODE_SUB_DATA, 0u, 0u);
+    CHECK(srv_thr_clip(&s_thr, g.now, &clipped, NULL));
+    CHECK(!clipped);
+    /* The BENCH page leaves the clip bit alone, and the reverse. */
+    page(&g, RCNODE_SUB_DATA, 0u, 0u, 100u);
+    CHECK(srv_thr_clip(&s_thr, g.now, NULL, NULL));
+    CHECK(srv_thr_bench(&s_thr, g.now, NULL, NULL));
+    /* Refused: forgotten, asked again at 250ms, not at 249ms. */
+    clear_writes(&g);
+    sense_page(&g, RCNODE_SUB_REFUSED, 0u, 0u);
+    CHECK(!srv_thr_clip(&s_thr, g.now, NULL, NULL));
+    CHECK_EQ(s_thr.sense, SRV_SUB_REFUSED);
+    run(&g, SRV_THR_SUB_RETRY_MS - 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SENSE_SLOT, 0u), 0u);
+    run(&g, 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SENSE_SLOT, 0u), 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SLOT, 0u), 0u);
+    /* A NACK ends the slot; an ENDED of a running slot owes it again. */
+    sense_page(&g, RCNODE_SUB_NACK, 0u, 0u);
+    CHECK_EQ(s_thr.sense, SRV_SUB_NACK);
+    s_thr.sense = (uint8_t)SRV_SUB_ON;
+    sense_page(&g, RCNODE_SUB_ENDED, 0u, 0u);
+    CHECK_EQ(s_thr.sense, SRV_SUB_OWED);
+    run(&g, 100u);
+    sense_page(&g, RCNODE_SUB_DATA, 0u, LINK_SN_I228_CLIPPED);
+    /* A new link forgets it and owes it again. */
+    bleu_evt_t e = ev(BLEU_EV_DISCONNECT, g.tok_conn);
+    e.status = 0x208u;
+    feed(&g, &e);
+    CHECK(!srv_thr_clip(&s_thr, g.now, NULL, NULL));
+    CHECK_EQ(s_thr.sense, SRV_SUB_OWED);
+    /* No longer wanted: both slots end, period 0. */
+    srv_thr_t t;
+    srv_thr_init(&t);
+    srv_thr_want(&t, true);
+    t.sub = (uint8_t)SRV_SUB_ON;
+    t.sense = (uint8_t)SRV_SUB_ON;
+    srv_thr_want(&t, false);
+    CHECK_EQ(t.sub, SRV_SUB_END);
+    CHECK_EQ(t.sense, SRV_SUB_END);
+    rcnode_ctl_t w;
+    CHECK(srv_thr_build(&t, 0u, &w));
+    CHECK_EQ(w.sub_slot, SRV_THR_SLOT);
+    CHECK_EQ(w.sub_period, 0u);
+    srv_thr_sent(&t, &w, 0u);
+    srv_thr_written(&t, true, 0u, 1u);
+    CHECK(srv_thr_build(&t, 1u, &w));
+    CHECK_EQ(w.sub_slot, SRV_THR_SENSE_SLOT);
+    CHECK_EQ(w.sub_period, 0u);
+    srv_thr_sent(&t, &w, 1u);
+    CHECK_EQ(t.sense, SRV_SUB_OFF);
 }
 
 TEST_CASE(a_refused_subscription_is_asked_again_at_250ms_and_a_nack_ends_it)
@@ -267,7 +387,8 @@ TEST_CASE(a_refused_subscription_is_asked_again_at_250ms_and_a_nack_ends_it)
     run(&g, SRV_THR_SUB_RETRY_MS - 1u);
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SUB, 0u), 0u);
     run(&g, 1u);
-    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SUB, 0u), 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SLOT, 0u), 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SENSE_SLOT, 0u), 0u);   /* not refused */
     CHECK_EQ(g.w_ms[first_of(&g, RCNODE_OP_SRV_SUB, 0u)] - t0,
              SRV_THR_SUB_RETRY_MS);
     /* The IOmcu refuses the read: ended until wanted again. */
@@ -279,7 +400,8 @@ TEST_CASE(a_refused_subscription_is_asked_again_at_250ms_and_a_nack_ends_it)
     srv_thr_want(&s_thr, false);
     srv_thr_want(&s_thr, true);
     run(&g, 100u);
-    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SUB, 0u), 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SLOT, 0u), 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SENSE_SLOT, 0u), 1u);
 }
 
 TEST_CASE(a_new_link_owes_the_subscription_again_and_forgets_its_page)
@@ -334,7 +456,8 @@ TEST_CASE(a_due_subscription_gets_a_turn_while_the_throttle_streams)
     }
     CHECK(before > 0u);
     CHECK_EQ(g.w[before > 0u ? before - 1u : 0u].op, RCNODE_OP_SRV_THR);
-    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SUB, 0u), 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SLOT, 0u), 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SENSE_SLOT, 0u), 1u);
     /* The THROTTLE went on after it. */
     CHECK(first_of(&g, RCNODE_OP_SRV_THR, sub) < g.nw);
     g.wr_delay = 0u;
@@ -361,6 +484,110 @@ TEST_CASE(a_due_subscription_gets_a_turn_while_the_throttle_streams)
     CHECK(srv_thr_build(&t, 1150u, &w));
     CHECK_EQ(w.op, RCNODE_OP_SRV_THR);
     CHECK_EQ(w.thr, 0u);
+}
+
+/** @brief The longest gap between two writes of @p op from @p from on. */
+static uint32_t max_gap(const rig_t *g, uint8_t op, unsigned from)
+{
+    uint32_t most = 0u;
+    bool have = false;
+    uint32_t last = 0u;
+    for (unsigned k = from; k < g->nw; ++k) {
+        if (g->w[k].op != op) {
+            continue;
+        }
+        if (have && g->w_ms[k] - last > most) {
+            most = g->w_ms[k] - last;
+        }
+        have = true;
+        last = g->w_ms[k];
+    }
+    return most;
+}
+
+/** @brief The longest gap between two KEEPALIVEs (KA or KAT) from @p from. */
+static uint32_t max_ka_gap(const rig_t *g, unsigned from)
+{
+    uint32_t most = 0u;
+    bool have = false;
+    uint32_t last = 0u;
+    for (unsigned k = from; k < g->nw; ++k) {
+        if (g->w[k].op != RCNODE_OP_SRV_KAT && g->w[k].op != RCNODE_OP_SRV_KA) {
+            continue;
+        }
+        if (have && g->w_ms[k] - last > most) {
+            most = g->w_ms[k] - last;
+        }
+        have = true;
+        last = g->w_ms[k];
+    }
+    return most;
+}
+
+/*
+ * Writes that take 7, 8, 15, 30 and 60ms each, and the SUB coming due at
+ * every ms of a write's time while the run streams with the KEEPALIVE
+ * due too: at most one other write stands between two THROTTLEs.  The
+ * gap stays within the larger of 50ms plus one write and two writes
+ * (120ms at 60ms, under the node's 150ms), the KEEPALIVE under the
+ * node's 300ms, and the SUB goes.  The sequence THROTTLE 1521, KAT 1581,
+ * SUB 1641, THROTTLE 1701 (a 180ms gap) does not occur.
+ */
+TEST_CASE(one_write_at_most_between_two_throttles_at_every_write_time)
+{
+    static const uint32_t k_wr[] = { 7u, 8u, 15u, 30u, 60u };
+    for (unsigned i = 0; i < sizeof k_wr / sizeof k_wr[0]; ++i) {
+        const uint32_t wr = k_wr[i];
+        const uint32_t bound = SRV_THR_MS + wr > 2u * wr ? SRV_THR_MS + wr
+                                                         : 2u * wr;
+        for (uint32_t at = 0u; at < wr; ++at) {
+            static rig_t g;
+            up(&g);
+            srv_thr_set(&s_thr, true, S3, 5000u);
+            g.wr_delay = wr;
+            run(&g, 300u + at);
+            const unsigned from = g.nw;
+            srv_thr_want(&s_thr, true);
+            run(&g, 1000u);
+            CHECK(max_gap(&g, RCNODE_OP_SRV_THR, from) <= bound);
+            CHECK(max_gap(&g, RCNODE_OP_SRV_THR, from) < RCNODE_THR_AGE_MS);
+            CHECK(max_ka_gap(&g, from) < NODE_SRV_KA_MS);
+            CHECK_EQ(subs(&g, SRV_THR_SLOT, from), 1u);
+            CHECK_EQ(subs(&g, SRV_THR_SENSE_SLOT, from), 1u);
+            /* Between two THROTTLEs one other write at most. */
+            unsigned others = 0u;
+            bool seen = false;
+            for (unsigned k = from; k < g.nw; ++k) {
+                if (g.w[k].op == RCNODE_OP_SRV_THR) {
+                    if (seen) {
+                        CHECK(others <= 1u);
+                    }
+                    seen = true;
+                    others = 0u;
+                } else if (wr >= SRV_THR_MS) {
+                    ++others;
+                }
+            }
+        }
+    }
+    /* The writer's rule alone: a THROTTLE due after another write goes
+     * first; right after a THROTTLE it does not claim the turn. */
+    srv_thr_t t;
+    srv_thr_init(&t);
+    CHECK(!srv_thr_first(NULL, 0u));
+    srv_thr_other(NULL);
+    srv_thr_set(&t, true, S3, 5000u);
+    rcnode_ctl_t w;
+    CHECK(srv_thr_build(&t, 1000u, &w));
+    srv_thr_sent(&t, &w, 1000u);
+    srv_thr_written(&t, true, 0u, 1060u);
+    CHECK(!srv_thr_first(&t, 1060u));
+    srv_thr_other(&t);
+    CHECK(!srv_thr_first(&t, 1049u));
+    CHECK(srv_thr_first(&t, 1050u));
+    srv_thr_want(&t, true);
+    CHECK(srv_thr_build(&t, 1120u, &w));
+    CHECK_EQ(w.op, RCNODE_OP_SRV_THR);   /* not the SUB: a write went */
 }
 
 /* ---------------------------------------------- the node's own judgement */
@@ -503,7 +730,8 @@ TEST_CASE(an_unbonded_link_carries_no_throttle_and_the_bond_lets_it_go)
     CHECK_EQ(g.w[i].thr_seq, 0u);
     CHECK_EQ(g.w[i].thr, 5000u);
     run(&g, 100u);
-    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SUB, 0u), 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SLOT, 0u), 1u);
+    CHECK_EQ(subs(&g, SRV_THR_SENSE_SLOT, 0u), 1u);
     /* The bond ends again: none of either from that step on, the STOP
      * of the panel's error goes within 1ms. */
     clear_writes(&g);
@@ -615,8 +843,10 @@ int main(void)
     RUN(the_run_s_end_sends_one_0_at_once_and_a_timed_out_0_goes_again);
     RUN(the_bench_subscription_goes_once_and_its_pages_carry_their_age);
     RUN(a_refused_subscription_is_asked_again_at_250ms_and_a_nack_ends_it);
+    RUN(the_sense_flags_slot_carries_the_ina228_clip_bit);
     RUN(a_new_link_owes_the_subscription_again_and_forgets_its_page);
     RUN(a_due_subscription_gets_a_turn_while_the_throttle_streams);
+    RUN(one_write_at_most_between_two_throttles_at_every_write_time);
     RUN(a_radio_gap_stops_the_motor_at_150ms_and_the_node_at_300ms);
     RUN(an_unbonded_link_carries_no_throttle_and_the_bond_lets_it_go);
     RUN(the_bond_s_end_mid_run_stops_the_motor_within_150ms);

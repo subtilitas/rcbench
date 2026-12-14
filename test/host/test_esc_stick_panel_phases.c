@@ -268,6 +268,38 @@ TEST_CASE(every_end_draws_its_reason)
 /* What RUN says when it cannot start: a model the data vouches no voltage
  * for, a voltage over the cap, and a supply switched on in the middle of
  * the warning. */
+/*
+ * The node's ARM card as the frame task hands it: while it waits, the run
+ * stays in ARMING past the 3000ms of the bench alone; given up, the run
+ * ends NOT ARMED at once.  A value out of the range reads as no card.
+ */
+TEST_CASE(the_node_s_card_holds_arming_past_3000ms_and_its_end_ends_it)
+{
+    fresh();
+    descend_to_hobbywing();
+    pick_cutoff();
+    tap(WRITE_X, BTN_CY);
+    static rig_t r;
+    memset(&r, 0, sizeof(r));
+    esc_stick_panel_bench(0u, false, 0u, 0u, true);
+    hold_for(2.25f);
+    esc_sim_init(&r.sim, esc_stick_panel_stick()->p, NULL);
+    r.no_arm = true;
+    esc_stick_panel_node_card((uint8_t)ESC_STICK_NODE_CARD);
+    for (int i = 0; i < 6000; ++i) {
+        rig_step(&r);
+    }
+    CHECK(esc_stick_running(esc_stick_panel_stick()));
+    CHECK_EQ(esc_stick_panel_stick()->phase, ESC_STICK_ARMING);
+    esc_stick_panel_node_card(7u);          /* out of range: no card */
+    for (int i = 0; i < 2; ++i) {
+        rig_step(&r);
+    }
+    CHECK(!esc_stick_running(esc_stick_panel_stick()));
+    CHECK_EQ(esc_stick_panel_stick()->reason, ESC_STICK_R_NOT_ARMED);
+    esc_stick_panel_node_card((uint8_t)ESC_STICK_NODE_NONE);
+}
+
 TEST_CASE(a_run_that_cannot_start_says_why)
 {
     /* No cell count and no voltage rating: the row opens with a warning;
@@ -487,6 +519,7 @@ int main(void)
     RUN(an_item_steps_from_keep_and_stops_at_its_ends);
     RUN(every_phase_of_a_run_draws);
     RUN(every_end_draws_its_reason);
+    RUN(the_node_s_card_holds_arming_past_3000ms_and_its_end_ends_it);
     RUN(a_run_that_cannot_start_says_why);
     RUN(pages_step_back_and_leaving_closes_the_list);
     RUN(a_stop_release_takes_the_hold_and_a_queued_arm_away);
