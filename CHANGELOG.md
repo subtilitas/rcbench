@@ -41,7 +41,7 @@ which offers USB-C BOTTOM. A generic IOmcu on the rbmod carrier is offered
 the carrier's image.
 
 The panel image with both IOmcu images and both logic analyser images is
-5,264,992 bytes, 2,861,472 bytes (35.2%) under its slot of 8,126,464
+5,265,008 bytes, 2,861,456 bytes (35.2%) under its slot of 8,126,464
 (release build, measured on this tree). The C6 radio's esp_hosted stays
 2.13.0. The assets are those of 0.24.0 under the new version:
 `rcbench-panel-p4-v0.24.1-rc1.zip`,
