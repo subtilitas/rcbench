@@ -47,6 +47,7 @@
 #include "panel_imu.h"
 #include "panel_print.h"
 #include "panel_rio_prog.h"
+#include "panel_rio.h"
 #include "panel_prnfetch.h"
 #include "panel_main.h"
 #include "panel_perf.h"
@@ -61,6 +62,7 @@
 #include "picker_screen.h"
 #include "prog_choice.h"
 #include "prog_node.h"
+#include "servo_node_runs.h"
 #include "esc_wire_node.h"
 #include "scan_flow.h"
 #include "sensors_rows.h"
@@ -113,6 +115,8 @@ static void prog_node_frame(void)
                         prog_node_port_on());
     panel_rio_prog_pub(&pub);
     prog_node_set(pub.why, pub.held);
+    /* LIMIT RUN and RUDDER AUTO on a node port end on a session cut. */
+    servo_node_runs_sessions(panel_rio_errors());
     /* The ESC wire and YGE pages' node ports, the same way. */
     static rio_esc_pub_t epub;   /* frame task only: off its stack */
     panel_rio_prog_esc_node((uint8_t)esc_wire_node_k(false),

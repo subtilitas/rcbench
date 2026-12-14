@@ -97,6 +97,21 @@ static bool pd_output_on(void)
  */
 static const char *check(int k)
 {
+    if (nr_on()) {
+        /* A node port: no carrier, PD mini or PORT PWM; the port, the
+         * stream and the rail are the node's (servo_node_runs.c). */
+        switch (k) {
+        case LK_INPUT: case LK_SAFE_5V: case LK_5V: case LK_PWM:
+        case LK_PD_5V:
+            return NULL;
+        case LK_TARGET:
+            return nr_port_why();
+        case LK_RAIL:
+            return nr_rail_why();
+        default:
+            break;
+        }
+    }
     switch (k) {
     case LK_INPUT:
         return lim_fixed_supply() ? prog5v_box_input_why() : NULL;
@@ -208,6 +223,14 @@ limrun_row_t lim_row_of(const char *why)
     }
     if (prog5v_box_input_is(why)) {
         return LRR_SUPPLY;
+    }
+    /* A node port's texts, by their rows. */
+    switch (nr_row(why)) {
+    case NR_ROW_PORT:  return LRR_PORT;
+    case NR_ROW_METER: return LRR_METER;
+    case NR_ROW_RAIL:  return LRR_RAIL;
+    case NR_ROW_PROG:  return LRR_PROG;
+    default:           break;
     }
     /* Each text of the gate, by the row it belongs to.  A text is the
      * table's own string, so the pointers compare. */
@@ -342,6 +365,9 @@ static const ui_text_id_t k_label[LRR_COUNT] = {
  */
 static const char *supply_label(void)
 {
+    if (nr_on()) {
+        return TR(SND_RAIL);        /* the node's rail feeds the port */
+    }
     if (lim_fixed_supply()) {
         return "PROG 5V";
     }
@@ -381,6 +407,15 @@ static bool reads_now(void)
 static void met_value(int i, char *b, size_t n, uint8_t *st)
 {
     b[0] = '\0';
+    if (nr_on() && (i == LRR_METER || i == LRR_RAIL || i == LRR_SUPPLY
+                    || i == LRR_PWM)) {
+        /* A node port: the port's windows, the node's rail; no PORT PWM. */
+        (void)nr_value(i == LRR_METER ? NR_ROW_METER
+                       : i == LRR_PWM ? NR_ROW_NONE : NR_ROW_RAIL, b, n);
+        *st = (uint8_t)(i == LRR_PWM ? RDY_IDLE
+                        : i == LRR_SUPPLY ? RDY_LIVE : RDY_OK);
+        return;
+    }
     switch ((limrun_row_t)i) {
     case LRR_PORT:
         (void)ready_port_line(b, n);

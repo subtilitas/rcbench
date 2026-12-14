@@ -28,7 +28,7 @@ if(CONFIG_RCNODE_ROLE_SERVO)
     list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
                      node_srv_policy.c node_srv_poll.c node_srv_bind.c
                      node_srv_view.c node_srv_draw.c node_srv_touch.c node_srv_rail.c node_srv_pw.c
-                     node_srv_disp.c node_srv_frame.c node_srv_ask.c node_srv_win.c
+                     node_srv_disp.c node_srv_frame.c node_srv_ask.c node_srv_grant.c node_srv_win.c
                      node_srv_chan.c node_srv_tun.c node_srv_tunq.c
                      node_srv_thr.c node_srv_sub.c node_srv_subq.c
                      node_srv_stall.c node_srv_stallq.c node_srv_evq.c

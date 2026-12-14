@@ -88,6 +88,12 @@ const char *servo_node_target_arm_refusal(void)
         || fn == SERVO_FN_RUDDER) {
         return servo_node_drive_refusal(k, line, sizeof(line));
     }
+    /* LIMIT RUN and RUDDER AUTO drive the port too: their own gates name
+     * what the port, the stream and the rail still lack (servo_node_runs.c),
+     * and their ARMs after a programmer session go to the node. */
+    if (fn == SERVO_FN_LIMRUN || fn == SERVO_FN_RAUTO) {
+        return NULL;
+    }
     port_ref_t r;
     char name[16];
     (void)port_ref_node(k, &r);

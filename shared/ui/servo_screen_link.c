@@ -512,7 +512,7 @@ static void supply_sample(const supply_state_t *st, bool in_force)
                        s.have_feedback ? svs_deg_to_us(s.measured_deg) : 0u);
     /* The carrier's port runs from the PROG 5V: the servo rails' PD mini
      * is no supply of the run there. */
-    if (!lim_fixed_supply()) {
+    if (!lim_no_pd()) {
         servo_limrun_supply(&s.lim, &r, test_now());
         rauto_supply(&r);
     }
@@ -647,8 +647,11 @@ void servo_screen_window(const sense_link_win_t *w, servo_source_id_t id,
                               s.have_feedback ? svs_deg_to_us(s.measured_deg)
                                               : 0u);
         }
-        servo_limrun_window(&s.lim, &tw);
-        servo_rauto_window(&s.ra.run, &tw);
+        /* A node port's runs read the node's windows (nr_frame()). */
+        if (!nr_on()) {
+            servo_limrun_window(&s.lim, &tw);
+            servo_rauto_window(&s.ra.run, &tw);
+        }
         test_tell();
     }
     rail_plot(false);

@@ -264,8 +264,9 @@ SRV_TUN carries link frames to the IOmcu ([The page tunnel](#the-page-tunnel)),
 SRV_THR a throttle ([A central's throttle](#a-centrals-throttle)), SRV_SUB a
 page subscription ([Page subscriptions](#page-subscriptions)), SRV_STALL the
 stall stop's rule ([The stall stop](#the-stall-stop)), which the panel
-sends for SERVO NODE's TEST, and SRV_ACCEPT asks for the ACCEPT card
-([The ARM card](#the-arm-card)).
+sends for SERVO NODE's TEST, SRV_ACCEPT asks for the ACCEPT card
+([The ARM card](#the-arm-card)), and SRV_RUN is the ARM of a run on a
+node port ([The run grant](#the-run-grant)).
 
 | Write | Bytes | Node does |
 | --- | --- | --- |
@@ -287,6 +288,7 @@ sends for SERVO NODE's TEST, and SRV_ACCEPT asks for the ACCEPT card
 | SRV_SUB (0x21) | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 32 at most; byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot |
 | SRV_STALL (0x22) | 6 | bytes 1 and 2: the channels, bit k S<k+1>, 0 ends the rule; bytes 3 and 4: the threshold, 1 to 32767mA; byte 5: windows in a row, 1 to 20 |
 | SRV_ACCEPT (0x23) | 1 | opens the ACCEPT card; only its 2s hold on the node accepts the link and ends a latch; it arms nothing |
+| SRV_RUN (0x24) | 4 | byte 1: 1 begin, 0 end; bytes 2 and 3: the ARM value, not 0 to begin, 0 to end. A begin without the run's grant opens the RUN card; with the grant of this central and these roles it arms at once. An end ends the grant |
 | LANG (0x06) | 2 | the screen's language, through the node task |
 
 The node takes no other write: ATT error 0x13.
@@ -376,7 +378,7 @@ packet; STATUS has its own seq.
 | 16-17 | ka_age_ms | ms from that SRV_KAT's arrival to this packet, 65535 at most |
 | 18-19, 20-21 | lost, glitch | PASS LOST and GLITCH, bit k input k |
 | 22-23, 24-25 | have_i, have_v | bit k: the window holds current samples, voltage samples |
-| 26-29 | src | 2 bits a channel, S1 at bits 0-1: OFF 0, PASS-THROUGH 1, BENCH 2; 0 without PASS |
+| 26-29 | src, clip | bits 0-17: 2 bits a channel, S1 at bits 0-1: OFF 0, PASS-THROUGH 1, BENCH 2; 0 without PASS. Bits 18-26: bit 18+k, S<k+1>'s window holds a current sample at an end of the meter's range (SENSE_WIN CLIP_HI or CLIP_LO), a sample the mean and highest mA leave out; set also without the have_i bit when every sample clipped |
 | 30 | op_seq | the channel writes that ended (SETMV, SOURCE, PEAKS, a refused or failed CMD, a change of SRV_THR's verdict), wrapping at 256 |
 | 31-33 | op, op_res, op_why | the last of them: its op; TAKEN 0, REFUSED 1, NACK 2, NO ANSWER 3; with REFUSED the reason below, with NACK the IOmcu's NACK code |
 | 34-123 | 9 channels, 10 bytes each, S1 first | mean mA (signed), highest mA (signed), mean mV, OUT µs, IN µs of the window; 0 without samples, a pulse 0 for none or lost |
@@ -627,6 +629,36 @@ node LINKED, but the heartbeat stays low and the screen refuses every ON.
 A disconnect ends the acceptance. [SECURITY.md](../SECURITY.md) states what
 an unknown central in range can and cannot do.
 
+### The run grant
+
+A LIMIT RUN or RUDDER AUTO on a node port (SERVO screen) goes SAFE for
+each servo programmer session and ARMED again after it. The panel sends
+each of these ARMs as SRV_RUN begin (`node_srv_grant.c`). The first opens
+the RUN card: the ARM card titled `ARM FOR ONE RUN`. Its 2s hold arms as
+the ARM card's does and grants the run to that central and those roles.
+The run's later ARMs take no card.
+
+| Event | Result |
+| --- | --- |
+| SRV_RUN begin without a grant | the RUN card opens; its hold arms and grants the run |
+| SRV_RUN begin with the grant, same central and roles | the ARM goes to the policy at once, with every check of an ARM; a refusal ends the grant |
+| SRV_RUN begin from another central or with other roles | the grant ends; the RUN card opens |
+| SRV_RUN end (the run's end, the screen left) | the grant ends |
+| SRV_SAFE | ARM 0 at once; the grant stands |
+| SRV_ARM or SRV_ACCEPT | the grant ends; the card opens as always |
+| STOP, a KEEPALIVE with the STOP flag, a stall stop | the grant ends |
+| PANEL LOST, the link's end | the grant ends |
+| the IOmcu silent 1000ms | the grant ends |
+| SAFE for 30000ms | the grant ends; the next SRV_RUN begin opens the card |
+
+Every latch ends the grant before anything else: an ARM after a STOP or
+PANEL LOST needs the card's hold, as always. The grant arms nothing by
+itself and is never written to flash: a restart of the node ends it. The
+panel sends SRV_RUN only from a LIMIT RUN's or RUDDER AUTO's ARM + START
+sequence to the run's end; every other ARM is SRV_ARM. A node before
+SRV_RUN answers it with ATT error 0x13, and the panel's wait for ARMED
+ends at 11000ms.
+
 ## The panel and the servo node
 
 The panel's client (`shared/ui/srv_node.c`, `firmware/panel/main/panel_srv.c`)
@@ -642,15 +674,16 @@ that the panel sends no write and takes no frame.
 | SRV_KA with `RCNODE_KA_STOP` | the control task passed within 100ms and the panel's STOP is latched or touch is dead | every 50ms |
 | no SRV_KA | the control task has not passed for 100ms, the panel restarts, Servo node OFF, the link down | the node latches PANEL LOST 300ms after the last KEEPALIVE |
 | SRV_STOP | each new stop of the panel (`arming_stop_count()`) and each error it acts on | the first write to go; it waits only for a write in flight, and goes again when that write fails |
-| SRV_ARM, value `LINK_ARM_ALL` (0x0001) for ARM NODE, a run's roles otherwise | the bench's one state took the ARM ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)): ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card | after STOP, SAFE and the KEEPALIVE due |
+| SRV_ARM, value `LINK_ARM_ALL` (0x0001) for ARM NODE, a run's roles otherwise; SRV_RUN begin (0x24) in its place from a LIMIT RUN's or RUDDER AUTO's ARM + START on a node port to the run's end (`srv_node_run_scope()`) | the bench's one state took the ARM ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)): ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card, or the RUN card ([The run grant](#the-run-grant)) | after STOP, SAFE and the KEEPALIVE due |
+| SRV_RUN end | such a run's scope ends while the link stands (the run's end, the screen left) | after SAFE, once |
 | SRV_ACCEPT (0x23, 1 byte) | the bench's one state asks the node's accept card; dropped by a stop and by SAFE | as SRV_ARM |
 | SRV_SAFE | SAFE NODE's press, any contact; SERVO's DISARM during a run on a node port; every switch of the bench to SAFE that takes the node | after a STOP owed, before the KEEPALIVE; drops the ARM, ACCEPT, ON and CMD owed |
 | SRV_POWER OFF, SRV_SOURCE OFF | a tap of the SERVO NODE screens: the rail, a port, a channel's source | after SAFE, before the KEEPALIVE; owed again when the write times out, not when the node refuses it |
-| SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) while SERVO NODE is on top, else 2 (10), and on each change of the rate; one that times out goes again, one the node refuses does not | after ARM |
+| SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) while SERVO NODE is on top or a run on a node port goes, else 2 (10), and on each change of the rate; one that times out goes again, one the node refuses does not | after ARM |
 | SRV_PWREP | once a link, the first time SERVO NODE is on top, a screen needs the page tunnel ([The panel's ACCEPT](#the-panels-accept)) or SERVO's target is a node port (`srv_pwrep_need()`); the rail packet then comes every 100ms until the link ends | after WINREP |
 | SRV_KAT in place of SRV_KA | from the WINREP the node took on | every 50ms, as SRV_KA |
 | SRV_TUN in place of SRV_KAT | a page tunnel job waits ([The panel's page tunnel](#the-panels-page-tunnel)) | in the KEEPALIVE's slot, with its flags and clock |
-| SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | the SERVO NODE screens; SERVO's PORT row asks SOURCE BENCH, and LIVE, SWEEP and RUDDER send SRV_CMD while their run on a node port is ARMED ([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)): an ON after its 2s hold, a CMD on a change of its value, at most every 50ms, none 150ms old or older | after WINREP, in this order, each once; a stop of the panel drops those owed |
+| SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_STALL, SRV_CMD | the SERVO NODE screens; SERVO's PORT row asks SOURCE BENCH; SERVO NODE's TEST and SERVO's LIMIT RUN and RUDDER AUTO on a node port send SRV_STALL; LIVE, SWEEP, RUDDER, LIMIT RUN and RUDDER AUTO send SRV_CMD while their run on a node port is ARMED ([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)): an ON after its 2s hold, a CMD on a change of its value, at most every 50ms, none 150ms old or older | after WINREP, in this order, each once; a stop of the panel drops those owed |
 | SRV_SAFE, SRV_POWER OFF of the rail and of each port wanted or on | a frame whose TRIPPED changes from 0 on this link (a rail trip) | as SAFE and the OFFs above; the ONs owed are dropped |
 | LANG | once a link after INFO, and on each change of the panel's language | last |
 
@@ -789,6 +822,7 @@ them on to `rio` while the target is a node port or a session holds one.
 | Rule | Value |
 | --- | --- |
 | CONNECT (KST ENTER or REBOOT, HITEC OPEN) | taken with the tunnel up, a snapshot younger than 2500ms, board 4, a programming port on the port's pin that is no DShot throttle, no STOP latched, the panel's bench SAFE, the node's frame SAFE (not ARMED, arming or ARM ASK), and no other session on a node port; else BUSY and nothing sent, with the reason on the band |
+| a classic Hitec OPEN | as above, and the node's IOmcu at link protocol 4.47 or later, which takes both `+` of the classic entry in one transaction ([The classic entry in one transaction](LinkHitec.md#the-classic-entry-in-one-transaction)); below 4.47 refused, nothing sent |
 | the voltage | a session at another voltage than the rail's set point switches the node's other ports off and keeps them off until it ends (board 4's rule). With another port on, the screen asks first: `KST AT 5.00V SWITCHES S1, S2, S4 OFF`, CANCEL or `HOLD 2s: CONNECT`. With the set point not read (no SRV_PW frame yet) it asks whenever another port is on. After the session the set point and the ports stay as it left them |
 | exchanges | at most 2 KST exchanges and one HITEC pass every 10ms pass of `rio`, each a tunnel job |
 | the tunnel held | while a session holds a node port or an operation is on its way, once a snapshot completed on the link: no snapshot pass, and each exchange is in session mode |
@@ -854,8 +888,9 @@ tunnel.
 Every ARM of the node goes through the bench's one state
 ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)).
 An ARM asked of the client directly, by ARM NODE or the SERVO NODE
-screen, is dropped before it goes and handed to it; it sends SRV_ARM once,
-or refuses with a line on the band. ARM NODE is refused while the local
+screen, is dropped before it goes and handed to it; it sends SRV_ARM once
+(SRV_RUN during a LIMIT RUN or RUDDER AUTO on a node port), or refuses
+with a line on the band. ARM NODE is refused while the local
 bench is ARMED: `DISARM FIRST: THE SERVO NODE ARMS BEFORE THE BENCH`. A
 SAFE asked of the client goes as asked and switches the local bench to
 SAFE too. SAFE NODE acts on its press, for a second or third contact as
@@ -930,7 +965,12 @@ The node takes each CONTROL write by its op and the link
 | --- | --- | --- | --- |
 | reads, SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | yes | yes | yes |
 | SRV_ARM, SRV_POWER ON, SRV_PEAKS | yes | no | yes |
-| SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL | no | no | yes |
+| SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
+
+SRV_RUN is the panel's: the phone app does not send it, and its RUN
+card's hold grants the run's later ARMs without a card, more than APP
+MODE's ARM with the card. An unbonded central's SRV_RUN gets 0x80 with
+APP MODE on or off, and its RUN card never opens.
 
 STOP, SAFE and every OFF pass from every central. APP MODE is on by
 default: the phone app, which does not bond, links, reads, arms with the

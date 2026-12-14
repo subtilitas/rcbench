@@ -1058,6 +1058,7 @@ SCREENS = {
     # the offer's band line.
     "updates-run-iomcu": ("updates-run-iomcu.png", "updates", "dark"),
     "updates-offer": ("updates-offer.png", "updates", "dark"),
+    "updates-rbmod": ("updates-rbmod.png", "updates", "dark"),
     "updates-held": ("updates-held.png", "updates", "dark"),
     "updates-step-c6": ("updates-step-c6.png", "updates", "dark"),
     "updates-step-dial": ("updates-step-dial.png", "updates", "dark"),
@@ -1475,6 +1476,7 @@ FIT_ONLY = {
     "updates-cu-failed":   (None, "updates", "dark"),
     "updates-cu-usb":      (None, "updates", "dark"),
     "updates-cu-noboard":  (None, "updates", "dark"),
+    "updates-cu-rbmod":    (None, "updates", "dark"),
     "layout-module":       (None, "layout", "dark"),
     "updates-cu-unsafe":   (None, "updates", "dark"),
     "updates-cu-radio":    (None, "updates", "dark"),

@@ -19,6 +19,7 @@
  * | RCNODE_OP_SRV_KAT | node_srv_post_keepalive() as SRV_KA, then node_srv_post_chan() with its clock |
  * | RCNODE_OP_SRV_WINREP, _SETMV, _SOURCE, _PEAKS, _CMD | node_srv_post_chan(): judged and done by `srv` (node_srv_win.h) |
  * | RCNODE_OP_SRV_ACCEPT | node_srv_post_accept(the central's address): the ACCEPT card, which arms nothing |
+ * | RCNODE_OP_SRV_RUN | node_srv_post_run(begin, value, the central's address): a run's ARM under its grant, or the RUN card (node_srv_grant.h) |
  * | RCNODE_OP_SRV_THR | node_srv_post_thr(): judged at the pump (node_srv_thr.h) |
  * | RCNODE_OP_SRV_SUB | node_srv_post_sub(): a slot of the page subscriptions (node_srv_sub.h) |
  * | RCNODE_OP_SRV_STALL | node_srv_post_stall(): the stall stop's rule (node_srv_stall.h) |
@@ -57,13 +58,14 @@ typedef struct {
     void (*thr)(const rcnode_ctl_t *c);    /**< node_srv_post_thr(): a THROTTLE */
     void (*sub)(const rcnode_ctl_t *c);    /**< node_srv_post_sub(): a page subscription */
     void (*stall)(const rcnode_ctl_t *c);  /**< node_srv_post_stall(): the stall stop's rule */
+    void (*run)(bool begin, uint16_t roles, const uint8_t addr[6]); /**< node_srv_post_run(): a run's ARM or its end */
 } node_srv_sink_t;
 
 /**
  * @brief Whether a control write carries the writing central's address to
- *        its post: SRV_ARM and SRV_ACCEPT, whose cards show it.
+ *        its post: SRV_ARM, SRV_ACCEPT and SRV_RUN, whose cards show it.
  * @param op RCNODE_OP_*.
- * @return true for those two.
+ * @return true for those three.
  */
 bool node_srv_frame_wants_addr(uint8_t op);
 

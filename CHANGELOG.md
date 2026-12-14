@@ -15,7 +15,7 @@ history is in git.
   has BOND, PAIR NODE, FORGET BOND and, while the number shows, NOT THE
   SAME NUMBER. The node takes the panel's own writes (SRV_ACCEPT,
   SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB,
-  SRV_STALL) only on a bonded link and refuses the others with ATT error
+  SRV_STALL, SRV_RUN) only on a bonded link and refuses the others with ATT error
   0x80; STOP, SAFE and every OFF pass from every central. APP MODE, on by
   default, lets the phone app arm with the node's card and switch the rail
   and ports without a bond. The node's band reads `BONDED` or `APP LINK`,
@@ -28,6 +28,71 @@ history is in git.
   and 0x0400 (`RCNODE_SF_APP_MODE`). Panel
   and node need this release both: a node of it refuses an older panel's
   servo commands, sources and tunnel writes.
+- An IOmcu on the generic image (board 1) that sits on the rbmod carrier is
+  offered the carrier's image, `rcbench-iomcu-rbmod`. The panel takes it
+  for the carrier when two of the carrier's fixed parts answer: the
+  INA3221 at 0x40 on GPIO 16/17 (online, die ID 0x3220) and the PD mini on
+  TX GPIO 7 / RX GPIO 6. One alone offers nothing. The band says
+  `IOmcu has the generic image on the rbmod carrier. Install
+  rcbench-iomcu-rbmod on UPDATES.`, UPDATES' IOMCU step gives the reason,
+  and the 2s hold installs it under the update's gates (SAFE, supply
+  output off, Wi-Fi off, no panel install).
+- `docs/RemoteServo.md`, `docs/Safety.md`, `docs/Nodes-servo.md` and their
+  German twins describe LIMIT RUN and RUDDER AUTO on node ports: the RUN
+  card and its run grant (one 2s hold a run, ended by the run's end, a
+  STOP, every error, the link, the IOmcu silent 1000ms, an ARM or ACCEPT
+  outside the run, 30000ms of SAFE), the roles, the stall rule of 1.00A for
+  400ms, the run's errors, SRV_RUN and SRV_STALL in the panel's writes and
+  the 20 packets a second while a node run goes. SERVO TEST on a node
+  target starts SERVO NODE > TEST. The tasks table names the ACCEPT card
+  the screens now ask.
+- SERVO's LIMIT RUN and RUDDER AUTO run on a servo node port (NODE S1 to
+  S9, board 4). The port's 50ms windows from the node are the run's
+  meter, and the meter's silence is the stream's 300ms. The node's stall
+  rule guards the port (1.00A for 400ms), and the panel stops 2 windows
+  after it, both counted in the node's 50ms sense windows; the panel
+  counts each window it received once and never one the stream did not
+  carry, and a node run asks the stream at 20 packets a second. One 2s
+  hold on the node's RUN card (`ARM FOR ONE RUN`) arms the whole run: the first switch to ARMED waits up to 12000ms for
+  it, and the ARMs after each programmer session take no card (SRV_RUN,
+  0x24, node firmware). The grant ends with the run, a STOP, every error,
+  the link and 30000ms of SAFE. The programmer's sessions go through the
+  page tunnel at 5.00V:
+  START needs the node's rail at 4.90 to 5.10V and the port on. A second
+  late window within 10s, the node leaving ARMED, its stall stop, a
+  session unanswered 1000ms, a rail trip, the link or the stream lost,
+  STOP and every error end the run with SAFE, the port and the rail off,
+  and the report names the reason (`Node windows late 2x in 10s`,
+  `Servo node left ARMED`, `Stall stop on the servo node`,
+  `Node session cut: 1000ms`, `Servo node lost`). Travel time is not
+  judged on a node port: SERVO_SENSE serves one INA3221 channel, which the
+  page tunnel cannot pick. The report names the port, its INA3221 channel
+  and its 20mΩ shunt (`NODE S3 GPIO 18`, `NODE S3 0x40 CH3`). START
+  needs the node channel's CHAN_CFG range to hold the run's pulses and
+  names both ranges when it does not; a pulse past it ends the run. A
+  sequence that fails before the run switches the node's SAFE, port and
+  rail off, not the local supplies. A clipped current sample on the
+  port's meter ends the run as an error, as a clipped local sample does:
+  `RCNODE_T_SRV_WIN` carries a clip bit a channel in bits 18 to 26 of its
+  source word (node firmware; a panel built before it refuses a packet
+  that sets one). RUDDER AUTO's rate check on RANGE reads the node slot's
+  OUTPUTS rate, not the local profile's. A node channel with a CHAN_CFG
+  SLEW other than 0 refuses LIMIT RUN, RUDDER AUTO and TEST on PORT
+  (`NODE S3: CHANNEL SLEW 0.1%/s, THE RUN NEEDS 0: SET CHAN_CFG ON
+  OUTPUTS`): the node's IOmcu slews the output itself. A packet stamped
+  after the frame's clock is no silence of the stream.
+- SERVO's TEST on a servo node port: its HOLD 2s: ARM + START starts
+  SERVO NODE > TEST on that port alone with SERVO > TEST's steps and
+  limits and opens it on its TEST tab.
+- Classic Hitec servos (HS-5xxx, HS-7xxx) program on servo node ports.
+  Link protocol 4.47 adds decoder 4 to the HITEC page: one POWER whose
+  LISTEN takes both `+` of the classic entry, answers the first and checks
+  that the second comes 125 to 1000ms after it, on the IOmcu. The panel
+  runs the classic entry that way on every IOmcu of 4.47 or later, the
+  panel's own ports included, so the second `+` waits for no panel step.
+  A node whose IOmcu is older keeps the refusal
+  `NODE S3: CLASSIC HITEC ON THE PANEL'S OWN PORTS ONLY, D SERIES HERE`.
+  The bench console takes the decoder as `dec=e:0x2B`.
 - The servo node's ACCEPT is also asked by SERVO's LIVE, SWEEP, RUDDER,
   TEST, LIMIT RUN and RUDDER AUTO with a node target and by SERVO NODE's
   TEST and BUS tabs, whose checks read the node's pages: on a fresh link
@@ -70,7 +135,6 @@ history is in git.
   1000ms, a step over 30s and a second node port on beside the one read
   end it with all 9 node ports off. The tab row holds 7 tabs of 140px.
 - `docs/Nodes-angle.md` and `docs/Nodes-angle-de.md`: section "The calibration plates" with the sizes, STEP and STL links and renders of `lcd185_cal_plate` and `c6lcd147_cal_plate`; `docs/Nodes-round.md` and `docs/Nodes-c6147.md` link the plates' files, and `docs/Nodes-round-de.md` and `docs/Nodes-c6147-de.md` describe them as the English pages do.
-
 - `hardware/mechanical/models/casing/rpn_case_back.step`, `.stl`,
   `rpn_case_frame.step`, `.stl` and `rpn_case_bezel.step`, `.stl` with
   their renders: a printed case of 3 parts for the rpn power meter, its
@@ -580,6 +644,17 @@ history is in git.
 
 ### Fixed
 
+- The C6-1.47 angle node names CALIBRATE's steps 5 and 6 seen from the
+  screen with USB-C, the clip's end, at the bottom, as it sits in use
+  and as the 1.85 names them: step 5 (node +Y down) reads LEFT EDGE UP,
+  step 6 (node +Y up) RIGHT EDGE UP, and the console's `ang cal face 3`
+  and `ang cal face 2` read `left edge up (+Y down)` and
+  `right edge up (+Y up)`. They read RIGHT EDGE UP and LEFT EDGE UP, the
+  names with USB-C at the top, so a node placed as the words say lay on
+  the wrong edge. Each step's pose is unchanged; the board headers no
+  longer carry `NC_CAL_EDGE_SWAP`. The calibration plate
+  `c6lcd147_cal_plate` (STEP, STL, renders) is engraved with the new
+  names; its recesses are unchanged.
 - The panel joins a subscribed page (SRV_PAGE, 0x55, 14 + 2n bytes) by
   the register count in its byte 10. A page of 14 to 32 registers spans
   2 notification events of 40 bytes and was passed on as its first 40

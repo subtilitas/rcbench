@@ -119,6 +119,16 @@ static bool hitec_held(const rio_prog_t *p)
     }
 }
 
+bool rio_prog_classic_ok(const rio_prog_t *p)
+{
+    hitec_link_readout_t rd;
+    if (p == NULL) {
+        return false;
+    }
+    hitec_link_readout(&p->hitec, &rd);
+    return rd.minor >= LINK_MINOR_HITEC_ENTRY;
+}
+
 bool rio_prog_held(const rio_prog_t *p)
 {
     return p != NULL && (kst_held(p) || hitec_held(p));
@@ -256,11 +266,13 @@ void rio_prog_hitec_cmd(rio_prog_t *p, const rio_t *r,
     const bool other = c->port != target_port(r, in)
                        && c->kind != HITEC_PROG_CMD_CLOSE;
     hitec_link_start_t a = HITEC_LINK_START_ARG;
-    /* A classic OPEN is ARG: its entry's second `+` comes 250 to 267ms
-     * after the first, and no step through the tunnel meets it
-     * (prog_node_classic_why()). */
+    /* A classic OPEN on a node IOmcu below 4.47 is ARG: its entry's second
+     * `+` comes 250 to 267ms after the first, and no step through the
+     * tunnel meets it (prog_node_classic_why()).  From 4.47 the node's
+     * page takes both `+` in one step. */
     const bool classic = c->kind == HITEC_PROG_CMD_OPEN
-                         && c->family == (uint8_t)HITEC_CLASSIC;
+                         && c->family == (uint8_t)HITEC_CLASSIC
+                         && !rio_prog_classic_ok(p);
     /* An OPEN takes the receive mode the node holds: none while the
      * setting's is not acknowledged yet (rx_owed()). */
     if (c->kind == HITEC_PROG_CMD_OPEN

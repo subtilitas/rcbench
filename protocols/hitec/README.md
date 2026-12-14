@@ -130,7 +130,8 @@ the transaction was cut (`aborted`).
 (`hitec_c_expect_of()` gives the one of a command byte),
 `hitec_d_decode()` a D series answer to a read of one address,
 `hitec_listen_decode()` a listen for one byte, such as the `+` of the
-classic entry. Every failed check has its own code:
+classic entry, `hitec_entry_decode()` a listen for both `+` of the classic
+entry in one capture. Every failed check has its own code:
 
 | Code | Name | Condition |
 |---|---|---|
@@ -141,10 +142,10 @@ classic entry. Every failed check has its own code:
 | 5 | `HITEC_RX_ERR_EARLY` | first byte before the accept window |
 | 6 | `HITEC_RX_ERR_LATE` | first byte after it |
 | 7 | `HITEC_RX_ERR_NAK` | classic: `-` and nothing after it |
-| 8 | `HITEC_RX_ERR_LENGTH` | fewer bytes than the reply has; classic and listen: also more |
+| 8 | `HITEC_RX_ERR_LENGTH` | fewer bytes than the reply has; classic, listen and entry: also more |
 | 9 | `HITEC_RX_ERR_FRAMING` | a byte of the reply with a bad stop bit |
 | 10 | `HITEC_RX_ERR_GAP` | a byte of the reply less than 9.5 or more than 15 bit times after the start of the one before |
-| 11 | `HITEC_RX_ERR_ACK` | classic: no `+` where the reply has one; listen: a first byte other than the one asked for |
+| 11 | `HITEC_RX_ERR_ACK` | classic: no `+` where the reply has one; listen: a first byte other than the one asked for; entry: either byte |
 | 12 | `HITEC_RX_ERR_HEADER` | D: not 0x69, or a length byte other than 2 |
 | 13 | `HITEC_RX_ERR_ADDRESS` | D: the answer of another register |
 | 14 | `HITEC_RX_ERR_SUM` | D: the sum does not fit |
@@ -153,6 +154,10 @@ classic entry. Every failed check has its own code:
 |---|---|---|---|
 | Classic | the start of the master's last byte | 494.8us (the middle of the master's stop bit) to 1ms | 508 to 614us |
 | D series | the end of the request's last stop bit | 2ms to 20ms | 5.9 to 6.5ms (HFP-30); 5.93 to 6.52ms over 153 reads by PRECHARGE (D485HW, 2026-10-20); 15.2ms is reported with another programmer |
+| Classic entry, the second `+` | the start bit of the first `+` | 125ms (half the shortest measured) to 1000ms (the window a separate LISTEN gives it); `EARLY` and `LATE` outside | 250 to 267ms |
+
+The entry decoder reports the second `+`'s distance from the first in
+`value`, in whole ms, and the first byte's time in `delay_ns`.
 
 The D decoder checks the first 7 bytes and no byte after them: the byte
 0x00 the D485HW sends after its answer, and the release of the line,
@@ -345,7 +350,8 @@ case HITEC_SES_STEP_DONE:   /* hitec_session_result(&s) */
 
 The decoders are 0 none, 1 `hitec_c_decode()` with the command byte, 2
 `hitec_d_decode()` with the register, 3 `hitec_listen_decode()` with the
-byte wanted: the values of the HITEC page's `DECODE` register. A step
+byte wanted, 4 `hitec_entry_decode()` with the byte wanted: the values of
+the HITEC page's `DECODE` register (4 from link protocol 4.47). A step
 that was cut (an abort, a close, a stop) is fed as CUT, one that did not
 run (refused, not started, the supply refused, the link lost) as FAILED.
 
@@ -357,6 +363,7 @@ run (refused, not started, the supply refused, the link lost) as FAILED.
 | `hitec_session_write()` | the plan from the image to the draft: per cell `62 cell value sum`, answered `+ +`, and the balance 0x1C after each setting of cells up to 0x1B; then a read of cells 0x00 to 0x23 | the plan: the writes, the save, the reboot, each a frame with no answer; then a read of the 21 registers |
 | `hitec_session_run_plan()` | a plan the caller built, run the same way | the same, such as `hitec_d_factory_plan()` |
 | `hitec_session_move()` | `66 high low`, the target in 0.25us (3600 to 8400), answered `+ +`; then `65 00 00`, answered with the feedback potentiometer, high byte first | a write of 0x1E, the target (0 to 6000), with no answer; then a read of 0x0C, the position |
+| `hitec_session_enter_joint()` | as the entry, with one POWER whose LISTEN of 3,000,000us takes 2 bytes, answers the first with `+` and is decoded by `hitec_entry_decode()`; no second LISTEN; then `67 00 00 99` | refused (`HITEC_SES_ERR_ARG`) |
 | `hitec_session_leave()` | POWER: off for the entry's off time, on, a LISTEN of 1000us with no answer | the reboot, `0x46 = 1`, then 1000ms before the next frame |
 
 - One operation runs at a time. A read, a write, a plan and a move need a
@@ -376,8 +383,8 @@ run (refused, not started, the supply refused, the link lost) as FAILED.
 - Tries: a transaction with an answer has 3: a read, the first command, a
   classic write (sent again only when its `+ +` did not come). A D series
   write has no answer and goes once; the read-back finds one that did not
-  take. The two entry LISTENs have 1: the servo sends its `+` once per
-  power-up.
+  take. The two entry LISTENs, and the one POWER of a joint entry, have 1:
+  the servo sends its `+` once per power-up.
 - A decoded step's code: 0 goes on; 1 (`ARG`) ends the operation with
   `HITEC_SES_ERR_STEP`, 2 (`ABORTED`) with `HITEC_SES_ERR_CUT`; 3 to 14
   are a failed try. With no try left the operation ends with
@@ -439,6 +446,8 @@ Not measured:
   the `+` answered, `67`), with a separate LISTEN for the servo's second
   `+`. The caller determines the delay between POWER completion and that
   LISTEN. The servo's second `+` arrives 250 to 267ms after its first.
+  The joint entry, both `+` in the POWER's LISTEN, is not measured on a
+  servo; its receive is modelled on the host (`test_hitec_pio_answer`).
 - The classic EEPROM write time: the session spaces classic transactions
   2ms apart; the HPP-21 Plus spaces two settings 121 to 128ms, with a read
   of 0x00 to 0x23 between them.
@@ -900,12 +909,16 @@ read off bench captures. `test/host/test_hitec_pio.c` (23 cases) assembles
 uses, runs the words in a model of the state machine
 (`test/host/hitec_pio_model.h`), holds them to
 `test/host/fixtures/hitec_line_words.txt` and runs both families through
-it. `test/host/test_hitec_pio_answer.c` (3 cases) runs the end of a
+it. `test/host/test_hitec_entry.c` (8 cases) runs `hitec_entry_decode()` with
+the second `+` at 125ms, 1ns before, 1000ms and 1ns after, a byte too few
+and too many, each bad byte, and the joint entry's steps, one try and
+refusals. `test/host/test_hitec_pio_answer.c` (4 cases) runs the end of a
 LISTEN's answer in the same model: the receiver waits again 161 cycles
 after the answer's start bit, 1 after its stop bit, where the 16 bit times
 of the answer word would give 257; a start bit from 1 cycle to 6 bit times
 after the stop bit is taken and stamped; one right at the stop bit's end is
-not taken at its time. `test/host/test_hitec_line.c` (13 cases) runs
+not taken at its time; one LISTEN of 3,000,000us takes both `+` of the
+classic entry, 258ms apart, and the entry decoder takes the capture. `test/host/test_hitec_line.c` (13 cases) runs
 `rp2350/hitec_line.c` on a fake of the pico-sdk calls it makes
 (`test/host/fake_pico_hitec/`), whose receive channel takes a FIFO word
 only while the driver waits for it: a transaction past its time with a

@@ -46,6 +46,7 @@ bool render_upd_wiz_view(const char *view)
     return starts(view, "updates-step-") || starts(view, "updates-wiz-")
            || starts(view, "updates-run-")
            || strcmp(view, "updates-offer") == 0
+           || strcmp(view, "updates-rbmod") == 0
            || strcmp(view, "updates-held") == 0
            || strcmp(view, "updates-done") == 0;
 }
@@ -172,6 +173,13 @@ static bool shot_views(const char *view, wiz_pose_t *w)
             w->p.got = UPD_GOT_NONE;
             w->p.found[0] = '\0';
         }
+    } else if (strcmp(view, "updates-rbmod") == 0) {
+        /* The generic image on the rbmod carrier, on the build this
+         * panel carries: the offer of the carrier's image. */
+        w->cu.sec = CU_SEC_READY;
+        w->cu.running = w->cu.carried;
+        w->cu.rbmod = true;
+        dial_behind(w);
     } else if (strcmp(view, "updates-held") == 0) {
         cu_behind(w, CU_SEC_UNSAFE);
         dial_behind(w);
@@ -390,6 +398,11 @@ void render_upd_wiz_pose(const char *view)
         char line[UI_ALERT_MAX];
         snprintf(line, sizeof(line), TR(ALERT_FW_UPDATED), w.p.running);
         ui_router_set_alert(line);
+    }
+    if (strcmp(view, "updates-rbmod") == 0) {
+        /* The rbmod offer's band line, said in the frame that opened
+         * UPDATES. */
+        ui_router_set_alert(TR(ALERT_CU_RBMOD));
     }
     if (strcmp(view, "updates-offer") == 0) {
         /* The offer's band line, said in the frame that opened UPDATES. */

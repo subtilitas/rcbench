@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "servo_node_run.h"
 #include "srvn_model.h"
 
 /* ------------------------------------------------------------- helpers */
@@ -272,7 +273,9 @@ snt_why_t snt_start(snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
     t->bo_done = 0u;
     t->bo_low_mv = 0u;
     t->trips0 = v->trips;
-    t->stall_wins = (uint8_t)(SNT_STALL_MS / period_ms(v));
+    /* The node counts its 50ms sense windows whatever rate the stream
+     * sends them at (servo_node_run.h): 20 for 1000ms. */
+    t->stall_wins = snr_stall_wins(SNT_STALL_MS, RCNODE_SRV_WIN_MS);
     (void)snprintf(t->node, sizeof(t->node), "%s", v->bound_name);
     t->minor = v->f.minor;
     /* The sources: BENCH for the run's channels, the others' kept. */
@@ -680,6 +683,16 @@ static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
 {
     const rcnode_srv_win_t *w = &r->win;
     snt_step_t *s = cur_step(t);
+    /* The rows count the windows received, each once: after one the
+     * stream did not carry (100ms packets carry every second one) a row
+     * starts again at 1. */
+    const bool sense = (w->flags & RCNODE_SWF_SENSE) != 0u;
+    const bool next = sense && t->have_swin
+                      && (uint16_t)(w->swin - t->last_swin) == 1u;
+    if (sense) {
+        t->have_swin = true;
+        t->last_swin = w->swin;
+    }
     /* A window stamped before the step's set point was asked is the step
      * before's voltage, not this one's. */
     const bool measure = t->st >= (uint8_t)SNT_SETTLE && s != NULL
@@ -705,9 +718,8 @@ static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
                 if (!t->bo) {
                     t->fails[k] |= SNT_F_STALL;
                 }
-                if (t->stall_row[k] < 255u) {
-                    ++t->stall_row[k];
-                }
+                const uint32_t row = next ? (uint32_t)t->stall_row[k] + 1u : 1u;
+                t->stall_row[k] = (uint8_t)(row > 255u ? 255u : row);
             } else {
                 t->stall_row[k] = 0u;
             }
@@ -765,7 +777,6 @@ static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
 static void take(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 {
     const srv_win_rec_t *r;
-    const uint32_t late = 2u * period_ms(v) + SNT_LATE_EXTRA_MS;
     while ((r = srv_win_next(&v->w, &t->cur)) != NULL) {
         if (!driving(t) || (int32_t)(r->ms - t->run_ms) < 0) {
             /* Before ARMED, stamped before POWER began, or ended: not the
@@ -781,15 +792,18 @@ static void take(snt_t *t, const srv_view_t *v, uint32_t now_ms)
                  * stall readings runs across them. */
                 memset(t->stall_row, 0, sizeof(t->stall_row));
             }
-            if (gap >= SNT_STALE_MS) {
+            /* Decision 4d's rule, the one servo_node_run.h holds. */
+            const snr_gap_t g = snr_gap_judge(gap, period_ms(v), t->late_any,
+                                              r->ms - t->late_ms);
+            if (g == SNR_GAP_STALE) {
                 finish(t, SNT_END_STREAM, 0u, false, now_ms);
                 return;
             }
-            if (gap >= late) {
-                if (t->late_any && (uint32_t)(r->ms - t->late_ms) < SNT_LATE_EVERY_MS) {
-                    finish(t, SNT_END_LATE, 0u, true, now_ms);
-                    return;
-                }
+            if (g == SNR_GAP_TWICE) {
+                finish(t, SNT_END_LATE, 0u, true, now_ms);
+                return;
+            }
+            if (g == SNR_GAP_LATE) {
                 t->late_any = true;
                 t->late_ms = r->ms;
                 ++t->lates;
@@ -819,22 +833,7 @@ static void take(snt_t *t, const srv_view_t *v, uint32_t now_ms)
  */
 static uint8_t stall_answer(snt_t *t, const srv_view_t *v)
 {
-    if (!srvn_win(v) || t->stall_rule == 0u) {
-        return 0u;
-    }
-    const rcnode_srv_win_t *w = &v->w.win;
-    if (w->op != RCNODE_OP_SRV_STALL || (t->stall_seq_ok && w->op_seq == t->stall_seq)) {
-        return 0u;
-    }
-    if (w->op_res == RCNODE_SOR_TAKEN && w->op_why >= 1u && w->op_why <= RCNODE_SRV_CH) {
-        return w->op_why;   /* a stall stop */
-    }
-    if (t->stall_rule == 1u) {
-        t->stall_rule = w->op_res == RCNODE_SOR_TAKEN ? 2u : 3u;
-        t->stall_seq = w->op_seq;
-        t->stall_seq_ok = true;
-    }
-    return 0u;
+    return snr_stall_answer(v, &t->stall_rule, &t->stall_seq_ok, &t->stall_seq);
 }
 
 /**
@@ -856,7 +855,7 @@ static void watch(snt_t *t, const srv_view_t *v, uint32_t now_ms)
             finish(t, SNT_END_STALL, ch, false, now_ms);
         } else if (v->f.arm != RCNODE_SRV_ARMED) {
             finish(t, SNT_END_LEFT, 0u, false, now_ms);
-        } else if (!srvn_win(v) || (t->have_win && (uint32_t)(now_ms - t->last_ms) >= SNT_STALE_MS)) {
+        } else if (!srvn_win(v) || (t->have_win && (int32_t)(now_ms - t->last_ms) >= (int32_t)SNT_STALE_MS)) {
             finish(t, SNT_END_STREAM, 0u, false, now_ms);
         }
     }

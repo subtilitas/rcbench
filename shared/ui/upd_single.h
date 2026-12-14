@@ -73,8 +73,14 @@ bool upd_single_render(gfx_canvas_t *c);
 /** @brief Set the latch the IOmcu hold sets: UPDATES' IOMCU step's hold
  *         completed.  upd_screen_take_coproc() drains it;
  *         coproc_update_drive() reads the section once more before it
- *         starts. */
-void upd_single_fire_coproc(void);
+ *         starts.  Set only while @p gen is still the offer the section
+ *         shows: a hold pressed on another offer sets nothing.
+ *  @param gen The offer_gen the hold's press began on. */
+void upd_single_fire_coproc(uint32_t gen);
+
+/** @brief Every IOmcu hold under way ends unfired, and a completed one not
+ *         yet taken is dropped: the offer the section shows changed. */
+void upd_single_offer_changed(void);
 
 /** @brief The page's BACK, in the footer's right slot.
  *  @return Its rectangle in the body. */

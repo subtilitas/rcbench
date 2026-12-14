@@ -60,6 +60,7 @@
 #include "servo_angle_pick.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
+#include "srvn_screen.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_plot.h"
@@ -88,8 +89,45 @@ enum {
     CK_ENDS,          /**< the ends not either side of PULSE CENTER    */
     CK_CAP,           /**< a step outside SUPPLY's caps                */
     CK_HINGE,         /**< the angle node's hinge too steep            */
+    CK_NODE,          /**< a node port: SERVO NODE > TEST's run on it  */
     CK_COUNT          /**< the count                                   */
 };
+
+/** @brief CK_NODE's line, the node's own words for the refusal. */
+static char s_node_why[128];
+
+/**
+ * @brief Why SERVO NODE > TEST takes no run on the target's node port now
+ *        (srvn_screen_test_port()): the pick's reasons first.
+ * @return the line in s_node_why; NULL when it takes one
+ */
+static const char *node_why(void)
+{
+    const unsigned k = servo_node_target();
+    if (servo_node_target_refusal(k, s_node_why, sizeof(s_node_why))) {
+        return s_node_why;
+    }
+    const char *slew = nr_slew_why();
+    if (slew != NULL) {
+        snprintf(s_node_why, sizeof(s_node_why), "%s", slew);
+        return s_node_why;
+    }
+    return srvn_screen_test_port(k, s.test_hv, false, s_node_why,
+                                 sizeof(s_node_why));
+}
+
+/**
+ * @brief Whether check @p k is the local bench's alone, met on a node
+ *        port: SERVO NODE > TEST's run arms the node, switches its rail and
+ *        sets its set points itself.
+ * @param k the check
+ * @return true then
+ */
+static bool node_skips(int k)
+{
+    return k == CK_NOT_ARMED || k == CK_CARRIER || k == CK_PWM
+           || k == CK_NO_SUPPLY || k == CK_FED || k == CK_CAP;
+}
 
 /** @brief Whether the tester drives a PROG PORT.  @return true then */
 static bool port_target(void)
@@ -124,7 +162,12 @@ static bool fed_elsewhere(void)
  */
 static const char *check(int k)
 {
+    if (nr_on() && node_skips(k)) {
+        return NULL;
+    }
     switch (k) {
+    case CK_NODE:
+        return nr_on() ? node_why() : NULL;
     case CK_NOT_ARMED:
         return !value_live() ? ui_servo_str(SERVO_STR_START_NOT_ARMED)
                              : NULL;
@@ -203,6 +246,9 @@ test_row_t test_row_of(const char *why)
 {
     if (why == NULL) {
         return TRR_COUNT;
+    }
+    if (why == s_node_why) {
+        return TRR_PORT;            /* the node port's run */
     }
     /* Each text of the gate, by the row it belongs to.  A text is the
      * table's own string, so the pointers compare. */
@@ -283,8 +329,9 @@ static bool seq_fixes(const char *why)
 
 const char *test_hold_blocked(test_row_t *row)
 {
-    /* A node target: refused, never a local output instead. */
-    const char *node = servo_node_target_arm_refusal();
+    /* A node target: SERVO NODE > TEST's run on the port (CK_NODE), never
+     * a local output instead. */
+    const char *node = nr_on() ? NULL : servo_node_target_arm_refusal();
     if (node != NULL) {
         if (row != NULL) {
             *row = TRR_PORT;
@@ -322,7 +369,7 @@ static const char *row_label(int i)
     case TRR_PORT:  return TR(SVH_PORT);
     case TRR_METER: return TR(RDY_METER);
     case TRR_ANGLE: return TR(RDY_ANGLE);
-    case TRR_PD:    return "PD MINI";
+    case TRR_PD:    return nr_on() ? TR(SND_RAIL) : "PD MINI";
     case TRR_STEPS: return TR(TST_STEPS);
     case TRR_RANGE: return TR(RDY_RANGE);
     case TRR_LOG:   return TR(RDY_LOG);
@@ -343,6 +390,12 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
     const bool running = servo_test_running(&s.test);
     const servo_test_cfg_t *rc = &s.test.cfg;
     b[0] = '\0';
+    if (nr_on() && (i == TRR_METER || i == TRR_PD)) {
+        /* A node port: its windows; the node's rail, which the run
+         * switches and sets itself. */
+        (void)nr_value(i == TRR_METER ? NR_ROW_METER : NR_ROW_RAIL, b, n);
+        return;
+    }
     switch ((test_row_t)i) {
     case TRR_PORT:
         (void)ready_port_line(b, n);
@@ -623,6 +676,18 @@ void test_hold_fired(void)
     ++s.arm_rev;
     ++s.ctrl_rev;
     if (test_hold_blocked(NULL) != NULL || svs_seq_busy()) {
+        return;
+    }
+    if (nr_on()) {
+        /* A node port: the hold is the START of SERVO NODE > TEST's run on
+         * it, which shows there (srvn_test.h). */
+        if (srvn_screen_test_port(servo_node_target(), s.test_hv, true,
+                                  s_node_why, sizeof(s_node_why)) != NULL) {
+            ui_router_set_alert(s_node_why);
+            return;
+        }
+        close_panels();
+        ui_router_goto(SCREEN_SERVO_NODE);
         return;
     }
     /* The settings as they read now: the run starts on these whatever

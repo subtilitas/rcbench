@@ -271,20 +271,43 @@ TEST_CASE(a_command_the_queue_lost_is_answered_busy)
     rio_prog_hitec_refusal(NULL, 5u);
 }
 
-/* A classic OPEN on a node port is ARG: the page takes no port. */
-TEST_CASE(a_classic_open_is_refused)
+/* A classic OPEN on a node IOmcu below 4.47 is ARG: the page takes no
+ * port.  From 4.47 the page takes it. */
+TEST_CASE(a_classic_open_is_refused_below_4_47)
 {
     bench();
     rig_up();
     rig_passes(10u);
+    hitec_link_came_up(&g_rp.hitec, LINK_MINOR_HITEC_ENTRY - 1u);
+    CHECK(!rio_prog_classic_ok(&g_rp));
+    CHECK(!rio_prog_classic_ok(NULL));
+    rig_passes(10u);
     hitec_prog_cmd_t c = cmd(HITEC_PROG_CMD_OPEN, 0u, 1u);
     c.family = HITEC_CLASSIC;
+    c.drive = HITEC_DRIVE_OPEN_DRAIN;
     rio_prog_hitec_cmd(&g_rp, &g_r, &g_in, &c);
     CHECK_EQ(g_rp.ht_answer_id, 1u);
     CHECK_EQ(g_rp.ht_answer, (uint8_t)HITEC_LINK_START_ARG);
     rig_passes(10u);
     CHECK_EQ(hitec_port_state(&g_port), LINK_HITEC_FREE);
     CHECK_EQ(send(HITEC_PROG_CMD_OPEN, 0u, 2u), HITEC_LINK_START_OK);
+    CHECK_EQ(outcome().kind, HITEC_LINK_OUT_DONE);
+    CHECK_EQ(send(HITEC_PROG_CMD_CLOSE, 0u, 3u), HITEC_LINK_START_OK);
+    CHECK_EQ(outcome().kind, HITEC_LINK_OUT_DONE);
+    CHECK_EQ(hitec_port_state(&g_port), LINK_HITEC_FREE);
+    /* The node's IOmcu at 4.47: the classic OPEN takes the port. */
+    hitec_link_came_up(&g_rp.hitec, LINK_MINOR_HITEC_ENTRY);
+    CHECK(rio_prog_classic_ok(&g_rp));
+    rig_passes(10u);
+    c.id = 4u;
+    rio_prog_hitec_cmd(&g_rp, &g_r, &g_in, &c);
+    CHECK_EQ(g_rp.ht_answer_id, 4u);
+    CHECK_EQ(g_rp.ht_answer, (uint8_t)HITEC_LINK_START_OK);
+    const hitec_link_outcome_t o = outcome();
+    CHECK_EQ(o.kind, HITEC_LINK_OUT_DONE);
+    CHECK_EQ(o.result, LINK_HITEC_RESULT_DONE);
+    CHECK(hitec_port_state(&g_port) != LINK_HITEC_FREE);
+    CHECK_EQ(g_hw.take_family, HITEC_CLASSIC);
 }
 
 int main(void)
@@ -297,6 +320,6 @@ int main(void)
     RUN(the_hitec_feed_names_the_node_port);
     RUN(the_receive_mode_reaches_the_node_before_open);
     RUN(a_command_the_queue_lost_is_answered_busy);
-    RUN(a_classic_open_is_refused);
+    RUN(a_classic_open_is_refused_below_4_47);
     return test_summary("rio_prog_hitec");
 }

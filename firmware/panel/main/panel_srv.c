@@ -49,6 +49,7 @@
 #include "srv_bond.h"
 #include "srv_node.h"
 #include "srv_tun.h"
+#include "servo_node_runs.h"
 #include "srvn_screen.h"
 #include "touch_loss.h"
 #include "ui_text.h"
@@ -105,6 +106,8 @@ static atomic_uint   s_pass_ms;  /**< the control task's last pass */
 static atomic_bool   s_passed;   /**< a pass came since the start */
 static atomic_uint   s_errors;   /**< the controller's errors, published */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
+static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
+static atomic_bool   s_win_fast;  /**< a run on a node port goes: the 50ms stream, frame task's */
 static atomic_bool   s_pw_need;  /**< another screen needs the rail packets */
 static atomic_uint   s_nt_errors; /**< SERVO NODE > TEST's errors, published */
 static atomic_uint   s_nt_refused; /**< TEST ARMs refused for a touch loss */
@@ -117,6 +120,7 @@ static atomic_bool   s_nt_watched; /**< a TEST run past PREP, published by
                                         leaves it standing */
 static unsigned      s_nt_seen;  /**< of them the alert named, control task's */
 static char          s_nt_alert[128]; /**< the alert's line, under s_mux */
+static uint32_t      s_nr_seen;    /**< servo_node_runs_errors() as last seen; frame task */
 
 /** @brief Where s_job stands. */
 enum { JOB_FREE = 0, JOB_POSTED, JOB_RUNNING, JOB_DONE };
@@ -327,7 +331,9 @@ void panel_srv_blec_poll(uint32_t now)
      * goes on a link that is not bonded. */
     bond_poll(now);
     const bool open = atomic_load(&s_open);
-    srv_node_win_rate(&s_ctl, srvn_req_win_steps(open));
+    srv_node_win_rate(&s_ctl, srvn_req_win_steps(open, atomic_load(&s_win_fast)));
+    srv_node_pw_want(&s_ctl, open);
+    srv_node_run_scope(&s_ctl, atomic_load(&s_run_scope));
     srv_node_pw_want(&s_ctl, open || atomic_load(&s_pw_need));
     /* Alive: a pass of the control task within SRV_ALIVE_MS.  The clock
      * is read after the pass's time, so the age is never below 0. */
@@ -465,6 +471,16 @@ void panel_srv_text_changed(setting_text_id_t id)
     }
 }
 
+void panel_srv_run_scope(bool on)
+{
+    atomic_store(&s_run_scope, on);
+}
+
+void panel_srv_win_fast(bool on)
+{
+    atomic_store(&s_win_fast, on);
+}
+
 void panel_srv_frame(bool armed)
 {
     if (s_q == NULL) {
@@ -523,10 +539,18 @@ void panel_srv_frame(bool armed)
     }
     /* TEST's errors, with the alert's line made here in the language
      * showing before the count moves. */
-    const uint32_t nt = srvn_screen_test_errors();
+    /* And the SERVO screen's LIMIT RUN and RUDDER AUTO on a node port
+     * (servo_node_runs.h), counted with TEST's. */
+    const uint32_t nr = servo_node_runs_errors();
+    const uint32_t nt = srvn_screen_test_errors() + nr;
     if (nt != atomic_load(&s_nt_errors)) {
         char line[sizeof(s_nt_alert)];
-        (void)srvn_screen_test_alert(line, sizeof(line));
+        if (nr != s_nr_seen) {
+            s_nr_seen = nr;
+            (void)servo_node_runs_alert(line, sizeof(line));
+        } else {
+            (void)srvn_screen_test_alert(line, sizeof(line));
+        }
         taskENTER_CRITICAL(&s_mux);
         memcpy(s_nt_alert, line, sizeof(s_nt_alert));
         taskEXIT_CRITICAL(&s_mux);

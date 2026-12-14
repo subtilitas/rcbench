@@ -101,6 +101,7 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_B_FULL]      = { "BONDS FULL: FORGET ALL FIRST", "BONDS VOLL: ERST ALLE LÖSCHEN" },
     [NSS_T_B_BACK]      = { "TAP THE TITLE: BACK", "TITEL TIPPEN: ZURÜCK" },
     [NSS_T_B_ALL_OFF]   = { "ALL OFF", "ALLES AUS" },
+    [NSS_T_RUN_TITLE]   = { "ARM FOR ONE RUN", "ARM FÜR EINEN LAUF" },
 };
 
 const char *nss_text(int id, uint8_t lang)
@@ -352,6 +353,7 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->ask_seq = v->ask.seq;
     m->ask_roles = v->ask.roles;
     m->ask_accept = v->ask.accept;
+    m->ask_run = v->ask.run;
     memcpy(m->ask_addr, v->ask.addr, sizeof m->ask_addr);
     m->ask_left_s = v->ask_left_s;
     m->ports_on = (v->power[LINK_PW_PORT_ON] & LINK_PW_PORT_ALL) != 0u;

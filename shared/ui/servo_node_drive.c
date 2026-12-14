@@ -55,10 +55,36 @@ static const srv_view_t *view_streaming(void)
     return v;
 }
 
+/** @brief A run's channel, as START found it. */
+static snd_chan_t s_held;
+/** @brief The port a run holds, 1 to 9; 0 none. */
+static unsigned   s_held_k;
+
+void servo_node_drive_hold(unsigned k, const snd_chan_t *c)
+{
+    s_held_k = (c != NULL && k >= 1u && k <= PORT_REF_NODE_PORTS) ? k : 0u;
+    if (s_held_k != 0u) {
+        s_held = *c;
+    }
+}
+
+unsigned servo_node_drive_held(void)
+{
+    return s_held_k;
+}
+
 snd_why_t servo_node_drive_chan(unsigned k, snd_chan_t *out)
 {
     if (out != NULL) {
         memset(out, 0, sizeof(*out));
+    }
+    if (k != 0u && k == s_held_k) {
+        /* A run holds the port: its channel stands as START found it,
+         * through snapshots a programmer session lets expire. */
+        if (out != NULL) {
+            *out = s_held;
+        }
+        return SND_OK;
     }
     if (!s_snap_ok) {
         return SND_NOT_READ;
@@ -84,6 +110,8 @@ snd_why_t servo_node_drive_chan(unsigned k, snd_chan_t *out)
             out->role = (uint8_t)cc[LINK_CC_ROLE];
             out->min_us = cc[LINK_CC_MIN_US];
             out->max_us = cc[LINK_CC_MAX_US];
+            out->rate_hz = r[LINK_OS_RATE_HZ];
+            out->slew = cc[LINK_CC_SLEW];
         }
         return cc[LINK_CC_ROLE] == LINK_CC_ROLE_SURFACE ? SND_OK
                                                         : SND_THROTTLE;

@@ -26,7 +26,8 @@
  *    before let the tunnel go) is waited out up to SNB_SNAP_MS (3500ms)
  *    from the step's start; one still standing then is REFUSED;
  * 3. KST CONNECT with its read; no servo answering, HITEC D CONNECT with
- *    its read (classic Hitec is refused on node ports, prog_node.h);
+ *    its read (the walk connects as D series; a classic servo is
+ *    programmed from SERVO > PROGRAM, prog_node.h);
  * 4. LEAVE, then the port's OFF; the next port starts only once this one
  *    reads off, within SNB_OFF_MS (1000ms).
  *

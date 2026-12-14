@@ -139,12 +139,16 @@ TEST_CASE(a_node_port_is_not_held_to_the_panels_supply_limits)
     supply_screen_settings_loaded();
 }
 
-/* The classic series on a node port: refused by name on the PORT line,
- * no OPEN, the port in PWM; the D series on the same port
- * takes the OPEN. */
-TEST_CASE(classic_is_refused_on_a_node_port)
+/* The classic series on a node port of an IOmcu below 4.47: refused by
+ * name on the PORT line, no OPEN, the port in PWM; the D series on the
+ * same port takes the OPEN. */
+TEST_CASE(classic_is_refused_on_a_node_port_below_4_47)
 {
     open_en();
+    hitec_link_came_up(&g_l, LINK_MINOR_HITEC_ENTRY - 1u);
+    until(HITEC_PROG_PWM);
+    prun(20u);
+    CHECK(!hitec_prog_joint_entry(hitec_panel_model()));
     on_node(0u, 5000u, RIO_PROG_OK);
     CHECK(hitec_prog_series_set(hitec_panel_model(),
                                 (uint8_t)HITEC_CLASSIC));
@@ -164,6 +168,35 @@ TEST_CASE(classic_is_refused_on_a_node_port)
         pms();
     }
     CHECK(pstate() != HITEC_PROG_PWM);
+}
+
+/* The classic series on a node port of a 4.47 IOmcu: no refusal, the
+ * CONNECT hold runs the entry as one POWER that takes both `+`, then the
+ * read; the servo is held. */
+TEST_CASE(classic_connects_on_a_node_port_of_4_47)
+{
+    open_en();
+    servo_hs5645();
+    CHECK(hitec_prog_joint_entry(hitec_panel_model()));
+    on_node(0u, 5000u, RIO_PROG_OK);
+    CHECK(hitec_prog_series_set(hitec_panel_model(),
+                                (uint8_t)HITEC_CLASSIC));
+    show();
+    CHECK(strstr(hitec_panel_port_line(0), "CLASSIC HITEC") == NULL);
+    CHECK(strstr(hitec_panel_port_line(0), "NODE S3") != NULL);
+    press_port();
+    for (unsigned n = 0; n < 5000u && g_drv.starts == 0u; ++n) {
+        pms();
+    }
+    CHECK_EQ(g_drv.starts, 1u);
+    CHECK_EQ(g_drv.x.kind, HITEC_XFER_LISTEN);
+    CHECK_EQ(g_drv.x.max_rx, 2u);
+    CHECK_EQ(g_drv.x.answer, 1u);
+    CHECK_EQ(g_drv.x.window_us, HITEC_SES_C_JOINT_WINDOW_US);
+    CHECK_EQ(g_port.dec, LINK_HITEC_DEC_ENTRY);
+    settled();
+    CHECK(hitec_prog_in_mode(hitec_panel_model()));
+    CHECK_EQ(g_drv.next_pending, false);
 }
 
 /* A session on a node port leaves the panel's SUPPLY screen alone. */
@@ -208,7 +241,8 @@ int main(void)
     RUN(a_late_reason_refuses_at_the_hold);
     RUN(a_low_carrier_input_does_not_refuse_a_node_port);
     RUN(a_node_port_is_not_held_to_the_panels_supply_limits);
-    RUN(classic_is_refused_on_a_node_port);
+    RUN(classic_is_refused_on_a_node_port_below_4_47);
+    RUN(classic_connects_on_a_node_port_of_4_47);
     RUN(a_node_session_does_not_hold_the_panels_supply);
     RUN(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set);
     return test_summary("hitec_panel_node");

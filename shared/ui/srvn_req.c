@@ -64,7 +64,7 @@ bool srvn_req_apply(srv_node_t *c, const srvn_req_t *r, uint32_t now_ms)
     }
 }
 
-uint8_t srvn_req_win_steps(bool open)
+uint8_t srvn_req_win_steps(bool open, bool run)
 {
-    return open ? 1u : 2u;
+    return (open || run) ? 1u : 2u;
 }

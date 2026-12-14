@@ -42,11 +42,11 @@
 
 /** @brief The carrier's port: PORT PWM and PROG 5V. */
 static const servo_seq_need_t k_carrier = { true, true, false, false,
-                                            false };
+                                            false, 0u };
 /** @brief A PROG PORT fed by the PD mini. */
-static const servo_seq_need_t k_pd = { true, false, true, false, false };
+static const servo_seq_need_t k_pd = { true, false, true, false, false, 0u };
 /** @brief The carrier's port with the rail's reading waited for. */
-static const servo_seq_need_t k_settle = { true, true, false, true, false };
+static const servo_seq_need_t k_settle = { true, true, false, true, false, 0u };
 
 /** @brief What the bench reads: nothing on, SAFE. */
 static servo_seq_in_t off(void)
@@ -342,12 +342,12 @@ TEST_CASE(the_steps_are_numbered_by_what_the_run_needs)
     CHECK_EQ(n, 5);
     CHECK_EQ(servo_seq_number(&k_carrier, SERVO_SEQ_READBACK, NULL), 3);
     CHECK_EQ(servo_seq_number(&k_pd, SERVO_SEQ_RUN, &n), 5);
-    const servo_seq_need_t none = { false, false, false, false, false };
+    const servo_seq_need_t none = { false, false, false, false, false, 0u };
     CHECK_EQ(servo_seq_number(&none, SERVO_SEQ_PWM, &n), 0);
     CHECK_EQ(n, 2);
     CHECK_EQ(servo_seq_number(&none, SERVO_SEQ_ARM, NULL), 1);
     CHECK_EQ(servo_seq_number(&none, SERVO_SEQ_RUN, NULL), 2);
-    const servo_seq_need_t pd_only = { false, false, true, false, false };
+    const servo_seq_need_t pd_only = { false, false, true, false, false, 0u };
     CHECK_EQ(servo_seq_number(&pd_only, SERVO_SEQ_SUPPLY, &n), 1);
     CHECK_EQ(n, 4);
     CHECK_EQ(servo_seq_number(&k_carrier, SERVO_SEQ_IDLE, NULL), 0);
@@ -429,7 +429,7 @@ TEST_CASE(a_part_or_armed_after_a_stall_past_its_time_fails)
 TEST_CASE(a_low_rail_waits_for_its_rise_until_the_read_backs_end)
 {
     static const servo_seq_need_t k_pd_settle = { true, false, true, true,
-                                                  false };
+                                                  false, 0u };
     servo_seq_t q;
     servo_seq_do_t d;
     for (int stays = 0; stays < 2; ++stays) {
@@ -567,7 +567,7 @@ TEST_CASE(a_refusal_names_the_part_the_caller_gives)
 /** @brief A PROG PORT fed by the PD mini, the IOmcu's failsafe latched at
  *         the hold: FAILSAFE CLEAR first. */
 static const servo_seq_need_t k_pd_clear = { true, false, true, false,
-                                             true };
+                                             true, 0u };
 
 /* The failsafe latched at the hold (FAULT 01 after a panel restart): the
  * first call asks CLEAR and nothing else; while the failsafe still reads,
@@ -729,7 +729,7 @@ TEST_CASE(a_supply_in_the_failsafe_fails_at_once_and_is_not_asked)
 TEST_CASE(without_a_supply_the_failsafe_is_left_to_arm)
 {
     static const servo_seq_need_t pwm_only = { true, false, false, false,
-                                               false };
+                                               false, 0u };
     servo_seq_t q;
     servo_seq_do_t d;
     servo_seq_in_t in = off();

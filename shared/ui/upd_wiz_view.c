@@ -80,6 +80,7 @@ typedef struct {
     bool          have;      /**< a press is on a control of the steps */
     unsigned      step;      /**< the current step at its DOWN */
     upd_wiz_act_t act;       /**< the control at its DOWN */
+    uint32_t      gen;       /**< the IOmcu offer on screen at its DOWN */
     ui_hold_t     hold;      /**< the control's 2s hold */
 } wiz_state_t;
 
@@ -449,7 +450,7 @@ static void fire(upd_wiz_act_t a)
 {
     switch (a) {
     case UPD_WIZ_ACT_DOWNLOAD: upd_screen_ask(UPD_REQ_DOWNLOAD); break;
-    case UPD_WIZ_ACT_IOMCU:    upd_single_fire_coproc();         break;
+    case UPD_WIZ_ACT_IOMCU:    upd_single_fire_coproc(z.gen);    break;
     case UPD_WIZ_ACT_C6:       upd_c6_fire();                    break;
     case UPD_WIZ_ACT_DIAL:     upd_dev_fire(UPD_DEV_DIAL);       break;
     case UPD_WIZ_ACT_PNODE:    upd_dev_fire(UPD_DEV_PNODE);      break;
@@ -519,6 +520,7 @@ bool upd_wiz_event(const touch_event_t *evt, bool other)
         z.id = evt->point.id;
         z.step = w->current;
         z.act = w->act;
+        z.gen = upd_screen_coproc()->offer_gen;
         if (hit == WP_ACT) {
             ui_hold_begin(&z.hold, hint_of(w->act));
         }

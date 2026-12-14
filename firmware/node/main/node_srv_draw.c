@@ -678,6 +678,7 @@ static uint32_t ask_sum(const nss_model_t *m)
     h = fnv(h, &m->ask_seq, 1u);
     h = fnv(h, &m->ask_roles, sizeof m->ask_roles);
     h = fnv(h, &m->ask_accept, sizeof m->ask_accept);
+    h = fnv(h, &m->ask_run, sizeof m->ask_run);
     h = fnv(h, m->ask_addr, sizeof m->ask_addr);
     h = fnv(h, &m->ask_bonded, sizeof m->ask_bonded);
     h = fnv(h, &m->ask_left_s, 1u);
@@ -696,7 +697,8 @@ static void draw_ask(gfx_canvas_t *c, const nss_model_t *m)
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 6, C_CARD);
     gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 6, C_RED);
     const bool acc = m->ask_accept;
-    const char *title = nss_text(acc ? NSS_T_ACC_TITLE : NSS_T_ASK_TITLE, L);
+    const char *title = nss_text(acc ? NSS_T_ACC_TITLE
+                                 : m->ask_run ? NSS_T_RUN_TITLE : NSS_T_ASK_TITLE, L);
     gfx_text_in(c, gfx_rect_make(r.x, r.y + 8, r.w, 20), title, &gfx_font_8x16, C_RED, 1,
                 GFX_ALIGN_CENTER);
     char from[40];

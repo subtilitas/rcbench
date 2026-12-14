@@ -554,7 +554,8 @@ ASSERTED = {
     },
     "hitec": {
         "shared/bench/hitec_link.c": (
-            "(int)HITEC_DEC_LISTEN == (int)LINK_HITEC_DEC_LISTEN "
+            "(int)HITEC_DEC_ENTRY == (int)LINK_HITEC_DEC_ENTRY "
+            "&& (int)HITEC_DEC_LISTEN == (int)LINK_HITEC_DEC_LISTEN "
             "&& (int)HITEC_DEC_D == (int)LINK_HITEC_DEC_D "
             "&& (int)HITEC_DEC_C == (int)LINK_HITEC_DEC_C",
         ),

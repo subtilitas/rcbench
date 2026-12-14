@@ -250,8 +250,9 @@ TEST_CASE(the_offs_are_the_requests_that_switch_off)
         CHECK(!srvn_req_is_off(&k_on[i]));
     }
     CHECK(!srvn_req_is_off(NULL));
-    CHECK_EQ(srvn_req_win_steps(true), 1u);
-    CHECK_EQ(srvn_req_win_steps(false), 2u);
+    CHECK_EQ(srvn_req_win_steps(true, false), 1u);
+    CHECK_EQ(srvn_req_win_steps(false, false), 2u);
+    CHECK_EQ(srvn_req_win_steps(false, true), 1u);
 }
 
 TEST_CASE(a_trip_drops_every_card_owed)

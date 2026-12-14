@@ -34,7 +34,7 @@ static const uint8_t k_app_ops[][2] = {
 static const uint8_t k_panel_ops[] = {
     RCNODE_OP_SRV_ACCEPT, RCNODE_OP_SRV_SETMV, RCNODE_OP_SRV_SOURCE,
     RCNODE_OP_SRV_CMD,    RCNODE_OP_SRV_TUN,   RCNODE_OP_SRV_THR,
-    RCNODE_OP_SRV_SUB,    RCNODE_OP_SRV_STALL,
+    RCNODE_OP_SRV_SUB,    RCNODE_OP_SRV_STALL, RCNODE_OP_SRV_RUN,
 };
 
 /** @brief The writes that only switch off or read: every central. */
@@ -104,10 +104,11 @@ TEST_CASE(every_op_is_judged_by_the_table)
         }
     }
     /* 7 ops twice, POWER OFF and SOURCE OFF once; ARM and PEAKS twice,
-     * POWER ON once; 7 panel ops twice and SOURCE PASS once. */
+     * POWER ON once; 8 panel ops twice (SRV_RUN among them) and SOURCE
+     * PASS once. */
     CHECK_EQ(16u, always);
     CHECK_EQ(5u, app);
-    CHECK_EQ(15u, panel);
+    CHECK_EQ(17u, panel);
     CHECK_EQ(NBD_NONE, nbd_class(RCNODE_OP_RUN, 0u));
     CHECK(!nbd_allows(RCNODE_OP_NAME, 0u, true, true));
 }
@@ -281,6 +282,23 @@ TEST_CASE(a_full_store_shows_and_a_hold_opens_again)
     CHECK_EQ(NBD_P_OPEN, p.st);
 }
 
+/* SRV_RUN, begin and end: the panel's, so an unbonded central never opens
+ * the RUN card or takes a run grant, APP MODE on or off. */
+TEST_CASE(srv_run_needs_a_bond_whatever_app_mode)
+{
+    CHECK_EQ(RCNODE_BOND_PANEL, rcnode_srv_bond_class(RCNODE_OP_SRV_RUN, 0u));
+    CHECK_EQ(NBD_PANEL, nbd_class(RCNODE_OP_SRV_RUN, 1u));
+    for (uint8_t arg = 0u; arg < 2u; ++arg) {
+        CHECK(!nbd_allows(RCNODE_OP_SRV_RUN, arg, false, true));   /* APP MODE on */
+        CHECK(!nbd_allows(RCNODE_OP_SRV_RUN, arg, false, false));  /* APP MODE off */
+        CHECK(nbd_allows(RCNODE_OP_SRV_RUN, arg, true, true));     /* bonded */
+        CHECK(nbd_allows(RCNODE_OP_SRV_RUN, arg, true, false));
+    }
+    /* The ARM card's class stays the app's. */
+    CHECK(nbd_allows(RCNODE_OP_SRV_ARM, 0u, false, true));
+    CHECK(!nbd_allows(RCNODE_OP_SRV_ARM, 0u, false, false));
+}
+
 int main(void)
 {
     RUN(an_unbonded_app_does_its_writes_with_app_mode_on);
@@ -298,5 +316,6 @@ int main(void)
     RUN(a_link_without_a_bond_loses_its_keys);
     RUN(a_pairing_that_fails_or_ends_unauthenticated_shows_failed);
     RUN(a_full_store_shows_and_a_hold_opens_again);
+    RUN(srv_run_needs_a_bond_whatever_app_mode);
     return test_summary("node_srv_bond");
 }

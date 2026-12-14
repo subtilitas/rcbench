@@ -234,6 +234,7 @@ typedef struct {
     uint8_t    ask_seq;    /**< its number, for the hold's post */
     uint16_t   ask_roles;  /**< the ARM value it asks for */
     bool       ask_accept; /**< an ACCEPT card: accepts the link, arms nothing */
+    bool       ask_run;    /**< a RUN card: its hold arms for the whole run (node_srv_grant.h) */
     uint8_t    ask_addr[6]; /**< the asking central, least significant byte first */
     uint8_t    ask_left_s; /**< its seconds left */
     bool       ask_bonded; /**< the asking central's link is a bond */
@@ -498,6 +499,7 @@ typedef enum {
     NSS_T_B_FULL,       /**< BONDS FULL: FORGET ALL FIRST */
     NSS_T_B_BACK,       /**< TAP THE TITLE: BACK */
     NSS_T_B_ALL_OFF,    /**< ALL OFF: the BOND screen's rail and ports off */
+    NSS_T_RUN_TITLE,    /**< ARM FOR ONE RUN: the RUN card's title */
     NSS_T_COUNT,        /**< the count */
 } nss_text_t;
 

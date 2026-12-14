@@ -135,11 +135,21 @@ static cu_version_t s_cu_declined_for;
  */
 static atomic_uint s_cu_starts;
 /**
+ * @brief Render side -> control task: the offer_gen the newest START was
+ *        held for; stored before s_cu_starts grows.
+ */
+static atomic_uint s_cu_start_gen;
+/**
  * @brief The offer that was declined, its offer_gen; 0 for none.
  */
 static atomic_uint s_cu_declined_gen;
 /** @brief Control task: the offer_gen of the offer published last. */
 static uint32_t    s_cu_offer_gen;
+/** @brief Control task: the build check published last (cu_publish_check()). */
+static cu_check_t  s_cu_check;
+/** @brief Control task: the rbmod image's offer was declined; it holds until
+ *         the panel restarts, as a decline of the update does. */
+static bool        s_cu_rbmod_declined;
 
 /*
  * The switch between the normal image and the logic analyser image
@@ -183,6 +193,7 @@ static void cu_enter(cu_state_t st)
  */
 static void cu_publish_check(cu_check_t check)
 {
+    s_cu_check = check;
     snap_lock();
     s_snap.cu.check = (uint8_t)check;
     snap_unlock();
@@ -250,24 +261,6 @@ static void cu_publish_offer(bool offered)
     snap_unlock();
 }
 
-/** @brief The screen's step for a link_uph_t phase. */
-static cu_step_t cu_step_of(uint8_t phase)
-{
-    switch (phase) {
-    case LINK_UPH_BEGIN:
-    case LINK_UPH_SEND:
-    case LINK_UPH_RESYNC:
-    case LINK_UPH_FINISH:      return CU_STEP_SEND;
-    case LINK_UPH_VERIFY:
-    case LINK_UPH_ACTIVATE:    return CU_STEP_VERIFY;
-    case LINK_UPH_RESTARTING:  return CU_STEP_RESTART;
-    case LINK_UPH_BUY:
-    case LINK_UPH_DONE:        return CU_STEP_BUY;
-    case LINK_UPH_PREPARE:
-    default:                   return CU_STEP_PREPARE;
-    }
-}
-
 /**
  * @brief An active update withdraws the offer in the same snapshot that shows
  *        its START taken.
@@ -279,7 +272,7 @@ static void cu_publish_progress(bool active)
         s_snap.cu.offered = false;
     }
     s_snap.cu.active = active;
-    s_snap.cu.step   = (uint8_t)cu_step_of(s_cu.phase);
+    s_snap.cu.step   = (uint8_t)coproc_update_step_of(s_cu.phase);
     s_snap.cu.block  = s_cu.block;
     s_snap.cu.blocks = s_cu.blocks;
     s_snap.cu.starts_taken = s_cu_starts_taken;
@@ -343,28 +336,7 @@ void cu_link_up(const link_msg_t *reply)
 static void cu_alert_failed(void)
 {
     char why[48];
-    switch (s_cu.result) {
-    case LINK_UPH_NO_ANSWER:
-        snprintf(why, sizeof(why), "%s", TR(CU_WHY_NO_ANSWER));
-        break;
-    case LINK_UPH_BAD_DIGEST:
-        snprintf(why, sizeof(why), "%s", TR(CU_WHY_DIGEST));
-        break;
-    case LINK_UPH_BUSY:
-        snprintf(why, sizeof(why), "%s", TR(CU_WHY_BUSY));
-        break;
-    case LINK_UPH_RESTARTED_OUT:
-        snprintf(why, sizeof(why), "%s", TR(CU_WHY_RESTARTS));
-        break;
-    case LINK_UPH_NOT_STARTED:
-        snprintf(why, sizeof(why), "%s", TR(CU_WHY_NOT_STARTED));
-        break;
-    case LINK_UPH_REFUSED:
-    default:
-        snprintf(why, sizeof(why), TR(CU_WHY_REFUSED),
-                 (unsigned)s_cu.error);
-        break;
-    }
+    coproc_update_why(s_cu.result, s_cu.error, why, sizeof(why));
     char line[ALERT_MAX];
     snprintf(line, sizeof(line), TR(ALERT_CU_FAILED), why);
     control_alert(line);
@@ -524,6 +496,34 @@ static bool cu_switch_start(bool link_up)
     return true;
 }
 
+/**
+ * @brief Control task: the generic image on the rbmod carrier
+ *        (panel_cu_rbmod_offer()), seen after a build check that found the
+ *        same or another build, makes the rbmod image the offer, in place
+ *        of the generic one.  Seen again only after the next link-up's
+ *        check.  A declined rbmod offer stays declined: its hold still
+ *        starts it from UPDATES.
+ */
+static void cu_rbmod_pass(void)
+{
+    if ((s_cu_check != CU_CHECK_SAME && s_cu_check != CU_CHECK_DIFFERENT)
+        || !panel_cu_rbmod_offer(s_cu_board, s_cu_la_running, &s_cu_img)) {
+        return;
+    }
+    ESP_LOGW(TAG, "IOmcu runs the generic image on the rbmod carrier; "
+                  "rcbench-iomcu-rbmod offered");
+    if (s_cu_rbmod_declined) {
+        /* Another image, declined or not: a START held before it is for
+         * the image gone (coproc_update_start_fits()). */
+        snap_lock();
+        ++s_snap.cu.offer_gen;
+        snap_unlock();
+    }
+    cu_enter(s_cu_rbmod_declined ? CU_DECLINED : CU_OFFERED);
+    cu_publish_check(CU_CHECK_RBMOD);
+    cu_publish_offer(!s_cu_rbmod_declined);
+}
+
 /*
  * One pass of the update, before the poll.  Returns true while the update
  * holds the link, and the poll is then not run.
@@ -537,6 +537,7 @@ static bool cu_switch_start(bool link_up)
 bool cu_service(bool *link_up, bench_state_t *bench,
                 uint32_t *last_poll, uint32_t *last_status)
 {
+    cu_rbmod_pass();
     /* A hold of SETUP > IOMCU, taken while nothing else holds the update:
      * the newest of them counts. */
     if (atomic_load(&s_cu_switch_asks) != s_cu_switch_taken
@@ -583,6 +584,7 @@ bool cu_service(bool *link_up, bench_state_t *bench,
             cu_enter(CU_DECLINED);
             s_cu_declined = true;
             s_cu_declined_for = s_cu_running;
+            s_cu_rbmod_declined |= s_cu_check == CU_CHECK_RBMOD;
             cu_publish_offer(false);
             return false;
         }
@@ -590,6 +592,15 @@ bool cu_service(bool *link_up, bench_state_t *bench,
             return false;
         }
         s_cu_starts_taken = atomic_load(&s_cu_starts);
+        if (!coproc_update_start_fits(atomic_load(&s_cu_start_gen),
+                                      s_cu_offer_gen)) {
+            /* Held for an offer replaced since (the rbmod image's in place
+             * of the generic one): spent, and the offer standing now is
+             * made again for a hold of its own. */
+            ESP_LOGW(TAG, "IOmcu update START for a replaced offer: spent");
+            cu_publish_offer(s_cu_state == CU_OFFERED);
+            return false;
+        }
         /* Busy first, then the install's flag: see s_fw_installing. */
         atomic_store(&s_cu_busy, true);
         /* A radio held for the clock's NTP answer goes off now, so the
@@ -1400,6 +1411,7 @@ void cu_render_service(bool unsafe, bool link_up, const cu_snap_t *cs,
     cu_hand_t hand;
     coproc_update_drive(&driver, &feed, unsafe, &hand);
     if (hand.starts > 0u) {
+        atomic_store(&s_cu_start_gen, hand.start_gen);
         atomic_fetch_add(&s_cu_starts, hand.starts);
     }
     if (hand.decline) {

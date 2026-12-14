@@ -216,6 +216,49 @@ static snt_why_t start_why(unsigned *bad)
     return why == SNT_WHY_OK && sn.log.on ? SNT_WHY_LOG : why;
 }
 
+const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
+                                  size_t n)
+{
+    if (buf == NULL || n == 0u || k < 1u || k > RCNODE_SRV_CH) {
+        return NULL;
+    }
+    snt_cfg_t c;
+    cfg_now(&c);
+    c.chans = (uint16_t)(1u << (k - 1u));
+    c.hv = hv;
+    unsigned bad = 0u;
+    snt_why_t why = ts.busy ? SNT_WHY_RUNNING
+                            : snt_why(run(), &c, &sn.view, drivable(), &bad);
+    if (why == SNT_WHY_OK && sn.log.on) {
+        why = SNT_WHY_LOG;
+    }
+    if (why == SNT_WHY_OK && start) {
+        why = snt_start(run(), &c, &sn.view, drivable(), ts.view_ms);
+    }
+    if (why != SNT_WHY_OK) {
+        return snt_why_text(why, bad, buf, n);
+    }
+    if (start) {
+        /* The run shows on TEST with its one channel picked; its START
+         * was SERVO > TEST's hold, stamped as this tab's. */
+        ts.chans = c.chans;
+        ts.picked = true;
+        ts.hv = hv;
+        ts.list = (uint8_t)TL_NONE;
+        ts.name[0] = '\0';
+        ts.steps_of = -1;
+        sn.tab = SRVN_TAB_TEST;
+        sn.chan = -1;
+        ++s_starts;
+    }
+    return NULL;
+}
+
+void srvn_screen_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b)
+{
+    sn_ask(kind, on, a, b);
+}
+
 srvn_why_t sn_test_why(srvn_part_t p, int k)
 {
     (void)k;

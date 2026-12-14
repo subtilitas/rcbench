@@ -337,6 +337,10 @@ typedef struct {
     srv_pair_due_t pair_due; /**< the bench's own card owed, apart from
                                   other callers' arm_due and accept_due */
     uint16_t     pair_roles; /**< its ARM value */
+    bool         run_scope;  /**< a run on a node port stands: every ARM goes
+                                  as RCNODE_OP_SRV_RUN begin (srv_node_run_scope()) */
+    bool         run_end_due; /**< RCNODE_OP_SRV_RUN end is owed */
+    uint32_t     run_ends;   /**< SRV_RUN end writes handed to the central */
     bool         pw_want;    /**< the screen asks for RCNODE_T_SRV_PW */
     srv_wins_t   pw_st;      /**< RCNODE_OP_SRV_PWREP on this link */
     bool         have_pw;    /**< pw holds a packet of this link */
@@ -510,6 +514,18 @@ srv_arm_t srv_node_arm_run(srv_node_t *c, uint16_t roles, bool board4,
  * @return As srv_node_arm().
  */
 srv_arm_t srv_node_accept(srv_node_t *c, uint32_t now_ms);
+
+/**
+ * @brief A run on a node port (LIMIT RUN, RUDDER AUTO) begins or ends.
+ *        While it stands every ARM goes as RCNODE_OP_SRV_RUN begin: the
+ *        node's card for the first, its run grant for the rest
+ *        (node_srv_grant.h).  Its end owes one RCNODE_OP_SRV_RUN end,
+ *        which ends the grant; a link's end drops it (the node ended the
+ *        grant with the link).
+ * @param c  The controller.
+ * @param on The run stands.
+ */
+void srv_node_run_scope(srv_node_t *c, bool on);
 
 /**
  * @brief The bench's one state's own card (bench_pair.h): SRV_ARM with

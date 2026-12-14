@@ -316,7 +316,7 @@ with ATT error 0x80 (`RCNODE_ATT_BOND`).
 | --- | --- | --- | --- |
 | reads (STATUS, INFO, the stream), SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | yes | yes | yes |
 | SRV_ARM, SRV_POWER ON, SRV_PEAKS | yes | no | yes |
-| SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL | no | no | yes |
+| SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
 
 APP MODE is a setting on the node's BOND screen, on by default, kept in
 NVS. It lets the phone app, which does not bond, arm the node with the

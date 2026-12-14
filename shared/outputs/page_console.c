@@ -177,7 +177,7 @@ static const char *const k_refusal[] = {
     "STAGED", "STOPPED", "NO_PIN", "RANGE", "SUPPLY_RANGE", "NO_SUPPLY",
 };
 /** @brief Names of a decoding, by value. */
-static const char *const k_dec[] = { "NONE", "C", "D", "LISTEN" };
+static const char *const k_dec[] = { "NONE", "C", "D", "LISTEN", "ENTRY" };
 /** @brief Names of a receive result, by value. */
 static const char *const k_rx[] = {
     "OK", "ARG", "ABORTED", "OVERFLOW", "SILENT", "EARLY", "LATE", "NAK",
@@ -625,7 +625,7 @@ static void hitec_report(page_console_t *c, const char *what)
             (unsigned)((cap & LINK_HT_CAP_ANSWERED) != 0u),
             (unsigned)((cap & LINK_HT_CAP_OVERFLOW) != 0u),
             (unsigned)((cap & LINK_HT_CAP_ABORTED) != 0u),
-            NAME(k_dec, (cap >> 12) & 3u),
+            NAME(k_dec, (cap >> 12) & 7u),
             NAME(k_rx, r[LINK_HT_DEC] & 0xFFu), r[LINK_HT_DEC] >> 8,
             r[LINK_HT_VALUE],
             (unsigned long)u32_of(run, RUN_AT(LINK_HT_I_DELAY_LO)),
@@ -712,7 +712,7 @@ static void hitec_command(page_console_t *c, link_hitec_op_t op,
 }
 
 /**
- * @brief dec=none | c:\<cmd\> | d:\<addr\> | l:\<byte\>
+ * @brief dec=none | c:\<cmd\> | d:\<addr\> | l:\<byte\> | e:\<byte\>
  *
  * @param v   The text after dec=.
  * @param out Receives the packed decoder word.
@@ -733,6 +733,8 @@ static bool parse_dec(const char *v, uint16_t *out)
         kind = LINK_HITEC_DEC_D;
     } else if (v[0] == 'l' && v[1] == ':') {
         kind = LINK_HITEC_DEC_LISTEN;
+    } else if (v[0] == 'e' && v[1] == ':') {
+        kind = LINK_HITEC_DEC_ENTRY;
     } else {
         return false;
     }
@@ -1216,7 +1218,8 @@ static void cmd_help(page_console_t *c)
     say(c, "hitec power <port> mv= ma= off= window= rx= [answer=] [dec=]");
     say(c, "hitec c <port> <cmd> <p1> <p2> | hitec d <port> read <id> "
         "<addr> | hitec d <port> write <id> <addr> <value>");
-    say(c, "dec=none|c:<cmd>|d:<addr>|l:<byte>; numbers decimal or 0x hex");
+    say(c, "dec=none|c:<cmd>|d:<addr>|l:<byte>|e:<byte>; numbers decimal "
+        "or 0x hex");
     say(c, "more, last on send, listen, level, power, c or d: more steps "
         "of this write follow");
 }

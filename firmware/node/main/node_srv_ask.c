@@ -21,12 +21,13 @@ void nsa_init(nsa_t *a)
  *        central.
  * @param a      The card.
  * @param accept An ACCEPT card.
+ * @param run    A RUN card (RCNODE_OP_SRV_RUN): its hold grants the run.
  * @param roles  The ARM value; 0 for ACCEPT.
  * @param addr   The central's address; NULL gives zeros.
  * @param now_ms The clock.
  */
-static void request(nsa_t *a, bool accept, uint16_t roles, const uint8_t addr[6],
-                    uint32_t now_ms)
+static void request(nsa_t *a, bool accept, bool run, uint16_t roles,
+                    const uint8_t addr[6], uint32_t now_ms)
 {
     uint8_t who[6] = {0};
     if (addr != NULL) {
@@ -35,7 +36,8 @@ static void request(nsa_t *a, bool accept, uint16_t roles, const uint8_t addr[6]
     /* A request of the other kind, for other roles or from another
      * central is a new card: a hold begun on the old one never confirms
      * it. */
-    const bool same = a->open && a->accept == accept && a->roles == roles
+    const bool same = a->open && a->accept == accept && a->run == run
+                      && a->roles == roles
                       && memcmp(a->addr, who, sizeof who) == 0;
     if (!same) {
         a->open = true;
@@ -43,6 +45,7 @@ static void request(nsa_t *a, bool accept, uint16_t roles, const uint8_t addr[6]
         a->last = NSA_END_NONE;
     }
     a->accept = accept;
+    a->run = run;
     a->roles = roles;
     memcpy(a->addr, who, sizeof a->addr);
     a->t_open = now_ms;
@@ -51,12 +54,18 @@ static void request(nsa_t *a, bool accept, uint16_t roles, const uint8_t addr[6]
 void nsa_request(nsa_t *a, uint16_t roles, const uint8_t addr[6],
                  uint32_t now_ms)
 {
-    request(a, false, roles, addr, now_ms);
+    request(a, false, false, roles, addr, now_ms);
+}
+
+void nsa_request_run(nsa_t *a, uint16_t roles, const uint8_t addr[6],
+                     uint32_t now_ms)
+{
+    request(a, false, true, roles, addr, now_ms);
 }
 
 void nsa_request_accept(nsa_t *a, const uint8_t addr[6], uint32_t now_ms)
 {
-    request(a, true, 0u, addr, now_ms);
+    request(a, true, false, 0u, addr, now_ms);
 }
 
 bool nsa_close(nsa_t *a, nsa_end_t why)

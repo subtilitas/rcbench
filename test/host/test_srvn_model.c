@@ -258,8 +258,9 @@ TEST_CASE(the_footer_line_names_live_then_the_rail_then_none)
 
 TEST_CASE(the_stream_runs_at_20_a_second_while_open)
 {
-    CHECK_EQ(srvn_req_win_steps(true), 1u);
-    CHECK_EQ(srvn_req_win_steps(false), 2u);
+    CHECK_EQ(srvn_req_win_steps(true, false), 1u);
+    CHECK_EQ(srvn_req_win_steps(false, false), 2u);
+    CHECK_EQ(srvn_req_win_steps(false, true), 1u);
     srvn_req_t r = { SRVN_REQ_RAIL, 0u, 0u, 0u };
     CHECK(srvn_req_is_off(&r));
     r.on = 1u;

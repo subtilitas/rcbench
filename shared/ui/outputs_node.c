@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "link_pages.h"
+#include "servo_node_drive.h"
 #include "settings.h"
 #include "srvn_model.h"
 #include "wireless_srv.h"
@@ -420,6 +421,9 @@ static uint8_t gate_now(void)
     if (on_s.session) {
         return ON_WHY_SESSION;
     }
+    if (servo_node_drive_held() != 0u) {
+        return ON_WHY_RUN;      /* the run's channel range stands */
+    }
     if (on_s.writing) {
         return ON_WHY_WAIT;
     }
@@ -506,6 +510,7 @@ bool outputs_node_reason(char *buf, size_t cap)
     case ON_WHY_SESSION:  snprintf(buf, cap, "%s", TR(OUT_NODE_SESSION));  return true;
     case ON_WHY_WAIT:     snprintf(buf, cap, "%s", TR(OUT_NODE_WAIT));     return true;
     case ON_WHY_NOT_SENT: snprintf(buf, cap, "%s", TR(OUT_NODE_NOT_SENT)); return true;
+    case ON_WHY_RUN:      snprintf(buf, cap, "%s", TR(OUT_NODE_RUN));      return true;
     case ON_WHY_HELD:
         snprintf(held, sizeof(held), "%s", outputs_proto_name(on_s.tap_holder));
         snprintf(buf, cap, TR(OUT_NODE_HELD), (unsigned)on_s.tap_k, held, held);

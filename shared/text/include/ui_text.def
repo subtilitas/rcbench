@@ -1292,6 +1292,9 @@ UI_TEXT(OUT_NODE_BOARD, 60,
 UI_TEXT(OUT_NODE_ARMED, 60,
     "SERVO NODE ARMED: SWITCH IT TO SAFE TO BIND",
     "SERVOMODUL ARMED: ERST SAFE, DANN ZUORDNEN")
+UI_TEXT(OUT_NODE_RUN, 60,
+    "A SERVO RUN HOLDS THE NODE PORT'S CHANNEL",
+    "EIN SERVO-LAUF BELEGT DEN KANAL DES MODULPORTS")
 UI_TEXT(OUT_NODE_SESSION, 60,
     "A PROGRAMMER SESSION HOLDS THE SERVO NODE",
     "EINE PROGRAMMIER-SITZUNG BELEGT DAS SERVOMODUL")
@@ -7841,6 +7844,12 @@ UI_TEXT(ALERT_CU_OFFER_WIFI, 94,
 UI_TEXT(ALERT_CU_OFFER_INSTALL, 94,
     "IOmcu runs a different build. UPDATES opens after the panel firmware install.",
     "IOmcu nutzt einen anderen Build. UPDATES öffnet nach der Panel-Installation.")
+/* The generic IOmcu image on the rbmod carrier (fw_carrier.h): the offer
+ * of the carrier's image names it, whatever the opening of UPDATES waits
+ * for. */
+UI_TEXT(ALERT_CU_RBMOD, 94,
+    "IOmcu has the generic image on the rbmod carrier. Install rcbench-iomcu-rbmod on UPDATES.",
+    "Generisches IOmcu-Image auf dem rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES.")
 UI_TEXT(ALERT_RUN_WAIT_SAFE, 94,
     "Update run: UPDATES opens once SAFE with the supply off.",
     "Update-Lauf: UPDATES öffnet bei SAFE und Netzteilausgang aus.")
@@ -10562,6 +10571,11 @@ UI_TEXT(UPD_CU_USB, 0,
     "Kein Update über CAN. Installiere Firmware einmal über USB.")
 /* UPDATES' IOmcu section: the IOmcu reports a board (LINK_ID_HARDWARE)
  * this panel build carries no IOmcu image for. */
+/* UPDATES' IOmcu step and SINGLE UPDATES' IOmcu section: the generic image
+ * runs on the rbmod carrier, and the hold installs the carrier's image. */
+UI_TEXT(UPD_CU_RBMOD, 0,
+    "Generic image on the rbmod carrier. The 2s hold installs rcbench-iomcu-rbmod.",
+    "Generisches Image auf dem rbmod-Carrier. 2s Halten installiert rcbench-iomcu-rbmod.")
 UI_TEXT(UPD_CU_NO_BOARD, 0,
     "No IOmcu image for this board in this panel build.",
     "Dieser Panel-Build enthält keine IOmcu-Firmware für diese Platine.")
@@ -12430,6 +12444,19 @@ UI_TEXT(SND_ROW_OUT, 20,
 UI_TEXT(SND_ROW_OUT_NONE, 20,
     "%s --us",
     "%s --us")
+/* LIMIT RUN and RUDDER AUTO on a servo node port (servo_node_runs.c). */
+UI_TEXT(SNR_CHAN_RANGE, 94,
+    "%s: CHANNEL %u-%uus, THE RUN NEEDS %u-%uus: SET CHAN_CFG ON OUTPUTS",
+    "%s: KANAL %u-%uus, DER LAUF BRAUCHT %u-%uus: CHAN_CFG IN OUTPUTS")
+UI_TEXT(SNR_CHAN_SLEW, 94,
+    "%s: CHANNEL SLEW %u.%u%%/s, THE RUN NEEDS 0: SET CHAN_CFG ON OUTPUTS",
+    "%s: KANAL-SLEW %u.%u%%/s, DER LAUF BRAUCHT 0: CHAN_CFG IN OUTPUTS")
+UI_TEXT(SNR_RAIL_5V, 94,
+    "%s: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB",
+    "%s: MODULSCHIENE AUF 5.00V STELLEN, POWER-TAB VON SERVOMODUL")
+UI_TEXT(SNR_ALERT, 94,
+    "SERVO NODE RUN ENDED: %s. SAFE, ALL OUTPUTS OFF",
+    "SERVOMODUL-LAUF BEENDET: %s. SAFE, ALLE AUSGÄNGE AUS")
 /* The servo programmers on a servo node port (prog_node.c): why CONNECT
  * is refused, each with the port's compact name, and the ask before a
  * session at another voltage switches the node's other ports off. */
@@ -12882,6 +12909,24 @@ UI_SERVO_TEXT(SERVO_STR_AB_NODE_SILENT,
 UI_SERVO_TEXT(SERVO_STR_AB_NODE_GAPS,
     "NODE dropped out twice in 10s",
     "NODE 2x in 10s ausgefallen")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_LOST,
+    "Servo node lost",
+    "Servomodul weg")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_LATE,
+    "Node windows late 2x in 10s",
+    "Modulfenster 2x spät in 10s")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_LEFT,
+    "Servo node left ARMED",
+    "Servomodul nicht mehr ARMED")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_STALL,
+    "Stall stop on the servo node",
+    "Blockierstopp am Servomodul")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SESSION,
+    "Node session cut: 1000ms",
+    "Modulsitzung weg: 1000ms")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_RANGE,
+    "Pulse past node channel range",
+    "Puls über Modulkanalbereich")
 UI_SERVO_TEXT(SERVO_STR_START_OK,
     "",
     NULL)

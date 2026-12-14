@@ -283,14 +283,18 @@ types only.
   flags (a window closed, the same window again, PASS served, PASS FLAGS,
   the IOmcu taken), the echo of the last SRV_KAT's clock and its age at
   the node, PASS LOST and GLITCH, the channels with current and voltage
-  samples, 2 bits of PASS SOURCE a channel, the last channel write's end
+  samples, 2 bits of PASS SOURCE a channel, the channels whose window
+  holds a current sample at an end of the meter's range (bits 18 to 26 of
+  the source word; a node built before them sends 0, and a central built
+  before them refuses a packet that sets one), the last channel write's end
   (`op_seq`, `op`, `RCNODE_SOR_*`, `RCNODE_SOY_*` or the IOmcu's NACK
   code), then 9 channels of 10 bytes: mean and highest mA (signed), mean
   mV, OUT µs and IN µs. `RCNODE_T_SRV_PASS` (0x53), 62 bytes, every
   500ms: PASS_STAT GLITCHES, then 9 inputs of PERIOD µs, MISSED and
   FRAMES. The encoder and the decoder refuse a state past 4, a mask bit
-  past channel 8, a source past BENCH (2) and a result past 3. The rules
-  for the channel writes are `firmware/node/main/node_srv_win.h`.
+  past channel 8 (also a clip bit), a source past BENCH (2) and a result
+  past 3. The rules for the channel writes are
+  `firmware/node/main/node_srv_win.h`.
 
 ### Control
 
@@ -404,7 +408,10 @@ and refuses with ATT application error 0x80 (`RCNODE_ATT_BOND`), not
 | --- | --- | --- |
 | `RCNODE_BOND_ALWAYS` | SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | every central |
 | `RCNODE_BOND_APP` | SRV_ARM, SRV_POWER ON, SRV_PEAKS | a bonded central; an unbonded one while the node's APP MODE is on |
-| `RCNODE_BOND_PANEL` | SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL | a bonded central only |
+| `RCNODE_BOND_PANEL` | SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | a bonded central only |
+
+SRV_RUN is `RCNODE_BOND_PANEL`: the phone app does not send it, and the
+RUN card's hold grants the run's later ARMs without a card.
 
 A link is bonded when it is encrypted, authenticated (MITM-protected
 pairing), bonded and its key has 16 bytes. The panel sends the second and

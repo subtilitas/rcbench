@@ -28,6 +28,7 @@
 #define RCBENCH_COPROC_UPDATE_SCREEN_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "ui_screen.h"
@@ -115,6 +116,9 @@ typedef enum {
     CU_CHECK_UPDATING,    /**< an update, or the BUY of an image on trial  */
     CU_CHECK_NO_BOARD,    /**< it reports a board this panel carries no
                                image for                                    */
+    CU_CHECK_RBMOD,       /**< it runs the generic image on the rbmod
+                               carrier (fw_carrier.h): the rbmod image is
+                               offered, whatever the build check found      */
 } cu_check_t;
 
 /**
@@ -200,11 +204,47 @@ cu_wait_t coproc_update_wait(const cu_feed_t *f, bool unsafe);
  */
 ui_text_id_t coproc_update_offer_text(cu_wait_t w);
 
+/**
+ * @brief The screen's step for a link_uph_t phase (LINK_UPH_*,
+ *        link_update_host.h).
+ * @param phase The update's phase.
+ * @return The step the progress names: PREPARE for LINK_UPH_PREPARE and
+ *         any phase it does not know.
+ */
+cu_step_t coproc_update_step_of(uint8_t phase);
+
+/**
+ * @brief Why an update stopped, in the alert's words: the reason for a
+ *        link_uph_t result (LINK_UPH_*), the refusal with its error code.
+ * @param result The update's result.
+ * @param error  The IOmcu's error code, for a refusal.
+ * @param buf    Receives the line; NULL writes nothing.
+ * @param n      The size of @p buf.
+ */
+void coproc_update_why(uint8_t result, uint16_t error, char *buf, size_t n);
+
 /** What one frame hands to the update side. */
 typedef struct {
     unsigned starts;            /**< STARTs given by UPDATES' holds         */
+    uint32_t start_gen;         /**< with starts: the offer_gen the hold's
+                                     press began on
+                                     (upd_screen_coproc_gen(),
+                                     coproc_update_start_fits())            */
     bool     decline;           /**< the offer UPDATES showed was declined  */
 } cu_hand_t;
+
+/**
+ * @brief Whether a START may start the update: it was held for the offer
+ *        that stands now.  An offer replaced between the hold and the
+ *        control task's take (another image, as the rbmod image's offer
+ *        replaces the generic one) spends the START unused, and the new
+ *        offer needs a hold of its own.
+ *
+ * @param start_gen The offer_gen the hold was completed on (cu_hand_t).
+ * @param offer_gen The offer_gen of the offer published last.
+ * @return true when they are the same offer.
+ */
+bool coproc_update_start_fits(uint32_t start_gen, uint32_t offer_gen);
 
 /**
  * @brief Whether UPDATES' hold may start the update now, and if not why: the
@@ -213,7 +253,8 @@ typedef struct {
  * not yet taken (@p d's starts_sent against @p f's starts_taken) is BUSY.
  *
  * The hold asks for another build (CU_CHECK_DIFFERENT; the same version
- * number with another build is one), offered or declined, a bench that is
+ * number with another build is one) or the generic image on the rbmod
+ * carrier (CU_CHECK_RBMOD, whatever the version), offered or declined, a bench that is
  * not @p unsafe, the radio wholly off and no panel install: the
  * conditions under which an offer opens UPDATES.  An older image is
  * READY.  One that runs the carried build is SAME: the check found
@@ -254,13 +295,20 @@ cu_sec_t coproc_update_section(const cu_driver_t *d, const cu_feed_t *f,
  * The band line of an offer UPDATES has not shown: once per offer, on the
  * first frame a screen with a band shows, ALERT_CU_OFFER, or the line that
  * names what the opening waits for (coproc_update_offer_text()); again
- * each time it waits for something else.  While an update run waits to
+ * each time it waits for something else.  The rbmod image's offer
+ * (CU_CHECK_RBMOD) says ALERT_CU_RBMOD in place of each, which names the
+ * image to install.  While an update run waits to
  * open UPDATES its own line stands, and the offer's counts as said.
  *
  * And UPDATES' IOmcu step: its state (coproc_update_section()) and the two
  * versions go to upd_screen_set_coproc() every frame, and a completed hold
  * (upd_screen_take_coproc()) on a section still READY opens the progress
- * and hands over a START.  The progress returns to UPDATES when the
+ * and hands over a START, with the offer_gen its press began on
+ * (upd_screen_coproc_gen()).  The section carries the offer_gen
+ * (upd_cu_view_t.offer_gen): another one ends every IOmcu hold under way
+ * unfired, on UPDATES' step and on SINGLE UPDATES, and drops a completed
+ * one not yet taken; a hold pressed on an offer replaced since starts
+ * nothing, and the new offer shows for a hold of its own.  The progress returns to UPDATES when the
  * update ends or its START was spent.
  *
  * @param d      What the driver keeps between frames.
