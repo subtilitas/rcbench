@@ -541,7 +541,7 @@ TEST_CASE(on_the_carrier_auto_off_the_port_names_the_port)
     g_rig.fixed = true;
     ui_board_set(OUTBIND_BOARD_RBMOD);
     (void)ui_board_apply_pins(NULL);
-    prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+    prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     prog5v_box_publish(3u, 21u, PROG5V_HELD_NONE);
     settings_set(SET_SERVO_TARGET, (float)(1u + RIG_PORT));
     ra_ms(200u);

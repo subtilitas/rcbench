@@ -58,7 +58,7 @@ bevor man sich auf ein Schreiben verlässt.
 - **SERVO-TESTER** muss diesen Port auswählen: PORT 1, PORT 2, PORT 3 oder
   PORT 4 ([das Ziel](#das-ziel)). Mit den Standardausgängen OUTPUTS als
   Ziel kann keine Programmiersitzung starten. Auf dem rbmod-Carrier ab
-  Protokoll 4.36 wählst du den Port direkt über die Portzeile im Reiter
+  Protokoll 4.48 wählst du den Port direkt über die Portzeile im Reiter
   SERVO der Servoprogrammierung; dabei wird seine Funktion SERVO PWM
   angefordert.
   Auf anderen Platinen verwendest du SETUP > OUTPUTS.
@@ -176,11 +176,15 @@ PORT 3 oder PORT 4, dem Port, den SERVO-TESTER nennt, mit dessen Pin.
 ### Der Port auf dem rbmod-Carrier
 
 Auf dem [rbmod-Carrier](Carrier-de.md#der-programmierport) mit einem IOmcu
-ab Protokoll 4.36 kannst du den Port auch direkt in der Servoprogrammierung
+ab Protokoll 4.48 kannst du den Port auch direkt in der Servoprogrammierung
 wählen. Vor **VERBINDEN** öffnet ein Tipp auf den Kopf des Reiters SERVO,
 links von **VERBINDEN**, **PROGRAMMIERPORT** mit
-`PROGP01  GPIO 13`, `PROGP02  GPIO 14`, `PROGP03  GPIO 15` und
-`PROGP04  GPIO 0`. Der gewählte Eintrag setzt SERVO-TESTER, dieselbe
+`PROGP01  GPIO 0`, `PROGP02  GPIO 13`, `PROGP03  GPIO 14` und
+`PROGP04  GPIO 15`, J1 Positionen 1 bis 4, und zeichnet J1 und J2 rechts
+der Einträge, wie die untere Wand des Gehäuses sie zeigt, die Position des
+gewählten Ports hervorgehoben
+([Bildschirme: Die Ports neben einem Pin](Screens-de.md#die-ports-neben-einem-pin)).
+Der gewählte Eintrag setzt SERVO-TESTER, dieselbe
 Einstellung wie die Einträge PROG PORT von **OUTPUTS**, und bleibt über
 einen Neustart erhalten.
 
@@ -190,20 +194,20 @@ einen Neustart erhalten.
   beim Auslesen SERVO PWM meldet. Bis dahin sendet der Tester keinen Befehl: an Stelle
   des Ports erreicht nichts die Servoausgänge.
 - Der Kopf von KST nennt den Port über seiner Versorgung,
-  `PROG-PORT 2 GPIO 14` über `5V FEST`; die Zeile PORT von Hitec lautet
-  `PROG-PORT 2 GPIO 14  D-SERIE`. Ohne Port lauten beide
+  `PROG-PORT 2 GPIO 13` über `5V FEST`; die Zeile PORT von Hitec lautet
+  `PROG-PORT 2 GPIO 13  D-SERIE`. Ohne Port lauten beide
   `KEIN PROG-PORT GESETZT`.
 - **VERBINDEN** ohne Port sagt
   `Zum Programmieren muss das Servo am Programmierport angeschlossen sein.`
   und `Tippe auf die PORT-Zeile und wähle einen Programmierport.`; mit einem
-  IOmcu vor 4.36 lautet die zweite Zeile
-  `Aktualisiere den IOmcu auf Protokoll 4.36 oder neuer, um einen Port zu wählen.`
+  IOmcu vor 4.48 lautet die zweite Zeile
+  `Aktualisiere den IOmcu auf Protokoll 4.48 oder neuer, um einen Port zu wählen.`
 - Die Liste öffnet nicht, solange ARMED oder ARMED angefordert ist,
   während eines Tests, eines Sweeps oder eines Endlagenlaufs, oder solange
   eine Servoprogrammierung einen Port hält. Die Zustandszeile sagt dann warum:
   `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT`.
-- Solange PWM04 einen PWM-Ausgang trägt, lautet der Eintrag PROGP04
-  `PROGP04 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` und lässt sich nicht auswählen.
+- Solange PWM04 einen PWM-Ausgang trägt, lautet der Eintrag PROGP01
+  `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` und lässt sich nicht auswählen.
 - Die Ports laufen an den festen 5V von M7 auf GPIO 21. Der Puls des
   Testers geht nur hinaus, solange PROG 5V EIN zeigt; ein
   Endlagenlauf und ein Servotest sagen

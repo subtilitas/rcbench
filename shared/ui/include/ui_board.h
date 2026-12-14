@@ -77,7 +77,9 @@ typedef void (*ui_board_changed_fn)(setting_id_t id);
  * roles' pins on a board with roles, settings_unfix() on any other.  On a
  * board that solders an INA3221, SETUP > SENSORS' FITTED row of its part
  * at ON and its three WATCHES rows at the board's rails; every FITTED and
- * WATCHES row let go on any other board.  Does
+ * WATCHES row let go on any other board.  Before that, once, the stored
+ * programming port numbers of the order before link 4.48 move to J1's
+ * position order on the rbmod carrier (SET_RBMOD_PORTS).  Does
  * nothing while the board is the one applied last.  Once a frame, on the
  * task that owns the settings.
  *

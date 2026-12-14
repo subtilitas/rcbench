@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.47. The
+IOmcu transmits only in answer to a request. Protocol version 4.48. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -285,6 +285,12 @@ transaction, and the page checks their spacing. An older IOmcu refuses
 the decoder with RANGE; the panel sends it to a 4.47 or later IOmcu only,
 and programs a classic Hitec servo on a servo node's port only then
 ([The classic entry in one transaction](LinkHitec.md#the-classic-entry-in-one-transaction)).
+From 4.48 the rbmod carrier numbers its programming ports and its outputs
+in their connector position order: PROG port 0 is J1 position 1 (GPIO 0)
+and output channel 0 the lowest bound of J2 positions 1 to 4 (GPIO 5, 4,
+2, 1). A carrier of 4.36 to 4.47 numbers its ports GPIO 13, 14, 15, 0, and
+the panel offers it no choice of port
+([Carrier: Stored port numbers](Carrier.md#stored-port-numbers)).
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -1702,15 +1708,15 @@ On board 2 the IOmcu holds every role to its pin:
 - CATALOGUE lists the module's 26 header pins. The role pins are free; every
   other pin is reserved and refused to every page.
 - OUTPUTS and BIND_OUT: a slot with a driver sits on PWM01 to PWM04
-  (GPIO 2, 4, 5 or 1). A page with a driven slot on any other pin is refused
+  (GPIO 5, 4, 2 or 1). A page with a driven slot on any other pin is refused
   with BAD_VALUE. A slot with driver NONE is not judged.
-- PROG: each port's PIN is its own pin (port 0 GPIO 13, port 1 GPIO 14,
-  port 2 GPIO 15, port 3 GPIO 0). FUNC is NONE from every start; from 4.36
+- PROG: each port's PIN is its own pin (port 0 GPIO 0, port 1 GPIO 13,
+  port 2 GPIO 14, port 3 GPIO 15; J1 positions 1 to 4). FUNC is NONE from every start; from 4.36
   it takes NONE or SERVO PWM, the servo tester's pulse
   ([Carrier: The programming port](Carrier.md#the-programming-port)). A
   PIN write of another pin, `LINK_PG_PIN_NONE` included, and a FUNC write
   of a DShot rate are refused with BAD_VALUE; a 4.35 or older carrier
-  refuses SERVO PWM as well. SERVO PWM on port 3 (GPIO 0) is refused while
+  refuses SERVO PWM as well. SERVO PWM on port 0 (GPIO 0) is refused while
   PWM04 (GPIO 1, slice 0) carries a PWM slot, as on any board, and a PWM
   slot bound on that slice lets the port go first. An OUTPUTS write or a
   BIND commit that puts a PWM slot on a SERVO PWM port's slice is taken:

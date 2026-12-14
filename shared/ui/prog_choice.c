@@ -54,7 +54,7 @@ bool prog_choice_carrier(void)
 
 bool prog_choice_offered(void)
 {
-    return prog_choice_carrier() && s.minor >= LINK_MINOR_CARRIER_PWM;
+    return prog_choice_carrier() && s.minor >= LINK_MINOR_RBMOD_PORTS;
 }
 
 uint8_t prog_choice_port(void)

@@ -9,24 +9,28 @@
  * take it.  A pin a role uses is free in the catalogue; which role may use
  * it is the role table's to say (board_fix.h).
  *
- * The map, from the carrier's schematic labels:
+ * The map.  PROGP0n is J1 position n and PWM0n is J2 position n, so a
+ * name is the position the lead plugs into (the carrier's netlist):
  *
- *   PROGP01 to PROGP04   GP13, GP14, GP15, GP0
- *   PWM01 to PWM04       GP2, GP4, GP5, GP1
+ *   PROGP01 to PROGP04   GP0, GP13, GP14, GP15   (J1 positions 1 to 4)
+ *   PWM01 to PWM04       GP5, GP4, GP2, GP1      (J2 positions 1 to 4)
  *   SDA01 / SCL01        GP16 / GP17 (I2C0, the sensor bus)
  *   SDA02 / SCL02        GP18 / GP19 (I2C1, not driven yet)
  *   PDMINI TX / RX       GP7 / GP6
  *   TAP                  GP22
  *   PROGP_5V_EN          GP21, the enable of the programming ports' 5V
  *   INA3221 M5           0x40 on the sensor bus: CH1 VCC_PDMINI to
- *                        VCC_SERVOPORT_B (PWM03, PWM02), CH2 VCC_PDMINI to
- *                        VCC_SERVOPORT_A (PWM01, PWM04), CH3
+ *                        VCC_SERVOPORT_B (PWM01, PWM02), CH2 VCC_PDMINI to
+ *                        VCC_SERVOPORT_A (PWM03, PWM04), CH3
  *                        VCC_PROGPORT_DCDC to VCC_PROGPORT (J1)
  *   HEARTBEAT            GP3
  *   CAN                  GP8 to GP12
  *   unused               GP20, GP26, GP27, GP28
  *
- * PROGP03 is GP15 on every carrier.  The first boards route it to GP26, an
+ * The schematic's net labels name the pins otherwise: GP0 PROGP04, GP13
+ * to GP15 PROGP01 to PROGP03, GP2 PWM01 and GP5 PWM03.
+ *
+ * PROGP04 is GP15 on every carrier.  The first boards route it to GP26, an
  * ADC (analog-to-digital converter) pin that is not 5V tolerant, and carry a
  * wire from the lead to GP15; GP26 is reserved as unused.
  *
@@ -40,12 +44,12 @@
 #include "link_pages.h"
 
 const outbind_pin_t outbind_rbmod_pins[OUTBIND_RBMOD_PIN_COUNT] = {
-    {  0,  1, false, NULL },             /* PROGP04 */
+    {  0,  1, false, NULL },             /* PROGP01 */
     {  1,  2, false, NULL },             /* PWM04 */
-    {  2,  4, false, NULL },             /* PWM01 */
+    {  2,  4, false, NULL },             /* PWM03 */
     {  3,  5, true,  "heartbeat" },
     {  4,  6, false, NULL },             /* PWM02 */
-    {  5,  7, false, NULL },             /* PWM03 */
+    {  5,  7, false, NULL },             /* PWM01 */
     {  6,  9, false, NULL },             /* PDMINI RX */
     {  7, 10, false, NULL },             /* PDMINI TX */
     {  8, 11, true,  "CAN INT" },
@@ -53,9 +57,9 @@ const outbind_pin_t outbind_rbmod_pins[OUTBIND_RBMOD_PIN_COUNT] = {
     { 10, 14, true,  "CAN SCK" },
     { 11, 15, true,  "CAN MOSI" },
     { 12, 16, true,  "CAN MISO" },
-    { 13, 17, false, NULL },             /* PROGP01 */
-    { 14, 19, false, NULL },             /* PROGP02 */
-    { 15, 20, false, NULL },             /* PROGP03 */
+    { 13, 17, false, NULL },             /* PROGP02 */
+    { 14, 19, false, NULL },             /* PROGP03 */
+    { 15, 20, false, NULL },             /* PROGP04 */
     { 16, 21, false, NULL },             /* SDA01 */
     { 17, 22, false, NULL },             /* SCL01 */
     { 18, 24, true,  "I2C 2 SDA" },
@@ -70,8 +74,8 @@ const outbind_pin_t outbind_rbmod_pins[OUTBIND_RBMOD_PIN_COUNT] = {
 
 /**
  * @brief J1 and J2 in their position order (the carrier's netlist): J1 the
- *        programming ports on the 5V of M7, J2 the servo outputs on the PD
- *        mini's two rails.
+ *        programming ports on the 5V of M7, PROGP01 to PROGP04; J2 the servo
+ *        outputs on the PD mini's two rails, PWM01 to PWM04.
  */
 static const outbind_conn_t k_conns[] = {
     { "J1", (uint8_t)OUTBIND_CONN_PROG, 4u, { 0u, 13u, 14u, 15u },
@@ -92,9 +96,9 @@ static const outbind_other_t k_others[] = {
 };
 
 const outbind_roles_t outbind_rbmod_roles = {
-    .out        = { 2u, 4u, 5u, 1u, OUTBIND_NO_GPIO, OUTBIND_NO_GPIO,
+    .out        = { 5u, 4u, 2u, 1u, OUTBIND_NO_GPIO, OUTBIND_NO_GPIO,
                     OUTBIND_NO_GPIO, OUTBIND_NO_GPIO, OUTBIND_NO_GPIO },
-    .prog       = { 13u, 14u, 15u, 0u },
+    .prog       = { 0u, 13u, 14u, 15u },
     .sda        = 16u,
     .scl        = 17u,
     .sda2       = 18u,

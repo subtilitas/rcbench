@@ -258,6 +258,8 @@ typedef enum {
     SET_NOD_PREC,
     /* --- the servo node (SETUP > WIRELESS > SERVO NODE, srv_node.h) ---- */
     SET_SNODE_EN,
+    /* --- kept, on no screen (ui_board.h) ------------------------------- */
+    SET_RBMOD_PORTS,
 
     SETTING_COUNT
 } setting_id_t;

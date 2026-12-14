@@ -313,7 +313,7 @@ TEST_CASE(a_limit_run_needs_a_powered_rail_and_a_bound_output)
 /* On the rbmod carrier a channel watches a rail, and the bench's outputs
  * are on a rail once one is bound as SERVO PWM: with none bound no channel
  * watches the target, and the line names the TARGET row's words, not an
- * INA3221 that is not set up.  Bound on PWM01 (GPIO 2) the run reads CH2,
+ * INA3221 that is not set up.  Bound on PWM03 (GPIO 2) the run reads CH2,
  * RAIL A, and starts. */
 TEST_CASE(on_the_carrier_no_servo_pwm_output_is_named_as_such)
 {

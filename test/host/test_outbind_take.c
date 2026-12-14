@@ -320,17 +320,17 @@ TEST_CASE(the_carrier_caps_a_taker_at_four_outputs)
     outbind_t b, after;
     outbind_take_info_t in;
     init(&b, CARRIER);
-    hold(&b, P_SERVO, 2u);                          /* PWM01 */
+    hold(&b, P_SERVO, 2u);                          /* PWM03 */
     hold(&b, P_SERVO, 4u);                          /* PWM02 */
     hold(&b, P_SERVO, 1u);                          /* PWM04 */
-    hold(&b, P_D600, 5u);                           /* PWM03 */
+    hold(&b, P_D600, 5u);                           /* PWM01 */
     CHECK_EQ(take(&b, 5u, P_SERVO, &after, &in), OUTBIND_TAKE_OK);
     CHECK_EQ(in.cap, 4u);
     CHECK_EQ(in.keeps, 0u);
-    CHECK_EQ(in.channel, 2u);                       /* PWM03: slot 2 */
+    CHECK_EQ(in.channel, 0u);                       /* PWM01: slot 0 */
     CHECK_EQ(outbind_chosen(&after), 4u);
 
-    /* And back: DSHOT600 takes PWM03 from a SERVO PWM at its cap. */
+    /* And back: DSHOT600 takes PWM01 from a SERVO PWM at its cap. */
     outbind_t back;
     CHECK_EQ(take(&after, 5u, P_D600, &back, &in), OUTBIND_TAKE_OK);
     CHECK(same_pins(&back, &b));

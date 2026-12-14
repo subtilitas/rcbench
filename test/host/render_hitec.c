@@ -26,6 +26,7 @@
 #include "hitec_card.h"
 #include "hitec_move.h"
 #include "servo_screen.h"
+#include "settings.h"
 #include "supply_screen.h"
 #include "servo_spots.h"
 #include "ui_layout.h"
@@ -862,6 +863,12 @@ static void hitec_view_steps(const char *view)
     rig_at(hand || strcmp(v, "-nopd") == 0 || strcmp(v, "-move-nopd") == 0
                ? SUPPLY_NONE : SUPPLY_READY, true);
     g_fixed = carrier;
+    /* PROGP01 is GPIO 0 on the carrier. */
+    g_pin_gp0 = carrier;
+    if (carrier) {
+        settings_set(SET_SERVO_TARGET, 1.0f);   /* PROGP01, as the drive */
+    }
+    g_hw.pin[CH] = carrier ? 0u : PIN;
     /* MOVE SERVO on the carrier, which hitec_prog_move_gate() refuses: the
      * fixed 5V drawn with the reading the gate asks for, as INA3221 0x40
      * CH3 would give it.  No firmware does this; STATUS.md's open items
@@ -892,8 +899,9 @@ static void hitec_view_steps(const char *view)
     ui_router_goto(SCREEN_SERVO_HITEC);
     /* The PD mini's readings before CONNECT: 10s of them, 50ms apart. */
     hpd_readings(200);
-    /* The tester on PROG PORT 1 at GP13, as the control task reports it. */
-    servo_screen_set_drive(1u, PIN, true);
+    /* The tester on PROG PORT 1 at GP13 (GPIO 0 on the carrier), as the
+     * control task reports it. */
+    servo_screen_set_drive(1u, carrier ? 0u : PIN, true);
     prun(50u);
     ui_router_tick(0.02f);
     if (!hitec_panel_is_open()) {

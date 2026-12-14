@@ -11,7 +11,7 @@
  * LEAVE and after no other end of the hold; every control a tap target above
  * the alert band, every label and value inside its field and every note
  * above the band, in English and German, for both series.  On the rbmod
- * carrier at 4.36 the PORT row's label opens PROGP01 to PROGP04, the entry
+ * carrier at 4.48 the PORT row's label opens PROGP01 to PROGP04, the entry
  * taken is SERVO TESTER, and the list stays shut while the bench is ARMED.
  * The SERVO screen's guide names SERIES or FILES as the row shows it, a
  * CONNECT on its way included, and gives the port's button the text of
@@ -45,7 +45,7 @@ TEST_CASE(on_the_carrier_the_port_row_chooses_the_port)
 {
     open_en();
     ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
-    prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+    prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     show();
     servo_screen_set_bench_armed(true);
     tap_port_label();
@@ -53,7 +53,7 @@ TEST_CASE(on_the_carrier_the_port_row_chooses_the_port)
     servo_screen_set_bench_armed(false);
     tap_port_label();
     CHECK_EQ(hitec_panel_editor(), 2);
-    CHECK_STR_EQ(hitec_panel_choice_label(2), "PROGP03  GPIO 15");
+    CHECK_STR_EQ(hitec_panel_choice_label(2), "PROGP03  GPIO 14");
     tap(hitec_panel_choice_rect(2));
     CHECK_EQ(hitec_panel_editor(), 0);
     CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 3);

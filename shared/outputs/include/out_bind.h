@@ -553,7 +553,8 @@ uint8_t outbind_cell_count(uint16_t board);
  * Cell order is slot order: catalogue (GPIO) order, or on a board with roles
  * PWM01 first.  outbind_to_slots() fills slots and channels over the bound
  * cells only, so slot n is output n + 1 there while every lower output is
- * bound; with only PWM03 bound, PWM03 is slot 0 and channel 0.
+ * bound; with only PWM03 bound, PWM03 is slot 0 and channel 0.  On the
+ * rbmod carrier PWM01 to PWM04 are J2 positions 1 to 4 (GPIO 5, 4, 2, 1).
  *
  * @param board  Identity of the board, as for outbind_board().
  * @param cell   Cell, 0 to outbind_cell_count() - 1.

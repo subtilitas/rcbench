@@ -748,6 +748,7 @@ void hpn_port_list(void)
         }
         hpn_choice_add(label, (int)port);
     }
+    sprog_list_ports(&hp.f);
 }
 
 void hpn_choice_done(int value)

@@ -1707,7 +1707,7 @@ TEST_CASE(the_status_page_counts_refused_frames_after_its_old_registers)
  */
 TEST_CASE(the_frozen_registers_keep_their_numbers)
 {
-    CHECK_EQ(LINK_PROTOCOL_MINOR, 47u);
+    CHECK_EQ(LINK_PROTOCOL_MINOR, 48u);
     CHECK_EQ(LINK_MINOR_HITEC_ENTRY, 47u);
     CHECK_EQ(LINK_HITEC_DEC_ENTRY, 4);
     CHECK_EQ(LINK_MINOR_PORT_BITS, 45u);
@@ -1736,6 +1736,8 @@ TEST_CASE(the_frozen_registers_keep_their_numbers)
     CHECK_EQ(LINK_BD_COMMIT, 0);
     CHECK_EQ(LINK_BD_WHY, 1);
     CHECK_EQ(LINK_MINOR_CARRIER_PWM, 36u);
+    CHECK_EQ(LINK_MINOR_RBMOD_PORTS, 48u);
+    CHECK(LINK_PROTOCOL_MINOR >= LINK_MINOR_RBMOD_PORTS);
     CHECK_EQ(LINK_MINOR_READ_HELD, 35u);
     CHECK_EQ(LINK_OP_READ_HELD, 0x06);
     CHECK_EQ(LINK_READ_REGS_MAX, 16u);

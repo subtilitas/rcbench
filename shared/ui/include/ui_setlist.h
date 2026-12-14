@@ -223,6 +223,10 @@ typedef struct ui_setlist_host {
     bool (*still)(int kind, int index, int x, int y);
     /** @brief The tap UP of a host's press. */
     void (*release)(int kind, int index, int x, int y);
+    /** @brief Draws beside a setting's name, on its line, between the
+     *         name and the value: @p box is that gap, 30px tall or less;
+     *         NULL for nothing (ports_view.h's connectors). */
+    void (*decor)(gfx_canvas_t *c, setting_id_t id, gfx_rect_t box);
     /** @brief The host repaints a hold row's button alone as hold_rev
      *         moves (ui_setlist_draw_part()); false: a moving hold asks
      *         invalidate() for the whole list. */

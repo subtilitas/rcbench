@@ -2,13 +2,15 @@
  * @file
  * @brief LAYOUT.  See layout_screen.h.
  *
- * Three columns of 320px under the band: J1 and J2 (the board's signal
- * connectors, outbind_roles_t::conns) and the other connectors.  A
- * position is a row of 72px: its number in 20 x 36, its role in 16 x 28,
- * the GPIO and the net on its + in 8 x 16 under the role, and what it
- * carries now on the right in 10 x 20, or 8 x 16 where that is too wide.
- * Under the columns one line says that a rev 1 board needs work by hand;
- * the help page lists it.
+ * The board's signal connectors (outbind_roles_t::conns) as the bottom wall
+ * of the bench case shows them, the operator facing the display: J2, then
+ * J1, each position a card, positions 4 to 1 left to right.  A card is
+ * 115 x 120px: its number in 10 x 20, its role in 12 x 24, the GPIO in
+ * 8 x 16 and what it carries now in 8 x 16, or 6 x 12 where that is too
+ * wide.  Under each pair of positions on one + net a bracket names the
+ * net.  Under them the other connectors in two rows of three, one line
+ * that a rev 1 board needs work by hand (the help page lists it), and the
+ * bottom wall to scale at 5.6px/mm (ports_view.h).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -22,6 +24,7 @@
 #include "gfx.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
+#include "ports_view.h"
 #include "ui_board.h"
 #include "ui_layout.h"
 #include "ui_text.h"
@@ -32,23 +35,28 @@
 /** @brief The framebuffers the panel turns over. */
 #define MAX_FBS  3
 
-#define LY_FONT_NUM   (&gfx_font_20x36)  /**< a position's number: 20 x 36 */
-#define LY_FONT_ROLE  (&gfx_font_16x28)  /**< a role's name: 16 x 28 */
+#define LY_FONT_ROLE  (&gfx_font_16x28)  /**< a connector's name: 16 x 28 */
+#define LY_FONT_POS   (&gfx_font_12x24)  /**< a position's role: 12 x 24 */
 #define LY_FONT_LABEL (&gfx_font_10x20)  /**< headings, states: 10 x 20 */
 #define LY_FONT_FINE  (&gfx_font_8x16)   /**< GPIO and net: 8 x 16 */
 #define LY_FONT_BODY  (&gfx_font_12x24)  /**< the note: 12 x 24 */
 
-#define COL_W   320   /**< a column's width, px */
-#define COL_GAP 16    /**< between columns and at the edges, px */
-#define HEAD_Y  16    /**< a column's heading */
-#define ROWS_Y  56    /**< its first row */
-#define ROW_H   72    /**< a connector position's row */
-#define ROW_P   80    /**< row pitch: 8px between rows */
-#define OTHER_H 48    /**< another connector's row */
-#define OTHER_P 52    /**< its pitch */
-#define ROLE_X  48    /**< a role's left edge in its row */
-#define PAD     12    /**< a row's inner margin */
-#define NOTE_Y  (ROWS_Y + 3 * ROW_P + ROW_H + 24) /**< the rev 1 line */
+#define MARGIN  16    /**< the left and right edges, px */
+#define CARD_W  115   /**< a position's card */
+#define CARD_H  120   /**< its height */
+#define CARD_G  8     /**< between cards */
+#define CONN_G  24    /**< between J2 and J1 */
+#define HEAD_Y  8     /**< the connectors' headings */
+#define CARDS_Y 44    /**< the cards' top */
+#define NET_Y   (CARDS_Y + CARD_H + 8) /**< the + nets' brackets */
+#define PAD     6     /**< a card's inner margin */
+#define OTHER_W 325   /**< another connector's card */
+#define OTHER_H 48    /**< its height */
+#define OTHER_Y 236   /**< the other connectors' first row */
+#define OTHER_P 56    /**< their row pitch */
+#define NOTE_Y  (OTHER_Y + OTHER_P + OTHER_H + 16) /**< the rev 1 line */
+#define BAND_S  560   /**< the wall's scale: 5.6px/mm */
+#define BAND_Y  (NOTE_Y + 36) /**< the wall's top */
 
 /** @brief What the picture shows; a frame that finds it moved repaints. */
 typedef struct {
@@ -185,88 +193,108 @@ static bool same_look(const layout_seen_t *a, const layout_seen_t *b)
 }
 
 /**
- * @brief Text right-aligned at @p right on line @p y: 10 x 20, or 8 x 16
- *        where 10 x 20 is wider than @p room.
+ * @brief A card's state line at @p x: 8 x 16, or 6 x 12 where 8 x 16 is
+ *        wider than @p room.
  * @param c the canvas
- * @param right one past its last pixel
+ * @param x its left edge
  * @param y its top
  * @param room the width it may take
  * @param text the text
  * @param color its colour
  */
-static void text_right(gfx_canvas_t *c, int right, int y, int room,
-                       const char *text, gfx_color_t color)
+static void text_fit(gfx_canvas_t *c, int x, int y, int room,
+                     const char *text, gfx_color_t color)
 {
-    const gfx_font_t *f = LY_FONT_LABEL;
+    const gfx_font_t *f = LY_FONT_FINE;
     if (gfx_text_width(f, text, 1) > room) {
-        f = LY_FONT_FINE;
+        f = &gfx_font_6x12;
         y += 2;
     }
-    (void)gfx_text(c, right - gfx_text_width(f, text, 1), y, text, f, color,
-                   1);
+    (void)gfx_text(c, x, y, text, f, color, 1);
 }
 
 /**
- * @brief A column's heading: the connector's name and what it carries.
+ * @brief A heading: the connector's name and what it carries.
  * @param c the canvas
- * @param x the column's left edge
+ * @param x its left edge
+ * @param y its top
  * @param name "J1", or "" for none
  * @param what the heading
  */
-static void heading(gfx_canvas_t *c, int x, const char *name, const char *what)
+static void heading(gfx_canvas_t *c, int x, int y, const char *name,
+                    const char *what)
 {
-    int tx = x + PAD;
+    int tx = x;
     if (name[0] != '\0') {
-        tx += gfx_text(c, tx, HEAD_Y, name, LY_FONT_ROLE, UI_ACCENT, 1) + 12;
+        tx += gfx_text(c, tx, y, name, LY_FONT_ROLE, UI_ACCENT, 1) + 12;
     }
-    (void)gfx_text(c, tx, HEAD_Y + 6, what, LY_FONT_LABEL, UI_TEXT_FAINT, 1);
+    (void)gfx_text(c, tx, y + 6, what, LY_FONT_LABEL, UI_TEXT_FAINT, 1);
 }
 
 /**
- * @brief One position's row.
+ * @brief One position's card.
  * @param c the canvas
- * @param x the column's left edge
- * @param y the row's top
+ * @param x its left edge
  * @param n the position, from 1
  * @param p the position as layout_screen_pos() gave it
  */
-static void draw_pos(gfx_canvas_t *c, int x, int y, int n,
-                     const layout_pos_t *p)
+static void draw_pos(gfx_canvas_t *c, int x, int n, const layout_pos_t *p)
 {
-    gfx_fill_chamfer_rect_ex(c, x, y, COL_W, ROW_H, 8, 0, 8, 0, UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, x, y, COL_W, ROW_H, 8, 0, 8, 0, UI_EDGE);
-    char num[4];
-    (void)snprintf(num, sizeof(num), "%d", n);
-    (void)gfx_text(c, x + PAD, y + 18, num, LY_FONT_NUM, UI_TEXT_FAINT, 1);
-    const int rw = gfx_text(c, x + ROLE_X, y + 8, p->role, LY_FONT_ROLE,
-                            UI_TEXT, 1);
-    char line[40];
-    (void)snprintf(line, sizeof(line), "GPIO %u  %s", (unsigned)p->gpio,
-                   p->rail);
-    (void)gfx_text(c, x + ROLE_X, y + 46, line, LY_FONT_FINE, UI_TEXT_FAINT,
-                   1);
+    const int y = CARDS_Y;
+    gfx_fill_chamfer_rect_ex(c, x, y, CARD_W, CARD_H, 8, 0, 8, 0, UI_PANEL);
+    gfx_draw_chamfer_rect_ex(c, x, y, CARD_W, CARD_H, 8, 0, 8, 0, UI_EDGE);
+    char line[16];
+    (void)snprintf(line, sizeof(line), "%d", n);
+    (void)gfx_text(c, x + PAD, y + 6, line, LY_FONT_LABEL, UI_TEXT_FAINT, 1);
+    (void)gfx_text(c, x + PAD, y + 30, p->role, LY_FONT_POS, UI_TEXT, 1);
+    (void)snprintf(line, sizeof(line), "GPIO %u", (unsigned)p->gpio);
+    (void)gfx_text(c, x + PAD, y + 60, line, LY_FONT_FINE, UI_TEXT_FAINT, 1);
     const gfx_color_t col = (strcmp(p->state, outputs_proto_name(0u)) == 0)
                                 ? UI_TEXT_FAINT : UI_ACCENT;
-    text_right(c, x + COL_W - PAD, y + 12, COL_W - ROLE_X - rw - 2 * PAD,
-               p->state, col);
+    text_fit(c, x + PAD, y + 90, CARD_W - 2 * PAD, p->state, col);
 }
 
 /**
- * @brief Another connector's row: its name, what it carries, its pins.
+ * @brief The + nets under a connector's cards: a red bracket under each
+ *        run of positions on one net and the net's name.
+ * @param c the canvas
+ * @param x the connector's left edge
+ * @param cn the connector
+ */
+static void draw_nets(gfx_canvas_t *c, int x, const outbind_conn_t *cn)
+{
+    int i = 0;
+    while (i < 4) {
+        const char *net = cn->rail[3 - i];
+        int k = i + 1;
+        while (k < 4 && strcmp(cn->rail[3 - k], net) == 0) {
+            ++k;
+        }
+        const int bx = x + i * (CARD_W + CARD_G) + 4;
+        const int bw = (k - i) * (CARD_W + CARD_G) - CARD_G - 8;
+        gfx_fill_rect(c, bx, NET_Y, bw, 2, UI_DANGER);
+        (void)gfx_text(c, bx + (bw - gfx_text_width(LY_FONT_FINE, net, 1)) / 2,
+                       NET_Y + 6, net, LY_FONT_FINE, UI_TEXT_FAINT, 1);
+        i = k;
+    }
+}
+
+/**
+ * @brief Another connector's card: its name, what it carries, its pins.
  * @param c the canvas
  * @param r the board's roles
  * @param o the connector
- * @param x the column's left edge
- * @param y the row's top
+ * @param x the card's left edge
+ * @param y its top
  */
 static void draw_other(gfx_canvas_t *c, const outbind_roles_t *r,
                        const outbind_other_t *o, int x, int y)
 {
-    gfx_fill_chamfer_rect_ex(c, x, y, COL_W, OTHER_H, 8, 0, 8, 0, UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, x, y, COL_W, OTHER_H, 8, 0, 8, 0, UI_EDGE);
-    (void)gfx_text(c, x + PAD, y + 4, (o->name[0] != '\0') ? o->name : "-",
+    gfx_fill_chamfer_rect_ex(c, x, y, OTHER_W, OTHER_H, 8, 0, 8, 0, UI_PANEL);
+    gfx_draw_chamfer_rect_ex(c, x, y, OTHER_W, OTHER_H, 8, 0, 8, 0, UI_EDGE);
+    (void)gfx_text(c, x + 12, y + 4, (o->name[0] != '\0') ? o->name : "-",
                    LY_FONT_LABEL, UI_ACCENT, 1);
-    (void)gfx_text(c, x + ROLE_X, y + 4, o->what, LY_FONT_LABEL, UI_TEXT, 1);
+    (void)gfx_text(c, x + 48, y + 4, o->what, LY_FONT_LABEL, UI_TEXT, 1);
     char line[24];
     if (o->gpio[1] != OUTBIND_NO_GPIO) {
         (void)snprintf(line, sizeof(line), "GPIO %u, %u",
@@ -274,11 +302,11 @@ static void draw_other(gfx_canvas_t *c, const outbind_roles_t *r,
     } else {
         (void)snprintf(line, sizeof(line), "GPIO %u", (unsigned)o->gpio[0]);
     }
-    (void)gfx_text(c, x + ROLE_X, y + 28, line, LY_FONT_FINE, UI_TEXT_FAINT,
-                   1);
+    (void)gfx_text(c, x + 48, y + 28, line, LY_FONT_FINE, UI_TEXT_FAINT, 1);
     if (o->gpio[0] == r->sda2) {
-        text_right(c, x + COL_W - PAD, y + 24, COL_W - ROLE_X - 112,
-                   TR(LAYOUT_NOT_DRIVEN), UI_TEXT_FAINT);
+        const char *t = TR(LAYOUT_NOT_DRIVEN);
+        (void)gfx_text(c, x + OTHER_W - 12 - gfx_text_width(LY_FONT_FINE, t, 1),
+                       y + 28, t, LY_FONT_FINE, UI_TEXT_FAINT, 1);
     }
 }
 
@@ -320,25 +348,41 @@ static void render(gfx_canvas_t *c, int buffer_index)
     if (r == NULL) {
         draw_none(c);
     } else {
-        int x = COL_GAP;
-        for (int k = 0; k < (int)r->conn_count && k < 2; ++k) {
-            const outbind_conn_t *cn = &r->conns[k];
-            heading(c, x, cn->name, (cn->kind == (uint8_t)OUTBIND_CONN_PROG)
-                                        ? TR(LAYOUT_PROG) : TR(LAYOUT_OUT));
-            for (int p = 0; p < (int)cn->count; ++p) {
-                layout_pos_t pos;
-                if (layout_screen_pos(k, p, &pos)) {
-                    draw_pos(c, x, ROWS_Y + p * ROW_P, p + 1, &pos);
+        /* J2, then J1: the bottom wall's order, the operator facing the
+         * display.  Each position card in its connector's order 4 to 1. */
+        int x = MARGIN;
+        static const uint8_t k_kinds[2] = { (uint8_t)OUTBIND_CONN_OUT,
+                                            (uint8_t)OUTBIND_CONN_PROG };
+        for (int q = 0; q < 2; ++q) {
+            for (int k = 0; k < (int)r->conn_count; ++k) {
+                const outbind_conn_t *cn = &r->conns[k];
+                if (cn->kind != k_kinds[q] || cn->count != 4u) {
+                    continue;
                 }
+                heading(c, x, HEAD_Y, cn->name,
+                        (cn->kind == (uint8_t)OUTBIND_CONN_PROG)
+                            ? TR(LAYOUT_PROG) : TR(LAYOUT_OUT));
+                for (int i = 0; i < 4; ++i) {
+                    layout_pos_t pos;
+                    if (layout_screen_pos(k, 3 - i, &pos)) {
+                        draw_pos(c, x + i * (CARD_W + CARD_G), 4 - i, &pos);
+                    }
+                }
+                draw_nets(c, x, cn);
+                x += 4 * (CARD_W + CARD_G) - CARD_G + CONN_G;
             }
-            x += COL_W + COL_GAP;
         }
-        heading(c, x, "", TR(LAYOUT_OTHER));
+        heading(c, MARGIN, OTHER_Y - 26, "", TR(LAYOUT_OTHER));
         for (int i = 0; i < (int)r->other_count && i < 6; ++i) {
-            draw_other(c, r, &r->others[i], x, ROWS_Y + i * OTHER_P);
+            draw_other(c, r, &r->others[i],
+                       MARGIN + (i % 3) * (OTHER_W + 8),
+                       OTHER_Y + (i / 3) * OTHER_P);
         }
-        (void)gfx_text(c, COL_GAP + PAD, NOTE_Y, TR(LAYOUT_REWORK),
-                       LY_FONT_BODY, UI_TEXT_FAINT, 1);
+        (void)gfx_text(c, MARGIN, NOTE_Y, TR(LAYOUT_REWORK), LY_FONT_BODY,
+                       UI_TEXT_FAINT, 1);
+        int bw = 0;
+        ports_view_band_size(BAND_S, &bw, NULL);
+        ports_view_band(c, (SCREEN_W - bw) / 2, BAND_Y, BAND_S, true, 0u);
     }
     if (buffer_index >= 0 && buffer_index < MAX_FBS) {
         s.valid[buffer_index] = true;

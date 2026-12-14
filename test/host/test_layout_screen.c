@@ -49,10 +49,11 @@ static bool draw_guarded(int fb)
 TEST_CASE(j1_and_j2_follow_the_connectors_position_order)
 {
     fresh_carrier();
-    static const char *const j1[4] = { "PROGP04", "PROGP01", "PROGP02",
-                                       "PROGP03" };
+    /* Each name is its position. */
+    static const char *const j1[4] = { "PROGP01", "PROGP02", "PROGP03",
+                                       "PROGP04" };
     static const uint8_t j1_gpio[4] = { 0u, 13u, 14u, 15u };
-    static const char *const j2[4] = { "PWM03", "PWM02", "PWM01", "PWM04" };
+    static const char *const j2[4] = { "PWM01", "PWM02", "PWM03", "PWM04" };
     static const uint8_t j2_gpio[4] = { 5u, 4u, 2u, 1u };
     static const char *const j2_rail[4] = {
         "VCC_SERVOPORT_B", "VCC_SERVOPORT_B", "VCC_SERVOPORT_A",

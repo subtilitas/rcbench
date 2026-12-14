@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ports_view.h"
 #include "prog_choice.h"
 #include "servo_angle_pick.h"
 #include "servo_limrun.h"
@@ -323,6 +324,17 @@ static void draw_choice(gfx_canvas_t *c)
         }
         ui_button_font(c, choice_rect(k), s.ch.labels[k], fill, down, true,
                        SV_FONT_LABEL);
+    }
+    if (s.ch.target == CH_PORT && s.ch.count <= CHOICE_LOCAL
+        && ports_view_on()) {
+        /* J1 and J2 in the right column, the target's positions lit: a
+         * programming port, or the outputs. */
+        const int t = settings_get_int(SET_SERVO_TARGET);
+        const uint8_t lit = (t >= 1 && t <= 4) ? PORTS_J1(t)
+                            : (t == 0) ? PORTS_J2_ALL : 0u;
+        const int px = OV_X + 20 + OV_COL_W;
+        const int py = ports_view_conn(c, px, OV_Y + 56, true, 64, lit);
+        (void)ports_view_conn(c, px, py + 6, false, 64, lit);
     }
     ui_button_font(c, choice_cancel_rect(), TR(CANCEL),
                    ui_theme_color(UI_C_PANEL_SUNK),

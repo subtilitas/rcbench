@@ -45,6 +45,8 @@ typedef struct {
                                   (the rbmod carrier's PROG 5V), read as
                                   fixed_on and not as a PD mini */
     bool no_pin;               /* the generator has no pin for the port */
+    bool pin_gp0;              /* the port on GPIO 0, the rbmod carrier's
+                                  PROGP01, not on RIG_PIN */
     uint8_t ports;             /* the build's ports; 0 is 1 */
     uint8_t pin_of[4];         /* ports past RIG_PORT: their pins, 0 none */
     uint8_t taken_port, taken_pin;  /* what the last take handed over */
@@ -87,7 +89,7 @@ static inline uint8_t rig_hw_pin(void *ctx, uint8_t port)
 {
     (void)ctx;
     if (port == RIG_PORT) {
-        return g_rig.no_pin ? 0xFFu : RIG_PIN;
+        return g_rig.no_pin ? 0xFFu : g_rig.pin_gp0 ? 0u : RIG_PIN;
     }
     return (port < 4u && g_rig.pin_of[port] != 0u) ? g_rig.pin_of[port]
                                                    : 0xFFu;

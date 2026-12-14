@@ -858,7 +858,7 @@ TEST_CASE(on_the_carrier_the_prog_5v_stands_for_the_pd_mini)
         lr_fresh(false);
         g_rig.fixed = true;
         ui_board_set(OUTBIND_BOARD_RBMOD);
-        prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+        prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
         prog5v_box_publish(box_on ? 3u : 2u, 21u, PROG5V_HELD_NONE);
         lr_pd_reading(false);                /* the rails' PD mini, off */
         lr_ms(200u);
@@ -887,7 +887,7 @@ TEST_CASE(on_the_carrier_the_prog_5v_stands_for_the_pd_mini)
     lr_fresh(false);
     g_rig.fixed = true;
     ui_board_set(OUTBIND_BOARD_RBMOD);
-    prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+    prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     prog5v_box_publish(3u, 21u, PROG5V_HELD_NONE);
     lr_pd_reading(true);
     lr_ms(200u);

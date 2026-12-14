@@ -206,6 +206,16 @@ static void draw_setting_row(const ui_setlist_t *sl, gfx_canvas_t *c,
     }
     const int vy = r.y + (ROW_H - gfx_text_height(vf, 1)) / 2;
     gfx_text(c, ux - vw, vy, buf, vf, unheld ? UI_WARN : UI_ACCENT, 1);
+    if (sl->host->decor != NULL) {
+        /* The gap between the name and the value, on the name's line. */
+        const int left = r.x + 16 + 16
+                         + gfx_text_width(SL_F_HEAD, ui_setting_label(id), 1);
+        const int right = ux - vw - (before ? uw + 6 : 0) - 16;
+        if (right > left) {
+            sl->host->decor(c, id, gfx_rect_make(left, r.y + 6, right - left,
+                                                 ROW_HELP_DY - 10));
+        }
+    }
 
     if (settings_derived(id) || settings_fixed(id) || settings_held(id)
         || lock != NULL) {

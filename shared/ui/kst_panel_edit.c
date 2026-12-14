@@ -609,6 +609,7 @@ void kpn_port_list(void)
         }
         choice_add(label, (int)port);
     }
+    sprog_list_ports(&k.f);
     sprog_list_current(&k.f, (int32_t)prog_choice_port());
 }
 

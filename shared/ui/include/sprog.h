@@ -343,6 +343,9 @@ typedef struct {
     struct {
         bool    open;        /**< the list shows                            */
         bool    files;       /**< a files list: a name column of 16 cells   */
+        bool    ports;       /**< the carrier's port list: entries in the left
+                                  column, J1 and J2 in the right
+                                  (ports_view.h)                           */
         int16_t what;        /**< the brand's code of the list              */
         uint8_t count;       /**< entries                                   */
         int32_t current;     /**< the value marked, or SPROG_NO_VALUE       */
@@ -526,6 +529,13 @@ void sprog_list_open(sprog_t *f, int16_t what, const char *title,
  */
 bool sprog_list_add(sprog_t *f, const char *label, const char *sub,
                     int32_t value);
+/**
+ * @brief Makes the open list the rbmod carrier's port list: its entries in
+ *        the left column, J1 and J2 drawn in the right with the marked
+ *        port's position lit.  Call after sprog_list_open().
+ * @param f the frame
+ */
+void sprog_list_ports(sprog_t *f);
 /** @brief Marks the entry of @p value with the accent fill.
  * @param f the frame
  * @param value the value, or SPROG_NO_VALUE */

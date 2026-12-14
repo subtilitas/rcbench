@@ -617,11 +617,11 @@ enum {
 #define LINK_SM_WATCH_PORT(n) (0x10u + (unsigned)(n)) 
 #define LINK_SM_WATCH_SUPPLY  0x20u     /**< WATCH value: the supply */
 /** @brief WATCH value (4.33): servo rail A of a board that solders an
- *         INA3221 on its rails; the rbmod carrier's VCC_SERVOPORT_A, PWM01
+ *         INA3221 on its rails; the rbmod carrier's VCC_SERVOPORT_A, PWM03
  *         and PWM04. */
 #define LINK_SM_WATCH_RAIL_A  0x30u
 /** @brief WATCH value (4.33): servo rail B; the carrier's
- *         VCC_SERVOPORT_B, PWM02 and PWM03. */
+ *         VCC_SERVOPORT_B, PWM01 and PWM02. */
 #define LINK_SM_WATCH_RAIL_B  0x31u
 /** @brief WATCH value (4.33): the programming ports' own 5V; the
  *         carrier's VCC_PROGPORT, PROGP01 to PROGP04. */

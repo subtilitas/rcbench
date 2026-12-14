@@ -45,7 +45,8 @@ static const uint8_t k_module[30] = {
 };
 
 /**
- * @brief The rbmod carrier: J1 PROG on 13, 14, 15, 0; J2 PWM on 2, 4, 5, 1;
+ * @brief The rbmod carrier: J1 PROGP01 to PROGP04 on 0, 13, 14, 15; J2
+ *        PWM01 to PWM04 on 5, 4, 2, 1;
  *        J6 PD MINI on 7, 6; J5 sensor bus on 16, 17; J4 I2C 2 on 18, 19;
  *        J9 TAP on 22; J3 HEARTBEAT on 3.  No connector: 20, 21 (PROG 5V
  *        EN).

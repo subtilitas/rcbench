@@ -8,6 +8,14 @@ history is in git.
 
 ### Added
 
+- The rbmod carrier's ports as the bench case shows them, beside every
+  control that sets or picks a soldered pin: OUTPUTS draws J2 and J1 with
+  the bottom wall right of the grid, the selected protocol's positions or
+  the shown PROG PORT lit; SERVO's PORT list and the PORT lists of KST
+  and HITEC draw J1 and J2 right of the entries; SUPPLY's PD mini TX and RX
+  rows draw J6, SENSORS' Sensor SDA and SCL rows J5, and the 0x40 rows at
+  a servo rail J2 with the rail's two positions framed.
+
 - MOTOR & ESC on the servo node's outputs: motors bound on S1 to S9 of a
   board 4 node show on TARGET as `NODE S3`, and TARGET opens OUTPUTS on the
   node's board. ARM arms the node for the throttle first, then the bench's
@@ -572,6 +580,17 @@ history is in git.
 
 ### Changed
 
+- The rbmod carrier's port names follow the connector positions:
+  PWM0n is J2 position n (PWM01 to PWM04 on GPIO 5, 4, 2, 1) and PROGP0n
+  J1 position n (PROGP01 to PROGP04 on GPIO 0, 13, 14, 15). Link protocol
+  4.48; the panel offers the carrier's port choice from 4.48. At the first
+  link to a carrier the panel moves a stored SERVO TESTER PORT n and a
+  SENSORS row at PORT n to the number that keeps its GPIO and saves.
+  A kept output binding with two or more of GPIO 5, 4 and 2 bound reads
+  `NO VALID ASSIGNMENT IN THE PAGES` until it is cleared and bound again.
+- LAYOUT follows the bottom wall: J2, then J1, positions 4 to 1 left to
+  right as cards, the + nets as brackets under them, the other connectors
+  in two rows and the wall drawn to scale at 5.6px/mm.
 - The QR scanner sits in the bench case's e-stop wall, its window facing
   out, and the servo's label is held to it by hand:
   `hardware/mechanical/models/casing/rcbench_case_body.step` and `.stl`

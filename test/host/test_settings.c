@@ -37,9 +37,10 @@ TEST_CASE(every_schema_row_is_internally_consistent)
             T_FAIL("no definition for id %d", i);
             continue;
         }
-        /* In no category: the four INA3221 keys of 0.21 and Units, kept. */
+        /* In no category: the four INA3221 keys of 0.21, Units and the
+         * rbmod carrier's port order, kept. */
         const bool kept = (i >= SET_INA3221_EN && i <= SET_INA3221_CH)
-                          || i == SET_UNITS;
+                          || i == SET_UNITS || i == SET_RBMOD_PORTS;
         if (d->cat < 0 || d->cat > SET_CAT_COUNT
             || (d->cat == SET_CAT_COUNT) != kept) {
             T_FAIL("%s: category %d out of range", d->key, (int)d->cat);
@@ -304,9 +305,9 @@ TEST_CASE(categories_partition_every_setting)
         CHECK(settings_category_name((setting_cat_t)c)[0] != '\0');
         total += n;
     }
-    /* And the four INA3221 keys of 0.21 (settings_sensors.h) and Units,
-     * in none. */
-    CHECK_EQ(total + 5, SETTING_COUNT);
+    /* And the four INA3221 keys of 0.21 (settings_sensors.h), Units and
+     * the rbmod carrier's port order, in none. */
+    CHECK_EQ(total + 6, SETTING_COUNT);
 
     setting_id_t ids[96];
     int n = settings_in_category(SET_CAT_APP, ids, 96);

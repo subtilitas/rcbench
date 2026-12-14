@@ -44,7 +44,7 @@ A tap on a row that is not met names it in the alert band. The footer's middle s
 
 - IOmcu 0.17.0 or later (protocol 4.15, including LEAVE).
 - A servo connected to an IOmcu programming port, PROG PORT 1 to 4, with a pin and FUNCTION SERVO PWM. On a manually wired board, port 1 defaults to GPIO 13, pad 17; set other pins in each PROG PORT entry on Outputs. Carrier pins are fixed; see [The port and the supply](#the-port-and-the-supply).
-- SERVO TESTER set to that port: PORT 1, PORT 2, PORT 3 or PORT 4. The [PORT button](servo-settings.md#the-port-button) on the other function screens picks it. On a carrier with protocol 4.36 or later, you can also choose it from the port line of the programmer's SERVO tab.
+- SERVO TESTER set to that port: PORT 1, PORT 2, PORT 3 or PORT 4. The [PORT button](servo-settings.md#the-port-button) on the other function screens picks it. On a carrier with protocol 4.48 or later, you can also choose it from the port line of the programmer's SERVO tab.
 - A SAFE bench. While ARMED, CONNECT is refused with `Tap DISARM first. The port cannot be taken over while ARMED.` While the port is held, no screen can switch the bench to ARMED, and the band's arm chip reads `SAFE PROG 1` to `SAFE PROG 4` in amber on every screen, SERVO left or not.
 
 ![An IOmcu without the programming port](view:servo-kst-nopage)
@@ -83,7 +83,7 @@ Only LEAVE triggers this question. RELEASE PORT, STOP, an error, link loss, pane
 
 On the [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier), programming ports use a separate fixed 5V supply switched by GPIO 21. MORE shows `PROGRAMMING VOLTAGE: 5V FIXED, GPIO 21`. The session switches this rail wherever the table below describes switching the PD mini output. During ownership, the PROG 5V box on SUPPLY reads `HELD BY PROG PORT n` and accepts no press. Outside a session, hold PROG 5V ON there for 2s or tap PROG 5V OFF to control it.
 
-With carrier protocol 4.36 or later, tap the SERVO tab's head, left of CONNECT, before CONNECT to choose PROGP01 (GPIO 13), PROGP02 (GPIO 14), PROGP03 (GPIO 15) or PROGP04 (GPIO 0). This sets SERVO TESTER and requests SERVO PWM on that port, NONE on the other three. The tester waits for confirmation before sending commands. Port selection is locked while ARMED or arming, during a test, sweep or limit run, or while a programmer holds a port. A conflicting PWM output on the same slice also blocks the port choice.
+With carrier protocol 4.48 or later, tap the SERVO tab's head, left of CONNECT, before CONNECT to choose PROGP01 (GPIO 0), PROGP02 (GPIO 13), PROGP03 (GPIO 14) or PROGP04 (GPIO 15), J1 positions 1 to 4. J1 and J2 stand right of the entries as the bottom wall of the case shows them, the chosen port's position lit. This sets SERVO TESTER and requests SERVO PWM on that port, NONE on the other three. The tester waits for confirmation before sending commands. Port selection is locked while ARMED or arming, during a test, sweep or limit run, or while a programmer holds a port. A conflicting PWM output on the same slice also blocks the port choice.
 
 ![The KST programmer holding the 5V](view:servo-kst-rbmod)
 

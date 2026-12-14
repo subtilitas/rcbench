@@ -532,7 +532,7 @@ static inline void carrier_port(bool armed)
     ra.port_rule = true;
     ui_board_set(OUTBIND_BOARD_RBMOD);
     (void)ui_board_apply_pins(NULL);
-    prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+    prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     prog5v_box_publish(2u, 21u, PROG5V_HELD_NONE);
     settings_set(SET_SERVO_TARGET, (float)(1u + RIG_PORT));
     settings_set(SET_SERVO_PORT_PWM, 1.0f);
@@ -560,7 +560,7 @@ static inline void carrier_done(void)
  */
 static inline void carrier_ports(uint8_t port)
 {
-    static const uint8_t pins[4] = { 13u, 14u, 15u, 0u };
+    static const uint8_t pins[4] = { 0u, 13u, 14u, 15u };
     port_view_t v;
     port_view_unknown(&v);
     v.count = 4u;

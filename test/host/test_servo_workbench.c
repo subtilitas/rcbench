@@ -246,7 +246,7 @@ TEST_CASE(the_limit_runs_write_note_on_a_carrier_port_names_the_prog_5v)
         ui_text_set_language((ui_lang_t)lang);
         bench_fresh();
         ui_board_set(OUTBIND_BOARD_RBMOD);
-        prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+        prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
         settings_set(SET_SERVO_TARGET, 3.0f);
         servo_screen_set_drive(3u, 15u, true);   /* PROG PORT 3, GPIO 15 */
         prog5v_box_publish(2u, 21u, PROG5V_HELD_NONE);
@@ -284,7 +284,7 @@ TEST_CASE(the_limit_run_on_a_carrier_port_asks_the_prog_5v_before_arm)
         bench_fresh();
         servo_screen_set_armed(false);
         ui_board_set(OUTBIND_BOARD_RBMOD);
-        prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+        prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
         settings_set(SET_SERVO_TARGET, 1.0f);
         settings_set(SET_SERVO_PORT_PWM, 1.0f);
         servo_screen_set_drive(1u, 13u, false);

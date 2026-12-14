@@ -70,6 +70,8 @@ static bool     g_armed;                /* the outputs armed             */
 static bool     g_step_busy;            /* the link refuses each step    */
 static uint8_t  g_target;               /* 0 standard, 1 + n port n      */
 static bool     g_pin_known;            /* port CH names PIN             */
+static bool     g_pin_gp0;              /* ... or GPIO 0, the rbmod
+                                           carrier's PROGP01               */
 static bool     g_fixed_reads;          /* with g_fixed: the fixed 5V comes
                                            with a reading, which no firmware
                                            gives (render_hitec.c's -move
@@ -367,7 +369,7 @@ static inline void publish(hitec_prog_feed_t *f)
         f->port_pin[i] = HITEC_PROG_NO_PIN;
     }
     if (g_pin_known) {
-        f->port_pin[CH] = PIN;
+        f->port_pin[CH] = g_pin_gp0 ? 0u : PIN;
         f->port_pin_known = (uint8_t)(1u << CH);
     }
     f->rx_mark = g_rx_mark;
