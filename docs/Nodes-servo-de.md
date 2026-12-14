@@ -1028,8 +1028,8 @@ ATT-Fehler 0x80 (`RCNODE_ATT_BOND`):
 | Schreiben | Jedes Central, APP MODE ein | Jedes Central, APP MODE aus | Gebundenes Central |
 | --- | --- | --- | --- |
 | Lesen, SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | ja | ja | ja |
-| SRV_ARM, SRV_POWER ON, SRV_PEAKS | ja | nein | ja |
-| SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS oder BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | nein | nein | ja |
+| SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_PEAKS | ja | nein | ja |
+| SRV_ACCEPT, SRV_SOURCE PASS oder BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | nein | nein | ja |
 
 SRV_RUN gehört dem Panel: die Handy-App sendet es nicht, und das Halten
 seiner RUN-Karte gibt die späteren ARMs des Laufs ohne Karte frei, mehr als
@@ -1038,7 +1038,8 @@ bekommt 0x80, mit APP MODE ein oder aus, und seine RUN-Karte öffnet nie.
 
 STOP, SAFE und jedes AUS gehen von jedem Central durch. APP MODE ist ab
 Werk ein: die Telefon-App, die sich nicht bindet, verbindet sich, liest,
-schaltet mit der Karte des Moduls scharf und schaltet Schiene und Ports.
+schaltet mit der Karte des Moduls scharf, stellt die Spannung der Schiene
+(SRV_SETMV) und schaltet Schiene und Ports.
 2s Halten auf der APP-MODE-Taste des BOND-Bildschirms schaltet
 ihn aus und ein; das Modul behält die Wahl. Mit APP MODE aus liest ein
 ungebundenes Central nur und schaltet nur aus.

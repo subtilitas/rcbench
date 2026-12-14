@@ -783,9 +783,9 @@ rcnode_bond_t rcnode_srv_bond_class(uint8_t op, uint8_t arg)
         return arg == RCNODE_SSRC_OFF ? RCNODE_BOND_ALWAYS : RCNODE_BOND_PANEL;
     case RCNODE_OP_SRV_ARM:
     case RCNODE_OP_SRV_PEAKS:
+    case RCNODE_OP_SRV_SETMV:   /* the app sets the rail's voltage */
         return RCNODE_BOND_APP;
     case RCNODE_OP_SRV_ACCEPT:
-    case RCNODE_OP_SRV_SETMV:
     case RCNODE_OP_SRV_CMD:
     case RCNODE_OP_SRV_TUN:
     case RCNODE_OP_SRV_THR:

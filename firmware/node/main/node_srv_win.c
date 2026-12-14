@@ -327,6 +327,32 @@ uint8_t nsw_judge_setmv(const node_srv_view_t *v, node_srv_pw_why_t gate,
     return rail_on && !hold ? RCNODE_SOY_HOLD : RCNODE_SOY_OK;
 }
 
+uint16_t nsw_pass_back(const node_srv_view_t *v, bool *ready)
+{
+    *ready = false;
+    if (v == NULL || !iomcu(v)) {
+        return 0u;
+    }
+    if (v->board != NODE_SRV_IOMCU_BOARD_RSN9) {
+        *ready = true;   /* board 3 keeps BENCH */
+        return 0u;
+    }
+    if (!pass_read(v) || armed(v)) {
+        return 0u;
+    }
+    *ready = true;
+    if ((v->pass[LINK_PA_FLAGS] & LINK_PA_F_NO_CAPTURE) != 0u) {
+        return 0u;
+    }
+    uint16_t m = 0u;
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        if (v->pass[LINK_PA_SOURCE(k)] == (uint16_t)LINK_PA_SRC_BENCH) {
+            m |= (uint16_t)(1u << k);
+        }
+    }
+    return m;
+}
+
 uint8_t nsw_judge_source(const node_srv_view_t *v, node_srv_pw_why_t gate,
                          uint8_t src)
 {

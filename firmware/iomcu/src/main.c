@@ -787,6 +787,9 @@ int main(void)
                              | tone_page_pins(&s_tone));
     reserve_held();
     ports_apply();
+    /* Board 4: every channel no kept slot or port holds starts in
+     * PASS-THROUGH, after everything above took its pins (iomcu_pass.c). */
+    thru_default();
 #if IOMCU_SENSE_BRINGUP
     /*
      * A bring-up build (cmake -DIOMCU_SENSE_BRINGUP=ON): with no part

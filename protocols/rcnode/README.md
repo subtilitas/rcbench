@@ -407,8 +407,8 @@ and refuses with ATT application error 0x80 (`RCNODE_ATT_BOND`), not
 | Class | Ops | Who sends it |
 | --- | --- | --- |
 | `RCNODE_BOND_ALWAYS` | SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | every central |
-| `RCNODE_BOND_APP` | SRV_ARM, SRV_POWER ON, SRV_PEAKS | a bonded central; an unbonded one while the node's APP MODE is on |
-| `RCNODE_BOND_PANEL` | SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | a bonded central only |
+| `RCNODE_BOND_APP` | SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_PEAKS | a bonded central; an unbonded one while the node's APP MODE is on |
+| `RCNODE_BOND_PANEL` | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | a bonded central only |
 
 SRV_RUN is `RCNODE_BOND_PANEL`: the phone app does not send it, and the
 RUN card's hold grants the run's later ARMs without a card.

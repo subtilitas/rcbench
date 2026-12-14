@@ -22,8 +22,8 @@
  * | Class | Ops | Unbonded, APP MODE ON | Unbonded, APP MODE OFF | Bonded |
  * | --- | --- | --- | --- | --- |
  * | NBD_ALWAYS | SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | yes | yes | yes |
- * | NBD_APP | SRV_ARM, SRV_POWER ON, SRV_PEAKS | yes | no | yes |
- * | NBD_PANEL | SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
+ * | NBD_APP | SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_PEAKS | yes | no | yes |
+ * | NBD_PANEL | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
  * | NBD_NONE | every other op | no | no | no |
  *
  * STOP and every write that only switches off pass from every central.

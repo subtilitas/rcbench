@@ -93,6 +93,21 @@ typedef struct {
 void pass_page_init(pass_page_t *p, bool capture, uint32_t now_ms);
 
 /**
+ * @brief The rsn9 carrier's start (board 4): every channel from BENCH to
+ *        PASS-THROUGH but those whose output pin something else holds
+ *        (@p busy, pass_page_busy()).  Called once, after the kept slots
+ *        are restored and before the first pass: the bank is SAFE and the
+ *        arm latch is set, so no pad is MIRROR's until an ARM for the
+ *        channel's role.  Without the capture nothing changes: PASS-THROUGH
+ *        needs it.
+ *
+ * @param p     The pages.
+ * @param busy  Bit k: output k's pin is held by something else.
+ * @return      The channels now PASS-THROUGH.
+ */
+uint16_t pass_page_default(pass_page_t *p, uint16_t busy);
+
+/**
  * @brief The board's channel order: channel k on the pair of output pin
  *        @p out[k].  Called after pass_page_init(), before any write.
  *

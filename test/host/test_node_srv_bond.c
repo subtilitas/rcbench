@@ -28,11 +28,12 @@ static const uint8_t k_app_ops[][2] = {
     { RCNODE_OP_SRV_SAFE, 0u },  { RCNODE_OP_SRV_ARM, 0u },
     { RCNODE_OP_SRV_POWER, 1u }, { RCNODE_OP_SRV_POWER, 0u },
     { RCNODE_OP_SRV_PWREP, 0u }, { RCNODE_OP_LANG, 0u },
+    { RCNODE_OP_SRV_SETMV, 0u },
 };
 
 /** @brief The panel's own writes, which need a bond. */
 static const uint8_t k_panel_ops[] = {
-    RCNODE_OP_SRV_ACCEPT, RCNODE_OP_SRV_SETMV, RCNODE_OP_SRV_SOURCE,
+    RCNODE_OP_SRV_ACCEPT, RCNODE_OP_SRV_SOURCE,
     RCNODE_OP_SRV_CMD,    RCNODE_OP_SRV_TUN,   RCNODE_OP_SRV_THR,
     RCNODE_OP_SRV_SUB,    RCNODE_OP_SRV_STALL, RCNODE_OP_SRV_RUN,
 };
@@ -81,6 +82,12 @@ TEST_CASE(app_mode_off_leaves_reading_and_switching_off)
     CHECK(!nbd_allows(RCNODE_OP_SRV_PEAKS, 0u, false, false));
     CHECK(nbd_allows(RCNODE_OP_SRV_ARM, 0u, true, false));
     CHECK(nbd_allows(RCNODE_OP_SRV_PEAKS, 0u, true, false));
+    /* SETMV as ARM: the app's rail voltage with APP MODE on or a bond. */
+    CHECK_EQ(NBD_APP, nbd_class(RCNODE_OP_SRV_SETMV, 0u));
+    CHECK(nbd_allows(RCNODE_OP_SRV_SETMV, 0u, false, true));
+    CHECK(!nbd_allows(RCNODE_OP_SRV_SETMV, 0u, false, false));
+    CHECK(nbd_allows(RCNODE_OP_SRV_SETMV, 0u, true, false));
+    CHECK(nbd_allows(RCNODE_OP_SRV_SETMV, 1u, true, true));
 }
 
 TEST_CASE(every_op_is_judged_by_the_table)
@@ -103,12 +110,12 @@ TEST_CASE(every_op_is_judged_by_the_table)
             panel += c == NBD_PANEL;
         }
     }
-    /* 7 ops twice, POWER OFF and SOURCE OFF once; ARM and PEAKS twice,
-     * POWER ON once; 8 panel ops twice (SRV_RUN among them) and SOURCE
-     * PASS once. */
+    /* 7 ops twice, POWER OFF and SOURCE OFF once; ARM, PEAKS and SETMV
+     * twice, POWER ON once; 7 panel ops twice (SRV_RUN among them) and
+     * SOURCE PASS once. */
     CHECK_EQ(16u, always);
-    CHECK_EQ(5u, app);
-    CHECK_EQ(17u, panel);
+    CHECK_EQ(7u, app);
+    CHECK_EQ(15u, panel);
     CHECK_EQ(NBD_NONE, nbd_class(RCNODE_OP_RUN, 0u));
     CHECK(!nbd_allows(RCNODE_OP_NAME, 0u, true, true));
 }

@@ -965,8 +965,8 @@ The node takes each CONTROL write by its op and the link
 | Write | Any central, APP MODE on | Any central, APP MODE off | Bonded central |
 | --- | --- | --- | --- |
 | reads, SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | yes | yes | yes |
-| SRV_ARM, SRV_POWER ON, SRV_PEAKS | yes | no | yes |
-| SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
+| SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_PEAKS | yes | no | yes |
+| SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
 
 SRV_RUN is the panel's: the phone app does not send it, and its RUN
 card's hold grants the run's later ARMs without a card, more than APP
@@ -975,7 +975,8 @@ APP MODE on or off, and its RUN card never opens.
 
 STOP, SAFE and every OFF pass from every central. APP MODE is on by
 default: the phone app, which does not bond, links, reads, arms with the
-node's card and switches the rail and ports. A 2s hold on the
+node's card, sets the rail's voltage (SRV_SETMV) and switches the rail
+and ports. A 2s hold on the
 APP MODE button of the BOND screen switches it off and on; the node keeps
 it. With APP MODE off an unbonded central reads and switches off only.
 

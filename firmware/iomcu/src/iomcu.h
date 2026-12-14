@@ -1488,6 +1488,14 @@ uint16_t thru_active(void);
  */
 void thru_drop(uint16_t mask);
 /**
+ * @brief Board 4, the rsn9 carrier: every channel whose output pin no kept
+ *        slot or port holds goes from BENCH to PASS-THROUGH
+ *        (pass_page_default()).  Called once after the kept slots are
+ *        restored; the bank is SAFE and latched then.  Nothing on other
+ *        boards, or without the capture.
+ */
+void thru_default(void);
+/**
  * @brief The PASS page's read (pass_page_read()).
  *
  * @param ctx  Not used.

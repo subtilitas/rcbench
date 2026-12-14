@@ -473,6 +473,52 @@ TEST_CASE(the_queue_holds_eight_and_ends_the_ninth)
     nsw_sent(NULL, NULL);
 }
 
+/** @brief Board 4's channels owed back to PASS-THROUGH while no central
+ *  is linked: the BENCH ones, only once the IOmcu is taken, PASS read and
+ *  the node SAFE; none without the capture; board 3 keeps BENCH. */
+TEST_CASE(board_4_puts_bench_channels_back_to_pass_through)
+{
+    node_srv_view_t v;
+    bool ready = false;
+    view(&v);
+    v.pass[LINK_PA_SOURCE(2)] = LINK_PA_SRC_PASS;
+    v.pass[LINK_PA_SOURCE(5)] = LINK_PA_SRC_OFF;
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0x01DBu);
+    CHECK(ready);
+    /* Not yet: ARMED (the node's or the IOmcu's word), PASS unread, no
+     * IOmcu. */
+    v.pol.arm = NODE_SRV_ARMED;
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(!ready);
+    view(&v);
+    v.status[LINK_ST_STATE] = LINK_STATE_ARMED;
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(!ready);
+    view(&v);
+    v.read_rows &= ~(1u << NODE_SRV_ROW_PASS);
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(!ready);
+    view(&v);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 45u;   /* no PASS before 4.46 */
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(!ready);
+    view(&v);
+    v.pol.iomcu_lost = true;
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(!ready);
+    /* Final and empty: no capture, or board 3. */
+    view(&v);
+    v.pass[LINK_PA_FLAGS] = LINK_PA_F_NO_CAPTURE;
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(ready);
+    view(&v);
+    v.board = NODE_SRV_IOMCU_BOARD;
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(ready);
+    CHECK_EQ(nsw_pass_back(NULL, &ready), 0u);
+    CHECK(!ready);
+}
+
 int main(void)
 {
     RUN(a_lower_set_point_is_taken_without_the_link_and_a_raise_needs_it);
@@ -488,5 +534,6 @@ int main(void)
     RUN(board_4_before_4_46_sends_the_commanded_pulse_while_armed);
     RUN(the_queue_holds_eight_and_ends_the_ninth);
     RUN(a_cmd_past_150ms_sends_no_further_request);
+    RUN(board_4_puts_bench_channels_back_to_pass_through);
     return test_summary("node_srv_win");
 }

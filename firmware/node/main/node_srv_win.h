@@ -203,6 +203,18 @@ uint8_t nsw_judge_setmv(const node_srv_view_t *v, node_srv_pw_why_t gate,
                         uint16_t mv, bool hold);
 
 /**
+ * @brief The channels the node puts back to PASS-THROUGH while no central
+ *        is linked (board 4's default, docs/Nodes-servo.md): on board 4
+ *        with PASS read and its capture running, SAFE, every channel that
+ *        reads BENCH.
+ * @param v     The view.
+ * @param ready Receives true once the answer is final: the IOmcu taken,
+ *              PASS read and the node SAFE; also true on another board.
+ * @return Bit k: channel k from BENCH to PASS-THROUGH; 0 when not ready.
+ */
+uint16_t nsw_pass_back(const node_srv_view_t *v, bool *ready);
+
+/**
  * @brief Judge a SOURCE.
  * @param v    The view.
  * @param gate node_srv_pol_power_on() now.

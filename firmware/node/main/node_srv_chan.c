@@ -39,6 +39,8 @@ static uint32_t        s_cmd_ms;     /**< the last CMD round */
 static nsw_t           s_win;        /**< the stream and the operations (`srv`'s own) */
 static uint32_t        s_win_ms;     /**< the last RCNODE_T_SRV_WIN's slot */
 static uint32_t        s_pass_ms;    /**< the last RCNODE_T_SRV_PASS */
+static bool            s_back_owed = true; /**< board 4: PASS-THROUGH owed back (nsw_pass_back()) */
+static bool            s_back_linked; /**< a central kept the node linked at the last pump */
 
 /** @brief The ms clock.  @return ms since the start, wrapping. */
 static uint32_t now_ms(void)
@@ -169,6 +171,16 @@ void node_srv_chan_pump(bool ble_up, uint32_t now)
     while (s_q != NULL && xQueueReceive(s_q, &o, 0) == pdTRUE) {
         (void)nsw_push(&s_win, o.op, o.a, o.b);
     }
+    /* Board 4's default: while no central keeps the node linked (the
+     * start, a link's end, PANEL LOST, a STOP) every BENCH channel goes
+     * back to PASS-THROUGH; a linked central's own SOURCE stands. */
+    const bool linked = ble_up && node_srv_link_own()->pol.panel == NODE_SRV_LINKED;
+    if (linked) {
+        s_back_owed = false;
+    } else if (s_back_linked) {
+        s_back_owed = true;
+    }
+    s_back_linked = linked;
     if (!ble_up) {
         /* The stream, the clock and the operations belong to one link. */
         nsw_link_end(&s_win);
@@ -306,9 +318,45 @@ static void do_cmd(uint32_t now)
     }
 }
 
+/**
+ * @brief Board 4's channels back to PASS-THROUGH, one register a write: a
+ *        channel whose pin a slot or a port holds is refused alone and
+ *        stays BENCH.
+ * @return true when a write went.
+ */
+static bool do_pass_back(void)
+{
+    bool ready = false;
+    const uint16_t m = nsw_pass_back(node_srv_link_own(), &ready);
+    if (!ready) {
+        return false;
+    }
+    s_back_owed = false;
+    if (m == 0u) {
+        return false;
+    }
+    const uint16_t pass = (uint16_t)LINK_PA_SRC_PASS;
+    uint16_t taken = 0u;
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        uint8_t why = 0u;
+        if ((m & (1u << k)) != 0u
+            && write_keep(LINK_PAGE_PASS, (uint8_t)LINK_PA_SOURCE(k), 1u, &pass, &why)
+                   == RCNODE_SOR_TAKEN) {
+            taken |= (uint16_t)(1u << k);
+        }
+    }
+    node_srv_link_poll_now(NODE_SRV_ROW_PASS);
+    ESP_LOGI(NODE_TAG, "srv: no central: PASS-THROUGH back on 0x%03X of 0x%03X",
+             (unsigned)taken, (unsigned)m);
+    return true;
+}
+
 bool node_srv_chan_work(uint32_t now)
 {
     nsw_op_t o;
+    if (s_back_owed && !s_back_linked && do_pass_back()) {
+        return true;
+    }
     if (!nsw_waits(&s_win, node_srv_link_own()) && nsw_pop(&s_win, &o)) {
         do_chan(&o, now);
         return true;
