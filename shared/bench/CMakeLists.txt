@@ -12,6 +12,7 @@ set(SRCS
     telemetry_sim.c
     log_writer.c
     log_cols.c
+    log_node.c
     log_cadence.c
     perf_watch.c
     pass_stats.c

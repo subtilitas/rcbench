@@ -957,6 +957,12 @@ typedef struct {
     log_rail_t     rail;
     /** @brief The pulse and angle, on the same rows as rail. */
     log_servo_t    servo;
+    /** @brief The run's servo node ports with columns in its file
+     *         (log_node.h), bit k for S<k+1>, on every bench row: the
+     *         first row opens the file with them.  0 for none. */
+    uint16_t       node_ports;
+    /** @brief The node's window this row carries (have false for none). */
+    log_node_t     node;
     /** @brief The row's `event` cell (log_event.h): CARD after a row the
      *         queue refused, the run's end on its end row. */
     log_event_t    event;
@@ -1070,6 +1076,17 @@ void log_task(void *arg);
 extern log_cadence_t  s_log_cad;
 /** @brief Which kind of run started last; control task. */
 extern log_run_kind_t s_log_kind;
+
+/**
+ * @brief Control task, at an ARMED run's start: the run's servo node ports
+ *        for its file's node columns (log_node.h), a SERVO run's target
+ *        port or a MOTOR run's throttle outputs on the node; the node's
+ *        stream at 20 packets a second while they are not 0, and the
+ *        windows that came before the run passed.  LOG_RUN_NONE and a
+ *        supply run take none.
+ * @param kind The run that starts.
+ */
+void log_node_run_start(log_run_kind_t kind);
 /**
  * @brief An automatic servo test, a limit run or AUTO on RUDDER runs; stored
  *        by the SERVO screen.

@@ -74,6 +74,13 @@ void panel_node_motor_service(void);
 void panel_node_motor_bench(bench_state_t *b);
 
 /**
+ * @brief Any task: the node's throttle outputs of a run whose motors are on
+ *        the node, for the run file's node columns (log_node.h).
+ * @return Bit k for S<k+1>; 0 while the run's motors are not on the node.
+ */
+uint16_t panel_node_motor_log_ports(void);
+
+/**
  * @brief Any task: runs on the node failed on their BENCH page's gaps or
  *        on the bond's end, counted.
  * @return The count.

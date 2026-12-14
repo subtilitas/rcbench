@@ -18,6 +18,14 @@ history is in git.
   is not measured on the board. New renders `docs/img/c6bottom-*.png`
   and `docs/img/c6node-setup-turn.png`
   ([Orientation](docs/Nodes-c6147.md#orientation)).
+- SERVOnnn.CSV and MOTORnnn.CSV of a run with a servo node target carry the
+  node's columns before `source`: `node window` (the node IOmcu's 50ms
+  sense window number) and per node port `node s<k> current (A)`,
+  `node s<k> max (A)` and `node s<k> voltage (V)`. A step of 2 in
+  `node window` marks a window the file does not hold, such as a packet
+  the radio lost; the node's stream runs at 20 packets a second during
+  such a run. A row with a node window has `source` `node`. Files of runs
+  without a node target keep their columns.
 - MOTOR & ESC on the servo node's outputs: motors bound on S1 to S9 of a
   board 4 node show on TARGET as `NODE S3`, and TARGET opens OUTPUTS on the
   node's board. ARM arms the node for the throttle first, then the bench's

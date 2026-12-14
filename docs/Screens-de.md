@@ -1600,8 +1600,10 @@ zusätzliche Spalten:
 
 `source` ist `measured` bei Zeilen mit Werten eines Messgeräts, `node` bei
 Zeilen, deren INA228-Werte vom Leistungsmodul kommen (INA228-Quelle NODE,
-[WIRELESS: das Leistungsmodul](#wireless-das-leistungsmodul)), und `model`
-bei Zeilen aus dem Panelmodell (Markierung SIMULIERT). Netzteildateien
+[WIRELESS: das Leistungsmodul](#wireless-das-leistungsmodul)) oder vom
+Servomodul (INA228-Quelle SERVO NODE), und bei Zeilen mit einem Fenster des
+Servomoduls ([Spalten des Servomoduls](#spalten-des-servomoduls-in-einer-laufdatei)),
+und `model` bei Zeilen aus dem Panelmodell (Markierung SIMULIERT). Netzteildateien
 haben dieselbe letzte Spalte, ohne `node`. Dateien ohne diese Spalte enden bei
 `ch3 voltage` oder `energy`. LOGS und die Werkzeuge lesen beide Formen;
 `source` ist eine Textspalte und wird nicht als Kurve dargestellt. Danach
@@ -1610,6 +1612,59 @@ sagt `event`, was dem Lauf an einer Zeile geschah
 Beschreibung des Laufs in der ersten Zeile: den Namen des Prüflings in
 einer SERVO-Datei, die Notiz zum Lauf, das Datum und die Firmware
 ([Logs](#logs)).
+
+#### Spalten des Servomoduls in einer Laufdatei
+
+Eine SERVO- oder MOTOR-Datei, deren Lauf ein Ziel am Servomodul hat, trägt
+vor `source` die Spalten des Moduls. Das Ziel ist der Port `MODUL S<k>` des
+SERVO-Laufs oder die Gas-Ausgänge des MOTOR-&-ESC-Laufs am Modul. Die Datei
+eines Laufs ohne Ziel am Modul hat keine dieser Spalten und das Format
+oben.
+
+```
+...;angle (deg);node window;node s3 current (A);node s3 max (A);node s3 voltage (V);source;event;info
+```
+
+| Spalte | Einheit | Quelle | Inhalt |
+| --- | --- | --- | --- |
+| `node window` | Zähler | der Kanalstrom des Moduls, Paket RCNODE_T_SRV_WIN, Feld `swin` | die Nummer des Messfensters des IOmcu am Modul (SENSE_WIN_A WINDOW), eines alle 50ms, 0 bis 65535, läuft über |
+| `node s<k> current (A)` | A, auf 0,001 | dasselbe Paket, Port S<k> | der mittlere Strom des Fensters |
+| `node s<k> max (A)` | A, auf 0,001 | dasselbe Paket, Port S<k> | der höchste Strom des Fensters |
+| `node s<k> voltage (V)` | V, auf 0,001 | dasselbe Paket, Port S<k> | die mittlere Portspannung des Fensters |
+
+- Eine Spalte `node window`, dann drei Spalten je Port des Laufs am Modul,
+  S1 zuerst. Ein MOTOR-Lauf mit Gas-Ausgängen an S1 und S4 hat 7 Spalten
+  des Moduls, ein SERVO-Lauf an `MODUL S3` hat 4.
+- Jedes Fenster des Moduls steht in nur einer Zeile, wie das `window` des
+  INA3221: in der Zeile, die es zuerst trägt. Eine Zeile ohne Fenster hat
+  jede Zelle des Moduls leer.
+- Ein Durchlauf des Polls, der mehr Fenster des Moduls als des INA3221
+  bringt, schreibt für jedes eine Zeile. Die Zeilen eines Durchlaufs tragen
+  dieselbe `time`, und das neueste Fenster des Moduls steht in der Zeile
+  mit der Abtastung. Ein Fenster des Moduls, das zwischen zwei Abtastungen
+  ankommt, wartet auf die nächste Abtastung und steht in einer ihrer
+  Zeilen.
+- Solange ein solcher Lauf ARMED ist, sendet der Strom des Moduls 20
+  Pakete in der Sekunde, eines je 50ms-Fenster. Ein Schritt von 1 in
+  `node window` zwischen zwei Zeilen mit Fenster ist keine Lücke. Ein
+  Schritt von 2 ist ein Fenster, das die Datei nicht hält: ein Paket, das
+  der Funk verlor, ein Paket des Stroms ohne neues Fenster, oder ein
+  Fenster, das der Ring des Panels aus 8 Paketen (400ms) verwarf. Ein
+  Schritt von n sind n - 1 fehlende Fenster.
+- Die Stromzellen sind leer bei einem Fenster ohne Strommesswerte, auch bei
+  einem, dessen Messwerte alle an einem Ende des Messbereichs lagen
+  (begrenzt). Die Spannungszelle ist leer bei einem Fenster ohne
+  Spannungsmesswerte.
+- Eine Zeile mit einem Fenster des Moduls hat `source` `node`, außer die
+  Zeile ist das Modell des Panels: dann `model`.
+- `voltage`, `current`, `power`, `charge`, `energy`, `pulse` und `angle`
+  einer SERVO-Datei behalten ihre Bedeutung von oben: die eigenen
+  Messgeräte und der eigene Befehl des Panels.
+- Die vollste Datei, ein SERVO-Lauf mit 3 INA3221-Gruppen und allen 9 Ports
+  des Moduls, hat 55 Spalten und eine Kopfzeile von höchstens 983 Bytes.
+  LOGS liest bis zu 64 Spalten. Firmware 0.24.0 liest höchstens 32 und
+  weist eine Datei mit den Spalten von 2 oder mehr Ports ab: 33 Spalten und
+  mehr.
 
 #### Ereignisse in einer Laufdatei
 
