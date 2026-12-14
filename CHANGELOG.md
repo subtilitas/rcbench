@@ -6,6 +6,19 @@ history is in git.
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-14
+
+0.24.0 is a stable release: an even minor number without a release
+candidate suffix. GitHub publishes it as a full release and marks it as
+latest, and RELEASES: STABLE offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line and is not offered it.
+
+0.24.0 is the code of 0.24.0-rc5. Its firmware differs from 0.24.0-rc5 in
+the version number alone: `RCBENCH_VERSION_RC` is 0, and every image
+reports 0.24.0. The link protocol stays 4.45, the C6 radio's esp_hosted
+stays 2.13.0. The changes since 0.23.18 are in the sections 0.24.0-rc1 to
+0.24.0-rc5 below.
+
 ## 0.24.0-rc5 - 2026-12-11
 
 0.24.0-rc5 is the fifth release candidate of 0.24.0. A release
