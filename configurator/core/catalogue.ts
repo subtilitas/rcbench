@@ -1732,18 +1732,18 @@ const checks: Check[] = [
     id: 'prog-supply-pd', kind: 'note',
     text: t('Servo programmer with the PD mini: CONNECT switches an output that is off on at the programming voltage, 4.8 to 6.0V in steps of 0.1V, up to 8.4V with HV SERVO on, and at the current limit, 50 to 3000mA. The defaults are 5.0V and 1000mA. An output that is already on runs at the lower of its voltage and the programming voltage and at the lower of the two current limits; CONNECT raises neither. An output that is on under 4.8V is not programmed until it is raised. STOP switches the supply off.', 'Servoprogrammierung mit dem PD mini: VERBINDEN schaltet einen ausgeschalteten Ausgang mit der Programmierspannung ein, 4,8 bis 6,0V in Schritten von 0,1V, bis 8,4V mit HV-SERVO auf EIN, und mit der Strombegrenzung, 50 bis 3000mA. Voreingestellt sind 5,0V und 1000mA. Ein Ausgang, der schon an ist, läuft mit der kleineren der beiden Spannungen und der kleineren der beiden Strombegrenzungn; VERBINDEN erhöht keinen der beiden Werte. Ein Ausgang, der unter 4,8V an ist, wird erst programmiert, wenn er erhöht ist. STOP schaltet die Versorgung ab.'),
     when: { all: [SERVO_PROG, { has: 'pdmini' }] },
-    src: repo(PROGRAMMER, 354, '4.8 to 6.0V in 0.1V; up to 8.4V with HV SERVO on'),
+    src: repo(PROGRAMMER, 357, '4.8 to 6.0V in 0.1V; up to 8.4V with HV SERVO on'),
   },
   {
     id: 'prog-supply-own', kind: 'note',
     text: t('Servo programmer without the PD mini: the programming voltage and the current limit are stored and not applied. The servo runs from the supply of the variant "Servo power". STOP switches no supply.', 'Servoprogrammierung ohne den PD mini: Programmierspannung und Strombegrenzung werden gespeichert und nicht angewendet. Das Servo läuft an der Versorgung der Variante „Servoversorgung“. STOP schaltet keine Versorgung.'),
     when: { all: [SERVO_PROG, { not: { has: 'pdmini' } }] },
-    src: repo(PROGRAMMER, 469, 'Without a PD mini the voltage and the current limit are stored and not'),
+    src: repo(PROGRAMMER, 472, 'Without a PD mini the voltage and the current limit are stored and not'),
   },
   {
     id: 'prog-level', kind: 'unknown',
     text: t('Servo reply level on GPIO 13: not measured; at most 5V and typically 3.3V. GPIO 13 is rated for 5.5V while the IOmcu is powered and 3.63V while unpowered. Power the IOmcu before the servo supply.', 'Pegel der Servoantwort an GPIO 13: nicht gemessen; höchstens 5V und typisch 3,3V. GPIO 13 ist bei versorgtem IOmcu für 5,5V und ohne Versorgung für 3,63V ausgelegt. Schalte den IOmcu vor der Servoversorgung ein.'),
-    when: SERVO_PROG, src: repo(PROGRAMMER, 331, 'The level is not measured. GPIO 13 is rated 5.5V while the'),
+    when: SERVO_PROG, src: repo(PROGRAMMER, 334, 'The level is not measured. GPIO 13 is rated 5.5V while the'),
   },
   {
     id: 'servo-bench-supply', kind: 'note',
