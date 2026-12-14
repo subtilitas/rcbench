@@ -1143,6 +1143,7 @@ refused, with nothing written, for these reasons, in this order:
 
 | Band line | Condition |
 | --- | --- |
+| `NO ARM: THE LINK TO THE SERVO NODE IS NOT BONDED: PAIR THE SERVO NODE FIRST` | the link to the node is not bonded ([Nodes-servo, Bonding](Nodes-servo.md#bonding)) |
 | `NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD` | throttle outputs on the bench's IOmcu and on the node |
 | `NO SERVO NODE ARM: ITS BOARD DOES NOT TAKE THIS RUN` | the node's IOmcu is not board 4 |
 | `NO ARM: THE SERVO NODE HAS NOT TAKEN THE MOTOR'S POLE COUNT YET` | the node's IOmcu has not acknowledged MOTOR & ESC's pole count on this link |
@@ -1157,6 +1158,14 @@ STOP sends SRV_STOP and then THROTTLE 0 at once. Without a THROTTLE the
 node writes 0 at 150ms and latches it; the panel takes the latch as an
 error. Without a KEEPALIVE the node switches to SAFE at 300ms. Every
 error ends the run with every output off, the node's included.
+
+The throttle and the BENCH page go on a bonded link only; the node
+refuses SRV_THR, SRV_SUB and SRV_STALL from a link without the bond. A
+bond that ends while the run is ARMED is an error: from that pass on no
+THROTTLE goes, the panel's STOP latches, SRV_STOP goes and every output
+is switched off, and the band reads `THE SERVO NODE'S BOND ENDED IN THE
+MOTOR RUN: SWITCHED TO SAFE, ALL OUTPUTS OFF`. The node's own rule writes
+THROTTLE 0 at 150ms after the last one, inside the KEEPALIVE's 300ms.
 
 The node's BENCH page comes every 50ms while the motors are on the node.
 It gives the speed, its peak and the ESC's temperatures; with INA228

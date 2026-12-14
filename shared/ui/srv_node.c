@@ -798,7 +798,8 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     const bool lang_ready = !c->lang_none
                             && (!c->lang_sent || c->lang_was != c->cfg.lang);
     const bool chan = c->alive && chan_ready(c, now_ms);
-    const bool thr = c->alive && srv_thr_due(c->thr, now_ms);
+    /* SRV_THR and SRV_SUB are a bonded link's own (RCNODE_BOND_PANEL). */
+    const bool thr = c->alive && c->bonded && srv_thr_due(c->thr, now_ms);
     const uint32_t ka_age = (uint32_t)(now_ms - c->t_ka);
     /* A slow link answers each write in 50ms or more, so a KEEPALIVE is
      * due at every completion; an ARM or LANG owed goes between them
@@ -1094,6 +1095,12 @@ void srv_node_bonded(srv_node_t *c, bool on)
     }
     if (c->bonded && !on) {
         drop_bonded(c);
+    }
+    if (c->bonded != on) {
+        /* The throttle's writer starts anew with the bond: nothing of it
+         * is owed on a link without one, its seq and SUB begin again on
+         * the bonded link. */
+        srv_thr_link(c->thr, on);
     }
     c->bonded = on;
 }

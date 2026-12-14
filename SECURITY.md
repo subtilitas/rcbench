@@ -335,6 +335,13 @@ replays a write of the panel's link (AES-CCM with its MIC and packet
 counter: a changed packet ends the link); a node that is not the bonded
 one feeding the panel readings; a pairing without the operator.
 
+A MOTOR & ESC run on the node's outputs needs the bond on both ends:
+the panel refuses its ARM on a link that is not bonded, sends SRV_THR and
+SRV_SUB on a bonded link only, and takes the bond's end while the run is
+ARMED as an error (STOP latched, every output off). The node refuses
+SRV_THR, SRV_SUB and SRV_STALL from a link without the bond and writes a
+THROTTLE older than 150ms as 0.
+
 Current limitation, the servo node's bond: a relay between panel and
 node can hold back or drop the panel's encrypted packets. STOP rides in
 every KEEPALIVE of the same length as one without it, so it cannot be

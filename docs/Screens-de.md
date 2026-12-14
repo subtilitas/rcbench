@@ -1233,6 +1233,7 @@ abgelehnt, in dieser Reihenfolge:
 
 | Bandzeile | Bedingung |
 | --- | --- |
+| `KEIN ARM: DER LINK ZUM SERVOMODUL HAT KEINEN BOND: ERST DAS SERVOMODUL KOPPELN` | der Link zum Modul hat keinen Bond ([Nodes-servo, Bonding](Nodes-servo-de.md#bonding)) |
 | `KEIN ARM: MOTORAUSGÄNGE MÜSSEN AUF EINER PLATINE LIEGEN` | Gasausgänge am IOmcu des Prüfstands und am Modul |
 | `KEIN ARM DES SERVOMODULS: SEINE PLATINE NIMMT DIESEN LAUF NICHT` | der IOmcu des Moduls ist nicht Platine 4 |
 | `KEIN ARM: DAS SERVOMODUL HAT DIE POLZAHL DES MOTORS NOCH NICHT ÜBERNOMMEN` | der IOmcu des Moduls hat die Polzahl von MOTOR & ESC auf dieser Verbindung nicht bestätigt |
@@ -1247,6 +1248,15 @@ STOP sendet SRV_STOP und danach sofort THROTTLE 0. Ohne THROTTLE schreibt
 das Modul bei 150ms 0 und hält es; das Panel nimmt das Halten als Fehler.
 Ohne KEEPALIVE schaltet das Modul bei 300ms auf SAFE. Jeder Fehler beendet
 den Lauf mit allen Ausgängen aus, auch denen des Moduls.
+
+Gas und BENCH-Page gehen nur über einen Link mit Bond; das Modul lehnt
+SRV_THR, SRV_SUB und SRV_STALL von einem Link ohne Bond ab. Endet der
+Bond, während der Lauf ARMED ist, ist das ein Fehler: ab diesem Durchlauf
+geht kein THROTTLE mehr, der STOP des Panels rastet ein, SRV_STOP geht
+und alle Ausgänge werden ausgeschaltet; das Band zeigt `BOND ZUM
+SERVOMODUL IM MOTORLAUF VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`.
+Die eigene Regel des Moduls schreibt 150ms nach dem letzten THROTTLE 0,
+innerhalb der 300ms des KEEPALIVE.
 
 Die BENCH-Page des Moduls kommt alle 50ms, solange die Motoren am Modul
 liegen. Sie liefert die Drehzahl, ihre Spitze und die Temperaturen des

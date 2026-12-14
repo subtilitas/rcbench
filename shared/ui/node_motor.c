@@ -122,6 +122,9 @@ nmot_why_t nmot_ready(const nmot_in_t *in)
     if (in == NULL || in->target == NMOT_LOCAL || in->target == NMOT_NONE) {
         return NMOT_OK;
     }
+    if (!in->bonded) {
+        return NMOT_UNBONDED;   /* nothing on the node runs without it */
+    }
     if (in->target == NMOT_BOTH) {
         return NMOT_TWO_BOARDS;
     }
@@ -158,6 +161,7 @@ ui_text_id_t nmot_why_text(nmot_why_t why)
     case NMOT_NO_RAIL_STATE: return TX_NMOT_NO_RAIL;
     case NMOT_BEC:           return TX_NMOT_BEC;
     case NMOT_NO_READING:    return TX_NMOT_NO_READING;
+    case NMOT_UNBONDED:      return TX_NMOT_UNBONDED;
     case NMOT_OK:
     default:                 return TX_COUNT;
     }
@@ -374,6 +378,30 @@ void nmot_gap_init(nmot_gap_t *g)
     if (g != NULL) {
         memset(g, 0, sizeof(*g));
     }
+}
+
+void nmot_bond_init(nmot_bond_t *b)
+{
+    if (b != NULL) {
+        memset(b, 0, sizeof(*b));
+    }
+}
+
+bool nmot_bond_step(nmot_bond_t *b, bool armed, bool bonded)
+{
+    if (b == NULL) {
+        return false;
+    }
+    if (!armed) {
+        b->failed = false;   /* the next run is watched anew */
+        return false;
+    }
+    if (bonded || b->failed) {
+        return false;
+    }
+    b->failed = true;
+    ++b->errors;
+    return true;
 }
 
 bool nmot_gap_step(nmot_gap_t *g, bool drives, bool have, uint32_t age_ms,

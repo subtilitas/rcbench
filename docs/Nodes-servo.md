@@ -1024,6 +1024,12 @@ writes through the panel's client (`srv_thr.c`):
 | SRV_SUB slot 0, BENCH registers 0 to 12, period 1 (50ms) | while the run's motors are on the node; again 250ms after a refusal (no card held on the link yet), at once after a timeout, and on each new link |
 | SRV_SUB slot 0, period 0 | once, when the motors leave the node |
 
+SRV_THR and SRV_SUB go on a bonded link only. Each change of the bond
+starts them anew, as a new link does: seq from 0, the SUB owed again. A
+bond that ends while the run is ARMED is an error on the panel: no
+SRV_THR from that pass on, the STOP latched, SRV_STOP at once; the node
+writes 0 at 150ms after the last SRV_THR.
+
 SRV_THR and SRV_SUB go after STOP, SAFE and the OFFs, and before a
 KEEPALIVE that is due while the last one is younger than 150ms. A SUB
 that is due gets the turn after a THROTTLE, once, when the next THROTTLE

@@ -8,13 +8,14 @@
  *   packet; to MOTOR & ESC and ESC STICK, and published for the others.
  * - The `blec` task (panel_node_motor_blec()): the run's THROTTLE and the
  *   BENCH subscription to the node's controller (srv_thr.h); the node's
- *   BENCH page published for the control task.
+ *   BENCH page and the link's bond published for the control task.
  * - The control task: ARM of a run on the node (panel_node_motor_arm()),
  *   through the bench's one state (panel_pair.h); once a pass
- *   (panel_node_motor_service()) what the run drives and the judgement of
- *   the BENCH page's gaps, each failed run one error
- *   (panel_node_motor_errors(), counted through panel_srv_errors()); the
- *   node's readings into the bench state (panel_node_motor_bench()).
+ *   (panel_node_motor_service()) what the run drives, the judgement of
+ *   the BENCH page's gaps and of the bond, each failed run one error
+ *   (panel_node_motor_errors(), counted through panel_srv_errors(), its
+ *   line panel_node_motor_alert()); the node's readings into the bench
+ *   state (panel_node_motor_bench()).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -35,12 +36,13 @@
 void panel_node_motor_frame(const srv_view_t *v);
 
 /**
- * @brief `blec` task, each poll: the run to the writer, the BENCH page to
- *        the control task.
- * @param t   The writer the controller uses.
- * @param now The clock.
+ * @brief `blec` task, each poll after the bond's: the run to the writer,
+ *        the BENCH page and the bond to the control task.
+ * @param t      The writer the controller uses.
+ * @param bonded The link to the node is bonded (srv_node_bonded()).
+ * @param now    The clock.
  */
-void panel_node_motor_blec(srv_thr_t *t, uint32_t now);
+void panel_node_motor_blec(srv_thr_t *t, bool bonded, uint32_t now);
 
 /**
  * @brief Whether the node's rail packet is wanted for the run's BEC check.
@@ -72,8 +74,14 @@ void panel_node_motor_service(void);
 void panel_node_motor_bench(bench_state_t *b);
 
 /**
- * @brief Any task: runs on the node failed on their BENCH page's gaps,
- *        counted.
+ * @brief Any task: runs on the node failed on their BENCH page's gaps or
+ *        on the bond's end, counted.
  * @return The count.
  */
 uint32_t panel_node_motor_errors(void);
+
+/**
+ * @brief Any task: the band's line of the last such failure.
+ * @return NMOT_ERR_BOND's or NMOT_ERR_STALE's text.
+ */
+const char *panel_node_motor_alert(void);

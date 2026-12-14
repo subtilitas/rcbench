@@ -46,6 +46,9 @@ static atomic_bool s_nm_drives;   /**< the run drives the node's throttle */
 static atomic_uint s_nm_thr;      /**< its THROTTLE */
 static atomic_bool s_nm_want;     /**< the BENCH subscription is wanted */
 
+/* `blec` to the others. */
+static atomic_bool s_nm_bonded;   /**< the link to the node is bonded */
+
 /* `blec` to the control task, under s_mux. */
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards s_page */
 static bool        s_nm_have;                 /**< s_nm_regs holds a page */
@@ -80,7 +83,9 @@ static atomic_bool s_nm_ep_ok;      /**< the snapshot holds Idle and Full */
 
 /* The control task's own. */
 static nmot_gap_t  s_nm_gap;      /**< the run's gaps */
+static nmot_bond_t s_nm_bond;     /**< the run's bond */
 static atomic_uint s_nm_errors;   /**< failed runs, counted */
+static atomic_bool s_nm_err_bond; /**< the last failure was the bond's */
 
 /**
  * @brief The node's BENCH page as `blec` last published it.
@@ -325,8 +330,9 @@ void panel_node_motor_frame(const srv_view_t *v)
     }
 }
 
-void panel_node_motor_blec(srv_thr_t *t, uint32_t now)
+void panel_node_motor_blec(srv_thr_t *t, bool bonded, uint32_t now)
 {
+    atomic_store(&s_nm_bonded, bonded);
     srv_thr_want(t, atomic_load(&s_nm_want));
     srv_thr_set(t, atomic_load(&s_nm_drives),
                 (uint16_t)atomic_load(&s_nm_mask),
@@ -359,6 +365,7 @@ bool panel_node_motor_arm(uint32_t ask)
     const uint32_t now = now_ms();
     nmot_in_t in = {
         .target = target,
+        .bonded = atomic_load(&s_nm_bonded),
         .board = (uint16_t)atomic_load(&s_nm_board),
         .poles = atomic_load(&s_nm_poles_ok),
         .endpoints = atomic_load(&s_nm_ep_ok),
@@ -388,7 +395,11 @@ void panel_node_motor_service(void)
     const uint32_t now = now_ms();
     const bool node = atomic_load(&s_nm_target) == (unsigned)NMOT_NODE;
     atomic_store(&s_nm_want, node);
-    const bool drives = node && panel_pair_run_armed() && outputs_armed(&s_out)
+    const bool bonded = atomic_load(&s_nm_bonded);
+    const bool armed = node && panel_pair_run_armed();
+    /* The throttle goes on a bonded link only; its end there is an error
+     * (nmot_bond_step()). */
+    const bool drives = armed && bonded && outputs_armed(&s_out)
                         && !arming_stopped(&s_arm)
                         && !atomic_load(&s_disarm_request);
     atomic_store(&s_nm_thr, drives ? s_throttle_hundredths : 0u);
@@ -396,9 +407,15 @@ void panel_node_motor_service(void)
     uint16_t regs[LINK_BN_COUNT];
     uint32_t age = 0u;
     const bool have = page_now(now, regs, &age, NULL);
+    if (nmot_bond_step(&s_nm_bond, armed, bonded)) {
+        ESP_LOGE(TAG, "the bond to the node ended: the run ends");
+        atomic_store(&s_nm_err_bond, true);
+        atomic_fetch_add(&s_nm_errors, 1u);
+    }
     if (nmot_gap_step(&s_nm_gap, drives, have, age, now)) {
         ESP_LOGW(TAG, "the node's BENCH page stopped: the run ends");
-        atomic_store(&s_nm_errors, s_nm_gap.errors);
+        atomic_store(&s_nm_err_bond, false);
+        atomic_fetch_add(&s_nm_errors, 1u);
     }
 }
 
@@ -417,4 +434,9 @@ void panel_node_motor_bench(bench_state_t *b)
 uint32_t panel_node_motor_errors(void)
 {
     return (uint32_t)atomic_load(&s_nm_errors);
+}
+
+const char *panel_node_motor_alert(void)
+{
+    return atomic_load(&s_nm_err_bond) ? TR(NMOT_ERR_BOND) : TR(NMOT_ERR_STALE);
 }

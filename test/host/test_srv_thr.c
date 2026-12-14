@@ -467,6 +467,133 @@ TEST_CASE(a_radio_gap_stops_the_motor_at_150ms_and_the_node_at_300ms)
     CHECK_EQ(p.panel, NODE_SRV_PANEL_LOST);
 }
 
+/* ------------------------------------------------------------- the bond */
+
+/*
+ * A link without its bond carries no THROTTLE and no BENCH subscription,
+ * whatever the run asks; the KEEPALIVE and STOP still go.  The bond's
+ * arrival lets the THROTTLE go at once, its seq from 0, and the SUB.
+ */
+TEST_CASE(an_unbonded_link_carries_no_throttle_and_the_bond_lets_it_go)
+{
+    static rig_t g;
+    rig_init(&g);
+    g.unbonded = true;
+    g.old_node = false;
+    g.stream_ms = 50u;
+    srv_thr_init(&s_thr);
+    srv_node_thr(&g.c, &s_thr);
+    run(&g, 300u);
+    srv_thr_want(&s_thr, true);
+    srv_thr_set(&s_thr, true, S3, 5000u);
+    clear_writes(&g);
+    run(&g, 500u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_THR, 0u), 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SUB, 0u), 0u);
+    CHECK(writes_of(&g, RCNODE_OP_SRV_KAT, 0u)
+          + writes_of(&g, RCNODE_OP_SRV_KA, 0u) >= 9u);
+    /* The bond arrives: the THROTTLE within 1ms, seq 0; the SUB after. */
+    clear_writes(&g);
+    const uint32_t t0 = g.now;
+    g.unbonded = false;
+    run(&g, 1u);
+    const unsigned i = first_of(&g, RCNODE_OP_SRV_THR, 0u);
+    CHECK(i < g.nw);
+    CHECK(g.w_ms[i] - t0 <= 1u);
+    CHECK_EQ(g.w[i].thr_seq, 0u);
+    CHECK_EQ(g.w[i].thr, 5000u);
+    run(&g, 100u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SUB, 0u), 1u);
+    /* The bond ends again: none of either from that step on, the STOP
+     * of the panel's error goes within 1ms. */
+    clear_writes(&g);
+    const uint32_t t1 = g.now;
+    g.unbonded = true;
+    g.stopped = true;
+    ++g.stop_seq;
+    run(&g, 1u);
+    const unsigned stop = first_of(&g, RCNODE_OP_SRV_STOP, 0u);
+    CHECK(stop < g.nw);
+    CHECK(g.w_ms[stop] - t1 <= 1u);
+    run(&g, 500u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_THR, 0u), 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SUB, 0u), 0u);
+    CHECK_EQ(s_thr.sub, SRV_SUB_OWED);
+    CHECK(!s_thr.any);
+}
+
+/*
+ * The bond ends while the panel drives 6000 on S3 for the node: no
+ * THROTTLE goes from that step on.  The node's own rule makes the last
+ * one's 6000 the motor's until 149ms after it and 0 from 150ms, inside
+ * the KEEPALIVE's 300ms; the panel's error STOP that follows within 1ms
+ * makes the node SAFE with the throttle 0 at once.
+ */
+TEST_CASE(the_bond_s_end_mid_run_stops_the_motor_within_150ms)
+{
+    static rig_t g;
+    up(&g);
+    node_srv_pol_t p;
+    node_srv_view_t v;
+    nthr_t t;
+    node_view(&v);
+    nthr_init(&t);
+    clear_writes(&g);
+    const uint32_t a = node_armed(&p, g.now);
+    g.now = a;
+    srv_thr_set(&s_thr, true, S3, 6000u);
+    run(&g, 500u);
+    const uint32_t lost = g.now;
+    g.unbonded = true;
+    run(&g, 1u);
+    g.stopped = true;   /* the panel's error, on the next pass */
+    ++g.stop_seq;
+    run(&g, 300u);
+    uint32_t last_thr = 0u;
+    uint32_t stop_at = 0u;
+    bool stopped = false;
+    for (unsigned k = 0; k < g.nw; ++k) {
+        node_srv_pol_answer(&p, g.w_ms[k]);
+        if (g.w[k].op == RCNODE_OP_SRV_THR) {
+            CHECK((int32_t)(g.w_ms[k] - lost) < 0);
+            node_srv_pol_thr_age(&p, g.w_ms[k]);
+            const nthr_verdict_t r = nthr_judge(&t, &p, &v, &g.w[k]);
+            CHECK(r.take);
+            node_srv_pol_throttle(&p, g.w_ms[k], g.w[k].thr);
+            last_thr = g.w_ms[k];
+            node_srv_out_t o;
+            node_srv_pol_step(&p, g.w_ms[k], &o);
+            CHECK_EQ(o.throttle, 6000u);   /* the bonded run drives */
+        } else if (g.w[k].op == RCNODE_OP_SRV_STOP && !stopped) {
+            stopped = true;
+            stop_at = g.w_ms[k];
+        } else if ((g.w[k].op == RCNODE_OP_SRV_KAT
+                    || g.w[k].op == RCNODE_OP_SRV_KA) && !stopped) {
+            node_srv_pol_keepalive(&p, g.w_ms[k], false);
+        }
+    }
+    CHECK(last_thr != 0u);
+    CHECK(stopped);
+    CHECK(stop_at - (lost + 1u) <= 1u);
+    CHECK(last_thr + RCNODE_THR_AGE_MS - lost <= RCNODE_THR_AGE_MS);
+    CHECK(RCNODE_THR_AGE_MS < NODE_SRV_KA_MS);
+    /* The node without the STOP: its throttle rule alone. */
+    node_srv_pol_t q = p;
+    node_srv_out_t o;
+    node_srv_pol_answer(&q, last_thr + 149u);
+    node_srv_pol_step(&q, last_thr + 149u, &o);
+    CHECK_EQ(o.throttle, 6000u);
+    node_srv_pol_answer(&q, last_thr + 150u);
+    node_srv_pol_step(&q, last_thr + 150u, &o);
+    CHECK_EQ(o.throttle, 0u);
+    /* With the STOP: SAFE and 0 at once. */
+    node_srv_pol_answer(&p, stop_at);
+    node_srv_pol_stop(&p, stop_at);
+    node_srv_pol_step(&p, stop_at, &o);
+    CHECK_EQ(o.throttle, 0u);
+    CHECK_EQ(o.arm, 0u);
+}
+
 /*
  * The writer's figures pinned: a case written in the names alone moves
  * along with a changed figure.
@@ -491,5 +618,7 @@ int main(void)
     RUN(a_new_link_owes_the_subscription_again_and_forgets_its_page);
     RUN(a_due_subscription_gets_a_turn_while_the_throttle_streams);
     RUN(a_radio_gap_stops_the_motor_at_150ms_and_the_node_at_300ms);
+    RUN(an_unbonded_link_carries_no_throttle_and_the_bond_lets_it_go);
+    RUN(the_bond_s_end_mid_run_stops_the_motor_within_150ms);
     return test_summary("srv_thr");
 }

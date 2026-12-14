@@ -187,6 +187,7 @@ static nmot_in_t ready_in(void)
     nmot_in_t in;
     memset(&in, 0, sizeof in);
     in.target = NMOT_NODE;
+    in.bonded = true;
     in.board = 4u;
     in.poles = true;
     in.endpoints = true;
@@ -209,6 +210,20 @@ TEST_CASE(arm_is_refused_in_order_and_taken_at_the_limits)
     in.board = 0u;
     CHECK_EQ(nmot_ready(&in), NMOT_OK);
     in.target = NMOT_NONE;
+    CHECK_EQ(nmot_ready(&in), NMOT_OK);
+    /* A link without its bond refuses first, whatever else is missing:
+     * nothing on the node runs without it. */
+    in = ready_in();
+    in.bonded = false;
+    CHECK_EQ(nmot_ready(&in), NMOT_UNBONDED);
+    in.target = NMOT_BOTH;
+    in.board = 0u;
+    in.poles = false;
+    in.pw_fresh = false;
+    in.have_page = false;
+    CHECK_EQ(nmot_ready(&in), NMOT_UNBONDED);
+    /* The bench's own run needs no bond of the node. */
+    in.target = NMOT_LOCAL;
     CHECK_EQ(nmot_ready(&in), NMOT_OK);
     in = ready_in();
     in.target = NMOT_BOTH;
@@ -256,12 +271,51 @@ TEST_CASE(arm_is_refused_in_order_and_taken_at_the_limits)
     in.have_page = false;
     CHECK_EQ(nmot_ready(&in), NMOT_OK);
     /* Every refusal has a line; OK none. */
-    for (int w = NMOT_TWO_BOARDS; w <= NMOT_NO_READING; ++w) {
+    for (int w = NMOT_TWO_BOARDS; w <= NMOT_UNBONDED; ++w) {
         CHECK(nmot_why_text((nmot_why_t)w) != TX_COUNT);
     }
     CHECK_EQ(nmot_why_text(NMOT_OK), TX_COUNT);
     CHECK_STR_EQ(ui_tr(nmot_why_text(NMOT_TWO_BOARDS)),
                  "NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD");
+    CHECK_STR_EQ(ui_tr(nmot_why_text(NMOT_UNBONDED)),
+                 "NO ARM: THE LINK TO THE SERVO NODE IS NOT BONDED: PAIR THE "
+                 "SERVO NODE FIRST");
+}
+
+/*
+ * The bond's end in an ARMED run on the node is one error, once a run; a
+ * bonded run and a run that is not ARMED have none.  The next run is
+ * watched anew.
+ */
+TEST_CASE(the_bond_s_end_in_an_armed_run_is_one_error)
+{
+    nmot_bond_t b;
+    nmot_bond_init(&b);
+    nmot_bond_init(NULL);
+    CHECK(!nmot_bond_step(NULL, true, false));
+    /* Not ARMED: a link without a bond is no error. */
+    CHECK(!nmot_bond_step(&b, false, false));
+    CHECK(!nmot_bond_step(&b, false, true));
+    /* A bonded run. */
+    for (int i = 0; i < 100; ++i) {
+        CHECK(!nmot_bond_step(&b, true, true));
+    }
+    CHECK_EQ(b.errors, 0u);
+    /* The bond ends: one error on that step, none after. */
+    CHECK(nmot_bond_step(&b, true, false));
+    CHECK_EQ(b.errors, 1u);
+    CHECK(!nmot_bond_step(&b, true, false));
+    CHECK(!nmot_bond_step(&b, true, true));
+    CHECK(!nmot_bond_step(&b, true, false));
+    CHECK_EQ(b.errors, 1u);
+    /* The error's STOP ends the run; the next run is watched again. */
+    CHECK(!nmot_bond_step(&b, false, false));
+    CHECK(!nmot_bond_step(&b, true, true));
+    CHECK(nmot_bond_step(&b, true, false));
+    CHECK_EQ(b.errors, 2u);
+    CHECK_STR_EQ(ui_tr(TX_NMOT_ERR_BOND),
+                 "THE SERVO NODE'S BOND ENDED IN THE MOTOR RUN: SWITCHED TO "
+                 "SAFE, ALL OUTPUTS OFF");
 }
 
 TEST_CASE(a_run_on_the_node_arms_the_node_for_its_throttle_then_the_bench)
@@ -713,6 +767,7 @@ int main(void)
     RUN(the_mask_is_not_known_without_every_page_or_a_node_board);
     RUN(the_motors_of_one_run_are_on_one_board);
     RUN(arm_is_refused_in_order_and_taken_at_the_limits);
+    RUN(the_bond_s_end_in_an_armed_run_is_one_error);
     RUN(a_run_on_the_node_arms_the_node_for_its_throttle_then_the_bench);
     RUN(ina228_source_servo_node_changes_on_a_safe_bench_only);
     RUN(the_pole_count_goes_to_the_node_per_link_and_change_and_again_at_1000ms);

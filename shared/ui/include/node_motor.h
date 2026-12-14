@@ -16,6 +16,14 @@
  *   is the throttle; a DShot programming port on its GPIO is one too.
  *   Known only with IDENTITY's board 3 or 4 and OUTPUTS, CHAN_CFG and PROG
  *   read on the link.
+ * - A run on the node needs a bonded link (srv_bond.h): encrypted,
+ *   authenticated, bonded, 16-byte key.  Without it ARM is refused first,
+ *   nothing written (NMOT_UNBONDED); the node takes SRV_THR, SRV_SUB and
+ *   SRV_STALL on a bonded link only.  A bond that ends while the run is
+ *   ARMED is one error (nmot_bond_step()): the run ends, the STOP
+ *   latches, every output off.  The node's own rules end its throttle:
+ *   no SRV_THR goes on a link without the bond, so the node's THROTTLE
+ *   is 0 at 150ms after the last one and the node SAFE at 300ms.
  * - The motors of one run are on one board: throttle outputs on the bench's
  *   IOmcu and on the node at once refuse ARM (NMOT_TWO_BOARDS).
  * - A run on the node ARMs node first, then the bench (bench_pair.h): the
@@ -113,11 +121,13 @@ typedef enum {
     NMOT_NO_RAIL_STATE,  /**< no current rail packet: BEC not known */
     NMOT_BEC,            /**< a BEC on one of the run's outputs */
     NMOT_NO_READING,     /**< INA228 SOURCE SERVO NODE without a reading */
+    NMOT_UNBONDED,       /**< the link to the node is not bonded */
 } nmot_why_t;
 
 /** @brief What ARM judges for a run on the node. */
 typedef struct {
     nmot_target_t target;   /**< nmot_target() */
+    bool     bonded;        /**< the link to the node is bonded */
     uint16_t board;         /**< the node IOmcu's board, 0 not known */
     uint16_t mask;          /**< the node's throttle outputs, bit k S<k+1> */
     bool     poles;         /**< the node took the pole count in force */
@@ -153,6 +163,12 @@ typedef struct {
     uint32_t boots;     /**< restarts seen, counted */
     uint32_t boot_ms;   /**< when the last was seen */
 } nmot_boot_t;
+
+/** @brief The bond's watch over a run.  Members private but for tests. */
+typedef struct {
+    bool     failed;    /**< this run's error counted */
+    uint32_t errors;    /**< errors, counted */
+} nmot_bond_t;
 
 /** @brief The gap judgement of a run.  Members private but for tests. */
 typedef struct {
@@ -341,6 +357,23 @@ bool nmot_boot_after(const nmot_boot_t *b, uint32_t from_ms);
  * @brief Clear the judgement.  @param g NULL does nothing.
  */
 void nmot_gap_init(nmot_gap_t *g);
+
+/**
+ * @brief Start the bond's watch: no run, no error.
+ * @param b The watch; NULL does nothing.
+ */
+void nmot_bond_init(nmot_bond_t *b);
+
+/**
+ * @brief One step of the bond's watch, each control pass: a run on the
+ *        node that is ARMED on a link without its bond is one error, once
+ *        a run.
+ * @param b      The watch; NULL is no error.
+ * @param armed  A run on the node holds the pair ARMED.
+ * @param bonded The link to the node is bonded.
+ * @return true on the step the error comes.
+ */
+bool nmot_bond_step(nmot_bond_t *b, bool armed, bool bonded);
 
 /**
  * @brief One pass of the judgement.

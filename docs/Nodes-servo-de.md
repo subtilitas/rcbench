@@ -1090,6 +1090,13 @@ schreibt über den Client des Panels (`srv_thr.c`):
 | SRV_SUB Slot 0, BENCH-Register 0 bis 12, Periode 1 (50ms) | solange die Motoren des Laufs am Modul liegen; erneut 250ms nach einer Ablehnung (noch keine Karte auf der Verbindung gehalten), sofort nach einer Zeitüberschreitung und auf jeder neuen Verbindung |
 | SRV_SUB Slot 0, Periode 0 | einmal, wenn die Motoren das Modul verlassen |
 
+SRV_THR und SRV_SUB gehen nur über einen Link mit Bond. Jeder Wechsel des
+Bonds beginnt sie neu, wie eine neue Verbindung: seq ab 0, das SUB erneut
+geschuldet. Endet der Bond, während der Lauf ARMED ist, ist das auf dem
+Panel ein Fehler: ab diesem Durchlauf kein SRV_THR mehr, der STOP
+eingerastet, sofort SRV_STOP; das Modul schreibt 150ms nach dem letzten
+SRV_THR 0.
+
 SRV_THR und SRV_SUB gehen nach STOP, SAFE und den Aus-Writes und vor
 einem fälligen KEEPALIVE, solange der letzte jünger als 150ms ist. Ein
 fälliges SUB bekommt den Zug nach einem THROTTLE, einmal, wenn auch das

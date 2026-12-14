@@ -11,8 +11,10 @@ history is in git.
 - MOTOR & ESC on the servo node's outputs: motors bound on S1 to S9 of a
   board 4 node show on TARGET as `NODE S3`, and TARGET opens OUTPUTS on the
   node's board. ARM arms the node for the throttle first, then the bench's
-  IOmcu; it is refused with motors on both boards (`NO ARM: MOTOR OUTPUTS
-  MUST BE ON ONE BOARD`), before the node took the motor's pole count
+  IOmcu; it is refused on a link without the bond (`NO ARM: THE LINK TO
+  THE SERVO NODE IS NOT BONDED: PAIR THE SERVO NODE FIRST`), with motors
+  on both boards (`NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD`), before
+  the node took the motor's pole count
   (written through the page tunnel), without the node's rail state, with a BEC on a
   run's output, and with INA228 SOURCE SERVO NODE and no reading within
   100ms. While both are ARMED the panel sends the throttle every 50ms
@@ -20,7 +22,11 @@ history is in git.
   BENCH page comes every 50ms (SRV_SUB): speed and ESC temperatures, and
   with the new INA228 SOURCE `SERVO NODE` voltage, current and power; a gap
   of 300ms, or a second gap of 200ms within 10s, ends the run as an error.
-  ESC STICK on a node output counts beeps from the node's INA228.
+  SRV_THR and SRV_SUB go on a bonded link only; the bond's end while the
+  run is ARMED is an error: STOP latched, every output off, the band's
+  `THE SERVO NODE'S BOND ENDED IN THE MOTOR RUN: SWITCHED TO SAFE, ALL
+  OUTPUTS OFF`. ESC STICK on a node output counts beeps from the node's
+  INA228.
 - The panel and the servo node bond: LE Secure Connections with Numeric
   Comparison, a 16-byte key kept in NVS on both ends. The node takes a
   pairing only in the 30s window a 2s hold on PAIR on its BOND screen

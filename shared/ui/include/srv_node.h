@@ -374,7 +374,10 @@ void srv_node_init(srv_node_t *c);
  *        WINREP, LANG), refuses ARM and ACCEPT with SRV_ARM_UNBONDED and
  *        the ONs, set points, sources, peaks, commands and stall rules
  *        with false; its loss drops every one of them owed and the
- *        tunnel's writes.  A new link starts without it.
+ *        tunnel's writes.  The run's THROTTLE and BENCH subscription
+ *        (srv_thr.h) go on a bonded link only; each change of the bond
+ *        starts their writer anew (srv_thr_link()).  A new link starts
+ *        without it.
  * @param c  The controller; NULL does nothing.
  * @param on The link is bonded.
  */
