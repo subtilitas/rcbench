@@ -6,11 +6,52 @@ history is in git.
 
 ## Unreleased
 
-Update together: the C6 radio's image of this release reports rcbench
-build 1 (`FW_C6_BUILD`) beside esp_hosted 2.13.0. A panel of this release
-offers the C6 RADIO update to every C6 that reports no build, including the
-2.13.0 images of 0.24.0 and 0.24.1-rc1 to -rc2. The image file keeps its
-name, `rcbench-c6-2.13.0.bin`.
+## 0.24.1-rc3 - 2026-12-15
+
+0.24.1-rc3 is a release candidate of 0.24.1, a testing release: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line. Every image reports 0.24.1, as
+0.24.1-rc2 does.
+
+Update together. Load the panel, every IOmcu and every servo node from
+this release, then the C6 radio:
+
+- The link protocol stays 4.49, as in 0.24.1-rc2.
+- The servo node arms at once on an ARM from a bonded central while APP
+  MODE is on, and asks a bonded central to encrypt at each reconnect. A
+  phone app needs the node of this release for both.
+- The C6 radio's image reports rcbench build 1 (`FW_C6_BUILD`) beside
+  esp_hosted 2.13.0. The panel offers the C6 RADIO update, UPDATES' step
+  3, to every C6 that reports no build, the 2.13.0 images of 0.24.0 and
+  0.24.1-rc1 to -rc2 included. The image file keeps its name,
+  `rcbench-c6-2.13.0.bin`.
+- The servo node takes no update from a panel: load it and its board 3 or
+  4 IOmcu over USB, or with the [web flasher](flasher/README.md).
+
+The panel image with both IOmcu images and both logic analyser images is
+5,270,352 bytes, 2,856,112 bytes (35.1%) under its slot of 8,126,464
+(release build, measured on this tree). The assets are those of
+0.24.1-rc2 under the new version:
+`rcbench-panel-p4-v0.24.1-rc3.zip`,
+`rcbench-panel-p4-v0.24.1-rc3.bin`, `rcbench-iomcu-v0.24.1-rc3.zip`,
+`rcbench-iomcu-rbmod-v0.24.1-rc3.zip`, `rcbench-iomcu-rsn9-v0.24.1-rc3.zip`,
+`rcbench-iomcu-rsn9-console-v0.24.1-rc3.zip`, the C6 images of 2.13.0
+(rcbench build 1), the node images
+`rcbench-node-{pwr,bal,display,c6147,ws185}-0.24.1-rc3.bin` with their
+merged images, `rcbench-node-srv-merged-0.24.1-rc3.bin`, the Dial's and
+the K518 Dial's images, a `.sig` beside each `.bin`, the printers' bundle
+`rcbench-printers-v0.24.1-rc3.txt` with its `.sig`, and `SHA256SUMS`.
+
+A bench on 0.24.0-rc1 to 0.24.1-rc2 set to RELEASES: TESTING is offered
+0.24.1-rc3. A bench on 0.23.18 or older is not: load it once by hand,
+`rcbench-panel-p4-v0.24.1-rc3.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB. A panel on 0.24.1-rc1 or -rc2 whose C6 link
+fails at start has no Wi-Fi: load it with the web flasher over USB.
+
+The entries below cover the pull requests merged since v0.24.1-rc2: #1204
+(a bonded central arms the servo node in APP MODE; a Security Request at
+each reconnect) and #1205 (internal RAM for the C6 link).
 
 ### Added
 
