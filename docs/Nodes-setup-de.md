@@ -19,6 +19,7 @@ stehen in [Die Sensormodule](Nodes-de.md).
 | der TMP1075-Codec, in der Host-Suite | `shared/sense/tmp1075.c` |
 | Startbildschirm und SETUP: Bildschirme, Tippen, Zeiten, Änderungen, in der Host-Suite | `firmware/node/main/node_setup.c` |
 | ihr Zeichnen, in der Host-Suite | `firmware/node/main/node_setup_view.c` |
+| die Farben, das Zeichnen des Startbildschirms und die Fußzeile der Tasten, geteilt mit dem [Servomodul](Nodes-servo-de.md#der-startbildschirm), in der Host-Suite | `firmware/node/main/node_ui.c` |
 | der I2C-SCAN (Inter-Integrated Circuit), in der Host-Suite | `firmware/node/main/node_scan.c` |
 | die eigenen Einstellungen des Moduls und ihre Regeln, in der Host-Suite | `firmware/node/main/node_store.c` |
 | die Einstellungen im NVS (nichtflüchtiger Speicher), die Schreibzugriffe, CONFIG auf STREAM | `firmware/node/main/node_set.c` |

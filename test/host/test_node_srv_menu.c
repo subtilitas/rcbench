@@ -76,7 +76,7 @@ TEST_CASE(every_button_is_a_finger_tall_and_wide)
     for (int b = 0; b < NSM_B_COUNT; ++b) {
         const gfx_rect_t r = nsm_btn_rect(NSS_PG_MENU, b);
         CHECK(r.w >= NSS_TAP_MIN && r.h >= NSS_TAP_MIN);
-        CHECK(r.y >= NSS_BB_ZONE_H && r.y + r.h <= NSS_H);
+        CHECK(r.y >= NSS_BAND_H && r.y + r.h <= nss_back_rect().y);
     }
     for (int b = 0; b < NSS_LANG_COUNT; ++b) {
         const gfx_rect_t r = nsm_btn_rect(NSS_PG_LANG, b);
@@ -86,53 +86,85 @@ TEST_CASE(every_button_is_a_finger_tall_and_wide)
         const gfx_rect_t r = nsm_btn_rect(NSS_PG_BRIGHT, b);
         CHECK(r.w >= NSS_TAP_MIN && r.h >= NSS_TAP_MIN);
     }
-    /* The band's button: 48px wide or more, the band's height. */
-    CHECK(NSS_BB_ZONE_W >= NSS_TAP_MIN);
+    /* BACK, the foot's slot 0: a finger tall and wide, at the display
+     * node's SETUP place (x 8, 96px wide, bottom at y 236). */
+    const gfx_rect_t back = nss_back_rect();
+    CHECK(back.w >= NSS_TAP_MIN && back.h >= NSS_TAP_MIN);
+    CHECK_EQ(back.x, 8);
+    CHECK_EQ(back.y + back.h, 236);
+    /* No page's button meets another's box or BACK's zone. */
+    static const struct { uint8_t pg; int n; } k_pg[] = {
+        { NSS_PG_MENU, NSM_B_COUNT }, { NSS_PG_LANG, NSS_LANG_COUNT },
+        { NSS_PG_BRIGHT, NSM_BR_COUNT },
+    };
+    for (size_t p = 0; p < sizeof k_pg / sizeof k_pg[0]; ++p) {
+        for (int i = 0; i < k_pg[p].n; ++i) {
+            const gfx_rect_t a = nsm_btn_rect(k_pg[p].pg, i);
+            CHECK(a.y + a.h + 2 * NSS_ZONE_PAD <= back.y);
+            for (int j = 0; j < i; ++j) {
+                const gfx_rect_t b = nsm_btn_rect(k_pg[p].pg, j);
+                CHECK(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y
+                      || b.y + b.h <= a.y);
+            }
+        }
+    }
     CHECK_EQ(nsm_btn_rect(NSS_PG_MENU, NSM_B_COUNT).w, 0);
     CHECK_EQ(nsm_btn_rect(NSS_PG_INFO, 0).w, 0);
 }
 
-TEST_CASE(the_band_button_is_menu_on_the_overview_and_back_elsewhere)
+TEST_CASE(back_is_the_foot_button_of_every_page_but_the_overview)
 {
     int k = -1;
+    const gfx_rect_t br = nss_back_rect();
+    const int bx = br.x + br.w / 2;
+    const int by = br.y + br.h / 2;
     nss_model_t m = on_page(NSS_PG_MAIN);
     m.n = 2u;
     m.ch[0].k = 0u;
     m.ch[1].k = 4u;
-    /* The overview: MENU.  The title right of it is no target. */
-    CHECK_EQ(tap(&m, 20, 10, &k), NSS_ACT_GO);
-    CHECK_EQ(k, NSS_PG_MENU);
-    CHECK_EQ(tap(&m, NSS_BB_ZONE_W - 1, NSS_BB_ZONE_H - 1, &k), NSS_ACT_GO);
-    CHECK_EQ(tap(&m, NSS_BB_ZONE_W, 10, &k), NSS_ACT_NONE);
-    CHECK_EQ(tap(&m, 100, 10, &k), NSS_ACT_NONE);
-    /* A hold on it, or anywhere off a button, does nothing. */
-    CHECK_EQ(hold(&m, 20, 10), NSS_ACT_NONE);
-    CHECK_EQ(hold(&m, 200, 60), NSS_ACT_NONE);
+    /* The overview has no button but the splash's: nothing at the band, at
+     * the foot or in the old MENU corner opens MENU. */
+    CHECK_EQ(tap(&m, 20, 10, &k), NSS_ACT_NONE);
+    CHECK(!nss_has_back(&m));
     /* The channel view: BACK to the overview. */
     m.view = 4;
-    CHECK_EQ(tap(&m, 20, 10, &k), NSS_ACT_BACK);
-    CHECK_EQ(tap(&m, 200, 10, &k), NSS_ACT_NONE);
+    CHECK(nss_has_back(&m));
+    CHECK_EQ(tap(&m, bx, by, &k), NSS_ACT_BACK);
+    CHECK_EQ(tap(&m, 20, 10, &k), NSS_ACT_NONE);
+    /* The zone is the box and 4px around it, not the next button's. */
+    CHECK_EQ(tap(&m, br.x - NSS_ZONE_PAD, by, &k), NSS_ACT_BACK);
+    CHECK_EQ(tap(&m, br.x + br.w + NSS_ZONE_PAD - 1, by, &k), NSS_ACT_BACK);
+    CHECK_EQ(tap(&m, br.x + br.w + NSS_ZONE_PAD, by, &k), NSS_ACT_NONE);
+    /* A hold on it does nothing. */
+    CHECK_EQ(hold(&m, bx, by), NSS_ACT_NONE);
     /* MENU: back to the overview; its pages: back to MENU. */
     m = on_page(NSS_PG_MENU);
-    CHECK_EQ(tap(&m, 20, 10, &k), NSS_ACT_GO);
+    CHECK_EQ(tap(&m, bx, by, &k), NSS_ACT_GO);
     CHECK_EQ(k, NSS_PG_MAIN);
     static const uint8_t k_pages[] = { NSS_PG_BOND, NSS_PG_INFO, NSS_PG_LANG, NSS_PG_BRIGHT };
     for (size_t i = 0; i < sizeof k_pages; ++i) {
         m = on_page(k_pages[i]);
         k = -1;
-        CHECK_EQ(tap(&m, 20, 10, &k), NSS_ACT_GO);
+        CHECK_EQ(tap(&m, bx, by, &k), NSS_ACT_GO);
         CHECK_EQ(k, NSS_PG_MENU);
+        CHECK(nss_back_ok(&m));
     }
     /* BOND keeps its comparison: no BACK while it runs or waits. */
     m = on_page(NSS_PG_BOND);
     m.bond.st = NBD_P_COMPARE;
-    CHECK_EQ(tap(&m, 20, 10, &k), NSS_ACT_NONE);
+    CHECK_EQ(tap(&m, bx, by, &k), NSS_ACT_NONE);
+    CHECK(!nss_back_ok(&m));
     m.bond.st = NBD_P_WAIT;
-    CHECK_EQ(tap(&m, 20, 10, &k), NSS_ACT_NONE);
-    /* The ARM card has none. */
+    CHECK_EQ(tap(&m, bx, by, &k), NSS_ACT_NONE);
+    /* The ARM card has none; the splash has none. */
     m = on_page(NSS_PG_MAIN);
+    m.view = 4;
+    m.n = 2u;
+    m.ch[1].k = 4u;
     m.ask = true;
-    CHECK(!nss_band_hit(&m, 20, 10));
+    CHECK(!nss_back_hit(&m, bx, by));
+    m = on_page(NSS_PG_SPLASH);
+    CHECK(!nss_back_hit(&m, bx, by));
 }
 
 TEST_CASE(menu_buttons_open_their_pages_and_the_holds_need_2s)
@@ -484,15 +516,15 @@ TEST_CASE(brightness_steps_by_25_and_never_reaches_0)
     CHECK(!nsu_bright_ok(0u) && !nsu_bright_ok(20u) && !nsu_bright_ok(110u));
 }
 
-TEST_CASE(a_drag_down_from_the_band_opens_menu_on_the_overview_alone)
+TEST_CASE(a_drag_down_from_the_top_opens_nothing)
 {
     int k = -1;
     nss_model_t m = on_page(NSS_PG_MAIN);
-    CHECK_EQ(nss_act(&m, NSS_EV_DRAG, 200, 5, &k), NSS_ACT_GO);
-    CHECK_EQ(k, NSS_PG_MENU);
-    CHECK_EQ(nss_act(&m, NSS_EV_DRAG, 20, 5, &k), NSS_ACT_GO);
-    CHECK_EQ(nss_act(&m, NSS_EV_DRAG, 200, NSS_DRAG_TOP, &k), NSS_ACT_NONE);
+    CHECK_EQ(nss_act(&m, NSS_EV_DRAG, 200, 5, &k), NSS_ACT_NONE);
+    CHECK_EQ(nss_act(&m, NSS_EV_DRAG, 20, 5, &k), NSS_ACT_NONE);
     m.ui.page = NSS_PG_MENU;
+    CHECK_EQ(nss_act(&m, NSS_EV_DRAG, 200, 5, &k), NSS_ACT_NONE);
+    m = on_page(NSS_PG_SPLASH);
     CHECK_EQ(nss_act(&m, NSS_EV_DRAG, 200, 5, &k), NSS_ACT_NONE);
 }
 
@@ -525,7 +557,7 @@ TEST_CASE(the_pages_draw_and_redraw_only_on_a_change)
 int main(void)
 {
     RUN(every_button_is_a_finger_tall_and_wide);
-    RUN(the_band_button_is_menu_on_the_overview_and_back_elsewhere);
+    RUN(back_is_the_foot_button_of_every_page_but_the_overview);
     RUN(menu_buttons_open_their_pages_and_the_holds_need_2s);
     RUN(restart_waits_for_safe_with_the_rail_and_every_port_off);
     RUN(restart_is_judged_on_the_live_view_and_agrees_with_the_button);
@@ -534,7 +566,7 @@ int main(void)
     RUN(the_language_is_the_nodes_choice_or_the_linked_panels);
     RUN(the_settings_survive_a_restart_and_a_bad_value_loads_the_default);
     RUN(brightness_steps_by_25_and_never_reaches_0);
-    RUN(a_drag_down_from_the_band_opens_menu_on_the_overview_alone);
+    RUN(a_drag_down_from_the_top_opens_nothing);
     RUN(the_pages_draw_and_redraw_only_on_a_change);
     return test_summary("node_srv_menu");
 }

@@ -24,7 +24,8 @@ if(CONFIG_RCNODE_ROLE_SERVO)
     # stall stop (node_srv_stall.h, node_srv_stallq.h); the bond with the
     # panel, its gate and the BOND screen (node_srv_bond.h, node_srv_bsec.h,
     # node_srv_bscr.h); MENU and its pages and the screen's own settings
-    # (node_srv_menu.h, node_srv_uiset.h); RESTART's judgement and gate
+    # (node_srv_menu.h, node_srv_uiset.h); the splash (node_srv_spl.h) and
+    # the screen parts the nodes share (node_ui.h); RESTART's judgement and gate
     # (node_srv_rst.h); the panel's operations on their way to the pump
     # (node_srv_evq.h).
     list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
@@ -35,7 +36,8 @@ if(CONFIG_RCNODE_ROLE_SERVO)
                      node_srv_thr.c node_srv_sub.c node_srv_subq.c
                      node_srv_stall.c node_srv_stallq.c node_srv_evq.c
                      node_srv_bond.c node_srv_bsec.c node_srv_bscr.c
-                     node_srv_menu.c node_srv_uiset.c node_srv_rst.c)
+                     node_srv_menu.c node_srv_uiset.c node_srv_rst.c node_srv_spl.c
+                     node_ui.c)
 else()
     list(APPEND SRCS node_pwr.c node_pwr_sens.c)
     if(CONFIG_RCNODE_BOARD_C6_ZERO)
@@ -71,7 +73,7 @@ if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
     # drawing, the TMP1075s, the display, the touch, the LED strip.
     list(APPEND SRCS node_vmodel.c node_view.c node_graph.c node_gview.c
                      node_temp.c node_lcd.c node_disp.c node_setup.c
-                     node_setup_view.c node_light.c node_strip.c
+                     node_setup_view.c node_ui.c node_light.c node_strip.c
                      node_strip_rmt.c)
 endif()
 

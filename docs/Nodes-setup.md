@@ -17,6 +17,7 @@ wiring and packets are on [The sensor nodes](Nodes.md).
 | the TMP1075 codec, under the host suite | `shared/sense/tmp1075.c` |
 | the splash and SETUP: screens, taps, timers, edits, under the host suite | `firmware/node/main/node_setup.c` |
 | their drawing, under the host suite | `firmware/node/main/node_setup_view.c` |
+| the colours, the splash's drawing and the foot row of buttons, shared with the [servo node](Nodes-servo.md#the-boot-splash), under the host suite | `firmware/node/main/node_ui.c` |
 | the I2C (Inter-Integrated Circuit) SCAN, under the host suite | `firmware/node/main/node_scan.c` |
 | the node's own settings and their rules, under the host suite | `firmware/node/main/node_store.c` |
 | the settings in NVS (non-volatile storage), the writes, CONFIG on STREAM | `firmware/node/main/node_set.c` |

@@ -15,13 +15,13 @@
  * NSS_MOVE_TOL in x or y makes it a moved press, which never holds and
  * never taps; its release is NSS_EV_SLID.  A moved press NSS_DRAG_MIN or
  * more down from its start, with NSS_DRAG_DRIFT or less sideways, is a
- * drag (NSS_EV_DRAG), once, while the finger is down.
+ * drag (NSS_EV_DRAG), once, while the finger is down.  Only the ARM card
+ * reads it (it closes the card); no screen navigates by a swipe.
  *
  * | Touch | Does |
  * | --- | --- |
- * | a tap on the overview's band button `MENU` | MENU (node_srv_menu.h) |
- * | a drag down from the band on the overview (a start above NSS_DRAG_TOP, any x) | MENU |
- * | a tap on `BACK`, the band button of every other page | the channel view: the overview; MENU: the overview; BOND, NODE INFO, LANGUAGE, BRIGHTNESS: MENU |
+ * | the splash: a tap on `MENU` (200 x 52px) | MENU (node_srv_menu.h), with or without a panel linked |
+ * | a tap on `BACK`, the foot row's slot 0 (96 x 48px) of every page but the overview | the channel view: the overview; MENU: the overview; BOND, NODE INFO, LANGUAGE, BRIGHTNESS: MENU |
  * | a tap on a tile of the overview (its label ends in `>`) | opens that channel's view |
  * | the press on `RAIL OFF` (RAIL reads 1) | RAIL 0, at once |
  * | a hold of 2s on `HOLD 2s: RAIL ON` | RAIL 1, once |
@@ -63,13 +63,10 @@ extern "C" {
 #define NSS_UP_MS     60u  /**< no touch this long ends the press */
 /** @} */
 
-/** @brief The drag down from the band, screen px. @{ */
+/** @brief The moved press and the drag down, screen px. @{ */
 #define NSS_MOVE_TOL    12  /**< more than this from the start in x or y: a moved press */
 #define NSS_DRAG_MIN    40  /**< this far down or more: the drag */
 #define NSS_DRAG_DRIFT  40  /**< this far sideways or less */
-#define NSS_DRAG_TOP    NSS_BB_ZONE_H /**< a drag that opens MENU starts above this
-                                           y: the band and 2px under it, above
-                                           every button's zone */
 /** @} */
 
 /** @brief The touch's memory. */
@@ -105,7 +102,7 @@ typedef enum {
     NSS_ACT_PORT_OFF,     /**< the port's PORT_WANT bit cleared, on the press */
     NSS_ACT_ASK_ARM,      /**< the ARM card's 2s hold: node_srv_post_ask_hold(hold_seq) */
     NSS_ACT_ASK_CANCEL,   /**< a press on the ARM card that ended before 2s */
-    NSS_ACT_GO,           /**< the page k (nss_page_t) shows: MENU, BACK, a MENU button */
+    NSS_ACT_GO,           /**< the page k (nss_page_t) shows: the splash's MENU, BACK, a MENU button */
     NSS_ACT_LANG,         /**< LANGUAGE's choice k (nss_lang_set_t), on the tap */
     NSS_ACT_BRIGHT,       /**< BRIGHTNESS at k percent, on the tap */
     NSS_ACT_RESTART,      /**< RESTART's 2s hold: the node restarts */
@@ -162,6 +159,30 @@ uint16_t nss_touch_progress(const nss_touch_t *t, uint32_t now_ms);
  * @param sy Receives the screen's y, 0 to NSS_H - 1.
  */
 void nss_touch_map(int tx, int ty, int *sx, int *sy);
+
+/**
+ * @brief Whether BACK shows and takes a touch at a point: a page other
+ *        than the overview and the splash, or the channel view; never under
+ *        the ARM card.
+ * @param m The model.  @param x Screen px.  @param y Screen px.
+ * @return true on BACK's zone (its box and NSS_ZONE_PAD around it).
+ */
+bool nss_back_hit(const nss_model_t *m, int x, int y);
+
+/**
+ * @brief Whether the page shown has a BACK button.
+ * @param m The model.
+ * @return true on the channel view and on every page of MENU.
+ */
+bool nss_has_back(const nss_model_t *m);
+
+/**
+ * @brief Whether BACK acts: not on BOND while the comparison runs or waits
+ *        for the panel.
+ * @param m The model.
+ * @return true when a tap on BACK goes back.
+ */
+bool nss_back_ok(const nss_model_t *m);
 
 /**
  * @brief What a hold of a press started at a point would do.

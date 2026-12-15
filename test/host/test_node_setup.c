@@ -19,6 +19,7 @@
 
 #include "node_setup.h"
 #include "node_setup_view.h"
+#include "node_ui.h"
 
 /** @brief The frame the render cases draw into. */
 static gfx_color_t s_fb[320 * 240];
@@ -614,6 +615,30 @@ TEST_CASE(a_screen_draws_whole_once_then_only_the_splash_bar)
     CHECK_EQ(nsv_render(NULL, &c, &s, 0u), 0);
 }
 
+TEST_CASE(the_splash_button_and_the_list_foot_are_node_ui_s_the_servo_node_shares)
+{
+    ns_t s;
+    start(&s, RCNODE_LANG_EN);
+    gfx_rect_t r;
+    CHECK(ns_box(&s, NS_T_SETUP, &r));
+    const gfx_rect_t sp = nui_splash_rect();
+    CHECK(r.x == sp.x && r.y == sp.y && r.w == sp.w && r.h == sp.h);
+    CHECK_EQ(sp.w, 200);
+    CHECK_EQ(sp.h, 52);
+    CHECK_EQ(NUI_SPLASH_MS, NS_SPLASH_MS);
+    open_setup(&s, RCNODE_LANG_EN);
+    for (int k = 0; k < 3; ++k) {
+        static const int k_t[3] = { NS_T_LEFT, NS_T_PAGE, NS_T_RIGHT };
+        CHECK(ns_box(&s, k_t[k], &r));
+        const gfx_rect_t f = nui_foot_rect(k, r.h);
+        CHECK(r.x == f.x && r.y == f.y && r.w == f.w && r.h == f.h);
+    }
+    CHECK_EQ(nui_splash_bar_w(NUI_SPLASH_MS), 320);
+    CHECK_EQ(nui_splash_bar_w(5000u), 160);
+    CHECK_EQ(nui_splash_bar_w(0u), 0);
+    CHECK_EQ(nui_splash_bar_w(NUI_SPLASH_MS + 1u), 320);
+}
+
 int main(void)
 {
     RUN(the_splash_ends_at_10s_and_not_before);
@@ -630,5 +655,6 @@ int main(void)
     RUN(every_text_fits_its_box_in_both_languages);
     RUN(no_two_targets_overlap_and_every_box_is_on_the_screen);
     RUN(a_screen_draws_whole_once_then_only_the_splash_bar);
+    RUN(the_splash_button_and_the_list_foot_are_node_ui_s_the_servo_node_shares);
     return test_summary("node_setup");
 }
