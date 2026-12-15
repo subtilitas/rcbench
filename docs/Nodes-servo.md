@@ -143,9 +143,14 @@ MENU covers the screen under the band with 6 buttons, 154x64, 2 a row:
 
 ![Board 4 ARMED with the rail on: RESTART grey](img/node-srv-menu-busy.png)
 
-RESTART sends POWER's rail and every port OFF once more, waits 100ms and
-restarts the ES3C28P. The outputs are off before the hold is taken, and
-the restart switches nothing on: the rail and the ports stay off until a
+The hold only posts the request. The control task (`srv`) judges the
+live state when it takes the request: SAFE, the IOmcu's pages read, the
+rail off and not asked for, no ON waiting, every port off and no ARM card
+open. If one fails, it logs `srv: RESTART refused` with the reason and the
+node keeps running. Otherwise it owes POWER's rail and every port OFF,
+refuses every ON, ARM and RUN after that, and restarts the ES3C28P once the
+IOmcu answers the OFF: 100ms at the earliest, 500ms at the latest. The
+restart switches nothing on: the rail and the ports stay off until a
 screen or a central switches them on again.
 
 ![NODE INFO](img/node-srv-info.png)
@@ -167,7 +172,10 @@ buttons names the linked panel's language, or `NO PANEL LINKED: ENGLISH`.
 BRIGHTNESS has `-` and `+`, 96x80 each, either side of the level. A tap
 steps the backlight by 25% between 25% and 100%, at once, and saves it; at
 25% `-` and at 100% `+` are grey and do nothing. No step turns the
-backlight off.
+backlight off. The ES3C28P's backlight pin (IO45, high on) carries a 5kHz
+PWM (pulse-width modulation) from the ESP32-S3's LEDC (LED controller)
+with a 10-bit duty; 100% is a constant high, and the saved level applies
+at the start.
 
 The two settings live in NVS (non-volatile storage), namespace `srvui`:
 `lang` (0 FROM THE PANEL, 1 ENGLISH, 2 DEUTSCH) and `bright` (25, 50, 75 or
@@ -1186,9 +1194,11 @@ APP MODE on or off, and its RUN card never opens.
 STOP, SAFE and every OFF pass from every central. APP MODE is on by
 default: the phone app links, reads, arms (with the node's card unbonded,
 without it bonded: [The ARM card](#the-arm-card)), sets the rail's voltage (SRV_SETMV) and each port's critical
-limit (SRV_TRIP), and switches the rail and ports. A 2s hold on the
-APP MODE button of the BOND screen switches it off and on; the node keeps
-it. With APP MODE off an unbonded central reads and switches off only.
+limit (SRV_TRIP), and switches the rail and ports. The row `APP MODE`
+of the BOND screen reads `ON` in green or `OFF` in amber. The button below it,
+140px wide, names the action: `SWITCH APP MODE OFF` while it is on and
+`SWITCH APP MODE ON` while it is off. A 2s hold on it switches the mode; the
+node keeps it. With APP MODE off an unbonded central reads and switches off only.
 
 Every servo frame (RCNODE_T_SRV) carries both for the link it goes on:
 flag 0x0200 (`RCNODE_SF_BONDED`) while the node counts the link as bonded,

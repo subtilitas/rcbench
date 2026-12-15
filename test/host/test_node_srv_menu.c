@@ -12,12 +12,16 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdio.h>
 #include <string.h>
 
 #include "greatest.h"
 
+#include "link_pages.h"
+#include "node_srv_evq.h"
 #include "node_srv_menu.h"
 #include "node_srv_rail.h"
+#include "node_srv_rst.h"
 #include "node_srv_touch.h"
 #include "node_srv_uiset.h"
 #include "node_srv_view.h"
@@ -200,6 +204,117 @@ TEST_CASE(restart_waits_for_safe_with_the_rail_and_every_port_off)
     CHECK_EQ(m.hold_on, NSS_HOLD_RESTART);
     m.rail_asked = true;
     CHECK_EQ(nss_act(&m, NSS_EV_HOLD, x, y, &k), NSS_ACT_NONE);
+}
+
+/** @brief A view the RESTART judgement passes: linked, SAFE, nothing read
+ *  missing, the rail and every port off.  @param v Receives it. */
+static void quiet_view(node_srv_view_t *v)
+{
+    memset(v, 0, sizeof *v);
+    v->linked = true;
+}
+
+TEST_CASE(restart_is_judged_on_the_live_view_and_agrees_with_the_button)
+{
+    node_srv_view_t v;
+    nss_trace_t t;
+    nss_model_t m;
+    nss_trace_init(&t);
+    quiet_view(&v);
+    CHECK_EQ(nss_restart_check(&v), NSS_RS_OK);
+    /* Each change after the screen's last frame refuses, and the button's
+     * model refuses with it (the card hides the buttons). */
+    const struct {
+        const char *what;
+        nss_rs_t    why;
+    } k_cases[] = {
+        { "the policy is ARMED", NSS_RS_NOT_SAFE },
+        { "the IOmcu reports ARMED", NSS_RS_NOT_SAFE },
+        { "the IOmcu is lost", NSS_RS_DATA },
+        { "a page is unread", NSS_RS_DATA },
+        { "RAIL reads 1", NSS_RS_RAIL },
+        { "a RAIL ON is under way", NSS_RS_RAIL },
+        { "the PD mini the node switched on is on", NSS_RS_RAIL },
+        { "a port is on", NSS_RS_PORT },
+        { "an ARM card is open", NSS_RS_CARD },
+    };
+    for (unsigned i = 0; i < sizeof k_cases / sizeof k_cases[0]; ++i) {
+        quiet_view(&v);
+        switch (i) {
+        case 0: v.pol.arm = NODE_SRV_ARMED; break;
+        case 1: v.status[LINK_ST_STATE] = LINK_STATE_ARMED; break;
+        case 2: v.pol.iomcu_lost = true; break;
+        case 3: v.need_rows = 1u; break;
+        case 4: v.power[LINK_PW_RAIL] = 1u; break;
+        case 5: v.pw_rail_busy = true; break;
+        case 6: v.pw_sup_mine = true; v.supply[LINK_SP_OUTPUT] = 1u; break;
+        case 7: v.power[LINK_PW_PORT_ON] = 1u; break;
+        default: v.ask.open = true; break;
+        }
+        const nss_rs_t r = nss_restart_check(&v);
+        if (r != k_cases[i].why) {
+            printf("restart check: %s gave %d\n", k_cases[i].what, (int)r);
+        }
+        CHECK_EQ(r, k_cases[i].why);
+        CHECK(nss_restart_why(r)[0] != '\0');
+        if (i != 8u) {
+            memset(&m, 0, sizeof m);
+            m.view = -1;
+            nss_build(&m, &v, &t, RCNODE_LANG_EN);
+            CHECK(!nsm_restart_ok(&m));
+        }
+    }
+    quiet_view(&v);
+    memset(&m, 0, sizeof m);
+    m.view = -1;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK(nsm_restart_ok(&m));
+}
+
+TEST_CASE(a_restart_taken_refuses_every_on_arm_and_run_and_restarts_after_the_off)
+{
+    node_srv_view_t v;
+    nsx_t x;
+    quiet_view(&v);
+    memset(&x, 0, sizeof x);
+    /* Nothing is refused before a RESTART is taken. */
+    for (unsigned k = EV_KA; k <= EV_RESTART; ++k) {
+        CHECK(!nsx_refuses(&x, (uint8_t)k));
+    }
+    CHECK(!nsx_due(&x, 100000u, true));
+    /* The rail came on between the hold's start and the request: refused,
+     * nothing taken, nothing refused after it. */
+    v.power[LINK_PW_RAIL] = 1u;
+    CHECK_EQ(nsx_take(&x, &v, false, 1000u), NSS_RS_RAIL);
+    CHECK(!x.taken);
+    CHECK(!nsx_refuses(&x, EV_PW_ON));
+    CHECK(!nsx_due(&x, 100000u, true));
+    /* An ON waiting in the switch refuses it too. */
+    v.power[LINK_PW_RAIL] = 0u;
+    CHECK_EQ(nsx_take(&x, &v, true, 1000u), NSS_RS_RAIL);
+    CHECK(!x.taken);
+    /* Taken: the gate shuts for the operations that switch or arm. */
+    CHECK_EQ(nsx_take(&x, &v, false, 1000u), NSS_RS_OK);
+    CHECK(x.taken);
+    const uint8_t k_shut[] = { EV_ARM, EV_PW_ON, EV_PW_ON_BLE, EV_ACCEPT, EV_RUN,
+                               EV_ASK_HOLD };
+    for (size_t i = 0; i < sizeof k_shut; ++i) {
+        CHECK(nsx_refuses(&x, k_shut[i]));
+    }
+    const uint8_t k_open[] = { EV_KA, EV_SAFE, EV_ASK_RELEASE, EV_RUN_END, EV_RESTART };
+    for (size_t i = 0; i < sizeof k_open; ++i) {
+        CHECK(!nsx_refuses(&x, k_open[i]));
+    }
+    /* 100ms at the earliest with the OFF answered, 500ms at the latest. */
+    CHECK(!nsx_due(&x, 1099u, true));
+    CHECK(nsx_due(&x, 1100u, true));
+    CHECK(!nsx_due(&x, 1499u, false));
+    CHECK(nsx_due(&x, 1500u, false));
+    /* The clock's wrap does not shorten the wait. */
+    nsx_t w = { false, 0u };
+    CHECK_EQ(nsx_take(&w, &v, false, 0xFFFFFFF0u), NSS_RS_OK);
+    CHECK(!nsx_due(&w, 0x20u, true));
+    CHECK(nsx_due(&w, 0x80u, true));
 }
 
 TEST_CASE(language_and_brightness_take_their_choice_on_the_tap)
@@ -413,6 +528,8 @@ int main(void)
     RUN(the_band_button_is_menu_on_the_overview_and_back_elsewhere);
     RUN(menu_buttons_open_their_pages_and_the_holds_need_2s);
     RUN(restart_waits_for_safe_with_the_rail_and_every_port_off);
+    RUN(restart_is_judged_on_the_live_view_and_agrees_with_the_button);
+    RUN(a_restart_taken_refuses_every_on_arm_and_run_and_restarts_after_the_off);
     RUN(language_and_brightness_take_their_choice_on_the_tap);
     RUN(the_language_is_the_nodes_choice_or_the_linked_panels);
     RUN(the_settings_survive_a_restart_and_a_bad_value_loads_the_default);

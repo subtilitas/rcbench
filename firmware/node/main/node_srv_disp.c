@@ -286,12 +286,10 @@ static bool act(nss_ev_t ev, uint32_t now)
         }
         return true;
     case NSS_ACT_RESTART:
-        /* SAFE, the rail and every port off (nsm_restart_ok()): the off
-         * goes once more, then the node restarts. */
+        /* The `srv` task judges the live state and restarts the node
+         * (node_srv_post_restart()); the screen's model only offered it. */
         ESP_LOGW(TAG, "hold: RESTART");
-        node_srv_post_power(false, (uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
-        vTaskDelay(pdMS_TO_TICKS(100));
-        esp_restart();
+        node_srv_post_restart();
         return true;
     case NSS_ACT_RESET_PEAKS:
         ESP_LOGI(TAG, "hold: every peak reset");

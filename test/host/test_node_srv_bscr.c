@@ -216,6 +216,40 @@ TEST_CASE(every_state_draws_and_a_change_redraws)
     CHECK(count_in(&m, gfx_rect_make(0, 22, NSS_W, 80), text) > 0u);
 }
 
+TEST_CASE(the_app_mode_button_names_its_action_and_the_row_names_the_state)
+{
+    nss_model_t m = bond_model();
+    const gfx_color_t amber = GFX_RGB(255, 200, 61);
+    const gfx_color_t green = GFX_RGB(25, 230, 140);
+    const gfx_rect_t row = gfx_rect_make(120, 74, NSS_W - 120, 18);
+    const gfx_rect_t btn = nbs_btn_rect(&m, NBS_B_APP);
+    CHECK_EQ(btn.w, 140);
+    CHECK(btn.x + btn.w <= NSS_W);
+    /* The three buttons do not overlap and stay on the screen. */
+    for (int b = 0; b < (int)NBS_B_APP; ++b) {
+        const gfx_rect_t r = nbs_btn_rect(&m, b);
+        CHECK(r.x + r.w < nbs_btn_rect(&m, b + 1).x);
+    }
+    /* Each word is an action and fits the button at the small font. */
+    const struct { int id; const char *en; const char *de; } k_w[] = {
+        { NSS_T_B_SW_OFF, "SWITCH APP MODE OFF", "APP MODE AUSSCHALTEN" },
+        { NSS_T_B_SW_ON, "SWITCH APP MODE ON", "APP MODE EINSCHALTEN" },
+    };
+    for (size_t i = 0; i < sizeof k_w / sizeof k_w[0]; ++i) {
+        CHECK_STR_EQ(nss_text(k_w[i].id, RCNODE_LANG_EN), k_w[i].en);
+        CHECK_STR_EQ(nss_text(k_w[i].id, RCNODE_LANG_DE), k_w[i].de);
+        CHECK(gfx_text_width(&gfx_font_6x12, k_w[i].en, 1) <= btn.w - 6);
+        CHECK(gfx_text_width(&gfx_font_6x12, k_w[i].de, 1) <= btn.w - 6);
+    }
+    /* ON in green and OFF in amber on the row, whatever the button says. */
+    m.bond.app_mode = true;
+    CHECK(count_in(&m, row, green) > 0u);
+    CHECK_EQ(count_in(&m, row, amber), 0u);
+    m.bond.app_mode = false;
+    CHECK(count_in(&m, row, amber) > 0u);
+    CHECK_EQ(count_in(&m, row, green), 0u);
+}
+
 TEST_CASE(all_off_draws_while_the_rail_is_on)
 {
     nss_model_t m = bond_model();
@@ -269,6 +303,7 @@ int main(void)
     RUN(back_is_the_band_button_and_the_title_is_no_target);
     RUN(all_off_acts_on_the_press_in_every_pairing_state);
     RUN(every_state_draws_and_a_change_redraws);
+    RUN(the_app_mode_button_names_its_action_and_the_row_names_the_state);
     RUN(all_off_draws_while_the_rail_is_on);
     RUN(the_band_names_a_link_without_a_bond_in_amber);
     RUN(the_arm_card_names_an_unbonded_central_in_amber);

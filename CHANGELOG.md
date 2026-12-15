@@ -24,6 +24,18 @@ history is in git.
 
 ### Changed
 
+- Servo node: the BOND screen's button names its action, `SWITCH APP MODE
+  ON` or `SWITCH APP MODE OFF` (German `APP MODE EINSCHALTEN` or
+  `AUSSCHALTEN`), 140px wide; the `APP MODE` row shows `ON` in green and
+  `OFF` in amber. PAIR and FORGET ALL are 80px wide.
+- Servo node: RESTART is judged by the control task on the live state when
+  it takes the request, not on the screen's last frame. It refuses with a
+  log line unless SAFE with the pages read, the rail and every port off, no
+  ON waiting and no ARM card open, and refuses every ON, ARM and RUN from
+  the moment it is taken until the node restarts.
+- ES3C28P boards (servo node and display node): the backlight is a 5kHz
+  PWM on IO45, so BRIGHTNESS 25%, 50% and 75% dim it; 100% is a constant
+  high. The saved level applies at the start.
 - Servo node: every action is a labelled button. The tap on the
   `REMOTE SERVO` title that opened BOND, the tap on the channel view's
   band, the 2s hold anywhere off a button that reset the peaks, and the

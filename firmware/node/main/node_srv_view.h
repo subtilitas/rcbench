@@ -357,6 +357,32 @@ uint32_t nss_link_key(const node_srv_view_t *v);
  */
 uint8_t nss_lang_pick(uint8_t set, bool linked, uint8_t panel);
 
+/** @brief Why RESTART is refused (nss_restart_check()). */
+typedef enum {
+    NSS_RS_OK = 0,   /**< it may restart */
+    NSS_RS_NOT_SAFE, /**< not SAFE: ARMED or FAILSAFE */
+    NSS_RS_DATA,     /**< the IOmcu's pages are not read, or the IOmcu is lost */
+    NSS_RS_RAIL,     /**< the rail is on, asked or under way */
+    NSS_RS_PORT,     /**< a port is on */
+    NSS_RS_CARD,     /**< an ARM card is open */
+} nss_rs_t;
+
+/**
+ * @brief Whether the node may restart now, from the view the control task
+ *        owns: the same conditions as nsm_restart_ok() on the model, and
+ *        no ARM card open.
+ * @param v The view, as of the control task's last step.
+ * @return NSS_RS_OK, else the first condition that fails.
+ */
+nss_rs_t nss_restart_check(const node_srv_view_t *v);
+
+/**
+ * @brief A refusal's words for the log.
+ * @param r nss_restart_check()'s result.
+ * @return The text.
+ */
+const char *nss_restart_why(nss_rs_t r);
+
 /**
  * @brief Build the model from the node's view.
  * @param m     Receives the model; view, hold_pm, hold_on, hold_k, hold_seq, note,

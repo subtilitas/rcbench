@@ -199,6 +199,17 @@ void node_srv_post_tun(const rcnode_tun_t *t);
 void node_srv_post_safe(void);
 
 /**
+ * @brief The screen's RESTART, after its 2s hold.  The `srv` task checks
+ *        the live state (nss_restart_check()) when it takes the request.
+ *        It refuses with a log line unless SAFE with the IOmcu's pages
+ *        read, the rail and every port off, no ARM card open and no ON
+ *        waiting.  Otherwise it owes the rail's and the ports' OFF, takes
+ *        no ON, ARM or RUN after it, and restarts the node once the OFF is
+ *        answered, 100ms at the earliest and 500ms at the latest.
+ */
+void node_srv_post_restart(void);
+
+/**
  * @brief The screen's switch.  An ON is posted only after its 2s hold and
  *        is judged by node_srv_pol_power_on() before it is sent; its end
  *        shows in the view (pw_seq).  An OFF is owed at once and repeated

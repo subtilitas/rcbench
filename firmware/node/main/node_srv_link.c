@@ -60,6 +60,7 @@
 #include "node_srv_grant.h"
 #include "node_srv_poll.h"
 #include "node_srv_pw.h"
+#include "node_srv_rst.h"
 #include "node_srv_chan.h"
 #include "node_srv_evq.h"
 #include "node_srv_tunq.h"
@@ -72,6 +73,7 @@
 
 #include "driver/uart.h"
 #include "esp_log.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -129,6 +131,7 @@ static uint32_t        s_until;      /**< no retry after this ms: a CMD's deadli
 static uint8_t         s_frame_ev;   /**< NODE_SRV_EV_* since the last RCNODE_T_SRV */
 static uint32_t        s_frame_ms;   /**< when the last RCNODE_T_SRV went */
 static node_srv_ka_gap_t s_ka_gap;   /**< the KEEPALIVE gaps, for RCNODE_T_SRV_PW */
+static nsx_t           s_rst;        /**< RESTART (node_srv_rst.h) */
 /** @brief The pause before IDENTITY is asked again after a refusal, ms. */
 #define SRV_IDENT_RETRY_MS 500u
 
@@ -294,7 +297,29 @@ static void pump(void)
     }
     srv_ev_t ev;
     while (node_srv_evq_take(&ev)) {
+        if (nsx_refuses(&s_rst, ev.kind)) {
+            ESP_LOGW(NODE_TAG, "srv: operation %u refused: the node is restarting",
+                     (unsigned)ev.kind);
+            continue;
+        }
         switch (ev.kind) {
+        case EV_RESTART: {
+            /* The events before this one moved the policy, the card and
+             * the switch: the view takes them before it is judged. */
+            taskENTER_CRITICAL(&s_view_mux);
+            s_view.pol = s_pol;
+            s_view.ask = s_ask;
+            taskEXIT_CRITICAL(&s_view_mux);
+            pw_sync();
+            const nss_rs_t why = nsx_take(&s_rst, &s_view, nsp_busy(&s_pw), now);
+            if (why != NSS_RS_OK) {
+                ESP_LOGW(NODE_TAG, "srv: RESTART refused: %s", nss_restart_why(why));
+                break;
+            }
+            ESP_LOGW(NODE_TAG, "srv: RESTART taken: the rail and every port off first");
+            nsp_post_off(&s_pw, (uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+            break;
+        }
         case EV_KA:
             node_srv_pol_keepalive(&s_pol, ev.ms, ev.value != 0u);
             node_srv_ka_gap_take(&s_ka_gap, ev.ms);
@@ -471,6 +496,10 @@ static void pump(void)
     s_view.refused = s_refused;
     taskEXIT_CRITICAL(&s_view_mux);
     frame_step(now);
+    if (nsx_due(&s_rst, now, s_pw.off_what == 0u && !s_pol.off_owed)) {
+        ESP_LOGW(NODE_TAG, "srv: restarting");
+        esp_restart();
+    }
 }
 
 /**

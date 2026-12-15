@@ -63,8 +63,14 @@ gfx_rect_t nbs_btn_rect(const nss_model_t *m, int b)
     if (b < 0 || b >= NBS_B_COUNT) {
         return gfx_rect_make(0, 0, 0, 0);
     }
-    return gfx_rect_make(x0 + b * (NBS_BTN_W + NBS_BTN_GAP), NBS_BTN_Y, NBS_BTN_W,
-                         NBS_BTN_H);
+    /* PAIR and FORGET ALL, then the wide APP MODE switch whose word is a
+     * verb: SWITCH APP MODE OFF. */
+    static const uint8_t k_w[NBS_B_COUNT] = { 80, 80, 140 };
+    int x = x0;
+    for (int i = 0; i < b; ++i) {
+        x += k_w[i] + NBS_BTN_GAP;
+    }
+    return gfx_rect_make(x, NBS_BTN_Y, k_w[b], NBS_BTN_H);
 }
 
 /**
@@ -272,7 +278,7 @@ void nbs_draw(gfx_canvas_t *c, const nss_model_t *m)
         : link == NODE_BOND_LINK_OPEN ? C_AMBER : C_DIM);
     row(c, 2, nss_text(NSS_T_B_APP, L),
         nss_text(m->bond.app_mode ? NSS_T_B_APP_ON : NSS_T_B_APP_OFF, L),
-        m->bond.app_mode ? C_AMBER : C_TEXT);
+        m->bond.app_mode ? C_GREEN : C_AMBER);
     state_area(c, m);
     const gfx_rect_t off = nbs_off_rect(m);
     if (off.w > 0) {

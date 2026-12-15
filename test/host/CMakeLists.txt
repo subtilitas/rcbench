@@ -646,7 +646,8 @@ target_include_directories(test_node_srv_stall PRIVATE
 # The servo node's screen: the bindings, the model, traces, layout and
 # texts, the drawing (node_srv_bind.c, node_srv_view.c, node_srv_draw.c),
 # the BOND screen (node_srv_bscr.c), MENU and its pages and settings
-# (node_srv_menu.c, node_srv_uiset.c), and its touch (node_srv_touch.c).
+# (node_srv_menu.c, node_srv_uiset.c), RESTART's gate (node_srv_rst.c), and
+# its touch (node_srv_touch.c).
 rcbench_suite(node_srv_view)
 rcbench_suite(node_srv_touch)
 rcbench_suite(node_srv_bscr)
@@ -660,6 +661,7 @@ foreach(suite node_srv_view node_srv_touch node_srv_bscr node_srv_menu)
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bscr.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_menu.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_uiset.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rst.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rail.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_touch.c")
     target_include_directories(test_${suite} PRIVATE

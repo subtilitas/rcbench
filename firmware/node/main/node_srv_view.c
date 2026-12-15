@@ -88,8 +88,8 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_B_APP_OFF]   = { "OFF: APP READS AND STOPS", "AUS: APP LIEST UND STOPPT" },
     [NSS_T_B_PAIR]      = { "PAIR", "KOPPELN" },
     [NSS_T_B_FORGET]    = { "FORGET ALL", "ALLE LÖSCHEN" },
-    [NSS_T_B_SW_OFF]    = { "APP MODE OFF", "APP MODE AUS" },
-    [NSS_T_B_SW_ON]     = { "APP MODE ON", "APP MODE EIN" },
+    [NSS_T_B_SW_OFF]    = { "SWITCH APP MODE OFF", "APP MODE AUSSCHALTEN" },
+    [NSS_T_B_SW_ON]     = { "SWITCH APP MODE ON", "APP MODE EINSCHALTEN" },
     [NSS_T_B_HOLD]      = { "HOLD 2s", "2s HALTEN" },
     [NSS_T_B_WINDOW]    = { "PAIRING OPEN: PAIR NODE ON THE PANEL", "KOPPELN OFFEN: AM PANEL MODUL KOPPELN" },
     [NSS_T_B_SAME_Q]    = { "SAME NUMBER ON THE PANEL?", "GLEICHE ZAHL AM PANEL?" },
@@ -302,6 +302,70 @@ static void chan_of(nss_chan_t *c, const node_srv_view_t *v,
 }
 
 /**
+ * @brief RAIL OFF is offered: RAIL reads 1, a RAIL ON is under way, or the
+ *        PD mini the screen switched on is on.
+ * @param v The view.
+ * @return true when the rail is on or asked.
+ */
+static bool rail_asked_of(const node_srv_view_t *v)
+{
+    return v->power[LINK_PW_RAIL] != 0u || v->pw_rail_busy
+           || (v->pw_sup_mine
+               && (v->supply[LINK_SP_OUTPUT] != 0u
+                   || (v->supply[LINK_SP_FLAGS] & LINK_SP_ON) != 0u));
+}
+
+/**
+ * @brief Whether POWER's PORT_ON has a port on.
+ * @param v The view.
+ * @return true when one is.
+ */
+static bool ports_on_of(const node_srv_view_t *v)
+{
+    return (v->power[LINK_PW_PORT_ON] & LINK_PW_PORT_ALL) != 0u;
+}
+
+/**
+ * @brief Why the tile area holds no tile.
+ * @param v The view.
+ * @return nss_data_t.
+ */
+static uint8_t data_of(const node_srv_view_t *v)
+{
+    return v->pol.iomcu_lost ? NSS_DATA_LOST
+           : !v->linked || (v->read_rows & v->need_rows) != v->need_rows ? NSS_DATA_WAIT
+                                                                        : NSS_DATA_OK;
+}
+
+nss_rs_t nss_restart_check(const node_srv_view_t *v)
+{
+    if (pill_of(v) != NSS_PILL_SAFE) {
+        return NSS_RS_NOT_SAFE;
+    }
+    if (data_of(v) != NSS_DATA_OK) {
+        return NSS_RS_DATA;
+    }
+    if (nsr_state(v) != NSR_OFF || rail_asked_of(v)) {
+        return NSS_RS_RAIL;
+    }
+    if (ports_on_of(v)) {
+        return NSS_RS_PORT;
+    }
+    return v->ask.open ? NSS_RS_CARD : NSS_RS_OK;
+}
+
+const char *nss_restart_why(nss_rs_t r)
+{
+    static const char *const k_why[] = {
+        [NSS_RS_OK] = "ok", [NSS_RS_NOT_SAFE] = "not SAFE",
+        [NSS_RS_DATA] = "the IOmcu's pages are not read",
+        [NSS_RS_RAIL] = "the rail is on or asked", [NSS_RS_PORT] = "a port is on",
+        [NSS_RS_CARD] = "an ARM card is open",
+    };
+    return (unsigned)r < sizeof k_why / sizeof k_why[0] ? k_why[r] : "?";
+}
+
+/**
  * @brief The rail's part of the model.
  * @param m The model.
  * @param v The view.
@@ -312,10 +376,7 @@ static void rail_of(nss_model_t *m, const node_srv_view_t *v)
     m->rail = nsr_state(v);
     /* RAIL OFF is offered while RAIL reads 1, while the screen's RAIL ON
      * is under way, and while the PD mini the screen switched on is on. */
-    m->rail_asked = v->power[LINK_PW_RAIL] != 0u || v->pw_rail_busy
-                    || (v->pw_sup_mine
-                        && (v->supply[LINK_SP_OUTPUT] != 0u
-                            || (v->supply[LINK_SP_FLAGS] & LINK_SP_ON) != 0u));
+    m->rail_asked = rail_asked_of(v);
     m->on_ok = m->link == NSS_LINK_LINKED && v->pol.accepted;
     (void)nsr_why(v, m->rail_why, sizeof m->rail_why);
     if (nsr_rsn9(v)) {
@@ -395,10 +456,8 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->ask_run = v->ask.run;
     memcpy(m->ask_addr, v->ask.addr, sizeof m->ask_addr);
     m->ask_left_s = v->ask_left_s;
-    m->ports_on = (v->power[LINK_PW_PORT_ON] & LINK_PW_PORT_ALL) != 0u;
-    m->data = v->pol.iomcu_lost ? NSS_DATA_LOST
-              : !v->linked || (v->read_rows & v->need_rows) != v->need_rows ? NSS_DATA_WAIT
-                                                                           : NSS_DATA_OK;
+    m->ports_on = ports_on_of(v);
+    m->data = data_of(v);
     m->board = (uint8_t)v->board;
     m->measured = node_srv_view_pass(v);
     m->skipped = t->skipped;

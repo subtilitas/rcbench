@@ -152,11 +152,16 @@ Reihe:
 
 ![Board 4 ARMED mit Schiene ein: NEUSTART grau](img/de/node-srv-menu-busy.png)
 
-NEUSTART schickt POWER für die Schiene und jeden Port noch einmal AUS,
-wartet 100ms und startet den ES3C28P neu. Die Ausgänge sind aus, bevor
-das Halten angenommen wird, und der Neustart schaltet nichts ein: Schiene
-und Ports bleiben aus, bis ein Bildschirm oder ein Central sie wieder
-einschaltet.
+Das Halten sendet nur die Anforderung. Der Control-Task (`srv`) prüft den
+aktuellen Zustand, wenn er sie annimmt: SAFE, die Seiten des IOmcu gelesen,
+die Schiene aus und nicht angefordert, kein EIN wartend, jeder Port aus und
+keine ARM-Karte offen. Schlägt eine Bedingung fehl, schreibt er
+`srv: RESTART refused` mit dem Grund ins Log und das Modul läuft weiter.
+Sonst schuldet er POWER für die Schiene und jeden Port AUS, lehnt danach
+jedes EIN, ARM und RUN ab und startet den ES3C28P neu, sobald der IOmcu das
+AUS beantwortet hat: frühestens nach 100ms, spätestens nach 500ms. Der
+Neustart schaltet nichts ein: Schiene und Ports bleiben aus, bis ein
+Bildschirm oder ein Central sie wieder einschaltet.
 
 ![MODUL-INFO](img/de/node-srv-info.png)
 
@@ -179,7 +184,10 @@ PANEL VERBUNDEN: ENGLISH`.
 HELLIGKEIT hat `-` und `+`, je 96x80, links und rechts der Stufe. Ein
 Tipp ändert die Hintergrundbeleuchtung um 25% zwischen 25% und 100%,
 sofort, und speichert sie; bei 25% sind `-` und bei 100% `+` grau und
-bewirken nichts. Keine Stufe schaltet die Beleuchtung aus.
+bewirken nichts. Keine Stufe schaltet die Beleuchtung aus. Der Hintergrundlicht-Pin des ES3C28P (IO45, high an)
+trägt ein PWM (Pulsweitenmodulation) von 5kHz aus dem LEDC (LED controller) des
+ESP32-S3 mit 10 Bit Tastverhältnis; 100% ist ein dauerndes High, und die
+gespeicherte Stufe gilt ab dem Start.
 
 Beide Einstellungen liegen im NVS (non-volatile storage), Namensraum
 `srvui`: `lang` (0 VOM PANEL, 1 ENGLISH, 2 DEUTSCH) und `bright` (25, 50,
@@ -1267,8 +1275,11 @@ Bond mit der Karte des Moduls, gebunden ohne sie:
 [Die ARM-Karte](#die-arm-karte)), stellt die Spannung der Schiene
 (SRV_SETMV) und die kritische Grenze jedes Ports (SRV_TRIP) ein und
 schaltet Schiene und Ports.
-2s Halten auf der APP-MODE-Taste des BOND-Bildschirms schaltet
-ihn aus und ein; das Modul behält die Wahl. Mit APP MODE aus liest ein
+Die Zeile `APP MODE`
+des BOND-Bildschirms zeigt `EIN` in Grün oder `AUS` in Amber. Die Taste darunter,
+140px breit, nennt die Handlung: `APP MODE AUSSCHALTEN`, solange er ein ist,
+und `APP MODE EINSCHALTEN`, solange er aus ist. 2s Halten schaltet den Modus
+um; das Modul behält die Wahl. Mit APP MODE aus liest ein
 ungebundenes Central nur und schaltet nur aus.
 
 Jeder Servo-Frame (RCNODE_T_SRV) trägt beides für den Link, auf dem er

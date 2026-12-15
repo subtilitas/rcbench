@@ -139,6 +139,11 @@ void node_srv_post_ask_release(uint8_t seq)
     post(EV_ASK_RELEASE, seq);
 }
 
+void node_srv_post_restart(void)
+{
+    post(EV_RESTART, 0u);
+}
+
 void node_srv_post_safe(void)
 {
     post(EV_SAFE, 0u);
