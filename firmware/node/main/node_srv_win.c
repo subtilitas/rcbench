@@ -12,6 +12,7 @@
 #include "node_srv_bind.h"
 #include "node_srv_poll.h"
 #include "link_can.h"
+#include "mstime.h"
 
 _Static_assert(RCNODE_SRV_CH == NSB_OUTS && RCNODE_SRV_CH == LINK_PA_CHANNELS,
                "the stream's channels are the node's outputs");
@@ -426,6 +427,44 @@ uint16_t nsw_pass_back(const node_srv_view_t *v, bool *ready)
         }
     }
     return m;
+}
+
+void nsw_back_arm(nsw_back_t *b)
+{
+    b->owed = (uint16_t)((1u << RCNODE_SRV_CH) - 1u);
+    b->tried = false;
+}
+
+void nsw_back_stop(nsw_back_t *b)
+{
+    b->owed = 0u;
+    b->tried = false;
+}
+
+uint16_t nsw_back_due(nsw_back_t *b, const node_srv_view_t *v, uint32_t now)
+{
+    if (b->owed == 0u) {
+        return 0u;
+    }
+    bool ready = false;
+    const uint16_t bench = nsw_pass_back(v, &ready);
+    if (!ready) {
+        return 0u;   /* not SAFE, PASS unread or no IOmcu: still owed */
+    }
+    b->owed &= bench;   /* what reads otherwise is settled */
+    if (b->owed == 0u || (b->tried && !mstime_elapsed(now, b->last_ms, NSW_BACK_RETRY_MS))) {
+        return 0u;
+    }
+    b->tried = true;
+    b->last_ms = now;
+    return b->owed;
+}
+
+void nsw_back_result(nsw_back_t *b, unsigned k, uint8_t res)
+{
+    if (k < RCNODE_SRV_CH && res != RCNODE_SOR_NO_ANSWER) {
+        b->owed &= (uint16_t)~(1u << k);   /* TAKEN or the IOmcu's refusal */
+    }
 }
 
 uint8_t nsw_judge_source(const node_srv_view_t *v, node_srv_pw_why_t gate,

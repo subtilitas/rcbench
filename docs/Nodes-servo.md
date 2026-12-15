@@ -603,7 +603,7 @@ and the node puts it back while no central keeps it linked
 | --- | --- |
 | the IOmcu's start (4.49 or later) | PASS-THROUGH on every channel whose output pin no kept OUTPUTS slot and no programming port holds; BENCH on the others; BENCH everywhere without the capture |
 | a central's SRV_SOURCE, the panel's PORT-row tap or SERVO NODE's source list, while SAFE | as written, as long as that central keeps the node linked |
-| the link's end, PANEL LOST, a STOP, or the node's start with no central | once the node is SAFE, PASS read and the IOmcu answering: every channel that reads BENCH back to PASS-THROUGH, one register a write; a channel whose pin a slot or a port holds is refused alone and stays BENCH; OFF stays OFF |
+| the link's end, PANEL LOST, a STOP, or the node's start with no central | once the node is SAFE, PASS read and the IOmcu answering: every channel that reads BENCH back to PASS-THROUGH, one register a write; a channel whose pin a slot or a port holds is refused alone and stays BENCH; OFF stays OFF; a write that goes unanswered is tried again every 500ms until it is taken, refused or a central links |
 | board 3 | BENCH at the start; the node writes nothing back |
 
 Every safety rule stands. The bank is SAFE at every start and nothing

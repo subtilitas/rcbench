@@ -286,6 +286,49 @@ bool nsw_has_crit(const node_srv_view_t *v);
  */
 uint16_t nsw_pass_back(const node_srv_view_t *v, bool *ready);
 
+/** @brief The shortest time between two passes of the PASS-THROUGH
+ *         restore, ms: a channel whose write went unanswered is tried
+ *         again this long after. */
+#define NSW_BACK_RETRY_MS 500u
+
+/**
+ * @brief Board 4's PASS-THROUGH restore while no central is linked: the
+ *        channels still owed.  A channel leaves it only on a confirmed
+ *        outcome: PASS-THROUGH written (TAKEN), a refusal by the IOmcu
+ *        (NACK, a pin a slot or a port holds), or PASS read showing it
+ *        not BENCH any more (PASS-THROUGH or OFF).  An unanswered write
+ *        keeps it owed.
+ */
+typedef struct {
+    uint16_t owed;     /**< bit k: channel k's restore owed */
+    bool     tried;    /**< a pass ran: last_ms holds its time */
+    uint32_t last_ms;  /**< the last pass */
+} nsw_back_t;
+
+/** @brief Every channel owed: the start, and a central's link ended.
+ *  @param b The restore. */
+void nsw_back_arm(nsw_back_t *b);
+
+/** @brief Nothing owed: a central keeps the node linked.
+ *  @param b The restore. */
+void nsw_back_stop(nsw_back_t *b);
+
+/**
+ * @brief The channels to write now: owed, reading BENCH, the node SAFE
+ *        and PASS read (nsw_pass_back()), at most every NSW_BACK_RETRY_MS.
+ *        Owed channels that do not read BENCH, and every channel on a
+ *        board that keeps BENCH or without the capture, leave the debt.
+ * @param b The restore.  @param v The view.  @param now The clock.
+ * @return Bit k: write channel k's SOURCE PASS-THROUGH now.
+ */
+uint16_t nsw_back_due(nsw_back_t *b, const node_srv_view_t *v, uint32_t now);
+
+/**
+ * @brief One channel's write ended.
+ * @param b The restore.  @param k The channel.  @param res RCNODE_SOR_*.
+ */
+void nsw_back_result(nsw_back_t *b, unsigned k, uint8_t res);
+
 /**
  * @brief Judge a SOURCE.
  * @param v    The view.

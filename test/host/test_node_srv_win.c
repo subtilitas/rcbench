@@ -621,6 +621,52 @@ TEST_CASE(only_a_confirmed_limit_lets_a_trip_past_the_gate)
     CHECK(!nsw_lim_get(&c, 9u, &cur));
 }
 
+/** @brief The restore keeps an unanswered channel owed and tries it
+ *  again after 500ms, never sooner; TAKEN and the IOmcu's refusal settle
+ *  a channel; a channel read as PASS or OFF leaves the debt; nothing
+ *  while ARMED; a central's link stops it. */
+TEST_CASE(an_unanswered_restore_is_tried_again_until_settled)
+{
+    node_srv_view_t v;
+    view(&v);   /* board 4, SAFE, PASS read, every channel BENCH */
+    nsw_back_t b;
+    memset(&b, 0, sizeof b);
+    nsw_back_arm(&b);
+    CHECK_EQ(nsw_back_due(&b, &v, 1000u), 0x01FFu);
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        nsw_back_result(&b, k, k == 3u ? RCNODE_SOR_NO_ANSWER
+                               : k == 8u ? RCNODE_SOR_NACK : RCNODE_SOR_TAKEN);
+        if (k != 3u) {
+            v.pass[LINK_PA_SOURCE(k)] = k == 8u ? LINK_PA_SRC_BENCH : LINK_PA_SRC_PASS;
+        }
+    }
+    CHECK_EQ(b.owed, 0x0008u);   /* S4 timed out: still owed */
+    CHECK_EQ(nsw_back_due(&b, &v, 1000u + NSW_BACK_RETRY_MS - 1u), 0u);
+    CHECK_EQ(nsw_back_due(&b, &v, 1000u + NSW_BACK_RETRY_MS), 0x0008u);
+    nsw_back_result(&b, 3u, RCNODE_SOR_NO_ANSWER);
+    /* ARMED meanwhile: nothing, still owed. */
+    v.pol.arm = NODE_SRV_ARMED;
+    CHECK_EQ(nsw_back_due(&b, &v, 3000u), 0u);
+    CHECK_EQ(b.owed, 0x0008u);
+    v.pol.arm = NODE_SRV_SAFE;
+    /* The unanswered write did land: PASS read settles it. */
+    v.pass[LINK_PA_SOURCE(3)] = LINK_PA_SRC_PASS;
+    CHECK_EQ(nsw_back_due(&b, &v, 3000u), 0u);
+    CHECK_EQ(b.owed, 0u);
+    /* A central links: nothing owed; its end owes every channel again. */
+    nsw_back_arm(&b);
+    nsw_back_stop(&b);
+    CHECK_EQ(nsw_back_due(&b, &v, 9000u), 0u);
+    v.pass[LINK_PA_SOURCE(5)] = LINK_PA_SRC_BENCH;
+    nsw_back_arm(&b);
+    CHECK_EQ(nsw_back_due(&b, &v, 9000u), 0x0120u);   /* S6 and S9 read BENCH */
+    /* Board 3 settles everything at once. */
+    nsw_back_arm(&b);
+    v.board = NODE_SRV_IOMCU_BOARD;
+    CHECK_EQ(nsw_back_due(&b, &v, 20000u), 0u);
+    CHECK_EQ(b.owed, 0u);
+}
+
 int main(void)
 {
     RUN(a_lower_set_point_is_taken_without_the_link_and_a_raise_needs_it);
@@ -639,5 +685,6 @@ int main(void)
     RUN(board_4_puts_bench_channels_back_to_pass_through);
     RUN(a_trip_limit_lowers_always_and_raises_through_the_gate);
     RUN(only_a_confirmed_limit_lets_a_trip_past_the_gate);
+    RUN(an_unanswered_restore_is_tried_again_until_settled);
     return test_summary("node_srv_win");
 }

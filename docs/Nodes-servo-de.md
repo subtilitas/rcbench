@@ -638,7 +638,7 @@ hält (`node_srv_chan.c`):
 | --- | --- |
 | der Start des IOmcu (ab 4.49) | PASS-THROUGH auf jedem Kanal, dessen Ausgangspin kein gespeicherter OUTPUTS-Slot und kein Programmierport hält; BENCH auf den übrigen; ohne den Capture überall BENCH |
 | ein SRV_SOURCE eines Centrals, der Tipp auf die PORT-Zeile des Panels oder die Quellenliste von SERVO NODE, im Zustand SAFE | wie geschrieben, solange dieses Central das Modul verbunden hält |
-| das Ende der Verbindung, PANEL LOST, ein STOP, oder der Start des Moduls ohne Central | sobald das Modul SAFE ist, PASS gelesen ist und der IOmcu antwortet: jeder Kanal, der BENCH liest, zurück auf PASS-THROUGH, ein Register je Schreiben; ein Kanal, dessen Pin ein Slot oder ein Port hält, wird allein abgelehnt und bleibt BENCH; OFF bleibt OFF |
+| das Ende der Verbindung, PANEL LOST, ein STOP, oder der Start des Moduls ohne Central | sobald das Modul SAFE ist, PASS gelesen ist und der IOmcu antwortet: jeder Kanal, der BENCH liest, zurück auf PASS-THROUGH, ein Register je Schreiben; ein Kanal, dessen Pin ein Slot oder ein Port hält, wird allein abgelehnt und bleibt BENCH; OFF bleibt OFF; ein Schreiben ohne Antwort wird alle 500ms wiederholt, bis es angenommen oder abgelehnt ist oder ein Central sich verbindet |
 | Board 3 | BENCH beim Start; das Modul schreibt nichts zurück |
 
 Jede Sicherheitsregel gilt weiter. Die Bank ist bei jedem Start SAFE, und
