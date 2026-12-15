@@ -259,7 +259,7 @@ static void c6_blocked(upd_wiz_step_t *st, fw_c6_why_t why)
 }
 
 /**
- * @brief " bN" after a C6 version's text: the rcbench build it carries.
+ * @brief "bN" after a C6 version's text: the rcbench build it carries.
  * @param out   the text, UPD_WIZ_VER_MAX bytes
  * @param build the build; -1 and 0 add nothing
  */
@@ -267,7 +267,7 @@ static void c6_build_text(char *out, int32_t build)
 {
     const size_t k = strlen(out);
     if (build > 0 && k < UPD_WIZ_VER_MAX) {
-        snprintf(out + k, UPD_WIZ_VER_MAX - k, " b%ld", (long)build);
+        snprintf(out + k, UPD_WIZ_VER_MAX - k, "b%ld", (long)build);
     }
 }
 

@@ -412,7 +412,7 @@ TEST_CASE(the_line_names_both_versions_or_says_not_reported)
     upd_c6_view_t v = view_of(FW_C6_ROW_READY, FW_C6_WHY_NONE);
     char line[96];
     upd_c6_line(&v, line, sizeof(line));
-    CHECK_STR_EQ(line, "C6 radio: not reported. Release: 2.13.0 b1.");
+    CHECK_STR_EQ(line, "C6 radio: not reported. Release: 2.13.0b1.");
     v.known = true;
     v.running = (fw_version_t){ 0u, 0u, 0u, 0u };
     v.have_image = false;
@@ -435,7 +435,7 @@ TEST_CASE(the_line_names_both_versions_or_says_not_reported)
     v.known = false;
     v.have_image = true;
     upd_c6_line(&v, line, sizeof(line));
-    CHECK_STR_EQ(line, "C6-Funk: nicht gemeldet. Release: 2.13.0 b1.");
+    CHECK_STR_EQ(line, "C6-Funk: nicht gemeldet. Release: 2.13.0b1.");
     ui_text_set_language(UI_LANG_EN);
 }
 
@@ -450,16 +450,16 @@ TEST_CASE(the_line_tells_the_builds_of_one_version_apart)
     v.running = (fw_version_t){ 2u, 13u, 0u, 0u };
     v.build = -1;
     upd_c6_line(&v, line, sizeof(line));
-    CHECK_STR_EQ(line, "C6 radio: 2.13.0. Release: 2.13.0 b1.");
+    CHECK_STR_EQ(line, "C6 radio: 2.13.0. Release: 2.13.0b1.");
     v.build = 0;
     upd_c6_line(&v, line, sizeof(line));
-    CHECK_STR_EQ(line, "C6 radio: 2.13.0. Release: 2.13.0 b1.");
+    CHECK_STR_EQ(line, "C6 radio: 2.13.0. Release: 2.13.0b1.");
     v.build = FW_C6_BUILD;
     upd_c6_line(&v, line, sizeof(line));
-    CHECK_STR_EQ(line, "C6 radio: 2.13.0 b1. Release: 2.13.0 b1.");
+    CHECK_STR_EQ(line, "C6 radio: 2.13.0b1. Release: 2.13.0b1.");
     v.build = 2147483647;
     upd_c6_line(&v, line, sizeof(line));
-    CHECK_STR_EQ(line, "C6 radio: 2.13.0 b2147483647. Release: 2.13.0 b1.");
+    CHECK_STR_EQ(line, "C6 radio: 2.13.0b2147483647. Release: 2.13.0b1.");
 }
 
 /* The link's start failed for want of internal RAM: the row, its grey
@@ -487,7 +487,7 @@ TEST_CASE(not_enough_internal_ram_reads_on_the_row_and_fits)
     v.no_ram = true;
     char line[96];
     upd_c6_line(&v, line, sizeof(line));
-    CHECK_STR_EQ(line, "C6 radio: NOT ENOUGH INTERNAL RAM. Release: 2.13.0 b1.");
+    CHECK_STR_EQ(line, "C6 radio: NOT ENOUGH INTERNAL RAM. Release: 2.13.0b1.");
     CHECK_STR_EQ(TR(WF_OFF_NO_RAM),
                  "Wi-Fi could not start: NOT ENOUGH INTERNAL RAM.");
 }

@@ -34,8 +34,8 @@ TEST_CASE(nothing_checked_and_all_current_has_no_current_step)
     CHECK_STR_EQ(w.step[UPD_WIZ_PANEL].ver, "0.23.15");
     CHECK_STR_EQ(w.step[UPD_WIZ_PANEL].next, "");
     CHECK_STR_EQ(w.step[UPD_WIZ_IOMCU].ver, "0.23.15");
-    CHECK_STR_EQ(w.step[UPD_WIZ_C6].ver, "2.13.0 b1");
-    CHECK_STR_EQ(w.step[UPD_WIZ_C6].next, "2.13.0 b1");
+    CHECK_STR_EQ(w.step[UPD_WIZ_C6].ver, "2.13.0b1");
+    CHECK_STR_EQ(w.step[UPD_WIZ_C6].next, "2.13.0b1");
     CHECK_STR_EQ(w.step[UPD_WIZ_DIAL].ver, "0.23.15");
 
     /* A check that found nothing newer reads CURRENT; one that failed reads
@@ -918,7 +918,7 @@ TEST_CASE(null_and_zeroed_inputs_give_six_absent_steps)
     f.p.running[sizeof(f.p.running) - 1u] = '\0';
     w = eval(&f);
     CHECK_STR_EQ(w.step[UPD_WIZ_IOMCU].ver, "65535.65535.65535");
-    CHECK_STR_EQ(w.step[UPD_WIZ_C6].ver, "65535.65535.65535 b1");
+    CHECK_STR_EQ(w.step[UPD_WIZ_C6].ver, "65535.65535.65535b1");
     CHECK_EQ(strlen(w.step[UPD_WIZ_PANEL].ver), WIFI_VER_MAX);
 }
 
@@ -942,7 +942,7 @@ TEST_CASE(a_release_candidate_shows_its_rc_and_a_device_reads_current)
 }
 
 /* The tester's C6: 2.13.0 from an earlier release, or esp_hosted's own
- * build, against this release's 2.13.0 b1.  The same version without this
+ * build, against this release's 2.13.0b1.  The same version without this
  * build is no current C6: the step is open and its hold sends the image;
  * the version texts tell the two apart. */
 TEST_CASE(the_carried_version_without_this_build_is_an_open_c6_step)
@@ -957,7 +957,7 @@ TEST_CASE(the_carried_version_without_this_build_is_an_open_c6_step)
         CHECK_STEP(w, UPD_WIZ_C6, UPD_WIZ_OPEN, UPD_WIZ_TAG_NEXT);
         CHECK_EQ(w.current, UPD_WIZ_C6);
         CHECK(!w.step[UPD_WIZ_C6].older);
-        CHECK_STR_EQ(w.step[UPD_WIZ_C6].next, "2.13.0 b1");
+        CHECK_STR_EQ(w.step[UPD_WIZ_C6].next, "2.13.0b1");
     }
     f.c6.build = -1;
     upd_wiz_t w = eval(&f);

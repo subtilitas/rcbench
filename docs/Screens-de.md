@@ -9919,10 +9919,10 @@ Aktuelle Einschränkungen:
 ### Der C6-Funk
 
 Unter der Überschrift zeigt EINZELNE UPDATES den ESP32-C6 des Boards, der Wi-Fi und
-Bluetooth trägt: `C6-Funk: 2.13.0. Release: 2.13.0 b1.`, die Version,
+Bluetooth trägt: `C6-Funk: 2.13.0. Release: 2.13.0b1.`, die Version,
 die der C6 beim ersten Start seiner Verbindung seit dem Panel-Start
 gemeldet hat, oder `nicht gemeldet`, und die esp_hosted-Version des
-C6-Images des Release. Eine Version mit rcbench-Build trägt ihn als ` bN`;
+C6-Images des Release. Eine Version mit rcbench-Build trägt ihn als `bN`;
 die eigenen Builds von esp_hosted und die C6-Images der Releases bis
 0.24.1-rc2 tragen keinen ([Der Funk über den ESP32-C6: Das C6-Image](C6-de.md#das-c6-image)).
 Darunter `2s HALTEN ZUM C6-FUNK-UPDATE`, oder `2s HALTEN:

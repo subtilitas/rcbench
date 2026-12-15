@@ -53,7 +53,7 @@ name, `rcbench-c6-2.13.0.bin`.
 
 - C6 RADIO offers the reinstall only to a C6 that reports the release's
   version and build; a C6 on 2.13.0 without the build reads
-  `C6 radio: 2.13.0. Release: 2.13.0 b1.` and gets HOLD 2s TO UPDATE THE C6
+  `C6 radio: 2.13.0. Release: 2.13.0b1.` and gets HOLD 2s TO UPDATE THE C6
   RADIO, and UPDATES' step 3 is open for it.
 - Servo node (board 4, `firmware/node`): SRV_ARM from a bonded central
   while APP MODE is on arms at once, without the node's ARM card, and

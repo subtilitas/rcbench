@@ -6,7 +6,7 @@
  *        HOLD 2s TO UPDATE THE C6 RADIO, or HOLD 2s TO REINSTALL THE C6
  *        RADIO while the C6 reports the carried version and this release's
  *        build (FW_C6_BUILD).  A reported build follows its version as
- *        " bN"; the release's image always reads " bFW_C6_BUILD".
+ *        "bN" (2.13.0b1); the release's image always reads "bFW_C6_BUILD".
  *
  * The row sits in SINGLE UPDATES' right column under the heading: one line
  * with both versions ("not reported" while the C6 has named none) at body

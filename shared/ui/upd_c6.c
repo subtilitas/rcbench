@@ -191,7 +191,7 @@ static void ver_text(char *out, size_t n, bool have, fw_version_t v,
 }
 
 /**
- * @brief " bN" after a version text that has one: the build.
+ * @brief "bN" after a version text that has one: the build.
  * @param out   the version text, extended in place
  * @param n     bytes of @p out
  * @param build the build; -1 and 0 add nothing
@@ -200,7 +200,7 @@ static void build_text(char *out, size_t n, int32_t build)
 {
     const size_t k = strlen(out);
     if (build > 0 && k < n) {
-        snprintf(out + k, n - k, " b%ld", (long)build);
+        snprintf(out + k, n - k, "b%ld", (long)build);
     }
 }
 

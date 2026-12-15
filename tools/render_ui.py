@@ -1500,6 +1500,8 @@ FIT_ONLY = {
     "updates-node-c6147":  (None, "updates", "dark"),
     "updates-c6-noimage":  (None, "updates", "dark"),
     "updates-c6-failed":   (None, "updates", "dark"),
+    "updates-c6-noram":    (None, "updates", "dark"),
+    "updates-c6-btoff":    (None, "updates", "dark"),
     # UPDATES' steps: every tag and every line of the card.
     "updates-wiz-node":       (None, "updates", "dark"),
     "updates-wiz-node-ask":   (None, "updates", "dark"),
@@ -1523,6 +1525,7 @@ FIT_ONLY = {
     "updates-wiz-absent-a":   (None, "updates", "dark"),
     "updates-wiz-absent-b":   (None, "updates", "dark"),
     "updates-wiz-absent-c":   (None, "updates", "dark"),
+    "updates-wiz-c6-noram":   (None, "updates", "dark"),
     "updates-wiz-absent-d":   (None, "updates", "dark"),
     "updates-wiz-capped":     (None, "updates", "dark"),
     # The last card's headings and lines: a Dial OFF on WIRELESS, a

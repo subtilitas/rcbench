@@ -9162,10 +9162,10 @@ Current limitations:
 ### The C6 radio
 
 Under the heading, SINGLE UPDATES shows the board's ESP32-C6, which carries Wi-Fi and
-Bluetooth: `C6 radio: 2.13.0. Release: 2.13.0 b1.`, the version the C6
+Bluetooth: `C6 radio: 2.13.0. Release: 2.13.0b1.`, the version the C6
 reported at the first start of its link since the panel started, or
 `not reported`, and the esp_hosted version of the release's C6 image. A
-version with an rcbench build carries it as ` bN`; esp_hosted's own builds
+version with an rcbench build carries it as `bN`; esp_hosted's own builds
 and the C6 images of releases up to 0.24.1-rc2 carry none
 ([The ESP32-C6 radio: The C6 image](C6.md#the-c6-image)).
 Under it `HOLD 2s TO UPDATE THE C6 RADIO`, or `HOLD 2s TO REINSTALL

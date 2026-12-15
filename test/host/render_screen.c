@@ -3114,6 +3114,18 @@ static void pose_upd(const char *view)
     } else if (strcmp(view, "updates-c6-failed") == 0) {
         c6.row = FW_C6_ROW_LINK_FAILED;
         c6.known = false;
+    } else if (strcmp(view, "updates-c6-noram") == 0) {
+        /* The link's start without internal RAM: the versions' line in
+         * the 8 x 16 face where the 10 x 20 one is too wide. */
+        c6.row = FW_C6_ROW_LINK_FAILED;
+        c6.known = false;
+        c6.no_ram = true;
+    } else if (strcmp(view, "updates-c6-btoff") == 0) {
+        /* The start with Bluetooth off after a failed link: the reason
+         * under the versions. */
+        c6.row = FW_C6_ROW_READY;
+        c6.build = -1;
+        c6.bt_off = true;
     }
     upd_c6_set(&c6);
 

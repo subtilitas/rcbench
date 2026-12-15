@@ -174,8 +174,8 @@ Die Zeile C6 RADIO auf SETUP > UPDATES > EINZELNE UPDATES (OPTIONEN, Zeile
 Einzelne Updates; [Bildschirme, Einzelne Updates](Screens-de.md#einzelne-updates))
 zeigt die Version, die der C6 beim
 ersten Start seiner Verbindung gemeldet hat, oder `nicht gemeldet`, die
-Version des Release, jede mit ` bN`, wenn sie einen rcbench-Build trägt
-(`C6-Funk: 2.13.0. Release: 2.13.0 b1.`), und `2s HALTEN ZUM C6-FUNK-UPDATE`,
+Version des Release, jede mit `bN`, wenn sie einen rcbench-Build trägt
+(`C6-Funk: 2.13.0. Release: 2.13.0b1.`), und `2s HALTEN ZUM C6-FUNK-UPDATE`,
 bei Version und Build des Release `2s HALTEN: C6-FUNK NEU INSTALLIEREN`.
 Images einer esp_hosted-Version mit anderen Einstellungen melden dieselbe
 Version; die Build-Nummer unterscheidet sie ([Das C6-Image](#das-c6-image)). Das Halten holt zuerst das
@@ -293,7 +293,7 @@ GPIO54 des Panels treibt ihn.
 5. Schalte das Panel aus, nimm IO9 von GND, schalte es ein und starte Wi-Fi
    einmal. Die Konsole zeigt `c6: C6: esp_hosted firmware 2.13.0 build 1
    (rcbench build 1), host 2.13.0`, die Zeile C6 RADIO
-   `C6-Funk: 2.13.0 b1. Release: 2.13.0 b1.`
+   `C6-Funk: 2.13.0b1. Release: 2.13.0b1.`
 
 Das zusammengeführte Image schreibt die ganze Partitionstabelle, also werden
 NVS (Non-Volatile Storage, 16KiB ab 0x9000) und otadata des C6 neu
