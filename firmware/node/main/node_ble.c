@@ -171,7 +171,8 @@ static int chr_access(uint16_t conn, uint16_t attr,
         /* Every write by its op and the link's bond: STOP and the OFFs from
          * any central, the panel's writes from a bond only. */
         const uint8_t opa = c.op == RCNODE_OP_SRV_POWER ? c.pw_on
-                            : c.op == RCNODE_OP_SRV_SOURCE ? c.src : 0u;
+                            : c.op == RCNODE_OP_SRV_SOURCE ? c.src
+                            : c.op == RCNODE_OP_SRV_TRIP ? c.trip_ch : 0u;
         if (!node_srv_bsec_allows(conn, c.op, opa)) {
             return RCNODE_ATT_BOND;
         }

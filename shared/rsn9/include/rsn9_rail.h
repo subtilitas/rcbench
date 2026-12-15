@@ -136,7 +136,11 @@ typedef struct rsn9_hw {
 #define RSN9_PORT_ON_PCT       80u /**< port check: a port over 80% of RAIL is on */
 #define RSN9_BEC_MV           500u /**< BEC check: a port off at 0.5V or more
                                         has a source of its own */
-#define RSN9_CRIT_MA         4000u /**< default INA3221 critical limit per port */
+#define RSN9_CRIT_MA         4000u /**< default INA3221 critical limit per port, and the highest */
+/** @brief The lowest critical limit a port takes, mA: 50 steps of the
+ *         INA3221's 40µV over the 20mΩ shunt (2mA a step), so a step is 2%
+ *         of the limit at most. */
+#define RSN9_CRIT_MIN_MA      100u
 #define RSN9_SHUNT_UOHM     20000u /**< port shunt, 20mΩ */
 #define RSN9_ILIM_PACK_MA    6350u /**< IOUT_LIMIT from a pack */
 #define RSN9_LOGIC_MW        3900u /**< F11: board logic load taken off the contract */
@@ -271,6 +275,7 @@ typedef struct {
                                     written and read back; 0 before the
                                     first configure after init or a test */
     uint16_t        ilim_ma;   /**< IOUT_LIMIT written */
+    uint16_t        crit_ma[RSN9_PORTS]; /**< each port's critical limit in force, mA */
     uint16_t        ports;     /**< PORT_EN bits driven high, bit k = port k */
     bool            fpwm;      /**< F6: MODE written with FPWM */
     bool            tested;    /**< F7 step 1, F8, F9a and F9b passed or skipped since init */
@@ -315,6 +320,7 @@ typedef struct {
     uint16_t      port_req;    /**< requested ports */
     uint16_t      port_on;     /**< ports driven high */
     uint16_t      crit_ma[RSN9_PORTS]; /**< INA3221 Critical limit per port */
+    uint16_t      crit_due;    /**< bit k: port k's limit changed, not yet written in RUN */
     uint16_t      ilim_ma;     /**< IOUT_LIMIT written */
     uint32_t      t0;          /**< start of the current wait */
     uint32_t      next_check;  /**< F13 read-back due */
@@ -543,10 +549,14 @@ void rsn9_rail_port_enable(rsn9_rail_t *r, uint8_t k, bool on);
 uint16_t rsn9_rail_take_opened(rsn9_rail_t *r);
 
 /**
- * @brief Set the Critical limit of one port; written at the next start.
+ * @brief Set the Critical limit of one port.  In RUN the controller writes
+ *        it to the INA3221 within its next steps, one port a step; in any
+ *        other state at the next start with every port's.  A port's limit
+ *        is not kept: rsn9_rail_init() sets RSN9_CRIT_MA.
  * @param r  controller
  * @param k  0..8; others are ignored
- * @param ma limit, mA; 0 keeps the default 4.0A
+ * @param ma limit, mA; 0 is the default RSN9_CRIT_MA; clamped to
+ *           RSN9_CRIT_MIN_MA to RSN9_CRIT_MA
  */
 void rsn9_rail_set_crit(rsn9_rail_t *r, uint8_t k, uint16_t ma);
 

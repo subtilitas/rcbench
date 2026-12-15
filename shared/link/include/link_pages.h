@@ -205,9 +205,9 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 48, the rbmod carrier's ports
- *         numbered in their position order (LINK_MINOR_RBMOD_PORTS). */
-#define LINK_PROTOCOL_MINOR 48u
+/** @brief The minor this build speaks: 49, board 4's POWER RAIL_MA, the
+ *         converter's current limit (LINK_MINOR_RAIL_MA). */
+#define LINK_PROTOCOL_MINOR 49u
 
 /** @brief The first minor that serves BIND_CFG, BIND_OUT and BIND. */
 #define LINK_MINOR_BIND 10u

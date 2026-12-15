@@ -152,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.48. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.49. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -320,6 +320,13 @@ Kanaleinstellungen und Messzuordnungen, die ein älteres Image gespeichert
 hat, in diese Reihenfolge. Ein Carrier mit 4.36 bis 4.47 nummeriert seine Ports
 GPIO 13, 14, 15, 0, und das Panel bietet ihm keine Wahl des Ports an
 ([Carrier: Gespeicherte Portnummern](Carrier-de.md#gespeicherte-portnummern)).
+Ab 4.49 bedient Board 4 das nur lesbare `RAIL_MA` (15) von POWER, die
+Strombegrenzung des Wandlers, und `CRIT_MA` (16 bis 24), die kritische
+Grenze des INA3221 jedes Ports; das Servomodul liest die ersten 16
+Register von POWER alle 10ms und `CRIT_MA` für ein Central, das danach
+fragt, von einem Board 4 ab 4.49 ([POWER auf Board 4](#power-auf-board-4)).
+Dasselbe Image startet die freien Kanäle von Board 4 in PASS-THROUGH
+([Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat)).
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
@@ -1317,7 +1324,7 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 | 0x40 | BIND_OUT_HI | lesen, schreiben | eine OUTPUTS_HI-Page, vorbereitet und nicht in Kraft (seit 4.41), wie BIND_OUT |
 | 0x41 | PASS | lesen, schreiben | die Durchleitung des entfernten Servomoduls und ihre Pulsmessung (Board 3 seit 4.41, Board 4 seit 4.46; Board 1 und 2, Board 4 vor 4.46 und das rsn9-Konsolen-Image lehnen sie mit BAD_PAGE ab): Register 0 bis 8 `SOURCE` von Kanal k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 bis 17 `IN_US`, der letzte Puls an Eingang k in µs, 18 bis 26 `OUT_US`, der letzte Puls an Ausgang k wie gemessen, 27 `LOST` (Bit k: Eingang k verloren), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (Bit k: ein Glitch an Eingang k). Register 0 bis 8 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. [Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat) nennt die Regeln |
 | 0x42 | PASS_STAT | lesen, schreiben | die Zähler der Messung (Board 3 seit 4.41, Board 4 seit 4.46): Register 0 bis 8 `PERIOD`, die Rahmenperiode von Eingang k in µs, 9 bis 17 `MISSED`, 18 bis 26 `FRAMES`, 27 RESET, 28 `GLITCHES`. Register 27 nimmt Schreiben; die übrigen lehnen es mit READ_ONLY ab |
-| 0x43 | POWER | lesen, schreiben | der Hauptschalter der Servoschiene und die 9 Portschalter des entfernten Servomoduls (seit 4.41, Board 3 und 4; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 RAIL (0 oder 1), 1 FITTED (Bit k ein Schalter an Port k; 0 ohne die Schalter), 2 PORT_ON (Bit k Port k an, wie getrieben), 3 PORT_WANT (Bit k das Panel verlangt Port k), 4 TRIPPED (Bits 0 bis 8 das Critical-Alert-Flag von Kanal k, Bit 9 CRIT_N low, Bit 10 ein Schalter in thermischer Abschaltung, Bit 11 ein Auslösen von SENSE_LIMIT), 5 BEC (Bit k Port k las bei der letzten BEC-Prüfung 500mV oder mehr). Register 0 und 3 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. Board 4 ab 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 CHECK; Register 6 nimmt Schreiben ([POWER auf Board 4](#power-auf-board-4)). Board 3 und 4 ab 4.45: 13 `PORT_SET` und 14 `PORT_CLR`, nur schreiben, lesen sich 0; Board 3 liest 0 bei 6 bis 12 und lehnt Schreiben dort mit BAD_RANGE ab. [Die Page POWER](#die-page-power) nennt die Regeln |
+| 0x43 | POWER | lesen, schreiben | der Hauptschalter der Servoschiene und die 9 Portschalter des entfernten Servomoduls (seit 4.41, Board 3 und 4; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 RAIL (0 oder 1), 1 FITTED (Bit k ein Schalter an Port k; 0 ohne die Schalter), 2 PORT_ON (Bit k Port k an, wie getrieben), 3 PORT_WANT (Bit k das Panel verlangt Port k), 4 TRIPPED (Bits 0 bis 8 das Critical-Alert-Flag von Kanal k, Bit 9 CRIT_N low, Bit 10 ein Schalter in thermischer Abschaltung, Bit 11 ein Auslösen von SENSE_LIMIT), 5 BEC (Bit k Port k las bei der letzten BEC-Prüfung 500mV oder mehr). Register 0 und 3 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. Board 4 ab 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 CHECK; Register 6 nimmt Schreiben ([POWER auf Board 4](#power-auf-board-4)). Board 3 und 4 ab 4.45: 13 `PORT_SET` und 14 `PORT_CLR`, nur schreiben, lesen sich 0; Board 3 liest 0 bei 6 bis 12 und lehnt Schreiben dort mit BAD_RANGE ab. Board 4 ab 4.49: 15 `RAIL_MA`, nur lesen, und 16 bis 24 `CRIT_MA` der Ports 0 bis 8, lesen und schreiben. [Die Page POWER](#die-page-power) nennt die Regeln |
 | 0x44 | `YGE_PROG` | lesen, schreiben | Programmierung für YGE-ESCs über das Telemetriekabel des ESC an einem Programmierport (seit 4.42): Zustand, Leitung, Ergebnis, die Identität der gelesenen Kopie, Operationen ([Programmierung für YGE-ESCs](LinkYge-de.md)) |
 | 0x45 | `YGE_DATA` | lesen, schreiben | 32 Werte der gelesenen Kopie, des Entwurfs oder der zuletzt empfangenen Tabelle, der Block, den `YGE_PROG` nennt (seit 4.42) |
 | 0x46 | `LA_CTL` | lesen, schreiben | der Logic Analyser des Prüfstands (seit 4.43): 22 Register mit Zustand, SEQ und Ablehnung des letzten Befehls, Format, Span, Maske, Rate, Anzahl, Trigger, Länge, CRC-32, Blöcke, Nummer und Flags des Captures; ein Befehl in den Registern 0 bis 3 und eine Anfrage, bereitgelegt in 4 bis 19 ([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)) |
@@ -2089,7 +2096,7 @@ statt der Pins (`firmware/iomcu/src/iomcu_rsn9.c`,
 bis 5 oben gelten, mit diesen Unterschieden:
 
 - RAIL 1 braucht vorher keine Antwort der INA3221: der Controller
-  schreibt die Critical-Grenzen (4,0A je Port) bei jedem Start und scheitert
+  schreibt die Critical-Grenzen (`CRIT_MA`, ab Werk 4,0A je Port) bei jedem Start und scheitert
   ohne sie mit INA SETUP. RAIL 1 wird mit BAD_VALUE abgewiesen ohne
   Portschalter (SW_FITTED high, oder die Port-Prüfung fand keinen),
   solange ein fehlgeschlagener Starttest den Controller hält, und während
@@ -2110,6 +2117,31 @@ bis 5 oben gelten, mit diesen Unterschieden:
 - Die eigenen Fehler des Controllers lösen die Page mit Bit 12 von
   TRIPPED aus (`LINK_PW_TRIP_RAIL`), ein Critical-Alarm dazu mit Bit 9 und
   dem Bit des Ports: RAIL 0, der Prüfstand SAFE mit gesetztem Arm-Latch.
+- `RAIL_MA` (15, ab 4.49, nur lesen) ist die Strombegrenzung des Wandlers
+  am Ausgang in mA, das IOUT_LIMIT des TPS55285, wie der Controller es
+  zuletzt geschrieben hat. Der Controller setzt es aus dem PD-Vertrag:
+  (Vertragsleistung − 3,9W) × 0,9 / 8,4V, mit VIN × 3A statt des Vertrags,
+  wenn keiner gelesen ist, 6350mA an einem Akku (keine USB-Quelle
+  angeschlossen), mindestens 500mA und höchstens 6350mA (`rsn9_ilim_ma()`,
+  `shared/rsn9/rsn9_parts.c`), neu bei jeder PD-Abfrage. Vor dem ersten
+  Schreiben liest es sich 0. Ein Schreiben darauf wird mit READ_ONLY
+  abgelehnt, auch als Teil eines längeren. Über den Link setzt es nichts.
+- `CRIT_MA` (16 bis 24, Port k bei 16 + k, ab 4.49) ist die geltende
+  kritische Grenze des INA3221 jedes Ports in mA. Die Alarmleitung CRIT_N
+  der INA3221 schaltet den Wandler in Hardware ab, wenn der Strom eines
+  Ports seine Grenze überschreitet. Jeder Start des IOmcu setzt 4000mA an
+  jedem Port; nichts wird gespeichert. Ein Schreiben nimmt 0 (zurück auf
+  4000mA) oder 100 bis 4000mA, in jedem Zustand der Bank, ganz oder gar
+  nicht; jeder andere Wert wird mit BAD_VALUE abgelehnt, ein Schreiben
+  über Register 24 hinaus mit BAD_RANGE. 100mA sind 50 Schritte der 40µV
+  des Bauteils über dem 20mΩ-Shunt (2mA je Schritt). Solange die Schiene
+  läuft, schreibt der Controller eine geänderte Grenze in seinen nächsten
+  Schritten in das Bauteil, einen Port je Millisekunde, und stoppt die
+  Schiene mit `REASON` INA SETUP, wenn das Bauteil sie nicht hält; in
+  jedem anderen Zustand schreibt der nächste Start die aller Ports. Eine
+  Grenze unter dem Strom des Ports löst wie jeder kritische Alarm aus.
+  Eine Programmiersitzung an einem Port meldet `CRIT_MA` dieses Ports als
+  ihre Strombegrenzung.
 - Die Einrichtung der INA3221 gehört dem Controller. SENSE liest nur ihre
   Shunt- und Busregister, und die Transaktionen des Rail-Controllers auf
   I2C0 gehen durch die Warteschlange von Kern 1 vor denen von SENSE
@@ -2571,7 +2603,13 @@ Durchlauf leert.
 | 2 BENCH | der auf dem Pin gebundene Ausgangsslot, falls einer | der Ausgang der Bank, wie am Prüfstand |
 | 0 OFF | low getrieben | nichts |
 
-- Jeder Start beginnt mit BENCH auf jedem Kanal; `SOURCE` wird nicht
+- Board 3 startet mit BENCH auf jedem Kanal. Board 4 (rsn9, ab 4.49)
+  startet mit PASS-THROUGH auf jedem Kanal, dessen Ausgangspin kein
+  gespeicherter OUTPUTS-Slot und kein Programmierport hält, sobald diese
+  wiederhergestellt sind (`thru_default()`); ein gehaltener Kanal startet
+  mit BENCH. Ohne den Capture (`FLAGS` Bit 3) bleibt jeder Kanal BENCH.
+  Die Bank ist beim Start SAFE, also gehört kein Pad MIRROR vor einem ARM
+  für die Rolle des Kanals. `SOURCE` wird über einen Neustart nicht
   gehalten.
 - Ein Schreiben, das eine `SOURCE` ändert, während die Bank ARMED ist,
   wird mit BUSY abgelehnt; ein Schreiben der geltenden `SOURCE`s wird

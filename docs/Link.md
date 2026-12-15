@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.48. The
+IOmcu transmits only in answer to a request. Protocol version 4.49. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -292,6 +292,13 @@ and output channel 0 the lowest bound of J2 positions 1 to 4 (GPIO 5, 4,
 by an older image into that order. A carrier of 4.36 to 4.47 numbers its
 ports GPIO 13, 14, 15, 0, and the panel offers it no choice of port
 ([Carrier: Stored port numbers](Carrier.md#stored-port-numbers)).
+From 4.49 board 4 serves POWER's read-only `RAIL_MA` (15), the
+converter's current limit, and `CRIT_MA` (16 to 24), each port's INA3221
+critical limit; the servo node reads POWER's first 16 registers every
+10ms and `CRIT_MA` for a central that asks, from a board 4 at 4.49 or
+later ([POWER on board 4](#power-on-board-4)). The
+same image starts board 4's free channels in PASS-THROUGH
+([The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages)).
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -1201,7 +1208,7 @@ per 5s offer.
 | 0x40 | BIND_OUT_HI | read, write | an OUTPUTS_HI page prepared and not in force (since 4.41), as BIND_OUT |
 | 0x41 | PASS | read, write | the remote servo node's pass-through and its pulse capture (board 3 since 4.41, board 4 since 4.46; boards 1 and 2, board 4 before 4.46 and the rsn9 console image refuse it with BAD_PAGE): registers 0 to 8 `SOURCE` of channel k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 to 17 `IN_US`, input k's last pulse in µs, 18 to 26 `OUT_US`, output k's last pulse as captured, 27 `LOST` (bit k: input k lost), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (bit k: a glitch on input k). Registers 0 to 8 take writes; the rest refuse them with READ_ONLY. [The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages) has the rules |
 | 0x42 | PASS_STAT | read, write | the capture's counts (board 3 since 4.41, board 4 since 4.46): registers 0 to 8 `PERIOD`, input k's frame period in µs, 9 to 17 `MISSED`, 18 to 26 `FRAMES`, 27 `RESET`, 28 `GLITCHES`. Register 27 takes writes; the rest refuse them with READ_ONLY |
-| 0x43 | POWER | read, write | the servo rail's master switch and the 9 port switches of the remote servo node (since 4.41, boards 3 and 4; boards 1 and 2 refuse it with BAD_PAGE): register 0 `RAIL` (0 or 1), 1 `FITTED` (bit k a switch on port k; 0 without the switches), 2 `PORT_ON` (bit k port k on as driven), 3 `PORT_WANT` (bit k the panel asks for port k), 4 `TRIPPED` (bits 0 to 8 channel k's critical alert flag, bit 9 CRIT_N low, bit 10 a switch in thermal shutdown, bit 11 a SENSE_LIMIT trip), 5 `BEC` (bit k port k read 500mV or more at the last BEC check). Registers 0 and 3 take writes; the rest refuse them with READ_ONLY. Board 4 from 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 `CHECK`; register 6 takes writes ([POWER on board 4](#power-on-board-4)). Boards 3 and 4 from 4.45: 13 `PORT_SET` and 14 `PORT_CLR`, write only, read 0; board 3 reads 0 at 6 to 12 and refuses writes there with BAD_RANGE. [The POWER page](#the-power-page) has the rules |
+| 0x43 | POWER | read, write | the servo rail's master switch and the 9 port switches of the remote servo node (since 4.41, boards 3 and 4; boards 1 and 2 refuse it with BAD_PAGE): register 0 `RAIL` (0 or 1), 1 `FITTED` (bit k a switch on port k; 0 without the switches), 2 `PORT_ON` (bit k port k on as driven), 3 `PORT_WANT` (bit k the panel asks for port k), 4 `TRIPPED` (bits 0 to 8 channel k's critical alert flag, bit 9 CRIT_N low, bit 10 a switch in thermal shutdown, bit 11 a SENSE_LIMIT trip), 5 `BEC` (bit k port k read 500mV or more at the last BEC check). Registers 0 and 3 take writes; the rest refuse them with READ_ONLY. Board 4 from 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 `CHECK`; register 6 takes writes ([POWER on board 4](#power-on-board-4)). Boards 3 and 4 from 4.45: 13 `PORT_SET` and 14 `PORT_CLR`, write only, read 0; board 3 reads 0 at 6 to 12 and refuses writes there with BAD_RANGE. Board 4 from 4.49: 15 `RAIL_MA`, read only, and 16 to 24 `CRIT_MA` of ports 0 to 8, read and write. [The POWER page](#the-power-page) has the rules |
 | 0x44 | `YGE_PROG` | read, write | programming for YGE ESCs over the ESC's telemetry wire on a programming port (since 4.42): state, line, result, the read copy's identity, operations ([Programming for YGE ESCs](LinkYge.md)) |
 | 0x45 | `YGE_DATA` | read, write | 32 values of the read copy, the draft or the last table received, the block `YGE_PROG` names (since 4.42) |
 | 0x46 | `LA_CTL` | read, write | the bench logic analyser (since 4.43): 22 registers of state, the last command's SEQ and refusal, the capture's format, span, mask, rate, count, trigger, length, CRC-32, blocks, number and flags; a command in registers 0 to 3 and a request staged in 4 to 19 ([The logic analyser pages](#the-logic-analyser-pages)) |
@@ -1915,7 +1922,7 @@ each `PORT_ON` bit for that port. The rules of registers 0 to 5 above
 hold, with these differences:
 
 - `RAIL` 1 needs no INA3221 answer first: the controller writes the
-  critical limits (4.0A a port) at each start and fails INA SETUP without
+  critical limits (`CRIT_MA`, 4.0A a port by default) at each start and fails INA SETUP without
   them. `RAIL` 1 is refused with BAD_VALUE without port switches
   (SW_FITTED high, or none found by the port check), while a failed
   start-up test holds the controller, while a bench console test run is
@@ -1933,6 +1940,28 @@ hold, with these differences:
 - The controller's own failures trip the page with `TRIPPED` bit 12
   (`LINK_PW_TRIP_RAIL`), and a critical alert with bit 9 and the port's
   bit as well: `RAIL` 0, the bench SAFE with the arm latch set.
+- `RAIL_MA` (15, from 4.49, read only) is the converter's output current
+  limit in mA, the TPS55285's IOUT_LIMIT as the controller wrote it last.
+  The controller sets it from the PD contract: (contract power − 3.9W) ×
+  0.9 / 8.4V, with VIN × 3A in place of the contract when none is read,
+  6350mA on a pack (no USB source attached), 500mA at least and 6350mA at
+  most (`rsn9_ilim_ma()`, `shared/rsn9/rsn9_parts.c`), again at every PD
+  poll. It reads 0 before the first write. A write to it is refused
+  with READ_ONLY, also as part of a longer write. Nothing sets it from the
+  link.
+- `CRIT_MA` (16 to 24, port k at 16 + k, from 4.49) is each port's INA3221
+  critical limit in force, mA. The INA3221s' alert line CRIT_N cuts the
+  converter in hardware when a port's current passes its limit. Every
+  start of the IOmcu sets 4000mA on every port; nothing is kept. A write
+  takes 0 (back to 4000mA) or 100 to 4000mA, in any bank state, whole or
+  not at all; any other value is refused with BAD_VALUE and a write past
+  register 24 with BAD_RANGE. 100mA is 50 steps of the part's 40µV over
+  the 20mΩ shunt (2mA a step). While the rail runs the controller writes a
+  changed limit to the part within its next steps, one port a millisecond,
+  and stops the rail with `REASON` INA SETUP when the part does not hold
+  it; in any other state the next start writes every port's. A limit
+  under the port's current trips as any critical alert. A programming
+  session on a port reports that port's `CRIT_MA` as its current limit.
 - The INA3221s' set-up is the controller's. SENSE reads their shunt and
   bus registers only, and the rail controller's transactions on I2C0 go
   through core 1's queue ahead of SENSE's
@@ -2348,7 +2377,13 @@ CAPTURE pushes the state of all 18 pins on every change; two chained DMA
 | 2 BENCH | the output slot bound on the pin, if any | the bank's output, as on the bench |
 | 0 OFF | driven low | nothing |
 
-- Every start is BENCH on every channel; `SOURCE` is not kept.
+- Board 3 starts with BENCH on every channel. Board 4 (rsn9, from 4.49)
+  starts with PASS-THROUGH on every channel whose output pin no kept
+  OUTPUTS slot and no programming port holds, once those are restored
+  (`thru_default()`); a held channel starts with BENCH. Without the
+  capture (`FLAGS` bit 3) every channel stays BENCH. The bank is SAFE at
+  the start, so no pad is MIRROR's before an ARM for the channel's role.
+  `SOURCE` is not kept across a restart.
 - A write that changes a `SOURCE` while the bank is ARMED is refused with
   BUSY; a write of the `SOURCE`s in force is taken. Values above 2 are
   refused with BAD_VALUE. A write is taken whole or not at all.

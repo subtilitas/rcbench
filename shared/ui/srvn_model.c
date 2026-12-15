@@ -35,7 +35,11 @@ const char *srvn_port_tag(const srv_view_t *v, unsigned k, gfx_color_t *ink)
     const uint16_t bit = (uint16_t)(1u << k);
     if ((v->f.tripped & bit) != 0u) {
         *ink = UI_DANGER;
-        return "CRIT 4.0A";
+        static char crit[32];
+        const int32_t tenths = (srvn_crit_ma(v, k) + 50) / 100;
+        snprintf(crit, sizeof(crit), "CRIT %ld.%ldA", (long)(tenths / 10),
+                 (long)(tenths % 10));
+        return crit;
     }
     if ((v->f.port_on & bit) != 0u) {
         *ink = UI_OK;
@@ -509,6 +513,25 @@ const char *srvn_fmt_a(int32_t ma, char *buf, size_t n)
                  (unsigned long)(ca / 100u), (unsigned long)(ca % 100u));
     }
     return buf != NULL ? buf : "";
+}
+
+int32_t srvn_crit_ma(const srv_view_t *v, unsigned k)
+{
+    if (v == NULL || !v->lim_fresh || (v->lim.flags & RCNODE_SLM_LIMITS) == 0u
+        || k >= RCNODE_SRV_CH || v->lim.limit_ma[k] == 0u) {
+        return SRVN_CRIT_MA;
+    }
+    return (int32_t)v->lim.limit_ma[k];
+}
+
+bool srvn_crit_same(const srv_view_t *v)
+{
+    for (unsigned k = 1; k < RCNODE_SRV_CH; ++k) {
+        if (srvn_crit_ma(v, k) != srvn_crit_ma(v, 0u)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 const char *srvn_state_name(uint8_t state)

@@ -4,16 +4,26 @@
  *        operations (node_srv_chan.h, node_srv_win.h).
  *
  * The GATT callback posts here (node_srv_post_chan()): a KAT's clock and a
- * WINREP in atomics, a SETMV, SOURCE or PEAKS in a queue, a CMD in a
+ * WINREP in atomics, a SETMV, SOURCE, PEAKS or TRIP in a queue, a CMD in a
  * mailbox the next one overwrites.  The pump takes them into node_srv_win's
  * state and sends the packets due; the task gives the operations a turn
  * after the screen's switch.
+ *
+ * Board 4's default source: while no central keeps the node linked (the
+ * start, a link's end, PANEL LOST, a STOP) every channel that reads BENCH
+ * is written back to PASS-THROUGH once the node is SAFE, one register a
+ * write, so a channel whose pin a slot holds stays BENCH alone.
+ *
+ * A TRIP writes one port's critical limit, POWER CRIT_MA (board 4, 4.49);
+ * from the first TRIP on a link, report-only included, RCNODE_T_SRV_LIM
+ * goes every 500ms with CRIT_MA read just before.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "node.h"
 #include "node_srv_chan.h"
 #include "node_srv_subq.h"
+#include "node_srv_poll.h"
 #include "node_srv_win.h"
 
 #include <stdatomic.h>
@@ -41,6 +51,11 @@ static uint32_t        s_win_ms;     /**< the last RCNODE_T_SRV_WIN's slot */
 static uint32_t        s_pass_ms;    /**< the last RCNODE_T_SRV_PASS */
 static bool            s_back_owed = true; /**< board 4: PASS-THROUGH owed back (nsw_pass_back()) */
 static bool            s_back_linked; /**< a central kept the node linked at the last pump */
+static atomic_bool     s_lim_rep;    /**< a TRIP on this link: RCNODE_T_SRV_LIM goes */
+static bool            s_lim_have;   /**< s_lim holds CRIT_MA as read */
+static uint16_t        s_lim[RCNODE_SRV_CH]; /**< POWER CRIT_MA of ports 0 to 8 as last read */
+static uint32_t        s_lim_ms;     /**< the last RCNODE_T_SRV_LIM */
+static bool            s_lim_now;    /**< a RCNODE_T_SRV_LIM due at once */
 
 /** @brief The ms clock.  @return ms since the start, wrapping. */
 static uint32_t now_ms(void)
@@ -92,6 +107,14 @@ void node_srv_post_chan(const rcnode_ctl_t *c)
         break;
     case RCNODE_OP_SRV_PEAKS:
         o.a = c->peaks;
+        break;
+    case RCNODE_OP_SRV_TRIP:
+        atomic_store(&s_lim_rep, true);
+        if (c->trip_ch == RCNODE_TRIP_REPORT) {
+            return;   /* the report only: nothing to write */
+        }
+        o.a = c->trip_ch;
+        o.b = c->trip_ma;
         break;
     default:
         return;
@@ -184,6 +207,7 @@ void node_srv_chan_pump(bool ble_up, uint32_t now)
     if (!ble_up) {
         /* The stream, the clock and the operations belong to one link. */
         nsw_link_end(&s_win);
+        atomic_store(&s_lim_rep, false);
         taskENTER_CRITICAL(&s_cmd_mux);
         s_cmd_done = s_cmd_seq;
         taskEXIT_CRITICAL(&s_cmd_mux);
@@ -319,6 +343,111 @@ static void do_cmd(uint32_t now)
 }
 
 /**
+ * @brief POWER's CRIT_MA of ports 0 to 8 read into s_lim, on an IOmcu that
+ *        serves them (nsw_has_crit()).
+ * @param v The view.
+ * @return true when read.
+ */
+static bool lim_read(const node_srv_view_t *v)
+{
+    if (!nsw_has_crit(v)) {
+        s_lim_have = false;
+        return false;
+    }
+    uint16_t regs[RCNODE_SRV_CH];
+    uint8_t nack = 0u;
+    if (node_srv_link_read(LINK_PAGE_POWER, (uint8_t)LINK_PW_CRIT_MA0,
+                           RCNODE_SRV_CH, regs, &nack) != RCNODE_SOR_TAKEN) {
+        return false;
+    }
+    bool ok = true;
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        ok = ok && regs[k] != 0u && rcnode_trip_ma_ok(regs[k]);
+    }
+    if (ok) {   /* a value out of range is not the IOmcu's: not taken */
+        memcpy(s_lim, regs, sizeof s_lim);
+    }
+    s_lim_have = s_lim_have || ok;
+    return true;
+}
+
+/**
+ * @brief RCNODE_T_SRV_LIM from s_lim and POWER's RAIL_MA in the view.
+ * @param v The view.
+ */
+static void lim_send(const node_srv_view_t *v)
+{
+    rcnode_srv_lim_t p;
+    memset(&p, 0, sizeof p);
+    p.hdr.t_node = (uint32_t)node_us();
+    if (s_lim_have) {
+        p.flags |= RCNODE_SLM_LIMITS;
+        memcpy(p.limit_ma, s_lim, sizeof p.limit_ma);
+    }
+    if (nsw_has_crit(v)) {
+        p.flags |= RCNODE_SLM_RAIL;
+        p.rail_ma = v->power[LINK_PW_RAIL_MA];
+    }
+    if (v->linked && (v->read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u) {
+        p.flags |= RCNODE_SLM_TRIP;
+        p.trip = (uint16_t)(v->power[LINK_PW_TRIPPED] & RCNODE_SLM_TRIP_ALL);
+    }
+    uint8_t b[RCNODE_SRV_LIM_LEN];
+    p.hdr.seq = node_ble_stream_seq();
+    if (rcnode_enc_srv_lim(&p, b, sizeof b) == sizeof b) {
+        node_ble_stream(b, sizeof b);
+    }
+}
+
+/**
+ * @brief A TRIP's write: judged, written, the limits read back and
+ *        reported at once.
+ * @param o The operation.  @param now The clock.
+ */
+static void do_trip(const nsw_op_t *o, uint32_t now)
+{
+    const node_srv_view_t *v = node_srv_link_own();
+    uint8_t why = nsw_judge_trip(v, node_srv_link_gate(now), s_lim_have,
+                                 s_lim[o->a], o->b);
+    uint8_t res = RCNODE_SOR_REFUSED;
+    if (why == RCNODE_SOY_OK) {
+        res = node_srv_link_write(LINK_PAGE_POWER, (uint8_t)LINK_PW_CRIT_MA(o->a),
+                                  1u, &o->b, &why);
+        (void)lim_read(v);
+        s_lim_now = true;
+    }
+    if (why != RCNODE_SOY_OK && res == RCNODE_SOR_TAKEN) {
+        res = RCNODE_SOR_REFUSED;
+    }
+    ESP_LOGI(NODE_TAG, "srv: TRIP S%u CRIT %umA: result %u, why %u", (unsigned)o->a + 1u,
+             (unsigned)o->b, (unsigned)res, (unsigned)why);
+    nsw_end(&s_win, o->op, res, why);
+}
+
+/**
+ * @brief RCNODE_T_SRV_LIM's turn: every RCNODE_SRV_LIM_MS on a link
+ *        whose central wrote a TRIP, SENSE_LIMIT read first.
+ * @param now The clock.
+ * @return true when it read.
+ */
+static bool lim_work(uint32_t now)
+{
+    if (!atomic_load(&s_lim_rep)) {
+        s_lim_now = true;   /* the first packet at once on the next link */
+        return false;
+    }
+    if (!s_lim_now && !mstime_elapsed(now, s_lim_ms, RCNODE_SRV_LIM_MS)) {
+        return false;
+    }
+    s_lim_now = false;
+    s_lim_ms = now;
+    const node_srv_view_t *v = node_srv_link_own();
+    const bool read = v->linked && !v->pol.iomcu_lost && lim_read(v);
+    lim_send(v);
+    return read;
+}
+
+/**
  * @brief Board 4's channels back to PASS-THROUGH, one register a write: a
  *        channel whose pin a slot or a port holds is refused alone and
  *        stays BENCH.
@@ -357,8 +486,15 @@ bool node_srv_chan_work(uint32_t now)
     if (s_back_owed && !s_back_linked && do_pass_back()) {
         return true;
     }
+    if (lim_work(now)) {
+        return true;
+    }
     if (!nsw_waits(&s_win, node_srv_link_own()) && nsw_pop(&s_win, &o)) {
-        do_chan(&o, now);
+        if (o.op == RCNODE_OP_SRV_TRIP) {
+            do_trip(&o, now);
+        } else {
+            do_chan(&o, now);
+        }
         return true;
     }
     if (s_cmd_done != s_cmd_seq && mstime_elapsed(now, s_cmd_ms, NODE_SRV_CMD_MIN_MS)) {

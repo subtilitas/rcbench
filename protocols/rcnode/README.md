@@ -80,6 +80,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | 0x53 | `RCNODE_T_SRV_PASS` | STREAM | 62 bytes | every 500ms after SRV_WINREP, while the IOmcu serves PASS_STAT |
 | 0x54 | `RCNODE_T_SRV_TANS` | STREAM | 9 + 13n bytes, 243 at most | once per SRV_TUN |
 | 0x55 | `RCNODE_T_SRV_PAGE` | STREAM | 14 + 2n bytes, 78 at most | once a period of each SRV_SUB slot |
+| 0x56 | `RCNODE_T_SRV_LIM` | STREAM | 30 bytes | every 500ms after SRV_TRIP on the link, and once after each SRV_TRIP write: flags, the rail's current limit (POWER `RAIL_MA`), the critical trips (POWER `TRIPPED` bits 0 to 9) and the 9 ports' critical limits (POWER `CRIT_MA`), board 4 from protocol 4.49 |
 
 The byte tables of each packet are in `include/rcnode.h`, beside its
 struct.
@@ -332,13 +333,11 @@ types only.
 | 0x1E | SRV_CMD | 19 | 9 x 16 bits, S1 first: 0 to 1000, or 0xFFFF for none | servo |
 | 0x1F | SRV_TUN | 6 + 13n, 240 at most | the page tunnel ([The page tunnel](#the-page-tunnel)); not an `rcnode_ctl_t`: `rcnode_dec_tun()` | servo |
 | 0x20 | SRV_THR | 6 | byte 1: seq; bytes 2 and 3: THROTTLE 0 to 10000 (`RCNODE_THR_MAX`); bytes 4 and 5: the outputs it drives, within 0x01FF, not 0 ([Throttle and page subscriptions](#throttle-and-page-subscriptions)) | servo |
-<<<<<<< HEAD
-| 0x21 | SRV_SUB | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 256 at most; byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot (then bytes 2 to 4 are not judged) | servo |
-| 0x22 | SRV_STALL | 6 | bytes 1 and 2: the channels, within 0x01FF, 0 ends the rule (then bytes 3 to 5 are not judged); bytes 3 and 4: the threshold, 1 to 32767mA (`RCNODE_STALL_MA_MAX`); byte 5: windows in a row, 1 to 20 (`RCNODE_STALL_WINS_MAX`) | servo |
-=======
 | 0x21 | SRV_SUB | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 32 at most (`LINK_MAX_REGS`); byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot (then bytes 2 to 4 are not judged) | servo |
->>>>>>> origin/node/srv-thr
+| 0x22 | SRV_STALL | 6 | bytes 1 and 2: the channels, within 0x01FF, 0 ends the rule (then bytes 3 to 5 are not judged); bytes 3 and 4: the threshold, 1 to 32767mA (`RCNODE_STALL_MA_MAX`); byte 5: windows in a row, 1 to 20 (`RCNODE_STALL_WINS_MAX`) | servo |
 | 0x23 | SRV_ACCEPT | 1 | | servo |
+| 0x24 | SRV_RUN | 4 | byte 1: 1 begin or 0 end; bytes 2 and 3: the IOmcu's ARM value, not 0 to begin, 0 to end | servo |
+| 0x25 | SRV_TRIP | 4 | byte 1: the port, 0 to 8, or `RCNODE_TRIP_REPORT` (0xFF) for the report only; bytes 2 and 3: the INA3221 critical limit, 0 (the default, 4000mA) or 100 to 4000mA (`RCNODE_TRIP_MA_MIN`, `RCNODE_TRIP_MA_MAX`), 0 with 0xFF; every other value refused. Board 4's POWER `CRIT_MA` of that port, and `RCNODE_T_SRV_LIM` on STREAM on this link from then on | servo |
 
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO, LENGTH, AXIS,
 ARC, OWNLEN and CAL; it
@@ -406,8 +405,8 @@ and refuses with ATT application error 0x80 (`RCNODE_ATT_BOND`), not
 
 | Class | Ops | Who sends it |
 | --- | --- | --- |
-| `RCNODE_BOND_ALWAYS` | SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | every central |
-| `RCNODE_BOND_APP` | SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_PEAKS | a bonded central; an unbonded one while the node's APP MODE is on |
+| `RCNODE_BOND_ALWAYS` | SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, SRV_TRIP 0xFF, LANG | every central |
+| `RCNODE_BOND_APP` | SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_TRIP, SRV_PEAKS | a bonded central; an unbonded one while the node's APP MODE is on |
 | `RCNODE_BOND_PANEL` | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | a bonded central only |
 
 SRV_RUN is `RCNODE_BOND_PANEL`: the phone app does not send it, and the

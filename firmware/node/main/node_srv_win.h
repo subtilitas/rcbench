@@ -53,9 +53,9 @@ extern "C" {
 
 /** @brief One operation waiting. */
 typedef struct {
-    uint8_t  op;  /**< RCNODE_OP_SRV_SETMV, _SOURCE or _PEAKS */
-    uint8_t  a;   /**< SETMV's flags, SOURCE's source, PEAKS's bits */
-    uint16_t b;   /**< SETMV's mV, SOURCE's mask */
+    uint8_t  op;  /**< RCNODE_OP_SRV_SETMV, _SOURCE, _PEAKS or _TRIP */
+    uint8_t  a;   /**< SETMV's flags, SOURCE's source, PEAKS's bits, TRIP's channel */
+    uint16_t b;   /**< SETMV's mV, SOURCE's mask, TRIP's mA */
 } nsw_op_t;
 
 /** @brief The stream's and the operations' state, the `srv` task's own. */
@@ -201,6 +201,28 @@ bool nsw_fill_pass(const node_srv_view_t *v, rcnode_srv_pass_t *out);
  */
 uint8_t nsw_judge_setmv(const node_srv_view_t *v, node_srv_pw_why_t gate,
                         uint16_t mv, bool hold);
+
+/**
+ * @brief Judge a TRIP's write of a port's critical limit (POWER CRIT_MA,
+ *        board 4 from 4.49).  A limit at or under the one in force (not
+ *        0: 0 is the default, 4000mA) is the safe way and is taken
+ *        whenever the IOmcu is; any other change asks the gate.
+ * @param v    The view.
+ * @param gate node_srv_pol_power_on() now.
+ * @param have The limit in force is known (@p cur).
+ * @param cur  The limit in force, mA.
+ * @param ma   The new limit, mA; 0 the default.
+ * @return RCNODE_SOY_OK, or why not.
+ */
+uint8_t nsw_judge_trip(const node_srv_view_t *v, node_srv_pw_why_t gate,
+                       bool have, uint16_t cur, uint16_t ma);
+
+/**
+ * @brief Whether the IOmcu serves POWER's RAIL_MA and CRIT_MA: board 4 at
+ *        protocol 4.49 or later, POWER read since the last IDENTITY.
+ * @param v The view.  @return true when it does.
+ */
+bool nsw_has_crit(const node_srv_view_t *v);
 
 /**
  * @brief The channels the node puts back to PASS-THROUGH while no central

@@ -375,6 +375,9 @@ TEST_CASE(noise_before_the_first_answer_is_dropped_and_counted)
 TEST_CASE(board_4_reads_thirteen_power_registers_from_4_44)
 {
     CHECK_EQ(node_srv_power_count(4u, LINK_MINOR_RSN9_RAIL), LINK_PW_COUNT_RSN9);
+    CHECK_EQ(node_srv_power_count(4u, LINK_MINOR_RAIL_MA - 1u), LINK_PW_COUNT_RSN9);
+    CHECK_EQ(node_srv_power_count(4u, LINK_MINOR_RAIL_MA), LINK_PW_COUNT_MA);
+    CHECK_EQ(node_srv_power_count(3u, LINK_MINOR_RAIL_MA), LINK_PW_COUNT);
     CHECK_EQ(node_srv_power_count(4u, LINK_MINOR_RSN9_RAIL - 1u), LINK_PW_COUNT);
     CHECK_EQ(node_srv_power_count(3u, LINK_PROTOCOL_MINOR), LINK_PW_COUNT);
 }

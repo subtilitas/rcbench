@@ -68,6 +68,12 @@ rcnode_err_t rcnode_srv_win_body(const uint8_t *b, rcnode_srv_win_t *s);
  * @param s Receives the packet, its header included.
  */
 void rcnode_srv_pass_body(const uint8_t *b, rcnode_srv_pass_t *s);
+/**
+ * @brief RCNODE_T_SRV_LIM's body.
+ * @param b The packet, RCNODE_SRV_LIM_LEN bytes.  @param s Receives it.
+ * @return RCNODE_OK, or RCNODE_ERR_RANGE (rcnode_enc_srv_lim()).
+ */
+rcnode_err_t rcnode_srv_lim_body(const uint8_t *b, rcnode_srv_lim_t *s);
 
 /**
  * @brief The length of the servo role's operations from

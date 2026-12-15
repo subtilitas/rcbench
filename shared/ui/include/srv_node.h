@@ -127,6 +127,9 @@ extern "C" {
 #define SRV_KA_MS     50u  /**< a KEEPALIVE every this many ms */
 #define SRV_ALIVE_MS 100u  /**< the control task's pass older than this:
                                 the panel is not alive, no KEEPALIVE */
+/** @brief An RCNODE_T_SRV_LIM older than this is stale: 3 of its 500ms
+ *         periods. */
+#define SRV_LIM_STALE_MS 1500u
 #define SRV_STALE_MS 500u  /**< a frame older than this is stale: 5 of
                                 RCNODE_SRV_MS */
 #define SRV_KA_SLACK_MS 150u /**< an ARM or LANG owed goes before a
@@ -258,6 +261,8 @@ typedef struct {
     uint8_t  pw_st;        /**< srv_wins_t of RCNODE_OP_SRV_PWREP */
     bool     pw_fresh;     /**< an RCNODE_T_SRV_PW within SRV_STALE_MS */
     rcnode_srv_pw_t pw;    /**< the last one, while fresh; zeros else */
+    bool     lim_fresh;    /**< an RCNODE_T_SRV_LIM within SRV_LIM_STALE_MS */
+    rcnode_srv_lim_t lim;  /**< the last one, while fresh; zeros else */
     uint32_t trips;        /**< rail trips seen on the frames, counted */
     uint8_t  bond;         /**< srvb_st_t of the panel's bond */
     uint32_t bond_num;     /**< the number to compare in SRVB_COMPARE */
@@ -354,6 +359,11 @@ typedef struct {
     bool         have_pw;    /**< pw holds a packet of this link */
     rcnode_srv_pw_t pw;      /**< the last RCNODE_T_SRV_PW */
     uint32_t     pw_ms;      /**< its arrival */
+    srv_wins_t   lim_st;     /**< RCNODE_OP_SRV_TRIP's report on this link,
+                                  after PWREP: RCNODE_T_SRV_LIM */
+    bool         have_lim;   /**< lim holds a packet of this link */
+    rcnode_srv_lim_t lim;    /**< the last RCNODE_T_SRV_LIM */
+    uint32_t     lim_ms;     /**< its arrival */
     uint32_t     trips;      /**< rail trips seen on the frames, counted */
     bool         stall_due;  /**< RCNODE_OP_SRV_STALL owed */
     uint16_t     stall_mask; /**< its channels; 0 ends the rule */

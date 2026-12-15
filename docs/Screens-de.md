@@ -10684,7 +10684,7 @@ SERVOMODUL zeigt die Bindung des Moduls:
 - S1 bis S9 stehen in 3 Reihen zu 3 Zellen, je 225 x 156px, 8px Abstand,
   ab x 324. Eine Zelle zeigt das Kästchen, den Namen des Ausgangs in
   20 x 36, seinen GPIO, die Port-Spannung wie auf CHANNELS von SERVO NODE
-  (`EIN`, `AUS`, `KEIN SCHALT`, `BEC`, `CRIT 4.0A`, oder `--` ohne Frame
+  (`EIN`, `AUS`, `KEIN SCHALT`, `BEC`, `CRIT 4.0A` mit der kritischen Grenze des Ports, oder `--` ohne Frame
   des Moduls in 500ms) und was ihn hält: den Namen eines anderen
   Protokolls, oder rot `PROG-PORT n` für einen Ausgang, den ein
   Programmier-Port des Moduls mit einer Funktion außer NONE hält.

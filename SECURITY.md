@@ -314,14 +314,14 @@ with ATT error 0x80 (`RCNODE_ATT_BOND`).
 
 | Write | Any central, APP MODE on | Any central, APP MODE off | Bonded central |
 | --- | --- | --- | --- |
-| reads (STATUS, INFO, the stream), SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | yes | yes | yes |
-| SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_PEAKS | yes | no | yes |
+| reads (STATUS, INFO, the stream), SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, SRV_TRIP 0xFF (the report), LANG | yes | yes | yes |
+| SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_TRIP, SRV_PEAKS | yes | no | yes |
 | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
 
 APP MODE is a setting on the node's BOND screen, on by default, kept in
 NVS. It lets the phone app, which does not bond, arm the node with the
-node's own card hold, set the rail's voltage and switch the rail and
-ports. A
+node's own card hold, set the rail's voltage and each port's critical
+limit, and switch the rail and ports. A
 node without any bond takes the panel's own writes from nobody.
 
 The panel starts encryption on each link to the node it holds a key for.

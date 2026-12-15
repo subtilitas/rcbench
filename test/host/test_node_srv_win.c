@@ -519,6 +519,44 @@ TEST_CASE(board_4_puts_bench_channels_back_to_pass_through)
     CHECK(!ready);
 }
 
+/** @brief A TRIP's write of a port's critical limit: lower or equal
+ *  taken while the gate is shut, any other change (higher, 0 the default,
+ *  unknown) only through the gate; no CRIT_MA (board 3, before 4.49, POWER
+ *  unread) and no IOmcu refuse. */
+TEST_CASE(a_trip_limit_lowers_always_and_raises_through_the_gate)
+{
+    node_srv_view_t v;
+    view(&v);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 49u;
+    CHECK(nsw_has_crit(&v));
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_STOP, true, 2000u, 1500u), RCNODE_SOY_OK);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_STOP, true, 2000u, 2000u), RCNODE_SOY_OK);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_STOP, true, 2000u, 2001u), RCNODE_SOY_STOP);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_NO_PANEL, true, 2000u, 0u),
+             RCNODE_SOY_NO_PANEL);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_NO_PANEL, false, 2000u, 500u),
+             RCNODE_SOY_NO_PANEL);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_OK, true, 2000u, 4000u), RCNODE_SOY_OK);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_OK, false, 0u, 0u), RCNODE_SOY_OK);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 48u;
+    CHECK(!nsw_has_crit(&v));
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_OK, true, 2000u, 100u), RCNODE_SOY_NO_CRIT);
+    view(&v);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 49u;
+    v.board = NODE_SRV_IOMCU_BOARD;
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_OK, true, 2000u, 100u), RCNODE_SOY_NO_CRIT);
+    view(&v);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 49u;
+    v.read_rows &= ~(1u << NODE_SRV_ROW_POWER);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_OK, true, 2000u, 100u), RCNODE_SOY_NO_CRIT);
+    view(&v);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 49u;
+    v.pol.iomcu_lost = true;
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_OK, true, 2000u, 100u), RCNODE_SOY_NO_IOMCU);
+    CHECK_EQ(nsw_judge_trip(NULL, NODE_SRV_PW_OK, true, 2000u, 100u), RCNODE_SOY_NO_IOMCU);
+    CHECK(!nsw_has_crit(NULL));
+}
+
 int main(void)
 {
     RUN(a_lower_set_point_is_taken_without_the_link_and_a_raise_needs_it);
@@ -535,5 +573,6 @@ int main(void)
     RUN(the_queue_holds_eight_and_ends_the_ninth);
     RUN(a_cmd_past_150ms_sends_no_further_request);
     RUN(board_4_puts_bench_channels_back_to_pass_through);
+    RUN(a_trip_limit_lowers_always_and_raises_through_the_gate);
     return test_summary("node_srv_win");
 }

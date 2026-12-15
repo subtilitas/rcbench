@@ -28,7 +28,8 @@ static const uint8_t k_app_ops[][2] = {
     { RCNODE_OP_SRV_SAFE, 0u },  { RCNODE_OP_SRV_ARM, 0u },
     { RCNODE_OP_SRV_POWER, 1u }, { RCNODE_OP_SRV_POWER, 0u },
     { RCNODE_OP_SRV_PWREP, 0u }, { RCNODE_OP_LANG, 0u },
-    { RCNODE_OP_SRV_SETMV, 0u },
+    { RCNODE_OP_SRV_SETMV, 0u }, { RCNODE_OP_SRV_TRIP, 0u },
+    { RCNODE_OP_SRV_TRIP, RCNODE_TRIP_REPORT },
 };
 
 /** @brief The panel's own writes, which need a bond. */
@@ -88,6 +89,16 @@ TEST_CASE(app_mode_off_leaves_reading_and_switching_off)
     CHECK(!nbd_allows(RCNODE_OP_SRV_SETMV, 0u, false, false));
     CHECK(nbd_allows(RCNODE_OP_SRV_SETMV, 0u, true, false));
     CHECK(nbd_allows(RCNODE_OP_SRV_SETMV, 1u, true, true));
+    /* TRIP's write on every channel as SETMV; its report from every
+     * central. */
+    for (uint8_t ch = 0u; ch < RCNODE_SRV_CH; ++ch) {
+        CHECK_EQ(NBD_APP, nbd_class(RCNODE_OP_SRV_TRIP, ch));
+        CHECK(nbd_allows(RCNODE_OP_SRV_TRIP, ch, false, true));
+        CHECK(!nbd_allows(RCNODE_OP_SRV_TRIP, ch, false, false));
+        CHECK(nbd_allows(RCNODE_OP_SRV_TRIP, ch, true, false));
+    }
+    CHECK_EQ(NBD_ALWAYS, nbd_class(RCNODE_OP_SRV_TRIP, RCNODE_TRIP_REPORT));
+    CHECK(nbd_allows(RCNODE_OP_SRV_TRIP, RCNODE_TRIP_REPORT, false, false));
 }
 
 TEST_CASE(every_op_is_judged_by_the_table)
@@ -110,11 +121,11 @@ TEST_CASE(every_op_is_judged_by_the_table)
             panel += c == NBD_PANEL;
         }
     }
-    /* 7 ops twice, POWER OFF and SOURCE OFF once; ARM, PEAKS and SETMV
-     * twice, POWER ON once; 7 panel ops twice (SRV_RUN among them) and
-     * SOURCE PASS once. */
+    /* 7 ops twice, POWER OFF and SOURCE OFF once; ARM, PEAKS, SETMV and
+     * TRIP twice (channels 0 and 1), POWER ON once; 7 panel ops twice
+     * (SRV_RUN among them) and SOURCE PASS once. */
     CHECK_EQ(16u, always);
-    CHECK_EQ(7u, app);
+    CHECK_EQ(9u, app);
     CHECK_EQ(15u, panel);
     CHECK_EQ(NBD_NONE, nbd_class(RCNODE_OP_RUN, 0u));
     CHECK(!nbd_allows(RCNODE_OP_NAME, 0u, true, true));

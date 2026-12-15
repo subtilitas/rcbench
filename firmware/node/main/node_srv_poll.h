@@ -274,8 +274,9 @@ void node_srv_view_took_row(node_srv_view_t *v, node_srv_row_t row);
 #define NODE_SRV_POWER_FAST_MS 10u
 
 /**
- * @brief The POWER registers to read: 13 from board 4 at protocol 4.44 or
- *        later (LINK_PW_COUNT_RSN9), else 6.
+ * @brief The POWER registers to read: 16 from board 4 at protocol 4.49 or
+ *        later (LINK_PW_COUNT_MA, RAIL_MA the last), 13 from board 4 at
+ *        4.44 to 4.48 (LINK_PW_COUNT_RSN9), else 6.
  * @param hardware IDENTITY's board.
  * @param minor    IDENTITY's protocol minor.
  * @return The count.

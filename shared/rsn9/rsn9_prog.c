@@ -114,7 +114,9 @@ void rsn9_prog_view(const prog_rail_t *r, const rsn9_prog_io_t *io,
     const bool conv_off = !rail && io->st.rail_mv < RSN9_RAIL_OFF_MV;
     out->off      = (conv_off || !sw) && !r->pending;
     out->set_mv   = set;
-    out->set_ma   = (uint16_t)RSN9_CRIT_MA;
+    out->set_ma   = (r->port >= 0 && r->port < (int)RSN9_PORTS)
+                    ? io->st.crit_ma[r->port]
+                                         : (uint16_t)RSN9_CRIT_MA;
     out->vin_mv   = 0u;
     out->latched  = pd.latched || r->sticky || io->pg->tripped != 0u
                     || rsn9_power_refusal(&io->st) != RSN9_R_NONE

@@ -327,6 +327,28 @@ uint8_t nsw_judge_setmv(const node_srv_view_t *v, node_srv_pw_why_t gate,
     return rail_on && !hold ? RCNODE_SOY_HOLD : RCNODE_SOY_OK;
 }
 
+bool nsw_has_crit(const node_srv_view_t *v)
+{
+    return v != NULL && v->linked && v->board == NODE_SRV_IOMCU_BOARD_RSN9
+           && v->identity[LINK_ID_PROTOCOL_MINOR] >= LINK_MINOR_RAIL_MA
+           && (v->read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u;
+}
+
+uint8_t nsw_judge_trip(const node_srv_view_t *v, node_srv_pw_why_t gate,
+                       bool have, uint16_t cur, uint16_t ma)
+{
+    if (v == NULL || !iomcu(v)) {
+        return RCNODE_SOY_NO_IOMCU;
+    }
+    if (!nsw_has_crit(v)) {
+        return RCNODE_SOY_NO_CRIT;
+    }
+    if (have && cur != 0u && ma != 0u && ma <= cur) {
+        return RCNODE_SOY_OK;   /* a lower limit: the safe way, always */
+    }
+    return gate != NODE_SRV_PW_OK ? (uint8_t)gate : RCNODE_SOY_OK;
+}
+
 uint16_t nsw_pass_back(const node_srv_view_t *v, bool *ready)
 {
     *ready = false;

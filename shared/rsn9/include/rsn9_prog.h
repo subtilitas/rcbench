@@ -38,7 +38,7 @@
  *     console test run, a failure no OFF has cleared); the controller's
  *     reason is returned with it.
  *   - The session's current limit is not applied: the converter's
- *     IOUT_LIMIT and port k's INA3221 critical limit (RSN9_CRIT_MA) stand,
+ *     IOUT_LIMIT and port k's INA3221 critical limit (CRIT_MA, RSN9_CRIT_MA by default) stand,
  *     and the view reports that critical limit as set_ma.  The view
  *     reports no input voltage: the buck-boost converter needs no
  *     headroom under VIN.

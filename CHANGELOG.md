@@ -6,6 +6,46 @@ history is in git.
 
 ## Unreleased
 
+### Added
+
+- Critical limits from the app: the servo node takes SRV_TRIP (0x25, 4
+  bytes: the port 0 to 8, the limit 0 or 100 to 4000mA) and writes it into
+  board 4's POWER `CRIT_MA` for that port, the INA3221 Critical limit
+  whose alert (CRIT_N) cuts the rail converter in hardware. 0 sets the
+  default 4000mA back. A bonded central, or any central while APP MODE is
+  on, may send it; with APP MODE off an unbonded central gets ATT error
+  0x80. A lower limit is taken always; a higher one, 0 or the first write
+  needs the node's gate. A trip stays as before: the rail off, `TRIPPED`
+  names the port, the bench SAFE with the arm latch set until a CLEAR.
+  The limits are not kept: every IOmcu start sets 4000mA.
+- `RCNODE_T_SRV_LIM` (0x56, 30 bytes): from the first SRV_TRIP on a link
+  (port 0xFF asks for the report alone) the node sends the 9 critical
+  limits, the critical trips (POWER `TRIPPED` bits 0 to 9) and the rail
+  converter's current limit every 500ms.
+- Board 4's POWER `RAIL_MA` (15, read only) and `CRIT_MA` (16 to 24),
+  link protocol 4.49. `RAIL_MA` is the converter's current limit, which
+  the IOmcu sets from the PD contract.
+- SERVO NODE shows each port's critical limit as the node reports it: the
+  rail card's CRITICAL LIMIT row, the channel's figure, the current bar's
+  end and the port's `CRIT` tag after a trip.
+
+### Changed
+
+- The rsn9 servo node (board 4) starts in PASS-THROUGH: the IOmcu starts
+  every channel whose pin no kept slot or port holds on PASS-THROUGH, and
+  the node puts BENCH channels back to PASS-THROUGH while no central
+  keeps it linked (the link's end, PANEL LOST, a STOP), SAFE only. The
+  panel still switches channels to BENCH. Board 3 keeps BENCH at its
+  start.
+- SRV_SETMV, the rail's voltage, is APP class: an unbonded central sets it
+  while APP MODE is on.
+- The link protocol is 4.49.
+
+### Fixed
+
+- `protocols/rcnode/README.md` lists SRV_RUN (0x24) and has no merge
+  conflict markers in its control table.
+
 ## 0.24.1-rc1 - 2026-12-14
 
 0.24.1-rc1 is a release candidate of 0.24.1. A release candidate is a

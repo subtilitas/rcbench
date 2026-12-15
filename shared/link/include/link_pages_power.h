@@ -75,6 +75,24 @@
  *
  * RAIL 0 still switches every port off; PORT_WANT keeps its meaning.
  *
+ * From protocol 4.49 (LINK_MINOR_RAIL_MA) board 4 serves ten more
+ * registers (LINK_PW_COUNT_CRIT, 25 registers); board 3 refuses them
+ * (LINK_NACK_BAD_RANGE).
+ *
+ *   RAIL_MA    (15, read only) the converter's output current limit (the
+ *              TPS55285's IOUT_LIMIT) as the controller wrote it last, mA:
+ *              taken from the PD contract, 500mA at least
+ *              (shared/rsn9/rsn9_parts.c, rsn9_ilim_ma()); 0 before the
+ *              first write.  A write that reaches it is refused with
+ *              LINK_NACK_READ_ONLY.
+ *   CRIT_MA k  (16 + k, k 0 to 8) port k's INA3221 critical limit in mA,
+ *              the one in force: CRIT_N low cuts the converter in hardware
+ *              when port k's current passes it.  A write takes 0 (back to
+ *              LINK_PW_CRIT_MAX, the default) or LINK_PW_CRIT_MIN to
+ *              LINK_PW_CRIT_MAX, in any bank state, whole or not at all;
+ *              anything else is LINK_NACK_BAD_VALUE.  Not kept: every
+ *              start is LINK_PW_CRIT_MAX on every port.
+ *
  * On board 4 RAIL 1 is also refused (LINK_NACK_BAD_VALUE) without port
  * switches (SW_FITTED high, or none found by the port check) and while a
  * failed start-up test holds the controller; REASON then says why.
@@ -105,12 +123,22 @@ enum {
     LINK_PW_PORT_SET  = 13, /**< boards 3 and 4 (4.45): bits to add to PORT_WANT, write only */
     LINK_PW_PORT_CLR  = 14, /**< boards 3 and 4 (4.45): bits to clear from PORT_WANT, write only */
     LINK_PW_COUNT_BITS = 15,
+    LINK_PW_RAIL_MA   = 15, /**< board 4 (4.49): the converter's current limit, mA, read only */
+    LINK_PW_COUNT_MA  = 16, /**< registers up to RAIL_MA, as the servo node polls them */
+    LINK_PW_CRIT_MA0  = 16, /**< board 4 (4.49): port 0's critical limit, mA; port k at 16 + k */
+    LINK_PW_COUNT_CRIT = 25,
 };
+/** @brief Port @p k's CRIT_MA register. */
+#define LINK_PW_CRIT_MA(k) ((unsigned)LINK_PW_CRIT_MA0 + (unsigned)(k))
+#define LINK_PW_CRIT_MIN 100u   /**< the lowest CRIT_MA, mA (RSN9_CRIT_MIN_MA) */
+#define LINK_PW_CRIT_MAX 4000u  /**< the highest CRIT_MA and the default, mA (RSN9_CRIT_MA) */
 
 /** @brief The first minor with board 4's registers 6 to 12. */
 #define LINK_MINOR_RSN9_RAIL 44u
 /** @brief The first minor with PORT_SET and PORT_CLR on boards 3 and 4. */
 #define LINK_MINOR_PORT_BITS 45u
+/** @brief The first minor with board 4's RAIL_MA. */
+#define LINK_MINOR_RAIL_MA   49u
 
 /** @brief RAIL_MV: the lowest set point, mV. */
 #define LINK_PW_MV_MIN       800u

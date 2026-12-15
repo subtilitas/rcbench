@@ -2711,10 +2711,10 @@ of the last 500ms `NO STATE FROM THE NODE YET`.
 | --- | --- |
 | CH | S1 to S9 |
 | SOURCE | PASS-THROUGH in cyan, BENCH in amber, OFF in grey |
-| PORT | ON, PWR OFF, NO SWITCH, BEC, CRIT 4.0A after a critical trip |
+| PORT | ON, PWR OFF, NO SWITCH, BEC, CRIT and the port's critical limit after a critical trip (CRIT 4.0A by default) |
 | IN, OUT | the last pulse in and out, in microseconds; RX LOST when the input is lost |
 | bar | 800us to 2200us: in as an outline above, out filled below |
-| CURRENT | the window's mean, with a bar to 4.00A and the peak's mark |
+| CURRENT | the window's mean, with a bar to the port's critical limit (4.00A by default) and the peak's mark |
 | PEAK | the highest window maximum since RESET PEAKS or the stream's start |
 | VOLT | the port's mean voltage in the window |
 
@@ -2759,7 +2759,8 @@ capture, a stall, a lapped ring, no capture).
 
 The rail's card: RAIL as measured, VIN, TOTAL, the set point
 (0.80V to 8.40V) with -0.1 and +0.1, and STATE, PORT CHECK, the critical
-limit (4.00A a port, fixed on the rsn9) and the ports with a BEC. 9 tiles
+limit (`4.00A PER PORT` by default; the node's value when every port has
+the same, else `SET PER PORT`) and the ports with a BEC. 9 tiles
 hold each port's source, current, voltage and its button.
 
 | Control | Gesture | Does |
@@ -3141,7 +3142,8 @@ sends SAFE, the rail's OFF and an OFF for every port the IOmcu wants or
 drives, and drops every ON owed. The alert reads
 `SERVO NODE RAIL TRIPPED: CRIT S4. RAIL OFF, ALL PORTS OFF, SAFE`
 on any screen. The rail strip reads RAIL FAULT with the reason, and the
-port's row CRIT 4.0A. A trip that stands when the link comes up is shown
+port's row CRIT with the port's critical limit, CRIT 4.0A by default
+([Servo node: Critical limits](Nodes-servo.md#critical-limits)). A trip that stands when the link comes up is shown
 and sends nothing.
 
 ### Limits of SERVO NODE
@@ -3149,10 +3151,10 @@ and sends nothing.
 - The rows of CHANNELS are 33px tall and those of PASS 27px, under the
   48px (7.2mm) of the other controls: 9 rows fit the body only so.
 - The rotary knob does not move on SERVO NODE.
-- The 4.00A critical limit is the only fast stop of the node's channels
+- The critical limit (4.00A a port by default) is the only fast stop of the node's channels
   outside a TEST run, whose stall rule runs on the node; the panel's copy
   of a window is 50ms to 300ms old. A node that refuses the stall rule
-  leaves the 4.00A limit as a TEST run's only fast stop: the report says
+  leaves the critical limit as a TEST run's only fast stop: the report says
   so.
 - BUS's rows are 27px tall, under the 48px of the other controls. The
   programmers it opens run on their own screens; SERVO NODE's rail strip
@@ -3172,8 +3174,9 @@ and sends nothing.
 - The rail packet is asked for once a link; it then comes every 100ms
   until the link ends, also after SERVO NODE is left.
 - SENSE_LIMIT, the adjustable alert of each channel, is not set from SERVO
-  NODE: the node takes no SENSE_LIMIT write. The 4.00A critical limit is
-  fixed.
+  NODE: the node takes no SENSE_LIMIT write. Each port's critical limit
+  is set from the phone app (SRV_TRIP); SERVO NODE shows it and sets none
+  ([Servo node: Critical limits](Nodes-servo.md#critical-limits)).
 - A log row's time is the packet's arrival on the panel; the radio's
   timing moves it by up to one connection interval (not measured).
 - The 20 rows a second the log takes are not measured on hardware (plan

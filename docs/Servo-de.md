@@ -2878,10 +2878,10 @@ letzten 500ms `NOCH KEIN ZUSTAND VOM MODUL`.
 | --- | --- |
 | CH | S1 bis S9 |
 | SOURCE | PASS-THROUGH in Cyan, BENCH in Gelb, OFF in Grau |
-| PORT | EIN, AUS, KEIN SCHALT, BEC, CRIT 4.0A nach einer kritischen Auslösung |
+| PORT | EIN, AUS, KEIN SCHALT, BEC, CRIT und die kritische Grenze des Ports nach einer kritischen Auslösung (ab Werk CRIT 4.0A) |
 | EIN, AUS | der letzte Puls ein und aus, in Mikrosekunden; KEIN RX bei verlorenem Eingang |
 | Balken | 800us bis 2200us: ein als Umriss oben, aus gefüllt unten |
-| STROM | das Mittel im Fenster, mit Balken bis 4.00A und der Marke der Spitze |
+| STROM | das Mittel im Fenster, mit Balken bis zur kritischen Grenze des Ports (ab Werk 4.00A) und der Marke der Spitze |
 | SPITZE | der höchste Fenster-Höchstwert seit SPITZEN NULLEN oder dem Start des Stroms |
 | VOLT | die mittlere Spannung des Ports im Fenster |
 
@@ -2927,7 +2927,8 @@ Eingänge und der Zustand der Erfassung.
 
 Die Karte der Schiene: RAIL gemessen, VIN, GESAMT, der Sollwert (0.80V bis
 8.40V) mit -0.1 und +0.1, und STATE, PORTPRÜFUNG, die kritische Grenze
-(4.00A je Port, auf dem rsn9 fest) und die Ports mit BEC. 9 Kacheln zeigen
+(ab Werk `4.00A JE PORT`; der Wert des Moduls, wenn alle Ports denselben
+haben, sonst `JE PORT GESETZT`) und die Ports mit BEC. 9 Kacheln zeigen
 je Port Quelle, Strom, Spannung und seinen Knopf.
 
 | Bedienelement | Geste | Wirkung |
@@ -3343,7 +3344,8 @@ AUS für jeden Port, den der IOmcu will oder treibt, und verwirft jedes
 offene EIN. Der Alarm lautet
 `SCHIENE DES SERVOMODULS AUSGELÖST: CRIT S4. SCHIENE AUS, ALLE PORTS AUS, SAFE`
 auf jedem Bildschirm. Der Schienenstreifen zeigt SCHIENENFEHLER mit dem
-Grund, die Zeile des Ports CRIT 4.0A. Eine Auslösung, die beim Aufbau der
+Grund, die Zeile des Ports CRIT mit der kritischen Grenze des Ports, ab
+Werk CRIT 4.0A ([Servomodul: Kritische Grenzen](Nodes-servo-de.md#kritische-grenzen)). Eine Auslösung, die beim Aufbau der
 Verbindung schon besteht, wird gezeigt und sendet nichts.
 
 ### Grenzen von SERVO NODE
@@ -3351,10 +3353,10 @@ Verbindung schon besteht, wird gezeigt und sendet nichts.
 - Die Zeilen von KANÄLE sind 33px hoch, die von PASS 27px, unter den 48px
   (7.2mm) der anderen Bedienelemente: nur so passen 9 Zeilen.
 - Der Drehknopf wirkt auf SERVO NODE nicht.
-- Die kritische Grenze von 4.00A ist der einzige schnelle Stopp der Kanäle
+- Die kritische Grenze (ab Werk 4.00A je Port) ist der einzige schnelle Stopp der Kanäle
   des Moduls außerhalb eines TEST-Laufs, dessen Blockierregel am Modul
   läuft; die Kopie eines Fensters im Panel ist 50ms bis 300ms alt. Ein
-  Modul, das die Blockierregel ablehnt, lässt die Grenze von 4.00A als
+  Modul, das die Blockierregel ablehnt, lässt die kritische Grenze als
   einzigen schnellen Stopp eines TEST-Laufs: der Bericht sagt es.
 - Die Zeilen von BUS sind 27px hoch, unter den 48px der anderen
   Bedienelemente. Die Programmierer, die es öffnet, laufen auf ihren
@@ -3378,7 +3380,9 @@ Verbindung schon besteht, wird gezeigt und sendet nichts.
   SERVO NODE.
 - SENSE_LIMIT, der einstellbare Alarm je Kanal, wird nicht auf SERVO NODE
   gesetzt: das Modul nimmt kein Schreiben von SENSE_LIMIT. Die kritische
-  Grenze von 4.00A ist fest.
+  Grenze jedes Ports setzt die Handy-App (SRV_TRIP); SERVO NODE zeigt sie
+  und setzt keine
+  ([Servomodul: Kritische Grenzen](Nodes-servo-de.md#kritische-grenzen)).
 - Die Zeit einer Logzeile ist die Ankunft des Pakets am Panel; das Timing
   des Funks verschiebt sie um bis zu ein Verbindungsintervall (nicht
   gemessen).

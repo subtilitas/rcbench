@@ -14,7 +14,7 @@
  * SERVO NODE shows the node's binding: a protocol list as the grid view's,
  * without PROG PORT entries, and its outputs S1 to S9 as a 3 x 3 grid,
  * each with its GPIO and its port's power tag (ON, PWR OFF, NO SWITCH,
- * BEC, CRIT 4.0A).  Only board 4 (the rsn9 carrier) takes a binding here;
+ * BEC, CRIT and the port's critical limit, CRIT 4.0A by default).  Only board 4 (the rsn9 carrier) takes a binding here;
  * a board 3 node's cells are grey and the reason line says so.  The
  * binding model holds 8 slots, so 8 of the 9 outputs take a pin at once.
  *
@@ -204,7 +204,7 @@ bool outputs_node_tap(unsigned k);
 outputs_cell_t outputs_node_cell(unsigned k, char *label, size_t cap);
 
 /**
- * @brief S @p k's port power tag: ON, PWR OFF, NO SWITCH, BEC, CRIT 4.0A,
+ * @brief S @p k's port power tag: ON, PWR OFF, NO SWITCH, BEC, CRIT 4.0A (the port's critical limit),
  *        or `--` without a current frame from the node.
  * @param k   1 to 9
  * @param ink receives its colour; may be NULL

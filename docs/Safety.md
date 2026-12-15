@@ -1279,6 +1279,15 @@ Current limitations:
   run, and the reverse with ARM 0x0002. The IOmcu judges this every
   main-loop pass ([Link, The PASS and PASS_STAT
   pages](Link.md#the-pass-and-pass_stat-pages)).
+- The rsn9 servo node (board 4) starts every free channel on
+  PASS-THROUGH, and its node puts BENCH channels back to PASS-THROUGH when
+  no central keeps it linked (the link's end, PANEL LOST, a STOP). The
+  rule above still decides the pads: the bank starts SAFE, a
+  PASS-THROUGH pad is low until an ARM names the channel's role, and STOP,
+  an error, the failsafe and PANEL LOST drop it. The node writes the
+  source back only while SAFE. Nothing of it is kept across a power cycle
+  ([Servo node: The default source on board
+  4](Nodes-servo.md#the-default-source-on-board-4)).
 - A switch to ARMED for the other role goes through SAFE. The panel writes ARM = 0,
   waits at least 100ms, then writes the new roles; the IOmcu refuses
   a change from one non-zero ARM to another with BAD_VALUE.
