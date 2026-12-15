@@ -6,6 +6,53 @@ history is in git.
 
 ## Unreleased
 
+## 0.24.1-rc4 - 2026-12-15
+
+0.24.1-rc4 is a release candidate of 0.24.1, a testing release: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line. Every image reports 0.24.1, as
+0.24.1-rc3 does.
+
+Update together. Load the panel, every IOmcu and every servo node from
+this release, then the C6 radio:
+
+- The link protocol stays 4.49, as in 0.24.1-rc3.
+- The servo node of this release has a visible MENU and reports why an
+  ARM failed in byte 25 of its state frame. A panel of this release shows
+  the reason in its alert band; a node of an earlier release sends 0 and
+  the panel shows the generic text.
+- The C6 radio's image is that of 0.24.1-rc3: rcbench build 1
+  (`FW_C6_BUILD`) beside esp_hosted 2.13.0. The file keeps its name,
+  `rcbench-c6-2.13.0.bin`.
+- The servo node takes no update from a panel: load it and its board 3 or
+  4 IOmcu over USB, or with the [web flasher](flasher/README.md).
+
+The panel image with both IOmcu images and both logic analyser images is
+5,272,192 bytes, 2,854,272 bytes (35.1%) under its slot of 8,126,464
+(release build, measured on this tree). The assets are those of
+0.24.1-rc3 under the new version:
+`rcbench-panel-p4-v0.24.1-rc4.zip`,
+`rcbench-panel-p4-v0.24.1-rc4.bin`, `rcbench-iomcu-v0.24.1-rc4.zip`,
+`rcbench-iomcu-rbmod-v0.24.1-rc4.zip`, `rcbench-iomcu-rsn9-v0.24.1-rc4.zip`,
+`rcbench-iomcu-rsn9-console-v0.24.1-rc4.zip`, the C6 images of 2.13.0
+(rcbench build 1), the node images
+`rcbench-node-{pwr,bal,display,c6147,ws185}-0.24.1-rc4.bin` with their
+merged images, `rcbench-node-srv-merged-0.24.1-rc4.bin`, the Dial's and
+the K518 Dial's images, a `.sig` beside each `.bin`, the printers' bundle
+`rcbench-printers-v0.24.1-rc4.txt` with its `.sig`, and `SHA256SUMS`.
+
+A bench on 0.24.0-rc1 to 0.24.1-rc3 set to RELEASES: TESTING is offered
+0.24.1-rc4. A bench on 0.23.18 or older is not: load it once by hand,
+`rcbench-panel-p4-v0.24.1-rc4.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB.
+
+The entries below cover the pull requests merged since v0.24.1-rc3: #1207
+(the servo node's MENU with BOND, NODE INFO, LANGUAGE, BRIGHTNESS, RESET
+PEAKS and RESTART, a visible MENU button, a drag down from the band, the
+SWITCH APP MODE wording) and #1208 (the servo node reports why an ARM
+failed).
+
 ### Added
 
 - Servo node: `MENU`, a button at the band's left on the overview, and a
