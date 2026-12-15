@@ -97,6 +97,19 @@ static const gfx_font_t *fit(const char *s, int w, const gfx_font_t *a,
 /* ------------------------------------------------------------------ band */
 
 /**
+ * @brief Whether the band shows the drag's hint: on the overview, with no
+ *        note and no hold's bar in the band, until the BOND screen first
+ *        opens.
+ * @param m The model.
+ * @return true to draw it.
+ */
+static bool pull_hint_shown(const nss_model_t *m)
+{
+    return m->pull_hint && !m->ask && !m->bond_scr && m->view < 0 && m->note[0] == '\0'
+           && !(m->hold_pm > 0u && m->hold_on == NSS_HOLD_PEAKS);
+}
+
+/**
  * @brief The band's hash.
  * @param m The model.
  * @return The hash.
@@ -110,6 +123,9 @@ static uint32_t band_sum(const nss_model_t *m)
     h = fnv(h, &m->link, 1u);
     h = fnv(h, &m->bond.link, 1u);
     h = fnv(h, &m->pill, 1u);
+    h = fnv(h, &m->title_down, sizeof m->title_down);
+    const bool hint = pull_hint_shown(m);
+    h = fnv(h, &hint, sizeof hint);
     h = fnv_s(h, m->note);
     return fnv(h, &bar, sizeof bar);
 }
@@ -121,6 +137,12 @@ static uint32_t band_sum(const nss_model_t *m)
 static void draw_band(gfx_canvas_t *c, const nss_model_t *m)
 {
     gfx_fill_rect(c, 0, 0, NSS_W, NSS_BAND_H, C_BAND);
+    const gfx_rect_t target = nss_title_rect(m);
+    if (m->title_down && target.w > 0) {
+        /* The press on the title is taken: its part of the band lights. */
+        gfx_fill_rect(c, 0, 0, target.w, NSS_BAND_H, C_EDGE);
+        gfx_fill_rect(c, 0, NSS_BAND_H - 3, target.w, 3, C_CYAN);
+    }
     if (m->note[0] != '\0') {
         const gfx_font_t *f = fit(m->note, NSS_PILL_X - 2 * NSS_TITLE_X, &gfx_font_8x16,
                                   &gfx_font_6x12, &gfx_font_6x12);
@@ -137,6 +159,16 @@ static void draw_band(gfx_canvas_t *c, const nss_model_t *m)
     } else {
         (void)gfx_text(c, NSS_TITLE_X, 3, nss_text(NSS_T_TITLE, m->lang),
                        &gfx_font_8x16, C_TEXT, 1);
+        if (pull_hint_shown(m)) {
+            /* A chevron down and BOND: the drag down from the band opens it. */
+            const int x = NSS_HINT_X;
+            gfx_line(c, x, 8, x + 4, 12, C_CYAN);
+            gfx_line(c, x + 4, 12, x + 8, 8, C_CYAN);
+            gfx_line(c, x, 9, x + 4, 13, C_CYAN);
+            gfx_line(c, x + 4, 13, x + 8, 9, C_CYAN);
+            (void)gfx_text(c, x + 12, 5, nss_text(NSS_T_B_TITLE, m->lang), &gfx_font_6x12,
+                           C_CYAN, 1);
+        }
         static const uint8_t k_word[] = {
             [NSS_LINK_STANDALONE] = NSS_T_STANDALONE,
             [NSS_LINK_LINKED]     = NSS_T_LINKED,

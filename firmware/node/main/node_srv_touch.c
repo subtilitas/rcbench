@@ -10,9 +10,12 @@
 
 #include <stddef.h>
 
+_Static_assert(NSS_DRAG_TOP <= NSS_RAIL_Y - NSS_ZONE_PAD,
+               "a drag from the band never starts on the RAIL button's zone");
+
 void nss_touch_init(nss_touch_t *t)
 {
-    *t = (nss_touch_t){ false, false, 0u, 0u, 0, 0 };
+    *t = (nss_touch_t){ false, false, false, 0u, 0u, 0, 0 };
 }
 
 nss_ev_t nss_touch_step(nss_touch_t *t, bool down, int x, int y,
@@ -23,12 +26,30 @@ nss_ev_t nss_touch_step(nss_touch_t *t, bool down, int x, int y,
         if (!t->down) {
             t->down = true;
             t->fired = false;
+            t->moved = false;
             t->t_down = now_ms;
             t->x = (int16_t)x;
             t->y = (int16_t)y;
             return NSS_EV_PRESS;
         }
-        if (!t->fired && (uint32_t)(now_ms - t->t_down) >= NSS_HOLD_MS) {
+        if (t->fired) {
+            return NSS_EV_NONE;
+        }
+        const int dx = x - t->x;
+        const int dy = y - t->y;
+        const int side = dx < 0 ? -dx : dx;
+        if (side > NSS_MOVE_TOL || dy > NSS_MOVE_TOL || -dy > NSS_MOVE_TOL) {
+            /* Hold and tap are stationary. */
+            t->moved = true;
+        }
+        if (t->moved) {
+            if (dy >= NSS_DRAG_MIN && side <= NSS_DRAG_DRIFT) {
+                t->fired = true;
+                return NSS_EV_DRAG;
+            }
+            return NSS_EV_NONE;
+        }
+        if ((uint32_t)(now_ms - t->t_down) >= NSS_HOLD_MS) {
             t->fired = true;
             return NSS_EV_HOLD;
         }
@@ -40,7 +61,10 @@ nss_ev_t nss_touch_step(nss_touch_t *t, bool down, int x, int y,
         return NSS_EV_NONE;
     }
     t->down = false;
-    return t->fired ? NSS_EV_NONE : NSS_EV_TAP;
+    if (t->fired) {
+        return NSS_EV_NONE;
+    }
+    return t->moved ? NSS_EV_SLID : NSS_EV_TAP;
 }
 
 void nss_touch_cancel(nss_touch_t *t)
@@ -52,7 +76,7 @@ void nss_touch_cancel(nss_touch_t *t)
 
 uint16_t nss_touch_progress(const nss_touch_t *t, uint32_t now_ms)
 {
-    if (!t->down || t->fired) {
+    if (!t->down || t->fired || t->moved) {
         return 0u;
     }
     const uint32_t held = now_ms - t->t_down;
@@ -83,6 +107,31 @@ static const nss_chan_t *viewed(const nss_model_t *m)
         }
     }
     return NULL;
+}
+
+gfx_rect_t nss_title_rect(const nss_model_t *m)
+{
+    if (m->ask) {
+        return gfx_rect_make(0, 0, 0, 0);
+    }
+    /* The overview's ends left of the link dot: the link word and the pill
+     * are no target. */
+    const int w = m->bond_scr || viewed(m) != NULL ? NSS_W : NSS_DOT_X - 6;
+    return gfx_rect_make(0, 0, w, NSS_TAP_MIN);
+}
+
+bool nss_title_hit(const nss_model_t *m, int x, int y)
+{
+    if (!gfx_rect_contains(nss_title_rect(m), x, y)) {
+        return false;
+    }
+    if (m->bond_scr) {
+        return !nbs_comparing(m) && m->bond.st != NBD_P_WAIT
+               && !nss_in_zone(nbs_off_rect(m), x, y);
+    }
+    const nss_chan_t *c = viewed(m);
+    return !nss_in_zone(nss_rail_rect(c != NULL), x, y)
+           && !(c != NULL && nss_in_zone(nss_port_rect(), x, y));
 }
 
 uint8_t nss_hold_on(const nss_model_t *m, int x, int y)
@@ -129,8 +178,11 @@ static nss_act_t ask_act(const nss_model_t *m, nss_ev_t ev, int x, int y)
     if (m->hold_on != NSS_HOLD_ASK) {
         return NSS_ACT_NONE;
     }
+    /* A press that moves never arms: its drag or its release closes the
+     * card, as a release before 2s does. */
     return ev == NSS_EV_HOLD ? NSS_ACT_ASK_ARM
-           : ev == NSS_EV_TAP ? NSS_ACT_ASK_CANCEL : NSS_ACT_NONE;
+           : ev == NSS_EV_TAP || ev == NSS_EV_DRAG || ev == NSS_EV_SLID ? NSS_ACT_ASK_CANCEL
+           : NSS_ACT_NONE;
 }
 
 nss_act_t nss_act(const nss_model_t *m, nss_ev_t ev, int x, int y, int *k)
@@ -172,15 +224,21 @@ nss_act_t nss_act(const nss_model_t *m, nss_ev_t ev, int x, int y, int *k)
             return NSS_ACT_NONE;
         }
     }
+    if (ev == NSS_EV_DRAG) {
+        /* The drag down from the band, the overview's alone; its start is
+         * above every button's zone, so it never is a RAIL press. */
+        return c == NULL && y >= 0 && y < NSS_DRAG_TOP ? NSS_ACT_BOND_OPEN : NSS_ACT_NONE;
+    }
     if (ev != NSS_EV_TAP || on_rail || on_port) {
         return NSS_ACT_NONE;
     }
-    if (c != NULL) {
-        return y >= 0 && y < NSS_BAND_H ? NSS_ACT_BACK : NSS_ACT_NONE;
+    if (nss_title_hit(m, x, y)) {
+        /* The channel view's band goes back; the overview's title, left of
+         * the link dot, opens the BOND screen. */
+        return c != NULL ? NSS_ACT_BACK : NSS_ACT_BOND_OPEN;
     }
-    if (y >= 0 && y < NSS_BAND_H) {
-        /* The title, left of the link dot: the BOND screen. */
-        return x < NSS_DOT_X - 6 ? NSS_ACT_BOND_OPEN : NSS_ACT_NONE;
+    if (c != NULL || (y >= 0 && y < NSS_BAND_H)) {
+        return NSS_ACT_NONE;
     }
     const int i = nss_hit_tile(m->n, x, y);
     if (i < 0) {

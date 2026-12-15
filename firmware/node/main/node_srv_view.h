@@ -117,6 +117,8 @@ extern "C" {
 #define NSS_CV_RAIL_X    6  /**< its RAIL button's left edge */
 #define NSS_CV_PORT_X  164  /**< its PORT button's left edge */
 #define NSS_ZONE_PAD     4  /**< a button's touch zone past its edges */
+#define NSS_TAP_MIN     48  /**< the smallest touch target, px: the panel's UI_TAP_MIN */
+#define NSS_HINT_X     118  /**< the drag's hint in the band: its chevron's left edge */
 #define NSS_PLOT_FOOT    6  /**< their foot over the graph's foot */
 /** @} */
 
@@ -241,6 +243,10 @@ typedef struct {
     bool       ports_on;   /**< POWER's PORT_ON has a port on: the BOND screen's
                                 ALL OFF shows (with rail_asked) */
     bool       bond_scr;   /**< the BOND screen shows (node_srv_bscr.h) */
+    bool       title_down; /**< a press on the band's target runs (nss_title_hit()):
+                                the band shows it taken */
+    bool       pull_hint;  /**< the overview's band shows the drag's hint: the BOND
+                                screen was never opened on this node */
     node_bond_view_t bond; /**< the bond as the BOND screen and the band show it */
 } nss_model_t;
 
@@ -305,7 +311,7 @@ uint32_t nss_link_key(const node_srv_view_t *v);
 /**
  * @brief Build the model from the node's view.
  * @param m     Receives the model; view, hold_pm, hold_on, hold_k, hold_seq, note,
- *              bond_scr and bond are kept; ask_bonded follows bond.
+ *              bond_scr, title_down, pull_hint and bond are kept; ask_bonded follows bond.
  * @param v     The node's view.
  * @param t     The traces and peaks.
  * @param lang  RCNODE_LANG_*, taken while a panel is linked.

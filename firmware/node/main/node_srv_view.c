@@ -332,11 +332,15 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     const int8_t hold_k = m->hold_k;
     const uint8_t hold_seq = m->hold_seq;
     const bool bond_scr = m->bond_scr;
+    const bool title_down = m->title_down;
+    const bool pull_hint = m->pull_hint;
     const node_bond_view_t bond = m->bond;
     char note[sizeof m->note];
     memcpy(note, m->note, sizeof note);
     memset(m, 0, sizeof *m);
     m->bond_scr = bond_scr;
+    m->title_down = title_down;
+    m->pull_hint = pull_hint;
     m->bond = bond;
     m->ask_bonded = bond.link == NODE_BOND_LINK_BONDED;
     m->view = -1;

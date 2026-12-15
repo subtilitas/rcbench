@@ -10,7 +10,12 @@
  * ends NSS_UP_MS after the last read that saw one.  The hold fires once,
  * on the first read NSS_HOLD_MS or more into the press, while the finger
  * is still down (NSS_EV_HOLD).  A press that ends before it is a tap
- * (NSS_EV_TAP).  From NSS_HINT_MS the hold's bar fills.
+ * (NSS_EV_TAP).  From NSS_HINT_MS the hold's bar fills.  Hold and tap are
+ * stationary: a finger that leaves the press's start by more than
+ * NSS_MOVE_TOL in x or y makes it a moved press, which never holds and
+ * never taps; its release is NSS_EV_SLID.  A moved press NSS_DRAG_MIN or
+ * more down from its start, with NSS_DRAG_DRIFT or less sideways, is a
+ * drag (NSS_EV_DRAG), once, while the finger is down.
  *
  * | Touch | Does |
  * | --- | --- |
@@ -24,7 +29,9 @@
  * | a hold of 2s anywhere else | resets every channel's peak, once |
  * | the ARM card: a hold of 2s anywhere on it but RAIL OFF | the card's ARM, once (NSS_ACT_ASK_ARM) |
  * | the ARM card: a press that ends before 2s | the card closes (NSS_ACT_ASK_CANCEL) |
- * | the overview: a tap on the band left of the link dot | the BOND screen (NSS_ACT_BOND_OPEN) |
+ * | the overview: a tap on the title target (nss_title_hit()) | the BOND screen (NSS_ACT_BOND_OPEN) |
+ * | the overview: a drag down from the band (a start above NSS_DRAG_TOP, any x) | the BOND screen (NSS_ACT_BOND_OPEN) |
+ * | the ARM card: a moved press or a drag | the card closes (NSS_ACT_ASK_CANCEL) |
  * | the BOND screen: its buttons (node_srv_bscr.h) | nbs_act() |
  * | the BOND screen: the press on `ALL OFF` (the rail or a port on), in every pairing state | the rail and every port off, at once (NSS_ACT_ALL_OFF) |
  * | the ARM card: the press on RAIL OFF | RAIL 0, at once; the card stays |
@@ -55,10 +62,20 @@ extern "C" {
 #define NSS_UP_MS     60u  /**< no touch this long ends the press */
 /** @} */
 
+/** @brief The drag down from the band, screen px. @{ */
+#define NSS_MOVE_TOL    12  /**< more than this from the start in x or y: a moved press */
+#define NSS_DRAG_MIN    40  /**< this far down or more: the drag */
+#define NSS_DRAG_DRIFT  40  /**< this far sideways or less */
+#define NSS_DRAG_TOP    (NSS_BAND_H + 2) /**< a drag that opens BOND starts above this
+                                              y: the band and 2px under it, above
+                                              every button's zone */
+/** @} */
+
 /** @brief The touch's memory. */
 typedef struct {
     bool     down;    /**< a press runs */
-    bool     fired;   /**< its hold fired */
+    bool     fired;   /**< its hold or its drag fired */
+    bool     moved;   /**< it left its start by more than NSS_MOVE_TOL */
     uint32_t t_down;  /**< when it started */
     uint32_t t_seen;  /**< when a finger was last read */
     int16_t  x;       /**< where it started, screen px */
@@ -71,6 +88,8 @@ typedef enum {
     NSS_EV_PRESS,    /**< a press starts at nss_touch_t's x, y */
     NSS_EV_TAP,      /**< a press ended before the hold */
     NSS_EV_HOLD,     /**< the hold */
+    NSS_EV_DRAG,     /**< a drag down: NSS_DRAG_MIN down, NSS_DRAG_DRIFT sideways at most */
+    NSS_EV_SLID,     /**< a moved press ended without a drag */
 } nss_ev_t;
 
 /** @brief What an event does. */
@@ -140,6 +159,29 @@ uint16_t nss_touch_progress(const nss_touch_t *t, uint32_t now_ms);
  * @param sy Receives the screen's y, 0 to NSS_H - 1.
  */
 void nss_touch_map(int tx, int ty, int *sx, int *sy);
+
+/**
+ * @brief The band's tap target on the screen the model shows, UI_TAP_MIN
+ *        (NSS_TAP_MIN) tall: on the overview the band left of the link dot
+ *        and the graph under it, which a tap turns to the BOND screen; on
+ *        the channel view and the BOND screen the whole width, which a tap
+ *        turns back to the overview.  A button's zone inside it keeps its
+ *        press and its hold (nss_title_hit()).
+ * @param m The model as drawn.
+ * @return The box; empty while the ARM card shows.
+ */
+gfx_rect_t nss_title_rect(const nss_model_t *m);
+
+/**
+ * @brief Whether a point is on the band's target: inside nss_title_rect()
+ *        and outside the RAIL button's zone (the overview) and ALL OFF's
+ *        (the BOND screen); never while the BOND screen compares or waits.
+ * @param m The model as drawn.
+ * @param x Screen px.
+ * @param y Screen px.
+ * @return true when a tap there opens the BOND screen or goes back.
+ */
+bool nss_title_hit(const nss_model_t *m, int x, int y);
 
 /**
  * @brief What a hold of a press started at a point would do.

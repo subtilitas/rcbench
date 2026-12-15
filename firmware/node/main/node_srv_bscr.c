@@ -116,7 +116,7 @@ nss_act_t nbs_act(const nss_model_t *m, nss_ev_t ev, int x, int y)
                                                                  : NSS_ACT_NONE;
     }
     if (ev == NSS_EV_TAP) {
-        return !busy && y >= 0 && y < NSS_BAND_H ? NSS_ACT_BOND_BACK : NSS_ACT_NONE;
+        return !busy && nss_title_hit(m, x, y) ? NSS_ACT_BOND_BACK : NSS_ACT_NONE;
     }
     if (ev != NSS_EV_HOLD) {
         return NSS_ACT_NONE;

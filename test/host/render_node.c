@@ -14,7 +14,7 @@
  * graph-peak, graph-temps, graph-light, graph-light-temp (node_gview.c,
  * the F5B replay of f5b_replay.c on a 125µΩ shunt; the LIGHT chip from
  * node_light.c, LIGHT OFF but in the graph-light scenes); srv-1, srv-3,
- * srv-6, srv-9, srv-none, srv-chan, srv-hold, srv-rail-on, srv-rail-fault,
+ * srv-6, srv-9, srv-none, srv-chan, srv-hold, srv-title, srv-rail-on, srv-rail-fault,
  * srv-refused, srv-port, srv-ask, srv-bond, srv-bond-open, srv-bond-cmp (the
  * servo node's screen, node_srv_draw.c and node_srv_bscr.c, over
  * board 3's or board 4's pages as fixed below).
@@ -384,7 +384,7 @@ static void srv_board4(node_srv_view_t *v, unsigned n)
 /**
  * @brief Draw a servo node scene into the frame.
  * @param scene srv-1, srv-3, srv-6, srv-9, srv-none, srv-chan, srv-hold,
- *              srv-rail-on, srv-rail-fault, srv-refused, srv-port, srv-ask,
+ *              srv-title, srv-rail-on, srv-rail-fault, srv-refused, srv-port, srv-ask,
  *              srv-bond, srv-bond-open, srv-bond-cmp.
  * @param lang  RCNODE_LANG_*.
  * @return 0, or 1 for an unknown scene.
@@ -399,7 +399,8 @@ static int srv_scene(const char *scene, uint8_t lang)
     unsigned n;
     if (strcmp(scene, "srv-1") == 0) {
         n = 1u;
-    } else if (strcmp(scene, "srv-3") == 0 || strcmp(scene, "srv-hold") == 0) {
+    } else if (strcmp(scene, "srv-3") == 0 || strcmp(scene, "srv-hold") == 0
+               || strcmp(scene, "srv-title") == 0) {
         n = 3u;
     } else if (strcmp(scene, "srv-6") == 0 || strcmp(scene, "srv-chan") == 0) {
         n = 6u;
@@ -445,6 +446,10 @@ static int srv_scene(const char *scene, uint8_t lang)
         m.view = 1;
     } else if (strcmp(scene, "srv-hold") == 0) {
         m.hold_pm = 600u;
+    } else if (strcmp(scene, "srv-title") == 0) {
+        /* A finger on the title: the press taken, the BOND screen at its
+         * release. */
+        m.title_down = true;
     } else if (strcmp(scene, "srv-rail-on") == 0) {
         /* ARMED, the rail on: RAIL OFF acts on the press. */
         v.pol.arm = NODE_SRV_ARMED;

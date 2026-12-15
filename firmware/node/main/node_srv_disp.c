@@ -358,7 +358,14 @@ static void sdisp_task(void *arg)
             nss_press_capture(&s_model, s_touch.x, s_touch.y);
         }
         const bool noted = note_step(now);
-        const bool acted = act(ev, now) || noted;
+        bool acted = act(ev, now) || noted;
+        /* The title lights from the press on it to its release or its hold. */
+        const bool title_down = s_touch.down && !s_touch.fired && !s_touch.moved
+                                && nss_title_hit(&s_model, s_touch.x, s_touch.y);
+        if (title_down != s_model.title_down) {
+            s_model.title_down = title_down;
+            acted = true;
+        }
         const uint16_t pm = nss_touch_progress(&s_touch, now);
         const bool due = (int32_t)(now - next_frame) >= 0;
         if (due) {

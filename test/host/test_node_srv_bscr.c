@@ -100,7 +100,19 @@ TEST_CASE(the_title_opens_and_closes_the_screen)
     nss_model_t m = bond_model();
     int k = -1;
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, 5, &k), NSS_ACT_BOND_BACK);
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, NSS_BAND_H, &k), NSS_ACT_NONE);
+    /* The back target is a finger tall across the screen, ALL OFF's zone
+     * left to it. */
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, NSS_TAP_MIN - 1, &k), NSS_ACT_BOND_BACK);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, NSS_W - 1, NSS_TAP_MIN - 1, &k), NSS_ACT_BOND_BACK);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, NSS_TAP_MIN, &k), NSS_ACT_NONE);
+    m.rail_asked = true;
+    const gfx_rect_t off = nbs_off_rect(&m);
+    CHECK(off.w > 0);
+    CHECK(!nss_title_hit(&m, off.x + 2, off.y + 2));
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, off.x + 2, off.y + 2, &k), NSS_ACT_NONE);
+    CHECK_EQ(nss_act(&m, NSS_EV_PRESS, off.x + 2, off.y + 2, &k), NSS_ACT_ALL_OFF);
+    CHECK(nss_title_hit(&m, off.x + 2, 5));
+    m.rail_asked = false;
     m.bond_scr = false;
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, 5, &k), NSS_ACT_BOND_OPEN);
     /* The ARM card covers the BOND screen. */

@@ -1070,6 +1070,19 @@ TEST_CASE(a_render_draws_only_the_part_that_changed)
     CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
     m.ch[0].out_us = 1999u;                   /* a tile's text */
     CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
+    /* A press on the title: the band alone, its title part lit, the link
+     * dot's part not; the release puts it back. */
+    m.hold_pm = 0u;
+    CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
+    const gfx_color_t band = s_fb[1 * NSS_W + 1];
+    m.title_down = true;
+    CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
+    CHECK(s_fb[1 * NSS_W + 1] != band);
+    CHECK(s_fb[1 * NSS_W + NSS_DOT_X - 7] != band);
+    CHECK_EQ(s_fb[1 * NSS_W + NSS_DOT_X - 5], band);
+    m.title_down = false;
+    CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
+    CHECK_EQ(s_fb[1 * NSS_W + 1], band);
     m.view = (int8_t)m.ch[1].k;               /* the channel view, whole */
     CHECK_EQ(nss_render(&d, &c, &m, &t), 2);
     CHECK_EQ(nss_render(&d, &c, &m, &t), 0);

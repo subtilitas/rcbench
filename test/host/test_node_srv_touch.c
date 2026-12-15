@@ -16,6 +16,7 @@
 
 #include "node_srv_touch.h"
 #include "node_srv_view.h"
+#include "ui_layout.h"
 
 /**
  * @brief Hold a finger down from @p t0, read every 20ms and once more at
@@ -71,7 +72,7 @@ TEST_CASE(the_press_comes_on_the_first_read_and_a_gap_under_60ms_keeps_it)
     /* Two missed reads inside 60ms: still the press, no second PRESS. */
     CHECK_EQ(nss_touch_step(&t, false, 0, 0, 40u), NSS_EV_NONE);
     CHECK_EQ(nss_touch_step(&t, false, 0, 0, 60u), NSS_EV_NONE);
-    CHECK_EQ(nss_touch_step(&t, true, 5, 5, 79u), NSS_EV_NONE);
+    CHECK_EQ(nss_touch_step(&t, true, 205, 95, 79u), NSS_EV_NONE);
     CHECK_EQ(t.x, 200);
     CHECK_EQ(nss_touch_step(&t, false, 0, 0, 138u), NSS_EV_NONE);
     CHECK_EQ(nss_touch_step(&t, false, 0, 0, 139u), NSS_EV_TAP);
@@ -123,14 +124,212 @@ TEST_CASE(a_tap_opens_its_tile_and_the_band_brings_the_overview_back)
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, 100, 5, &k), NSS_ACT_BOND_OPEN);
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, NSS_DOT_X - 7, 21, &k), NSS_ACT_BOND_OPEN);
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, NSS_DOT_X - 6, 5, &k), NSS_ACT_NONE);
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 100, NSS_BAND_H, &k), NSS_ACT_NONE);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, NSS_DOT_X - 7, NSS_TAP_MIN - 1, &k), NSS_ACT_BOND_OPEN);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, NSS_DOT_X - 7, NSS_TAP_MIN, &k), NSS_ACT_NONE);
     /* The hold anywhere resets the peaks, on either screen. */
     CHECK_EQ(nss_act(&m, NSS_EV_HOLD, 100, 60, &k), NSS_ACT_RESET_PEAKS);
     m.view = 8;
     CHECK_EQ(nss_act(&m, NSS_EV_HOLD, 100, 150, &k), NSS_ACT_RESET_PEAKS);
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, 100, NSS_BAND_H - 1, &k), NSS_ACT_BACK);
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 100, NSS_BAND_H, &k), NSS_ACT_NONE);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, NSS_W - 1, NSS_TAP_MIN - 1, &k), NSS_ACT_BACK);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 100, NSS_TAP_MIN, &k), NSS_ACT_NONE);
     CHECK_EQ(nss_act(&m, NSS_EV_NONE, 100, 5, &k), NSS_ACT_NONE);
+}
+
+/**
+ * @brief Count the points of a box that are on the band's target.
+ * @param m The model.  @param r The box.
+ * @return The count.
+ */
+static unsigned title_points(const nss_model_t *m, gfx_rect_t r)
+{
+    unsigned n = 0u;
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            n += nss_title_hit(m, x, y) ? 1u : 0u;
+        }
+    }
+    return n;
+}
+
+TEST_CASE(the_title_target_is_a_finger_tall_and_leaves_the_buttons_theirs)
+{
+    /* The owner on board 4: only the glass's top edge opened the BOND
+     * screen, the band's 22px being the target and RAIL's zone under it. */
+    _Static_assert(NSS_TAP_MIN == UI_TAP_MIN, "the node's minimum is the panel's");
+    nss_model_t m;
+    memset(&m, 0, sizeof m);
+    m.view = -1;
+    m.n = 3u;
+    for (unsigned i = 0; i < m.n; ++i) {
+        m.ch[i].k = (uint8_t)i;
+    }
+    const gfx_rect_t t = nss_title_rect(&m);
+    CHECK_EQ(t.x, 0);
+    CHECK_EQ(t.y, 0);
+    CHECK_EQ(t.w, NSS_DOT_X - 6);
+    CHECK_EQ(t.h, NSS_TAP_MIN);
+    /* Every point of the title's text is on the target. */
+    const gfx_rect_t text = gfx_rect_make(NSS_TITLE_X, 3, 12 * 8, 16);
+    CHECK_EQ(title_points(&m, text), (unsigned)(text.w * text.h));
+    /* A square of UI_TAP_MIN fits on the target. */
+    bool square = false;
+    for (int x = 0; x + NSS_TAP_MIN <= t.w && !square; ++x) {
+        square = title_points(&m, gfx_rect_make(x, 0, NSS_TAP_MIN, NSS_TAP_MIN))
+                 == (unsigned)(NSS_TAP_MIN * NSS_TAP_MIN);
+    }
+    CHECK(square);
+    /* No point of the RAIL button's zone is, and every tap there keeps its
+     * meaning: nothing, RAIL OFF on the press with the rail on. */
+    const gfx_rect_t rail = nss_rail_rect(false);
+    const gfx_rect_t zone = gfx_rect_make(rail.x - NSS_ZONE_PAD, rail.y - NSS_ZONE_PAD,
+                                          rail.w + 2 * NSS_ZONE_PAD,
+                                          rail.h + 2 * NSS_ZONE_PAD);
+    CHECK_EQ(title_points(&m, zone), 0u);
+    int k = -1;
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, rail.x + 2, rail.y + 2, &k), NSS_ACT_NONE);
+    m.rail_asked = true;
+    CHECK_EQ(nss_act(&m, NSS_EV_PRESS, rail.x + 2, rail.y + 2, &k), NSS_ACT_RAIL_OFF);
+    /* The link dot, its word and the pill are no target. */
+    CHECK(!nss_title_hit(&m, NSS_DOT_X, 5));
+    CHECK(!nss_title_hit(&m, NSS_PILL_X + 5, 5));
+    /* The ARM card has none. */
+    m.ask = true;
+    CHECK_EQ(nss_title_rect(&m).w, 0);
+    CHECK(!nss_title_hit(&m, 10, 5));
+}
+
+/**
+ * @brief Slide a finger from one point to another in 20ms reads, 4px a
+ *        read along the longer axis, then lift it; act on every event as
+ *        the display task does.
+ * @param m0 The model.  @param x0 The start.  @param y0 The start.
+ * @param x1 The end.  @param y1 The end.
+ * @param acts Receives the actions.  @param cap Its room.
+ * @return The actions taken.
+ */
+static unsigned slide(const nss_model_t *m0, int x0, int y0, int x1, int y1,
+                      nss_act_t *acts, unsigned cap)
+{
+    nss_model_t mm = *m0;
+    nss_touch_t t;
+    nss_touch_init(&t);
+    const int dx = x1 - x0;
+    const int dy = y1 - y0;
+    const int span = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx)
+                                                                : (dy < 0 ? -dy : dy);
+    const int steps = span / 4 > 0 ? span / 4 : 1;
+    unsigned n = 0u;
+    uint32_t ms = 0u;
+    for (int i = 0; i <= steps + 3; ++i, ms += 20u) {
+        const int j = i < steps ? i : steps;
+        const bool down = i <= steps;
+        int k = -1;
+        const nss_ev_t ev = nss_touch_step(&t, down, x0 + dx * j / steps, y0 + dy * j / steps, ms);
+        if (ev == NSS_EV_PRESS) {
+            nss_press_capture(&mm, t.x, t.y);
+        }
+        const nss_act_t a = nss_act(&mm, ev, t.x, t.y, &k);
+        if (a != NSS_ACT_NONE && n < cap) {
+            acts[n++] = a;
+        }
+    }
+    return n;
+}
+
+TEST_CASE(a_drag_down_from_the_band_opens_bond_and_nothing_else)
+{
+    nss_model_t m;
+    memset(&m, 0, sizeof m);
+    m.view = -1;
+    m.n = 3u;
+    for (unsigned i = 0; i < m.n; ++i) {
+        m.ch[i].k = (uint8_t)i;
+    }
+    m.data = NSS_DATA_OK;
+    nss_act_t a[4];
+    /* From anywhere in the band, the whole width, and 2px under it. */
+    CHECK_EQ(slide(&m, 60, 5, 60, 5 + NSS_DRAG_MIN, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_BOND_OPEN);
+    CHECK_EQ(slide(&m, NSS_W - 2, 10, NSS_W - 2, 120, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_BOND_OPEN);
+    CHECK_EQ(slide(&m, 200, NSS_DRAG_TOP - 1, 200, 100, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_BOND_OPEN);
+    /* A start under the band: nothing. */
+    CHECK_EQ(slide(&m, 200, NSS_DRAG_TOP, 200, 120, a, 4u), 0u);
+    /* Short of NSS_DRAG_MIN: a moved press, no drag, no tap. */
+    CHECK_EQ(slide(&m, 60, 5, 60, 5 + NSS_DRAG_MIN - 4, a, 4u), 0u);
+    /* Too far sideways: none; within NSS_DRAG_DRIFT: the drag. */
+    CHECK_EQ(slide(&m, 150, 5, 150 + 3 * NSS_DRAG_DRIFT, 5 + NSS_DRAG_MIN, a, 4u), 0u);
+    CHECK_EQ(slide(&m, 150, 5, 150 + NSS_DRAG_DRIFT, 5 + NSS_DRAG_MIN + 8, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_BOND_OPEN);
+    /* Upward: nothing. */
+    CHECK_EQ(slide(&m, 60, 120, 60, 5, a, 4u), 0u);
+    /* The channel view and the ARM card: no BOND. */
+    m.view = 1;
+    CHECK_EQ(slide(&m, 60, 5, 60, 100, a, 4u), 0u);
+    m.view = -1;
+}
+
+TEST_CASE(a_drag_never_presses_or_holds_rail)
+{
+    nss_model_t m;
+    memset(&m, 0, sizeof m);
+    m.view = -1;
+    m.n = 3u;
+    for (unsigned i = 0; i < m.n; ++i) {
+        m.ch[i].k = (uint8_t)i;
+    }
+    m.data = NSS_DATA_OK;
+    const gfx_rect_t r = nss_rail_rect(false);
+    nss_act_t a[4];
+    /* From the band onto RAIL, the rail on: the drag, no RAIL OFF. */
+    m.rail_asked = true;
+    CHECK_EQ(slide(&m, r.x + 20, 4, r.x + 20, r.y + 10, a, 4u), 0u);
+    CHECK_EQ(slide(&m, r.x + 20, 4, r.x + 20, r.y + r.h + 30, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_BOND_OPEN);
+    /* A drag down that starts on RAIL: RAIL OFF on its press, as before,
+     * and no BOND. */
+    CHECK_EQ(slide(&m, r.x + 20, r.y + 4, r.x + 20, r.y + 100, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_RAIL_OFF);
+    /* The rail off: a press on RAIL that slides away and stays 2s arms no
+     * RAIL ON; a stationary 2s on RAIL does. */
+    m.rail_asked = false;
+    nss_touch_t t;
+    nss_touch_init(&t);
+    int k = -1;
+    CHECK_EQ(nss_touch_step(&t, true, r.x + 20, r.y + 10, 0u), NSS_EV_PRESS);
+    nss_press_capture(&m, t.x, t.y);
+    CHECK_EQ(m.hold_on, NSS_HOLD_RAIL);
+    CHECK_EQ(nss_touch_step(&t, true, r.x + 20 + NSS_MOVE_TOL + 1, r.y + 10, 20u), NSS_EV_NONE);
+    unsigned holds = 0u;
+    for (uint32_t ms = 40u; ms <= 3000u; ms += 20u) {
+        const nss_ev_t ev = nss_touch_step(&t, true, r.x + 20 + NSS_MOVE_TOL + 1, r.y + 10, ms);
+        holds += nss_act(&m, ev, t.x, t.y, &k) == NSS_ACT_RAIL_ON ? 1u : 0u;
+    }
+    CHECK_EQ(holds, 0u);
+    CHECK_EQ(nss_touch_progress(&t, 1000u), 0u);
+    CHECK_EQ(nss_touch_step(&t, false, 0, 0, 3100u), NSS_EV_SLID);
+    nss_touch_init(&t);
+    CHECK_EQ(nss_touch_step(&t, true, r.x + 20, r.y + 10, 0u), NSS_EV_PRESS);
+    CHECK_EQ(nss_touch_step(&t, true, r.x + 20 + NSS_MOVE_TOL, r.y + 10 - NSS_MOVE_TOL, 1000u),
+             NSS_EV_NONE);
+    CHECK_EQ(nss_touch_step(&t, true, r.x + 20, r.y + 10, 2000u), NSS_EV_HOLD);
+}
+
+TEST_CASE(a_moved_press_on_the_arm_card_cancels_it_and_never_arms)
+{
+    nss_model_t m;
+    memset(&m, 0, sizeof m);
+    m.view = -1;
+    m.ask = true;
+    nss_act_t a[4];
+    CHECK_EQ(slide(&m, 100, 100, 100, 200, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_ASK_CANCEL);
+    CHECK_EQ(slide(&m, 100, 100, 160, 100, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_ASK_CANCEL);
+    CHECK_EQ(slide(&m, 100, 5, 100, 200, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_ASK_CANCEL);
 }
 
 /**
@@ -465,6 +664,10 @@ int main(void)
     RUN(the_bar_fills_from_300ms_and_ends_with_the_hold);
     RUN(a_hold_across_the_clock_wrap_fires_on_time);
     RUN(a_tap_opens_its_tile_and_the_band_brings_the_overview_back);
+    RUN(the_title_target_is_a_finger_tall_and_leaves_the_buttons_theirs);
+    RUN(a_drag_down_from_the_band_opens_bond_and_nothing_else);
+    RUN(a_drag_never_presses_or_holds_rail);
+    RUN(a_moved_press_on_the_arm_card_cancels_it_and_never_arms);
     RUN(rail_on_needs_the_full_2s_hold_on_its_button);
     RUN(rail_off_acts_on_the_press_and_the_hold_after_it_does_nothing);
     RUN(the_rail_button_offers_no_on_while_the_data_is_not_ok);
