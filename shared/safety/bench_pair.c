@@ -81,8 +81,25 @@ static pair_why_t refuse(bench_pair_t *p, pair_why_t why, pair_act_t *act)
 {
     ++p->refusals;
     p->why = why;
+    p->why_arm = 0u;
     act->refused = true;
     return why;
+}
+
+/**
+ * @brief A card ended by the node (PAIR_CARD_END): when the frames' events
+ *        carry ARM failed, the node's reason goes with the refusal.
+ * @param p    The pair.
+ * @param node The node.
+ * @param act  The actions.
+ */
+static void refuse_card_end(bench_pair_t *p, const pair_node_t *node,
+                            pair_act_t *act)
+{
+    (void)refuse(p, PAIR_CARD_END, act);
+    if ((node->events & PAIR_EV_ARM_FAILED) != 0u) {
+        p->why_arm = node->arm_why;
+    }
 }
 
 /**
@@ -102,6 +119,7 @@ static void error(bench_pair_t *p, pair_err_t err, uint32_t now_ms,
     p->episode = true;
     ++p->errors;
     p->err = err;
+    p->err_why = 0u;
     p->lost = err == PAIR_ERR_NODE_LOST;
     act->error = true;
     p->pw_mask = 0u;
@@ -422,7 +440,11 @@ static void judge_frame(bench_pair_t *p, const pair_local_t *local,
                || (hold && !node->iomcu)) {
         error(p, PAIR_ERR_IOMCU, now_ms, act);
     } else if ((ev & PAIR_EV_ARM_FAILED) != 0u && hold) {
+        const uint32_t before = p->errors;
         error(p, PAIR_ERR_ARM_FAILED, now_ms, act);
+        if (p->errors != before) {
+            p->err_why = node->arm_why;
+        }
     } else if (hold && !node_drives(node)) {
         error(p, PAIR_ERR_LEFT, now_ms, act);
     } else if (involved && (node->tripped & (uint16_t)~p->last_tripped) != 0u) {
@@ -481,7 +503,7 @@ static void step_card(bench_pair_t *p, const pair_local_t *local,
                                     | PAIR_EV_STOP | PAIR_EV_KA_LOST)) != 0u
                    || (p->seen_safe && p->card_linked && latched))) {
         act->srv_safe = true;
-        (void)refuse(p, PAIR_CARD_END, act);
+        refuse_card_end(p, node, act);
         to_idle(p, now_ms);
     } else if (!node->up || !node->win_on
                || node->win_age_ms >= PAIR_WIN_STALE_MS) {
@@ -649,7 +671,7 @@ void bench_pair_step(bench_pair_t *p, const pair_local_t *local,
             && node->panel == PAIR_NPANEL_LINKED) {
             enter(p, PAIR_IDLE, now_ms);
         } else if (newf && (node->events & PAIR_EV_ASK_END) != 0u) {
-            (void)refuse(p, PAIR_CARD_END, act);
+            refuse_card_end(p, node, act);
             enter(p, PAIR_IDLE, now_ms);
         } else if (!node->up) {
             act->srv_safe = true;

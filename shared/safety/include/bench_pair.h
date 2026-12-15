@@ -151,6 +151,8 @@ typedef struct {
     uint16_t port_on;     /**< POWER PORT_ON, bit k port k */
     uint8_t  pw_state;    /**< board 4's STATE; PAIR_PW_STATE_NONE unread */
     uint8_t  events;      /**< PAIR_EV_* since the last pass */
+    uint8_t  arm_why;     /**< the frame's arm_why, RCNODE_ARMWHY_*: why the
+                               node's last ARM failed; 0 none or an older node */
     uint32_t pw_acks;     /**< POWER ON writes the node acknowledged, counted */
     uint16_t set_mv;      /**< the rail's set point as the node reports it,
                                mV; 0 unread */
@@ -294,9 +296,14 @@ typedef struct {
     uint32_t     lates;     /**< late gaps that rode, counted */
     uint32_t     errors;    /**< errors, counted */
     pair_err_t   err;       /**< the last */
+    uint8_t      err_why;   /**< the node's arm_why when err is PAIR_ERR_ARM_FAILED
+                                 was raised; 0 for every other error */
     bool         lost;      /**< the last error was a loss of the node */
     uint32_t     refusals;  /**< ARMs and ACCEPTs not taken, counted */
     pair_why_t   why;       /**< the last refusal's reason */
+    uint8_t      why_arm;   /**< the node's arm_why when why is PAIR_CARD_END and
+                                 the node's events carried ARM failed; 0 for every
+                                 other refusal */
     uint32_t     arms;      /**< SRV_ARM writes asked */
     uint32_t     accepts;   /**< SRV_ACCEPT writes asked */
 } bench_pair_t;

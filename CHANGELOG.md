@@ -21,6 +21,13 @@ history is in git.
   as before.
 - Servo node: NODE INFO shows the node's name, firmware, board, address,
   the IOmcu's protocol and firmware, the link and the language.
+- Servo node: the node says why an ARM failed. Byte 25 of its state frame
+  (`RCNODE_T_SRV`, still 26 bytes) carries `arm_why`: 1 no panel, 2 STOP,
+  3 no IOmcu, 4 roles, 5 all-off owed, 6 busy, 7 the switch waited 300ms
+  without a trusted line, 8 the IOmcu refused the arming frame. The node
+  keeps it until its next ARM attempt. The node's console line and the
+  panel's alert band for a failed ARM of the node name the reason. A node
+  of an earlier release sends 0 and the panel shows the generic text.
 
 ### Changed
 

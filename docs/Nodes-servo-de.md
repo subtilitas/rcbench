@@ -409,11 +409,38 @@ Alle 100ms sendet das Modul seinen Zustand auf STREAM als
 | tripped, fitted, port_on | POWER TRIPPED, FITTED und PORT_ON, Bit k Port k |
 | rail_mv, vin_mv | Board 4: POWER RAIL_V_MV und VIN_MV; Board 3: SUPPLY V_MV und VIN_MV, der PD mini, der die Schiene speist; 0 ungelesen |
 | events | seit dem letzten Frame: STOP angenommen, KEEPALIVE verloren, Verbindung verloren, IOmcu verloren, ARM gescheitert, ARMED, die ARM-Karte ohne Halten geschlossen, 0x80 ein Blockierstopp |
+| arm_why | Byte 25: warum der letzte Wechsel auf ARMED scheiterte, 0 bis 8 (Tabelle unten); 0, wenn keiner scheiterte |
 
 Die Felder des IOmcu lesen 0, bis IDENTITY angenommen ist. Ein Frame, den
 die Warteschlange verwirft, verwirft seine Ereignisse mit; die
 Zustandsfelder des nächsten Frames stehen für sie. Die ATT-MTU (Maximum
 Transmission Unit) muss 29 oder mehr sein; das Modul fragt 247 an.
+
+Das Modul setzt `arm_why`, wo es das Ereignis ARM gescheitert (0x10)
+meldet, und behält den Wert bis zum nächsten ARM-Versuch: ein ARM, ein RUN
+oder das Halten auf einer Karte. Ein angenommenes ARM löscht ihn. Ein
+Neustart löscht ihn. Ein Modul eines früheren Releases sendet 0, was ein
+Central als keinen Grund liest.
+
+| arm_why | Name | Das ARM scheiterte, weil |
+| --- | --- | --- |
+| 0 | none | seit dem Neustart oder dem letzten Versuch kein ARM scheiterte |
+| 1 | NO PANEL | keine BLE-Verbindung, kein KEEPALIVE in den letzten 300ms, oder die ARM-Karte vor dem Halten weg war |
+| 2 | STOP | der letzte KEEPALIVE das STOP-Flag trägt |
+| 3 | NO IOMCU | der IOmcu stumm oder verloren ist oder nicht Platine 3 oder 4 mit Link-Protokoll 4.41 oder höher |
+| 4 | ROLES | der ARM-Wert weder alle Rollen noch eine nicht leere Menge aus THROTTLE und SURFACE ist |
+| 5 | OFF OWED | die Aus-Schreibvorgänge nicht alle beantwortet sind |
+| 6 | BUSY | ein Wechsel auf ARMED wartet oder andere Rollen ARMED sind |
+| 7 | ARM WAIT | der Wechsel 300ms auf eine vertrauenswürdige Leitung wartete und aufgab |
+| 8 | IOMCU NACK | der IOmcu den Arming-Frame ablehnte oder nicht annahm, oder CONTROLs ARM bei ARMED ablehnte |
+
+Die Konsole des Moduls gibt den Grund mit dem Ereignis aus, zum Beispiel
+`srv: ARM failed: SAFE, 7 ARM wait timed out`. Das Alarmband des Panels
+für ein gescheitertes ARM des Moduls, abgelehnt während seine ARM-Karte
+wartet oder verloren bei ARMED, nennt den Grund, zum Beispiel
+`ARM DES SERVOMODULS FEHLGESCHLAGEN, LEITUNG IN 300ms NICHT VERTRAUT:
+SAFE, ALLE AUSGÄNGE AUS`; bei Code 0 zeigt es `ARM DES SERVOMODULS
+FEHLGESCHLAGEN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`.
 
 ### Schaltvorgänge eines Centrals
 
@@ -862,7 +889,8 @@ Die Prüfungen der Regeln sind die des Haltens auf der Karte: ein
 KEEPALIVE in den letzten 300ms, kein STOP-Flag auf dem letzten
 KEEPALIVE, der IOmcu angenommen und antwortend, die Aus-Schreibvorgänge
 beantwortet. Ein abgelehntes ARM öffnet keine Karte: der nächste Frame
-trägt das Ereignis ARM gescheitert (0x10), und arm bleibt `SAFE`. Ein
+trägt das Ereignis ARM gescheitert (0x10) mit dem Grund in arm_why, und
+arm bleibt `SAFE`. Ein
 angenommenes ARM zählt überall auf dieser Seite wie ein auf der Karte
 gehaltenes ARM: es nimmt die Verbindung an, beendet das Halten STOP oder
 PANEL LOST und lässt EIN, Lesen, Abos und die Blockierregel des Centrals

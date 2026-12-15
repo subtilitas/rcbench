@@ -127,9 +127,11 @@ typedef struct {
 /**
  * @brief The `srv` task: a console line for each event the policy
  *        collected (STOP, PANEL LOST, IOMCU LOST, ARM failed, ARMED).
- * @param ev NODE_SRV_EV_* bits.
+ *        ARM failed names the reason (node_srv_arm_why_name()).
+ * @param ev      NODE_SRV_EV_* bits.
+ * @param arm_why The policy's arm_why, for the ARM failed line.
  */
-void node_srv_log_events(uint8_t ev);
+void node_srv_log_events(uint8_t ev, uint8_t arm_why);
 
 /**
  * @brief A KEEPALIVE.

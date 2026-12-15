@@ -168,9 +168,38 @@ void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value)
     p->thr_seen = true;
 }
 
+const char *node_srv_arm_why_name(uint8_t why)
+{
+    static const char *const k_name[] = {
+        "none",
+        "no panel link or no KEEPALIVE",
+        "STOP flag on the KEEPALIVE",
+        "IOmcu not answering or not taken",
+        "roles not allowed",
+        "all-off writes owed",
+        "another ARM waits or runs",
+        "ARM wait timed out",
+        "IOmcu refused the arming frame",
+    };
+    return why < sizeof k_name / sizeof k_name[0] ? k_name[why] : "unknown";
+}
+
+void node_srv_pol_arm_asked(node_srv_pol_t *p)
+{
+    p->arm_why = (uint8_t)NODE_SRV_ARM_OK;
+}
+
+void node_srv_pol_arm_failed(node_srv_pol_t *p, node_srv_arm_why_t why)
+{
+    if (why != NODE_SRV_ARM_OK) {
+        p->arm_why = (uint8_t)why;
+    }
+}
+
 node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
                                     uint16_t roles)
 {
+    node_srv_pol_arm_asked(p);
     if (!roles_valid(roles)) {
         return NODE_SRV_ARM_ROLES;
     }
@@ -214,6 +243,7 @@ node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
 
 node_srv_arm_why_t node_srv_pol_accept_card(node_srv_pol_t *p, uint32_t now_ms)
 {
+    node_srv_pol_arm_asked(p);
     if (!p->ble || !p->ka_seen || aged(now_ms, p->ka_ms, NODE_SRV_KA_MS)) {
         return NODE_SRV_ARM_NO_PANEL;
     }
@@ -309,6 +339,7 @@ void node_srv_pol_arm_done(node_srv_pol_t *p, uint32_t now_ms, bool taken)
     } else {
         disarm(p);
         p->events |= NODE_SRV_EV_ARM_FAILED;
+        p->arm_why = (uint8_t)NODE_SRV_ARM_NACK;
     }
 }
 
@@ -318,6 +349,7 @@ void node_srv_pol_refused(node_srv_pol_t *p)
         disarm(p);
         owe_off(p);
         p->events |= NODE_SRV_EV_ARM_FAILED;
+        p->arm_why = (uint8_t)NODE_SRV_ARM_NACK;
     }
 }
 
@@ -349,6 +381,7 @@ void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out)
         && aged(now_ms, p->arm_ms, NODE_SRV_ARM_WAIT_MS)) {
         disarm(p);
         p->events |= NODE_SRV_EV_ARM_FAILED;
+        p->arm_why = (uint8_t)NODE_SRV_ARM_WAIT_OUT;
     }
     out->beat = p->panel == NODE_SRV_LINKED && p->ble && p->accepted
                 && p->ka_seen && !p->ka_stop && p->answered && !p->iomcu_lost

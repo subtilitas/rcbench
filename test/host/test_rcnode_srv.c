@@ -145,16 +145,57 @@ TEST_CASE(a_panel_or_arm_state_past_the_last_is_refused)
     CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
 }
 
-TEST_CASE(the_decoder_keeps_unknown_flags_and_ignores_byte_25)
+TEST_CASE(the_decoder_keeps_unknown_flags)
 {
     const rcnode_srv_t f = frame();
     uint8_t b[RCNODE_SRV_LEN];
     CHECK_EQ(rcnode_enc_srv(&f, b, sizeof b), RCNODE_SRV_LEN);
     b[9] = 0x80u;
-    b[25] = 0xFFu;
     rcnode_pkt_t p;
     CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
     CHECK_EQ(p.u.srv.flags, (uint16_t)(f.flags | 0x8000u));
+}
+
+TEST_CASE(byte_25_is_the_arm_why_and_an_old_frame_has_none)
+{
+    /* The codes, as the table in rcnode.h lists them. */
+    CHECK_EQ(RCNODE_ARMWHY_NONE, 0u);
+    CHECK_EQ(RCNODE_ARMWHY_NO_PANEL, 1u);
+    CHECK_EQ(RCNODE_ARMWHY_STOP, 2u);
+    CHECK_EQ(RCNODE_ARMWHY_NO_IOMCU, 3u);
+    CHECK_EQ(RCNODE_ARMWHY_ROLES, 4u);
+    CHECK_EQ(RCNODE_ARMWHY_OFF_OWED, 5u);
+    CHECK_EQ(RCNODE_ARMWHY_BUSY, 6u);
+    CHECK_EQ(RCNODE_ARMWHY_WAIT, 7u);
+    CHECK_EQ(RCNODE_ARMWHY_NACK, 8u);
+    CHECK_EQ(RCNODE_ARMWHY_MAX, 8u);
+    uint8_t b[RCNODE_SRV_LEN];
+    rcnode_pkt_t p;
+    for (uint8_t w = 0u; w <= RCNODE_ARMWHY_MAX; ++w) {
+        rcnode_srv_t f = frame();
+        f.events = RCNODE_SEV_ARM_FAILED;
+        f.arm_why = w;
+        CHECK_EQ(rcnode_enc_srv(&f, b, sizeof b), RCNODE_SRV_LEN);
+        CHECK_EQ(b[24], 0x10u);
+        CHECK_EQ(b[25], w);
+        CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+        CHECK_EQ(p.u.srv.arm_why, w);
+        CHECK_EQ(p.u.srv.events, RCNODE_SEV_ARM_FAILED);
+    }
+    /* A frame of a node without the field: byte 25 is 0, no reason. */
+    rcnode_srv_t f = frame();
+    CHECK_EQ(rcnode_enc_srv(&f, b, sizeof b), RCNODE_SRV_LEN);
+    b[24] = RCNODE_SEV_ARM_FAILED;
+    b[25] = 0u;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+    CHECK_EQ(p.u.srv.arm_why, RCNODE_ARMWHY_NONE);
+    CHECK_EQ(p.u.srv.events, RCNODE_SEV_ARM_FAILED);
+    /* A code a newer node knows passes through; no other field moves. */
+    b[25] = 0x7Fu;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+    CHECK_EQ(p.u.srv.arm_why, 0x7Fu);
+    CHECK_EQ(p.u.srv.vin_mv, 14950u);
+    CHECK_EQ(p.u.srv.arm, RCNODE_SRV_ARMED);
 }
 
 TEST_CASE(keepalive_is_two_bytes_with_the_stop_flag_alone)
@@ -783,7 +824,8 @@ int main(void)
     RUN(a_servo_frame_has_its_bytes_and_comes_back);
     RUN(the_frame_is_26_bytes_and_needs_an_mtu_of_29);
     RUN(a_panel_or_arm_state_past_the_last_is_refused);
-    RUN(the_decoder_keeps_unknown_flags_and_ignores_byte_25);
+    RUN(the_decoder_keeps_unknown_flags);
+    RUN(byte_25_is_the_arm_why_and_an_old_frame_has_none);
     RUN(the_trip_write_has_its_length_and_range);
     RUN(the_limit_packet_round_trips_and_refuses_out_of_range);
     RUN(keepalive_is_two_bytes_with_the_stop_flag_alone);

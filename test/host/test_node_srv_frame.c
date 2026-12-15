@@ -175,6 +175,24 @@ TEST_CASE(board_4_reads_its_rail_from_power_and_board_3_from_supply)
     CHECK_EQ(f.vin_mv, 20000u);
 }
 
+TEST_CASE(the_frame_carries_the_policys_arm_why)
+{
+    node_srv_view_t v;
+    rcnode_srv_t f;
+    uint8_t b[RCNODE_SRV_LEN];
+    view(&v, 4u);
+    for (uint8_t w = 0u; w <= RCNODE_ARMWHY_MAX; ++w) {
+        v.pol.arm_why = w;
+        memset(&f, 0, sizeof f);
+        node_srv_frame_fill(&v, NODE_SRV_EV_ARM_FAILED, &f);
+        CHECK_EQ(f.arm_why, w);
+        CHECK_EQ(rcnode_enc_srv(&f, b, sizeof b), RCNODE_SRV_LEN);
+        CHECK_EQ(b[25], w);
+    }
+    node_srv_frame_fill(NULL, 0u, &f);
+    CHECK_EQ(f.arm_why, 0u);
+}
+
 TEST_CASE(nothing_of_the_iomcu_before_its_identity)
 {
     node_srv_view_t v;
@@ -607,6 +625,7 @@ int main(void)
     RUN(run_posts_its_begin_and_end_with_the_central);
     RUN(arm_and_accept_carry_the_centrals_address_and_nothing_else_does);
     RUN(board_4_reads_its_rail_from_power_and_board_3_from_supply);
+    RUN(the_frame_carries_the_policys_arm_why);
     RUN(nothing_of_the_iomcu_before_its_identity);
     RUN(every_policy_state_encodes);
     RUN(the_frame_names_the_links_bond_and_app_mode);

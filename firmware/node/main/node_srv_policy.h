@@ -105,7 +105,9 @@ typedef enum {
     NODE_SRV_ARMED,     /**< the IOmcu took the arming frame */
 } node_srv_arm_t;
 
-/** @brief Why an ARM is refused; NODE_SRV_ARM_OK takes it. */
+/** @brief Why an ARM is refused or fails; NODE_SRV_ARM_OK takes it.  The
+ *         values from NODE_SRV_ARM_NO_PANEL on are the frame's
+ *         RCNODE_ARMWHY_* (node_srv_frame.c asserts it). */
 typedef enum {
     NODE_SRV_ARM_OK = 0,   /**< taken, or the same roles already armed */
     NODE_SRV_ARM_NO_PANEL, /**< no BLE link or no KEEPALIVE within NODE_SRV_KA_MS */
@@ -115,6 +117,12 @@ typedef enum {
                                 LINK_ARM_THROTTLE and LINK_ARM_SURFACE */
     NODE_SRV_ARM_OFF_OWED, /**< the all-off writes have not all been answered */
     NODE_SRV_ARM_BUSY,     /**< a switch to ARMED waits, or other roles are armed */
+    NODE_SRV_ARM_WAIT_OUT, /**< not returned by a check: the switch waited
+                                NODE_SRV_ARM_WAIT_MS for a trusted line and
+                                gave up (node_srv_pol_step()) */
+    NODE_SRV_ARM_NACK,     /**< not returned by a check: the IOmcu refused the
+                                arming frame or did not take it
+                                (node_srv_pol_arm_done(), node_srv_pol_refused()) */
 } node_srv_arm_why_t;
 
 /** @brief Why the screen's ON is refused; NODE_SRV_PW_OK takes it. */
@@ -171,6 +179,10 @@ typedef struct {
     uint16_t force_arm;       /**< the ARM the Core2350B may hold: the last one acknowledged, or a higher one sent since */
     uint16_t force_thr;       /**< the THROTTLE it may hold, as force_arm */
     uint8_t  events;          /**< NODE_SRV_EV_*, not yet taken */
+    uint8_t  arm_why;         /**< node_srv_arm_why_t, the frame's RCNODE_ARMWHY_*: why the last switch to ARMED failed,
+                                   0 none; set where NODE_SRV_EV_ARM_FAILED is raised,
+                                   cleared by node_srv_pol_arm_asked() and kept
+                                   until then (the frame's arm_why) */
     bool     pw_off;          /**< an OFF from the screen is owed */
 } node_srv_pol_t;
 
@@ -278,6 +290,31 @@ void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value);
  */
 node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
                                     uint16_t roles);
+
+/**
+ * @brief The words for a frame's arm_why, for the node's console.
+ * @param why RCNODE_ARMWHY_* (node_srv_arm_why_t).
+ * @return A static string; "none" for 0, "unknown" past the last code.
+ */
+const char *node_srv_arm_why_name(uint8_t why);
+
+/**
+ * @brief An ARM attempt begins: the last failure's reason is cleared.
+ *        node_srv_pol_arm() and node_srv_pol_accept_card() call it; the
+ *        link calls it for an ARM or RUN request that opens a card and
+ *        never reaches them.
+ * @param p The state.
+ */
+void node_srv_pol_arm_asked(node_srv_pol_t *p);
+
+/**
+ * @brief A switch to ARMED failed before the policy's own checks ended
+ *        it, in the caller (a stale card, the grant's refusal): record
+ *        why for the frame's arm_why.
+ * @param p   The state.
+ * @param why The refusal; NODE_SRV_ARM_OK is ignored.
+ */
+void node_srv_pol_arm_failed(node_srv_pol_t *p, node_srv_arm_why_t why);
 
 /**
  * @brief The ACCEPT card's 2s hold on the node's screen

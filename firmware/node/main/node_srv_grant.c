@@ -59,6 +59,7 @@ node_srv_arm_why_t nsg_run(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
     if (addr != NULL) {
         memcpy(who, addr, sizeof who);
     }
+    node_srv_pol_arm_asked(p);
     (void)nsg_step(g, p, now_ms);
     if (g->on && (g->roles != roles || memcmp(g->addr, who, sizeof who) != 0)) {
         (void)nsg_end(g, NSG_END_OTHER);
@@ -75,6 +76,7 @@ node_srv_arm_why_t nsg_run(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
     }
     const node_srv_arm_why_t why = node_srv_pol_arm(p, now_ms, roles);
     if (why != NODE_SRV_ARM_OK) {
+        node_srv_pol_arm_failed(p, why);
         (void)nsg_end(g, NSG_END_REFUSED);
     } else {
         ++g->arms;
@@ -88,6 +90,7 @@ nsg_arm_t nsg_arm(nsg_t *g, nsa_t *a, node_srv_pol_t *p, uint16_t roles,
                   uint32_t now_ms, node_srv_arm_why_t *why)
 {
     /* An ARM outside a run never uses the run's grant. */
+    node_srv_pol_arm_asked(p);
     (void)nsg_end(g, NSG_END_OTHER);
     if (!bonded || !app_mode) {
         nsa_request(a, roles, addr, now_ms);
@@ -101,6 +104,7 @@ nsg_arm_t nsg_arm(nsg_t *g, nsa_t *a, node_srv_pol_t *p, uint16_t roles,
         *why = w;
     }
     if (w != NODE_SRV_ARM_OK) {
+        node_srv_pol_arm_failed(p, w);
         return NSG_ARM_REFUSED;
     }
     (void)nsa_close(a, NSA_END_APP);
@@ -115,6 +119,7 @@ node_srv_arm_why_t nsg_hold(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
     uint8_t who[6];
     memcpy(who, a->addr, sizeof who);
     const node_srv_arm_why_t why = node_srv_ask_confirm(a, p, seq, now_ms);
+    node_srv_pol_arm_failed(p, why);
     if (run && why == NODE_SRV_ARM_OK) {
         g->on = true;
         g->roles = roles;

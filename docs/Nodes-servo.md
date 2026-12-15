@@ -381,11 +381,36 @@ beside STATUS every 1000ms:
 | tripped, fitted, port_on | POWER TRIPPED, FITTED and PORT_ON, bit k port k |
 | rail_mv, vin_mv | board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV, the PD mini that feeds the rail; 0 unread |
 | events | since the last frame: STOP taken, KEEPALIVE lost, link lost, IOmcu lost, ARM failed, ARMED, the ARM card closed without its hold, 0x80 a stall stop taken |
+| arm_why | byte 25: why the last switch to ARMED failed, 0 to 8 (table below); 0 when none failed |
 
 The IOmcu's fields read 0 until IDENTITY is taken. A frame the queue drops
 drops its events with it; the state fields of the next frame stand for
 them. The ATT MTU (maximum transmission unit) has to be 29 or more; the
 node asks for 247.
+
+The node sets `arm_why` where it raises the ARM failed event (0x10) and
+keeps it until its next ARM attempt: an ARM or RUN request, or the hold on
+a card. A taken ARM clears it. A restart clears it. A node of an earlier
+release sends 0, which a central reads as no reason.
+
+| arm_why | Name | The ARM failed because |
+| --- | --- | --- |
+| 0 | none | no ARM failed since the restart or the last attempt |
+| 1 | NO PANEL | no BLE link, no KEEPALIVE within 300ms, or the ARM card was gone before its hold |
+| 2 | STOP | the last KEEPALIVE carries the STOP flag |
+| 3 | NO IOMCU | the IOmcu is silent, lost, or not board 3 or 4 at link protocol 4.41 or later |
+| 4 | ROLES | the ARM value is neither every role nor a non-empty set of THROTTLE and SURFACE |
+| 5 | OFF OWED | the all-off writes have not all been answered |
+| 6 | BUSY | a switch to ARMED waits, or other roles are armed |
+| 7 | ARM WAIT | the switch waited 300ms for a trusted line and gave up |
+| 8 | IOMCU NACK | the IOmcu refused the arming frame or did not take it, or refused CONTROL's ARM while ARMED |
+
+The node's console prints the reason with the event, for example
+`srv: ARM failed: SAFE, 7 ARM wait timed out`. The panel's alert band for
+a failed ARM of the node, refused while its ARM card waits or lost while
+ARMED, names the reason, for example `SERVO NODE ARM
+FAILED, LINE NOT TRUSTED WITHIN 300ms: SAFE, ALL OUTPUTS OFF`; for code 0
+it shows `THE SERVO NODE'S ARM FAILED: SWITCHED TO SAFE, ALL OUTPUTS OFF`.
 
 ### A central's rail switches
 
@@ -811,7 +836,8 @@ counts.
 The policy's checks are the card hold's: a KEEPALIVE in the last 300ms,
 no STOP flag on the last KEEPALIVE, the IOmcu taken and answering, the
 all-off writes answered. A refused ARM opens no card: the next frame
-carries the ARM failed event (0x10), and arm stays `SAFE`. A taken ARM
+carries the ARM failed event (0x10) with the reason in arm_why, and arm
+stays `SAFE`. A taken ARM
 counts as an ARM held on the card everywhere on this page: it accepts the
 link, ends a STOP or PANEL LOST latch and lets the central's ON, reads,
 subscriptions and stall rule through. A KEEPALIVE never ends a latch:

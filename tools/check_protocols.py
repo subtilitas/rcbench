@@ -739,6 +739,16 @@ ASSERTED = {
             " && (int)NODE_SRV_STOPPED == (int)RCNODE_SRV_STOPPED",
             "(int)NODE_SRV_ARM_WAIT == (int)RCNODE_SRV_ARM_WAIT"
             " && (int)NODE_SRV_ARMED == (int)RCNODE_SRV_ARMED",
+            "(int)NODE_SRV_ARM_OK == (int)RCNODE_ARMWHY_NONE"
+            " && (int)NODE_SRV_ARM_NO_PANEL == (int)RCNODE_ARMWHY_NO_PANEL"
+            " && (int)NODE_SRV_ARM_STOP == (int)RCNODE_ARMWHY_STOP"
+            " && (int)NODE_SRV_ARM_NO_IOMCU == (int)RCNODE_ARMWHY_NO_IOMCU"
+            " && (int)NODE_SRV_ARM_ROLES == (int)RCNODE_ARMWHY_ROLES"
+            " && (int)NODE_SRV_ARM_OFF_OWED == (int)RCNODE_ARMWHY_OFF_OWED"
+            " && (int)NODE_SRV_ARM_BUSY == (int)RCNODE_ARMWHY_BUSY"
+            " && (int)NODE_SRV_ARM_WAIT_OUT == (int)RCNODE_ARMWHY_WAIT"
+            " && (int)NODE_SRV_ARM_NACK == (int)RCNODE_ARMWHY_NACK"
+            " && (int)NODE_SRV_ARM_NACK == (int)RCNODE_ARMWHY_MAX",
             "NODE_SRV_EV_STOP == RCNODE_SEV_STOP"
             " && NODE_SRV_EV_KA_LOST == RCNODE_SEV_KA_LOST"
             " && NODE_SRV_EV_BLE_LOST == RCNODE_SEV_BLE_LOST"

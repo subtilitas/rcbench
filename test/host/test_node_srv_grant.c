@@ -485,6 +485,108 @@ TEST_CASE(a_second_central_starts_unaccepted)
     CHECK(beat_at(260u));
 }
 
+/* ---------------------------------------------------------------- arm_why */
+
+/** @brief A new ARM from the unbonded central: its card opens, the reason clears. */
+static void clears_on_the_next_attempt(uint32_t t)
+{
+    static const nbd_sec_t open_link = { false, false, false, 0u };
+    CHECK_EQ(arm_from(&open_link, true, k_addr, t, NULL), NSG_ARM_CARD);
+    CHECK_EQ(p.arm_why, 0u);
+}
+
+TEST_CASE(each_refused_arm_records_its_code_and_the_next_attempt_clears_it)
+{
+    node_srv_arm_why_t why = NODE_SRV_ARM_OK;
+    /* 1: no KEEPALIVE within 300ms. */
+    linked_at(0u);
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 400u, &why), NSG_ARM_REFUSED);
+    CHECK_EQ(why, NODE_SRV_ARM_NO_PANEL);
+    CHECK_EQ(p.arm_why, 1u);
+    clears_on_the_next_attempt(410u);
+    /* 2: the STOP flag on the last KEEPALIVE. */
+    linked_at(0u);
+    node_srv_pol_keepalive(&p, 10u, true);
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 20u, &why), NSG_ARM_REFUSED);
+    CHECK_EQ(p.arm_why, 2u);
+    clears_on_the_next_attempt(30u);
+    /* 3: the IOmcu not taken. */
+    linked_at(0u);
+    CHECK(!node_srv_pol_identity(&p, 3u, 10u, 3u));
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 20u, &why), NSG_ARM_REFUSED);
+    CHECK_EQ(p.arm_why, 3u);
+    clears_on_the_next_attempt(30u);
+    /* 4: roles that are none. */
+    linked_at(0u);
+    CHECK_EQ(nsg_arm(&g, &a, &p, 0u, k_addr, true, true, 20u, &why),
+             NSG_ARM_REFUSED);
+    CHECK_EQ(p.arm_why, 4u);
+    clears_on_the_next_attempt(30u);
+    /* 5: the all-off writes owed. */
+    linked_at(0u);
+    node_srv_pol_off_refused(&p);
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 20u, &why), NSG_ARM_REFUSED);
+    CHECK_EQ(p.arm_why, 5u);
+    clears_on_the_next_attempt(30u);
+    /* 6: another ARM waits. */
+    linked_at(0u);
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 10u, &why), NSG_ARM_TAKEN);
+    CHECK_EQ(p.arm_why, 0u);
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 20u, &why), NSG_ARM_REFUSED);
+    CHECK_EQ(why, NODE_SRV_ARM_BUSY);
+    CHECK_EQ(p.arm_why, 6u);
+    /* Kept while no attempt comes. */
+    (void)run(50u, 250u);
+    CHECK_EQ(p.arm_why, 6u);
+}
+
+TEST_CASE(a_card_hold_that_fails_records_its_code)
+{
+    /* A hold on a card another card replaced: no panel. */
+    linked_at(0u);
+    CHECK_EQ(arm_from(&(nbd_sec_t){ 0 }, true, k_addr, 0u, NULL), NSG_ARM_CARD);
+    const uint8_t seq = a.seq;
+    CHECK_EQ(nsg_hold(&g, &a, &p, (uint8_t)(seq + 1u), 100u), NODE_SRV_ARM_NO_PANEL);
+    CHECK_EQ(p.arm_why, 1u);
+    /* The STOP flag came before the hold's end. */
+    linked_at(0u);
+    CHECK_EQ(arm_from(&(nbd_sec_t){ 0 }, true, k_addr, 0u, NULL), NSG_ARM_CARD);
+    node_srv_pol_keepalive(&p, 100u, true);
+    CHECK_EQ(nsg_hold(&g, &a, &p, a.seq, 100u), NODE_SRV_ARM_STOP);
+    CHECK_EQ(p.arm_why, 2u);
+    /* The policy's check at the hold: the all-off writes owed. */
+    linked_at(0u);
+    CHECK_EQ(arm_from(&(nbd_sec_t){ 0 }, true, k_addr, 0u, NULL), NSG_ARM_CARD);
+    (void)run(50u, 2050u);
+    node_srv_pol_off_refused(&p);
+    CHECK_EQ(nsg_hold(&g, &a, &p, a.seq, 2050u), NODE_SRV_ARM_OFF_OWED);
+    CHECK_EQ(p.arm_why, 5u);
+    /* A taken hold leaves none. */
+    linked_at(0u);
+    CHECK_EQ(arm_from(&(nbd_sec_t){ 0 }, true, k_addr, 0u, NULL), NSG_ARM_CARD);
+    (void)run(50u, 2050u);
+    CHECK_EQ(nsg_hold(&g, &a, &p, a.seq, 2050u), NODE_SRV_ARM_OK);
+    CHECK_EQ(p.arm_why, 0u);
+}
+
+TEST_CASE(a_refused_run_arm_records_its_code)
+{
+    linked_at(0u);
+    granted_at(0u);
+    session(3000u);
+    p.off_owed = true;
+    bool carded = true;
+    CHECK_EQ(nsg_run(&g, &a, &p, LINK_ARM_SURFACE, k_addr, 8100u, &carded),
+             NODE_SRV_ARM_OFF_OWED);
+    CHECK(!carded);
+    CHECK_EQ(p.arm_why, 5u);
+    /* A RUN that opens its card clears the reason. */
+    CHECK_EQ(nsg_run(&g, &a, &p, LINK_ARM_SURFACE, k_other, 8200u, &carded),
+             NODE_SRV_ARM_OK);
+    CHECK(carded);
+    CHECK_EQ(p.arm_why, 0u);
+}
+
 int main(void)
 {
     RUN(a_second_arm_inside_the_run_takes_no_card);
@@ -500,5 +602,8 @@ int main(void)
     RUN(the_stop_flag_holds_a_bond_off_until_its_own_arm);
     RUN(a_bond_during_panel_lost);
     RUN(a_second_central_starts_unaccepted);
+    RUN(each_refused_arm_records_its_code_and_the_next_attempt_clears_it);
+    RUN(a_card_hold_that_fails_records_its_code);
+    RUN(a_refused_run_arm_records_its_code);
     return test_summary("node_srv_grant");
 }

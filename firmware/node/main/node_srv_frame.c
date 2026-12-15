@@ -15,6 +15,17 @@ _Static_assert((int)NODE_SRV_LINKED == (int)RCNODE_SRV_LINKED
 _Static_assert((int)NODE_SRV_ARM_WAIT == (int)RCNODE_SRV_ARM_WAIT
                && (int)NODE_SRV_ARMED == (int)RCNODE_SRV_ARMED,
                "the frame's arm field is the policy's state");
+_Static_assert((int)NODE_SRV_ARM_OK == (int)RCNODE_ARMWHY_NONE
+               && (int)NODE_SRV_ARM_NO_PANEL == (int)RCNODE_ARMWHY_NO_PANEL
+               && (int)NODE_SRV_ARM_STOP == (int)RCNODE_ARMWHY_STOP
+               && (int)NODE_SRV_ARM_NO_IOMCU == (int)RCNODE_ARMWHY_NO_IOMCU
+               && (int)NODE_SRV_ARM_ROLES == (int)RCNODE_ARMWHY_ROLES
+               && (int)NODE_SRV_ARM_OFF_OWED == (int)RCNODE_ARMWHY_OFF_OWED
+               && (int)NODE_SRV_ARM_BUSY == (int)RCNODE_ARMWHY_BUSY
+               && (int)NODE_SRV_ARM_WAIT_OUT == (int)RCNODE_ARMWHY_WAIT
+               && (int)NODE_SRV_ARM_NACK == (int)RCNODE_ARMWHY_NACK
+               && (int)NODE_SRV_ARM_NACK == (int)RCNODE_ARMWHY_MAX,
+               "the frame's arm_why is the policy's");
 _Static_assert(NODE_SRV_EV_STOP == RCNODE_SEV_STOP
                && NODE_SRV_EV_KA_LOST == RCNODE_SEV_KA_LOST
                && NODE_SRV_EV_BLE_LOST == RCNODE_SEV_BLE_LOST
@@ -221,6 +232,7 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
         out->vin_mv = v->supply[LINK_SP_VIN_MV];
     }
     out->events = events;
+    out->arm_why = v->pol.arm_why;
 }
 
 void node_srv_frame_bond(rcnode_srv_t *f, bool bonded, bool app_mode)

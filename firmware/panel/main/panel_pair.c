@@ -167,8 +167,9 @@ static void apply(const pair_act_t *act, uint32_t now)
         s_run_ask = 0u;
     }
     if (act->refused) {
-        const ui_text_id_t t = srv_pair_why_text(s_pair.why);
-        ESP_LOGW(TAG, "not taken: reason %d", (int)s_pair.why);
+        const ui_text_id_t t = srv_pair_why_text_arm(s_pair.why, s_pair.why_arm);
+        ESP_LOGW(TAG, "not taken: reason %d, node arm_why %u", (int)s_pair.why,
+                 (unsigned)s_pair.why_arm);
         if (t != TX_COUNT) {
             control_alert(ui_tr(t));
         }
@@ -314,7 +315,7 @@ const char *panel_pair_alert(void)
     const uint32_t e = panel_pair_errors();
     if (e != s_err_told) {
         s_err_told = e;
-        return ui_tr(srv_pair_err_text(s_pair.err));
+        return ui_tr(srv_pair_err_text_why(s_pair.err, s_pair.err_why));
     }
     return node;
 }

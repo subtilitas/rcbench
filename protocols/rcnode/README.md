@@ -260,9 +260,13 @@ types only.
   the PD mini that feeds its rail; 0 unread), the events since the last
   frame (`RCNODE_SEV_*`: STOP taken, KEEPALIVE lost, link lost, IOmcu
   lost, ARM failed, ARMED, `_ASK_END` the ARM card closed without its
-  hold, `_STALL` a stall stop taken) and 1 byte 0. The encoder and the decoder refuse a panel field
-  past 3 and an arm field past 4; the decoder
-  ignores byte 25.
+  hold, `_STALL` a stall stop taken) and `arm_why`, byte 25
+  (`RCNODE_ARMWHY_*`: 1 no panel, 2 STOP, 3 no IOmcu, 4 roles, 5 all-off
+  owed, 6 busy, 7 the switch waited 300ms, 8 the IOmcu refused the arming
+  frame; 0 none). The node sets it where it raises ARM failed and keeps it
+  until its next ARM attempt or its restart; a node of an earlier release
+  sends 0. The encoder and the decoder refuse a panel field past 3 and an
+  arm field past 4; the decoder takes `arm_why` as it is.
 
 - **Servo rail packet.** `RCNODE_T_SRV_PW` (0x51), 24 bytes, needs an ATT
   MTU of 27 or more; the node sends it beside each servo frame once the

@@ -108,6 +108,8 @@ nsg_end_t nsg_step(nsg_t *g, const node_srv_pol_t *p, uint32_t now_ms);
 /**
  * @brief A RUN begin: with the grant of this central and roles the ARM
  *        goes to the policy; else the grant ends and the RUN card opens.
+ *        The policy's arm_why is cleared (node_srv_pol_arm_asked()), and
+ *        set to the refusal when the policy refuses.
  * @param g      The grant.
  * @param a      The card.
  * @param p      The policy.
@@ -133,7 +135,9 @@ typedef enum {
 /**
  * @brief An ARM outside a run (RCNODE_OP_SRV_ARM): the grant ends; a
  *        bonded central in APP MODE arms without the card, every other
- *        opens the ARM card.
+ *        opens the ARM card.  The policy's arm_why is cleared
+ *        (node_srv_pol_arm_asked()), and set to the refusal when the
+ *        policy refuses.
  * @param g        The grant.
  * @param a        The card.
  * @param p        The policy.
@@ -154,7 +158,8 @@ nsg_arm_t nsg_arm(nsg_t *g, nsa_t *a, node_srv_pol_t *p, uint16_t roles,
 
 /**
  * @brief The 2s hold on card seq (node_srv_ask_confirm()); a RUN card
- *        whose ARM the policy takes grants the run.
+ *        whose ARM the policy takes grants the run.  A refusal is set as
+ *        the policy's arm_why (node_srv_pol_arm_failed()).
  * @param g      The grant.
  * @param a      The card.
  * @param p      The policy.
