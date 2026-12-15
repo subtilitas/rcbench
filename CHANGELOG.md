@@ -6,6 +6,53 @@ history is in git.
 
 ## Unreleased
 
+## 0.24.1-rc2 - 2026-12-15
+
+0.24.1-rc2 is a release candidate of 0.24.1, a testing release: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line. Every image reports 0.24.1, as
+0.24.1-rc1 does.
+
+Update together. Load the panel, every IOmcu and every servo node from
+this release:
+
+- The link protocol is 4.49 (0.24.1-rc1: 4.48): board 4's POWER
+  `RAIL_MA` (15) and `CRIT_MA` (16 to 24). The servo node reads them from
+  a 4.49 IOmcu only; the panel offers an IOmcu that runs another build
+  this release's image over CAN at link-up.
+- The rsn9 servo node (board 4) starts in PASS-THROUGH: its IOmcu starts
+  every free channel on PASS-THROUGH, and the node puts BENCH channels
+  back while no central is linked. A servo run on a node port asks BENCH
+  first, as before.
+- The phone app sets the rail's voltage (SRV_SETMV) and each port's
+  critical limit (SRV_TRIP) with APP MODE on, and reads the limits and the
+  converter's current limit (`RCNODE_T_SRV_LIM`). An app needs the node
+  and the IOmcu of this release for both.
+- The servo node takes no update from a panel: load it and its board 3 or
+  4 IOmcu over USB, or with the [web flasher](flasher/README.md).
+
+The panel image with both IOmcu images and both logic analyser images is
+5,266,096 bytes, 2,860,368 bytes (35.2%) under its slot of 8,126,464
+(release build, measured on this tree). The C6 radio's esp_hosted stays
+2.13.0. The assets are those of 0.24.1-rc1 under the new version:
+`rcbench-panel-p4-v0.24.1-rc2.zip`,
+`rcbench-panel-p4-v0.24.1-rc2.bin`, `rcbench-iomcu-v0.24.1-rc2.zip`,
+`rcbench-iomcu-rbmod-v0.24.1-rc2.zip`, `rcbench-iomcu-rsn9-v0.24.1-rc2.zip`,
+`rcbench-iomcu-rsn9-console-v0.24.1-rc2.zip`, the C6 images of 2.13.0,
+the node images `rcbench-node-{pwr,bal,display,c6147,ws185}-0.24.1-rc2.bin`
+with their merged images, `rcbench-node-srv-merged-0.24.1-rc2.bin`, the
+Dial's and the K518 Dial's images, a `.sig` beside each `.bin`, the
+printers' bundle `rcbench-printers-v0.24.1-rc2.txt` with its `.sig`, and
+`SHA256SUMS`.
+
+A bench on 0.24.0-rc1 to 0.24.1-rc1 set to RELEASES: TESTING is offered
+0.24.1-rc2. A bench on 0.23.18 or older is not: load it once by hand,
+`rcbench-panel-p4-v0.24.1-rc2.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB.
+
+The entries below cover the pull request merged since v0.24.1-rc1: #1202.
+
 ### Added
 
 - Critical limits from the app: the servo node takes SRV_TRIP (0x25, 4
