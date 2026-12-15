@@ -64,6 +64,10 @@ SOURCES = [
     "firmware/node/main/node_srv_draw.c",
     "firmware/node/main/node_srv_bscr.c",
     "firmware/node/main/node_srv_rail.c",
+    "firmware/node/main/node_srv_touch.c",
+    "firmware/node/main/node_srv_menu.c",
+    "firmware/node/main/node_srv_uiset.c",
+    "shared/ncore/ncore_store.c",
     "shared/link/link_pw_names.c",
     "protocols/rcnode/rcnode.c",
     "protocols/rcnode/rcnode_cfg.c",
@@ -90,6 +94,7 @@ INCLUDES = [
     "shared/link/include",
     "shared/outputs/include",
     "shared/mstime/include",
+    "shared/ncore/include",
 ]
 
 # The scenes, in render_node.c's order: name -> what it shows.
@@ -118,7 +123,13 @@ SCENES = {
     "srv-9": "9 active, ARMED, S3 a DShot600 throttle, S2's receiver lost",
     "srv-none": "the IOmcu's start state, nothing bound: no active output",
     "srv-chan": "the channel view of S2, PASS-THROUGH",
-    "srv-hold": "a hold of 1.2s: the bar at 60%, RESET PEAKS",
+    "srv-hold": "MENU's RESET PEAKS 1.2s into its hold: the bar at 60%",
+    "srv-menu-down": "a finger on the band's MENU button: the button pressed",
+    "srv-menu": "MENU, SAFE with everything off: RESTART acts",
+    "srv-menu-busy": "MENU, board 4 ARMED with the rail on: RESTART grey",
+    "srv-info": "NODE INFO: name, firmware, board, address, IOmcu, link",
+    "srv-lang": "LANGUAGE: FROM THE PANEL in force",
+    "srv-bright": "BRIGHTNESS at 75%",
     "srv-rail-on": "board 4, ARMED, the rail on at 5.02V: RAIL OFF",
     "srv-rail-fault": "board 4, the rail stopped: PORT NOT FOUND S9",
     "srv-refused": "board 4, a RAIL ON refused: no heartbeat",

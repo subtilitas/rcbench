@@ -88,8 +88,8 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_B_APP_OFF]   = { "OFF: APP READS AND STOPS", "AUS: APP LIEST UND STOPPT" },
     [NSS_T_B_PAIR]      = { "PAIR", "KOPPELN" },
     [NSS_T_B_FORGET]    = { "FORGET ALL", "ALLE LÖSCHEN" },
-    [NSS_T_B_SW_OFF]    = { "APP MODE OFF", "APP MODE AUS" },
-    [NSS_T_B_SW_ON]     = { "APP MODE ON", "APP MODE EIN" },
+    [NSS_T_B_SW_OFF]    = { "SWITCH APP MODE OFF", "APP MODE AUSSCHALTEN" },
+    [NSS_T_B_SW_ON]     = { "SWITCH APP MODE ON", "APP MODE EINSCHALTEN" },
     [NSS_T_B_HOLD]      = { "HOLD 2s", "2s HALTEN" },
     [NSS_T_B_WINDOW]    = { "PAIRING OPEN: PAIR NODE ON THE PANEL", "KOPPELN OFFEN: AM PANEL MODUL KOPPELN" },
     [NSS_T_B_SAME_Q]    = { "SAME NUMBER ON THE PANEL?", "GLEICHE ZAHL AM PANEL?" },
@@ -99,7 +99,27 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_B_PAIRED]    = { "PAIRED", "GEKOPPELT" },
     [NSS_T_B_FAILED]    = { "PAIRING FAILED", "KOPPELN FEHLGESCHLAGEN" },
     [NSS_T_B_FULL]      = { "BONDS FULL: FORGET ALL FIRST", "BONDS VOLL: ERST ALLE LÖSCHEN" },
-    [NSS_T_B_BACK]      = { "TAP THE TITLE: BACK", "TITEL TIPPEN: ZURÜCK" },
+    [NSS_T_MENU]        = { "MENU", "MENÜ" },
+    [NSS_T_BACK]        = { "BACK", "ZURÜCK" },
+    [NSS_T_M_INFO]      = { "NODE INFO", "MODUL-INFO" },
+    [NSS_T_M_LANG]      = { "LANGUAGE", "SPRACHE" },
+    [NSS_T_M_BRIGHT]    = { "BRIGHTNESS", "HELLIGKEIT" },
+    [NSS_T_M_RESTART]   = { "RESTART", "NEUSTART" },
+    [NSS_T_M_NO_RESTART] = { "SAFE, ALL OFF FIRST", "ERST SAFE, ALLES AUS" },
+    [NSS_T_L_PANEL]     = { "FROM THE PANEL", "VOM PANEL" },
+    [NSS_T_L_EN]        = { "ENGLISH", "ENGLISH" },
+    [NSS_T_L_DE]        = { "DEUTSCH", "DEUTSCH" },
+    [NSS_T_L_NOW_DE]    = { "THE PANEL'S LANGUAGE: DEUTSCH", "SPRACHE DES PANELS: DEUTSCH" },
+    [NSS_T_L_NOW_EN]    = { "THE PANEL'S LANGUAGE: ENGLISH", "SPRACHE DES PANELS: ENGLISH" },
+    [NSS_T_L_NO_PANEL]  = { "NO PANEL LINKED: ENGLISH", "KEIN PANEL VERBUNDEN: ENGLISH" },
+    [NSS_T_I_NAME]      = { "NAME", "NAME" },
+    [NSS_T_I_FW]        = { "FIRMWARE", "FIRMWARE" },
+    [NSS_T_I_BOARD]     = { "BOARD", "BOARD" },
+    [NSS_T_I_ADDR]      = { "ADDRESS", "ADRESSE" },
+    [NSS_T_I_IOMCU]     = { "IOMCU", "IOMCU" },
+    [NSS_T_I_LINK]      = { "LINK", "VERBINDUNG" },
+    [NSS_T_I_PROTO]     = { "PROTOCOL", "PROTOKOLL" },
+    [NSS_T_I_NONE]      = { "NOT KNOWN", "UNBEKANNT" },
     [NSS_T_B_ALL_OFF]   = { "ALL OFF", "ALLES AUS" },
     [NSS_T_RUN_TITLE]   = { "ARM FOR ONE RUN", "ARM FÜR EINEN LAUF" },
 };
@@ -282,6 +302,70 @@ static void chan_of(nss_chan_t *c, const node_srv_view_t *v,
 }
 
 /**
+ * @brief RAIL OFF is offered: RAIL reads 1, a RAIL ON is under way, or the
+ *        PD mini the screen switched on is on.
+ * @param v The view.
+ * @return true when the rail is on or asked.
+ */
+static bool rail_asked_of(const node_srv_view_t *v)
+{
+    return v->power[LINK_PW_RAIL] != 0u || v->pw_rail_busy
+           || (v->pw_sup_mine
+               && (v->supply[LINK_SP_OUTPUT] != 0u
+                   || (v->supply[LINK_SP_FLAGS] & LINK_SP_ON) != 0u));
+}
+
+/**
+ * @brief Whether POWER's PORT_ON has a port on.
+ * @param v The view.
+ * @return true when one is.
+ */
+static bool ports_on_of(const node_srv_view_t *v)
+{
+    return (v->power[LINK_PW_PORT_ON] & LINK_PW_PORT_ALL) != 0u;
+}
+
+/**
+ * @brief Why the tile area holds no tile.
+ * @param v The view.
+ * @return nss_data_t.
+ */
+static uint8_t data_of(const node_srv_view_t *v)
+{
+    return v->pol.iomcu_lost ? NSS_DATA_LOST
+           : !v->linked || (v->read_rows & v->need_rows) != v->need_rows ? NSS_DATA_WAIT
+                                                                        : NSS_DATA_OK;
+}
+
+nss_rs_t nss_restart_check(const node_srv_view_t *v)
+{
+    if (pill_of(v) != NSS_PILL_SAFE) {
+        return NSS_RS_NOT_SAFE;
+    }
+    if (data_of(v) != NSS_DATA_OK) {
+        return NSS_RS_DATA;
+    }
+    if (nsr_state(v) != NSR_OFF || rail_asked_of(v)) {
+        return NSS_RS_RAIL;
+    }
+    if (ports_on_of(v)) {
+        return NSS_RS_PORT;
+    }
+    return v->ask.open ? NSS_RS_CARD : NSS_RS_OK;
+}
+
+const char *nss_restart_why(nss_rs_t r)
+{
+    static const char *const k_why[] = {
+        [NSS_RS_OK] = "ok", [NSS_RS_NOT_SAFE] = "not SAFE",
+        [NSS_RS_DATA] = "the IOmcu's pages are not read",
+        [NSS_RS_RAIL] = "the rail is on or asked", [NSS_RS_PORT] = "a port is on",
+        [NSS_RS_CARD] = "an ARM card is open",
+    };
+    return (unsigned)r < sizeof k_why / sizeof k_why[0] ? k_why[r] : "?";
+}
+
+/**
  * @brief The rail's part of the model.
  * @param m The model.
  * @param v The view.
@@ -292,10 +376,7 @@ static void rail_of(nss_model_t *m, const node_srv_view_t *v)
     m->rail = nsr_state(v);
     /* RAIL OFF is offered while RAIL reads 1, while the screen's RAIL ON
      * is under way, and while the PD mini the screen switched on is on. */
-    m->rail_asked = v->power[LINK_PW_RAIL] != 0u || v->pw_rail_busy
-                    || (v->pw_sup_mine
-                        && (v->supply[LINK_SP_OUTPUT] != 0u
-                            || (v->supply[LINK_SP_FLAGS] & LINK_SP_ON) != 0u));
+    m->rail_asked = rail_asked_of(v);
     m->on_ok = m->link == NSS_LINK_LINKED && v->pol.accepted;
     (void)nsr_why(v, m->rail_why, sizeof m->rail_why);
     if (nsr_rsn9(v)) {
@@ -316,6 +397,18 @@ static void rail_of(nss_model_t *m, const node_srv_view_t *v)
     }
 }
 
+uint8_t nss_lang_pick(uint8_t set, bool linked, uint8_t panel)
+{
+    switch (set) {
+    case NSS_LANG_EN:
+        return RCNODE_LANG_EN;
+    case NSS_LANG_DE:
+        return RCNODE_LANG_DE;
+    default:
+        return linked && panel == RCNODE_LANG_DE ? RCNODE_LANG_DE : RCNODE_LANG_EN;
+    }
+}
+
 uint32_t nss_link_key(const node_srv_view_t *v)
 {
     return (uint32_t)v->pol.panel | ((uint32_t)v->pol.iomcu_lost << 4)
@@ -331,12 +424,12 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     const uint8_t hold_on = m->hold_on;
     const int8_t hold_k = m->hold_k;
     const uint8_t hold_seq = m->hold_seq;
-    const bool bond_scr = m->bond_scr;
+    const nss_ui_t ui = m->ui;
     const node_bond_view_t bond = m->bond;
     char note[sizeof m->note];
     memcpy(note, m->note, sizeof note);
     memset(m, 0, sizeof *m);
-    m->bond_scr = bond_scr;
+    m->ui = ui;
     m->bond = bond;
     m->ask_bonded = bond.link == NODE_BOND_LINK_BONDED;
     m->view = -1;
@@ -346,8 +439,15 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->hold_seq = hold_seq;
     memcpy(m->note, note, sizeof note);
     m->link = link_of(v);
-    m->lang = m->link == NSS_LINK_LINKED && lang == RCNODE_LANG_DE ? RCNODE_LANG_DE
-                                                                   : RCNODE_LANG_EN;
+    m->lang_panel = lang == RCNODE_LANG_DE ? RCNODE_LANG_DE : RCNODE_LANG_EN;
+    m->lang = nss_lang_pick(ui.lang_set, m->link == NSS_LINK_LINKED, lang);
+    if (v->board != 0u) {
+        m->io_major = (uint8_t)v->identity[LINK_ID_PROTOCOL_MAJOR];
+        m->io_minor = (uint8_t)v->identity[LINK_ID_PROTOCOL_MINOR];
+        m->io_fw[0] = (uint8_t)v->identity[LINK_ID_FIRMWARE_MAJOR];
+        m->io_fw[1] = (uint8_t)v->identity[LINK_ID_FIRMWARE_MINOR];
+        m->io_fw[2] = (uint8_t)v->identity[LINK_ID_FIRMWARE_PATCH];
+    }
     m->pill = pill_of(v);
     m->ask = v->ask.open;
     m->ask_seq = v->ask.seq;
@@ -356,10 +456,8 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->ask_run = v->ask.run;
     memcpy(m->ask_addr, v->ask.addr, sizeof m->ask_addr);
     m->ask_left_s = v->ask_left_s;
-    m->ports_on = (v->power[LINK_PW_PORT_ON] & LINK_PW_PORT_ALL) != 0u;
-    m->data = v->pol.iomcu_lost ? NSS_DATA_LOST
-              : !v->linked || (v->read_rows & v->need_rows) != v->need_rows ? NSS_DATA_WAIT
-                                                                           : NSS_DATA_OK;
+    m->ports_on = ports_on_of(v);
+    m->data = data_of(v);
     m->board = (uint8_t)v->board;
     m->measured = node_srv_view_pass(v);
     m->skipped = t->skipped;

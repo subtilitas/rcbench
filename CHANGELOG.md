@@ -6,13 +6,58 @@ history is in git.
 
 ## Unreleased
 
-- The servo node says why an ARM failed. Byte 25 of its state frame
+### Added
+
+- Servo node: `MENU`, a button at the band's left on the overview, and a
+  drag down from the band (40px or more down, 40px or less sideways),
+  open MENU: `BOND >`, `NODE INFO >`, `LANGUAGE >`, `BRIGHTNESS >`,
+  `RESET PEAKS` (2s hold) and `RESTART` (2s hold). Every other page has
+  `BACK` in the same place. RESTART acts only while SAFE with the IOmcu's
+  pages read, the rail off and every port off; otherwise it is grey with
+  `SAFE, ALL OFF FIRST`.
+- Servo node: LANGUAGE (`FROM THE PANEL`, `ENGLISH`, `DEUTSCH`) and
+  BRIGHTNESS (25% to 100% in steps of 25%), kept in NVS namespace
+  `srvui`. FROM THE PANEL and 100% are the defaults and keep the screen
+  as before.
+- Servo node: NODE INFO shows the node's name, firmware, board, address,
+  the IOmcu's protocol and firmware, the link and the language.
+- Servo node: the node says why an ARM failed. Byte 25 of its state frame
   (`RCNODE_T_SRV`, still 26 bytes) carries `arm_why`: 1 no panel, 2 STOP,
   3 no IOmcu, 4 roles, 5 all-off owed, 6 busy, 7 the switch waited 300ms
   without a trusted line, 8 the IOmcu refused the arming frame. The node
   keeps it until its next ARM attempt. The node's console line and the
   panel's alert band for a failed ARM of the node name the reason. A node
   of an earlier release sends 0 and the panel shows the generic text.
+
+### Changed
+
+- Servo node: the BOND screen's button names its action, `SWITCH APP MODE
+  ON` or `SWITCH APP MODE OFF` (German `APP MODE EINSCHALTEN` or
+  `AUSSCHALTEN`), 140px wide; the `APP MODE` row shows `ON` in green and
+  `OFF` in amber. PAIR and FORGET ALL are 80px wide.
+- Servo node: RESTART is judged by the control task on the live state when
+  it takes the request, not on the screen's last frame. It refuses with a
+  log line unless SAFE with the pages read, the rail and every port off, no
+  ON waiting and no ARM card open, and refuses every ON, ARM and RUN from
+  the moment it is taken until the node restarts.
+- ES3C28P boards (servo node and display node): the backlight is a 5kHz
+  PWM on IO45, so BRIGHTNESS 25%, 50% and 75% dim it; 100% is a constant
+  high. The saved level applies at the start.
+- Servo node: every action is a labelled button. The tap on the
+  `REMOTE SERVO` title that opened BOND, the tap on the channel view's
+  band, the 2s hold anywhere off a button that reset the peaks, and the
+  hold and release anywhere on the ARM card are gone. BOND opens from
+  MENU; RESET PEAKS is MENU's button; the ARM card's hold and its cancel
+  are the `HOLD 2s: ARM` button. A tile's label ends in `>`.
+- Servo node: tap and hold are stationary. A finger that moves more than
+  12px from where the press started neither taps nor holds, so a press
+  that slides off RAIL ON or the ARM card's button never fires.
+
+### Fixed
+
+- Servo node (board 3 and board 4): BOND opened only from a tap at the
+  glass's top edge. The target was the band's 22px left of the link dot,
+  and the RAIL button's zone began 2px under it, over the whole title.
 
 ## 0.24.1-rc3 - 2026-12-15
 
