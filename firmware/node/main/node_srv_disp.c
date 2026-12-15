@@ -35,6 +35,7 @@
 #include "node_srv.h"
 
 #include <stdatomic.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "driver/gpio.h"
@@ -47,8 +48,14 @@
 #include "nc_lcd.h"
 #include "nc_touch.h"
 
+#include "esp_system.h"
+#include "nc_nvs.h"
+#include "node.h"
 #include "node_srv_bsec.h"
 #include "node_srv_draw.h"
+#include "node_srv_menu.h"
+#include "node_srv_uiset.h"
+#include "rcbench_version.h"
 #include "node_srv_rail.h"
 #include "node_srv_touch.h"
 #include "node_srv_view.h"
@@ -187,6 +194,11 @@ static bool note_step(uint32_t now)
 static void show(uint32_t now)
 {
     node_srv_bsec_view(&s_model.bond, now);
+    /* NODE INFO's name and address, once the stack has them. */
+    (void)snprintf(s_model.ui.name, sizeof s_model.ui.name, "%s", node_ble_name());
+    const uint8_t *a = node_ble_addr();
+    s_model.ui.addr_ok = s_model.ui.name[0] != '\0';
+    memcpy(s_model.ui.addr, a, sizeof s_model.ui.addr);
     nss_build(&s_model, &s_v, &s_trace, (uint8_t)atomic_load(&s_lang));
     gfx_damage_reset(&s_damage);
     gfx_damage_attach(&s_damage);
@@ -208,12 +220,6 @@ static void show(uint32_t now)
 static bool bond_act(nss_act_t a, uint32_t now)
 {
     switch (a) {
-    case NSS_ACT_BOND_OPEN:
-        s_model.bond_scr = true;
-        return true;
-    case NSS_ACT_BOND_BACK:
-        s_model.bond_scr = false;
-        return true;
     case NSS_ACT_BOND_PAIR:
         ESP_LOGI(TAG, "hold: PAIR");
         node_srv_bsec_pair(now);
@@ -259,6 +265,33 @@ static bool act(nss_ev_t ev, uint32_t now)
         return true;
     case NSS_ACT_BACK:
         s_model.view = -1;
+        return true;
+    case NSS_ACT_GO:
+        s_model.ui.page = (uint8_t)k;
+        s_model.view = -1;
+        return true;
+    case NSS_ACT_LANG:
+        ESP_LOGI(TAG, "tap: LANGUAGE %d", k);
+        s_model.ui.lang_set = (uint8_t)k;
+        if (!nsu_save_lang(&nc_nvs, (uint8_t)k)) {
+            ESP_LOGW(TAG, "LANGUAGE not saved");
+        }
+        return true;
+    case NSS_ACT_BRIGHT:
+        ESP_LOGI(TAG, "tap: BRIGHTNESS %d%%", k);
+        s_model.ui.bright = (uint8_t)k;
+        nc_lcd_backlight((unsigned)k);
+        if (!nsu_save_bright(&nc_nvs, (uint8_t)k)) {
+            ESP_LOGW(TAG, "BRIGHTNESS not saved");
+        }
+        return true;
+    case NSS_ACT_RESTART:
+        /* SAFE, the rail and every port off (nsm_restart_ok()): the off
+         * goes once more, then the node restarts. */
+        ESP_LOGW(TAG, "hold: RESTART");
+        node_srv_post_power(false, (uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+        vTaskDelay(pdMS_TO_TICKS(100));
+        esp_restart();
         return true;
     case NSS_ACT_RESET_PEAKS:
         ESP_LOGI(TAG, "hold: every peak reset");
@@ -316,12 +349,18 @@ static void sdisp_task(void *arg)
     memset(&s_model, 0, sizeof s_model);
     s_model.view = -1;
     s_model.hold_k = -1;
+    nsu_t u;
+    nsu_load(&nc_nvs, &u);
+    s_model.ui.lang_set = u.lang_set;
+    s_model.ui.bright = u.bright;
+    (void)snprintf(s_model.ui.fw, sizeof s_model.ui.fw, "%s", RCBENCH_VERSION_STRING);
+    ESP_LOGI(TAG, "LANGUAGE %u, BRIGHTNESS %u%%", (unsigned)u.lang_set, (unsigned)u.bright);
     node_srv_link_view(&s_v);
     s_pw_seq = s_v.pw_seq;
     s_link_key = nss_link_key(&s_v);
     s_ask_key = (uint16_t)((s_v.ask.open ? 0x100u : 0u) | s_v.ask.seq);
     show((uint32_t)(node_us() / 1000u));
-    nc_lcd_backlight(100u);
+    nc_lcd_backlight(s_model.ui.bright);
     if (!touch_init()) {
         ESP_LOGW(TAG, "no touch: the screen shows, the taps and the hold do not work");
     }
@@ -359,11 +398,12 @@ static void sdisp_task(void *arg)
         }
         const bool noted = note_step(now);
         bool acted = act(ev, now) || noted;
-        /* The title lights from the press on it to its release or its hold. */
-        const bool title_down = s_touch.down && !s_touch.fired && !s_touch.moved
-                                && nss_title_hit(&s_model, s_touch.x, s_touch.y);
-        if (title_down != s_model.title_down) {
-            s_model.title_down = title_down;
+        /* The band's button shows pressed from the press on it to its
+         * release, unless the finger moves. */
+        const bool band_down = s_touch.down && !s_touch.fired && !s_touch.moved
+                               && nss_band_hit(&s_model, s_touch.x, s_touch.y);
+        if (band_down != s_model.ui.band_down) {
+            s_model.ui.band_down = band_down;
             acted = true;
         }
         const uint16_t pm = nss_touch_progress(&s_touch, now);

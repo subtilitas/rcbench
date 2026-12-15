@@ -99,7 +99,27 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_B_PAIRED]    = { "PAIRED", "GEKOPPELT" },
     [NSS_T_B_FAILED]    = { "PAIRING FAILED", "KOPPELN FEHLGESCHLAGEN" },
     [NSS_T_B_FULL]      = { "BONDS FULL: FORGET ALL FIRST", "BONDS VOLL: ERST ALLE LÖSCHEN" },
-    [NSS_T_B_BACK]      = { "TAP THE TITLE: BACK", "TITEL TIPPEN: ZURÜCK" },
+    [NSS_T_MENU]        = { "MENU", "MENÜ" },
+    [NSS_T_BACK]        = { "BACK", "ZURÜCK" },
+    [NSS_T_M_INFO]      = { "NODE INFO", "MODUL-INFO" },
+    [NSS_T_M_LANG]      = { "LANGUAGE", "SPRACHE" },
+    [NSS_T_M_BRIGHT]    = { "BRIGHTNESS", "HELLIGKEIT" },
+    [NSS_T_M_RESTART]   = { "RESTART", "NEUSTART" },
+    [NSS_T_M_NO_RESTART] = { "SAFE, ALL OFF FIRST", "ERST SAFE, ALLES AUS" },
+    [NSS_T_L_PANEL]     = { "FROM THE PANEL", "VOM PANEL" },
+    [NSS_T_L_EN]        = { "ENGLISH", "ENGLISH" },
+    [NSS_T_L_DE]        = { "DEUTSCH", "DEUTSCH" },
+    [NSS_T_L_NOW_DE]    = { "THE PANEL'S LANGUAGE: DEUTSCH", "SPRACHE DES PANELS: DEUTSCH" },
+    [NSS_T_L_NOW_EN]    = { "THE PANEL'S LANGUAGE: ENGLISH", "SPRACHE DES PANELS: ENGLISH" },
+    [NSS_T_L_NO_PANEL]  = { "NO PANEL LINKED: ENGLISH", "KEIN PANEL VERBUNDEN: ENGLISH" },
+    [NSS_T_I_NAME]      = { "NAME", "NAME" },
+    [NSS_T_I_FW]        = { "FIRMWARE", "FIRMWARE" },
+    [NSS_T_I_BOARD]     = { "BOARD", "BOARD" },
+    [NSS_T_I_ADDR]      = { "ADDRESS", "ADRESSE" },
+    [NSS_T_I_IOMCU]     = { "IOMCU", "IOMCU" },
+    [NSS_T_I_LINK]      = { "LINK", "VERBINDUNG" },
+    [NSS_T_I_PROTO]     = { "PROTOCOL", "PROTOKOLL" },
+    [NSS_T_I_NONE]      = { "NOT KNOWN", "UNBEKANNT" },
     [NSS_T_B_ALL_OFF]   = { "ALL OFF", "ALLES AUS" },
     [NSS_T_RUN_TITLE]   = { "ARM FOR ONE RUN", "ARM FÜR EINEN LAUF" },
 };
@@ -316,6 +336,18 @@ static void rail_of(nss_model_t *m, const node_srv_view_t *v)
     }
 }
 
+uint8_t nss_lang_pick(uint8_t set, bool linked, uint8_t panel)
+{
+    switch (set) {
+    case NSS_LANG_EN:
+        return RCNODE_LANG_EN;
+    case NSS_LANG_DE:
+        return RCNODE_LANG_DE;
+    default:
+        return linked && panel == RCNODE_LANG_DE ? RCNODE_LANG_DE : RCNODE_LANG_EN;
+    }
+}
+
 uint32_t nss_link_key(const node_srv_view_t *v)
 {
     return (uint32_t)v->pol.panel | ((uint32_t)v->pol.iomcu_lost << 4)
@@ -331,16 +363,12 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     const uint8_t hold_on = m->hold_on;
     const int8_t hold_k = m->hold_k;
     const uint8_t hold_seq = m->hold_seq;
-    const bool bond_scr = m->bond_scr;
-    const bool title_down = m->title_down;
-    const bool pull_hint = m->pull_hint;
+    const nss_ui_t ui = m->ui;
     const node_bond_view_t bond = m->bond;
     char note[sizeof m->note];
     memcpy(note, m->note, sizeof note);
     memset(m, 0, sizeof *m);
-    m->bond_scr = bond_scr;
-    m->title_down = title_down;
-    m->pull_hint = pull_hint;
+    m->ui = ui;
     m->bond = bond;
     m->ask_bonded = bond.link == NODE_BOND_LINK_BONDED;
     m->view = -1;
@@ -350,8 +378,15 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->hold_seq = hold_seq;
     memcpy(m->note, note, sizeof note);
     m->link = link_of(v);
-    m->lang = m->link == NSS_LINK_LINKED && lang == RCNODE_LANG_DE ? RCNODE_LANG_DE
-                                                                   : RCNODE_LANG_EN;
+    m->lang_panel = lang == RCNODE_LANG_DE ? RCNODE_LANG_DE : RCNODE_LANG_EN;
+    m->lang = nss_lang_pick(ui.lang_set, m->link == NSS_LINK_LINKED, lang);
+    if (v->board != 0u) {
+        m->io_major = (uint8_t)v->identity[LINK_ID_PROTOCOL_MAJOR];
+        m->io_minor = (uint8_t)v->identity[LINK_ID_PROTOCOL_MINOR];
+        m->io_fw[0] = (uint8_t)v->identity[LINK_ID_FIRMWARE_MAJOR];
+        m->io_fw[1] = (uint8_t)v->identity[LINK_ID_FIRMWARE_MINOR];
+        m->io_fw[2] = (uint8_t)v->identity[LINK_ID_FIRMWARE_PATCH];
+    }
     m->pill = pill_of(v);
     m->ask = v->ask.open;
     m->ask_seq = v->ask.seq;

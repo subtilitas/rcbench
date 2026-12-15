@@ -6,6 +6,40 @@ history is in git.
 
 ## Unreleased
 
+### Added
+
+- Servo node: `MENU`, a button at the band's left on the overview, and a
+  drag down from the band (40px or more down, 40px or less sideways),
+  open MENU: `BOND >`, `NODE INFO >`, `LANGUAGE >`, `BRIGHTNESS >`,
+  `RESET PEAKS` (2s hold) and `RESTART` (2s hold). Every other page has
+  `BACK` in the same place. RESTART acts only while SAFE with the IOmcu's
+  pages read, the rail off and every port off; otherwise it is grey with
+  `SAFE, ALL OFF FIRST`.
+- Servo node: LANGUAGE (`FROM THE PANEL`, `ENGLISH`, `DEUTSCH`) and
+  BRIGHTNESS (25% to 100% in steps of 25%), kept in NVS namespace
+  `srvui`. FROM THE PANEL and 100% are the defaults and keep the screen
+  as before.
+- Servo node: NODE INFO shows the node's name, firmware, board, address,
+  the IOmcu's protocol and firmware, the link and the language.
+
+### Changed
+
+- Servo node: every action is a labelled button. The tap on the
+  `REMOTE SERVO` title that opened BOND, the tap on the channel view's
+  band, the 2s hold anywhere off a button that reset the peaks, and the
+  hold and release anywhere on the ARM card are gone. BOND opens from
+  MENU; RESET PEAKS is MENU's button; the ARM card's hold and its cancel
+  are the `HOLD 2s: ARM` button. A tile's label ends in `>`.
+- Servo node: tap and hold are stationary. A finger that moves more than
+  12px from where the press started neither taps nor holds, so a press
+  that slides off RAIL ON or the ARM card's button never fires.
+
+### Fixed
+
+- Servo node (board 3 and board 4): BOND opened only from a tap at the
+  glass's top edge. The target was the band's 22px left of the link dot,
+  and the RAIL button's zone began 2px under it, over the whole title.
+
 ## 0.24.1-rc3 - 2026-12-15
 
 0.24.1-rc3 is a release candidate of 0.24.1, a testing release: GitHub

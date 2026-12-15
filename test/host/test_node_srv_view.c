@@ -1063,26 +1063,32 @@ TEST_CASE(a_render_draws_only_the_part_that_changed)
     nss_view_init(&d);
     CHECK_EQ(nss_render(&d, &c, &m, &t), 3);
     CHECK_EQ(nss_render(&d, &c, &m, &t), 0);
-    m.hold_pm = 500u;                         /* the band alone */
-    CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
+    m.hold_pm = 500u;                         /* no hold's bar off a button */
+    CHECK_EQ(nss_render(&d, &c, &m, &t), 0);
     v.win_a[LINK_SX_WINDOW] = 9u;             /* a new sample: the graph */
     CHECK(nss_trace_take(&t, &v));
     CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
     m.ch[0].out_us = 1999u;                   /* a tile's text */
     CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
-    /* A press on the title: the band alone, its title part lit, the link
-     * dot's part not; the release puts it back. */
+    /* A press on the band's MENU: the band alone, the button lit, the
+     * title not; the release puts it back. */
     m.hold_pm = 0u;
+    CHECK_EQ(nss_render(&d, &c, &m, &t), 0);
+    const gfx_color_t face = s_fb[10 * NSS_W + NSS_BB_X + 4];
+    const gfx_color_t band = s_fb[1 * NSS_W + NSS_DOT_X - 5];
+    m.ui.band_down = true;
     CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
-    const gfx_color_t band = s_fb[1 * NSS_W + 1];
-    m.title_down = true;
-    CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
-    CHECK(s_fb[1 * NSS_W + 1] != band);
-    CHECK(s_fb[1 * NSS_W + NSS_DOT_X - 7] != band);
+    CHECK(s_fb[10 * NSS_W + NSS_BB_X + 4] != face);
     CHECK_EQ(s_fb[1 * NSS_W + NSS_DOT_X - 5], band);
-    m.title_down = false;
+    m.ui.band_down = false;
     CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
-    CHECK_EQ(s_fb[1 * NSS_W + 1], band);
+    CHECK_EQ(s_fb[10 * NSS_W + NSS_BB_X + 4], face);
+    /* MENU over the overview: whole; back: whole. */
+    m.ui.page = NSS_PG_MENU;
+    CHECK_EQ(nss_render(&d, &c, &m, &t), 2);
+    CHECK_EQ(nss_render(&d, &c, &m, &t), 0);
+    m.ui.page = NSS_PG_MAIN;
+    CHECK_EQ(nss_render(&d, &c, &m, &t), 3);
     m.view = (int8_t)m.ch[1].k;               /* the channel view, whole */
     CHECK_EQ(nss_render(&d, &c, &m, &t), 2);
     CHECK_EQ(nss_render(&d, &c, &m, &t), 0);

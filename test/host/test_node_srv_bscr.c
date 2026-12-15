@@ -27,7 +27,7 @@ static nss_model_t bond_model(void)
     memset(&m, 0, sizeof m);
     m.view = -1;
     m.hold_k = -1;
-    m.bond_scr = true;
+    m.ui.page = NSS_PG_BOND;
     m.bond.bonds = 1u;
     m.bond.link = NODE_BOND_LINK_BONDED;
     m.bond.app_mode = true;
@@ -95,30 +95,26 @@ TEST_CASE(the_comparison_has_same_number_held_and_no_on_the_press)
     CHECK_EQ(nss_act(&m, NSS_EV_HOLD, x, y, &k), NSS_ACT_NONE);
 }
 
-TEST_CASE(the_title_opens_and_closes_the_screen)
+TEST_CASE(back_is_the_band_button_and_the_title_is_no_target)
 {
     nss_model_t m = bond_model();
     int k = -1;
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, 5, &k), NSS_ACT_BOND_BACK);
-    /* The back target is a finger tall across the screen, ALL OFF's zone
-     * left to it. */
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, NSS_TAP_MIN - 1, &k), NSS_ACT_BOND_BACK);
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, NSS_W - 1, NSS_TAP_MIN - 1, &k), NSS_ACT_BOND_BACK);
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, NSS_TAP_MIN, &k), NSS_ACT_NONE);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 20, 5, &k), NSS_ACT_GO);
+    CHECK_EQ(k, NSS_PG_MENU);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 120, 5, &k), NSS_ACT_NONE);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, NSS_BAND_H + 10, &k), NSS_ACT_NONE);
+    /* ALL OFF keeps its press. */
     m.rail_asked = true;
     const gfx_rect_t off = nbs_off_rect(&m);
     CHECK(off.w > 0);
-    CHECK(!nss_title_hit(&m, off.x + 2, off.y + 2));
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, off.x + 2, off.y + 2, &k), NSS_ACT_NONE);
     CHECK_EQ(nss_act(&m, NSS_EV_PRESS, off.x + 2, off.y + 2, &k), NSS_ACT_ALL_OFF);
-    CHECK(nss_title_hit(&m, off.x + 2, 5));
     m.rail_asked = false;
-    m.bond_scr = false;
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, 5, &k), NSS_ACT_BOND_OPEN);
-    /* The ARM card covers the BOND screen. */
-    m.bond_scr = true;
+    /* The ARM card covers the BOND screen: its hold is its button. */
     m.ask = true;
-    CHECK_EQ(nss_hold_on(&m, 40, 100), NSS_HOLD_ASK);
+    const gfx_rect_t b = nss_ask_hold_rect();
+    CHECK_EQ(nss_hold_on(&m, b.x + 10, b.y + 10), NSS_HOLD_ASK);
+    CHECK_EQ(nss_hold_on(&m, 40, 60), NSS_HOLD_NONE);
 }
 
 /* The rail or a port on: ALL OFF on the press in every pairing state,
@@ -270,7 +266,7 @@ int main(void)
 {
     RUN(each_button_is_a_2s_hold_and_a_tap_does_nothing);
     RUN(the_comparison_has_same_number_held_and_no_on_the_press);
-    RUN(the_title_opens_and_closes_the_screen);
+    RUN(back_is_the_band_button_and_the_title_is_no_target);
     RUN(all_off_acts_on_the_press_in_every_pairing_state);
     RUN(every_state_draws_and_a_change_redraws);
     RUN(all_off_draws_while_the_rail_is_on);

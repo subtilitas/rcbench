@@ -115,9 +115,6 @@ nss_act_t nbs_act(const nss_model_t *m, nss_ev_t ev, int x, int y)
         return nbs_comparing(m) && hit(m, x, y) == NBS_B_FORGET ? NSS_ACT_BOND_NO
                                                                  : NSS_ACT_NONE;
     }
-    if (ev == NSS_EV_TAP) {
-        return !busy && nss_title_hit(m, x, y) ? NSS_ACT_BOND_BACK : NSS_ACT_NONE;
-    }
     if (ev != NSS_EV_HOLD) {
         return NSS_ACT_NONE;
     }
@@ -256,10 +253,6 @@ static void state_area(gfx_canvas_t *c, const nss_model_t *m)
         break;
     default:
         break;
-    }
-    if (m->bond.st != NBD_P_COMPARE && m->bond.st != NBD_P_WAIT) {
-        gfx_text_in(c, gfx_rect_make(4, 176, NSS_W - 8, 14), nss_text(NSS_T_B_BACK, L),
-                    &gfx_font_6x12, C_DIM, 1, GFX_ALIGN_CENTER);
     }
 }
 

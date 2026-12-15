@@ -14,7 +14,8 @@
  * graph-peak, graph-temps, graph-light, graph-light-temp (node_gview.c,
  * the F5B replay of f5b_replay.c on a 125µΩ shunt; the LIGHT chip from
  * node_light.c, LIGHT OFF but in the graph-light scenes); srv-1, srv-3,
- * srv-6, srv-9, srv-none, srv-chan, srv-hold, srv-title, srv-rail-on, srv-rail-fault,
+ * srv-6, srv-9, srv-none, srv-chan, srv-hold, srv-menu-down, srv-menu,
+ * srv-menu-busy, srv-info, srv-lang, srv-bright, srv-rail-on, srv-rail-fault,
  * srv-refused, srv-port, srv-ask, srv-bond, srv-bond-open, srv-bond-cmp (the
  * servo node's screen, node_srv_draw.c and node_srv_bscr.c, over
  * board 3's or board 4's pages as fixed below).
@@ -384,7 +385,8 @@ static void srv_board4(node_srv_view_t *v, unsigned n)
 /**
  * @brief Draw a servo node scene into the frame.
  * @param scene srv-1, srv-3, srv-6, srv-9, srv-none, srv-chan, srv-hold,
- *              srv-title, srv-rail-on, srv-rail-fault, srv-refused, srv-port, srv-ask,
+ *              srv-menu-down, srv-menu, srv-menu-busy, srv-info, srv-lang,
+ *              srv-bright, srv-rail-on, srv-rail-fault, srv-refused, srv-port, srv-ask,
  *              srv-bond, srv-bond-open, srv-bond-cmp.
  * @param lang  RCNODE_LANG_*.
  * @return 0, or 1 for an unknown scene.
@@ -400,7 +402,9 @@ static int srv_scene(const char *scene, uint8_t lang)
     if (strcmp(scene, "srv-1") == 0) {
         n = 1u;
     } else if (strcmp(scene, "srv-3") == 0 || strcmp(scene, "srv-hold") == 0
-               || strcmp(scene, "srv-title") == 0) {
+               || strcmp(scene, "srv-menu-down") == 0 || strcmp(scene, "srv-menu") == 0
+               || strcmp(scene, "srv-info") == 0 || strcmp(scene, "srv-lang") == 0
+               || strcmp(scene, "srv-bright") == 0) {
         n = 3u;
     } else if (strcmp(scene, "srv-6") == 0 || strcmp(scene, "srv-chan") == 0) {
         n = 6u;
@@ -412,14 +416,15 @@ static int srv_scene(const char *scene, uint8_t lang)
         n = 3u;
     } else if (strcmp(scene, "srv-rail-on") == 0 || strcmp(scene, "srv-rail-fault") == 0
                || strcmp(scene, "srv-refused") == 0 || strcmp(scene, "srv-port") == 0
-               || strcmp(scene, "srv-ask") == 0) {
+               || strcmp(scene, "srv-ask") == 0 || strcmp(scene, "srv-menu-busy") == 0) {
         n = 4u;
     } else {
         return 1;
     }
     srv_view(&v, n);
     if (strncmp(scene, "srv-rail", 8) == 0 || strcmp(scene, "srv-port") == 0
-        || strcmp(scene, "srv-refused") == 0 || strcmp(scene, "srv-ask") == 0) {
+        || strcmp(scene, "srv-refused") == 0 || strcmp(scene, "srv-ask") == 0
+        || strcmp(scene, "srv-menu-busy") == 0) {
         srv_board4(&v, n);
     }
     if (strcmp(scene, "srv-6") == 0) {
@@ -445,11 +450,29 @@ static int srv_scene(const char *scene, uint8_t lang)
     } else if (strcmp(scene, "srv-chan") == 0) {
         m.view = 1;
     } else if (strcmp(scene, "srv-hold") == 0) {
+        /* MENU's RESET PEAKS 1.2s into its hold. */
+        m.ui.page = NSS_PG_MENU;
+        m.hold_on = NSS_HOLD_PEAKS;
         m.hold_pm = 600u;
-    } else if (strcmp(scene, "srv-title") == 0) {
-        /* A finger on the title: the press taken, the BOND screen at its
-         * release. */
-        m.title_down = true;
+    } else if (strcmp(scene, "srv-menu-down") == 0) {
+        /* A finger on MENU: the button pressed, MENU at its release. */
+        m.ui.band_down = true;
+    } else if (strcmp(scene, "srv-menu") == 0 || strcmp(scene, "srv-info") == 0
+               || strcmp(scene, "srv-lang") == 0 || strcmp(scene, "srv-bright") == 0) {
+        /* SAFE, the rail and every port off: RESTART acts. */
+        v.power[LINK_PW_RAIL] = 0u;
+        v.power[LINK_PW_PORT_ON] = 0u;
+        m.ui.page = strcmp(scene, "srv-menu") == 0 ? (uint8_t)NSS_PG_MENU
+                    : strcmp(scene, "srv-info") == 0 ? (uint8_t)NSS_PG_INFO
+                    : strcmp(scene, "srv-lang") == 0 ? (uint8_t)NSS_PG_LANG
+                                                     : (uint8_t)NSS_PG_BRIGHT;
+        m.ui.bright = 75u;
+    } else if (strcmp(scene, "srv-menu-busy") == 0) {
+        /* Board 4, ARMED, the rail on: RESTART grey with its reason. */
+        v.pol.arm = NODE_SRV_ARMED;
+        v.status[LINK_ST_STATE] = LINK_STATE_ARMED;
+        v.power[LINK_PW_RAIL] = 1u;
+        m.ui.page = NSS_PG_MENU;
     } else if (strcmp(scene, "srv-rail-on") == 0) {
         /* ARMED, the rail on: RAIL OFF acts on the press. */
         v.pol.arm = NODE_SRV_ARMED;
@@ -490,7 +513,7 @@ static int srv_scene(const char *scene, uint8_t lang)
     } else if (strcmp(scene, "srv-bond") == 0) {
         /* The BOND screen: the panel bonded, APP MODE on, 1.2s into
          * PAIR's hold; nothing on. */
-        m.bond_scr = true;
+        m.ui.page = NSS_PG_BOND;
         v.power[LINK_PW_RAIL] = 0u;
         v.power[LINK_PW_PORT_ON] = 0u;
         m.bond.bonds = 1u;
@@ -501,7 +524,7 @@ static int srv_scene(const char *scene, uint8_t lang)
     } else if (strcmp(scene, "srv-bond-open") == 0) {
         /* The window open with 21s left, an app linked without a bond,
          * APP MODE off, nothing on. */
-        m.bond_scr = true;
+        m.ui.page = NSS_PG_BOND;
         v.power[LINK_PW_RAIL] = 0u;
         v.power[LINK_PW_PORT_ON] = 0u;
         m.bond.st = NBD_P_OPEN;
@@ -510,7 +533,7 @@ static int srv_scene(const char *scene, uint8_t lang)
     } else if (strcmp(scene, "srv-bond-cmp") == 0) {
         /* The comparison: 123 456, 24s left, 1.2s into SAME NUMBER, the
          * rail on: ALL OFF. */
-        m.bond_scr = true;
+        m.ui.page = NSS_PG_BOND;
         v.power[LINK_PW_RAIL] = 1u;
         m.bond.st = NBD_P_COMPARE;
         m.bond.num = 123456u;
@@ -529,6 +552,21 @@ static int srv_scene(const char *scene, uint8_t lang)
         m.hold_on = NSS_HOLD_PORT;
         m.hold_pm = 600u;
     }
+    if (m.ui.bright == 0u) {
+        m.ui.bright = 100u;
+    }
+    /* NODE INFO's name and address, as the stack gives them. */
+    (void)snprintf(m.ui.name, sizeof m.ui.name, "%s", "RSN9 BENCH");
+    static const uint8_t k_addr[6] = { 0x20, 0x5B, 0x4F, 0x3B, 0x01, 0x5C };
+    memcpy(m.ui.addr, k_addr, sizeof k_addr);
+    m.ui.addr_ok = true;
+    (void)snprintf(m.ui.fw, sizeof m.ui.fw, "%s", "0.24.1");
+    /* IDENTITY: protocol 4.49, firmware 0.24.1. */
+    v.identity[LINK_ID_PROTOCOL_MAJOR] = 4u;
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 49u;
+    v.identity[LINK_ID_FIRMWARE_MAJOR] = 0u;
+    v.identity[LINK_ID_FIRMWARE_MINOR] = 24u;
+    v.identity[LINK_ID_FIRMWARE_PATCH] = 1u;
     srv_traces(&t, &v);
     nss_build(&m, &v, &t, lang);
     gfx_canvas_t c;

@@ -19,22 +19,23 @@
  *
  * | Touch | Does |
  * | --- | --- |
- * | a tap on a tile of the overview | opens that channel's view |
- * | a tap on the channel view's band | back to the overview |
+ * | a tap on the overview's band button `MENU` | MENU (node_srv_menu.h) |
+ * | a drag down from the band on the overview (a start above NSS_DRAG_TOP, any x) | MENU |
+ * | a tap on `BACK`, the band button of every other page | the channel view: the overview; MENU: the overview; BOND, NODE INFO, LANGUAGE, BRIGHTNESS: MENU |
+ * | a tap on a tile of the overview (its label ends in `>`) | opens that channel's view |
  * | the press on `RAIL OFF` (RAIL reads 1) | RAIL 0, at once |
  * | a hold of 2s on `HOLD 2s: RAIL ON` | RAIL 1, once |
  * | `RAIL` (the pages wait after an IDENTITY or the IOmcu is lost, RAIL reads 0) | nothing |
  * | the press on `PORT OFF` (the port's PORT_WANT bit set) | that bit cleared, at once |
  * | a hold of 2s on `HOLD 2s: PORT ON` (a port switch fitted) | that bit set, once |
- * | a hold of 2s anywhere else | resets every channel's peak, once |
- * | the ARM card: a hold of 2s anywhere on it but RAIL OFF | the card's ARM, once (NSS_ACT_ASK_ARM) |
- * | the ARM card: a press that ends before 2s | the card closes (NSS_ACT_ASK_CANCEL) |
- * | the overview: a tap on the title target (nss_title_hit()) | the BOND screen (NSS_ACT_BOND_OPEN) |
- * | the overview: a drag down from the band (a start above NSS_DRAG_TOP, any x) | the BOND screen (NSS_ACT_BOND_OPEN) |
- * | the ARM card: a moved press or a drag | the card closes (NSS_ACT_ASK_CANCEL) |
+ * | MENU's buttons (node_srv_menu.h) | nsm_act() |
+ * | the ARM card: a hold of 2s on `HOLD 2s: ARM` | the card's ARM, once (NSS_ACT_ASK_ARM) |
+ * | the ARM card: a press on `HOLD 2s: ARM` that ends before 2s or moves | the card closes (NSS_ACT_ASK_CANCEL) |
+ * | the ARM card: the press on RAIL OFF | RAIL 0, at once; the card stays |
  * | the BOND screen: its buttons (node_srv_bscr.h) | nbs_act() |
  * | the BOND screen: the press on `ALL OFF` (the rail or a port on), in every pairing state | the rail and every port off, at once (NSS_ACT_ALL_OFF) |
- * | the ARM card: the press on RAIL OFF | RAIL 0, at once; the card stays |
+ *
+ * Anywhere else a touch does nothing: no hold outside a button.
  *
  * What a hold does is decided where its press started (nss_hold_on()): a
  * press on an OFF button or on `NO PORT SWITCH` holds to nothing.  A
@@ -66,9 +67,9 @@ extern "C" {
 #define NSS_MOVE_TOL    12  /**< more than this from the start in x or y: a moved press */
 #define NSS_DRAG_MIN    40  /**< this far down or more: the drag */
 #define NSS_DRAG_DRIFT  40  /**< this far sideways or less */
-#define NSS_DRAG_TOP    (NSS_BAND_H + 2) /**< a drag that opens BOND starts above this
-                                              y: the band and 2px under it, above
-                                              every button's zone */
+#define NSS_DRAG_TOP    NSS_BB_ZONE_H /**< a drag that opens MENU starts above this
+                                           y: the band and 2px under it, above
+                                           every button's zone */
 /** @} */
 
 /** @brief The touch's memory. */
@@ -104,8 +105,10 @@ typedef enum {
     NSS_ACT_PORT_OFF,     /**< the port's PORT_WANT bit cleared, on the press */
     NSS_ACT_ASK_ARM,      /**< the ARM card's 2s hold: node_srv_post_ask_hold(hold_seq) */
     NSS_ACT_ASK_CANCEL,   /**< a press on the ARM card that ended before 2s */
-    NSS_ACT_BOND_OPEN,    /**< the overview's title tapped: the BOND screen */
-    NSS_ACT_BOND_BACK,    /**< the BOND screen's title tapped: the overview */
+    NSS_ACT_GO,           /**< the page k (nss_page_t) shows: MENU, BACK, a MENU button */
+    NSS_ACT_LANG,         /**< LANGUAGE's choice k (nss_lang_set_t), on the tap */
+    NSS_ACT_BRIGHT,       /**< BRIGHTNESS at k percent, on the tap */
+    NSS_ACT_RESTART,      /**< RESTART's 2s hold: the node restarts */
     NSS_ACT_BOND_PAIR,    /**< PAIR's 2s hold: the pairing window opens */
     NSS_ACT_BOND_FORGET,  /**< FORGET ALL's 2s hold */
     NSS_ACT_BOND_APP,     /**< the APP MODE switch's 2s hold */
@@ -159,29 +162,6 @@ uint16_t nss_touch_progress(const nss_touch_t *t, uint32_t now_ms);
  * @param sy Receives the screen's y, 0 to NSS_H - 1.
  */
 void nss_touch_map(int tx, int ty, int *sx, int *sy);
-
-/**
- * @brief The band's tap target on the screen the model shows, UI_TAP_MIN
- *        (NSS_TAP_MIN) tall: on the overview the band left of the link dot
- *        and the graph under it, which a tap turns to the BOND screen; on
- *        the channel view and the BOND screen the whole width, which a tap
- *        turns back to the overview.  A button's zone inside it keeps its
- *        press and its hold (nss_title_hit()).
- * @param m The model as drawn.
- * @return The box; empty while the ARM card shows.
- */
-gfx_rect_t nss_title_rect(const nss_model_t *m);
-
-/**
- * @brief Whether a point is on the band's target: inside nss_title_rect()
- *        and outside the RAIL button's zone (the overview) and ALL OFF's
- *        (the BOND screen); never while the BOND screen compares or waits.
- * @param m The model as drawn.
- * @param x Screen px.
- * @param y Screen px.
- * @return true when a tap there opens the BOND screen or goes back.
- */
-bool nss_title_hit(const nss_model_t *m, int x, int y);
 
 /**
  * @brief What a hold of a press started at a point would do.
