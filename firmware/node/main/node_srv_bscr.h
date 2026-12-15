@@ -10,10 +10,10 @@
  *
  * | Part | Box | Content |
  * | --- | --- | --- |
- * | rows | x 10, y 30, 52, 74 | `PANEL BONDS` n of 3, `THIS LINK` BONDED / UNBONDED / NONE, `APP MODE` ON / OFF and what it lets an app do |
+ * | rows | x 10, y 30, 52, 74 | `PANEL BONDS` n of 3, `THIS LINK` BONDED / UNBONDED / NONE, `APP MODE` ON (green) / OFF (amber) and what it lets an app do |
  * | state | y 100 to 186 | the window's text and seconds, the number to compare (20x36 font), the wait, PAIRED, PAIRING FAILED or BONDS FULL |
  * | ALL OFF | 214, 26, 100 x 40 | while the rail or a port is on (rail_asked, ports_on), in every pairing state: the press switches the rail and every port off |
- * | buttons | y 194, 40 high | PAIR, FORGET ALL, APP MODE OFF/ON, each 100 wide, each a 2s hold; in the comparison SAME NUMBER (200 wide, 2s hold) and NO (100 wide, on the press) |
+ * | buttons | y 194, 40 high | PAIR 80 and FORGET ALL 80 wide, `SWITCH APP MODE OFF` / `SWITCH APP MODE ON` 140 wide, 5px apart, each a 2s hold; in the comparison SAME NUMBER (200 wide, 2s hold) and NO (100 wide, on the press) |
  *
  * SPDX-License-Identifier: MIT
  */
@@ -33,7 +33,7 @@ extern "C" {
 /** @brief The buttons' row, px. @{ */
 #define NBS_BTN_Y 194  /**< their top */
 #define NBS_BTN_H  40  /**< their height */
-#define NBS_BTN_W 100  /**< a button's width; SAME NUMBER is 2 of them and the gap */
+#define NBS_BTN_W 100  /**< the comparison's button width; SAME NUMBER is 2 of them and the gap */
 #define NBS_BTN_GAP 5  /**< between buttons */
 /** @} */
 
@@ -41,7 +41,7 @@ extern "C" {
 typedef enum {
     NBS_B_PAIR = 0,   /**< PAIR; SAME NUMBER in the comparison */
     NBS_B_FORGET,     /**< FORGET ALL; NO in the comparison */
-    NBS_B_APP,        /**< APP MODE; none in the comparison */
+    NBS_B_APP,        /**< SWITCH APP MODE ON / OFF; none in the comparison */
     NBS_B_COUNT,      /**< the count */
 } nbs_btn_t;
 

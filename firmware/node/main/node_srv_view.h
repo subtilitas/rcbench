@@ -87,7 +87,7 @@ extern "C" {
 #define NSS_W          320  /**< width */
 #define NSS_H          240  /**< height */
 #define NSS_BAND_H      22  /**< the band */
-#define NSS_TITLE_X      6  /**< `REMOTE SERVO`'s left edge */
+#define NSS_TITLE_X     72  /**< the title's left edge, right of the band's button */
 #define NSS_DOT_X      180  /**< the link dot's center */
 #define NSS_LINK_X     187  /**< the link word's left edge */
 #define NSS_PILL_X     256  /**< the state pill's left edge */
@@ -117,6 +117,13 @@ extern "C" {
 #define NSS_CV_RAIL_X    6  /**< its RAIL button's left edge */
 #define NSS_CV_PORT_X  164  /**< its PORT button's left edge */
 #define NSS_ZONE_PAD     4  /**< a button's touch zone past its edges */
+#define NSS_TAP_MIN     48  /**< the smallest touch target, px: the panel's UI_TAP_MIN */
+#define NSS_BB_X         4  /**< the band's button (MENU or BACK): its left edge */
+#define NSS_BB_Y         2  /**< its top */
+#define NSS_BB_W        60  /**< its width */
+#define NSS_BB_H        18  /**< its height */
+#define NSS_BB_ZONE_W   68  /**< its touch zone: x 0 to 67 ... */
+#define NSS_BB_ZONE_H   (NSS_BAND_H + 2) /**< ... and y 0 to 23, above every other button's zone */
 #define NSS_PLOT_FOOT    6  /**< their foot over the graph's foot */
 /** @} */
 
@@ -129,7 +136,7 @@ extern "C" {
 
 /** @brief What a press that runs into a hold does at 2s. */
 typedef enum {
-    NSS_HOLD_PEAKS = 0, /**< resets the peaks: the band's bar */
+    NSS_HOLD_PEAKS = 0, /**< resets the peaks: the MENU's RESET PEAKS */
     NSS_HOLD_RAIL,      /**< RAIL 1: the RAIL button's bar */
     NSS_HOLD_PORT,      /**< the port's PORT_WANT bit: the PORT button's bar */
     NSS_HOLD_NONE,      /**< nothing: an OFF button, or one that cannot act */
@@ -138,7 +145,40 @@ typedef enum {
     NSS_HOLD_B_FORGET,  /**< its FORGET ALL */
     NSS_HOLD_B_APP,     /**< its APP MODE switch */
     NSS_HOLD_B_SAME,    /**< its SAME NUMBER in the comparison */
+    NSS_HOLD_RESTART,   /**< the MENU's RESTART */
 } nss_hold_t;
+
+/** @brief The page over the overview and the channel view. */
+typedef enum {
+    NSS_PG_MAIN = 0,  /**< the overview, or the channel view of `view` */
+    NSS_PG_MENU,      /**< MENU (node_srv_menu.h) */
+    NSS_PG_BOND,      /**< BOND (node_srv_bscr.h) */
+    NSS_PG_INFO,      /**< NODE INFO */
+    NSS_PG_LANG,      /**< LANGUAGE */
+    NSS_PG_BRIGHT,    /**< BRIGHTNESS */
+    NSS_PG_COUNT,     /**< the count */
+} nss_page_t;
+
+/** @brief The node's own screen settings (node_srv_uiset.h). */
+typedef enum {
+    NSS_LANG_PANEL = 0, /**< the linked panel's language, English without one */
+    NSS_LANG_EN,        /**< English */
+    NSS_LANG_DE,        /**< German */
+    NSS_LANG_COUNT,     /**< the count */
+} nss_lang_set_t;
+
+/** @brief What the screen keeps across nss_build(): the page, the settings
+ *  and the node's own identity. */
+typedef struct {
+    uint8_t page;        /**< nss_page_t */
+    bool    band_down;   /**< a press on the band's button runs: it shows pressed */
+    uint8_t lang_set;    /**< nss_lang_set_t */
+    uint8_t bright;      /**< the backlight, percent: 25, 50, 75 or 100 */
+    char    name[24];    /**< the node's advertised name, "" not known */
+    char    fw[24];      /**< the node's firmware, RCBENCH_VERSION_STRING */
+    bool    addr_ok;     /**< addr is known */
+    uint8_t addr[6];     /**< the node's own address, least significant byte first */
+} nss_ui_t;
 
 /** @brief What drives an active channel. */
 typedef enum {
@@ -240,7 +280,11 @@ typedef struct {
     bool       ask_bonded; /**< the asking central's link is a bond */
     bool       ports_on;   /**< POWER's PORT_ON has a port on: the BOND screen's
                                 ALL OFF shows (with rail_asked) */
-    bool       bond_scr;   /**< the BOND screen shows (node_srv_bscr.h) */
+    nss_ui_t   ui;         /**< the page, the settings, the node's name and address */
+    uint8_t    lang_panel; /**< the linked panel's language, RCNODE_LANG_* */
+    uint8_t    io_major;   /**< IDENTITY's protocol major, 0 none */
+    uint8_t    io_minor;   /**< its minor */
+    uint8_t    io_fw[3];   /**< IDENTITY's firmware: major, minor, patch */
     node_bond_view_t bond; /**< the bond as the BOND screen and the band show it */
 } nss_model_t;
 
@@ -303,9 +347,47 @@ int32_t nss_trace_at(const nss_trace_t *t, unsigned k, unsigned i);
 uint32_t nss_link_key(const node_srv_view_t *v);
 
 /**
+ * @brief The screen's language: the node's own choice, or with
+ *        NSS_LANG_PANEL (and any value out of range) the linked panel's,
+ *        English while no panel is linked.
+ * @param set    nss_lang_set_t, the node's LANGUAGE.
+ * @param linked A panel is linked.
+ * @param panel  The panel's language, RCNODE_LANG_*.
+ * @return RCNODE_LANG_EN or RCNODE_LANG_DE.
+ */
+uint8_t nss_lang_pick(uint8_t set, bool linked, uint8_t panel);
+
+/** @brief Why RESTART is refused (nss_restart_check()). */
+typedef enum {
+    NSS_RS_OK = 0,   /**< it may restart */
+    NSS_RS_NOT_SAFE, /**< not SAFE: ARMED or FAILSAFE */
+    NSS_RS_DATA,     /**< the IOmcu's pages are not read, or the IOmcu is lost */
+    NSS_RS_RAIL,     /**< the rail is on, asked or under way */
+    NSS_RS_PORT,     /**< a port is on */
+    NSS_RS_CARD,     /**< an ARM card is open */
+} nss_rs_t;
+
+/**
+ * @brief Whether the node may restart now, from the view the control task
+ *        owns: the same conditions as nsm_restart_ok() on the model, and
+ *        no ARM card open.
+ * @param v The view, as of the control task's last step.
+ * @return NSS_RS_OK, else the first condition that fails.
+ */
+nss_rs_t nss_restart_check(const node_srv_view_t *v);
+
+/**
+ * @brief A refusal's words for the log.
+ * @param r nss_restart_check()'s result.
+ * @return The text.
+ */
+const char *nss_restart_why(nss_rs_t r);
+
+/**
  * @brief Build the model from the node's view.
  * @param m     Receives the model; view, hold_pm, hold_on, hold_k, hold_seq, note,
- *              bond_scr and bond are kept; ask_bonded follows bond.
+ *              ui and bond are kept; ask_bonded follows bond; lang follows
+ *              ui.lang_set and @p lang (nss_lang_pick()).
  * @param v     The node's view.
  * @param t     The traces and peaks.
  * @param lang  RCNODE_LANG_*, taken while a panel is linked.
@@ -497,7 +579,27 @@ typedef enum {
     NSS_T_B_PAIRED,     /**< PAIRED */
     NSS_T_B_FAILED,     /**< PAIRING FAILED */
     NSS_T_B_FULL,       /**< BONDS FULL: FORGET ALL FIRST */
-    NSS_T_B_BACK,       /**< TAP THE TITLE: BACK */
+    NSS_T_MENU,         /**< MENU: the overview's band button and the MENU's title */
+    NSS_T_BACK,         /**< BACK: the band button of every other page */
+    NSS_T_M_INFO,       /**< NODE INFO */
+    NSS_T_M_LANG,       /**< LANGUAGE */
+    NSS_T_M_BRIGHT,     /**< BRIGHTNESS */
+    NSS_T_M_RESTART,    /**< RESTART */
+    NSS_T_M_NO_RESTART, /**< SAFE, ALL OFF FIRST: RESTART's reason while it waits */
+    NSS_T_L_PANEL,      /**< FROM THE PANEL */
+    NSS_T_L_EN,         /**< ENGLISH */
+    NSS_T_L_DE,         /**< DEUTSCH */
+    NSS_T_L_NOW_DE,     /**< THE PANEL'S LANGUAGE: DEUTSCH */
+    NSS_T_L_NOW_EN,     /**< THE PANEL'S LANGUAGE: ENGLISH */
+    NSS_T_L_NO_PANEL,   /**< NO PANEL LINKED: ENGLISH */
+    NSS_T_I_NAME,       /**< NAME */
+    NSS_T_I_FW,         /**< FIRMWARE */
+    NSS_T_I_BOARD,      /**< BOARD */
+    NSS_T_I_ADDR,       /**< ADDRESS */
+    NSS_T_I_IOMCU,      /**< IOMCU */
+    NSS_T_I_LINK,       /**< LINK */
+    NSS_T_I_PROTO,      /**< PROTOCOL */
+    NSS_T_I_NONE,       /**< NOT KNOWN */
     NSS_T_B_ALL_OFF,    /**< ALL OFF: the BOND screen's rail and ports off */
     NSS_T_RUN_TITLE,    /**< ARM FOR ONE RUN: the RUN card's title */
     NSS_T_COUNT,        /**< the count */

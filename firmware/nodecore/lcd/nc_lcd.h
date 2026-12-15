@@ -50,8 +50,8 @@ typedef struct {
 bool nc_lcd_init(const nc_lcd_cfg_t *cfg);
 
 /**
- * @brief Set the backlight.  The ES3C28P switches it: any value above 0 is
- *        on.  The others dim it with a 5kHz PWM (pulse-width modulation).
+ * @brief Set the backlight with a 5kHz PWM (pulse-width modulation) on
+ *        every board; on the ES3C28P 100% is a constant high.
  * @param pct 0 to 100%, larger values taken as 100%
  */
 void nc_lcd_backlight(unsigned pct);

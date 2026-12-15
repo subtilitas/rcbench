@@ -7,6 +7,7 @@
 #include "node_srv_draw.h"
 
 #include "node_srv_bscr.h"
+#include "node_srv_menu.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -103,15 +104,38 @@ static const gfx_font_t *fit(const char *s, int w, const gfx_font_t *a,
  */
 static uint32_t band_sum(const nss_model_t *m)
 {
-    const uint16_t bar = m->hold_on == NSS_HOLD_PEAKS
-        ? (uint16_t)((uint32_t)NSS_W * m->hold_pm / 1000u) : 0u;
     uint32_t h = 2166136261u;
     h = fnv(h, &m->lang, 1u);
     h = fnv(h, &m->link, 1u);
     h = fnv(h, &m->bond.link, 1u);
     h = fnv(h, &m->pill, 1u);
-    h = fnv_s(h, m->note);
-    return fnv(h, &bar, sizeof bar);
+    h = fnv(h, &m->ask, sizeof m->ask);
+    h = fnv(h, &m->ui.page, 1u);
+    h = fnv(h, &m->ui.band_down, sizeof m->ui.band_down);
+    const bool chan = m->view >= 0;
+    h = fnv(h, &chan, sizeof chan);
+    return fnv_s(h, m->note);
+}
+
+/**
+ * @brief The band's button: MENU on the overview, BACK on every other page,
+ *        none under the ARM card; lit while pressed.
+ * @param c The canvas.  @param m The model.
+ */
+static void draw_band_button(gfx_canvas_t *c, const nss_model_t *m)
+{
+    if (m->ask) {
+        return;
+    }
+    const bool menu = m->ui.page == NSS_PG_MAIN && m->view < 0;
+    const bool down = m->ui.band_down;
+    gfx_fill_round_rect(c, NSS_BB_X, NSS_BB_Y, NSS_BB_W, NSS_BB_H, 4, down ? C_TEXT : C_CARD);
+    gfx_draw_round_rect(c, NSS_BB_X, NSS_BB_Y, NSS_BB_W, NSS_BB_H, 4, C_TEXT);
+    const char *t = nss_text(menu ? NSS_T_MENU : NSS_T_BACK, m->lang);
+    const gfx_font_t *f = fit(t, NSS_BB_W - 6, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
+    gfx_text_in(c, gfx_rect_make(NSS_BB_X, NSS_BB_Y + (f == &gfx_font_8x16 ? 1 : 3), NSS_BB_W,
+                                 NSS_BB_H - 2),
+                t, f, down ? C_BG : C_TEXT, 1, GFX_ALIGN_CENTER);
 }
 
 /**
@@ -121,23 +145,19 @@ static uint32_t band_sum(const nss_model_t *m)
 static void draw_band(gfx_canvas_t *c, const nss_model_t *m)
 {
     gfx_fill_rect(c, 0, 0, NSS_W, NSS_BAND_H, C_BAND);
+    draw_band_button(c, m);
+    const int room = NSS_DOT_X - 6 - NSS_TITLE_X;
     if (m->note[0] != '\0') {
-        const gfx_font_t *f = fit(m->note, NSS_PILL_X - 2 * NSS_TITLE_X, &gfx_font_8x16,
-                                  &gfx_font_6x12, &gfx_font_6x12);
-        gfx_text_in(c, gfx_rect_make(NSS_TITLE_X, 1, NSS_PILL_X - 2 * NSS_TITLE_X, 19),
-                    m->note, f, C_AMBER, 1, GFX_ALIGN_LEFT);
-    } else if (m->hold_pm > 0u && m->hold_on == NSS_HOLD_PEAKS) {
-        const char *t = nss_text(NSS_T_RESET_PEAKS, m->lang);
-        const gfx_font_t *f = fit(t, NSS_PILL_X - 2 * NSS_TITLE_X, &gfx_font_8x16,
-                                  &gfx_font_6x12, &gfx_font_6x12);
-        gfx_text_in(c, gfx_rect_make(NSS_TITLE_X, 1, NSS_PILL_X - 2 * NSS_TITLE_X, 17),
-                    t, f, C_AMBER, 1, GFX_ALIGN_LEFT);
-        const int bar = (int)((uint32_t)NSS_W * m->hold_pm / 1000u);
-        gfx_fill_rect(c, 0, NSS_BAND_H - 3, bar, 3, C_AMBER);
+        const int w = NSS_PILL_X - 4 - NSS_TITLE_X;
+        const gfx_font_t *f = fit(m->note, w, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
+        gfx_text_in(c, gfx_rect_make(NSS_TITLE_X, 1, w, 19), m->note, f, C_AMBER, 1,
+                    GFX_ALIGN_LEFT);
     } else {
-        (void)gfx_text(c, NSS_TITLE_X, 3, nss_text(NSS_T_TITLE, m->lang),
-                       &gfx_font_8x16, C_TEXT, 1);
-        static const uint8_t k_word[] = {
+        const char *title = nsm_title(m);
+        const gfx_font_t *f = fit(title, room, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
+        gfx_text_in(c, gfx_rect_make(NSS_TITLE_X, f == &gfx_font_8x16 ? 3 : 5, room, 17), title,
+                    f, C_TEXT, 1, GFX_ALIGN_LEFT);
+    static const uint8_t k_word[] = {
             [NSS_LINK_STANDALONE] = NSS_T_STANDALONE,
             [NSS_LINK_LINKED]     = NSS_T_LINKED,
             [NSS_LINK_PANEL_LOST] = NSS_T_PANEL_LOST,
@@ -468,7 +488,9 @@ static void draw_tile(gfx_canvas_t *c, gfx_rect_t r, const nss_chan_t *ch,
     gfx_draw_rect(c, x, y, r.w, r.h, col);
     gfx_fill_rect(c, x, y, 4, r.h, col);
     const int ty = y + (big ? 3 : 2);
-    const int lw = gfx_text(c, x + 9, ty, t.label, &gfx_font_6x12, C_DIM, 1);
+    /* The label and `>`: a tap opens the channel view. */
+    int lw = gfx_text(c, x + 9, ty, t.label, &gfx_font_6x12, C_DIM, 1);
+    lw += gfx_text(c, x + 9 + lw + 4, ty, ">", &gfx_font_6x12, C_TEXT, 1) + 4;
     const char *volt = t.volt;
     if (ch->pwr_off && right - gfx_text_width(&gfx_font_6x12, volt, 1) < x + 9 + lw + 4) {
         volt = nss_text(NSS_T_PWR_OFF_SHORT, lang);   /* "S3 BD1200" leaves no room */
@@ -742,11 +764,11 @@ static void draw_ask(gfx_canvas_t *c, const nss_model_t *m)
 int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
                const nss_trace_t *t)
 {
-    const bool bond = !m->ask && m->bond_scr;
-    const nss_chan_t *ch = m->ask || bond ? NULL : viewed(m);
-    /* -2: the ARM card, which covers the overview, the channel view and
-     * the BOND screen; -3: the BOND screen. */
-    const int8_t view = m->ask ? (int8_t)-2 : bond ? (int8_t)-3
+    const uint8_t page = m->ask ? (uint8_t)NSS_PG_MAIN : m->ui.page;
+    const nss_chan_t *ch = m->ask || page != NSS_PG_MAIN ? NULL : viewed(m);
+    /* -2: the ARM card, which covers every page; -3 - page: a page over
+     * the overview (MENU, BOND, NODE INFO, LANGUAGE, BRIGHTNESS). */
+    const int8_t view = m->ask ? (int8_t)-2 : page != NSS_PG_MAIN ? (int8_t)(-3 - (int)page)
                         : ch != NULL ? m->view : (int8_t)-1;
     const bool whole = !v->drawn || view != v->view || (view == -1 && m->n != v->n);
     if (whole) {
@@ -766,10 +788,17 @@ int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
             v->tiles = s;
             ++parts;
         }
-    } else if (bond) {
+    } else if (page == NSS_PG_BOND) {
         const uint32_t s = nbs_sum(m);
         if (whole || s != v->tiles) {
             nbs_draw(c, m);
+            v->tiles = s;
+            ++parts;
+        }
+    } else if (page != NSS_PG_MAIN) {
+        const uint32_t s = nsm_sum(m);
+        if (whole || s != v->tiles) {
+            nsm_draw(c, m);
             v->tiles = s;
             ++parts;
         }

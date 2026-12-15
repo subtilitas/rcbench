@@ -486,6 +486,11 @@ const char *node_ble_name(void)
     return s_name;
 }
 
+const uint8_t *node_ble_addr(void)
+{
+    return nc_ble_addr();
+}
+
 void node_ble_hold_adv(bool on)
 {
     atomic_store(&s_adv_held, on);

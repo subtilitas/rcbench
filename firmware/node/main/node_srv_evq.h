@@ -35,7 +35,7 @@ typedef struct {
 
 /** @brief srv_ev_t's kinds. */
 enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_PW_ON, EV_ASK_HOLD,
-       EV_ASK_RELEASE, EV_PW_ON_BLE, EV_ACCEPT, EV_RUN, EV_RUN_END };
+       EV_ASK_RELEASE, EV_PW_ON_BLE, EV_ACCEPT, EV_RUN, EV_RUN_END, EV_RESTART };
 
 /**
  * @brief Create the queue; until then every post is dropped.

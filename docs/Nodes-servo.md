@@ -12,8 +12,10 @@ POWER RAIL_MV, PASS SOURCE, PASS_STAT RESET and CHANNELS
 ([The channel stream](#the-channel-stream)). The code is
 `firmware/node/main/node_srv_view.c` (model, layout, texts),
 `node_srv_draw.c` (drawing), `node_srv_rail.c` (the rail's state, reasons
-and refusals), `node_srv_touch.c` (touch) and `node_srv_disp.c` (the
-`sdisp` task); all but the last run in the host suite and in
+and refusals), `node_srv_touch.c` (touch), `node_srv_menu.c` (MENU and its
+pages), `node_srv_uiset.c` (the screen's own settings) and
+`node_srv_disp.c` (the `sdisp` task); all but the last run in the host
+suite and in
 `tools/render_node.py`, which draws the pictures on this page.
 
 ## The overview
@@ -22,11 +24,11 @@ and refusals), `node_srv_touch.c` (touch) and `node_srv_disp.c` (the
 
 | Part | Box | Content |
 | --- | --- | --- |
-| band | y 0 to 22 | `REMOTE SERVO`; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber |
+| band | y 0 to 22 | the `MENU` button at x 4, 60x18; `REMOTE SERVO` from x 72; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber |
 | graph | x 4, 312 wide, from y 26 to 4px above the tiles | each active output's current over 10s, one colour per output, below y 34; the scale's top 1A, 2A, 3A, 5A, 10A, 20A or 30A, the first at or above the largest sample |
 | rail strip | the graph's top, y 28 to 52 | the RAIL button at x 6, 104x24; from x 116 the rail's state and its voltage, below it the reason or VIN; right the active outputs' current together ([The rail](#the-rail)) |
-| tiles, 1 to 3 active | one row 62px high, 312px, 154px and 155px, or 102px wide | `S<k> PT` (PASS-THROUGH) or `S<k> BN` (BENCH), the voltage, pulse out, the current, `PK` and the peak |
-| tiles, 4 to 9 active | 3 a row, 40px high, 102px wide, 3px gaps | label, voltage, pulse out, current |
+| tiles, 1 to 3 active | one row 62px high, 312px, 154px and 155px, or 102px wide | `S<k> PT` (PASS-THROUGH) or `S<k> BN` (BENCH) and `>`, the voltage, pulse out, the current, `PK` and the peak |
+| tiles, 4 to 9 active | 3 a row, 40px high, 102px wide, 3px gaps | label and `>`, voltage, pulse out, current |
 
 The graph is 144px high with 0 to 3 active outputs, 123px with 4 to 6 and
 80px with 7 to 9. The tiles end 4px above the screen's foot.
@@ -91,23 +93,93 @@ while its view is open returns the screen to the overview.
 
 ## Touch
 
+Every action is a button with its word on it. A touch anywhere else does
+nothing: the title, the graph and the card's text are no target, and no
+hold acts off a button.
+
 | Touch | Does |
 | --- | --- |
-| a tap on a tile | opens its channel view |
-| a tap on the channel view's band | back to the overview |
-| a hold of 2s outside the buttons | resets every output's peak, once, while still held; from 300ms the band reads `RESET PEAKS` over a filling bar |
+| a tap on `MENU`, the band's button on the overview | opens [MENU](#menu) |
+| a drag down from the band on the overview | opens MENU |
+| a tap on `BACK`, the band's button on every other page | the channel view and MENU: the overview; BOND, NODE INFO, LANGUAGE and BRIGHTNESS: MENU |
+| a tap on a tile (its label ends in `>`) | opens its channel view |
 | a press on `RAIL OFF` or `PORT OFF` | switches the rail or the port off on the press |
 | a hold of 2s on `HOLD 2s: RAIL ON` or `HOLD 2s: PORT ON` | switches it on when the hold fires; the button's bar fills from 300ms |
 
-![A hold of 1.2s: the bar at 60%](img/node-srv-hold.png)
+![A finger on MENU: the button pressed](img/node-srv-menu-down.png)
 
-The FT6336G is read every 20ms on the board's I2C bus (IO16 SDA, IO15
-SCL, 400kHz). A press starts on the first read that sees a finger and
-ends 60ms after the last one that did; a press that ends before the hold
-is a tap. The hold fires on the first read 2000ms or more into the press,
-while the finger is down, once. A button's touch zone reaches 4px past
-its edges, not into the band. The controller reports one point: a second
+The band's button is 60x18; its touch zone is x 0 to 67 and y 0 to 23.
+It shows pressed from the press on it to the release. The FT6336G is read
+every 20ms on the board's I2C bus (IO16 SDA, IO15 SCL, 400kHz). A press
+starts on the first read that sees a finger and ends 60ms after the last
+one that did; a press that ends before the hold is a tap. The hold fires
+on the first read 2000ms or more into the press, while the finger is
+down, once. Tap and hold are stationary: a finger that moves more than
+12px from where the press started in x or y makes it a moved press, which
+neither taps nor holds. A moved press that starts in the band (y 0 to 23,
+any x) on the overview and reaches 40px down with 40px or less sideways
+is the drag down: it opens MENU once, while the finger is down. A drag
+starts above every other button's zone, so a drag that ends on the RAIL
+button is no press of it. A button's touch zone reaches 4px past its
+edges, not into the band. The controller reports one point: a second
 finger on the glass is not seen, and the first finger's press goes on.
+
+## MENU
+
+![MENU: SAFE with everything off](img/node-srv-menu.png)
+
+MENU covers the screen under the band with 6 buttons, 154x64, 2 a row:
+
+| Button | Does |
+| --- | --- |
+| `BOND >` | opens [BOND](#bonding), on the tap |
+| `NODE INFO >` | opens NODE INFO, on the tap |
+| `LANGUAGE >` | opens LANGUAGE, on the tap; the choice in force under the word |
+| `BRIGHTNESS >` | opens BRIGHTNESS, on the tap; the level under the word |
+| `RESET PEAKS`, `HOLD 2s` | resets every output's peak when the hold fires; the button's bar fills from 300ms |
+| `RESTART`, `HOLD 2s` | restarts the node when the hold fires; grey with `SAFE, ALL OFF FIRST` unless the node is SAFE, the IOmcu's pages are read, the rail is off and not asked for, and every port is off |
+
+![RESET PEAKS 1.2s into its hold](img/node-srv-hold.png)
+
+![Board 4 ARMED with the rail on: RESTART grey](img/node-srv-menu-busy.png)
+
+The hold only posts the request. The control task (`srv`) judges the
+live state when it takes the request: SAFE, the IOmcu's pages read, the
+rail off and not asked for, no ON waiting, every port off and no ARM card
+open. If one fails, it logs `srv: RESTART refused` with the reason and the
+node keeps running. Otherwise it owes POWER's rail and every port OFF,
+refuses every ON, ARM and RUN after that, and restarts the ES3C28P once the
+IOmcu answers the OFF: 100ms at the earliest, 500ms at the latest. The
+restart switches nothing on: the rail and the ports stay off until a
+screen or a central switches them on again.
+
+![NODE INFO](img/node-srv-info.png)
+
+NODE INFO shows, read only: the node's advertised name, its firmware, the
+board from IDENTITY, the node's own Bluetooth LE address, the IOmcu's
+protocol and firmware from IDENTITY, the link and the language in force
+with its source. A value not known yet reads `NOT KNOWN`.
+
+![LANGUAGE: FROM THE PANEL in force](img/node-srv-lang.png)
+
+LANGUAGE has 3 buttons, 312x52: `FROM THE PANEL`, `ENGLISH` and
+`DEUTSCH`. A tap takes that choice at once on every page and saves it.
+The choice in force has a green edge and a filled dot. The line under the
+buttons names the linked panel's language, or `NO PANEL LINKED: ENGLISH`.
+
+![BRIGHTNESS at 75%](img/node-srv-bright.png)
+
+BRIGHTNESS has `-` and `+`, 96x80 each, either side of the level. A tap
+steps the backlight by 25% between 25% and 100%, at once, and saves it; at
+25% `-` and at 100% `+` are grey and do nothing. No step turns the
+backlight off. The ES3C28P's backlight pin (IO45, high on) carries a 5kHz
+PWM (pulse-width modulation) from the ESP32-S3's LEDC (LED controller)
+with a 10-bit duty; 100% is a constant high, and the saved level applies
+at the start.
+
+The two settings live in NVS (non-volatile storage), namespace `srvui`:
+`lang` (0 FROM THE PANEL, 1 ENGLISH, 2 DEUTSCH) and `bright` (25, 50, 75 or
+100). A missing or unknown value loads as FROM THE PANEL and 100%.
 
 ## The rail
 
@@ -693,13 +765,14 @@ An ARM over Bluetooth LE from a link without a bond, or with APP MODE
 off, arms nothing by itself (`node_srv_ask.c`). It opens the ARM card over the whole screen under the band: `ARM REQUEST`,
 the writing central's address, what it arms (`ARMS EVERY OUTPUT` for
 `LINK_ARM_ALL`, 0x0001), `HOLD 2s: ARM` with the hold's bar, and the
-seconds left. A 2s hold anywhere on the card hands the ARM to the policy;
-the policy's checks follow as before.
+seconds left. A 2s hold on the `HOLD 2s: ARM` button hands the ARM to
+the policy; the policy's checks follow as before. A touch anywhere else on
+the card does nothing.
 
 | Event while the card shows | Result |
 | --- | --- |
-| a hold of 2s | the card closes; the ARM goes to the policy, which accepts the link when it takes it |
-| a press that ends before 2s | the card closes |
+| a hold of 2s on `HOLD 2s: ARM` | the card closes; the ARM goes to the policy, which accepts the link when it takes it |
+| a press on `HOLD 2s: ARM` that ends before 2s, or moves | the card closes |
 | 10s without the hold | the card closes |
 | the link ends, or no KEEPALIVE for 300ms | the card closes |
 | STOP, or a KEEPALIVE with the STOP flag | the card closes; the STOP latches as always |
@@ -1067,7 +1140,8 @@ NVS (non-volatile storage) across restarts. The node keeps 3 bonds at most.
 
 Pairing, once per panel and node:
 
-1. On the node: tap `REMOTE SERVO` in the band. The BOND screen opens.
+1. On the node: tap `MENU` at the band's left, then `BOND >`. The BOND
+   screen opens.
    Hold `PAIR` for 2s: the pairing window opens for 30s.
 2. On the panel: SETUP > WIRELESS > SERVO NODE, hold `Pair node` for 2s.
 3. Both screens show the number, for 30s at most. Compare them. On the
@@ -1078,7 +1152,7 @@ Pairing, once per panel and node:
 
 Pairing the phone app, once per phone and node:
 
-1. On the node: tap `REMOTE SERVO` in the band, hold `PAIR` for 2s. The
+1. On the node: tap `MENU`, then `BOND >`, and hold `PAIR` for 2s. The
    window is open for 30s.
 2. In the app: the RSN9 page, `PAIR WITH NODE`, then `START PAIRING`
    within the 30s.
@@ -1120,9 +1194,11 @@ APP MODE on or off, and its RUN card never opens.
 STOP, SAFE and every OFF pass from every central. APP MODE is on by
 default: the phone app links, reads, arms (with the node's card unbonded,
 without it bonded: [The ARM card](#the-arm-card)), sets the rail's voltage (SRV_SETMV) and each port's critical
-limit (SRV_TRIP), and switches the rail and ports. A 2s hold on the
-APP MODE button of the BOND screen switches it off and on; the node keeps
-it. With APP MODE off an unbonded central reads and switches off only.
+limit (SRV_TRIP), and switches the rail and ports. The row `APP MODE`
+of the BOND screen reads `ON` in green or `OFF` in amber. The button below it,
+140px wide, names the action: `SWITCH APP MODE OFF` while it is on and
+`SWITCH APP MODE ON` while it is off. A 2s hold on it switches the mode; the
+node keeps it. With APP MODE off an unbonded central reads and switches off only.
 
 Every servo frame (RCNODE_T_SRV) carries both for the link it goes on:
 flag 0x0200 (`RCNODE_SF_BONDED`) while the node counts the link as bonded,
@@ -1248,6 +1324,8 @@ frame of 153,600 bytes lives in the PSRAM; without PSRAM or without the
 display the node runs without a screen, and the link, the policy and the
 heartbeat do not wait on it.
 
-The texts are English unless a linked panel wrote LANG German; without a
-link they are English. `REMOTE SERVO`, `SAFE`, `ARMED`, `FAILSAFE`,
+The texts follow LANGUAGE ([MENU](#menu)): `ENGLISH` and `DEUTSCH` hold
+on every page, linked or not; with `FROM THE PANEL`, the default, they
+are English unless a linked panel wrote LANG German, and English without
+a link. `REMOTE SERVO`, `SAFE`, `ARMED`, `FAILSAFE`,
 `STANDALONE`, `STOP`, `PASS-THROUGH` and `BENCH` stay English.

@@ -26,6 +26,14 @@
 
 #include "nc_lcd_drv.h"
 
+/** @brief The duty of 100%: the ES3C28P's backlight transistor stays on at
+ *         the timer's full count, the others' duty is 1023 of 1024. */
+#if NC_BOARD_LCD == NC_LCD_ILI9341
+#define BL_FULL 1024u
+#else
+#define BL_FULL 1023u
+#endif
+
 /** @brief The backlight's LEDC (LED controller) timer and channel on the
  *         boards that dim it. @{ */
 #define BL_TIMER   LEDC_TIMER_1
@@ -69,24 +77,8 @@ static bool strip_done(esp_lcd_panel_io_handle_t io,
 }
 #endif
 
-#if NC_BOARD_LCD == NC_LCD_ILI9341
-/** @brief The ES3C28P's backlight: a GPIO, high on (Q4), set up low. */
-static void backlight_init(void)
-{
-    const gpio_config_t bl = {
-        .pin_bit_mask = 1ull << NC_PIN_LCD_BL,
-        .mode = GPIO_MODE_OUTPUT,
-    };
-    (void)gpio_config(&bl);
-    (void)gpio_set_level(NC_PIN_LCD_BL, 0);
-}
-
-void nc_lcd_backlight(unsigned pct)
-{
-    (void)gpio_set_level(NC_PIN_LCD_BL, pct > 0u ? 1u : 0u);
-}
-#else
-/** @brief The backlight's PWM at 5kHz, 10 bits, off. */
+/** @brief The backlight's PWM at 5kHz, 10 bits, off.  On the ES3C28P the
+ *         pin drives the backlight transistor Q4, so the duty dims it. */
 static void backlight_init(void)
 {
     const ledc_timer_config_t t = {
@@ -112,10 +104,9 @@ void nc_lcd_backlight(unsigned pct)
     if (pct > 100u) {
         pct = 100u;
     }
-    ledc_set_duty(LEDC_LOW_SPEED_MODE, BL_CHANNEL, 1023u * pct / 100u);
+    ledc_set_duty(LEDC_LOW_SPEED_MODE, BL_CHANNEL, BL_FULL * pct / 100u);
     ledc_update_duty(LEDC_LOW_SPEED_MODE, BL_CHANNEL);
 }
-#endif
 
 bool nc_lcd_init(const nc_lcd_cfg_t *cfg)
 {

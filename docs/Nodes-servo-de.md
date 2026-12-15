@@ -13,9 +13,10 @@ Kanal-Writes eines Centrals kommen hinzu: POWER RAIL_MV, PASS SOURCE,
 PASS_STAT RESET und CHANNELS ([Der Kanalstrom](#der-kanalstrom)). Der Code
 ist `firmware/node/main/node_srv_view.c` (Modell, Aufteilung, Texte),
 `node_srv_draw.c` (Zeichnen), `node_srv_rail.c` (Zustand, Gründe und
-Ablehnungen der Schiene), `node_srv_touch.c` (Berührung) und
-`node_srv_disp.c` (die Task `sdisp`); alle außer der letzten laufen in der
-Host-Testsuite und in `tools/render_node.py`, das die Bilder dieser Seite
+Ablehnungen der Schiene), `node_srv_touch.c` (Berührung),
+`node_srv_menu.c` (MENÜ und seine Seiten), `node_srv_uiset.c` (die
+eigenen Einstellungen des Bildschirms) und `node_srv_disp.c` (die Task
+`sdisp`); alle außer der letzten laufen in der Host-Testsuite und in `tools/render_node.py`, das die Bilder dieser Seite
 zeichnet.
 
 ## Die Übersicht
@@ -24,11 +25,11 @@ zeichnet.
 
 | Teil | Feld | Inhalt |
 | --- | --- | --- |
-| Band | y 0 bis 22 | `REMOTE SERVO`; der Verbindungspunkt und `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` oder `IOMCU WEG` ab x 180; die Zustandspille bei x 256, 60x14: `SAFE`, `ARMED` in Rot, `FAILSAFE` in Bernstein |
+| Band | y 0 bis 22 | die Taste `MENÜ` bei x 4, 60x18; `REMOTE SERVO` ab x 72; der Verbindungspunkt und `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` oder `IOMCU WEG` ab x 180; die Zustandspille bei x 256, 60x14: `SAFE`, `ARMED` in Rot, `FAILSAFE` in Bernstein |
 | Graph | x 4, 312 breit, von y 26 bis 4px über den Kacheln | der Strom jedes aktiven Ausgangs über 10s, eine Farbe je Ausgang, unterhalb von y 34; das Skalenende 1A, 2A, 3A, 5A, 10A, 20A oder 30A, das erste ab dem größten Wert |
 | Schienenleiste | oben im Graphen, y 28 bis 52 | die Taste SCHIENE bei x 6, 104x24; ab x 116 der Zustand der Schiene und ihre Spannung, darunter der Grund oder VIN; rechts der Strom der aktiven Ausgänge zusammen ([Die Schiene](#die-schiene)) |
-| Kacheln, 1 bis 3 aktiv | eine Reihe, 62px hoch, 312px, 154px und 155px oder 102px breit | `S<k> PT` (PASS-THROUGH) oder `S<k> BN` (BENCH), die Spannung, der Ausgangspuls, der Strom, `PK` und die Spitze |
-| Kacheln, 4 bis 9 aktiv | 3 je Reihe, 40px hoch, 102px breit, 3px Abstand | Beschriftung, Spannung, Ausgangspuls, Strom |
+| Kacheln, 1 bis 3 aktiv | eine Reihe, 62px hoch, 312px, 154px und 155px oder 102px breit | `S<k> PT` (PASS-THROUGH) oder `S<k> BN` (BENCH) und `>`, die Spannung, der Ausgangspuls, der Strom, `PK` und die Spitze |
+| Kacheln, 4 bis 9 aktiv | 3 je Reihe, 40px hoch, 102px breit, 3px Abstand | Beschriftung und `>`, Spannung, Ausgangspuls, Strom |
 
 Der Graph ist mit 0 bis 3 aktiven Ausgängen 144px hoch, mit 4 bis 6 123px
 und mit 7 bis 9 80px. Die Kacheln enden 4px über dem unteren Rand.
@@ -97,24 +98,101 @@ der Bildschirm zur Übersicht zurück.
 
 ## Berührung
 
+Jede Aktion ist eine Taste mit ihrem Wort darauf. Eine Berührung
+anderswo bewirkt nichts: der Titel, der Graph und der Text der Karte sind
+kein Ziel, und kein Halten wirkt neben einer Taste.
+
 | Berührung | Wirkung |
 | --- | --- |
-| ein Tipp auf eine Kachel | öffnet ihre Kanalansicht |
-| ein Tipp auf das Band der Kanalansicht | zurück zur Übersicht |
-| 2s Halten außerhalb der Tasten | setzt die Spitze jedes Ausgangs einmal zurück, noch während des Haltens; ab 300ms zeigt das Band `SPITZENWERTE ZURÜCKSETZEN` über einem wachsenden Balken |
+| ein Tipp auf `MENÜ`, die Taste im Band der Übersicht | öffnet [MENÜ](#menü) |
+| Ziehen vom Band nach unten auf der Übersicht | öffnet MENÜ |
+| ein Tipp auf `ZURÜCK`, die Taste im Band jeder anderen Seite | Kanalansicht und MENÜ: zur Übersicht; BOND, MODUL-INFO, SPRACHE und HELLIGKEIT: zu MENÜ |
+| ein Tipp auf eine Kachel (ihre Beschriftung endet mit `>`) | öffnet ihre Kanalansicht |
 | ein Druck auf `SCHIENE AUS` oder `PORT AUS` | schaltet die Schiene oder den Port beim Druck aus |
 | 2s Halten auf `2s: SCHIENE EIN` oder `2s: PORT EIN` | schaltet sie ein, wenn das Halten auslöst; der Balken der Taste wächst ab 300ms |
 
-![1,2s gehalten: der Balken bei 60%](img/de/node-srv-hold.png)
+![Ein Finger auf MENÜ: die Taste gedrückt](img/de/node-srv-menu-down.png)
 
+Die Taste im Band ist 60x18; ihr Berührfeld reicht von x 0 bis 67 und
+y 0 bis 23. Sie zeigt sich gedrückt vom Druck auf sie bis zum Loslassen.
 Der FT6336G wird alle 20ms auf dem I2C-Bus des Boards gelesen (IO16 SDA,
 IO15 SCL, 400kHz). Ein Druck beginnt mit dem ersten Lesen, das einen
 Finger sieht, und endet 60ms nach dem letzten, das einen sah; ein Druck,
 der vor dem Halten endet, ist ein Tipp. Das Halten löst beim ersten Lesen
 2000ms oder mehr nach Druckbeginn aus, während der Finger liegt, einmal.
-Das Berührfeld einer Taste reicht 4px über ihre Ränder, nicht ins Band.
+Tipp und Halten sind ortsfest: ein Finger, der sich mehr als 12px in x
+oder y vom Druckbeginn entfernt, macht daraus einen bewegten Druck, der
+weder tippt noch hält. Ein bewegter Druck, der auf der Übersicht im Band
+beginnt (y 0 bis 23, jedes x) und 40px nach unten kommt, mit 40px oder
+weniger seitlich, ist das Ziehen nach unten: es öffnet MENÜ einmal,
+während der Finger liegt. Ein Ziehen beginnt über dem Berührfeld jeder
+anderen Taste, deshalb ist ein Ziehen, das auf der Taste SCHIENE endet,
+kein Druck auf sie. Das Berührfeld einer Taste reicht 4px über ihre
+Ränder, nicht ins Band.
 Der Controller meldet einen Punkt: ein zweiter Finger auf dem Glas wird
 nicht gesehen, und der Druck des ersten Fingers läuft weiter.
+
+## MENÜ
+
+![MENÜ: SAFE, alles aus](img/de/node-srv-menu.png)
+
+MENÜ bedeckt den Bildschirm unter dem Band mit 6 Tasten, 154x64, 2 je
+Reihe:
+
+| Taste | Wirkung |
+| --- | --- |
+| `BOND >` | öffnet [BOND](#bonding), beim Tipp |
+| `MODUL-INFO >` | öffnet MODUL-INFO, beim Tipp |
+| `SPRACHE >` | öffnet SPRACHE, beim Tipp; die geltende Wahl unter dem Wort |
+| `HELLIGKEIT >` | öffnet HELLIGKEIT, beim Tipp; die Stufe unter dem Wort |
+| `SPITZENWERTE ZURÜCKSETZEN`, `2s HALTEN` | setzt die Spitze jedes Ausgangs zurück, wenn das Halten auslöst; der Balken der Taste wächst ab 300ms |
+| `NEUSTART`, `2s HALTEN` | startet das Modul neu, wenn das Halten auslöst; grau mit `ERST SAFE, ALLES AUS`, außer das Modul ist SAFE, die Seiten des IOmcu sind gelesen, die Schiene ist aus und nicht angefordert, und jeder Port ist aus |
+
+![SPITZENWERTE ZURÜCKSETZEN 1,2s gehalten](img/de/node-srv-hold.png)
+
+![Board 4 ARMED mit Schiene ein: NEUSTART grau](img/de/node-srv-menu-busy.png)
+
+Das Halten sendet nur die Anforderung. Der Control-Task (`srv`) prüft den
+aktuellen Zustand, wenn er sie annimmt: SAFE, die Seiten des IOmcu gelesen,
+die Schiene aus und nicht angefordert, kein EIN wartend, jeder Port aus und
+keine ARM-Karte offen. Schlägt eine Bedingung fehl, schreibt er
+`srv: RESTART refused` mit dem Grund ins Log und das Modul läuft weiter.
+Sonst schuldet er POWER für die Schiene und jeden Port AUS, lehnt danach
+jedes EIN, ARM und RUN ab und startet den ES3C28P neu, sobald der IOmcu das
+AUS beantwortet hat: frühestens nach 100ms, spätestens nach 500ms. Der
+Neustart schaltet nichts ein: Schiene und Ports bleiben aus, bis ein
+Bildschirm oder ein Central sie wieder einschaltet.
+
+![MODUL-INFO](img/de/node-srv-info.png)
+
+MODUL-INFO zeigt, nur zum Lesen: den beworbenen Namen des Moduls, seine
+Firmware, das Board aus IDENTITY, die eigene Bluetooth-LE-Adresse des
+Moduls, Protokoll und Firmware des IOmcu aus IDENTITY, die Verbindung und
+die geltende Sprache mit ihrer Quelle. Ein noch unbekannter Wert lautet
+`UNBEKANNT`.
+
+![SPRACHE: VOM PANEL gilt](img/de/node-srv-lang.png)
+
+SPRACHE hat 3 Tasten, 312x52: `VOM PANEL`, `ENGLISH` und `DEUTSCH`. Ein
+Tipp übernimmt diese Wahl sofort auf jeder Seite und speichert sie. Die
+geltende Wahl hat einen grünen Rand und einen gefüllten Punkt. Die Zeile
+unter den Tasten nennt die Sprache des verbundenen Panels, oder `KEIN
+PANEL VERBUNDEN: ENGLISH`.
+
+![HELLIGKEIT bei 75%](img/de/node-srv-bright.png)
+
+HELLIGKEIT hat `-` und `+`, je 96x80, links und rechts der Stufe. Ein
+Tipp ändert die Hintergrundbeleuchtung um 25% zwischen 25% und 100%,
+sofort, und speichert sie; bei 25% sind `-` und bei 100% `+` grau und
+bewirken nichts. Keine Stufe schaltet die Beleuchtung aus. Der Hintergrundlicht-Pin des ES3C28P (IO45, high an)
+trägt ein PWM (Pulsweitenmodulation) von 5kHz aus dem LEDC (LED controller) des
+ESP32-S3 mit 10 Bit Tastverhältnis; 100% ist ein dauerndes High, und die
+gespeicherte Stufe gilt ab dem Start.
+
+Beide Einstellungen liegen im NVS (non-volatile storage), Namensraum
+`srvui`: `lang` (0 VOM PANEL, 1 ENGLISH, 2 DEUTSCH) und `bright` (25, 50,
+75 oder 100). Ein fehlender oder unbekannter Wert lädt als VOM PANEL und
+100%.
 
 ## Die Schiene
 
@@ -734,13 +812,14 @@ MODE aus, schaltet allein nichts scharf (`node_srv_ask.c`). Es öffnet die ARM-K
 unter dem Band: `ARM-ANFRAGE`, die Adresse des schreibenden Centrals, was
 es scharf schaltet (`ALLE AUSGÄNGE SCHARF` für `LINK_ARM_ALL`, 0x0001),
 `2s HALTEN: ARM` mit dem Balken des Haltens und die verbleibenden
-Sekunden. 2s Halten irgendwo auf der Karte gibt das ARM an die Regeln
-weiter; deren Prüfungen folgen wie zuvor.
+Sekunden. 2s Halten auf der Taste `2s HALTEN: ARM` gibt das ARM an die
+Regeln weiter; deren Prüfungen folgen wie zuvor. Eine Berührung anderswo
+auf der Karte bewirkt nichts.
 
 | Ereignis, während die Karte steht | Ergebnis |
 | --- | --- |
-| 2s Halten | die Karte schließt; das ARM geht an die Regeln, die beim Annehmen die Verbindung annehmen |
-| ein Druck, der vor 2s endet | die Karte schließt |
+| 2s Halten auf `2s HALTEN: ARM` | die Karte schließt; das ARM geht an die Regeln, die beim Annehmen die Verbindung annehmen |
+| ein Druck auf `2s HALTEN: ARM`, der vor 2s endet oder sich bewegt | die Karte schließt |
 | 10s ohne Halten | die Karte schließt |
 | die Verbindung endet, oder 300ms kein KEEPALIVE | die Karte schließt |
 | STOP, oder ein KEEPALIVE mit STOP-Flag | die Karte schließt; der STOP hält wie immer |
@@ -1137,8 +1216,8 @@ Modul hält höchstens 3 Bonds.
 
 Koppeln, einmal je Panel und Modul:
 
-1. Am Modul: `REMOTE SERVO` im Band tippen. Der BOND-Bildschirm öffnet
-   sich. `KOPPELN` 2s halten: das Koppelfenster ist 30s offen.
+1. Am Modul: `MENÜ` links im Band tippen, dann `BOND >`. Der
+   BOND-Bildschirm öffnet sich. `KOPPELN` 2s halten: das Koppelfenster ist 30s offen.
 2. Am Panel: SETUP > WIRELESS > SERVOMODUL, `Modul koppeln` 2s halten.
 3. Beide Bildschirme zeigen die Zahl, höchstens 30s. Vergleichen. Am
    Modul `GLEICHE ZAHL` 2s halten, am Panel `Gleiche Zahl` 2s halten.
@@ -1148,7 +1227,7 @@ Koppeln, einmal je Panel und Modul:
 
 Die Telefon-App koppeln, einmal je Telefon und Modul:
 
-1. Am Modul: `REMOTE SERVO` im Band tippen, `KOPPELN` 2s halten. Das
+1. Am Modul: `MENÜ` tippen, dann `BOND >`, und `KOPPELN` 2s halten. Das
    Fenster ist 30s offen.
 2. In der App: die Seite RSN9, `MIT MODUL KOPPELN`, dann binnen der 30s
    `KOPPELN STARTEN`.
@@ -1196,8 +1275,11 @@ Bond mit der Karte des Moduls, gebunden ohne sie:
 [Die ARM-Karte](#die-arm-karte)), stellt die Spannung der Schiene
 (SRV_SETMV) und die kritische Grenze jedes Ports (SRV_TRIP) ein und
 schaltet Schiene und Ports.
-2s Halten auf der APP-MODE-Taste des BOND-Bildschirms schaltet
-ihn aus und ein; das Modul behält die Wahl. Mit APP MODE aus liest ein
+Die Zeile `APP MODE`
+des BOND-Bildschirms zeigt `EIN` in Grün oder `AUS` in Amber. Die Taste darunter,
+140px breit, nennt die Handlung: `APP MODE AUSSCHALTEN`, solange er ein ist,
+und `APP MODE EINSCHALTEN`, solange er aus ist. 2s Halten schaltet den Modus
+um; das Modul behält die Wahl. Mit APP MODE aus liest ein
 ungebundenes Central nur und schaltet nur aus.
 
 Jeder Servo-Frame (RCNODE_T_SRV) trägt beides für den Link, auf dem er
@@ -1333,7 +1415,9 @@ zur Anzeige. Das Bild von 153.600 Bytes liegt im PSRAM; ohne PSRAM oder
 ohne Anzeige läuft das Modul ohne Bildschirm, und Verbindung, Regeln und
 Heartbeat warten nicht auf ihn.
 
-Die Texte sind englisch, außer ein verbundenes Panel hat LANG Deutsch
-geschrieben; ohne Verbindung sind sie englisch. `REMOTE SERVO`, `SAFE`,
+Die Texte folgen SPRACHE ([MENÜ](#menü)): `ENGLISH` und `DEUTSCH` gelten
+auf jeder Seite, verbunden oder nicht; mit `VOM PANEL`, der Vorgabe, sind
+sie englisch, außer ein verbundenes Panel hat LANG Deutsch geschrieben,
+und englisch ohne Verbindung. `REMOTE SERVO`, `SAFE`,
 `ARMED`, `FAILSAFE`, `STANDALONE`, `STOP`, `PASS-THROUGH` und `BENCH`
 bleiben englisch.

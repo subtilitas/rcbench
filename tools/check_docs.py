@@ -438,6 +438,7 @@ ENGLISH_QUOTES = {
     # The servo node's own screen, whose buttons the page names in English.
     ("Nodes-servo-de.md", "RAIL OFF"),
     ("Nodes-servo-de.md", "PORT OFF"),
+    ("Nodes-servo-de.md", "ENGLISH"),
     ("Link-de.md", "TARGET"),
     ("LinkKST-de.md", "TARGET"),
     ("DShot-de.md", "TARGET"),

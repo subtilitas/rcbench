@@ -466,7 +466,7 @@ another design: this image does not run on it.
 | LCD MOSI | IO11 | specification 4.2 |
 | LCD MISO, not read | IO13 | specification 4.2 |
 | LCD reset | CHIP_PU, shared with the chip's reset | specification 4.2; the firmware resets the panel by command 0x01 |
-| backlight, high on | IO45 | specification 4.2, user manual "LCD backlight control circuit" |
+| backlight, high on, 5kHz PWM (pulse-width modulation) | IO45 | specification 4.2, user manual "LCD backlight control circuit" |
 | touch SDA = I2C socket SDA | IO16 | specification 4.2 |
 | touch SCL = I2C socket SCL | IO15 | specification 4.2 |
 | touch reset, low active | IO18 | specification 4.2 |

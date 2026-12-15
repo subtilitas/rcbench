@@ -380,6 +380,10 @@ bool node_ble_rssi(int8_t *dbm);
 /** @brief The advertised name, "" before the stack is up.  @return The name. */
 const char *node_ble_name(void);
 
+/** @brief The node's own address, least significant byte first; zeros
+ *  before the stack is up.  @return 6 bytes. */
+const uint8_t *node_ble_addr(void);
+
 /** @brief End the link and stop advertising, before a sleep. */
 void node_ble_stop(void);
 

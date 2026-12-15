@@ -489,7 +489,7 @@ darauf nicht.
 | LCD MOSI | IO11 | Spezifikation 4.2 |
 | LCD MISO, nicht gelesen | IO13 | Spezifikation 4.2 |
 | LCD-Reset | CHIP_PU, geteilt mit dem Reset des Chips | Spezifikation 4.2; die Firmware setzt das Panel per Befehl 0x01 zurück |
-| Hintergrundbeleuchtung, high an | IO45 | Spezifikation 4.2, Benutzerhandbuch "LCD backlight control circuit" |
+| Hintergrundbeleuchtung, high an, PWM (Pulsweitenmodulation) mit 5kHz | IO45 | Spezifikation 4.2, Benutzerhandbuch "LCD backlight control circuit" |
 | Touch SDA = SDA der I2C-Buchse | IO16 | Spezifikation 4.2 |
 | Touch SCL = SCL der I2C-Buchse | IO15 | Spezifikation 4.2 |
 | Touch-Reset, low-aktiv | IO18 | Spezifikation 4.2 |
