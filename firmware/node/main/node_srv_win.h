@@ -218,6 +218,56 @@ uint8_t nsw_judge_trip(const node_srv_view_t *v, node_srv_pw_why_t gate,
                        bool have, uint16_t cur, uint16_t ma);
 
 /**
+ * @brief The node's copy of POWER CRIT_MA, port by port.  Only an entry
+ *        confirmed by the IOmcu counts: a read answered as data, or a
+ *        write the IOmcu took.  A read that fails, a write whose result is
+ *        not TAKEN, a new IDENTITY (another IOmcu, or one that restarted
+ *        and set 4000mA), an IOmcu without CRIT_MA and the link's end each
+ *        drop entries; a dropped entry is "not read" (0) in the report and
+ *        never lets a write past the gate.
+ */
+typedef struct {
+    uint16_t ma[RCNODE_SRV_CH]; /**< the confirmed limits, mA */
+    uint16_t valid;             /**< bit k: ma[k] is confirmed */
+    uint16_t id_gen;            /**< the view's id_gen they belong to */
+} nsw_lim_t;
+
+/** @brief Drop every entry.  @param c The copy. */
+void nsw_lim_clear(nsw_lim_t *c);
+
+/**
+ * @brief Keep the copy to the view: every entry dropped when the IOmcu
+ *        has no CRIT_MA (nsw_has_crit()) or IDENTITY was taken again.
+ * @param c The copy.  @param v The view.
+ */
+void nsw_lim_follow(nsw_lim_t *c, const node_srv_view_t *v);
+
+/**
+ * @brief A read of CRIT_MA 0 to 8: with @p ok and every value in range,
+ *        all entries confirmed; otherwise every entry dropped.
+ * @param c The copy.  @param v The view, read at the request.
+ * @param ok The read was answered as data.  @param regs Its registers.
+ */
+void nsw_lim_read(nsw_lim_t *c, const node_srv_view_t *v, bool ok,
+                  const uint16_t regs[RCNODE_SRV_CH]);
+
+/**
+ * @brief A write of port @p k's CRIT_MA: TAKEN confirms @p ma (0 is
+ *        4000mA); any other result drops the entry.
+ * @param c The copy.  @param k The port.  @param ma The value written.
+ * @param res RCNODE_SOR_* of the write.
+ */
+void nsw_lim_wrote(nsw_lim_t *c, unsigned k, uint16_t ma, uint8_t res);
+
+/**
+ * @brief Port @p k's confirmed limit.
+ * @param c The copy.  @param k The port.
+ * @param ma Receives it, 0 when not confirmed.
+ * @return true when confirmed.
+ */
+bool nsw_lim_get(const nsw_lim_t *c, unsigned k, uint16_t *ma);
+
+/**
  * @brief Whether the IOmcu serves POWER's RAIL_MA and CRIT_MA: board 4 at
  *        protocol 4.49 or later, POWER read since the last IDENTITY.
  * @param v The view.  @return true when it does.

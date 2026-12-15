@@ -673,7 +673,7 @@ gemessen). Das Panel setzt keine Grenze; SERVO NODE zeigt die jedes Ports.
 | Write | Angenommen | Abgelehnt (op_why) | Write an den IOmcu |
 | --- | --- | --- | --- |
 | SRV_TRIP, eine Grenze ungleich 0 auf oder unter der geltenden | immer | NO IOMCU 3; NO CRIT 14: nicht Board 4 ab Protokoll 4.49, oder POWER noch nicht gelesen | POWER `CRIT_MA` k |
-| SRV_TRIP, jede andere Änderung: höher, 0 (zurück auf 4000mA), oder die geltende Grenze noch nicht gelesen | das Tor | der Grund des Tors, 1 bis 4; NO CRIT 14 | POWER `CRIT_MA` k |
+| SRV_TRIP, jede andere Änderung: höher, 0 (zurück auf 4000mA), oder die geltende Grenze nicht bestätigt (noch nicht gelesen, ihr letztes Lesen fehlgeschlagen, ein Schreiben ohne TAKEN, eine neue IDENTITY) | das Tor | der Grund des Tors, 1 bis 4; NO CRIT 14 | POWER `CRIT_MA` k |
 | SRV_TRIP mit Port 0xFF | immer, nur Grenze 0 | | keiner: nur der Bericht |
 
 Die op-Felder melden es als op 0x25. Der IOmcu nimmt den Wert in jedem
@@ -708,7 +708,8 @@ nach SRV_PWREP.
 | 10-11 | `trip`: Bits 0 bis 9 des POWER-Registers TRIPPED, Bit k der kritische Alarm von Port k, Bit 9 CRIT_N low |
 | 12-29 | `limit_ma` S1 bis S9, je 2 Bytes, mA, 100 bis 4000 |
 
-30 Bytes; die ATT-MTU muss 33 oder mehr sein. Ein Feld mit gelöschtem
+30 Bytes; die ATT-MTU muss 33 oder mehr sein. Die Grenze eines Ports, die
+das Modul nicht bestätigt hat, liest sich 0. Ein Feld mit gelöschtem
 Flag liest sich 0: Board 3, ein IOmcu vor 4.49, oder noch nicht gelesen.
 Eine App, die vor dem Paket gebaut ist, fragt nie danach.
 

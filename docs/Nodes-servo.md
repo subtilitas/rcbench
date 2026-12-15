@@ -636,7 +636,7 @@ shows each port's.
 | Write | Taken | Refused (op_why) | IOmcu write |
 | --- | --- | --- | --- |
 | SRV_TRIP, a limit not 0 at or under the one in force | always | NO IOMCU 3; NO CRIT 14: not board 4 at protocol 4.49 or later, or POWER not read yet | POWER `CRIT_MA` k |
-| SRV_TRIP, any other change: higher, 0 (back to 4000mA), or the limit in force not read yet | the gate | the gate's reason 1 to 4; NO CRIT 14 | POWER `CRIT_MA` k |
+| SRV_TRIP, any other change: higher, 0 (back to 4000mA), or the limit in force not confirmed (not read yet, its last read failed, a write whose result is not TAKEN, a new IDENTITY) | the gate | the gate's reason 1 to 4; NO CRIT 14 | POWER `CRIT_MA` k |
 | SRV_TRIP with port 0xFF | always, limit 0 only | | none: the report only |
 
 The op fields report it as op 0x25. The IOmcu takes the value in any bank
@@ -668,7 +668,8 @@ asks for it once a link, after SRV_PWREP.
 | 10-11 | `trip`: POWER `TRIPPED` bits 0 to 9, bit k port k's critical alert, bit 9 CRIT_N low |
 | 12-29 | `limit_ma` S1 to S9, 2 bytes each, mA, 100 to 4000 |
 
-30 bytes; the ATT MTU has to be 33 or more. A field whose flag is clear
+30 bytes; the ATT MTU has to be 33 or more. A port's limit the node has
+not confirmed reads 0. A field whose flag is clear
 reads 0: board 3, an IOmcu before 4.49, or not read yet. An app built
 before the packet never asks for it.
 

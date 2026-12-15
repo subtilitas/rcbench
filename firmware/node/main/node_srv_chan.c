@@ -52,8 +52,7 @@ static uint32_t        s_pass_ms;    /**< the last RCNODE_T_SRV_PASS */
 static bool            s_back_owed = true; /**< board 4: PASS-THROUGH owed back (nsw_pass_back()) */
 static bool            s_back_linked; /**< a central kept the node linked at the last pump */
 static atomic_bool     s_lim_rep;    /**< a TRIP on this link: RCNODE_T_SRV_LIM goes */
-static bool            s_lim_have;   /**< s_lim holds CRIT_MA as read */
-static uint16_t        s_lim[RCNODE_SRV_CH]; /**< POWER CRIT_MA of ports 0 to 8 as last read */
+static nsw_lim_t       s_lim;        /**< POWER CRIT_MA as the IOmcu confirmed it */
 static uint32_t        s_lim_ms;     /**< the last RCNODE_T_SRV_LIM */
 static bool            s_lim_now;    /**< a RCNODE_T_SRV_LIM due at once */
 
@@ -208,6 +207,7 @@ void node_srv_chan_pump(bool ble_up, uint32_t now)
         /* The stream, the clock and the operations belong to one link. */
         nsw_link_end(&s_win);
         atomic_store(&s_lim_rep, false);
+        nsw_lim_clear(&s_lim);
         taskENTER_CRITICAL(&s_cmd_mux);
         s_cmd_done = s_cmd_seq;
         taskEXIT_CRITICAL(&s_cmd_mux);
@@ -344,30 +344,22 @@ static void do_cmd(uint32_t now)
 
 /**
  * @brief POWER's CRIT_MA of ports 0 to 8 read into s_lim, on an IOmcu that
- *        serves them (nsw_has_crit()).
+ *        serves them (nsw_has_crit()); a failed read drops the copy.
  * @param v The view.
- * @return true when read.
+ * @return true when a read went.
  */
 static bool lim_read(const node_srv_view_t *v)
 {
-    if (!nsw_has_crit(v)) {
-        s_lim_have = false;
+    nsw_lim_follow(&s_lim, v);
+    if (!nsw_has_crit(v) || v->pol.iomcu_lost) {
+        nsw_lim_clear(&s_lim);
         return false;
     }
     uint16_t regs[RCNODE_SRV_CH];
     uint8_t nack = 0u;
-    if (node_srv_link_read(LINK_PAGE_POWER, (uint8_t)LINK_PW_CRIT_MA0,
-                           RCNODE_SRV_CH, regs, &nack) != RCNODE_SOR_TAKEN) {
-        return false;
-    }
-    bool ok = true;
-    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-        ok = ok && regs[k] != 0u && rcnode_trip_ma_ok(regs[k]);
-    }
-    if (ok) {   /* a value out of range is not the IOmcu's: not taken */
-        memcpy(s_lim, regs, sizeof s_lim);
-    }
-    s_lim_have = s_lim_have || ok;
+    const bool ok = node_srv_link_read(LINK_PAGE_POWER, (uint8_t)LINK_PW_CRIT_MA0,
+                                       RCNODE_SRV_CH, regs, &nack) == RCNODE_SOR_TAKEN;
+    nsw_lim_read(&s_lim, v, ok, regs);
     return true;
 }
 
@@ -380,9 +372,12 @@ static void lim_send(const node_srv_view_t *v)
     rcnode_srv_lim_t p;
     memset(&p, 0, sizeof p);
     p.hdr.t_node = (uint32_t)node_us();
-    if (s_lim_have) {
+    nsw_lim_follow(&s_lim, v);
+    if (s_lim.valid != 0u) {
         p.flags |= RCNODE_SLM_LIMITS;
-        memcpy(p.limit_ma, s_lim, sizeof p.limit_ma);
+        for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+            (void)nsw_lim_get(&s_lim, k, &p.limit_ma[k]);   /* 0: not read */
+        }
     }
     if (nsw_has_crit(v)) {
         p.flags |= RCNODE_SLM_RAIL;
@@ -407,12 +402,15 @@ static void lim_send(const node_srv_view_t *v)
 static void do_trip(const nsw_op_t *o, uint32_t now)
 {
     const node_srv_view_t *v = node_srv_link_own();
-    uint8_t why = nsw_judge_trip(v, node_srv_link_gate(now), s_lim_have,
-                                 s_lim[o->a], o->b);
+    nsw_lim_follow(&s_lim, v);
+    uint16_t cur = 0u;
+    const bool have = nsw_lim_get(&s_lim, o->a, &cur);
+    uint8_t why = nsw_judge_trip(v, node_srv_link_gate(now), have, cur, o->b);
     uint8_t res = RCNODE_SOR_REFUSED;
     if (why == RCNODE_SOY_OK) {
         res = node_srv_link_write(LINK_PAGE_POWER, (uint8_t)LINK_PW_CRIT_MA(o->a),
                                   1u, &o->b, &why);
+        nsw_lim_wrote(&s_lim, o->a, o->b, res);
         (void)lim_read(v);
         s_lim_now = true;
     }
@@ -442,7 +440,7 @@ static bool lim_work(uint32_t now)
     s_lim_now = false;
     s_lim_ms = now;
     const node_srv_view_t *v = node_srv_link_own();
-    const bool read = v->linked && !v->pol.iomcu_lost && lim_read(v);
+    const bool read = lim_read(v);
     lim_send(v);
     return read;
 }

@@ -334,6 +334,59 @@ bool nsw_has_crit(const node_srv_view_t *v)
            && (v->read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u;
 }
 
+void nsw_lim_clear(nsw_lim_t *c)
+{
+    memset(c->ma, 0, sizeof c->ma);
+    c->valid = 0u;
+}
+
+void nsw_lim_follow(nsw_lim_t *c, const node_srv_view_t *v)
+{
+    if (!nsw_has_crit(v) || v->id_gen != c->id_gen) {
+        nsw_lim_clear(c);
+        if (v != NULL) {
+            c->id_gen = v->id_gen;
+        }
+    }
+}
+
+void nsw_lim_read(nsw_lim_t *c, const node_srv_view_t *v, bool ok,
+                  const uint16_t regs[RCNODE_SRV_CH])
+{
+    nsw_lim_follow(c, v);
+    for (unsigned k = 0; ok && k < RCNODE_SRV_CH; ++k) {
+        ok = regs[k] != 0u && rcnode_trip_ma_ok(regs[k]);
+    }
+    if (!ok || !nsw_has_crit(v)) {
+        nsw_lim_clear(c);
+        return;
+    }
+    memcpy(c->ma, regs, sizeof c->ma);
+    c->valid = (uint16_t)((1u << RCNODE_SRV_CH) - 1u);
+}
+
+void nsw_lim_wrote(nsw_lim_t *c, unsigned k, uint16_t ma, uint8_t res)
+{
+    if (k >= RCNODE_SRV_CH) {
+        return;
+    }
+    const uint16_t bit = (uint16_t)(1u << k);
+    if (res == RCNODE_SOR_TAKEN && rcnode_trip_ma_ok(ma)) {
+        c->ma[k] = ma == 0u ? (uint16_t)RCNODE_TRIP_MA_MAX : ma;
+        c->valid |= bit;
+    } else {
+        c->ma[k] = 0u;
+        c->valid &= (uint16_t)~bit;
+    }
+}
+
+bool nsw_lim_get(const nsw_lim_t *c, unsigned k, uint16_t *ma)
+{
+    const bool have = k < RCNODE_SRV_CH && (c->valid & (1u << k)) != 0u;
+    *ma = have ? c->ma[k] : 0u;
+    return have;
+}
+
 uint8_t nsw_judge_trip(const node_srv_view_t *v, node_srv_pw_why_t gate,
                        bool have, uint16_t cur, uint16_t ma)
 {

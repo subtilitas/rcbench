@@ -557,6 +557,70 @@ TEST_CASE(a_trip_limit_lowers_always_and_raises_through_the_gate)
     CHECK(!nsw_has_crit(NULL));
 }
 
+/** @brief The copy of CRIT_MA: only a confirmed entry lets a write past
+ *  the gate.  4000 read, 500 written, the read-back failed: a later 3000
+ *  is not a reduction and meets the STOP gate; an unknown write result,
+ *  a new IDENTITY and an IOmcu without CRIT_MA drop entries too. */
+TEST_CASE(only_a_confirmed_limit_lets_a_trip_past_the_gate)
+{
+    node_srv_view_t v;
+    view(&v);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 49u;
+    nsw_lim_t c;
+    memset(&c, 0, sizeof c);
+    nsw_lim_clear(&c);
+    uint16_t regs[RCNODE_SRV_CH];
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        regs[k] = 4000u;
+    }
+    nsw_lim_read(&c, &v, true, regs);
+    uint16_t cur = 0u;
+    CHECK(nsw_lim_get(&c, 2u, &cur));
+    CHECK_EQ(cur, 4000u);
+    nsw_lim_wrote(&c, 2u, 500u, RCNODE_SOR_TAKEN);
+    CHECK(nsw_lim_get(&c, 2u, &cur));
+    CHECK_EQ(cur, 500u);
+    nsw_lim_read(&c, &v, false, regs);   /* the read-back failed */
+    bool have = nsw_lim_get(&c, 2u, &cur);
+    CHECK(!have);
+    CHECK_EQ(cur, 0u);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_STOP, have, cur, 3000u), RCNODE_SOY_STOP);
+    /* A write without TAKEN drops its entry alone. */
+    nsw_lim_read(&c, &v, true, regs);
+    nsw_lim_wrote(&c, 4u, 500u, RCNODE_SOR_NO_ANSWER);
+    CHECK(!nsw_lim_get(&c, 4u, &cur));
+    CHECK(nsw_lim_get(&c, 3u, &cur));
+    nsw_lim_wrote(&c, 3u, 500u, RCNODE_SOR_NACK);
+    CHECK(!nsw_lim_get(&c, 3u, &cur));
+    /* 0 written and taken is 4000mA. */
+    nsw_lim_wrote(&c, 3u, 0u, RCNODE_SOR_TAKEN);
+    CHECK(nsw_lim_get(&c, 3u, &cur));
+    CHECK_EQ(cur, 4000u);
+    /* A value out of range in a read: nothing confirmed. */
+    regs[5] = 99u;
+    nsw_lim_read(&c, &v, true, regs);
+    CHECK_EQ(c.valid, 0u);
+    regs[5] = 4000u;
+    /* A new IDENTITY (the IOmcu restarted at 4000mA): every entry goes. */
+    nsw_lim_read(&c, &v, true, regs);
+    nsw_lim_wrote(&c, 1u, 300u, RCNODE_SOR_TAKEN);
+    v.id_gen++;
+    nsw_lim_follow(&c, &v);
+    CHECK(!nsw_lim_get(&c, 1u, &cur));
+    CHECK_EQ(c.valid, 0u);
+    /* An IOmcu without CRIT_MA keeps none, read or written. */
+    nsw_lim_read(&c, &v, true, regs);
+    CHECK_EQ(c.valid, 0x01FFu);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 48u;
+    nsw_lim_follow(&c, &v);
+    CHECK_EQ(c.valid, 0u);
+    nsw_lim_read(&c, &v, true, regs);
+    CHECK_EQ(c.valid, 0u);
+    /* Past port 8: nothing. */
+    nsw_lim_wrote(&c, 9u, 500u, RCNODE_SOR_TAKEN);
+    CHECK(!nsw_lim_get(&c, 9u, &cur));
+}
+
 int main(void)
 {
     RUN(a_lower_set_point_is_taken_without_the_link_and_a_raise_needs_it);
@@ -574,5 +638,6 @@ int main(void)
     RUN(a_cmd_past_150ms_sends_no_further_request);
     RUN(board_4_puts_bench_channels_back_to_pass_through);
     RUN(a_trip_limit_lowers_always_and_raises_through_the_gate);
+    RUN(only_a_confirmed_limit_lets_a_trip_past_the_gate);
     return test_summary("node_srv_win");
 }
