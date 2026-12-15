@@ -124,6 +124,18 @@ ui_text_id_t srv_pair_why_text(pair_why_t why);
  */
 ui_text_id_t srv_pair_err_text(pair_err_t err);
 
+/**
+ * @brief The band's line for an error of the pair, with the node's reason
+ *        for a failed ARM.
+ * @param err The error.
+ * @param why The frame's arm_why when the error was raised
+ *            (bench_pair_t's err_why).
+ * @return For PAIR_ERR_ARM_FAILED and a why of RCNODE_ARMWHY_NO_PANEL to
+ *         RCNODE_ARMWHY_NACK, the text of that reason; otherwise
+ *         srv_pair_err_text(err).
+ */
+ui_text_id_t srv_pair_err_text_why(pair_err_t err, uint8_t why);
+
 #ifdef __cplusplus
 }
 #endif

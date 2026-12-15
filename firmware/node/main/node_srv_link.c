@@ -313,13 +313,13 @@ static void pump(void)
                                         app_mode, now, &why);
             grant_ended(was_on, "ARM");
             ESP_LOGI(NODE_TAG, "srv: ARM 0x%04X from %02X:%02X:%02X:%02X:%02X:%02X"
-                     " (%s, APP MODE %s): %s (%d), card %u", (unsigned)ev.value,
+                     " (%s, APP MODE %s): %s (%d %s), card %u", (unsigned)ev.value,
                      ev.addr[5], ev.addr[4], ev.addr[3], ev.addr[2], ev.addr[1],
                      ev.addr[0], ev.bonded && bonded_now ? "bonded" : "not bonded",
                      app_mode ? "ON" : "OFF",
                      r == NSG_ARM_CARD ? "the card waits for the hold"
                      : r == NSG_ARM_TAKEN ? "taken without the card" : "refused",
-                     (int)why, (unsigned)s_ask.seq);
+                     (int)why, node_srv_arm_why_name((uint8_t)why), (unsigned)s_ask.seq);
             if (r == NSG_ARM_REFUSED) {
                 ask_end |= RCNODE_SEV_ARM_FAILED;
             }
@@ -339,9 +339,10 @@ static void pump(void)
                 ESP_LOGI(NODE_TAG, "srv: RUN ARM 0x%04X: card %u waits for the hold",
                          (unsigned)ev.value, (unsigned)s_ask.seq);
             } else {
-                ESP_LOGI(NODE_TAG, "srv: RUN ARM 0x%04X under the grant %s (%d)",
+                ESP_LOGI(NODE_TAG, "srv: RUN ARM 0x%04X under the grant %s (%d %s)",
                          (unsigned)ev.value,
-                         why == NODE_SRV_ARM_OK ? "taken" : "refused", (int)why);
+                         why == NODE_SRV_ARM_OK ? "taken" : "refused", (int)why,
+                         node_srv_arm_why_name((uint8_t)why));
                 if (why != NODE_SRV_ARM_OK) {
                     ask_end |= RCNODE_SEV_ARM_FAILED;
                 }
@@ -354,9 +355,10 @@ static void pump(void)
         case EV_ASK_HOLD: {
             const node_srv_arm_why_t why =
                 nsg_hold(&s_grant, &s_ask, &s_pol, (uint8_t)ev.value, now);
-            ESP_LOGI(NODE_TAG, "srv: card %u held: ARM 0x%04X %s (%d)",
+            ESP_LOGI(NODE_TAG, "srv: card %u held: ARM 0x%04X %s (%d %s)",
                      (unsigned)ev.value, (unsigned)s_ask.roles,
-                     why == NODE_SRV_ARM_OK ? "taken" : "refused", (int)why);
+                     why == NODE_SRV_ARM_OK ? "taken" : "refused", (int)why,
+                     node_srv_arm_why_name((uint8_t)why));
             if (why != NODE_SRV_ARM_OK) {
                 ask_end |= RCNODE_SEV_ASK_END | RCNODE_SEV_ARM_FAILED;
             }
@@ -458,7 +460,7 @@ static void pump(void)
         beats = 1u;
     }
     const uint8_t taken = node_srv_pol_events(&s_pol);
-    node_srv_log_events(taken);
+    node_srv_log_events(taken, s_pol.arm_why);
     s_frame_ev |= taken | ask_end;
     taskENTER_CRITICAL(&s_view_mux);
     s_view.pol = s_pol;

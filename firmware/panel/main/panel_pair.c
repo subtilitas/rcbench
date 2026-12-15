@@ -314,7 +314,7 @@ const char *panel_pair_alert(void)
     const uint32_t e = panel_pair_errors();
     if (e != s_err_told) {
         s_err_told = e;
-        return ui_tr(srv_pair_err_text(s_pair.err));
+        return ui_tr(srv_pair_err_text_why(s_pair.err, s_pair.err_why));
     }
     return node;
 }

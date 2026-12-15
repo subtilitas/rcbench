@@ -77,6 +77,7 @@ void srv_pair_node(srv_node_t *c, uint32_t now_ms, pair_node_t *out)
     const rcnode_srv_t *f = &c->frame;
     out->panel = npanel(f->panel);
     out->arm = narm(f->arm);
+    out->arm_why = f->arm_why;
     out->iomcu = (f->flags & RCNODE_SF_IOMCU) != 0u
                  && (f->flags & RCNODE_SF_IOMCU_LOST) == 0u;
     out->accepted = (f->flags & RCNODE_SF_ACCEPTED) != 0u;
@@ -251,4 +252,22 @@ ui_text_id_t srv_pair_err_text(pair_err_t err)
     case PAIR_ERR_NONE:
     default:                  return TX_ALERT_SRV_LOST;
     }
+}
+
+ui_text_id_t srv_pair_err_text_why(pair_err_t err, uint8_t why)
+{
+    if (err == PAIR_ERR_ARM_FAILED) {
+        switch (why) {
+        case RCNODE_ARMWHY_NO_PANEL: return TX_PAIR_ERR_ARM_NO_PANEL;
+        case RCNODE_ARMWHY_STOP:     return TX_PAIR_ERR_ARM_STOP;
+        case RCNODE_ARMWHY_NO_IOMCU: return TX_PAIR_ERR_ARM_NO_IOMCU;
+        case RCNODE_ARMWHY_ROLES:    return TX_PAIR_ERR_ARM_ROLES;
+        case RCNODE_ARMWHY_OFF_OWED: return TX_PAIR_ERR_ARM_OFF_OWED;
+        case RCNODE_ARMWHY_BUSY:     return TX_PAIR_ERR_ARM_BUSY;
+        case RCNODE_ARMWHY_WAIT:     return TX_PAIR_ERR_ARM_WAIT;
+        case RCNODE_ARMWHY_NACK:     return TX_PAIR_ERR_ARM_NACK;
+        default:                     break;
+        }
+    }
+    return srv_pair_err_text(err);
 }

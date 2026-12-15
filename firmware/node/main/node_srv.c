@@ -247,7 +247,7 @@ void node_srv_console_register(void)
 }
 
 /* The policy's events as console lines (node_srv.h). */
-void node_srv_log_events(uint8_t ev)
+void node_srv_log_events(uint8_t ev, uint8_t arm_why)
 {
     static const struct {
         uint8_t     bit;
@@ -257,12 +257,15 @@ void node_srv_log_events(uint8_t ev)
         { NODE_SRV_EV_KA_LOST, "PANEL LOST: no KEEPALIVE for 300ms, all outputs off" },
         { NODE_SRV_EV_BLE_LOST, "PANEL LOST: Bluetooth LE disconnected, all outputs off" },
         { NODE_SRV_EV_IOMCU_LOST, "IOMCU LOST: no answer for 1000ms" },
-        { NODE_SRV_EV_ARM_FAILED, "ARM failed: SAFE" },
         { NODE_SRV_EV_ARMED, "ARMED" },
     };
     for (size_t k = 0; k < sizeof k_ev / sizeof k_ev[0]; ++k) {
         if ((ev & k_ev[k].bit) != 0u) {
             ESP_LOGW(NODE_TAG, "srv: %s", k_ev[k].text);
         }
+    }
+    if ((ev & NODE_SRV_EV_ARM_FAILED) != 0u) {
+        ESP_LOGW(NODE_TAG, "srv: ARM failed: SAFE, %u %s", (unsigned)arm_why,
+                 node_srv_arm_why_name(arm_why));
     }
 }

@@ -368,6 +368,33 @@ TEST_CASE(every_switch_to_safe_takes_both)
     CHECK(A.srv_safe && !A.local_disarm);
 }
 
+TEST_CASE(a_failed_arm_keeps_the_nodes_reason_and_other_errors_none)
+{
+    setup(1000u);
+    arm_node(0u);
+    N.events = PAIR_EV_ARM_FAILED;
+    N.arm_why = 8u;
+    frame(PAIR_NARM_ARMED, 3000u);
+    CHECK(A.error);
+    CHECK_EQ(p.err, PAIR_ERR_ARM_FAILED);
+    CHECK_EQ(p.err_why, 8u);
+    /* Another error's reason is 0 even with a stale arm_why on the node. */
+    setup(1000u);
+    arm_node(0u);
+    N.arm_why = 7u;
+    N.events = PAIR_EV_IOMCU_LOST;
+    frame(PAIR_NARM_ARMED, 3000u);
+    CHECK_EQ(p.err, PAIR_ERR_IOMCU);
+    CHECK_EQ(p.err_why, 0u);
+    /* An older node sends none. */
+    setup(1000u);
+    arm_node(0u);
+    N.events = PAIR_EV_ARM_FAILED;
+    frame(PAIR_NARM_ARMED, 3000u);
+    CHECK_EQ(p.err, PAIR_ERR_ARM_FAILED);
+    CHECK_EQ(p.err_why, 0u);
+}
+
 TEST_CASE(the_node_s_reports_are_one_error_each)
 {
     struct { uint8_t ev; uint8_t panel; pair_err_t err; } k[] = {
@@ -965,6 +992,7 @@ int main(void)
     RUN(a_run_of_both_arms_the_node_first_and_the_local_bench_after);
     RUN(other_node_roles_take_both_to_safe_and_open_the_card_again);
     RUN(every_switch_to_safe_takes_both);
+    RUN(a_failed_arm_keeps_the_nodes_reason_and_other_errors_none);
     RUN(the_node_s_reports_are_one_error_each);
     RUN(the_panel_s_own_stop_on_the_node_is_no_error);
     RUN(a_node_armed_unasked_is_safe_and_an_error);

@@ -6,6 +6,14 @@ history is in git.
 
 ## Unreleased
 
+- The servo node says why an ARM failed. Byte 25 of its state frame
+  (`RCNODE_T_SRV`, still 26 bytes) carries `arm_why`: 1 no panel, 2 STOP,
+  3 no IOmcu, 4 roles, 5 all-off owed, 6 busy, 7 the switch waited 300ms
+  without a trusted line, 8 the IOmcu refused the arming frame. The node
+  keeps it until its next ARM attempt. The node's console line and the
+  panel's alert band for a failed ARM of the node name the reason. A node
+  of an earlier release sends 0 and the panel shows the generic text.
+
 ## 0.24.1-rc3 - 2026-12-15
 
 0.24.1-rc3 is a release candidate of 0.24.1, a testing release: GitHub

@@ -326,6 +326,38 @@ TEST_CASE(the_band_s_texts_name_every_refusal_and_error)
     CHECK_EQ(srv_pair_err_text(PAIR_ERR_NONE), TX_ALERT_SRV_LOST);
 }
 
+TEST_CASE(the_nodes_arm_why_reaches_the_pair_and_the_band_names_it)
+{
+    static rig_t g;
+    up(&g);
+    pair_node_t n;
+    srv_pair_node(&g.c, g.now, &n);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_ACCEPTED, 0u);
+    g.c.frame.arm_why = RCNODE_ARMWHY_WAIT;     /* a node of this release */
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK_EQ(n.arm_why, RCNODE_ARMWHY_WAIT);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_ACCEPTED, 0u);
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK_EQ(n.arm_why, 0u);                    /* an older node: byte 25 is 0 */
+    /* A reason of each code has a text of its own; the rest the generic one. */
+    ui_text_id_t seen[RCNODE_ARMWHY_MAX + 1u];
+    for (uint8_t w = RCNODE_ARMWHY_NO_PANEL; w <= RCNODE_ARMWHY_MAX; ++w) {
+        const ui_text_id_t t = srv_pair_err_text_why(PAIR_ERR_ARM_FAILED, w);
+        CHECK(t != srv_pair_err_text(PAIR_ERR_ARM_FAILED));
+        for (uint8_t k = RCNODE_ARMWHY_NO_PANEL; k < w; ++k) {
+            CHECK(t != seen[k]);
+        }
+        seen[w] = t;
+    }
+    CHECK_EQ(srv_pair_err_text_why(PAIR_ERR_ARM_FAILED, 0u),
+             srv_pair_err_text(PAIR_ERR_ARM_FAILED));
+    CHECK_EQ(srv_pair_err_text_why(PAIR_ERR_ARM_FAILED, RCNODE_ARMWHY_MAX + 1u),
+             srv_pair_err_text(PAIR_ERR_ARM_FAILED));
+    /* Another error ignores it. */
+    CHECK_EQ(srv_pair_err_text_why(PAIR_ERR_NODE_STOP, RCNODE_ARMWHY_NACK),
+             srv_pair_err_text(PAIR_ERR_NODE_STOP));
+}
+
 /* An RCNODE_T_SRV_PW from the node: set point @p mv, STATE @p state. */
 static void send_pw(rig_t *g, uint16_t mv, uint8_t state)
 {
@@ -666,6 +698,7 @@ int main(void)
     RUN(any_node_armed_or_asked_counts_for_the_watches);
     RUN(a_render_stall_with_only_the_node_armed_stops_the_node);
     RUN(the_band_s_texts_name_every_refusal_and_error);
+    RUN(the_nodes_arm_why_reaches_the_pair_and_the_band_names_it);
     RUN(safe_node_acts_on_the_press_of_a_second_and_third_contact);
     RUN(safe_node_ends_an_arm_hold_of_another_contact);
     RUN(the_pair_s_card_survives_another_caller_s_ask);

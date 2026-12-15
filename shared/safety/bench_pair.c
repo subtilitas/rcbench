@@ -102,6 +102,7 @@ static void error(bench_pair_t *p, pair_err_t err, uint32_t now_ms,
     p->episode = true;
     ++p->errors;
     p->err = err;
+    p->err_why = 0u;
     p->lost = err == PAIR_ERR_NODE_LOST;
     act->error = true;
     p->pw_mask = 0u;
@@ -422,7 +423,11 @@ static void judge_frame(bench_pair_t *p, const pair_local_t *local,
                || (hold && !node->iomcu)) {
         error(p, PAIR_ERR_IOMCU, now_ms, act);
     } else if ((ev & PAIR_EV_ARM_FAILED) != 0u && hold) {
+        const uint32_t before = p->errors;
         error(p, PAIR_ERR_ARM_FAILED, now_ms, act);
+        if (p->errors != before) {
+            p->err_why = node->arm_why;
+        }
     } else if (hold && !node_drives(node)) {
         error(p, PAIR_ERR_LEFT, now_ms, act);
     } else if (involved && (node->tripped & (uint16_t)~p->last_tripped) != 0u) {

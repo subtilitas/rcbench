@@ -20,6 +20,8 @@
 #include "node_srv_policy.h"
 #include "out_bind.h"
 
+#include <string.h>
+
 /** @brief The board the node takes is board 3's number in out_bind.h. */
 _Static_assert(NODE_SRV_IOMCU_BOARD == (unsigned)OUTBIND_BOARD_RSN,
                "the node takes board 3");
@@ -988,6 +990,89 @@ TEST_CASE(a_card_held_over_a_running_arm_grants_the_next_central_s_on)
              NODE_SRV_PW_OK);
 }
 
+/* ---------------------------------------------------------------- arm_why */
+
+TEST_CASE(a_given_up_arm_wait_records_code_7_and_a_new_attempt_clears_it)
+{
+    node_srv_pol_t p;
+    linked_at(&p, 0u);
+    CHECK_EQ(p.arm_why, 0u);
+    CHECK_EQ(node_srv_pol_arm(&p, 0u, LINK_ARM_ALL), NODE_SRV_ARM_OK);
+    CHECK_EQ(p.arm_why, 0u);
+    node_srv_pol_answer(&p, 250u);
+    node_srv_pol_keepalive(&p, 250u, false);
+    (void)step(&p, 299u);
+    CHECK_EQ(p.arm_why, 0u);
+    (void)step(&p, 300u);
+    CHECK_EQ(node_srv_pol_events(&p), NODE_SRV_EV_ARM_FAILED);
+    CHECK_EQ(p.arm_why, (uint8_t)NODE_SRV_ARM_WAIT_OUT);
+    CHECK_EQ(p.arm_why, 7u);
+    /* Kept across steps and events taken, until the next attempt. */
+    (void)step(&p, 400u);
+    CHECK_EQ(p.arm_why, 7u);
+    node_srv_pol_arm_asked(&p);
+    CHECK_EQ(p.arm_why, 0u);
+}
+
+TEST_CASE(an_arming_frame_the_iomcu_did_not_take_records_code_8)
+{
+    node_srv_pol_t p;
+    linked_at(&p, 0u);
+    CHECK_EQ(node_srv_pol_arm(&p, 0u, LINK_ARM_ALL), NODE_SRV_ARM_OK);
+    node_srv_pol_status(&p, 100u, 0u);
+    CHECK(step(&p, 100u).arm_write);
+    node_srv_pol_arm_done(&p, 101u, false);
+    CHECK_EQ(node_srv_pol_events(&p), NODE_SRV_EV_ARM_FAILED);
+    CHECK_EQ(p.arm_why, 8u);
+    /* The next ARM, taken, clears it. */
+    node_srv_pol_answer(&p, 150u);
+    node_srv_pol_keepalive(&p, 150u, false);
+    CHECK_EQ(node_srv_pol_arm(&p, 150u, LINK_ARM_ALL), NODE_SRV_ARM_OK);
+    CHECK_EQ(p.arm_why, 0u);
+}
+
+TEST_CASE(the_iomcu_refusing_the_arm_in_force_records_code_8)
+{
+    node_srv_pol_t p;
+    (void)armed_at(&p, 0u, LINK_ARM_ALL);
+    CHECK_EQ(p.arm_why, 0u);
+    node_srv_pol_refused(&p);
+    CHECK_EQ(p.arm_why, 8u);
+    /* A refusal while SAFE is no ARM failure and leaves the reason. */
+    node_srv_pol_t q;
+    linked_at(&q, 0u);
+    node_srv_pol_refused(&q);
+    CHECK_EQ(q.arm_why, 0u);
+}
+
+TEST_CASE(a_refused_check_clears_the_reason_and_leaves_recording_to_the_caller)
+{
+    node_srv_pol_t p;
+    linked_at(&p, 0u);
+    node_srv_pol_arm_failed(&p, NODE_SRV_ARM_BUSY);
+    CHECK_EQ(p.arm_why, 6u);
+    node_srv_pol_arm_failed(&p, NODE_SRV_ARM_OK);   /* no reason: ignored */
+    CHECK_EQ(p.arm_why, 6u);
+    CHECK_EQ(node_srv_pol_arm(&p, 0u, 0u), NODE_SRV_ARM_ROLES);
+    CHECK_EQ(p.arm_why, 0u);
+    node_srv_pol_arm_failed(&p, NODE_SRV_ARM_STOP);
+    CHECK_EQ(node_srv_pol_accept_card(&p, 0u), NODE_SRV_ARM_OK);
+    CHECK_EQ(p.arm_why, 0u);
+    node_srv_pol_init(&p, 0u);
+    CHECK_EQ(p.arm_why, 0u);
+}
+
+TEST_CASE(every_code_has_its_words)
+{
+    CHECK_STR_EQ(node_srv_arm_why_name(0u), "none");
+    for (uint8_t w = 1u; w <= 8u; ++w) {
+        CHECK(strcmp(node_srv_arm_why_name(w), "unknown") != 0);
+        CHECK(strcmp(node_srv_arm_why_name(w), "none") != 0);
+    }
+    CHECK_STR_EQ(node_srv_arm_why_name(9u), "unknown");
+    CHECK_STR_EQ(node_srv_arm_why_name(255u), "unknown");
+}
+
 int main(void)
 {
     RUN(a_card_held_over_a_running_arm_grants_the_next_central_s_on);
@@ -1032,5 +1117,10 @@ int main(void)
     RUN(a_refused_screen_off_disarms_and_owes_the_all_off_writes);
     RUN(a_throttle_stamped_after_the_steps_clock_is_not_aged);
     RUN(a_keepalive_stamped_after_the_callers_clock_is_fresh);
+    RUN(a_given_up_arm_wait_records_code_7_and_a_new_attempt_clears_it);
+    RUN(an_arming_frame_the_iomcu_did_not_take_records_code_8);
+    RUN(the_iomcu_refusing_the_arm_in_force_records_code_8);
+    RUN(a_refused_check_clears_the_reason_and_leaves_recording_to_the_caller);
+    RUN(every_code_has_its_words);
     return test_summary("node_srv_policy");
 }

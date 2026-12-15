@@ -879,14 +879,18 @@ typedef struct {
  * | 20-21 | rail_mv |
  * | 22-23 | vin_mv  |
  * | 24    | events  |
- * | 25    | 0       |
+ * | 25    | arm_why |
  *
  * The IOmcu's pages as the node last read them: board and minor from
  * IDENTITY (0 before one is taken), faults from STATUS, RAIL, TRIPPED,
  * FITTED and PORT_ON from POWER.  rail_mv and vin_mv: board 4's POWER
  * RAIL_V_MV and VIN_MV; board 3's SUPPLY V_MV and VIN_MV, the PD mini
- * that feeds its rail; 0 unread.  The decoder refuses a panel or an arm
- * past its last value and ignores byte 25.
+ * that feeds its rail; 0 unread.  arm_why: why the last switch to ARMED
+ * failed, RCNODE_ARMWHY_*, set where the node raises RCNODE_SEV_ARM_FAILED
+ * and kept until the node's next ARM attempt (an ARM or RUN request, or a
+ * card's hold) or its restart; 0 when none failed.  An older node sends 0 in byte 25.  The
+ * decoder refuses a panel or an arm past its last value and takes arm_why
+ * as it is: a value past RCNODE_ARMWHY_MAX is a reason a newer node knows.
  */
 typedef struct {
     rcnode_hdr_t hdr;     /**< seq: the STREAM's */
@@ -902,7 +906,23 @@ typedef struct {
     uint16_t     rail_mv; /**< the rail, mV; 0 unread */
     uint16_t     vin_mv;  /**< the input, mV; 0 unread */
     uint8_t      events;  /**< RCNODE_SEV_* since the last frame */
+    uint8_t      arm_why; /**< RCNODE_ARMWHY_*: why the last ARM failed; 0 none */
 } rcnode_srv_t;
+
+/** @brief RCNODE_T_SRV's arm_why: why a switch to ARMED failed.  Codes 1 to
+ *         6 are the node's refusals of the ARM request; 7 and 8 end a
+ *         switch the node had taken. @{ */
+#define RCNODE_ARMWHY_NONE     0u /**< no ARM failed since the node started or the last request */
+#define RCNODE_ARMWHY_NO_PANEL 1u /**< no BLE link, no KEEPALIVE within 300ms, or the ARM card gone before its hold */
+#define RCNODE_ARMWHY_STOP     2u /**< the last KEEPALIVE carries the STOP flag */
+#define RCNODE_ARMWHY_NO_IOMCU 3u /**< the IOmcu silent, lost or not taken: not board 3 or 4 at link protocol 4.41 or later */
+#define RCNODE_ARMWHY_ROLES    4u /**< the roles are neither every role nor a non-empty set of THROTTLE and SURFACE */
+#define RCNODE_ARMWHY_OFF_OWED 5u /**< the all-off writes have not all been answered */
+#define RCNODE_ARMWHY_BUSY     6u /**< a switch to ARMED waits, or other roles are armed */
+#define RCNODE_ARMWHY_WAIT     7u /**< the switch waited 300ms for a trusted line and gave up */
+#define RCNODE_ARMWHY_NACK     8u /**< the IOmcu refused the arming frame, or did not take it */
+#define RCNODE_ARMWHY_MAX      8u /**< the last code */
+/** @} */
 
 /** @brief RCNODE_T_SRV_PW's result: how the last ON ended, or how a
  *         refused OFF went on. @{ */
