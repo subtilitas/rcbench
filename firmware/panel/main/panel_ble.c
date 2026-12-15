@@ -831,6 +831,14 @@ static void ble_start_task(void *arg)
     (void)arg;
     const size_t in0 = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
     const size_t ps0 = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    if (c6_link_bt_off()) {
+        /* The restart a failed link owed: the C6 gets Wi-Fi only. */
+        atomic_store(&s_state, PANEL_BLE_NO_LINK);
+        ESP_LOGW(TAG, "Bluetooth off for this start: the C6 link failed at "
+                      "the start before; Wi-Fi only");
+        vTaskDelete(NULL);
+        return;
+    }
     if (c6_link_up() != ESP_OK) {
         atomic_store(&s_state, PANEL_BLE_NO_LINK);
         ESP_LOGE(TAG, "no link to the C6: no Bluetooth until the panel "

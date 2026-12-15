@@ -319,7 +319,8 @@ void upd_result_text(const upd_view_t *v, char *out, size_t n, char *second,
         snprintf(out, n, "%s", join_text(v));
         break;
     case UPD_GOT_RADIO:
-        snprintf(out, n, "%s", TR(WF_OFF_FAILED));
+        snprintf(out, n, "%s", upd_c6_no_ram() ? TR(WF_OFF_NO_RAM)
+                                               : TR(WF_OFF_FAILED));
         break;
     case UPD_GOT_TIMEOUT:
         snprintf(out, n, TR(UPD_FAIL_TIMEOUT), (unsigned)v->budget_s);

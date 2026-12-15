@@ -7456,13 +7456,13 @@ until the panel restarts.
 
 | Entry | State while on | Rows |
 | --- | --- | --- |
-| IMU | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO SENSOR BOUND`, `SCANNING`, `CONNECTING`, `BOUND`, `CONNECTED 50Hz`, `NO FRAMES` ([The Bluetooth IMU](#the-bluetooth-imu)) | 2 while off: IMU and ANGLE SOURCE; 20 while on, 21 with LAST ERROR |
-| DIAL | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO DIAL BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A DIAL`, `CONNECTED, NO EVENT`, `OTHER PROTOCOL n`, `CONNECTED`, `DEGRADED`, `DIAL LOST` | 1 while off; 5 while on |
-| BALANCE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `CONNECTED, NO REPORT`, `REPORTING` | 1 while off; 5 while on |
+| IMU | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO SENSOR BOUND`, `SCANNING`, `CONNECTING`, `BOUND`, `CONNECTED 50Hz`, `NO FRAMES` ([The Bluetooth IMU](#the-bluetooth-imu)) | 2 while off: IMU and ANGLE SOURCE; 20 while on, 21 with LAST ERROR |
+| DIAL | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO DIAL BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A DIAL`, `CONNECTED, NO EVENT`, `OTHER PROTOCOL n`, `CONNECTED`, `DEGRADED`, `DIAL LOST` | 1 while off; 5 while on |
+| BALANCE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `CONNECTED, NO REPORT`, `REPORTING` | 1 while off; 5 while on |
 | PRINTER | `NOT BOUND`, the bound printer's name while idle, `SCANNING`, `LINK UP`, a request's phase or its result ([WIRELESS: the label printer](#wireless-the-label-printer)) | 8 |
-| ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 17 while on |
-| SERVO NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO SERVO NODE`, `CONNECTED, NO STATE`, `ARMED`, `RAIL ON`, `PORTS ON`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: the servo node](#wireless-the-servo-node)) | 1 while off; 12 while on |
-| POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 5 while on |
+| ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 17 while on |
+| SERVO NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO SERVO NODE`, `CONNECTED, NO STATE`, `ARMED`, `RAIL ON`, `PORTS ON`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: the servo node](#wireless-the-servo-node)) | 1 while off; 12 while on |
+| POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 5 while on |
 
 ![WIRELESS on the DIAL entry](img/setup-wireless-dial.png)
 
@@ -7612,10 +7612,10 @@ servo nodes, the label printer and a device update. A C6 radio image built
 for fewer links (5 or 6, from earlier releases) refuses the connect past
 its count (HCI 0x09): a print request then ends at once with
 `NO FREE RADIO CONNECTION`, and a node's connect is tried again on its
-backoff. The panel does not update its C6 on its own, and the C6 reports
-esp_hosted's version alike for 5, 6 and 8 links, so UPDATES' step 3 does
-not ask for it: HOLD 2s TO REINSTALL THE C6 RADIO on SINGLE UPDATES
-installs the 8-link image.
+backoff. The panel does not update its C6 on its own. The 8-link image
+reports the rcbench build 1 beside esp_hosted's version, and the 5-link and
+6-link images report none, so UPDATES' step 3 asks for the update on a C6
+from an earlier release ([The C6 radio](#the-c6-radio)).
 
 ### WIRELESS: the servo node
 
@@ -8867,6 +8867,7 @@ the radio is off:
 | `Stopped: the IOmcu update has started.` | The IOmcu's update began. |
 | `Cancelled.` | CANCEL. |
 | `Wi-Fi could not start.` | The radio did not come up. |
+| `Wi-Fi could not start: NOT ENOUGH INTERNAL RAM.` | The link to the C6 could not start: the panel had too little DMA-capable internal RAM for the SDIO card's start ([The ESP32-C6 radio: Failures](C6.md#failures)). |
 
 ![A check that found no answer](img/updates-failed.png)
 
@@ -9000,7 +9001,7 @@ IOmcu's ([The C6 radio](#the-c6-radio)). The footer reads
 | --- | --- |
 | `HOLD 2s TO UPDATE THE IOMCU` | Starts the IOmcu's update from the image this panel carries ([The IOmcu](#the-iomcu)). |
 | `HOLD 2s TO UPDATE THE C6 RADIO` | Fetches the C6 radio's image of the release the panel runs and sends it to the board's ESP32-C6 ([The C6 radio](#the-c6-radio), [Device images](#device-images)). |
-| `HOLD 2s TO REINSTALL THE C6 RADIO` | The same, while the C6 reports the release's version ([The C6 radio](#the-c6-radio)). |
+| `HOLD 2s TO REINSTALL THE C6 RADIO` | The same, while the C6 reports the release's version and build ([The C6 radio](#the-c6-radio)). |
 | `WIRELESS DEVICE FIRMWARE` | Opens the page of the Dial's and the sensor nodes' firmware rows over this page ([The wireless devices](#the-wireless-devices)). While an update runs the button reads that row's label. |
 | `BACK` | Closes the page: UPDATES shows again. |
 
@@ -9161,11 +9162,17 @@ Current limitations:
 ### The C6 radio
 
 Under the heading, SINGLE UPDATES shows the board's ESP32-C6, which carries Wi-Fi and
-Bluetooth: `C6 radio: 2.13.0. Release: 2.13.0.`, the version the C6
-reported at the first Wi-Fi start since the panel started, or
-`not reported`, and the esp_hosted version of the release's C6 image.
+Bluetooth: `C6 radio: 2.13.0. Release: 2.13.0 b1.`, the version the C6
+reported at the first start of its link since the panel started, or
+`not reported`, and the esp_hosted version of the release's C6 image. A
+version with an rcbench build carries it as ` bN`; esp_hosted's own builds
+and the C6 images of releases up to 0.24.1-rc2 carry none
+([The ESP32-C6 radio: The C6 image](C6.md#the-c6-image)).
 Under it `HOLD 2s TO UPDATE THE C6 RADIO`, or `HOLD 2s TO REINSTALL
-THE C6 RADIO` while the C6 reports that version. The hold
+THE C6 RADIO` while the C6 reports the release's version and build. In the
+start after a C6 link failure, with Bluetooth off, the line shows in the
+8 x 16 face with `Bluetooth off: C6 link failed at start.` under it
+([The ESP32-C6 radio: Failures](C6.md#failures)). The hold
 fetches the image first while it is not in memory
 ([Device images](#device-images)); the button then reads `DOWNLOADING 43%`,
 `CHECKING THE FILE` or `READING THE SD CARD`, and the update starts once
@@ -9183,6 +9190,7 @@ grey, and a tap on it shows the first reason on the alert band:
 | --- | --- |
 | `The C6 radio update is running.` | An update runs, or its image is on its way. |
 | `The C6 radio did not answer. Restart the panel.` | The link to the C6 failed since the panel started; the C6 is held in reset. |
+| `NOT ENOUGH INTERNAL RAM for the C6 radio's link. Restart the panel.` | The link's start failed with under 4,096 bytes of DMA-capable internal RAM in one block; the row reads `C6 radio: NOT ENOUGH INTERNAL RAM.` and UPDATES' step 3 `NO INTERNAL RAM`. |
 | `The C6 update requires SAFE.` | ARMED, or an arm waiting. |
 | `The C6 update requires the supply output off.` | The supply output is on or switching on. |
 | `The C6 update waits: a recording session is open.` | A log run is open. |

@@ -95,6 +95,7 @@ static void base(wiz_pose_t *w)
                              .running = cu_ex(EX_VER_RUNNING),
                              .carried = cu_ex(EX_VER_RUNNING) };
     w->c6 = (upd_c6_view_t){ .row = FW_C6_ROW_REINSTALL, .known = true,
+                             .build = FW_C6_BUILD,
                              .have_image = true,
                              .running = { 2u, 13u, 0u },
                              .carried = { 2u, 13u, 0u } };

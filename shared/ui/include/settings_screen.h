@@ -71,6 +71,22 @@ void settings_screen_live(void);
 void settings_screen_set_unheld(uint16_t sense_rows, uint8_t tone_rows);
 
 /**
+ * @brief Sets whether Bluetooth is off for this start because the C6 link
+ *        failed at the start before (c6_link_bt_off() on the panel); a
+ *        change repaints SETUP.
+ * @param off true in the restart that failure owed
+ */
+void settings_screen_set_bt_off(bool off);
+
+/**
+ * @brief The state word of a Bluetooth device row whose radio reads C6
+ *        FAILED: BLUETOOTH OFF: C6 FAILED while settings_screen_set_bt_off()
+ *        holds, else C6 FAILED: RESTART.
+ * @return the text, at most 25 cells
+ */
+const char *settings_screen_c6_failed(void);
+
+/**
  * @brief Whether the row of @p id is marked by settings_screen_set_unheld().
  * @param id The setting.
  * @return true while it is.

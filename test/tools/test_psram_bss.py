@@ -143,3 +143,32 @@ def test_main_reads_a_build_directory(tmp_path, capsys, monkeypatch):
     assert pb.main(["psram_bss.py", str(tmp_path)]) == 1
     assert "'picker_screen (noflash)'" in capsys.readouterr().err
     assert pb.main(["psram_bss.py", str(tmp_path / "none")]) == 1
+
+
+def test_the_internal_bss_and_data_are_summed_and_held_to_the_budget(
+        tmp_path, capsys, monkeypatch):
+    """.dram0.bss and .dram0.data add up and are held to DRAM_MAX."""
+    data = ".dram0.data     0x4ff32700     0x81bc\n"
+    assert pb.dram_bytes(MAP) == 0x72e0
+    assert pb.dram_bytes(MAP + data) == 0x72e0 + 0x81bc
+    assert pb.dram_bytes("Linker script and memory map\n") is None
+    (tmp_path / pb.MAP).write_text(MAP + data)
+    fragment = tmp_path / "psram_bss.lf"
+    fragment.write_text(GOOD)
+    monkeypatch.setattr(pb, "FRAGMENT", fragment)
+    assert pb.main(["psram_bss.py", str(tmp_path)]) == 0
+    assert "internal .bss and .data: 62,620 bytes of" in \
+        capsys.readouterr().out
+    monkeypatch.setattr(pb, "DRAM_MAX", 0x72e0 + 0x81bc - 1)
+    assert pb.main(["psram_bss.py", str(tmp_path)]) == 1
+    assert "over DRAM_MAX 62,619" in capsys.readouterr().err
+    monkeypatch.setattr(pb, "DRAM_MAX", 0x72e0 + 0x81bc)
+    assert pb.main(["psram_bss.py", str(tmp_path)]) == 0
+    (tmp_path / pb.MAP).write_text(MAP.replace(".dram0.bss", ".iram0.bss"))
+    assert pb.main(["psram_bss.py", str(tmp_path)]) == 1
+    assert "names no .dram0.bss" in capsys.readouterr().err
+
+
+def test_the_budget_is_under_the_release_whose_link_started():
+    """DRAM_MAX sits under 0.24.0-rc5's 259,356 bytes."""
+    assert pb.DRAM_MAX < 259_356

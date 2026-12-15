@@ -31,7 +31,7 @@ Updates and reinstalls outside the order are on the page SINGLE UPDATES, see [Si
 |---|---|---|
 | 1 PANEL | a check found a newer release | HOLD 2s TO DOWNLOAD & INSTALL, see [The download](#the-download) |
 | 2 IOMCU | the IOmcu runs another build than the one this panel includes | HOLD 2s TO UPDATE THE IOMCU, see [The IOmcu](#the-iomcu) |
-| 3 C6 RADIO | the C6 reports another version than the included one; the panel restarts after this step | HOLD 2s TO UPDATE THE C6 RADIO, see [The C6 radio](#the-c6-radio) |
+| 3 C6 RADIO | the C6 reports another version or another build than the release's C6 image; the panel restarts after this step | HOLD 2s TO UPDATE THE C6 RADIO, see [The C6 radio](#the-c6-radio) |
 | 4 DIAL | the connected Dial runs another version | HOLD 2s TO UPDATE THE DIAL, see [The Dial](#the-dial) |
 | 5 POWER NODE | the connected power node runs another version | HOLD 2s TO UPDATE THE POWER NODE, see [The sensor nodes](#the-sensor-nodes) |
 | 6 BALANCE NODE | the connected balance node runs another version | HOLD 2s TO UPDATE THE BALANCE NODE |
@@ -180,7 +180,7 @@ SINGLE UPDATES starts one update or reinstall at a time: the IOmcu's, the C6 rad
 |---|---|
 | HOLD 2s TO UPDATE THE IOMCU | starts the [IOmcu update](coproc_update.md) from the image this panel carries, also after its offer was declined, see [The IOmcu](#the-iomcu) |
 | HOLD 2s TO UPDATE THE C6 RADIO | fetches the C6 radio's image of the release and sends it to the board's ESP32-C6, see [The C6 radio](#the-c6-radio) |
-| HOLD 2s TO REINSTALL THE C6 RADIO | the same, while the C6 reports the release's version |
+| HOLD 2s TO REINSTALL THE C6 RADIO | the same, while the C6 reports the release's version and build |
 | WIRELESS DEVICE FIRMWARE | opens the page of the Dial's and the sensor nodes' firmware rows, see [Wireless devices](#wireless-devices); while an update runs it reads that row's label |
 | BACK | in the footer's right; closes the page |
 
@@ -215,9 +215,9 @@ With the hold live the line reads `Outputs stay off. ARMED is blocked until the 
 
 ![The C6 as shipped: no version reported](view:updates-c6)
 
-Under the heading, SINGLE UPDATES shows the board's ESP32-C6, which carries Wi-Fi and Bluetooth: `C6 radio: not reported. Release: 2.13.0.` The first version is the one the C6 named at the first Wi-Fi start since the panel started; the shipped C6 names none. HOLD 2s TO UPDATE THE C6 RADIO fetches the release's image first ([Device images](#device-images)) and sends it over the board's SDIO (Secure Digital input/output) link; the button then reads `C6 UPDATE 37%`.
+Under the heading, SINGLE UPDATES shows the board's ESP32-C6, which carries Wi-Fi and Bluetooth: `C6 radio: not reported. Release: 2.13.0 b1.` The first version is the one the C6 named at the first start of its link since the panel started; the shipped C6 names none. ` b1` is the rcbench build of the release's C6 image: the C6 shows it only when it runs that image. A C6 on the same esp_hosted version from an earlier release reads `C6 radio: 2.13.0.` and is offered the update. HOLD 2s TO UPDATE THE C6 RADIO fetches the release's image first ([Device images](#device-images)) and sends it over the board's SDIO (Secure Digital input/output) link; the button then reads `C6 UPDATE 37%`.
 
-The hold is live with the bench SAFE, no arm waiting, the supply output off, no open log run, no board drawing being fetched, no other update running, no servo or ESC programmer holding a port, and Wi-Fi off. On a C6 that reports the release's version it reads HOLD 2s TO REINSTALL THE C6 RADIO: an image of the same version can carry other settings, such as 3 Bluetooth links in place of 5. A tap on the grey hold shows the reason on the alert band, for example `The C6 update waits for the panel's Wi-Fi to switch off.`
+The hold is live with the bench SAFE, no arm waiting, the supply output off, no open log run, no board drawing being fetched, no other update running, no servo or ESC programmer holding a port, and Wi-Fi off. On a C6 that reports the release's version and build it reads HOLD 2s TO REINSTALL THE C6 RADIO. A tap on the grey hold shows the reason on the alert band, for example `The C6 update waits for the panel's Wi-Fi to switch off.`
 
 While the update runs, ARM, the supply's OUTPUT ON, PROG 5V ON and a programmer's start are refused, and Wi-Fi stays off. It ends with one alert:
 
@@ -229,7 +229,11 @@ While the update runs, ARM, the supply's OUTPUT ON, PROG 5V ON and a programmer'
 | `The C6 radio did not answer. Wi-Fi is off until the panel restarts.` | the link to the C6 failed |
 | `C6 update stopped: no response. Previous firmware is running.` | a step went unanswered; `a write failed`, `the C6's image check failed` and `activation failed` read the same way |
 
-After every end but the first, the C6 keeps the firmware it ran and Wi-Fi works as before (after a failed link only once the panel restarts). The flash over header H4 with a USB-UART adapter is in [The ESP32-C6 radio](https://github.com/subtilitas/rcbench/wiki/C6#recovery-over-header-h4).
+After every end but the first, the C6 keeps the firmware it ran and Wi-Fi works as before (after a failed link only once the panel restarts).
+
+When the link to the C6 fails before Wi-Fi first ran, for example at Bluetooth's start, the panel restarts once with Bluetooth off. The alert reads `C6 radio failed at start. The panel restarts with Bluetooth off.`; the restart waits for SAFE with the supply output and PROG 5V off. After it, Wi-Fi works, the row shows `Bluetooth off: C6 link failed at start.` under the versions, and HOLD 2s TO UPDATE THE C6 RADIO installs the release's image. A second failure in that start holds the C6 until the panel restarts. The next restart starts Bluetooth again.
+
+`C6 radio: NOT ENOUGH INTERNAL RAM.` on the row, `NO INTERNAL RAM` on step 3 and `Wi-Fi could not start: NOT ENOUGH INTERNAL RAM.` on WI-FI mean the panel had too little internal RAM to start the link to the C6, not that the C6 failed. Restart the panel; if it stays, send the console log from power-up ([The ESP32-C6 radio: Failures](https://github.com/subtilitas/rcbench/wiki/C6#failures)). The flash over header H4 with a USB-UART adapter is in [The ESP32-C6 radio](https://github.com/subtilitas/rcbench/wiki/C6#recovery-over-header-h4).
 
 ## Wireless devices
 

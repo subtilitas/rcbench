@@ -29,6 +29,12 @@
  * the C6 on the firmware it ran, and Wi-Fi usable (except after a failed
  * link, which holds the C6 in reset until the panel restarts).
  *
+ * A failed link that owes the retry restart (c6_link_retry_owed(): it
+ * failed before Wi-Fi first came up, in a start with Bluetooth LE) is
+ * served here as well: the alert at once, the restart into the start with
+ * Bluetooth LE off FW_C6_RESTART_MS later at the earliest and only on the
+ * same quiet bench as the update's restart (retry_service()).
+ *
  * SPDX-License-Identifier: MIT
  */
 #include <stdatomic.h>
@@ -52,6 +58,7 @@
 #include "panel_ble.h"
 #include "panel_devimg.h"
 #include "panel_devupd.h"
+#include "settings_screen.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "upd_c6.h"
@@ -84,6 +91,7 @@ static const uint8_t  *s_img;        /**< its bytes, PSRAM (panel_devimg.c) */
 static uint32_t        s_len;        /**< their count */
 static bool            s_seen_end;   /**< the update's end was reported */
 static fw_c6_restart_t s_restart;    /**< the restart after a success */
+static fw_c6_restart_t s_retry;      /**< the restart a failed link owes */
 static TaskHandle_t    s_task;       /**< c6upd, once created */
 static QueueHandle_t   s_steps;      /**< app_main to c6upd, one deep */
 static QueueHandle_t   s_answers;    /**< c6upd to app_main, one deep */
@@ -272,6 +280,9 @@ static fw_c6_feed_t feed_now(bool armed)
     if (c6_link_version(&v)) {
         f.known = true;
         f.running = (fw_version_t){ v.major, v.minor, v.patch, 0u };
+        f.build = v.build;
+    } else {
+        f.build = -1;
     }
     f.link_failed = c6_link_failed();
     /* The image on its way reads as the update running: no second hold. */
@@ -335,10 +346,10 @@ static void start_update(bool armed, uint32_t now)
         return;
     }
     s_seen_end = false;
-    ESP_LOGI(TAG, "C6 update%s: esp_hosted %s, %lu bytes",
+    ESP_LOGI(TAG, "C6 update%s: esp_hosted %s build %d, %lu bytes",
              row == FW_C6_ROW_REINSTALL ? " (reinstall: the C6 reports this "
-                                          "version)" : "",
-             s_info.version_text, (unsigned long)s_len);
+                                          "version and build)" : "",
+             s_info.version_text, FW_C6_BUILD, (unsigned long)s_len);
 }
 
 /**
@@ -374,6 +385,45 @@ static void restart_service(bool armed, uint32_t now)
     case FW_C6_RST_GO:
         esp_restart();
         break;
+    case FW_C6_RST_IDLE:
+    case FW_C6_RST_SHOWING:
+    case FW_C6_RST_WAITING:
+    default:
+        break;
+    }
+}
+
+/**
+ * @brief The restart a failed link owes, one frame: the alert when it
+ *        becomes owed, then the restart into the start with Bluetooth LE
+ *        off, on the bench restart_service() waits for.
+ * @param armed ARMED, an arm waiting or an ARM queued
+ * @param now   now
+ */
+static void retry_service(bool armed, uint32_t now)
+{
+    if (!c6_link_retry_owed()) {
+        return;
+    }
+    if (!fw_c6_restart_pending(&s_retry)) {
+        fw_c6_restart_due(&s_retry, now);
+        control_alert(TR(ALERT_C6_RETRY));
+    }
+    const bool quiet = flash_gate_open(armed, supplies_live_or_coming())
+                       && !s_artbusy && !atomic_load(&s_keeping)
+                       && !atomic_load(&s_prog_open);
+    switch (fw_c6_restart_step(&s_retry, quiet, now)) {
+    case FW_C6_RST_TELL:
+        ESP_LOGW(TAG, "C6: the restart with Bluetooth off waits for SAFE "
+                      "with all outputs off");
+        control_alert(TR(ALERT_C6_RETRY_WAITS));
+        break;
+    case FW_C6_RST_GO:
+        ESP_LOGW(TAG, "C6: restarting once with Bluetooth off");
+        c6_link_retry_mark();
+        esp_restart();
+        break;
+    case FW_C6_RST_NOTE: /* no update run to note */
     case FW_C6_RST_IDLE:
     case FW_C6_RST_SHOWING:
     case FW_C6_RST_WAITING:
@@ -453,9 +503,13 @@ void c6_service(bool armed)
     /* The row shows the update under way while its start is still owed
      * (the radio's wait): no SKIP, no second hold. */
     f.updating = f.updating || panel_devimg_pending(DEVIMG_C6);
+    const bool bt_off = c6_link_bt_off();
+    settings_screen_set_bt_off(bt_off);
     upd_c6_view_t v = {
         .row = fw_c6_row(&f, &why), .why = why, .known = f.known,
-        .running = f.running, .have_image = f.have_image && f.image_ok,
+        .running = f.running, .build = f.build, .bt_off = bt_off,
+        .no_ram = c6_link_why() == FW_C6_LINK_NO_RAM,
+        .have_image = f.have_image && f.image_ok,
         .carried = f.carried, .percent = fw_c6_ota_percent(&s_ota),
     };
     panel_devimg_view(DEVIMG_C6, &v.fetch);
@@ -464,4 +518,5 @@ void c6_service(bool armed)
     atomic_store(&s_busy, fw_c6_ota_active(&s_ota) || atomic_load(&s_in_call)
                               || fw_c6_restart_pending(&s_restart));
     restart_service(armed, now);
+    retry_service(armed, now);
 }

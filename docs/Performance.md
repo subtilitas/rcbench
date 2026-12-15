@@ -731,13 +731,44 @@ I (…) rcbench: internal RAM: <n> B free at the lowest, <n> B free now, largest
 
 | When | Free (bytes) | Lowest since start-up (bytes) |
 | --- | ---: | ---: |
-| start-up, the radio off | not measured | not measured |
+| start-up, the radio off | 20,107 on 0.24.1-rc2 (largest block 17,408; a tester's panel, 2026-12-15); this tree not measured | not measured |
 | mode 0, ACCESS POINT | not measured | not measured |
 | mode 1, joined to a home network | not measured | not measured |
 | mode 2, a network scan | not measured | not measured |
 | mode 3, a release check | not measured | not measured |
 
-PSRAM free at start-up: not measured.
+PSRAM free at start-up: 25,727,072 bytes on 0.24.1-rc2 (the same panel);
+this tree not measured.
+
+On that 0.24.1-rc2 panel the C6 link's start, the first after power-up,
+found 608 bytes of internal RAM in one block and failed: the SDIO card's
+start needs a 512-byte aligned DMA buffer ([The ESP32-C6 radio:
+Failures](C6.md#failures)). What the image itself holds in internal RAM,
+from `idf.py size` and `tools/psram_bss.py` (ESP-IDF v6.1, default build):
+
+| Build | DIRAM used (bytes) | .bss (bytes) | .data (bytes) | .bss and .data, `psram_bss.py` (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| 0.24.0-rc5 | 334,752 | 238,648 | 20,708 | 259,356 |
+| 0.24.1-rc1 | 425,352 | 316,752 | 33,204 | 349,956 |
+| 0.24.1-rc2 | 425,688 | 317,088 | 33,204 | 350,292 |
+| this tree | 298,272 | 189,656 | 33,212 | 222,868 |
+
+From 0.24.0-rc5 to 0.24.1-rc1 `libui.a` grew by 56,730 bytes of DIRAM
+(44,310 .bss, 12,420 .data) and `libmain.a` by 33,782; `libbt.a`, NimBLE,
+by 17. The largest new objects are the servo node's screen,
+`srvn_screen.c` (36,600 bytes of .bss), its test tab, `srvn_test_tab.c`
+(12,276 bytes of .data), and `panel_srv.c` (15,156), `panel_rio_prog.c`
+(7,104), `wireless_srv.c` (3,848) and `panel_rio.c` (2,596). NimBLE's pools
+are in PSRAM (`CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`) and the host
+starts after the link. This tree moves the .bss of 8 screen objects to
+PSRAM (`psram_bss.lf`): `ui_focus.c` 42,832 bytes, `srvn_screen.c` 36,600,
+`esc_wire_panel.c` 20,852, `prn_index.c` 8,766, `yge_panel.c` 8,652,
+`wireless_srv.c` 3,848, `log_graph_draw.c` 3,080 and `upd_wiz_card.c`
+2,836, 127,466 bytes. `tools/psram_bss.py` fails a build over 240,000
+bytes of internal .bss and .data (`DRAM_MAX`). The heap the radio's
+start finds at run time on this tree is not measured; the console line
+`c6: C6: link start; internal RAM <n> B free, largest DMA block <n> B`
+gives it.
 
 Bluetooth LE (Low Energy) runs on the C6 as well; the P4 runs its host,
 NimBLE ([The ESP32-C6 radio, Bluetooth LE through the

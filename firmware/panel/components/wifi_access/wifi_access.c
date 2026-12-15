@@ -1680,6 +1680,10 @@ static bool radio_bring_up(wa_mode_t mode, const wa_t *w, const wa_conf_t *c)
     if (e == ESP_OK) {
         step = "esp_wifi_start";
         e = esp_wifi_start();
+        if (e == ESP_OK) {
+            /* From here a failed link holds the C6 and owes no restart. */
+            c6_link_wifi_started();
+        }
     }
     /* The page in AP and JOIN only: FETCH serves nothing. */
     if (e == ESP_OK && (mode == WA_MODE_AP || mode == WA_MODE_JOIN)) {

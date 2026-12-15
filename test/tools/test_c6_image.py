@@ -1,9 +1,9 @@
 """c6_image.py: what it holds the C6 radio's image to.
 
 The pinned version, the slot, the sdkconfig's needs, the panel's settings
-of firmware/c6/sdkconfig.rcbench, the image's own checks, the lock file's
-paths and pins, and prepare and check end to end on a fake component and
-build.
+of firmware/c6/sdkconfig.rcbench, the rcbench build written into the
+slave's version answer, the image's own checks, the lock file's paths and
+pins, and prepare and check end to end on a fake component and build.
 
 SPDX-License-Identifier: MIT
 """
@@ -192,6 +192,40 @@ def test_the_pins_leave_out_local_paths_and_hold_versions_and_hashes():
     assert c6.lock_pins(other_path) == pins
 
 
+CONTROL = """	resp_payload->patch1     = PROJECT_VERSION_PATCH_1;
+	resp_payload->revision   = -1;
+	resp_payload->prerelease = -1;
+	resp_payload->build      = -1;
+"""
+
+
+def test_the_build_is_fw_c6_builds_and_the_tree_names_one():
+    """FW_C6_BUILD is read from fw_c6.h; none or 0 is refused."""
+    assert c6.c6_build("#define FW_C6_BUILD        7\n") == 7
+    assert c6.c6_build(c6.FW_C6_H.read_text()) >= 1
+    for bad in ("", "#define FW_C6_BUILD 0\n", "#define FW_C6_BUILDX 3\n"):
+        with pytest.raises(c6.C6Error):
+            c6.c6_build(bad)
+
+
+def test_the_patch_sets_the_one_build_answer_and_nothing_else():
+    """The one build line answers the build; revision and prerelease stay."""
+    out = c6.patch_build(CONTROL, 3)
+    assert "resp_payload->build      = 3;" in out
+    assert out.count("= -1;") == 2
+    assert c6.build_of(out) == 3
+    assert c6.build_of(CONTROL) == -1
+
+
+def test_the_patch_refuses_no_line_two_lines_or_a_set_build():
+    """A slave whose answer is not the one -1 line is not patched."""
+    for bad in ("", CONTROL + CONTROL, c6.patch_build(CONTROL, 1)):
+        with pytest.raises(c6.C6Error):
+            c6.patch_build(bad, 2)
+    with pytest.raises(c6.C6Error):
+        c6.build_of(CONTROL + CONTROL)
+
+
 @pytest.fixture
 def tree(tmp_path, monkeypatch):
     """A component, the panel's pin and the committed lock in tmp_path.
@@ -212,6 +246,7 @@ def tree(tmp_path, monkeypatch):
         "ota_0, app, ota_0, 0x10000, 1920K,\n")
     (comp / "slave" / c6.TARGET_DEFAULTS).write_text(
         "CONFIG_BT_ENABLED=y\n")
+    (comp / "slave" / c6.SLAVE_CONTROL).write_text(CONTROL)
     rcbench = tmp_path / "sdkconfig.rcbench"
     rcbench.write_text("# the panel's\nCONFIG_BT_LE_MAX_CONNECTIONS=8\n")
     monkeypatch.setattr(c6, "RCBENCH", rcbench)
@@ -239,9 +274,13 @@ def test_prepare_and_check_name_the_images(tree):
     build.mkdir()
     (build / c6.IMAGE).write_bytes(image())
     (build / c6.MERGED).write_bytes(b"\xff" * 70000)
+    want = c6.c6_build(c6.FW_C6_H.read_text())
+    assert c6.build_of((proj / c6.SLAVE_CONTROL).read_text()) == want
+    assert c6.build_of((comp / "slave" / c6.SLAVE_CONTROL).read_text()) == -1
     lines = c6.check(proj, build, dist)
-    assert lines[0].startswith("rcbench-c6-2.13.0.bin: 4096 bytes of a "
-                               "1966080-byte slot, 0.2%, sha256 ")
+    assert lines[0].startswith(f"rcbench-c6-2.13.0.bin: rcbench build {want}, "
+                               "4096 bytes of a 1966080-byte slot, 0.2%, "
+                               "sha256 ")
     assert (dist / "rcbench-c6-2.13.0.bin").read_bytes() == image()
     assert (dist / "rcbench-c6-merged-2.13.0.bin").stat().st_size == 70000
     assert c6.main(["check", str(proj), str(build), str(dist)]) == 0
@@ -253,6 +292,10 @@ def test_prepare_refuses_another_version_or_no_slave(tree):
     (comp / "idf_component.yml").write_text("version: 2.12.3\n")
     assert c6.main(["prepare", str(comp), str(proj)]) == 1
     (comp / "idf_component.yml").write_text("version: 2.13.0\n")
+    (comp / "slave" / c6.SLAVE_CONTROL).write_text("")
+    assert c6.main(["prepare", str(comp), str(proj)]) == 1
+    assert not proj.exists()
+    (comp / "slave" / c6.SLAVE_CONTROL).write_text(CONTROL)
     (comp / "slave" / "CMakeLists.txt").unlink()
     with pytest.raises(c6.C6Error):
         c6.prepare(comp, proj)
@@ -293,6 +336,12 @@ def test_check_fails_on_a_moved_pin_a_missing_setting_or_no_image(tree):
     with pytest.raises(c6.C6Error, match="CONFIG_BT_ENABLED"):
         c6.check(proj, build, dist)
     (proj / "sdkconfig").write_text(GOOD_SDK)
+    control = proj / c6.SLAVE_CONTROL
+    patched = control.read_text()
+    control.write_text(CONTROL)
+    with pytest.raises(c6.C6Error, match="answers build -1"):
+        c6.check(proj, build, dist)
+    control.write_text(patched)
     (build / c6.IMAGE).unlink()
     assert c6.main(["check", str(proj), str(build), str(dist)]) == 1
 

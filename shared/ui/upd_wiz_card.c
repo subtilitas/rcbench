@@ -355,7 +355,7 @@ static void end_card(const upd_wiz_t *w)
         UPD_WIZ_TAG_NO_IMAGE, UPD_WIZ_TAG_BAD_IMAGE,
         UPD_WIZ_TAG_CHECK_FAILED, UPD_WIZ_TAG_USB_ONLY,
         UPD_WIZ_TAG_LINK_FAILED, UPD_WIZ_TAG_NOT_REPORTED,
-        UPD_WIZ_TAG_OFF, UPD_WIZ_TAG_NO_BLE,
+        UPD_WIZ_TAG_OFF, UPD_WIZ_TAG_NO_BLE, UPD_WIZ_TAG_NO_RAM,
     };
     static const upd_wiz_tag_t k_skipped[] = { UPD_WIZ_TAG_SKIPPED };
     const upd_view_t *v = upd_screen_view();

@@ -259,9 +259,23 @@ static void c6_blocked(upd_wiz_step_t *st, fw_c6_why_t why)
 }
 
 /**
+ * @brief " bN" after a C6 version's text: the rcbench build it carries.
+ * @param out   the text, UPD_WIZ_VER_MAX bytes
+ * @param build the build; -1 and 0 add nothing
+ */
+static void c6_build_text(char *out, int32_t build)
+{
+    const size_t k = strlen(out);
+    if (build > 0 && k < UPD_WIZ_VER_MAX) {
+        snprintf(out + k, UPD_WIZ_VER_MAX - k, " b%ld", (long)build);
+    }
+}
+
+/**
  * @brief C6 RADIO from its row.  The step is OPEN only while the C6
- *        reports a version other than the carried one; REINSTALL, and a
- *        blocked row on the carried version, are DONE.  A row whose own
+ *        reports a version other than the carried one, or the carried
+ *        version without this release's build (fw_c6_build_ok()); REINSTALL,
+ *        and a blocked row on the carried version and build, are DONE.  A row whose own
  *        update still ends (FW_C6_WHY_ENDING: its last step out;
  *        FW_C6_WHY_RESTART: the restart after a success owed) is PENDING on any version: the
  *        update's gate holds until the panel restarts.
@@ -276,9 +290,11 @@ static void c6_step(upd_wiz_step_t *st, const upd_c6_view_t *v)
     }
     if (v->known) {
         fw_text(st->ver, v->running);
+        c6_build_text(st->ver, v->build);
     }
     if (v->have_image) {
         fw_text(st->next, v->carried);
+        c6_build_text(st->next, FW_C6_BUILD);
     }
     const bool both = v->known && v->have_image;
     st->older = both && ver_cmp(v->carried, v->running) < 0;
@@ -290,7 +306,9 @@ static void c6_step(upd_wiz_step_t *st, const upd_c6_view_t *v)
         set(st, UPD_WIZ_ABSENT, UPD_WIZ_TAG_BAD_IMAGE, UPD_WIZ_WHY_NONE);
         return;
     case FW_C6_ROW_LINK_FAILED:
-        set(st, UPD_WIZ_ABSENT, UPD_WIZ_TAG_LINK_FAILED, UPD_WIZ_WHY_NONE);
+        set(st, UPD_WIZ_ABSENT,
+            v->no_ram ? UPD_WIZ_TAG_NO_RAM : UPD_WIZ_TAG_LINK_FAILED,
+            UPD_WIZ_WHY_NONE);
         return;
     case FW_C6_ROW_UPDATING:
         set(st, UPD_WIZ_RUNNING, UPD_WIZ_TAG_UPDATING, UPD_WIZ_WHY_NONE);
@@ -310,7 +328,8 @@ static void c6_step(upd_wiz_step_t *st, const upd_c6_view_t *v)
         set(st, UPD_WIZ_ABSENT, UPD_WIZ_TAG_NOT_REPORTED, UPD_WIZ_WHY_NONE);
     } else if (!ending && !v->have_image) {
         set(st, UPD_WIZ_ABSENT, UPD_WIZ_TAG_NO_IMAGE, UPD_WIZ_WHY_NONE);
-    } else if (!ending && ver_cmp(v->running, v->carried) == 0) {
+    } else if (!ending && ver_cmp(v->running, v->carried) == 0
+               && fw_c6_build_ok(v->known, v->build)) {
         set(st, UPD_WIZ_DONE, UPD_WIZ_TAG_CURRENT, UPD_WIZ_WHY_NONE);
     } else if (v->row == FW_C6_ROW_READY) {
         set(st, UPD_WIZ_OPEN, UPD_WIZ_TAG_NEXT, UPD_WIZ_WHY_NONE);

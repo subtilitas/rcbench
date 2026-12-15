@@ -575,7 +575,7 @@ const char *wireless_pane_srv_word(const srv_view_t *v, char *buf, size_t n,
         col = UI_WARN;
         break;
     case SRV_LINK_C6_FAILED:
-        snprintf(buf, n, "%s", TR(IMU_ST_C6_FAILED));
+        snprintf(buf, n, "%s", settings_screen_c6_failed());
         col = UI_WARN;
         break;
     case SRV_LINK_NONE:       snprintf(buf, n, "%s", TR(BNODE_ST_NONE)); break;

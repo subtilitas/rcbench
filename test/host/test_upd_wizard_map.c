@@ -148,8 +148,8 @@ TEST_CASE(every_c6_row_and_why_maps_to_one_step_state)
                 const upd_wiz_t w = eval(&f);
                 check_want(&w.step[UPD_WIZ_C6], want, "c6", row, why);
                 CHECK_EQ(w.current == UPD_WIZ_C6, upd_wiz_blocks(want.state));
-                CHECK_STR_EQ(w.step[UPD_WIZ_C6].ver, "2.13.0");
-                CHECK_STR_EQ(w.step[UPD_WIZ_C6].next, "2.14.0");
+                CHECK_STR_EQ(w.step[UPD_WIZ_C6].ver, "2.13.0 b1");
+                CHECK_STR_EQ(w.step[UPD_WIZ_C6].next, "2.14.0 b1");
             }
         }
     }
@@ -304,7 +304,7 @@ TEST_CASE(c6_version_not_reported_is_absent_not_open)
             CHECK_STEP(w, UPD_WIZ_C6, UPD_WIZ_ABSENT,
                        UPD_WIZ_TAG_NOT_REPORTED);
             CHECK_STR_EQ(w.step[UPD_WIZ_C6].ver, "-");
-            CHECK_STR_EQ(w.step[UPD_WIZ_C6].next, "2.14.0");
+            CHECK_STR_EQ(w.step[UPD_WIZ_C6].next, "2.14.0 b1");
             CHECK(!w.step[UPD_WIZ_C6].older);
             CHECK_EQ(w.current, UPD_WIZ_NONE);
         }

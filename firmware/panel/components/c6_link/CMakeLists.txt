@@ -7,6 +7,7 @@ idf_component_register(
     SRCS "c6_link.c"
     INCLUDE_DIRS include
     REQUIRES board espressif__esp_hosted esp_event freertos esp_driver_gpio
+             esp_system fwupdate
 )
 
 # A task created through xTaskCreatePinnedToCore() or xTaskCreate()

@@ -3,8 +3,10 @@
  * @brief SETUP > UPDATES > SINGLE UPDATES' C6 RADIO row: the version the
  *        board's ESP32-C6
  *        reports, the version of the image this panel carries, and
- *        HOLD 2s TO UPDATE THE C6 RADIO, or HOLD 2s TO REINSTALL THIS
- *        PANEL'S C6 FIRMWARE while the C6 reports the carried version.
+ *        HOLD 2s TO UPDATE THE C6 RADIO, or HOLD 2s TO REINSTALL THE C6
+ *        RADIO while the C6 reports the carried version and this release's
+ *        build (FW_C6_BUILD).  A reported build follows its version as
+ *        " bN"; the release's image always reads " bFW_C6_BUILD".
  *
  * The row sits in SINGLE UPDATES' right column under the heading: one line
  * with both versions ("not reported" while the C6 has named none) at body
@@ -54,6 +56,14 @@ typedef struct {
     fw_c6_why_t  why;        /**< FW_C6_ROW_BLOCKED's reason              */
     bool         known;      /**< the C6 reported its version             */
     fw_version_t running;    /**< that version                            */
+    int32_t      build;      /**< the build it reported; -1 for none: a
+                                  build that is not FW_C6_BUILD is not this
+                                  release's C6 image (fw_c6_build_ok())   */
+    bool         bt_off;     /**< Bluetooth is off in this start: the C6
+                                  link failed at the start before         */
+    bool         no_ram;     /**< the link's start failed for want of
+                                  DMA-capable internal RAM
+                                  (FW_C6_LINK_NO_RAM)                     */
     bool         have_image; /**< this panel carries a C6 image           */
     fw_version_t carried;    /**< its version                             */
     unsigned     percent;    /**< FW_C6_ROW_UPDATING: the share sent, 0-100 */
@@ -90,6 +100,14 @@ void upd_c6_fire(void);
  * @return the text, or NULL while the hold is live
  */
 const char *upd_c6_reason(const upd_c6_view_t *v);
+
+/**
+ * @brief Whether the C6's link failed for want of internal RAM, as the
+ *        last view said: the Wi-Fi lines name it (wifi_screen.c,
+ *        upd_screen.c).
+ * @return true after a view with no_ram
+ */
+bool upd_c6_no_ram(void);
 
 /**
  * @brief Whether the C6's own update holds the update gate: it runs, its

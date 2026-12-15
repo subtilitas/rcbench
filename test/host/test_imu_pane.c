@@ -204,9 +204,35 @@ TEST_CASE(a_rate_change_is_a_command_to_the_sensor_and_a_notice)
     CHECK(rig_sent_is(&r, 2u, WIT_REG_SAVE, 0u, 0u));
 }
 
+/* In the restart a failed C6 link owed Bluetooth is off for the start:
+ * the C6 FAILED word says so instead of asking for a restart, and goes
+ * back once the panel says Bluetooth is not off. */
+TEST_CASE(bluetooth_off_after_a_c6_start_failure_reads_its_own_word)
+{
+    fresh_hub();
+    char buf[48];
+    gfx_color_t ink = 0;
+    settings_set(SET_IMU_EN, 1.0f);
+    sensors_rows_set_imu(IMU_LINK_C6_FAILED, 0u);
+    settings_screen_set_bt_off(true);
+    ui_text_set_language(UI_LANG_EN);
+    CHECK_STR_EQ(wireless_pane_state(WL_ENTRY_IMU, buf, sizeof buf, &ink),
+                 "BLUETOOTH OFF: C6 FAILED");
+    CHECK_EQ(ink, UI_WARN);
+    ui_text_set_language(UI_LANG_DE);
+    CHECK_STR_EQ(wireless_pane_state(WL_ENTRY_IMU, buf, sizeof buf, &ink),
+                 "BLUETOOTH AUS: C6-FEHLER");
+    CHECK(gfx_text_width(&gfx_font_8x16, buf, 1) <= 25 * 8);
+    settings_screen_set_bt_off(false);
+    ui_text_set_language(UI_LANG_EN);
+    CHECK_STR_EQ(wireless_pane_state(WL_ENTRY_IMU, buf, sizeof buf, &ink),
+                 "C6 FAILED: RESTART");
+}
+
 int main(void)
 {
     RUN(the_imu_entry_shows_its_rows_under_on);
+    RUN(bluetooth_off_after_a_c6_start_failure_reads_its_own_word);
     RUN(the_state_column_reads_every_link_state_in_its_colour);
     RUN(a_rate_change_is_a_command_to_the_sensor_and_a_notice);
     return test_summary("imu_pane");

@@ -91,8 +91,39 @@ fw_c6_row_t fw_c6_row(const fw_c6_feed_t *f, fw_c6_why_t *why)
         }
         return FW_C6_ROW_BLOCKED;
     }
-    return (f->known && fw_version_cmp(f->running, f->carried) == 0)
+    return (f->known && fw_version_cmp(f->running, f->carried) == 0
+            && fw_c6_build_ok(f->known, f->build))
                ? FW_C6_ROW_REINSTALL : FW_C6_ROW_READY;
+}
+
+fw_c6_link_t fw_c6_link_judge(bool at_start, uint32_t dma_largest)
+{
+    if (!at_start) {
+        return FW_C6_LINK_LOST;
+    }
+    return dma_largest < FW_C6_LINK_RAM_MIN ? FW_C6_LINK_NO_RAM
+                                            : FW_C6_LINK_NO_ANSWER;
+}
+
+fw_c6_fail_t fw_c6_on_link_fail(fw_c6_boot_t boot, bool wifi_was_up)
+{
+    return (boot == FW_C6_BOOT_NORMAL && !wifi_was_up) ? FW_C6_FAIL_RETRY
+                                                       : FW_C6_FAIL_HOLD;
+}
+
+void fw_c6_mark_set(fw_c6_mark_t *m)
+{
+    m->magic = FW_C6_MARK_MAGIC;
+    m->check = ~FW_C6_MARK_MAGIC;
+}
+
+fw_c6_boot_t fw_c6_mark_take(fw_c6_mark_t *m, bool sw_reset)
+{
+    const bool set = m->magic == FW_C6_MARK_MAGIC
+                     && m->check == ~FW_C6_MARK_MAGIC;
+    m->magic = 0u;
+    m->check = 0u;
+    return (set && sw_reset) ? FW_C6_BOOT_RETRY : FW_C6_BOOT_NORMAL;
 }
 
 bool fw_c6_refuses(bool busy, fw_c6_ask_t ask)

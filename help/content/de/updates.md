@@ -31,7 +31,7 @@ Updates und Neuinstallationen außerhalb der Reihe stehen auf der Seite EINZELNE
 |---|---|---|
 | 1 PANEL | eine Suche ein neueres Release fand | 2s HALTEN: LADEN & INSTALLIEREN, siehe [Der Download](#der-download) |
 | 2 IOMCU | der IOmcu einen anderen Build als den auf diesem Panel ausführt | 2s HALTEN ZUM IOMCU-UPDATE, siehe [Der IOmcu](#der-iomcu) |
-| 3 C6-FUNK | der C6 eine andere Version als die enthaltene meldet; nach diesem Schritt startet das Panel neu | 2s HALTEN ZUM C6-FUNK-UPDATE, siehe [Der C6-Funk](#der-c6-funk) |
+| 3 C6-FUNK | der C6 eine andere Version oder einen anderen Build als das C6-Image des Release meldet; nach diesem Schritt startet das Panel neu | 2s HALTEN ZUM C6-FUNK-UPDATE, siehe [Der C6-Funk](#der-c6-funk) |
 | 4 DIAL | das verbundene Dial eine andere Version ausführt | 2s HALTEN ZUM DIAL-UPDATE, siehe [Das Dial](#das-dial) |
 | 5 LEISTUNGSMODUL | das verbundene Leistungsmodul eine andere Version ausführt | 2s HALTEN ZUM LEISTUNGSMODUL-UPDATE, siehe [Die Sensormodule](#die-sensormodule) |
 | 6 AUSWUCHTMODUL | das verbundene Auswuchtmodul eine andere Version ausführt | 2s HALTEN ZUM AUSWUCHTMODUL-UPDATE |
@@ -180,7 +180,7 @@ EINZELNE UPDATES startet ein Update oder eine Neuinstallation zur Zeit: des IOmc
 |---|---|
 | 2s HALTEN ZUM IOMCU-UPDATE | Startet das [IOmcu-Update](coproc_update.md) aus dem mitgelieferten Image, auch nach Ablehnung des Angebots, siehe [Der IOmcu](#der-iomcu). |
 | 2s HALTEN ZUM C6-FUNK-UPDATE | Holt das Image des C6-Funks aus dem Release und sendet es an den ESP32-C6 des Boards, siehe [Der C6-Funk](#der-c6-funk). |
-| 2s HALTEN: C6-FUNK NEU INSTALLIEREN | Dasselbe, solange der C6 die Version des Release meldet. |
+| 2s HALTEN: C6-FUNK NEU INSTALLIEREN | Dasselbe, solange der C6 Version und Build des Release meldet. |
 | FIRMWARE DER FUNKGERÄTE | Öffnet die Seite mit den Firmware-Zeilen des Dial und der Sensormodule, siehe [Funkgeräte](#funkgeräte); während ein Update läuft, zeigt sie die Beschriftung dieser Zeile. |
 | ZURÜCK | Rechts in der Fußleiste; schließt die Seite. |
 
@@ -215,9 +215,9 @@ Bei verfügbarer Haltetaste steht `Ausgänge bleiben aus. ARMED ist bis zum Ende
 
 ![Der C6 im Auslieferungszustand: keine Version gemeldet](view:updates-c6)
 
-Unter der Überschrift zeigt EINZELNE UPDATES den ESP32-C6 des Boards, der Wi-Fi und Bluetooth trägt: `C6-Funk: nicht gemeldet. Release: 2.13.0.` Die erste Version ist die, die der C6 beim ersten Wi-Fi-Start seit dem Panel-Start genannt hat; der ausgelieferte C6 nennt keine. 2s HALTEN ZUM C6-FUNK-UPDATE holt zuerst das Image des Release ([Geräte-Images](#geräte-images)) und sendet es über die SDIO-Verbindung (Secure Digital Input/Output) des Boards; die Taste zeigt dann `C6-UPDATE 37%`.
+Unter der Überschrift zeigt EINZELNE UPDATES den ESP32-C6 des Boards, der Wi-Fi und Bluetooth trägt: `C6-Funk: nicht gemeldet. Release: 2.13.0 b1.` Die erste Version ist die, die der C6 beim ersten Start seiner Verbindung seit dem Panel-Start genannt hat; der ausgelieferte C6 nennt keine. ` b1` ist der rcbench-Build des C6-Images des Release: Der C6 zeigt ihn nur, wenn er dieses Image ausführt. Ein C6 mit derselben esp_hosted-Version aus einem früheren Release zeigt `C6-Funk: 2.13.0.` und bekommt das Update angeboten. 2s HALTEN ZUM C6-FUNK-UPDATE holt zuerst das Image des Release ([Geräte-Images](#geräte-images)) und sendet es über die SDIO-Verbindung (Secure Digital Input/Output) des Boards; die Taste zeigt dann `C6-UPDATE 37%`.
 
-Das Halten ist aktiv, wenn der Prüfstand SAFE ist, kein ARM wartet, der Netzteilausgang aus ist, kein Log-Lauf offen ist, keine Platinenzeichnung geholt wird, kein anderes Update läuft, keine Servo- oder ESC-Programmierung einen Port belegt und das WLAN aus ist. Bei einem C6, der die Version des Release meldet, heißt es 2s HALTEN: C6-FUNK NEU INSTALLIEREN: Ein Image derselben Version kann andere Einstellungen tragen, etwa 3 Bluetooth-Verbindungen statt 5. Ein Tippen auf das graue Halten zeigt den Grund im Alarmband, zum Beispiel `Das C6-Update wartet, bis das WLAN des Panels aus ist.`
+Das Halten ist aktiv, wenn der Prüfstand SAFE ist, kein ARM wartet, der Netzteilausgang aus ist, kein Log-Lauf offen ist, keine Platinenzeichnung geholt wird, kein anderes Update läuft, keine Servo- oder ESC-Programmierung einen Port belegt und das WLAN aus ist. Bei einem C6, der Version und Build des Release meldet, heißt es 2s HALTEN: C6-FUNK NEU INSTALLIEREN. Ein Tippen auf das graue Halten zeigt den Grund im Alarmband, zum Beispiel `Das C6-Update wartet, bis das WLAN des Panels aus ist.`
 
 Während das Update läuft, werden ARM, AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung abgelehnt, und das WLAN bleibt aus. Es endet mit einem Alarm:
 
@@ -229,7 +229,11 @@ Während das Update läuft, werden ARM, AUSGANG EIN des Netzteils, PROG 5V EIN u
 | `Der C6-Funk hat nicht geantwortet. WLAN ist bis zum Neustart des Panels aus.` | die Verbindung zum C6 ist ausgefallen |
 | `C6-Update abgebrochen: keine Antwort. Vorherige Firmware läuft.` | ein Schritt blieb ohne Antwort; `Schreiben fehlgeschlagen`, `Prüfung im C6 fehlgeschlagen` und `Aktivierung fehlgeschlagen` lauten ebenso |
 
-Nach jedem Ende außer dem ersten behält der C6 die Firmware, die er hatte, und das WLAN arbeitet wie zuvor (nach einer ausgefallenen Verbindung erst nach einem Neustart des Panels). Das Flashen über Header H4 mit einem USB-UART-Adapter steht in [Der Funk über den ESP32-C6](https://github.com/subtilitas/rcbench/wiki/C6-de#wiederherstellung-über-header-h4).
+Nach jedem Ende außer dem ersten behält der C6 die Firmware, die er hatte, und das WLAN arbeitet wie zuvor (nach einer ausgefallenen Verbindung erst nach einem Neustart des Panels).
+
+Fällt die Verbindung zum C6 aus, bevor das WLAN zum ersten Mal lief, etwa beim Start von Bluetooth, startet das Panel einmal ohne Bluetooth neu. Der Alarm lautet `C6-Funk beim Start ausgefallen. Das Panel startet ohne Bluetooth neu.`; der Neustart wartet auf SAFE mit Netzteilausgang und PROG 5V aus. Danach arbeitet das WLAN, die Zeile zeigt unter den Versionen `Bluetooth aus: C6-Link beim Start ausgefallen.`, und 2s HALTEN ZUM C6-FUNK-UPDATE installiert das Image des Release. Ein zweiter Ausfall in diesem Start hält den C6 bis zum nächsten Neustart. Der nächste Neustart startet Bluetooth wieder.
+
+`C6-Funk: ZU WENIG INTERNER RAM.` in der Zeile, `ZU WENIG RAM` bei Schritt 3 und `WLAN konnte nicht starten: ZU WENIG INTERNER RAM.` auf WI-FI heißen: Das Panel hatte zu wenig internen RAM, um die Verbindung zum C6 zu starten, nicht dass der C6 ausgefallen ist. Starte das Panel neu; bleibt es, schicke das Konsolenlog ab dem Einschalten ([Der Funk über den ESP32-C6: Fehler](https://github.com/subtilitas/rcbench/wiki/C6-de#fehler)). Das Flashen über Header H4 mit einem USB-UART-Adapter steht in [Der Funk über den ESP32-C6](https://github.com/subtilitas/rcbench/wiki/C6-de#wiederherstellung-über-header-h4).
 
 ## Funkgeräte
 

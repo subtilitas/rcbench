@@ -67,7 +67,8 @@ static inline void all_current(fx_t *f)
                              .have_image = true, .running = K_CU_NEW,
                              .carried = K_CU_NEW };
     f->c6 = (upd_c6_view_t){ .row = FW_C6_ROW_REINSTALL, .known = true,
-                             .running = K_C6, .have_image = true,
+                             .running = K_C6, .build = FW_C6_BUILD,
+                             .have_image = true,
                              .carried = K_C6 };
     for (unsigned i = 0u; i < UPD_DEV_COUNT; ++i) {
         f->d[i] = dev_of(DEVUPD_ROW_REINSTALL, true, true, K_NEW);

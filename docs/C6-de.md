@@ -74,8 +74,14 @@ SDIO-Karte und fragt alle 200ms nach seinem Start-Event. Danach schreibt
 das Panel die Version des C6 auf die Konsole:
 
 ```
-c6: C6: esp_hosted firmware 2.13.0, host 2.13.0
+c6: C6: esp_hosted firmware 2.13.0 build 1 (rcbench build 1), host 2.13.0
 ```
+
+`build` ist das Feld "build" der Versionsantwort von esp_hosted: Das
+C6-Image des Release meldet die rcbench-Build-Nummer (siehe
+[Das C6-Image](#das-c6-image)); die eigenen Builds von esp_hosted, die
+ausgelieferte Firmware des Boards und die rcbench-Images der Releases bis
+0.24.1-rc2 melden `-1`.
 
 Eine C6-Firmware ohne die Versionsabfrage antwortet nach der Zeitgrenze von
 esp_hosted für die Anfrage, 1s, mit
@@ -103,12 +109,31 @@ braucht der NimBLE-Host des Panels über VHCI. Der Workflow ist
 `.github/workflows/c6.yml`; `tools/c6_image.py` kopiert das Projekt mit
 `firmware/c6/dependencies.lock` (die 5 Registry-Komponenten des Slave mit
 festen Versionen und Hashes), hängt `firmware/c6/sdkconfig.rcbench` an seine
-Target-Defaults an und schlägt fehl, wenn das Image keine ESP32-C6-Anwendung
+Target-Defaults an, setzt den Build, den der C6 meldet (unten), und schlägt
+fehl, wenn das Image keine ESP32-C6-Anwendung
 `network_adapter` der festgelegten Version mit angehängtem SHA-256 ist, wenn es
 nicht in den Anwendungs-Slot des C6 passt (`ota_0` und `ota_1` aus
 `slave/partitions.esp32c6.csv`, je 1 966 080 Bytes), wenn der sdkconfig eine
-dieser Einstellungen fehlt oder wenn der Build eine Festlegung der Lock-Datei
+dieser Einstellungen fehlt, wenn die kopierte `slave_control.c` den
+rcbench-Build nicht meldet oder wenn der Build eine Festlegung der Lock-Datei
 verschoben hat.
+
+Das C6-Image behält die Version von esp_hosted, 2.13.0, und bekommt eine
+rcbench-Build-Nummer dazu:
+
+| Punkt | Wert |
+| --- | --- |
+| Version, die der C6 meldet | die von esp_hosted, 2.13.0 (Major, Minor, Patch der Versionsantwort) |
+| Build, den der C6 meldet | `FW_C6_BUILD` aus `shared/fwupdate/include/fw_c6.h`, 1; das Feld "build" derselben Antwort (`esp_hosted_coprocessor_fwver_t.build`) |
+| Wo er gesetzt wird | `tools/c6_image.py prepare` ändert die eine Zeile `resp_payload->build = -1;` der kopierten `slave/main/slave_control.c` auf den Build; es scheitert, wenn diese Zeile nicht genau einmal da ist |
+| Andere Builds | die eigenen Builds von esp_hosted antworten `-1`; eine 0 liest der Host als `-1` |
+| Wann er steigt | bei jeder Änderung von `firmware/c6/sdkconfig.rcbench` oder des Patches, die die esp_hosted-Version lässt |
+| Dateinamen | unverändert: `rcbench-c6-<esp_hosted-Version>.bin` |
+
+Das Panel zählt einen C6 nur dann als Build dieses Release, wenn er die
+Version des Release und `FW_C6_BUILD` meldet. Jeder andere C6, auch die
+ausgelieferte Firmware des Boards und die 2.13.0-Images der Releases bis
+0.24.1-rc2, meldet `-1` und bekommt das Update angeboten.
 
 | Punkt | Wert |
 | --- | --- |
@@ -141,16 +166,19 @@ cp c6-dist/rcbench-c6-2.13.0.bin /media/sdcard/BENCH/UPDATES/
 
 #### Das Update über SDIO
 
-Auf UPDATES ist der C6 Schritt 3: Meldet er eine andere Version als die
-des C6-Images des Release und sind die Schritte davor erledigt, trägt seine
+Auf UPDATES ist der C6 Schritt 3: Meldet er eine andere Version oder einen
+anderen Build als das C6-Image des Release und sind die Schritte davor erledigt, trägt seine
 Karte `2s HALTEN ZUM C6-FUNK-UPDATE`
 ([Bildschirme, Die Schritte](Screens-de.md#die-schritte)).
 Die Zeile C6 RADIO auf SETUP > UPDATES > EINZELNE UPDATES (OPTIONEN, Zeile
 Einzelne Updates; [Bildschirme, Einzelne Updates](Screens-de.md#einzelne-updates))
 zeigt die Version, die der C6 beim
-ersten Wi-Fi-Start gemeldet hat, oder `nicht gemeldet`, die Version des
-Release und `2s HALTEN ZUM C6-FUNK-UPDATE`, bei dieser Version `2s
-HALTEN: C6-FUNK NEU INSTALLIEREN`. Das Halten holt zuerst das
+ersten Start seiner Verbindung gemeldet hat, oder `nicht gemeldet`, die
+Version des Release, jede mit ` bN`, wenn sie einen rcbench-Build trägt
+(`C6-Funk: 2.13.0. Release: 2.13.0 b1.`), und `2s HALTEN ZUM C6-FUNK-UPDATE`,
+bei Version und Build des Release `2s HALTEN: C6-FUNK NEU INSTALLIEREN`.
+Images einer esp_hosted-Version mit anderen Einstellungen melden dieselbe
+Version; die Build-Nummer unterscheidet sie ([Das C6-Image](#das-c6-image)). Das Halten holt zuerst das
 Image, solange es nicht im Speicher ist
 ([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)). Das Halten ist aktiv, wenn
 die Verbindung
@@ -263,8 +291,9 @@ GPIO54 des Panels treibt ihn.
 
    esptool 5 schreibt den Befehl `write-flash`, esptool 4 `write_flash`.
 5. Schalte das Panel aus, nimm IO9 von GND, schalte es ein und starte Wi-Fi
-   einmal. Die Konsole zeigt `c6: C6: esp_hosted firmware 2.13.0, host
-   2.13.0`, die Zeile C6 RADIO `C6-Funk: 2.13.0. Release: 2.13.0.`
+   einmal. Die Konsole zeigt `c6: C6: esp_hosted firmware 2.13.0 build 1
+   (rcbench build 1), host 2.13.0`, die Zeile C6 RADIO
+   `C6-Funk: 2.13.0 b1. Release: 2.13.0 b1.`
 
 Das zusammengeführte Image schreibt die ganze Partitionstabelle, also werden
 NVS (Non-Volatile Storage, 16KiB ab 0x9000) und otadata des C6 neu
@@ -285,20 +314,75 @@ endet, und bekommt dann dessen Ergebnis.
   fragt 100-mal im Abstand von 200ms und setzt den C6 nach 50 und nach 100
   Abfragen erneut zurück (`transport_drv.c` 227-252); 3 Resets, etwa 25s.
 - In beiden Fällen scheitert der Start, WI-FI zeigt den gescheiterten
-  Start, und das Panel hält den C6 bis zum nächsten Neustart im Reset
-  (GPIO54 auf Low). Spätere Starts scheitern sofort, ohne Reset. Prüfstand
-  und Anzeige laufen derweil weiter; der Start des Funkteils läuft in einem
-  eigenen Task.
+  Start, und das Panel hält den C6 im Reset (GPIO54 auf Low). Spätere
+  Starts scheitern sofort, ohne Reset. Prüfstand und Anzeige laufen derweil
+  weiter; der Start des Funkteils läuft in einem eigenen Task.
 - Eine Verbindung, die während einer Sitzung ausfällt: esp_hosted sendet
-  `ESP_HOSTED_EVENT_TRANSPORT_FAILURE`. Das Panel schreibt einmal
-  `c6: C6 link failed: C6 held in reset, Wi-Fi and Bluetooth are off until
-  the panel restarts`, hält den C6 im Reset, und die Sitzung endet als gescheiterter
-  Start. Mit dem C6 im Reset halten die 51-kΩ-Pull-ups seine SDIO-Leitungen
-  auf High, sodass der Lese-Task von esp_hosted, Priorität 23 auf Kern 0,
-  wartet, statt in einer Schleife zu scheitern; auf einem Board ist das
-  nicht gemessen. Das Panel startet dafür nicht neu
-  (`CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE=n`): ein Neustart würde
-  den Link zum IOmcu und den Heartbeat unterbrechen.
+  `ESP_HOSTED_EVENT_TRANSPORT_FAILURE`. Das Panel hält den C6 im Reset, und
+  die Sitzung endet als gescheiterter Start. Mit dem C6 im Reset halten die
+  51-kΩ-Pull-ups seine SDIO-Leitungen auf High, sodass der Lese-Task von
+  esp_hosted, Priorität 23 auf Kern 0, wartet, statt in einer Schleife zu
+  scheitern; auf einem Board ist das nicht gemessen. esp_hosted startet das
+  Panel dafür nicht neu (`CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE=n`).
+
+Ein Start der Verbindung, der mit weniger als 4 096 Bytes DMA-fähigem
+internem RAM in einem Block scheitert (`FW_C6_LINK_RAM_MIN`,
+`fw_c6_link_judge()`), zählt als ZU WENIG INTERNER RAM, nicht als C6, der
+nicht antwortet. Der SDIO-Host belegt beim Start des C6 als Karte einen
+512-Byte-DMA-Puffer (`sdmmc_allocate_aligned_buf()` von ESP-IDF), esp_hosted
+danach einen DMA-Puffer je Paket. Auf einem Panel mit 0.24.1-rc2
+(Konsolenlog des Testers, 2026-12-15) waren bei laufenden Tasks 20 107 Bytes
+internes RAM frei, der Start der Karte fand 608 Bytes in einem Block, und 15
+Versuche endeten mit `sdmmc_allocate_aligned_buf: not enough mem`. Dann
+zeigt die Zeile C6 RADIO `C6-Funk: ZU WENIG INTERNER RAM.`, ihr graues
+Halten `ZU WENIG INTERNER RAM für die Verbindung zum C6-Funk. Starte das
+Panel neu.`, Schritt 3 von UPDATES `ZU WENIG RAM` und WI-FI `WLAN konnte
+nicht starten: ZU WENIG INTERNER RAM.` Der erste Start der Verbindung
+schreibt den RAM davor und nach dem Aufbau:
+
+```
+I (…) c6: C6: link start; internal RAM <n> B free, largest DMA block <n> B
+W (…) c6: C6: under 4096B of DMA-capable internal RAM in one block: the card's start may fail
+E (…) c6: C6 start failed: not enough internal RAM before Wi-Fi came up: C6 held in reset; the panel restarts once with Bluetooth off
+I (…) c6: C6: link up; internal RAM <n> B free, largest DMA block <n> B
+```
+
+Der interne RAM des Images hat eine Obergrenze: `tools/psram_bss.py`
+lässt einen Build scheitern, dessen `.dram0.bss` und `.dram0.data` zusammen
+über 240 000 Bytes liegen (`DRAM_MAX`), und
+`firmware/panel/main/psram_bss.lf` legt den Zustand der Bildschirme ins
+PSRAM ([Leistung: Interner RAM](Performance-de.md#interner-ram)).
+
+Was auf eine ausgefallene Verbindung folgt, hängt davon ab, wann sie
+ausfällt (`fw_c6_on_link_fail()` in `shared/fwupdate/fw_c6.c`, `c6_link.c`):
+
+| Ausfall | Was folgt |
+| --- | --- |
+| Bevor Wi-Fi zum ersten Mal lief, in einem Start mit Bluetooth LE: der C6 antwortet beim Start von Bluetooth LE nicht (dem ersten Nutzer der Verbindung nach dem Einschalten), oder die Verbindung fällt aus, während der Host startet | der C6 bleibt im Reset; der Alarm `C6-Funk beim Start ausgefallen. Das Panel startet ohne Bluetooth neu.`; das Panel startet einmal neu, frühestens 3s später, bei SAFE, Netzteilausgang und PROG 5V aus und keinem Programmer an einem Port (sonst `C6-Funk beim Start ausgefallen. Neustart ohne Bluetooth bei SAFE, Ausgänge aus.`, alle 30s erneut) |
+| Im Start nach diesem Neustart | Bluetooth LE startet nicht; der Wi-Fi-Start setzt den C6 zurück (GPIO54) und baut die Verbindung auf wie bei jedem Start; die Zeile C6 RADIO zeigt unter den Versionen `Bluetooth aus: C6-Link beim Start ausgefallen.`, jedes Bluetooth-Gerät `BLUETOOTH AUS: C6-FEHLER`; das Update C6 RADIO läuft wie in jedem Start |
+| Ein zweiter Ausfall in diesem Start | der C6 bleibt bis zum nächsten Neustart im Reset; kein weiterer Neustart |
+| Nachdem Wi-Fi im Start einmal lief | der C6 bleibt bis zum nächsten Neustart im Reset; kein Neustart |
+
+Der Neustart hinterlässt eine Marke im internen RAM, den `esp_restart()`
+behält (`__NOINIT_ATTR`, ein Magic Word und sein Komplement). Der nächste
+Start liest sie einmal, nur nach einem Software-Neustart, und löscht sie:
+Der Start danach startet Bluetooth LE wieder und hat seinen eigenen
+Wiederholversuch. Einschalten, Watchdog-Reset oder Panic lesen keine Marke.
+Der Neustart hält den Heartbeat an; der IOmcu schaltet alle Ausgänge ab,
+die bei der SAFE-Bench, auf die er wartet, schon aus sind.
+
+Konsolenzeilen, Tag `c6` und die des Panels:
+
+```
+E (…) c6: C6 link failed before Wi-Fi came up: C6 held in reset; the panel restarts once with Bluetooth off
+W (…) rcbench: C6: the restart with Bluetooth off waits for SAFE with all outputs off
+W (…) rcbench: C6: restarting once with Bluetooth off
+W (…) ble: Bluetooth off for this start: the C6 link failed at the start before; Wi-Fi only
+E (…) c6: C6 link failed in the restart with Bluetooth off: C6 held in reset, Wi-Fi and Bluetooth are off until the panel restarts
+```
+
+`did not answer` steht statt `link failed` bei einem C6, der kein
+Start-Event geschickt hat.
 - Vom Ausfall bis Wi-Fi aus: die Event-Schleife stellt das Event zu (nicht
   gemessen), der Task des Funkteils sieht es binnen 100ms und nimmt das
   Funkteil ohne die zwei Anfragen an den C6 herunter, `esp_wifi_stop()` und

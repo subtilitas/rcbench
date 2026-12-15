@@ -10,6 +10,8 @@
  * `blestart`, because the C6's link can take about 25s on a C6 that does
  * not answer.  The steps and their console lines:
  *
+ * 0. In the restart a failed C6 link owed (c6_link_bt_off()) the start
+ *    ends here, PANEL_BLE_NO_LINK, and the C6 gets Wi-Fi only.
  * 1. c6_link_up(); a failed link ends the start (PANEL_BLE_NO_LINK).
  * 2. The C6's controller init and enable requests (esp_hosted 2.5.2 and
  *    later), sent to a C6 that reports 2.5.2 or later.  A C6 that reports
@@ -63,7 +65,9 @@
 typedef enum {
     PANEL_BLE_OFF = 0,  /**< panel_ble_start() not called */
     PANEL_BLE_STARTING, /**< the start task runs */
-    PANEL_BLE_NO_LINK,  /**< the C6's link failed: nothing until a restart */
+    PANEL_BLE_NO_LINK,  /**< the C6's link failed, or Bluetooth is off in
+                             the restart that failure owed: nothing until
+                             a restart */
     PANEL_BLE_NO_SYNC,  /**< the host runs and has no sync with the C6 */
     PANEL_BLE_READY,    /**< synced: scans and connects can start */
 } panel_ble_state_t;

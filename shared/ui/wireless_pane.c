@@ -392,7 +392,7 @@ const char *wireless_pane_dial_word(const dial_view_t *v, char *buf,
         col = UI_WARN;
         break;
     case DIAL_LINK_C6_FAILED:
-        snprintf(buf, n, "%s", TR(IMU_ST_C6_FAILED));
+        snprintf(buf, n, "%s", settings_screen_c6_failed());
         col = UI_WARN;
         break;
     case DIAL_LINK_NONE:

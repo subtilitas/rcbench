@@ -6,8 +6,13 @@
 #
 # Internal RAM holds what must not live in PSRAM: interrupt handlers'
 # state, driver buffers and the FreeRTOS objects.  The radio's driver runs
-# on the ESP32-C6; the internal RAM the panel leaves at run time is not
-# measured (docs/Performance.md, "Internal RAM").
+# on the ESP32-C6, but its SDIO (Secure Digital input/output) link on the
+# panel takes DMA-capable internal RAM: a 512-byte aligned buffer at the
+# card's start and its packet buffers after it.  With 20,107 bytes of
+# internal RAM free once every task runs (a 0.24.1-rc2 panel, measured on
+# a board), the link's start found under 608 bytes in one block and
+# failed.  tools/psram_bss.py --dram-max holds the internal .bss and .data
+# to a budget (docs/Performance.md, "Internal RAM").
 #
 # What moves is .bss only, object by object, and only an object whose state
 #
@@ -89,6 +94,14 @@ entries:
     splash_screen (rcbench_extram_bss)
     ui_router (rcbench_extram_bss)
     sbk_ctl (rcbench_extram_bss)
+    ui_focus (rcbench_extram_bss)
+    srvn_screen (rcbench_extram_bss)
+    esc_wire_panel (rcbench_extram_bss)
+    prn_index (rcbench_extram_bss)
+    yge_panel (rcbench_extram_bss)
+    wireless_srv (rcbench_extram_bss)
+    log_graph_draw (rcbench_extram_bss)
+    upd_wiz_card (rcbench_extram_bss)
 
 [mapping:rcbench_bench_psram]
 archive: libbench.a

@@ -22,6 +22,7 @@
 #include <stdint.h>
 
 #include "esp_err.h"
+#include "fw_c6.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -32,6 +33,8 @@ typedef struct {
     uint8_t major; /**< major number */
     uint8_t minor; /**< minor number */
     uint8_t patch; /**< patch number */
+    int32_t build; /**< the build field of its answer: FW_C6_BUILD for this
+                        tree's rcbench build, -1 for esp_hosted's own */
 } c6_link_version_t;
 
 /**
@@ -47,7 +50,9 @@ typedef struct {
  * again after 50 and after 100 polls; the call returns after about 25s.  A
  * C6 that does not start as a card ends the call after the card's
  * start-up, at least 1,500ms.  Then esp_hosted's TRANSPORT_UP event is
- * awaited for at most 1,000ms.  The C6's firmware version is asked for and
+ * awaited for at most 1,000ms.  The first call logs the internal RAM free
+ * and the largest DMA-capable block before the start and after the link
+ * came up.  The C6's firmware version is asked for and
  * logged once, at the first call with the link up; a C6 that does not
  * answer the request costs 1s more, once.  Later calls with the link up
  * return without a reset.
@@ -56,7 +61,8 @@ typedef struct {
  *         when the default event loop or the handlers of esp_hosted's
  *         events cannot be set up, and on every call once the link has
  *         failed, until the panel restarts.  A C6 that did not answer is
- *         held in reset.
+ *         held in reset; before Wi-Fi first came up in a start with
+ *         Bluetooth LE that owes the retry restart (c6_link_retry_owed()).
  */
 esp_err_t c6_link_up(void);
 
@@ -77,6 +83,45 @@ bool c6_link_failed(void);
  *         did not answer it.  Callable from any task.
  */
 bool c6_link_version(c6_link_version_t *v);
+
+/**
+ * @brief Why the link failed (fw_c6_link_judge()).
+ * @return FW_C6_LINK_OK while it has not failed; FW_C6_LINK_NO_RAM when its
+ *         start found under FW_C6_LINK_RAM_MIN bytes of DMA-capable
+ *         internal RAM in one block; callable from any task
+ */
+fw_c6_link_t c6_link_why(void);
+
+/**
+ * @brief Whether Bluetooth LE stays off in this start: the start is the
+ *        restart a failed link owed (c6_link_retry_owed()).
+ *
+ * The first call reads the mark c6_link_retry_mark() left and clears it,
+ * so the start after this one tries Bluetooth LE again.
+ *
+ * @return true in the retry restart's session
+ */
+bool c6_link_bt_off(void);
+
+/**
+ * @brief Wi-Fi's esp_wifi_start() succeeded: from here a failed link holds
+ *        the C6 in reset and owes no restart.  Callable from any task.
+ */
+void c6_link_wifi_started(void);
+
+/**
+ * @brief Whether a failed link owes the retry restart: the link failed
+ *        before Wi-Fi first came up, in a start with Bluetooth LE
+ *        (fw_c6_on_link_fail()).  The C6 is held in reset meanwhile.
+ * @return true from that failure on
+ */
+bool c6_link_retry_owed(void);
+
+/**
+ * @brief Leave the mark that makes the next start the retry restart:
+ *        called right before esp_restart().
+ */
+void c6_link_retry_mark(void);
 
 #ifdef __cplusplus
 }

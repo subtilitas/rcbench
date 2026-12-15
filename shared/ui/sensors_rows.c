@@ -452,7 +452,9 @@ const char *sensors_rows_imu_word(imu_link_t link, uint16_t rate_dhz,
     switch (link) {
     case IMU_LINK_STARTING:  snprintf(buf, n, "%s", TR(IMU_ST_STARTING));  break;
     case IMU_LINK_NO_BT:     snprintf(buf, n, "%s", TR(IMU_ST_NO_BT));     break;
-    case IMU_LINK_C6_FAILED: snprintf(buf, n, "%s", TR(IMU_ST_C6_FAILED)); break;
+    case IMU_LINK_C6_FAILED:
+        snprintf(buf, n, "%s", settings_screen_c6_failed());
+        break;
     case IMU_LINK_READY:     snprintf(buf, n, "%s", TR(IMU_ST_READY));     break;
     case IMU_LINK_SCANNING:  snprintf(buf, n, "%s", TR(IMU_ST_SCANNING));  break;
     case IMU_LINK_CONNECTING:

@@ -6,6 +6,53 @@ history is in git.
 
 ## Unreleased
 
+Update together: the C6 radio's image of this release reports rcbench
+build 1 (`FW_C6_BUILD`) beside esp_hosted 2.13.0. A panel of this release
+offers the C6 RADIO update to every C6 that reports no build, including the
+2.13.0 images of 0.24.0 and 0.24.1-rc1 to -rc2. The image file keeps its
+name, `rcbench-c6-2.13.0.bin`.
+
+### Added
+
+- The C6 image reports an rcbench build number in the "build" field of
+  esp_hosted's version answer. `tools/c6_image.py prepare` sets it in the
+  copied `slave_control.c`; `check` fails an image whose project does not
+  report `FW_C6_BUILD`. The console reads
+  `C6: esp_hosted firmware 2.13.0 build 1 (rcbench build 1)`.
+- A C6 link that fails before Wi-Fi first came up, at Bluetooth LE's start
+  included, holds the C6 in reset, posts `C6 radio failed at start. The
+  panel restarts with Bluetooth off.` and restarts the panel once, 3s later
+  at the earliest and only SAFE with the supply output and PROG 5V off. In
+  that start Bluetooth LE stays off, Wi-Fi gets the link, the C6 RADIO row
+  reads `Bluetooth off: C6 link failed at start.` and the Bluetooth devices
+  `BLUETOOTH OFF: C6 FAILED`. A second failure in that start, and any
+  failure after Wi-Fi came up, hold the C6 in reset until the panel
+  restarts. The next start tries Bluetooth LE again.
+
+### Fixed
+
+- Wi-Fi and Bluetooth on 0.24.1-rc1 and -rc2: the image held 350,292
+  bytes of internal RAM in .bss and .data (0.24.0-rc5: 259,356), mostly the
+  servo node's screens and services. A tester's panel had 20,107 bytes of
+  internal RAM free once every task ran; the C6 link's start found 608
+  bytes in one block, the SDIO card's 512-byte DMA buffer failed, and the
+  C6 was held in reset. The .bss of 8 screen objects, 127,466 bytes, moves
+  to PSRAM (`psram_bss.lf`); the image holds 222,868 bytes, and
+  `tools/psram_bss.py` fails a build over 240,000 (`DRAM_MAX`).
+- A link start that fails with under 4,096 bytes of DMA-capable internal
+  RAM in one block reads `NOT ENOUGH INTERNAL RAM` on the C6 RADIO row,
+  `NO INTERNAL RAM` on UPDATES' step 3 and `Wi-Fi could not start: NOT
+  ENOUGH INTERNAL RAM.` on WI-FI, in place of NO ANSWER. The link's first
+  start logs the internal RAM free and the largest DMA-capable block before
+  it and after the link came up.
+
+### Changed
+
+- C6 RADIO offers the reinstall only to a C6 that reports the release's
+  version and build; a C6 on 2.13.0 without the build reads
+  `C6 radio: 2.13.0. Release: 2.13.0 b1.` and gets HOLD 2s TO UPDATE THE C6
+  RADIO, and UPDATES' step 3 is open for it.
+
 ## 0.24.1-rc2 - 2026-12-15
 
 0.24.1-rc2 is a release candidate of 0.24.1, a testing release: GitHub
