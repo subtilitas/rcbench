@@ -274,6 +274,11 @@ static const ui_shot_io_t k_io = {
     .now_us = io_now_us, .copied = io_copied, .ctx = NULL,
 };
 
+bool panel_shot_busy(void)
+{
+    return atomic_load(&s_state) != JOB_IDLE;
+}
+
 void panel_shot_init(void)
 {
     ui_shot_bind(&k_io);

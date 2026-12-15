@@ -111,6 +111,36 @@ fw_c6_fail_t fw_c6_on_link_fail(fw_c6_boot_t boot, bool wifi_was_up)
                                                        : FW_C6_FAIL_HOLD;
 }
 
+fw_c6_busy_t fw_c6_bench_busy(const fw_c6_bench_t *b)
+{
+    if (b == NULL || b->armed) {
+        return FW_C6_BUSY_ARMED;
+    }
+    const struct {
+        bool         on;
+        fw_c6_busy_t why;
+    } k[] = {
+        { b->supply,       FW_C6_BUSY_SUPPLY },
+        { b->c6_update,    FW_C6_BUSY_C6_UPDATE },
+        { b->iomcu_update, FW_C6_BUSY_IOMCU_UPDATE },
+        { b->install,      FW_C6_BUSY_INSTALL },
+        { b->device,       FW_C6_BUSY_DEVICE },
+        { b->image,        FW_C6_BUSY_IMAGE },
+        { b->programmer,   FW_C6_BUSY_PROGRAMMER },
+        { b->log_run,      FW_C6_BUSY_LOG_RUN },
+        { b->card,         FW_C6_BUSY_CARD },
+        { b->drawing,      FW_C6_BUSY_DRAWING },
+        { b->backup,       FW_C6_BUSY_BACKUP },
+        { b->printing,     FW_C6_BUSY_PRINTING },
+    };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        if (k[i].on) {
+            return k[i].why;
+        }
+    }
+    return FW_C6_BUSY_NONE;
+}
+
 void fw_c6_mark_set(fw_c6_mark_t *m)
 {
     m->magic = FW_C6_MARK_MAGIC;

@@ -943,6 +943,59 @@ TEST_CASE(a_failed_start_without_dma_ram_is_no_ram)
     CHECK(FW_C6_LINK_RAM_MIN >= 512u + 2u * 1600u);
 }
 
+/* The retry restart waits for every blocker on its own, in the order of
+ * fw_c6_busy_t, and goes only with none; NULL never restarts. */
+TEST_CASE(the_retry_restart_waits_for_every_update_write_and_session)
+{
+    fw_c6_bench_t b;
+    memset(&b, 0, sizeof(b));
+    CHECK_EQ(fw_c6_bench_busy(&b), FW_C6_BUSY_NONE);
+    CHECK_EQ(fw_c6_bench_busy(NULL), FW_C6_BUSY_ARMED);
+    bool *const field[] = {
+        &b.armed, &b.supply, &b.c6_update, &b.iomcu_update, &b.install,
+        &b.device, &b.image, &b.programmer, &b.log_run, &b.card,
+        &b.drawing, &b.backup, &b.printing,
+    };
+    const fw_c6_busy_t want[] = {
+        FW_C6_BUSY_ARMED, FW_C6_BUSY_SUPPLY, FW_C6_BUSY_C6_UPDATE,
+        FW_C6_BUSY_IOMCU_UPDATE, FW_C6_BUSY_INSTALL, FW_C6_BUSY_DEVICE,
+        FW_C6_BUSY_IMAGE, FW_C6_BUSY_PROGRAMMER, FW_C6_BUSY_LOG_RUN,
+        FW_C6_BUSY_CARD, FW_C6_BUSY_DRAWING, FW_C6_BUSY_BACKUP,
+        FW_C6_BUSY_PRINTING,
+    };
+    const size_t n = sizeof(field) / sizeof(field[0]);
+    CHECK_EQ(n, sizeof(want) / sizeof(want[0]));
+    CHECK_EQ((unsigned)n, (unsigned)FW_C6_BUSY_PRINTING);
+    for (size_t i = 0; i < n; ++i) {
+        memset(&b, 0, sizeof(b));
+        *field[i] = true;
+        CHECK_EQ(fw_c6_bench_busy(&b), want[i]);
+        /* With every later blocker on as well, this one is named. */
+        for (size_t j = i; j < n; ++j) {
+            *field[j] = true;
+        }
+        CHECK_EQ(fw_c6_bench_busy(&b), want[i]);
+    }
+    /* An IOmcu update under the restart's wait (the review's case): the
+     * restart step sees a bench that is not quiet past 3000ms. */
+    fw_c6_restart_t r;
+    fw_c6_restart_due(&r, 0u);
+    memset(&b, 0, sizeof(b));
+    b.iomcu_update = true;
+    for (uint32_t t = 0u; t <= 10000u; t += 500u) {
+        const fw_c6_rst_t s =
+            fw_c6_restart_step(&r, fw_c6_bench_busy(&b) == FW_C6_BUSY_NONE,
+                               t);
+        CHECK(s != FW_C6_RST_GO);
+    }
+    b.iomcu_update = false;
+    (void)fw_c6_restart_step(&r, fw_c6_bench_busy(&b) == FW_C6_BUSY_NONE,
+                             10500u);
+    CHECK_EQ(fw_c6_restart_step(&r, fw_c6_bench_busy(&b) == FW_C6_BUSY_NONE,
+                                11000u),
+             FW_C6_RST_GO);
+}
+
 int main(void)
 {
     g_img = malloc(FW_C6_SLOT_BYTES + 64u);
@@ -980,6 +1033,7 @@ int main(void)
     RUN(every_update_refuses_supply_on_prog5v_on_and_a_session);
     RUN(only_a_reported_version_with_this_build_is_this_build);
     RUN(a_failed_start_without_dma_ram_is_no_ram);
+    RUN(the_retry_restart_waits_for_every_update_write_and_session);
     RUN(one_retry_before_wifi_and_never_a_second);
     RUN(the_mark_makes_one_retry_start_and_clears_itself);
     RUN(a_power_up_or_a_crash_never_reads_the_mark_as_set);

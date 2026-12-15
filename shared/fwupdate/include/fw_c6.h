@@ -266,6 +266,54 @@ typedef enum {
  */
 fw_c6_fail_t fw_c6_on_link_fail(fw_c6_boot_t boot, bool wifi_was_up);
 
+/** @brief What may hold off the FW_C6_FAIL_RETRY restart, read once a
+ *         frame. */
+typedef struct {
+    bool armed;        /**< ARMED, an arm waiting or an ARM queued        */
+    bool supply;       /**< the supply's output or PROG 5V on or coming   */
+    bool c6_update;    /**< the C6's own update runs or its step is out  */
+    bool iomcu_update; /**< the IOmcu's update, or the BUY of an image   */
+    bool install;      /**< the panel's own download or install          */
+    bool device;       /**< a wireless device's update                   */
+    bool image;        /**< a device image's download or card read       */
+    bool programmer;   /**< a servo or ESC programmer holds a port on the
+                            IOmcu or on a node, or a start is claimed    */
+    bool log_run;      /**< a run's log or a servo run's files are open  */
+    bool card;         /**< a card job (FILES, the page's write, a
+                            screenshot or logic analyser save) runs      */
+    bool drawing;      /**< the board drawing is fetched or kept         */
+    bool backup;       /**< a settings backup or restore runs            */
+    bool printing;     /**< a label print runs                           */
+} fw_c6_bench_t;
+
+/** @brief The first thing that holds the restart off, in this order. */
+typedef enum {
+    FW_C6_BUSY_NONE = 0,
+    FW_C6_BUSY_ARMED,
+    FW_C6_BUSY_SUPPLY,
+    FW_C6_BUSY_C6_UPDATE,
+    FW_C6_BUSY_IOMCU_UPDATE,
+    FW_C6_BUSY_INSTALL,
+    FW_C6_BUSY_DEVICE,
+    FW_C6_BUSY_IMAGE,
+    FW_C6_BUSY_PROGRAMMER,
+    FW_C6_BUSY_LOG_RUN,
+    FW_C6_BUSY_CARD,
+    FW_C6_BUSY_DRAWING,
+    FW_C6_BUSY_BACKUP,
+    FW_C6_BUSY_PRINTING,
+} fw_c6_busy_t;
+
+/**
+ * @brief Whether the bench holds the FW_C6_FAIL_RETRY restart off: the
+ *        restart stops the heartbeat, cuts every transfer and closes no
+ *        file, so it waits for none of these to run.
+ * @param b the bench; NULL is FW_C6_BUSY_ARMED (never restart blind)
+ * @return the first blocker in fw_c6_busy_t's order, FW_C6_BUSY_NONE when
+ *         the restart may go
+ */
+fw_c6_busy_t fw_c6_bench_busy(const fw_c6_bench_t *b);
+
 /** @brief The mark a FW_C6_FAIL_RETRY restart leaves in memory the restart
  *         keeps: FW_C6_MARK_MAGIC and its complement. */
 #define FW_C6_MARK_MAGIC 0x43365254u

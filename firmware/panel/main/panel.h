@@ -628,6 +628,14 @@ bool panel_files_lock_init(void);
 bool panel_files_lock(uint32_t wait_ms);
 
 /**
+ * @brief Whether a card job runs: a FILES request handed to cardjob and not
+ *        answered, or the job lock held (cardjob, a write of the Wi-Fi
+ *        page, a logic analyser save).  Any task.
+ * @return true while one does
+ */
+bool panel_files_busy(void);
+
+/**
  * @brief Give the card's job lock back after panel_files_lock().
  * @param wrote  the write changed the card: the logs' numbering is read
  *               again at the next run

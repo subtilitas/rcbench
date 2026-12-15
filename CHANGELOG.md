@@ -22,7 +22,10 @@ name, `rcbench-c6-2.13.0.bin`.
 - A C6 link that fails before Wi-Fi first came up, at Bluetooth LE's start
   included, holds the C6 in reset, posts `C6 radio failed at start. The
   panel restarts with Bluetooth off.` and restarts the panel once, 3s later
-  at the earliest and only SAFE with the supply output and PROG 5V off. In
+  at the earliest and only SAFE with the supply output and PROG 5V off and
+  no update, programmer session, log run, card job, drawing fetch, settings
+  backup or print running; until then ARM, the IOmcu's update, the install
+  and a programmer's start are refused. In
   that start Bluetooth LE stays off, Wi-Fi gets the link, the C6 RADIO row
   reads `Bluetooth off: C6 link failed at start.` and the Bluetooth devices
   `BLUETOOTH OFF: C6 FAILED`. A second failure in that start, and any

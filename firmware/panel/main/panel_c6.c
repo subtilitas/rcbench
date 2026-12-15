@@ -58,6 +58,10 @@
 #include "panel_ble.h"
 #include "panel_devimg.h"
 #include "panel_devupd.h"
+#include "panel_print.h"
+#include "panel_rio_prog.h"
+#include "panel_sbk.h"
+#include "panel_shot.h"
 #include "settings_screen.h"
 #include "ui_screen.h"
 #include "ui_text.h"
@@ -409,13 +413,27 @@ static void retry_service(bool armed, uint32_t now)
         fw_c6_restart_due(&s_retry, now);
         control_alert(TR(ALERT_C6_RETRY));
     }
-    const bool quiet = flash_gate_open(armed, supplies_live_or_coming())
-                       && !s_artbusy && !atomic_load(&s_keeping)
-                       && !atomic_load(&s_prog_open);
-    switch (fw_c6_restart_step(&s_retry, quiet, now)) {
+    const fw_c6_bench_t b = {
+        .armed = armed,
+        .supply = supplies_live_or_coming(),
+        .c6_update = fw_c6_ota_active(&s_ota) || atomic_load(&s_in_call)
+                     || fw_c6_restart_pending(&s_restart),
+        .iomcu_update = panel_cu_busy(),
+        .install = panel_fw_busy(),
+        .device = panel_devupd_busy(),
+        .image = panel_devimg_busy(),
+        .programmer = atomic_load(&s_prog_open) || panel_rio_prog_held(),
+        .log_run = panel_run_open(),
+        .card = panel_files_busy() || panel_shot_busy(),
+        .drawing = s_artbusy || atomic_load(&s_keeping),
+        .backup = panel_sbk_busy(),
+        .printing = panel_print_busy(),
+    };
+    const fw_c6_busy_t busy = fw_c6_bench_busy(&b);
+    switch (fw_c6_restart_step(&s_retry, busy == FW_C6_BUSY_NONE, now)) {
     case FW_C6_RST_TELL:
-        ESP_LOGW(TAG, "C6: the restart with Bluetooth off waits for SAFE "
-                      "with all outputs off");
+        ESP_LOGW(TAG, "C6: the restart with Bluetooth off waits: blocker "
+                      "%u (fw_c6_busy_t)", (unsigned)busy);
         control_alert(TR(ALERT_C6_RETRY_WAITS));
         break;
     case FW_C6_RST_GO:
@@ -515,8 +533,11 @@ void c6_service(bool armed)
     panel_devimg_view(DEVIMG_C6, &v.fetch);
     upd_c6_set(&v);
 
+    /* The retry restart owed counts as busy too: no IOmcu update, install
+     * or programmer session starts under a restart that would cut it. */
     atomic_store(&s_busy, fw_c6_ota_active(&s_ota) || atomic_load(&s_in_call)
-                              || fw_c6_restart_pending(&s_restart));
+                              || fw_c6_restart_pending(&s_restart)
+                              || c6_link_retry_owed());
     restart_service(armed, now);
     retry_service(armed, now);
 }
