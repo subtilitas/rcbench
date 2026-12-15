@@ -412,7 +412,7 @@ TEST_CASE(the_line_names_both_versions_or_says_not_reported)
     upd_c6_view_t v = view_of(FW_C6_ROW_READY, FW_C6_WHY_NONE);
     char line[96];
     upd_c6_line(&v, line, sizeof(line));
-    CHECK_STR_EQ(line, "C6 radio: not reported. Release: 2.13.0.");
+    CHECK_STR_EQ(line, "C6 radio: not reported. Release: 2.13.0b1.");
     v.known = true;
     v.running = (fw_version_t){ 0u, 0u, 0u, 0u };
     v.have_image = false;
@@ -435,8 +435,83 @@ TEST_CASE(the_line_names_both_versions_or_says_not_reported)
     v.known = false;
     v.have_image = true;
     upd_c6_line(&v, line, sizeof(line));
-    CHECK_STR_EQ(line, "C6-Funk: nicht gemeldet. Release: 2.13.0.");
+    CHECK_STR_EQ(line, "C6-Funk: nicht gemeldet. Release: 2.13.0b1.");
     ui_text_set_language(UI_LANG_EN);
+}
+
+/* The build after each version: the C6's when it reports one, the
+ * release's always; esp_hosted's own build reports none. */
+TEST_CASE(the_line_tells_the_builds_of_one_version_apart)
+{
+    ui_text_set_language(UI_LANG_EN);
+    upd_c6_view_t v = view_of(FW_C6_ROW_READY, FW_C6_WHY_NONE);
+    char line[96];
+    v.known = true;
+    v.running = (fw_version_t){ 2u, 13u, 0u, 0u };
+    v.build = -1;
+    upd_c6_line(&v, line, sizeof(line));
+    CHECK_STR_EQ(line, "C6 radio: 2.13.0. Release: 2.13.0b1.");
+    v.build = 0;
+    upd_c6_line(&v, line, sizeof(line));
+    CHECK_STR_EQ(line, "C6 radio: 2.13.0. Release: 2.13.0b1.");
+    v.build = FW_C6_BUILD;
+    upd_c6_line(&v, line, sizeof(line));
+    CHECK_STR_EQ(line, "C6 radio: 2.13.0b1. Release: 2.13.0b1.");
+    v.build = 2147483647;
+    upd_c6_line(&v, line, sizeof(line));
+    CHECK_STR_EQ(line, "C6 radio: 2.13.0b2147483647. Release: 2.13.0b1.");
+}
+
+/* The link's start failed for want of internal RAM: the row, its grey
+ * hold's reason and the Wi-Fi lines name it instead of NO ANSWER. */
+TEST_CASE(not_enough_internal_ram_reads_on_the_row_and_fits)
+{
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
+        upd_c6_view_t v = view_of(FW_C6_ROW_LINK_FAILED, FW_C6_WHY_NONE);
+        v.no_ram = true;
+        char line[96];
+        upd_c6_line(&v, line, sizeof(line));
+        CHECK(strstr(line, TR(UPD_C6_NO_RAM)) != NULL);
+        CHECK(gfx_text_width(&gfx_font_8x16, line, 1) <= UPD_C6_W);
+        CHECK_STR_EQ(upd_c6_reason(&v), TR(C6_WHY_NO_RAM));
+        upd_c6_set(&v);
+        CHECK(upd_c6_no_ram());
+        v.no_ram = false;
+        CHECK_STR_EQ(upd_c6_reason(&v), TR(C6_WHY_LINK));
+        upd_c6_set(&v);
+        CHECK(!upd_c6_no_ram());
+    }
+    ui_text_set_language(UI_LANG_EN);
+    upd_c6_view_t v = view_of(FW_C6_ROW_LINK_FAILED, FW_C6_WHY_NONE);
+    v.no_ram = true;
+    char line[96];
+    upd_c6_line(&v, line, sizeof(line));
+    CHECK_STR_EQ(line, "C6 radio: NOT ENOUGH INTERNAL RAM. Release: 2.13.0b1.");
+    CHECK_STR_EQ(TR(WF_OFF_NO_RAM),
+                 "Wi-Fi could not start: NOT ENOUGH INTERNAL RAM.");
+}
+
+/* Bluetooth off in the restart a failed link owed: the versions and the
+ * reason, two lines of 8 x 16 over the hold, in both languages. */
+TEST_CASE(bluetooth_off_reads_under_the_versions_and_fits)
+{
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
+        upd_c6_view_t v = view_of(FW_C6_ROW_READY, FW_C6_WHY_NONE);
+        v.bt_off = true;
+        v.known = true;
+        v.running = (fw_version_t){ 255u, 255u, 255u, 0u };
+        v.build = 2147483647;
+        char line[96];
+        upd_c6_line(&v, line, sizeof(line));
+        CHECK(gfx_text_width(&gfx_font_8x16, line, 1) <= UPD_C6_W);
+        CHECK(gfx_text_width(&gfx_font_8x16, TR(UPD_C6_BT_OFF), 1)
+              <= UPD_C6_W);
+    }
+    ui_text_set_language(UI_LANG_EN);
+    CHECK_STR_EQ(TR(UPD_C6_BT_OFF),
+                 "Bluetooth off: C6 link failed at start.");
 }
 
 TEST_CASE(the_rect_is_a_finger_tall_and_under_the_card)
@@ -463,6 +538,9 @@ int main(void)
     RUN(one_press_at_a_time_with_the_iomcu_hold);
     RUN(the_line_and_the_label_fit_in_both_languages);
     RUN(the_line_names_both_versions_or_says_not_reported);
+    RUN(the_line_tells_the_builds_of_one_version_apart);
+    RUN(bluetooth_off_reads_under_the_versions_and_fits);
+    RUN(not_enough_internal_ram_reads_on_the_row_and_fits);
     RUN(the_rect_is_a_finger_tall_and_under_the_card);
     return test_summary("upd_c6");
 }

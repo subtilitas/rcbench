@@ -6,7 +6,9 @@ name: C6 radio image
 # the C6 and the panel's host side run one version, with the component's
 # default configuration: Wi-Fi and the BT controller with its HCI (host
 # controller interface) over the SDIO link (VHCI), and the panel's settings
-# of firmware/c6/sdkconfig.rcbench on top (5 BLE connections).
+# of firmware/c6/sdkconfig.rcbench on top (8 BLE connections, LE
+# encryption), and the rcbench build number FW_C6_BUILD of
+# shared/fwupdate/include/fw_c6.h in the C6's version answer.
 # tools/c6_image.py copies the project with firmware/c6/dependencies.lock
 # and those settings and holds the build to the pin, the C6's slot and that
 # configuration.

@@ -63,6 +63,7 @@ static void all_current(void)
                             .have_image = true, .running = { 0, 19, 0 },
                             .carried = { 0, 19, 0 } };
     g_c6 = (upd_c6_view_t){ .row = FW_C6_ROW_REINSTALL, .known = true,
+                            .build = FW_C6_BUILD,
                             .have_image = true, .running = { 2u, 13u, 0u },
                             .carried = { 2u, 13u, 0u } };
     for (unsigned i = 0u; i < UPD_DEV_COUNT; ++i) {
@@ -1131,8 +1132,29 @@ TEST_CASE(every_state_renders_inside_its_canvas_in_both_languages)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/* Every tag a C6 step can carry fits the tag column in both languages
+ * (10 x 20, UPD_FONT_LABEL),
+ * NOT ENOUGH INTERNAL RAM's short form among them. */
+TEST_CASE(the_c6_link_tags_fit_the_tag_column)
+{
+    static const ui_text_id_t k[] = {
+        TX_UPD_WIZ_T_LINK_FAILED, TX_UPD_WIZ_T_NO_RAM,
+        TX_UPD_WIZ_T_NOT_REPORTED,
+    };
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
+        for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+            CHECK(gfx_text_width(&gfx_font_10x20, ui_tr(k[i]), 1)
+                  <= UPD_WIZ_TAG_W);
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+    CHECK_STR_EQ(TR(UPD_WIZ_T_NO_RAM), "NO INTERNAL RAM");
+}
+
 int main(void)
 {
+    RUN(the_c6_link_tags_fit_the_tag_column);
     RUN(the_rows_and_controls_keep_their_rectangles);
     RUN(only_the_current_steps_control_takes_a_press);
     RUN(step_rows_take_no_press);

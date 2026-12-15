@@ -7968,6 +7968,15 @@ UI_TEXT(ALERT_C6_NO_OTA, 94,
 UI_TEXT(ALERT_C6_NO_LINK, 94,
     "The C6 radio did not answer. Wi-Fi is off until the panel restarts.",
     "Der C6-Funk hat nicht geantwortet. WLAN ist bis zum Neustart des Panels aus.")
+/* A C6 link that failed before Wi-Fi first came up owes one restart with
+ * Bluetooth off (c6_link.h, fw_c6_on_link_fail()); the restart waits for a
+ * bench SAFE with all outputs off. */
+UI_TEXT(ALERT_C6_RETRY, 94,
+    "C6 radio failed at start. The panel restarts with Bluetooth off.",
+    "C6-Funk beim Start ausgefallen. Das Panel startet ohne Bluetooth neu.")
+UI_TEXT(ALERT_C6_RETRY_WAITS, 94,
+    "C6 radio failed at start. Restart without Bluetooth once SAFE, outputs off.",
+    "C6-Funk beim Start ausgefallen. Neustart ohne Bluetooth bei SAFE, Ausgänge aus.")
 UI_TEXT(ALERT_C6_FAILED, 94,
     "C6 update stopped: %s. Previous firmware is running.",
     "C6-Update abgebrochen: %s. Vorherige Firmware läuft.")
@@ -10274,6 +10283,11 @@ UI_TEXT(WF_OFF_GUESSES, 88,
 UI_TEXT(WF_OFF_FAILED, 88,
     "Wi-Fi could not start.",
     "WLAN konnte nicht starten.")
+/* The C6's link could not start for want of DMA-capable internal RAM
+ * (c6_link.h, FW_C6_LINK_NO_RAM). */
+UI_TEXT(WF_OFF_NO_RAM, 88,
+    "Wi-Fi could not start: NOT ENOUGH INTERNAL RAM.",
+    "WLAN konnte nicht starten: ZU WENIG INTERNER RAM.")
 UI_TEXT(WF_JOIN_PASSWORD, 88,
     "Could not connect. Password rejected.",
     "Verbindung fehlgeschlagen. Passwort abgelehnt.")
@@ -10661,9 +10675,17 @@ UI_TEXT(UPD_CU_INSTALL, 0,
 UI_TEXT(UPD_C6_LINE, 0,
     "C6 radio: %s. Release: %s.",
     "C6-Funk: %s. Release: %s.")
+/* Under the versions: Bluetooth is off in the restart a failed C6 link
+ * owed (c6_link_bt_off()); 66 cells of 8 x 16 at most. */
+UI_TEXT(UPD_C6_BT_OFF, 66,
+    "Bluetooth off: C6 link failed at start.",
+    "Bluetooth aus: C6-Link beim Start ausgefallen.")
 UI_TEXT(UPD_C6_NOT_REPORTED, 0,
     "not reported",
     "nicht gemeldet")
+UI_TEXT(UPD_C6_NO_RAM, 23,
+    "NOT ENOUGH INTERNAL RAM",
+    "ZU WENIG INTERNER RAM")
 UI_TEXT(UPD_C6_NONE, 0,
     "none",
     "keine")
@@ -10690,6 +10712,9 @@ UI_TEXT(C6_WHY_UPDATING, 94,
 UI_TEXT(C6_WHY_LINK, 94,
     "The C6 radio did not answer. Restart the panel.",
     "Der C6-Funk hat nicht geantwortet. Starte das Panel neu.")
+UI_TEXT(C6_WHY_NO_RAM, 94,
+    "NOT ENOUGH INTERNAL RAM for the C6 radio's link. Restart the panel.",
+    "ZU WENIG INTERNER RAM für die Verbindung zum C6-Funk. Starte das Panel neu.")
 UI_TEXT(C6_WHY_ARMED, 94,
     "The C6 update requires SAFE.",
     "Das C6-Update erfordert SAFE.")
@@ -11027,6 +11052,9 @@ UI_TEXT(UPD_WIZ_T_USB_ONLY, 0,
 UI_TEXT(UPD_WIZ_T_LINK_FAILED, 0,
     "NO ANSWER",
     "KEINE ANTWORT")
+UI_TEXT(UPD_WIZ_T_NO_RAM, 15,
+    "NO INTERNAL RAM",
+    "ZU WENIG RAM")
 UI_TEXT(UPD_WIZ_T_NOT_REPORTED, 0,
     "NOT REPORTED",
     "NICHT GEMELDET")
@@ -15083,6 +15111,11 @@ UI_TEXT(IMU_ST_NO_BT, 25,
 UI_TEXT(IMU_ST_C6_FAILED, 25,
     "C6 FAILED: RESTART",
     "C6 AUSGEFALLEN: NEUSTART")
+/* A Bluetooth device's state while Bluetooth is off in the restart a
+ * failed C6 link owed: the restart does not bring it back. */
+UI_TEXT(IMU_ST_BT_OFF_C6, 25,
+    "BLUETOOTH OFF: C6 FAILED",
+    "BLUETOOTH AUS: C6-FEHLER")
 UI_TEXT(IMU_ST_READY, 25,
     "NO SENSOR BOUND",
     "KEIN SENSOR GEBUNDEN")

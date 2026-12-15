@@ -8,8 +8,12 @@ idf_component.yml) and the release builds the C6's firmware from the
 
     tools/c6_image.py prepare COMPONENT OUT
         copy COMPONENT/slave to OUT (emptied first) with the committed lock
-        file firmware/c6/dependencies.lock, and append the panel's settings,
-        firmware/c6/sdkconfig.rcbench, to OUT/sdkconfig.defaults.esp32c6;
+        file firmware/c6/dependencies.lock, append the panel's settings,
+        firmware/c6/sdkconfig.rcbench, to OUT/sdkconfig.defaults.esp32c6,
+        and set the "build" field of the C6's version answer in
+        OUT/main/slave_control.c from -1 to FW_C6_BUILD
+        (shared/fwupdate/include/fw_c6.h), the rcbench build the panel
+        compares;
         COMPONENT is the managed
         component firmware/panel/managed_components/espressif__esp_hosted
         and must be the version the panel pins.  Run where the build runs:
@@ -58,7 +62,8 @@ appended, when it is larger than the C6's ota_0 slot of
 PROJECT/partitions.esp32c6.csv, when the sdkconfig lacks the settings below
 (BT controller over the SDIO link, which the panel's NimBLE over VHCI
 needs, and the 8 BLE connections and LE encryption of
-firmware/c6/sdkconfig.rcbench), and
+firmware/c6/sdkconfig.rcbench), when the project's slave_control.c does
+not answer FW_C6_BUILD, and
 when the build moved a registry component of the lock file to another
 version or hash, or ESP-IDF to another version.
 
@@ -79,6 +84,11 @@ PIN = ROOT / "firmware" / "panel" / "components" / "wifi_access" / \
 LOCK = ROOT / "firmware" / "c6" / "dependencies.lock"
 RCBENCH = ROOT / "firmware" / "c6" / "sdkconfig.rcbench"
 TARGET_DEFAULTS = "sdkconfig.defaults.esp32c6"
+FW_C6_H = ROOT / "shared" / "fwupdate" / "include" / "fw_c6.h"
+SLAVE_CONTROL = Path("main") / "slave_control.c"
+# esp_hosted's version answer: the build field it sends, -1 in its own
+# builds, and the value the rcbench build writes in its place.
+BUILD_LINE = re.compile(r"(resp_payload->build\s*=\s*)(-?\d+);")
 IMAGE = "network_adapter.bin"
 MERGED = "rcbench-c6-merged.bin"
 PROJECT = "network_adapter"
@@ -352,6 +362,63 @@ def image_info(data: bytes) -> tuple[int, str, str, bool]:
     return chip, version, project, hashed
 
 
+def c6_build(text: str) -> int:
+    """The rcbench build of the C6 image, FW_C6_BUILD of fw_c6.h.
+
+    Args:
+        text: shared/fwupdate/include/fw_c6.h.
+
+    Returns:
+        The build, 1 or more.
+
+    Raises:
+        C6Error: no FW_C6_BUILD, or one under 1.
+    """
+    m = re.search(r"^#define FW_C6_BUILD\s+(\d+)\b", text, re.MULTILINE)
+    if not m or int(m.group(1)) < 1:
+        raise C6Error("fw_c6.h: no FW_C6_BUILD of 1 or more")
+    return int(m.group(1))
+
+
+def patch_build(text: str, build: int) -> str:
+    """slave_control.c with its version answer's build set to @p build.
+
+    Args:
+        text: esp_hosted's slave/main/slave_control.c.
+        build: the rcbench build.
+
+    Returns:
+        The file with its one ``resp_payload->build = -1;`` answering
+        @p build.
+
+    Raises:
+        C6Error: not exactly one such line answering -1.
+    """
+    found = BUILD_LINE.findall(text)
+    if len(found) != 1 or found[0][1] != "-1":
+        raise C6Error("slave_control.c: not one version answer with "
+                      "build -1 to set")
+    return BUILD_LINE.sub(lambda m: f"{m.group(1)}{build};", text)
+
+
+def build_of(text: str) -> int:
+    """The build a prepared slave_control.c answers.
+
+    Args:
+        text: the prepared project's main/slave_control.c.
+
+    Returns:
+        The build.
+
+    Raises:
+        C6Error: not exactly one build line.
+    """
+    found = BUILD_LINE.findall(text)
+    if len(found) != 1:
+        raise C6Error("slave_control.c: not one build in the version answer")
+    return int(found[0][1])
+
+
 def check_image(data: bytes, want: str, slot: int) -> None:
     """Hold an image to the C6's slot and the pinned version.
 
@@ -487,6 +554,9 @@ def prepare(component: Path, out: Path) -> str:
     if not (component / "slave" / "CMakeLists.txt").is_file():
         raise C6Error(f"no slave project in {component}")
     block = rcbench_defaults(RCBENCH.read_text())
+    build = c6_build(FW_C6_H.read_text())
+    control = patch_build(
+        (component / "slave" / SLAVE_CONTROL).read_text(), build)
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(component / "slave", out)
@@ -495,6 +565,7 @@ def prepare(component: Path, out: Path) -> str:
     target = out / TARGET_DEFAULTS
     base = target.read_text() if target.is_file() else ""
     target.write_text(base + block)
+    (out / SLAVE_CONTROL).write_text(control)
     return want
 
 
@@ -523,13 +594,19 @@ def check(project: Path, build: Path, dest: Path) -> list[str]:
     missing = sdkconfig_missing((project / "sdkconfig").read_text())
     if missing:
         raise C6Error("sdkconfig lacks " + ", ".join(missing))
+    number = c6_build(FW_C6_H.read_text())
+    got = build_of((project / SLAVE_CONTROL).read_text())
+    if got != number:
+        raise C6Error(f"slave_control.c answers build {got}, fw_c6.h names "
+                      f"FW_C6_BUILD {number}")
     slot = slot_bytes((project / "partitions.esp32c6.csv").read_text())
     data = (build / IMAGE).read_bytes()
     check_image(data, want, slot)
     dest.mkdir(parents=True, exist_ok=True)
     app = dest / f"rcbench-c6-{want}.bin"
     shutil.copy2(build / IMAGE, app)
-    lines = [f"{app.name}: {len(data)} bytes of a {slot}-byte slot, "
+    lines = [f"{app.name}: rcbench build {number}, "
+             f"{len(data)} bytes of a {slot}-byte slot, "
              f"{100 * len(data) / slot:.1f}%, "
              f"sha256 {hashlib.sha256(data).hexdigest()}"]
     merged = build / MERGED

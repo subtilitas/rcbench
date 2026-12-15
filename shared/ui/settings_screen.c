@@ -96,6 +96,22 @@ void settings_screen_set_unheld(uint16_t sense_rows, uint8_t tone_rows)
     }
 }
 
+/** @brief settings_screen_set_bt_off(): Bluetooth off for this start. */
+static bool s_bt_off;
+
+void settings_screen_set_bt_off(bool off)
+{
+    if (off != s_bt_off) {
+        s_bt_off = off;
+        settings_screen_invalidate();
+    }
+}
+
+const char *settings_screen_c6_failed(void)
+{
+    return s_bt_off ? TR(IMU_ST_BT_OFF_C6) : TR(IMU_ST_C6_FAILED);
+}
+
 const char *settings_screen_help(setting_id_t id)
 {
     if (settings_fixed(id) && !settings_screen_unheld(id)) {

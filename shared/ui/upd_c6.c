@@ -20,6 +20,11 @@
 
 /** @brief The row's face: UPDATES' buttons and the IOmcu section's. */
 #define C6_FONT (&gfx_font_10x20)
+/** @brief The two lines' face while Bluetooth is off: 2 x 16px between
+ *         the versions' line and the hold. */
+#define C6_FONT_BT (&gfx_font_8x16)
+_Static_assert(UPD_C6_LINE_Y + 2 * 16 <= UPD_C6_BTN_Y,
+               "the versions and Bluetooth's reason end over the hold");
 
 _Static_assert(UPD_C6_BTN_H >= UI_TAP_MIN, "the C6 hold is a finger tall");
 _Static_assert(UPD_C6_LINE_Y + 20 + 8 <= UPD_C6_BTN_Y,
@@ -94,7 +99,8 @@ const char *upd_c6_reason(const upd_c6_view_t *v)
     case FW_C6_ROW_NO_IMAGE:    return TR(C6_WHY_NO_IMAGE);
     case FW_C6_ROW_BAD_IMAGE:   return TR(C6_WHY_BAD_IMAGE);
     case FW_C6_ROW_UPDATING:    return TR(C6_WHY_UPDATING);
-    case FW_C6_ROW_LINK_FAILED: return TR(C6_WHY_LINK);
+    case FW_C6_ROW_LINK_FAILED:
+        return v->no_ram ? TR(C6_WHY_NO_RAM) : TR(C6_WHY_LINK);
     case FW_C6_ROW_BLOCKED:
         switch (v->why) {
         case FW_C6_WHY_ARMED:   return TR(C6_WHY_ARMED);
@@ -118,6 +124,8 @@ const char *upd_c6_reason(const upd_c6_view_t *v)
         return NULL;
     }
 }
+
+bool upd_c6_no_ram(void) { return c6.v.no_ram; }
 
 bool upd_c6_holds(const upd_c6_view_t *v)
 {
@@ -182,12 +190,32 @@ static void ver_text(char *out, size_t n, bool have, fw_version_t v,
     }
 }
 
+/**
+ * @brief "bN" after a version text that has one: the build.
+ * @param out   the version text, extended in place
+ * @param n     bytes of @p out
+ * @param build the build; -1 and 0 add nothing
+ */
+static void build_text(char *out, size_t n, int32_t build)
+{
+    const size_t k = strlen(out);
+    if (build > 0 && k < n) {
+        snprintf(out + k, n - k, "b%ld", (long)build);
+    }
+}
+
 void upd_c6_line(const upd_c6_view_t *v, char *out, size_t n)
 {
-    char run[24], car[24];
+    char run[32], car[32];
     ver_text(run, sizeof(run), v->known, v->running,
-             TR(UPD_C6_NOT_REPORTED));
+             v->no_ram ? TR(UPD_C6_NO_RAM) : TR(UPD_C6_NOT_REPORTED));
+    if (v->known) {
+        build_text(run, sizeof(run), v->build);
+    }
     ver_text(car, sizeof(car), v->have_image, v->carried, TR(UPD_C6_NONE));
+    if (v->have_image) {
+        build_text(car, sizeof(car), FW_C6_BUILD);
+    }
     snprintf(out, n, TR(UPD_C6_LINE), run, car);
 }
 
@@ -287,11 +315,22 @@ void upd_c6_render(gfx_canvas_t *c)
 {
     char line[96];
     upd_c6_line(&c6.v, line, sizeof(line));
-    gfx_text_in(c, gfx_rect_make(UPD_C6_X, UPD_C6_LINE_Y, UPD_C6_W,
-                                 gfx_text_height(C6_FONT, 1)),
-                line, C6_FONT,
+    /* Bluetooth off: two lines in the smaller face, the reason under the
+     * versions, both over the hold.  A line too wide for the larger face,
+     * NOT ENOUGH INTERNAL RAM in English, takes the smaller one too. */
+    const gfx_font_t *f =
+        (c6.v.bt_off || gfx_text_width(C6_FONT, line, 1) > UPD_C6_W)
+            ? C6_FONT_BT : C6_FONT;
+    const int h = gfx_text_height(f, 1);
+    gfx_text_in(c, gfx_rect_make(UPD_C6_X, UPD_C6_LINE_Y, UPD_C6_W, h),
+                line, f,
                 (c6.v.row == FW_C6_ROW_LINK_FAILED) ? UI_WARN : UI_TEXT, 1,
                 GFX_ALIGN_LEFT);
+    if (c6.v.bt_off) {
+        gfx_text_in(c, gfx_rect_make(UPD_C6_X, UPD_C6_LINE_Y + h, UPD_C6_W,
+                                     h),
+                    TR(UPD_C6_BT_OFF), f, UI_WARN, 1, GFX_ALIGN_LEFT);
+    }
     upd_c6_label(&c6.v, line, sizeof(line));
     gfx_color_t fill = UI_PANEL_HI;
     if (live()) {

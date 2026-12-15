@@ -627,6 +627,13 @@ bool panel_files_lock(uint32_t wait_ms)
            && xSemaphoreTake(s_job_lock, pdMS_TO_TICKS(wait_ms)) == pdTRUE;
 }
 
+bool panel_files_busy(void)
+{
+    return atomic_load(&s_sent) != atomic_load(&s_done)
+           || (s_job_lock != NULL
+               && xSemaphoreGetMutexHolder(s_job_lock) != NULL);
+}
+
 void panel_files_unlock(bool wrote)
 {
     if (wrote) {

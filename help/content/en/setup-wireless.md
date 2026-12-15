@@ -75,6 +75,7 @@ RATE and ALGORITHM changes are sent with the sensor's SAVE command (`FF AA 00 00
 | `STARTING BLUETOOTH` | Bluetooth LE starts: the C6's link, the host, its sync |
 | `NO BLUETOOTH ON C6` | the host has no sync with the C6; it keeps trying |
 | `C6 FAILED: RESTART` | the C6's link failed; Wi-Fi and Bluetooth are off until the panel restarts |
+| `BLUETOOTH OFF: C6 FAILED` | the C6's link failed at the start before: the panel restarted once with Bluetooth off, Wi-Fi works ([The C6 radio](updates.md#the-c6-radio)); the next restart starts Bluetooth again |
 | `NO SENSOR BOUND` | Bluetooth runs; no sensor is bound |
 | `SCANNING` | a scan runs |
 | `CONNECTING` | the panel connects to the bound sensor and sets up its service |
@@ -112,6 +113,7 @@ On the bench screens:
 | `STARTING BLUETOOTH` | Bluetooth LE starts |
 | `NO BLUETOOTH ON C6` | the host has no sync with the C6; it keeps trying |
 | `C6 FAILED: RESTART` | the C6's link failed until the panel restarts |
+| `BLUETOOTH OFF: C6 FAILED` | Bluetooth is off after the C6's link failed at the start before, until the panel restarts |
 | `NO DIAL BOUND` | Bluetooth runs; no Dial is bound |
 | `SCANNING` | a scan runs |
 | `CONNECTING` | the panel connects to the bound Dial and sets up its service |
@@ -162,6 +164,7 @@ With INA228 source on NODE:
 | `STARTING BLUETOOTH` | Bluetooth LE starts |
 | `NO BLUETOOTH ON C6` | the host has no sync with the C6; it keeps trying |
 | `C6 FAILED: RESTART` | the C6's link failed until the panel restarts |
+| `BLUETOOTH OFF: C6 FAILED` | Bluetooth is off after the C6's link failed at the start before, until the panel restarts |
 | `NO NODE BOUND` | Bluetooth runs; no node is bound |
 | `SCANNING` | a scan runs |
 | `CONNECTING` | the panel connects to the bound node and sets up its service |
@@ -199,7 +202,7 @@ The balance node measures the vibration and the index of a rotor for [Balance](b
 | `CONNECTED, NO REPORT` | no report for 1000ms |
 | `REPORTING` | a report within the last 1000ms |
 
-`OFF`, `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `SCANNING` and `CONNECTING` read as for the Dial.
+`OFF`, `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `SCANNING` and `CONNECTING` read as for the Dial.
 
 ## The angle node
 
@@ -238,7 +241,7 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or a Waveshare ESP32-C6-To
 
 The panel holds 8 Bluetooth LE links, one for each device: the IMU, the Dial, the four nodes, the label printer and a device update. A C6 radio image from an earlier release holds 5 or 6 and refuses the connect past that: a print then ends at once with `NO FREE RADIO CONNECTION`. The panel does not update its C6 on its own; HOLD 2s TO REINSTALL THE C6 RADIO on [Single updates](updates.md#single-updates) installs the 8-link image.
 
-`OFF`, `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `SCANNING` and `CONNECTING` read as for the Dial.
+`OFF`, `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `SCANNING` and `CONNECTING` read as for the Dial.
 
 ## The servo node
 

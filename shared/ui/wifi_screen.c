@@ -15,6 +15,7 @@
 #include "ui_textkey.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "upd_c6.h"
 #include "wifi_kept.h"
 #include "wifi_screen_int.h"
 #include "wifi_view.h"
@@ -817,7 +818,8 @@ static const char *why_text(void)
     case WIFI_WHY_STOP:    return TR(WF_OFF_STOP);
     case WIFI_WHY_IDLE:    return TR(WF_OFF_IDLE);
     case WIFI_WHY_GUESSES: return TR(WF_OFF_GUESSES);
-    case WIFI_WHY_FAILED:  return TR(WF_OFF_FAILED);
+    case WIFI_WHY_FAILED:
+        return upd_c6_no_ram() ? TR(WF_OFF_NO_RAM) : TR(WF_OFF_FAILED);
     case WIFI_WHY_JOIN:
         switch (s.v.join) {
         case WIFI_JOIN_PASSWORD:   return TR(WF_JOIN_PASSWORD);

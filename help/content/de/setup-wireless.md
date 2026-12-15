@@ -75,6 +75,7 @@ IMU-Einschwingzeit und IMU-Genauigkeit sind die Regel, die eine Messung von RUDE
 | `BLUETOOTH STARTET` | Bluetooth LE startet: die Verbindung zum C6, der Host, sein Sync |
 | `KEIN BLUETOOTH AM C6` | der Host hat keinen Sync mit dem C6; er versucht es weiter |
 | `C6 AUSGEFALLEN: NEUSTART` | die Verbindung zum C6 schlug fehl; WLAN und Bluetooth sind bis zum Neustart des Panels aus |
+| `BLUETOOTH AUS: C6-FEHLER` | die Verbindung zum C6 schlug beim Start davor fehl: Das Panel startete einmal ohne Bluetooth neu, das WLAN arbeitet ([Der C6-Funk](updates.md#der-c6-funk)); der nächste Neustart startet Bluetooth wieder |
 | `KEIN SENSOR GEBUNDEN` | Bluetooth läuft; kein Sensor ist gebunden |
 | `SUCHE LÄUFT` | eine Suche läuft |
 | `VERBINDE` | das Panel verbindet sich mit dem gebundenen Sensor und richtet seinen Dienst ein |
@@ -112,6 +113,7 @@ Auf den Prüfstandsbildschirmen:
 | `BLUETOOTH STARTET` | Bluetooth LE startet |
 | `KEIN BLUETOOTH AM C6` | der Host hat keinen Sync mit dem C6; er versucht es weiter |
 | `C6 AUSGEFALLEN: NEUSTART` | die Verbindung zum C6 ist bis zum Neustart des Panels ausgefallen |
+| `BLUETOOTH AUS: C6-FEHLER` | Bluetooth ist aus, nachdem die Verbindung zum C6 beim Start davor fehlschlug, bis zum Neustart des Panels |
 | `KEIN DIAL GEBUNDEN` | Bluetooth läuft; kein Dial ist gebunden |
 | `SUCHE LÄUFT` | eine Suche läuft |
 | `VERBINDE` | das Panel verbindet sich mit dem gebundenen Dial und richtet seinen Dienst ein |
@@ -162,6 +164,7 @@ Mit INA228-Quelle auf NODE:
 | `BLUETOOTH STARTET` | Bluetooth LE startet |
 | `KEIN BLUETOOTH AM C6` | der Host hat keinen Sync mit dem C6; er versucht es weiter |
 | `C6 AUSGEFALLEN: NEUSTART` | die Verbindung zum C6 ist bis zum Neustart des Panels ausgefallen |
+| `BLUETOOTH AUS: C6-FEHLER` | Bluetooth ist aus, nachdem die Verbindung zum C6 beim Start davor fehlschlug, bis zum Neustart des Panels |
 | `KEIN MODUL GEBUNDEN` | Bluetooth läuft; kein Modul ist gebunden |
 | `SUCHE LÄUFT` | eine Suche läuft |
 | `VERBINDE` | das Panel verbindet sich mit dem gebundenen Modul und richtet seinen Dienst ein |
@@ -199,7 +202,7 @@ Das Auswuchtmodul misst Vibration und Index eines Rotors für [Balance](balance.
 | `VERBUNDEN, KEIN BERICHT` | seit 1000ms kein Bericht |
 | `BERICHTET` | ein Bericht in den letzten 1000ms |
 
-`AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `SUCHE LÄUFT` und `VERBINDE` lesen sich wie beim Dial.
+`AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `SUCHE LÄUFT` und `VERBINDE` lesen sich wie beim Dial.
 
 ## Das Winkelmodul
 
@@ -238,7 +241,7 @@ Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP
 
 Das Panel hält 8 Bluetooth-LE-Verbindungen, eine je Gerät: IMU, Dial, die vier Module, den Etikettendrucker und ein Geräte-Update. Ein C6-Funk-Image aus einem früheren Release hält 5 oder 6 und lehnt den Verbindungsaufbau darüber hinaus ab: ein Druck endet dann sofort mit `KEINE FREIE FUNKVERBINDUNG`. Das Panel aktualisiert seinen C6 nicht selbst; 2s HALTEN: C6-FUNK NEU INSTALLIEREN auf [Einzelne Updates](updates.md#einzelne-updates) installiert das Image mit 8 Verbindungen.
 
-`AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `SUCHE LÄUFT` und `VERBINDE` lesen sich wie beim Dial.
+`AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `SUCHE LÄUFT` und `VERBINDE` lesen sich wie beim Dial.
 
 ## Das Servomodul
 

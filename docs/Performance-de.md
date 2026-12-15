@@ -453,7 +453,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | `mdns` | `mdns_task`, der mDNS-Responder (Multicast Domain Name System), solange das Panel mit einem Heimnetz verbunden ist | 4 096 | 1 440 | 1 616 |
 | `wifi_get` | `fetch_task`, eine Release-Suche oder ein Download von GitHub, das Image des Panels oder eines Geräts (`components/wifi_access`) | 8 192 | 1 904 | 5 248 |
 | `cardjob` | `files_task`, die Kartenoperationen von FILES (`panel_files.c`) | 6 656 | 2 080 | 3 536 |
-| `c6upd` | `c6_task`, das Update des C6-Funks, ein Schritt nach dem anderen (`panel_c6.c`) | 4 096 | 1 248 | 1 808 |
+| `c6upd` | `c6_task`, das Update des C6-Funks, ein Schritt nach dem anderen (`panel_c6.c`) | 4 096 | 1 280 | 1 776 |
 | `devimg` | `devimg_task`, das Lesen eines Geräte-Images von der SD-Karte, seine Prüfungen und seine Release-Signatur, danach beendet (`panel_devimg.c`) | 8 192 | 3 936 | 3 216 |
 | `prnfetch` | `prnfetch_task`, die Prüfungen des Pakets der Druckerdateien und seine Schreibvorgänge auf der Karte, danach beendet (`panel_prnfetch.c`) | 8 192 | 2 656 | 4 496 |
 | `shot` | `shot_task`, ein Screenshot-Auftrag, dann weg (`panel_shot.c`) | 7 168 | 2 432 | 3 696 |
@@ -784,13 +784,46 @@ I (…) rcbench: internal RAM: <n> B free at the lowest, <n> B free now, largest
 
 | Wann | Frei (Bytes) | Tiefster Stand seit dem Start (Bytes) |
 | --- | ---: | ---: |
-| Start, Funk aus | nicht gemessen | nicht gemessen |
+| Start, Funk aus | 20 107 mit 0.24.1-rc2 (größter Block 17 408; Panel eines Testers, 2026-12-15); dieser Stand nicht gemessen | nicht gemessen |
 | Modus 0, WLAN-HOTSPOT | nicht gemessen | nicht gemessen |
 | Modus 1, mit einem Heimnetz verbunden | nicht gemessen | nicht gemessen |
 | Modus 2, eine Netzsuche | nicht gemessen | nicht gemessen |
 | Modus 3, eine Release-Suche | nicht gemessen | nicht gemessen |
 
-Freier PSRAM beim Start: nicht gemessen.
+Freier PSRAM beim Start: 25 727 072 Bytes mit 0.24.1-rc2 (dasselbe Panel);
+dieser Stand nicht gemessen.
+
+Auf diesem Panel mit 0.24.1-rc2 fand der Start der C6-Verbindung, der erste
+nach dem Einschalten, 608 Bytes internes RAM in einem Block und scheiterte:
+Der Start der SDIO-Karte braucht einen 512-Byte-DMA-Puffer ([Der Funk über
+den ESP32-C6: Fehler](C6-de.md#fehler)). Was das Image selbst im internen
+RAM hält, aus `idf.py size` und `tools/psram_bss.py` (ESP-IDF v6.1,
+Standard-Build):
+
+| Build | DIRAM belegt (Bytes) | .bss (Bytes) | .data (Bytes) | .bss und .data, `psram_bss.py` (Bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| 0.24.0-rc5 | 334 752 | 238 648 | 20 708 | 259 356 |
+| 0.24.1-rc1 | 425 352 | 316 752 | 33 204 | 349 956 |
+| 0.24.1-rc2 | 425 688 | 317 088 | 33 204 | 350 292 |
+| dieser Stand | 298 272 | 189 656 | 33 212 | 222 868 |
+
+Von 0.24.0-rc5 zu 0.24.1-rc1 wuchs `libui.a` um 56 730 Bytes DIRAM (44 310
+.bss, 12 420 .data) und `libmain.a` um 33 782; `libbt.a`, NimBLE, um 17. Die
+größten neuen Objekte sind der Bildschirm des Servomoduls, `srvn_screen.c`
+(36 600 Bytes .bss), sein Test-Tab, `srvn_test_tab.c` (12 276 Bytes .data),
+und `panel_srv.c` (15 156), `panel_rio_prog.c` (7 104), `wireless_srv.c`
+(3 848) und `panel_rio.c` (2 596). Die Pools von NimBLE liegen im PSRAM
+(`CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`), und der Host startet nach der
+Verbindung. Dieser Stand legt die .bss von 8 Bildschirm-Objekten ins PSRAM
+(`psram_bss.lf`): `ui_focus.c` 42 832 Bytes, `srvn_screen.c` 36 600,
+`esc_wire_panel.c` 20 852, `prn_index.c` 8 766, `yge_panel.c` 8 652,
+`wireless_srv.c` 3 848, `log_graph_draw.c` 3 080 und `upd_wiz_card.c`
+2 836, zusammen 127 466 Bytes. `tools/psram_bss.py` lässt einen Build mit
+mehr als 240 000 Bytes interner .bss und .data scheitern (`DRAM_MAX`). Der
+Heap, den der Start des Funks zur Laufzeit auf diesem Stand vorfindet, ist
+nicht gemessen; die Konsolenzeile
+`c6: C6: link start; internal RAM <n> B free, largest DMA block <n> B`
+gibt ihn aus.
 
 Auch Bluetooth LE (Low Energy) läuft auf dem C6; der P4 betreibt seinen Host,
 NimBLE ([Der Funk über den ESP32-C6, Bluetooth LE über den

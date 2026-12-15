@@ -91,6 +91,7 @@ static void views_current(void)
                             .have_image = true, .running = { 0, 23, 15 },
                             .carried = { 0, 23, 15 } };
     g_c6 = (upd_c6_view_t){ .row = FW_C6_ROW_REINSTALL, .known = true,
+                            .build = FW_C6_BUILD,
                             .have_image = true, .running = { 2u, 13u, 0u },
                             .carried = { 2u, 13u, 0u } };
     for (unsigned i = 0u; i < UPD_DEV_COUNT; ++i) {

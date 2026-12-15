@@ -29,6 +29,13 @@ typedef struct {
 void panel_shot_init(void);
 
 /**
+ * @brief Whether a screenshot's save or a SCREENSHOTS job runs on the card.
+ *        Any task.
+ * @return true from its start until its answer was taken
+ */
+bool panel_shot_busy(void);
+
+/**
  * @brief The gate's facts for this frame, to the router.
  * @param in     what the frame loop read
  * @param facts  takes the facts, for Dim after (backlight_service()); may

@@ -34,8 +34,8 @@ TEST_CASE(nothing_checked_and_all_current_has_no_current_step)
     CHECK_STR_EQ(w.step[UPD_WIZ_PANEL].ver, "0.23.15");
     CHECK_STR_EQ(w.step[UPD_WIZ_PANEL].next, "");
     CHECK_STR_EQ(w.step[UPD_WIZ_IOMCU].ver, "0.23.15");
-    CHECK_STR_EQ(w.step[UPD_WIZ_C6].ver, "2.13.0");
-    CHECK_STR_EQ(w.step[UPD_WIZ_C6].next, "2.13.0");
+    CHECK_STR_EQ(w.step[UPD_WIZ_C6].ver, "2.13.0b1");
+    CHECK_STR_EQ(w.step[UPD_WIZ_C6].next, "2.13.0b1");
     CHECK_STR_EQ(w.step[UPD_WIZ_DIAL].ver, "0.23.15");
 
     /* A check that found nothing newer reads CURRENT; one that failed reads
@@ -258,7 +258,8 @@ TEST_CASE(pending_blocks_later_steps)
     CHECK_EQ(w.step[UPD_WIZ_C6].why, UPD_WIZ_WHY_BLE);
     CHECK(!w.can_skip);
     f.c6 = (upd_c6_view_t){ .row = FW_C6_ROW_REINSTALL, .known = true,
-                            .running = K_C6, .have_image = true,
+                            .running = K_C6, .build = FW_C6_BUILD,
+                            .have_image = true,
                             .carried = K_C6 };
     f.d[UPD_DEV_DIAL] = dev_of(DEVUPD_ROW_CHECKING, true, true, K_OLD);
     f.d[UPD_DEV_PNODE] = dev_of(DEVUPD_ROW_READY, true, true, K_OLD);
@@ -917,7 +918,7 @@ TEST_CASE(null_and_zeroed_inputs_give_six_absent_steps)
     f.p.running[sizeof(f.p.running) - 1u] = '\0';
     w = eval(&f);
     CHECK_STR_EQ(w.step[UPD_WIZ_IOMCU].ver, "65535.65535.65535");
-    CHECK_STR_EQ(w.step[UPD_WIZ_C6].ver, "65535.65535.65535");
+    CHECK_STR_EQ(w.step[UPD_WIZ_C6].ver, "65535.65535.65535b1");
     CHECK_EQ(strlen(w.step[UPD_WIZ_PANEL].ver), WIFI_VER_MAX);
 }
 
@@ -940,9 +941,57 @@ TEST_CASE(a_release_candidate_shows_its_rc_and_a_device_reads_current)
     CHECK_STR_EQ(w.step[UPD_WIZ_IOMCU].next, "65535.65535.65535-rc255");
 }
 
+/* The tester's C6: 2.13.0 from an earlier release, or esp_hosted's own
+ * build, against this release's 2.13.0b1.  The same version without this
+ * build is no current C6: the step is open and its hold sends the image;
+ * the version texts tell the two apart. */
+TEST_CASE(the_carried_version_without_this_build_is_an_open_c6_step)
+{
+    fx_t f;
+    all_current(&f);
+    const int32_t other[] = { -1, 0, FW_C6_BUILD + 1 };
+    for (unsigned i = 0u; i < sizeof(other) / sizeof(other[0]); ++i) {
+        f.c6.row = FW_C6_ROW_READY;
+        f.c6.build = other[i];
+        const upd_wiz_t w = eval(&f);
+        CHECK_STEP(w, UPD_WIZ_C6, UPD_WIZ_OPEN, UPD_WIZ_TAG_NEXT);
+        CHECK_EQ(w.current, UPD_WIZ_C6);
+        CHECK(!w.step[UPD_WIZ_C6].older);
+        CHECK_STR_EQ(w.step[UPD_WIZ_C6].next, "2.13.0b1");
+    }
+    f.c6.build = -1;
+    upd_wiz_t w = eval(&f);
+    CHECK_STR_EQ(w.step[UPD_WIZ_C6].ver, "2.13.0");
+    /* Blocked on the bench: held, not done, while the build differs. */
+    f.c6.row = FW_C6_ROW_BLOCKED;
+    f.c6.why = FW_C6_WHY_ARMED;
+    w = eval(&f);
+    CHECK(w.step[UPD_WIZ_C6].state != UPD_WIZ_DONE);
+    /* With this build the blocked row is done. */
+    f.c6.build = FW_C6_BUILD;
+    w = eval(&f);
+    CHECK_STEP(w, UPD_WIZ_C6, UPD_WIZ_DONE, UPD_WIZ_TAG_CURRENT);
+}
+
+/* A link that could not start for want of internal RAM reads as such on
+ * the C6 step, not as NO ANSWER (its tag's width: test_upd_wiz_view.c). */
+TEST_CASE(a_c6_link_without_internal_ram_is_its_own_tag)
+{
+    fx_t f;
+    all_current(&f);
+    f.c6.row = FW_C6_ROW_LINK_FAILED;
+    upd_wiz_t w = eval(&f);
+    CHECK_STEP(w, UPD_WIZ_C6, UPD_WIZ_ABSENT, UPD_WIZ_TAG_LINK_FAILED);
+    f.c6.no_ram = true;
+    w = eval(&f);
+    CHECK_STEP(w, UPD_WIZ_C6, UPD_WIZ_ABSENT, UPD_WIZ_TAG_NO_RAM);
+}
+
 int main(void)
 {
     RUN(nothing_checked_and_all_current_has_no_current_step);
+    RUN(the_carried_version_without_this_build_is_an_open_c6_step);
+    RUN(a_c6_link_without_internal_ram_is_its_own_tag);
     RUN(a_release_candidate_shows_its_rc_and_a_device_reads_current);
     RUN(a_newer_release_makes_the_panel_current_and_every_linked_step_later);
     RUN(a_newer_release_found_at_step_4_moves_back_to_step_1);

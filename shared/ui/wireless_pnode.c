@@ -423,7 +423,7 @@ static const char *word_of(uint8_t link, gfx_color_t *ink)
     switch (link) {
     case PNODE_LINK_STARTING:   return TR(IMU_ST_STARTING);
     case PNODE_LINK_NO_BT:      *ink = UI_WARN; return TR(IMU_ST_NO_BT);
-    case PNODE_LINK_C6_FAILED:  *ink = UI_WARN; return TR(IMU_ST_C6_FAILED);
+    case PNODE_LINK_C6_FAILED:  *ink = UI_WARN; return settings_screen_c6_failed();
     case PNODE_LINK_NONE:       return TR(PNODE_ST_NONE);
     case PNODE_LINK_SCANNING:   return TR(IMU_ST_SCANNING);
     case PNODE_LINK_CONNECTING: return TR(IMU_ST_CONNECTING);

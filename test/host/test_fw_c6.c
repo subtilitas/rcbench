@@ -12,7 +12,11 @@
  * refusal names, the row blocked from a success to the restart with its own
  * reason, and the restart's wait: the run note and the restart only
  * in a quiet frame, the restart not before FW_C6_RESTART_MS, the alert once
- * and again every FW_C6_RESTART_TELL_MS.
+ * and again every FW_C6_RESTART_TELL_MS.  The rcbench build (FW_C6_BUILD):
+ * the reinstall only for the carried version with this build, the update
+ * for esp_hosted's own build and every other.  The link's start failure:
+ * one retry start before Wi-Fi came up, never a second, and the mark that
+ * makes it, read once per start.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -112,6 +116,7 @@ static fw_c6_feed_t ready_feed(void)
     f.have_image = true;
     f.image_ok = true;
     f.carried = k_carried;
+    f.build = -1;
     return f;
 }
 
@@ -125,8 +130,21 @@ TEST_CASE(a_c6_that_reports_no_version_is_offered_the_update)
     f.running = k_old;
     CHECK_EQ(fw_c6_row(&f, &why), FW_C6_ROW_READY);
     f.running = k_carried;
+    /* The carried version without this release's build: esp_hosted's own
+     * build (-1), a build of another release (0 never comes: the host reads
+     * it as -1), the one after: offered the update, not the reinstall. */
+    CHECK_EQ(fw_c6_row(&f, &why), FW_C6_ROW_READY);
+    f.build = FW_C6_BUILD - 1;
+    CHECK_EQ(fw_c6_row(&f, &why), FW_C6_ROW_READY);
+    f.build = FW_C6_BUILD + 1;
+    CHECK_EQ(fw_c6_row(&f, &why), FW_C6_ROW_READY);
+    f.build = FW_C6_BUILD;
     CHECK_EQ(fw_c6_row(&f, &why), FW_C6_ROW_REINSTALL);
     CHECK_EQ(why, FW_C6_WHY_NONE);
+    /* This build on another version is no reinstall either. */
+    f.running = k_26;
+    CHECK_EQ(fw_c6_row(&f, &why), FW_C6_ROW_READY);
+    f.running = k_carried;
     /* A newer C6 than carried is offered the carried one: the host side
      * matches the carried image. */
     f.running.minor = 14u;
@@ -289,6 +307,7 @@ TEST_CASE(a_c6_that_runs_the_carried_version_is_offered_and_sent_it_again)
     fw_c6_feed_t f = ready_feed();
     f.known = true;
     f.running = k_carried;
+    f.build = FW_C6_BUILD;
     f.radio_up = true;
     fw_c6_why_t why = FW_C6_WHY_NONE;
     CHECK_EQ(fw_c6_row(&f, &why), FW_C6_ROW_BLOCKED);
@@ -662,6 +681,7 @@ TEST_CASE(a_programmer_on_a_port_blocks_the_update)
     /* The reinstall the same. */
     f.known = true;
     f.running = k_carried;
+    f.build = FW_C6_BUILD;
     CHECK_EQ(fw_c6_row(&f, &why), FW_C6_ROW_BLOCKED);
     CHECK_EQ(why, FW_C6_WHY_PROG);
     f.prog = false;
@@ -842,6 +862,140 @@ TEST_CASE(the_restart_wait_holds_across_the_millisecond_wrap)
     CHECK_EQ(fw_c6_restart_step(&r, true, t0 - 5u), FW_C6_RST_GO);
 }
 
+/* ------------------------------------------- the build and the link fail */
+
+TEST_CASE(only_a_reported_version_with_this_build_is_this_build)
+{
+    CHECK(fw_c6_build_ok(true, FW_C6_BUILD));
+    CHECK(!fw_c6_build_ok(false, FW_C6_BUILD));
+    CHECK(!fw_c6_build_ok(true, -1));
+    CHECK(!fw_c6_build_ok(true, 0));
+    CHECK(!fw_c6_build_ok(true, FW_C6_BUILD - 1));
+    CHECK(!fw_c6_build_ok(true, FW_C6_BUILD + 1));
+    CHECK(FW_C6_BUILD >= 1);
+}
+
+/* A failure at Bluetooth's start (Wi-Fi not up yet) in a normal start gets
+ * the one retry; the retry's own failure, and any failure after Wi-Fi came
+ * up, holds the C6 as before. */
+TEST_CASE(one_retry_before_wifi_and_never_a_second)
+{
+    CHECK_EQ(fw_c6_on_link_fail(FW_C6_BOOT_NORMAL, false), FW_C6_FAIL_RETRY);
+    CHECK_EQ(fw_c6_on_link_fail(FW_C6_BOOT_NORMAL, true), FW_C6_FAIL_HOLD);
+    CHECK_EQ(fw_c6_on_link_fail(FW_C6_BOOT_RETRY, false), FW_C6_FAIL_HOLD);
+    CHECK_EQ(fw_c6_on_link_fail(FW_C6_BOOT_RETRY, true), FW_C6_FAIL_HOLD);
+}
+
+/* The mark: a retry start only after a software restart with the mark
+ * set; read once, so the start after it is normal again and gets its own
+ * retry. */
+TEST_CASE(the_mark_makes_one_retry_start_and_clears_itself)
+{
+    fw_c6_mark_t m;
+    memset(&m, 0, sizeof(m));
+    CHECK_EQ(fw_c6_mark_take(&m, true), FW_C6_BOOT_NORMAL);
+    fw_c6_mark_set(&m);
+    CHECK_EQ(fw_c6_mark_take(&m, true), FW_C6_BOOT_RETRY);
+    /* The retry start fails again: held, no second mark; the next start
+     * is normal. */
+    CHECK_EQ(fw_c6_on_link_fail(FW_C6_BOOT_RETRY, false), FW_C6_FAIL_HOLD);
+    CHECK_EQ(fw_c6_mark_take(&m, true), FW_C6_BOOT_NORMAL);
+    /* That normal start fails at Bluetooth's start: its own retry. */
+    CHECK_EQ(fw_c6_on_link_fail(FW_C6_BOOT_NORMAL, false), FW_C6_FAIL_RETRY);
+    fw_c6_mark_set(&m);
+    CHECK_EQ(fw_c6_mark_take(&m, true), FW_C6_BOOT_RETRY);
+}
+
+TEST_CASE(a_power_up_or_a_crash_never_reads_the_mark_as_set)
+{
+    fw_c6_mark_t m;
+    fw_c6_mark_set(&m);
+    /* A power-up, a watchdog or a panic: not a software restart. */
+    CHECK_EQ(fw_c6_mark_take(&m, false), FW_C6_BOOT_NORMAL);
+    CHECK_EQ(m.magic, 0u);
+    /* Cells that came up with the magic but not its complement. */
+    m.magic = FW_C6_MARK_MAGIC;
+    m.check = 0u;
+    CHECK_EQ(fw_c6_mark_take(&m, true), FW_C6_BOOT_NORMAL);
+    m.magic = 0xFFFFFFFFu;
+    m.check = 0xFFFFFFFFu;
+    CHECK_EQ(fw_c6_mark_take(&m, true), FW_C6_BOOT_NORMAL);
+    m.magic = FW_C6_MARK_MAGIC;
+    m.check = FW_C6_MARK_MAGIC;
+    CHECK_EQ(fw_c6_mark_take(&m, true), FW_C6_BOOT_NORMAL);
+}
+
+/* The tester's 0.24.1-rc2 panel: the card's start found 608 bytes in one
+ * block.  Under FW_C6_LINK_RAM_MIN a failed start is NOT ENOUGH INTERNAL
+ * RAM, at it and over NO ANSWER; a failure after the start is LOST. */
+TEST_CASE(a_failed_start_without_dma_ram_is_no_ram)
+{
+    CHECK_EQ(fw_c6_link_judge(true, 608u), FW_C6_LINK_NO_RAM);
+    CHECK_EQ(fw_c6_link_judge(true, 0u), FW_C6_LINK_NO_RAM);
+    CHECK_EQ(fw_c6_link_judge(true, FW_C6_LINK_RAM_MIN - 1u),
+             FW_C6_LINK_NO_RAM);
+    CHECK_EQ(fw_c6_link_judge(true, FW_C6_LINK_RAM_MIN),
+             FW_C6_LINK_NO_ANSWER);
+    CHECK_EQ(fw_c6_link_judge(true, 200000u), FW_C6_LINK_NO_ANSWER);
+    CHECK_EQ(fw_c6_link_judge(false, 0u), FW_C6_LINK_LOST);
+    CHECK_EQ(fw_c6_link_judge(false, 200000u), FW_C6_LINK_LOST);
+    /* The bar holds the card's 512-byte buffer and two packet buffers. */
+    CHECK(FW_C6_LINK_RAM_MIN >= 512u + 2u * 1600u);
+}
+
+/* The retry restart waits for every blocker on its own, in the order of
+ * fw_c6_busy_t, and goes only with none; NULL never restarts. */
+TEST_CASE(the_retry_restart_waits_for_every_update_write_and_session)
+{
+    fw_c6_bench_t b;
+    memset(&b, 0, sizeof(b));
+    CHECK_EQ(fw_c6_bench_busy(&b), FW_C6_BUSY_NONE);
+    CHECK_EQ(fw_c6_bench_busy(NULL), FW_C6_BUSY_ARMED);
+    bool *const field[] = {
+        &b.armed, &b.supply, &b.c6_update, &b.iomcu_update, &b.install,
+        &b.device, &b.image, &b.programmer, &b.log_run, &b.card,
+        &b.drawing, &b.backup, &b.printing,
+    };
+    const fw_c6_busy_t want[] = {
+        FW_C6_BUSY_ARMED, FW_C6_BUSY_SUPPLY, FW_C6_BUSY_C6_UPDATE,
+        FW_C6_BUSY_IOMCU_UPDATE, FW_C6_BUSY_INSTALL, FW_C6_BUSY_DEVICE,
+        FW_C6_BUSY_IMAGE, FW_C6_BUSY_PROGRAMMER, FW_C6_BUSY_LOG_RUN,
+        FW_C6_BUSY_CARD, FW_C6_BUSY_DRAWING, FW_C6_BUSY_BACKUP,
+        FW_C6_BUSY_PRINTING,
+    };
+    const size_t n = sizeof(field) / sizeof(field[0]);
+    CHECK_EQ(n, sizeof(want) / sizeof(want[0]));
+    CHECK_EQ((unsigned)n, (unsigned)FW_C6_BUSY_PRINTING);
+    for (size_t i = 0; i < n; ++i) {
+        memset(&b, 0, sizeof(b));
+        *field[i] = true;
+        CHECK_EQ(fw_c6_bench_busy(&b), want[i]);
+        /* With every later blocker on as well, this one is named. */
+        for (size_t j = i; j < n; ++j) {
+            *field[j] = true;
+        }
+        CHECK_EQ(fw_c6_bench_busy(&b), want[i]);
+    }
+    /* An IOmcu update under the restart's wait (the review's case): the
+     * restart step sees a bench that is not quiet past 3000ms. */
+    fw_c6_restart_t r;
+    fw_c6_restart_due(&r, 0u);
+    memset(&b, 0, sizeof(b));
+    b.iomcu_update = true;
+    for (uint32_t t = 0u; t <= 10000u; t += 500u) {
+        const fw_c6_rst_t s =
+            fw_c6_restart_step(&r, fw_c6_bench_busy(&b) == FW_C6_BUSY_NONE,
+                               t);
+        CHECK(s != FW_C6_RST_GO);
+    }
+    b.iomcu_update = false;
+    (void)fw_c6_restart_step(&r, fw_c6_bench_busy(&b) == FW_C6_BUSY_NONE,
+                             10500u);
+    CHECK_EQ(fw_c6_restart_step(&r, fw_c6_bench_busy(&b) == FW_C6_BUSY_NONE,
+                                11000u),
+             FW_C6_RST_GO);
+}
+
 int main(void)
 {
     g_img = malloc(FW_C6_SLOT_BYTES + 64u);
@@ -877,6 +1031,12 @@ int main(void)
     RUN(the_waiting_alert_is_posted_once_and_again_every_30000ms);
     RUN(the_restart_wait_holds_across_the_millisecond_wrap);
     RUN(every_update_refuses_supply_on_prog5v_on_and_a_session);
+    RUN(only_a_reported_version_with_this_build_is_this_build);
+    RUN(a_failed_start_without_dma_ram_is_no_ram);
+    RUN(the_retry_restart_waits_for_every_update_write_and_session);
+    RUN(one_retry_before_wifi_and_never_a_second);
+    RUN(the_mark_makes_one_retry_start_and_clears_itself);
+    RUN(a_power_up_or_a_crash_never_reads_the_mark_as_set);
     RUN(the_running_update_is_the_c6s_then_the_iomcus_then_a_devices);
     free(g_img);
     return test_summary("fw_c6");

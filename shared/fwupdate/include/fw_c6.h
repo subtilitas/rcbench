@@ -16,12 +16,15 @@
  * answered before its limit ends the update with nothing more sent, and the
  * C6 keeps the firmware it runs.
  *
- * A C6 that reports the carried version is offered a reinstall: images
- * built from one esp_hosted version with other settings, such as the
- * number of Bluetooth LE connections, report the same version, and
- * esp_hosted's default build names no more of the image (its application
- * descriptor answer holds no ELF SHA-256).  A reinstall is an update like
- * any other.
+ * Images built from one esp_hosted version with other settings, such as
+ * the number of Bluetooth LE connections, report the same version.  The
+ * release's C6 build therefore also reports FW_C6_BUILD in the "build"
+ * field of esp_hosted's version answer (tools/c6_image.py prepare writes it
+ * into the copied slave project); esp_hosted's own builds, the board's
+ * shipped firmware and the rcbench builds before FW_C6_BUILD 1 report -1
+ * there.  A C6 that reports the carried version and FW_C6_BUILD is offered
+ * a reinstall; any other C6, the same version with another build included,
+ * is offered the update.  A reinstall is an update like any other.
  *
  * The driver here issues one step at a time and is told each step's
  * answer; the panel runs each step on a task of its own
@@ -45,6 +48,17 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/**
+ * @brief The rcbench build number of the C6 image this tree builds, which
+ *        the C6 reports in the "build" field of esp_hosted's version answer
+ *        (esp_hosted_coprocessor_fwver_t.build).  1 to INT32_MAX; raised
+ *        whenever firmware/c6/sdkconfig.rcbench or the slave patch of
+ *        tools/c6_image.py changes the image while the esp_hosted version
+ *        stays.  esp_hosted's own builds report -1 (its answer's 0 reads as
+ *        -1 on the host).
+ */
+#define FW_C6_BUILD        1
 
 /** @brief The project name esp_hosted's co-processor build carries. */
 #define FW_C6_PROJECT      "network_adapter"
@@ -131,6 +145,8 @@ typedef struct {
     fw_version_t carried;     /**< its version                            */
     bool         known;       /**< the C6 reported its version            */
     fw_version_t running;     /**< that version                           */
+    int32_t      build;       /**< the build it reported with it; -1 for
+                                   none (fw_c6_build_ok())                */
     bool         link_failed; /**< c6_link_failed()                       */
     bool         updating;    /**< fw_c6_ota_active()                     */
     bool         ending;      /**< the step task is still in a call       */
@@ -153,7 +169,8 @@ typedef struct {
  * @brief The row's state, in this order: no image, a bad image, an update
  *        running, a restart due (BLOCKED, FW_C6_WHY_RESTART), a failed link,
  *        then the bench's reasons in fw_c6_why_t's order; else REINSTALL
- *        when the C6 reports the carried version, else READY.
+ *        when the C6 reports the carried version and FW_C6_BUILD
+ *        (fw_c6_build_ok()), else READY.
  *
  * From an update's end UPDATED to the restart the C6 still reports the
  * version it ran before: the row is BLOCKED for that time, so no hold starts
@@ -168,6 +185,162 @@ typedef struct {
  * @return the row's state
  */
 fw_c6_row_t fw_c6_row(const fw_c6_feed_t *f, fw_c6_why_t *why);
+
+/**
+ * @brief Whether the C6 runs this tree's rcbench build: it reported a
+ *        version and FW_C6_BUILD with it.
+ * @param known whether the C6 reported a version
+ * @param build the build it reported; -1 for none
+ * @return true for a reported version with FW_C6_BUILD
+ */
+static inline bool fw_c6_build_ok(bool known, int32_t build)
+{
+    return known && build == FW_C6_BUILD;
+}
+
+/* ----------------------------------------------- the link's start failure */
+
+/**
+ * @brief The largest block of DMA-capable internal RAM, bytes, below which
+ *        a start of the link that failed counts as FW_C6_LINK_NO_RAM.
+ *
+ * The SDIO host's start of the C6 as a card allocates a 512-byte aligned
+ * DMA buffer (ESP-IDF's sdmmc_allocate_aligned_buf()), and esp_hosted a
+ * DMA buffer per packet after it, up to its 1,600-byte transfer size.
+ * 4,096 bytes hold the first and two of the others.  A 0.24.1-rc2 panel
+ * left 608 bytes in one block and its start failed with
+ * "sdmmc_allocate_aligned_buf: not enough mem".
+ */
+#define FW_C6_LINK_RAM_MIN 4096u
+
+/** @brief Why the link to the C6 failed. */
+typedef enum {
+    FW_C6_LINK_OK = 0,     /**< it has not failed                         */
+    FW_C6_LINK_NO_ANSWER,  /**< the C6 did not answer at the link's start  */
+    FW_C6_LINK_NO_RAM,     /**< the start failed with DMA-capable internal
+                                RAM under FW_C6_LINK_RAM_MIN in one block:
+                                the panel could not start the card         */
+    FW_C6_LINK_LOST,       /**< esp_hosted reported the link failed later  */
+} fw_c6_link_t;
+
+/**
+ * @brief Why a link failed, from when and the RAM left.
+ * @param at_start    the failure ended the link's start: the C6's start
+ *                    event did not come
+ * @param dma_largest the smallest of the largest DMA-capable internal
+ *                    blocks measured before the start and after the
+ *                    failure, bytes
+ * @return FW_C6_LINK_NO_RAM for a start with under FW_C6_LINK_RAM_MIN,
+ *         FW_C6_LINK_NO_ANSWER for another start, FW_C6_LINK_LOST later
+ */
+fw_c6_link_t fw_c6_link_judge(bool at_start, uint32_t dma_largest);
+
+/** @brief How the panel started, for the C6 link's failure policy. */
+typedef enum {
+    FW_C6_BOOT_NORMAL = 0, /**< a start with Bluetooth LE                  */
+    FW_C6_BOOT_RETRY,      /**< the restart after a link failure before
+                                Wi-Fi came up: Bluetooth LE stays off     */
+} fw_c6_boot_t;
+
+/** @brief What a failed C6 link leads to. */
+typedef enum {
+    FW_C6_FAIL_HOLD = 0,   /**< the C6 stays in reset until the panel
+                                restarts                                  */
+    FW_C6_FAIL_RETRY,      /**< the C6 stays in reset, and the panel
+                                restarts once, FW_C6_BOOT_RETRY: the C6 is
+                                reset again and Wi-Fi gets the link       */
+} fw_c6_fail_t;
+
+/**
+ * @brief The policy for a C6 link that failed: at its start (the C6 did not
+ *        answer) or later (esp_hosted's TRANSPORT_FAILURE).
+ *
+ * A failure before Wi-Fi first came up in a normal start, Bluetooth LE's
+ * start included, gets one restart with Bluetooth LE off.  A failure in
+ * that restart's session, and every failure after Wi-Fi came up, holds the
+ * C6 in reset until the panel restarts: never a second restart for it.
+ *
+ * @param boot        how this start began
+ * @param wifi_was_up esp_wifi_start() succeeded once since the start
+ * @return what follows
+ */
+fw_c6_fail_t fw_c6_on_link_fail(fw_c6_boot_t boot, bool wifi_was_up);
+
+/** @brief What may hold off the FW_C6_FAIL_RETRY restart, read once a
+ *         frame. */
+typedef struct {
+    bool armed;        /**< ARMED, an arm waiting or an ARM queued        */
+    bool supply;       /**< the supply's output or PROG 5V on or coming   */
+    bool c6_update;    /**< the C6's own update runs or its step is out  */
+    bool iomcu_update; /**< the IOmcu's update, or the BUY of an image   */
+    bool install;      /**< the panel's own download or install          */
+    bool device;       /**< a wireless device's update                   */
+    bool image;        /**< a device image's download or card read       */
+    bool programmer;   /**< a servo or ESC programmer holds a port on the
+                            IOmcu or on a node, or a start is claimed    */
+    bool log_run;      /**< a run's log or a servo run's files are open  */
+    bool card;         /**< a card job (FILES, the page's write, a
+                            screenshot or logic analyser save) runs      */
+    bool drawing;      /**< the board drawing is fetched or kept         */
+    bool backup;       /**< a settings backup or restore runs            */
+    bool printing;     /**< a label print runs                           */
+} fw_c6_bench_t;
+
+/** @brief The first thing that holds the restart off, in this order. */
+typedef enum {
+    FW_C6_BUSY_NONE = 0,
+    FW_C6_BUSY_ARMED,
+    FW_C6_BUSY_SUPPLY,
+    FW_C6_BUSY_C6_UPDATE,
+    FW_C6_BUSY_IOMCU_UPDATE,
+    FW_C6_BUSY_INSTALL,
+    FW_C6_BUSY_DEVICE,
+    FW_C6_BUSY_IMAGE,
+    FW_C6_BUSY_PROGRAMMER,
+    FW_C6_BUSY_LOG_RUN,
+    FW_C6_BUSY_CARD,
+    FW_C6_BUSY_DRAWING,
+    FW_C6_BUSY_BACKUP,
+    FW_C6_BUSY_PRINTING,
+} fw_c6_busy_t;
+
+/**
+ * @brief Whether the bench holds the FW_C6_FAIL_RETRY restart off: the
+ *        restart stops the heartbeat, cuts every transfer and closes no
+ *        file, so it waits for none of these to run.
+ * @param b the bench; NULL is FW_C6_BUSY_ARMED (never restart blind)
+ * @return the first blocker in fw_c6_busy_t's order, FW_C6_BUSY_NONE when
+ *         the restart may go
+ */
+fw_c6_busy_t fw_c6_bench_busy(const fw_c6_bench_t *b);
+
+/** @brief The mark a FW_C6_FAIL_RETRY restart leaves in memory the restart
+ *         keeps: FW_C6_MARK_MAGIC and its complement. */
+#define FW_C6_MARK_MAGIC 0x43365254u
+
+/** @brief The restart's mark, in RAM that a software restart keeps and a
+ *         power-up fills with whatever the cells hold. */
+typedef struct {
+    uint32_t magic; /**< FW_C6_MARK_MAGIC when set        */
+    uint32_t check; /**< its complement when set          */
+} fw_c6_mark_t;
+
+/**
+ * @brief Set the mark, right before the FW_C6_FAIL_RETRY restart.
+ * @param m the mark
+ */
+void fw_c6_mark_set(fw_c6_mark_t *m);
+
+/**
+ * @brief Read the mark at the start and clear it: the start after that one
+ *        is a normal start again, so every start gets its own retry.
+ * @param m        the mark
+ * @param sw_reset the start follows a software restart (esp_restart());
+ *                 a power-up, a watchdog or a panic reads NORMAL whatever
+ *                 the cells hold
+ * @return FW_C6_BOOT_RETRY for a set mark after a software restart
+ */
+fw_c6_boot_t fw_c6_mark_take(fw_c6_mark_t *m, bool sw_reset);
 
 /* ------------------------------------------------------------ the update */
 

@@ -14,12 +14,18 @@ outcome.
     tools/psram_bss.py --list N [BUILD] also list every object with more
                                         than N bytes of .bss in internal RAM
 
+It also holds the internal RAM the image takes, the .dram0.bss and
+.dram0.data output sections of the map, to DRAM_MAX bytes: what the image
+leaves of internal RAM is the heap the SDIO link to the C6 starts from
+(docs/C6.md, "Failures").
+
 It fails when a line in the entries of a mapping is not
 ``<object> (rcbench_extram_bss)``, when a named object has no .bss in
 .ext_ram.bss, when a named object keeps .bss in internal RAM, and when the
 map or the fragment is not there.  .sbss (the RISC-V small data, 8 bytes
 and less per variable) is not .bss to ldgen's bss section and stays
-internal.
+internal.  It fails as well when .dram0.bss and .dram0.data together are
+over DRAM_MAX, or when the map names neither.
 
 SPDX-License-Identifier: MIT
 """
@@ -35,6 +41,13 @@ MAP = "rcbench-panel.map"
 FRAGMENT = ROOT / "firmware" / "panel" / "main" / "psram_bss.lf"
 SCHEME = "rcbench_extram_bss"
 EXT = ".ext_ram.bss"
+# The internal RAM the image may hold in .dram0.bss and .dram0.data, bytes.
+# 0.24.0-rc5 held 259,356 and its link to the C6 started; 0.24.1-rc2 held
+# 350,292 and left 20,107 bytes of heap with every task running, too few
+# for the link's start.  The budget sits under the 0.24.0-rc5 figure.
+DRAM_MAX = 240_000
+_SECTION = re.compile(
+    r"^(\.dram0\.(?:bss|data))\s+0x[0-9a-f]+\s+0x([0-9a-f]+)", re.MULTILINE)
 
 _HEADER = re.compile(r"^\[(\w+):(\w+)\]")
 _ENTRY = re.compile(r"^\s+(\w+)\s+\((\w+)\)\s*$")
@@ -158,6 +171,22 @@ def problems(names: list[tuple[str, str]],
     return out
 
 
+def dram_bytes(linker_map: str) -> int | None:
+    """The bytes the image holds in internal RAM's .bss and .data.
+
+    Args:
+        linker_map: The text of the build's linker map.
+
+    Returns:
+        The sizes of the .dram0.bss and .dram0.data output sections added,
+        or None when the map names neither.
+    """
+    found = _SECTION.findall(linker_map)
+    if not found:
+        return None
+    return sum(int(size, 16) for _, size in found)
+
+
 def main(argv: list[str]) -> int:
     """Check a panel build's PSRAM .bss and print the bytes it holds.
 
@@ -194,6 +223,15 @@ def main(argv: list[str]) -> int:
                 if size > over:
                     print(f"{section} {size:8,} {a}({o})")
     errors = problems(names, placed, strays)
+    dram = dram_bytes((build / MAP).read_text(errors="replace"))
+    if dram is None:
+        errors.append("the map names no .dram0.bss or .dram0.data section")
+    else:
+        print(f"internal .bss and .data: {dram:,} bytes of {DRAM_MAX:,}")
+        if dram > DRAM_MAX:
+            errors.append(f"internal .bss and .data hold {dram:,} bytes, "
+                          f"over DRAM_MAX {DRAM_MAX:,}: name more objects "
+                          f"in psram_bss.lf")
     for e in errors:
         print(f"psram_bss: {e}", file=sys.stderr)
     return 1 if errors else 0

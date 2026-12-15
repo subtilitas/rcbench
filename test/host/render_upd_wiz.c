@@ -95,6 +95,7 @@ static void base(wiz_pose_t *w)
                              .running = cu_ex(EX_VER_RUNNING),
                              .carried = cu_ex(EX_VER_RUNNING) };
     w->c6 = (upd_c6_view_t){ .row = FW_C6_ROW_REINSTALL, .known = true,
+                             .build = FW_C6_BUILD,
                              .have_image = true,
                              .running = { 2u, 13u, 0u },
                              .carried = { 2u, 13u, 0u } };
@@ -323,6 +324,12 @@ static void fit_views(const char *view, wiz_pose_t *w)
         w->cu.known = false;
         w->c6.row = FW_C6_ROW_LINK_FAILED;
         w->c6.known = false;
+    } else if (strcmp(view, "updates-wiz-c6-noram") == 0) {
+        /* The C6's link could not start for want of internal RAM: the
+         * tag NO INTERNAL RAM in place of NO ANSWER. */
+        w->c6.row = FW_C6_ROW_LINK_FAILED;
+        w->c6.known = false;
+        w->c6.no_ram = true;
     } else if (strcmp(view, "updates-wiz-absent-c") == 0) {
         w->cu.sec = CU_SEC_FAILED;
         w->c6.row = FW_C6_ROW_READY;

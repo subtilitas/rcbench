@@ -124,6 +124,8 @@ typedef enum {
     UPD_WIZ_TAG_NO_BLE,          /**< a bound device that is ON, and
                                       Bluetooth LE cannot link it (no C6
                                       link, no sync)                       */
+    UPD_WIZ_TAG_NO_RAM,          /**< the C6's link could not start: not
+                                      enough internal RAM                  */
 } upd_wiz_tag_t;
 
 /** @brief The last card's heading, while no step is current. */
