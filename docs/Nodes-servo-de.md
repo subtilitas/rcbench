@@ -40,8 +40,10 @@ seine SOURCE auf PASS ist PASS-THROUGH (Board 3, und Board 4 ab Protokoll 4.46),
 oder OUTPUTS_HI ist an seinen Pin gebunden, oder ein Programmierport von
 PROG mit einer Funktion außer NONE hält seinen Pin (`S3 PG`, eine
 Programmiersitzung oder der Puls des Ports; ein in FLAGS abgelehnter Port
-hält keinen). SOURCE BENCH, beim Start des
-IOmcu die jedes Kanals, ist für sich nicht aktiv. Ein inaktiver Ausgang
+hält keinen). SOURCE BENCH, beim Start von
+Board 3 die jedes Kanals, ist für sich nicht aktiv; Board 4 startet seine
+freien Kanäle in PASS-THROUGH
+([Die Standardquelle auf Board 4](#die-standardquelle-auf-board-4)). Ein inaktiver Ausgang
 hat keine Kachel und keine Kurve; die Kacheln rücken zusammen.
 
 Die Kurve ist der mittlere Strom des Messfensters, 200 Werte. Das Modul
@@ -271,7 +273,7 @@ Bildschirm zeigt.
 ## Die Verbindung zum Panel
 
 Das Panel erreicht das Servomodul über den BLE-Service der Module aus
-`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Siebzehn
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Achtzehn
 Steuer-Writes gehören der Servorolle; der GATT-Callback (Generic Attribute
 Profile) gibt sie sofort an den Task `srv`, neben der Warteschlange des
 Modul-Tasks, damit ein STOP nie hinter einem anderen Write wartet
@@ -286,8 +288,9 @@ SRV_WINREP bis SRV_CMD sind der Kanalstrom und seine Writes
 ([Seitenabos](#seitenabos)), SRV_STALL die Regel des Blockierstopps
 ([Der Blockierstopp](#der-blockierstopp)), die das Panel für TEST auf
 SERVO NODE sendet, SRV_ACCEPT fragt die ANNEHMEN-Karte an
-([Die ARM-Karte](#die-arm-karte)), und SRV_RUN ist das ARM eines Laufs an
-einem Modulport ([Die Laufreigabe](#die-laufreigabe)).
+([Die ARM-Karte](#die-arm-karte)), SRV_RUN ist das ARM eines Laufs an
+einem Modulport ([Die Laufreigabe](#die-laufreigabe)), und SRV_TRIP setzt
+die kritische Grenze eines Ports ([Kritische Grenzen](#kritische-grenzen)).
 
 | Write | Bytes | Das Modul tut |
 | --- | --- | --- |
@@ -310,6 +313,7 @@ einem Modulport ([Die Laufreigabe](#die-laufreigabe)).
 | SRV_STALL (0x22) | 6 | Bytes 1 und 2: die Kanäle, Bit k S<k+1>, 0 beendet die Regel; Bytes 3 und 4: die Schwelle, 1 bis 32767mA; Byte 5: Fenster in Folge, 1 bis 20 |
 | SRV_ACCEPT (0x23) | 1 | öffnet die ANNEHMEN-Karte; nur ihr 2s-Halten am Modul nimmt die Verbindung an und beendet ein Halten (Latch); es schaltet nichts scharf |
 | SRV_RUN (0x24) | 4 | Byte 1: 1 Beginn, 0 Ende; Bytes 2 und 3: der ARM-Wert, nicht 0 zum Beginn, 0 zum Ende. Ein Beginn ohne die Freigabe des Laufs öffnet die RUN-Karte; mit der Freigabe dieses Centrals und dieser Rollen schaltet er sofort scharf. Ein Ende beendet die Freigabe |
+| SRV_TRIP (0x25) | 4 | Byte 1: der Port, 0 (S1) bis 8 (S9), oder 0xFF nur für den Bericht; Bytes 2 und 3: die kritische Grenze, 0 (der Standard, 4000mA) oder 100 bis 4000mA, 0 mit 0xFF. POWER `CRIT_MA` dieses Ports, und `RCNODE_T_SRV_LIM` auf STREAM bis zum Ende der Verbindung ([Kritische Grenzen](#kritische-grenzen)) |
 | LANG (0x06) | 2 | die Sprache des Bildschirms, über den Modul-Task |
 
 Einen anderen Write nimmt das Modul nicht an: ATT-Fehler 0x13.
@@ -620,6 +624,104 @@ Fenster geht vor der Prüfung über Funk.
 1 Fenster zu 50ms ist der kürzeste Blockierstopp, 20 Fenster (1000ms) der
 längste. Der STOP hält wie jeder STOP: das nächste ARM oder ACCEPT
 braucht die Karte des Moduls. Das Panel sendet noch kein SRV_STALL.
+
+### Die Standardquelle auf Board 4
+
+Board 4 (rsn9) startet mit jedem freien Kanal in PASS-THROUGH: der
+Empfänger treibt die Servos, sobald die Bank für ihre Rolle scharf ist,
+ohne Panel und ohne App. Der IOmcu setzt das bei seinem Start
+([Link: Die Pages PASS und PASS_STAT](Link-de.md#die-pages-pass-und-pass_stat)),
+und das Modul stellt es wieder her, solange kein Central es verbunden
+hält (`node_srv_chan.c`):
+
+| Ereignis | Quelle |
+| --- | --- |
+| der Start des IOmcu (ab 4.49) | PASS-THROUGH auf jedem Kanal, dessen Ausgangspin kein gespeicherter OUTPUTS-Slot und kein Programmierport hält; BENCH auf den übrigen; ohne den Capture überall BENCH |
+| ein SRV_SOURCE eines Centrals, der Tipp auf die PORT-Zeile des Panels oder die Quellenliste von SERVO NODE, im Zustand SAFE | wie geschrieben, solange dieses Central das Modul verbunden hält |
+| das Ende der Verbindung, PANEL LOST, ein STOP, oder der Start des Moduls ohne Central | sobald das Modul SAFE ist, PASS gelesen ist und der IOmcu antwortet: jeder Kanal, der BENCH liest, zurück auf PASS-THROUGH, ein Register je Schreiben; ein Kanal, dessen Pin ein Slot oder ein Port hält, wird allein abgelehnt und bleibt BENCH; OFF bleibt OFF; ein Schreiben ohne Antwort wird alle 500ms wiederholt, bis es angenommen oder abgelehnt ist oder ein Central sich verbindet |
+| Board 3 | BENCH beim Start; das Modul schreibt nichts zurück |
+
+Jede Sicherheitsregel gilt weiter. Die Bank ist bei jedem Start SAFE, und
+nichts treibt vor einem ARM. Das Pad eines PASS-THROUGH-Kanals gehört dem
+Empfänger nur, solange die Bank für die Rolle dieses Kanals scharf ist;
+im Zustand SAFE ist es low. STOP, ein Fehler, der Link-Failsafe und PANEL
+LOST schalten die Bank SAFE und nehmen jedes Pad weg. Nichts davon wird
+über einen Neustart der Versorgung gehalten.
+
+Ein PASS-THROUGH-Kanal hält seinen Ausgangspin. Ein OUTPUTS-Schreiben, das
+einen Slot daran bindet, wird wie für einen reservierten Pin abgelehnt,
+also braucht ein Servolauf an einem Modulport zuerst BENCH: LIVE, SWEEP,
+RUDDER, LIMIT RUN und RUDDER AUTO von SERVO lehnen ARM mit `NODE S<k>:
+SOURCE IS NOT BENCH` in der READY-Zeile ab, bis ein Tipp auf die
+PORT-Zeile BENCH verlangt. TEST von SERVO NODE verlangt BENCH für seine
+Kanäle selbst. MOTOR & ESC an einem Modulport braucht einen Gas-Slot am
+Port, und ein Kanal mit gespeichertem Slot startet in BENCH.
+
+### Kritische Grenzen
+
+SRV_TRIP setzt die kritische Grenze eines Ports: das Critical-Register des
+INA3221 dieses Ports, dessen Alarm CRIT_N auf low zieht und den Wandler
+der Schiene in Hardware abschaltet, ohne Firmware ([Link: POWER auf Board
+4](Link-de.md#power-auf-board-4), Register `CRIT_MA`). Nur Board 4 ab
+Protokoll 4.49. Der Bereich ist 100mA bis 4000mA, 0 für den Standard
+4000mA. Das Bauteil vergleicht in Schritten von 40µV über dem 20mΩ-Shunt
+des Ports, 2mA je Schritt, also sind 100mA 50 Schritte und ein Schritt 2%
+der niedrigsten Grenze. Eine Wandlung aller 9 Ports dauert 840µs (3
+Kanäle, je 140µs für Shunt und Bus, ohne Mittelung; berechnet, nicht
+gemessen). Das Panel setzt keine Grenze; SERVO NODE zeigt die jedes Ports.
+
+| Write | Angenommen | Abgelehnt (op_why) | Write an den IOmcu |
+| --- | --- | --- | --- |
+| SRV_TRIP, eine Grenze ungleich 0 auf oder unter der geltenden | immer | NO IOMCU 3; NO CRIT 14: nicht Board 4 ab Protokoll 4.49, oder POWER noch nicht gelesen | POWER `CRIT_MA` k |
+| SRV_TRIP, jede andere Änderung: höher, 0 (zurück auf 4000mA), oder die geltende Grenze nicht bestätigt (noch nicht gelesen, ihr letztes Lesen fehlgeschlagen, ein Schreiben ohne TAKEN, eine neue IDENTITY) | das Tor | der Grund des Tors, 1 bis 4; NO CRIT 14 | POWER `CRIT_MA` k |
+| SRV_TRIP mit Port 0xFF | immer, nur Grenze 0 | | keiner: nur der Bericht |
+
+Die op-Felder melden es als op 0x25. Der IOmcu nimmt den Wert in jedem
+Zustand der Bank. Solange die Schiene läuft, schreibt der Controller eine
+geänderte Grenze in seinen nächsten Schritten in das Bauteil, einen Port
+je Millisekunde; sonst beim nächsten Start mit denen aller Ports. Eine
+Grenze unter dem Strom des Ports löst sofort aus.
+
+Was eine Auslösung tut, bleibt: CRIT_N low stoppt die Schiene (`REASON`
+CRIT 5), das Register TRIPPED von POWER hält das Bit des Ports und Bit 9 bis zum nächsten
+RAIL 1 von POWER, der Prüfstand geht SAFE mit gesetztem Arm-Latch bis zu einem
+CLEAR, und der Frame des Moduls und das Panel nennen den Port (`CRIT
+S4`). Die Grenzen werden nicht gespeichert: jeder Start des IOmcu setzt
+4000mA an jedem Port. Sie zu speichern bräuchte eine neue Satzversion des
+Ausgangsspeichers, die jedes ältere IOmcu-Image als keinen Satz liest; ein
+Wechsel zurück auf ein älteres Image verlöre also jede gespeicherte
+Zuordnung. Ein Central setzt seine Grenzen nach dem Verbinden aus dem
+Bericht unten wieder.
+
+Ab dem ersten SRV_TRIP auf einer Verbindung, auch einem nur für den
+Bericht, sendet das Modul `RCNODE_T_SRV_LIM` auf STREAM alle 500ms bis zum
+Ende der Verbindung, und nach jedem Schreiben sofort einmal. Vor jedem
+liest es POWER `CRIT_MA`. Das Panel fragt es einmal je Verbindung an,
+nach SRV_PWREP.
+
+| Byte | Feld |
+| --- | --- |
+| 0-5 | Kopf, Typ 0x56 |
+| 6 | Flags: 0x01 `limit_ma` gelesen, 0x02 `rail_ma` gelesen, 0x04 `trip` gelesen |
+| 7 | 0 |
+| 8-9 | `rail_ma`: die Strombegrenzung des Wandlers, POWER `RAIL_MA`, mA |
+| 10-11 | `trip`: Bits 0 bis 9 des POWER-Registers TRIPPED, Bit k der kritische Alarm von Port k, Bit 9 CRIT_N low |
+| 12-29 | `limit_ma` S1 bis S9, je 2 Bytes, mA, 100 bis 4000 |
+
+30 Bytes; die ATT-MTU muss 33 oder mehr sein. Die Grenze eines Ports, die
+das Modul nicht bestätigt hat, liest sich 0. Ein Feld mit gelöschtem
+Flag liest sich 0: Board 3, ein IOmcu vor 4.49, oder noch nicht gelesen.
+Eine App, die vor dem Paket gebaut ist, fragt nie danach.
+
+SENSE_LIMIT, der einstellbare Alarm je Kanal, ist eine eigene Einstellung:
+die LIMIT-Zeilen von SETUP > SENSORS des Panels schreiben ihn über den
+Seitentunnel, und auf Board 4 schaltet er am IOmcu nichts
+([Link: SENSE_LIMIT](LinkSensors-de.md#sense_limit)).
+
+Die eigene Strombegrenzung der Schiene, `rail_ma`, ist keine Einstellung:
+der IOmcu setzt das IOUT_LIMIT des Wandlers aus dem PD-Vertrag
+([Link: POWER auf Board 4](Link-de.md#power-auf-board-4)), und die App
+liest es hier. Die Spannung der Schiene stellt die App mit SRV_SETMV.
 
 ### Die ARM-Karte
 
@@ -1027,9 +1129,9 @@ ATT-Fehler 0x80 (`RCNODE_ATT_BOND`):
 
 | Schreiben | Jedes Central, APP MODE ein | Jedes Central, APP MODE aus | Gebundenes Central |
 | --- | --- | --- | --- |
-| Lesen, SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | ja | ja | ja |
-| SRV_ARM, SRV_POWER ON, SRV_PEAKS | ja | nein | ja |
-| SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS oder BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | nein | nein | ja |
+| Lesen, SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, SRV_TRIP 0xFF (der Bericht), LANG | ja | ja | ja |
+| SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_TRIP, SRV_PEAKS | ja | nein | ja |
+| SRV_ACCEPT, SRV_SOURCE PASS oder BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | nein | nein | ja |
 
 SRV_RUN gehört dem Panel: die Handy-App sendet es nicht, und das Halten
 seiner RUN-Karte gibt die späteren ARMs des Laufs ohne Karte frei, mehr als
@@ -1038,7 +1140,9 @@ bekommt 0x80, mit APP MODE ein oder aus, und seine RUN-Karte öffnet nie.
 
 STOP, SAFE und jedes AUS gehen von jedem Central durch. APP MODE ist ab
 Werk ein: die Telefon-App, die sich nicht bindet, verbindet sich, liest,
-schaltet mit der Karte des Moduls scharf und schaltet Schiene und Ports.
+schaltet mit der Karte des Moduls scharf, stellt die Spannung der Schiene
+(SRV_SETMV) und die kritische Grenze jedes Ports (SRV_TRIP) ein und
+schaltet Schiene und Ports.
 2s Halten auf der APP-MODE-Taste des BOND-Bildschirms schaltet
 ihn aus und ein; das Modul behält die Wahl. Mit APP MODE aus liest ein
 ungebundenes Central nur und schaltet nur aus.
@@ -1124,7 +1228,10 @@ Die Zeilen ab PASS in der Tabelle von
 [Die Verbindung zum Core2350B](Nodes-de.md#die-verbindung-zum-core2350b)
 speisen den Bildschirm: PASS und PASS_STAT auf Board 3 und auf Board 4 ab
 4.46, CHANNELS und CHANNELS_HI auf Board 4 vor 4.46 (es hat dort keine
-PASS-Seite; mit PASS braucht der Bildschirm keinen befohlenen Puls), BENCH, solange ein Ausgang als Gas gebunden ist,
+PASS-Seite; mit PASS braucht der Bildschirm keinen befohlenen Puls), die
+16 Register von POWER auf Board 4 ab 4.49 (13 ab 4.44, 6 davor; `RAIL_MA`
+das letzte), `CRIT_MA` von POWER alle 500ms auf einer
+Verbindung, die SRV_TRIP sandte, BENCH, solange ein Ausgang als Gas gebunden ist,
 OUTPUTS und CHAN_CFG mit ihren HI-Hälften und PROG alle 1000ms auf
 beiden. Mit PASS kommen etwa 220 Link-Frames je Sekunde hinzu (PASS
 160, BENCH 65, solange ein Gas gebunden ist, PASS_STAT 16, OUTPUTS und

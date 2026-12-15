@@ -1438,6 +1438,16 @@ Aktuelle Einschränkungen:
   also nie einen ESC während eines Laufs nur der Surfaces, und umgekehrt
   mit ARM 0x0002. Der IOmcu prüft das in jedem Durchlauf der Hauptschleife
   ([Link, Die Pages PASS und PASS_STAT](Link-de.md#die-pages-pass-und-pass_stat)).
+- Das rsn9-Servomodul (Board 4) startet jeden freien Kanal auf
+  PASS-THROUGH, und sein Modul stellt BENCH-Kanäle wieder auf
+  PASS-THROUGH, wenn kein Central es verbunden hält (das Ende der
+  Verbindung, PANEL LOST, ein STOP). Die Pads entscheidet weiter die Regel
+  oben: die Bank startet SAFE, ein PASS-THROUGH-Pad ist low, bis ein ARM
+  die Rolle des Kanals nennt, und STOP, ein Fehler, der Failsafe und PANEL
+  LOST nehmen es weg. Das Modul schreibt die Quelle nur im Zustand SAFE
+  zurück. Nichts davon wird über einen Neustart der Versorgung gehalten
+  ([Servomodul: Die Standardquelle auf Board
+  4](Nodes-servo-de.md#die-standardquelle-auf-board-4)).
 - Ein ARM für die andere Rolle geht über ein Schalten auf SAFE. Das Panel schreibt
   ARM = 0, wartet mindestens 100ms und schreibt dann die neuen Rollen; den
   Wechsel von einem ARM ungleich 0 zu einem anderen weist der IOmcu

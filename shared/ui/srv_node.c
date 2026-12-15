@@ -129,6 +129,8 @@ static void link_reset(rnode_ctl_t *r, bool up)
     c->stall_due = false;
     c->pw_st = SRV_WINS_OWED;
     c->have_pw = false;
+    c->lim_st = SRV_WINS_OWED;
+    c->have_lim = false;
     c->bonded = false;
 }
 
@@ -370,7 +372,8 @@ static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
         p.hdr = pg.hdr;
     }
     if (page || p.hdr.type == RCNODE_T_SRV || p.hdr.type == RCNODE_T_SRV_PW
-        || p.hdr.type == RCNODE_T_SRV_WIN || p.hdr.type == RCNODE_T_SRV_PASS) {
+        || p.hdr.type == RCNODE_T_SRV_WIN || p.hdr.type == RCNODE_T_SRV_PASS
+        || p.hdr.type == RCNODE_T_SRV_LIM) {
         /* These share the node's STREAM seq; STATUS counts its own, and
          * a packet of another role is no packet of this node's. */
         if (c->have_seq) {
@@ -394,6 +397,12 @@ static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
         c->pw = p.u.srv_pw;
         c->pw_ms = now_ms;
         c->have_pw = true;
+        return;
+    }
+    if (p.hdr.type == RCNODE_T_SRV_LIM) {
+        c->lim = p.u.srv_lim;
+        c->lim_ms = now_ms;
+        c->have_lim = true;
         return;
     }
     if (p.hdr.type == RCNODE_T_STATUS) {
@@ -461,6 +470,8 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
             ++c->on_acks;
         } else if (c->wr_op == RCNODE_OP_SRV_PWREP && c->pw_st == SRV_WINS_SENT) {
             c->pw_st = SRV_WINS_ON;
+        } else if (c->wr_op == RCNODE_OP_SRV_TRIP && c->lim_st == SRV_WINS_SENT) {
+            c->lim_st = SRV_WINS_ON;
         }
     } else {
         /* A refused first WINREP or PWREP is an older node's answer, not a
@@ -468,7 +479,9 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
         const bool probe = ((c->wr_op == RCNODE_OP_SRV_WINREP
                              && c->win_st == SRV_WINS_SENT)
                             || (c->wr_op == RCNODE_OP_SRV_PWREP
-                                && c->pw_st == SRV_WINS_SENT))
+                                && c->pw_st == SRV_WINS_SENT)
+                            || (c->wr_op == RCNODE_OP_SRV_TRIP
+                                && c->lim_st == SRV_WINS_SENT))
                            && c->b.wr_status != BLEU_STATUS_TIMEOUT
                            && c->b.wr_status != BLEU_STATUS_LOST;
         c->wr_failed += probe ? 0u : 1u;
@@ -496,6 +509,10 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
         } else if (c->wr_op == RCNODE_OP_SRV_PWREP && c->pw_st == SRV_WINS_SENT) {
             c->pw_st = c->b.wr_status == BLEU_STATUS_TIMEOUT ? SRV_WINS_OWED
                                                               : SRV_WINS_NONE;
+        } else if (c->wr_op == RCNODE_OP_SRV_TRIP && c->lim_st == SRV_WINS_SENT) {
+            /* Refused: a node built before the limits. */
+            c->lim_st = c->b.wr_status == BLEU_STATUS_TIMEOUT ? SRV_WINS_OWED
+                                                               : SRV_WINS_NONE;
         } else if (c->wr_op == RCNODE_OP_SRV_WINREP && c->win_st == SRV_WINS_ON
                    && c->b.wr_status != BLEU_STATUS_TIMEOUT
                    && c->b.wr_status != BLEU_STATUS_LOST) {
@@ -526,7 +543,8 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
 static bool send(srv_node_t *c, const rcnode_ctl_t *w, uint32_t now_ms)
 {
     const uint8_t arg = w->op == RCNODE_OP_SRV_POWER ? w->pw_on
-                        : w->op == RCNODE_OP_SRV_SOURCE ? w->src : 0u;
+                        : w->op == RCNODE_OP_SRV_SOURCE ? w->src
+                        : w->op == RCNODE_OP_SRV_TRIP ? w->trip_ch : 0u;
     if (!c->bonded && rcnode_srv_bond_class(w->op, arg) != RCNODE_BOND_ALWAYS) {
         return false;   /* only a bonded link carries the panel's own */
     }
@@ -622,7 +640,8 @@ static bool off_due(srv_node_t *c, uint32_t now_ms)
 static bool chan_ready(const srv_node_t *c, uint32_t now_ms)
 {
     if (c->win_st == SRV_WINS_OWED || c->rail_on_due || c->port_on_due != 0u
-        || (c->pw_want && c->pw_st == SRV_WINS_OWED)) {
+        || (c->pw_want && c->pw_st == SRV_WINS_OWED)
+        || (c->pw_st == SRV_WINS_ON && c->lim_st == SRV_WINS_OWED)) {
         return true;
     }
     if (c->win_st != SRV_WINS_ON) {
@@ -668,6 +687,16 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
             return false;
         }
         c->pw_st = SRV_WINS_SENT;
+        return true;
+    }
+    if (c->pw_st == SRV_WINS_ON && c->lim_st == SRV_WINS_OWED) {
+        /* The limits' report alone: the panel writes no limit. */
+        w.op = RCNODE_OP_SRV_TRIP;
+        w.trip_ch = RCNODE_TRIP_REPORT;
+        if (!send(c, &w, now_ms)) {
+            return false;
+        }
+        c->lim_st = SRV_WINS_SENT;
         return true;
     }
     /* SETMV, SOURCE, PEAKS and CMD only with the stream running. */
@@ -1173,6 +1202,11 @@ void srv_node_view(const srv_node_t *c, uint32_t now_ms, srv_view_t *out)
                     && (uint32_t)(now_ms - c->pw_ms) < SRV_STALE_MS;
     if (out->pw_fresh) {
         out->pw = c->pw;
+    }
+    out->lim_fresh = srv_node_up(c) && c->have_lim
+                     && (uint32_t)(now_ms - c->lim_ms) < SRV_LIM_STALE_MS;
+    if (out->lim_fresh) {
+        out->lim = c->lim;
     }
     out->trips = c->trips;
 }

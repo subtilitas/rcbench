@@ -36,7 +36,7 @@ extern "C" {
 
 /** @brief The pass counts older than this read "--", ms: 3 packets. */
 #define SRVN_PASS_STALE_MS 1500u
-/** @brief The critical limit a port, mA: fixed on the rsn9 (decision 14). */
+/** @brief A port's critical limit by default, and its highest, mA. */
 #define SRVN_CRIT_MA 4000
 /** @brief A set point step of the keys, mV. */
 #define SRVN_MV_STEP 100u
@@ -73,7 +73,7 @@ typedef enum {
 
 /**
  * @brief Port @p k's power tag, as CHANNELS and OUTPUTS' node grid show
- *        it: CRIT 4.0A (UI_DANGER) after a trip, ON (UI_OK), NO SWITCH
+ *        it: CRIT and the port's critical limit, CRIT 4.0A by default (UI_DANGER), after a trip, ON (UI_OK), NO SWITCH
  *        (dim) without a switch fitted, BEC (UI_WARN) where the port check
  *        found one, else PWR OFF (UI_WARN); `--` (dim) without a current
  *        frame.
@@ -270,6 +270,20 @@ const char *srvn_fmt_v(uint32_t mv, char *buf, size_t n);
  *        @param n Its size.  @return buf.
  */
 const char *srvn_fmt_a(int32_t ma, char *buf, size_t n);
+
+/**
+ * @brief Port @p k's critical limit as the node last reported it
+ *        (RCNODE_T_SRV_LIM, POWER CRIT_MA), else SRVN_CRIT_MA, the default.
+ * @param v The view.  @param k The port, 0 to 8.
+ * @return mA, RCNODE_TRIP_MA_MIN to SRVN_CRIT_MA.
+ */
+int32_t srvn_crit_ma(const srv_view_t *v, unsigned k);
+
+/**
+ * @brief Whether every port's critical limit is the same, srvn_crit_ma().
+ * @param v The view.  @return true when it is.
+ */
+bool srvn_crit_same(const srv_view_t *v);
 
 /**
  * @brief The rail controller's STATE as a word: OFF, ACK, RAMP, F7, F8,

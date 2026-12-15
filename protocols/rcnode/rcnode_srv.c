@@ -311,6 +311,56 @@ void rcnode_srv_pass_body(const uint8_t *b, rcnode_srv_pass_t *s)
     }
 }
 
+bool rcnode_trip_ma_ok(uint16_t ma)
+{
+    return ma == 0u || (ma >= RCNODE_TRIP_MA_MIN && ma <= RCNODE_TRIP_MA_MAX);
+}
+
+/** @brief Whether RCNODE_T_SRV_LIM's fields are in range. */
+static bool srv_lim_ok(const rcnode_srv_lim_t *s)
+{
+    if ((s->flags & (uint8_t)~RCNODE_SLM_ALL) != 0u) {
+        return false;
+    }
+    if ((s->trip & (uint16_t)~RCNODE_SLM_TRIP_ALL) != 0u) {
+        return false;
+    }
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        if (!rcnode_trip_ma_ok(s->limit_ma[k])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+size_t rcnode_enc_srv_lim(const rcnode_srv_lim_t *p, uint8_t *out, size_t cap)
+{
+    if (p == NULL || out == NULL || cap < RCNODE_SRV_LIM_LEN || !srv_lim_ok(p)) {
+        return 0u;
+    }
+    put_hdr(out, RCNODE_T_SRV_LIM, &p->hdr);
+    out[6] = p->flags;
+    out[7] = 0u;
+    put16(out + 8, p->rail_ma);
+    put16(out + 10, p->trip);
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        put16(out + 12u + (size_t)2u * k, p->limit_ma[k]);
+    }
+    return RCNODE_SRV_LIM_LEN;
+}
+
+rcnode_err_t rcnode_srv_lim_body(const uint8_t *b, rcnode_srv_lim_t *s)
+{
+    get_hdr(b, &s->hdr);
+    s->flags = b[6];
+    s->rail_ma = get16(b + 8);
+    s->trip = get16(b + 10);
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        s->limit_ma[k] = get16(b + 12u + (size_t)2u * k);
+    }
+    return (b[7] == 0u && srv_lim_ok(s)) ? RCNODE_OK : RCNODE_ERR_RANGE;
+}
+
 /* ------------------------------------------------ the servo operations */
 
 size_t rcnode_srv_ctl_len(uint8_t op)
@@ -320,6 +370,7 @@ size_t rcnode_srv_ctl_len(uint8_t op)
     case RCNODE_OP_SRV_PEAKS:  return 2u;
     case RCNODE_OP_SRV_KAT:
     case RCNODE_OP_SRV_SETMV:
+    case RCNODE_OP_SRV_TRIP:
     case RCNODE_OP_SRV_SOURCE: return 4u;
     case RCNODE_OP_SRV_CMD:    return 1u + 2u * RCNODE_SRV_CH;
     default:                   return rcnode_sub_ctl_len(op);
@@ -341,6 +392,10 @@ bool rcnode_srv_ctl_ok(const rcnode_ctl_t *c)
                && (c->src_mask & (uint16_t)~CH_MASK) == 0u;
     case RCNODE_OP_SRV_PEAKS:
         return c->peaks != 0u && (c->peaks & (uint8_t)~RCNODE_SPK_ALL) == 0u;
+    case RCNODE_OP_SRV_TRIP:
+        return c->trip_ch == RCNODE_TRIP_REPORT
+                   ? c->trip_ma == 0u
+                   : c->trip_ch < RCNODE_SRV_CH && rcnode_trip_ma_ok(c->trip_ma);
     case RCNODE_OP_SRV_CMD:
         for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
             if (c->cmd[k] > RCNODE_CMD_MAX && c->cmd[k] != RCNODE_CMD_NONE) {
@@ -374,6 +429,10 @@ void rcnode_srv_ctl_put(const rcnode_ctl_t *c, uint8_t *out)
     case RCNODE_OP_SRV_PEAKS:
         out[1] = c->peaks;
         break;
+    case RCNODE_OP_SRV_TRIP:
+        out[1] = c->trip_ch;
+        put16(out + 2, c->trip_ma);
+        break;
     case RCNODE_OP_SRV_CMD:
         for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
             put16(out + 1u + (size_t)2u * k, c->cmd[k]);
@@ -405,6 +464,10 @@ void rcnode_srv_ctl_get(const uint8_t *b, rcnode_ctl_t *c)
         break;
     case RCNODE_OP_SRV_PEAKS:
         c->peaks = b[1];
+        break;
+    case RCNODE_OP_SRV_TRIP:
+        c->trip_ch = b[1];
+        c->trip_ma = get16(b + 2);
         break;
     case RCNODE_OP_SRV_CMD:
         for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {

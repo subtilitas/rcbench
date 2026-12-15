@@ -473,6 +473,200 @@ TEST_CASE(the_queue_holds_eight_and_ends_the_ninth)
     nsw_sent(NULL, NULL);
 }
 
+/** @brief Board 4's channels owed back to PASS-THROUGH while no central
+ *  is linked: the BENCH ones, only once the IOmcu is taken, PASS read and
+ *  the node SAFE; none without the capture; board 3 keeps BENCH. */
+TEST_CASE(board_4_puts_bench_channels_back_to_pass_through)
+{
+    node_srv_view_t v;
+    bool ready = false;
+    view(&v);
+    v.pass[LINK_PA_SOURCE(2)] = LINK_PA_SRC_PASS;
+    v.pass[LINK_PA_SOURCE(5)] = LINK_PA_SRC_OFF;
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0x01DBu);
+    CHECK(ready);
+    /* Not yet: ARMED (the node's or the IOmcu's word), PASS unread, no
+     * IOmcu. */
+    v.pol.arm = NODE_SRV_ARMED;
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(!ready);
+    view(&v);
+    v.status[LINK_ST_STATE] = LINK_STATE_ARMED;
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(!ready);
+    view(&v);
+    v.read_rows &= ~(1u << NODE_SRV_ROW_PASS);
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(!ready);
+    view(&v);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 45u;   /* no PASS before 4.46 */
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(!ready);
+    view(&v);
+    v.pol.iomcu_lost = true;
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(!ready);
+    /* Final and empty: no capture, or board 3. */
+    view(&v);
+    v.pass[LINK_PA_FLAGS] = LINK_PA_F_NO_CAPTURE;
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(ready);
+    view(&v);
+    v.board = NODE_SRV_IOMCU_BOARD;
+    CHECK_EQ(nsw_pass_back(&v, &ready), 0u);
+    CHECK(ready);
+    CHECK_EQ(nsw_pass_back(NULL, &ready), 0u);
+    CHECK(!ready);
+}
+
+/** @brief A TRIP's write of a port's critical limit: lower or equal
+ *  taken while the gate is shut, any other change (higher, 0 the default,
+ *  unknown) only through the gate; no CRIT_MA (board 3, before 4.49, POWER
+ *  unread) and no IOmcu refuse. */
+TEST_CASE(a_trip_limit_lowers_always_and_raises_through_the_gate)
+{
+    node_srv_view_t v;
+    view(&v);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 49u;
+    CHECK(nsw_has_crit(&v));
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_STOP, true, 2000u, 1500u), RCNODE_SOY_OK);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_STOP, true, 2000u, 2000u), RCNODE_SOY_OK);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_STOP, true, 2000u, 2001u), RCNODE_SOY_STOP);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_NO_PANEL, true, 2000u, 0u),
+             RCNODE_SOY_NO_PANEL);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_NO_PANEL, false, 2000u, 500u),
+             RCNODE_SOY_NO_PANEL);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_OK, true, 2000u, 4000u), RCNODE_SOY_OK);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_OK, false, 0u, 0u), RCNODE_SOY_OK);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 48u;
+    CHECK(!nsw_has_crit(&v));
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_OK, true, 2000u, 100u), RCNODE_SOY_NO_CRIT);
+    view(&v);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 49u;
+    v.board = NODE_SRV_IOMCU_BOARD;
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_OK, true, 2000u, 100u), RCNODE_SOY_NO_CRIT);
+    view(&v);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 49u;
+    v.read_rows &= ~(1u << NODE_SRV_ROW_POWER);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_OK, true, 2000u, 100u), RCNODE_SOY_NO_CRIT);
+    view(&v);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 49u;
+    v.pol.iomcu_lost = true;
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_OK, true, 2000u, 100u), RCNODE_SOY_NO_IOMCU);
+    CHECK_EQ(nsw_judge_trip(NULL, NODE_SRV_PW_OK, true, 2000u, 100u), RCNODE_SOY_NO_IOMCU);
+    CHECK(!nsw_has_crit(NULL));
+}
+
+/** @brief The copy of CRIT_MA: only a confirmed entry lets a write past
+ *  the gate.  4000 read, 500 written, the read-back failed: a later 3000
+ *  is not a reduction and meets the STOP gate; an unknown write result,
+ *  a new IDENTITY and an IOmcu without CRIT_MA drop entries too. */
+TEST_CASE(only_a_confirmed_limit_lets_a_trip_past_the_gate)
+{
+    node_srv_view_t v;
+    view(&v);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 49u;
+    nsw_lim_t c;
+    memset(&c, 0, sizeof c);
+    nsw_lim_clear(&c);
+    uint16_t regs[RCNODE_SRV_CH];
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        regs[k] = 4000u;
+    }
+    nsw_lim_read(&c, &v, true, regs);
+    uint16_t cur = 0u;
+    CHECK(nsw_lim_get(&c, 2u, &cur));
+    CHECK_EQ(cur, 4000u);
+    nsw_lim_wrote(&c, 2u, 500u, RCNODE_SOR_TAKEN);
+    CHECK(nsw_lim_get(&c, 2u, &cur));
+    CHECK_EQ(cur, 500u);
+    nsw_lim_read(&c, &v, false, regs);   /* the read-back failed */
+    bool have = nsw_lim_get(&c, 2u, &cur);
+    CHECK(!have);
+    CHECK_EQ(cur, 0u);
+    CHECK_EQ(nsw_judge_trip(&v, NODE_SRV_PW_STOP, have, cur, 3000u), RCNODE_SOY_STOP);
+    /* A write without TAKEN drops its entry alone. */
+    nsw_lim_read(&c, &v, true, regs);
+    nsw_lim_wrote(&c, 4u, 500u, RCNODE_SOR_NO_ANSWER);
+    CHECK(!nsw_lim_get(&c, 4u, &cur));
+    CHECK(nsw_lim_get(&c, 3u, &cur));
+    nsw_lim_wrote(&c, 3u, 500u, RCNODE_SOR_NACK);
+    CHECK(!nsw_lim_get(&c, 3u, &cur));
+    /* 0 written and taken is 4000mA. */
+    nsw_lim_wrote(&c, 3u, 0u, RCNODE_SOR_TAKEN);
+    CHECK(nsw_lim_get(&c, 3u, &cur));
+    CHECK_EQ(cur, 4000u);
+    /* A value out of range in a read: nothing confirmed. */
+    regs[5] = 99u;
+    nsw_lim_read(&c, &v, true, regs);
+    CHECK_EQ(c.valid, 0u);
+    regs[5] = 4000u;
+    /* A new IDENTITY (the IOmcu restarted at 4000mA): every entry goes. */
+    nsw_lim_read(&c, &v, true, regs);
+    nsw_lim_wrote(&c, 1u, 300u, RCNODE_SOR_TAKEN);
+    v.id_gen++;
+    nsw_lim_follow(&c, &v);
+    CHECK(!nsw_lim_get(&c, 1u, &cur));
+    CHECK_EQ(c.valid, 0u);
+    /* An IOmcu without CRIT_MA keeps none, read or written. */
+    nsw_lim_read(&c, &v, true, regs);
+    CHECK_EQ(c.valid, 0x01FFu);
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 48u;
+    nsw_lim_follow(&c, &v);
+    CHECK_EQ(c.valid, 0u);
+    nsw_lim_read(&c, &v, true, regs);
+    CHECK_EQ(c.valid, 0u);
+    /* Past port 8: nothing. */
+    nsw_lim_wrote(&c, 9u, 500u, RCNODE_SOR_TAKEN);
+    CHECK(!nsw_lim_get(&c, 9u, &cur));
+}
+
+/** @brief The restore keeps an unanswered channel owed and tries it
+ *  again after 500ms, never sooner; TAKEN and the IOmcu's refusal settle
+ *  a channel; a channel read as PASS or OFF leaves the debt; nothing
+ *  while ARMED; a central's link stops it. */
+TEST_CASE(an_unanswered_restore_is_tried_again_until_settled)
+{
+    node_srv_view_t v;
+    view(&v);   /* board 4, SAFE, PASS read, every channel BENCH */
+    nsw_back_t b;
+    memset(&b, 0, sizeof b);
+    nsw_back_arm(&b);
+    CHECK_EQ(nsw_back_due(&b, &v, 1000u), 0x01FFu);
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        nsw_back_result(&b, k, k == 3u ? RCNODE_SOR_NO_ANSWER
+                               : k == 8u ? RCNODE_SOR_NACK : RCNODE_SOR_TAKEN);
+        if (k != 3u) {
+            v.pass[LINK_PA_SOURCE(k)] = k == 8u ? LINK_PA_SRC_BENCH : LINK_PA_SRC_PASS;
+        }
+    }
+    CHECK_EQ(b.owed, 0x0008u);   /* S4 timed out: still owed */
+    CHECK_EQ(nsw_back_due(&b, &v, 1000u + NSW_BACK_RETRY_MS - 1u), 0u);
+    CHECK_EQ(nsw_back_due(&b, &v, 1000u + NSW_BACK_RETRY_MS), 0x0008u);
+    nsw_back_result(&b, 3u, RCNODE_SOR_NO_ANSWER);
+    /* ARMED meanwhile: nothing, still owed. */
+    v.pol.arm = NODE_SRV_ARMED;
+    CHECK_EQ(nsw_back_due(&b, &v, 3000u), 0u);
+    CHECK_EQ(b.owed, 0x0008u);
+    v.pol.arm = NODE_SRV_SAFE;
+    /* The unanswered write did land: PASS read settles it. */
+    v.pass[LINK_PA_SOURCE(3)] = LINK_PA_SRC_PASS;
+    CHECK_EQ(nsw_back_due(&b, &v, 3000u), 0u);
+    CHECK_EQ(b.owed, 0u);
+    /* A central links: nothing owed; its end owes every channel again. */
+    nsw_back_arm(&b);
+    nsw_back_stop(&b);
+    CHECK_EQ(nsw_back_due(&b, &v, 9000u), 0u);
+    v.pass[LINK_PA_SOURCE(5)] = LINK_PA_SRC_BENCH;
+    nsw_back_arm(&b);
+    CHECK_EQ(nsw_back_due(&b, &v, 9000u), 0x0120u);   /* S6 and S9 read BENCH */
+    /* Board 3 settles everything at once. */
+    nsw_back_arm(&b);
+    v.board = NODE_SRV_IOMCU_BOARD;
+    CHECK_EQ(nsw_back_due(&b, &v, 20000u), 0u);
+    CHECK_EQ(b.owed, 0u);
+}
+
 int main(void)
 {
     RUN(a_lower_set_point_is_taken_without_the_link_and_a_raise_needs_it);
@@ -488,5 +682,9 @@ int main(void)
     RUN(board_4_before_4_46_sends_the_commanded_pulse_while_armed);
     RUN(the_queue_holds_eight_and_ends_the_ninth);
     RUN(a_cmd_past_150ms_sends_no_further_request);
+    RUN(board_4_puts_bench_channels_back_to_pass_through);
+    RUN(a_trip_limit_lowers_always_and_raises_through_the_gate);
+    RUN(only_a_confirmed_limit_lets_a_trip_past_the_gate);
+    RUN(an_unanswered_restore_is_tried_again_until_settled);
     return test_summary("node_srv_win");
 }

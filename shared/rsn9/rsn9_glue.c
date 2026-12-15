@@ -406,7 +406,8 @@ void rsn9_glue_page_rd(const rsn9_glue_t *g, uint16_t pause, uint8_t off,
 {
     rsn9_status_t st;
     rsn9_rail_status(&g->ctl, &st);
-    uint16_t regs[LINK_PW_COUNT_RSN9];
+    uint16_t regs[LINK_PW_COUNT_CRIT];
+    memset(regs, 0, sizeof(regs));   /* PORT_SET and PORT_CLR read 0 */
     power_read(&g->pg, 0u, LINK_PW_COUNT, regs);
     regs[LINK_PW_FITTED]  = rsn9_power_fitted(&st);
     regs[LINK_PW_PORT_ON] = st.ports;
@@ -415,9 +416,13 @@ void rsn9_glue_page_rd(const rsn9_glue_t *g, uint16_t pause, uint8_t off,
         regs[LINK_PW_PORT_WANT] |= prog_rail_claim(&g->rail);
     }
     rsn9_power_regs(&st, g->set_mv, g->kept, pause, &regs[LINK_PW_RAIL_MV]);
+    regs[LINK_PW_RAIL_MA] = st.ilim_ma;
+    for (unsigned k = 0; k < RSN9_PORTS; ++k) {
+        regs[LINK_PW_CRIT_MA(k)] = st.crit_ma[k];
+    }
     for (unsigned i = 0; i < n; ++i) {
         const unsigned r = (unsigned)off + i;
-        out[i] = (r < LINK_PW_COUNT_RSN9) ? regs[r] : 0u;
+        out[i] = (r < LINK_PW_COUNT_CRIT) ? regs[r] : 0u;
     }
 }
 
@@ -444,10 +449,39 @@ static uint16_t added_bits(const power_page_t *pg, uint16_t claim,
     return 0u;
 }
 
+/**
+ * @brief A write of CRIT_MA: every value 0 or LINK_PW_CRIT_MIN to
+ *        LINK_PW_CRIT_MAX, taken whole into the controller.
+ * @param g The glue.  @param off First register, 16 or more.
+ * @param n Count.  @param v Values.
+ * @return 0, LINK_NACK_BAD_RANGE past the page or LINK_NACK_BAD_VALUE.
+ */
+static uint8_t crit_wr(rsn9_glue_t *g, uint8_t off, uint8_t n, const uint16_t *v)
+{
+    if ((unsigned)off + n > (unsigned)LINK_PW_COUNT_CRIT) {
+        return (uint8_t)LINK_NACK_BAD_RANGE;
+    }
+    for (unsigned i = 0; i < n; ++i) {
+        if (v[i] != 0u && (v[i] < LINK_PW_CRIT_MIN || v[i] > LINK_PW_CRIT_MAX)) {
+            return (uint8_t)LINK_NACK_BAD_VALUE;
+        }
+    }
+    for (unsigned i = 0; i < n; ++i) {
+        rsn9_rail_set_crit(&g->ctl, (uint8_t)(off + i - LINK_PW_CRIT_MA0), v[i]);
+    }
+    return 0u;
+}
+
 uint8_t rsn9_glue_page_wr(rsn9_glue_t *g, const rsn9_glue_in_t *in,
                           uint8_t off, uint8_t n, const uint16_t *v,
                           uint32_t now)
 {
+    if (off >= (uint8_t)LINK_PW_CRIT_MA0) {
+        return crit_wr(g, off, n, v);
+    }
+    if ((unsigned)off + n > (unsigned)LINK_PW_RAIL_MA) {
+        return (uint8_t)LINK_NACK_READ_ONLY;   /* RAIL_MA */
+    }
     uint16_t bits = 0u;
     bool set = false;
     const int b = prog_rail_bits(off, n, v, &bits, &set);

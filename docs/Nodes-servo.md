@@ -37,8 +37,9 @@ An output is active by the IOmcu's own rule for the rail: its SOURCE on
 PASS is PASS-THROUGH (board 3, and board 4 from protocol 4.46), a slot of OUTPUTS or OUTPUTS_HI is
 bound to its pin, or a programming port of PROG with a function other
 than NONE holds its pin (`S3 PG`, a programming session or the port's
-pulse; a port refused in FLAGS holds none). SOURCE BENCH, every channel's at the IOmcu's start, is not active
-by itself. An inactive output has no tile and no trace; the tiles close
+pulse; a port refused in FLAGS holds none). SOURCE BENCH, every channel's at board 3's start, is not active
+by itself; board 4 starts its free channels in PASS-THROUGH
+([The default source on board 4](#the-default-source-on-board-4). An inactive output has no tile and no trace; the tiles close
 up.
 
 The trace is the sense window's mean current, 200 samples. The node reads
@@ -251,7 +252,7 @@ shows.
 ## The panel's link
 
 The panel reaches the servo node through the node service of
-`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Seventeen control
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Eighteen control
 writes are the servo role's; the GATT (generic attribute profile) callback
 hands them to the `srv` task at once, beside the node task's queue, so a
 STOP never waits behind another write (`node_srv_frame.c`). The panel
@@ -265,8 +266,9 @@ SRV_THR a throttle ([A central's throttle](#a-centrals-throttle)), SRV_SUB a
 page subscription ([Page subscriptions](#page-subscriptions)), SRV_STALL the
 stall stop's rule ([The stall stop](#the-stall-stop)), which the panel
 sends for SERVO NODE's TEST, SRV_ACCEPT asks for the ACCEPT card
-([The ARM card](#the-arm-card)), and SRV_RUN is the ARM of a run on a
-node port ([The run grant](#the-run-grant)).
+([The ARM card](#the-arm-card)), SRV_RUN is the ARM of a run on a
+node port ([The run grant](#the-run-grant)), and SRV_TRIP sets a
+port's critical limit ([Critical limits](#critical-limits)).
 
 | Write | Bytes | Node does |
 | --- | --- | --- |
@@ -289,6 +291,7 @@ node port ([The run grant](#the-run-grant)).
 | SRV_STALL (0x22) | 6 | bytes 1 and 2: the channels, bit k S<k+1>, 0 ends the rule; bytes 3 and 4: the threshold, 1 to 32767mA; byte 5: windows in a row, 1 to 20 |
 | SRV_ACCEPT (0x23) | 1 | opens the ACCEPT card; only its 2s hold on the node accepts the link and ends a latch; it arms nothing |
 | SRV_RUN (0x24) | 4 | byte 1: 1 begin, 0 end; bytes 2 and 3: the ARM value, not 0 to begin, 0 to end. A begin without the run's grant opens the RUN card; with the grant of this central and these roles it arms at once. An end ends the grant |
+| SRV_TRIP (0x25) | 4 | byte 1: the port, 0 (S1) to 8 (S9), or 0xFF for the report only; bytes 2 and 3: the critical limit, 0 (the default, 4000mA) or 100 to 4000mA, 0 with 0xFF. POWER `CRIT_MA` of that port, and `RCNODE_T_SRV_LIM` on STREAM until the link ends ([Critical limits](#critical-limits)) |
 | LANG (0x06) | 2 | the screen's language, through the node task |
 
 The node takes no other write: ATT error 0x13.
@@ -586,6 +589,99 @@ the radio before the judgement.
 1 window at 50ms is the shortest stall, 20 windows (1000ms) the longest.
 The STOP latches as any STOP: the next ARM or ACCEPT needs the node's card.
 The panel sends no SRV_STALL yet.
+
+### The default source on board 4
+
+Board 4 (rsn9) starts with every free channel in PASS-THROUGH: the
+receiver drives the servos once the bank is armed for their role, with no
+panel and no app. The IOmcu sets it at its start
+([Link: The PASS and PASS_STAT pages](Link.md#the-pass-and-pass_stat-pages)),
+and the node puts it back while no central keeps it linked
+(`node_srv_chan.c`):
+
+| Event | Source |
+| --- | --- |
+| the IOmcu's start (4.49 or later) | PASS-THROUGH on every channel whose output pin no kept OUTPUTS slot and no programming port holds; BENCH on the others; BENCH everywhere without the capture |
+| a central's SRV_SOURCE, the panel's PORT-row tap or SERVO NODE's source list, while SAFE | as written, as long as that central keeps the node linked |
+| the link's end, PANEL LOST, a STOP, or the node's start with no central | once the node is SAFE, PASS read and the IOmcu answering: every channel that reads BENCH back to PASS-THROUGH, one register a write; a channel whose pin a slot or a port holds is refused alone and stays BENCH; OFF stays OFF; a write that goes unanswered is tried again every 500ms until it is taken, refused or a central links |
+| board 3 | BENCH at the start; the node writes nothing back |
+
+Every safety rule stands. The bank is SAFE at every start and nothing
+drives before an ARM. A PASS-THROUGH channel's pad is the receiver's only
+while the bank is armed for that channel's role; it is low while SAFE.
+STOP, an error, the link failsafe and PANEL LOST switch the bank SAFE and
+drop every pad. Nothing of it is kept across a power cycle.
+
+A PASS-THROUGH channel holds its output pin. An OUTPUTS write that binds
+a slot on it is refused as for a reserved pin, so a servo run on a node
+port needs BENCH first: SERVO's LIVE, SWEEP, RUDDER, LIMIT RUN and RUDDER
+AUTO refuse ARM with `NODE S<k>: SOURCE IS NOT BENCH` on the READY row
+until a tap on the PORT row asks BENCH. SERVO NODE's TEST asks BENCH for
+its channels itself. MOTOR & ESC on a node port needs a throttle slot on
+the port, and a channel with a kept slot starts BENCH.
+
+### Critical limits
+
+SRV_TRIP sets one port's critical limit: the INA3221 Critical register of
+that port, whose alert takes CRIT_N low and cuts the rail converter in
+hardware, without firmware ([Link: POWER on board
+4](Link.md#power-on-board-4), register `CRIT_MA`). Board 4 from protocol
+4.49 only. The range is 100mA to 4000mA, 0 for the default 4000mA. The
+part compares in steps of 40µV over the port's 20mΩ shunt, 2mA a step, so
+100mA is 50 steps and a step is 2% of the lowest limit. A conversion of
+all 9 ports takes 840µs (3 channels, 140µs each for shunt and bus, no
+averaging; computed, not measured). The panel sets no limit; SERVO NODE
+shows each port's.
+
+| Write | Taken | Refused (op_why) | IOmcu write |
+| --- | --- | --- | --- |
+| SRV_TRIP, a limit not 0 at or under the one in force | always | NO IOMCU 3; NO CRIT 14: not board 4 at protocol 4.49 or later, or POWER not read yet | POWER `CRIT_MA` k |
+| SRV_TRIP, any other change: higher, 0 (back to 4000mA), or the limit in force not confirmed (not read yet, its last read failed, a write whose result is not TAKEN, a new IDENTITY) | the gate | the gate's reason 1 to 4; NO CRIT 14 | POWER `CRIT_MA` k |
+| SRV_TRIP with port 0xFF | always, limit 0 only | | none: the report only |
+
+The op fields report it as op 0x25. The IOmcu takes the value in any bank
+state. While the rail runs, the controller writes a changed limit to the
+part within its next steps, one port a millisecond; otherwise at the next
+start with every port's. A limit under the port's current trips at once.
+
+What a trip does stays as it is: CRIT_N low stops the rail (`REASON`
+CRIT 5), `TRIPPED` holds the port's bit and bit 9 until the next `RAIL`
+1, the bench goes SAFE with the arm latch set until a CLEAR, and the
+node's frame and the panel name the port (`CRIT S4`). The limits are not
+kept: every start of the IOmcu sets 4000mA on every port. Storing them
+would take a new record version of the output store, which every older
+IOmcu image reads as no record, so going back to an older image would
+drop every kept binding; a central sets its limits again after a link-up
+from the report below.
+
+From the first SRV_TRIP on a link, report-only included, the node sends
+`RCNODE_T_SRV_LIM` on STREAM every 500ms until the link ends, and once at
+once after each write. Before each one it reads POWER `CRIT_MA`. The panel
+asks for it once a link, after SRV_PWREP.
+
+| Byte | Field |
+| --- | --- |
+| 0-5 | header, type 0x56 |
+| 6 | flags: 0x01 `limit_ma` read, 0x02 `rail_ma` read, 0x04 `trip` read |
+| 7 | 0 |
+| 8-9 | `rail_ma`: the converter's current limit, POWER `RAIL_MA`, mA |
+| 10-11 | `trip`: POWER `TRIPPED` bits 0 to 9, bit k port k's critical alert, bit 9 CRIT_N low |
+| 12-29 | `limit_ma` S1 to S9, 2 bytes each, mA, 100 to 4000 |
+
+30 bytes; the ATT MTU has to be 33 or more. A port's limit the node has
+not confirmed reads 0. A field whose flag is clear
+reads 0: board 3, an IOmcu before 4.49, or not read yet. An app built
+before the packet never asks for it.
+
+SENSE_LIMIT, the adjustable alert of each channel, is a separate
+setting: the panel's SETUP > SENSORS LIMIT rows write it through the page
+tunnel, and on board 4 it switches nothing on the IOmcu
+([Link: SENSE_LIMIT](LinkSensors.md#sense_limit)).
+
+The rail's own current limit, `rail_ma`, is not a setting: the IOmcu sets
+the converter's IOUT_LIMIT from the PD contract
+([Link: POWER on board 4](Link.md#power-on-board-4)), and the app reads it
+here. The app sets the rail's voltage with SRV_SETMV.
 
 ### The ARM card
 
@@ -964,9 +1060,9 @@ The node takes each CONTROL write by its op and the link
 
 | Write | Any central, APP MODE on | Any central, APP MODE off | Bonded central |
 | --- | --- | --- | --- |
-| reads, SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG | yes | yes | yes |
-| SRV_ARM, SRV_POWER ON, SRV_PEAKS | yes | no | yes |
-| SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
+| reads, SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, SRV_TRIP 0xFF (the report), LANG | yes | yes | yes |
+| SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_TRIP, SRV_PEAKS | yes | no | yes |
+| SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
 
 SRV_RUN is the panel's: the phone app does not send it, and its RUN
 card's hold grants the run's later ARMs without a card, more than APP
@@ -975,7 +1071,8 @@ APP MODE on or off, and its RUN card never opens.
 
 STOP, SAFE and every OFF pass from every central. APP MODE is on by
 default: the phone app, which does not bond, links, reads, arms with the
-node's card and switches the rail and ports. A 2s hold on the
+node's card, sets the rail's voltage (SRV_SETMV) and each port's critical
+limit (SRV_TRIP), and switches the rail and ports. A 2s hold on the
 APP MODE button of the BOND screen switches it off and on; the node keeps
 it. With APP MODE off an unbonded central reads and switches off only.
 
@@ -1057,7 +1154,9 @@ The rows from PASS on in the table of
 [The link to the Core2350B](Nodes.md#the-link-to-the-core2350b) feed the
 screen: PASS and PASS_STAT on board 3 and on board 4 from 4.46, CHANNELS
 and CHANNELS_HI on board 4 before 4.46 (it has no PASS page there; with
-PASS the screen needs no commanded pulse), BENCH while an
+PASS the screen needs no commanded pulse), POWER's 16 registers on board
+4 from 4.49 (13 from 4.44, 6 before; `RAIL_MA` the last), POWER's
+`CRIT_MA` every 500ms on a link that sent SRV_TRIP, BENCH while an
 output is bound as a throttle, OUTPUTS and CHAN_CFG with their HI halves
 and PROG every 1000ms on both. With PASS they add about 220 link frames a
 second (PASS 160, BENCH 65 while a throttle is bound, PASS_STAT 16, OUTPUTS

@@ -12,6 +12,7 @@
 #include "node_srv_bind.h"
 #include "node_srv_poll.h"
 #include "link_can.h"
+#include "mstime.h"
 
 _Static_assert(RCNODE_SRV_CH == NSB_OUTS && RCNODE_SRV_CH == LINK_PA_CHANNELS,
                "the stream's channels are the node's outputs");
@@ -325,6 +326,145 @@ uint8_t nsw_judge_setmv(const node_srv_view_t *v, node_srv_pw_why_t gate,
     }
     const bool rail_on = v->power[LINK_PW_RAIL] != 0u || v->pw_rail_busy;
     return rail_on && !hold ? RCNODE_SOY_HOLD : RCNODE_SOY_OK;
+}
+
+bool nsw_has_crit(const node_srv_view_t *v)
+{
+    return v != NULL && v->linked && v->board == NODE_SRV_IOMCU_BOARD_RSN9
+           && v->identity[LINK_ID_PROTOCOL_MINOR] >= LINK_MINOR_RAIL_MA
+           && (v->read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u;
+}
+
+void nsw_lim_clear(nsw_lim_t *c)
+{
+    memset(c->ma, 0, sizeof c->ma);
+    c->valid = 0u;
+}
+
+void nsw_lim_follow(nsw_lim_t *c, const node_srv_view_t *v)
+{
+    if (!nsw_has_crit(v) || v->id_gen != c->id_gen) {
+        nsw_lim_clear(c);
+        if (v != NULL) {
+            c->id_gen = v->id_gen;
+        }
+    }
+}
+
+void nsw_lim_read(nsw_lim_t *c, const node_srv_view_t *v, bool ok,
+                  const uint16_t regs[RCNODE_SRV_CH])
+{
+    nsw_lim_follow(c, v);
+    for (unsigned k = 0; ok && k < RCNODE_SRV_CH; ++k) {
+        ok = regs[k] != 0u && rcnode_trip_ma_ok(regs[k]);
+    }
+    if (!ok || !nsw_has_crit(v)) {
+        nsw_lim_clear(c);
+        return;
+    }
+    memcpy(c->ma, regs, sizeof c->ma);
+    c->valid = (uint16_t)((1u << RCNODE_SRV_CH) - 1u);
+}
+
+void nsw_lim_wrote(nsw_lim_t *c, unsigned k, uint16_t ma, uint8_t res)
+{
+    if (k >= RCNODE_SRV_CH) {
+        return;
+    }
+    const uint16_t bit = (uint16_t)(1u << k);
+    if (res == RCNODE_SOR_TAKEN && rcnode_trip_ma_ok(ma)) {
+        c->ma[k] = ma == 0u ? (uint16_t)RCNODE_TRIP_MA_MAX : ma;
+        c->valid |= bit;
+    } else {
+        c->ma[k] = 0u;
+        c->valid &= (uint16_t)~bit;
+    }
+}
+
+bool nsw_lim_get(const nsw_lim_t *c, unsigned k, uint16_t *ma)
+{
+    const bool have = k < RCNODE_SRV_CH && (c->valid & (1u << k)) != 0u;
+    *ma = have ? c->ma[k] : 0u;
+    return have;
+}
+
+uint8_t nsw_judge_trip(const node_srv_view_t *v, node_srv_pw_why_t gate,
+                       bool have, uint16_t cur, uint16_t ma)
+{
+    if (v == NULL || !iomcu(v)) {
+        return RCNODE_SOY_NO_IOMCU;
+    }
+    if (!nsw_has_crit(v)) {
+        return RCNODE_SOY_NO_CRIT;
+    }
+    if (have && cur != 0u && ma != 0u && ma <= cur) {
+        return RCNODE_SOY_OK;   /* a lower limit: the safe way, always */
+    }
+    return gate != NODE_SRV_PW_OK ? (uint8_t)gate : RCNODE_SOY_OK;
+}
+
+uint16_t nsw_pass_back(const node_srv_view_t *v, bool *ready)
+{
+    *ready = false;
+    if (v == NULL || !iomcu(v)) {
+        return 0u;
+    }
+    if (v->board != NODE_SRV_IOMCU_BOARD_RSN9) {
+        *ready = true;   /* board 3 keeps BENCH */
+        return 0u;
+    }
+    if (!pass_read(v) || armed(v)) {
+        return 0u;
+    }
+    *ready = true;
+    if ((v->pass[LINK_PA_FLAGS] & LINK_PA_F_NO_CAPTURE) != 0u) {
+        return 0u;
+    }
+    uint16_t m = 0u;
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        if (v->pass[LINK_PA_SOURCE(k)] == (uint16_t)LINK_PA_SRC_BENCH) {
+            m |= (uint16_t)(1u << k);
+        }
+    }
+    return m;
+}
+
+void nsw_back_arm(nsw_back_t *b)
+{
+    b->owed = (uint16_t)((1u << RCNODE_SRV_CH) - 1u);
+    b->tried = false;
+}
+
+void nsw_back_stop(nsw_back_t *b)
+{
+    b->owed = 0u;
+    b->tried = false;
+}
+
+uint16_t nsw_back_due(nsw_back_t *b, const node_srv_view_t *v, uint32_t now)
+{
+    if (b->owed == 0u) {
+        return 0u;
+    }
+    bool ready = false;
+    const uint16_t bench = nsw_pass_back(v, &ready);
+    if (!ready) {
+        return 0u;   /* not SAFE, PASS unread or no IOmcu: still owed */
+    }
+    b->owed &= bench;   /* what reads otherwise is settled */
+    if (b->owed == 0u || (b->tried && !mstime_elapsed(now, b->last_ms, NSW_BACK_RETRY_MS))) {
+        return 0u;
+    }
+    b->tried = true;
+    b->last_ms = now;
+    return b->owed;
+}
+
+void nsw_back_result(nsw_back_t *b, unsigned k, uint8_t res)
+{
+    if (k < RCNODE_SRV_CH && res != RCNODE_SOR_NO_ANSWER) {
+        b->owed &= (uint16_t)~(1u << k);   /* TAKEN or the IOmcu's refusal */
+    }
 }
 
 uint8_t nsw_judge_source(const node_srv_view_t *v, node_srv_pw_why_t gate,

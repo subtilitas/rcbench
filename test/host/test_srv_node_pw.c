@@ -410,10 +410,63 @@ TEST_CASE(the_test_runs_arm_carries_surface_only)
     CHECK_EQ(last_arm(&g), LINK_ARM_ALL);
 }
 
+/** @brief An RCNODE_T_SRV_LIM from the node: every port at @p ma. */
+static void send_lim(rig_t *g, uint16_t ma)
+{
+    rcnode_srv_lim_t p;
+    memset(&p, 0, sizeof p);
+    p.hdr.seq = g->seq++;
+    p.flags = RCNODE_SLM_LIMITS | RCNODE_SLM_RAIL;
+    p.rail_ma = 2500u;
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        p.limit_ma[k] = ma;
+    }
+    uint8_t b[RCNODE_SRV_LIM_LEN];
+    const size_t n = rcnode_enc_srv_lim(&p, b, sizeof b);
+    notify_cut(g, b, n);
+}
+
+/** @brief After PWREP the limits' report goes once a link (SRV_TRIP 0xFF,
+ *  never a limit), and the packet is in the view for 1500ms. */
+TEST_CASE(the_limits_report_goes_once_after_pwrep_and_the_view_holds_it)
+{
+    static rig_t g;
+    rig_up(&g);
+    frame(&g, RCNODE_SRV_SAFE, 0u, 0u);
+    run(&g, 200u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_TRIP, 0u), 0u);
+    srv_node_pw_want(&g.c, true);
+    run(&g, 300u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_TRIP, 0u), 1u);
+    for (unsigned i = 0; i < g.nw; ++i) {
+        if (g.w[i].op == RCNODE_OP_SRV_TRIP) {
+            CHECK_EQ(g.w[i].trip_ch, RCNODE_TRIP_REPORT);
+            CHECK_EQ(g.w[i].trip_ma, 0u);
+        }
+    }
+    CHECK_EQ(g.c.lim_st, SRV_WINS_ON);
+    run(&g, 500u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_TRIP, 0u), 1u);
+    send_lim(&g, 1200u);
+    srv_view_t v;
+    srv_node_view(&g.c, g.now, &v);
+    CHECK(v.lim_fresh);
+    CHECK_EQ(v.lim.limit_ma[8], 1200u);
+    CHECK_EQ(v.lim.rail_ma, 2500u);
+    g.now += SRV_LIM_STALE_MS - 1u;
+    srv_node_view(&g.c, g.now, &v);
+    CHECK(v.lim_fresh);
+    g.now += 1u;
+    srv_node_view(&g.c, g.now, &v);
+    CHECK(!v.lim_fresh);
+    CHECK_EQ(v.lim.limit_ma[8], 0u);
+}
+
 int main(void)
 {
     RUN(pwrep_goes_once_a_link_only_while_wanted);
     RUN(the_rail_packet_is_in_the_view_while_fresh);
+    RUN(the_limits_report_goes_once_after_pwrep_and_the_view_holds_it);
     RUN(a_node_that_refuses_pwrep_gets_no_more_on_that_link);
     RUN(a_trip_owes_safe_and_every_off_and_drops_the_ons);
     RUN(a_trip_drops_every_card_owed);

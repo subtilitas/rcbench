@@ -18,12 +18,15 @@
  */
 #include "rsn9_rail.h"
 
+#include "link_pages_power.h"
 #include "link_pw_names.h"
 #include "mstime.h"
 #include "tps55285.h"
 
 _Static_assert(RSN9_R_COUNT == LINK_PW_REASON_COUNT,
                "one REASON name for each rsn9_reason_t (link_pw_names.c)");
+_Static_assert(RSN9_CRIT_MIN_MA == LINK_PW_CRIT_MIN && RSN9_CRIT_MA == LINK_PW_CRIT_MAX,
+               "CRIT_MA's range is the controller's");
 _Static_assert(RSN9_R_CRIT == LINK_PW_REASON_CRIT
                    && RSN9_R_NO_SWITCHES == LINK_PW_REASON_NO_SWITCHES
                    && RSN9_R_PORT_SHORT == LINK_PW_REASON_PORT_SHORT
@@ -265,6 +268,7 @@ static void start(rsn9_rail_t *r, uint32_t now)
             return;
         }
     }
+    r->crit_due = 0u;   /* every limit as it stands, written above */
     if (r->vin_mv < RSN9_VIN_MIN_MV) {
         fail(r, RSN9_R_VIN_LOW, false);
         return;
@@ -734,6 +738,18 @@ static void step_run(rsn9_rail_t *r, uint32_t now)
     const rsn9_hw_t *hw = r->hw;
     if (!gate_held(r))
         return;
+    if (r->crit_due != 0u) {
+        /* A changed limit, one port a step; a limit under the port's
+         * current takes CRIT_N low, which the next step's gate reads. */
+        unsigned k = 0u;
+        while ((r->crit_due & (1u << k)) == 0u)
+            ++k;
+        r->crit_due &= (uint16_t)~(1u << k);
+        if (rsn9_ina_set_crit(hw, (uint8_t)k, (int32_t)r->crit_ma[k]) != RSN9_OK) {
+            fail(r, RSN9_R_INA_SETUP, false);
+            return;
+        }
+    }
     if (!hw->tps_int_n(hw->ctx)) {
         uint8_t st = 0u;
         if (hw->i2c_rd(hw->ctx, RSN9_BUS_I2C1, RSN9_ADDR_TPS, TPS55285_REG_STATUS,
@@ -993,8 +1009,16 @@ uint16_t rsn9_rail_take_opened(rsn9_rail_t *r)
 
 void rsn9_rail_set_crit(rsn9_rail_t *r, uint8_t k, uint16_t ma)
 {
-    if (k < RSN9_PORTS)
-        r->crit_ma[k] = ma == 0u ? (uint16_t)RSN9_CRIT_MA : ma;
+    if (k >= RSN9_PORTS)
+        return;
+    if (ma == 0u || ma > RSN9_CRIT_MA)
+        ma = (uint16_t)RSN9_CRIT_MA;
+    if (ma < RSN9_CRIT_MIN_MA)
+        ma = (uint16_t)RSN9_CRIT_MIN_MA;
+    if (ma != r->crit_ma[k]) {
+        r->crit_ma[k] = ma;
+        r->crit_due |= (uint16_t)(1u << k);
+    }
 }
 
 void rsn9_rail_status(const rsn9_rail_t *r, rsn9_status_t *st)
@@ -1007,6 +1031,8 @@ void rsn9_rail_status(const rsn9_rail_t *r, rsn9_status_t *st)
     st->set_mv = r->set_mv;
     st->run_mv = r->run_mv;
     st->ilim_ma = r->ilim_ma;
+    for (unsigned k = 0; k < RSN9_PORTS; ++k)
+        st->crit_ma[k] = r->crit_ma[k];
     st->ports = r->port_on;
     st->fpwm = (r->img[TPS55285_REG_MODE] & TPS55285_MODE_FPWM) != 0u
                && r->state == RSN9_ST_RUN;

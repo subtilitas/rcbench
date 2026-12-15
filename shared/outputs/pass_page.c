@@ -84,6 +84,24 @@ void pass_page_init(pass_page_t *p, bool capture, uint32_t now_ms)
     p->pass[LINK_PA_FLAGS] = capture ? 0u : LINK_PA_F_NO_CAPTURE;
 }
 
+uint16_t pass_page_default(pass_page_t *p, uint16_t busy)
+{
+    uint16_t m = 0u;
+    if (!p->capture) {
+        return 0u;
+    }
+    for (unsigned k = 0; k < LINK_PA_CHANNELS; ++k) {
+        const uint16_t b = (uint16_t)(1u << k);
+        if ((busy & b) != 0u || p->source[k] != (uint16_t)LINK_PA_SRC_BENCH) {
+            continue;
+        }
+        p->source[k] = (uint16_t)LINK_PA_SRC_PASS;
+        p->pass[LINK_PA_SOURCE(k)] = (uint16_t)LINK_PA_SRC_PASS;
+        m |= b;
+    }
+    return m;
+}
+
 bool pass_page_outs(pass_page_t *p, const uint8_t out[LINK_PA_CHANNELS])
 {
     uint8_t  pair[LINK_PA_CHANNELS];

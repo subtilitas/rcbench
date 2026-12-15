@@ -66,6 +66,7 @@ extern "C" {
 #define RCNODE_T_SRV_WIN    0x52u  /**< STREAM, servo: every channel's last 50ms window, every 50ms (or 100ms) after RCNODE_OP_SRV_WINREP */
 #define RCNODE_T_SRV_PASS   0x53u  /**< STREAM, servo: every input's frame counts, every 500ms after RCNODE_OP_SRV_WINREP */
 #define RCNODE_T_SRV_TANS   0x54u  /**< STREAM, servo: the answers to one RCNODE_OP_SRV_TUN, 9 + 13n bytes (rcnode_tun.h) */
+#define RCNODE_T_SRV_LIM    0x56u  /**< STREAM, servo: the rail's current limit, each port's critical limit and the critical trips, every 500ms after RCNODE_OP_SRV_TRIP */
 #define RCNODE_T_SRV_PAGE   0x55u  /**< STREAM, servo: one subscribed page's registers, 14 + 2n bytes, every period of its RCNODE_OP_SRV_SUB (rcnode_sub.h) */
 /** @} */
 
@@ -85,6 +86,7 @@ extern "C" {
 #define RCNODE_SRV_PW_LEN    24u  /**< RCNODE_T_SRV_PW: an ATT MTU of 27 or more */
 #define RCNODE_SRV_WIN_LEN  124u  /**< RCNODE_T_SRV_WIN: an ATT MTU of 127 or more */
 #define RCNODE_SRV_PASS_LEN  62u  /**< RCNODE_T_SRV_PASS: an ATT MTU of 65 or more */
+#define RCNODE_SRV_LIM_LEN   30u  /**< RCNODE_T_SRV_LIM: an ATT MTU of 33 or more */
 #define RCNODE_PKT_MAX       32u   /**< the longest packet but the servo role's long ones: RCNODE_CONFIG_LEN2; every packet up to it comes in one event of a central that cuts notifications at 40 bytes */
 #define RCNODE_PKT_LONG     243u   /**< the longest packet of all: RCNODE_T_SRV_TANS with 18 answers (RCNODE_TANS_MAX in rcnode_tun.h), an ATT MTU of 246 or more */
 /** @} */
@@ -98,6 +100,7 @@ extern "C" {
 #define RCNODE_SRV_MS         100u  /**< RCNODE_T_SRV */
 #define RCNODE_SRV_WIN_MS      50u  /**< RCNODE_T_SRV_WIN at 1 step of RCNODE_OP_SRV_WINREP */
 #define RCNODE_SRV_PASS_MS    500u  /**< RCNODE_T_SRV_PASS */
+#define RCNODE_SRV_LIM_MS     500u  /**< RCNODE_T_SRV_LIM */
 #define RCNODE_ANG_SET_MS     200u  /**< RCNODE_T_ANG_SET while a face is gathered */
 /** @} */
 
@@ -440,6 +443,7 @@ typedef struct {
  *         0x05 Android starts pairing by itself. */
 #define RCNODE_ATT_BOND 0x80u
 #define RCNODE_OP_SRV_RUN   0x24u /**< 4 bytes: op, 1 begin or 0 end, the IOmcu's ARM value (16 bits; not 0 to begin, 0 to end); servo only: a run's ARM, whose card's 2s hold grants the run's later ARMs of the same central and roles without a card (node_srv_grant.h) */
+#define RCNODE_OP_SRV_TRIP  0x25u /**< 4 bytes: op, the port (0 to 8, or RCNODE_TRIP_REPORT), its critical limit in mA (16 bits, 0 the default or RCNODE_TRIP_MA_MIN to RCNODE_TRIP_MA_MAX; 0 with RCNODE_TRIP_REPORT); servo only: board 4's POWER CRIT_MA of that port, the INA3221 limit whose alert cuts the rail in hardware, and RCNODE_T_SRV_LIM on this link from now on */
 #define RCNODE_OP_LENGTH 0x0Eu  /**< 3 bytes: op, the panel's LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only: the node shows the trailing edge's travel with it while linked, 0 gives it its own LENGTH back, and RCNODE_T_CONFIG carries LENGTH on this link from then on */
 /** @} */
 
@@ -453,6 +457,12 @@ typedef struct {
 
 /** @brief RCNODE_OP_SRV_WINREP's longest period, steps of RCNODE_SRV_WIN_MS. */
 #define RCNODE_WIN_STEPS_MAX 2u
+
+/** @brief RCNODE_OP_SRV_TRIP: the report-only channel and the range. @{ */
+#define RCNODE_TRIP_REPORT  0xFFu    /**< no write: RCNODE_T_SRV_LIM on this link only */
+#define RCNODE_TRIP_MA_MIN  100u     /**< the lowest critical limit, mA: POWER's LINK_PW_CRIT_MIN */
+#define RCNODE_TRIP_MA_MAX  4000u    /**< the highest and the default, mA: POWER's LINK_PW_CRIT_MAX */
+/** @} */
 
 /** @brief RCNODE_OP_SRV_SETMV: the flags and the range. @{ */
 #define RCNODE_SMV_HOLD 0x01u   /**< the central's 2s hold came first: a raise while the rail is on is taken */
@@ -585,6 +595,8 @@ typedef struct {
     uint16_t src_mask; /**< RCNODE_OP_SRV_SOURCE: bit k channel k, within RCNODE_SPT_PORTS, not 0 */
     uint8_t  peaks;   /**< RCNODE_OP_SRV_PEAKS: RCNODE_SPK_*, not 0 */
     uint16_t cmd[RCNODE_SRV_CH]; /**< RCNODE_OP_SRV_CMD: 0 to RCNODE_CMD_MAX, or RCNODE_CMD_NONE */
+    uint8_t  trip_ch; /**< RCNODE_OP_SRV_TRIP: the port, 0 to RCNODE_SRV_CH - 1, or RCNODE_TRIP_REPORT */
+    uint16_t trip_ma; /**< RCNODE_OP_SRV_TRIP: 0 the default, or RCNODE_TRIP_MA_MIN to RCNODE_TRIP_MA_MAX; 0 with RCNODE_TRIP_REPORT */
     uint8_t  thr_seq; /**< RCNODE_OP_SRV_THR: the central's count, wrapping */
     uint16_t thr;     /**< RCNODE_OP_SRV_THR: 0 to RCNODE_THR_MAX */
     uint16_t thr_mask; /**< RCNODE_OP_SRV_THR: bit k channel k, within RCNODE_SPT_PORTS, not 0 */
@@ -1006,6 +1018,7 @@ typedef struct {
 #define RCNODE_SOY_NOT_ARMED 11u  /**< THR: the node is not ARMED with the throttle among its roles */
 #define RCNODE_SOY_NOT_THROTTLE 12u /**< THR: its channels are not exactly the outputs the node's IOmcu drives as throttles, or the bindings are not read yet */
 #define RCNODE_SOY_THR_AGED  13u  /**< THR: not 0 after an age-out (RCNODE_SF_THR_AGED): not written */
+#define RCNODE_SOY_NO_CRIT   14u  /**< TRIP: no CRIT_MA to write: not board 4 at protocol 4.49 or later, or POWER not read yet */
 /** @} */
 
 /** @brief A CMD older than this when the node's turn comes is not written, ms. */
@@ -1121,6 +1134,48 @@ typedef struct {
     rcnode_srv_in_t in[RCNODE_SRV_CH]; /**< IN1 first */
 } rcnode_srv_pass_t;
 
+/** @brief RCNODE_T_SRV_LIM's flags. @{ */
+#define RCNODE_SLM_LIMITS 0x01u  /**< limit_ma holds POWER CRIT_MA as last read */
+#define RCNODE_SLM_RAIL   0x02u  /**< rail_ma holds board 4's RAIL_MA (protocol 4.49 or later) */
+#define RCNODE_SLM_TRIP   0x04u  /**< trip holds POWER TRIPPED as last read */
+#define RCNODE_SLM_ALL    0x07u  /**< the defined bits */
+#define RCNODE_SLM_TRIP_ALL 0x03FFu /**< trip's defined bits: bit k port k's critical flag, bit 9 CRIT_N low */
+/** @} */
+
+/**
+ * @brief The rail's current limit, each port's critical limit and the
+ *        critical trips, RCNODE_T_SRV_LIM, 30 bytes, on STREAM every
+ *        RCNODE_SRV_LIM_MS (500ms) on a link whose central wrote
+ *        RCNODE_OP_SRV_TRIP, and once after each SRV_TRIP write.
+ *
+ * | Byte  | Field    |
+ * |-------|----------|
+ * | 0-5   | header   |
+ * | 6     | flags    |
+ * | 7     | 0        |
+ * | 8-9   | rail_ma  |
+ * | 10-11 | trip     |
+ * | 12-29 | limit_ma[0..8] |
+ *
+ * rail_ma is the converter's output current limit (POWER RAIL_MA, board 4
+ * from protocol 4.49), set by the IOmcu from the PD contract.  limit_ma[k]
+ * is port k's critical limit in force (POWER CRIT_MA, board 4 from 4.49),
+ * RCNODE_TRIP_MA_MIN to RCNODE_TRIP_MA_MAX.  trip is POWER TRIPPED's bits
+ * 0 to 9: bit k port k's critical alert flag, bit 9 CRIT_N low, kept by
+ * the IOmcu until the next RAIL 1.  A field whose flag is clear reads 0:
+ * board 3, an older IOmcu, or not read yet.  The decoder refuses a flag
+ * outside RCNODE_SLM_ALL, byte 7 not 0, a trip bit outside
+ * RCNODE_SLM_TRIP_ALL, or a limit other than 0 outside
+ * RCNODE_TRIP_MA_MIN to RCNODE_TRIP_MA_MAX.
+ */
+typedef struct {
+    rcnode_hdr_t hdr;      /**< seq: the STREAM's */
+    uint8_t      flags;    /**< RCNODE_SLM_* */
+    uint16_t     rail_ma;  /**< POWER RAIL_MA, mA; 0 unread */
+    uint16_t     trip;     /**< POWER TRIPPED bits 0 to 9; 0 unread */
+    uint16_t     limit_ma[RCNODE_SRV_CH]; /**< POWER CRIT_MA, mA; 0 unread */
+} rcnode_srv_lim_t;
+
 /** @brief What rcnode_shunt_sync() tells the central to do. */
 typedef enum {
     RCNODE_SYNC_KEEP = 0,  /**< both ends hold the agreed value */
@@ -1145,6 +1200,7 @@ typedef struct {
         rcnode_srv_pw_t     srv_pw;  /**< RCNODE_T_SRV_PW */
         rcnode_srv_win_t    srv_win; /**< RCNODE_T_SRV_WIN */
         rcnode_srv_pass_t   srv_pass; /**< RCNODE_T_SRV_PASS */
+        rcnode_srv_lim_t    srv_lim; /**< RCNODE_T_SRV_LIM */
         rcnode_ang_set_t    ang_set; /**< RCNODE_T_ANG_SET */
     } u;  /**< the decoded packet, its own hdr included */
 } rcnode_pkt_t;
@@ -1280,8 +1336,10 @@ size_t rcnode_enc_ctl(const rcnode_ctl_t *c, uint8_t *out, size_t cap);
  * SRV_SETMV flag outside RCNODE_SMV_ALL or a set point outside
  * RCNODE_SMV_MIN to RCNODE_SMV_MAX, a SRV_SOURCE past RCNODE_SSRC_BENCH or
  * with a mask of 0 or past channel 8, a SRV_PEAKS of 0 or outside
- * RCNODE_SPK_ALL, or a SRV_CMD command over RCNODE_CMD_MAX but
- * RCNODE_CMD_NONE.
+ * RCNODE_SPK_ALL, a SRV_CMD command over RCNODE_CMD_MAX but
+ * RCNODE_CMD_NONE, or a SRV_TRIP whose port is past 8 and not
+ * RCNODE_TRIP_REPORT, whose limit is not 0 and outside RCNODE_TRIP_MA_MIN
+ * to RCNODE_TRIP_MA_MAX, or whose limit is not 0 with RCNODE_TRIP_REPORT.
  */
 rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out);
 
@@ -1295,7 +1353,7 @@ rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out);
  * and RPM on the balance role, RUN, OFF, CONFIG, NAME, ROLE, ZERO and
  * LENGTH on the angle role, and LANG, SRV_KA, SRV_STOP, SRV_ARM,
  * SRV_SAFE, SRV_PWREP, SRV_POWER, SRV_WINREP, SRV_KAT, SRV_SETMV,
- * SRV_SOURCE, SRV_PEAKS and SRV_CMD on the servo role.
+ * SRV_SOURCE, SRV_PEAKS, SRV_CMD and SRV_TRIP on the servo role.
  */
 bool rcnode_ctl_for_role(uint8_t role, uint8_t op);
 
@@ -1314,12 +1372,13 @@ typedef enum {
  *
  * | Class | Ops |
  * | --- | --- |
- * | RCNODE_BOND_ALWAYS | SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, LANG |
- * | RCNODE_BOND_APP | SRV_ARM, SRV_POWER ON, SRV_PEAKS |
- * | RCNODE_BOND_PANEL | SRV_ACCEPT, SRV_SETMV, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN |
+ * | RCNODE_BOND_ALWAYS | SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, SRV_TRIP report, LANG |
+ * | RCNODE_BOND_APP | SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_TRIP, SRV_PEAKS |
+ * | RCNODE_BOND_PANEL | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN |
  *
  * @param op  The op, RCNODE_OP_*.
- * @param arg SRV_POWER's on byte (1 ON), SRV_SOURCE's RCNODE_SSRC_*;
+ * @param arg SRV_POWER's on byte (1 ON), SRV_SOURCE's RCNODE_SSRC_*,
+ *            SRV_TRIP's channel (RCNODE_TRIP_REPORT: report only);
  *            ignored for every other op.
  * @return Its class; RCNODE_BOND_NONE for an op the servo role does not take.
  */
@@ -1493,6 +1552,26 @@ size_t rcnode_enc_srv_win(const rcnode_srv_win_t *p, uint8_t *out, size_t cap);
  * @return RCNODE_SRV_PASS_LEN, or 0 for a NULL argument or a short buffer.
  */
 size_t rcnode_enc_srv_pass(const rcnode_srv_pass_t *p, uint8_t *out, size_t cap);
+
+/**
+ * @brief Encode RCNODE_T_SRV_LIM.
+ *
+ * @param p The packet; hdr.type is ignored.
+ * @param out The destination.
+ * @param cap Its size.
+ * @return RCNODE_SRV_LIM_LEN, or 0 for a NULL argument, a short buffer or
+ *         a field the decoder refuses.
+ */
+size_t rcnode_enc_srv_lim(const rcnode_srv_lim_t *p, uint8_t *out, size_t cap);
+
+/**
+ * @brief Whether @p ma is a critical limit SRV_TRIP and RCNODE_T_SRV_LIM
+ *        carry: 0, or RCNODE_TRIP_MA_MIN to RCNODE_TRIP_MA_MAX.
+ *
+ * @param ma The limit, mA.
+ * @return true when it is.
+ */
+bool rcnode_trip_ma_ok(uint16_t ma);
 
 /**
  * @brief Channel @p k's source in RCNODE_T_SRV_WIN's src.

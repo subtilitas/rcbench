@@ -4,7 +4,7 @@
  *        and every part's box on the glass (srvn_part_rect(), srvn_int.h).
  *
  * CHANNELS, a row a channel, 35px apart: the channel, its source tag, its
- * port (ON, PWR OFF, NO SWITCH, BEC, CRIT 4.0A after a trip), pulse in and
+ * port (ON, PWR OFF, NO SWITCH, BEC, CRIT and the port's limit after a trip), pulse in and
  * out in µs with a bar from 800 to 2200µs (in an outline, out filled), the
  * window's mean current with a bar to the 4.00A critical limit and the
  * peak's mark, the peak since the last reset, and the port's mean voltage.
@@ -218,12 +218,13 @@ void sn_draw_channels(gfx_canvas_t *c)
         if (have_i) {
             const int32_t ma = ch->mean_ma < 0 ? 0 : ch->mean_ma;
             const int full = C_IBAR_W - 2;
-            const int fw = (int)(ma >= SRVN_CRIT_MA ? full : ma * full / SRVN_CRIT_MA);
+            const int32_t crit = srvn_crit_ma(v, k);   /* the bar's end */
+            const int fw = (int)(ma >= crit ? full : ma * full / crit);
             gfx_fill_rect(c, C_IBAR_X, y + h / 2 - 5, C_IBAR_W, 10, UI_PANEL_SUNK);
             gfx_fill_rect(c, C_IBAR_X + 1, y + h / 2 - 4, fw, 8, UI_CURR);
-            const int32_t pk = v->w.peak_ma[k] > SRVN_CRIT_MA ? SRVN_CRIT_MA
+            const int32_t pk = v->w.peak_ma[k] > crit ? crit
                                : v->w.peak_ma[k] < 0 ? 0 : v->w.peak_ma[k];
-            gfx_vline(c, C_IBAR_X + 1 + (int)(pk * full / SRVN_CRIT_MA), y + h / 2 - 7,
+            gfx_vline(c, C_IBAR_X + 1 + (int)(pk * full / crit), y + h / 2 - 7,
                       15, UI_TEXT);
         }
         cell(c, C_I_X, C_I_W, y, h, have_i ? srvn_fmt_a(ch->mean_ma, t, sizeof(t))
@@ -437,7 +438,13 @@ static void rail_card(gfx_canvas_t *c)
         snprintf(t, sizeof(t), "%s", pw ? TR(SVN_CHECK_NOT) : k_none);
     }
     card_line(c, y0 + 48, TR(SVN_L_CHECK), t, UI_TEXT);
-    card_line(c, y0 + 70, TR(SVN_L_CRIT), TR(SVN_CRIT_FIXED), UI_TEXT);
+    if (srvn_crit_same(v)) {
+        char a[16];
+        snprintf(t, sizeof(t), TR(SVN_CRIT_EACH), srvn_fmt_a(srvn_crit_ma(v, 0u), a, sizeof(a)));
+    } else {
+        snprintf(t, sizeof(t), "%s", TR(SVN_CRIT_PORTS));
+    }
+    card_line(c, y0 + 70, TR(SVN_L_CRIT), t, UI_TEXT);
     const uint16_t bec = v->pw_fresh ? (uint16_t)(v->pw.bec & RCNODE_SPT_PORTS) : 0u;
     card_line(c, y0 + 92, TR(SVN_L_BEC),
               !v->pw_fresh ? k_none : bec != 0u ? srvn_ranges(bec, t, sizeof(t))
@@ -604,7 +611,8 @@ void sn_draw_channel(gfx_canvas_t *c)
                                               : k_none, UI_TEXT);
     figure(c, x0, y0 + 116, TR(SVN_CV_VOLT), hv ? srvn_fmt_v(ch->mean_mv, t, sizeof(t))
                                                 : k_none, UI_VOLT);
-    figure(c, x1, y0 + 116, TR(SVN_L_CRIT), "4.00A", UI_TEXT_DIM);
+    figure(c, x1, y0 + 116, TR(SVN_L_CRIT), srvn_fmt_a(srvn_crit_ma(v, k), t, sizeof(t)),
+           UI_TEXT_DIM);
     const bool counts = srvn_pass(v, sn.view_ms);
     const rcnode_srv_in_t *pi = &v->w.pst.in[k];
     if (counts) {

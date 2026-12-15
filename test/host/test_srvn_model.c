@@ -292,6 +292,43 @@ TEST_CASE(every_gate_has_words_in_both_languages)
     CHECK_STR_EQ(b, "S3 HAS NO PORT SWITCH: IT FOLLOWS THE RAIL");
 }
 
+/** @brief Each port's critical limit: the node's report while fresh and
+ *  with its flag, else 4000mA; the trip tag names it, rounded to 0.1A. */
+TEST_CASE(the_critical_limit_is_the_nodes_report_or_4000ma)
+{
+    srv_view_t v;
+    linked(&v);
+    CHECK_EQ(srvn_crit_ma(&v, 0u), 4000);
+    CHECK(srvn_crit_same(&v));
+    v.lim_fresh = true;
+    v.lim.flags = RCNODE_SLM_LIMITS;
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        v.lim.limit_ma[k] = 1500u;
+    }
+    CHECK_EQ(srvn_crit_ma(&v, 4u), 1500);
+    CHECK(srvn_crit_same(&v));
+    v.lim.limit_ma[4] = 1960u;
+    CHECK(!srvn_crit_same(&v));
+    gfx_color_t ink;
+    v.f.tripped = 0x0010u;
+    CHECK_STR_EQ(srvn_port_tag(&v, 4u, &ink), "CRIT 2.0A");
+    CHECK_EQ(ink, UI_DANGER);
+    v.lim.limit_ma[4] = 100u;
+    CHECK_STR_EQ(srvn_port_tag(&v, 4u, &ink), "CRIT 0.1A");
+    /* Without the flag, stale, past port 8, or 0 (not read): 4000mA. */
+    v.lim.flags = 0u;
+    CHECK_EQ(srvn_crit_ma(&v, 4u), 4000);
+    CHECK_STR_EQ(srvn_port_tag(&v, 4u, &ink), "CRIT 4.0A");
+    v.lim.flags = RCNODE_SLM_LIMITS;
+    v.lim_fresh = false;
+    CHECK_EQ(srvn_crit_ma(&v, 4u), 4000);
+    v.lim_fresh = true;
+    CHECK_EQ(srvn_crit_ma(&v, 9u), 4000);
+    v.lim.limit_ma[2] = 0u;
+    CHECK_EQ(srvn_crit_ma(&v, 2u), 4000);
+    CHECK_EQ(srvn_crit_ma(NULL, 0u), 4000);
+}
+
 int main(void)
 {
     RUN(figures_show_only_while_the_window_is_fresh);
@@ -306,5 +343,6 @@ int main(void)
     RUN(the_footer_line_names_live_then_the_rail_then_none);
     RUN(the_stream_runs_at_20_a_second_while_open);
     RUN(every_gate_has_words_in_both_languages);
+    RUN(the_critical_limit_is_the_nodes_report_or_4000ma);
     return test_summary("srvn_model");
 }

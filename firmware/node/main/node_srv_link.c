@@ -801,7 +801,7 @@ static void do_identity(void)
     s_host.held_reads = minor >= LINK_MINOR_READ_HELD;
     s_board = reply.regs[LINK_ID_HARDWARE];
     s_minor = minor;
-    s_power_fast = node_srv_power_count(s_board, s_minor) == LINK_PW_COUNT_RSN9;
+    s_power_fast = node_srv_power_count(s_board, s_minor) >= LINK_PW_COUNT_RSN9;
     nsp_board(&s_pw, s_board, node_srv_power_count(s_board, s_minor), s_minor);
     s_host.numbered = minor >= LINK_MINOR_REPEAT;
     ESP_LOGI(NODE_TAG, "srv: IOmcu protocol %u.%u, firmware %u.%u.%u, board %u: %s",
@@ -918,7 +918,7 @@ static void do_read(node_srv_row_t row)
         break;
     case NODE_SRV_ROW_POWER:
         dst = s_view.power;
-        cap = LINK_PW_COUNT_RSN9;
+        cap = LINK_PW_COUNT_MA;
         if (reply.count > LINK_PW_HB_PAUSE) {
             node_srv_pause_take(&s_pause, reply.regs[LINK_PW_HB_PAUSE], now_ms());
         }
@@ -1061,7 +1061,7 @@ void node_srv_link_took(uint8_t page, uint8_t off, uint8_t n, const uint16_t *re
     size_t cap = 0u;
     if (page == LINK_PAGE_POWER) {
         dst = s_view.power;
-        cap = LINK_PW_COUNT_RSN9;
+        cap = LINK_PW_COUNT_MA;
     } else if (page == LINK_PAGE_PASS) {
         dst = s_view.pass;
         cap = LINK_PA_COUNT;

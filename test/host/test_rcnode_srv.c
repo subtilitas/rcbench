@@ -660,7 +660,10 @@ TEST_CASE(the_channel_writes_are_the_servo_roles_alone)
     CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_STALL));
     CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_RUN));
     CHECK_EQ(RCNODE_OP_SRV_RUN, 0x24u);
-    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, 0x25u));
+    CHECK_EQ(RCNODE_OP_SRV_TRIP, 0x25u);
+    CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_TRIP));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_SRV_TRIP));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, 0x26u));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, RCNODE_OP_SRV_RUN));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_SRV_TUN));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, RCNODE_OP_SRV_ACCEPT));
@@ -669,6 +672,101 @@ TEST_CASE(the_channel_writes_are_the_servo_roles_alone)
     CHECK_EQ(RCNODE_OP_SRV_CMD, 0x1Eu);
     CHECK_EQ(RCNODE_T_SRV_WIN, 0x52u);
     CHECK_EQ(RCNODE_T_SRV_PASS, 0x53u);
+}
+
+/** @brief SRV_TRIP: 4 bytes, a port 0 to 8 with 0 or 100 to 4000mA, or
+ *  the report-only port with 0; the rest refused by range or length. */
+TEST_CASE(the_trip_write_has_its_length_and_range)
+{
+    rcnode_ctl_t c;
+    rcnode_ctl_t d;
+    size_t n = 0u;
+    memset(&c, 0, sizeof c);
+    memset(&d, 0, sizeof d);
+    c.op = RCNODE_OP_SRV_TRIP;
+    c.trip_ch = 8u;
+    c.trip_ma = RCNODE_TRIP_MA_MAX;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_OK);
+    CHECK_EQ(n, 4u);
+    CHECK_EQ(d.trip_ch, 8u);
+    CHECK_EQ(d.trip_ma, 4000u);
+    c.trip_ch = 0u;
+    c.trip_ma = 0u;   /* the default */
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_OK);
+    c.trip_ma = RCNODE_TRIP_MA_MIN;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_OK);
+    CHECK_EQ(d.trip_ma, 100u);
+    c.trip_ma = RCNODE_TRIP_MA_MIN - 1u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+    c.trip_ma = 1u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+    c.trip_ma = RCNODE_TRIP_MA_MAX + 1u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+    c.trip_ch = 9u;
+    c.trip_ma = 1000u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+    c.trip_ch = RCNODE_TRIP_REPORT;
+    c.trip_ma = 0u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_OK);
+    CHECK_EQ(d.trip_ch, RCNODE_TRIP_REPORT);
+    c.trip_ma = 1000u;
+    CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_ERR_RANGE);
+    const uint8_t shrt[3] = { RCNODE_OP_SRV_TRIP, 0u, 0u };
+    CHECK_EQ(rcnode_dec_ctl(shrt, sizeof shrt, &d), RCNODE_ERR_LEN);
+    CHECK(rcnode_trip_ma_ok(0u));
+    CHECK(!rcnode_trip_ma_ok(99u));
+    CHECK(rcnode_trip_ma_ok(4000u));
+    CHECK(!rcnode_trip_ma_ok(4001u));
+}
+
+/** @brief RCNODE_T_SRV_LIM: 30 bytes, round trip; a flag, byte 7, a trip
+ *  bit or a limit out of range refused. */
+TEST_CASE(the_limit_packet_round_trips_and_refuses_out_of_range)
+{
+    rcnode_srv_lim_t q;
+    memset(&q, 0, sizeof q);
+    q.hdr.seq = 7u;
+    q.hdr.t_node = 123456u;
+    q.flags = RCNODE_SLM_ALL;
+    q.rail_ma = 6350u;
+    q.trip = 0x0210u;   /* port 4's flag and CRIT_N */
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        q.limit_ma[k] = (uint16_t)(100u + k * 100u);
+    }
+    q.limit_ma[8] = RCNODE_TRIP_MA_MAX;
+    uint8_t b[RCNODE_SRV_LIM_LEN];
+    CHECK_EQ(RCNODE_SRV_LIM_LEN, 30u);
+    CHECK_EQ(rcnode_len(RCNODE_T_SRV_LIM), 30u);
+    CHECK_EQ(rcnode_enc_srv_lim(&q, b, sizeof b - 1u), 0u);
+    CHECK_EQ(rcnode_enc_srv_lim(&q, b, sizeof b), 30u);
+    CHECK_EQ(b[0], RCNODE_T_SRV_LIM);
+    CHECK_EQ(b[10], 0x10u);
+    CHECK_EQ(b[11], 0x02u);
+    CHECK_EQ(b[12], 100u);
+    rcnode_pkt_t p;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+    CHECK_EQ(p.u.srv_lim.flags, RCNODE_SLM_ALL);
+    CHECK_EQ(p.u.srv_lim.rail_ma, 6350u);
+    CHECK_EQ(p.u.srv_lim.trip, 0x0210u);
+    CHECK_EQ(p.u.srv_lim.limit_ma[3], 400u);
+    CHECK_EQ(p.u.srv_lim.limit_ma[8], 4000u);
+    CHECK_EQ(p.u.srv_lim.hdr.seq, 7u);
+    CHECK_EQ(rcnode_decode(b, sizeof b - 1u, &p), RCNODE_ERR_LEN);
+    b[7] = 1u;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
+    b[7] = 0u;
+    b[6] = 0x08u;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
+    b[6] = 0u;
+    b[11] = 0x04u;   /* trip bit 10 */
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
+    b[11] = 0u;
+    b[12] = 99u;     /* port 0 at 99mA */
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
+    b[12] = 0u;      /* 0: not read */
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+    q.limit_ma[0] = RCNODE_TRIP_MA_MAX + 1u;
+    CHECK_EQ(rcnode_enc_srv_lim(&q, b, sizeof b), 0u);
 }
 
 int main(void)
@@ -686,6 +784,8 @@ int main(void)
     RUN(the_frame_is_26_bytes_and_needs_an_mtu_of_29);
     RUN(a_panel_or_arm_state_past_the_last_is_refused);
     RUN(the_decoder_keeps_unknown_flags_and_ignores_byte_25);
+    RUN(the_trip_write_has_its_length_and_range);
+    RUN(the_limit_packet_round_trips_and_refuses_out_of_range);
     RUN(keepalive_is_two_bytes_with_the_stop_flag_alone);
     RUN(stop_and_safe_are_one_byte_and_arm_three);
     RUN(the_servo_role_takes_its_writes_and_lang_alone);

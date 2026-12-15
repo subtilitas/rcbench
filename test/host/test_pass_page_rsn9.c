@@ -289,6 +289,45 @@ TEST_CASE(a_passed_throttle_is_its_own_ports_throttle)
     CHECK_EQ(power_throttle(&o, NULL, rsn9()), 1u << 3);
 }
 
+/** @brief Board 4's start: every free channel PASS-THROUGH, a channel a
+ *  kept slot or port holds stays BENCH, nothing without the capture, and a
+ *  channel already off BENCH untouched.  The panel switches to BENCH
+ *  again while SAFE; MIRROR passes nothing until an ARM. */
+TEST_CASE(board_4_starts_in_pass_through_but_where_a_pin_is_held)
+{
+    init();
+    CHECK_EQ(pass_page_default(&p, 0u), 0x01FFu);
+    for (unsigned k = 0; k < LINK_PA_CHANNELS; ++k) {
+        CHECK_EQ(reg(LINK_PA_SOURCE(k)), LINK_PA_SRC_PASS);
+    }
+    CHECK_EQ(pass_page_active(&p), 0x01FFu);
+    CHECK_EQ(pass_page_held(&p), 0x01FFu);
+    CHECK_EQ(pass_page_mirror(&p, NULL), 0u);
+    /* A second call changes nothing. */
+    CHECK_EQ(pass_page_default(&p, 0u), 0u);
+    /* Back to BENCH by a write while SAFE, one channel at a time. */
+    CHECK_EQ(src(0, LINK_PA_SRC_BENCH), 0u);
+    CHECK_EQ(reg(LINK_PA_SOURCE(0)), LINK_PA_SRC_BENCH);
+    /* S1 and S9 held by kept slots: they stay BENCH. */
+    init();
+    CHECK_EQ(pass_page_default(&p, 0x0101u), 0x00FEu);
+    CHECK_EQ(reg(LINK_PA_SOURCE(0)), LINK_PA_SRC_BENCH);
+    CHECK_EQ(reg(LINK_PA_SOURCE(8)), LINK_PA_SRC_BENCH);
+    CHECK_EQ(reg(LINK_PA_SOURCE(1)), LINK_PA_SRC_PASS);
+    /* Every pin held: nothing changes. */
+    init();
+    CHECK_EQ(pass_page_default(&p, 0x01FFu), 0u);
+    /* An OFF stays OFF. */
+    init();
+    CHECK_EQ(src(4, LINK_PA_SRC_OFF), 0u);
+    CHECK_EQ(pass_page_default(&p, 0u), 0x01EFu);
+    CHECK_EQ(reg(LINK_PA_SOURCE(4)), LINK_PA_SRC_OFF);
+    /* Without the capture: BENCH everywhere. */
+    pass_page_init(&p, false, 0u);
+    CHECK_EQ(pass_page_default(&p, 0u), 0u);
+    CHECK_EQ(reg(LINK_PA_SOURCE(3)), LINK_PA_SRC_BENCH);
+}
+
 int main(void)
 {
     RUN(the_table_puts_each_channel_on_its_own_pair);
@@ -299,5 +338,6 @@ int main(void)
     RUN(a_pin_held_elsewhere_is_judged_on_the_channels_own_output);
     RUN(pads_follow_the_channel_and_its_role);
     RUN(a_passed_throttle_is_its_own_ports_throttle);
+    RUN(board_4_starts_in_pass_through_but_where_a_pin_is_held);
     return test_summary("pass_page_rsn9");
 }

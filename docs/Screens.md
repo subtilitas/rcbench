@@ -9883,7 +9883,7 @@ SERVO NODE shows the node's binding:
 - S1 to S9 stand in 3 rows of 3 cells, 225 x 156px each, 8px apart, from
   x 324. A cell holds the tick box, the output's name in 20 x 36, its
   GPIO, its port's power tag as on SERVO NODE's CHANNELS (`ON`, `PWR OFF`,
-  `NO SWITCH`, `BEC`, `CRIT 4.0A`, or `--` without a frame from the node
+  `NO SWITCH`, `BEC`, `CRIT 4.0A` with the port's critical limit, or `--` without a frame from the node
   within 500ms) and what holds it: another protocol's name, or
   `PROG PORT n` in red for an output a programming port of the node holds
   with a function other than NONE.

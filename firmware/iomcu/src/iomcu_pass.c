@@ -215,6 +215,18 @@ static void passing_follow(void)
     rsn_throttle_hold();
 }
 
+void thru_default(void)
+{
+#if IOMCU_BOARD_RSN9
+    /* Board 4 starts every free channel in PASS-THROUGH (pass_page.h). */
+    if (pass_page_default(&s_thru, busy()) != 0u) {
+        reserve_held();
+        route();
+        passing_follow();
+    }
+#endif
+}
+
 uint8_t thru_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
 {
     (void)ctx;
@@ -256,5 +268,7 @@ uint64_t thru_pins(void) { return 0u; }
 uint16_t thru_active(void) { return 0u; }
 
 void thru_drop(uint16_t mask) { (void)mask; }
+
+void thru_default(void) { }
 
 #endif /* IOMCU_PASS */

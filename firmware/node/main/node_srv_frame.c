@@ -132,6 +132,7 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
     case RCNODE_OP_SRV_SOURCE:
     case RCNODE_OP_SRV_PEAKS:
     case RCNODE_OP_SRV_CMD:
+    case RCNODE_OP_SRV_TRIP:
         if (sink->chan == NULL) {
             return false;
         }

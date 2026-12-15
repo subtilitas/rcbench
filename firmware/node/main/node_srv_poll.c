@@ -208,8 +208,11 @@ void node_srv_poll_now(node_srv_poll_t *p, node_srv_row_t row)
 
 uint8_t node_srv_power_count(uint16_t hardware, uint16_t minor)
 {
-    return hardware == NODE_SRV_IOMCU_BOARD_RSN9 && minor >= LINK_MINOR_RSN9_RAIL
-               ? (uint8_t)LINK_PW_COUNT_RSN9 : (uint8_t)LINK_PW_COUNT;
+    if (hardware != NODE_SRV_IOMCU_BOARD_RSN9 || minor < LINK_MINOR_RSN9_RAIL) {
+        return (uint8_t)LINK_PW_COUNT;
+    }
+    return minor >= LINK_MINOR_RAIL_MA ? (uint8_t)LINK_PW_COUNT_MA
+                                       : (uint8_t)LINK_PW_COUNT_RSN9;
 }
 
 void node_srv_pause_init(node_srv_pause_t *p)

@@ -53,9 +53,9 @@ extern "C" {
 
 /** @brief One operation waiting. */
 typedef struct {
-    uint8_t  op;  /**< RCNODE_OP_SRV_SETMV, _SOURCE or _PEAKS */
-    uint8_t  a;   /**< SETMV's flags, SOURCE's source, PEAKS's bits */
-    uint16_t b;   /**< SETMV's mV, SOURCE's mask */
+    uint8_t  op;  /**< RCNODE_OP_SRV_SETMV, _SOURCE, _PEAKS or _TRIP */
+    uint8_t  a;   /**< SETMV's flags, SOURCE's source, PEAKS's bits, TRIP's channel */
+    uint16_t b;   /**< SETMV's mV, SOURCE's mask, TRIP's mA */
 } nsw_op_t;
 
 /** @brief The stream's and the operations' state, the `srv` task's own. */
@@ -201,6 +201,133 @@ bool nsw_fill_pass(const node_srv_view_t *v, rcnode_srv_pass_t *out);
  */
 uint8_t nsw_judge_setmv(const node_srv_view_t *v, node_srv_pw_why_t gate,
                         uint16_t mv, bool hold);
+
+/**
+ * @brief Judge a TRIP's write of a port's critical limit (POWER CRIT_MA,
+ *        board 4 from 4.49).  A limit at or under the one in force (not
+ *        0: 0 is the default, 4000mA) is the safe way and is taken
+ *        whenever the IOmcu is; any other change asks the gate.
+ * @param v    The view.
+ * @param gate node_srv_pol_power_on() now.
+ * @param have The limit in force is known (@p cur).
+ * @param cur  The limit in force, mA.
+ * @param ma   The new limit, mA; 0 the default.
+ * @return RCNODE_SOY_OK, or why not.
+ */
+uint8_t nsw_judge_trip(const node_srv_view_t *v, node_srv_pw_why_t gate,
+                       bool have, uint16_t cur, uint16_t ma);
+
+/**
+ * @brief The node's copy of POWER CRIT_MA, port by port.  Only an entry
+ *        confirmed by the IOmcu counts: a read answered as data, or a
+ *        write the IOmcu took.  A read that fails, a write whose result is
+ *        not TAKEN, a new IDENTITY (another IOmcu, or one that restarted
+ *        and set 4000mA), an IOmcu without CRIT_MA and the link's end each
+ *        drop entries; a dropped entry is "not read" (0) in the report and
+ *        never lets a write past the gate.
+ */
+typedef struct {
+    uint16_t ma[RCNODE_SRV_CH]; /**< the confirmed limits, mA */
+    uint16_t valid;             /**< bit k: ma[k] is confirmed */
+    uint16_t id_gen;            /**< the view's id_gen they belong to */
+} nsw_lim_t;
+
+/** @brief Drop every entry.  @param c The copy. */
+void nsw_lim_clear(nsw_lim_t *c);
+
+/**
+ * @brief Keep the copy to the view: every entry dropped when the IOmcu
+ *        has no CRIT_MA (nsw_has_crit()) or IDENTITY was taken again.
+ * @param c The copy.  @param v The view.
+ */
+void nsw_lim_follow(nsw_lim_t *c, const node_srv_view_t *v);
+
+/**
+ * @brief A read of CRIT_MA 0 to 8: with @p ok and every value in range,
+ *        all entries confirmed; otherwise every entry dropped.
+ * @param c The copy.  @param v The view, read at the request.
+ * @param ok The read was answered as data.  @param regs Its registers.
+ */
+void nsw_lim_read(nsw_lim_t *c, const node_srv_view_t *v, bool ok,
+                  const uint16_t regs[RCNODE_SRV_CH]);
+
+/**
+ * @brief A write of port @p k's CRIT_MA: TAKEN confirms @p ma (0 is
+ *        4000mA); any other result drops the entry.
+ * @param c The copy.  @param k The port.  @param ma The value written.
+ * @param res RCNODE_SOR_* of the write.
+ */
+void nsw_lim_wrote(nsw_lim_t *c, unsigned k, uint16_t ma, uint8_t res);
+
+/**
+ * @brief Port @p k's confirmed limit.
+ * @param c The copy.  @param k The port.
+ * @param ma Receives it, 0 when not confirmed.
+ * @return true when confirmed.
+ */
+bool nsw_lim_get(const nsw_lim_t *c, unsigned k, uint16_t *ma);
+
+/**
+ * @brief Whether the IOmcu serves POWER's RAIL_MA and CRIT_MA: board 4 at
+ *        protocol 4.49 or later, POWER read since the last IDENTITY.
+ * @param v The view.  @return true when it does.
+ */
+bool nsw_has_crit(const node_srv_view_t *v);
+
+/**
+ * @brief The channels the node puts back to PASS-THROUGH while no central
+ *        is linked (board 4's default, docs/Nodes-servo.md): on board 4
+ *        with PASS read and its capture running, SAFE, every channel that
+ *        reads BENCH.
+ * @param v     The view.
+ * @param ready Receives true once the answer is final: the IOmcu taken,
+ *              PASS read and the node SAFE; also true on another board.
+ * @return Bit k: channel k from BENCH to PASS-THROUGH; 0 when not ready.
+ */
+uint16_t nsw_pass_back(const node_srv_view_t *v, bool *ready);
+
+/** @brief The shortest time between two passes of the PASS-THROUGH
+ *         restore, ms: a channel whose write went unanswered is tried
+ *         again this long after. */
+#define NSW_BACK_RETRY_MS 500u
+
+/**
+ * @brief Board 4's PASS-THROUGH restore while no central is linked: the
+ *        channels still owed.  A channel leaves it only on a confirmed
+ *        outcome: PASS-THROUGH written (TAKEN), a refusal by the IOmcu
+ *        (NACK, a pin a slot or a port holds), or PASS read showing it
+ *        not BENCH any more (PASS-THROUGH or OFF).  An unanswered write
+ *        keeps it owed.
+ */
+typedef struct {
+    uint16_t owed;     /**< bit k: channel k's restore owed */
+    bool     tried;    /**< a pass ran: last_ms holds its time */
+    uint32_t last_ms;  /**< the last pass */
+} nsw_back_t;
+
+/** @brief Every channel owed: the start, and a central's link ended.
+ *  @param b The restore. */
+void nsw_back_arm(nsw_back_t *b);
+
+/** @brief Nothing owed: a central keeps the node linked.
+ *  @param b The restore. */
+void nsw_back_stop(nsw_back_t *b);
+
+/**
+ * @brief The channels to write now: owed, reading BENCH, the node SAFE
+ *        and PASS read (nsw_pass_back()), at most every NSW_BACK_RETRY_MS.
+ *        Owed channels that do not read BENCH, and every channel on a
+ *        board that keeps BENCH or without the capture, leave the debt.
+ * @param b The restore.  @param v The view.  @param now The clock.
+ * @return Bit k: write channel k's SOURCE PASS-THROUGH now.
+ */
+uint16_t nsw_back_due(nsw_back_t *b, const node_srv_view_t *v, uint32_t now);
+
+/**
+ * @brief One channel's write ended.
+ * @param b The restore.  @param k The channel.  @param res RCNODE_SOR_*.
+ */
+void nsw_back_result(nsw_back_t *b, unsigned k, uint8_t res);
 
 /**
  * @brief Judge a SOURCE.

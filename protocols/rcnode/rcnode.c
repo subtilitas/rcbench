@@ -181,6 +181,7 @@ size_t rcnode_len(uint8_t type)
         { RCNODE_T_SRV_PW,     RCNODE_SRV_PW_LEN },
         { RCNODE_T_SRV_WIN,    RCNODE_SRV_WIN_LEN },
         { RCNODE_T_SRV_PASS,   RCNODE_SRV_PASS_LEN },
+        { RCNODE_T_SRV_LIM,    RCNODE_SRV_LIM_LEN },
     };
     for (size_t k = 0; k < sizeof k_len / sizeof k_len[0]; ++k) {
         if (k_len[k].type == type) {
@@ -450,6 +451,8 @@ static rcnode_err_t decode_body(const uint8_t *b, rcnode_pkt_t *p)
     case RCNODE_T_SRV_PASS:
         rcnode_srv_pass_body(b, &p->u.srv_pass);
         return RCNODE_OK;
+    case RCNODE_T_SRV_LIM:
+        return rcnode_srv_lim_body(b, &p->u.srv_lim);
     case RCNODE_T_ANG_SET:
         return rcnode_ang_set_body(b, &p->u.ang_set);
     default: {   /* RCNODE_T_INFO: the only other type with a length */
@@ -732,6 +735,7 @@ bool rcnode_ctl_for_role(uint8_t role, uint8_t op)
                || op == RCNODE_OP_SRV_ACCEPT || op == RCNODE_OP_SRV_THR
                || op == RCNODE_OP_SRV_RUN
                || op == RCNODE_OP_SRV_SUB || op == RCNODE_OP_SRV_STALL
+               || op == RCNODE_OP_SRV_TRIP
                || (op >= RCNODE_OP_SRV_WINREP && op <= RCNODE_OP_SRV_CMD);
     }
     if (role == RCNODE_ROLE_ANGLE) {
@@ -781,11 +785,13 @@ rcnode_bond_t rcnode_srv_bond_class(uint8_t op, uint8_t arg)
         return arg == 0u ? RCNODE_BOND_ALWAYS : RCNODE_BOND_APP;
     case RCNODE_OP_SRV_SOURCE:
         return arg == RCNODE_SSRC_OFF ? RCNODE_BOND_ALWAYS : RCNODE_BOND_PANEL;
+    case RCNODE_OP_SRV_TRIP:
+        return arg == RCNODE_TRIP_REPORT ? RCNODE_BOND_ALWAYS : RCNODE_BOND_APP;
     case RCNODE_OP_SRV_ARM:
     case RCNODE_OP_SRV_PEAKS:
+    case RCNODE_OP_SRV_SETMV:   /* the app sets the rail's voltage */
         return RCNODE_BOND_APP;
     case RCNODE_OP_SRV_ACCEPT:
-    case RCNODE_OP_SRV_SETMV:
     case RCNODE_OP_SRV_CMD:
     case RCNODE_OP_SRV_TUN:
     case RCNODE_OP_SRV_THR:
