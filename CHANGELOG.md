@@ -30,7 +30,7 @@ this release, then the C6 radio:
   4 IOmcu over USB, or with the [web flasher](flasher/README.md).
 
 The panel image with both IOmcu images and both logic analyser images is
-SIZE_BYTES bytes, SIZE_FREE bytes (SIZE_PCT%) under its slot of 8,126,464
+5,270,352 bytes, 2,856,112 bytes (35.1%) under its slot of 8,126,464
 (release build, measured on this tree). The assets are those of
 0.24.1-rc2 under the new version:
 `rcbench-panel-p4-v0.24.1-rc3.zip`,
