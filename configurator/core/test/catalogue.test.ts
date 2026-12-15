@@ -846,7 +846,8 @@ test('src: a repository anchor names a text, and the line at the tag holds it', 
 
   // A named text that the line does not hold.
   const wrong = [...ANCHOR_TEXTS, { path: 'docs/FirstRun.md', line: 802, has: '| SDA | GP16 (pad 21) |' }];
-  reports(checkSrc(moved, tree, wrong).findings, 'function.servo', /FirstRun\.md:802 does not hold "\| SDA \| GP16 \(pad 21\) \|" at v0\.24\.1-rc2/);
+  reports(checkSrc(moved, tree, wrong).findings, 'function.servo', new RegExp(
+    `FirstRun\\.md:802 does not hold "\\| SDA \\| GP16 \\(pad 21\\) \\|" at ${TAG.replace(/\./g, '\\.')}`));
   reports(checkAll(moved, tree, true, wrong).findings, 'function.servo', /does not hold/);
   // Without the tree the text is not compared.
   assert.deepEqual(checkSrc(moved, null, wrong).findings, []);
@@ -1113,10 +1114,13 @@ test('tree: stale pin defaults are reported', () => {
 });
 
 test('tree: a newer release tag is a warning, not an error', () => {
-  const tree = { ...fakeTree(CATALOGUE), newestTag: 'v0.24.1' };
+  // The next minor release after the data's, derived so the test holds at every release.
+  const [major, minor] = VERSION.split('.').map(Number);
+  const newer = `v${major}.${minor! + 1}.0`;
+  const tree = { ...fakeTree(CATALOGUE), newestTag: newer };
   const findings = checkTree(CATALOGUE, tree);
   assert.deepEqual(findings, [
-    { level: 'warn', id: 'release', msg: `the data describes ${VERSION}; the newest release tag is v0.24.1` },
+    { level: 'warn', id: 'release', msg: `the data describes ${VERSION}; the newest release tag is ${newer}` },
   ]);
   assert.deepEqual(checkTree(CATALOGUE, { ...tree, newestTag: null }), []);
   // The release pull request before its tag: the newest tag is older than the data.
