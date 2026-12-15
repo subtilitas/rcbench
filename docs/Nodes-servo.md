@@ -275,7 +275,7 @@ port's critical limit ([Critical limits](#critical-limits)).
 | SRV_KA (0x13), flags 0 | 2 | a KEEPALIVE: LINKED from STANDALONE; the heartbeat edges while the IOmcu answers and the link is accepted |
 | SRV_KA, `RCNODE_KA_STOP` (0x01) | 2 | a KEEPALIVE that latches STOP: no edge, the all-off writes |
 | SRV_STOP (0x14) | 1 | STOP, latched |
-| SRV_ARM (0x15) | 3 | opens the ARM card with the 16-bit value; only the card's 2s hold on the node arms ([The ARM card](#the-arm-card)) |
+| SRV_ARM (0x15) | 3 | opens the ARM card with the 16-bit value; only the card's 2s hold on the node arms, except from a bonded central while APP MODE is on, which arms at once ([The ARM card](#the-arm-card)) |
 | SRV_SAFE (0x16) | 1 | ARM 0 written at once, no latch; closes the ARM card |
 | SRV_PWREP (0x17) | 1 | `RCNODE_T_SRV_PW` on STREAM beside every frame until the link ends |
 | SRV_POWER (0x18) | 4 | byte 1: 1 ON, 0 OFF; bytes 2 and 3: 0x8000 the rail or one port's bit (0x0001 S1 to 0x0100 S9). An OFF as the screen's OFF; an ON judged as the screen's ON |
@@ -321,7 +321,8 @@ SRV_POWER switches the rail and the ports as the screen's buttons do
 ([The rail](#the-rail)): an OFF on the write, owed at once and repeated
 until the IOmcu answers it; an ON once, judged by the screen's rules. A
 central sends an ON only after a 2s hold on its own screen; the node
-refuses it on a link without an ARM held on the node's card, without a
+refuses it on a link without an ARM held on the node's card or taken from
+a bonded central in APP MODE ([The ARM card](#the-arm-card)), without a
 KEEPALIVE in the last 300ms, with a STOP latched, without the IOmcu, or
 while the all-off writes are owed. The end of a central's ON shows on the
 node's band as the screen's does (`REFUSED: NO PANEL` and the others).
@@ -587,7 +588,8 @@ the radio before the judgement.
 | the link's end | the rule ends |
 
 1 window at 50ms is the shortest stall, 20 windows (1000ms) the longest.
-The STOP latches as any STOP: the next ARM or ACCEPT needs the node's card.
+The STOP latches as any STOP: the next ARM or ACCEPT needs the node's card,
+or an ARM from a bonded central while APP MODE is on.
 The panel sends no SRV_STALL yet.
 
 ### The default source on board 4
@@ -687,8 +689,8 @@ here. The app sets the rail's voltage with SRV_SETMV.
 
 ![The ARM card 1.2s into its hold, the rail on](img/node-srv-ask.png)
 
-An ARM over Bluetooth LE arms nothing by itself (`node_srv_ask.c`). It
-opens the ARM card over the whole screen under the band: `ARM REQUEST`,
+An ARM over Bluetooth LE from a link without a bond, or with APP MODE
+off, arms nothing by itself (`node_srv_ask.c`). It opens the ARM card over the whole screen under the band: `ARM REQUEST`,
 the writing central's address, what it arms (`ARMS EVERY OUTPUT` for
 `LINK_ARM_ALL`, 0x0001), `HOLD 2s: ARM` with the hold's bar, and the
 seconds left. A 2s hold anywhere on the card hands the ARM to the policy;
@@ -720,8 +722,38 @@ reverse, so a hold begun on one confirms nothing on the other. While the
 ACCEPT card waits the frame's arm field reads SAFE and flag 0x0080 is
 set.
 
+A bonded central arms without the card while APP MODE is on
+(`nsg_arm()`, `node_srv_grant.c`). The node judges the bond from its own
+link state, on the link the write came on, at the write and again when
+the ARM is taken: encrypted, authenticated (Numeric Comparison), the keys
+stored and a 16-byte key (`nbd_bonded()`). No field the central sends
+counts.
+
+| The writing link | APP MODE | Result |
+| --- | --- | --- |
+| a bond | on | the ARM goes to the policy at once, with all of its checks; an open card closes |
+| a bond | off | the ARM card opens |
+| encrypted without stored keys, without MITM protection, with a key under 16 bytes, or unencrypted | on or off | the ARM card opens |
+
+The policy's checks are the card hold's: a KEEPALIVE in the last 300ms,
+no STOP flag on the last KEEPALIVE, the IOmcu taken and answering, the
+all-off writes answered. A refused ARM opens no card: the next frame
+carries the ARM failed event (0x10), and arm stays `SAFE`. A taken ARM
+counts as an ARM held on the card everywhere on this page: it accepts the
+link, ends a STOP or PANEL LOST latch and lets the central's ON, reads,
+subscriptions and stall rule through. A KEEPALIVE never ends a latch:
+after any STOP the bonded central arms again with its own SRV_ARM, which
+the app sends only after a 2s hold on its own screen. The frame's flags
+0x0200 (bonded) and 0x0400 (APP MODE) tell a central which of the two
+ways its ARM takes.
+
+The node cannot tell the panel from a phone: both send SRV_ARM. While
+APP MODE is on, the panel's ARM NODE on a bonded link arms without the
+card as well.
+
 A link is accepted once an ARM or an ACCEPT held on the card is taken on
-it, or while the console's `srv ka on` stands. Until then its KEEPALIVEs make the
+it, an ARM from a bonded central in APP MODE, or while the console's
+`srv ka on` stands. Until then its KEEPALIVEs make the
 node LINKED, but the heartbeat stays low and the screen refuses every ON.
 A disconnect ends the acceptance. [SECURITY.md](../SECURITY.md) states what
 an unknown central in range can and cannot do.
@@ -742,14 +774,15 @@ The run's later ARMs take no card.
 | SRV_RUN begin from another central or with other roles | the grant ends; the RUN card opens |
 | SRV_RUN end (the run's end, the screen left) | the grant ends |
 | SRV_SAFE | ARM 0 at once; the grant stands |
-| SRV_ARM or SRV_ACCEPT | the grant ends; the card opens as always |
+| SRV_ARM or SRV_ACCEPT | the grant ends; the card opens as always, or SRV_ARM from a bonded central in APP MODE arms at once |
 | STOP, a KEEPALIVE with the STOP flag, a stall stop | the grant ends |
 | PANEL LOST, the link's end | the grant ends |
 | the IOmcu silent 1000ms | the grant ends |
 | SAFE for 30000ms | the grant ends; the next SRV_RUN begin opens the card |
 
 Every latch ends the grant before anything else: an ARM after a STOP or
-PANEL LOST needs the card's hold, as always. The grant arms nothing by
+PANEL LOST needs the card's hold, or SRV_ARM from a bonded central in
+APP MODE ([The ARM card](#the-arm-card)). The grant arms nothing by
 itself and is never written to flash: a restart of the node ends it. The
 panel sends SRV_RUN only from a LIMIT RUN's or RUDDER AUTO's ARM + START
 sequence to the run's end; every other ARM is SRV_ARM. A node before
@@ -771,7 +804,7 @@ that the panel sends no write and takes no frame.
 | SRV_KA with `RCNODE_KA_STOP` | the control task passed within 100ms and the panel's STOP is latched or touch is dead | every 50ms |
 | no SRV_KA | the control task has not passed for 100ms, the panel restarts, Servo node OFF, the link down | the node latches PANEL LOST 300ms after the last KEEPALIVE |
 | SRV_STOP | each new stop of the panel (`arming_stop_count()`) and each error it acts on | the first write to go; it waits only for a write in flight, and goes again when that write fails |
-| SRV_ARM, value `LINK_ARM_ALL` (0x0001) for ARM NODE, a run's roles otherwise; SRV_RUN begin (0x24) in its place from a LIMIT RUN's or RUDDER AUTO's ARM + START on a node port to the run's end (`srv_node_run_scope()`) | the bench's one state took the ARM ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)): ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card, or the RUN card ([The run grant](#the-run-grant)) | after STOP, SAFE and the KEEPALIVE due |
+| SRV_ARM, value `LINK_ARM_ALL` (0x0001) for ARM NODE, a run's roles otherwise; SRV_RUN begin (0x24) in its place from a LIMIT RUN's or RUDDER AUTO's ARM + START on a node port to the run's end (`srv_node_run_scope()`) | the bench's one state took the ARM ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)): ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card (on a bonded link with APP MODE on it arms at once), or the RUN card ([The run grant](#the-run-grant)) | after STOP, SAFE and the KEEPALIVE due |
 | SRV_RUN end | such a run's scope ends while the link stands (the run's end, the screen left) | after SAFE, once |
 | SRV_ACCEPT (0x23, 1 byte) | the bench's one state asks the node's accept card; dropped by a stop and by SAFE | as SRV_ARM |
 | SRV_SAFE | SAFE NODE's press, any contact; SERVO's DISARM during a run on a node port; every switch of the bench to SAFE that takes the node | after a STOP owed, before the KEEPALIVE; drops the ARM, ACCEPT, ON and CMD owed |
@@ -887,16 +920,19 @@ take at the link's MTU, 7000ms a write (`srv_tun_job_ms_max()`), and
 Not measured: the time a job takes over the radio, and whether the
 negotiated MTU carries 18 frames.
 
-ARM NODE arms nothing by itself: the node opens its ARM card
-([The ARM card](#the-arm-card)), and the page reads `CONFIRM ON NODE`
+On a bonded link with the node's APP MODE on, ARM NODE arms the node at
+once ([The ARM card](#the-arm-card)). Otherwise ARM NODE arms nothing by
+itself: the node opens its ARM card, and the page reads `CONFIRM ON NODE`
 while the node's frame reads `ARM ASK`. The band reads
 `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s` when the
 card opens and `ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE` when
 it closes without its hold. The node takes the panel's link only with an
-ARM or an ACCEPT held on its card: until then NODE LINK reads `LINKED, ARM
-FIRST` and the heartbeat stays low. The node's STOP and PANEL LOST latches
-end only with such a hold as well, so after any stop the node's heartbeat
-edges again only after a hold on the node; SAFE NODE then leaves it
+ARM or an ACCEPT held on its card, or an ARM taken without it: until then
+NODE LINK reads `LINKED, ARM FIRST` and the heartbeat stays low. The
+node's STOP and PANEL LOST latches end only with such an ARM or hold as
+well, so after any stop the node's heartbeat edges again only after a
+hold on the node, or after ARM NODE on a bonded link in APP MODE; SAFE
+NODE then leaves it
 linked, beating and SAFE. The panel asks the ACCEPT card itself where a
 screen needs the page tunnel ([The panel's ACCEPT](#the-panels-accept)).
 ARM ASK is SAFE: a node lost while its
@@ -1024,9 +1060,9 @@ A new link asks again.
 
 ## Bonding
 
-The node bonds with the panel by LE (Low Energy) Secure Connections with
-Numeric Comparison: both screens show the same 6-digit number and the
-operator confirms it on both. The key has 16 bytes; both ends keep it in
+The node bonds with the panel and with the phone app by LE (Low Energy)
+Secure Connections with Numeric Comparison: both ends show the same
+6-digit number and the operator confirms it on both. The key has 16 bytes; both ends keep it in
 NVS (non-volatile storage) across restarts. The node keeps 3 bonds at most.
 
 Pairing, once per panel and node:
@@ -1039,6 +1075,18 @@ Pairing, once per panel and node:
    `NO` on the node and `Not the same number` on the panel refuse on the
    press.
 4. The node shows `PAIRED`, the panel `BONDED`.
+
+Pairing the phone app, once per phone and node:
+
+1. On the node: tap `REMOTE SERVO` in the band, hold `PAIR` for 2s. The
+   window is open for 30s.
+2. In the app: the RSN9 page, `PAIR WITH NODE`, then `START PAIRING`
+   within the 30s.
+3. Android's pairing dialog and the node show the number. Compare them.
+   Confirm in Android's dialog, and hold `SAME NUMBER` on the node for 2s.
+4. The node shows `PAIRED`; the app's row `BOND` reads bonded.
+
+The bond takes one of the node's 3 places, as a panel's does.
 
 While the rail or a port is on, the BOND screen shows `ALL OFF` at the
 top right in every pairing state, the comparison and its wait included. A
@@ -1065,13 +1113,13 @@ The node takes each CONTROL write by its op and the link
 | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
 
 SRV_RUN is the panel's: the phone app does not send it, and its RUN
-card's hold grants the run's later ARMs without a card, more than APP
-MODE's ARM with the card. An unbonded central's SRV_RUN gets 0x80 with
+card's hold grants the run's later ARMs without a card, more than an
+unbonded central's ARM with the card. An unbonded central's SRV_RUN gets 0x80 with
 APP MODE on or off, and its RUN card never opens.
 
 STOP, SAFE and every OFF pass from every central. APP MODE is on by
-default: the phone app, which does not bond, links, reads, arms with the
-node's card, sets the rail's voltage (SRV_SETMV) and each port's critical
+default: the phone app links, reads, arms (with the node's card unbonded,
+without it bonded: [The ARM card](#the-arm-card)), sets the rail's voltage (SRV_SETMV) and each port's critical
 limit (SRV_TRIP), and switches the rail and ports. A 2s hold on the
 APP MODE button of the BOND screen switches it off and on; the node keeps
 it. With APP MODE off an unbonded central reads and switches off only.
@@ -1087,6 +1135,25 @@ What the node shows:
 | the band's link word | `BONDED` | `APP LINK`, amber |
 | the ARM card, under the address | `BONDED PANEL`, green | `UNBONDED CENTRAL`, amber |
 | the BOND screen's THIS LINK | `BONDED`, green | `UNBONDED`, amber |
+
+Each link encrypts with the stored key. The panel starts the encryption
+itself. Android encrypts a bonded link only when the peripheral asks or an
+attribute needs it, and no attribute of the node needs encryption: an
+unbonded app still reads. So the node asks. When a central connects whose
+identity address has keys in the node's store, the node sends a Security
+Request at once (`node_srv_bsec_connected()`, `nbd_should_secure()`). The
+controller resolves a phone's private address with the stored IRK
+(identity resolving key) before the lookup. A central without stored
+keys gets no request, and no pairing dialog opens on an unbonded phone.
+The console log names each case (`stored bond, security request rc 0`,
+`no stored bond, no security request`).
+
+| After the Security Request | What the node does |
+| --- | --- |
+| the central encrypts with the stored key | the link is a bond: `BONDED`, flag 0x0200 |
+| the encryption fails | it keeps its keys; the link counts as unbonded |
+| the central lost its key and asks to pair | outside the window it keeps its old keys and refuses; inside the window it deletes them and the pairing runs |
+| the central does not answer | the link stays plain and counts as unbonded |
 
 The panel starts encryption on each link to the node it holds a key for.
 Its SETUP row `Bond` reads `CHECKING`, then `BONDED`. Until then it sends

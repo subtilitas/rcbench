@@ -29,6 +29,13 @@
  * STOP and every write that only switches off pass from every central.
  * A refusal is ATT application error RCNODE_ATT_BOND (0x80).
  *
+ * A central whose identity address has keys in the store gets a Security
+ * Request at its connection (nbd_should_secure()): the link encrypts with
+ * the stored key.  A failed encryption keeps the keys and leaves the link
+ * unbonded.  A central that lost its key answers with a Pairing Request:
+ * outside the window the node keeps the old keys and refuses it
+ * (nbd_repeat()), inside it the old keys go and the pairing runs.
+ *
  * The window:
  *
  * | State | Event | Next |
@@ -140,6 +147,19 @@ typedef struct {
  * @return Its class.
  */
 nbd_class_t nbd_class(uint8_t op, uint8_t arg);
+
+/**
+ * @brief Whether the node sends a Security Request on a new link: the
+ *        central's identity address has keys in the store and the link is
+ *        not yet encrypted.  A central that bonded and reconnects encrypts
+ *        only when the peripheral asks or an attribute needs it, and no
+ *        attribute of the node needs it: an unbonded central still reads.
+ * @param stored    The store holds keys for the central's identity address
+ *                  (ble_store_read_peer_sec()).
+ * @param encrypted The link is already encrypted.
+ * @return true when the node asks.
+ */
+bool nbd_should_secure(bool stored, bool encrypted);
 
 /**
  * @brief Whether a link is a bond: encrypted, authenticated, bonded and

@@ -9,12 +9,20 @@
  * IOmcu or 30000ms of SAFE; a grant another central, other roles or an ARM
  * outside the run can use; a grant that ends a latch.
  *
+ * And an ARM outside a run (nsg_arm()): a bonded central in APP MODE that
+ * still gets the card, or any other central that gets none; a link
+ * encrypted without a stored bond, an authenticated one with a short key,
+ * or APP MODE off that arms without the card; a direct ARM that passes
+ * the STOP flag, a stale KEEPALIVE or a silent IOmcu; a latch a KEEPALIVE
+ * alone ends.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "greatest.h"
 
 #include "link_pages.h"
 #include "node_srv_ask.h"
+#include "node_srv_bond.h"
 #include "node_srv_grant.h"
 #include "node_srv_policy.h"
 
@@ -245,6 +253,238 @@ TEST_CASE(a_refused_granted_arm_ends_the_grant)
     CHECK_EQ(g.last, NSG_END_REFUSED);
 }
 
+/** @brief A bond's link security: encrypted, authenticated, keys stored,
+ *         16 bytes. */
+static const nbd_sec_t k_bond = { true, true, true, NBD_KEY_BYTES };
+
+/**
+ * @brief An ARM outside a run from @p addr at @p t, with the bond the
+ *        node judges from @p sec.
+ * @return nsg_arm()'s answer; *why_out its reason.
+ */
+static nsg_arm_t arm_from(const nbd_sec_t *sec, bool app_mode,
+                          const uint8_t addr[6], uint32_t t,
+                          node_srv_arm_why_t *why_out)
+{
+    return nsg_arm(&g, &a, &p, LINK_ARM_ALL, addr, nbd_bonded(sec), app_mode,
+                   t, why_out);
+}
+
+/** @brief The policy's step at @p t: whether the heartbeat edges. */
+static bool beat_at(uint32_t t)
+{
+    node_srv_out_t o;
+    node_srv_pol_step(&p, t, &o);
+    return o.beat;
+}
+
+TEST_CASE(a_bonded_central_in_app_mode_arms_without_the_card)
+{
+    linked_at(0u);
+    CHECK(!beat_at(0u));                 /* not accepted yet */
+    node_srv_arm_why_t why = NODE_SRV_ARM_ROLES;
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 10u, &why), NSG_ARM_TAKEN);
+    CHECK_EQ(why, NODE_SRV_ARM_OK);
+    CHECK(!a.open);
+    CHECK_EQ(p.arm, NODE_SRV_ARM_WAIT);
+    CHECK_EQ(p.roles, LINK_ARM_ALL);
+    CHECK(p.accepted);
+    CHECK(p.card);                       /* its SRV_POWER ON is taken */
+    CHECK(beat_at(10u));
+    /* A card open before (the same central's ARM while unbonded) closes. */
+    linked_at(0u);
+    CHECK_EQ(arm_from(&(nbd_sec_t){ 0 }, true, k_addr, 0u, NULL), NSG_ARM_CARD);
+    CHECK(a.open);
+    const uint8_t seq = a.seq;
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 50u, NULL), NSG_ARM_TAKEN);
+    CHECK(!a.open);
+    CHECK_EQ(a.last, NSA_END_APP);
+    CHECK_EQ(a.seq, seq);
+    /* An ARM outside a run ends a run's grant either way. */
+    linked_at(0u);
+    granted_at(0u);
+    session(3000u);
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 8100u, NULL), NSG_ARM_TAKEN);
+    CHECK(!g.on);
+    CHECK_EQ(g.last, NSG_END_OTHER);
+}
+
+TEST_CASE(an_unbonded_central_gets_the_card)
+{
+    static const nbd_sec_t open_link = { false, false, false, 0u };
+    linked_at(0u);
+    node_srv_arm_why_t why = NODE_SRV_ARM_ROLES;
+    CHECK_EQ(arm_from(&open_link, true, k_addr, 10u, &why), NSG_ARM_CARD);
+    CHECK_EQ(why, NODE_SRV_ARM_OK);
+    CHECK(a.open);
+    CHECK(!a.accept);
+    CHECK_EQ(a.roles, LINK_ARM_ALL);
+    CHECK_EQ(memcmp(a.addr, k_addr, sizeof k_addr), 0);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    CHECK(!p.accepted);
+    CHECK(!p.card);
+    CHECK(!beat_at(10u));
+    /* The card's hold arms as before. */
+    (void)run(50u, 2050u);
+    CHECK_EQ(nsg_hold(&g, &a, &p, a.seq, 2050u), NODE_SRV_ARM_OK);
+    CHECK(p.arm != NODE_SRV_SAFE);
+}
+
+TEST_CASE(a_bond_with_app_mode_off_gets_the_card)
+{
+    linked_at(0u);
+    node_srv_arm_why_t why = NODE_SRV_ARM_ROLES;
+    CHECK_EQ(arm_from(&k_bond, false, k_addr, 10u, &why), NSG_ARM_CARD);
+    CHECK_EQ(why, NODE_SRV_ARM_OK);
+    CHECK(a.open);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    CHECK(!p.accepted);
+    CHECK(!beat_at(10u));
+}
+
+TEST_CASE(a_link_short_of_a_bond_gets_the_card)
+{
+    /* Each field one short of a bond: encrypted without stored keys,
+     * without MITM protection, with a 15-byte key, or keys without the
+     * encryption. */
+    const nbd_sec_t shy[] = {
+        { true, true, false, NBD_KEY_BYTES },
+        { true, false, true, NBD_KEY_BYTES },
+        { true, true, true, NBD_KEY_BYTES - 1u },
+        { false, true, true, NBD_KEY_BYTES },
+    };
+    for (size_t i = 0; i < sizeof shy / sizeof shy[0]; ++i) {
+        linked_at(0u);
+        CHECK_EQ(arm_from(&shy[i], true, k_addr, 10u, NULL), NSG_ARM_CARD);
+        CHECK(a.open);
+        CHECK_EQ(p.arm, NODE_SRV_SAFE);
+        CHECK(!p.accepted);
+    }
+    /* NULL is no link at all. */
+    CHECK(!nbd_bonded(NULL));
+}
+
+TEST_CASE(the_stop_flag_holds_a_bond_off_until_its_own_arm)
+{
+    linked_at(0u);
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 0u, NULL), NSG_ARM_TAKEN);
+    CHECK(beat_at(0u));
+    /* A STOP from any source latches. */
+    node_srv_pol_keepalive(&p, 100u, true);
+    CHECK_EQ(p.panel, NODE_SRV_STOPPED);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    CHECK(!beat_at(100u));
+    /* While the last KEEPALIVE carries the flag the ARM is refused, and no
+     * card opens in its place. */
+    node_srv_arm_why_t why = NODE_SRV_ARM_OK;
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 120u, &why), NSG_ARM_REFUSED);
+    CHECK_EQ(why, NODE_SRV_ARM_STOP);
+    CHECK(!a.open);
+    CHECK_EQ(p.panel, NODE_SRV_STOPPED);
+    /* KEEPALIVEs without the flag for 5000ms, the all-off writes
+     * answered: they end nothing. */
+    for (uint32_t t = 150u; t <= 5150u; t += 50u) {
+        node_srv_out_t o;
+        node_srv_pol_keepalive(&p, t, false);
+        node_srv_pol_answer(&p, t);
+        node_srv_pol_step(&p, t, &o);
+        CHECK(!o.beat);
+        node_srv_pol_off_done(&p, o.off_gen);
+    }
+    CHECK_EQ(p.panel, NODE_SRV_STOPPED);
+    CHECK(!p.ka_stop);
+    /* The central's own ARM ends the latch. */
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 5150u, &why), NSG_ARM_TAKEN);
+    CHECK_EQ(p.panel, NODE_SRV_LINKED);
+    CHECK(beat_at(5150u));
+    /* A stall stop, the console's or the screen's STOP: the same. */
+    node_srv_pol_stall(&p);
+    CHECK(!beat_at(5160u));
+    node_srv_out_t o;
+    node_srv_pol_step(&p, 5160u, &o);
+    node_srv_pol_off_done(&p, o.off_gen);
+    node_srv_pol_keepalive(&p, 5200u, false);
+    CHECK(!beat_at(5200u));
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 5200u, NULL), NSG_ARM_TAKEN);
+    CHECK(beat_at(5200u));
+}
+
+TEST_CASE(a_bond_during_panel_lost)
+{
+    linked_at(0u);
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 0u, NULL), NSG_ARM_TAKEN);
+    /* 299ms without a KEEPALIVE rides, 300ms latches PANEL LOST. */
+    CHECK(beat_at(299u));
+    CHECK(!beat_at(300u));
+    CHECK_EQ(p.panel, NODE_SRV_PANEL_LOST);
+    /* The ARM with the last KEEPALIVE 300ms old: refused, no card. */
+    node_srv_out_t o;
+    node_srv_pol_step(&p, 300u, &o);
+    node_srv_pol_off_done(&p, o.off_gen);
+    node_srv_pol_answer(&p, 300u);
+    node_srv_arm_why_t why = NODE_SRV_ARM_OK;
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 300u, &why), NSG_ARM_REFUSED);
+    CHECK_EQ(why, NODE_SRV_ARM_NO_PANEL);
+    CHECK(!a.open);
+    /* A KEEPALIVE again: PANEL LOST stands, the heartbeat stays low. */
+    node_srv_pol_keepalive(&p, 350u, false);
+    CHECK(!beat_at(350u));
+    CHECK_EQ(p.panel, NODE_SRV_PANEL_LOST);
+    /* The ARM 1ms after it: taken, the latch ends. */
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 351u, &why), NSG_ARM_TAKEN);
+    CHECK_EQ(p.panel, NODE_SRV_LINKED);
+    CHECK(beat_at(351u));
+    /* The IOmcu silent 1000ms: refused as the card's hold would be. */
+    linked_at(0u);
+    for (uint32_t t = 50u; t <= 1000u; t += 50u) {
+        node_srv_pol_keepalive(&p, t, false);
+        (void)beat_at(t);
+    }
+    CHECK(p.iomcu_lost);
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 1000u, &why), NSG_ARM_REFUSED);
+    CHECK_EQ(why, NODE_SRV_ARM_NO_IOMCU);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    /* The all-off writes owed: refused. */
+    linked_at(0u);
+    p.off_owed = true;
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 10u, &why), NSG_ARM_REFUSED);
+    CHECK_EQ(why, NODE_SRV_ARM_OFF_OWED);
+}
+
+TEST_CASE(a_second_central_starts_unaccepted)
+{
+    linked_at(0u);
+    CHECK_EQ(arm_from(&k_bond, true, k_addr, 0u, NULL), NSG_ARM_TAKEN);
+    CHECK(beat_at(0u));
+    /* The first central leaves: PANEL LOST, its acceptance ends. */
+    node_srv_pol_ble(&p, 100u, false);
+    node_srv_pol_card_lost(&p);
+    CHECK(!beat_at(100u));
+    CHECK_EQ(p.panel, NODE_SRV_PANEL_LOST);
+    CHECK(!p.accepted);
+    CHECK(!p.card);
+    node_srv_out_t o;
+    node_srv_pol_step(&p, 100u, &o);
+    node_srv_pol_off_done(&p, o.off_gen);
+    /* A second central without a bond: its KEEPALIVEs end nothing, its
+     * ARM opens the card with its own address. */
+    node_srv_pol_ble(&p, 200u, true);
+    node_srv_pol_answer(&p, 200u);
+    node_srv_pol_keepalive(&p, 200u, false);
+    CHECK(!beat_at(200u));
+    CHECK_EQ(arm_from(&(nbd_sec_t){ 0 }, true, k_other, 210u, NULL),
+             NSG_ARM_CARD);
+    CHECK(a.open);
+    CHECK_EQ(memcmp(a.addr, k_other, sizeof k_other), 0);
+    CHECK_EQ(p.panel, NODE_SRV_PANEL_LOST);
+    CHECK(!beat_at(210u));
+    /* The same central bonded (it paired in the window): no card. */
+    CHECK_EQ(arm_from(&k_bond, true, k_other, 260u, NULL), NSG_ARM_TAKEN);
+    CHECK(!a.open);
+    CHECK_EQ(p.panel, NODE_SRV_LINKED);
+    CHECK(beat_at(260u));
+}
+
 int main(void)
 {
     RUN(a_second_arm_inside_the_run_takes_no_card);
@@ -253,5 +493,12 @@ int main(void)
     RUN(the_link_the_iomcu_and_30000ms_of_safe_end_the_grant);
     RUN(nothing_outside_the_run_uses_the_grant);
     RUN(a_refused_granted_arm_ends_the_grant);
+    RUN(a_bonded_central_in_app_mode_arms_without_the_card);
+    RUN(an_unbonded_central_gets_the_card);
+    RUN(a_bond_with_app_mode_off_gets_the_card);
+    RUN(a_link_short_of_a_bond_gets_the_card);
+    RUN(the_stop_flag_holds_a_bond_off_until_its_own_arm);
+    RUN(a_bond_during_panel_lost);
+    RUN(a_second_central_starts_unaccepted);
     return test_summary("node_srv_grant");
 }

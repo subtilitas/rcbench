@@ -678,7 +678,8 @@ nächsten Pumpe hinaus.
 | 3000ms keine Antwort | IO14 für 10ms high, einmal je Stille: der Core2350B startet neu, mit gesetztem Arm-Latch |
 | der Core2350B lehnt das ARM von CONTROL im Zustand ARMED ab | SAFE, die Aus-Schreibvorgänge |
 
-Ein ARM wird nach dem 2s-Halten auf der ARM-Karte des Moduls
+Ein ARM wird nach dem 2s-Halten auf der ARM-Karte des Moduls oder von
+einem gebundenen Central bei APP MODE ein
 ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)) angenommen mit einer Verbindung, einem KEEPALIVE
 in den letzten 300ms ohne STOP-Flag, einem Core2350B, der als Board 3
 antwortet, und beantworteten Aus-Schreibvorgängen. Das Schalten auf ARMED

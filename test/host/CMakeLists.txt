@@ -565,11 +565,13 @@ target_sources(test_node_srv_bond PRIVATE
 target_include_directories(test_node_srv_bond PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The servo node's run grant: one 2s hold on the RUN card arms a node run
-# for its whole run (node_srv_grant.c, with the card and the policy).
+# for its whole run, and a bonded central's ARM in APP MODE takes no card
+# (node_srv_grant.c, with the card, the policy and the bond).
 rcbench_suite(node_srv_grant)
 target_sources(test_node_srv_grant PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_grant.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
 target_include_directories(test_node_srv_grant PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")

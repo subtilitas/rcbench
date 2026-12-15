@@ -7,7 +7,9 @@
  * refused to any central; the phone app's writes refused while APP MODE
  * is on; a pairing taken outside the window the node's screen opened; a
  * Just Works or short-key link kept as a bond; a window or comparison
- * that outlives its 30s.
+ * that outlives its 30s; a bonded central that reconnects and is not
+ * asked to encrypt, or an unbonded one asked to pair; a bonded central
+ * that lost its key and so deletes the node's keys outside the window.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -317,6 +319,34 @@ TEST_CASE(srv_run_needs_a_bond_whatever_app_mode)
     CHECK(!nbd_allows(RCNODE_OP_SRV_ARM, 0u, false, false));
 }
 
+TEST_CASE(a_stored_bond_is_asked_to_encrypt_on_connect)
+{
+    /* Keys stored, the link plain: the Security Request goes. */
+    CHECK(nbd_should_secure(true, false));
+    /* Already encrypted (the panel starts encryption itself): none. */
+    CHECK(!nbd_should_secure(true, true));
+    /* No keys for the identity address: an unbonded app is never asked to
+     * pair; it reads and, in APP MODE, writes as before. */
+    CHECK(!nbd_should_secure(false, false));
+    CHECK(!nbd_should_secure(false, true));
+    /* The request failed (the central lost its key): the encryption's
+     * failure keeps the keys, the link counts as unbonded. */
+    nbd_pair_t p;
+    nbd_init(&p);
+    const nbd_sec_t plain = { false, false, false, 0u };
+    CHECK_EQ(nbd_result(&p, 13, &plain, 100u), NBD_R_KEEP);
+    CHECK(!nbd_bonded(&plain));
+    /* Its Pairing Request in place of the encryption: refused outside the
+     * window, the old keys kept; inside it they go and the pairing runs. */
+    CHECK(!nbd_repeat(&p));
+    CHECK(nbd_open(&p, 200u));
+    CHECK(nbd_repeat(&p));
+    /* The stored key taken: the link is a bond. */
+    nbd_init(&p);
+    CHECK_EQ(nbd_result(&p, 0, &k_bond, 300u), NBD_R_KEEP);
+    CHECK(nbd_bonded(&k_bond));
+}
+
 int main(void)
 {
     RUN(an_unbonded_app_does_its_writes_with_app_mode_on);
@@ -335,5 +365,6 @@ int main(void)
     RUN(a_pairing_that_fails_or_ends_unauthenticated_shows_failed);
     RUN(a_full_store_shows_and_a_hold_opens_again);
     RUN(srv_run_needs_a_bond_whatever_app_mode);
+    RUN(a_stored_bond_is_asked_to_encrypt_on_connect);
     return test_summary("node_srv_bond");
 }

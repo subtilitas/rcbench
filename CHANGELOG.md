@@ -55,6 +55,21 @@ name, `rcbench-c6-2.13.0.bin`.
   version and build; a C6 on 2.13.0 without the build reads
   `C6 radio: 2.13.0. Release: 2.13.0 b1.` and gets HOLD 2s TO UPDATE THE C6
   RADIO, and UPDATES' step 3 is open for it.
+- Servo node (board 4, `firmware/node`): SRV_ARM from a bonded central
+  while APP MODE is on arms at once, without the node's ARM card, and
+  ends a STOP or PANEL LOST latch as the card's hold does. The node
+  judges the bond from its own link state on the writing link, at the
+  write and when the ARM is taken: encrypted, authenticated, keys stored,
+  16-byte key. Every check of the card's hold applies; a refused ARM
+  opens no card and sends the ARM failed event (0x10). An unbonded
+  central, or any central with APP MODE off, still gets the card. The
+  node cannot tell the panel from a phone: the panel's ARM NODE on a
+  bonded link takes no card either while APP MODE is on.
+  [SECURITY.md](SECURITY.md) states the residual risk.
+- Servo node: at the connection of a central whose identity address has
+  stored keys, the node sends a Security Request, so a bonded phone's link
+  encrypts with the stored key after a reconnect. A central without
+  stored keys gets none; no characteristic requires encryption.
 
 ## 0.24.1-rc2 - 2026-12-15
 
