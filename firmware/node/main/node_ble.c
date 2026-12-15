@@ -338,7 +338,11 @@ static const nc_ble_proto_t k_proto = {
     .svcs = s_svcs,
     .sync = on_sync,
     .adv = adv_fill,
+#if CONFIG_RCNODE_ROLE_SERVO
+    .connected = node_srv_bsec_connected,
+#else
     .connected = NULL,
+#endif
     .disconnected = on_disconnect,
     .subscribe = on_subscribe,
 #if CONFIG_RCNODE_ROLE_SERVO

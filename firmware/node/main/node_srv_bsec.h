@@ -54,6 +54,15 @@ bool node_srv_bsec_allows(uint16_t conn, uint8_t op, uint8_t arg);
  */
 bool node_srv_bsec_bonded(uint16_t conn);
 
+/**
+ * @brief A central connected (nc_ble_proto_t's connected): with keys
+ *        stored for its identity address (the controller resolves a
+ *        private address with the stored IRK) the node sends a Security
+ *        Request, so the link encrypts with the stored key.
+ * @param conn The connection.
+ */
+void node_srv_bsec_connected(uint16_t conn);
+
 /** @brief The link ended: a comparison under way fails. */
 void node_srv_bsec_link_end(void);
 

@@ -15,6 +15,11 @@ nbd_class_t nbd_class(uint8_t op, uint8_t arg)
     return (nbd_class_t)rcnode_srv_bond_class(op, arg);
 }
 
+bool nbd_should_secure(bool stored, bool encrypted)
+{
+    return stored && !encrypted;
+}
+
 bool nbd_bonded(const nbd_sec_t *s)
 {
     return s != NULL && s->encrypted && s->authenticated && s->bonded

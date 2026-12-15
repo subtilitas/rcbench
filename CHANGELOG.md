@@ -19,6 +19,10 @@ history is in git.
   node cannot tell the panel from a phone: the panel's ARM NODE on a
   bonded link takes no card either while APP MODE is on.
   [SECURITY.md](SECURITY.md) states the residual risk.
+- Servo node: at the connection of a central whose identity address has
+  stored keys, the node sends a Security Request, so a bonded phone's link
+  encrypts with the stored key after a reconnect. A central without
+  stored keys gets none; no characteristic requires encryption.
 
 ## 0.24.1-rc2 - 2026-12-15
 

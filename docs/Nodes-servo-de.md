@@ -1129,9 +1129,9 @@ nach 11000ms aufgegeben wurde; den Bildschirm zu verlassen und wieder zu
 
 ## Bonding
 
-Das Modul bindet sich an das Panel mit LE (Low Energy) Secure Connections
-und Numeric Comparison: beide Bildschirme zeigen dieselbe 6-stellige Zahl,
-der Bediener bestätigt sie auf beiden. Der Schlüssel hat 16 Byte; beide
+Das Modul bindet sich an das Panel und an die Telefon-App mit LE (Low
+Energy) Secure Connections und Numeric Comparison: beide Seiten zeigen
+dieselbe 6-stellige Zahl, der Bediener bestätigt sie auf beiden. Der Schlüssel hat 16 Byte; beide
 Seiten halten ihn im NVS (nichtflüchtiger Speicher) über Neustarts. Das
 Modul hält höchstens 3 Bonds.
 
@@ -1145,6 +1145,19 @@ Koppeln, einmal je Panel und Modul:
    `NEIN` am Modul und `Nicht die gleiche Zahl` am Panel lehnen beim
    Drücken ab.
 4. Das Modul zeigt `GEKOPPELT`, das Panel `BONDED`.
+
+Die Telefon-App koppeln, einmal je Telefon und Modul:
+
+1. Am Modul: `REMOTE SERVO` im Band tippen, `KOPPELN` 2s halten. Das
+   Fenster ist 30s offen.
+2. In der App: die Seite RSN9, `MIT MODUL KOPPELN`, dann binnen der 30s
+   `KOPPELN STARTEN`.
+3. Der Kopplungsdialog von Android und das Modul zeigen die Zahl.
+   Vergleichen. Im Dialog von Android bestätigen und am Modul `GLEICHE
+   ZAHL` 2s halten.
+4. Das Modul zeigt `GEKOPPELT`; die Zeile `BOND` der App liest gebunden.
+
+Der Bond belegt einen der 3 Plätze des Moduls, wie der eines Panels.
 
 Solange die Schiene oder ein Port an ist, zeigt der BOND-Bildschirm oben
 rechts `ALLES AUS`, in jedem Kopplungszustand, auch beim Vergleich und
@@ -1199,6 +1212,28 @@ Was das Modul zeigt:
 | das Wort des Links im Band | `BONDED` | `APP LINK`, gelb |
 | die ARM-Karte, unter der Adresse | `PANEL MIT BOND`, grün | `GERÄT OHNE BOND`, gelb |
 | DIESER LINK auf dem BOND-Bildschirm | `BONDED`, grün | `OHNE BOND`, gelb |
+
+Jeder Link verschlüsselt mit dem gespeicherten Schlüssel. Das Panel
+startet die Verschlüsselung selbst. Android verschlüsselt einen
+gebundenen Link nur, wenn das Peripheriegerät darum bittet oder ein
+Attribut es verlangt, und kein Attribut des Moduls verlangt
+Verschlüsselung: eine App ohne Bond liest weiter. Also bittet das Modul.
+Verbindet sich ein Central, für dessen Identitätsadresse das Modul
+Schlüssel gespeichert hat, sendet das Modul sofort einen Security
+Request (`node_srv_bsec_connected()`, `nbd_should_secure()`). Der
+Controller löst die private Adresse eines Telefons mit dem gespeicherten
+IRK (Identity Resolving Key) vor der Suche auf. Ein Central ohne
+gespeicherte Schlüssel bekommt keinen Request, und auf einem Telefon
+ohne Bond öffnet sich kein Kopplungsdialog. Das Konsolenlog nennt jeden
+Fall (`stored bond, security request rc 0`, `no stored bond, no security
+request`).
+
+| Nach dem Security Request | Was das Modul tut |
+| --- | --- |
+| das Central verschlüsselt mit dem gespeicherten Schlüssel | der Link ist ein Bond: `BONDED`, Flag 0x0200 |
+| die Verschlüsselung scheitert | es behält seine Schlüssel; der Link gilt als ohne Bond |
+| das Central hat seinen Schlüssel verloren und will koppeln | außerhalb des Fensters behält es die alten Schlüssel und lehnt ab; im Fenster löscht es sie, und das Koppeln läuft |
+| das Central antwortet nicht | der Link bleibt unverschlüsselt und gilt als ohne Bond |
 
 Das Panel startet die Verschlüsselung auf jedem Link zum Modul, für das es
 einen Schlüssel hält. Seine SETUP-Zeile `Bond` zeigt `PRÜFT`, dann

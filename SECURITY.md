@@ -312,6 +312,14 @@ carry no encryption flag: the node judges each CONTROL write by its op
 and the link (`rcnode_srv_bond_class()`, `node_srv_bond.h`) and refuses
 with ATT error 0x80 (`RCNODE_ATT_BOND`).
 
+The phone app pairs the same way, inside the same window, with the number
+compared in Android's dialog and on the node. At each connection of a
+central whose identity address has stored keys, the node sends a Security
+Request, so the link encrypts with the stored key; a central without
+stored keys gets none. A failed encryption leaves the keys in place and
+the link unbonded. No characteristic requires encryption, so an unbonded
+central still reads and sends the writes of the first row.
+
 | Write | Any central, APP MODE on | Any central, APP MODE off | Bonded central |
 | --- | --- | --- | --- |
 | reads (STATUS, INFO, the stream), SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, SRV_TRIP 0xFF (the report), LANG | yes | yes | yes |

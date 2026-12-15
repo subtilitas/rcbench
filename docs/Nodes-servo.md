@@ -1060,9 +1060,9 @@ A new link asks again.
 
 ## Bonding
 
-The node bonds with the panel by LE (Low Energy) Secure Connections with
-Numeric Comparison: both screens show the same 6-digit number and the
-operator confirms it on both. The key has 16 bytes; both ends keep it in
+The node bonds with the panel and with the phone app by LE (Low Energy)
+Secure Connections with Numeric Comparison: both ends show the same
+6-digit number and the operator confirms it on both. The key has 16 bytes; both ends keep it in
 NVS (non-volatile storage) across restarts. The node keeps 3 bonds at most.
 
 Pairing, once per panel and node:
@@ -1075,6 +1075,18 @@ Pairing, once per panel and node:
    `NO` on the node and `Not the same number` on the panel refuse on the
    press.
 4. The node shows `PAIRED`, the panel `BONDED`.
+
+Pairing the phone app, once per phone and node:
+
+1. On the node: tap `REMOTE SERVO` in the band, hold `PAIR` for 2s. The
+   window is open for 30s.
+2. In the app: the RSN9 page, `PAIR WITH NODE`, then `START PAIRING`
+   within the 30s.
+3. Android's pairing dialog and the node show the number. Compare them.
+   Confirm in Android's dialog, and hold `SAME NUMBER` on the node for 2s.
+4. The node shows `PAIRED`; the app's row `BOND` reads bonded.
+
+The bond takes one of the node's 3 places, as a panel's does.
 
 While the rail or a port is on, the BOND screen shows `ALL OFF` at the
 top right in every pairing state, the comparison and its wait included. A
@@ -1123,6 +1135,25 @@ What the node shows:
 | the band's link word | `BONDED` | `APP LINK`, amber |
 | the ARM card, under the address | `BONDED PANEL`, green | `UNBONDED CENTRAL`, amber |
 | the BOND screen's THIS LINK | `BONDED`, green | `UNBONDED`, amber |
+
+Each link encrypts with the stored key. The panel starts the encryption
+itself. Android encrypts a bonded link only when the peripheral asks or an
+attribute needs it, and no attribute of the node needs encryption: an
+unbonded app still reads. So the node asks. When a central connects whose
+identity address has keys in the node's store, the node sends a Security
+Request at once (`node_srv_bsec_connected()`, `nbd_should_secure()`). The
+controller resolves a phone's private address with the stored IRK
+(identity resolving key) before the lookup. A central without stored
+keys gets no request, and no pairing dialog opens on an unbonded phone.
+The console log names each case (`stored bond, security request rc 0`,
+`no stored bond, no security request`).
+
+| After the Security Request | What the node does |
+| --- | --- |
+| the central encrypts with the stored key | the link is a bond: `BONDED`, flag 0x0200 |
+| the encryption fails | it keeps its keys; the link counts as unbonded |
+| the central lost its key and asks to pair | outside the window it keeps its old keys and refuses; inside the window it deletes them and the pairing runs |
+| the central does not answer | the link stays plain and counts as unbonded |
 
 The panel starts encryption on each link to the node it holds a key for.
 Its SETUP row `Bond` reads `CHECKING`, then `BONDED`. Until then it sends
