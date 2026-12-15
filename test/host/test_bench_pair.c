@@ -166,6 +166,57 @@ TEST_CASE(ask_end_and_arm_failed_end_the_card)
     }
 }
 
+TEST_CASE(a_card_ended_by_arm_failed_keeps_the_nodes_reason)
+{
+    /* The initial ARM refused: the node never showed the card (code 3), and
+     * the ARM wait that ran out (code 7), both while the pair is in CARD. */
+    const uint8_t codes[] = { 3u, 7u };
+    for (size_t i = 0; i < 2u; ++i) {
+        setup(1000u);
+        CHECK_EQ(bench_pair_arm(&p, &k_node, &L, &N, T0, &A), PAIR_OK);
+        CHECK_EQ(bench_pair_state(&p), PAIR_CARD);
+        if (i == 1u) {
+            frame(PAIR_NARM_ASK, 100u);
+        }
+        N.events = PAIR_EV_ARM_FAILED;
+        N.arm_why = codes[i];
+        frame(PAIR_NARM_SAFE, 400u);
+        N.events = 0u;
+        CHECK_EQ(bench_pair_state(&p), PAIR_IDLE);
+        CHECK(A.refused && !A.error);
+        CHECK_EQ(p.why, PAIR_CARD_END);
+        CHECK_EQ(p.why_arm, codes[i]);
+    }
+    /* ASK END alone: no reason, even with the node's last one still sent. */
+    setup(1000u);
+    CHECK_EQ(bench_pair_arm(&p, &k_node, &L, &N, T0, &A), PAIR_OK);
+    frame(PAIR_NARM_ASK, 100u);
+    N.events = PAIR_EV_ASK_END;
+    N.arm_why = 7u;
+    frame(PAIR_NARM_SAFE, 400u);
+    N.events = 0u;
+    CHECK_EQ(p.why, PAIR_CARD_END);
+    CHECK_EQ(p.why_arm, 0u);
+    /* An older node: ARM failed with no reason. */
+    setup(1000u);
+    CHECK_EQ(bench_pair_arm(&p, &k_node, &L, &N, T0, &A), PAIR_OK);
+    N.events = PAIR_EV_ARM_FAILED;
+    frame(PAIR_NARM_SAFE, 400u);
+    N.events = 0u;
+    CHECK_EQ(p.why_arm, 0u);
+    /* The next refusal clears it. */
+    N.arm_why = 5u;
+    N.events = PAIR_EV_ARM_FAILED;
+    CHECK_EQ(bench_pair_arm(&p, &k_node, &L, &N, T0 + 500u, &A), PAIR_OK);
+    frame(PAIR_NARM_SAFE, 900u);
+    CHECK_EQ(p.why_arm, 5u);
+    N.events = 0u;
+    CHECK_EQ(bench_pair_arm(&p, &k_node, &L, &N, T0 + 1000u, &A), PAIR_OK);
+    step(1000u + 11000u);
+    CHECK_EQ(p.why, PAIR_CARD_TIMEOUT);
+    CHECK_EQ(p.why_arm, 0u);
+}
+
 TEST_CASE(a_stale_node_during_the_card_ends_it_at_its_limit)
 {
     /* SRV_WIN at 299ms waits, at 300ms ends the wait. */
@@ -985,6 +1036,7 @@ int main(void)
     RUN(the_card_taken_at_9999ms_and_given_up_at_11000ms);
     RUN(the_card_s_wait_across_the_clock_s_wrap);
     RUN(ask_end_and_arm_failed_end_the_card);
+    RUN(a_card_ended_by_arm_failed_keeps_the_nodes_reason);
     RUN(a_stale_node_during_the_card_ends_it_at_its_limit);
     RUN(a_stop_or_disarm_during_the_card_wins);
     RUN(local_armed_and_the_node_needed_is_refused_with_no_write);

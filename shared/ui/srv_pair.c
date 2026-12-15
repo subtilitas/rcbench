@@ -254,20 +254,34 @@ ui_text_id_t srv_pair_err_text(pair_err_t err)
     }
 }
 
+/**
+ * @brief The text of a failed ARM's reason.
+ * @param why The frame's arm_why.
+ * @return TX_PAIR_ERR_ARM_*, or TX_COUNT for 0 and a code past the last.
+ */
+static ui_text_id_t arm_why_text(uint8_t why)
+{
+    switch (why) {
+    case RCNODE_ARMWHY_NO_PANEL: return TX_PAIR_ERR_ARM_NO_PANEL;
+    case RCNODE_ARMWHY_STOP:     return TX_PAIR_ERR_ARM_STOP;
+    case RCNODE_ARMWHY_NO_IOMCU: return TX_PAIR_ERR_ARM_NO_IOMCU;
+    case RCNODE_ARMWHY_ROLES:    return TX_PAIR_ERR_ARM_ROLES;
+    case RCNODE_ARMWHY_OFF_OWED: return TX_PAIR_ERR_ARM_OFF_OWED;
+    case RCNODE_ARMWHY_BUSY:     return TX_PAIR_ERR_ARM_BUSY;
+    case RCNODE_ARMWHY_WAIT:     return TX_PAIR_ERR_ARM_WAIT;
+    case RCNODE_ARMWHY_NACK:     return TX_PAIR_ERR_ARM_NACK;
+    default:                     return TX_COUNT;
+    }
+}
+
 ui_text_id_t srv_pair_err_text_why(pair_err_t err, uint8_t why)
 {
-    if (err == PAIR_ERR_ARM_FAILED) {
-        switch (why) {
-        case RCNODE_ARMWHY_NO_PANEL: return TX_PAIR_ERR_ARM_NO_PANEL;
-        case RCNODE_ARMWHY_STOP:     return TX_PAIR_ERR_ARM_STOP;
-        case RCNODE_ARMWHY_NO_IOMCU: return TX_PAIR_ERR_ARM_NO_IOMCU;
-        case RCNODE_ARMWHY_ROLES:    return TX_PAIR_ERR_ARM_ROLES;
-        case RCNODE_ARMWHY_OFF_OWED: return TX_PAIR_ERR_ARM_OFF_OWED;
-        case RCNODE_ARMWHY_BUSY:     return TX_PAIR_ERR_ARM_BUSY;
-        case RCNODE_ARMWHY_WAIT:     return TX_PAIR_ERR_ARM_WAIT;
-        case RCNODE_ARMWHY_NACK:     return TX_PAIR_ERR_ARM_NACK;
-        default:                     break;
-        }
-    }
-    return srv_pair_err_text(err);
+    const ui_text_id_t t = err == PAIR_ERR_ARM_FAILED ? arm_why_text(why) : TX_COUNT;
+    return t != TX_COUNT ? t : srv_pair_err_text(err);
+}
+
+ui_text_id_t srv_pair_why_text_arm(pair_why_t why, uint8_t arm_why)
+{
+    const ui_text_id_t t = why == PAIR_CARD_END ? arm_why_text(arm_why) : TX_COUNT;
+    return t != TX_COUNT ? t : srv_pair_why_text(why);
 }

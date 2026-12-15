@@ -353,6 +353,17 @@ TEST_CASE(the_nodes_arm_why_reaches_the_pair_and_the_band_names_it)
              srv_pair_err_text(PAIR_ERR_ARM_FAILED));
     CHECK_EQ(srv_pair_err_text_why(PAIR_ERR_ARM_FAILED, RCNODE_ARMWHY_MAX + 1u),
              srv_pair_err_text(PAIR_ERR_ARM_FAILED));
+    /* A card the node ended with ARM failed names the reason too. */
+    for (uint8_t w = RCNODE_ARMWHY_NO_PANEL; w <= RCNODE_ARMWHY_MAX; ++w) {
+        CHECK_EQ(srv_pair_why_text_arm(PAIR_CARD_END, w),
+                 srv_pair_err_text_why(PAIR_ERR_ARM_FAILED, w));
+    }
+    CHECK_EQ(srv_pair_why_text_arm(PAIR_CARD_END, 0u),
+             srv_pair_why_text(PAIR_CARD_END));
+    CHECK_EQ(srv_pair_why_text_arm(PAIR_CARD_END, RCNODE_ARMWHY_MAX + 1u),
+             srv_pair_why_text(PAIR_CARD_END));
+    CHECK_EQ(srv_pair_why_text_arm(PAIR_BUSY, RCNODE_ARMWHY_WAIT),
+             srv_pair_why_text(PAIR_BUSY));
     /* Another error ignores it. */
     CHECK_EQ(srv_pair_err_text_why(PAIR_ERR_NODE_STOP, RCNODE_ARMWHY_NACK),
              srv_pair_err_text(PAIR_ERR_NODE_STOP));

@@ -358,7 +358,8 @@ Central als keinen Grund liest.
 
 Die Konsole des Moduls gibt den Grund mit dem Ereignis aus, zum Beispiel
 `srv: ARM failed: SAFE, 7 ARM wait timed out`. Das Alarmband des Panels
-für ein gescheitertes ARM des Moduls nennt den Grund, zum Beispiel
+für ein gescheitertes ARM des Moduls, abgelehnt während seine ARM-Karte
+wartet oder verloren bei ARMED, nennt den Grund, zum Beispiel
 `ARM DES SERVOMODULS FEHLGESCHLAGEN, LEITUNG IN 300ms NICHT VERTRAUT:
 SAFE, ALLE AUSGÄNGE AUS`; bei Code 0 zeigt es `ARM DES SERVOMODULS
 FEHLGESCHLAGEN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`.

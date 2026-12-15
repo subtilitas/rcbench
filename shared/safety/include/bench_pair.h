@@ -301,6 +301,9 @@ typedef struct {
     bool         lost;      /**< the last error was a loss of the node */
     uint32_t     refusals;  /**< ARMs and ACCEPTs not taken, counted */
     pair_why_t   why;       /**< the last refusal's reason */
+    uint8_t      why_arm;   /**< the node's arm_why when why is PAIR_CARD_END and
+                                 the node's events carried ARM failed; 0 for every
+                                 other refusal */
     uint32_t     arms;      /**< SRV_ARM writes asked */
     uint32_t     accepts;   /**< SRV_ACCEPT writes asked */
 } bench_pair_t;

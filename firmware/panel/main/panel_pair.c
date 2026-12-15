@@ -167,8 +167,9 @@ static void apply(const pair_act_t *act, uint32_t now)
         s_run_ask = 0u;
     }
     if (act->refused) {
-        const ui_text_id_t t = srv_pair_why_text(s_pair.why);
-        ESP_LOGW(TAG, "not taken: reason %d", (int)s_pair.why);
+        const ui_text_id_t t = srv_pair_why_text_arm(s_pair.why, s_pair.why_arm);
+        ESP_LOGW(TAG, "not taken: reason %d, node arm_why %u", (int)s_pair.why,
+                 (unsigned)s_pair.why_arm);
         if (t != TX_COUNT) {
             control_alert(ui_tr(t));
         }

@@ -335,7 +335,8 @@ release sends 0, which a central reads as no reason.
 
 The node's console prints the reason with the event, for example
 `srv: ARM failed: SAFE, 7 ARM wait timed out`. The panel's alert band for
-a failed ARM of the node names the reason, for example `SERVO NODE ARM
+a failed ARM of the node, refused while its ARM card waits or lost while
+ARMED, names the reason, for example `SERVO NODE ARM
 FAILED, LINE NOT TRUSTED WITHIN 300ms: SAFE, ALL OUTPUTS OFF`; for code 0
 it shows `THE SERVO NODE'S ARM FAILED: SWITCHED TO SAFE, ALL OUTPUTS OFF`.
 
