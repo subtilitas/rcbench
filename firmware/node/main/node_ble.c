@@ -182,7 +182,12 @@ static int chr_access(uint16_t conn, uint16_t attr,
         struct ble_gap_conn_desc desc;
         const bool known = node_srv_frame_wants_addr(c.op)
                            && ble_gap_conn_find(conn, &desc) == 0;
-        if (node_srv_ble_control(&c, known ? desc.peer_id_addr.val : NULL)) {
+        /* The bond as the node's own link state has it, judged on this
+         * write's link: an ARM from a bond may skip the card in APP MODE. */
+        const bool bonded = c.op == RCNODE_OP_SRV_ARM
+                            && node_srv_bsec_bonded(conn);
+        if (node_srv_ble_control(&c, known ? desc.peer_id_addr.val : NULL,
+                                 bonded)) {
             return 0;
         }
 #endif
@@ -333,7 +338,11 @@ static const nc_ble_proto_t k_proto = {
     .svcs = s_svcs,
     .sync = on_sync,
     .adv = adv_fill,
+#if CONFIG_RCNODE_ROLE_SERVO
+    .connected = node_srv_bsec_connected,
+#else
     .connected = NULL,
+#endif
     .disconnected = on_disconnect,
     .subscribe = on_subscribe,
 #if CONFIG_RCNODE_ROLE_SERVO

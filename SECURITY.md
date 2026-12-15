@@ -312,6 +312,14 @@ carry no encryption flag: the node judges each CONTROL write by its op
 and the link (`rcnode_srv_bond_class()`, `node_srv_bond.h`) and refuses
 with ATT error 0x80 (`RCNODE_ATT_BOND`).
 
+The phone app pairs the same way, inside the same window, with the number
+compared in Android's dialog and on the node. At each connection of a
+central whose identity address has stored keys, the node sends a Security
+Request, so the link encrypts with the stored key; a central without
+stored keys gets none. A failed encryption leaves the keys in place and
+the link unbonded. No characteristic requires encryption, so an unbonded
+central still reads and sends the writes of the first row.
+
 | Write | Any central, APP MODE on | Any central, APP MODE off | Bonded central |
 | --- | --- | --- | --- |
 | reads (STATUS, INFO, the stream), SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, SRV_TRIP 0xFF (the report), LANG | yes | yes | yes |
@@ -319,9 +327,15 @@ with ATT error 0x80 (`RCNODE_ATT_BOND`).
 | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
 
 APP MODE is a setting on the node's BOND screen, on by default, kept in
-NVS. It lets the phone app, which does not bond, arm the node with the
-node's own card hold, set the rail's voltage and each port's critical
-limit, and switch the rail and ports. A
+NVS. It lets the phone app arm the node, set the rail's voltage and each
+port's critical limit, and switch the rail and ports. An unbonded app
+arms with the node's own card hold. A bonded central arms without the
+card while APP MODE is on: the node judges the bond from its own link
+state on the writing link, at the write and again when the ARM is taken
+(encrypted, authenticated, keys stored, 16-byte key; `nbd_bonded()`), and
+counts no field the central sends. The node cannot tell the panel from a
+phone, so the panel's ARM NODE on a bonded link takes no card either
+while APP MODE is on. A
 node without any bond takes the panel's own writes from nobody.
 
 The panel starts encryption on each link to the node it holds a key for.
@@ -353,7 +367,19 @@ central still opens the node's ARM card; the card names it
 `UNBONDED CENTRAL` in amber, the panel's link `BONDED PANEL`. An operator
 who holds a card that names an unbonded central arms the node for that
 central: it then gets pass-through and the rail, never the panel's own
-writes. APP MODE off removes this. STOP, SAFE and the OFFs from any
+writes. APP MODE off removes this.
+
+Current limitation, the bonded ARM without the card: while APP MODE is
+on, a bonded phone or panel arms the node, ends its STOP or PANEL LOST
+latch and switches the rail on without anyone at the node. The servo
+outputs and the rail can be energized with nobody beside them. The
+trigger is SRV_ARM from a bonded central in radio range, after its 2s
+hold in the app or on the panel; a KEEPALIVE alone never ends a latch,
+and every check of the card's hold applies (a KEEPALIVE in the last
+300ms without the STOP flag, the IOmcu answering, the all-off writes
+answered). Physical access to a bonded phone gives this. APP MODE off
+restores the card's hold for every central; FORGET ALL on the node
+removes every bond. STOP, SAFE and the OFFs from any
 central stop a run: a nuisance, never an output switched on. The keys in
 NVS are not encrypted and secure boot is not used: physical access to
 the panel or the node gives the keys. FORGET ALL on the node and PAIR anew

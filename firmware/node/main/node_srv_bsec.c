@@ -228,6 +228,29 @@ int node_srv_bsec_gap(struct ble_gap_event *ev)
     }
 }
 
+void node_srv_bsec_connected(uint16_t conn)
+{
+    struct ble_gap_conn_desc d;
+    if (ble_gap_conn_find(conn, &d) != 0) {
+        return;
+    }
+    struct ble_store_key_sec key;
+    struct ble_store_value_sec val;
+    memset(&key, 0, sizeof key);
+    key.peer_addr = d.peer_id_addr;
+    const bool stored = ble_store_read_peer_sec(&key, &val) == 0;
+    const uint8_t *a = d.peer_id_addr.val;
+    if (!nbd_should_secure(stored, d.sec_state.encrypted != 0u)) {
+        ESP_LOGI(TAG, "%02X:%02X:%02X:%02X:%02X:%02X: %s, no security request",
+                 a[5], a[4], a[3], a[2], a[1], a[0],
+                 stored ? "already encrypted" : "no stored bond");
+        return;
+    }
+    const int rc = ble_gap_security_initiate(conn);
+    ESP_LOGI(TAG, "%02X:%02X:%02X:%02X:%02X:%02X: stored bond, security request rc %d",
+             a[5], a[4], a[3], a[2], a[1], a[0], rc);
+}
+
 bool node_srv_bsec_bonded(uint16_t conn)
 {
     nbd_sec_t s;

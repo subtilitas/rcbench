@@ -202,7 +202,7 @@ node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
     }
     p->panel = NODE_SRV_LINKED;
     p->accepted = true;
-    p->card = true;         /* only the card's hold calls this */
+    p->card = true;         /* the card's hold, or a bonded central in APP MODE */
     p->arm = NODE_SRV_ARM_WAIT;
     p->arm_ms = now_ms;
     p->roles = roles;

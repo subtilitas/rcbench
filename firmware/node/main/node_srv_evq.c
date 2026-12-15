@@ -64,8 +64,10 @@ void node_srv_evq_pwrep_end(void)
  * @param kind  EV_*.
  * @param value Its value.
  * @param addr  EV_ARM, EV_ACCEPT, EV_RUN: the central's address; NULL gives zeros.
+ * @param bonded EV_ARM: the writing link is a bond.
  */
-static void post_addr(uint8_t kind, uint16_t value, const uint8_t addr[6])
+static void post_addr(uint8_t kind, uint16_t value, const uint8_t addr[6],
+                      bool bonded)
 {
     if (s_evq == NULL) {
         return;
@@ -75,6 +77,7 @@ static void post_addr(uint8_t kind, uint16_t value, const uint8_t addr[6])
     ev.kind = kind;
     ev.value = value;
     ev.ms = now_ms();
+    ev.bonded = bonded;
     if (addr != NULL) {
         memcpy(ev.addr, addr, sizeof ev.addr);
     }
@@ -90,7 +93,7 @@ static void post_addr(uint8_t kind, uint16_t value, const uint8_t addr[6])
  */
 static void post(uint8_t kind, uint16_t value)
 {
-    post_addr(kind, value, NULL);
+    post_addr(kind, value, NULL, false);
 }
 
 void node_srv_post_keepalive(bool stop)
@@ -108,17 +111,22 @@ void node_srv_post_stop(void)
 
 void node_srv_post_arm(uint16_t roles, const uint8_t addr[6])
 {
-    post_addr(EV_ARM, roles, addr);
+    post_addr(EV_ARM, roles, addr, false);
+}
+
+void node_srv_post_arm_bonded(uint16_t roles, const uint8_t addr[6])
+{
+    post_addr(EV_ARM, roles, addr, true);
 }
 
 void node_srv_post_accept(const uint8_t addr[6])
 {
-    post_addr(EV_ACCEPT, 0u, addr);
+    post_addr(EV_ACCEPT, 0u, addr, false);
 }
 
 void node_srv_post_run(bool begin, uint16_t roles, const uint8_t addr[6])
 {
-    post_addr(begin ? EV_RUN : EV_RUN_END, roles, addr);
+    post_addr(begin ? EV_RUN : EV_RUN_END, roles, addr, false);
 }
 
 void node_srv_post_ask_hold(uint8_t seq)

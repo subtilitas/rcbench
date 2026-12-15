@@ -28,7 +28,8 @@
  * start, so the first exchanges after every link-up are these.
  *
  * A link is accepted once an ARM is taken on it (node_srv_pol_arm(), after
- * the 2s hold on the node's ARM card, node_srv_ask.h), once the ACCEPT
+ * the 2s hold on the node's ARM card, node_srv_ask.h, or at once for a
+ * bonded central while APP MODE is on, nsg_arm()), once the ACCEPT
  * card's 2s hold is taken on it (node_srv_pol_accept_card()), or by the
  * console's source (node_srv_pol_accept()); a disconnect ends the
  * acceptance.  The heartbeat and the screen's ON need an accepted link: a
@@ -145,7 +146,8 @@ typedef struct {
     uint16_t roles;           /**< the ARM value asked for or in force */
     bool     ble;             /**< a BLE central is connected */
     bool     accepted;        /**< this link took an ARM (the node's 2s hold), or the console's source stands */
-    bool     card;            /**< the BLE link took an ARM held on the node's card; never the console's
+    bool     card;            /**< the BLE link took an ARM held on the node's card, or a bonded
+                                   central's ARM in APP MODE (nsg_arm()); never the console's
                                    source: a central's ON needs it (node_srv_ble_on_why()) */
     bool     ka_seen;         /**< a KEEPALIVE since the last latch or start */
     bool     ka_stop;         /**< the last KEEPALIVE carried the STOP flag */
@@ -263,7 +265,8 @@ void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value);
 
 /**
  * @brief An ARM confirmed by the 2s hold on the node's ARM card
- *        (node_srv_ask_confirm()): checks the preconditions and, when they
+ *        (node_srv_ask_confirm()), or a bonded central's ARM while APP
+ *        MODE is on (nsg_arm()): checks the preconditions and, when they
  *        hold, accepts the link, ends a latch and starts the switch to
  *        ARMED.  Over an ARM already in force with the same roles it
  *        accepts the link and records the card, and the ARM runs on.

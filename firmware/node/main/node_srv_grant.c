@@ -83,6 +83,30 @@ node_srv_arm_why_t nsg_run(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
     return why;
 }
 
+nsg_arm_t nsg_arm(nsg_t *g, nsa_t *a, node_srv_pol_t *p, uint16_t roles,
+                  const uint8_t addr[6], bool bonded, bool app_mode,
+                  uint32_t now_ms, node_srv_arm_why_t *why)
+{
+    /* An ARM outside a run never uses the run's grant. */
+    (void)nsg_end(g, NSG_END_OTHER);
+    if (!bonded || !app_mode) {
+        nsa_request(a, roles, addr, now_ms);
+        if (why != NULL) {
+            *why = NODE_SRV_ARM_OK;
+        }
+        return NSG_ARM_CARD;
+    }
+    const node_srv_arm_why_t w = node_srv_pol_arm(p, now_ms, roles);
+    if (why != NULL) {
+        *why = w;
+    }
+    if (w != NODE_SRV_ARM_OK) {
+        return NSG_ARM_REFUSED;
+    }
+    (void)nsa_close(a, NSA_END_APP);
+    return NSG_ARM_TAKEN;
+}
+
 node_srv_arm_why_t nsg_hold(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
                             uint8_t seq, uint32_t now_ms)
 {
