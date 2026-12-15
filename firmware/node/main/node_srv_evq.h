@@ -30,6 +30,7 @@ typedef struct {
     uint16_t value;   /**< the KEEPALIVE's STOP flag, the ARM's roles or the card's seq */
     uint32_t ms;      /**< when it was posted */
     uint8_t  addr[6]; /**< EV_ARM, EV_ACCEPT, EV_RUN: the central's address */
+    bool     bonded;  /**< EV_ARM: the writing link was a bond at the write (nbd_bonded()) */
 } srv_ev_t;
 
 /** @brief srv_ev_t's kinds. */

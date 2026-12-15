@@ -12,7 +12,7 @@
  * | RCNODE_OP_SRV_KA, flags 0 | node_srv_post_keepalive(false) |
  * | RCNODE_OP_SRV_KA, RCNODE_KA_STOP | node_srv_post_keepalive(true): a STOP, latched |
  * | RCNODE_OP_SRV_STOP | node_srv_post_stop() |
- * | RCNODE_OP_SRV_ARM | node_srv_post_arm(value, the central's address): the ARM card on the node's screen, armed only by its 2s hold (node_srv_ask.h) |
+ * | RCNODE_OP_SRV_ARM | node_srv_post_arm(value, the central's address): the ARM card on the node's screen, armed only by its 2s hold (node_srv_ask.h); from a bonded link the sink's node_srv_post_arm_bonded(), which arms without the card while APP MODE is on (nsg_arm()) |
  * | RCNODE_OP_SRV_SAFE | node_srv_post_safe() |
  * | RCNODE_OP_SRV_PWREP | RCNODE_T_SRV_PW on this link from now on |
  * | RCNODE_OP_SRV_POWER | node_srv_post_power_ble(): an ON judged as the screen's ON, an OFF owed at once |

@@ -6,6 +6,20 @@ history is in git.
 
 ## Unreleased
 
+### Changed
+
+- Servo node (board 4, `firmware/node`): SRV_ARM from a bonded central
+  while APP MODE is on arms at once, without the node's ARM card, and
+  ends a STOP or PANEL LOST latch as the card's hold does. The node
+  judges the bond from its own link state on the writing link, at the
+  write and when the ARM is taken: encrypted, authenticated, keys stored,
+  16-byte key. Every check of the card's hold applies; a refused ARM
+  opens no card and sends the ARM failed event (0x10). An unbonded
+  central, or any central with APP MODE off, still gets the card. The
+  node cannot tell the panel from a phone: the panel's ARM NODE on a
+  bonded link takes no card either while APP MODE is on.
+  [SECURITY.md](SECURITY.md) states the residual risk.
+
 ## 0.24.1-rc2 - 2026-12-15
 
 0.24.1-rc2 is a release candidate of 0.24.1, a testing release: GitHub

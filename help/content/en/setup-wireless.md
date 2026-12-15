@@ -259,7 +259,7 @@ The servo node is the remote servo node's display board, an ES3C28P beside its I
 | Input | `14.95V`, `--` | | the voltage that feeds the rail |
 | Ports on | `S1 S3`, `NONE` | | the ports switched on |
 | Faults | `NONE`, `0x0004` | | the IOmcu's faults |
-| Arm node | | | hold 2s: the node shows its ARM card; a 2s hold on the node's screen within 10s arms its IOmcu, which ends a STOP or PANEL LOST on the node. The band reads `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s`. Locked without a state from the node and while a STOP is latched on the panel |
+| Arm node | | | hold 2s: the node shows its ARM card; a 2s hold on the node's screen within 10s arms its IOmcu, which ends a STOP or PANEL LOST on the node. The band reads `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s`. On a bonded link with the node's APP MODE on the node arms at once, without its card. Locked without a state from the node and while a STOP is latched on the panel |
 | Safe node | | | a tap: the node to SAFE |
 
 `--`: no state from the node for 500ms. The entry's word names what is on first: `ARMED` in red, `CONFIRM ON THE SERVO NODE`, `RAIL ON` and `PORTS ON` in amber, then `LINKED`, `STANDALONE`, `PANEL LOST` or `STOP`. A node lost while an output was on is an error: the bench goes to SAFE, every output off, `SERVO NODE LOST WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`. The node takes the panel's link only with an ARM held on its own screen; after a STOP the node's heartbeat runs again only after Arm node's hold and the hold on the node; Safe node then leaves it SAFE.

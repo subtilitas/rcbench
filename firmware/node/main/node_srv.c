@@ -81,9 +81,27 @@ static const node_srv_sink_t k_sink = {
     .run = node_srv_post_run,
 };
 
-bool node_srv_ble_control(const rcnode_ctl_t *c, const uint8_t addr[6])
+/** @brief k_sink for a write on a bonded link: its ARM carries the bond. */
+static const node_srv_sink_t k_sink_bonded = {
+    .keepalive = node_srv_post_keepalive,
+    .stop = node_srv_post_stop,
+    .arm = node_srv_post_arm_bonded,
+    .safe = node_srv_post_safe,
+    .pwrep = node_srv_post_pwrep,
+    .power = node_srv_post_power_ble,
+    .chan = node_srv_post_chan,
+    .accept = node_srv_post_accept,
+    .tun = node_srv_post_tun,
+    .thr = node_srv_post_thr,
+    .sub = node_srv_post_sub,
+    .stall = node_srv_post_stall,
+    .run = node_srv_post_run,
+};
+
+bool node_srv_ble_control(const rcnode_ctl_t *c, const uint8_t addr[6],
+                          bool bonded)
 {
-    return node_srv_frame_control(c, addr, &k_sink);
+    return node_srv_frame_control(c, addr, bonded ? &k_sink_bonded : &k_sink);
 }
 
 rcnode_err_t node_srv_ble_tunnel(const uint8_t *b, size_t n)

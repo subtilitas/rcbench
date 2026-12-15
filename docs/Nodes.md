@@ -648,7 +648,8 @@ answer is given up then, so ARM 0 after a SAFE and THROTTLE 0 after the
 | no answer for 3000ms | IO14 high for 10ms, once each silence: the Core2350B restarts with its arm latch set |
 | the Core2350B refuses CONTROL's ARM while ARMED | SAFE, the all-off writes |
 
-An ARM, after the 2s hold on the node's ARM card
+An ARM, after the 2s hold on the node's ARM card or from a bonded
+central while APP MODE is on
 ([The ARM card](Nodes-servo.md#the-arm-card)), is taken with a link, a KEEPALIVE in the last 300ms
 without the STOP flag, the Core2350B answering as board 3, and the all-off
 writes answered. The switch to ARMED follows the panel's

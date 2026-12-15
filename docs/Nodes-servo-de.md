@@ -297,7 +297,7 @@ die kritische Grenze eines Ports ([Kritische Grenzen](#kritische-grenzen)).
 | SRV_KA (0x13), Flags 0 | 2 | ein KEEPALIVE: LINKED aus STANDALONE; der Heartbeat läuft, solange der IOmcu antwortet und die Verbindung angenommen ist |
 | SRV_KA, `RCNODE_KA_STOP` (0x01) | 2 | ein KEEPALIVE, das STOP hält: keine Flanke, die Aus-Schreibvorgänge |
 | SRV_STOP (0x14) | 1 | STOP, gehalten |
-| SRV_ARM (0x15) | 3 | öffnet die ARM-Karte mit dem 16-Bit-Wert; nur ihr 2s-Halten am Modul schaltet scharf ([Die ARM-Karte](#die-arm-karte)) |
+| SRV_ARM (0x15) | 3 | öffnet die ARM-Karte mit dem 16-Bit-Wert; nur ihr 2s-Halten am Modul schaltet scharf, außer von einem gebundenen Central bei APP MODE ein, das sofort scharf schaltet ([Die ARM-Karte](#die-arm-karte)) |
 | SRV_SAFE (0x16) | 1 | ARM 0 sofort geschrieben, kein Halten; schließt die ARM-Karte |
 | SRV_PWREP (0x17) | 1 | `RCNODE_T_SRV_PW` auf STREAM neben jedem Frame, bis die Verbindung endet |
 | SRV_POWER (0x18) | 4 | Byte 1: 1 EIN, 0 AUS; Bytes 2 und 3: 0x8000 die Schiene oder das Bit eines Ports (0x0001 S1 bis 0x0100 S9). Ein AUS wie das AUS des Bildschirms; ein EIN nach den Regeln des EIN am Bildschirm |
@@ -344,7 +344,8 @@ Bildschirms ([Die Schiene](#die-schiene)): ein AUS beim Write, sofort
 fällig und wiederholt, bis der IOmcu es beantwortet; ein EIN einmal, nach
 den Regeln des Bildschirms. Ein Central sendet ein EIN erst nach 2s
 Halten auf seinem eigenen Bildschirm; das Modul lehnt es ab auf einer
-Verbindung ohne ein auf der ARM-Karte gehaltenes ARM, ohne KEEPALIVE in
+Verbindung ohne ein auf der ARM-Karte gehaltenes ARM oder ein ARM eines
+gebundenen Centrals bei APP MODE ein ([Die ARM-Karte](#die-arm-karte)), ohne KEEPALIVE in
 den letzten 300ms, mit gehaltenem STOP, ohne IOmcu oder solange die
 Aus-Schreibvorgänge ausstehen. Das Ende des EIN eines Centrals zeigt das
 Band des Moduls wie das des Bildschirms (`REFUSED: NO PANEL` und die
@@ -623,7 +624,8 @@ Fenster geht vor der Prüfung über Funk.
 
 1 Fenster zu 50ms ist der kürzeste Blockierstopp, 20 Fenster (1000ms) der
 längste. Der STOP hält wie jeder STOP: das nächste ARM oder ACCEPT
-braucht die Karte des Moduls. Das Panel sendet noch kein SRV_STALL.
+braucht die Karte des Moduls, oder ein ARM eines gebundenen Centrals bei
+APP MODE ein. Das Panel sendet noch kein SRV_STALL.
 
 ### Die Standardquelle auf Board 4
 
@@ -727,8 +729,8 @@ liest es hier. Die Spannung der Schiene stellt die App mit SRV_SETMV.
 
 ![Die ARM-Karte, 1,2s gehalten, die Schiene ein](img/de/node-srv-ask.png)
 
-Ein ARM über Bluetooth LE schaltet allein nichts scharf
-(`node_srv_ask.c`). Es öffnet die ARM-Karte über den ganzen Bildschirm
+Ein ARM über Bluetooth LE von einer Verbindung ohne Bond, oder bei APP
+MODE aus, schaltet allein nichts scharf (`node_srv_ask.c`). Es öffnet die ARM-Karte über den ganzen Bildschirm
 unter dem Band: `ARM-ANFRAGE`, die Adresse des schreibenden Centrals, was
 es scharf schaltet (`ALLE AUSGÄNGE SCHARF` für `LINK_ARM_ALL`, 0x0001),
 `2s HALTEN: ARM` mit dem Balken des Haltens und die verbleibenden
@@ -763,9 +765,42 @@ durch eine neue Karte und umgekehrt, also bestätigt ein auf der einen
 begonnenes Halten nichts auf der anderen. Solange die ANNEHMEN-Karte
 wartet, liest das arm-Feld des Frames SAFE, und Flag 0x0080 ist gesetzt.
 
+Ein gebundenes Central schaltet bei APP MODE ein ohne die Karte scharf
+(`nsg_arm()`, `node_srv_grant.c`). Das Modul beurteilt den Bond aus
+seinem eigenen Verbindungszustand, auf der Verbindung, auf der der Write
+kam, beim Write und erneut, wenn das ARM angenommen wird: verschlüsselt,
+authentifiziert (Numeric Comparison), die Schlüssel gespeichert und ein
+16-Byte-Schlüssel (`nbd_bonded()`). Kein Feld, das das Central sendet,
+zählt.
+
+| Die schreibende Verbindung | APP MODE | Ergebnis |
+| --- | --- | --- |
+| ein Bond | ein | das ARM geht sofort an die Regeln, mit allen ihren Prüfungen; eine offene Karte schließt |
+| ein Bond | aus | die ARM-Karte öffnet |
+| verschlüsselt ohne gespeicherte Schlüssel, ohne MITM-Schutz, mit einem Schlüssel unter 16 Bytes, oder unverschlüsselt | ein oder aus | die ARM-Karte öffnet |
+
+Die Prüfungen der Regeln sind die des Haltens auf der Karte: ein
+KEEPALIVE in den letzten 300ms, kein STOP-Flag auf dem letzten
+KEEPALIVE, der IOmcu angenommen und antwortend, die Aus-Schreibvorgänge
+beantwortet. Ein abgelehntes ARM öffnet keine Karte: der nächste Frame
+trägt das Ereignis ARM gescheitert (0x10), und arm bleibt `SAFE`. Ein
+angenommenes ARM zählt überall auf dieser Seite wie ein auf der Karte
+gehaltenes ARM: es nimmt die Verbindung an, beendet das Halten STOP oder
+PANEL LOST und lässt EIN, Lesen, Abos und die Blockierregel des Centrals
+durch. Ein KEEPALIVE beendet nie ein Halten: nach jedem STOP schaltet das
+gebundene Central mit seinem eigenen SRV_ARM wieder scharf, das die App
+erst nach 2s Halten auf ihrem eigenen Bildschirm sendet. Die Flags 0x0200
+(gebunden) und 0x0400 (APP MODE) des Frames sagen einem Central, welchen
+der beiden Wege sein ARM nimmt.
+
+Das Modul kann das Panel nicht von einem Telefon unterscheiden: beide
+senden SRV_ARM. Bei APP MODE ein schaltet auch MODUL SCHARF des Panels
+auf einer gebundenen Verbindung ohne die Karte scharf.
+
 Eine Verbindung ist angenommen, sobald auf ihr ein auf der Karte
-gehaltenes ARM oder ACCEPT angenommen ist, oder solange `srv ka on` an der
-Konsole steht. Bis dahin machen ihre KEEPALIVEs das Modul LINKED, aber der
+gehaltenes ARM oder ACCEPT angenommen ist, ein ARM eines gebundenen
+Centrals bei APP MODE ein, oder solange `srv ka on` an der Konsole
+steht. Bis dahin machen ihre KEEPALIVEs das Modul LINKED, aber der
 Heartbeat bleibt aus und der Bildschirm lehnt jedes EIN ab. Eine Trennung
 beendet das Annehmen. [SECURITY.md](../SECURITY.md) nennt, was ein
 unbekanntes Central in Reichweite kann und was nicht.
@@ -787,14 +822,15 @@ späteren ARMs des Laufs brauchen keine Karte.
 | SRV_RUN-Beginn von einem anderen Central oder mit anderen Rollen | die Freigabe endet; die RUN-Karte öffnet sich |
 | SRV_RUN-Ende (Ende des Laufs, Bildschirm verlassen) | die Freigabe endet |
 | SRV_SAFE | ARM 0 sofort; die Freigabe bleibt |
-| SRV_ARM oder SRV_ACCEPT | die Freigabe endet; die Karte öffnet sich wie immer |
+| SRV_ARM oder SRV_ACCEPT | die Freigabe endet; die Karte öffnet sich wie immer, oder SRV_ARM eines gebundenen Centrals bei APP MODE ein schaltet sofort scharf |
 | STOP, ein KEEPALIVE mit STOP-Flag, ein Blockierstopp | die Freigabe endet |
 | PANEL LOST, Ende der Verbindung | die Freigabe endet |
 | der IOmcu 1000ms still | die Freigabe endet |
 | SAFE für 30000ms | die Freigabe endet; der nächste SRV_RUN-Beginn öffnet die Karte |
 
 Jedes Halten (Latch) beendet die Freigabe zuerst: ein ARM nach einem STOP
-oder PANEL LOST braucht wie immer das Halten auf der Karte. Die Freigabe
+oder PANEL LOST braucht das Halten auf der Karte, oder SRV_ARM eines
+gebundenen Centrals bei APP MODE ein ([Die ARM-Karte](#die-arm-karte)). Die Freigabe
 schaltet selbst nichts scharf und wird nie in den Flash geschrieben: ein
 Neustart des Moduls beendet sie. Das Panel sendet SRV_RUN nur vom
 Ablauf ARM + START eines LIMIT RUN oder RUDDER AUTO bis zum Ende des
@@ -818,7 +854,7 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_KA mit `RCNODE_KA_STOP` | der Control-Task lief in den letzten 100ms und der STOP des Panels ist gehalten oder die Berührung tot | alle 50ms |
 | kein SRV_KA | der Control-Task lief 100ms nicht, das Panel startet neu, Servomodul AUS, die Verbindung getrennt | das Modul hält PANEL LOST 300ms nach dem letzten KEEPALIVE |
 | SRV_STOP | jeder neue Stopp des Panels (`arming_stop_count()`) und jeder Fehler, auf den es reagiert | der erste Write; er wartet nur auf einen laufenden Write und geht erneut, wenn dieser scheitert |
-| SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) für MODUL SCHARF, sonst die Rollen eines Laufs; an seiner Stelle SRV_RUN-Beginn (0x24) vom ARM + START eines LIMIT RUN oder RUDDER AUTO an einem Modulport bis zum Ende des Laufs (`srv_node_run_scope()`) | der eine Zustand des Prüfstands nahm das ARM an ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)): 2s Halten von MODUL SCHARF, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gehaltenen oder offenen STOP; öffnet die ARM-Karte des Moduls oder die RUN-Karte ([Die Laufreigabe](#die-laufreigabe)) | nach STOP, SAFE und dem fälligen KEEPALIVE |
+| SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) für MODUL SCHARF, sonst die Rollen eines Laufs; an seiner Stelle SRV_RUN-Beginn (0x24) vom ARM + START eines LIMIT RUN oder RUDDER AUTO an einem Modulport bis zum Ende des Laufs (`srv_node_run_scope()`) | der eine Zustand des Prüfstands nahm das ARM an ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)): 2s Halten von MODUL SCHARF, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gehaltenen oder offenen STOP; öffnet die ARM-Karte des Moduls (auf einer gebundenen Verbindung bei APP MODE ein schaltet es sofort scharf) oder die RUN-Karte ([Die Laufreigabe](#die-laufreigabe)) | nach STOP, SAFE und dem fälligen KEEPALIVE |
 | SRV_RUN-Ende | der Rahmen eines solchen Laufs endet, solange die Verbindung steht (das Ende des Laufs, die Seite verlassen) | nach SAFE, einmal |
 | SRV_ACCEPT (0x23, 1 Byte) | der eine Zustand des Prüfstands fordert die Annahme-Karte des Moduls an; ein Stopp und SAFE verwerfen es | wie SRV_ARM |
 | SRV_SAFE | Drücken von MODUL SICHER, jeder Kontakt; DISARM von SERVO während eines Laufs an einem Modulport; jeder Wechsel des Prüfstands auf SAFE, der das Modul mitnimmt | nach einem offenen STOP, vor dem KEEPALIVE; verwirft offenes ARM, ACCEPT, EIN und CMD |
@@ -945,18 +981,21 @@ in die MTU passt, wird nicht gesendet.
 Nicht gemessen: die Zeit eines Auftrags über Funk und ob die
 ausgehandelte MTU 18 Frames trägt.
 
-MODUL SCHARF schaltet allein nichts scharf: das Modul öffnet seine
-ARM-Karte ([Die ARM-Karte](#die-arm-karte)), und die Seite liest
+Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet
+MODUL SCHARF das Modul sofort scharf ([Die ARM-Karte](#die-arm-karte)).
+Sonst schaltet MODUL SCHARF allein nichts scharf: das Modul öffnet seine
+ARM-Karte, und die Seite liest
 `AM MODUL HALTEN`, solange der Frame des Moduls `ARM ASK` liest. Das
 Band liest `AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN,
 BINNEN 10s`, wenn die Karte öffnet, und `ARM AM SERVOMODUL NICHT
 BESTÄTIGT: ES BLEIBT SAFE`, wenn sie ohne Halten schließt. Das Modul
 nimmt die Verbindung des Panels erst mit einem auf seiner Karte
-gehaltenen ARM oder ACCEPT an: bis dahin liest MODULVERBINDUNG `LINKED,
-ERST ARM`, und der Heartbeat bleibt aus. Auch das Halten STOP und PANEL
-LOST des Moduls endet nur mit einem solchen Halten; nach jedem Stopp
-läuft der Heartbeat des Moduls also erst nach einem Halten am Modul
-wieder; MODUL SICHER lässt es danach verbunden, mit Heartbeat und SAFE.
+gehaltenen ARM oder ACCEPT an, oder einem ARM ohne die Karte: bis dahin
+liest MODULVERBINDUNG `LINKED, ERST ARM`, und der Heartbeat bleibt aus.
+Auch das Halten STOP und PANEL LOST des Moduls endet nur mit einem
+solchen ARM oder Halten; nach jedem Stopp läuft der Heartbeat des Moduls
+also erst nach einem Halten am Modul wieder, oder nach MODUL SCHARF auf
+einer gebundenen Verbindung bei APP MODE ein; MODUL SICHER lässt es danach verbunden, mit Heartbeat und SAFE.
 Das Panel fordert die Annahme-Karte selbst an, wo ein Bildschirm den
 Seitentunnel braucht ([Das ACCEPT des Panels](#das-accept-des-panels)).
 ARM ASK ist SAFE: ein Modul, das
@@ -1135,12 +1174,13 @@ ATT-Fehler 0x80 (`RCNODE_ATT_BOND`):
 
 SRV_RUN gehört dem Panel: die Handy-App sendet es nicht, und das Halten
 seiner RUN-Karte gibt die späteren ARMs des Laufs ohne Karte frei, mehr als
-das ARM mit der Karte von APP MODE. Ein SRV_RUN eines Centrals ohne Bond
+das ARM mit der Karte eines Centrals ohne Bond. Ein SRV_RUN eines Centrals ohne Bond
 bekommt 0x80, mit APP MODE ein oder aus, und seine RUN-Karte öffnet nie.
 
 STOP, SAFE und jedes AUS gehen von jedem Central durch. APP MODE ist ab
-Werk ein: die Telefon-App, die sich nicht bindet, verbindet sich, liest,
-schaltet mit der Karte des Moduls scharf, stellt die Spannung der Schiene
+Werk ein: die Telefon-App verbindet sich, liest, schaltet scharf (ohne
+Bond mit der Karte des Moduls, gebunden ohne sie:
+[Die ARM-Karte](#die-arm-karte)), stellt die Spannung der Schiene
 (SRV_SETMV) und die kritische Grenze jedes Ports (SRV_TRIP) ein und
 schaltet Schiene und Ports.
 2s Halten auf der APP-MODE-Taste des BOND-Bildschirms schaltet

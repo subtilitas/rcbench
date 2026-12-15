@@ -26,6 +26,21 @@
  * a latch needs the card again.  The grant arms nothing by itself; every
  * ARM it takes is the policy's ARM with all of its checks.
  *
+ * An ARM outside a run (RCNODE_OP_SRV_ARM, nsg_arm()) takes no card from
+ * a bonded central while APP MODE is on:
+ *
+ * | The writing link | APP MODE | Result |
+ * | --- | --- | --- |
+ * | a bond (nbd_bonded(): encrypted, authenticated, keys stored, 16-byte key) at the write and at the pump | on | the ARM goes to the policy at once (node_srv_pol_arm()), with all of its checks; an open card closes (NSA_END_APP) |
+ * | a bond | off | the ARM card opens |
+ * | no bond: unencrypted, unauthenticated, keys not stored or a shorter key | on or off | the ARM card opens |
+ *
+ * Such an ARM ends a STOP or PANEL LOST latch as the card's hold does.
+ * The policy refuses it while the last KEEPALIVE carries the STOP flag,
+ * without a KEEPALIVE in the last NODE_SRV_KA_MS (300ms), without the
+ * IOmcu or while the all-off writes are owed; a KEEPALIVE never ends a
+ * latch.
+ *
  * SPDX-License-Identifier: MIT
  */
 #pragma once
@@ -107,6 +122,35 @@ nsg_end_t nsg_step(nsg_t *g, const node_srv_pol_t *p, uint32_t now_ms);
 node_srv_arm_why_t nsg_run(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
                            uint16_t roles, const uint8_t addr[6],
                            uint32_t now_ms, bool *carded);
+
+/** @brief How an ARM outside a run went (nsg_arm()). */
+typedef enum {
+    NSG_ARM_CARD = 0, /**< the ARM card opened: no bond, or APP MODE off */
+    NSG_ARM_TAKEN,    /**< a bond in APP MODE: the policy took the ARM */
+    NSG_ARM_REFUSED,  /**< a bond in APP MODE: the policy refused it */
+} nsg_arm_t;
+
+/**
+ * @brief An ARM outside a run (RCNODE_OP_SRV_ARM): the grant ends; a
+ *        bonded central in APP MODE arms without the card, every other
+ *        opens the ARM card.
+ * @param g        The grant.
+ * @param a        The card.
+ * @param p        The policy.
+ * @param roles    The ARM value.
+ * @param addr     The central's address; NULL gives zeros.
+ * @param bonded   The writing link is a bond (nbd_bonded()), as the node
+ *                 judged it from its own link state, never from a field
+ *                 the central sends.
+ * @param app_mode APP MODE is on.
+ * @param now_ms   The clock.
+ * @param why      Receives node_srv_pol_arm()'s answer; NODE_SRV_ARM_OK
+ *                 when the card opened.  May be NULL.
+ * @return How it went.
+ */
+nsg_arm_t nsg_arm(nsg_t *g, nsa_t *a, node_srv_pol_t *p, uint16_t roles,
+                  const uint8_t addr[6], bool bonded, bool app_mode,
+                  uint32_t now_ms, node_srv_arm_why_t *why);
 
 /**
  * @brief The 2s hold on card seq (node_srv_ask_confirm()); a RUN card

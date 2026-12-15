@@ -149,6 +149,16 @@ void node_srv_post_stop(void);
 void node_srv_post_arm(uint16_t roles, const uint8_t addr[6]);
 
 /**
+ * @brief An ARM from a central whose link the node counts as a bond
+ *        (nbd_bonded()) at the write: while APP MODE is on the pump hands
+ *        it to the policy without the card (nsg_arm()); otherwise as
+ *        node_srv_post_arm().
+ * @param roles LINK_ARM_ALL, or LINK_ARM_THROTTLE and LINK_ARM_SURFACE.
+ * @param addr  The central's address, least significant byte first.
+ */
+void node_srv_post_arm_bonded(uint16_t roles, const uint8_t addr[6]);
+
+/**
  * @brief The 2s hold on the ARM card numbered seq.
  * @param seq nsa_t's seq as the screen drew it.
  */
@@ -278,10 +288,13 @@ void node_srv_hb_run_pulse(void);
  * @param c    The decoded write.
  * @param addr The writing central's address, for the ARM card; NULL gives
  *             zeros.
+ * @param bonded The writing link is a bond (node_srv_bsec_bonded()): an
+ *             ARM goes to node_srv_post_arm_bonded().
  * @return true when it was one of those four; false leaves it to the
  *         node task (LANG).
  */
-bool node_srv_ble_control(const rcnode_ctl_t *c, const uint8_t addr[6]);
+bool node_srv_ble_control(const rcnode_ctl_t *c, const uint8_t addr[6],
+                          bool bonded);
 
 /**
  * @brief A tunnel write (RCNODE_OP_SRV_TUN) from the GATT callback:

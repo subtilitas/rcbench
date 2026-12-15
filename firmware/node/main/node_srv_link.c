@@ -299,16 +299,32 @@ static void pump(void)
             node_srv_pol_keepalive(&s_pol, ev.ms, ev.value != 0u);
             node_srv_ka_gap_take(&s_ka_gap, ev.ms);
             break;
-        case EV_ARM:
-            /* Arms nothing: the card waits for the 2s hold on the glass.
+        case EV_ARM: {
+            /* A bond at the write and still at the pump, with APP MODE on,
+             * arms at once; every other ARM waits for the card's 2s hold.
              * An ARM outside a run never uses the run's grant. */
-            grant_ended(nsg_end(&s_grant, NSG_END_OTHER), "ARM");
-            nsa_request(&s_ask, ev.value, ev.addr, now);
-            ESP_LOGI(NODE_TAG, "srv: ARM 0x%04X from %02X:%02X:%02X:%02X:%02X:%02X:"
-                     " card %u waits for the hold", (unsigned)ev.value,
+            bool bonded_now = false;
+            bool app_mode = false;
+            node_srv_bsec_flags(&bonded_now, &app_mode);
+            const bool was_on = s_grant.on;
+            node_srv_arm_why_t why = NODE_SRV_ARM_OK;
+            const nsg_arm_t r = nsg_arm(&s_grant, &s_ask, &s_pol, ev.value,
+                                        ev.addr, ev.bonded && bonded_now,
+                                        app_mode, now, &why);
+            grant_ended(was_on, "ARM");
+            ESP_LOGI(NODE_TAG, "srv: ARM 0x%04X from %02X:%02X:%02X:%02X:%02X:%02X"
+                     " (%s, APP MODE %s): %s (%d), card %u", (unsigned)ev.value,
                      ev.addr[5], ev.addr[4], ev.addr[3], ev.addr[2], ev.addr[1],
-                     ev.addr[0], (unsigned)s_ask.seq);
+                     ev.addr[0], ev.bonded && bonded_now ? "bonded" : "not bonded",
+                     app_mode ? "ON" : "OFF",
+                     r == NSG_ARM_CARD ? "the card waits for the hold"
+                     : r == NSG_ARM_TAKEN ? "taken without the card" : "refused",
+                     (int)why, (unsigned)s_ask.seq);
+            if (r == NSG_ARM_REFUSED) {
+                ask_end |= RCNODE_SEV_ARM_FAILED;
+            }
             break;
+        }
         case EV_ACCEPT:
             /* Accepts nothing: the card waits for the 2s hold on the glass. */
             grant_ended(nsg_end(&s_grant, NSG_END_OTHER), "ACCEPT");

@@ -7,7 +7,9 @@
  *        (test_node_srv_ask).
  *
  * Any central in range can write RCNODE_OP_SRV_ARM; the hold on the
- * node's own glass is what a person beside the outputs gives.
+ * node's own glass is what a person beside the outputs gives.  A bonded
+ * central while APP MODE is on arms without the card (nsg_arm(),
+ * node_srv_grant.h).
  *
  * | Event | Result |
  * | --- | --- |
@@ -51,6 +53,7 @@ typedef enum {
     NSA_END_LINK,      /**< the link or the KEEPALIVE ended */
     NSA_END_STOP,      /**< STOP */
     NSA_END_SAFE,      /**< SAFE from the panel */
+    NSA_END_APP,       /**< a bonded central in APP MODE armed without the card (nsg_arm()) */
 } nsa_end_t;
 
 /** @brief The card. */
@@ -108,7 +111,8 @@ void nsa_request_accept(nsa_t *a, const uint8_t addr[6], uint32_t now_ms);
 /**
  * @brief Close an open card.  A closed card stays closed.
  * @param a   The card.
- * @param why NSA_END_RELEASED, NSA_END_STOP, NSA_END_SAFE or NSA_END_LINK.
+ * @param why NSA_END_RELEASED, NSA_END_STOP, NSA_END_SAFE, NSA_END_LINK or
+ *            NSA_END_APP.
  * @return true when a card closed.
  */
 bool nsa_close(nsa_t *a, nsa_end_t why);

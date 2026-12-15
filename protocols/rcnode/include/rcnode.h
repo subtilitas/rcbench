@@ -421,7 +421,7 @@ typedef struct {
 #define RCNODE_OP_CAL    0x12u  /**< 3 bytes: op, RCNODE_CAL_*, the face (0 to 5) for RCNODE_CAL_FACE, else 0; angle only: the remote CALIBRATE */
 #define RCNODE_OP_SRV_KA   0x13u  /**< 2 bytes: op, RCNODE_KA_* flags; servo only: the panel's keep-alive */
 #define RCNODE_OP_SRV_STOP 0x14u  /**< 1 byte: STOP; servo only: latched, every output off */
-#define RCNODE_OP_SRV_ARM  0x15u  /**< 3 bytes: op, the IOmcu's ARM value (16 bits, not 0); servo only: a request the node's own 2s hold confirms */
+#define RCNODE_OP_SRV_ARM  0x15u  /**< 3 bytes: op, the IOmcu's ARM value (16 bits, not 0); servo only: a request the node's own 2s hold confirms, or, from a bonded central while APP MODE is on, an ARM taken at once */
 #define RCNODE_OP_SRV_SAFE 0x16u  /**< 1 byte: SAFE (ARM 0); servo only */
 #define RCNODE_OP_SRV_PWREP 0x17u /**< 1 byte: RCNODE_T_SRV_PW on STREAM every 100ms on this link from now on; servo only */
 #define RCNODE_OP_SRV_POWER 0x18u /**< 4 bytes: op, 1 ON or 0 OFF, the target (16 bits, RCNODE_SPT_RAIL or one port's bit); servo only: an ON is judged as the node's own screen's ON */
