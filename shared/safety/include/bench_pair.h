@@ -147,6 +147,11 @@ typedef struct {
     bool     rail;        /**< POWER RAIL reads 1 */
     uint8_t  board;       /**< its IOmcu's board: 3 or 4, 0 none */
     uint16_t faults;      /**< its IOmcu's STATUS FAULTS */
+    bool     hb_known;    /**< the node read its IOmcu's STATUS and the IOmcu
+                               answers (RCNODE_SF_HB_KNOWN): hb_seen is valid;
+                               false from an older node */
+    bool     hb_seen;     /**< with hb_known: the IOmcu sees the heartbeat
+                               alive (STATUS FAULTS bit 4 clear) */
     uint16_t tripped;     /**< POWER TRIPPED */
     uint16_t port_on;     /**< POWER PORT_ON, bit k port k */
     uint8_t  pw_state;    /**< board 4's STATE; PAIR_PW_STATE_NONE unread */

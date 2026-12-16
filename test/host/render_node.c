@@ -481,6 +481,9 @@ static int srv_scene(const char *scene, uint8_t lang)
                     : strcmp(scene, "srv-lang") == 0 ? (uint8_t)NSS_PG_LANG
                                                      : (uint8_t)NSS_PG_BRIGHT;
         m.ui.bright = 75u;
+        /* STATUS read with LINK_FAULT_HEARTBEAT clear: IOMCU HEARTBEAT reads SEEN. */
+        v.read_rows |= 1u << NODE_SRV_ROW_STATUS;
+        v.status[LINK_ST_FAULTS] = 0u;
     } else if (strcmp(scene, "srv-menu-busy") == 0) {
         /* Board 4, ARMED, the rail on: RESTART grey with its reason. */
         v.pol.arm = NODE_SRV_ARMED;

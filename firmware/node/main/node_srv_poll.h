@@ -327,6 +327,32 @@ bool node_srv_pause_on(node_srv_pause_t *p, uint32_t now_ms);
  */
 void node_srv_rx_start(link_uart_rx_t *rx);
 
+/** @brief Whether the IOmcu sees the heartbeat the node drives. */
+typedef enum {
+    NODE_SRV_HB_UNKNOWN = 0, /**< STATUS not read since the last IDENTITY, or the IOmcu lost */
+    NODE_SRV_HB_SEEN,        /**< STATUS read, FAULTS bit 4 (LINK_FAULT_HEARTBEAT) clear */
+    NODE_SRV_HB_NOT_SEEN,    /**< STATUS read, FAULTS bit 4 set */
+} node_srv_hb_t;
+
+/**
+ * @brief What the IOmcu's STATUS says about the heartbeat line: UNKNOWN
+ *        while no IDENTITY is taken, the IOmcu is lost, or the STATUS row
+ *        is not read (or absent) since the last IDENTITY; else SEEN with
+ *        LINK_FAULT_HEARTBEAT clear and NOT_SEEN with it set.
+ * @param v The view; NULL gives UNKNOWN.
+ * @return node_srv_hb_t.
+ */
+static inline node_srv_hb_t node_srv_hb_seen(const node_srv_view_t *v)
+{
+    if (v == NULL || !v->linked || v->pol.iomcu_lost
+        || (v->read_rows & (1u << NODE_SRV_ROW_STATUS)) == 0u
+        || (v->absent_rows & (1u << NODE_SRV_ROW_STATUS)) != 0u) {
+        return NODE_SRV_HB_UNKNOWN;
+    }
+    return (v->status[LINK_ST_FAULTS] & (uint16_t)LINK_FAULT_HEARTBEAT) != 0u
+               ? NODE_SRV_HB_NOT_SEEN : NODE_SRV_HB_SEEN;
+}
+
 #ifdef __cplusplus
 }
 #endif

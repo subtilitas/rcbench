@@ -17,6 +17,7 @@
 
 #include "link_pw_names.h"
 #include "node_srv_frame.h"
+#include "node_srv_poll.h"
 
 #include <string.h>
 
@@ -608,8 +609,103 @@ TEST_CASE(the_frame_names_the_links_bond_and_app_mode)
     node_srv_frame_bond(NULL, true, true);
 }
 
+/** @brief A view whose IOmcu is taken and whose STATUS is read. */
+static void hb_view(node_srv_view_t *v)
+{
+    memset(v, 0, sizeof *v);
+    v->linked = true;
+    v->board = NODE_SRV_IOMCU_BOARD_RSN9;
+    v->read_rows = 1u << NODE_SRV_ROW_STATUS;
+}
+
+/** @brief The view's frame, through the wire and back. */
+static rcnode_srv_t hb_wire(const node_srv_view_t *v)
+{
+    rcnode_srv_t f;
+    memset(&f, 0, sizeof f);
+    node_srv_frame_fill(v, 0u, &f);
+    uint8_t buf[RCNODE_SRV_LEN];
+    f.hdr.type = RCNODE_T_SRV;
+    CHECK_EQ(rcnode_enc_srv(&f, buf, sizeof buf), (size_t)RCNODE_SRV_LEN);
+    rcnode_pkt_t p;
+    CHECK_EQ(rcnode_decode(buf, sizeof buf, &p), RCNODE_OK);
+    return p.u.srv;
+}
+
+/* STATUS unread: unknown, both flags clear; read with the heartbeat fault
+ * clear: SEEN, both set; the fault set: NOT SEEN, KNOWN alone; the IOmcu
+ * lost, no IDENTITY, or the row absent: unknown again. */
+TEST_CASE(the_frame_says_whether_the_iomcu_sees_the_heartbeat)
+{
+    static node_srv_view_t v;
+    hb_view(&v);
+    v.read_rows = 0u;
+    CHECK_EQ(node_srv_hb_seen(&v), NODE_SRV_HB_UNKNOWN);
+    CHECK_EQ(hb_wire(&v).flags & (RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN), 0u);
+
+    hb_view(&v);
+    CHECK_EQ(node_srv_hb_seen(&v), NODE_SRV_HB_SEEN);
+    CHECK_EQ(hb_wire(&v).flags & (RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN),
+             RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN);
+
+    v.status[LINK_ST_FAULTS] = (uint16_t)LINK_FAULT_HEARTBEAT;
+    CHECK_EQ(node_srv_hb_seen(&v), NODE_SRV_HB_NOT_SEEN);
+    const rcnode_srv_t f = hb_wire(&v);
+    CHECK_EQ(f.flags & (RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN), RCNODE_SF_HB_KNOWN);
+    CHECK_EQ(f.faults & (uint16_t)LINK_FAULT_HEARTBEAT, (uint16_t)LINK_FAULT_HEARTBEAT);
+
+    /* Other faults leave the answer SEEN. */
+    v.status[LINK_ST_FAULTS] = (uint16_t)(LINK_FAULT_OVERCURRENT | LINK_FAULT_STALL);
+    CHECK_EQ(node_srv_hb_seen(&v), NODE_SRV_HB_SEEN);
+
+    v.status[LINK_ST_FAULTS] = (uint16_t)LINK_FAULT_HEARTBEAT;
+    v.pol.iomcu_lost = true;
+    CHECK_EQ(node_srv_hb_seen(&v), NODE_SRV_HB_UNKNOWN);
+    CHECK_EQ(hb_wire(&v).flags & (RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN), 0u);
+    v.pol.iomcu_lost = false;
+    v.linked = false;
+    CHECK_EQ(node_srv_hb_seen(&v), NODE_SRV_HB_UNKNOWN);
+    v.linked = true;
+    v.absent_rows = 1u << NODE_SRV_ROW_STATUS;
+    CHECK_EQ(node_srv_hb_seen(&v), NODE_SRV_HB_UNKNOWN);
+    CHECK_EQ(node_srv_hb_seen(NULL), NODE_SRV_HB_UNKNOWN);
+
+    /* The bits are free of every other flag, and the bond bits keep them. */
+    CHECK_EQ((RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN)
+             & (0x07FFu), 0u);
+    hb_view(&v);
+    rcnode_srv_t g;
+    memset(&g, 0, sizeof g);
+    node_srv_frame_fill(&v, 0u, &g);
+    node_srv_frame_bond(&g, true, true);
+    CHECK_EQ(g.flags & (RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN),
+             RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN);
+}
+
+/* An older node's frame, both bits 0, decodes and reads unknown. */
+TEST_CASE(an_older_frame_without_the_bits_decodes)
+{
+    rcnode_srv_t f;
+    memset(&f, 0, sizeof f);
+    f.hdr.type = RCNODE_T_SRV;
+    f.flags = RCNODE_SF_BEAT | RCNODE_SF_IOMCU | RCNODE_SF_BONDED;
+    uint8_t buf[RCNODE_SRV_LEN];
+    CHECK_EQ(rcnode_enc_srv(&f, buf, sizeof buf), (size_t)RCNODE_SRV_LEN);
+    rcnode_pkt_t p;
+    CHECK_EQ(rcnode_decode(buf, sizeof buf, &p), RCNODE_OK);
+    CHECK_EQ(p.u.srv.flags, f.flags);
+    CHECK_EQ(p.u.srv.flags & (RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN), 0u);
+    /* Both bits set round-trip as they are. */
+    f.flags |= RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN;
+    CHECK_EQ(rcnode_enc_srv(&f, buf, sizeof buf), (size_t)RCNODE_SRV_LEN);
+    CHECK_EQ(rcnode_decode(buf, sizeof buf, &p), RCNODE_OK);
+    CHECK_EQ(p.u.srv.flags, f.flags);
+}
+
 int main(void)
 {
+    RUN(the_frame_says_whether_the_iomcu_sees_the_heartbeat);
+    RUN(an_older_frame_without_the_bits_decodes);
     RUN(kat_posts_its_clock_before_its_keepalive_and_channel_ops_post_once);
     RUN(a_central_s_on_needs_the_card);
     RUN(board_4_before_4_44_has_no_controller_registers);

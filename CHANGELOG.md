@@ -8,6 +8,15 @@ history is in git.
 
 ### Changed
 
+- Servo node: `RCNODE_T_SRV` flags `RCNODE_SF_HB_KNOWN` (0x0800) and
+  `RCNODE_SF_HB_SEEN` (0x1000) report whether the IOmcu sees the heartbeat
+  the node drives: both clear when STATUS is not read since the last
+  IDENTITY or the IOmcu is lost, `HB_KNOWN` alone when STATUS FAULTS bit 4
+  (`LINK_FAULT_HEARTBEAT`) is set, both when it is clear. An older node
+  sends both clear and an older decoder ignores them. NODE INFO has a row
+  `IOMCU HEARTBEAT` with `SEEN`, `NOT SEEN` or `---`; the panel's
+  `pair_node_t` carries `hb_known` and `hb_seen`.
+
 - Link protocol 4.50: IDENTITY register 9 (`FIRMWARE_RC`) carries N of the
   firmware's `MAJOR.MINOR.PATCH-rcN` (1 to 255; 0 for a final release), and
   the IOmcu images (generic, rbmod, rsn9 and the logic analyser) report it.

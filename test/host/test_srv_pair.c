@@ -435,6 +435,21 @@ TEST_CASE(the_rail_packet_s_set_point_and_state_reach_the_pair)
     frame(&g, RCNODE_SRV_ARMED, RCNODE_SF_ACCEPTED, 0u);
     srv_pair_node(&g.c, g.now, &n);
     CHECK(!n.thr_aged);
+    /* The IOmcu's heartbeat verdict: unknown, NOT SEEN, SEEN. */
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_ACCEPTED, 0u);
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK(!n.hb_known && !n.hb_seen);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_ACCEPTED | RCNODE_SF_HB_KNOWN, 0u);
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK(n.hb_known && !n.hb_seen);
+    frame(&g, RCNODE_SRV_SAFE,
+          RCNODE_SF_ACCEPTED | RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN, 0u);
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK(n.hb_known && n.hb_seen);
+    /* SEEN without KNOWN is not a verdict. */
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_ACCEPTED | RCNODE_SF_HB_SEEN, 0u);
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK(!n.hb_known && !n.hb_seen);
     /* The stall event reaches the pair. */
     g.c.ev_new |= RCNODE_SEV_STALL;
     frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_ACCEPTED, 0u);

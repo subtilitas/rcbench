@@ -86,6 +86,8 @@ void srv_pair_node(srv_node_t *c, uint32_t now_ms, pair_node_t *out)
     out->rail = (f->flags & RCNODE_SF_RAIL) != 0u;
     out->board = f->board;
     out->faults = f->faults;
+    out->hb_known = (f->flags & RCNODE_SF_HB_KNOWN) != 0u;
+    out->hb_seen = out->hb_known && (f->flags & RCNODE_SF_HB_SEEN) != 0u;
     out->tripped = f->tripped;
     out->port_on = (uint16_t)(f->port_on & RCNODE_SPT_PORTS);
     out->thr_aged = (f->flags & RCNODE_SF_THR_AGED) != 0u;

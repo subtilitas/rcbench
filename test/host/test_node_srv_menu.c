@@ -20,6 +20,7 @@
 #include "link_pages.h"
 #include "node_srv_evq.h"
 #include "node_srv_menu.h"
+#include "node_srv_poll.h"
 #include "node_srv_rail.h"
 #include "node_srv_rst.h"
 #include "node_srv_touch.h"
@@ -600,6 +601,72 @@ TEST_CASE(the_iomcus_rc_reaches_the_model_and_its_text)
     CHECK(nsm_sum(&m) != hi);
 }
 
+/* NODE INFO's IOMCU HEARTBEAT row: the model takes the view's verdict,
+ * the page redraws when it moves and reads SEEN, NOT SEEN or --- in both
+ * languages. */
+TEST_CASE(node_info_shows_whether_the_iomcu_sees_the_heartbeat)
+{
+    static node_srv_view_t v;
+    nss_trace_t tr;
+    nss_model_t m = { .view = -1 };
+    nss_trace_init(&tr);
+    memset(&v, 0, sizeof v);
+    v.board = 4u;
+    v.identity[LINK_ID_HARDWARE] = 4u;
+    nss_build(&m, &v, &tr, RCNODE_LANG_EN);
+    CHECK_EQ(m.io_hb, (uint8_t)NODE_SRV_HB_UNKNOWN);
+    v.linked = true;
+    nss_build(&m, &v, &tr, RCNODE_LANG_EN);
+    CHECK_EQ(m.io_hb, (uint8_t)NODE_SRV_HB_UNKNOWN);
+    v.read_rows |= 1u << NODE_SRV_ROW_STATUS;
+    nss_build(&m, &v, &tr, RCNODE_LANG_EN);
+    CHECK_EQ(m.io_hb, (uint8_t)NODE_SRV_HB_SEEN);
+    v.status[LINK_ST_FAULTS] = (uint16_t)LINK_FAULT_HEARTBEAT;
+    nss_build(&m, &v, &tr, RCNODE_LANG_EN);
+    CHECK_EQ(m.io_hb, (uint8_t)NODE_SRV_HB_NOT_SEEN);
+    v.pol.iomcu_lost = true;
+    nss_build(&m, &v, &tr, RCNODE_LANG_EN);
+    CHECK_EQ(m.io_hb, (uint8_t)NODE_SRV_HB_UNKNOWN);
+
+    CHECK_STR_EQ(nss_text(NSS_T_I_HB_SEEN, RCNODE_LANG_EN), "SEEN");
+    CHECK_STR_EQ(nss_text(NSS_T_I_HB_NOT, RCNODE_LANG_EN), "NOT SEEN");
+    CHECK_STR_EQ(nss_text(NSS_T_I_HB_NONE, RCNODE_LANG_EN), "---");
+    CHECK_STR_EQ(nss_text(NSS_T_I_HB, RCNODE_LANG_EN), "IOMCU HEARTBEAT");
+    CHECK_STR_EQ(nss_text(NSS_T_I_HB_SEEN, RCNODE_LANG_DE), "ERKANNT");
+    CHECK_STR_EQ(nss_text(NSS_T_I_HB_NOT, RCNODE_LANG_DE), "NICHT ERKANNT");
+
+    m = on_page(NSS_PG_INFO);
+    m.io_hb = NODE_SRV_HB_UNKNOWN;
+    const uint32_t a = nsm_sum(&m);
+    m.io_hb = (uint8_t)NODE_SRV_HB_SEEN;
+    const uint32_t b = nsm_sum(&m);
+    m.io_hb = (uint8_t)NODE_SRV_HB_NOT_SEEN;
+    const uint32_t c = nsm_sum(&m);
+    CHECK(a != b && b != c && a != c);
+
+    /* The row draws, differently for each verdict and each language. */
+    static gfx_color_t px[NSS_W * NSS_H];
+    gfx_canvas_t cv;
+    gfx_canvas_init(&cv, px, NSS_W, NSS_H, 0);
+    uint32_t sum[3][2];
+    for (int h = 0; h < 3; ++h) {
+        for (int l = 0; l < 2; ++l) {
+            m.io_hb = (uint8_t)h;
+            m.lang = (uint8_t)(l == 0 ? RCNODE_LANG_EN : RCNODE_LANG_DE);
+            nsm_draw(&cv, &m);
+            uint32_t s = 2166136261u;
+            for (int y = 168; y < 184; ++y) {
+                for (int x = 0; x < NSS_W; ++x) {
+                    s = (s ^ (uint32_t)px[y * NSS_W + x]) * 16777619u;
+                }
+            }
+            sum[h][l] = s;
+        }
+    }
+    CHECK(sum[0][0] != sum[1][0] && sum[1][0] != sum[2][0] && sum[0][0] != sum[2][0]);
+    CHECK(sum[1][0] != sum[1][1] && sum[2][0] != sum[2][1]);
+}
+
 int main(void)
 {
     RUN(every_button_is_a_finger_tall_and_wide);
@@ -615,5 +682,6 @@ int main(void)
     RUN(a_drag_down_from_the_top_opens_nothing);
     RUN(the_pages_draw_and_redraw_only_on_a_change);
     RUN(the_iomcus_rc_reaches_the_model_and_its_text);
+    RUN(node_info_shows_whether_the_iomcu_sees_the_heartbeat);
     return test_summary("node_srv_menu");
 }
