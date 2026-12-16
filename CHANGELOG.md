@@ -6,6 +6,24 @@ history is in git.
 
 ## Unreleased
 
+### Changed
+
+- Servo node: the boot splash of the display node (10s, `rcbench`, `SERVO
+  NODE`, the node's name, the firmware, `JuWi made`, a shrinking bar, a
+  button `MENU` of 200x52px) shows after every power-on and restart. MENU
+  opens from that button alone; the 60x18px `MENU` button in the band and
+  the drag down from the band are gone, and no screen takes a swipe. The
+  splash stays while a panel or an app connects, so BOND stays reachable.
+  POWER reading the rail or a port on ends the splash at once, whatever the other pages hold.
+- Servo node: MENU, BOND, NODE INFO, LANGUAGE, BRIGHTNESS and the channel
+  view carry `BACK` (96x48px, x 8, bottom at y 236) in the foot row, where
+  the display node's SETUP has it. MENU's buttons are 154x48px, LANGUAGE's
+  312x48px; BOND's buttons and `ALL OFF` are 48px high, with `ALL OFF` in
+  the foot row. The channel view's RAIL and PORT buttons are 96x48px in the
+  foot row beside `BACK`. The pages use the display node's colours.
+- The display node's splash and SETUP draw through `node_ui.c`, shared with
+  the servo node; the pictures are unchanged.
+
 ## 0.24.1-rc4 - 2026-12-15
 
 0.24.1-rc4 is a release candidate of 0.24.1, a testing release: GitHub

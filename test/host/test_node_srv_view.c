@@ -1070,19 +1070,10 @@ TEST_CASE(a_render_draws_only_the_part_that_changed)
     CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
     m.ch[0].out_us = 1999u;                   /* a tile's text */
     CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
-    /* A press on the band's MENU: the band alone, the button lit, the
-     * title not; the release puts it back. */
     m.hold_pm = 0u;
     CHECK_EQ(nss_render(&d, &c, &m, &t), 0);
-    const gfx_color_t face = s_fb[10 * NSS_W + NSS_BB_X + 4];
-    const gfx_color_t band = s_fb[1 * NSS_W + NSS_DOT_X - 5];
-    m.ui.band_down = true;
-    CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
-    CHECK(s_fb[10 * NSS_W + NSS_BB_X + 4] != face);
-    CHECK_EQ(s_fb[1 * NSS_W + NSS_DOT_X - 5], band);
-    m.ui.band_down = false;
-    CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
-    CHECK_EQ(s_fb[10 * NSS_W + NSS_BB_X + 4], face);
+    /* The overview has no button in the band: the title starts at x 8. */
+    CHECK_EQ(nss_render(&d, &c, &m, &t), 0);
     /* MENU over the overview: whole; back: whole. */
     m.ui.page = NSS_PG_MENU;
     CHECK_EQ(nss_render(&d, &c, &m, &t), 2);
@@ -1092,6 +1083,15 @@ TEST_CASE(a_render_draws_only_the_part_that_changed)
     m.view = (int8_t)m.ch[1].k;               /* the channel view, whole */
     CHECK_EQ(nss_render(&d, &c, &m, &t), 2);
     CHECK_EQ(nss_render(&d, &c, &m, &t), 0);
+    /* BACK shows pressed in the body alone, from the press to the release. */
+    const gfx_rect_t back = nss_back_rect();
+    const gfx_color_t key = s_fb[(back.y + 3) * NSS_W + back.x + 4];
+    m.ui.back_down = true;
+    CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
+    CHECK(s_fb[(back.y + 3) * NSS_W + back.x + 4] != key);
+    m.ui.back_down = false;
+    CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
+    CHECK_EQ(s_fb[(back.y + 3) * NSS_W + back.x + 4], key);
     CHECK(nss_trace_color(0u) != nss_trace_color(8u));
     CHECK_STR_EQ(nss_text(NSS_T_COUNT, RCNODE_LANG_EN), "");
     CHECK_STR_EQ(nss_text(NSS_T_PWR_OFF, 9u), "PWR OFF");

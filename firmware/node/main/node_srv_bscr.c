@@ -9,25 +9,26 @@
 #include <stdio.h>
 #include <string.h>
 
-/** @brief The screen's colours, node_srv_draw.c's. @{ */
-#define C_BG    GFX_RGB(3, 6, 10)      /**< the screen */
-#define C_CARD  GFX_RGB(11, 22, 34)    /**< a button's face */
-#define C_EDGE  GFX_RGB(29, 58, 79)    /**< a button's edge */
-#define C_TEXT  GFX_RGB(242, 246, 250) /**< text */
-#define C_DIM   GFX_RGB(127, 147, 168) /**< second texts */
-#define C_RED   GFX_RGB(255, 45, 85)   /**< FAILED */
+#include "node_srv_menu.h"
+
+/** @brief The screen's colours. @{ */
+#define C_BG    NUI_C_BG               /**< the screen */
+#define C_KEY   NUI_C_KEY              /**< a button's face */
+#define C_TEXT  NUI_C_TEXT             /**< text */
+#define C_DIM   NUI_C_DIM              /**< second texts */
+#define C_RED   GFX_RGB(255, 45, 85)   /**< FAILED, ALL OFF, NO */
 #define C_AMBER GFX_RGB(255, 200, 61)  /**< the window, unbonded, the hold */
 #define C_GREEN GFX_RGB(25, 230, 140)  /**< bonded, PAIRED */
 /** @} */
 
-#define ROW_Y0    30  /**< the first row's top, px */
-#define ROW_PITCH 22  /**< between rows' tops, px */
+#define ROW_Y0    28  /**< the first row's top, px */
+#define ROW_PITCH 18  /**< between rows' tops, px */
 #define LABEL_X   10  /**< a label's left edge, px */
 #define VALUE_X  120  /**< a value's left edge, px */
 
 gfx_rect_t nbs_off_rect(const nss_model_t *m)
 {
-    return m->rail_asked || m->ports_on ? gfx_rect_make(214, 26, 100, 40)
+    return m->rail_asked || m->ports_on ? nui_foot_rect(2, NSS_FOOT_H)
                                         : gfx_rect_make(0, 0, 0, 0);
 }
 
@@ -169,6 +170,7 @@ uint32_t nbs_sum(const nss_model_t *m)
     h = fnv(h, &m->bond.app_mode, sizeof m->bond.app_mode);
     h = fnv(h, &m->rail_asked, sizeof m->rail_asked);
     h = fnv(h, &m->ports_on, sizeof m->ports_on);
+    h = fnv(h, &m->ui.back_down, sizeof m->ui.back_down);
     const uint16_t pm = m->hold_on >= NSS_HOLD_B_PAIR ? m->hold_pm : 0u;
     h = fnv(h, &m->hold_on, 1u);
     return fnv(h, &pm, sizeof pm);
@@ -191,23 +193,22 @@ static void row(gfx_canvas_t *c, int i, const char *label, const char *value,
  * @brief A button: its word, `HOLD 2s` under it for a hold, the hold's bar.
  * @param c The canvas.  @param r Its box.  @param word Its word.
  * @param hint The line under it, or NULL.  @param pm The hold's bar.
- * @param edge Its edge and word's colour.
+ * @param ink Its word's colour.
  */
 static void button(gfx_canvas_t *c, gfx_rect_t r, const char *word, const char *hint,
-                   uint16_t pm, gfx_color_t edge)
+                   uint16_t pm, gfx_color_t ink)
 {
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 4, C_CARD);
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 4, edge);
+    gfx_fill_rect(c, r.x + 1, r.y + 1, r.w - 2, r.h - 2, C_KEY);
     const gfx_font_t *f = gfx_text_width(&gfx_font_8x16, word, 1) <= r.w - 6
                           ? &gfx_font_8x16 : &gfx_font_6x12;
-    gfx_text_in(c, gfx_rect_make(r.x + 2, r.y + 4, r.w - 4, 18), word, f, edge, 1,
-                GFX_ALIGN_CENTER);
+    const int ty = hint != NULL ? r.y + 6 : r.y + (r.h - f->height) / 2;
+    gfx_text_in(c, gfx_rect_make(r.x + 2, ty, r.w - 4, 18), word, f, ink, 1, GFX_ALIGN_CENTER);
     if (hint != NULL) {
-        gfx_text_in(c, gfx_rect_make(r.x + 2, r.y + 22, r.w - 4, 13), hint, &gfx_font_6x12,
+        gfx_text_in(c, gfx_rect_make(r.x + 2, r.y + 26, r.w - 4, 13), hint, &gfx_font_6x12,
                     C_DIM, 1, GFX_ALIGN_CENTER);
     }
     if (pm > 0u) {
-        gfx_fill_rect(c, r.x + 2, r.y + r.h - 4, (int)((uint32_t)(r.w - 4) * pm / 1000u), 3,
+        gfx_fill_rect(c, r.x + 2, r.y + r.h - 5, (int)((uint32_t)(r.w - 4) * pm / 1000u), 3,
                       C_AMBER);
     }
 }
@@ -219,25 +220,24 @@ static void button(gfx_canvas_t *c, gfx_rect_t r, const char *word, const char *
 static void state_area(gfx_canvas_t *c, const nss_model_t *m)
 {
     const uint8_t L = m->lang;
-    const gfx_rect_t line = gfx_rect_make(4, 104, NSS_W - 8, 14);
-    char t[24];
+    const gfx_rect_t line = gfx_rect_make(4, 96, NSS_W - 8, 14);
+    char t[40];
     switch (m->bond.st) {
     case NBD_P_OPEN:
-        gfx_text_in(c, line, nss_text(NSS_T_B_WINDOW, L), &gfx_font_6x12, C_AMBER, 1,
-                    GFX_ALIGN_CENTER);
+        gfx_text_in(c, gfx_rect_make(4, 80, NSS_W - 8, 14), nss_text(NSS_T_B_WINDOW, L),
+                    &gfx_font_6x12, C_AMBER, 1, GFX_ALIGN_CENTER);
         (void)snprintf(t, sizeof t, "%us", (unsigned)m->bond.secs);
-        gfx_text_in(c, gfx_rect_make(4, 126, NSS_W - 8, 40), t, &gfx_font_20x36, C_AMBER, 1,
+        gfx_text_in(c, gfx_rect_make(4, 93, NSS_W - 8, 36), t, &gfx_font_20x36, C_AMBER, 1,
                     GFX_ALIGN_CENTER);
         break;
     case NBD_P_COMPARE: {
-        gfx_text_in(c, gfx_rect_make(4, 98, NSS_W - 8, 14), nss_text(NSS_T_B_SAME_Q, L),
-                    &gfx_font_6x12, C_TEXT, 1, GFX_ALIGN_CENTER);
+        (void)snprintf(t, sizeof t, "%s  %us", nss_text(NSS_T_B_SAME_Q, L),
+                       (unsigned)m->bond.secs);
+        gfx_text_in(c, gfx_rect_make(4, 80, NSS_W - 8, 14), t, &gfx_font_6x12, C_TEXT, 1,
+                    GFX_ALIGN_CENTER);
         const unsigned n = (unsigned)(m->bond.num % 1000000u);
         (void)snprintf(t, sizeof t, "%03u %03u", n / 1000u, n % 1000u);
-        gfx_text_in(c, gfx_rect_make(4, 118, NSS_W - 8, 40), t, &gfx_font_20x36, C_TEXT, 1,
-                    GFX_ALIGN_CENTER);
-        (void)snprintf(t, sizeof t, "%us", (unsigned)m->bond.secs);
-        gfx_text_in(c, gfx_rect_make(4, 166, NSS_W - 8, 14), t, &gfx_font_6x12, C_DIM, 1,
+        gfx_text_in(c, gfx_rect_make(4, 93, NSS_W - 8, 36), t, &gfx_font_20x36, C_TEXT, 1,
                     GFX_ALIGN_CENTER);
         break;
     }
@@ -246,16 +246,16 @@ static void state_area(gfx_canvas_t *c, const nss_model_t *m)
                     GFX_ALIGN_CENTER);
         break;
     case NBD_P_PAIRED:
-        gfx_text_in(c, gfx_rect_make(4, 124, NSS_W - 8, 20), nss_text(NSS_T_B_PAIRED, L),
+        gfx_text_in(c, gfx_rect_make(4, 94, NSS_W - 8, 20), nss_text(NSS_T_B_PAIRED, L),
                     &gfx_font_8x16, C_GREEN, 1, GFX_ALIGN_CENTER);
         break;
     case NBD_P_FAILED:
-        gfx_text_in(c, gfx_rect_make(4, 124, NSS_W - 8, 20), nss_text(NSS_T_B_FAILED, L),
+        gfx_text_in(c, gfx_rect_make(4, 94, NSS_W - 8, 20), nss_text(NSS_T_B_FAILED, L),
                     &gfx_font_8x16, C_RED, 1, GFX_ALIGN_CENTER);
         break;
     case NBD_P_FULL:
-        gfx_text_in(c, gfx_rect_make(4, 124, NSS_W - 8, 20), nss_text(NSS_T_B_FULL, L),
-                    &gfx_font_6x12, C_AMBER, 1, GFX_ALIGN_CENTER);
+        gfx_text_in(c, line, nss_text(NSS_T_B_FULL, L), &gfx_font_6x12, C_AMBER, 1,
+                    GFX_ALIGN_CENTER);
         break;
     default:
         break;
@@ -282,19 +282,17 @@ void nbs_draw(gfx_canvas_t *c, const nss_model_t *m)
     state_area(c, m);
     const gfx_rect_t off = nbs_off_rect(m);
     if (off.w > 0) {
-        gfx_fill_round_rect(c, off.x, off.y, off.w, off.h, 4, C_RED);
-        gfx_text_in(c, gfx_rect_make(off.x + 2, off.y, off.w - 4, off.h),
-                    nss_text(NSS_T_B_ALL_OFF, L), &gfx_font_8x16, C_TEXT, 1,
-                    GFX_ALIGN_CENTER);
+        nui_button(c, off, nss_text(NSS_T_B_ALL_OFF, L), &gfx_font_10x20, C_RED, C_TEXT);
     }
     const char *hold = nss_text(NSS_T_B_HOLD, L);
     if (nbs_comparing(m)) {
         button(c, nbs_btn_rect(m, NBS_B_PAIR), nss_text(NSS_T_B_SAME, L), hold,
                bar_of(m, NSS_HOLD_B_SAME), C_GREEN);
         button(c, nbs_btn_rect(m, NBS_B_FORGET), nss_text(NSS_T_B_NO, L), NULL, 0u, C_RED);
+        nsm_draw_back(c, m);
         return;
     }
-    const gfx_color_t ink = m->bond.st == NBD_P_WAIT ? C_EDGE : C_AMBER;
+    const gfx_color_t ink = m->bond.st == NBD_P_WAIT ? C_DIM : C_AMBER;
     button(c, nbs_btn_rect(m, NBS_B_PAIR), nss_text(NSS_T_B_PAIR, L), hold,
            bar_of(m, NSS_HOLD_B_PAIR), ink);
     button(c, nbs_btn_rect(m, NBS_B_FORGET), nss_text(NSS_T_B_FORGET, L), hold,
@@ -302,4 +300,5 @@ void nbs_draw(gfx_canvas_t *c, const nss_model_t *m)
     button(c, nbs_btn_rect(m, NBS_B_APP),
            nss_text(m->bond.app_mode ? NSS_T_B_SW_OFF : NSS_T_B_SW_ON, L), hold,
            bar_of(m, NSS_HOLD_B_APP), ink);
+    nsm_draw_back(c, m);
 }

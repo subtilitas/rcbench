@@ -8,6 +8,7 @@
 
 #include "node_srv_bscr.h"
 #include "node_srv_menu.h"
+#include "node_srv_spl.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -111,31 +112,9 @@ static uint32_t band_sum(const nss_model_t *m)
     h = fnv(h, &m->pill, 1u);
     h = fnv(h, &m->ask, sizeof m->ask);
     h = fnv(h, &m->ui.page, 1u);
-    h = fnv(h, &m->ui.band_down, sizeof m->ui.band_down);
     const bool chan = m->view >= 0;
     h = fnv(h, &chan, sizeof chan);
     return fnv_s(h, m->note);
-}
-
-/**
- * @brief The band's button: MENU on the overview, BACK on every other page,
- *        none under the ARM card; lit while pressed.
- * @param c The canvas.  @param m The model.
- */
-static void draw_band_button(gfx_canvas_t *c, const nss_model_t *m)
-{
-    if (m->ask) {
-        return;
-    }
-    const bool menu = m->ui.page == NSS_PG_MAIN && m->view < 0;
-    const bool down = m->ui.band_down;
-    gfx_fill_round_rect(c, NSS_BB_X, NSS_BB_Y, NSS_BB_W, NSS_BB_H, 4, down ? C_TEXT : C_CARD);
-    gfx_draw_round_rect(c, NSS_BB_X, NSS_BB_Y, NSS_BB_W, NSS_BB_H, 4, C_TEXT);
-    const char *t = nss_text(menu ? NSS_T_MENU : NSS_T_BACK, m->lang);
-    const gfx_font_t *f = fit(t, NSS_BB_W - 6, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
-    gfx_text_in(c, gfx_rect_make(NSS_BB_X, NSS_BB_Y + (f == &gfx_font_8x16 ? 1 : 3), NSS_BB_W,
-                                 NSS_BB_H - 2),
-                t, f, down ? C_BG : C_TEXT, 1, GFX_ALIGN_CENTER);
 }
 
 /**
@@ -145,7 +124,6 @@ static void draw_band_button(gfx_canvas_t *c, const nss_model_t *m)
 static void draw_band(gfx_canvas_t *c, const nss_model_t *m)
 {
     gfx_fill_rect(c, 0, 0, NSS_W, NSS_BAND_H, C_BAND);
-    draw_band_button(c, m);
     const int room = NSS_DOT_X - 6 - NSS_TITLE_X;
     if (m->note[0] != '\0') {
         const int w = NSS_PILL_X - 4 - NSS_TITLE_X;
@@ -255,9 +233,35 @@ static void draw_button(gfx_canvas_t *c, gfx_rect_t r, const char *t, int look,
     const gfx_color_t ink = look == BTN_OFF ? C_TEXT : look == BTN_ON ? C_AMBER : C_DIM;
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 4, face);
     gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 4, edge);
-    const gfx_font_t *f = fit(t, r.w - 6, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
-    gfx_text_in(c, gfx_rect_make(r.x + 2, r.y, r.w - 4, r.h - 3), t, f, ink, 1,
-                GFX_ALIGN_CENTER);
+    const int room = r.w - 6;
+    const char *cut = NULL;
+    if (r.h >= NSS_TAP_MIN && gfx_text_width(&gfx_font_6x12, t, 1) > room) {
+        /* A finger-tall button breaks a long word at its colon, else at
+         * its last space: `HOLD 2s:` over `RAIL ON`. */
+        cut = strchr(t, ':');
+        if (cut == NULL) {
+            cut = strrchr(t, ' ');
+        }
+    }
+    if (cut == NULL) {
+        const gfx_font_t *f = fit(t, room, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
+        gfx_text_in(c, gfx_rect_make(r.x + 2, r.y, r.w - 4, r.h - 3), t, f, ink, 1,
+                    GFX_ALIGN_CENTER);
+    } else {
+        char a[24];
+        const size_t n = (size_t)(cut - t) + (*cut == ':' ? 1u : 0u);
+        (void)snprintf(a, sizeof a, "%.*s", (int)(n < sizeof a ? n : sizeof a - 1u), t);
+        const char *b = cut + 1;
+        while (*b == ' ') {
+            ++b;
+        }
+        const gfx_font_t *fa = fit(a, room, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
+        const gfx_font_t *fb = fit(b, room, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
+        gfx_text_in(c, gfx_rect_make(r.x + 2, r.y + 6, r.w - 4, 18), a, fa, ink, 1,
+                    GFX_ALIGN_CENTER);
+        gfx_text_in(c, gfx_rect_make(r.x + 2, r.y + 24, r.w - 4, 18), b, fb, ink, 1,
+                    GFX_ALIGN_CENTER);
+    }
     if (pm > 0u) {
         gfx_fill_rect(c, r.x + 2, r.y + r.h - 4, (int)((uint32_t)(r.w - 4) * pm / 1000u), 3,
                       C_AMBER);
@@ -667,6 +671,7 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
     const int port = !ch->sw ? NSS_T_NO_SWITCH : ch->want ? NSS_T_PORT_OFF : NSS_T_PORT_ON;
     look = !ch->sw ? BTN_NONE : ch->want ? BTN_OFF : m->on_ok ? BTN_ON : BTN_ON_DIM;
     draw_button(c, nss_port_rect(), nss_text(port, L), look, button_pm(m, NSS_HOLD_PORT));
+    nsm_draw_back(c, m);
 }
 
 /* --------------------------------------------------------------- ARM card */
@@ -775,6 +780,24 @@ int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
         gfx_fill_rect(c, 0, 0, NSS_W, NSS_H, C_BG);
     }
     int parts = 0;
+    if (page == NSS_PG_SPLASH && !m->ask) {
+        /* The splash fills the screen: no band; the bar is drawn alone. */
+        const uint32_t s = nsp_sum(m);
+        if (whole || s != v->tiles) {
+            nsp_draw(c, m);
+            v->tiles = s;
+            v->graph = (uint32_t)m->ui.splash_w;
+            ++parts;
+        } else if (v->graph != (uint32_t)m->ui.splash_w) {
+            nsp_draw_bar(c, m);
+            v->graph = (uint32_t)m->ui.splash_w;
+            ++parts;
+        }
+        v->drawn = true;
+        v->view = view;
+        v->n = m->n;
+        return parts;
+    }
     const uint32_t b = band_sum(m);
     if (whole || b != v->band) {
         draw_band(c, m);
@@ -809,6 +832,7 @@ int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
         s = fnv(s, &m->on_ok, sizeof m->on_ok);
         const uint16_t pm[2] = { button_pm(m, NSS_HOLD_RAIL), button_pm(m, NSS_HOLD_PORT) };
         s = fnv(s, pm, sizeof pm);
+        s = fnv(s, &m->ui.back_down, sizeof m->ui.back_down);
         if (whole || s != v->tiles) {
             draw_chan(c, m, ch);
             v->tiles = s;

@@ -4,16 +4,16 @@
  *        touch.  Pure C, under the host suite (test_node_srv_bscr,
  *        tools/render_node.py).
  *
- * A tap on the overview's band left of the link dot opens it; a tap on
- * its band goes back, except while a comparison or its answer runs.  The
- * ARM card covers it as it covers the overview.
+ * MENU's `BOND >` opens it; BACK at the foot's left (96 x 48px) goes back
+ * to MENU, except while a comparison or its answer runs.  The ARM card
+ * covers it as it covers the overview.
  *
  * | Part | Box | Content |
  * | --- | --- | --- |
- * | rows | x 10, y 30, 52, 74 | `PANEL BONDS` n of 3, `THIS LINK` BONDED / UNBONDED / NONE, `APP MODE` ON (green) / OFF (amber) and what it lets an app do |
- * | state | y 100 to 186 | the window's text and seconds, the number to compare (20x36 font), the wait, PAIRED, PAIRING FAILED or BONDS FULL |
- * | ALL OFF | 214, 26, 100 x 40 | while the rail or a port is on (rail_asked, ports_on), in every pairing state: the press switches the rail and every port off |
- * | buttons | y 194, 40 high | PAIR 80 and FORGET ALL 80 wide, `SWITCH APP MODE OFF` / `SWITCH APP MODE ON` 140 wide, 5px apart, each a 2s hold; in the comparison SAME NUMBER (200 wide, 2s hold) and NO (100 wide, on the press) |
+ * | rows | x 10, y 28, 46, 64 | `PANEL BONDS` n of 3, `THIS LINK` BONDED / UNBONDED / NONE, `APP MODE` ON (green) / OFF (amber) and what it lets an app do |
+ * | state | y 80 to 130 | the window's text and seconds, the number to compare (20x36 font), the wait, PAIRED, PAIRING FAILED or BONDS FULL |
+ * | buttons | y 132, 48 high | PAIR 80 and FORGET ALL 80 wide, `SWITCH APP MODE OFF` / `SWITCH APP MODE ON` 140 wide, 8px apart, each a 2s hold; in the comparison SAME NUMBER (208 wide, 2s hold) and NO (100 wide, on the press) |
+ * | foot | y 188, 48 high | BACK at x 8, 96 wide; ALL OFF at x 216, 96 wide, while the rail or a port is on (rail_asked, ports_on), in every pairing state: the press switches the rail and every port off |
  *
  * SPDX-License-Identifier: MIT
  */
@@ -31,10 +31,10 @@ extern "C" {
 #endif
 
 /** @brief The buttons' row, px. @{ */
-#define NBS_BTN_Y 194  /**< their top */
-#define NBS_BTN_H  40  /**< their height */
+#define NBS_BTN_Y 132  /**< their top */
+#define NBS_BTN_H  48  /**< their height */
 #define NBS_BTN_W 100  /**< the comparison's button width; SAME NUMBER is 2 of them and the gap */
-#define NBS_BTN_GAP 5  /**< between buttons */
+#define NBS_BTN_GAP 8  /**< between buttons */
 /** @} */
 
 /** @brief The buttons by place. */

@@ -6,6 +6,8 @@
  */
 #include "node_setup_view.h"
 
+#include "node_ui.h"
+
 #include <stdio.h>
 #include <string.h>
 
@@ -16,26 +18,18 @@
 #define PAD      8   /**< text from a box's ends */
 /** @} */
 
-/** @brief The colours. @{ */
-#define C_BG      GFX_BLACK              /**< the screen */
-#define C_BAND    GFX_GREY(28)           /**< the band */
-#define C_TEXT    GFX_WHITE              /**< text */
-#define C_DIM     GFX_GREY(140)          /**< second lines, values */
-#define C_LINE    GFX_GREY(70)           /**< separators */
-#define C_KEY     GFX_GREY(48)           /**< a key's face */
-#define C_ACCENT  GFX_RGB(120, 200, 255) /**< the name, the SETUP button */
+/** @brief The colours: node_ui.h's, and the scan's own. @{ */
+#define C_BG      NUI_C_BG               /**< the screen */
+#define C_BAND    NUI_C_BAND             /**< the band */
+#define C_TEXT    NUI_C_TEXT             /**< text */
+#define C_DIM     NUI_C_DIM              /**< second lines, values */
+#define C_LINE    NUI_C_LINE             /**< separators */
+#define C_KEY     NUI_C_KEY              /**< a key's face */
+#define C_ACCENT  NUI_C_ACCENT           /**< the name */
 #define C_INA     GFX_RGB(140, 235, 140) /**< an INA228's chip */
 #define C_TMP     GFX_RGB(255, 200, 61)  /**< a TMP1075's chip */
-#define C_WARN    GFX_RGB(255, 170, 0)   /**< a refusal, the bar */
-#define C_SEL     GFX_RGB(40, 90, 140)   /**< the choice in force */
-/** @} */
-
-/** @brief The splash's lines' tops, px. @{ */
-#define SP_MARK_Y   14   /**< rcbench */
-#define SP_ROLE_Y   62   /**< the role */
-#define SP_NAME_Y   86   /**< the node's own name */
-#define SP_FW_Y    110   /**< the firmware */
-#define SP_CREDIT_Y 134  /**< the credit line */
+#define C_WARN    NUI_C_WARN             /**< a refusal */
+#define C_SEL     NUI_C_SEL              /**< the choice in force */
 /** @} */
 
 void nsv_init(nsv_t *v)
@@ -43,30 +37,6 @@ void nsv_init(nsv_t *v)
     if (v != NULL) {
         memset(v, 0, sizeof *v);
     }
-}
-
-/**
- * @brief A text centered in a box.
- * @param c The canvas.  @param r The box.  @param s The text.
- * @param f The face.  @param col Its colour.
- */
-static void center(gfx_canvas_t *c, gfx_rect_t r, const char *s,
-                   const gfx_font_t *f, gfx_color_t col)
-{
-    gfx_text_in(c, r, s, f, col, 1, GFX_ALIGN_CENTER);
-}
-
-/**
- * @brief A button or key: its face and its label in the middle.
- * @param c The canvas.  @param r The box.  @param s The label.
- * @param f The face.  @param face The face's colour.  @param ink The label's.
- */
-static void button(gfx_canvas_t *c, gfx_rect_t r, const char *s,
-                   const gfx_font_t *f, gfx_color_t face, gfx_color_t ink)
-{
-    gfx_fill_rect(c, r.x + 1, r.y + 1, r.w - 2, r.h - 2, face);
-    const int th = f->height;
-    center(c, gfx_rect_make(r.x, r.y + (r.h - th) / 2, r.w, th), s, f, ink);
 }
 
 /**
@@ -94,22 +64,10 @@ static void bottom(gfx_canvas_t *c, const ns_t *s, const char *left,
 {
     gfx_rect_t r;
     if (ns_box(s, NS_T_LEFT, &r)) {
-        button(c, r, left, &gfx_font_12x24, C_KEY, C_TEXT);
+        nui_button(c, r, left, &gfx_font_12x24, C_KEY, C_TEXT);
     }
     if (ns_box(s, NS_T_RIGHT, &r)) {
-        button(c, r, right, &gfx_font_12x24, right_face, C_TEXT);
-    }
-}
-
-/**
- * @brief The splash's bar of the time left.
- * @param c The canvas.  @param w Its width, px.
- */
-static void draw_bar(gfx_canvas_t *c, int w)
-{
-    gfx_fill_rect(c, 0, NSV_BAR_Y, W, NSV_BAR_H, C_BG);
-    if (w > 0) {
-        gfx_fill_rect(c, 0, NSV_BAR_Y, w, NSV_BAR_H, C_WARN);
+        nui_button(c, r, right, &gfx_font_12x24, right_face, C_TEXT);
     }
 }
 
@@ -120,15 +78,6 @@ static void draw_bar(gfx_canvas_t *c, int w)
  */
 static void draw_splash(gfx_canvas_t *c, const ns_t *s)
 {
-    gfx_fill_rect(c, 0, 0, W, H, C_BG);
-    center(c, gfx_rect_make(0, SP_MARK_Y, W, 36), "rcbench", &gfx_font_20x36,
-           C_ACCENT);
-    center(c, gfx_rect_make(0, SP_ROLE_Y, W, 20), ns_text(s->lang, NS_TX_ROLE),
-           &gfx_font_10x20, C_TEXT);
-    if (s->edit.name[0] != '\0') {
-        center(c, gfx_rect_make(0, SP_NAME_Y, W, 20), s->edit.name,
-               &gfx_font_10x20, C_ACCENT);
-    }
     char fw[32];
     const int k = snprintf(fw, sizeof fw, ns_text(s->lang, NS_TX_FW),
                            (unsigned)s->fw[0], (unsigned)s->fw[1],
@@ -138,14 +87,8 @@ static void draw_splash(gfx_canvas_t *c, const ns_t *s)
         (void)snprintf(fw + k, sizeof fw - (size_t)k, "-rc%u",
                        (unsigned)s->fw[3]);
     }
-    center(c, gfx_rect_make(0, SP_FW_Y, W, 20), fw, &gfx_font_10x20, C_DIM);
-    center(c, gfx_rect_make(0, SP_CREDIT_Y, W, 20),
-           ns_text(s->lang, NS_TX_CREDIT), &gfx_font_10x20, C_DIM);
-    gfx_rect_t r;
-    if (ns_box(s, NS_T_SETUP, &r)) {
-        button(c, r, ns_text(s->lang, NS_TX_SETUP), &gfx_font_20x36, C_SEL,
-               C_TEXT);
-    }
+    nui_splash_draw(c, ns_text(s->lang, NS_TX_ROLE), s->edit.name, fw,
+                    ns_text(s->lang, NS_TX_CREDIT), ns_text(s->lang, NS_TX_SETUP));
 }
 
 /**
@@ -187,7 +130,7 @@ static void draw_list(gfx_canvas_t *c, const ns_t *s)
     for (int k = 0; k < 3; ++k) {
         gfx_rect_t r;
         if (ns_box(s, k_btn[k], &r)) {
-            button(c, r, label[k], &gfx_font_10x20, k == 2 ? C_SEL : C_KEY,
+            nui_button(c, r, label[k], &gfx_font_10x20, k == 2 ? C_SEL : C_KEY,
                    C_TEXT);
         }
     }
@@ -207,13 +150,13 @@ static void draw_pick(gfx_canvas_t *c, const ns_t *s)
     for (int i = 0; i < ns_opts(s); ++i) {
         gfx_rect_t r;
         if (ns_box(s, NS_T_OPT0 + i, &r)) {
-            button(c, r, ns_opt_label(s, i), &gfx_font_12x24,
+            nui_button(c, r, ns_opt_label(s, i), &gfx_font_12x24,
                    i == ns_opt_now(s) ? C_SEL : C_KEY, C_TEXT);
         }
     }
     gfx_rect_t r;
     if (ns_box(s, NS_T_RIGHT, &r)) {
-        button(c, r, ns_text(s->lang, NS_TX_BACK), &gfx_font_12x24, C_KEY,
+        nui_button(c, r, ns_text(s->lang, NS_TX_BACK), &gfx_font_12x24, C_KEY,
                C_TEXT);
     }
 }
@@ -241,7 +184,7 @@ static void draw_name(gfx_canvas_t *c, const ns_t *s)
             continue;
         }
         const bool word = k >= NS_KB_CHARS || k == NS_KB_DEL;
-        button(c, r, ns_kb_label(s, k), word ? &gfx_font_10x20 : &gfx_font_12x24,
+        nui_button(c, r, ns_kb_label(s, k), word ? &gfx_font_10x20 : &gfx_font_12x24,
                k == NS_KB_OK ? C_SEL : C_KEY, C_TEXT);
     }
 }
@@ -264,7 +207,7 @@ static void draw_shunt(gfx_canvas_t *c, const ns_t *s)
     for (int k = 0; k < NS_KP_KEYS; ++k) {
         gfx_rect_t r;
         if (ns_box(s, NS_T_KEY0 + k, &r)) {
-            button(c, r, ns_kp_label(s, k), k <= 9 ? &gfx_font_20x36
+            nui_button(c, r, ns_kp_label(s, k), k <= 9 ? &gfx_font_20x36
                                                    : &gfx_font_12x24,
                    k == NS_KP_OK ? C_SEL : C_KEY, C_TEXT);
         }
@@ -284,7 +227,7 @@ static void chip(gfx_canvas_t *c, gfx_rect_t r, uint8_t a, const ns_t *s,
     (void)snprintf(t, sizeof t, "0x%02X", (unsigned)a);
     const gfx_color_t ink = nscan_is_ina228(&s->scan, a) ? C_INA
                           : nscan_is_tmp1075(&s->scan, a) ? C_TMP : C_TEXT;
-    button(c, r, t, &gfx_font_10x20, sel ? C_SEL : C_KEY, ink);
+    nui_button(c, r, t, &gfx_font_10x20, sel ? C_SEL : C_KEY, ink);
 }
 
 /**
@@ -329,10 +272,10 @@ static void draw_scan(gfx_canvas_t *c, const ns_t *s)
         char t[16];
         (void)snprintf(t, sizeof t, ns_text(s->lang, NS_TX_MORE),
                        (unsigned)(s->scan.n - (unsigned)n));
-        button(c, r, t, &gfx_font_10x20, C_BG, C_DIM);
+        nui_button(c, r, t, &gfx_font_10x20, C_BG, C_DIM);
     }
     if (s->scan.done && s->scan.n == 0u) {
-        center(c, gfx_rect_make(0, 100, W, 20),
+        nui_center(c, gfx_rect_make(0, 100, W, 20),
                ns_text(s->lang, NS_TX_NO_ANSWER), &gfx_font_10x20, C_WARN);
     }
     bottom(c, s, ns_text(s->lang, NS_TX_AGAIN), ns_text(s->lang, NS_TX_BACK),
@@ -351,7 +294,7 @@ static void draw_addr(gfx_canvas_t *c, const ns_t *s)
     legend(c, s, false);
     gfx_rect_t r;
     if (ns_box(s, NS_T_AUTO, &r)) {
-        button(c, r, ns_text(s->lang, NS_TX_AUTO), &gfx_font_12x24,
+        nui_button(c, r, ns_text(s->lang, NS_TX_AUTO), &gfx_font_12x24,
                s->edit.i228 == RCNODE_I228_AUTO ? C_SEL : C_KEY, C_TEXT);
     }
     const int n = ns_chips(s);
@@ -362,7 +305,7 @@ static void draw_addr(gfx_canvas_t *c, const ns_t *s)
         }
     }
     if (s->scan.done && s->scan.n_ina228 == 0u) {
-        center(c, gfx_rect_make(0, 156, W, 20), ns_text(s->lang, NS_TX_NO_INA),
+        nui_center(c, gfx_rect_make(0, 156, W, 20), ns_text(s->lang, NS_TX_NO_INA),
                &gfx_font_10x20, C_WARN);
     }
     bottom(c, s, ns_text(s->lang, NS_TX_AGAIN), ns_text(s->lang, NS_TX_BACK),
@@ -393,10 +336,10 @@ int nsv_render(nsv_t *v, gfx_canvas_t *c, const ns_t *s, uint32_t now_ms)
         ++parts;
     }
     if (s->mode == NS_SPLASH) {
-        const int w = (int)(ns_splash_left(s, now_ms) * (uint32_t)W / NS_SPLASH_MS);
+        const int w = nui_splash_bar_w(ns_splash_left(s, now_ms));
         if (w != v->bar) {
             v->bar = (int16_t)w;
-            draw_bar(c, w);
+            nui_splash_bar(c, w);
             ++parts;
         }
     }

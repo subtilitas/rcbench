@@ -12,31 +12,27 @@
 #include "node_srv_rail.h"
 #include "node_srv_uiset.h"
 
-/** @brief The colours, as node_srv_draw.c's. @{ */
-#define C_BG    GFX_RGB(3, 6, 10)      /**< the screen */
-#define C_CARD  GFX_RGB(11, 22, 34)    /**< a button's face */
-#define C_EDGE  GFX_RGB(29, 58, 79)    /**< a button that cannot act */
-#define C_TEXT  GFX_RGB(242, 246, 250) /**< text, a button that opens a page */
-#define C_DIM   GFX_RGB(127, 147, 168) /**< second texts */
+/** @brief The colours: node_ui.h's, and the hold's amber. @{ */
+#define C_BG    NUI_C_BG       /**< the screen */
+#define C_KEY   NUI_C_KEY      /**< a button's face */
+#define C_SEL   NUI_C_SEL      /**< the choice in force, a pressed button */
+#define C_TEXT  NUI_C_TEXT     /**< text */
+#define C_DIM   NUI_C_DIM      /**< second texts, a button that cannot act */
 #define C_AMBER GFX_RGB(255, 200, 61)  /**< a hold */
-#define C_GREEN GFX_RGB(25, 230, 140)  /**< the choice in force */
 /** @} */
 
-#define ROW_Y0    30  /**< NODE INFO: the first row's top, px */
-#define ROW_PITCH 24  /**< between rows' tops, px */
+#define ROW_Y0    28  /**< NODE INFO: the first row's top, px */
+#define ROW_PITCH 22  /**< between rows' tops, px */
 #define LABEL_X   10  /**< a label's left edge, px */
 #define VALUE_X  120  /**< a value's left edge, px */
 
 _Static_assert(NSM_ROW_H >= NSS_TAP_MIN && NSM_L_H >= NSS_TAP_MIN
                && NSM_BR_W >= NSS_TAP_MIN && NSM_BR_H >= NSS_TAP_MIN,
                "every button is a finger tall and wide");
-_Static_assert(NSM_ROW_Y0 + 2 * NSM_PITCH + NSM_ROW_H <= NSS_H - 4,
-               "MENU's rows end 4px over the foot");
-
-bool nss_band_hit(const nss_model_t *m, int x, int y)
-{
-    return !m->ask && x >= 0 && x < NSS_BB_ZONE_W && y >= 0 && y < NSS_BB_ZONE_H;
-}
+_Static_assert(NSM_ROW_Y0 + 2 * NSM_PITCH + NSM_ROW_H <= NUI_FOOT_BOTTOM - NSS_FOOT_H - 4,
+               "MENU's rows end 4px over the foot row");
+_Static_assert(NSM_ROW_Y0 + 2 * NSM_L_PITCH + NSM_L_H <= NUI_FOOT_BOTTOM - NSS_FOOT_H - 4,
+               "LANGUAGE's choices end 4px over the foot row");
 
 bool nsm_restart_ok(const nss_model_t *m)
 {
@@ -71,7 +67,7 @@ gfx_rect_t nsm_btn_rect(uint8_t page, int b)
 }
 
 /**
- * @brief The button of the page shown under a point.
+ * @brief The button of the page shown under a point (its box).
  * @param m The model.  @param x Screen px.  @param y Screen px.
  * @return Its index, or -1.
  */
@@ -81,7 +77,8 @@ static int hit(const nss_model_t *m, int x, int y)
     const int n = pg == NSS_PG_MENU ? NSM_B_COUNT : pg == NSS_PG_LANG ? NSS_LANG_COUNT
                   : pg == NSS_PG_BRIGHT ? NSM_BR_COUNT : 0;
     for (int b = 0; b < n; ++b) {
-        if (nss_in_zone(nsm_btn_rect(pg, b), x, y)) {
+        /* The box itself: the buttons stand 4px apart and are 48px tall or more. */
+        if (y >= NSS_BAND_H && gfx_rect_contains(nsm_btn_rect(pg, b), x, y)) {
             return b;
         }
     }
@@ -202,29 +199,35 @@ uint32_t nsm_sum(const nss_model_t *m)
 /* ------------------------------------------------------------------ draw */
 
 /**
- * @brief A button: its word, the line under it, a hold's bar.
+ * @brief A button's word, one line or two: the word and, under it, a hint.
  * @param c The canvas.  @param r Its box.  @param word Its word.
  * @param hint The line under it, or NULL.  @param pm The hold's bar.
- * @param edge Its edge and word's colour.
+ * @param ink The word's colour.  @param hint_ink The hint's.
+ * @param face The button's face.
  */
 static void button(gfx_canvas_t *c, gfx_rect_t r, const char *word, const char *hint,
-                   uint16_t pm, gfx_color_t edge)
+                   uint16_t pm, gfx_color_t ink, gfx_color_t hint_ink, gfx_color_t face)
 {
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 4, C_CARD);
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 4, edge);
+    gfx_fill_rect(c, r.x + 1, r.y + 1, r.w - 2, r.h - 2, face);
     const gfx_font_t *f = gfx_text_width(&gfx_font_8x16, word, 1) <= r.w - 8
                           ? &gfx_font_8x16 : &gfx_font_6x12;
-    const int ty = hint != NULL ? r.y + r.h / 2 - 18 : r.y + (r.h - 18) / 2;
-    gfx_text_in(c, gfx_rect_make(r.x + 2, ty, r.w - 4, 18), word, f, edge, 1,
-                GFX_ALIGN_CENTER);
+    const int ty = hint != NULL ? r.y + 6 : r.y + (r.h - f->height) / 2;
+    gfx_text_in(c, gfx_rect_make(r.x + 2, ty, r.w - 4, 18), word, f, ink, 1, GFX_ALIGN_CENTER);
     if (hint != NULL) {
-        gfx_text_in(c, gfx_rect_make(r.x + 2, r.y + r.h / 2 + 4, r.w - 4, 13), hint,
-                    &gfx_font_6x12, C_DIM, 1, GFX_ALIGN_CENTER);
+        gfx_text_in(c, gfx_rect_make(r.x + 2, r.y + 26, r.w - 4, 13), hint, &gfx_font_6x12,
+                    hint_ink, 1, GFX_ALIGN_CENTER);
     }
     if (pm > 0u) {
         gfx_fill_rect(c, r.x + 2, r.y + r.h - 5, (int)((uint32_t)(r.w - 4) * pm / 1000u), 3,
                       C_AMBER);
     }
+}
+
+void nsm_draw_back(gfx_canvas_t *c, const nss_model_t *m)
+{
+    nui_button(c, nss_back_rect(), nss_text(NSS_T_BACK, m->lang), &gfx_font_10x20,
+               m->ui.back_down && nss_back_ok(m) ? C_SEL : C_KEY,
+               nss_back_ok(m) ? C_TEXT : C_DIM);
 }
 
 /**
@@ -260,21 +263,22 @@ static void draw_menu(gfx_canvas_t *c, const nss_model_t *m)
     char w[32];
     char pct[8];
     button(c, nsm_btn_rect(NSS_PG_MENU, NSM_B_BOND), opens(w, sizeof w, nss_text(NSS_T_B_TITLE, L)),
-           NULL, 0u, C_TEXT);
+           NULL, 0u, C_TEXT, C_DIM, C_KEY);
     button(c, nsm_btn_rect(NSS_PG_MENU, NSM_B_INFO), opens(w, sizeof w, nss_text(NSS_T_M_INFO, L)),
-           NULL, 0u, C_TEXT);
+           NULL, 0u, C_TEXT, C_DIM, C_KEY);
     button(c, nsm_btn_rect(NSS_PG_MENU, NSM_B_LANG), opens(w, sizeof w, nss_text(NSS_T_M_LANG, L)),
-           lang_word(m->ui.lang_set, L), 0u, C_TEXT);
+           lang_word(m->ui.lang_set, L), 0u, C_TEXT, C_DIM, C_KEY);
     (void)snprintf(pct, sizeof pct, "%u%%", (unsigned)m->ui.bright);
     button(c, nsm_btn_rect(NSS_PG_MENU, NSM_B_BRIGHT),
-           opens(w, sizeof w, nss_text(NSS_T_M_BRIGHT, L)), pct, 0u, C_TEXT);
+           opens(w, sizeof w, nss_text(NSS_T_M_BRIGHT, L)), pct, 0u, C_TEXT, C_DIM, C_KEY);
     const char *hold = nss_text(NSS_T_B_HOLD, L);
     button(c, nsm_btn_rect(NSS_PG_MENU, NSM_B_PEAKS), nss_text(NSS_T_RESET_PEAKS, L), hold,
-           m->hold_on == NSS_HOLD_PEAKS ? m->hold_pm : 0u, C_AMBER);
+           m->hold_on == NSS_HOLD_PEAKS ? m->hold_pm : 0u, C_TEXT, C_AMBER, C_KEY);
     const bool ok = nsm_restart_ok(m);
     button(c, nsm_btn_rect(NSS_PG_MENU, NSM_B_RESTART), nss_text(NSS_T_M_RESTART, L),
            ok ? hold : nss_text(NSS_T_M_NO_RESTART, L),
-           ok && m->hold_on == NSS_HOLD_RESTART ? m->hold_pm : 0u, ok ? C_AMBER : C_EDGE);
+           ok && m->hold_on == NSS_HOLD_RESTART ? m->hold_pm : 0u, ok ? C_TEXT : C_DIM,
+           ok ? C_AMBER : C_DIM, C_KEY);
 }
 
 /**
@@ -331,28 +335,21 @@ static void draw_info(gfx_canvas_t *c, const nss_model_t *m)
 }
 
 /**
- * @brief LANGUAGE: three choices, the one in force with a filled dot.
+ * @brief LANGUAGE: three choices, the one in force on the blue face; under
+ *        them, right of BACK, the panel's language.
  * @param c The canvas.  @param m The model.
  */
 static void draw_lang(gfx_canvas_t *c, const nss_model_t *m)
 {
     const uint8_t L = m->lang;
     for (int b = 0; b < NSS_LANG_COUNT; ++b) {
-        const gfx_rect_t r = nsm_btn_rect(NSS_PG_LANG, b);
-        const bool on = m->ui.lang_set == b;
-        const gfx_color_t edge = on ? C_GREEN : C_TEXT;
-        gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 4, C_CARD);
-        gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 4, edge);
-        const int cy = r.y + r.h / 2;
-        gfx_draw_circle(c, r.x + 24, cy, 8, edge);
-        if (on) {
-            gfx_fill_circle(c, r.x + 24, cy, 5, C_GREEN);
-        }
-        (void)gfx_text(c, r.x + 44, cy - 8, lang_word((uint8_t)b, L), &gfx_font_8x16, edge, 1);
+        nui_button(c, nsm_btn_rect(NSS_PG_LANG, b), lang_word((uint8_t)b, L), &gfx_font_12x24,
+                   m->ui.lang_set == b ? C_SEL : C_KEY, C_TEXT);
     }
     const int t = m->link != NSS_LINK_LINKED ? NSS_T_L_NO_PANEL
                   : m->lang_panel == RCNODE_LANG_DE ? NSS_T_L_NOW_DE : NSS_T_L_NOW_EN;
-    gfx_text_in(c, gfx_rect_make(4, NSM_ROW_Y0 + 3 * NSM_L_PITCH + 2, NSS_W - 8, 14),
+    const gfx_rect_t back = nss_back_rect();
+    gfx_text_in(c, gfx_rect_make(back.x + back.w + 8, back.y, NSS_W - back.x - back.w - 16, back.h),
                 nss_text(t, L), &gfx_font_6x12, C_DIM, 1, GFX_ALIGN_CENTER);
 }
 
@@ -364,12 +361,8 @@ static void draw_bright(gfx_canvas_t *c, const nss_model_t *m)
 {
     static const char *const k_word[NSM_BR_COUNT] = { "-", "+" };
     for (int b = 0; b < NSM_BR_COUNT; ++b) {
-        const gfx_rect_t r = nsm_btn_rect(NSS_PG_BRIGHT, b);
-        const gfx_color_t edge = bright_steps(m, b) ? C_TEXT : C_EDGE;
-        gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 4, C_CARD);
-        gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 4, edge);
-        gfx_text_in(c, gfx_rect_make(r.x, r.y + (r.h - 36) / 2, r.w, 36), k_word[b],
-                    &gfx_font_20x36, edge, 1, GFX_ALIGN_CENTER);
+        nui_button(c, nsm_btn_rect(NSS_PG_BRIGHT, b), k_word[b], &gfx_font_20x36, C_KEY,
+                   bright_steps(m, b) ? C_TEXT : C_DIM);
     }
     char pct[8];
     (void)snprintf(pct, sizeof pct, "%u%%", (unsigned)m->ui.bright);
@@ -402,4 +395,5 @@ void nsm_draw(gfx_canvas_t *c, const nss_model_t *m)
     default:
         break;
     }
+    nsm_draw_back(c, m);
 }

@@ -5,11 +5,12 @@
  *        drawing under the band.  Pure C, under the host suite
  *        (test_node_srv_menu).
  *
- * The overview's band button MENU opens MENU; a drag down from the band
- * opens it too (node_srv_touch.h).  Every page has BACK in the band's
- * button: MENU goes back to the overview, BOND, NODE INFO, LANGUAGE and
- * BRIGHTNESS to MENU.  Every action is a button with its word on it, at
- * least UI_TAP_MIN (NSS_TAP_MIN) tall:
+ * The splash's button MENU opens MENU (node_srv_spl.h); nothing else
+ * does.  Every page has BACK at the foot's left (96 x 48px, as the display
+ * node's SETUP has it): MENU goes back to the overview, BOND, NODE INFO,
+ * LANGUAGE and BRIGHTNESS to MENU.  Every action is a button with its word
+ * on it, at least NSS_TAP_MIN (48px) tall; the pages sit under the band,
+ * which keeps the link and the state pill:
  *
  * | Page | Button | Does |
  * | --- | --- | --- |
@@ -60,23 +61,15 @@ typedef enum {
 
 /** @brief The layout, screen px. @{ */
 #define NSM_COL_W   154  /**< MENU: a button's width */
-#define NSM_ROW_H    64  /**< MENU: its height */
+#define NSM_ROW_H    48  /**< MENU: its height */
 #define NSM_ROW_Y0   28  /**< MENU: the first row's top */
-#define NSM_PITCH    70  /**< MENU: between rows' tops */
-#define NSM_L_H      52  /**< LANGUAGE: a choice's height */
-#define NSM_L_PITCH  58  /**< LANGUAGE: between choices' tops */
+#define NSM_PITCH    52  /**< MENU: between rows' tops */
+#define NSM_L_H      48  /**< LANGUAGE: a choice's height */
+#define NSM_L_PITCH  52  /**< LANGUAGE: between choices' tops */
 #define NSM_BR_W     96  /**< BRIGHTNESS: - and +, wide */
 #define NSM_BR_H     80  /**< BRIGHTNESS: and tall */
 #define NSM_BR_Y     70  /**< BRIGHTNESS: their top */
 /** @} */
-
-/**
- * @brief Whether a point is on the band's button: MENU on the overview,
- *        BACK on every other page; none while the ARM card shows.
- * @param m The model.  @param x Screen px.  @param y Screen px.
- * @return true on its zone (NSS_BB_ZONE_W x NSS_BB_ZONE_H).
- */
-bool nss_band_hit(const nss_model_t *m, int x, int y);
 
 /**
  * @brief Whether the node may restart: SAFE, the IOmcu read, the rail off
@@ -125,6 +118,14 @@ uint32_t nsm_sum(const nss_model_t *m);
  * @param c The canvas.  @param m The model.
  */
 void nsm_draw(gfx_canvas_t *c, const nss_model_t *m);
+
+/**
+ * @brief Draw BACK at the foot's left: grey face, `BACK` in white; the
+ *        face turns blue while it is pressed, the word dim when BACK does
+ *        not act (nss_back_ok()).
+ * @param c The canvas.  @param m The model.
+ */
+void nsm_draw_back(gfx_canvas_t *c, const nss_model_t *m);
 
 /**
  * @brief The band's title for the page shown.

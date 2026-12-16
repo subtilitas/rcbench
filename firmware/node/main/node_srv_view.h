@@ -7,12 +7,13 @@
  *        tools/render_node.py); node_srv_draw.c draws it, node_srv_disp.c
  *        runs it.
  *
- * The screen is 320 x 240, landscape (PLAN 3.4, from the approved
- * mock-up):
+ * The boot splash (node_srv_spl.h) shows for 10s after every start; the
+ * overview follows.  The screen is 320 x 240, landscape (PLAN 3.4, from the
+ * approved mock-up):
  *
  * | Part | Box | Content |
  * | --- | --- | --- |
- * | band | 0, 0, 320, 22 | `REMOTE SERVO`; the link dot at x 180 and its word from x 187; the state pill at x 256, 60 x 14 |
+ * | band | 0, 0, 320, 22 | `REMOTE SERVO` from x 8; the link dot at x 180 and its word from x 187; the state pill at x 256, 60 x 14; no button |
  * | graph | 4, 26, 312, to 4px above the tiles | the rail strip on top (RAIL button, the rail's state, why, VIN, the total current), under it each active channel's current over 10s |
  * | tiles, 1 to 3 active | one row, 62px high, (312 - 3(n - 1)) / n wide: 312, 154 or 155, 102 | label, voltage, pulse out, current, PK |
  * | tiles, 4 to 9 active | 3 a row, 40px high, 102px wide, 3px gaps | label, voltage, pulse out, current |
@@ -39,10 +40,12 @@
  *
  * The channel view, a tap on a tile: the band, then the output's name and
  * GPIO (`S3 GP20`), its source, and pulse in, pulse out, frame rate,
- * missed frames, current, peak, voltage and port power.
+ * missed frames, current, peak, voltage and port power.  Its foot row, 48px
+ * high, holds BACK (x 8, 96 wide), RAIL (x 112) and PORT (x 216), each 96
+ * wide.
  *
- * The rail (node_srv_rail.h): the RAIL button at the graph's top left, in
- * the overview and in the channel view, and the channel view's PORT
+ * The rail (node_srv_rail.h): the RAIL button at the graph's top left in
+ * the overview and at the channel view's foot, and the channel view's PORT
  * button for an output with a port switch (FITTED).  An ON is a 2s hold
  * on its button (`HOLD 2s: RAIL ON`, `HOLD 2s: PORT ON`); an OFF acts on
  * the press (`RAIL OFF`, `PORT OFF`).  The node judges and sends it
@@ -78,6 +81,7 @@
 #include "node_srv.h"
 #include "node_srv_bind.h"
 #include "node_srv_bond.h"
+#include "node_ui.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -87,7 +91,7 @@ extern "C" {
 #define NSS_W          320  /**< width */
 #define NSS_H          240  /**< height */
 #define NSS_BAND_H      22  /**< the band */
-#define NSS_TITLE_X     72  /**< the title's left edge, right of the band's button */
+#define NSS_TITLE_X      8  /**< the title's left edge */
 #define NSS_DOT_X      180  /**< the link dot's center */
 #define NSS_LINK_X     187  /**< the link word's left edge */
 #define NSS_PILL_X     256  /**< the state pill's left edge */
@@ -109,21 +113,16 @@ extern "C" {
 #define NSS_RAIL_Y      28  /**< its top */
 #define NSS_RAIL_W     104  /**< its width */
 #define NSS_RAIL_H      24  /**< its height */
-#define NSS_CV_ROW_Y    58  /**< the channel view's first row */
-#define NSS_CV_PITCH    36  /**< its rows' pitch */
-#define NSS_CV_BTN_Y   204  /**< the channel view's buttons' top */
-#define NSS_CV_BTN_H    32  /**< their height */
-#define NSS_CV_BTN_W   150  /**< their width */
-#define NSS_CV_RAIL_X    6  /**< its RAIL button's left edge */
-#define NSS_CV_PORT_X  164  /**< its PORT button's left edge */
+#define NSS_CV_ROW_Y    54  /**< the channel view's first row */
+#define NSS_CV_PITCH    33  /**< its rows' pitch */
+#define NSS_FOOT_H      48  /**< the foot row's buttons' height: BACK, and the channel view's RAIL and PORT */
+#define NSS_CV_BTN_Y   (NUI_FOOT_BOTTOM - NSS_FOOT_H) /**< the channel view's buttons' top */
+#define NSS_CV_BTN_H   NSS_FOOT_H /**< their height */
+#define NSS_CV_BTN_W   NUI_FOOT_W /**< their width */
+#define NSS_CV_RAIL_X  (NUI_FOOT_X + NUI_FOOT_P) /**< its RAIL button's left edge: slot 1 */
+#define NSS_CV_PORT_X  (NUI_FOOT_X + 2 * NUI_FOOT_P) /**< its PORT button's left edge: slot 2 */
 #define NSS_ZONE_PAD     4  /**< a button's touch zone past its edges */
 #define NSS_TAP_MIN     48  /**< the smallest touch target, px: the panel's UI_TAP_MIN */
-#define NSS_BB_X         4  /**< the band's button (MENU or BACK): its left edge */
-#define NSS_BB_Y         2  /**< its top */
-#define NSS_BB_W        60  /**< its width */
-#define NSS_BB_H        18  /**< its height */
-#define NSS_BB_ZONE_W   68  /**< its touch zone: x 0 to 67 ... */
-#define NSS_BB_ZONE_H   (NSS_BAND_H + 2) /**< ... and y 0 to 23, above every other button's zone */
 #define NSS_PLOT_FOOT    6  /**< their foot over the graph's foot */
 /** @} */
 
@@ -156,6 +155,7 @@ typedef enum {
     NSS_PG_INFO,      /**< NODE INFO */
     NSS_PG_LANG,      /**< LANGUAGE */
     NSS_PG_BRIGHT,    /**< BRIGHTNESS */
+    NSS_PG_SPLASH,    /**< the boot splash (node_srv_spl.h) */
     NSS_PG_COUNT,     /**< the count */
 } nss_page_t;
 
@@ -171,7 +171,9 @@ typedef enum {
  *  and the node's own identity. */
 typedef struct {
     uint8_t page;        /**< nss_page_t */
-    bool    band_down;   /**< a press on the band's button runs: it shows pressed */
+    bool    back_down;   /**< a press on the BACK button runs: it shows pressed */
+    uint32_t t_splash;   /**< when the splash started, ms */
+    int16_t  splash_w;   /**< the splash's bar, px; see nsp_step() */
     uint8_t lang_set;    /**< nss_lang_set_t */
     uint8_t bright;      /**< the backlight, percent: 25, 50, 75 or 100 */
     char    name[24];    /**< the node's advertised name, "" not known */
@@ -280,6 +282,9 @@ typedef struct {
     bool       ask_bonded; /**< the asking central's link is a bond */
     bool       ports_on;   /**< POWER's PORT_ON has a port on: the BOND screen's
                                 ALL OFF shows (with rail_asked) */
+    bool       power_live; /**< POWER is read and reports the rail or a port on, or a RAIL
+                                ON is under way, whatever the other pages hold: the splash
+                                ends (node_srv_spl.h) */
     nss_ui_t   ui;         /**< the page, the settings, the node's name and address */
     uint8_t    lang_panel; /**< the linked panel's language, RCNODE_LANG_* */
     uint8_t    io_major;   /**< IDENTITY's protocol major, 0 none */
@@ -436,6 +441,13 @@ int nss_hit_tile(unsigned n, int x, int y);
 gfx_rect_t nss_rail_rect(bool chan);
 
 /**
+ * @brief The BACK button's box: slot 0 of the foot row, NSS_FOOT_H high, on
+ *        the channel view and on every page of MENU.
+ * @return The box.
+ */
+gfx_rect_t nss_back_rect(void);
+
+/**
  * @brief The channel view's PORT button's box.
  * @return The box.
  */
@@ -579,8 +591,8 @@ typedef enum {
     NSS_T_B_PAIRED,     /**< PAIRED */
     NSS_T_B_FAILED,     /**< PAIRING FAILED */
     NSS_T_B_FULL,       /**< BONDS FULL: FORGET ALL FIRST */
-    NSS_T_MENU,         /**< MENU: the overview's band button and the MENU's title */
-    NSS_T_BACK,         /**< BACK: the band button of every other page */
+    NSS_T_MENU,         /**< MENU: the splash's button and the MENU's title */
+    NSS_T_BACK,         /**< BACK: the foot button of every page but the overview */
     NSS_T_M_INFO,       /**< NODE INFO */
     NSS_T_M_LANG,       /**< LANGUAGE */
     NSS_T_M_BRIGHT,     /**< BRIGHTNESS */
@@ -602,6 +614,7 @@ typedef enum {
     NSS_T_I_NONE,       /**< NOT KNOWN */
     NSS_T_B_ALL_OFF,    /**< ALL OFF: the BOND screen's rail and ports off */
     NSS_T_RUN_TITLE,    /**< ARM FOR ONE RUN: the RUN card's title */
+    NSS_T_ROLE,         /**< SERVO NODE: the splash's role line */
     NSS_T_COUNT,        /**< the count */
 } nss_text_t;
 

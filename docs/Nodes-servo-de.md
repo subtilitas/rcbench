@@ -14,10 +14,41 @@ PASS_STAT RESET und CHANNELS ([Der Kanalstrom](#der-kanalstrom)). Der Code
 ist `firmware/node/main/node_srv_view.c` (Modell, Aufteilung, Texte),
 `node_srv_draw.c` (Zeichnen), `node_srv_rail.c` (Zustand, Gründe und
 Ablehnungen der Schiene), `node_srv_touch.c` (Berührung),
-`node_srv_menu.c` (MENÜ und seine Seiten), `node_srv_uiset.c` (die
-eigenen Einstellungen des Bildschirms) und `node_srv_disp.c` (die Task
+`node_srv_spl.c` (der Startbildschirm), `node_srv_menu.c` (MENÜ und seine
+Seiten), `node_srv_uiset.c` (die eigenen Einstellungen des Bildschirms),
+`node_ui.c` (die Farben, der Startbildschirm und die Fußzeile, die die
+Bildschirme des Anzeigemoduls teilen) und `node_srv_disp.c` (die Task
 `sdisp`); alle außer der letzten laufen in der Host-Testsuite und in `tools/render_node.py`, das die Bilder dieser Seite
 zeichnet.
+
+## Der Startbildschirm
+
+![Der Startbildschirm, 3,8s nach dem Start](img/de/node-srv-splash.png)
+
+Nach jedem Einschalten und Neustart zeigt der Bildschirm 10s lang den
+Startbildschirm (`NUI_SPLASH_MS`, 10.000ms), wie das Anzeigemodul
+([Der Startbildschirm](Nodes-setup-de.md#der-startbildschirm)): `rcbench`,
+die Rolle `SERVO-MODUL`, den beworbenen Namen des Moduls, `FIRMWARE
+<Version>`, `JuWi made` und am Fuß einen 8px hohen Balken, der über die
+10s kürzer wird. Die Taste `MENÜ` ist 200x52px groß, bei x 60, y 164. Ein
+Tipp darauf öffnet [MENÜ](#menü); das ist der einzige Weg dorthin.
+Aufteilung, Farben und Zeichnen sind die des Anzeigemoduls (`node_ui.c`).
+
+| Ereignis in den 10s | Ergebnis |
+| --- | --- |
+| kein Tipp | die Übersicht nach 10s |
+| ein Tipp auf `MENÜ`, mit oder ohne verbundenes Panel | MENÜ; ZURÜCK führt dort zur Übersicht |
+| ein Panel oder eine App verbindet sich | nichts: der Startbildschirm bleibt, ein offenes MENÜ bleibt offen |
+| POWER ist gelesen und die Schiene oder ein Port liest sich als an, oder ein SCHIENE EIN läuft, ob die übrigen Seiten gelesen sind oder nicht | sofort die Übersicht, damit `SCHIENE AUS` greifbar ist |
+| die ARM-Karte | deckt den Startbildschirm zu; er erscheint wieder, wenn die Karte schließt und Zeit übrig ist |
+
+Das Anzeigemodul beendet seinen Startbildschirm, wenn ein Panel
+verbindet. Das Servomodul nicht: ein Telefon koppelt, während BOND offen
+ist, und BOND braucht MENÜ, während ein Central verbindet. Nach den 10s hat
+die Übersicht keine MENÜ-Taste: MENÜ öffnet sich wieder nach dem nächsten
+Einschalten oder Neustart. Der Startbildschirm zeigt Englisch, oder
+Deutsch, wenn die Wahl SPRACHE oder das verbundene Panel es sagt
+([SPRACHE](#menü)); `JuWi made` lautet in beiden gleich.
 
 ## Die Übersicht
 
@@ -25,7 +56,7 @@ zeichnet.
 
 | Teil | Feld | Inhalt |
 | --- | --- | --- |
-| Band | y 0 bis 22 | die Taste `MENÜ` bei x 4, 60x18; `REMOTE SERVO` ab x 72; der Verbindungspunkt und `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` oder `IOMCU WEG` ab x 180; die Zustandspille bei x 256, 60x14: `SAFE`, `ARMED` in Rot, `FAILSAFE` in Bernstein |
+| Band | y 0 bis 22 | `REMOTE SERVO` ab x 8, keine Taste; der Verbindungspunkt und `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` oder `IOMCU WEG` ab x 180; die Zustandspille bei x 256, 60x14: `SAFE`, `ARMED` in Rot, `FAILSAFE` in Bernstein |
 | Graph | x 4, 312 breit, von y 26 bis 4px über den Kacheln | der Strom jedes aktiven Ausgangs über 10s, eine Farbe je Ausgang, unterhalb von y 34; das Skalenende 1A, 2A, 3A, 5A, 10A, 20A oder 30A, das erste ab dem größten Wert |
 | Schienenleiste | oben im Graphen, y 28 bis 52 | die Taste SCHIENE bei x 6, 104x24; ab x 116 der Zustand der Schiene und ihre Spannung, darunter der Grund oder VIN; rechts der Strom der aktiven Ausgänge zusammen ([Die Schiene](#die-schiene)) |
 | Kacheln, 1 bis 3 aktiv | eine Reihe, 62px hoch, 312px, 154px und 155px oder 102px breit | `S<k> PT` (PASS-THROUGH) oder `S<k> BN` (BENCH) und `>`, die Spannung, der Ausgangspuls, der Strom, `PK` und die Spitze |
@@ -96,48 +127,53 @@ Befehls an MAX_US - MIN_US), und `--` für Puls ein, Pulsrate und verpasste
 Frames. Wird ein Ausgang inaktiv, während seine Ansicht offen ist, kehrt
 der Bildschirm zur Übersicht zurück.
 
+Die Fußzeile der Kanalansicht ist 48px hoch und trägt drei Tasten, je
+96px breit, bei x 8, 112 und 216, mit der Unterkante bei y 236: `ZURÜCK`
+(ein Tipp führt zur Übersicht), die Taste SCHIENE und die Taste PORT des
+Ausgangs. Eine Beschriftung, die für 96px zu lang ist, bricht am
+Doppelpunkt (`2s:` über `SCHIENE EIN`).
+
 ## Berührung
 
-Jede Aktion ist eine Taste mit ihrem Wort darauf. Eine Berührung
-anderswo bewirkt nichts: der Titel, der Graph und der Text der Karte sind
-kein Ziel, und kein Halten wirkt neben einer Taste.
+Jede Aktion ist eine Taste mit ihrem Wort darauf, auf dem Startbildschirm,
+in MENÜ und in der Fußzeile der Kanalansicht 48px hoch oder mehr. Eine
+Berührung anderswo bewirkt nichts: der Titel, der Graph und der Text der
+Karte sind kein Ziel, und kein Halten wirkt neben einer Taste. Kein
+Bildschirm öffnet oder verlässt sich durch Wischen oder Ziehen.
 
 | Berührung | Wirkung |
 | --- | --- |
-| ein Tipp auf `MENÜ`, die Taste im Band der Übersicht | öffnet [MENÜ](#menü) |
-| Ziehen vom Band nach unten auf der Übersicht | öffnet MENÜ |
-| ein Tipp auf `ZURÜCK`, die Taste im Band jeder anderen Seite | Kanalansicht und MENÜ: zur Übersicht; BOND, MODUL-INFO, SPRACHE und HELLIGKEIT: zu MENÜ |
+| Startbildschirm: ein Tipp auf `MENÜ` (200x52px) | öffnet [MENÜ](#menü) |
+| ein Tipp auf `ZURÜCK`, die erste Taste der Fußzeile (96x48px) der Kanalansicht und jeder MENÜ-Seite | Kanalansicht und MENÜ: zur Übersicht; BOND, MODUL-INFO, SPRACHE und HELLIGKEIT: zu MENÜ |
 | ein Tipp auf eine Kachel (ihre Beschriftung endet mit `>`) | öffnet ihre Kanalansicht |
 | ein Druck auf `SCHIENE AUS` oder `PORT AUS` | schaltet die Schiene oder den Port beim Druck aus |
 | 2s Halten auf `2s: SCHIENE EIN` oder `2s: PORT EIN` | schaltet sie ein, wenn das Halten auslöst; der Balken der Taste wächst ab 300ms |
 
-![Ein Finger auf MENÜ: die Taste gedrückt](img/de/node-srv-menu-down.png)
-
-Die Taste im Band ist 60x18; ihr Berührfeld reicht von x 0 bis 67 und
-y 0 bis 23. Sie zeigt sich gedrückt vom Druck auf sie bis zum Loslassen.
-Der FT6336G wird alle 20ms auf dem I2C-Bus des Boards gelesen (IO16 SDA,
-IO15 SCL, 400kHz). Ein Druck beginnt mit dem ersten Lesen, das einen
-Finger sieht, und endet 60ms nach dem letzten, das einen sah; ein Druck,
-der vor dem Halten endet, ist ein Tipp. Das Halten löst beim ersten Lesen
-2000ms oder mehr nach Druckbeginn aus, während der Finger liegt, einmal.
-Tipp und Halten sind ortsfest: ein Finger, der sich mehr als 12px in x
-oder y vom Druckbeginn entfernt, macht daraus einen bewegten Druck, der
-weder tippt noch hält. Ein bewegter Druck, der auf der Übersicht im Band
-beginnt (y 0 bis 23, jedes x) und 40px nach unten kommt, mit 40px oder
-weniger seitlich, ist das Ziehen nach unten: es öffnet MENÜ einmal,
-während der Finger liegt. Ein Ziehen beginnt über dem Berührfeld jeder
-anderen Taste, deshalb ist ein Ziehen, das auf der Taste SCHIENE endet,
-kein Druck auf sie. Das Berührfeld einer Taste reicht 4px über ihre
-Ränder, nicht ins Band.
-Der Controller meldet einen Punkt: ein zweiter Finger auf dem Glas wird
-nicht gesehen, und der Druck des ersten Fingers läuft weiter.
+`ZURÜCK` zeigt sich blau vom Druck auf die Taste bis zum Loslassen und
+wirkt beim Loslassen. Auf BOND ist sie grau und nimmt keinen Tipp, solange
+der Zahlenvergleich läuft oder auf das Panel wartet. Der FT6336G wird alle
+20ms auf dem I2C-Bus des Boards gelesen (IO16 SDA, IO15 SCL, 400kHz). Ein
+Druck beginnt mit dem ersten Lesen, das einen Finger sieht, und endet 60ms
+nach dem letzten, das einen sah; ein Druck, der vor dem Halten endet, ist
+ein Tipp. Das Halten löst beim ersten Lesen 2000ms oder mehr nach
+Druckbeginn aus, während der Finger liegt, einmal. Tipp und Halten sind
+ortsfest: ein Finger, der sich mehr als 12px in x oder y vom Druckbeginn
+entfernt, macht daraus einen bewegten Druck, der weder tippt noch hält.
+Ein bewegter Druck, der 40px nach unten kommt, mit 40px oder weniger
+seitlich, schließt die ARM-Karte und bewirkt sonst nichts. Die Tasten von
+MENÜ wirken innerhalb ihrer Felder; das Berührfeld der anderen Tasten
+reicht 4px über ihre Ränder, nicht ins Band. Der Controller meldet einen
+Punkt: ein zweiter Finger auf dem Glas wird nicht gesehen, und der Druck
+des ersten Fingers läuft weiter.
 
 ## MENÜ
 
 ![MENÜ: SAFE, alles aus](img/de/node-srv-menu.png)
 
-MENÜ bedeckt den Bildschirm unter dem Band mit 6 Tasten, 154x64, 2 je
-Reihe:
+MENÜ öffnet sich vom [Startbildschirm](#der-startbildschirm) aus. Es
+bedeckt den Bildschirm unter dem Band mit 6 Tasten, 154x48, 2 je Reihe,
+und `ZURÜCK` in der Fußzeile (96x48px bei x 8, wie im SETUP des
+Anzeigemoduls):
 
 | Taste | Wirkung |
 | --- | --- |
@@ -173,15 +209,14 @@ die geltende Sprache mit ihrer Quelle. Ein noch unbekannter Wert lautet
 
 ![SPRACHE: VOM PANEL gilt](img/de/node-srv-lang.png)
 
-SPRACHE hat 3 Tasten, 312x52: `VOM PANEL`, `ENGLISH` und `DEUTSCH`. Ein
+SPRACHE hat 3 Tasten, 312x48: `VOM PANEL`, `ENGLISH` und `DEUTSCH`. Ein
 Tipp übernimmt diese Wahl sofort auf jeder Seite und speichert sie. Die
-geltende Wahl hat einen grünen Rand und einen gefüllten Punkt. Die Zeile
-unter den Tasten nennt die Sprache des verbundenen Panels, oder `KEIN
-PANEL VERBUNDEN: ENGLISH`.
+geltende Wahl hat die blaue Fläche. Die Zeile rechts von `ZURÜCK` nennt
+die Sprache des verbundenen Panels, oder `KEIN PANEL VERBUNDEN: ENGLISH`.
 
 ![HELLIGKEIT bei 75%](img/de/node-srv-bright.png)
 
-HELLIGKEIT hat `-` und `+`, je 96x80, links und rechts der Stufe. Ein
+HELLIGKEIT hat `-` und `+`, je 96x80, links und rechts der Stufe, und `ZURÜCK` in der Fußzeile. Ein
 Tipp ändert die Hintergrundbeleuchtung um 25% zwischen 25% und 100%,
 sofort, und speichert sie; bei 25% sind `-` und bei 100% `+` grau und
 bewirken nichts. Keine Stufe schaltet die Beleuchtung aus. Der Hintergrundlicht-Pin des ES3C28P (IO45, high an)
@@ -1244,7 +1279,7 @@ Modul hält höchstens 3 Bonds.
 
 Koppeln, einmal je Panel und Modul:
 
-1. Am Modul: `MENÜ` links im Band tippen, dann `BOND >`. Der
+1. Am Modul: neu starten, innerhalb von 10s auf dem Startbildschirm `MENÜ` tippen, dann `BOND >`. Der
    BOND-Bildschirm öffnet sich. `KOPPELN` 2s halten: das Koppelfenster ist 30s offen.
 2. Am Panel: SETUP > WIRELESS > SERVOMODUL, `Modul koppeln` 2s halten.
 3. Beide Bildschirme zeigen die Zahl, höchstens 30s. Vergleichen. Am
@@ -1255,7 +1290,7 @@ Koppeln, einmal je Panel und Modul:
 
 Die Telefon-App koppeln, einmal je Telefon und Modul:
 
-1. Am Modul: `MENÜ` tippen, dann `BOND >`, und `KOPPELN` 2s halten. Das
+1. Am Modul: neu starten, auf dem Startbildschirm `MENÜ` tippen, dann `BOND >`, und `KOPPELN` 2s halten. Das
    Fenster ist 30s offen.
 2. In der App: die Seite RSN9, `MIT MODUL KOPPELN`, dann binnen der 30s
    `KOPPELN STARTEN`.
@@ -1266,8 +1301,8 @@ Die Telefon-App koppeln, einmal je Telefon und Modul:
 
 Der Bond belegt einen der 3 Plätze des Moduls, wie der eines Panels.
 
-Solange die Schiene oder ein Port an ist, zeigt der BOND-Bildschirm oben
-rechts `ALLES AUS`, in jedem Kopplungszustand, auch beim Vergleich und
+Solange die Schiene oder ein Port an ist, zeigt der BOND-Bildschirm rechts
+in der Fußzeile (96x48px bei x 216) `ALLES AUS`, in jedem Kopplungszustand, auch beim Vergleich und
 beim Warten. Ein Druck darauf schaltet die Schiene und jeden Port sofort
 aus, ohne Halten.
 

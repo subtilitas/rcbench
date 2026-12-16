@@ -82,11 +82,11 @@ TEST_CASE(the_comparison_has_same_number_held_and_no_on_the_press)
     CHECK_EQ(nss_act(&m, NSS_EV_PRESS, x, y, &k), NSS_ACT_BOND_NO);
     CHECK_EQ(nbs_btn_rect(&m, NBS_B_APP).w, 0);
     /* No way back off the number, and no other hold. */
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, 5, &k), NSS_ACT_NONE);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, 214, &k), NSS_ACT_NONE);
     m.hold_on = NSS_HOLD_B_PAIR;
     CHECK_EQ(nss_act(&m, NSS_EV_HOLD, x, y, &k), NSS_ACT_NONE);
     m.bond.st = NBD_P_WAIT;
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, 5, &k), NSS_ACT_NONE);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, 214, &k), NSS_ACT_NONE);
     CHECK_EQ(nss_act(&m, NSS_EV_HOLD, x, y, &k), NSS_ACT_NONE);
     mid(nbs_btn_rect(&m, NBS_B_PAIR), &x, &y);
     CHECK_EQ(nss_hold_on(&m, x, y), NSS_HOLD_NONE);
@@ -95,12 +95,13 @@ TEST_CASE(the_comparison_has_same_number_held_and_no_on_the_press)
     CHECK_EQ(nss_act(&m, NSS_EV_HOLD, x, y, &k), NSS_ACT_NONE);
 }
 
-TEST_CASE(back_is_the_band_button_and_the_title_is_no_target)
+TEST_CASE(back_is_the_foot_button_and_the_title_is_no_target)
 {
     nss_model_t m = bond_model();
     int k = -1;
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 20, 5, &k), NSS_ACT_GO);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 20, 214, &k), NSS_ACT_GO);
     CHECK_EQ(k, NSS_PG_MENU);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 20, 5, &k), NSS_ACT_NONE);
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, 120, 5, &k), NSS_ACT_NONE);
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, 40, NSS_BAND_H + 10, &k), NSS_ACT_NONE);
     /* ALL OFF keeps its press. */
@@ -138,7 +139,7 @@ TEST_CASE(all_off_acts_on_the_press_in_every_pairing_state)
             /* Clear of the buttons and the state's text. */
             for (int b = 0; b < NBS_B_COUNT; ++b) {
                 const gfx_rect_t br = nbs_btn_rect(&m, b);
-                CHECK(br.w == 0 || br.y >= r.y + r.h + 2 * NSS_ZONE_PAD);
+                CHECK(br.w == 0 || br.y + br.h + 2 * NSS_ZONE_PAD <= r.y);
             }
         }
     }
@@ -181,8 +182,8 @@ TEST_CASE(every_state_draws_and_a_change_redraws)
         NBD_P_CLOSED, NBD_P_OPEN, NBD_P_COMPARE, NBD_P_WAIT,
         NBD_P_PAIRED, NBD_P_FAILED, NBD_P_FULL,
     };
-    const gfx_rect_t area = gfx_rect_make(4, 96, NSS_W - 8, 90);
-    const gfx_color_t text = GFX_RGB(242, 246, 250);
+    const gfx_rect_t area = gfx_rect_make(4, 78, NSS_W - 8, 52);
+    const gfx_color_t text = GFX_WHITE;
     const gfx_color_t amber = GFX_RGB(255, 200, 61);
     const gfx_color_t green = GFX_RGB(25, 230, 140);
     const gfx_color_t red = GFX_RGB(255, 45, 85);
@@ -213,7 +214,7 @@ TEST_CASE(every_state_draws_and_a_change_redraws)
     m.hold_pm = 500u;
     CHECK(count_in(&m, nbs_btn_rect(&m, NBS_B_APP), amber) > 0u);
     m.bond.link = NODE_BOND_LINK_NONE;
-    CHECK(count_in(&m, gfx_rect_make(0, 22, NSS_W, 80), text) > 0u);
+    CHECK(count_in(&m, gfx_rect_make(0, 22, NSS_W, 56), text) > 0u);
 }
 
 TEST_CASE(the_app_mode_button_names_its_action_and_the_row_names_the_state)
@@ -221,7 +222,7 @@ TEST_CASE(the_app_mode_button_names_its_action_and_the_row_names_the_state)
     nss_model_t m = bond_model();
     const gfx_color_t amber = GFX_RGB(255, 200, 61);
     const gfx_color_t green = GFX_RGB(25, 230, 140);
-    const gfx_rect_t row = gfx_rect_make(120, 74, NSS_W - 120, 18);
+    const gfx_rect_t row = gfx_rect_make(120, 62, NSS_W - 120, 18);
     const gfx_rect_t btn = nbs_btn_rect(&m, NBS_B_APP);
     CHECK_EQ(btn.w, 140);
     CHECK(btn.x + btn.w <= NSS_W);
@@ -250,11 +251,41 @@ TEST_CASE(the_app_mode_button_names_its_action_and_the_row_names_the_state)
     CHECK_EQ(count_in(&m, row, green), 0u);
 }
 
+TEST_CASE(every_bond_control_is_a_finger_tall_and_the_zones_stay_apart)
+{
+    nss_model_t m = bond_model();
+    m.rail_asked = true;
+    for (int cmp = 0; cmp < 2; ++cmp) {
+        m.bond.st = cmp ? NBD_P_COMPARE : NBD_P_CLOSED;
+        gfx_rect_t r[NBS_B_COUNT + 2];
+        int n = 0;
+        for (int b = 0; b < NBS_B_COUNT; ++b) {
+            if (nbs_btn_rect(&m, b).w > 0) {
+                r[n++] = nbs_btn_rect(&m, b);
+            }
+        }
+        r[n++] = nbs_off_rect(&m);
+        r[n++] = nss_back_rect();
+        for (int i = 0; i < n; ++i) {
+            CHECK(r[i].h >= NSS_TAP_MIN);
+            CHECK(r[i].w >= NSS_TAP_MIN);
+            CHECK(r[i].y + r[i].h <= NSS_H);
+            for (int j = 0; j < i; ++j) {
+                /* The touch zones (the box and 4px around it) never meet. */
+                CHECK(r[i].x + r[i].w + 2 * NSS_ZONE_PAD <= r[j].x
+                      || r[j].x + r[j].w + 2 * NSS_ZONE_PAD <= r[i].x
+                      || r[i].y + r[i].h + 2 * NSS_ZONE_PAD <= r[j].y
+                      || r[j].y + r[j].h + 2 * NSS_ZONE_PAD <= r[i].y);
+            }
+        }
+    }
+}
+
 TEST_CASE(all_off_draws_while_the_rail_is_on)
 {
     nss_model_t m = bond_model();
     m.bond.st = NBD_P_COMPARE;
-    const gfx_rect_t r = gfx_rect_make(214, 26, 100, 40);
+    const gfx_rect_t r = gfx_rect_make(216, 188, 96, 48);
     const gfx_color_t red = GFX_RGB(255, 45, 85);
     const unsigned off = count_in(&m, r, red);
     m.rail_asked = true;
@@ -300,10 +331,11 @@ int main(void)
 {
     RUN(each_button_is_a_2s_hold_and_a_tap_does_nothing);
     RUN(the_comparison_has_same_number_held_and_no_on_the_press);
-    RUN(back_is_the_band_button_and_the_title_is_no_target);
+    RUN(back_is_the_foot_button_and_the_title_is_no_target);
     RUN(all_off_acts_on_the_press_in_every_pairing_state);
     RUN(every_state_draws_and_a_change_redraws);
     RUN(the_app_mode_button_names_its_action_and_the_row_names_the_state);
+    RUN(every_bond_control_is_a_finger_tall_and_the_zones_stay_apart);
     RUN(all_off_draws_while_the_rail_is_on);
     RUN(the_band_names_a_link_without_a_bond_in_amber);
     RUN(the_arm_card_names_an_unbonded_central_in_amber);

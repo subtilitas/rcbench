@@ -1,6 +1,7 @@
 /**
  * @file node_srv_disp.c
- * @brief The servo node's screen on the ES3C28P: the `sdisp` task that
+ * @brief The servo node's screen on the ES3C28P: the boot splash for 10s
+ *        (node_srv_spl.h), then the overview; the `sdisp` task that
  *        reads the FT6336G every 20ms, takes the sense windows into the
  *        traces, and draws a frame of node_srv_draw.h every NSS_FRAME_MS
  *        (100ms) from a copy of the node's view of the IOmcu
@@ -57,6 +58,7 @@
 #include "node_srv_uiset.h"
 #include "rcbench_version.h"
 #include "node_srv_rail.h"
+#include "node_srv_spl.h"
 #include "node_srv_touch.h"
 #include "node_srv_view.h"
 
@@ -357,6 +359,7 @@ static void sdisp_task(void *arg)
     s_pw_seq = s_v.pw_seq;
     s_link_key = nss_link_key(&s_v);
     s_ask_key = (uint16_t)((s_v.ask.open ? 0x100u : 0u) | s_v.ask.seq);
+    nsp_start(&s_model, (uint32_t)(node_us() / 1000u));
     show((uint32_t)(node_us() / 1000u));
     nc_lcd_backlight(s_model.ui.bright);
     if (!touch_init()) {
@@ -396,12 +399,13 @@ static void sdisp_task(void *arg)
         }
         const bool noted = note_step(now);
         bool acted = act(ev, now) || noted;
-        /* The band's button shows pressed from the press on it to its
-         * release, unless the finger moves. */
-        const bool band_down = s_touch.down && !s_touch.fired && !s_touch.moved
-                               && nss_band_hit(&s_model, s_touch.x, s_touch.y);
-        if (band_down != s_model.ui.band_down) {
-            s_model.ui.band_down = band_down;
+        acted = nsp_step(&s_model, now) || acted;
+        /* BACK shows pressed from the press on it to its release, unless
+         * the finger moves. */
+        const bool back_down = s_touch.down && !s_touch.fired && !s_touch.moved
+                               && nss_back_hit(&s_model, s_touch.x, s_touch.y);
+        if (back_down != s_model.ui.back_down) {
+            s_model.ui.back_down = back_down;
             acted = true;
         }
         const uint16_t pm = nss_touch_progress(&s_touch, now);

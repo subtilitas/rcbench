@@ -122,6 +122,7 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_I_NONE]      = { "NOT KNOWN", "UNBEKANNT" },
     [NSS_T_B_ALL_OFF]   = { "ALL OFF", "ALLES AUS" },
     [NSS_T_RUN_TITLE]   = { "ARM FOR ONE RUN", "ARM FÜR EINEN LAUF" },
+    [NSS_T_ROLE]        = { "SERVO NODE", "SERVO-MODUL" },
 };
 
 const char *nss_text(int id, uint8_t lang)
@@ -458,6 +459,8 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->ask_left_s = v->ask_left_s;
     m->ports_on = ports_on_of(v);
     m->data = data_of(v);
+    m->power_live = (v->read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u
+                    && (rail_asked_of(v) || m->ports_on);
     m->board = (uint8_t)v->board;
     m->measured = node_srv_view_pass(v);
     m->skipped = t->skipped;
@@ -575,6 +578,11 @@ gfx_rect_t nss_rail_rect(bool chan)
 gfx_rect_t nss_port_rect(void)
 {
     return gfx_rect_make(NSS_CV_PORT_X, NSS_CV_BTN_Y, NSS_CV_BTN_W, NSS_CV_BTN_H);
+}
+
+gfx_rect_t nss_back_rect(void)
+{
+    return nui_foot_rect(0, NSS_FOOT_H);
 }
 
 gfx_rect_t nss_ask_hold_rect(void)

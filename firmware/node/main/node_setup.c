@@ -8,15 +8,13 @@
  */
 #include "node_setup.h"
 
+#include "node_ui.h"
+
 #include <stdio.h>
 #include <string.h>
 
 /** @brief The boxes, px, on the 320 x 240 screen. @{ */
 #define SCR_W    320   /**< the screen's width */
-#define SETUP_X   60   /**< the splash's SETUP button */
-#define SETUP_Y  164   /**< its top */
-#define SETUP_W  200   /**< its width */
-#define SETUP_H   52   /**< its height */
 #define ROW_Y     34   /**< SETUP's first row's top */
 #define ROW_P     38   /**< the rows' pitch */
 #define ROW_H     34   /**< a row's height */
@@ -25,8 +23,6 @@
 #define BTN_W    148   /**< their width */
 #define BTN_LX     8   /**< BACK's left edge */
 #define BTN_RX   164   /**< SAVE's left edge */
-#define LBTN_W    96   /**< the lists' three buttons' width */
-#define LBTN_P   104   /**< their pitch: BACK, PAGE, SAVE */
 #define OPT_Y     36   /**< a choice list's first value */
 #define OPT_P     48   /**< its pitch */
 #define OPT_H     44   /**< a value's height */
@@ -53,6 +49,8 @@
 #define ADDR_H    32   /**< a chip's height */
 #define COLS       6   /**< chips a row */
 /** @} */
+
+_Static_assert(NS_SPLASH_MS == NUI_SPLASH_MS, "the splash lasts as node_ui.h says");
 
 /** @brief The keyboard's 40 characters, row by row; the backspace character is DEL. */
 static const char k_kb[NS_KB_CHARS + 1] =
@@ -328,7 +326,11 @@ bool ns_box(const ns_t *s, int t, gfx_rect_t *out)
     }
     const int m = s->mode;
     if (t == NS_T_SETUP) {
-        return m == NS_SPLASH && box(out, SETUP_X, SETUP_Y, SETUP_W, SETUP_H);
+        if (m != NS_SPLASH) {
+            return false;
+        }
+        *out = nui_splash_rect();
+        return true;
     }
     if (t >= NS_T_ROW0 && t <= NS_T_ROW3) {
         const int row = t - NS_T_ROW0;
@@ -337,7 +339,8 @@ bool ns_box(const ns_t *s, int t, gfx_rect_t *out)
     }
     if (is_list(m) && (t == NS_T_LEFT || t == NS_T_PAGE || t == NS_T_RIGHT)) {
         const int k = t == NS_T_LEFT ? 0 : t == NS_T_PAGE ? 1 : 2;
-        return box(out, BTN_LX + k * LBTN_P, BTN_Y, LBTN_W, BTN_H);
+        *out = nui_foot_rect(k, BTN_H);
+        return true;
     }
     if (t == NS_T_LEFT || t == NS_T_RIGHT) {
         return (m == NS_SCAN || m == NS_ADDR || (m == NS_PICK && t == NS_T_RIGHT))

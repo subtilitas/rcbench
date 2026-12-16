@@ -116,20 +116,21 @@ TEST_CASE(a_tap_opens_its_tile_and_the_band_brings_the_overview_back)
     const gfx_rect_t r = nss_tile_rect(m.n, 4u);
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, r.x + 5, r.y + 5, &k), NSS_ACT_OPEN);
     CHECK_EQ(k, 8);
-    /* The press alone, the graph and the title: nothing.  The band's
-     * button: MENU on the overview, BACK on the channel view. */
+    /* The press alone, the graph and the title: nothing.  The overview
+     * has no MENU button: the old corner and the foot's slot 0 do nothing.
+     * The channel view has BACK at the foot. */
     CHECK_EQ(nss_act(&m, NSS_EV_PRESS, r.x + 5, r.y + 5, &k), NSS_ACT_NONE);
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, 100, 60, &k), NSS_ACT_NONE);
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, 100, 5, &k), NSS_ACT_NONE);
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 20, 5, &k), NSS_ACT_GO);
-    CHECK_EQ(k, NSS_PG_MENU);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 20, 5, &k), NSS_ACT_NONE);
     /* No hold anywhere off a button: the peaks reset in MENU. */
     nss_press_capture(&m, 100, 60);
     CHECK_EQ(nss_act(&m, NSS_EV_HOLD, 100, 60, &k), NSS_ACT_NONE);
     m.view = 8;
     nss_press_capture(&m, 100, 150);
     CHECK_EQ(nss_act(&m, NSS_EV_HOLD, 100, 150, &k), NSS_ACT_NONE);
-    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 20, NSS_BAND_H - 1, &k), NSS_ACT_BACK);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 20, 214, &k), NSS_ACT_BACK);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, 20, NSS_BAND_H - 1, &k), NSS_ACT_NONE);
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, 200, 5, &k), NSS_ACT_NONE);
     CHECK_EQ(nss_act(&m, NSS_EV_NONE, 100, 5, &k), NSS_ACT_NONE);
 }
@@ -172,7 +173,7 @@ static unsigned slide(const nss_model_t *m0, int x0, int y0, int x1, int y1,
     return n;
 }
 
-TEST_CASE(a_drag_down_from_the_band_opens_menu_and_nothing_else)
+TEST_CASE(no_swipe_opens_or_leaves_a_page)
 {
     nss_model_t m;
     memset(&m, 0, sizeof m);
@@ -183,26 +184,22 @@ TEST_CASE(a_drag_down_from_the_band_opens_menu_and_nothing_else)
     }
     m.data = NSS_DATA_OK;
     nss_act_t a[4];
-    /* From anywhere in the band, the whole width, and 2px under it. */
-    CHECK_EQ(slide(&m, 60, 5, 60, 5 + NSS_DRAG_MIN, a, 4u), 1u);
-    CHECK_EQ(a[0], NSS_ACT_GO);
-    CHECK_EQ(slide(&m, NSS_W - 2, 10, NSS_W - 2, 120, a, 4u), 1u);
-    CHECK_EQ(a[0], NSS_ACT_GO);
-    CHECK_EQ(slide(&m, 200, NSS_DRAG_TOP - 1, 200, 100, a, 4u), 1u);
-    CHECK_EQ(a[0], NSS_ACT_GO);
-    /* A start under the band: nothing. */
-    CHECK_EQ(slide(&m, 200, NSS_DRAG_TOP, 200, 120, a, 4u), 0u);
-    /* Short of NSS_DRAG_MIN: a moved press, no drag, no tap. */
-    CHECK_EQ(slide(&m, 60, 5, 60, 5 + NSS_DRAG_MIN - 4, a, 4u), 0u);
-    /* Too far sideways: none; within NSS_DRAG_DRIFT: the drag. */
-    CHECK_EQ(slide(&m, 150, 5, 150 + 3 * NSS_DRAG_DRIFT, 5 + NSS_DRAG_MIN, a, 4u), 0u);
-    CHECK_EQ(slide(&m, 150, 5, 150 + NSS_DRAG_DRIFT, 5 + NSS_DRAG_MIN + 8, a, 4u), 1u);
-    CHECK_EQ(a[0], NSS_ACT_GO);
-    /* Upward: nothing. */
-    CHECK_EQ(slide(&m, 60, 120, 60, 5, a, 4u), 0u);
-    /* The channel view: no MENU. */
+    /* From anywhere at the top, the whole width, down and up, on every
+     * page: no action.  Navigation is a tap on a button with a word. */
+    for (int pg = 0; pg < NSS_PG_COUNT; ++pg) {
+        m.ui.page = (uint8_t)pg;
+        CHECK_EQ(slide(&m, 60, 5, 60, 5 + NSS_DRAG_MIN, a, 4u), 0u);
+        CHECK_EQ(slide(&m, NSS_W - 2, 10, NSS_W - 2, 120, a, 4u), 0u);
+        CHECK_EQ(slide(&m, 150, 5, 150 + NSS_DRAG_DRIFT, 5 + NSS_DRAG_MIN + 8, a, 4u), 0u);
+        CHECK_EQ(slide(&m, 60, 120, 60, 5, a, 4u), 0u);
+        CHECK_EQ(slide(&m, 20, 214, 20, 100, a, 4u), 0u);   /* off BACK's place */
+        CHECK_EQ(slide(&m, 20, 214, 300, 214, a, 4u), 0u);
+    }
+    /* The channel view too. */
+    m.ui.page = NSS_PG_MAIN;
     m.view = 1;
     CHECK_EQ(slide(&m, 60, 5, 60, 100, a, 4u), 0u);
+    CHECK_EQ(slide(&m, 20, 214, 20, 100, a, 4u), 0u);
     m.view = -1;
 }
 
@@ -218,11 +215,10 @@ TEST_CASE(a_drag_never_presses_or_holds_rail)
     m.data = NSS_DATA_OK;
     const gfx_rect_t r = nss_rail_rect(false);
     nss_act_t a[4];
-    /* From the band onto RAIL, the rail on: the drag, no RAIL OFF. */
+    /* From the band onto RAIL, the rail on: no RAIL OFF, no MENU. */
     m.rail_asked = true;
     CHECK_EQ(slide(&m, r.x + 20, 4, r.x + 20, r.y + 10, a, 4u), 0u);
-    CHECK_EQ(slide(&m, r.x + 20, 4, r.x + 20, r.y + r.h + 30, a, 4u), 1u);
-    CHECK_EQ(a[0], NSS_ACT_GO);
+    CHECK_EQ(slide(&m, r.x + 20, 4, r.x + 20, r.y + r.h + 30, a, 4u), 0u);
     /* A drag down that starts on RAIL: RAIL OFF on its press, as before,
      * and no MENU. */
     CHECK_EQ(slide(&m, r.x + 20, r.y + 4, r.x + 20, r.y + 100, a, 4u), 1u);
@@ -605,7 +601,7 @@ int main(void)
     RUN(the_bar_fills_from_300ms_and_ends_with_the_hold);
     RUN(a_hold_across_the_clock_wrap_fires_on_time);
     RUN(a_tap_opens_its_tile_and_the_band_brings_the_overview_back);
-    RUN(a_drag_down_from_the_band_opens_menu_and_nothing_else);
+    RUN(no_swipe_opens_or_leaves_a_page);
     RUN(a_drag_never_presses_or_holds_rail);
     RUN(a_moved_press_on_the_arm_card_cancels_it_and_never_arms);
     RUN(rail_on_needs_the_full_2s_hold_on_its_button);

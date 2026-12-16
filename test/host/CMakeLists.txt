@@ -647,12 +647,13 @@ target_include_directories(test_node_srv_stall PRIVATE
 # texts, the drawing (node_srv_bind.c, node_srv_view.c, node_srv_draw.c),
 # the BOND screen (node_srv_bscr.c), MENU and its pages and settings
 # (node_srv_menu.c, node_srv_uiset.c), RESTART's gate (node_srv_rst.c), and
-# its touch (node_srv_touch.c).
+# its splash (node_srv_spl.c, node_ui.c) and its touch (node_srv_touch.c).
 rcbench_suite(node_srv_view)
+rcbench_suite(node_srv_view_menu)
 rcbench_suite(node_srv_touch)
 rcbench_suite(node_srv_bscr)
 rcbench_suite(node_srv_menu)
-foreach(suite node_srv_view node_srv_touch node_srv_bscr node_srv_menu)
+foreach(suite node_srv_view node_srv_view_menu node_srv_touch node_srv_bscr node_srv_menu)
     target_sources(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
@@ -663,6 +664,8 @@ foreach(suite node_srv_view node_srv_touch node_srv_bscr node_srv_menu)
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_uiset.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rst.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rail.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_spl.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ui.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_touch.c")
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
@@ -696,6 +699,7 @@ target_sources(test_node_scan PRIVATE
 target_sources(test_node_setup PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_setup.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_setup_view.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ui.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_scan.c")
 foreach(suite node_store node_scan node_setup)
     target_include_directories(test_${suite} PRIVATE

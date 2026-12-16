@@ -23,8 +23,8 @@ extern "C" {
 #endif
 
 /** @brief The splash's bar of the time left: its top and height, px. @{ */
-#define NSV_BAR_Y 232  /**< its top */
-#define NSV_BAR_H   8  /**< its height */
+#define NSV_BAR_Y 232  /**< its top: NUI_BAR_Y */
+#define NSV_BAR_H   8  /**< its height: NUI_BAR_H */
 /** @} */
 
 /** @brief What the frame shows now. */

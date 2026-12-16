@@ -12,11 +12,40 @@ POWER RAIL_MV, PASS SOURCE, PASS_STAT RESET and CHANNELS
 ([The channel stream](#the-channel-stream)). The code is
 `firmware/node/main/node_srv_view.c` (model, layout, texts),
 `node_srv_draw.c` (drawing), `node_srv_rail.c` (the rail's state, reasons
-and refusals), `node_srv_touch.c` (touch), `node_srv_menu.c` (MENU and its
-pages), `node_srv_uiset.c` (the screen's own settings) and
-`node_srv_disp.c` (the `sdisp` task); all but the last run in the host
-suite and in
+and refusals), `node_srv_touch.c` (touch), `node_srv_spl.c` (the boot splash),
+`node_srv_menu.c` (MENU and its pages), `node_srv_uiset.c` (the screen's
+own settings), `node_ui.c` (the colours, the splash and the foot row the
+display node's screens share) and `node_srv_disp.c` (the `sdisp` task);
+all but the last run in the host suite and in
 `tools/render_node.py`, which draws the pictures on this page.
+
+## The boot splash
+
+![The boot splash 3.8s in](img/node-srv-splash.png)
+
+After every power-on and restart the screen shows the splash for 10s
+(`NUI_SPLASH_MS`, 10,000ms), as the display node does
+([The boot splash](Nodes-setup.md#the-boot-splash)): `rcbench`, the role
+`SERVO NODE`, the node's advertised name, `FIRMWARE <version>`, `JuWi
+made`, and a bar along the foot, 8px high, that shortens over the 10s. The
+button `MENU` is 200x52px at x 60, y 164. A tap on it opens
+[MENU](#menu), which is the only way into it. The layout, the colours and
+the drawing are the display node's (`node_ui.c`).
+
+| Event during the 10s | Result |
+| --- | --- |
+| no tap | the overview at 10s |
+| a tap on `MENU`, with or without a panel linked | MENU; BACK there goes to the overview |
+| a panel or an app connects | nothing: the splash stays, an open MENU stays open |
+| POWER is read and the rail or a port reads on, or a RAIL ON is under way, whether or not the other pages are read | the overview at once, so `RAIL OFF` is at hand |
+| the ARM card | covers the splash; the splash shows again when the card closes, if time is left |
+
+The display node ends its splash when a panel links. The servo node does
+not: a phone pairs while BOND is open, and BOND needs MENU while a central
+connects. After the 10s the overview has no MENU button: MENU opens again
+after the next power-on or restart. The splash shows English, or German
+when the LANGUAGE choice or the linked panel says so ([LANGUAGE](#menu));
+`JuWi made` reads the same in both.
 
 ## The overview
 
@@ -24,7 +53,7 @@ suite and in
 
 | Part | Box | Content |
 | --- | --- | --- |
-| band | y 0 to 22 | the `MENU` button at x 4, 60x18; `REMOTE SERVO` from x 72; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber |
+| band | y 0 to 22 | `REMOTE SERVO` from x 8; no button; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber |
 | graph | x 4, 312 wide, from y 26 to 4px above the tiles | each active output's current over 10s, one colour per output, below y 34; the scale's top 1A, 2A, 3A, 5A, 10A, 20A or 30A, the first at or above the largest sample |
 | rail strip | the graph's top, y 28 to 52 | the RAIL button at x 6, 104x24; from x 116 the rail's state and its voltage, below it the reason or VIN; right the active outputs' current together ([The rail](#the-rail)) |
 | tiles, 1 to 3 active | one row 62px high, 312px, 154px and 155px, or 102px wide | `S<k> PT` (PASS-THROUGH) or `S<k> BN` (BENCH) and `>`, the voltage, pulse out, the current, `PK` and the peak |
@@ -91,44 +120,46 @@ command's share of MAX_US - MIN_US) and `--` for pulse in, frame rate and
 missed frames. An output that goes inactive
 while its view is open returns the screen to the overview.
 
+The foot row of the channel view is 48px high and holds three buttons, 96px
+wide, at x 8, 112 and 216, with their bottom edge at y 236: `BACK` (a tap
+returns to the overview), the output's RAIL button and its PORT button. A
+label too long for 96px breaks at its colon (`HOLD 2s:` over `RAIL ON`).
+
 ## Touch
 
-Every action is a button with its word on it. A touch anywhere else does
+Every action is a button with its word on it, 48px tall or more on the
+splash, in MENU and on the channel view's foot. A touch anywhere else does
 nothing: the title, the graph and the card's text are no target, and no
-hold acts off a button.
+hold acts off a button. No screen opens or leaves by a swipe or a drag.
 
 | Touch | Does |
 | --- | --- |
-| a tap on `MENU`, the band's button on the overview | opens [MENU](#menu) |
-| a drag down from the band on the overview | opens MENU |
-| a tap on `BACK`, the band's button on every other page | the channel view and MENU: the overview; BOND, NODE INFO, LANGUAGE and BRIGHTNESS: MENU |
+| the splash: a tap on `MENU` (200x52px) | opens [MENU](#menu) |
+| a tap on `BACK`, the foot row's first button (96x48px) of the channel view and of every page of MENU | the channel view and MENU: the overview; BOND, NODE INFO, LANGUAGE and BRIGHTNESS: MENU |
 | a tap on a tile (its label ends in `>`) | opens its channel view |
 | a press on `RAIL OFF` or `PORT OFF` | switches the rail or the port off on the press |
 | a hold of 2s on `HOLD 2s: RAIL ON` or `HOLD 2s: PORT ON` | switches it on when the hold fires; the button's bar fills from 300ms |
 
-![A finger on MENU: the button pressed](img/node-srv-menu-down.png)
-
-The band's button is 60x18; its touch zone is x 0 to 67 and y 0 to 23.
-It shows pressed from the press on it to the release. The FT6336G is read
+`BACK` shows a blue face from the press on it to the release, and acts on
+the release. On BOND it is grey and takes no tap while the number
+comparison runs or waits for the panel. The FT6336G is read
 every 20ms on the board's I2C bus (IO16 SDA, IO15 SCL, 400kHz). A press
 starts on the first read that sees a finger and ends 60ms after the last
 one that did; a press that ends before the hold is a tap. The hold fires
 on the first read 2000ms or more into the press, while the finger is
 down, once. Tap and hold are stationary: a finger that moves more than
 12px from where the press started in x or y makes it a moved press, which
-neither taps nor holds. A moved press that starts in the band (y 0 to 23,
-any x) on the overview and reaches 40px down with 40px or less sideways
-is the drag down: it opens MENU once, while the finger is down. A drag
-starts above every other button's zone, so a drag that ends on the RAIL
-button is no press of it. A button's touch zone reaches 4px past its
-edges, not into the band. The controller reports one point: a second
+neither taps nor holds. A moved press that reaches 40px down with 40px or
+less sideways closes the ARM card and does nothing else. MENU's buttons
+act inside their boxes; the other buttons' touch zones reach 4px past
+their edges, not into the band. The controller reports one point: a second
 finger on the glass is not seen, and the first finger's press goes on.
 
 ## MENU
 
 ![MENU: SAFE with everything off](img/node-srv-menu.png)
 
-MENU covers the screen under the band with 6 buttons, 154x64, 2 a row:
+MENU is reached from [the splash](#the-boot-splash). It covers the screen under the band with 6 buttons, 154x48, 2 a row, and `BACK` at the foot (96x48px at x 8, as on the display node's SETUP):
 
 | Button | Does |
 | --- | --- |
@@ -162,14 +193,14 @@ with its source. A value not known yet reads `NOT KNOWN`.
 
 ![LANGUAGE: FROM THE PANEL in force](img/node-srv-lang.png)
 
-LANGUAGE has 3 buttons, 312x52: `FROM THE PANEL`, `ENGLISH` and
+LANGUAGE has 3 buttons, 312x48: `FROM THE PANEL`, `ENGLISH` and
 `DEUTSCH`. A tap takes that choice at once on every page and saves it.
-The choice in force has a green edge and a filled dot. The line under the
-buttons names the linked panel's language, or `NO PANEL LINKED: ENGLISH`.
+The choice in force has the blue face. The line right of `BACK` names the
+linked panel's language, or `NO PANEL LINKED: ENGLISH`.
 
 ![BRIGHTNESS at 75%](img/node-srv-bright.png)
 
-BRIGHTNESS has `-` and `+`, 96x80 each, either side of the level. A tap
+BRIGHTNESS has `-` and `+`, 96x80 each, either side of the level, and `BACK` at the foot. A tap
 steps the backlight by 25% between 25% and 100%, at once, and saves it; at
 25% `-` and at 100% `+` are grey and do nothing. No step turns the
 backlight off. The ES3C28P's backlight pin (IO45, high on) carries a 5kHz
@@ -1166,7 +1197,7 @@ NVS (non-volatile storage) across restarts. The node keeps 3 bonds at most.
 
 Pairing, once per panel and node:
 
-1. On the node: tap `MENU` at the band's left, then `BOND >`. The BOND
+1. On the node: restart it, tap `MENU` on the splash within 10s, then `BOND >`. The BOND
    screen opens.
    Hold `PAIR` for 2s: the pairing window opens for 30s.
 2. On the panel: SETUP > WIRELESS > SERVO NODE, hold `Pair node` for 2s.
@@ -1178,7 +1209,7 @@ Pairing, once per panel and node:
 
 Pairing the phone app, once per phone and node:
 
-1. On the node: tap `MENU`, then `BOND >`, and hold `PAIR` for 2s. The
+1. On the node: restart it, tap `MENU` on the splash, then `BOND >`, and hold `PAIR` for 2s. The
    window is open for 30s.
 2. In the app: the RSN9 page, `PAIR WITH NODE`, then `START PAIRING`
    within the 30s.
@@ -1189,7 +1220,7 @@ Pairing the phone app, once per phone and node:
 The bond takes one of the node's 3 places, as a panel's does.
 
 While the rail or a port is on, the BOND screen shows `ALL OFF` at the
-top right in every pairing state, the comparison and its wait included. A
+foot's right (96x48px at x 216) in every pairing state, the comparison and its wait included. A
 press on it switches the rail and every port off at once, without a hold.
 
 ![The BOND screen: the panel bonded, PAIR 1.2s into its hold](img/node-srv-bond.png)
