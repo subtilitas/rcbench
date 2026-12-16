@@ -36,14 +36,18 @@ own name when it has one, the firmware (`FIRMWARE 0.24.1-rc4`) and
 the meter shows.
 
 The splash carries a SETUP button of 200 × 52px. A tap on it opens the
-node's SETUP. SETUP is offered only before a panel links:
+node's SETUP. The button is the only way into SETUP and stands for the
+whole 10s, whether a panel links or not:
 
 | Event during the 10s | Result |
 | --- | --- |
 | no tap | the meter at 10s |
-| a tap on SETUP, no panel linked | SETUP opens |
-| a tap on SETUP with a panel linked | nothing |
-| a panel links | the meter at once |
+| a tap on SETUP, with or without a panel linked | SETUP opens |
+| a panel or a phone links | nothing changes: the splash runs on, SETUP stays on offer |
+
+An open SETUP stays open when a panel or a phone connects. The meter, the
+graph screen and every other screen have no way into SETUP: a restart
+(power off and on) shows the splash again.
 
 The splash and SETUP show English, or German when the last panel linked
 wrote LANG German (kept in NVS). `JuWi made` reads the same in both.
@@ -52,20 +56,25 @@ wrote LANG German (kept in NVS). `JuWi made` reads the same in both.
 
 ![SETUP's rows](img/node-setup-list.png)
 
-SETUP takes taps only: no hold and no swipe. It has two pages of rows over
-three buttons; the band shows the page, `1/2` or `2/2`. Each row edits a
-copy of the value; nothing reaches the part or the store before SAVE. Both
-pages edit the same copy.
+SETUP takes taps only: no hold and no swipe. It has three pages of up to
+three rows of 48px, over a foot row of three buttons of 96 × 48px; the band
+shows the page, `1/3` to `3/3`. Each row edits a copy of the value;
+nothing reaches the part or the store before SAVE. All pages edit the
+same copy. Every screen of SETUP has BACK as the bottom left button of its
+foot row, and every control is 48px high or more.
 
-| Row or button | Value | A tap |
-| --- | --- | --- |
-| NAME | the name, or `NONE` | opens the keyboard |
-| I2C SCAN | `TAP TO SCAN`, or `n FOUND` after a scan | runs the scan and lists the answers |
-| INA228 ADDRESS | `AUTO`, or the fixed address (`0x45`) | opens the choice: AUTO and the INA228s the scan found |
-| SHUNT | the shunt, `200uΩ` | opens the keypad |
-| BACK | | leaves; nothing is stored |
-| PAGE 2, PAGE 1 | | shows the other page |
-| SAVE | | stores the values and restarts the meter |
+| Page | Row or button | Value | A tap |
+| --- | --- | --- | --- |
+| 1 | NAME | the name, or `NONE` | opens the keyboard |
+| 1 | SCREEN | `VALUES` or `GRAPH` | opens the choice list |
+| 1 | LIGHT | `OFF`, `POWER` or `TEMPERATURE` | opens the choice list |
+| 2 | INA228 ADDRESS | `AUTO`, or the fixed address (`0x45`) | opens the choice: AUTO and the INA228s the scan found |
+| 2 | INA228 RANGE | `AUTO`, `FINE` or `COARSE` | opens the choice list |
+| 2 | SHUNT | the shunt, `200uΩ` | opens the keypad |
+| 3 | I2C SCAN | `TAP TO SCAN`, or `n FOUND` after a scan | runs the scan and lists the answers |
+| all | BACK (left) | | leaves; nothing is stored |
+| all | PAGE 2, PAGE 3, PAGE 1 (middle) | | shows the next page |
+| all | SAVE (right) | | stores the values and restarts the meter |
 
 **SAVE.** Each value that changed is stored in NVS. A new shunt sets the
 part up again with it; a new address setting ends the binding and starts
@@ -85,13 +94,20 @@ end start the advertising again.
 
 ![NAME's keyboard](img/node-setup-name.png)
 
-The keyboard types A to Z, 0 to 9, `-`, `_`, `.` and SPACE, 16 characters
-at most; DEL takes the last one, CLR all. The count right of the field
-reads `11/16`. OK drops the spaces at either end. An empty name is no name:
-the node is named `rcbench-pwr-XXXX` then, from its address. CANCEL keeps
-the name before.
+The keyboard has two pages of keys 32px wide and 48px high. ABC holds
+A to Z and DEL. The page key (`123`, then `ABC`) in the foot row shows the
+digits page: 0 to 9, `-`, `_`, `.`, SPACE (6 cells), CLR (3 cells) and DEL.
+The name has 16 characters at most; DEL takes the last one, CLR all. The
+count right of the field reads `11/16`. OK drops the spaces at either end.
+An empty name is no name: the node is named `rcbench-pwr-XXXX` then, from
+its address. BACK keeps the name before.
+
+![NAME's keyboard, digits page](img/node-setup-digits.png)
 
 ### I2C SCAN
+
+![SETUP's page 3](img/node-setup-page3.png)
+
 
 ![I2C SCAN's answers](img/node-setup-scan.png)
 
@@ -106,7 +122,8 @@ reads DIEID (0Fh) the same way: a TMP1075 answers 7500h. The pointer
 selects the register to read; no register is ever written. Each answer
 shows as a chip; an INA228's text is green, a TMP1075's yellow. 0x00 to 0x07 and 0x78 to 0x7F are
 I2C's reserved addresses and are not asked. With more than 30 answers, 29
-show and the 30th cell reads `+N`. AGAIN scans once more; BACK returns to the rows.
+show and the 30th cell reads `+N`. AGAIN (bottom right) scans once more; BACK returns to the rows. The
+chips are results, not controls.
 
 On the display board the touch controller answers at 0x38 and the audio
 codec at 0x18. The scan shares the bus with the sampler of the INA228 and
@@ -122,7 +139,8 @@ does by default ([The INA228](Nodes.md#the-ina228)). A fixed address asks
 that one address only, with the same check, and finds no part at another.
 The choice offers AUTO, every INA228 the last scan found, and the fixed
 address in force when the scan did not find it. Without a scan the choice
-runs one first. A tap picks; AGAIN scans again; BACK keeps the setting.
+runs one first. The choice shows AUTO and up to 12 chips of 50 × 48px. A
+tap picks; AGAIN (bottom right) scans again; BACK keeps the setting.
 
 ### SHUNT
 
@@ -130,13 +148,15 @@ runs one first. A tap picks; AGAIN scans again; BACK keeps the setting.
 
 The keypad types up to 5 digits. OK takes 50 to 10,000µΩ, the range of
 NODE SHUNT on the panel; another value is refused, and `50-10000uΩ` turns
-orange. CANCEL keeps the shunt before.
+orange. The keys are 76 × 48px in 4 columns and 3 rows; BACK keeps the
+shunt before.
 
 ### SCREEN, LIGHT and INA228 RANGE
 
 ![SETUP's page 2](img/node-setup-page2.png)
 
-Page 2 holds three rows. SCREEN and LIGHT are the display node's own
+Page 1 holds NAME, SCREEN and LIGHT; page 2 holds INA228 ADDRESS,
+INA228 RANGE and SHUNT. SCREEN and LIGHT are the display node's own
 settings (decisions D7, D14): no panel reads or writes them, and they are
 stored in NVS under `screen` and `light` in namespace `node`. INA228 RANGE
 is the panel's NODE RANGE ([The INA228 range](#the-ina228-range)): the
@@ -149,9 +169,11 @@ A stored value out of range reads as the default.
 | LIGHT | `OFF`, `POWER`, `TEMPERATURE`: what the LED strip on IO44 follows | `OFF` |
 | INA228 RANGE | `AUTO`, `FINE` (ADCRANGE 1), `COARSE` (ADCRANGE 0 from 82µΩ) | `AUTO` |
 
-A tap on a row opens its choice list; the value in force has the blue face.
-A tap on a value takes it and shows page 2 again; BACK keeps the value in
-force.
+A tap on a row opens its choice list of options 48px high; the value in
+force has the blue face. A tap on a value takes it and shows the page
+again; BACK keeps the value in force.
+
+![SCREEN's choice list](img/node-setup-screen.png)
 
 ![LIGHT's choice list](img/node-setup-light.png)
 
@@ -163,11 +185,12 @@ LIGHT picks what the LED strip on IO44 follows: [The LED strip](#the-led-strip).
 
 ![The display node without a link](img/node-values.png)
 
-The screen is 320 × 240, landscape. The band at the top names the link:
-`STANDALONE` without one, `CONNECTED` once a central is connected and
-subscribed. Under it are three rows: voltage, current and power. Each
-row shows its live value in 32x44 digits and, right of the line, its
-highest (red triangle) and lowest (blue triangle).
+The screen is 320 × 240, landscape. The band at the top (30px) names the
+link: `STANDALONE` without one, `CONNECTED` once a central is connected and
+subscribed. Under it are three rows of 52px: voltage, current and power.
+Each row shows its live value in 32x44 digits and, right of the line, its
+highest (red triangle) and lowest (blue triangle). The foot row holds the
+RESET button.
 
 | Value | Shown | Range |
 | --- | --- | --- |
@@ -194,16 +217,13 @@ value sends that value's part of its row, not the frame of 153,600 bytes.
 
 | Touch | Does |
 | --- | --- |
-| a tap on a row's highest and lowest (x 220 to 319) | resets that row's two |
-| a hold of 2s anywhere | resets all six, once, while still held |
+| a tap on RESET (216, 188, 96 × 48px, foot row right) | resets all six |
 
-Nothing else is a touch function. The hold fires on the first touch read
-that sees the finger 2s or more into the press. A press whose last touch
-read comes before 2s is a tap; the press ends 60ms after the last touch
-read, and the touch is read every 20ms. From 300ms of a press on, a bar at
-the band's foot fills toward the 2s and the band reads `RESET ALL`.
-
-![A hold of 1.2s](img/node-hold.png)
+Nothing else is a touch function: no hold, no swipe and no tap on a row.
+RESET reads `LÖSCHEN` in German. It acts on the release of a tap; the press
+ends 60ms after the last touch read, and the touch is read every 20ms. RESET
+is no safety action: it clears the highest and lowest on the screen and
+nothing the bench acts on.
 
 The FT6336G reports the panel's portrait frame; the firmware turns it for
 the landscape screen. That the turn matches the board is unconfirmed: each
@@ -233,10 +253,11 @@ cut.
 | Part | Box (x, y, w, h) | Shows |
 | --- | --- | --- |
 | top bar | 0, 0, 320, 20 | the node's NAME, else `RPN`; the LIGHT chip ([The LED strip](#the-led-strip)); the run clock `mm:ss.s`; the link mark, a filled green dot while a panel is linked, a ring without; the pack's cells, `10S`, after the first run |
-| value cards | 4, 26, 116, 152 | voltage, current and power: the means of the windows of the last 100ms |
-| graph | 126, 26, 190, 152 | current filled and as a line (yellow), power (pink), voltage (blue), gridlines, the PEAK |
-| temperature tiles | 4, 184, 312, 28 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: each TMP1075's reading in whole degrees (`24C`) on its colour; `--` without one |
-| totals | 0, 216, 320, 24 | the run's Wh and Ah; MAX, the hottest reading (`MAX 71C`), `MAX --` without one |
+| value cards | 4, 24, 116, 34 each, pitch 38 | voltage, current and power: the means of the windows of the last 100ms |
+| graph | 126, 24, 190, 112 | current filled and as a line (yellow), power (pink), voltage (blue), gridlines, the PEAK |
+| temperature tiles | 4, 144, 36 × 28 each, pitch 39 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: each TMP1075's reading in whole degrees (`24C`) on its colour; `--` without one |
+| totals | 8, 188, 212, 48 | the run's Wh and Ah; MAX, the hottest reading (`MAX 71C`), `MAX --` without one |
+| RESET | 216, 188, 96, 48 | a tap resets the run |
 
 | Value | Shown | Range |
 | --- | --- | --- |
@@ -252,18 +273,18 @@ keeps its height; its voltage is the lowest. The axes follow decision D2:
 
 | Axis | Top | Bottom |
 | --- | --- | --- |
-| current | the first of 50, 100, 200, 300, 500A at or above the highest sample since the hold; it does not shrink in a run | -15% of the top, -30A at 200A |
+| current | the first of 50, 100, 200, 300, 500A at or above the highest sample since the reset; it does not shrink in a run | -15% of the top, -30A at 200A |
 | voltage | the rest voltage before the run, rounded up to 1V: 41V at 40.26V | the top less 20%: 32.8V at 41V |
 | power | the current top times the voltage top: 8,200W at 200A and 41V | 0W on the current's 0A |
 
 Gridlines sit at 0A and every 10A (top 50A), 25A (100A), 50A (200A) or
 100A (300A, 500A). PEAK marks the highest current sample of the windows on
-the graph since the hold, from 5A up (decision D5). A value off its axis is
+the graph since the reset, from 5A up (decision D5). A value off its axis is
 drawn at the axis' end.
 
 **The run.** A run starts at the 5th window in a row above 5A, 100ms
 (decision D6). Its clock counts from the first of those windows and keeps
-counting until the hold; a later motor run does not restart it. Wh and Ah
+counting until the reset; a later motor run does not restart it. Wh and Ah
 are the INA228's ENERGY and CHARGE since the run's start, read every 500ms;
 before the first run both read 0. The cells are the rest voltage at the
 run's start over 4.2V, rounded up (decision D13).
@@ -302,9 +323,10 @@ Between two stops the colour is linear. The power node's INA228 search
 also asks 0x48 to 0x4F; it takes only MANUFACTURER_ID 5449h with die 228h,
 so it never binds a TMP1075 and writes none.
 
-**Touch.** A hold of 2s anywhere resets the run: PEAK, clock, Wh, Ah, the
-current axis, and the cards' highest and lowest. A bar under the top bar
-fills toward the 2s. A tap does nothing.
+**Touch.** A tap on RESET (216, 188, 96 × 48px, foot row right) resets the
+run: PEAK, clock, Wh, Ah, the current axis, and the cards' highest and
+lowest. Nothing else is a touch function: no hold, no swipe, no tap on the
+graph or the cards. The totals stand left of RESET in the foot row.
 
 **Frames.** The graph screen draws a frame every 100ms (decision D3), the
 values screen every 200ms. Each frame draws the graph box; the cards, the
@@ -644,9 +666,10 @@ NODE INA228 shows the full scale in force: `0x40, 125uΩ 1310A`.
 - The node has no part in the bench's STOP: the panel's STOP and the
   IOmcu's act on their own outputs, and nothing on the node's splash or
   SETUP reaches them.
-- SETUP opens only before a panel links, and the node does not advertise
-  while SETUP is open, so no bench reads a node whose settings are being
-  edited.
+- SETUP opens only from the splash's button, within 10s of power-on, and
+  the node does not advertise while SETUP is open, so no bench reads a node
+  whose settings are being edited. A panel that links later does not end an
+  open SETUP.
 - The panel writes no node setting while ARMED, and takes none.
 - The I2C SCAN writes no register: its only data bytes are the 1-byte
   register pointers 3Eh and 3Fh at answering addresses of 0x40 to 0x4F.

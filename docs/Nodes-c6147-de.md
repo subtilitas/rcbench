@@ -231,15 +231,19 @@ des Rands (`test_node_bui`, Englisch und Deutsch, aufrecht und gedreht).
 | 52 bis 221 | der Körper: 2 Zeilen von 70px im Abstand von 74px, 2 × 2 Kacheln oder die Messwert-Karten |
 | 226 bis 295 | die Leiste: ZURÜCK zuerst, wo der Bildschirm zurückgeht, 2 Schaltflächen von 70px |
 
-ZURÜCK ist die erste Schaltfläche der Leiste mit dem Wort des Panels
-(`ZURÜCK`): der Tag des runden Moduls ist auf dem 172px-Glas zu
-schmal. Hat ein Bildschirm mehr Schaltflächen, als die Leiste fasst,
-stehen die übrigen in der Zeile darüber. Ein Bandname, der bei 6x12 breiter
+ZURÜCK ist die erste Schaltfläche der Leiste, unten links, mit dem Wort
+des Anzeigemoduls (`ZURÜCK`), wie beim runden Modul. Die Farben sind die
+des Anzeigemoduls. Hat ein Bildschirm mehr Schaltflächen, als die Leiste
+fasst, stehen die übrigen in der Zeile darüber. Eine Liste mit mehr Zeilen,
+als passen, zeigt eine Seite ganzer Zeilen und in dieser Zeile eine Taste
+`SEITE n`; die Taste zeigt die nächste Seite, und nach der letzten kommt
+wieder die erste. Bei 2 Zeilen von 70px und einer Zeile für SEITE zeigt
+eine Liste mit mehr als 2 Einstellungen je Seite 1 Einstellung. Ein Bandname, der bei 6x12 breiter
 als das Glas ist, lässt sein erstes Wort weg: INA228-MESSBEREICH liest
 sich MESSBEREICH. Die Kacheln des Hubs zeigen nur ihre Namen; die Kachel
 KALIBRIEREN zeigt `KALIBRIERT` oder `NICHT KALIBRIERT`. Auf MAX/MIN heißt
-SPITZENWERTE ZURÜCKSETZEN `LÖSCHEN`. ZURÜCK beendet
-KALIBRIEREN; der Schritt davor gehört nur dem runden Modul.
+die Taste `LÖSCHEN`. ZURÜCK beendet
+KALIBRIEREN, wie beim runden Modul.
 
 Ziffernfeld und Tastatur des Panels fassen auf 172px keine Tasten von
 7,2mm. SHUNT und LÄNGE bekommen `-` und `+` des Panels mit
@@ -250,13 +254,15 @@ im Bereich gehalten. NAME bekommt `<` und `>` für den Cursor und `-` und
 `+` für das Zeichen darunter, in der Reihenfolge der runden Tastatur (A bis
 Z, `-`, `_`, 0 bis 9, `.`, LEER), mit Wiederholung beim Halten. Hinter dem
 Ende beginnt `+` ein Zeichen bei A und `-` bei LEER. Das Zeichen unter dem
-Cursor steht in Klammern. ABBRECHEN und OK stehen in der Leiste. Ein NAME
+Cursor steht in Klammern. ZURÜCK und OK stehen in der Leiste; ZURÜCK
+behält den Wert davor. Ein NAME
 verliert ein Zeichen durch ein LEER an seinem Ende: OK entfernt die
 Leerzeichen an beiden Enden.
 
 | Bildschirm | Zeigt |
 | --- | --- |
-| ![Der Startbildschirm](img/de/c6node-boot.png) | 10s nach dem Start: jeder Wert unter seiner Beschriftung |
+| ![Der Startbildschirm, verbunden](img/de/c6node-boot-linked.png) | ein Panel hat sich in den 10s verbunden: SETUP bleibt |
+| ![Der Startbildschirm](img/de/c6node-boot.png) | 3s nach dem Start: die Wortmarke, Rolle, Name, FIRMWARE, JuWi made, der Balken und SETUP (152 × 70px) |
 | ![Die POWER-Startseite](img/de/c6node-meter.png) | die Karten der Rolle POWER, verbunden |
 | ![Kein Sensor](img/de/c6node-no-sensor.png) | kein Fenster vom INA228: Striche, `KEIN SENSOR`, an USB |
 | ![MAX/MIN](img/de/c6node-extremes.png) | höchste und tiefste Werte; ZURÜCK und LÖSCHEN |
@@ -274,9 +280,9 @@ Leerzeichen an beiden Enden.
 | ![AKKU SCHWACH](img/de/c6node-battery-low.png) | die Zelle bei 3,48V |
 | ![Der Hub](img/de/c6node-setup-hub.png) | der Hub der Rolle POWER |
 | ![Der ANGLE-Hub](img/de/c6node-setup-angle-hub.png) | der Hub der Rolle ANGLE |
-| ![SENSOR](img/de/c6node-setup-sensor.png) | INA228-ADRESSE, SHUNT; INA228-MESSBEREICH eine Zeile tiefer |
-| ![MONTAGE](img/de/c6node-setup-mount.png) | MODULACHSE, LÄNGE; BOGENSKALA eine Zeile tiefer |
-| ![ANZEIGE](img/de/c6node-setup-screen.png) | DIMMEN NACH, AUTO-AUS; AUSRICHTUNG eine Zeile tiefer |
+| ![SENSOR](img/de/c6node-setup-sensor.png) | INA228-ADRESSE; SHUNT und INA228-MESSBEREICH auf den Seiten, die SEITE 2 und SEITE 3 zeigen |
+| ![MONTAGE](img/de/c6node-setup-mount.png) | MODULACHSE; LÄNGE und BOGENSKALA auf den nächsten Seiten |
+| ![ANZEIGE](img/de/c6node-setup-screen.png) | DIMMEN NACH; AUTO-AUS und AUSRICHTUNG auf den nächsten Seiten |
 | ![ROLLE](img/de/c6node-setup-role.png) | die Popup-Liste der ROLLE |
 | ![INA228-ADRESSE](img/de/c6node-setup-addr.png) | die Popup-Liste der INA228-ADRESSE auf 0x45 |
 | ![SHUNT](img/de/c6node-setup-shunt.png) | `-` und `+` des SHUNT bei 125uΩ |
@@ -300,8 +306,7 @@ Leerzeichen an beiden Enden.
 | ![MODULACHSE](img/de/c6node-setup-axis.png) | die Popup-Liste der MODULACHSE |
 | ![BOGENSKALA](img/de/c6node-setup-arc.png) | die Popup-Liste der BOGENSKALA auf 45° |
 | ![DIMMEN NACH](img/de/c6node-setup-dim.png) | die Popup-Liste von DIMMEN NACH |
-| ![AUSRICHTUNG](img/de/c6node-setup-turn.png) | die Popup-Liste von AUSRICHTUNG, bis USB-C UNTEN gerollt |
-| ![SETUP mit Verbindung](img/de/c6node-setup-panel.png) | SETUP mit Verbindung getippt |
+| ![AUSRICHTUNG](img/de/c6node-setup-turn.png) | die Popup-Liste von AUSRICHTUNG, ihre Seite 2 mit USB-C UNTEN |
 | ![Die Warnung des Ausschaltens](img/de/c6node-off-warn.png) | die BOOT-Taste 5s gehalten |
 | ![Das Update](img/de/c6node-update-ask.png) | ein Firmware-Update: die BOOT-Taste 1s gehalten nimmt es an |
 | ![Das laufende Update](img/de/c6node-update-send.png) | die Übertragung bei 42% |
@@ -319,7 +324,7 @@ rechts) oder USB-C UNTEN (172 x 320, das Board um 180° gedreht, das
 Modul so, wie es in der Klammer sitzt, mit USB-C unten gesehen). Dann
 liest jede Flügelseite die Startseite aufrecht. Die Zeile ist die dritte
 der Kachel ANZEIGE, nach AUTO-AUS; nur dieses Board bietet sie. Ihre
-Popup-Liste zeigt die 4 Möglichkeiten zu je 2 Zeilen und rollt. SAVE
+Popup-Liste zeigt die 4 Möglichkeiten zu je 2 Zeilen auf 2 Seiten; SEITE n zeigt die andere. SAVE
 speichert sie im NVS-Namensraum "node", Schlüssel "turn" (1 Byte: 0
 HOCHFORMAT, 1 USB-C LINKS, 2 USB-C RECHTS, 3 USB-C UNTEN); ein
 gespeicherter Wert außerhalb davon liest sich als HOCHFORMAT. Firmware,
@@ -344,8 +349,10 @@ die umgekehrten Spalten dieselben 172. Die Touch-Punkte drehen sich mit dem Bild
 Gedreht zeichnen Startbildschirm, ANGLE-Startseite und Popups in 320 x
 172: die Zeile des Bands hält links den Namen und rechts die Statuszeile
 (Zeilen 6 bis 23), die zwei Karten stehen nebeneinander (Zeilen 26 bis
-85), darunter eine Statuszeile in 6x12, und die Leiste hält NULLPUNKT und
-SETUP (Zeilen 99 bis 168). Die Karten lassen ihre zweite Zeile weg
+85), darunter eine Statuszeile in 6x12, und die Leiste hält NULLPUNKT (Zeilen 99 bis 168).
+Der gedrehte Startbildschirm hält die Wortmarke, Rolle, Name, FIRMWARE und
+JuWi made in den linken 190px und den Balken, mit SETUP (220 × 70px) in
+der Zeile der Leiste. Die Karten lassen ihre zweite Zeile weg
 (BOGENSKALA, LÄNGE). Der Hub von SETUP, seine Listen, Popups und
 Schrittschalter zeichnen aufrecht: das Display dreht zurück, solange sie
 offen sind, und dreht wieder auf der Startseite und bei KALIBRIEREN.
@@ -384,6 +391,7 @@ Bild neu zeichnen.
 | ![NULLPUNKT beim Aufwärmen abgelehnt, quer](img/de/c6land-zero-warming.png) | NULLPUNKT getippt, während das Modul sich aufwärmt |
 | ![AKKU SCHWACH, quer](img/de/c6land-battery-low.png) | die Zelle bei 3,48V |
 | ![Der Startbildschirm, quer](img/de/c6land-boot.png) | der Startbildschirm der Rolle ANGLE gedreht |
+| ![Der Startbildschirm, quer, verbunden](img/de/c6land-boot-linked.png) | ein Panel hat sich in den 10s verbunden: SETUP bleibt |
 | ![Das Update, quer](img/de/c6land-update-ask.png) | ein angebotenes Firmware-Update |
 | ![Die Warnung des Ausschaltens, quer](img/de/c6land-off-warn.png) | die BOOT-Taste 5s gehalten |
 | ![AUSSCHALTEN?, quer](img/de/c6land-off-ask.png) | ab 5s losgelassen, in der Rolle ANGLE |
@@ -419,33 +427,23 @@ drehen sich mit. Die Namen von KALIBRIEREN sind die der Tabelle oben.
 ## Touch
 
 Ein Tipp wirkt, wenn der Finger auf dem Ziel abhebt, auf dem er aufsetzte;
-eine Bewegung von mehr als 12px (1,2mm) ist ein Ziehen, das eine Liste in
-ganzen Zeilen blättert, eine Zeile je 74px. Der AXS5106L wird alle 20ms an
+eine Bewegung von mehr als 12px (1,2mm) tippt nichts und bewegt nichts:
+kein Wischen, kein Blättern durch Ziehen. Der AXS5106L wird alle 20ms an
 0x63 gelesen: Register 0x01 geschrieben, ein Stop, 6 Bytes gelesen; sein x
 läuft im Bild von rechts nach links und wird gespiegelt (`axs5106_map()`).
 Jede Berührung zählt als Aktivität für Dimmen und AUTO-AUS der
 Selbsthaltung; solange ein Popup der Selbsthaltung steht, zählen nur sein
 AUS und AN LASSEN.
 
-NULLPUNKT und SETUP sind auf der ANGLE-Startseite verborgen, aufrecht und
-gedreht. 5s Halten (`NB_HOLD_MS`) irgendwo auf dem Glas zeigt sie; die
-Leiste zeigt `5s HALTEN: TASTEN`, und ein Balken darunter füllt sich über
-die 5s. Loslassen vor 5s bricht das Halten ab und zeigt nichts. Das Halten
-drückt nichts, auch wo bei seinem Ende eine Taste steht. Die Tasten bleiben
-5s (`NB_BTN_MS`) nach der letzten Berührung stehen, und jede Berührung
-startet die 5s neu; danach verschwinden sie wieder. Eine Berührung auf
-einem anderen Bildschirm zählt ebenso: zurück aus SETUP stehen die Tasten
-5s. Ein Popup der Selbsthaltung oder der Update-Bildschirm über der
-Startseite nimmt seine Berührungen selbst: dort läuft kein Halten, und
-sein erster Tipp erreicht AUS oder AN LASSEN. Der runde 1.85 zeigt sie auf einen Tipp
-([Die ANGLE-Startseite](Nodes-round-de.md#die-angle-startseite)).
-
-| Bildschirm | Zeigt |
-| --- | --- |
-| ![NULLPUNKT und SETUP verborgen](img/de/c6node-angle-hidden.png) | 5s nach der letzten Berührung |
-| ![Das Halten nach 2,4s](img/de/c6node-angle-hold.png) | 2,4s in das Halten von 5s |
-| ![Gedreht, verborgen](img/de/c6land-angle-hidden.png) | gedreht, verborgen |
-| ![Gedreht, das Halten](img/de/c6land-angle-hold.png) | gedreht, 2,4s in das Halten |
+SETUP öffnet sich nur über die Taste SETUP des Startbildschirms, aufrecht
+oder gedreht, die ganzen 10s und mit oder ohne verbundenes Panel
+([Startbildschirm](Nodes-round-de.md#startbildschirm)). Die ANGLE-Startseite
+zeigt NULLPUNKT immer, gedimmt, solange ein Panel verbunden ist; sie hat
+keine Taste SETUP und keine verborgene Taste: Kein Halten und kein Tipp
+auf das Glas zeigt etwas. Ein Popup der Selbsthaltung oder der
+Update-Bildschirm über der Startseite nimmt seine Berührungen selbst, und
+sein erster Tipp erreicht AUS oder AN LASSEN. Ein Panel, das sich
+verbindet, verlässt ein offenes SETUP nicht.
 
 Der Anzeige-Task läuft alle 20ms. Eine neue Seite oder eine, deren
 Elemente sich verschoben haben, hinzugekommen oder weggefallen sind (ein

@@ -12,9 +12,10 @@
  * credit, one button of NUI_SPLASH_W x NUI_SPLASH_H (200 x 52px) and a bar
  * along the foot that shortens with the time left.
  *
- * The foot row holds up to 3 buttons, NUI_FOOT_W (96px) wide, NUI_FOOT_P
- * (104px) apart from x 8, with their bottom edge at y 236: BACK is slot 0
- * on every screen that has a foot row.
+ * The foot row holds up to 3 buttons, NUI_FOOT_W (96px) wide and
+ * NUI_FOOT_H (48px) high, NUI_FOOT_P (104px) apart from x 8, with their
+ * bottom edge at y 236: BACK is slot 0 on every screen that has a foot
+ * row.  Every control of a node's screen is NUI_MIN_H (48px) high or more.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -56,6 +57,8 @@ extern "C" {
 #define NUI_FOOT_W       96   /**< a slot's button's width */
 #define NUI_FOOT_P      104   /**< the slots' pitch */
 #define NUI_FOOT_BOTTOM 236   /**< the buttons' bottom edge's row + 1 */
+#define NUI_FOOT_H       48   /**< the foot buttons' height */
+#define NUI_MIN_H        48   /**< the least height of any control */
 /** @} */
 
 /** @brief The credit line, the same in every language. */

@@ -3,11 +3,12 @@
  * @brief The keypad and the keyboard of the bench-style SETUP (node_bui.h):
  *        the panel's keys (ui_keypad.c, ui_textkey.c) on the round glass.
  *
- * The keypad: 7 8 9 DEL / 4 5 6 CLR / 1 2 3 CANCEL / 0 OK under the field,
+ * The keypad: 7 8 9 DEL / 4 5 6 CLR / 1 2 3 0 / BACK OK under the field,
  * the range under the keys, in amber after a refused OK.  The keyboard:
  * the field, then 14 characters a page in rows of 4, 5 and 5 (A to N; O to
- * Z, "-" and "_"; 0 to 9, "." and SPACE), then the page key, DEL, CANCEL
- * and OK.  The rows follow the circle: 4 keys where it is narrow, 5 where
+ * Z, "-" and "_"; 0 to 9, "." and SPACE), then BACK, the page key, DEL and
+ * OK.  BACK is the bottom left key; OK is on the blue of the choice in
+ * force.  The rows follow the circle: 4 keys where it is narrow, 5 where
  * it is wide, every key 56px (7.3mm) or more.
  *
  * SPDX-License-Identifier: MIT
@@ -43,13 +44,6 @@ static const char *char_label(uint8_t lang, char ch, char buf[2])
     return buf;
 }
 
-/** @brief CANCEL on a key: the keypad's short German word.
- *  @param lang RCNODE_LANG_* @return the label */
-static const char *cancel_label(uint8_t lang)
-{
-    return lang == RCNODE_LANG_DE ? "ABBRUCH" : "CANCEL";
-}
-
 /** @brief The keypad.  @param s the state @param l the readings @param p
  *  the page */
 static void keypad(const nb_t *s, const nb_live_t *l, nui_page_t *p)
@@ -68,8 +62,9 @@ static void keypad(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     static const char k_digits[3][3] = { { '7', '8', '9' },
                                          { '4', '5', '6' },
                                          { '1', '2', '3' } };
-    const char *ends[3] = { "DEL", "CLR", cancel_label(lang) };
-    const uint16_t end_act[3] = { NB_A_DEL, NB_A_CLR, NB_A_CANCEL };
+    const char *ends[3] = { "DEL", "CLR", "0" };
+    const uint16_t end_act[3] = { NB_A_DEL, NB_A_CLR,
+                                  (uint16_t)(NB_A_CHAR + '0') };
     for (int r = 0; r < 3; ++r) {
         char d[3][2];
         nui_btn_t k[4];
@@ -83,8 +78,8 @@ static void keypad(const nb_t *s, const nb_live_t *l, nui_page_t *p)
         nui_keys(p, KEY_Y + r * KEY_P, KEY_H, k, 4u);
     }
     const nui_btn_t last[2] = {
-        { "0", (uint16_t)(NB_A_CHAR + '0'), 0u, 0u },
-        { "OK", NB_A_OK, UI_C_ACCENT, 0u },
+        { nb_tx(lang, DIAL_N_BACK), NB_A_BACK, 0u, 0u },
+        { "OK", NB_A_OK, NB_C_SEL, 0u },
     };
     nui_keys(p, KEY_Y + 3 * KEY_P, KEY_H, last, 2u);
     char range[NUI_TXT * 2];
@@ -126,11 +121,10 @@ static void keyboard(const nb_t *s, const nb_live_t *l, nui_page_t *p)
         nui_keys(p, KEY_Y + r * KEY_P, KEY_H, k, k_row_n[r]);
     }
     const nui_btn_t last[4] = {
-        { k_next[s->kpage < NB_KPAGES ? s->kpage : 0u], NB_A_PAGE,
-          UI_C_PANEL_HI, 0u },
+        { nb_tx(lang, DIAL_N_BACK), NB_A_BACK, 0u, 0u },
+        { k_next[s->kpage < NB_KPAGES ? s->kpage : 0u], NB_A_PAGE, 0u, 0u },
         { "DEL", NB_A_DEL, 0u, 0u },
-        { cancel_label(lang), NB_A_CANCEL, 0u, 0u },
-        { "OK", NB_A_OK, UI_C_ACCENT, 0u },
+        { "OK", NB_A_OK, NB_C_SEL, 0u },
     };
     nui_keys(p, KEY_Y + 3 * KEY_P, KEY_H, last, 4u);
 }
@@ -165,15 +159,15 @@ static nui_item_t *c6_field(nui_page_t *p, const char *name)
 }
 
 /**
- * @brief The C6-1.47's CANCEL and OK on the strip.
+ * @brief The C6-1.47's BACK and OK on the strip.
  * @param p    the page
  * @param lang RCNODE_LANG_*
  */
 static void c6_strip(nui_page_t *p, uint8_t lang)
 {
     const nui_btn_t b[2] = {
-        { nb_tx(lang, DIAL_N_CANCEL), NB_A_CANCEL, 0u, 0u },
-        { "OK", NB_A_OK, UI_C_ACCENT, 0u },
+        { nb_tx(lang, DIAL_N_BACK), NB_A_BACK, 0u, 0u },
+        { "OK", NB_A_OK, NB_C_SEL, 0u },
     };
     nui_buttons(p, nui_frame(p->geo)->strip_y, b, 2u);
 }

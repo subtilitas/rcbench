@@ -220,14 +220,19 @@ edge (`test_node_bui`, English and German, upright and turned).
 | 52 to 221 | the body: 2 rows of 70px at a pitch of 74px, 2 × 2 tiles, or the reading cards |
 | 226 to 295 | the strip: BACK first where the screen goes back, 2 buttons of 70px |
 
-BACK is the strip's first button with the panel's word (`BACK`, `ZURÜCK`):
-the round node's tag is too narrow on the 172px glass. Where a screen has
-more buttons than the strip holds, the rest stand in the row above it. A
+BACK is the strip's first button, the bottom left, with the display node's
+word (`BACK`, `ZURÜCK`), as on the round node. The colours are the display
+node's. Where a screen has more buttons than the strip holds, the rest
+stand in the row above it. A list with more rows than fit shows one page
+of whole rows and a `PAGE n` button (`SEITE n`) in that row; the button
+shows the next page and the last page goes round to the first. With 2
+rows of 70px and a PAGE row, a list with more than 2 settings shows 1
+setting a page. A
 band name wider than the glass at 6x12 drops its first word:
 INA228-MESSBEREICH reads MESSBEREICH. The hub's tiles show their names
 only; CALIBRATE's tile shows `CALIBRATED` or `NOT CALIBRATED`. On the
 MAX/MIN screen RESET PEAKS reads `RESET` (`LÖSCHEN`). CALIBRATE's BACK
-ends it; the step before is the round node's only.
+ends it, as on the round node.
 
 The panel's keypad and keyboard do not fit 7.2mm keys on 172px. SHUNT
 and LENGTH get the panel's `-` and `+` with hold-repeat (the first step
@@ -237,13 +242,14 @@ the value's own step (SHUNT 5, 10, 50 or 100µΩ; LENGTH 1mm to 100mm and
 the cursor and `-` and `+` for the character under it, in the round
 keyboard's order (A to Z, `-`, `_`, 0 to 9, `.`, SPACE), with
 hold-repeat. One past the end `+` starts a character at A and `-` at
-SPACE. The character under the cursor stands in brackets. CANCEL and OK
-sit on the strip. A NAME loses a character by a SPACE at its end: OK
+SPACE. The character under the cursor stands in brackets. BACK and OK
+sit on the strip; BACK keeps the value before. A NAME loses a character by a SPACE at its end: OK
 drops the spaces at either end.
 
 | Screen | Shows |
 | --- | --- |
-| ![The boot screen](img/c6node-boot.png) | 10s after the start: each value under its label |
+| ![The boot screen, linked](img/c6node-boot-linked.png) | a panel linked within the 10s: SETUP stays |
+| ![The boot screen](img/c6node-boot.png) | 3s after the start: the wordmark, role, name, FIRMWARE, JuWi made, the bar and SETUP (152 × 70px) |
 | ![The POWER home](img/c6node-meter.png) | the POWER role's cards, linked |
 | ![No sensor](img/c6node-no-sensor.png) | no window from the INA228: dashes, `NO SENSOR`, on USB |
 | ![MAX/MIN](img/c6node-extremes.png) | the highest and lowest; BACK and RESET |
@@ -261,9 +267,9 @@ drops the spaces at either end.
 | ![BATTERY LOW](img/c6node-battery-low.png) | the cell at 3.48V |
 | ![The hub](img/c6node-setup-hub.png) | the POWER role's hub |
 | ![The ANGLE hub](img/c6node-setup-angle-hub.png) | the ANGLE role's hub |
-| ![SENSOR](img/c6node-setup-sensor.png) | INA228 ADDRESS, SHUNT; INA228 RANGE one drag down |
-| ![MOUNT](img/c6node-setup-mount.png) | NODE AXIS, LENGTH; ARC SCALE one drag down |
-| ![SCREEN](img/c6node-setup-screen.png) | DIM AFTER, AUTO OFF; ORIENTATION one drag down |
+| ![SENSOR](img/c6node-setup-sensor.png) | INA228 ADDRESS; SHUNT and INA228 RANGE on the pages PAGE 2 and PAGE 3 show |
+| ![MOUNT](img/c6node-setup-mount.png) | NODE AXIS; LENGTH and ARC SCALE on the next pages |
+| ![SCREEN](img/c6node-setup-screen.png) | DIM AFTER; AUTO OFF and ORIENTATION on the next pages |
 | ![ROLE](img/c6node-setup-role.png) | ROLE's popup list |
 | ![INA228 ADDRESS](img/c6node-setup-addr.png) | INA228 ADDRESS's popup list on 0x45 |
 | ![SHUNT](img/c6node-setup-shunt.png) | SHUNT's `-` and `+` at 125uΩ |
@@ -287,8 +293,7 @@ drops the spaces at either end.
 | ![NODE AXIS](img/c6node-setup-axis.png) | NODE AXIS's popup list |
 | ![ARC SCALE](img/c6node-setup-arc.png) | ARC SCALE's popup list on 45° |
 | ![DIM AFTER](img/c6node-setup-dim.png) | DIM AFTER's popup list |
-| ![ORIENTATION](img/c6node-setup-turn.png) | ORIENTATION's popup list scrolled to USB-C BOTTOM |
-| ![SETUP while linked](img/c6node-setup-panel.png) | SETUP tapped while linked |
+| ![ORIENTATION](img/c6node-setup-turn.png) | ORIENTATION's popup list, its page 2 with USB-C BOTTOM |
 | ![The switch-off's warning](img/c6node-off-warn.png) | the BOOT key held 5s |
 | ![The update](img/c6node-update-ask.png) | a firmware update: the BOOT key held 1s accepts |
 | ![The update under way](img/c6node-update-send.png) | the transfer at 42% |
@@ -306,7 +311,7 @@ USB-C BOTTOM (172 x 320, the board turned 180°, the node as it sits in
 the clip seen with USB-C at the bottom). Either wing side then reads the
 home upright. The row is the SCREEN tile's third, after AUTO OFF; only
 this board offers it. Its popup list holds the 4 choices in 2 rows at a
-time and scrolls. SAVE stores it in NVS namespace "node", key "turn" (1
+time on 2 pages; PAGE n shows the other one. SAVE stores it in NVS namespace "node", key "turn" (1
 byte: 0 PORTRAIT, 1 USB-C LEFT, 2 USB-C RIGHT, 3 USB-C BOTTOM); a stored
 value out of range reads as PORTRAIT. Firmware that offers 3 choices
 only reads a stored 3 as PORTRAIT. The boot screen and the home turn at every
@@ -329,8 +334,10 @@ The touch's points turn with the picture (`nui_turn_point()`).
 Turned, the boot screen, the ANGLE home and the popups draw at 320 x 172:
 the band's row holds the name at the left and the state line at the
 right (rows 6 to 23), the two cards stand side by side (rows 26 to 85),
-one state line under them in 6x12, and the strip holds ZERO and SETUP
-(rows 99 to 168). The cards drop their second line (ARC SCALE, LENGTH).
+one state line under them in 6x12, and the strip holds ZERO (rows 99 to
+168). The boot screen turned holds the wordmark, role, name, FIRMWARE
+and JuWi made in the left 190px and the bar, with SETUP (220 × 70px) in
+the strip's row. The cards drop their second line (ARC SCALE, LENGTH).
 SETUP's hub, its lists, popups and steppers draw upright: the screen
 turns back while they are open and turns again on the home and on
 CALIBRATE.
@@ -366,6 +373,7 @@ whole frame.
 | ![ZERO refused while warming, landscape](img/c6land-zero-warming.png) | ZERO tapped while the node warms up |
 | ![BATTERY LOW, landscape](img/c6land-battery-low.png) | the cell at 3.48V |
 | ![The boot screen, landscape](img/c6land-boot.png) | the ANGLE role's boot screen turned |
+| ![The boot screen, landscape, linked](img/c6land-boot-linked.png) | a panel linked within the 10s: SETUP stays |
 | ![The update, landscape](img/c6land-update-ask.png) | a firmware update offered |
 | ![The switch-off's warning, landscape](img/c6land-off-warn.png) | the BOOT key held 5s |
 | ![SWITCH OFF?, landscape](img/c6land-off-ask.png) | released from 5s, in the ANGLE role |
@@ -401,31 +409,20 @@ points turn with it. CALIBRATE's names are those of the table above.
 ## Touch
 
 A tap acts when the finger lifts on the target it went down on; a move of
-more than 12px (1.2mm) is a drag that scrolls a list by whole rows, one
-row per 74px. The AXS5106L is read every 20ms at 0x63: register 0x01
+more than 12px (1.2mm) is no tap and moves nothing: no swipe, no scrolling
+by drag. The AXS5106L is read every 20ms at 0x63: register 0x01
 written, a stop, 6 bytes read; its x runs right to left on the frame and
 is mirrored (`axs5106_map()`). Every touch counts as activity for the
 latch's dimming and AUTO OFF; while a power popup stands only its OFF and
 KEEP ON count.
 
-ZERO and SETUP are hidden on the ANGLE home, upright and turned. A hold of
-5s (`NB_HOLD_MS`) anywhere on the glass shows them; the strip reads
-`HOLD 5s: BUTTONS`, and a bar under it fills over the 5s. A release before
-5s cancels the hold and shows nothing. The hold presses nothing, even
-where a button stands when it ends. The buttons stay 5s (`NB_BTN_MS`)
-after the last touch, and each touch restarts the 5s; then they hide
-again. A touch on another screen counts as well: back from SETUP the
-buttons stand 5s. A power popup or the update screen over the home takes
-its own touches: no hold runs there, and its first tap reaches OFF or
-KEEP ON. The round 1.85 shows them on a tap
-([The ANGLE home](Nodes-round.md#the-angle-home)).
-
-| Screen | Shows |
-| --- | --- |
-| ![ZERO and SETUP hidden](img/c6node-angle-hidden.png) | 5s after the last touch |
-| ![The hold, 2.4s in](img/c6node-angle-hold.png) | 2.4s into the 5s hold |
-| ![Turned, hidden](img/c6land-angle-hidden.png) | turned, hidden |
-| ![Turned, the hold](img/c6land-angle-hold.png) | turned, 2.4s into the hold |
+SETUP opens only from the boot screen's SETUP button, upright or turned,
+for the whole 10s and with or without a panel linked
+([Boot screen](Nodes-round.md#boot-screen)). The ANGLE home shows ZERO
+always, dim while a panel is linked; it has no SETUP button and no hidden
+button: no hold and no tap on the glass shows anything. A power popup or
+the update screen over the home takes its own touches, and its first tap
+reaches OFF or KEEP ON. A panel that links does not leave an open SETUP.
 
 The display task runs every 20ms. A new page, or a page whose items
 moved, came or went (a new hinge band adds or drops a line), is drawn and

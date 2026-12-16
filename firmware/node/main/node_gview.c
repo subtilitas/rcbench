@@ -7,6 +7,7 @@
 #include "node_gview.h"
 
 #include "node_temp.h"
+#include "node_ui.h"
 
 #include <inttypes.h>
 #include <stdio.h>
@@ -25,7 +26,6 @@
 #define C_WATT  GFX_RGB(25, 230, 140)  /**< watts on the cards and totals */
 #define C_WLINE GFX_RGB(255, 92, 214)  /**< the power line */
 #define C_FILL  GFX_RGB(58, 47, 18)    /**< the current's fill */
-#define C_BAR   GFX_RGB(255, 170, 0)   /**< the hold's bar */
 /** @} */
 
 /** @brief The cards' colours, NV_Q_* order. */
@@ -272,10 +272,10 @@ static void draw_card(gfx_canvas_t *c, int q, const char *t)
     const int y = NGV_CARD_Y + q * NGV_CARD_P;
     gfx_fill_rect(c, NGV_CARD_X, y, NGV_CARD_W, NGV_CARD_H, C_CARD);
     gfx_draw_rect(c, NGV_CARD_X, y, NGV_CARD_W, NGV_CARD_H, C_EDGE);
-    gfx_text_in(c, gfx_rect_make(NGV_CARD_X + 2, y + 10, NGV_VAL_R - NGV_CARD_X - 2,
+    gfx_text_in(c, gfx_rect_make(NGV_CARD_X + 2, y + 3, NGV_VAL_R - NGV_CARD_X - 2,
                                  28), t, &gfx_font_16x28, k_q_color[q], 1,
                 GFX_ALIGN_RIGHT);
-    (void)gfx_text(c, NGV_VAL_R + 2, y + 14, k_unit[q], &gfx_font_12x24,
+    (void)gfx_text(c, NGV_VAL_R + 2, y + 5, k_unit[q], &gfx_font_12x24,
                    k_q_color[q], 1);
 }
 
@@ -465,15 +465,24 @@ static void draw_tile(gfx_canvas_t *c, int k, const ngv_temp_t *tp,
 }
 
 /**
- * @brief The totals line: Wh, Ah, MAX.
+ * @brief The totals: Wh and Ah on the first line, MAX under them.
  * @param c The canvas.  @param t The three texts.
  */
 static void draw_totals(gfx_canvas_t *c, char t[3][16])
 {
-    gfx_fill_rect(c, 0, NGV_TOT_Y, 320, NGV_TOT_H, C_BG);
-    (void)gfx_text(c, NGV_WH_X, NGV_TOT_Y + 3, t[0], &gfx_font_10x20, C_WATT, 1);
-    (void)gfx_text(c, NGV_AH_X, NGV_TOT_Y + 3, t[1], &gfx_font_10x20, C_AMP, 1);
-    (void)gfx_text(c, NGV_MAX_X, NGV_TOT_Y + 5, t[2], &gfx_font_8x16, C_DIM, 1);
+    gfx_fill_rect(c, 0, NGV_TOT_Y, NGV_TOT_W, NGV_TOT_H, C_BG);
+    (void)gfx_text(c, NGV_WH_X, NGV_TOT_Y + 2, t[0], &gfx_font_10x20, C_WATT, 1);
+    (void)gfx_text(c, NGV_AH_X, NGV_TOT_Y + 2, t[1], &gfx_font_10x20, C_AMP, 1);
+    (void)gfx_text(c, NGV_MAX_X, NGV_TOT_Y + 28, t[2], &gfx_font_10x20, C_DIM, 1);
+}
+
+/**
+ * @brief RESET, the foot row's right button.
+ * @param c The canvas.  @param t Its label.
+ */
+static void draw_reset(gfx_canvas_t *c, const char *t)
+{
+    nui_button(c, nv_reset_rect(), t, &gfx_font_10x20, NUI_C_KEY, C_TEXT);
 }
 
 /* ------------------------------------------------------------- render */
@@ -531,14 +540,9 @@ int ngv_render(ngv_view_t *v, gfx_canvas_t *c, const ngv_model_t *m)
         draw_link_cells(c, m->linked, t);
         ++parts;
     }
-    const uint16_t bar = (uint16_t)((uint32_t)(m->hold_pm > 1000u ? 1000u : m->hold_pm)
-                                    * 320u / 1000u);
-    if (bar != v->bar || all) {
-        v->bar = bar;
-        gfx_fill_rect(c, 0, NGV_HOLD_Y, 320, NGV_HOLD_H, C_BG);
-        if (bar > 0u) {
-            gfx_fill_rect(c, 0, NGV_HOLD_Y, bar, NGV_HOLD_H, C_BAR);
-        }
+    if (changed(v->reset, sizeof v->reset, nv_text_reset(m->lang, m->linked))
+        || all) {
+        draw_reset(c, v->reset);
         ++parts;
     }
     for (int q = 0; q < NV_Q_N; ++q) {

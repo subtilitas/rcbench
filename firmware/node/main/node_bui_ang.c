@@ -138,10 +138,6 @@ static unsigned state_lines(const nb_t *s, const nb_live_t *l,
         nui_copy(lines[0], NUI_TXT, nb_tx(lang, DIAL_N_NO_SENSOR));
         inks[0] = UI_C_WARN;
         return 1u;
-    case NB_N_SETUP_PANEL:
-        nui_copy(lines[0], NUI_TXT, nb_tx(lang, DIAL_N_SETUP_PANEL));
-        inks[0] = UI_C_WARN;
-        return 1u;
     case NB_N_ZERO_WARM:
         nui_copy(lines[0], NUI_TXT, nb_tx(lang, DIAL_N_ZERO_WARMING));
         warm_line(lang, a, lines[1], NUI_TXT);
@@ -195,37 +191,7 @@ static unsigned state_lines(const nb_t *s, const nb_live_t *l,
     return n;
 }
 
-/**
- * @brief Where ZERO and SETUP hide: the round 1.85's TAP: BUTTONS, or the
- *        C6-1.47's HOLD 5s: BUTTONS over a bar of the hold so far.
- * @param s   the state
- * @param l   the readings
- * @param now the clock
- * @param p   the page
- */
-static void btns_hint(const nb_t *s, const nb_live_t *l, uint32_t now,
-                      nui_page_t *p)
-{
-    const nui_frame_t *f = nui_frame(p->geo);
-    const bool hold = p->geo != NUI_GEO_ROUND;
-    const int y = f->strip_y + (f->tap - LINE_H) / 2;
-    nui_line(p, hold ? y - 6 : y, LINE_H,
-             nb_tx(l->lang, hold ? DIAL_N_HOLD_BUTTONS : DIAL_N_TAP_BUTTONS),
-             NUI_FONT_8, UI_C_TEXT_FAINT);
-    int x0 = 0;
-    int x1 = 0;
-    const uint16_t pm = nb_hold_pm(s, now);
-    if (hold && pm > 0u && nui_span(f, y + 14, y + 20, &x0, &x1)) {
-        nui_item_t *it = nui_add(p, NUI_K_BAR,
-                                 gfx_rect_make(x0 + 16, y + 14,
-                                               x1 - x0 - 32, 6), 0u);
-        it->v = (int16_t)pm;
-        it->ink = UI_C_ACCENT;
-    }
-}
-
-void nb_page_angle(const nb_t *s, const nb_live_t *l, uint32_t now,
-                   nui_page_t *p)
+void nb_page_angle(const nb_t *s, const nb_live_t *l, nui_page_t *p)
 {
     const nui_frame_t *f = nui_frame(p->geo);
     const uint8_t lang = l->lang;
@@ -311,17 +277,11 @@ void nb_page_angle(const nb_t *s, const nb_live_t *l, uint32_t now,
         nui_line(p, y, lh, lines[i], land ? NUI_FONT_6 : NUI_FONT_8, inks[i]);
         y += LINE_P;
     }
-    if (!nb_btns_shown(s, now)) {
-        btns_hint(s, l, now, p);
-        return;
-    }
-    const nui_btn_t b[2] = {
-        { nb_tx(lang, DIAL_N_ZERO), NB_A_ZERO, 0u,
-          l->linked ? NUI_F_OFF : 0u },
-        { ns_text(lang, NS_TX_SETUP), NB_A_SETUP, 0u,
-          l->linked ? NUI_F_OFF : 0u },
-    };
-    nui_strip(p, b, 2u);
+    /* While a panel is linked it holds the zero: ZERO shows dim and a tap
+     * on it shows ZERO ON THE PANEL. */
+    const nui_btn_t b = { nb_tx(lang, DIAL_N_ZERO), NB_A_ZERO, 0u,
+                          l->linked ? NUI_F_OFF : 0u };
+    nui_strip(p, &b, 1u);
 }
 
 /** @brief CALIBRATE's result in landscape, rows 26 to 94: the 6 faces'
@@ -417,7 +377,7 @@ static void cal_result(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     }
     p->back = 0u;   /* DONE leaves: no BACK beside it on the strip */
     if (c->ok) {
-        const nui_btn_t b = { nb_tx(lang, DIAL_N_DONE), NB_A_DONE, UI_C_OK,
+        const nui_btn_t b = { nb_tx(lang, DIAL_N_DONE), NB_A_DONE, NB_C_SEL,
                               0u };
         nui_strip(p, &b, 1u);
         return;
@@ -574,17 +534,10 @@ void nb_page_cal(const nb_t *s, const nb_live_t *l, nui_page_t *p)
         y += 14;
         nui_line(p, y, LINE_H, t.why, NUI_FONT_8, t.why_ink);
     }
-    const nui_btn_t bt[2] = {
-        { nb_tx(lang, DIAL_N_BACK), NB_A_PREV, 0u,
-          c->step == 0u ? NUI_F_OFF : 0u },
-        { nb_tx(lang, DIAL_N_NEXT), NB_A_NEXT, c->taken ? UI_C_OK : 0u,
-          c->taken ? 0u : NUI_F_OFF },
-    };
-    /* Where BACK is the strip's, it ends CALIBRATE; the step before is
-     * the round glass's only. */
-    if (f->back_strip) {
-        nui_strip(p, &bt[1], 1u);
-    } else {
-        nui_strip(p, bt, 2u);
-    }
+    /* BACK, the strip's first button, ends CALIBRATE and keeps the
+     * calibration before. */
+    const nui_btn_t next = { nb_tx(lang, DIAL_N_NEXT), NB_A_NEXT,
+                             c->taken ? NB_C_SEL : 0u,
+                             c->taken ? 0u : NUI_F_OFF };
+    nui_strip(p, &next, 1u);
 }

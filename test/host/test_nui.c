@@ -1,19 +1,23 @@
 /*
  * The bench-style components of the touch nodes (shared/dial/nui*.c): the
  * frames' safe shapes, the smallest target against the panel's 7.2mm, the
- * list's whole rows and scroll bar, the strip's buttons, and the finger's
- * gesture: a tap on the release on its target, no tap off it, a drag of
- * whole rows that taps nothing, the hold-repeat of 500ms and 150ms.
+ * list's whole rows and position bar, the strip's buttons with BACK first
+ * at the bottom left, the display node's palette, and the finger's
+ * gesture: a tap on the release on its target, no tap off it, a drag that
+ * taps nothing and scrolls nothing, the hold-repeat of 500ms and 150ms.
  *
  * The failures this is about: a target smaller on the glass than the
  * panel's; a row or a button whose corner lies outside the round glass; a
  * list that shows a cut row; a tap taken when the finger slid off; a drag
- * read as a tap; a repeat that runs on after the finger left its key.
+ * read as a tap or as a scroll; BACK in the band's tag where the display
+ * node has it in the foot row; a repeat that runs on after the finger left
+ * its key.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "greatest.h"
 
+#include "node_ui.h"
 #include "nui.h"
 #include "ui_theme.h"
 
@@ -89,9 +93,9 @@ TEST_CASE(rectangle_span_follows_the_corners)
     CHECK_EQ(x1 - x0, 314);
 }
 
-/** @brief A list shows whole rows only, as many as fit, and a scroll bar
+/** @brief A list shows whole rows only, as many as fit, and a position bar
  *  inside the glass when not all fit; the first row is clamped. */
-TEST_CASE(a_list_shows_whole_rows_and_a_scroll_bar)
+TEST_CASE(a_list_shows_whole_rows_and_a_position_bar)
 {
     const nui_frame_t *f = nui_frame(NUI_GEO_ROUND);
     nui_row_t rows[6];
@@ -103,14 +107,13 @@ TEST_CASE(a_list_shows_whole_rows_and_a_scroll_bar)
     CHECK_EQ(nui_list(&p, f->body_y, f->body_y2, rows, 2u, 0u, 0x200u,
                       NUI_K_ROW), 2);
     CHECK_EQ(p.n, 2);
-    CHECK_EQ(p.pitch, 0);
     nui_page_init(&p, NUI_GEO_ROUND);
     CHECK_EQ(nui_list(&p, f->body_y, f->body_y2, rows, 6u, 9u, 0x200u,
                       NUI_K_ROW), 3);
     CHECK_EQ(p.n, 4);
     CHECK_EQ(p.it[0].act, 0x203);
     CHECK_EQ(p.it[3].kind, NUI_K_SCROLL);
-    CHECK_EQ(p.pitch, f->pitch);
+    CHECK_EQ(p.it[3].act, 0);   /* the bar is no control */
     for (unsigned i = 0u; i < p.n; ++i) {
         CHECK(nui_inside(f, p.it[i].r));
         if (p.it[i].act != 0u) {
@@ -139,6 +142,58 @@ TEST_CASE(strip_buttons_fit_the_glass)
             }
         }
     }
+}
+
+/** @brief On every frame the band's tag is a title with no tap, and BACK is
+ *  the strip's first button, the leftmost of its row at the bottom, as the
+ *  display node has it in the foot row. */
+TEST_CASE(back_is_the_strips_first_button_on_every_frame)
+{
+    for (unsigned g = 0u; g < (unsigned)NUI_GEO_N; ++g) {
+        const nui_frame_t *f = nui_frame((uint8_t)g);
+        CHECK(f->back_strip);
+        nui_page_t p;
+        nui_page_init(&p, (uint8_t)g);
+        nui_band(&p, "TITLE", "BACK", 1u, NULL);
+        CHECK_EQ(p.it[0].kind, NUI_K_TAG);
+        CHECK_EQ(p.it[0].act, 0);
+        CHECK((p.it[0].flags & NUI_F_BACK) == 0u);
+        CHECK_EQ(p.back, 1);
+        const nui_btn_t b = { "SAVE", 6u, 0u, 0u };
+        nui_strip(&p, &b, 1u);
+        const nui_item_t *bk = nui_find(&p, 1u);
+        const nui_item_t *sv = nui_find(&p, 6u);
+        CHECK(bk != NULL && sv != NULL);
+        CHECK(bk->r.x < sv->r.x);
+        CHECK_EQ(bk->r.y, f->strip_y);
+        CHECK_STR_EQ(bk->text, "BACK");
+        CHECK(bk->r.h >= 48 && bk->r.w >= 48);
+        /* No BACK asked for: no BACK button. */
+        nui_page_init(&p, (uint8_t)g);
+        nui_band(&p, "TITLE", NULL, 0u, NULL);
+        nui_strip(&p, &b, 1u);
+        CHECK(nui_find(&p, 1u) == NULL);
+        CHECK_EQ(p.n, 2);
+    }
+}
+
+/** @brief The nodes' screens draw in the display node's colours: the keys,
+ *  the choice in force, the text and the warning are node_ui.h's. */
+TEST_CASE(the_palette_is_the_display_nodes)
+{
+    CHECK_EQ(nui_color(UI_C_BG), NUI_C_BG);
+    CHECK_EQ(nui_color(UI_C_PANEL), NUI_C_BAND);
+    CHECK_EQ(nui_color(UI_C_PANEL_HI), NUI_C_KEY);
+    CHECK_EQ(nui_color(UI_C_EDGE), NUI_C_LINE);
+    CHECK_EQ(nui_color(UI_C_EDGE_HI), NUI_C_SEL);
+    CHECK_EQ(nui_color(UI_C_TEXT), NUI_C_TEXT);
+    CHECK_EQ(nui_color(UI_C_TEXT_DIM), NUI_C_DIM);
+    CHECK_EQ(nui_color(UI_C_ACCENT), NUI_C_ACCENT);
+    CHECK_EQ(nui_color(UI_C_WARN), NUI_C_WARN);
+    /* An id the nodes do not use keeps the panel's dark colour. */
+    const uint32_t c = ui_theme_rgb24(UI_THEME_DARK, UI_C_LILAC);
+    CHECK_EQ(nui_color(UI_C_LILAC),
+             GFX_RGB((c >> 16) & 0xFFu, (c >> 8) & 0xFFu, c & 0xFFu));
 }
 
 /** @brief A page holds NUI_ITEMS items; one more goes to the spare and
@@ -234,39 +289,31 @@ TEST_CASE(a_tap_acts_on_the_release_on_its_target)
     CHECK_EQ(ev.tap, 0);
 }
 
-/** @brief A move past the threshold is a drag: no tap, whole rows of the
- *  page's pitch, down the list for a finger moving up. */
-TEST_CASE(a_drag_scrolls_whole_rows_and_taps_nothing)
+/** @brief A move past the threshold is a drag: no tap, and nothing
+ *  scrolls: the event holds a tap and nothing else. */
+TEST_CASE(a_drag_taps_nothing_and_scrolls_nothing)
 {
     nui_page_t p;
     nui_touch_t t;
     two_buttons(&p);
-    p.pitch = 61;
     nui_touch_init(&t);
-    int rows = 0;
     nui_ev_t ev;
     (void)step(&t, &p, true, 130, 130);
     for (int y = 130; y >= 0; y -= 10) {
         ev = step(&t, &p, true, 130, y);
-        rows += ev.rows;
         CHECK_EQ(ev.tap, 0);
     }
-    CHECK_EQ(rows, 2);
     CHECK_EQ(nui_touch_pressed(&t, &p), 0);
     for (int y = 0; y <= 200; y += 10) {
         ev = step(&t, &p, true, 130, y);
-        rows += ev.rows;
+        CHECK_EQ(ev.tap, 0);
     }
-    CHECK_EQ(rows, -1);
     ev = step(&t, &p, false, 0, 0);
     CHECK_EQ(ev.tap, 0);
-    /* No pitch, no rows: a drag on a page without a list. */
-    p.pitch = 0;
+    /* The same finger that stays where it went down taps. */
     (void)step(&t, &p, true, 130, 130);
-    ev = step(&t, &p, true, 130, 10);
-    CHECK_EQ(ev.rows, 0);
     ev = step(&t, &p, false, 0, 0);
-    CHECK_EQ(ev.tap, 0);
+    CHECK_EQ(ev.tap, 1);
 }
 
 /** @brief A repeat key acts on the press, again after 500ms, then every
@@ -401,12 +448,14 @@ int main(void)
     RUN(targets_are_7_2mm_or_more_on_every_glass);
     RUN(round_span_is_the_chord_of_radius_174);
     RUN(rectangle_span_follows_the_corners);
-    RUN(a_list_shows_whole_rows_and_a_scroll_bar);
+    RUN(a_list_shows_whole_rows_and_a_position_bar);
     RUN(strip_buttons_fit_the_glass);
+    RUN(back_is_the_strips_first_button_on_every_frame);
+    RUN(the_palette_is_the_display_nodes);
     RUN(a_full_page_says_so);
     RUN(fit_takes_the_largest_that_fits);
     RUN(a_tap_acts_on_the_release_on_its_target);
-    RUN(a_drag_scrolls_whole_rows_and_taps_nothing);
+    RUN(a_drag_taps_nothing_and_scrolls_nothing);
     RUN(a_repeat_key_acts_on_the_press_and_repeats);
     RUN(hit_finds_the_topmost_target);
     RUN(a_turn_maps_every_touch_point_once);

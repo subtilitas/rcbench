@@ -10,6 +10,7 @@
 
 #include "dial_text.h"
 #include "node_bui.h"
+#include "ui_theme.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -24,6 +25,14 @@ typedef enum {
 
 /** @brief The keys of a keyboard page: 4, 5 and 5 in its rows. */
 #define NB_KPAGE_KEYS 14u
+/** @brief A text line of I2C SCAN's list, px: the answers are results, not
+ *  buttons. */
+#define NB_SCAN_LINE_P 22
+/** @brief The most addresses I2C SCAN lists. */
+#define NB_SCAN_MAX 24u
+/** @brief The colour of the choice in force and of the primary button: the
+ *  display node's blue (nui_color()). */
+#define NB_C_SEL UI_C_EDGE_HI
 /** @brief The keypad's longest number, digits. */
 #define NB_PAD_DIGITS 5u
 
@@ -222,11 +231,9 @@ const char *nb_role_word(uint8_t lang, uint8_t role);
  *        in another role (node_bui_ang.c, node_bui_page.c).
  * @param s   the state
  * @param l   the readings
- * @param now the clock
  * @param p   the page
  */
-void nb_page_angle(const nb_t *s, const nb_live_t *l, uint32_t now,
-                   nui_page_t *p);
+void nb_page_angle(const nb_t *s, const nb_live_t *l, nui_page_t *p);
 
 /**
  * @brief CALIBRATE's step screen or its result (node_bui_ang.c).

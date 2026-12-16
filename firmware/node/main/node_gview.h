@@ -10,11 +10,11 @@
  * | Area        | Box (x, y, w, h)   | Content |
  * |-------------|--------------------|---------|
  * | top bar     | 0, 0, 320, 20      | NAME or "RPN", the LIGHT chip, the run clock, the link mark, the pack's cells |
- * | hold bar    | 0, 20, 320, 4      | the 2s hold's progress |
- * | value cards | 4, 26 + 52k, 116, 48 | volts, amperes, watts, the means of the last frame |
- * | graph       | 126, 26, 190, 152  | 5.00s: current filled and as a line, power, voltage, grid, PEAK, legend |
- * | tiles       | 4 + 39k, 184, 36, 28 | the 8 temperatures (node_temp.h) on their heat colour; "--" without a reading |
- * | totals      | 0, 216, 320, 24    | the run's Wh and Ah, MAX: the hottest reading |
+ * | value cards | 4, 24 + 38k, 116, 34 | volts, amperes, watts, the means of the last frame |
+ * | graph       | 126, 24, 190, 112  | 5.00s: current filled and as a line, power, voltage, grid, PEAK, legend |
+ * | tiles       | 4 + 39k, 144, 36, 28 | the 8 temperatures (node_temp.h) on their heat colour; "--" without a reading |
+ * | totals      | 8, 188, 200, 48    | the run's Wh and Ah on the first line, MAX: the hottest reading on the second |
+ * | RESET       | 216, 188, 96, 48   | the foot row's slot 2 (node_ui.h): resets the run and the extremes |
  *
  * The graph (node_graph.h, decision D2): a column per 1.34 windows; the
  * current axis from -15% of its top to its top, gridlines at 0 and each
@@ -22,6 +22,9 @@
  * top times the voltage top, so the W line meets the A line at the top;
  * voltage on its own scale, 20% of its top.  A value off an axis is drawn
  * at the axis' end.  The PEAK mark shows from 5A up.
+ *
+ * The foot row: the totals left of RESET.  A tap on RESET is the screen's
+ * only touch function (nv_hit_reset(), node_view.h).
  *
  * The top bar (decision D13): the node's NAME, else "RPN"; a NAME wider than
  * 112px at 8 x 16 is written at 6 x 12.  The link mark is a filled dot while
@@ -53,8 +56,6 @@ extern "C" {
 
 /** @brief The boxes, px. @{ */
 #define NGV_BAR_H     20   /**< the top bar */
-#define NGV_HOLD_Y    20   /**< the hold bar's top */
-#define NGV_HOLD_H     4   /**< its height */
 #define NGV_NAME_X     6   /**< the name's left edge */
 #define NGV_NAME_W   112   /**< its room, to the chip */
 #define NGV_CHIP_X   122   /**< the LIGHT chip's left edge */
@@ -65,30 +66,31 @@ extern "C" {
 #define NGV_LINK_X   250   /**< the link mark's left edge */
 #define NGV_CELLS_R  314   /**< the cells' right edge */
 #define NGV_CARD_X     4   /**< the value cards' left edge */
-#define NGV_CARD_Y    26   /**< the first card's top */
-#define NGV_CARD_P    52   /**< their pitch */
+#define NGV_CARD_Y    24   /**< the first card's top */
+#define NGV_CARD_P    38   /**< their pitch */
 #define NGV_CARD_W   116   /**< a card's width */
-#define NGV_CARD_H    48   /**< its height */
+#define NGV_CARD_H    34   /**< its height */
 #define NGV_VAL_R    100   /**< a card's value ends here */
 #define NGV_GX       126   /**< the graph box's left edge */
-#define NGV_GY        26   /**< its top */
+#define NGV_GY        24   /**< its top */
 #define NGV_GW       190   /**< its width */
-#define NGV_GH       152   /**< its height */
+#define NGV_GH       112   /**< its height */
 #define NGV_COLS     186   /**< the graph's inner columns */
 #define NGV_PX0      128   /**< the first column */
-#define NGV_PY0       42   /**< the plot's top: the axis' top */
-#define NGV_PY1      174   /**< the plot's foot: the axis' bottom */
+#define NGV_PY0       40   /**< the plot's top: the axis' top */
+#define NGV_PY1      132   /**< the plot's foot: the axis' bottom */
 #define NGV_TILE_X     4   /**< the first tile's left edge */
-#define NGV_TILE_Y   184   /**< the tiles' top */
+#define NGV_TILE_Y   144   /**< the tiles' top */
 #define NGV_TILE_P    39   /**< their pitch */
 #define NGV_TILE_W    36   /**< a tile's width */
 #define NGV_TILE_H    28   /**< its height */
 #define NGV_TILES      8   /**< the tiles */
-#define NGV_TOT_Y    216   /**< the totals line's top */
-#define NGV_TOT_H     24   /**< its height */
-#define NGV_WH_X       6   /**< Wh's left edge */
-#define NGV_AH_X     120   /**< Ah's left edge */
-#define NGV_MAX_X    232   /**< MAX's left edge */
+#define NGV_TOT_Y    188   /**< the totals' top: the foot row's */
+#define NGV_TOT_H     48   /**< their height */
+#define NGV_TOT_W    212   /**< their width: left of RESET */
+#define NGV_WH_X       8   /**< Wh's left edge */
+#define NGV_AH_X     110   /**< Ah's left edge */
+#define NGV_MAX_X      8   /**< MAX's left edge, on the second line */
 /** @} */
 
 /** @brief The graph frame's period, ms (decision D3: 10 frames a second). */
@@ -128,7 +130,6 @@ typedef struct {
     int64_t    mah;                           /**< the run's charge, mAh */
     ngv_temp_t temp[NGV_TILES];               /**< the tiles */
     ngv_chip_t chip;                          /**< the LIGHT chip */
-    uint16_t   hold_pm;                       /**< the hold's progress, per mille */
 } ngv_model_t;
 
 /** @brief The drawing's memory: what each part shows now. */
@@ -139,7 +140,7 @@ typedef struct {
     char        clock[12];         /**< the clock drawn */
     int8_t      link;              /**< the link mark drawn, -1 none */
     char        cells[8];          /**< the cells drawn */
-    uint16_t    bar;               /**< the hold bar's width, px */
+    char        reset[12];         /**< RESET's label drawn */
     char        card[NV_Q_N][12];  /**< each card's value */
     uint32_t    graph;             /**< the graph's checksum */
     char        tile[NGV_TILES][8];/**< each tile's text */

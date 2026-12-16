@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "node_setup.h"
+#include "node_ui.h"
 #include "ui_theme.h"
 
 /** @brief µC in 1mAh and mJ in 1Wh. @{ */
@@ -30,8 +31,6 @@
 #define LINE_H 16
 /** @brief The C6-1.47 upright's SWITCH OFF?: KEEP ON's top, px. */
 #define PORT_ASK_Y 96
-/** @brief A boot row's line on the C6-1.47, px. */
-#define BOOT_ROW_H 14
 /** @brief A popup's rim, px. */
 #define RIM_W 4
 
@@ -92,9 +91,6 @@ static int16_t permille(int64_t num, int64_t den)
 static const char *note_text(const nb_t *s, uint8_t lang, uint8_t *ink)
 {
     switch (s->note) {
-    case NB_N_SETUP_PANEL:
-        *ink = UI_C_WARN;
-        return nb_tx(lang, DIAL_N_SETUP_PANEL);
     case NB_N_SAVED:
         *ink = UI_C_OK;
         return nb_tx(lang, DIAL_N_SAVED);
@@ -115,120 +111,123 @@ static void save_btn(const nb_t *s, uint8_t lang, nui_btn_t *b)
     const bool dirty = nb_dirty(s);
     b->label = dirty ? ns_text(lang, NS_TX_SAVE) : nb_tx(lang, DIAL_N_SAVED);
     b->act = NB_A_SAVE;
-    b->fill = dirty ? (uint8_t)UI_C_OK : 0u;
+    b->fill = dirty ? (uint8_t)NB_C_SEL : 0u;
     b->flags = dirty ? 0u : NUI_F_OFF;
 }
 
-/** @brief The boot screen.  @param s the state @param l the readings
- *  @param now the clock @param p the page */
+/** @brief The boot screen's lines on a frame: the tops and heights, px. */
+typedef struct {
+    int mark_y;    /**< `rcbench` */
+    int mark_h;    /**< its height */
+    int role_y;    /**< the role */
+    int name_y;    /**< the node's name */
+    int fw_y;      /**< `FIRMWARE <version>` */
+    int credit_y;  /**< `JuWi made` */
+    int bar_y;     /**< the bar of the time left; 6px high */
+    int btn_y;     /**< SETUP's top */
+    int btn_h;     /**< SETUP's height */
+    int btn_w;     /**< SETUP's width at most */
+    int line_h;    /**< a text line's height */
+    uint8_t font;  /**< the lines' font, the largest */
+} boot_geo_t;
+
+/** @brief The boot screen's lines, by frame: the round 1.85, the C6-1.47
+ *  upright and turned.  SETUP is the frame's tap tall at least. */
+static const boot_geo_t k_boot[NUI_GEO_N] = {
+    [NUI_GEO_ROUND] = { 34, 36, 78, 102, 126, 150, 180, 204, 56, 240, 22,
+                        NUI_FONT_10 },
+    [NUI_GEO_PORT]  = { 22, 36, 66, 88, 110, 136, 206, 226, 70, 152, 20,
+                        NUI_FONT_10 },
+    [NUI_GEO_LAND]  = { 4, 28, 34, 52, 70, 0, 90, 99, 70, 220, 16,
+                        NUI_FONT_8 },
+};
+
+/** @brief The role's name on the boot screen: POWER NODE, ANGLE NODE; the
+ *  word alone for another role.  @param lang RCNODE_LANG_* @param role
+ *  RCNODE_ROLE_* @return it */
+static const char *boot_role(uint8_t lang, uint8_t role)
+{
+    return role == RCNODE_ROLE_POWER   ? ns_text(lang, NS_TX_ROLE)
+           : role == RCNODE_ROLE_ANGLE ? ns_text(lang, NS_TX_ROLE_ANGLE)
+                                       : nb_role_word(lang, role);
+}
+
+/** @brief The boot screen: `rcbench`, the role, the name, the firmware,
+ *  `JuWi made`, the bar of the time left and the SETUP button, as the
+ *  display node's splash has them.  @param s the state @param l the
+ *  readings @param now the clock @param p the page */
 static void page_boot(const nb_t *s, const nb_live_t *l, uint32_t now,
                       nui_page_t *p)
 {
     const nui_frame_t *f = nui_frame(p->geo);
+    const boot_geo_t *g = &k_boot[p->geo < NUI_GEO_N ? p->geo : 0];
     const uint8_t lang = l->lang;
-    const bool port = p->geo == NUI_GEO_PORT;
     const bool land = p->geo == NUI_GEO_LAND;
     const char *mark = "rcbench";
-    int sx0 = 0;
-    int sx1 = 0;
-    (void)nui_span(f, f->tag_y, f->tag_y + f->tag_h + 4, &sx0, &sx1);
-    const int room = f->tag_w > 0 ? f->tag_w : sx1 - sx0;
-    const int mh = f->back_strip ? f->tag_h + 4 : f->tap;
-    const uint8_t mf = nui_fit(mark, room - 16, mh - 4, NUI_FONT_20);
+    int x0 = 0;
+    int x1 = 0;
+    (void)nui_span(f, g->mark_y, g->mark_y + g->mark_h, &x0, &x1);
+    /* Turned, the maker stands beside the mark: a smaller mark leaves room. */
+    const uint8_t mf = nui_fit(mark, x1 - x0 - 16, g->mark_h,
+                               land ? NUI_FONT_12 : NUI_FONT_20);
     const int mw = gfx_text_width(nui_font(mf), mark, 1) + 24;
     nui_item_t *it = nui_add(p, NUI_K_MARK,
-                             gfx_rect_make((f->w - mw) / 2, f->tag_y, mw, mh),
-                             0u);
+                             gfx_rect_make((f->w - mw) / 2, g->mark_y, mw,
+                                           g->mark_h), 0u);
     nui_copy(it->text, sizeof it->text, mark);
     it->font = mf;
-    char ver[NUI_TXT];
-    snprintf(ver, sizeof ver, "%s", l->version != NULL ? l->version : "");
-    const char *rows[4][2] = {
-        { nb_tx(lang, DIAL_N_BOARD), l->board != NULL ? l->board : "" },
-        { nb_tx(lang, DIAL_N_ROLE), nb_role_word(lang, s->role) },
-        { "BLE", l->ble_name != NULL ? l->ble_name : "" },
-        { nb_tx(lang, DIAL_N_FIRMWARE), ver },
-    };
-    /* The C6-1.47 upright: each value under its label; turned: one row
-     * each, 16px apart, under the mark. */
-    const int y0 = land ? f->tag_y + mh + 2 : f->state_y + 6;
-    const int pitch = port ? 2 * BOOT_ROW_H + 4 : land ? BOOT_ROW_H : 20;
-    for (int i = 0; i < 4; ++i) {
-        const int y = y0 + i * pitch;
-        int x0 = 0;
-        int x1 = 0;
-        if (!nui_span(f, y, y + (port ? 2 * BOOT_ROW_H : LINE_H), &x0, &x1)) {
-            continue;
-        }
-        x0 += port ? 6 : 12;
-        x1 -= port ? 6 : 12;
-        const int lw = port ? x1 - x0 : (x1 - x0) * 2 / 5;
-        const int h = land || port ? BOOT_ROW_H : LINE_H;
-        it = nui_add(p, NUI_K_TEXT, gfx_rect_make(x0, y, lw, h), 0u);
-        nui_copy(it->text, sizeof it->text, rows[i][0]);
-        it->ink = UI_C_TEXT_DIM;
-        it->flags = NUI_F_LEFT;
-        it = port ? nui_add(p, NUI_K_TEXT,
-                            gfx_rect_make(x0, y + BOOT_ROW_H, x1 - x0, h), 0u)
-                  : nui_add(p, NUI_K_TEXT,
-                            gfx_rect_make(x0 + lw, y, x1 - x0 - lw, h), 0u);
-        nui_copy(it->text, sizeof it->text, rows[i][1]);
-        it->ink = i == 2 ? UI_C_ACCENT : UI_C_TEXT;
-        it->flags = NUI_F_LEFT;
+    nui_line(p, g->role_y, g->line_h, boot_role(lang, s->role), g->font,
+             UI_C_TEXT);
+    char t[NUI_TXT];
+    nb_title(s, l, t, sizeof t);
+    nui_line(p, g->name_y, g->line_h, t, g->font, UI_C_ACCENT);
+    char fw[NUI_TXT];
+    snprintf(fw, sizeof fw, "%s %s", nb_tx(lang, DIAL_N_FIRMWARE),
+             l->version != NULL ? l->version : "");
+    nui_line(p, g->fw_y, g->line_h, fw, g->font, UI_C_TEXT_DIM);
+    if (land) {
+        /* The maker beside the mark, as the turned frame has room. */
+        (void)nui_span(f, g->mark_y, g->mark_y + g->mark_h, &x0, &x1);
+        it = nui_add(p, NUI_K_TEXT,
+                     gfx_rect_make((f->w + mw) / 2 + 4, g->mark_y,
+                                   x1 - 4 - (f->w + mw) / 2 - 4, g->mark_h),
+                     0u);
+        nui_copy(it->text, sizeof it->text, NUI_CREDIT);
+        it->font = NUI_FONT_6;
+        it->ink = UI_C_TEXT_FAINT;
+        it->flags = NUI_F_RIGHT;
+    } else {
+        nui_line(p, g->credit_y, LINE_H, NUI_CREDIT, NUI_FONT_8,
+                 UI_C_TEXT_FAINT);
     }
-    const int bar_y = land ? y0 + 4 * pitch + 1
-                      : port ? y0 + 4 * pitch + 2 : y0 + 4 * pitch + 8;
-    uint8_t ink = UI_C_WARN;
-    const char *note = note_text(s, lang, &ink);
     const uint32_t gone = now - s->t_start;
-    if (s->scr == NB_BOOT && gone < NB_BOOT_MS && !l->linked
-        && (s->role == RCNODE_ROLE_POWER || s->role == RCNODE_ROLE_ANGLE)
-        && !(land && note != NULL)) {
+    if (s->scr == NB_BOOT && gone < NB_BOOT_MS
+        && (s->role == RCNODE_ROLE_POWER || s->role == RCNODE_ROLE_ANGLE)) {
         /* The time left in steps of 100ms: the bar moves 10 times a
          * second, not at every draw. */
         const uint32_t left = (NB_BOOT_MS - gone + 99u) / 100u * 100u;
-        int x0 = 0;
-        int x1 = 0;
-        if (nui_span(f, bar_y, bar_y + 6, &x0, &x1)) {
-            const int in = land ? 60 : port ? 16 : 40;
+        if (nui_span(f, g->bar_y, g->bar_y + 6, &x0, &x1)) {
+            const int in = land ? 60 : 40;
             it = nui_add(p, NUI_K_BAR,
-                         gfx_rect_make(x0 + in, bar_y, x1 - x0 - 2 * in, 6),
+                         gfx_rect_make(x0 + in, g->bar_y, x1 - x0 - 2 * in, 6),
                          0u);
             it->v = permille(left, NB_BOOT_MS);
-            it->ink = UI_C_ACCENT;
+            it->ink = UI_C_WARN;
         }
     }
-    if (land) {
-        /* No row under the bar: the maker beside the mark, a notice in
-         * the bar's place. */
-        int x0 = 0;
-        int x1 = 0;
-        if (nui_span(f, f->tag_y, f->tag_y + mh, &x0, &x1)) {
-            it = nui_add(p, NUI_K_TEXT,
-                         gfx_rect_make((f->w + mw) / 2 + 4, f->tag_y,
-                                       x1 - 4 - (f->w + mw) / 2 - 4, mh), 0u);
-            nui_copy(it->text, sizeof it->text, "JuWi made");
-            it->font = NUI_FONT_6;
-            it->ink = UI_C_TEXT_FAINT;
-            it->flags = NUI_F_RIGHT;
-        }
-        if (note != NULL) {
-            nui_line(p, bar_y - 4, 14, note, NUI_FONT_6, ink);
-        }
-    } else {
-        nui_line(p, f->body_y2 - 2 * LINE_H - 6, LINE_H, "JuWi made",
-                 NUI_FONT_6, UI_C_TEXT_FAINT);
-        if (note != NULL) {
-            nui_line(p, f->body_y2 - LINE_H, LINE_H, note, NUI_FONT_8, ink);
-        }
-    }
-    nui_btn_t b = { ns_text(lang, NS_TX_SETUP), NB_A_SETUP, 0u,
-                    l->linked ? NUI_F_OFF : 0u };
-    nui_strip(p, &b, 1u);
+    (void)nui_span(f, g->btn_y, g->btn_y + g->btn_h, &x0, &x1);
+    int w = x1 - x0 - 8;
+    w = w > g->btn_w ? g->btn_w : w;
+    it = nui_add(p, NUI_K_BTN,
+                 gfx_rect_make((f->w - w) / 2, g->btn_y, w, g->btn_h),
+                 NB_A_SETUP);
+    nui_copy(it->text, sizeof it->text, ns_text(lang, NS_TX_SETUP));
+    it->fill = NB_C_SEL;
+    it->font = nui_fit(it->text, w - 8, g->btn_h - 8, NUI_FONT_20);
 }
 
 /** @brief The POWER home: VOLT, CURR and PWR as the panel's reading cards,
- *  the run's totals, MAX/MIN and SETUP.  @param s the state @param l the
+ *  the run's totals and MAX/MIN.  @param s the state @param l the
  *  readings @param p the page */
 static void page_power(const nb_t *s, const nb_live_t *l, nui_page_t *p)
 {
@@ -303,12 +302,8 @@ static void page_power(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     }
     nui_line(p, f->body_y + 3 * (card_h + CARD_GAP), LINE_H, note,
              NUI_FONT_8, ink);
-    const nui_btn_t b[2] = {
-        { nb_tx(lang, DIAL_N_MAXMIN), NB_A_PEAKS, 0u, 0u },
-        { ns_text(lang, NS_TX_SETUP), NB_A_SETUP, 0u,
-          l->linked ? NUI_F_OFF : 0u },
-    };
-    nui_strip(p, b, 2u);
+    const nui_btn_t b = { nb_tx(lang, DIAL_N_MAXMIN), NB_A_PEAKS, 0u, 0u };
+    nui_strip(p, &b, 1u);
 }
 
 /** @brief MAX/MIN: the highest and lowest voltage, current and power, and
@@ -359,8 +354,7 @@ static void page_peaks(const nb_live_t *l, nui_page_t *p)
             it->flags = NUI_F_RIGHT;
         }
     }
-    const nui_btn_t b = { nb_tx(lang, p->geo == NUI_GEO_ROUND ? DIAL_N_RESET_PEAKS
-                                                 : DIAL_N_RESET_SHORT), NB_A_RESET, 0u,
+    const nui_btn_t b = { nb_tx(lang, DIAL_N_RESET_SHORT), NB_A_RESET, 0u,
                           0u };
     nui_strip(p, &b, 1u);
 }
@@ -417,8 +411,24 @@ static void page_hub(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     nui_strip(p, &b, 1u);
 }
 
-/** @brief A category's list: a row per setting, SAVE.  @param s the state
- *  @param l the readings @param p the page */
+/**
+ * @brief The PAGE button: the next page's number.
+ * @param lang RCNODE_LANG_*
+ * @param pg   the next page, 1 or more
+ * @param buf  receives the label
+ * @param n    its size
+ * @param b    receives the button
+ */
+static void more_btn(uint8_t lang, unsigned pg, char *buf, size_t n,
+                     nui_btn_t *b)
+{
+    snprintf(buf, n, ns_text(lang, NS_TX_PAGE_N), pg);
+    *b = (nui_btn_t){ buf, NB_A_MORE, 0u, 0u };
+}
+
+/** @brief A category's list: a row per setting, SAVE, and PAGE n for the
+ *  rows that do not fit.  @param s the state @param l the readings
+ *  @param p the page */
 static void page_list(const nb_t *s, const nb_live_t *l, nui_page_t *p)
 {
     const nui_frame_t *f = nui_frame(p->geo);
@@ -435,16 +445,23 @@ static void page_list(const nb_t *s, const nb_live_t *l, nui_page_t *p)
         nb_row_value(s, lang, ids[i], vals[i], sizeof vals[i]);
         rows[i] = (nui_row_t){ nb_row_name(lang, ids[i]), vals[i], 0u, 0u };
     }
-    (void)nui_list(p, f->body_y, f->body_y2, rows, n, s->top, NB_A_ROW,
-                   NUI_K_ROW);
-    nui_btn_t b;
-    save_btn(s, lang, &b);
-    nui_strip(p, &b, 1u);
+    unsigned pg = 1u;
+    const unsigned per = nb_page_rows(s, n, &pg);
+    const bool paged = n > per;
+    (void)nui_list(p, f->body_y, paged ? f->body_y2 - f->pitch : f->body_y2,
+                   rows, n, s->top, NB_A_ROW, NUI_K_ROW);
+    nui_btn_t b[2];
+    char more[NUI_TXT];
+    save_btn(s, lang, &b[0]);
+    if (paged) {
+        more_btn(lang, pg, more, sizeof more, &b[1]);
+    }
+    nui_strip(p, b, paged ? 2u : 1u);
 }
 
-/** @brief A row's popup list: its choices, the one SETUP's copy holds in
- *  the accent, CANCEL.  @param s the state @param l the readings
- *  @param p the page */
+/** @brief A row's popup list: its choices, the one SETUP's copy holds on the
+ *  blue face, PAGE n for the choices that do not fit.  @param s the state
+ *  @param l the readings @param p the page */
 static void page_pick(const nb_t *s, const nb_live_t *l, nui_page_t *p)
 {
     enum { MAX_OPTS = 18 };
@@ -464,22 +481,26 @@ static void page_pick(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     }
     (void)nui_list(p, f->body_y, f->body_y2, rows, n, s->ptop, NB_A_OPT,
                    NUI_K_OPT);
-    const nui_btn_t b = { nb_tx(lang, DIAL_N_CANCEL), NB_A_CANCEL, 0u, 0u };
-    nui_strip(p, &b, 1u);
+    unsigned pg = 1u;
+    const unsigned per = nb_page_rows(s, n, &pg);
+    nui_btn_t b;
+    char more[NUI_TXT];
+    if (n > per) {
+        more_btn(lang, pg, more, sizeof more, &b);
+    }
+    nui_strip(p, n > per ? &b : NULL, n > per ? 1u : 0u);
 }
 
-/** @brief I2C SCAN: the answering addresses, AGAIN.  @param s the state
- *  @param l the readings @param p the page */
+/** @brief I2C SCAN: the answering addresses as lines of text, a page of
+ *  them, AGAIN and PAGE n.  The addresses are results, not buttons.
+ *  @param s the state @param l the readings @param p the page */
 static void page_scan(const nb_t *s, const nb_live_t *l, nui_page_t *p)
 {
-    enum { MAX_ROWS = 24 };
     const nui_frame_t *f = nui_frame(p->geo);
     const uint8_t lang = l->lang;
     nui_band(p, ns_text(lang, NS_TX_SCAN), nb_tx(lang, DIAL_N_BACK),
              NB_A_BACK, NULL);
-    char lines[MAX_ROWS][24];
-    nui_row_t rows[MAX_ROWS];
-    unsigned n = s->scan.n > MAX_ROWS ? MAX_ROWS : s->scan.n;
+    const unsigned n = s->scan.n > NB_SCAN_MAX ? NB_SCAN_MAX : s->scan.n;
     char head[NUI_TXT];
     if (n > 0u) {
         snprintf(head, sizeof head, ns_text(lang, NS_TX_FOUND),
@@ -488,16 +509,23 @@ static void page_scan(const nb_t *s, const nb_live_t *l, nui_page_t *p)
         snprintf(head, sizeof head, "%s", ns_text(lang, NS_TX_NO_ANSWER));
     }
     nui_line(p, f->state_y, LINE_H, head, NUI_FONT_8, UI_C_TEXT_DIM);
-    for (unsigned i = 0u; i < n; ++i) {
+    unsigned pg = 1u;
+    const unsigned per = nb_page_rows(s, n, &pg);
+    for (unsigned j = 0u; j < per && s->stop + j < n; ++j) {
+        char line[24];
         nrf_scan_line(s->parts, s->n_parts, &s->scan,
-                      nscan_at(&s->scan, i, false), lines[i],
-                      sizeof lines[i]);
-        rows[i] = (nui_row_t){ lines[i], NULL, 0u, 0u };
+                      nscan_at(&s->scan, s->stop + j, false), line,
+                      sizeof line);
+        nui_line(p, f->body_y + (int)j * NB_SCAN_LINE_P, 20, line,
+                 NUI_FONT_8, UI_C_TEXT);
     }
-    (void)nui_list(p, f->body_y, f->body_y2, rows, n, s->stop, 0u,
-                   NUI_K_ROW);
-    const nui_btn_t b = { ns_text(lang, NS_TX_AGAIN), NB_A_AGAIN, 0u, 0u };
-    nui_strip(p, &b, 1u);
+    nui_btn_t b[2] = { { ns_text(lang, NS_TX_AGAIN), NB_A_AGAIN, 0u, 0u } };
+    char more[NUI_TXT];
+    const bool paged = n > per;
+    if (paged) {
+        more_btn(lang, pg, more, sizeof more, &b[1]);
+    }
+    nui_strip(p, b, paged ? 2u : 1u);
 }
 
 /** @brief A popup line's height: on the C6-1.47 upright two lines, so a
@@ -554,7 +582,7 @@ static void page_leave(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     const nui_btn_t b[3] = {
         { nb_tx(lang, DIAL_N_STAY), NB_A_STAY, 0u, 0u },
         { nb_tx(lang, DIAL_N_DISCARD), NB_A_DISCARD, 0u, 0u },
-        { ns_text(lang, NS_TX_SAVE), NB_A_SAVE, UI_C_OK, 0u },
+        { ns_text(lang, NS_TX_SAVE), NB_A_SAVE, NB_C_SEL, 0u },
     };
     nui_buttons(p, by, b, 3u);
 }
@@ -572,7 +600,7 @@ void nb_page(const nb_t *s, const nb_live_t *l, uint32_t now_ms,
     switch (s->scr) {
     case NB_HOME:
         if (s->role == RCNODE_ROLE_ANGLE) {
-            nb_page_angle(s, l, now_ms, p);
+            nb_page_angle(s, l, p);
         } else if (s->role == RCNODE_ROLE_POWER) {
             page_power(s, l, p);
         } else {

@@ -126,8 +126,13 @@ TEST_CASE(every_text_fits_its_box)
     (void)ngv_fmt_wh(INT64_MAX, b, sizeof b);
     CHECK(gfx_text_width(&gfx_font_10x20, b, 1) <= NGV_AH_X - NGV_WH_X - 4);
     (void)ngv_fmt_ah(INT64_MIN, b, sizeof b);
-    CHECK(gfx_text_width(&gfx_font_10x20, b, 1) <= NGV_MAX_X - NGV_AH_X - 4);
-    CHECK(gfx_text_width(&gfx_font_8x16, "MAX 150C", 1) <= 320 - NGV_MAX_X - 4);
+    CHECK(gfx_text_width(&gfx_font_10x20, b, 1) <= nv_reset_rect().x - NGV_AH_X - 4);
+    CHECK(gfx_text_width(&gfx_font_10x20, "MAX 150C", 1) <= NGV_TOT_W - NGV_MAX_X - 4);
+    /* RESET: the foot row's slot 2, 96 x 48px, right of the totals. */
+    CHECK(NGV_TOT_W <= nv_reset_rect().x);
+    CHECK_EQ(nv_reset_rect().h, 48);
+    CHECK_EQ(NGV_TOT_Y, nv_reset_rect().y);
+    CHECK(nv_reset_rect().y + nv_reset_rect().h <= 240);
     /* The tiles' names and "--"; the PEAK text in the graph. */
     CHECK(gfx_text_width(&gfx_font_6x12, "SHUNT", 1) <= NGV_TILE_W - 4);
     CHECK(gfx_text_width(&gfx_font_10x20, "--", 1) <= NGV_TILE_W - 4);
@@ -138,6 +143,7 @@ TEST_CASE(every_text_fits_its_box)
     CHECK(NGV_GY + NGV_GH <= NGV_TILE_Y);
     CHECK(NGV_TILE_X + 7 * NGV_TILE_P + NGV_TILE_W <= 320);
     CHECK(NGV_TILE_Y + NGV_TILE_H <= NGV_TOT_Y);
+    CHECK(NGV_CARD_Y + 2 * NGV_CARD_P + NGV_CARD_H <= NGV_TILE_Y);
     CHECK(NGV_PX0 + NGV_COLS <= NGV_GX + NGV_GW - 1);
 }
 
@@ -217,13 +223,14 @@ TEST_CASE(a_changed_value_draws_its_card_only)
     ng_window(&s_g, &w);
     ngv_fill(&s_m, &s_g);
     CHECK_EQ(ngv_render(&v, &c, &s_m), 1);
-    /* The clock moves the clock alone; the hold bar the bar alone. */
+    /* The clock moves the clock alone; the link's language RESET's label
+     * alone. */
     s_m.clock_ds += 1u;
     CHECK_EQ(ngv_render(&v, &c, &s_m), 1);
-    s_m.hold_pm = 500u;
-    CHECK_EQ(ngv_render(&v, &c, &s_m), 1);
-    CHECK_EQ(gfx_pixel_get(&c, 159, NGV_HOLD_Y), GFX_RGB(255, 170, 0));
-    CHECK(gfx_pixel_get(&c, 161, NGV_HOLD_Y) != GFX_RGB(255, 170, 0));
+    s_m.lang = RCNODE_LANG_DE;
+    s_m.linked = true;
+    CHECK_EQ(ngv_render(&v, &c, &s_m), 2);   /* the link mark, RESET */
+    CHECK_STR_EQ(v.reset, "LÖSCHEN");
     /* The LIGHT chip's slot draws when the chip changes. */
     s_m.chip.show = true;
     s_m.chip.face = GFX_RGB(26, 217, 242);

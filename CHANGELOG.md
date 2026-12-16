@@ -23,6 +23,30 @@ history is in git.
   foot row beside `BACK`. The pages use the display node's colours.
 - The display node's splash and SETUP draw through `node_ui.c`, shared with
   the servo node; the pictures are unchanged.
+- Display node: SETUP opens from the splash's SETUP button alone, offered
+  for the whole 10s whether a panel links or not; a link neither ends the
+  splash nor closes an open SETUP. SETUP has 3 pages of up to 3 rows of
+  48px over a foot row of BACK (bottom left), PAGE n and SAVE, 96x48px
+  each. BACK is the bottom left button on every screen, AGAIN stands
+  bottom right on the scan and the address choice. The keyboard has 2
+  pages of keys 32x48px, the keypad keys are 76x48px, choice options 48px.
+- Display node: the meter has 3 rows of 52px and a RESET button of 96x48px
+  at the foot right; the graph screen takes the same RESET button. The 2s
+  hold anywhere and the tap on a row's highest and lowest are gone; no
+  screen takes a hold or a swipe.
+- Round node (1.85) and C6-1.47: the boot screen shows `rcbench`, the role,
+  the name, `FIRMWARE <version>`, `JuWi made`, a shrinking bar and a SETUP
+  button of 240x56px (1.85), 152x70px (C6-1.47 upright) or 220x70px (turned).
+  SETUP opens from that button alone, for the whole 10s with or without a
+  panel linked; the SETUP buttons on the homes, the hidden buttons (tap or
+  5s hold) and `SETUP ON THE PANEL` are gone. ZERO is always shown on the
+  ANGLE home, dim while a panel is linked.
+- Round node and C6-1.47: BACK is the strip's first button, bottom left, on
+  every screen that goes back, in the display node's word. CANCEL is BACK;
+  CALIBRATE's step-before BACK ends CALIBRATE. Lists, popup lists and the
+  I2C SCAN show pages with a `PAGE n` button (`SEITE n`) in place of the
+  drag scroll. The screens use the display node's colours; the choice in
+  force has the blue face (40, 90, 140).
 
 ## 0.24.1-rc4 - 2026-12-15
 

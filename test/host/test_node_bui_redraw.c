@@ -393,8 +393,10 @@ TEST_CASE(a_press_and_a_new_screen)
         CHECK(r[0].x == z->r.x - NUI_DIRTY_PAD
               && r[0].w == z->r.w + 2 * NUI_DIRTY_PAD);
     }
-    (void)bs_tap(&b, NB_A_SETUP);
-    bs_page(&b, &c);
+    /* The boot screen has another layout than the home: a whole redraw. */
+    static bs_t boot;
+    CHECK_EQ(bs_scene("boot", RCNODE_LANG_EN, &boot), 0);
+    bs_page(&boot, &c);
     CHECK_EQ(nui_dirty(&a, 0u, &c, 0u, r), NUI_DIRTY_FULL);
     CHECK_EQ(nui_dirty(NULL, 0u, &c, 0u, r), NUI_DIRTY_FULL);
 }

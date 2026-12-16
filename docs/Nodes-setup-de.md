@@ -38,15 +38,19 @@ Firmware (`FIRMWARE 0.24.1-rc4`) und `JuWi made`. Ein Balken unten wird über
 die 10s kürzer. Nach den 10s zeigt das Modul das Messbild.
 
 Der Startbildschirm trägt eine SETUP-Taste von 200 × 52px. Ein Tippen
-darauf öffnet das SETUP des Moduls. SETUP gibt es nur, bevor sich ein
-Panel verbindet:
+darauf öffnet das SETUP des Moduls. Die Taste ist der einzige Weg in SETUP
+und steht die ganzen 10s, ob sich ein Panel verbindet oder nicht:
 
 | Ereignis in den 10s | Ergebnis |
 | --- | --- |
 | kein Tippen | das Messbild nach 10s |
-| Tippen auf SETUP, kein Panel verbunden | SETUP öffnet sich |
-| Tippen auf SETUP bei verbundenem Panel | nichts |
-| ein Panel verbindet sich | sofort das Messbild |
+| Tippen auf SETUP, mit oder ohne verbundenes Panel | SETUP öffnet sich |
+| ein Panel oder ein Telefon verbindet sich | nichts ändert sich: der Startbildschirm läuft weiter, SETUP bleibt wählbar |
+
+Ein offenes SETUP bleibt offen, wenn sich ein Panel oder ein Telefon
+verbindet. Messbild, Graphbildschirm und jeder andere Bildschirm haben
+keinen Weg in SETUP: Ein Neustart (Aus- und Einschalten) zeigt den
+Startbildschirm wieder.
 
 Startbildschirm und SETUP zeigen Englisch, oder Deutsch, wenn das zuletzt
 verbundene Panel LANG Deutsch schrieb (im NVS gehalten). `JuWi made` lautet
@@ -56,20 +60,26 @@ in beiden gleich.
 
 ![Die Zeilen des SETUP](img/de/node-setup-list.png)
 
-SETUP nimmt nur Tippen: kein Halten, kein Wischen. Es hat zwei Seiten mit
-Zeilen über drei Tasten; das Band zeigt die Seite, `1/2` oder `2/2`. Jede
-Zeile ändert eine Kopie des Werts; vor SPEICHERN erreicht nichts das
-Bauteil oder den Speicher. Beide Seiten ändern dieselbe Kopie.
+SETUP nimmt nur Tippen: kein Halten, kein Wischen. Es hat drei Seiten mit
+bis zu drei Zeilen von 48px über einer Fußzeile aus drei Tasten von
+96 × 48px; das Band zeigt die Seite, `1/3` bis `3/3`. Jede Zeile ändert eine
+Kopie des Werts; vor SPEICHERN erreicht nichts das Bauteil oder den
+Speicher. Alle Seiten ändern dieselbe Kopie. Jeder Bildschirm des SETUP hat
+ZURÜCK als Taste unten links in der Fußzeile, und jedes Bedienelement ist
+48px hoch oder höher.
 
-| Zeile oder Taste | Wert | Tippen |
-| --- | --- | --- |
-| NAME | der Name, oder `KEINER` | öffnet die Tastatur |
-| I2C-SCAN | `ZUM SCANNEN TIPPEN`, oder `n GEFUNDEN` nach einem Scan | scannt und listet die Antworten |
-| INA228-ADRESSE | `AUTO`, oder die feste Adresse (`0x45`) | öffnet die Auswahl: AUTO und die INA228, die der Scan fand |
-| SHUNT | der Shunt, `200uΩ` | öffnet das Ziffernfeld |
-| ZURÜCK | | verlässt SETUP; nichts wird gespeichert |
-| SEITE 2, SEITE 1 | | zeigt die andere Seite |
-| SPEICHERN | | speichert die Werte und startet das Messbild neu |
+| Seite | Zeile oder Taste | Wert | Tippen |
+| --- | --- | --- | --- |
+| 1 | NAME | der Name, oder `KEINER` | öffnet die Tastatur |
+| 1 | ANZEIGE | `WERTE` oder `GRAFIK` | öffnet die Auswahlliste |
+| 1 | LICHT | `AUS`, `LEISTUNG` oder `TEMPERATUR` | öffnet die Auswahlliste |
+| 2 | INA228-ADRESSE | `AUTO`, oder die feste Adresse (`0x45`) | öffnet die Auswahl: AUTO und die INA228, die der Scan fand |
+| 2 | INA228-MESSBEREICH | `AUTO`, `FINE` oder `COARSE` | öffnet die Auswahlliste |
+| 2 | SHUNT | der Shunt, `200uΩ` | öffnet das Ziffernfeld |
+| 3 | I2C-SCAN | `ZUM SCANNEN TIPPEN`, oder `n GEFUNDEN` nach einem Scan | scannt und listet die Antworten |
+| alle | ZURÜCK (links) | | verlässt SETUP; nichts wird gespeichert |
+| alle | SEITE 2, SEITE 3, SEITE 1 (Mitte) | | zeigt die nächste Seite |
+| alle | SPEICHERN (rechts) | | speichert die Werte und startet das Messbild neu |
 
 **SPEICHERN.** Jeder geänderte Wert geht ins NVS. Ein neuer Shunt stellt
 das Bauteil neu ein; eine neue Adresseinstellung beendet die Bindung und
@@ -90,13 +100,20 @@ SPEICHERN und das Ende ohne Bedienung starten die Werbung wieder.
 
 ![Die Tastatur für NAME](img/de/node-setup-name.png)
 
-Die Tastatur schreibt A bis Z, 0 bis 9, `-`, `_`, `.` und LEER, höchstens
-16 Zeichen; DEL nimmt das letzte, CLR alle. Die Zahl rechts im Feld zeigt
-`11/16`. OK entfernt Leerzeichen an beiden Enden. Ein leerer Name ist kein
-Name: Das Modul heißt dann `rcbench-pwr-XXXX`, nach seiner Adresse.
-ABBRUCH behält den alten Namen.
+Die Tastatur hat zwei Seiten mit Tasten von 32px Breite und 48px Höhe. ABC
+hält A bis Z und DEL. Die Seitentaste (`123`, dann `ABC`) in der Fußzeile
+zeigt die Ziffernseite: 0 bis 9, `-`, `_`, `.`, LEER (6 Zellen), CLR
+(3 Zellen) und DEL. Der Name hat höchstens 16 Zeichen; DEL nimmt das
+letzte, CLR alle. Die Zahl rechts im Feld zeigt `11/16`. OK entfernt
+Leerzeichen an beiden Enden. Ein leerer Name ist kein Name: Das Modul
+heißt dann `rcbench-pwr-XXXX`, nach seiner Adresse. ZURÜCK behält den
+alten Namen.
+
+![Die Tastatur für NAME, Ziffernseite](img/de/node-setup-digits.png)
 
 ### I2C-SCAN
+
+![Seite 3 des SETUP](img/de/node-setup-page3.png)
 
 ![Die Antworten des I2C-SCAN](img/de/node-setup-scan.png)
 
@@ -113,8 +130,9 @@ das zu lesende Register; kein Register wird je beschrieben. Jede Antwort
 erscheint als Feld; der Text eines INA228 ist grün, der eines TMP1075
 gelb. 0x00 bis 0x07 und 0x78 bis 0x7F sind reservierte I2C-Adressen und
 werden nicht gefragt. Bei mehr als 30 Antworten zeigen sich 29, und das
-30. Feld zeigt `+N`. ERNEUT scannt
-noch einmal; ZURÜCK führt zu den Zeilen.
+30. Feld zeigt `+N`. ERNEUT (unten rechts)
+scannt noch einmal; ZURÜCK führt zu den Zeilen. Die Felder sind
+Ergebnisse, keine Bedienelemente.
 
 Auf dem Display-Board antwortet der Touch-Controller auf 0x38 und der
 Audio-Codec auf 0x18. Der Scan teilt den Bus mit dem Abtaster des INA228
@@ -131,7 +149,8 @@ Leistungsmodul ab Werk ([Der INA228](Nodes-de.md#der-ina228)). Eine feste
 Adresse fragt nur diese eine, mit derselben Prüfung, und findet kein
 Bauteil an einer anderen. Die Auswahl bietet AUTO, jeden INA228 des
 letzten Scans und die aktive feste Adresse, wenn der Scan sie nicht fand.
-Ohne Scan scannt die Auswahl zuerst. Tippen wählt; ERNEUT scannt wieder;
+Ohne Scan scannt die Auswahl zuerst. Die Auswahl zeigt AUTO und bis zu 12
+Felder von 50 × 48px. Tippen wählt; ERNEUT (unten rechts) scannt wieder;
 ZURÜCK behält die Einstellung.
 
 ### SHUNT
@@ -140,13 +159,15 @@ ZURÜCK behält die Einstellung.
 
 Das Ziffernfeld nimmt bis zu 5 Ziffern. OK nimmt 50 bis 10.000µΩ, den
 Bereich von MODUL-SHUNT am Panel; ein anderer Wert wird abgelehnt, und
-`50-10000uΩ` wird orange. ABBRUCH behält den alten Shunt.
+`50-10000uΩ` wird orange. Die Tasten sind 76 × 48px groß, in 4 Spalten
+und 3 Zeilen; ZURÜCK behält den alten Shunt.
 
 ### ANZEIGE, LICHT und INA228-MESSBEREICH
 
 ![Seite 2 des SETUP](img/de/node-setup-page2.png)
 
-Seite 2 hält drei Zeilen. ANZEIGE und LICHT sind eigene Einstellungen des
+Seite 1 hält NAME, ANZEIGE und LICHT; Seite 2 hält INA228-ADRESSE,
+INA228-MESSBEREICH und SHUNT. ANZEIGE und LICHT sind eigene Einstellungen des
 Anzeigemoduls (Entscheidungen D7, D14): Kein Panel liest oder schreibt
 sie, und sie liegen im NVS unter `screen` und `light` im Namensraum
 `node`. INA228-MESSBEREICH ist MESSBEREICH AM MODUL des Panels
@@ -160,9 +181,11 @@ gespeicherter Wert außerhalb des Bereichs liest sich als Vorgabe.
 | LICHT | `AUS`, `LEISTUNG`, `TEMPERATUR`: was der LED-Streifen an IO44 zeigt | `AUS` |
 | INA228-MESSBEREICH | `AUTO`, `FINE` (ADCRANGE 1), `COARSE` (ADCRANGE 0 ab 82µΩ) | `AUTO` |
 
-Tippen auf eine Zeile öffnet ihre Auswahlliste; der geltende Wert hat die
-blaue Fläche. Tippen auf einen Wert übernimmt ihn und zeigt wieder Seite 2;
-ZURÜCK behält den geltenden Wert.
+Tippen auf eine Zeile öffnet ihre Auswahlliste mit Optionen von 48px Höhe;
+der geltende Wert hat die blaue Fläche. Tippen auf einen Wert übernimmt
+ihn und zeigt die Seite wieder; ZURÜCK behält den geltenden Wert.
+
+![Die Auswahlliste von ANZEIGE](img/de/node-setup-screen.png)
 
 ![Die Auswahlliste von LICHT](img/de/node-setup-light.png)
 
@@ -175,11 +198,12 @@ LICHT wählt, was der LED-Streifen an IO44 zeigt: [Der LED-Streifen](#der-led-st
 ![Das Anzeigemodul, verbunden mit einem Panel auf Deutsch](img/de/node-values.png)
 
 Der Bildschirm ist 320 × 240 groß, im Querformat. Das Band oben nennt die
-Verbindung: ohne Verbindung `STANDALONE`, `VERBUNDEN`, sobald ein Central
-verbunden ist und abonniert hat. Darunter liegen drei Zeilen: Spannung,
-Strom und Leistung. Jede Zeile zeigt ihren aktuellen Wert in 32x44-Ziffern
-und rechts der Linie ihren Höchstwert (rotes Dreieck) und Tiefstwert
-(blaues Dreieck).
+Verbindung (30px hoch): ohne Verbindung `STANDALONE`, `VERBUNDEN`, sobald
+ein Central verbunden ist und abonniert hat. Darunter liegen drei Zeilen
+von 52px: Spannung, Strom und Leistung. Jede Zeile zeigt ihren aktuellen
+Wert in 32x44-Ziffern und rechts der Linie ihren Höchstwert (rotes
+Dreieck) und Tiefstwert (blaues Dreieck). Die Fußzeile hält die Taste
+LÖSCHEN.
 
 | Wert | Anzeige | Bereich |
 | --- | --- | --- |
@@ -209,17 +233,15 @@ Bild von 153.600 Byte.
 
 | Berührung | Wirkung |
 | --- | --- |
-| ein Tippen auf Höchst- und Tiefstwert einer Zeile (x 220 bis 319) | setzt die beiden dieser Zeile zurück |
-| 2s Halten an beliebiger Stelle | setzt alle sechs zurück, einmal, noch während des Haltens |
+| ein Tippen auf RESET (216, 188, 96 × 48px, Fußzeile rechts) | setzt alle sechs zurück |
 
-Sonst hat der Touch keine Funktion. Das Halten löst beim ersten Lesen aus,
-das den Finger 2s oder später nach Beginn des Drucks sieht. Ein Druck,
-dessen letzter gelesener Kontakt vor 2s liegt, ist ein Tippen; der Druck
-endet 60ms nach dem letzten gelesenen Kontakt, und der Touch wird alle
-20ms gelesen. Ab 300ms Druck füllt sich unten im Band ein Balken bis zu
-den 2s, und das Band zeigt `ALLE ZURÜCKSETZEN`.
-
-![1,2s Halten](img/de/node-hold.png)
+Sonst hat der Touch keine Funktion: kein Halten, kein Wischen und kein
+Tippen auf eine Zeile. Die Taste liest `LÖSCHEN`, solange ein Panel auf
+Deutsch verbunden ist, sonst das englische Wort RESET. Sie wirkt beim Loslassen eines
+Tippens; der Druck endet 60ms nach dem letzten gelesenen Kontakt, und der
+Touch wird alle 20ms gelesen. Das Zurücksetzen ist keine
+Sicherheitsaktion: Es löscht Höchst- und Tiefstwerte auf dem Bildschirm
+und nichts, worauf der Prüfstand wirkt.
 
 Der FT6336G meldet das Hochformat des Panels; die Firmware dreht es für den
 Bildschirm im Querformat. Dass die Drehung zum Board passt, ist nicht
@@ -249,10 +271,11 @@ einem 10S-Akku ab (`test/host/f5b_replay.c`): 195,7A 0,402s nach dem Gas,
 | Teil | Feld (x, y, w, h) | Zeigt |
 | --- | --- | --- |
 | obere Leiste | 0, 0, 320, 20 | den NAME des Moduls, sonst `RPN`; den LICHT-Chip ([Der LED-Streifen](#der-led-streifen)); die Laufuhr `mm:ss.s`; das Verbindungszeichen, ein gefüllter grüner Punkt bei verbundenem Panel, ein Ring ohne; die Zellen des Akkus, `10S`, nach dem ersten Lauf |
-| Wertekarten | 4, 26, 116, 152 | Spannung, Strom und Leistung: die Mittel der Fenster der letzten 100ms |
-| Graph | 126, 26, 190, 152 | Strom gefüllt und als Linie (gelb), Leistung (pink), Spannung (blau), Gitterlinien, der PEAK |
-| Temperaturkacheln | 4, 184, 312, 28 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: der Messwert jedes TMP1075 in ganzen Grad (`24C`) auf seiner Farbe; `--` ohne einen |
-| Summen | 0, 216, 320, 24 | Wh und Ah des Laufs; MAX, der heißeste Messwert (`MAX 71C`), `MAX --` ohne einen |
+| Wertekarten | 4, 24, je 116 × 34, Abstand 38 | Spannung, Strom und Leistung: die Mittel der Fenster der letzten 100ms |
+| Graph | 126, 24, 190, 112 | Strom gefüllt und als Linie (gelb), Leistung (pink), Spannung (blau), Gitterlinien, der PEAK |
+| Temperaturkacheln | 4, 144, je 36 × 28, Abstand 39 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: der Messwert jedes TMP1075 in ganzen Grad (`24C`) auf seiner Farbe; `--` ohne einen |
+| Summen | 8, 188, 212, 48 | Wh und Ah des Laufs; MAX, der heißeste Messwert (`MAX 71C`), `MAX --` ohne einen |
+| RESET | 216, 188, 96, 48 | ein Tippen setzt den Lauf zurück |
 
 | Wert | Anzeige | Bereich |
 | --- | --- | --- |
@@ -269,18 +292,18 @@ folgen Entscheidung D2:
 
 | Achse | Oben | Unten |
 | --- | --- | --- |
-| Strom | die erste Stufe von 50, 100, 200, 300, 500A auf oder über dem höchsten Messwert seit dem Halten; sie schrumpft im Lauf nicht | -15% der Oberkante, -30A bei 200A |
+| Strom | die erste Stufe von 50, 100, 200, 300, 500A auf oder über dem höchsten Messwert seit dem Zurücksetzen; sie schrumpft im Lauf nicht | -15% der Oberkante, -30A bei 200A |
 | Spannung | die Ruhespannung vor dem Lauf, auf 1V aufgerundet: 41V bei 40,26V | die Oberkante minus 20%: 32,8V bei 41V |
 | Leistung | Strom-Oberkante mal Spannungs-Oberkante: 8.200W bei 200A und 41V | 0W auf 0A des Stroms |
 
 Gitterlinien liegen bei 0A und alle 10A (Oberkante 50A), 25A (100A), 50A
 (200A) oder 100A (300A, 500A). PEAK markiert den höchsten Strom-Messwert
-der Fenster im Graph seit dem Halten, ab 5A (Entscheidung D5). Ein Wert
+der Fenster im Graph seit dem Zurücksetzen, ab 5A (Entscheidung D5). Ein Wert
 außerhalb seiner Achse wird am Achsenende gezeichnet.
 
 **Der Lauf.** Ein Lauf beginnt mit dem 5. Fenster in Folge über 5A, 100ms
 (Entscheidung D6). Seine Uhr zählt ab dem ersten dieser Fenster und läuft
-bis zum Halten; ein späterer Motorlauf startet sie nicht neu. Wh und Ah
+bis zum Zurücksetzen; ein späterer Motorlauf startet sie nicht neu. Wh und Ah
 sind ENERGY und CHARGE des INA228 seit dem Start des Laufs, alle 500ms
 gelesen; vor dem ersten Lauf zeigen beide 0. Die Zellen sind die
 Ruhespannung beim Start des Laufs durch 4,2V, aufgerundet (Entscheidung
@@ -320,9 +343,11 @@ Zwischen zwei Stufen ist die Farbe linear. Die INA228-Suche des
 Leistungsmoduls fragt auch 0x48 bis 0x4F; sie nimmt nur MANUFACTURER_ID
 5449h mit Die 228h, bindet also nie einen TMP1075 und beschreibt keinen.
 
-**Touch.** 2s Halten an beliebiger Stelle setzt den Lauf zurück: PEAK, Uhr,
-Wh, Ah, die Stromachse und Höchst- und Tiefstwerte der Karten. Ein Balken
-unter der oberen Leiste füllt sich bis zu den 2s. Tippen wirkt nicht.
+**Touch.** Ein Tippen auf RESET (216, 188, 96 × 48px, Fußzeile rechts)
+setzt den Lauf zurück: PEAK, Uhr, Wh, Ah, die Stromachse und Höchst- und
+Tiefstwerte der Karten. Sonst hat der Touch keine Funktion: kein Halten,
+kein Wischen, kein Tippen auf Graph oder Karten. Die Summen stehen links
+von RESET in der Fußzeile.
 
 **Bilder.** Der Graphbildschirm zeichnet alle 100ms ein Bild
 (Entscheidung D3), der Wertebildschirm alle 200ms. Jedes Bild zeichnet das
@@ -691,9 +716,11 @@ Vollausschlag: `0x40, 125uΩ 1310A`.
 - Das Modul hat keinen Teil am STOP des Prüfstands: STOP des Panels und
   des IOmcu wirken auf ihre eigenen Ausgänge, und nichts im
   Startbildschirm oder SETUP des Moduls erreicht sie.
-- SETUP öffnet sich nur, bevor sich ein Panel verbindet, und das Modul
-  wirbt nicht, solange SETUP offen ist: Kein Prüfstand liest ein Modul,
-  dessen Einstellungen gerade geändert werden.
+- SETUP öffnet sich nur über die Taste des Startbildschirms, in den 10s
+  nach dem Einschalten, und das Modul wirbt nicht, solange SETUP offen ist:
+  Kein Prüfstand liest ein Modul, dessen Einstellungen gerade geändert
+  werden. Ein Panel, das sich später verbindet, beendet ein offenes SETUP
+  nicht.
 - Das Panel schreibt bei ARMED keine Moduleinstellung und übernimmt
   keine.
 - Der I2C-SCAN beschreibt kein Register: Seine einzigen Datenbytes sind

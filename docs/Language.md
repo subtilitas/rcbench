@@ -381,7 +381,7 @@ pages, supply commands and board markings that share a word with a label.
 
 ## Adding a language
 
-A language is one more column in every entry of the table: 5,520 entries
+A language is one more column in every entry of the table: 5,515 entries
 with an ID and 130 options, 10 of them with an empty English.
 
 1. Add the column to every entry of `shared/text/include/ui_text.def`, and

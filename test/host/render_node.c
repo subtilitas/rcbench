@@ -8,9 +8,10 @@
  *
  *     render_node <out.ppm> <scene> <en|de>
  *
- * Scenes: values, no-sensor, hold (node_view.c); splash, setup-list,
- * setup-name, setup-scan, setup-addr, setup-shunt, setup-page2,
- * setup-light, setup-range (node_setup_view.c); graph-idle, graph-run,
+ * Scenes: values, no-sensor (node_view.c); splash, setup-list,
+ * setup-page2, setup-page3, setup-name, setup-digits, setup-scan,
+ * setup-addr, setup-shunt, setup-screen, setup-light, setup-range
+ * (node_setup_view.c); graph-idle, graph-run,
  * graph-peak, graph-temps, graph-light, graph-light-temp (node_gview.c,
  * the F5B replay of f5b_replay.c on a 125µΩ shunt; the LIGHT chip from
  * node_light.c, LIGHT OFF but in the graph-light scenes); srv-1, srv-3,
@@ -114,7 +115,7 @@ static void tap(ns_t *s, int t, uint32_t now)
 {
     gfx_rect_t r;
     if (ns_box(s, t, &r)) {
-        (void)ns_tap(s, r.x + r.w / 2, r.y + r.h / 2, now, false);
+        (void)ns_tap(s, r.x + r.w / 2, r.y + r.h / 2, now);
     }
 }
 
@@ -143,28 +144,39 @@ static int setup_scene(const char *scene, uint8_t lang)
     }
     if (strcmp(scene, "setup-name") == 0) {
         tap(&s, NS_T_ROW0, now);
+        tap(&s, NS_T_KEY0 + 0, now);           /* "Q" */
+        tap(&s, NS_T_KEY0 + 4, now);           /* "T" */
+    } else if (strcmp(scene, "setup-digits") == 0) {
+        tap(&s, NS_T_ROW0, now);
+        tap(&s, NS_T_KEY0 + NS_KB_PAGE, now);
         tap(&s, NS_T_KEY0 + NS_KB_SPACE, now);
-        tap(&s, NS_T_KEY0 + 1, now);           /* "2" */
+        tap(&s, NS_T_KEY0 + 27, now);          /* "2" */
+    } else if (strcmp(scene, "setup-page2") == 0) {
+        tap(&s, NS_T_PAGE, now);
+    } else if (strcmp(scene, "setup-page3") == 0) {
+        tap(&s, NS_T_PAGE, now);
+        tap(&s, NS_T_PAGE, now);
     } else if (strcmp(scene, "setup-scan") == 0) {
-        tap(&s, NS_T_ROW0 + 1, now);
+        tap(&s, NS_T_PAGE, now);
+        tap(&s, NS_T_PAGE, now);
+        tap(&s, NS_T_ROW0, now);
     } else if (strcmp(scene, "setup-addr") == 0) {
-        tap(&s, NS_T_ROW0 + 2, now);
+        tap(&s, NS_T_PAGE, now);
+        tap(&s, NS_T_ROW0, now);
     } else if (strcmp(scene, "setup-shunt") == 0) {
-        tap(&s, NS_T_ROW3, now);
+        tap(&s, NS_T_PAGE, now);
+        tap(&s, NS_T_ROW2, now);
         tap(&s, NS_T_KEY0 + NS_KP_CLR, now);
         tap(&s, NS_T_KEY0 + 2, now);
         tap(&s, NS_T_KEY0 + 0, now);
         tap(&s, NS_T_KEY0 + NS_KP_OK, now);    /* 20uΩ: refused */
-    } else if (strcmp(scene, "setup-page2") == 0) {
-        tap(&s, NS_T_PAGE, now);
-        tap(&s, NS_T_ROW0, now);
-        tap(&s, NS_T_OPT0 + NST_SCREEN_GRAPH, now);
-    } else if (strcmp(scene, "setup-light") == 0) {
-        tap(&s, NS_T_PAGE, now);
+    } else if (strcmp(scene, "setup-screen") == 0) {
         tap(&s, NS_T_ROW0 + 1, now);
+    } else if (strcmp(scene, "setup-light") == 0) {
+        tap(&s, NS_T_ROW2, now);
     } else if (strcmp(scene, "setup-range") == 0) {
         tap(&s, NS_T_PAGE, now);
-        tap(&s, NS_T_ROW0 + NS_P2_RANGE, now);
+        tap(&s, NS_T_ROW0 + 1, now);
     } else if (strcmp(scene, "setup-list") != 0
                && strcmp(scene, "splash") != 0) {
         return 1;
@@ -625,9 +637,6 @@ int main(int argc, char **argv)
     }
     if (strcmp(argv[2], "values") == 0) {
         run_values(&m);
-    } else if (strcmp(argv[2], "hold") == 0) {
-        run_values(&m);
-        m.hold_pm = 600u;
     } else if (strcmp(argv[2], "no-sensor") != 0) {
         fprintf(stderr, "unknown scene %s\n", argv[2]);
         return 1;

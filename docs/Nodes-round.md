@@ -19,6 +19,13 @@ band with its tag, the SETUP hub of tiles, lists with the value at the
 right, popup lists, the keypad and the keyboard, buttons and reading
 cards.
 
+The screens follow the display node's and the servo node's rules
+([The display node's screen](Nodes-setup.md), [The servo node](Nodes-servo.md)):
+the same colours, the same words, BACK as the bottom left button, every
+control at least 48px high (here 56px or 70px), SETUP only from the boot
+screen's button, and taps only: no swipe, no hold anywhere, no hidden tap
+zone. The round glass keeps the panel's tile hub for SETUP.
+
 | Part | Where |
 | --- | --- |
 | the band, buttons, rows, tiles, popup lists, keys, cards and the finger's gesture on a board's frame, under the host suite | `shared/dial/nui_frame.c`, `nui_draw.c`, `nui_build.c` |
@@ -37,16 +44,22 @@ cards.
 The glass is 47.0mm across for 360 pixels: 7.66px/mm. The panel's
 smallest target is 48px at 6.67px/mm, 7.2mm (`UI_TAP_MIN`). On the round
 node every target (a button, a row, a tile, a key) is 56px (7.3mm) or more
-in both directions. Every text and every target lies inside the safe
+in both directions, over the 48px of the display node and the servo node. Every text and every target lies inside the safe
 circle, radius 174 about the middle, 6px (0.8mm) inside the glass's edge
 (`test_node_bui`, English and German, every screen). The screen's rows:
 
 | Rows | Part |
 | --- | --- |
-| 22 to 77 | the tag: the screen's name, a left chevron where it goes back; 145px wide at most |
+| 22 to 77 | the tag: the screen's name; 145px wide at most; no touch target |
 | 80 to 95 | the state line: the link, its bars, the battery |
 | 100 to 273 | the body: 3 rows of 56px at a pitch of 59px, 2 × 2 tiles, or the reading cards |
-| 278 to 333 | the strip: 1 button of 162px or 2 of 78px |
+| 278 to 333 | the strip: 1 button of 162px or 2 of 78px; BACK is the first, the bottom left, on every screen that goes back |
+
+The colours are the display node's: black ground, grey 28 band and 48
+keys, 70 lines, white text, grey 140 second lines, the accent (120, 200,
+255), green (140, 235, 140), amber (255, 170, 0), red (255, 90, 70), and
+the blue face (40, 90, 140) for the choice in force and the boot screen's
+SETUP.
 
 The state line shows a green dot and `PANEL` while a panel is linked, a
 grey dot and `LOCAL` otherwise; the link bars from the link's RSSI
@@ -56,9 +69,11 @@ green, in amber under 3.50V, or `USB` for a reading under 1.00V.
 
 A tap acts when the finger lifts on the target it went down on; a finger
 that slides off its target taps nothing. A move of more than 10px (1.3mm;
-the panel's is 8px) is a drag: on a list it scrolls by whole rows, one row
-per 59px of travel, and taps nothing. A list never shows a cut row; a
-scroll bar beside the rows shows where the rows shown sit. No control of
+the panel's is 8px) is no tap and moves nothing: there is no swipe and no
+scrolling by drag. A list that has more rows than fit shows a page of whole
+rows and a `PAGE n` button in the strip (`SEITE n` in German); the button
+shows the next page, and the last page goes round to the first. A bar
+beside the rows shows where the page sits and takes no touch. No control of
 the node switches power or a voltage on, so no control is a hold.
 
 The display task runs every 20ms. A new page, or a page whose items
@@ -78,9 +93,22 @@ AUTO OFF.
 
 ## Boot screen
 
+The boot screen shows for 10s after the start, as the display node's
+splash does: the wordmark `rcbench`, the role (`POWER NODE` or `ANGLE
+NODE`), the node's name (the NAME in SETUP, else the BLE name), `FIRMWARE`
+and the version, `JuWi made`, a bar of the time left (amber, shortening in
+steps of 100ms) and a big SETUP button (blue face, white text). The button
+is 240 × 56px on the 1.85 and the only way into SETUP. It stands for the
+whole 10s, whether a panel links or not: a link does not end the boot
+screen. The end of the 10s goes to the role's home; in a role without a
+home the boot screen stays. After the 10s SETUP opens only after a restart
+(power off and on, or the update's restart). An open SETUP stays open when
+a panel or a phone connects.
+
 | Screen | Shows |
 | --- | --- |
-| ![The boot screen](img/rnode-boot.png) | 10s after the start: the wordmark, BOARD, ROLE, BLE name, FIRMWARE, a bar of the time left in steps of 100ms, and SETUP while no panel is linked. A link or the end of the 10s goes to the role's home. In a role without a home the boot screen stays |
+| ![The boot screen](img/rnode-boot.png) | 3s after the start, POWER: the wordmark, role, name, FIRMWARE, JuWi made, the bar, SETUP |
+| ![The boot screen, linked](img/rnode-boot-linked.png) | a panel linked within the 10s: SETUP stays |
 
 ## The POWER home
 
@@ -92,13 +120,13 @@ bar: the current against the INA228's full scale in force (163.84mV or
 1.00V or more × 1.25, the power against their product. Under the cards
 stand the run's mAh and Wh (the INA228's CHARGE and ENERGY, counted from
 the run's start at 5A for 100ms) and the hottest TMP1075. The strip holds
-MAX/MIN and SETUP.
+MAX/MIN, a button of 162px. SETUP is not on the home.
 
 | Screen | Shows |
 | --- | --- |
-| ![The POWER home](img/rnode-meter.png) | a run on a 6S pack, linked: SETUP dim |
+| ![The POWER home](img/rnode-meter.png) | a run on a 6S pack, linked |
 | ![No sensor](img/rnode-no-sensor.png) | no window from the INA228 in the last 200ms: dashes and `NO SENSOR` in amber, on USB |
-| ![MAX/MIN](img/rnode-extremes.png) | the highest (MAX) and lowest (MIN) voltage, current and power; RESET PEAKS resets the six and the run's mAh and Wh |
+| ![MAX/MIN](img/rnode-extremes.png) | the highest (MAX) and lowest (MIN) voltage, current and power; BACK goes home; RESET resets the six and the run's mAh and Wh |
 
 ## The ANGLE home
 
@@ -144,23 +172,13 @@ tap on ZERO shows `ZERO AFTER WARM-UP` and the rate for 2s and sets no
 zero.
 
 ZERO zeroes the node's screen, in RAM only; the frames on the link keep
-the measured angles. `ZERO SET`, `THIS SCREEN ONLY` and `NOT SAVED` stand
+the measured angles. ZERO is the one button of the strip, always shown. `ZERO SET`, `THIS SCREEN ONLY` and `NOT SAVED` stand
 2s in the state lines. While a panel is linked the panel holds the zero:
-ZERO and SETUP are dim, a tap on ZERO shows `ZERO ON THE PANEL` for 2s, a
-tap on SETUP `SETUP ON THE PANEL`, and a panel's ZERO sets the node's
-screen zero at once.
-
-ZERO and SETUP are hidden on the ANGLE home. A tap anywhere on the glass
-shows them; that tap presses nothing, even where a button then stands.
-They stay 5s (`NB_BTN_MS`) after the last touch, and each touch restarts
-the 5s. While they are hidden the strip reads `TAP: BUTTONS`. The C6-1.47
-shows them after a 5s hold instead
-([The C6-1.47 node](Nodes-c6147.md#touch)). A touch on another screen
-counts as well: back from SETUP the buttons stand 5s. A power popup or
-the update screen over the home takes its own touches: its first tap
-reaches OFF or KEEP ON. Both boards with the
-ANGLE role have touch; without an answer from the touch controller the
-buttons never show, and the console's `ang zero` and `ang cal` remain.
+ZERO is dim, a tap on ZERO shows `ZERO ON THE PANEL` for 2s, and a panel's
+ZERO sets the node's screen zero at once. The home has no SETUP button and
+no hidden button: no tap on the glass shows or presses anything but ZERO.
+A power popup or the update screen over the home takes its own touches.
+The console's `ang zero` and `ang cal` remain.
 
 | Screen | Shows |
 | --- | --- |
@@ -171,7 +189,6 @@ buttons never show, and the console's `ang zero` and `ang cal` remain.
 | ![No LENGTH](img/rnode-angle-no-length.png) | no LENGTH on either end |
 | ![ZERO SET](img/rnode-zero-set.png) | the 2s after a ZERO |
 | ![ZERO refused](img/rnode-zero-panel.png) | ZERO tapped while linked |
-| ![ZERO and SETUP hidden](img/rnode-angle-hidden.png) | 5s after the last touch: a tap shows them |
 | ![REMOTE CALIBRATION](img/rnode-angle-remote.png) | a central runs CALIBRATE |
 | ![WARMING UP](img/rnode-angle-warming.png) | after power-up: the temperature rises 0.4°C/min |
 | ![ZERO refused while warming](img/rnode-zero-warming.png) | ZERO tapped while the node warms up |
@@ -179,13 +196,14 @@ buttons never show, and the console's `ang zero` and `ang cal` remain.
 
 ## SETUP
 
-SETUP opens from the home or the boot screen while no panel is linked; a
-tap on the dim SETUP shows `SETUP ON THE PANEL` for 2s. While SETUP is
-open, the node does not advertise. SETUP is a hub of tiles; a tile opens a
-list of its settings with the value at the right; a tap on a row opens
-its popup list, its keypad or its keyboard. The tag goes back: a popup
-list to its list, a list to the hub, the hub home. The keypad and the
-keyboard have no tag: CANCEL goes back to the list.
+SETUP opens from the boot screen's button only ([Boot screen](#boot-screen)),
+with or without a panel linked. While SETUP is open, the node does not
+advertise. SETUP is a hub of tiles; a tile opens a list of its settings
+with the value at the right; a tap on a row opens its popup list, its
+keypad or its keyboard. Every screen of SETUP has BACK as the bottom left
+button of the strip: a popup list, a keypad or a keyboard goes back to its
+list (the value before stays), a list to the hub, the hub home. The tag
+names the screen and takes no touch.
 
 | Role | Tile | Rows |
 | --- | --- | --- |
@@ -197,24 +215,26 @@ keyboard have no tag: CANCEL goes back to the list.
 | ANGLE | SCREEN | DIM AFTER: OFF, 10, 30 or 60s without touch or key, then 30% backlight; AUTO OFF: OFF, 5, 10 or 30min without link, touch or key |
 | ANGLE | CALIBRATE | the 6-step calibration (below); the tile reads `CALIBRATED` in green or `NOT CALIBRATED` in amber |
 
-A popup list shows one row per value, the value SETUP holds in the accent;
-a tap takes a value, CANCEL keeps the one before. INA228 ADDRESS's 17
-values and ARC SCALE's 6 scroll. The keypad has the panel's keys: 7 8 9
-DEL, 4 5 6 CLR, 1 2 3 CANCEL, 0 OK; it types up to 5 digits; OK refuses a
-value outside the range shown under the keys and shows the range in
-amber. The keyboard has the panel's keys in 3 pages of 14 characters: A
-to N; O to Z, `-` and `_`; 0 to 9, `.` and SPACE. The page key names the
-next page (`OPQ`, `123`, `ABC`); DEL, CANCEL and OK stay on every page.
-NAME takes 16 characters at most; OK drops the spaces at either end; an
-empty NAME is no name.
+A popup list shows one row per value, the value SETUP holds on the blue
+face; a tap takes a value, BACK keeps the one before. INA228 ADDRESS's 17
+values and ARC SCALE's 6 stand on pages: the list opens on the page of the
+value in force, and `PAGE n` shows the next one. The keypad has the keys
+7 8 9 DEL, 4 5 6 CLR, 1 2 3 0 and, in the strip, BACK and OK; it types up
+to 5 digits; OK refuses a value outside the range shown under the keys and
+shows the range in amber. The keyboard has 3 pages of 14 characters: A to
+N; O to Z, `-` and `_`; 0 to 9, `.` and SPACE. The strip's last row holds
+BACK, the page key (it names the next page: `OPQ`, `123`, `ABC`), DEL and
+OK, and stays on every page. NAME takes 16 characters at most; OK drops the
+spaces at either end; an empty NAME is no name.
 
 SAVE on the hub and on every list stores the values that differ, clears
 the highest and lowest and the run, and stays: it is green while a value
 differs, `SAVED` and dim otherwise. A new ROLE restarts the node in it.
-The tag on the hub with values that differ opens UNSAVED CHANGES: each
+BACK on the hub with values that differ opens UNSAVED CHANGES: each
 row as `name: saved > now`, and STAY (back to the hub), DISCARD (home, the
-values before) and SAVE (store, then home). 60s without a touch, or a
-link, leave SETUP without storing; CALIBRATE waits. NODE AXIS, LENGTH and
+values before) and SAVE (store, then home). 60s without a touch leave
+SETUP without storing; CALIBRATE waits. A panel that links does not leave
+SETUP. NODE AXIS, LENGTH and
 ARC SCALE live in NVS namespace "ang" (keys "axis", "len", "arc"), AUTO
 OFF and DIM AFTER in "latch" ("autooff", "dim").
 
@@ -229,7 +249,7 @@ OFF and DIM AFTER in "latch" ("autooff", "dim").
 | ![MOUNT](img/rnode-setup-mount.png) | NODE AXIS, LENGTH, ARC SCALE |
 | ![SCREEN](img/rnode-setup-screen.png) | DIM AFTER, AUTO OFF |
 | ![ROLE](img/rnode-setup-role.png) | ROLE's popup list |
-| ![INA228 ADDRESS](img/rnode-setup-addr.png) | INA228 ADDRESS's popup list on 0x45, scrolled |
+| ![INA228 ADDRESS](img/rnode-setup-addr.png) | INA228 ADDRESS's popup list on 0x45, its page 2 |
 | ![INA228 RANGE](img/rnode-setup-range.png) | INA228 RANGE's popup list |
 | ![LIGHT's values](img/rnode-setup-light-pick.png) | LIGHT's popup list |
 | ![NODE AXIS](img/rnode-setup-axis.png) | NODE AXIS's popup list |
@@ -242,7 +262,6 @@ OFF and DIM AFTER in "latch" ("autooff", "dim").
 | ![NAME's digits](img/rnode-setup-name-digits.png) | the keyboard's third page |
 | ![I2C SCAN](img/rnode-setup-scan.png) | I2C SCAN of the board's bus with a MATEK INA228 board and a TMP1075 |
 | ![UNSAVED CHANGES](img/rnode-setup-leave.png) | two changes, STAY, DISCARD, SAVE |
-| ![SETUP while linked](img/rnode-setup-panel.png) | SETUP tapped while linked |
 
 ## CALIBRATE
 
@@ -275,13 +294,12 @@ the new window from 0. While the node warms up
 20ms and the line reads `WARMING UP +0.4°C/min` in amber: no face is taken
 from a drifting offset. A face lying still is taken 2.0s after its first
 sample, plus up to one 20ms screen tick. A face taken shows the |g| of its
-mean, the bar in green and the next face, and NEXT lights; BACK gathers
-the face before again. NEXT after the sixth solves offset and scale per
+mean, the bar in green and the next face, and NEXT lights. NEXT after the sixth solves offset and scale per
 axis and refuses a result whose calibrated |g| of a face is off 1.000g by
 more than 2%. An accepted calibration is in force at once and kept in NVS
 (namespace "ang", key "cal"); the frames carry `RCNODE_ANF_UNCAL` until
-one is. The tag ends CALIBRATE at any step and keeps the calibration
-before. The result shows |g| of each face, `ACCEPTED` and `SAVED` with
+one is. BACK, the bottom left button, ends CALIBRATE at any step and keeps the
+calibration before. The result shows |g| of each face, `ACCEPTED` and `SAVED` with
 DONE, or `REFUSED` and `CALIBRATE AGAIN` with AGAIN and DONE.
 
 A printed plate holds the node, case and clip, in each of the 6
