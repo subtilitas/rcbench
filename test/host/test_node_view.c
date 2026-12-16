@@ -4,10 +4,10 @@
  *
  * The failures this is about: a value written past its field or with a
  * space before its unit, a rounding that shows -0.0A, a highest or lowest
- * that misses a window or keeps a reset value, a tap taken for the hold or
- * the hold for a tap, a hold that resets twice, a tap target that covers
- * the live value, German texts without a link, and a frame that redraws
- * what did not change.
+ * that misses a window or keeps a reset value, a press that never ends in
+ * a tap, a tap target that is a hidden zone or under 48px high, a hold or
+ * a tap in the rows that resets, German texts without a link, and a frame
+ * that redraws what did not change.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -124,12 +124,10 @@ TEST_CASE(the_widest_texts_fit_their_fields)
             memset(&m, 0, sizeof m);
             m.lang = lang;
             m.linked = linked != 0;
-            m.hold_pm = 500u;
             CHECK(gfx_text_width(&gfx_font_10x20, nv_text_right(&m), 1)
                   <= NV_W - NV_BAND_SPLIT - NV_BAND_PAD);
-            m.hold_pm = 0u;
-            CHECK(gfx_text_width(&gfx_font_10x20, nv_text_right(&m), 1)
-                  <= NV_W - NV_BAND_SPLIT - NV_BAND_PAD);
+            CHECK(gfx_text_width(&gfx_font_10x20, nv_text_reset(lang, linked != 0), 1)
+                  <= nv_reset_rect().w - 4);
         }
     }
 }
@@ -227,7 +225,7 @@ TEST_CASE(a_reset_clears_one_row_or_all_and_the_next_window_sets_them)
     CHECK_EQ(s.ext[NV_Q_W].hi, 12000);
 }
 
-TEST_CASE(a_press_under_2s_is_a_tap_at_its_start_60ms_after_the_last_touch)
+TEST_CASE(a_press_is_a_tap_at_its_start_60ms_after_the_last_touch)
 {
     nv_touch_t t;
     memset(&t, 0, sizeof t);
@@ -244,84 +242,51 @@ TEST_CASE(a_press_under_2s_is_a_tap_at_its_start_60ms_after_the_last_touch)
     CHECK_EQ(nv_touch_step(&t, false, 0, 0, 1140u), NV_TOUCH_NONE);
 }
 
-TEST_CASE(a_hold_fires_once_at_2s_and_its_release_is_no_tap)
+TEST_CASE(a_long_press_is_one_tap_on_its_release_and_no_hold)
 {
     nv_touch_t t;
     memset(&t, 0, sizeof t);
     uint32_t now = 0xFFFFF000u;     /* across the clock's wrap */
     CHECK_EQ(nv_touch_step(&t, true, 10, 100, now), NV_TOUCH_NONE);
-    unsigned holds = 0u;
     unsigned taps = 0u;
-    for (uint32_t k = 20u; k <= 3000u; k += 20u) {
-        const nv_touch_ev_t e = nv_touch_step(&t, true, 10, 100, now + k);
-        holds += e == NV_TOUCH_HOLD ? 1u : 0u;
-        if (e == NV_TOUCH_HOLD) {
-            CHECK_EQ(k, NV_HOLD_MS);
-        }
+    for (uint32_t k = 20u; k <= 5000u; k += 20u) {
+        taps += nv_touch_step(&t, true, 10, 100, now + k) != NV_TOUCH_NONE ? 1u : 0u;
     }
-    for (uint32_t k = 3020u; k <= 3200u; k += 20u) {
+    CHECK_EQ(taps, 0u);
+    for (uint32_t k = 5020u; k <= 5200u; k += 20u) {
         taps += nv_touch_step(&t, false, 0, 0, now + k) == NV_TOUCH_TAP ? 1u : 0u;
     }
-    CHECK_EQ(holds, 1u);
-    CHECK_EQ(taps, 0u);
-    /* 1999ms is still a tap. */
-    memset(&t, 0, sizeof t);
-    CHECK_EQ(nv_touch_step(&t, true, 10, 100, 0u), NV_TOUCH_NONE);
-    CHECK_EQ(nv_touch_step(&t, true, 10, 100, NV_HOLD_MS - 1u), NV_TOUCH_NONE);
-    CHECK_EQ(nv_touch_step(&t, false, 0, 0, NV_HOLD_MS + NV_UP_MS),
-             NV_TOUCH_TAP);
+    CHECK_EQ(taps, 1u);
     CHECK_EQ(nv_touch_step(NULL, true, 0, 0, 0u), NV_TOUCH_NONE);
 }
 
-TEST_CASE(a_release_just_before_2s_is_a_tap_not_a_hold)
+TEST_CASE(only_reset_is_a_tap_target_96_by_48_at_the_foot_row_s_slot_2)
 {
-    nv_touch_t t;
-    memset(&t, 0, sizeof t);
-    CHECK_EQ(nv_touch_step(&t, true, 300, 60, 0u), NV_TOUCH_NONE);
-    for (uint32_t k = 20u; k <= 1980u; k += 20u) {
-        CHECK_EQ(nv_touch_step(&t, true, 300, 60, k), NV_TOUCH_NONE);
+    const gfx_rect_t r = nv_reset_rect();
+    CHECK_EQ(r.x, 216);
+    CHECK_EQ(r.y, 188);
+    CHECK_EQ(r.w, 96);
+    CHECK_EQ(r.h, 48);
+    CHECK_EQ(r.y + r.h, 236);
+    CHECK(nv_hit_reset(r.x, r.y));
+    CHECK(nv_hit_reset(r.x + r.w - 1, r.y + r.h - 1));
+    CHECK(!nv_hit_reset(r.x - 1, r.y));
+    CHECK(!nv_hit_reset(r.x, r.y - 1));
+    CHECK(!nv_hit_reset(r.x + r.w, r.y));
+    CHECK(!nv_hit_reset(r.x, r.y + r.h));
+    /* Not the rows' highest and lowest, not the band, not the live value. */
+    for (int y = 0; y < NV_H; ++y) {
+        for (int x = 0; x < NV_W; ++x) {
+            if (!(x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)) {
+                if (nv_hit_reset(x, y)) {
+                    T_FAIL("%d,%d hits RESET", x, y);
+                    return;
+                }
+            }
+        }
     }
-    /* Up from 2000ms: the reads past 2s without the finger fire no hold. */
-    for (uint32_t k = 2000u; k < 1980u + NV_UP_MS; k += 20u) {
-        CHECK_EQ(nv_touch_step(&t, false, 0, 0, k), NV_TOUCH_NONE);
-    }
-    CHECK_EQ(nv_touch_step(&t, false, 0, 0, 1980u + NV_UP_MS), NV_TOUCH_TAP);
-    /* A gap across 2s inside a press: the hold fires on the next read
-     * that sees the finger. */
-    memset(&t, 0, sizeof t);
-    CHECK_EQ(nv_touch_step(&t, true, 10, 100, 0u), NV_TOUCH_NONE);
-    CHECK_EQ(nv_touch_step(&t, true, 10, 100, 1980u), NV_TOUCH_NONE);
-    CHECK_EQ(nv_touch_step(&t, false, 0, 0, 2000u), NV_TOUCH_NONE);
-    CHECK_EQ(nv_touch_step(&t, true, 10, 100, 2020u), NV_TOUCH_HOLD);
-    CHECK_EQ(nv_touch_step(&t, false, 0, 0, 2020u + NV_UP_MS), NV_TOUCH_NONE);
-}
-
-TEST_CASE(the_hold_bar_shows_from_300ms_to_the_hold)
-{
-    nv_touch_t t;
-    memset(&t, 0, sizeof t);
-    CHECK_EQ(nv_touch_progress(&t, 0u), 0u);
-    (void)nv_touch_step(&t, true, 10, 100, 100u);
-    CHECK_EQ(nv_touch_progress(&t, 100u + NV_HINT_MS - 1u), 0u);
-    CHECK_EQ(nv_touch_progress(&t, 100u + NV_HINT_MS), 150u);
-    CHECK_EQ(nv_touch_progress(&t, 1100u), 500u);
-    CHECK_EQ(nv_touch_progress(&t, 100u + NV_HOLD_MS + 500u), 1000u);
-    (void)nv_touch_step(&t, true, 10, 100, 100u + NV_HOLD_MS);
-    CHECK_EQ(nv_touch_progress(&t, 100u + NV_HOLD_MS), 0u);
-    CHECK_EQ(nv_touch_progress(NULL, 0u), 0u);
-}
-
-TEST_CASE(only_a_rows_highest_and_lowest_are_tap_targets)
-{
-    CHECK_EQ(nv_hit(NV_SPLIT_X - 1, 60), -1);
-    CHECK_EQ(nv_hit(NV_SPLIT_X, NV_BAND_H), NV_Q_V);
-    CHECK_EQ(nv_hit(NV_W - 1, NV_BAND_H + NV_ROW_H - 1), NV_Q_V);
-    CHECK_EQ(nv_hit(300, NV_BAND_H + NV_ROW_H), NV_Q_A);
-    CHECK_EQ(nv_hit(300, NV_BAND_H + 2 * NV_ROW_H), NV_Q_W);
-    CHECK_EQ(nv_hit(300, NV_H - 1), NV_Q_W);
-    CHECK_EQ(nv_hit(300, NV_BAND_H - 1), -1);
-    CHECK_EQ(nv_hit(NV_W, 60), -1);
-    CHECK_EQ(nv_hit(300, NV_H), -1);
+    /* The rows end above the foot row. */
+    CHECK(NV_BAND_H + NV_Q_N * NV_ROW_H <= r.y);
 }
 
 TEST_CASE(the_touch_map_turns_portrait_to_landscape_and_clamps)
@@ -355,14 +320,12 @@ TEST_CASE(texts_are_english_without_a_link_and_german_only_with_one)
     CHECK_STR_EQ(nv_text_right(&m), "NO SENSOR");
     m.linked = true;
     CHECK_STR_EQ(nv_text_right(&m), "KEIN SENSOR");
-    m.hold_pm = 1u;
-    CHECK_STR_EQ(nv_text_right(&m), "ALLE ZURÜCKSETZEN");
-    m.linked = false;
-    CHECK_STR_EQ(nv_text_right(&m), "RESET ALL");
-    m.hold_pm = 0u;
     m.f.ok = true;
     CHECK_STR_EQ(nv_text_right(&m), "");
     CHECK_STR_EQ(nv_text_right(NULL), "");
+    CHECK_STR_EQ(nv_text_reset(RCNODE_LANG_DE, false), "RESET");
+    CHECK_STR_EQ(nv_text_reset(RCNODE_LANG_EN, true), "RESET");
+    CHECK_STR_EQ(nv_text_reset(RCNODE_LANG_DE, true), "LÖSCHEN");
 }
 
 /**
@@ -388,16 +351,19 @@ TEST_CASE(a_frame_draws_all_once_then_only_what_changed)
     nv_view_init(&v);
     nv_model_t m;
     model(&m);
-    /* The background, 3 band parts, 3 rows of 3. */
+    /* The background, the band's 2 parts, RESET, 3 rows of 3. */
     CHECK_EQ(nv_render(&v, &c, &m), 13);
     CHECK_EQ(nv_render(&v, &c, &m), 0);
     m.f.val[NV_Q_A] = 35300;
     CHECK_EQ(nv_render(&v, &c, &m), 1);
     m.f.val[NV_Q_A] = 35310;        /* the same text */
     CHECK_EQ(nv_render(&v, &c, &m), 0);
-    m.hold_pm = 400u;               /* the bar and the right text */
+    m.lang = RCNODE_LANG_DE;        /* German without a link: unchanged */
+    CHECK_EQ(nv_render(&v, &c, &m), 0);
+    m.linked = true;                /* the link text and RESET's label */
     CHECK_EQ(nv_render(&v, &c, &m), 2);
-    m.f.ext[NV_Q_V].have = false;   /* a row's tap: its two */
+    CHECK_STR_EQ(v.reset, "LÖSCHEN");
+    m.f.ext[NV_Q_V].have = false;   /* a row's extremes reset: its two */
     CHECK_EQ(nv_render(&v, &c, &m), 2);
     CHECK_STR_EQ(v.hi[NV_Q_V], "--");
     CHECK_STR_EQ(v.val[NV_Q_A], "35.3");
@@ -448,11 +414,9 @@ int main(void)
     RUN(sixty_volts_at_300a_is_18000w_from_a_window);
     RUN(a_window_without_a_sample_or_a_current_counts_for_nothing);
     RUN(a_reset_clears_one_row_or_all_and_the_next_window_sets_them);
-    RUN(a_press_under_2s_is_a_tap_at_its_start_60ms_after_the_last_touch);
-    RUN(a_hold_fires_once_at_2s_and_its_release_is_no_tap);
-    RUN(a_release_just_before_2s_is_a_tap_not_a_hold);
-    RUN(the_hold_bar_shows_from_300ms_to_the_hold);
-    RUN(only_a_rows_highest_and_lowest_are_tap_targets);
+    RUN(a_press_is_a_tap_at_its_start_60ms_after_the_last_touch);
+    RUN(a_long_press_is_one_tap_on_its_release_and_no_hold);
+    RUN(only_reset_is_a_tap_target_96_by_48_at_the_foot_row_s_slot_2);
     RUN(the_touch_map_turns_portrait_to_landscape_and_clamps);
     RUN(texts_are_english_without_a_link_and_german_only_with_one);
     RUN(a_frame_draws_all_once_then_only_what_changed);

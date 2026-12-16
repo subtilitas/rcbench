@@ -19,7 +19,7 @@ Boards gleich und wendet nur das Modul-Vorzeichen an.
 | Punkt | Wert |
 | --- | --- |
 | Frames | alle 20ms, 50Hz; veraltet 300ms nach dem letzten |
-| die eigene Anzeige des Moduls | Winkel und Weg mit jedem Frame neu gezeichnet, 50Hz; KEIN SENSOR 100ms nach dem letzten Frame; der Scharnier-Bereich (OK, STEIL, ZU STEIL bei 0,87g und 0,50g) wechselt erst 0,01g hinter seiner Schwelle, so behält ein q, das um eine pendelt, seinen Bereich und seine Zeilen |
+| die eigene Anzeige des Moduls | Winkel und Weg mit jedem Frame neu gezeichnet, 50Hz; NULLPUNKT ist immer die eine Schaltfläche der Leiste, 56px hoch, keine verborgenen Tasten; SETUP öffnet sich nur über die Taste SETUP des 10s langen Startbildschirms, mit oder ohne Verbindung ([Startbildschirm](Nodes-round-de.md#startbildschirm)); KEIN SENSOR 100ms nach dem letzten Frame; der Scharnier-Bereich (OK, STEIL, ZU STEIL bei 0,87g und 0,50g) wechselt erst 0,01g hinter seiner Schwelle, so behält ein q, das um eine pendelt, seinen Bereich und seine Zeilen |
 | Winkel | um X und um Y, -180,00 bis 179,99°, Schritte von 0,01° |
 | q | 1,00g bei waagerechter Achse; unter 0,50g markiert das Modul die Achse als STEIL und liest um sie keinen Winkel |
 | Kalibrierung | 6 Lagen auf dem eigenen Bildschirm des Moduls, jede 2s still gehalten: die Mittel ihrer 40ms-Blöcke je Achse höchstens 8mg auseinander ([KALIBRIEREN](Nodes-round-de.md#kalibrieren)); ohne sie liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben |

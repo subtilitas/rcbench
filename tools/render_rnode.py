@@ -99,25 +99,24 @@ INCLUDES = [
 # The 1.85's bench-style screens, in bui_scenes.h's order: name -> what it
 # shows.
 SCENES = {
-    "boot": "the boot screen 3s in: board, role, BLE name, firmware, SETUP",
-    "meter": "the POWER home in a run on a 6S pack, linked",
+    "boot": "the boot screen 3s in: role, name, firmware, the bar, SETUP",
+    "boot-linked": "the boot screen with a panel linked: SETUP stays",
+    "meter": "the POWER home in a run on a 6S pack, linked: MAX/MIN",
     "no-sensor": "the POWER home without a window from the INA228, on USB",
-    "extremes": "MAX/MIN: the run's highest and lowest, RESET PEAKS",
+    "extremes": "MAX/MIN: the run's highest and lowest, BACK and RESET",
     "angle": "the ANGLE home linked, +12.4 deg, LENGTH 60mm from the panel",
     "angle-local": "the ANGLE home without a link, -23.0 deg",
     "angle-steep": "about Y, HINGE STEEP 0.62g, NOT CALIBRATED",
     "angle-too-steep": "HINGE TOO STEEP 0.31g, the number dimmed",
     "angle-no-length": "no LENGTH: SET LENGTH FOR mm",
     "angle-warming": "WARMING UP +0.4C/min in amber after power-up",
-    "angle-hidden": "ZERO and SETUP hidden, 5s after the last touch",
-    "angle-hold": "the C6-1.47 2.4s into the 5s hold that shows them",
     "angle-remote": "a central runs CALIBRATE: REMOTE CALIBRATION",
     "zero-set": "ZERO SET: this screen only, not saved",
     "zero-panel": "ZERO refused while linked: ZERO ON THE PANEL",
     "zero-warming": "ZERO refused while warming: ZERO AFTER WARM-UP",
     "battery-low": "the cell at 3.48V: BATTERY LOW",
     "setup-hub": "SETUP's hub in the POWER role, nothing to save",
-    "setup-hub-dirty": "the hub with changes: SAVE in green",
+    "setup-hub-dirty": "the hub with changes: SAVE on the blue face",
     "setup-angle-hub": "SETUP's hub in the ANGLE role",
     "setup-node": "NODE's list: ROLE, NAME",
     "setup-sensor": "SENSOR's list: INA228 ADDRESS, SHUNT, INA228 RANGE",
@@ -125,13 +124,13 @@ SCENES = {
     "setup-mount": "MOUNT's list: NODE AXIS, LENGTH, ARC SCALE",
     "setup-screen": "SCREEN's list: DIM AFTER, AUTO OFF",
     "setup-role": "ROLE's popup list",
-    "setup-addr": "INA228 ADDRESS's popup list on 0x45",
+    "setup-addr": "INA228 ADDRESS's popup list on 0x45, page 2",
     "setup-range": "INA228 RANGE's popup list",
     "setup-light-pick": "LIGHT's popup list",
     "setup-axis": "NODE AXIS's popup list",
     "setup-arc": "ARC SCALE's popup list",
     "setup-dim": "DIM AFTER's popup list",
-    "setup-turn": "ORIENTATION's popup list down to USB-C BOTTOM",
+    "setup-turn": "ORIENTATION's popup list on its page with USB-C BOTTOM",
     "setup-shunt": "SHUNT's keypad at 125uOhm",
     "setup-shunt-refused": "SHUNT's keypad: 20uOhm refused, the range amber",
     "setup-length": "LENGTH's keypad at 55mm",
@@ -139,7 +138,6 @@ SCENES = {
     "setup-name-digits": "NAME's keyboard on its digits page",
     "setup-scan": "I2C SCAN of the board's bus, its own parts named",
     "setup-leave": "UNSAVED CHANGES: STAY, DISCARD, SAVE",
-    "setup-panel": "SETUP tapped while linked: SETUP ON THE PANEL",
     "cal-step": "CALIBRATE step 3 of 6, held still 1.2s of 2s",
     "cal-moved": "CALIBRATE begun again 0.3s ago: MOVED 11mg in amber",
     "cal-warming": "step 3 while the node warms up: WARMING UP +0.3C/min",
@@ -167,9 +165,8 @@ LANGS = {"en": ".", "de": "de"}
 PORT_SKIP = {"setup-name-digits", "setup-shunt-refused", "on-usb",
              "switching-off"}
 
-# The round 1.85 shows ZERO and SETUP on a tap: it has no hold scene; its
-# screen does not turn: no ORIENTATION.
-ROUND_SKIP = {"angle-hold", "setup-turn"}
+# The round 1.85's screen does not turn: no ORIENTATION.
+ROUND_SKIP = {"setup-turn"}
 
 # The C6-1.47 turned draws the boot screen, the ANGLE home, the popups and
 # CALIBRATE.

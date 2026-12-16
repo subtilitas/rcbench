@@ -14,12 +14,14 @@
  * accumulator packet to node_disp_acc() and every TMP1075 read to
  * node_disp_temp(); the values and the graph model sit
  * behind a spinlock, as `pwr` runs every 1130µs.  `disp` runs every 20ms:
- * one touch read, the tap and the hold, and a frame every NV_FRAME_MS
+ * one touch read, the tap, and a frame every NV_FRAME_MS
  * (200ms) on the values screen, every NGV_FRAME_MS (100ms, decision D3) on
  * the graph screen.  The graph model is copied out under the lock (its
- * ring of 3,072 bytes and its state) and drawn from the copy.  A tap, a hold and the hold's bar draw
- * at once.  On the graph screen a tap does nothing and the hold resets the
- * run: its PEAK, clock, Wh and Ah, and the cards' highest and lowest.  shared/gfx draws into a frame of 153,600 bytes in the PSRAM
+ * ring of 3,072 bytes and its state) and drawn from the copy.  A tap draws
+ * at once.  A tap on RESET, the foot row's button on both screens, resets
+ * the cards' highest and lowest and the run: its PEAK, clock, Wh and Ah;
+ * a tap elsewhere does nothing.  shared/gfx draws into a frame of 153,600
+ * bytes in the PSRAM
  * (pseudo-static RAM): the internal RAM's 245KB free at link time are
  * Bluetooth LE's and the tasks'.  A gfx_damage record collects the
  * rectangles the drawing wrote, and only those go to the display
@@ -38,9 +40,10 @@
  * (node_disp_lang()); without a link they are English again.
  *
  * At the start the screen shows the boot splash (node_setup.h) for 10s,
- * then the meter.  A tap on its SETUP before a panel links opens the
- * node's own SETUP; while it is open, advertising is held off
- * (node_ble_hold_adv()), so no panel links and the bench sees no node.
+ * then the meter.  A tap on its SETUP, offered for the whole 10s whether
+ * a panel links or not, opens the node's own SETUP; while it is open,
+ * advertising is held off (node_ble_hold_adv()), so no further panel links
+ * and the bench sees no node; a link that stands stays.
  * SETUP's scan runs here, on the bus `pwr` samples on (node_pwr_scan());
  * SAVE stores the values (node_set_setup_save()), which sets the part up
  * again, and clears the highest and lowest.  Nothing on the splash or in
@@ -207,35 +210,26 @@ static bool touch_read(int *x, int *y)
 }
 
 /**
- * @brief Act on a touch event: a tap on a row's highest and lowest resets
- *        that row's, the hold resets all; on the graph screen the hold
- *        resets the run too and a tap does nothing.
+ * @brief Act on a touch event: a tap on RESET resets every highest and
+ *        lowest, and on the graph screen the run too.  A tap elsewhere
+ *        does nothing.
  * @param ev The event.
  * @return true when the values changed.
  */
 static bool touch_act(nv_touch_ev_t ev)
 {
-    int q = -1;
-    if (ev == NV_TOUCH_HOLD) {
-        q = NV_Q_N;
-    } else if (ev == NV_TOUCH_TAP && s_screen == NST_SCREEN_GRAPH) {
-        return false;
-    } else if (ev == NV_TOUCH_TAP) {
-        q = nv_hit(s_touch.x, s_touch.y);
-        ESP_LOGI(TAG, "tap at %d,%d: %s", (int)s_touch.x, (int)s_touch.y,
-                 q < 0 ? "no target" : "highest and lowest reset");
-    }
-    if (q < 0) {
+    if (ev != NV_TOUCH_TAP) {
         return false;
     }
-    if (q == NV_Q_N) {
-        ESP_LOGI(TAG, "hold: every highest and lowest reset, the run reset");
+    const bool hit = nv_hit_reset(s_touch.x, s_touch.y);
+    ESP_LOGI(TAG, "tap at %d,%d: %s", (int)s_touch.x, (int)s_touch.y,
+             hit ? "every highest and lowest reset" : "no target");
+    if (!hit) {
+        return false;
     }
     taskENTER_CRITICAL(&s_mux);
-    nv_stats_reset(&s_stats, q);
-    if (q == NV_Q_N) {
-        ng_reset(&s_graph);
-    }
+    nv_stats_reset(&s_stats, NV_Q_N);
+    ng_reset(&s_graph);
     for (int k = 0; k < NV_Q_N; ++k) {
         s_frame.ext[k] = s_stats.ext[k];
     }
@@ -270,9 +264,8 @@ static void show_setup(uint32_t now)
  * @brief Draw the graph screen from a copy of the graph model.
  * @param linked  A panel is linked.
  * @param lang    RCNODE_LANG_*.
- * @param hold_pm The hold's progress, per mille.
  */
-static void show_graph(bool linked, uint8_t lang, uint16_t hold_pm)
+static void show_graph(bool linked, uint8_t lang)
 {
     taskENTER_CRITICAL(&s_mux);
     s_gcopy = s_graph;
@@ -284,7 +277,6 @@ static void show_graph(bool linked, uint8_t lang, uint16_t hold_pm)
     s_gm.linked = linked;
     memcpy(s_gm.name, v.name, sizeof s_gm.name);
     s_gm.f = s_frame;
-    s_gm.hold_pm = hold_pm;
     ngv_fill(&s_gm, &s_gcopy);
     ls_input_t in;
     nl_input(&s_gcopy, s_gm.temp, NGV_TILES, &in);
@@ -294,20 +286,18 @@ static void show_graph(bool linked, uint8_t lang, uint16_t hold_pm)
 
 /**
  * @brief Draw the screen SCREEN picks and send what the drawing wrote.
- * @param hold_pm The hold's progress, per mille.
  */
-static void show(uint16_t hold_pm)
+static void show(void)
 {
     nv_model_t m;
     memset(&m, 0, sizeof m);
     m.linked = node_ble_linked() && node_ble_subscribed();
     m.lang = m.linked ? (uint8_t)atomic_load(&s_lang) : RCNODE_LANG_EN;
     m.f = s_frame;
-    m.hold_pm = hold_pm;
     gfx_damage_reset(&s_damage);
     gfx_damage_attach(&s_damage);
     if (s_screen == NST_SCREEN_GRAPH) {
-        show_graph(m.linked, m.lang, hold_pm);
+        show_graph(m.linked, m.lang);
     } else {
         (void)nv_render(&s_view, &s_canvas, &m);
     }
@@ -347,10 +337,9 @@ static void setup_init(void)
  */
 static void setup_step(nv_touch_ev_t ev, uint32_t now)
 {
-    const bool linked = node_ble_linked();
-    ns_act_t act = ns_tick(&s_ns, now, linked);
+    ns_act_t act = ns_tick(&s_ns, now);
     if (act == NS_ACT_NONE && ev == NV_TOUCH_TAP) {
-        act = ns_tap(&s_ns, s_touch.x, s_touch.y, now, linked);
+        act = ns_tap(&s_ns, s_touch.x, s_touch.y, now);
     }
     if (act == NS_ACT_SCAN) {
         nscan_t r;
@@ -373,7 +362,7 @@ static void setup_step(nv_touch_ev_t ev, uint32_t now)
     }
     if (s_ns.mode == NS_METER) {
         screen_load();
-        show(0u);
+        show();
     } else {
         show_setup(now);
     }
@@ -405,7 +394,6 @@ static void disp_task(void *arg)
     }
     TickType_t wake = xTaskGetTickCount();
     uint32_t next_frame = 0u;
-    uint16_t shown_pm = 0u;
     for (;;) {
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(DISP_TICK_MS));
         const uint32_t now = (uint32_t)(node_us() / 1000u);
@@ -418,7 +406,6 @@ static void disp_task(void *arg)
             continue;
         }
         const bool acted = touch_act(ev);
-        const uint16_t pm = nv_touch_progress(&s_touch, now);
         const bool due = (int32_t)(now - next_frame) >= 0;
         if (due) {
             next_frame = now + (s_screen == NST_SCREEN_GRAPH ? NGV_FRAME_MS
@@ -427,9 +414,8 @@ static void disp_task(void *arg)
             nv_stats_frame(&s_stats, &s_frame);
             taskEXIT_CRITICAL(&s_mux);
         }
-        if (due || acted || pm != shown_pm) {
-            shown_pm = pm;
-            show(pm);
+        if (due || acted) {
+            show();
         }
     }
 }

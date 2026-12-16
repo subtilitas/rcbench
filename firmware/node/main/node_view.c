@@ -6,6 +6,8 @@
  */
 #include "node_view.h"
 
+#include "node_ui.h"
+
 #include <stdio.h>
 #include <string.h>
 
@@ -16,7 +18,6 @@
 #define C_TEXT   GFX_WHITE               /**< the band's text */
 #define C_DIM    GFX_GREY(120)           /**< "--", the units */
 #define C_WARN   GFX_RGB(255, 170, 0)    /**< NO SENSOR */
-#define C_BAR    GFX_RGB(255, 170, 0)    /**< the hold's bar */
 #define C_HI     GFX_RGB(255, 110, 90)   /**< the highest's triangle */
 #define C_LO     GFX_RGB(90, 160, 255)   /**< the lowest's triangle */
 /** @} */
@@ -29,14 +30,13 @@ static const gfx_color_t k_q_color[NV_Q_N] = {
 };
 
 /** @brief The geometry of a row, from its top, px. @{ */
-#define DIGITS_DY    13  /**< the digits' top */
+#define DIGITS_DY     4  /**< the digits' top */
 #define UNIT_X      198  /**< the unit's left edge */
-#define UNIT_DY      21  /**< the unit's top: its cell's foot on the digits' */
+#define UNIT_DY      12  /**< the unit's top: its cell's foot on the digits' */
 #define EXT_TRI_X   228  /**< the triangles' left edge */
 #define EXT_TRI_W    12  /**< a triangle's width */
-#define HI_DY        10  /**< the highest's top */
-#define LO_DY        40  /**< the lowest's top */
-#define BAR_H         4  /**< the hold bar's height, at the band's foot */
+#define HI_DY         4  /**< the highest's top */
+#define LO_DY        28  /**< the lowest's top */
 /** @} */
 
 nv_touch_ev_t nv_touch_step(nv_touch_t *t, bool down, int x, int y,
@@ -49,46 +49,27 @@ nv_touch_ev_t nv_touch_step(nv_touch_t *t, bool down, int x, int y,
         t->t_seen = now_ms;
         if (!t->down) {
             t->down = true;
-            t->fired = false;
-            t->t_down = now_ms;
             t->x = (int16_t)x;
             t->y = (int16_t)y;
-            return NV_TOUCH_NONE;
-        }
-        if (!t->fired && (uint32_t)(now_ms - t->t_down) >= NV_HOLD_MS) {
-            t->fired = true;
-            return NV_TOUCH_HOLD;
         }
         return NV_TOUCH_NONE;
     }
     if (!t->down || (uint32_t)(now_ms - t->t_seen) < NV_UP_MS) {
-        /* A gap of a read or two inside a press is still the press. The
-         * hold fires only on a read that sees the finger, so a release
-         * shortly before NV_HOLD_MS stays a tap. */
+        /* A gap of a read or two inside a press is still the press. */
         return NV_TOUCH_NONE;
     }
     t->down = false;
-    return t->fired ? NV_TOUCH_NONE : NV_TOUCH_TAP;
+    return NV_TOUCH_TAP;
 }
 
-uint16_t nv_touch_progress(const nv_touch_t *t, uint32_t now_ms)
+gfx_rect_t nv_reset_rect(void)
 {
-    if (t == NULL || !t->down || t->fired) {
-        return 0u;
-    }
-    const uint32_t held = now_ms - t->t_down;
-    if (held < NV_HINT_MS) {
-        return 0u;
-    }
-    return held >= NV_HOLD_MS ? 1000u : (uint16_t)(held * 1000u / NV_HOLD_MS);
+    return nui_foot_rect(2, NUI_FOOT_H);
 }
 
-int nv_hit(int x, int y)
+bool nv_hit_reset(int x, int y)
 {
-    if (x < NV_SPLIT_X || x >= NV_W || y < NV_BAND_H || y >= NV_H) {
-        return -1;
-    }
-    return (y - NV_BAND_H) / NV_ROW_H;
+    return gfx_rect_contains(nv_reset_rect(), x, y);
 }
 
 void nv_touch_map(int tx, int ty, int *sx, int *sy)
@@ -112,15 +93,17 @@ const char *nv_text_link(uint8_t lang, bool linked)
     return lang == RCNODE_LANG_DE ? "VERBUNDEN" : "CONNECTED";
 }
 
+const char *nv_text_reset(uint8_t lang, bool linked)
+{
+    return linked && lang == RCNODE_LANG_DE ? "LÖSCHEN" : "RESET";
+}
+
 const char *nv_text_right(const nv_model_t *m)
 {
     if (m == NULL) {
         return "";
     }
     const bool de = m->linked && m->lang == RCNODE_LANG_DE;
-    if (m->hold_pm > 0u) {
-        return de ? "ALLE ZURÜCKSETZEN" : "RESET ALL";
-    }
     if (!m->f.ok) {
         return de ? "KEIN SENSOR" : "NO SENSOR";
     }
@@ -177,27 +160,23 @@ static void draw_band_text(gfx_canvas_t *c, bool right, const char *s,
                            gfx_color_t color)
 {
     const gfx_rect_t box = right
-        ? gfx_rect_make(NV_BAND_SPLIT, 0, NV_W - NV_BAND_SPLIT - NV_BAND_PAD,
-                        NV_BAND_H - BAR_H)
-        : gfx_rect_make(NV_BAND_PAD, 0, NV_BAND_SPLIT - NV_BAND_PAD, NV_BAND_H - BAR_H);
+        ? gfx_rect_make(NV_BAND_SPLIT, 5, NV_W - NV_BAND_SPLIT - NV_BAND_PAD,
+                        20)
+        : gfx_rect_make(NV_BAND_PAD, 5, NV_BAND_SPLIT - NV_BAND_PAD, 20);
     gfx_fill_rect(c, right ? NV_BAND_SPLIT : 0, 0,
-                  right ? NV_W - NV_BAND_SPLIT : NV_BAND_SPLIT, NV_BAND_H - BAR_H,
+                  right ? NV_W - NV_BAND_SPLIT : NV_BAND_SPLIT, NV_BAND_H,
                   C_BAND);
     gfx_text_in(c, box, s, &gfx_font_10x20, color, 1,
                 right ? GFX_ALIGN_RIGHT : GFX_ALIGN_LEFT);
 }
 
 /**
- * @brief The hold's bar at the band's foot.
- * @param c The canvas.
- * @param w Its width, px.
+ * @brief The foot row: RESET at its right.
+ * @param c The canvas.  @param t RESET's label.
  */
-static void draw_bar(gfx_canvas_t *c, int w)
+static void draw_reset(gfx_canvas_t *c, const char *t)
 {
-    gfx_fill_rect(c, 0, NV_BAND_H - BAR_H, NV_W, BAR_H, C_BAND);
-    if (w > 0) {
-        gfx_fill_rect(c, 0, NV_BAND_H - BAR_H, w, BAR_H, C_BAR);
-    }
+    nui_button(c, nv_reset_rect(), t, &gfx_font_10x20, NUI_C_KEY, C_TEXT);
 }
 
 /**
@@ -277,13 +256,11 @@ int nv_render(nv_view_t *v, gfx_canvas_t *c, const nv_model_t *m)
         ++parts;
     }
     if (take(v->right, sizeof v->right, nv_text_right(m), all)) {
-        draw_band_text(c, true, v->right, m->hold_pm > 0u ? C_TEXT : C_WARN);
+        draw_band_text(c, true, v->right, C_WARN);
         ++parts;
     }
-    const uint16_t bar = (uint16_t)((uint32_t)m->hold_pm * NV_W / 1000u);
-    if (all || bar != v->bar) {
-        v->bar = bar;
-        draw_bar(c, bar);
+    if (take(v->reset, sizeof v->reset, nv_text_reset(m->lang, m->linked), all)) {
+        draw_reset(c, v->reset);
         ++parts;
     }
     for (int q = 0; q < NV_Q_N; ++q) {

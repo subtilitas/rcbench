@@ -27,7 +27,7 @@ static const nui_frame_t k_frames[NUI_GEO_N] = {
     [NUI_GEO_ROUND] = {
         .geo = NUI_GEO_ROUND, .w = 360, .h = 360, .px_per_mm10 = 77,
         .tap = 56, .drag = 10, .radius = 174, .inset = 0, .corner = 0,
-        .tag_y = 22, .tag_w = 145, .tag_h = 56, .back_strip = false,
+        .tag_y = 22, .tag_w = 145, .tag_h = 56, .back_strip = true,
         .state_y = 80, .body_y = 100,
         .body_y2 = 274, .pitch = 59, .strip_y = 278, .gap = 5,
         .font = NUI_FONT_10,
@@ -323,8 +323,47 @@ const nui_item_t *nui_find(const nui_page_t *p, uint16_t act)
     return NULL;
 }
 
+/** @brief One colour of the display node's palette. */
+typedef struct {
+    uint8_t id;   /**< ui_color_id_t */
+    uint8_t r;    /**< red */
+    uint8_t g;    /**< green */
+    uint8_t b;    /**< blue */
+} node_rgb_t;
+
+/**
+ * @brief The display node's palette (node_ui.h): the ids the nodes' screens
+ *        use, as red, green and blue.  An id without an entry keeps the
+ *        panel's dark colour.
+ */
+static const node_rgb_t k_node_palette[] = {
+    { UI_C_BG,            0,   0,   0 },   /* the screen */
+    { UI_C_PANEL,        28,  28,  28 },   /* a band, a row, a card */
+    { UI_C_PANEL_HI,     48,  48,  48 },   /* a key's face */
+    { UI_C_PANEL_SUNK,   16,  16,  16 },   /* a field, a bar's ground, a button off */
+    { UI_C_EDGE,         70,  70,  70 },   /* a line */
+    { UI_C_EDGE_HI,      40,  90, 140 },   /* the choice in force, the primary button */
+    { UI_C_TEXT,        255, 255, 255 },   /* text */
+    { UI_C_TEXT_DIM,    140, 140, 140 },   /* second lines, values */
+    { UI_C_TEXT_FAINT,  100, 100, 100 },   /* hints, a button off */
+    { UI_C_TEXT_ON_LIGHT, 0,   0,   0 },   /* text on a light face */
+    { UI_C_ACCENT,      120, 200, 255 },   /* the name, the title */
+    { UI_C_OK,          140, 235, 140 },   /* good, watts */
+    { UI_C_WARN,        255, 170,   0 },   /* a refusal, the splash's bar */
+    { UI_C_DANGER,      255,  90,  70 },   /* a fault, the highest */
+    { UI_C_VOLT,        120, 200, 255 },   /* volts */
+    { UI_C_CURR,        255, 210,  90 },   /* amperes */
+    { UI_C_POWER,       140, 235, 140 },   /* watts */
+};
+
 gfx_color_t nui_color(uint8_t id)
 {
+    for (size_t i = 0u; i < sizeof k_node_palette / sizeof k_node_palette[0]; ++i) {
+        if (k_node_palette[i].id == id) {
+            return GFX_RGB(k_node_palette[i].r, k_node_palette[i].g,
+                           k_node_palette[i].b);
+        }
+    }
     const uint32_t c = ui_theme_rgb24(UI_THEME_DARK, (ui_color_id_t)id);
     return GFX_RGB((c >> 16) & 0xFFu, (c >> 8) & 0xFFu, c & 0xFFu);
 }

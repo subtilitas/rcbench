@@ -57,6 +57,11 @@ void nui_band(nui_page_t *p, const char *title, const char *back,
     const nui_frame_t *f = nui_frame(p->geo);
     const char *t = title != NULL ? title : "";
     if (f->back_strip) {
+        p->back = back != NULL ? act : 0u;
+        nui_copy(p->back_word, sizeof p->back_word,
+                 back != NULL ? back : "");
+    }
+    if (f->back_strip && f->tag_w == 0) {
         int x0 = 0;
         int x1 = 0;
         span_in(p, f->tag_y, f->tag_h, 2, &x0, &x1);
@@ -84,11 +89,9 @@ void nui_band(nui_page_t *p, const char *title, const char *back,
                                                f->tag_h), 0u);
         nui_copy(it->text, sizeof it->text, t);
         it->font = nui_fit(t, x1 - x0 - 8, f->tag_h, NUI_FONT_16);
-        p->back = back != NULL ? act : 0u;
-        nui_copy(p->back_word, sizeof p->back_word,
-                 back != NULL ? back : "");
     } else {
-        const bool bk = back != NULL;
+        /* The round glass's tag: BACK in the strip leaves it a title. */
+        const bool bk = back != NULL && !f->back_strip;
         const int room = f->tag_w - 2 * TAG_PAD - (bk ? TAG_CHEV : 0);
         const uint8_t font = nui_fit(t, room, f->tap - 8, NUI_FONT_16);
         int w = gfx_text_width(nui_font(font), t, 1) + 2 * TAG_PAD
@@ -192,7 +195,6 @@ unsigned nui_list(nui_page_t *p, int y0, int y1, const nui_row_t *rows,
     span_in(p, y0, last + f->tap - y0, 1, &rx0, &rx1);
     if (scroll) {
         rx1 -= SCROLL_W + SCROLL_GAP;
-        p->pitch = f->pitch;
     }
     for (unsigned j = 0u; j < shown; ++j) {
         const unsigned i = top + j;
@@ -242,7 +244,7 @@ void nui_keys(nui_page_t *p, int y, int h, const nui_btn_t *keys,
                                                h), keys[i].act);
         nui_copy(it->text, sizeof it->text, keys[i].label);
         it->fill = keys[i].fill != 0u ? keys[i].fill
-                                      : (uint8_t)UI_C_PANEL_SUNK;
+                                      : (uint8_t)UI_C_PANEL_HI;
         it->flags = keys[i].flags | NUI_F_NOWRAP;
         it->font = NUI_FONT_16;
     }
@@ -324,7 +326,7 @@ void nui_touch_step(nui_touch_t *t, const nui_page_t *p, bool down, int x,
         t->down = true;
         t->drag = false;
         t->x0 = t->x = (int16_t)x;
-        t->y0 = t->y = t->y_row = (int16_t)y;
+        t->y0 = t->y = (int16_t)y;
         t->act = nui_hit(p, x, y, &t->off);
         const nui_item_t *it = nui_find(p, t->act);
         t->flags = it != NULL ? it->flags : 0u;
@@ -341,17 +343,6 @@ void nui_touch_step(nui_touch_t *t, const nui_page_t *p, bool down, int x,
         const int dy = y - t->y0;
         if (!t->drag && (dx * dx + dy * dy > f->drag * f->drag)) {
             t->drag = (t->flags & NUI_F_REPEAT) == 0u || !on_target(t, p);
-            t->y_row = t->y0;
-        }
-        if (t->drag && p->pitch > 0) {
-            while (t->y_row - y >= p->pitch && ev->rows < 100) {
-                ++ev->rows;
-                t->y_row = (int16_t)(t->y_row - p->pitch);
-            }
-            while (y - t->y_row >= p->pitch && ev->rows > -100) {
-                --ev->rows;
-                t->y_row = (int16_t)(t->y_row + p->pitch);
-            }
         }
         if (!t->drag && t->act != 0u && !t->off
             && (t->flags & NUI_F_REPEAT) != 0u && on_target(t, p)

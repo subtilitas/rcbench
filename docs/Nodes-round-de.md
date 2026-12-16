@@ -20,6 +20,14 @@ der Selbsthaltung. Die Bildschirme sind aus den Teilen des Panels gebaut
 Kacheln, Listen mit dem Wert rechts, Popup-Listen, das Ziffernfeld und die
 Tastatur, Schaltflächen und Messwert-Karten.
 
+Die Bildschirme folgen den Regeln des Anzeigemoduls und des Servomoduls
+([Der Bildschirm des Anzeigemoduls](Nodes-setup-de.md), [Das Servomodul](Nodes-servo-de.md)):
+dieselben Farben, dieselben Wörter, ZURÜCK als Taste unten links, jedes
+Bedienelement mindestens 48px hoch (hier 56px oder 70px), SETUP nur über
+die Taste des Startbildschirms und nur Tippen: kein Wischen, kein Halten
+irgendwo, keine verborgene Tippfläche. Das runde Glas behält den
+Kachel-Hub des Panels für SETUP.
+
 | Teil | Wo |
 | --- | --- |
 | Band, Schaltflächen, Zeilen, Kacheln, Popup-Listen, Tasten, Karten und die Geste des Fingers auf dem Rahmen eines Boards, unter der Host-Suite | `shared/dial/nui_frame.c`, `nui_draw.c`, `nui_build.c` |
@@ -38,17 +46,24 @@ Tastatur, Schaltflächen und Messwert-Karten.
 Das Glas misst 47,0mm für 360 Pixel: 7,66px/mm. Das kleinste Ziel des
 Panels ist 48px bei 6,67px/mm, 7,2mm (`UI_TAP_MIN`). Am runden Modul ist
 jedes Ziel (eine Schaltfläche, eine Zeile, eine Kachel, eine Taste) in
-beiden Richtungen 56px (7,3mm) oder größer. Jeder Text und jedes Ziel liegt
+beiden Richtungen 56px (7,3mm) oder größer, über den 48px des Anzeigemoduls
+und des Servomoduls. Jeder Text und jedes Ziel liegt
 innerhalb des sicheren Kreises, Radius 174 um die Mitte, 6px (0,8mm)
 innerhalb des Glasrands (`test_node_bui`, Englisch und Deutsch, jeder
 Bildschirm). Die Zeilen des Bildschirms:
 
 | Zeilen | Teil |
 | --- | --- |
-| 22 bis 77 | der Tag: der Name des Bildschirms, ein Winkel nach links, wo er zurückgeht; höchstens 145px breit |
+| 22 bis 77 | der Tag: der Name des Bildschirms; höchstens 145px breit; kein Berührungsziel |
 | 80 bis 95 | die Statuszeile: die Verbindung, ihre Balken, die Batterie |
 | 100 bis 273 | der Körper: 3 Zeilen von 56px im Abstand von 59px, 2 × 2 Kacheln oder die Messwert-Karten |
-| 278 bis 333 | die Leiste: 1 Schaltfläche von 162px oder 2 von 78px |
+| 278 bis 333 | die Leiste: 1 Schaltfläche von 162px oder 2 von 78px; ZURÜCK ist die erste, unten links, auf jedem Bildschirm, der zurückgeht |
+
+Die Farben sind die des Anzeigemoduls: schwarzer Grund, Band in Grau 28
+und Tasten in Grau 48, Linien in Grau 70, weißer Text, zweite Zeilen in
+Grau 140, der Akzent (120, 200, 255), Grün (140, 235, 140), Bernstein
+(255, 170, 0), Rot (255, 90, 70) und die blaue Fläche (40, 90, 140) für
+die geltende Wahl und das SETUP des Startbildschirms.
 
 Die Statuszeile zeigt einen grünen Punkt und `PANEL`, solange ein Panel
 verbunden ist, sonst einen grauen Punkt und `LOKAL`; die Balken aus dem
@@ -58,11 +73,13 @@ Grün, unter 3,50V in Bernstein, oder `USB` bei einer Lesung unter 1,00V.
 
 Ein Tipp wirkt, wenn der Finger auf dem Ziel abhebt, auf dem er aufsetzte;
 ein Finger, der von seinem Ziel gleitet, tippt nichts. Eine Bewegung von
-mehr als 10px (1,3mm; am Panel 8px) ist ein Ziehen: auf einer Liste
-blättert es in ganzen Zeilen, eine Zeile je 59px Weg, und tippt nichts.
-Eine Liste zeigt nie eine angeschnittene Zeile; ein Rollbalken neben den
-Zeilen zeigt, wo die gezeigten Zeilen stehen. Kein Bedienelement des
-Moduls schaltet Strom oder eine Spannung ein, also ist keines ein Halten.
+mehr als 10px (1,3mm; am Panel 8px) tippt nichts und bewegt nichts: Es
+gibt kein Wischen und kein Blättern durch Ziehen. Eine Liste mit mehr
+Zeilen, als passen, zeigt eine Seite ganzer Zeilen und in der Leiste eine
+Taste `SEITE n`; die Taste zeigt die nächste Seite, und nach der letzten
+kommt wieder die erste. Ein Balken neben den Zeilen zeigt, wo die Seite
+steht, und nimmt keine Berührung. Kein Bedienelement des Moduls schaltet
+Strom oder eine Spannung ein, also ist keines ein Halten.
 
 Der Anzeige-Task läuft alle 20ms. Eine neue Seite oder eine, deren
 Elemente sich verschoben haben, hinzugekommen oder weggefallen sind (ein
@@ -84,9 +101,24 @@ Aktivität für das Dimmen und AUTO-AUS der Selbsthaltung.
 
 ## Startbildschirm
 
+Der Startbildschirm zeigt 10s nach dem Start, was der Startbildschirm des
+Anzeigemoduls zeigt: die Wortmarke `rcbench`, die Rolle
+(`LEISTUNGSMODUL` oder `WINKELMODUL`), den Namen des Moduls (der NAME im
+SETUP, sonst der BLE-Name), `FIRMWARE` und die Version, `JuWi made`, einen
+Balken der Restzeit (Bernstein, in Schritten von 100ms kürzer) und eine
+große Taste SETUP (blaue Fläche, weißer Text). Die Taste ist am 1.85 240 ×
+56px groß und der einzige Weg in SETUP. Sie steht die ganzen 10s, ob sich
+ein Panel verbindet oder nicht: Eine Verbindung beendet den
+Startbildschirm nicht. Nach den 10s führt er zur Startseite der Rolle; in
+einer Rolle ohne Startseite bleibt er. Danach öffnet sich SETUP erst nach
+einem Neustart (Aus- und Einschalten oder der Neustart des Updates). Ein
+offenes SETUP bleibt offen, wenn sich ein Panel oder ein Telefon
+verbindet.
+
 | Bildschirm | Zeigt |
 | --- | --- |
-| ![Der Startbildschirm](img/de/rnode-boot.png) | 10s nach dem Start: die Wortmarke, BOARD, ROLLE, BLE-Name, FIRMWARE, einen Balken der Restzeit in Schritten von 100ms und SETUP, solange kein Panel verbunden ist. Eine Verbindung oder das Ende der 10s führt zur Startseite der Rolle. In einer Rolle ohne Startseite bleibt der Startbildschirm |
+| ![Der Startbildschirm](img/de/rnode-boot.png) | 3s nach dem Start, POWER: die Wortmarke, Rolle, Name, FIRMWARE, JuWi made, der Balken, SETUP |
+| ![Der Startbildschirm, verbunden](img/de/rnode-boot-linked.png) | ein Panel hat sich in den 10s verbunden: SETUP bleibt |
 
 ## Die POWER-Startseite
 
@@ -98,13 +130,14 @@ den Vollausschlag des INA228 (163,84mV oder 40,96mV über dem Shunt), die
 Spannung gegen die erste Pack-Lesung von 1,00V oder mehr × 1,25, die
 Leistung gegen ihr Produkt. Unter den Karten stehen mAh und Wh des Laufs
 (CHARGE und ENERGY des INA228, gezählt ab dem Start des Laufs bei 5A für
-100ms) und der heißeste TMP1075. Die Leiste hält MAX/MIN und SETUP.
+100ms) und der heißeste TMP1075. Die Leiste hält MAX/MIN, eine Schaltfläche von 162px. SETUP steht nicht
+auf der Startseite.
 
 | Bildschirm | Zeigt |
 | --- | --- |
-| ![Die POWER-Startseite](img/de/rnode-meter.png) | ein Lauf an einem 6S-Pack, verbunden: SETUP gedimmt |
+| ![Die POWER-Startseite](img/de/rnode-meter.png) | ein Lauf an einem 6S-Pack, verbunden |
 | ![Kein Sensor](img/de/rnode-no-sensor.png) | kein Fenster vom INA228 in den letzten 200ms: Striche und `KEIN SENSOR` in Bernstein, an USB |
-| ![MAX/MIN](img/de/rnode-extremes.png) | höchste (MAX) und tiefste (MIN) Spannung, Strom und Leistung; SPITZENWERTE ZURÜCKSETZEN setzt die sechs und mAh und Wh des Laufs zurück |
+| ![MAX/MIN](img/de/rnode-extremes.png) | höchste (MAX) und tiefste (MIN) Spannung, Strom und Leistung; ZURÜCK geht zur Startseite; LÖSCHEN setzt die sechs und mAh und Wh des Laufs zurück |
 
 ## Die ANGLE-Startseite
 
@@ -153,25 +186,16 @@ NULLPUNKT zeigt 2s lang `NULLEN NACH AUFWÄRMEN` und die Rate und setzt
 keinen Nullpunkt.
 
 NULLPUNKT setzt die Anzeige des Moduls auf null, nur im RAM; die Frames
-auf der Verbindung behalten die gemessenen Winkel. `NULLPUNKT GESETZT`,
+auf der Verbindung behalten die gemessenen Winkel. NULLPUNKT ist die eine
+Schaltfläche der Leiste und immer zu sehen. `NULLPUNKT GESETZT`,
 `NUR DIESE ANZEIGE` und `NICHT GESPEICHERT` stehen 2s in den Statuszeilen.
 Solange ein Panel verbunden ist, hält das Panel den Nullpunkt: NULLPUNKT
-und SETUP sind gedimmt, ein Tipp auf NULLPUNKT zeigt 2s `NULLPUNKT AM
-PANEL`, ein Tipp auf SETUP `SETUP AM PANEL`, und ein NULLPUNKT des Panels
-setzt den Nullpunkt der Anzeige sofort.
-
-NULLPUNKT und SETUP sind auf der ANGLE-Startseite verborgen. Ein Tipp
-irgendwo auf das Glas zeigt sie; dieser Tipp drückt nichts, auch wo dann
-eine Taste steht. Sie bleiben 5s (`NB_BTN_MS`) nach der letzten Berührung
-stehen, und jede Berührung startet die 5s neu. Solange sie verborgen sind,
-zeigt die Leiste `TIPPEN: TASTEN`. Der C6-1.47 zeigt sie stattdessen nach
-5s Halten ([Das C6-1.47-Modul](Nodes-c6147-de.md#touch)). Eine Berührung
-auf einem anderen Bildschirm zählt ebenso: zurück aus SETUP stehen die
-Tasten 5s. Ein Popup der Selbsthaltung oder der Update-Bildschirm über der
-Startseite nimmt seine Berührungen selbst: sein erster Tipp erreicht AUS
-oder AN LASSEN. Beide Platinen mit der ANGLE-Rolle haben Touch; ohne Antwort
-des Touch-Controllers erscheinen die Tasten nie, und `ang zero` und
-`ang cal` an der Konsole bleiben.
+ist gedimmt, ein Tipp darauf zeigt 2s `NULLPUNKT AM PANEL`, und ein
+NULLPUNKT des Panels setzt den Nullpunkt der Anzeige sofort. Die Startseite
+hat keine Taste SETUP und keine verborgene Taste: Kein Tipp auf das Glas
+zeigt oder drückt etwas außer NULLPUNKT. Ein Popup der Selbsthaltung oder
+der Update-Bildschirm über der Startseite nimmt seine Berührungen selbst.
+`ang zero` und `ang cal` an der Konsole bleiben.
 
 | Bildschirm | Zeigt |
 | --- | --- |
@@ -182,7 +206,6 @@ des Touch-Controllers erscheinen die Tasten nie, und `ang zero` und
 | ![Keine LÄNGE](img/de/rnode-angle-no-length.png) | keine LÄNGE an beiden Enden |
 | ![NULLPUNKT GESETZT](img/de/rnode-zero-set.png) | die 2s nach einem NULLPUNKT |
 | ![NULLPUNKT abgelehnt](img/de/rnode-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
-| ![NULLPUNKT und SETUP verborgen](img/de/rnode-angle-hidden.png) | 5s nach der letzten Berührung: ein Tipp zeigt sie |
 | ![FERNKALIBRIERUNG](img/de/rnode-angle-remote.png) | eine Zentrale kalibriert |
 | ![AUFWÄRMEN](img/de/rnode-angle-warming.png) | nach dem Einschalten: die Temperatur steigt um 0.4°C/min |
 | ![NULLPUNKT beim Aufwärmen abgelehnt](img/de/rnode-zero-warming.png) | NULLPUNKT getippt, während das Modul sich aufwärmt |
@@ -190,14 +213,16 @@ des Touch-Controllers erscheinen die Tasten nie, und `ang zero` und
 
 ## SETUP
 
-SETUP öffnet sich von der Startseite oder vom Startbildschirm, solange
-kein Panel verbunden ist; ein Tipp auf das gedimmte SETUP zeigt 2s `SETUP
-AM PANEL`. Solange SETUP offen ist, wirbt das Modul nicht. SETUP ist ein
-Hub aus Kacheln; eine Kachel öffnet eine Liste ihrer Einstellungen mit dem
-Wert rechts; ein Tipp auf eine Zeile öffnet ihre Popup-Liste, ihr
-Ziffernfeld oder ihre Tastatur. Der Tag geht zurück: eine Popup-Liste zu
-ihrer Liste, eine Liste zum Hub, der Hub zur Startseite. Ziffernfeld und
-Tastatur haben keinen Tag: ABBRUCH geht zurück zur Liste.
+SETUP öffnet sich nur über die Taste des Startbildschirms
+([Startbildschirm](#startbildschirm)), mit oder ohne verbundenes Panel.
+Solange SETUP offen ist, wirbt das Modul nicht. SETUP ist ein Hub aus
+Kacheln; eine Kachel öffnet eine Liste ihrer Einstellungen mit dem Wert
+rechts; ein Tipp auf eine Zeile öffnet ihre Popup-Liste, ihr Ziffernfeld
+oder ihre Tastatur. Jeder Bildschirm des SETUP hat ZURÜCK als Taste unten
+links in der Leiste: eine Popup-Liste, ein Ziffernfeld oder eine Tastatur
+geht zurück zu ihrer Liste (der Wert davor bleibt), eine Liste zum Hub,
+der Hub zur Startseite. Der Tag nennt den Bildschirm und nimmt keine
+Berührung.
 
 | Rolle | Kachel | Zeilen |
 | --- | --- | --- |
@@ -209,27 +234,29 @@ Tastatur haben keinen Tag: ABBRUCH geht zurück zur Liste.
 | ANGLE | ANZEIGE | DIMMEN NACH: AUS, 10, 30 oder 60s ohne Berührung oder Taste, dann 30% Hintergrundlicht; AUTO-AUS: AUS, 5, 10 oder 30min ohne Verbindung, Berührung oder Taste |
 | ANGLE | KALIBRIEREN | die Kalibrierung in 6 Schritten (unten); die Kachel zeigt `KALIBRIERT` in Grün oder `NICHT KALIBRIERT` in Bernstein |
 
-Eine Popup-Liste zeigt eine Zeile je Wert, den Wert, den das SETUP hält, im
-Akzent; ein Tipp übernimmt einen Wert, ABBRECHEN behält den vorigen. Die 17
-Werte der INA228-ADRESSE und die 6 der BOGENSKALA blättern. Das
-Ziffernfeld hat die Tasten des Panels: 7 8 9 DEL, 4 5 6 CLR, 1 2 3
-ABBRUCH, 0 OK; es tippt bis zu 5 Ziffern; OK lehnt einen Wert außerhalb
-des unter den Tasten gezeigten Bereichs ab und zeigt den Bereich in
-Bernstein. Die Tastatur hat die Tasten des Panels in 3 Seiten zu 14
-Zeichen: A bis N; O bis Z, `-` und `_`; 0 bis 9, `.` und LEER. Die
-Seitentaste nennt die nächste Seite (`OPQ`, `123`, `ABC`); DEL, ABBRUCH und
-OK stehen auf jeder Seite. NAME nimmt höchstens 16 Zeichen; OK entfernt
-die Leerzeichen an beiden Enden; ein leerer NAME ist kein Name.
+Eine Popup-Liste zeigt eine Zeile je Wert, den Wert, den das SETUP hält,
+auf der blauen Fläche; ein Tipp übernimmt einen Wert, ZURÜCK behält den
+vorigen. Die 17 Werte der INA228-ADRESSE und die 6 der BOGENSKALA stehen
+auf Seiten: Die Liste öffnet auf der Seite des geltenden Werts, und
+`SEITE n` zeigt die nächste. Das Ziffernfeld hat die Tasten 7 8 9 DEL,
+4 5 6 CLR, 1 2 3 0 und in der Leiste ZURÜCK und OK; es tippt bis zu 5
+Ziffern; OK lehnt einen Wert außerhalb des unter den Tasten gezeigten
+Bereichs ab und zeigt den Bereich in Bernstein. Die Tastatur hat 3 Seiten
+zu 14 Zeichen: A bis N; O bis Z, `-` und `_`; 0 bis 9, `.` und LEER. Die
+letzte Reihe hält ZURÜCK, die Seitentaste (sie nennt die nächste Seite:
+`OPQ`, `123`, `ABC`), DEL und OK und steht auf jeder Seite. NAME nimmt
+höchstens 16 Zeichen; OK entfernt die Leerzeichen an beiden Enden; ein
+leerer NAME ist kein Name.
 
 SPEICHERN auf dem Hub und auf jeder Liste speichert die Werte, die
 abweichen, löscht höchste und tiefste Werte und den Lauf und bleibt: es
 ist grün, solange ein Wert abweicht, sonst `GESPEICHERT` und gedimmt. Eine
-neue ROLLE startet das Modul in ihr neu. Der Tag auf dem Hub mit
+neue ROLLE startet das Modul in ihr neu. ZURÜCK auf dem Hub mit
 abweichenden Werten öffnet UNGESPEICHERTE ÄNDERUNGEN: jede Zeile als
 `Name: gespeichert > jetzt`, und BLEIBEN (zurück zum Hub), VERWERFEN (zur
 Startseite, die vorigen Werte) und SPEICHERN (speichern, dann zur
-Startseite). 60s ohne Berührung oder eine Verbindung verlassen SETUP ohne
-zu speichern; KALIBRIEREN wartet. MODULACHSE, LÄNGE und BOGENSKALA liegen
+Startseite). 60s ohne Berührung verlassen SETUP ohne zu speichern; KALIBRIEREN
+wartet. Ein Panel, das sich verbindet, verlässt SETUP nicht. MODULACHSE, LÄNGE und BOGENSKALA liegen
 im NVS-Namensraum "ang" (Schlüssel "axis", "len", "arc"), AUTO-AUS und
 DIMMEN NACH in "latch" ("autooff", "dim").
 
@@ -244,7 +271,7 @@ DIMMEN NACH in "latch" ("autooff", "dim").
 | ![MONTAGE](img/de/rnode-setup-mount.png) | MODULACHSE, LÄNGE, BOGENSKALA |
 | ![ANZEIGE](img/de/rnode-setup-screen.png) | DIMMEN NACH, AUTO-AUS |
 | ![ROLLE](img/de/rnode-setup-role.png) | die Popup-Liste der ROLLE |
-| ![INA228-ADRESSE](img/de/rnode-setup-addr.png) | die Popup-Liste der INA228-ADRESSE auf 0x45, geblättert |
+| ![INA228-ADRESSE](img/de/rnode-setup-addr.png) | die Popup-Liste der INA228-ADRESSE auf 0x45, ihre Seite 2 |
 | ![INA228-MESSBEREICH](img/de/rnode-setup-range.png) | die Popup-Liste des INA228-MESSBEREICHS |
 | ![Die Werte von LICHT](img/de/rnode-setup-light-pick.png) | die Popup-Liste von LICHT |
 | ![MODULACHSE](img/de/rnode-setup-axis.png) | die Popup-Liste der MODULACHSE |
@@ -257,7 +284,6 @@ DIMMEN NACH in "latch" ("autooff", "dim").
 | ![Die Ziffern des NAME](img/de/rnode-setup-name-digits.png) | die dritte Seite der Tastatur |
 | ![I2C-SCAN](img/de/rnode-setup-scan.png) | I2C-SCAN des Board-Busses mit einem MATEK-INA228-Board und einem TMP1075 |
 | ![UNGESPEICHERTE ÄNDERUNGEN](img/de/rnode-setup-leave.png) | zwei Änderungen, BLEIBEN, VERWERFEN, SPEICHERN |
-| ![SETUP mit Verbindung](img/de/rnode-setup-panel.png) | SETUP mit Verbindung getippt |
 
 ## KALIBRIEREN
 
@@ -295,13 +321,13 @@ Seite wird aus einem wandernden Offset erfasst. Eine still liegende Seite wird 2
 ihrem ersten Messwert erfasst, dazu bis zu ein 20ms-Takt des Bildschirms.
 Eine erfasste
 Seite zeigt das |g| ihres Mittels, den Balken in Grün und die nächste
-Seite, und WEITER leuchtet; ZURÜCK erfasst die vorige Seite neu. WEITER
+Seite, und WEITER leuchtet. WEITER
 nach der sechsten löst Offset und Skala je Achse und lehnt ein Ergebnis
 ab, dessen kalibriertes |g| einer Seite mehr als 2% von 1,000g abweicht.
 Eine übernommene Kalibrierung gilt sofort und bleibt im NVS (Namensraum
 "ang", Schlüssel "cal"); die Frames tragen `RCNODE_ANF_UNCAL`, bis eine
-gilt. Der Tag beendet KALIBRIEREN bei jedem Schritt und behält die
-Kalibrierung davor. Das Ergebnis zeigt |g| jeder Seite, `ÜBERNOMMEN` und
+gilt. ZURÜCK, die Taste unten links, beendet KALIBRIEREN bei jedem Schritt
+und behält die Kalibrierung davor. Das Ergebnis zeigt |g| jeder Seite, `ÜBERNOMMEN` und
 `GESPEICHERT` mit FERTIG, oder `ABGELEHNT` und `NEU KALIBRIEREN` mit
 ERNEUT und FERTIG.
 

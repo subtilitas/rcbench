@@ -1,23 +1,24 @@
 /**
  * @file node_view.h
  * @brief The display node's 320 x 240 screen without hardware: the
- *        touch's tap and hold, the layout and the drawing onto a gfx
- *        canvas of the values node_vmodel.h keeps.  Pure C, under the host
- *        suite (test_node_view, tools/render_node.py).
+ *        touch's tap, the layout and the drawing onto a gfx canvas of the
+ *        values node_vmodel.h keeps.  Pure C, under the host suite
+ *        (test_node_view, tools/render_node.py).
  *
  * The screen is 320 x 240, landscape.  A band of 30px at the top names the
- * link and, when no value comes, the sensor; under it three rows of 70px,
+ * link and, when no value comes, the sensor; under it three rows of 52px,
  * voltage, current and power.  Each row holds the live value in 32x44
  * digits on the left and its highest (an up triangle) and lowest (a down
- * triangle) in 10x20 text right of NV_SPLIT_X.
+ * triangle) in 10x20 text right of NV_SPLIT_X.  The foot row holds one
+ * button, RESET, of 96 x 48px at x 216, y 188 (slot 2 of node_ui.h's
+ * foot row).
  *
  * Values (node_vmodel.h): the live value is the mean of the windows since
  * the last frame (NV_FRAME_MS, 5 frames a second); the highest and lowest
  * are those of the single windows since the start or the last reset.
  *
- * Touch: a tap (down, then up before NV_HOLD_MS) on a row's highest and
- * lowest resets that row's two; a hold of NV_HOLD_MS anywhere resets all
- * six, once, while still held.  Nothing else is a touch function.
+ * Touch: a tap on RESET resets all six.  Nothing else is a touch
+ * function: no hold, no swipe, no tap elsewhere.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -39,7 +40,7 @@ extern "C" {
 #define NV_W        320  /**< width */
 #define NV_H        240  /**< height */
 #define NV_BAND_H    30  /**< the band at the top */
-#define NV_ROW_H     70  /**< one value's row */
+#define NV_ROW_H     52  /**< one value's row */
 #define NV_SPLIT_X  220  /**< the live value left, its highest and lowest right */
 #define NV_VAL_RIGHT 196 /**< the live value's digits end here */
 #define NV_EXT_TEXT_X 244 /**< the highest's and lowest's text starts here */
@@ -49,8 +50,6 @@ extern "C" {
 
 /** @brief Timing, ms. @{ */
 #define NV_FRAME_MS  200u  /**< a frame: 5 a second */
-#define NV_HOLD_MS  2000u  /**< a hold that resets all */
-#define NV_HINT_MS   300u  /**< a press this long shows the hold's bar */
 #define NV_UP_MS      60u  /**< no touch this long is the release */
 /** @} */
 
@@ -59,7 +58,6 @@ typedef struct {
     uint8_t    lang;     /**< RCNODE_LANG_*; English unless linked */
     bool       linked;   /**< a central is connected and subscribed */
     nv_frame_t f;        /**< the values */
-    uint16_t   hold_pm;  /**< the hold's progress, 0 to 1000 per mille */
 } nv_model_t;
 
 /** @brief The drawing's memory: what each part shows now. */
@@ -67,7 +65,7 @@ typedef struct {
     bool     drawn;              /**< the frame holds a full draw */
     char     left[24];           /**< the band's link text */
     char     right[24];          /**< the band's right text */
-    uint16_t bar;                /**< the hold bar's width, px */
+    char     reset[12];          /**< RESET's label */
     char     val[NV_Q_N][12];    /**< each live value */
     char     hi[NV_Q_N][12];     /**< each highest */
     char     lo[NV_Q_N][12];     /**< each lowest */
@@ -76,7 +74,6 @@ typedef struct {
 /** @brief The touch's memory. */
 typedef struct {
     bool     down;    /**< a press runs */
-    bool     fired;   /**< its hold fired */
     uint32_t t_down;  /**< when it started */
     uint32_t t_seen;  /**< when a touch was last read */
     int16_t  x;       /**< where it started, screen px */
@@ -87,7 +84,6 @@ typedef struct {
 typedef enum {
     NV_TOUCH_NONE = 0,  /**< nothing */
     NV_TOUCH_TAP,       /**< a tap at nv_touch_t's x, y */
-    NV_TOUCH_HOLD,      /**< the hold of NV_HOLD_MS */
 } nv_touch_ev_t;
 
 /**
@@ -97,30 +93,25 @@ typedef enum {
  * @param x      Where, screen px (nv_touch_map()).
  * @param y      Where, screen px.
  * @param now_ms The clock; wraps are handled.
- * @return NV_TOUCH_HOLD once, on the first read with the finger down
- *         NV_HOLD_MS or more into a press; NV_TOUCH_TAP when a press that
- *         did not hold ends, NV_UP_MS after the last touch;
- *         NV_TOUCH_NONE otherwise.
+ * @return NV_TOUCH_TAP when a press ends, NV_UP_MS after the last touch,
+ *         at the point it began; NV_TOUCH_NONE otherwise.
  */
 nv_touch_ev_t nv_touch_step(nv_touch_t *t, bool down, int x, int y,
                             uint32_t now_ms);
 
 /**
- * @brief The hold's progress for its bar.
- * @param t      The touch; NULL is 0.
- * @param now_ms The clock.
- * @return 0 without a press, before NV_HINT_MS and after the hold fired;
- *         else the time held over NV_HOLD_MS, per mille, up to 1000.
+ * @brief RESET's box.
+ * @return The box, 96 x 48px at x 216, y 188.
  */
-uint16_t nv_touch_progress(const nv_touch_t *t, uint32_t now_ms);
+gfx_rect_t nv_reset_rect(void);
 
 /**
- * @brief The row whose highest and lowest a point falls on.
+ * @brief Whether a point is on RESET.
  * @param x Screen px.
  * @param y Screen px.
- * @return NV_Q_*; -1 left of NV_SPLIT_X, in the band or off the screen.
+ * @return true on the button; false elsewhere, in the rows and the band.
  */
-int nv_hit(int x, int y);
+bool nv_hit_reset(int x, int y);
 
 /**
  * @brief The touch controller's point on the screen.  The FT6336G reports
@@ -144,10 +135,17 @@ void nv_touch_map(int tx, int ty, int *sx, int *sy);
 const char *nv_text_link(uint8_t lang, bool linked);
 
 /**
+ * @brief RESET's label.
+ * @param lang   RCNODE_LANG_*; another value is English.
+ * @param linked The link stands.
+ * @return "RESET"; "LÖSCHEN" with a link and LANG German.
+ */
+const char *nv_text_reset(uint8_t lang, bool linked);
+
+/**
  * @brief The band's right text.
  * @param m The model.
- * @return During a hold "RESET ALL" or "ALLE ZURÜCKSETZEN"; without values
- *         "NO SENSOR" or "KEIN SENSOR"; else "".
+ * @return Without values "NO SENSOR" or "KEIN SENSOR"; else "".
  */
 const char *nv_text_right(const nv_model_t *m);
 

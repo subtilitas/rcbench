@@ -55,19 +55,20 @@ static void band(gfx_canvas_t *c, const char *left, const char *right,
 }
 
 /**
- * @brief The bottom buttons of the list, the scan and the choice.
- * @param c The canvas.  @param s The state.  @param left Its label.
- * @param right Its label.  @param right_face The right one's colour.
+ * @brief The foot row of the scan and the address choice: BACK at the
+ *        left, AGAIN at the right.
+ * @param c The canvas.  @param s The state.
  */
-static void bottom(gfx_canvas_t *c, const ns_t *s, const char *left,
-                   const char *right, gfx_color_t right_face)
+static void foot_again(gfx_canvas_t *c, const ns_t *s)
 {
     gfx_rect_t r;
     if (ns_box(s, NS_T_LEFT, &r)) {
-        nui_button(c, r, left, &gfx_font_12x24, C_KEY, C_TEXT);
+        nui_button(c, r, ns_text(s->lang, NS_TX_BACK), &gfx_font_10x20, C_KEY,
+                   C_TEXT);
     }
     if (ns_box(s, NS_T_RIGHT, &r)) {
-        nui_button(c, r, right, &gfx_font_12x24, right_face, C_TEXT);
+        nui_button(c, r, ns_text(s->lang, NS_TX_AGAIN), &gfx_font_10x20,
+                   C_KEY, C_TEXT);
     }
 }
 
@@ -92,8 +93,8 @@ static void draw_splash(gfx_canvas_t *c, const ns_t *s)
 }
 
 /**
- * @brief SETUP's lists: page 1's four rows or page 2's three, then BACK,
- *        the other page and SAVE at 10 x 20.
+ * @brief SETUP's lists: a page of up to 3 rows of 48px, then BACK, the
+ *        next page and SAVE at 10 x 20.
  * @param c The canvas.  @param s The state.
  */
 static void draw_list(gfx_canvas_t *c, const ns_t *s)
@@ -101,30 +102,33 @@ static void draw_list(gfx_canvas_t *c, const ns_t *s)
     static const int k_label[7] = { NS_TX_NAME, NS_TX_SCAN, NS_TX_ADDR,
                                     NS_TX_SHUNT, NS_TX_SCREEN, NS_TX_LIGHT,
                                     NS_TX_INA_RANGE };
-    const int first = s->mode == NS_LIST2 ? NS_ROW_SCREEN : 0;
     gfx_fill_rect(c, 0, 0, W, H, C_BG);
-    band(c, ns_text(s->lang, NS_TX_TITLE), s->mode == NS_LIST2 ? "2/2" : "1/2",
+    band(c, ns_text(s->lang, NS_TX_TITLE),
+         s->mode == NS_LIST ? "1/3" : s->mode == NS_LIST2 ? "2/3" : "3/3",
          C_DIM);
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 3; ++i) {
         gfx_rect_t r;
-        if (!ns_box(s, NS_T_ROW0 + i, &r)) {
+        const int row = ns_list_row(s, i);
+        if (row < 0 || !ns_box(s, NS_T_ROW0 + i, &r)) {
             continue;
         }
         gfx_hline(c, 0, r.y + r.h + 1, W, C_LINE);
         const gfx_rect_t t = gfx_rect_make(PAD, r.y + (r.h - 20) / 2,
                                            W - 2 * PAD, 20);
-        gfx_text_in(c, t, ns_text(s->lang, k_label[first + i]), &gfx_font_10x20,
+        gfx_text_in(c, t, ns_text(s->lang, k_label[row]), &gfx_font_10x20,
                     C_TEXT, 1, GFX_ALIGN_LEFT);
         char v[32];
-        ns_row_value(s, first + i, v, sizeof v);
+        ns_row_value(s, row, v, sizeof v);
         gfx_text_in(c, t, v, &gfx_font_10x20,
-                    first + i == 0 && s->edit.name[0] != '\0' ? C_ACCENT : C_DIM,
+                    row == 0 && s->edit.name[0] != '\0' ? C_ACCENT : C_DIM,
                     1, GFX_ALIGN_RIGHT);
     }
     static const int k_btn[3] = { NS_T_LEFT, NS_T_PAGE, NS_T_RIGHT };
+    const int next = s->mode == NS_LIST ? NS_TX_PAGE2
+                     : s->mode == NS_LIST2 ? NS_TX_PAGE3 : NS_TX_PAGE1;
     const char *const label[3] = {
         ns_text(s->lang, NS_TX_BACK),
-        ns_text(s->lang, s->mode == NS_LIST2 ? NS_TX_PAGE1 : NS_TX_PAGE2),
+        ns_text(s->lang, next),
         ns_text(s->lang, NS_TX_SAVE),
     };
     for (int k = 0; k < 3; ++k) {
@@ -137,8 +141,8 @@ static void draw_list(gfx_canvas_t *c, const ns_t *s)
 }
 
 /**
- * @brief A page 2 row's choice list: a button per value, the value
- *        in force on its own face, and BACK.
+ * @brief A row's choice list: a button per value, the value in force on
+ *        its own face, and BACK.
  * @param c The canvas.  @param s The state.
  */
 static void draw_pick(gfx_canvas_t *c, const ns_t *s)
@@ -155,8 +159,8 @@ static void draw_pick(gfx_canvas_t *c, const ns_t *s)
         }
     }
     gfx_rect_t r;
-    if (ns_box(s, NS_T_RIGHT, &r)) {
-        nui_button(c, r, ns_text(s->lang, NS_TX_BACK), &gfx_font_12x24, C_KEY,
+    if (ns_box(s, NS_T_LEFT, &r)) {
+        nui_button(c, r, ns_text(s->lang, NS_TX_BACK), &gfx_font_10x20, C_KEY,
                C_TEXT);
     }
 }
@@ -208,7 +212,7 @@ static void draw_shunt(gfx_canvas_t *c, const ns_t *s)
         gfx_rect_t r;
         if (ns_box(s, NS_T_KEY0 + k, &r)) {
             nui_button(c, r, ns_kp_label(s, k), k <= 9 ? &gfx_font_20x36
-                                                   : &gfx_font_12x24,
+                                                   : &gfx_font_10x20,
                    k == NS_KP_OK ? C_SEL : C_KEY, C_TEXT);
         }
     }
@@ -278,8 +282,7 @@ static void draw_scan(gfx_canvas_t *c, const ns_t *s)
         nui_center(c, gfx_rect_make(0, 100, W, 20),
                ns_text(s->lang, NS_TX_NO_ANSWER), &gfx_font_10x20, C_WARN);
     }
-    bottom(c, s, ns_text(s->lang, NS_TX_AGAIN), ns_text(s->lang, NS_TX_BACK),
-           C_KEY);
+    foot_again(c, s);
 }
 
 /**
@@ -304,12 +307,17 @@ static void draw_addr(gfx_canvas_t *c, const ns_t *s)
             chip(c, r, a, s, a == s->edit.i228);
         }
     }
+    if (ns_box(s, NS_T_PAGE, &r)) {
+        char pg[16];
+        (void)snprintf(pg, sizeof pg, ns_text(s->lang, NS_TX_PAGE_N),
+                       (unsigned)((s->apage + 1) % ns_addr_pages(s) + 1));
+        nui_button(c, r, pg, &gfx_font_10x20, C_KEY, C_TEXT);
+    }
     if (s->scan.done && s->scan.n_ina228 == 0u) {
         nui_center(c, gfx_rect_make(0, 156, W, 20), ns_text(s->lang, NS_TX_NO_INA),
                &gfx_font_10x20, C_WARN);
     }
-    bottom(c, s, ns_text(s->lang, NS_TX_AGAIN), ns_text(s->lang, NS_TX_BACK),
-           C_KEY);
+    foot_again(c, s);
 }
 
 int nsv_render(nsv_t *v, gfx_canvas_t *c, const ns_t *s, uint32_t now_ms)
@@ -322,7 +330,8 @@ int nsv_render(nsv_t *v, gfx_canvas_t *c, const ns_t *s, uint32_t now_ms)
         switch (s->mode) {
         case NS_SPLASH: draw_splash(c, s); break;
         case NS_LIST:
-        case NS_LIST2:  draw_list(c, s);   break;
+        case NS_LIST2:
+        case NS_LIST3:  draw_list(c, s);   break;
         case NS_PICK:   draw_pick(c, s);   break;
         case NS_NAME:   draw_name(c, s);   break;
         case NS_SHUNT:  draw_shunt(c, s);  break;

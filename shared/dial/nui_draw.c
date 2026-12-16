@@ -332,17 +332,17 @@ static void draw_opt(gfx_canvas_t *c, const nui_item_t *it, bool down)
 {
     const gfx_rect_t r = it->r;
     const bool on = (it->flags & NUI_F_ON) != 0u;
-    const gfx_color_t body = on ? col(UI_C_ACCENT)
-                             : down ? col(UI_C_PANEL_HI)
-                                    : col(UI_C_PANEL_SUNK);
+    const gfx_color_t body = on ? col(UI_C_EDGE_HI)
+                             : down ? gfx_lerp(col(UI_C_PANEL_HI), GFX_WHITE,
+                                               PRESS_MIX)
+                                    : col(UI_C_PANEL_HI);
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, R_CTL, body);
     if (!on) {
         gfx_hline(c, r.x + R_CTL, r.y + 1, r.w - 2 * R_CTL,
                   gfx_lerp(body, GFX_WHITE, 38u));
     }
     text_in(c, gfx_rect_make(r.x + PAD, r.y, r.w - 2 * PAD, r.h), it->text,
-            it->font, on ? col(UI_C_TEXT_ON_LIGHT) : col(UI_C_TEXT),
-            GFX_ALIGN_CENTER);
+            it->font, col(UI_C_TEXT), GFX_ALIGN_CENTER);
 }
 
 /** @brief A hub tile.  @param c the canvas @param it the item @param down

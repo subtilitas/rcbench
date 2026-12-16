@@ -13,48 +13,45 @@
 #include <stdio.h>
 #include <string.h>
 
-/** @brief The boxes, px, on the 320 x 240 screen. @{ */
+/** @brief The boxes, px, on the 320 x 240 screen.  Every box a tap acts
+ *  on is NUI_MIN_H (48px) high or more. @{ */
 #define SCR_W    320   /**< the screen's width */
-#define ROW_Y     34   /**< SETUP's first row's top */
-#define ROW_P     38   /**< the rows' pitch */
-#define ROW_H     34   /**< a row's height */
-#define BTN_Y    196   /**< the bottom buttons */
-#define BTN_H     40   /**< their height */
-#define BTN_W    148   /**< their width */
-#define BTN_LX     8   /**< BACK's left edge */
-#define BTN_RX   164   /**< SAVE's left edge */
-#define OPT_Y     36   /**< a choice list's first value */
-#define OPT_P     48   /**< its pitch */
-#define OPT_H     44   /**< a value's height */
+#define ROW_Y     32   /**< SETUP's first row's top */
+#define ROW_P     52   /**< the rows' pitch */
+#define ROW_H     48   /**< a row's height */
+#define OPT_Y     32   /**< a choice list's first value */
+#define OPT_P     52   /**< its pitch */
+#define OPT_H     48   /**< a value's height */
 #define KB_Y      40   /**< the keyboard's first key row */
-#define KB_P      36   /**< its rows' pitch */
+#define KB_P      48   /**< its rows' pitch */
 #define KB_W      32   /**< a key's width */
-#define KB_H      34   /**< a key's height */
-#define KB_BOT_Y 186   /**< the keyboard's bottom row */
-#define KB_BOT_H  50   /**< its height */
+#define KB_H      48   /**< a key's height */
 #define KP_Y      44   /**< the keypad's first row */
 #define KP_P      48   /**< its rows' pitch */
-#define KP_H      44   /**< a key's height */
+#define KP_H      48   /**< a key's height */
 #define KP_CP     80   /**< its columns' pitch */
 #define KP_W      76   /**< a key's width */
 #define CHIP_W    50   /**< an address chip */
 #define CHIP_P    52   /**< the chips' column pitch */
 #define SCAN_Y    36   /**< the scan's first chip row */
 #define SCAN_RP   30   /**< its rows' pitch */
-#define SCAN_H    26   /**< a chip's height */
-#define AUTO_Y    36   /**< the address choice's AUTO */
-#define AUTO_H    34   /**< its height */
-#define ADDR_Y    76   /**< its first chip row */
-#define ADDR_RP   36   /**< its rows' pitch */
-#define ADDR_H    32   /**< a chip's height */
+#define SCAN_H    26   /**< a chip's height: a result, not a button */
+#define AUTO_Y    32   /**< the address choice's AUTO */
+#define AUTO_H    48   /**< its height */
+#define ADDR_Y    84   /**< its first chip row */
+#define ADDR_RP   50   /**< its rows' pitch */
+#define ADDR_H    48   /**< a chip's height */
 #define COLS       6   /**< chips a row */
+#define OK_X     112   /**< the keypad's OK: its left edge */
+#define OK_W     200   /**< and its width */
 /** @} */
 
 _Static_assert(NS_SPLASH_MS == NUI_SPLASH_MS, "the splash lasts as node_ui.h says");
 
-/** @brief The keyboard's 40 characters, row by row; the backspace character is DEL. */
+/** @brief The keyboard's 40 characters: the letters in the keyboard's
+ *  rows, the digits, "-", "_", "." and, last, the backspace character DEL. */
 static const char k_kb[NS_KB_CHARS + 1] =
-    "1234567890QWERTYUIOPASDFGHJKL-ZXCVBNM_.\b";
+    "QWERTYUIOPASDFGHJKLZXCVBNM1234567890-_.\b";
 
 /** @brief The keypad's digit at each of its grid's 12 places, row by row;
  *  -1 marks DEL, -2 CLR. */
@@ -85,6 +82,7 @@ static const char *const k_text[NS_TX_COUNT][2] = {
     { "+%u",                "+%u" },
     { "PAGE 1",             "SEITE 1" },
     { "PAGE 2",             "SEITE 2" },
+    { "PAGE 3",             "SEITE 3" },
     { "SCREEN",             "ANZEIGE" },
     { "LIGHT",              "LICHT" },
     { "VALUES",             "WERTE" },
@@ -96,6 +94,8 @@ static const char *const k_text[NS_TX_COUNT][2] = {
     { "INA228 RANGE",       "INA228-MESSBEREICH" },
     { "FINE",               "FINE" },
     { "COARSE",             "COARSE" },
+    { "ANGLE NODE",         "WINKELMODUL" },
+    { "PAGE %u",            "SEITE %u" },
 };
 
 const char *ns_text(uint8_t lang, int t)
@@ -111,6 +111,7 @@ void ns_init(ns_t *s, const nst_vals_t *vals, uint8_t lang,
 {
     memset(s, 0, sizeof *s);
     s->mode = NS_SPLASH;
+    s->from = NS_LIST;
     s->lang = lang == RCNODE_LANG_DE ? RCNODE_LANG_DE : RCNODE_LANG_EN;
     if (fw != NULL) {
         memcpy(s->fw, fw, sizeof s->fw);
@@ -136,21 +137,36 @@ bool ns_in_setup(const ns_t *s)
 static void go(ns_t *s, int mode)
 {
     s->mode = (uint8_t)mode;
+    if (mode == NS_ADDR) {
+        s->apage = 0u;
+    }
+    if (mode == NS_LIST || mode == NS_LIST2 || mode == NS_LIST3) {
+        s->from = (uint8_t)mode;
+    }
     ++s->rev;
 }
 
-ns_act_t ns_tick(ns_t *s, uint32_t now_ms, bool linked)
+/**
+ * @brief Back to the list page a screen was opened from.
+ * @param s The state.
+ */
+static void to_list(ns_t *s)
+{
+    go(s, s->from);
+}
+
+ns_act_t ns_tick(ns_t *s, uint32_t now_ms)
 {
     if (s == NULL) {
         return NS_ACT_NONE;
     }
     if (s->mode == NS_SPLASH) {
-        if (linked || now_ms - s->t_start >= NS_SPLASH_MS) {
+        if (now_ms - s->t_start >= NS_SPLASH_MS) {
             go(s, NS_METER);
         }
         return NS_ACT_NONE;
     }
-    if (ns_in_setup(s) && (linked || now_ms - s->t_touch >= NS_IDLE_MS)) {
+    if (ns_in_setup(s) && now_ms - s->t_touch >= NS_IDLE_MS) {
         go(s, NS_METER);
         return NS_ACT_LEAVE;
     }
@@ -189,6 +205,30 @@ static uint8_t addr_chip(const ns_t *s, int i)
     return 0u;
 }
 
+/**
+ * @brief The choices of the address choice: the scan's INA228s and the
+ *        fixed address in force that the scan did not find.
+ * @param s The state.
+ * @return The count.
+ */
+static int addr_total(const ns_t *s)
+{
+    int n = 0;
+    while (n < 64 && addr_chip(s, n) != 0u) {
+        ++n;
+    }
+    return n;
+}
+
+int ns_addr_pages(const ns_t *s)
+{
+    if (s == NULL || s->mode != NS_ADDR) {
+        return 1;
+    }
+    const int n = addr_total(s);
+    return n > NS_ADDR_CHIPS ? (n + NS_ADDR_CHIPS - 1) / NS_ADDR_CHIPS : 1;
+}
+
 int ns_chips(const ns_t *s)
 {
     if (s == NULL) {
@@ -198,11 +238,8 @@ int ns_chips(const ns_t *s)
         return s->scan.n > NS_SCAN_CHIPS ? NS_SCAN_CHIPS - 1 : (int)s->scan.n;
     }
     if (s->mode == NS_ADDR) {
-        int n = 0;
-        while (n < NS_ADDR_CHIPS && addr_chip(s, n) != 0u) {
-            ++n;
-        }
-        return n;
+        const int left = addr_total(s) - (int)s->apage * NS_ADDR_CHIPS;
+        return left < 0 ? 0 : left > NS_ADDR_CHIPS ? NS_ADDR_CHIPS : left;
     }
     return 0;
 }
@@ -213,7 +250,7 @@ uint8_t ns_chip_addr(const ns_t *s, int i)
         return 0u;
     }
     return s->mode == NS_SCAN ? nscan_at(&s->scan, (unsigned)i, false)
-                              : addr_chip(s, i);
+                              : addr_chip(s, (int)s->apage * NS_ADDR_CHIPS + i);
 }
 
 /**
@@ -232,37 +269,73 @@ static bool box(gfx_rect_t *out, int x, int y, int w, int h)
 }
 
 /**
- * @brief A keyboard key's box.
- * @param k The key.  @param out Receives it.
- * @return false out of range.
+ * @brief A keyboard key's box on the page shown.  The ABC page: Q to P,
+ *        A to L and DEL, Z to M; the 123 page: 0 to 9, SPACE, CLR and DEL,
+ *        "-", "_" and ".".  The foot row: BACK, the other page, OK.
+ * @param s The state.  @param k The key.  @param out Receives it.
+ * @return false when the key is not on the page shown.
  */
-static bool kb_box(int k, gfx_rect_t *out)
+static bool kb_box(const ns_t *s, int k, gfx_rect_t *out)
 {
-    if (k >= 0 && k < NS_KB_CHARS) {
-        return box(out, (k % 10) * KB_W, KB_Y + (k / 10) * KB_P, KB_W, KB_H);
+    const int y0 = KB_Y;
+    const int y1 = KB_Y + KB_P;
+    const int y2 = KB_Y + 2 * KB_P;
+    if (k == NS_KB_BACK) {
+        *out = nui_foot_rect(0, NUI_FOOT_H);
+        return true;
     }
-    switch (k) {
-    case NS_KB_SPACE:  return box(out, 0, KB_BOT_Y, 80, KB_BOT_H);
-    case NS_KB_CLR:    return box(out, 80, KB_BOT_Y, 64, KB_BOT_H);
-    case NS_KB_CANCEL: return box(out, 144, KB_BOT_Y, 88, KB_BOT_H);
-    case NS_KB_OK:     return box(out, 232, KB_BOT_Y, 88, KB_BOT_H);
-    default:           return false;
+    if (k == NS_KB_PAGE) {
+        *out = nui_foot_rect(1, NUI_FOOT_H);
+        return true;
     }
+    if (k == NS_KB_OK) {
+        *out = nui_foot_rect(2, NUI_FOOT_H);
+        return true;
+    }
+    if (k == NS_KB_DEL) {
+        return box(out, 9 * KB_W, y1, KB_W, KB_H);
+    }
+    if (s->kpage == 0u) {
+        if (k >= 0 && k < 10) {
+            return box(out, k * KB_W, y0, KB_W, KB_H);
+        }
+        if (k >= 10 && k < 19) {
+            return box(out, (k - 10) * KB_W, y1, KB_W, KB_H);
+        }
+        if (k >= 19 && k < 26) {
+            return box(out, (k - 19) * KB_W, y2, KB_W, KB_H);
+        }
+        return false;
+    }
+    if (k >= 26 && k < 36) {
+        return box(out, (k - 26) * KB_W, y0, KB_W, KB_H);
+    }
+    if (k >= 36 && k < 39) {
+        return box(out, (k - 36) * KB_W, y2, KB_W, KB_H);
+    }
+    if (k == NS_KB_SPACE) {
+        return box(out, 0, y1, 6 * KB_W, KB_H);
+    }
+    if (k == NS_KB_CLR) {
+        return box(out, 6 * KB_W, y1, 3 * KB_W, KB_H);
+    }
+    return false;
 }
 
 /**
  * @brief A keypad key's box.
- * @param k The key: a digit, NS_KP_DEL, NS_KP_CLR, NS_KP_CANCEL, NS_KP_OK.
+ * @param k The key: a digit, NS_KP_DEL, NS_KP_CLR, NS_KP_BACK, NS_KP_OK.
  * @param out Receives it.
  * @return false out of range.
  */
 static bool kp_box(int k, gfx_rect_t *out)
 {
-    if (k == NS_KP_CANCEL) {
-        return box(out, 2, KP_Y + 3 * KP_P, KP_CP + KP_W, KP_H);
+    if (k == NS_KP_BACK) {
+        *out = nui_foot_rect(0, NUI_FOOT_H);
+        return true;
     }
     if (k == NS_KP_OK) {
-        return box(out, 2 + 2 * KP_CP, KP_Y + 3 * KP_P, KP_CP + KP_W, KP_H);
+        return box(out, OK_X, NUI_FOOT_BOTTOM - NUI_FOOT_H, OK_W, NUI_FOOT_H);
     }
     for (int g = 0; g < 12; ++g) {
         const int v = k_kp_grid[g];
@@ -310,13 +383,29 @@ int ns_opt_now(const ns_t *s)
 }
 
 /**
- * @brief Whether the mode is one of SETUP's two lists.
+ * @brief Whether the mode is one of SETUP's three list pages.
  * @param m ns_mode_t.
- * @return true for NS_LIST and NS_LIST2.
+ * @return true for NS_LIST, NS_LIST2 and NS_LIST3.
  */
 static bool is_list(int m)
 {
-    return m == NS_LIST || m == NS_LIST2;
+    return m == NS_LIST || m == NS_LIST2 || m == NS_LIST3;
+}
+
+/** @brief The rows of the three list pages, by slot; -1 for none. */
+static const int8_t k_page_row[3][3] = {
+    { 0, NS_ROW_SCREEN, NS_ROW_LIGHT },
+    { 2, NS_ROW_RANGE, 3 },
+    { 1, -1, -1 },
+};
+
+int ns_list_row(const ns_t *s, int slot)
+{
+    if (s == NULL || !is_list(s->mode) || slot < 0 || slot > 2) {
+        return -1;
+    }
+    const int page = s->mode == NS_LIST ? 0 : s->mode == NS_LIST2 ? 1 : 2;
+    return k_page_row[page][slot];
 }
 
 bool ns_box(const ns_t *s, int t, gfx_rect_t *out)
@@ -332,19 +421,30 @@ bool ns_box(const ns_t *s, int t, gfx_rect_t *out)
         *out = nui_splash_rect();
         return true;
     }
-    if (t >= NS_T_ROW0 && t <= NS_T_ROW3) {
-        const int row = t - NS_T_ROW0;
-        return (m == NS_LIST || (m == NS_LIST2 && row < NS_P2_ROWS))
-               && box(out, 0, ROW_Y + row * ROW_P, SCR_W, ROW_H);
+    if (t >= NS_T_ROW0 && t <= NS_T_ROW2) {
+        const int slot = t - NS_T_ROW0;
+        return ns_list_row(s, slot) >= 0
+               && box(out, 0, ROW_Y + slot * ROW_P, SCR_W, ROW_H);
+    }
+    if (t == NS_T_PAGE && m == NS_ADDR) {
+        *out = nui_foot_rect(1, NUI_FOOT_H);
+        return ns_addr_pages(s) > 1;
     }
     if (is_list(m) && (t == NS_T_LEFT || t == NS_T_PAGE || t == NS_T_RIGHT)) {
         const int k = t == NS_T_LEFT ? 0 : t == NS_T_PAGE ? 1 : 2;
-        *out = nui_foot_rect(k, BTN_H);
+        *out = nui_foot_rect(k, NUI_FOOT_H);
         return true;
     }
     if (t == NS_T_LEFT || t == NS_T_RIGHT) {
-        return (m == NS_SCAN || m == NS_ADDR || (m == NS_PICK && t == NS_T_RIGHT))
-               && box(out, t == NS_T_LEFT ? BTN_LX : BTN_RX, BTN_Y, BTN_W, BTN_H);
+        if (m == NS_PICK && t == NS_T_LEFT) {
+            *out = nui_foot_rect(0, NUI_FOOT_H);
+            return true;
+        }
+        if ((m == NS_SCAN || m == NS_ADDR)) {
+            *out = nui_foot_rect(t == NS_T_LEFT ? 0 : 2, NUI_FOOT_H);
+            return true;
+        }
+        return false;
     }
     if (t >= NS_T_OPT0 && t <= NS_T_OPT_LAST) {
         const int i = t - NS_T_OPT0;
@@ -353,7 +453,7 @@ bool ns_box(const ns_t *s, int t, gfx_rect_t *out)
     }
     if (t >= NS_T_KEY0 && t <= NS_T_KEY_LAST) {
         if (m == NS_NAME) {
-            return kb_box(t - NS_T_KEY0, out);
+            return kb_box(s, t - NS_T_KEY0, out);
         }
         return m == NS_SHUNT && t - NS_T_KEY0 < NS_KP_KEYS
                && kp_box(t - NS_T_KEY0, out);
@@ -375,6 +475,14 @@ bool ns_box(const ns_t *s, int t, gfx_rect_t *out)
     return false;
 }
 
+bool ns_is_control(const ns_t *s, int t)
+{
+    if (s == NULL || t <= NS_T_NONE || t >= NS_T_END) {
+        return false;
+    }
+    return !(s->mode == NS_SCAN && t >= NS_T_CHIP0 && t <= NS_T_CHIP_LAST);
+}
+
 int ns_hit(const ns_t *s, int x, int y)
 {
     if (s == NULL) {
@@ -384,6 +492,9 @@ int ns_hit(const ns_t *s, int x, int y)
     for (int t = NS_T_SETUP; t < NS_T_END; ++t) {
         gfx_rect_t r;
         if (t >= NS_T_CHIP0 && t <= NS_T_CHIP_LAST && t - NS_T_CHIP0 >= chips) {
+            continue;
+        }
+        if (!ns_is_control(s, t)) {
             continue;
         }
         if (ns_box(s, t, &r) && x >= r.x && x < r.x + r.w && y >= r.y
@@ -410,7 +521,8 @@ const char *ns_kb_label(const ns_t *s, int key)
     switch (key) {
     case NS_KB_SPACE:  return de ? "LEER" : "SPACE";
     case NS_KB_CLR:    return "CLR";
-    case NS_KB_CANCEL: return de ? "ABBRUCH" : "CANCEL";
+    case NS_KB_BACK:   return ns_text(lang, NS_TX_BACK);
+    case NS_KB_PAGE:   return s != NULL && s->kpage != 0u ? "ABC" : "123";
     case NS_KB_OK:     return "OK";
     default:           return "";
     }
@@ -420,14 +532,14 @@ const char *ns_kp_label(const ns_t *s, int key)
 {
     static const char *const k_digit[10] = { "0", "1", "2", "3", "4",
                                              "5", "6", "7", "8", "9" };
-    const bool de = s != NULL && s->lang == RCNODE_LANG_DE;
+    const uint8_t lang = s != NULL ? s->lang : RCNODE_LANG_EN;
     if (key >= 0 && key <= 9) {
         return k_digit[key];
     }
     switch (key) {
     case NS_KP_DEL:    return "DEL";
     case NS_KP_CLR:    return "CLR";
-    case NS_KP_CANCEL: return de ? "ABBRUCH" : "CANCEL";
+    case NS_KP_BACK:   return ns_text(lang, NS_TX_BACK);
     case NS_KP_OK:     return "OK";
     default:           return "";
     }
@@ -497,8 +609,10 @@ static void kb_key(ns_t *s, int k)
         }
     } else if (k == NS_KB_CLR) {
         s->text[0] = '\0';
-    } else if (k == NS_KB_CANCEL) {
-        go(s, NS_LIST);
+    } else if (k == NS_KB_PAGE) {
+        s->kpage = s->kpage == 0u ? 1u : 0u;
+    } else if (k == NS_KB_BACK) {
+        to_list(s);
         return;
     } else if (k == NS_KB_OK) {
         /* The spaces at either end are dropped; the rest is the name. */
@@ -516,7 +630,7 @@ static void kb_key(ns_t *s, int k)
         if (rcnode_uname_ok(name)) {
             memcpy(s->edit.name, name, sizeof s->edit.name);
         }
-        go(s, NS_LIST);
+        to_list(s);
         return;
     } else if (len < RCNODE_UNAME_MAX) {
         s->text[len] = k == NS_KB_SPACE ? ' ' : k_kb[k];
@@ -546,8 +660,8 @@ static void kp_key(ns_t *s, int k)
         }
     } else if (k == NS_KP_CLR) {
         s->num[0] = '\0';
-    } else if (k == NS_KP_CANCEL) {
-        go(s, NS_LIST);
+    } else if (k == NS_KP_BACK) {
+        to_list(s);
         return;
     } else if (k == NS_KP_OK) {
         unsigned v = 0u;
@@ -556,7 +670,7 @@ static void kp_key(ns_t *s, int k)
         }
         if (len > 0u && v >= RCNODE_SHUNT_MIN_UOHM && v <= RCNODE_SHUNT_MAX_UOHM) {
             s->edit.shunt = (uint16_t)v;
-            go(s, NS_LIST);
+            to_list(s);
             return;
         }
         s->refused = true;
@@ -565,7 +679,7 @@ static void kp_key(ns_t *s, int k)
 }
 
 /**
- * @brief A list's three buttons: BACK, the other page, SAVE.
+ * @brief A list's three buttons: BACK, the next page, SAVE.
  * @param s The state.  @param t The target.
  * @return What the caller does.
  */
@@ -579,7 +693,8 @@ static ns_act_t list_end(ns_t *s, int t)
         go(s, NS_METER);
         return NS_ACT_SAVE;
     case NS_T_PAGE:
-        go(s, s->mode == NS_LIST ? NS_LIST2 : NS_LIST);
+        go(s, s->mode == NS_LIST ? NS_LIST2
+                                 : s->mode == NS_LIST2 ? NS_LIST3 : NS_LIST);
         return NS_ACT_NONE;
     default:
         return NS_ACT_NONE;
@@ -593,21 +708,30 @@ static ns_act_t list_end(ns_t *s, int t)
  */
 static ns_act_t list_tap(ns_t *s, int t)
 {
-    switch (t) {
-    case NS_T_ROW0:
+    const int row = t >= NS_T_ROW0 && t <= NS_T_ROW2
+                    ? ns_list_row(s, t - NS_T_ROW0) : -1;
+    switch (row) {
+    case 0:
         memcpy(s->text, s->edit.name, sizeof s->text);
+        s->kpage = 0u;
         go(s, NS_NAME);
         return NS_ACT_NONE;
-    case NS_T_ROW0 + 1:
+    case 1:
         go(s, NS_SCAN);
         return NS_ACT_SCAN;
-    case NS_T_ROW0 + 2:
+    case 2:
         go(s, NS_ADDR);
         return s->scan.done ? NS_ACT_NONE : NS_ACT_SCAN;
-    case NS_T_ROW3:
+    case 3:
         (void)snprintf(s->num, sizeof s->num, "%u", (unsigned)s->edit.shunt);
         s->refused = false;
         go(s, NS_SHUNT);
+        return NS_ACT_NONE;
+    case NS_ROW_SCREEN:
+    case NS_ROW_LIGHT:
+    case NS_ROW_RANGE:
+        s->pick = (uint8_t)(row - NS_ROW_SCREEN);
+        go(s, NS_PICK);
         return NS_ACT_NONE;
     default:
         return list_end(s, t);
@@ -615,22 +739,7 @@ static ns_act_t list_tap(ns_t *s, int t)
 }
 
 /**
- * @brief Page 2: a row opens its choice list; the buttons as on page 1.
- * @param s The state.  @param t The target.
- * @return What the caller does.
- */
-static ns_act_t list2_tap(ns_t *s, int t)
-{
-    if (t >= NS_T_ROW0 && t < NS_T_ROW0 + NS_P2_ROWS) {
-        s->pick = (uint8_t)(t - NS_T_ROW0);
-        go(s, NS_PICK);
-        return NS_ACT_NONE;
-    }
-    return list_end(s, t);
-}
-
-/**
- * @brief A choice list: a value is taken and page 2 shows again; BACK
+ * @brief A choice list: a value is taken and the page shows again; BACK
  *        keeps the value in force.
  * @param s The state.  @param t The target.
  */
@@ -645,20 +754,20 @@ static void pick_tap(ns_t *s, int t)
         } else {
             s->edit.screen = v;
         }
-        go(s, NS_LIST2);
-    } else if (t == NS_T_RIGHT) {
-        go(s, NS_LIST2);
+        to_list(s);
+    } else if (t == NS_T_LEFT) {
+        to_list(s);
     }
 }
 
-ns_act_t ns_tap(ns_t *s, int x, int y, uint32_t now_ms, bool linked)
+ns_act_t ns_tap(ns_t *s, int x, int y, uint32_t now_ms)
 {
     if (s == NULL) {
         return NS_ACT_NONE;
     }
     const int t = ns_hit(s, x, y);
     if (s->mode == NS_SPLASH) {
-        if (t == NS_T_SETUP && !linked) {
+        if (t == NS_T_SETUP) {
             s->t_touch = now_ms;
             go(s, NS_LIST);
         }
@@ -670,9 +779,9 @@ ns_act_t ns_tap(ns_t *s, int x, int y, uint32_t now_ms, bool linked)
     s->t_touch = now_ms;
     switch (s->mode) {
     case NS_LIST:
-        return list_tap(s, t);
     case NS_LIST2:
-        return list2_tap(s, t);
+    case NS_LIST3:
+        return list_tap(s, t);
     case NS_PICK:
         pick_tap(s, t);
         return NS_ACT_NONE;
@@ -687,24 +796,27 @@ ns_act_t ns_tap(ns_t *s, int x, int y, uint32_t now_ms, bool linked)
         }
         return NS_ACT_NONE;
     case NS_SCAN:
-        if (t == NS_T_LEFT) {
+        if (t == NS_T_RIGHT) {
             return NS_ACT_SCAN;
         }
-        if (t == NS_T_RIGHT) {
-            go(s, NS_LIST);
+        if (t == NS_T_LEFT) {
+            to_list(s);
         }
         return NS_ACT_NONE;
     default:    /* NS_ADDR */
         if (t == NS_T_AUTO) {
             s->edit.i228 = RCNODE_I228_AUTO;
-            go(s, NS_LIST);
+            to_list(s);
         } else if (t >= NS_T_CHIP0 && t <= NS_T_CHIP_LAST) {
             s->edit.i228 = ns_chip_addr(s, t - NS_T_CHIP0);
-            go(s, NS_LIST);
-        } else if (t == NS_T_LEFT) {
-            return NS_ACT_SCAN;
+            to_list(s);
+        } else if (t == NS_T_PAGE) {
+            s->apage = (uint8_t)((s->apage + 1) % ns_addr_pages(s));
+            ++s->rev;
         } else if (t == NS_T_RIGHT) {
-            go(s, NS_LIST);
+            return NS_ACT_SCAN;
+        } else if (t == NS_T_LEFT) {
+            to_list(s);
         }
         return NS_ACT_NONE;
     }
@@ -716,5 +828,8 @@ void ns_scan_done(ns_t *s, const nscan_t *r)
         return;
     }
     s->scan = *r;
+    if (s->apage >= ns_addr_pages(s)) {
+        s->apage = 0u;
+    }
     ++s->rev;
 }

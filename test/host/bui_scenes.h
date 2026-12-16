@@ -130,10 +130,7 @@ static void bs_angle(bs_t *b)
 static void bs_home(bs_t *b)
 {
     b->now = NB_BOOT_MS;
-    (void)nb_tick(&b->s, b->now, false);
-    /* The ANGLE home's ZERO and SETUP as after a touch (nb_touch()). */
-    b->s.btn_on = true;
-    b->s.btn_until = b->now + NB_BTN_MS;
+    (void)nb_tick(&b->s, b->now);
 }
 
 /** @brief A tap.  @param b the scene @param act the target's action
@@ -141,14 +138,14 @@ static void bs_home(bs_t *b)
 static nrf_act_t bs_tap(bs_t *b, uint16_t act)
 {
     b->now += 100u;
-    return nb_tap(&b->s, act, false, b->now, b->l.linked);
+    return nb_tap(&b->s, act, false, b->now);
 }
 
-/** @brief Unlinked at home, then SETUP's hub.  @param b the scene */
+/** @brief Unlinked on the boot screen, SETUP's button, the hub.
+ *  @param b the scene */
 static void bs_setup(bs_t *b)
 {
     b->l.linked = false;
-    bs_home(b);
     (void)bs_tap(b, NB_A_SETUP);
 }
 
@@ -228,16 +225,16 @@ static void bs_mark(nscan_t *r, uint8_t a, bool ina, bool tmp)
 
 /** @brief The scenes, in the order the images are written. */
 static const char *const k_bs_names[] = {
-    "boot", "meter", "no-sensor", "extremes", "angle", "angle-local",
-    "angle-steep", "angle-too-steep", "angle-no-length", "angle-warming",
-    "angle-hidden", "angle-hold", "angle-remote",
+    "boot", "boot-linked", "meter", "no-sensor", "extremes", "angle",
+    "angle-local", "angle-steep", "angle-too-steep", "angle-no-length",
+    "angle-warming", "angle-remote",
     "zero-set", "zero-panel", "zero-warming", "battery-low", "setup-hub", "setup-hub-dirty",
     "setup-angle-hub", "setup-node", "setup-sensor", "setup-light",
     "setup-mount", "setup-screen", "setup-role", "setup-addr",
     "setup-range", "setup-light-pick", "setup-axis", "setup-arc",
     "setup-dim", "setup-turn", "setup-shunt", "setup-shunt-refused", "setup-length",
     "setup-name", "setup-name-digits", "setup-scan", "setup-leave",
-    "setup-panel", "cal-step", "cal-moved", "cal-warming", "cal-taken",
+    "cal-step", "cal-moved", "cal-warming", "cal-taken",
     "cal-edge", "cal-result",
     "cal-refused",
     "off-warn", "off-ask", "battery-empty", "on-usb", "switching-off",
@@ -265,9 +262,8 @@ static inline bool bs_on_frame(const char *name, uint8_t geo)
         "boot", "angle", "zero-", "battery-", "off-", "update-", "cal-",
     };
     if (geo == NUI_GEO_ROUND) {
-        /* A tap shows them; the round glass does not turn. */
-        return strcmp(name, "angle-hold") != 0
-               && strcmp(name, "setup-turn") != 0;
+        /* The round glass does not turn. */
+        return strcmp(name, "setup-turn") != 0;
     }
     if (geo == NUI_GEO_PORT) {
         /* The C6-1.47 sleeps in the latch's OFF step: no ON USB, no
@@ -342,8 +338,9 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
     } else {
         bs_run(&b->l);
     }
-    if (strcmp(name, "boot") == 0) {
-        b->l.linked = false;
+    if (strcmp(name, "boot") == 0 || strcmp(name, "boot-linked") == 0) {
+        /* 3s in; a panel linked changes neither the bar nor SETUP. */
+        b->l.linked = strcmp(name, "boot") != 0;
         return 0;
     }
     if (bs_power(name, b)) {
@@ -402,16 +399,6 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
             nb_zero_done(&b->s, NAF_ZERO_TAKEN, b->now);
         } else if (strcmp(name, "zero-panel") == 0) {
             nb_zero_done(&b->s, NAF_ZERO_LINKED, b->now);
-        } else if (strcmp(name, "angle-hidden") == 0
-                   || strcmp(name, "angle-hold") == 0) {
-            /* 5s after the last touch; the C6-1.47 2.4s into its hold. */
-            b->now += NB_BTN_MS;
-            (void)nb_touch(&b->s, false, false, b->now);
-            if (strcmp(name, "angle-hold") == 0) {
-                (void)nb_touch(&b->s, true, false, b->now);
-                b->now += 2400u;
-                (void)nb_touch(&b->s, true, false, b->now);
-            }
         } else if (strcmp(name, "angle-remote") == 0) {
             l->ang.remote_cal = true;   /* linked: a central calibrates */
         } else if (strcmp(name, "angle-warming") == 0
@@ -426,12 +413,6 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         } else if (strcmp(name, "battery-low") == 0) {
             l->batt_mv = 3480u;
         }
-        return 0;
-    }
-    if (strcmp(name, "setup-panel") == 0) {
-        bs_home(b);
-        b->now += 100u;
-        (void)nb_tap(&b->s, NB_A_SETUP, true, b->now, true);
         return 0;
     }
     if (strncmp(name, "cal-", 4) == 0) {
@@ -526,7 +507,7 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         } else if (strcmp(name, "setup-name") == 0) {
             bs_type(b, "F5B-");
         } else if (strcmp(name, "setup-turn") == 0) {
-            nb_scroll(&b->s, 2, b->now);   /* down to USB-C BOTTOM */
+            (void)bs_tap(b, NB_A_MORE);   /* the page with USB-C BOTTOM */
         } else if (strcmp(name, "setup-name-digits") == 0) {
             bs_type(b, "F5B-PACK");
             (void)bs_tap(b, NB_A_PAGE);

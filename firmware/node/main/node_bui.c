@@ -112,7 +112,7 @@ static void notice(nb_t *s, uint8_t note, uint32_t now)
     s->note_ms = now;
 }
 
-nrf_act_t nb_tick(nb_t *s, uint32_t now_ms, bool linked)
+nrf_act_t nb_tick(nb_t *s, uint32_t now_ms)
 {
     if (s == NULL) {
         return NRF_ACT_NONE;
@@ -121,86 +121,18 @@ nrf_act_t nb_tick(nb_t *s, uint32_t now_ms, bool linked)
         s->note = NB_N_NONE;
     }
     if (s->scr == NB_BOOT && home_of(s) == NB_HOME
-        && (linked || now_ms - s->t_start >= NB_BOOT_MS)) {
+        && now_ms - s->t_start >= NB_BOOT_MS) {
         s->scr = NB_HOME;
         return NRF_ACT_NONE;
     }
     /* CALIBRATE waits for the board to be turned: no idle end there. */
     const bool idle = s->scr != NB_CAL
                       && now_ms - s->t_input >= NB_IDLE_MS;
-    if (nb_in_setup(s) && (linked || idle)) {
+    if (nb_in_setup(s) && idle) {
         s->scr = home_of(s);
         return NRF_ACT_LEAVE;
     }
     return NRF_ACT_NONE;
-}
-
-/** @brief ZERO and SETUP from now on, for NB_BTN_MS.  @param s the state
- *  @param now the clock */
-static void btns_show(nb_t *s, uint32_t now)
-{
-    s->btn_on = true;
-    s->btn_until = now + NB_BTN_MS;
-}
-
-bool nb_touch(nb_t *s, bool down, bool covered, uint32_t now_ms)
-{
-    if (s == NULL) {
-        return false;
-    }
-    const bool edge = down && !s->t_down;
-    const bool lift = !down && s->t_down;   /* the touch's last moment */
-    s->t_down = down;
-    if (covered || s->scr != NB_HOME || s->role != RCNODE_ROLE_ANGLE) {
-        s->holding = false;
-        s->eat = false;
-        if (down || lift) {
-            btns_show(s, now_ms);   /* home shows them 5s after it */
-        }
-        return false;
-    }
-    if (s->btn_on) {
-        if (down || lift) {
-            s->btn_until = now_ms + NB_BTN_MS;
-        } else if ((int32_t)(now_ms - s->btn_until) >= 0) {
-            s->btn_on = false;
-        }
-    } else if (edge && s->geo == NUI_GEO_ROUND) {
-        btns_show(s, now_ms);
-        s->eat = true;
-    } else if (edge) {
-        s->holding = true;
-        s->hold_t0 = now_ms;
-        s->eat = true;
-    }
-    if (s->holding) {
-        if (!down) {
-            s->holding = false;   /* let go early: nothing shows */
-        } else if (now_ms - s->hold_t0 >= NB_HOLD_MS) {
-            s->holding = false;
-            btns_show(s, now_ms);
-        }
-    }
-    const bool eat = s->eat;
-    if (!down) {
-        s->eat = false;
-    }
-    return eat;
-}
-
-bool nb_btns_shown(const nb_t *s, uint32_t now_ms)
-{
-    return s != NULL && s->btn_on
-           && ((int32_t)(now_ms - s->btn_until) < 0 || s->t_down);
-}
-
-uint16_t nb_hold_pm(const nb_t *s, uint32_t now_ms)
-{
-    if (s == NULL || !s->holding) {
-        return 0u;
-    }
-    const uint32_t t = now_ms - s->hold_t0;
-    return (uint16_t)(t >= NB_HOLD_MS ? 1000u : t * 1000u / NB_HOLD_MS);
 }
 
 bool nb_dirty(const nb_t *s)
@@ -239,17 +171,14 @@ static nrf_act_t cal_start(nb_t *s)
     return NRF_ACT_CAL;
 }
 
-/** @brief A tap on home, MAX/MIN or the boot screen.  @param s the state
- *  @param act the action @param off it takes no tap @param now the clock
- *  @param linked a panel is linked @return what the caller does */
-static nrf_act_t tap_home(nb_t *s, uint16_t act, bool off, uint32_t now,
-                          bool linked)
+/** @brief A tap on home, MAX/MIN or the boot screen.  SETUP opens from the
+ *  boot screen's button alone.  @param s the state @param act the action
+ *  @return what the caller does */
+static nrf_act_t tap_home(nb_t *s, uint16_t act)
 {
     switch (act) {
     case NB_A_SETUP:
-        if (off || linked) {
-            notice(s, NB_N_SETUP_PANEL, now);
-        } else {
+        if (s->scr == NB_BOOT) {
             open_setup(s);
         }
         return NRF_ACT_NONE;
@@ -257,11 +186,14 @@ static nrf_act_t tap_home(nb_t *s, uint16_t act, bool off, uint32_t now,
         s->scr = NB_PEAKS;
         return NRF_ACT_NONE;
     case NB_A_ZERO:
-        return s->role == RCNODE_ROLE_ANGLE ? NRF_ACT_ZERO : NRF_ACT_NONE;
+        return s->scr == NB_HOME && s->role == RCNODE_ROLE_ANGLE
+                   ? NRF_ACT_ZERO : NRF_ACT_NONE;
     case NB_A_RESET:
         return s->scr == NB_PEAKS ? NRF_ACT_RESET : NRF_ACT_NONE;
     case NB_A_BACK:
-        s->scr = home_of(s);
+        if (s->scr == NB_PEAKS) {
+            s->scr = home_of(s);
+        }
         return NRF_ACT_NONE;
     default:
         return NRF_ACT_NONE;
@@ -340,12 +272,11 @@ static nrf_act_t tap_list(nb_t *s, uint16_t act, uint32_t now)
         s->scr = NB_PAD;
         break;
     default: {
-        const unsigned now_i = nb_opt_now(s, s->row);
-        const unsigned fit = nui_rows_fit(nui_frame(s->geo),
-                                          nui_frame(s->geo)->body_y,
-                                          nui_frame(s->geo)->body_y2);
-        s->ptop = (uint8_t)(fit > 0u && now_i >= fit ? now_i + 1u - fit : 0u);
+        /* The popup opens on the page that holds the value in force. */
         s->scr = NB_PICK;
+        const unsigned now_i = nb_opt_now(s, s->row);
+        const unsigned per = nb_page_rows(s, nb_opts(s, s->row), NULL);
+        s->ptop = (uint8_t)(per > 0u ? now_i / per * per : 0u);
         break;
     }
     }
@@ -393,7 +324,7 @@ static void tap_typing(nb_t *s, uint16_t act)
         } else {
             s->bad = true;
         }
-    } else if (act == NB_A_CANCEL) {
+    } else if (act == NB_A_BACK) {
         s->scr = NB_LIST;
     }
 }
@@ -421,13 +352,6 @@ static nrf_act_t tap_cal(nb_t *s, uint16_t act)
         ++s->cal.step;
         s->cal.taken = false;
         return NRF_ACT_CAL;
-    case NB_A_PREV:
-        if (s->cal.done || s->cal.step == 0u) {
-            return NRF_ACT_NONE;
-        }
-        --s->cal.step;
-        s->cal.taken = false;
-        return NRF_ACT_CAL;
     default:
         return NRF_ACT_NONE;
     }
@@ -453,8 +377,21 @@ static nrf_act_t tap_leave(nb_t *s, uint16_t act, uint32_t now)
     }
 }
 
-nrf_act_t nb_tap(nb_t *s, uint16_t act, bool off, uint32_t now_ms,
-                 bool linked)
+/** @brief PAGE n on a screen's list: the next rows, from the top after the
+ *  last.  @param s the state @param n the list's rows */
+static void more(nb_t *s, unsigned n)
+{
+    const unsigned rows = nb_page_rows(s, n, NULL);
+    uint8_t *top = s->scr == NB_LIST ? &s->top
+                   : s->scr == NB_PICK ? &s->ptop : &s->stop;
+    if (rows == 0u || n == 0u) {
+        return;
+    }
+    const unsigned next = (unsigned)*top + rows;
+    *top = (uint8_t)(next >= n ? 0u : next);
+}
+
+nrf_act_t nb_tap(nb_t *s, uint16_t act, bool off, uint32_t now_ms)
 {
     if (s == NULL || act == 0u) {
         return NRF_ACT_NONE;
@@ -467,16 +404,23 @@ nrf_act_t nb_tap(nb_t *s, uint16_t act, bool off, uint32_t now_ms,
     case NB_BOOT:
     case NB_HOME:
     case NB_PEAKS:
-        return tap_home(s, act, off, now_ms, linked);
+        return tap_home(s, act);
     case NB_HUB:
         return tap_hub(s, act, now_ms);
     case NB_LIST:
+        if (act == NB_A_MORE) {
+            uint8_t rows[NB_ROWS];
+            more(s, nb_tile_rows(s, s->tile, rows));
+            return NRF_ACT_NONE;
+        }
         return tap_list(s, act, now_ms);
     case NB_PICK:
         if (act >= NB_A_OPT && act < NB_A_OPT + nb_opts(s, s->row)) {
             nb_opt_take(s, s->row, act - NB_A_OPT);
             s->scr = NB_LIST;
-        } else if (act == NB_A_CANCEL || act == NB_A_BACK) {
+        } else if (act == NB_A_MORE) {
+            more(s, nb_opts(s, s->row));
+        } else if (act == NB_A_BACK) {
             s->scr = NB_LIST;
         }
         return NRF_ACT_NONE;
@@ -489,6 +433,9 @@ nrf_act_t nb_tap(nb_t *s, uint16_t act, bool off, uint32_t now_ms,
             s->scr = NB_HUB;
             return NRF_ACT_NONE;
         }
+        if (act == NB_A_MORE) {
+            more(s, s->scan.n > NB_SCAN_MAX ? NB_SCAN_MAX : s->scan.n);
+        }
         return act == NB_A_AGAIN ? NRF_ACT_SCAN : NRF_ACT_NONE;
     case NB_CAL:
         return tap_cal(s, act);
@@ -499,44 +446,44 @@ nrf_act_t nb_tap(nb_t *s, uint16_t act, bool off, uint32_t now_ms,
     }
 }
 
-/**
- * @brief A first row moved by rows and clamped to the rows a list shows.
- * @param top   the first row
- * @param rows  rows moved
- * @param n     the list's rows
- * @param shown the rows it shows
- * @return the first row
- */
-static uint8_t moved(uint8_t top, int32_t rows, unsigned n, unsigned shown)
+unsigned nb_page_rows(const nb_t *s, unsigned n, unsigned *page)
 {
-    const int32_t max = n > shown ? (int32_t)(n - shown) : 0;
-    int32_t t = (int32_t)top + rows;
-    t = t < 0 ? 0 : t > max ? max : t;
-    return (uint8_t)t;
-}
-
-void nb_scroll(nb_t *s, int32_t rows, uint32_t now_ms)
-{
-    if (s == NULL || rows == 0) {
-        return;
+    if (page != NULL) {
+        *page = 1u;
     }
-    s->t_input = now_ms;
+    if (s == NULL || n == 0u) {
+        return 0u;
+    }
     const nui_frame_t *f = nui_frame(s->geo);
-    const unsigned fit = nui_rows_fit(f, f->body_y, f->body_y2);
-    uint8_t r[NB_ROWS];
+    unsigned full = 0u;
+    unsigned reduced = 0u;
+    bool third = true;   /* PAGE stands in a row over the strip's */
     switch (s->scr) {
     case NB_LIST:
-        s->top = moved(s->top, rows, nb_tile_rows(s, s->tile, r), fit);
+        full = nui_rows_fit(f, f->body_y, f->body_y2);
+        reduced = nui_rows_fit(f, f->body_y, f->body_y2 - f->pitch);
         break;
     case NB_PICK:
-        s->ptop = moved(s->ptop, rows, nb_opts(s, s->row), fit);
+        full = nui_rows_fit(f, f->body_y, f->body_y2);
+        third = false;   /* BACK and PAGE share the strip */
         break;
     case NB_SCAN:
-        s->stop = moved(s->stop, rows, s->scan.n, fit);
+        full = (unsigned)((f->body_y2 - f->body_y) / NB_SCAN_LINE_P);
+        reduced = (unsigned)((f->body_y2 - f->pitch - f->body_y)
+                             / NB_SCAN_LINE_P);
         break;
     default:
-        break;
+        return 0u;
     }
+    unsigned rows = n <= full || !third ? full : reduced;
+    rows = rows < 1u ? 1u : rows;
+    if (page != NULL) {
+        const unsigned cur = s->scr == NB_LIST ? s->top
+                             : s->scr == NB_PICK ? s->ptop : s->stop;
+        const unsigned pages = (n + rows - 1u) / rows;
+        *page = (cur / rows + 1u) % pages + 1u;
+    }
+    return rows;
 }
 
 void nb_scan_done(nb_t *s, const nscan_t *r)

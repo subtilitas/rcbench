@@ -1538,10 +1538,12 @@ and NODE SHUNT on the entry (`test_wireless_pnode`). The current against
 a known load on a board other than the MATEK is not measured.
 
 The display node's splash and SETUP and the nodes' own settings, built
-and host-tested, not run on an ES3C28P: the splash's 10s, SETUP offered
-only before a link and a link during the splash going to the meter, the
-60s idle end, each row's edits, BACK dropping them, SAVE's changes and
-the drawing of each screen (`test_node_setup`); the I2C SCAN over fake
+and host-tested, not run on an ES3C28P: the splash's 10s, its SETUP
+button offered for the whole 10s whether a panel links or not, an open
+SETUP staying open on a link, the 60s idle end, SETUP's 3 pages, each
+row's edits, BACK as the bottom left button of every screen, every control
+48px high or more, no two controls overlapping, SAVE's changes and the
+drawing of each screen (`test_node_setup`); the I2C SCAN over fake
 parts at every address 0x08 to 0x77, INA228s by maker and die, the ID
 reads only at 0x40 to 0x4F, each data write a 1-byte register pointer
 there (`test_node_scan`); the names, addresses and shunts stored and read
@@ -1569,8 +1571,8 @@ display node"; `firmware/node`, `sdkconfig.s3_es3c28p`, 775,200 bytes,
 49.3% of a slot). The screen's logic and drawing (`node_view.c`,
 `test_node_view`: the formats at their limits, 0.00V to 99.99V, -999.9A to
 999.9A, 18000W and the decimal under 100W, no `-0.0`; the highest and lowest
-of single windows and their resets; the tap at 1,999ms and the hold once
-at 2,000ms, across the clock's wrap; the tap targets; the touch map; the
+of single windows and their resets; the RESET button's tap and no hold; the
+touch map; the
 texts English without a link; the fit of the widest values and texts; a
 frame that redraws only what changed) and its 6 screenshots
 (`tools/render_node.py --check`). The ILI9341V set-up, the touch's
@@ -1704,24 +1706,29 @@ The screens of both roles on the Waveshare ESP32-S3-Touch-LCD-1.85
 `shared/dial/nui*.c`, [docs/Nodes-round.md](docs/Nodes-round.md)) are
 the panel's menu style: the band with the tag and the link and battery,
 the boot screen, the POWER home's three reading cards with MAX/MIN and
-RESET PEAKS, the ANGLE home with DEFLECTION and TRAILING EDGE cards and
-ZERO as a tap, the SETUP hub of 4 tiles per role with lists, popup lists,
+RESET, the ANGLE home with DEFLECTION and TRAILING EDGE cards and
+ZERO as a tap, the boot screen's SETUP button as the only way into SETUP,
+the SETUP hub of 4 tiles per role with lists, popup lists,
 the keypad and a 3-page keyboard, UNSAVED CHANGES, CALIBRATE's step
 screens with BACK and NEXT, the update and the latch's messages as popups
 with OFF and KEEP ON taps. `test_nui` holds the parts on every board's
 frame (targets of 7.2mm or more, the safe shape, the gesture: tap on
 release, 10px drag, repeat); `test_node_bui` holds every screen in English
 and German inside radius 174, every target 56px or more, no overlap, no
-cut text; `test_node_bui_nav` every path through the screens, the taps on
-ZERO and RESET PEAKS, the keypad's ranges, the keyboard, SAVE, CALIBRATE's
+cut text, BACK as the bottom left target of every screen with a way back,
+the boot screen's content; `test_node_bui_nav` every path through the
+screens, SETUP offered for the 10s and opened from the boot button alone,
+an open SETUP surviving a link, no hidden zone, hold or swipe, the taps on
+ZERO and RESET, the keypad's ranges, the keyboard, SAVE, CALIBRATE's
 steps and the power popup's answers. The Waveshare ESP32-C6-Touch-LCD-1.47
 shows the same screens on its 172 x 320 frame ([docs/Nodes-c6147.md](docs/Nodes-c6147.md)):
 targets of 70px (7.2mm), BACK as the strip's first button, `-` and `+`
 for SHUNT and LENGTH, `<` `>` `-` `+` for NAME; turned to 320 x 172, the
 boot screen, the ANGLE home and the popups. `test_node_bui` holds every
 screen on both of its frames, `test_node_bui_nav` its BACK, steppers, NAME
-and turns. `render_rnode.py --check` holds 47 committed screens of the
-1.85, 43 of the C6-1.47 upright and 14 turned per language. The images
+and turns. `render_rnode.py --check` holds 52 committed screens of the
+1.85, 49 of the C6-1.47 upright, 25 turned and 5 with USB-C BOTTOM per
+language. The images
 build. One mutex serializes drawing with the boot face drawn
 before it, touches reach the latch as activity, and the strip gets its
 all-off frame before the latch is released.
@@ -3200,7 +3207,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1650 committed screenshots to the current render, 825 in English and the same 825 in German, and `render_ui.py --fit` fails on a string that
+1646 committed screenshots to the current render, 823 in English and the same 823 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -3822,9 +3829,9 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/dial/dial_button.c` | 90 | 90 | 100.0% |
 | `shared/dial/dk518_boot.c` | 42 | 42 | 100.0% |
 | `shared/dial/dk518_draw.c` | 412 | 397 | 96.4% |
-| `shared/dial/nui_frame.c` | 166 | 161 | 97.0% |
-| `shared/dial/nui_draw.c` | 451 | 433 | 96.0% |
-| `shared/dial/nui_build.c` | 234 | 224 | 95.7% |
+| `shared/dial/nui_frame.c` | 169 | 164 | 97.0% |
+| `shared/dial/nui_draw.c` | 451 | 426 | 94.5% |
+| `shared/dial/nui_build.c` | 226 | 215 | 95.1% |
 | `shared/ncore/ncore_latch.c` | 161 | 161 | 100.0% |
 | `shared/ncore/ncore_led.c` | 40 | 40 | 100.0% |
 | `shared/ncore/ncore_policy.c` | 45 | 45 | 100.0% |
@@ -3900,7 +3907,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **145872** | **142283** | **97.5%** |
+| **total** | **145867** | **142270** | **97.5%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

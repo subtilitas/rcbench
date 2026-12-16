@@ -58,7 +58,8 @@
  *
  * The screens' texts are the linked panel's language, else the last
  * panel's (node_set_lang()).  While SETUP is open, advertising is held
- * off (node_ble_hold_adv()), so no panel links.  SAVE stores the values
+ * off (node_ble_hold_adv()), so no further panel links; a link that
+ * stands stays, and SETUP stays open.  SAVE stores the values
  * (node_set_setup_save()), clears the highest and lowest and the run, and
  * a new ROLE restarts the node in it (node_role_set()).  A firmware
  * update over Bluetooth LE takes the screen while it runs: the BOOT key
@@ -602,12 +603,12 @@ static void adv_step(void)
 
 /**
  * @brief One step of the finger and the screens: a tap on the page on
- *        screen, a drag of a list's rows; while a power popup stands only
- *        its OFF and KEEP ON.
- * @param now    the clock
- * @param linked a panel is linked
+ *        screen; while a power popup stands only its OFF and KEEP ON.  A
+ *        link changes nothing here: the boot screen's SETUP and an open
+ *        SETUP do not depend on it.
+ * @param now the clock
  */
-static void input_step(uint32_t now, bool linked)
+static void input_step(uint32_t now)
 {
     int x = 0;
     int y = 0;
@@ -615,28 +616,16 @@ static void input_step(uint32_t now, bool linked)
     const bool down = touch_read(&x, &y);
     nui_touch_step(&s_touch, &s_shown, down, x, y, now, &ev);
     node_ws185_touch(down, 0);   /* activity */
-    /* The ANGLE home's hidden ZERO and SETUP: the touch that shows them,
-     * or a hold, presses nothing.  A power popup or the update's screen
-     * over the home takes its touches itself (show()). */
-    dial_face_view_t uv;
-    const bool covered = node_board_power_msg() || update_of(&uv);
-    if (nb_touch(&s_nrf, down, covered, now)) {
-        ev.tap = 0u;
-    }
     if (node_board_power_msg()) {
         if (ev.tap == NB_A_OFF || ev.tap == NB_A_KEEP) {
             node_ws185_pick(ev.tap == NB_A_OFF);
         }
         ev.tap = 0u;
-        ev.rows = 0;
     }
     values_step();
-    act_on(nb_tick(&s_nrf, now, linked), now);
-    if (ev.rows != 0) {
-        nb_scroll(&s_nrf, ev.rows, now);
-    }
+    act_on(nb_tick(&s_nrf, now), now);
     if (ev.tap != 0u) {
-        act_on(nb_tap(&s_nrf, ev.tap, ev.tap_off, now, linked), now);
+        act_on(nb_tap(&s_nrf, ev.tap, ev.tap_off, now), now);
     }
     adv_step();
 #if CONFIG_RCNODE_BOARD_C6147
@@ -688,7 +677,7 @@ static void disp_task(void *arg)
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(DISP_TICK_MS));
         now = (uint32_t)(node_us() / 1000u);
         const bool linked = node_ble_linked();
-        input_step(now, linked);
+        input_step(now);
         if ((int32_t)(now - next_frame) >= 0) {
             next_frame = now + FRAME_MS;
             taskENTER_CRITICAL(&s_mux);

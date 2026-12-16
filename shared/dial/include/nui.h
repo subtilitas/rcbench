@@ -16,10 +16,14 @@
  * target in pixels (7.2mm or more on the glass, the panel's UI_TAP_MIN),
  * its band, body and strip.
  *
- * Input is the panel's (rcbench-inputs-stay-native): a tap acts on release
- * on the target it went down on; a key with NUI_F_REPEAT acts on the press,
- * then after NUI_REPEAT_MS every NUI_REPEAT_EVERY_MS; a drag of more than
- * the frame's threshold scrolls a list by whole rows and taps nothing.
+ * Input is taps only: a tap acts on release on the target it went down on;
+ * a key with NUI_F_REPEAT acts on the press, then after NUI_REPEAT_MS every
+ * NUI_REPEAT_EVERY_MS; a move of more than the frame's threshold is no tap.
+ * Nothing scrolls by a drag: a list longer than its room has a button for
+ * its next page.
+ *
+ * The colours are the display node's (node_ui.h): nui_color() maps the
+ * panel's palette ids to them.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -61,7 +65,7 @@ typedef struct {
     int16_t h;        /**< height, px */
     int16_t px_per_mm10; /**< pixels per 10mm on the glass */
     int16_t tap;      /**< the smallest target, px */
-    int16_t drag;     /**< a move this far is a drag, px */
+    int16_t drag;     /**< a move this far is no tap, px */
     int16_t radius;   /**< round: the safe circle's radius about the
                            middle; rectangle: the safe corners' radius */
     int16_t inset;    /**< rectangle: the safe outline's inset from the
@@ -73,8 +77,8 @@ typedef struct {
     int16_t tag_h;    /**< the tag's height: tap where it is BACK's
                            target, the title's line where BACK is in the
                            strip */
-    bool    back_strip; /**< BACK is the strip's first button, not the
-                             tag */
+    bool    back_strip; /**< BACK is the strip's first button, the bottom
+                             left, not a chevron in the tag */
     int16_t state_y;  /**< the state line's top (16px) */
     int16_t body_y;   /**< the body's top */
     int16_t body_y2;  /**< one past the body's last row */
@@ -103,7 +107,8 @@ typedef enum {
     NUI_K_STATE,    /**< a dot in ink and text */
     NUI_K_BATT,     /**< the battery: v percent, text instead when set */
     NUI_K_BARS,     /**< the link bars: v of 4 */
-    NUI_K_SCROLL,   /**< a list's scroll bar: v first, v2 shown, v3 all */
+    NUI_K_SCROLL,   /**< a list's position bar: v first, v2 shown, v3 all;
+                         not a control */
     NUI_K_STEPS,    /**< step dots: v the step, v2 the count */
     NUI_K_RIM,      /**< the safe outline stroked v px wide in ink */
     NUI_K_N
@@ -157,7 +162,6 @@ typedef struct {
     uint8_t    geo;        /**< nui_geo_t */
     uint8_t    n;          /**< items used */
     bool       full;       /**< an item did not fit: a test's failure */
-    int16_t    pitch;      /**< a drag's row: the list's pitch, 0 none */
     uint8_t    inset;      /**< px the builders keep further off the
                                 outline: a popup's rim */
     uint16_t   back;       /**< back_strip frames: BACK's action the band
@@ -445,8 +449,9 @@ void nui_buttons(nui_page_t *p, int y, const nui_btn_t *b, unsigned n);
 
 /**
  * @brief A list in the rows y0 to y1 - 1: whole rows from @p top on, as
- *        many as fit, and a scroll bar when not all do.  Row i's action is
- *        act0 + i, none for act0 0.
+ *        many as fit, and a position bar when not all do (the caller gives
+ *        the next page a button).  Row i's action is act0 + i, none for
+ *        act0 0.
  * @param p    the page
  * @param y0   the first row
  * @param y1   one past the last row
@@ -494,13 +499,12 @@ void nui_state(nui_page_t *p, int y, const nui_state_t *st);
 /** @brief A finger's gesture. */
 typedef struct {
     bool     down;     /**< a finger is on the glass */
-    bool     drag;     /**< the gesture is a drag */
+    bool     drag;     /**< the finger moved past the threshold: no tap */
     bool     off;      /**< the target takes no tap */
     uint16_t act;      /**< the target it went down on */
     uint8_t  flags;    /**< the target's flags */
     int16_t  x0;       /**< where it went down */
     int16_t  y0;       /**< where it went down */
-    int16_t  y_row;    /**< the row a drag counted from */
     int16_t  x;        /**< the last point */
     int16_t  y;        /**< the last point */
     uint32_t t_rep;    /**< the next repeat, ms */
@@ -510,7 +514,6 @@ typedef struct {
 typedef struct {
     uint16_t tap;      /**< a target's action: a tap or a repeat */
     bool     tap_off;  /**< the tap was on a target that takes none */
-    int8_t   rows;     /**< a drag's rows: above 0 the list moves on */
 } nui_ev_t;
 
 /**

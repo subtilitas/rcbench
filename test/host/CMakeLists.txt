@@ -396,6 +396,9 @@ target_sources(test_node_aface PRIVATE
 target_include_directories(test_node_aface PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(nui)
+# The palette is node_ui.h's: its colours are compared (macros only).
+target_include_directories(test_nui PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The round node's bench-style screens (firmware/node/main/node_bui*.c) on
 # the glass and their navigation, with the scenes the docs show
 # (bui_scenes.h).
@@ -715,6 +718,7 @@ target_compile_options(test_ledstrip_cap PRIVATE -O2)
 # drawing, from the node's own folder.
 target_sources(test_node_view PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_view.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ui.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
 target_include_directories(test_node_view PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
@@ -729,6 +733,9 @@ target_include_directories(test_node_graph PRIVATE
 # graph model and the F5B replay.
 target_sources(test_node_gview PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_gview.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_view.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ui.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_graph.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_temp.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/f5b_replay.c")

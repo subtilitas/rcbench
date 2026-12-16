@@ -18,7 +18,7 @@ alike and applies only NODE SIGN.
 | Item | Value |
 | --- | --- |
 | frames | every 20ms, 50Hz; stale 300ms after the last |
-| the node's own screen | the angle and the travel redrawn with every frame, 50Hz; NO SENSOR 100ms after the last frame; the hinge's band (OK, STEEP, TOO STEEP at 0.87g and 0.50g) changes 0.01g past its threshold, so a q that wanders across one keeps its band and its lines |
+| the node's own screen | the angle and the travel redrawn with every frame, 50Hz; ZERO is always the one button of the strip, 56px high, no hidden buttons; SETUP opens only from the 10s boot screen's SETUP button, linked or not ([Boot screen](Nodes-round.md#boot-screen)); NO SENSOR 100ms after the last frame; the hinge's band (OK, STEEP, TOO STEEP at 0.87g and 0.50g) changes 0.01g past its threshold, so a q that wanders across one keeps its band and its lines |
 | angle | about X and about Y, -180.00 to 179.99°, 0.01° steps |
 | q | 1.00g with the axis level; under 0.50g the node flags the axis STEEP and reads no angle about it |
 | calibration | 6 positions on the node's own screen, each held still 2s: the means of its 40ms blocks within 8mg per axis ([CALIBRATE](Nodes-round.md#calibrate)); without it the offset is up to 100mg and the scale up to 6% off |
