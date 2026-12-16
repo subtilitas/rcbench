@@ -418,15 +418,93 @@ TEST_CASE(address_row_offers_auto_and_the_ina228s_found)
     (void)tap(&s, NS_T_LEFT, 3000u);           /* BACK */
     CHECK_EQ(s.edit.i228, 0x4Cu);
     CHECK_EQ(s.mode, NS_LIST2);
-    /* A choice holds at most 12 chips. */
-    nscan_t wide = scan_result();
-    for (unsigned a = 0x40u; a < 0x50u; ++a) {
-        wide.ina228[a >> 3] = (uint8_t)(wide.ina228[a >> 3] | (1u << (a & 7u)));
+}
+
+/** @brief A scan that found INA228s at 0x40 up to @p count addresses. */
+static nscan_t wide_scan(unsigned count)
+{
+    nscan_t w = scan_result();
+    memset(w.ina228, 0, sizeof w.ina228);
+    for (unsigned a = 0x40u; a < 0x40u + count; ++a) {
+        w.ina228[a >> 3] = (uint8_t)(w.ina228[a >> 3] | (1u << (a & 7u)));
     }
-    wide.n_ina228 = 16u;
+    w.n_ina228 = (uint8_t)count;
+    return w;
+}
+
+TEST_CASE(every_found_address_stays_selectable_on_pages_of_12_chips)
+{
+    /* 16 INA228s, 0x40 to 0x4F: 12 on page 1, 4 on page 2, each reachable. */
+    for (unsigned want = 0x40u; want < 0x50u; ++want) {
+        ns_t s;
+        open_setup(&s, RCNODE_LANG_EN);
+        const nscan_t w = wide_scan(16u);
+        s.scan = w;
+        (void)open_row(&s, 2);
+        CHECK_EQ(s.mode, NS_ADDR);
+        CHECK_EQ(ns_addr_pages(&s), 2);
+        gfx_rect_t pg;
+        CHECK(ns_box(&s, NS_T_PAGE, &pg));
+        CHECK_EQ(ns_chips(&s), NS_ADDR_CHIPS);
+        if (want >= 0x40u + NS_ADDR_CHIPS) {
+            (void)tap(&s, NS_T_PAGE, 3000u);
+            CHECK_EQ(s.mode, NS_ADDR);
+            CHECK_EQ(ns_chips(&s), 4);
+        }
+        int hit = -1;
+        for (int i = 0; i < ns_chips(&s); ++i) {
+            if (ns_chip_addr(&s, i) == want) {
+                hit = i;
+            }
+        }
+        CHECK(hit >= 0);
+        if (hit >= 0) {
+            (void)tap(&s, NS_T_CHIP0 + hit, 3000u);
+            CHECK_EQ(s.mode, NS_LIST2);
+            CHECK_EQ(s.edit.i228, want);
+        }
+    }
+    /* PAGE goes round; opening the choice again starts on page 1. */
+    ns_t s;
+    open_setup(&s, RCNODE_LANG_EN);
+    s.scan = wide_scan(16u);
     (void)open_row(&s, 2);
-    ns_scan_done(&s, &wide);
-    CHECK_EQ(ns_chips(&s), NS_ADDR_CHIPS);
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    CHECK_EQ(ns_chip_addr(&s, 0), 0x4Cu);
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    CHECK_EQ(ns_chip_addr(&s, 0), 0x40u);
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    (void)tap(&s, NS_T_LEFT, 3000u);
+    (void)open_row(&s, 2);
+    CHECK_EQ(ns_chip_addr(&s, 0), 0x40u);
+    /* 12 found and a fixed address the scan did not find: that one is the
+     * 13th choice, on page 2. */
+    open_setup(&s, RCNODE_LANG_EN);
+    s.scan = wide_scan(12u);
+    s.edit.i228 = 0x4Eu;
+    (void)open_row(&s, 2);
+    CHECK_EQ(ns_addr_pages(&s), 2);
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    CHECK_EQ(ns_chips(&s), 1);
+    CHECK_EQ(ns_chip_addr(&s, 0), 0x4Eu);
+    (void)tap(&s, NS_T_CHIP0, 3000u);
+    CHECK_EQ(s.edit.i228, 0x4Eu);
+    /* 12 choices or fewer: one page, no PAGE button, no target in its slot. */
+    open_setup(&s, RCNODE_LANG_EN);
+    s.scan = wide_scan(12u);
+    (void)open_row(&s, 2);
+    CHECK_EQ(ns_addr_pages(&s), 1);
+    gfx_rect_t none;
+    CHECK(!ns_box(&s, NS_T_PAGE, &none));
+    CHECK_EQ(ns_chips(&s), 12);
+    CHECK_EQ(ns_hit(&s, 160, 220), NS_T_NONE);
+    /* A new scan that finds fewer keeps the page inside the choices. */
+    s.scan = wide_scan(16u);
+    s.mode = NS_ADDR;
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    const nscan_t few = wide_scan(2u);
+    ns_scan_done(&s, &few);
+    CHECK_EQ(ns_chip_addr(&s, 0), 0x40u);
 }
 
 TEST_CASE(save_hands_the_edits_over_and_back_drops_them)
@@ -716,14 +794,14 @@ TEST_CASE(every_text_fits_its_box_in_both_languages)
 typedef struct {
     int mode;   /**< ns_mode_t */
     int pick;   /**< NS_P2_*, for NS_PICK */
-    int kpage;  /**< the keyboard's page */
+    int kpage;  /**< the keyboard's page; the address choice's chip page */
 } screen_t;
 
 /** @brief Every screen with targets. */
 static const screen_t k_screens[] = {
     { NS_SPLASH, 0, 0 }, { NS_LIST, 0, 0 }, { NS_LIST2, 0, 0 },
     { NS_LIST3, 0, 0 }, { NS_NAME, 0, 0 }, { NS_NAME, 0, 1 },
-    { NS_SHUNT, 0, 0 }, { NS_SCAN, 0, 0 }, { NS_ADDR, 0, 0 },
+    { NS_SHUNT, 0, 0 }, { NS_SCAN, 0, 0 }, { NS_ADDR, 0, 0 }, { NS_ADDR, 0, 1 },
     { NS_PICK, NS_P2_SCREEN, 0 }, { NS_PICK, NS_P2_LIGHT, 0 },
     { NS_PICK, NS_P2_RANGE, 0 },
 };
@@ -737,6 +815,7 @@ static void on_screen(ns_t *s, const screen_t *sc)
     s->mode = (uint8_t)sc->mode;
     s->pick = (uint8_t)sc->pick;
     s->kpage = (uint8_t)sc->kpage;
+    s->apage = (uint8_t)(sc->mode == NS_ADDR ? sc->kpage : 0);
     if (sc->mode == NS_ADDR) {
         for (unsigned a = 0x40u; a < 0x50u; ++a) {
             s->scan.ina228[a >> 3] = (uint8_t)(s->scan.ina228[a >> 3]
@@ -945,6 +1024,7 @@ int main(void)
     RUN(shunt_row_takes_50_to_10000_and_refuses_the_rest);
     RUN(scan_row_asks_a_scan_and_shows_every_answer);
     RUN(address_row_offers_auto_and_the_ina228s_found);
+    RUN(every_found_address_stays_selectable_on_pages_of_12_chips);
     RUN(save_hands_the_edits_over_and_back_drops_them);
     RUN(three_pages_hold_the_seven_rows_and_page_cycles_them);
     RUN(screen_and_light_pick_from_page_1_range_from_page_2_and_back_returns);

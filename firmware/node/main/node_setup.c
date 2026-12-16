@@ -137,6 +137,9 @@ bool ns_in_setup(const ns_t *s)
 static void go(ns_t *s, int mode)
 {
     s->mode = (uint8_t)mode;
+    if (mode == NS_ADDR) {
+        s->apage = 0u;
+    }
     if (mode == NS_LIST || mode == NS_LIST2 || mode == NS_LIST3) {
         s->from = (uint8_t)mode;
     }
@@ -202,6 +205,30 @@ static uint8_t addr_chip(const ns_t *s, int i)
     return 0u;
 }
 
+/**
+ * @brief The choices of the address choice: the scan's INA228s and the
+ *        fixed address in force that the scan did not find.
+ * @param s The state.
+ * @return The count.
+ */
+static int addr_total(const ns_t *s)
+{
+    int n = 0;
+    while (n < 64 && addr_chip(s, n) != 0u) {
+        ++n;
+    }
+    return n;
+}
+
+int ns_addr_pages(const ns_t *s)
+{
+    if (s == NULL || s->mode != NS_ADDR) {
+        return 1;
+    }
+    const int n = addr_total(s);
+    return n > NS_ADDR_CHIPS ? (n + NS_ADDR_CHIPS - 1) / NS_ADDR_CHIPS : 1;
+}
+
 int ns_chips(const ns_t *s)
 {
     if (s == NULL) {
@@ -211,11 +238,8 @@ int ns_chips(const ns_t *s)
         return s->scan.n > NS_SCAN_CHIPS ? NS_SCAN_CHIPS - 1 : (int)s->scan.n;
     }
     if (s->mode == NS_ADDR) {
-        int n = 0;
-        while (n < NS_ADDR_CHIPS && addr_chip(s, n) != 0u) {
-            ++n;
-        }
-        return n;
+        const int left = addr_total(s) - (int)s->apage * NS_ADDR_CHIPS;
+        return left < 0 ? 0 : left > NS_ADDR_CHIPS ? NS_ADDR_CHIPS : left;
     }
     return 0;
 }
@@ -226,7 +250,7 @@ uint8_t ns_chip_addr(const ns_t *s, int i)
         return 0u;
     }
     return s->mode == NS_SCAN ? nscan_at(&s->scan, (unsigned)i, false)
-                              : addr_chip(s, i);
+                              : addr_chip(s, (int)s->apage * NS_ADDR_CHIPS + i);
 }
 
 /**
@@ -401,6 +425,10 @@ bool ns_box(const ns_t *s, int t, gfx_rect_t *out)
         const int slot = t - NS_T_ROW0;
         return ns_list_row(s, slot) >= 0
                && box(out, 0, ROW_Y + slot * ROW_P, SCR_W, ROW_H);
+    }
+    if (t == NS_T_PAGE && m == NS_ADDR) {
+        *out = nui_foot_rect(1, NUI_FOOT_H);
+        return ns_addr_pages(s) > 1;
     }
     if (is_list(m) && (t == NS_T_LEFT || t == NS_T_PAGE || t == NS_T_RIGHT)) {
         const int k = t == NS_T_LEFT ? 0 : t == NS_T_PAGE ? 1 : 2;
@@ -782,6 +810,9 @@ ns_act_t ns_tap(ns_t *s, int x, int y, uint32_t now_ms)
         } else if (t >= NS_T_CHIP0 && t <= NS_T_CHIP_LAST) {
             s->edit.i228 = ns_chip_addr(s, t - NS_T_CHIP0);
             to_list(s);
+        } else if (t == NS_T_PAGE) {
+            s->apage = (uint8_t)((s->apage + 1) % ns_addr_pages(s));
+            ++s->rev;
         } else if (t == NS_T_RIGHT) {
             return NS_ACT_SCAN;
         } else if (t == NS_T_LEFT) {
@@ -797,5 +828,8 @@ void ns_scan_done(ns_t *s, const nscan_t *r)
         return;
     }
     s->scan = *r;
+    if (s->apage >= ns_addr_pages(s)) {
+        s->apage = 0u;
+    }
     ++s->rev;
 }

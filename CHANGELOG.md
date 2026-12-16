@@ -30,6 +30,8 @@ history is in git.
   each. BACK is the bottom left button on every screen, AGAIN stands
   bottom right on the scan and the address choice. The keyboard has 2
   pages of keys 32x48px, the keypad keys are 76x48px, choice options 48px.
+  The address choice shows 12 chips of 50x48px a page and a `PAGE n` button
+  for more; every found INA228 stays selectable.
 - Display node: the meter has 3 rows of 52px and a RESET button of 96x48px
   at the foot right; the graph screen takes the same RESET button. The 2s
   hold anywhere and the tap on a row's highest and lowest are gone; no

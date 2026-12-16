@@ -150,8 +150,11 @@ Adresse fragt nur diese eine, mit derselben Prüfung, und findet kein
 Bauteil an einer anderen. Die Auswahl bietet AUTO, jeden INA228 des
 letzten Scans und die aktive feste Adresse, wenn der Scan sie nicht fand.
 Ohne Scan scannt die Auswahl zuerst. Die Auswahl zeigt AUTO und bis zu 12
-Felder von 50 × 48px. Tippen wählt; ERNEUT (unten rechts) scannt wieder;
-ZURÜCK behält die Einstellung.
+Felder von 50 × 48px je Seite. Bei mehr als 12 Möglichkeiten (bis zu 16
+INA228 und die feste Adresse) steht eine Taste SEITE n im mittleren Platz
+der Fußzeile und zeigt die nächste Seite; nach der letzten kommt wieder
+die erste, und jede Adresse bleibt wählbar. Tippen wählt; ERNEUT (unten
+rechts) scannt wieder; ZURÜCK behält die Einstellung.
 
 ### SHUNT
 

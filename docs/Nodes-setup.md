@@ -139,7 +139,10 @@ does by default ([The INA228](Nodes.md#the-ina228)). A fixed address asks
 that one address only, with the same check, and finds no part at another.
 The choice offers AUTO, every INA228 the last scan found, and the fixed
 address in force when the scan did not find it. Without a scan the choice
-runs one first. The choice shows AUTO and up to 12 chips of 50 × 48px. A
+runs one first. The choice shows AUTO and up to 12 chips of 50 × 48px a page. With more
+than 12 choices (up to 16 INA228s and the fixed address) a PAGE n button
+stands in the foot row's middle slot and shows the next page; the last page
+goes round to the first, and every address stays selectable. A
 tap picks; AGAIN (bottom right) scans again; BACK keeps the setting.
 
 ### SHUNT

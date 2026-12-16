@@ -307,6 +307,12 @@ static void draw_addr(gfx_canvas_t *c, const ns_t *s)
             chip(c, r, a, s, a == s->edit.i228);
         }
     }
+    if (ns_box(s, NS_T_PAGE, &r)) {
+        char pg[16];
+        (void)snprintf(pg, sizeof pg, ns_text(s->lang, NS_TX_PAGE_N),
+                       (unsigned)((s->apage + 1) % ns_addr_pages(s) + 1));
+        nui_button(c, r, pg, &gfx_font_10x20, C_KEY, C_TEXT);
+    }
     if (s->scan.done && s->scan.n_ina228 == 0u) {
         nui_center(c, gfx_rect_make(0, 156, W, 20), ns_text(s->lang, NS_TX_NO_INA),
                &gfx_font_10x20, C_WARN);

@@ -132,7 +132,8 @@ typedef enum {
 
 /** @brief The most chips a scan screen shows; past it a "+N". */
 #define NS_SCAN_CHIPS 30
-/** @brief The most chips the address choice shows: 2 rows of 6. */
+/** @brief The most chips a page of the address choice shows: 2 rows of 6.
+ *  More choices stand on further pages (PAGE n). */
 #define NS_ADDR_CHIPS 12
 
 /** @brief The splash's, and SETUP's, state. */
@@ -151,6 +152,7 @@ typedef struct {
     char       num[6];       /**< the keypad's digits */
     bool       refused;      /**< the keypad's OK refused the value */
     uint8_t    pick;         /**< the choice list's row, NS_P2_* */
+    uint8_t    apage;        /**< the address choice's chip page, 0 first */
     uint16_t   rev;          /**< counts changes the drawing shows */
 } ns_t;
 
@@ -252,9 +254,18 @@ uint8_t ns_chip_addr(const ns_t *s, int i);
 /**
  * @brief The address chips the screen shown has.
  * @param s The state.
- * @return The count, NS_SCAN_CHIPS or NS_ADDR_CHIPS at most.
+ * @return The count on the page shown, NS_SCAN_CHIPS or NS_ADDR_CHIPS at
+ *         most.
  */
 int ns_chips(const ns_t *s);
+
+/**
+ * @brief The pages of the address choice's chips.
+ * @param s The state.
+ * @return 1 when every choice fits one page, else the pages (PAGE n shows
+ *         the next, the last goes round to the first); 1 on any other screen.
+ */
+int ns_addr_pages(const ns_t *s);
 
 /**
  * @brief A keyboard key's label: the character, or SPACE, CLR, CANCEL,
