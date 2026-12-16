@@ -649,10 +649,11 @@ target_include_directories(test_node_srv_stall PRIVATE
 # (node_srv_menu.c, node_srv_uiset.c), RESTART's gate (node_srv_rst.c), and
 # its splash (node_srv_spl.c, node_ui.c) and its touch (node_srv_touch.c).
 rcbench_suite(node_srv_view)
+rcbench_suite(node_srv_view_menu)
 rcbench_suite(node_srv_touch)
 rcbench_suite(node_srv_bscr)
 rcbench_suite(node_srv_menu)
-foreach(suite node_srv_view node_srv_touch node_srv_bscr node_srv_menu)
+foreach(suite node_srv_view node_srv_view_menu node_srv_touch node_srv_bscr node_srv_menu)
     target_sources(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
