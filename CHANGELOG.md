@@ -6,6 +6,59 @@ history is in git.
 
 ## Unreleased
 
+## 0.24.1-rc5 - 2026-12-16
+
+0.24.1-rc5 is a release candidate of 0.24.1, a testing release: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line. Every image reports 0.24.1, as
+0.24.1-rc4 does.
+
+Update together. Load the panel, every IOmcu and every servo node from
+this release, then the C6 radio:
+
+- The link protocol is 4.50 (4.49 in 0.24.1-rc4). The IOmcu reports the
+  release-candidate number in IDENTITY register 9. An IOmcu of
+  0.24.1-rc4 or earlier refuses register 9; a panel of this release shows
+  it as `0.24.1-rc?` and offers its IOmcu image.
+- The servo node of this release has a boot splash with a `MENU` button,
+  and reports in `RCNODE_T_SRV` whether the IOmcu sees its heartbeat; a
+  node of an earlier release sends both flags clear and the panel shows
+  `---` in NODE INFO.
+- The C6 radio's image is that of 0.24.1-rc4: rcbench build 1
+  (`FW_C6_BUILD`) beside esp_hosted 2.13.0; `firmware/c6` is unchanged
+  since that release. The file keeps its name, `rcbench-c6-2.13.0.bin`.
+- The servo node takes no update from a panel: load it and its board 3 or
+  4 IOmcu over USB, or with the [web flasher](flasher/README.md).
+
+The panel image with both IOmcu images and both logic analyser images is
+PANELSIZE bytes, PANELFREE bytes (PANELPCT%) under its slot of 8,126,464
+(release build, measured on this tree). The assets are those of
+0.24.1-rc4 under the new version:
+`rcbench-panel-p4-v0.24.1-rc5.zip`,
+`rcbench-panel-p4-v0.24.1-rc5.bin`, `rcbench-iomcu-v0.24.1-rc5.zip`,
+`rcbench-iomcu-rbmod-v0.24.1-rc5.zip`, `rcbench-iomcu-rsn9-v0.24.1-rc5.zip`,
+`rcbench-iomcu-rsn9-console-v0.24.1-rc5.zip`, the C6 images of 2.13.0
+(rcbench build 1), the node images
+`rcbench-node-{pwr,bal,display,c6147,ws185}-0.24.1-rc5.bin` with their
+merged images, `rcbench-node-srv-merged-0.24.1-rc5.bin`, the Dial's and
+the K518 Dial's images, a `.sig` beside each `.bin`, the printers' bundle
+`rcbench-printers-v0.24.1-rc5.txt` with its `.sig`, and `SHA256SUMS`.
+
+A bench on 0.24.0-rc1 to 0.24.1-rc4 set to RELEASES: TESTING is offered
+0.24.1-rc5. A bench on 0.23.18 or older is not: load it once by hand,
+`rcbench-panel-p4-v0.24.1-rc5.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB.
+
+The entries below cover the pull requests merged since v0.24.1-rc4: #1210
+(the servo node's boot splash and MENU layout: MENU opens from the splash
+button alone, BACK stands bottom left, controls are 48px high, no
+gesture), #1211 (the display node and the round and angle nodes follow
+the same splash and SETUP rules), #1212 (the IOmcu reports its rc number
+in IDENTITY register 9, link protocol 4.50, so the panel offers the IOmcu
+update across rc numbers and shows `0.24.1-rcN`) and #1213 (the servo node
+reports whether the IOmcu sees its heartbeat).
+
 ### Changed
 
 - Servo node: `RCNODE_T_SRV` flags `RCNODE_SF_HB_KNOWN` (0x0800) and
