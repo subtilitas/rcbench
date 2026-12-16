@@ -60,6 +60,7 @@
 #include "node_srv_grant.h"
 #include "node_srv_poll.h"
 #include "node_srv_pw.h"
+#include "node_srv_stream.h"
 #include "node_srv_rst.h"
 #include "node_srv_chan.h"
 #include "node_srv_evq.h"
@@ -216,34 +217,7 @@ static void frame_step(uint32_t now)
         return;
     }
     s_frame_ms = now;
-    rcnode_srv_t f;
-    memset(&f, 0, sizeof f);
-    f.hdr.seq = node_ble_stream_seq();
-    f.hdr.t_node = (uint32_t)node_us();
-    node_srv_frame_fill(&s_view, s_frame_ev, &f);
-    bool bonded = false;
-    bool app_mode = false;
-    node_srv_bsec_flags(&bonded, &app_mode);
-    node_srv_frame_bond(&f, bonded, app_mode);
-    uint8_t b[RCNODE_SRV_LEN];
-    if (rcnode_enc_srv(&f, b, sizeof b) == sizeof b) {
-        node_ble_stream(b, sizeof b);
-        /* An event dropped with the frame (no subscriber, a full queue)
-         * is gone: the panel reads the state, the events only name it. */
-        s_frame_ev = 0u;
-    }
-    if (!node_srv_evq_pwrep()) {
-        return;
-    }
-    rcnode_srv_pw_t r;
-    memset(&r, 0, sizeof r);
-    r.hdr.seq = node_ble_stream_seq();
-    r.hdr.t_node = (uint32_t)node_us();
-    node_srv_frame_fill_pw(&s_view, s_ka_gap.shown, &r);
-    uint8_t rb[RCNODE_SRV_PW_LEN];
-    if (rcnode_enc_srv_pw(&r, rb, sizeof rb) == sizeof rb) {
-        node_ble_stream(rb, sizeof rb);
-    }
+    node_srv_stream_send(&s_view, &s_frame_ev, s_ka_gap.shown);
 }
 
 /**

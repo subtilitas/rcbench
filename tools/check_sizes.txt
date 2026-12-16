@@ -99,4 +99,3 @@ test/host/test_kst_prog.c | none | row 12: 122 cases stay; the card cases moved 
 test/host/test_kst_prog_card.c | none | row 12: the card's 32 cases
 docs/Nodes-servo.md | none | one page: the servo node's screen and every write a central sends it, the panel's and the app's, with their classes; the critical limits and the board 4 default source took it over 1,000
 docs/Nodes-servo-de.md | none | one page, as docs/Nodes-servo.md
-firmware/node/main/node_srv_link.c | none | the servo node's one link task on the IOmcu: polls, writes and the IDENTITY read, over ESP-IDF queues; IDENTITY's register 9 took it over 1,000

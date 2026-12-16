@@ -55,7 +55,7 @@ enthält den Hinweis des Projekts.
 | der Code, den die Module und das Dial teilen: Boards, Display, Touch, Zelle und Latch, Speicher, BLE-Basis, Rollenregeln | [Der Node-Kern](Nodes-core-de.md): `firmware/nodecore`, `shared/ncore` |
 | Gesichter, SETUP und Winkelrolle des runden Moduls und des C6-1.47-Moduls | [Die Bildschirme des runden Moduls](Nodes-round-de.md), [Das C6-1.47-Modul](Nodes-c6147-de.md) |
 | die Konsole | `firmware/node/main/node_console.c` |
-| die Servo-Rolle: die UART-Verbindung zum Core2350B, die Pumpe, `srv` auf der Konsole | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv.c` |
+| die Servo-Rolle: die UART-Verbindung zum Core2350B, die Pumpe, `srv` auf der Konsole, die Frames zum Panel | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv_stream.c`, `firmware/node/main/node_srv.c` |
 | die Sicherheitsentscheidungen und die Abfrage des Servomoduls, unter der Host-Testsuite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
 | die Heartbeat- und RUN-Pins des Servomoduls | `firmware/node/main/node_srv_hb.c` |
 | die Central des Panels für das Leistungsmodul: Suche, Bindung, Prüfung von INFO, der RUN-Marker, der SHUNT-Write, in der Host-Suite getestet | `shared/ui/pnode_ctl.c` |
