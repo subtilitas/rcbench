@@ -2644,9 +2644,7 @@ static void pose_splash(void)
     char iomcu[SPLASH_DETAIL_MAX];
     snprintf(iomcu, sizeof(iomcu), TR(SPLASH_IOMCU_FW),
              (unsigned)LINK_PROTOCOL_MAJOR, (unsigned)LINK_PROTOCOL_MINOR,
-             ex ? run.n[0] : (unsigned)RCBENCH_VERSION_MAJOR,
-             ex ? run.n[1] : (unsigned)RCBENCH_VERSION_MINOR,
-             ex ? run.n[2] : (unsigned)RCBENCH_VERSION_PATCH);
+             ex ? run.text : RCBENCH_VERSION_STRING);
     splash_screen_set(SPLASH_STEP_IOMCU,    SPLASH_OK,   iomcu);
 }
 

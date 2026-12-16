@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "fw_version.h"
+#include "link_pages.h"
 #include "link_update_host.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -68,6 +69,13 @@ static struct {
 
 void coproc_update_screen_invalidate(void) { s.drawn_mask = 0; }
 
+/** @brief The order of an rc: rc 1 to 255 by number, the final release (0)
+ *         above them all. */
+static unsigned rc_rank(uint16_t rc)
+{
+    return rc == 0u ? (unsigned)FW_VERSION_RC_MAX + 1u : (unsigned)rc;
+}
+
 bool coproc_update_older(cu_version_t running, cu_version_t carried)
 {
     if (carried.major != running.major) {
@@ -76,7 +84,53 @@ bool coproc_update_older(cu_version_t running, cu_version_t carried)
     if (carried.minor != running.minor) {
         return carried.minor < running.minor;
     }
-    return carried.patch < running.patch;
+    if (carried.patch != running.patch) {
+        return carried.patch < running.patch;
+    }
+    if (carried.rc == CU_RC_UNKNOWN || running.rc == CU_RC_UNKNOWN) {
+        return false;
+    }
+    return rc_rank(carried.rc) < rc_rank(running.rc);
+}
+
+bool coproc_update_same_number(cu_version_t running, cu_version_t carried)
+{
+    return running.rc != CU_RC_UNKNOWN && carried.rc != CU_RC_UNKNOWN
+           && running.major == carried.major
+           && running.minor == carried.minor
+           && running.patch == carried.patch && running.rc == carried.rc;
+}
+
+bool coproc_update_rc_served(uint16_t proto_major, uint16_t proto_minor)
+{
+    return proto_major == LINK_PROTOCOL_MAJOR
+           && proto_minor >= LINK_MINOR_FW_RC;
+}
+
+cu_version_t coproc_update_running(uint16_t major, uint16_t minor,
+                                   uint16_t patch, bool rc_read,
+                                   uint16_t rc)
+{
+    return (cu_version_t){ major, minor, patch,
+                           rc_read && rc <= FW_VERSION_RC_MAX
+                               ? rc : (uint16_t)CU_RC_UNKNOWN };
+}
+
+void coproc_update_version_text(char *out, size_t n, cu_version_t v)
+{
+    if (v.rc == CU_RC_UNKNOWN) {
+        /* The number alone, then "-rc?" where it fits. */
+        if (fw_version_format((fw_version_t){ v.major, v.minor, v.patch, 0u },
+                              out, n)) {
+            const size_t k = strlen(out);
+            if (k + sizeof("-rc?") <= n) {
+                memcpy(out + k, "-rc?", sizeof("-rc?"));
+            }
+        }
+        return;
+    }
+    (void)fw_version_format((fw_version_t){ v.major, v.minor, v.patch, v.rc },
+                            out, n);
 }
 
 /** @brief Returns the screen to its initial state: the panel's start. */
@@ -114,14 +168,6 @@ static void enter(void)
 
 /* ---------------------------------------------------------------- drawing */
 
-/** @brief Writes a version as "major.minor.patch", "-rcN" after it for a
- *  release candidate. */
-static void fmt_version(char *out, size_t n, cu_version_t v)
-{
-    (void)fw_version_format((fw_version_t){ v.major, v.minor, v.patch,
-                                            v.rc }, out, n);
-}
-
 /** @brief Gives the progress view's text for a step. */
 static const char *step_text(cu_step_t step)
 {
@@ -157,8 +203,8 @@ static void render_progress(gfx_canvas_t *c, unsigned bit)
                     GFX_ALIGN_LEFT);
 
         char run[20], car[20], line[112];
-        fmt_version(run, sizeof(run), s.running);
-        fmt_version(car, sizeof(car), s.carried);
+        coproc_update_version_text(run, sizeof(run), s.running);
+        coproc_update_version_text(car, sizeof(car), s.carried);
         snprintf(line, sizeof(line), TR(CU_P_FROM_TO), run, car);
         gfx_text_in(c, gfx_rect_make(COL_X, FROM_Y, COL_W, lh), line,
                     CU_FONT_BODY, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
@@ -497,9 +543,7 @@ void upd_cu_text(const upd_cu_view_t *v, const char **line,
          * bench. */
         if (coproc_update_older(v->running, v->carried)) {
             *line = TR(CU_Q_OLDER);
-        } else if (v->running.major == v->carried.major
-                   && v->running.minor == v->carried.minor
-                   && v->running.patch == v->carried.patch) {
+        } else if (coproc_update_same_number(v->running, v->carried)) {
             *line = TR(CU_Q_SAME);
             *col = UI_TEXT_DIM;
         } else {

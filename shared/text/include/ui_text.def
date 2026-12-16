@@ -706,8 +706,8 @@ UI_TEXT(SPLASH_PANEL_FW, 47,
     "%s, panel firmware %s",
     "%s, Panel-Firmware %s")
 UI_TEXT(SPLASH_IOMCU_FW, 47,
-    "protocol %u.%u, firmware %u.%u.%u",
-    "Protokoll %u.%u, Firmware %u.%u.%u")
+    "protocol %u.%u, firmware %s",
+    "Protokoll %u.%u, Firmware %s")
 UI_TEXT(SPLASH_TAGLINE, 0,
     "motor, ESC and servo test bench",
     "Prüfstand für Motor, ESC und Servo")

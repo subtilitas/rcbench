@@ -152,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.49. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.50. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -327,6 +327,13 @@ Register von POWER alle 10ms und `CRIT_MA` für ein Central, das danach
 fragt, von einem Board 4 ab 4.49 ([POWER auf Board 4](#power-auf-board-4)).
 Dasselbe Image startet die freien Kanäle von Board 4 in PASS-THROUGH
 ([Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat)).
+Ab 4.50 hat IDENTITY 10 Register: Register 9 `FIRMWARE_RC` ist das N von
+`MAJOR.MINOR.PATCH-rcN` der Firmware, 1 bis 255, und 0 bei einem
+endgültigen Release. Das Panel liest es nach der Identity-Page von einem
+IOmcu seiner Major ab 4.50. Ein IOmcu vor 4.50 lehnt das Lesen von
+Register 9 mit BAD_RANGE ab; das Panel zählt den rc dann als unbekannt,
+zeigt die Version als `0.24.1-rc?` und bietet das IOmcu-Image seiner
+eigenen Version an.
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
@@ -1283,7 +1290,7 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 
 | Page | Name | Zugriff | Register |
 | ---: | --- | --- | --- |
-| 0x00 | IDENTITY | lesen | Protokoll major, Protokoll minor, Firmware major, minor, patch, Board (1 das von Hand verdrahtete RP2350-CAN, 2 der rbmod-Carrier, 3 das entfernte Servomodul; [Boards mit verlöteten Pins](#boards-mit-verlöteten-pins)), Capabilities-Bitmap (Bit 10, `LINK_CAP_LA_IMAGE`, allein: das Logic-Analyser-Image, [Das LA-Image](LogicAnalyser-de.md#das-la-image)). Seit 4.41 hat die Page 9 Register: Register 7 die Revision des Chips (SYSINFO CHIP_ID Bits 31 bis 28: 2 bei einem RP2350 A2, 3 bei A3 und A4) und Register 8 die Version seines Boot-ROMs (2 bei A2, 3 bei A3, 4 bei A4), beide 0 auf Board 1 und 2. Das Panel liest Register 0 bis 6 von jedem IOmcu |
+| 0x00 | IDENTITY | lesen | Protokoll major, Protokoll minor, Firmware major, minor, patch, Board (1 das von Hand verdrahtete RP2350-CAN, 2 der rbmod-Carrier, 3 das entfernte Servomodul; [Boards mit verlöteten Pins](#boards-mit-verlöteten-pins)), Capabilities-Bitmap (Bit 10, `LINK_CAP_LA_IMAGE`, allein: das Logic-Analyser-Image, [Das LA-Image](LogicAnalyser-de.md#das-la-image)). Seit 4.41 hat die Page 9 Register: Register 7 die Revision des Chips (SYSINFO CHIP_ID Bits 31 bis 28: 2 bei einem RP2350 A2, 3 bei A3 und A4) und Register 8 die Version seines Boot-ROMs (2 bei A2, 3 bei A3, 4 bei A4), beide 0 auf Board 1 und 2. Seit 4.50 hat sie 10: Register 9 `FIRMWARE_RC`, N von `MAJOR.MINOR.PATCH-rcN`, 1 bis 255, 0 bei einem endgültigen Release; ein Lesen davon vor 4.50 wird mit BAD_RANGE abgelehnt. Das Panel liest Register 0 bis 6 von jedem IOmcu, Register 9 von einem IOmcu seiner Major ab 4.50 |
 | 0x01 | STATUS | lesen | 10 Register (seit 4.21; davor 8): Zustand (0 idle, 1 armed, 2 failsafe), Fault-Bitmap, Uptime in ms (zwei Register), angenommene Anfragen (zwei Register), Empfangsfehlerzähler des XL2515, Sendefehlerzähler des XL2515, seit dem Einschalten abgelehnte CAN-Frames (zwei Register, niederwertige Hälfte zuerst; [Abgelehnte Frames](#abgelehnte-frames)) |
 | 0x10 | CONTROL | lesen, schreiben | ARM (0 schaltet auf SAFE; 1 schaltet jeden Ausgang auf ARMED; ab 4.18 schaltet 0x0002 die Throttle-Kanäle, 0x0004 die Surfaces und die SERVO-PWM-Programmierports, 0x0006 beide auf ARMED; ein DShot-Programmierport ist ein Throttle (seit 4.28); jeder andere Wert wird mit BAD_VALUE abgewiesen, [Ein Arm für eine Rolle](#ein-arm-für-eine-rolle)), THROTTLE (0..10000, Hundertstel Prozent, und kommandiert jeden Kanal, den CHAN_CFG als Throttle führt, und seit 4.28 jeden DShot-Programmierport), MOTOR_POLES, CLEAR (0x5AFE schreiben, um das Failsafe zu verlassen). Register 0 bis 2 sind der Frame, der auf ARMED schaltet |
 | 0x11 | LIMITS | | deklariert, nicht bedient |

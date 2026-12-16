@@ -17,6 +17,7 @@
 #include "guard_canvas.h"
 
 #include "coproc_update_screen.h"
+#include "fw_version.h"
 #include "ui_band.h"
 #include "ui_screen.h"
 #include "ui_text.h"
@@ -47,6 +48,93 @@ TEST_CASE(older_compares_major_then_minor_then_patch)
                                (cu_version_t){ 0, 18, 0, 0u }));
     CHECK(!coproc_update_older((cu_version_t){ 0, 99, 99, 0u },
                                (cu_version_t){ 1, 0, 0, 0u }));
+}
+
+/* The rc orders below the final release: rcN below rcN+1 below the final
+ * release of the same number; a number apart decides before the rc, and an
+ * rc that is not known is never older. */
+TEST_CASE(older_compares_the_rc_after_the_number)
+{
+    const cu_version_t rc3 = { 0, 24, 1, 3u }, rc4 = { 0, 24, 1, 4u };
+    const cu_version_t fin = { 0, 24, 1, 0u };
+    const cu_version_t unk = { 0, 24, 1, CU_RC_UNKNOWN };
+
+    CHECK(coproc_update_older(rc4, rc3));       /* the panel's rc3 is older */
+    CHECK(!coproc_update_older(rc3, rc4));
+    CHECK(!coproc_update_older(rc4, rc4));
+    CHECK(coproc_update_older(fin, rc4));       /* stable 0.24.1 above rc4  */
+    CHECK(!coproc_update_older(rc4, fin));
+    CHECK(!coproc_update_older(fin, fin));
+    CHECK(!coproc_update_older(unk, rc4));
+    CHECK(!coproc_update_older(rc4, unk));
+    CHECK(!coproc_update_older(unk, unk));
+    /* The patch decides before the rc. */
+    CHECK(coproc_update_older((cu_version_t){ 0, 24, 2, 1u },
+                              (cu_version_t){ 0, 24, 1, 0u }));
+    CHECK(!coproc_update_older((cu_version_t){ 0, 24, 1, 0u },
+                               (cu_version_t){ 0, 24, 2, 1u }));
+}
+
+TEST_CASE(the_same_number_needs_every_field_and_a_known_rc)
+{
+    const cu_version_t rc3 = { 0, 24, 1, 3u }, rc4 = { 0, 24, 1, 4u };
+    const cu_version_t fin = { 0, 24, 1, 0u };
+    const cu_version_t unk = { 0, 24, 1, CU_RC_UNKNOWN };
+
+    CHECK(coproc_update_same_number(rc4, rc4));
+    CHECK(coproc_update_same_number(fin, fin));
+    CHECK(!coproc_update_same_number(rc3, rc4));
+    CHECK(!coproc_update_same_number(fin, rc4));
+    CHECK(!coproc_update_same_number(unk, rc4));
+    CHECK(!coproc_update_same_number(rc4, unk));
+    CHECK(!coproc_update_same_number(unk, unk));
+    CHECK(!coproc_update_same_number((cu_version_t){ 0, 24, 2, 4u }, rc4));
+}
+
+/* IDENTITY register 9 is read from protocol 4.50 of the panel's major, and
+ * a value above 255 or a read without data leaves the rc unknown. */
+TEST_CASE(the_running_rc_comes_from_register_9_or_is_unknown)
+{
+    CHECK(!coproc_update_rc_served(4u, 49u));
+    CHECK(coproc_update_rc_served(4u, 50u));
+    CHECK(coproc_update_rc_served(4u, 51u));
+    CHECK(!coproc_update_rc_served(5u, 50u));
+    CHECK(!coproc_update_rc_served(3u, 60u));
+    CHECK(!coproc_update_rc_served(0u, 0u));
+
+    cu_version_t v = coproc_update_running(0u, 24u, 1u, true, 3u);
+    CHECK_EQ(v.major, 0u);
+    CHECK_EQ(v.minor, 24u);
+    CHECK_EQ(v.patch, 1u);
+    CHECK_EQ(v.rc, 3u);
+    CHECK_EQ(coproc_update_running(0u, 24u, 1u, true, 0u).rc, 0u);
+    CHECK_EQ(coproc_update_running(0u, 24u, 1u, true, 255u).rc, 255u);
+    CHECK_EQ(coproc_update_running(0u, 24u, 1u, true, 256u).rc,
+             (uint16_t)CU_RC_UNKNOWN);
+    CHECK_EQ(coproc_update_running(0u, 24u, 1u, true, 0xFFFFu).rc,
+             (uint16_t)CU_RC_UNKNOWN);
+    /* Not read: the value in @p rc counts for nothing. */
+    CHECK_EQ(coproc_update_running(0u, 24u, 1u, false, 3u).rc,
+             (uint16_t)CU_RC_UNKNOWN);
+}
+
+TEST_CASE(a_version_prints_its_rc_or_says_it_is_not_known)
+{
+    char t[FW_VERSION_TEXT_MAX];
+    coproc_update_version_text(t, sizeof(t), (cu_version_t){ 0, 24, 1, 3u });
+    CHECK_STR_EQ(t, "0.24.1-rc3");
+    coproc_update_version_text(t, sizeof(t), (cu_version_t){ 0, 24, 1, 0u });
+    CHECK_STR_EQ(t, "0.24.1");
+    coproc_update_version_text(t, sizeof(t),
+                               (cu_version_t){ 0, 24, 1, CU_RC_UNKNOWN });
+    CHECK_STR_EQ(t, "0.24.1-rc?");
+    coproc_update_version_text(t, sizeof(t),
+                               (cu_version_t){ 65535, 65535, 65535,
+                                               CU_RC_UNKNOWN });
+    CHECK_STR_EQ(t, "65535.65535.65535-rc?");
+    coproc_update_version_text(t, sizeof(t),
+                               (cu_version_t){ 65535, 65535, 65535, 255u });
+    CHECK_STR_EQ(t, "65535.65535.65535-rc255");
 }
 
 /* The progress takes no touch, has no home tag and no band: the IOmcu
@@ -486,9 +574,53 @@ TEST_CASE(the_offer_line_names_what_updates_waits_for)
     CHECK_STR_EQ(ui_router_alert(), "run");
 }
 
+/* An IOmcu of rc3 under a panel of rc4 is offered the update; the same rc
+ * on both sides is current; an IOmcu that reports no rc is offered it, and
+ * the offer is never worded as the same build. */
+TEST_CASE(the_offer_across_rc_numbers)
+{
+    ui_theme_set(UI_THEME_DARK);
+    ui_text_set_language(UI_LANG_EN);
+    memset(&g_drv, 0, sizeof(g_drv));
+    memset(&g_feed, 0, sizeof(g_feed));
+    g_feed.carried = (cu_version_t){ 0, 24, 1, 4u };
+    g_feed.have_image = true;
+    g_feed.reachable = true;
+
+    g_feed.running = (cu_version_t){ 0, 24, 1, 3u };
+    g_feed.check = CU_CHECK_DIFFERENT;
+    CHECK_EQ(coproc_update_section(&g_drv, &g_feed, false), CU_SEC_READY);
+    CHECK(coproc_update_same_number(g_feed.running, g_feed.carried) == false);
+
+    g_feed.running = (cu_version_t){ 0, 24, 1, 4u };
+    g_feed.check = CU_CHECK_SAME;
+    CHECK_EQ(coproc_update_section(&g_drv, &g_feed, false), CU_SEC_SAME);
+
+    g_feed.running = (cu_version_t){ 0, 24, 1, CU_RC_UNKNOWN };
+    g_feed.check = CU_CHECK_DIFFERENT;
+    CHECK_EQ(coproc_update_section(&g_drv, &g_feed, false), CU_SEC_READY);
+    CHECK(!coproc_update_same_number(g_feed.running, g_feed.carried));
+    CHECK(!coproc_update_older(g_feed.running, g_feed.carried));
+
+    /* A panel on the final release over an IOmcu of rc4 of its number. */
+    g_feed.carried = (cu_version_t){ 0, 24, 1, 0u };
+    g_feed.running = (cu_version_t){ 0, 24, 1, 4u };
+    CHECK_EQ(coproc_update_section(&g_drv, &g_feed, false), CU_SEC_READY);
+    CHECK(!coproc_update_older(g_feed.running, g_feed.carried));
+    /* And a panel on rc4 over an IOmcu on the final release. */
+    g_feed.carried = (cu_version_t){ 0, 24, 1, 4u };
+    g_feed.running = (cu_version_t){ 0, 24, 1, 0u };
+    CHECK_EQ(coproc_update_section(&g_drv, &g_feed, false), CU_SEC_READY);
+    CHECK(coproc_update_older(g_feed.running, g_feed.carried));
+}
+
 int main(void)
 {
     RUN(older_compares_major_then_minor_then_patch);
+    RUN(older_compares_the_rc_after_the_number);
+    RUN(the_same_number_needs_every_field_and_a_known_rc);
+    RUN(the_running_rc_comes_from_register_9_or_is_unknown);
+    RUN(a_version_prints_its_rc_or_says_it_is_not_known);
     RUN(the_progress_takes_no_touch_and_carries_no_band);
     RUN(every_view_renders_inside_its_canvas);
     RUN(the_driver_takes_no_null);
@@ -502,5 +634,6 @@ int main(void)
     RUN(a_forced_screen_as_the_offer_changes_declines_nothing);
     RUN(an_offer_that_goes_declines_nothing);
     RUN(the_offer_line_names_what_updates_waits_for);
+    RUN(the_offer_across_rc_numbers);
     return test_summary("coproc_update_screen");
 }

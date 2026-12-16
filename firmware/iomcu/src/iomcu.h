@@ -1281,8 +1281,9 @@ void can_report(uint32_t now);
 reset_cause_t reset_start(void);
 #if IOMCU_CONSOLE
 /**
- * @brief reset_start()'s lines through the console's output, once it exists:
- *        a panel or a USB host that comes later reads them first.
+ * @brief The firmware line and reset_start()'s lines through the console's
+ *        output, once it exists: a panel or a USB host that comes later
+ *        reads them first.
  */
 void reset_say(void);
 #endif

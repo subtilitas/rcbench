@@ -10,9 +10,10 @@
  * said otherwise, which is the kind of disagreement nobody notices until a
  * board in the field is asked what it is running.
  *
- * The IDENTITY page carries MAJOR, MINOR and PATCH; RCBENCH_VERSION_RC
- * travels in the version text only (RCBENCH_VERSION_STRING, the images'
- * esp_app_desc_t.version).
+ * The IDENTITY page carries MAJOR, MINOR and PATCH in registers 2 to 4 and,
+ * from protocol 4.50, RCBENCH_VERSION_RC in register 9
+ * (LINK_ID_FIRMWARE_RC); RCBENCH_VERSION_STRING is the text of all four (the
+ * images' esp_app_desc_t.version).
  *
  * `tools/check_docs.py` holds these numbers to the newest heading in
  * CHANGELOG.md ("## 0.24.0-rc1 - " for a release candidate), so cutting a

@@ -283,8 +283,7 @@ bool upd_single_tick(float dt_s)
 static void cu_version_text(char *out, size_t n, bool known, cu_version_t v)
 {
     if (known) {
-        (void)fw_version_format((fw_version_t){ v.major, v.minor, v.patch,
-                                                v.rc }, out, n);
+        coproc_update_version_text(out, n, v);
     } else {
         snprintf(out, n, "%s", TR(UPD_CU_NOT_KNOWN));
     }

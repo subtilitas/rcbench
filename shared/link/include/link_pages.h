@@ -192,7 +192,11 @@ typedef enum {
  * refuses both with LINK_NACK_BAD_PAGE.  From 4.43 LA_CTL and LA_DATA
  * (0x46, 0x47, link_pages_la.h) control the bench logic analyser and carry
  * its capture in the LA image (LINK_CAP_LA_IMAGE); the normal images and an
- * older IOmcu refuse both with LINK_NACK_BAD_PAGE.
+ * older IOmcu refuse both with LINK_NACK_BAD_PAGE.  From 4.50 IDENTITY has
+ * 10 registers on the IOmcu (LINK_ID_ALL): register 9 carries the firmware's
+ * release-candidate number (LINK_ID_FIRMWARE_RC); an older IOmcu refuses a
+ * read of it with LINK_NACK_BAD_RANGE, and the panel then counts the rc as
+ * unknown.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
  *
@@ -205,9 +209,18 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 49, board 4's POWER RAIL_MA, the
- *         converter's current limit (LINK_MINOR_RAIL_MA). */
-#define LINK_PROTOCOL_MINOR 49u
+/** @brief The minor this build speaks: 50, IDENTITY's release-candidate
+ *         number (LINK_MINOR_FW_RC). */
+#define LINK_PROTOCOL_MINOR 50u
+
+/**
+ * @brief The first minor whose IDENTITY page has register 9,
+ * LINK_ID_FIRMWARE_RC.
+ *
+ * An older IOmcu's page ends at register 8 and refuses a read of 9 with
+ * LINK_NACK_BAD_RANGE.
+ */
+#define LINK_MINOR_FW_RC 50u
 
 /** @brief The first minor that serves BIND_CFG, BIND_OUT and BIND. */
 #define LINK_MINOR_BIND 10u
@@ -1110,8 +1123,17 @@ enum {
      * 0 on a board that does not read it (boards 1 and 2).
      */
     LINK_ID_ROM_VER        = 8,
-    /** @brief The registers a 4.41 IOmcu's IDENTITY page has. */
-    LINK_ID_ALL            = 9,
+    /**
+     * @brief Protocol 4.50: N of the firmware's MAJOR.MINOR.PATCH-rcN
+     *        (RCBENCH_VERSION_RC), 1 to 255; 0 for a final release.
+     *
+     * An IOmcu before 4.50 has no such register: a read of it is refused
+     * with LINK_NACK_BAD_RANGE, and the panel counts the rc as unknown.
+     */
+    LINK_ID_FIRMWARE_RC    = 9,
+    /** @brief The registers a 4.50 IOmcu's IDENTITY page has (a 4.41 IOmcu's
+     *         has LINK_ID_ROM_VER + 1). */
+    LINK_ID_ALL            = 10,
 };
 
 /**

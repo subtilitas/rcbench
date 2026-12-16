@@ -851,11 +851,25 @@ static void do_identity(void)
     s_power_fast = node_srv_power_count(s_board, s_minor) >= LINK_PW_COUNT_RSN9;
     nsp_board(&s_pw, s_board, node_srv_power_count(s_board, s_minor), s_minor);
     s_host.numbered = minor >= LINK_MINOR_REPEAT;
-    ESP_LOGI(NODE_TAG, "srv: IOmcu protocol %u.%u, firmware %u.%u.%u, board %u: %s",
+    /* IDENTITY register 9, the firmware's rc, from protocol 4.50; the view
+     * holds NODE_SRV_RC_UNKNOWN where the IOmcu reports none. */
+    uint16_t rc = NODE_SRV_RC_UNKNOWN;
+    if (reply.regs[LINK_ID_PROTOCOL_MAJOR] == LINK_PROTOCOL_MAJOR
+        && minor >= LINK_MINOR_FW_RC) {
+        link_msg_t rr;
+        if (link_read_window(&s_host, &k_port, LINK_PAGE_IDENTITY,
+                             (uint8_t)LINK_ID_FIRMWARE_RC, 1u, &rr)
+            && rr.op == LINK_OP_DATA && rr.count >= 1u && rr.regs[0] <= 255u) {
+            rc = rr.regs[0];
+        }
+    }
+    char rcs[8];
+    node_srv_rc_text(rcs, sizeof rcs, rc);
+    ESP_LOGI(NODE_TAG, "srv: IOmcu protocol %u.%u, firmware %u.%u.%u%s, board %u: %s",
              (unsigned)reply.regs[LINK_ID_PROTOCOL_MAJOR], (unsigned)minor,
              (unsigned)reply.regs[LINK_ID_FIRMWARE_MAJOR],
              (unsigned)reply.regs[LINK_ID_FIRMWARE_MINOR],
-             (unsigned)reply.regs[LINK_ID_FIRMWARE_PATCH],
+             (unsigned)reply.regs[LINK_ID_FIRMWARE_PATCH], rcs,
              (unsigned)reply.regs[LINK_ID_HARDWARE],
              ok ? "taken" : "refused: board 3 at protocol 4.41 or later only");
     /* A new IDENTITY: what was read before it is not drawn, and every row
@@ -863,6 +877,7 @@ static void do_identity(void)
     const uint32_t need = ok ? node_srv_screen_rows(s_board, s_minor, 0u) : 0u;
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(s_view.identity, reply.regs, (size_t)LINK_ID_COUNT * sizeof(uint16_t));
+    s_view.identity[LINK_ID_FIRMWARE_RC] = rc;
     node_srv_view_forget(&s_view, need);
     s_view.board = ok ? s_board : 0u;
     taskEXIT_CRITICAL(&s_view_mux);

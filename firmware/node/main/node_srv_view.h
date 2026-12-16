@@ -290,6 +290,7 @@ typedef struct {
     uint8_t    io_major;   /**< IDENTITY's protocol major, 0 none */
     uint8_t    io_minor;   /**< its minor */
     uint8_t    io_fw[3];   /**< IDENTITY's firmware: major, minor, patch */
+    uint16_t   io_rc;      /**< its rc: 0 final, 1 to 255, NODE_SRV_RC_UNKNOWN when not reported */
     node_bond_view_t bond; /**< the bond as the BOND screen and the band show it */
 } nss_model_t;
 
@@ -625,6 +626,16 @@ typedef enum {
  * @return The word; "" for an id out of range.
  */
 const char *nss_text(int id, uint8_t lang);
+
+/**
+ * @brief The suffix of an IOmcu firmware version: "" for a final release,
+ *        "-rcN" for a release candidate, "-rc?" when the rc is not reported.
+ *
+ * @param out receives the text, terminated; "-rc255" takes 7 bytes
+ * @param n   bytes of @p out
+ * @param rc  IDENTITY register 9 as the view holds it
+ */
+void node_srv_rc_text(char *out, size_t n, uint16_t rc);
 
 #ifdef __cplusplus
 }

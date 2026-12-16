@@ -575,9 +575,9 @@ static int srv_scene(const char *scene, uint8_t lang)
     memcpy(m.ui.addr, k_addr, sizeof k_addr);
     m.ui.addr_ok = true;
     (void)snprintf(m.ui.fw, sizeof m.ui.fw, "%s", "0.24.1");
-    /* IDENTITY: protocol 4.49, firmware 0.24.1. */
+    /* IDENTITY: protocol 4.50, firmware 0.24.1. */
     v.identity[LINK_ID_PROTOCOL_MAJOR] = 4u;
-    v.identity[LINK_ID_PROTOCOL_MINOR] = 49u;
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 50u;
     v.identity[LINK_ID_FIRMWARE_MAJOR] = 0u;
     v.identity[LINK_ID_FIRMWARE_MINOR] = 24u;
     v.identity[LINK_ID_FIRMWARE_PATCH] = 1u;

@@ -554,6 +554,52 @@ TEST_CASE(the_pages_draw_and_redraw_only_on_a_change)
     CHECK(nsm_sum(&m) != h);
 }
 
+/* The IOmcu's firmware rc (IDENTITY register 9, from 4.50) reaches the INFO
+ * tab: "-rcN", nothing for a final release, "-rc?" when the IOmcu reports
+ * none; a changed rc redraws the tab. */
+TEST_CASE(the_iomcus_rc_reaches_the_model_and_its_text)
+{
+    char t[8];
+    node_srv_rc_text(t, sizeof t, 3u);
+    CHECK_STR_EQ(t, "-rc3");
+    node_srv_rc_text(t, sizeof t, 255u);
+    CHECK_STR_EQ(t, "-rc255");
+    node_srv_rc_text(t, sizeof t, 0u);
+    CHECK_STR_EQ(t, "");
+    node_srv_rc_text(t, sizeof t, NODE_SRV_RC_UNKNOWN);
+    CHECK_STR_EQ(t, "-rc?");
+    node_srv_rc_text(t, 0u, 3u);              /* no room: nothing written */
+    node_srv_rc_text(NULL, sizeof t, 3u);
+
+    static node_srv_view_t v;
+    nss_trace_t tr;
+    nss_model_t m = { .view = -1 };
+    nss_trace_init(&tr);
+    memset(&v, 0, sizeof v);
+    v.board = 4u;
+    v.identity[LINK_ID_HARDWARE] = 4u;
+    v.identity[LINK_ID_PROTOCOL_MAJOR] = 4u;
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 50u;
+    v.identity[LINK_ID_FIRMWARE_MINOR] = 24u;
+    v.identity[LINK_ID_FIRMWARE_PATCH] = 1u;
+    v.identity[LINK_ID_FIRMWARE_RC] = 3u;
+    nss_build(&m, &v, &tr, RCNODE_LANG_EN);
+    CHECK_EQ(m.io_rc, (uint16_t)3u);
+    CHECK_EQ(m.io_fw[2], 1u);
+    v.identity[LINK_ID_FIRMWARE_RC] = NODE_SRV_RC_UNKNOWN;
+    nss_build(&m, &v, &tr, RCNODE_LANG_EN);
+    CHECK_EQ(m.io_rc, (uint16_t)NODE_SRV_RC_UNKNOWN);
+
+    m = on_page(NSS_PG_INFO);
+    m.io_major = 4u;
+    m.io_rc = 3u;
+    const uint32_t hi = nsm_sum(&m);
+    m.io_rc = 4u;
+    CHECK(nsm_sum(&m) != hi);
+    m.io_rc = NODE_SRV_RC_UNKNOWN;
+    CHECK(nsm_sum(&m) != hi);
+}
+
 int main(void)
 {
     RUN(every_button_is_a_finger_tall_and_wide);
@@ -568,5 +614,6 @@ int main(void)
     RUN(brightness_steps_by_25_and_never_reaches_0);
     RUN(a_drag_down_from_the_top_opens_nothing);
     RUN(the_pages_draw_and_redraw_only_on_a_change);
+    RUN(the_iomcus_rc_reaches_the_model_and_its_text);
     return test_summary("node_srv_menu");
 }

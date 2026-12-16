@@ -18,6 +18,20 @@
 _Static_assert(NSB_OUTS <= 2u * LINK_SX_PER_PAGE,
                "SENSE_WIN_A and SENSE_WIN_B carry every output's window");
 
+void node_srv_rc_text(char *out, size_t n, uint16_t rc)
+{
+    if (out == NULL || n == 0u) {
+        return;
+    }
+    if (rc == 0u) {
+        out[0] = '\0';
+    } else if (rc == NODE_SRV_RC_UNKNOWN) {
+        (void)snprintf(out, n, "-rc?");
+    } else {
+        (void)snprintf(out, n, "-rc%u", (unsigned)rc);
+    }
+}
+
 /** @brief The words, English then German. */
 static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_TITLE]       = { "REMOTE SERVO", "REMOTE SERVO" },
@@ -448,6 +462,7 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
         m->io_fw[0] = (uint8_t)v->identity[LINK_ID_FIRMWARE_MAJOR];
         m->io_fw[1] = (uint8_t)v->identity[LINK_ID_FIRMWARE_MINOR];
         m->io_fw[2] = (uint8_t)v->identity[LINK_ID_FIRMWARE_PATCH];
+        m->io_rc = v->identity[LINK_ID_FIRMWARE_RC];
     }
     m->pill = pill_of(v);
     m->ask = v->ask.open;

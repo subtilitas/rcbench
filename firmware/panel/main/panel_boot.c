@@ -352,12 +352,11 @@ bool bring_up(void)
              * the question a bring-up line exists to answer.
              */
             char detail[SPLASH_DETAIL_MAX];
+            char fw[FW_VERSION_TEXT_MAX];
+            coproc_update_version_text(fw, sizeof(fw), cu_read_running(&reply));
             snprintf(detail, sizeof(detail), TR(SPLASH_IOMCU_FW),
                      (unsigned)reply.regs[LINK_ID_PROTOCOL_MAJOR],
-                     (unsigned)reply.regs[LINK_ID_PROTOCOL_MINOR],
-                     (unsigned)reply.regs[LINK_ID_FIRMWARE_MAJOR],
-                     (unsigned)reply.regs[LINK_ID_FIRMWARE_MINOR],
-                     (unsigned)reply.regs[LINK_ID_FIRMWARE_PATCH]);
+                     (unsigned)reply.regs[LINK_ID_PROTOCOL_MINOR], fw);
             s_bring.have_identity = true;
             /*
              * What the far end can do.  Read here, at bring-up, rather than

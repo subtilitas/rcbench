@@ -816,9 +816,12 @@ Release und über dem Patch-Release davor: 0.23.18 < 0.24.0-rc1 <
 `shared/link/include/rcbench_version.h` hält N, 0 für ein finales Release;
 die Images tragen `MAJOR.MINOR.PATCH-rcN` als Versionstext und im
 Dateinamen (`rcbench-panel-p4-v0.24.0-rc1.bin`,
-`rcbench-dial-0.24.0-rc1.bin`). Die IDENTITY-Page des IOmcu, der Bluetooth-LE-Status der Module
-und des Dial und BLE OTA (Over-the-Air-Update) tragen nur
-MAJOR.MINOR.PATCH: ein Gerät auf 0.24.0-rc1 meldet 0.24.0.
+`rcbench-dial-0.24.0-rc1.bin`). Die IDENTITY-Page des IOmcu trägt N ab
+Protokoll 4.50 in Register 9: ein IOmcu auf 0.24.1-rc4 meldet 0.24.1-rc4,
+und sein Image unterscheidet sich vom Image jedes anderen rc. Der
+Bluetooth-LE-Status der Module und des Dial und BLE OTA
+(Over-the-Air-Update) tragen nur MAJOR.MINOR.PATCH: ein Gerät auf
+0.24.0-rc1 meldet 0.24.0.
 
 `release.yml` liest die Art mit `tools/release_kind.py`, bevor es auf CI
 (Continuous Integration) wartet. Ein Tag im falschen Format lässt den Job

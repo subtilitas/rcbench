@@ -186,10 +186,8 @@ static void publish(void)
 void panel_la_came_up(const link_msg_t *reply)
 {
     s_la_board = reply->regs[LINK_ID_HARDWARE];
-    (void)snprintf(s_iomcu, sizeof(s_iomcu), "%u.%u.%u",
-                   (unsigned)reply->regs[LINK_ID_FIRMWARE_MAJOR],
-                   (unsigned)reply->regs[LINK_ID_FIRMWARE_MINOR],
-                   (unsigned)reply->regs[LINK_ID_FIRMWARE_PATCH]);
+    coproc_update_version_text(s_iomcu, sizeof(s_iomcu),
+                               cu_read_running(reply));
     s_ctl_ok = false;
     memset(&s_ctl, 0, sizeof(s_ctl));
     ESP_LOGI(TAG, "IOmcu runs the logic analyser image, board %u, %s",

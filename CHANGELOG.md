@@ -8,6 +8,19 @@ history is in git.
 
 ### Changed
 
+- Link protocol 4.50: IDENTITY register 9 (`FIRMWARE_RC`) carries N of the
+  firmware's `MAJOR.MINOR.PATCH-rcN` (1 to 255; 0 for a final release), and
+  the IOmcu images (generic, rbmod, rsn9 and the logic analyser) report it.
+  Two release candidates of one number are two builds, so a panel of rc4
+  offers its IOmcu image to an IOmcu of rc3. The panel reads register 9
+  from an IOmcu of its own major at 4.50 or later; an IOmcu before 4.50
+  refuses it with BAD_RANGE, its rc counts as unknown (`0.24.1-rc?`), and
+  the panel offers its image. UPDATES' IOMCU step, SINGLE UPDATES, the
+  splash and the logic analyser screen show `0.24.1-rc3`; `older` follows
+  rc1 < rc2 < the final release. The servo node's NODE INFO shows the
+  IOmcu's firmware with its rc (`FW 0.24.1-rc4`). The IOmcu console's
+  first line is `rcbench-iomcu: firmware 0.24.1-rc4, protocol 4.50`.
+
 - Servo node: the boot splash of the display node (10s, `rcbench`, `SERVO
   NODE`, the node's name, the firmware, `JuWi made`, a shrinking bar, a
   button `MENU` of 200x52px) shows after every power-on and restart. MENU

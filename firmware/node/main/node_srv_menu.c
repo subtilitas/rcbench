@@ -188,6 +188,7 @@ uint32_t nsm_sum(const nss_model_t *m)
     h = fnv(h, &m->io_major, 1u);
     h = fnv(h, &m->io_minor, 1u);
     h = fnv(h, m->io_fw, sizeof m->io_fw);
+    h = fnv(h, &m->io_rc, sizeof m->io_rc);
     const bool ok = nsm_restart_ok(m);
     h = fnv(h, &ok, sizeof ok);
     const uint16_t pm = m->hold_on == NSS_HOLD_PEAKS || m->hold_on == NSS_HOLD_RESTART
@@ -316,9 +317,11 @@ static void draw_info(gfx_canvas_t *c, const nss_model_t *m)
     }
     row(c, 3, nss_text(NSS_T_I_ADDR, L), m->ui.addr_ok ? v : none);
     if (m->io_major != 0u) {
-        (void)snprintf(v, sizeof v, "%s %u.%u  FW %u.%u.%u", nss_text(NSS_T_I_PROTO, L),
+        char rc[8];
+        node_srv_rc_text(rc, sizeof rc, m->io_rc);
+        (void)snprintf(v, sizeof v, "%s %u.%u  FW %u.%u.%u%s", nss_text(NSS_T_I_PROTO, L),
                        (unsigned)m->io_major, (unsigned)m->io_minor, (unsigned)m->io_fw[0],
-                       (unsigned)m->io_fw[1], (unsigned)m->io_fw[2]);
+                       (unsigned)m->io_fw[1], (unsigned)m->io_fw[2], rc);
     }
     row(c, 4, nss_text(NSS_T_I_IOMCU, L), m->io_major != 0u ? v : none);
     static const uint8_t k_link[] = {

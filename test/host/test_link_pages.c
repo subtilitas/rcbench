@@ -42,6 +42,14 @@ static void identity_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
     memcpy(out, f->identity + off, (size_t)n * sizeof(uint16_t));
 }
 
+/* A page that reads from a plain array of registers behind ctx. */
+// cppcheck-suppress constParameterCallback
+static void id_array_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
+{
+    const uint16_t *a = (const uint16_t *)ctx;
+    memcpy(out, a + off, (size_t)n * sizeof(uint16_t));
+}
+
 /* The member of link_page_t is a non-const void *ctx; this page only reads
  * through it, and a const parameter would need a cast at the table entry. */
 // cppcheck-suppress constParameterCallback
@@ -521,6 +529,53 @@ TEST_CASE(the_version_string_says_what_the_numbers_say)
     CHECK(RCBENCH_VERSION_MAJOR >= 0 && RCBENCH_VERSION_MAJOR <= 0xFFFF);
     CHECK(RCBENCH_VERSION_MINOR >= 0 && RCBENCH_VERSION_MINOR <= 0xFFFF);
     CHECK(RCBENCH_VERSION_PATCH >= 0 && RCBENCH_VERSION_PATCH <= 0xFFFF);
+}
+
+/* IDENTITY register 9 (4.50): the rc of the firmware's MAJOR.MINOR.PATCH-rcN
+ * as a 4.50 IOmcu's page serves it, and the BAD_RANGE an IOmcu before 4.50
+ * answers a read of it with (its page ends at register 8, LINK_ID_ROM_VER). */
+TEST_CASE(identity_register_9_carries_the_rc_from_4_50)
+{
+    /* The fixture's identity is LINK_ID_COUNT registers wide: the pages
+     * under test serve an array of LINK_ID_ALL. */
+    static uint16_t id[LINK_ID_ALL];
+    memset(id, 0, sizeof(id));
+    id[LINK_ID_PROTOCOL_MAJOR] = LINK_PROTOCOL_MAJOR;
+    id[LINK_ID_PROTOCOL_MINOR] = LINK_PROTOCOL_MINOR;
+    id[LINK_ID_FIRMWARE_PATCH] = RCBENCH_VERSION_PATCH;
+    id[LINK_ID_FIRMWARE_RC]    = RCBENCH_VERSION_RC;
+    CHECK_EQ(LINK_ID_FIRMWARE_RC, LINK_ID_ROM_VER + 1);
+    CHECK_EQ(LINK_ID_ALL, LINK_ID_FIRMWARE_RC + 1);
+
+    link_dev_t d4_50;
+    static const link_page_t k_new[] = {
+        { LINK_PAGE_IDENTITY, LINK_ID_ALL, id_array_read, NULL },
+    };
+    static const link_page_t k_old[] = {
+        { LINK_PAGE_IDENTITY, LINK_ID_ROM_VER + 1, id_array_read, NULL },
+    };
+    link_msg_t r;
+    link_dev_init(&d4_50, k_new, 1, id, 0);
+    const link_msg_t one = read_req(LINK_PAGE_IDENTITY, LINK_ID_FIRMWARE_RC, 1);
+    CHECK(link_dev_dispatch(&d4_50, &one, &r, 0));
+    CHECK_EQ(r.op, LINK_OP_DATA);
+    CHECK_EQ(r.count, 1);
+    CHECK_EQ(r.regs[0], (uint16_t)RCBENCH_VERSION_RC);
+    /* The panel's first read, registers 0 to 6, is as before. */
+    const link_msg_t head = read_req(LINK_PAGE_IDENTITY, 0, LINK_ID_COUNT);
+    CHECK(link_dev_dispatch(&d4_50, &head, &r, 0));
+    CHECK_EQ(r.op, LINK_OP_DATA);
+    CHECK_EQ(r.count, LINK_ID_COUNT);
+    CHECK_EQ(r.regs[LINK_ID_FIRMWARE_PATCH], (uint16_t)RCBENCH_VERSION_PATCH);
+
+    /* Before 4.50 the page has no register 9. */
+    link_dev_t d4_49;
+    link_dev_init(&d4_49, k_old, 1, id, 0);
+    CHECK(link_dev_dispatch(&d4_49, &one, &r, 0));
+    CHECK_EQ(r.op, LINK_OP_NACK);
+    CHECK_EQ(r.regs[0], LINK_NACK_BAD_RANGE);
+    CHECK(link_dev_dispatch(&d4_49, &head, &r, 0));
+    CHECK_EQ(r.op, LINK_OP_DATA);
 }
 
 /*
@@ -1707,7 +1762,9 @@ TEST_CASE(the_status_page_counts_refused_frames_after_its_old_registers)
  */
 TEST_CASE(the_frozen_registers_keep_their_numbers)
 {
-    CHECK_EQ(LINK_PROTOCOL_MINOR, 49u);
+    CHECK_EQ(LINK_PROTOCOL_MINOR, 50u);
+    CHECK_EQ(LINK_MINOR_FW_RC, 50u);
+    CHECK_EQ(LINK_ID_FIRMWARE_RC, 9);
     CHECK_EQ(LINK_MINOR_RAIL_MA, 49u);
     CHECK_EQ(LINK_PW_RAIL_MA, 15);
     CHECK_EQ(LINK_PW_COUNT_MA, 16);
@@ -1825,6 +1882,7 @@ int main(void)
     RUN(the_coprocessor_refuses_to_be_spoken_to_in_its_own_voice);
     RUN(every_request_is_answered);
     RUN(the_version_string_says_what_the_numbers_say);
+    RUN(identity_register_9_carries_the_rc_from_4_50);
     RUN(the_sense_pages_extend_the_map_without_moving_it);
     RUN(the_tone_page_extends_the_map_without_moving_it);
     RUN(the_encoder_extends_the_sense_page_without_moving_it);
