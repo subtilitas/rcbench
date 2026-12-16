@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "node_srv_poll.h"
 #include "node_srv_rail.h"
 #include "node_srv_uiset.h"
 
@@ -22,7 +23,7 @@
 /** @} */
 
 #define ROW_Y0    28  /**< NODE INFO: the first row's top, px */
-#define ROW_PITCH 22  /**< between rows' tops, px */
+#define ROW_PITCH 20  /**< between rows' tops, px */
 #define LABEL_X   10  /**< a label's left edge, px */
 #define VALUE_X  120  /**< a value's left edge, px */
 
@@ -31,6 +32,9 @@ _Static_assert(NSM_ROW_H >= NSS_TAP_MIN && NSM_L_H >= NSS_TAP_MIN
                "every button is a finger tall and wide");
 _Static_assert(NSM_ROW_Y0 + 2 * NSM_PITCH + NSM_ROW_H <= NUI_FOOT_BOTTOM - NSS_FOOT_H - 4,
                "MENU's rows end 4px over the foot row");
+#define INFO_ROWS 8 /**< NODE INFO's rows */
+_Static_assert(ROW_Y0 + (INFO_ROWS - 1) * ROW_PITCH + 16 <= NUI_FOOT_BOTTOM - NSS_FOOT_H - 4,
+               "NODE INFO's rows end 4px over the foot row");
 _Static_assert(NSM_ROW_Y0 + 2 * NSM_L_PITCH + NSM_L_H <= NUI_FOOT_BOTTOM - NSS_FOOT_H - 4,
                "LANGUAGE's choices end 4px over the foot row");
 
@@ -189,6 +193,7 @@ uint32_t nsm_sum(const nss_model_t *m)
     h = fnv(h, &m->io_minor, 1u);
     h = fnv(h, m->io_fw, sizeof m->io_fw);
     h = fnv(h, &m->io_rc, sizeof m->io_rc);
+    h = fnv(h, &m->io_hb, 1u);
     const bool ok = nsm_restart_ok(m);
     h = fnv(h, &ok, sizeof ok);
     const uint16_t pm = m->hold_on == NSS_HOLD_PEAKS || m->hold_on == NSS_HOLD_RESTART
@@ -335,6 +340,12 @@ static void draw_info(gfx_canvas_t *c, const nss_model_t *m)
                    nss_text(L == RCNODE_LANG_DE ? NSS_T_L_DE : NSS_T_L_EN, L),
                    lang_word(m->ui.lang_set, L));
     row(c, 6, nss_text(NSS_T_M_LANG, L), v);
+    static const uint8_t k_hb[] = {
+        [NODE_SRV_HB_UNKNOWN] = NSS_T_I_HB_NONE, [NODE_SRV_HB_SEEN] = NSS_T_I_HB_SEEN,
+        [NODE_SRV_HB_NOT_SEEN] = NSS_T_I_HB_NOT,
+    };
+    row(c, 7, nss_text(NSS_T_I_HB, L),
+        nss_text(m->io_hb <= NODE_SRV_HB_NOT_SEEN ? k_hb[m->io_hb] : NSS_T_I_HB_NONE, L));
 }
 
 /**

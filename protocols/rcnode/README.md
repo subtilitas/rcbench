@@ -253,7 +253,11 @@ types only.
   an ARM held on the node, `_ACCEPT_ASK` (0x0080) the ACCEPT card waits,
   `_THR_AGED` (0x0100) a THROTTLE aged out and its zero is latched,
   `_BONDED` (0x0200) the node counts this link as bonded, `_APP_MODE`
-  (0x0400) the node's APP MODE is on), the IOmcu's board (3 or 4,
+  (0x0400) the node's APP MODE is on, `_HB_KNOWN` (0x0800) the IOmcu's
+  STATUS is read and the IOmcu answers, `_HB_SEEN` (0x1000) with it:
+  STATUS FAULTS bit 4 is clear, the IOmcu sees the heartbeat alive; KNOWN
+  alone reads NOT SEEN, both clear unknown, and an older node sends both
+  clear), the IOmcu's board (3 or 4,
   0 before IDENTITY) and protocol minor, its STATUS FAULTS, POWER's
   TRIPPED, FITTED and PORT_ON (bit k port k), the rail and the input in mV
   (board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV,

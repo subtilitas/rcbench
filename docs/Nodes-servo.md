@@ -191,6 +191,21 @@ board from IDENTITY, the node's own Bluetooth LE address, the IOmcu's
 protocol and firmware from IDENTITY (`FW 0.24.1-rc4`, `-rc?` from an IOmcu before protocol 4.50), the link and the language in force
 with its source. A value not known yet reads `NOT KNOWN`.
 
+The last row, `IOMCU HEARTBEAT`, tells whether the IOmcu accepts the
+heartbeat the node drives. `SEEN`: the IOmcu's STATUS is read and its FAULTS
+bit 4 (`LINK_FAULT_HEARTBEAT`) is clear. `NOT SEEN`: the bit is set, so the
+IOmcu answers RAIL ON and ARM with `NOT_ARMED`; the wire from the node's
+heartbeat output to the IOmcu's heartbeat input is the first place to
+check. `---`: STATUS is not read since the last IDENTITY, or the IOmcu is
+lost. The IOmcu calls the line alive after 4 intervals of 4ms to 150ms, so
+the row reads `NOT SEEN` for the first intervals after a start. The
+phone's `NODE HEARTBEAT` shows the node's own output (`RCNODE_SF_BEAT`) and
+is independent of this row.
+
+The servo frame carries the row in two flags (`RCNODE_SF_HB_KNOWN` 0x0800
+and `RCNODE_SF_HB_SEEN` 0x1000): both clear `---`, `HB_KNOWN` alone
+`NOT SEEN`, both `SEEN`. A node without the flags sends both clear.
+
 ![LANGUAGE: FROM THE PANEL in force](img/node-srv-lang.png)
 
 LANGUAGE has 3 buttons, 312x48: `FROM THE PANEL`, `ENGLISH` and

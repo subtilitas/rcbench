@@ -24,7 +24,10 @@
  * | BRIGHTNESS | `-`, `+` | one step of 25%, on the tap; grey at 25% and at 100% |
  *
  * NODE INFO shows, read only: the name, the firmware, the board, the
- * node's address, the IOmcu's protocol, the link and the language.
+ * node's address, the IOmcu's protocol, the link, the language and
+ * IOMCU HEARTBEAT: SEEN when the IOmcu's STATUS is read and its FAULTS bit 4
+ * (LINK_FAULT_HEARTBEAT) is clear, NOT SEEN with the bit set, `---` while
+ * STATUS is not read or the IOmcu is lost (node_srv_hb_seen()).
  *
  * SPDX-License-Identifier: MIT
  */

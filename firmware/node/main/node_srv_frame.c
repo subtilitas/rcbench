@@ -8,6 +8,8 @@
 
 #include <string.h>
 
+#include "node_srv_poll.h"
+
 _Static_assert((int)NODE_SRV_LINKED == (int)RCNODE_SRV_LINKED
                && (int)NODE_SRV_PANEL_LOST == (int)RCNODE_SRV_LOST
                && (int)NODE_SRV_STOPPED == (int)RCNODE_SRV_STOPPED,
@@ -217,6 +219,9 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
     f |= v->pol.thr_aged ? RCNODE_SF_THR_AGED : 0u;
     const bool id = v->linked;
     f |= (id && v->power[LINK_PW_RAIL] != 0u) ? RCNODE_SF_RAIL : 0u;
+    const node_srv_hb_t hb = node_srv_hb_seen(v);
+    f |= hb != NODE_SRV_HB_UNKNOWN ? RCNODE_SF_HB_KNOWN : 0u;
+    f |= hb == NODE_SRV_HB_SEEN ? RCNODE_SF_HB_SEEN : 0u;
     out->flags = f;
     out->board = (uint8_t)reg_if(id, v->board);
     out->minor = (uint8_t)reg_if(id, v->identity[LINK_ID_PROTOCOL_MINOR]);

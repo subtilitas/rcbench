@@ -134,6 +134,10 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_I_LINK]      = { "LINK", "VERBINDUNG" },
     [NSS_T_I_PROTO]     = { "PROTOCOL", "PROTOKOLL" },
     [NSS_T_I_NONE]      = { "NOT KNOWN", "UNBEKANNT" },
+    [NSS_T_I_HB]        = { "IOMCU HEARTBEAT", "IOMCU-HEARTBEAT" },
+    [NSS_T_I_HB_SEEN]   = { "SEEN", "ERKANNT" },
+    [NSS_T_I_HB_NOT]    = { "NOT SEEN", "NICHT ERKANNT" },
+    [NSS_T_I_HB_NONE]   = { "---", "---" },
     [NSS_T_B_ALL_OFF]   = { "ALL OFF", "ALLES AUS" },
     [NSS_T_RUN_TITLE]   = { "ARM FOR ONE RUN", "ARM FÜR EINEN LAUF" },
     [NSS_T_ROLE]        = { "SERVO NODE", "SERVO-MODUL" },
@@ -464,6 +468,7 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
         m->io_fw[2] = (uint8_t)v->identity[LINK_ID_FIRMWARE_PATCH];
         m->io_rc = v->identity[LINK_ID_FIRMWARE_RC];
     }
+    m->io_hb = (uint8_t)node_srv_hb_seen(v);
     m->pill = pill_of(v);
     m->ask = v->ask.open;
     m->ask_seq = v->ask.seq;

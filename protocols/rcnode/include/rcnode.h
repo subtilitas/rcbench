@@ -846,6 +846,8 @@ typedef struct {
 #define RCNODE_SF_THR_AGED   0x0100u  /**< a THROTTLE aged out at 150ms and was written as 0: later ones stay unwritten until one of 0 (rcnode_sub.h) */
 #define RCNODE_SF_BONDED     0x0200u  /**< the node counts the link this frame goes on as bonded: encrypted, authenticated, bonded, 16-byte key */
 #define RCNODE_SF_APP_MODE   0x0400u  /**< the node's APP MODE is on: an unbonded central may send RCNODE_BOND_APP ops */
+#define RCNODE_SF_HB_KNOWN   0x0800u  /**< the IOmcu's STATUS is read and the IOmcu answers: RCNODE_SF_HB_SEEN is valid */
+#define RCNODE_SF_HB_SEEN    0x1000u  /**< with RCNODE_SF_HB_KNOWN: STATUS FAULTS bit 4 (LINK_FAULT_HEARTBEAT) is clear, the IOmcu sees the heartbeat line alive; clear with it set; never set without RCNODE_SF_HB_KNOWN */
 /** @} */
 
 /** @brief RCNODE_T_SRV events, each collected until the frame that carries
@@ -888,7 +890,12 @@ typedef struct {
  * that feeds its rail; 0 unread.  arm_why: why the last switch to ARMED
  * failed, RCNODE_ARMWHY_*, set where the node raises RCNODE_SEV_ARM_FAILED
  * and kept until the node's next ARM attempt (an ARM or RUN request, or a
- * card's hold) or its restart; 0 when none failed.  An older node sends 0 in byte 25.  The
+ * card's hold) or its restart; 0 when none failed.  An older node sends 0 in byte 25.
+ * RCNODE_SF_HB_KNOWN and RCNODE_SF_HB_SEEN (flags bits 11 and 12) say
+ * whether the IOmcu sees the heartbeat the node drives: both clear is
+ * unknown (STATUS not read since the last IDENTITY, or the IOmcu lost), KNOWN
+ * alone is NOT SEEN, both is SEEN.  An older node sends both clear; an
+ * older decoder ignores them.  The
  * decoder refuses a panel or an arm past its last value and takes arm_why
  * as it is: a value past RCNODE_ARMWHY_MAX is a reason a newer node knows.
  */

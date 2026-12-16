@@ -207,6 +207,23 @@ Moduls, Protokoll und Firmware des IOmcu aus IDENTITY (`FW 0.24.1-rc4`, `-rc?` v
 die geltende Sprache mit ihrer Quelle. Ein noch unbekannter Wert lautet
 `UNBEKANNT`.
 
+Die letzte Zeile, `IOMCU-HEARTBEAT`, sagt, ob der IOmcu den Heartbeat
+annimmt, den das Modul treibt. `ERKANNT`: STATUS des IOmcu ist gelesen und
+sein FAULTS-Bit 4 (`LINK_FAULT_HEARTBEAT`) ist gelöscht. `NICHT ERKANNT`:
+das Bit ist gesetzt, der IOmcu antwortet auf RAIL ON und ARM mit
+`NOT_ARMED`; als Erstes die Leitung vom Heartbeat-Ausgang des Moduls zum
+Heartbeat-Eingang des IOmcu prüfen. `---`: STATUS ist seit dem letzten
+IDENTITY nicht gelesen, oder der IOmcu ist weg. Der IOmcu nennt die Leitung
+nach 4 Intervallen von 4ms bis 150ms lebendig; die Zeile lautet in den
+ersten Intervallen nach einem Start `NICHT ERKANNT`. Der `NODE HEARTBEAT`
+des Telefons zeigt den eigenen Ausgang des Moduls (`RCNODE_SF_BEAT`) und ist
+von dieser Zeile unabhängig.
+
+Der Servo-Frame trägt die Zeile in zwei Flags (`RCNODE_SF_HB_KNOWN` 0x0800
+und `RCNODE_SF_HB_SEEN` 0x1000): beide gelöscht `---`, `HB_KNOWN` allein
+`NICHT ERKANNT`, beide `ERKANNT`. Ein Modul ohne die Flags sendet beide
+gelöscht.
+
 ![SPRACHE: VOM PANEL gilt](img/de/node-srv-lang.png)
 
 SPRACHE hat 3 Tasten, 312x48: `VOM PANEL`, `ENGLISH` und `DEUTSCH`. Ein

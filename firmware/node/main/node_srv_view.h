@@ -291,6 +291,7 @@ typedef struct {
     uint8_t    io_minor;   /**< its minor */
     uint8_t    io_fw[3];   /**< IDENTITY's firmware: major, minor, patch */
     uint16_t   io_rc;      /**< its rc: 0 final, 1 to 255, NODE_SRV_RC_UNKNOWN when not reported */
+    uint8_t    io_hb;      /**< node_srv_hb_t: whether the IOmcu's STATUS shows the heartbeat line alive */
     node_bond_view_t bond; /**< the bond as the BOND screen and the band show it */
 } nss_model_t;
 
@@ -613,6 +614,10 @@ typedef enum {
     NSS_T_I_LINK,       /**< LINK */
     NSS_T_I_PROTO,      /**< PROTOCOL */
     NSS_T_I_NONE,       /**< NOT KNOWN */
+    NSS_T_I_HB,         /**< IOMCU HEARTBEAT: NODE INFO's label */
+    NSS_T_I_HB_SEEN,    /**< SEEN: the IOmcu sees the heartbeat */
+    NSS_T_I_HB_NOT,     /**< NOT SEEN: its STATUS carries the heartbeat fault */
+    NSS_T_I_HB_NONE,    /**< ---: not read, or the IOmcu lost */
     NSS_T_B_ALL_OFF,    /**< ALL OFF: the BOND screen's rail and ports off */
     NSS_T_RUN_TITLE,    /**< ARM FOR ONE RUN: the RUN card's title */
     NSS_T_ROLE,         /**< SERVO NODE: the splash's role line */
