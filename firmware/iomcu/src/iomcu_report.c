@@ -237,9 +237,6 @@ reset_cause_t reset_start(void)
     (void)boot_diag_text(&s_reset, s_boot, sizeof(s_boot));
     /* Before the console exists, like can_start()'s line; the report
      * repeats both every 3s. */
-    printf("rcbench-iomcu: firmware %s, protocol %u.%u\n",
-           RCBENCH_VERSION_STRING, (unsigned)LINK_PROTOCOL_MAJOR,
-           (unsigned)LINK_PROTOCOL_MINOR);
     printf("rcbench-iomcu: reset %s\n", s_why);
     printf("rcbench-iomcu: %s\n", s_boot);
     char line[REPORT_LINE_MAX];
