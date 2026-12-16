@@ -84,6 +84,19 @@
      | (1ull << 24) | (1ull << 26) | (1ull << 28) | (1ull << 30)        \
      | (1ull << 32))
 
+/**
+ * @brief Bit g for each GPIO g that no page may name: every GPIO but S1 to
+ *        S9 and the sensor bus I2C0 (SDA GPIO 4, SCL GPIO 1).
+ *
+ * It is what outbind_reserved_mask() returns for board 4, and the IOmcu
+ * image reserves it at boot (IOMCU_RESERVED_PINS).  The sensor bus is in
+ * the free set: the SENSE page's pins are checked against the reserved
+ * set, and a mask that holds GPIO 1 or GPIO 4 refuses the stored map.
+ */
+#define RSN9_RESERVED_MASK                                              \
+    (~(RSN9_OUT_MASK | (1ull << RSN9_PIN_I2C0_SDA)                      \
+       | (1ull << RSN9_PIN_I2C0_SCL)))
+
 /** @brief The INA3221s on I2C0, 0x40 to 0x42: ports 1 to 3, 4 to 6, 7 to
  *         9, CH1 to CH3 each. */
 #define RSN9_INA_COUNT     3u
