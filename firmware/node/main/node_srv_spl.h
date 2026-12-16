@@ -16,7 +16,7 @@
  * | --- | --- |
  * | 10s without a tap | the overview |
  * | a tap on `MENU`, with or without a panel linked | MENU; BACK there goes to the overview |
- * | the rail or a port reads on while the IOmcu's pages are read | the overview at once, so RAIL OFF is at hand |
+ * | POWER is read and the rail or a port reads on, or a RAIL ON is under way, while other pages are unread | the overview at once, so RAIL OFF is at hand |
  * | the ARM card | covers the splash; it shows again when the card closes, if time is left |
  *
  * A panel linking does not end the splash: BOND needs MENU while a central
@@ -45,7 +45,7 @@ void nsp_start(nss_model_t *m, uint32_t now);
 
 /**
  * @brief Time passes: the bar shortens; the splash ends at NUI_SPLASH_MS
- *        or when the rail or a port reads on.
+ *        or when POWER reports the rail or a port on.
  * @param m   The model.
  * @param now The clock, ms; a wrap is handled.
  * @return true when the screen changed: the bar moved or the page changed.

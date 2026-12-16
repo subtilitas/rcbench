@@ -22,7 +22,9 @@ bool nsp_step(nss_model_t *m, uint32_t now)
         return false;
     }
     const uint32_t gone = now - m->ui.t_splash;
-    const bool on = m->data == NSS_DATA_OK && (m->rail_asked || m->ports_on);
+    /* POWER read and live: not rail_asked, which is also true while POWER
+     * is unread. */
+    const bool on = m->power_live;
     if (gone >= NUI_SPLASH_MS || on) {
         m->ui.page = NSS_PG_MAIN;
         m->ui.splash_w = 0;

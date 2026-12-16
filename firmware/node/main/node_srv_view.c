@@ -459,6 +459,8 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->ask_left_s = v->ask_left_s;
     m->ports_on = ports_on_of(v);
     m->data = data_of(v);
+    m->power_live = (v->read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u
+                    && (rail_asked_of(v) || m->ports_on);
     m->board = (uint8_t)v->board;
     m->measured = node_srv_view_pass(v);
     m->skipped = t->skipped;

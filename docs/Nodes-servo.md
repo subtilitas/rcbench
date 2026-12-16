@@ -37,7 +37,7 @@ the drawing are the display node's (`node_ui.c`).
 | no tap | the overview at 10s |
 | a tap on `MENU`, with or without a panel linked | MENU; BACK there goes to the overview |
 | a panel or an app connects | nothing: the splash stays, an open MENU stays open |
-| the rail or a port reads on while the IOmcu's pages are read | the overview at once, so `RAIL OFF` is at hand |
+| POWER is read and the rail or a port reads on, or a RAIL ON is under way, whether or not the other pages are read | the overview at once, so `RAIL OFF` is at hand |
 | the ARM card | covers the splash; the splash shows again when the card closes, if time is left |
 
 The display node ends its splash when a panel links. The servo node does

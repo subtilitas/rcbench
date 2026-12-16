@@ -14,7 +14,7 @@ history is in git.
   opens from that button alone; the 60x18px `MENU` button in the band and
   the drag down from the band are gone, and no screen takes a swipe. The
   splash stays while a panel or an app connects, so BOND stays reachable.
-  The rail or a port reading on ends the splash at once.
+  POWER reading the rail or a port on ends the splash at once, whatever the other pages hold.
 - Servo node: MENU, BOND, NODE INFO, LANGUAGE, BRIGHTNESS and the channel
   view carry `BACK` (96x48px, x 8, bottom at y 236) in the foot row, where
   the display node's SETUP has it. MENU's buttons are 154x48px, LANGUAGE's

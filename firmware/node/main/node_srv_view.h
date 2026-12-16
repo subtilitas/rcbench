@@ -282,6 +282,9 @@ typedef struct {
     bool       ask_bonded; /**< the asking central's link is a bond */
     bool       ports_on;   /**< POWER's PORT_ON has a port on: the BOND screen's
                                 ALL OFF shows (with rail_asked) */
+    bool       power_live; /**< POWER is read and reports the rail or a port on, or a RAIL
+                                ON is under way, whatever the other pages hold: the splash
+                                ends (node_srv_spl.h) */
     nss_ui_t   ui;         /**< the page, the settings, the node's name and address */
     uint8_t    lang_panel; /**< the linked panel's language, RCNODE_LANG_* */
     uint8_t    io_major;   /**< IDENTITY's protocol major, 0 none */

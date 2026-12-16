@@ -39,7 +39,7 @@ Aufteilung, Farben und Zeichnen sind die des Anzeigemoduls (`node_ui.c`).
 | kein Tipp | die Übersicht nach 10s |
 | ein Tipp auf `MENÜ`, mit oder ohne verbundenes Panel | MENÜ; ZURÜCK führt dort zur Übersicht |
 | ein Panel oder eine App verbindet sich | nichts: der Startbildschirm bleibt, ein offenes MENÜ bleibt offen |
-| die Schiene oder ein Port liest sich als an, während die Seiten des IOmcu gelesen sind | sofort die Übersicht, damit `SCHIENE AUS` greifbar ist |
+| POWER ist gelesen und die Schiene oder ein Port liest sich als an, oder ein SCHIENE EIN läuft, ob die übrigen Seiten gelesen sind oder nicht | sofort die Übersicht, damit `SCHIENE AUS` greifbar ist |
 | die ARM-Karte | deckt den Startbildschirm zu; er erscheint wieder, wenn die Karte schließt und Zeit übrig ist |
 
 Das Anzeigemodul beendet seinen Startbildschirm, wenn ein Panel

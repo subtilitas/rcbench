@@ -18,7 +18,9 @@
 #include "greatest.h"
 
 #include "gfx.h"
+#include "link_pages.h"
 #include "node_srv_draw.h"
+#include "node_srv_poll.h"
 #include "node_srv_spl.h"
 #include "node_srv_touch.h"
 #include "node_srv_view.h"
@@ -63,25 +65,70 @@ TEST_CASE(the_splash_lasts_10s_with_a_menu_button_of_200_by_52)
 TEST_CASE(a_panel_linking_does_not_end_the_splash_but_a_live_output_does)
 {
     nss_model_t m = { .view = -1 };
-    m.data = NSS_DATA_OK;
     nsp_start(&m, 0u);
     m.link = NSS_LINK_LINKED;
     (void)nsp_step(&m, 1000u);
     CHECK_EQ(m.ui.page, NSS_PG_SPLASH);
-    /* While the IOmcu's pages wait, rail_asked reads true: no end. */
-    m.data = NSS_DATA_WAIT;
+    /* While POWER is unread, rail_asked reads true: no end. */
     m.rail_asked = true;
     (void)nsp_step(&m, 2000u);
     CHECK_EQ(m.ui.page, NSS_PG_SPLASH);
-    /* Read, and the rail on: the overview, with RAIL OFF at hand. */
-    m.data = NSS_DATA_OK;
+    /* POWER read and live: the overview, with RAIL OFF at hand. */
+    m.power_live = true;
     CHECK(nsp_step(&m, 3000u));
     CHECK_EQ(m.ui.page, NSS_PG_MAIN);
+}
+
+/** @brief A view that waits for a page besides POWER, POWER read with @p power.
+ *  @param v Receives it.  @param rail POWER's RAIL.  @param ports POWER's PORT_ON. */
+static void power_only(node_srv_view_t *v, uint16_t rail, uint16_t ports)
+{
+    memset(v, 0, sizeof *v);
+    v->linked = true;
+    v->need_rows = (1u << NODE_SRV_ROW_POWER) | (1u << NODE_SRV_ROW_STATUS);
+    v->read_rows = 1u << NODE_SRV_ROW_POWER;
+    v->power[LINK_PW_RAIL] = rail;
+    v->power[LINK_PW_PORT_ON] = ports;
+}
+
+TEST_CASE(power_read_and_live_ends_the_splash_while_another_page_is_unread)
+{
+    nss_trace_t t;
+    nss_trace_init(&t);
+    static node_srv_view_t v;
+    nss_model_t m = { .view = -1 };
+    /* The rail on, one other page unread: the model waits, POWER is live. */
+    power_only(&v, 1u, 0u);
     nsp_start(&m, 0u);
-    m.rail_asked = false;
-    m.ports_on = true;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.data, NSS_DATA_WAIT);
+    CHECK(m.power_live);
     CHECK(nsp_step(&m, 100u));
     CHECK_EQ(m.ui.page, NSS_PG_MAIN);
+    /* A port on, the rail off. */
+    power_only(&v, 0u, 0x0004u);
+    nsp_start(&m, 0u);
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.data, NSS_DATA_WAIT);
+    CHECK(m.power_live);
+    CHECK(nsp_step(&m, 100u));
+    CHECK_EQ(m.ui.page, NSS_PG_MAIN);
+    /* POWER read and everything off: the splash stays. */
+    power_only(&v, 0u, 0u);
+    nsp_start(&m, 0u);
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK(!m.power_live);
+    (void)nsp_step(&m, 100u);
+    CHECK_EQ(m.ui.page, NSS_PG_SPLASH);
+    /* POWER unread: RAIL OFF is offered conservatively, the splash stays. */
+    power_only(&v, 1u, 0x0004u);
+    v.read_rows = 0u;
+    nsp_start(&m, 0u);
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK(m.rail_asked);
+    CHECK(!m.power_live);
+    (void)nsp_step(&m, 100u);
+    CHECK_EQ(m.ui.page, NSS_PG_SPLASH);
 }
 
 TEST_CASE(a_tap_on_the_splash_button_opens_menu_with_or_without_a_link)
@@ -166,6 +213,7 @@ int main(void)
 {
     RUN(the_splash_lasts_10s_with_a_menu_button_of_200_by_52);
     RUN(a_panel_linking_does_not_end_the_splash_but_a_live_output_does);
+    RUN(power_read_and_live_ends_the_splash_while_another_page_is_unread);
     RUN(a_tap_on_the_splash_button_opens_menu_with_or_without_a_link);
     RUN(an_open_menu_stays_open_while_a_central_links_or_leaves);
     RUN(the_splash_draws_whole_then_only_its_bar_and_names_the_role);
