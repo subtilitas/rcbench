@@ -44,6 +44,8 @@
 #include "sense_limit.h"
 #include "sense_map.h"
 #include "iomcu_link.h"
+#include "link_pages.h"
+#include "rcbench_version.h"
 #include "update_hw.h"
 #if IOMCU_CONSOLE
 #include "console_hw.h"
@@ -247,6 +249,9 @@ reset_cause_t reset_start(void)
 #if IOMCU_CONSOLE
 void reset_say(void)
 {
+    console_hw_say("rcbench-iomcu: firmware %s, protocol %u.%u\n",
+                   RCBENCH_VERSION_STRING, (unsigned)LINK_PROTOCOL_MAJOR,
+                   (unsigned)LINK_PROTOCOL_MINOR);
     console_hw_say("rcbench-iomcu: reset %s\n", s_why);
     console_hw_say("rcbench-iomcu: %s\n", s_boot);
     char line[REPORT_LINE_MAX];

@@ -27,6 +27,7 @@
 #include "flash_gate.h"
 #include "fw_install.h"
 #include "fw_ota.h"
+#include "fw_version.h"
 #include "fw_release.h"
 #include "fw_sig.h"
 #include "gfx.h"
@@ -295,10 +296,7 @@ void cu_link_up(const link_msg_t *reply)
     if (!panel_cu_any_image()) {
         return;
     }
-    s_cu_running = (cu_version_t){ reply->regs[LINK_ID_FIRMWARE_MAJOR],
-                                   reply->regs[LINK_ID_FIRMWARE_MINOR],
-                                   reply->regs[LINK_ID_FIRMWARE_PATCH],
-                                   0u /* IDENTITY carries no rc */ };
+    s_cu_running = cu_read_running(reply);
     cu_publish_offer(false);
     /* The image of the board that answered, and none for a board this
      * panel carries no image for: another board's image would put its pin
@@ -366,10 +364,12 @@ static void cu_checked(void)
             cu_enter(CU_DECLINED);
             break;
         }
-        ESP_LOGI(TAG, "IOmcu %u.%u.%u runs another build; %s "
-                      "offered", (unsigned)s_cu_running.major,
-                 (unsigned)s_cu_running.minor, (unsigned)s_cu_running.patch,
-                 RCBENCH_VERSION_STRING);
+        {
+            char run[FW_VERSION_TEXT_MAX];
+            coproc_update_version_text(run, sizeof(run), s_cu_running);
+            ESP_LOGI(TAG, "IOmcu %s runs another build; %s offered", run,
+                     RCBENCH_VERSION_STRING);
+        }
         cu_enter(CU_OFFERED);
         /* The band line is the frame's (coproc_update_drive()): it names
          * what the opening of UPDATES waits for, which this task does not

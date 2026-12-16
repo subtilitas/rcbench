@@ -57,7 +57,8 @@ TEST_CASE(a_refused_chip_sets_the_fault_bit)
     CHECK_EQ((unsigned)LINK_FAULT_CHIP_STEPPING, 0x0100u);
     CHECK_EQ(LINK_ID_CHIP_REV, 7);
     CHECK_EQ(LINK_ID_ROM_VER, 8);
-    CHECK_EQ(LINK_ID_ALL, 9);
+    CHECK_EQ(LINK_ID_FIRMWARE_RC, 9);
+    CHECK_EQ(LINK_ID_ALL, 10);
     CHECK_EQ(LINK_ID_COUNT, 7);
 }
 

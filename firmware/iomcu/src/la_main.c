@@ -294,6 +294,7 @@ int main(void)
     s_regs.identity[LINK_ID_FIRMWARE_MAJOR] = RCBENCH_VERSION_MAJOR;
     s_regs.identity[LINK_ID_FIRMWARE_MINOR] = RCBENCH_VERSION_MINOR;
     s_regs.identity[LINK_ID_FIRMWARE_PATCH] = RCBENCH_VERSION_PATCH;
+    s_regs.identity[LINK_ID_FIRMWARE_RC]    = RCBENCH_VERSION_RC;
     s_regs.identity[LINK_ID_HARDWARE]       = IOMCU_BOARD_ID;
     s_regs.identity[LINK_ID_CAPABILITIES]   = (uint16_t)LINK_CAP_LA_IMAGE;
 

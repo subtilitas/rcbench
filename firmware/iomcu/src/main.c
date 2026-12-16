@@ -523,6 +523,7 @@ int main(void)
     s_state.identity[LINK_ID_FIRMWARE_MAJOR] = RCBENCH_VERSION_MAJOR;
     s_state.identity[LINK_ID_FIRMWARE_MINOR] = RCBENCH_VERSION_MINOR;
     s_state.identity[LINK_ID_FIRMWARE_PATCH] = RCBENCH_VERSION_PATCH;
+    s_state.identity[LINK_ID_FIRMWARE_RC]    = RCBENCH_VERSION_RC;
     /*
      * Which board this is.  The panel offers the pins of the board that
      * answered and of no other, so this register is what stops a pin map

@@ -50,6 +50,13 @@ typedef enum {
     NODE_SRV_PWR_ALL_OFF,    /**< an OFF refused with no safer write after it: the all-off writes */
 } node_srv_pwr_t;
 
+/**
+ * @brief What the view's IDENTITY register 9 (the firmware's rc) holds when
+ *        the IOmcu does not report one: before protocol 4.50, or a read
+ *        without data.
+ */
+#define NODE_SRV_RC_UNKNOWN 0xFFFFu
+
 /** @brief The node's view of the IOmcu: the pages as last read. */
 typedef struct {
     node_srv_pol_t pol;                     /**< the policy's state */

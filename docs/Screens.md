@@ -8398,11 +8398,16 @@ install of a panel image is under way. The band says
 ![UPDATES opened by an offer](img/updates-offer.png)
 
 Step 2's card names the version the IOmcu runs and the version this
-panel carries ([The steps](#the-steps)). `HOLD 2s TO UPDATE THE IOMCU`
+panel carries ([The steps](#the-steps)), release candidate included:
+`0.24.1-rc3` and `0.24.1-rc4` are different builds, because the IOmcu
+reports its rc in IDENTITY register 9 from protocol 4.50. An IOmcu before
+4.50 reports no rc and reads `0.24.1-rc?`; it is offered the panel's image.
+`HOLD 2s TO UPDATE THE IOMCU`
 starts the update: the 2s hold, the ARM gesture and the same fade. An
 older image is offered too: the card then says
 `The firmware on this panel is older.` in the warning colour, and the hold
-is the same.
+is the same. The word `older` follows the order rc1 < rc2 < the final
+release of the same number.
 
 While something holds the opening back, the band names it in place of
 `Update it on UPDATES.`. It is said once per offer on the first screen with

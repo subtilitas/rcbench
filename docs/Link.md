@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.49. The
+IOmcu transmits only in answer to a request. Protocol version 4.50. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -299,6 +299,12 @@ critical limit; the servo node reads POWER's first 16 registers every
 later ([POWER on board 4](#power-on-board-4)). The
 same image starts board 4's free channels in PASS-THROUGH
 ([The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages)).
+From 4.50 IDENTITY has 10 registers: register 9 `FIRMWARE_RC` is N of the
+firmware's `MAJOR.MINOR.PATCH-rcN`, 1 to 255, and 0 for a final release.
+The panel reads it after the identity page, from an IOmcu of its own
+major at 4.50 or later. An IOmcu before 4.50 refuses a read of register 9
+with BAD_RANGE; the panel then counts the rc as unknown, shows the version
+as `0.24.1-rc?` and offers the IOmcu image of the panel's own version.
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -1167,7 +1173,7 @@ per 5s offer.
 
 | Page | Name | Access | Registers |
 | ---: | --- | --- | --- |
-| 0x00 | IDENTITY | read | protocol major, protocol minor, firmware major, minor, patch, board (1 the RP2350-CAN wired by hand, 2 the rbmod carrier, 3 the remote servo node; [Boards with soldered pins](#boards-with-soldered-pins)), capabilities bitmap (bit 10, `LINK_CAP_LA_IMAGE`, alone: the logic analyser image, [The LA image](LogicAnalyser.md#the-la-image)). Since 4.41 the page has 9 registers: register 7 the chip's revision (SYSINFO CHIP_ID bits 31 to 28: 2 on an RP2350 A2, 3 on A3 and A4) and register 8 its boot ROM's version (2 on A2, 3 on A3, 4 on A4), both 0 on boards 1 and 2. The panel reads registers 0 to 6 from every IOmcu |
+| 0x00 | IDENTITY | read | protocol major, protocol minor, firmware major, minor, patch, board (1 the RP2350-CAN wired by hand, 2 the rbmod carrier, 3 the remote servo node; [Boards with soldered pins](#boards-with-soldered-pins)), capabilities bitmap (bit 10, `LINK_CAP_LA_IMAGE`, alone: the logic analyser image, [The LA image](LogicAnalyser.md#the-la-image)). Since 4.41 the page has 9 registers: register 7 the chip's revision (SYSINFO CHIP_ID bits 31 to 28: 2 on an RP2350 A2, 3 on A3 and A4) and register 8 its boot ROM's version (2 on A2, 3 on A3, 4 on A4), both 0 on boards 1 and 2. Since 4.50 it has 10: register 9 `FIRMWARE_RC`, N of `MAJOR.MINOR.PATCH-rcN`, 1 to 255, 0 for a final release; a read of it before 4.50 is refused with BAD_RANGE. The panel reads registers 0 to 6 from every IOmcu, register 9 from an IOmcu of its major at 4.50 or later |
 | 0x01 | STATUS | read | 10 registers (since 4.21; 8 before it): state (0 idle, 1 armed, 2 failsafe), faults bitmap, uptime in ms (two registers), requests accepted (two registers), XL2515 receive error counter, XL2515 transmit error counter, CAN frames refused since power-up (two registers, low half first; [Refused frames](#refused-frames)) |
 | 0x10 | CONTROL | read, write | ARM (0 switches to SAFE; 1 switches every output to ARMED; from 4.18 0x0002 switches the throttle channels to ARMED, 0x0004 the surfaces and the SERVO PWM programming ports, 0x0006 both; a DShot programming port is a throttle (since 4.28); any other value is refused with BAD_VALUE, [An arm for one role](#an-arm-for-one-role)), THROTTLE (0..10000, hundredths of a percent, and it commands every channel CHAN_CFG marks a throttle and every DShot programming port, since 4.28), MOTOR_POLES, CLEAR (write 0x5AFE to leave failsafe). Registers 0 to 2 are the frame that switches to ARMED |
 | 0x11 | LIMITS | | declared, not served |

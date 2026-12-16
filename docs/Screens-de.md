@@ -9108,11 +9108,16 @@ Panel-Images im Gang. Das Band sagt im selben Frame
 ![UPDATES, von einem Angebot geöffnet](img/de/updates-offer.png)
 
 Die Karte von Schritt 2 nennt die laufende IOmcu-Version und die im Panel
-enthaltene Version ([Die Schritte](#die-schritte)).
+enthaltene Version ([Die Schritte](#die-schritte)), Release Candidate
+eingeschlossen: `0.24.1-rc3` und `0.24.1-rc4` sind verschiedene Builds,
+weil der IOmcu ab Protokoll 4.50 seinen rc in IDENTITY-Register 9 meldet.
+Ein IOmcu vor 4.50 meldet keinen rc und zeigt `0.24.1-rc?`; ihm wird das
+Image des Panels angeboten.
 `2s HALTEN ZUM IOMCU-UPDATE` startet das Update: 2s Halten, die ARM-Geste
 mit demselben Überblenden. Ein älteres Image wird ebenfalls angeboten. Die
 Karte sagt dann `Die Firmware auf diesem Panel ist älter.` in der
-Warnfarbe, und das Halten ist dasselbe.
+Warnfarbe, und das Halten ist dasselbe. Das Wort `älter` folgt der
+Reihenfolge rc1 < rc2 < endgültiges Release derselben Nummer.
 
 Solange etwas das Öffnen zurückhält, nennt der Alarm es anstelle von
 `Aktualisiere ihn auf UPDATES.`. Er erscheint einmal je Angebot auf der

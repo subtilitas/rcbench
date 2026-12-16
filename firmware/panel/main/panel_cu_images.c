@@ -8,7 +8,9 @@
 
 #include <string.h>
 
+#include "coproc_update_screen.h"
 #include "fw_carrier.h"
+#include "link_pages.h"
 #include "out_bind.h"
 #include "panel.h"
 #include "sense_link.h"
@@ -171,3 +173,30 @@ bool panel_cu_rbmod_offer(uint16_t board, bool la, fw_coproc_image_t *img)
     *img = *r;
     return true;
 }
+
+/*
+ * The rc is IDENTITY register 9, from protocol 4.50; an IOmcu before it,
+ * another major or a read without data leaves the rc unknown, which is
+ * never the carried build's.
+ */
+cu_version_t cu_read_running(const link_msg_t *reply)
+{
+    uint16_t rc = 0u;
+    bool rc_read = false;
+    if (coproc_update_rc_served(reply->regs[LINK_ID_PROTOCOL_MAJOR],
+                                reply->regs[LINK_ID_PROTOCOL_MINOR])) {
+        link_msg_t rr;
+        memset(&rr, 0, sizeof(rr));
+        if (read_regs(&s_host, LINK_PAGE_IDENTITY, LINK_ID_FIRMWARE_RC, 1u,
+                      &rr)
+            && rr.op == LINK_OP_DATA && rr.count >= 1u) {
+            rc = rr.regs[0];
+            rc_read = true;
+        }
+    }
+    return coproc_update_running(reply->regs[LINK_ID_FIRMWARE_MAJOR],
+                                 reply->regs[LINK_ID_FIRMWARE_MINOR],
+                                 reply->regs[LINK_ID_FIRMWARE_PATCH],
+                                 rc_read, rc);
+}
+

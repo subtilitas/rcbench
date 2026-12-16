@@ -48,22 +48,76 @@ typedef enum {
 } cu_step_t;
 
 /**
+ * @brief The rc of a version whose rc is not known: an IOmcu before
+ *        protocol 4.50, or one whose IDENTITY register 9 was not read.
+ */
+#define CU_RC_UNKNOWN 0xFFFFu
+
+/**
  * @brief A firmware version: major, minor, patch and the release
- *        candidate's number.  The IOmcu's IDENTITY page carries no rc: the
- *        running version's rc is 0 whatever the IOmcu runs.
+ *        candidate's number.  The running IOmcu's rc comes from IDENTITY
+ *        register 9 (protocol 4.50 or later); it is CU_RC_UNKNOWN when
+ *        the IOmcu does not report one.
  */
 typedef struct {
     uint16_t major,              /**< the major number */
              minor,              /**< the minor number */
              patch,              /**< the patch number */
-             rc;                 /**< N of -rcN; 0 for the final release */
+             rc;                 /**< N of -rcN; 0 for the final release;
+                                       CU_RC_UNKNOWN when not reported */
 } cu_version_t;
+
+/**
+ * @brief Whether an IOmcu of this protocol serves IDENTITY register 9,
+ *        the firmware's rc: protocol 4.50 or later of the panel's major.
+ *
+ * Another major answers registers 0 to 6 only (link_pages.h).
+ *
+ * @param proto_major IDENTITY register 0
+ * @param proto_minor IDENTITY register 1
+ * @return true when the panel may read register 9
+ */
+bool coproc_update_rc_served(uint16_t proto_major, uint16_t proto_minor);
+
+/**
+ * @brief The version an IOmcu runs, from its IDENTITY registers.
+ *
+ * @param major IDENTITY register 2
+ * @param minor IDENTITY register 3
+ * @param patch IDENTITY register 4
+ * @param rc_read whether register 9 was read and answered with data
+ * @param rc register 9 when @p rc_read; 0 final, 1 to 255 a release
+ *           candidate; a value above 255 counts as not reported
+ * @return the version, its rc CU_RC_UNKNOWN unless @p rc_read and valid
+ */
+cu_version_t coproc_update_running(uint16_t major, uint16_t minor,
+                                   uint16_t patch, bool rc_read,
+                                   uint16_t rc);
+
+/**
+ * @brief Writes a version as "major.minor.patch", then "-rcN" for a release
+ *        candidate or "-rc?" when the rc is CU_RC_UNKNOWN.
+ *
+ * @param out receives the text, terminated
+ * @param n   bytes of @p out; FW_VERSION_TEXT_MAX takes every version
+ * @param v   the version
+ */
+void coproc_update_version_text(char *out, size_t n, cu_version_t v);
+
+/**
+ * @brief Whether @p running and @p carried are the same number: all four
+ *        fields equal and the rc known.  An unknown rc is never the same.
+ * @param running the version the IOmcu runs
+ * @param carried the version this panel carries
+ * @return true when they are
+ */
+bool coproc_update_same_number(cu_version_t running, cu_version_t carried);
 
 /**
  * @brief Whether @p carried is older than @p running: UPDATES' IOmcu step
  * then says so in the warning colour, and its hold still takes it.
- * MAJOR.MINOR.PATCH decide; the rc is not compared, as the running one is
- * not known.
+ * MAJOR.MINOR.PATCH decide, then the rc (rcN below rcN+1 below the final
+ * release) when both rcs are known; an unknown rc is not older.
  *
  * @param running the version the IOmcu runs
  * @param carried the version this panel carries

@@ -161,14 +161,10 @@ static void cu_step(upd_wiz_step_t *st, const upd_cu_view_t *v, bool run)
         return;
     }
     if (v->known) {
-        fw_text(st->ver, (fw_version_t){ v->running.major,
-                                         v->running.minor,
-                                         v->running.patch, v->running.rc });
+        coproc_update_version_text(st->ver, sizeof(st->ver), v->running);
     }
     if (v->have_image) {
-        fw_text(st->next, (fw_version_t){ v->carried.major,
-                                          v->carried.minor,
-                                          v->carried.patch, v->carried.rc });
+        coproc_update_version_text(st->next, sizeof(st->next), v->carried);
     }
     st->older = v->known && v->have_image
                 && coproc_update_older(v->running, v->carried);

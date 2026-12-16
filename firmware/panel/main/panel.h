@@ -2478,6 +2478,14 @@ bool cu_may_start(void);
  * @param reply the identity answer
  */
 void cu_link_up(const link_msg_t *reply);
+
+/**
+ * @brief The version of the IOmcu that answered @p reply, rc included: reads
+ *        IDENTITY register 9 when its protocol serves it.  Control task.
+ * @param reply the identity page that said who answered
+ * @return the version; its rc is CU_RC_UNKNOWN when it is not reported
+ */
+cu_version_t cu_read_running(const link_msg_t *reply);
 /**
  * @brief One pass of the IOmcu's update, before the poll: true while the
  *        update holds the link.  Control task.

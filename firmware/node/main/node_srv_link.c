@@ -60,6 +60,7 @@
 #include "node_srv_grant.h"
 #include "node_srv_poll.h"
 #include "node_srv_pw.h"
+#include "node_srv_stream.h"
 #include "node_srv_rst.h"
 #include "node_srv_chan.h"
 #include "node_srv_evq.h"
@@ -216,34 +217,7 @@ static void frame_step(uint32_t now)
         return;
     }
     s_frame_ms = now;
-    rcnode_srv_t f;
-    memset(&f, 0, sizeof f);
-    f.hdr.seq = node_ble_stream_seq();
-    f.hdr.t_node = (uint32_t)node_us();
-    node_srv_frame_fill(&s_view, s_frame_ev, &f);
-    bool bonded = false;
-    bool app_mode = false;
-    node_srv_bsec_flags(&bonded, &app_mode);
-    node_srv_frame_bond(&f, bonded, app_mode);
-    uint8_t b[RCNODE_SRV_LEN];
-    if (rcnode_enc_srv(&f, b, sizeof b) == sizeof b) {
-        node_ble_stream(b, sizeof b);
-        /* An event dropped with the frame (no subscriber, a full queue)
-         * is gone: the panel reads the state, the events only name it. */
-        s_frame_ev = 0u;
-    }
-    if (!node_srv_evq_pwrep()) {
-        return;
-    }
-    rcnode_srv_pw_t r;
-    memset(&r, 0, sizeof r);
-    r.hdr.seq = node_ble_stream_seq();
-    r.hdr.t_node = (uint32_t)node_us();
-    node_srv_frame_fill_pw(&s_view, s_ka_gap.shown, &r);
-    uint8_t rb[RCNODE_SRV_PW_LEN];
-    if (rcnode_enc_srv_pw(&r, rb, sizeof rb) == sizeof rb) {
-        node_ble_stream(rb, sizeof rb);
-    }
+    node_srv_stream_send(&s_view, &s_frame_ev, s_ka_gap.shown);
 }
 
 /**
@@ -851,11 +825,25 @@ static void do_identity(void)
     s_power_fast = node_srv_power_count(s_board, s_minor) >= LINK_PW_COUNT_RSN9;
     nsp_board(&s_pw, s_board, node_srv_power_count(s_board, s_minor), s_minor);
     s_host.numbered = minor >= LINK_MINOR_REPEAT;
-    ESP_LOGI(NODE_TAG, "srv: IOmcu protocol %u.%u, firmware %u.%u.%u, board %u: %s",
+    /* IDENTITY register 9, the firmware's rc, from protocol 4.50; the view
+     * holds NODE_SRV_RC_UNKNOWN where the IOmcu reports none. */
+    uint16_t rc = NODE_SRV_RC_UNKNOWN;
+    if (reply.regs[LINK_ID_PROTOCOL_MAJOR] == LINK_PROTOCOL_MAJOR
+        && minor >= LINK_MINOR_FW_RC) {
+        link_msg_t rr;
+        if (link_read_window(&s_host, &k_port, LINK_PAGE_IDENTITY,
+                             (uint8_t)LINK_ID_FIRMWARE_RC, 1u, &rr)
+            && rr.op == LINK_OP_DATA && rr.count >= 1u && rr.regs[0] <= 255u) {
+            rc = rr.regs[0];
+        }
+    }
+    char rcs[8];
+    node_srv_rc_text(rcs, sizeof rcs, rc);
+    ESP_LOGI(NODE_TAG, "srv: IOmcu protocol %u.%u, firmware %u.%u.%u%s, board %u: %s",
              (unsigned)reply.regs[LINK_ID_PROTOCOL_MAJOR], (unsigned)minor,
              (unsigned)reply.regs[LINK_ID_FIRMWARE_MAJOR],
              (unsigned)reply.regs[LINK_ID_FIRMWARE_MINOR],
-             (unsigned)reply.regs[LINK_ID_FIRMWARE_PATCH],
+             (unsigned)reply.regs[LINK_ID_FIRMWARE_PATCH], rcs,
              (unsigned)reply.regs[LINK_ID_HARDWARE],
              ok ? "taken" : "refused: board 3 at protocol 4.41 or later only");
     /* A new IDENTITY: what was read before it is not drawn, and every row
@@ -863,6 +851,7 @@ static void do_identity(void)
     const uint32_t need = ok ? node_srv_screen_rows(s_board, s_minor, 0u) : 0u;
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(s_view.identity, reply.regs, (size_t)LINK_ID_COUNT * sizeof(uint16_t));
+    s_view.identity[LINK_ID_FIRMWARE_RC] = rc;
     node_srv_view_forget(&s_view, need);
     s_view.board = ok ? s_board : 0u;
     taskEXIT_CRITICAL(&s_view_mux);
