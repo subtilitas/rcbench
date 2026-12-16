@@ -2498,6 +2498,10 @@ notes, section 10.1, rules F1 to F13.
   shunts, read only: SENSE reads their shunt and bus registers and writes
   nothing to them. The J826 module's INA228 is SENSE's
   ([Parts another master sets up](LinkSensors.md#parts-another-master-sets-up)).
+- The image reserves every GPIO but S1 to S9 and GPIO 4 and GPIO 1 at boot
+  (`RSN9_RESERVED_MASK`, the catalogue's mask). SENSE's pins are judged
+  against that set, so the stored SENSE and SENSE_MAP are taken at boot and
+  SENSE_WIN_A and SENSE_WIN_B fill from the first window.
 - SUPPLY and TONE hold no pin (`OUTBIND_NO_GPIO`): the HUSB238 and the
   TPS55285 belong to the rail. A write of a pin is refused with
   BAD_VALUE.

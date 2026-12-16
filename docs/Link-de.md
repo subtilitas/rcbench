@@ -2735,6 +2735,11 @@ rsn9-Integrationsnotizen, Abschnitt 10.1, Regeln F1 bis F13.
   Shunt- und Busregister und schreibt nichts an sie. Der INA228 des
   J826-Moduls gehört SENSE
   ([Bauteile, die ein anderer Master einrichtet](LinkSensors-de.md#bauteile-die-ein-anderer-master-einrichtet)).
+- Das Image reserviert beim Start jeden GPIO außer S1 bis S9 sowie GPIO 4
+  und GPIO 1 (`RSN9_RESERVED_MASK`, die Maske des Katalogs). Die Pins von
+  SENSE werden gegen diese Menge geprüft, daher werden das gespeicherte
+  SENSE und SENSE_MAP beim Start übernommen und SENSE_WIN_A und
+  SENSE_WIN_B füllen sich ab dem ersten Fenster.
 - SUPPLY und TONE halten keinen Pin (`OUTBIND_NO_GPIO`): der HUSB238 und
   der TPS55285 gehören zur Schiene. Das Schreiben eines Pins wird mit
   BAD_VALUE abgelehnt.

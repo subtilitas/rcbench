@@ -6,6 +6,16 @@ history is in git.
 
 ## Unreleased
 
+### Fixed
+
+- rsn9 carrier (board 4): the per-port current and voltage readings. The
+  IOmcu image reserved GPIO 4 (I2C0 SDA) and GPIO 1 (I2C0 SCL) with every
+  other pin but S1 to S9, so the boot restore of the SENSE map was refused
+  with NACK 4 (`BAD_VALUE`), SENSE never started and the SENSE_WIN pages
+  stayed empty. The sensor bus is free for SENSE; the three INA3221s at
+  0x40 to 0x42 are read from boot on. Load the IOmcu image of this
+  release.
+
 ## 0.24.1-rc5 - 2026-12-16
 
 0.24.1-rc5 is a release candidate of 0.24.1, a testing release: GitHub

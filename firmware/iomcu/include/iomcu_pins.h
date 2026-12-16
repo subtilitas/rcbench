@@ -143,8 +143,9 @@
      | (1ull << IOMCU_CAN_PIN_CS)               \
      | (1ull << IOMCU_CAN_PIN_INT))
 #elif defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9
-/* The rsn9 carrier: every GPIO but S1 to S9 (rsn9_pins.h). */
-#define IOMCU_RESERVED_PINS (~RSN9_OUT_MASK)
+/* The rsn9 carrier: every GPIO but S1 to S9 and the sensor bus I2C0 on
+ * GPIO 4 and GPIO 1 (RSN9_RESERVED_MASK, rsn9_pins.h). */
+#define IOMCU_RESERVED_PINS RSN9_RESERVED_MASK
 #else
 /* The remote servo node: the heartbeat, the UART to the ES3C28P, the rail
  * and port switch enables, the strap, the critical alert, the LED and the
