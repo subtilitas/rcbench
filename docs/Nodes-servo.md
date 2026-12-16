@@ -188,7 +188,7 @@ screen or a central switches them on again.
 
 NODE INFO shows, read only: the node's advertised name, its firmware, the
 board from IDENTITY, the node's own Bluetooth LE address, the IOmcu's
-protocol and firmware from IDENTITY (`FW 0.24.1-rc4`, `-rc?` from an IOmcu before protocol 4.50), the link and the language in force
+protocol and firmware from IDENTITY (`FW 0.24.1-rc5`, `-rc?` from an IOmcu before protocol 4.50), the link and the language in force
 with its source. A value not known yet reads `NOT KNOWN`.
 
 The last row, `IOMCU HEARTBEAT`, tells whether the IOmcu accepts the
