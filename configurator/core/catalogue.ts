@@ -1425,7 +1425,7 @@ const functions: Fn[] = [
     id: 'profiles', group: 'bench',
     name: t('Browse and search the ESC profiles: 74 families, 462 models', 'ESC-Profile durchsuchen: 74 Familien, 462 Modelle'),
     // No statement of a run of the list on a panel.
-    needs: [], src: repo('STATUS.md', 2089, '74 families, 462 models, from 155 manuals'),
+    needs: [], src: repo('STATUS.md', 2096, '74 families, 462 models, from 155 manuals'),
   },
   {
     id: 'wifi', group: 'bench',
@@ -1491,12 +1491,12 @@ const functions: Fn[] = [
     // "ESC STICK beeps" names the source and with it the parts.
     needs: ['pdmini'], needsBy: { option: 'stickBeep', parts: { tap: ['sim', 'tap'], ina3221: ['ina3221'] } },
     drives: 'esc', forces: { escPower: 'pd' },
-    src: repo('STATUS.md', 2099, 'PROGRAM runs 26 of the 74 profiles'),
+    src: repo('STATUS.md', 2106, 'PROGRAM runs 26 of the 74 profiles'),
   },
   {
     id: 'tap', group: 'esc',
     name: t('Detect ESC beeps with the phase tap', 'ESC-Pieptöne mit dem Phasenabgriff erfassen'),
-    needs: ['sim', 'tap'], drives: 'esc', src: repo('STATUS.md', 1867, 'Phase tap (ESC tones)'),
+    needs: ['sim', 'tap'], drives: 'esc', src: repo('STATUS.md', 1874, 'Phase tap (ESC tones)'),
   },
   {
     id: 'supply', group: 'bench',
