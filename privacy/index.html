@@ -83,9 +83,11 @@ for the app. Uninstalling the app deletes all of them.</p>
 you pick. What that app does with it is covered by its own privacy policy.</p>
 
 <p>The one exception to private storage: a file that the developer sends you
-in Remote debug and that you accept is saved in the folder
-<code>Download/RCBench/</code> in the phone's shared storage (see "Remote
-debug").</p>
+in Remote debug and that you accept is saved in a folder outside the private
+storage. On Android 10 and later it is <code>Download/RCBench/</code> in the
+phone's shared storage. On Android 8 and 9 it is the app's own folder
+<code>Android/data/de.subtilitas.rcbench/files/Download/</code>. See "Remote
+debug".</p>
 
 <h2>Network</h2>
 
@@ -168,10 +170,20 @@ asks for.</p>
 
 <p><strong>Files from the developer.</strong> The developer can send you a
 file, for example a firmware image. The app asks before it saves anything.
-A file you accept is saved in <code>Download/RCBench/</code>. It is visible
-in your Downloads and to other apps that can read that folder. You delete
-it there; ending the session does not delete it. A file you do not accept
-is not saved.</p>
+A file you accept is saved in one of two places, by Android version:</p>
+
+<ul>
+<li>Android 10 and later: <code>Download/RCBench/</code>. It is visible in
+your Downloads and to other apps that can read that folder.</li>
+<li>Android 8 and 9: the app's own folder
+<code>Android/data/de.subtilitas.rcbench/files/Download/</code>. The app
+needs no storage permission for it. File manager apps and other apps that
+hold the storage permission can read it. Uninstalling the app deletes
+it.</li>
+</ul>
+
+<p>You delete an accepted file in that folder; ending the session does not
+delete it. A file you do not accept is not saved.</p>
 
 <p><strong>Flashing.</strong> The developer can start a firmware update of
 an rcbench device connected to the phone, over Bluetooth or USB, with an
@@ -257,10 +269,20 @@ above. You withdraw it at any time by pressing OFF.</p>
 <h2>Permissions</h2>
 
 <ul>
-<li>Bluetooth scan and connect (<code>BLUETOOTH_SCAN</code>,
-<code>BLUETOOTH_CONNECT</code>): to find and connect to rcbench nodes. The
-scan is declared <code>neverForLocation</code>; the app does not use
-Bluetooth to determine your location and requests no location
+<li>Android 12 and later: Bluetooth scan and connect
+(<code>BLUETOOTH_SCAN</code>, <code>BLUETOOTH_CONNECT</code>): to find and
+connect to rcbench nodes. The scan is declared
+<code>neverForLocation</code>; the app does not use Bluetooth to determine
+your location and requests no location permission.</li>
+<li>Android 8 to 11: Bluetooth (<code>BLUETOOTH</code>,
+<code>BLUETOOTH_ADMIN</code>): to find and connect to rcbench nodes. These
+are normal permissions. Android grants them at install; they show no
+dialog.</li>
+<li>Android 8 to 11: location (<code>ACCESS_FINE_LOCATION</code>): the app
+asks for this permission only because Android ties Bluetooth scanning to
+location on these versions. The scan finds nodes only while location is
+switched on in the phone's settings. The app reads no location and stores or
+sends none. On Android 12 and later the app requests no location
 permission.</li>
 <li>Internet (<code>INTERNET</code>): the firmware downloads and Remote
 debug.</li>
@@ -355,9 +377,12 @@ Datei an die App, die du auswählst. Was diese App damit macht, regelt
 deren eigene Datenschutzerklärung.</p>
 
 <p>Die eine Ausnahme vom privaten Speicher: Eine Datei, die der Entwickler
-dir in Remote debug sendet und die du annimmst, wird im Ordner
-<code>Download/RCBench/</code> im gemeinsamen Speicher des Handys abgelegt
-(siehe „Remote debug“).</p>
+dir in Remote debug sendet und die du annimmst, wird in einem Ordner
+außerhalb des privaten Speichers abgelegt. Ab Android 10 ist das
+<code>Download/RCBench/</code> im gemeinsamen Speicher des Handys. Unter
+Android 8 und 9 ist es der eigene Ordner der App
+<code>Android/data/de.subtilitas.rcbench/files/Download/</code>. Siehe
+„Remote debug“.</p>
 
 <h2>Netzwerk</h2>
 
@@ -445,11 +470,23 @@ Fotografiere nur, was der Entwickler wünscht.</p>
 
 <p><strong>Dateien vom Entwickler.</strong> Der Entwickler kann dir eine
 Datei senden, zum Beispiel ein Firmware-Image. Die App fragt, bevor sie
-etwas speichert. Eine Datei, die du annimmst, wird in
-<code>Download/RCBench/</code> abgelegt. Sie ist in deinen Downloads sichtbar
-und für andere Apps, die diesen Ordner lesen können. Du löschst sie dort;
-das Ende der Sitzung löscht sie nicht. Eine Datei, die du nicht annimmst,
-wird nicht gespeichert.</p>
+etwas speichert. Eine Datei, die du annimmst, wird je nach
+Android-Version an einem von zwei Orten abgelegt:</p>
+
+<ul>
+<li>Ab Android 10: <code>Download/RCBench/</code>. Sie ist in deinen
+Downloads sichtbar und für andere Apps, die diesen Ordner lesen
+können.</li>
+<li>Android 8 und 9: der eigene Ordner der App
+<code>Android/data/de.subtilitas.rcbench/files/Download/</code>. Die App
+braucht dafür keine Speicherberechtigung. Datei-Manager-Apps und andere
+Apps mit Speicherberechtigung können ihn lesen. Die Deinstallation der App
+löscht ihn.</li>
+</ul>
+
+<p>Du löschst eine angenommene Datei in diesem Ordner; das Ende der Sitzung
+löscht sie nicht. Eine Datei, die du nicht annimmst, wird nicht
+gespeichert.</p>
 
 <p><strong>Flashen.</strong> Der Entwickler kann ein Firmware-Update eines
 rcbench-Geräts starten, das mit dem Handy verbunden ist, über Bluetooth oder
@@ -543,11 +580,21 @@ widerrufst sie jederzeit, indem du AUS drückst.</p>
 <h2>Berechtigungen</h2>
 
 <ul>
-<li>Bluetooth suchen und verbinden (<code>BLUETOOTH_SCAN</code>,
-<code>BLUETOOTH_CONNECT</code>): um rcbench-Module zu finden und zu
-verbinden. Die Suche ist als <code>neverForLocation</code> deklariert; die
-App bestimmt über Bluetooth nicht deinen Standort und fragt keine
-Standortberechtigung an.</li>
+<li>Ab Android 12: Bluetooth suchen und verbinden
+(<code>BLUETOOTH_SCAN</code>, <code>BLUETOOTH_CONNECT</code>): um
+rcbench-Module zu finden und zu verbinden. Die Suche ist als
+<code>neverForLocation</code> deklariert; die App bestimmt über Bluetooth
+nicht deinen Standort und fragt keine Standortberechtigung an.</li>
+<li>Android 8 bis 11: Bluetooth (<code>BLUETOOTH</code>,
+<code>BLUETOOTH_ADMIN</code>): um rcbench-Module zu finden und zu
+verbinden. Das sind normale Berechtigungen. Android erteilt sie bei der
+Installation; es erscheint kein Dialog.</li>
+<li>Android 8 bis 11: Standort (<code>ACCESS_FINE_LOCATION</code>): die App
+fragt diese Berechtigung nur an, weil Android in diesen Versionen die
+Bluetooth-Suche an den Standort koppelt. Die Suche findet Module nur, solange
+der Standort in den Einstellungen des Handys eingeschaltet ist. Die App liest
+keinen Standort und speichert oder sendet keinen. Ab Android 12 fragt die App
+keine Standortberechtigung an.</li>
 <li>Internet (<code>INTERNET</code>): die oben genannten Firmware-Downloads
 und Remote debug.</li>
 <li>USB-Host: um Firmware auf ein rcbench-Board zu schreiben, das am Handy

@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- The Android app's privacy page states the Android 8 to 11 permissions
+  (`ACCESS_FINE_LOCATION`, `BLUETOOTH`, `BLUETOOTH_ADMIN`) and where an
+  accepted Remote debug file is saved on Android 8 and 9.
+
 ## 0.24.1-rc6 - 2026-12-17
 
 0.24.1-rc6 is a release candidate of 0.24.1, a testing release: GitHub
