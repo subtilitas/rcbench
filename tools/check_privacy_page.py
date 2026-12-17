@@ -5,8 +5,9 @@ The page is plain HTML with inline styles. It fails on
 
 - a script, a stylesheet or font link, an image, a frame, an embedded
   object, a form, a CSS url() or @import, or an event handler attribute;
-- a link whose target is not an anchor of the page, the contact address or
-  the GitHub privacy statement the policy names;
+- a link whose target is not an anchor of the page, the contact address,
+  the GitHub privacy statement or the two Anthropic documents the policy
+  names;
 - a placeholder token in capitals and square brackets, as [EMAIL];
 - a missing language section (id en with lang en, id de with lang de), a
   missing language switch, or a title other than the expected one.
@@ -26,14 +27,16 @@ PAGE = ROOT / "privacy" / "index.html"
 
 TITLE = "RCBench for Android: privacy policy"
 
-# The links of the page: its two anchors, the contact address and GitHub's
-# statement, named in the text.
+# The links of the page: its two anchors, the contact address, GitHub's
+# statement and Anthropic's two documents, named in the text.
 ALLOWED_LINKS = {
     "#en",
     "#de",
     "mailto:rcbench@doesnt.fly",
     "https://docs.github.com/site-policy/privacy-policies/"
     "github-general-privacy-statement",
+    "https://www.anthropic.com/legal/privacy",
+    "https://www.anthropic.com/legal/data-processing-addendum",
 }
 
 FORBIDDEN = re.compile(
