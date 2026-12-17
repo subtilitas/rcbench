@@ -424,7 +424,7 @@ python3 tools/c6_image.py device node-bal firmware/node/build-bal/rcbench-node.b
 python3 tools/c6_image.py device node-display firmware/node/build-display/rcbench-node.bin
 python3 tools/c6_image.py device node-ws185 firmware/node/build-ws185/rcbench-node.bin
 python3 tools/c6_image.py device node-c6147 firmware/node/build-c6147/rcbench-node.bin
-v=0.24.1-rc5   # the tree's version, shared/link/include/rcbench_version.h
+v=0.24.1-rc6   # the tree's version, shared/link/include/rcbench_version.h
 cp firmware/dial/build/rcbench-dial.bin /media/sdcard/BENCH/UPDATES/rcbench-dial-$v.bin
 cp firmware/node/build-pwr/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-pwr-$v.bin
 cp firmware/node/build-bal/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-bal-$v.bin
@@ -778,8 +778,8 @@ patch release before it: 0.23.18 < 0.24.0-rc1 < 0.24.0-rc2 < 0.24.0.
 0 for a final release; the images carry `MAJOR.MINOR.PATCH-rcN` as their
 version text and in their file names (`rcbench-panel-p4-v0.24.0-rc1.bin`,
 `rcbench-dial-0.24.0-rc1.bin`). The IOmcu's IDENTITY page carries N in
-register 9 from protocol 4.50, so an IOmcu on 0.24.1-rc5 reports
-0.24.1-rc5 and its image differs from the image of every other rc. The
+register 9 from protocol 4.50, so an IOmcu on 0.24.1-rc6 reports
+0.24.1-rc6 and its image differs from the image of every other rc. The
 nodes' and the Dial's Bluetooth LE status and BLE OTA (over-the-air
 update) carry MAJOR.MINOR.PATCH alone: a device on 0.24.0-rc1 reports
 0.24.0.
