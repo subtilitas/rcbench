@@ -50,10 +50,17 @@ Email: <a href="mailto:rcbench@doesnt.fly">rcbench@doesnt.fly</a>
 
 <p>RCBench has no account, no advertising, no analytics and no crash
 reporting. By default nothing the app records leaves the phone, unless you
-share a file yourself. One feature, Remote debug, is off by default. When
-you start it, the app sends data to the developer's server for the length
-of the session, and the developer can analyse that data with an AI
-(artificial intelligence) service, Claude of Anthropic. See
+share a file yourself.</p>
+
+<p>Data reaches the developer, his relay server or Anthropic only from a
+Remote debug session. A session exists only when you start it on the phone
+(SETUP &gt; REMOTE DEBUG, hold the start button for 2s) and the developer
+joins it with the code you give him. Without such a session the app sends
+nothing to the developer, the relay server or Anthropic. In a session the
+app sends data to the developer's server for the length of the session, and
+the developer can analyse that data with an AI (artificial intelligence)
+service, Claude of Anthropic. The only other network use is the download of
+firmware from GitHub, which sends no personal data. See
 "Remote debug" below.</p>
 
 <h2>Data on the phone</h2>
@@ -193,6 +200,11 @@ request via the contact email above.</p>
 
 <h2>Analysis with AI</h2>
 
+<p>Data goes to Anthropic only from a Remote debug session that you started
+on the phone and that the developer joined with the code you gave him. The
+analysis can take place after the session ended. Without such a session
+nothing is sent to Anthropic.</p>
+
 <p>The developer analyses sessions with AI tools. For this, his computer can
 pass the data of a session to Claude, the AI service of Anthropic: the
 app's log, the files and recordings listed above, the photos you took, the
@@ -222,9 +234,19 @@ data analysed with an AI service, do not start a session.</p>
 
 <h2>Recipients of Remote debug data</h2>
 
+<p>The data of a session reaches these recipients only in a Remote debug
+session that you start on the phone (SETUP &gt; REMOTE DEBUG, 2s hold) and
+that the developer joins with the code you give him. Before he joins, the
+relay server receives only the app version, the Android version and the
+phone model. Without such a session nothing is sent to the developer, the
+relay server or Anthropic.</p>
+
 <p>The data of a session goes to the relay server of the developer, which
 forwards it, to the developer and, for the analysis, to Anthropic as a
-separate recipient, as described above. It goes to no other third party.</p>
+separate recipient, as described above. It goes to no other third party.
+The firmware downloads from GitHub are a separate use of the network, see
+"Network": they send no personal data and go to GitHub, not to these
+recipients.</p>
 
 <p>The legal basis is your consent (Art. 6(1)(a) GDPR). You give it by
 starting the session, and for a photo or a file by taking the photo or
@@ -298,11 +320,18 @@ E-Mail: <a href="mailto:rcbench@doesnt.fly">rcbench@doesnt.fly</a>
 
 <p>RCBench hat kein Konto, keine Werbung, keine Analyse und keine
 Absturzberichte. Standardmäßig verlässt nichts, was die App aufzeichnet, das
-Handy, außer wenn du selbst eine Datei teilst. Eine Funktion, Remote debug,
-ist standardmäßig aus. Wenn du sie startest, sendet die App für die Dauer
-der Sitzung Daten an den Server des Entwicklers, und der Entwickler kann
-diese Daten mit einem KI-Dienst (künstliche Intelligenz) analysieren,
-Claude von Anthropic. Siehe „Remote debug“ weiter unten.</p>
+Handy, außer wenn du selbst eine Datei teilst.</p>
+
+<p>Daten erreichen den Entwickler, sein Relay oder Anthropic nur aus einer
+Remote-debug-Sitzung. Eine Sitzung gibt es nur, wenn du sie am Handy
+startest (SETUP &gt; REMOTE DEBUG, Starttaste 2s halten) und der Entwickler
+ihr mit dem Code beitritt, den du ihm gibst. Ohne eine solche Sitzung sendet
+die App nichts an den Entwickler, das Relay oder Anthropic. In einer Sitzung
+sendet die App für die Dauer der Sitzung Daten an den Server des
+Entwicklers, und der Entwickler kann diese Daten mit einem KI-Dienst
+(künstliche Intelligenz) analysieren, Claude von Anthropic. Die einzige
+andere Netzwerknutzung ist der Download von Firmware von GitHub, der keine
+personenbezogenen Daten sendet. Siehe „Remote debug“ weiter unten.</p>
 
 <h2>Daten auf dem Handy</h2>
 
@@ -451,6 +480,11 @@ gelöscht.</p>
 
 <h2>Analyse mit KI</h2>
 
+<p>Daten gehen an Anthropic nur aus einer Remote-debug-Sitzung, die du am
+Handy gestartet hast und der der Entwickler mit dem Code beigetreten ist, den
+du ihm gegeben hast. Die Analyse kann nach dem Ende der Sitzung stattfinden.
+Ohne eine solche Sitzung wird nichts an Anthropic gesendet.</p>
+
 <p>Der Entwickler analysiert Sitzungen mit KI-Werkzeugen. Dafür kann sein
 Computer die Daten einer Sitzung an Claude übergeben, den KI-Dienst von
 Anthropic: das Log der App, die oben genannten Dateien und Aufzeichnungen,
@@ -485,10 +519,19 @@ starte keine Sitzung.</p>
 
 <h2>Empfänger der Remote-debug-Daten</h2>
 
+<p>Die Daten einer Sitzung erreichen diese Empfänger nur in einer
+Remote-debug-Sitzung, die du am Handy startest (SETUP &gt; REMOTE DEBUG, 2s
+halten) und der der Entwickler mit dem Code beitritt, den du ihm gibst.
+Bevor er beitritt, erhält das Relay nur die App-Version, die Android-Version
+und das Handymodell. Ohne eine solche Sitzung wird nichts an den
+Entwickler, das Relay oder Anthropic gesendet.</p>
+
 <p>Die Daten einer Sitzung gehen an das Relay des Entwicklers, das sie
 weiterleitet, an den Entwickler und, für die Analyse, an Anthropic als
 eigenen Empfänger wie oben beschrieben. Sie gehen an keine anderen
-Dritten.</p>
+Dritten. Die Firmware-Downloads von GitHub sind eine getrennte
+Netzwerknutzung, siehe „Netzwerk“: Sie senden keine personenbezogenen Daten
+und gehen an GitHub, nicht an diese Empfänger.</p>
 
 <p>Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 Buchst. a DSGVO).
 Du gibst sie, indem du die Sitzung startest, und für ein Foto oder eine
