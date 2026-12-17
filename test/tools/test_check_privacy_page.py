@@ -47,3 +47,11 @@ def test_a_missing_language_fails():
     """A page without the German section fails."""
     bad = tool.check(PAGE.replace('id="de" lang="de"', ""))
     assert any("de" in line for line in bad)
+
+
+def test_the_anthropic_link_passes():
+    """The Anthropic privacy policy the page names is an allowed link."""
+    target = "https://www.anthropic.com/legal/privacy"
+    assert target in PAGE
+    assert tool.check(PAGE.replace(
+        "</body>", f'<a href="{target}">x</a></body>')) == []

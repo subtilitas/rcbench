@@ -32,9 +32,9 @@
 <main id="en" lang="en">
 <h1>Privacy policy for the app RCBench (Android, package <code>de.subtilitas.rcbench</code>)</h1>
 
-<p>Effective date: 2026-12-08</p>
+<p>Effective date: 2026-12-17</p>
 
-<p>Applies from app version 0.0.2.</p>
+<p>Applies from app version 0.0.3.</p>
 
 <h2>Who is responsible</h2>
 
@@ -50,9 +50,18 @@ Email: <a href="mailto:rcbench@doesnt.fly">rcbench@doesnt.fly</a>
 
 <p>RCBench has no account, no advertising, no analytics and no crash
 reporting. By default nothing the app records leaves the phone, unless you
-share a file yourself. One feature, Remote debug, is off by default. When
-you start it, the app sends data to the developer's server for the length
-of the session. See "Remote debug" below.</p>
+share a file yourself.</p>
+
+<p>Data reaches the developer, his relay server or Anthropic only from a
+Remote debug session. A session exists only when you start it on the phone
+(SETUP &gt; REMOTE DEBUG, hold the start button for 2s) and the developer
+joins it with the code you give him. Without such a session the app sends
+nothing to the developer, the relay server or Anthropic. In a session the
+app sends data to the developer's server for the length of the session, and
+the developer can analyse that data with an AI (artificial intelligence)
+service, Claude of Anthropic. The only other network use is the download of
+firmware from GitHub, which sends no personal data. See
+"Remote debug" below.</p>
 
 <h2>Data on the phone</h2>
 
@@ -72,6 +81,11 @@ for the app. Uninstalling the app deletes all of them.</p>
 
 <p>When you tap SHARE, Android's share menu hands the chosen file to the app
 you pick. What that app does with it is covered by its own privacy policy.</p>
+
+<p>The one exception to private storage: a file that the developer sends you
+in Remote debug and that you accept is saved in the folder
+<code>Download/RCBench/</code> in the phone's shared storage (see "Remote
+debug").</p>
 
 <h2>Network</h2>
 
@@ -124,15 +138,47 @@ and advertised data;</li>
 <li>the data the app exchanges with the Bluetooth and USB devices the
 developer connects to;</li>
 <li>the answers you type into questions the developer shows on the
-screen.</li>
+screen;</li>
+<li>the photos you take during the session, with their captions (see
+"Photos" below).</li>
 </ul>
 
 <p>Before the developer joins, the app sends only its version, the Android
-version and the phone model. The developer cannot reach other apps, your
-photos, contacts or messages, or files outside the app.</p>
+version and the phone model. The developer cannot read other apps, your
+photo gallery, contacts or messages, or files outside the app's private
+storage. The only photos he receives are the ones you take during the
+session.</p>
 
-<p>The developer can also start a firmware update of an rcbench device
-connected to the phone, over Bluetooth or USB.</p>
+<p>The Remote debug screen shows you a live log of everything the session
+moves, including the messages and the status line the developer writes to
+you. The log stays in the phone's memory, starts empty with each session and
+is not saved to a file.</p>
+
+<p><strong>Photos.</strong> To read a display or the markings of a board, the
+developer can ask you to photograph it, or you tap PHOTO on the Remote debug
+screen. The camera app of your phone opens and takes the picture. RCBench
+requests no camera permission and receives only the picture you take. The
+camera opens only when you tap. The picture goes to the developer, with a
+caption of up to 80 characters. By default the app scales it to at most
+1,600px on its long side and saves it as JPEG. With the FULL switch on, the
+app sends the camera app's file unscaled, with its other metadata, such as
+make, model, exposure and time. The app removes the location from every
+photo before it sends it, scaled or not. Photograph only what the developer
+asks for.</p>
+
+<p><strong>Files from the developer.</strong> The developer can send you a
+file, for example a firmware image. The app asks before it saves anything.
+A file you accept is saved in <code>Download/RCBench/</code>. It is visible
+in your Downloads and to other apps that can read that folder. You delete
+it there; ending the session does not delete it. A file you do not accept
+is not saved.</p>
+
+<p><strong>Flashing.</strong> The developer can start a firmware update of
+an rcbench device connected to the phone, over Bluetooth or USB, with an
+image of the release lists or with a file you accepted. The app checks a
+signed image against its signature. An image without a valid signature is
+written only after a second confirmation: you hold a button for 2s. Hold it
+only for an image you have agreed on with the developer.</p>
 
 <p>A banner at the top of every screen shows the session and the time left.
 While a session runs, the screen stays on. The session ends:</p>
@@ -146,13 +192,67 @@ While a session runs, the screen stays on. The session ends:</p>
 <p>It also ends when the connection drops while the app is on the screen,
 when the app closes or when the developer leaves.</p>
 
-<p>The relay keeps no data after the session. The only exception is the
-developer's session log, which is kept for debugging. A daily job on the
-relay host deletes it 30 days after the session. It is deleted earlier on
-request via the contact email above. The data goes to no third parties.</p>
+<p>The relay keeps no data after the session. The exception is the
+developer's session files, which are kept for debugging: the session log
+and the photos you took in the session. A daily job on the relay host
+deletes them 30 days after the session. The files are deleted earlier on
+request via the contact email above.</p>
+
+<h2>Analysis with AI</h2>
+
+<p>Data goes to Anthropic only from a Remote debug session that you started
+on the phone and that the developer joined with the code you gave him. The
+analysis can take place after the session ended. Without such a session
+nothing is sent to Anthropic.</p>
+
+<p>The developer analyses sessions with AI tools. For this, his computer can
+pass the data of a session to Claude, the AI service of Anthropic: the
+app's log, the files and recordings listed above, the photos you took, the
+Bluetooth, USB and device data, and your typed answers. The purpose is the
+analysis of the fault or of the device that the session is about.</p>
+
+<p>The developer uses a private (consumer) Claude account. Anthropic is not
+his processor for this. Anthropic processes the data under its own privacy
+policy, as a separate controller: Anthropic Ireland, Limited for users in
+the European Region, Anthropic PBC (USA) elsewhere. Anthropic's policy
+names standard contractual clauses as its basis for transferring data
+between countries. If no such basis covers the transfer of your data to
+the USA, it rests on your explicit consent (Art. 49(1)(a) GDPR). The risk
+you accept: US authorities can have access to the data, and your rights
+there can be harder to enforce than in the European Union.</p>
+
+<p>Anthropic can use the content of a chat to improve its models when the
+account setting for that is on. The developer keeps the setting switched
+off for his account. Anthropic's policy states exceptions that apply even
+then: content flagged for safety review and content the user reports to
+Anthropic. Anthropic keeps data for as long as reasonably necessary under
+its policy. A conversation the developer deletes is removed from his chat
+history at once and deleted from Anthropic's storage within 30 days.
+Anthropic's policy:
+<a href="https://www.anthropic.com/legal/privacy">Anthropic Privacy Policy</a>. If you do not want your session
+data analysed with an AI service, do not start a session.</p>
+
+<h2>Recipients of Remote debug data</h2>
+
+<p>The data of a session reaches these recipients only in a Remote debug
+session that you start on the phone (SETUP &gt; REMOTE DEBUG, 2s hold) and
+that the developer joins with the code you give him. Before he joins, the
+relay server receives only the app version, the Android version and the
+phone model. Without such a session nothing is sent to the developer, the
+relay server or Anthropic.</p>
+
+<p>The data of a session goes to the relay server of the developer, which
+forwards it, to the developer and, for the analysis, to Anthropic as a
+separate recipient, as described above. It goes to no other third party.
+The firmware downloads from GitHub are a separate use of the network, see
+"Network": they send no personal data and go to GitHub, not to these
+recipients.</p>
 
 <p>The legal basis is your consent (Art. 6(1)(a) GDPR). You give it by
-starting the session. You withdraw it at any time by pressing OFF.</p>
+starting the session, and for a photo or a file by taking the photo or
+accepting the file. The consent covers passing the data to Anthropic as a
+separate controller for the analysis and the transfer to the USA described
+above. You withdraw it at any time by pressing OFF.</p>
 
 <h2>Permissions</h2>
 
@@ -171,8 +271,9 @@ from the developer appears during a Remote debug session. Android grants
 this permission at install; it shows no dialog.</li>
 </ul>
 
-<p>The app reads the phone's battery level to refuse a USB write under 20%
-battery. This value stays on the phone.</p>
+<p>The app requests no camera permission: your phone's camera app takes the
+photos of Remote debug. The app reads the phone's battery level to refuse a
+USB write under 20% battery. This value stays on the phone.</p>
 
 <h2>Children</h2>
 
@@ -182,8 +283,9 @@ children.</p>
 <h2>Your rights</h2>
 
 <p>Outside a Remote debug session the app sends no personal data to the
-developer. If you start a session, the developer's session log can hold data
-from it, as described under "Remote debug". An email to the contact address
+developer. If you start a session, the developer's session files (log and photos) can hold data
+from it, and Anthropic receives it for the analysis, as described under
+"Remote debug" and "Analysis with AI". An email to the contact address
 is used only to answer it. Under the GDPR (General Data Protection Regulation) you have the right to
 access, rectification, erasure, restriction of processing, data
 portability and objection, and the right to lodge a complaint with a
@@ -200,9 +302,9 @@ date.</p>
 <main id="de" lang="de">
 <h1>Datenschutzerklärung für die App RCBench (Android, Paket <code>de.subtilitas.rcbench</code>)</h1>
 
-<p>Stand: 2026-12-08</p>
+<p>Stand: 2026-12-17</p>
 
-<p>Gilt ab App-Version 0.0.2.</p>
+<p>Gilt ab App-Version 0.0.3.</p>
 
 <h2>Verantwortlich</h2>
 
@@ -218,10 +320,18 @@ E-Mail: <a href="mailto:rcbench@doesnt.fly">rcbench@doesnt.fly</a>
 
 <p>RCBench hat kein Konto, keine Werbung, keine Analyse und keine
 Absturzberichte. Standardmäßig verlässt nichts, was die App aufzeichnet, das
-Handy, außer wenn du selbst eine Datei teilst. Eine Funktion, Remote debug,
-ist standardmäßig aus. Wenn du sie startest, sendet die App für die Dauer
-der Sitzung Daten an den Server des Entwicklers. Siehe „Remote debug“
-weiter unten.</p>
+Handy, außer wenn du selbst eine Datei teilst.</p>
+
+<p>Daten erreichen den Entwickler, sein Relay oder Anthropic nur aus einer
+Remote-debug-Sitzung. Eine Sitzung gibt es nur, wenn du sie am Handy
+startest (SETUP &gt; REMOTE DEBUG, Starttaste 2s halten) und der Entwickler
+ihr mit dem Code beitritt, den du ihm gibst. Ohne eine solche Sitzung sendet
+die App nichts an den Entwickler, das Relay oder Anthropic. In einer Sitzung
+sendet die App für die Dauer der Sitzung Daten an den Server des
+Entwicklers, und der Entwickler kann diese Daten mit einem KI-Dienst
+(künstliche Intelligenz) analysieren, Claude von Anthropic. Die einzige
+andere Netzwerknutzung ist der Download von Firmware von GitHub, der keine
+personenbezogenen Daten sendet. Siehe „Remote debug“ weiter unten.</p>
 
 <h2>Daten auf dem Handy</h2>
 
@@ -243,6 +353,11 @@ alle diese Dateien.</p>
 <p>Wenn du TEILEN tippst, übergibt das Teilen-Menü von Android die gewählte
 Datei an die App, die du auswählst. Was diese App damit macht, regelt
 deren eigene Datenschutzerklärung.</p>
+
+<p>Die eine Ausnahme vom privaten Speicher: Eine Datei, die der Entwickler
+dir in Remote debug sendet und die du annimmst, wird im Ordner
+<code>Download/RCBench/</code> im gemeinsamen Speicher des Handys abgelegt
+(siehe „Remote debug“).</p>
 
 <h2>Netzwerk</h2>
 
@@ -299,16 +414,50 @@ Signalstärke und gesendeten Daten;</li>
 <li>die Daten, die die App mit den Bluetooth- und USB-Geräten austauscht, mit
 denen sich der Entwickler verbindet;</li>
 <li>deine Antworten auf Fragen, die der Entwickler auf dem Bildschirm
-zeigt.</li>
+zeigt;</li>
+<li>die Fotos, die du während der Sitzung aufnimmst, mit ihren
+Beschriftungen (siehe „Fotos“ weiter unten).</li>
 </ul>
 
 <p>Bevor der Entwickler beitritt, sendet die App nur ihre Version, die
-Android-Version und das Handymodell. Der Entwickler kommt nicht an andere
-Apps, deine Fotos, Kontakte oder Nachrichten und nicht an Dateien außerhalb
-der App.</p>
+Android-Version und das Handymodell. Der Entwickler kann weder andere Apps,
+noch deine Fotogalerie, Kontakte oder Nachrichten lesen, noch Dateien
+außerhalb des privaten Speichers der App. Die einzigen Fotos, die er
+erhält, sind die, die du während der Sitzung aufnimmst.</p>
 
-<p>Der Entwickler kann auch ein Firmware-Update eines rcbench-Geräts starten,
-das mit dem Handy verbunden ist, über Bluetooth oder USB.</p>
+<p>Der Remote-debug-Bildschirm zeigt dir ein Live-Log von allem, was die
+Sitzung bewegt, auch die Nachrichten und die Statuszeile, die der
+Entwickler dir schreibt. Das Log bleibt im Arbeitsspeicher des Handys,
+beginnt mit jeder Sitzung leer und wird nicht in eine Datei gespeichert.</p>
+
+<p><strong>Fotos.</strong> Um ein Display oder die Beschriftung einer Platine
+zu lesen, kann der Entwickler dich bitten, es zu fotografieren, oder du
+tippst auf dem Remote-debug-Bildschirm auf FOTO. Die Kamera-App deines Handys
+öffnet sich und nimmt das Bild auf. RCBench fragt keine Kameraberechtigung
+an und erhält nur das Bild, das du aufnimmst. Die Kamera öffnet sich nur,
+wenn du tippst. Das Bild geht mit einer Beschriftung von bis zu 80 Zeichen an
+den Entwickler. Standardmäßig skaliert die App es auf höchstens 1.600px an
+der langen Seite und speichert es als JPEG. Bei eingeschaltetem Schalter
+FULL sendet die App die Datei der Kamera-App unskaliert mit ihren übrigen
+Metadaten, etwa Hersteller, Modell, Belichtung und Uhrzeit. Den Standort
+entfernt die App aus jedem Foto, bevor sie es sendet, skaliert oder nicht.
+Fotografiere nur, was der Entwickler wünscht.</p>
+
+<p><strong>Dateien vom Entwickler.</strong> Der Entwickler kann dir eine
+Datei senden, zum Beispiel ein Firmware-Image. Die App fragt, bevor sie
+etwas speichert. Eine Datei, die du annimmst, wird in
+<code>Download/RCBench/</code> abgelegt. Sie ist in deinen Downloads sichtbar
+und für andere Apps, die diesen Ordner lesen können. Du löschst sie dort;
+das Ende der Sitzung löscht sie nicht. Eine Datei, die du nicht annimmst,
+wird nicht gespeichert.</p>
+
+<p><strong>Flashen.</strong> Der Entwickler kann ein Firmware-Update eines
+rcbench-Geräts starten, das mit dem Handy verbunden ist, über Bluetooth oder
+USB, mit einem Image aus den rcbench-Releases oder mit einer Datei, die du
+angenommen hast. Die App prüft ein signiertes Image gegen seine Signatur.
+Ein Image ohne gültige Signatur schreibt sie erst nach einer zweiten
+Bestätigung: Du hältst eine Taste 2s. Halte sie nur für ein Image, das du
+mit dem Entwickler abgesprochen hast.</p>
 
 <p>Ein Banner oben auf jedem Bildschirm zeigt die Sitzung und die Restzeit.
 Solange eine Sitzung läuft, bleibt der Bildschirm an. Die Sitzung endet:</p>
@@ -322,15 +471,74 @@ Solange eine Sitzung läuft, bleibt der Bildschirm an. Die Sitzung endet:</p>
 <p>Sie endet auch, wenn die Verbindung abbricht, während die App auf dem
 Bildschirm ist, wenn die App schließt oder wenn der Entwickler geht.</p>
 
-<p>Das Relay behält nach der Sitzung keine Daten. Die einzige Ausnahme ist das
-Sitzungslog des Entwicklers, das zur Fehlersuche aufbewahrt wird. Ein
-täglicher Job auf dem Relay-Host löscht es 30 Tage nach der Sitzung. Auf
-Anfrage über die oben genannte Kontakt-E-Mail wird es früher gelöscht. Die Daten gehen an
-keine Dritten.</p>
+<p>Das Relay behält nach der Sitzung keine Daten. Die Ausnahme sind die
+Sitzungsdateien des Entwicklers, die zur Fehlersuche aufbewahrt werden: das
+Sitzungslog und die Fotos, die du in der Sitzung aufgenommen hast. Ein
+täglicher Job auf dem Relay-Host löscht sie 30 Tage nach der Sitzung. Auf
+Anfrage über die oben genannte Kontakt-E-Mail werden die Dateien früher
+gelöscht.</p>
+
+<h2>Analyse mit KI</h2>
+
+<p>Daten gehen an Anthropic nur aus einer Remote-debug-Sitzung, die du am
+Handy gestartet hast und der der Entwickler mit dem Code beigetreten ist, den
+du ihm gegeben hast. Die Analyse kann nach dem Ende der Sitzung stattfinden.
+Ohne eine solche Sitzung wird nichts an Anthropic gesendet.</p>
+
+<p>Der Entwickler analysiert Sitzungen mit KI-Werkzeugen. Dafür kann sein
+Computer die Daten einer Sitzung an Claude übergeben, den KI-Dienst von
+Anthropic: das Log der App, die oben genannten Dateien und Aufzeichnungen,
+die Fotos, die du aufgenommen hast, die Bluetooth-, USB- und Gerätedaten
+und deine getippten Antworten. Der Zweck ist die Analyse des Fehlers oder
+des Geräts, um das es in der Sitzung geht.</p>
+
+<p>Der Entwickler nutzt ein privates (Consumer-)Claude-Konto. Anthropic ist
+dafür nicht sein Auftragsverarbeiter. Anthropic verarbeitet die Daten nach
+der eigenen Datenschutzerklärung als eigener Verantwortlicher: Anthropic
+Ireland, Limited für Nutzer in der Europäischen Region, sonst Anthropic PBC
+(USA). Die Datenschutzerklärung von Anthropic nennt Standardvertragsklauseln
+als Grundlage für die Übermittlung von Daten zwischen Ländern. Wenn keine
+solche Grundlage die Übermittlung deiner Daten in die USA abdeckt, beruht
+sie auf deiner ausdrücklichen Einwilligung (Art. 49 Abs. 1 Buchst. a DSGVO).
+Das Risiko, das du damit eingehst: US-Behörden können Zugriff auf die Daten
+haben, und deine Rechte dort können schwerer durchzusetzen sein als in der
+Europäischen Union.</p>
+
+<p>Anthropic kann den Inhalt eines Chats zur Verbesserung seiner Modelle
+nutzen, wenn die Kontoeinstellung dafür an ist. Der Entwickler hält die
+Einstellung für sein Konto ausgeschaltet. Die Erklärung von Anthropic nennt
+Ausnahmen, die auch dann gelten: Inhalte, die für eine Sicherheitsprüfung
+markiert werden, und Inhalte, die der Nutzer Anthropic meldet. Anthropic
+speichert Daten, solange es nach seiner Erklärung angemessen notwendig ist.
+Eine Unterhaltung, die der Entwickler löscht, verschwindet sofort aus seinem
+Verlauf und wird innerhalb von 30 Tagen aus dem Speicher von Anthropic
+gelöscht. Die Erklärung von Anthropic:
+<a href="https://www.anthropic.com/legal/privacy">Anthropic Privacy Policy</a> (auf Englisch). Wenn du nicht
+willst, dass deine Sitzungsdaten mit einem KI-Dienst analysiert werden,
+starte keine Sitzung.</p>
+
+<h2>Empfänger der Remote-debug-Daten</h2>
+
+<p>Die Daten einer Sitzung erreichen diese Empfänger nur in einer
+Remote-debug-Sitzung, die du am Handy startest (SETUP &gt; REMOTE DEBUG, 2s
+halten) und der der Entwickler mit dem Code beitritt, den du ihm gibst.
+Bevor er beitritt, erhält das Relay nur die App-Version, die Android-Version
+und das Handymodell. Ohne eine solche Sitzung wird nichts an den
+Entwickler, das Relay oder Anthropic gesendet.</p>
+
+<p>Die Daten einer Sitzung gehen an das Relay des Entwicklers, das sie
+weiterleitet, an den Entwickler und, für die Analyse, an Anthropic als
+eigenen Empfänger wie oben beschrieben. Sie gehen an keine anderen
+Dritten. Die Firmware-Downloads von GitHub sind eine getrennte
+Netzwerknutzung, siehe „Netzwerk“: Sie senden keine personenbezogenen Daten
+und gehen an GitHub, nicht an diese Empfänger.</p>
 
 <p>Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 Buchst. a DSGVO).
-Du gibst sie, indem du die Sitzung startest. Du widerrufst sie jederzeit,
-indem du AUS drückst.</p>
+Du gibst sie, indem du die Sitzung startest, und für ein Foto oder eine
+Datei, indem du das Foto aufnimmst oder die Datei annimmst. Die Einwilligung
+umfasst die Weitergabe der Daten an Anthropic als eigenen Verantwortlichen
+für die Analyse und die oben beschriebene Übermittlung in die USA. Du
+widerrufst sie jederzeit, indem du AUS drückst.</p>
 
 <h2>Berechtigungen</h2>
 
@@ -350,8 +558,10 @@ Android erteilt diese Berechtigung bei der Installation; es erscheint kein
 Dialog.</li>
 </ul>
 
-<p>Die App liest den Akkustand des Handys, um ein USB-Schreiben unter 20%
-Akku zu verweigern. Dieser Wert bleibt auf dem Handy.</p>
+<p>Die App fragt keine Kameraberechtigung an: Die Kamera-App deines Handys
+nimmt die Fotos von Remote debug auf. Die App liest den Akkustand des
+Handys, um ein USB-Schreiben unter 20% Akku zu verweigern. Dieser Wert
+bleibt auf dem Handy.</p>
 
 <h2>Kinder</h2>
 
@@ -362,8 +572,9 @@ Kinder.</p>
 
 <p>Außerhalb einer Remote-debug-Sitzung sendet die App uns keine
 personenbezogenen Daten. Wenn du eine Sitzung startest, kann das
-Sitzungslog des Entwicklers Daten daraus enthalten, wie unter „Remote debug“
-beschrieben. Wenn du uns per E-Mail schreibst, verwenden wir deine
+Sitzungsdateien des Entwicklers (Log und Fotos) Daten daraus enthalten und
+Anthropic sie für die Analyse erhalten, wie unter „Remote debug“ und
+„Analyse mit KI“ beschrieben. Wenn du uns per E-Mail schreibst, verwenden wir deine
 Nachricht nur zur Antwort. Nach der DSGVO
 (Datenschutz-Grundverordnung) hast du das Recht auf Auskunft,
 Berichtigung, Löschung, Einschränkung der Verarbeitung,
