@@ -154,9 +154,10 @@ requests no camera permission and receives only the picture you take. The
 camera opens only when you tap. The picture goes to the developer, with a
 caption of up to 80 characters. By default the app scales it to at most
 1,600px on its long side and saves it as JPEG. With the FULL switch on, the
-app sends the camera app's file unscaled, with its metadata: that can
-include the time and, if your camera app saves it, the location. Photograph
-only what the developer asks for.</p>
+app sends the camera app's file unscaled, with its other metadata, such as
+make, model, exposure and time. The app removes the location from every
+photo before it sends it, scaled or not. Photograph only what the developer
+asks for.</p>
 
 <p><strong>Files from the developer.</strong> The developer can send you a
 file, for example a firmware image. The app asks before it saves anything.
@@ -187,9 +188,8 @@ when the app closes or when the developer leaves.</p>
 <p>The relay keeps no data after the session. The exception is the
 developer's session files, which are kept for debugging: the session log
 and the photos you took in the session. A daily job on the relay host
-deletes them 30 days after the session. Copies the developer makes of
-session files for the analysis below are deleted by the same date. The
-files are deleted earlier on request via the contact email above.</p>
+deletes them 30 days after the session. The files are deleted earlier on
+request via the contact email above.</p>
 
 <h2>Analysis with AI</h2>
 
@@ -215,9 +215,8 @@ off for his account. Anthropic's policy states exceptions that apply even
 then: content flagged for safety review and content the user reports to
 Anthropic. Anthropic keeps data for as long as reasonably necessary under
 its policy. A conversation the developer deletes is removed from his chat
-history at once and deleted from Anthropic's storage within 30 days. The
-developer deletes the conversations that hold session data when the fault
-is closed. Anthropic's policy:
+history at once and deleted from Anthropic's storage within 30 days.
+Anthropic's policy:
 <a href="https://www.anthropic.com/legal/privacy">Anthropic Privacy Policy</a>. If you do not want your session
 data analysed with an AI service, do not start a session.</p>
 
@@ -231,8 +230,7 @@ separate recipient, as described above. It goes to no other third party.</p>
 starting the session, and for a photo or a file by taking the photo or
 accepting the file. The consent covers passing the data to Anthropic as a
 separate controller for the analysis and the transfer to the USA described
-above. You withdraw it at any time by pressing OFF. Data that Anthropic
-already holds is then deleted as described above.</p>
+above. You withdraw it at any time by pressing OFF.</p>
 
 <h2>Permissions</h2>
 
@@ -411,9 +409,10 @@ an und erhält nur das Bild, das du aufnimmst. Die Kamera öffnet sich nur,
 wenn du tippst. Das Bild geht mit einer Beschriftung von bis zu 80 Zeichen an
 den Entwickler. Standardmäßig skaliert die App es auf höchstens 1.600px an
 der langen Seite und speichert es als JPEG. Bei eingeschaltetem Schalter
-FULL sendet die App die Datei der Kamera-App unskaliert mit ihren
-Metadaten: Sie können die Uhrzeit und, wenn deine Kamera-App sie speichert,
-den Standort enthalten. Fotografiere nur, was der Entwickler wünscht.</p>
+FULL sendet die App die Datei der Kamera-App unskaliert mit ihren übrigen
+Metadaten, etwa Hersteller, Modell, Belichtung und Uhrzeit. Den Standort
+entfernt die App aus jedem Foto, bevor sie es sendet, skaliert oder nicht.
+Fotografiere nur, was der Entwickler wünscht.</p>
 
 <p><strong>Dateien vom Entwickler.</strong> Der Entwickler kann dir eine
 Datei senden, zum Beispiel ein Firmware-Image. Die App fragt, bevor sie
@@ -446,10 +445,9 @@ Bildschirm ist, wenn die App schließt oder wenn der Entwickler geht.</p>
 <p>Das Relay behält nach der Sitzung keine Daten. Die Ausnahme sind die
 Sitzungsdateien des Entwicklers, die zur Fehlersuche aufbewahrt werden: das
 Sitzungslog und die Fotos, die du in der Sitzung aufgenommen hast. Ein
-täglicher Job auf dem Relay-Host löscht sie 30 Tage nach der Sitzung. Kopien,
-die der Entwickler von Sitzungsdateien für die Analyse unten anlegt, werden
-bis zum selben Termin gelöscht. Auf Anfrage über die oben genannte
-Kontakt-E-Mail werden die Dateien früher gelöscht.</p>
+täglicher Job auf dem Relay-Host löscht sie 30 Tage nach der Sitzung. Auf
+Anfrage über die oben genannte Kontakt-E-Mail werden die Dateien früher
+gelöscht.</p>
 
 <h2>Analyse mit KI</h2>
 
@@ -480,8 +478,7 @@ markiert werden, und Inhalte, die der Nutzer Anthropic meldet. Anthropic
 speichert Daten, solange es nach seiner Erklärung angemessen notwendig ist.
 Eine Unterhaltung, die der Entwickler löscht, verschwindet sofort aus seinem
 Verlauf und wird innerhalb von 30 Tagen aus dem Speicher von Anthropic
-gelöscht. Der Entwickler löscht die Unterhaltungen mit Sitzungsdaten, wenn
-der Fehler abgeschlossen ist. Die Erklärung von Anthropic:
+gelöscht. Die Erklärung von Anthropic:
 <a href="https://www.anthropic.com/legal/privacy">Anthropic Privacy Policy</a> (auf Englisch). Wenn du nicht
 willst, dass deine Sitzungsdaten mit einem KI-Dienst analysiert werden,
 starte keine Sitzung.</p>
@@ -498,8 +495,7 @@ Du gibst sie, indem du die Sitzung startest, und für ein Foto oder eine
 Datei, indem du das Foto aufnimmst oder die Datei annimmst. Die Einwilligung
 umfasst die Weitergabe der Daten an Anthropic als eigenen Verantwortlichen
 für die Analyse und die oben beschriebene Übermittlung in die USA. Du
-widerrufst sie jederzeit, indem du AUS drückst. Daten, die Anthropic dann
-schon hat, werden wie oben beschrieben gelöscht.</p>
+widerrufst sie jederzeit, indem du AUS drückst.</p>
 
 <h2>Berechtigungen</h2>
 
