@@ -6,6 +6,51 @@ history is in git.
 
 ## Unreleased
 
+## 0.24.1-rc6 - 2026-12-17
+
+0.24.1-rc6 is a release candidate of 0.24.1, a testing release: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line. Every image reports 0.24.1, as
+0.24.1-rc5 does.
+
+Update together. Load the panel, every IOmcu and every servo node from
+this release, then the C6 radio:
+
+- The link protocol is 4.50, as in 0.24.1-rc5. An IOmcu of 0.24.1-rc4 or
+  earlier refuses IDENTITY register 9; a panel of this release shows it
+  as `0.24.1-rc?` and offers its IOmcu image.
+- The rsn9 carrier's IOmcu image of this release reads the per-port
+  current and voltage. Load it on board 4; the images of 0.24.1-rc5 and
+  earlier leave SENSE stopped there.
+- The C6 radio's image is that of 0.24.1-rc4: rcbench build 1
+  (`FW_C6_BUILD`) beside esp_hosted 2.13.0; `firmware/c6` is unchanged
+  since that release. The file keeps its name, `rcbench-c6-2.13.0.bin`.
+- The servo node takes no update from a panel: load it and its board 3 or
+  4 IOmcu over USB, or with the [web flasher](flasher/README.md).
+
+The panel image with both IOmcu images and both logic analyser images is
+5,272,800 bytes, 2,853,664 bytes (35.1%) under its slot of 8,126,464
+(release build, measured on this tree). The assets are those of
+0.24.1-rc5 under the new version:
+`rcbench-panel-p4-v0.24.1-rc6.zip`,
+`rcbench-panel-p4-v0.24.1-rc6.bin`, `rcbench-iomcu-v0.24.1-rc6.zip`,
+`rcbench-iomcu-rbmod-v0.24.1-rc6.zip`, `rcbench-iomcu-rsn9-v0.24.1-rc6.zip`,
+`rcbench-iomcu-rsn9-console-v0.24.1-rc6.zip`, the C6 images of 2.13.0
+(rcbench build 1), the node images
+`rcbench-node-{pwr,bal,display,c6147,ws185}-0.24.1-rc6.bin` with their
+merged images, `rcbench-node-srv-merged-0.24.1-rc6.bin`, the Dial's and
+the K518 Dial's images, a `.sig` beside each `.bin`, the printers' bundle
+`rcbench-printers-v0.24.1-rc6.txt` with its `.sig`, and `SHA256SUMS`.
+
+A bench on 0.24.0-rc1 to 0.24.1-rc5 set to RELEASES: TESTING is offered
+0.24.1-rc6. A bench on 0.23.18 or older is not: load it once by hand,
+`rcbench-panel-p4-v0.24.1-rc6.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB.
+
+The entry below covers the pull request merged since v0.24.1-rc5: #1215
+(the rsn9 carrier's per-port current and voltage readings).
+
 ### Fixed
 
 - rsn9 carrier (board 4): the per-port current and voltage readings. The
