@@ -1,0 +1,114 @@
+// Ear clipping of a polygon with holes.  The holes are joined to the outer
+// loop by bridges, then ears are cut one at a time.  No other library.
+
+import { type Pt, area, segmentsCross } from './geom.ts';
+
+type Loop = readonly Pt[];
+
+const cross = (o: Pt, a: Pt, b: Pt): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+const same = (a: Pt, b: Pt): boolean => a[0] === b[0] && a[1] === b[1];
+
+/** p lies in the closed triangle abc (counter-clockwise). */
+function inTriangle(a: Pt, b: Pt, c: Pt, p: Pt): boolean {
+  return cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0;
+}
+
+/** The direction from the vertex v (neighbours p and n, the polygon on the left of p to v to n) to h points into the polygon. */
+function leavesInto(p: Pt, v: Pt, n: Pt, h: Pt): boolean {
+  if (cross(p, v, n) > 0) return cross(p, v, h) > 0 && cross(v, n, h) > 0;
+  return cross(p, v, h) > 0 || cross(v, n, h) > 0;
+}
+
+/** Join each hole (clockwise) to the outer loop (counter-clockwise) by a bridge; one loop results. */
+function bridge(outer: Loop, holes: readonly Loop[]): Pt[] {
+  let ring: Pt[] = [...outer];
+  const order = holes.map((h) => ({ h, x: Math.max(...h.map((p) => p[0])) })).sort((a, b) => b.x - a.x);
+  const pending = order.map((o) => o.h);
+  while (pending.length > 0) {
+    const hole = pending.shift() as Loop;
+    // The hole's rightmost point against the ring's points, nearest first.
+    let hi = 0;
+    hole.forEach((p, i) => { if (p[0] > (hole[hi] as Pt)[0]) hi = i; });
+    const hp = hole[hi] as Pt;
+    const others: Loop[] = [ring, hole, ...pending];
+    const cand = ring.map((p, i) => ({ i, d: Math.hypot(p[0] - hp[0], p[1] - hp[1]) })).sort((a, b) => a.d - b.d);
+    let pick = -1;
+    const hole0 = hole[(hi + hole.length - 1) % hole.length] as Pt;
+    const hole1 = hole[(hi + 1) % hole.length] as Pt;
+    for (const c of cand) {
+      const rp = ring[c.i] as Pt;
+      // A doubled vertex (an earlier bridge) has one wedge for each copy: the bridge must leave into the right one.
+      if (!leavesInto(ring[(c.i + ring.length - 1) % ring.length] as Pt, rp, ring[(c.i + 1) % ring.length] as Pt, hp)) continue;
+      if (!leavesInto(hole0, hp, hole1, rp)) continue;
+      let clear = true;
+      for (const loop of others) {
+        for (let k = 0; k < loop.length && clear; k++) {
+          const e0 = loop[k] as Pt;
+          const e1 = loop[(k + 1) % loop.length] as Pt;
+          if (same(e0, rp) || same(e1, rp) || same(e0, hp) || same(e1, hp)) continue;
+          if (segmentsCross(rp, hp, e0, e1)) clear = false;
+        }
+        if (!clear) break;
+      }
+      if (clear) { pick = c.i; break; }
+    }
+    if (pick < 0) throw new Error('triangulate: no bridge to a hole');
+    const rp = ring[pick] as Pt;
+    const hs = [...hole.slice(hi), ...hole.slice(0, hi), hp];
+    ring = [...ring.slice(0, pick + 1), ...hs, rp, ...ring.slice(pick + 1)];
+  }
+  return ring;
+}
+
+/**
+ * Triangles of a polygon with holes: the outer loop counter-clockwise, the
+ * holes clockwise.  Each triangle is counter-clockwise, as 3 points, and the
+ * triangles use only the loops' points.
+ */
+export function triangulate(outer: Loop, holes: readonly Loop[] = []): [Pt, Pt, Pt][] {
+  const ring = holes.length > 0 ? bridge(outer, holes) : [...outer];
+  const out: [Pt, Pt, Pt][] = [];
+  let n = ring.length;
+  let i = 0;
+  let miss = 0;
+  // A first pass cuts only ears with an area.  When none is left, a vertex
+  // on the line of its neighbours is cut as a triangle without area: the
+  // mesh stays closed, as a vertex dropped would leave a gap beside the
+  // triangles already cut.
+  let flat = false;
+  while (n > 3) {
+    const a = ring[(i + n - 1) % n] as Pt;
+    const b = ring[i % n] as Pt;
+    const c = ring[(i + 1) % n] as Pt;
+    const k = cross(a, b, c);
+    let ear = flat ? k === 0 : k > 0;
+    if (ear && k > 0) {
+      for (let j = 0; j < n && ear; j++) {
+        const p = ring[j] as Pt;
+        if (same(p, a) || same(p, b) || same(p, c)) continue;
+        if (inTriangle(a, b, c, p)) ear = false;
+      }
+    }
+    if (ear) {
+      out.push([a, b, c]);
+      ring.splice(i % n, 1);
+      n--;
+      miss = 0;
+      flat = false;
+      i = (i + n - 1) % n;
+    } else {
+      i = (i + 1) % n;
+      miss++;
+      if (miss > n) {
+        if (flat) throw new Error('triangulate: no ear found');
+        flat = true;
+        miss = 0;
+      }
+    }
+  }
+  if (n === 3) out.push([ring[0] as Pt, ring[1] as Pt, ring[2] as Pt]);
+  return out.filter((t) => cross(t[0], t[1], t[2]) >= 0);
+}
+
+/** The area the triangles cover, for a check against the polygon's. */
+export const trianglesArea = (tris: readonly [Pt, Pt, Pt][]): number => tris.reduce((s, t) => s + area(t), 0);

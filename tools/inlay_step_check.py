@@ -7,6 +7,11 @@ package) loads the file, and the tool checks that the file holds one valid
 closed solid and that its volume is the one expected.
 
     python3 tools/inlay_step_check.py FILE.step --volume MM3 [--faces N]
+    python3 tools/inlay_step_check.py --designs inlay/test/ocp-designs.txt
+
+The second form writes each design of the file (one hash text of the page a
+line) with `node inlay/tools/export.ts` and checks the STEP file of each
+against the volume and the face count the exporter reports.
 
 Exit code 0 when every check passes, 1 when one fails, 2 when the package
 is missing.  `pip install cadquery-ocp` installs it.
@@ -15,7 +20,13 @@ SPDX-License-Identifier: MIT
 """
 
 import argparse
+import json
+import pathlib
+import subprocess
 import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def check(path, volume=None, faces=None, tolerance=1e-4):
@@ -79,6 +90,42 @@ def check(path, volume=None, faces=None, tolerance=1e-4):
     return facts, problems
 
 
+def check_designs(listing, tolerance):
+    """Export each design of a file with the page's code and check it.
+
+    Args:
+        listing: A text file with one design (the page's hash text) a line;
+            empty lines and lines that start with # are skipped.
+        tolerance: The relative volume difference that still passes.
+
+    Returns:
+        The number of designs that failed.
+    """
+    failed = 0
+    lines = pathlib.Path(listing).read_text(encoding="utf-8").splitlines()
+    for line in (ln.strip() for ln in lines):
+        if not line or line.startswith("#"):
+            continue
+        with tempfile.TemporaryDirectory() as tmp:
+            run = subprocess.run(
+                ["node", "tools/export.ts", line, tmp], cwd=ROOT / "inlay",
+                capture_output=True, text=True, check=False)
+            if run.returncode != 0:
+                print(f"FAIL export of {line}: {run.stderr.strip()}",
+                      file=sys.stderr)
+                failed += 1
+                continue
+            info = json.loads(run.stdout.strip().splitlines()[-1])
+            step = pathlib.Path(tmp) / f"{info['stem']}.step"
+            facts, problems = check(step, info["volume"], info["faces"],
+                                    tolerance)
+            print(f"{line[:60]}: {facts}")
+            for p in problems:
+                print(f"FAIL {p}", file=sys.stderr)
+            failed += 1 if problems else 0
+    return failed
+
+
 def main(argv=None):
     """Run the tool.
 
@@ -89,13 +136,18 @@ def main(argv=None):
         The exit code.
     """
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("file")
+    ap.add_argument("file", nargs="?")
+    ap.add_argument("--designs", help="a file of designs to export and check")
     ap.add_argument("--volume", type=float, help="expected volume, mm3")
     ap.add_argument("--faces", type=int, help="expected number of faces")
     ap.add_argument("--tolerance", type=float, default=1e-4,
                     help="relative volume tolerance (default 1e-4)")
     args = ap.parse_args(argv)
     try:
+        if args.designs:
+            return 1 if check_designs(args.designs, args.tolerance) else 0
+        if not args.file:
+            ap.error("name a STEP file or --designs")
         facts, problems = check(args.file, args.volume, args.faces,
                                 args.tolerance)
     except ImportError:
