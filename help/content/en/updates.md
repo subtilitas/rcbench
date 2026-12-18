@@ -304,7 +304,7 @@ A failed attempt shows on the card with a code: `Download failed (D10): No conne
 ## Current limitations
 
 - How long the check and the download take on a real network is not measured.
-- How long the C6 radio's update takes is not measured, and whether the shipped C6 takes it over SDIO is not known.
+- How long the C6 radio's update takes is not measured. A shipped C6 took it over SDIO to 2.13.0 on 2026-12-18 (panel v0.24.1-rc6).
 - How long the Dial's update takes is not measured.
 - How long a node's update takes is not measured.
 - A first DNS (Domain Name System) server of the home network that does not answer delays each name lookup by about 7s after a join, out of the check's 30s: lwIP asks that server 4 times, up to 7s, before the next.

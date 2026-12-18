@@ -509,6 +509,8 @@ typedef struct {
     uint16_t ev_id[2];        /**< the ID a WRONG event was raised with */
     uint8_t  ev_found[2];     /**< the address a SILENT event found     */
     uint32_t events;  /**< the events not yet handed out, SENSE_LINK_EV_* bits */
+    bool     clip_quiet;      /**< the CLIPPED events are dropped, not handed
+                                   out (sense_link_set_clip_alerts())    */
     bool     event_given;     /**< an event has been handed out        */
     uint32_t event_ms;        /**< when                                */
 } sense_link_t;
@@ -962,6 +964,19 @@ uint16_t sense_link_id(const sense_link_t *s, sense_link_part_t part);
  * @return The lowest other address that answered, or 0 for none.
  */
 uint8_t sense_link_found(const sense_link_t *s, sense_link_part_t part);
+
+/**
+ * @brief Whether sense_link_event() hands out the range-limit events,
+ *        SENSE_LINK_EV_I228_CLIPPED and SENSE_LINK_EV_I3221_CLIPPED.
+ *
+ * Off, they are consumed without a hand-out: they take no turn on the band,
+ * start no SENSE_LINK_EVENT_GAP_MS and hold back no other event.  Readings and
+ * the clipped flags and counts are not touched.  A link starts with them on.
+ *
+ * @param s  The link state.
+ * @param on true to hand them out, false to drop them.
+ */
+void sense_link_set_clip_alerts(sense_link_t *s, bool on);
 
 /**
  * @brief The INA3221 channel SENSE_LINK_EV_I3221_CLIPPED names, 1 to 3: the one

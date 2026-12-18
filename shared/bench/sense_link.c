@@ -1018,6 +1018,13 @@ bool sense_link_event_stands(const sense_link_t *s, uint32_t ev)
     }
 }
 
+void sense_link_set_clip_alerts(sense_link_t *s, bool on)
+{
+    if (s != NULL) {
+        s->clip_quiet = !on;
+    }
+}
+
 uint32_t sense_link_event(sense_link_t *s, uint32_t now_ms)
 {
     /* Most pressing first: the IOmcu's restart by its watchdog, then what
@@ -1043,6 +1050,15 @@ uint32_t sense_link_event(sense_link_t *s, uint32_t now_ms)
     }
     for (size_t i = 0u; i < sizeof(k_order) / sizeof(k_order[0]); ++i) {
         if ((s->events & k_order[i]) == 0u) {
+            continue;
+        }
+        if (s->clip_quiet
+            && (k_order[i] & (SENSE_LINK_EV_I228_CLIPPED
+                              | SENSE_LINK_EV_I3221_CLIPPED)) != 0u) {
+            /* Switched off in SETUP > SENSORS: consumed, not said, and
+             * no gap taken. */
+            s->events &= ~k_order[i];
+            s->clip_pending = 0u;
             continue;
         }
         if ((k_order[i] & SENSE_LINK_EV_ENDS) != 0u

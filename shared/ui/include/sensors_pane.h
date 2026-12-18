@@ -27,7 +27,7 @@ extern "C" {
 
 /** @brief The left list's entries, top to bottom. */
 enum {
-    SENS_ENTRY_BUS = 0,      /**< SDA and SCL                              */
+    SENS_ENTRY_BUS = 0,      /**< SDA, SCL and the range warnings         */
     SENS_ENTRY_INA228,       /**< enable, address, shunt, range            */
     SENS_ENTRY_INA3221_0,    /**< FITTED and 3 channels x 3 rows, 0x40     */
     SENS_ENTRY_AS5600 = SENS_ENTRY_INA3221_0 + SET_INA_PARTS, /**< enable, center */

@@ -113,6 +113,7 @@ typedef enum {
     SET_INA3221_CH,
     SET_SENSE_SDA,
     SET_SENSE_SCL,
+    SET_SENSE_CLIP,
     SET_ENC_EN,
     SET_ENC_CENTER,
     SET_TONE_EN,
