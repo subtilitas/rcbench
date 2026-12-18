@@ -6,6 +6,20 @@ history is in git.
 
 ## Unreleased
 
+- Inlay creator, a web page at `/rcbench/inlay/` (`inlay/`): designs the
+  inlay of a transport box for the bench and its nodes. The user enters the
+  box's inner size and chooses elements (the bench with its panel, the
+  nodes, the rsn9 servo node, the M5Stack Dial base, the rotary knob, free
+  rectangles and circles), arranges them on a plan by drag, X, Y, rotation
+  and depth, and exports a STEP and an STL file written in the browser. A
+  pocket follows the device's outline from above plus 0.5mm and is as deep
+  as the device is tall, above a floor of 3.0mm. The checks name an element
+  outside the box, two overlapping pockets and a wall under 3.0mm.
+  `tools/inlay_catalogue.py` writes the outlines from the CAD models and
+  `--check` runs in `ci.yml` and `pages.yml`; `tools/inlay_step_check.py`
+  reads the written STEP files with Open CASCADE. `npm run single` writes
+  the page as one HTML file
+  ([The inlay creator](docs/Inlay.md)).
 - The Android app's privacy page states the Android 8 to 11 permissions
   (`ACCESS_FINE_LOCATION`, `BLUETOOTH`, `BLUETOOTH_ADMIN`) and where an
   accepted Remote debug file is saved on Android 8 and 9.
