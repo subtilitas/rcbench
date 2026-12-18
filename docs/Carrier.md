@@ -385,9 +385,8 @@ SETUP > SENSORS shows these rows without editing keys:
 
 - The shunts and the limits are settings, as on any bench: shunt OFF or
   5.0 to 1000.0mΩ, 100.0mΩ by default; limit OFF or 10 to 32767mA
-  ([Screens: SENSORS](Screens.md#sensors-the-ina3221-parts)). The shunt
-  value of M5 on the carrier is not stated here; 100.0mΩ is the DAOKAI
-  module's.
+  ([Screens: SENSORS](Screens.md#sensors-the-ina3221-parts)). M5 is the
+  DAOKAI module with 0.1Ω shunts, 100.0mΩ, the default.
 - 0x41 to 0x43 are free for parts on J5.
 - The channel read at 1kHz, which the servo test and the SERVO screen
   read, is the rail of the lowest GPIO the servo tester drives as SERVO
@@ -409,6 +408,36 @@ SETUP > SENSORS shows these rows without editing keys:
 - An IOmcu image older than protocol 4.33 refuses the carrier's map: 0x40
   reads `NOT ACCEPTED BY THE IOMCU` until the IOmcu runs the panel's
   image.
+
+### Full scale of the rail channels
+
+The INA3221 reads ±163.84mV across a shunt in 40µV steps. With the module's
+0.1Ω shunts the full scale is 1.64A and a step is 0.4mA. A reading above
+1.64A shows 1.64A. The IOmcu reads the servo rail's channel, CH1 or CH2, at
+1kHz. High-voltage servos draw peaks of a few ms above 1.64A while they move.
+Measured with a KST X10 at 8.2V in a 388s sweep: the mean of rail A's 50ms
+windows ran from 0.13A to 0.47A, the window peak sat at the 1.638A full scale
+in 2805 of 7777 windows, and the rail dipped to 7.93V. Each
+new clip raises `INA3221 0x40 CH2 clipped at 1.64A. Reading shows only the
+limit.` on the band. The alert switches nothing off.
+
+The change that moves the limit is 0.05Ω in place of 0.1Ω on CH1 and
+CH2. Two ways reach it:
+
+- Replace the fitted R100 with 0.05Ω (R050), the same size.
+- Without desoldering: solder a second R100 (0.1Ω, same size) on top of the
+  fitted one. The two in parallel are 0.05Ω.
+
+Then set `0x40 CH1 shunt` and `0x40 CH2 shunt` on SETUP > SENSORS to
+50.0mΩ. The full scale is then 3.28A and a step 0.8mA. The shunt rows must
+name the fitted part: with 0.05Ω fitted and 100.0mΩ set, readings are half
+the current. CH3, the programming ports, keeps 100.0mΩ. Whether 3.28A covers
+every peak of a larger servo is not measured.
+
+The switch `Range warnings` on SETUP > SENSORS > SENSOR BUS (ON by default)
+hides this alert and the INA228's range alert on the band. OFF changes
+nothing else: readings, the CLIPPED marks in plots and run logs and the
+clipped counts stay as they are. The switch does not raise the limit.
 
 ## The image
 
@@ -494,9 +523,9 @@ fixed:
 
 Every rev 1 board requires three manual changes. The carrier image
 assumes that items 1 and 2 are complete; it does not rely on item 3.
-Rev 2 implements items 1 and 2 in the board layout. The solution for
-item 3 remains open for rev 2: a converter that does not latch off, or
-a clamp implemented on the board.
+Rev 2 implements items 1 and 2 in the board layout and item 3 as D2, a
+5.6V zener in SMB package from VCC_PROGPORT_DCDC (M7's output) to GND. D2's
+power rating is not stated here.
 
 Rev 2 also adds, as planned, a divider from the +15V net to GPIO 26
 (ADC0, unused on the carrier since item 1): 100kΩ top, 10kΩ bottom and
@@ -511,7 +540,7 @@ on rev 1 the warning comes from the PD mini's input reading
 | --- | --- | --- | --- |
 | 1 | PROGP04 (J1 position 4, through R4) moves from GPIO 26 to GPIO 15: the trace is cut under the series resistor R4, and a bodge wire runs from R4 to GPIO 15. | GPIO 26 is an ADC pin and not 5V tolerant. A Hitec or KST pull-up puts the servo supply on the programming line. | PROG PORT 4 is GPIO 15 on every carrier. GPIO 26 stays unused. |
 | 2 | A pull-down of 2kΩ to 5kΩ from M7's EN (the GPIO 21 net) to GND. | The buck module's EN reads open as on. Without the pull-down the programming ports' 5V is on while the IOmcu is in reset, in BOOTSEL or unpowered. | The programming ports' supply is off whenever GPIO 21 is not driven high. |
-| 3 | A 5.6V zener of 2W or 5W from M7's output (VCC_PROGPORT_DCDC) to GND, cathode at the rail, for example SMBJ5339B-TP (5.6V 5W, SMB package). | A braking servo feeds energy back into PROG 5V. M7 cannot sink current and latches off when its output passes about 6.0V for 20us. The zener absorbs the feedback. | No. The PROG 5V lost error ([PROG 5V missing or lost](#prog-5v-missing-or-lost)) reports a latched M7 with or without the zener. |
+| 3 | A 5.6V zener of 2W or 5W from M7's output (VCC_PROGPORT_DCDC) to GND, cathode at the rail, for example SMBJ5339B-TP (5.6V 5W, SMB package). | A braking servo feeds energy back into PROG 5V. M7 cannot sink current and latches off when its output passes about 6.0V for 20us. The zener absorbs the feedback. Rev 2 carries it as D2. | No. The PROG 5V lost error ([PROG 5V missing or lost](#prog-5v-missing-or-lost)) reports a latched M7 with or without the zener. |
 
 Item 3's limits:
 

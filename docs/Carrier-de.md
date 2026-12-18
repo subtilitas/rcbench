@@ -405,8 +405,7 @@ SETUP > SENSORS zeigt diese Zeilen ohne Tasten zum Bearbeiten:
 - Shunts und Grenzen lassen sich wie an jedem Prüfstand einstellen: Shunt
   AUS oder 5,0 bis 1000,0mΩ, Vorgabe 100,0mΩ; Grenze AUS oder 10 bis
   32767mA ([Bildschirme: SENSORS](Screens-de.md#sensors-die-ina3221-bausteine)).
-  Der Shuntwert von M5 auf dem Carrier steht hier nicht fest; 100,0mΩ ist
-  der des DAOKAI-Moduls.
+  M5 ist das DAOKAI-Modul mit Shunts von 0,1Ω, 100,0mΩ, der Vorgabe.
 - 0x41 bis 0x43 sind frei für Bausteine an J5.
 - Der Kanal, der mit 1kHz gelesen wird und den der Servotest und der
   Bildschirm SERVO lesen, ist die Schiene des niedrigsten GPIO, den der
@@ -430,6 +429,39 @@ SETUP > SENSORS zeigt diese Zeilen ohne Tasten zum Bearbeiten:
 - Ein IOmcu-Image älter als Protokoll 4.33 lehnt die Map des Carriers ab:
   0x40 zeigt `VOM IOMCU NICHT ÜBERNOMMEN`, bis der IOmcu das Image des
   Panels fährt.
+
+### Vollausschlag der Schienenkanäle
+
+Der INA3221 liest ±163,84mV über einem Shunt in Schritten von 40µV. Mit den
+Shunts von 0,1Ω des Moduls ist der Vollausschlag 1,64A und ein Schritt
+0,4mA. Ein Strom über 1,64A zeigt 1,64A. Der IOmcu liest den Kanal der
+Servoschiene, CH1 oder CH2, mit 1kHz. Hochvolt-Servos ziehen bei Bewegungen
+Spitzen von wenigen ms über 1,64A. Gemessen mit einem KST X10 an 8,2V in
+einem Sweep von 388s: der Mittelwert der 50ms-Fenster von Schiene A lief
+von 0,13A bis 0,47A, die Fensterspitze stand in 2805 von 7777 Fenstern am
+Vollausschlag von 1,638A, und die Schiene fiel auf 7,93V. Jede neue Übersteuerung löst auf
+dem Band `INA3221 0x40 CH2 bei 1.64A übersteuert. Anzeige zeigt nur den
+Grenzwert.` aus. Die Meldung schaltet nichts ab.
+
+Die Änderung, die die Grenze verschiebt, sind 0,05Ω statt 0,1Ω an CH1 und
+CH2. Zwei Wege führen dorthin:
+
+- Den bestückten R100 durch 0,05Ω (R050) ersetzen, gleiche Bauform.
+- Ohne Auslöten: einen zweiten R100 (0,1Ω, gleiche Bauform) auf den
+  bestückten löten. Beide parallel sind 0,05Ω.
+
+Dann `0x40 CH1 Shunt` und `0x40 CH2 Shunt` unter SETUP > SENSORS auf
+50,0mΩ setzen. Der Vollausschlag ist dann 3,28A und ein Schritt 0,8mA. Die
+Shunt-Zeilen müssen das bestückte Bauteil nennen: mit 0,05Ω bestückt und
+100,0mΩ eingestellt sind die Messwerte halb so hoch wie der Strom. CH3, die
+Programmierports, behält 100,0mΩ. Ob 3,28A alle Spitzen eines größeren
+Servos abdeckt, ist nicht gemessen.
+
+Der Schalter `Messbereichswarnung` unter SETUP > SENSORS > SENSORBUS (ab
+Werk EIN) blendet diese Meldung und die Messbereichsmeldung des INA228 auf
+dem Band aus. AUS ändert sonst nichts: Messwerte, die ÜBERSTEUERT-Markierungen
+in Plots und Lauf-Logs und die Zähler übersteuerter Messungen bleiben. Der
+Schalter hebt die Grenze nicht an.
 
 ## Das Image
 
@@ -519,9 +551,9 @@ fest:
 Jede Platine der Rev 1 benötigt drei manuelle Änderungen. Das
 Carrier-Image setzt voraus, dass die Punkte 1 und 2 umgesetzt sind;
 Punkt 3 setzt es nicht voraus. Bei Rev 2 sind die Punkte 1 und 2 im
-Platinenlayout enthalten. Die Lösung für Punkt 3 ist bei Rev 2 noch
-offen: ein Wandler ohne verriegelnde Abschaltung oder eine
-Klemmschaltung auf der Platine.
+Platinenlayout enthalten, Punkt 3 als D2, eine Z-Diode 5,6V im Gehäuse
+SMB von VCC_PROGPORT_DCDC (Ausgang von M7) nach GND. Die Leistung von D2
+steht hier nicht fest.
 
 Rev 2 ergänzt außerdem, geplant, einen Spannungsteiler vom Netz +15V an
 GPIO 26 (ADC0, auf dem Carrier seit Punkt 1 unbenutzt): 100kΩ oben, 10kΩ
@@ -537,7 +569,7 @@ Warnung aus dem Eingangsmesswert des PD mini
 | --- | --- | --- | --- |
 | 1 | PROGP04 (J1 Position 4, über R4) wechselt von GPIO 26 auf GPIO 15: die Leiterbahn wird unter dem Serienwiderstand R4 getrennt, und ein Fädeldraht läuft von R4 zu GPIO 15. | GPIO 26 ist ein ADC-Pin und nicht 5V-fest. Ein Pull-up von Hitec oder KST legt die Servoversorgung auf die Programmierleitung. | PROG PORT 4 ist auf jedem Carrier GPIO 15. GPIO 26 bleibt unbenutzt. |
 | 2 | Ein Pull-down von 2kΩ bis 5kΩ von EN an M7 (das Netz von GPIO 21) nach GND. | EN des Buck-Moduls liest offen als an. Ohne den Pull-down sind die 5V der Programmierports an, solange der IOmcu im Reset, im BOOTSEL oder ohne Versorgung ist. | Die Versorgung der Programmierports ist aus, solange GPIO 21 nicht high getrieben wird. |
-| 3 | Eine Z-Diode 5,6V mit 2W oder 5W vom Ausgang von M7 (VCC_PROGPORT_DCDC) nach GND, Kathode an der Schiene, zum Beispiel SMBJ5339B-TP (5,6V 5W, Gehäuse SMB). | Ein bremsendes Servo speist Energie in PROG 5V zurück. M7 kann keinen Strom aufnehmen und schaltet ab, wenn sein Ausgang etwa 6,0V für 20us überschreitet. Die Z-Diode nimmt die Rückspeisung auf. | Nein. Der Fehler PROG 5V ausgefallen ([PROG 5V fehlt oder ausgefallen](#prog-5v-fehlt-oder-ausgefallen)) meldet ein abgeschaltetes M7 mit oder ohne die Z-Diode. |
+| 3 | Eine Z-Diode 5,6V mit 2W oder 5W vom Ausgang von M7 (VCC_PROGPORT_DCDC) nach GND, Kathode an der Schiene, zum Beispiel SMBJ5339B-TP (5,6V 5W, Gehäuse SMB). | Ein bremsendes Servo speist Energie in PROG 5V zurück. M7 kann keinen Strom aufnehmen und schaltet ab, wenn sein Ausgang etwa 6,0V für 20us überschreitet. Die Z-Diode nimmt die Rückspeisung auf. Rev 2 trägt sie als D2. | Nein. Der Fehler PROG 5V ausgefallen ([PROG 5V fehlt oder ausgefallen](#prog-5v-fehlt-oder-ausgefallen)) meldet ein abgeschaltetes M7 mit oder ohne die Z-Diode. |
 
 Grenzen von Punkt 3:
 

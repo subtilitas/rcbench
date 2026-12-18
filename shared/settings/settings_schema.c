@@ -148,6 +148,14 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         "sns_scl", "GPIO",
         SET_CAT_SENSORS, SET_TYPE_INT, -1, 47, 1, 17, NULL, 0 },
     /*
+     * The range warnings: the band's "reads only the limit" alerts of the
+     * INA228 and the INA3221 (SENSE_LINK_EV_*_CLIPPED).  OFF drops the
+     * alerts only; readings, plot markers and clipped counts stay.
+     */
+    [SET_SENSE_CLIP] = {
+        "sns_clip", "",
+        SET_CAT_SENSORS, SET_TYPE_BOOL, 0, 1, 1, 1, NULL, 0 },
+    /*
      * The output encoder (protocol 4.9): an AS5600 magnetic angle sensor on
      * the horn shaft of the servo under test, at 0x36 on the sensor bus
      * above.  AS5600 center is the sensor's 12-bit count with the servo at

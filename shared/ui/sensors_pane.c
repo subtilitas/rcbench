@@ -20,8 +20,9 @@
  *         reads it; SETUP's reset selects the first entry again. */
 static int s_selected = SENS_ENTRY_BUS;
 
-/** @brief SENSOR BUS's rows. */
-static const setting_id_t k_bus[] = { SET_SENSE_SDA, SET_SENSE_SCL };
+/** @brief SENSOR BUS's rows: the pins, then the range warnings. */
+static const setting_id_t k_bus[] = { SET_SENSE_SDA, SET_SENSE_SCL,
+                                      SET_SENSE_CLIP };
 /** @brief The INA228's rows, the enable row first. */
 static const setting_id_t k_ina228[] = { SET_INA228_EN, SET_INA228_ADDR,
                                          SET_INA228_UOHM, SET_INA228_MAX_A };

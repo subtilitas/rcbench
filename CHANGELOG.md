@@ -9,6 +9,13 @@ history is in git.
 - The Android app's privacy page states the Android 8 to 11 permissions
   (`ACCESS_FINE_LOCATION`, `BLUETOOTH`, `BLUETOOTH_ADMIN`) and where an
   accepted Remote debug file is saved on Android 8 and 9.
+- SETUP > SENSORS > SENSOR BUS has a switch, Range warnings (ON by default).
+  OFF hides the band alerts for an INA3221 channel or the INA228 at the end
+  of its range; readings, plot marks and clipped counts stay. The rbmod
+  carrier page names the 1.64A full scale of the rail channels and the 3.28A
+  full scale with 0.05Ω shunts.
+- The docs state that the shipped C6 radio took the SDIO update to 2.13.0 on
+  2026-12-18 and that rev 2 of the carrier holds the PROG 5V zener as D2.
 
 ## 0.24.1-rc6 - 2026-12-17
 

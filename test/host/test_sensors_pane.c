@@ -78,7 +78,7 @@ TEST_CASE(every_sensor_row_has_one_entry_and_balance_has_none)
     fresh_hub();
     setting_id_t ids[96];
     const int n = settings_in_category(SET_CAT_SENSORS, ids, 96);
-    CHECK_EQ(n, 60);
+    CHECK_EQ(n, 61);
     int on_entry = 0;
     for (int i = 0; i < n; ++i) {
         const int e = sensors_pane_entry_of(ids[i]);
@@ -89,7 +89,7 @@ TEST_CASE(every_sensor_row_has_one_entry_and_balance_has_none)
             ++on_entry;
         }
     }
-    CHECK_EQ(on_entry, 57);
+    CHECK_EQ(on_entry, 58);
     CHECK_EQ(sensors_pane_entry_of(SET_HITEC_RX), -1);
     CHECK_STR_EQ(settings_def(SET_VIBE_EN)->key, "vibe_en");
     CHECK_STR_EQ(settings_def(SET_OPTICAL_EN)->key, "optical_en");
@@ -132,7 +132,7 @@ TEST_CASE(rows_appear_when_a_sensor_is_enabled)
         { SENS_ENTRY_TAP, SET_TONE_EN, 7, 1 },
     };
     pane();
-    CHECK_EQ(settings_screen_rows(SET_CAT_SENSORS), 2);
+    CHECK_EQ(settings_screen_rows(SET_CAT_SENSORS), 3);
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         tap(entry_x(k[i].e), entry_y(k[i].e));
         CHECK_EQ(sensors_pane_selected(), k[i].e);

@@ -96,8 +96,10 @@ Wi-Fi-Starts nutzen die bestehende Verbindung ohne erneuten Reset.
 Am Panel der Station (2026-11-06) meldet der ausgelieferte C6
 `transport: capabilities: 0xd` (Wi-Fi, HCI (Host Controller Interface) über
 SDIO, BLE (Bluetooth Low Energy)) und `Version mismatch: Host [2.13.0] >
-Co-proc [0.0.0]` und beantwortet die Versionsabfrage nicht. Ob er das Update
-über SDIO annimmt, ist nicht bekannt.
+Co-proc [0.0.0]` und beantwortet die Versionsabfrage nicht. Ein
+ausgelieferter C6 auf einem Waveshare ESP32-P4 7B hat das Update über SDIO
+am 2026-12-18 mit dem 2s-Halten des Panels auf esp_hosted 2.13.0 angenommen,
+mit der Panel-Firmware v0.24.1-rc6.
 
 #### Das C6-Image
 

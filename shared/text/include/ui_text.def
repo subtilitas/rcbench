@@ -11647,6 +11647,12 @@ UI_SETTING_LABEL(SET_SENSE_SCL,
 UI_SETTING_HELP(SET_SENSE_SCL,
     "GPIO immediately after Sensor SDA",
     "GPIO direkt nach Sensor-SDA")
+UI_SETTING_LABEL(SET_SENSE_CLIP,
+    "Range warnings",
+    "Messbereichswarnung")
+UI_SETTING_HELP(SET_SENSE_CLIP,
+    "Warns at the range limit; readings stay",
+    "Meldet das Messbereichsende; Werte bleiben")
 UI_SETTING_LABEL(SET_ENC_EN,
     "AS5600",
     "AS5600")

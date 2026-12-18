@@ -257,8 +257,8 @@ Ein C6, der das Update ablehnt, hinterlässt `Der C6-Funk nimmt kein Update
 über SDIO an. Flashe ihn über Header H4.`; er behält seine Firmware, und
 Wi-Fi arbeitet wie zuvor. Das Flashen über Header H4 steht in [Der Funk über den ESP32-C6:
 Wiederherstellung über Header H4](C6-de.md#wiederherstellung-über-header-h4).
-Ob der ausgelieferte C6 das Update über SDIO annimmt und wie lange es
-dauert, ist nicht gemessen.
+Ein ausgelieferter C6 hat das Update über SDIO am 2026-12-18 auf 2.13.0
+angenommen (Panel v0.24.1-rc6). Wie lange es dauert, ist nicht gemessen.
 
 ### Die SD-Karte von 0.21.0 und älter
 

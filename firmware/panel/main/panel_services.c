@@ -34,6 +34,7 @@
 #include "servo_screen.h"
 #include "servo_source.h"
 #include "servo_test_io.h"
+#include "settings.h"
 #include "storage.h"
 #include "tone_link.h"
 #include "ui_text.h"
@@ -240,10 +241,15 @@ static void alert_drop(uint32_t *setup_gen, uint32_t *alert_gen)
  * taken it.  Any other alert replaces it -- a NACKed control write's
  * "IOmcu disarmed" in the same pass, say -- and one replaced before
  * a frame took it goes back to the queue (sense_link_event_back()): its
- * read will not raise it again.
+ * read will not raise it again.  With Range warnings OFF the INA228's and
+ * the INA3221's range-limit events are not raised.
  */
 void sense_link_alerts(void)
 {
+    /* SETUP > SENSORS > Range warnings: OFF has the link raise no
+     * range-limit event and drop the queued ones, so none is said later. */
+    sense_link_set_clip_alerts(&s_sense_link,
+                               settings_get_bool(SET_SENSE_CLIP));
     if (s_sense_setup_gen != 0u
         && !sense_link_event_stands(&s_sense_link, s_sense_setup_ev)) {
         alert_drop(&s_sense_setup_gen, &s_sense_alert_gen);
