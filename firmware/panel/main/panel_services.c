@@ -242,12 +242,12 @@ static void alert_drop(uint32_t *setup_gen, uint32_t *alert_gen)
  * "IOmcu disarmed" in the same pass, say -- and one replaced before
  * a frame took it goes back to the queue (sense_link_event_back()): its
  * read will not raise it again.  With Range warnings OFF the INA228's and
- * the INA3221's range-limit events are consumed without an alert.
+ * the INA3221's range-limit events are not raised.
  */
 void sense_link_alerts(void)
 {
-    /* SETUP > SENSORS > Range warnings: OFF has the link consume the
-     * range-limit events unsaid, so they take no slot and no gap. */
+    /* SETUP > SENSORS > Range warnings: OFF has the link raise no
+     * range-limit event and drop the queued ones, so none is said later. */
     sense_link_set_clip_alerts(&s_sense_link,
                                settings_get_bool(SET_SENSE_CLIP));
     if (s_sense_setup_gen != 0u

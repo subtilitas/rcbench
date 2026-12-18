@@ -3,10 +3,12 @@
  * key and stored copy, and what it does to the link's range-limit events.
  *
  * Under test: ON by default, kept under the key sns_clip; ON, an INA3221
- * channel and the INA228 clipping are handed out as before; OFF, both are
- * consumed without a hand-out, take no gap, hold back no other event and
- * leave the flags, the clipped counts and the readings as they are; ON
- * again, the next new clip is said.
+ * channel and the INA228 clipping are handed out as before; OFF, both raise
+ * no event, take no gap, hold back no other event and
+ * leave the flags, the clipped counts and the readings as they are; a clip
+ * that comes while OFF is not said when the switch goes ON again, also not
+ * when it came during the gap after another alert; the next new clip is
+ * said.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -139,7 +141,7 @@ TEST_CASE(a_new_link_hands_the_clip_events_out)
     CHECK_EQ(sense_link_clipped_channel(&sl), 2u);
 }
 
-TEST_CASE(off_consumes_the_clip_events_unsaid)
+TEST_CASE(off_raises_no_clip_event)
 {
     clip_rig();
     sense_link_set_clip_alerts(&sl, false);
@@ -149,8 +151,6 @@ TEST_CASE(off_consumes_the_clip_events_unsaid)
                                             | LINK_SS_CH_VALID(3)
                                             | LINK_SS_CH_CLIPPED(3));
     polls(8);
-    CHECK((sl.events & SENSE_LINK_EV_I228_CLIPPED) != 0u);
-    CHECK((sl.events & SENSE_LINK_EV_I3221_CLIPPED) != 0u);
     CHECK_EQ(sense_link_event(&sl, now), 0u);
     CHECK_EQ(sl.events, 0u);
     CHECK_EQ(sl.clip_pending, 0u);
@@ -178,8 +178,7 @@ TEST_CASE(off_takes_no_gap_and_holds_no_other_event_back)
     sense_link_set_clip_alerts(&sl, false);
     far_flags((uint16_t)(flags_i228(true) | LINK_SN_BUS_STUCK));
     polls(1);
-    CHECK_EQ(sl.events,
-             (uint32_t)(SENSE_LINK_EV_STUCK | SENSE_LINK_EV_I228_CLIPPED));
+    CHECK_EQ(sl.events, (uint32_t)SENSE_LINK_EV_STUCK);
     CHECK_EQ(sense_link_event(&sl, now), SENSE_LINK_EV_STUCK);
 }
 
@@ -203,12 +202,80 @@ TEST_CASE(off_leaves_flags_and_the_next_edge_after_on)
     CHECK_EQ(sense_link_event(&sl, now), SENSE_LINK_EV_I228_CLIPPED);
 }
 
+/*
+ * Another alert is on the band and the gap runs.  A clip comes with the
+ * switch OFF and the switch goes ON before the gap ends: the clip is not
+ * said.  A clip after that, a new edge, is.
+ */
+TEST_CASE(a_clip_during_the_gap_with_off_is_not_said_after_on)
+{
+    clip_rig();
+    far_flags((uint16_t)(flags_i228(false) | LINK_SN_BUS_STUCK));
+    polls(1);
+    CHECK_EQ(sense_link_event(&sl, now), SENSE_LINK_EV_STUCK);
+    sense_link_set_clip_alerts(&sl, false);
+    far_flags(flags_i228(true));                       /* INA228 */
+    pg.servo[LINK_SS_CH_FLAGS] = (uint16_t)(LINK_SS_CH_VALID(2)
+                                            | LINK_SS_CH_CLIPPED(2));
+    polls(8);                                          /* INA3221 CH2 */
+    CHECK(now - sl.event_ms < SENSE_LINK_EVENT_GAP_MS);
+    CHECK_EQ(sense_link_event(&sl, now), 0u);
+    sense_link_set_clip_alerts(&sl, true);
+    CHECK_EQ(sense_link_event(&sl, now), 0u);
+    now += SENSE_LINK_EVENT_GAP_MS;
+    CHECK_EQ(sense_link_event(&sl, now), 0u);
+    CHECK_EQ(sl.events, 0u);
+    CHECK_EQ(sl.clip_pending, 0u);
+    /* New edges, both parts: said. */
+    far_flags(flags_i228(false));
+    pg.servo[LINK_SS_CH_FLAGS] = LINK_SS_CH_VALID(2);
+    polls(8);
+    far_flags(flags_i228(true));
+    polls(2);
+    now += SENSE_LINK_EVENT_GAP_MS;
+    CHECK_EQ(sense_link_event(&sl, now), SENSE_LINK_EV_I228_CLIPPED);
+    pg.servo[LINK_SS_CH_FLAGS] = (uint16_t)(LINK_SS_CH_VALID(2)
+                                            | LINK_SS_CH_CLIPPED(2));
+    polls(8);
+    now += SENSE_LINK_EVENT_GAP_MS;
+    CHECK_EQ(sense_link_event(&sl, now), SENSE_LINK_EV_I3221_CLIPPED);
+    CHECK_EQ(sense_link_clipped_channel(&sl), 2u);
+}
+
+/* A clip queued before OFF, and one handed out before OFF and put back
+ * after it, are dropped. */
+TEST_CASE(a_queued_clip_is_dropped_by_off_and_a_put_back_one_too)
+{
+    clip_rig();
+    far_flags(flags_i228(true));
+    polls(1);
+    CHECK((sl.events & SENSE_LINK_EV_I228_CLIPPED) != 0u);
+    sense_link_set_clip_alerts(&sl, false);
+    CHECK_EQ(sl.events, 0u);
+    sense_link_set_clip_alerts(&sl, true);
+    far_flags(flags_i228(false));
+    polls(2);
+    far_flags(flags_i228(true));
+    polls(1);
+    now += SENSE_LINK_EVENT_GAP_MS;
+    const uint32_t ev = sense_link_event(&sl, now);
+    CHECK_EQ(ev, SENSE_LINK_EV_I228_CLIPPED);
+    sense_link_set_clip_alerts(&sl, false);
+    sense_link_event_back(&sl, ev);
+    CHECK_EQ(sl.events, 0u);
+    sense_link_set_clip_alerts(&sl, true);
+    now += SENSE_LINK_EVENT_GAP_MS;
+    CHECK_EQ(sense_link_event(&sl, now), 0u);
+}
+
 int main(void)
 {
     RUN(the_setting_is_a_sensors_switch_that_starts_on);
     RUN(the_setting_is_kept_by_its_key);
     RUN(a_new_link_hands_the_clip_events_out);
-    RUN(off_consumes_the_clip_events_unsaid);
+    RUN(off_raises_no_clip_event);
+    RUN(a_clip_during_the_gap_with_off_is_not_said_after_on);
+    RUN(a_queued_clip_is_dropped_by_off_and_a_put_back_one_too);
     RUN(off_takes_no_gap_and_holds_no_other_event_back);
     RUN(off_leaves_flags_and_the_next_edge_after_on);
     return test_summary("sense_clip_alert");

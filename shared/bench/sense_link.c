@@ -710,7 +710,7 @@ static void judge_status(sense_link_t *s, uint32_t now_ms)
         s->events |= SENSE_LINK_EV_STUCK;
     }
     if ((en & LINK_SN_EN_I228) != 0u && (f & LINK_SN_I228_CLIPPED) != 0u
-        && (was & LINK_SN_I228_CLIPPED) == 0u) {
+        && (was & LINK_SN_I228_CLIPPED) == 0u && !s->clip_quiet) {
         s->events |= SENSE_LINK_EV_I228_CLIPPED;
     }
     s->was_flags = f;
@@ -737,7 +737,7 @@ static void judge_servo(sense_link_t *s)
     /* Every channel newly clipped waits its own turn on the band: CH2 and
      * CH3 move together in a synchronised pair. */
     for (unsigned ch = LINK_SS_CHANNELS; ch >= 1u; --ch) {
-        if ((fresh & LINK_SS_CH_CLIPPED(ch)) != 0u) {
+        if ((fresh & LINK_SS_CH_CLIPPED(ch)) != 0u && !s->clip_quiet) {
             s->clip_pending |= (uint8_t)(1u << (ch - 1u));
             s->clipped_ch = (uint8_t)ch;   /* the lowest, for events() */
             s->events |= SENSE_LINK_EV_I3221_CLIPPED;
@@ -1022,6 +1022,11 @@ void sense_link_set_clip_alerts(sense_link_t *s, bool on)
 {
     if (s != NULL) {
         s->clip_quiet = !on;
+        if (!on) {
+            s->events &= ~(uint32_t)(SENSE_LINK_EV_I228_CLIPPED
+                                     | SENSE_LINK_EV_I3221_CLIPPED);
+            s->clip_pending = 0u;
+        }
     }
 }
 
@@ -1050,15 +1055,6 @@ uint32_t sense_link_event(sense_link_t *s, uint32_t now_ms)
     }
     for (size_t i = 0u; i < sizeof(k_order) / sizeof(k_order[0]); ++i) {
         if ((s->events & k_order[i]) == 0u) {
-            continue;
-        }
-        if (s->clip_quiet
-            && (k_order[i] & (SENSE_LINK_EV_I228_CLIPPED
-                              | SENSE_LINK_EV_I3221_CLIPPED)) != 0u) {
-            /* Switched off in SETUP > SENSORS: consumed, not said, and
-             * no gap taken. */
-            s->events &= ~k_order[i];
-            s->clip_pending = 0u;
             continue;
         }
         if ((k_order[i] & SENSE_LINK_EV_ENDS) != 0u
@@ -1105,6 +1101,10 @@ void sense_link_event_back(sense_link_t *s, uint32_t ev)
                                          | SENSE_LINK_EV_SAME_ADDR);
     if (!s->up && (ev & ~settings) != 0u) {
         return;
+    }
+    if (s->clip_quiet && (ev & (SENSE_LINK_EV_I228_CLIPPED
+                                | SENSE_LINK_EV_I3221_CLIPPED)) != 0u) {
+        return;                     /* switched off since it was handed out */
     }
     if (ev == SENSE_LINK_EV_I3221_CLIPPED && s->clipped_ch >= 1u
         && s->clipped_ch <= LINK_SS_CHANNELS) {
