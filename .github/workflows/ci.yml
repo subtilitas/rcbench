@@ -252,6 +252,12 @@ jobs:
       - name: The log viewer's tables match the C sources
         run: python3 tools/gen_log_presets.py --check
 
+      # The browser inlay creator (inlay/) draws a pocket for each device
+      # from the device's outline; the outlines and heights are generated
+      # from the CAD models of hardware/mechanical and checked in.
+      - name: The inlay catalogue matches the CAD models
+        run: python3 tools/inlay_catalogue.py --check
+
       # The Wi-Fi page's file manager is written as JavaScript and CSS
       # (cascading style sheets) under shared/webaccess/web; the panel
       # carries them as C strings generated from those files and checked in.

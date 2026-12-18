@@ -45,6 +45,17 @@ name: Configurator
 #   The built page is an artifact of every run.
 # - viewer-e2e: Playwright against the built viewer at 1280px in English
 #   and 360px in German: a file picked and dropped, cursor, zoom, columns.
+# - inlay: the check of the inlay creator's catalogue against the CAD models
+#   (tools/inlay_catalogue.py --check), type check, unit tests (the STEP and
+#   STL writers, the triangulator, the checks, the hash), the Vite build, the
+#   size budget (70kB initial and total) of the browser inlay creator under
+#   inlay/, and the page as one HTML file (npm run single). The built page
+#   and the single file are artifacts of every run.
+# - inlay-e2e: Playwright against the built inlay creator at 1280px in
+#   English: boxes, elements, drag, typed values, the checks, the downloads.
+# - inlay-step: reads the STEP files the inlay creator writes with Open
+#   CASCADE (the cadquery-ocp package) and checks one valid closed solid and
+#   its volume. A job of its own: the deploy does not wait for it.
 # - privacy: the check of the Android app's privacy policy page under
 #   privacy/ (tools/check_privacy_page.py), and the page file as an artifact
 #   of every run. The page has no build step and no dependency.
@@ -58,12 +69,12 @@ name: Configurator
 #   per list of tags. fw/ is about 64MB for 7 releases (2026-11-21).
 # - deploy: publishes the built page to GitHub Pages, with the help in its
 #   help/ folder, the API reference in its api/ folder, the flasher in
-#   flash/, its images in flash/fw/, the log viewer in logs/ and the
-#   Android app's privacy policy in privacy/. It runs on a push to main and on a
+#   flash/, its images in flash/fw/, the log viewer in logs/, the inlay
+#   creator in inlay/ and the Android app's privacy policy in privacy/. It runs on a push to main and on a
 #   manual run on main only, when every job that ran passed. A pull
 #   request builds and tests and publishes
-#   nothing. Neither the help, the API reference, the flasher nor the
-#   log viewer is part of the configurator's size budget: the budget is checked on the
+#   nothing. Neither the help, the API reference, the flasher, the
+#   log viewer nor the inlay creator is part of the configurator's size budget: the budget is checked on the
 #   configurator's files alone.
 #
 # A pull request runs when the label `ci` is added, as ci.yml does: a push
@@ -96,6 +107,10 @@ on:
       - 'tools/flash_manifest.py'
       - 'test/tools/test_flash_manifest.py'
       - 'viewer/**'
+      - 'inlay/**'
+      - 'tools/inlay_catalogue.py'
+      - 'tools/inlay_step_check.py'
+      - 'test/tools/test_inlay_catalogue.py'
       - 'privacy/**'
   push:
     branches: [main]
@@ -112,6 +127,10 @@ on:
       - 'tools/flash_manifest.py'
       - 'test/tools/test_flash_manifest.py'
       - 'viewer/**'
+      - 'inlay/**'
+      - 'tools/inlay_catalogue.py'
+      - 'tools/inlay_step_check.py'
+      - 'test/tools/test_inlay_catalogue.py'
       - 'privacy/**'
       # The sources of the API reference.  A pull request that changes them
       # runs Doxygen in ci.yml; main publishes the reference again.
@@ -659,6 +678,136 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  inlay:
+    name: Inlay creator page
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: inlay
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: inlay/package-lock.json
+
+      # The outlines and heights of the elements are generated from the CAD
+      # models of hardware/mechanical; Python 3 of the runner image.
+      - name: The inlay catalogue matches the models
+        run: python3 ../tools/inlay_catalogue.py --check
+
+      - run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Size budget
+        run: npm run size
+
+      # The page as one HTML file, for a preview from a disk.
+      - name: The page as one file
+        run: node tools/single.ts
+
+      - name: Keep the built page
+        uses: actions/upload-artifact@v7
+        with:
+          name: inlay-dist
+          path: inlay/dist
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Keep the single file
+        uses: actions/upload-artifact@v7
+        with:
+          name: inlay-single
+          path: inlay/dist-single
+          if-no-files-found: error
+          retention-days: 14
+
+  inlay-e2e:
+    name: Inlay creator browser test
+    needs: inlay
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: inlay
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: inlay/package-lock.json
+
+      - run: npm ci
+
+      # The test runs against the files the deploy job publishes.
+      - uses: actions/download-artifact@v8
+        with:
+          name: inlay-dist
+          path: inlay/dist
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: inlay-single
+          path: inlay/dist-single
+
+      - name: Install Chromium
+        timeout-minutes: 15
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser test
+        timeout-minutes: 10
+        run: npm run e2e
+
+      - name: Keep the traces and screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: inlay-e2e-failures
+          path: inlay/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Open CASCADE reads the STEP files the page writes: one valid closed
+  # solid, the volume of the page's own figure. The package is a large
+  # download; the job is not one the deploy waits for.
+  inlay-step:
+    name: Inlay STEP files read by Open CASCADE
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: inlay/package-lock.json
+
+      - name: Install the page's dependencies
+        run: npm ci
+        working-directory: inlay
+
+      - name: Install Open CASCADE
+        run: python3 -m pip install --quiet cadquery-ocp==8.0.1.1.0
+
+      - name: Read the exported files
+        run: python3 tools/inlay_step_check.py --designs inlay/test/ocp-designs.txt
+
   privacy:
     name: Privacy policy page
     if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
@@ -779,11 +928,13 @@ jobs:
       needs.flash-fw.result == 'success' &&
       needs.viewer.result == 'success' &&
       needs.viewer-e2e.result == 'success' &&
+      needs.inlay.result == 'success' &&
+      needs.inlay-e2e.result == 'success' &&
       needs.privacy.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     needs: [changes, core, build, smoke, matrix, help, api, flasher,
-            flasher-e2e, flash-fw, viewer, viewer-e2e, privacy]
+            flasher-e2e, flash-fw, viewer, viewer-e2e, inlay, inlay-e2e, privacy]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -842,6 +993,15 @@ jobs:
         with:
           name: viewer-dist
           path: dist/logs
+
+      # The inlay creator goes into inlay/, a folder no other build has.
+      - name: The configurator has no inlay folder
+        run: test ! -e dist/inlay
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: inlay-dist
+          path: dist/inlay
 
       # The privacy policy goes into privacy/, a folder no other build has.
       - name: The configurator has no privacy folder
