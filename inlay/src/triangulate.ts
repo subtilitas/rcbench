@@ -19,6 +19,30 @@ function leavesInto(p: Pt, v: Pt, n: Pt, h: Pt): boolean {
   return cross(p, v, h) > 0 || cross(v, n, h) > 0;
 }
 
+/** A point lies on the closed segment ab. */
+function onSegment(a: Pt, b: Pt, p: Pt): boolean {
+  if (cross(a, b, p) !== 0) return false;
+  return p[0] >= Math.min(a[0], b[0]) && p[0] <= Math.max(a[0], b[0]) && p[1] >= Math.min(a[1], b[1]) && p[1] <= Math.max(a[1], b[1]);
+}
+
+/**
+ * A bridge from r to h may not cross an edge and may not pass through or
+ * touch any other point of any loop: aligned holes put vertices on the line
+ * of a bridge, and a bridge through one makes the polygon touch itself.
+ */
+function bridgeIsClear(r: Pt, h: Pt, loops: readonly Loop[]): boolean {
+  for (const loop of loops) {
+    for (let k = 0; k < loop.length; k++) {
+      const e0 = loop[k] as Pt;
+      const e1 = loop[(k + 1) % loop.length] as Pt;
+      if (!same(e0, r) && !same(e0, h) && onSegment(r, h, e0)) return false;
+      if (same(e0, r) || same(e1, r) || same(e0, h) || same(e1, h)) continue;
+      if (segmentsCross(r, h, e0, e1)) return false;
+    }
+  }
+  return true;
+}
+
 /** Join each hole (clockwise) to the outer loop (counter-clockwise) by a bridge; one loop results. */
 function bridge(outer: Loop, holes: readonly Loop[]): Pt[] {
   let ring: Pt[] = [...outer];
@@ -40,17 +64,9 @@ function bridge(outer: Loop, holes: readonly Loop[]): Pt[] {
       // A doubled vertex (an earlier bridge) has one wedge for each copy: the bridge must leave into the right one.
       if (!leavesInto(ring[(c.i + ring.length - 1) % ring.length] as Pt, rp, ring[(c.i + 1) % ring.length] as Pt, hp)) continue;
       if (!leavesInto(hole0, hp, hole1, rp)) continue;
-      let clear = true;
-      for (const loop of others) {
-        for (let k = 0; k < loop.length && clear; k++) {
-          const e0 = loop[k] as Pt;
-          const e1 = loop[(k + 1) % loop.length] as Pt;
-          if (same(e0, rp) || same(e1, rp) || same(e0, hp) || same(e1, hp)) continue;
-          if (segmentsCross(rp, hp, e0, e1)) clear = false;
-        }
-        if (!clear) break;
-      }
-      if (clear) { pick = c.i; break; }
+      if (!bridgeIsClear(rp, hp, others)) continue;
+      pick = c.i;
+      break;
     }
     if (pick < 0) throw new Error('triangulate: no bridge to a hole');
     const rp = ring[pick] as Pt;

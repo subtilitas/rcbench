@@ -82,6 +82,7 @@ const S = {
   issueOverlap: ['{a} and {b} overlap.', '{a} und {b} überlappen sich.'],
   issueWall: ['The wall between {a} and {b} is {mm}mm; the least is {min}mm.', 'Der Steg zwischen {a} und {b} ist {mm}mm; mindestens {min}mm.'],
   issueEdge: ['The wall between {a} and the box edge is {mm}mm; the least is {min}mm.', 'Der Steg zwischen {a} und dem Boxrand ist {mm}mm; mindestens {min}mm.'],
+  exportFailed: ['The {kind} file could not be written: {why}', 'Die {kind}-Datei konnte nicht geschrieben werden: {why}'],
   exportBlocked: ['Export is off until the problems are solved.', 'Der Export ist gesperrt, bis die Probleme gelöst sind.'],
   plan: ['Plan of the box with its elements', 'Plan der Box mit ihren Elementen'],
   element: ['Element {n}: {name}', 'Element {n}: {name}'],

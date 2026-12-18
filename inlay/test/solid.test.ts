@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import { checkLayout } from '../src/checks.ts';
 import { area } from '../src/geom.ts';
 import { type Pocket, buildSlab, cleanLoop, pocketArea, triangles } from '../src/solid.ts';
 import { writeStep } from '../src/step.ts';
@@ -9,10 +10,11 @@ import { parseStep, pocketOf } from './helpers.ts';
 const W = 300, L = 200, H = 60;
 const pockets: Pocket[] = [
   pocketOf('bench', 100, 70, 0, 36.8),
-  pocketOf('angle185', 230, 60, 33, 21.3),
+  pocketOf('angle185', 245, 60, 33, 21.3),
   pocketOf('c6147', 230, 150, 90, 18.3),
-  pocketOf('rsn9', 60, 160, 100, 18.5),
+  pocketOf('rsn9', 70, 164, 90, 18.5),
 ];
+assert.deepEqual(checkLayout(W, L, pockets.map((p, i) => ({ uid: i, poly: p.poly })), 3), [], 'the layout of the test is valid');
 const faces = buildSlab(W, L, H, pockets);
 const slabVolume = W * L * H - pockets.reduce((s, p) => s + pocketArea(p) * p.depth, 0);
 

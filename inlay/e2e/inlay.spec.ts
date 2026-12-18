@@ -187,3 +187,23 @@ test('the single file works from the disk', async ({ page }) => {
   expect((await dl).suggestedFilename()).toBe('inlay-300x200x60.stl');
   expect(requests.filter((u) => !u.startsWith('file:') && !u.startsWith('blob:') && !u.startsWith('data:'))).toEqual([]);
 });
+
+test('an exporter error is shown in the Checks panel and the buttons stay usable', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('./#box=300,300,60&floor=3&wall=3&e=rect,205,240,0,,20,20,10;rect,170,240,0,,20,20,10;rect,170,135,0,,20,20,10;rect,170,170,0,,20,20,10&a=1');
+  // The aligned layout of an earlier report exports.
+  const dl = page.waitForEvent('download');
+  await page.locator('#export-stl').click();
+  expect((await dl).suggestedFilename()).toBe('inlay-300x300x60.stl');
+  // A failure while writing is shown, not thrown.
+  await page.evaluate(() => { URL.createObjectURL = () => { throw new Error('disk is full'); }; });
+  await page.locator('#export-step').click();
+  await expect(page.locator('#issues li.issue[data-kind="export"]')).toContainText('disk is full');
+  await expect(page.locator('#export-step')).toBeEnabled();
+  expect(errors).toEqual([]);
+  // A change of the design clears the message.
+  await page.locator('#plan g.el').first().click();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#issues li.issue[data-kind="export"]')).toHaveCount(0);
+});

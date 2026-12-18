@@ -16,6 +16,7 @@ import {
 const STORE = 'rcbench-inlay';
 const STORE_LANG = 'rcbench-inlay-lang';
 
+const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const fmt = (v: number, digits = 1): string => String(Math.round(v * 10 ** digits) / 10 ** digits);
 
@@ -40,6 +41,8 @@ function startState(): State {
 let lang: Lang = storedLang();
 let state: State = startState();
 let selected: number | null = null;
+/** The text of the last export that failed; the Checks panel shows it until the design changes. */
+let exportError: string | null = null;
 /** The drawing's area while an element is dragged: the scale must not change under the pointer. */
 let lockedView: Box | null = null;
 let drag: (Drag & { dx: number; dy: number; sx: number; sy: number; moved: boolean }) | null = null;
@@ -116,7 +119,7 @@ function buildCatalogue(): void {
     const poly = free ? outlineOf(newElem(0, kind)) : (el?.outline as Poly);
     const name = kindName(kind);
     const line = free ? t(lang, 'freeLine') : t(lang, 'sizeLine', { w: fmt(el!.size[0]), l: fmt(el!.size[1]), h: fmt(el!.height) });
-    const source = free || el === undefined ? '' : `<details><summary>${lang === 'de' ? 'Quelle' : 'Source'}</summary>${el.files.join(', ')}. ${el.notes.join(' ')}</details>`;
+    const source = free || el === undefined ? '' : `<details><summary>${lang === 'de' ? 'Enthält und Quelle' : 'Includes and source'}</summary>${escapeHtml(el.includes.join('; '))}. ${escapeHtml(el.files.join(', '))}. ${escapeHtml(el.notes.join(' '))}</details>`;
     return `<li data-kind="${kind}"><span>${thumb(poly, colorOf(kind))}</span><span><span class="name">${name}</span><small>${line}</small></span>`
       + `<span class="stepper"><button type="button" data-d="-1" aria-label="${t(lang, 'less', { name })}">-</button>`
       + `<input type="number" min="0" max="${MAX_ELEMENTS}" step="1" inputmode="numeric" aria-label="${t(lang, 'count', { name })}">`
@@ -235,6 +238,7 @@ function renderArrange(): void {
   else if (issues.length === 0) rows.push(`<li class="ok">${t(lang, 'allGood', { n: placed })}</li>`);
   if (waiting > 0) rows.push(`<li class="info">${t(lang, 'inTrayLeft', { n: waiting })}</li>`);
   if (issues.length > 0) rows.push(`<li class="info">${t(lang, 'exportBlocked')}</li>`);
+  if (exportError !== null) rows.push(`<li class="issue" data-kind="export">${escapeHtml(exportError)}</li>`);
   list.innerHTML = rows.join('');
   const blocked = issues.length > 0 || placed === 0;
   for (const id of ['export-step', 'export-stl']) {
@@ -291,6 +295,7 @@ function refresh(): void {
 }
 
 function changed(): void {
+  exportError = null;
   save();
   refresh();
 }
@@ -476,15 +481,20 @@ function wireSetup(): void {
     state.arrange = false;
     changed();
   });
-  $('export-step').addEventListener('click', () => {
+  const exportFile = (kind: 'STEP' | 'STL'): void => {
     if (layoutIssues(state).length > 0) return;
-    const name = `${fileStem(state)}.step`;
-    download(name, stepFile(state, name), 'model/step');
-  });
-  $('export-stl').addEventListener('click', () => {
-    if (layoutIssues(state).length > 0) return;
-    download(`${fileStem(state)}.stl`, stlFile(state) as BlobPart, 'model/stl');
-  });
+    try {
+      const stem = fileStem(state);
+      if (kind === 'STEP') download(`${stem}.step`, stepFile(state, `${stem}.step`), 'model/step');
+      else download(`${stem}.stl`, stlFile(state) as BlobPart, 'model/stl');
+      exportError = null;
+    } catch (err) {
+      exportError = t(lang, 'exportFailed', { kind, why: err instanceof Error ? err.message : String(err) });
+    }
+    renderArrange();
+  };
+  $('export-step').addEventListener('click', () => exportFile('STEP'));
+  $('export-stl').addEventListener('click', () => exportFile('STL'));
   for (const b of document.querySelectorAll<HTMLButtonElement>('.lang button')) {
     b.addEventListener('click', () => {
       lang = b.dataset.lang === 'de' ? 'de' : 'en';
