@@ -22,8 +22,12 @@ How an outline is made:
 - An element with no STL (the INA228 XT90 case, the rsn9 carrier): a
   rectangle from the vertex points of the model's STEP file or from the
   numbers listed in ELEMENTS, grown by the clearance.
-- The bench case's STEP assembly places the XT60 housing outside the STL:
-  its vertex box is taken through the assembly's transformations.
+- The bench has no STL as a whole: tools/inlay_assembly_stl.py tessellates
+  rcbench_case.step with the M16 emergency stop in its bore into
+  casing/rcbench_case_assembly.stl, which this tool reads.
+- A part that lies inside the device's outline (a board in its case) adds
+  only its height: its STEP file's vertex box must lie inside the outline's
+  box, in the same frame as the STL files.
 
 An element lies with its bottom face down.  `flip` turns an element that the
 model holds upside down by 180 degrees about the x axis.  The outline is
@@ -62,9 +66,17 @@ ELEMENTS = [
         "id": "bench",
         "en": "Bench with panel",
         "de": "Bench mit Panel",
-        "stl": ["casing/rcbench_case_body.stl"],
-        "step": ["casing/rcbench_case.step", "pcb/panel_7b.step"],
+        "stl": ["casing/rcbench_case_assembly.stl"],
+        "step": ["casing/rcbench_case.step", "parts/estop_m16_assembly.step",
+                 "pcb/panel_7b.step"],
         "flip": True,
+        "includes": [
+            "case body with the scanner mount",
+            "XT60 housing and its 2 contacts",
+            "M16 emergency stop: button, nut and shim, standing out of the "
+            "end wall",
+            "panel (inside the case, glass flush with the rim)",
+        ],
     },
     {
         "id": "power_node",
@@ -72,30 +84,47 @@ ELEMENTS = [
         "de": "Power-Node, INA228-Gehäuse",
         "stl": ["casing/ina228_node_plate.stl", "casing/ina228_node_frame.stl",
                 "casing/ina228_node_bezel.stl"],
+        "extra_height": ["pcb/ina228_node_layout.step"],
+        "includes": ["bottom plate, frame and display bezel",
+                     "INA228 module, buck converter and display board lie "
+                     "inside"],
     },
     {
         "id": "ina228_xt90",
         "en": "INA228 XT90 module case",
         "de": "INA228-XT90-Modulgehäuse",
         "box_step": "casing/ina228_xt90_case.step",
+        "extra_height": ["pcb/ina228_xt90.step"],
+        "includes": ["printed shell with 4 standoffs and 4 M3 screws",
+                     "INA228 module with its 2 XT90 connectors, standing "
+                     "above the shell"],
     },
     {
         "id": "angle185",
         "en": "Angle node, 1.85in",
         "de": "Angle-Node, 1,85in",
-        "stl": ["casing/lcd185_case.stl"],
+        "stl": ["casing/lcd185_case.stl", "casing/lcd185_clip.stl"],
+        "extra_height": ["pcb/esp32_s3_lcd_185.step"],
+        "includes": ["case with its flexures", "clip under the case",
+                     "1.85in touch display board lies inside, glass "
+                     "flush with the rim"],
     },
     {
         "id": "c6147",
         "en": "C6-1.47 node",
         "de": "C6-1.47-Node",
-        "stl": ["casing/c6lcd147_case.stl"],
+        "stl": ["casing/c6lcd147_case.stl", "casing/c6lcd147_clip.stl"],
+        "extra_height": ["pcb/esp32_c6_lcd_147.step"],
+        "includes": ["case", "clip under the case",
+                     "ESP32-C6 touch display board lies inside, its top "
+                     "0.4mm over the case's rim in the models"],
     },
     {
         "id": "display_node",
         "en": "Display node box",
         "de": "Display-Node-Box",
         "stl": ["casing/display_node_box.stl", "casing/display_node_lid.stl"],
+        "includes": ["box and lid (the display board lies inside)"],
     },
     {
         "id": "display_node_xt60",
@@ -103,6 +132,8 @@ ELEMENTS = [
         "de": "Display-Node-Box mit XT60-Sitz",
         "stl": ["casing/display_node_xt60_box.stl",
                 "casing/display_node_xt60_lid.stl"],
+        "includes": ["box with the XT60 seat and lid (the display board "
+                     "lies inside)"],
     },
     {
         "id": "balance_node",
@@ -110,6 +141,7 @@ ELEMENTS = [
         "de": "Balance-Node-Box",
         "stl": ["casing/balance_node_case.stl",
                 "casing/balance_node_lid.stl"],
+        "includes": ["box and lid (board and cell lie inside)"],
     },
     {
         "id": "balance_sensor",
@@ -117,19 +149,26 @@ ELEMENTS = [
         "de": "Balance-Sensor-Gehäuse",
         "stl": ["casing/balance_sensor_case.stl",
                 "casing/balance_sensor_lid.stl"],
+        "includes": ["case with its 2 screw wings and lid (the sensor "
+                     "lies inside)"],
     },
     {
         "id": "rsn9",
         "en": "rsn9 servo node with display",
         "de": "rsn9-Servo-Node mit Display",
         "rsn9": True,
+        "includes": ["carrier, standoffs and display board (assumed "
+                     "numbers; the servo connectors lie under the display)"],
     },
     {
         "id": "dial",
         "en": "M5Stack Dial in its hand-held base",
         "de": "M5Stack Dial in der Handhalterung",
         "stl": ["casing/dial_base_bottom.stl", "casing/dial_base_top.stl"],
-        "height_step": "parts/m5dial.step",
+        "extra_height": ["parts/m5dial.step", "parts/m5dial_nut.step"],
+        "includes": ["base, bottom and top part",
+                     "M5Stack Dial with its ring nut, standing above the "
+                     "base"],
     },
     {
         "id": "knob",
@@ -137,6 +176,8 @@ ELEMENTS = [
         "de": "Drehknopf (Dial-Basis unten, Knopf-Gehäuse, Rotor)",
         "stl": ["casing/dial_base_bottom.stl", "casing/knob_case.stl",
                 "casing/knob_rotor.stl", "casing/knob_bezel.stl"],
+        "includes": ["base bottom part, knob case, rotor and bezel (carrier, "
+                     "display, bearings and AS5600 lie inside)"],
     },
 ]
 
@@ -562,75 +603,6 @@ def solids_named(ents, name):
             if e.startswith(f"MANIFOLD_SOLID_BREP('{name}'")]
 
 
-def _frame(ents, axis, scale):
-    """Origin and rotation columns of an AXIS2_PLACEMENT_3D."""
-    o, z, x = _refs(ents[axis])[:3]
-
-    org = [v * scale for v in _vec(ents[o])]
-    zz = _vec(ents[z])
-    xx = _vec(ents[x])
-    yy = [zz[1] * xx[2] - zz[2] * xx[1], zz[2] * xx[0] - zz[0] * xx[2],
-          zz[0] * xx[1] - zz[1] * xx[0]]
-    return org, xx, yy, zz
-
-
-def _apply(frame_to, frame_from, p):
-    """Map p from the from-frame's local system into the to-frame's."""
-    org_f, xf, yf, zf = frame_from
-    org_t, xt, yt, zt = frame_to
-    q = [p[i] - org_f[i] for i in range(3)]
-    loc = [sum(q[i] * a[i] for i in range(3)) for a in (xf, yf, zf)]
-    return tuple(org_t[i] + loc[0] * xt[i] + loc[1] * yt[i] + loc[2] * zt[i]
-                 for i in range(3))
-
-
-def placed_box(ents, scale, name):
-    """Return a solid's vertex box in the root assembly's frame.
-
-    The box is that of the 8 corners of the solid's own vertex box, moved
-    through the REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION chain from
-    the part's representation up to the root.
-
-    Args:
-        ents: Entities from read_step.
-        scale: Factor to mm.
-        name: The solid's name; its SHAPE_REPRESENTATION has the same name.
-
-    Returns:
-        A tuple (xmin, ymin, zmin, xmax, ymax, zmax).
-
-    Raises:
-        ValueError: The solid or its place is not in the file.
-    """
-    solids = solids_named(ents, name)
-    reps = [n for n, e in ents.items()
-            if e.startswith(f"SHAPE_REPRESENTATION('{name}'")]
-    if len(solids) != 1 or len(reps) != 1:
-        raise ValueError(f"{name}: not one solid and representation")
-    pts = solid_vertices(ents, solids[0], scale)
-    lo = [min(p[k] for p in pts) for k in range(3)]
-    hi = [max(p[k] for p in pts) for k in range(3)]
-    corners = [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1])
-               for z in (lo[2], hi[2])]
-    links = {}
-    for e in ents.values():
-        if "REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION" not in e:
-            continue
-        child, parent = _refs(e)[:2]
-        links[child] = (parent, _refs(e)[2])
-    rep = reps[0]
-    while rep in links:
-        parent, tr = links[rep]
-        src, dst = _refs(ents[tr])[:2]
-        f_src = _frame(ents, src, scale)
-        f_dst = _frame(ents, dst, scale)
-        corners = [_apply(f_dst, f_src, c) for c in corners]
-        rep = parent
-    return (min(c[0] for c in corners), min(c[1] for c in corners),
-            min(c[2] for c in corners), max(c[0] for c in corners),
-            max(c[1] for c in corners), max(c[2] for c in corners))
-
-
 def file_box(path):
     """Return the vertex box of a STEP file, every solid together.
 
@@ -665,8 +637,31 @@ def first_solid_box(path):
 
 # --- elements -------------------------------------------------------------
 
-def _src(rel):
-    return str(pathlib.PurePosixPath(rel))
+def extra_z(models, files, xy):
+    """Take the height of parts that lie inside a device's outline.
+
+    Args:
+        models: The models folder.
+        files: STEP files in the frame of the device's STL files.
+        xy: The outline's box (xmin, ymin, xmax, ymax) before the clearance.
+
+    Returns:
+        A tuple (low, high, notes): the z range of the parts and the
+        notes naming each.
+
+    Raises:
+        ValueError: A part's box does not lie inside `xy`.
+    """
+    low, high, notes = math.inf, -math.inf, []
+    for f in files:
+        box = file_box(models / f)
+        if (box[0] < xy[0] - 0.05 or box[1] < xy[1] - 0.05
+                or box[3] > xy[2] + 0.05 or box[4] > xy[3] + 0.05):
+            raise ValueError(f"{f} is not inside the outline: {box}")
+        low, high = min(low, box[2]), max(high, box[5])
+        notes.append(f"{f} (z {box[2]:.2f} to {box[5]:.2f}mm) lies inside "
+                     "the outline and adds its height.")
+    return low, high, notes
 
 
 def build_stl_element(spec, models):
@@ -678,53 +673,51 @@ def build_stl_element(spec, models):
 
     Returns:
         A dict for the catalogue.
+
+    Raises:
+        ValueError: The panel is larger than the case body.
     """
     flip = spec.get("flip", False)
     tris_list = [orient(read_stl(models / f), flip) for f in spec["stl"]]
     ranges = [z_range(t) for t in tris_list]
     low = min(r[0] for r in ranges)
     high = max(r[1] for r in ranges)
-    rects = []
     notes = []
     files = list(spec["stl"])
+    xs = [t[k] for tris in tris_list for t in tris for k in (0, 3, 6)]
+    ys = [t[k] for tris in tris_list for t in tris for k in (1, 4, 7)]
     if spec["id"] == "bench":
+        notes.append(
+            "The outline and height are those of rcbench_case.step with the "
+            "M16 emergency stop in its bore, tessellated by "
+            "tools/inlay_assembly_stl.py. The button stands 18.4mm out of "
+            "the end wall.")
         ents, scale = read_step(models / "casing/rcbench_case.step")
-        bx = placed_box(ents, scale, "base")
-        # The case frame holds the XT60 housing; the half turn about x
-        # changes the sign of y and z.
-        ymin, ymax = -bx[4], -bx[1]
-        rects.append((bx[0], ymin, bx[3], ymax))
-        low = min(low, -bx[5])
-        high = max(high, -bx[2])
-        notes.append(
-            "The outline is the union of the case body (STL) and the "
-            "vertex box of the XT60 housing 'base' of rcbench_case.step, "
-            "placed through the assembly.")
-        notes.append(
-            "The panel (panel_7b.step, 166.0 x 99.2mm) lies inside the "
-            "body's footprint in the case; its place is not read, the "
-            "outline is the case's.")
+        body = solids_named(ents, "case_front")
+        pts = solid_vertices(ents, body[0], scale)
+        body_w = max(p[0] for p in pts) - min(p[0] for p in pts)
+        body_l = max(p[1] for p in pts) - min(p[1] for p in pts)
         panel = file_box(models / "pcb/panel_7b.step")
-        body_w = max(max(t[0], t[3], t[6]) for t in tris_list[0]) - min(
-            min(t[0], t[3], t[6]) for t in tris_list[0])
-        body_l = max(max(t[1], t[4], t[7]) for t in tris_list[0]) - min(
-            min(t[1], t[4], t[7]) for t in tris_list[0])
         if panel[3] - panel[0] > body_w or panel[4] - panel[1] > body_l:
             raise ValueError("the panel is larger than the case body")
-    if "height_step" in spec:
-        top = file_box(models / spec["height_step"])[5]
-        high = max(high, top)
-        files.append(spec["height_step"])
         notes.append(
-            "The height includes the Dial seated in the base: the top of "
-            "m5dial.step in the base's frame.")
+            "The panel (panel_7b.step, 166.0 x 99.2mm) is smaller than the "
+            "case body and lies inside it, glass flush with the rim; its "
+            "place is not read and it adds no outline.")
+    if "extra_height" in spec:
+        lo, hi, more = extra_z(models, spec["extra_height"],
+                               (min(xs), min(ys), max(xs), max(ys)))
+        low, high = min(low, lo), max(high, hi)
+        files += spec["extra_height"]
+        notes += more
+    rects = []
     poly = outline_of(tris_list, rects)
     poly, width, length = centered(poly)
     return {
         "id": spec["id"],
         "name": {"en": spec["en"], "de": spec["de"]},
-        "files": files + ([s for s in spec.get("step", [])
-                           if s not in files]),
+        "files": files + [s for s in spec.get("step", []) if s not in files],
+        "includes": spec["includes"],
         "source": "stl",
         "height": round(high - low, 2),
         "size": [width, length],
@@ -747,17 +740,26 @@ def build_box_element(spec, models):
     width = round(box[3] - box[0], 2)
     length = round(box[4] - box[1], 2)
     poly = rect_outline(width, length)
+    low, high = box[2], box[5]
+    files = [spec["box_step"]]
+    notes = ["No STL model exists: the outline is the rectangle of the "
+             "vertex points of the STEP file, corners not rounded."]
+    if "extra_height" in spec:
+        lo, hi, more = extra_z(models, spec["extra_height"],
+                               box[:2] + box[3:5])
+        low, high = min(low, lo), max(high, hi)
+        files += spec["extra_height"]
+        notes += more
     return {
         "id": spec["id"],
         "name": {"en": spec["en"], "de": spec["de"]},
-        "files": [spec["box_step"]],
+        "files": files,
+        "includes": spec["includes"],
         "source": "step-box",
-        "height": round(box[5] - box[2], 2),
+        "height": round(high - low, 2),
         "size": [round(width + 2 * CLEARANCE, 2),
                  round(length + 2 * CLEARANCE, 2)],
-        "notes": [
-            "No STL model exists: the outline is the rectangle of the "
-            "vertex points of the STEP file, corners not rounded."],
+        "notes": notes,
         "outline": poly,
     }
 
@@ -791,6 +793,7 @@ def build_rsn9(spec, models):
         "id": spec["id"],
         "name": {"en": spec["en"], "de": spec["de"]},
         "files": ["pcb/es3c28p.step"],
+        "includes": spec["includes"],
         "source": "assumed",
         "height": height,
         "size": [round(width + 2 * CLEARANCE, 2),

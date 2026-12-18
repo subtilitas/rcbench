@@ -73,6 +73,8 @@ test/host/test_supply_page.c tools/coverage.py
     ("inlay/package.json", True),
     ("tools/inlay_catalogue.py", True),
     ("tools/inlay_step_check.py", True),
+    ("tools/inlay_assembly_stl.py", True),
+    ("test/tools/test_inlay_assembly_stl.py", True),
     ("test/tools/test_inlay_catalogue.py", True),
     ("shared/x.c", False),
     ("firmware/panel/main/main.c", False),

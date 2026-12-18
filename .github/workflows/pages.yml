@@ -55,7 +55,8 @@ name: Configurator
 #   English: boxes, elements, drag, typed values, the checks, the downloads.
 # - inlay-step: reads the STEP files the inlay creator writes with Open
 #   CASCADE (the cadquery-ocp package) and checks one valid closed solid and
-#   its volume. A job of its own: the deploy does not wait for it.
+#   its volume, and holds the bench's assembly STL to its STEP files. A job
+#   of its own: the deploy does not wait for it.
 # - privacy: the check of the Android app's privacy policy page under
 #   privacy/ (tools/check_privacy_page.py), and the page file as an artifact
 #   of every run. The page has no build step and no dependency.
@@ -110,7 +111,9 @@ on:
       - 'inlay/**'
       - 'tools/inlay_catalogue.py'
       - 'tools/inlay_step_check.py'
+      - 'tools/inlay_assembly_stl.py'
       - 'test/tools/test_inlay_catalogue.py'
+      - 'test/tools/test_inlay_assembly_stl.py'
       - 'privacy/**'
   push:
     branches: [main]
@@ -130,7 +133,9 @@ on:
       - 'inlay/**'
       - 'tools/inlay_catalogue.py'
       - 'tools/inlay_step_check.py'
+      - 'tools/inlay_assembly_stl.py'
       - 'test/tools/test_inlay_catalogue.py'
+      - 'test/tools/test_inlay_assembly_stl.py'
       - 'privacy/**'
       # The sources of the API reference.  A pull request that changes them
       # runs Doxygen in ci.yml; main publishes the reference again.
@@ -807,6 +812,12 @@ jobs:
 
       - name: Read the exported files
         run: python3 tools/inlay_step_check.py --designs inlay/test/ocp-designs.txt
+
+      # The bench's outline comes from casing/rcbench_case_assembly.stl,
+      # written from rcbench_case.step and the E-stop's STEP file: its box
+      # within 0.1mm and its silhouette area within 0.5%.
+      - name: The bench's STL matches its STEP assembly
+        run: python3 tools/inlay_assembly_stl.py --check
 
   privacy:
     name: Privacy policy page

@@ -39,8 +39,10 @@ element at once.
   depth is changed per element, up to the box's height less the floor.
 - A rectangle or circle takes its size and height in the pane.
 
-A pocket follows the device's outline seen from above and is 0.5mm wider on
-every side. The page marks and names an element that reaches outside the
+A pocket follows the outline, seen from above, of the complete device as it
+is packed, with every part that stands out (the bench's emergency stop button,
+the clips of the 1.85in and C6-1.47 nodes, the Dial on its base), and is
+0.5mm wider on every side. The page marks and names an element that reaches outside the
 box, two pockets that overlap, and a wall between two pockets, or between a
 pocket and the box's edge, thinner than the least wall. The export is off
 until none is left. Elements in the tray are not exported.
@@ -61,6 +63,7 @@ box, elements and places.
 - A pocket has vertical walls. A rounded or chamfered part is pocketed to
   its widest outline.
 - The panel's place inside the bench's case is not read; the pocket is the
-  case's outline.
+  case's outline with the emergency stop button, which stands 18.4mm out of
+  the end wall.
 - Not measured: how a printed TPU inlay or a milled foam inlay holds the
   devices. The clearance of 0.5mm is a start value.

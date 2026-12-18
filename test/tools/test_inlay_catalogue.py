@@ -166,3 +166,30 @@ def test_the_committed_catalogue_is_well_formed():
         assert e["name"]["en"] and e["name"]["de"]
         for f in e["files"]:
             assert (ic.MODELS / f).exists(), f
+
+
+def test_a_part_inside_the_outline_adds_its_height(tmp_path):
+    """A part's z range joins the height; a part outside is refused."""
+    f = tmp_path / "a.step"
+    f.write_text(STEP)
+    low, high, notes = ic.extra_z(tmp_path, ["a.step"], (-1, -1, 3, 4))
+    assert (low, high) == (0, 5)
+    assert len(notes) == 1
+    with pytest.raises(ValueError):
+        ic.extra_z(tmp_path, ["a.step"], (0, 0, 1, 1))
+
+
+def test_every_element_names_what_it_includes():
+    """The catalogue lists the parts of each element."""
+    cat = json.loads(ic.OUT.read_text(encoding="utf-8"))
+    for e in cat["elements"]:
+        assert e["includes"], e["id"]
+
+
+def test_the_bench_comes_from_the_assembly_with_the_estop():
+    """The bench outline reaches the E-stop head, 18.4mm out of the wall."""
+    cat = json.loads(ic.OUT.read_text(encoding="utf-8"))
+    bench = next(e for e in cat["elements"] if e["id"] == "bench")
+    assert bench["files"][0] == "casing/rcbench_case_assembly.stl"
+    assert bench["size"][1] > 128
+    assert bench["height"] == 36.8

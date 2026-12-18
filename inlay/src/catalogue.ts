@@ -8,6 +8,8 @@ export interface CatalogueElement {
   id: string;
   name: { en: string; de: string };
   files: string[];
+  /** The parts the element's outline and height include. */
+  includes: string[];
   source: string;
   height: number;
   size: [number, number];
@@ -21,7 +23,7 @@ export interface CatalogueFile {
   elements: CatalogueElement[];
 }
 
-export const CATALOGUE = data as CatalogueFile;
+export const CATALOGUE = data as unknown as CatalogueFile;
 /** The clearance the outlines carry, mm; free shapes get the same. */
 export const CLEARANCE = CATALOGUE.clearance;
 export const FREE_KINDS = ['rect', 'circle'] as const;

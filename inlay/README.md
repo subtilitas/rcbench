@@ -78,51 +78,69 @@ screen.
 ## Elements
 
 `tools/inlay_catalogue.py` writes the elements from the models in
-`hardware/mechanical/models/`. Each device lies with its bottom face down
-and its display, if it has one, up. Outline and height come from the files
-named below.
+`hardware/mechanical/models/`. An element is the complete device as it is
+packed: the outline is the top-down silhouette of the union of every part
+that is part of it, and the height is the z extent of the same parts. Each
+device lies with its bottom face down and its display, if it has one, up.
 
-| Element | Files | Footprint with clearance, mm | Height, mm |
+| Element | Parts included | Footprint with clearance, mm | Height, mm |
 | --- | --- | --- | --- |
-| Bench with panel | `casing/rcbench_case_body.stl`, `casing/rcbench_case.step`, `pcb/panel_7b.step` | 172.2 x 110.7 | 36.8 |
-| Power node, INA228 case | `casing/ina228_node_plate.stl`, `_frame.stl`, `_bezel.stl` | 92.4 x 59.4 | 28.0 |
-| INA228 XT90 module case | `casing/ina228_xt90_case.step` | 86.1 x 54.6 | 11.55 |
-| Angle node, 1.85in | `casing/lcd185_case.stl` | 60.6 x 60.5 | 21.3 |
-| C6-1.47 node | `casing/c6lcd147_case.stl` | 31.0 x 51.0 | 18.3 |
-| Display node box | `casing/display_node_box.stl`, `display_node_lid.stl` | 60.8 x 102.2 | 17.8 |
-| Display node box with XT60 seat | `casing/display_node_xt60_box.stl`, `display_node_xt60_lid.stl` | 60.8 x 106.6 | 24.4 |
-| Balance node box | `casing/balance_node_case.stl`, `balance_node_lid.stl` | 50.3 x 50.6 | 9.9 |
-| Balance sensor case | `casing/balance_sensor_case.stl`, `balance_sensor_lid.stl` | 51.4 x 19.8 | 8.6 |
-| rsn9 servo node with display | `pcb/es3c28p.step`, assumed numbers below | 51.0 x 97.0 | 18.5 |
-| M5Stack Dial in its hand-held base | `casing/dial_base_bottom.stl`, `dial_base_top.stl`, `parts/m5dial.step` | 73.0 x 73.0 | 47.12 |
-| Rotary knob | `casing/dial_base_bottom.stl`, `knob_case.stl`, `knob_rotor.stl`, `knob_bezel.stl` | 73.0 x 73.0 | 56.2 |
+| Bench with panel | case body with the scanner mount; XT60 housing and its 2 contacts; M16 emergency stop: button, nut and shim, standing out of the end wall; panel (inside the case, glass flush with the rim) | 172.2 x 129.1 | 36.8 |
+| Power node, INA228 case | bottom plate, frame and display bezel; INA228 module, buck converter and display board lie inside | 92.4 x 59.4 | 28.0 |
+| INA228 XT90 module case | printed shell with 4 standoffs and 4 M3 screws; INA228 module with its 2 XT90 connectors, standing above the shell | 86.1 x 54.6 | 19.4 |
+| Angle node, 1.85in | case with its flexures; clip under the case; 1.85in touch display board lies inside, glass flush with the rim | 60.6 x 60.5 | 34.5 |
+| C6-1.47 node | case; clip under the case; ESP32-C6 touch display board lies inside, its top 0.4mm over the case's rim in the models | 31.0 x 51.0 | 31.9 |
+| Display node box | box and lid (the display board lies inside) | 60.8 x 102.2 | 17.8 |
+| Display node box with XT60 seat | box with the XT60 seat and lid (the display board lies inside) | 60.8 x 106.6 | 24.4 |
+| Balance node box | box and lid (board and cell lie inside) | 50.3 x 50.6 | 9.9 |
+| Balance sensor case | case with its 2 screw wings and lid (the sensor lies inside) | 51.4 x 19.8 | 8.6 |
+| rsn9 servo node with display | carrier, standoffs and display board (assumed numbers; the servo connectors lie under the display) | 51.0 x 97.0 | 18.5 |
+| M5Stack Dial in its hand-held base | base, bottom and top part; M5Stack Dial with its ring nut, standing above the base | 73.0 x 73.0 | 47.12 |
+| Rotary knob (Dial base bottom, knob case, rotor) | base bottom part, knob case, rotor and bezel (carrier, display, bearings and AS5600 lie inside) | 73.0 x 73.0 | 56.2 |
 | Rectangle | size entered | width + 1.0 x length + 1.0 | entered |
 | Circle | size entered | diameter + 1.0 | entered |
 
 How the outlines are made:
 
-- STL elements: every triangle of the listed files is projected on the
-  floor plane and filled into a raster of 0.1mm cells. The raster is
+- STL elements: every triangle of the element's STL files is projected on
+  the floor plane and filled into a raster of 0.1mm cells. The raster is
   grown by a disc of 0.5mm, its outer boundary is traced along the cell
   edges, and the Douglas-Peucker rule reduces it to 0.1mm (coarser, in
   0.05mm steps, above 200 points). The outline is counter-clockwise and
   centered on its bounding box. A hole in the silhouette is not followed.
-- The bench lies display up. The case model holds it upside down, so the
-  generator turns it by 180 degrees about x. The XT60 housing (`base` in
-  `rcbench_case.step`) stands 0.5mm out of the case body's outline; its
-  vertex box is moved through the assembly's transformations and joins the
-  outline. The panel (166.0 x 99.2mm in `panel_7b.step`) is smaller than
-  the body, and its place in the case is not read: the outline is the
-  case's. The glass lies flush with the case's rim, so the panel adds no
-  height. The height is the body's, 36.8mm.
+- The bench is `casing/rcbench_case_assembly.stl`, written by
+  `tools/inlay_assembly_stl.py` (Open CASCADE, linear deflection 0.1mm):
+  every solid of `rcbench_case.step` (the case body, the XT60 housing and
+  its 2 contacts) with every placement applied, and the M16 emergency stop
+  of `parts/estop_m16_assembly.step` (button, nut and shim) in the case's M16
+  bore. The bore is the case's only cylindrical face of 8.10mm radius; the
+  button's z axis runs outward along the bore's axis from its outer end.
+  The head stands 18.4mm out of the end wall and 24.9mm across, so the
+  outline has a bump there. The model holds the case upside down; the
+  generator turns it by 180 degrees about x. The case has no knob, feet or
+  screw heads. The scanner, its lead and the panel lie inside the case; the
+  panel (166.0 x 99.2mm in `pcb/panel_7b.step`) is smaller than the case
+  body, its place is not read and it adds no outline. The glass lies flush
+  with the case's rim, so the panel adds no height.
+- A part that lies inside the outline adds its height only: the vertex box
+  of its STEP file must lie inside the outline's box, in the frame of the
+  element's STL files (the INA228 module with its XT90 connectors, the
+  display boards of the 1.85in and C6-1.47 nodes, the Dial with its ring
+  nut, the INA228 node's layout).
+- The clips of the angle node and the C6-1.47 node are part of the
+  element; they lie under the case and add 13.2mm and 13.2mm of height
+  (the 1.85in clip's corners reach 3.6mm past the round case's silhouette).
+  The light pipes of both cases sit in bores of the case wall; their
+  places are not in the models and they add no outline.
 - The INA228 XT90 case has no STL. Its outline is the rectangle of the
-  vertex points of the STEP file, corners square.
+  vertex points of the STEP file, corners square; the module on its
+  standoffs stands 7.85mm above the shell.
 - The Dial in its base: the height is the base's 32.5mm plus the 14.62mm
   of the Dial's top over the base's top plate (`m5dial.step`, in the base's
   frame). The rotary knob is the base's bottom part, the knob case, the
   rotor and the bezel, 56.2mm high.
 - The balance sensor case has two screw wings; its outline follows them.
-  The Clip, light pipe and calibration plate parts are not elements.
+  The calibration plates are not elements.
 
 The outlines of the models are those of the STL files. Where
 `hardware/mechanical/README.md` gives a larger box than the STL (the Dial
@@ -183,11 +201,13 @@ python3 ../tools/inlay_catalogue.py --check  # fail when it differs from the mod
 It has one script, one style sheet, no dynamic import and no web worker;
 the catalogue is part of the script. The file opens from a disk.
 
-`tools/inlay_step_check.py` reads a STEP file with Open CASCADE (the
+`tools/inlay_assembly_stl.py` writes `casing/rcbench_case_assembly.stl`
+from the STEP files; `--check` compares the committed file with them (box
+within 0.1mm, silhouette area within 0.5%). `tools/inlay_step_check.py` reads a STEP file with Open CASCADE (the
 `cadquery-ocp` package) and checks one valid closed solid, its face count
 and its volume. `--designs inlay/test/ocp-designs.txt` exports each design
 of that file with `inlay/tools/export.ts` and checks it. The CI job
-`inlay-step` runs it in `pages.yml`; the deploy does not wait for it.
+`inlay-step` runs both in `pages.yml`; the deploy does not wait for it.
 
 ## Files
 
@@ -203,23 +223,28 @@ of that file with `inlay/tools/export.ts` and checks it. The CI job
 | `tools/size.ts`, `tools/single.ts`, `tools/export.ts` | size budget, the single file, an export for other readers |
 | `test/`, `e2e/` | unit tests and the Playwright test |
 | `../tools/inlay_catalogue.py` | the generator of `src/catalogue.json` |
+| `../tools/inlay_assembly_stl.py` | the bench's assembly STL, from the STEP files |
 | `../tools/inlay_step_check.py` | the Open CASCADE check |
 
 ## Tests
 
-`npm test` runs 77 tests (2026-12-18): the triangulator (area and empty
+`npm test` runs 228 tests (2026-12-18): the triangulator (area and empty
 holes), the solid (planar faces; every edge used twice in opposite
 directions; Euler's formula V - E + F - inner loops = 2; the outer loop of
 each face turning with its normal), the STL (every directed edge matched,
 volume equal to the slab less the pockets within 0.1%), 40 random layouts
-of the catalogue's elements through both writers, the checks (distance,
+of the catalogue's elements and 150 layouts of rectangles on a 5mm grid
+(shared x and y values, aligned edges) through both writers, a regression
+layout of 4 aligned rectangles, the checks (distance,
 containment, wall of exactly the least, wall to the edge), the hash round
 trip and clamping, the tray's layout and the texts' placeholders. The
 Playwright test drives the flow in Chromium: it drags elements into the
 box, types X, Y and rotation, causes and solves an overlap, an outside
-and a thin wall, downloads both files and reloads the page from its link.
+and a thin wall, downloads both files, reloads the page from its link and
+shows an exporter error in the Checks panel (6 tests).
 `test/tools/test_inlay_catalogue.py` tests the generator's raster, outline
-and STEP reading.
+and STEP reading, and `test/tools/test_inlay_assembly_stl.py` the STL
+writer and silhouette of the assembly tool.
 
 Open CASCADE reads the written STEP files as one valid solid whose volume
 differs from the page's by under 1e-9 relative, on the 4 designs of
@@ -232,7 +257,8 @@ differs from the page's by under 1e-9 relative, on the 4 designs of
 - An outline is the silhouette from above. A part with an overhang above a
   narrower base is pocketed to its widest extent.
 - The panel's place inside the bench case is not read; the bench's outline
-  is the case's.
+  is the case's with the emergency stop.
+- The emergency stop's turn about its axis is not read; its head is round.
 - The rsn9 numbers above are assumed.
 - The checks use the outlines with 0.1mm raster accuracy; the outline is
   within 0.1mm of the traced boundary.

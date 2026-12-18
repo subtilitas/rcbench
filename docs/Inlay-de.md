@@ -42,8 +42,10 @@ Werte bewegen das Element sofort.
   des Bodens.
 - Ein Rechteck oder Kreis nimmt seine Größe und Höhe im Feld an.
 
-Eine Tasche folgt dem Umriss des Geräts von oben und ist an jeder Seite
-0,5mm weiter. Die Seite markiert und benennt ein Element, das aus der Box
+Eine Tasche folgt dem Umriss des vollständigen Geräts, wie es verpackt wird,
+von oben, mit jedem Teil, das übersteht (der Not-Aus-Taster des Bench, die
+Klemmen der Nodes 1,85in und C6-1.47, das Dial auf seiner Halterung), und ist
+an jeder Seite 0,5mm weiter. Die Seite markiert und benennt ein Element, das aus der Box
 ragt, zwei Taschen, die sich überlappen, und einen Steg zwischen zwei
 Taschen oder zwischen einer Tasche und dem Boxrand, der dünner als der
 kleinste Steg ist. Der Export ist gesperrt, bis keines mehr übrig ist.
@@ -65,6 +67,7 @@ dieselbe Box, dieselben Elemente und Plätze zeigt.
 - Eine Tasche hat senkrechte Wände. Ein abgerundetes oder abgeschrägtes Teil
   erhält eine Tasche mit seinem weitesten Umriss.
 - Der Platz des Panels im Gehäuse des Bench wird nicht gelesen; die Tasche ist
-  der Umriss des Gehäuses.
+  der Umriss des Gehäuses mit dem Not-Aus-Taster, der 18,4mm aus der
+  Stirnwand steht.
 - Nicht gemessen: wie eine gedruckte TPU-Einlage oder eine gefräste
   Schaumstoff-Einlage die Geräte hält. Das Spiel von 0,5mm ist ein Startwert.
