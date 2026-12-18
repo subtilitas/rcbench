@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- `hardware/mechanical/models/parts/jeti_central_box_220.step`: the JETI
+  model Central Box 220, from the maker's manual (2020-01) and product
+  photos: case 66 x 42 x 18mm, 2 MPX battery sockets, 19 rows of 3-pin
+  headers, 4 mounting lugs, port labels (255 solids, 66.0 x 60.0 x
+  19.0mm), and its render `renders/parts/jeti_central_box_220.png`.
 - The Android app's privacy page states the Android 8 to 11 permissions
   (`ACCESS_FINE_LOCATION`, `BLUETOOTH`, `BLUETOOTH_ADMIN`) and where an
   accepted Remote debug file is saved on Android 8 and 9.
