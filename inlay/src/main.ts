@@ -228,7 +228,7 @@ function renderArrange(): void {
 
   const placed = placedElems(state).length;
   const waiting = state.elems.length - placed;
-  $('summary').textContent = `${fmt(state.w)} x ${fmt(state.l)} x ${fmt(state.h)}mm   ${state.elems.length}`;
+  $('summary').textContent = `${fmt(state.w)} x ${fmt(state.l)} x ${fmt(state.h)}mm   ${t(lang, 'total', { n: state.elems.length })}`;
   const list = $('issues');
   const rows: string[] = issues.map((i) => `<li class="issue" data-kind="${i.kind}">${issueText(i)}</li>`);
   if (placed === 0) rows.push(`<li class="info">${t(lang, 'noElements')}</li>`);

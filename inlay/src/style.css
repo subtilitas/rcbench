@@ -66,6 +66,7 @@ p { margin: 6px 0; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; align-items: start; }
 .stage { padding: 6px; }
 #plan { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+#plan:focus-visible { outline-offset: -3px; }
 #plan .boxrect { fill: var(--surface); stroke: var(--ink); stroke-width: 0.8px; vector-effect: non-scaling-stroke; }
 #plan .grid { stroke: var(--hair); stroke-width: 1px; vector-effect: non-scaling-stroke; fill: none; }
 #plan .trayrect { fill: none; stroke: var(--border); stroke-dasharray: 6 4; stroke-width: 1px; vector-effect: non-scaling-stroke; }
