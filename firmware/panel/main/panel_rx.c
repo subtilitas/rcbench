@@ -21,12 +21,15 @@
 #include "link_host.h"
 #include "link_pages.h"
 #include "panel.h"
+#include "rx_auto.h"
 #include "rx_link.h"
 #include "rxbus_set.h"
 
 /** @brief The receiver pages' module (4.51).  Control task only. */
 rx_link_t s_rx_link;
 
+/** @brief The bus search the ask AUTO runs. */
+static rx_auto_t    s_rx_auto;
 /** @brief The decoders the module feeds, one for each bus. */
 static rxbus_set_t  s_rx_set;
 /** @brief The stop count as last seen, for the edge. */
@@ -42,6 +45,7 @@ static volatile uint16_t s_rx_caps;
 void rx_init(void)
 {
     rxbus_set_init(&s_rx_set);
+    rx_auto_init(&s_rx_auto);
     rx_link_init(&s_rx_link, rxbus_set_get(&s_rx_set, RXBUS_SBUS));
     s_rx_stops = arming_stop_count(&s_arm);
     s_rx_up = false;
@@ -105,14 +109,9 @@ __attribute__((noinline)) void rx_pass(bool link_up)
         rx_link_stop(&s_rx_link);
     }
     rx_want_poll(&open, &port, &bus, &restart);
-    {
-        /* A bus the panel has no decoder for opens S.BUS, as the screen's
-         * list offers none. */
-        rxbus_t *b = rxbus_set_get(&s_rx_set, (rxbus_id_t)bus);
-
-        rx_link_want(&s_rx_link, open, port,
-                     b != NULL ? b : rxbus_set_get(&s_rx_set, RXBUS_SBUS));
-    }
+    /* A chosen bus is opened as it is, and one the panel has no decoder for
+     * opens S.BUS; AUTO runs the search over the link module. */
+    rx_auto_pass(&s_rx_auto, &s_rx_link, &s_rx_set, open, port, bus, now_ms());
     if (restart) {
         rx_link_restart(&s_rx_link);
     }
@@ -124,6 +123,7 @@ __attribute__((noinline)) void rx_pass(bool link_up)
 void rx_publish(rx_link_feed_t *f)
 {
     rx_link_feed(&s_rx_link, now_ms(), f);
+    f->auto_state = rx_auto_state(&s_rx_auto);
 }
 
 void rx_ui_service(void)

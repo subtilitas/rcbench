@@ -15,6 +15,8 @@
 
 #include "rx_link_rig.h"
 
+#include "rxbus_auto.h"
+
 #define fresh() rig_fresh(RXBUS_SBUS)
 
 /* An S.BUS frame whose first character arrives at @p at_us. */
@@ -558,27 +560,74 @@ TEST_CASE(the_port_face_opens_a_list_and_a_row_chooses_the_port)
     CHECK_EQ(settings_get_int(SET_RX_PORT), 2);
 }
 
-TEST_CASE(the_bus_face_lists_the_decoded_buses_and_a_row_chooses_one)
+TEST_CASE(the_bus_face_lists_auto_then_the_decoded_buses_and_a_row_chooses_one)
 {
     bool open, restart;
     uint8_t port, bus;
+    const rxbus_id_t want[5] = { RXBUS_SBUS, RXBUS_SUMD, RXBUS_CRSF,
+                                 RXBUS_EXBUS, RXBUS_EXBUS_FAST };
 
     screen_fresh();
     CHECK_EQ(settings_get_int(SET_RX_BUS), 1);
-    /* The first row is S.BUS; the second is SUMD. */
+    /* Row 0 is AUTO, then S.BUS, SUMD, CRSF, EX125 and EX250. */
+    for (int row = 1; row <= 5; ++row) {
+        tap(390, 30);
+        tap(390, 64 + 24 + 48 * row);
+        CHECK_EQ(settings_get_int(SET_RX_BUS), (int)want[row - 1] + 1);
+        rx_want_poll(&open, &port, &bus, &restart);
+        CHECK(open);
+        CHECK_EQ(bus, want[row - 1]);
+    }
     tap(390, 30);
     tap(390, 64 + 24);
-    CHECK_EQ(settings_get_int(SET_RX_BUS), 1);
-    tap(390, 30);
-    tap(390, 64 + 24 + 48);
-    CHECK_EQ(settings_get_int(SET_RX_BUS), (int)RXBUS_SUMD + 1);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), 0);
     rx_want_poll(&open, &port, &bus, &restart);
-    CHECK(open);
-    CHECK_EQ(bus, RXBUS_SUMD);
+    CHECK_EQ(bus, RXBUS_AUTO_ASK);
     /* A tap outside the list closes it and changes nothing. */
     tap(390, 30);
     tap(100, 300);
-    CHECK_EQ(settings_get_int(SET_RX_BUS), (int)RXBUS_SUMD + 1);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), 0);
+    /* Leaving gives the line back and keeps the choice in the ask. */
+    g_scr->leave();
+    rx_want_poll(&open, &port, &bus, &restart);
+    CHECK(!open);
+    CHECK_EQ(bus, RXBUS_AUTO_ASK);
+}
+
+TEST_CASE(the_bus_row_and_the_state_line_name_the_bus_on_trial_and_the_bus_found)
+{
+    static gfx_color_t fbuf[1024 * 600];
+    gfx_canvas_t cv;
+    rx_link_feed_t f;
+
+    gfx_canvas_init(&cv, fbuf, 1024, 600, 1024);
+    screen_fresh();
+    settings_set(SET_RX_BUS, 0.0f);
+    memset(&f, 0, sizeof(f));
+    f.status = RX_LINK_S_RUN;
+    f.silent = true;
+    f.bus = RXBUS_EXBUS_FAST;
+    f.auto_state = RXBUS_AUTO_TRYING;
+    analyser_screen_feed(&f);
+    g_scr->render(&cv, 0);
+    CHECK_EQ(analyser_screen_why_lines("Looking for the bus: trying EX250."), 2);
+    f.auto_state = RXBUS_AUTO_FOUND;
+    f.silent = false;
+    f.have = true;
+    f.gen = 1u;
+    f.frame.n = 16u;
+    f.bus = RXBUS_CRSF;
+    analyser_screen_feed(&f);
+    g_scr->render(&cv, 1);
+    CHECK(analyser_screen_have(NULL));
+    /* Every state of the search draws in both buffers and leaves the screen
+     * drawing; a search that is off draws as a chosen bus. */
+    for (unsigned st = 0; st <= RXBUS_AUTO_FOUND; ++st) {
+        f.auto_state = (uint8_t)st;
+        analyser_screen_feed(&f);
+        g_scr->render(&cv, 0);
+        g_scr->render(&cv, 1);
+    }
 }
 
 TEST_CASE(a_tap_on_the_state_asks_the_line_again_after_a_stop)
@@ -786,7 +835,8 @@ int main(void)
     RUN(the_screen_is_fed_from_the_link_and_shows_the_frames);
     RUN(the_screen_asks_for_the_line_on_entry_and_gives_it_back_on_leaving);
     RUN(the_port_face_opens_a_list_and_a_row_chooses_the_port);
-    RUN(the_bus_face_lists_the_decoded_buses_and_a_row_chooses_one);
+    RUN(the_bus_face_lists_auto_then_the_decoded_buses_and_a_row_chooses_one);
+    RUN(the_bus_row_and_the_state_line_name_the_bus_on_trial_and_the_bus_found);
     RUN(a_tap_on_the_state_asks_the_line_again_after_a_stop);
     RUN(the_error_counters_move_without_a_valid_frame);
     RUN(a_change_of_bus_clears_the_frame_the_bytes_and_the_counters_of_the_bus_before);

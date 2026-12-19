@@ -1,0 +1,393 @@
+/*
+ * AUTO from a byte stream to the screen's feed.  A receiver of one bus sends
+ * its frames every 10ms into the IOmcu's page (rx_port.c); the control task's
+ * pass (rx_auto.c) opens the buses in the search's order over the link
+ * module, and the bus is found by the frames its own decoder takes.  The
+ * stream reaches every decoder as it is, which holds each decoder to its own
+ * header and checksum: a stream of one bus must give no frames on the
+ * decoders of the buses before it in the order.  The commands the page takes
+ * are logged (rx_link_rig.h's `take_log`: the bus of each OPEN).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "rx_link_rig.h"
+
+#include "crsf.h"
+#include "exbus.h"
+#include "rx_auto.h"
+#include "rxu_cfg.h"
+#include "sbus.h"
+#include "sumd.h"
+
+static rx_auto_t g_a;
+static rxbus_id_t g_stream;     /* the bus the receiver speaks; COUNT: noise */
+static uint32_t   g_next_us;    /* when the next frame starts */
+static uint32_t   g_period_us;
+static uint32_t   g_noise;
+static bool       g_sending;
+static uint8_t    g_port = 0u;
+
+/* The wire bytes of one frame of @p id. */
+static unsigned wire(rxbus_id_t id, unsigned n_frame, uint8_t *w)
+{
+    switch (id) {
+    case RXBUS_SBUS: {
+        sbus_frame_t f;
+
+        memset(&f, 0, sizeof(f));
+        for (unsigned i = 0; i < SBUS_CHANNELS; ++i) {
+            f.channel[i] = (uint16_t)(172u + 50u * i + (n_frame & 15u));
+        }
+        CHECK(sbus_encode(&f, w));
+        return SBUS_FRAME_BYTES;
+    }
+    case RXBUS_SUMD: {
+        sumd_frame_t f;
+
+        memset(&f, 0, sizeof(f));
+        f.n = 12u;
+        for (unsigned i = 0; i < f.n; ++i) {
+            f.value[i] = sumd_from_us((uint16_t)(1000u + 30u * i));
+        }
+        return (unsigned)sumd_encode(&f, w, 128u);
+    }
+    case RXBUS_CRSF: {
+        uint16_t t[CRSF_CHANNELS];
+        uint8_t pay[CRSF_RC_PAYLOAD];
+
+        for (unsigned i = 0; i < CRSF_CHANNELS; ++i) {
+            t[i] = (uint16_t)(172u + 90u * i + (n_frame & 7u));
+        }
+        crsf_pack_channels(t, pay);
+        return (unsigned)crsf_encode(CRSF_TYPE_RC, pay, sizeof(pay), w, 128u);
+    }
+    default: {
+        uint16_t c[16];
+
+        for (unsigned i = 0; i < 16u; ++i) {
+            c[i] = exbus_from_us((uint16_t)(1000u + 40u * i));
+        }
+        return (unsigned)exbus_encode_channels(EXBUS_KIND_NO_ANSWER,
+                                               (uint8_t)n_frame, c, 16u, w,
+                                               128u);
+    }
+    }
+}
+
+/* The line format of a bus, as the IOmcu's line is set for it. */
+static const rxu_cfg_t *line_of(rxbus_id_t id)
+{
+    return rxu_cfg_get((unsigned)id);   /* rxbus_id_t and rxu_bus_t agree */
+}
+
+/* Whether the line as the page has opened it reads what the receiver sends:
+ * the same baud, character format and input level.  A line set otherwise
+ * reads noise, which the test models by bytes that no frame is made of. */
+static bool line_reads(rxbus_id_t stream)
+{
+    const rxu_cfg_t *tx = line_of(stream);
+    const rxu_cfg_t *rx = line_of((rxbus_id_t)h.last_bus);
+
+    return tx != NULL && rx != NULL && tx->baud == rx->baud
+           && tx->even == rx->even && tx->invert == rx->invert;
+}
+
+/* Queues the frames due, as the receiver sends them: bytes at the character
+ * time of its own bus.  Events are reused once the page has read them all. */
+static void feed_stream(void)
+{
+    static unsigned n_frame;
+
+    if (!g_sending) {
+        return;
+    }
+    if (h.rd == h.n_ev) {
+        h.rd = 0u;
+        h.n_ev = 0u;
+    }
+    while ((int32_t)(g_next_us - h.now_us) < 20000 && h.n_ev + 140u < 4096u) {
+        uint8_t w[128];
+
+        if (g_stream >= RXBUS_COUNT || !line_reads(g_stream)) {
+            /* wrong-baud noise: bytes with the lead bytes of every bus in it */
+            for (unsigned i = 0; i < 40u; ++i) {
+                static const uint8_t lead[] = { 0x0F, 0xA8, 0x01, 0x81, 0xC8,
+                                                0x18, 0x16, 0x3E, 0x03, 0x3D,
+                                                0x28, 0x31, 0x20 };
+
+                g_noise ^= g_noise << 13;
+                g_noise ^= g_noise >> 17;
+                g_noise ^= g_noise << 5;
+                h.ev[h.n_ev].byte = (g_noise >> 24) % 3u == 0u
+                                        ? lead[(g_noise >> 16) % sizeof(lead)]
+                                        : (uint8_t)(g_noise >> 16);
+                h.ev[h.n_ev].stamp_us = g_next_us + i * 90u;
+                h.ev[h.n_ev].flags = 0u;
+                ++h.n_ev;
+            }
+        } else {
+            const unsigned n = wire(g_stream, n_frame, w);
+            const uint32_t cu = rxbus_char_us(g_stream);
+            for (unsigned i = 0; i < n; ++i) {
+                h.ev[h.n_ev].byte = w[i];
+                h.ev[h.n_ev].stamp_us = g_next_us + i * cu;
+                h.ev[h.n_ev].flags = 0u;
+                ++h.n_ev;
+            }
+        }
+        ++n_frame;
+        g_next_us += g_period_us;
+    }
+}
+
+/* One ms of both ends, with the control task's pass before the service. */
+static void auto_ms(unsigned n)
+{
+    for (unsigned i = 0; i < n; ++i) {
+        ++now_ms;
+        h.now_us += 1000u;
+        feed_stream();
+        rx_port_step(&g_p, g_safe, g_stop, now_ms);
+        if (now_ms % 5u == 0u) {
+            rx_auto_pass(&g_a, &g_l, &g_set, true, g_port, RXBUS_AUTO_ASK,
+                         now_ms);
+            (void)rx_link_service(&g_l, now_ms, xchg, NULL);
+        }
+    }
+}
+
+static void begin(rxbus_id_t stream)
+{
+    rig_fresh(RXBUS_SBUS);
+    rx_auto_init(&g_a);
+    g_stream = stream;
+    g_period_us = stream == RXBUS_SBUS ? 14000u : 10000u;
+    g_next_us = 5000u;
+    g_sending = true;
+    g_noise = 12345u;
+    h.n_take = 0u;
+}
+
+static unsigned find(rxbus_id_t stream, unsigned max_ms)
+{
+    unsigned t = 0u;
+
+    begin(stream);
+    while (t < max_ms && rx_auto_state(&g_a) != RXBUS_AUTO_FOUND) {
+        auto_ms(1u);
+        ++t;
+    }
+    return t;
+}
+
+TEST_CASE(each_bus_is_found_from_its_own_stream_and_none_before_it)
+{
+    const rxbus_id_t order[5] = { RXBUS_SBUS, RXBUS_SUMD, RXBUS_CRSF,
+                                  RXBUS_EXBUS_FAST, RXBUS_EXBUS };
+
+    for (unsigned k = 0; k < 5u; ++k) {
+        const unsigned t = find(order[k], 6000u);
+        rx_link_feed_t f;
+
+        CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_FOUND);
+        auto_ms(100u);
+        f = feed();
+        CHECK_EQ(f.bus, order[k]);
+        CHECK_EQ(f.open_bus, order[k]);
+        CHECK(f.have);
+        CHECK(!f.silent);
+        CHECK(f.stats.frames >= RXBUS_AUTO_FRAMES);
+        /* The buses before it were opened one after the other, once each,
+         * and it was the last. */
+        CHECK_EQ(h.n_take, k + 1u);
+        for (unsigned i = 0; i <= k; ++i) {
+            CHECK_EQ(h.take_log[i], order[i]);
+        }
+        /* Found within the dwells of the buses before it and its own frames:
+         * k x (600ms + the switch) + 3 frames. */
+        CHECK(t < (k + 1u) * (RXBUS_AUTO_DWELL_MS + 80u) + 100u);
+        CHECK(t >= k * RXBUS_AUTO_DWELL_MS);
+    }
+}
+
+TEST_CASE(noise_with_every_buss_lead_bytes_finds_no_bus_and_the_search_goes_round)
+{
+    begin(RXBUS_COUNT);
+    for (unsigned t = 0; t < 7000u; ++t) {
+        auto_ms(1u);
+        if (t >= 10u && rx_auto_state(&g_a) != RXBUS_AUTO_TRYING) {
+            CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_TRYING);
+            printf("  found a bus in noise at %u ms\n", t);
+            break;
+        }
+    }
+    CHECK(feed().stats.frames < RXBUS_AUTO_FRAMES);
+    /* 7000ms is 11 dwells: the buses were opened in the order and the order
+     * began again after the fifth. */
+    CHECK(h.n_take >= 10u);
+    for (unsigned i = 0; i < h.n_take && i < 10u; ++i) {
+        const rxbus_id_t want[5] = { RXBUS_SBUS, RXBUS_SUMD, RXBUS_CRSF,
+                                     RXBUS_EXBUS_FAST, RXBUS_EXBUS };
+
+        CHECK_EQ(h.take_log[i], want[i % 5u]);
+    }
+}
+
+TEST_CASE(a_stream_of_one_bus_gives_no_frame_on_the_decoder_of_another)
+{
+    /* Whatever the baud, a decoder takes only frames with its own header and
+     * checksum.  SUMD and a bus that is not decoded, iBUS, share 115200 baud
+     * 8N1; the pair that is told apart here is every pair of the decoded
+     * buses.  The two EX Bus rates carry the same packets and differ in the
+     * baud only: the line tells them apart, not the decoder. */
+    const rxbus_id_t ids[5] = { RXBUS_SBUS, RXBUS_SUMD, RXBUS_CRSF,
+                                RXBUS_EXBUS, RXBUS_EXBUS_FAST };
+
+    for (unsigned s = 0; s < 5u; ++s) {
+        for (unsigned d = 0; d < 5u; ++d) {
+            rxbus_set_t set;
+            rxbus_t *bus;
+            rxbus_frame_t out;
+            rxbus_stats_t st;
+            uint32_t at = 1000u;
+            const bool same = ids[s] == ids[d]
+                              || (ids[s] >= RXBUS_EXBUS && ids[d] >= RXBUS_EXBUS);
+
+            rxbus_set_init(&set);
+            bus = rxbus_set_get(&set, ids[d]);
+            for (unsigned n = 0; n < 60u; ++n) {
+                uint8_t w[128];
+                const unsigned len = wire(ids[s], n, w);
+
+                at += 8000u;
+                for (unsigned i = 0; i < len; ++i) {
+                    (void)bus->ops->byte(bus, w[i],
+                                         at + i * rxbus_char_us(ids[d]), &out);
+                }
+            }
+            bus->ops->stats(bus, &st);
+            if (same) {
+                CHECK_EQ(st.frames, 60u);
+            } else {
+                CHECK_EQ(st.frames, 0u);
+            }
+        }
+    }
+}
+
+TEST_CASE(a_found_bus_that_goes_quiet_is_dropped_after_its_timeout_plus_2000ms)
+{
+    unsigned t;
+
+    (void)find(RXBUS_SUMD, 3000u);
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_FOUND);
+    h.n_take = 0u;
+    g_sending = false;
+    /* The decoder's silence (100ms for SUMD) and then 2000ms. */
+    for (t = 0u; t < 2300u && rx_auto_state(&g_a) == RXBUS_AUTO_FOUND; ++t) {
+        auto_ms(1u);
+    }
+    CHECK(t >= RXBUS_AUTO_LOSS_MS + 100u - 20u);
+    CHECK(t <= RXBUS_AUTO_LOSS_MS + 100u + 40u);
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_TRYING);
+    auto_ms(100u);
+    /* The search started again at the first bus. */
+    CHECK_EQ(h.n_take, 1u);
+    CHECK_EQ(h.take_log[0], RXBUS_SBUS);
+}
+
+TEST_CASE(a_receiver_that_comes_back_as_another_bus_is_found_again)
+{
+    (void)find(RXBUS_CRSF, 3000u);
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_FOUND);
+    g_sending = false;
+    auto_ms(2600u);
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_TRYING);
+    g_stream = RXBUS_EXBUS;
+    g_sending = true;
+    h.n_take = 0u;
+    for (unsigned t = 0; t < 5000u && rx_auto_state(&g_a) != RXBUS_AUTO_FOUND;
+         ++t) {
+        auto_ms(1u);
+    }
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_FOUND);
+    CHECK_EQ(feed().bus, RXBUS_EXBUS);
+    CHECK_EQ(h.take_log[h.n_take - 1u], RXBUS_EXBUS);
+}
+
+TEST_CASE(a_change_of_port_or_a_chosen_bus_stops_the_search)
+{
+    rx_link_feed_t f;
+
+    begin(RXBUS_COUNT);
+    auto_ms(700u);
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_TRYING);
+    CHECK_EQ(feed().bus, RXBUS_SUMD);
+    /* a new port: the search begins again at S.BUS */
+    g_port = 2u;
+    auto_ms(100u);
+    CHECK_EQ(feed().bus, RXBUS_SBUS);
+    CHECK_EQ(h.last_port, 2u);
+    g_port = 0u;
+    /* a chosen bus is opened as it is and the search is off */
+    for (unsigned i = 0; i < 40u; ++i) {
+        ++now_ms;
+        h.now_us += 1000u;
+        rx_port_step(&g_p, g_safe, g_stop, now_ms);
+        if (now_ms % 5u == 0u) {
+            rx_auto_pass(&g_a, &g_l, &g_set, true, 0u, RXBUS_CRSF, now_ms);
+            (void)rx_link_service(&g_l, now_ms, xchg, NULL);
+        }
+    }
+    f = feed();
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_OFF);
+    CHECK_EQ(f.bus, RXBUS_CRSF);
+    CHECK_EQ(h.last_bus, RXBUS_CRSF);
+    /* the screen gives the line back */
+    for (unsigned i = 0; i < 40u; ++i) {
+        ++now_ms;
+        h.now_us += 1000u;
+        rx_port_step(&g_p, g_safe, g_stop, now_ms);
+        if (now_ms % 5u == 0u) {
+            rx_auto_pass(&g_a, &g_l, &g_set, false, 0u, RXBUS_AUTO_ASK,
+                         now_ms);
+            (void)rx_link_service(&g_l, now_ms, xchg, NULL);
+        }
+    }
+    CHECK_EQ(feed().status, RX_LINK_S_IDLE);
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_OFF);
+    /* NULL arguments change nothing */
+    rx_auto_pass(NULL, &g_l, &g_set, true, 0u, 0u, 0u);
+    rx_auto_pass(&g_a, NULL, &g_set, true, 0u, 0u, 0u);
+    rx_auto_pass(&g_a, &g_l, NULL, true, 0u, 0u, 0u);
+    CHECK_EQ(rx_auto_state(NULL), RXBUS_AUTO_OFF);
+    rx_auto_init(NULL);
+}
+
+TEST_CASE(a_line_the_iomcu_refuses_waits_and_does_not_count_the_dwell)
+{
+    begin(RXBUS_SUMD);
+    h.take_ok = false;
+    auto_ms(3000u);
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_TRYING);
+    CHECK_EQ(rxbus_auto_bus(&g_a.m), RXBUS_SBUS);
+    CHECK_EQ(g_a.m.tried, 0u);
+    h.take_ok = true;
+    auto_ms(2500u);
+    /* refused opens are tried again after 1000ms; S.BUS then runs its dwell
+     * and the search goes on to SUMD, which is found */
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_FOUND);
+    CHECK_EQ(feed().bus, RXBUS_SUMD);
+}
+
+int main(void)
+{
+    RUN(each_bus_is_found_from_its_own_stream_and_none_before_it);
+    RUN(noise_with_every_buss_lead_bytes_finds_no_bus_and_the_search_goes_round);
+    RUN(a_stream_of_one_bus_gives_no_frame_on_the_decoder_of_another);
+    RUN(a_found_bus_that_goes_quiet_is_dropped_after_its_timeout_plus_2000ms);
+    RUN(a_receiver_that_comes_back_as_another_bus_is_found_again);
+    RUN(a_change_of_port_or_a_chosen_bus_stops_the_search);
+    RUN(a_line_the_iomcu_refuses_waits_and_does_not_count_the_dwell);
+    return test_summary("rx_link_auto");
+}

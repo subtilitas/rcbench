@@ -511,6 +511,8 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
     out->now_ms = now_ms;
     out->port = l->want_port;
     out->bus = l->want_bus;
+    out->open_bus = (l->known && holds(l)) ? (uint8_t)l->regs[LINK_RC_BUS]
+                                           : 0xFFu;
     out->refusal = (uint8_t)(l->regs[LINK_RC_RESULT] >> 8);
     out->result = (uint8_t)(l->regs[LINK_RC_RESULT] & 0xFFu);
     if (!l->up) {

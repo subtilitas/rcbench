@@ -115,6 +115,10 @@ typedef struct {
     uint8_t       result;   /**< the last operation's link_rx_result_t       */
     uint8_t       port;     /**< the programming port asked for, 0 to 3      */
     uint8_t       bus;      /**< the bus asked for, an rxbus_id_t            */
+    uint8_t       open_bus; /**< the bus the page reports open, 0xFF while it
+                                 holds no line                              */
+    uint8_t       auto_state; /**< the bus search, an rxbus_auto_state_t;
+                                 filled by the control task's pass          */
     bool          silent;   /**< RUN and no frame within the bus's timeout   */
     bool          have;     /**< a frame was decoded since the OPEN          */
     uint32_t      gen;      /**< frames decoded since the module started; it

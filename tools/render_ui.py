@@ -557,6 +557,9 @@ SCREENS = {
     "analyser-crsf": ("analyser-crsf.png", "analyser", "dark"),
     # EX Bus at 250000 baud: 12 channels in a packet of 32 bytes.
     "analyser-exbus": ("analyser-exbus.png", "analyser", "dark"),
+    # AUTO: a bus on trial with no frame yet, and a bus found and live.
+    "analyser-auto": ("analyser-auto.png", "analyser", "dark"),
+    "analyser-auto-found": ("analyser-auto-found.png", "analyser", "dark"),
     "analyser-rbmod-ports": ("analyser-rbmod-ports.png", "analyser", "dark"),
     "analyser-rbmod-stopped": ("analyser-rbmod-stopped.png", "analyser",
                                "dark"),

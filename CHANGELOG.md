@@ -6,6 +6,18 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER has an AUTO entry in the bus face, the bus the setting `rx_bus`
+  holds as 0. The control task opens S.BUS, SUMD, CRSF, EX250 and EX125 in
+  that order, 600ms each from the moment the IOmcu reports the line open on the
+  bus tried, and keeps the first bus whose decoder takes 3 frames with no more
+  than one frame in 8 failing its tail or CRC. A found bus is dropped after its
+  silence timeout plus 2000ms, and the search starts again at S.BUS; a
+  chosen bus is never searched. The BUS row reads `TRY` and `AUTO` before the
+  bus's name, and the state block names the bus on trial. The link feed
+  reports the bus the page holds open (`open_bus`), so a stale state of the
+  bus before is not counted. A receiver that sends less often than every
+  600ms, or only after a handshake, may be left before it is found; iBUS is
+  not decoded and is not found.
 - RECEIVER decodes JETI EX Bus at 125000 baud (EX125) and at 250000 baud
   (EX250), read only: `protocols/exbus` takes master packets by header (0x3E
   or 0x3D, then 0x01 or 0x03), length (8 to 128), CRC-16 (low byte first) and

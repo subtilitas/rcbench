@@ -42,11 +42,39 @@ to 4 are the programming ports PROGP01 to PROGP04 (GPIO 0, 13, 14 and 15).
    measured.
 4. The state block reads LIVE once frames arrive.
 
-The bus face lists S.BUS, SUMD, CRSF, EX125 and EX250, and a tap on a row chooses the bus. A change
+The bus face lists AUTO, S.BUS, SUMD, CRSF, EX125 and EX250, and a tap on a row chooses the bus. A change
 of bus closes the line and opens it again with the new bus's baud, character
 format and input level. The setting `rx_bus` holds 0 for AUTO or a bus's
-number plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7), and `rx_port` holds the port, 0 to 3. AUTO
-opens S.BUS until the panel can find a bus; the list offers no AUTO entry.
+number plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7), and `rx_port` holds the port, 0 to 3.
+
+### AUTO
+
+AUTO searches for the bus of the receiver. The control task opens one bus
+after another on the chosen port and leaves a bus when it has had its turn:
+
+| Step | Rule |
+| --- | --- |
+| Order | S.BUS, SUMD, CRSF, EX250, EX125, then S.BUS again. Buses the panel does not decode are not tried |
+| Turn | 600ms, counted from the moment the IOmcu reports the line open on the bus tried; no time counts while the line closes or opens |
+| Found | the decoder of the bus takes 3 frames, and the frames with a right start and a wrong tail or CRC (BAD TAIL, BAD CRC) are at most one eighth of the frames taken |
+| Kept | a found bus stays open for as long as it sends |
+| Lost | the decoder reads silence (100ms on S.BUS and SUMD, 250ms on CRSF, 200ms on EX Bus) and 2000ms later the search begins again at S.BUS |
+
+While a bus is on trial the BUS row reads `TRY SUMD`, and the state block
+names it: `Looking for the bus: trying SUMD.` When a bus is found the row
+reads `AUTO SUMD`. A chosen bus is opened as it is and never searched. A
+change of port begins the search again at S.BUS.
+
+A decoder takes only frames with its own start and its own tail or CRC, so a
+stream of one bus gives no frame on the decoder of another. S.BUS carries no
+checksum: its frames are accepted by the footer byte (low nibble 0 or 4)
+alone, which the 1 to 8 rule above holds against a line read at the wrong baud.
+SUMD and iBUS share the line format (115200 baud, 8N1); they are told apart by
+header and checksum, and the panel decodes SUMD only, so a receiver sending
+iBUS is not found. The two EX Bus rates carry the same packets; the line tells
+them apart by its baud, and EX250 is tried first. A receiver that sends only
+after a handshake, or that sends less often than every 600ms, may be left
+before it is found; a bus chosen by hand has no turn.
 
 While the line is open, the bench may arm and drive its other outputs. Only
 the held port's PWM is blocked. A STOP, a stop edge, a lost heartbeat and a

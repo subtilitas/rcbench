@@ -1,0 +1,107 @@
+/**
+ * @file
+ * @brief The bus search of the RECEIVER screen.  See rxbus_auto.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "rxbus_auto.h"
+
+#include <string.h>
+
+/** @brief The order of preference; undecoded buses are skipped. */
+static const rxbus_id_t k_order[] = {
+    RXBUS_SBUS, RXBUS_SUMD, RXBUS_CRSF, RXBUS_EXBUS_FAST, RXBUS_EXBUS,
+};
+
+/** @brief Entries of k_order. */
+#define ORDER_N (sizeof(k_order) / sizeof(k_order[0]))
+
+unsigned rxbus_auto_count(void)
+{
+    unsigned n = 0u;
+
+    for (unsigned i = 0u; i < ORDER_N; ++i) {
+        if (rxbus_decoded(k_order[i])) {
+            ++n;
+        }
+    }
+    return n;
+}
+
+rxbus_id_t rxbus_auto_at(unsigned i)
+{
+    for (unsigned k = 0u; k < ORDER_N; ++k) {
+        if (rxbus_decoded(k_order[k])) {
+            if (i == 0u) {
+                return k_order[k];
+            }
+            --i;
+        }
+    }
+    return RXBUS_SBUS;
+}
+
+void rxbus_auto_reset(rxbus_auto_t *a)
+{
+    if (a != NULL) {
+        memset(a, 0, sizeof(*a));
+    }
+}
+
+rxbus_id_t rxbus_auto_bus(const rxbus_auto_t *a)
+{
+    return a != NULL ? rxbus_auto_at(a->idx) : RXBUS_SBUS;
+}
+
+/**
+ * @brief Gives up on the bus asked and asks the next one.
+ * @param a The machine.
+ */
+static void next_bus(rxbus_auto_t *a)
+{
+    const unsigned n = rxbus_auto_count();
+
+    a->idx = (uint8_t)((a->idx + 1u) % (n != 0u ? n : 1u));
+    a->counting = false;
+    ++a->tried;
+}
+
+rxbus_id_t rxbus_auto_step(rxbus_auto_t *a, const rxbus_auto_in_t *in)
+{
+    if (a == NULL || in == NULL) {
+        return RXBUS_SBUS;
+    }
+    if (a->state == RXBUS_AUTO_OFF) {
+        a->state = RXBUS_AUTO_TRYING;
+    }
+    if (!in->running) {
+        /* The line is closing or opening, or parked: no clock runs. */
+        a->counting = false;
+        return rxbus_auto_at(a->idx);
+    }
+    if (a->state == RXBUS_AUTO_TRYING) {
+        if (!a->counting) {
+            a->counting = true;
+            a->start_ms = in->now_ms;
+        }
+        if (in->frames >= RXBUS_AUTO_FRAMES
+            && in->bad * RXBUS_AUTO_BAD_RATIO <= in->frames) {
+            a->state = RXBUS_AUTO_FOUND;
+            a->silent_on = false;
+        } else if ((uint32_t)(in->now_ms - a->start_ms)
+                   >= RXBUS_AUTO_DWELL_MS) {
+            next_bus(a);
+        }
+    } else if (!in->silent) {
+        a->silent_on = false;
+    } else if (!a->silent_on) {
+        a->silent_on = true;
+        a->silent_ms = in->now_ms;
+    } else if ((uint32_t)(in->now_ms - a->silent_ms) >= RXBUS_AUTO_LOSS_MS) {
+        a->state = RXBUS_AUTO_TRYING;
+        a->idx = 0u;
+        a->counting = false;
+        a->silent_on = false;
+    }
+    return rxbus_auto_at(a->idx);
+}

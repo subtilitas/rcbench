@@ -1552,6 +1552,21 @@ UI_TEXT(AN_NOTHING_YET, 68,
 UI_TEXT(AN_BYTES, 68,
     "%u bytes; a %uus gap separates frames",
     "%u Bytes; %uus Pause zwischen den Frames")
+/* The bus face and the BUS row while the bus is searched for: the face's
+ * entry for the search, the row while a bus is on trial, and while one was
+ * found; then the state's line.  The names are those of the bus list. */
+UI_TEXT(AN_BUS_AUTO, 0,
+    "AUTO",
+    "AUTO")
+UI_TEXT(AN_BUS_TRY, 0,
+    "TRY %s",
+    "TESTE %s")
+UI_TEXT(AN_BUS_FOUND, 0,
+    "AUTO %s",
+    "AUTO %s")
+UI_TEXT(AN_WHY_AUTO, 0,
+    "Looking for the bus: trying %s.",
+    "Suche den Bus: teste %s.")
 /* The raw view's byte count where a bus has no gap between frames: its
  * frames end by their length and a CRC. */
 UI_TEXT(AN_BYTES_LEN, 68,

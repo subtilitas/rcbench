@@ -18,12 +18,14 @@
 #include "prog5v_box.h"
 #include "prog_choice.h"
 #include "rx_link.h"
+#include "rxbus_auto.h"
 #include "settings.h"
 #include "ui_footer.h"
 #include "ui_tabs.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "ui_wrap.h"
 
 #define W UI_PANEL_W /**< The panel's width, px. */
 #define H UI_BODY_H  /**< The body's height under the band, px. */
@@ -188,6 +190,7 @@ static struct {
     uint8_t  status;  /**< the link's rx_link_status_t */
     uint8_t  refusal;  /**< the last OPEN's link_rx_ref_t */
     uint8_t  bus;  /**< the bus the feed names, an rxbus_id_t */
+    uint8_t       auto_state;  /**< the bus search, an rxbus_auto_state_t */
     bool          link_have;  /**< the bus's link report is fresh */
     rxbus_link_t  link;  /**< that report */
     bool     fed;  /**< a feed was taken since the screen was reset */
@@ -329,6 +332,18 @@ static rxbus_id_t shown_bus(void)
                                                    : bus_id();
 }
 
+/** @brief Whether the setting asks the control task to search for the bus. */
+static bool auto_chosen(void)
+{
+    return settings_get_int(SET_RX_BUS) == (int)RXBUS_CHOICE_AUTO;
+}
+
+/** @brief What the screen asks: a bus, or RXBUS_AUTO_ASK for the search. */
+static uint8_t ask_bus(void)
+{
+    return auto_chosen() ? (uint8_t)RXBUS_AUTO_ASK : (uint8_t)bus_id();
+}
+
 /** @brief The programming port chosen, 0 to LINK_PG_PORTS_MAX - 1. */
 static uint8_t port_id(void)
 {
@@ -357,7 +372,7 @@ static int bus_entries(rxbus_id_t *ids)
 /** @brief Tells the control task what the screen asks. */
 static void want_post(bool open)
 {
-    rx_want_post(open, port_id(), (uint8_t)bus_id());
+    rx_want_post(open, port_id(), ask_bus());
 }
 
 /**
@@ -398,7 +413,7 @@ static int list_count(void)
 {
     rxbus_id_t ids[RXBUS_COUNT];
 
-    return s.list_port ? (int)LINK_PG_PORTS_MAX : bus_entries(ids);
+    return s.list_port ? (int)LINK_PG_PORTS_MAX : bus_entries(ids) + 1;
 }
 
 /** @brief The open list's box, under its face. */
@@ -428,8 +443,11 @@ static const char *list_text(int i, char *buf, size_t n)
         port_text((uint8_t)i, buf, n);
         return buf;
     }
+    if (i == 0) {
+        return TR(AN_BUS_AUTO);
+    }
     (void)bus_entries(ids);
-    return rxbus_name(ids[i]);
+    return rxbus_name(ids[i - 1]);
 }
 
 /** @brief Whether entry @p i of the open list is the choice in force. */
@@ -440,8 +458,11 @@ static bool list_chosen(int i)
     if (s.list_port) {
         return i == (int)port_id();
     }
+    if (i == 0) {
+        return auto_chosen();
+    }
     (void)bus_entries(ids);
-    return ids[i] == bus_id();
+    return !auto_chosen() && ids[i - 1] == bus_id();
 }
 
 /** @brief Opens or closes a list, and repaints what it covers. */
@@ -461,8 +482,10 @@ static void list_pick(int i)
 
     if (s.list_port) {
         settings_set(SET_RX_PORT, (float)i);
-    } else if (i >= 0 && i < bus_entries(ids)) {
-        settings_set(SET_RX_BUS, (float)((unsigned)ids[i] + 1u));
+    } else if (i == 0) {
+        settings_set(SET_RX_BUS, (float)RXBUS_CHOICE_AUTO);
+    } else if (i > 0 && i <= bus_entries(ids)) {
+        settings_set(SET_RX_BUS, (float)((unsigned)ids[i - 1] + 1u));
     }
     list_set(false, false);
     want_post(true);
@@ -535,6 +558,10 @@ void analyser_screen_feed(const rx_link_feed_t *feed)
         s.line_err = err;
         s.bus = feed->bus;
         s.fed = true;
+        ++s.rev;
+    }
+    if (s.auto_state != feed->auto_state) {
+        s.auto_state = feed->auto_state;
         ++s.rev;
     }
     /* The link report arrives beside the frames and changes on its own. */
@@ -677,7 +704,7 @@ static void event(const touch_event_t *evt)
         } else if (gfx_rect_contains(port_face(), x, y)) {
             s.press = PR_PORT;
             ++s.rev;
-        } else if (bus_entries(ids) > 1
+        } else if (bus_entries(ids) > 0
                    && gfx_rect_contains(bus_face(), x, y)) {
             s.press = PR_BUS;
             ++s.rev;
@@ -772,7 +799,7 @@ static void enter(void)
  */
 static void leave(void)
 {
-    rx_want_post(false, port_id(), (uint8_t)bus_id());
+    rx_want_post(false, port_id(), ask_bus());
     prog5v_box_left(PROG5V_BY_RECEIVER);
     prog5v_box_cancel(&s.p5);
     s.list_open = false;
@@ -1034,27 +1061,6 @@ static void draw_raw(gfx_canvas_t *c)
 }
 
 /**
- * @brief The bytes of the next line of @p at that fit @p cells: up to the
- *        last space in it, or the whole width where no space falls after
- *        its start.
- * @param at    The text from the line's start.
- * @param cells The line's width, in cells.
- * @return The line's length, in bytes.
- */
-static size_t line_len(const char *at, int cells)
-{
-    if (gfx_text_cells(at) <= cells) {
-        return strlen(at);
-    }
-    const size_t len = gfx_text_prefix(at, cells);
-    size_t cut = len;
-    while (cut > 0u && at[cut] != ' ') {
-        --cut;
-    }
-    return (cut > 0u) ? cut : len;
-}
-
-/**
  * @brief The state's line in the 12 x 24 face, broken after a space into
  *        lines as wide as the state card's inner column, each centered, at
  *        most WHY_LINES of them.
@@ -1066,33 +1072,8 @@ static size_t line_len(const char *at, int cells)
  */
 static int why_wrap(gfx_canvas_t *c, const char *why, gfx_color_t ink)
 {
-    const int x = RCARD_X + 12;
-    const int w = RCARD_W - 24;
-    const int cells = w / gfx_text_width(AN_FONT_BODY, "M", 1);
-    int n = 0;
-    if (why == NULL) {
-        return 0;
-    }
-    const char *at = why;
-    while (*at != '\0') {
-        char line[64];
-        const size_t len = line_len(at, cells);
-        const size_t k = (len < sizeof(line)) ? len : sizeof(line) - 1u;
-        memcpy(line, at, k);
-        line[k] = '\0';
-        if (c != NULL && n < WHY_LINES) {
-            gfx_text_in(c, (gfx_rect_t){ (int16_t)x,
-                                         (int16_t)(WHY_Y + n * WHY_PITCH),
-                                         (int16_t)w, 24 },
-                        line, AN_FONT_BODY, ink, 1, GFX_ALIGN_CENTER);
-        }
-        ++n;
-        at += len;
-        while (*at == ' ') {
-            ++at;
-        }
-    }
-    return n;
+    return ui_wrap_center(c, RCARD_X + 12, WHY_Y, RCARD_W - 24, WHY_PITCH,
+                          WHY_LINES, why, AN_FONT_BODY, ink);
 }
 
 int analyser_screen_why_lines(const char *why)
@@ -1124,6 +1105,12 @@ static const char *why_text(void)
     case RX_LINK_S_RUN:
     default:
         break;
+    }
+    if (s.silent && s.auto_state == (uint8_t)RXBUS_AUTO_TRYING) {
+        static char why[64];
+
+        snprintf(why, sizeof(why), TR(AN_WHY_AUTO), rxbus_name(shown_bus()));
+        return why;
     }
     return s.silent        ? TR(AN_WHY_SILENT)
          : s.frame.failsafe   ? TR(AN_WHY_FAILSAFE)
@@ -1258,7 +1245,14 @@ static void draw_right(gfx_canvas_t *c)
     gfx_hline(c, x, RULE1_Y, w, ui_theme_color(UI_C_EDGE));
 
     char buf[24];
-    stat_row(c, 0, TR(AN_STAT_BUS), rxbus_name(shown_bus()));
+    if (s.auto_state == (uint8_t)RXBUS_AUTO_TRYING) {
+        snprintf(buf, sizeof(buf), TR(AN_BUS_TRY), rxbus_name(shown_bus()));
+    } else if (s.auto_state == (uint8_t)RXBUS_AUTO_FOUND) {
+        snprintf(buf, sizeof(buf), TR(AN_BUS_FOUND), rxbus_name(shown_bus()));
+    } else {
+        snprintf(buf, sizeof(buf), "%s", rxbus_name(shown_bus()));
+    }
+    stat_row(c, 0, TR(AN_STAT_BUS), buf);
     snprintf(buf, sizeof(buf), "%uHz", s.rate_hz);
     stat_row(c, 1, TR(AN_STAT_RATE), s.rate_known ? buf : "---");
     snprintf(buf, sizeof(buf), "%u", (unsigned)s.stats.frames);
@@ -1309,9 +1303,10 @@ static void draw_faces(gfx_canvas_t *c)
     const bool press_bus = s.press == PR_BUS;
     const bool press_port = s.press == PR_PORT;
 
-    if (bus_entries(ids) > 1) {
-        ui_choice_face(c, bus_face(), rxbus_name(bus_id()), press_bus,
-                       s.list_open && !s.list_port);
+    if (bus_entries(ids) > 0) {
+        ui_choice_face(c, bus_face(),
+                       auto_chosen() ? TR(AN_BUS_AUTO) : rxbus_name(bus_id()),
+                       press_bus, s.list_open && !s.list_port);
     } else {
         ui_choice_face_locked(c, bus_face(), rxbus_name(bus_id()));
     }

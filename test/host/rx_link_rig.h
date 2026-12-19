@@ -41,6 +41,8 @@ static struct {
     bool     take_ok;
     int      takes;
     uint8_t  last_port, last_bus;
+    uint8_t  take_log[64];   /* the bus of every OPEN taken, in order */
+    unsigned n_take;
     rxu_ev_t ev[4096];
     unsigned n_ev, rd;
     bool     lost_next;
@@ -68,6 +70,9 @@ static bool hk_take(void *c, uint8_t port, uint8_t pin, uint8_t bus)
     ++h.takes;
     h.last_port = port;
     h.last_bus = bus;
+    if (h.n_take < sizeof(h.take_log)) {
+        h.take_log[h.n_take++] = bus;
+    }
     return h.take_ok;
 }
 
@@ -189,7 +194,8 @@ static rx_link_feed_t feed(void)
     return f;
 }
 
-static void open_line(unsigned port)
+/* test_rx_link_auto.c opens the line through the control task's pass. */
+__attribute__((unused)) static void open_line(unsigned port)
 {
     rx_link_want(&g_l, true, (uint8_t)port, g_bus);
     ms(40u);

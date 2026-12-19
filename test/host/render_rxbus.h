@@ -19,6 +19,7 @@
 
 #include "analyser_screen.h"
 #include "rx_link.h"
+#include "rxbus_auto.h"
 #include "rxbus_set.h"
 #include "settings.h"
 #include "crsf.h"
@@ -53,13 +54,17 @@ static unsigned render_rxbus_us(unsigned t, unsigned ch)
 /**
  * @brief Whether @p view is one of these.
  * @param view The view's name.
- * @return true for analyser-sumd, analyser-crsf and analyser-exbus.
+ * @return true for analyser-sumd, analyser-crsf, analyser-exbus and the two
+ *         AUTO views: analyser-auto (a bus on trial, no frame yet) and
+ *         analyser-auto-found (a bus found and live).
  */
 static bool render_rxbus_view(const char *view)
 {
     return strcmp(view, "analyser-sumd") == 0
            || strcmp(view, "analyser-crsf") == 0
-           || strcmp(view, "analyser-exbus") == 0;
+           || strcmp(view, "analyser-exbus") == 0
+           || strcmp(view, "analyser-auto") == 0
+           || strcmp(view, "analyser-auto-found") == 0;
 }
 
 /**
@@ -69,7 +74,8 @@ static bool render_rxbus_view(const char *view)
  */
 static rxbus_id_t render_rxbus_id(const char *view)
 {
-    if (strcmp(view, "analyser-exbus") == 0) {
+    if (strcmp(view, "analyser-exbus") == 0
+        || strcmp(view, "analyser-auto") == 0) {
         return RXBUS_EXBUS_FAST;
     }
     return strcmp(view, "analyser-crsf") == 0 ? RXBUS_CRSF : RXBUS_SUMD;
@@ -128,12 +134,24 @@ static void render_rxbus_pose(const char *view)
     uint32_t gen = 0u;
     uint32_t us = 100000u;
 
+    const bool search = strncmp(view, "analyser-auto", 13) == 0;
+
     rxbus_set_init(&set);
     bus = rxbus_set_get(&set, id);
-    settings_set(SET_RX_BUS, (float)((unsigned)id + 1u));
+    settings_set(SET_RX_BUS, search ? 0.0f : (float)((unsigned)id + 1u));
     memset(&feed, 0, sizeof(feed));
     feed.status = (uint8_t)RX_LINK_S_RUN;
     feed.bus = (uint8_t)id;
+    feed.open_bus = (uint8_t)id;
+    if (strcmp(view, "analyser-auto") == 0) {
+        /* The search is on EX Bus at 250000 baud and no frame has come. */
+        feed.silent = true;
+        feed.auto_state = (uint8_t)RXBUS_AUTO_TRYING;
+        feed.now_ms = 300u;
+        analyser_screen_feed(&feed);
+        return;
+    }
+    feed.auto_state = search ? (uint8_t)RXBUS_AUTO_FOUND : 0u;
     for (unsigned t = 0u; t < RENDER_RXBUS_FRAMES; ++t) {
         uint8_t w[RXBUS_RAW_MAX];
         const size_t n = render_rxbus_wire(view, t, w, sizeof(w));
