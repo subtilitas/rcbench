@@ -94,7 +94,7 @@ TEST_CASE(a_frame_comes_out_in_microseconds_with_its_flags)
     rxbus_t *b = rxbus_sbus_init(&s);
     sbus_frame_t f;
     uint8_t raw[SBUS_FRAME_BYTES];
-    rxbus_frame_t out;
+    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
     uint8_t got[RXBUS_RAW_MAX];
 
     memset(&f, 0, sizeof(f));
@@ -125,7 +125,7 @@ TEST_CASE(the_gap_at_2000us_is_the_frame_boundary)
     rxbus_t *b = rxbus_sbus_init(&s);
     sbus_frame_t f;
     uint8_t raw[SBUS_FRAME_BYTES];
-    rxbus_frame_t out;
+    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
     rxbus_stats_t st;
 
     memset(&f, 0, sizeof(f));
@@ -168,7 +168,7 @@ TEST_CASE(a_wrong_tail_is_counted_and_the_clock_wraps_without_a_split)
     rxbus_t *b = rxbus_sbus_init(&s);
     sbus_frame_t f;
     uint8_t raw[SBUS_FRAME_BYTES];
-    rxbus_frame_t out;
+    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
     rxbus_stats_t st;
 
     memset(&f, 0, sizeof(f));
@@ -188,7 +188,7 @@ TEST_CASE(resync_forgets_the_half_frame_and_reset_the_counters)
     rxbus_t *b = rxbus_sbus_init(&s);
     sbus_frame_t f;
     uint8_t raw[SBUS_FRAME_BYTES];
-    rxbus_frame_t out;
+    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
     rxbus_stats_t st;
     uint8_t got[RXBUS_RAW_MAX];
 
@@ -225,7 +225,7 @@ TEST_CASE(the_view_gives_the_screen_its_s_bus_types)
     sbus_frame_t f, back;
     sbus_decoder_t dec;
     uint8_t raw[SBUS_FRAME_BYTES], got[SBUS_FRAME_BYTES];
-    rxbus_frame_t out;
+    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
 
     memset(&f, 0, sizeof(f));
     f.channel[3] = 1234u;
@@ -248,7 +248,7 @@ TEST_CASE(the_sumd_adapter_reports_flags_counters_raw_bytes_and_resyncs)
     sumd_frame_t f;
     uint8_t w[SUMD_FRAME_MAX];
     uint8_t got[RXBUS_RAW_MAX];
-    rxbus_frame_t out;
+    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
     rxbus_stats_t st;
     size_t n;
     unsigned frames = 0u;
@@ -323,7 +323,7 @@ TEST_CASE(the_crsf_adapter_reports_rc_frames_without_a_failsafe_flag)
     rxbus_t *b = rxbus_crsf_init(&s);
     uint8_t w[CRSF_FRAME_MAX];
     uint8_t got[RXBUS_RAW_MAX];
-    rxbus_frame_t out;
+    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
     rxbus_stats_t st;
     rxbus_link_t link;
     size_t n = crsf_wire(w, sizeof(w));
@@ -366,7 +366,7 @@ TEST_CASE(crsf_link_statistics_are_kept_and_go_stale_after_3s)
                                              60u, 96u, 0xFEu };
     uint8_t w[CRSF_FRAME_MAX];
     uint8_t rc[CRSF_FRAME_MAX];
-    rxbus_frame_t out;
+    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
     rxbus_stats_t st;
     rxbus_link_t link;
     const size_t n = crsf_encode(CRSF_TYPE_LINK_STATS, pay, sizeof(pay), w,

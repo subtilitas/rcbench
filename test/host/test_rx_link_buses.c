@@ -53,14 +53,15 @@ static void crsf_rc(uint32_t at_us, uint16_t ch0, uint8_t flags_on_5)
     uint16_t t[CRSF_CHANNELS];
     uint8_t pay[CRSF_RC_PAYLOAD];
     uint8_t w[CRSF_FRAME_MAX];
+    size_t n;
 
     for (unsigned i = 0; i < CRSF_CHANNELS; ++i) {
         t[i] = crsf_from_us(1500u);
     }
     t[0] = crsf_from_us(ch0);
     crsf_pack_channels(t, pay);
-    bytes(at_us, w, crsf_encode(CRSF_TYPE_RC, pay, sizeof(pay), w, sizeof(w)),
-          25u, flags_on_5);
+    n = crsf_encode(CRSF_TYPE_RC, pay, sizeof(pay), w, sizeof(w));
+    bytes(at_us, w, n, 25u, flags_on_5);
 }
 
 /* A CRSF link statistics frame: uplink RSSI -@p rssi dBm, LQ @p lq %. */
@@ -69,9 +70,10 @@ static void crsf_link_frame(uint32_t at_us, uint8_t rssi, uint8_t lq)
     const uint8_t pay[CRSF_LINK_PAYLOAD] = { rssi, 0u, lq, 7u, 0u, 2u, 3u,
                                              rssi, lq, 0u };
     uint8_t w[CRSF_FRAME_MAX];
+    const size_t n = crsf_encode(CRSF_TYPE_LINK_STATS, pay, sizeof(pay), w,
+                                 sizeof(w));
 
-    bytes(at_us, w, crsf_encode(CRSF_TYPE_LINK_STATS, pay, sizeof(pay), w,
-                                sizeof(w)), 25u, 0u);
+    bytes(at_us, w, n, 25u, 0u);
 }
 
 static void open_crsf(unsigned port)
@@ -254,7 +256,7 @@ TEST_CASE(a_crsf_frame_after_a_framing_error_decodes_and_a_bad_crc_is_counted)
 {
     rx_link_feed_t f;
     uint8_t w[26];
-    uint16_t t[CRSF_CHANNELS] = { 0 };
+    const uint16_t t[CRSF_CHANNELS] = { 0 };
     uint8_t pay[CRSF_RC_PAYLOAD];
 
     open_crsf(0u);
