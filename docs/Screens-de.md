@@ -4282,13 +4282,13 @@ eingeschaltetem Ausgang öffnet die Liste nicht.
 
 ![Receiver](img/de/analyser.png)
 
-RECEIVER zeigt sechzehn Kanäle in zwei Spalten mit je acht 44px hohen
+RECEIVER zeigt sechzehn Kanäle in zwei Spalten mit je acht 38px hohen
 Spuren. Jede enthält Kanalname in 10 x 20, Verlauf, einen 56px breiten
 Balken für den aktuellen Wert und Mikrosekunden in 8 x 16. Der Verlauf
 fasst 200 Werte, einen pro Pixel: etwa 2,8s bei 71 Frames pro Sekunde,
 also einem S.BUS-Frame alle 14ms. CH17 und CH18 sind digitale Kanäle.
 Ein Glitch erscheint als Spitze einer Spur. Ein Signalausfall setzt einen
-Lückenwert in jede Spur: eine 1px breite Linie über die 30px hohe Mulde
+Lückenwert in jede Spur: eine 1px breite Linie über die 24px hohe Mulde
 der Spur, in allen sechzehn beim selben Wert, mit unterbrochener Spur auf
 beiden Seiten.
 
@@ -4300,15 +4300,39 @@ und Werte des letzten Frames in der blassen Farbe (`UI_C_TEXT_FAINT`)
 stehen.
 
 Das 260px breite Zustandsfeld rechts zeigt den Zustand in 20 x 36 und
-bis zu drei Erklärungszeilen in 12 x 24. BUS, RATE, FRAMES, RESYNC und
-BAD TAIL stehen in 26px hohen Zeilen. Die 36px hohen Leuchten für CH17
-und CH18 zeigen gesetzte Digitalkanäle und sind nicht antippbar. KANÄLE
+bis zu drei Erklärungszeilen in 12 x 24. BUS, RATE, FRAMES, RESYNC,
+BAD TAIL und LEITUNG stehen in 26px hohen Zeilen. Die 36px hohen Leuchten für
+CH17 und CH18 stehen nebeneinander, zeigen gesetzte Digitalkanäle und sind
+nicht antippbar. KANÄLE
 und ROHDATEN sind 150 x 48px große Registerkarten. ROHDATEN zeigt die
 Bytes des letzten Frames, acht pro Zeile, sowie Decoderzähler in 8 x 16.
 Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und hat weder Halte-Taste noch OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
 
-Keine Firmware liefert Daten an RECEIVER (siehe
-[Empfängerbusse](Receivers-de.md)); die Seite zeigt KEIN SIGNAL.
+Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (S.BUS;
+gesperrt, solange das Panel einen Bus dekodiert) und der Programmierport,
+benannt wie auf der Seite SERVO, `PROGP02  GPIO 13` (`PROG-PORT 2` auf einem
+Board, dessen Pins nicht bekannt sind). Das Port-Feld öffnet eine
+Liste der vier Ports; eine Zeile wählt den Port, ein Tipp daneben schließt die
+Liste. Unter den Spuren schaltet das Feld PROG 5V die 5V der Ports für den
+Empfänger: PROG 5V EIN ist ein 2s-Halten, PROG 5V AUS wirkt beim Drücken. Die
+Seite fordert die Leitung beim IOmcu an, wenn sie nach oben kommt, und gibt sie
+zurück, wenn sie geht ([Empfängerbusse](Receivers-de.md)).
+
+![Receiver am rbmod-Träger](img/de/analyser-rbmod.png)
+
+![Die Portliste](img/de/analyser-rbmod-ports.png)
+
+Solange die Leitung nicht hört, zeigt das Zustandsfeld KEIN SIGNAL, und seine
+Zeile nennt den Grund: der IOmcu antwortet nicht, er hat keine Empfänger-Page,
+die Leitung wird geöffnet, eine andere Page hält die Ports oder der Heartbeat
+fehlt (Tippen für einen neuen Versuch), der Port hat keinen Pin, oder die
+Leitung ist nach einem Stopp geparkt (Tippen zum erneuten Hören). Ein Tipp auf
+das Zustandsfeld fragt die Leitung nach einem Stopp, einer Ablehnung oder einem
+nicht zurückgegebenen Pin erneut an. LEITUNG zeigt `---`, bis die Leitung hört.
+
+![Die Leitung nach einem Stopp geparkt](img/de/analyser-rbmod-stopped.png)
+
+![Die Leitung für einen von einer anderen Page gehaltenen Port abgelehnt](img/de/analyser-rbmod-held.png)
 
 Das Zustandsfeld zeigt KEIN SIGNAL, FAILSAFE, FRAME LOST oder LIVE mit
 einer Erklärungszeile:

@@ -1579,6 +1579,40 @@ UI_TEXT(AN_WHY_LOST, 0,
 UI_TEXT(AN_WHY_LIVE, 0,
     "Signal received from the transmitter.",
     "Signal vom Sender empfangen.")
+/* The state's line while the line is not listening: it names what is
+ * missing, or what to tap.  The line is drawn in three rows of 19 cells. */
+UI_TEXT(AN_WHY_DOWN, 57,
+    "The IOmcu does not answer.",
+    "Der IOmcu antwortet nicht.")
+UI_TEXT(AN_WHY_NO_PAGE, 57,
+    "This IOmcu has no receiver page. Update it.",
+    "IOmcu ohne Empfänger-Page. Bitte updaten.")
+UI_TEXT(AN_WHY_OPENING, 57,
+    "Opening the line.",
+    "Die Leitung wird geöffnet.")
+UI_TEXT(AN_WHY_HELD, 57,
+    "Another page holds the ports. Tap to retry.",
+    "Andere Page hält die Ports. Tippen für neuen Versuch.")
+UI_TEXT(AN_WHY_UNSAFE, 57,
+    "No heartbeat: line closed. Tap to retry.",
+    "Kein Heartbeat. Tippen für neuen Versuch.")
+UI_TEXT(AN_WHY_NO_PIN, 57,
+    "This port has no pin to hand over.",
+    "Dieser Port hat keinen Pin.")
+UI_TEXT(AN_WHY_REFUSED, 57,
+    "The IOmcu refused the line. Tap to retry.",
+    "IOmcu lehnt die Leitung ab. Tippen für neuen Versuch.")
+UI_TEXT(AN_WHY_STOPPED, 57,
+    "Line parked after a stop. Tap to listen again.",
+    "Leitung nach Stopp geparkt. Tippen zum Hören.")
+UI_TEXT(AN_WHY_NOT_BACK, 57,
+    "Port kept its pin. Tap to try again.",
+    "Pin nicht zurück. Tippen für neuen Versuch.")
+/* LINE ERR: bytes with a parity or framing error, lost bytes and records
+ * the IOmcu could not hold, summed. */
+UI_TEXT(AN_STAT_LINE, 9,
+    "LINE ERR",
+    "LEITUNG")
 /* The state card's counters, left of their values in the label face.  BUS,
  * RATE, FRAMES and RESYNC are the S.BUS field's own words in German too;
  * BAD TAIL counts frames whose end byte is wrong. */
@@ -16097,6 +16131,18 @@ UI_SETTING_LABEL(SET_RBMOD_PORTS,
 UI_SETTING_HELP(SET_RBMOD_PORTS,
     "1: port numbers in J1 order, 2: output channels too",
     "1: Portnummern in J1-Reihenfolge, 2: auch Ausgangskanäle")
+UI_SETTING_LABEL(SET_RX_BUS,
+    "Receiver bus",
+    "Empfängerbus")
+UI_SETTING_HELP(SET_RX_BUS,
+    "0: AUTO, n: the bus numbered n - 1 on the RECEIVER screen",
+    "0: AUTO, n: der Bus mit der Nummer n - 1 auf dem RECEIVER-Bildschirm")
+UI_SETTING_LABEL(SET_RX_PORT,
+    "Receiver port",
+    "Empfängerport")
+UI_SETTING_HELP(SET_RX_PORT,
+    "The programming port the receiver is on, 0 to 3",
+    "Der Programmierport, an dem der Empfänger hängt, 0 bis 3")
 UI_TEXT(SNODE_ENTRY, 16,
     "SERVO NODE",
     "SERVOMODUL")

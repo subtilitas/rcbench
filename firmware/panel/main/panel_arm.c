@@ -140,6 +140,7 @@ void control_setup(telemetry_sim_t *sim, bench_state_t *bench)
     hitec_link_init(&s_hitec_link);
     esc_link_init(&s_esc_link);
     yge_link_init(&s_yge_link);
+    rx_init();
     prog_link_init(&s_prog_link);
     s_supply_ms      = now_ms();
     s_supply_step_ms = now_ms();

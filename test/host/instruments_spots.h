@@ -53,12 +53,12 @@
 
 #define AN_CARD_Y          64            /**< The lanes' card's top. */
 #define AN_LANE_TOP        72            /**< The first lane's top. */
-#define AN_LANE_H          44            /**< A lane's height, px. */
+#define AN_LANE_H          38            /**< A lane's height, px. */
 #define AN_COL_X(i)        (16 + (i) * 362)  /**< Lane column @p i. */
 #define AN_LANE_W          350           /**< A lane's width, px. */
 #define AN_RCARD_X         756           /**< The state card's left edge. */
 #define AN_RCARD_W         260           /**< Its width, px. */
-#define AN_CH17_Y          346           /**< CH17's top. */
+#define AN_CH17_Y          372           /**< CH17's top. */
 #define AN_CHN_H           36            /**< CH17's and CH18's height. */
 
 #define BT_LCARD_W         640           /**< The plot card's width, px. */

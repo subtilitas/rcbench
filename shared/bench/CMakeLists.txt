@@ -34,6 +34,8 @@ set(SRCS
     esc_prog.c
     esc_prog_file.c
     yge_link.c
+    rx_link.c
+    rxbus.c
     yge_prog.c
     yge_prog_file.c
     hitec_rx_link.c

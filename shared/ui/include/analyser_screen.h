@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "rx_link.h"
 #include "sbus.h"
 #include "ui_screen.h"
 
@@ -52,6 +53,15 @@ void analyser_screen_push(const sbus_frame_t *frame,
 void analyser_screen_silent(uint32_t now_ms);
 
 /**
+ * @brief Takes what the control task's receiver link reports (rx_link.h):
+ *        the state of the line, each new frame, the counters.  Call it from
+ *        the render loop with the snapshot's copy.
+ *
+ * @param feed What rx_link_feed() filled; NULL is ignored.
+ */
+void analyser_screen_feed(const rx_link_feed_t *feed);
+
+/**
  * @brief The frame rate RATE shows: the frames of a window of at least
  *        1000ms divided by the window's length, rounded to 1Hz.  The window
  *        starts at the first frame and at the first frame after a silence.
@@ -60,6 +70,13 @@ void analyser_screen_silent(uint32_t now_ms);
  *         shows `---`.
  */
 bool analyser_screen_rate(unsigned *hz);
+
+/**
+ * @brief The decoder counters the screen shows: its frames, resynchronised
+ *        bytes and bad tails.
+ * @param out Takes the counters; NULL does nothing.
+ */
+void analyser_screen_stats(rxbus_stats_t *out);
 
 /**
  * @brief The lines a state's line takes on the state card, in the 12 x 24

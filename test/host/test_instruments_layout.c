@@ -261,7 +261,7 @@ TEST_CASE(receiver_draws_nothing_under_the_alert_band)
     const int cards[4] = { UI_MARGIN, AN_RCARD_X - 8 - UI_MARGIN,
                            AN_RCARD_X, AN_RCARD_W };
     CHECK(AN_LANE_TOP + 8 * AN_LANE_H <= IN_TEXT_FLOOR);
-    CHECK(AN_CH17_Y + 2 * AN_CHN_H + 8 <= IN_TEXT_FLOOR);
+    CHECK(AN_CH17_Y + AN_CHN_H <= IN_TEXT_FLOOR);
     CHECK(AN_COL_X(1) + AN_LANE_W <= AN_RCARD_X - 8 - 4);
     for (int lang = 0; lang < 2; ++lang) {
         ui_text_set_language((ui_lang_t)lang);

@@ -6,13 +6,25 @@ order: 40
 
 # Receiver
 
-RECEIVER zeigt die Daten eines S.BUS-Empfängers: sechzehn Kanäle mit ihrem Verlauf, zwei digitale Kanäle, die Frame-Rate und die Zähler des Decoders. Öffne die Seite über die Kachel RECEIVER im [Menü](overview.md). Die Kachel trägt in diesem Release die Markierung SIMULIERT.
+RECEIVER zeigt die Daten eines S.BUS-Empfängers: sechzehn Kanäle mit ihrem Verlauf, zwei digitale Kanäle, die Frame-Rate und die Zähler des Decoders. Öffne die Seite über die Kachel RECEIVER im [Menü](overview.md). Die Kachel trägt die Markierung SIMULIERT, solange der IOmcu keine Empfänger-Pages hat (Boards 3 und 4 und ein IOmcu vor Link 4.51).
 
-## Am Prüfstand: KEIN SIGNAL
+## Einen Empfänger anschließen
+
+![Die Seite RECEIVER am rbmod-Träger](view:analyser-rbmod)
+
+Schließe einen S.BUS-Empfänger an eine Position von J1 an: Signal an den Signalpin, Masse an Masse, seine Versorgung an den Versorgungspin der Position. Wähle die Position im Port-Feld, `PROGP01  GPIO 0` bis `PROGP04  GPIO 15`, und schalte die Versorgung des Empfängers mit PROG 5V EIN ein, einem 2s-Halten im Feld unter den Spuren. Die Seite fordert die Leitung beim IOmcu an, solange sie oben ist. Die Bench darf dabei armen und ihre anderen Ausgänge treiben; nur die PWM des gehaltenen Ports ist blockiert.
+
+![Die Portliste](view:analyser-rbmod-ports)
+
+## KEIN SIGNAL
 
 ![Die Seite RECEIVER ohne Signal auf der Leitung](view:analyser-silent)
 
-In diesem Release liefert keine der beiden Platinen Bytes an diese Seite. Der S.BUS-Decoder ist gebaut und getestet, aber kein Firmware-Image verbindet ihn mit einer Bytequelle. Die Seite zeigt daher KEIN SIGNAL und `Kein Signal auf der Leitung.`. Die Spuren sind leer, die Werte zeigen `---`, und unter ROHDATEN steht `Noch keine Daten dekodiert.`.
+Das Zustandsfeld zeigt KEIN SIGNAL, solange 100ms lang kein Frame ankam und solange die Leitung nicht hört. Die Zeile unter dem Wort nennt den Grund: der IOmcu antwortet nicht, er hat keine Empfänger-Page, eine andere Page hält die Ports, der Heartbeat fehlt, der Port hat keinen Pin, oder die Leitung ist nach einem Stopp geparkt. Ein Tipp auf das Zustandsfeld fragt die Leitung nach einem Stopp oder einer Ablehnung erneut an.
+
+![Die Leitung nach einem Stopp geparkt](view:analyser-rbmod-stopped)
+
+![Die Leitung für einen von einer anderen Page gehaltenen Port abgelehnt](view:analyser-rbmod-held)
 
 ## Was ein gespeister Bildschirm zeigt
 
@@ -25,6 +37,7 @@ Der Host-Renderer liefert die Frames für die Bilder in diesem Abschnitt. Die Bi
 | CH01 bis CH16 | eine Spur je Kanal: etwa 2,8s Verlauf bei 71 Frames je Sekunde, 200 Werte, ein Balken für den aktuellen Wert und der Wert in us |
 | Zustandsblock | KEIN SIGNAL, FRAME LOST, FAILSAFE oder LIVE, mit einer Zeile darunter |
 | BUS | `S.BUS` |
+| LEITUNG | Bytes mit Paritäts- oder Framing-Fehler, auf der Leitung verlorene Bytes und Records, die der IOmcu nicht halten konnte, seit dem Öffnen der Leitung; keiner davon schaltet einen Ausgang ab |
 | RATE | Frames pro Sekunde, in Hz: die Frames eines Fensters von mindestens 1000ms geteilt durch seine Länge; `---` in der ersten Sekunde und nach einer Stille |
 | FRAMES, RESYNC, BAD TAIL | dekodierte Frames, Neusynchronisierungen, Frames mit einem Abschluss, den der Decoder ablehnt |
 | DIGITAL | CH17 und CH18 als Leuchten: Der Punkt leuchtet, solange der Kanal gesetzt ist. Die Leuchten reagieren nicht auf Antippen. |

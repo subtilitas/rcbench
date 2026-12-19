@@ -1,0 +1,227 @@
+/*
+ * The receiver bus interface (rxbus.h) and the S.BUS decoder behind it
+ * (rxbus_sbus.c): timeouts, character times and names per bus, the setting's
+ * AUTO value, frames at the gap, the failsafe and frame-lost flags, the
+ * newest frame's bytes, the counters and the resync.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <string.h>
+
+#include "greatest.h"
+
+#include "rxbus_sbus.h"
+
+TEST_CASE(the_silence_timeouts_are_per_bus_in_ms)
+{
+    CHECK_EQ(rxbus_silent_ms(RXBUS_SBUS), 100u);
+    CHECK_EQ(rxbus_silent_ms(RXBUS_IBUS), 100u);
+    CHECK_EQ(rxbus_silent_ms(RXBUS_SUMD), 100u);
+    CHECK_EQ(rxbus_silent_ms(RXBUS_SRXL2), 100u);
+    CHECK_EQ(rxbus_silent_ms(RXBUS_CRSF), 250u);
+    CHECK_EQ(rxbus_silent_ms(RXBUS_EXBUS), 200u);
+    CHECK_EQ(rxbus_silent_ms(RXBUS_EXBUS_FAST), 200u);
+    CHECK_EQ(rxbus_silent_ms((rxbus_id_t)RXBUS_COUNT), 100u);
+}
+
+TEST_CASE(a_character_takes_its_bits_over_the_baud_rounded_up)
+{
+    CHECK_EQ(rxbus_char_us(RXBUS_SBUS), 120u);
+    CHECK_EQ(rxbus_char_us(RXBUS_IBUS), 87u);
+    CHECK_EQ(rxbus_char_us(RXBUS_CRSF), 25u);
+    CHECK_EQ(rxbus_char_us(RXBUS_EXBUS_FAST), 40u);
+    CHECK_EQ(rxbus_char_us((rxbus_id_t)RXBUS_COUNT), 0u);
+}
+
+TEST_CASE(names_and_the_auto_choice)
+{
+    CHECK(strcmp(rxbus_name(RXBUS_SBUS), "S.BUS") == 0);
+    CHECK(strcmp(rxbus_name((rxbus_id_t)RXBUS_COUNT), "?") == 0);
+    CHECK(rxbus_decoded(RXBUS_SBUS));
+    CHECK(!rxbus_decoded(RXBUS_CRSF));
+    /* AUTO and a bus nobody decodes open S.BUS; a decoded bus is itself. */
+    CHECK_EQ(rxbus_resolve(RXBUS_CHOICE_AUTO), RXBUS_SBUS);
+    CHECK_EQ(rxbus_resolve(1u), RXBUS_SBUS);
+    CHECK_EQ(rxbus_resolve(4u), RXBUS_SBUS);
+    CHECK_EQ(rxbus_resolve(99u), RXBUS_SBUS);
+}
+
+/* Feeds one frame from @p at_us; returns the frames it completed. */
+static unsigned feed_frame(rxbus_t *b, uint32_t at_us, const uint8_t *raw,
+                           rxbus_frame_t *out)
+{
+    unsigned n = 0u;
+
+    for (unsigned i = 0; i < SBUS_FRAME_BYTES; ++i) {
+        if (b->ops->byte(b, raw[i], at_us + i * 120u, out)) {
+            ++n;
+        }
+    }
+    return n;
+}
+
+TEST_CASE(a_frame_comes_out_in_microseconds_with_its_flags)
+{
+    rxbus_sbus_t s;
+    rxbus_t *b = rxbus_sbus_init(&s);
+    sbus_frame_t f;
+    uint8_t raw[SBUS_FRAME_BYTES];
+    rxbus_frame_t out;
+    uint8_t got[RXBUS_RAW_MAX];
+
+    memset(&f, 0, sizeof(f));
+    for (unsigned i = 0; i < SBUS_CHANNELS; ++i) {
+        f.channel[i] = sbus_from_us((uint16_t)(1000u + 50u * i));
+    }
+    f.ch17 = true;
+    f.failsafe = true;
+    CHECK(sbus_encode(&f, raw));
+    CHECK_EQ(b->id, RXBUS_SBUS);
+    CHECK_EQ(b->ops->raw(b, got, sizeof(got)), 0u);
+    CHECK_EQ(feed_frame(b, 1000u, raw, &out), 1u);
+    CHECK_EQ(out.n, 16u);
+    for (unsigned i = 0; i < SBUS_CHANNELS; ++i) {
+        CHECK_EQ(out.us[i], sbus_to_us(f.channel[i]));
+    }
+    CHECK(out.ch17 && !out.ch18);
+    CHECK(out.failsafe && !out.frame_lost);
+    CHECK_EQ(b->ops->raw(b, got, sizeof(got)), SBUS_FRAME_BYTES);
+    CHECK_EQ(memcmp(got, raw, SBUS_FRAME_BYTES), 0);
+    /* A short buffer takes what fits. */
+    CHECK_EQ(b->ops->raw(b, got, 4u), 4u);
+}
+
+TEST_CASE(the_gap_at_2000us_is_the_frame_boundary)
+{
+    rxbus_sbus_t s;
+    rxbus_t *b = rxbus_sbus_init(&s);
+    sbus_frame_t f;
+    uint8_t raw[SBUS_FRAME_BYTES];
+    rxbus_frame_t out;
+    rxbus_stats_t st;
+
+    memset(&f, 0, sizeof(f));
+    CHECK(sbus_encode(&f, raw));
+    /* Half a frame, a gap of 1999us (not a boundary), the rest: the frame
+     * is whole.  A gap of 2000us drops the half. */
+    for (unsigned i = 0; i < 10u; ++i) {
+        CHECK(!b->ops->byte(b, raw[i], 100u + i * 120u, &out));
+    }
+    {
+        const uint32_t t = 100u + 9u * 120u + 1999u;
+        unsigned n = 0u;
+
+        for (unsigned i = 10u; i < SBUS_FRAME_BYTES; ++i) {
+            n += b->ops->byte(b, raw[i], t + (i - 10u) * 120u, &out) ? 1u : 0u;
+        }
+        CHECK_EQ(n, 1u);
+    }
+    b->ops->reset(b);
+    for (unsigned i = 0; i < 10u; ++i) {
+        CHECK(!b->ops->byte(b, raw[i], 100u + i * 120u, &out));
+    }
+    {
+        const uint32_t t = 100u + 9u * 120u + 2000u;
+        unsigned n = 0u;
+
+        for (unsigned i = 10u; i < SBUS_FRAME_BYTES; ++i) {
+            n += b->ops->byte(b, raw[i], t + (i - 10u) * 120u, &out) ? 1u : 0u;
+        }
+        CHECK_EQ(n, 0u);
+    }
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.frames, 0u);
+    CHECK(st.resyncs >= 1u);
+}
+
+TEST_CASE(a_wrong_tail_is_counted_and_the_clock_wraps_without_a_split)
+{
+    rxbus_sbus_t s;
+    rxbus_t *b = rxbus_sbus_init(&s);
+    sbus_frame_t f;
+    uint8_t raw[SBUS_FRAME_BYTES];
+    rxbus_frame_t out;
+    rxbus_stats_t st;
+
+    memset(&f, 0, sizeof(f));
+    CHECK(sbus_encode(&f, raw));
+    /* The 32-bit microsecond clock wraps inside the frame. */
+    CHECK_EQ(feed_frame(b, 0xFFFFFFFFu - 1000u, raw, &out), 1u);
+    raw[SBUS_FRAME_BYTES - 1u] = 0x55u;
+    CHECK_EQ(feed_frame(b, 50000u, raw, &out), 0u);
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.frames, 1u);
+    CHECK_EQ(st.bad_tail, 1u);
+}
+
+TEST_CASE(resync_forgets_the_half_frame_and_reset_the_counters)
+{
+    rxbus_sbus_t s;
+    rxbus_t *b = rxbus_sbus_init(&s);
+    sbus_frame_t f;
+    uint8_t raw[SBUS_FRAME_BYTES];
+    rxbus_frame_t out;
+    rxbus_stats_t st;
+    uint8_t got[RXBUS_RAW_MAX];
+
+    memset(&f, 0, sizeof(f));
+    CHECK(sbus_encode(&f, raw));
+    CHECK_EQ(feed_frame(b, 1000u, raw, &out), 1u);
+    for (unsigned i = 0; i < 10u; ++i) {
+        (void)b->ops->byte(b, raw[i], 20000u + i * 120u, &out);
+    }
+    b->ops->resync(b);
+    /* The rest of that frame is no frame. */
+    {
+        unsigned n = 0u;
+
+        for (unsigned i = 10u; i < SBUS_FRAME_BYTES; ++i) {
+            n += b->ops->byte(b, raw[i], 21200u + (i - 10u) * 120u, &out)
+                     ? 1u : 0u;
+        }
+        CHECK_EQ(n, 0u);
+    }
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.frames, 1u);
+    b->ops->reset(b);
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.frames, 0u);
+    CHECK_EQ(b->ops->raw(b, got, sizeof(got)), 0u);
+    CHECK(rxbus_sbus_init(NULL) == NULL);
+}
+
+TEST_CASE(the_view_gives_the_screen_its_s_bus_types)
+{
+    rxbus_sbus_t s;
+    rxbus_t *b = rxbus_sbus_init(&s);
+    sbus_frame_t f, back;
+    sbus_decoder_t dec;
+    uint8_t raw[SBUS_FRAME_BYTES], got[SBUS_FRAME_BYTES];
+    rxbus_frame_t out;
+
+    memset(&f, 0, sizeof(f));
+    f.channel[3] = 1234u;
+    f.frame_lost = true;
+    CHECK(sbus_encode(&f, raw));
+    CHECK_EQ(rxbus_sbus_view(&s, &back, &dec, got), 0u);
+    CHECK_EQ(feed_frame(b, 1000u, raw, &out), 1u);
+    CHECK_EQ(rxbus_sbus_view(&s, &back, &dec, got), SBUS_FRAME_BYTES);
+    CHECK_EQ(back.channel[3], 1234u);
+    CHECK(back.frame_lost);
+    CHECK_EQ(dec.frames, 1u);
+    CHECK_EQ(memcmp(got, raw, SBUS_FRAME_BYTES), 0);
+    CHECK_EQ(rxbus_sbus_view(NULL, &back, &dec, got), 0u);
+}
+
+int main(void)
+{
+    RUN(the_silence_timeouts_are_per_bus_in_ms);
+    RUN(a_character_takes_its_bits_over_the_baud_rounded_up);
+    RUN(names_and_the_auto_choice);
+    RUN(a_frame_comes_out_in_microseconds_with_its_flags);
+    RUN(the_gap_at_2000us_is_the_frame_boundary);
+    RUN(a_wrong_tail_is_counted_and_the_clock_wraps_without_a_split);
+    RUN(resync_forgets_the_half_frame_and_reset_the_counters);
+    RUN(the_view_gives_the_screen_its_s_bus_types);
+    return test_summary("rxbus");
+}
