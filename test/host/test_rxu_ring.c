@@ -7,7 +7,8 @@
  * Under test: the bits of a word for 8N1 and 8E2; the parity of every byte
  * value with the parity bit right and wrong; a low stop bit; the tail across
  * the end of the ring; the head at 0 with the tail behind it; a ring the line
- * has filled ahead of the reader (the lap), its loss marked on the next byte;
+ * has written right round ahead of the reader (the lap): the reader jumps to
+ * the head, writes nothing into the ring and reports the loss once;
  * a read with room for less than is there; arguments.
  *
  * SPDX-License-Identifier: MIT
@@ -49,8 +50,8 @@ static bool even_bit(uint8_t v)
 
 static void fresh(bool nine)
 {
-    rxu_ring_init(&r, nine, words);
     memset(stamps, 0, sizeof(stamps));
+    rxu_ring_init(&r, nine, stamps);
 }
 
 /* The line wrote entry @p at: the word, then the stamp. */
@@ -60,14 +61,11 @@ static void line_writes(uint32_t at, uint32_t word, uint32_t stamp)
     stamps[at & (RXU_RING_ENTRIES - 1u)] = stamp;
 }
 
-TEST_CASE(a_new_reader_has_an_empty_ring_and_reads_nothing)
+TEST_CASE(a_new_reader_reads_nothing_and_writes_nothing)
 {
     rxu_ev_t ev[4];
 
     fresh(false);
-    for (unsigned i = 0; i < RXU_RING_ENTRIES; ++i) {
-        CHECK_EQ(words[i], RXU_RING_EMPTY);
-    }
     CHECK_EQ(rxu_ring_take(&r, words, stamps, 0u, ev, 4u), 0u);
     CHECK_EQ(r.laps, 0u);
 }
@@ -87,8 +85,8 @@ TEST_CASE(an_8n1_word_is_a_byte_with_its_stamp)
     CHECK_EQ(ev[1].byte, 0x00u);
     CHECK_EQ(ev[2].byte, 0xFFu);
     CHECK_EQ(ev[2].stamp_us, 0xFFFFFFFFu);
-    /* Taken entries are empty again, and a second read finds nothing. */
-    CHECK_EQ(words[0], RXU_RING_EMPTY);
+    /* The reader leaves the ring as it is, and a second read finds nothing. */
+    CHECK_EQ(words[0], w8(0xA5u, true));
     CHECK_EQ(rxu_ring_take(&r, words, stamps, 3u, ev, 4u), 0u);
     /* 8N1 has no parity check, whatever the data holds. */
     CHECK_EQ(r.parity, 0u);
@@ -160,10 +158,6 @@ TEST_CASE(the_tail_goes_round_the_end_of_the_ring)
     }
     CHECK_EQ(r.tail, 4u);
     CHECK_EQ(r.laps, 0u);
-    /* The one before the tail was read; the ring holds nothing else. */
-    for (unsigned i = 0; i < RXU_RING_ENTRIES; ++i) {
-        CHECK_EQ(words[i], RXU_RING_EMPTY);
-    }
 }
 
 TEST_CASE(a_read_with_less_room_than_there_is_takes_the_rest_next)
@@ -183,83 +177,116 @@ TEST_CASE(a_read_with_less_room_than_there_is_takes_the_rest_next)
     CHECK_EQ(rxu_ring_take(&r, words, stamps, 7u, ev, 0u), 0u);
 }
 
-TEST_CASE(a_ring_the_line_filled_ahead_of_the_reader_is_a_lap)
+/* The line writes @p n entries from @p at on, the stamps 1000 + 87 * i. */
+static void line_writes_run(uint32_t at, unsigned n, uint32_t first_stamp)
+{
+    for (unsigned i = 0; i < n; ++i) {
+        line_writes(at + i, w8((uint8_t)(at + i), true), first_stamp + 87u * i);
+    }
+}
+
+TEST_CASE(a_ring_written_right_round_is_a_lap_the_reader_jumps_to_the_head)
 {
     static rxu_ev_t ev[8];
 
     fresh(false);
     /* The reader at 0 has read nothing for a whole ring: the line wrote every
-     * entry up to the one before the tail (2047) and is on its stamp. */
-    for (unsigned i = 0; i < RXU_RING_ENTRIES; ++i) {
-        line_writes(i, w8((uint8_t)i, true), 100u + i);
-    }
-    /* Head 2047: entry 2047's word is in, its stamp not yet. */
-    CHECK_EQ(rxu_ring_take(&r, words, stamps, 2047u, ev, 8u), 0u);
+     * entry, and is on its 2049th: the head is 1 and entry 0 is its. */
+    line_writes_run(0u, RXU_RING_ENTRIES, 100u);
+    line_writes(0u, w8(0x55u, true), 500000u);
+    CHECK_EQ(rxu_ring_take(&r, words, stamps, 1u, ev, 8u), 0u);
     CHECK_EQ(r.laps, 1u);
-    CHECK_EQ(r.tail, 2047u);
-    /* All the entries but the one in progress are given up. */
-    CHECK(words[0] == RXU_RING_EMPTY);
-    CHECK(words[2046] == RXU_RING_EMPTY);
-    CHECK(words[2047] != RXU_RING_EMPTY);
-    /* The line finishes entry 2047 and writes two more; the first byte after
-     * the loss says so. */
-    stamps[2047] = 9000u;
-    line_writes(0u, w8(0x77u, true), 9001u);
-    line_writes(1u, w8(0x78u, true), 9002u);
-    CHECK_EQ(rxu_ring_take(&r, words, stamps, 2u, ev, 8u), 3u);
-    CHECK_EQ(ev[0].byte, 0xFFu);            /* 2047 & 0xFF */
-    CHECK_EQ(ev[0].flags, RXU_EV_LOST);
-    CHECK_EQ(ev[1].byte, 0x77u);
-    CHECK_EQ(ev[1].flags, 0u);
+    CHECK_EQ(r.lost_entries, RXU_RING_ENTRIES);
+    CHECK_EQ(r.tail, 1u);
+    /* The ring is not written. */
+    CHECK_EQ(words[0], w8(0x55u, true));
+    CHECK_EQ(words[7], w8(7u, true));
+    /* It is reported once. */
+    CHECK(rxu_ring_take_lost(&r));
+    CHECK(!rxu_ring_take_lost(&r));
+    /* What the line writes after the jump is read, in order, with no mark of
+     * its own and no second lap. */
+    line_writes(1u, w8(0x77u, true), 500100u);
+    line_writes(2u, w8(0x78u, true), 500200u);
+    CHECK_EQ(rxu_ring_take(&r, words, stamps, 3u, ev, 8u), 2u);
+    CHECK_EQ(ev[0].byte, 0x77u);
+    CHECK_EQ(ev[0].flags, 0u);
+    CHECK_EQ(ev[1].byte, 0x78u);
     CHECK_EQ(r.laps, 1u);
-    CHECK(!r.lost);
 }
 
-TEST_CASE(an_entry_the_lap_recovery_cleared_after_the_line_wrote_it_is_lost_not_0xff)
+TEST_CASE(a_ring_written_exactly_round_is_given_up_too)
 {
     static rxu_ev_t ev[8];
 
     fresh(false);
-    /* The recovery cleared entries 0 and 1 after the line wrote them: the
-     * line passed the head it was read at.  Entry 2 is intact. */
-    stamps[2] = 300u;
-    words[2] = w8(0x42u, true);
-    stamps[3] = 400u;
-    words[3] = w8(0x43u, true);
-    CHECK_EQ(rxu_ring_take(&r, words, stamps, 4u, ev, 8u), 2u);
-    CHECK_EQ(ev[0].byte, 0x42u);
-    CHECK_EQ(ev[0].flags, RXU_EV_LOST);
-    CHECK_EQ(ev[1].byte, 0x43u);
-    CHECK_EQ(ev[1].flags, 0u);
-    CHECK_EQ(r.tail, 4u);
-    /* Nothing but cleared entries: no byte, the loss kept for the next. */
-    CHECK_EQ(rxu_ring_take(&r, words, stamps, 6u, ev, 8u), 0u);
-    CHECK(r.lost);
-    CHECK_EQ(r.tail, 6u);
-    stamps[6] = 500u;
-    words[6] = w8(0x44u, true);
-    CHECK_EQ(rxu_ring_take(&r, words, stamps, 7u, ev, 8u), 1u);
-    CHECK_EQ(ev[0].flags, RXU_EV_LOST);
+    /* 2048 entries written, none overwritten twice: the head is back at 0. */
+    line_writes_run(0u, RXU_RING_ENTRIES, 100u);
+    CHECK_EQ(rxu_ring_take(&r, words, stamps, 0u, ev, 8u), 0u);
+    CHECK_EQ(r.laps, 1u);
+    CHECK(rxu_ring_take_lost(&r));
 }
 
-TEST_CASE(a_lap_with_nothing_complete_keeps_its_loss_for_the_next_byte)
+TEST_CASE(a_lap_found_at_a_read_with_a_byte_after_it_in_the_ring_reads_that_byte_next)
 {
-    rxu_ev_t ev[2];
+    static rxu_ev_t ev[8];
 
     fresh(false);
-    for (unsigned i = 0; i < RXU_RING_ENTRIES; ++i) {
-        line_writes(i, w8(0x11u, true), i);
-    }
-    CHECK_EQ(rxu_ring_take(&r, words, stamps, 0u, ev, 2u), 0u);
-    CHECK(r.lost);
+    line_writes_run(0u, RXU_RING_ENTRIES, 100u);
+    CHECK_EQ(rxu_ring_take(&r, words, stamps, 0u, ev, 8u), 0u);
+    CHECK(rxu_ring_take_lost(&r));
+    line_writes(0u, w8(0x42u, true), 900000u);
+    CHECK_EQ(rxu_ring_take(&r, words, stamps, 1u, ev, 8u), 1u);
+    CHECK_EQ(ev[0].byte, 0x42u);
+    CHECK_EQ(ev[0].stamp_us, 900000u);
+    CHECK(!rxu_ring_take_lost(&r));
+}
+
+TEST_CASE(entries_short_of_a_lap_are_all_read_up_to_2047)
+{
+    static rxu_ev_t ev[RXU_RING_ENTRIES];
+
+    fresh(false);
+    /* 2047 entries written: the slot before the tail is untouched. */
+    line_writes_run(0u, RXU_RING_ENTRIES - 1u, 100u);
+    CHECK_EQ(rxu_ring_take(&r, words, stamps, RXU_RING_ENTRIES - 1u, ev,
+                           RXU_RING_ENTRIES),
+             RXU_RING_ENTRIES - 1u);
+    CHECK_EQ(r.laps, 0u);
+    CHECK(!rxu_ring_take_lost(&r));
+    CHECK_EQ(ev[2046].byte, (uint8_t)2046u);
+}
+
+TEST_CASE(a_lap_after_a_partial_read_is_found_by_the_last_stamp_read)
+{
+    static rxu_ev_t ev[8];
+
+    fresh(false);
+    line_writes_run(0u, 10u, 100u);
+    CHECK_EQ(rxu_ring_take(&r, words, stamps, 10u, ev, 8u), 8u);
+    /* Two entries are left; the line then writes the whole ring over. */
+    line_writes_run(10u, RXU_RING_ENTRIES, 200000u);
+    CHECK_EQ(rxu_ring_take(&r, words, stamps, 10u, ev, 8u), 0u);
     CHECK_EQ(r.laps, 1u);
-    /* Another read before a byte arrives is no second lap. */
-    CHECK_EQ(rxu_ring_take(&r, words, stamps, 0u, ev, 2u), 0u);
-    CHECK_EQ(r.laps, 1u);
-    stamps[0] = 55u;
-    words[0] = w8(0x22u, true);
-    CHECK_EQ(rxu_ring_take(&r, words, stamps, 1u, ev, 2u), 1u);
-    CHECK_EQ(ev[0].flags, RXU_EV_LOST);
+}
+
+TEST_CASE(a_skip_gives_up_what_waits_counts_it_exactly_and_reports_one_loss)
+{
+    static rxu_ev_t ev[8];
+
+    fresh(false);
+    line_writes_run(0u, 5u, 100u);
+    rxu_ring_skip(&r, stamps, 5u);
+    CHECK_EQ(r.lost_entries, 5u);
+    CHECK_EQ(r.tail, 5u);
+    CHECK(rxu_ring_take_lost(&r));
+    CHECK(!rxu_ring_take_lost(&r));
+    CHECK_EQ(rxu_ring_take(&r, words, stamps, 5u, ev, 8u), 0u);
+    line_writes(5u, w8(0x66u, true), 7000u);
+    CHECK_EQ(rxu_ring_take(&r, words, stamps, 6u, ev, 8u), 1u);
+    CHECK_EQ(ev[0].byte, 0x66u);
+    rxu_ring_skip(NULL, stamps, 0u);
+    rxu_ring_skip(&r, NULL, 0u);
 }
 
 TEST_CASE(arguments_that_are_missing_read_nothing)
@@ -271,17 +298,13 @@ TEST_CASE(arguments_that_are_missing_read_nothing)
     CHECK_EQ(rxu_ring_take(&r, NULL, stamps, 0u, ev, 1u), 0u);
     CHECK_EQ(rxu_ring_take(&r, words, NULL, 0u, ev, 1u), 0u);
     CHECK_EQ(rxu_ring_take(&r, words, stamps, 0u, NULL, 1u), 0u);
-    rxu_ring_init(NULL, false, words);
+    rxu_ring_init(NULL, false, stamps);
+    CHECK(!rxu_ring_take_lost(NULL));
     r.tail = 7u;
-    rxu_ring_init(&r, false, NULL);       /* no ring to empty */
+    rxu_ring_init(&r, false, NULL);       /* the stamps are taken as 0 */
     CHECK_EQ(r.tail, 0u);
     /* A head past the ring is taken modulo its size. */
     line_writes(0u, w8(0x42u, true), 3u);
-    for (unsigned i = 0; i < RXU_RING_ENTRIES; ++i) {
-        if (i != 0u) {
-            words[i] = RXU_RING_EMPTY;
-        }
-    }
     CHECK_EQ(rxu_ring_take(&r, words, stamps, RXU_RING_ENTRIES + 1u, ev, 1u),
              1u);
     CHECK_EQ(ev[0].byte, 0x42u);
@@ -289,16 +312,19 @@ TEST_CASE(arguments_that_are_missing_read_nothing)
 
 int main(void)
 {
-    RUN(a_new_reader_has_an_empty_ring_and_reads_nothing);
+    RUN(a_new_reader_reads_nothing_and_writes_nothing);
     RUN(an_8n1_word_is_a_byte_with_its_stamp);
     RUN(a_low_stop_bit_is_a_framing_error_and_counted);
     RUN(parity_is_checked_for_every_byte_value_in_8e2);
     RUN(parity_and_framing_together_count_each);
     RUN(the_tail_goes_round_the_end_of_the_ring);
     RUN(a_read_with_less_room_than_there_is_takes_the_rest_next);
-    RUN(a_ring_the_line_filled_ahead_of_the_reader_is_a_lap);
-    RUN(an_entry_the_lap_recovery_cleared_after_the_line_wrote_it_is_lost_not_0xff);
-    RUN(a_lap_with_nothing_complete_keeps_its_loss_for_the_next_byte);
+    RUN(a_ring_written_right_round_is_a_lap_the_reader_jumps_to_the_head);
+    RUN(a_ring_written_exactly_round_is_given_up_too);
+    RUN(a_lap_found_at_a_read_with_a_byte_after_it_in_the_ring_reads_that_byte_next);
+    RUN(entries_short_of_a_lap_are_all_read_up_to_2047);
+    RUN(a_lap_after_a_partial_read_is_found_by_the_last_stamp_read);
+    RUN(a_skip_gives_up_what_waits_counts_it_exactly_and_reports_one_loss);
     RUN(arguments_that_are_missing_read_nothing);
     return test_summary("rxu_ring");
 }

@@ -160,6 +160,34 @@ TEST_CASE(a_lap_found_with_bytes_marks_the_first_byte_and_reports_no_extra_loss)
     CHECK(!lost);
 }
 
+TEST_CASE(a_stalled_fifo_gives_up_what_waits_and_reports_the_loss_once)
+{
+    static rxu_ev_t ev[64];
+    bool lost = false;
+
+    fresh();
+    CHECK_EQ(rxu_line_open(&g_line, &g_rings, PIN, RXU_BUS_SBUS), RXU_LINE_OK);
+    rxu_line_listen(&g_line);
+    g_pio.fdebug = 0u;
+    for (unsigned i = 0u; i < 5u; ++i) {
+        rxu_fake_write(&g_rings, word9((uint8_t)i), 100u + 120u * i);
+    }
+    /* The state machine stalled: a character is missing among these. */
+    g_pio.fdebug = 1u << (PIO_FDEBUG_RXSTALL_LSB + g_line.sm);
+    CHECK_EQ(rxu_line_take(&g_line, ev, 64u, &lost), 0u);
+    CHECK(lost);
+    CHECK_EQ(g_line.overruns, 1u);
+    CHECK_EQ(g_line.ring.lost_entries, 5u);
+    g_pio.fdebug = 0u;
+    lost = true;
+    CHECK_EQ(rxu_line_take(&g_line, ev, 64u, &lost), 0u);
+    CHECK(!lost);
+    rxu_fake_write(&g_rings, word9(0x42u), 5000u);
+    CHECK_EQ(rxu_line_take(&g_line, ev, 64u, &lost), 1u);
+    CHECK_EQ(ev[0].byte, 0x42u);
+    CHECK(!lost);
+}
+
 int main(void)
 {
     RUN(a_pin_a_ppm_or_dshot_output_used_is_an_input_after_the_open);
@@ -169,5 +197,6 @@ int main(void)
     RUN(a_bad_pin_ring_or_bus_opens_nothing);
     RUN(a_lap_with_no_byte_after_it_is_reported_lost_on_that_read);
     RUN(a_lap_found_with_bytes_marks_the_first_byte_and_reports_no_extra_loss);
+    RUN(a_stalled_fifo_gives_up_what_waits_and_reports_the_loss_once);
     return test_summary("rxu_line");
 }

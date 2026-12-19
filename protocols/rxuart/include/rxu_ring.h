@@ -6,10 +6,20 @@
  * Two chained channels write each word the PIO (programmable input/output)
  * state machine pushes into a ring of RXU_RING_ENTRIES words, then read the
  * 1us timer into a ring of the same size.  This file reads the two rings
- * from the CPU: it takes each complete entry, marks the word RXU_RING_EMPTY,
- * checks the character's parity and stop bit, and hands the byte over with
- * its stamp.  The channels' write position is an argument, so the host suite
- * runs the reader against rings it fills itself.
+ * from the CPU: it takes each complete entry, checks the character's parity
+ * and stop bit, and hands the byte over with its stamp.  The reader writes
+ * nothing into the rings.  The channels' write position is an argument, so
+ * the host suite runs the reader against rings it fills itself.
+ *
+ * A ring the line has written right round between two reads (2048 entries or
+ * more, a stall of at least 178ms at 87us a character) is a loss: the reader
+ * does not trust what is in it.  It jumps to the head, counts the loss
+ * (rxu_ring_t::laps, and RXU_RING_ENTRIES in lost_entries: how many entries
+ * were written is unknown past a ring, so the whole ring is counted), and
+ * reports it once through rxu_ring_take_lost(); the caller ends the burst
+ * under way there, so the next byte read starts a new record that carries the
+ * LOST mark.  The slot before the reader's tail holds the stamp of the last
+ * entry read; that slot changing is how a lap is found.
  *
  * The words as the state machine pushes them (shifting right, so the first
  * bit received is the lowest of those that were shifted in):
@@ -18,7 +28,7 @@
  *   8E2  bits 22 to 29 the data, bit 30 the parity bit, bit 31 the first stop
  *        bit
  *
- * The bits below are 0, so no word is RXU_RING_EMPTY.  Parity is even: the
+ * Parity is even: the
  * data and the parity bit hold an even number of ones.  The second stop bit
  * of 8E2 is not sampled.
  *
@@ -40,8 +50,6 @@ extern "C" {
 
 /** @brief Entries of each ring: 8KiB of words and 8KiB of stamps. */
 #define RXU_RING_ENTRIES 2048u
-/** @brief What a word holds before the line writes it and after it is read. */
-#define RXU_RING_EMPTY 0xFFFFFFFFu
 
 /** @brief Where the data starts in a word of 8N1. */
 #define RXU_W_DATA_SHIFT_8 23u
@@ -56,7 +64,9 @@ extern "C" {
 /** @{ */
 #define RXU_EV_PARITY  0x01u /**< the parity bit does not match the data      */
 #define RXU_EV_FRAMING 0x02u /**< the stop bit was low                        */
-#define RXU_EV_LOST    0x04u /**< bytes before this one were lost             */
+#define RXU_EV_LOST    0x04u /**< bytes before this one were lost (set by a
+                                  caller; the reader reports a lap through
+                                  rxu_ring_take_lost())                      */
 /** @} */
 
 /** @brief One received byte. */
@@ -70,42 +80,63 @@ typedef struct {
 typedef struct {
     uint32_t tail;     /**< the next entry to read                            */
     uint32_t laps;     /**< times the line filled the ring ahead of the reader */
+    uint32_t lost_entries; /**< entries given up: RXU_RING_ENTRIES a lap     */
+    uint32_t last_stamp; /**< the stamp of the last entry read                */
     uint32_t parity;   /**< bytes with a parity error                         */
     uint32_t framing;  /**< bytes with a low stop bit                         */
     bool     nine;     /**< 8E2; else 8N1                                     */
-    bool     lost;     /**< a loss the next byte reports                      */
+    bool     lost;     /**< a lap rxu_ring_take_lost() has not reported       */
 } rxu_ring_t;
 
 /**
  * @brief Start a reader on rings the line is about to fill.
- * @param r     the reader
- * @param nine  true for 8E2, false for 8N1
- * @param words the ring of words, RXU_RING_ENTRIES of them: all set to
- *              RXU_RING_EMPTY
+ * @param r      the reader
+ * @param nine   true for 8E2, false for 8N1
+ * @param stamps the ring of stamps as the line starts with it, all 0 (the
+ *               reader takes the stamp of the last slot as the last one read);
+ *               NULL for 0
  */
-void rxu_ring_init(rxu_ring_t *r, bool nine, uint32_t *words);
+void rxu_ring_init(rxu_ring_t *r, bool nine, const uint32_t *stamps);
 
 /**
  * @brief Take the entries the line has completed since the last call.
  *
  * An entry is complete when the stamp channel has written it, that is, below
- * @p head.  When the line has written every entry but the one in progress
- * (the entry before the reader's tail is not empty), it has run, or is about
- * to run, ahead of the reader: the entries are dropped, the reader counts a
- * lap and the next byte carries RXU_EV_LOST.
+ * @p head.  A call that finds the ring written right round (see above)
+ * returns no byte: the reader has jumped to @p head and the next call reads
+ * what the line writes after it.
  *
  * @param r      the reader
- * @param words  the ring of words; the entries taken are set to
- *               RXU_RING_EMPTY
- * @param stamps the ring of stamps
+ * @param words  the ring of words; not written
+ * @param stamps the ring of stamps; not written
  * @param head   the entry the stamp channel writes next, 0 to
  *               RXU_RING_ENTRIES - 1
  * @param out    takes the bytes
  * @param max    room in @p out
  * @return bytes written to @p out, at most @p max; 0 for a NULL
  */
-size_t rxu_ring_take(rxu_ring_t *r, uint32_t *words, const uint32_t *stamps,
-                     uint32_t head, rxu_ev_t *out, size_t max);
+size_t rxu_ring_take(rxu_ring_t *r, const uint32_t *words,
+                     const uint32_t *stamps, uint32_t head, rxu_ev_t *out,
+                     size_t max);
+
+/**
+ * @brief Give up what is waiting: the line lost a character somewhere in it
+ *        (the state machine's FIFO stalled, a DMA channel erred) and where is
+ *        unknown, so a record built from these entries could span the hole.
+ *        The reader jumps to @p head, counts the entries it skips exactly in
+ *        lost_entries and reports a loss through rxu_ring_take_lost().
+ * @param r      the reader
+ * @param stamps the ring of stamps
+ * @param head   the entry the stamp channel writes next
+ */
+void rxu_ring_skip(rxu_ring_t *r, const uint32_t *stamps, uint32_t head);
+
+/**
+ * @brief Whether a lap was found since the last call, once.
+ * @param r the reader; NULL is false
+ * @return true once for each lap
+ */
+bool rxu_ring_take_lost(rxu_ring_t *r);
 
 #ifdef __cplusplus
 }

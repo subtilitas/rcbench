@@ -56,9 +56,17 @@ divider under 4 and a bit time more than 500ppm off.
   followed by an idle line reads as the byte 0xFF with a good stop bit; in
   8E2 its parity bit is wrong and the reader flags it.
 - Two chained DMA channels write each word and the 1us timer into two rings of
-  2048 entries (16KiB). The reader empties each entry it takes. A ring the line
-  filled ahead of the reader is dropped, counted as a lap, and the next byte
-  carries `RXU_EV_LOST`.
+  2048 entries (16KiB). The reader writes nothing into them. The slot before the
+  reader's tail holds the stamp of the last entry read; a slot that changed
+  means the line wrote the ring right round (2048 entries or more, a stall of
+  at least 178ms at 87us a character). The reader then gives up the ring,
+  jumps to the DMA head, counts a lap and 2048 lost entries (how many were
+  written is unknown past one ring), and reports one loss through
+  `rxu_ring_take_lost()` before any byte after it. A stalled FIFO or a DMA
+  error is handled the same way: `rxu_ring_skip()` gives up the entries
+  waiting, counted exactly, because the lost character's place among them is
+  unknown. The loss ends the burst under way, so the next byte starts a new
+  record that carries `RXU_F_LOST`: no record spans a loss.
 
 ## Bursts and blocks
 
@@ -85,9 +93,12 @@ bool     rxu_clock(uint32_t sys_hz, uint32_t baud, rxu_clock_t *out);
 `rxu_ring.h`, `rxu_burst.h`, `rxu_block.h`:
 
 ```c
-void   rxu_ring_init(rxu_ring_t *r, bool nine, uint32_t *words);
-size_t rxu_ring_take(rxu_ring_t *r, uint32_t *words, const uint32_t *stamps,
-                     uint32_t head, rxu_ev_t *out, size_t max);
+void   rxu_ring_init(rxu_ring_t *r, bool nine, const uint32_t *stamps);
+size_t rxu_ring_take(rxu_ring_t *r, const uint32_t *words,
+                     const uint32_t *stamps, uint32_t head, rxu_ev_t *out,
+                     size_t max);
+bool   rxu_ring_take_lost(rxu_ring_t *r);
+void   rxu_ring_skip(rxu_ring_t *r, const uint32_t *stamps, uint32_t head);
 void   rxu_burst_init(rxu_burst_t *b, rxu_block_t *sink, uint32_t gap_us);
 void   rxu_burst_byte(rxu_burst_t *b, const rxu_ev_t *ev);
 void   rxu_burst_idle(rxu_burst_t *b, uint32_t now_us);

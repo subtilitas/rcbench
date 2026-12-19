@@ -83,13 +83,13 @@ static bool go_free(rx_port_t *p)
     return true;
 }
 
-/**
- * @brief A stop: the line parked at once.  The page stays held, STOPPED,
- *        until CLOSE.
- * @param p the page
- */
 static void pump(rx_port_t *p, bool final);
 
+/**
+ * @brief A stop: the line parked at once.  The page stays held, STOPPED,
+ *        until CLOSE.  Everything the line has received is taken first.
+ * @param p the page
+ */
 static void park(rx_port_t *p)
 {
     if (p->state == (uint8_t)LINK_RX_RUN) {

@@ -121,14 +121,14 @@ static double ext_char(const rxu_cfg_t *cfg, double at, double bit,
 static size_t take_fmt(bool nine, rxu_ev_t *out, size_t max)
 {
     for (unsigned i = 0; i < RXU_RING_ENTRIES; ++i) {
-        words[i] = RXU_RING_EMPTY;
+        words[i] = 0u;
         stamps[i] = 0u;
     }
     for (unsigned i = 0; i < m.n_rx; ++i) {
         words[i] = m.rx[i];
         stamps[i] = (uint32_t)((double)m.rx_at[i] * cyc_ns() / 1000.0);
     }
-    rxu_ring_init(&ring, nine, NULL);
+    rxu_ring_init(&ring, nine, stamps);
     return rxu_ring_take(&ring, words, stamps, m.n_rx, out, max);
 }
 

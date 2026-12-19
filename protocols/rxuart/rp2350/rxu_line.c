@@ -260,10 +260,10 @@ void rxu_line_listen(rxu_line_t *line)
         return;
     }
     line_stop(line);
-    rxu_ring_init(&line->ring, line->cfg.even, line->rings->words);
     for (uint32_t i = 0u; i < RXU_RING_ENTRIES; ++i) {
         line->rings->stamps[i] = 0u;
     }
+    rxu_ring_init(&line->ring, line->cfg.even, line->rings->stamps);
     gpio_set_pulls(line->pin, line->cfg.pull_up, !line->cfg.pull_up);
     gpio_set_inover(line->pin, line->cfg.invert ? GPIO_OVERRIDE_INVERT
                                                 : GPIO_OVERRIDE_NORMAL);
@@ -332,20 +332,22 @@ size_t rxu_line_take(rxu_line_t *line, rxu_ev_t *out, size_t max, bool *lost)
     if (lost != NULL) {
         *lost = lo;
     }
+    if (lo) {
+        /* A character was lost and the ring cannot say where: what is
+         * waiting is given up, so no record spans the hole. */
+        rxu_ring_skip(&line->ring, line->rings->stamps, line_head(line));
+        (void)rxu_ring_take_lost(&line->ring);
+        return 0u;
+    }
     {
         const size_t n = rxu_ring_take(&line->ring, line->rings->words,
                                        line->rings->stamps, line_head(line),
                                        out, max);
 
-        /* A lap found on a read that returns no byte is reported now, not
-         * with a later byte that may never come: a stop right after the lap
-         * would leave the loss uncounted.  With bytes, the first one carries
-         * it (RXU_EV_LOST). */
-        if (n == 0u && line->ring.lost) {
-            line->ring.lost = false;
-            if (lost != NULL) {
-                *lost = true;
-            }
+        /* A ring written right round is reported on the read that finds it,
+         * before any byte after it: the caller ends the burst under way. */
+        if (rxu_ring_take_lost(&line->ring) && lost != NULL) {
+            *lost = true;
         }
         return n;
     }
