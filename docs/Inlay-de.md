@@ -24,7 +24,7 @@ gesponsert. Die Namen sagen, auf welchen Platinen ein Gerät aufbaut.
 | --- | --- |
 | 1. Innenmaß der Box | Breite, Länge und Höhe in mm, je 50 bis 1.000mm; den kleinsten Boden unter einer Tasche (3,0mm) und den kleinsten Steg (3,0mm) |
 | 2. Elemente | wie viele von jedem Gerät die Einlage aufnimmt: den Bench mit seinem Panel, die Nodes, den rsn9-Servo-Node mit seinem Display, das M5Stack Dial in seiner Halterung, den Drehknopf, und freie Rechtecke und Kreise |
-| 3. Anordnen | die Box von oben, maßstäblich, mit den gewählten Elementen in einer Ablage daneben; jedes in die Box ziehen |
+| 3. Anordnen | die Box von oben, maßstäblich, mit den gewählten Elementen in einer Ablage daneben; jedes in die Box ziehen, auf dem Smartphone seinen Chip antippen |
 | 4. Export | die Schaltflächen STEP und STL, an, wenn keine Prüfung fehlschlägt |
 
 ## Anordnen
@@ -50,6 +50,29 @@ ragt, zwei Taschen, die sich überlappen, und einen Steg zwischen zwei
 Taschen oder zwischen einer Tasche und dem Boxrand, der dünner als der
 kleinste Steg ist. Der Export ist gesperrt, bis keines mehr übrig ist.
 Elemente in der Ablage werden nicht exportiert.
+
+## Auf dem Smartphone
+
+Ein Fenster von höchstens 900px Breite und ein quer gehaltenes Smartphone
+zeigen das Smartphone-Layout. Der Plan füllt den Bildschirm. Die Leiste
+oben enthält ZURÜCK, den Stand der Prüfungen, STEP und STL. Der Stand zeigt
+OK, Leer oder die Zahl der Probleme; ein Tippen darauf zeigt die Liste.
+
+- Ein Tippen auf einen Chip im Streifen über dem Plan legt das Element an
+  einem freien Platz in die Box und wählt es.
+- Ein Tippen auf ein Element wählt es. Eine Berührung auf einem Element,
+  das nicht gewählt ist, wählt es nur: Ein Wischen, das dort beginnt,
+  verschiebt den Plan, nicht das Element. Ein Zug mit einem Finger, der auf
+  dem gewählten Element beginnt, verschiebt es. Ein Tippen bis 22px neben
+  einem Element wählt es.
+- Ein Finger auf leerem Plan verschiebt den Plan; zwei Finger verschieben
+  ihn, Spreizen zoomt. Die Tasten + und - zoomen, die vierte Taste zeigt die
+  ganze Box.
+- Das Blatt unten (rechts, wenn das Smartphone quer liegt) zeigt X, Y,
+  Drehung, Tiefe und die Tasten. Die Tasten - und + neben X und Y gehen in
+  Schritten von 1mm und wiederholen, solange sie gedrückt sind. Die Drehung
+  wird im Feld getippt oder um -90 und +90 gedreht. Der Plan verschiebt
+  sich so, dass das gewählte Element über dem Blatt bleibt.
 
 ## Dateien und Link
 

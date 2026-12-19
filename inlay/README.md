@@ -49,6 +49,42 @@ the amount.
 | Depth (mm) | 1mm up to the slab's height less the floor; AS DEEP AS THE DEVICE returns to the device's height |
 | Width, length, height | rectangle and circle only; a circle takes a diameter |
 
+### Touch
+
+The page switches to its phone layout at 900px width or less, and on a
+screen with a coarse pointer at 500px height or less (a phone turned
+sideways). Desktop windows wider than 900px keep the layout above.
+
+- The screen is the plan. The bar at the top holds BACK, the status of the
+  checks, STEP and STL; the status reads OK, Empty or the number of
+  problems, and a tap on it lists the problems.
+- The elements that wait are chips, at least 52px tall, in a strip above
+  the plan. A tap on a chip puts the element at the free place nearest the
+  box's center that keeps the least wall to every pocket and to the box's
+  edge (the box's center when none is free) and chooses it.
+- A tap on an element chooses it; a tap on empty plan chooses nothing. A
+  touch on an element that is not chosen only chooses it: a slide that
+  starts there never moves it, and pans the plan. A one-finger drag that
+  starts on the chosen element moves it. A mouse keeps its rule: a press
+  chooses and drags.
+- An element is chosen by a tap on its outline or within 22px of it. An
+  element smaller than 44px across reaches half of what it lacks to 44px
+  farther.
+- One finger on empty plan pans, two fingers pan and pinch to zoom; the
+  buttons + and - zoom by 1.5, the fourth button shows the whole box. The
+  zoom runs from 0.8 to 12 times the scale that fits the box. The plan has
+  `touch-action: none`: a gesture on it never scrolls the page.
+- The element's pane is a sheet fixed to the bottom of the screen (to the
+  right in landscape, below the bar): X and Y with - and + buttons of
+  52px (a held button repeats after 450ms every 70ms, 5 times the step
+  after 12 repeats), rotation, -90 and +90, depth, BACK TO TRAY and REMOVE,
+  and a close button. Rotation is typed in its box; there is no rotation
+  gesture. The fields use `inputmode="decimal"` and 16px text, so that iOS
+  does not zoom. A zoomed plan pans so that the chosen element lies in the
+  part of the plan the sheet leaves free; the whole-box view fits into it.
+- The setup has - and + buttons on the box fields (10mm, 0.5mm for floor
+  and wall) and on the counts; ARRANGE sticks to the bottom of the screen.
+
 Typed values move the element at once. Keys act on the chosen element:
 the arrow keys move it by 1mm, with Shift by 10mm; `R` turns it by 90
 degrees, `Shift+R` by -90 degrees; `Delete` removes it. An element dropped
@@ -190,14 +226,14 @@ npm ci
 npm run typecheck   # tsc --noEmit
 npm test            # node --test: the writers, the triangulator, the checks, the hash
 npm run build       # writes dist/ for /rcbench/inlay/
-npm run size        # 70kB initial and total
+npm run size        # 80kB initial and total
 npm run single      # build, then dist-single/index.html with script and style inlined
-npm run e2e         # Playwright against `vite preview`, 1280 x 800px, English
+npm run e2e         # Playwright against `vite preview`: 1280 x 800px desktop and 6 phone profiles
 python3 ../tools/inlay_catalogue.py          # write src/catalogue.json
 python3 ../tools/inlay_catalogue.py --check  # fail when it differs from the models
 ```
 
-`npm run single` writes the whole page as one HTML file of about 53kB.
+`npm run single` writes the whole page as one HTML file of about 75kB.
 It has one script, one style sheet, no dynamic import and no web worker;
 the catalogue is part of the script. The file opens from a disk.
 
@@ -217,6 +253,7 @@ of that file with `inlay/tools/export.ts` and checks it. The CI job
 | `src/i18n.ts` | the texts, English and German |
 | `src/state.ts` | the design, depth and outline rules, the hash text |
 | `src/scene.ts` | the plan's items and the tray's layout |
+| `src/view.ts`, `src/spot.ts` | the phone plan's camera, zoom, pan, pinch and hit test; the free place for a chip |
 | `src/geom.ts`, `src/checks.ts` | polygon distance, outside, overlap and wall checks |
 | `src/solid.ts`, `src/triangulate.ts`, `src/step.ts`, `src/stl.ts`, `src/design.ts` | the faces, the triangles, the writers |
 | `src/catalogue.json`, `src/catalogue.ts` | the generated elements and their types |

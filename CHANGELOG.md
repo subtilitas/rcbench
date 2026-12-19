@@ -23,6 +23,15 @@ history is in git.
   wall; `tools/inlay_step_check.py` reads the written STEP files with Open
   CASCADE. `npm run single` writes the page as one HTML file
   ([The inlay creator](docs/Inlay.md)).
+- Inlay creator on a phone: at 900px width or less, and on a phone turned
+  sideways, the plan fills the screen with a bar of BACK, the status of the
+  checks, STEP and STL; the waiting elements are chips of 52px that put an
+  element at a free place; the plan zooms by pinch, two-finger pan and
+  buttons (0.8 to 12 times the fitting scale); a touch on an element that is
+  not chosen only chooses it and a one-finger drag moves the chosen one; the
+  element's pane is a sheet at the bottom with X and Y steppers, and the
+  plan pans so that the chosen element stays above it. The size budget is
+  80kB. Playwright runs the flow with touch input on 6 phone profiles.
 - `hardware/mechanical/models/parts/jeti_central_box_220.step`: the JETI
   model Central Box 220, from the maker's manual (2020-01) and product
   photos: case 66 x 42 x 18mm, 2 MPX battery sockets, 19 rows of 3-pin

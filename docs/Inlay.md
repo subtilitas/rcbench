@@ -23,7 +23,7 @@ names say which boards a device is built on.
 | --- | --- |
 | 1. Box inner size | width, length and height in mm, each 50 to 1,000mm; the least floor under a pocket (3.0mm) and the least wall (3.0mm) |
 | 2. Elements | how many of each device the inlay holds: the bench with its panel, the nodes, the rsn9 servo node with its display, the M5Stack Dial in its base, the rotary knob, and free rectangles and circles |
-| 3. Arrange | the box from above, to scale, with the chosen elements in a tray beside it; drag each into the box |
+| 3. Arrange | the box from above, to scale, with the chosen elements in a tray beside it; drag each into the box, or on a phone tap its chip |
 | 4. Export | the STEP and STL buttons, on when no check fails |
 
 ## Arranging
@@ -46,6 +46,27 @@ the clips of the 1.85in and C6-1.47 nodes, the Dial on its base), and is
 box, two pockets that overlap, and a wall between two pockets, or between a
 pocket and the box's edge, thinner than the least wall. The export is off
 until none is left. Elements in the tray are not exported.
+
+## On a phone
+
+A window of 900px width or less, and a phone turned sideways, shows the
+phone layout. The plan fills the screen. The bar at the top holds BACK, the
+status of the checks, STEP and STL. The status reads OK, Empty or the
+number of problems; a tap on it shows the list.
+
+- A tap on a chip in the strip above the plan puts the element in the box
+  at a free place and chooses it.
+- A tap on an element chooses it. A touch on an element that is not chosen
+  only chooses it: a slide that starts there moves the plan, not the
+  element. A one-finger drag that starts on the chosen element moves it.
+  A tap within 22px of an element chooses it.
+- One finger on empty plan moves the plan; two fingers move it and pinch
+  zooms. The buttons + and - zoom, the fourth button shows the whole box.
+- The sheet at the bottom (at the right when the phone is sideways) shows
+  X, Y, rotation, depth and the buttons. The - and + buttons beside X and Y
+  step by 1mm and repeat while held. The rotation is typed in its box, or
+  turned by -90 and +90. The plan moves so that the chosen element stays
+  above the sheet.
 
 ## Files and link
 

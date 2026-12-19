@@ -33,7 +33,8 @@ export interface Drag {
   y: number;
 }
 
-export function scene(s: State, drag: Drag | null = null): Scene {
+/** `withTray` false (phones): the waiting elements are not drawn, the page lists them as chips. */
+export function scene(s: State, drag: Drag | null = null, withTray = true): Scene {
   const items: Item[] = [];
   const waiting: { e: Elem; w: number; h: number; local: Poly }[] = [];
   for (const e of s.elems) {
@@ -41,7 +42,7 @@ export function scene(s: State, drag: Drag | null = null): Scene {
       items.push({ elem: e, poly: place(outlineOf(e), drag.x, drag.y, e.rot), cx: drag.x, cy: drag.y, inBox: inBox(e) });
     } else if (inBox(e)) {
       items.push({ elem: e, poly: place(outlineOf(e), e.x as number, e.y as number, e.rot), cx: e.x as number, cy: e.y as number, inBox: true });
-    } else {
+    } else if (withTray) {
       const local = place(outlineOf(e), 0, 0, e.rot);
       const b = bounds(local);
       waiting.push({ e, w: b.x1 - b.x0, h: b.y1 - b.y0, local });

@@ -6,12 +6,14 @@ import './style.css';
 import { find, isFree } from './catalogue.ts';
 import type { Issue } from './checks.ts';
 import { layoutIssues, placedElems, stepFile, stlFile } from './design.ts';
-import { type Box, type Poly, bounds } from './geom.ts';
+import { type Box, type Poly, type Pt, bounds } from './geom.ts';
 import { type Key, type Lang, browserLang, t } from './i18n.ts';
 import { type Drag, type Scene, scene } from './scene.ts';
+import { freeSpot } from './spot.ts';
 import {
   type Elem, KINDS, LIMITS, MAX_ELEMENTS, type State, clamp, decode, defaultState, depthOf, encode, fileStem, heightOf, inBox, maxDepth, newElem, outlineOf, setCount,
 } from './state.ts';
+import { type Cam, camBox, clampedCam, fitCam, hit, panned, pinched, revealShift, TOUCH_REACH, zoomRange, zoomedAt } from './view.ts';
 
 const STORE = 'rcbench-inlay';
 const STORE_LANG = 'rcbench-inlay-lang';
@@ -47,6 +49,21 @@ let exportError: string | null = null;
 let lockedView: Box | null = null;
 let drag: (Drag & { dx: number; dy: number; sx: number; sy: number; moved: boolean }) | null = null;
 
+// --- phones ---------------------------------------------------------------
+
+/** Narrow windows and landscape phones: the tray is a strip of chips, the pane a sheet, the plan zooms. */
+const compactMq = window.matchMedia('(max-width: 900px), (pointer: coarse) and (max-height: 500px)');
+const isCompact = (): boolean => compactMq.matches;
+/** The camera chosen by zoom and pan; null shows the whole plan above the sheet. */
+let cam: Cam | null = null;
+/** The camera while an element is dragged: the scale must not change under the finger. */
+let lockedCam: Cam | null = null;
+/** An element was just chosen: pan a zoomed plan so that it shows above the sheet. */
+let revealPending = false;
+/** What the last drawing showed. */
+let shown = { cam: { cx: 0, cy: 0, k: 1 } as Cam, w: 360, h: 480, vw: 360, vh: 480, content: { x0: 0, y0: 0, x1: 1, y1: 1 } as Box, range: [0.5, 5] as readonly [number, number] };
+let chipsKey = '';
+
 /** The name of an element in the page's language. */
 function kindName(kind: string): string {
   if (isFree(kind)) return t(lang, kind).split(' (')[0] as string;
@@ -70,7 +87,7 @@ function texts(): void {
   const set = (id: string, key: Key, vars: Record<string, string | number> = {}): void => { $(id).textContent = t(lang, key, vars); };
   set('title', 'title'); set('sub', 'sub'); set('h-box', 'boxHead'); set('l-w', 'width'); set('l-l', 'length'); set('l-h', 'height');
   set('l-floor', 'floor'); set('l-wall', 'wall'); set('box-hint', 'boxHint'); set('h-els', 'elsHead'); set('els-hint', 'elsHint');
-  set('go', 'arrange'); set('back', 'back'); set('export-step', 'exportStep'); set('export-stl', 'exportStl'); set('stage-hint', 'stage');
+  set('go', 'arrange'); set('back-t', 'back'); set('export-step', 'exportStep'); set('export-stl', 'exportStl'); set('h-tray', 'trayHead');
   set('h-prop', 'propHead'); set('prop-none', 'none'); set('l-x', 'x'); set('l-y', 'y'); set('l-rot', 'rot'); set('l-depth', 'depth');
   set('depth-reset', 'depthReset'); set('ref-hint', 'refHint'); set('remove', 'remove'); set('h-checks', 'checksHead'); set('foot', 'footer');
   $('turn-l').setAttribute('aria-label', t(lang, 'turnLeftLabel'));
@@ -79,6 +96,15 @@ function texts(): void {
   $('foot').textContent = `${t(lang, 'local')} ${t(lang, 'footer')}`;
   $('l-fh').textContent = t(lang, 'fh');
   $('l-fl').textContent = t(lang, 'fl');
+  $('zoom-in').setAttribute('aria-label', t(lang, 'zoomIn'));
+  $('zoom-out').setAttribute('aria-label', t(lang, 'zoomOut'));
+  $('zoom-fit').setAttribute('aria-label', t(lang, 'zoomFit'));
+  $('sheet-close').setAttribute('aria-label', t(lang, 'sheetClose'));
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.stp')) {
+    const name = ((document.getElementById(b.dataset.for as string) as HTMLInputElement | null)?.labels?.[0]?.textContent ?? '').trim();
+    b.setAttribute('aria-label', t(lang, Number(b.dataset.d) < 0 ? 'stepDec' : 'stepInc', { name }));
+  }
+  chipsKey = '';
   buildCatalogue();
 }
 
@@ -161,7 +187,7 @@ const issuesByUid = (issues: Issue[]): Map<number, Issue[]> => {
 };
 
 function currentScene(): Scene {
-  return scene(state, drag === null ? null : { uid: drag.uid, x: drag.x, y: drag.y });
+  return scene(state, drag === null ? null : { uid: drag.uid, x: drag.x, y: drag.y }, !isCompact());
 }
 
 /** The plan as SVG markup; plan y is drawn upwards, so y is negated. */
@@ -181,8 +207,7 @@ function planMarkup(sc: Scene, bad: Map<number, Issue[]>, mmPerPx: number): stri
     out.push(`<text x="${tr.x0 + 4 * mmPerPx}" y="${fmt(-tr.y1 - 4 * mmPerPx, 2)}" font-size="${fmt(fs, 2)}">${t(lang, 'tray')}</text>`);
   }
   // Selected last so that it lies on top, a dragged one on top of it.
-  const order = [...sc.items].sort((a, b) => Number(a.elem.uid === selected) - Number(b.elem.uid === selected) || Number(a.elem.uid === drag?.uid) - Number(b.elem.uid === drag?.uid));
-  for (const it of order) {
+  for (const it of drawOrder(sc)) {
     const e = it.elem;
     const cls = ['el', e.uid === selected ? 'sel' : '', bad.has(e.uid) && it.inBox ? 'bad' : '', e.uid === drag?.uid ? 'drag' : ''].filter(Boolean).join(' ');
     const pts = it.poly.map(([x, y]) => `${fmt(x, 3)},${fmt(-y, 3)}`).join(' ');
@@ -215,18 +240,78 @@ function issueText(i: Issue): string {
   }
 }
 
+/** The drawing's order: the chosen element lies on top, a dragged one on top of it. */
+const drawOrder = (sc: Scene) => [...sc.items].sort((a, b) => Number(a.elem.uid === selected) - Number(b.elem.uid === selected) || Number(a.elem.uid === drag?.uid) - Number(b.elem.uid === drag?.uid));
+
+/** The plan's box in the SVG's coordinates (y down). */
+const svgBox = (v: Box): Box => ({ x0: v.x0, y0: -v.y1, x1: v.x1, y1: -v.y0 });
+
+/** The size of the drawing and the part of it the sheet leaves free, in px. */
+function planSize(plan: Element): { w: number; h: number; vw: number; vh: number } {
+  const r = plan.getBoundingClientRect();
+  const w = r.width > 0 ? r.width : 360;
+  const h = r.height > 0 ? r.height : 480;
+  let vw = w;
+  let vh = h;
+  const props = $('props');
+  if (isCompact() && props.classList.contains('has-sel') && getComputedStyle(props).position === 'fixed') {
+    const p = props.getBoundingClientRect();
+    if (p.width >= window.innerWidth - 1) vh = Math.min(h, Math.max(140, p.top - r.top));
+    else vw = Math.min(w, Math.max(160, p.left - r.left));
+  }
+  return { w, h, vw, vh };
+}
+
+/** The camera of a phone: the chosen one, else the whole plan fitted into the part the sheet leaves free. */
+function phoneCam(sc: Scene, plan: Element): void {
+  const px = planSize(plan);
+  const content = svgBox(sc.view);
+  const whole = fitCam(content, px.w, px.h);
+  const f = fitCam(content, px.vw, px.vh);
+  const fitted: Cam = { k: f.k, cx: f.cx + (px.w - px.vw) / (2 * f.k), cy: f.cy + (px.h - px.vh) / (2 * f.k) };
+  shown = { ...px, cam: lockedCam ?? cam ?? fitted, content, range: zoomRange(whole) };
+}
+
+function drawStrip(): void {
+  const waiting = state.elems.filter((e) => !inBox(e));
+  const key = `${lang}:${waiting.map((e) => e.uid).join(',')}`;
+  $('tray-empty').hidden = waiting.length > 0;
+  $('tray-empty').textContent = t(lang, 'trayEmpty');
+  if (key === chipsKey) return;
+  chipsKey = key;
+  $('chips').innerHTML = waiting.map((e) => {
+    const name = elemName(e);
+    return `<li><button type="button" class="chip" data-uid="${e.uid}" aria-label="${escapeHtml(t(lang, 'chipLabel', { name }))}">${thumb(outlineOf(e), colorOf(e.kind))}<span>${escapeHtml(name)}</span></button></li>`;
+  }).join('');
+}
+
 function renderArrange(): void {
   const plan = $('plan') as unknown as SVGSVGElement;
+  const compact = isCompact();
+  document.documentElement.classList.toggle('compact', compact);
+  $('stage-hint').textContent = t(lang, 'stage');
+  $('touch-hint').textContent = t(lang, 'stageTouch');
+  ($('touch-hint') as HTMLElement).hidden = placedElems(state).length > 0;
+  renderProps();
   const sc = currentScene();
-  const v = lockedView ?? sc.view;
-  const vw = v.x1 - v.x0;
-  const vh = v.y1 - v.y0;
-  plan.setAttribute('viewBox', `${fmt(v.x0, 2)} ${fmt(-v.y1, 2)} ${fmt(vw, 2)} ${fmt(vh, 2)}`);
-  plan.style.aspectRatio = `${fmt(vw, 2)} / ${fmt(vh, 2)}`;
+  let mmPerPx: number;
+  if (compact) {
+    plan.style.aspectRatio = '';
+    phoneCam(sc, plan);
+    const b = camBox(shown.cam, shown.w, shown.h);
+    plan.setAttribute('viewBox', `${fmt(b.x0, 3)} ${fmt(b.y0, 3)} ${fmt(b.x1 - b.x0, 3)} ${fmt(b.y1 - b.y0, 3)}`);
+    mmPerPx = 1 / shown.cam.k;
+  } else {
+    const v = lockedView ?? sc.view;
+    const vw = v.x1 - v.x0;
+    const vh = v.y1 - v.y0;
+    plan.setAttribute('viewBox', `${fmt(v.x0, 2)} ${fmt(-v.y1, 2)} ${fmt(vw, 2)} ${fmt(vh, 2)}`);
+    plan.style.aspectRatio = `${fmt(vw, 2)} / ${fmt(vh, 2)}`;
+    mmPerPx = vw / (plan.clientWidth > 0 ? plan.clientWidth : 800);
+  }
   const issues = layoutIssues(state);
   const bad = issuesByUid(issues);
-  const px = plan.clientWidth > 0 ? plan.clientWidth : 800;
-  plan.innerHTML = planMarkup(sc, bad, vw / px);
+  plan.innerHTML = planMarkup(sc, bad, mmPerPx);
   plan.dataset.count = String(sc.items.length);
 
   const placed = placedElems(state).length;
@@ -246,11 +331,35 @@ function renderArrange(): void {
     b.disabled = blocked;
     b.title = blocked ? t(lang, placed === 0 ? 'noElements' : 'exportBlocked') : '';
   }
-  renderProps();
+  const status = $('status');
+  const state3 = placed === 0 ? 'empty' : issues.length > 0 ? 'bad' : 'ok';
+  const text = t(lang, state3 === 'empty' ? 'statusEmpty' : state3 === 'bad' ? (issues.length === 1 ? 'statusProblem' : 'statusProblems') : 'statusOk', { n: issues.length });
+  status.textContent = text;
+  status.dataset.state = state3;
+  status.setAttribute('aria-label', t(lang, 'statusLabel', { s: text }));
+  drawStrip();
+  if (revealPending) {
+    revealPending = false;
+    if (compact && cam !== null && selected !== null) {
+      const it = sc.items.find((i) => i.elem.uid === selected);
+      if (it !== undefined) {
+        const b = bounds(it.poly);
+        const c = shown.cam;
+        const px = (x: number): number => (x - c.cx) * c.k + shown.w / 2;
+        const py = (y: number): number => (y - c.cy) * c.k + shown.h / 2;
+        const { dx, dy } = revealShift({ x0: px(b.x0), y0: py(-b.y1), x1: px(b.x1), y1: py(-b.y0) }, { x0: 0, y0: 0, x1: shown.vw, y1: shown.vh }, 12);
+        if (dx !== 0 || dy !== 0) {
+          cam = clampedCam(panned(c, dx, dy), shown.content, shown.w, shown.h);
+          renderArrange();
+        }
+      }
+    }
+  }
 }
 
 function renderProps(): void {
   const e = state.elems.find((x) => x.uid === selected);
+  $('props').classList.toggle('has-sel', e !== undefined);
   $('prop-none').hidden = e !== undefined;
   $('prop-body').hidden = e === undefined;
   if (e === undefined) return;
@@ -263,6 +372,7 @@ function renderProps(): void {
   $('prop-name').textContent = `${elemName(e)}`;
   $('prop-state').textContent = placed ? '' : t(lang, 'inTray');
   for (const id of ['p-x', 'p-y']) ($(id) as HTMLInputElement).disabled = !placed;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.stp[data-for="p-x"], .stp[data-for="p-y"]')) b.disabled = !placed;
   setVal('p-x', placed ? fmt(e.x as number, 2) : '');
   setVal('p-y', placed ? fmt(e.y as number, 2) : '');
   setVal('p-rot', fmt(e.rot, 3));
@@ -287,6 +397,8 @@ function renderProps(): void {
 
 function refresh(): void {
   const arranging = state.arrange && state.elems.length > 0;
+  document.documentElement.classList.toggle('compact', isCompact());
+  document.documentElement.classList.toggle('arranging', arranging);
   $('setup').hidden = arranging;
   $('arrange').hidden = !arranging;
   setupInputs();
@@ -310,56 +422,220 @@ function toPlan(ev: PointerEvent): { x: number; y: number } {
   return { x: p.x, y: -p.y };
 }
 
+/** A pointer's place in the drawing, px. */
+function inPlan(ev: PointerEvent): Pt {
+  const r = $('plan').getBoundingClientRect();
+  return [ev.clientX - r.left, ev.clientY - r.top];
+}
+
 const round1 = (v: number): number => Math.round(v * 10) / 10;
 
 function dropAt(e: Elem, x: number, y: number): void {
   if (x >= 0 && x <= state.w && y >= 0 && y <= state.l) { e.x = round1(x); e.y = round1(y); } else { e.x = null; e.y = null; }
 }
 
+/** The element a press at plan point p chooses: inside it, else within a finger's reach (8px for a mouse). */
+function hitAt(p: { x: number; y: number }, pointerType: string): number | null {
+  const sc = currentScene();
+  const mmPerPx = isCompact() ? 1 / shown.cam.k : (sc.view.x1 - sc.view.x0) / Math.max(1, $('plan').clientWidth);
+  const reach = pointerType === 'mouse' ? 8 : pointerType === 'pen' ? 12 : TOUCH_REACH;
+  return hit(drawOrder(sc).map((i) => ({ uid: i.elem.uid, poly: i.poly })), [p.x, p.y], mmPerPx, reach);
+}
+
+/** Choose an element (null: none); a zoomed plan then pans it above the sheet. */
+function choose(uid: number | null): void {
+  selected = uid;
+  revealPending = uid !== null;
+  refresh();
+}
+
+type Gesture =
+  | { kind: 'tap'; uid: number | null; sx: number; sy: number; moved: boolean; cam0: Cam; slop: number }
+  | { kind: 'pinch'; cam0: Cam; a0: Pt; b0: Pt }
+  | { kind: 'idle' };
+
+/**
+ * One finger or the mouse: a press on an element chooses it and, for the
+ * mouse and for an element that is already chosen, drags it; a slide on
+ * anything else pans a phone's plan; a tap on empty plan chooses nothing.
+ * Two fingers pinch and pan the plan.
+ */
 function wirePlan(): void {
   const plan = $('plan');
+  const pointers = new Map<number, Pt>();
+  let gesture: Gesture | null = null;
+  const setCam = (c: Cam): void => { cam = clampedCam(c, shown.content, shown.w, shown.h); renderArrange(); };
+  const startDrag = (ev: PointerEvent, uid: number, p: { x: number; y: number }): void => {
+    const it = currentScene().items.find((i) => i.elem.uid === uid);
+    selected = uid;
+    revealPending = false;
+    lockedView = currentScene().view;
+    lockedCam = isCompact() ? shown.cam : null;
+    drag = { uid, x: it?.cx ?? 0, y: it?.cy ?? 0, dx: (it?.cx ?? 0) - p.x, dy: (it?.cy ?? 0) - p.y, sx: ev.clientX, sy: ev.clientY, moved: false };
+    renderArrange();
+  };
+  const stopDrag = (): void => { drag = null; lockedView = null; lockedCam = null; };
   plan.addEventListener('pointerdown', (ev) => {
     // The keys act on the plan, not on a field the user left.
     (plan as unknown as HTMLElement).focus({ preventScroll: true });
-    const g = (ev.target as Element).closest<SVGGElement>('.el');
-    if (g === null) {
-      selected = null;
-      refresh();
-      return;
-    }
-    const uid = Number(g.dataset.uid);
-    const e = state.elems.find((x) => x.uid === uid);
-    if (e === undefined) return;
-    const it = currentScene().items.find((i) => i.elem.uid === uid);
-    const p = toPlan(ev);
-    selected = uid;
-    lockedView = currentScene().view;
-    drag = { uid, x: it?.cx ?? 0, y: it?.cy ?? 0, dx: (it?.cx ?? 0) - p.x, dy: (it?.cy ?? 0) - p.y, sx: ev.clientX, sy: ev.clientY, moved: false };
+    pointers.set(ev.pointerId, inPlan(ev));
     plan.setPointerCapture(ev.pointerId);
     ev.preventDefault();
-    renderArrange();
+    if (pointers.size === 2 && isCompact()) {
+      const c = shown.cam;
+      stopDrag();
+      const [a0, b0] = [...pointers.values()] as [Pt, Pt];
+      gesture = { kind: 'pinch', cam0: c, a0, b0 };
+      renderArrange();
+      return;
+    }
+    if (pointers.size > 1) return;
+    const p = toPlan(ev);
+    const uid = hitAt(p, ev.pointerType);
+    const touch = ev.pointerType !== 'mouse';
+    if (uid !== null && (!touch || uid === selected)) {
+      gesture = null;
+      startDrag(ev, uid, p);
+      return;
+    }
+    gesture = { kind: 'tap', uid, sx: ev.clientX, sy: ev.clientY, moved: false, cam0: shown.cam, slop: touch ? 8 : 4 };
   });
   plan.addEventListener('pointermove', (ev) => {
-    if (drag === null) return;
-    if (!drag.moved && Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < 4) return;
-    drag.moved = true;
-    const p = toPlan(ev);
-    drag.x = p.x + drag.dx;
-    drag.y = p.y + drag.dy;
-    renderArrange();
+    if (!pointers.has(ev.pointerId)) return;
+    pointers.set(ev.pointerId, inPlan(ev));
+    if (gesture?.kind === 'pinch') {
+      if (pointers.size >= 2) {
+        const [a1, b1] = [...pointers.values()] as [Pt, Pt];
+        setCam(pinched(gesture.cam0, gesture.a0, gesture.b0, a1, b1, shown.w, shown.h, shown.range));
+      }
+      return;
+    }
+    if (drag !== null) {
+      if (!drag.moved && Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < (ev.pointerType === 'mouse' ? 4 : 8)) return;
+      drag.moved = true;
+      const p = toPlan(ev);
+      drag.x = p.x + drag.dx;
+      drag.y = p.y + drag.dy;
+      renderArrange();
+      return;
+    }
+    if (gesture?.kind === 'tap') {
+      if (!gesture.moved && Math.hypot(ev.clientX - gesture.sx, ev.clientY - gesture.sy) < gesture.slop) return;
+      gesture.moved = true;
+      if (isCompact()) setCam(panned(gesture.cam0, ev.clientX - gesture.sx, ev.clientY - gesture.sy));
+    }
   });
   const end = (ev: PointerEvent, cancel: boolean): void => {
-    if (drag === null) return;
-    const d = drag;
-    drag = null;
-    lockedView = null;
+    const known = pointers.delete(ev.pointerId);
     if (plan.hasPointerCapture(ev.pointerId)) plan.releasePointerCapture(ev.pointerId);
-    const e = state.elems.find((x) => x.uid === d.uid);
-    if (e !== undefined && d.moved && !cancel) dropAt(e, d.x, d.y);
-    changed();
+    if (!known) return;
+    const g = gesture;
+    if (g?.kind === 'pinch') {
+      if (pointers.size < 2) gesture = pointers.size === 0 ? null : { kind: 'idle' };
+      return;
+    }
+    if (g?.kind === 'idle') {
+      if (pointers.size === 0) gesture = null;
+      return;
+    }
+    if (drag !== null) {
+      const d = drag;
+      stopDrag();
+      const e = state.elems.find((x) => x.uid === d.uid);
+      if (e !== undefined && d.moved && !cancel) dropAt(e, d.x, d.y);
+      changed();
+      return;
+    }
+    gesture = null;
+    if (g?.kind === 'tap' && !g.moved && !cancel) choose(g.uid);
   };
   plan.addEventListener('pointerup', (ev) => end(ev, false));
   plan.addEventListener('pointercancel', (ev) => end(ev, true));
+  plan.addEventListener('wheel', (ev) => {
+    if (!isCompact()) return;
+    ev.preventDefault();
+    const r = plan.getBoundingClientRect();
+    setCam(zoomedAt(shown.cam, ev.deltaY < 0 ? 1.2 : 1 / 1.2, ev.clientX - r.left, ev.clientY - r.top, shown.w, shown.h, shown.range));
+  }, { passive: false });
+  const zoom = (factor: number): void => setCam(zoomedAt(shown.cam, factor, shown.vw / 2, shown.vh / 2, shown.w, shown.h, shown.range));
+  $('zoom-in').addEventListener('click', () => zoom(1.5));
+  $('zoom-out').addEventListener('click', () => zoom(1 / 1.5));
+  $('zoom-fit').addEventListener('click', () => { cam = null; renderArrange(); });
+}
+
+/** A button of a field: one step at a press, more while it is held. */
+function wireSteppers(): void {
+  let held: HTMLButtonElement | null = null;
+  let delay = 0;
+  let every = 0;
+  let n = 0;
+  const step = (b: HTMLButtonElement): void => {
+    const input = document.getElementById(b.dataset.for as string) as HTMLInputElement;
+    if (input.disabled) return;
+    const cur = input.valueAsNumber;
+    const lo = input.min === '' ? -Infinity : Number(input.min);
+    const hi = input.max === '' ? Infinity : Number(input.max);
+    const next = Math.min(hi, Math.max(lo, Math.round(((Number.isFinite(cur) ? cur : 0) + Number(b.dataset.d) * (n > 12 ? 5 : 1)) * 1000) / 1000));
+    input.value = String(next);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const stop = (): void => {
+    clearTimeout(delay);
+    clearInterval(every);
+    if (held !== null) (document.getElementById(held.dataset.for as string) as HTMLInputElement).dispatchEvent(new Event('change', { bubbles: true }));
+    held = null;
+  };
+  document.addEventListener('pointerdown', (ev) => {
+    const b = (ev.target as Element).closest<HTMLButtonElement>('.stp');
+    if (b === null || b.disabled) return;
+    ev.preventDefault();
+    held = b;
+    n = 0;
+    step(b);
+    delay = window.setTimeout(() => { every = window.setInterval(() => { n++; step(b); }, 70); }, 450);
+  });
+  document.addEventListener('pointerup', stop);
+  document.addEventListener('pointercancel', stop);
+  document.addEventListener('contextmenu', (ev) => { if ((ev.target as Element).closest('.stp') !== null) ev.preventDefault(); });
+  // A key press on a focused button has no pointer.
+  document.addEventListener('click', (ev) => {
+    const b = (ev.target as Element).closest<HTMLButtonElement>('.stp');
+    if (b === null || ev.detail !== 0) return;
+    step(b);
+    (document.getElementById(b.dataset.for as string) as HTMLInputElement).dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+/** The chips, the status button, the sheet's close button and the phone/desktop switch. */
+function wirePhone(): void {
+  $('chips').addEventListener('click', (ev) => {
+    const b = (ev.target as Element).closest<HTMLButtonElement>('button[data-uid]');
+    const e = state.elems.find((x) => x.uid === Number(b?.dataset.uid));
+    if (e === undefined) return;
+    const spot = freeSpot(state, e) ?? { x: state.w / 2, y: state.l / 2 };
+    e.x = round1(spot.x);
+    e.y = round1(spot.y);
+    selected = e.uid;
+    revealPending = true;
+    changed();
+  });
+  const checks = $('checks');
+  const setChecks = (open: boolean): void => {
+    checks.classList.toggle('open', open);
+    $('status').setAttribute('aria-expanded', String(open));
+    if (open) checks.style.setProperty('--below', `${Math.max(0, Math.round($('arrange').querySelector('.topbar')!.getBoundingClientRect().bottom))}px`);
+  };
+  $('status').addEventListener('click', () => setChecks(!checks.classList.contains('open')));
+  checks.addEventListener('click', () => setChecks(false));
+  $('plan').addEventListener('pointerdown', () => setChecks(false));
+  $('back').addEventListener('click', () => { setChecks(false); cam = null; });
+  $('sheet-close').addEventListener('click', () => { choose(null); ($('plan') as unknown as HTMLElement).focus({ preventScroll: true }); });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape' || !state.arrange) return;
+    if (checks.classList.contains('open')) setChecks(false);
+    else if (isCompact() && selected !== null) choose(null);
+  });
+  compactMq.addEventListener('change', () => { chipsKey = ''; cam = null; refresh(); });
 }
 
 function wireProps(): void {
@@ -393,7 +669,7 @@ function wireProps(): void {
   $('place').addEventListener('click', () => {
     const e = selectedElem();
     if (e === undefined) return;
-    if (inBox(e)) { e.x = null; e.y = null; } else { e.x = round1(state.w / 2); e.y = round1(state.l / 2); }
+    if (inBox(e)) { e.x = null; e.y = null; if (isCompact()) selected = null; } else { e.x = round1(state.w / 2); e.y = round1(state.l / 2); }
     changed();
   });
   $('depth-reset').addEventListener('click', () => {
@@ -508,6 +784,7 @@ function wireSetup(): void {
     if (next === null || encode(next) === encode(state)) return;
     state = next;
     selected = null;
+    cam = null;
     texts();
     refresh();
   });
@@ -516,6 +793,8 @@ function wireSetup(): void {
 
 wireSetup();
 wirePlan();
+wireSteppers();
+wirePhone();
 wireProps();
 wireKeys();
 texts();
