@@ -1004,7 +1004,9 @@ def main(argv=None):
     ap.add_argument("--out", default=str(OUT))
     args = ap.parse_args(argv)
     out = pathlib.Path(args.out)
-    committed = json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
+    committed = None
+    if out.exists():
+        committed = json.loads(out.read_text(encoding="utf-8"))
     source = private_source()
     if source is None:
         print(f"{PRIVATE_ENV} names no {RSN9_SOURCE}: the rsn9 entry is "

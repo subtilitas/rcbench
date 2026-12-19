@@ -35,7 +35,6 @@ SPDX-License-Identifier: MIT
 
 import argparse
 import math
-import pathlib
 import struct
 import sys
 
