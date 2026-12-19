@@ -6,10 +6,13 @@ Two devices have no STL as a whole:
 
 - bench: hardware/mechanical/models/casing/rcbench_case.step, an assembly
   (the case body, the XT60 housing and its 2 contacts), with the M16
-  emergency stop of parts/estop_m16_button.step, estop_m16_nut.step and
-  estop_m16_shim.step placed by the 4x4 matrices of
-  casing/rcbench_estop_placement.json (from the owner's full assembly, in
-  the case's frame).  Written to casing/rcbench_case_assembly.stl.
+  emergency stop of casing/rcbench_estop_in_place.stl: the button, body, nut
+  and shim as placed in the owner's full assembly, in the case's frame
+  (the owner's frame turned by 180 degrees about x and moved to the case's).
+  It is the E-stop in its released position: the head stands 23.4mm out of
+  the end wall, 5.0mm above the pressed position that
+  parts/estop_m16_button.step shows.
+  Written to casing/rcbench_case_assembly.stl.
 - ina228_xt90: casing/ina228_xt90_case.step (17 solids, rounded walls) and
   the module pcb/ina228_xt90.step with its XT90 connectors.  Written to
   casing/ina228_xt90_case_assembly.stl.
@@ -31,7 +34,6 @@ SPDX-License-Identifier: MIT
 """
 
 import argparse
-import json
 import math
 import pathlib
 import struct
@@ -41,7 +43,7 @@ import inlay_catalogue as ic
 
 CASING = ic.MODELS / "casing"
 CASE = CASING / "rcbench_case.step"
-PLACEMENT = CASING / "rcbench_estop_placement.json"
+ESTOP = CASING / "rcbench_estop_in_place.stl"
 XT90_CASE = CASING / "ina228_xt90_case.step"
 XT90_MODULE = ic.MODELS / "pcb" / "ina228_xt90.step"
 OUT = CASING / "rcbench_case_assembly.stl"
@@ -92,35 +94,6 @@ def shape_box(shape):
     return (lo.X(), lo.Y(), lo.Z(), hi.X(), hi.Y(), hi.Z())
 
 
-def placed_estop():
-    """Place the M16 emergency stop's parts as the owner's assembly does.
-
-    Returns:
-        A list of OCP shapes in the frame of rcbench_case.step: the button,
-        the nut and the shim, each moved by its matrix of PLACEMENT.
-
-    Raises:
-        ValueError: A matrix is not a rigid motion (rotation part not
-            orthonormal).
-    """
-    from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
-    from OCP.gp import gp_Trsf
-
-    shapes = []
-    for part in json.loads(PLACEMENT.read_text(encoding="utf-8"))["parts"]:
-        m = part["matrix"]
-        for i in range(3):
-            for j in range(3):
-                dot = sum(m[i][k] * m[j][k] for k in range(3))
-                if abs(dot - (1.0 if i == j else 0.0)) > 1e-6:
-                    raise ValueError(f"{part['model']}: matrix is not rigid")
-        trsf = gp_Trsf()
-        trsf.SetValues(*m[0][:4], *m[1][:4], *m[2][:4])
-        shape = load(ic.MODELS / part["model"])
-        shapes.append(BRepBuilderAPI_Transform(shape, trsf, True).Shape())
-    return shapes
-
-
 def compound(shapes):
     """Put shapes in one compound.
 
@@ -142,21 +115,30 @@ def compound(shapes):
 
 
 def whole_bench():
-    """Build the case assembly with its E-stop in the bore.
+    """Build the bench: the case tessellated, the E-stop's triangles added.
 
     Returns:
-        The compound of both.
+        A tuple (triangles, box): the triangles of both and the box of the
+        case's STEP shape and the E-stop's triangles, (xmin, ymin, zmin,
+        xmax, ymax, zmax).
     """
-    return compound([load(CASE), *placed_estop()])
+    case = load(CASE)
+    estop = ic.read_stl(ESTOP)
+    box = shape_box(case)
+    eb = tris_box(estop)
+    box = tuple(min(a, b) for a, b in zip(box[:3], eb[:3], strict=True)) \
+        + tuple(max(a, b) for a, b in zip(box[3:], eb[3:], strict=True))
+    return triangles(case) + estop, box
 
 
 def xt90_module():
     """Build the INA228 XT90 case with the module and its XT90 connectors.
 
     Returns:
-        The compound of the case's 17 solids and the module.
+        A tuple (triangles, box) of the case's 17 solids and the module.
     """
-    return compound([load(XT90_CASE), load(XT90_MODULE)])
+    whole = compound([load(XT90_CASE), load(XT90_MODULE)])
+    return triangles(whole), shape_box(whole)
 
 
 def triangles(shape):
@@ -274,10 +256,8 @@ def check(name="bench", out=None):
     """
     build, default, _ = ASSEMBLIES[name]
     out = default if out is None else out
-    whole = build()
-    fresh = triangles(whole)
+    fresh, want = build()
     problems = []
-    want = shape_box(whole)
     have_tris = ic.read_stl(out)
     have = tris_box(have_tris)
     for axis, w, h in zip(("xmin", "ymin", "zmin", "xmax", "ymax", "zmax"),
@@ -322,7 +302,7 @@ def main(argv=None):
                     print(f"FAIL {p}", file=sys.stderr)
                 failed = failed or bool(problems)
                 continue
-            tris = triangles(build())
+            tris, _ = build()
             data = stl_bytes(tris, head)
             out.write_bytes(data)
             print(f"wrote {out}: {len(tris)} triangles, {len(data)} bytes")

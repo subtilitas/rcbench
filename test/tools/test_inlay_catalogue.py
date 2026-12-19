@@ -188,7 +188,7 @@ def test_every_element_names_what_it_includes():
 
 
 def test_the_bench_comes_from_the_assembly_with_the_estop():
-    """The bench outline reaches the E-stop head, 18.4mm out of the wall."""
+    """The bench outline reaches the released E-stop head, 23.4mm out of the wall."""
     cat = json.loads(ic.OUT.read_text(encoding="utf-8"))
     bench = next(e for e in cat["elements"] if e["id"] == "bench")
     assert bench["files"][0] == "casing/rcbench_case_assembly.stl"

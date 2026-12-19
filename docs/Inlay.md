@@ -98,7 +98,7 @@ box, elements and places.
 - A pocket has vertical walls. A rounded or chamfered part is pocketed to
   its widest outline.
 - The panel's place inside the bench's case is not read; the pocket is the
-  case's outline with the emergency stop button, which stands 18.4mm out of
-  the end wall.
+  case's outline with the emergency stop in its released position, the head
+  standing 23.4mm out of the end wall.
 - Not measured: how a printed TPU inlay or a milled foam inlay holds the
   devices. The clearance of 0.5mm is a start value.

@@ -105,7 +105,7 @@ dieselbe Box, dieselben Elemente und Plätze zeigt.
 - Eine Tasche hat senkrechte Wände. Ein abgerundetes oder abgeschrägtes Teil
   erhält eine Tasche mit seinem weitesten Umriss.
 - Der Platz des Panels im Gehäuse des Bench wird nicht gelesen; die Tasche ist
-  der Umriss des Gehäuses mit dem Not-Aus-Taster, der 18,4mm aus der
-  Stirnwand steht.
+  der Umriss des Gehäuses mit dem Not-Aus-Taster in seiner ausgefahrenen
+  Stellung, dessen Kopf 23,4mm aus der Stirnwand steht.
 - Nicht gemessen: wie eine gedruckte TPU-Einlage oder eine gefräste
   Schaumstoff-Einlage die Geräte hält. Das Spiel von 0,5mm ist ein Startwert.

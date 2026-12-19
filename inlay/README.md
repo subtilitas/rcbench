@@ -141,7 +141,7 @@ device lies with its bottom face down and its display, if it has one, up.
 
 | Element | Parts included | Footprint with clearance, mm | Height, mm |
 | --- | --- | --- | --- |
-| Bench with panel | case body with the scanner mount; XT60 housing and its 2 contacts; M16 emergency stop: button, nut and shim, standing out of the end wall; panel (inside the case, glass flush with the rim) | 172.2 x 129.1 | 36.8 |
+| Bench with panel | case body with the scanner mount; XT60 housing and its 2 contacts; M16 emergency stop in its released position, the head standing out of the end wall; panel (inside the case, glass flush with the rim) | 172.2 x 134.0 | 36.8 |
 | Power node, INA228 case | bottom plate, frame and display bezel; INA228 module, buck converter and display board lie inside | 92.4 x 59.4 | 28.0 |
 | INA228 XT90 module case | printed shell with rounded walls, 4 standoffs and 4 M3 screws; INA228 module with its 2 XT90 connectors, standing above the shell | 86.1 x 54.6 | 19.4 |
 | Angle node, 1.85in | case with its flexures; clip under the case; 1.85in touch display board lies inside, glass flush with the rim | 60.6 x 60.5 | 34.5 |
@@ -168,18 +168,20 @@ How the outlines are made:
   `tools/inlay_assembly_stl.py` (Open CASCADE, linear deflection 0.1mm):
   every solid of `rcbench_case.step` (the case body, the XT60 housing and
   its 2 contacts) with every placement applied, and the M16 emergency stop
-  (`parts/estop_m16_button.step`, `estop_m16_nut.step`,
-  `estop_m16_shim.step`), each part moved by its 4x4 matrix in
-  `casing/rcbench_estop_placement.json`, which comes from the owner's full
-  assembly and is in the frame of `rcbench_case.step`. The button's axis
-  runs along -y at x 21.51mm and z 13.19mm, the bore's axis within 0.2mm.
-  The head stands 18.4mm out of the end wall and 24.9mm across, so the
-  outline has a bump there. The model holds the case upside down; the
-  generator turns it by 180 degrees about x. The case has no knob, feet or
-  screw heads. The scanner, its lead and the panel lie inside the case; the
-  panel (166.0 x 99.2mm in `pcb/panel_7b.step`) is smaller than the case
-  body, its place is not read and it adds no outline. The glass lies flush
-  with the case's rim, so the panel adds no height.
+  from `casing/rcbench_estop_in_place.stl`: the E-stop in its released
+  position, as placed in the owner's full assembly (button, body, nut and
+  shim; 2656 triangles), moved into the case's frame. The head stands
+  23.4mm out of the end wall and 24.9mm across, 5.0mm above the pressed
+  position that `parts/estop_m16_button.step` shows, so the outline has a
+  bump there. The head's lift leaves a gap between it and the shaft in the
+  top view; the generator joins them with the head's width (24.9mm), the
+  range the head moves in, so that the pocket is one region. The model
+  holds the case upside down; the generator turns it by 180 degrees about
+  x. The case has no knob, feet or screw heads. The scanner, its lead and
+  the panel lie inside the case; the panel (166.0 x 99.2mm in
+  `pcb/panel_7b.step`) is smaller than the case body, its place is not
+  read and it adds no outline. The glass lies flush with the case's rim,
+  so the panel adds no height.
 - A part that lies inside the outline adds its height only: the vertex box
   of its STEP file must lie inside the outline's box, in the frame of the
   element's STL files (the display boards of the 1.85in and C6-1.47 nodes, the Dial with its ring
@@ -276,7 +278,7 @@ of that file with `inlay/tools/export.ts` and checks it. The CI job
 | `tools/size.ts`, `tools/single.ts`, `tools/export.ts` | size budget, the single file, an export for other readers |
 | `test/`, `e2e/` | unit tests and the Playwright test |
 | `../tools/inlay_catalogue.py` | the generator of `src/catalogue.json` |
-| `../tools/inlay_assembly_stl.py` | the bench's and the INA228 XT90 case's assembly STL, from the STEP files and the E-stop's matrices |
+| `../tools/inlay_assembly_stl.py` | the bench's and the INA228 XT90 case's assembly STL, from the STEP files and the released E-stop's STL |
 | `../tools/inlay_step_check.py` | the Open CASCADE check |
 
 ## Tests

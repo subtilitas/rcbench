@@ -23,9 +23,9 @@ How an outline is made:
   rectangle from the vertex points of the model's STEP file, grown by the
   clearance.  No element uses it now.
 - The bench and the INA228 XT90 case have no STL as a whole:
-  tools/inlay_assembly_stl.py tessellates rcbench_case.step with the M16
-  emergency stop (placed by casing/rcbench_estop_placement.json) into
-  casing/rcbench_case_assembly.stl, and ina228_xt90_case.step with its
+  tools/inlay_assembly_stl.py tessellates rcbench_case.step and adds the M16
+  emergency stop in its released position (casing/rcbench_estop_in_place.stl)
+  into casing/rcbench_case_assembly.stl, and ina228_xt90_case.step with its
   module into casing/ina228_xt90_case_assembly.stl, which this tool reads.
 - The rsn9 servo node: its case is not in this repository.  The outline
   and height come from a private STL (the case with the board inside)
@@ -76,6 +76,11 @@ ELEMENTS = [
         "step": ["casing/rcbench_case.step", "parts/estop_m16_assembly.step",
                  "pcb/panel_7b.step"],
         "flip": True,
+        # The head, lifted 5.0mm off its pressed position, leaves a gap in
+        # the top view between it and the shaft; the rectangle is the
+        # head's swept width (24.9mm) from the case to the head's far end,
+        # in the element's frame, so that the pocket is one region.
+        "rects": [(9.056, 10.0, 33.956, 31.46)],
         "includes": [
             "case body with the scanner mount",
             "XT60 housing and its 2 contacts",
@@ -741,7 +746,7 @@ def element_parts(spec, models=MODELS, source=None):
         files = list(sets)
     else:
         return None
-    raw = outline_of(list(sets.values()))
+    raw = outline_of(list(sets.values()), spec.get("rects", []))
     xs = [p[0] for p in raw]
     ys = [p[1] for p in raw]
     center = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
@@ -789,10 +794,14 @@ def build_stl_element(spec, models):
     if spec["id"] == "bench":
         notes.append(
             "The outline and height are those of rcbench_case.step with the "
-            "M16 emergency stop (button, nut and shim of parts/, placed by "
-            "the matrices of casing/rcbench_estop_placement.json), "
-            "tessellated by tools/inlay_assembly_stl.py. The button stands "
-            "18.4mm out of the end wall.")
+            "M16 emergency stop in its released position "
+            "(casing/rcbench_estop_in_place.stl, as placed in the owner's "
+            "full assembly), tessellated by tools/inlay_assembly_stl.py. "
+            "The head stands 23.4mm out of the end wall, 5.0mm above the "
+            "pressed position that parts/estop_m16_button.step shows. In "
+            "the top view the lifted head is separate from the shaft; the "
+            "outline joins them over the head's width of 24.9mm, the "
+            "range the head moves in.")
         ents, scale = read_step(models / "casing/rcbench_case.step")
         body = solids_named(ents, "case_front")
         pts = solid_vertices(ents, body[0], scale)
@@ -817,14 +826,14 @@ def build_stl_element(spec, models):
         low, high = min(low, lo), max(high, hi)
         files += spec["extra_height"]
         notes += more
-    rects = []
+    rects = spec.get("rects", [])
     poly = outline_of(tris_list, rects)
     poly, width, length = centered(poly)
     return {
         "id": spec["id"],
         "name": {"en": spec["en"], "de": spec["de"]},
         "files": files + [s for s in spec.get("step", []) if s not in files]
-        + (["casing/rcbench_estop_placement.json"]
+        + (["casing/rcbench_estop_in_place.stl"]
            if spec["id"] == "bench" else []),
         "includes": spec["includes"],
         "source": "stl",

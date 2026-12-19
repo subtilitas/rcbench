@@ -19,7 +19,7 @@ history is in git.
   writes the outlines from the CAD models and `--check` runs in `ci.yml` and
   `pages.yml`. `tools/inlay_assembly_stl.py` writes
   `hardware/mechanical/models/casing/rcbench_case_assembly.stl`, the case
-  assembly with its M16 emergency stop, which stands 18.4mm out of the end
+  assembly with its M16 emergency stop, whose head stands 23.4mm out of the end
   wall; `tools/inlay_step_check.py` reads the written STEP files with Open
   CASCADE. `npm run single` writes the page as one HTML file
   ([The inlay creator](docs/Inlay.md)).
@@ -45,8 +45,11 @@ history is in git.
   generator, which `--check` compares with the recorded SHA-256 where the
   file is at hand); the INA228 XT90 module case follows its rounded walls
   (`casing/ina228_xt90_case_assembly.stl`, written by
-  `tools/inlay_assembly_stl.py`); the bench's emergency stop is placed by
-  the matrices of `casing/rcbench_estop_placement.json`. A test checks that
+  `tools/inlay_assembly_stl.py`); the bench's emergency stop is the owner's
+  assembly's, in its released position (`casing/rcbench_estop_in_place.stl`):
+  the head stands 23.4mm out of the end wall, 5.0mm above the pressed
+  position that `parts/estop_m16_button.step` shows, and the outline is
+  172.2 x 134.0mm. A test checks that
   every vertex of every included part lies inside its element's outline.
 - `hardware/mechanical/models/parts/jeti_central_box_220.step`: the JETI
   model Central Box 220, from the maker's manual (2020-01) and product
