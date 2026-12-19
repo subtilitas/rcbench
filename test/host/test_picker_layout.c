@@ -257,8 +257,11 @@ TEST_CASE(keys_clear_the_tables_on_a_board_with_no_end_margin)
 TEST_CASE(the_list_holds_four_ports_in_a_second_column)
 {
     static const uint8_t four[LINK_PG_PORTS_MAX] = { 13u, 26u, 27u, 28u };
-    for (int l = 0; l < (int)UI_LANG_COUNT; ++l) {
-        ui_text_set_language((ui_lang_t)l);
+    /* Without the S.BUS entries the ports take the second column, with
+     * them the third. */
+    for (int l = 0; l < 2 * (int)UI_LANG_COUNT; ++l) {
+        outbind_set_sbus(l >= (int)UI_LANG_COUNT);
+        ui_text_set_language((ui_lang_t)(l % (int)UI_LANG_COUNT));
         fresh();
         picker_screen_set_prog_ports(4u, four);
         outputs_screen_set_prog_ports(4u, four);
@@ -266,11 +269,18 @@ TEST_CASE(the_list_holds_four_ports_in_a_second_column)
         CHECK(picker_screen_list_open());
         const uint8_t rows = (uint8_t)(OUTBIND_PROTOS + 4u);
         for (uint8_t i = 0; i < rows; ++i) {
+            if (!outbind_proto_offered(i) && i < OUTBIND_PROTOS) {
+                CHECK_EQ(picker_screen_list_row(i).w, 0);
+                continue;
+            }
             const gfx_rect_t r = picker_screen_list_row(i);
             CHECK(r.h >= UI_TAP_MIN);
             CHECK(r.y + r.h + 8 <= PK_FOOT);
             for (uint8_t o = (uint8_t)(i + 1u); o < rows; ++o) {
                 gfx_rect_t both;
+                if (o < OUTBIND_PROTOS && !outbind_proto_offered(o)) {
+                    continue;
+                }
                 CHECK(!gfx_rect_intersect(r, picker_screen_list_row(o),
                                           &both));
             }
@@ -288,6 +298,7 @@ TEST_CASE(the_list_holds_four_ports_in_a_second_column)
         picker_screen_set_prog_ports(0u, NULL);
         outputs_screen_set_prog_ports(OUTPUTS_PORTS_UNKNOWN, NULL);
     }
+    outbind_set_sbus(false);
     ui_text_set_language(UI_LANG_EN);
 }
 

@@ -2432,6 +2432,39 @@ report still names a D series end point by its distance from NEUTRAL.
   it runs from 2339 to 7015, and that run's last write, 6627, lies inside
   it.
 
+## S.BUS servos
+
+OUTPUTS binds one pin as S.BUS (frame every 14,000us, 71Hz) or S.BUS FAST
+(every 7,000us, 143Hz); the pin carries up to 8 servos, each set to one of
+the S.BUS channels 1 to 8 ([Screens](Screens.md#outputs),
+[Carrier](Carrier.md#sbus-servos-on-j2)). With TARGET OUTPUTS and the
+surface pins bound as S.BUS, the OPTIONS lists of LIVE and SWEEP end in an
+S.BUS block:
+
+| Row | Value |
+| --- | --- |
+| S.BUS | the line's rate and the IOmcu's counts, `71Hz  1234 frames  0 not sent`, read about once a second, modulo 65536; `71Hz  frames not read` while they are not |
+| S.BUS servo | S.BUS 1, S.BUS 2, S.BUS 3, S.BUS 4, S.BUS 5, S.BUS 6, S.BUS 7 or S.BUS 8, S.BUS 1 by default: the channel the screen drives |
+| S.BUS CH17, S.BUS CH18 | ON or OFF; OFF at every start |
+
+![LIVE's list with an S.BUS FAST output](img/servo-sbus-settings.png)
+
+LIVE, SWEEP and RELEASE command the channel S.BUS servo names. The other 7
+channels of the line stay at 1500us (raw 992). A release settles all 8. The
+list opens on a SAFE bench only, so the servo is chosen in SAFE. The two
+flag channels are the bits 0 and 1 of the frame's flag byte and go to the
+IOmcu at once and then every 1,000ms ([S.BUS output](Link.md#sbus-output)).
+
+The pulse of the dial is the S.BUS value: 1000us is raw 172 and 2000us raw
+1811. Nothing is sent in SAFE; STOP, an error and a lost link end the
+frames after the one in flight, which is 3,000us at most, and the servos
+hold their position or follow their own failsafe, which is theirs to set.
+TEST, LIMIT RUN and RUDDER AUTO measure through the PWM servo rail and take
+no S.BUS servo: with S.BUS bound they send to the channel S.BUS servo names
+and measure nothing the S.BUS servo does. Which periods and which flag-bit
+positions a servo accepts, and the response of a servo to the 20Hz position
+updates of the panel, are not measured.
+
 ## Sweep and SPEED
 
 SWEEP on SERVO's SWEEP screen drives the servo through its OPTIONS list's

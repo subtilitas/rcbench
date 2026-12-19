@@ -591,7 +591,15 @@ typedef struct {
 } outbind_proto_t;
 
 /** @brief Entries in the protocol table, OFF included. */
-#define OUTBIND_PROTOS 8u
+#define OUTBIND_PROTOS 10u
+
+/** @brief Rows of one column of a protocol list: the first 8 entries, and
+ *         the S.BUS entries and then the PROG PORT entries in columns of
+ *         their own. */
+#define OUTBIND_LIST_ROWS 8u
+
+/** @brief The first S.BUS entry; S.BUS FAST follows it. */
+#define OUTBIND_PROTO_SBUS 8u
 
 /**
  * @brief The protocol table, indexed by protocol number; entry 0 is OFF.
@@ -599,6 +607,36 @@ typedef struct {
  * @return  The table of OUTBIND_PROTOS entries.
  */
 const outbind_proto_t *outbind_protos(void);
+
+/**
+ * @brief Says whether the IOmcu on the link sends S.BUS
+ *        (LINK_CAP_SBUS_OUT in its IDENTITY).
+ *
+ * The two S.BUS entries are offered only while it does: until an IOmcu has
+ * answered, and for one that does not report the capability (older than
+ * 4.52, or a board 3 or 4 build), the list has the 8 entries before them.
+ *
+ * @param offered true when the IOmcu reports the capability.
+ */
+void outbind_set_sbus(bool offered);
+
+/**
+ * @brief Whether entry @p proto is offered: every entry but the S.BUS ones,
+ *        and those while outbind_set_sbus() holds true.
+ *
+ * @param proto Entry index.
+ * @return true when the list shows it and a pin can be bound to it; false
+ *         for an index past the table.
+ */
+bool outbind_proto_offered(uint8_t proto);
+
+/**
+ * @brief The columns the offered protocols take in a list of
+ *        OUTBIND_LIST_ROWS rows: 2 with the S.BUS entries, 1 without.
+ *
+ * @return 1 or 2.
+ */
+uint8_t outbind_list_cols(void);
 
 /* --------------------------------------------------------- the selection */
 

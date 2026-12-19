@@ -109,6 +109,10 @@ typedef struct {
      * being one must not be written by this screen.
      */
     uint8_t     written;
+    /** The run of an S.BUS slot in the binding: its first channel, and
+     *  how many (0: none); and the servo ID of the last command (0: the
+     *  command names none). */
+    uint8_t     sbus_first, sbus_count, sbus_id;
     /**
      * @brief The range and speed the SERVO screen last named.
      *
@@ -337,6 +341,35 @@ void servo_link_surfaces_publish(void)
                  !prog_link_no_drive(s_link.ctx->prog)
                  && (prog_link_target(s_link.ctx->prog) != 0u
                      || (s_link.known && s_link.channels != 0u)));
+}
+
+/**
+ * @brief The channels a position, a sweep or a hold is written to: the
+ *        surfaces, and on an S.BUS slot only the channel of the servo ID.
+ *
+ * An S.BUS slot renders up to 8 servos on one line; the screen drives one
+ * of them, and the other channels of the run stay as they are (at rest).
+ *
+ * @return The channel mask, bit n channel n.
+ */
+static uint8_t sl_drive_mask(void)
+{
+    uint8_t mask = s_link.channels;
+    if (s_link.sbus_count == 0u || s_link.sbus_id == 0u) {
+        return mask;
+    }
+    uint8_t run = 0u;
+    for (uint8_t c = s_link.sbus_first;
+         c < s_link.sbus_first + s_link.sbus_count && c < LINK_OUT_CHANNELS;
+         ++c) {
+        run |= (uint8_t)(1u << c);
+    }
+    uint8_t pick = 0u;
+    if (s_link.sbus_id <= s_link.sbus_count
+        && s_link.sbus_first + s_link.sbus_id - 1u < LINK_OUT_CHANNELS) {
+        pick = (uint8_t)(1u << (s_link.sbus_first + s_link.sbus_id - 1u));
+    }
+    return (uint8_t)((mask & (uint8_t)~run) | (mask & pick));
 }
 
 /**
@@ -678,7 +711,9 @@ static bool write_servo(const servo_cmd_t sv)
         return false;
     }
     /* A port is one output, kept as bit 0 of what was written. */
-    const uint8_t mask = port != 0u ? (uint8_t)0x01u : s_link.channels;
+    const uint8_t mask = port != 0u ? (uint8_t)0x01u
+                         : (sv.kind == SERVO_CMD_RELEASE ? s_link.channels
+                                                         : sl_drive_mask());
     /*
      * Nothing is bound as a surface, or nothing is holding a position, so
      * there is nothing to say.  True rather than false: a false here would
@@ -1196,6 +1231,7 @@ void servo_link_apply(const servo_cmd_t sv, bool link_up, uint32_t stops)
 {
     /* The drain has reached a command at least as new as any HOLD. */
     atomic_store(&s_link.hold_request, false);
+    s_link.sbus_id = sv.sbus_id;
     /* Every command from the screen carries its range, a release included,
      * and the release the arm owes is paid with it. */
     if (servo_named(&sv)) {
@@ -1390,6 +1426,7 @@ void servo_link_init(const servo_link_ctx_t *ctx)
     atomic_store(&s_link.release_request, false);
     atomic_store(&s_link.hold_request, false);
     s_link.channels = 0u;
+    s_link.sbus_count = 0u;
     atomic_store(&s_link.surfaces, false);
     atomic_store(&s_link.sweep_refused, false);
     memset(&s_link.pause_ended, 0, sizeof(s_link.pause_ended));
@@ -1465,6 +1502,12 @@ void servo_link_binding(uint8_t channels, bool known)
     s_link.channels = channels;
     s_link.known    = known;
     servo_link_surfaces_publish();
+}
+
+void servo_link_sbus(uint8_t first, uint8_t count)
+{
+    s_link.sbus_first = first;
+    s_link.sbus_count = count;
 }
 
 void servo_link_forget_binding(void)

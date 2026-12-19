@@ -1,0 +1,106 @@
+/**
+ * @file
+ * @brief The panel's half of the SBUS_CTL page (protocol 4.52): the two flag
+ *        bits CH17 and CH18 the S.BUS frame carries, written to the IOmcu,
+ *        and the frame counts read back.
+ *
+ * The IOmcu starts with both flags 0.  The panel writes FLAGS when the
+ * wanted value differs from the last one acknowledged and at least every
+ * SBUS_LINK_PERIOD_MS (1,000ms) otherwise, so an IOmcu that restarted holds
+ * the wanted value again within that time.  A refused write is not sent again
+ * until the wanted value changes or the IOmcu comes up again.  The frame and
+ * not-sent counts are read in the same pass.  An IOmcu that reports no
+ * LINK_CAP_SBUS_OUT is sent nothing and the two S.BUS entries are not
+ * offered (outbind_set_sbus()).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "link_host.h"
+#include "link_port.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief The time between two writes of an unchanged FLAGS value, ms. */
+#define SBUS_LINK_PERIOD_MS 1000u
+
+/** @brief The state of the panel's half of SBUS_CTL. */
+typedef struct {
+    bool     capable;     /**< the IOmcu reports LINK_CAP_SBUS_OUT        */
+    bool     sent_valid;  /**< @c sent is what the IOmcu holds            */
+    bool     refused;     /**< the write of @c refused_flags was refused  */
+    uint8_t  sent;        /**< the FLAGS value last acknowledged          */
+    uint8_t  refused_flags; /**< the value the IOmcu refused              */
+    uint32_t last_ms;     /**< the clock of the last pass that talked     */
+    bool     counts_valid; /**< @c frames and @c not_sent were read       */
+    uint16_t frames;      /**< S.BUS frames sent, modulo 65536            */
+    uint16_t not_sent;    /**< due times that found the pin busy, modulo 65536 */
+} sbus_link_t;
+
+/**
+ * @brief Starts @p l with no IOmcu known.
+ *
+ * @param l The state.
+ */
+void sbus_link_init(sbus_link_t *l);
+
+/**
+ * @brief An IOmcu started answering: whether it sends S.BUS.
+ *
+ * Tells the protocol list through outbind_set_sbus() and owes a write of
+ * FLAGS.
+ *
+ * @param l The state.
+ * @param minor The protocol minor the IOmcu reports.
+ * @param capabilities Its IDENTITY capability bits.
+ */
+void sbus_link_came_up(sbus_link_t *l, uint16_t minor, uint16_t capabilities);
+
+/**
+ * @brief The link went down: the value the IOmcu holds is not known, and the
+ *        counts are not shown.
+ *
+ * @param l The state.
+ */
+void sbus_link_lost(sbus_link_t *l);
+
+/**
+ * @brief One pass of the control task: writes FLAGS when it is due, and
+ *        reads the counts.
+ *
+ * Does nothing without LINK_CAP_SBUS_OUT.  At most one write and one read a
+ * pass, and neither more often than SBUS_LINK_PERIOD_MS unless the wanted
+ * value changed.
+ *
+ * @param l The state.
+ * @param host The link host.
+ * @param port The link port.
+ * @param now_ms The clock, ms.
+ * @param want The FLAGS value the operator wants: LINK_SB_F_CH17 (bit 0) and
+ *        LINK_SB_F_CH18 (bit 1); other bits are dropped.
+ */
+void sbus_link_service(sbus_link_t *l, link_host_t *host,
+                       const link_port_t *port, uint32_t now_ms,
+                       uint8_t want);
+
+/**
+ * @brief The counts last read.
+ *
+ * @param l The state.
+ * @param frames Receives the frames sent, modulo 65536.
+ * @param not_sent Receives the due times that found the pin busy.
+ * @return true when they were read since the IOmcu came up.
+ */
+bool sbus_link_counts(const sbus_link_t *l, uint16_t *frames,
+                      uint16_t *not_sent);
+
+#ifdef __cplusplus
+}
+#endif

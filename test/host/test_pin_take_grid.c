@@ -439,6 +439,8 @@ TEST_CASE(port_pwm_off_acts_inside_the_grid_cards_closed_box)
 
 int main(void)
 {
+    /* The IOmcu reports S.BUS output: its two entries are in the list. */
+    outbind_set_sbus(true);
     RUN(a_tap_on_a_held_cell_asks_beside_it);
     RUN(the_card_never_covers_the_tapped_cell);
     RUN(move_pin_on_the_grid_writes_once);

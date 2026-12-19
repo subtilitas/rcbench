@@ -9,6 +9,7 @@
 
 #include "out_bind.h"
 
+#include <stdatomic.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -691,9 +692,38 @@ static const outbind_proto_t k_protos[OUTBIND_PROTOS] = {
     { "DSHOT600",       OUT_DRIVER_DSHOT,     600,   8, 1, OUT_ROLE_THROTTLE },
     { "DSHOT300 BIDIR", OUT_DRIVER_DSHOT_BIDIR, 300, 8, 1, OUT_ROLE_THROTTLE },
     { "DSHOT600 BIDIR", OUT_DRIVER_DSHOT_BIDIR, 600, 8, 1, OUT_ROLE_THROTTLE },
+    /* S.BUS: one pin renders the bank's channels 1 to 8 as S.BUS channels 1
+     * to 8, like PPM.  The frame period is the rate: 14000us at 71Hz, 7000us
+     * at 143Hz. */
+    { "S.BUS",          OUT_DRIVER_SBUS,       71,   1, 8, OUT_ROLE_SURFACE  },
+    { "S.BUS FAST",     OUT_DRIVER_SBUS,      143,   1, 8, OUT_ROLE_SURFACE  },
 };
 
+_Static_assert(OUTBIND_PROTO_SBUS + 2u == OUTBIND_PROTOS,
+               "the S.BUS entries end the table");
+
 const outbind_proto_t *outbind_protos(void) { return k_protos; }
+
+/** @brief Whether the IOmcu reports S.BUS output; false until it does. */
+static atomic_bool s_sbus_offered;
+
+void outbind_set_sbus(bool offered)
+{
+    atomic_store(&s_sbus_offered, offered);
+}
+
+bool outbind_proto_offered(uint8_t proto)
+{
+    if (proto >= OUTBIND_PROTOS) {
+        return false;
+    }
+    return proto < OUTBIND_PROTO_SBUS || atomic_load(&s_sbus_offered);
+}
+
+uint8_t outbind_list_cols(void)
+{
+    return atomic_load(&s_sbus_offered) ? 2u : 1u;
+}
 
 /* --------------------------------------------------------- the selection */
 
@@ -919,6 +949,9 @@ bool outbind_can_add(const outbind_t *b, uint8_t index)
     const outbind_proto_t *p = &k_protos[proto];
     if (p->max_pins == 0u) {
         return false;                 /* OFF takes no pins */
+    }
+    if (!outbind_proto_offered(proto)) {
+        return false;                 /* the IOmcu has no S.BUS */
     }
     /* A pin another protocol holds is that protocol's to give up. */
     const uint8_t held = outbind_group_of(b, index);

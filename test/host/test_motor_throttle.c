@@ -37,6 +37,7 @@
  */
 
 #include "motor_rig.h"
+#include "out_bind.h"
 
 /* ------------------------------------------------- the throttle at an arm */
 
@@ -453,7 +454,7 @@ TEST_CASE(the_target_row_names_the_protocol_and_the_pins)
         /* No protocol known, or an index past the catalogue: the pins. */
         CHECK(!motor_throttle_target(line, sizeof(line), 0u, 3u, true, 25u));
         CHECK_STR_EQ(line, "GPIO 0 GPIO 1");
-        CHECK(!motor_throttle_target(line, sizeof(line), 8u, 3u, true, 25u));
+        CHECK(!motor_throttle_target(line, sizeof(line), (uint8_t)OUTBIND_PROTOS, 3u, true, 25u));
         CHECK_STR_EQ(line, "GPIO 0 GPIO 1");
     }
     /* Several protocols: MIXED, in the language shown. */

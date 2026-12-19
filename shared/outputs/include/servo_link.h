@@ -114,6 +114,21 @@ void servo_link_lost(void);
 void servo_link_binding(uint8_t channels, bool known);
 
 /**
+ * @brief The S.BUS slot in the binding.
+ *
+ * With @p count above 0 and a command that names a servo ID
+ * (servo_cmd_t.sbus_id) a position, a sweep and a hold go to the one channel
+ * @p first + ID - 1 of the run; the other channels of the run keep what they
+ * have, and a release settles all of them.  An ID past @p count drives none
+ * of them.  A command with ID 0, or @p count 0, drives the surfaces as
+ * before.
+ *
+ * @param first  The slot's first bank channel.
+ * @param count  The slot's channels, 0 for no S.BUS slot.
+ */
+void servo_link_sbus(uint8_t first, uint8_t count);
+
+/**
  * @brief A binding was written: the mask is unknown until the next read.
  *
  * Does not publish servo_link_surfaces().
