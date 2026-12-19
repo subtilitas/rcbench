@@ -134,7 +134,7 @@ test('on a phone: setup, chips, tap and drag, zoom, sheet, checks, export', asyn
   expect(Math.abs((await inputValue(page, '#p-y')) - 110)).toBeLessThan(10);
   const sheet = (await page.locator('#props').boundingBox())!;
   if (vp.height > vp.width) expect(sheet.height).toBeLessThan(vp.height * 0.55);
-  expect(apart((await page.locator('#plan g.el[data-uid="1"] polygon').boundingBox())!, sheet)).toBe(true);
+  await expect.poll(async () => apart((await page.locator('#plan g.el[data-uid="1"] polygon').boundingBox())!, (await page.locator('#props').boundingBox())!)).toBe(true);
   for (const sel of ['#p-x', '#p-y', '#p-rot', '#p-depth']) {
     const fs = await page.locator(sel).evaluate((el) => getComputedStyle(el).fontSize);
     expect(Number.parseFloat(fs), sel).toBeGreaterThanOrEqual(16);
@@ -283,9 +283,9 @@ test('the sheet lets the selection show on a zoomed plan', async ({ page }) => {
   const now = await elCenter(page, 1);
   await page.touchscreen.tap(now.x, now.y);
   await expect(page.locator('#props')).toBeVisible();
-  const sheet = (await page.locator('#props').boundingBox())!;
+  // The sheet slides in: compare the settled rectangles.
+  await expect.poll(async () => apart((await page.locator('#plan g.el[data-uid="1"] polygon').boundingBox())!, (await page.locator('#props').boundingBox())!)).toBe(true);
   const el = (await page.locator('#plan g.el[data-uid="1"] polygon').boundingBox())!;
-  expect(apart(el, sheet)).toBe(true);
   expect(el.x).toBeGreaterThanOrEqual(pb.x - 1);
   expect(el.y).toBeGreaterThanOrEqual(pb.y - 1);
 });

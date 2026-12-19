@@ -260,9 +260,11 @@ function planSize(plan: Element): { w: number; h: number; vw: number; vh: number
   let vh = h;
   const props = $('props');
   if (isCompact() && props.classList.contains('has-sel') && getComputedStyle(props).position === 'fixed') {
-    const p = props.getBoundingClientRect();
-    if (p.width >= window.innerWidth - 1) vh = Math.min(h, Math.max(140, p.top - r.top));
-    else vw = Math.min(w, Math.max(160, p.left - r.left));
+    // The sheet's laid-out size, not its rectangle: the entry animation moves the rectangle.
+    const docW = document.documentElement.clientWidth;
+    const docH = document.documentElement.clientHeight;
+    if (props.offsetWidth >= docW - 1) vh = Math.min(h, Math.max(140, docH - props.offsetHeight - r.top));
+    else vw = Math.min(w, Math.max(160, docW - props.offsetWidth - r.left));
   }
   return { w, h, vw, vh };
 }
@@ -650,6 +652,14 @@ function wirePhone(): void {
     if (checks.classList.contains('open')) setChecks(false);
     else if (isCompact() && selected !== null) choose(null);
   });
+  // The sheet's height changes with its fold, its fields and the fonts: the plan follows it and the chosen element is shown again.
+  let sheetSize = '';
+  new ResizeObserver(() => {
+    const size = `${$('props').offsetWidth}x${$('props').offsetHeight}`;
+    if (size === sheetSize) return;
+    sheetSize = size;
+    if (isCompact() && selected !== null && state.arrange) { revealPending = true; renderArrange(); }
+  }).observe($('props'));
   compactMq.addEventListener('change', () => { chipsKey = ''; cam = null; refresh(); });
 }
 
