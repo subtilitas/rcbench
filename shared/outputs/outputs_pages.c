@@ -16,6 +16,9 @@
 #include "link_msg.h"
 #include "link_pages.h"
 #include "out_pwm_map.h"
+#if OUT_SBUS
+#include "sbus.h"
+#endif
 
 /**
  * @brief The wire's driver numbers are a contract, so they are mapped rather
@@ -32,6 +35,9 @@ static out_driver_t driver_of(uint16_t wire)
     case LINK_DRIVER_PPM:   return OUT_DRIVER_PPM;
     case LINK_DRIVER_DSHOT: return OUT_DRIVER_DSHOT;
     case LINK_DRIVER_DSHOT_BIDIR: return OUT_DRIVER_DSHOT_BIDIR;
+#if OUT_SBUS
+    case LINK_DRIVER_SBUS:  return OUT_DRIVER_SBUS;
+#endif
     default:                return OUT_DRIVER_NONE;
     }
 }
@@ -43,6 +49,7 @@ uint16_t link_driver_of(out_driver_t d)
     case OUT_DRIVER_PPM:         return (uint16_t)LINK_DRIVER_PPM;
     case OUT_DRIVER_DSHOT:       return (uint16_t)LINK_DRIVER_DSHOT;
     case OUT_DRIVER_DSHOT_BIDIR: return (uint16_t)LINK_DRIVER_DSHOT_BIDIR;
+    case OUT_DRIVER_SBUS:        return (uint16_t)LINK_DRIVER_SBUS;
     case OUT_DRIVER_NONE:
     case OUT_DRIVER_COUNT:
     default:                     return (uint16_t)LINK_DRIVER_NONE;
@@ -53,11 +60,16 @@ uint16_t link_driver_of(out_driver_t d)
  * @brief Whether a wire driver number is one this build knows.
  *
  * @param wire The LINK_DRIVER_* value from the wire.
- * @return true for LINK_DRIVER_NONE up to LINK_DRIVER_DSHOT_BIDIR, false above.
+ * @return true for LINK_DRIVER_NONE up to LINK_DRIVER_SBUS, false above; with
+ *         OUT_SBUS 0 up to LINK_DRIVER_DSHOT_BIDIR.
  */
 static bool known_driver(uint16_t wire)
 {
+#if OUT_SBUS
+    return wire <= LINK_DRIVER_SBUS;
+#else
     return wire <= LINK_DRIVER_DSHOT_BIDIR;
+#endif
 }
 
 bool outputs_range_ok(uint16_t range)
@@ -317,6 +329,47 @@ static bool pulse_fits(const outputs_t *o, unsigned ch, uint16_t hz)
            && o->channel[ch].max_us <= out_pwm_pulse_max(hz);
 }
 
+#if OUT_SBUS
+/**
+ * @brief Whether a channel of an S.BUS slot has the throttle role.
+ *
+ * @param o The bank.
+ * @param sl The slot, driver S.BUS.
+ * @return true when any of the slot's channels is a throttle.
+ */
+static bool sbus_has_throttle(const outputs_t *o, const out_slot_t *sl)
+{
+    for (unsigned k = 0; k < sl->channels; ++k) {
+        const unsigned ch = (unsigned)sl->first_channel + k;
+        if (ch < OUT_MAX_CHANNELS && o->channel[ch].role == OUT_ROLE_THROTTLE) {
+            return true;
+        }
+    }
+    return false;
+}
+
+uint8_t outputs_slots_sbus_check(const uint16_t *slots)
+{
+    if (slots == NULL) {
+        return LINK_NACK_BAD_VALUE;
+    }
+    unsigned lines = 0u;
+    for (unsigned i = 0; i < LINK_OUT_SLOTS_ALL; ++i) {
+        const uint16_t *r = &slots[(size_t)i * LINK_OS_STRIDE];
+        if (r[LINK_OS_DRIVER] != (uint16_t)LINK_DRIVER_SBUS) {
+            continue;
+        }
+        /* Two periods and nothing between them, and one line: the bank
+         * would leave the slot cleared and the page would read back a slot
+         * that drives nothing. */
+        if (sbus_period_us(r[LINK_OS_RATE_HZ]) == 0u || ++lines > 1u) {
+            return LINK_NACK_BAD_VALUE;
+        }
+    }
+    return 0u;
+}
+#endif /* OUT_SBUS */
+
 uint8_t outputs_pulse_check(const outputs_t *o, uint16_t servo_hz,
                             uint32_t channels, uint16_t channels_hz)
 {
@@ -331,6 +384,13 @@ uint8_t outputs_pulse_check(const outputs_t *o, uint16_t servo_hz,
             && !pulse_fits(o, sl->first_channel, rate[i])) {
             return LINK_NACK_BAD_VALUE;
         }
+#if OUT_SBUS
+        /* S.BUS carries positions: a throttle on an S.BUS channel would
+         * rest at stop and ramp up, and no S.BUS device is a motor. */
+        if (sl->driver == OUT_DRIVER_SBUS && sbus_has_throttle(o, sl)) {
+            return LINK_NACK_BAD_VALUE;
+        }
+#endif
     }
     for (unsigned ch = 0; ch < OUT_MAX_CHANNELS; ++ch) {
         if ((channels & ((uint32_t)1u << ch)) != 0u
@@ -349,6 +409,11 @@ uint8_t outputs_chan_cfg_pulse_check(const outputs_t *o,
     if (o == NULL || chan_cfg == NULL) {
         return LINK_NACK_BAD_VALUE;
     }
+#if OUT_SBUS
+    if (slots != NULL && outputs_slots_sbus_check(slots) != 0u) {
+        return LINK_NACK_BAD_VALUE;
+    }
+#endif
     s_trial = *o;
     outputs_chan_cfg_apply(&s_trial, chan_cfg);
     if (slots != NULL) {
@@ -363,6 +428,11 @@ uint8_t outputs_slots_pulse_check(const outputs_t *o, const uint16_t *slots,
     if (o == NULL || slots == NULL) {
         return LINK_NACK_BAD_VALUE;
     }
+#if OUT_SBUS
+    if (outputs_slots_sbus_check(slots) != 0u) {
+        return LINK_NACK_BAD_VALUE;
+    }
+#endif
     s_trial = *o;
     outputs_slots_apply(&s_trial, slots);
     return outputs_pulse_check(&s_trial, servo_hz, 0u, 0u);

@@ -15,6 +15,7 @@
  * iomcu_esc.c    the ESC_WIRE and ESC_DATA pages and the pin's way there and back
  * iomcu_yge.c    the YGE_PROG and YGE_DATA pages and the port's way there and back
  * iomcu_rx.c     the RX_CTL and RX_DATA pages and the port's way there and back
+ * iomcu_sbus.c   the SBUS_CTL page
  * iomcu_sense.c  SUPPLY, SENSE, SERVO_SENSE, SERVO_WIN, SENSE_MAP,
  *                SENSE_WIN_A, SENSE_WIN_B and SENSE_LIMIT
  * iomcu_tone.c   the TONE page and the phase tap's capture
@@ -51,6 +52,7 @@
 #include "yge_port.h"
 #include "oy_line.h"
 #include "rx_port.h"
+#include "sbus_page.h"
 #include "update_hw.h"
 #include "ew_line.h"
 #include "iomcu_pins.h"
@@ -112,7 +114,8 @@ extern iomcu_state_t s_state;
 #define IOMCU_CAPABILITIES \
     ((uint16_t)(LINK_CAP_SERVO_PWM | LINK_CAP_ESC_DRIVE | LINK_CAP_ESC_TELEM \
                 | LINK_CAP_PROGRAM | LINK_CAP_YGE \
-                | (IOMCU_RX ? LINK_CAP_RECEIVER : 0u)))
+                | (IOMCU_RX ? LINK_CAP_RECEIVER : 0u)                  \
+                | (IOMCU_SBUS ? LINK_CAP_SBUS_OUT : 0u)))
 /**
  * @brief The SERVO page: the PWM target's frame rate and the sweep.
  *
@@ -245,6 +248,11 @@ extern oy_pin_line_t  s_yge_line; /**< the wire driver of s_yge */
  * supply.
  */
 extern rx_port_t      s_rx_port;
+/**
+ * @brief The SBUS_CTL page (shared/outputs/include/sbus_page.h): the two
+ * digital channels of the S.BUS frames.  Not kept: a restart clears both.
+ */
+extern sbus_page_t    s_sbus_page;
 extern link_dev_t    s_dev; /**< the link's device end */
 
 /**
@@ -691,6 +699,26 @@ uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
  * @param out Receives them.
  */
 void rx_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
+
+/* iomcu_sbus.c */
+/**
+ * @brief Reads SBUS_CTL: the flags and the renderer's frame counts.
+ * @param ctx The iomcu_state_t.
+ * @param off First register.
+ * @param n   Registers.
+ * @param out Receives them.
+ */
+void sbus_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
+/**
+ * @brief Writes SBUS_CTL: the flags, which reach the frames from the next
+ * one.
+ * @param ctx The iomcu_state_t.
+ * @param off First register.
+ * @param n   Registers.
+ * @param in  Their values.
+ * @return 0, or a link_nack_t.
+ */
+uint8_t sbus_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
 
 /* iomcu_hitec.c */
 /**

@@ -34,8 +34,10 @@
 #include "out_pwm.h"
 #include "outputs.h"
 #include "outputs_hw.h"
+#include "out_sbus_fake.h"
 #include "pico/stdlib.h"
 #include "port_park.h"
+#include "sbus.h"
 
 uint64_t pico_stub_us;
 
@@ -503,8 +505,62 @@ TEST_CASE(a_switch_to_safe_stops_the_bidirectional_pin_in_the_same_pass)
     CHECK_EQ(g_wake_pins, 0u);
 }
 
+/*
+ * An S.BUS slot is bound and let go through the S.BUS pin driver, and its
+ * frame reaches the driver whole: the layer binds the pin the slot names, a
+ * frame the driver takes is counted, one it refuses is counted apart, and
+ * the slot's release gives the pin back.  The counts are the layer's own.
+ */
+TEST_CASE(an_s_bus_slot_binds_sends_and_releases_through_the_s_bus_driver)
+{
+    memset(&g_out_sbus, 0, sizeof(g_out_sbus));
+    at_ms(1000u);
+    at_us(1000000u);
+    outputs_init(&g_bank, 1000u);
+    const out_slot_t slot = { OUT_DRIVER_SBUS, 0u, 16u, 7u, SBUS_RATE_HZ };
+    CHECK(outputs_configure(&g_bank, 0u, &slot));
+    uint16_t rate[OUT_MAX_SLOTS];
+    memset(rate, 0, sizeof(rate));
+    rate[0] = SBUS_RATE_HZ;
+    outputs_hw_init();
+    outputs_hw_apply(&g_bank, rate);
+    CHECK(outputs_hw_bound(0u));
+    CHECK_EQ(g_out_sbus.binds, 1);
+    CHECK_EQ(g_out_sbus.pin, 7);
+    /* Nothing is sent while the bank is disarmed. */
+    outputs_hw_service(&g_bank);
+    CHECK_EQ(g_out_sbus.sends, 0);
+    outputs_arm(&g_bank, true, 1000u);
+    outputs_hw_service(&g_bank);
+    CHECK_EQ(g_out_sbus.sends, 1);
+    CHECK_EQ(g_out_sbus.frame[0], SBUS_HEADER);
+    CHECK_EQ(g_out_sbus.frame[24], SBUS_FOOTER);
+    CHECK_EQ(outputs_hw_sbus_frames(), 1u);
+    outputs_hw_sbus_flags(SBUS_FLAG_CH17);
+    g_out_sbus.refuse_send = true;
+    at_us(1000000u + 14000u);
+    outputs_hw_service(&g_bank);
+    CHECK_EQ(g_out_sbus.sends, 2);
+    CHECK_EQ(g_out_sbus.frame[23], SBUS_FLAG_CH17);
+    CHECK_EQ(outputs_hw_sbus_frames(), 1u);
+    CHECK_EQ(outputs_hw_sbus_not_sent(), 1u);
+    /* A slot cleared lets the pin go. */
+    const out_slot_t none = { OUT_DRIVER_NONE, 0u, 0u, 0u, 0u };
+    CHECK(outputs_configure(&g_bank, 0u, &none));
+    outputs_hw_apply(&g_bank, rate);
+    CHECK_EQ(g_out_sbus.releases, 1);
+    CHECK(!outputs_hw_bound(0u));
+    CHECK_EQ(outputs_hw_sbus_frames(), 0u);
+    /* A bind the driver refuses leaves the slot unbound. */
+    g_out_sbus.refuse_bind = true;
+    CHECK(outputs_configure(&g_bank, 0u, &slot));
+    outputs_hw_apply(&g_bank, rate);
+    CHECK(!outputs_hw_bound(0u));
+}
+
 int main(void)
 {
+    RUN(an_s_bus_slot_binds_sends_and_releases_through_the_s_bus_driver);
     RUN(a_bidirectional_run_starts_one_frame_period_after_the_wake);
     RUN(a_switch_to_safe_stops_the_bidirectional_pin_in_the_same_pass);
     RUN(a_held_slot_is_let_go_alone_and_comes_back_the_same);

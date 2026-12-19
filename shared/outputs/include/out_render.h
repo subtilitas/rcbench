@@ -11,7 +11,7 @@
  * - every slot that moved is let go before any slot is bound, and every
  *   port that moved before any port is bound, so two outputs may exchange
  *   pins;
- * - a slot that runs on PIO (programmable input/output: DShot, PPM) and is
+ * - a slot that runs on PIO (programmable input/output: DShot, PPM, S.BUS) and is
  *   bound anew first lets go every DShot programming port, so the slots
  *   take the state machines before the ports;
  * - a slot bound as PWM first lets go every SERVO PWM port on its PWM slice,
@@ -20,7 +20,11 @@
  *   telemetry bit set, in place of a stop frame and never in place of a
  *   throttle (dshot_edt_frame() says when);
  * - the published readings are those of the lowest-numbered bound
- *   bidirectional slot (out_render_reporting_slot()).
+ *   bidirectional slot (out_render_reporting_slot());
+ * - an S.BUS slot sends one frame at each due time while the bank is armed
+ *   for its channels and none otherwise: a stop, an error and a silent link
+ *   end the frames and cut none, and a disarmed bank sends no frame
+ *   (out_render_hw_sbus_send() says what the pin did with the one in hand).
  *
  * The pins and the clocks are reached through the out_render_hw_*()
  * functions declared below.  This module calls them and does not define
@@ -42,6 +46,7 @@
 
 #include "dshot.h"
 #include "link_pages.h"
+#include "sbus.h"
 #include "outputs.h"
 
 #ifdef __cplusplus
@@ -97,6 +102,19 @@ extern "C" {
  * grid.
  */
 #define OUT_RENDER_DSHOT_MIN_US     (OUT_RENDER_DSHOT_PERIOD_US / 2u)
+
+/**
+ * @brief The least time from one S.BUS frame of a slot to the next due
+ *        time, in microseconds, for a frame period of @p period_us: half a
+ *        period, 7000us at the normal period and 3500us at the high speed
+ *        one.
+ *
+ * Both are above SBUS_FRAME_US (3000us), the time a frame is on the pin, so
+ * a frame sent late leaves the pin free before its successor is due.  The
+ * due times are a grid of whole periods as DShot's are, and a stall of a
+ * period or more costs the frames it spans, not a burst of them.
+ */
+#define OUT_RENDER_SBUS_MIN_US(period_us)  ((uint32_t)(period_us) / 2u)
 
 /**
  * @brief The most channels one PPM frame carries: the bank's limit for a
@@ -166,6 +184,12 @@ typedef struct {
      */
     out_render_telem_t telem[OUT_MAX_SLOTS];
     bool               was_driving; /**< the bank drove on the last pass */
+    uint8_t            sbus_flags;  /**< SBUS_FLAG_CH17 | SBUS_FLAG_CH18 of
+                                         the frame's flag byte */
+    uint16_t           sbus_frames; /**< S.BUS frames started since the bind,
+                                         modulo 65536 */
+    uint16_t           sbus_not_sent; /**< due times that found the pin still
+                                          sending a frame, modulo 65536 */
 } out_render_t;
 
 /**
@@ -233,6 +257,19 @@ void out_render_hw_ppm(uint8_t pin, const uint16_t *us, uint8_t n);
  * @param pin The GPIO, bound as PPM.
  */
 void out_render_hw_ppm_stop(uint8_t pin);
+
+/**
+ * @brief Send one S.BUS frame.
+ *
+ * Does not wait and does not cut a frame in flight: a frame still on the pin
+ * is refused.
+ *
+ * @param pin The GPIO, bound as S.BUS.
+ * @param frame SBUS_FRAME_BYTES bytes, as sbus_encode() wrote them.
+ * @return true when the frame started, false when the pin still held the
+ *         last one.
+ */
+bool out_render_hw_sbus_send(uint8_t pin, const uint8_t *frame);
 
 /**
  * @brief Take the reply to the last DShot frame, once.
@@ -404,6 +441,32 @@ void out_render_watch(out_render_t *r, int ch);
  * @return true when an edge was stamped since the last call.
  */
 bool out_render_edge(out_render_t *r, uint64_t *us);
+
+/**
+ * @brief Set the digital channels of the S.BUS frames from now on.
+ *
+ * @param r The renderer.
+ * @param flags SBUS_FLAG_CH17 and SBUS_FLAG_CH18; other bits are ignored.
+ */
+void out_render_sbus_flags(out_render_t *r, uint8_t flags);
+
+/**
+ * @brief The S.BUS frames started since the S.BUS slot was bound, modulo
+ *        65536.
+ *
+ * @param r The renderer.
+ * @return The count; 0 for NULL or while no S.BUS slot is bound.
+ */
+uint16_t out_render_sbus_frames(const out_render_t *r);
+
+/**
+ * @brief The S.BUS due times that found the pin still sending a frame since
+ *        the S.BUS slot was bound, modulo 65536.
+ *
+ * @param r The renderer.
+ * @return The count; 0 for NULL or while no S.BUS slot is bound.
+ */
+uint16_t out_render_sbus_not_sent(const out_render_t *r);
 
 /**
  * @brief The slot whose readings the bench publishes: the lowest-numbered

@@ -716,6 +716,10 @@ BIDIR = Use("bidirectional DShot", (("pair", "dshot_bidir_tx", "dshot_rx"),),
             0, "protocols/dshot/rp2350/out_dshot.c")
 #: PPM: data and control DMA channels (out_ppm.c).
 PPM = Use("PPM", (("sm", "ppm_tx"),), 2, "protocols/ppm/rp2350/out_ppm.c")
+#: S.BUS out: one state machine of one word and one DMA channel
+#: (out_sbus.c).  Boards 1 and 2 only: boards 3 and 4 serve no S.BUS output.
+SBUS = Use("S.BUS", (("sm", "sbus_tx"),), 1,
+           "protocols/sbus/rp2350/out_sbus.c")
 #: A servo or MOTOR PWM output: a PWM slice, no PIO (out_pwm.c).
 SERVO = Use("servo PWM", (), 0, "firmware/iomcu/src/out_pwm.c")
 #: The PD mini UART: two state machines, no DMA (pd_uart.c).
@@ -770,6 +774,8 @@ def _x(use: Use, n: int) -> tuple[Use, ...]:
 _MAIN = "firmware/iomcu/src/main.c, the boot order"
 _LA = ("docs/LogicAnalyser.md, The LA image: the LA alone in "
        "rcbench-iomcu-la")
+_SBUS = ("docs/Link.md, S.BUS output: one slot, one state machine, one DMA "
+         "channel")
 
 #: The logic analyser image of boards 1 and 2 (firmware/iomcu/src/la_main.c):
 #: no output, no session, no phase tap; the LA alone in each mode.
@@ -792,6 +798,13 @@ BOARD_RP2350_CAN = Board(
             "docs/Link.md, BIND WHY 13: the slots leave the UART no block"),
         Mix("8 PPM slots, phase tap", _x(PPM, 8) + (TAP,), False,
             "docs/Link.md, TONE: BUSY, no DMA channel left by the outputs"),
+        Mix("S.BUS slot, 5 bidirectional DShot slots", (SBUS,) + _x(BIDIR, 5),
+            True, _SBUS),
+        Mix("S.BUS slot, 6 bidirectional DShot slots", (SBUS,) + _x(BIDIR, 6),
+            False, _SBUS + ": the sixth pair needs state machine 13"),
+    ) + tuple(
+        Mix(f"S.BUS slot, PD mini UART, phase tap, {s.label}",
+            (SBUS, PD_UART, TAP, s), True, _SBUS) for s in BENCH_SESSIONS
     ) + LA_IMAGE_MIXES)
 
 BOARD_RBMOD = Board(
@@ -810,6 +823,11 @@ BOARD_RBMOD = Board(
         Mix("4 plain DShot slots, PD mini UART, phase tap, KST session",
             _x(DSHOT, 4) + (PD_UART, TAP, KST), False,
             "the tap's 22 words leave no block 24 free words"),
+    ) + tuple(
+        Mix("S.BUS slot, 3 servo PWM slots, PD mini UART, phase tap, "
+            f"{s.label}",
+            (SBUS,) + _x(SERVO, 3) + (PD_UART, TAP, s), True, _SBUS)
+        for s in BENCH_SESSIONS
     ) + LA_IMAGE_MIXES)
 
 # Board 3.
