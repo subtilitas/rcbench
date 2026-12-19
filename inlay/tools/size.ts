@@ -8,8 +8,10 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const INITIAL_BUDGET = 70_000;
-export const TOTAL_BUDGET = 70_000;
+// 90kB: the phone layout (sheet, strip, zoom, steppers, hit test) added 19kB and the
+// finger holes (polygon union, pane, hash) 7kB to the 56kB of the desktop page.
+export const INITIAL_BUDGET = 90_000;
+export const TOTAL_BUDGET = 90_000;
 const BASE = '/rcbench/inlay/';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));

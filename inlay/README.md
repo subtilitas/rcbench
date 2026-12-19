@@ -44,16 +44,72 @@ the amount.
 
 | Pane field | Meaning |
 | --- | --- |
-| X, Y (mm) | the element's reference point from the box's lower-left inner corner; the reference point is the center of the footprint's bounding box |
+| X, Y (mm) | the element's reference point from the box's lower-left inner corner; the reference point is the center of the device outline's bounding box, without finger holes |
 | Rotation (degrees) | counter-clockwise seen from above, about the reference point; any value; `-90` and `+90` turn by a quarter |
 | Depth (mm) | 1mm up to the slab's height less the floor; AS DEEP AS THE DEVICE returns to the device's height |
 | Width, length, height | rectangle and circle only; a circle takes a diameter |
+| Finger holes: count, diameter, angle 1, angle 2 | 0 to 2 round holes, 10 to 40mm across (default 2 holes of 20mm), as deep as the pocket; each is typed as an angle in degrees, counter-clockwise from the element's right side in its own frame, so that the holes turn with the element; the default angles are the middle of the two long sides (90 and 270 degrees for a wide device, 0 and 180 for a tall or round one); FINGER HOLES AS DEFAULT restores them |
+
+### Touch
+
+The page switches to its phone layout at 900px width or less, and on a
+screen with a coarse pointer at 500px height or less (a phone turned
+sideways). Desktop windows wider than 900px keep the layout above.
+
+- The screen is the plan. The bar at the top holds BACK, the status of the
+  checks, STEP and STL; the status reads OK, Empty or the number of
+  problems, and a tap on it lists the problems.
+- The elements that wait are chips, at least 52px tall, in a strip above
+  the plan. A tap on a chip puts the element at the free place nearest the
+  box's center that keeps the least wall to every pocket and to the box's
+  edge (the box's center when none is free) and chooses it.
+- A tap on an element chooses it; a tap on empty plan chooses nothing. A
+  touch on an element that is not chosen only chooses it: a slide that
+  starts there never moves it, and pans the plan. A one-finger drag that
+  starts on the chosen element moves it. A mouse keeps its rule: a press
+  chooses and drags.
+- An element is chosen by a tap on its outline or within 22px of it. An
+  element smaller than 44px across reaches half of what it lacks to 44px
+  farther.
+- One finger on empty plan pans, two fingers pan and pinch to zoom; the
+  buttons + and - zoom by 1.5, the fourth button shows the whole box. The
+  zoom runs from 0.8 to 12 times the scale that fits the box. The plan has
+  `touch-action: none`: a gesture on it never scrolls the page.
+- The element's pane is a sheet fixed to the bottom of the screen (to the
+  right in landscape, below the bar): X and Y with - and + buttons of
+  52px (a held button repeats after 450ms every 70ms, 5 times the step
+  after 12 repeats), rotation, -90 and +90, depth, BACK TO TRAY and REMOVE,
+  and a close button; the finger holes are a fold that is shut on a phone. Rotation is typed in its box; there is no rotation
+  gesture. The fields use `inputmode="decimal"` and 16px text, so that iOS
+  does not zoom. A zoomed plan pans so that the chosen element lies in the
+  part of the plan the sheet leaves free; the whole-box view fits into it.
+- The setup has - and + buttons on the box fields (10mm, 0.5mm for floor
+  and wall) and on the counts; ARRANGE sticks to the bottom of the screen.
 
 Typed values move the element at once. Keys act on the chosen element:
 the arrow keys move it by 1mm, with Shift by 10mm; `R` turns it by 90
 degrees, `Shift+R` by -90 degrees; `Delete` removes it. An element dropped
 outside the box returns to the tray. An element in the tray is not
 exported.
+
+### Finger holes
+
+Every pocket has 2 finger holes by default, so that the device can be taken
+out. A hole is a disc of 20mm (10 to 40mm) whose center lies on the device's
+outline: the ray from the reference point at the hole's angle leaves the
+outline there (the farthest point when the ray leaves it more than once).
+Half of the disc widens the pocket. The pocket's opening is the union of
+the outline and its discs (48 sides each, the edges outside the circle);
+the hole is as deep as the pocket and every face stays planar, so the STEP
+and STL writers take the union polygon like any outline. The union is made
+by `src/fingers.ts`, which keeps the pieces of each boundary that lie
+outside the other and joins them; a void that the discs close off inside the
+pocket is filled, so a pocket never has an island. The checks (outside,
+overlap, wall) run on the union, so a hole that comes closer to a neighbour
+or to the box's wall than the least wall fails them. The plan draws each
+hole as a dashed circle. The hash holds `fc,fd,a1,a2` after `h` when they
+differ from the default (2, 20, default angles); a link without them gets
+the default holes, so an older link shows pockets with holes.
 
 Three checks run on the pockets' outlines, with the clearance included:
 
@@ -85,16 +141,16 @@ device lies with its bottom face down and its display, if it has one, up.
 
 | Element | Parts included | Footprint with clearance, mm | Height, mm |
 | --- | --- | --- | --- |
-| Bench with panel | case body with the scanner mount; XT60 housing and its 2 contacts; M16 emergency stop: button, nut and shim, standing out of the end wall; panel (inside the case, glass flush with the rim) | 172.2 x 129.1 | 36.8 |
+| Bench with panel | case body with the scanner mount; XT60 housing and its 2 contacts; M16 emergency stop in its released position, the head standing out of the end wall; panel (inside the case, glass flush with the rim) | 172.2 x 134.0 | 36.8 |
 | Power node, INA228 case | bottom plate, frame and display bezel; INA228 module, buck converter and display board lie inside | 92.4 x 59.4 | 28.0 |
-| INA228 XT90 module case | printed shell with 4 standoffs and 4 M3 screws; INA228 module with its 2 XT90 connectors, standing above the shell | 86.1 x 54.6 | 19.4 |
+| INA228 XT90 module case | printed shell with rounded walls, 4 standoffs and 4 M3 screws; INA228 module with its 2 XT90 connectors, standing above the shell | 86.1 x 54.6 | 19.4 |
 | Angle node, 1.85in | case with its flexures; clip under the case; 1.85in touch display board lies inside, glass flush with the rim | 60.6 x 60.5 | 34.5 |
 | C6-1.47 node | case; clip under the case; ESP32-C6 touch display board lies inside, its top 0.4mm over the case's rim in the models | 31.0 x 51.0 | 31.9 |
 | Display node box | box and lid (the display board lies inside) | 60.8 x 102.2 | 17.8 |
 | Display node box with XT60 seat | box with the XT60 seat and lid (the display board lies inside) | 60.8 x 106.6 | 24.4 |
 | Balance node box | box and lid (board and cell lie inside) | 50.3 x 50.6 | 9.9 |
 | Balance sensor case | case with its 2 screw wings and lid (the sensor lies inside) | 51.4 x 19.8 | 8.6 |
-| rsn9 servo node with display | carrier, standoffs and display board (assumed numbers; the servo connectors lie under the display) | 51.0 x 97.0 | 18.5 |
+| rsn9 servo node with display | case (bezel, frame and back) with the rsn9 board and the ES3C28P display inside; the servo connectors lie under the display | 105.4 x 61.2 | 30.0 |
 | M5Stack Dial in its hand-held base | base, bottom and top part; M5Stack Dial with its ring nut, standing above the base | 73.0 x 73.0 | 47.12 |
 | Rotary knob (Dial base bottom, knob case, rotor) | base bottom part, knob case, rotor and bezel (carrier, display, bearings and AS5600 lie inside) | 73.0 x 73.0 | 56.2 |
 | Rectangle | size entered | width + 1.0 x length + 1.0 | entered |
@@ -112,29 +168,45 @@ How the outlines are made:
   `tools/inlay_assembly_stl.py` (Open CASCADE, linear deflection 0.1mm):
   every solid of `rcbench_case.step` (the case body, the XT60 housing and
   its 2 contacts) with every placement applied, and the M16 emergency stop
-  of `parts/estop_m16_assembly.step` (button, nut and shim) in the case's M16
-  bore. The bore is the case's only cylindrical face of 8.10mm radius; the
-  button's z axis runs outward along the bore's axis from its outer end.
-  The head stands 18.4mm out of the end wall and 24.9mm across, so the
-  outline has a bump there. The model holds the case upside down; the
-  generator turns it by 180 degrees about x. The case has no knob, feet or
-  screw heads. The scanner, its lead and the panel lie inside the case; the
-  panel (166.0 x 99.2mm in `pcb/panel_7b.step`) is smaller than the case
-  body, its place is not read and it adds no outline. The glass lies flush
-  with the case's rim, so the panel adds no height.
+  from `casing/rcbench_estop_in_place.stl`: the E-stop in its released
+  position, as placed in the owner's full assembly (button, body, nut and
+  shim; 2656 triangles), moved into the case's frame. The head stands
+  23.4mm out of the end wall and 24.9mm across, 5.0mm above the pressed
+  position that `parts/estop_m16_button.step` shows, so the outline has a
+  bump there. The head's lift leaves a gap between it and the shaft in the
+  top view; the generator joins them with the head's width (24.9mm), the
+  range the head moves in, so that the pocket is one region. The model
+  holds the case upside down; the generator turns it by 180 degrees about
+  x. The case has no knob, feet or screw heads. The scanner, its lead and
+  the panel lie inside the case; the panel (166.0 x 99.2mm in
+  `pcb/panel_7b.step`) is smaller than the case body, its place is not
+  read and it adds no outline. The glass lies flush with the case's rim,
+  so the panel adds no height.
 - A part that lies inside the outline adds its height only: the vertex box
   of its STEP file must lie inside the outline's box, in the frame of the
-  element's STL files (the INA228 module with its XT90 connectors, the
-  display boards of the 1.85in and C6-1.47 nodes, the Dial with its ring
+  element's STL files (the display boards of the 1.85in and C6-1.47 nodes, the Dial with its ring
   nut, the INA228 node's layout).
 - The clips of the angle node and the C6-1.47 node are part of the
-  element; they lie under the case and add 13.2mm and 13.2mm of height
-  (the 1.85in clip's corners reach 3.6mm past the round case's silhouette).
+  element; they lie under the case and add 13.2mm and 13.2mm of height.
+  Their silhouettes lie inside the cases' outlines: the clip's vertices
+  reach 29.8mm from the 1.85in node's center, the case's reach 29.8mm.
   The light pipes of both cases sit in bores of the case wall; their
   places are not in the models and they add no outline.
-- The INA228 XT90 case has no STL. Its outline is the rectangle of the
-  vertex points of the STEP file, corners square; the module on its
-  standoffs stands 7.85mm above the shell.
+- The INA228 XT90 case is `casing/ina228_xt90_case_assembly.stl`, written
+  by `tools/inlay_assembly_stl.py`: the 17 solids of
+  `casing/ina228_xt90_case.step` and the module `pcb/ina228_xt90.step`
+  with its XT90 connectors, which stand 7.85mm above the shell. The outline
+  follows the rounded walls.
+- The rsn9 servo node's case is not in this repository. Its outline comes
+  from the rsn9 case model, which is not in this repository: a private
+  STL of the case (bezel, frame and back) with the board, display side up,
+  lying on its back. Only the outline polygon (the silhouette grown by the
+  clearance, 53 points), the height of 30.0mm and the SHA-256 of the file
+  are in `src/catalogue.json`. `tools/inlay_catalogue.py` reads the file
+  from the folder that `RCBENCH_PRIVATE_MODELS` names; without it, the
+  committed entry is kept and `--check` reports that it did not check
+  that entry. With it, `--check` rebuilds the entry and compares the
+  polygon, the height and the hash.
 - The Dial in its base: the height is the base's 32.5mm plus the 14.62mm
   of the Dial's top over the base's top plate (`m5dial.step`, in the base's
   frame). The rotary knob is the base's bottom part, the knob case, the
@@ -146,25 +218,6 @@ The outlines of the models are those of the STL files. Where
 `hardware/mechanical/README.md` gives a larger box than the STL (the Dial
 base's bottom part: 77.9mm there, 72.0mm in the STL), the page follows the
 STL.
-
-### Assumed numbers
-
-The rsn9 servo node has no case in the repository. Its outline and height
-come from numbers that are not in the models:
-
-| Number | Value | Source |
-| --- | --- | --- |
-| Carrier size | 50.0 x 96.0mm, square corners | stated for the page; not in the repository |
-| Carrier thickness | 1.6mm | assumed |
-| Standoff length between carrier and display board | 11.0mm | assumed; not in the repository |
-| Display board | 50.0 x 86.0mm, inside the carrier's footprint | `es3c28p.step` |
-| Display board's back face to the glass | 5.9mm | `es3c28p.step` |
-
-The height is 1.6 + 11.0 + 5.9 = 18.5mm. The parts on the display's back
-reach 10.6mm behind the glass in the model. The 11.0mm covers 2.54mm pin
-headers of 8.5mm under them; the real standoff may differ. Change
-`RSN9_STANDOFF` in `tools/inlay_catalogue.py` and run the tool when it does.
-The depth field of the element sets another depth per inlay.
 
 ## The files
 
@@ -190,14 +243,14 @@ npm ci
 npm run typecheck   # tsc --noEmit
 npm test            # node --test: the writers, the triangulator, the checks, the hash
 npm run build       # writes dist/ for /rcbench/inlay/
-npm run size        # 70kB initial and total
+npm run size        # 90kB initial and total
 npm run single      # build, then dist-single/index.html with script and style inlined
-npm run e2e         # Playwright against `vite preview`, 1280 x 800px, English
+npm run e2e         # Playwright against `vite preview`: 1280 x 800px desktop and 6 phone profiles
 python3 ../tools/inlay_catalogue.py          # write src/catalogue.json
 python3 ../tools/inlay_catalogue.py --check  # fail when it differs from the models
 ```
 
-`npm run single` writes the whole page as one HTML file of about 53kB.
+`npm run single` writes the whole page as one HTML file of about 82kB.
 It has one script, one style sheet, no dynamic import and no web worker;
 the catalogue is part of the script. The file opens from a disk.
 
@@ -217,18 +270,20 @@ of that file with `inlay/tools/export.ts` and checks it. The CI job
 | `src/i18n.ts` | the texts, English and German |
 | `src/state.ts` | the design, depth and outline rules, the hash text |
 | `src/scene.ts` | the plan's items and the tray's layout |
+| `src/fingers.ts` | the finger holes: ray to the outline, default angles, the union of an outline and discs |
+| `src/view.ts`, `src/spot.ts` | the phone plan's camera, zoom, pan, pinch and hit test; the free place for a chip |
 | `src/geom.ts`, `src/checks.ts` | polygon distance, outside, overlap and wall checks |
 | `src/solid.ts`, `src/triangulate.ts`, `src/step.ts`, `src/stl.ts`, `src/design.ts` | the faces, the triangles, the writers |
 | `src/catalogue.json`, `src/catalogue.ts` | the generated elements and their types |
 | `tools/size.ts`, `tools/single.ts`, `tools/export.ts` | size budget, the single file, an export for other readers |
 | `test/`, `e2e/` | unit tests and the Playwright test |
 | `../tools/inlay_catalogue.py` | the generator of `src/catalogue.json` |
-| `../tools/inlay_assembly_stl.py` | the bench's assembly STL, from the STEP files |
+| `../tools/inlay_assembly_stl.py` | the bench's and the INA228 XT90 case's assembly STL, from the STEP files and the released E-stop's STL |
 | `../tools/inlay_step_check.py` | the Open CASCADE check |
 
 ## Tests
 
-`npm test` runs 228 tests (2026-12-18): the triangulator (area and empty
+`npm test` runs 317 tests (2026-12-19): the triangulator (area and empty
 holes), the solid (planar faces; every edge used twice in opposite
 directions; Euler's formula V - E + F - inner loops = 2; the outer loop of
 each face turning with its normal), the STL (every directed edge matched,
@@ -238,10 +293,20 @@ of the catalogue's elements and 150 layouts of rectangles on a 5mm grid
 layout of 4 aligned rectangles, the checks (distance,
 containment, wall of exactly the least, wall to the edge), the hash round
 trip and clamping, the tray's layout and the texts' placeholders. The
-Playwright test drives the flow in Chromium: it drags elements into the
-box, types X, Y and rotation, causes and solves an overlap, an outside
-and a thin wall, downloads both files, reloads the page from its link and
-shows an exporter error in the Checks panel (6 tests).
+finger holes have 12 tests of the union (a rectangle and a disc, an L
+shape, a C shape whose mouth a disc closes, two touching discs, 120 random
+catalogue outlines with random holes checked for one simple polygon and for
+every sampled point being in the union exactly when it is in an operand,
+two holes on every catalogue outline) and 60 random layouts with holes
+through both writers. The Playwright test drives the flow in Chromium: it
+drags elements into the box, types X, Y and rotation, causes and solves an
+overlap, an outside and a thin wall, downloads both files, reloads the page
+from its link, shows an exporter error in the Checks panel, and types a
+finger hole's angle, count and diameter. The same flow runs with touch
+input (taps, `Input.dispatchTouchEvent` drags and pinches) on 6 phone
+profiles: Pixel 7 in English and German, iPhone 13 in English and German,
+360 x 640px and Pixel 7 sideways (1 test of the whole flow and 2 of the
+hit radius and the sheet each; 25 tests in all).
 `test/tools/test_inlay_catalogue.py` tests the generator's raster, outline
 and STEP reading, and `test/tools/test_inlay_assembly_stl.py` the STL
 writer and silhouette of the assembly tool.
@@ -259,7 +324,7 @@ differs from the page's by under 1e-9 relative, on the 4 designs of
 - The panel's place inside the bench case is not read; the bench's outline
   is the case's with the emergency stop.
 - The emergency stop's turn about its axis is not read; its head is round.
-- The rsn9 numbers above are assumed.
+- The rsn9 outline is read from a model that is not in this repository; the committed polygon is checked against it only where the model is at hand.
 - The checks use the outlines with 0.1mm raster accuracy; the outline is
   within 0.1mm of the traced boundary.
 - No cable, connector or lead outside a case is modeled.

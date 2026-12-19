@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 import json
 import math
 import pathlib
+import re
 import struct
 
 import inlay_catalogue as ic
@@ -187,9 +188,79 @@ def test_every_element_names_what_it_includes():
 
 
 def test_the_bench_comes_from_the_assembly_with_the_estop():
-    """The bench outline reaches the E-stop head, 18.4mm out of the wall."""
+    """The bench outline reaches the released E-stop head, 23.4mm out."""
     cat = json.loads(ic.OUT.read_text(encoding="utf-8"))
     bench = next(e for e in cat["elements"] if e["id"] == "bench")
     assert bench["files"][0] == "casing/rcbench_case_assembly.stl"
     assert bench["size"][1] > 128
     assert bench["height"] == 36.8
+
+
+def test_a_point_outside_the_outline_is_found():
+    """The containment check reports a part's vertex beyond the outline."""
+    poly = [(-5, -5), (5, -5), (5, 5), (-5, 5)]
+    assert ic.points_outside([(0, 0), (5.04, 0)], poly) == []
+    far = ic.points_outside([(0, 0), (8, 0)], poly)
+    assert len(far) == 1 and abs(far[0][1] - 3) < 1e-9
+
+
+def test_an_outline_without_a_part_fails_the_containment_check():
+    """Dropping a part from the union leaves its vertices outside."""
+    case = box_tris(-10, -10, 10, 10, 0, 5)
+    clip = box_tris(-30, -3, 30, 3, -5, 0)
+    whole, _, _ = ic.centered(ic.outline_of([case, clip]))
+    case_only, _, _ = ic.centered(ic.outline_of([case]))
+    pts = [(t[k], t[k + 1]) for t in clip for k in (0, 3, 6)]
+    assert ic.points_outside(pts, whole) == []
+    assert ic.points_outside(pts, case_only) != []
+
+
+def test_every_part_of_every_element_lies_inside_its_outline():
+    """Every part's vertices, seen from above, lie in the outline.
+
+    That is every vertex of every included part's top-down projection, in
+    its element's outline (0.05mm tolerance), so no part is dropped
+    silently.
+
+    The rsn9 case model is private: its entry is checked only where
+    RCBENCH_PRIVATE_MODELS names it.
+    """
+    cat = json.loads(ic.OUT.read_text(encoding="utf-8"))
+    by_id = {e["id"]: e for e in cat["elements"]}
+    checked = []
+    for spec in ic.ELEMENTS:
+        got = ic.element_parts(spec, source=ic.private_source())
+        if got is None:
+            continue
+        parts, (cx, cy) = got
+        poly = by_id[spec["id"]]["outline"]
+        for name, pts in parts.items():
+            moved = [(x - cx, y - cy) for x, y in pts]
+            bad = ic.points_outside(moved, poly)
+            worst = max((d for _, d in bad), default=0)
+            assert not bad, (f"{spec['id']} {name}: {len(bad)} vertices "
+                             f"outside, worst {worst:.2f}mm")
+        checked.append(spec["id"])
+    for must in ("angle185", "c6147", "ina228_xt90"):
+        assert must in checked
+    assert len(checked) >= len(ic.ELEMENTS) - 1
+
+
+def test_the_rsn9_entry_holds_no_model_and_its_hash():
+    """The committed rsn9 entry names no file and records the SHA-256."""
+    cat = json.loads(ic.OUT.read_text(encoding="utf-8"))
+    rsn9 = next(e for e in cat["elements"] if e["id"] == "rsn9")
+    assert rsn9["files"] == []
+    assert rsn9["source"] == "private-stl"
+    assert any(re.search(r"SHA-256 [0-9a-f]{64}", n) for n in rsn9["notes"])
+    assert rsn9["height"] == 30.0
+
+
+def test_the_catalogue_check_keeps_rsn9_without_its_model(tmp_path):
+    """Without the private model, build() keeps the committed entry."""
+    cat = json.loads(ic.OUT.read_text(encoding="utf-8"))
+    assert ic.build(source=None, committed=cat) == cat
+    with pytest.raises(ValueError):
+        ic.build(source=None, committed=None)
+    assert ic.private_source({}) is None
+    assert ic.private_source({ic.PRIVATE_ENV: str(tmp_path)}) is None

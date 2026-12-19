@@ -19,10 +19,38 @@ history is in git.
   writes the outlines from the CAD models and `--check` runs in `ci.yml` and
   `pages.yml`. `tools/inlay_assembly_stl.py` writes
   `hardware/mechanical/models/casing/rcbench_case_assembly.stl`, the case
-  assembly with its M16 emergency stop, which stands 18.4mm out of the end
+  assembly with its M16 emergency stop, whose head stands 23.4mm out of the end
   wall; `tools/inlay_step_check.py` reads the written STEP files with Open
   CASCADE. `npm run single` writes the page as one HTML file
   ([The inlay creator](docs/Inlay.md)).
+- Inlay creator on a phone: at 900px width or less, and on a phone turned
+  sideways, the plan fills the screen with a bar of BACK, the status of the
+  checks, STEP and STL; the waiting elements are chips of 52px that put an
+  element at a free place; the plan zooms by pinch, two-finger pan and
+  buttons (0.8 to 12 times the fitting scale); a touch on an element that is
+  not chosen only chooses it and a one-finger drag moves the chosen one; the
+  element's pane is a sheet at the bottom with X and Y steppers, and the
+  plan pans so that the chosen element stays above it. Playwright runs the flow with touch input on 6 phone profiles.
+- Inlay creator, finger holes: every pocket gets 2 round holes of 20mm
+  (count 0 to 2, diameter 10 to 40mm) with their centers on the device's
+  outline, as deep as the pocket, by default in the middle of the two long
+  sides; each hole's angle is typed in the element's pane and the holes turn
+  with the element. The pocket's opening is the union of the outline and the
+  discs (`inlay/src/fingers.ts`), so the checks, the STEP file and the STL
+  file take it unchanged. A link made earlier shows its pockets with the
+  default holes. The size budget is 90kB.
+- Inlay creator, outlines: the rsn9 servo node's pocket is the outline of
+  its case (105.4 x 61.2mm with the clearance, 30.0mm high; the model is not
+  in the repository, `RCBENCH_PRIVATE_MODELS` names its folder for the
+  generator, which `--check` compares with the recorded SHA-256 where the
+  file is at hand); the INA228 XT90 module case follows its rounded walls
+  (`casing/ina228_xt90_case_assembly.stl`, written by
+  `tools/inlay_assembly_stl.py`); the bench's emergency stop is the owner's
+  assembly's, in its released position (`casing/rcbench_estop_in_place.stl`):
+  the head stands 23.4mm out of the end wall, 5.0mm above the pressed
+  position that `parts/estop_m16_button.step` shows, and the outline is
+  172.2 x 134.0mm. A test checks that
+  every vertex of every included part lies inside its element's outline.
 - `hardware/mechanical/models/parts/jeti_central_box_220.step`: the JETI
   model Central Box 220, from the maker's manual (2020-01) and product
   photos: case 66 x 42 x 18mm, 2 MPX battery sockets, 19 rows of 3-pin

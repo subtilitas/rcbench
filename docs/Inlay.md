@@ -23,7 +23,7 @@ names say which boards a device is built on.
 | --- | --- |
 | 1. Box inner size | width, length and height in mm, each 50 to 1,000mm; the least floor under a pocket (3.0mm) and the least wall (3.0mm) |
 | 2. Elements | how many of each device the inlay holds: the bench with its panel, the nodes, the rsn9 servo node with its display, the M5Stack Dial in its base, the rotary knob, and free rectangles and circles |
-| 3. Arrange | the box from above, to scale, with the chosen elements in a tray beside it; drag each into the box |
+| 3. Arrange | the box from above, to scale, with the chosen elements in a tray beside it; drag each into the box, or on a phone tap its chip |
 | 4. Export | the STEP and STL buttons, on when no check fails |
 
 ## Arranging
@@ -47,6 +47,41 @@ box, two pockets that overlap, and a wall between two pockets, or between a
 pocket and the box's edge, thinner than the least wall. The export is off
 until none is left. Elements in the tray are not exported.
 
+## Finger holes
+
+Every pocket has 2 round finger holes, 20mm across, so that the device can
+be taken out. A hole is as deep as its pocket and its center lies on the
+device's outline, so half of it widens the pocket. The pane has the count
+(0 to 2), the diameter (10 to 40mm) and, for each hole, its angle in degrees
+in a text box. The angle runs counter-clockwise from the right side of the
+element, in the element's own frame, so that the holes turn with it. By
+default the holes are in the middle of the two long sides. The checks use the
+outline with its holes: a hole that comes too close to another pocket or to
+the box's wall is named. The plan shows each hole as a dashed circle. A
+link made before the finger holes existed shows its pockets with the default
+holes.
+
+## On a phone
+
+A window of 900px width or less, and a phone turned sideways, shows the
+phone layout. The plan fills the screen. The bar at the top holds BACK, the
+status of the checks, STEP and STL. The status reads OK, Empty or the
+number of problems; a tap on it shows the list.
+
+- A tap on a chip in the strip above the plan puts the element in the box
+  at a free place and chooses it.
+- A tap on an element chooses it. A touch on an element that is not chosen
+  only chooses it: a slide that starts there moves the plan, not the
+  element. A one-finger drag that starts on the chosen element moves it.
+  A tap within 22px of an element chooses it.
+- One finger on empty plan moves the plan; two fingers move it and pinch
+  zooms. The buttons + and - zoom, the fourth button shows the whole box.
+- The sheet at the bottom (at the right when the phone is sideways) shows
+  X, Y, rotation, depth and the buttons. The - and + buttons beside X and Y
+  step by 1mm and repeat while held. The rotation is typed in its box, or
+  turned by -90 and +90. The plan moves so that the chosen element stays
+  above the sheet.
+
 ## Files and link
 
 The files are named `inlay-<W>x<L>x<H>.step` and `.stl`, for example
@@ -57,13 +92,13 @@ box, elements and places.
 
 ## Limits
 
-- The numbers of the rsn9 servo node are assumed: no case exists. The
-  carrier is taken as 50.0 x 96.0mm and the standoff as 11.0mm; the
-  standoff length is not in the repository.
+- The outline of the rsn9 servo node comes from the rsn9 case model, which
+  is not in this repository: 105.4 x 61.2mm with the clearance, 30.0mm
+  high. The pocket is the case's, with the board inside.
 - A pocket has vertical walls. A rounded or chamfered part is pocketed to
   its widest outline.
 - The panel's place inside the bench's case is not read; the pocket is the
-  case's outline with the emergency stop button, which stands 18.4mm out of
-  the end wall.
+  case's outline with the emergency stop in its released position, the head
+  standing 23.4mm out of the end wall.
 - Not measured: how a printed TPU inlay or a milled foam inlay holds the
   devices. The clearance of 0.5mm is a start value.

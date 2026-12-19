@@ -191,7 +191,7 @@ test('the single file works from the disk', async ({ page }) => {
 test('an exporter error is shown in the Checks panel and the buttons stay usable', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('./#box=300,300,60&floor=3&wall=3&e=rect,205,240,0,,20,20,10;rect,170,240,0,,20,20,10;rect,170,135,0,,20,20,10;rect,170,170,0,,20,20,10&a=1');
+  await page.goto('./#box=300,300,60&floor=3&wall=3&e=rect,205,240,0,,20,20,10,0;rect,170,240,0,,20,20,10,0;rect,170,135,0,,20,20,10,0;rect,170,170,0,,20,20,10,0&a=1');
   // The aligned layout of an earlier report exports.
   const dl = page.waitForEvent('download');
   await page.locator('#export-stl').click();
@@ -206,4 +206,48 @@ test('an exporter error is shown in the Checks panel and the buttons stay usable
   await page.locator('#plan g.el').first().click();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#issues li.issue[data-kind="export"]')).toHaveCount(0);
+});
+
+test('finger holes: the defaults, a typed angle, count and diameter, the link and the files', async ({ page }) => {
+  await page.goto('./#box=300,200,60&floor=3&wall=3&e=rect,150,100,0,,60,40,20&a=1');
+  await page.locator('#plan g.el').click();
+  // A wide rectangle: holes on its long sides, 90 and 270 degrees, 20mm across.
+  await expect(page.locator('#p-fc')).toHaveValue('2');
+  await expect(page.locator('#p-fd')).toHaveValue('20');
+  await expect(page.locator('#p-fa1')).toHaveValue('90');
+  await expect(page.locator('#p-fa2')).toHaveValue('270');
+  await expect(page.locator('#plan circle.hole')).toHaveCount(2);
+  const [cx, cy] = [Number(await page.locator('#plan circle.hole').first().getAttribute('cx')), Number(await page.locator('#plan circle.hole').first().getAttribute('cy'))];
+  expect(cx).toBeCloseTo(150, 1);
+  expect(cy).toBeCloseTo(-120.5, 1);
+  expect(page.url()).not.toContain(',2,20');
+  // An angle typed in its box moves the hole to the right side; the link holds it.
+  await page.locator('#p-fa1').fill('0');
+  await expect(page.locator('#plan circle.hole').first()).toHaveAttribute('cx', '180.5');
+  expect(page.url()).toContain('rect,150,100,0,,60,40,20,2,20,0,');
+  await page.locator('#p-fd').fill('30');
+  await expect(page.locator('#plan circle.hole').first()).toHaveAttribute('r', '15');
+  await page.locator('#p-fc').fill('1');
+  await expect(page.locator('#plan circle.hole')).toHaveCount(1);
+  await expect(page.locator('#p-fa2')).toBeDisabled();
+  const dl = page.waitForEvent('download');
+  await page.locator('#export-stl').click();
+  const bytes = readFileSync(((await (await dl).path()) as string));
+  expect(bytes.readUInt32LE(80)).toBeGreaterThan(100);
+  // A hole that reaches past the box's wall is flagged: the element at y 170, its hole up.
+  await page.locator('#p-fc').fill('2');
+  await page.locator('#p-fa1').fill('90');
+  await page.locator('#p-fd').fill('20');
+  await page.locator('#p-y').fill('170');
+  await expect(page.locator('#issues li.issue[data-kind="outside"]')).toHaveCount(1);
+  await expect(page.locator('#export-step')).toBeDisabled();
+  await page.locator('#finger-reset').click();
+  await expect(page.locator('#p-fa1')).toHaveValue('90');
+  await page.locator('#p-fc').fill('0');
+  await expect(page.locator('#issues li.issue')).toHaveCount(0);
+  await expect(page.locator('#plan circle.hole')).toHaveCount(0);
+  await expect(page.locator('#export-step')).toBeEnabled();
+  // An old link without holes gets the default ones.
+  await page.goto('./#box=300,200,60&floor=3&wall=3&e=rect,150,100,0,,60,40,20&a=1');
+  await expect(page.locator('#plan circle.hole')).toHaveCount(2);
 });

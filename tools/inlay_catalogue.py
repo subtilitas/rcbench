@@ -19,12 +19,20 @@ How an outline is made:
   Douglas-Peucker rule to 0.1mm (coarser, in 0.05mm steps, when the polygon
   would hold more than 200 points).  Holes in the silhouette are not
   followed: a pocket has no island.
-- An element with no STL (the INA228 XT90 case, the rsn9 carrier): a
-  rectangle from the vertex points of the model's STEP file or from the
-  numbers listed in ELEMENTS, grown by the clearance.
-- The bench has no STL as a whole: tools/inlay_assembly_stl.py tessellates
-  rcbench_case.step with the M16 emergency stop in its bore into
-  casing/rcbench_case_assembly.stl, which this tool reads.
+- An element with no STL and no assembly (a box element, `box_step`): a
+  rectangle from the vertex points of the model's STEP file, grown by the
+  clearance.  No element uses it now.
+- The bench and the INA228 XT90 case have no STL as a whole:
+  tools/inlay_assembly_stl.py tessellates rcbench_case.step and adds the M16
+  emergency stop in its released position (casing/rcbench_estop_in_place.stl)
+  into casing/rcbench_case_assembly.stl, and ina228_xt90_case.step with its
+  module into casing/ina228_xt90_case_assembly.stl, which this tool reads.
+- The rsn9 servo node: its case is not in this repository.  The outline
+  and height come from a private STL (the case with the board inside)
+  that the environment variable RCBENCH_PRIVATE_MODELS names a folder of.
+  Only the outline polygon, the height and the file's SHA-256 enter
+  catalogue.json.  Without the file, `--check` keeps the committed entry
+  and says so; with it, `--check` rebuilds the entry and compares it.
 - A part that lies inside the device's outline (a board in its case) adds
   only its height: its STEP file's vertex box must lie inside the outline's
   box, in the same frame as the STL files.
@@ -38,8 +46,10 @@ SPDX-License-Identifier: MIT
 """
 
 import argparse
+import hashlib
 import json
 import math
+import os
 import pathlib
 import re
 import struct
@@ -54,12 +64,8 @@ CLEARANCE = 0.5
 SIMPLIFY = 0.1
 SIMPLIFY_STEP = 0.05
 MAX_POINTS = 200
-# The standoff between the rsn9 carrier and the display board is not in the
-# repository: 11.0mm is an assumption, enough for 2.54mm pin headers of the
-# 9 servo ports (8.5mm) under the display's back parts (4.7mm in the model).
-RSN9_CARRIER = (50.0, 96.0)
-RSN9_PCB = 1.6
-RSN9_STANDOFF = 11.0
+PRIVATE_ENV = "RCBENCH_PRIVATE_MODELS"
+RSN9_SOURCE = "rsn9_case_with_board.stl"
 
 ELEMENTS = [
     {
@@ -70,6 +76,11 @@ ELEMENTS = [
         "step": ["casing/rcbench_case.step", "parts/estop_m16_assembly.step",
                  "pcb/panel_7b.step"],
         "flip": True,
+        # The head, lifted 5.0mm off its pressed position, leaves a gap in
+        # the top view between it and the shaft; the rectangle is the
+        # head's swept width (24.9mm) from the case to the head's far end,
+        # in the element's frame, so that the pocket is one region.
+        "rects": [(9.056, 10.0, 33.956, 31.46)],
         "includes": [
             "case body with the scanner mount",
             "XT60 housing and its 2 contacts",
@@ -93,9 +104,10 @@ ELEMENTS = [
         "id": "ina228_xt90",
         "en": "INA228 XT90 module case",
         "de": "INA228-XT90-Modulgehäuse",
-        "box_step": "casing/ina228_xt90_case.step",
-        "extra_height": ["pcb/ina228_xt90.step"],
-        "includes": ["printed shell with 4 standoffs and 4 M3 screws",
+        "stl": ["casing/ina228_xt90_case_assembly.stl"],
+        "step": ["casing/ina228_xt90_case.step", "pcb/ina228_xt90.step"],
+        "includes": ["printed shell with 4 standoffs and 4 M3 screws, "
+                     "rounded walls",
                      "INA228 module with its 2 XT90 connectors, standing "
                      "above the shell"],
     },
@@ -157,8 +169,9 @@ ELEMENTS = [
         "en": "rsn9 servo node with display",
         "de": "rsn9-Servo-Node mit Display",
         "rsn9": True,
-        "includes": ["carrier, standoffs and display board (assumed "
-                     "numbers; the servo connectors lie under the display)"],
+        "includes": ["case (bezel, frame and back) with the rsn9 board and "
+                     "the ES3C28P display inside; the servo connectors lie "
+                     "under the display"],
     },
     {
         "id": "dial",
@@ -664,6 +677,98 @@ def extra_z(models, files, xy):
     return low, high, notes
 
 
+def inside_poly(p, poly):
+    """Tell whether a point lies inside a polygon (even-odd rule).
+
+    Args:
+        p: A point (x, y).
+        poly: A list of (x, y).
+
+    Returns:
+        True when the point is inside; a point on the boundary may be
+        either.
+    """
+    odd = False
+    for i, a in enumerate(poly):
+        b = poly[i - 1]
+        if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < (
+                (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]):
+            odd = not odd
+    return odd
+
+
+def points_outside(points, poly, tol=0.05):
+    """List the points that lie outside a polygon by more than `tol`.
+
+    Args:
+        points: Points (x, y).
+        poly: A list of (x, y).
+        tol: The distance in mm a point may lie outside.
+
+    Returns:
+        The points farther than `tol` outside, each with its distance.
+    """
+    out = []
+    for p in points:
+        if inside_poly(p, poly):
+            continue
+        d = min(_seg_dist(p, poly[i - 1], poly[i]) for i in range(len(poly)))
+        if d > tol:
+            out.append((p, d))
+    return out
+
+
+def element_parts(spec, models=MODELS, source=None):
+    """List the top-down vertices of every part an element includes.
+
+    Args:
+        spec: An entry of ELEMENTS.
+        models: The models folder.
+        source: The private rsn9 model, for the rsn9 entry.
+
+    Returns:
+        A tuple (parts, center): `parts` maps a file name to its distinct
+        vertices (x, y) rounded to 0.05mm, in the frame of the element's
+        outline before it is centered; `center` is the shift that centers
+        the outline.  Parts of other frames (the bench's STEP files, which
+        are not flipped) are left out.  None when the element has no
+        source here.
+    """
+    if "rsn9" in spec:
+        if source is None:
+            return None
+        named = {RSN9_SOURCE: [orient(read_stl(source), False)]}
+        sets = {RSN9_SOURCE: named[RSN9_SOURCE][0]}
+        files = list(sets)
+    elif "stl" in spec:
+        sets = {f: orient(read_stl(models / f), spec.get("flip", False))
+                for f in spec["stl"]}
+        files = list(sets)
+    else:
+        return None
+    raw = outline_of(list(sets.values()), spec.get("rects", []))
+    xs = [p[0] for p in raw]
+    ys = [p[1] for p in raw]
+    center = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
+    parts = {}
+    for f in files:
+        pts = {(round(t[k] * 20) / 20, round(t[k + 1] * 20) / 20)
+               for t in sets[f] for k in (0, 3, 6)}
+        parts[f] = sorted(pts)
+    steps = list(spec.get("extra_height", []))
+    if not spec.get("flip", False):
+        steps += spec.get("step", [])
+    for f in steps:
+        ents, scale = read_step(models / f)
+        pts = set()
+        for n, e in ents.items():
+            if e.startswith("MANIFOLD_SOLID_BREP"):
+                for v in solid_vertices(ents, n, scale):
+                    pts.add((round(v[0] * 20) / 20, round(v[1] * 20) / 20))
+        parts[f] = sorted(pts)
+    return parts, center
+
+
 def build_stl_element(spec, models):
     """Build an element that comes from STL models.
 
@@ -689,9 +794,14 @@ def build_stl_element(spec, models):
     if spec["id"] == "bench":
         notes.append(
             "The outline and height are those of rcbench_case.step with the "
-            "M16 emergency stop in its bore, tessellated by "
-            "tools/inlay_assembly_stl.py. The button stands 18.4mm out of "
-            "the end wall.")
+            "M16 emergency stop in its released position "
+            "(casing/rcbench_estop_in_place.stl, as placed in the owner's "
+            "full assembly), tessellated by tools/inlay_assembly_stl.py. "
+            "The head stands 23.4mm out of the end wall, 5.0mm above the "
+            "pressed position that parts/estop_m16_button.step shows. In "
+            "the top view the lifted head is separate from the shaft; the "
+            "outline joins them over the head's width of 24.9mm, the "
+            "range the head moves in.")
         ents, scale = read_step(models / "casing/rcbench_case.step")
         body = solids_named(ents, "case_front")
         pts = solid_vertices(ents, body[0], scale)
@@ -704,19 +814,27 @@ def build_stl_element(spec, models):
             "The panel (panel_7b.step, 166.0 x 99.2mm) is smaller than the "
             "case body and lies inside it, glass flush with the rim; its "
             "place is not read and it adds no outline.")
+    if spec["id"] == "ina228_xt90":
+        notes.append(
+            "The outline and height are those of ina228_xt90_case.step (17 "
+            "solids, rounded walls) with the module pcb/ina228_xt90.step "
+            "and its XT90 connectors, tessellated by "
+            "tools/inlay_assembly_stl.py.")
     if "extra_height" in spec:
         lo, hi, more = extra_z(models, spec["extra_height"],
                                (min(xs), min(ys), max(xs), max(ys)))
         low, high = min(low, lo), max(high, hi)
         files += spec["extra_height"]
         notes += more
-    rects = []
+    rects = spec.get("rects", [])
     poly = outline_of(tris_list, rects)
     poly, width, length = centered(poly)
     return {
         "id": spec["id"],
         "name": {"en": spec["en"], "de": spec["de"]},
-        "files": files + [s for s in spec.get("step", []) if s not in files],
+        "files": files + [s for s in spec.get("step", []) if s not in files]
+        + (["casing/rcbench_estop_in_place.stl"]
+           if spec["id"] == "bench" else []),
         "includes": spec["includes"],
         "source": "stl",
         "height": round(high - low, 2),
@@ -764,67 +882,85 @@ def build_box_element(spec, models):
     }
 
 
-def build_rsn9(spec, models):
-    """Build the rsn9 servo node: the carrier under the display.
+def private_source(env=None):
+    """Find the private rsn9 case model.
+
+    Args:
+        env: The environment; os.environ when None.
+
+    Returns:
+        The file's path, or None when the variable is unset or the file
+        is not in the folder.
+    """
+    folder = (os.environ if env is None else env).get(PRIVATE_ENV)
+    if not folder:
+        return None
+    path = pathlib.Path(folder) / RSN9_SOURCE
+    return path if path.is_file() else None
+
+
+def build_rsn9(spec, source):
+    """Build the rsn9 servo node from its case model.
 
     Args:
         spec: The rsn9 entry of ELEMENTS.
-        models: The models folder.
+        source: The case model's STL file (the case with the board inside).
 
     Returns:
-        A dict for the catalogue.
-
-    Raises:
-        ValueError: The display board is not 50.0 x 86.0mm.
+        A dict for the catalogue.  The model is not in the repository: the
+        entry holds the outline, the height and the file's SHA-256.
     """
-    path = models / "pcb/es3c28p.step"
-    whole = file_box(path)
-    board = first_solid_box(path)
-    if (abs(board[3] - board[0] - 50.0) > 0.05
-            or abs(board[4] - board[1] - 86.0) > 0.05):
-        raise ValueError("es3c28p.step: first solid is not the 50 x 86 board")
-    # From the glass (z 0) down to the board's back face; the parts on the
-    # back reach whole[2].
-    glass_to_back = round(-board[2], 2)
-    height = round(RSN9_PCB + RSN9_STANDOFF + glass_to_back, 2)
-    width, length = RSN9_CARRIER
-    poly = rect_outline(width, length)
+    data = pathlib.Path(source).read_bytes()
+    tris = read_stl(source)
+    low, high = z_range(tris)
+    poly, width, length = centered(outline_of([tris]))
     return {
         "id": spec["id"],
         "name": {"en": spec["en"], "de": spec["de"]},
-        "files": ["pcb/es3c28p.step"],
+        "files": [],
         "includes": spec["includes"],
-        "source": "assumed",
-        "height": height,
-        "size": [round(width + 2 * CLEARANCE, 2),
-                 round(length + 2 * CLEARANCE, 2)],
+        "source": "private-stl",
+        "height": round(high - low, 2),
+        "size": [width, length],
         "notes": [
-            "No case exists. Assumed: the carrier is 50.0 x 96.0mm with "
-            "square corners and is 1.6mm thick, and the display board "
-            "(50.0 x 86.0mm in es3c28p.step) stands on M3 standoffs "
-            f"{RSN9_STANDOFF:.1f}mm long above it, inside the carrier's "
-            "footprint. The standoff length is not in the repository.",
-            f"Height: {RSN9_PCB} + {RSN9_STANDOFF} + {glass_to_back} "
-            "(board's back face to the glass, from es3c28p.step).",
-            f"The parts on the display's back reach {-whole[2]:.1f}mm "
-            "behind the glass."],
+            "The outline and height come from the rsn9 case model, which is "
+            "not in this repository. Only the outline polygon (the "
+            "silhouette grown by the clearance), the height and the "
+            "model file's SHA-256 are kept here.",
+            f"Model file {RSN9_SOURCE}: {len(tris)} triangles, z "
+            f"{low + 0.0:.2f} to {high:.2f}mm, SHA-256 "
+            f"{hashlib.sha256(data).hexdigest()}."],
         "outline": poly,
     }
 
 
-def build(models=MODELS):
-    """Build the whole catalogue.
+def build(models=MODELS, source=None, committed=None):
+    """Build the catalogue.
 
     Args:
         models: The models folder.
+        source: The private rsn9 model's path, or None.
+        committed: The committed catalogue as a dict; its rsn9 entry is
+            kept when `source` is None.
 
     Returns:
         The catalogue as a dict.
+
+    Raises:
+        ValueError: No private model and no committed rsn9 entry.
     """
     items = []
     for spec in ELEMENTS:
         if "rsn9" in spec:
-            items.append(build_rsn9(spec, models))
+            if source is not None:
+                items.append(build_rsn9(spec, source))
+                continue
+            old = [e for e in (committed or {}).get("elements", [])
+                   if e["id"] == spec["id"]]
+            if not old:
+                raise ValueError(f"the rsn9 entry needs {RSN9_SOURCE} in "
+                                 f"the folder {PRIVATE_ENV} names")
+            items.append(old[0])
         elif "box_step" in spec:
             items.append(build_box_element(spec, models))
         else:
@@ -867,8 +1003,15 @@ def main(argv=None):
                     help="fail when the file differs from the models")
     ap.add_argument("--out", default=str(OUT))
     args = ap.parse_args(argv)
-    text = render(build())
     out = pathlib.Path(args.out)
+    committed = None
+    if out.exists():
+        committed = json.loads(out.read_text(encoding="utf-8"))
+    source = private_source()
+    if source is None:
+        print(f"{PRIVATE_ENV} names no {RSN9_SOURCE}: the rsn9 entry is "
+              "kept as committed")
+    text = render(build(source=source, committed=committed))
     if args.check:
         if not out.exists() or out.read_text(encoding="utf-8") != text:
             print(f"{out}: differs from the models; run "

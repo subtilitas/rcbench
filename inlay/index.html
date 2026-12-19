@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <title>rcbench inlay creator</title>
@@ -22,11 +22,11 @@
     <div class="card">
       <h2 id="h-box"></h2>
       <div class="fields">
-        <label><span id="l-w"></span><input id="in-w" type="number" inputmode="decimal" step="any" min="50" max="1000"></label>
-        <label><span id="l-l"></span><input id="in-l" type="number" inputmode="decimal" step="any" min="50" max="1000"></label>
-        <label><span id="l-h"></span><input id="in-h" type="number" inputmode="decimal" step="any" min="50" max="1000"></label>
-        <label><span id="l-floor"></span><input id="in-floor" type="number" inputmode="decimal" step="any" min="1" max="20"></label>
-        <label><span id="l-wall"></span><input id="in-wall" type="number" inputmode="decimal" step="any" min="1" max="20"></label>
+        <div class="fld"><label for="in-w" id="l-w"></label><span class="num"><button type="button" class="stp" data-for="in-w" data-d="-10">&minus;</button><input id="in-w" type="number" inputmode="decimal" step="any" min="50" max="1000"><button type="button" class="stp" data-for="in-w" data-d="10">+</button></span></div>
+        <div class="fld"><label for="in-l" id="l-l"></label><span class="num"><button type="button" class="stp" data-for="in-l" data-d="-10">&minus;</button><input id="in-l" type="number" inputmode="decimal" step="any" min="50" max="1000"><button type="button" class="stp" data-for="in-l" data-d="10">+</button></span></div>
+        <div class="fld"><label for="in-h" id="l-h"></label><span class="num"><button type="button" class="stp" data-for="in-h" data-d="-10">&minus;</button><input id="in-h" type="number" inputmode="decimal" step="any" min="50" max="1000"><button type="button" class="stp" data-for="in-h" data-d="10">+</button></span></div>
+        <div class="fld"><label for="in-floor" id="l-floor"></label><span class="num"><button type="button" class="stp" data-for="in-floor" data-d="-0.5">&minus;</button><input id="in-floor" type="number" inputmode="decimal" step="any" min="1" max="20"><button type="button" class="stp" data-for="in-floor" data-d="0.5">+</button></span></div>
+        <div class="fld"><label for="in-wall" id="l-wall"></label><span class="num"><button type="button" class="stp" data-for="in-wall" data-d="-0.5">&minus;</button><input id="in-wall" type="number" inputmode="decimal" step="any" min="1" max="20"><button type="button" class="stp" data-for="in-wall" data-d="0.5">+</button></span></div>
       </div>
       <p id="box-hint" class="small muted"></p>
     </div>
@@ -34,51 +34,77 @@
       <h2 id="h-els"></h2>
       <p id="els-hint" class="small muted"></p>
       <ul id="catalogue" class="catalogue"></ul>
-      <div class="bar">
+      <div class="bar gobar">
         <button type="button" class="act primary" id="go"></button>
         <span id="go-note" class="small muted"></span>
       </div>
     </div>
   </section>
   <section id="arrange" hidden>
-    <div class="bar">
-      <button type="button" class="act" id="back"></button>
+    <div class="bar topbar">
+      <button type="button" class="act" id="back"><span id="back-t" class="long"></span><span class="short" aria-hidden="true">&larr;</span></button>
       <span id="summary" class="mono"></span>
+      <button type="button" class="act status compact-only" id="status" aria-expanded="false" aria-controls="checks"></button>
       <span class="grow"></span>
       <button type="button" class="act primary" id="export-step"></button>
       <button type="button" class="act primary" id="export-stl"></button>
     </div>
     <p id="stage-hint" class="small muted"></p>
     <div class="layout">
-      <div class="card stage"><svg id="plan" role="img" tabindex="0"></svg></div>
+      <section class="card strip compact-only" id="strip" aria-labelledby="h-tray">
+        <h2 id="h-tray"></h2>
+        <ul id="chips" class="chips"></ul>
+        <p id="tray-empty" class="small muted" hidden></p>
+      </section>
+      <div class="card stage">
+        <svg id="plan" role="img" tabindex="0"></svg>
+        <p id="touch-hint" class="small muted compact-only"></p>
+        <div class="zoom compact-only" role="group" id="zoom">
+          <button type="button" class="act" id="zoom-in">+</button>
+          <button type="button" class="act" id="zoom-out">&minus;</button>
+          <button type="button" class="act" id="zoom-fit"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        </div>
+      </div>
       <aside class="card props" id="props" aria-live="polite">
         <h2 id="h-prop"></h2>
         <p id="prop-none" class="muted"></p>
         <div id="prop-body" hidden>
-          <p id="prop-name" class="strong"></p>
-          <p id="prop-state" class="small muted"></p>
-          <div class="fields">
-            <label><span id="l-x"></span><input id="p-x" type="number" inputmode="decimal" step="any"></label>
-            <label><span id="l-y"></span><input id="p-y" type="number" inputmode="decimal" step="any"></label>
-            <label><span id="l-rot"></span><input id="p-rot" type="number" inputmode="decimal" step="any"></label>
+          <div class="sheet-head">
+            <div><p id="prop-name" class="strong"></p><p id="prop-state" class="small muted"></p></div>
+            <button type="button" class="act compact-only" id="sheet-close">&times;</button>
           </div>
-          <div class="bar">
+          <div class="fields xy">
+            <div class="fld"><label for="p-x" id="l-x"></label><span class="num"><button type="button" class="stp" data-for="p-x" data-d="-1">&minus;</button><input id="p-x" type="number" inputmode="decimal" step="any"><button type="button" class="stp" data-for="p-x" data-d="1">+</button></span></div>
+            <div class="fld"><label for="p-y" id="l-y"></label><span class="num"><button type="button" class="stp" data-for="p-y" data-d="-1">&minus;</button><input id="p-y" type="number" inputmode="decimal" step="any"><button type="button" class="stp" data-for="p-y" data-d="1">+</button></span></div>
+          </div>
+          <div class="rotrow">
+            <div class="fld"><label for="p-rot" id="l-rot"></label><input id="p-rot" type="number" inputmode="decimal" step="any"></div>
             <button type="button" class="act" id="turn-l">-90</button>
             <button type="button" class="act" id="turn-r">+90</button>
-            <button type="button" class="act" id="place"></button>
           </div>
-          <p id="ref-hint" class="small muted"></p>
-          <div class="fields">
-            <label><span id="l-depth"></span><input id="p-depth" type="number" inputmode="decimal" step="any"></label>
+          <div class="fields depthrow">
+            <div class="fld"><label for="p-depth" id="l-depth"></label><input id="p-depth" type="number" inputmode="decimal" step="any"></div>
+            <button type="button" class="act" id="depth-reset"></button>
           </div>
           <p id="depth-hint" class="small muted"></p>
-          <div class="bar"><button type="button" class="act" id="depth-reset"></button></div>
+          <details id="finger-box" class="fingers" open>
+            <summary id="l-finger"></summary>
+            <div class="fields fingerrow">
+              <div class="fld"><label for="p-fc" id="l-fc"></label><input id="p-fc" type="number" inputmode="numeric" min="0" max="2" step="1"></div>
+              <div class="fld"><label for="p-fd" id="l-fdia"></label><input id="p-fd" type="number" inputmode="decimal" step="any"></div>
+              <div class="fld"><label for="p-fa1" id="l-fa1"></label><input id="p-fa1" type="number" inputmode="decimal" step="any"></div>
+              <div class="fld"><label for="p-fa2" id="l-fa2"></label><input id="p-fa2" type="number" inputmode="decimal" step="any"></div>
+            </div>
+            <p id="finger-hint" class="small muted"></p>
+            <div class="bar"><button type="button" class="act" id="finger-reset"></button></div>
+          </details>
           <div id="free-fields" class="fields" hidden>
-            <label><span id="l-fw"></span><input id="p-fw" type="number" inputmode="decimal" step="any"></label>
-            <label id="row-fl"><span id="l-fl"></span><input id="p-fl" type="number" inputmode="decimal" step="any"></label>
-            <label><span id="l-fh"></span><input id="p-fh" type="number" inputmode="decimal" step="any"></label>
+            <div class="fld"><label for="p-fw" id="l-fw"></label><input id="p-fw" type="number" inputmode="decimal" step="any"></div>
+            <div class="fld" id="row-fl"><label for="p-fl" id="l-fl"></label><input id="p-fl" type="number" inputmode="decimal" step="any"></div>
+            <div class="fld"><label for="p-fh" id="l-fh"></label><input id="p-fh" type="number" inputmode="decimal" step="any"></div>
           </div>
-          <div class="bar"><button type="button" class="act danger" id="remove"></button></div>
+          <div class="bar"><button type="button" class="act" id="place"></button><button type="button" class="act danger" id="remove"></button></div>
+          <p id="ref-hint" class="small muted"></p>
         </div>
       </aside>
     </div>
