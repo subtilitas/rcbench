@@ -85,13 +85,14 @@ void rx_link_want(rx_link_t *l, bool open, uint8_t port, rxbus_t *bus)
     }
 }
 
-void rx_link_came_up(rx_link_t *l, uint16_t minor)
+void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps)
 {
     if (l == NULL) {
         return;
     }
     l->up = true;
-    l->has_page = minor >= RX_LINK_MINOR;
+    l->has_page = minor >= RX_LINK_MINOR
+                  && (caps & (uint16_t)LINK_CAP_RECEIVER) != 0u;
     l->known = false;
     l->tries = 0u;
     l->poll_now = true;
@@ -115,6 +116,17 @@ void rx_link_stop(rx_link_t *l)
         l->stop_owed = true;
         l->stop_tries = 0u;
     }
+}
+
+void rx_link_restart(rx_link_t *l)
+{
+    if (l == NULL) {
+        return;
+    }
+    l->restart = true;
+    l->hold_off = false;
+    l->refused = false;
+    l->poll_now = true;
 }
 
 bool rx_link_held(const rx_link_t *l, uint8_t *port)
@@ -255,11 +267,25 @@ static void read_status(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
     l->status_ms = now_ms;
     l->polled = true;
     l->poll_now = false;
-    if (exchange(l, &x, regs, xchg, ctx) != RX_LINK_ACK) {
-        return;
+    {
+        const int r = exchange(l, &x, regs, xchg, ctx);
+
+        if (r == (int)LINK_NACK_BAD_PAGE) {
+            /* A board that does not serve the pages. */
+            l->has_page = false;
+            l->known = false;
+            l->restart = false;
+            return;
+        }
+        if (r != RX_LINK_ACK) {
+            return;
+        }
     }
     memcpy(l->regs, regs, sizeof(l->regs));
     l->known = true;
+    if (state(l) == LINK_RX_FREE) {
+        l->restart = false;       /* nothing held: the open follows at once */
+    }
     if (state(l) == LINK_RX_FREE && (was != LINK_RX_FREE || !was_known)) {
         forget(l);
     }
@@ -299,6 +325,9 @@ static int send_cmd(rx_link_t *l, link_rx_op_t op, rx_link_xchg_fn xchg,
     r = exchange(l, &x, none, xchg, ctx);
     l->poll_now = true;
     l->open_sent = op == LINK_RX_OP_OPEN && r == RX_LINK_ACK;
+    if (op == LINK_RX_OP_CLOSE && r == RX_LINK_ACK) {
+        l->restart = false;
+    }
     if (r == (int)LINK_NACK_BAD_VALUE) {
         l->known = false;          /* the SEQ moved: read it again */
     }
@@ -325,7 +354,7 @@ static link_rx_op_t wanted_op(const rx_link_t *l)
     if (s == LINK_RX_NOT_BACK || !right) {
         return LINK_RX_OP_CLOSE;
     }
-    if (s == LINK_RX_STOPPED && !l->hold_off) {
+    if (l->restart || (s == LINK_RX_STOPPED && !l->hold_off)) {
         return LINK_RX_OP_CLOSE;      /* asked again: close, then open */
     }
     return LINK_RX_OP_NONE;
@@ -387,7 +416,7 @@ unsigned rx_link_service(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
     if (l->refused && DUE(now_ms, l->refused_ms, RX_LINK_REFUSED_MS)) {
         l->refused = false;
     }
-    while (n < RX_LINK_PASS_MAX && l->up) {
+    while (n < RX_LINK_PASS_MAX && l->up && l->has_page) {
         const uint32_t every = !l->known || !holds(l)
                                    ? RX_LINK_IDLE_MS : RX_LINK_STATUS_MS;
 

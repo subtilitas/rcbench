@@ -495,6 +495,14 @@ void analyser_screen_feed(const rx_link_feed_t *feed)
         s.line_err = err;
         ++s.rev;
     }
+    /* The decoder's counters move without a valid frame: a bad tail or a
+     * byte dropped in the search is shown at once. */
+    if (feed->stats.frames != s.stats.frames
+        || feed->stats.resyncs != s.stats.resyncs
+        || feed->stats.bad_tail != s.stats.bad_tail) {
+        s.stats = feed->stats;
+        ++s.rev;
+    }
     if (feed->status == RX_LINK_S_RUN && feed->have
         && feed->gen != s.seen_gen) {
         const uint32_t d = (uint32_t)(feed->gen - s.seen_gen);
@@ -528,6 +536,13 @@ void analyser_screen_silent(uint32_t now_ms)
             ++s.filled;
         }
         ++s.rev;
+    }
+}
+
+void analyser_screen_stats(rxbus_stats_t *out)
+{
+    if (out != NULL) {
+        *out = s.stats;
     }
 }
 

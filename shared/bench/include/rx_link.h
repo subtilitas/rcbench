@@ -130,6 +130,7 @@ typedef struct {
     bool     want_open;    /**< the screen asks for the line                */
     uint8_t  want_port;    /**< its port                                    */
     uint8_t  want_bus;     /**< its bus                                     */
+    bool     restart;      /**< rx_link_restart(): CLOSE, then OPEN, owed   */
     bool     hold_off;     /**< a STOPPED page is not opened again until
                                 rx_link_want() asks again                   */
     bool     refused;      /**< the last OPEN was refused                   */
@@ -179,8 +180,19 @@ void rx_link_want(rx_link_t *l, bool open, uint8_t port, rxbus_t *bus);
  * @brief Tells it an IOmcu answered the identity read.
  * @param l     The module.
  * @param minor The IOmcu's protocol minor.
+ * @param caps  Its IDENTITY capability bitmap; the pages need
+ *              LINK_CAP_RECEIVER, which boards 3 and 4 do not report.
  */
-void rx_link_came_up(rx_link_t *l, uint16_t minor);
+void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps);
+
+/**
+ * @brief Asks for the held line to be closed and opened again, as the tap on
+ *        a stopped line does.  The request stays until a CLOSE is
+ *        acknowledged or the page reads free, however often the status is
+ *        read meanwhile.
+ * @param l The module.
+ */
+void rx_link_restart(rx_link_t *l);
 
 /**
  * @brief Tells it the link is gone.

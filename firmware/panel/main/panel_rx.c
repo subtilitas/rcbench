@@ -36,6 +36,8 @@ static bool         s_rx_up;
 /** @brief The IOmcu answered its identity read: the minor, 0 for none.
  *         Written by the polling task, taken by the control task. */
 static volatile uint16_t s_rx_minor;
+/** @brief Its capability bitmap, with the minor. */
+static volatile uint16_t s_rx_caps;
 
 void rx_init(void)
 {
@@ -44,8 +46,9 @@ void rx_init(void)
     s_rx_up = false;
 }
 
-void rx_came_up(uint16_t minor)
+void rx_came_up(uint16_t minor, uint16_t caps)
 {
+    s_rx_caps = caps;
     s_rx_minor = minor;
 }
 
@@ -90,7 +93,7 @@ __attribute__((noinline)) void rx_pass(bool link_up)
 
     if (minor != 0u) {
         s_rx_minor = 0u;
-        rx_link_came_up(&s_rx_link, minor);
+        rx_link_came_up(&s_rx_link, minor, s_rx_caps);
     }
     if (s_rx_up && !link_up) {
         rx_link_lost(&s_rx_link);
@@ -101,10 +104,10 @@ __attribute__((noinline)) void rx_pass(bool link_up)
         rx_link_stop(&s_rx_link);
     }
     rx_want_poll(&open, &port, &bus, &restart);
-    if (restart) {
-        rx_link_want(&s_rx_link, false, port, s_rx_link.bus);
-    }
     rx_link_want(&s_rx_link, open, port, s_rx_link.bus);
+    if (restart) {
+        rx_link_restart(&s_rx_link);
+    }
     if (link_up) {
         (void)rx_link_service(&s_rx_link, now_ms(), rx_xchg, NULL);
     }

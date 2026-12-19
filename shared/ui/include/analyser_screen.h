@@ -72,6 +72,13 @@ void analyser_screen_feed(const rx_link_feed_t *feed);
 bool analyser_screen_rate(unsigned *hz);
 
 /**
+ * @brief The decoder counters the screen shows: its frames, resynchronised
+ *        bytes and bad tails.
+ * @param out Takes the counters; NULL does nothing.
+ */
+void analyser_screen_stats(rxbus_stats_t *out);
+
+/**
  * @brief The lines a state's line takes on the state card, in the 12 x 24
  *        face broken after a space; the card shows three.
  * @param why The line, as the screen shows it.

@@ -4543,6 +4543,7 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
     f.status = (uint8_t)RX_LINK_S_RUN;
     f.have = true;
     f.gen = 1u;
+    analyser_screen_stats(&f.stats);   /* the counters the pushed frames left */
     if (strcmp(view, "analyser-silent") == 0) {
         /* The IOmcu answers and the line listens; no frame has come. */
         f.have = false;

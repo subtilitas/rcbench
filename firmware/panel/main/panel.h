@@ -1645,8 +1645,9 @@ void rx_pass(bool link_up);
  *  @param f receives the feed */
 void rx_publish(rx_link_feed_t *f);
 /** @brief The IOmcu answered its identity read.
- *  @param minor its protocol minor */
-void rx_came_up(uint16_t minor);
+ *  @param minor its protocol minor
+ *  @param caps  its capability bitmap */
+void rx_came_up(uint16_t minor, uint16_t caps);
 /** @brief The snapshot's feed to the RECEIVER screen; render loop. */
 void rx_ui_service(void);
 

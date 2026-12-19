@@ -17,6 +17,8 @@ history is in git.
   the line's parity, framing, lost and dropped counts; the lanes are 38px.
   `rx_link` polls RX_DATA every 5ms, feeds each record's bytes to the S.BUS
   decoder behind `rxbus.h` and drops a burst with a parity or framing error;
+  it polls only an IOmcu that reports `LINK_CAP_RECEIVER`; the decoder's bad-tail
+  and resync counts refresh without a new frame;
   settings `rx_bus` (0 AUTO, n the bus n - 1) and `rx_port`
   ([Receiver buses](docs/Receivers.md)).
 - Receiver bus on a programming port, IOmcu half (link 4.51): `RX_CTL`
