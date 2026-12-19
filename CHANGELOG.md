@@ -30,8 +30,15 @@ history is in git.
   buttons (0.8 to 12 times the fitting scale); a touch on an element that is
   not chosen only chooses it and a one-finger drag moves the chosen one; the
   element's pane is a sheet at the bottom with X and Y steppers, and the
-  plan pans so that the chosen element stays above it. The size budget is
-  80kB. Playwright runs the flow with touch input on 6 phone profiles.
+  plan pans so that the chosen element stays above it. Playwright runs the flow with touch input on 6 phone profiles.
+- Inlay creator, finger holes: every pocket gets 2 round holes of 20mm
+  (count 0 to 2, diameter 10 to 40mm) with their centers on the device's
+  outline, as deep as the pocket, by default in the middle of the two long
+  sides; each hole's angle is typed in the element's pane and the holes turn
+  with the element. The pocket's opening is the union of the outline and the
+  discs (`inlay/src/fingers.ts`), so the checks, the STEP file and the STL
+  file take it unchanged. A link made earlier shows its pockets with the
+  default holes. The size budget is 90kB.
 - Inlay creator, outlines: the rsn9 servo node's pocket is the outline of
   its case (105.4 x 61.2mm with the clearance, 30.0mm high; the model is not
   in the repository, `RCBENCH_PRIVATE_MODELS` names its folder for the

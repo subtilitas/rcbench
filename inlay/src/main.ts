@@ -9,9 +9,10 @@ import { layoutIssues, placedElems, stepFile, stlFile } from './design.ts';
 import { type Box, type Poly, type Pt, bounds } from './geom.ts';
 import { type Key, type Lang, browserLang, t } from './i18n.ts';
 import { type Drag, type Scene, scene } from './scene.ts';
+import { FINGER } from './fingers.ts';
 import { freeSpot } from './spot.ts';
 import {
-  type Elem, KINDS, LIMITS, MAX_ELEMENTS, type State, clamp, decode, defaultState, depthOf, encode, fileStem, heightOf, inBox, maxDepth, newElem, outlineOf, setCount,
+  type Elem, KINDS, LIMITS, MAX_ELEMENTS, type State, clamp, decode, defaultState, depthOf, encode, fileStem, heightOf, inBox, maxDepth, newElem, fingerAngles, outlineOf, setCount,
 } from './state.ts';
 import { type Cam, camBox, clampedCam, fitCam, hit, panned, pinched, revealShift, TOUCH_REACH, zoomRange, zoomedAt } from './view.ts';
 
@@ -63,6 +64,8 @@ let revealPending = false;
 /** What the last drawing showed. */
 let shown = { cam: { cx: 0, cy: 0, k: 1 } as Cam, w: 360, h: 480, vw: 360, vh: 480, content: { x0: 0, y0: 0, x1: 1, y1: 1 } as Box, range: [0.5, 5] as readonly [number, number] };
 let chipsKey = '';
+/** Which layout the finger holes' fold was last set for. */
+let compactShown: boolean | null = null;
 
 /** The name of an element in the page's language. */
 function kindName(kind: string): string {
@@ -89,6 +92,7 @@ function texts(): void {
   set('l-floor', 'floor'); set('l-wall', 'wall'); set('box-hint', 'boxHint'); set('h-els', 'elsHead'); set('els-hint', 'elsHint');
   set('go', 'arrange'); set('back-t', 'back'); set('export-step', 'exportStep'); set('export-stl', 'exportStl'); set('h-tray', 'trayHead');
   set('h-prop', 'propHead'); set('prop-none', 'none'); set('l-x', 'x'); set('l-y', 'y'); set('l-rot', 'rot'); set('l-depth', 'depth');
+  set('l-finger', 'fingerHead'); set('l-fc', 'fingerCount'); set('l-fdia', 'fingerDia'); set('l-fa1', 'fingerAngle1'); set('l-fa2', 'fingerAngle2'); set('finger-reset', 'fingerReset'); set('finger-hint', 'fingerHint');
   set('depth-reset', 'depthReset'); set('ref-hint', 'refHint'); set('remove', 'remove'); set('h-checks', 'checksHead'); set('foot', 'footer');
   $('turn-l').setAttribute('aria-label', t(lang, 'turnLeftLabel'));
   $('turn-r').setAttribute('aria-label', t(lang, 'turnRightLabel'));
@@ -219,6 +223,7 @@ function planMarkup(sc: Scene, bad: Map<number, Issue[]>, mmPerPx: number): stri
     const lfs = named ? Math.min(fs, fit) : fs;
     out.push(`<g class="${cls}" data-uid="${e.uid}" data-in-box="${it.inBox}"><polygon points="${pts}" fill="${colorOf(e.kind)}" stroke="${colorOf(e.kind)}"/>`
       + `<text x="${fmt(it.cx, 2)}" y="${fmt(-it.cy, 2)}" font-size="${fmt(lfs, 2)}">${named ? label : String(state.elems.indexOf(e) + 1)}</text></g>`);
+    for (const h of it.holes) out.push(`<circle class="hole" cx="${fmt(h[0], 3)}" cy="${fmt(-h[1], 3)}" r="${fmt(e.fd / 2, 3)}" stroke="${colorOf(e.kind)}"/>`);
     if (e.uid === selected) {
       const r = 4 * mmPerPx;
       out.push(`<path class="cross" d="M${fmt(it.cx - r, 2)} ${fmt(-it.cy, 2)}H${fmt(it.cx + r, 2)}M${fmt(it.cx, 2)} ${fmt(-it.cy - r, 2)}V${fmt(-it.cy + r, 2)}"/>`);
@@ -384,6 +389,16 @@ function renderProps(): void {
   const text = t(lang, 'depthHint', { h: fmt(height, 2), max: fmt(maxDepth(state), 2) });
   $('depth-hint').textContent = depth < height - 0.005 ? `${text} ${t(lang, 'depthShallow', { d: fmt(height - depth, 2) })}` : text;
   ($('depth-reset') as HTMLButtonElement).disabled = e.depth === null;
+  const box = $('finger-box') as HTMLDetailsElement;
+  if (compactShown !== isCompact()) { compactShown = isCompact(); box.open = !compactShown; }
+  const angles = fingerAngles(e);
+  setVal('p-fc', String(e.fc));
+  setVal('p-fd', fmt(e.fd, 2));
+  setVal('p-fa1', fmt(angles[0], 2));
+  setVal('p-fa2', fmt(angles[1], 2));
+  ($('p-fa1') as HTMLInputElement).disabled = e.fc < 1;
+  ($('p-fa2') as HTMLInputElement).disabled = e.fc < 2;
+  ($('p-fd') as HTMLInputElement).disabled = e.fc < 1;
   const free = isFree(e.kind);
   $('free-fields').hidden = !free;
   if (free) {
@@ -655,6 +670,14 @@ function wireProps(): void {
   num('p-y', wide, (e, v) => { e.y = v; });
   num('p-rot', wide, (e, v) => { e.rot = v; });
   num('p-depth', [LIMITS.depth[0], LIMITS.depth[1]], (e, v) => { e.depth = Math.min(v, maxDepth(state)); });
+  num('p-fc', [0, 2], (e, v) => { e.fc = Math.round(v); });
+  num('p-fd', LIMITS.finger, (e, v) => { e.fd = v; });
+  num('p-fa1', wide, (e, v) => { e.fa[0] = v; });
+  num('p-fa2', wide, (e, v) => { e.fa[1] = v; });
+  $('finger-reset').addEventListener('click', () => {
+    const e = selectedElem();
+    if (e !== undefined) { e.fc = FINGER.count; e.fd = FINGER.dia; e.fa = [null, null]; changed(); }
+  });
   num('p-fw', LIMITS.free, (e, v) => { e.w = v; if (e.kind === 'circle') e.l = v; });
   num('p-fl', LIMITS.free, (e, v) => { e.l = v; });
   num('p-fh', LIMITS.freeHeight, (e, v) => { e.h = v; });

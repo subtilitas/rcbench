@@ -66,17 +66,17 @@ test('depth follows the device and is clamped to the slab less the floor', () =>
 
 test('free shapes carry the clearance', () => {
   const r = newElem(1, 'rect');
-  r.w = 50; r.l = 30;
+  r.w = 50; r.l = 30; r.fc = 0;
   assert.ok(Math.abs(area(outlineOf(r)) - 51 * 31) < 1e-9);
   const c = newElem(2, 'circle');
-  c.w = 40;
+  c.w = 40; c.fc = 0;
   const a = area(outlineOf(c));
   assert.ok(a > Math.PI * 20.5 ** 2 && a < Math.PI * 20.6 ** 2, `${a}`);
 });
 
 test('a placed outline is the outline moved and turned', () => {
   const e = newElem(1, 'rect');
-  e.w = 20; e.l = 10; e.x = 100; e.y = 50; e.rot = 90;
+  e.w = 20; e.l = 10; e.x = 100; e.y = 50; e.rot = 90; e.fc = 0;
   const xs = placedOutline(e).map((p) => p[0]);
   const ys = placedOutline(e).map((p) => p[1]);
   assert.deepEqual([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], [94.5, 105.5, 39.5, 60.5]);

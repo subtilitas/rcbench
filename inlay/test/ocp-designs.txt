@@ -1,7 +1,8 @@
 # One design a line, in the page's hash text. tools/inlay_step_check.py
 # exports each with inlay/tools/export.ts and loads the STEP file with Open
 # CASCADE: one valid closed solid, the volume of the exporter.
-box=300,210,60&floor=3&wall=3&e=bench,100,70,0,,,,;angle185,230,60,33,,,,;c6147,230,150,90,,,,;rsn9,70,171,0,,,,
-box=400,300,80&floor=5&wall=4&e=bench,120,90,15,,,,;power_node,300,80,0,,,,;display_node_xt60,90,230,90,,,,;dial,220,240,0,20,,,,;knob,340,235,45,,,,;circle,300,150,0,,40,40,20;rect,360,150,0,10,60,40,20
+box=380,260,60&floor=3&wall=3&e=bench,100,80,0,,,,;angle185,275,60,33,,,,;c6147,300,190,90,,,,;rsn9,100,205,0,,,,
+box=460,340,80&floor=5&wall=4&e=bench,120,90,15,,,,;power_node,360,80,0,,,,;display_node_xt60,90,260,90,,,,;dial,240,270,0,20,,,,;knob,380,270,45,,,,;circle,320,160,0,,40,40,20;rect,420,170,0,10,60,40,20
 box=250,180,50&floor=3&wall=3&e=rect,60,60,30,,60,40,20;circle,150,60,0,,40,40,30;ina228_xt90,125,130,0,,,,;balance_sensor,200,130,180,,,,
 box=140,100,50&floor=3&wall=3&e=c6147,35,60,90,,,,;balance_node,100,60,0,,,,
+box=420,300,60&floor=3&wall=3&e=rect,60,60,30,,60,40,20,2,16,45,200;circle,150,60,0,,40,40,30,1,12.5,120,;c6147,100,200,90,,,,,2,25,10,-80;bench,300,200,0,,,,,0,20,,

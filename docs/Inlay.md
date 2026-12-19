@@ -47,6 +47,20 @@ box, two pockets that overlap, and a wall between two pockets, or between a
 pocket and the box's edge, thinner than the least wall. The export is off
 until none is left. Elements in the tray are not exported.
 
+## Finger holes
+
+Every pocket has 2 round finger holes, 20mm across, so that the device can
+be taken out. A hole is as deep as its pocket and its center lies on the
+device's outline, so half of it widens the pocket. The pane has the count
+(0 to 2), the diameter (10 to 40mm) and, for each hole, its angle in degrees
+in a text box. The angle runs counter-clockwise from the right side of the
+element, in the element's own frame, so that the holes turn with it. By
+default the holes are in the middle of the two long sides. The checks use the
+outline with its holes: a hole that comes too close to another pocket or to
+the box's wall is named. The plan shows each hole as a dashed circle. A
+link made before the finger holes existed shows its pockets with the default
+holes.
+
 ## On a phone
 
 A window of 900px width or less, and a phone turned sideways, shows the

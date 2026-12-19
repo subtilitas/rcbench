@@ -44,10 +44,11 @@ the amount.
 
 | Pane field | Meaning |
 | --- | --- |
-| X, Y (mm) | the element's reference point from the box's lower-left inner corner; the reference point is the center of the footprint's bounding box |
+| X, Y (mm) | the element's reference point from the box's lower-left inner corner; the reference point is the center of the device outline's bounding box, without finger holes |
 | Rotation (degrees) | counter-clockwise seen from above, about the reference point; any value; `-90` and `+90` turn by a quarter |
 | Depth (mm) | 1mm up to the slab's height less the floor; AS DEEP AS THE DEVICE returns to the device's height |
 | Width, length, height | rectangle and circle only; a circle takes a diameter |
+| Finger holes: count, diameter, angle 1, angle 2 | 0 to 2 round holes, 10 to 40mm across (default 2 holes of 20mm), as deep as the pocket; each is typed as an angle in degrees, counter-clockwise from the element's right side in its own frame, so that the holes turn with the element; the default angles are the middle of the two long sides (90 and 270 degrees for a wide device, 0 and 180 for a tall or round one); FINGER HOLES AS DEFAULT restores them |
 
 ### Touch
 
@@ -78,7 +79,7 @@ sideways). Desktop windows wider than 900px keep the layout above.
   right in landscape, below the bar): X and Y with - and + buttons of
   52px (a held button repeats after 450ms every 70ms, 5 times the step
   after 12 repeats), rotation, -90 and +90, depth, BACK TO TRAY and REMOVE,
-  and a close button. Rotation is typed in its box; there is no rotation
+  and a close button; the finger holes are a fold that is shut on a phone. Rotation is typed in its box; there is no rotation
   gesture. The fields use `inputmode="decimal"` and 16px text, so that iOS
   does not zoom. A zoomed plan pans so that the chosen element lies in the
   part of the plan the sheet leaves free; the whole-box view fits into it.
@@ -90,6 +91,25 @@ the arrow keys move it by 1mm, with Shift by 10mm; `R` turns it by 90
 degrees, `Shift+R` by -90 degrees; `Delete` removes it. An element dropped
 outside the box returns to the tray. An element in the tray is not
 exported.
+
+### Finger holes
+
+Every pocket has 2 finger holes by default, so that the device can be taken
+out. A hole is a disc of 20mm (10 to 40mm) whose center lies on the device's
+outline: the ray from the reference point at the hole's angle leaves the
+outline there (the farthest point when the ray leaves it more than once).
+Half of the disc widens the pocket. The pocket's opening is the union of
+the outline and its discs (48 sides each, the edges outside the circle);
+the hole is as deep as the pocket and every face stays planar, so the STEP
+and STL writers take the union polygon like any outline. The union is made
+by `src/fingers.ts`, which keeps the pieces of each boundary that lie
+outside the other and joins them; a void that the discs close off inside the
+pocket is filled, so a pocket never has an island. The checks (outside,
+overlap, wall) run on the union, so a hole that comes closer to a neighbour
+or to the box's wall than the least wall fails them. The plan draws each
+hole as a dashed circle. The hash holds `fc,fd,a1,a2` after `h` when they
+differ from the default (2, 20, default angles); a link without them gets
+the default holes, so an older link shows pockets with holes.
 
 Three checks run on the pockets' outlines, with the clearance included:
 
@@ -221,14 +241,14 @@ npm ci
 npm run typecheck   # tsc --noEmit
 npm test            # node --test: the writers, the triangulator, the checks, the hash
 npm run build       # writes dist/ for /rcbench/inlay/
-npm run size        # 80kB initial and total
+npm run size        # 90kB initial and total
 npm run single      # build, then dist-single/index.html with script and style inlined
 npm run e2e         # Playwright against `vite preview`: 1280 x 800px desktop and 6 phone profiles
 python3 ../tools/inlay_catalogue.py          # write src/catalogue.json
 python3 ../tools/inlay_catalogue.py --check  # fail when it differs from the models
 ```
 
-`npm run single` writes the whole page as one HTML file of about 75kB.
+`npm run single` writes the whole page as one HTML file of about 82kB.
 It has one script, one style sheet, no dynamic import and no web worker;
 the catalogue is part of the script. The file opens from a disk.
 
@@ -248,6 +268,7 @@ of that file with `inlay/tools/export.ts` and checks it. The CI job
 | `src/i18n.ts` | the texts, English and German |
 | `src/state.ts` | the design, depth and outline rules, the hash text |
 | `src/scene.ts` | the plan's items and the tray's layout |
+| `src/fingers.ts` | the finger holes: ray to the outline, default angles, the union of an outline and discs |
 | `src/view.ts`, `src/spot.ts` | the phone plan's camera, zoom, pan, pinch and hit test; the free place for a chip |
 | `src/geom.ts`, `src/checks.ts` | polygon distance, outside, overlap and wall checks |
 | `src/solid.ts`, `src/triangulate.ts`, `src/step.ts`, `src/stl.ts`, `src/design.ts` | the faces, the triangles, the writers |
@@ -260,7 +281,7 @@ of that file with `inlay/tools/export.ts` and checks it. The CI job
 
 ## Tests
 
-`npm test` runs 228 tests (2026-12-18): the triangulator (area and empty
+`npm test` runs 317 tests (2026-12-19): the triangulator (area and empty
 holes), the solid (planar faces; every edge used twice in opposite
 directions; Euler's formula V - E + F - inner loops = 2; the outer loop of
 each face turning with its normal), the STL (every directed edge matched,
@@ -270,10 +291,20 @@ of the catalogue's elements and 150 layouts of rectangles on a 5mm grid
 layout of 4 aligned rectangles, the checks (distance,
 containment, wall of exactly the least, wall to the edge), the hash round
 trip and clamping, the tray's layout and the texts' placeholders. The
-Playwright test drives the flow in Chromium: it drags elements into the
-box, types X, Y and rotation, causes and solves an overlap, an outside
-and a thin wall, downloads both files, reloads the page from its link and
-shows an exporter error in the Checks panel (6 tests).
+finger holes have 12 tests of the union (a rectangle and a disc, an L
+shape, a C shape whose mouth a disc closes, two touching discs, 120 random
+catalogue outlines with random holes checked for one simple polygon and for
+every sampled point being in the union exactly when it is in an operand,
+two holes on every catalogue outline) and 60 random layouts with holes
+through both writers. The Playwright test drives the flow in Chromium: it
+drags elements into the box, types X, Y and rotation, causes and solves an
+overlap, an outside and a thin wall, downloads both files, reloads the page
+from its link, shows an exporter error in the Checks panel, and types a
+finger hole's angle, count and diameter. The same flow runs with touch
+input (taps, `Input.dispatchTouchEvent` drags and pinches) on 6 phone
+profiles: Pixel 7 in English and German, iPhone 13 in English and German,
+360 x 640px and Pixel 7 sideways (1 test of the whole flow and 2 of the
+hit radius and the sheet each; 25 tests in all).
 `test/tools/test_inlay_catalogue.py` tests the generator's raster, outline
 and STEP reading, and `test/tools/test_inlay_assembly_stl.py` the STL
 writer and silhouette of the assembly tool.

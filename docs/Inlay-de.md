@@ -51,6 +51,21 @@ Taschen oder zwischen einer Tasche und dem Boxrand, der dünner als der
 kleinste Steg ist. Der Export ist gesperrt, bis keines mehr übrig ist.
 Elemente in der Ablage werden nicht exportiert.
 
+## Griffmulden
+
+Jede Tasche hat 2 runde Griffmulden von 20mm Durchmesser, damit sich das
+Gerät herausnehmen lässt. Eine Mulde ist so tief wie ihre Tasche, ihre Mitte
+liegt auf dem Umriss des Geräts, sodass die Hälfte die Tasche erweitert. Das
+Feld des Elements hat die Anzahl (0 bis 2), den Durchmesser (10 bis 40mm)
+und für jede Mulde ihren Winkel in Grad in einem Textfeld. Der Winkel läuft
+gegen den Uhrzeigersinn von der rechten Seite des Elements, im eigenen Bezug
+des Elements, sodass sich die Mulden mit ihm drehen. Standardmäßig liegen
+die Mulden in der Mitte der beiden langen Seiten. Die Prüfungen nutzen den
+Umriss mit seinen Mulden: Eine Mulde, die einer anderen Tasche oder der Wand
+der Box zu nahe kommt, wird benannt. Der Plan zeigt jede Mulde als
+gestrichelten Kreis. Ein Link aus der Zeit vor den Griffmulden zeigt seine
+Taschen mit den Standard-Mulden.
+
 ## Auf dem Smartphone
 
 Ein Fenster von höchstens 900px Breite und ein quer gehaltenes Smartphone

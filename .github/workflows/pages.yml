@@ -48,7 +48,7 @@ name: Configurator
 # - inlay: the check of the inlay creator's catalogue against the CAD models
 #   (tools/inlay_catalogue.py --check), type check, unit tests (the STEP and
 #   STL writers, the triangulator, the checks, the hash), the Vite build, the
-#   size budget (80kB initial and total) of the browser inlay creator under
+#   size budget (90kB initial and total) of the browser inlay creator under
 #   inlay/, and the page as one HTML file (npm run single). The built page
 #   and the single file are artifacts of every run.
 # - inlay-e2e: Playwright against the built inlay creator at 1280px in

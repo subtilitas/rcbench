@@ -52,7 +52,7 @@ test('a crowded box still finds the gap that is there', () => {
   s.w = 300; s.l = 200;
   setCount(s, 'rect', 2);
   const [a, b] = s.elems as [typeof s.elems[0], typeof s.elems[0]];
-  a.w = 120; a.l = 190; b.w = 120; b.l = 150;
+  a.w = 120; a.l = 190; b.w = 120; b.l = 150; a.fc = 0; b.fc = 0;
   a.x = 64; a.y = 100;
   const p = freeSpot(s, b)!;
   assert.ok(p !== null);

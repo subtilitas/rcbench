@@ -87,6 +87,17 @@
             <button type="button" class="act" id="depth-reset"></button>
           </div>
           <p id="depth-hint" class="small muted"></p>
+          <details id="finger-box" class="fingers" open>
+            <summary id="l-finger"></summary>
+            <div class="fields fingerrow">
+              <div class="fld"><label for="p-fc" id="l-fc"></label><input id="p-fc" type="number" inputmode="numeric" min="0" max="2" step="1"></div>
+              <div class="fld"><label for="p-fd" id="l-fdia"></label><input id="p-fd" type="number" inputmode="decimal" step="any"></div>
+              <div class="fld"><label for="p-fa1" id="l-fa1"></label><input id="p-fa1" type="number" inputmode="decimal" step="any"></div>
+              <div class="fld"><label for="p-fa2" id="l-fa2"></label><input id="p-fa2" type="number" inputmode="decimal" step="any"></div>
+            </div>
+            <p id="finger-hint" class="small muted"></p>
+            <div class="bar"><button type="button" class="act" id="finger-reset"></button></div>
+          </details>
           <div id="free-fields" class="fields" hidden>
             <div class="fld"><label for="p-fw" id="l-fw"></label><input id="p-fw" type="number" inputmode="decimal" step="any"></div>
             <div class="fld" id="row-fl"><label for="p-fl" id="l-fl"></label><input id="p-fl" type="number" inputmode="decimal" step="any"></div>

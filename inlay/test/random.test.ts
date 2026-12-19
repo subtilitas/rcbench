@@ -98,6 +98,7 @@ function gridDesign(seed: number): State {
     e.w = 5 * (2 + Math.floor(r() * 6));
     e.l = 5 * (2 + Math.floor(r() * 6));
     e.h = 10;
+    e.fc = 0;
     e.x = 5 * Math.floor((r() * s.w) / 5);
     e.y = 5 * Math.floor((r() * s.l) / 5);
     e.rot = r() < 0.5 ? 0 : 90;
@@ -108,7 +109,7 @@ function gridDesign(seed: number): State {
 }
 
 test('four aligned 20 x 20mm rectangles of a reported layout export', () => {
-  const s = decode('box=300,300,60&floor=3&wall=3&e=rect,205,240,0,,20,20,10;rect,170,240,0,,20,20,10;rect,170,135,0,,20,20,10;rect,170,170,0,,20,20,10');
+  const s = decode('box=300,300,60&floor=3&wall=3&e=rect,205,240,0,,20,20,10,0;rect,170,240,0,,20,20,10,0;rect,170,135,0,,20,20,10,0;rect,170,170,0,,20,20,10,0');
   assert.ok(s !== null);
   assert.equal(layoutIssues(s).length, 0);
   verify(s);
@@ -118,6 +119,37 @@ for (let seed = 1; seed <= 150; seed++) {
   test(`grid layout ${seed}: closed STEP shell, watertight STL, the volume`, () => {
     const s = gridDesign(seed);
     assert.ok(s.elems.length >= 2, 'the layout holds several rectangles');
+    verify(s);
+  });
+}
+
+/** Layouts of catalogue elements and shapes with 0 to 2 finger holes of random diameter and angle. */
+function fingerDesign(seed: number): State {
+  const r = rng(5000 + seed);
+  const s = defaultState();
+  s.w = 400 + Math.round(r() * 200);
+  s.l = 300 + Math.round(r() * 200);
+  s.h = 60 + Math.round(r() * 40);
+  let uid = 1;
+  for (let tries = 0; tries < 80 && s.elems.length < 10; tries++) {
+    const e = newElem(uid, KINDS[Math.floor(r() * KINDS.length)] as string);
+    e.x = Math.round(r() * s.w * 10) / 10;
+    e.y = Math.round(r() * s.l * 10) / 10;
+    e.rot = Math.round(r() * 3600) / 10;
+    e.fc = Math.floor(r() * 3);
+    e.fd = 10 + Math.round(r() * 30);
+    e.fa = [r() < 0.5 ? null : Math.round(r() * 7200) / 10 - 360, r() < 0.5 ? null : Math.round(r() * 3600) / 10];
+    if (e.kind === 'rect' || e.kind === 'circle') { e.w = 15 + Math.round(r() * 80); e.l = e.kind === 'circle' ? e.w : 15 + Math.round(r() * 80); e.h = 5 + Math.round(r() * 40); }
+    s.elems.push(e);
+    if (layoutIssues(s).length > 0) s.elems.pop(); else uid++;
+  }
+  return s;
+}
+
+for (let seed = 1; seed <= 60; seed++) {
+  test(`finger holes ${seed}: closed STEP shell, watertight STL, the volume`, () => {
+    const s = fingerDesign(seed);
+    assert.ok(s.elems.length >= 2, 'the layout holds several elements');
     verify(s);
   });
 }

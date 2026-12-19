@@ -1,8 +1,8 @@
 // What the arrange screen draws: the placed elements at their places and
 // the tray's elements stacked in columns beside the box.
 
-import { type Box, type Poly, bounds, place } from './geom.ts';
-import { type Elem, type State, inBox, outlineOf } from './state.ts';
+import { type Box, type Poly, type Pt, bounds, place } from './geom.ts';
+import { type Elem, type State, inBox, outlineOf, placedHoles } from './state.ts';
 
 export interface Item {
   elem: Elem;
@@ -12,6 +12,8 @@ export interface Item {
   cx: number;
   cy: number;
   inBox: boolean;
+  /** The finger holes' centers, plan coordinates. */
+  holes: Pt[];
 }
 
 export interface Scene {
@@ -39,9 +41,9 @@ export function scene(s: State, drag: Drag | null = null, withTray = true): Scen
   const waiting: { e: Elem; w: number; h: number; local: Poly }[] = [];
   for (const e of s.elems) {
     if (drag !== null && drag.uid === e.uid) {
-      items.push({ elem: e, poly: place(outlineOf(e), drag.x, drag.y, e.rot), cx: drag.x, cy: drag.y, inBox: inBox(e) });
+      items.push({ elem: e, poly: place(outlineOf(e), drag.x, drag.y, e.rot), cx: drag.x, cy: drag.y, inBox: inBox(e), holes: placedHoles(e, drag.x, drag.y) });
     } else if (inBox(e)) {
-      items.push({ elem: e, poly: place(outlineOf(e), e.x as number, e.y as number, e.rot), cx: e.x as number, cy: e.y as number, inBox: true });
+      items.push({ elem: e, poly: place(outlineOf(e), e.x as number, e.y as number, e.rot), cx: e.x as number, cy: e.y as number, inBox: true, holes: placedHoles(e, e.x as number, e.y as number) });
     } else if (withTray) {
       const local = place(outlineOf(e), 0, 0, e.rot);
       const b = bounds(local);
@@ -62,7 +64,7 @@ export function scene(s: State, drag: Drag | null = null, withTray = true): Scen
     const b = bounds(it.local);
     const cx = colX - b.x0;
     const cy = top - b.y1;
-    items.push({ elem: it.e, poly: place(outlineOf(it.e), cx, cy, it.e.rot), cx, cy, inBox: false });
+    items.push({ elem: it.e, poly: place(outlineOf(it.e), cx, cy, it.e.rot), cx, cy, inBox: false, holes: placedHoles(it.e, cx, cy) });
     colW = Math.max(colW, it.w);
     lowest = Math.min(lowest, top - it.h);
     top -= it.h + TRAY_PAD;

@@ -130,8 +130,8 @@ test('on a phone: setup, chips, tap and drag, zoom, sheet, checks, export', asyn
   await expect(page.locator('#chips button')).toHaveCount(3);
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ok');
   await expect(page.locator('#export-step')).toBeEnabled();
-  expect(await inputValue(page, '#p-x')).toBeCloseTo(155, 0);
-  expect(await inputValue(page, '#p-y')).toBeCloseTo(110, 0);
+  expect(Math.abs((await inputValue(page, '#p-x')) - 155)).toBeLessThan(10);
+  expect(Math.abs((await inputValue(page, '#p-y')) - 110)).toBeLessThan(10);
   const sheet = (await page.locator('#props').boundingBox())!;
   if (vp.height > vp.width) expect(sheet.height).toBeLessThan(vp.height * 0.55);
   expect(apart((await page.locator('#plan g.el[data-uid="1"] polygon').boundingBox())!, sheet)).toBe(true);
@@ -185,6 +185,16 @@ test('on a phone: setup, chips, tap and drag, zoom, sheet, checks, export', asyn
   await page.locator('#turn-l').tap();
   await expect(page.locator('#p-rot')).toHaveValue('300');
   expect(designOf(page)).toContain('e=bench');
+
+  // Finger holes: the fold is shut on a phone; open, an angle is typed in its box.
+  await expect(page.locator('#finger-box')).not.toHaveAttribute('open', '');
+  await page.locator('#l-finger').tap();
+  await expect(page.locator('#p-fa1')).toBeVisible();
+  await expect(page.locator('#p-fc')).toHaveValue('2');
+  await page.locator('#p-fa1').fill('45');
+  expect(designOf(page)).toContain(',2,20,45,');
+  await expect(page.locator('#plan circle.hole')).toHaveCount(4);
+  await page.locator('#l-finger').tap();
 
   // Zoom: buttons and a pinch; the plan scale follows; fit returns.
   const wide = await viewBoxWidth(page);

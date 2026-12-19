@@ -104,6 +104,16 @@ const S = {
   statusProblems: ['{n} problems', '{n} Probleme'],
   statusProblem: ['1 problem', '1 Problem'],
   statusLabel: ['Checks: {s}. Show the list.', 'Prüfungen: {s}. Liste zeigen.'],
+  fingerHead: ['Finger holes', 'Griffmulden'],
+  fingerCount: ['Holes (0 to 2)', 'Anzahl (0 bis 2)'],
+  fingerDia: ['Hole diameter (mm)', 'Durchmesser (mm)'],
+  fingerAngle1: ['Hole 1 angle (degrees)', 'Mulde 1, Winkel (Grad)'],
+  fingerAngle2: ['Hole 2 angle (degrees)', 'Mulde 2, Winkel (Grad)'],
+  fingerReset: ['DEFAULT FINGER HOLES', 'STANDARD-GRIFFMULDEN'],
+  fingerHint: [
+    'A hole is round, as deep as the pocket, with its center on the device outline. The angle runs counter-clockwise from the right side of the element, in its own frame; the holes turn with it. Default: the middle of the two long sides.',
+    'Eine Mulde ist rund, so tief wie die Tasche, ihre Mitte liegt auf dem Umriss des Geräts. Der Winkel läuft gegen den Uhrzeigersinn von der rechten Seite des Elements, in dessen eigenem Bezug; die Mulden drehen sich mit. Standard: die Mitte der beiden langen Seiten.',
+  ],
   footer: [
     'Pocket outlines come from the CAD models of the repository; the files are written in the browser. STEP: one solid of planar faces, AP214, mm. STL: binary, mm.',
     'Die Taschenumrisse stammen aus den CAD-Modellen des Repositories; die Dateien werden im Browser geschrieben. STEP: ein Körper aus ebenen Flächen, AP214, mm. STL: binär, mm.',

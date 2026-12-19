@@ -3,13 +3,15 @@
 // that goes into the URL hash and into localStorage.
 
 import { CATALOGUE, CLEARANCE, type FreeKind, find, isFree } from './catalogue.ts';
-import { type Poly, circle, place, rectangle } from './geom.ts';
+import { FINGER, defaultAngles, rayExit, withHoles } from './fingers.ts';
+import { type Poly, type Pt, circle, place, rectangle } from './geom.ts';
 
 export const LIMITS = {
   box: [50, 1000],
   floor: [1, 20],
   wall: [1, 20],
   free: [5, 500],
+  finger: FINGER.diaLimits,
   freeHeight: [1, 300],
   depth: [1, 1000],
 } as const;
@@ -29,6 +31,10 @@ export interface Elem {
   w: number;
   l: number;
   h: number;
+  /** Finger holes: how many (0 to 2), their diameter in mm, and the angle of each in degrees in the element's own frame (null: the default place). */
+  fc: number;
+  fd: number;
+  fa: [number | null, number | null];
 }
 
 export interface State {
@@ -56,14 +62,44 @@ export function defaultState(): State {
 
 export function newElem(uid: number, kind: string): Elem {
   const d = isFree(kind) ? FREE_DEFAULT[kind] : { w: 0, l: 0, h: 0 };
-  return { uid, kind, x: null, y: null, rot: 0, depth: null, ...d };
+  return { uid, kind, x: null, y: null, rot: 0, depth: null, ...d, fc: FINGER.count, fd: FINGER.dia, fa: [null, null] };
 }
 
-/** The pocket outline around the reference point (0, 0), clearance included. */
-export function outlineOf(e: Elem): Poly {
+/** The device's outline around the reference point (0, 0), clearance included, without finger holes. */
+export function baseOutline(e: Elem): Poly {
   if (e.kind === 'rect') return rectangle(e.w + 2 * CLEARANCE, e.l + 2 * CLEARANCE);
   if (e.kind === 'circle') return circle(e.w / 2 + CLEARANCE);
   return (find(e.kind)?.outline ?? []) as Poly;
+}
+
+/** The angle of each of the element's finger holes, degrees in its own frame: the typed one or the default. */
+export function fingerAngles(e: Elem): [number, number] {
+  const d = defaultAngles(baseOutline(e));
+  return [e.fa[0] ?? d[0], e.fa[1] ?? d[1]];
+}
+
+/** The centers of the finger holes on the device's outline, in the element's own frame. */
+export function fingerCenters(e: Elem): Pt[] {
+  const base = baseOutline(e);
+  const a = fingerAngles(e);
+  const n = Math.max(0, Math.min(2, Math.round(e.fc)));
+  return a.slice(0, n).map((deg) => rayExit(base, deg));
+}
+
+const outlines = new Map<string, Poly>();
+
+/** The pocket's opening around the reference point (0, 0): the outline and its finger holes. */
+export function outlineOf(e: Elem): Poly {
+  const base = baseOutline(e);
+  if (e.fc <= 0) return base;
+  const key = `${e.kind}|${e.w}|${e.l}|${e.fc}|${e.fd}|${fingerAngles(e).join(',')}`;
+  let out = outlines.get(key);
+  if (out === undefined) {
+    out = withHoles(base, fingerCenters(e), e.fd);
+    if (outlines.size > 400) outlines.clear();
+    outlines.set(key, out);
+  }
+  return out;
 }
 
 export const heightOf = (e: Elem): number => (isFree(e.kind) ? e.h : (find(e.kind)?.height ?? 0));
@@ -79,6 +115,9 @@ export const maxDepth = (s: Pick<State, 'h' | 'floor'>): number => s.h - s.floor
 /** The outline in the box's plan; the outline at the origin while the element is in the tray. */
 export const placedOutline = (e: Elem): Poly => place(outlineOf(e), e.x ?? 0, e.y ?? 0, e.rot);
 
+/** The finger holes' centers in the plan, for the drawing. */
+export const placedHoles = (e: Elem, x: number, y: number): Pt[] => place(fingerCenters(e), x, y, e.rot);
+
 export const inBox = (e: Elem): boolean => e.x !== null && e.y !== null;
 
 // --- text form -----------------------------------------------------------
@@ -89,7 +128,10 @@ const n3 = (v: number): string => String(Math.round(v * 1000) / 1000);
 export function encode(s: State): string {
   const els = s.elems.map((e) => {
     const f = isFree(e.kind);
-    return [e.kind, e.x === null ? '' : n3(e.x), e.y === null ? '' : n3(e.y), n3(e.rot), e.depth === null ? '' : n3(e.depth), f ? n3(e.w) : '', f ? n3(e.l) : '', f ? n3(e.h) : ''].join(',');
+    const fields = [e.kind, e.x === null ? '' : n3(e.x), e.y === null ? '' : n3(e.y), n3(e.rot), e.depth === null ? '' : n3(e.depth), f ? n3(e.w) : '', f ? n3(e.l) : '', f ? n3(e.h) : ''];
+    // The finger holes follow only when they are not the default: count, diameter, the two angles.
+    if (e.fc !== FINGER.count || e.fd !== FINGER.dia || e.fa[0] !== null || e.fa[1] !== null) fields.push(String(e.fc), n3(e.fd), e.fa[0] === null ? '' : n3(e.fa[0]), e.fa[1] === null ? '' : n3(e.fa[1]));
+    return fields.join(',');
   });
   return `box=${n3(s.w)},${n3(s.l)},${n3(s.h)}&floor=${n3(s.floor)}&wall=${n3(s.wall)}&e=${els.join(';')}${s.arrange ? '&a=1' : ''}`;
 }
@@ -137,6 +179,10 @@ export function decode(text: string): State | null {
       e.l = kind === 'circle' ? e.w : clamp(num(f[6]) ?? e.l, LIMITS.free);
       e.h = clamp(num(f[7]) ?? e.h, LIMITS.freeHeight);
     }
+    const fc = num(f[8]);
+    if (fc !== null) e.fc = Math.max(0, Math.min(2, Math.round(fc)));
+    e.fd = clamp(num(f[9]) ?? FINGER.dia, LIMITS.finger);
+    e.fa = [num(f[10]), num(f[11])];
     s.elems.push(e);
   }
   if (s.elems.length === 0) s.arrange = false;
