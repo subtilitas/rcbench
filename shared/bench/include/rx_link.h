@@ -11,7 +11,14 @@
  * while the page holds the line, and acknowledges each block it took.
  *
  * Each record of a block is fed to the bus's decoder byte by byte, byte i
- * stamped with the record's stamp plus i character times.  A record with a
+ * stamped with the record's stamp plus i character times.  A record that
+ * continues a burst (RX_LINK_F_CONT) takes its first stamp from the byte
+ * before it plus one character time, not from its own arrival: the bytes of
+ * a burst are less than 4 character times apart, the record before it was
+ * stamped at exactly one character time a byte, and the real idle between
+ * the bytes would otherwise show as a gap at the record boundary.  A gap of
+ * 4 character times or more always starts a burst, so a decoder's frame gap
+ * still sees every real gap between bursts.  A record with a
  * parity or framing error drops its whole burst and the decoder starts the
  * next frame afresh; so does a record that follows lost bytes or dropped
  * records.  None of these switches an output off: they are counted.
@@ -149,6 +156,8 @@ typedef struct {
     uint16_t last_seq;     /**< the sequence of the block last taken        */
     bool     ack_owed;     /**< that block's acknowledgement did not go     */
     bool     skip;         /**< the rest of a burst with an error           */
+    bool     cont_ok;      /**< next_us says where the burst goes on        */
+    uint32_t next_us;      /**< the stamp the next byte of the burst gets   */
     bool     have;         /**< a frame was decoded since the OPEN          */
     uint32_t gen;          /**< frames decoded since the module started     */
     uint32_t frame_ms;     /**< when the newest frame came                  */

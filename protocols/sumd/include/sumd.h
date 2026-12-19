@@ -71,6 +71,8 @@ typedef struct {
 typedef struct {
     uint8_t  buf[SUMD_FRAME_MAX]; /**< bytes of the frame being collected */
     uint8_t  len;                 /**< bytes held in buf */
+    uint8_t  last[SUMD_FRAME_MAX]; /**< the newest complete frame */
+    uint8_t  last_len;            /**< bytes of it, 0 before the first */
     uint32_t last_byte_us;        /**< arrival time of the last byte, us */
     bool     have_time;           /**< true once last_byte_us is set */
     uint16_t seed;                /**< the CRC register's start */
@@ -109,8 +111,9 @@ void sumd_decoder_seed(sumd_decoder_t *d, uint16_t seed);
  * @param byte   Received byte.
  * @param now_us Arrival time of the byte, us; the 32-bit clock may wrap.
  * @param out    Receives the frame; may be NULL.
- * @return true when a frame with a right CRC completes.  Its bytes stay in
- *         `buf` until the next byte arrives.
+ * @return true when a frame with a right CRC completes.  Its bytes are
+ *         copied to `last`; bytes that followed it inside the buffer stay in
+ *         `buf` for the next call.
  */
 bool sumd_decode_byte(sumd_decoder_t *d, uint8_t byte, uint32_t now_us,
                       sumd_frame_t *out);

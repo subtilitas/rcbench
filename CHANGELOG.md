@@ -6,6 +6,14 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER carries the byte stamps across the records of a burst: a record
+  that continues the one before takes its first stamp from the last byte
+  before it plus one character time, so the real idle between bytes (0 to 3
+  character times) no longer opens a gap at a record boundary and a SUMD frame
+  of 57 to 69 bytes is no longer dropped by the 1000us gap rule. A change of
+  bus clears the frame, the raw bytes, the history, the rate and the counters
+  the screen holds for the bus before it. A SUMD frame that completes inside
+  the bytes held after a wrong CRC no longer discards the bytes behind it.
 - RECEIVER decodes SUMD (Graupner HoTT, 115200 baud 8N1): `protocols/sumd`
   takes frames of 2 to 32 channels by vendor byte 0xA8, status 0x01 or 0x81
   (failsafe), channel count and CRC-16 (polynomial 0x1021, high byte first),

@@ -131,13 +131,16 @@ bool sumd_decode_byte(sumd_decoder_t *d, uint8_t byte, uint32_t now_us,
         if (d->len < need) {
             break;
         }
-        /* d->len == need: the frame is whole. */
+        /* The frame is whole; after a wrong CRC the buffer may hold more. */
         if (held_crc(d, need - SUMD_CRC_BYTES)
             == (uint16_t)(((unsigned)d->buf[need - 2u] << 8)
                           | d->buf[need - 1u])) {
             unpack(d, out);
+            memcpy(d->last, d->buf, need);
+            d->last_len = (uint8_t)need;
             ++d->frames;
-            d->len = 0u;
+            d->len = (uint8_t)(d->len - need);
+            memmove(d->buf, d->buf + need, d->len);
             return true;
         }
         ++d->bad_crc;

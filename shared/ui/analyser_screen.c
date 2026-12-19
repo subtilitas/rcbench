@@ -493,6 +493,26 @@ void analyser_screen_push(const sbus_frame_t *frame,
     ingest(&f, &st, raw, raw_len, now_ms, 1u);
 }
 
+/**
+ * @brief Forgets what the bus before it left: the newest frame and its
+ *        bytes, the history and the rate, and the decoder's counters.
+ */
+static void forget_bus(void)
+{
+    memset(&s.frame, 0, sizeof(s.frame));
+    memset(&s.stats, 0, sizeof(s.stats));
+    memset(s.raw, 0, sizeof(s.raw));
+    s.raw_len = 0u;
+    s.have = false;
+    s.silent = true;
+    s.head = 0u;
+    s.filled = 0u;
+    s.rate_hz = 0u;
+    s.rate_known = false;
+    s.window_frames = 0u;
+    ++s.rev;
+}
+
 void analyser_screen_feed(const rx_link_feed_t *feed)
 {
     uint32_t err;
@@ -501,6 +521,11 @@ void analyser_screen_feed(const rx_link_feed_t *feed)
         return;
     }
     err = feed->parity + feed->framing + feed->lost + feed->dropped;
+    /* Another bus: the frame, its bytes, the history and the counters belong
+     * to the bus before it.  The same bus keeps its last frame on silence. */
+    if ((s.fed ? s.bus : (uint8_t)bus_id()) != feed->bus) {
+        forget_bus();
+    }
     if (s.status != feed->status || s.refusal != feed->refusal
         || s.line_err != err || s.bus != feed->bus || !s.fed) {
         s.status = feed->status;
@@ -559,6 +584,14 @@ void analyser_screen_stats(rxbus_stats_t *out)
     if (out != NULL) {
         *out = s.stats;
     }
+}
+
+bool analyser_screen_have(unsigned *raw_len)
+{
+    if (raw_len != NULL) {
+        *raw_len = s.raw_len;
+    }
+    return s.have;
 }
 
 bool analyser_screen_rate(unsigned *hz)
