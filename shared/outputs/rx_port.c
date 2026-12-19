@@ -340,7 +340,10 @@ static void pump(rx_port_t *p, bool final)
     bool drained = false;
 
     rxu_ev_t ev[32];
-    unsigned budget = RX_PORT_PULL_MAX;
+    /* The final pass takes everything the ring holds: it is bounded by the
+     * ring's RXU_RING_ENTRIES entries, and the cap is twice that, for the
+     * entries the line writes meanwhile. */
+    unsigned budget = final ? 2u * RXU_RING_ENTRIES : RX_PORT_PULL_MAX;
 
     while (budget != 0u) {
         const size_t want = budget < 32u ? budget : 32u;

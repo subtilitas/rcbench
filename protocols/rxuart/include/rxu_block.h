@@ -82,6 +82,7 @@ typedef struct {
     uint32_t acked;                     /**< blocks acknowledged              */
     uint32_t stale_acks;                /**< acknowledgements of no block held */
     uint32_t dropped;                   /**< records not stored               */
+    uint32_t dropped_bytes;             /**< data bytes of those records      */
 } rxu_block_t;
 
 /**

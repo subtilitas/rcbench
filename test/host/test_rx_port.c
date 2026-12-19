@@ -20,194 +20,7 @@
 #include "rx_port.h"
 #include "safety_gate.h"
 
-#define PORTS 4u
-#define MS 1u
-
-static rx_port_t g_p;
-
-/* The hooks' side. */
-static struct {
-    uint8_t  pin[PORTS];       /* each port's pin, RX_PORT_NO_PIN none */
-    bool     take_ok;
-    bool     give_refused;
-    int      takes, gives;
-    uint8_t  last_port, last_pin, last_bus;
-    bool     listen;
-    int      listens, parks;
-    rxu_ev_t ev[1024];
-    unsigned n_ev, rd;
-    bool     lost_next;
-    uint32_t now_us;
-    uint32_t ppm;
-} h;
-
-static uint32_t now_ms;
-static uint16_t seq;
-
-static uint8_t hk_pin(void *ctx, uint8_t port)
-{
-    (void)ctx;
-    return port < PORTS ? h.pin[port] : RX_PORT_NO_PIN;
-}
-
-static bool hk_take(void *ctx, uint8_t port, uint8_t pin, uint8_t bus)
-{
-    (void)ctx;
-    ++h.takes;
-    h.last_port = port;
-    h.last_pin = pin;
-    h.last_bus = bus;
-    return h.take_ok;
-}
-
-static bool hk_give(void *ctx)
-{
-    (void)ctx;
-    ++h.gives;
-    return !h.give_refused;
-}
-
-static void hk_listen(void *ctx, bool on)
-{
-    (void)ctx;
-    h.listen = on;
-    if (on) {
-        ++h.listens;
-    } else {
-        ++h.parks;
-    }
-}
-
-static size_t hk_pull(void *ctx, rxu_ev_t *out, size_t max, bool *lost)
-{
-    size_t n = 0;
-
-    (void)ctx;
-    *lost = h.lost_next;
-    h.lost_next = false;
-    while (n < max && h.rd < h.n_ev) {
-        out[n++] = h.ev[h.rd++];
-    }
-    return n;
-}
-
-static uint32_t hk_now_us(void *ctx)
-{
-    (void)ctx;
-    return h.now_us;
-}
-
-static uint32_t hk_ppm(void *ctx)
-{
-    (void)ctx;
-    return h.ppm;
-}
-
-static rx_port_hw_t hw(void)
-{
-    rx_port_hw_t x;
-
-    memset(&x, 0, sizeof(x));
-    x.ports = PORTS;
-    x.pin = hk_pin;
-    x.take = hk_take;
-    x.give = hk_give;
-    x.listen = hk_listen;
-    x.pull = hk_pull;
-    x.now_us = hk_now_us;
-    x.err_ppm = hk_ppm;
-    return x;
-}
-
-static void fresh(void)
-{
-    const rx_port_hw_t x = hw();
-
-    memset(&h, 0, sizeof(h));
-    h.pin[0] = 0u;
-    h.pin[1] = 13u;
-    h.pin[2] = 14u;
-    h.pin[3] = 15u;
-    h.take_ok = true;
-    h.ppm = 16u;
-    now_ms = 1000u;
-    seq = 0u;
-    CHECK(rx_port_init(&g_p, &x));
-    rx_port_step(&g_p, true, false, now_ms);
-}
-
-static uint16_t reg(unsigned r)
-{
-    uint16_t v = 0u;
-
-    rx_port_read(&g_p, (uint8_t)r, 1u, &v);
-    return v;
-}
-
-static unsigned refusal(void)
-{
-    return reg(LINK_RC_RESULT) >> 8;
-}
-
-static unsigned result(void)
-{
-    return reg(LINK_RC_RESULT) & 0xFFu;
-}
-
-static uint8_t cmd(link_rx_op_t op, unsigned port, unsigned bus)
-{
-    const uint16_t f[4] = { (uint16_t)op, (uint16_t)(seq + 1u),
-                            (uint16_t)port, (uint16_t)bus };
-    const uint8_t nack = rx_port_write(&g_p, 0u, 4u, f, now_ms);
-
-    if (nack == 0u) {
-        seq = (uint16_t)(seq + 1u);
-    }
-    return nack;
-}
-
-/* One pass of the main loop, @p ms later. */
-static void pass(unsigned ms, bool safe, bool stop)
-{
-    for (unsigned i = 0; i < ms; ++i) {
-        ++now_ms;
-        h.now_us += 1000u;
-        rx_port_step(&g_p, safe, stop, now_ms);
-    }
-}
-
-static void run(unsigned ms)
-{
-    pass(ms, true, false);
-}
-
-static void ev_add(uint32_t stamp, uint8_t b, uint8_t flags)
-{
-    CHECK(h.n_ev < 1024u);
-    h.ev[h.n_ev].stamp_us = stamp;
-    h.ev[h.n_ev].byte = b;
-    h.ev[h.n_ev].flags = flags;
-    ++h.n_ev;
-}
-
-static void open_sbus(unsigned port)
-{
-    CHECK_EQ(cmd(LINK_RX_OP_OPEN, port, RXU_BUS_SBUS), 0u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
-}
-
-/* The block RX_DATA shows. */
-static uint16_t data(uint16_t *regs)
-{
-    rx_port_data_read(&g_p, 0u, LINK_RD_COUNT, regs);
-    return regs[0];
-}
-
-/* Byte @p i of the block the registers carry. */
-static unsigned blk(const uint16_t *regs, unsigned i)
-{
-    return (regs[1u + i / 2u] >> ((i % 2u) * 8u)) & 0xFFu;
-}
+#include "rx_port_rig.h"
 
 /* ------------------------------------------------------------------ cases */
 
@@ -724,6 +537,19 @@ TEST_CASE(the_burst_under_way_at_a_stop_is_readable_until_close)
     }
 }
 
+TEST_CASE(more_than_the_pull_budget_waiting_at_a_stop_is_all_taken)
+{
+    fresh();
+    open_sbus(0u);
+    for (unsigned i = 0u; i < 257u; ++i) {
+        ev_add(1000u + i * 120u, (uint8_t)i, 0u);
+    }
+    h.now_us = 1000u + 257u * 120u;
+    CHECK_EQ(cmd(LINK_RX_OP_STOP, 0u, 0u), 0u);
+    CHECK_EQ(reg(LINK_RC_BYTES_LO), 257u);
+    CHECK_EQ(h.rd, h.n_ev);
+}
+
 TEST_CASE(a_record_held_back_by_a_full_queue_is_sealed_by_an_ack_while_parked)
 {
     uint16_t regs[LINK_RD_COUNT];
@@ -1011,6 +837,7 @@ int main(void)
     RUN(a_step_takes_256_bytes_at_most_and_the_rest_the_next_time);
     RUN(stop_and_abort_park_the_line_and_hold_the_page_until_close);
     RUN(the_burst_under_way_at_a_stop_is_readable_until_close);
+    RUN(more_than_the_pull_budget_waiting_at_a_stop_is_all_taken);
     RUN(a_record_held_back_by_a_full_queue_is_sealed_by_an_ack_while_parked);
     RUN(the_held_port_keeps_its_pin_and_function_until_close);
     RUN(a_spent_pull_budget_is_no_idle_gap);
