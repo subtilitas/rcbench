@@ -724,6 +724,38 @@ TEST_CASE(the_burst_under_way_at_a_stop_is_readable_until_close)
     }
 }
 
+TEST_CASE(a_record_held_back_by_a_full_queue_is_sealed_by_an_ack_while_parked)
+{
+    uint16_t regs[LINK_RD_COUNT];
+    uint16_t s;
+
+    fresh();
+    open_sbus(0u);
+    /* Five one-byte bursts, one per pass: four fill the queue, the fifth
+     * waits in the block being filled. */
+    for (unsigned b = 0; b < 5u; ++b) {
+        ev_add(10000u * (b + 1u), (uint8_t)(0x10u + b), 0u);
+        h.now_us = 10000u * (b + 1u) + 1000u;
+        rx_port_step(&g_p, true, false, ++now_ms);
+    }
+    CHECK_EQ(reg(LINK_RC_BLOCKS), 4u);
+    CHECK_EQ(cmd(LINK_RX_OP_STOP, 0u, 0u), 0u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    for (unsigned b = 0; b < 4u; ++b) {
+        s = data(regs);
+        CHECK_EQ(blk(regs, 6u), 0x10u + b);
+        CHECK_EQ(rx_port_write(&g_p, (uint8_t)LINK_RC_W_ACK, 1u, &s, now_ms), 0u);
+    }
+    /* The ack that made room sealed the fifth; no pass ran in STOPPED. */
+    s = data(regs);
+    CHECK(s != 0u);
+    CHECK_EQ(blk(regs, 0u), 1u);
+    CHECK_EQ(blk(regs, 6u), 0x14u);
+    CHECK_EQ(reg(LINK_RC_DROPPED), 0u);
+    CHECK_EQ(rx_port_write(&g_p, (uint8_t)LINK_RC_W_ACK, 1u, &s, now_ms), 0u);
+    CHECK_EQ(data(regs), 0u);
+}
+
 TEST_CASE(the_held_port_keeps_its_pin_and_function_until_close)
 {
     fresh();
@@ -979,6 +1011,7 @@ int main(void)
     RUN(a_step_takes_256_bytes_at_most_and_the_rest_the_next_time);
     RUN(stop_and_abort_park_the_line_and_hold_the_page_until_close);
     RUN(the_burst_under_way_at_a_stop_is_readable_until_close);
+    RUN(a_record_held_back_by_a_full_queue_is_sealed_by_an_ack_while_parked);
     RUN(the_held_port_keeps_its_pin_and_function_until_close);
     RUN(a_spent_pull_budget_is_no_idle_gap);
     RUN(a_stop_with_the_page_free_does_nothing);

@@ -108,6 +108,8 @@ carries flag 4.
 consumes nothing, so a reply that is lost loses nothing. The panel releases the
 block by writing its sequence number to `RX_CTL` register 4. A sequence number
 that is not the oldest block's is counted in `STALE_ACKS` and releases nothing.
+An acknowledgement that frees room in a full queue also seals the record that
+waited for it, while the page is parked too.
 Sequence numbers run 1 to 65535 and then 1 again; 0 means no block waits.
 
 Bus time of a block: 1 request, 8 data frames and 1 acknowledgement, about

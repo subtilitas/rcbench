@@ -253,7 +253,11 @@ uint8_t rx_port_write(rx_port_t *p, uint8_t off, uint8_t n,
         return (unsigned)off + n > LINK_RC_W_COUNT ? LINK_NACK_READ_ONLY
                                                    : LINK_NACK_BAD_RANGE;
     }
-    (void)rxu_block_ack(&p->blocks, in[0]);
+    if (rxu_block_ack(&p->blocks, in[0])) {
+        /* The room it made takes the record that waited for it, also while
+         * the page is parked and no pass pumps: it stays readable. */
+        rxu_block_seal(&p->blocks);
+    }
     return 0u;
 }
 

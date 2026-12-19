@@ -113,7 +113,9 @@ trägt Flag 4.
 nichts, eine verlorene Antwort verliert also nichts. Das Panel gibt den Block
 frei, indem es seine Sequenznummer in `RX_CTL` Register 4 schreibt. Eine
 Sequenznummer, die nicht die des ältesten Blocks ist, wird in `STALE_ACKS`
-gezählt und gibt nichts frei. Die Sequenznummern laufen von 1 bis 65535 und
+gezählt und gibt nichts frei. Eine Bestätigung, die in einer vollen Warteschlange Platz schafft, versiegelt
+auch den Record, der darauf wartete, ebenso bei geparkter Page.
+Die Sequenznummern laufen von 1 bis 65535 und
 dann wieder 1; 0 heißt, es wartet kein Block.
 
 Buszeit eines Blocks: 1 Anfrage, 8 Datenframes und 1 Bestätigung, etwa 1,6ms
