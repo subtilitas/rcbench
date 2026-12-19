@@ -513,6 +513,9 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
         l->bus->ops->stats(l->bus, &out->stats);
         out->raw_len = (uint8_t)l->bus->ops->raw(l->bus, out->raw,
                                                  sizeof(out->raw));
+        if (l->bus->ops->link != NULL) {
+            out->link_have = l->bus->ops->link(l->bus, &out->link);
+        }
     }
     out->bytes = (uint32_t)l->regs[LINK_RC_BYTES_LO]
                  | ((uint32_t)l->regs[LINK_RC_BYTES_HI] << 16);

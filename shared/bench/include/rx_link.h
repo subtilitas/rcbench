@@ -112,6 +112,8 @@ typedef struct {
                                  frame is a new generation to the screen    */
     rxbus_frame_t frame;    /**< the newest frame                            */
     rxbus_stats_t stats;    /**< the decoder's counters                      */
+    bool          link_have; /**< the bus's own link report is fresh        */
+    rxbus_link_t  link;     /**< that report: RSSI, link quality, SNR        */
     uint8_t       raw[RXBUS_RAW_MAX]; /**< the newest frame's bytes          */
     uint8_t       raw_len;  /**< bytes of raw held                           */
     uint32_t      bytes;    /**< bytes the page received since the OPEN      */

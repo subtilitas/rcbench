@@ -1636,6 +1636,18 @@ UI_TEXT(AN_STAT_RESYNC, 0,
 UI_TEXT(AN_STAT_BAD_TAIL, 0,
     "BAD TAIL",
     "BAD TAIL")
+/* The receiver's own radio link report, where the bus carries one (CRSF):
+ * received signal strength in dBm, link quality in percent, signal to noise
+ * ratio in dB.  The same abbreviations in German. */
+UI_TEXT(AN_STAT_RSSI, 0,
+    "RSSI",
+    "RSSI")
+UI_TEXT(AN_STAT_LQ, 0,
+    "LQ",
+    "LQ")
+UI_TEXT(AN_STAT_SNR, 0,
+    "SNR",
+    "SNR")
 /* The same counter for the buses whose frames end in a CRC. */
 UI_TEXT(AN_STAT_BAD_CRC, 0,
     "BAD CRC",

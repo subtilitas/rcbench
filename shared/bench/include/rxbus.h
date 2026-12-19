@@ -8,7 +8,8 @@
  * time and a silence timeout; it reports each complete frame as an
  * rxbus_frame_t.  The S.BUS decoder (shared/ui/rxbus_sbus.c, on
  * protocols/sbus) is one bus behind it; SUMD (shared/ui/rxbus_sumd.c, on
- * protocols/sumd) is another.  The wire numbers of the other buses are fixed
+ * protocols/sumd) and CRSF (shared/ui/rxbus_crsf.c, on protocols/crsf) are
+ * others.  The wire numbers of the other buses are fixed
  * here, so a bus is added without a change to the link pages or the setting.
  *
  * SPDX-License-Identifier: MIT
@@ -61,6 +62,13 @@ typedef struct {
     bool     frame_lost;       /**< the receiver lost a frame              */
 } rxbus_frame_t;
 
+/** @brief The receiver's own report of its radio link, where the bus has one. */
+typedef struct {
+    int16_t rssi_dbm; /**< received signal strength, dBm, 0 to -255      */
+    uint8_t lq;       /**< link quality, %                               */
+    int8_t  snr;      /**< signal to noise ratio, dB                     */
+} rxbus_link_t;
+
 /** @brief What a decoder counted. */
 typedef struct {
     uint32_t frames;   /**< complete frames                                */
@@ -94,6 +102,14 @@ typedef struct {
      * @return Bytes copied, 0 to @p max.
      */
     unsigned (*raw)(const rxbus_t *b, uint8_t *out, unsigned max);
+    /**
+     * @brief Reads the link report the bus carries beside its channels.
+     *        NULL for a bus that has none.
+     * @param b   The bus.
+     * @param out Receives it.
+     * @return true when a report is fresh; @p out is left alone on false.
+     */
+    bool (*link)(const rxbus_t *b, rxbus_link_t *out);
 } rxbus_ops_t;
 
 /** @brief A bus: its id and what it implements. */
@@ -142,6 +158,13 @@ bool rxbus_tail_is_crc(rxbus_id_t id);
 bool rxbus_digital(rxbus_id_t id);
 
 /**
+ * @brief Whether a bus carries a link report of its own (rxbus_ops_t::link).
+ * @param id The bus.
+ * @return true for CRSF; false for the others and for an id past the table.
+ */
+bool rxbus_has_link(rxbus_id_t id);
+
+/**
  * @brief The name the screen shows.
  * @param id The bus.
  * @return "S.BUS", "IBUS" ..., or "?" for an id past the table.
@@ -151,8 +174,8 @@ const char *rxbus_name(rxbus_id_t id);
 /**
  * @brief Whether the panel decodes a bus.
  * @param id The bus.
- * @return true for S.BUS and SUMD; false for the others until their decoders
- *         exist.
+ * @return true for S.BUS, SUMD and CRSF; false for the others until their
+ *         decoders exist.
  */
 bool rxbus_decoded(rxbus_id_t id);
 
