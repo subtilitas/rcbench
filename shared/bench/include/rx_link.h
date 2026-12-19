@@ -58,6 +58,9 @@ extern "C" {
 #define RX_LINK_RETRIES 3u
 /** @brief Exchanges one rx_link_service() call makes at most. */
 #define RX_LINK_PASS_MAX 4u
+/** @brief A bus's link report (RSSI, link quality) is shown this long after
+ *         it arrived, ms; the age is counted on the panel's clock. */
+#define RX_LINK_REPORT_FRESH_MS 3000u
 /** @brief A refused OPEN is tried again after this long, ms. */
 #define RX_LINK_REFUSED_MS 1000u
 /** @brief A STOP is sent again this many times after a BAD_VALUE. */
@@ -159,6 +162,9 @@ typedef struct {
     bool     ack_owed;     /**< that block's acknowledgement did not go     */
     bool     skip;         /**< the rest of a burst with an error           */
     bool     cont_ok;      /**< next_us says where the burst goes on        */
+    uint32_t link_seq;     /**< the bus's report number last seen, 0: none  */
+    uint32_t link_ms;      /**< when that number changed                    */
+    rxbus_link_t link;     /**< the report                                  */
     uint32_t next_us;      /**< the stamp the next byte of the burst gets   */
     bool     have;         /**< a frame was decoded since the OPEN          */
     uint32_t gen;          /**< frames decoded since the module started     */

@@ -326,6 +326,7 @@ TEST_CASE(the_crsf_adapter_reports_rc_frames_without_a_failsafe_flag)
     rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
     rxbus_stats_t st;
     rxbus_link_t link;
+    uint32_t seq = 0u;
     size_t n = crsf_wire(w, sizeof(w));
     unsigned frames = 0u;
 
@@ -350,7 +351,7 @@ TEST_CASE(the_crsf_adapter_reports_rc_frames_without_a_failsafe_flag)
     b->ops->stats(b, &st);
     CHECK_EQ(st.frames, 1u);
     CHECK_EQ(st.resyncs, 0u);
-    CHECK(!b->ops->link(b, &link));   /* no link statistics yet */
+    CHECK(!b->ops->link(b, &link, &seq));   /* no link statistics yet */
     b->ops->resync(b);
     b->ops->reset(b);
     b->ops->stats(b, &st);
@@ -358,47 +359,44 @@ TEST_CASE(the_crsf_adapter_reports_rc_frames_without_a_failsafe_flag)
     CHECK_EQ(b->ops->raw(b, got, sizeof(got)), 0u);
 }
 
-TEST_CASE(crsf_link_statistics_are_kept_and_go_stale_after_3s)
+TEST_CASE(crsf_link_statistics_are_kept_and_numbered_and_not_aged_by_the_bus)
 {
     rxbus_crsf_t s;
     rxbus_t *b = rxbus_crsf_init(&s);
     const uint8_t pay[CRSF_LINK_PAYLOAD] = { 62u, 0u, 97u, 10u, 0u, 2u, 3u,
                                              60u, 96u, 0xFEu };
     uint8_t w[CRSF_FRAME_MAX];
-    uint8_t rc[CRSF_FRAME_MAX];
-    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
+    rxbus_frame_t out;
     rxbus_stats_t st;
     rxbus_link_t link;
+    uint32_t seq = 77u;
     const size_t n = crsf_encode(CRSF_TYPE_LINK_STATS, pay, sizeof(pay), w,
                                  sizeof(w));
-    const size_t m = crsf_wire(rc, sizeof(rc));
-    uint32_t t = 5000u;
 
     memset(&link, 0, sizeof(link));
-    for (size_t i = 0; i < n; ++i) {
-        /* A link statistics frame is no RC frame: nothing is reported. */
-        CHECK(!b->ops->byte(b, w[i], t, &out));
-        t += 25u;
+    CHECK(!b->ops->link(b, &link, &seq));
+    CHECK_EQ(seq, 0u);
+    for (int round = 1; round <= 2; ++round) {
+        for (size_t i = 0; i < n; ++i) {
+            /* A link statistics frame is no RC frame: nothing is reported. */
+            CHECK(!b->ops->byte(b, w[i], 5000u + (uint32_t)i * 25u, &out));
+        }
+        CHECK(b->ops->link(b, &link, &seq));
+        CHECK_EQ(seq, (uint32_t)round);
     }
     b->ops->stats(b, &st);
     CHECK_EQ(st.frames, 0u);
-    CHECK(b->ops->link(b, &link));
     CHECK_EQ(link.rssi_dbm, -62);
     CHECK_EQ(link.lq, 97u);
     CHECK_EQ(link.snr, 10);
-    /* RC frames keep the statistics fresh for 3s after them, to the us. */
-    t = 5000u + (uint32_t)(n - 1u) * 25u + RXBUS_CRSF_LINK_FRESH_US;
-    for (size_t i = 0; i + 1u < m; ++i) {
-        (void)b->ops->byte(b, rc[i], t - (uint32_t)(m - 1u - i) * 25u, &out);
-    }
-    (void)b->ops->byte(b, rc[m - 1u],
-                       5000u + (uint32_t)(n - 1u) * 25u
-                           + RXBUS_CRSF_LINK_FRESH_US, &out);
-    CHECK(b->ops->link(b, &link));
-    (void)b->ops->byte(b, 0x00u, 5000u + (uint32_t)(n - 1u) * 25u
-                                     + RXBUS_CRSF_LINK_FRESH_US + 1u, &out);
-    CHECK(!b->ops->link(b, &link));
-    CHECK_EQ(link.rssi_dbm, -62);   /* left alone */
+    /* Whatever stamp the next bytes carry, the report stays: the caller ages
+     * it on its own clock. */
+    (void)b->ops->byte(b, 0x00u, 5000u + 4000000000u, &out);
+    CHECK(b->ops->link(b, &link, &seq));
+    CHECK_EQ(seq, 2u);
+    b->ops->reset(b);
+    CHECK(!b->ops->link(b, &link, &seq));
+    CHECK_EQ(seq, 0u);
 }
 
 int main(void)
@@ -414,6 +412,6 @@ int main(void)
     RUN(the_view_gives_the_screen_its_s_bus_types);
     RUN(the_sumd_adapter_reports_flags_counters_raw_bytes_and_resyncs);
     RUN(the_crsf_adapter_reports_rc_frames_without_a_failsafe_flag);
-    RUN(crsf_link_statistics_are_kept_and_go_stale_after_3s);
+    RUN(crsf_link_statistics_are_kept_and_numbered_and_not_aged_by_the_bus);
     return test_summary("rxbus");
 }
