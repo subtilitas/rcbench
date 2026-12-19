@@ -83,7 +83,7 @@ static bool dma_erred(int ch)
  */
 static void line_stop(rxu_line_t *l)
 {
-    const PIO pio = line_pio(l);
+    PIO pio = line_pio(l);
 
     pio_sm_set_enabled(pio, l->sm, false);
     dma_stop(l->dma_w);
@@ -104,7 +104,7 @@ static void line_stop(rxu_line_t *l)
  */
 static void dma_start(rxu_line_t *l)
 {
-    const PIO pio = line_pio(l);
+    PIO pio = line_pio(l);
     const uint a = (uint)l->dma_w;
     const uint b = (uint)l->dma_s;
     dma_channel_config ca = dma_channel_get_default_config(a);
@@ -220,7 +220,7 @@ void rxu_line_close(rxu_line_t *line)
     if (line == NULL || line->open == 0u) {
         return;
     }
-    const PIO pio = line_pio(line);
+    PIO pio = line_pio(line);
 
     /* The pad first: nothing the machine does while it is taken down reaches
      * the wire. */
@@ -271,7 +271,7 @@ void rxu_line_listen(rxu_line_t *line)
     (void)dma_erred(line->dma_w);
     (void)dma_erred(line->dma_s);
     {
-        const PIO pio = line_pio(line);
+        PIO pio = line_pio(line);
 
         pio->fdebug = 1u << (PIO_FDEBUG_RXSTALL_LSB + line->sm);
         dma_start(line);
@@ -332,8 +332,23 @@ size_t rxu_line_take(rxu_line_t *line, rxu_ev_t *out, size_t max, bool *lost)
     if (lost != NULL) {
         *lost = lo;
     }
-    return rxu_ring_take(&line->ring, line->rings->words, line->rings->stamps,
-                         line_head(line), out, max);
+    {
+        const size_t n = rxu_ring_take(&line->ring, line->rings->words,
+                                       line->rings->stamps, line_head(line),
+                                       out, max);
+
+        /* A lap found on a read that returns no byte is reported now, not
+         * with a later byte that may never come: a stop right after the lap
+         * would leave the loss uncounted.  With bytes, the first one carries
+         * it (RXU_EV_LOST). */
+        if (n == 0u && line->ring.lost) {
+            line->ring.lost = false;
+            if (lost != NULL) {
+                *lost = true;
+            }
+        }
+        return n;
+    }
 }
 
 uint32_t rxu_line_now_us(void)

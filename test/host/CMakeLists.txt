@@ -1004,6 +1004,13 @@ target_include_directories(test_rxu_line PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/fake_pico_rxu"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/rxuart/rp2350")
 
+# The stop path's property test runs the real receiver line on the same fake.
+target_sources(test_rx_port_prop PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/rxuart/rp2350/rxu_line.c")
+target_include_directories(test_rx_port_prop PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/fake_pico_rxu"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/rxuart/rp2350")
+
 # The Hitec line's RP2350 driver, on a fake of the pico-sdk calls it makes:
 # the order of the stop, the receive FIFO's drain, the count and the restart.
 target_sources(test_hitec_line PRIVATE
