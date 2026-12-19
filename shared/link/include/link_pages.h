@@ -83,6 +83,8 @@ typedef enum {
     LINK_PAGE_YGE_DATA    = 0x45, /**< its table, as blocks (4.42)          */
     LINK_PAGE_LA_CTL      = 0x46, /**< the logic analyser's state (4.43)    */
     LINK_PAGE_LA_DATA     = 0x47, /**< its capture, as blocks (4.43)        */
+    LINK_PAGE_RX_CTL      = 0x48, /**< a receiver's bytes on a programming port (4.51) */
+    LINK_PAGE_RX_DATA     = 0x49, /**< those bytes, as blocks (4.51)        */
     /* Frozen: the same numbers, layout and meaning under every major. */
     LINK_PAGE_UPDATE_CTL  = 0xF0, /**< the IOmcu's own firmware update */
     LINK_PAGE_UPDATE_DATA = 0xF1, /**< and the 64 bytes of the block in hand */
@@ -196,7 +198,9 @@ typedef enum {
  * 10 registers on the IOmcu (LINK_ID_ALL): register 9 carries the firmware's
  * release-candidate number (LINK_ID_FIRMWARE_RC); an older IOmcu refuses a
  * read of it with LINK_NACK_BAD_RANGE, and the panel then counts the rc as
- * unknown.
+ * unknown.  From 4.51 RX_CTL and RX_DATA (0x48, 0x49, link_pages_rx.h)
+ * receive a receiver's bus on a programming port, and IDENTITY reports
+ * LINK_CAP_RECEIVER; an older IOmcu refuses both with LINK_NACK_BAD_PAGE.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
  *
@@ -209,9 +213,9 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 50, IDENTITY's release-candidate
- *         number (LINK_MINOR_FW_RC). */
-#define LINK_PROTOCOL_MINOR 50u
+/** @brief The minor this build speaks: 51, with RX_CTL and RX_DATA
+ *         (LINK_MINOR_RX). */
+#define LINK_PROTOCOL_MINOR 51u
 
 /**
  * @brief The first minor whose IDENTITY page has register 9,
@@ -840,6 +844,7 @@ enum {
 #include "link_pages_power.h"
 #include "link_pages_yge.h"
 #include "link_pages_la.h"
+#include "link_pages_rx.h"
 
 /* --- the TONE page (protocol 4.8): the beeps of an ESC (electronic speed
  *     controller), heard on one motor phase.  One GPIO reads the phase

@@ -6,6 +6,19 @@ history is in git.
 
 ## Unreleased
 
+- Receiver bus on a programming port, IOmcu half (link 4.51): `RX_CTL`
+  (0x48) and `RX_DATA` (0x49) hold one receiver line on the pin of a
+  programming port of boards 1 and 2 and carry the bytes it receives to the
+  panel in blocks of 62 bytes with an acknowledgement; `IDENTITY` reports
+  `LINK_CAP_RECEIVER`. `protocols/rxuart` receives 8N1 and 8E2 on one PIO state
+  machine at 16 cycles a bit, inverts the S.BUS input with the pad's input
+  override, and writes each character and the 1us timer into two DMA rings of
+  2048 entries; a reader checks the parity and a burst packer groups bytes less
+  than 4 character times apart into records. The page blocks the PWM of its
+  port only: it holds no ARM and no supply, and STOP, ABORT, a stop edge and a
+  lost heartbeat park the line. The line formats cover S.BUS, iBUS, SUMD, CRSF,
+  SRXL2 (without its handshake) and EX Bus at 125000 and 250000 baud
+  ([Receiver bus on a programming port](docs/LinkRx.md)).
 - Inlay creator, a web page at `/rcbench/inlay/` (`inlay/`): designs the
   inlay of a transport box for the bench and its nodes. The user enters the
   box's inner size and chooses elements (the bench with its panel and

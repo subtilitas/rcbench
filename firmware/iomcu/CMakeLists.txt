@@ -60,6 +60,11 @@ add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/servo"  servo)
 # build's test (src/oyline_console.c) calls; its PIO program is assembled and
 # checked below.
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/openyge" openyge)
+# The receiver line: the core of the RX_CTL and RX_DATA pages' bytes (the
+# pages' rules are in shared/outputs/rx_port.c), and on boards 1 and 2 the
+# pin driver (src/iomcu_rx.c); its PIO programs are assembled and checked
+# below.
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/rxuart" rxuart)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/pdmini"  pdmini)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/phase_tap" phase_tap)
 # The remote servo node's pass-through: the decoder and the ring reader,
@@ -94,6 +99,7 @@ add_executable(rcbench-iomcu
     src/iomcu_hitec.c
     src/iomcu_esc.c
     src/iomcu_yge.c
+    src/iomcu_rx.c
     src/iomcu_sense.c
     src/iomcu_psup.c
     src/iomcu_tone.c
@@ -357,6 +363,23 @@ add_custom_command(TARGET rcbench-iomcu PRE_LINK
             -P "${CMAKE_CURRENT_LIST_DIR}/cmake/pio_words.cmake"
     VERBATIM)
 
+# The receiver line's two programs, on boards 1 and 2 only, the same way
+# (test/host/test_rxu_pio.c, fixtures/rxu_rx8_words.txt and
+# rxu_rx9_words.txt).
+if(IOMCU_BOARD STREQUAL "rp2350_can" OR IOMCU_BOARD STREQUAL "rbmod")
+    target_link_libraries(rcbench-iomcu rcbench_rxuart_rp2350)
+    foreach(prog rxu_rx8 rxu_rx9)
+        add_custom_command(TARGET rcbench-iomcu PRE_LINK
+            COMMAND ${CMAKE_COMMAND}
+                    -DHEADER=${CMAKE_CURRENT_BINARY_DIR}/rxuart/rp2350/rxu_line.pio.h
+                    -DWORDS=${CMAKE_CURRENT_LIST_DIR}/../../test/host/fixtures/${prog}_words.txt
+                    -DNAME=${prog}
+                    -DTEST=test_rxu_pio
+                    -P "${CMAKE_CURRENT_LIST_DIR}/cmake/pio_words.cmake"
+            VERBATIM)
+    endforeach()
+endif()
+
 # The IOmcu's own sources are held to the same warnings as the host
 # build, scoped to this target so the SDK's headers are not judged by them.
 # -Wconversion is off here: the SDK's register macros trip it, and the shared
@@ -395,6 +418,7 @@ target_link_libraries(rcbench-iomcu
     rcbench_hitec_rp2350
     rcbench_escwire_rp2350
     rcbench_openyge_rp2350
+    rcbench_rxuart
     rcbench_i2c_txq
     rcbench_i2c_txq_rp2350
     rcbench_bench

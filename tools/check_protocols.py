@@ -592,6 +592,12 @@ ASSERTED = {
             "LINK_PA_CHANNELS == PASS_CHANNELS",
         ),
     },
+    "rxuart": {
+        "shared/outputs/rx_port.c": (
+            "LINK_RD_BYTES == RXU_BLOCK_BYTES",
+            "LINK_RD_COUNT == RXU_BLOCK_REGS",
+        ),
+    },
     "ppm": {
         "firmware/iomcu/src/outputs_hw.c": (
             "OUT_PPM_MAX_PINS >= OUT_MAX_SLOTS",
