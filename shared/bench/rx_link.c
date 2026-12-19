@@ -39,7 +39,7 @@ static void forget(rx_link_t *l)
     l->last_seq = 0u;
     l->ack_owed = false;
     l->skip = false;
-    l->gen = 0u;
+    l->have = false;
     l->frame_ms = 0u;
     l->bursts_cut = 0u;
     memset(&l->frame, 0, sizeof(l->frame));
@@ -190,6 +190,7 @@ static void feed_record(rx_link_t *l, uint8_t flags, uint32_t stamp,
                               &f)) {
             l->frame = f;
             ++l->gen;
+            l->have = true;
             l->frame_ms = now_ms;
         }
     }
@@ -496,7 +497,7 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
         out->status = RX_LINK_S_NOT_BACK;
     }
     if (out->status == RX_LINK_S_RUN) {
-        const uint32_t since = l->gen != 0u ? l->frame_ms : l->open_ms;
+        const uint32_t since = l->have ? l->frame_ms : l->open_ms;
         const uint32_t limit = l->bus != NULL ? rxbus_silent_ms(l->bus->id)
                                               : 100u;
 
@@ -504,7 +505,7 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
     } else {
         out->silent = true;
     }
-    out->have = l->gen != 0u;
+    out->have = l->have;
     out->gen = l->gen;
     out->frame = l->frame;
     if (l->bus != NULL) {

@@ -107,7 +107,9 @@ typedef struct {
     uint8_t       bus;      /**< the bus asked for, an rxbus_id_t            */
     bool          silent;   /**< RUN and no frame within the bus's timeout   */
     bool          have;     /**< a frame was decoded since the OPEN          */
-    uint32_t      gen;      /**< frames decoded since the OPEN               */
+    uint32_t      gen;      /**< frames decoded since the module started; it
+                                 never goes back, so a new session's first
+                                 frame is a new generation to the screen    */
     rxbus_frame_t frame;    /**< the newest frame                            */
     rxbus_stats_t stats;    /**< the decoder's counters                      */
     uint8_t       raw[RXBUS_RAW_MAX]; /**< the newest frame's bytes          */
@@ -147,7 +149,8 @@ typedef struct {
     uint16_t last_seq;     /**< the sequence of the block last taken        */
     bool     ack_owed;     /**< that block's acknowledgement did not go     */
     bool     skip;         /**< the rest of a burst with an error           */
-    uint32_t gen;          /**< frames decoded since the OPEN               */
+    bool     have;         /**< a frame was decoded since the OPEN          */
+    uint32_t gen;          /**< frames decoded since the module started     */
     uint32_t frame_ms;     /**< when the newest frame came                  */
     uint32_t open_ms;      /**< when the line was last seen to open         */
     uint32_t bursts_cut;   /**< bursts dropped for an error                 */

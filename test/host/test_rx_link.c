@@ -327,6 +327,33 @@ TEST_CASE(a_parity_error_drops_the_frame_and_the_next_one_decodes)
     CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
 }
 
+TEST_CASE(the_frame_generation_goes_on_across_a_new_session)
+{
+    rx_link_feed_t f, g;
+    uint32_t first;
+
+    fresh();
+    open_line(0u);
+    frames(2u, 1500u);
+    ms(60u);
+    f = feed();
+    first = f.gen;
+    CHECK(f.have);
+    CHECK(first >= 1u);
+    /* A port change closes and opens the line between two render passes. */
+    rx_link_want(&g_l, true, 1u, g_bus);
+    ms(60u);
+    g = feed();
+    CHECK(!g.have);
+    CHECK_EQ(g.gen, first);
+    frames(1u, 1800u);
+    ms(60u);
+    g = feed();
+    CHECK(g.have);
+    CHECK(g.gen > first);
+    CHECK_EQ(g.frame.us[0], sbus_to_us(sbus_from_us(1800u)));
+}
+
 TEST_CASE(a_low_stop_bit_counts_as_framing_and_drops_the_burst)
 {
     rx_link_feed_t f;
@@ -713,6 +740,7 @@ int main(void)
     RUN(the_silence_is_100ms_for_sbus_at_the_limit);
     RUN(a_line_with_no_frame_since_the_open_is_silent_after_100ms);
     RUN(a_parity_error_drops_the_frame_and_the_next_one_decodes);
+    RUN(the_frame_generation_goes_on_across_a_new_session);
     RUN(a_low_stop_bit_counts_as_framing_and_drops_the_burst);
     RUN(a_lost_byte_resyncs_the_decoder_for_the_next_frame);
     RUN(the_panel_stop_parks_the_line_and_the_screen_says_stopped);
