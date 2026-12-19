@@ -6,25 +6,38 @@ order: 40
 
 # Receiver
 
-RECEIVER displays the data from an S.BUS receiver: sixteen channels with their history, two digital channels, the frame rate and the decoder counters. Open it from the RECEIVER tile on the [menu](overview.md). The tile carries the SIMULATED mark in this release.
+RECEIVER displays the data from an S.BUS receiver: sixteen channels with their history, two digital channels, the frame rate and the decoder counters. Open it from the RECEIVER tile on the [menu](overview.md). The tile carries the SIMULATED mark while the IOmcu has no receiver pages (boards 3 and 4, and an IOmcu before link 4.51).
 
-## On the bench: NO SIGNAL
+## Connect a receiver
+
+![The receiver screen on the rbmod carrier](view:analyser-rbmod)
+
+Wire an S.BUS receiver to one position of J1: signal to the signal pin, ground to ground, its supply to the position's supply pin. Choose the position in the port face, `PROGP01  GPIO 0` to `PROGP04  GPIO 15`, and switch the receiver's supply on with PROG 5V ON, a 2s hold in the box under the lanes. The screen asks the IOmcu for the line while it is on top. The bench may arm and drive its other outputs meanwhile; only the held port's PWM is blocked.
+
+![The port list](view:analyser-rbmod-ports)
+
+## NO SIGNAL
 
 ![The receiver screen with nothing on the wire](view:analyser-silent)
 
-Neither board supplies bytes to this screen in this release. The S.BUS decoder is built and tested, but no firmware image connects it to a byte source. The screen therefore shows NO SIGNAL and `No signal on the wire.`. The lanes are empty, the values read `---`, and RAW DATA reads `No data decoded yet.`.
+The state block reads NO SIGNAL while no frame has arrived for 100ms, and while the line is not listening. The line under the word says which: the IOmcu does not answer, it has no receiver page, another page holds the ports, the heartbeat is missing, the port has no pin, or the line is parked after a stop. A tap on the state block asks the line again after a stop or a refusal.
+
+![The line parked after a stop](view:analyser-rbmod-stopped)
+
+![The line refused for a port another page holds](view:analyser-rbmod-held)
 
 ## What a fed screen shows
 
 ![The receiver screen fed with S.BUS frames in the host renderer](view:analyser)
 
-The host renderer supplies frames for the screenshots in this section. They demonstrate how the screen displays data from a byte source.
+The host renderer supplies the frames for the screenshots in this section.
 
 | Area | Shows |
 |---|---|
 | CH01 to CH16 | one lane per channel: about 2.8s of history at 71 frames a second, 200 samples, a bar for the current value and the value in us |
 | State block | NO SIGNAL, FRAME LOST, FAILSAFE or LIVE, with one line under it |
 | BUS | `S.BUS` |
+| LINE ERR | bytes with a parity or framing error, bytes lost on the line and records the IOmcu could not hold, since the line opened; none of them switches an output off |
 | RATE | frames a second, in Hz: the frames of a window of at least 1000ms divided by its length; `---` for the first second and after a silence |
 | FRAMES, RESYNC, BAD TAIL | frames decoded, re-synchronisations, frames with a footer the decoder refuses |
 | DIGITAL | CH17 and CH18 as lamps: the dot lights while the channel is set; they take no tap |

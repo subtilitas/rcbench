@@ -6,6 +6,19 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER shows the bytes of a receiver's S.BUS (panel half of link 4.51):
+  the screen asks the IOmcu for the line while it is on top and gives it
+  back on leaving. A bus face (S.BUS) and a port face with a list of the four
+  programming ports (`PROGP01  GPIO 0` on the rbmod carrier) sit right of the
+  tabs; the PROG 5V box under the lanes switches the receiver's supply (ON a
+  2s hold, OFF on the press). The state block reads LIVE, FRAME LOST, FAILSAFE
+  and NO SIGNAL from the byte stream, with a line for each reason the line is
+  not listening; a tap on it asks the line again after a stop. LINE ERR sums
+  the line's parity, framing, lost and dropped counts; the lanes are 38px.
+  `rx_link` polls RX_DATA every 5ms, feeds each record's bytes to the S.BUS
+  decoder behind `rxbus.h` and drops a burst with a parity or framing error;
+  settings `rx_bus` (0 AUTO, n the bus n - 1) and `rx_port`
+  ([Receiver buses](docs/Receivers.md)).
 - Receiver bus on a programming port, IOmcu half (link 4.51): `RX_CTL`
   (0x48) and `RX_DATA` (0x49) hold one receiver line on the pin of a
   programming port of boards 1 and 2 and carry the bytes it receives to the

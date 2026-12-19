@@ -148,6 +148,8 @@ SOURCES = [
     "shared/bench/kst_prog_file.c",
     "shared/bench/kst_card.c",
     "shared/bench/prog_link.c",
+    "shared/bench/rx_link.c",
+    "shared/bench/rxbus.c",
     "shared/logfile/servo_store.c",
     "protocols/kst/kst_file.c",
     "shared/link/link_crc.c",

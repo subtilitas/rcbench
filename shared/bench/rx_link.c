@@ -194,7 +194,7 @@ static void take_block(rx_link_t *l, const uint16_t *regs, uint32_t now_ms)
     uint8_t b[LINK_RD_BYTES];
     unsigned at = 0u;
 
-    for (unsigned i = 0u; i < LINK_RD_BYTES / 2u; ++i) {
+    for (size_t i = 0u; i < LINK_RD_BYTES / 2u; ++i) {
         b[2u * i] = (uint8_t)(regs[LINK_RD_DATA + i] & 0xFFu);
         b[2u * i + 1u] = (uint8_t)(regs[LINK_RD_DATA + i] >> 8);
     }
