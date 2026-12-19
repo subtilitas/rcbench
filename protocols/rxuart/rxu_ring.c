@@ -27,44 +27,19 @@ static unsigned ones(uint32_t v)
     return n;
 }
 
-void rxu_ring_init(rxu_ring_t *r, bool nine, uint32_t *words)
+void rxu_ring_init(rxu_ring_t *r, bool nine, const uint32_t *stamps)
 {
     if (r == NULL) {
         return;
     }
     r->tail = 0u;
     r->laps = 0u;
+    r->lost_entries = 0u;
     r->parity = 0u;
     r->framing = 0u;
     r->nine = nine;
     r->lost = false;
-    if (words != NULL) {
-        for (uint32_t i = 0u; i < RXU_RING_ENTRIES; ++i) {
-            words[i] = RXU_RING_EMPTY;
-        }
-    }
-}
-
-/**
- * @brief Everything but one entry given up: the line is ahead of the reader.
- *
- * The line keeps writing while this runs.  An entry it completes after the
- * head was read may be cleared here after it was written; the reader finds it
- * empty and counts it lost (rxu_ring_take()).
- * @param r     the reader
- * @param words the ring of words
- * @param keep  the entry the line is writing, left as it is
- */
-static void give_up(rxu_ring_t *r, uint32_t *words, uint32_t keep)
-{
-    for (uint32_t i = 0u; i < RXU_RING_ENTRIES; ++i) {
-        if (i != keep) {
-            words[i] = RXU_RING_EMPTY;
-        }
-    }
-    r->tail = keep;
-    r->lost = true;
-    ++r->laps;
+    r->last_stamp = stamps != NULL ? stamps[RING_MASK] : 0u;
 }
 
 /**
@@ -93,8 +68,21 @@ static void decode(rxu_ring_t *r, uint32_t w, rxu_ev_t *e)
     e->flags = flags;
 }
 
-size_t rxu_ring_take(rxu_ring_t *r, uint32_t *words, const uint32_t *stamps,
-                     uint32_t head, rxu_ev_t *out, size_t max)
+void rxu_ring_skip(rxu_ring_t *r, const uint32_t *stamps, uint32_t head)
+{
+    if (r == NULL || stamps == NULL) {
+        return;
+    }
+    head &= RING_MASK;
+    r->lost_entries += (head - (r->tail & RING_MASK)) & RING_MASK;
+    r->tail = head;
+    r->last_stamp = stamps[(head - 1u) & RING_MASK];
+    r->lost = true;
+}
+
+size_t rxu_ring_take(rxu_ring_t *r, const uint32_t *words,
+                     const uint32_t *stamps, uint32_t head, rxu_ev_t *out,
+                     size_t max)
 {
     size_t n = 0u;
     uint32_t pending;
@@ -104,37 +92,40 @@ size_t rxu_ring_take(rxu_ring_t *r, uint32_t *words, const uint32_t *stamps,
     }
     head &= RING_MASK;
     r->tail &= RING_MASK;
-    /* The entry before the tail was read and emptied; the line writes it
-     * only after every entry in between. */
-    if (words[(r->tail - 1u) & RING_MASK] != RXU_RING_EMPTY) {
-        give_up(r, words, head);
+    /* The entry before the tail was the last one read.  The line writes its
+     * slot again only after it has written every other slot, so a stamp that
+     * is not the one read says the ring was written right round since:
+     * everything in it is given up and the reader jumps to the head.  The
+     * reader writes nothing into the ring. */
+    if (stamps[(r->tail - 1u) & RING_MASK] != r->last_stamp) {
+        r->tail = head;
+        r->last_stamp = stamps[(head - 1u) & RING_MASK];
+        r->lost = true;
+        r->lost_entries += RXU_RING_ENTRIES;
+        ++r->laps;
+        return 0u;
     }
     pending = (head - r->tail) & RING_MASK;
-    {
-        uint32_t used = 0u;
+    while (n < max && n < pending) {
+        const uint32_t at = (r->tail + (uint32_t)n) & RING_MASK;
 
-        /* A word of RXU_RING_EMPTY inside the pending range is an entry the
-         * recovery of a lap cleared after the line had written it: a real
-         * word never has every bit set (the PIO push clears the shift
-         * register's low bits), so it is a lost byte, not a 0xFF. */
-        while (n < max && used < pending) {
-            const uint32_t at = (r->tail + used) & RING_MASK;
-
-            ++used;
-            if (words[at] == RXU_RING_EMPTY) {
-                r->lost = true;
-                continue;
-            }
-            decode(r, words[at], &out[n]);
-            out[n].stamp_us = stamps[at];
-            words[at] = RXU_RING_EMPTY;
-            ++n;
-        }
-        r->tail = (r->tail + used) & RING_MASK;
+        decode(r, words[at], &out[n]);
+        out[n].stamp_us = stamps[at];
+        ++n;
     }
-    if (n > 0u && r->lost) {
-        out[0].flags |= RXU_EV_LOST;
+    if (n > 0u) {
+        r->last_stamp = out[n - 1u].stamp_us;
+    }
+    r->tail = (r->tail + (uint32_t)n) & RING_MASK;
+    return n;
+}
+
+bool rxu_ring_take_lost(rxu_ring_t *r)
+{
+    const bool lost = r != NULL && r->lost;
+
+    if (r != NULL) {
         r->lost = false;
     }
-    return n;
+    return lost;
 }

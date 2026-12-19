@@ -8,11 +8,16 @@
  * sequences of bursts of 1 to 3000 bytes written between passes (laps of the
  * ring included, also with no byte after the lap), acknowledgements, a
  * stalled reader and a full queue, then one of the four stops at a random
- * point, checked byte by byte for 600 seeds.
+ * point, checked byte by byte for 600 seeds.  A second invariant: no record
+ * spans a loss.  Each byte the page gives is found in the received stream by
+ * its stamp; the bytes of one record are consecutive there, and a record
+ * that follows missing bytes carries the LOST or DROP mark.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "rx_port_rig.h"
+
+#include "rxu_block.h"
 
 #include "fake_pico_rxu/rxu_fake_impl.h"
 
@@ -53,8 +58,10 @@ static void rl_listen(void *ctx, bool on)
 static size_t rl_pull(void *ctx, rxu_ev_t *out, size_t max, bool *lost)
 {
     (void)ctx;
+    const size_t n = rxu_line_take(&g_line, out, max, lost);
+
     g_pio.fdebug = 0u;      /* a write of 1 clears the stall bit on a chip */
-    return rxu_line_take(&g_line, out, max, lost);
+    return n;
 }
 
 static uint32_t rl_now(void *ctx)
@@ -111,7 +118,17 @@ static uint32_t rnd(uint32_t n)
 #define STREAM_MAX 400000u
 static uint8_t sent[STREAM_MAX];       /* what the line received */
 static uint8_t readable[STREAM_MAX];   /* what RX_DATA gave, in order */
+static uint32_t sent_stamp[STREAM_MAX]; /* the stamp each received byte has */
 static unsigned n_sent, n_readable;
+
+/* The records RX_DATA gave: where each begins in the received stream. */
+#define RECS_MAX 40000u
+static struct {
+    unsigned first;    /* index in the received stream of its first byte */
+    unsigned len;
+    unsigned flags;
+} recs[RECS_MAX];
+static unsigned n_recs;
 
 /* The 8E2 word of a character: even parity, the stop bit. */
 static uint32_t word9(uint8_t b)
@@ -123,6 +140,25 @@ static uint32_t word9(uint8_t b)
     }
     return ((uint32_t)b << RXU_W_DATA_SHIFT_9)
            | ((ones & 1u) << RXU_W_PARITY_BIT) | (1u << RXU_W_STOP_BIT);
+}
+
+/* The index in the received stream of the byte stamped @p stamp. */
+static unsigned sent_index(uint32_t stamp)
+{
+    unsigned lo = 0u;
+    unsigned hi = n_sent;
+
+    while (lo < hi) {
+        const unsigned mid = (lo + hi) / 2u;
+
+        if (sent_stamp[mid] < stamp) {
+            lo = mid + 1u;
+        } else {
+            hi = mid;
+        }
+    }
+    CHECK(lo < n_sent && sent_stamp[lo] == stamp);
+    return lo;
 }
 
 /* Reads the oldest block and acknowledges it; false with none waiting. */
@@ -137,7 +173,16 @@ static bool take_block(void)
     }
     while (at + RXU_REC_HEAD < RXU_BLOCK_BYTES && blk(regs, at) != 0u) {
         const unsigned len = blk(regs, at);
+        const uint32_t stamp = blk(regs, at + 2u) | (blk(regs, at + 3u) << 8)
+                               | (blk(regs, at + 4u) << 16)
+                               | ((uint32_t)blk(regs, at + 5u) << 24);
 
+        if (n_recs < RECS_MAX) {
+            recs[n_recs].first = sent_index(stamp);
+            recs[n_recs].len = len;
+            recs[n_recs].flags = blk(regs, at + 1u);
+            ++n_recs;
+        }
         for (unsigned i = 0u; i < len && n_readable < STREAM_MAX; ++i) {
             readable[n_readable++] = (uint8_t)blk(regs, at + RXU_REC_HEAD + i);
         }
@@ -159,12 +204,24 @@ static void burst_arrives(unsigned n)
     if (stamp < fk.now_us) {
         stamp = fk.now_us;
     }
+    const unsigned hole = (n > 8u && rnd(8u) == 0u) ? 1u + rnd(3u) : 0u;
+    const unsigned hole_at = 2u + rnd(n - 5u);
+
     stamp += 1000u + rnd(3000u);
     for (unsigned i = 0u; i < n; ++i) {
         const uint8_t b = (uint8_t)rnd(256u);
 
-        rxu_fake_write(&g_rings, word9(b), stamp);
+        /* The state machine's FIFO overruns in a few bursts: up to 3
+         * characters in the middle never reach the ring, the stall flag is
+         * set, and the gaps between the bytes around the hole are as short
+         * as any. */
+        if (hole != 0u && i >= hole_at && i < hole_at + hole) {
+            g_pio.fdebug = 1u << (PIO_FDEBUG_RXSTALL_LSB + g_line.sm);
+        } else {
+            rxu_fake_write(&g_rings, word9(b), stamp);
+        }
         if (n_sent < STREAM_MAX) {
+            sent_stamp[n_sent] = stamp;
             sent[n_sent++] = b;
         }
         stamp += 120u;
@@ -179,9 +236,10 @@ static void one_sequence(uint32_t seed)
 
     real_fresh();
     rng_state = (seed * 2654435761u) | 1u;     /* never 0 */
-    n_sent = n_readable = 0u;
+    n_sent = n_readable = n_recs = 0u;
     CHECK_EQ(cmd(LINK_RX_OP_OPEN, rnd(4u), RXU_BUS_SBUS), 0u);
     CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    g_pio.fdebug = 0u;      /* the open's own write of the flag */
     for (unsigned k = 0u; k < steps; ++k) {
         switch (rnd(7u)) {
         case 0u:
@@ -247,9 +305,9 @@ static void one_sequence(uint32_t seed)
         /* Every byte that is neither is a loss on the line, and counted. */
         CHECK(n_sent >= n_readable + dropped);
         CHECK(missing == 0u || reg(LINK_RC_LOST) != 0u);
-        CHECK(g_line.ring.laps == 0u || reg(LINK_RC_LOST) != 0u);
-        /* Without a lap, nothing is missing. */
-        CHECK(g_line.ring.laps != 0u || missing == 0u);
+        CHECK(g_line.ring.lost_entries == 0u || reg(LINK_RC_LOST) != 0u);
+        /* Without a lap or a stalled FIFO, nothing is missing. */
+        CHECK(g_line.ring.lost_entries != 0u || missing == 0u);
     }
     /* What is readable is the received stream in order. */
     {
@@ -261,6 +319,25 @@ static void one_sequence(uint32_t seed)
             }
             CHECK(at < n_sent);
             ++at;
+        }
+    }
+    /* No record spans a loss, and the record after one carries the mark. */
+    {
+        unsigned next = 0u;     /* the index the next record would start at
+                                   if nothing were missing */
+
+        for (unsigned i = 0u; i < n_recs; ++i) {
+            const unsigned first = recs[i].first;
+
+            /* The bytes of one record are consecutive in the stream. */
+            for (unsigned k = 1u; k < recs[i].len; ++k) {
+                CHECK_EQ(sent_stamp[first + k], sent_stamp[first] + 120u * k);
+            }
+            /* Bytes missing before this record: the mark says so. */
+            if (first != next) {
+                CHECK((recs[i].flags & (RXU_F_LOST | RXU_F_DROP)) != 0u);
+            }
+            next = first + recs[i].len;
         }
     }
     CHECK_EQ(cmd(LINK_RX_OP_CLOSE, 0u, 0u), 0u);

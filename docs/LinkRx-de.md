@@ -147,7 +147,7 @@ ein Block zu 31 Bytes, 11% des Busses bei 71 Blöcken je Sekunde.
 | 11 | `BLOCKS` | seit OPEN versiegelte Blöcke |
 | 12 | `PARITY` | Bytes mit Paritätsfehler seit OPEN |
 | 13 | `FRAMING` | Bytes mit niedrigem Stoppbit seit OPEN |
-| 14 | `LOST` | Verluste auf der Leitung seit OPEN: ein Ring, den die Leitung vor dem Leser füllte, ein übergelaufenes FIFO, ein DMA-Fehler |
+| 14 | `LOST` | Verluste auf der Leitung seit OPEN: der Ring, den die Leitung ohne Lesen ganz umrundet hat (ein Stillstand ab 178ms), ein übergelaufenes FIFO, ein DMA-Fehler; die wartenden Einträge werden aufgegeben, und der nächste Record trägt das Flag LOST |
 | 15 | `DROPPED` | wegen voller Warteschlange nicht abgelegte Records |
 | 16 | `STALE_ACKS` | Bestätigungen ohne wartenden Block |
 | 17 | `T_MS` | ms in diesem Zustand |

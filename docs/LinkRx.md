@@ -141,7 +141,7 @@ one block of 31 bytes, 11% of the bus at 71 blocks a second.
 | 11 | `BLOCKS` | blocks sealed since OPEN |
 | 12 | `PARITY` | bytes with a parity error since OPEN |
 | 13 | `FRAMING` | bytes with a low stop bit since OPEN |
-| 14 | `LOST` | losses on the line since OPEN: a ring filled ahead of the reader, a stalled FIFO, a DMA error |
+| 14 | `LOST` | losses on the line since OPEN: the ring written right round while no read came (a stall of 178ms or more), a stalled FIFO, a DMA error; the entries waiting are given up and the next record carries the LOST flag |
 | 15 | `DROPPED` | records not stored for a full queue |
 | 16 | `STALE_ACKS` | acknowledgements of no block waiting |
 | 17 | `T_MS` | ms in this state |
