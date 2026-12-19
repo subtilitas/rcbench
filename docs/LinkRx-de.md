@@ -112,8 +112,16 @@ trägt Flag 4.
 Jedes Byte, das die Leitung vor einem Stopp empfangen hat, ist über `RX_DATA`
 bis CLOSE lesbar oder gezählt: ein auf der Leitung verlorenes Byte in `LOST`,
 ein Record, den die Warteschlange nicht halten konnte, in `DROPPED`. Ein Stopp
-nimmt jeden Eintrag, den der Ring der Leitung hält, höchstens 2048, bevor er
-die Leitung parkt. Die Zeit dafür auf dem Chip ist nicht gemessen.
+sperrt zuerst die State Machine der Leitung, damit kein neues Zeichen beginnt,
+und wartet, bis ihr Empfangs-FIFO leer ist und beide DMA-Kanäle auf demselben
+Ringeintrag stehen: höchstens 2 Zeichenzeiten, 240µs bei S.BUS und 174µs bei
+115200 Baud 8N1. Danach stoppt er die Kanäle, nimmt jeden Eintrag, den der
+Ring der Leitung hält, höchstens 2048, und parkt die Leitung. Ein Zeichen,
+dessen Stoppbit vor dem Stopp abgetastet wurde, ist empfangen; ein Zeichen,
+das noch hereingeschoben wird, ist es nicht und wird nicht gezählt. Ein Eintrag,
+der nach Ablauf der Zeit noch im FIFO steht oder seinen Zeitstempel nicht hat,
+wird in `LOST` gezählt. Die Zeit für das Leeren des Rings auf dem Chip ist
+nicht gemessen.
 
 `RX_DATA` zeigt den ältesten Block, der nicht bestätigt ist. Ein Lesen verbraucht
 nichts, eine verlorene Antwort verliert also nichts. Das Panel gibt den Block

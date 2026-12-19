@@ -537,6 +537,53 @@ TEST_CASE(the_burst_under_way_at_a_stop_is_readable_until_close)
     }
 }
 
+TEST_CASE(a_stop_quiesces_the_line_before_its_last_pull_and_before_it_parks)
+{
+    const link_rx_op_t ops[2] = { LINK_RX_OP_STOP, LINK_RX_OP_ABORT };
+
+    for (unsigned k = 0; k < 2u; ++k) {
+        fresh();
+        open_sbus(1u);
+        run(3u);
+        h.n_ops = 0u;
+        h.ops[0] = '\0';
+        CHECK_EQ(cmd(ops[k], 0u, 0u), 0u);
+        CHECK_EQ(h.ops[0], 'Q');            /* nothing is pulled before it */
+        CHECK_EQ(h.ops[h.n_ops - 1u], 'L'); /* the park is the last */
+        CHECK(strchr(h.ops, 'P') != NULL);  /* the last pull in between */
+        CHECK_EQ(h.quiesces, 1);
+    }
+    /* The safety stop and the stop edge take the same way. */
+    for (unsigned k = 0; k < 2u; ++k) {
+        fresh();
+        open_sbus(1u);
+        h.n_ops = 0u;
+        h.ops[0] = '\0';
+        rx_port_step(&g_p, k != 0u, k != 0u, ++now_ms);
+        CHECK_EQ(h.ops[0], 'Q');
+        CHECK_EQ(h.ops[h.n_ops - 1u], 'L');
+    }
+}
+
+TEST_CASE(an_entry_that_did_not_arrive_in_the_quiesce_time_is_counted_lost)
+{
+    uint16_t regs[LINK_RD_COUNT];
+
+    fresh();
+    open_sbus(0u);
+    h.now_us = 5000u;
+    ev_add(4880u, 0x55u, 0u);
+    ev_add(5000u, 0x66u, 0u);
+    h.quiesce_fails = true;
+    CHECK_EQ(cmd(LINK_RX_OP_STOP, 0u, 0u), 0u);
+    /* What did arrive is readable; the one that did not is counted. */
+    CHECK_EQ(reg(LINK_RC_BYTES_LO), 2u);
+    CHECK_EQ(reg(LINK_RC_LOST), 1u);
+    CHECK_EQ(data(regs), 1u);
+    CHECK_EQ(blk(regs, 0), 2u);
+    CHECK_EQ(blk(regs, 6), 0x55u);
+}
+
 TEST_CASE(more_than_the_pull_budget_waiting_at_a_stop_is_all_taken)
 {
     fresh();
@@ -837,6 +884,8 @@ int main(void)
     RUN(a_step_takes_256_bytes_at_most_and_the_rest_the_next_time);
     RUN(stop_and_abort_park_the_line_and_hold_the_page_until_close);
     RUN(the_burst_under_way_at_a_stop_is_readable_until_close);
+    RUN(a_stop_quiesces_the_line_before_its_last_pull_and_before_it_parks);
+    RUN(an_entry_that_did_not_arrive_in_the_quiesce_time_is_counted_lost);
     RUN(more_than_the_pull_budget_waiting_at_a_stop_is_all_taken);
     RUN(a_record_held_back_by_a_full_queue_is_sealed_by_an_ack_while_parked);
     RUN(the_held_port_keeps_its_pin_and_function_until_close);

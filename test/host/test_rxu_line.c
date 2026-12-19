@@ -188,6 +188,97 @@ TEST_CASE(a_stalled_fifo_gives_up_what_waits_and_reports_the_loss_once)
     CHECK(!lost);
 }
 
+/* A listening S.BUS line and the stamps of the characters, 120us apart. */
+static void listen_sbus(void)
+{
+    fresh();
+    CHECK_EQ(rxu_line_open(&g_line, &g_rings, PIN, RXU_BUS_SBUS), RXU_LINE_OK);
+    rxu_line_listen(&g_line);
+    g_pio.fdebug = 0u;
+}
+
+TEST_CASE(characters_still_in_the_fifo_at_the_stop_are_read_not_lost)
+{
+    static rxu_ev_t ev[16];
+    bool lost = false;
+
+    listen_sbus();
+    /* The state machine pushed 3 characters, the channels have moved none. */
+    for (unsigned i = 0u; i < 3u; ++i) {
+        rxu_fake_char(word9((uint8_t)(0x10u + i)), 1000u + 120u * i);
+    }
+    CHECK_EQ(fk.fifo_n, 3u);
+    CHECK(rxu_line_quiesce(&g_line));
+    CHECK_EQ(fk.fifo_n, 0u);
+    CHECK(!fk.dma_run);                 /* the channels are aborted after */
+    CHECK_EQ(rxu_line_take(&g_line, ev, 16u, &lost), 3u);
+    CHECK(!lost);
+    CHECK_EQ(ev[0].byte, 0x10u);
+    CHECK_EQ(ev[2].byte, 0x12u);
+    CHECK_EQ(ev[2].stamp_us, 1240u);
+}
+
+TEST_CASE(a_word_written_without_its_stamp_is_paired_before_the_abort)
+{
+    static rxu_ev_t ev[16];
+    bool lost = false;
+
+    listen_sbus();
+    rxu_fake_write(&g_rings, word9(0x01u), 500u);
+    rxu_fake_char(word9(0x02u), 620u);
+    rxu_fake_step();                    /* the word landed, its stamp has not */
+    CHECK(fk.stamp_pending);
+    CHECK(fk.whead != fk.head);
+    CHECK(rxu_line_quiesce(&g_line));
+    CHECK_EQ(fk.whead, fk.head);
+    CHECK_EQ(rxu_line_take(&g_line, ev, 16u, &lost), 2u);
+    CHECK_EQ(ev[1].byte, 0x02u);
+    CHECK_EQ(ev[1].stamp_us, 620u);
+    CHECK(!lost);
+}
+
+TEST_CASE(an_entry_that_never_arrives_ends_the_wait_in_two_character_times)
+{
+    static rxu_ev_t ev[16];
+    bool lost = false;
+    uint32_t t0;
+
+    listen_sbus();
+    t0 = fk.now_us;
+    rxu_fake_write(&g_rings, word9(0x07u), 300u);
+    rxu_fake_char(word9(0x08u), 420u);
+    fk.stuck = true;                    /* the channels move nothing */
+    CHECK(!rxu_line_quiesce(&g_line));
+    /* 2 x 120us on S.BUS, and the 1us steps of the two checks. */
+    CHECK(fk.now_us - t0 <= 242u);
+    CHECK(!fk.dma_run);
+    /* The entry written before is readable; the one in the FIFO is not. */
+    CHECK_EQ(rxu_line_take(&g_line, ev, 16u, &lost), 1u);
+    CHECK_EQ(ev[0].byte, 0x07u);
+    /* The same with a word written and no stamp. */
+    listen_sbus();
+    fk.stuck = false;
+    rxu_fake_char(word9(0x09u), 700u);
+    rxu_fake_step();
+    fk.stuck = true;
+    CHECK(!rxu_line_quiesce(&g_line));
+    CHECK_EQ(rxu_line_take(&g_line, ev, 16u, &lost), 0u);
+}
+
+TEST_CASE(no_character_starts_after_the_state_machine_is_disabled)
+{
+    listen_sbus();
+    CHECK(fk.sm_on);
+    CHECK(rxu_line_quiesce(&g_line));
+    CHECK(!fk.sm_on);
+    rxu_fake_char(word9(0x33u), 900u);   /* still on the wire: missed */
+    CHECK_EQ(fk.fifo_n, 0u);
+    CHECK_EQ(fk.shifted_away, 1u);
+    /* A line that does not listen is left alone. */
+    rxu_line_park(&g_line);
+    CHECK(rxu_line_quiesce(&g_line));
+}
+
 int main(void)
 {
     RUN(a_pin_a_ppm_or_dshot_output_used_is_an_input_after_the_open);
@@ -198,5 +289,9 @@ int main(void)
     RUN(a_lap_with_no_byte_after_it_is_reported_lost_on_that_read);
     RUN(a_lap_found_with_bytes_marks_the_first_byte_and_reports_no_extra_loss);
     RUN(a_stalled_fifo_gives_up_what_waits_and_reports_the_loss_once);
+    RUN(characters_still_in_the_fifo_at_the_stop_are_read_not_lost);
+    RUN(a_word_written_without_its_stamp_is_paired_before_the_abort);
+    RUN(an_entry_that_never_arrives_ends_the_wait_in_two_character_times);
+    RUN(no_character_starts_after_the_state_machine_is_disabled);
     return test_summary("rxu_line");
 }

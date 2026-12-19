@@ -38,6 +38,11 @@
  * go high.  An open pin is no stream of bytes.  The pull-up is not affected;
  * its leakage into an unpowered receiver is not measured.
  *
+ * Received.  A character whose stop bit the state machine sampled before
+ * rxu_line_quiesce() is received: it is in both rings after the call, or the
+ * call returns false.  A character still being shifted in is not; the state
+ * machine stops without pushing it.
+ *
  * Stops.  rxu_line_park() stops the state machine and the channels, the
  * enable of each cleared before its abort so a chained trigger cannot start
  * it again (RP2350-E5).  The bytes still in the rings are not given back.
@@ -151,6 +156,24 @@ bool rxu_line_is_listening(const rxu_line_t *line);
  * @param line the line
  */
 void rxu_line_listen(rxu_line_t *line);
+
+/**
+ * @brief The ordered stop that keeps what was received: (1) the state machine
+ *        is disabled, so no new character starts; (2) wait until its receive
+ *        FIFO is empty and the word channel and the stamp channel stand on
+ *        the same ring entry, seen twice in a row 1us apart, for at most
+ *        2 character times (240us on S.BUS, 100000 baud 8E2; 174us at the
+ *        slowest 8N1 bus, 115200 baud); (3) both channels are aborted.  The
+ *        rings and the line stay readable by rxu_line_take() until
+ *        rxu_line_park().  The bytes in the rings stay; the pad is
+ *        unchanged.
+ * @param line the line; one that does not listen is ignored
+ * @return true when everything the state machine pushed is in the rings;
+ *         false when the time ran out with a word in the FIFO or a word
+ *         written without its stamp: that entry is lost, and the caller
+ *         counts it
+ */
+bool rxu_line_quiesce(rxu_line_t *line);
 
 /**
  * @brief Stop receiving at once and park the pad.

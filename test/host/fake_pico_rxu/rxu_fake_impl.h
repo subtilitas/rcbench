@@ -2,7 +2,11 @@
  * The pico-sdk calls protocols/rxuart/rp2350/rxu_line.c makes, defined for the
  * host suites that run the driver: a pad with its PIO output-enable latch, the
  * claims of a state machine and two DMA channels, and the line's two rings as
- * the DMA writes them (rxu_fake_write()).  It says nothing about the chip.
+ * the DMA writes them (rxu_fake_write()).  The pipeline of a character is
+ * modelled in its steps: the state machine's receive FIFO, the word channel's
+ * write into the words ring, the stamp channel's write after it, one step a
+ * microsecond of busy_wait_us_32() (rxu_fake_char(), rxu_fake_step()).  It
+ * says nothing about the chip.
  * Included once by a test that links rxu_line.c.
  *
  * SPDX-License-Identifier: MIT
@@ -28,6 +32,17 @@ timer_hw_t *const timer0_hw = &g_timer;
 static struct {
     uint32_t base[16];            /* the write address each channel was given */
     uint32_t head;                /* the entry the stamp channel writes next */
+    uint32_t whead;               /* the entry the word channel writes next */
+    int      wch, sch;            /* which channel is which */
+    uint32_t *wptr, *sptr;        /* the rings the channels write */
+    bool     dma_run;             /* the channels are started, not aborted */
+    bool     sm_on;               /* the state machine is enabled */
+    bool     stuck;               /* the channels move nothing */
+    uint32_t fifo_w[8], fifo_s[8]; /* the receive FIFO: word and its stamp */
+    unsigned fifo_n;
+    bool     stamp_pending;       /* a word landed, its stamp has not */
+    uint32_t pend_stamp;
+    unsigned shifted_away;        /* characters the disabled machine missed */
     uint32_t now_us;              /* the 1us timer */
     bool     oe[NUM_BANK0_GPIOS];  /* the PIO's output-enable latch */
     bool     pio_func[NUM_BANK0_GPIOS];
@@ -59,6 +74,7 @@ uint32_t time_us_32(void)
 void dma_channel_abort(uint ch)
 {
     (void)ch;
+    fk.dma_run = false;
 }
 
 void dma_channel_unclaim(uint ch)
@@ -79,7 +95,8 @@ dma_channel_hw_t *dma_channel_hw_addr(uint ch)
 {
     static dma_channel_hw_t hw_ch;
 
-    hw_ch.write_addr = fk.base[ch] + 4u * fk.head;
+    hw_ch.write_addr = fk.base[ch]
+                       + 4u * ((int)ch == fk.wch ? fk.whead : fk.head);
     return &hw_ch;
 }
 
@@ -129,16 +146,26 @@ void dma_channel_configure(uint ch, const dma_channel_config *c,
                            uint32_t count, bool trigger)
 {
     (void)c;
-    (void)read;
     (void)count;
     (void)trigger;
     fk.base[ch] = (uint32_t)(uintptr_t)write;
+    if ((const volatile void *)read == (const volatile void *)&g_timer.timerawl) {
+        fk.sch = (int)ch;
+        fk.sptr = (uint32_t *)write;
+    } else {
+        fk.wch = (int)ch;
+        fk.wptr = (uint32_t *)write;
+    }
     fk.head = 0u;           /* the channels start at their rings' base */
+    fk.whead = 0u;
+    fk.fifo_n = 0u;
+    fk.stamp_pending = false;
 }
 
 void dma_channel_start(uint ch)
 {
     (void)ch;
+    fk.dma_run = true;
 }
 
 void gpio_init(uint pin)
@@ -191,13 +218,56 @@ void pio_sm_set_enabled(PIO pio, uint sm, bool on)
 {
     (void)pio;
     (void)sm;
-    (void)on;
+    fk.sm_on = on;
 }
 
 void pio_sm_clear_fifos(PIO pio, uint sm)
 {
     (void)pio;
     (void)sm;
+    fk.fifo_n = 0u;
+}
+
+bool pio_sm_is_rx_fifo_empty(PIO pio, uint sm)
+{
+    (void)pio;
+    (void)sm;
+    return fk.fifo_n == 0u;
+}
+
+/* One step of the channels: the stamp of a word that landed, else the next
+ * word out of the FIFO.  Nothing moves when they are stopped or stuck. */
+static void rxu_fake_step(void)
+{
+    uint32_t *words = fk.wptr;
+    uint32_t *stamps = fk.sptr;
+
+    if (!fk.dma_run || fk.stuck) {
+        return;
+    }
+    if (fk.stamp_pending) {
+        stamps[fk.head] = fk.pend_stamp;
+        fk.head = (fk.head + 1u) & (RXU_RING_ENTRIES - 1u);
+        fk.stamp_pending = false;
+    } else if (fk.fifo_n != 0u) {
+        words[fk.whead] = fk.fifo_w[0];
+        fk.pend_stamp = fk.fifo_s[0];
+        for (unsigned i = 1u; i < fk.fifo_n; ++i) {
+            fk.fifo_w[i - 1u] = fk.fifo_w[i];
+            fk.fifo_s[i - 1u] = fk.fifo_s[i];
+        }
+        --fk.fifo_n;
+        fk.whead = (fk.whead + 1u) & (RXU_RING_ENTRIES - 1u);
+        fk.stamp_pending = true;
+    }
+}
+
+void busy_wait_us_32(uint32_t delay_us)
+{
+    for (uint32_t i = 0u; i < delay_us; ++i) {
+        ++fk.now_us;
+        rxu_fake_step();
+    }
 }
 
 void pio_sm_restart(PIO pio, uint sm)
@@ -316,4 +386,19 @@ static inline void rxu_fake_write(rxu_rings_t *rings, uint32_t word,
     rings->words[fk.head] = word;
     rings->stamps[fk.head] = stamp;
     fk.head = (fk.head + 1u) & (RXU_RING_ENTRIES - 1u);
+    fk.whead = fk.head;
+}
+
+/** A character the state machine pushes into its receive FIFO, with the
+ *  stamp the stamp channel will write for it.  A disabled machine pushes
+ *  nothing: the character is missed. */
+static inline void rxu_fake_char(uint32_t word, uint32_t stamp)
+{
+    if (!fk.sm_on || fk.fifo_n >= 8u) {
+        ++fk.shifted_away;
+        return;
+    }
+    fk.fifo_w[fk.fifo_n] = word;
+    fk.fifo_s[fk.fifo_n] = stamp;
+    ++fk.fifo_n;
 }

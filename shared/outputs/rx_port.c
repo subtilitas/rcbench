@@ -93,9 +93,17 @@ static void pump(rx_port_t *p, bool final);
 static void park(rx_port_t *p)
 {
     if (p->state == (uint8_t)LINK_RX_RUN) {
-        /* What the line has received and the burst under way become records
-         * and a sealed block: they stay readable until CLOSE. */
+        /* The line takes no new character and what it pushed is in the rings
+         * and the channels are stopped; then what it has received and the
+         * burst under way become records and a sealed block, readable until
+         * CLOSE.  An entry that did not arrive in time is counted lost. */
+        const bool arrived = p->hw.quiesce == NULL
+                             || p->hw.quiesce(p->hw.ctx);
+
         pump(p, true);
+        if (!arrived) {
+            rxu_burst_lost(&p->burst);
+        }
         line_set(p, false);
         p->stopped = true;
         p->result = (uint8_t)LINK_RX_RESULT_CUT;

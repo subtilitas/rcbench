@@ -280,13 +280,6 @@ void rxu_line_listen(rxu_line_t *line)
     line->listening = 1u;
 }
 
-void rxu_line_park(rxu_line_t *line)
-{
-    if (rxu_line_is_open(line)) {
-        line_stop(line);
-    }
-}
-
 /**
  * @brief The entry the stamp channel writes next.
  * @param l the line
@@ -299,6 +292,59 @@ static uint32_t line_head(const rxu_line_t *l)
 
     return ((w - (uint32_t)(uintptr_t)l->rings->stamps) / 4u)
            & (RXU_RING_ENTRIES - 1u);
+}
+
+/**
+ * @brief Whether every character the state machine pushed is in both rings:
+ *        its receive FIFO is empty and the word channel and the stamp channel
+ *        stand on the same entry.
+ * @param l the line
+ * @return true when paired
+ */
+static bool line_paired(const rxu_line_t *l)
+{
+    PIO pio = line_pio(l);
+    const uint32_t w = (uint32_t)dma_channel_hw_addr((uint)l->dma_w)
+                           ->write_addr;
+    const uint32_t wi = ((w - (uint32_t)(uintptr_t)l->rings->words) / 4u)
+                        & (RXU_RING_ENTRIES - 1u);
+
+    return pio_sm_is_rx_fifo_empty(pio, l->sm) && wi == line_head(l);
+}
+
+bool rxu_line_quiesce(rxu_line_t *line)
+{
+    const uint32_t limit = 2u * rxu_char_us(&line->cfg);
+    bool was_paired = false;
+    bool ok = false;
+
+    if (!rxu_line_is_listening(line)) {
+        return true;
+    }
+    /* No new character starts: the machine sees no more of the wire. */
+    pio_sm_set_enabled(line_pio(line), line->sm, false);
+    for (uint32_t t = 0u; t <= limit; ++t) {
+        /* Twice in a row, 1us apart: a word the word channel has read from
+         * the FIFO and not yet written is not seen as paired. */
+        const bool paired = line_paired(line);
+
+        if (paired && was_paired) {
+            ok = true;
+            break;
+        }
+        was_paired = paired;
+        busy_wait_us_32(1u);
+    }
+    dma_stop(line->dma_w);
+    dma_stop(line->dma_s);
+    return ok;
+}
+
+void rxu_line_park(rxu_line_t *line)
+{
+    if (rxu_line_is_open(line)) {
+        line_stop(line);
+    }
 }
 
 size_t rxu_line_take(rxu_line_t *line, rxu_ev_t *out, size_t max, bool *lost)

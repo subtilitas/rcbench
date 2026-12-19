@@ -25,11 +25,19 @@
  * Invariant: every byte the line received before a stop is either readable
  * through RX_DATA until CLOSE, or counted: a byte lost on the line in LOST, a
  * record the queue could not hold in DROPPED; it is never silently gone.
- * A park takes every entry the line's ring holds (at most RXU_RING_ENTRIES,
- * 2048; worst-case time on the chip not measured), closes the burst under way
- * and seals the block, and an acknowledgement that frees room seals the
- * record that waited for it.  test_rx_port's property test checks it byte by
- * byte over random sequences.
+ * A park runs an ordered stop: the line stops starting characters and waits
+ * until what it has pushed is in the rings (quiesce, at most 2 character
+ * times: 240us on S.BUS), then takes every entry the line's ring holds (at
+ * most RXU_RING_ENTRIES, 2048; worst-case time on the chip not measured),
+ * closes the burst under way and seals the block.  An acknowledgement that
+ * frees room seals the record that waited for it.  test_rx_port's property
+ * test checks it byte by byte over random sequences.
+ *
+ * Boundary: a character whose stop bit the state machine sampled before the
+ * stop is received, and is readable or counted.  A character still being
+ * shifted in is not received: it is neither readable nor counted.  An entry
+ * that stays in the receive FIFO or lacks its stamp when the quiesce time
+ * runs out is counted in LOST.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -81,6 +89,12 @@ typedef struct {
     bool (*give)(void *ctx);
     /** @brief The line parked (false) or listening (true). */
     void (*listen)(void *ctx, bool on);
+    /** @brief Optional.  Called by a stop before the last pull: the line
+     *  starts no new character, waits until what it received is in the
+     *  rings, and stops its channels; pull() still returns the rings'
+     *  bytes.  False when an entry did not arrive in time: it is counted
+     *  in LOST. */
+    bool (*quiesce)(void *ctx);
     /** @brief The bytes received since the last call, up to @p max.  *lost is
      *  set when bytes were lost where no byte can say so. */
     size_t (*pull)(void *ctx, rxu_ev_t *out, size_t max, bool *lost);
