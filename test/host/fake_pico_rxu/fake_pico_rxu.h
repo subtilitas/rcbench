@@ -93,6 +93,8 @@ uint pio_encode_jmp(uint addr);
 void pio_sm_exec(PIO pio, uint sm, uint instr);
 void pio_sm_set_enabled(PIO pio, uint sm, bool on);
 void pio_sm_clear_fifos(PIO pio, uint sm);
+bool pio_sm_is_rx_fifo_empty(PIO pio, uint sm);
+void busy_wait_us_32(uint32_t delay_us);
 void pio_sm_restart(PIO pio, uint sm);
 void pio_sm_init(PIO pio, uint sm, uint pc, const pio_sm_config *c);
 void pio_sm_set_consecutive_pindirs(PIO pio, uint sm, uint base, uint count,

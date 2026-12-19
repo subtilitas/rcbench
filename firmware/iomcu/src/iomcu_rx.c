@@ -85,6 +85,18 @@ static void rx_hw_listen(void *ctx, bool listen)
 }
 
 /**
+ * @brief The first step of a stop: no new character, the pushed ones in the
+ *        rings, the channels stopped.
+ * @param ctx Unused.
+ * @return false when an entry did not arrive in time.
+ */
+static bool rx_hw_quiesce(void *ctx)
+{
+    (void)ctx;
+    return rxu_line_quiesce(&s_rx_line);
+}
+
+/**
  * @brief The bytes the line received since the last call.
  * @param ctx  Unused.
  * @param out  Takes them.
@@ -130,6 +142,7 @@ void rx_init(void)
         .take   = rx_hw_take,
         .give   = rx_hw_give,
         .listen = rx_hw_listen,
+        .quiesce = rx_hw_quiesce,
         .pull   = rx_hw_pull,
         .now_us = rx_hw_now_us,
         .err_ppm = rx_hw_err_ppm,

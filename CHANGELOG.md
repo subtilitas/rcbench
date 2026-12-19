@@ -16,7 +16,11 @@ history is in git.
   2048 entries; a reader checks the parity and a burst packer groups bytes less
   than 4 character times apart into records. The page blocks the PWM of its
   port only: it holds no ARM and no supply, and STOP, ABORT, a stop edge and a
-  lost heartbeat park the line. The line formats cover S.BUS, iBUS, SUMD, CRSF,
+  lost heartbeat park the line after an ordered stop: the state machine is
+  disabled, the stop waits at most 2 character times (240us on S.BUS) for its
+  FIFO and both DMA channels to settle, aborts the channels and takes the
+  rings, and an entry that did not arrive is counted in `LOST`. The line
+  formats cover S.BUS, iBUS, SUMD, CRSF,
   SRXL2 (without its handshake) and EX Bus at 125000 and 250000 baud
   ([Receiver bus on a programming port](docs/LinkRx.md)).
 - Inlay creator, a web page at `/rcbench/inlay/` (`inlay/`): designs the

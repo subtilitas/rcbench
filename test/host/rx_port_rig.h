@@ -36,7 +36,19 @@ static struct {
     bool     lost_next;
     uint32_t now_us;
     uint32_t ppm;
+    bool     quiesce_fails;    /* the quiesce hook says an entry did not arrive */
+    int      quiesces;
+    char     ops[256];         /* Q quiesce, P pull, L park, since fresh() */
+    unsigned n_ops;
 } h;
+
+static RIG_MAY_GO_UNUSED void op_log(char c)
+{
+    if (h.n_ops + 1u < sizeof(h.ops)) {
+        h.ops[h.n_ops++] = c;
+        h.ops[h.n_ops] = '\0';
+    }
+}
 
 static uint32_t now_ms;
 static uint16_t seq;
@@ -72,7 +84,16 @@ static RIG_MAY_GO_UNUSED void hk_listen(void *ctx, bool on)
         ++h.listens;
     } else {
         ++h.parks;
+        op_log('L');
     }
+}
+
+static RIG_MAY_GO_UNUSED bool hk_quiesce(void *ctx)
+{
+    (void)ctx;
+    ++h.quiesces;
+    op_log('Q');
+    return !h.quiesce_fails;
 }
 
 static RIG_MAY_GO_UNUSED size_t hk_pull(void *ctx, rxu_ev_t *out, size_t max, bool *lost)
@@ -80,6 +101,7 @@ static RIG_MAY_GO_UNUSED size_t hk_pull(void *ctx, rxu_ev_t *out, size_t max, bo
     size_t n = 0;
 
     (void)ctx;
+    op_log('P');
     *lost = h.lost_next;
     h.lost_next = false;
     while (n < max && h.rd < h.n_ev) {
@@ -110,6 +132,7 @@ static RIG_MAY_GO_UNUSED rx_port_hw_t hw(void)
     x.take = hk_take;
     x.give = hk_give;
     x.listen = hk_listen;
+    x.quiesce = hk_quiesce;
     x.pull = hk_pull;
     x.now_us = hk_now_us;
     x.err_ppm = hk_ppm;

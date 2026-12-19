@@ -106,9 +106,15 @@ carries flag 4.
 
 Every byte the line received before a stop is readable through `RX_DATA`
 until CLOSE, or counted: a byte lost on the line in `LOST`, a record the queue
-could not hold in `DROPPED`. A stop takes every entry the line's ring holds,
-at most 2048, before it parks the line. The time that takes on the chip is not
-measured.
+could not hold in `DROPPED`. A stop first disables the line's state machine, so no new
+character starts, and waits until its receive FIFO is empty and both DMA
+channels stand on the same ring entry: at most 2 character times, 240us on
+S.BUS and 174us at 115200 baud 8N1. It then stops the channels, takes every
+entry the line's ring holds, at most 2048, and parks the line. A character
+whose stop bit was sampled before the stop is received; a character still
+being shifted in is not, and is not counted. An entry that is still in the
+FIFO or lacks its stamp when the time runs out is counted in `LOST`. The time
+the ring's drain takes on the chip is not measured.
 
 `RX_DATA` shows the oldest block that has not been acknowledged. A read
 consumes nothing, so a reply that is lost loses nothing. The panel releases the

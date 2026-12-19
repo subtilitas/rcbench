@@ -116,6 +116,7 @@ bool   rxu_block_ack(rxu_block_t *b, uint16_t seq);
 rxu_line_err_t rxu_line_open(rxu_line_t *line, rxu_rings_t *rings,
                              unsigned pin, unsigned bus);
 void   rxu_line_listen(rxu_line_t *line);
+bool   rxu_line_quiesce(rxu_line_t *line);
 void   rxu_line_park(rxu_line_t *line);
 size_t rxu_line_take(rxu_line_t *line, rxu_ev_t *out, size_t max, bool *lost);
 void   rxu_line_close(rxu_line_t *line);
@@ -125,6 +126,10 @@ void   rxu_line_close(rxu_line_t *line);
 channels, and leaves the pad an input with its pull-down. The caller keeps the
 rings (`rxu_rings_t`, 16KiB on an 8KiB boundary). `rxu_line_listen()` sets the
 idle pull and, for S.BUS, inverts the input with `gpio_set_inover()`.
+`rxu_line_quiesce()` is the first step of a stop that keeps what was received:
+it disables the state machine, waits at most 2 character times (240us on
+S.BUS) until the receive FIFO is empty and both channels stand on the same ring
+entry, and aborts the channels. It returns false when an entry did not arrive.
 
 ## Use in another pico-sdk project
 
