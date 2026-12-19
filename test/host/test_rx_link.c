@@ -53,6 +53,7 @@ static bool g_deaf;       /* the IOmcu answers nothing */
 static bool g_safe, g_stop;
 static int g_no_ack;      /* ACK writes to swallow */
 static bool g_bad_page;   /* a board that refuses both pages */
+static unsigned g_drop;   /* exchanges to leave unanswered, from the next */
 static unsigned g_exch;   /* exchanges made */
 
 static uint8_t hk_pin(void *c, uint8_t port)
@@ -112,6 +113,10 @@ static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 {
     (void)ctx;
     ++g_exch;
+    if (g_drop > 0u) {
+        --g_drop;
+        return RX_LINK_NO_ANSWER;
+    }
     if (g_deaf) {
         return RX_LINK_NO_ANSWER;
     }
@@ -154,6 +159,7 @@ static void fresh(void)
     g_stop = false;
     g_no_ack = 0;
     g_bad_page = false;
+    g_drop = 0u;
     g_exch = 0u;
     CHECK(rx_port_init(&g_p, &x));
     g_bus = rxbus_sbus_init(&g_s);
@@ -467,6 +473,94 @@ TEST_CASE(a_board_without_the_receiver_page_is_polled_for_nothing)
     CHECK_EQ(feed().status, RX_LINK_S_RUN);
 }
 
+TEST_CASE(a_pass_with_three_status_reads_leaves_the_data_read_and_its_ack_for_the_next)
+{
+    unsigned n;
+
+    fresh();
+    open_line(0u);
+    frames(2u, 1500u);
+    ms(1u);
+    /* Codex's repro: two status reads unanswered, a RUN status read, and a
+     * block waiting: the old pass made 5 exchanges. */
+    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    g_drop = 2u;
+    g_exch = 0u;
+    now_ms += 20u;
+    h.now_us += 20000u;
+    rx_port_step(&g_p, true, false, now_ms);
+    n = rx_link_service(&g_l, now_ms, xchg, NULL);
+    CHECK(g_exch <= RX_LINK_PASS_MAX);
+    CHECK_EQ(n, g_exch);
+    CHECK_EQ(g_exch, 3u);
+    /* The next pass reads the block and acknowledges it. */
+    g_exch = 0u;
+    now_ms += 6u;
+    n = rx_link_service(&g_l, now_ms, xchg, NULL);
+    CHECK_EQ(n, g_exch);
+    CHECK(g_exch <= RX_LINK_PASS_MAX);
+}
+
+static uint32_t g_rng;
+
+static uint32_t rnd(uint32_t n)
+{
+    g_rng ^= g_rng << 13;
+    g_rng ^= g_rng >> 17;
+    g_rng ^= g_rng << 5;
+    return n == 0u ? 0u : g_rng % n;
+}
+
+TEST_CASE(no_service_pass_makes_more_exchanges_than_the_pass_limit)
+{
+    for (uint32_t seed = 1u; seed <= 300u; ++seed) {
+        g_rng = (seed * 2654435761u) | 1u;
+        fresh();
+        rx_link_want(&g_l, true, (uint8_t)rnd(4u), g_bus);
+        for (unsigned k = 0u; k < 400u; ++k) {
+            unsigned n;
+
+            switch (rnd(12u)) {
+            case 0u:
+                g_drop = rnd(5u);          /* some exchanges unanswered */
+                break;
+            case 1u:
+                g_deaf = rnd(2u) != 0u;
+                break;
+            case 2u:
+                g_bad_page = rnd(4u) == 0u;
+                break;
+            case 3u:
+                rx_link_came_up(&g_l, LINK_MINOR_RX,
+                                rnd(5u) != 0u ? LINK_CAP_RECEIVER : 0u);
+                break;
+            case 4u:
+                frame(h.now_us + 1000u, 1000u + (uint16_t)rnd(800u),
+                      rnd(4u) == 0u, false, 0u);
+                break;
+            case 5u:
+                rx_link_stop(&g_l);
+                break;
+            case 6u:
+                rx_link_want(&g_l, rnd(3u) != 0u, (uint8_t)rnd(4u), g_bus);
+                break;
+            case 7u:
+                rx_link_restart(&g_l);
+                break;
+            default:
+                break;
+            }
+            now_ms += 1u + rnd(12u);
+            h.now_us += 1000u * (1u + rnd(12u));
+            rx_port_step(&g_p, true, false, now_ms);
+            g_exch = 0u;
+            n = rx_link_service(&g_l, now_ms, xchg, NULL);
+            CHECK(g_exch <= RX_LINK_PASS_MAX);
+            CHECK_EQ(n, g_exch);
+        }
+    }
+}
+
 TEST_CASE(a_disarm_does_not_park_the_line_but_a_stop_edge_does)
 {
     fresh();
@@ -747,6 +841,8 @@ int main(void)
     RUN(a_restart_after_a_stop_closes_and_opens_through_the_status_reads);
     RUN(a_restart_while_the_page_is_free_opens_at_once);
     RUN(a_board_without_the_receiver_page_is_polled_for_nothing);
+    RUN(a_pass_with_three_status_reads_leaves_the_data_read_and_its_ack_for_the_next);
+    RUN(no_service_pass_makes_more_exchanges_than_the_pass_limit);
     RUN(a_disarm_does_not_park_the_line_but_a_stop_edge_does);
     RUN(a_block_whose_ack_is_lost_is_not_fed_twice);
     RUN(a_new_port_or_bus_closes_the_line_and_opens_it_again);

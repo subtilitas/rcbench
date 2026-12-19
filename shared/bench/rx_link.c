@@ -455,7 +455,8 @@ unsigned rx_link_service(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
                 continue;
             }
         }
-        if (state(l) == LINK_RX_RUN
+        /* A read and its acknowledgement go together: two slots. */
+        if (state(l) == LINK_RX_RUN && n + 2u <= RX_LINK_PASS_MAX
             && DUE(now_ms, l->data_ms, RX_LINK_POLL_MS)) {
             n += read_data(l, now_ms, xchg, ctx);
             continue;
