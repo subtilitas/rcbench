@@ -6,6 +6,23 @@ history is in git.
 
 ## Unreleased
 
+- Inlay creator, a web page at `/rcbench/inlay/` (`inlay/`): designs the
+  inlay of a transport box for the bench and its nodes. The user enters the
+  box's inner size and chooses elements (the bench with its panel and
+  emergency stop, the nodes, the rsn9 servo node, the M5Stack Dial base,
+  the rotary knob, free rectangles and circles), arranges them on a plan by
+  drag, X, Y, rotation and depth, and exports a STEP and an STL file
+  written in the browser. A pocket follows the outline from above of the
+  complete device as packed, plus 0.5mm, and is as deep as the device is
+  tall, above a floor of 3.0mm. The checks name an element outside the box,
+  two overlapping pockets and a wall under 3.0mm. `tools/inlay_catalogue.py`
+  writes the outlines from the CAD models and `--check` runs in `ci.yml` and
+  `pages.yml`. `tools/inlay_assembly_stl.py` writes
+  `hardware/mechanical/models/casing/rcbench_case_assembly.stl`, the case
+  assembly with its M16 emergency stop, which stands 18.4mm out of the end
+  wall; `tools/inlay_step_check.py` reads the written STEP files with Open
+  CASCADE. `npm run single` writes the page as one HTML file
+  ([The inlay creator](docs/Inlay.md)).
 - `hardware/mechanical/models/parts/jeti_central_box_220.step`: the JETI
   model Central Box 220, from the maker's manual (2020-01) and product
   photos: case 66 x 42 x 18mm, 2 MPX battery sockets, 19 rows of 3-pin

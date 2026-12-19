@@ -1,0 +1,69 @@
+# The inlay creator
+
+<sub>**English** · [Deutsch](Inlay-de.md)</sub>
+
+The inlay creator is a web page that designs the inlay of a transport box for
+the bench and its nodes. The inlay is a slab of foam or TPU (thermoplastic
+polyurethane) as high as the box, with one pocket for each device. The page
+writes a STEP file (Standard for the Exchange of Product data) and an STL
+file (stereolithography) for a 3D printer or a milling machine. It runs in
+the browser and sends nothing to a server. It is at
+[subtilitas.github.io/rcbench/inlay/](https://subtilitas.github.io/rcbench/inlay/),
+in English and German. The page's own documentation, with the file formats
+and the sources of every outline, is
+[inlay/README.md](https://github.com/subtilitas/rcbench/blob/main/inlay/README.md).
+
+Waveshare, LCDWIKI and M5Stack are names of their owners. rcbench is
+independent: it is not affiliated with, endorsed by or sponsored by them. The
+names say which boards a device is built on.
+
+## The steps
+
+| Step | What the page asks |
+| --- | --- |
+| 1. Box inner size | width, length and height in mm, each 50 to 1,000mm; the least floor under a pocket (3.0mm) and the least wall (3.0mm) |
+| 2. Elements | how many of each device the inlay holds: the bench with its panel, the nodes, the rsn9 servo node with its display, the M5Stack Dial in its base, the rotary knob, and free rectangles and circles |
+| 3. Arrange | the box from above, to scale, with the chosen elements in a tray beside it; drag each into the box |
+| 4. Export | the STEP and STL buttons, on when no check fails |
+
+## Arranging
+
+A tap or click on an element shows its X and Y in mm from the box's
+lower-left inner corner, its rotation in degrees and its pocket depth in mm.
+X and Y name the center of the element's footprint. Typed values move the
+element at once.
+
+- The arrow keys move the chosen element by 1mm, Shift and an arrow by 10mm.
+- `R` turns it by 90 degrees, `Shift+R` by -90 degrees.
+- A pocket is as deep as the device is tall, but leaves the floor. The
+  depth is changed per element, up to the box's height less the floor.
+- A rectangle or circle takes its size and height in the pane.
+
+A pocket follows the outline, seen from above, of the complete device as it
+is packed, with every part that stands out (the bench's emergency stop button,
+the clips of the 1.85in and C6-1.47 nodes, the Dial on its base), and is
+0.5mm wider on every side. The page marks and names an element that reaches outside the
+box, two pockets that overlap, and a wall between two pockets, or between a
+pocket and the box's edge, thinner than the least wall. The export is off
+until none is left. Elements in the tray are not exported.
+
+## Files and link
+
+The files are named `inlay-<W>x<L>x<H>.step` and `.stl`, for example
+`inlay-300x200x60.step`. Both hold the same solid: the slab, with each pocket
+as a straight-walled blind hole open at the top. The design is in the link
+and in the browser's local storage, so a copy of the link shows the same
+box, elements and places.
+
+## Limits
+
+- The numbers of the rsn9 servo node are assumed: no case exists. The
+  carrier is taken as 50.0 x 96.0mm and the standoff as 11.0mm; the
+  standoff length is not in the repository.
+- A pocket has vertical walls. A rounded or chamfered part is pocketed to
+  its widest outline.
+- The panel's place inside the bench's case is not read; the pocket is the
+  case's outline with the emergency stop button, which stands 18.4mm out of
+  the end wall.
+- Not measured: how a printed TPU inlay or a milled foam inlay holds the
+  devices. The clearance of 0.5mm is a start value.

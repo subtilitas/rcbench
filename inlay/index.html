@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>rcbench inlay creator</title>
+<link rel="icon" href="data:,">
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<header class="top">
+  <div><h1 id="title">rcbench inlay creator</h1><small id="sub"></small></div>
+  <div class="lang" role="group" aria-label="Language / Sprache">
+    <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button>
+  </div>
+</header>
+<main class="page">
+  <section id="setup">
+    <div class="card">
+      <h2 id="h-box"></h2>
+      <div class="fields">
+        <label><span id="l-w"></span><input id="in-w" type="number" inputmode="decimal" step="any" min="50" max="1000"></label>
+        <label><span id="l-l"></span><input id="in-l" type="number" inputmode="decimal" step="any" min="50" max="1000"></label>
+        <label><span id="l-h"></span><input id="in-h" type="number" inputmode="decimal" step="any" min="50" max="1000"></label>
+        <label><span id="l-floor"></span><input id="in-floor" type="number" inputmode="decimal" step="any" min="1" max="20"></label>
+        <label><span id="l-wall"></span><input id="in-wall" type="number" inputmode="decimal" step="any" min="1" max="20"></label>
+      </div>
+      <p id="box-hint" class="small muted"></p>
+    </div>
+    <div class="card">
+      <h2 id="h-els"></h2>
+      <p id="els-hint" class="small muted"></p>
+      <ul id="catalogue" class="catalogue"></ul>
+      <div class="bar">
+        <button type="button" class="act primary" id="go"></button>
+        <span id="go-note" class="small muted"></span>
+      </div>
+    </div>
+  </section>
+  <section id="arrange" hidden>
+    <div class="bar">
+      <button type="button" class="act" id="back"></button>
+      <span id="summary" class="mono"></span>
+      <span class="grow"></span>
+      <button type="button" class="act primary" id="export-step"></button>
+      <button type="button" class="act primary" id="export-stl"></button>
+    </div>
+    <p id="stage-hint" class="small muted"></p>
+    <div class="layout">
+      <div class="card stage"><svg id="plan" role="img" tabindex="0"></svg></div>
+      <aside class="card props" id="props" aria-live="polite">
+        <h2 id="h-prop"></h2>
+        <p id="prop-none" class="muted"></p>
+        <div id="prop-body" hidden>
+          <p id="prop-name" class="strong"></p>
+          <p id="prop-state" class="small muted"></p>
+          <div class="fields">
+            <label><span id="l-x"></span><input id="p-x" type="number" inputmode="decimal" step="any"></label>
+            <label><span id="l-y"></span><input id="p-y" type="number" inputmode="decimal" step="any"></label>
+            <label><span id="l-rot"></span><input id="p-rot" type="number" inputmode="decimal" step="any"></label>
+          </div>
+          <div class="bar">
+            <button type="button" class="act" id="turn-l">-90</button>
+            <button type="button" class="act" id="turn-r">+90</button>
+            <button type="button" class="act" id="place"></button>
+          </div>
+          <p id="ref-hint" class="small muted"></p>
+          <div class="fields">
+            <label><span id="l-depth"></span><input id="p-depth" type="number" inputmode="decimal" step="any"></label>
+          </div>
+          <p id="depth-hint" class="small muted"></p>
+          <div class="bar"><button type="button" class="act" id="depth-reset"></button></div>
+          <div id="free-fields" class="fields" hidden>
+            <label><span id="l-fw"></span><input id="p-fw" type="number" inputmode="decimal" step="any"></label>
+            <label id="row-fl"><span id="l-fl"></span><input id="p-fl" type="number" inputmode="decimal" step="any"></label>
+            <label><span id="l-fh"></span><input id="p-fh" type="number" inputmode="decimal" step="any"></label>
+          </div>
+          <div class="bar"><button type="button" class="act danger" id="remove"></button></div>
+        </div>
+      </aside>
+    </div>
+    <div class="card" id="checks">
+      <h2 id="h-checks"></h2>
+      <ul id="issues" class="issues"></ul>
+    </div>
+  </section>
+</main>
+<footer id="foot" class="page foot small muted"></footer>
+<noscript>
+  <p class="note bad" lang="en">This page requires JavaScript.</p>
+  <p class="note bad" lang="de">Diese Seite benötigt JavaScript.</p>
+</noscript>
+</body>
+</html>

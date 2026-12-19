@@ -1,0 +1,28 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { ALL_KEYS, browserLang, strings, t } from '../src/i18n.ts';
+
+const holes = (s: string): string[] => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1] as string).sort();
+
+test('every string has an English and a German text with the same placeholders', () => {
+  for (const key of ALL_KEYS) {
+    const [en, de] = strings(key);
+    assert.ok(en !== '' && de !== '', key);
+    assert.deepEqual(holes(en), holes(de), key);
+  }
+});
+
+test('a number and mm are written without a space', () => {
+  for (const key of ALL_KEYS) for (const text of strings(key)) assert.ok(!/\d mm\b/.test(text), `${key}: ${text}`);
+});
+
+test('placeholders are filled', () => {
+  assert.equal(t('en', 'issueOutside', { a: 'x' }), 'x reaches outside the box.');
+  assert.equal(t('de', 'issueOutside', { a: 'x' }), 'x ragt aus der Box heraus.');
+});
+
+test('the start language follows the browser', () => {
+  assert.equal(browserLang(['de-AT', 'en']), 'de');
+  assert.equal(browserLang(['en-GB']), 'en');
+  assert.equal(browserLang([]), 'en');
+});
