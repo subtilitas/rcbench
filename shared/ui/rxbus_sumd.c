@@ -38,9 +38,8 @@ static bool sumd_byte(rxbus_t *b, uint8_t byte, uint32_t now_us,
     if (!sumd_decode_byte(&s->dec, byte, now_us, &f)) {
         return false;
     }
-    /* The complete frame stays in the decoder's buffer until the next byte. */
-    s->raw_len = SUMD_HEADER_BYTES + 2u * f.n + SUMD_CRC_BYTES;
-    memcpy(s->raw, s->dec.buf, s->raw_len);
+    s->raw_len = s->dec.last_len;
+    memcpy(s->raw, s->dec.last, s->raw_len);
     if (out != NULL) {
         memset(out, 0, sizeof(*out));
         out->n = f.n < RXBUS_CH_MAX ? f.n : (uint8_t)RXBUS_CH_MAX;

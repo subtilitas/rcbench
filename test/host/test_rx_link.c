@@ -625,6 +625,66 @@ TEST_CASE(the_error_counters_move_without_a_valid_frame)
     CHECK_EQ(st.frames, 1u);
 }
 
+TEST_CASE(a_change_of_bus_clears_the_frame_the_bytes_and_the_counters_of_the_bus_before)
+{
+    rx_link_feed_t f;
+    rxbus_stats_t st;
+    unsigned raw_len = 0u;
+    unsigned hz = 0u;
+
+    screen_fresh();
+    memset(&f, 0, sizeof(f));
+    f.status = RX_LINK_S_RUN;
+    f.bus = RXBUS_SBUS;
+    f.have = true;
+    f.gen = 1u;
+    f.frame.n = 16u;
+    f.raw_len = SBUS_FRAME_BYTES;
+    f.stats.frames = 40u;
+    f.stats.resyncs = 2u;
+    f.now_ms = 100u;
+    analyser_screen_feed(&f);
+    CHECK(analyser_screen_have(&raw_len));
+    CHECK_EQ(raw_len, SBUS_FRAME_BYTES);
+    /* The same bus in silence keeps its last frame and its bytes. */
+    f.silent = true;
+    f.now_ms = 400u;
+    analyser_screen_feed(&f);
+    CHECK(analyser_screen_have(&raw_len));
+    CHECK_EQ(raw_len, SBUS_FRAME_BYTES);
+    /* SUMD with no frame yet: nothing of S.BUS stays. */
+    memset(&f, 0, sizeof(f));
+    f.status = RX_LINK_S_RUN;
+    f.bus = RXBUS_SUMD;
+    f.gen = 1u;
+    f.silent = true;
+    f.now_ms = 500u;
+    analyser_screen_feed(&f);
+    CHECK(!analyser_screen_have(&raw_len));
+    CHECK_EQ(raw_len, 0u);
+    analyser_screen_stats(&st);
+    CHECK_EQ(st.frames, 0u);
+    CHECK_EQ(st.resyncs, 0u);
+    CHECK(!analyser_screen_rate(&hz));
+    /* Its first frame is taken, and the way back to S.BUS clears it again. */
+    f.have = true;
+    f.silent = false;
+    f.gen = 2u;
+    f.frame.n = 8u;
+    f.raw_len = 21u;
+    f.now_ms = 600u;
+    analyser_screen_feed(&f);
+    CHECK(analyser_screen_have(&raw_len));
+    CHECK_EQ(raw_len, 21u);
+    f.bus = RXBUS_SBUS;
+    f.have = false;
+    f.silent = true;
+    f.raw_len = 0u;
+    analyser_screen_feed(&f);
+    CHECK(!analyser_screen_have(&raw_len));
+    CHECK_EQ(raw_len, 0u);
+}
+
 TEST_CASE(every_state_line_fits_the_three_rows_of_the_state_card)
 {
     const ui_text_id_t ids[] = { TX_AN_WHY_DOWN, TX_AN_WHY_NO_PAGE,
@@ -729,6 +789,7 @@ int main(void)
     RUN(the_bus_face_lists_the_decoded_buses_and_a_row_chooses_one);
     RUN(a_tap_on_the_state_asks_the_line_again_after_a_stop);
     RUN(the_error_counters_move_without_a_valid_frame);
+    RUN(a_change_of_bus_clears_the_frame_the_bytes_and_the_counters_of_the_bus_before);
     RUN(every_state_line_fits_the_three_rows_of_the_state_card);
     RUN(a_feed_in_every_state_leaves_the_screen_drawing);
     RUN(a_frame_of_any_length_and_any_bus_leaves_the_screen_drawing);

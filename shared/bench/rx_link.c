@@ -39,6 +39,7 @@ static void forget(rx_link_t *l)
     l->last_seq = 0u;
     l->ack_owed = false;
     l->skip = false;
+    l->cont_ok = false;
     l->have = false;
     l->frame_ms = 0u;
     l->bursts_cut = 0u;
@@ -168,6 +169,12 @@ static void feed_record(rx_link_t *l, uint8_t flags, uint32_t stamp,
     if ((flags & RX_LINK_F_CONT) == 0u) {
         l->skip = false;
     }
+    if ((flags & RX_LINK_F_CONT) != 0u && l->cont_ok
+        && (flags & (RX_LINK_F_LOST | RX_LINK_F_DROP)) == 0u) {
+        stamp = l->next_us;
+    }
+    l->next_us = stamp + (uint32_t)len * ch_us;
+    l->cont_ok = true;
     if ((flags & (RX_LINK_F_LOST | RX_LINK_F_DROP)) != 0u && l->bus != NULL) {
         l->bus->ops->resync(l->bus);
     }

@@ -70,8 +70,10 @@ TEST_CASE(a_published_frame_decodes_to_its_channels)
     CHECK_EQ(d.frames, 1u);
     CHECK_EQ(d.bad_crc, 0u);
     CHECK_EQ(d.resyncs, 0u);
-    /* The frame's bytes stay in the buffer for the raw view. */
-    CHECK_EQ(memcmp(d.buf, k_frame8, sizeof(k_frame8)), 0);
+    /* The frame's bytes are kept for the raw view. */
+    CHECK_EQ(d.last_len, sizeof(k_frame8));
+    CHECK_EQ(memcmp(d.last, k_frame8, sizeof(k_frame8)), 0);
+    CHECK_EQ(d.len, 0u);
 }
 
 TEST_CASE(status_81_is_the_failsafe_flag_and_other_statuses_are_refused)
@@ -258,6 +260,32 @@ TEST_CASE(a_frame_that_starts_inside_a_broken_one_is_found)
     CHECK_EQ(d.bad_crc, 1u);
 }
 
+TEST_CASE(frames_behind_a_broken_one_are_all_found_with_no_byte_in_between)
+{
+    sumd_decoder_t d;
+    sumd_frame_t f;
+    uint32_t t = 0u;
+    /* A header of 20 channels, 6 filler bytes and 5 whole frames: the broken
+     * frame needs 45 bytes, its CRC fails at the 45th, and the 4 frames
+     * behind the first are held and found one byte at a time. */
+    uint8_t w[3u + 6u + 5u * sizeof(k_fs2)];
+    int got;
+
+    w[0] = 0xA8u;
+    w[1] = 0x01u;
+    w[2] = 20u;
+    memset(w + 3, 0x55, 6u);
+    for (unsigned i = 0; i < 5u; ++i) {
+        memcpy(w + 9u + i * sizeof(k_fs2), k_fs2, sizeof(k_fs2));
+    }
+    sumd_decoder_reset(&d);
+    got = feed(&d, w, sizeof(w), &t, &f);
+    CHECK_EQ(got, 5);
+    CHECK_EQ(d.frames, 5u);
+    CHECK_EQ(d.bad_crc, 1u);
+    CHECK_EQ(d.len, 0u);
+}
+
 TEST_CASE(the_clock_wraps_inside_a_frame_without_a_split)
 {
     sumd_decoder_t d;
@@ -356,6 +384,7 @@ int main(void)
     RUN(a_truncated_frame_is_dropped_at_the_gap_and_the_next_one_decodes);
     RUN(garbage_between_frames_is_skipped_and_counted);
     RUN(a_frame_that_starts_inside_a_broken_one_is_found);
+    RUN(frames_behind_a_broken_one_are_all_found_with_no_byte_in_between);
     RUN(the_clock_wraps_inside_a_frame_without_a_split);
     RUN(the_seed_is_settable_and_a_wrong_one_rejects_every_frame);
     RUN(the_encoder_refuses_what_it_cannot_write_and_round_trips);
