@@ -244,7 +244,7 @@ extern oy_pin_line_t  s_yge_line; /**< the wire driver of s_yge */
  * Not kept: a restart finds the port free.  The page holds no ARM and no
  * supply.
  */
-extern rx_port_t      s_rx;
+extern rx_port_t      s_rx_port;
 extern link_dev_t    s_dev; /**< the link's device end */
 
 /**
@@ -1690,7 +1690,7 @@ static inline uint8_t ports_wire(void)
                      | hitec_port_pin_mask(&s_hitec)
                      | esc_port_pin_mask(&s_esc)
                      | yge_port_pin_mask(&s_yge)
-                     | rx_port_pin_mask(&s_rx));
+                     | rx_port_pin_mask(&s_rx_port));
 }
 
 /**
@@ -1712,7 +1712,7 @@ static inline void ports_exclusive(void)
     /* The receiver page holds a port: the 5V of the ports is common to all of
      * them, so every other wire page refuses every port.  It holds neither
      * the SUPPLY page nor ARM. */
-    const uint8_t rx = rx_port_hold(&s_rx) ? 0xFFu : 0u;
+    const uint8_t rx = rx_port_hold(&s_rx_port) ? 0xFFu : 0u;
 
     /* What the held output needs back: no write takes its PIO room. */
     prog_port_freeze(&s_prog, esc != 0u);
@@ -1741,7 +1741,7 @@ static inline void ports_exclusive(void)
                                            esc != 0u,
                                            s_supply_attach && !s_pd_open,
                                            update_hw_holds_arm(), rail));
-    rx_port_other(&s_rx, rx_port_others(servo, esc != 0u, yge != 0u,
+    rx_port_other(&s_rx_port, rx_port_others(servo, esc != 0u, yge != 0u,
                                         update_hw_holds_arm(), rail));
 }
 
@@ -1812,7 +1812,7 @@ static inline void ports_tell_supply(void)
 static inline uint8_t ports_pulsing(void)
 {
     return (uint8_t)(prog_port_pwm(&s_prog) & outputs_hw_ports_bound()
-                     & ~ports_quiet() & ~rx_port_pin_mask(&s_rx));
+                     & ~ports_quiet() & ~rx_port_pin_mask(&s_rx_port));
 }
 
 /**

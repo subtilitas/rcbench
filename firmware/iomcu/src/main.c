@@ -105,7 +105,7 @@ esc_port_t      s_esc;
 ew_pin_line_t   s_esc_line; /**< the wire driver of s_esc */
 yge_port_t      s_yge;
 oy_pin_line_t   s_yge_line; /**< the wire driver of s_yge */
-rx_port_t       s_rx;
+rx_port_t       s_rx_port;
 link_dev_t      s_dev; /**< the link's device end */
 outputs_t       s_outputs;
 heartbeat_mon_t s_beat;
@@ -1066,7 +1066,7 @@ int main(void)
                       now);
         /* The receiver line: parked by a stop edge, a lost heartbeat or a
          * silent link, and by nothing else: a disarm does not touch it. */
-        rx_port_step(&s_rx, port_safe, gate.off || update_hw_holds_arm(), now);
+        rx_port_step(&s_rx_port, port_safe, gate.off || update_hw_holds_arm(), now);
         ports_hold_follow();
         s_kst_armed = arm_now;
         ports_exclusive();
