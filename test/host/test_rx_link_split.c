@@ -161,7 +161,7 @@ static unsigned make_wire(rxbus_id_t id, unsigned variant, uint8_t *w)
                                      WIRE_MAX);
     }
     if (id == RXBUS_EXBUS || id == RXBUS_EXBUS_FAST) {
-        uint16_t c[EXBUS_CH_MAX];
+        uint16_t c[EXBUS_CH_MAX] = { 0 };
         const unsigned n = variant == 0u ? 16u : 60u;
 
         for (unsigned i = 0; i < n; ++i) {

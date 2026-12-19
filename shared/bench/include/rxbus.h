@@ -172,7 +172,7 @@ bool rxbus_has_link(rxbus_id_t id);
 /**
  * @brief The name the screen shows.
  * @param id The bus.
- * @return "S.BUS", "IBUS" ..., "EX 125" and "EX 250" for the two EX Bus
+ * @return "S.BUS", "IBUS" ..., "EX125" and "EX250" for the two EX Bus
  *         rates, or "?" for an id past the table.
  */
 const char *rxbus_name(rxbus_id_t id);

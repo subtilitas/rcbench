@@ -6,23 +6,27 @@ order: 40
 
 # Receiver
 
-RECEIVER zeigt die Daten eines S.BUS-, SUMD- oder CRSF-Empfängers: sechzehn Kanäle mit ihrem Verlauf, zwei digitale Kanäle, die Frame-Rate und die Zähler des Decoders. Öffne die Seite über die Kachel RECEIVER im [Menü](overview.md). Die Kachel trägt die Markierung SIMULIERT, solange der IOmcu keine Empfänger-Pages hat (Boards 3 und 4 und ein IOmcu vor Link 4.51).
+RECEIVER zeigt die Daten eines S.BUS-, SUMD-, CRSF- oder JETI-EX-Bus-Empfängers: sechzehn Kanäle mit ihrem Verlauf, zwei digitale Kanäle, die Frame-Rate und die Zähler des Decoders. Öffne die Seite über die Kachel RECEIVER im [Menü](overview.md). Die Kachel trägt die Markierung SIMULIERT, solange der IOmcu keine Empfänger-Pages hat (Boards 3 und 4 und ein IOmcu vor Link 4.51).
 
 ## Einen Empfänger anschließen
 
 ![Die Seite RECEIVER am rbmod-Träger](view:analyser-rbmod)
 
-Schließe einen S.BUS-, SUMD- oder CRSF-Empfänger an eine Position von J1 an: Signal an den Signalpin, Masse an Masse, seine Versorgung an den Versorgungspin der Position. Wähle die Position im Port-Feld, `PROGP01  GPIO 0` bis `PROGP04  GPIO 15`, und schalte die Versorgung des Empfängers mit PROG 5V EIN ein, einem 2s-Halten im Feld unter den Spuren. Die Seite fordert die Leitung beim IOmcu an, solange sie oben ist. Die Bench darf dabei armen und ihre anderen Ausgänge treiben; nur die PWM des gehaltenen Ports ist blockiert.
+Schließe einen S.BUS-, SUMD-, CRSF- oder EX-Bus-Empfänger an eine Position von J1 an: Signal an den Signalpin, Masse an Masse, seine Versorgung an den Versorgungspin der Position. Wähle die Position im Port-Feld, `PROGP01  GPIO 0` bis `PROGP04  GPIO 15`, und schalte die Versorgung des Empfängers mit PROG 5V EIN ein, einem 2s-Halten im Feld unter den Spuren. Die Seite fordert die Leitung beim IOmcu an, solange sie oben ist. Die Bench darf dabei armen und ihre anderen Ausgänge treiben; nur die PWM des gehaltenen Ports ist blockiert.
 
 ![Die Portliste](view:analyser-rbmod-ports)
 
-Wähle den Bus im Bus-Feld: S.BUS (invertiert, 100000 Baud, 8E2), SUMD (115200 Baud, 8N1) oder CRSF (416666 Baud, 8N1; ein ExpressLRS-Empfänger mit 420000 Baud wird ebenfalls gelesen). Ein Bus mit weniger als 16 Kanälen im Frame lässt die Spuren dahinter leer.
+Wähle den Bus im Bus-Feld: S.BUS (invertiert, 100000 Baud, 8E2), SUMD (115200 Baud, 8N1) oder CRSF (416666 Baud, 8N1; ein ExpressLRS-Empfänger mit 420000 Baud wird ebenfalls gelesen), EX125 oder EX250 (JETI EX Bus mit 125000 oder 250000 Baud, 8N1). Ein Bus mit weniger als 16 Kanälen im Frame lässt die Spuren dahinter leer.
 
 ![Die Seite RECEIVER mit SUMD](view:analyser-sumd)
 
 CRSF hat kein Failsafe-Flag. Ein Empfänger im Failsafe sendet entweder keine Kanalframes mehr, was nach 250ms KEIN SIGNAL zeigt, oder sendet seine Failsafe-Werte, die LIVE zeigen. Der Linkbericht (RSSI, LQ, SNR) steht an der Stelle von CH17 und CH18.
 
 ![Die Seite RECEIVER mit CRSF](view:analyser-crsf)
+
+Auch EX Bus hat kein Failsafe-Flag: Ein JETI-Empfänger ohne Sender sendet keine Kanalpakete, was nach 200ms KEIN SIGNAL zeigt. Die Bench hört an der EX-Bus-Leitung nur zu.
+
+![Die Seite RECEIVER mit EX Bus](view:analyser-exbus)
 
 ## KEIN SIGNAL
 
@@ -44,10 +48,10 @@ Der Host-Renderer liefert die Frames für die Bilder in diesem Abschnitt. Die Bi
 |---|---|
 | CH01 bis CH16 | eine Spur je Kanal: etwa 2,8s Verlauf bei 71 Frames je Sekunde, 200 Werte, ein Balken für den aktuellen Wert und der Wert in us |
 | Zustandsblock | KEIN SIGNAL, FRAME LOST, FAILSAFE oder LIVE, mit einer Zeile darunter |
-| BUS | `S.BUS`, `SUMD` oder `CRSF` |
+| BUS | `S.BUS`, `SUMD`, `CRSF`, `EX125` oder `EX250` |
 | LEITUNG | Bytes mit Paritäts- oder Framing-Fehler, auf der Leitung verlorene Bytes und Records, die der IOmcu nicht halten konnte, seit dem Öffnen der Leitung; keiner davon schaltet einen Ausgang ab |
 | RATE | Frames pro Sekunde, in Hz: die Frames eines Fensters von mindestens 1000ms geteilt durch seine Länge; `---` in der ersten Sekunde und nach einer Stille |
-| FRAMES, RESYNC, BAD TAIL | dekodierte Frames, Neusynchronisierungen, Frames mit einem Abschluss, den der Decoder ablehnt (BAD CRC bei SUMD und CRSF: Frames mit falschem CRC) |
+| FRAMES, RESYNC, BAD TAIL | dekodierte Frames, Neusynchronisierungen, Frames mit einem Abschluss, den der Decoder ablehnt (BAD CRC bei SUMD, CRSF und EX Bus: Frames mit falschem CRC) |
 | DIGITAL | nur S.BUS: CH17 und CH18 als Leuchten: Der Punkt leuchtet, solange der Kanal gesetzt ist. Die Leuchten reagieren nicht auf Antippen. |
 | RSSI, LQ, SNR | nur CRSF, an der Stelle von DIGITAL: die Uplink-Signalstärke in dBm, die Linkqualität in % und der Rauschabstand in dB; `---`, wenn innerhalb von 3s keiner kam |
 
@@ -71,4 +75,4 @@ ROHDATEN zeigt den letzten Frame als hexadezimale Bytes, 8 je Zeile, bis zu 72 B
 ## Verwandte Seiten
 
 - [Menü](overview.md): die Marke SIMULIERT.
-- [Empfängerbusse](https://github.com/subtilitas/rcbench/blob/main/docs/Receivers-de.md): die S.BUS-, SUMD- und CRSF-Frames und die Regeln des Decoders.
+- [Empfängerbusse](https://github.com/subtilitas/rcbench/blob/main/docs/Receivers-de.md): die S.BUS-, SUMD-, CRSF- und EX-Bus-Frames und die Regeln des Decoders.

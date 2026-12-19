@@ -59,8 +59,8 @@ TEST_CASE(names_and_the_auto_choice)
     CHECK(strcmp(rxbus_name(RXBUS_SBUS), "S.BUS") == 0);
     CHECK(strcmp(rxbus_name((rxbus_id_t)RXBUS_COUNT), "?") == 0);
     CHECK(strcmp(rxbus_name(RXBUS_SUMD), "SUMD") == 0);
-    CHECK(strcmp(rxbus_name(RXBUS_EXBUS), "EX 125") == 0);
-    CHECK(strcmp(rxbus_name(RXBUS_EXBUS_FAST), "EX 250") == 0);
+    CHECK(strcmp(rxbus_name(RXBUS_EXBUS), "EX125") == 0);
+    CHECK(strcmp(rxbus_name(RXBUS_EXBUS_FAST), "EX250") == 0);
     CHECK(rxbus_decoded(RXBUS_EXBUS));
     CHECK(rxbus_decoded(RXBUS_EXBUS_FAST));
     CHECK(rxbus_decoded(RXBUS_SBUS));

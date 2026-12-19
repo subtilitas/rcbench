@@ -6,23 +6,27 @@ order: 40
 
 # Receiver
 
-RECEIVER displays the data from an S.BUS, SUMD or CRSF receiver: sixteen channels with their history, two digital channels, the frame rate and the decoder counters. Open it from the RECEIVER tile on the [menu](overview.md). The tile carries the SIMULATED mark while the IOmcu has no receiver pages (boards 3 and 4, and an IOmcu before link 4.51).
+RECEIVER displays the data from an S.BUS, SUMD, CRSF or JETI EX Bus receiver: sixteen channels with their history, two digital channels, the frame rate and the decoder counters. Open it from the RECEIVER tile on the [menu](overview.md). The tile carries the SIMULATED mark while the IOmcu has no receiver pages (boards 3 and 4, and an IOmcu before link 4.51).
 
 ## Connect a receiver
 
 ![The receiver screen on the rbmod carrier](view:analyser-rbmod)
 
-Wire an S.BUS, SUMD or CRSF receiver to one position of J1: signal to the signal pin, ground to ground, its supply to the position's supply pin. Choose the position in the port face, `PROGP01  GPIO 0` to `PROGP04  GPIO 15`, and switch the receiver's supply on with PROG 5V ON, a 2s hold in the box under the lanes. The screen asks the IOmcu for the line while it is on top. The bench may arm and drive its other outputs meanwhile; only the held port's PWM is blocked.
+Wire an S.BUS, SUMD, CRSF or EX Bus receiver to one position of J1: signal to the signal pin, ground to ground, its supply to the position's supply pin. Choose the position in the port face, `PROGP01  GPIO 0` to `PROGP04  GPIO 15`, and switch the receiver's supply on with PROG 5V ON, a 2s hold in the box under the lanes. The screen asks the IOmcu for the line while it is on top. The bench may arm and drive its other outputs meanwhile; only the held port's PWM is blocked.
 
 ![The port list](view:analyser-rbmod-ports)
 
-Choose the bus in the bus face: S.BUS (inverted, 100000 baud, 8E2), SUMD (115200 baud, 8N1) or CRSF (416666 baud, 8N1; an ExpressLRS receiver at 420000 baud is read as well). A bus whose frames hold fewer than 16 channels leaves the lanes past them empty.
+Choose the bus in the bus face: S.BUS (inverted, 100000 baud, 8E2), SUMD (115200 baud, 8N1) or CRSF (416666 baud, 8N1; an ExpressLRS receiver at 420000 baud is read as well), EX125 or EX250 (JETI EX Bus at 125000 or 250000 baud, 8N1). A bus whose frames hold fewer than 16 channels leaves the lanes past them empty.
 
 ![The receiver screen on SUMD](view:analyser-sumd)
 
 CRSF has no failsafe flag. A receiver in failsafe either stops its channel frames, which reads NO SIGNAL after 250ms, or sends its failsafe values, which read LIVE. The link report (RSSI, LQ, SNR) takes the place of CH17 and CH18.
 
 ![The receiver screen on CRSF](view:analyser-crsf)
+
+EX Bus has no failsafe flag either: a JETI receiver without a transmitter sends no channel packets, which reads NO SIGNAL after 200ms. The bench only listens on the EX Bus line.
+
+![The receiver screen on EX Bus](view:analyser-exbus)
 
 ## NO SIGNAL
 
@@ -44,10 +48,10 @@ The host renderer supplies the frames for the screenshots in this section.
 |---|---|
 | CH01 to CH16 | one lane per channel: about 2.8s of history at 71 frames a second, 200 samples, a bar for the current value and the value in us |
 | State block | NO SIGNAL, FRAME LOST, FAILSAFE or LIVE, with one line under it |
-| BUS | `S.BUS`, `SUMD` or `CRSF` |
+| BUS | `S.BUS`, `SUMD`, `CRSF`, `EX125` or `EX250` |
 | LINE ERR | bytes with a parity or framing error, bytes lost on the line and records the IOmcu could not hold, since the line opened; none of them switches an output off |
 | RATE | frames a second, in Hz: the frames of a window of at least 1000ms divided by its length; `---` for the first second and after a silence |
-| FRAMES, RESYNC, BAD TAIL | frames decoded, re-synchronisations, frames with a footer the decoder refuses (BAD CRC on SUMD and CRSF: frames with a wrong CRC) |
+| FRAMES, RESYNC, BAD TAIL | frames decoded, re-synchronisations, frames with a footer the decoder refuses (BAD CRC on SUMD, CRSF and EX Bus: frames with a wrong CRC) |
 | DIGITAL | S.BUS only: CH17 and CH18 as lamps; the dot lights while the channel is set; they take no tap |
 | RSSI, LQ, SNR | CRSF only, in place of DIGITAL: the uplink signal strength in dBm, link quality in % and signal to noise ratio in dB; `---` when none arrived within 3s |
 
@@ -71,4 +75,4 @@ RAW DATA shows the last frame as hexadecimal bytes, 8 per row, up to 72 bytes. T
 ## Related pages
 
 - [Menu](overview.md): the SIMULATED mark.
-- [Receiver buses](https://github.com/subtilitas/rcbench/blob/main/docs/Receivers.md): the S.BUS, SUMD and CRSF frames and the decoder rules.
+- [Receiver buses](https://github.com/subtilitas/rcbench/blob/main/docs/Receivers.md): the S.BUS, SUMD, CRSF and EX Bus frames and the decoder rules.

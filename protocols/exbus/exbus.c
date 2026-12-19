@@ -170,7 +170,7 @@ unsigned exbus_channels(const exbus_packet_t *p, uint16_t *counts,
     if (b == NULL) {
         return 0u;
     }
-    for (unsigned i = 0u; i < ch && i < max && counts != NULL; ++i) {
+    for (size_t i = 0u; i < ch && i < max && counts != NULL; ++i) {
         counts[i] = (uint16_t)(b[2u * i] | ((unsigned)b[2u * i + 1u] << 8));
     }
     return ch;
@@ -212,10 +212,10 @@ size_t exbus_encode_channels(uint8_t head1, uint8_t id, const uint16_t *counts,
     if (n > EXBUS_CH_MAX || (counts == NULL && n != 0u)) {
         return 0u;
     }
-    for (unsigned i = 0u; i < n; ++i) {
+    for (size_t i = 0u; i < n; ++i) {
         blk[2u * i] = (uint8_t)(counts[i] & 0xFFu);
         blk[2u * i + 1u] = (uint8_t)(counts[i] >> 8);
     }
     return exbus_encode(EXBUS_HEAD_CHANNELS, head1, id, EXBUS_ID_CHANNELS, blk,
-                        2u * n, out, cap);
+                        (size_t)2u * n, out, cap);
 }
