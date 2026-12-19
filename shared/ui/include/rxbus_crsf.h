@@ -24,9 +24,6 @@
 extern "C" {
 #endif
 
-/** @brief Microseconds after which a link statistics frame is stale: 3s. */
-#define RXBUS_CRSF_LINK_FRESH_US 3000000u
-
 /** @brief A CRSF bus: the interface first, then its decoder. */
 typedef struct {
     rxbus_t        base;                /**< the interface; first          */
@@ -35,9 +32,7 @@ typedef struct {
     unsigned       raw_len;             /**< bytes of it held              */
     uint32_t       rc_frames;           /**< RC channels frames taken      */
     crsf_link_t    link;                /**< the newest link statistics    */
-    bool           have_link;           /**< one arrived since the reset   */
-    uint32_t       link_us;             /**< when it arrived               */
-    uint32_t       last_us;             /**< when the newest byte arrived  */
+    uint32_t       link_seq;            /**< link frames taken, 0: none    */
 } rxbus_crsf_t;
 
 /**

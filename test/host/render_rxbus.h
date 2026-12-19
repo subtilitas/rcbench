@@ -159,8 +159,12 @@ static void render_rxbus_pose(const char *view)
 
             if (bus->ops->byte(bus, w[i], us + (uint32_t)i * rxbus_char_us(id),
                                &f)) {
-                feed.link_have = bus->ops->link != NULL
-                                 && bus->ops->link(bus, &feed.link);
+                {
+                    uint32_t seq = 0u;
+
+                    feed.link_have = bus->ops->link != NULL
+                                     && bus->ops->link(bus, &feed.link, &seq);
+                }
                 feed.frame = f;
                 feed.have = true;
                 feed.gen = ++gen;

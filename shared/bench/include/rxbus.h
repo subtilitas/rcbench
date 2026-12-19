@@ -104,13 +104,17 @@ typedef struct {
      */
     unsigned (*raw)(const rxbus_t *b, uint8_t *out, unsigned max);
     /**
-     * @brief Reads the link report the bus carries beside its channels.
-     *        NULL for a bus that has none.
+     * @brief Reads the newest link report the bus carries beside its
+     *        channels.  NULL for a bus that has none.  The bus does not age
+     *        the report: it has no clock but the line's stamps, which stop
+     *        with the bytes; the caller counts the time since @p seq changed.
      * @param b   The bus.
-     * @param out Receives it.
-     * @return true when a report is fresh; @p out is left alone on false.
+     * @param out Receives the report; left alone while none came.
+     * @param seq Receives a number that changes with every report and is 0
+     *            while none came since the reset.
+     * @return true when a report came since the reset.
      */
-    bool (*link)(const rxbus_t *b, rxbus_link_t *out);
+    bool (*link)(const rxbus_t *b, rxbus_link_t *out, uint32_t *seq);
 } rxbus_ops_t;
 
 /** @brief A bus: its id and what it implements. */

@@ -154,7 +154,9 @@ Quelle: TBS, Crossfire-Protokollspezifikation,
   1500us, 1811 sind 2012us.
 - LINK zeigt den Uplink-RSSI der stärkeren Antenne in dBm, die Uplink-Linkqualität
   in % und den Uplink-SNR in dB aus dem neuesten Frame vom Typ 0x14, und `---`,
-  wenn innerhalb von 3s nach dem neuesten Byte keiner kam. ExpressLRS sendet ihn
+  wenn seit dem neuesten 3000ms vergangen sind, auch solange Kanalframes weiterlaufen
+  und auch wenn gar kein Byte mehr kommt. Das Alter wird auf der Uhr des Panels
+  gezählt. ExpressLRS sendet ihn
   standardmäßig etwa 10-mal in der Sekunde.
 - CRSF hat kein Failsafe-Flag. Ein Empfänger im Failsafe tut eines von zwei
   Dingen, einstellbar im Empfänger: Er sendet keinen Typ 0x16 mehr, und die Seite

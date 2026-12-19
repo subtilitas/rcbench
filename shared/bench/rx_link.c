@@ -40,6 +40,9 @@ static void forget(rx_link_t *l)
     l->ack_owed = false;
     l->skip = false;
     l->cont_ok = false;
+    l->link_seq = 0u;
+    l->link_ms = 0u;
+    memset(&l->link, 0, sizeof(l->link));
     l->have = false;
     l->frame_ms = 0u;
     l->bursts_cut = 0u;
@@ -204,6 +207,26 @@ static void feed_record(rx_link_t *l, uint8_t flags, uint32_t stamp,
 }
 
 /**
+ * @brief Notes when the bus's link report changes, on the panel's clock.
+ * @param l      The module.
+ * @param now_ms The time, ms.
+ */
+static void note_link(rx_link_t *l, uint32_t now_ms)
+{
+    rxbus_link_t r;
+    uint32_t seq = 0u;
+
+    if (l->bus == NULL || l->bus->ops->link == NULL) {
+        return;
+    }
+    if (l->bus->ops->link(l->bus, &r, &seq) && seq != l->link_seq) {
+        l->link = r;
+        l->link_seq = seq;
+        l->link_ms = now_ms;
+    }
+}
+
+/**
  * @brief Unpacks one block of RX_DATA into records and feeds them.
  * @param l      The module.
  * @param regs   The 32 registers; register 0 is the sequence number.
@@ -226,6 +249,7 @@ static void take_block(rx_link_t *l, const uint16_t *regs, uint32_t now_ms)
         }
         feed_record(l, b[at + 1u], le32(&b[at + 2u]), &b[at + 6u], len,
                     now_ms);
+        note_link(l, now_ms);
         at += 6u + len;
     }
 }
@@ -520,9 +544,10 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
         l->bus->ops->stats(l->bus, &out->stats);
         out->raw_len = (uint8_t)l->bus->ops->raw(l->bus, out->raw,
                                                  sizeof(out->raw));
-        if (l->bus->ops->link != NULL) {
-            out->link_have = l->bus->ops->link(l->bus, &out->link);
-        }
+        out->link_have = l->link_seq != 0u
+                         && (uint32_t)(now_ms - l->link_ms)
+                                <= RX_LINK_REPORT_FRESH_MS;
+        out->link = l->link;
     }
     out->bytes = (uint32_t)l->regs[LINK_RC_BYTES_LO]
                  | ((uint32_t)l->regs[LINK_RC_BYTES_HI] << 16);

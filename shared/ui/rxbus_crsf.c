@@ -36,14 +36,13 @@ static bool crsf_byte(rxbus_t *b, uint8_t byte, uint32_t now_us,
     crsf_frame_t f;
     uint16_t ticks[CRSF_CHANNELS];
 
-    s->last_us = now_us;
+    (void)now_us;
     if (!crsf_decode_byte(&s->dec, byte, &f)) {
         return false;
     }
     if (f.type == CRSF_TYPE_LINK_STATS) {
         if (crsf_unpack_link(f.payload, f.len, &s->link)) {
-            s->have_link = true;
-            s->link_us = now_us;
+            ++s->link_seq;
         }
         return false;
     }
@@ -84,9 +83,7 @@ static void crsf_reset(rxbus_t *b)
     crsf_decoder_reset(&s->dec);
     s->raw_len = 0u;
     s->rc_frames = 0u;
-    s->have_link = false;
-    s->link_us = 0u;
-    s->last_us = 0u;
+    s->link_seq = 0u;
 }
 
 /**
@@ -120,18 +117,18 @@ static unsigned crsf_raw(const rxbus_t *b, uint8_t *out, unsigned max)
 }
 
 /**
- * @brief The link statistics, while they are fresh.
+ * @brief The newest link statistics.
  * @param b   The bus.
  * @param out Receives them.
- * @return true when a link statistics frame arrived within 3s of the newest
- *         byte.
+ * @param seq Receives the count of link statistics frames taken.
+ * @return true when one was taken since the reset.
  */
-static bool crsf_link(const rxbus_t *b, rxbus_link_t *out)
+static bool crsf_link(const rxbus_t *b, rxbus_link_t *out, uint32_t *seq)
 {
     const rxbus_crsf_t *s = self_c(b);
 
-    if (!s->have_link
-        || (uint32_t)(s->last_us - s->link_us) > RXBUS_CRSF_LINK_FRESH_US) {
+    *seq = s->link_seq;
+    if (s->link_seq == 0u) {
         return false;
     }
     out->rssi_dbm = crsf_rssi_dbm(&s->link);

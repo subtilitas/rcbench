@@ -12,7 +12,8 @@ history is in git.
   channels of 11 bits, 992 = 1500us) and the link statistics frame (type
   0x14), and finds the next frame inside the bytes held after a wrong CRC.
   The state card shows the receiver's RSSI, link quality and SNR in the place
-  of the digital channels while a link frame is less than 3s old. The line is
+  of the digital channels until 3000ms after the newest link frame, counted on
+  the panel's clock, so the values go also when the bytes stop. The line is
   set to 416666 baud; a sender at 420000 baud is read by the same setting
   (0.79% shorter bits, 3% held). CRSF has no failsafe flag: a receiver that
   stops its channel frames reads NO SIGNAL after 250ms, one that sends

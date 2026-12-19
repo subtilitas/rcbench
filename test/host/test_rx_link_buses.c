@@ -271,6 +271,59 @@ TEST_CASE(crsf_is_silent_after_250ms_at_the_limit_and_the_link_report_stays)
     CHECK(feed().link_have);
 }
 
+TEST_CASE(crsf_link_values_expire_3000ms_after_the_report_when_the_stream_stops)
+{
+    rx_link_feed_t f;
+    uint32_t seen;
+
+    open_crsf(0u);
+    crsf_rc(h.now_us + 1000u, 1500u, 0u);
+    crsf_link_frame(h.now_us + 3000u, 66u, 91u);
+    ms(40u);
+    f = feed();
+    CHECK(f.link_have);
+    CHECK_EQ(f.link.rssi_dbm, -66);
+    seen = g_l.link_ms;
+    CHECK(seen != 0u);
+    /* The stream has stopped: no byte comes, and the clock runs on. */
+    while ((uint32_t)(now_ms - seen) < RX_LINK_REPORT_FRESH_MS) {
+        ms(1u);
+    }
+    CHECK_EQ(now_ms - seen, RX_LINK_REPORT_FRESH_MS);
+    CHECK(feed().link_have);
+    ms(1u);
+    CHECK(!feed().link_have);
+    CHECK(feed().silent);
+    /* A new report brings the values back; a new session takes them away. */
+    crsf_link_frame(h.now_us + 1000u, 50u, 80u);
+    ms(30u);
+    f = feed();
+    CHECK(f.link_have);
+    CHECK_EQ(f.link.rssi_dbm, -50);
+    CHECK_EQ(f.link.lq, 80u);
+    rx_link_want(&g_l, true, 1u, g_bus);
+    ms(60u);
+    CHECK(!feed().link_have);
+}
+
+TEST_CASE(a_crsf_report_that_is_not_repeated_expires_though_frames_keep_coming)
+{
+    open_crsf(0u);
+    crsf_link_frame(h.now_us + 500u, 70u, 90u);
+    for (unsigned i = 0; i < 20u; ++i) {
+        crsf_rc(h.now_us + 1000u + i * 200000u, 1500u, 0u);
+    }
+    ms(40u);
+    CHECK(feed().link_have);
+    ms(2900u);
+    CHECK(feed().have);
+    CHECK(!feed().silent);
+    CHECK(feed().link_have);
+    ms(200u);
+    CHECK(!feed().silent);
+    CHECK(!feed().link_have);
+}
+
 TEST_CASE(a_crsf_frame_after_a_framing_error_decodes_and_a_bad_crc_is_counted)
 {
     rx_link_feed_t f;
@@ -372,6 +425,8 @@ int main(void)
     RUN(a_change_of_bus_closes_the_line_and_opens_it_for_the_new_one);
     RUN(the_line_opens_for_crsf_and_rc_frames_and_link_statistics_come_out);
     RUN(crsf_is_silent_after_250ms_at_the_limit_and_the_link_report_stays);
+    RUN(crsf_link_values_expire_3000ms_after_the_report_when_the_stream_stops);
+    RUN(a_crsf_report_that_is_not_repeated_expires_though_frames_keep_coming);
     RUN(a_crsf_frame_after_a_framing_error_decodes_and_a_bad_crc_is_counted);
     RUN(the_line_opens_for_exbus_at_both_rates_and_a_channel_packet_comes_out);
     RUN(exbus_is_silent_after_200ms_at_the_limit);
