@@ -1,0 +1,270 @@
+/**
+ * @file
+ * @brief The panel's end of RX_CTL and RX_DATA (docs/LinkRx.md): the page
+ *        opened on a programming port, the receiver's bytes read in blocks,
+ *        and the frames decoded from them.
+ *
+ * rx_link_want() says what the screen asks: the line open on a port with a
+ * bus, or closed.  rx_link_service() runs every pass of the control task
+ * and, in at most RX_LINK_PASS_MAX exchanges, reads the page's status,
+ * sends the OPEN or CLOSE that makes the page match the ask, reads RX_DATA
+ * while the page holds the line, and acknowledges each block it took.
+ *
+ * Each record of a block is fed to the bus's decoder byte by byte, byte i
+ * stamped with the record's stamp plus i character times.  A record with a
+ * parity or framing error drops its whole burst and the decoder starts the
+ * next frame afresh; so does a record that follows lost bytes or dropped
+ * records.  None of these switches an output off: they are counted.
+ *
+ * Exchanges that go unanswered RX_LINK_RETRIES times in a row take the link
+ * as down.  The page parks the line by itself on a stop, an abort, a stop
+ * edge and a silent link; rx_link_stop() carries the panel's own stop to it
+ * as a STOP operation.
+ *
+ * Frame time is judged from the bytes: while the line is open, no frame for
+ * the bus's silence timeout (rxbus_silent_ms()) is silence.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#ifndef RCBENCH_RX_LINK_H
+#define RCBENCH_RX_LINK_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "link_pages.h"
+#include "rxbus.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief The protocol minor whose IOmcu has the pages. */
+#define RX_LINK_MINOR LINK_MINOR_RX
+/** @brief RX_DATA is read this often while the page holds the line, ms. */
+#define RX_LINK_POLL_MS 5u
+/** @brief RX_CTL is read this often while the page holds the line, ms. */
+#define RX_LINK_STATUS_MS 100u
+/** @brief RX_CTL is read this often while the page is free, ms. */
+#define RX_LINK_IDLE_MS 500u
+/** @brief Exchanges without an answer, in a row, that take the link down. */
+#define RX_LINK_RETRIES 3u
+/** @brief Exchanges one rx_link_service() call makes at most. */
+#define RX_LINK_PASS_MAX 4u
+/** @brief A refused OPEN is tried again after this long, ms. */
+#define RX_LINK_REFUSED_MS 1000u
+/** @brief A STOP is sent again this many times after a BAD_VALUE. */
+#define RX_LINK_URGENT_TRIES 6u
+/** @brief An exchange without an answer. */
+#define RX_LINK_NO_ANSWER (-1)
+/** @brief An exchange answered with ACK or DATA; a NACK's reason is above 0. */
+#define RX_LINK_ACK 0
+
+/** @brief The record flags of RX_DATA, as protocols/rxuart's RXU_F_*. */
+#define RX_LINK_F_PARITY  0x01u
+#define RX_LINK_F_FRAMING 0x02u  /**< a low stop bit                         */
+#define RX_LINK_F_LOST    0x04u  /**< bytes before the record were lost      */
+#define RX_LINK_F_CONT    0x08u  /**< the burst of the record before goes on */
+#define RX_LINK_F_DROP    0x10u  /**< records before it were dropped         */
+
+/** @brief One exchange, as the control task's link carries it. */
+typedef struct {
+    bool     write;   /**< a write of regs; otherwise a read              */
+    uint8_t  page;    /**< LINK_PAGE_RX_CTL or LINK_PAGE_RX_DATA          */
+    uint8_t  off;     /**< first register of the page                     */
+    uint8_t  n;       /**< registers, 1 to 32; a write 1 to 4             */
+    uint16_t regs[4]; /**< a write's registers                            */
+} rx_link_xfer_t;
+
+/**
+ * @brief Carries out one exchange.
+ * @param ctx  The caller's.
+ * @param x    The exchange.
+ * @param regs Receives a read's registers.
+ * @return RX_LINK_ACK, a NACK's reason, or RX_LINK_NO_ANSWER.
+ */
+typedef int (*rx_link_xchg_fn)(void *ctx, const rx_link_xfer_t *x,
+                               uint16_t *regs);
+
+/** @brief Where the page and the link stand, as the screen tells them. */
+typedef enum {
+    RX_LINK_S_DOWN = 0, /**< no IOmcu answers                              */
+    RX_LINK_S_NO_PAGE,  /**< the IOmcu has no receiver pages               */
+    RX_LINK_S_IDLE,     /**< the line is not asked for and the page is free */
+    RX_LINK_S_OPENING,  /**< the line is asked for; the page is not open   */
+    RX_LINK_S_REFUSED,  /**< the last OPEN was refused; refusal says why   */
+    RX_LINK_S_RUN,      /**< the page holds the line and it listens        */
+    RX_LINK_S_STOPPED,  /**< the page holds the line, parked               */
+    RX_LINK_S_NOT_BACK, /**< a CLOSE left the pin with the page            */
+} rx_link_status_t;
+
+/** @brief What the screen draws. */
+typedef struct {
+    uint8_t       status;   /**< a rx_link_status_t                          */
+    uint8_t       refusal;  /**< the last command's link_rx_ref_t            */
+    uint8_t       result;   /**< the last operation's link_rx_result_t       */
+    uint8_t       port;     /**< the programming port asked for, 0 to 3      */
+    uint8_t       bus;      /**< the bus asked for, an rxbus_id_t            */
+    bool          silent;   /**< RUN and no frame within the bus's timeout   */
+    bool          have;     /**< a frame was decoded since the OPEN          */
+    uint32_t      gen;      /**< frames decoded since the module started; it
+                                 never goes back, so a new session's first
+                                 frame is a new generation to the screen    */
+    rxbus_frame_t frame;    /**< the newest frame                            */
+    rxbus_stats_t stats;    /**< the decoder's counters                      */
+    uint8_t       raw[RXBUS_RAW_MAX]; /**< the newest frame's bytes          */
+    uint8_t       raw_len;  /**< bytes of raw held                           */
+    uint32_t      bytes;    /**< bytes the page received since the OPEN      */
+    uint32_t      parity;   /**< bytes with a parity error                   */
+    uint32_t      framing;  /**< bytes with a low stop bit                   */
+    uint32_t      lost;     /**< losses on the line                          */
+    uint32_t      dropped;  /**< records the page's queue did not hold       */
+    uint32_t      bursts_cut; /**< bursts this end dropped for an error      */
+    uint32_t      now_ms;   /**< the time of this reading                    */
+} rx_link_feed_t;
+
+/** @brief The module's state.  Control task only. */
+typedef struct {
+    rxbus_t *bus;          /**< the decoder of the bus asked for            */
+    bool     up;           /**< an IOmcu answers                            */
+    bool     has_page;     /**< it has the pages                            */
+    bool     known;        /**< RX_CTL was read since the link came up      */
+    bool     want_open;    /**< the screen asks for the line                */
+    uint8_t  want_port;    /**< its port                                    */
+    uint8_t  want_bus;     /**< its bus                                     */
+    bool     restart;      /**< rx_link_restart(): CLOSE, then OPEN, owed   */
+    bool     hold_off;     /**< a STOPPED page is not opened again until
+                                rx_link_want() asks again                   */
+    bool     refused;      /**< the last OPEN was refused                   */
+    bool     open_sent;    /**< an OPEN went and its answer is not read     */
+    uint32_t refused_ms;   /**< when the refusal was read                   */
+    bool     stop_owed;    /**< a STOP is to be sent                        */
+    uint8_t  stop_tries;   /**< BAD_VALUE answers to it so far              */
+    bool     poll_now;     /**< a status read is owed at once               */
+    uint8_t  tries;        /**< exchanges unanswered in a row               */
+    bool     polled;       /**< status_ms and data_ms mean something        */
+    uint32_t status_ms;    /**< when RX_CTL was last read                   */
+    uint32_t data_ms;      /**< when RX_DATA was last read                  */
+    uint16_t regs[LINK_RC_COUNT]; /**< RX_CTL as last read                  */
+    uint16_t last_seq;     /**< the sequence of the block last taken        */
+    bool     ack_owed;     /**< that block's acknowledgement did not go     */
+    bool     skip;         /**< the rest of a burst with an error           */
+    bool     have;         /**< a frame was decoded since the OPEN          */
+    uint32_t gen;          /**< frames decoded since the module started     */
+    uint32_t frame_ms;     /**< when the newest frame came                  */
+    uint32_t open_ms;      /**< when the line was last seen to open         */
+    uint32_t bursts_cut;   /**< bursts dropped for an error                 */
+    rxbus_frame_t frame;   /**< the newest frame                            */
+    uint32_t now_ms;       /**< the time of the last service call           */
+} rx_link_t;
+
+/**
+ * @brief Clears the module and hands it its decoder.
+ * @param l   The module.
+ * @param bus The decoder of the bus first asked for; NULL is ignored.
+ */
+void rx_link_init(rx_link_t *l, rxbus_t *bus);
+
+/**
+ * @brief Says what the screen asks.
+ *
+ * A change of port or bus while the page holds the line closes it and opens
+ * it again.  An ask of the same line after the page said STOPPED opens it
+ * again.
+ *
+ * @param l    The module.
+ * @param open true to hold the line, false to give it back.
+ * @param port The programming port, 0 to 3.
+ * @param bus  The decoder to feed, matching the bus; its id is the bus asked.
+ */
+void rx_link_want(rx_link_t *l, bool open, uint8_t port, rxbus_t *bus);
+
+/**
+ * @brief Tells it an IOmcu answered the identity read.
+ * @param l     The module.
+ * @param minor The IOmcu's protocol minor.
+ * @param caps  Its IDENTITY capability bitmap; the pages need
+ *              LINK_CAP_RECEIVER, which boards 3 and 4 do not report.
+ */
+void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps);
+
+/**
+ * @brief Asks for the held line to be closed and opened again, as the tap on
+ *        a stopped line does.  The request stays until a CLOSE is
+ *        acknowledged or the page reads free, however often the status is
+ *        read meanwhile.
+ * @param l The module.
+ */
+void rx_link_restart(rx_link_t *l);
+
+/**
+ * @brief Tells it the link is gone.
+ * @param l The module.
+ */
+void rx_link_lost(rx_link_t *l);
+
+/**
+ * @brief Carries the panel's stop to the page as a STOP operation.
+ * @param l The module.
+ */
+void rx_link_stop(rx_link_t *l);
+
+/**
+ * @brief The control task's call: up to RX_LINK_PASS_MAX exchanges.
+ * @param l      The module.
+ * @param now_ms The time, ms, wrapping.
+ * @param xchg   The exchange.
+ * @param ctx    Its context.
+ * @return The exchanges made.
+ */
+unsigned rx_link_service(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
+                         void *ctx);
+
+/**
+ * @brief What the screen draws.
+ * @param l      The module.
+ * @param now_ms The time, ms.
+ * @param out    Receives it.
+ */
+void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out);
+
+/**
+ * @brief Whether the page holds a programming port for the receiver.
+ * @param l    The module.
+ * @param port Receives the port when it does, if not NULL.
+ * @return true while the page is RUN, STOPPED or NOT_BACK.
+ */
+bool rx_link_held(const rx_link_t *l, uint8_t *port);
+
+/* --------------------------------------------- from the screen to the task */
+
+/**
+ * @brief The RECEIVER screen's ask, from the render loop to the control task.
+ *
+ * @param open true to hold the line, false to give it back.
+ * @param port The programming port, 0 to 3.
+ * @param bus  The bus, an rxbus_id_t.
+ */
+void rx_want_post(bool open, uint8_t port, uint8_t bus);
+
+/**
+ * @brief The screen asks the line again after a stop or a refusal: the
+ *        control task closes it and opens it again.
+ */
+void rx_want_restart(void);
+
+/**
+ * @brief The control task's read of the ask.
+ * @param open    Receives the ask's open flag.
+ * @param port    Receives the port.
+ * @param bus     Receives the bus.
+ * @param restart Receives true once for each rx_want_restart() since the last
+ *                call.
+ */
+void rx_want_poll(bool *open, uint8_t *port, uint8_t *bus, bool *restart);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* RCBENCH_RX_LINK_H */

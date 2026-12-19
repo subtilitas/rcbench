@@ -701,4 +701,17 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_RBMOD_PORTS] = {
         "rbmod_ports", "",
         SET_CAT_COUNT, SET_TYPE_INT, 0, 2, 1, 0, NULL, 0 },
+    /*
+     * The RECEIVER screen's bus and programming port, chosen on that screen:
+     * rx_bus 0 is AUTO, n is the bus with id n - 1 (rxbus.h); rx_port is
+     * 0 to 3, the programming port the receiver is on.  AUTO opens S.BUS
+     * until the panel can find a bus.  In no category: on no SETUP screen
+     * and in no category's reset.
+     */
+    [SET_RX_BUS] = {
+        "rx_bus", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 7, 1, 1, NULL, 0 },
+    [SET_RX_PORT] = {
+        "rx_port", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 3, 1, 0, NULL, 0 },
 };

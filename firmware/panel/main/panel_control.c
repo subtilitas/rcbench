@@ -495,6 +495,7 @@ void control_task(void *arg)
         esc_pass(out_link);
         yge_commands();
         yge_pass(out_link);
+        rx_pass(out_link);
         (void)outputs_keepalive(&s_out, PANEL_CH_THROTTLE, now_ms());
         servo_link_service(out_link);
 

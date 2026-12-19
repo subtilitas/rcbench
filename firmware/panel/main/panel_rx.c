@@ -1,0 +1,129 @@
+/**
+ * @file
+ * @brief The control task's half of the RECEIVER screen: the RX_CTL and
+ *        RX_DATA pages' link module (rx_link.h), the screen's ask, a stop,
+ *        and what the screen is fed.
+ *
+ * The RECEIVER screen (analyser_screen.h) posts what it asks with
+ * rx_want_post(): the line open on a port with a bus, or closed.  rx_pass()
+ * runs every pass of the control task, 5ms, and hands the ask to the link
+ * module, which makes at most RX_LINK_PASS_MAX exchanges.  Every stop this
+ * end latches is the page's STOP operation.  The page holds no ARM and no
+ * supply: the bench arms and drives its other outputs while it listens.
+ * rx_publish() fills the screen's feed under the snapshot's lock.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <string.h>
+
+#include "analyser_screen.h"
+#include "arming.h"
+#include "link_host.h"
+#include "link_pages.h"
+#include "panel.h"
+#include "rx_link.h"
+#include "rxbus_sbus.h"
+
+/** @brief The receiver pages' module (4.51).  Control task only. */
+rx_link_t s_rx_link;
+
+/** @brief The S.BUS decoder the module feeds. */
+static rxbus_sbus_t s_rx_sbus;
+/** @brief The stop count as last seen, for the edge. */
+static uint32_t     s_rx_stops;
+/** @brief The link as last seen, for the edge. */
+static bool         s_rx_up;
+/** @brief The IOmcu answered its identity read: the minor, 0 for none.
+ *         Written by the polling task, taken by the control task. */
+static volatile uint16_t s_rx_minor;
+/** @brief Its capability bitmap, with the minor. */
+static volatile uint16_t s_rx_caps;
+
+void rx_init(void)
+{
+    rx_link_init(&s_rx_link, rxbus_sbus_init(&s_rx_sbus));
+    s_rx_stops = arming_stop_count(&s_arm);
+    s_rx_up = false;
+}
+
+void rx_came_up(uint16_t minor, uint16_t caps)
+{
+    s_rx_caps = caps;
+    s_rx_minor = minor;
+}
+
+/**
+ * @brief One exchange of the pages, as rx_link_xchg_fn.
+ * @param ctx  Unused.
+ * @param x    The exchange.
+ * @param regs Receives a read's registers.
+ * @return RX_LINK_ACK, a NACK's reason, or RX_LINK_NO_ANSWER.
+ */
+static int rx_xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
+{
+    link_msg_t reply = { 0 };
+    const bool answered =
+        x->write ? write_regs(&s_host, x->page, x->off, x->n, x->regs, &reply)
+                 : read_regs(&s_host, x->page, x->off, x->n, &reply);
+
+    (void)ctx;
+    if (!answered) {
+        return RX_LINK_NO_ANSWER;
+    }
+    if (reply.op == LINK_OP_NACK) {
+        return (int)reply.regs[0];
+    }
+    if (!x->write) {
+        if (reply.op != LINK_OP_DATA || reply.count < x->n) {
+            return RX_LINK_NO_ANSWER;
+        }
+        memcpy(regs, reply.regs, (size_t)x->n * sizeof(regs[0]));
+    }
+    return RX_LINK_ACK;
+}
+
+__attribute__((noinline)) void rx_pass(bool link_up)
+{
+    bool open = false;
+    bool restart = false;
+    uint8_t port = 0u;
+    uint8_t bus = 0u;
+    const uint16_t minor = s_rx_minor;
+    const uint32_t stops = arming_stop_count(&s_arm);
+
+    if (minor != 0u) {
+        s_rx_minor = 0u;
+        rx_link_came_up(&s_rx_link, minor, s_rx_caps);
+    }
+    if (s_rx_up && !link_up) {
+        rx_link_lost(&s_rx_link);
+    }
+    s_rx_up = link_up;
+    if (stops != s_rx_stops) {
+        s_rx_stops = stops;
+        rx_link_stop(&s_rx_link);
+    }
+    rx_want_poll(&open, &port, &bus, &restart);
+    rx_link_want(&s_rx_link, open, port, s_rx_link.bus);
+    if (restart) {
+        rx_link_restart(&s_rx_link);
+    }
+    if (link_up) {
+        (void)rx_link_service(&s_rx_link, now_ms(), rx_xchg, NULL);
+    }
+}
+
+void rx_publish(rx_link_feed_t *f)
+{
+    rx_link_feed(&s_rx_link, now_ms(), f);
+}
+
+void rx_ui_service(void)
+{
+    static rx_link_feed_t feed;
+
+    snap_lock();
+    feed = s_snap.rx;
+    snap_unlock();
+    analyser_screen_feed(&feed);
+}

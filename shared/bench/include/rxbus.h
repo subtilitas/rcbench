@@ -1,0 +1,145 @@
+/**
+ * @file
+ * @brief One receiver bus behind one interface: bytes in, frames out.
+ *
+ * rx_link.h reads the bytes of a receiver's bus from the IOmcu (RX_DATA,
+ * docs/LinkRx.md) and feeds them, one at a time with the time each arrived,
+ * to the rxbus_t of the bus in use.  A bus is a decoder with a character
+ * time and a silence timeout; it reports each complete frame as an
+ * rxbus_frame_t.  The S.BUS decoder (shared/ui/rxbus_sbus.c, on
+ * protocols/sbus) is the one bus behind it today. The wire numbers of the
+ * other buses are fixed here, so a bus is added without a change to the link
+ * pages or the setting.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#ifndef RCBENCH_RXBUS_H
+#define RCBENCH_RXBUS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief Channels one frame holds at most. */
+#define RXBUS_CH_MAX 16u
+/** @brief Bytes of the newest frame a decoder keeps for the raw view. */
+#define RXBUS_RAW_MAX 32u
+
+/**
+ * @brief The buses, numbered as RX_CTL's OPEN takes them (docs/LinkRx.md).
+ */
+typedef enum {
+    RXBUS_SBUS = 0,       /**< S.BUS, 100000 baud, 8E2, inverted            */
+    RXBUS_IBUS,           /**< iBUS, 115200 baud                            */
+    RXBUS_SUMD,           /**< SUMD, 115200 baud                            */
+    RXBUS_CRSF,           /**< CRSF, 416666 baud                            */
+    RXBUS_SRXL2,          /**< SRXL2, 115200 baud, receive only             */
+    RXBUS_EXBUS,          /**< EX Bus, 125000 baud                          */
+    RXBUS_EXBUS_FAST,     /**< EX Bus, 250000 baud                          */
+    RXBUS_COUNT           /**< buses on the wire                            */
+} rxbus_id_t;
+
+/**
+ * @brief The values of the rx_bus setting: 0 lets the panel find the bus,
+ *        a bus's id plus 1 chooses it.  AUTO is stored and shown; until the
+ *        panel can find a bus it opens S.BUS (rxbus_resolve()).
+ */
+#define RXBUS_CHOICE_AUTO 0u
+
+/** @brief One decoded frame. */
+typedef struct {
+    uint16_t us[RXBUS_CH_MAX]; /**< the channels, as pulse widths, us      */
+    uint8_t  n;                /**< channels the frame has, 0 to 16        */
+    bool     ch17;             /**< the digital channel 17                 */
+    bool     ch18;             /**< the digital channel 18                 */
+    bool     failsafe;         /**< the receiver sends its failsafe values */
+    bool     frame_lost;       /**< the receiver lost a frame              */
+} rxbus_frame_t;
+
+/** @brief What a decoder counted. */
+typedef struct {
+    uint32_t frames;   /**< complete frames                                */
+    uint32_t resyncs;  /**< bytes dropped looking for a frame start        */
+    uint32_t bad_tail; /**< right header and length, wrong tail            */
+} rxbus_stats_t;
+
+/** @brief A receiver bus: an id and its decoder's operations. */
+typedef struct rxbus rxbus_t;
+
+/** @brief What a bus implements. */
+typedef struct {
+    /**
+     * @brief Takes one byte.
+     * @param b      The bus.
+     * @param byte   The byte.
+     * @param now_us The 32-bit microsecond time it arrived, wrapping.
+     * @param out    Receives the frame when one completes.
+     * @return true when @p out holds a frame.
+     */
+    bool (*byte)(rxbus_t *b, uint8_t byte, uint32_t now_us,
+                 rxbus_frame_t *out);
+    /** @brief Forgets the half-collected frame; the counters stay. */
+    void (*resync)(rxbus_t *b);
+    /** @brief Forgets everything, the counters included. */
+    void (*reset)(rxbus_t *b);
+    /** @brief Reads the counters. */
+    void (*stats)(const rxbus_t *b, rxbus_stats_t *out);
+    /**
+     * @brief Copies the newest complete frame's bytes.
+     * @return Bytes copied, 0 to @p max.
+     */
+    unsigned (*raw)(const rxbus_t *b, uint8_t *out, unsigned max);
+} rxbus_ops_t;
+
+/** @brief A bus: its id and what it implements. */
+struct rxbus {
+    rxbus_id_t id;           /**< which bus                              */
+    const rxbus_ops_t *ops;  /**< its decoder                            */
+};
+
+/**
+ * @brief Milliseconds without a frame after which a bus is called silent.
+ * @param id The bus.
+ * @return 100 for S.BUS, iBUS, SUMD and SRXL2, 250 for CRSF, 200 for EX Bus;
+ *         100 for an id past the table.
+ */
+uint32_t rxbus_silent_ms(rxbus_id_t id);
+
+/**
+ * @brief The time one character takes on a bus's line.
+ * @param id The bus.
+ * @return us, rounded up: 120 for S.BUS (12 bits at 100000 baud), 87 for
+ *         iBUS (10 bits at 115200 baud); 0 for an id past the table.
+ */
+uint32_t rxbus_char_us(rxbus_id_t id);
+
+/**
+ * @brief The name the screen shows.
+ * @param id The bus.
+ * @return "S.BUS", "IBUS" ..., or "?" for an id past the table.
+ */
+const char *rxbus_name(rxbus_id_t id);
+
+/**
+ * @brief Whether the panel decodes a bus.
+ * @param id The bus.
+ * @return true for S.BUS; false for the others until their decoders exist.
+ */
+bool rxbus_decoded(rxbus_id_t id);
+
+/**
+ * @brief The bus an rx_bus setting value opens.
+ * @param choice RXBUS_CHOICE_AUTO or a bus's id plus 1.
+ * @return The bus; S.BUS for AUTO and for a value that is not a decoded bus.
+ */
+rxbus_id_t rxbus_resolve(unsigned choice);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* RCBENCH_RXBUS_H */

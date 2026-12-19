@@ -261,6 +261,9 @@ typedef enum {
     SET_SNODE_EN,
     /* --- kept, on no screen (ui_board.h) ------------------------------- */
     SET_RBMOD_PORTS,
+    /* --- the RECEIVER screen's bus and port (analyser_screen.h) -------- */
+    SET_RX_BUS,
+    SET_RX_PORT,
 
     SETTING_COUNT
 } setting_id_t;

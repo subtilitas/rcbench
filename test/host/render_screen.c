@@ -71,6 +71,7 @@
 #include "node_balance.h"
 #include "battery_screen.h"
 #include "analyser_screen.h"
+#include "rx_link.h"
 #include "instruments_spots.h"
 #include "motor_screen.h"
 #include "servo_screen.h"
@@ -901,6 +902,9 @@ static bool render_port_ask(uint8_t seq, uint8_t port,
     (void)value;
     return true;
 }
+
+#define PORT_FACE_X 600   /**< Inside RECEIVER's port face, px. */
+#define PORT_FACE_Y 30    /**< Its middle, body px. */
 
 static void tap(int x, int y)
 {
@@ -4520,6 +4524,46 @@ static void pose_motor_balance(const char *view)
  * @param id   The screen of the shot.
  * @param view The golden's name.
  */
+/**
+ * @brief The RECEIVER views that act on the screen once it is on top:
+ *        analyser-rbmod-ports the port list open, -stopped the line parked
+ *        after a stop, -held the OPEN refused for a port another page holds.
+ * @param id   The screen of the shot.
+ * @param view The golden's name.
+ */
+static void render_analyser_pose(ui_screen_id_t id, const char *view)
+{
+    rx_link_feed_t f;
+
+    if (id != SCREEN_ANALYSER) {
+        return;
+    }
+    memset(&f, 0, sizeof(f));
+    f.now_ms = 3000u;
+    f.status = (uint8_t)RX_LINK_S_RUN;
+    f.have = true;
+    f.gen = 1u;
+    analyser_screen_stats(&f.stats);   /* the counters the pushed frames left */
+    if (strcmp(view, "analyser-silent") == 0) {
+        /* The IOmcu answers and the line listens; no frame has come. */
+        f.have = false;
+        f.gen = 0u;
+        f.now_ms = 1000u;
+        analyser_screen_feed(&f);
+    } else if (strcmp(view, "analyser-rbmod-ports") == 0) {
+        tap(PORT_FACE_X, UI_BAND_H + PORT_FACE_Y);
+    } else if (strcmp(view, "analyser-rbmod-stopped") == 0) {
+        f.status = (uint8_t)RX_LINK_S_STOPPED;
+        analyser_screen_feed(&f);
+    } else if (strcmp(view, "analyser-rbmod-held") == 0) {
+        f.status = (uint8_t)RX_LINK_S_REFUSED;
+        f.refusal = (uint8_t)LINK_RX_REF_HELD;
+        f.have = false;
+        f.gen = 0u;
+        analyser_screen_feed(&f);
+    }
+}
+
 static void pose_analyser_views(ui_screen_id_t id, const char *view)
 {
     if (id == SCREEN_BALANCE && strcmp(view, "balance-node") == 0) {
@@ -6063,6 +6107,7 @@ int main(int argc, char **argv)
         render_files_pose(view);
     }
     render_rudder_pose(view);
+    render_analyser_pose(id, view);
     render_servo_label_pose(view);
     (void)render_outputs_pose(view);
     rauto_rbmod_hold(view);

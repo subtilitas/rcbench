@@ -3962,13 +3962,13 @@ must be answered first; with the output on the list does not open.
 
 ![Receiver](img/analyser.png)
 
-RECEIVER has sixteen channels in two columns of eight 44px lanes. Each
+RECEIVER has sixteen channels in two columns of eight 38px lanes. Each
 lane shows its channel name in 10 x 20, history, a 56px bar for the current
 value and microseconds in 8 x 16. History contains 200 samples, one pixel
 each: about 2.8s at 71 frames per second (one S.BUS frame every 14ms).
 CH17 and CH18 are digital channels. A glitch appears as a spike in one
 lane. A dropout puts one gap sample into every lane: a 1px line over the
-lane's 30px trough in all sixteen at the same sample, with the trace
+lane's 24px trough in all sixteen at the same sample, with the trace
 broken on both sides.
 
 RATE is the frames of a window of at least 1000ms divided by the window's
@@ -3978,14 +3978,35 @@ In NO SIGNAL the traces, bars and values of the last frame stay in the
 faint colour (`UI_C_TEXT_FAINT`).
 
 The 260px state card on the right shows the state in 20 x 36, followed
-by up to three lines of 12 x 24 explanation. BUS, RATE, FRAMES, RESYNC
-and BAD TAIL use 26px rows. CH17 and CH18 have 36px lamps that light when
-the channel is set; they are not interactive. CHANNELS and RAW DATA are
+by up to three lines of 12 x 24 explanation. BUS, RATE, FRAMES, RESYNC,
+BAD TAIL and LINE ERR use 26px rows. CH17 and CH18 are 36px lamps side by
+side that light when the channel is set; they are not interactive. CHANNELS and RAW DATA are
 150 x 48px tabs. RAW DATA shows the last frame's bytes, eight per row,
 and decoder counts in 8 x 16. The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
-No firmware feeds RECEIVER (see [Receiver buses](Receivers.md)); the
-screen shows NO SIGNAL.
+Right of the tabs are two choice faces, 48px tall: the bus (S.BUS; locked
+while the panel decodes one bus) and the programming port, named as the SERVO
+page names it, `PROGP02  GPIO 13` (`PROG PORT 2` on a board whose pins are not
+known). The port face opens a list of the four
+ports; a row chooses the port, a tap outside closes the list. Under the lanes
+the PROG 5V box switches the ports' 5V for the receiver: PROG 5V ON is a 2s
+hold, PROG 5V OFF acts on the press. The screen asks the IOmcu for the line
+when it comes on top and gives it back when it goes ([Receiver buses](Receivers.md)).
+
+![Receiver on the rbmod carrier](img/analyser-rbmod.png)
+
+![The port list](img/analyser-rbmod-ports.png)
+
+While the line is not listening the state block reads NO SIGNAL and its line
+says why: the IOmcu does not answer, it has no receiver page, the line is
+opening, another page holds the ports or the heartbeat is missing (tap to try
+again), the port has no pin, or the line is parked after a stop (tap to listen
+again). A tap on the state block asks the line again after a stop, a refusal
+or a pin that did not come back. LINE ERR reads `---` until the line listens.
+
+![The line parked after a stop](img/analyser-rbmod-stopped.png)
+
+![The line refused for a port another page holds](img/analyser-rbmod-held.png)
 
 The state block shows one of NO SIGNAL, FAILSAFE, FRAME LOST and LIVE, with one
 line of explanation:
