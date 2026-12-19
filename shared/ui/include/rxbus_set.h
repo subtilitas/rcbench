@@ -14,6 +14,7 @@
 
 #include "rxbus.h"
 #include "rxbus_crsf.h"
+#include "rxbus_exbus.h"
 #include "rxbus_sbus.h"
 #include "rxbus_sumd.h"
 
@@ -26,6 +27,8 @@ typedef struct {
     rxbus_sbus_t sbus; /**< S.BUS */
     rxbus_sumd_t sumd; /**< SUMD  */
     rxbus_crsf_t crsf; /**< CRSF  */
+    rxbus_exbus_t exbus;      /**< EX Bus at 125000 baud */
+    rxbus_exbus_t exbus_fast; /**< EX Bus at 250000 baud */
 } rxbus_set_t;
 
 /**

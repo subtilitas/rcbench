@@ -9,7 +9,8 @@
  * rxbus_frame_t.  The S.BUS decoder (shared/ui/rxbus_sbus.c, on
  * protocols/sbus) is one bus behind it; SUMD (shared/ui/rxbus_sumd.c, on
  * protocols/sumd) and CRSF (shared/ui/rxbus_crsf.c, on protocols/crsf) are
- * others.  The wire numbers of the other buses are fixed
+ * others; EX Bus (shared/ui/rxbus_exbus.c, on protocols/exbus) is two buses,
+ * one for each of its bauds.  The wire numbers of the other buses are fixed
  * here, so a bus is added without a change to the link pages or the setting.
  *
  * SPDX-License-Identifier: MIT
@@ -167,15 +168,16 @@ bool rxbus_has_link(rxbus_id_t id);
 /**
  * @brief The name the screen shows.
  * @param id The bus.
- * @return "S.BUS", "IBUS" ..., or "?" for an id past the table.
+ * @return "S.BUS", "IBUS" ..., "EX 125" and "EX 250" for the two EX Bus
+ *         rates, or "?" for an id past the table.
  */
 const char *rxbus_name(rxbus_id_t id);
 
 /**
  * @brief Whether the panel decodes a bus.
  * @param id The bus.
- * @return true for S.BUS, SUMD and CRSF; false for the others until their
- *         decoders exist.
+ * @return true for S.BUS, SUMD, CRSF and the two EX Bus rates; false for the
+ *         others until their decoders exist.
  */
 bool rxbus_decoded(rxbus_id_t id);
 

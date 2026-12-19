@@ -26,8 +26,8 @@ static const rxbus_row_t k_rows[RXBUS_COUNT] = {
     [RXBUS_SUMD]       = { "SUMD",   100u, 10u, 115200u, 1000u, true,  true,  false, false },
     [RXBUS_CRSF]       = { "CRSF",   250u, 10u, 416666u, 0u,    true,  true,  false, true  },
     [RXBUS_SRXL2]      = { "SRXL2",  100u, 10u, 115200u, 0u,    true,  false, false, false },
-    [RXBUS_EXBUS]      = { "EX BUS", 200u, 10u, 125000u, 0u,    true,  false, false, false },
-    [RXBUS_EXBUS_FAST] = { "EX BUS", 200u, 10u, 250000u, 0u,    true,  false, false, false },
+    [RXBUS_EXBUS]      = { "EX 125", 200u, 10u, 125000u, 0u,    true,  true,  false, false },
+    [RXBUS_EXBUS_FAST] = { "EX 250", 200u, 10u, 250000u, 0u,    true,  true,  false, false },
 };
 
 uint32_t rxbus_silent_ms(rxbus_id_t id)
