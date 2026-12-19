@@ -109,6 +109,12 @@ Warteschlange hält 4 Blöcke. Ein Record, der in eine volle Warteschlange nicht
 passt, wird verworfen und in `DROPPED` gezählt; der nächste abgelegte Record
 trägt Flag 4.
 
+Jedes Byte, das die Leitung vor einem Stopp empfangen hat, ist über `RX_DATA`
+bis CLOSE lesbar oder gezählt: ein auf der Leitung verlorenes Byte in `LOST`,
+ein Record, den die Warteschlange nicht halten konnte, in `DROPPED`. Ein Stopp
+nimmt jeden Eintrag, den der Ring der Leitung hält, höchstens 2048, bevor er
+die Leitung parkt. Die Zeit dafür auf dem Chip ist nicht gemessen.
+
 `RX_DATA` zeigt den ältesten Block, der nicht bestätigt ist. Ein Lesen verbraucht
 nichts, eine verlorene Antwort verliert also nichts. Das Panel gibt den Block
 frei, indem es seine Sequenznummer in `RX_CTL` Register 4 schreibt. Eine

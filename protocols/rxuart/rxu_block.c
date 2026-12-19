@@ -66,6 +66,7 @@ bool rxu_block_put(rxu_block_t *b, const rxu_rec_t *rec)
         rxu_block_seal(b);
         if (b->cur_used + RXU_REC_HEAD + rec->len > RXU_BLOCK_BYTES) {
             ++b->dropped;
+            b->dropped_bytes += rec->len;
             b->drop_next = true;
             return false;
         }

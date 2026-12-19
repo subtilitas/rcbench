@@ -104,6 +104,12 @@ what one or a few passes received. The queue holds 4 blocks. A record that does
 not fit a full queue is dropped and counted in `DROPPED`; the next record stored
 carries flag 4.
 
+Every byte the line received before a stop is readable through `RX_DATA`
+until CLOSE, or counted: a byte lost on the line in `LOST`, a record the queue
+could not hold in `DROPPED`. A stop takes every entry the line's ring holds,
+at most 2048, before it parks the line. The time that takes on the chip is not
+measured.
+
 `RX_DATA` shows the oldest block that has not been acknowledged. A read
 consumes nothing, so a reply that is lost loses nothing. The panel releases the
 block by writing its sequence number to `RX_CTL` register 4. A sequence number

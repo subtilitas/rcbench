@@ -22,6 +22,15 @@
  * | CLOSE, the port refuses the pin | closed | NOT_BACK; CLOSE tries again |
  * | restart of the IOmcu | the chip's reset state | FREE |
  *
+ * Invariant: every byte the line received before a stop is either readable
+ * through RX_DATA until CLOSE, or counted: a byte lost on the line in LOST, a
+ * record the queue could not hold in DROPPED; it is never silently gone.
+ * A park takes every entry the line's ring holds (at most RXU_RING_ENTRIES,
+ * 2048; worst-case time on the chip not measured), closes the burst under way
+ * and seals the block, and an acknowledgement that frees room seals the
+ * record that waited for it.  test_rx_port's property test checks it byte by
+ * byte over random sequences.
+ *
  * SPDX-License-Identifier: MIT
  */
 #ifndef RCBENCH_RX_PORT_H
