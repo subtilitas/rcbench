@@ -6,6 +6,19 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER decodes CRSF (TBS Crossfire, ExpressLRS; 8N1, not inverted):
+  `protocols/crsf` takes frames by sync byte 0xC8, length (2 to 62) and
+  CRC-8 (polynomial 0xD5), unpacks the RC channels frame (type 0x16, 16
+  channels of 11 bits, 992 = 1500us) and the link statistics frame (type
+  0x14), and finds the next frame inside the bytes held after a wrong CRC.
+  The state card shows the receiver's RSSI, link quality and SNR in the place
+  of the digital channels while a link frame is less than 3s old. The line is
+  set to 416666 baud; a sender at 420000 baud is read by the same setting
+  (0.79% shorter bits, 3% held). CRSF has no failsafe flag: a receiver that
+  stops its channel frames reads NO SIGNAL after 250ms, one that sends
+  failsafe values reads LIVE. Above about 190 frames a second whole bursts are
+  dropped and counted in LINE ERR (not measured on a receiver). Source: TBS,
+  Crossfire protocol specification ([Receiver buses](docs/Receivers.md)).
 - RECEIVER carries the byte stamps across the records of a burst: a record
   that continues the one before takes its first stamp from the last byte
   before it plus one character time, so the real idle between bytes (0 to 3

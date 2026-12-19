@@ -76,6 +76,8 @@ typedef struct {
 typedef struct {
     uint8_t  buf[CRSF_FRAME_MAX]; /**< bytes of the frame being collected */
     uint8_t  len;                 /**< bytes held in buf */
+    uint8_t  last[CRSF_FRAME_MAX]; /**< the newest complete frame */
+    uint8_t  last_len;            /**< bytes of it, 0 before the first */
 
     uint32_t frames;   /**< complete frames of any type */
     uint32_t resyncs;  /**< bytes thrown away looking for a frame */
@@ -101,8 +103,9 @@ void crsf_decoder_reset(crsf_decoder_t *d);
  * @param d    Decoder state.  NULL returns false.
  * @param byte Received byte.
  * @param out  Receives the frame; may be NULL.
- * @return true when a frame with a right CRC completes.  Its bytes stay in
- *         `buf`, `len` is 0, until the next byte arrives.
+ * @return true when a frame with a right CRC completes.  Its bytes are
+ *         copied to `last`; bytes that followed it inside the buffer stay in
+ *         `buf` for the next call.
  */
 bool crsf_decode_byte(crsf_decoder_t *d, uint8_t byte, crsf_frame_t *out);
 

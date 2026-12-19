@@ -11,7 +11,8 @@ seiner Daten auf RECEIVER.
 | --- | --- | --- |
 | S.BUS | invertierter 8E2-UART (UART: Universal Asynchronous Receiver-Transmitter), 100000 Baud, ein Pin | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
 | SUMD (Graupner HoTT) | UART, 8N1, nicht invertiert, 115200 Baud, ein Pin | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
-| iBUS, CRSF, SRXL2, EX Bus mit 125000 und 250000 Baud | UART, 8N1, je ein Pin | der IOmcu empfängt ihre Bytes ([Empfängerbus an einem Programmierport](LinkRx-de.md)); das Panel hat keinen Decoder dafür |
+| CRSF (TBS Crossfire, ExpressLRS) | UART, 8N1, nicht invertiert, 416666 Baud, ein Pin, nur vom Empfänger zur Bench | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
+| iBUS, SRXL2, EX Bus mit 125000 und 250000 Baud | UART, 8N1, je ein Pin | der IOmcu empfängt ihre Bytes ([Empfängerbus an einem Programmierport](LinkRx-de.md)); das Panel hat keinen Decoder dafür |
 
 Jeder Bus ist eine Signalleitung plus Masse an einen Pin des IOmcu.
 Externe Bauteile sind nicht nötig. Der IOmcu empfängt nur; SRXL2-Senden, das ein
@@ -41,10 +42,10 @@ und 15).
    Versorgung für einen Empfänger ist nicht gemessen.
 4. Das Zustandsfeld zeigt LIVE, sobald Frames ankommen.
 
-Das Bus-Feld listet S.BUS und SUMD, ein Tipp auf eine Zeile wählt den Bus. Ein
+Das Bus-Feld listet S.BUS, SUMD und CRSF, ein Tipp auf eine Zeile wählt den Bus. Ein
 Buswechsel schließt die Leitung und öffnet sie neu mit Baudrate, Zeichenformat
 und Eingangspegel des neuen Busses. Die Einstellung `rx_bus` hält 0 für AUTO
-oder die Nummer eines Busses plus 1 (S.BUS 1, SUMD 3), `rx_port` den Port, 0 bis
+oder die Nummer eines Busses plus 1 (S.BUS 1, SUMD 3, CRSF 4), `rx_port` den Port, 0 bis
 3. AUTO öffnet S.BUS, bis das Panel einen Bus finden kann; die Liste hat keinen
 AUTO-Eintrag.
 
@@ -60,6 +61,8 @@ Leitung neu.
 RECEIVER zeigt bis zu sechzehn Kanäle mit Verlauf, die zwei Digitalkanäle von
 S.BUS, die Anzahl der Frames pro Sekunde und die Zähler für Frames, Resyncs,
 fehlerhafte Endbytes (BAD TAIL) oder fehlerhafte CRCs (BAD CRC) und LINE ERR.
+Bei CRSF steht der Linkbericht des Empfängers an der Stelle der
+Digitalkanäle.
 Ein Bus mit weniger Kanälen im Frame lässt die Spuren dahinter leer. Das
 Zustandsfeld zeigt einen der folgenden Zustände:
 
@@ -68,7 +71,7 @@ Zustandsfeld zeigt einen der folgenden Zustände:
 | LIVE | Frames kommen an, der Sender wird empfangen | die Werte sind gültig |
 | FRAME LOST | dieser Frame kam nicht unversehrt an | in großer Entfernung vereinzelt; gehäuft am Prüfstand weist auf Verdrahtung oder Decoder |
 | FAILSAFE | der Empfänger hat den Sender verloren und sendet seine Failsafe-Werte | als Stopp behandeln; die Werte sind formal gültig, aber keine gültigen Stellvorgaben des Senders |
-| KEIN SIGNAL | kein Frame innerhalb der Stillezeit des Busses (100ms bei S.BUS und SUMD), oder die Leitung hört nicht; die Zeile unter dem Wort nennt den Grund | Empfängerversorgung, Verdrahtung, Port; ein Tipp auf das Wort nach einem Stopp oder einer Ablehnung |
+| KEIN SIGNAL | kein Frame innerhalb der Stillezeit des Busses (100ms bei S.BUS und SUMD, 250ms bei CRSF), oder die Leitung hört nicht; die Zeile unter dem Wort nennt den Grund | Empfängerversorgung, Verdrahtung, Port; ein Tipp auf das Wort nach einem Stopp oder einer Ablehnung |
 
 LEITUNG (LINE ERR im Englischen) summiert seit dem Öffnen der Leitung die Bytes mit Paritäts- oder
 Framing-Fehler, die auf der Leitung verlorenen Bytes und die Records, die der IOmcu
@@ -123,6 +126,48 @@ Der Decoder (`protocols/sumd`) ist aus diesem Dokument geschrieben.
   das nächste 0xA8 in den Bytes, die er hielt.
 - Die Kanalzahl ist eine Einstellung des Empfängers. Ein Empfänger mit 2 Kanälen
   sendet Frames mit 2 Wörtern, und die Spuren hinter CH02 bleiben leer.
+
+## CRSF
+
+Quelle: TBS, Crossfire-Protokollspezifikation,
+<https://github.com/tbs-fpv/tbs-crsf-spec/blob/main/crsf.md>. Der Decoder
+(`protocols/crsf`) ist aus diesem Dokument geschrieben.
+
+- Leitung: 8N1, nicht invertiert, 3,3V-Pegel. Der IOmcu hört nur: er nimmt den
+  Strom, den ein Empfänger an einen Flugregler sendet (sein TX-Pad), und sendet
+  nichts. Die Einzeldraht-Halbduplex-Verbindung zwischen Handsender und Modul
+  (400000 Baud) wird nicht unterstützt.
+- Baudrate: Die Leitung ist auf 416666 eingestellt, die Rate, die die
+  Spezifikation für die Flugreglerseite nennt. ExpressLRS-Empfänger senden
+  420000, was die Spezifikation nicht nennt. Die Bitzeit bei 420000 ist 0,79%
+  kürzer als bei 416666, und der Leser der Leitung hält im Host-Modell seines
+  PIO-Programms 3% (ein Strom von 64 und 40 Zeichen mit 420000 wird ganz
+  gelesen). Eine Einstellung liest daher beide. Der Teiler bei 150MHz ist
+  22,5 und stellt die Bitzeit auf 0,00016% genau ein. Das Lesen eines
+  Empfängers mit 420000 ist an Hardware nicht erfolgt (nicht gemessen).
+- Frame: Sync 0xC8, Länge (2 bis 62), Typ, Nutzdaten, CRC-8 (Polynom 0xD5,
+  Start 0, über Typ und Nutzdaten). Ein Frame hat höchstens 64 Bytes. Die Seite
+  nutzt Typ 0x16 (RC-Kanäle: 16 Kanäle zu 11 Bit, 992 sind 1500us, 5/8us je
+  Zählwert) und Typ 0x14 (Linkstatistik); jeder andere Typ wird am CRC geprüft
+  und ignoriert. FRAMES zählt Frames vom Typ 0x16.
+- Die Spuren zeigen die 16 Kanäle in Mikrosekunden: 172 sind 988us, 992 sind
+  1500us, 1811 sind 2012us.
+- LINK zeigt den Uplink-RSSI der stärkeren Antenne in dBm, die Uplink-Linkqualität
+  in % und den Uplink-SNR in dB aus dem neuesten Frame vom Typ 0x14, und `---`,
+  wenn innerhalb von 3s nach dem neuesten Byte keiner kam. ExpressLRS sendet ihn
+  standardmäßig etwa 10-mal in der Sekunde.
+- CRSF hat kein Failsafe-Flag. Ein Empfänger im Failsafe tut eines von zwei
+  Dingen, einstellbar im Empfänger: Er sendet keinen Typ 0x16 mehr, und die Seite
+  zeigt 250ms nach dem letzten Frame KEIN SIGNAL; oder er sendet Failsafe-Werte,
+  und die Seite zeigt LIVE, weil diese Frames wie jeder andere aussehen. Schalte
+  zum Prüfen des Failsafe eines Empfängers den Sender aus und beobachte, welches
+  von beiden geschieht.
+- Rate: Der IOmcu gibt dem Panel höchstens 100 Blöcke je Sekunde. Ein Strom von
+  150 Frames je Sekunde (77 Blöcke je Sekunde) wird ganz übertragen. Über etwa
+  190 Frames je Sekunde werden ganze Bursts verworfen und in LINE ERR gezählt,
+  und RATE zeigt weniger als die Rate der Quelle. Das folgt aus dem Blockbudget
+  ([Empfängerbus an einem Programmierport](LinkRx-de.md)); ein Empfänger mit 250
+  oder 500 Frames je Sekunde ist nicht angeschlossen worden (nicht gemessen).
 
 ## Decoder-Regeln
 

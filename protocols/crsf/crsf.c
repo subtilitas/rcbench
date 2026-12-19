@@ -62,7 +62,7 @@ bool crsf_decode_byte(crsf_decoder_t *d, uint8_t byte, crsf_frame_t *out)
         if (d->len < total) {
             break;
         }
-        /* d->len == total: the frame is whole. */
+        /* The frame is whole; after a wrong CRC the buffer may hold more. */
         for (unsigned i = 2u; i + 1u < total; ++i) {
             crc = crsf_crc8(crc, d->buf[i]);
         }
@@ -73,8 +73,11 @@ bool crsf_decode_byte(crsf_decoder_t *d, uint8_t byte, crsf_frame_t *out)
                 out->len = (uint8_t)(total - 4u);
                 memcpy(out->payload, d->buf + 3, out->len);
             }
+            memcpy(d->last, d->buf, total);
+            d->last_len = (uint8_t)total;
             ++d->frames;
-            d->len = 0u;
+            d->len = (uint8_t)(d->len - total);
+            memmove(d->buf, d->buf + total, d->len);
             return true;
         }
         ++d->bad_crc;

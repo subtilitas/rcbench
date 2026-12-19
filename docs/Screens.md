@@ -3984,7 +3984,7 @@ side that light when the channel is set; they are not interactive and are drawn 
 150 x 48px tabs. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes,
 and decoder counts in 8 x 16. The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
-Right of the tabs are two choice faces, 48px tall: the bus (a list of S.BUS and SUMD) and the programming port, named as the SERVO
+Right of the tabs are two choice faces, 48px tall: the bus (a list of S.BUS, SUMD and CRSF) and the programming port, named as the SERVO
 page names it, `PROGP02  GPIO 13` (`PROG PORT 2` on a board whose pins are not
 known). The port face opens a list of the four
 ports; a row chooses the port, a tap outside closes the list. Under the lanes
@@ -3997,6 +3997,11 @@ when it comes on top and gives it back when it goes ([Receiver buses](Receivers.
 ![The port list](img/analyser-rbmod-ports.png)
 
 ![Receiver on SUMD](img/analyser-sumd.png)
+
+On CRSF the place of CH17 and CH18 holds the receiver's link report: RSSI in
+dBm, LQ (link quality) in % and SNR in dB, `---` while none is fresh.
+
+![Receiver on CRSF](img/analyser-crsf.png)
 
 While the line is not listening the state block reads NO SIGNAL and its line
 says why: the IOmcu does not answer, it has no receiver page, the line is

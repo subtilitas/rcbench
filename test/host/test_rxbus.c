@@ -47,6 +47,11 @@ TEST_CASE(the_gap_and_the_tail_label_follow_the_bus)
     CHECK(rxbus_digital(RXBUS_SBUS));
     CHECK(!rxbus_digital(RXBUS_SUMD));
     CHECK(!rxbus_digital((rxbus_id_t)RXBUS_COUNT));
+    CHECK(rxbus_has_link(RXBUS_CRSF));
+    CHECK(!rxbus_has_link(RXBUS_SBUS));
+    CHECK(!rxbus_has_link(RXBUS_SUMD));
+    CHECK(!rxbus_has_link((rxbus_id_t)RXBUS_COUNT));
+    CHECK(rxbus_tail_is_crc(RXBUS_CRSF));
 }
 
 TEST_CASE(names_and_the_auto_choice)
@@ -56,14 +61,16 @@ TEST_CASE(names_and_the_auto_choice)
     CHECK(strcmp(rxbus_name(RXBUS_SUMD), "SUMD") == 0);
     CHECK(rxbus_decoded(RXBUS_SBUS));
     CHECK(rxbus_decoded(RXBUS_SUMD));
-    CHECK(!rxbus_decoded(RXBUS_CRSF));
+    CHECK(rxbus_decoded(RXBUS_CRSF));
+    CHECK(!rxbus_decoded(RXBUS_SRXL2));
     CHECK(!rxbus_decoded((rxbus_id_t)RXBUS_COUNT));
     /* AUTO and a bus nobody decodes open S.BUS; a decoded bus is itself. */
     CHECK_EQ(rxbus_resolve(RXBUS_CHOICE_AUTO), RXBUS_SBUS);
     CHECK_EQ(rxbus_resolve(1u), RXBUS_SBUS);
     CHECK_EQ(rxbus_resolve(2u), RXBUS_SBUS);   /* iBUS: no decoder */
     CHECK_EQ(rxbus_resolve(3u), RXBUS_SUMD);
-    CHECK_EQ(rxbus_resolve(4u), RXBUS_SBUS);   /* CRSF: no decoder */
+    CHECK_EQ(rxbus_resolve(4u), RXBUS_CRSF);
+    CHECK_EQ(rxbus_resolve(5u), RXBUS_SBUS);   /* SRXL2: no decoder */
     CHECK_EQ(rxbus_resolve(99u), RXBUS_SBUS);
 }
 
@@ -297,6 +304,103 @@ TEST_CASE(the_sumd_adapter_reports_flags_counters_raw_bytes_and_resyncs)
     CHECK_EQ(b->ops->raw(b, got, sizeof(got)), 0u);
 }
 
+/* The wire bytes of an RC frame of 16 channels at 1000 + 50 i us. */
+static size_t crsf_wire(uint8_t *w, size_t cap)
+{
+    uint16_t t[CRSF_CHANNELS];
+    uint8_t pay[CRSF_RC_PAYLOAD];
+
+    for (unsigned i = 0; i < CRSF_CHANNELS; ++i) {
+        t[i] = crsf_from_us((uint16_t)(1000u + 50u * i));
+    }
+    crsf_pack_channels(t, pay);
+    return crsf_encode(CRSF_TYPE_RC, pay, sizeof(pay), w, cap);
+}
+
+TEST_CASE(the_crsf_adapter_reports_rc_frames_without_a_failsafe_flag)
+{
+    rxbus_crsf_t s;
+    rxbus_t *b = rxbus_crsf_init(&s);
+    uint8_t w[CRSF_FRAME_MAX];
+    uint8_t got[RXBUS_RAW_MAX];
+    rxbus_frame_t out;
+    rxbus_stats_t st;
+    rxbus_link_t link;
+    size_t n = crsf_wire(w, sizeof(w));
+    unsigned frames = 0u;
+
+    CHECK(rxbus_crsf_init(NULL) == NULL);
+    CHECK_EQ(b->id, RXBUS_CRSF);
+    CHECK_EQ(n, 26u);
+    CHECK_EQ(b->ops->raw(b, got, sizeof(got)), 0u);
+    for (size_t i = 0; i < n; ++i) {
+        frames += b->ops->byte(b, w[i], 1000u + (uint32_t)i * 25u, &out) ? 1u
+                                                                         : 0u;
+    }
+    CHECK_EQ(frames, 1u);
+    CHECK_EQ(out.n, 16u);
+    for (unsigned i = 0; i < 16u; ++i) {
+        const unsigned want = 1000u + 50u * i;
+
+        CHECK(out.us[i] + 1u >= want && out.us[i] <= want + 1u);
+    }
+    CHECK(!out.failsafe && !out.frame_lost && !out.ch17 && !out.ch18);
+    CHECK_EQ(b->ops->raw(b, got, sizeof(got)), n);
+    CHECK_EQ(memcmp(got, w, n), 0);
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.frames, 1u);
+    CHECK_EQ(st.resyncs, 0u);
+    CHECK(!b->ops->link(b, &link));   /* no link statistics yet */
+    b->ops->resync(b);
+    b->ops->reset(b);
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.frames, 0u);
+    CHECK_EQ(b->ops->raw(b, got, sizeof(got)), 0u);
+}
+
+TEST_CASE(crsf_link_statistics_are_kept_and_go_stale_after_3s)
+{
+    rxbus_crsf_t s;
+    rxbus_t *b = rxbus_crsf_init(&s);
+    const uint8_t pay[CRSF_LINK_PAYLOAD] = { 62u, 0u, 97u, 10u, 0u, 2u, 3u,
+                                             60u, 96u, 0xFEu };
+    uint8_t w[CRSF_FRAME_MAX];
+    uint8_t rc[CRSF_FRAME_MAX];
+    rxbus_frame_t out;
+    rxbus_stats_t st;
+    rxbus_link_t link;
+    const size_t n = crsf_encode(CRSF_TYPE_LINK_STATS, pay, sizeof(pay), w,
+                                 sizeof(w));
+    const size_t m = crsf_wire(rc, sizeof(rc));
+    uint32_t t = 5000u;
+
+    memset(&link, 0, sizeof(link));
+    for (size_t i = 0; i < n; ++i) {
+        /* A link statistics frame is no RC frame: nothing is reported. */
+        CHECK(!b->ops->byte(b, w[i], t, &out));
+        t += 25u;
+    }
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.frames, 0u);
+    CHECK(b->ops->link(b, &link));
+    CHECK_EQ(link.rssi_dbm, -62);
+    CHECK_EQ(link.lq, 97u);
+    CHECK_EQ(link.snr, 10);
+    /* RC frames keep the statistics fresh for 3s after them, to the us. */
+    t = 5000u + (uint32_t)(n - 1u) * 25u + RXBUS_CRSF_LINK_FRESH_US;
+    for (size_t i = 0; i + 1u < m; ++i) {
+        (void)b->ops->byte(b, rc[i], t - (uint32_t)(m - 1u - i) * 25u, &out);
+    }
+    (void)b->ops->byte(b, rc[m - 1u],
+                       5000u + (uint32_t)(n - 1u) * 25u
+                           + RXBUS_CRSF_LINK_FRESH_US, &out);
+    CHECK(b->ops->link(b, &link));
+    (void)b->ops->byte(b, 0x00u, 5000u + (uint32_t)(n - 1u) * 25u
+                                     + RXBUS_CRSF_LINK_FRESH_US + 1u, &out);
+    CHECK(!b->ops->link(b, &link));
+    CHECK_EQ(link.rssi_dbm, -62);   /* left alone */
+}
+
 int main(void)
 {
     RUN(the_silence_timeouts_are_per_bus_in_ms);
@@ -309,5 +413,7 @@ int main(void)
     RUN(resync_forgets_the_half_frame_and_reset_the_counters);
     RUN(the_view_gives_the_screen_its_s_bus_types);
     RUN(the_sumd_adapter_reports_flags_counters_raw_bytes_and_resyncs);
+    RUN(the_crsf_adapter_reports_rc_frames_without_a_failsafe_flag);
+    RUN(crsf_link_statistics_are_kept_and_go_stale_after_3s);
     return test_summary("rxbus");
 }

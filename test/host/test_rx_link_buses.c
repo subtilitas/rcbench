@@ -10,6 +10,7 @@
  */
 #include "rx_link_rig.h"
 
+#include "crsf.h"
 #include "sumd.h"
 
 /* Queues @p n bytes whose first character arrives at @p at_us, one character
@@ -44,6 +45,39 @@ static void sumd_frame(uint32_t at_us, unsigned n, uint16_t ch0, bool failsafe,
     len = sumd_encode(&f, w, sizeof(w));
     CHECK(len > 0u);
     bytes(at_us, w, len, 87u, flags_on_5);
+}
+
+/* A CRSF RC frame, channel 1 at @p ch0 us, the rest 1500us. */
+static void crsf_rc(uint32_t at_us, uint16_t ch0, uint8_t flags_on_5)
+{
+    uint16_t t[CRSF_CHANNELS];
+    uint8_t pay[CRSF_RC_PAYLOAD];
+    uint8_t w[CRSF_FRAME_MAX];
+
+    for (unsigned i = 0; i < CRSF_CHANNELS; ++i) {
+        t[i] = crsf_from_us(1500u);
+    }
+    t[0] = crsf_from_us(ch0);
+    crsf_pack_channels(t, pay);
+    bytes(at_us, w, crsf_encode(CRSF_TYPE_RC, pay, sizeof(pay), w, sizeof(w)),
+          25u, flags_on_5);
+}
+
+/* A CRSF link statistics frame: uplink RSSI -@p rssi dBm, LQ @p lq %. */
+static void crsf_link_frame(uint32_t at_us, uint8_t rssi, uint8_t lq)
+{
+    const uint8_t pay[CRSF_LINK_PAYLOAD] = { rssi, 0u, lq, 7u, 0u, 2u, 3u,
+                                             rssi, lq, 0u };
+    uint8_t w[CRSF_FRAME_MAX];
+
+    bytes(at_us, w, crsf_encode(CRSF_TYPE_LINK_STATS, pay, sizeof(pay), w,
+                                sizeof(w)), 25u, 0u);
+}
+
+static void open_crsf(unsigned port)
+{
+    rig_fresh(RXBUS_CRSF);
+    open_line(port);
 }
 
 static void open_sumd(unsigned port)
@@ -169,6 +203,76 @@ TEST_CASE(a_change_of_bus_closes_the_line_and_opens_it_for_the_new_one)
     CHECK_EQ(feed().status, RX_LINK_S_RUN);
 }
 
+TEST_CASE(the_line_opens_for_crsf_and_rc_frames_and_link_statistics_come_out)
+{
+    rx_link_feed_t f;
+
+    open_crsf(2u);
+    CHECK_EQ(h.last_bus, RXBUS_CRSF);
+    CHECK_EQ(h.last_port, 2u);
+    crsf_rc(h.now_us + 2000u, 1234u, 0u);
+    crsf_link_frame(h.now_us + 4000u, 55u, 98u);
+    crsf_rc(h.now_us + 6000u, 1600u, 0u);
+    ms(40u);
+    f = feed();
+    CHECK(f.have);
+    CHECK_EQ(f.bus, RXBUS_CRSF);
+    CHECK_EQ(f.gen, 2u);
+    CHECK_EQ(f.frame.n, 16u);
+    CHECK(f.frame.us[0] >= 1599u && f.frame.us[0] <= 1601u);
+    CHECK(!f.frame.failsafe && !f.frame.frame_lost);
+    CHECK_EQ(f.raw_len, 26u);
+    CHECK_EQ(f.raw[0], CRSF_SYNC);
+    CHECK_EQ(f.stats.frames, 2u);
+    CHECK(f.link_have);
+    CHECK_EQ(f.link.rssi_dbm, -55);
+    CHECK_EQ(f.link.lq, 98u);
+    CHECK_EQ(f.link.snr, 7);
+}
+
+TEST_CASE(crsf_is_silent_after_250ms_at_the_limit_and_the_link_report_stays)
+{
+    open_crsf(0u);
+    crsf_link_frame(h.now_us + 500u, 70u, 90u);
+    crsf_rc(h.now_us + 1000u, 1500u, 0u);
+    ms(30u);
+    CHECK(feed().have);
+    CHECK_EQ(rxbus_silent_ms(RXBUS_CRSF), 250u);
+    while ((uint32_t)(now_ms - g_l.frame_ms) < 249u) {
+        ms(1u);
+    }
+    CHECK(!feed().silent);
+    ms(1u);
+    CHECK(feed().silent);
+    /* No failsafe flag exists: a silent receiver is NO SIGNAL, and the
+     * last report is still the last one received. */
+    CHECK(!feed().frame.failsafe);
+    CHECK(feed().link_have);
+}
+
+TEST_CASE(a_crsf_frame_after_a_framing_error_decodes_and_a_bad_crc_is_counted)
+{
+    rx_link_feed_t f;
+    uint8_t w[26];
+    uint16_t t[CRSF_CHANNELS] = { 0 };
+    uint8_t pay[CRSF_RC_PAYLOAD];
+
+    open_crsf(0u);
+    crsf_rc(h.now_us + 1000u, 1000u, RXU_EV_FRAMING);
+    crsf_rc(h.now_us + 3000u, 1700u, 0u);
+    crsf_pack_channels(t, pay);
+    CHECK_EQ(crsf_encode(CRSF_TYPE_RC, pay, sizeof(pay), w, sizeof(w)), 26u);
+    w[7] ^= 0x08u;
+    bytes(h.now_us + 6000u, w, sizeof(w), 25u, 0u);
+    ms(50u);
+    ms(RX_LINK_STATUS_MS);
+    f = feed();
+    CHECK_EQ(f.gen, 1u);
+    CHECK(f.frame.us[0] >= 1699u && f.frame.us[0] <= 1701u);
+    CHECK_EQ(f.framing, 1u);
+    CHECK_EQ(f.stats.bad_tail, 1u);
+}
+
 TEST_CASE(the_set_hands_out_the_decoders_and_nothing_for_the_rest)
 {
     rxbus_set_t set;
@@ -177,6 +281,7 @@ TEST_CASE(the_set_hands_out_the_decoders_and_nothing_for_the_rest)
     rxbus_set_init(NULL);
     CHECK(rxbus_set_get(&set, RXBUS_SBUS) == &set.sbus.base);
     CHECK(rxbus_set_get(&set, RXBUS_SUMD) == &set.sumd.base);
+    CHECK(rxbus_set_get(&set, RXBUS_CRSF) == &set.crsf.base);
     CHECK(rxbus_set_get(&set, RXBUS_IBUS) == NULL);
     CHECK(rxbus_set_get(&set, (rxbus_id_t)RXBUS_COUNT) == NULL);
     CHECK(rxbus_set_get(NULL, RXBUS_SBUS) == NULL);
@@ -199,6 +304,9 @@ int main(void)
     RUN(a_framing_error_drops_the_burst_and_the_next_frame_decodes);
     RUN(a_wrong_crc_reaches_the_screen_as_bad_crc_and_no_frame);
     RUN(a_change_of_bus_closes_the_line_and_opens_it_for_the_new_one);
+    RUN(the_line_opens_for_crsf_and_rc_frames_and_link_statistics_come_out);
+    RUN(crsf_is_silent_after_250ms_at_the_limit_and_the_link_report_stays);
+    RUN(a_crsf_frame_after_a_framing_error_decodes_and_a_bad_crc_is_counted);
     RUN(the_set_hands_out_the_decoders_and_nothing_for_the_rest);
     return test_summary("rx_link_buses");
 }

@@ -51,9 +51,8 @@ static bool crsf_byte(rxbus_t *b, uint8_t byte, uint32_t now_us,
         || !crsf_unpack_channels(f.payload, f.len, ticks)) {
         return false;
     }
-    /* The complete frame stays in the decoder's buffer until the next byte. */
-    s->raw_len = 4u + f.len;
-    memcpy(s->raw, s->dec.buf, s->raw_len);
+    s->raw_len = s->dec.last_len;
+    memcpy(s->raw, s->dec.last, s->raw_len);
     ++s->rc_frames;
     if (out != NULL) {
         memset(out, 0, sizeof(*out));
