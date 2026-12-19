@@ -44,6 +44,8 @@
 #include "esc_link.h"
 #include "esc_prog.h"
 #include "yge_link.h"
+#include "rx_link.h"
+#include "rxbus_sbus.h"
 #include "hitec_link.h"
 #include "hitec_prog.h"
 #include "hitec_rx_link.h"
@@ -278,6 +280,8 @@ typedef struct {
     /** @brief What the model of programming for YGE ESCs is fed; see
      *         yge_publish(). */
     yge_prog_feed_t yge;
+    /** @brief What the RECEIVER screen is fed; see rx_publish(). */
+    rx_link_feed_t rx;
     /** @brief The IOmcu's update; see cu_service(). */
     cu_snap_t     cu;
 } panel_snap_t;
@@ -1628,6 +1632,23 @@ bool yge_taken(void);
 /** @brief The programming port the YGE_PROG page holds, as last read.
  *  @return 0 to 3; -1 while it holds none */
 int yge_taken_port(void);
+
+/** @brief The receiver pages' module (4.51); control task only. */
+extern rx_link_t       s_rx_link;
+/** @brief Starts the receiver module; control task, once. */
+void rx_init(void);
+/** @brief One pass of the receiver pages' module: the screen's ask, a stop
+ *         and the exchanges; control task, every pass.
+ *  @param link_up whether the IOmcu answers */
+void rx_pass(bool link_up);
+/** @brief What the RECEIVER screen is fed; under the snapshot's lock.
+ *  @param f receives the feed */
+void rx_publish(rx_link_feed_t *f);
+/** @brief The IOmcu answered its identity read.
+ *  @param minor its protocol minor */
+void rx_came_up(uint16_t minor);
+/** @brief The snapshot's feed to the RECEIVER screen; render loop. */
+void rx_ui_service(void);
 
 /**
  * @brief Where the tester's commands go, into s_drive for the SERVO screen:

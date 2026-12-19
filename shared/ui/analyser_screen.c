@@ -15,6 +15,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "prog5v_box.h"
+#include "prog_choice.h"
+#include "rx_link.h"
+#include "settings.h"
 #include "ui_footer.h"
 #include "ui_tabs.h"
 #include "ui_text.h"
@@ -92,7 +96,7 @@
 #define COLS      2                  /**< Lane columns. */
 #define ROWS      8                  /**< Lanes a column. */
 #define COL_W     ((LCARD_W - 16) / COLS)  /**< A column's pitch: 362px. */
-#define LANE_H    44                 /**< A lane's height, px. */
+#define LANE_H    38                 /**< A lane's height, px. */
 #define LANE_TOP  (LCARD_Y + 8)      /**< The first lane's top: y 72. */
 
 #define LAB_W     48   /**< The channel's name, CH01 at 10 x 20, and a gap. */
@@ -124,14 +128,34 @@ _Static_assert(TAB_Y + TAB_H + 3 < LCARD_Y, "the tabs end above the lanes' card"
 #define RULE1_Y   (WHY_Y + WHY_LINES * WHY_PITCH + 4)  /**< y 166. */
 #define ROW_Y0    (RULE1_Y + 8)       /**< The first counter row: y 174. */
 #define ROW_H     26                  /**< A counter row, px. */
-#define RULE2_Y   (ROW_Y0 + 5 * ROW_H + 4)              /**< y 308. */
-#define DIG_Y     (RULE2_Y + 10)      /**< DIGITAL's line: y 318. */
-#define CHN_Y     (DIG_Y + 28)        /**< CH17's top: y 346. */
+#define ROW_N     6                   /**< Counter rows. */
+#define RULE2_Y   (ROW_Y0 + ROW_N * ROW_H + 4)          /**< y 334. */
+#define DIG_Y     (RULE2_Y + 10)      /**< DIGITAL's line: y 344. */
+#define CHN_Y     (DIG_Y + 28)        /**< CH17 and CH18's top: y 372. */
 #define CHN_H     36                  /**< CH17 and CH18, px. */
 #define CHN_GAP   6                   /**< Between them, px. */
-#define CHN_INSET 40                  /**< A lamp's label from its left, px. */
-_Static_assert(CHN_Y + 2 * CHN_H + CHN_GAP <= TEXT_FLOOR,
-               "CH18 ends above the cards' foot");
+#define CHN_INSET 36                  /**< A lamp's label from its left, px. */
+_Static_assert(CHN_Y + CHN_H <= TEXT_FLOOR,
+               "CH17 and CH18 end above the cards' foot");
+
+/*
+ * The controls.  The bus and the port are two choice faces right of the
+ * tabs, 48px tall like them; a list opens under its face.  The PROG 5V box
+ * (prog5v_box.h) is the left card's last row, under the lanes.
+ */
+#define FACE_Y     TAB_Y                       /**< The faces' top: y 8. */
+#define FACE_H     TAB_H                       /**< 48px. */
+#define BUS_X      (TAB_X + TAB_ROW_W + 10)    /**< The bus face: x 325. */
+#define BUS_W      130                         /**< Its width, px. */
+#define PORT_X     (BUS_X + BUS_W + 8)         /**< The port face: x 463. */
+#define PORT_W     (RCARD_X - 8 - PORT_X)      /**< Its width: 285px. */
+#define LIST_ROW_H FACE_H                      /**< A list row, px. */
+#define LIST_MAX   LINK_PG_PORTS_MAX           /**< Entries a list holds. */
+#define P5_Y       (LANE_TOP + ROWS * LANE_H + 4)   /**< The box: y 380. */
+_Static_assert(P5_Y + PROG5V_BOX_H <= TEXT_FLOOR,
+               "the PROG 5V box ends above the cards' foot");
+_Static_assert(LCARD_W >= PROG5V_BOX_MIN_W, "the box fits the left card");
+_Static_assert(PORT_W >= 240, "the port face holds PROGP01  GPIO 13");
 
 /** @brief RAW DATA's bytes: the first row's top, px. */
 #define RAW_Y       (LCARD_Y + 48)
@@ -145,9 +169,9 @@ static const ui_text_id_t k_tab_labels[] = { TX_AN_TAB_CHANNELS,
 static struct {
     ui_tabs_t tabs;  /**< the pane tabs */
 
-    sbus_frame_t   frame;  /**< the newest frame */
-    sbus_decoder_t dec;  /**< the frame decoder */
-    uint8_t        raw[SBUS_FRAME_BYTES];  /**< the newest frame's bytes */
+    rxbus_frame_t  frame;  /**< the newest frame */
+    rxbus_stats_t  stats;  /**< the decoder's counters */
+    uint8_t        raw[RXBUS_RAW_MAX];  /**< the newest frame's bytes */
     unsigned       raw_len;  /**< how many bytes raw holds */
     bool           have;  /**< a frame was decoded */
     bool           silent;  /**< the receiver is silent */
@@ -161,6 +185,19 @@ static struct {
     unsigned head;  /**< where the next position goes */
     unsigned filled;  /**< how many positions are valid */
 
+    uint8_t  status;  /**< the link's rx_link_status_t */
+    uint8_t  refusal;  /**< the last OPEN's link_rx_ref_t */
+    uint32_t seen_gen;  /**< frames decoded as last taken */
+    uint32_t line_err;  /**< LINE ERR: line errors, summed */
+    bool     list_open;  /**< a list shows */
+    bool     list_port;  /**< it is the port list, else the bus list */
+    int      press;  /**< what a press is on, PR_* */
+    uint8_t  press_id;  /**< its touch id */
+    int      press_row;  /**< the list row under it, or -1 */
+    prog5v_box_t p5;  /**< the PROG 5V box */
+    uint32_t p5_rev;  /**< its rev as last drawn */
+    bool     p5_shown;  /**< it showed as last drawn */
+
     uint32_t last_ms;  /**< when the newest frame came, ms */
     uint32_t window_ms;  /**< when the rate window began, ms */
     unsigned window_frames;  /**< the frames since the window's first */
@@ -171,6 +208,9 @@ static struct {
     uint32_t drawn[2];  /**< rev as each buffer drew it */
     unsigned drawn_mask;  /**< the parts drawn into each buffer, a bit a part */
 } s; /**< The screen's state. */
+
+/** @brief What a press is on. */
+enum { PR_NONE = 0, PR_TABS, PR_BUS, PR_PORT, PR_LIST, PR_STATE, PR_P5 };
 
 void analyser_invalidate(void)
 {
@@ -189,6 +229,9 @@ static void reset(void)
     s.drawn[0] = UINT32_MAX;
     s.drawn[1] = UINT32_MAX;
     s.silent   = true;
+    s.press_row = -1;
+    prog5v_box_init(&s.p5, (gfx_rect_t){ PAD, P5_Y, LCARD_W, PROG5V_BOX_H },
+                    PROG5V_BY_RECEIVER);
     ui_tabs_init_text(&s.tabs, k_tab_labels, ANALYSER_PANE_COUNT,
                       (gfx_rect_t){ TAB_X, TAB_Y, TAB_ROW_W, TAB_H });
 }
@@ -201,30 +244,36 @@ static void reset(void)
  */
 static int16_t position(unsigned ch)
 {
-    float f = ((float)sbus_to_us(s.frame.channel[ch]) - 1500.0f) / 500.0f;
+    float f = ((float)s.frame.us[ch] - 1500.0f) / 500.0f;
 
     if (f < -1.0f) { f = -1.0f; }
     if (f >  1.0f) { f =  1.0f; }
     return (int16_t)(f * 1000.0f);
 }
 
-void analyser_screen_push(const sbus_frame_t *frame,
-                          const sbus_decoder_t *dec,
-                          const uint8_t *raw, unsigned raw_len,
-                          uint32_t now_ms)
+/**
+ * @brief Takes a decoded frame in: the newest values, the counters, one
+ *        sample of history and the rate.
+ * @param frame    The frame.
+ * @param stats    The decoder's counters.
+ * @param raw      The frame's bytes, or NULL.
+ * @param raw_len  How many.
+ * @param now_ms   The time, ms.
+ * @param frames   Frames this call stands for, 1 or more.
+ */
+static void ingest(const rxbus_frame_t *frame, const rxbus_stats_t *stats,
+                   const uint8_t *raw, unsigned raw_len, uint32_t now_ms,
+                   unsigned frames)
 {
-    if (frame == NULL || dec == NULL) {
-        return;
-    }
     const bool first = s.silent;
 
     s.frame  = *frame;
-    s.dec    = *dec;
+    s.stats  = *stats;
     s.have   = true;
     s.silent = false;
 
     if (raw != NULL) {
-        s.raw_len = (raw_len > SBUS_FRAME_BYTES) ? SBUS_FRAME_BYTES : raw_len;
+        s.raw_len = (raw_len > RXBUS_RAW_MAX) ? RXBUS_RAW_MAX : raw_len;
         memcpy(s.raw, raw, s.raw_len);
     }
 
@@ -238,7 +287,7 @@ void analyser_screen_push(const sbus_frame_t *frame,
     } else {
         const uint32_t elapsed = (uint32_t)(now_ms - s.window_ms);
 
-        ++s.window_frames;
+        s.window_frames += frames;
         if (elapsed >= RATE_WINDOW_MS) {
             s.rate_hz = (unsigned)(((uint64_t)s.window_frames * 1000u
                                     + elapsed / 2u) / elapsed);
@@ -257,6 +306,194 @@ void analyser_screen_push(const sbus_frame_t *frame,
 
     s.last_ms = now_ms;
     ++s.rev;
+}
+
+/** @brief The bus the setting opens. */
+static rxbus_id_t bus_id(void)
+{
+    return rxbus_resolve((unsigned)settings_get_int(SET_RX_BUS));
+}
+
+/** @brief The programming port chosen, 0 to LINK_PG_PORTS_MAX - 1. */
+static uint8_t port_id(void)
+{
+    const int v = settings_get_int(SET_RX_PORT);
+
+    return (uint8_t)((v < 0 || v >= (int)LINK_PG_PORTS_MAX) ? 0 : v);
+}
+
+/**
+ * @brief The buses the bus list offers: the ones the panel decodes.
+ * @param ids Receives their ids, RXBUS_COUNT room.
+ * @return How many.
+ */
+static int bus_entries(rxbus_id_t *ids)
+{
+    int n = 0;
+
+    for (unsigned i = 0; i < (unsigned)RXBUS_COUNT; ++i) {
+        if (rxbus_decoded((rxbus_id_t)i)) {
+            ids[n++] = (rxbus_id_t)i;
+        }
+    }
+    return n;
+}
+
+/** @brief Tells the control task what the screen asks. */
+static void want_post(bool open)
+{
+    rx_want_post(open, port_id(), (uint8_t)bus_id());
+}
+
+/** @brief The bus face. */
+static gfx_rect_t bus_face(void)
+{
+    return (gfx_rect_t){ BUS_X, FACE_Y, BUS_W, FACE_H };
+}
+
+/** @brief The port face. */
+static gfx_rect_t port_face(void)
+{
+    return (gfx_rect_t){ PORT_X, FACE_Y, PORT_W, FACE_H };
+}
+
+/** @brief The state word's box, the control that asks the line again. */
+static gfx_rect_t state_box(void)
+{
+    return (gfx_rect_t){ RCARD_X + 12, BADGE_Y, RCARD_W - 24, BADGE_H };
+}
+
+/** @brief Entries of the open list. */
+static int list_count(void)
+{
+    rxbus_id_t ids[RXBUS_COUNT];
+
+    return s.list_port ? (int)LINK_PG_PORTS_MAX : bus_entries(ids);
+}
+
+/** @brief The open list's box, under its face. */
+static gfx_rect_t list_box(void)
+{
+    const gfx_rect_t f = s.list_port ? port_face() : bus_face();
+
+    return (gfx_rect_t){ f.x, (int16_t)(f.y + f.h + 4), f.w,
+                         (int16_t)(list_count() * LIST_ROW_H + 8) };
+}
+
+/** @brief Row @p i of the open list. */
+static gfx_rect_t list_row(int i)
+{
+    const gfx_rect_t b = list_box();
+
+    return (gfx_rect_t){ (int16_t)(b.x + 4), (int16_t)(b.y + 4 + i * LIST_ROW_H),
+                         (int16_t)(b.w - 8), LIST_ROW_H };
+}
+
+/** @brief The text of entry @p i of the open list. */
+static const char *list_text(int i, char *buf, size_t n)
+{
+    rxbus_id_t ids[RXBUS_COUNT];
+
+    if (s.list_port) {
+        prog_choice_entry((uint8_t)(i + 1), buf, n);
+        return buf;
+    }
+    (void)bus_entries(ids);
+    return rxbus_name(ids[i]);
+}
+
+/** @brief Whether entry @p i of the open list is the choice in force. */
+static bool list_chosen(int i)
+{
+    rxbus_id_t ids[RXBUS_COUNT];
+
+    if (s.list_port) {
+        return i == (int)port_id();
+    }
+    (void)bus_entries(ids);
+    return ids[i] == bus_id();
+}
+
+/** @brief Opens or closes a list, and repaints what it covers. */
+static void list_set(bool open, bool port)
+{
+    s.list_open = open;
+    s.list_port = port;
+    s.press_row = -1;
+    analyser_invalidate();
+    ++s.rev;
+}
+
+/** @brief Takes entry @p i of the open list. */
+static void list_pick(int i)
+{
+    rxbus_id_t ids[RXBUS_COUNT];
+
+    if (s.list_port) {
+        settings_set(SET_RX_PORT, (float)i);
+    } else if (i >= 0 && i < bus_entries(ids)) {
+        settings_set(SET_RX_BUS, (float)((unsigned)ids[i] + 1u));
+    }
+    list_set(false, false);
+    want_post(true);
+}
+
+void analyser_screen_push(const sbus_frame_t *frame,
+                          const sbus_decoder_t *dec,
+                          const uint8_t *raw, unsigned raw_len,
+                          uint32_t now_ms)
+{
+    rxbus_frame_t f;
+    rxbus_stats_t st;
+
+    if (frame == NULL || dec == NULL) {
+        return;
+    }
+    memset(&f, 0, sizeof(f));
+    for (unsigned i = 0; i < SBUS_CHANNELS; ++i) {
+        f.us[i] = sbus_to_us(frame->channel[i]);
+    }
+    f.n = (uint8_t)SBUS_CHANNELS;
+    f.ch17 = frame->ch17;
+    f.ch18 = frame->ch18;
+    f.failsafe = frame->failsafe;
+    f.frame_lost = frame->frame_lost;
+    st.frames = dec->frames;
+    st.resyncs = dec->resyncs;
+    st.bad_tail = dec->bad_footer;
+    s.status = (uint8_t)RX_LINK_S_RUN;
+    ingest(&f, &st, raw, raw_len, now_ms, 1u);
+}
+
+void analyser_screen_feed(const rx_link_feed_t *feed)
+{
+    uint32_t err;
+
+    if (feed == NULL) {
+        return;
+    }
+    err = feed->parity + feed->framing + feed->lost + feed->dropped;
+    if (s.status != feed->status || s.refusal != feed->refusal
+        || s.line_err != err) {
+        s.status = feed->status;
+        s.refusal = feed->refusal;
+        s.line_err = err;
+        ++s.rev;
+    }
+    if (feed->status == RX_LINK_S_RUN && feed->have
+        && feed->gen != s.seen_gen) {
+        const uint32_t d = (uint32_t)(feed->gen - s.seen_gen);
+
+        s.seen_gen = feed->gen;
+        ingest(&feed->frame, &feed->stats, feed->raw, feed->raw_len,
+               feed->now_ms, d > 64u ? 64u : (unsigned)d);
+    }
+    if (feed->gen == 0u) {
+        s.seen_gen = 0u;
+    }
+    if (feed->status != RX_LINK_S_RUN || feed->silent || !feed->have) {
+        analyser_screen_silent(feed->now_ms);
+    }
 }
 
 void analyser_screen_silent(uint32_t now_ms)
@@ -287,13 +524,187 @@ bool analyser_screen_rate(unsigned *hz)
     return s.rate_known;
 }
 
+static bool state_retry(void);
+
+/** @brief Ends a press. */
+static void let_go(void)
+{
+    s.press = PR_NONE;
+    s.press_row = -1;
+    ++s.rev;
+}
+
+/** @brief The list row under a point, or -1. */
+static int list_hit(int x, int y)
+{
+    for (int i = 0; i < list_count(); ++i) {
+        if (gfx_rect_contains(list_row(i), x, y)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 /**
- * @brief One touch event: the tabs are the screen's one control.
+ * @brief The screen's controls: the tabs, the two faces and their list,
+ *        the state word (a tap asks the line again) and the PROG 5V box.
+ *        One finger at a time; every control but the box's OFF and ON hold
+ *        acts on the release.
  * @param evt The event.
  */
 static void event(const touch_event_t *evt)
 {
-    if (ui_tabs_event(&s.tabs, evt)) {
+    const int x = evt->point.x;
+    const int y = evt->point.y;
+    const bool up = evt->type == TOUCH_EVENT_UP;
+
+    if (evt->type == TOUCH_EVENT_DOWN) {
+        rxbus_id_t ids[RXBUS_COUNT];
+
+        if (s.press != PR_NONE) {
+            return;
+        }
+        s.press_id = evt->point.id;
+        if (s.list_open) {
+            const int row = list_hit(x, y);
+
+            if (row >= 0) {
+                s.press = PR_LIST;
+                s.press_row = row;
+                ++s.rev;
+            } else {
+                list_set(false, false);
+            }
+            return;
+        }
+        if (prog5v_box_shown()
+            && gfx_rect_contains(prog5v_box_button(&s.p5), x, y)) {
+            if (prog5v_box_press(&s.p5)) {
+                s.press = PR_P5;
+            } else {
+                ui_router_set_alert(TR(P5_LOCKED));
+            }
+            ++s.rev;
+        } else if (gfx_rect_contains(port_face(), x, y)) {
+            s.press = PR_PORT;
+            ++s.rev;
+        } else if (bus_entries(ids) > 1
+                   && gfx_rect_contains(bus_face(), x, y)) {
+            s.press = PR_BUS;
+            ++s.rev;
+        } else if (state_retry() && gfx_rect_contains(state_box(), x, y)) {
+            s.press = PR_STATE;
+            ++s.rev;
+        } else if (gfx_rect_contains((gfx_rect_t){ TAB_X, TAB_Y, TAB_ROW_W, TAB_H }, x, y)) {
+            s.press = PR_TABS;
+            if (ui_tabs_event(&s.tabs, evt)) {
+                ++s.rev;
+            }
+        }
+        return;
+    }
+    if (evt->point.id != s.press_id || s.press == PR_NONE) {
+        return;
+    }
+    switch (s.press) {
+    case PR_TABS:
+        if (ui_tabs_event(&s.tabs, evt)) {
+            ++s.rev;
+        }
+        if (up) {
+            s.press = PR_NONE;
+        }
+        break;
+    case PR_P5:
+        if (!up) {
+            if (prog5v_box_drag(&s.p5, x, y)) {
+                let_go();
+            }
+            break;
+        }
+        prog5v_box_release(&s.p5, evt);
+        let_go();
+        break;
+    case PR_LIST: {
+        const int row = list_hit(x, y);
+
+        if (!up) {
+            if (row != s.press_row) {
+                s.press_row = row;
+                ++s.rev;
+            }
+            break;
+        }
+        if (row >= 0 && row == s.press_row && touch_event_is_tap_up(evt)) {
+            list_pick(row);
+        }
+        let_go();
+        break;
+    }
+    case PR_BUS:
+    case PR_PORT:
+        if (up) {
+            const gfx_rect_t f = s.press == PR_PORT ? port_face() : bus_face();
+            const bool port = s.press == PR_PORT;
+
+            if (gfx_rect_contains(f, x, y) && touch_event_is_tap_up(evt)) {
+                list_set(true, port);
+            }
+            let_go();
+        }
+        break;
+    case PR_STATE:
+        if (up) {
+            if (gfx_rect_contains(state_box(), x, y)
+                && touch_event_is_tap_up(evt)) {
+                want_post(true);
+                rx_want_restart();
+            }
+            let_go();
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+/**
+ * @brief The screen comes on top: the line is asked for on the chosen port
+ *        and bus.
+ */
+static void enter(void)
+{
+    want_post(true);
+}
+
+/**
+ * @brief The screen goes: the line is given back, and a PROG 5V this screen
+ *        switched on goes off.
+ */
+static void leave(void)
+{
+    rx_want_post(false, port_id(), (uint8_t)bus_id());
+    prog5v_box_left(PROG5V_BY_RECEIVER);
+    prog5v_box_cancel(&s.p5);
+    s.list_open = false;
+    s.press = PR_NONE;
+}
+
+/**
+ * @brief Every frame: the PROG 5V box's hold, and a repaint when the box
+ *        changes or comes or goes.
+ * @param dt_s Seconds since the last call.
+ */
+static void tick(float dt_s)
+{
+    prog5v_box_tick(&s.p5, dt_s);
+    if (s.press == PR_P5 && !s.p5.pressed) {
+        let_go();
+    }
+    if (s.p5.rev != s.p5_rev || prog5v_box_shown() != s.p5_shown) {
+        s.p5_rev = s.p5.rev;
+        s.p5_shown = prog5v_box_shown();
+        analyser_invalidate();
         ++s.rev;
     }
 }
@@ -435,8 +846,7 @@ static void draw_lane(gfx_canvas_t *c, int ch)
 
     char val[16];
     if (s.have) {
-        snprintf(val, sizeof(val), "%u",
-                 (unsigned)sbus_to_us(s.frame.channel[ch]));
+        snprintf(val, sizeof(val), "%u", (unsigned)s.frame.us[ch]);
     } else {
         snprintf(val, sizeof(val), "---");
     }
@@ -497,8 +907,8 @@ static void draw_raw(gfx_canvas_t *c)
     gfx_text(c, x, y, line, AN_FONT_FINE,
              ui_theme_color(UI_C_TEXT_DIM), 1);
     snprintf(line, sizeof(line), "%s %u   %s %u",
-             TR(AN_STAT_RESYNC), (unsigned)s.dec.resyncs,
-             TR(AN_STAT_BAD_TAIL), (unsigned)s.dec.bad_footer);
+             TR(AN_STAT_RESYNC), (unsigned)s.stats.resyncs,
+             TR(AN_STAT_BAD_TAIL), (unsigned)s.stats.bad_tail);
     gfx_text(c, x, y + 24, line, AN_FONT_FINE,
              ui_theme_color(UI_C_TEXT_FAINT), 1);
 }
@@ -571,6 +981,48 @@ int analyser_screen_why_lines(const char *why)
 }
 
 /**
+ * @brief The state's line.
+ * @return The text for the link's state, the stream's state while it listens.
+ */
+static const char *why_text(void)
+{
+    switch ((rx_link_status_t)s.status) {
+    case RX_LINK_S_DOWN:     return TR(AN_WHY_DOWN);
+    case RX_LINK_S_NO_PAGE:  return TR(AN_WHY_NO_PAGE);
+    case RX_LINK_S_IDLE:
+    case RX_LINK_S_OPENING:  return TR(AN_WHY_OPENING);
+    case RX_LINK_S_STOPPED:  return TR(AN_WHY_STOPPED);
+    case RX_LINK_S_NOT_BACK: return TR(AN_WHY_NOT_BACK);
+    case RX_LINK_S_REFUSED:
+        switch ((link_rx_ref_t)s.refusal) {
+        case LINK_RX_REF_BUSY:
+        case LINK_RX_REF_HELD:   return TR(AN_WHY_HELD);
+        case LINK_RX_REF_UNSAFE: return TR(AN_WHY_UNSAFE);
+        case LINK_RX_REF_NO_PIN: return TR(AN_WHY_NO_PIN);
+        default:                 return TR(AN_WHY_REFUSED);
+        }
+    case RX_LINK_S_RUN:
+    default:
+        break;
+    }
+    return s.silent        ? TR(AN_WHY_SILENT)
+         : s.frame.failsafe   ? TR(AN_WHY_FAILSAFE)
+         : s.frame.frame_lost ? TR(AN_WHY_LOST)
+                              : TR(AN_WHY_LIVE);
+}
+
+/**
+ * @brief Whether a tap on the state word asks the line again.
+ * @return true while the line is parked, refused or not given back.
+ */
+static bool state_retry(void)
+{
+    return s.status == (uint8_t)RX_LINK_S_STOPPED
+        || s.status == (uint8_t)RX_LINK_S_REFUSED
+        || s.status == (uint8_t)RX_LINK_S_NOT_BACK;
+}
+
+/**
  * @brief The state block, sized to be the first thing read: the word in
  *        its box and its line under it.
  * @param c The canvas.
@@ -582,7 +1034,8 @@ static void draw_state(gfx_canvas_t *c)
 
     const char *word;
     gfx_color_t tone;
-    if (s.silent || !s.have) {
+    const bool run = s.status == (uint8_t)RX_LINK_S_RUN;
+    if (!run || s.silent || !s.have) {
         word = TR(AN_SILENT); tone = ui_theme_color(UI_C_TEXT_FAINT);
     } else if (s.frame.failsafe) {
         word = TR(AN_FAILSAFE); tone = ui_theme_color(UI_C_DANGER);
@@ -602,11 +1055,9 @@ static void draw_state(gfx_canvas_t *c)
     /*
      * One line per state.  A receiver in failsafe is still sending sixteen
      * well-formed numbers, and the line says they are its failsafe values.
+     * While the line is not listening the line says what is missing.
      */
-    const char *why = s.silent           ? TR(AN_WHY_SILENT)
-                    : s.frame.failsafe   ? TR(AN_WHY_FAILSAFE)
-                    : s.frame.frame_lost ? TR(AN_WHY_LOST)
-                                         : TR(AN_WHY_LIVE);
+    const char *why = why_text();
     (void)why_wrap(c, why, ui_theme_color(UI_C_TEXT_DIM));
 }
 
@@ -647,15 +1098,19 @@ static void draw_right(gfx_canvas_t *c)
     gfx_hline(c, x, RULE1_Y, w, ui_theme_color(UI_C_EDGE));
 
     char buf[24];
-    stat_row(c, 0, TR(AN_STAT_BUS), "S.BUS");
+    stat_row(c, 0, TR(AN_STAT_BUS), rxbus_name(bus_id()));
     snprintf(buf, sizeof(buf), "%uHz", s.rate_hz);
     stat_row(c, 1, TR(AN_STAT_RATE), s.rate_known ? buf : "---");
-    snprintf(buf, sizeof(buf), "%u", (unsigned)s.dec.frames);
+    snprintf(buf, sizeof(buf), "%u", (unsigned)s.stats.frames);
     stat_row(c, 2, TR(AN_STAT_FRAMES), s.have ? buf : "---");
-    snprintf(buf, sizeof(buf), "%u", (unsigned)s.dec.resyncs);
+    snprintf(buf, sizeof(buf), "%u", (unsigned)s.stats.resyncs);
     stat_row(c, 3, TR(AN_STAT_RESYNC), s.have ? buf : "---");
-    snprintf(buf, sizeof(buf), "%u", (unsigned)s.dec.bad_footer);
+    snprintf(buf, sizeof(buf), "%u", (unsigned)s.stats.bad_tail);
     stat_row(c, 4, TR(AN_STAT_BAD_TAIL), s.have ? buf : "---");
+
+    snprintf(buf, sizeof(buf), "%u", (unsigned)s.line_err);
+    stat_row(c, 5, TR(AN_STAT_LINE), s.status == (uint8_t)RX_LINK_S_RUN
+                                         ? buf : "---");
 
     gfx_hline(c, x, RULE2_Y, w, ui_theme_color(UI_C_EDGE));
     gfx_text(c, x, DIG_Y, TR(AN_DIGITAL), AN_FONT_LABEL,
@@ -663,16 +1118,58 @@ static void draw_right(gfx_canvas_t *c)
     /* Stacked, so the card stays 260px wide and the width goes to the
      * traces.  Lamps, not keys: a pill whose dot lights while the channel
      * is set, as the band's chips are drawn, so nothing invites a tap. */
+    const int lw = (w - CHN_GAP) / 2;
     for (int i = 0; i < 2; ++i) {
         const bool on = s.have && ((i == 0) ? s.frame.ch17 : s.frame.ch18);
-        const gfx_rect_t r = { (int16_t)x,
-                               (int16_t)(CHN_Y + i * (CHN_H + CHN_GAP)),
-                               (int16_t)w, CHN_H };
+        const gfx_rect_t r = { (int16_t)(x + i * (lw + CHN_GAP)),
+                               (int16_t)CHN_Y, (int16_t)lw, CHN_H };
         ui_pill_font(c, r, (i == 0) ? "CH17" : "CH18",
                      on ? ui_theme_color(UI_C_ACCENT)
                         : ui_theme_color(UI_C_TEXT_FAINT),
                      ui_theme_color(UI_C_PANEL_SUNK), CHN_INSET,
                      AN_FONT_LABEL);
+    }
+}
+
+/**
+ * @brief The bus and the port as faces: the bus locked while the panel
+ *        decodes one bus, the port with its list.
+ * @param c The canvas.
+ */
+static void draw_faces(gfx_canvas_t *c)
+{
+    char buf[48];
+    rxbus_id_t ids[RXBUS_COUNT];
+    const bool press_bus = s.press == PR_BUS;
+    const bool press_port = s.press == PR_PORT;
+
+    if (bus_entries(ids) > 1) {
+        ui_choice_face(c, bus_face(), rxbus_name(bus_id()), press_bus,
+                       s.list_open && !s.list_port);
+    } else {
+        ui_choice_face_locked(c, bus_face(), rxbus_name(bus_id()));
+    }
+    prog_choice_entry((uint8_t)(port_id() + 1u), buf, sizeof(buf));
+    ui_choice_face(c, port_face(), buf, press_port,
+                   s.list_open && s.list_port);
+}
+
+/**
+ * @brief The open list, over everything else.
+ * @param c The canvas.
+ */
+static void draw_list(gfx_canvas_t *c)
+{
+    char buf[48];
+
+    if (!s.list_open) {
+        return;
+    }
+    ui_choice_list(c, list_box());
+    for (int i = 0; i < list_count(); ++i) {
+        ui_choice_row(c, list_row(i), list_text(i, buf, sizeof(buf)),
+                      list_chosen(i),
+                      s.press == PR_LIST && s.press_row == i);
     }
 }
 
@@ -707,6 +1204,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
     s.drawn[buf] = s.rev;
 
     ui_tabs_render(&s.tabs, c);
+    draw_faces(c);
     gfx_fill_rect(c, PAD + 1, LCARD_Y + 1, LCARD_W - 2, LCARD_H - 2,
                   ui_theme_color(UI_C_PANEL));
     if (s.tabs.selected == ANALYSER_PANE_CHANNELS) {
@@ -714,7 +1212,11 @@ static void render(gfx_canvas_t *c, int buffer_index)
     } else {
         draw_raw(c);
     }
+    if (prog5v_box_shown()) {
+        prog5v_box_render(&s.p5, c);
+    }
     draw_right(c);
+    draw_list(c);
 }
 
 /**
@@ -729,6 +1231,9 @@ static void render(gfx_canvas_t *c, int buffer_index)
 static void cancel(void)
 {
     ui_tabs_cancel(&s.tabs);
+    prog5v_box_cancel(&s.p5);
+    s.press = PR_NONE;
+    s.press_row = -1;
     /* The tab row may already be drawn pressed in both framebuffers; a
      * cleared press with the same revision would leave it painted held. */
     ++s.rev;
@@ -739,9 +1244,9 @@ static const ui_screen_t k_screen = {
     .title  = "RECEIVER",
     .covered = ui_screen_not_covered,
     .reset  = reset,
-    .enter  = NULL,
-    .leave  = NULL,
-    .tick   = NULL,
+    .enter  = enter,
+    .leave  = leave,
+    .tick   = tick,
     .event  = event,
     .cancel = cancel,
     .render = render,

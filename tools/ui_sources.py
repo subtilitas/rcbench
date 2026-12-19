@@ -209,6 +209,7 @@ SOURCES = [
     "protocols/hitec/hitec_live.c",
     "protocols/hitec/hitec_wire.c",
     "shared/ui/analyser_screen.c",
+    "shared/ui/rxbus_sbus.c",
     "shared/ui/balance_screen.c",
     "shared/ui/battery_screen.c",
     "shared/ui/esc_stick_pages.c",

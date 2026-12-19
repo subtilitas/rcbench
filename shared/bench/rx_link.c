@@ -1,0 +1,533 @@
+/**
+ * @file
+ * @brief The panel's end of RX_CTL and RX_DATA.  See rx_link.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "rx_link.h"
+
+#include <stdatomic.h>
+#include <string.h>
+
+#include "link_pages_rx.h"
+
+/** @brief Past this many ms an unread status is due again at once. */
+#define DUE(now, then, every) ((uint32_t)((now) - (then)) >= (every))
+
+/** @brief The page's state as last read. */
+static uint8_t state(const rx_link_t *l)
+{
+    return (uint8_t)l->regs[LINK_RC_STATE];
+}
+
+/** @brief Whether the page holds a pin for the receiver. */
+static bool holds(const rx_link_t *l)
+{
+    const uint8_t s = state(l);
+
+    return l->known && (s == LINK_RX_RUN || s == LINK_RX_STOPPED
+                        || s == LINK_RX_NOT_BACK);
+}
+
+/**
+ * @brief Forgets what belonged to the last OPEN: the block position, the
+ *        frames, the decoder.
+ * @param l The module.
+ */
+static void forget(rx_link_t *l)
+{
+    l->last_seq = 0u;
+    l->ack_owed = false;
+    l->skip = false;
+    l->gen = 0u;
+    l->frame_ms = 0u;
+    l->bursts_cut = 0u;
+    memset(&l->frame, 0, sizeof(l->frame));
+    if (l->bus != NULL) {
+        l->bus->ops->reset(l->bus);
+    }
+}
+
+void rx_link_init(rx_link_t *l, rxbus_t *bus)
+{
+    if (l == NULL) {
+        return;
+    }
+    memset(l, 0, sizeof(*l));
+    l->bus = bus;
+    if (bus != NULL) {
+        l->want_bus = (uint8_t)bus->id;
+    }
+}
+
+void rx_link_want(rx_link_t *l, bool open, uint8_t port, rxbus_t *bus)
+{
+    if (l == NULL) {
+        return;
+    }
+    if (bus != NULL && bus != l->bus) {
+        l->bus = bus;
+        forget(l);
+    }
+    if (open && (!l->want_open || port != l->want_port
+                 || (l->bus != NULL && (uint8_t)l->bus->id != l->want_bus))) {
+        l->hold_off = false;
+        l->refused = false;
+        l->poll_now = true;
+    }
+    if (open && l->hold_off && state(l) != LINK_RX_STOPPED) {
+        l->hold_off = false;
+    }
+    l->want_open = open;
+    l->want_port = (uint8_t)(port & 3u);
+    if (l->bus != NULL) {
+        l->want_bus = (uint8_t)l->bus->id;
+    }
+}
+
+void rx_link_came_up(rx_link_t *l, uint16_t minor)
+{
+    if (l == NULL) {
+        return;
+    }
+    l->up = true;
+    l->has_page = minor >= RX_LINK_MINOR;
+    l->known = false;
+    l->tries = 0u;
+    l->poll_now = true;
+}
+
+void rx_link_lost(rx_link_t *l)
+{
+    if (l == NULL) {
+        return;
+    }
+    l->up = false;
+    l->known = false;
+    l->polled = false;
+    memset(l->regs, 0, sizeof(l->regs));
+    forget(l);
+}
+
+void rx_link_stop(rx_link_t *l)
+{
+    if (l != NULL && l->up && l->has_page) {
+        l->stop_owed = true;
+        l->stop_tries = 0u;
+    }
+}
+
+bool rx_link_held(const rx_link_t *l, uint8_t *port)
+{
+    if (l == NULL || !holds(l)) {
+        return false;
+    }
+    if (port != NULL) {
+        *port = (uint8_t)l->regs[LINK_RC_PORT];
+    }
+    return true;
+}
+
+/**
+ * @brief The little-endian 32-bit word at @p p.
+ * @param p Four bytes.
+ * @return The word.
+ */
+static uint32_t le32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16)
+           | ((uint32_t)p[3] << 24);
+}
+
+/**
+ * @brief Feeds one record's bytes to the decoder.
+ * @param l     The module.
+ * @param flags The record's flags.
+ * @param stamp The 1us timer when its first byte came.
+ * @param data  Its bytes.
+ * @param len   How many.
+ * @param now_ms The time, ms.
+ */
+static void feed_record(rx_link_t *l, uint8_t flags, uint32_t stamp,
+                        const uint8_t *data, unsigned len, uint32_t now_ms)
+{
+    const uint32_t ch_us = l->bus != NULL ? rxbus_char_us(l->bus->id) : 0u;
+
+    if ((flags & RX_LINK_F_CONT) == 0u) {
+        l->skip = false;
+    }
+    if ((flags & (RX_LINK_F_LOST | RX_LINK_F_DROP)) != 0u && l->bus != NULL) {
+        l->bus->ops->resync(l->bus);
+    }
+    if ((flags & (RX_LINK_F_PARITY | RX_LINK_F_FRAMING)) != 0u) {
+        if (!l->skip) {
+            ++l->bursts_cut;
+        }
+        l->skip = true;
+        if (l->bus != NULL) {
+            l->bus->ops->resync(l->bus);
+        }
+    }
+    if (l->skip || l->bus == NULL) {
+        return;
+    }
+    for (unsigned i = 0u; i < len; ++i) {
+        rxbus_frame_t f;
+
+        if (l->bus->ops->byte(l->bus, data[i], stamp + (uint32_t)i * ch_us,
+                              &f)) {
+            l->frame = f;
+            ++l->gen;
+            l->frame_ms = now_ms;
+        }
+    }
+}
+
+/**
+ * @brief Unpacks one block of RX_DATA into records and feeds them.
+ * @param l      The module.
+ * @param regs   The 32 registers; register 0 is the sequence number.
+ * @param now_ms The time, ms.
+ */
+static void take_block(rx_link_t *l, const uint16_t *regs, uint32_t now_ms)
+{
+    uint8_t b[LINK_RD_BYTES];
+    unsigned at = 0u;
+
+    for (unsigned i = 0u; i < LINK_RD_BYTES / 2u; ++i) {
+        b[2u * i] = (uint8_t)(regs[LINK_RD_DATA + i] & 0xFFu);
+        b[2u * i + 1u] = (uint8_t)(regs[LINK_RD_DATA + i] >> 8);
+    }
+    while (at + 6u < LINK_RD_BYTES) {
+        const unsigned len = b[at];
+
+        if (len == 0u || at + 6u + len > LINK_RD_BYTES) {
+            break;
+        }
+        feed_record(l, b[at + 1u], le32(&b[at + 2u]), &b[at + 6u], len,
+                    now_ms);
+        at += 6u + len;
+    }
+}
+
+/**
+ * @brief One exchange, counted: the link is down after RX_LINK_RETRIES
+ *        without an answer in a row.
+ * @param l    The module.
+ * @param x    The exchange.
+ * @param regs Receives a read.
+ * @param xchg The carrier.
+ * @param ctx  Its context.
+ * @return The carrier's result.
+ */
+static int exchange(rx_link_t *l, const rx_link_xfer_t *x, uint16_t *regs,
+                    rx_link_xchg_fn xchg, void *ctx)
+{
+    const int r = xchg(ctx, x, regs);
+
+    if (r == RX_LINK_NO_ANSWER) {
+        if (++l->tries >= RX_LINK_RETRIES) {
+            l->known = false;
+            l->tries = RX_LINK_RETRIES;
+        }
+    } else {
+        l->tries = 0u;
+    }
+    return r;
+}
+
+/**
+ * @brief Reads RX_CTL's status registers.
+ * @param l      The module.
+ * @param now_ms The time, ms.
+ * @param xchg   The carrier.
+ * @param ctx    Its context.
+ */
+static void read_status(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
+                        void *ctx)
+{
+    const rx_link_xfer_t x = { false, LINK_PAGE_RX_CTL, 0u, LINK_RC_COUNT,
+                               { 0u } };
+    uint16_t regs[LINK_RD_COUNT] = { 0u };
+    const uint8_t was = state(l);
+    const bool was_known = l->known;
+
+    l->status_ms = now_ms;
+    l->polled = true;
+    l->poll_now = false;
+    if (exchange(l, &x, regs, xchg, ctx) != RX_LINK_ACK) {
+        return;
+    }
+    memcpy(l->regs, regs, sizeof(l->regs));
+    l->known = true;
+    if (state(l) == LINK_RX_FREE && (was != LINK_RX_FREE || !was_known)) {
+        forget(l);
+    }
+    if (state(l) == LINK_RX_RUN && (was != LINK_RX_RUN || !was_known)) {
+        l->open_ms = now_ms;
+    }
+    if (l->open_sent) {
+        l->open_sent = false;
+        l->refused = state(l) == LINK_RX_FREE;
+        l->refused_ms = now_ms;
+    }
+    if (state(l) == LINK_RX_STOPPED) {
+        l->hold_off = true;
+    }
+}
+
+/**
+ * @brief Sends one command frame.
+ * @param l      The module.
+ * @param op     The operation.
+ * @param xchg   The carrier.
+ * @param ctx    Its context.
+ * @return The carrier's result.
+ */
+static int send_cmd(rx_link_t *l, link_rx_op_t op, rx_link_xchg_fn xchg,
+                    void *ctx)
+{
+    rx_link_xfer_t x = { true, LINK_PAGE_RX_CTL, LINK_RC_W_CMD,
+                         LINK_RC_W_CMD_FRAME, { 0u } };
+    uint16_t none[LINK_RD_COUNT];
+    int r;
+
+    x.regs[0] = (uint16_t)op;
+    x.regs[1] = (uint16_t)(l->regs[LINK_RC_SEQ] + 1u);
+    x.regs[2] = op == LINK_RX_OP_OPEN ? l->want_port : 0u;
+    x.regs[3] = op == LINK_RX_OP_OPEN ? l->want_bus : 0u;
+    r = exchange(l, &x, none, xchg, ctx);
+    l->poll_now = true;
+    l->open_sent = op == LINK_RX_OP_OPEN && r == RX_LINK_ACK;
+    if (r == (int)LINK_NACK_BAD_VALUE) {
+        l->known = false;          /* the SEQ moved: read it again */
+    }
+    return r;
+}
+
+/**
+ * @brief The command the page needs to match the ask, or NONE.
+ * @param l The module.
+ * @return The operation.
+ */
+static link_rx_op_t wanted_op(const rx_link_t *l)
+{
+    const uint8_t s = state(l);
+    const bool right = (uint8_t)l->regs[LINK_RC_PORT] == l->want_port
+                       && (uint8_t)l->regs[LINK_RC_BUS] == l->want_bus;
+
+    if (!l->want_open) {
+        return s == LINK_RX_FREE ? LINK_RX_OP_NONE : LINK_RX_OP_CLOSE;
+    }
+    if (s == LINK_RX_FREE) {
+        return l->refused ? LINK_RX_OP_NONE : LINK_RX_OP_OPEN;
+    }
+    if (s == LINK_RX_NOT_BACK || !right) {
+        return LINK_RX_OP_CLOSE;
+    }
+    if (s == LINK_RX_STOPPED && !l->hold_off) {
+        return LINK_RX_OP_CLOSE;      /* asked again: close, then open */
+    }
+    return LINK_RX_OP_NONE;
+}
+
+/**
+ * @brief Reads one block and acknowledges it.
+ * @param l      The module.
+ * @param now_ms The time, ms.
+ * @param xchg   The carrier.
+ * @param ctx    Its context.
+ * @return The exchanges made.
+ */
+static unsigned read_data(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
+                          void *ctx)
+{
+    const rx_link_xfer_t x = { false, LINK_PAGE_RX_DATA, 0u, LINK_RD_COUNT,
+                               { 0u } };
+    uint16_t regs[LINK_RD_COUNT] = { 0u };
+    unsigned n = 1u;
+    uint16_t seq;
+
+    l->data_ms = now_ms;
+    if (exchange(l, &x, regs, xchg, ctx) != RX_LINK_ACK) {
+        return n;
+    }
+    seq = regs[0];
+    if (seq == 0u) {
+        return n;
+    }
+    if (seq != l->last_seq) {
+        take_block(l, regs, now_ms);
+        l->last_seq = seq;
+    }
+    {
+        const rx_link_xfer_t ack = { true, LINK_PAGE_RX_CTL, LINK_RC_W_ACK, 1u,
+                                     { seq } };
+        uint16_t none[LINK_RD_COUNT];
+        const int r = exchange(l, &ack, none, xchg, ctx);
+
+        l->ack_owed = r == RX_LINK_NO_ANSWER;
+        ++n;
+    }
+    return n;
+}
+
+unsigned rx_link_service(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
+                         void *ctx)
+{
+    unsigned n = 0u;
+
+    if (l == NULL || xchg == NULL) {
+        return 0u;
+    }
+    l->now_ms = now_ms;
+    if (!l->up || !l->has_page) {
+        return 0u;
+    }
+    if (l->refused && DUE(now_ms, l->refused_ms, RX_LINK_REFUSED_MS)) {
+        l->refused = false;
+    }
+    while (n < RX_LINK_PASS_MAX && l->up) {
+        const uint32_t every = !l->known || !holds(l)
+                                   ? RX_LINK_IDLE_MS : RX_LINK_STATUS_MS;
+
+        if (!l->known || l->poll_now
+            || !l->polled || DUE(now_ms, l->status_ms, every)) {
+            if (l->polled && l->tries >= RX_LINK_RETRIES
+                && !DUE(now_ms, l->status_ms, RX_LINK_POLL_MS)) {
+                break;
+            }
+            read_status(l, now_ms, xchg, ctx);
+            ++n;
+            continue;
+        }
+        if (l->stop_owed) {
+            if (state(l) != LINK_RX_RUN || l->stop_tries >= RX_LINK_URGENT_TRIES) {
+                l->stop_owed = false;
+            } else {
+                const int r = send_cmd(l, LINK_RX_OP_STOP, xchg, ctx);
+
+                ++n;
+                if (r == (int)LINK_NACK_BAD_VALUE) {
+                    ++l->stop_tries;
+                } else if (r == RX_LINK_ACK) {
+                    l->stop_owed = false;
+                }
+            }
+            continue;
+        }
+        {
+            const link_rx_op_t op = wanted_op(l);
+
+            if (op != LINK_RX_OP_NONE) {
+                (void)send_cmd(l, op, xchg, ctx);
+                ++n;
+                continue;
+            }
+        }
+        if (state(l) == LINK_RX_RUN
+            && DUE(now_ms, l->data_ms, RX_LINK_POLL_MS)) {
+            n += read_data(l, now_ms, xchg, ctx);
+            continue;
+        }
+        break;
+    }
+    return n;
+}
+
+void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
+{
+    const uint8_t s = l != NULL ? state(l) : 0u;
+
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    if (l == NULL) {
+        return;
+    }
+    out->now_ms = now_ms;
+    out->port = l->want_port;
+    out->bus = l->want_bus;
+    out->refusal = (uint8_t)(l->regs[LINK_RC_RESULT] >> 8);
+    out->result = (uint8_t)(l->regs[LINK_RC_RESULT] & 0xFFu);
+    if (!l->up) {
+        out->status = RX_LINK_S_DOWN;
+    } else if (!l->has_page) {
+        out->status = RX_LINK_S_NO_PAGE;
+    } else if (!l->known || !holds(l)) {
+        out->status = l->refused && l->want_open ? RX_LINK_S_REFUSED
+                    : l->want_open               ? RX_LINK_S_OPENING
+                                                 : RX_LINK_S_IDLE;
+    } else if (s == LINK_RX_RUN) {
+        out->status = RX_LINK_S_RUN;
+    } else if (s == LINK_RX_STOPPED) {
+        out->status = RX_LINK_S_STOPPED;
+    } else {
+        out->status = RX_LINK_S_NOT_BACK;
+    }
+    if (out->status == RX_LINK_S_RUN) {
+        const uint32_t since = l->gen != 0u ? l->frame_ms : l->open_ms;
+        const uint32_t limit = l->bus != NULL ? rxbus_silent_ms(l->bus->id)
+                                              : 100u;
+
+        out->silent = (uint32_t)(now_ms - since) >= limit;
+    } else {
+        out->silent = true;
+    }
+    out->have = l->gen != 0u;
+    out->gen = l->gen;
+    out->frame = l->frame;
+    if (l->bus != NULL) {
+        l->bus->ops->stats(l->bus, &out->stats);
+        out->raw_len = (uint8_t)l->bus->ops->raw(l->bus, out->raw,
+                                                 sizeof(out->raw));
+    }
+    out->bytes = (uint32_t)l->regs[LINK_RC_BYTES_LO]
+                 | ((uint32_t)l->regs[LINK_RC_BYTES_HI] << 16);
+    out->parity = l->regs[LINK_RC_PARITY];
+    out->framing = l->regs[LINK_RC_FRAMING];
+    out->lost = l->regs[LINK_RC_LOST];
+    out->dropped = l->regs[LINK_RC_DROPPED];
+    out->bursts_cut = l->bursts_cut;
+}
+
+/* --- from the screen to the task ----------------------------------------- */
+
+/** @brief The ask: open flag in bit 16, bus in bits 15 to 8, port in 7 to 0. */
+static atomic_uint s_want;
+/** @brief Counts the screen's restarts. */
+static atomic_uint s_restarts;
+/** @brief The restarts the control task has taken. */
+static unsigned s_restarts_seen;
+
+void rx_want_post(bool open, uint8_t port, uint8_t bus)
+{
+    atomic_store(&s_want, (open ? 0x10000u : 0u) | ((unsigned)bus << 8)
+                              | (unsigned)(port & 3u));
+}
+
+void rx_want_restart(void)
+{
+    atomic_fetch_add(&s_restarts, 1u);
+}
+
+void rx_want_poll(bool *open, uint8_t *port, uint8_t *bus, bool *restart)
+{
+    const unsigned w = atomic_load(&s_want);
+    const unsigned r = atomic_load(&s_restarts);
+
+    if (open != NULL) {
+        *open = (w & 0x10000u) != 0u;
+    }
+    if (port != NULL) {
+        *port = (uint8_t)(w & 0xFFu);
+    }
+    if (bus != NULL) {
+        *bus = (uint8_t)((w >> 8) & 0xFFu);
+    }
+    if (restart != NULL) {
+        *restart = r != s_restarts_seen;
+    }
+    s_restarts_seen = r;
+}

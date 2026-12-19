@@ -546,6 +546,13 @@ SCREENS = {
     # in the header row.
     "logs-pages": ("logs-pages.png", "logs", "dark"),
     "analyser-failsafe": ("analyser-failsafe.png", "analyser", "dark"),
+    # The rbmod carrier: the port named PROGP01 GPIO 0, the PROG 5V box under
+    # the lanes; its port list; the line parked after a stop; the OPEN
+    # refused for a port another page holds.
+    "analyser-rbmod": ("analyser-rbmod.png", "analyser", "dark"),
+    "analyser-rbmod-ports": ("analyser-rbmod-ports.png", "analyser", "dark"),
+    "analyser-rbmod-stopped": ("analyser-rbmod-stopped.png", "analyser", "dark"),
+    "analyser-rbmod-held": ("analyser-rbmod-held.png", "analyser", "dark"),
     # MOTOR & ESC > PROGRAM: the registry's list, its STICK MENU row.
     "motor-program": ("motor-program.png", "motor", "dark"),
     "motor-wire-connect": ("motor-wire-connect.png", "motor", "dark"),

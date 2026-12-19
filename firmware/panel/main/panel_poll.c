@@ -538,6 +538,8 @@ static void link_came_up(const link_msg_t *reply)
     esc_link_came_up(&s_esc_link, reply->regs[LINK_ID_PROTOCOL_MINOR]);
     /* And programming for YGE ESCs (4.42): the same at its first read. */
     yge_link_came_up(&s_yge_link, reply->regs[LINK_ID_PROTOCOL_MINOR]);
+    /* And the receiver pages (4.51), the same. */
+    rx_came_up(reply->regs[LINK_ID_PROTOCOL_MINOR]);
     /* And the programming ports' (4.13): not known until it is read. */
     prog_link_came_up(&s_prog_link, reply->regs[LINK_ID_PROTOCOL_MINOR]);
     prog_drive_publish();
@@ -1116,6 +1118,7 @@ void publish_snapshot(const bench_state_t *bench, bool link_up,
     hitec_publish(&s_snap.hitec);
     esc_publish(&s_snap.esc);
     yge_publish(&s_snap.yge);
+    rx_publish(&s_snap.rx);
     snap_unlock();
 
     /* One queue entry per sample, so none of the plot's time base is lost to

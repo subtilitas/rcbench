@@ -100,6 +100,7 @@ typedef enum {
     PROG5V_BY_NONE = 0,
     PROG5V_BY_SERVO,   /**< SERVO's output card, the programmers' too */
     PROG5V_BY_SUPPLY,  /**< SUPPLY's LIVE task                        */
+    PROG5V_BY_RECEIVER, /**< RECEIVER's receiver supply              */
 } prog5v_by_t;
 
 /** @brief What a box asked for, once (prog5v_box_poll_cmd()). */

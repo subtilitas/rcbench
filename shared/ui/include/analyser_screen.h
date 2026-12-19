@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "rx_link.h"
 #include "sbus.h"
 #include "ui_screen.h"
 
@@ -50,6 +51,15 @@ void analyser_screen_push(const sbus_frame_t *frame,
  * @param now_ms The time, ms.
  */
 void analyser_screen_silent(uint32_t now_ms);
+
+/**
+ * @brief Takes what the control task's receiver link reports (rx_link.h):
+ *        the state of the line, each new frame, the counters.  Call it from
+ *        the render loop with the snapshot's copy.
+ *
+ * @param feed What rx_link_feed() filled; NULL is ignored.
+ */
+void analyser_screen_feed(const rx_link_feed_t *feed);
 
 /**
  * @brief The frame rate RATE shows: the frames of a window of at least
