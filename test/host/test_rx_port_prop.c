@@ -179,12 +179,12 @@ static bool take_block(void)
     }
     while (at + RXU_REC_HEAD < RXU_BLOCK_BYTES && blk(regs, at) != 0u) {
         const unsigned len = blk(regs, at);
-        const uint32_t stamp = blk(regs, at + 2u) | (blk(regs, at + 3u) << 8)
+        const uint32_t rec_stamp = blk(regs, at + 2u) | (blk(regs, at + 3u) << 8)
                                | (blk(regs, at + 4u) << 16)
                                | ((uint32_t)blk(regs, at + 5u) << 24);
 
         if (n_recs < RECS_MAX) {
-            recs[n_recs].first = sent_index(stamp);
+            recs[n_recs].first = sent_index(rec_stamp);
             recs[n_recs].len = len;
             recs[n_recs].flags = blk(regs, at + 1u);
             ++n_recs;
