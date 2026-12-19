@@ -47,6 +47,10 @@ void rxu_ring_init(rxu_ring_t *r, bool nine, uint32_t *words)
 
 /**
  * @brief Everything but one entry given up: the line is ahead of the reader.
+ *
+ * The line keeps writing while this runs.  An entry it completes after the
+ * head was read may be cleared here after it was written; the reader finds it
+ * empty and counts it lost (rxu_ring_take()).
  * @param r     the reader
  * @param words the ring of words
  * @param keep  the entry the line is writing, left as it is
@@ -106,15 +110,28 @@ size_t rxu_ring_take(rxu_ring_t *r, uint32_t *words, const uint32_t *stamps,
         give_up(r, words, head);
     }
     pending = (head - r->tail) & RING_MASK;
-    while (n < max && n < pending) {
-        const uint32_t at = (r->tail + (uint32_t)n) & RING_MASK;
+    {
+        uint32_t used = 0u;
 
-        decode(r, words[at], &out[n]);
-        out[n].stamp_us = stamps[at];
-        words[at] = RXU_RING_EMPTY;
-        ++n;
+        /* A word of RXU_RING_EMPTY inside the pending range is an entry the
+         * recovery of a lap cleared after the line had written it: a real
+         * word never has every bit set (the PIO push clears the shift
+         * register's low bits), so it is a lost byte, not a 0xFF. */
+        while (n < max && used < pending) {
+            const uint32_t at = (r->tail + used) & RING_MASK;
+
+            ++used;
+            if (words[at] == RXU_RING_EMPTY) {
+                r->lost = true;
+                continue;
+            }
+            decode(r, words[at], &out[n]);
+            out[n].stamp_us = stamps[at];
+            words[at] = RXU_RING_EMPTY;
+            ++n;
+        }
+        r->tail = (r->tail + used) & RING_MASK;
     }
-    r->tail = (r->tail + (uint32_t)n) & RING_MASK;
     if (n > 0u && r->lost) {
         out[0].flags |= RXU_EV_LOST;
         r->lost = false;

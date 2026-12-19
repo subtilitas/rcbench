@@ -88,9 +88,14 @@ static bool go_free(rx_port_t *p)
  *        until CLOSE.
  * @param p the page
  */
+static void pump(rx_port_t *p, bool final);
+
 static void park(rx_port_t *p)
 {
     if (p->state == (uint8_t)LINK_RX_RUN) {
+        /* What the line has received and the burst under way become records
+         * and a sealed block: they stay readable until CLOSE. */
+        pump(p, true);
         line_set(p, false);
         p->stopped = true;
         p->result = (uint8_t)LINK_RX_RESULT_CUT;
@@ -322,10 +327,14 @@ void rx_port_data_read(const rx_port_t *p, uint8_t off, uint8_t n,
 /**
  * @brief The bytes the line has received into the records and blocks, and a
  *        burst that went quiet closed.
- * @param p the page, listening
+ * @param p     the page, listening
+ * @param final true when the line is about to park: the burst under way is
+ *              closed whatever the wall clock says
  */
-static void pump(rx_port_t *p)
+static void pump(rx_port_t *p, bool final)
 {
+    bool drained = false;
+
     rxu_ev_t ev[32];
     unsigned budget = RX_PORT_PULL_MAX;
 
@@ -342,10 +351,17 @@ static void pump(rx_port_t *p)
         }
         budget -= (unsigned)got;
         if (got < want) {
+            drained = true;
             break;
         }
     }
-    rxu_burst_idle(&p->burst, p->hw.now_us(p->hw.ctx));
+    /* A spent budget is no idle line: bytes may still wait, and the next
+     * byte's own stamp decides where the burst ends. */
+    if (final) {
+        rxu_burst_idle(&p->burst, p->burst.last_us + p->burst.gap_us);
+    } else if (drained) {
+        rxu_burst_idle(&p->burst, p->hw.now_us(p->hw.ctx));
+    }
     rxu_block_seal(&p->blocks);
 }
 
@@ -360,7 +376,7 @@ void rx_port_step(rx_port_t *p, bool safe, bool stop, uint32_t now_ms)
         park(p);
     }
     if (p->state == (uint8_t)LINK_RX_RUN) {
-        pump(p);
+        pump(p, false);
     }
 }
 
@@ -393,6 +409,14 @@ uint8_t rx_port_pin_mask(const rx_port_t *p)
     return (uint8_t)(p != NULL && p->has_pin && p->port < LINK_PG_PORTS_MAX
                          ? 1u << p->port
                          : 0u);
+}
+
+bool rx_port_rebind_refused(const rx_port_t *p, uint8_t port, uint8_t pin_was,
+                            uint8_t pin_now, uint8_t func_was,
+                            uint8_t func_now)
+{
+    return (rx_port_pin_mask(p) & (uint8_t)(port < 8u ? 1u << port : 0u)) != 0u
+           && (pin_was != pin_now || func_was != func_now);
 }
 
 bool rx_port_hold(const rx_port_t *p)

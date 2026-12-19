@@ -202,6 +202,11 @@ rxu_line_err_t rxu_line_open(rxu_line_t *line, rxu_rings_t *rings,
     /* A released input with its pull-down, never a driven level.  The pull
      * lives in the pad block and stays through pio_gpio_init(). */
     pio_sm_exec(pio, sm, pio_encode_set(pio_pindirs, 0));
+    /* The program has no SET pins, so the instruction above moves none.  A
+     * pin that carried a PPM or DShot output on this PIO block keeps its
+     * output enable set until it is cleared here, and pio_gpio_init() would
+     * connect the pad to it. */
+    pio_sm_set_consecutive_pindirs(pio, sm, pin, 1, false);
     gpio_set_pulls(pin, false, true);
     gpio_set_inover(pin, GPIO_OVERRIDE_NORMAL);
     pio_gpio_init(pio, pin);

@@ -215,6 +215,33 @@ TEST_CASE(a_ring_the_line_filled_ahead_of_the_reader_is_a_lap)
     CHECK(!r.lost);
 }
 
+TEST_CASE(an_entry_the_lap_recovery_cleared_after_the_line_wrote_it_is_lost_not_0xff)
+{
+    static rxu_ev_t ev[8];
+
+    fresh(false);
+    /* The recovery cleared entries 0 and 1 after the line wrote them: the
+     * line passed the head it was read at.  Entry 2 is intact. */
+    stamps[2] = 300u;
+    words[2] = w8(0x42u, true);
+    stamps[3] = 400u;
+    words[3] = w8(0x43u, true);
+    CHECK_EQ(rxu_ring_take(&r, words, stamps, 4u, ev, 8u), 2u);
+    CHECK_EQ(ev[0].byte, 0x42u);
+    CHECK_EQ(ev[0].flags, RXU_EV_LOST);
+    CHECK_EQ(ev[1].byte, 0x43u);
+    CHECK_EQ(ev[1].flags, 0u);
+    CHECK_EQ(r.tail, 4u);
+    /* Nothing but cleared entries: no byte, the loss kept for the next. */
+    CHECK_EQ(rxu_ring_take(&r, words, stamps, 6u, ev, 8u), 0u);
+    CHECK(r.lost);
+    CHECK_EQ(r.tail, 6u);
+    stamps[6] = 500u;
+    words[6] = w8(0x44u, true);
+    CHECK_EQ(rxu_ring_take(&r, words, stamps, 7u, ev, 8u), 1u);
+    CHECK_EQ(ev[0].flags, RXU_EV_LOST);
+}
+
 TEST_CASE(a_lap_with_nothing_complete_keeps_its_loss_for_the_next_byte)
 {
     rxu_ev_t ev[2];
@@ -270,6 +297,7 @@ int main(void)
     RUN(the_tail_goes_round_the_end_of_the_ring);
     RUN(a_read_with_less_room_than_there_is_takes_the_rest_next);
     RUN(a_ring_the_line_filled_ahead_of_the_reader_is_a_lap);
+    RUN(an_entry_the_lap_recovery_cleared_after_the_line_wrote_it_is_lost_not_0xff);
     RUN(a_lap_with_nothing_complete_keeps_its_loss_for_the_next_byte);
     RUN(arguments_that_are_missing_read_nothing);
     return test_summary("rxu_ring");

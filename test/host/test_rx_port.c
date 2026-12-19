@@ -683,6 +683,95 @@ TEST_CASE(stop_and_abort_park_the_line_and_hold_the_page_until_close)
     }
 }
 
+TEST_CASE(the_burst_under_way_at_a_stop_is_readable_until_close)
+{
+    const link_rx_op_t ops[2] = { LINK_RX_OP_STOP, LINK_RX_OP_ABORT };
+
+    for (unsigned k = 0; k < 2u; ++k) {
+        uint16_t regs[LINK_RD_COUNT];
+
+        fresh();
+        open_sbus(2u);
+        h.now_us = 5000u;
+        /* Three bytes up to this very moment: the idle gap has not closed
+         * the burst, and the pass has not pulled them. */
+        ev_add(4760u, 0x0Fu, 0u);
+        ev_add(4880u, 0x11u, 0u);
+        ev_add(5000u, 0x22u, 0u);
+        CHECK_EQ(cmd(ops[k], 0u, 0u), 0u);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+        CHECK_EQ(reg(LINK_RC_BYTES_LO), 3u);
+        CHECK_EQ(data(regs), 1u);
+        CHECK_EQ(blk(regs, 0), 3u);        /* the record's length */
+        CHECK_EQ(blk(regs, 6), 0x0Fu);
+        CHECK_EQ(blk(regs, 8), 0x22u);
+        CHECK_EQ(cmd(LINK_RX_OP_CLOSE, 0u, 0u), 0u);
+        CHECK_EQ(data(regs), 0u);
+    }
+    /* A safety stop and a stop edge as well. */
+    for (unsigned k = 0; k < 2u; ++k) {
+        uint16_t regs[LINK_RD_COUNT];
+
+        fresh();
+        open_sbus(2u);
+        h.now_us = 5000u;
+        ev_add(4880u, 0x33u, 0u);
+        ev_add(5000u, 0x44u, 0u);
+        rx_port_step(&g_p, k != 0u, k != 0u, ++now_ms);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+        CHECK_EQ(data(regs), 1u);
+        CHECK_EQ(blk(regs, 0), 2u);
+    }
+}
+
+TEST_CASE(the_held_port_keeps_its_pin_and_function_until_close)
+{
+    fresh();
+    /* Free: no write is refused. */
+    CHECK(!rx_port_rebind_refused(&g_p, 1u, 13u, RX_PORT_NO_PIN, 1u, 1u));
+    open_sbus(1u);
+    /* The held port: a pin removed, moved, or its function changed. */
+    CHECK(rx_port_rebind_refused(&g_p, 1u, 13u, RX_PORT_NO_PIN, 1u, 1u));
+    CHECK(rx_port_rebind_refused(&g_p, 1u, 13u, 14u, 1u, 1u));
+    CHECK(rx_port_rebind_refused(&g_p, 1u, 13u, 13u, 1u, 2u));
+    /* The same pin and function: nothing moved. */
+    CHECK(!rx_port_rebind_refused(&g_p, 1u, 13u, 13u, 1u, 1u));
+    /* Another port changes as before. */
+    CHECK(!rx_port_rebind_refused(&g_p, 0u, 0u, RX_PORT_NO_PIN, 1u, 1u));
+    CHECK(!rx_port_rebind_refused(&g_p, 2u, 14u, 15u, 1u, 2u));
+    CHECK(!rx_port_rebind_refused(&g_p, 200u, 14u, 15u, 1u, 2u));
+    CHECK(!rx_port_rebind_refused(NULL, 1u, 13u, 14u, 1u, 1u));
+    /* Parked or closed: the pin is the page's until CLOSE only. */
+    CHECK_EQ(cmd(LINK_RX_OP_STOP, 0u, 0u), 0u);
+    CHECK(rx_port_rebind_refused(&g_p, 1u, 13u, 14u, 1u, 1u));
+    CHECK_EQ(cmd(LINK_RX_OP_CLOSE, 0u, 0u), 0u);
+    CHECK(!rx_port_rebind_refused(&g_p, 1u, 13u, 14u, 1u, 1u));
+}
+
+TEST_CASE(a_spent_pull_budget_is_no_idle_gap)
+{
+    uint16_t regs[LINK_RD_COUNT];
+
+    fresh();
+    open_sbus(0u);
+    /* 300 bytes 120us apart, all waiting, and the wall clock far past the
+     * 256th: the burst is one. */
+    for (unsigned i = 0; i < 300u; ++i) {
+        ev_add(100u + i * 120u, (uint8_t)i, 0u);
+    }
+    h.now_us = 50000u;
+    pass(1u, true, false);
+    CHECK_EQ(reg(LINK_RC_BYTES_LO), (uint16_t)RX_PORT_PULL_MAX);
+    CHECK_EQ(reg(LINK_RC_BURSTS), 1u);
+    pass(1u, true, false);
+    CHECK_EQ(reg(LINK_RC_BYTES_LO), 300u);
+    CHECK_EQ(reg(LINK_RC_BURSTS), 1u);
+    /* The records after the first continue it: none is a new burst. */
+    CHECK_EQ(data(regs), 1u);
+    CHECK_EQ(blk(regs, 0), RXU_REC_DATA_MAX);
+    CHECK_EQ(blk(regs, 1) & RXU_F_CONT, 0u);
+}
+
 TEST_CASE(a_stop_with_the_page_free_does_nothing)
 {
     fresh();
@@ -889,6 +978,9 @@ int main(void)
     RUN(parity_and_framing_faults_are_counts_and_nothing_stops);
     RUN(a_step_takes_256_bytes_at_most_and_the_rest_the_next_time);
     RUN(stop_and_abort_park_the_line_and_hold_the_page_until_close);
+    RUN(the_burst_under_way_at_a_stop_is_readable_until_close);
+    RUN(the_held_port_keeps_its_pin_and_function_until_close);
+    RUN(a_spent_pull_budget_is_no_idle_gap);
     RUN(a_stop_with_the_page_free_does_nothing);
     RUN(a_lost_heartbeat_or_a_stop_edge_parks_the_line_at_once);
     RUN(a_port_that_does_not_take_the_pin_back_keeps_the_page_until_it_does);

@@ -30,7 +30,9 @@ Versorgung und halten weder ARM noch die SUPPLY-Page.
 
 Jeder andere Port wird mit `NO_PIN` abgelehnt, eine Portnummer jenseits der
 Ports des Builds mit `TARGET`. Das FUNC des Ports ändert sich nicht. Nur dieser
-Pin wird umgeschaltet.
+Pin wird umgeschaltet. Solange die Page den Port hält, wird ein Schreiben der
+PROG-Page, das PIN oder FUNC dieses Ports ändert, mit `BUSY` abgelehnt, bis
+CLOSE; Schreiben auf die anderen Ports wird nicht abgelehnt.
 
 Auf dem rbmod-Träger sind die Ports die Positionen 1 bis 4 von J1, GPIO 0, 13,
 14 und 15. Verkabelung: das Signal des Empfängers an den Signalpin einer
@@ -82,13 +84,15 @@ keine Versorgung: PROG_SUPPLY bleibt das PROG-5V-Feld des Panels.
 
 Geparkt ist ein Eingang mit seinem Pull-down und abgeschaltetem Eingangspuffer.
 Eine Page in `STOPPED` startet nicht wieder, wenn der Heartbeat zurückkehrt:
-CLOSE, dann OPEN. Die Bytes vor dem Stopp bleiben bis CLOSE lesbar.
+CLOSE, dann OPEN. Die Bytes vor dem Stopp, der laufende Burst eingeschlossen, werden vor dem
+Parken zu einem Block versiegelt und bleiben bis CLOSE lesbar.
 
 ## Bytes in Blöcken
 
 Die Leitung schreibt jedes empfangene Zeichen und den 1-µs-Timer in zwei Ringe
 zu 2048 Einträgen (16KiB). Die Page liest je Durchlauf der Hauptschleife höchstens
-256 Einträge (6ms des schnellsten Busses). Bytes mit weniger als 4 Zeichenzeiten
+256 Einträge. Ein Durchlauf, der alle 256 liest, schließt keinen Burst: der
+Stempel des nächsten Bytes entscheidet, wo der Burst endet. Bytes mit weniger als 4 Zeichenzeiten
 Abstand sind ein Burst; ein Burst wird als Records von bis zu 56 Bytes abgelegt.
 
 | Record | Bytes |

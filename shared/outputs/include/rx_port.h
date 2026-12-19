@@ -174,6 +174,23 @@ link_rx_state_t rx_port_state(const rx_port_t *p);
 uint8_t rx_port_pin_mask(const rx_port_t *p);
 
 /**
+ * @brief Whether a change of a port's pin or function must be refused: the
+ *        port is the one the page holds and the change moves its pin or its
+ *        function.  The PROG page undoes such a write (LINK_NACK_BUSY); a
+ *        change of any other port is not refused, and no ARM is held.
+ * @param p        the page, or NULL
+ * @param port     the programming port the write touched
+ * @param pin_was  its pin before the write
+ * @param pin_now  its pin after
+ * @param func_was its function before
+ * @param func_now its function after
+ * @return true to undo the write
+ */
+bool rx_port_rebind_refused(const rx_port_t *p, uint8_t port, uint8_t pin_was,
+                            uint8_t pin_now, uint8_t func_was,
+                            uint8_t func_now);
+
+/**
  * @brief Whether the page holds a port: every other wire page refuses every
  *        port, since the 5V of the ports is common to all of them.
  * @param p the page, may be NULL

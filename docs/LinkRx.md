@@ -28,7 +28,9 @@ neither ARM nor the SUPPLY page.
 | Programming port 0 to 3 | the IOmcu holds its pin and its FUNC is not DShot, as for KST, HITEC and YGE (`prog_port_wire_pin()`) |
 
 Any other port is refused with `NO_PIN`, a port number past the build's ports
-with `TARGET`. The port's FUNC does not change. Only this pin moves.
+with `TARGET`. The port's FUNC does not change. Only this pin moves. While the page holds
+the port, a write of the PROG page that changes that port's PIN or FUNC is
+refused with `BUSY` until CLOSE; writes to the other ports are not refused.
 
 On the rbmod carrier the ports are J1 positions 1 to 4, GPIO 0, 13, 14 and 15.
 Wiring: the receiver's signal to the signal pin of a position, its ground to the
@@ -85,7 +87,8 @@ bytes received before the stop stay readable until CLOSE.
 
 The line writes each received character and the 1us timer into two rings of
 2048 entries (16KiB). The page reads at most 256 entries each pass of the main
-loop (6ms of the fastest bus). Bytes less than 4 character times apart are one
+loop. A pass that reads all 256 does not close a burst: the next byte's stamp
+decides where the burst ends. Bytes less than 4 character times apart are one
 burst; a burst is stored as records of up to 56 bytes.
 
 | Record | Bytes |
