@@ -14,6 +14,7 @@
  * iomcu_hitec.c  the HITEC page and the port's hardware
  * iomcu_esc.c    the ESC_WIRE and ESC_DATA pages and the pin's way there and back
  * iomcu_yge.c    the YGE_PROG and YGE_DATA pages and the port's way there and back
+ * iomcu_rx.c     the RX_CTL and RX_DATA pages and the port's way there and back
  * iomcu_sense.c  SUPPLY, SENSE, SERVO_SENSE, SERVO_WIN, SENSE_MAP,
  *                SENSE_WIN_A, SENSE_WIN_B and SENSE_LIMIT
  * iomcu_tone.c   the TONE page and the phase tap's capture
@@ -49,6 +50,7 @@
 #include "esc_port.h"
 #include "yge_port.h"
 #include "oy_line.h"
+#include "rx_port.h"
 #include "update_hw.h"
 #include "ew_line.h"
 #include "iomcu_pins.h"
@@ -94,11 +96,23 @@ typedef struct {
 extern iomcu_state_t s_state;
 
 /**
+ * @brief The RX_CTL and RX_DATA pages are in this image: boards 1 and 2.
+ *        Boards 3 and 4 take a bus receiver on their input pins later; they
+ *        serve neither page and report no LINK_CAP_RECEIVER.
+ */
+#if (defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN)                        \
+    || (defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9)
+#define IOMCU_RX 0
+#else
+#define IOMCU_RX 1
+#endif
+/**
  * @brief What the output drivers make true, whatever is connected; see main().
  */
 #define IOMCU_CAPABILITIES \
     ((uint16_t)(LINK_CAP_SERVO_PWM | LINK_CAP_ESC_DRIVE | LINK_CAP_ESC_TELEM \
-                | LINK_CAP_PROGRAM | LINK_CAP_YGE))
+                | LINK_CAP_PROGRAM | LINK_CAP_YGE \
+                | (IOMCU_RX ? LINK_CAP_RECEIVER : 0u)))
 /**
  * @brief The SERVO page: the PWM target's frame rate and the sweep.
  *
@@ -223,6 +237,14 @@ extern ew_pin_line_t s_esc_line; /**< the wire driver of s_esc */
  */
 extern yge_port_t     s_yge;
 extern oy_pin_line_t  s_yge_line; /**< the wire driver of s_yge */
+/**
+ * @brief The RX_CTL and RX_DATA pages (shared/outputs/rx_port.h) and, where
+ * IOMCU_RX, the receiver line a programming port's pin is handed to.
+ *
+ * Not kept: a restart finds the port free.  The page holds no ARM and no
+ * supply.
+ */
+extern rx_port_t      s_rx_port;
 extern link_dev_t    s_dev; /**< the link's device end */
 
 /**
@@ -638,6 +660,37 @@ void yge_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
  * @return 0, or a link_nack_t.
  */
 uint8_t yge_data_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
+
+/* iomcu_rx.c */
+/**
+ * @brief Prepares the RX_CTL page and, where IOMCU_RX, its line.
+ */
+void rx_init(void);
+/**
+ * @brief Reads RX_CTL.
+ * @param ctx The iomcu_state_t.
+ * @param off First register.
+ * @param n   Registers.
+ * @param out Receives them.
+ */
+void rx_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
+/**
+ * @brief Writes RX_CTL.
+ * @param ctx The iomcu_state_t.
+ * @param off First register.
+ * @param n   Registers.
+ * @param in  Their values.
+ * @return 0, or a link_nack_t.
+ */
+uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
+/**
+ * @brief Reads RX_DATA: the oldest block waiting.
+ * @param ctx The iomcu_state_t.
+ * @param off First register.
+ * @param n   Registers.
+ * @param out Receives them.
+ */
+void rx_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
 
 /* iomcu_hitec.c */
 /**
@@ -1625,7 +1678,9 @@ static inline void ports_hold_follow(void)
 }
 
 /**
- * @brief The programming ports whose pin a wire driver holds.
+ * @brief The programming ports whose pin a wire driver holds, the RX_CTL
+ * page's receiver line among them: that port's PWM is blocked and no other
+ * port's, and no ARM is held.
  *
  * @return One bit per programming port.
  */
@@ -1634,7 +1689,8 @@ static inline uint8_t ports_wire(void)
     return (uint8_t)(kst_port_pin_mask(&s_kst)
                      | hitec_port_pin_mask(&s_hitec)
                      | esc_port_pin_mask(&s_esc)
-                     | yge_port_pin_mask(&s_yge));
+                     | yge_port_pin_mask(&s_yge)
+                     | rx_port_pin_mask(&s_rx_port));
 }
 
 /**
@@ -1653,6 +1709,10 @@ static inline void ports_exclusive(void)
 {
     const uint8_t esc = esc_port_supply_hold(&s_esc) ? 0xFFu : 0u;
     const uint8_t yge = yge_port_supply_hold(&s_yge) ? 0xFFu : 0u;
+    /* The receiver page holds a port: the 5V of the ports is common to all of
+     * them, so every other wire page refuses every port.  It holds neither
+     * the SUPPLY page nor ARM. */
+    const uint8_t rx = rx_port_hold(&s_rx_port) ? 0xFFu : 0u;
 
     /* What the held output needs back: no write takes its PIO room. */
     prog_port_freeze(&s_prog, esc != 0u);
@@ -1662,23 +1722,27 @@ static inline void ports_exclusive(void)
     /* The node's rail: CONNECT refused for a BEC found, and without the
      * port switches while another channel is active (iomcu_rsn.c). */
     const uint8_t rail = rsn_prog_refused();
+    const uint8_t servo = (uint8_t)(kst_port_quiet_mask(&s_kst)
+                                    | hitec_port_quiet_mask(&s_hitec));
 
     kst_port_other_mask(&s_kst, (uint8_t)(hitec_port_quiet_mask(&s_hitec) | esc
-                                          | yge | rail));
+                                          | yge | rx | rail));
     hitec_port_other_mask(&s_hitec, (uint8_t)(kst_port_quiet_mask(&s_kst) | esc
-                                              | yge | rail));
+                                              | yge | rx | rail));
     esc_port_other(&s_esc, (uint8_t)(kst_port_quiet_mask(&s_kst)
                                      | hitec_port_quiet_mask(&s_hitec)
                                      | yge_port_quiet_mask(&s_yge)
                                      | (update_hw_holds_arm() ? 0x80u : 0u)
                                      | (s_supply_attach && !s_pd_open ? 0x40u
                                                                       : 0u)
-                                     | (rsn_esc_refused() ? 0x20u : 0u)));
-    yge_port_other(&s_yge, yge_port_others((uint8_t)(kst_port_quiet_mask(&s_kst)
-                                                     | hitec_port_quiet_mask(&s_hitec)),
+                                     | (rsn_esc_refused() ? 0x20u : 0u)
+                                     | (rx != 0u ? 0x10u : 0u)));
+    yge_port_other(&s_yge, yge_port_others((uint8_t)(servo | rx),
                                            esc != 0u,
                                            s_supply_attach && !s_pd_open,
                                            update_hw_holds_arm(), rail));
+    rx_port_other(&s_rx_port, rx_port_others(servo, esc != 0u, yge != 0u,
+                                        update_hw_holds_arm(), rail));
 }
 
 /**
@@ -1740,14 +1804,15 @@ static inline void ports_tell_supply(void)
 
 /**
  * @brief The ports that render their pulse while the bank drives: bound,
- * switched on, and not out of PWM for a wire protocol or a supply cycle.
+ * switched on, and not out of PWM for a wire protocol or a supply cycle, nor
+ * held by the receiver line.
  *
  * @return One bit per programming port.
  */
 static inline uint8_t ports_pulsing(void)
 {
     return (uint8_t)(prog_port_pwm(&s_prog) & outputs_hw_ports_bound()
-                     & ~ports_quiet());
+                     & ~ports_quiet() & ~rx_port_pin_mask(&s_rx_port));
 }
 
 /**

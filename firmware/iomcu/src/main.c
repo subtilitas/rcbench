@@ -105,6 +105,7 @@ esc_port_t      s_esc;
 ew_pin_line_t   s_esc_line; /**< the wire driver of s_esc */
 yge_port_t      s_yge;
 oy_pin_line_t   s_yge_line; /**< the wire driver of s_yge */
+rx_port_t       s_rx_port;
 link_dev_t      s_dev; /**< the link's device end */
 outputs_t       s_outputs;
 heartbeat_mon_t s_beat;
@@ -203,6 +204,12 @@ static const link_page_t k_pages[] = {
     { LINK_PAGE_ESC_DATA,  LINK_ED_COUNT,  esc_data_read,  esc_data_write },
     { LINK_PAGE_YGE_PROG,  LINK_YP_COUNT,  yge_read,       yge_write },
     { LINK_PAGE_YGE_DATA,  LINK_YD_COUNT,  yge_data_read,  yge_data_write },
+#if IOMCU_RX
+    /* A receiver's bytes on a programming port (iomcu_rx.c); RX_DATA is
+     * read only. */
+    { LINK_PAGE_RX_CTL,    LINK_RC_COUNT,  rx_read,        rx_write },
+    { LINK_PAGE_RX_DATA,   LINK_RD_COUNT,  rx_data_read,   NULL },
+#endif
 #if IOMCU_BOARD_RSN
     /* The servo rail's master and port switches (iomcu_rsn.c): registers
      * 0 to 5, 6 to 12 reading 0, and PORT_SET and PORT_CLR. */
@@ -715,6 +722,7 @@ int main(void)
     (void)hitec_port_init(&s_hitec, &hitec_hw);
     esc_init();
     yge_init();
+    rx_init();
     hw_apply();
     /*
      * The PD mini's wiring, as last written, driven with the output off: a
@@ -1056,6 +1064,9 @@ int main(void)
         /* The YGE ESC the same way; a stop cuts a write as well. */
         yge_port_step(&s_yge, port_safe, port_stop || update_hw_holds_arm(),
                       now);
+        /* The receiver line: parked by a stop edge, a lost heartbeat or a
+         * silent link, and by nothing else: a disarm does not touch it. */
+        rx_port_step(&s_rx_port, port_safe, gate.off || update_hw_holds_arm(), now);
         ports_hold_follow();
         s_kst_armed = arm_now;
         ports_exclusive();

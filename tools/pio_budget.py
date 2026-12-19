@@ -742,6 +742,13 @@ YGE = Use("YGE session", (("sm", "oy_line"),), 2,
           "protocols/openyge/rp2350/oy_line.c")
 #: Every programming session.
 SESSIONS = (KST, ESCWIRE, HITEC, HITEC_PRE, YGE)
+#: The receiver line (the RX_CTL page): the 8E2 program, the longer of its two,
+#: and the word and stamp channels.  Boards 1 and 2 only: boards 3 and 4 take
+#: a bus receiver on their inputs later and serve no RX_CTL page.
+RX = Use("receiver line", (("sm", "rxu_rx9"),), 2,
+         "protocols/rxuart/rp2350/rxu_line.c")
+#: What a programming port's pin may be handed to on boards 1 and 2.
+BENCH_SESSIONS = SESSIONS + (RX,)
 #: The logic analyser's edge mode: the state, then the stamp chained to it.
 LA_EDGE = Use("LA edge mode", (("sm", "la_edge"),), 2,
               "protocols/la/rp2350/la_edge.pio")
@@ -773,7 +780,7 @@ BOARD_RP2350_CAN = Board(
     1, "RP2350-CAN module wired by hand", (0, 29),
     mixes=tuple(
         Mix(f"PD mini UART, phase tap, {s.label}", (PD_UART, TAP, s), True,
-            _MAIN) for s in SESSIONS) + (
+            _MAIN) for s in BENCH_SESSIONS) + (
         Mix("6 bidirectional DShot slots", _x(BIDIR, 6), True,
             "docs/Link.md, PIO budget: 3 blocks hold 6 bidirectional pins"),
         Mix("2 bidirectional DShot slots, 2 plain DShot ports, Hitec D "
@@ -792,7 +799,7 @@ BOARD_RBMOD = Board(
     mixes=tuple(
         Mix(f"4 servo PWM slots, PD mini UART, phase tap, {s.label}",
             _x(SERVO, 4) + (PD_UART, TAP, s), True, _MAIN)
-        for s in SESSIONS) + (
+        for s in BENCH_SESSIONS) + (
         Mix("4 bidirectional DShot slots, PD mini UART",
             _x(BIDIR, 4) + (PD_UART,), True, _MAIN),
         Mix("4 plain DShot slots, PD mini UART, KST session",

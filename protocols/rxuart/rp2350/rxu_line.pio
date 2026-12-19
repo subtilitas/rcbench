@@ -1,0 +1,77 @@
+;
+; The receiver line: a UART (universal asynchronous receiver-transmitter)
+; that only receives, on one pin, at 16 cycles a bit.  The input is
+; inverted outside the state machine where the bus is (GPIO input override),
+; so both programs read an idle high line.
+;
+; The pad is the state machine's IN and JMP pin.  Autopush is off.  Both
+; programs shift right and push every character as one word with `push
+; noblock`; a full FIFO drops the word, which sets FDEBUG.RXSTALL.  The words
+; are laid out in protocols/rxuart/include/rxu_ring.h.
+;
+; Timing, in cycles after the falling edge of the start bit: `wait 0 pin 0`
+; ends within 2 cycles of it, `set` and its delay put the first sample in the
+; middle of data bit 0 (24), each following sample is 16 cycles on, and the
+; stop bit is tested in the middle of the first stop bit.  The next start bit
+; is looked for 3 cycles after that test, 5 cycles before a sender at the
+; rate has it, so a sender up to 3% fast or slow that sends 8N1 with no gaps
+; keeps every sample inside its bit (test_rxu_pio.c).
+;
+; A low stop bit is a framing error: the word is pushed with bit 31 clear and
+; the program waits for the line to go high before it looks for a start bit,
+; so a line held low, or an open pin the pull holds low, is one word and not a
+; stream.
+;
+; rxu_rx8: 8 data bits and 1 stop bit, 8N1.  The word has the 8 data bits in
+; bits 23 to 30 and the stop bit in bit 31.
+;
+; rxu_rx9: 8 data bits, an even parity bit and 2 stop bits, 8E2.  The 9 bits
+; are sampled and then the first stop bit.  The word has the data in bits 22
+; to 29, the parity bit in bit 30 and the stop bit in bit 31.  The parity is
+; checked by the reader.  The second stop bit is not sampled.
+;
+; test/host/test_rxu_pio.c assembles this file, runs the words in a model of
+; the state machine and holds them to fixtures/rxu_rx8_words.txt and
+; fixtures/rxu_rx9_words.txt, which a firmware build holds pioasm's output
+; to.
+;
+; Instruction words: rxu_rx8 11, rxu_rx9 11.
+;
+; SPDX-License-Identifier: MIT
+;
+
+.program rxu_rx8
+.wrap_target
+start:
+    wait 0 pin 0
+    set x, 7 [21]           ; 8 data bits; first sample in the middle of bit 0
+bit:
+    in pins, 1
+    jmp x-- bit [14]
+    jmp pin stop_hi         ; the stop bit, in its middle
+    in null, 1              ; low: a framing error
+    push noblock
+    wait 1 pin 0            ; the line idle again
+    jmp start
+stop_hi:
+    in x, 1                 ; x is all ones after the loop: a high stop bit
+    push noblock
+.wrap
+
+.program rxu_rx9
+.wrap_target
+start:
+    wait 0 pin 0
+    set x, 8 [21]           ; 8 data bits and the parity bit
+bit:
+    in pins, 1
+    jmp x-- bit [14]
+    jmp pin stop_hi         ; the first stop bit, in its middle
+    in null, 1
+    push noblock
+    wait 1 pin 0
+    jmp start
+stop_hi:
+    in x, 1
+    push noblock
+.wrap

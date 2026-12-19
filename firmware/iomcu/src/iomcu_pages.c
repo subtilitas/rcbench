@@ -457,7 +457,9 @@ void prog_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
  * reserved against all of them and bound, or parked for a NONE port.  A
  * pin its function cannot hold is refused with the pins and functions as
  * they were.  No pin and no function changes while the bank is armed or
- * asked to arm, or while the KST or HITEC page holds a port.  On board 3
+ * asked to arm, or while the KST or HITEC page holds a port; the port the
+ * RX_CTL page holds keeps its pin and function until CLOSE, and the other
+ * ports change as before.  On board 3
  * without the port switches no port takes a function on another output
  * while any programming session is open (rsn_lock()): LINK_NACK_BUSY.
  *
@@ -487,6 +489,23 @@ uint8_t prog_write(void *ctx, uint8_t off, uint8_t n,
         bank_armed(s) || ports_quiet() != 0u, s_now_ms);
     if (nack != 0u) {
         return nack;
+    }
+    /* The port the receiver line holds keeps its pin and its function until
+     * CLOSE: another output could take the pin and drive the receiver's
+     * signal, or the line would listen on a pin the port no longer owns.
+     * This holds no ARM and blocks no other port's change. */
+    {
+        for (uint8_t i = 0; i < prog_port_count(&s_prog); ++i) {
+            if (rx_port_rebind_refused(&s_rx_port, i, prog_port_pin(&was, i),
+                                       prog_port_pin(&s_prog, i),
+                                       prog_port_func(&was, i),
+                                       prog_port_func(&s_prog, i))) {
+                prog_port_revert(&s_prog, &was, &s_outputs);
+                reserve_held();
+                ports_apply();
+                return LINK_NACK_BUSY;
+            }
+        }
     }
     /* Board 3 without the port switches: no port takes a function on
      * another output beside an open programming session. */

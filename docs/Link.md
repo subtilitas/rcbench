@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.50. The
+IOmcu transmits only in answer to a request. Protocol version 4.51. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -305,6 +305,10 @@ The panel reads it after the identity page, from an IOmcu of its own
 major at 4.50 or later. An IOmcu before 4.50 refuses a read of register 9
 with BAD_RANGE; the panel then counts the rc as unknown, shows the version
 as `0.24.1-rc?` and offers the IOmcu image of the panel's own version.
+From 4.51 RX_CTL (0x48) and RX_DATA (0x49) receive a receiver's bus on a
+programming port and carry its bytes, and the IOmcu of boards 1 and 2 reports
+`LINK_CAP_RECEIVER`; an older IOmcu and boards 3 and 4 refuse both with
+BAD_PAGE ([Receiver bus on a programming port](LinkRx.md)).
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -1112,6 +1116,13 @@ YGE_PROG (0x44) and YGE_DATA (0x45) are described on [their own page](LinkYge.md
 the programming port, the power, the boot wait and the takeover, how events
 affect the line and supply, and the registers.
 
+### Receiver bus on a programming port
+
+RX_CTL (0x48) and RX_DATA (0x49) are described on [their own page](LinkRx.md):
+the programming port, the bus, what a held port blocks and what it leaves to
+the bench, the stops, the blocks of received bytes and their acknowledgement,
+and the registers.
+
 ### The INA3221 map and windows
 
 SENSE_MAP (0x35), SENSE_LIMIT (0x36), SENSE_WIN_A (0x37) and SENSE_WIN_B
@@ -1219,6 +1230,8 @@ per 5s offer.
 | 0x45 | `YGE_DATA` | read, write | 32 values of the read copy, the draft or the last table received, the block `YGE_PROG` names (since 4.42) |
 | 0x46 | `LA_CTL` | read, write | the bench logic analyser (since 4.43): 22 registers of state, the last command's SEQ and refusal, the capture's format, span, mask, rate, count, trigger, length, CRC-32, blocks, number and flags; a command in registers 0 to 3 and a request staged in 4 to 19 ([The logic analyser pages](#the-logic-analyser-pages)) |
 | 0x47 | `LA_DATA` | read, write | the capture held, 62 bytes a block: register 0 the block, written to name it, registers 1 to 31 its bytes (since 4.43) |
+| 0x48 | `RX_CTL` | read, write | a receiver's bus on a programming port (since 4.51; boards 1 and 2): state, line, port, bus, counts, the commands OPEN, CLOSE, ABORT and STOP and the acknowledgement of a block ([Receiver bus on a programming port](LinkRx.md)) |
+| 0x49 | `RX_DATA` | read | the oldest block of received bytes not yet acknowledged, 62 bytes: register 0 its sequence number, 0 when none waits, registers 1 to 31 its bytes (since 4.51) |
 | 0xE0 | `CONSOLE` | read, write | exists only in debug console builds (`IOMCU_CONSOLE`); no released image has it: [The bench console](BenchConsole.md#over-the-link-with-no-usb-on-the-iomcu) |
 | 0xF0 | UPDATE_CTL | read, write | the IOmcu's own firmware update (since 4.22; frozen across majors): 32 registers. Version, state, error, slot, slot sectors, next block, image size, then the command in register 8 with up to 3 arguments, and a SHA-256 digest in registers 16 to 31. A write that is not a command is refused with READ_ONLY. [Firmware update over the link](#firmware-update-over-the-link) has the rules. Nothing is kept |
 | 0xF1 | UPDATE_DATA | read, write | the 64 bytes of the block in hand, low byte first in each register (since 4.22; frozen across majors): 32 registers. FINISH takes the expected SHA-256 from registers 0 to 15. Nothing is kept |

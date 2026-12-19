@@ -125,6 +125,11 @@ ALLOWED = (
      "(5000us) at most, on a page write; not yet removed from the loop"),
     ("firmware/iomcu/src/tone_core1.c", "tone_core1_quiesce", "clock", None,
      "as its wait above"),
+    ("protocols/rxuart/rp2350/rxu_line.c", "rxu_line_quiesce", "sleep", None,
+     "the receiver line's stop only (STOP, ABORT, a stop edge, a lost "
+     "heartbeat): 1us steps until the receive FIFO is empty and both DMA "
+     "channels stand on the same entry, 2 character times at most (241us "
+     "on S.BUS); a few us when the line is settled"),
     ("firmware/iomcu/src/update_hw.c", "io_restart", "wait", None,
      "after rom_reboot(), which does not return"),
     ("firmware/iomcu/src/xl2515.c", "xl2515_init", "sleep", None,

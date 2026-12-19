@@ -1,0 +1,215 @@
+/**
+ * @file
+ * @brief The RX_CTL and RX_DATA pages and the port's hardware they drive; see
+ * iomcu.h for the other files.  rx_port.c decides; these do what it says.
+ *
+ * The page receives a receiver's bus on a programming port's pin
+ * (protocols/rxuart).  It holds the port's PWM and nothing else: no ARM, no
+ * SUPPLY page, no supply of its own.  Boards 3 and 4 (no IOMCU_RX) serve
+ * neither page.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "iomcu.h"
+
+#if IOMCU_RX
+
+#include "rxu_line.h"
+
+/** @brief The receiver line: one state machine, 11 words, 2 DMA channels. */
+static rxu_line_t s_rx_line;
+/** @brief The line's two rings, 8KiB each, on an 8KiB boundary. */
+static rxu_rings_t s_rx_rings;
+
+/**
+ * @brief The pin of a port the IOmcu holds; a port without a pin, one the
+ *        silicon refused, or a DShot port has none to hand over.
+ * @param ctx  Unused.
+ * @param port The programming port.
+ * @return The GPIO, or RX_PORT_NO_PIN.
+ */
+static uint8_t rx_hw_pin(void *ctx, uint8_t port)
+{
+    (void)ctx;
+    return prog_port_wire_pin(&s_prog, port, outputs_hw_ports_bound());
+}
+
+/**
+ * @brief The port's pin from its generator to the receiver line.  The page
+ *        says it holds the pin, so ports_apply() releases it and leaves it
+ *        unbound; the open parks the pad.
+ * @param ctx  Unused.
+ * @param port Unused.
+ * @param pin  The GPIO.
+ * @param bus  The bus, an rxu_bus_t.
+ * @return True when the line opened on it.
+ */
+static bool rx_hw_take(void *ctx, uint8_t port, uint8_t pin, uint8_t bus)
+{
+    (void)ctx;
+    (void)port;
+    ports_apply();
+    return rxu_line_open(&s_rx_line, &s_rx_rings, pin, bus) == RXU_LINE_OK;
+}
+
+/**
+ * @brief And back: the page holds no pin, so ports_apply() binds the port as
+ *        the PROG page has it.
+ * @param ctx Unused.
+ * @return True when the port holds its pin again.
+ */
+static bool rx_hw_give(void *ctx)
+{
+    (void)ctx;
+    const uint8_t port = s_rx_port.port;
+
+    rxu_line_close(&s_rx_line);
+    ports_apply();
+    return port < LINK_PG_PORTS_MAX
+           && (outputs_hw_ports_bound() & (1u << port)) != 0u;
+}
+
+/**
+ * @brief The line parked (input, pull-down, not read) or receiving.
+ * @param ctx    Unused.
+ * @param listen True to receive.
+ */
+static void rx_hw_listen(void *ctx, bool listen)
+{
+    (void)ctx;
+    if (listen) {
+        rxu_line_listen(&s_rx_line);
+    } else {
+        rxu_line_park(&s_rx_line);
+    }
+}
+
+/**
+ * @brief The first step of a stop: no new character, the pushed ones in the
+ *        rings, the channels stopped.
+ * @param ctx Unused.
+ * @return false when an entry did not arrive in time.
+ */
+static bool rx_hw_quiesce(void *ctx)
+{
+    (void)ctx;
+    return rxu_line_quiesce(&s_rx_line);
+}
+
+/**
+ * @brief The bytes the line received since the last call.
+ * @param ctx  Unused.
+ * @param out  Takes them.
+ * @param max  Room in @p out.
+ * @param lost Set when bytes were lost where no byte says so.
+ * @return Bytes written.
+ */
+static size_t rx_hw_pull(void *ctx, rxu_ev_t *out, size_t max, bool *lost)
+{
+    (void)ctx;
+    return rxu_line_take(&s_rx_line, out, max, lost);
+}
+
+/**
+ * @brief The 1us timer the bytes' stamps come from.
+ * @param ctx Unused.
+ * @return Its low 32 bits.
+ */
+static uint32_t rx_hw_now_us(void *ctx)
+{
+    (void)ctx;
+    return rxu_line_now_us();
+}
+
+/**
+ * @brief The line's bit time error.
+ * @param ctx Unused.
+ * @return ppm.
+ */
+static uint32_t rx_hw_err_ppm(void *ctx)
+{
+    (void)ctx;
+    return s_rx_line.clock.err_ppm;
+}
+
+void rx_init(void)
+{
+    rxu_line_init(&s_rx_line);
+    const rx_port_hw_t hw = {
+        .ctx    = NULL,
+        .ports  = IOMCU_PROG_PORTS,
+        .pin    = rx_hw_pin,
+        .take   = rx_hw_take,
+        .give   = rx_hw_give,
+        .listen = rx_hw_listen,
+        .quiesce = rx_hw_quiesce,
+        .pull   = rx_hw_pull,
+        .now_us = rx_hw_now_us,
+        .err_ppm = rx_hw_err_ppm,
+    };
+
+    (void)rx_port_init(&s_rx_port, &hw);
+}
+
+void rx_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
+{
+    (void)ctx;
+    rx_port_read(&s_rx_port, off, n, out);
+}
+
+uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
+{
+    (void)ctx;
+    /* The masks as they stand at this command: a PROG or OUTPUTS write
+     * earlier in the same batch of frames counts. */
+    ports_exclusive();
+    const uint8_t nack = rx_port_write(&s_rx_port, off, n, in, s_now_ms);
+
+    /* From this frame on KST, HITEC, ESC_WIRE and YGE_PROG refuse, and the
+     * port's pulses end.  ARM and the SUPPLY page are not touched. */
+    ports_exclusive();
+    outputs_hw_ports_drive(ports_pulsing());
+    sense_page_ports(&s_sense, ports_pulsing());
+    return nack;
+}
+
+void rx_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
+{
+    (void)ctx;
+    rx_port_data_read(&s_rx_port, off, n, out);
+}
+
+#else  /* boards 3 and 4: no page */
+
+void rx_init(void)
+{
+    /* The port holds nothing: no hook is set, no page is served. */
+    (void)rx_port_init(&s_rx_port, NULL);
+}
+
+void rx_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
+{
+    (void)ctx;
+    (void)off;
+    (void)n;
+    (void)out;
+}
+
+uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
+{
+    (void)ctx;
+    (void)off;
+    (void)n;
+    (void)in;
+    return (uint8_t)LINK_NACK_BAD_PAGE;
+}
+
+void rx_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
+{
+    (void)ctx;
+    (void)off;
+    (void)n;
+    (void)out;
+}
+
+#endif
