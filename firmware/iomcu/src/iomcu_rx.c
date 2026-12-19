@@ -61,7 +61,7 @@ static bool rx_hw_take(void *ctx, uint8_t port, uint8_t pin, uint8_t bus)
 static bool rx_hw_give(void *ctx)
 {
     (void)ctx;
-    const uint8_t port = s_rx.port;
+    const uint8_t port = s_rx_port.port;
 
     rxu_line_close(&s_rx_line);
     ports_apply();
@@ -135,13 +135,13 @@ void rx_init(void)
         .err_ppm = rx_hw_err_ppm,
     };
 
-    (void)rx_port_init(&s_rx, &hw);
+    (void)rx_port_init(&s_rx_port, &hw);
 }
 
 void rx_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
 {
     (void)ctx;
-    rx_port_read(&s_rx, off, n, out);
+    rx_port_read(&s_rx_port, off, n, out);
 }
 
 uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
@@ -150,7 +150,7 @@ uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     /* The masks as they stand at this command: a PROG or OUTPUTS write
      * earlier in the same batch of frames counts. */
     ports_exclusive();
-    const uint8_t nack = rx_port_write(&s_rx, off, n, in, s_now_ms);
+    const uint8_t nack = rx_port_write(&s_rx_port, off, n, in, s_now_ms);
 
     /* From this frame on KST, HITEC, ESC_WIRE and YGE_PROG refuse, and the
      * port's pulses end.  ARM and the SUPPLY page are not touched. */
@@ -163,7 +163,7 @@ uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
 void rx_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
 {
     (void)ctx;
-    rx_port_data_read(&s_rx, off, n, out);
+    rx_port_data_read(&s_rx_port, off, n, out);
 }
 
 #else  /* boards 3 and 4: no page */
@@ -171,7 +171,7 @@ void rx_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
 void rx_init(void)
 {
     /* The port holds nothing: no hook is set, no page is served. */
-    (void)rx_port_init(&s_rx, NULL);
+    (void)rx_port_init(&s_rx_port, NULL);
 }
 
 void rx_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)

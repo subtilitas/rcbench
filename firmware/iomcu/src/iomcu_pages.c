@@ -496,7 +496,7 @@ uint8_t prog_write(void *ctx, uint8_t off, uint8_t n,
      * This holds no ARM and blocks no other port's change. */
     {
         for (uint8_t i = 0; i < prog_port_count(&s_prog); ++i) {
-            if (rx_port_rebind_refused(&s_rx, i, prog_port_pin(&was, i),
+            if (rx_port_rebind_refused(&s_rx_port, i, prog_port_pin(&was, i),
                                        prog_port_pin(&s_prog, i),
                                        prog_port_func(&was, i),
                                        prog_port_func(&s_prog, i))) {
