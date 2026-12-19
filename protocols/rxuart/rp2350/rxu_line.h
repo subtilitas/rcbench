@@ -164,6 +164,8 @@ void rxu_line_park(rxu_line_t *line);
  * @param out  takes them
  * @param max  room in @p out
  * @param lost set to true when bytes were lost in the state machine's FIFO or
+ *             when a read finds the ring lapped and returns no byte (a lap a
+ *             read returns bytes after is marked on the first byte instead) or
  *             a channel failed since the last call; may be NULL
  * @return bytes written to @p out; 0 while not listening
  */
