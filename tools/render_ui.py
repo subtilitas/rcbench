@@ -551,7 +551,8 @@ SCREENS = {
     # refused for a port another page holds.
     "analyser-rbmod": ("analyser-rbmod.png", "analyser", "dark"),
     "analyser-rbmod-ports": ("analyser-rbmod-ports.png", "analyser", "dark"),
-    "analyser-rbmod-stopped": ("analyser-rbmod-stopped.png", "analyser", "dark"),
+    "analyser-rbmod-stopped": ("analyser-rbmod-stopped.png", "analyser",
+                               "dark"),
     "analyser-rbmod-held": ("analyser-rbmod-held.png", "analyser", "dark"),
     # MOTOR & ESC > PROGRAM: the registry's list, its STICK MENU row.
     "motor-program": ("motor-program.png", "motor", "dark"),

@@ -345,6 +345,21 @@ static void want_post(bool open)
     rx_want_post(open, port_id(), (uint8_t)bus_id());
 }
 
+/**
+ * @brief A port's name as the SERVO page gives it, `PROGP02  GPIO 13`; a
+ *        board whose pins are not known names it `PROG PORT n`.
+ * @param port 0 to LINK_PG_PORTS_MAX - 1
+ * @param buf  Takes the name.
+ * @param n    Its size.
+ */
+static void port_text(uint8_t port, char *buf, size_t n)
+{
+    prog_choice_entry((uint8_t)(port + 1u), buf, n);
+    if (buf[0] == '\0') {
+        snprintf(buf, n, TR(OUT_PROG_PORT_N), (unsigned)port + 1u);
+    }
+}
+
 /** @brief The bus face. */
 static gfx_rect_t bus_face(void)
 {
@@ -395,7 +410,7 @@ static const char *list_text(int i, char *buf, size_t n)
     rxbus_id_t ids[RXBUS_COUNT];
 
     if (s.list_port) {
-        prog_choice_entry((uint8_t)(i + 1), buf, n);
+        port_text((uint8_t)i, buf, n);
         return buf;
     }
     (void)bus_entries(ids);
@@ -865,6 +880,17 @@ static void draw_lane(gfx_canvas_t *c, int ch)
 static void draw_channels(gfx_canvas_t *c)
 {
     for (int i = 0; i < 16; ++i) {
+        /* An open list covers the lanes under it: they are not drawn. */
+        if (s.list_open) {
+            const gfx_rect_t b = list_box();
+            const int x0 = PAD + 8 + (i / ROWS) * COL_W;
+            const int y = LANE_TOP + (i % ROWS) * LANE_H;
+
+            if (x0 < b.x + b.w && x0 + LANE_W > b.x && y < b.y + b.h
+                && y + LANE_H > b.y) {
+                continue;
+            }
+        }
         draw_lane(c, i);
     }
 }
@@ -1149,7 +1175,7 @@ static void draw_faces(gfx_canvas_t *c)
     } else {
         ui_choice_face_locked(c, bus_face(), rxbus_name(bus_id()));
     }
-    prog_choice_entry((uint8_t)(port_id() + 1u), buf, sizeof(buf));
+    port_text(port_id(), buf, sizeof(buf));
     ui_choice_face(c, port_face(), buf, press_port,
                    s.list_open && s.list_port);
 }

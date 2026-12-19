@@ -12,7 +12,7 @@ RECEIVER zeigt die Daten eines S.BUS-Empfängers: sechzehn Kanäle mit ihrem Ver
 
 ![Die Seite RECEIVER am rbmod-Träger](view:analyser-rbmod)
 
-Schließe einen S.BUS-Empfänger an eine Position von J1 an: Signal an den Signalpin, Masse an Masse, seine Versorgung an den Versorgungspin der Position. Wähle die Position im Port-Feld, `PROGP01  GPIO 0` bis `PROGP04  GPIO 15`, und schalte die Versorgung des Empfängers mit PROG 5V ON ein, einem 2s-Halten im Feld unter den Spuren. Die Seite fordert die Leitung beim IOmcu an, solange sie oben ist. Die Bench darf dabei armen und ihre anderen Ausgänge treiben; nur die PWM des gehaltenen Ports ist blockiert.
+Schließe einen S.BUS-Empfänger an eine Position von J1 an: Signal an den Signalpin, Masse an Masse, seine Versorgung an den Versorgungspin der Position. Wähle die Position im Port-Feld, `PROGP01  GPIO 0` bis `PROGP04  GPIO 15`, und schalte die Versorgung des Empfängers mit PROG 5V EIN ein, einem 2s-Halten im Feld unter den Spuren. Die Seite fordert die Leitung beim IOmcu an, solange sie oben ist. Die Bench darf dabei armen und ihre anderen Ausgänge treiben; nur die PWM des gehaltenen Ports ist blockiert.
 
 ![Die Portliste](view:analyser-rbmod-ports)
 

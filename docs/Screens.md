@@ -3986,7 +3986,8 @@ and decoder counts in 8 x 16. The cards end at body y 436 on the footer, which n
 
 Right of the tabs are two choice faces, 48px tall: the bus (S.BUS; locked
 while the panel decodes one bus) and the programming port, named as the SERVO
-page names it, `PROGP02  GPIO 13`. The port face opens a list of the four
+page names it, `PROGP02  GPIO 13` (`PROG PORT 2` on a board whose pins are not
+known). The port face opens a list of the four
 ports; a row chooses the port, a tap outside closes the list. Under the lanes
 the PROG 5V box switches the ports' 5V for the receiver: PROG 5V ON is a 2s
 hold, PROG 5V OFF acts on the press. The screen asks the IOmcu for the line

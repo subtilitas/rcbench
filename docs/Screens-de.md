@@ -4310,10 +4310,11 @@ Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm 
 
 Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (S.BUS;
 gesperrt, solange das Panel einen Bus dekodiert) und der Programmierport,
-benannt wie auf der Seite SERVO, `PROGP02  GPIO 13`. Das Port-Feld öffnet eine
+benannt wie auf der Seite SERVO, `PROGP02  GPIO 13` (`PROG-PORT 2` auf einem
+Board, dessen Pins nicht bekannt sind). Das Port-Feld öffnet eine
 Liste der vier Ports; eine Zeile wählt den Port, ein Tipp daneben schließt die
 Liste. Unter den Spuren schaltet das Feld PROG 5V die 5V der Ports für den
-Empfänger: PROG 5V ON ist ein 2s-Halten, PROG 5V OFF wirkt beim Drücken. Die
+Empfänger: PROG 5V EIN ist ein 2s-Halten, PROG 5V AUS wirkt beim Drücken. Die
 Seite fordert die Leitung beim IOmcu an, wenn sie nach oben kommt, und gibt sie
 zurück, wenn sie geht ([Empfängerbusse](Receivers-de.md)).
 

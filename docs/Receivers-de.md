@@ -33,8 +33,8 @@ und 15).
    Port-Feld rechts der Reiter gewählt ist, und hält sie, solange die Seite oben ist.
 2. Wähle den Port im Port-Feld. Es nennt ihn wie die Seite SERVO,
    `PROGP02  GPIO 13`. Ein Portwechsel schließt die Leitung und öffnet sie neu.
-3. Schalte die Versorgung des Empfängers mit PROG 5V ON ein, ein 2s-Halten im
-   Feld unter den Spuren. PROG 5V OFF wirkt beim Drücken. Das Feld schaltet die
+3. Schalte die Versorgung des Empfängers mit PROG 5V EIN ein, ein 2s-Halten im
+   Feld unter den Spuren. PROG 5V AUS wirkt beim Drücken. Das Feld schaltet die
    Versorgung aller vier Ports gemeinsam; beim Verlassen von RECEIVER wird sie
    ausgeschaltet, wenn diese Seite sie eingeschaltet hat. Die Strombegrenzung der
    Versorgung für einen Empfänger ist nicht gemessen.

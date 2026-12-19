@@ -4543,7 +4543,13 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
     f.status = (uint8_t)RX_LINK_S_RUN;
     f.have = true;
     f.gen = 1u;
-    if (strcmp(view, "analyser-rbmod-ports") == 0) {
+    if (strcmp(view, "analyser-silent") == 0) {
+        /* The IOmcu answers and the line listens; no frame has come. */
+        f.have = false;
+        f.gen = 0u;
+        f.now_ms = 1000u;
+        analyser_screen_feed(&f);
+    } else if (strcmp(view, "analyser-rbmod-ports") == 0) {
         tap(PORT_FACE_X, UI_BAND_H + PORT_FACE_Y);
     } else if (strcmp(view, "analyser-rbmod-stopped") == 0) {
         f.status = (uint8_t)RX_LINK_S_STOPPED;

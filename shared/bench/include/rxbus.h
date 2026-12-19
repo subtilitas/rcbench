@@ -67,6 +67,7 @@ typedef struct {
     uint32_t bad_tail; /**< right header and length, wrong tail            */
 } rxbus_stats_t;
 
+/** @brief A receiver bus: an id and its decoder's operations. */
 typedef struct rxbus rxbus_t;
 
 /** @brief What a bus implements. */
