@@ -7,12 +7,12 @@ import { writeStep } from '../src/step.ts';
 import { writeStl } from '../src/stl.ts';
 import { parseStep, pocketOf } from './helpers.ts';
 
-const W = 300, L = 200, H = 60;
+const W = 300, L = 210, H = 60;
 const pockets: Pocket[] = [
   pocketOf('bench', 100, 70, 0, 36.8),
   pocketOf('angle185', 245, 60, 33, 21.3),
   pocketOf('c6147', 230, 150, 90, 18.3),
-  pocketOf('rsn9', 70, 164, 90, 18.5),
+  pocketOf('rsn9', 70, 171, 0, 30),
 ];
 assert.deepEqual(checkLayout(W, L, pockets.map((p, i) => ({ uid: i, poly: p.poly })), 3), [], 'the layout of the test is valid');
 const faces = buildSlab(W, L, H, pockets);

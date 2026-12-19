@@ -84,9 +84,9 @@ dieselbe Box, dieselben Elemente und Plätze zeigt.
 
 ## Grenzen
 
-- Die Maße des rsn9-Servo-Nodes sind angenommen: Es gibt kein Gehäuse. Der
-  Träger gilt als 50,0 x 96,0mm und der Abstandsbolzen als 11,0mm; die Länge
-  des Abstandsbolzens steht nicht im Repository.
+- Der Umriss des rsn9-Servo-Nodes stammt aus dem Modell des rsn9-Gehäuses,
+  das nicht in diesem Repository liegt: 105,4 x 61,2mm mit dem Spiel, 30,0mm
+  hoch. Die Tasche ist die des Gehäuses mit der Platine darin.
 - Eine Tasche hat senkrechte Wände. Ein abgerundetes oder abgeschrägtes Teil
   erhält eine Tasche mit seinem weitesten Umriss.
 - Der Platz des Panels im Gehäuse des Bench wird nicht gelesen; die Tasche ist

@@ -13,7 +13,7 @@ TRIS = [(0, 0, 0, 10, 0, 0, 10, 5, 3), (0, 0, 0, 10, 5, 3, 0, 5, 3)]
 
 def test_the_stl_has_one_record_per_triangle():
     """80 header bytes, a count and 50 bytes a triangle."""
-    data = ia.stl_bytes(TRIS)
+    data = ia.stl_bytes(TRIS, b"test")
     assert len(data) == 84 + 50 * 2
     assert struct.unpack_from("<I", data, 80)[0] == 2
 
@@ -21,7 +21,7 @@ def test_the_stl_has_one_record_per_triangle():
 def test_the_written_file_reads_back(tmp_path):
     """The catalogue's reader takes the file and finds the same box."""
     f = tmp_path / "a.stl"
-    f.write_bytes(ia.stl_bytes(TRIS))
+    f.write_bytes(ia.stl_bytes(TRIS, b"test"))
     back = ic.read_stl(f)
     assert ia.tris_box(back) == (0, 0, 0, 10, 5, 3)
 

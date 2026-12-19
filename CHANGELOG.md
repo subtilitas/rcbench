@@ -32,6 +32,15 @@ history is in git.
   element's pane is a sheet at the bottom with X and Y steppers, and the
   plan pans so that the chosen element stays above it. The size budget is
   80kB. Playwright runs the flow with touch input on 6 phone profiles.
+- Inlay creator, outlines: the rsn9 servo node's pocket is the outline of
+  its case (105.4 x 61.2mm with the clearance, 30.0mm high; the model is not
+  in the repository, `RCBENCH_PRIVATE_MODELS` names its folder for the
+  generator, which `--check` compares with the recorded SHA-256 where the
+  file is at hand); the INA228 XT90 module case follows its rounded walls
+  (`casing/ina228_xt90_case_assembly.stl`, written by
+  `tools/inlay_assembly_stl.py`); the bench's emergency stop is placed by
+  the matrices of `casing/rcbench_estop_placement.json`. A test checks that
+  every vertex of every included part lies inside its element's outline.
 - `hardware/mechanical/models/parts/jeti_central_box_220.step`: the JETI
   model Central Box 220, from the maker's manual (2020-01) and product
   photos: case 66 x 42 x 18mm, 2 MPX battery sockets, 19 rows of 3-pin

@@ -78,9 +78,9 @@ box, elements and places.
 
 ## Limits
 
-- The numbers of the rsn9 servo node are assumed: no case exists. The
-  carrier is taken as 50.0 x 96.0mm and the standoff as 11.0mm; the
-  standoff length is not in the repository.
+- The outline of the rsn9 servo node comes from the rsn9 case model, which
+  is not in this repository: 105.4 x 61.2mm with the clearance, 30.0mm
+  high. The pocket is the case's, with the board inside.
 - A pocket has vertical walls. A rounded or chamfered part is pocketed to
   its widest outline.
 - The panel's place inside the bench's case is not read; the pocket is the

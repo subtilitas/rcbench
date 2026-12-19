@@ -1,36 +1,37 @@
 #!/usr/bin/env python3
-"""Write the whole bench as an STL file: the case assembly and its E-stop.
+"""Write the inlay creator's assemblies as STL files.
 
-The inlay creator needs the bench's top-down silhouette as it is packed:
-the case, the XT60 connector and the emergency stop button, which stands
-out of the case's end wall.  hardware/mechanical/models/casing/
-rcbench_case.step is an assembly (the case body, the XT60 housing and its 2
-contacts) with no STL.  This tool reads it with Open CASCADE (the
-`cadquery-ocp` package), puts the M16 emergency stop of
-parts/estop_m16_assembly.step into the case's M16 bore, tessellates the
-whole with 0.1mm linear deflection and writes
-hardware/mechanical/models/casing/rcbench_case_assembly.stl, a binary file.
-tools/inlay_catalogue.py reads that file with the standard library.
+The inlay creator needs a device's top-down silhouette as it is packed.
+Two devices have no STL as a whole:
 
-    python3 tools/inlay_assembly_stl.py           # write the file
-    python3 tools/inlay_assembly_stl.py --check   # compare it to the STEP
+- bench: hardware/mechanical/models/casing/rcbench_case.step, an assembly
+  (the case body, the XT60 housing and its 2 contacts), with the M16
+  emergency stop of parts/estop_m16_button.step, estop_m16_nut.step and
+  estop_m16_shim.step placed by the 4x4 matrices of
+  casing/rcbench_estop_placement.json (from the owner's full assembly, in
+  the case's frame).  Written to casing/rcbench_case_assembly.stl.
+- ina228_xt90: casing/ina228_xt90_case.step (17 solids, rounded walls) and
+  the module pcb/ina228_xt90.step with its XT90 connectors.  Written to
+  casing/ina228_xt90_case_assembly.stl.
 
-The E-stop's place: the bore is the case's only cylindrical face of radius
-8.10mm (the M16 hole, 16.2mm).  The assembly's z axis, with the panel's
-front face at z = 0, runs outward along the bore's axis and its origin lies
-on the bore's outer end.  The case's end wall is 2.0mm thick and the model
-of the button assumes a 1.6mm panel; the 0.4mm difference lies inside the
-case.  The turn about the axis is not read: the head is round.
+The tool reads each with Open CASCADE (the `cadquery-ocp` package),
+tessellates the whole with 0.1mm linear deflection and writes a binary STL.
+tools/inlay_catalogue.py reads these files with the standard library.
+
+    python3 tools/inlay_assembly_stl.py           # write both files
+    python3 tools/inlay_assembly_stl.py --check   # compare them to the STEP
+    python3 tools/inlay_assembly_stl.py --only ina228_xt90
 
 --check needs Open CASCADE: the committed file's box must match the STEP's
 within 0.1mm and its silhouette area the silhouette of a fresh tessellation
 within 0.5%.  The silhouette is the union of the triangles' projections on
-the case's x-y plane in a 0.1mm raster, as tools/inlay_catalogue.py makes it.
+the x-y plane in a 0.1mm raster, as tools/inlay_catalogue.py makes it.
 
 SPDX-License-Identifier: MIT
 """
 
 import argparse
+import json
 import math
 import pathlib
 import struct
@@ -40,11 +41,13 @@ import inlay_catalogue as ic
 
 CASING = ic.MODELS / "casing"
 CASE = CASING / "rcbench_case.step"
-ESTOP = ic.MODELS / "parts" / "estop_m16_assembly.step"
+PLACEMENT = CASING / "rcbench_estop_placement.json"
+XT90_CASE = CASING / "ina228_xt90_case.step"
+XT90_MODULE = ic.MODELS / "pcb" / "ina228_xt90.step"
 OUT = CASING / "rcbench_case_assembly.stl"
+OUT_XT90 = CASING / "ina228_xt90_case_assembly.stl"
 DEFLECTION = 0.1
 ANGULAR = 0.5
-BORE_RADIUS = 8.10
 BOX_TOLERANCE = 0.1
 AREA_TOLERANCE = 0.005
 
@@ -89,88 +92,53 @@ def shape_box(shape):
     return (lo.X(), lo.Y(), lo.Z(), hi.X(), hi.Y(), hi.Z())
 
 
-def find_bore(case):
-    """Find the M16 bore of the case.
-
-    Args:
-        case: The case assembly's shape.
+def placed_estop():
+    """Place the M16 emergency stop's parts as the owner's assembly does.
 
     Returns:
-        A tuple (origin, direction): the center of the bore's outer end and
-        the unit vector pointing out of the case, as 3-tuples.
+        A list of OCP shapes in the frame of rcbench_case.step: the button,
+        the nut and the shim, each moved by its matrix of PLACEMENT.
 
     Raises:
-        ValueError: The case has no or more than one bore of 8.10mm.
-    """
-    from OCP.BRepAdaptor import BRepAdaptor_Surface
-    from OCP.GeomAbs import GeomAbs_Cylinder
-    from OCP.TopAbs import TopAbs_FACE
-    from OCP.TopExp import TopExp_Explorer
-    from OCP.TopoDS import TopoDS
-
-    found = []
-    ex = TopExp_Explorer(case, TopAbs_FACE)
-    while ex.More():
-        face = TopoDS.Face(ex.Current())
-        surf = BRepAdaptor_Surface(face)
-        if (surf.GetType() == GeomAbs_Cylinder
-                and abs(surf.Cylinder().Radius() - BORE_RADIUS) < 0.01):
-            found.append((face, surf.Cylinder().Axis()))
-        ex.Next()
-    axes = {(round(a.Location().X(), 3), round(a.Location().Y(), 3),
-             round(a.Location().Z(), 3)) for _, a in found}
-    if len(axes) != 1:
-        raise ValueError(f"{len(axes)} bores of radius {BORE_RADIUS}mm")
-    face, axis = found[0]
-    loc, d = axis.Location(), axis.Direction()
-    lo = shape_box(case)
-    centre = [(lo[i] + lo[i + 3]) / 2 for i in range(3)]
-    fbox = shape_box(face)
-    fc = [(fbox[i] + fbox[i + 3]) / 2 for i in range(3)]
-    direction = [d.X(), d.Y(), d.Z()]
-    sign = 1 if sum(direction[i] * (fc[i] - centre[i])
-                    for i in range(3)) > 0 else -1
-    direction = [sign * v for v in direction]
-    corners = [(x, y, z) for x in (fbox[0], fbox[3])
-               for y in (fbox[1], fbox[4]) for z in (fbox[2], fbox[5])]
-    base = (loc.X(), loc.Y(), loc.Z())
-    reach = max(sum((c[i] - base[i]) * direction[i] for i in range(3))
-                for c in corners)
-    origin = tuple(base[i] + direction[i] * reach for i in range(3))
-    return origin, tuple(direction)
-
-
-def placed_estop(origin, direction):
-    """Move the E-stop assembly into the bore.
-
-    Args:
-        origin: The center of the bore's outer end.
-        direction: The unit vector out of the case.
-
-    Returns:
-        The E-stop shape with its z axis along `direction`.
-
-    Raises:
-        ValueError: A probe point of the placement does not land where the
-            bore's axis puts it.
+        ValueError: A matrix is not a rigid motion (rotation part not
+            orthonormal).
     """
     from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
-    from OCP.gp import gp_Ax3, gp_Dir, gp_Pnt, gp_Trsf
+    from OCP.gp import gp_Trsf
 
-    target = gp_Ax3(gp_Pnt(*origin), gp_Dir(*direction))
-    trsf = gp_Trsf()
-    trsf.SetTransformation(target, gp_Ax3())
-    trsf.Invert()
-    probe = gp_Pnt(0, 0, 10).Transformed(trsf)
-    want = [origin[i] + 10 * direction[i] for i in range(3)]
-    got = [probe.X(), probe.Y(), probe.Z()]
-    if max(abs(got[i] - want[i]) for i in range(3)) > 1e-6:
-        trsf.Invert()
-        probe = gp_Pnt(0, 0, 10).Transformed(trsf)
-        got = [probe.X(), probe.Y(), probe.Z()]
-        if max(abs(got[i] - want[i]) for i in range(3)) > 1e-6:
-            raise ValueError("the E-stop's placement is wrong")
-    return BRepBuilderAPI_Transform(load(ESTOP), trsf, True).Shape()
+    shapes = []
+    for part in json.loads(PLACEMENT.read_text(encoding="utf-8"))["parts"]:
+        m = part["matrix"]
+        for i in range(3):
+            for j in range(3):
+                dot = sum(m[i][k] * m[j][k] for k in range(3))
+                if abs(dot - (1.0 if i == j else 0.0)) > 1e-6:
+                    raise ValueError(f"{part['model']}: matrix is not rigid")
+        trsf = gp_Trsf()
+        trsf.SetValues(*m[0][:4], *m[1][:4], *m[2][:4])
+        shape = load(ic.MODELS / part["model"])
+        shapes.append(BRepBuilderAPI_Transform(shape, trsf, True).Shape())
+    return shapes
+
+
+def compound(shapes):
+    """Put shapes in one compound.
+
+    Args:
+        shapes: OCP shapes.
+
+    Returns:
+        The compound.
+    """
+    from OCP.BRep import BRep_Builder
+    from OCP.TopoDS import TopoDS_Compound
+
+    comp = TopoDS_Compound()
+    builder = BRep_Builder()
+    builder.MakeCompound(comp)
+    for shape in shapes:
+        builder.Add(comp, shape)
+    return comp
 
 
 def whole_bench():
@@ -179,17 +147,16 @@ def whole_bench():
     Returns:
         The compound of both.
     """
-    from OCP.BRep import BRep_Builder
-    from OCP.TopoDS import TopoDS_Compound
+    return compound([load(CASE), *placed_estop()])
 
-    case = load(CASE)
-    origin, direction = find_bore(case)
-    comp = TopoDS_Compound()
-    builder = BRep_Builder()
-    builder.MakeCompound(comp)
-    builder.Add(comp, case)
-    builder.Add(comp, placed_estop(origin, direction))
-    return comp
+
+def xt90_module():
+    """Build the INA228 XT90 case with the module and its XT90 connectors.
+
+    Returns:
+        The compound of the case's 17 solids and the module.
+    """
+    return compound([load(XT90_CASE), load(XT90_MODULE)])
 
 
 def triangles(shape):
@@ -232,16 +199,16 @@ def triangles(shape):
     return out
 
 
-def stl_bytes(tris):
+def stl_bytes(tris, head):
     """Write triangles as a binary STL file.
 
     Args:
         tris: Triangles from `triangles`.
+        head: The 80-byte header's text, as bytes.
 
     Returns:
         The file's bytes.
     """
-    head = b"rcbench_case_assembly: rcbench_case.step with the M16 E-stop"
     data = bytearray(head.ljust(80, b" "))
     data += struct.pack("<I", len(tris))
     for t in tris:
@@ -287,31 +254,43 @@ def tris_box(tris):
     return tuple(min(c) for c in cols) + tuple(max(c) for c in cols)
 
 
-def check(out=OUT):
-    """Compare the committed STL with the STEP files.
+ASSEMBLIES = {
+    "bench": (whole_bench, OUT,
+              b"rcbench_case_assembly: rcbench_case.step with the M16 E-stop"),
+    "ina228_xt90": (xt90_module, OUT_XT90,
+                    b"ina228_xt90_case_assembly: case, 17 solids, and module"),
+}
+
+
+def check(name="bench", out=None):
+    """Compare a committed STL with its STEP files.
 
     Args:
-        out: The STL file to compare.
+        name: A key of ASSEMBLIES.
+        out: The STL file to compare; the assembly's own when None.
 
     Returns:
         A list of the differences found; empty when the file matches.
     """
-    bench = whole_bench()
-    fresh = triangles(bench)
+    build, default, _ = ASSEMBLIES[name]
+    out = default if out is None else out
+    whole = build()
+    fresh = triangles(whole)
     problems = []
-    want = shape_box(bench)
+    want = shape_box(whole)
     have_tris = ic.read_stl(out)
     have = tris_box(have_tris)
-    for name, w, h in zip(("xmin", "ymin", "zmin", "xmax", "ymax", "zmax"),
+    for axis, w, h in zip(("xmin", "ymin", "zmin", "xmax", "ymax", "zmax"),
                           want, have, strict=True):
         if abs(w - h) > BOX_TOLERANCE:
-            problems.append(f"{name}: STEP {w:.3f}mm, STL {h:.3f}mm")
+            problems.append(f"{name} {axis}: STEP {w:.3f}mm, "
+                            f"STL {h:.3f}mm")
     a_fresh = silhouette_area(fresh)
     a_have = silhouette_area(have_tris)
     if abs(a_have - a_fresh) > AREA_TOLERANCE * a_fresh:
-        problems.append(f"silhouette area: STEP {a_fresh:.1f}mm2, "
+        problems.append(f"{name} silhouette area: STEP {a_fresh:.1f}mm2, "
                         f"STL {a_have:.1f}mm2")
-    print(f"box {[round(v, 2) for v in want]}; silhouette "
+    print(f"{name}: box {[round(v, 2) for v in want]}; silhouette "
           f"{a_fresh:.1f}mm2 (fresh) {a_have:.1f}mm2 (file)")
     return problems
 
@@ -328,21 +307,26 @@ def main(argv=None):
     """
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--check", action="store_true",
-                    help="compare the committed file with the STEP files")
-    ap.add_argument("--out", default=str(OUT))
+                    help="compare the committed files with the STEP files")
+    ap.add_argument("--only", choices=sorted(ASSEMBLIES),
+                    help="one assembly; all when absent")
     args = ap.parse_args(argv)
+    names = [args.only] if args.only else sorted(ASSEMBLIES)
     try:
-        if args.check:
-            problems = check(pathlib.Path(args.out))
-            for p in problems:
-                print(f"FAIL {p}", file=sys.stderr)
-            return 1 if problems else 0
-        tris = triangles(whole_bench())
-        data = stl_bytes(tris)
-        pathlib.Path(args.out).write_bytes(data)
-        print(f"wrote {args.out}: {len(tris)} triangles, "
-              f"{len(data)} bytes")
-        return 0
+        failed = False
+        for name in names:
+            build, out, head = ASSEMBLIES[name]
+            if args.check:
+                problems = check(name)
+                for p in problems:
+                    print(f"FAIL {p}", file=sys.stderr)
+                failed = failed or bool(problems)
+                continue
+            tris = triangles(build())
+            data = stl_bytes(tris, head)
+            out.write_bytes(data)
+            print(f"wrote {out}: {len(tris)} triangles, {len(data)} bytes")
+        return 1 if failed else 0
     except ImportError:
         print("the package cadquery-ocp is missing: "
               "pip install cadquery-ocp", file=sys.stderr)

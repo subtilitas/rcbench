@@ -90,7 +90,7 @@ test('the catalogue: every outline is a counter-clockwise polygon of at most 200
   assert.equal(CATALOGUE.elements.length, KINDS.length - 2);
   for (const e of CATALOGUE.elements) {
     assert.ok(e.name.en !== '' && e.name.de !== '', e.id);
-    assert.ok(e.files.length > 0 && e.height > 0, e.id);
+    assert.ok((e.files.length > 0 || e.source === 'private-stl') && e.height > 0, e.id);
     assert.ok(e.outline.length >= 4 && e.outline.length <= 200, `${e.id}: ${e.outline.length} points`);
     assert.ok(area(e.outline) > 0, `${e.id} is clockwise`);
     const xs = e.outline.map((p) => p[0]);

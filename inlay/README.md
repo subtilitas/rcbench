@@ -123,14 +123,14 @@ device lies with its bottom face down and its display, if it has one, up.
 | --- | --- | --- | --- |
 | Bench with panel | case body with the scanner mount; XT60 housing and its 2 contacts; M16 emergency stop: button, nut and shim, standing out of the end wall; panel (inside the case, glass flush with the rim) | 172.2 x 129.1 | 36.8 |
 | Power node, INA228 case | bottom plate, frame and display bezel; INA228 module, buck converter and display board lie inside | 92.4 x 59.4 | 28.0 |
-| INA228 XT90 module case | printed shell with 4 standoffs and 4 M3 screws; INA228 module with its 2 XT90 connectors, standing above the shell | 86.1 x 54.6 | 19.4 |
+| INA228 XT90 module case | printed shell with rounded walls, 4 standoffs and 4 M3 screws; INA228 module with its 2 XT90 connectors, standing above the shell | 86.1 x 54.6 | 19.4 |
 | Angle node, 1.85in | case with its flexures; clip under the case; 1.85in touch display board lies inside, glass flush with the rim | 60.6 x 60.5 | 34.5 |
 | C6-1.47 node | case; clip under the case; ESP32-C6 touch display board lies inside, its top 0.4mm over the case's rim in the models | 31.0 x 51.0 | 31.9 |
 | Display node box | box and lid (the display board lies inside) | 60.8 x 102.2 | 17.8 |
 | Display node box with XT60 seat | box with the XT60 seat and lid (the display board lies inside) | 60.8 x 106.6 | 24.4 |
 | Balance node box | box and lid (board and cell lie inside) | 50.3 x 50.6 | 9.9 |
 | Balance sensor case | case with its 2 screw wings and lid (the sensor lies inside) | 51.4 x 19.8 | 8.6 |
-| rsn9 servo node with display | carrier, standoffs and display board (assumed numbers; the servo connectors lie under the display) | 51.0 x 97.0 | 18.5 |
+| rsn9 servo node with display | case (bezel, frame and back) with the rsn9 board and the ES3C28P display inside; the servo connectors lie under the display | 105.4 x 61.2 | 30.0 |
 | M5Stack Dial in its hand-held base | base, bottom and top part; M5Stack Dial with its ring nut, standing above the base | 73.0 x 73.0 | 47.12 |
 | Rotary knob (Dial base bottom, knob case, rotor) | base bottom part, knob case, rotor and bezel (carrier, display, bearings and AS5600 lie inside) | 73.0 x 73.0 | 56.2 |
 | Rectangle | size entered | width + 1.0 x length + 1.0 | entered |
@@ -148,9 +148,11 @@ How the outlines are made:
   `tools/inlay_assembly_stl.py` (Open CASCADE, linear deflection 0.1mm):
   every solid of `rcbench_case.step` (the case body, the XT60 housing and
   its 2 contacts) with every placement applied, and the M16 emergency stop
-  of `parts/estop_m16_assembly.step` (button, nut and shim) in the case's M16
-  bore. The bore is the case's only cylindrical face of 8.10mm radius; the
-  button's z axis runs outward along the bore's axis from its outer end.
+  (`parts/estop_m16_button.step`, `estop_m16_nut.step`,
+  `estop_m16_shim.step`), each part moved by its 4x4 matrix in
+  `casing/rcbench_estop_placement.json`, which comes from the owner's full
+  assembly and is in the frame of `rcbench_case.step`. The button's axis
+  runs along -y at x 21.51mm and z 13.19mm, the bore's axis within 0.2mm.
   The head stands 18.4mm out of the end wall and 24.9mm across, so the
   outline has a bump there. The model holds the case upside down; the
   generator turns it by 180 degrees about x. The case has no knob, feet or
@@ -160,17 +162,29 @@ How the outlines are made:
   with the case's rim, so the panel adds no height.
 - A part that lies inside the outline adds its height only: the vertex box
   of its STEP file must lie inside the outline's box, in the frame of the
-  element's STL files (the INA228 module with its XT90 connectors, the
-  display boards of the 1.85in and C6-1.47 nodes, the Dial with its ring
+  element's STL files (the display boards of the 1.85in and C6-1.47 nodes, the Dial with its ring
   nut, the INA228 node's layout).
 - The clips of the angle node and the C6-1.47 node are part of the
-  element; they lie under the case and add 13.2mm and 13.2mm of height
-  (the 1.85in clip's corners reach 3.6mm past the round case's silhouette).
+  element; they lie under the case and add 13.2mm and 13.2mm of height.
+  Their silhouettes lie inside the cases' outlines: the clip's vertices
+  reach 29.8mm from the 1.85in node's center, the case's reach 29.8mm.
   The light pipes of both cases sit in bores of the case wall; their
   places are not in the models and they add no outline.
-- The INA228 XT90 case has no STL. Its outline is the rectangle of the
-  vertex points of the STEP file, corners square; the module on its
-  standoffs stands 7.85mm above the shell.
+- The INA228 XT90 case is `casing/ina228_xt90_case_assembly.stl`, written
+  by `tools/inlay_assembly_stl.py`: the 17 solids of
+  `casing/ina228_xt90_case.step` and the module `pcb/ina228_xt90.step`
+  with its XT90 connectors, which stand 7.85mm above the shell. The outline
+  follows the rounded walls.
+- The rsn9 servo node's case is not in this repository. Its outline comes
+  from the rsn9 case model, which is not in this repository: a private
+  STL of the case (bezel, frame and back) with the board, display side up,
+  lying on its back. Only the outline polygon (the silhouette grown by the
+  clearance, 53 points), the height of 30.0mm and the SHA-256 of the file
+  are in `src/catalogue.json`. `tools/inlay_catalogue.py` reads the file
+  from the folder that `RCBENCH_PRIVATE_MODELS` names; without it, the
+  committed entry is kept and `--check` reports that it did not check
+  that entry. With it, `--check` rebuilds the entry and compares the
+  polygon, the height and the hash.
 - The Dial in its base: the height is the base's 32.5mm plus the 14.62mm
   of the Dial's top over the base's top plate (`m5dial.step`, in the base's
   frame). The rotary knob is the base's bottom part, the knob case, the
@@ -182,25 +196,6 @@ The outlines of the models are those of the STL files. Where
 `hardware/mechanical/README.md` gives a larger box than the STL (the Dial
 base's bottom part: 77.9mm there, 72.0mm in the STL), the page follows the
 STL.
-
-### Assumed numbers
-
-The rsn9 servo node has no case in the repository. Its outline and height
-come from numbers that are not in the models:
-
-| Number | Value | Source |
-| --- | --- | --- |
-| Carrier size | 50.0 x 96.0mm, square corners | stated for the page; not in the repository |
-| Carrier thickness | 1.6mm | assumed |
-| Standoff length between carrier and display board | 11.0mm | assumed; not in the repository |
-| Display board | 50.0 x 86.0mm, inside the carrier's footprint | `es3c28p.step` |
-| Display board's back face to the glass | 5.9mm | `es3c28p.step` |
-
-The height is 1.6 + 11.0 + 5.9 = 18.5mm. The parts on the display's back
-reach 10.6mm behind the glass in the model. The 11.0mm covers 2.54mm pin
-headers of 8.5mm under them; the real standoff may differ. Change
-`RSN9_STANDOFF` in `tools/inlay_catalogue.py` and run the tool when it does.
-The depth field of the element sets another depth per inlay.
 
 ## The files
 
@@ -260,7 +255,7 @@ of that file with `inlay/tools/export.ts` and checks it. The CI job
 | `tools/size.ts`, `tools/single.ts`, `tools/export.ts` | size budget, the single file, an export for other readers |
 | `test/`, `e2e/` | unit tests and the Playwright test |
 | `../tools/inlay_catalogue.py` | the generator of `src/catalogue.json` |
-| `../tools/inlay_assembly_stl.py` | the bench's assembly STL, from the STEP files |
+| `../tools/inlay_assembly_stl.py` | the bench's and the INA228 XT90 case's assembly STL, from the STEP files and the E-stop's matrices |
 | `../tools/inlay_step_check.py` | the Open CASCADE check |
 
 ## Tests
@@ -296,7 +291,7 @@ differs from the page's by under 1e-9 relative, on the 4 designs of
 - The panel's place inside the bench case is not read; the bench's outline
   is the case's with the emergency stop.
 - The emergency stop's turn about its axis is not read; its head is round.
-- The rsn9 numbers above are assumed.
+- The rsn9 outline is read from a model that is not in this repository; the committed polygon is checked against it only where the model is at hand.
 - The checks use the outlines with 0.1mm raster accuracy; the outline is
   within 0.1mm of the traced boundary.
 - No cable, connector or lead outside a case is modeled.
