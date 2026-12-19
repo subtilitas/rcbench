@@ -10,7 +10,8 @@
 
 #include "greatest.h"
 
-#include "rxbus_sbus.h"
+#include "rxbus_set.h"
+#include "sumd.h"
 
 TEST_CASE(the_silence_timeouts_are_per_bus_in_ms)
 {
@@ -33,16 +34,36 @@ TEST_CASE(a_character_takes_its_bits_over_the_baud_rounded_up)
     CHECK_EQ(rxbus_char_us((rxbus_id_t)RXBUS_COUNT), 0u);
 }
 
+TEST_CASE(the_gap_and_the_tail_label_follow_the_bus)
+{
+    /* The gaps are the decoders' own. */
+    CHECK_EQ(rxbus_gap_us(RXBUS_SBUS), (uint32_t)SBUS_GAP_US);
+    CHECK_EQ(rxbus_gap_us(RXBUS_SUMD), (uint32_t)SUMD_GAP_US);
+    CHECK_EQ(rxbus_gap_us(RXBUS_CRSF), 0u);
+    CHECK_EQ(rxbus_gap_us((rxbus_id_t)RXBUS_COUNT), 0u);
+    CHECK(!rxbus_tail_is_crc(RXBUS_SBUS));
+    CHECK(rxbus_tail_is_crc(RXBUS_SUMD));
+    CHECK(!rxbus_tail_is_crc((rxbus_id_t)RXBUS_COUNT));
+    CHECK(rxbus_digital(RXBUS_SBUS));
+    CHECK(!rxbus_digital(RXBUS_SUMD));
+    CHECK(!rxbus_digital((rxbus_id_t)RXBUS_COUNT));
+}
+
 TEST_CASE(names_and_the_auto_choice)
 {
     CHECK(strcmp(rxbus_name(RXBUS_SBUS), "S.BUS") == 0);
     CHECK(strcmp(rxbus_name((rxbus_id_t)RXBUS_COUNT), "?") == 0);
+    CHECK(strcmp(rxbus_name(RXBUS_SUMD), "SUMD") == 0);
     CHECK(rxbus_decoded(RXBUS_SBUS));
+    CHECK(rxbus_decoded(RXBUS_SUMD));
     CHECK(!rxbus_decoded(RXBUS_CRSF));
+    CHECK(!rxbus_decoded((rxbus_id_t)RXBUS_COUNT));
     /* AUTO and a bus nobody decodes open S.BUS; a decoded bus is itself. */
     CHECK_EQ(rxbus_resolve(RXBUS_CHOICE_AUTO), RXBUS_SBUS);
     CHECK_EQ(rxbus_resolve(1u), RXBUS_SBUS);
-    CHECK_EQ(rxbus_resolve(4u), RXBUS_SBUS);
+    CHECK_EQ(rxbus_resolve(2u), RXBUS_SBUS);   /* iBUS: no decoder */
+    CHECK_EQ(rxbus_resolve(3u), RXBUS_SUMD);
+    CHECK_EQ(rxbus_resolve(4u), RXBUS_SBUS);   /* CRSF: no decoder */
     CHECK_EQ(rxbus_resolve(99u), RXBUS_SBUS);
 }
 
@@ -213,15 +234,80 @@ TEST_CASE(the_view_gives_the_screen_its_s_bus_types)
     CHECK_EQ(rxbus_sbus_view(NULL, &back, &dec, got), 0u);
 }
 
+TEST_CASE(the_sumd_adapter_reports_flags_counters_raw_bytes_and_resyncs)
+{
+    rxbus_sumd_t s;
+    rxbus_t *b = rxbus_sumd_init(&s);
+    sumd_frame_t f;
+    uint8_t w[SUMD_FRAME_MAX];
+    uint8_t got[RXBUS_RAW_MAX];
+    rxbus_frame_t out;
+    rxbus_stats_t st;
+    size_t n;
+    unsigned frames = 0u;
+
+    CHECK(rxbus_sumd_init(NULL) == NULL);
+    CHECK_EQ(b->id, RXBUS_SUMD);
+    memset(&f, 0, sizeof(f));
+    f.n = 20u;
+    f.failsafe = true;
+    for (unsigned i = 0; i < 20u; ++i) {
+        f.value[i] = sumd_from_us((uint16_t)(900u + 60u * i));
+    }
+    n = sumd_encode(&f, w, sizeof(w));
+    CHECK_EQ(n, 45u);
+    CHECK_EQ(b->ops->raw(b, got, sizeof(got)), 0u);
+    for (size_t i = 0; i < n; ++i) {
+        frames += b->ops->byte(b, w[i], 1000u + (uint32_t)i * 87u, &out) ? 1u
+                                                                         : 0u;
+    }
+    CHECK_EQ(frames, 1u);
+    /* 20 channels: the first 16 are shown, in microseconds. */
+    CHECK_EQ(out.n, 16u);
+    CHECK_EQ(out.us[0], 900u);
+    CHECK_EQ(out.us[15], 1800u);
+    CHECK(out.failsafe && !out.frame_lost && !out.ch17 && !out.ch18);
+    CHECK_EQ(b->ops->raw(b, got, sizeof(got)), n);
+    CHECK_EQ(memcmp(got, w, n), 0);
+    CHECK_EQ(b->ops->raw(b, got, 6u), 6u);
+    /* A resync forgets the half frame: the rest of it is no frame. */
+    for (size_t i = 0; i < 10u; ++i) {
+        (void)b->ops->byte(b, w[i], 50000u + (uint32_t)i * 87u, &out);
+    }
+    b->ops->resync(b);
+    frames = 0u;
+    for (size_t i = 10u; i < n; ++i) {
+        frames += b->ops->byte(b, w[i], 51000u + (uint32_t)i * 87u, &out) ? 1u
+                                                                          : 0u;
+    }
+    CHECK_EQ(frames, 0u);
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.frames, 1u);
+    CHECK(st.resyncs > 0u);
+    w[7] ^= 0x40u;
+    for (size_t i = 0; i < n; ++i) {
+        (void)b->ops->byte(b, w[i], 90000u + (uint32_t)i * 87u, &out);
+    }
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.bad_tail, 1u);
+    b->ops->reset(b);
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.frames, 0u);
+    CHECK_EQ(st.bad_tail, 0u);
+    CHECK_EQ(b->ops->raw(b, got, sizeof(got)), 0u);
+}
+
 int main(void)
 {
     RUN(the_silence_timeouts_are_per_bus_in_ms);
     RUN(a_character_takes_its_bits_over_the_baud_rounded_up);
+    RUN(the_gap_and_the_tail_label_follow_the_bus);
     RUN(names_and_the_auto_choice);
     RUN(a_frame_comes_out_in_microseconds_with_its_flags);
     RUN(the_gap_at_2000us_is_the_frame_boundary);
     RUN(a_wrong_tail_is_counted_and_the_clock_wraps_without_a_split);
     RUN(resync_forgets_the_half_frame_and_reset_the_counters);
     RUN(the_view_gives_the_screen_its_s_bus_types);
+    RUN(the_sumd_adapter_reports_flags_counters_raw_bytes_and_resyncs);
     return test_summary("rxbus");
 }

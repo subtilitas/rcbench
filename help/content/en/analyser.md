@@ -6,15 +6,19 @@ order: 40
 
 # Receiver
 
-RECEIVER displays the data from an S.BUS receiver: sixteen channels with their history, two digital channels, the frame rate and the decoder counters. Open it from the RECEIVER tile on the [menu](overview.md). The tile carries the SIMULATED mark while the IOmcu has no receiver pages (boards 3 and 4, and an IOmcu before link 4.51).
+RECEIVER displays the data from an S.BUS or SUMD receiver: sixteen channels with their history, two digital channels, the frame rate and the decoder counters. Open it from the RECEIVER tile on the [menu](overview.md). The tile carries the SIMULATED mark while the IOmcu has no receiver pages (boards 3 and 4, and an IOmcu before link 4.51).
 
 ## Connect a receiver
 
 ![The receiver screen on the rbmod carrier](view:analyser-rbmod)
 
-Wire an S.BUS receiver to one position of J1: signal to the signal pin, ground to ground, its supply to the position's supply pin. Choose the position in the port face, `PROGP01  GPIO 0` to `PROGP04  GPIO 15`, and switch the receiver's supply on with PROG 5V ON, a 2s hold in the box under the lanes. The screen asks the IOmcu for the line while it is on top. The bench may arm and drive its other outputs meanwhile; only the held port's PWM is blocked.
+Wire an S.BUS or SUMD receiver to one position of J1: signal to the signal pin, ground to ground, its supply to the position's supply pin. Choose the position in the port face, `PROGP01  GPIO 0` to `PROGP04  GPIO 15`, and switch the receiver's supply on with PROG 5V ON, a 2s hold in the box under the lanes. The screen asks the IOmcu for the line while it is on top. The bench may arm and drive its other outputs meanwhile; only the held port's PWM is blocked.
 
 ![The port list](view:analyser-rbmod-ports)
+
+Choose the bus in the bus face: S.BUS (inverted, 100000 baud, 8E2) or SUMD (115200 baud, 8N1). A bus whose frames hold fewer than 16 channels leaves the lanes past them empty.
+
+![The receiver screen on SUMD](view:analyser-sumd)
 
 ## NO SIGNAL
 
@@ -36,11 +40,11 @@ The host renderer supplies the frames for the screenshots in this section.
 |---|---|
 | CH01 to CH16 | one lane per channel: about 2.8s of history at 71 frames a second, 200 samples, a bar for the current value and the value in us |
 | State block | NO SIGNAL, FRAME LOST, FAILSAFE or LIVE, with one line under it |
-| BUS | `S.BUS` |
+| BUS | `S.BUS` or `SUMD` |
 | LINE ERR | bytes with a parity or framing error, bytes lost on the line and records the IOmcu could not hold, since the line opened; none of them switches an output off |
 | RATE | frames a second, in Hz: the frames of a window of at least 1000ms divided by its length; `---` for the first second and after a silence |
-| FRAMES, RESYNC, BAD TAIL | frames decoded, re-synchronisations, frames with a footer the decoder refuses |
-| DIGITAL | CH17 and CH18 as lamps: the dot lights while the channel is set; they take no tap |
+| FRAMES, RESYNC, BAD TAIL | frames decoded, re-synchronisations, frames with a footer the decoder refuses (BAD CRC on SUMD: frames with a wrong CRC) |
+| DIGITAL | S.BUS only: CH17 and CH18 as lamps; the dot lights while the channel is set; they take no tap |
 
 A glitch is a spike in one lane. A dropout is a line over the lane's height in all sixteen lanes at the same sample, with the trace broken on both sides. In NO SIGNAL the last values stay on the screen in the faint colour.
 
@@ -57,9 +61,9 @@ In FAILSAFE, every trace is red. The receiver sends sixteen well-formed fallback
 
 ## RAW DATA
 
-RAW DATA shows the last frame as hexadecimal bytes, 8 per row. The header and footer bytes use the accent colour. Below them are the byte count and the gap that separates frames, `25 bytes; a 2000us gap separates frames`, followed by the RESYNC and BAD TAIL counts. Use CHANNELS and RAW DATA to switch the left pane.
+RAW DATA shows the last frame as hexadecimal bytes, 8 per row, up to 72 bytes. The header and footer bytes use the accent colour. Below them are the byte count and the gap that separates frames, `25 bytes; a 2000us gap separates frames`, followed by the RESYNC and BAD TAIL counts. On SUMD the line reads `21 bytes; a 1000us gap separates frames`. Use CHANNELS and RAW DATA to switch the left pane.
 
 ## Related pages
 
 - [Menu](overview.md): the SIMULATED mark.
-- [Receiver buses](https://github.com/subtilitas/rcbench/blob/main/docs/Receivers.md): the S.BUS frame and the decoder rules.
+- [Receiver buses](https://github.com/subtilitas/rcbench/blob/main/docs/Receivers.md): the S.BUS and SUMD frames and the decoder rules.

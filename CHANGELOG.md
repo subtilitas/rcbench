@@ -6,6 +6,18 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER decodes SUMD (Graupner HoTT, 115200 baud 8N1): `protocols/sumd`
+  takes frames of 2 to 32 channels by vendor byte 0xA8, status 0x01 or 0x81
+  (failsafe), channel count and CRC-16 (polynomial 0x1021, high byte first),
+  drops a half frame after 1000us of silence and looks for the next frame
+  inside the bytes of a frame whose CRC is wrong. The bus face lists S.BUS and
+  SUMD, and the control task feeds the decoder of the chosen bus
+  (`rxbus_set`). Lanes past a frame's channel count stay empty, DIGITAL shows
+  for S.BUS only, RAW DATA holds up to 72 bytes, and BAD TAIL reads BAD CRC on
+  a bus with a CRC. The CRC register's start value is not in the
+  specification; the decoder starts it at 0 and no receiver has confirmed it
+  (not measured). Source: Graupner, "HoTT SUMD Data Protocol", revision 01
+  ([Receiver buses](docs/Receivers.md)).
 - RECEIVER shows the bytes of a receiver's S.BUS (panel half of link 4.51):
   the screen asks the IOmcu for the line while it is on top and gives it
   back on leaving. A bus face (S.BUS) and a port face with a list of the four

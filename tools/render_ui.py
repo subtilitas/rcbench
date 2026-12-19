@@ -550,6 +550,8 @@ SCREENS = {
     # the lanes; its port list; the line parked after a stop; the OPEN
     # refused for a port another page holds.
     "analyser-rbmod": ("analyser-rbmod.png", "analyser", "dark"),
+    # The RECEIVER screen on SUMD: 8 channels, the lanes past them empty.
+    "analyser-sumd": ("analyser-sumd.png", "analyser", "dark"),
     "analyser-rbmod-ports": ("analyser-rbmod-ports.png", "analyser", "dark"),
     "analyser-rbmod-stopped": ("analyser-rbmod-stopped.png", "analyser",
                                "dark"),

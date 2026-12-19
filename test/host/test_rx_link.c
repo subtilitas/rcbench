@@ -13,173 +13,9 @@
 
 #include "greatest.h"
 
-#include "analyser_screen.h"
-#include "link_pages_rx.h"
-#include "rx_link.h"
-#include "rx_port.h"
-#include "rxbus_sbus.h"
-#include "rxu_block.h"
-#include "safety_gate.h"
-#include "settings.h"
-#include "ui_text.h"
+#include "rx_link_rig.h"
 
-#define PORTS 4u
-
-/* The wire's record flags are the module's. */
-_Static_assert(RX_LINK_F_PARITY == RXU_F_PARITY, "parity");
-_Static_assert(RX_LINK_F_FRAMING == RXU_F_FRAMING, "framing");
-_Static_assert(RX_LINK_F_LOST == RXU_F_LOST, "lost");
-_Static_assert(RX_LINK_F_CONT == RXU_F_CONT, "cont");
-_Static_assert(RX_LINK_F_DROP == RXU_F_DROP, "drop");
-
-static rx_port_t g_p;
-static rx_link_t g_l;
-static rxbus_sbus_t g_s;
-static rxbus_t *g_bus;
-
-static struct {
-    uint8_t  pin[PORTS];
-    bool     take_ok;
-    int      takes;
-    uint8_t  last_port, last_bus;
-    rxu_ev_t ev[4096];
-    unsigned n_ev, rd;
-    bool     lost_next;
-    uint32_t now_us;
-} h;
-
-static uint32_t now_ms;
-static bool g_deaf;       /* the IOmcu answers nothing */
-static bool g_safe, g_stop;
-static int g_no_ack;      /* ACK writes to swallow */
-static bool g_bad_page;   /* a board that refuses both pages */
-static unsigned g_drop;   /* exchanges to leave unanswered, from the next */
-static unsigned g_exch;   /* exchanges made */
-
-static uint8_t hk_pin(void *c, uint8_t port)
-{
-    (void)c;
-    return port < PORTS ? h.pin[port] : RX_PORT_NO_PIN;
-}
-
-static bool hk_take(void *c, uint8_t port, uint8_t pin, uint8_t bus)
-{
-    (void)c;
-    (void)pin;
-    ++h.takes;
-    h.last_port = port;
-    h.last_bus = bus;
-    return h.take_ok;
-}
-
-static bool hk_give(void *c)
-{
-    (void)c;
-    return true;
-}
-
-static void hk_listen(void *c, bool on)
-{
-    (void)c;
-    (void)on;
-}
-
-static size_t hk_pull(void *c, rxu_ev_t *out, size_t max, bool *lost)
-{
-    size_t n = 0;
-
-    (void)c;
-    *lost = h.lost_next;
-    h.lost_next = false;
-    while (n < max && h.rd < h.n_ev && h.ev[h.rd].stamp_us <= h.now_us) {
-        out[n++] = h.ev[h.rd++];
-    }
-    return n;
-}
-
-static uint32_t hk_now_us(void *c)
-{
-    (void)c;
-    return h.now_us;
-}
-
-static uint32_t hk_ppm(void *c)
-{
-    (void)c;
-    return 0u;
-}
-
-static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
-{
-    (void)ctx;
-    ++g_exch;
-    if (g_drop > 0u) {
-        --g_drop;
-        return RX_LINK_NO_ANSWER;
-    }
-    if (g_deaf) {
-        return RX_LINK_NO_ANSWER;
-    }
-    if (g_bad_page) {
-        return (int)LINK_NACK_BAD_PAGE;
-    }
-    if (x->write) {
-        if (x->page == LINK_PAGE_RX_CTL && x->off == LINK_RC_W_ACK
-            && g_no_ack > 0) {
-            --g_no_ack;
-            return RX_LINK_NO_ANSWER;
-        }
-        return (int)rx_port_write(&g_p, x->off, x->n, x->regs, now_ms);
-    }
-    if (x->page == LINK_PAGE_RX_DATA) {
-        rx_port_data_read(&g_p, x->off, x->n, regs);
-    } else {
-        rx_port_read(&g_p, x->off, x->n, regs);
-    }
-    return RX_LINK_ACK;
-}
-
-static void fresh(void)
-{
-    const rx_port_hw_t x = {
-        .ports = PORTS, .pin = hk_pin, .take = hk_take, .give = hk_give,
-        .listen = hk_listen, .pull = hk_pull, .now_us = hk_now_us,
-        .err_ppm = hk_ppm,
-    };
-
-    memset(&h, 0, sizeof(h));
-    h.pin[0] = 0u;
-    h.pin[1] = 13u;
-    h.pin[2] = 14u;
-    h.pin[3] = 15u;
-    h.take_ok = true;
-    now_ms = 1000u;
-    g_deaf = false;
-    g_safe = true;
-    g_stop = false;
-    g_no_ack = 0;
-    g_bad_page = false;
-    g_drop = 0u;
-    g_exch = 0u;
-    CHECK(rx_port_init(&g_p, &x));
-    g_bus = rxbus_sbus_init(&g_s);
-    rx_link_init(&g_l, g_bus);
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
-    rx_port_step(&g_p, true, false, now_ms);
-}
-
-/* One ms of both ends: the IOmcu's pass, and every 5th the panel's. */
-static void ms(unsigned n)
-{
-    for (unsigned i = 0; i < n; ++i) {
-        ++now_ms;
-        h.now_us += 1000u;
-        rx_port_step(&g_p, g_safe, g_stop, now_ms);
-        if (now_ms % 5u == 0u) {
-            (void)rx_link_service(&g_l, now_ms, xchg, NULL);
-        }
-    }
-}
+#define fresh() rig_fresh(RXBUS_SBUS)
 
 /* An S.BUS frame whose first character arrives at @p at_us. */
 static void frame(uint32_t at_us, uint16_t ch0, bool failsafe, bool lost,
@@ -203,20 +39,6 @@ static void frame(uint32_t at_us, uint16_t ch0, bool failsafe, bool lost,
         e->byte = raw[i];
         e->flags = (i == 5u) ? extra_flags : 0u;
     }
-}
-
-static rx_link_feed_t feed(void)
-{
-    rx_link_feed_t f;
-
-    rx_link_feed(&g_l, now_ms, &f);
-    return f;
-}
-
-static void open_line(unsigned port)
-{
-    rx_link_want(&g_l, true, (uint8_t)port, g_bus);
-    ms(40u);
 }
 
 /* Frames every 14ms from now on, @p n of them. */
@@ -736,12 +558,27 @@ TEST_CASE(the_port_face_opens_a_list_and_a_row_chooses_the_port)
     CHECK_EQ(settings_get_int(SET_RX_PORT), 2);
 }
 
-TEST_CASE(the_bus_face_is_locked_while_one_bus_is_decoded)
+TEST_CASE(the_bus_face_lists_the_decoded_buses_and_a_row_chooses_one)
 {
+    bool open, restart;
+    uint8_t port, bus;
+
     screen_fresh();
+    CHECK_EQ(settings_get_int(SET_RX_BUS), 1);
+    /* The first row is S.BUS; the second is SUMD. */
     tap(390, 30);
     tap(390, 64 + 24);
-    CHECK_EQ(settings_get_int(SET_RX_BUS), 1);   /* S.BUS, unchanged */
+    CHECK_EQ(settings_get_int(SET_RX_BUS), 1);
+    tap(390, 30);
+    tap(390, 64 + 24 + 48);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), (int)RXBUS_SUMD + 1);
+    rx_want_poll(&open, &port, &bus, &restart);
+    CHECK(open);
+    CHECK_EQ(bus, RXBUS_SUMD);
+    /* A tap outside the list closes it and changes nothing. */
+    tap(390, 30);
+    tap(100, 300);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), (int)RXBUS_SUMD + 1);
 }
 
 TEST_CASE(a_tap_on_the_state_asks_the_line_again_after_a_stop)
@@ -826,6 +663,44 @@ TEST_CASE(a_feed_in_every_state_leaves_the_screen_drawing)
     }
 }
 
+TEST_CASE(a_frame_of_any_length_and_any_bus_leaves_the_screen_drawing)
+{
+    static gfx_color_t fbuf[1024 * 600];
+    gfx_canvas_t cv;
+    uint32_t gen = 0u;
+
+    gfx_canvas_init(&cv, fbuf, 1024, 600, 1024);
+    screen_fresh();
+    /* Channel counts from none to 16 and byte counts from none to the raw
+     * view's 72, on the CHANNELS pane and on RAW DATA, for every bus. */
+    for (unsigned pane = 0; pane < 2u; ++pane) {
+        if (pane == 1u) {
+            tap(250, 30);   /* the RAW DATA tab */
+        }
+        for (unsigned bus = 0; bus < (unsigned)RXBUS_COUNT; ++bus) {
+            for (unsigned n = 0; n <= 16u; n += 4u) {
+                rx_link_feed_t f;
+
+                memset(&f, 0, sizeof(f));
+                f.status = RX_LINK_S_RUN;
+                f.bus = (uint8_t)bus;
+                f.have = true;
+                f.gen = ++gen;
+                f.now_ms = 1000u + gen;
+                f.frame.n = (uint8_t)n;
+                f.raw_len = (uint8_t)(n * 4u + (n == 16u ? 8u : 0u));
+                for (unsigned i = 0; i < n; ++i) {
+                    f.frame.us[i] = (uint16_t)(900u + 100u * i);
+                }
+                analyser_screen_feed(&f);
+                g_scr->render(&cv, 0);
+                g_scr->render(&cv, 1);
+            }
+        }
+    }
+    CHECK_EQ(RXBUS_RAW_MAX, 72u);
+}
+
 int main(void)
 {
     RUN(the_line_opens_on_the_port_and_bus_asked_and_is_idle_until_then);
@@ -851,10 +726,11 @@ int main(void)
     RUN(the_screen_is_fed_from_the_link_and_shows_the_frames);
     RUN(the_screen_asks_for_the_line_on_entry_and_gives_it_back_on_leaving);
     RUN(the_port_face_opens_a_list_and_a_row_chooses_the_port);
-    RUN(the_bus_face_is_locked_while_one_bus_is_decoded);
+    RUN(the_bus_face_lists_the_decoded_buses_and_a_row_chooses_one);
     RUN(a_tap_on_the_state_asks_the_line_again_after_a_stop);
     RUN(the_error_counters_move_without_a_valid_frame);
     RUN(every_state_line_fits_the_three_rows_of_the_state_card);
     RUN(a_feed_in_every_state_leaves_the_screen_drawing);
+    RUN(a_frame_of_any_length_and_any_bus_leaves_the_screen_drawing);
     return test_summary("rx_link");
 }
