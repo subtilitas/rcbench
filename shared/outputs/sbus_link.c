@@ -36,6 +36,7 @@ void sbus_link_lost(sbus_link_t *l)
         return;
     }
     l->sent_valid   = false;
+    l->servo_valid  = false;
     l->counts_valid = false;
 }
 
@@ -54,34 +55,65 @@ static bool period_over(uint32_t now_ms, uint32_t last_ms)
     return (uint32_t)(now_ms - last_ms) >= SBUS_LINK_PERIOD_MS;
 }
 
+/**
+ * @brief Writes register @p reg with @p value and records the answer.
+ *
+ * @param host The link host.
+ * @param port The link port.
+ * @param reg The register, LINK_SB_FLAGS or LINK_SB_SERVO.
+ * @param value The value.
+ * @param sent Receives @p value when the IOmcu acknowledged it.
+ * @param valid Set when it did.
+ * @param refused Set when the IOmcu refused it, cleared when it took it.
+ * @param refused_to Receives @p value when it was refused.
+ */
+static void put(link_host_t *host, const link_port_t *port, uint8_t reg,
+                uint8_t value, uint8_t *sent, bool *valid, bool *refused,
+                uint8_t *refused_to)
+{
+    const uint16_t v = value;
+    link_msg_t reply;
+    if (!link_write_acked(host, port, LINK_PAGE_SBUS_CTL, reg, 1u, &v,
+                          &reply)) {
+        return;
+    }
+    if (reply.op == LINK_OP_ACK) {
+        *sent    = value;
+        *valid   = true;
+        *refused = false;
+    } else {
+        *refused    = true;
+        *refused_to = value;
+    }
+}
+
 void sbus_link_service(sbus_link_t *l, link_host_t *host,
                        const link_port_t *port, uint32_t now_ms,
-                       uint8_t want)
+                       uint8_t want, uint8_t servo)
 {
     if (l == NULL || host == NULL || port == NULL || !l->capable) {
         return;
     }
-    want = (uint8_t)(want & (uint8_t)LINK_SB_F_ALL);
-    const bool changed = !l->sent_valid || want != l->sent;
-    const bool barred  = l->refused && want == l->refused_flags;
-    const bool due     = period_over(now_ms, l->last_ms);
-    if (!(changed || due) || (barred && !due)) {
+    want  = (uint8_t)(want & (uint8_t)LINK_SB_F_ALL);
+    servo = (servo > (uint8_t)LINK_SB_SERVO_MAX) ? 0u : servo;
+    const bool due = period_over(now_ms, l->last_ms);
+    const bool flags_old = l->sent_valid && want == l->sent;
+    const bool servo_old = l->servo_valid && servo == l->servo_sent;
+    const bool flags_go = (!flags_old || due)
+                          && !(l->refused && want == l->refused_flags);
+    const bool servo_go = (!servo_old || due)
+                          && !(l->servo_refused
+                               && servo == l->servo_refused_to);
+    if (!flags_go && !servo_go && !due) {
         return;
     }
-    if (!barred) {
-        const uint16_t reg = want;
-        link_msg_t reply;
-        if (link_write_acked(host, port, LINK_PAGE_SBUS_CTL, LINK_SB_FLAGS, 1u,
-                             &reg, &reply)) {
-            if (reply.op == LINK_OP_ACK) {
-                l->sent       = want;
-                l->sent_valid = true;
-                l->refused    = false;
-            } else {
-                l->refused       = true;
-                l->refused_flags = want;
-            }
-        }
+    if (flags_go) {
+        put(host, port, (uint8_t)LINK_SB_FLAGS, want, &l->sent,
+            &l->sent_valid, &l->refused, &l->refused_flags);
+    }
+    if (servo_go) {
+        put(host, port, (uint8_t)LINK_SB_SERVO, servo, &l->servo_sent,
+            &l->servo_valid, &l->servo_refused, &l->servo_refused_to);
     }
     l->last_ms = now_ms;
     if (!due && l->counts_valid) {

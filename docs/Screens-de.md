@@ -10360,7 +10360,8 @@ S.BUS und S.BUS FAST legen einen S.BUS-Rahmen auf einen Pin: die Kanäle 1 bis
 8 der Bank als S.BUS-Kanäle 1 bis 8, alle 14.000us (S.BUS, 71Hz) oder alle
 7.000us (S.BUS FAST, 143Hz). Wie PPM nehmen sie 8 Kanäle auf einem Pin, mehr
 als ein Pin geht also nicht, und neben ihnen lässt sich kein weiterer Pin
-belegen. Beide stehen in einer zweiten Spalte der Protokollliste, solange der
+belegen (eine aktuelle Grenze: S.BUS- und PWM-Ausgänge sind nicht gleichzeitig
+gebunden). Beide stehen in einer zweiten Spalte der Protokollliste, solange der
 IOmcu `LINK_CAP_SBUS_OUT` meldet (Link 4.52,
 [S.BUS-Ausgang](Link-de.md#sbus-ausgang)); ein IOmcu ohne sie und das Modul der
 Boards 3 und 4 zeigen die 8 Einträge der ersten Spalte. S.BUS trägt nur

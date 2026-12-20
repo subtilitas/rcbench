@@ -9582,7 +9582,7 @@ use: eight channels need 23,300us of frame and 50Hz gives 20,000.
 S.BUS and S.BUS FAST put one S.BUS frame on one pin: the bank's channels 1
 to 8 as S.BUS channels 1 to 8, in a frame every 14,000us (S.BUS, 71Hz) or
 every 7,000us (S.BUS FAST, 143Hz). Like PPM they take 8 channels on one pin,
-so one pin is the most and no other pin can be bound beside them. Both are
+so one pin is the most and no other pin can be bound beside them (a current limit: S.BUS and PWM outputs are not bound at the same time). Both are
 rows of a second column of the protocol list while the IOmcu reports
 `LINK_CAP_SBUS_OUT` (link 4.52, [S.BUS output](Link.md#sbus-output)); an
 IOmcu without it, and the module of boards 3 and 4, shows the first column's

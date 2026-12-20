@@ -1,11 +1,13 @@
 /**
  * @file
  * @brief The panel's half of the SBUS_CTL page (protocol 4.52): the two flag
- *        bits CH17 and CH18 the S.BUS frame carries, written to the IOmcu,
- *        and the frame counts read back.
+ *        bits CH17 and CH18 the S.BUS frame carries and the servo the SERVO
+ *        page's sweep and hold command, written to the IOmcu, and the frame
+ *        counts read back.
  *
- * The IOmcu starts with both flags 0.  The panel writes FLAGS when the
- * wanted value differs from the last one acknowledged and at least every
+ * The IOmcu starts with both flags 0 and SERVO 0.  The panel writes FLAGS and
+ * SERVO, each in a write of its own, when the wanted value differs from the
+ * last one acknowledged and at least every
  * SBUS_LINK_PERIOD_MS (1,000ms) otherwise, so an IOmcu that restarted holds
  * the wanted value again within that time.  A refused write is not sent again
  * until the wanted value changes or the IOmcu comes up again.  The frame and
@@ -38,6 +40,10 @@ typedef struct {
     bool     refused;     /**< the write of @c refused_flags was refused  */
     uint8_t  sent;        /**< the FLAGS value last acknowledged          */
     uint8_t  refused_flags; /**< the value the IOmcu refused              */
+    bool     servo_valid;   /**< @c servo_sent is what the IOmcu holds    */
+    bool     servo_refused; /**< the write of @c servo_refused_to was refused */
+    uint8_t  servo_sent;    /**< the SERVO value last acknowledged        */
+    uint8_t  servo_refused_to; /**< the SERVO value the IOmcu refused     */
     uint32_t last_ms;     /**< the clock of the last pass that talked     */
     bool     counts_valid; /**< @c frames and @c not_sent were read       */
     uint16_t frames;      /**< S.BUS frames sent, modulo 65536            */
@@ -85,10 +91,13 @@ void sbus_link_lost(sbus_link_t *l);
  * @param now_ms The clock, ms.
  * @param want The FLAGS value the operator wants: LINK_SB_F_CH17 (bit 0) and
  *        LINK_SB_F_CH18 (bit 1); other bits are dropped.
+ * @param servo The S.BUS channel the SERVO page's sweep and hold are to
+ *        command, 1 to LINK_SB_SERVO_MAX; 0 for every surface.  Larger
+ *        values are sent as 0.
  */
 void sbus_link_service(sbus_link_t *l, link_host_t *host,
                        const link_port_t *port, uint32_t now_ms,
-                       uint8_t want);
+                       uint8_t want, uint8_t servo);
 
 /**
  * @brief The counts last read.

@@ -15,6 +15,7 @@
 
 #include "link_host.h"
 #include "link_pages.h"
+#include "out_bind.h"
 #include "panel.h"
 #include "sbus_link.h"
 #include "settings.h"
@@ -64,7 +65,17 @@ __attribute__((noinline)) void sbus_pass(bool link_up)
     uint8_t want = 0u;
     want |= settings_get_bool(SET_SBUS_CH17) ? (uint8_t)LINK_SB_F_CH17 : 0u;
     want |= settings_get_bool(SET_SBUS_CH18) ? (uint8_t)LINK_SB_F_CH18 : 0u;
-    sbus_link_service(&s_sbus_link, &s_host, &k_port, now_ms(), want);
+    /* The sweep and the hold command the servo the SERVO screen drives on
+     * an S.BUS output: its ID while TARGET is OUTPUTS and the surface pins
+     * are bound as S.BUS, else every surface. */
+    uint8_t servo = 0u;
+    const unsigned proto = atomic_load(&s_servo_proto);
+    if (settings_get_int(SET_SERVO_TARGET) == 0 && atomic_load(&s_servo_pins_known)
+        && proto < OUTBIND_PROTOS
+        && outbind_protos()[proto].driver == OUT_DRIVER_SBUS) {
+        servo = (uint8_t)(settings_get_int(SET_SBUS_ID) + 1);
+    }
+    sbus_link_service(&s_sbus_link, &s_host, &k_port, now_ms(), want, servo);
     uint16_t frames = 0u, not_sent = 0u;
     if (sbus_link_counts(&s_sbus_link, &frames, &not_sent)) {
         atomic_store(&s_sbus_counts, (1ull << 32) | ((unsigned long long)not_sent << 16)
