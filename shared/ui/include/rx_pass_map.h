@@ -7,7 +7,7 @@
  * The map has one entry for each of the bank's channels 1 to 16, as the
  * RX_PASS page's MAP register (docs/LinkRx.md): receiver channel 1 to 16 in
  * bits 0 to 7, reverse in bit 8, 0 for the bench.  It is kept in the settings
- * rxp_map0 to rxp_map7, two entries a key, and posted to the control task
+ * rxp_map0 to rxp_map15, one entry a key, and posted to the control task
  * (rx_pass_map_post()) at every change and at the start.  The pass-through
  * itself is not kept: it starts OFF.
  *
@@ -74,9 +74,10 @@ void rxp_map_publish(void);
 int rxp_cell_channel(const outbind_t *b, uint8_t index);
 
 /**
- * @brief The name the screens give bank channel @p k's output: `PWM01` for
- *        channel 0.  On the carrier the outputs are PWM01 to PWM04 in channel
- *        order; on another board the name is the channel's number.
+ * @brief The name the screens give bank channel @p k's output: the role name
+ *        of the pin that carries it (`PWM02` on the carrier), else its GPIO
+ *        (`GPIO 5`), from the binding the OUTPUTS screen has read; without
+ *        one `OUT` and the channel's number, `OUT01` for channel 0.
  * @param k   The channel, 0 to 15.
  * @param buf Takes the name.
  * @param cap Its size, at least 8.

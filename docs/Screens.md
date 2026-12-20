@@ -177,6 +177,17 @@ default, and OFF the band shows FAULT 10.
 - While the panel's own STOP is latched, while its reset runs and for
   1000ms after it, the band leaves out bit 10, as HWSTOP and as FAULT 10.
 
+### RX>PWM chip
+
+![The RX>PWM box](img/band-rxpwm.png)
+
+While the IOmcu drives PWM outputs from the receiver and the state is LIVE
+or HOLD, the band shows RX>PWM in the accent colour, between the servo chip
+and LINK. Its box says that the receiver's channels set the mapped outputs and
+that RECEIVER, STOP, a lost link and a receiver line that stops switch the
+pass-through off. The chip is dropped where it would not fit right of x 272.
+WAIT, FAILSAFE, SILENT and OFF show no chip.
+
 ### Servo chip
 
 ![A scanned servo's chip and its box](img/band-servo.png)
@@ -3962,6 +3973,27 @@ must be answered first; with the output on the list does not open.
 
 ![Receiver](img/analyser.png)
 
+### Pass-through to the PWM outputs
+
+![RAW DATA with the pass-through LIVE](img/analyser-pass-rbmod.png)
+
+![The pass-through refused on an ARMED bench](img/analyser-pass-armed-rbmod.png)
+
+The footer's middle slot is the PASS-THROUGH switch, 328 x 48px, reading
+`PASS-THROUGH: OFF` or `PASS-THROUGH: ON` in 12 x 24. It is a tap, not a
+hold: it switches no voltage and no supply, and an output pulses only after
+the ARM of the servo role. ON acts when the finger lifts on the switch, with
+the bench in SAFE, an IOmcu of link 4.53 or later and the bus S.BUS or SUMD;
+else the line under the state says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO
+OLD: NEEDS 4.53`, `NO LINK TO THE IOMCU`, `Pass-through: the IOmcu decodes S.BUS and SUMD only.`).
+OFF acts on the press and is never refused. The right slot names the state
+(OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) with the reason in 12 x 24 under it.
+
+RAW DATA lists each mapped output right of the raw bytes, 8 rows to a column
+and 24px apart: `PWM02 <- CH1 1,512us`, followed by `REV` for a reversed
+one. An output without a pulse shows `--` in the faint colour. The map is edited on
+[OUTPUTS](#outputs); the list takes no tap.
+
 RECEIVER has sixteen channels in two columns of eight 38px lanes. Each
 lane shows its channel name in 10 x 20, history, a 56px bar for the current
 value and microseconds in 8 x 16. History contains 200 samples, one pixel
@@ -3982,7 +4014,8 @@ by up to three lines of 12 x 24 explanation. BUS, RATE, FRAMES, RESYNC,
 BAD TAIL (BAD CRC on a bus whose frames end in a CRC) and LINE ERR use 26px rows. CH17 and CH18 are 36px lamps side by
 side that light when the channel is set; they are not interactive and are drawn for S.BUS only. CHANNELS and RAW DATA are
 150 x 48px tabs. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes,
-and decoder counts in 8 x 16. The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
+and decoder counts in 8 x 16, and the list of the outputs the receiver drives
+(below). The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
 Right of the tabs are two choice faces, 48px tall: the bus (a list of S.BUS and SUMD) and the programming port, named as the SERVO
 page names it, `PROGP02  GPIO 13` (`PROG PORT 2` on a board whose pins are not
@@ -9845,6 +9878,26 @@ on the IOmcu's link (board 2).
   is refused with the line above.
 
 ![PWM03 of SERVO PWM tapped under DSHOT300](img/outputs-rbmod-take.png)
+
+![The receiver's list on a servo output](img/outputs-rbmod-rx.png)
+
+In the overview (protocol OFF) a tap on a servo PWM output opens the list
+`PWM02 FROM THE RECEIVER` under its cell: CH 1 to CH 16 in 4 rows of 4, and
+REVERSE and REMOVE in a half-width row, each at least 48px tall. A tap maps the
+output's bank channel to that receiver channel and closes the list; REVERSE
+flips a mapped entry (the receiver's 1000us to 2000us, mirrored over the
+output's endpoints); REMOVE gives the output back to the bench. The mapped
+cell shows `RX CH5` or `RX CH5 R` in its sub-line. A press off the list
+closes it. While the bench is ARMED the rows are dim and take no press, and the
+title reads `ARMED: MAP CHANGES IN SAFE ONLY`. A tap within 400ms after the
+list closes is spent. The first 8 bank channels, those of the first OUTPUTS
+page, are mapped from here. The list and RAW DATA name an output by the pin that carries it (`PWM02` on
+the carrier, `GPIO 5` on another board); a bank channel no bound pin carries
+reads `OUT06`. A throttle (MOTOR PWM), DShot and PPM pin opens no
+list. The board view has no list. The map is kept in the settings
+`rxp_map0` to `rxp_map15`, one per bank channel (0 = bench, bits 0 to 7 the receiver channel, bit 8
+reverse) and stays after a restart; the switch on RECEIVER does not (always OFF
+at start).
 
 ![A PROG PORT entry on the carrier](img/outputs-rbmod-port.png)
 

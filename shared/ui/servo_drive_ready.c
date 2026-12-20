@@ -90,6 +90,7 @@
 #include "prog5v_box.h"
 #include "prog_choice.h"
 #include "prog_registry.h"
+#include "rx_pass_map.h"
 #include "servo_angle_pick.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"

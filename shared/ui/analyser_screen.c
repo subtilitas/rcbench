@@ -1335,7 +1335,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
         draw_channels(c);
     } else {
         draw_raw(c);
-        analyser_pass_draw_list(c, PAD + 14, LCARD_Y + 226);
+        analyser_pass_draw_list(c, PAD + 300, LCARD_Y + 14);
     }
     analyser_pass_draw_footer(c);
     if (prog5v_box_shown()) {

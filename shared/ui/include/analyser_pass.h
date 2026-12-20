@@ -57,7 +57,8 @@ bool analyser_pass_changed(void);
 void analyser_pass_draw_footer(gfx_canvas_t *c);
 
 /**
- * @brief Draws the list of the mapped outputs under the raw bytes.
+ * @brief Draws the list of the mapped outputs right of the raw bytes: two
+ *        columns of 8 rows, 24px apart.
  * @param c The canvas.
  * @param x The list's left edge, px.
  * @param y Its top, px.

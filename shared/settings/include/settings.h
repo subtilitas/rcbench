@@ -264,7 +264,7 @@ typedef enum {
     /* --- the RECEIVER screen's bus and port (analyser_screen.h) -------- */
     SET_RX_BUS,
     SET_RX_PORT,
-    /* --- the receiver pass-through's map, two bank channels a key
+    /* --- the receiver pass-through's map, one bank channel a key
      *     (rx_pass_map.h) ----------------------------------------------- */
     SET_RXP_MAP0,
     SET_RXP_MAP1,
@@ -274,6 +274,14 @@ typedef enum {
     SET_RXP_MAP5,
     SET_RXP_MAP6,
     SET_RXP_MAP7,
+    SET_RXP_MAP8,
+    SET_RXP_MAP9,
+    SET_RXP_MAP10,
+    SET_RXP_MAP11,
+    SET_RXP_MAP12,
+    SET_RXP_MAP13,
+    SET_RXP_MAP14,
+    SET_RXP_MAP15,
 
     SETTING_COUNT
 } setting_id_t;

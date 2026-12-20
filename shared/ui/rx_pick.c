@@ -39,6 +39,7 @@ static struct {
     uint32_t   rev;       /**< bumped by every change drawn         */
 } t = { .press = ROW_NONE };  /**< The list state. */
 
+/** @brief Notes that what the list draws has changed. */
 static void touched(void) { ++t.rev; }
 
 uint32_t rx_pick_revision(void) { return t.rev; }
@@ -215,7 +216,7 @@ rx_pick_act_t rx_pick_event(const touch_event_t *evt)
         return RX_PICK_TAKEN;       /* the finger left the row */
     }
     const uint16_t now = rxp_map_get(t.k);
-    uint16_t next = now;
+    uint16_t next;
     if (was == (int)RX_PICK_REMOVE) {
         next = 0u;
     } else if (was == (int)RX_PICK_REVERSE) {

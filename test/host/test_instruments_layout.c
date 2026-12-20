@@ -439,9 +439,10 @@ static int ink_in(int x, int y, int w, int h)
 
 /*
  * RECEIVER, BATTERY and BALANCE end their cards on the footer: the rows
- * between the cards' foot and the footer are the ground, the footer's left
- * slot names the screen, and its middle and right slots are empty, as none
- * of the three has a hold or a settings list.
+ * between the cards' foot and the footer are the ground and the footer's left
+ * slot names the screen.  BATTERY's and BALANCE's middle and right slots are
+ * empty, as neither has a hold or a settings list; RECEIVER's hold the
+ * pass-through's switch and its state (test_analyser_pass).
  */
 TEST_CASE(the_footer_names_each_screen_and_holds_nothing_else)
 {
@@ -461,6 +462,10 @@ TEST_CASE(the_footer_names_each_screen_and_holds_nothing_else)
         scr->render(&cv, 0);
         CHECK_EQ(ink_in(0, IN_CARD_B, W, IN_FOOT_Y - IN_CARD_B), 0);
         CHECK(ink_in(IN_FOOT_X(0), IN_FOOT_Y, 328, 48) > 200);
+        if (k[i].scr == analyser_screen) {
+            CHECK(ink_in(IN_FOOT_X(1), IN_FOOT_Y, 328, 48) > 200);
+            continue;
+        }
         CHECK_EQ(ink_in(IN_FOOT_X(1), IN_FOOT_Y, 328, 48), 0);
         CHECK_EQ(ink_in(IN_FOOT_X(2), IN_FOOT_Y, 328, 48), 0);
     }

@@ -23,6 +23,7 @@
  */
 
 #include "outputs_screen_rig.h"
+#include "rx_pick.h"
 
 /* What the screen prints for every pin of the board, one line a pin: the
  * state of its cell and the line under its name. */
@@ -426,12 +427,17 @@ TEST_CASE(a_tap_on_a_pin_does_nothing_while_off_is_selected)
     for (uint8_t g = 0; g < 29u; ++g) {
         if (idx(g) < outbind_pin_count(OUTBIND_BOARD_PICO_HEADER)) {
             tap_pin(g);
-            CHECK(!scr()->covered());           /* no card on OFF */
+            /* No card on OFF; a servo's PWM pin opens the receiver list,
+             * which the test closes. */
+            CHECK(!scr()->covered() || rx_pick_is_open());
+            rx_pick_close();
         }
     }
     CHECK_EQ(s_applied, 0);
     CHECK(memcmp(&before, outputs_screen_binding(), sizeof(before)) == 0);
-    CHECK_STR_EQ(reason(), "GPIO 13: SERVO PWM. PICK A PROTOCOL FIRST");
+    tap_pin(13);
+    CHECK(rx_pick_is_open());                   /* SERVO PWM: a receiver channel */
+    rx_pick_close();
     tap_pin(1);
     CHECK_STR_EQ(reason(), "GPIO 1: MOTOR PWM. PICK A PROTOCOL FIRST");
     ui_text_set_language(UI_LANG_DE);
@@ -598,7 +604,7 @@ TEST_CASE(a_board_that_answers_during_a_visit_keeps_the_overview)
     CHECK_EQ((int)outputs_screen_binding()->proto, 0);
     CHECK_STR_EQ(reason(), "CHOOSE A PROTOCOL, THEN TAP PINS");
     for (uint8_t gp = 0; gp < 30u; ++gp) {
-        if (idx(gp) < OUTBIND_PINS) { tap_pin(gp); }
+        if (idx(gp) < OUTBIND_PINS) { tap_pin(gp); rx_pick_close(); }
     }
     CHECK_EQ(s_applied, 0);
 

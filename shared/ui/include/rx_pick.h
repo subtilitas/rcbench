@@ -64,10 +64,16 @@ void rx_pick_reset(void);
 bool rx_pick_open(unsigned k, uint8_t index, gfx_rect_t anchor,
                   gfx_rect_t bounds);
 
-/** @brief Whether the list is open. */
+/**
+ * @brief Whether the list is open.
+ * @return true while it is open.
+ */
 bool rx_pick_is_open(void);
 
-/** @brief The catalogue entry the list belongs to; -1 while none is open. */
+/**
+ * @brief The catalogue entry the list belongs to.
+ * @return The entry; -1 while none is open.
+ */
 int rx_pick_index(void);
 
 /** @brief Closes the list; nothing is written. */
@@ -97,7 +103,10 @@ void rx_pick_cancel(void);
  */
 rx_pick_act_t rx_pick_event(const touch_event_t *evt);
 
-/** @brief The list's box; empty while none is open. */
+/**
+ * @brief The list's box.
+ * @return The box; empty while none is open.
+ */
 gfx_rect_t rx_pick_rect(void);
 
 /**
@@ -113,7 +122,10 @@ gfx_rect_t rx_pick_row(unsigned row);
  */
 void rx_pick_draw(gfx_canvas_t *c);
 
-/** @brief Bumped by every change of what the list draws. */
+/**
+ * @brief The count of changes of what the list draws.
+ * @return The count; it grows by 1 with every change.
+ */
 uint32_t rx_pick_revision(void);
 
 #ifdef __cplusplus

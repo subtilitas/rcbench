@@ -17,11 +17,11 @@
 #include "ui_widgets.h"
 
 /** @brief The list's row pitch, px. */
-#define ROW_PITCH 18
+#define ROW_PITCH 24
 /** @brief The list's column pitch, px. */
-#define COL_PITCH 240
-/** @brief Rows to a column: 6, so 16 outputs fill three columns. */
-#define COL_ROWS 6
+#define COL_PITCH 220
+/** @brief Rows to a column: 8, so 16 outputs fill two columns. */
+#define COL_ROWS 8
 
 /** @brief The press on the switch, or -1. */
 static int s_press = -1;
@@ -161,9 +161,9 @@ void analyser_pass_draw_footer(gfx_canvas_t *c)
 
     gfx_fill_rect(c, r.x, r.y, r.w, r.h, ui_theme_color(UI_C_BG));
     gfx_fill_rect(c, st.x, st.y, st.w, st.h, ui_theme_color(UI_C_BG));
-    ui_button(c, r, TR(on ? RXP_SWITCH_ON : RXP_SWITCH_OFF),
-              on ? ui_theme_color(UI_C_OK) : ui_theme_color(UI_C_PANEL_HI),
-              s_press >= 0, true);
+    ui_button_font(c, r, ui_tr(on ? TX_RXP_SWITCH_ON : TX_RXP_SWITCH_OFF),
+                   on ? ui_theme_color(UI_C_OK) : ui_theme_color(UI_C_PANEL_HI),
+                   s_press >= 0, true, UI_FONT_BODY);
     ui_footer_name(c, st, rxp_state_text(f->enabled ? f->state : 0u),
                    has_why ? why : NULL, warn || (!f->enabled && has_why
                                                   && f->reason != 0u));

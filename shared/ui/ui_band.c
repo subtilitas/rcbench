@@ -636,6 +636,7 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
         break;
     case UI_BAND_CHIP_RXPWM:
         ids[n++] = TX_BH_RXPWM;
+        ids[n++] = TX_BH_RXPWM_OFF;
         break;
     case UI_BAND_CHIP_SERVO:
         ids[n++] = (st->servo_from == (uint8_t)SERVO_ACTIVE_NEW)

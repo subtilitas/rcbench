@@ -45,6 +45,9 @@ die untere Seite, dann die obere. Wo, hängt vom Ziel ab:
 | ein SERVO-PWM-Pin auf OUTPUTS | nichts | PULS MITTE bis PULS MIN und PULS MAX |
 | PROG-PORT, KST/CHASERVO | eine Lesesitzung der [Servoprogrammierung](ServoProgrammer-de.md) | NEUTRAL des Servos bis zu seinem eigenen PULSE LOWER und PULSE UPPER, nie darüber hinaus |
 
+Speist die [Durchleitung des Empfängers](Receivers-de.md#empfänger-auf-pwm-ausgängen)
+einen Ausgang, lehnt SERVO ARM auf dem Ziel OUTPUTS ab mit `PWMnn wird von der Empfängerdurchleitung gesteuert. Erst ausschalten.`; der IOmcu lehnt ein HALTEN auf einem gespeisten Kanal ab.
+
 Der Abstand zu diesem Ende ersetzt die 600µs. Der Strom wird in Fenstern von 50ms am zugeordneten INA3221-Kanal
 gemessen; jede Stellung dauert deshalb 250ms. Vor und nach jeder Suche
 bleibt das Servo 1000ms in der Mitte. Der Rückweg von einem 600µs

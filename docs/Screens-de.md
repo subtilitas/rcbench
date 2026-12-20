@@ -195,6 +195,18 @@ standardmäßig AUS, und mit AUS zeigt das Band FEHLER 10.
   läuft und 1000ms danach lässt das Band Bit 10 weg, als HWSTOP und als
   FEHLER 10.
 
+### Chip RX>PWM
+
+![Der Kasten RX>PWM](img/de/band-rxpwm.png)
+
+Steuert der IOmcu PWM-Ausgänge aus dem Empfänger und ist der Zustand LIVE
+oder HALTEN, zeigt das Band RX>PWM in der Akzentfarbe, zwischen dem
+Servo-Chip und LINK. Sein Kasten sagt, dass die Kanäle des Empfängers die
+zugeordneten Ausgänge setzen und dass RECEIVER, STOP, ein verlorener Link und
+eine ausfallende Empfängerleitung die Durchleitung ausschalten. Der Chip
+entfällt, wo er rechts von x 272 nicht passt. WARTEN, FAILSAFE, SILENT und AUS
+zeigen keinen Chip.
+
 ### Servo-Chip
 
 ![Der Chip eines gescannten Servos und sein Kasten](img/de/band-servo.png)
@@ -4282,6 +4294,28 @@ eingeschaltetem Ausgang öffnet die Liste nicht.
 
 ![Receiver](img/de/analyser.png)
 
+### Durchleitung auf die PWM-Ausgänge
+
+![ROHDATEN mit der Durchleitung LIVE](img/de/analyser-pass-rbmod.png)
+
+![Die Durchleitung bei ARMED abgelehnt](img/de/analyser-pass-armed-rbmod.png)
+
+Der mittlere Platz der Fußleiste ist der Schalter DURCHLEITUNG, 328 x 48px,
+mit `DURCHLEITUNG: AUS` oder `DURCHLEITUNG: EIN` in 12 x 24. Er ist ein Tipp,
+kein Halten: er schaltet keine Spannung und keine Versorgung, und ein Ausgang
+pulst erst nach dem ARM der Servo-Rolle. EIN wirkt beim Loslassen auf dem
+Schalter, bei SAFE, mit einem IOmcu ab Link 4.53 und dem Bus S.BUS oder SUMD;
+sonst nennt die Zeile unter dem Zustand den Grund (`PRÜFSTAND ARMED: ERST
+SAFE`, `IOMCU ZU ALT: BRAUCHT 4.53`, `KEIN LINK ZUM IOMCU`, `Durchleitung: der
+IOmcu decodiert nur S.BUS und SUMD.`). AUS wirkt beim Drücken und wird nie
+abgelehnt. Der rechte Platz nennt den Zustand (AUS, WARTEN, LIVE, HALTEN,
+FAILSAFE, SILENT) und darunter den Grund in 12 x 24.
+
+ROHDATEN listet jeden zugeordneten Ausgang rechts der Rohbytes, 8 Zeilen je
+Spalte im Abstand von 24px: `PWM02 <- CH1 1,512us`, bei einem umgekehrten mit
+`REV` dahinter. Ein Ausgang ohne Puls zeigt `--` in der blassen Farbe. Die
+Zuordnung wird auf [OUTPUTS](#outputs) bearbeitet; die Liste nimmt keinen Tipp.
+
 RECEIVER zeigt sechzehn Kanäle in zwei Spalten mit je acht 38px hohen
 Spuren. Jede enthält Kanalname in 10 x 20, Verlauf, einen 56px breiten
 Balken für den aktuellen Wert und Mikrosekunden in 8 x 16. Der Verlauf
@@ -4305,7 +4339,7 @@ BAD TAIL (BAD CRC bei einem Bus, dessen Frames mit einem CRC enden) und LEITUNG 
 CH17 und CH18 stehen nebeneinander, zeigen gesetzte Digitalkanäle, sind
 nicht antippbar und erscheinen nur bei S.BUS. KANÄLE
 und ROHDATEN sind 150 x 48px große Registerkarten. ROHDATEN zeigt die
-Bytes des letzten Frames, acht pro Zeile, bis zu 72 Bytes, sowie Decoderzähler in 8 x 16.
+Bytes des letzten Frames, acht pro Zeile, bis zu 72 Bytes, sowie Decoderzähler in 8 x 16 und die Liste der Ausgänge, die der Empfänger steuert (unten).
 Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und hat weder Halte-Taste noch OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
 
 Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit S.BUS und SUMD) und der Programmierport,
@@ -10640,6 +10674,27 @@ IDENTITY-Register 5 am Link des IOmcu (Board 2).
   mit der Zeile oben abgelehnt.
 
 ![PWM03 von SERVO PWM unter DSHOT300 angetippt](img/de/outputs-rbmod-take.png)
+
+![Die Empfängerliste an einem Servo-Ausgang](img/de/outputs-rbmod-rx.png)
+
+In der Übersicht (Protokoll OFF) öffnet ein Tipp auf einen Servo-PWM-Ausgang
+die Liste `PWM02 VOM EMPFÄNGER` unter seiner Zelle: K 1 bis K 16 in 4 Zeilen zu
+je 4, und UMKEHREN und ENTFERNEN in einer Zeile halber Breite, jede mindestens
+48px hoch. Ein Tipp ordnet den Bankkanal des Ausgangs diesem Empfängerkanal zu
+und schließt die Liste; UMKEHREN dreht einen zugeordneten Eintrag (die 1000us
+bis 2000us des Empfängers, gespiegelt über die Grenzen des Ausgangs);
+ENTFERNEN gibt den Ausgang an den Prüfstand zurück. Die belegte Zelle zeigt
+`RX CH5` oder `RX CH5 R` in ihrer Unterzeile. Ein Druck neben der Liste
+schließt sie. Bei ARMED sind die Zeilen gedimmt und nehmen keinen Druck, und
+der Titel lautet `ARMED: NUR IN SAFE ÄNDERN`. Ein Tipp innerhalb von 400ms nach
+dem Schließen der Liste wird verbraucht. Von hier aus werden die ersten 8
+Bankkanäle zugeordnet, die der ersten OUTPUTS-Seite. Die Liste und ROHDATEN nennen einen Ausgang nach dem Pin, der ihn trägt
+(`PWM02` auf dem Carrier, `GPIO 5` auf einem anderen Board); ein Bankkanal, den
+kein gebundener Pin trägt, heißt `OUT06`. Ein Gas-Pin (MOTOR PWM),
+ein DShot- und ein PPM-Pin öffnen keine Liste. Die Boardansicht hat keine
+Liste. Die Zuordnung steht in den Einstellungen `rxp_map0` bis `rxp_map15`, je Bankkanal eine (0 =
+Prüfstand, Bits 0 bis 7 der Empfängerkanal, Bit 8 umgekehrt) und bleibt nach
+einem Neustart; der Schalter auf RECEIVER nicht (beim Start immer AUS).
 
 ![Ein Eintrag PROG PORT auf dem Carrier](img/de/outputs-rbmod-port.png)
 

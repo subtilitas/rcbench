@@ -57,6 +57,7 @@
 #include "render_yge.h"
 #include "render_hitec.h"
 #include "sense_link.h"
+#include "rx_pass_map.h"
 #include "settings.h"
 #include "wireless_srv.h"
 #include "sense_limit_link.h"
@@ -3407,6 +3408,17 @@ static void band_view(const char *view, ui_bench_status_t *st)
         chip = UI_BAND_CHIP_MODE;
     } else if (strcmp(view, "band-clock") == 0) {
         chip = UI_BAND_CHIP_CLOCK;
+    } else if (strcmp(view, "band-rxpwm") == 0) {
+        /* The receiver's channels drive PWM outputs. */
+        rx_pass_feed_t p;
+
+        memset(&p, 0, sizeof(p));
+        p.up = true;
+        p.has_page = true;
+        p.enabled = true;
+        p.state = (uint8_t)LINK_RXP_LIVE;
+        rxp_ui_feed(&p);
+        chip = UI_BAND_CHIP_RXPWM;
     } else if (strncmp(view, "band-servo", 10) == 0) {
         /* The active servo's chip and box: a label scanned through the
          * host's way in (scan_flow_line()), set by NEW ID (-new), picked
@@ -4545,6 +4557,45 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
     f.have = true;
     f.gen = 1u;
     analyser_screen_stats(&f.stats);   /* the counters the pushed frames left */
+    if (strncmp(view, "analyser-pass", 13) == 0) {
+        /* The pass-through: four outputs mapped, the pulses of channels 1
+         * to 4 as the last frame had them. */
+        rx_pass_feed_t p;
+
+        memset(&p, 0, sizeof(p));
+        p.up = true;
+        p.has_page = true;
+        p.known = true;
+        for (unsigned k = 0u; k < 16u; ++k) {
+            settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
+        }
+        (void)rxp_map_set(0u, 1u);
+        (void)rxp_map_set(1u, 2u);
+        (void)rxp_map_set(2u, (uint16_t)(3u | LINK_RP_MAP_REVERSE));
+        (void)rxp_map_set(3u, 8u);
+        if (strncmp(view, "analyser-pass-armed", 19) == 0) {
+            p.armed = true;
+            p.reason = (uint8_t)RXP_R_ARMED;
+        } else {
+            p.enabled = true;
+            p.want_on = true;
+            p.state = (uint8_t)LINK_RXP_LIVE;
+            p.nch = 16u;
+            p.fed = 0x000Fu;
+            p.pulsing = 0x000Fu;
+            p.us[0] = 1512u;
+            p.us[1] = 1000u;
+            p.us[2] = 1830u;
+            p.us[7] = 1500u;
+        }
+        rxp_ui_feed(&p);
+        analyser_screen_feed(&f);
+        ui_router_tick(0.02f);
+        if (strncmp(view, "analyser-pass-armed", 19) != 0) {
+            tap(IN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
+        }
+        return;
+    }
     if (strcmp(view, "analyser-silent") == 0) {
         /* The IOmcu answers and the line listens; no frame has come. */
         f.have = false;

@@ -249,9 +249,12 @@ UI_TEXT(BH_ARMED_REST, 0,
 UI_TEXT(BH_ARMED_SIM, 0,
     "No IOmcu is responding. ARM runs the panel's simulation, not real outputs.",
     "Kein IOmcu antwortet. ARM startet nur die Simulation des Panels. Keine echten Ausgänge werden angesteuert.")
-UI_TEXT(BH_RXPWM, 300,
-    "The receiver's channels drive PWM outputs: the RX_PASS page of the IOmcu decodes the bus (S.BUS or SUMD) and sets the mapped outputs. The pulses come with the ARM of the servo role. RECEIVER switches it off; so does STOP, a lost link or a receiver line that stops.",
-    "Die Kanäle des Empfängers steuern PWM-Ausgänge: die Page RX_PASS des IOmcu decodiert den Bus (S.BUS oder SUMD) und setzt die zugeordneten Ausgänge. Die Pulse kommen mit dem ARM der Servo-Rolle. RECEIVER schaltet es aus; ebenso STOP, ein verlorener Link oder eine Empfängerleitung, die ausfällt.")
+UI_TEXT(BH_RXPWM, 200,
+    "The receiver's channels drive PWM outputs: the IOmcu decodes the bus (S.BUS or SUMD) and sets the mapped outputs. The pulses come with the ARM of the servo role.",
+    "Die Kanäle des Empfängers steuern PWM-Ausgänge: der IOmcu decodiert den Bus (S.BUS oder SUMD) und setzt die zugeordneten Ausgänge. Die Pulse kommen mit dem ARM der Servo-Rolle.")
+UI_TEXT(BH_RXPWM_OFF, 150,
+    "RECEIVER switches it off. STOP, a lost link and a receiver line that stops switch it off too.",
+    "RECEIVER schaltet es aus. STOP, ein verlorener Link und eine ausfallende Empfängerleitung schalten es ebenfalls aus.")
 UI_TEXT(BH_CLOCK, 0,
     "Shows the run time since switching to ARMED. At SAFE, the clock stops and keeps the last run time until the next ARM. It shows minutes and seconds, adding hours from 60min.",
     "Zeigt die Laufzeit seit dem Wechsel zu ARMED. Bei SAFE stoppt die Uhr und zeigt die letzte Laufzeit bis zum nächsten ARM. Anzeige in Minuten und Sekunden, ab 60min auch in Stunden.")
@@ -1303,8 +1306,8 @@ UI_TEXT(OUT_NO_LINK, 30,
     "NO LINK",
     "KEINE VERBINDUNG")
 UI_TEXT(OUT_OFF_VIEW, 60,
-    "CHOOSE A PROTOCOL, THEN TAP PINS. TAP A PWM PIN: RECEIVER",
-    "WÄHLE EIN PROTOKOLL, DANN TIPPE AUF PINS. PWM: EMPFÄNGER")
+    "CHOOSE A PROTOCOL, THEN TAP PINS",
+    "WÄHLE EIN PROTOKOLL, DANN TIPPE AUF PINS")
 UI_TEXT(OUT_NOT_READ, 60,
     "ASSIGNMENT NOT READ. EDITING LOCKED.",
     "ZUORDNUNG NICHT AUSGELESEN. ÄNDERN GESPERRT.")
@@ -1563,7 +1566,7 @@ UI_TEXT(RXP_ST_FAILSAFE, 9,
     "FAILSAFE")
 UI_TEXT(RXP_ST_SILENT, 9,
     "SILENT",
-    "STILL")
+    "SILENT")
 UI_TEXT(RXP_WHY_IDLE, 31,
     "TAP TO SEND THE RECEIVER TO PWM",
     "ANTIPPEN: EMPFÄNGER AUF PWM")
@@ -1603,7 +1606,7 @@ UI_TEXT(RXP_WHY_DROPPED, 31,
 UI_TEXT(RXP_WHY_MISSING, 31,
     "MAPPED CHANNEL NOT IN FRAME",
     "KANAL FEHLT IM FRAME")
-UI_TEXT(RXP_REFUSE_ARMED, 60,
+UI_TEXT(RXP_REFUSE_ARMED, 80,
     "Pass-through: the bench is ARMED. Switch to SAFE first.",
     "Durchleitung: der Prüfstand ist ARMED. Erst auf SAFE schalten.")
 UI_TEXT(RXP_REFUSE_BUS, 60,
@@ -1627,7 +1630,7 @@ UI_TEXT(RXP_LIST_REV, 6,
 UI_TEXT(RXP_CELL_TAG, 9,
     "RX CH%u",
     "RX K%u")
-UI_TEXT(RXP_CELL_TAG_REV, 9,
+UI_TEXT(RXP_CELL_TAG_REV, 12,
     "RX CH%u R",
     "RX K%u R")
 UI_TEXT(RXP_PICK_TITLE, 28,
@@ -1645,7 +1648,7 @@ UI_TEXT(RXP_PICK_REMOVE, 12,
 UI_TEXT(RXP_PICK_LOCKED, 34,
     "ARMED: MAP CHANGES IN SAFE ONLY",
     "ARMED: NUR IN SAFE ÄNDERN")
-UI_TEXT(RXP_SERVO_FED, 60,
+UI_TEXT(RXP_SERVO_FED, 110,
     "%s is driven by the receiver pass-through. Switch it off first.",
     "%s wird von der Empfängerdurchleitung gesteuert. Erst ausschalten.")
 UI_TEXT(AN_TAB_CHANNELS, 0,
@@ -16267,50 +16270,98 @@ UI_SETTING_LABEL(SET_RXP_MAP0,
     "Receiver map 1",
     "Empfängerzuordnung 1")
 UI_SETTING_HELP(SET_RXP_MAP0,
-    "Bank channels 1 and 2 of the receiver pass-through, packed",
-    "Bankkanäle 1 und 2 der Empfängerdurchleitung, gepackt")
+    "Bank channel 1 of the receiver pass-through",
+    "Bankkanal 1 der Empfängerdurchleitung")
 UI_SETTING_LABEL(SET_RXP_MAP1,
     "Receiver map 2",
     "Empfängerzuordnung 2")
 UI_SETTING_HELP(SET_RXP_MAP1,
-    "Bank channels 3 and 4 of the receiver pass-through, packed",
-    "Bankkanäle 3 und 4 der Empfängerdurchleitung, gepackt")
+    "Bank channel 2 of the receiver pass-through",
+    "Bankkanal 2 der Empfängerdurchleitung")
 UI_SETTING_LABEL(SET_RXP_MAP2,
     "Receiver map 3",
     "Empfängerzuordnung 3")
 UI_SETTING_HELP(SET_RXP_MAP2,
-    "Bank channels 5 and 6 of the receiver pass-through, packed",
-    "Bankkanäle 5 und 6 der Empfängerdurchleitung, gepackt")
+    "Bank channel 3 of the receiver pass-through",
+    "Bankkanal 3 der Empfängerdurchleitung")
 UI_SETTING_LABEL(SET_RXP_MAP3,
     "Receiver map 4",
     "Empfängerzuordnung 4")
 UI_SETTING_HELP(SET_RXP_MAP3,
-    "Bank channels 7 and 8 of the receiver pass-through, packed",
-    "Bankkanäle 7 und 8 der Empfängerdurchleitung, gepackt")
+    "Bank channel 4 of the receiver pass-through",
+    "Bankkanal 4 der Empfängerdurchleitung")
 UI_SETTING_LABEL(SET_RXP_MAP4,
     "Receiver map 5",
     "Empfängerzuordnung 5")
 UI_SETTING_HELP(SET_RXP_MAP4,
-    "Bank channels 9 and 10 of the receiver pass-through, packed",
-    "Bankkanäle 9 und 10 der Empfängerdurchleitung, gepackt")
+    "Bank channel 5 of the receiver pass-through",
+    "Bankkanal 5 der Empfängerdurchleitung")
 UI_SETTING_LABEL(SET_RXP_MAP5,
     "Receiver map 6",
     "Empfängerzuordnung 6")
 UI_SETTING_HELP(SET_RXP_MAP5,
-    "Bank channels 11 and 12 of the receiver pass-through, packed",
-    "Bankkanäle 11 und 12 der Empfängerdurchleitung, gepackt")
+    "Bank channel 6 of the receiver pass-through",
+    "Bankkanal 6 der Empfängerdurchleitung")
 UI_SETTING_LABEL(SET_RXP_MAP6,
     "Receiver map 7",
     "Empfängerzuordnung 7")
 UI_SETTING_HELP(SET_RXP_MAP6,
-    "Bank channels 13 and 14 of the receiver pass-through, packed",
-    "Bankkanäle 13 und 14 der Empfängerdurchleitung, gepackt")
+    "Bank channel 7 of the receiver pass-through",
+    "Bankkanal 7 der Empfängerdurchleitung")
 UI_SETTING_LABEL(SET_RXP_MAP7,
     "Receiver map 8",
     "Empfängerzuordnung 8")
 UI_SETTING_HELP(SET_RXP_MAP7,
-    "Bank channels 15 and 16 of the receiver pass-through, packed",
-    "Bankkanäle 15 und 16 der Empfängerdurchleitung, gepackt")
+    "Bank channel 8 of the receiver pass-through",
+    "Bankkanal 8 der Empfängerdurchleitung")
+UI_SETTING_LABEL(SET_RXP_MAP8,
+    "Receiver map 9",
+    "Empfängerzuordnung 9")
+UI_SETTING_HELP(SET_RXP_MAP8,
+    "Bank channel 9 of the receiver pass-through",
+    "Bankkanal 9 der Empfängerdurchleitung")
+UI_SETTING_LABEL(SET_RXP_MAP9,
+    "Receiver map 10",
+    "Empfängerzuordnung 10")
+UI_SETTING_HELP(SET_RXP_MAP9,
+    "Bank channel 10 of the receiver pass-through",
+    "Bankkanal 10 der Empfängerdurchleitung")
+UI_SETTING_LABEL(SET_RXP_MAP10,
+    "Receiver map 11",
+    "Empfängerzuordnung 11")
+UI_SETTING_HELP(SET_RXP_MAP10,
+    "Bank channel 11 of the receiver pass-through",
+    "Bankkanal 11 der Empfängerdurchleitung")
+UI_SETTING_LABEL(SET_RXP_MAP11,
+    "Receiver map 12",
+    "Empfängerzuordnung 12")
+UI_SETTING_HELP(SET_RXP_MAP11,
+    "Bank channel 12 of the receiver pass-through",
+    "Bankkanal 12 der Empfängerdurchleitung")
+UI_SETTING_LABEL(SET_RXP_MAP12,
+    "Receiver map 13",
+    "Empfängerzuordnung 13")
+UI_SETTING_HELP(SET_RXP_MAP12,
+    "Bank channel 13 of the receiver pass-through",
+    "Bankkanal 13 der Empfängerdurchleitung")
+UI_SETTING_LABEL(SET_RXP_MAP13,
+    "Receiver map 14",
+    "Empfängerzuordnung 14")
+UI_SETTING_HELP(SET_RXP_MAP13,
+    "Bank channel 14 of the receiver pass-through",
+    "Bankkanal 14 der Empfängerdurchleitung")
+UI_SETTING_LABEL(SET_RXP_MAP14,
+    "Receiver map 15",
+    "Empfängerzuordnung 15")
+UI_SETTING_HELP(SET_RXP_MAP14,
+    "Bank channel 15 of the receiver pass-through",
+    "Bankkanal 15 der Empfängerdurchleitung")
+UI_SETTING_LABEL(SET_RXP_MAP15,
+    "Receiver map 16",
+    "Empfängerzuordnung 16")
+UI_SETTING_HELP(SET_RXP_MAP15,
+    "Bank channel 16 of the receiver pass-through",
+    "Bankkanal 16 der Empfängerdurchleitung")
 UI_TEXT(SNODE_ENTRY, 16,
     "SERVO NODE",
     "SERVOMODUL")

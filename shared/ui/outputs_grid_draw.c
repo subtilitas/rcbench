@@ -476,10 +476,13 @@ static void draw_cell(gfx_canvas_t *c, int i)
     const uint16_t rx_e = (rx_k >= 0) ? rxp_map_get((unsigned)rx_k) : 0u;
     if ((rx_e & LINK_RP_MAP_CH) != 0u) {
         char tag[16];
-        snprintf(tag, sizeof(tag),
-                 TR((rx_e & LINK_RP_MAP_REVERSE) != 0u ? RXP_CELL_TAG_REV
-                                                       : RXP_CELL_TAG),
-                 (unsigned)(rx_e & LINK_RP_MAP_CH));
+        if ((rx_e & LINK_RP_MAP_REVERSE) != 0u) {
+            snprintf(tag, sizeof(tag), TR(RXP_CELL_TAG_REV),
+                     (unsigned)(rx_e & LINK_RP_MAP_CH));
+        } else {
+            snprintf(tag, sizeof(tag), TR(RXP_CELL_TAG),
+                     (unsigned)(rx_e & LINK_RP_MAP_CH));
+        }
         const int tw = gfx_text_width(OU_FONT_FINE, tag, 1);
         if (CELL_PAD + (int)strlen(label) * 8 + 8 + tw <= CELL_W - 12) {
             gfx_text(c, r.x + CELL_W - 12 - tw, r.y + CELL_LABEL_Y, tag,

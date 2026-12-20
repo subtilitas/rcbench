@@ -38,6 +38,7 @@
 #include "outputs_screen.h"
 #include "outputs_spots.h"
 #include "picker_screen.h"
+#include "rx_pass_map.h"
 #include "settings.h"
 #include "settings_sensors.h"
 #include "srv_node.h"
@@ -329,6 +330,15 @@ bool render_outputs_pose(const char *view)
         outputs_screen_select(proto("DSHOT300"));
         ui_router_tick(0.0f);
         tap(OU_CELL_X(2) + 60, OU_CELL_Y(2) + 30);
+        return true;
+    }
+    if (strcmp(view, "outputs-rbmod-rx") == 0) {
+        /* The carrier in the overview: the second output follows receiver
+         * channel 5 reversed; the first is tapped for its list. */
+        outputs_screen_select(0u);
+        ui_router_tick(0.0f);
+        (void)rxp_map_set(1u, (uint16_t)(5u | LINK_RP_MAP_REVERSE));
+        tap(OU_CELL_X(1) + 60, OU_CELL_Y(1) + 30);
         return true;
     }
     return false;

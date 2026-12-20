@@ -116,6 +116,51 @@ The decoder (`protocols/sumd`) is written from that document.
 - The channel count is a receiver setting. A receiver set to 2 channels sends
   2-word frames, and the lanes past CH02 stay empty.
 
+## Receiver to PWM outputs
+
+From link protocol 4.53 the IOmcu can decode the line of an S.BUS or a SUMD
+receiver and drive PWM outputs from its channels (the page `RX_PASS`,
+[LinkRx](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)). The panel holds
+the map and the switch; the pulse does not pass through the panel.
+
+1. Open RECEIVER and choose the bus and the port the receiver is on. A bus
+   other than S.BUS or SUMD is refused.
+2. On OUTPUTS, in the overview (protocol OFF), tap a servo PWM output. Its list
+   names the output and offers CH 1 to CH 16, REVERSE and REMOVE. The output
+   follows the receiver channel you tap: the receiver's 1000us to 2000us is
+   scaled over the output's own pulse endpoints. A throttle output, a DShot
+   output and a PPM output take no channel. The map is kept in the panel's
+   settings and stays after a restart.
+3. On RECEIVER, tap PASS-THROUGH. It reads ON in green once the IOmcu enables
+   it; the right slot shows the state and, where there is one, why it is not
+   running. While the bench is ARMED the map and the switch take no change:
+   switch to SAFE first. The pulses come with the ARM of the servo role.
+
+The band shows the chip RX>PWM while the state is LIVE or HOLD, on every
+screen. A tap on the chip opens its box. RAW DATA lists each mapped output as
+`PWM02 <- CH1 1,512us`, with REV for a reversed one.
+
+| State | Output |
+| --- | --- |
+| WAIT | no pulse: fewer than 3 good frames since ON |
+| LIVE | follows the receiver |
+| HOLD | holds the last value: one frame was lost or dropped |
+| FAILSAFE | no pulse at once; the receiver's failsafe flag is set |
+| SILENT | no pulse: no good frame in 100ms |
+
+After FAILSAFE, SILENT or WAIT the output returns after 3 good frames in a
+row, with no new ARM. STOP, an error, a lost link, a lost heartbeat and a
+receiver line that stops switch the pass-through off; PASS-THROUGH reads OFF
+and a tap switches it on again. The pass-through always starts OFF after a
+restart of the panel or the IOmcu. SERVO refuses ARM on the target OUTPUTS
+while an output is fed by the receiver. Boards 3 and 4 and an IOmcu before 4.53
+do not offer the page.
+
+Limits: CRSF, EX Bus and the automatic bus choice are not decoded on the IOmcu;
+the list on OUTPUTS reaches bank channels 1 to 8 of the first OUTPUTS page;
+the pulse timing on a pin, the latency figures and the behaviour on a
+receiver and a servo are not measured.
+
 ## Decoder rules
 
 For every decoder, use a stronger frame-boundary indicator than the header

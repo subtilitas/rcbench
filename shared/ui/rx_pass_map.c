@@ -10,11 +10,10 @@
 #include <string.h>
 
 #include "link_pages.h"
+#include "outputs_screen.h"
 #include "settings.h"
 #include "ui_text.h"
 
-/** @brief Bits of one entry in a setting. */
-#define ENTRY_BITS 9u
 /** @brief The bits an entry may use. */
 #define ENTRY_MASK 0x1FFu
 /** @brief Entries in the map. */
@@ -22,8 +21,8 @@
 
 _Static_assert((ENTRY_MASK & ~(LINK_RP_MAP_CH | LINK_RP_MAP_REVERSE)) == 0u,
                "an entry is the page's MAP register");
-_Static_assert(SET_RXP_MAP7 - SET_RXP_MAP0 + 1 == (int)ENTRIES / 2,
-               "two entries a setting");
+_Static_assert(SET_RXP_MAP15 - SET_RXP_MAP0 + 1 == (int)ENTRIES,
+               "one entry a setting");
 
 /** @brief Counts the changes of the map. */
 static uint32_t s_map_rev;
@@ -54,10 +53,8 @@ uint16_t rxp_map_get(unsigned k)
     if (k >= ENTRIES) {
         return 0u;
     }
-    const int v = settings_get_int((setting_id_t)((unsigned)SET_RXP_MAP0
-                                                  + k / 2u));
-    const uint16_t e = (uint16_t)(((unsigned)v >> ((k % 2u) * ENTRY_BITS))
-                                  & ENTRY_MASK);
+    const int v = settings_get_int((setting_id_t)((unsigned)SET_RXP_MAP0 + k));
+    const uint16_t e = (uint16_t)((unsigned)v & ENTRY_MASK);
 
     return entry_ok(e) ? e : 0u;
 }
@@ -78,12 +75,7 @@ bool rxp_map_set(unsigned k, uint16_t entry)
     if (k >= ENTRIES || !entry_ok(entry)) {
         return false;
     }
-    const setting_id_t id = (setting_id_t)((unsigned)SET_RXP_MAP0 + k / 2u);
-    const unsigned shift = (k % 2u) * ENTRY_BITS;
-    unsigned v = (unsigned)settings_get_int(id);
-
-    v = (v & ~(ENTRY_MASK << shift)) | ((unsigned)entry << shift);
-    settings_set(id, (float)v);
+    settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), (float)entry);
     rx_pass_map_set(k, entry);
     ++s_map_rev;
     return true;
@@ -102,10 +94,18 @@ int rxp_cell_channel(const outbind_t *b, uint8_t index)
     if (b == NULL || index >= outbind_pin_count(b->board)) {
         return -1;
     }
+    const uint8_t held = outbind_group_of(b, index);
+
+    /* Only a servo's PWM: a throttle channel cannot be mapped. */
+    if (held == 0u || held >= OUTBIND_PROTOS
+        || outbind_protos()[held].driver != OUT_DRIVER_PWM
+        || outbind_protos()[held].role != OUT_ROLE_SURFACE) {
+        return -1;
+    }
     pins = outbind_pins(b->board);
     (void)outbind_to_slots(b, regs);
     for (unsigned s = 0u; s < LINK_OUT_SLOTS; ++s) {
-        const uint16_t *r = &regs[s * LINK_OS_STRIDE];
+        const uint16_t *r = &regs[(size_t)s * LINK_OS_STRIDE];
         const unsigned first = LINK_OS_FIRST(r[LINK_OS_RANGE]);
 
         if (r[LINK_OS_DRIVER] == (uint16_t)LINK_DRIVER_PWM
@@ -120,9 +120,28 @@ int rxp_cell_channel(const outbind_t *b, uint8_t index)
 
 void rxp_out_name(unsigned k, char *buf, size_t cap)
 {
-    if (buf != NULL && cap != 0u) {
-        (void)snprintf(buf, cap, "PWM%02u", (k + 1u) % 100u);
+    const outbind_t *b = outputs_screen_binding();
+
+    if (buf == NULL || cap == 0u) {
+        return;
     }
+    if (b != NULL && b->board != 0u
+        && outputs_screen_read_state() == BIND_READ_OK) {
+        const uint8_t n = outbind_pin_count(b->board);
+
+        for (uint8_t i = 0u; i < n; ++i) {
+            if (rxp_cell_channel(b, i) == (int)k) {
+                const outbind_pin_t *pin = &outbind_pins(b->board)[i];
+
+                if (!outputs_role_name(b->board, pin->gpio, buf, cap)) {
+                    (void)snprintf(buf, cap, "GPIO %u",
+                                   (unsigned)pin->gpio % 100u);
+                }
+                return;
+            }
+        }
+    }
+    (void)snprintf(buf, cap, "OUT%02u", (k + 1u) % 100u);
 }
 
 unsigned rxp_rows(rxp_row_t rows[16])

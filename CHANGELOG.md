@@ -6,6 +6,17 @@ history is in git.
 
 ## Unreleased
 
+- Receiver to PWM on the panel (link 4.53): RECEIVER has the switch
+  PASS-THROUGH in the footer's middle slot (ON on the release of a tap in SAFE,
+  OFF on the press), the state and its reason in the right slot, and on RAW
+  DATA the list `PWM02 <- CH1 1,512us`. OUTPUTS opens a list under a servo PWM
+  output of the overview (CH 1 to CH 16, REVERSE, REMOVE) that maps the
+  output's bank channel, 8 channels from the first page; the map is kept in the
+  settings `rxp_map0` to `rxp_map15` and the switch starts OFF. The band shows
+  RX>PWM in LIVE and HOLD on every screen. SERVO refuses ARM on an output the
+  receiver feeds. The board view and the Dial have no list. S.BUS and SUMD
+  only; nothing ran on a panel, an IOmcu, a receiver or a servo
+  ([Receivers](docs/Receivers.md#receiver-to-pwm-outputs)).
 - S.BUS output, IOmcu half (link 4.52): an `OUTPUTS` slot with the driver 5
   sends one S.BUS frame (25 bytes, 16 channels of 11 bits, CH17 and CH18 from
   `SBUS_CTL`) every 14000us (rate 71) or 7000us (rate 143) on one pin of boards

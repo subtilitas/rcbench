@@ -1,0 +1,315 @@
+/*
+ * The RECEIVER screen's pass-through part (analyser_pass.c): the switch in
+ * the footer's middle slot, its refusals, OFF on the press, the state and
+ * reason in the right slot, and the list of mapped outputs on RAW DATA.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <stdlib.h>
+#include <string.h>
+
+#include "greatest.h"
+
+#include "analyser_pass.h"
+#include "analyser_screen.h"
+#include "rx_pass_map.h"
+#include "settings.h"
+#include "ui_footer.h"
+#include "ui_text.h"
+#include "ui_theme.h"
+
+#define W UI_PANEL_W
+#define H UI_PANEL_H
+
+static gfx_color_t *fb;
+static gfx_canvas_t cv;
+static const ui_screen_t *scr;
+
+static void clear_cmd(void)
+{
+    (void)rx_pass_cmd_poll(NULL, NULL);
+}
+
+static rx_pass_feed_t base(void)
+{
+    rx_pass_feed_t f;
+
+    memset(&f, 0, sizeof(f));
+    f.up = true;
+    f.has_page = true;
+    f.known = true;
+    return f;
+}
+
+static void fresh(void)
+{
+    rx_pass_feed_t f = base();
+
+    if (fb == NULL) {
+        fb = calloc((size_t)W * H, sizeof(gfx_color_t));
+        REQUIRE_ALLOC(fb);
+    }
+    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+    gfx_canvas_init(&cv, fb, W, H, W);
+    ui_theme_set(UI_THEME_DARK);
+    ui_text_set_language(UI_LANG_EN);
+    for (unsigned k = 0u; k < 16u; ++k) {
+        settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
+    }
+    rxp_ui_feed(&f);
+    clear_cmd();
+    analyser_pass_cancel();
+    (void)analyser_pass_changed();
+    scr = analyser_screen();
+    scr->reset();
+}
+
+static touch_event_t at(touch_event_type_t t, gfx_rect_t r, uint8_t id)
+{
+    touch_event_t e = { t, { id, (int16_t)(r.x + r.w / 2), (int16_t)(r.y + r.h / 2), 40 }, 0u };
+
+    return e;
+}
+
+static bool tap_switch(uint8_t port, uint8_t bus)
+{
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    touch_event_t d = at(TOUCH_EVENT_DOWN, r, 1u);
+    touch_event_t u = at(TOUCH_EVENT_UP, r, 1u);
+    const bool a = analyser_pass_event(&d, port, bus);
+    const bool b = analyser_pass_event(&u, port, bus);
+
+    return a && b;
+}
+
+static long ink(gfx_rect_t r)
+{
+    long n = 0;
+
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            n += fb[(size_t)y * W + (size_t)x] != ui_theme_color(UI_C_BG);
+        }
+    }
+    return n;
+}
+
+TEST_CASE(the_switch_is_the_footers_middle_slot)
+{
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    const gfx_rect_t m = ui_footer_rect(UI_FOOTER_HOLD);
+
+    CHECK(r.x == m.x && r.y == m.y && r.w == m.w && r.h == m.h);
+    CHECK(r.h >= 48);
+}
+
+TEST_CASE(a_tap_on_the_switch_asks_for_on_on_the_chosen_port_and_bus)
+{
+    uint8_t port = 9u, bus = 9u;
+
+    fresh();
+    CHECK(tap_switch(2u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(&port, &bus), 1u);
+    CHECK_EQ(port, 2u);
+    CHECK_EQ(bus, 0u);
+    CHECK(tap_switch(3u, 2u));
+    CHECK_EQ(rx_pass_cmd_poll(&port, &bus), 1u);
+    CHECK_EQ(bus, 2u);
+}
+
+TEST_CASE(on_acts_on_the_release_and_only_on_a_tap_that_ends_on_the_switch)
+{
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    touch_event_t d = at(TOUCH_EVENT_DOWN, r, 1u);
+    touch_event_t up_off = at(TOUCH_EVENT_UP, (gfx_rect_t){ 10, 10, 10, 10 }, 1u);
+    touch_event_t up_other = at(TOUCH_EVENT_UP, r, 2u);
+
+    fresh();
+    CHECK(analyser_pass_event(&d, 0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);          /* not on the press */
+    CHECK(analyser_pass_event(&up_off, 0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);          /* the finger left */
+    CHECK(analyser_pass_event(&d, 0u, 0u));
+    CHECK(!analyser_pass_event(&up_other, 0u, 0u));      /* another contact */
+    analyser_pass_cancel();
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+}
+
+TEST_CASE(a_press_outside_the_switch_is_not_its_event)
+{
+    touch_event_t d = at(TOUCH_EVENT_DOWN, (gfx_rect_t){ 100, 100, 10, 10 }, 1u);
+    touch_event_t m = at(TOUCH_EVENT_MOVE, (gfx_rect_t){ 100, 100, 10, 10 }, 1u);
+
+    fresh();
+    CHECK(!analyser_pass_event(&d, 0u, 0u));
+    CHECK(!analyser_pass_event(&m, 0u, 0u));
+}
+
+TEST_CASE(off_acts_on_the_press_and_is_never_refused)
+{
+    rx_pass_feed_t f = base();
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    touch_event_t d = at(TOUCH_EVENT_DOWN, r, 1u);
+
+    fresh();
+    f.want_on = true;
+    f.armed = true;                      /* even armed */
+    rxp_ui_feed(&f);
+    CHECK(analyser_pass_event(&d, 0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 2u);
+    f.want_on = false;
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    rxp_ui_feed(&f);
+    CHECK(analyser_pass_event(&d, 0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 2u);
+}
+
+TEST_CASE(an_on_that_cannot_work_is_refused_and_says_why)
+{
+    rx_pass_feed_t f = base();
+
+    fresh();
+    f.up = false;
+    rxp_ui_feed(&f);
+    CHECK(tap_switch(0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    f.up = true;
+    f.has_page = false;
+    rxp_ui_feed(&f);
+    CHECK(tap_switch(0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    f.has_page = true;
+    f.armed = true;
+    rxp_ui_feed(&f);
+    CHECK(tap_switch(0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    f.armed = false;
+    rxp_ui_feed(&f);
+    CHECK(tap_switch(0u, 1u));                           /* CRSF: not decoded here */
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    CHECK(tap_switch(0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
+}
+
+TEST_CASE(the_changed_flag_follows_the_report_the_map_and_the_press)
+{
+    rx_pass_feed_t f = base();
+
+    fresh();
+    CHECK(!analyser_pass_changed());
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_WAIT;
+    rxp_ui_feed(&f);
+    CHECK(analyser_pass_changed());
+    CHECK(!analyser_pass_changed());
+    CHECK(rxp_map_set(0u, 2u));
+    CHECK(analyser_pass_changed());
+    {
+        const gfx_rect_t r = analyser_pass_switch_rect();
+        touch_event_t d = at(TOUCH_EVENT_DOWN, r, 1u);
+
+        f.enabled = false;
+        rxp_ui_feed(&f);
+        (void)analyser_pass_changed();
+        CHECK(analyser_pass_event(&d, 0u, 0u));
+        CHECK(analyser_pass_changed());                  /* the press shows */
+        analyser_pass_cancel();
+        CHECK(analyser_pass_changed());
+    }
+}
+
+TEST_CASE(the_footer_draws_the_switch_and_the_state_in_both_languages)
+{
+    rx_pass_feed_t f = base();
+    const gfx_rect_t sw = analyser_pass_switch_rect();
+    const gfx_rect_t st = ui_footer_rect(UI_FOOTER_SETTINGS);
+
+    fresh();
+    for (int l = 0; l < 2; ++l) {
+        ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
+        memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+        analyser_pass_draw_footer(&cv);
+        CHECK(ink(sw) > 500);
+        CHECK(ink(st) > 20);
+    }
+    ui_text_set_language(UI_LANG_EN);
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    rxp_ui_feed(&f);
+    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+    analyser_pass_draw_footer(&cv);
+    CHECK(fb[(size_t)(sw.y + 4) * W + (size_t)(sw.x + 40)]
+          == ui_theme_color(UI_C_OK));
+    f.state = (uint8_t)LINK_RXP_FAILSAFE;
+    rxp_ui_feed(&f);
+    analyser_pass_draw_footer(&cv);
+}
+
+TEST_CASE(the_list_names_each_mapped_output_and_says_when_none_is)
+{
+    rx_pass_feed_t f = base();
+    const gfx_rect_t area = { 308, 78, 440, 240 };
+
+    fresh();
+    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+    analyser_pass_draw_list(&cv, 308, 78);
+    CHECK(ink(area) > 100);
+    CHECK(rxp_map_set(0u, 3u));
+    CHECK(rxp_map_set(1u, (uint16_t)(4u | LINK_RP_MAP_REVERSE)));
+    CHECK(rxp_map_set(15u, 16u));
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    f.pulsing = 0x0001u;
+    f.us[2] = 1512u;
+    rxp_ui_feed(&f);
+    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+    analyser_pass_draw_list(&cv, 308, 78);
+    CHECK(ink(area) > 300);
+    for (unsigned k = 0u; k < 16u; ++k) {
+        CHECK(rxp_map_set(k, (uint16_t)(k + 1u)));
+    }
+    ui_text_set_language(UI_LANG_DE);
+    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+    analyser_pass_draw_list(&cv, 308, 78);
+    CHECK(ink(area) > 600);
+}
+
+TEST_CASE(the_screen_routes_the_switch_and_repaints_on_a_report)
+{
+    rx_pass_feed_t f = base();
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    touch_event_t d = at(TOUCH_EVENT_DOWN, r, 1u);
+    touch_event_t u = at(TOUCH_EVENT_UP, r, 1u);
+
+    fresh();
+    scr->enter();
+    scr->render(&cv, 0);
+    scr->event(&d);
+    scr->event(&u);
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    rxp_ui_feed(&f);
+    scr->tick(0.016f);
+    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+    scr->render(&cv, 1);
+    CHECK(fb[(size_t)(r.y + 4) * W + (size_t)(r.x + 40)]
+          == ui_theme_color(UI_C_OK));
+    scr->leave();
+}
+
+int main(void)
+{
+    RUN(the_switch_is_the_footers_middle_slot);
+    RUN(a_tap_on_the_switch_asks_for_on_on_the_chosen_port_and_bus);
+    RUN(on_acts_on_the_release_and_only_on_a_tap_that_ends_on_the_switch);
+    RUN(a_press_outside_the_switch_is_not_its_event);
+    RUN(off_acts_on_the_press_and_is_never_refused);
+    RUN(an_on_that_cannot_work_is_refused_and_says_why);
+    RUN(the_changed_flag_follows_the_report_the_map_and_the_press);
+    RUN(the_footer_draws_the_switch_and_the_state_in_both_languages);
+    RUN(the_list_names_each_mapped_output_and_says_when_none_is);
+    RUN(the_screen_routes_the_switch_and_repaints_on_a_report);
+    return test_summary("analyser_pass");
+}

@@ -1,0 +1,327 @@
+/*
+ * The pass-through on the screens (rx_pass_map.c): the map kept in the
+ * settings and posted to the control task, the pin to bank channel lookup,
+ * the report and what is drawn of it, and the reason lines.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <string.h>
+
+#include "greatest.h"
+
+#include "out_bind.h"
+#include "rx_pass_map.h"
+#include "settings.h"
+#include "ui_text.h"
+
+static void fresh(void)
+{
+    ui_text_set_language(UI_LANG_EN);
+    for (unsigned k = 0u; k < 16u; ++k) {
+        settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
+    }
+    rxp_ui_feed(NULL);
+}
+
+static rx_pass_feed_t live(void)
+{
+    rx_pass_feed_t f;
+
+    memset(&f, 0, sizeof(f));
+    f.up = true;
+    f.has_page = true;
+    f.known = true;
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    return f;
+}
+
+TEST_CASE(an_entry_is_kept_in_its_own_setting_and_posted)
+{
+    uint16_t back[16];
+
+    fresh();
+    for (unsigned k = 0u; k < 16u; ++k) {
+        CHECK_EQ(rxp_map_get(k), 0u);
+    }
+    CHECK(rxp_map_set(0u, 1u));
+    CHECK(rxp_map_set(15u, (uint16_t)(16u | LINK_RP_MAP_REVERSE)));
+    CHECK(rxp_map_set(7u, 0x1FFu & 0x10Fu));
+    CHECK_EQ(rxp_map_get(0u), 1u);
+    CHECK_EQ(rxp_map_get(15u), 0x110u);
+    CHECK_EQ(rxp_map_get(7u), 0x10Fu);
+    CHECK_EQ(rxp_map_get(8u), 0u);
+    CHECK_EQ(settings_get_int(SET_RXP_MAP15), 0x110);
+    CHECK_EQ(settings_get_int(SET_RXP_MAP0), 1);
+    rx_pass_map_poll(back);
+    CHECK_EQ(back[15], 0x110u);
+    CHECK_EQ(back[0], 1u);
+    CHECK_EQ(back[3], 0u);
+}
+
+TEST_CASE(an_entry_the_page_would_refuse_is_refused_here_and_changes_nothing)
+{
+    fresh();
+    CHECK(rxp_map_set(2u, 5u));
+    CHECK(!rxp_map_set(2u, 17u));                    /* past receiver channel 16 */
+    CHECK(!rxp_map_set(2u, LINK_RP_MAP_REVERSE));    /* reverse of nothing */
+    CHECK(!rxp_map_set(2u, 0x200u));                 /* a bit past the entry */
+    CHECK(!rxp_map_set(16u, 1u));                    /* past the map */
+    CHECK_EQ(rxp_map_get(2u), 5u);
+    CHECK_EQ(rxp_map_get(16u), 0u);
+    CHECK(rxp_map_set(2u, 0u));
+    CHECK_EQ(rxp_map_get(2u), 0u);
+}
+
+TEST_CASE(a_kept_value_the_page_would_refuse_reads_as_the_bench)
+{
+    fresh();
+    settings_set(SET_RXP_MAP4, 17.0f);
+    CHECK_EQ(rxp_map_get(4u), 0u);
+    settings_set(SET_RXP_MAP4, 256.0f);              /* reverse alone */
+    CHECK_EQ(rxp_map_get(4u), 0u);
+}
+
+TEST_CASE(publish_posts_the_kept_map_to_the_control_task)
+{
+    uint16_t back[16];
+
+    fresh();
+    settings_set(SET_RXP_MAP3, 9.0f);
+    rx_pass_map_set(3u, 0u);
+    rxp_map_publish();
+    rx_pass_map_poll(back);
+    CHECK_EQ(back[3], 9u);
+}
+
+TEST_CASE(the_revision_moves_with_each_change_of_the_map)
+{
+    const uint32_t r0 = rxp_map_revision();
+
+    fresh();
+    CHECK(rxp_map_set(1u, 2u));
+    CHECK(rxp_map_revision() > r0);
+    {
+        const uint32_t r1 = rxp_map_revision();
+        CHECK(!rxp_map_set(1u, 99u));
+        CHECK_EQ(rxp_map_revision(), r1);
+    }
+}
+
+TEST_CASE(the_rows_list_the_mapped_outputs_with_the_receivers_pulse)
+{
+    rxp_row_t rows[16];
+    rx_pass_feed_t f = live();
+
+    fresh();
+    CHECK(rxp_map_set(0u, 3u));
+    CHECK(rxp_map_set(2u, (uint16_t)(1u | LINK_RP_MAP_REVERSE)));
+    f.pulsing = 0x0001u;
+    f.us[2] = 1512u;
+    f.us[0] = 1000u;
+    rxp_ui_feed(&f);
+    CHECK_EQ(rxp_rows(rows), 2u);
+    CHECK_EQ(rows[0].out, 0u);
+    CHECK_EQ(rows[0].rx, 3u);
+    CHECK(!rows[0].reverse);
+    CHECK(rows[0].pulsing);
+    CHECK_EQ(rows[0].us, 1512u);
+    CHECK_EQ(rows[1].out, 2u);
+    CHECK(rows[1].reverse);
+    CHECK(!rows[1].pulsing);
+    rxp_ui_feed(NULL);
+    CHECK_EQ(rxp_rows(rows), 2u);
+    CHECK_EQ(rows[0].us, 0u);
+    CHECK_EQ(rxp_rows(NULL), 0u);
+}
+
+TEST_CASE(the_chip_is_active_in_live_and_hold_only)
+{
+    rx_pass_feed_t f = live();
+    static const struct { uint8_t state; bool on; } k[] = {
+        { LINK_RXP_OFF, false }, { LINK_RXP_WAIT, false },
+        { LINK_RXP_LIVE, true }, { LINK_RXP_HOLD, true },
+        { LINK_RXP_FAILSAFE, false }, { LINK_RXP_SILENT, false },
+    };
+
+    fresh();
+    for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        f.state = k[i].state;
+        rxp_ui_feed(&f);
+        CHECK_EQ(rxp_ui_active(), k[i].on);
+    }
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    f.enabled = false;
+    rxp_ui_feed(&f);
+    CHECK(!rxp_ui_active());
+    rxp_ui_feed(NULL);
+    CHECK(!rxp_ui_active());
+}
+
+TEST_CASE(the_map_is_editable_while_the_bench_is_not_armed)
+{
+    rx_pass_feed_t f = live();
+
+    fresh();
+    CHECK(rxp_ui_editable());
+    f.armed = true;
+    rxp_ui_feed(&f);
+    CHECK(!rxp_ui_editable());
+    CHECK_EQ(rxp_ui_state()->armed, true);
+}
+
+TEST_CASE(a_servo_pwm_pin_has_its_bank_channel_and_nothing_else_has)
+{
+    outbind_t b;
+    const uint8_t i0 = outbind_index_of(OUTBIND_BOARD_PICO_HEADER, 0);
+    const uint8_t i1 = outbind_index_of(OUTBIND_BOARD_PICO_HEADER, 1);
+    const uint8_t i2 = outbind_index_of(OUTBIND_BOARD_PICO_HEADER, 2);
+    uint8_t servo = 0u, motor = 0u;
+
+    for (uint8_t p = 1u; p < OUTBIND_PROTOS; ++p) {
+        if (strcmp(outbind_protos()[p].name, "SERVO PWM") == 0) {
+            servo = p;
+        } else if (strcmp(outbind_protos()[p].name, "MOTOR PWM") == 0) {
+            motor = p;
+        }
+    }
+    CHECK(servo != 0u && motor != 0u);
+    outbind_init(&b);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    outbind_set_proto(&b, servo);
+    CHECK(outbind_toggle(&b, i0));
+    CHECK(outbind_toggle(&b, i2));
+    outbind_set_proto(&b, motor);
+    CHECK(outbind_toggle(&b, i1));
+    CHECK_EQ(rxp_cell_channel(&b, i0), 0);
+    CHECK_EQ(rxp_cell_channel(&b, i1), -1);          /* a throttle's PWM */
+    CHECK_EQ(rxp_cell_channel(&b, i2), 2);           /* after the motor's channel 1 */
+    CHECK_EQ(rxp_cell_channel(&b, outbind_index_of(OUTBIND_BOARD_PICO_HEADER, 4)), -1);
+    CHECK_EQ(rxp_cell_channel(&b, 200u), -1);
+    CHECK_EQ(rxp_cell_channel(NULL, i0), -1);
+}
+
+TEST_CASE(a_pin_of_dshot_or_ppm_has_no_channel_to_map)
+{
+    outbind_t b;
+    const uint8_t i0 = outbind_index_of(OUTBIND_BOARD_PICO_HEADER, 0);
+
+    outbind_init(&b);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    for (uint8_t p = 1u; p < OUTBIND_PROTOS; ++p) {
+        if (outbind_protos()[p].driver != OUT_DRIVER_PWM) {
+            outbind_set_proto(&b, p);
+            if (outbind_toggle(&b, i0)) {
+                CHECK_EQ(rxp_cell_channel(&b, i0), -1);
+                (void)outbind_toggle(&b, i0);
+            }
+        }
+    }
+}
+
+TEST_CASE(the_names_the_screens_give_an_output_and_a_state)
+{
+    char n[8];
+
+    rxp_out_name(0u, n, sizeof(n));
+    CHECK_STR_EQ(n, "OUT01");
+    rxp_out_name(15u, n, sizeof(n));
+    CHECK_STR_EQ(n, "OUT16");
+    rxp_out_name(0u, NULL, 0u);
+    CHECK_STR_EQ(rxp_state_text(LINK_RXP_WAIT), "WAIT");
+    CHECK_STR_EQ(rxp_state_text(LINK_RXP_LIVE), "LIVE");
+    CHECK_STR_EQ(rxp_state_text(LINK_RXP_HOLD), "HOLD");
+    CHECK_STR_EQ(rxp_state_text(LINK_RXP_FAILSAFE), "FAILSAFE");
+    CHECK_STR_EQ(rxp_state_text(LINK_RXP_SILENT), "SILENT");
+    CHECK_STR_EQ(rxp_state_text(LINK_RXP_OFF), "OFF");
+    CHECK_STR_EQ(rxp_state_text(99u), "OFF");
+    ui_text_set_language(UI_LANG_DE);
+    CHECK_STR_EQ(rxp_state_text(LINK_RXP_WAIT), "WARTEN");
+    ui_text_set_language(UI_LANG_EN);
+}
+
+TEST_CASE(the_reason_line_follows_the_report)
+{
+    char buf[64];
+    rx_pass_feed_t f;
+
+    fresh();
+    memset(&f, 0, sizeof(f));
+    CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
+    CHECK_STR_EQ(buf, "NO LINK TO THE IOMCU");
+    f.up = true;
+    CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
+    CHECK_STR_EQ(buf, "IOMCU TOO OLD: NEEDS 4.53");
+    f.has_page = true;
+    CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
+    CHECK_STR_EQ(buf, "TAP TO SEND THE RECEIVER TO PWM");
+    f.want_on = true;
+    CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
+    CHECK_STR_EQ(buf, "OPENING THE LINE");
+    f.want_on = false;
+    {
+        static const struct { uint8_t r; const char *t; } k[] = {
+            { RXP_R_LINE, "NO RECEIVER LINE IN 3s" },
+            { RXP_R_ARMED, "BENCH ARMED: SAFE FIRST" },
+            { RXP_R_REFUSED, "IOMCU REFUSED THE BUS" },
+            { RXP_R_MAP, "IOMCU REFUSED THE MAP" },
+            { RXP_R_CUT, "CUT BY STOP OR LINE LOSS" },
+            { RXP_R_STOP, "STOPPED" },
+            { RXP_R_LINK, "LINK LOST" },
+            { RXP_R_NONE, "TAP TO SEND THE RECEIVER TO PWM" },
+        };
+        for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+            f.reason = k[i].r;
+            CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
+            CHECK_STR_EQ(buf, k[i].t);
+        }
+    }
+    f.enabled = true;
+    CHECK(!rxp_reason_text(&f, buf, sizeof(buf)));
+    CHECK_STR_EQ(buf, "");
+    f.flags = LINK_RP_F_MISSING;
+    CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
+    CHECK_STR_EQ(buf, "MAPPED CHANNEL NOT IN FRAME");
+    f.flags = LINK_RP_F_DROPPED;
+    CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
+    CHECK_STR_EQ(buf, "AN OUTPUT WENT BACK TO BENCH");
+    CHECK(!rxp_reason_text(NULL, buf, sizeof(buf)));
+    CHECK(!rxp_reason_text(&f, NULL, 0u));
+}
+
+TEST_CASE(servo_is_refused_for_the_first_fed_output_of_the_outputs_target)
+{
+    rx_pass_feed_t f = live();
+
+    fresh();
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    CHECK(rxp_servo_refusal() == NULL);
+    f.fed = 0x8002u;
+    rxp_ui_feed(&f);
+    CHECK_STR_EQ(rxp_servo_refusal(),
+                 "OUT02 is driven by the receiver pass-through. Switch it off first.");
+    ui_text_set_language(UI_LANG_DE);
+    CHECK(strstr(rxp_servo_refusal(), "OUT02") != NULL);
+    ui_text_set_language(UI_LANG_EN);
+    f.enabled = false;
+    rxp_ui_feed(&f);
+    CHECK(rxp_servo_refusal() == NULL);
+}
+
+int main(void)
+{
+    RUN(an_entry_is_kept_in_its_own_setting_and_posted);
+    RUN(an_entry_the_page_would_refuse_is_refused_here_and_changes_nothing);
+    RUN(a_kept_value_the_page_would_refuse_reads_as_the_bench);
+    RUN(publish_posts_the_kept_map_to_the_control_task);
+    RUN(the_revision_moves_with_each_change_of_the_map);
+    RUN(the_rows_list_the_mapped_outputs_with_the_receivers_pulse);
+    RUN(the_chip_is_active_in_live_and_hold_only);
+    RUN(the_map_is_editable_while_the_bench_is_not_armed);
+    RUN(a_servo_pwm_pin_has_its_bank_channel_and_nothing_else_has);
+    RUN(a_pin_of_dshot_or_ppm_has_no_channel_to_map);
+    RUN(the_names_the_screens_give_an_output_and_a_state);
+    RUN(the_reason_line_follows_the_report);
+    RUN(servo_is_refused_for_the_first_fed_output_of_the_outputs_target);
+    return test_summary("rx_pass_map");
+}

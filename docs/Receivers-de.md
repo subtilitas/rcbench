@@ -124,6 +124,54 @@ Der Decoder (`protocols/sumd`) ist aus diesem Dokument geschrieben.
 - Die Kanalzahl ist eine Einstellung des Empfängers. Ein Empfänger mit 2 Kanälen
   sendet Frames mit 2 Wörtern, und die Spuren hinter CH02 bleiben leer.
 
+## Empfänger auf PWM-Ausgängen
+
+Ab Link-Protokoll 4.53 kann der IOmcu die Leitung eines S.BUS- oder
+SUMD-Empfängers decodieren und PWM-Ausgänge aus seinen Kanälen steuern (die
+Page `RX_PASS`,
+[LinkRx](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)). Das Panel
+hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
+
+1. RECEIVER öffnen und den Bus und den Port wählen, an dem der Empfänger hängt.
+   Ein anderer Bus als S.BUS oder SUMD wird abgelehnt.
+2. Auf OUTPUTS in der Übersicht (Protokoll OFF) einen Servo-PWM-Ausgang
+   antippen. Seine Liste nennt den Ausgang und bietet K 1 bis K 16, UMKEHREN
+   und ENTFERNEN. Der Ausgang folgt dem angetippten Empfängerkanal: die 1000us
+   bis 2000us des Empfängers werden auf die Pulsgrenzen des Ausgangs
+   skaliert. Ein Gas-Ausgang, ein DShot-Ausgang und ein PPM-Ausgang nehmen
+   keinen Kanal. Die Zuordnung steht in den Einstellungen des Panels und
+   bleibt nach einem Neustart.
+3. Auf RECEIVER DURCHLEITUNG antippen. Sie zeigt EIN in Grün, sobald der IOmcu
+   sie freigibt; der rechte Platz zeigt den Zustand und, wenn es einen gibt,
+   warum sie nicht läuft. Bei ARMED nehmen Zuordnung und Schalter keine
+   Änderung an: erst auf SAFE schalten. Die Pulse kommen mit dem ARM der
+   Servo-Rolle.
+
+Das Band zeigt auf jedem Bildschirm den Chip RX>PWM, solange der Zustand LIVE
+oder HOLD ist. Ein Tipp auf den Chip öffnet seinen Kasten. ROHDATEN listet
+jeden zugeordneten Ausgang als `PWM02 <- CH1 1,512us`, ein umgekehrter mit REV.
+
+| Zustand | Ausgang |
+| --- | --- |
+| WARTEN | kein Puls: weniger als 3 gute Frames seit EIN |
+| LIVE | folgt dem Empfänger |
+| HALTEN | hält den letzten Wert: ein Frame ging verloren oder wurde verworfen |
+| FAILSAFE | sofort kein Puls; das Failsafe-Flag des Empfängers ist gesetzt |
+| SILENT | kein Puls: kein guter Frame in 100ms |
+
+Nach FAILSAFE, SILENT oder WARTEN kommt der Ausgang nach 3 guten Frames in
+Folge zurück, ohne neues ARM. STOP, ein Fehler, ein verlorener Link, ein
+verlorener Heartbeat und eine Empfängerleitung, die ausfällt, schalten die
+Durchleitung aus; DURCHLEITUNG zeigt AUS, und ein Tipp schaltet sie wieder
+ein. Nach einem Neustart des Panels oder des IOmcu ist sie immer AUS. SERVO
+lehnt ARM auf dem Ziel OUTPUTS ab, solange ein Ausgang vom Empfänger gespeist
+wird. Die Boards 3 und 4 und ein IOmcu vor 4.53 bieten die Page nicht an.
+
+Grenzen: CRSF, EX Bus und die automatische Buswahl werden auf dem IOmcu nicht
+decodiert; die Liste auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten
+OUTPUTS-Page; das Pulstiming am Pin, die Latenzwerte und das Verhalten an
+einem Empfänger und einem Servo sind nicht gemessen.
+
 ## Decoder-Regeln
 
 Nutze für die Framegrenzen ein zuverlässigeres Merkmal als das Header-Byte,

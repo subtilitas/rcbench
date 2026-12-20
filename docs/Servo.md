@@ -41,6 +41,11 @@ side first, then the high side. Where depends on the target:
 | a SERVO PWM pin on OUTPUTS | nothing | PULSE CENTER out to PULSE MIN and PULSE MAX |
 | PROG PORT, KST/CHASERVO | a read session of the [programmer](ServoProgrammer.md) | the servo's NEUTRAL out to its own PULSE LOWER and PULSE UPPER, never past them |
 
+While the receiver pass-through ([Receivers](Receivers.md#receiver-to-pwm-outputs))
+feeds an output, SERVO refuses ARM on the target OUTPUTS with
+`PWMnn is driven by the receiver pass-through. Switch it off first.`, and the
+IOmcu refuses a HOLD on a fed channel.
+
 The distance to that end replaces the 600µs. Current is measured in 50ms windows from the assigned INA3221 channel,
 so each position takes 250ms. The servo is held at the
 center for 1000ms before each search and after it: returning from an end
