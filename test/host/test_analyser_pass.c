@@ -295,6 +295,7 @@ TEST_CASE(the_list_draws_inside_its_rectangle)
     CHECK_EQ(analyser_pass_list_rect(308, 78, 16u).h, 28 + 7 * 24 + 16);
     r = analyser_pass_list_rect(308, 78, 8u);
     CHECK(r.w >= 27 * 8);
+    CHECK(r.w < 220 + 27 * 8);
     r = analyser_pass_list_rect(308, 78, 9u);
     CHECK_EQ(r.w, 220 + 27 * 8);
     CHECK(analyser_pass_list_rect(308, 78, 0u).w > 27 * 8);
