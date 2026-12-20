@@ -368,6 +368,38 @@ TEST_CASE(the_encoder_refuses_what_it_cannot_write_and_leaves_the_output)
     CHECK_EQ(exbus_encode(0x3Eu, 0x01u, 1u, 0x3Au, NULL, 0u, w, 8u), 8u);
 }
 
+TEST_CASE(a_block_length_that_wraps_the_packet_size_is_refused)
+{
+    uint8_t w[EXBUS_LEN_MAX];
+    const uint8_t blk[EXBUS_LEN_MAX] = { 0 };
+    uint8_t keep[EXBUS_LEN_MAX];
+    /* 8 + blk_len wraps to 7, 0 and 1 for these, below every size check. */
+    const size_t wrap[] = { SIZE_MAX, SIZE_MAX - 1u, SIZE_MAX - 7u,
+                            SIZE_MAX - 8u, SIZE_MAX / 2u + 1u,
+                            (size_t)EXBUS_LEN_MAX - 7u, 200u, 256u, 1000u };
+
+    memset(w, 0xEE, sizeof(w));
+    memcpy(keep, w, sizeof(w));
+    for (unsigned i = 0; i < sizeof(wrap) / sizeof(wrap[0]); ++i) {
+        CHECK_EQ(exbus_encode(0x3Eu, 0x01u, 1u, 0x31u, blk, wrap[i], w,
+                              sizeof(w)), 0u);
+        CHECK_EQ(exbus_encode(0x3Eu, 0x01u, 1u, 0x31u, blk, wrap[i], w,
+                              SIZE_MAX), 0u);
+        CHECK_EQ(exbus_encode(0x3Eu, 0x01u, 1u, 0x31u, NULL, wrap[i], w,
+                              sizeof(w)), 0u);
+    }
+    CHECK_EQ(memcmp(w, keep, sizeof(w)), 0);
+    /* The boundary: 120 data bytes make the 128 of the largest packet. */
+    CHECK_EQ(exbus_encode(0x3Eu, 0x01u, 1u, 0x31u, blk, 120u, w, sizeof(w)),
+             128u);
+    CHECK_EQ(exbus_encode(0x3Eu, 0x01u, 1u, 0x31u, blk, 121u, w, sizeof(w)),
+             0u);
+    CHECK_EQ(exbus_encode(0x3Eu, 0x01u, 1u, 0x31u, blk, 120u, w, 127u), 0u);
+    /* The 255 of the block length byte is past the room as well. */
+    CHECK_EQ(exbus_encode(0x3Eu, 0x01u, 1u, 0x31u, blk, 255u, w, sizeof(w)),
+             0u);
+}
+
 int main(void)
 {
     RUN(the_crc_matches_every_packet_the_specification_prints);
@@ -384,5 +416,6 @@ int main(void)
     RUN(garbage_a_cut_packet_and_packets_behind_a_broken_one_are_found);
     RUN(a_stream_of_alternating_packets_is_all_taken);
     RUN(the_encoder_refuses_what_it_cannot_write_and_leaves_the_output);
+    RUN(a_block_length_that_wraps_the_packet_size_is_refused);
     return test_summary("exbus");
 }

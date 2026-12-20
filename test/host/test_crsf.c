@@ -261,6 +261,12 @@ TEST_CASE(the_length_byte_is_held_to_2_to_62)
     }
     CHECK_EQ(crsf_encode(0x7Fu, pay, 61u, w, sizeof(w)), 0u);
     CHECK_EQ(crsf_encode(0x7Fu, pay, 10u, w, 13u), 0u);   /* 14 needed */
+    /* A length near SIZE_MAX makes len + 4 wrap to a small number: refused
+     * before the sum is made, whatever the room. */
+    CHECK_EQ(crsf_encode(0x7Fu, pay, SIZE_MAX, w, sizeof(w)), 0u);
+    CHECK_EQ(crsf_encode(0x7Fu, pay, SIZE_MAX - 3u, w, SIZE_MAX), 0u);
+    CHECK_EQ(crsf_encode(0x7Fu, pay, SIZE_MAX - 3u, w, sizeof(w)), 0u);
+    CHECK_EQ(crsf_encode(0x7Fu, pay, 61u, w, SIZE_MAX), 0u);
     CHECK_EQ(crsf_encode(0x7Fu, pay, 10u, w, 14u), 14u);
     CHECK_EQ(crsf_encode(0x7Fu, NULL, 1u, w, sizeof(w)), 0u);
     CHECK_EQ(crsf_encode(0x7Fu, pay, 1u, NULL, sizeof(w)), 0u);
