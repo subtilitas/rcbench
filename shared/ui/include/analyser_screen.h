@@ -96,6 +96,21 @@ typedef struct {
 void analyser_screen_line(analyser_line_t *out);
 
 /**
+ * @brief The bottom of the last line RAW DATA draws under the bytes of a
+ *        frame, body y: the line counters' second row ends here.
+ * @param raw_len The frame's bytes; more than RXBUS_RAW_MAX count as that.
+ * @return The y one past the last row, px.
+ */
+int analyser_screen_raw_foot(unsigned raw_len);
+
+/**
+ * @brief The top of the supply box, which clears the card from there down
+ *        on a board that has the box and on one that has not.
+ * @return Body y, px.
+ */
+int analyser_screen_box_top(void);
+
+/**
  * @brief Whether a frame is held and how many bytes of it the raw view has.
  * @param raw_len Takes the byte count; may be NULL.
  * @return true after a frame was taken, until the bus changes.

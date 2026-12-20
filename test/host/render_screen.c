@@ -4603,6 +4603,26 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         }
         return;
     }
+    if (strcmp(view, "analyser-raw-long-rbmod") == 0) {
+        /* The longest frame RAW DATA holds, 72 bytes of SUMD, with the
+         * supply box shown: the byte rows close up and the line counters
+         * stay above the box. */
+        f.bus = (uint8_t)RXBUS_SUMD;
+        f.raw_len = RXBUS_RAW_MAX;
+        for (unsigned i = 0u; i < RXBUS_RAW_MAX; ++i) {
+            f.raw[i] = (uint8_t)(i == 0u ? 0xA8u : 0x10u + 3u * i);
+        }
+        f.frame.n = 16u;
+        f.bytes = 14400u;
+        f.bursts = 200u;
+        f.parity = 3u;
+        f.framing = 1u;
+        f.lost = 2u;
+        analyser_screen_feed(&f);
+        ui_router_tick(0.02f);
+        tap(IN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
+        return;
+    }
     if (strcmp(view, "analyser-raw-lineerr") == 0) {
         /* RAW DATA with the line counters of 212 frames of 25 bytes: three
          * parity errors, one low stop bit, two losses. */

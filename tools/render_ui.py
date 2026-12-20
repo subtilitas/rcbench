@@ -579,6 +579,10 @@ SCREENS = {
     # RAW DATA with the line counters: parity, framing, lost, dropped, bytes
     # and bursts.
     "analyser-raw-lineerr": ("analyser-raw-lineerr.png", "analyser", "dark"),
+    # RAW DATA with the longest frame, 72 bytes of SUMD, on the carrier with
+    # the PROG 5V box under it: the lines stay above the box.
+    "analyser-raw-long-rbmod": ("analyser-raw-long-rbmod.png", "analyser",
+                                "dark"),
     # MOTOR & ESC > PROGRAM: the registry's list, its STICK MENU row.
     "motor-program": ("motor-program.png", "motor", "dark"),
     "motor-wire-connect": ("motor-wire-connect.png", "motor", "dark"),

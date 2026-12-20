@@ -11,6 +11,8 @@
 #include "tick_wrap.h"
 
 #include "analyser_screen.h"
+#include "prog5v_box.h"
+#include "prog_supply_link.h"
 #include "instruments_spots.h"
 #include "ui_screen.h"
 #include "ui_theme.h"
@@ -569,6 +571,73 @@ TEST_CASE(line_err_is_the_sum_of_parity_framing_lost_and_dropped)
     free(ref);
 }
 
+/* Pins: for every frame length RAW DATA holds, the lines under the bytes end
+ * above the supply box, which clears the card from its top down. */
+TEST_CASE(the_lines_under_the_bytes_end_above_the_supply_box_for_every_length)
+{
+    /* The longest frame of each bus: S.BUS 25, SUMD 69, CRSF 64, EX Bus
+     * 32 (RXBUS_RAW_MAX holds them all). */
+    static const unsigned longest[] = { 25u, 32u, 64u, 69u, RXBUS_RAW_MAX };
+
+    for (unsigned k = 0; k < sizeof(longest) / sizeof(longest[0]); ++k) {
+        CHECK(analyser_screen_raw_foot(longest[k])
+              <= analyser_screen_box_top());
+    }
+    /* Four rows of 24px for the frames up to 32 bytes, as many rows as the
+     * bytes need at 24px up to 7 rows, then 18px apart. */
+    CHECK_EQ(analyser_screen_raw_foot(0u), 112 + 4 * 24 + 12 + 88);
+    CHECK_EQ(analyser_screen_raw_foot(32u), 112 + 4 * 24 + 12 + 88);
+    CHECK_EQ(analyser_screen_raw_foot(33u), 112 + 5 * 24 + 12 + 88);
+    CHECK_EQ(analyser_screen_raw_foot(56u), 112 + 7 * 24 + 12 + 88);
+    CHECK_EQ(analyser_screen_raw_foot(57u), 112 + 8 * 18 + 12 + 88);
+    CHECK_EQ(analyser_screen_raw_foot(72u), 112 + 9 * 18 + 12 + 88);
+    CHECK_EQ(analyser_screen_raw_foot(500u), analyser_screen_raw_foot(72u));
+    for (unsigned n = 0; n <= RXBUS_RAW_MAX + 8u; ++n) {
+        if (analyser_screen_raw_foot(n) > analyser_screen_box_top()) {
+            T_FAIL("a frame of %u bytes ends its lines at %d, box at %d", n,
+                   analyser_screen_raw_foot(n), analyser_screen_box_top());
+            return;
+        }
+    }
+}
+
+/* Pins: with the box shown and the longest frame held, the counters are
+ * drawn and stay on the card: a change of PARITY changes the card above the
+ * box's top. */
+TEST_CASE(a_72_byte_frame_leaves_the_counters_visible_over_the_box)
+{
+    gfx_color_t *ref = malloc((size_t)W * H * sizeof(gfx_color_t));
+    rx_link_feed_t f = line_feed(0u, 0u, 0u, 0u, 14400u, 200u);
+    int above = 0;
+
+    REQUIRE_ALLOC(ref);
+    prog5v_box_publish((uint8_t)PROG_SUPPLY_OFF, 21u,
+                       (uint8_t)PROG5V_HELD_NONE);
+    f.bus = (uint8_t)RXBUS_SUMD;
+    f.have = true;
+    f.gen = 1u;
+    f.raw_len = RXBUS_RAW_MAX;
+    memset(f.raw, 0x55, sizeof(f.raw));
+    f.frame.n = 16u;
+    fresh();
+    analyser_screen_feed(&f);
+    raw_pane();
+    memcpy(ref, fb, (size_t)W * H * sizeof(gfx_color_t));
+    f.gen = 2u;
+    f.parity = 77u;
+    f.lost = 5u;
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    for (int y = 0; y < analyser_screen_box_top(); ++y) {
+        for (int x = 0; x < 740; ++x) {
+            above += fb[y * W + x] != ref[y * W + x];
+        }
+    }
+    CHECK(above >= 8);
+    prog5v_box_reset();
+    free(ref);
+}
+
 /* Pins: a line that does not listen shows `---`, not 0. */
 TEST_CASE(a_line_that_does_not_listen_shows_no_counts)
 {
@@ -605,6 +674,8 @@ int main(void)
     RUN(the_feed_gives_each_line_counter_its_own_value);
     RUN(each_line_counter_alone_changes_the_raw_pane);
     RUN(line_err_is_the_sum_of_parity_framing_lost_and_dropped);
+    RUN(the_lines_under_the_bytes_end_above_the_supply_box_for_every_length);
+    RUN(a_72_byte_frame_leaves_the_counters_visible_over_the_box);
     RUN(a_line_that_does_not_listen_shows_no_counts);
     return test_summary("analyser");
 }
