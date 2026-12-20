@@ -374,6 +374,154 @@ TEST_CASE(other_boards_and_null_arguments)
     CHECK(!outbind_page_sbus_run(NULL, &first, &count));
 }
 
+/* The accessors on arguments no screen passes. */
+TEST_CASE(the_accessors_refuse_what_is_out_of_range)
+{
+    outbind_t b;
+    line(&b);
+    CHECK(outbind_toggle(&b, idx(1)));
+    CHECK_EQ(outbind_copy_ch(&b, (uint8_t)OUTBIND_PINS), 0u);
+    CHECK_EQ(outbind_copy_ch(&b, idx(7)), 0u);          /* not a copy pin */
+    b.copy_ch[idx(1)] = 9u;                             /* past channel 8 */
+    CHECK_EQ(outbind_copy_ch(&b, idx(1)), 0u);
+    b.copy_ch[idx(1)] = 0u;
+    CHECK_EQ(outbind_copy_ch(&b, idx(1)), 0u);
+    b.copy_ch[idx(1)] = 8u;
+    CHECK_EQ(outbind_copy_ch(&b, idx(1)), 8u);
+    CHECK_EQ(outbind_copy_user(&b, 8u), idx(1));
+    CHECK_EQ(outbind_copy_user(&b, 0u), (uint8_t)OUTBIND_PINS);
+    CHECK_EQ(outbind_copy_user(&b, 3u), (uint8_t)OUTBIND_PINS);
+    CHECK(!outbind_set_copy_ch(NULL, idx(1), 2u));
+    CHECK(!outbind_set_copy_ch(&b, (uint8_t)OUTBIND_PINS, 2u));
+    CHECK(!outbind_set_copy_ch(&b, idx(1), 0u));
+    CHECK(!outbind_set_copy_ch(&b, idx(1), 9u));
+    CHECK(!outbind_set_copy_ch(&b, idx(7), 2u));        /* not a copy pin */
+    CHECK(outbind_set_copy_ch(&b, idx(1), 8u));         /* its own channel */
+    CHECK_EQ(outbind_copy_ch(&b, idx(1)), 8u);
+}
+
+/* The bits set by hand, as a selection that arrived from outside carries
+ * them: more copies than channels, one channel twice, a copy without a line. */
+TEST_CASE(settle_gives_each_pin_a_channel_and_drops_the_ninth)
+{
+    outbind_t b;
+    line(&b);
+    static const uint8_t gp[9] = { 1, 2, 4, 5, 6, 7, 13, 14, 15 };
+    for (unsigned i = 0; i < 9u; ++i) {
+        b.pins[OUTBIND_PROTO_COPY] |= 1u << idx(gp[i]);
+        b.copy_ch[idx(gp[i])] = 0u;
+    }
+    outbind_copy_settle(&b);
+    unsigned kept = 0u;
+    uint16_t seen = 0u;
+    for (unsigned i = 0; i < 9u; ++i) {
+        const uint8_t ch = outbind_copy_ch(&b, idx(gp[i]));
+        if (ch != 0u) {
+            ++kept;
+            CHECK_EQ(seen & (1u << ch), 0u);
+            seen |= (uint16_t)(1u << ch);
+        }
+    }
+    CHECK_EQ(kept, 8u);                                 /* the ninth is gone */
+    CHECK_EQ(b.pins[OUTBIND_PROTO_COPY] & (1u << idx(gp[8])), 0u);
+    CHECK_EQ(b.copy_ch[idx(gp[8])], 0u);
+
+    outbind_t d;
+    line(&d);
+    CHECK(outbind_toggle(&d, idx(1)));
+    CHECK(outbind_toggle(&d, idx(2)));
+    d.copy_ch[idx(1)] = 3u;
+    d.copy_ch[idx(2)] = 3u;                             /* the same twice */
+    outbind_copy_settle(&d);
+    CHECK_EQ(outbind_copy_ch(&d, idx(1)), 3u);          /* the first keeps it */
+    CHECK_EQ(outbind_copy_ch(&d, idx(2)), 1u);          /* the next free one */
+
+    d.pins[OUTBIND_PROTO_SBUS] = 0u;                    /* no line: no copy */
+    outbind_copy_settle(&d);
+    CHECK_EQ(d.pins[OUTBIND_PROTO_COPY], 0u);
+    CHECK_EQ(d.copy_ch[idx(1)], 0u);
+    outbind_copy_settle(NULL);
+}
+
+/* S.BUS FAST names the line's first channel as S.BUS does; a PWM pin that
+ * stands before the line in pin order is counted in front of it; a line on a
+ * pin the board has no cell for is no line. */
+TEST_CASE(the_lines_first_channel_counts_what_stands_before_it)
+{
+    outbind_t b;
+    outbind_set_sbus(true);
+    outbind_init(&b);
+    outbind_set_board(&b, BOARD);
+    b.pins[OUTBIND_PROTO_SBUS + 1u] = 1u << idx(6);     /* S.BUS FAST on GP6 */
+    CHECK_EQ(outbind_sbus_first(&b), 0u);
+    b.pins[1] = 1u << idx(2);                           /* a PWM pin on GP2 */
+    CHECK_EQ(outbind_sbus_first(&b), 1u);
+    outbind_t u;
+    outbind_init(&u);
+    outbind_set_board(&u, (uint16_t)OUTBIND_BOARD_UNKNOWN);
+    u.pins[OUTBIND_PROTO_SBUS] = 1u;
+    CHECK(outbind_has_sbus(&u));
+    CHECK_EQ(outbind_sbus_first(&u), 0xFFu);
+}
+
+/* A copy pin the line does not support, or with no channel, makes no slot. */
+TEST_CASE(a_copy_pin_without_a_line_or_a_channel_makes_no_slot)
+{
+    outbind_t b;
+    line(&b);
+    CHECK(outbind_toggle(&b, idx(1)));
+    uint16_t regs[LINK_OS_COUNT];
+    CHECK_EQ(outbind_to_slots(&b, regs), 2u);
+    b.copy_ch[idx(1)] = 0u;
+    CHECK_EQ(outbind_to_slots(&b, regs), 1u);           /* the line only */
+    b.copy_ch[idx(1)] = 4u;
+    b.pins[OUTBIND_PROTO_SBUS] = 0u;
+    CHECK_EQ(outbind_to_slots(&b, regs), 0u);
+}
+
+TEST_CASE(a_slot_is_a_copy_inside_the_lines_run_and_as_a_pwm_slot_of_one)
+{
+    uint16_t r[LINK_OS_STRIDE];
+    memset(r, 0, sizeof(r));
+    r[LINK_OS_DRIVER] = (uint16_t)LINK_DRIVER_PWM;
+    r[LINK_OS_RANGE]  = LINK_OS_RANGE_OF(3u, 1u);
+    CHECK(outbind_slot_is_copy(r, 2u, 4u));             /* 2..5 holds 3 */
+    CHECK(outbind_slot_is_copy(r, 3u, 1u));             /* the run's first */
+    CHECK(outbind_slot_is_copy(r, 0u, 4u));             /* its last */
+    CHECK(!outbind_slot_is_copy(r, 4u, 4u));            /* below the run */
+    CHECK(!outbind_slot_is_copy(r, 0u, 3u));            /* at its end */
+    r[LINK_OS_RANGE] = LINK_OS_RANGE_OF(3u, 2u);
+    CHECK(!outbind_slot_is_copy(r, 2u, 4u));            /* two channels */
+    r[LINK_OS_RANGE] = LINK_OS_RANGE_OF(3u, 1u);
+    r[LINK_OS_DRIVER] = (uint16_t)LINK_DRIVER_SBUS;
+    CHECK(!outbind_slot_is_copy(r, 2u, 4u));            /* not PWM */
+}
+
+/* A pin another entry holds, taken by COPY S.BUS while the line stays: the
+ * verdict is the one any PWM pin gets. */
+TEST_CASE(a_held_pin_taken_by_copy_s_bus_beside_the_line_is_ok)
+{
+    static const outbind_take_ctx_t read = { .read = true };
+    bool found = false;
+    for (uint8_t proto = 1u; proto < OUTBIND_PROTO_COPY; ++proto) {
+        if (proto == OUTBIND_PROTO_SBUS || proto == OUTBIND_PROTO_SBUS + 1u) {
+            continue;
+        }
+        outbind_t b, after;
+        line(&b);
+        b.pins[proto] |= 1u << idx(7);
+        const outbind_take_t v = outbind_take_check(&b, idx(7),
+            OUTBIND_PROTO_COPY, &read, &after, NULL);
+        if (v == OUTBIND_TAKE_OK) {
+            found = true;
+            CHECK(after.proto == OUTBIND_PROTO_COPY);
+            CHECK_EQ(after.pins[proto] & (1u << idx(7)), 0u);
+            break;
+        }
+    }
+    CHECK(found);
+}
+
 int main(void)
 {
     RUN(the_entry_is_the_last_one_and_a_pwm_pin_that_renders_no_channel);
@@ -390,6 +538,12 @@ int main(void)
     RUN(the_copies_of_a_line_that_moves_away_are_no_clash_for_its_pin);
     RUN(the_line_switching_between_s_bus_and_s_bus_fast_keeps_its_copies);
     RUN(other_boards_and_null_arguments);
+    RUN(the_accessors_refuse_what_is_out_of_range);
+    RUN(settle_gives_each_pin_a_channel_and_drops_the_ninth);
+    RUN(the_lines_first_channel_counts_what_stands_before_it);
+    RUN(a_copy_pin_without_a_line_or_a_channel_makes_no_slot);
+    RUN(a_slot_is_a_copy_inside_the_lines_run_and_as_a_pwm_slot_of_one);
+    RUN(a_held_pin_taken_by_copy_s_bus_beside_the_line_is_ok);
     outbind_set_sbus(false);
     return test_summary("out_copy");
 }

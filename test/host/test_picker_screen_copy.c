@@ -243,6 +243,28 @@ TEST_CASE(port_pwm_off_acts_under_every_modal_on_the_board)
     }
 }
 
+/* The second tap of a double tap on a row reaches nothing under the list:
+ * the guard after the list closes spends it. */
+TEST_CASE(a_second_tap_on_a_row_is_spent_by_the_guard_after_the_list_closes)
+{
+    with_line();
+    tap_pad(5u);
+    render();
+    const gfx_rect_t row = copy_pick_row(4u);
+    tap_rect(row);                                  /* CH 5, closes the list */
+    CHECK(!copy_pick_open_in(COPY_PICK_BOARD));
+    const int applied = s_applied;
+    const uint8_t proto = picker_screen_binding()->proto;
+    tap_rect(row);
+    CHECK_EQ(s_applied, applied);
+    CHECK_EQ(picker_screen_binding()->proto, proto);
+    CHECK(!copy_pick_open_in(COPY_PICK_BOARD));
+    copy_pick_tick(1.0f);                           /* the guard has run out */
+    CHECK(!copy_pick_spends(COPY_PICK_BOARD,
+          &(touch_event_t){ TOUCH_EVENT_DOWN,
+                            { 0u, (int16_t)(row.x + 5), (int16_t)(row.y + 5), 40 }, 0u }));
+}
+
 int main(void)
 {
     RUN(the_entry_is_in_the_list_beside_an_s_bus_pin_only);
@@ -253,6 +275,7 @@ int main(void)
     RUN(the_dials_list_is_the_lists_rows_starting_on_the_pins_channel);
     RUN(a_new_opening_starts_the_dials_focus_on_the_pins_channel);
     RUN(port_pwm_off_acts_under_every_modal_on_the_board);
+    RUN(a_second_tap_on_a_row_is_spent_by_the_guard_after_the_list_closes);
     outbind_set_sbus(false);
     return test_summary("picker_screen_copy");
 }
