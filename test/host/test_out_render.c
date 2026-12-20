@@ -136,6 +136,15 @@ void out_render_hw_ppm_stop(uint8_t pin)
     log_ev(EV_PPM_STOP, pin, OUT_DRIVER_PPM, 0u, false);
 }
 
+/* The S.BUS rendering is held by test_out_sbus.c; here a send is only
+ * refused. */
+bool out_render_hw_sbus_send(uint8_t pin, const uint8_t *frame)
+{
+    (void)pin;
+    (void)frame;
+    return false;
+}
+
 bool out_render_hw_dshot_poll(uint8_t pin, bool edt, dshot_telem_t *t)
 {
     log_ev(EV_POLL, pin, OUT_DRIVER_DSHOT_BIDIR, 0u, edt);

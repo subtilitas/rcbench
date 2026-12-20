@@ -23,6 +23,7 @@
 #include <stdint.h>
 
 #include "dshot.h"
+#include "iomcu_pins.h"
 #include "outputs.h"
 
 /**
@@ -201,5 +202,30 @@ bool outputs_hw_erpm(uint32_t *erpm, uint32_t *age_ms);
  * @return True when a reply of @p kind has been received. False otherwise.
  */
 bool outputs_hw_edt(dshot_telem_kind_t kind, uint16_t *value, uint32_t *age_ms);
+
+#if IOMCU_SBUS
+/**
+ * @brief Set the digital channels of the S.BUS frames from the next frame.
+ *
+ * @param flags SBUS_FLAG_CH17 and SBUS_FLAG_CH18.
+ */
+void outputs_hw_sbus_flags(uint8_t flags);
+
+/**
+ * @brief The S.BUS frames started since the S.BUS slot was bound, modulo
+ *        65536; 0 while none is bound.
+ *
+ * @return The count.
+ */
+uint16_t outputs_hw_sbus_frames(void);
+
+/**
+ * @brief The S.BUS due times that found the pin still sending a frame since
+ *        the S.BUS slot was bound, modulo 65536; 0 while none is bound.
+ *
+ * @return The count.
+ */
+uint16_t outputs_hw_sbus_not_sent(void);
+#endif /* IOMCU_SBUS */
 
 #endif /* RCBENCH_OUTPUTS_HW_H */

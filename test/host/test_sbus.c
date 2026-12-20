@@ -11,6 +11,13 @@
  * data byte 2, and so on), and to the decoder: a frame it packs decodes to
  * the frame it was given.
  *
+ * The characters the transmitter sends are held to the line's definition,
+ * written here again bit by bit: 100000 baud, a start bit, 8 data bits least
+ * significant first, even parity, 2 stop bits, the whole inverted.  The word
+ * of every one of the 256 byte values is checked, with the parity of each
+ * counted and not derived from the function under test, and the two frame
+ * periods and their rates.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include <string.h>
@@ -730,6 +737,106 @@ TEST_CASE(microseconds_round_trip_over_the_whole_raw_range)
     CHECK_EQ(sbus_from_us(sbus_to_us(SBUS_RAW_2000US)), SBUS_RAW_2000US);
 }
 
+/* One character's pad levels, first bit first, from the definition: the
+ * UART's levels (start 0, data least significant bit first, even parity,
+ * two stop bits 1), then inverted for the pad. */
+static void pad_levels(uint8_t byte, bool *bit)
+{
+    unsigned ones = 0u;
+    bit[0] = false;
+    for (unsigned b = 0; b < 8u; ++b) {
+        bit[1u + b] = ((byte >> b) & 1u) != 0u;
+        ones += bit[1u + b] ? 1u : 0u;
+    }
+    bit[9] = (ones % 2u) != 0u;     /* the total of ones is even */
+    bit[10] = true;
+    bit[11] = true;
+    for (unsigned i = 0; i < 12u; ++i) {
+        bit[i] = !bit[i];
+    }
+}
+
+TEST_CASE(a_character_is_twelve_bits_with_even_parity_inverted_for_the_pad)
+{
+    for (unsigned v = 0; v < 256u; ++v) {
+        bool want[12];
+        pad_levels((uint8_t)v, want);
+        const uint32_t w = sbus_char_word((uint8_t)v);
+        CHECK_EQ(w >> 12, 0u);                       /* nothing above 12 bits */
+        for (unsigned i = 0; i < 12u; ++i) {
+            if (((w >> i) & 1u) != (want[i] ? 1u : 0u)) {
+                T_FAIL("byte 0x%02X bit %u", v, i);
+                return;
+            }
+        }
+        /* Start high, both stop bits low on the pad. */
+        CHECK_EQ(w & 1u, 1u);
+        CHECK_EQ((w >> 10) & 3u, 0u);
+    }
+}
+
+TEST_CASE(the_words_for_the_limit_bytes_are_the_ones_written_down)
+{
+    /* 0x00: no ones, parity 0.  UART 0 00000000 0 11, so the pad is
+     * 1 11111111 1 00 and the word 0x3FF. */
+    CHECK_EQ(sbus_char_word(0x00u), 0x3FFu);
+    /* 0xFF: eight ones, parity 0.  UART 0 11111111 0 11, pad 1 00000000 1 00. */
+    CHECK_EQ(sbus_char_word(0xFFu), 0x201u);
+    /* 0x0F, the header: four ones, parity 0.  UART 0 11110000 0 11, pad
+     * 1 00001111 1 00. */
+    CHECK_EQ(sbus_char_word(SBUS_HEADER), 0x3E1u);
+    /* 0x01: one one, parity 1.  UART 0 10000000 1 11, pad 1 01111111 0 00. */
+    CHECK_EQ(sbus_char_word(0x01u), 0x1FDu);
+    /* 0x80: one one, parity 1.  UART 0 00000001 1 11, pad 1 11111110 0 00. */
+    CHECK_EQ(sbus_char_word(0x80u), 0x0FFu);
+}
+
+TEST_CASE(a_frame_is_25_words_and_a_null_frame_is_refused)
+{
+    uint8_t bytes[SBUS_FRAME_BYTES];
+    uint32_t words[SBUS_FRAME_BYTES];
+    uint32_t keep[SBUS_FRAME_BYTES];
+    for (unsigned i = 0; i < SBUS_FRAME_BYTES; ++i) {
+        bytes[i] = (uint8_t)(i * 37u + 5u);
+        words[i] = 0xDEADBEEFu;
+        keep[i] = 0xDEADBEEFu;
+    }
+    CHECK(sbus_frame_words(bytes, words));
+    for (unsigned i = 0; i < SBUS_FRAME_BYTES; ++i) {
+        CHECK_EQ(words[i], sbus_char_word(bytes[i]));
+    }
+    CHECK(!sbus_frame_words(NULL, words));
+    CHECK(!sbus_frame_words(bytes, NULL));
+    memcpy(words, keep, sizeof(words));
+    CHECK(!sbus_frame_words(NULL, words));
+    CHECK(memcmp(words, keep, sizeof(words)) == 0);
+}
+
+TEST_CASE(the_line_timing_constants_agree_with_each_other)
+{
+    /* 100000 baud: 10us a bit, 12 bits 120us, 25 characters 3000us. */
+    CHECK_EQ(1000000u / SBUS_BAUD, 10u);
+    CHECK_EQ(SBUS_CHAR_BITS * (1000000u / SBUS_BAUD), SBUS_CHAR_US);
+    CHECK_EQ(SBUS_FRAME_US, 3000u);
+    /* A frame fits both periods with room before the next one is due. */
+    CHECK(SBUS_FRAME_US < SBUS_PERIOD_FAST_US / 2u);
+    /* The rate registers are the periods as frames a second, rounded. */
+    CHECK_EQ((1000000u + SBUS_PERIOD_US / 2u) / SBUS_PERIOD_US, SBUS_RATE_HZ);
+    CHECK_EQ((1000000u + SBUS_PERIOD_FAST_US / 2u) / SBUS_PERIOD_FAST_US,
+             SBUS_RATE_FAST_HZ);
+}
+
+TEST_CASE(only_the_two_rates_stand_for_a_period)
+{
+    CHECK_EQ(sbus_period_us(71u), 14000u);
+    CHECK_EQ(sbus_period_us(143u), 7000u);
+    const uint16_t bad[] = { 0u, 1u, 50u, 70u, 72u, 100u, 142u, 144u, 560u,
+                             1000u, 0x8000u, 0xFFFFu };
+    for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i) {
+        CHECK_EQ(sbus_period_us(bad[i]), 0u);
+    }
+}
+
 int main(void)
 {
     RUN(a_frame_decodes_to_the_channels_that_were_packed);
@@ -751,5 +858,10 @@ int main(void)
     RUN(a_channel_above_2047_refuses_the_frame_and_writes_nothing);
     RUN(microseconds_to_raw_hits_the_fixed_points_and_rounds_like_sbus_to_us);
     RUN(microseconds_round_trip_over_the_whole_raw_range);
+    RUN(a_character_is_twelve_bits_with_even_parity_inverted_for_the_pad);
+    RUN(the_words_for_the_limit_bytes_are_the_ones_written_down);
+    RUN(a_frame_is_25_words_and_a_null_frame_is_refused);
+    RUN(the_line_timing_constants_agree_with_each_other);
+    RUN(only_the_two_rates_stand_for_a_period);
     return test_summary("sbus");
 }

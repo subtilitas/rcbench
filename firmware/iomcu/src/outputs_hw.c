@@ -19,12 +19,17 @@
 
 #include "pico/stdlib.h"
 
+#include "iomcu_pins.h"
+
 #include "dshot.h"
 #include "link_pages.h"
 #include "out_dshot.h"
 #include "out_ppm.h"
 #include "out_pwm.h"
 #include "out_render.h"
+#if IOMCU_SBUS
+#include "out_sbus.h"
+#endif
 #include "port_park.h"
 #if (defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN) \
     || (defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9)
@@ -54,6 +59,12 @@ static bool bind_driver(const out_slot_t *s)
         return out_dshot_bind(s->pin, s->rate_hz, false);
     case OUT_DRIVER_DSHOT_BIDIR:
         return out_dshot_bind(s->pin, s->rate_hz, true);
+    case OUT_DRIVER_SBUS:
+#if IOMCU_SBUS
+        return out_sbus_bind(s->pin);
+#else
+        return false;   /* boards 3 and 4 serve no S.BUS output */
+#endif
     case OUT_DRIVER_NONE:
     case OUT_DRIVER_COUNT:
     default:
@@ -89,6 +100,11 @@ void out_render_hw_release(const out_slot_t *s)
     case OUT_DRIVER_PPM:         out_ppm_release(s->pin);   break;
     case OUT_DRIVER_DSHOT:
     case OUT_DRIVER_DSHOT_BIDIR: out_dshot_release(s->pin); break;
+    case OUT_DRIVER_SBUS:
+#if IOMCU_SBUS
+        out_sbus_release(s->pin);
+#endif
+        break;
     case OUT_DRIVER_NONE:
     case OUT_DRIVER_COUNT:
     default:                                                break;
@@ -148,6 +164,17 @@ bool out_render_hw_dshot_wake(uint8_t pin)
 void out_render_hw_dshot_send(uint8_t pin, uint16_t value, bool telemetry)
 {
     out_dshot_send(pin, value, telemetry);
+}
+
+bool out_render_hw_sbus_send(uint8_t pin, const uint8_t *frame)
+{
+#if IOMCU_SBUS
+    return out_sbus_send(pin, frame);
+#else
+    (void)pin;
+    (void)frame;
+    return false;
+#endif
 }
 
 uint32_t out_render_hw_us(void)
@@ -219,6 +246,23 @@ void outputs_hw_service(const outputs_t *o)
 {
     out_render_service(&s_render, o);
 }
+
+#if IOMCU_SBUS
+void outputs_hw_sbus_flags(uint8_t flags)
+{
+    out_render_sbus_flags(&s_render, flags);
+}
+
+uint16_t outputs_hw_sbus_frames(void)
+{
+    return out_render_sbus_frames(&s_render);
+}
+
+uint16_t outputs_hw_sbus_not_sent(void)
+{
+    return out_render_sbus_not_sent(&s_render);
+}
+#endif
 
 bool outputs_hw_erpm(uint32_t *erpm, uint32_t *age_ms)
 {

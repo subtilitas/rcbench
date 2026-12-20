@@ -1140,6 +1140,31 @@ TEST_CASE(a_sweep_needs_the_surfaces_armed)
     CHECK_EQ(say(LINK_SV_RESUME, T0 + 240u), LINK_NACK_BAD_VALUE);
 }
 
+/*
+ * A page with no target (servo_page_block()) refuses a sweep, a hold and a
+ * resume with BAD_VALUE, stops what was running, takes a stop, and takes
+ * them again once the block is lifted.
+ */
+TEST_CASE(a_page_with_no_target_refuses_what_would_move_a_surface)
+{
+    fresh(true);
+    CHECK_EQ(sweep(1u, 1000u, 400u, 0u, T0), 0u);
+    CHECK(reg(LINK_SV_SWEEP) != 0u);
+    servo_page_block(&pg, &o, true);
+    CHECK_EQ(reg(LINK_SV_SWEEP), 0u);
+    CHECK_EQ(sweep(1u, 1000u, 400u, 0u, T0), LINK_NACK_BAD_VALUE);
+    const uint16_t hold = LINK_SV_HOLD;
+    CHECK_EQ(servo_page_write(&pg, LINK_SV_SWEEP, 1u, &hold, &o, T0),
+             LINK_NACK_BAD_VALUE);
+    const uint16_t stop = 0u;
+    CHECK_EQ(servo_page_write(&pg, LINK_SV_SWEEP, 1u, &stop, &o, T0), 0u);
+    servo_page_block(&pg, &o, true);            /* unchanged: nothing */
+    servo_page_block(&pg, &o, false);
+    CHECK_EQ(sweep(1u, 1000u, 400u, 0u, T0), 0u);
+    servo_page_block(NULL, &o, true);
+    servo_page_block(&pg, NULL, true);
+}
+
 int main(void)
 {
     RUN(a_sweep_needs_the_bench_armed);
@@ -1179,5 +1204,6 @@ int main(void)
     RUN(a_finished_sweep_keeps_its_center_for_500_ms_across_the_tick_wrap);
     RUN(a_sweep_needs_the_surfaces_armed);
     RUN(a_restored_rate_is_the_rate_before);
+    RUN(a_page_with_no_target_refuses_what_would_move_a_surface);
     return test_summary("servo_page");
 }
