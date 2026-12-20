@@ -611,19 +611,19 @@ TEST_CASE(the_urgent_call_sends_an_owed_off_alone_and_nothing_otherwise)
 {
     fresh_link();
     map_1_to_4_panel();
-    CHECK_EQ(rx_pass_link_urgent(&g_l, xchg, NULL), 0u);
+    CHECK_EQ(rx_pass_link_urgent(&g_l, g_ms, xchg, NULL), 0u);
     ask(1u);
     run(100u);
-    CHECK_EQ(rx_pass_link_urgent(&g_l, xchg, NULL), 0u);   /* ON stands */
+    CHECK_EQ(rx_pass_link_urgent(&g_l, g_ms, xchg, NULL), 0u);   /* ON stands */
     g_log_n = 0u;
     ask(2u);
-    CHECK_EQ(rx_pass_link_urgent(&g_l, xchg, NULL), 1u);
+    CHECK_EQ(rx_pass_link_urgent(&g_l, g_ms, xchg, NULL), 1u);
     CHECK_EQ(g_log_n, 1u);
     CHECK(g_log[0].write);
     CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
-    CHECK_EQ(rx_pass_link_urgent(&g_l, xchg, NULL), 0u);   /* nothing owed */
-    CHECK_EQ(rx_pass_link_urgent(NULL, xchg, NULL), 0u);
-    CHECK_EQ(rx_pass_link_urgent(&g_l, NULL, NULL), 0u);
+    CHECK_EQ(rx_pass_link_urgent(&g_l, g_ms + 1u, xchg, NULL), 0u);   /* nothing owed */
+    CHECK_EQ(rx_pass_link_urgent(NULL, g_ms, xchg, NULL), 0u);
+    CHECK_EQ(rx_pass_link_urgent(&g_l, g_ms, NULL, NULL), 0u);
 }
 
 TEST_CASE(a_stop_edge_owes_the_off_first_in_the_next_pass)
@@ -635,9 +635,76 @@ TEST_CASE(a_stop_edge_owes_the_off_first_in_the_next_pass)
     rx_pass_link_stop(&g_l);
     g_deaf_reads = true;
     g_log_n = 0u;
-    CHECK_EQ(rx_pass_link_urgent(&g_l, xchg, NULL), 1u);
+    CHECK_EQ(rx_pass_link_urgent(&g_l, g_ms, xchg, NULL), 1u);
     CHECK(g_log[0].write);
     CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+}
+
+TEST_CASE(an_off_after_three_lost_replies_is_sent_first_and_repeated_until_confirmed)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    /* Three replies are lost: the page is unknown, the IOmcu still runs. */
+    g_deaf = 1u;
+    run(1700u);
+    CHECK(!feed().known);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    ask(2u);
+    g_log_n = 0u;
+    g_ms += 0u;
+    run(5u);
+    /* ENABLE 0 goes out first in the pass although the cache says 0. */
+    CHECK(g_log_n >= 1u);
+    CHECK(g_log[0].write);
+    CHECK_EQ(g_log[0].off, (uint8_t)LINK_RP_ENABLE);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    /* It is tried again in each pass, and not before a read confirms. */
+    {
+        unsigned off_writes = 0u;
+
+        run(50u);
+        for (unsigned i = 0u; i < g_log_n; ++i) {
+            off_writes += (g_log[i].write && g_log[i].off == (uint8_t)LINK_RP_ENABLE)
+                              ? 1u : 0u;
+        }
+        CHECK(off_writes >= 5u);
+    }
+    g_deaf = 0u;
+    run(20u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    {
+        const unsigned writes = g_writes;
+
+        run(200u);
+        CHECK_EQ(g_writes, writes);   /* confirmed: nothing more is owed */
+    }
+}
+
+TEST_CASE(an_ask_that_ends_after_an_enable_was_sent_owes_an_off_but_a_refusal_does_not)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    arm();
+    g_safe = false;
+    ask(1u);
+    run(40u);
+    CHECK_EQ(feed().reason, RXP_R_ARMED);
+    CHECK_EQ(g_writes, 0u);                 /* nothing was sent, nothing owed */
+    g_safe = true;
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    rx_pass_link_stop(&g_l);
+    g_deaf = 1u;
+    g_log_n = 0u;
+    run(10u);
+    CHECK(g_log_n >= 1u);                   /* the stop owes the ENABLE 0 */
+    CHECK(g_log[0].write);
 }
 
 TEST_CASE(wants_line_from_on_until_the_ask_ends)
@@ -700,6 +767,8 @@ int main(void)
     RUN(an_off_is_the_first_exchange_even_with_a_status_read_pending_and_lost);
     RUN(the_urgent_call_sends_an_owed_off_alone_and_nothing_otherwise);
     RUN(a_stop_edge_owes_the_off_first_in_the_next_pass);
+    RUN(an_off_after_three_lost_replies_is_sent_first_and_repeated_until_confirmed);
+    RUN(an_ask_that_ends_after_an_enable_was_sent_owes_an_off_but_a_refusal_does_not);
     RUN(wants_line_from_on_until_the_ask_ends);
     RUN(the_time_wraps_at_2_pow_32_ms);
     return test_summary("rx_pass_link");

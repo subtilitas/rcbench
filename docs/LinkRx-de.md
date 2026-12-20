@@ -328,7 +328,12 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
 - AUS schreibt `ENABLE` 0 als erste Übertragung des nächsten 5ms-Durchlaufs des
   Control-Tasks, gleich nach dem Arming-Dienst und vor den Statuslesungen der
   Leitung und jeder Übertragung einer anderen Page, in jedem
-  Prüfstandszustand. Der eigene Stopp des Panels schuldet dasselbe Schreiben.
+  Prüfstandszustand. Der eigene Stopp des Panels schuldet dasselbe Schreiben, ebenso das Ende
+  einer Anfrage, die `ENABLE` 1 gesendet hat. Der zwischengespeicherte Status
+  entscheidet nicht: nach 3 unbeantworteten Übertragungen in Folge gilt die
+  Page als unbekannt, und unbekannt heißt, sie kann an sein. Ein
+  unbeantwortetes `ENABLE` 0 wird in jedem Durchlauf erneut gesendet, bis ein
+  Schreiben bestätigt wird oder eine Lesung 0 sagt.
 - Ein EIN, das keinen Link oder einen IOmcu ohne die Page findet (vor 4.53
   oder ohne `LINK_CAP_RECEIVER`), wird sofort abgelehnt: keine Anfrage bleibt
   stehen, die Leitung wird dafür nicht gehalten, der Grund ist `RXP_R_LINK`
