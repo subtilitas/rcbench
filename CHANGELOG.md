@@ -33,6 +33,23 @@ history is in git.
   failsafe values reads LIVE. Above about 190 frames a second whole bursts are
   dropped and counted in LINE ERR (not measured on a receiver). Source: TBS,
   Crossfire protocol specification ([Receiver buses](docs/Receivers.md)).
+- S.BUS output, panel half: OUTPUTS offers S.BUS (71Hz) and S.BUS FAST
+  (143Hz) in a second column of the protocol list while the IOmcu reports
+  `LINK_CAP_SBUS_OUT`; each takes one pin and the bank's 8 channels. SERVO's
+  LIVE and SWEEP lists end in an S.BUS block while the output is bound as
+  S.BUS: the line's rate and frame counts, the S.BUS servo (S.BUS 1 to S.BUS 8)
+  a command is for, and the flag channels CH17 and CH18, which are OFF at
+  every start. A command names its servo in `servo_cmd_t.sbus_id`; the other
+  channels of the line stay at rest and a release settles all of them.
+  `sbus_link` writes `SBUS_CTL` `FLAGS` when they change and every 1,000ms and
+  reads `FRAMES` and `NOT_SENT` ([S.BUS servos](docs/Servo.md#sbus-servos),
+  [S.BUS servos on J2](docs/Carrier.md#sbus-servos-on-j2)).
+- SERVO on an S.BUS output: a position, a sweep, a hold and a resume go to the
+  IOmcu only after it confirmed `SBUS_CTL` `SERVO` with the servo the
+  command names (`servo_link_sbus_ack()`; the register is read back after each
+  write, and a write without a clean answer leaves the value unknown); until then the command waits and is
+  repeated every 100ms, and after 2,000ms it is dropped, a sweep shows as
+  refused and the band names the cause. A release is not held back.
 - S.BUS output, IOmcu half (link 4.52): an `OUTPUTS` slot with the driver 5
   sends one S.BUS frame (25 bytes, 16 channels of 11 bits, CH17 and CH18 from
   `SBUS_CTL`) every 14000us (rate 71) or 7000us (rate 143) on one pin of boards

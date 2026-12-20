@@ -1468,6 +1468,9 @@ UI_TEXT(PK_TAG_SERVO, 5,
 UI_TEXT(PK_TAG_PPM, 5,
     "PPM",
     "PPM")
+UI_TEXT(PK_TAG_SBUS, 5,
+    "S.BUS",
+    "S.BUS")
 /* A PROG PORT's pin.  On a bench with more than one port the port's
  * number, one digit, follows it: 4 cells and the digit make 5. */
 UI_TEXT(PK_TAG_PORT, 4,
@@ -6669,6 +6672,16 @@ UI_TEXT(SV_PG_OUTPUT, 0,
 UI_TEXT(SV_PG_TEST, 12,
     "TEST",
     "TEST")
+/* LIVE's and SWEEP's list: the S.BUS line the output is bound as. */
+UI_TEXT(SV_PG_SBUS, 12,
+    "S.BUS",
+    "S.BUS")
+UI_TEXT(SV_SBUS_LINE, 60,
+    "%uHz  %u frames  %u not sent",
+    "%uHz  %u Rahmen  %u nicht gesendet")
+UI_TEXT(SV_SBUS_LINE_NONE, 60,
+    "%uHz  frames not read",
+    "%uHz  Rahmen nicht gelesen")
 UI_TEXT(SV_PG_DUT, 0,
     "DUT",
     "PRÜFLING")
@@ -7828,6 +7841,9 @@ UI_TEXT(ALERT_SWEEP_RESUME_REFUSED, 94,
 UI_TEXT(ALERT_SWEEP_RESUME_UNTIMED, 94,
     "Pause was not confirmed. Sweep starts again.",
     "Pause wurde nicht bestätigt. Sweep beginnt von vorn.")
+UI_TEXT(ALERT_SBUS_SERVO, 94,
+    "S.BUS servo not confirmed by the IOmcu within 2s. Command not sent.",
+    "S.BUS-Servo vom IOmcu nicht innerhalb von 2s bestätigt. Befehl nicht gesendet.")
 UI_TEXT(ALERT_CARD_SLOW, 94,
     "Card too slow. Run not recorded.",
     "Karte zu langsam. Lauf nicht aufgezeichnet.")
@@ -12258,6 +12274,24 @@ UI_SETTING_LABEL(SET_SERVO_PORT_PWM,
 UI_SETTING_HELP(SET_SERVO_PORT_PWM,
     "PWM output when the programming port is the target",
     "PWM am Programmierport, wenn er das Ziel ist")
+UI_SETTING_LABEL(SET_SBUS_ID,
+    "S.BUS servo",
+    "S.BUS-Servo")
+UI_SETTING_HELP(SET_SBUS_ID,
+    "The S.BUS channel of the servo the tester drives",
+    "Der S.BUS-Kanal des Servos, das der Tester ansteuert")
+UI_SETTING_LABEL(SET_SBUS_CH17,
+    "S.BUS CH17",
+    "S.BUS CH17")
+UI_SETTING_HELP(SET_SBUS_CH17,
+    "The digital channel 17 of the S.BUS frame; OFF at every start",
+    "Der digitale Kanal 17 des S.BUS-Rahmens; bei jedem Start AUS")
+UI_SETTING_LABEL(SET_SBUS_CH18,
+    "S.BUS CH18",
+    "S.BUS CH18")
+UI_SETTING_HELP(SET_SBUS_CH18,
+    "The digital channel 18 of the S.BUS frame; OFF at every start",
+    "Der digitale Kanal 18 des S.BUS-Rahmens; bei jedem Start AUS")
 UI_SETTING_LABEL(SET_KST_EXPERT,
     "KST EXPERT MODE",
     "KST EXPERT MODE")
@@ -12868,6 +12902,18 @@ UI_TEXT(ALERT_ESC_NOT_BACK_NODE, 94,
 UI_TEXT(ALERT_YGE_NOT_BACK_NODE, 94,
     "YGE ESC: NODE S%u did not take its pin back. ARM stays refused; CLOSE tries again.",
     "YGE-ESC: MODUL S%u nahm den Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
+
+/* The S.BUS servo the tester drives, by its S.BUS channel. */
+UI_OPTIONS(sbus_id)
+UI_OPTION("S.BUS 1", "S.BUS 1")
+UI_OPTION("S.BUS 2", "S.BUS 2")
+UI_OPTION("S.BUS 3", "S.BUS 3")
+UI_OPTION("S.BUS 4", "S.BUS 4")
+UI_OPTION("S.BUS 5", "S.BUS 5")
+UI_OPTION("S.BUS 6", "S.BUS 6")
+UI_OPTION("S.BUS 7", "S.BUS 7")
+UI_OPTION("S.BUS 8", "S.BUS 8")
+UI_OPTIONS_END(sbus_id)
 
 /* The series of the programmer for servos by Hitec, in hitec_family_t's
  * order. */

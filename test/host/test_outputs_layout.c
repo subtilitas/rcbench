@@ -122,7 +122,7 @@ TEST_CASE(the_protocol_list_rows_are_a_finger_tall_and_end_above_the_band)
 {
     CHECK_EQ(OU_POP_ROW, UI_TAP_MIN);
     /* The protocols' column, its 4px margins and its 4px shadow. */
-    CHECK(OU_DD_Y + 8 + (int)OUTBIND_PROTOS * OU_POP_ROW + 4 <= OU_FOOT);
+    CHECK(OU_DD_Y + 8 + (int)OUTBIND_LIST_ROWS * OU_POP_ROW + 4 <= OU_FOOT);
     for (int l = 0; l < (int)UI_LANG_COUNT; ++l) {
         ui_text_set_language((ui_lang_t)l);
         fresh();
@@ -142,7 +142,7 @@ TEST_CASE(the_protocol_list_rows_are_a_finger_tall_and_end_above_the_band)
         /* The protocols' last row, DSHOT600 BIDIR, on its bottom row. */
         tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);
         tap(OU_POP_X(0),
-            OU_POP_ROW_Y((int)OUTBIND_PROTOS - 1) + OU_POP_ROW / 2 - 1);
+            OU_POP_ROW_Y((int)OUTBIND_LIST_ROWS - 1) + OU_POP_ROW / 2 - 1);
         CHECK_EQ(outputs_screen_port_shown(), -1);
         CHECK_EQ((int)outputs_screen_binding()->proto,
                  proto_row("DSHOT600 BIDIR"));

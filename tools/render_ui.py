@@ -232,6 +232,8 @@ SCREENS = {
     # The hub's list, the servo profile; SWEEP's list; TEST's and LIMIT
     # RUN's cards and their pages of rows, one level down.
     "servo-settings": ("servo-settings.png", "servo", "dark"),
+    # LIVE's list with the output bound as S.BUS FAST: the S.BUS block.
+    "servo-sbus-settings": ("servo-sbus-settings.png", "servo", "dark"),
     "servo-label-rows": ("servo-label-rows.png", "servo", "dark"),
     "servo-label-pick": ("servo-label-pick.png", "servo", "dark"),
     # SERVO LABEL's PRINT row: the printer bound and idle; a label in

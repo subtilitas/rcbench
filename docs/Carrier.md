@@ -154,6 +154,28 @@ SWITCHES IT ON` on the PROG 5V and PORT PWM rows while SAFE. A step that
 fails names itself in the alert band and ends with the bench SAFE, PROG 5V
 off.
 
+## S.BUS servos on J2
+
+One J2 position carries an S.BUS line: OUTPUTS binds PWM01 to PWM04 as
+S.BUS or S.BUS FAST, and the signal pin is the line, 100,000 baud, 8 bits,
+even parity, 2 stop bits, inverted, idle low, through the position's 120Ω
+resistor ([S.BUS output](Link.md#sbus-output)). S.BUS servos hang
+on that one pin, each set to its own channel (the servo's own setting or
+programmer), 8 channels at most; the signal wires of the servos are joined
+at one point or at a hub, and + and GND go to the rail of the position (J2 positions 1 and
+2 VCC_SERVOPORT_B, 3 and 4 VCC_SERVOPORT_A), which the PD mini feeds. The
+other three J2 positions carry no signal while the S.BUS slot is bound: the
+slot takes all 8 channels of the bank, as PPM does. A servo on S.BUS does
+not need the PWM frame rate; the SERVO screen's FRAME RATE applies to PWM
+outputs only.
+
+The number of servos a rail carries is set by the PD mini's current limit
+and the current each servo draws; it is not computed here. A rail reads its
+current on SERVO RAIL A or B ([The current monitor](#the-current-monitor)).
+The wiring of a servo's S.BUS signal wire to a 3.3V logic pin through the
+120Ω resistor is not measured with any servo; the S.BUS servos' input level
+and the length of a daisy chain they accept are not measured.
+
 ## Power
 
 | Part | Input | Output | Switched by |
