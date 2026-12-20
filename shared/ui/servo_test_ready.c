@@ -331,7 +331,7 @@ const char *test_hold_blocked(test_row_t *row)
 {
     /* A node target: SERVO NODE > TEST's run on the port (CK_NODE), never
      * a local output instead. */
-    const char *node = nr_on() ? NULL : servo_node_target_arm_refusal();
+    const char *node = nr_on() ? NULL : servo_arm_refusal();
     if (node != NULL) {
         if (row != NULL) {
             *row = TRR_PORT;

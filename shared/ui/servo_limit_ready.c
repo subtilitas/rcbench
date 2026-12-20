@@ -323,7 +323,7 @@ bool lim_seq_fixes(const char *why)
 const char *lim_hold_blocked(limrun_row_t *row)
 {
     /* A node target: refused, never a local output instead. */
-    const char *node = servo_node_target_arm_refusal();
+    const char *node = servo_arm_refusal();
     if (node != NULL) {
         if (row != NULL) {
             *row = LRR_PORT;

@@ -244,10 +244,11 @@ void post(servo_cmd_kind_t kind, uint16_t us)
         && kind != SERVO_CMD_ARM) {
         return;
     }
-    /* No ARM on a node target this screen does not drive: the local
+    /* No ARM on a node target this screen does not drive, nor on an output
+     * the receiver feeds, whatever mode asks: the local
      * outputs never stand in for it (servo_node_target.h). */
     if (kind == SERVO_CMD_ARM) {
-        const char *node = servo_node_target_arm_refusal();
+        const char *node = servo_arm_refusal();
         if (node != NULL) {
             ui_router_set_alert(node);
             return;

@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "servo_node_target.h"
+#include "rx_pass_map.h"
 
 #include <stdio.h>
 
@@ -100,4 +101,11 @@ const char *servo_node_target_arm_refusal(void)
     (void)port_ref_compact(&r, name, sizeof(name));
     snprintf(line, sizeof(line), TR(PREF_NOT_HERE), name);
     return line;
+}
+
+const char *servo_arm_refusal(void)
+{
+    const char *node = servo_node_target_arm_refusal();
+
+    return node != NULL ? node : rxp_servo_refusal();
 }

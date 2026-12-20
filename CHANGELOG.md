@@ -13,8 +13,10 @@ history is in git.
   output of the overview (CH 1 to CH 16, REVERSE, REMOVE) that maps the
   output's bank channel, 8 channels from the first page; the map is kept in the
   settings `rxp_map0` to `rxp_map15` and the switch starts OFF. The band shows
-  RX>PWM in LIVE and HOLD on every screen. SERVO refuses ARM on an output the
-  receiver feeds. The board view and the Dial have no list. S.BUS and SUMD
+  RX>PWM in LIVE and HOLD on every screen. Every SERVO mode (LIVE,
+  SWEEP, TEST, LIMIT RUN, RUDDER, RUDDER AUTO) refuses ARM and its start on an
+  output the receiver feeds through one gate, and an ARM held when the feeding
+  starts is disarmed. The board view and the Dial have no list. S.BUS and SUMD
   only; nothing ran on a panel, an IOmcu, a receiver or a servo
   ([Receivers](docs/Receivers.md#receiver-to-pwm-outputs)).
 - S.BUS output, IOmcu half (link 4.52): an `OUTPUTS` slot with the driver 5

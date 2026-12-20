@@ -28,7 +28,7 @@
  * an armed bench are exclusive.  DISARM is always taken. */
 bool svs_arm_locked(void)
 {
-    return (prog_holds() || servo_node_target_arm_refusal() != NULL || servo_limrun_running(&s.lim)
+    return (prog_holds() || servo_arm_refusal() != NULL || servo_limrun_running(&s.lim)
             || servo_rauto_running(&s.ra.run))
            && !s.gate.armed;
 }
