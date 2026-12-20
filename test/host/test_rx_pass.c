@@ -69,7 +69,7 @@ TEST_CASE(the_default_endpoints_give_the_receiver_pulse_to_1us)
 TEST_CASE(the_raw_values_at_the_ends_of_the_sbus_range_reach_the_pulse)
 {
     static const struct { uint16_t raw; uint16_t pulse; } k_t[] = {
-        { 0u, 1000u }, { 172u, 1000u }, { 992u, 1500u }, { 1811u, 2000u },
+        { 0u, 1000u }, { 224u, 1000u }, { 1024u, 1500u }, { 1824u, 2000u },
         { 2047u, 2000u },
     };
     uint8_t b[SBUS_FRAME_BYTES];
