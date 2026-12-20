@@ -117,6 +117,10 @@ typedef struct {
     uint8_t       bus;      /**< the bus asked for, an rxbus_id_t            */
     uint8_t       open_bus; /**< the bus the page reports open, 0xFF while it
                                  holds no line                              */
+    bool          old_iomcu;  /**< the IOmcu is before 4.54: a change of bus
+                                 would give the pin back to its port        */
+    bool          bus_refused; /**< a change of bus on the held port was
+                                 refused for that reason                    */
     uint8_t       auto_state; /**< the bus search, an rxbus_auto_state_t;
                                  filled by the control task's pass          */
     bool          silent;   /**< RUN and no frame within the bus's timeout   */
@@ -144,7 +148,11 @@ typedef struct {
     rxbus_t *bus;          /**< the decoder of the bus asked for            */
     bool     up;           /**< an IOmcu answers                            */
     bool     has_page;     /**< it has the pages                            */
-    bool     known;        /**< RX_CTL was read since the link came up      */
+    bool     known;        /**< RX_CTL was read and no exchange has failed
+                                since                                       */
+    bool     seen;         /**< RX_CTL was read since the link came up: regs
+                                hold a page's state, however many exchanges
+                                have failed since                           */
     bool     want_open;    /**< the screen asks for the line                */
     uint8_t  want_port;    /**< its port                                    */
     uint8_t  want_bus;     /**< its bus                                     */
@@ -153,6 +161,8 @@ typedef struct {
     bool     open_sent;    /**< an OPEN or REFORMAT went and its answer is
                                 not read                                    */
     bool     sent_reformat; /**< it was a REFORMAT                           */
+    bool     bus_refused;  /**< rx_link_want() kept the held bus: the IOmcu
+                                cannot change it without releasing the pin  */
     bool     can_reformat; /**< the IOmcu speaks 4.54: a held line changes
                                 bus without the pin going back              */
     uint32_t refused_ms;   /**< when the refusal was read                   */
@@ -246,6 +256,17 @@ void rx_link_resume(rx_link_t *l);
  * @return true while parked.
  */
 bool rx_link_parked(const rx_link_t *l);
+
+/**
+ * @brief Whether the IOmcu can change the bus of a held port without giving
+ *        the pin back (REFORMAT, from 4.54).  Before 4.54 the panel refuses
+ *        AUTO and a change of bus on a held port: closing and opening the
+ *        line would let the port's PWM pulse on the receiver's signal line
+ *        between the two.  True while no IOmcu with the page is known.
+ * @param l The module.
+ * @return false for an IOmcu with the page that is before 4.54.
+ */
+bool rx_link_keeps_pin(const rx_link_t *l);
 
 /**
  * @brief Tells it the link is gone.

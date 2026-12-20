@@ -269,6 +269,84 @@ TEST_CASE(a_restart_after_a_stop_reopens_the_line_through_the_status_reads)
     }
 }
 
+TEST_CASE(a_reformat_on_the_same_bus_starts_the_receive_session_again)
+{
+    rx_link_feed_t f;
+
+    fresh();
+    open_line(0u);
+    frames(3u, 1500u);
+    ms(60u);
+    f = feed();
+    CHECK_EQ(f.stats.frames, 3u);
+    /* The panel has read block 1; the restart makes the page number its
+     * blocks from 1 again. */
+    rx_link_stop(&g_l);
+    ms(30u);
+    rx_link_restart(&g_l);
+    ms(60u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK_EQ(h.reforms, 1u);
+    f = feed();
+    CHECK_EQ(f.stats.frames, 0u);               /* the decoder started again */
+    CHECK(!f.have);
+    frames(5u, 1700u);
+    ms(120u);
+    f = feed();
+    CHECK(f.have);
+    CHECK_EQ(f.stats.frames, 5u);               /* the new block is not a duplicate */
+    CHECK_EQ(f.frame.us[0], 1700u);
+}
+
+TEST_CASE(a_restart_whose_status_reads_go_unanswered_is_not_taken_for_a_new_stop)
+{
+    /* The user's restart of a known STOPPED line; the IOmcu answers nothing
+     * for 0 to 120ms (the status reads time out and the page's state is no
+     * longer known); the first read afterwards finds the same STOPPED page. */
+    for (unsigned deaf = 0u; deaf <= 120u; deaf += 5u) {
+        fresh();
+        open_line(0u);
+        frames(3u, 1500u);
+        ms(20u);
+        rx_link_stop(&g_l);
+        ms(60u);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+        rx_link_restart(&g_l);
+        g_deaf = deaf != 0u;
+        ms(deaf);
+        g_deaf = false;
+        ms(300u);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+        CHECK(!rx_link_parked(&g_l));
+        CHECK_EQ(feed().status, RX_LINK_S_RUN);
+    }
+}
+
+TEST_CASE(a_page_that_parks_again_after_a_resume_is_a_new_stop_even_unseen)
+{
+    fresh();
+    open_line(0u);
+    ms(20u);
+    g_safe = false;                         /* the page parks itself */
+    ms(60u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK(rx_link_parked(&g_l));
+    g_safe = true;
+    rx_link_restart(&g_l);
+    ms(60u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK(!rx_link_parked(&g_l));
+    /* It parks again while the panel's reads go unanswered, and the reads
+     * come back to a page that has been STOPPED for less time than before. */
+    g_deaf = true;
+    g_safe = false;
+    ms(20u);
+    g_deaf = false;
+    ms(80u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK(rx_link_parked(&g_l));
+}
+
 TEST_CASE(a_restart_while_the_page_is_free_opens_at_once)
 {
     fresh();
@@ -610,6 +688,53 @@ TEST_CASE(the_bus_face_lists_auto_then_the_decoded_buses_and_a_row_chooses_one)
     CHECK_EQ(bus, RXBUS_AUTO_ASK);
 }
 
+TEST_CASE(an_iomcu_before_4_54_has_no_auto_row_and_the_state_line_says_why)
+{
+    static gfx_color_t fbuf[1024 * 600];
+    gfx_canvas_t cv;
+    rx_link_feed_t f;
+
+    gfx_canvas_init(&cv, fbuf, 1024, 600, 1024);
+    screen_fresh();
+    memset(&f, 0, sizeof(f));
+    f.status = RX_LINK_S_IDLE;
+    f.old_iomcu = true;
+    analyser_screen_feed(&f);
+    g_scr->render(&cv, 0);
+    /* The list starts with S.BUS: the first row chooses it, not AUTO. */
+    tap(390, 30);
+    tap(390, 64 + 24);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), (int)RXBUS_SBUS + 1);
+    /* 4 rows past the first reach EX250, the fifth row of the list. */
+    tap(390, 30);
+    tap(390, 64 + 24 + 48 * 4);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), (int)RXBUS_EXBUS_FAST + 1);
+    /* A sixth row is no row. */
+    tap(390, 30);
+    tap(390, 64 + 24 + 48 * 5);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), (int)RXBUS_EXBUS_FAST + 1);
+    /* AUTO in the setting with an IOmcu before 4.54: the state line says so;
+     * a refused change of bus on the held port says that. */
+    settings_set(SET_RX_BUS, 0.0f);
+    f.auto_state = RXBUS_AUTO_REFUSED;
+    analyser_screen_feed(&f);
+    g_scr->render(&cv, 1);
+    CHECK(analyser_screen_why_lines(TR(AN_WHY_AUTO_OLD)) <= 3);
+    f.auto_state = 0u;
+    f.status = RX_LINK_S_RUN;
+    f.bus_refused = true;
+    analyser_screen_feed(&f);
+    g_scr->render(&cv, 0);
+    CHECK(analyser_screen_why_lines(TR(AN_WHY_BUS_HELD)) <= 3);
+    /* An IOmcu of 4.54 gets its AUTO row back. */
+    f.old_iomcu = false;
+    f.bus_refused = false;
+    analyser_screen_feed(&f);
+    tap(390, 30);
+    tap(390, 64 + 24);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), 0);
+}
+
 TEST_CASE(the_bus_row_and_the_state_line_name_the_bus_on_trial_and_the_bus_found)
 {
     static gfx_color_t fbuf[1024 * 600];
@@ -839,6 +964,9 @@ int main(void)
     RUN(a_lost_byte_resyncs_the_decoder_for_the_next_frame);
     RUN(the_panel_stop_parks_the_line_and_the_screen_says_stopped);
     RUN(a_restart_after_a_stop_reopens_the_line_through_the_status_reads);
+    RUN(a_reformat_on_the_same_bus_starts_the_receive_session_again);
+    RUN(a_restart_whose_status_reads_go_unanswered_is_not_taken_for_a_new_stop);
+    RUN(a_page_that_parks_again_after_a_resume_is_a_new_stop_even_unseen);
     RUN(a_restart_while_the_page_is_free_opens_at_once);
     RUN(a_board_without_the_receiver_page_is_polled_for_nothing);
     RUN(a_pass_with_three_status_reads_leaves_the_data_read_and_its_ack_for_the_next);
@@ -852,6 +980,7 @@ int main(void)
     RUN(the_screen_asks_for_the_line_on_entry_and_gives_it_back_on_leaving);
     RUN(the_port_face_opens_a_list_and_a_row_chooses_the_port);
     RUN(the_bus_face_lists_auto_then_the_decoded_buses_and_a_row_chooses_one);
+    RUN(an_iomcu_before_4_54_has_no_auto_row_and_the_state_line_says_why);
     RUN(the_bus_row_and_the_state_line_name_the_bus_on_trial_and_the_bus_found);
     RUN(a_tap_on_the_state_asks_the_line_again_after_a_stop);
     RUN(the_error_counters_move_without_a_valid_frame);

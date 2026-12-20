@@ -191,6 +191,8 @@ static struct {
     uint8_t  refusal;  /**< the last OPEN's link_rx_ref_t */
     uint8_t  bus;  /**< the bus the feed names, an rxbus_id_t */
     uint8_t       auto_state;  /**< the bus search, an rxbus_auto_state_t */
+    bool          old_iomcu;   /**< the IOmcu is before 4.54: no AUTO */
+    bool          bus_refused; /**< a change of bus on the held port was refused */
     bool          link_have;  /**< the bus's link report is fresh */
     rxbus_link_t  link;  /**< that report */
     bool     fed;  /**< a feed was taken since the screen was reset */
@@ -408,12 +410,17 @@ static gfx_rect_t state_box(void)
     return (gfx_rect_t){ RCARD_X + 12, BADGE_Y, RCARD_W - 24, BADGE_H };
 }
 
+/** @brief Rows of the bus list before the buses: 1 for AUTO, none when the
+ *         IOmcu is before 4.54 and AUTO is not offered. */
+#define AUTO_ROWS (s.old_iomcu ? 0 : 1)
+
 /** @brief Entries of the open list. */
 static int list_count(void)
 {
     rxbus_id_t ids[RXBUS_COUNT];
 
-    return s.list_port ? (int)LINK_PG_PORTS_MAX : bus_entries(ids) + 1;
+    return s.list_port ? (int)LINK_PG_PORTS_MAX
+                       : bus_entries(ids) + AUTO_ROWS;
 }
 
 /** @brief The open list's box, under its face. */
@@ -443,11 +450,13 @@ static const char *list_text(int i, char *buf, size_t n)
         port_text((uint8_t)i, buf, n);
         return buf;
     }
-    if (i == 0) {
+    const int first = AUTO_ROWS;
+
+    if (i < first) {
         return TR(AN_BUS_AUTO);
     }
     (void)bus_entries(ids);
-    return rxbus_name(ids[i - 1]);
+    return rxbus_name(ids[i - first]);
 }
 
 /** @brief Whether entry @p i of the open list is the choice in force. */
@@ -458,11 +467,13 @@ static bool list_chosen(int i)
     if (s.list_port) {
         return i == (int)port_id();
     }
-    if (i == 0) {
+    const int first = AUTO_ROWS;
+
+    if (i < first) {
         return auto_chosen();
     }
     (void)bus_entries(ids);
-    return !auto_chosen() && ids[i - 1] == bus_id();
+    return !auto_chosen() && ids[i - first] == bus_id();
 }
 
 /** @brief Opens or closes a list, and repaints what it covers. */
@@ -479,13 +490,14 @@ static void list_set(bool open, bool port)
 static void list_pick(int i)
 {
     rxbus_id_t ids[RXBUS_COUNT];
+    const int first = AUTO_ROWS;
 
     if (s.list_port) {
         settings_set(SET_RX_PORT, (float)i);
-    } else if (i == 0) {
+    } else if (i >= 0 && i < first) {
         settings_set(SET_RX_BUS, (float)RXBUS_CHOICE_AUTO);
-    } else if (i > 0 && i <= bus_entries(ids)) {
-        settings_set(SET_RX_BUS, (float)((unsigned)ids[i - 1] + 1u));
+    } else if (i >= first && i < bus_entries(ids) + first) {
+        settings_set(SET_RX_BUS, (float)((unsigned)ids[i - first] + 1u));
     }
     list_set(false, false);
     want_post(true);
@@ -561,7 +573,10 @@ void analyser_screen_feed(const rx_link_feed_t *feed)
         s.fed = true;
         ++s.rev;
     }
-    if (s.auto_state != feed->auto_state) {
+    if (s.old_iomcu != feed->old_iomcu || s.bus_refused != feed->bus_refused
+        || s.auto_state != feed->auto_state) {
+        s.old_iomcu = feed->old_iomcu;
+        s.bus_refused = feed->bus_refused;
         s.auto_state = feed->auto_state;
         ++s.rev;
     }
@@ -1088,6 +1103,12 @@ int analyser_screen_why_lines(const char *why)
  */
 static const char *why_text(void)
 {
+    if (s.auto_state == (uint8_t)RXBUS_AUTO_REFUSED) {
+        return TR(AN_WHY_AUTO_OLD);
+    }
+    if (s.bus_refused) {
+        return TR(AN_WHY_BUS_HELD);
+    }
     switch ((rx_link_status_t)s.status) {
     case RX_LINK_S_DOWN:     return TR(AN_WHY_DOWN);
     case RX_LINK_S_NO_PAGE:  return TR(AN_WHY_NO_PAGE);

@@ -49,7 +49,7 @@ receiver is not measured.
 
 OPEN and REFORMAT name the port and the bus. `BUS` is refused for a number past the table.
 
-The panel changes the bus of a held port with REFORMAT: every step of AUTO, a choice of bus in the bus face and the restart of a stopped line. It closes the page only to leave the port or the screen; with an IOmcu before 4.54 it closes and opens the line, and the port's PWM can pulse on the pin between the two.
+The panel changes the bus of a held port with REFORMAT: every step of AUTO, a choice of bus in the bus face and the restart of a stopped line. It closes the page only to leave the port or the screen. With an IOmcu before 4.54 the panel offers no AUTO and makes no change of bus on a held port, because closing and opening the line would give the port the pin between the two and its PWM could pulse on the receiver's signal line; the state line says so, and leaving RECEIVER and entering it again chooses the bus. A restart of a stopped line and a change of port still close and open the line.
 
 | Bus (number) | Baud | Format | Input | Idle pull |
 |---|---|---|---|---|

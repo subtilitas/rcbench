@@ -52,7 +52,7 @@ Die Strombegrenzung der Versorgung für einen Empfänger ist nicht gemessen.
 OPEN und REFORMAT nennen den Port und den Bus. `BUS` wird für eine Nummer jenseits der Tabelle
 abgelehnt.
 
-Das Panel wechselt den Bus eines gehaltenen Ports mit REFORMAT: jeder Schritt von AUTO, die Wahl eines Busses im Bus-Feld und der Neustart einer gestoppten Leitung. Die Page schließt es nur, um den Port oder den Screen zu verlassen; mit einem IOmcu vor 4.54 schließt und öffnet es die Leitung, und die PWM des Ports kann dazwischen auf dem Pin pulsen.
+Das Panel wechselt den Bus eines gehaltenen Ports mit REFORMAT: jeder Schritt von AUTO, die Wahl eines Busses im Bus-Feld und der Neustart einer gestoppten Leitung. Die Page schließt es nur, um den Port oder den Screen zu verlassen. Mit einem IOmcu vor 4.54 bietet das Panel kein AUTO an und wechselt auf einem gehaltenen Port den Bus nicht, weil Schließen und Öffnen der Leitung dem Port den Pin dazwischen gäbe und seine PWM auf der Signalleitung des Empfängers pulsen könnte; die Zustandszeile sagt es, und RECEIVER verlassen und neu öffnen wählt den Bus. Ein Neustart einer gestoppten Leitung und ein Portwechsel schließen und öffnen die Leitung weiterhin.
 
 | Bus (Nummer) | Baudrate | Format | Eingang | Ruhe-Pull |
 |---|---|---|---|---|

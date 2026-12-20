@@ -6,6 +6,15 @@ history is in git.
 
 ## Unreleased
 
+- With an IOmcu before 4.54 the RECEIVER screen offers no AUTO and makes no
+  change of bus on a held port: the state line says `AUTO needs an IOmcu of
+  4.54 or later. Update it.` or `To change the bus, leave RECEIVER and enter it
+  again.` Closing and opening the line would give the port its pin between two
+  buses, and the port's PWM could pulse on the receiver's signal line.
+- The panel starts its receive session again after a REFORMAT that the page
+  took, with the bus unchanged, and a status read of a parked page that
+  follows lost exchanges is not taken for a new STOP: a restart asked in the
+  gap is not parked again.
 - Link 4.54: RX_CTL takes the operation REFORMAT. The held port's line changes
   bus (baud, character format, input inversion, idle pull) and listens with
   the pin still the page's, so the port's PWM does not come back between two

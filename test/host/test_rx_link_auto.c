@@ -29,6 +29,7 @@ static uint8_t    g_port = 0u;
 static bool       g_inject_stop;     /* rx_link_stop() on the next pass */
 static bool       g_inject_restart;  /* rx_link_restart() on the next pass */
 static bool       g_inject_choice;   /* the user picks g_ask on the next pass */
+static bool       g_open = true;            /* the screen holds the line */
 static uint8_t    g_ask = RXBUS_AUTO_ASK;   /* the bus the screen asks */
 
 /* The wire bytes of one frame of @p id. */
@@ -165,7 +166,7 @@ static void auto_ms(unsigned n)
                 rx_auto_choice(&g_a, &g_l);
                 g_inject_choice = false;
             }
-            rx_auto_pass(&g_a, &g_l, &g_set, true, g_port, g_ask, now_ms);
+            rx_auto_pass(&g_a, &g_l, &g_set, g_open, g_port, g_ask, now_ms);
             if (g_inject_stop) {
                 rx_link_stop(&g_l);
                 g_inject_stop = false;
@@ -189,6 +190,7 @@ static void begin(rxbus_id_t stream)
     g_inject_restart = false;
     g_inject_choice = false;
     g_ask = RXBUS_AUTO_ASK;
+    g_open = true;
 }
 
 static unsigned find(rxbus_id_t stream, unsigned max_ms)
@@ -372,7 +374,7 @@ TEST_CASE(a_stop_on_the_pass_the_dwell_ends_parks_the_line_and_the_search)
     /* A link that drops and comes back is a new session: not parked. */
     rx_link_lost(&g_l);
     CHECK(!rx_link_parked(&g_l));
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    rx_link_came_up(&g_l, LINK_PROTOCOL_MINOR, LINK_CAP_RECEIVER);
     rx_link_stop(&g_l);
     CHECK(rx_link_parked(&g_l));
     /* The search stands still however long the line is parked. */
@@ -483,17 +485,67 @@ TEST_CASE(auto_changes_the_bus_without_the_port_getting_its_pin_or_its_pwm_back)
     CHECK_EQ(h.pwm_windows, 1u);
 }
 
-TEST_CASE(an_iomcu_before_4_54_closes_and_opens_and_the_port_gets_the_pin_between)
+TEST_CASE(an_iomcu_before_4_54_runs_no_search_and_changes_no_bus_on_a_held_port)
 {
-    /* The reason for the operation: with CLOSE and OPEN the page is FREE for
-     * a pass or more on every change of bus. */
+    rx_link_feed_t f;
+
+    /* AUTO asked of an IOmcu of 4.51 to 4.53: no search, nothing opened, no
+     * pin given back; the screen is told why. */
     begin(RXBUS_COUNT);
     rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
     h.pwm_armed = true;
     auto_ms(3000u);
-    CHECK(h.gives >= 3u);
-    CHECK(h.pwm_windows >= 3u);
+    f = feed();
+    CHECK(f.old_iomcu);
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_REFUSED);
+    CHECK_EQ(h.n_take, 0u);
+    CHECK_EQ(h.takes, 0);
+    CHECK_EQ(h.gives, 0u);
+    CHECK_EQ(h.pwm_pulses, 0u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_FREE);
+    CHECK(rx_link_keeps_pin(&g_l) == false);
+    /* A bus chosen by hand is opened, and a change of bus on that held port
+     * is refused: no CLOSE, no OPEN, the pin stays the page's. */
+    g_ask = RXBUS_SBUS;
+    g_inject_choice = true;
+    auto_ms(200u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK_EQ(h.takes, 1);
+    CHECK_EQ(feed().bus, RXBUS_SBUS);
+    CHECK(!feed().bus_refused);
+    g_ask = RXBUS_CRSF;
+    g_inject_choice = true;
+    auto_ms(500u);
+    f = feed();
+    CHECK(f.bus_refused);
+    CHECK_EQ(f.bus, RXBUS_SBUS);            /* the bus held */
+    CHECK_EQ(f.open_bus, RXBUS_SBUS);
+    CHECK_EQ(h.takes, 1);
+    CHECK_EQ(h.gives, 0u);
     CHECK_EQ(h.reforms, 0u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    /* A port other than the held one is another matter: it leaves the port. */
+    /* Leaving the screen and entering it again chooses the bus. */
+    g_open = false;
+    auto_ms(100u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_FREE);
+    CHECK_EQ(h.gives, 1u);
+    g_open = true;
+    g_inject_choice = true;
+    auto_ms(200u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK_EQ(feed().bus, RXBUS_CRSF);
+    CHECK(!feed().bus_refused);
+    /* An IOmcu of 4.54 changes the same bus with no refusal. */
+    rx_link_came_up(&g_l, LINK_PROTOCOL_MINOR, LINK_CAP_RECEIVER);
+    CHECK(rx_link_keeps_pin(&g_l));
+    CHECK(rx_link_keeps_pin(NULL));
+    g_ask = RXBUS_SUMD;
+    g_inject_choice = true;
+    auto_ms(300u);
+    CHECK_EQ(feed().bus, RXBUS_SUMD);
+    CHECK(!feed().bus_refused);
+    CHECK(h.reforms >= 1u);
 }
 
 TEST_CASE(a_refused_or_failed_reformat_is_not_sent_again_and_the_next_ask_tries)
@@ -669,6 +721,9 @@ TEST_CASE(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_us
         bool await_unstop = false;   /* a restart asked, STOPPED still read */
         unsigned takes_at = 0u;
         uint32_t seg_end = 0u;
+        uint32_t deaf_until = 0u;     /* the IOmcu answers nothing until then */
+        uint32_t resume_by = 0u;      /* a user ask must have resumed the line */
+        bool stop_since_ask = false;
 
         begin(RXBUS_SBUS);
         for (uint32_t t = 0u; t < 40000u; ++t) {
@@ -698,16 +753,22 @@ TEST_CASE(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_us
                     armed = false;
                     await_unstop = true;
                 }
+                deaf_until = t + 10u + (r >> 8) % 150u;
+                resume_by = t + 2500u;
+                stop_since_ask = g_inject_stop;
                 break;
             case 0:                       /* a STOP of the screen */
+                stop_since_ask = true;
                 g_inject_stop = true;
                 armed = true;
                 takes_at = h.n_take;
                 break;
             case 1:                       /* the stop edge parks the page */
+                stop_since_ask = true;
                 g_stop = true;
                 break;
             case 2:                       /* a safety stop: the page parks */
+                stop_since_ask = true;
                 g_safe = false;
                 break;
             case 3:                       /* the user's tap */
@@ -716,6 +777,9 @@ TEST_CASE(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_us
                     armed = false;
                     await_unstop = true;
                 }
+                deaf_until = t + 10u + (r >> 8) % 150u;
+                resume_by = t + 2500u;
+                stop_since_ask = g_inject_stop;
                 break;
             default:
                 break;
@@ -724,14 +788,26 @@ TEST_CASE(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_us
                 g_stop = false;
                 g_safe = true;
             }
+            g_deaf = t < deaf_until;
             auto_ms(1u);
+            if (resume_by != 0u && t == resume_by) {
+                /* No stop since the user's ask: the line is not parked. */
+                if (!stop_since_ask && g_safe && !g_stop) {
+                    CHECK(feed().status != RX_LINK_S_STOPPED);
+                    CHECK(!rx_link_parked(&g_l));
+                }
+                resume_by = 0u;
+            }
             /* An edge the page took is seen by the module a pass later:
              * the check starts when the status reads STOPPED. */
             if (feed().status != RX_LINK_S_STOPPED && !g_inject_restart
                 && !g_inject_choice && !g_inject_stop) {
                 await_unstop = false;
             }
-            if (!armed && !await_unstop && feed().status == RX_LINK_S_STOPPED) {
+            /* The module judges whether a user ask came after the stop it read;
+             * a read of the same parked page after a blackout is no new stop. */
+            if (!armed && !await_unstop && rx_link_parked(&g_l)
+                && feed().status == RX_LINK_S_STOPPED) {
                 armed = true;
                 takes_at = h.n_take;
             }
@@ -842,7 +918,7 @@ int main(void)
     RUN(a_stop_while_the_line_is_closed_between_two_buses_parks_it_too);
     RUN(the_stop_and_ask_numbers_order_across_the_32_bit_wrap);
     RUN(auto_changes_the_bus_without_the_port_getting_its_pin_or_its_pwm_back);
-    RUN(an_iomcu_before_4_54_closes_and_opens_and_the_port_gets_the_pin_between);
+    RUN(an_iomcu_before_4_54_runs_no_search_and_changes_no_bus_on_a_held_port);
     RUN(a_refused_or_failed_reformat_is_not_sent_again_and_the_next_ask_tries);
     RUN(a_stop_after_a_restart_is_never_undone_by_what_the_page_reports_next);
     RUN(a_choice_of_auto_or_of_the_same_bus_while_parked_resumes_the_line);
