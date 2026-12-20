@@ -104,6 +104,14 @@ what one or a few passes received. The queue holds 4 blocks. A record that does
 not fit a full queue is dropped and counted in `DROPPED`; the next record stored
 carries flag 4.
 
+The panel stamps the bytes of a record at one character time apart from the
+record's stamp. A record that continues the one before (flag 3, no flag 2 or 4)
+takes its first stamp from the last byte before it plus one character time and
+not from its own: the real idle between the bytes of a burst, under 4
+character times each, would otherwise open a gap at the record boundary. A gap
+of 4 character times or more always starts a new burst, so a decoder's frame
+gap (2000us on S.BUS, 1000us on SUMD) sees every real gap between bursts.
+
 Every byte the line received before a stop is readable through `RX_DATA`
 until CLOSE, or counted: a byte lost on the line in `LOST`, a record the queue
 could not hold in `DROPPED`. A stop first disables the line's state machine, so no new

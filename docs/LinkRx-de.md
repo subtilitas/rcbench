@@ -109,6 +109,15 @@ Warteschlange hält 4 Blöcke. Ein Record, der in eine volle Warteschlange nicht
 passt, wird verworfen und in `DROPPED` gezählt; der nächste abgelegte Record
 trägt Flag 4.
 
+Das Panel stempelt die Bytes eines Records im Abstand von einer Zeichenzeit
+ab dem Stempel des Records. Ein Record, der den davor fortsetzt (Flag 3, kein
+Flag 2 oder 4), nimmt seinen ersten Stempel vom letzten Byte davor plus einer
+Zeichenzeit und nicht von seinem eigenen: Die echte Pause zwischen den Bytes
+eines Bursts, je unter 4 Zeichenzeiten, würde sonst an der Recordgrenze eine
+Lücke öffnen. Eine Lücke von 4 Zeichenzeiten oder mehr beginnt immer einen
+neuen Burst, die Frame-Lücke eines Decoders (2000µs bei S.BUS, 1000µs bei SUMD)
+sieht also jede echte Lücke zwischen Bursts.
+
 Jedes Byte, das die Leitung vor einem Stopp empfangen hat, ist über `RX_DATA`
 bis CLOSE lesbar oder gezählt: ein auf der Leitung verlorenes Byte in `LOST`,
 ein Record, den die Warteschlange nicht halten konnte, in `DROPPED`. Ein Stopp
