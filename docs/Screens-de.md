@@ -4370,7 +4370,7 @@ Zuordnung wird auf [OUTPUTS](#outputs) bearbeitet; die Liste nimmt keinen Tipp.
 
 RECEIVER zeigt sechzehn Kanäle in zwei Spalten mit je acht 38px hohen
 Spuren. Jede enthält Kanalname in 10 x 20, Verlauf, einen 56px breiten
-Balken für den aktuellen Wert und Mikrosekunden in 8 x 16. Der Verlauf
+Balken für den aktuellen Wert und Mikrosekunden in 8 x 16; bei S.BUS steht der Rohwert des Empfängers in 6 x 12 unter den Mikrosekunden ([Skala](Receivers-de.md#skala)). Der Verlauf
 fasst 200 Werte, einen pro Pixel: etwa 2,8s bei 71 Frames pro Sekunde,
 also einem S.BUS-Frame alle 14ms. CH17 und CH18 sind die digitalen Kanäle von S.BUS. Ein Bus mit weniger als 16 Kanälen im Frame lässt die Spuren dahinter leer (`---`, keine Spur, kein Balken).
 Ein Glitch erscheint als Spitze einer Spur. Ein Signalausfall setzt einen
@@ -4406,6 +4406,10 @@ zurück, wenn sie geht ([Empfängerbusse](Receivers-de.md)).
 ![Receiver am rbmod-Träger](img/de/analyser-rbmod.png)
 
 ![Die Portliste](img/de/analyser-rbmod-ports.png)
+
+Solange der gezeigte Bus S.BUS ist, hat die Busliste rechts neben den Bussen eine zweite Spalte von 170px mit den Zeilen FUTABA, FRSKY und RADIOLINK; ein Tipp auf eine Zeile setzt die S.BUS-Skala (`sbus_in_scale`) und schließt die Liste ([Skala](Receivers-de.md#skala)). Die Spuren, die die Liste bedeckt, werden nicht gezeichnet. Die Zeile BUS der Zustandskarte lautet `S.BUS RADIOLINK`; ihr Wertfeld ist 202px breit.
+
+![Die Busliste von S.BUS mit der Skala](img/de/analyser-sbus-scale.png)
 
 ![Receiver mit SUMD](img/de/analyser-sumd.png)
 

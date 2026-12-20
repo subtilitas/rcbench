@@ -9,9 +9,9 @@
  *
  * Under test:
  *  - the frame's 16 channels are the slot's channels in order, each through
- *    its endpoints and sbus_from_us(): 1000us is 172, 2000us is 1811, the
+ *    its endpoints and the FUTABA scale (1024 is 1500us, 0.625us a count): 1000us is 224, 2000us is 1824, the
  *    bank's widest endpoints 400us and 2500us clamp to 0 and 2047; a slot of
- *    fewer than 16 channels sends the rest at 992; CH17 and CH18 follow the
+ *    fewer than 16 channels sends the rest at 1024; CH17 and CH18 follow the
  *    renderer's flags and the frame-lost and failsafe bits are never set;
  *  - 14000us and 7000us: the frames are on a grid of whole periods, a pass
  *    late by less than half a period moves no later frame, 72 frames in 1s
@@ -281,11 +281,11 @@ TEST_CASE(a_frame_carries_the_slots_channels_in_order_through_their_endpoints)
     decode(0u, &f);
     for (unsigned k = 0; k < 16u; ++k) {
         const uint16_t us = (uint16_t)(1000u + (cmd[k] * 1000u + 500u) / 1000u);
-        CHECK_EQ(f.channel[k], sbus_from_us(us));
+        CHECK_EQ(f.channel[k], sbus_from_us(SBUS_SCALE_FUTABA, us));
     }
-    /* The limits: 1000us is 172, 2000us is 1811. */
-    CHECK_EQ(f.channel[0], 172u);
-    CHECK_EQ(f.channel[1], 1811u);
+    /* The limits: 1000us is 224, 2000us is 1824 in the FUTABA scale. */
+    CHECK_EQ(f.channel[0], 224u);
+    CHECK_EQ(f.channel[1], 1824u);
     CHECK(!f.ch17 && !f.ch18 && !f.frame_lost && !f.failsafe);
 }
 
@@ -309,10 +309,10 @@ TEST_CASE(the_banks_widest_endpoints_clamp_to_the_ends_of_the_raw_range)
     CHECK(outputs_set(&g_o, 0u, OUT_SPAN, g_ms));
     run_ms(20u);
     decode(g_nframes - 1u, &f);
-    CHECK_EQ(f.channel[0], sbus_from_us(2144u));
+    CHECK_EQ(f.channel[0], sbus_from_us(SBUS_SCALE_FUTABA, 2144u));
 }
 
-TEST_CASE(a_slot_of_fewer_channels_sends_the_rest_at_992)
+TEST_CASE(a_slot_of_fewer_channels_sends_the_rest_at_1024)
 {
     fresh();
     sbus_slot(0u, 4u, 4u, 5u, SBUS_RATE_HZ);   /* bank channels 4 to 7 */
@@ -329,12 +329,12 @@ TEST_CASE(a_slot_of_fewer_channels_sends_the_rest_at_992)
     decode(0u, &f);
     for (unsigned k = 0; k < 4u; ++k) {
         CHECK_EQ(f.channel[k],
-                 sbus_from_us((uint16_t)(1000u + 200u * (k + 1u))));
+                 sbus_from_us(SBUS_SCALE_FUTABA, (uint16_t)(1000u + 200u * (k + 1u))));
     }
     for (unsigned k = 4; k < 16u; ++k) {
-        CHECK_EQ(f.channel[k], 992u);
+        CHECK_EQ(f.channel[k], 1024u);
     }
-    CHECK_EQ(sbus_from_us(1500u), 992u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 1500u), 1024u);
 }
 
 TEST_CASE(the_two_digital_channels_follow_the_flags_and_nothing_else_is_set)
@@ -534,7 +534,7 @@ TEST_CASE(a_channel_that_timed_out_is_sent_at_its_rest_and_the_frames_go_on)
     pass();
     sbus_frame_t f;
     decode(0u, &f);
-    CHECK_EQ(f.channel[0], 1811u);
+    CHECK_EQ(f.channel[0], 1824u);
     /* 600ms with no command: past the 500ms silence timeout. */
     pass_by(100u);
     for (unsigned i = 0; i < 600u; ++i) {
@@ -543,7 +543,7 @@ TEST_CASE(a_channel_that_timed_out_is_sent_at_its_rest_and_the_frames_go_on)
     const unsigned n = g_nframes;
     CHECK(n > 40u);
     decode(n - 1u, &f);
-    CHECK_EQ(f.channel[0], 992u);
+    CHECK_EQ(f.channel[0], 1024u);
     pass_by(14000u);
     CHECK_EQ(g_nframes, n + 1u);
 }
@@ -803,7 +803,7 @@ int main(void)
 {
     RUN(a_frame_carries_the_slots_channels_in_order_through_their_endpoints);
     RUN(the_banks_widest_endpoints_clamp_to_the_ends_of_the_raw_range);
-    RUN(a_slot_of_fewer_channels_sends_the_rest_at_992);
+    RUN(a_slot_of_fewer_channels_sends_the_rest_at_1024);
     RUN(the_two_digital_channels_follow_the_flags_and_nothing_else_is_set);
     RUN(frames_are_14000us_apart_at_rate_71_and_7000us_apart_at_rate_143);
     RUN(a_pass_late_by_less_than_half_a_period_moves_no_later_frame);

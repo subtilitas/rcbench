@@ -135,7 +135,7 @@ static RIG_MAY_GO_UNUSED size_t sbus_bytes(const uint16_t *us, bool failsafe,
 
     memset(&f, 0, sizeof(f));
     for (unsigned i = 0u; i < SBUS_CHANNELS; ++i) {
-        f.channel[i] = sbus_from_us(us[i]);
+        f.channel[i] = sbus_from_us(SBUS_SCALE_FUTABA, us[i]);
     }
     f.failsafe = failsafe;
     f.frame_lost = lost;

@@ -16418,6 +16418,12 @@ UI_SETTING_LABEL(SET_RX_PORT,
 UI_SETTING_HELP(SET_RX_PORT,
     "The programming port the receiver is on, 0 to 3",
     "Der Programmierport, an dem der Empfänger hängt, 0 bis 3")
+UI_SETTING_LABEL(SET_SBUS_IN_SCALE,
+    "S.BUS scale",
+    "S.BUS-Skala")
+UI_SETTING_HELP(SET_SBUS_IN_SCALE,
+    "The S.BUS convention of counts to pulses: 0 FUTABA, 1 FRSKY, 2 RADIOLINK",
+    "Die S.BUS-Zuordnung von Zählwert zu Puls: 0 FUTABA, 1 FRSKY, 2 RADIOLINK")
 UI_SETTING_LABEL(SET_RXP_MAP0,
     "Receiver map 1",
     "Empfängerzuordnung 1")

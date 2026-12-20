@@ -238,8 +238,8 @@ Der Wert ist der Puls des Empfängers über 1000us bis 2000us als Kommando 0 bis
 1000, begrenzt. Endpunkte, Slew und Rolle der Bank wirken dann wie bei jedem
 Kommando: mit den Standard-Endpunkten 1000us bis 2000us ist der Puls gleich dem
 Puls des Empfängers auf 1us, und mit Endpunkten von 760us bis 860us wird
-derselbe Bereich darauf abgebildet. S.BUS 172 bis 1811 sind 1000us bis 2000us;
-bei SUMD ist es das Kanalwort durch 8. Umkehren heißt Kommando 1000 minus Wert.
+derselbe Bereich darauf abgebildet. Der IOmcu liest S.BUS in der Skala FUTABA (1024 ist 1500us, 0,625us je Zähler: 224 bis 1824 sind
+1000us bis 2000us); bei SUMD ist es das Kanalwort durch 8. Umkehren heißt Kommando 1000 minus Wert.
 
 Ein Bank-Kanal kann nur zugeordnet werden, wenn seine Rolle surface ist und
 kein Slot ihn als DShot, bidirektionales DShot oder PPM ausgibt; ein Kanal, den

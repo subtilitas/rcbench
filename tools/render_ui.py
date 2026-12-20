@@ -565,6 +565,8 @@ SCREENS = {
     "analyser-auto": ("analyser-auto.png", "analyser", "dark"),
     "analyser-auto-found": ("analyser-auto-found.png", "analyser", "dark"),
     "analyser-rbmod-ports": ("analyser-rbmod-ports.png", "analyser", "dark"),
+    # The bus list of S.BUS with the three scale rows, RADIOLINK in force.
+    "analyser-sbus-scale": ("analyser-sbus-scale.png", "analyser", "dark"),
     "analyser-rbmod-stopped": ("analyser-rbmod-stopped.png", "analyser",
                                "dark"),
     "analyser-rbmod-held": ("analyser-rbmod-held.png", "analyser", "dark"),

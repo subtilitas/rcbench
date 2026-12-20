@@ -6,6 +6,24 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER: a pick in the bus list, the AUTO row, the port list and the S.BUS
+  scale rows asks for a save of `rx_bus`, `rx_port` and `sbus_in_scale`, so a
+  restart keeps them; before, the three were kept only when another action
+  asked for a save.
+- S.BUS scale: the count-to-pulse mapping is data, three conventions in
+  `protocols/sbus` (`sbus_scale_t`): FUTABA (default, 1024 is 1500us,
+  0.625us a count), FRSKY (EdgeTX, 992 is 1500us, 0.625us a count) and
+  RADIOLINK (171 is 988us, 1024/1703us a count). `sbus_to_us()` and
+  `sbus_from_us()` take the scale, round to the nearest microsecond or count
+  with a half going up and clamp to 800us to 2200us and 0 to 2047. The
+  setting `sbus_in_scale` (0 FUTABA, 1 FRSKY, 2 RADIOLINK) is set on RECEIVER
+  in a second column of the bus list while the bus is S.BUS; the BUS row names
+  the scale, and each lane shows the receiver's count under its pulse. The
+  scale reaches the panel's screen only. The IOmcu decodes S.BUS for RX>PWM
+  and renders the S.BUS output in the FUTABA scale: the S.BUS output's centre
+  is raw 1024 (1500us), 1000us is raw 224 and 2000us raw 1824; before, the
+  line ran through 172 = 1000us and 1811 = 2000us, and 1500us was raw 992
+  ([Receivers](docs/Receivers.md#scale)).
 - RECEIVER, RAW DATA: two lines under RESYNC and BAD TAIL show the line
   counters apart. PARITY, FRAMING, LOST and DROPPED are the parts of LINE ERR;
   BYTES and BURSTS are what the line received. The line under the bytes reads

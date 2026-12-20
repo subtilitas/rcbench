@@ -4042,7 +4042,7 @@ one. An output without a pulse shows `--` in the faint colour. The panel reads t
 
 RECEIVER has sixteen channels in two columns of eight 38px lanes. Each
 lane shows its channel name in 10 x 20, history, a 56px bar for the current
-value and microseconds in 8 x 16. History contains 200 samples, one pixel
+value and microseconds in 8 x 16; on S.BUS the receiver's raw count stands under the microseconds in 6 x 12 ([Scale](Receivers.md#scale)). History contains 200 samples, one pixel
 each: about 2.8s at 71 frames per second (one S.BUS frame every 14ms).
 CH17 and CH18 are the digital channels of S.BUS. A bus whose frames hold fewer than 16 channels leaves the lanes past them empty (`---`, no trace, no bar). A glitch appears as a spike in one
 lane. A dropout puts one gap sample into every lane: a 1px line over the
@@ -4074,6 +4074,10 @@ when it comes on top and gives it back when it goes ([Receiver buses](Receivers.
 ![Receiver on the rbmod carrier](img/analyser-rbmod.png)
 
 ![The port list](img/analyser-rbmod-ports.png)
+
+While the bus shown is S.BUS, the bus list has a second column of 170px right of the buses with the rows FUTABA, FRSKY and RADIOLINK; a tap on one sets the S.BUS scale (`sbus_in_scale`) and closes the list ([Scale](Receivers.md#scale)). The lanes the list covers are not drawn. The BUS row of the state card reads `S.BUS RADIOLINK`; its value cell is 202px wide.
+
+![The bus list of S.BUS with the scale](img/analyser-sbus-scale.png)
 
 ![Receiver on SUMD](img/analyser-sumd.png)
 

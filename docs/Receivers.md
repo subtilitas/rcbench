@@ -42,7 +42,7 @@ to 4 are the programming ports PROGP01 to PROGP04 (GPIO 0, 13, 14 and 15).
    measured.
 4. The state block reads LIVE once frames arrive.
 
-The bus face lists AUTO, S.BUS, SUMD, CRSF, EX125 and EX250, and a tap on a row chooses the bus. A change
+The bus face lists AUTO, S.BUS, SUMD, CRSF, EX125 and EX250, and a tap on a row chooses the bus. While the bus is S.BUS the list ends with the S.BUS scale ([Scale](#scale)). A change
 of bus closes the line and opens it again with the new bus's baud, character
 format and input level. The setting `rx_bus` holds 0 for AUTO or a bus's
 number plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7), and `rx_port` holds the port, 0 to 3.
@@ -180,6 +180,43 @@ grid's place and the byte count and decoder lines are not drawn.
   footer.
 - Footer: the specification says 0x00; receivers also send 0x04, 0x14, 0x24 and
   0x34. The decoder accepts a low nibble of 0x0 or 0x4.
+
+### Scale
+
+A channel is a count from 0 to 2047. Which count is which pulse width differs
+between receivers, and the RECEIVER screen turns the count into microseconds
+with one of three conventions. Each is a line, pulse = reference pulse +
+(count - reference count) * slope, rounded to 1us with a half going up and
+clamped to 800us to 2200us:
+
+| Scale | Reference | Slope |
+| --- | --- | --- |
+| FUTABA (default) | 1024 is 1500us | 0.625us a count |
+| FRSKY (EdgeTX) | 992 is 1500us | 0.625us a count |
+| RADIOLINK | 171 is 988us | 1024/1703us a count (0.601) |
+
+FUTABA is the default because Futaba defined the protocol. The counts of three
+receivers for a transmitter that shows 988us at -100%, 1500us at 0% and
+2012us at +100%:
+
+| Receiver | -100% | 0% | +100% |
+| --- | --- | --- | --- |
+| Graupner GR-16 (Futaba style) | 205 | 1024 | 1841 |
+| Radiolink R8XM via MULTI RadLink | 171 | 1023 | 1874 |
+| FrSky convention | 172 | 992 | 1811 |
+
+The scale is set on RECEIVER while the bus is S.BUS, or AUTO has found S.BUS:
+the bus list ends with the rows FUTABA, FRSKY and RADIOLINK, set off by a
+rule. A tap on a row sets the scale and closes the list. The BUS row of the
+state card names the scale after the bus (`S.BUS FUTABA`). The setting is
+`sbus_in_scale` (0 FUTABA, 1 FRSKY, 2 RADIOLINK) and stays after a restart.
+Each lane of CHANNELS shows the count the receiver sent in the 6 x 12 face
+under its pulse, so the scale in force can be checked against the receiver.
+
+A scale change applies from the next frame. The scale reaches the panel's
+screen only: the IOmcu decodes S.BUS for RX>PWM and the S.BUS output renders
+S.BUS frames in the FUTABA scale, whatever `sbus_in_scale` holds
+(see [Receiver to PWM outputs](#receiver-to-pwm-outputs)).
 
 ## SUMD
 

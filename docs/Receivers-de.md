@@ -43,7 +43,7 @@ und 15).
    Versorgung für einen Empfänger ist nicht gemessen.
 4. Das Zustandsfeld zeigt LIVE, sobald Frames ankommen.
 
-Das Bus-Feld listet AUTO, S.BUS, SUMD, CRSF, EX125 und EX250, ein Tipp auf eine Zeile wählt den Bus. Ein
+Das Bus-Feld listet AUTO, S.BUS, SUMD, CRSF, EX125 und EX250, ein Tipp auf eine Zeile wählt den Bus. Solange der Bus S.BUS ist, endet die Liste mit der S.BUS-Skala ([Skala](#skala)). Ein
 Buswechsel schließt die Leitung und öffnet sie neu mit Baudrate, Zeichenformat
 und Eingangspegel des neuen Busses. Die Einstellung `rx_bus` hält 0 für AUTO
 oder die Nummer eines Busses plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7), `rx_port` den Port, 0 bis
@@ -196,6 +196,45 @@ Bytezahl und des Decoders entfallen.
   Footer.
 - Footer: laut Spezifikation 0x00; Empfänger senden auch 0x04, 0x14, 0x24 und
   0x34. Der Decoder akzeptiert ein unteres Nibble von 0x0 oder 0x4.
+
+### Skala
+
+Ein Kanal ist ein Zählwert von 0 bis 2047. Welcher Zählwert welcher Puls ist,
+unterscheidet sich zwischen Empfängern; der Bildschirm RECEIVER macht den Wert
+mit einer von drei Zuordnungen zu Mikrosekunden. Jede ist eine Gerade, Puls =
+Bezugspuls + (Zählwert - Bezugszählwert) * Steigung, auf 1us gerundet (eine
+Hälfte nach oben) und auf 800us bis 2200us begrenzt:
+
+| Skala | Bezug | Steigung |
+| --- | --- | --- |
+| FUTABA (Vorgabe) | 1024 ist 1500us | 0,625us je Zähler |
+| FRSKY (EdgeTX) | 992 ist 1500us | 0,625us je Zähler |
+| RADIOLINK | 171 ist 988us | 1024/1703us je Zähler (0,601) |
+
+FUTABA ist die Vorgabe, weil Futaba das Protokoll festgelegt hat. Die
+Zählwerte dreier Empfänger bei einem Sender, der 988us bei -100%, 1500us bei
+0% und 2012us bei +100% zeigt:
+
+| Empfänger | -100% | 0% | +100% |
+| --- | --- | --- | --- |
+| Graupner GR-16 (Futaba-Art) | 205 | 1024 | 1841 |
+| Radiolink R8XM über MULTI RadLink | 171 | 1023 | 1874 |
+| FrSky-Konvention | 172 | 992 | 1811 |
+
+Die Skala wird auf RECEIVER eingestellt, solange der Bus S.BUS ist oder AUTO
+S.BUS gefunden hat: die Busliste endet mit den Zeilen FUTABA, FRSKY und
+RADIOLINK, durch einen Strich abgesetzt. Ein Tipp auf eine Zeile setzt die
+Skala und schließt die Liste. Die Zeile BUS der Zustandskarte nennt die Skala
+hinter dem Bus (`S.BUS FUTABA`). Die Einstellung heißt `sbus_in_scale` (0
+FUTABA, 1 FRSKY, 2 RADIOLINK) und bleibt nach einem Neustart. Jede Spur von
+KANÄLE zeigt den Zählwert, den der Empfänger gesendet hat, in der Schrift
+6 x 12 unter ihrem Puls, damit sich die eingestellte Skala am Empfänger
+prüfen lässt.
+
+Eine Änderung der Skala gilt ab dem nächsten Frame. Die Skala erreicht nur den
+Bildschirm des Panels: der IOmcu dekodiert S.BUS für RX>PWM und die
+S.BUS-Ausgabe rendert S.BUS-Frames in der Skala FUTABA, was auch immer
+`sbus_in_scale` enthält (siehe [Empfänger auf PWM-Ausgängen](#empfänger-auf-pwm-ausgängen)).
 
 ## SUMD
 

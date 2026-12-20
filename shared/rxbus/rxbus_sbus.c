@@ -44,8 +44,10 @@ static bool sbus_byte(rxbus_t *b, uint8_t byte, uint32_t now_us,
     if (out != NULL) {
         memset(out, 0, sizeof(*out));
         for (unsigned i = 0; i < SBUS_CHANNELS; ++i) {
-            out->us[i] = sbus_to_us(f.channel[i]);
+            out->us[i] = sbus_to_us((sbus_scale_t)s->scale, f.channel[i]);
+            out->raw[i] = f.channel[i];
         }
+        out->has_raw = true;
         out->n = (uint8_t)SBUS_CHANNELS;
         out->ch17 = f.ch17;
         out->ch18 = f.ch18;
@@ -128,6 +130,14 @@ rxbus_t *rxbus_sbus_init(rxbus_sbus_t *s)
     s->base.ops = &k_ops;
     sbus_decoder_reset(&s->dec);
     return &s->base;
+}
+
+void rxbus_sbus_scale(rxbus_sbus_t *s, unsigned scale)
+{
+    if (s != NULL) {
+        s->scale = (uint8_t)(scale < (unsigned)SBUS_SCALE_COUNT
+                                 ? scale : (unsigned)SBUS_SCALE_DEFAULT);
+    }
 }
 
 unsigned rxbus_sbus_view(const rxbus_sbus_t *s, sbus_frame_t *frame,

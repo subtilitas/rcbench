@@ -3,7 +3,7 @@
  * the IOmcu's own servo page and renderer: 8 channels on one S.BUS slot, the
  * SERVO page's sweep, hold and resume and a position, with servo 3 named.
  * Asserted on the encoded S.BUS frames the pin takes: the channel of servo 3
- * (index 2) moves and every other channel of the 16 stays at 992 (1500us, the
+ * (index 2) moves and every other channel of the 16 stays at 1024 (1500us, the
  * rest), frame after frame.  With SERVO 0 or past the slot, as after an IOmcu
  * restart, the sweep, hold and resume are refused and no channel moves.  The firmware's glue (target_sync() in
  * firmware/iomcu/src/iomcu_pages.c) calls sbus_page_aim(), as target() does.
@@ -254,8 +254,8 @@ static void run_ms(unsigned ms, bool repeat)
     }
 }
 
-/* From frame @p from on: channel @p only moved (some frame differs from 992)
- * and no other channel left 992.  Returns the largest distance of @p only. */
+/* From frame @p from on: channel @p only moved (some frame differs from 1024)
+ * and no other channel left 1024.  Returns the largest distance of @p only. */
 static unsigned only_moves(unsigned from, unsigned only)
 {
     unsigned reach = 0u;
@@ -263,12 +263,12 @@ static unsigned only_moves(unsigned from, unsigned only)
         sbus_frame_t f;
         decode(i, &f);
         for (unsigned k = 0; k < 16u; ++k) {
-            const unsigned d = (f.channel[k] > 992u) ? f.channel[k] - 992u
-                                                      : 992u - f.channel[k];
+            const unsigned d = (f.channel[k] > 1024u) ? f.channel[k] - 1024u
+                                                      : 1024u - f.channel[k];
             if (k == only) {
                 reach = (d > reach) ? d : reach;
             } else {
-                CHECK_EQ(f.channel[k], 992u);
+                CHECK_EQ(f.channel[k], 1024u);
             }
         }
     }
@@ -320,7 +320,7 @@ TEST_CASE(a_position_on_servo_3_is_its_channel_alone)
     /* The panel's CHANNELS write of the one channel it names. */
     CHECK(outputs_set(&g_o, 2u, 900u, g_ms));
     run_ms(100u, false);
-    CHECK_EQ(only_moves(1u, 2u), sbus_from_us(1900u) - 992u);
+    CHECK_EQ(only_moves(1u, 2u), sbus_from_us(SBUS_SCALE_FUTABA, 1900u) - 1024u);
 }
 
 TEST_CASE(servo_past_the_slot_or_0_refuses_the_sweep_and_moves_nothing)
@@ -338,7 +338,7 @@ TEST_CASE(servo_past_the_slot_or_0_refuses_the_sweep_and_moves_nothing)
              LINK_NACK_BAD_VALUE);
     run_ms(400u, true);
     CHECK(g_nframes > 20u);
-    CHECK_EQ(only_moves(1u, 99u), 0u);           /* no channel left 992 */
+    CHECK_EQ(only_moves(1u, 99u), 0u);           /* no channel left 1024 */
     /* A SERVO the slot does not have: the same. */
     for (uint16_t v = 9u; v <= 16u; ++v) {
         target(v);

@@ -50,9 +50,9 @@ The host renderer supplies the frames for the screenshots in this section.
 
 | Area | Shows |
 |---|---|
-| CH01 to CH16 | one lane per channel: about 2.8s of history at 71 frames a second, 200 samples, a bar for the current value and the value in us |
+| CH01 to CH16 | one lane per channel: about 2.8s of history at 71 frames a second, 200 samples, a bar for the current value and the value in us; on S.BUS the receiver's count stands under it |
 | State block | NO SIGNAL, FRAME LOST, FAILSAFE or LIVE, with one line under it |
-| BUS | `S.BUS`, `SUMD`, `CRSF`, `EX125` or `EX250`; with AUTO `TRY` and `AUTO` before the name |
+| BUS | `S.BUS`, `SUMD`, `CRSF`, `EX125` or `EX250`; with AUTO `TRY` and `AUTO` before the name; for S.BUS the scale follows (`S.BUS FUTABA`) |
 | LINE ERR | bytes with a parity or framing error, bytes lost on the line and records the IOmcu could not hold, since the line opened; none of them switches an output off |
 | RATE | frames a second, in Hz: the frames of a window of at least 1000ms divided by its length; `---` for the first second and after a silence |
 | FRAMES, RESYNC, BAD TAIL | frames decoded, re-synchronisations, frames with a footer the decoder refuses (BAD CRC on SUMD, CRSF and EX Bus: frames with a wrong CRC) |
@@ -71,6 +71,20 @@ A glitch is a spike in one lane. A dropout is a line over the lane's height in a
 ![A receiver in failsafe: every trace red](view:analyser-failsafe)
 
 In FAILSAFE, every trace is red. The receiver sends sixteen well-formed fallback values rather than the transmitter's commands. Treat FAILSAFE as a stop, not as sixteen valid channels.
+
+## S.BUS scale
+
+Receivers differ in which count is which pulse width. While the bus is S.BUS, the bus list has a second column with FUTABA, FRSKY and RADIOLINK; a tap on one sets the scale and closes the list.
+
+![The bus list of S.BUS with the scale column](view:analyser-sbus-scale)
+
+| Scale | Reference | Slope |
+|---|---|---|
+| FUTABA (default) | 1024 is 1500us | 0.625us a count |
+| FRSKY (EdgeTX) | 992 is 1500us | 0.625us a count |
+| RADIOLINK | 171 is 988us | 0.601us a count |
+
+The count a lane shows under its pulse is the receiver's own. A transmitter at -100%, 0% and +100% gives 205, 1024 and 1841 on a Graupner GR-16, 171, 1023 and 1874 on a Radiolink R8XM behind a MULTI RadLink module, and 172, 992 and 1811 on the FrSky convention. A scale applies from the next frame. It applies to this screen only: RX>PWM on the IOmcu and the S.BUS output use the FUTABA scale.
 
 ## RAW DATA
 

@@ -200,22 +200,57 @@ bool sbus_decode_byte(sbus_decoder_t *d, uint8_t byte, uint32_t now_us,
     return true;
 }
 
-uint16_t sbus_to_us(uint16_t raw)
+/**
+ * @brief One convention as data: the line us = us_ref + (raw - raw_ref) *
+ *        num / den.
+ */
+typedef struct {
+    const char *name;   /**< the name the screens show                   */
+    int32_t     raw_ref; /**< the count of the reference point            */
+    int32_t     us_ref;  /**< its pulse, us                               */
+    int32_t     num;     /**< us a count, numerator                       */
+    int32_t     den;     /**< us a count, denominator                     */
+} sbus_scale_row_t;
+
+/** @brief The conventions, in sbus_scale_t's order. */
+static const sbus_scale_row_t k_scales[SBUS_SCALE_COUNT] = {
+    [SBUS_SCALE_FUTABA]    = { "FUTABA",    1024, 1500, 5,    8    },
+    [SBUS_SCALE_FRSKY]     = { "FRSKY",      992, 1500, 5,    8    },
+    [SBUS_SCALE_RADIOLINK] = { "RADIOLINK",  171,  988, 1024, 1703 },
+};
+
+/**
+ * @brief The quotient of @p n by @p d rounded down, for a positive @p d.
+ * @param n The numerator.
+ * @param d The denominator.
+ * @return floor(n / d).
+ */
+static int32_t floor_div(int32_t n, int32_t d)
+{
+    return n >= 0 ? n / d : -((-n + d - 1) / d);
+}
+
+const char *sbus_scale_name(sbus_scale_t scale)
+{
+    return (unsigned)scale < (unsigned)SBUS_SCALE_COUNT
+               ? k_scales[scale].name : k_scales[SBUS_SCALE_DEFAULT].name;
+}
+
+uint16_t sbus_to_us(sbus_scale_t scale, uint16_t raw)
 {
     /*
-     * Linear through the two points the protocol defines, in integers.  A
-     * receiver may send outside them (172 and 1811 are where a transmitter at
-     * its endpoints lands, not the limits of the field), so the result is
-     * clamped to 800..2200us, a pulse width no servo is damaged by, rather
-     * than to the raw range.
+     * The line of the convention, in integers, rounded to the nearest
+     * microsecond with a half going up: floor(x + 1/2) with x over 2 * den.
+     * A receiver may send outside the points a transmitter's endpoints land
+     * on, so the result is clamped to 800..2200us, a pulse width no servo is
+     * damaged by, rather than to the raw range.  The largest product,
+     * 2 * 2047 * 1024, fits an int32_t.
      */
-    const int32_t span_raw = (int32_t)SBUS_RAW_2000US - (int32_t)SBUS_RAW_1000US;
-    /* Rounded to the nearest, halves away from zero: C division truncates
-     * toward zero, so the half is added above the 1000us point and
-     * subtracted below it. */
-    const int32_t num = ((int32_t)raw - (int32_t)SBUS_RAW_1000US) * 1000;
-    int32_t us = 1000 + (num >= 0 ? (num + span_raw / 2) / span_raw
-                                  : (num - span_raw / 2) / span_raw);
+    const sbus_scale_row_t *r = &k_scales[(unsigned)scale < (unsigned)SBUS_SCALE_COUNT
+                                              ? scale : SBUS_SCALE_DEFAULT];
+    const int32_t n = ((int32_t)raw - r->raw_ref) * r->num * 2 + r->den;
+    int32_t us = r->us_ref + floor_div(n, 2 * r->den);
+
     if (us < 800) {
         us = 800;
     }
@@ -225,22 +260,21 @@ uint16_t sbus_to_us(uint16_t raw)
     return (uint16_t)us;
 }
 
-uint16_t sbus_from_us(uint16_t us)
+uint16_t sbus_from_us(sbus_scale_t scale, uint16_t us)
 {
     /*
      * The line of sbus_to_us() solved for the raw value, with the same
-     * rounding: to the nearest, halves away from the 1000us point.  1639
-     * counts per 1000us puts a half at 1500us (991.5), which goes to 992.
-     * Rounding the raw value moves the pulse by at most half a count,
-     * 0.31us, less than the 0.5us at which sbus_to_us() rounds to a
-     * neighbour, so sbus_to_us() gives the same pulse back wherever the raw
-     * value is not clamped.  The largest product, 64535 * 1639, fits an
-     * int32_t.
+     * rounding: to the nearest count, a half going up.  A raw count is at
+     * most 0.625us, so rounding the count moves the pulse by at most 0.32us,
+     * less than the 0.5us at which sbus_to_us() rounds to a neighbour:
+     * sbus_to_us() gives the same pulse back wherever the count is not
+     * clamped.  The largest product, 2 * 64535 * 1703, fits an int32_t.
      */
-    const int32_t span_raw = (int32_t)SBUS_RAW_2000US - (int32_t)SBUS_RAW_1000US;
-    const int32_t num = ((int32_t)us - 1000) * span_raw;
-    int32_t raw = (int32_t)SBUS_RAW_1000US
-                  + (num >= 0 ? (num + 500) / 1000 : (num - 500) / 1000);
+    const sbus_scale_row_t *r = &k_scales[(unsigned)scale < (unsigned)SBUS_SCALE_COUNT
+                                              ? scale : SBUS_SCALE_DEFAULT];
+    const int32_t n = ((int32_t)us - r->us_ref) * r->den * 2 + r->num;
+    int32_t raw = r->raw_ref + floor_div(n, 2 * r->num);
+
     if (raw < (int32_t)SBUS_RAW_MIN) {
         raw = (int32_t)SBUS_RAW_MIN;
     }

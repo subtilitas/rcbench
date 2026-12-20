@@ -100,12 +100,12 @@ TEST_CASE(a_frame_comes_out_in_microseconds_with_its_flags)
     rxbus_t *b = rxbus_sbus_init(&s);
     sbus_frame_t f;
     uint8_t raw[SBUS_FRAME_BYTES];
-    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
+    rxbus_frame_t out = { .n = 0 };
     uint8_t got[RXBUS_RAW_MAX];
 
     memset(&f, 0, sizeof(f));
     for (unsigned i = 0; i < SBUS_CHANNELS; ++i) {
-        f.channel[i] = sbus_from_us((uint16_t)(1000u + 50u * i));
+        f.channel[i] = sbus_from_us(SBUS_SCALE_FUTABA, (uint16_t)(1000u + 50u * i));
     }
     f.ch17 = true;
     f.failsafe = true;
@@ -115,7 +115,7 @@ TEST_CASE(a_frame_comes_out_in_microseconds_with_its_flags)
     CHECK_EQ(feed_frame(b, 1000u, raw, &out), 1u);
     CHECK_EQ(out.n, 16u);
     for (unsigned i = 0; i < SBUS_CHANNELS; ++i) {
-        CHECK_EQ(out.us[i], sbus_to_us(f.channel[i]));
+        CHECK_EQ(out.us[i], sbus_to_us(SBUS_SCALE_FUTABA, f.channel[i]));
     }
     CHECK(out.ch17 && !out.ch18);
     CHECK(out.failsafe && !out.frame_lost);
@@ -125,13 +125,74 @@ TEST_CASE(a_frame_comes_out_in_microseconds_with_its_flags)
     CHECK_EQ(b->ops->raw(b, got, 4u), 4u);
 }
 
+/*
+ * Pins: the S.BUS decoder reads counts in the scale it was given, from the
+ * next frame on, and keeps the bus's own count beside the pulse.  The
+ * counts are those a transmitter at 988, 1500 and 2012us gave three
+ * receivers.
+ */
+TEST_CASE(the_sbus_decoder_reads_counts_in_the_scale_chosen)
+{
+    static const uint16_t cnt[3][3] = { { 205, 1024, 1841 },
+                                        { 172, 992, 1811 },
+                                        { 171, 1023, 1874 } };
+    static const uint16_t want[3][3] = { { 988, 1500, 2011 },
+                                         { 988, 1500, 2012 },
+                                         { 988, 1500, 2012 } };
+    rxbus_sbus_t s;
+    rxbus_t *b = rxbus_sbus_init(&s);
+    rxbus_frame_t out = { .n = 0 };
+    uint32_t t = 1000u;
+
+    for (unsigned sc = 0; sc < 3u; ++sc) {
+        sbus_frame_t f;
+        uint8_t raw[SBUS_FRAME_BYTES];
+
+        rxbus_sbus_scale(&s, sc);
+        memset(&f, 0, sizeof(f));
+        for (unsigned i = 0; i < SBUS_CHANNELS; ++i) {
+            f.channel[i] = cnt[sc][i % 3u];
+        }
+        CHECK(sbus_encode(&f, raw));
+        CHECK_EQ(feed_frame(b, t, raw, &out), 1u);
+        t += 20000u;
+        CHECK(out.has_raw);
+        for (unsigned i = 0; i < SBUS_CHANNELS; ++i) {
+            CHECK_EQ(out.raw[i], cnt[sc][i % 3u]);
+            CHECK_EQ(out.us[i], want[sc][i % 3u]);
+        }
+    }
+    /* A value past the table is the default; NULL is ignored. */
+    rxbus_sbus_scale(&s, (unsigned)SBUS_SCALE_COUNT);
+    CHECK_EQ(s.scale, (unsigned)SBUS_SCALE_DEFAULT);
+    rxbus_sbus_scale(&s, 7u);
+    CHECK_EQ(s.scale, (unsigned)SBUS_SCALE_DEFAULT);
+    rxbus_sbus_scale(&s, (unsigned)SBUS_SCALE_COUNT - 1u);
+    CHECK_EQ(s.scale, (unsigned)SBUS_SCALE_COUNT - 1u);
+    rxbus_sbus_scale(NULL, 1u);
+    /* A reset keeps the choice; a new bus starts on the default. */
+    rxbus_sbus_scale(&s, 2u);
+    b->ops->reset(b);
+    CHECK_EQ(s.scale, 2u);
+    (void)rxbus_sbus_init(&s);
+    CHECK_EQ(s.scale, 0u);
+    {
+        rxbus_set_t set;
+
+        rxbus_set_init(&set);
+        rxbus_set_sbus_scale(&set, 1u);
+        CHECK_EQ(set.sbus.scale, 1u);
+        rxbus_set_sbus_scale(NULL, 1u);
+    }
+}
+
 TEST_CASE(the_gap_at_2000us_is_the_frame_boundary)
 {
     rxbus_sbus_t s;
     rxbus_t *b = rxbus_sbus_init(&s);
     sbus_frame_t f;
     uint8_t raw[SBUS_FRAME_BYTES];
-    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
+    rxbus_frame_t out = { .n = 0 };
     rxbus_stats_t st;
 
     memset(&f, 0, sizeof(f));
@@ -174,7 +235,7 @@ TEST_CASE(a_wrong_tail_is_counted_and_the_clock_wraps_without_a_split)
     rxbus_t *b = rxbus_sbus_init(&s);
     sbus_frame_t f;
     uint8_t raw[SBUS_FRAME_BYTES];
-    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
+    rxbus_frame_t out = { .n = 0 };
     rxbus_stats_t st;
 
     memset(&f, 0, sizeof(f));
@@ -194,7 +255,7 @@ TEST_CASE(resync_forgets_the_half_frame_and_reset_the_counters)
     rxbus_t *b = rxbus_sbus_init(&s);
     sbus_frame_t f;
     uint8_t raw[SBUS_FRAME_BYTES];
-    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
+    rxbus_frame_t out = { .n = 0 };
     rxbus_stats_t st;
     uint8_t got[RXBUS_RAW_MAX];
 
@@ -231,7 +292,7 @@ TEST_CASE(the_view_gives_the_screen_its_s_bus_types)
     sbus_frame_t f, back;
     sbus_decoder_t dec;
     uint8_t raw[SBUS_FRAME_BYTES], got[SBUS_FRAME_BYTES];
-    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
+    rxbus_frame_t out = { .n = 0 };
 
     memset(&f, 0, sizeof(f));
     f.channel[3] = 1234u;
@@ -254,7 +315,7 @@ TEST_CASE(the_sumd_adapter_reports_flags_counters_raw_bytes_and_resyncs)
     sumd_frame_t f;
     uint8_t w[SUMD_FRAME_MAX];
     uint8_t got[RXBUS_RAW_MAX];
-    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
+    rxbus_frame_t out = { .n = 0 };
     rxbus_stats_t st;
     size_t n;
     unsigned frames = 0u;
@@ -329,7 +390,7 @@ TEST_CASE(the_crsf_adapter_reports_rc_frames_without_a_failsafe_flag)
     rxbus_t *b = rxbus_crsf_init(&s);
     uint8_t w[CRSF_FRAME_MAX];
     uint8_t got[RXBUS_RAW_MAX];
-    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
+    rxbus_frame_t out = { .n = 0 };
     rxbus_stats_t st;
     rxbus_link_t link;
     uint32_t seq = 0u;
@@ -415,7 +476,7 @@ TEST_CASE(the_exbus_adapters_report_channel_packets_and_ignore_requests)
     uint8_t w[EXBUS_LEN_MAX];
     uint8_t req[EXBUS_LEN_MAX];
     uint8_t got[RXBUS_RAW_MAX];
-    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
+    rxbus_frame_t out = { .n = 0 };
     rxbus_stats_t st;
     size_t n;
     size_t m;
@@ -479,6 +540,7 @@ int main(void)
     RUN(the_gap_and_the_tail_label_follow_the_bus);
     RUN(names_and_the_auto_choice);
     RUN(a_frame_comes_out_in_microseconds_with_its_flags);
+    RUN(the_sbus_decoder_reads_counts_in_the_scale_chosen);
     RUN(the_gap_at_2000us_is_the_frame_boundary);
     RUN(a_wrong_tail_is_counted_and_the_clock_wraps_without_a_split);
     RUN(resync_forgets_the_half_frame_and_reset_the_counters);

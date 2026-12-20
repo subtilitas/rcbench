@@ -1155,8 +1155,8 @@ frame-lost and failsafe bits are never set.
 |---|---|
 | Pin | 1, a pin of any other slot is refused |
 | Channels | 1 to 16 from a first channel; the run stays within channels 1 to 16 as for every slot. Slot channel k is S.BUS channel k + 1 |
-| Channels the slot does not have | sent at raw 992, 1500us |
-| Value | the pulse of the channel through its CHAN_CFG endpoints and slew: 1000us is raw 172, 2000us raw 1811, 895us to 2144us in between one count to 1us, and the bank's widest endpoints 400us and 2500us clamp to 0 and 2047 |
+| Channels the slot does not have | sent at raw 1024, 1500us |
+| Value | the pulse of the channel through its CHAN_CFG endpoints and slew: in the FUTABA scale (1024 is 1500us, 0.625us a count) 1000us is raw 224, 2000us raw 1824, 860us to 2139us in between a pulse gives one count, and the bank's widest endpoints 400us and 2500us clamp to 0 and 2047 |
 | Role | surface. A channel of the slot with the throttle role is refused with BAD_VALUE (BIND WHY 11) |
 | Rate register | 71, a frame every 14000us, or 143, every 7000us. Any other value is refused with BAD_VALUE (BIND WHY 11) |
 | Slots | one S.BUS slot; a second is refused with BAD_VALUE (BIND WHY 11) |
@@ -1176,7 +1176,7 @@ skips its frame and counts in `NOT_SENT`.
 | ARM for the surface role | the first frame in the pass that arms, then one at each due time | |
 | ARM for the throttle role alone | none | |
 | STOP, ABORT, an error, a lost heartbeat, a link silent 200ms | none after the frame in flight, which ends in 3000us at most | the pad stays low |
-| a channel with no command for 500ms | frames go on with the channel at its rest, 992 | |
+| a channel with no command for 500ms | frames go on with the channel at its rest, 1024 | |
 | the slot cleared or rebound | the frame in flight is cut | `FRAMES` and `NOT_SENT` restart at 0 |
 
 No failsafe frame is sent: the same events switch the PD mini output off, so a
@@ -1218,7 +1218,7 @@ state machine's program and reads the pad back as a UART; `test_sbus_line`
 runs the pin driver over a fake of the pico-sdk; `test_sbus_page` runs the
 page; `test_sbus_servo` runs a sweep, a hold, a resume and a position with
 servo 3 named over the SERVO page and the renderer, and reads the frames: only
-channel 3 leaves 992. Not measured: that a servo takes these frames, the periods a
+channel 3 leaves 1024. Not measured: that a servo takes these frames, the periods a
 servo accepts, which bits a servo reads CH17 and CH18 from (another source
 places them at bits 7 and 6), the pad's rise and fall on the carrier, the
 character timing on the pad, and `NOT_SENT` on the chip.
