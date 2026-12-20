@@ -9,13 +9,22 @@
  * LINK_CAP_SBUS_OUT.  The rules in code are shared/outputs/sbus_page.h;
  * docs/Link.md describes the page.
  *
- * SBUS_CTL, read: FLAGS, FRAMES, NOT_SENT.  FRAMES and NOT_SENT count modulo
- * 65536 from the bind of the S.BUS slot and read 0 while none is bound.
+ * SBUS_CTL, read: FLAGS, FRAMES, NOT_SENT, SERVO.  FRAMES and NOT_SENT count
+ * modulo 65536 from the bind of the S.BUS slot and read 0 while none is
+ * bound.
  *
- * SBUS_CTL, write: register 0 only.  A value with a bit above
- * LINK_SB_F_ALL is refused with LINK_NACK_BAD_VALUE, a write that reaches
- * register 1 or 2 with LINK_NACK_READ_ONLY and one that runs past register 2
- * with LINK_NACK_BAD_RANGE; none changes the page.
+ * SERVO is the S.BUS channel, 1 to 16, that the SERVO page's sweep and hold
+ * command while the tester's target is the standard servo ports and an
+ * S.BUS slot is bound: the one bank channel first + SERVO - 1 of the slot,
+ * and no other.  0, a channel the slot does not have and no S.BUS slot mean
+ * the standard target, every surface.  A programming port as the tester's
+ * target takes precedence.  It reads 0 at every start.
+ *
+ * SBUS_CTL, write: register 0 or register 3, one at a time.
+ * A FLAGS value with a bit above LINK_SB_F_ALL, and a SERVO above 16, is
+ * refused with LINK_NACK_BAD_VALUE, a window that reaches register 1 or 2
+ * with LINK_NACK_READ_ONLY and one that runs past register 3 with
+ * LINK_NACK_BAD_RANGE; none changes the page.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -32,11 +41,13 @@ enum {
     LINK_SB_FRAMES,      /**< frames started since the bind, modulo 65536    */
     LINK_SB_NOT_SENT,     /**< due times that found the pin still sending a
                               frame, modulo 65536                            */
+    LINK_SB_SERVO,       /**< the S.BUS channel the sweep and hold command,
+                              1 to LINK_SB_SERVO_MAX, 0 for every surface   */
     LINK_SB_COUNT        /**< registers                                      */
 };
 
-/** @brief Registers of SBUS_CTL that take a write: FLAGS. */
-#define LINK_SB_W_COUNT 1u
+/** @brief The highest S.BUS channel SERVO names. */
+#define LINK_SB_SERVO_MAX 16u
 
 /** @brief FLAGS of SBUS_CTL: the digital channels of the frame's flag byte. */
 enum {

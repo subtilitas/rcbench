@@ -18,7 +18,10 @@
 
 #include <stdint.h>
 
+#include <stdbool.h>
+
 #include "link_pages.h"
+#include "outputs.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -27,6 +30,8 @@ extern "C" {
 /** @brief The page's one stored register. */
 typedef struct {
     uint16_t flags;   /**< LINK_SB_F_* */
+    uint16_t servo;   /**< the S.BUS channel the sweep and hold command, 0 for
+                           every surface */
 } sbus_page_t;
 
 /**
@@ -54,8 +59,8 @@ void sbus_page_read(const sbus_page_t *p, uint16_t frames, uint16_t not_sent,
 /**
  * @brief Write a window of the page.
  *
- * Only register LINK_SB_FLAGS takes a write.  The whole window is judged
- * before anything is stored.
+ * LINK_SB_FLAGS and LINK_SB_SERVO take a write, each in a window of its own.
+ * The whole window is judged before anything is stored.
  *
  * @param p    The page.
  * @param off  First register.
@@ -64,10 +69,22 @@ void sbus_page_read(const sbus_page_t *p, uint16_t frames, uint16_t not_sent,
  * @return 0; LINK_NACK_BAD_RANGE for a window past LINK_SB_COUNT or a NULL
  *         argument; LINK_NACK_READ_ONLY for a window that reaches
  *         LINK_SB_FRAMES or LINK_SB_NOT_SENT; LINK_NACK_BAD_VALUE for flags
- *         above LINK_SB_F_ALL.
+ *         above LINK_SB_F_ALL or a SERVO above LINK_SB_SERVO_MAX.
  */
 uint8_t sbus_page_write(sbus_page_t *p, uint8_t off, uint8_t n,
                         const uint16_t *in);
+
+/**
+ * @brief The bank channel the SERVO register names.
+ *
+ * @param p        The page.
+ * @param o        The bank, for the S.BUS slot.
+ * @param channel  Receives first channel + SERVO - 1 of the S.BUS slot.
+ * @return true when SERVO is 1 or more and the S.BUS slot has that channel;
+ *         false for 0, a channel past the slot, no S.BUS slot and NULL.
+ */
+bool sbus_page_servo_channel(const sbus_page_t *p, const outputs_t *o,
+                             uint8_t *channel);
 
 /**
  * @brief The flags as the frame's flag byte holds them.

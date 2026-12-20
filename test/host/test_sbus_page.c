@@ -63,9 +63,13 @@ TEST_CASE(the_counts_refuse_a_write_and_a_window_past_the_page_is_a_bad_range)
     CHECK_EQ(sbus_page_write(&p, 2u, 1u, v), LINK_NACK_READ_ONLY);
     CHECK_EQ(sbus_page_write(&p, 1u, 2u, v), LINK_NACK_READ_ONLY);
     CHECK_EQ(p.flags, 0u);
+    /* A window over the counts and SERVO is refused whole. */
+    CHECK_EQ(sbus_page_write(&p, 0u, 4u, v), LINK_NACK_READ_ONLY);
+    CHECK_EQ(sbus_page_write(&p, 2u, 2u, v), LINK_NACK_READ_ONLY);
     /* Past the last register, whatever the first one holds. */
-    CHECK_EQ(sbus_page_write(&p, 3u, 1u, v), LINK_NACK_BAD_RANGE);
-    CHECK_EQ(sbus_page_write(&p, 0u, 4u, v), LINK_NACK_BAD_RANGE);
+    CHECK_EQ(sbus_page_write(&p, 4u, 1u, v), LINK_NACK_BAD_RANGE);
+    CHECK_EQ(sbus_page_write(&p, 3u, 2u, v), LINK_NACK_BAD_RANGE);
+    CHECK_EQ(sbus_page_write(&p, 0u, 5u, v), LINK_NACK_BAD_RANGE);
     CHECK_EQ(sbus_page_write(&p, 255u, 1u, v), LINK_NACK_BAD_RANGE);
     CHECK_EQ(sbus_page_write(&p, 2u, 255u, v), LINK_NACK_BAD_RANGE);
     CHECK_EQ(p.flags, 0u);
@@ -80,10 +84,12 @@ TEST_CASE(a_read_returns_the_registers_in_order_for_every_window)
     sbus_page_init(&p);
     const uint16_t f = 3u;
     CHECK_EQ(sbus_page_write(&p, 0u, 1u, &f), 0);
-    const uint16_t all[3] = { 3u, 65535u, 7u };
-    for (uint8_t off = 0u; off < 3u; ++off) {
-        for (uint8_t n = 0u; off + n <= 3u; ++n) {
-            uint16_t out[4] = { 0xEEEEu, 0xEEEEu, 0xEEEEu, 0xEEEEu };
+    const uint16_t sv = 5u;
+    CHECK_EQ(sbus_page_write(&p, 3u, 1u, &sv), 0);
+    const uint16_t all[4] = { 3u, 65535u, 7u, 5u };
+    for (uint8_t off = 0u; off < 4u; ++off) {
+        for (uint8_t n = 0u; off + n <= 4u; ++n) {
+            uint16_t out[5] = { 0xEEEEu, 0xEEEEu, 0xEEEEu, 0xEEEEu, 0xEEEEu };
             sbus_page_read(&p, 65535u, 7u, off, n, out);
             for (uint8_t i = 0u; i < n; ++i) {
                 CHECK_EQ(out[i], all[off + i]);
@@ -98,9 +104,9 @@ TEST_CASE(a_read_past_the_page_leaves_the_output_alone)
     sbus_page_t p;
     sbus_page_init(&p);
     uint16_t out[4] = { 11u, 22u, 33u, 44u };
-    sbus_page_read(&p, 1u, 2u, 3u, 1u, out);
-    sbus_page_read(&p, 1u, 2u, 2u, 2u, out);
-    sbus_page_read(&p, 1u, 2u, 0u, 4u, out);
+    sbus_page_read(&p, 1u, 2u, 4u, 1u, out);
+    sbus_page_read(&p, 1u, 2u, 3u, 2u, out);
+    sbus_page_read(&p, 1u, 2u, 0u, 5u, out);
     sbus_page_read(&p, 1u, 2u, 255u, 255u, out);
     CHECK_EQ(out[0], 11u);
     CHECK_EQ(out[1], 22u);
@@ -109,6 +115,30 @@ TEST_CASE(a_read_past_the_page_leaves_the_output_alone)
     sbus_page_read(NULL, 1u, 2u, 0u, 1u, out);
     sbus_page_read(&p, 1u, 2u, 0u, 1u, NULL);
     CHECK_EQ(out[0], 11u);
+}
+
+TEST_CASE(servo_takes_0_to_16_alone_and_nothing_above)
+{
+    sbus_page_t p;
+    sbus_page_init(&p);
+    CHECK_EQ(p.servo, 0u);
+    for (uint16_t v = 0u; v <= 16u; ++v) {
+        CHECK_EQ(sbus_page_write(&p, 3u, 1u, &v), 0);
+        CHECK_EQ(p.servo, v);
+    }
+    const uint16_t keep = 16u;
+    const uint16_t bad[] = { 17u, 18u, 255u, 0x8000u, 0xFFFFu };
+    for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i) {
+        CHECK_EQ(sbus_page_write(&p, 3u, 1u, &bad[i]), LINK_NACK_BAD_VALUE);
+        CHECK_EQ(p.servo, keep);
+    }
+    /* FLAGS and SERVO are separate registers: neither write moves the other. */
+    const uint16_t f = 2u;
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &f), 0);
+    CHECK_EQ(p.servo, keep);
+    CHECK_EQ(p.flags, 2u);
+    sbus_page_init(&p);
+    CHECK_EQ(p.servo, 0u);
 }
 
 TEST_CASE(the_flag_byte_puts_ch17_in_bit_0_and_ch18_in_bit_1)
@@ -145,6 +175,7 @@ int main(void)
     RUN(the_counts_refuse_a_write_and_a_window_past_the_page_is_a_bad_range);
     RUN(a_read_returns_the_registers_in_order_for_every_window);
     RUN(a_read_past_the_page_leaves_the_output_alone);
+    RUN(servo_takes_0_to_16_alone_and_nothing_above);
     RUN(the_flag_byte_puts_ch17_in_bit_0_and_ch18_in_bit_1);
     RUN(null_arguments_are_refused_and_change_nothing);
     return test_summary("sbus_page");

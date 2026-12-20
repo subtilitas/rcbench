@@ -27,6 +27,8 @@ uint8_t sbus_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     if (nack == 0u) {
         /* From the next frame on: the renderer builds each frame afresh. */
         outputs_hw_sbus_flags(sbus_page_flag_byte(&s_sbus_page));
+        /* And the sweep and the hold command the servo SERVO names. */
+        servo_target_apply();
     }
     return nack;
 }
