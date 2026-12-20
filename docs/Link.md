@@ -1226,6 +1226,24 @@ code over a modelled bus: the period across the wrap of the 32-bit
 millisecond clock, a refusal, a lost answer, the counts across 65535 and an
 IOmcu that restarted.
 
+### PWM copy of an S.BUS channel
+
+An OUTPUTS slot with the driver PWM, one channel and a first channel inside
+the range of the S.BUS slot is a copy of that S.BUS channel: its pin carries
+the pulse the frame carries for the channel, the same value through the same
+endpoints and slew, at the slot's PWM rate. It is the one case of two slots
+sharing a channel; a PWM slot of 2 channels, a PPM or DShot slot on a channel
+of the line, a second copy of one channel and two PWM slots on one channel
+elsewhere stay refused. The copy stops with the bus: SAFE, a disarm,
+an error and a lost heartbeat leave it no pulse, as they leave the line no
+frame. A copy renders while its S.BUS slot is unbound (a bind the silicon
+refused), because it is a PWM slot of its own.
+
+`test_sbus_copy` reads the encoded frame and the pulse for each of the 8
+channels, both orders of configuring the slots, the endpoints of the channel,
+SAFE, an error and a timeout, and the refusals above. Not built: the panel's
+OUTPUTS entry for a copy. A copy is written by a writer of the OUTPUTS page.
+
 ### The INA3221 map and windows
 
 SENSE_MAP (0x35), SENSE_LIMIT (0x36), SENSE_WIN_A (0x37) and SENSE_WIN_B

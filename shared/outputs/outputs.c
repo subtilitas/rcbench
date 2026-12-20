@@ -127,6 +127,29 @@ static bool overlaps(unsigned a0, unsigned an, unsigned b0, unsigned bn)
     return a0 < b0 + bn && b0 < a0 + an;
 }
 
+/**
+ * @brief Whether one of two slots is an S.BUS slot and the other a PWM slot
+ *        of one channel that renders a channel of it.
+ *
+ * Such a PWM slot is a copy: its pin carries the pulse the S.BUS frame
+ * carries for that channel, through the same endpoints, slew and arming.  It
+ * is the one case of two slots sharing a channel.
+ *
+ * @param a A slot.
+ * @param b Another slot.
+ * @return true when one is the S.BUS slot and the other copies one of its
+ *         channels.
+ */
+static bool is_copy(const out_slot_t *a, const out_slot_t *b)
+{
+    const out_slot_t *bus = (a->driver == OUT_DRIVER_SBUS) ? a : b;
+    const out_slot_t *pwm = (bus == a) ? b : a;
+    return bus->driver == OUT_DRIVER_SBUS && pwm->driver == OUT_DRIVER_PWM
+           && pwm->channels == 1u && pwm->first_channel >= bus->first_channel
+           && (unsigned)pwm->first_channel
+                  < (unsigned)bus->first_channel + bus->channels;
+}
+
 bool outputs_configure(outputs_t *o, uint8_t slot, const out_slot_t *cfg)
 {
     if (o == NULL || cfg == NULL || slot >= OUT_MAX_SLOTS) {
@@ -184,7 +207,8 @@ bool outputs_configure(outputs_t *o, uint8_t slot, const out_slot_t *cfg)
             return false;
         }
         if (overlaps(cfg->first_channel, cfg->channels,
-                     o->slot[i].first_channel, o->slot[i].channels)) {
+                     o->slot[i].first_channel, o->slot[i].channels)
+            && !is_copy(cfg, &o->slot[i])) {
             return false;
         }
     }

@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- PWM copy of an S.BUS channel, IOmcu half: an OUTPUTS slot with the driver PWM,
+  one channel and a first channel inside the S.BUS slot's range renders that
+  channel's pulse on its pin, the value the frame carries through the same
+  endpoints and slew, and stops with the bus (SAFE, disarm, error, lost
+  heartbeat). It is the one case of two slots on a channel. The panel's
+  OUTPUTS entry for a copy is not built
+  ([PWM copy](docs/Link.md#pwm-copy-of-an-sbus-channel)).
 - S.BUS output, panel half: OUTPUTS offers S.BUS (71Hz) and S.BUS FAST
   (143Hz) in a second column of the protocol list while the IOmcu reports
   `LINK_CAP_SBUS_OUT`; each takes one pin and the bank's 8 channels. SERVO's

@@ -1344,6 +1344,26 @@ führt das gegen den Code der Page über einem modellierten Bus aus: die Periode
 über den Überlauf der 32-Bit-Millisekundenuhr, eine Ablehnung, eine verlorene
 Antwort, die Zähler über 65535 und einen IOmcu, der neu gestartet ist.
 
+### PWM-Kopie eines S.BUS-Kanals
+
+Ein OUTPUTS-Slot mit dem Treiber PWM, einem Kanal und einem ersten Kanal im
+Bereich des S.BUS-Slots ist eine Kopie dieses S.BUS-Kanals: sein Pin trägt den
+Puls, den der Frame für den Kanal trägt, denselben Wert durch dieselben
+Endpunkte und denselben Slew, mit der PWM-Rate des Slots. Es ist der einzige
+Fall, in dem zwei Slots einen Kanal teilen; ein PWM-Slot mit 2 Kanälen, ein
+PPM- oder DShot-Slot auf einem Kanal der Leitung, eine zweite Kopie eines
+Kanals und zwei PWM-Slots auf einem Kanal anderswo bleiben
+abgelehnt. Die Kopie hört mit dem Bus auf: SAFE, ein Disarm, ein Fehler und ein
+verlorener Heartbeat lassen ihr keinen Puls, wie sie der Leitung keinen Frame
+lassen. Eine Kopie rendert, solange ihr S.BUS-Slot ungebunden ist (ein Bind,
+den das Silizium abgelehnt hat), weil sie ein eigener PWM-Slot ist.
+
+`test_sbus_copy` liest den kodierten Frame und den Puls für jeden der 8 Kanäle,
+beide Reihenfolgen beim Konfigurieren der Slots, die Endpunkte des Kanals, SAFE,
+einen Fehler und einen Timeout sowie die genannten Ablehnungen. Nicht gebaut:
+der OUTPUTS-Eintrag des Panels für eine Kopie. Eine Kopie schreibt ein Schreiber
+der OUTPUTS-Page.
+
 ### Die INA3221-Map und ihre Fenster
 
 SENSE_MAP (0x35), SENSE_LIMIT (0x36), SENSE_WIN_A (0x37) und SENSE_WIN_B
