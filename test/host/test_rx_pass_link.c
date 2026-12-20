@@ -27,6 +27,8 @@ static bool g_safe;           /* the bench is SAFE */
 static bool g_hw_line;        /* the receiver line listens */
 static uint16_t g_map[LINK_RP_CHANNELS];
 static bool g_want_us;
+static unsigned g_lose_ack; /* ENABLE 1 writes still applied and not answered */
+static unsigned g_en1;    /* ENABLE 1 writes that reached the page */
 
 /* The IOmcu's end of the exchange: the page as the firmware serves it. */
 static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
@@ -49,6 +51,16 @@ static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
     }
     if (x->write) {
         ++g_writes;
+        if (x->off == (uint8_t)LINK_RP_ENABLE && x->regs[0] == 1u) {
+            ++g_en1;
+            if (g_lose_ack != 0u) {
+                --g_lose_ack;
+                g_deaf_reads = true;        /* the reads after it are lost */
+                g_hw_line = false;          /* and the line is cut */
+                (void)wr(x->off, x->n, x->regs);
+                return RX_LINK_NO_ANSWER;
+            }
+        }
         return (int)wr(x->off, x->n, x->regs);
     }
     ++g_reads;
@@ -71,6 +83,8 @@ static void fresh_link_at(uint32_t ms)
     g_safe = true;
     g_hw_line = true;
     g_want_us = false;
+    g_lose_ack = 0u;
+    g_en1 = 0u;
     rx_pass_link_init(&g_l);
     rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS, LINK_CAP_RECEIVER);
 }
@@ -340,6 +354,35 @@ TEST_CASE(the_iomcu_cutting_it_ends_the_ask_and_it_stays_off)
     run(500u);
     CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
     CHECK(!feed().want_on);
+}
+
+/* An ENABLE 1 the IOmcu applied and whose answer was lost may be in force: a
+ * later status that reads ENABLE 0 ends that ON, with a cut or without, and
+ * the ON never writes ENABLE 1 a second time. */
+TEST_CASE(an_enable_applied_with_its_answer_lost_and_then_cut_ends_the_on_once)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    g_lose_ack = 3u;
+    ask(1u);
+    for (unsigned i = 0u; i < 200u && g_en1 == 0u; ++i) {
+        run(1u);
+    }
+    run(60u);                          /* the reads stay lost */
+    {
+        /* The write is sent again while it and the reads go unanswered; once
+         * a status has been read, no ENABLE 1 goes out for this ON. */
+        const unsigned before = g_en1;
+
+        g_deaf_reads = false;          /* the first status read: 0 and CUT */
+        run(40u);
+        g_hw_line = true;              /* it listens again */
+        run(800u);
+        CHECK_EQ(g_en1, before);
+    }
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_CUT);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
 }
 
 TEST_CASE(a_new_on_after_a_cut_runs_again)
@@ -900,6 +943,7 @@ int main(void)
     RUN(a_change_of_the_lines_bus_ends_the_ask_with_its_reason_and_on_again_runs);
     RUN(an_on_taken_in_the_pass_of_a_stop_is_ended_by_it_and_a_later_one_runs);
     RUN(the_iomcu_cutting_it_ends_the_ask_and_it_stays_off);
+    RUN(an_enable_applied_with_its_answer_lost_and_then_cut_ends_the_on_once);
     RUN(a_new_on_after_a_cut_runs_again);
     RUN(the_panels_stop_ends_the_ask_with_the_reason_stop);
     RUN(a_stop_leaves_an_ask_that_was_never_made_alone);
