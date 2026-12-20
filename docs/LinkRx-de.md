@@ -348,18 +348,28 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   Page als unbekannt, und unbekannt heißt, sie kann an sein. Ein
   unbeantwortetes `ENABLE` 0 wird in jedem Durchlauf erneut gesendet, bis ein
   Schreiben bestätigt wird oder eine Lesung 0 sagt.
-- Ein EIN, das keinen Link oder einen IOmcu ohne die Page findet (vor 4.53
+- Ein EIN, das keinen Link oder einen IOmcu ohne die Page findet (vor 4.55
   oder ohne `LINK_CAP_RECEIVER`), wird sofort abgelehnt: keine Anfrage bleibt
   stehen, die Leitung wird dafür nicht gehalten, der Grund ist `RXP_R_LINK`
   oder `RXP_R_NO_PAGE`.
-- Ein EIN fragt die Leitung erneut an: eine Leitung, die ein Stopp auf
-  demselben Port und Bus geparkt hat, wird geschlossen und wieder geöffnet.
+- Ein EIN ist eine einzige Anfrage des Benutzers an das Leitungsmodul: es gibt
+  ein Token, das die Leitung öffnet, oder eine von einem Stopp auf demselben
+  Port und Bus geparkte Leitung mit REFORMAT wieder öffnet, sodass der
+  PROG-Pin gehalten bleibt und die PWM des Ports kein Fenster bekommt. Das
+  Panel schließt und öffnet für ein EIN nichts auf eigene Rechnung.
+- Ein EIN merkt sich den Zählerstand der Stopps des Panels, unter dem es
+  angenommen wurde. Ein danach gezählter Stopp, wo immer der Steuertask ihn
+  zwischen zwei Durchläufen nimmt, beendet das EIN mit `RXP_R_STOP`, bevor das
+  nächste `ENABLE` 1 entschieden wird und noch einmal, bevor es gesendet wird,
+  und nimmt die Anfrage des EIN an die Leitung zurück; das `ENABLE` 0 wird wie
+  bei jedem Ende einer Anfrage geschuldet. Ein nach dem Stopp angenommenes EIN
+  läuft.
 - Die Anfrage endet, und `ENABLE` wird nicht erneut geschrieben, wenn: der
   IOmcu sie abgeschnitten hat (`ENABLE` liest 0, nachdem es 1 las), `ENABLE` 1
   mit `BUSY` oder `BAD_VALUE` beantwortet wird, der eigene Stopp des Panels
   kommt, der Link ausfällt oder der IOmcu `BAD_PAGE` antwortet. Der Weg zurück
   ist ein neues EIN.
-- Ein Panel an einem IOmcu vor 4.53 oder ohne `LINK_CAP_RECEIVER` sendet nichts
+- Ein Panel an einem IOmcu vor 4.55 oder ohne `LINK_CAP_RECEIVER` sendet nichts
   an die Seite.
 
 ### Register

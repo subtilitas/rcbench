@@ -50,12 +50,19 @@ static volatile uint16_t s_rx_minor;
 /** @brief Its capability bitmap, with the minor. */
 static volatile uint16_t s_rx_caps;
 
+/** @brief The panel's count of STOPs, for the pass-through's module. */
+static uint32_t stops_now(void)
+{
+    return arming_stop_count(&s_arm);
+}
+
 void rx_init(void)
 {
     rxbus_set_init(&s_rx_set);
     rx_auto_init(&s_rx_auto);
     rx_link_init(&s_rx_link, rxbus_set_get(&s_rx_set, RXBUS_SBUS));
     rx_pass_link_init(&s_rxp_link);
+    rx_pass_link_set_stop_source(&s_rxp_link, stops_now);
     s_rx_stops = arming_stop_count(&s_arm);
     s_rx_up = false;
 }
@@ -99,6 +106,8 @@ static int rx_xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 /** @brief An ON was taken this pass: one ask of the user to the line.
  *         Control task only. */
 static bool s_fresh_on;
+/** @brief The stop count the pending ON was accepted under. */
+static uint32_t s_fresh_gen;
 /** @brief The panel's stop edge, for rx_pass() to carry to the line after the
  *         pass's asks.  Control task only. */
 static bool s_stop_edge;
@@ -129,6 +138,7 @@ __attribute__((noinline)) void rx_urgent(bool link_up)
                          rx_pass_us_poll(), now_ms());
         if (cmd == 1u && rx_pass_link_wants_line(&s_rxp_link)) {
             s_fresh_on = true;
+            s_fresh_gen = arming_stop_count(&s_arm);
         }
     }
     /* A stop wins over anything queued before it or with it: it is applied
@@ -155,6 +165,12 @@ __attribute__((noinline)) void rx_pass(bool link_up)
     uint8_t port = 0u;
     uint8_t bus = 0u;
 
+    /* A STOP the command drain took since an ON was accepted ends that ON
+     * and its ask for the line here, wherever the stop edge was sampled. */
+    (void)rx_pass_link_check_stop(&s_rxp_link);
+    if (s_fresh_on && s_fresh_gen != arming_stop_count(&s_arm)) {
+        s_fresh_on = false;
+    }
     /* The user's asks first, then the search, then a stop: a stop that
      * arrives with a choice or a tap in the same pass leaves the line parked. */
     rx_want_poll(&open, &port, &bus, &restart);

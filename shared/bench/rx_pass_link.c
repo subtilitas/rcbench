@@ -65,6 +65,33 @@ static void drop(rx_pass_link_t *l, rxp_reason_t reason)
     }
 }
 
+/**
+ * @brief Whether a STOP has passed since the ON was accepted.
+ * @param l The module.
+ * @return true for an ON the count has passed.
+ */
+static bool on_stale(const rx_pass_link_t *l)
+{
+    return l->want_on && l->stop_count != NULL
+           && l->stop_count() != l->on_gen;
+}
+
+void rx_pass_link_set_stop_source(rx_pass_link_t *l, uint32_t (*count)(void))
+{
+    if (l != NULL) {
+        l->stop_count = count;
+    }
+}
+
+bool rx_pass_link_check_stop(rx_pass_link_t *l)
+{
+    if (l == NULL || !on_stale(l)) {
+        return false;
+    }
+    drop(l, RXP_R_STOP);
+    return true;
+}
+
 void rx_pass_link_came_up(rx_pass_link_t *l, uint16_t minor, uint16_t caps)
 {
     if (l == NULL) {
@@ -125,6 +152,7 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
         l->reason = (uint8_t)(l->up ? RXP_R_NO_PAGE : RXP_R_LINK);
     } else if (cmd == 1u) {
         l->want_on = true;
+        l->on_gen = l->stop_count != NULL ? l->stop_count() : 0u;
         l->port = (uint8_t)(port & 3u);
         l->bus = bus;
         l->ran = false;
@@ -338,6 +366,7 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
         return 0u;
     }
     l->now_ms = now_ms;
+    (void)rx_pass_link_check_stop(l);
     if (l->busy && DUE(now_ms, l->busy_ms, RXP_LINK_BUSY_MS)) {
         l->busy = false;
     }
@@ -371,11 +400,14 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
             ++n;
             continue;
         }
-        if (l->want_on && !enabled(l) && line_run && safe
+        if (l->want_on && !on_stale(l) && !enabled(l) && line_run && safe
             && map_frame_due(l) == LINK_RP_CHANNELS / FRAME_REGS) {
             const bool was_on = l->may_on;
             int r;
 
+            if (rx_pass_link_check_stop(l)) {
+                continue;           /* a stop passed since the ON: no ENABLE 1 */
+            }
             l->en_sent = true;
             l->may_on = true;       /* from the send, answered or not */
             r = write_enable(l, 1u, xchg, ctx);

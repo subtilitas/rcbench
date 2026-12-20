@@ -326,16 +326,23 @@ and the OUTPUTS screen only post what the user taps.
   in a row the page is unknown, and unknown means it may be on. An unanswered
   `ENABLE` 0 is sent again in every pass until a write is acknowledged or a
   read says 0.
-- An ON that finds no link, or an IOmcu without the page (before 4.53, or
+- An ON that finds no link, or an IOmcu without the page (before 4.55, or
   without `LINK_CAP_RECEIVER`), is refused at once: no ask stands, the line
   is not held for it, and the reason is `RXP_R_LINK` or `RXP_R_NO_PAGE`.
-- An ON asks the line again: a line a stop parked on the same port and bus is
-  closed and opened again.
+- An ON is one ask of the user to the line module: it gives one token, which
+  opens the line, or opens again a line a stop parked on the same port and
+  bus, with REFORMAT, so the PROG pin stays held and the port's PWM gets no
+  window. The panel closes and opens nothing of its own for an ON.
+- An ON records the count of the panel's STOPs it was accepted under. A STOP
+  counted after that, wherever the control task takes it between two passes,
+  ends the ON with `RXP_R_STOP` before the next `ENABLE` 1 is decided and again
+  before it is sent, and drops the ON's ask for the line; the `ENABLE` 0 is
+  owed as for any end of an ask. An ON accepted after the STOP runs.
 - The ask ends, and `ENABLE` is not written again, when: the IOmcu cut it
   (`ENABLE` reads 0 after it read 1), `ENABLE` 1 is answered `BUSY` or
   `BAD_VALUE`, the panel's own stop comes, the link goes down, or the IOmcu
   answers `BAD_PAGE`. The way back is a new ON.
-- A panel talking to an IOmcu before 4.53, or one without `LINK_CAP_RECEIVER`,
+- A panel talking to an IOmcu before 4.55, or one without `LINK_CAP_RECEIVER`,
   sends nothing to the page.
 
 ### Registers
