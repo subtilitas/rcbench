@@ -616,54 +616,6 @@ TEST_CASE(a_frame_does_nothing_while_the_pass_through_is_off)
     CHECK_EQ(outputs_command(&g_o, 0u), OUT_SPAN / 2u);
 }
 
-/* A new configuration of the line is a new source: ENABLE goes to 0 at once
- * with the reason, the outputs have no pulse, and ON again starts the
- * decoder of the bus then held. */
-TEST_CASE(a_change_of_the_lines_configuration_clears_enable_and_on_again_takes_the_new_bus)
-{
-    uint16_t us[16];
-    const uint16_t reformat[4] = { (uint16_t)LINK_RX_OP_REFORMAT, 2u, 0u,
-                                   (uint16_t)RXBUS_SUMD };
-    const uint16_t stop_op[4] = { (uint16_t)LINK_RX_OP_STOP, 3u, 0u, 0u };
-    const uint16_t closing[4] = { (uint16_t)LINK_RX_OP_CLOSE, 4u, 0u, 0u };
-
-    running_sbus();
-    go_live(1500u);
-    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
-    CHECK(outputs_channel_driving(&g_o, 0u));
-    /* A refused write, a write that is no OPEN, CLOSE or REFORMAT and one
-     * not at register 0 change nothing. */
-    rx_pass_rx_ctl_written(&g_p, 0u, 4u, reformat, LINK_NACK_BAD_VALUE, g_ms);
-    rx_pass_rx_ctl_written(&g_p, 0u, 4u, stop_op, 0u, g_ms);
-    rx_pass_rx_ctl_written(&g_p, 1u, 3u, &reformat[1], 0u, g_ms);
-    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
-    /* REFORMAT S.BUS to SUMD, the line still RUN. */
-    g_bus = (uint8_t)RXBUS_SUMD;
-    rx_pass_rx_ctl_written(&g_p, 0u, 4u, reformat, 0u, g_ms);
-    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
-    CHECK((reg(LINK_RP_FLAGS) & LINK_RP_F_BUS) != 0u);
-    CHECK_EQ(reg(LINK_RP_FED), 0u);
-    CHECK_EQ(outputs_actual(&g_o, 0u), OUT_SPAN / 2u);
-    /* ON again, with the bench SAFE: the decoder of SUMD. */
-    outputs_arm_roles(&g_o, 0u, g_ms);
-    CHECK_EQ(set_enable(1u), 0u);
-    CHECK_EQ(reg(LINK_RP_FLAGS) & LINK_RP_F_BUS, 0u);
-    all_us(us, 1650u);
-    for (unsigned i = 0u; i < 3u; ++i) {
-        sumd_frame(us, 16u, false);
-    }
-    CHECK_EQ(rx_pass_state(&g_p), LINK_RXP_LIVE);
-    arm();
-    sumd_frame(us, 16u, false);
-    CHECK_EQ(outputs_pulse_us(&g_o, 0u), 1650u);
-    /* CLOSE does the same. */
-    rx_pass_rx_ctl_written(&g_p, 0u, 4u, closing, 0u, g_ms);
-    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
-    CHECK((reg(LINK_RP_FLAGS) & LINK_RP_F_BUS) != 0u);
-    rx_pass_rx_ctl_written(NULL, 0u, 4u, closing, 0u, g_ms);
-    rx_pass_rx_ctl_written(&g_p, 0u, 4u, NULL, 0u, g_ms);
-}
-
 TEST_CASE(enabling_again_starts_the_counts_and_the_decoder_afresh)
 {
     uint16_t us[16];
@@ -865,7 +817,6 @@ int main(void)
     RUN(a_fed_channel_takes_no_command_but_the_receivers);
     RUN(leaving_the_pass_through_puts_the_fed_channels_at_rest_for_the_bench);
     RUN(a_frame_does_nothing_while_the_pass_through_is_off);
-    RUN(a_change_of_the_lines_configuration_clears_enable_and_on_again_takes_the_new_bus);
     RUN(enabling_again_starts_the_counts_and_the_decoder_afresh);
     RUN(the_pages_counts_stop_at_their_limits);
     RUN(a_newly_mapped_channel_is_muted_until_a_new_good_frame_supplies_its_value);

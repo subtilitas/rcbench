@@ -298,11 +298,11 @@ aus, wenn die Leitung zurückkehrt: der Weg zurück ist ein Schreiben von
 `ENABLE` 1 bei wieder offener Leitung. Ein Schreiben von `RX_CTL`, das die
 Leitung parkt, wirkt in seinem eigenen Frame.
 
-Ein bestätigtes `RX_CTL` OPEN, CLOSE oder REFORMAT ändert die Quelle der
+Ein `RX_CTL` OPEN, CLOSE oder REFORMAT, das die Page ausführt, ändert die Quelle der
 Leitung, so dass der laufende Decoder nicht der richtige ist: in
 dem Frame, der es trägt, wird `ENABLE` zu 0, `FLAGS` Bit 3 gesetzt, die
 zugeordneten Kanäle gehen in die Ruhelage ihrer Rolle, und der Decoder wird
-verworfen. Ein abgelehntes Schreiben und jede andere Operation ändern nichts.
+verworfen. Eine abgelehnte Operation (die Page antwortet mit einem Grund), ein noch einmal gesendeter Frame und jede andere Operation ändern nichts.
 Das Panel zeigt den Grund, und der Nutzer tippt noch einmal auf EIN, was den
 Decoder des Busses startet, den die Leitung trägt.
 

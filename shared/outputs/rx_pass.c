@@ -325,21 +325,36 @@ void rx_pass_tap_lost(void *ctx)
 
 /* --- the pass --------------------------------------------------------------- */
 
-void rx_pass_rx_ctl_written(rx_pass_t *p, uint8_t off, uint8_t n,
-                            const uint16_t *in, uint8_t nack, uint32_t now_ms)
+/**
+ * @brief Whether the command the page took since its SEQ read @p seq_before
+ *        was an OPEN, CLOSE or REFORMAT it performed: a refused operation, a
+ *        frame sent again (SEQ unchanged) and any other operation are not.
+ * @param port       The page.
+ * @param seq_before LINK_RC_SEQ before the write.
+ * @return true when the line's configuration changed.
+ */
+static bool line_changed(const rx_port_t *port, uint16_t seq_before)
 {
-    if (p == NULL || in == NULL || nack != 0u || !p->enabled || off != 0u
-        || n == 0u) {
-        return;
-    }
-    if (in[LINK_RC_W_CMD] == (uint16_t)LINK_RX_OP_OPEN
-        || in[LINK_RC_W_CMD] == (uint16_t)LINK_RX_OP_CLOSE
-        || in[LINK_RC_W_CMD] == (uint16_t)LINK_RX_OP_REFORMAT) {
-        /* The source changed under the decoder: the way back is a write of
-         * ENABLE 1, which starts the decoder of the bus then held. */
+    return port->seq != seq_before && port->refusal == 0u
+           && (port->op == (uint8_t)LINK_RX_OP_OPEN
+               || port->op == (uint8_t)LINK_RX_OP_CLOSE
+               || port->op == (uint8_t)LINK_RX_OP_REFORMAT);
+}
+
+uint8_t rx_pass_rx_ctl_write(rx_pass_t *p, rx_port_t *port, uint8_t off,
+                             uint8_t n, const uint16_t *in, uint32_t now_ms)
+{
+    const uint16_t before = port != NULL ? port->seq : 0u;
+    const uint8_t nack = rx_port_write(port, off, n, in, now_ms);
+
+    if (p != NULL && port != NULL && p->enabled && line_changed(port, before)) {
+        /* The line's source changed under the decoder: the way back is a
+         * write of ENABLE 1, which starts the decoder of the bus then
+         * held. */
         stop(p, now_ms);
         p->flags |= LINK_RP_F_BUS;
     }
+    return nack;
 }
 
 void rx_pass_step(rx_pass_t *p, bool line_run, uint32_t now_ms)
