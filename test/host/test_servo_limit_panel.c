@@ -385,6 +385,24 @@ TEST_CASE(stop_run_is_named_to_the_router_while_the_run_is_under_way)
     CHECK(!scr->safe_at(LIM_START_X, LIM_START_Y));
 }
 
+/* The receiver's ARM is refused from the start of the limit run to its end:
+ * the run holds the surface role, and a DISARM is taken at any time. */
+TEST_CASE(the_receivers_arm_is_refused_while_the_limit_run_is_under_way)
+{
+    servo_cmd_t c;
+
+    lim_bench();
+    CHECK(!servo_screen_holds_surface_role());
+    lim_hold(2.3f);
+    CHECK(servo_screen_limit_running());
+    CHECK(servo_screen_holds_surface_role());
+    CHECK(!servo_screen_rx_post(SERVO_CMD_ARM, 93u));
+    CHECK(servo_screen_rx_post(SERVO_CMD_DISARM, 0u));
+    CHECK(servo_screen_rx_take(&c));
+    tap(LIM_START_X, LIM_START_Y);
+    CHECK(!servo_screen_limit_running());
+}
+
 /* The rows of the body at column @p x that the screen names as a stop. */
 static int stop_rows_at(int x)
 {
@@ -789,6 +807,7 @@ int main(void)
     RUN(on_the_carrier_no_servo_pwm_output_is_named_as_such);
     RUN(programming_is_not_offered_off_the_programming_port);
     RUN(stop_run_is_named_to_the_router_while_the_run_is_under_way);
+    RUN(the_receivers_arm_is_refused_while_the_limit_run_is_under_way);
     RUN(the_limit_runs_stops_are_tap_targets_above_the_alert_band);
     RUN(a_search_only_limit_run_finds_both_ends_and_reports_them);
     RUN(no_run_starts_while_the_logger_holds_the_last_report);

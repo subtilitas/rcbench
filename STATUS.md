@@ -2539,7 +2539,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 975 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 978 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2604,7 +2604,7 @@ The host suite is 975 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_upd_layout`, `test_text`, `test_text_formats`,
 `test_openyge_frame`, `test_openyge_status`, `test_openyge_params`, `test_openyge_map`,
 `test_openyge_guard`, `test_openyge_session`, `test_openyge_session_write`, `test_openyge_file`,
-`test_rxu_cfg`, `test_rxu_ring`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_link`, `test_rx_link_buses`, `test_rx_link_split`, `test_rx_link_script`, `test_rx_link_auto`, `test_rxbus`, `test_rxbus_auto`, `test_ui_wrap`, `test_sumd`, `test_crsf`, `test_exbus`, `test_esc_profiles`, `test_esc_profile_family`, `test_rx_pass`, `test_rx_pass_page`, `test_rx_pass_line`, `test_rx_pass_pio`, `test_rx_pass_servo`, `test_outputs_fed`, `test_rx_pass_link`, `test_rx_pass_link_prop`, `test_rx_pass_map`, `test_rx_pick`, `test_analyser_pass`, `test_analyser_pass_arm`, `test_band_rxpwm`, `test_outputs_screen_rx`, `test_servo_fed_gate`, `test_servo_link_bank`,
+`test_rxu_cfg`, `test_rxu_ring`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_link`, `test_rx_link_buses`, `test_rx_link_split`, `test_rx_link_script`, `test_rx_link_auto`, `test_rxbus`, `test_rxbus_auto`, `test_ui_wrap`, `test_sumd`, `test_crsf`, `test_exbus`, `test_esc_profiles`, `test_esc_profile_family`, `test_rx_pass`, `test_rx_pass_page`, `test_rx_pass_line`, `test_rx_pass_pio`, `test_rx_pass_servo`, `test_outputs_fed`, `test_rx_pass_link`, `test_rx_pass_link_prop`, `test_rx_pass_link_edges`, `test_rx_pass_map`, `test_rx_pick`, `test_analyser_pass`, `test_analyser_pass_arm`, `test_analyser_pass_gaps`, `test_analyser_lanes`, `test_band_rxpwm`, `test_outputs_screen_rx`, `test_servo_fed_gate`, `test_servo_link_bank`,
 `test_esc_det`, `test_esc_stick_rules`, `test_esc_stick`, `test_esc_stick_hand`,
 `test_esc_stick_entry`, `test_esc_stick_tap`, `test_esc_stick_profile_timing`, `test_esc_stick_marker`, `test_ina228`, `test_ina3221`, `test_as5600`, `test_sense_sched`,
 `test_sense_parts`, `test_sense_map`, `test_sense_limit`, `test_sense_svc`,
@@ -3280,9 +3280,9 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_widgets.c` | 432 | 425 | 98.4% |
 | `shared/ui/ui_icons.c` | 199 | 199 | 100.0% |
 | `shared/ui/ui_band.c` | 477 | 452 | 94.8% |
-| `shared/ui/analyser_pass.c` | 299 | 292 | 97.7% |
-| `shared/ui/rx_pass_map.c` | 164 | 162 | 98.8% |
-| `shared/ui/rx_pick.c` | 140 | 137 | 97.9% |
+| `shared/ui/analyser_pass.c` | 299 | 296 | 99.0% |
+| `shared/ui/rx_pass_map.c` | 164 | 163 | 99.4% |
+| `shared/ui/rx_pick.c` | 140 | 140 | 100.0% |
 | `shared/ui/ui_wrap.c` | 28 | 28 | 100.0% |
 | `shared/ui/scan_flow.c` | 153 | 150 | 98.0% |
 | `shared/ui/scanner_pane.c` | 176 | 160 | 90.9% |
@@ -3345,7 +3345,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/stop_hold.c` | 51 | 51 | 100.0% |
 | `shared/ui/ui_pinlist.c` | 62 | 62 | 100.0% |
 | `shared/ui/ui_board.c` | 94 | 93 | 98.9% |
-| `shared/ui/servo_screen.c` | 418 | 407 | 97.4% |
+| `shared/ui/servo_screen.c` | 418 | 408 | 97.6% |
 | `shared/ui/servo_screen_sweep.c` | 516 | 493 | 95.5% |
 | `shared/ui/servo_screen_link.c` | 484 | 474 | 97.9% |
 | `shared/ui/servo_screen_touch.c` | 313 | 307 | 98.1% |
@@ -3457,8 +3457,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_footer.c` | 42 | 41 | 97.6% |
 | `shared/ui/sensors_pane.c` | 107 | 107 | 100.0% |
 | `shared/ui/sensors_rows.c` | 252 | 252 | 100.0% |
-| `shared/ui/outputs_screen.c` | 399 | 393 | 98.5% |
-| `shared/ui/outputs_grid_draw.c` | 330 | 326 | 98.8% |
+| `shared/ui/outputs_screen.c` | 399 | 396 | 99.2% |
+| `shared/ui/outputs_grid_draw.c` | 330 | 327 | 99.1% |
 | `shared/ui/outputs_node.c` | 331 | 321 | 97.0% |
 | `shared/ui/outputs_node_draw.c` | 248 | 243 | 98.0% |
 | `shared/ui/outputs_view.c` | 95 | 94 | 99.0% |
@@ -3602,7 +3602,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/files/png_enc.c` | 217 | 217 | 100.0% |
 | `shared/files/shot_file.c` | 133 | 133 | 100.0% |
 | `shared/safety/heartbeat.c` | 69 | 69 | 100.0% |
-| `shared/safety/arming.c` | 288 | 283 | 98.3% |
+| `shared/safety/arming.c` | 288 | 284 | 98.6% |
 | `shared/safety/rx_cancel.c` | 20 | 20 | 100.0% |
 | `shared/safety/safety_gate.c` | 69 | 69 | 100.0% |
 | `shared/safety/flash_gate.c` | 6 | 6 | 100.0% |
@@ -3755,7 +3755,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/bench/esc_card.c` | 121 | 114 | 94.2% |
 | `shared/bench/yge_link.c` | 536 | 509 | 95.0% |
 | `shared/bench/rx_link.c` | 409 | 403 | 98.5% |
-| `shared/bench/rx_pass_link.c` | 325 | 316 | 97.2% |
+| `shared/bench/rx_pass_link.c` | 325 | 325 | 100.0% |
 | `shared/rxbus/rxbus.c` | 24 | 24 | 100.0% |
 | `shared/bench/rxbus_auto.c` | 66 | 66 | 100.0% |
 | `shared/rxbus/rxbus_sbus.c` | 60 | 60 | 100.0% |
@@ -3840,7 +3840,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/outputs/out_render.c` | 326 | 321 | 98.5% |
 | `shared/outputs/bind_link.c` | 121 | 120 | 99.2% |
 | `shared/outputs/servo_cmd.c` | 25 | 25 | 100.0% |
-| `shared/outputs/servo_link.c` | 664 | 626 | 94.3% |
+| `shared/outputs/servo_link.c` | 664 | 631 | 95.0% |
 | `shared/outputs/sense_page.c` | 514 | 513 | 99.8% |
 | `shared/outputs/sense_map.c` | 198 | 197 | 99.5% |
 | `shared/outputs/sense_limit.c` | 36 | 36 | 100.0% |
@@ -3969,7 +3969,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **150038** | **146367** | **97.6%** |
+| **total** | **150038** | **146395** | **97.6%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->
