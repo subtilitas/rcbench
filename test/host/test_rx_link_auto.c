@@ -512,12 +512,12 @@ TEST_CASE(an_iomcu_before_4_54_runs_no_search_and_changes_no_bus_on_a_held_port)
     CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
     CHECK_EQ(h.takes, 1);
     CHECK_EQ(feed().bus, RXBUS_SBUS);
-    CHECK(!feed().bus_refused);
+    CHECK_EQ(feed().held_refused, RX_LINK_HELD_NONE);
     g_ask = RXBUS_CRSF;
     g_inject_choice = true;
     auto_ms(500u);
     f = feed();
-    CHECK(f.bus_refused);
+    CHECK_EQ(f.held_refused, RX_LINK_HELD_BUS);
     CHECK_EQ(f.bus, RXBUS_SBUS);            /* the bus held */
     CHECK_EQ(f.open_bus, RXBUS_SBUS);
     CHECK_EQ(h.takes, 1);
@@ -535,7 +535,7 @@ TEST_CASE(an_iomcu_before_4_54_runs_no_search_and_changes_no_bus_on_a_held_port)
     auto_ms(200u);
     CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
     CHECK_EQ(feed().bus, RXBUS_CRSF);
-    CHECK(!feed().bus_refused);
+    CHECK_EQ(feed().held_refused, RX_LINK_HELD_NONE);
     /* An IOmcu of 4.54 changes the same bus with no refusal. */
     rx_link_came_up(&g_l, LINK_PROTOCOL_MINOR, LINK_CAP_RECEIVER);
     CHECK(rx_link_keeps_pin(&g_l));
@@ -544,7 +544,7 @@ TEST_CASE(an_iomcu_before_4_54_runs_no_search_and_changes_no_bus_on_a_held_port)
     g_inject_choice = true;
     auto_ms(300u);
     CHECK_EQ(feed().bus, RXBUS_SUMD);
-    CHECK(!feed().bus_refused);
+    CHECK_EQ(feed().held_refused, RX_LINK_HELD_NONE);
     CHECK(h.reforms >= 1u);
 }
 

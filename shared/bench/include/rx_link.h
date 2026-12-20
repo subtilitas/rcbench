@@ -108,6 +108,13 @@ typedef enum {
     RX_LINK_S_NOT_BACK, /**< a CLOSE left the pin with the page            */
 } rx_link_status_t;
 
+/** @brief What an IOmcu before 4.54 was refused for: held_refused. */
+enum {
+    RX_LINK_HELD_NONE = 0,     /**< nothing                                  */
+    RX_LINK_HELD_BUS,          /**< a change of bus on the held port         */
+    RX_LINK_HELD_RESTART       /**< the restart of the stopped line          */
+};
+
 /** @brief What the screen draws. */
 typedef struct {
     uint8_t       status;   /**< a rx_link_status_t                          */
@@ -119,8 +126,8 @@ typedef struct {
                                  holds no line                              */
     bool          old_iomcu;  /**< the IOmcu is before 4.54: a change of bus
                                  would give the pin back to its port        */
-    bool          bus_refused; /**< a change of bus on the held port was
-                                 refused for that reason                    */
+    uint8_t       held_refused; /**< an ask the IOmcu before 4.54 cannot meet
+                                 with the port held, an RX_LINK_HELD_*      */
     uint8_t       auto_state; /**< the bus search, an rxbus_auto_state_t;
                                  filled by the control task's pass          */
     bool          silent;   /**< RUN and no frame within the bus's timeout   */
@@ -163,6 +170,8 @@ typedef struct {
     bool     sent_reformat; /**< it was a REFORMAT                           */
     bool     bus_refused;  /**< rx_link_want() kept the held bus: the IOmcu
                                 cannot change it without releasing the pin  */
+    bool     restart_refused; /**< a restart of the stopped line was refused
+                                for the same reason                          */
     bool     can_reformat; /**< the IOmcu speaks 4.54: a held line changes
                                 bus without the pin going back              */
     uint32_t refused_ms;   /**< when the refusal was read                   */

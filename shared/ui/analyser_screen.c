@@ -192,7 +192,7 @@ static struct {
     uint8_t  bus;  /**< the bus the feed names, an rxbus_id_t */
     uint8_t       auto_state;  /**< the bus search, an rxbus_auto_state_t */
     bool          old_iomcu;   /**< the IOmcu is before 4.54: no AUTO */
-    bool          bus_refused; /**< a change of bus on the held port was refused */
+    uint8_t       held_refused; /**< an RX_LINK_HELD_*: an ask refused on an old IOmcu */
     bool          link_have;  /**< the bus's link report is fresh */
     rxbus_link_t  link;  /**< that report */
     bool     fed;  /**< a feed was taken since the screen was reset */
@@ -573,10 +573,10 @@ void analyser_screen_feed(const rx_link_feed_t *feed)
         s.fed = true;
         ++s.rev;
     }
-    if (s.old_iomcu != feed->old_iomcu || s.bus_refused != feed->bus_refused
+    if (s.old_iomcu != feed->old_iomcu || s.held_refused != feed->held_refused
         || s.auto_state != feed->auto_state) {
         s.old_iomcu = feed->old_iomcu;
-        s.bus_refused = feed->bus_refused;
+        s.held_refused = feed->held_refused;
         s.auto_state = feed->auto_state;
         ++s.rev;
     }
@@ -1106,8 +1106,9 @@ static const char *why_text(void)
     if (s.auto_state == (uint8_t)RXBUS_AUTO_REFUSED) {
         return TR(AN_WHY_AUTO_OLD);
     }
-    if (s.bus_refused) {
-        return TR(AN_WHY_BUS_HELD);
+    if (s.held_refused != (uint8_t)RX_LINK_HELD_NONE) {
+        return s.held_refused == (uint8_t)RX_LINK_HELD_BUS
+                   ? TR(AN_WHY_BUS_HELD) : TR(AN_WHY_RESTART_OLD);
     }
     switch ((rx_link_status_t)s.status) {
     case RX_LINK_S_DOWN:     return TR(AN_WHY_DOWN);

@@ -236,37 +236,74 @@ TEST_CASE(the_panel_stop_parks_the_line_and_the_screen_says_stopped)
 
 TEST_CASE(a_restart_after_a_stop_reopens_the_line_through_the_status_reads)
 {
-    /* A 4.54 IOmcu reformats the held line (the pin stays the page's); an
-     * older one is closed and opened again. */
-    for (unsigned old = 0u; old < 2u; ++old) {
-        fresh();
-        if (old != 0u) {
-            rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
-        }
-        open_line(0u);
-        frames(3u, 1500u);
-        ms(20u);
-        rx_link_stop(&g_l);
-        ms(30u);
-        CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
-        ms(300u);
-        CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
-        h.takes = 0;
-        h.reforms = 0u;
-        h.gives = 0u;
-        /* What the panel does for the tap, then its status reads go on. */
-        rx_link_restart(&g_l);
-        ms(RX_LINK_STATUS_MS * 3u);
-        CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
-        CHECK_EQ(h.takes, old != 0u ? 1 : 0);
-        CHECK_EQ(h.reforms, old != 0u ? 0u : 1u);
-        CHECK_EQ(h.gives, old != 0u ? 1u : 0u);
-        CHECK_EQ(feed().status, RX_LINK_S_RUN);
-        /* One request restarts once. */
-        ms(300u);
-        CHECK_EQ(h.takes, old != 0u ? 1 : 0);
-        CHECK_EQ(h.reforms, old != 0u ? 0u : 1u);
-    }
+    /* A 4.54 IOmcu reformats the held line (the pin stays the page's). */
+    fresh();
+    open_line(0u);
+    frames(3u, 1500u);
+    ms(20u);
+    rx_link_stop(&g_l);
+    ms(30u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    ms(300u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    h.takes = 0;
+    h.reforms = 0u;
+    h.gives = 0u;
+    /* What the panel does for the tap, then its status reads go on. */
+    rx_link_restart(&g_l);
+    ms(RX_LINK_STATUS_MS * 3u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK_EQ(h.takes, 0);
+    CHECK_EQ(h.reforms, 1u);
+    CHECK_EQ(h.gives, 0u);
+    CHECK_EQ(feed().status, RX_LINK_S_RUN);
+    /* One request restarts once. */
+    ms(300u);
+    CHECK_EQ(h.reforms, 1u);
+}
+
+TEST_CASE(an_iomcu_before_4_54_does_not_restart_a_stopped_line_on_the_screen)
+{
+    /* Closing and opening the line would give the port the pin between the
+     * two: the tap and a pick of the same bus are refused, the state line
+     * says why, and leaving and entering opens the line. */
+    fresh();
+    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    open_line(0u);
+    frames(3u, 1500u);
+    ms(20u);
+    rx_link_stop(&g_l);
+    ms(30u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK_EQ(feed().held_refused, RX_LINK_HELD_NONE);
+    h.takes = 0;
+    h.gives = 0u;
+    h.reforms = 0u;
+    h.pwm_armed = true;
+    rx_link_restart(&g_l);
+    ms(500u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK_EQ(h.takes, 0);
+    CHECK_EQ(h.gives, 0u);
+    CHECK_EQ(h.reforms, 0u);
+    CHECK_EQ(h.pwm_windows, 0u);
+    CHECK_EQ(feed().status, RX_LINK_S_STOPPED);
+    CHECK_EQ(feed().held_refused, RX_LINK_HELD_RESTART);
+    CHECK(rx_link_parked(&g_l));
+    rx_link_resume(&g_l);                     /* a pick of the same bus */
+    ms(300u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK_EQ(h.gives, 0u);
+    /* Leaving closes the line, which the user did; entering opens it. */
+    rx_link_want(&g_l, false, 0u, g_bus);
+    ms(60u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_FREE);
+    CHECK_EQ(feed().held_refused, RX_LINK_HELD_NONE);
+    rx_link_want(&g_l, true, 0u, g_bus);
+    ms(100u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK_EQ(h.takes, 1);
+    CHECK_EQ(feed().held_refused, RX_LINK_HELD_NONE);
 }
 
 TEST_CASE(a_reformat_on_the_same_bus_starts_the_receive_session_again)
@@ -722,13 +759,18 @@ TEST_CASE(an_iomcu_before_4_54_has_no_auto_row_and_the_state_line_says_why)
     CHECK(analyser_screen_why_lines(TR(AN_WHY_AUTO_OLD)) <= 3);
     f.auto_state = 0u;
     f.status = RX_LINK_S_RUN;
-    f.bus_refused = true;
+    f.held_refused = RX_LINK_HELD_BUS;
     analyser_screen_feed(&f);
     g_scr->render(&cv, 0);
     CHECK(analyser_screen_why_lines(TR(AN_WHY_BUS_HELD)) <= 3);
+    f.held_refused = RX_LINK_HELD_RESTART;
+    f.status = RX_LINK_S_STOPPED;
+    analyser_screen_feed(&f);
+    g_scr->render(&cv, 1);
+    CHECK(analyser_screen_why_lines(TR(AN_WHY_RESTART_OLD)) <= 3);
     /* An IOmcu of 4.54 gets its AUTO row back. */
     f.old_iomcu = false;
-    f.bus_refused = false;
+    f.held_refused = RX_LINK_HELD_NONE;
     analyser_screen_feed(&f);
     tap(390, 30);
     tap(390, 64 + 24);
@@ -964,6 +1006,7 @@ int main(void)
     RUN(a_lost_byte_resyncs_the_decoder_for_the_next_frame);
     RUN(the_panel_stop_parks_the_line_and_the_screen_says_stopped);
     RUN(a_restart_after_a_stop_reopens_the_line_through_the_status_reads);
+    RUN(an_iomcu_before_4_54_does_not_restart_a_stopped_line_on_the_screen);
     RUN(a_reformat_on_the_same_bus_starts_the_receive_session_again);
     RUN(a_restart_whose_status_reads_go_unanswered_is_not_taken_for_a_new_stop);
     RUN(a_page_that_parks_again_after_a_resume_is_a_new_stop_even_unseen);

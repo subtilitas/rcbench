@@ -78,6 +78,9 @@ void rx_link_want(rx_link_t *l, bool open, uint8_t port, rxbus_t *bus)
      * would get the pin and its PWM could pulse on the receiver's line.  The
      * bus held stays; leaving the screen and entering it again chooses. */
     l->bus_refused = false;
+    if (!open) {
+        l->restart_refused = false;
+    }
     if (bus != NULL && open && l->want_open && l->seen && !l->can_reformat
         && l->up && l->has_page && state(l) != LINK_RX_FREE
         && (uint8_t)(port & 3u) == (uint8_t)l->regs[LINK_RC_PORT]
@@ -142,9 +145,27 @@ void rx_link_stop(rx_link_t *l)
     }
 }
 
+/**
+ * @brief Whether the line is held and parked and the IOmcu is before 4.54:
+ *        the only way to ask it again is CLOSE and OPEN, which gives the port
+ *        the pin between the two.  The ask is refused; leaving the screen
+ *        and entering it again opens the line.
+ * @param l The module.
+ * @return true when an ask to resume is refused.
+ */
+static bool resume_refused(rx_link_t *l)
+{
+    if (l->up && l->has_page && !l->can_reformat && l->seen
+        && state(l) == LINK_RX_STOPPED) {
+        l->restart_refused = true;
+        return true;
+    }
+    return false;
+}
+
 void rx_link_resume(rx_link_t *l)
 {
-    if (l != NULL) {
+    if (l != NULL && !resume_refused(l)) {
         l->req_seq = ++l->seq;
         l->refused = false;
         l->poll_now = true;
@@ -159,6 +180,9 @@ bool rx_link_parked(const rx_link_t *l)
 void rx_link_restart(rx_link_t *l)
 {
     if (l == NULL) {
+        return;
+    }
+    if (resume_refused(l)) {
         return;
     }
     l->restart = true;
@@ -354,6 +378,7 @@ static void read_status(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
     l->seen = true;
     if (state(l) == LINK_RX_FREE) {
         l->restart = false;       /* nothing held: the open follows at once */
+        l->restart_refused = false;
     }
     if (state(l) == LINK_RX_FREE && (was != LINK_RX_FREE || !was_known)) {
         forget(l);
@@ -602,7 +627,9 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
     }
     out->now_ms = now_ms;
     out->old_iomcu = l->up && l->has_page && !l->can_reformat;
-    out->bus_refused = l->bus_refused;
+    out->held_refused = l->bus_refused ? (uint8_t)RX_LINK_HELD_BUS
+                      : l->restart_refused ? (uint8_t)RX_LINK_HELD_RESTART
+                                           : (uint8_t)RX_LINK_HELD_NONE;
     out->port = l->want_port;
     out->bus = l->want_bus;
     out->open_bus = (l->known && holds(l)) ? (uint8_t)l->regs[LINK_RC_BUS]

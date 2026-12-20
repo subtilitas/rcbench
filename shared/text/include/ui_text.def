@@ -1572,6 +1572,9 @@ UI_TEXT(AN_WHY_AUTO_OLD, 57,
 UI_TEXT(AN_WHY_BUS_HELD, 57,
     "To change the bus, leave RECEIVER and enter it again.",
     "Zum Buswechsel RECEIVER verlassen und neu öffnen.")
+UI_TEXT(AN_WHY_RESTART_OLD, 57,
+    "To restart, leave RECEIVER and enter it again.",
+    "Zum Neustart RECEIVER verlassen und neu öffnen.")
 UI_TEXT(AN_WHY_AUTO, 0,
     "Looking for the bus: trying %s.",
     "Suche den Bus: teste %s.")
