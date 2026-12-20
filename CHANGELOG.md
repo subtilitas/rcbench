@@ -24,6 +24,11 @@ history is in git.
   `sbus_link` writes `SBUS_CTL` `FLAGS` when they change and every 1,000ms and
   reads `FRAMES` and `NOT_SENT` ([S.BUS servos](docs/Servo.md#sbus-servos),
   [S.BUS servos on J2](docs/Carrier.md#sbus-servos-on-j2)).
+- SERVO on an S.BUS output: a position, a sweep, a hold and a resume go to the
+  IOmcu only after it acknowledged `SBUS_CTL` `SERVO` with the servo the
+  command names (`servo_link_sbus_ack()`); until then the command waits and is
+  repeated every 100ms, and after 2,000ms it is dropped, a sweep shows as
+  refused and the band names the cause. A release is not held back.
 - S.BUS output, IOmcu half (link 4.52): an `OUTPUTS` slot with the driver 5
   sends one S.BUS frame (25 bytes, 16 channels of 11 bits, CH17 and CH18 from
   `SBUS_CTL`) every 14000us (rate 71) or 7000us (rate 143) on one pin of boards

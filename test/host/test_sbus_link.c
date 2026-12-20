@@ -311,6 +311,45 @@ TEST_CASE(a_refused_servo_is_not_sent_again_and_a_restart_brings_it_back)
     CHECK_EQ(iomcu.page.servo, 6u);
 }
 
+TEST_CASE(the_acknowledged_servo_is_the_last_one_the_iomcu_took)
+{
+    uint8_t got = 99u;
+    fresh(1000u);
+    CHECK(!sbus_link_servo_acked(&sl, &got));
+    g_servo = 2u;
+    pass(1000u, 0u);
+    CHECK(sbus_link_servo_acked(&sl, &got));
+    CHECK_EQ(got, 2u);
+    /* A write whose answer is lost leaves the old value acknowledged. */
+    iomcu.quiet = true;
+    g_servo = 5u;
+    pass(1100u, 0u);
+    CHECK(sbus_link_servo_acked(&sl, &got));
+    CHECK_EQ(got, 2u);
+    iomcu.quiet = false;
+    pass(1200u, 0u);
+    CHECK(sbus_link_servo_acked(&sl, NULL));
+    CHECK(sbus_link_servo_acked(&sl, &got));
+    CHECK_EQ(got, 5u);
+    /* A refused write too. */
+    iomcu.refuse_servo = true;
+    g_servo = 7u;
+    pass(1300u, 0u);
+    CHECK(sbus_link_servo_acked(&sl, &got));
+    CHECK_EQ(got, 5u);
+    /* A lost link and an IOmcu that came up again acknowledge nothing. */
+    sbus_link_lost(&sl);
+    CHECK(!sbus_link_servo_acked(&sl, &got));
+    iomcu.refuse_servo = false;
+    g_servo = 8u;
+    pass(1400u, 0u);
+    CHECK(sbus_link_servo_acked(&sl, &got));
+    CHECK_EQ(got, 8u);
+    sbus_link_came_up(&sl, LINK_MINOR_SBUS, (uint16_t)LINK_CAP_SBUS_OUT);
+    CHECK(!sbus_link_servo_acked(&sl, &got));
+    CHECK(!sbus_link_servo_acked(NULL, &got));
+}
+
 TEST_CASE(null_arguments_change_nothing)
 {
     fresh(1000u);
@@ -335,6 +374,7 @@ int main(void)
     RUN(an_iomcu_that_restarted_holds_the_flags_again_within_a_period);
     RUN(the_servo_is_written_when_it_changes_apart_from_the_flags);
     RUN(a_refused_servo_is_not_sent_again_and_a_restart_brings_it_back);
+    RUN(the_acknowledged_servo_is_the_last_one_the_iomcu_took);
     RUN(null_arguments_change_nothing);
     outbind_set_sbus(false);
     return test_summary("sbus_link");

@@ -47,6 +47,15 @@ void sbus_came_up(uint16_t minor, uint16_t caps)
                  0x80000000u | ((unsigned)minor << 16) | (unsigned)caps);
 }
 
+/** @brief Tells servo_link which SERVO value the IOmcu acknowledged; the
+ *         SERVO screen's commands wait for it to name their servo. */
+static void publish_servo_ack(void)
+{
+    uint8_t acked = 0u;
+    const bool known = sbus_link_servo_acked(&s_sbus_link, &acked);
+    servo_link_sbus_ack(known, acked);
+}
+
 __attribute__((noinline)) void sbus_pass(bool link_up)
 {
     const unsigned ident = atomic_exchange(&s_sbus_ident, 0u);
@@ -59,6 +68,7 @@ __attribute__((noinline)) void sbus_pass(bool link_up)
         atomic_store(&s_sbus_counts, 0ull);
     }
     s_sbus_up = link_up;
+    publish_servo_ack();
     if (!link_up) {
         return;
     }
@@ -76,6 +86,7 @@ __attribute__((noinline)) void sbus_pass(bool link_up)
         servo = (uint8_t)(settings_get_int(SET_SBUS_ID) + 1);
     }
     sbus_link_service(&s_sbus_link, &s_host, &k_port, now_ms(), want, servo);
+    publish_servo_ack();
     uint16_t frames = 0u, not_sent = 0u;
     if (sbus_link_counts(&s_sbus_link, &frames, &not_sent)) {
         atomic_store(&s_sbus_counts, (1ull << 32) | ((unsigned long long)not_sent << 16)
