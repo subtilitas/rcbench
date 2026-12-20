@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "rx_pass_link.h"
 #include "rx_pass_map.h"
 #include "rxbus.h"
 #include "ui_footer.h"
@@ -104,6 +105,13 @@ bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
         }
     }
     return true;
+}
+
+void analyser_pass_pulses(bool shown)
+{
+    rxp_row_t rows[16];
+
+    rx_pass_us_post(shown && rxp_rows(rows) != 0u);
 }
 
 void analyser_pass_cancel(void)

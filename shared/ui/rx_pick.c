@@ -215,6 +215,13 @@ rx_pick_act_t rx_pick_event(const touch_event_t *evt)
     if (!touch_event_is_tap_up(evt) || row_at(x, y) != was) {
         return RX_PICK_TAKEN;       /* the finger left the row */
     }
+    /* ARMED since the press: the row no longer takes it. */
+    if (!row_free((unsigned)was)) {
+        if (!rxp_ui_editable()) {
+            ui_action_refused(TR(RXP_PICK_LOCKED));
+        }
+        return RX_PICK_TAKEN;
+    }
     const uint16_t now = rxp_map_get(t.k);
     uint16_t next;
     if (was == (int)RX_PICK_REMOVE) {

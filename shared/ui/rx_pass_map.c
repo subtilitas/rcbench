@@ -72,10 +72,11 @@ static void post_all(void)
 
 bool rxp_map_set(unsigned k, uint16_t entry)
 {
-    if (k >= ENTRIES || !entry_ok(entry)) {
+    if (k >= ENTRIES || !entry_ok(entry) || !rxp_ui_editable()) {
         return false;
     }
     settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), (float)entry);
+    settings_request_save();
     rx_pass_map_set(k, entry);
     ++s_map_rev;
     return true;

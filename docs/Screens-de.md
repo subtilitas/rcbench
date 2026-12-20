@@ -4313,7 +4313,7 @@ FAILSAFE, SILENT) und darunter den Grund in 12 x 24.
 
 ROHDATEN listet jeden zugeordneten Ausgang rechts der Rohbytes, 8 Zeilen je
 Spalte im Abstand von 24px: `PWM02 <- CH1 1,512us`, bei einem umgekehrten mit
-`REV` dahinter. Ein Ausgang ohne Puls zeigt `--` in der blassen Farbe. Die
+`REV` dahinter. Ein Ausgang ohne Puls zeigt `--` in der blassen Farbe. Das Panel liest die Pulse (alle 100ms) nur, solange ROHDATEN einen zugeordneten Ausgang zeigt. Die
 Zuordnung wird auf [OUTPUTS](#outputs) bearbeitet; die Liste nimmt keinen Tipp.
 
 RECEIVER zeigt sechzehn Kanäle in zwei Spalten mit je acht 38px hohen
@@ -10686,7 +10686,7 @@ bis 2000us des Empfängers, gespiegelt über die Grenzen des Ausgangs);
 ENTFERNEN gibt den Ausgang an den Prüfstand zurück. Die belegte Zelle zeigt
 `RX CH5` oder `RX CH5 R` in ihrer Unterzeile. Ein Druck neben der Liste
 schließt sie. Bei ARMED sind die Zeilen gedimmt und nehmen keinen Druck, und
-der Titel lautet `ARMED: NUR IN SAFE ÄNDERN`. Ein Tipp innerhalb von 400ms nach
+der Titel lautet `ARMED: NUR IN SAFE ÄNDERN`; ein Prüfstand, der zwischen Drücken und Loslassen einer Zeile auf ARMED geht, schreibt nichts. Ein Tipp innerhalb von 400ms nach
 dem Schließen der Liste wird verbraucht. Von hier aus werden die ersten 8
 Bankkanäle zugeordnet, die der ersten OUTPUTS-Seite. Die Liste und ROHDATEN nennen einen Ausgang nach dem Pin, der ihn trägt
 (`PWM02` auf dem Carrier, `GPIO 5` auf einem anderen Board); ein Bankkanal, den
@@ -10694,7 +10694,7 @@ kein gebundener Pin trägt, heißt `OUT06`. Ein Gas-Pin (MOTOR PWM),
 ein DShot- und ein PPM-Pin öffnen keine Liste. Die Boardansicht hat keine
 Liste. Die Zuordnung steht in den Einstellungen `rxp_map0` bis `rxp_map15`, je Bankkanal eine (0 =
 Prüfstand, Bits 0 bis 7 der Empfängerkanal, Bit 8 umgekehrt) und bleibt nach
-einem Neustart; der Schalter auf RECEIVER nicht (beim Start immer AUS).
+einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an); der Schalter auf RECEIVER nicht (beim Start immer AUS).
 
 ![Ein Eintrag PROG PORT auf dem Carrier](img/de/outputs-rbmod-port.png)
 

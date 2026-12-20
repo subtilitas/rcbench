@@ -12,6 +12,8 @@
 
 #include "analyser_pass.h"
 #include "analyser_screen.h"
+#include "instruments_spots.h"
+#include "rx_pass_link.h"
 #include "rx_pass_map.h"
 #include "settings.h"
 #include "ui_footer.h"
@@ -275,6 +277,37 @@ TEST_CASE(the_list_names_each_mapped_output_and_says_when_none_is)
     CHECK(ink(area) > 600);
 }
 
+TEST_CASE(the_pulses_are_read_only_while_the_list_is_on_screen)
+{
+    rx_pass_feed_t f = base();
+    touch_event_t d, u;
+
+    fresh();
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    rxp_ui_feed(&f);
+    scr->enter();
+    scr->tick(0.016f);
+    CHECK(!rx_pass_us_poll());                 /* CHANNELS, nothing mapped */
+    CHECK(rxp_map_set(0u, 1u));
+    scr->tick(0.016f);
+    CHECK(!rx_pass_us_poll());                 /* mapped, but the lanes shown */
+    d = at(TOUCH_EVENT_DOWN, (gfx_rect_t){ IN_TAB_X(1) - 10, IN_TAB_Y - 10, 20, 20 }, 1u);
+    u = at(TOUCH_EVENT_UP, (gfx_rect_t){ IN_TAB_X(1) - 10, IN_TAB_Y - 10, 20, 20 }, 1u);
+    scr->event(&d);
+    scr->event(&u);
+    scr->tick(0.016f);
+    CHECK(rx_pass_us_poll());                  /* RAW DATA, one output mapped */
+    CHECK(rxp_map_set(0u, 0u));
+    scr->tick(0.016f);
+    CHECK(!rx_pass_us_poll());                 /* nothing to show */
+    CHECK(rxp_map_set(0u, 1u));
+    scr->tick(0.016f);
+    CHECK(rx_pass_us_poll());
+    scr->leave();
+    CHECK(!rx_pass_us_poll());
+}
+
 TEST_CASE(the_screen_routes_the_switch_and_repaints_on_a_report)
 {
     rx_pass_feed_t f = base();
@@ -310,6 +343,7 @@ int main(void)
     RUN(the_changed_flag_follows_the_report_the_map_and_the_press);
     RUN(the_footer_draws_the_switch_and_the_state_in_both_languages);
     RUN(the_list_names_each_mapped_output_and_says_when_none_is);
+    RUN(the_pulses_are_read_only_while_the_list_is_on_screen);
     RUN(the_screen_routes_the_switch_and_repaints_on_a_report);
     return test_summary("analyser_pass");
 }

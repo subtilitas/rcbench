@@ -59,6 +59,35 @@ TEST_CASE(an_entry_is_kept_in_its_own_setting_and_posted)
     CHECK_EQ(back[3], 0u);
 }
 
+TEST_CASE(a_change_asks_for_a_save_so_a_restart_keeps_it)
+{
+    fresh();
+    settings_cancel_save();
+    CHECK(!settings_save_asked());
+    CHECK(rxp_map_set(3u, 4u));
+    CHECK(settings_save_asked());
+    settings_cancel_save();
+    CHECK(!rxp_map_set(3u, 99u));            /* a refused entry asks for nothing */
+    CHECK(!settings_save_asked());
+}
+
+TEST_CASE(an_armed_bench_takes_no_change_in_the_model_either)
+{
+    rx_pass_feed_t f = live();
+
+    fresh();
+    CHECK(rxp_map_set(3u, 4u));
+    f.armed = true;
+    rxp_ui_feed(&f);
+    CHECK(!rxp_map_set(3u, 5u));
+    CHECK(!rxp_map_set(3u, 0u));
+    CHECK_EQ(rxp_map_get(3u), 4u);
+    f.armed = false;
+    rxp_ui_feed(&f);
+    CHECK(rxp_map_set(3u, 5u));
+    CHECK_EQ(rxp_map_get(3u), 5u);
+}
+
 TEST_CASE(an_entry_the_page_would_refuse_is_refused_here_and_changes_nothing)
 {
     fresh();
@@ -311,6 +340,8 @@ TEST_CASE(servo_is_refused_for_the_first_fed_output_of_the_outputs_target)
 int main(void)
 {
     RUN(an_entry_is_kept_in_its_own_setting_and_posted);
+    RUN(a_change_asks_for_a_save_so_a_restart_keeps_it);
+    RUN(an_armed_bench_takes_no_change_in_the_model_either);
     RUN(an_entry_the_page_would_refuse_is_refused_here_and_changes_nothing);
     RUN(a_kept_value_the_page_would_refuse_reads_as_the_bench);
     RUN(publish_posts_the_kept_map_to_the_control_task);

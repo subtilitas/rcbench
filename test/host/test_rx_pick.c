@@ -137,10 +137,10 @@ TEST_CASE(an_armed_bench_takes_no_change_and_the_title_says_why)
     static gfx_color_t fb[W * H];
 
     fresh();
+    CHECK(rxp_map_set(0u, 2u));
     memset(&f, 0, sizeof(f));
     f.armed = true;
     rxp_ui_feed(&f);
-    CHECK(rxp_map_set(0u, 2u));
     open_for(0u);
     CHECK_EQ(tap_row(5u), RX_PICK_TAKEN);
     CHECK_EQ(rxp_map_get(0u), 2u);
@@ -211,6 +211,30 @@ TEST_CASE(a_finger_that_leaves_the_row_or_a_lost_press_writes_nothing)
     rx_pick_close();
     CHECK_EQ(rx_pick_event(NULL), RX_PICK_PASS);
     rx_pick_cancel();
+}
+
+TEST_CASE(arming_between_the_press_and_the_lift_writes_nothing)
+{
+    rx_pass_feed_t f;
+    static const unsigned rows[] = { 3u, RX_PICK_REVERSE, RX_PICK_REMOVE };
+
+    for (unsigned i = 0u; i < sizeof(rows) / sizeof(rows[0]); ++i) {
+        fresh();
+        CHECK(rxp_map_set(0u, 2u));
+        open_for(0u);
+        {
+            touch_event_t d = ev(TOUCH_EVENT_DOWN, rx_pick_row(rows[i]), 1u);
+            touch_event_t u = ev(TOUCH_EVENT_UP, rx_pick_row(rows[i]), 1u);
+
+            CHECK_EQ(rx_pick_event(&d), RX_PICK_TAKEN);
+            memset(&f, 0, sizeof(f));
+            f.armed = true;                    /* ARM comes between */
+            rxp_ui_feed(&f);
+            CHECK_EQ(rx_pick_event(&u), RX_PICK_TAKEN);
+        }
+        CHECK_EQ(rxp_map_get(0u), 2u);
+        CHECK(rx_pick_is_open());              /* the title says why */
+    }
 }
 
 TEST_CASE(the_revision_moves_when_the_list_opens_presses_and_closes)
@@ -284,6 +308,7 @@ int main(void)
     RUN(an_armed_bench_takes_no_change_and_the_title_says_why);
     RUN(a_press_off_the_list_closes_it_and_is_spent_with_a_second_one);
     RUN(a_finger_that_leaves_the_row_or_a_lost_press_writes_nothing);
+    RUN(arming_between_the_press_and_the_lift_writes_nothing);
     RUN(the_revision_moves_when_the_list_opens_presses_and_closes);
     RUN(the_list_draws_in_both_languages_and_the_chosen_row_differs);
     return test_summary("rx_pick");

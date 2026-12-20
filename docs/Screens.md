@@ -3991,7 +3991,7 @@ OFF acts on the press and is never refused. The right slot names the state
 
 RAW DATA lists each mapped output right of the raw bytes, 8 rows to a column
 and 24px apart: `PWM02 <- CH1 1,512us`, followed by `REV` for a reversed
-one. An output without a pulse shows `--` in the faint colour. The map is edited on
+one. An output without a pulse shows `--` in the faint colour. The panel reads the pulses (every 100ms) only while RAW DATA shows a mapped output. The map is edited on
 [OUTPUTS](#outputs); the list takes no tap.
 
 RECEIVER has sixteen channels in two columns of eight 38px lanes. Each
@@ -9889,14 +9889,14 @@ flips a mapped entry (the receiver's 1000us to 2000us, mirrored over the
 output's endpoints); REMOVE gives the output back to the bench. The mapped
 cell shows `RX CH5` or `RX CH5 R` in its sub-line. A press off the list
 closes it. While the bench is ARMED the rows are dim and take no press, and the
-title reads `ARMED: MAP CHANGES IN SAFE ONLY`. A tap within 400ms after the
+title reads `ARMED: MAP CHANGES IN SAFE ONLY`; a bench that arms between the press and the lift of a row writes nothing. A tap within 400ms after the
 list closes is spent. The first 8 bank channels, those of the first OUTPUTS
 page, are mapped from here. The list and RAW DATA name an output by the pin that carries it (`PWM02` on
 the carrier, `GPIO 5` on another board); a bank channel no bound pin carries
 reads `OUT06`. A throttle (MOTOR PWM), DShot and PPM pin opens no
 list. The board view has no list. The map is kept in the settings
 `rxp_map0` to `rxp_map15`, one per bank channel (0 = bench, bits 0 to 7 the receiver channel, bit 8
-reverse) and stays after a restart; the switch on RECEIVER does not (always OFF
+reverse) and stays after a restart (every change asks for a settings save); the switch on RECEIVER does not (always OFF
 at start).
 
 ![A PROG PORT entry on the carrier](img/outputs-rbmod-port.png)

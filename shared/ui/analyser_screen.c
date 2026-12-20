@@ -773,6 +773,7 @@ static void leave(void)
     prog5v_box_left(PROG5V_BY_RECEIVER);
     prog5v_box_cancel(&s.p5);
     analyser_pass_cancel();
+    analyser_pass_pulses(false);
     s.list_open = false;
     s.press = PR_NONE;
 }
@@ -785,6 +786,7 @@ static void leave(void)
 static void tick(float dt_s)
 {
     prog5v_box_tick(&s.p5, dt_s);
+    analyser_pass_pulses(s.tabs.selected == ANALYSER_PANE_RAW);
     if (analyser_pass_changed()) {
         ++s.rev;
     }

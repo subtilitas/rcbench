@@ -45,6 +45,14 @@ bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus);
 void analyser_pass_cancel(void);
 
 /**
+ * @brief Tells the panel's link task whether the list of the mapped outputs
+ *        is on screen, so it reads the pulses (every 100ms) only then.
+ * @param shown true while RAW DATA is shown; false when it is not or the
+ *              screen goes.
+ */
+void analyser_pass_pulses(bool shown);
+
+/**
  * @brief Whether what the part draws changed since the last call.
  * @return true after a change of the report, the map or the press.
  */
