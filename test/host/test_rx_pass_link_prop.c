@@ -14,6 +14,7 @@
  * - an_enable_in_force_survives_a_replacement_on_and_a_stop_in_one_pass
  * - a_stop_drained_between_the_urgent_pass_and_the_service_ends_the_on
  * - the_servo_gate_holds_until_a_read_after_the_ack_confirms_nothing_is_fed
+ * - a_lost_link_keeps_the_belief_until_a_read_after_it_returns
  * - random_interleavings_keep_both_invariants
  *
  * SPDX-License-Identifier: MIT
@@ -103,6 +104,14 @@ static void fresh_link(void)
     rx_pass_link_init(&g_l);
     rx_pass_link_set_stop_source(&g_l, stops_now);
     rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS, LINK_CAP_RECEIVER);
+}
+
+static unsigned feed_fed_may(void)
+{
+    rx_pass_feed_t f;
+
+    rx_pass_link_feed(&g_l, &f);
+    return f.fed_may;
 }
 
 static unsigned feed_reason(void)
@@ -223,6 +232,38 @@ TEST_CASE(the_servo_gate_holds_until_a_read_after_the_ack_confirms_nothing_is_fe
     CHECK_EQ(g_bad, 0u);
 }
 
+/* A link that drops does not prove the IOmcu stopped feeding: the gate stays
+ * shut from the link's return until a status read says ENABLE 0. */
+TEST_CASE(a_lost_link_keeps_the_belief_until_a_read_after_it_returns)
+{
+    fresh_link();
+    on();
+    run(100u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    CHECK(rx_pass_link_servo_block(&g_l));
+    rx_pass_link_lost(&g_l);                    /* the link drops ... */
+    rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS, LINK_CAP_RECEIVER);
+    CHECK(rx_pass_link_servo_block(&g_l));      /* ... and is back, unread */
+    CHECK(feed_fed_may() != 0u);
+    /* The IOmcu did not reboot: the panel finds ENABLE 1 and switches it
+     * off, and the gate opens with the read that says ENABLE 0. */
+    run(200u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    CHECK(!rx_pass_link_servo_block(&g_l));
+    rx_pass_link_ask(&g_l, 1u, 1u, (uint8_t)RXBUS_SBUS, g_map, false, g_ms);
+    run(100u);
+    CHECK(rx_pass_link_servo_block(&g_l));
+    /* The IOmcu cleared ENABLE on its own (a silent link): a read says 0. */
+    rx_pass_link_lost(&g_l);
+    g_p.enabled = false;
+    rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS, LINK_CAP_RECEIVER);
+    CHECK(rx_pass_link_servo_block(&g_l));      /* unread: still shut */
+    run(60u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    CHECK(!rx_pass_link_servo_block(&g_l));
+    CHECK_EQ(feed_fed_may(), 0u);
+}
+
 TEST_CASE(random_interleavings_keep_both_invariants)
 {
     uint32_t seed = 12345u;
@@ -231,7 +272,7 @@ TEST_CASE(random_interleavings_keep_both_invariants)
         fresh_link();
         for (unsigned step = 0u; step < 120u; ++step) {
             seed = seed * 1664525u + 1013904223u;
-            switch ((seed >> 24) % 14u) {
+            switch ((seed >> 24) % 15u) {
             case 0: on(); break;
             case 1: off(); break;
             case 2: stop(); break;
@@ -241,6 +282,11 @@ TEST_CASE(random_interleavings_keep_both_invariants)
                     (uint16_t)((seed >> 12) % 3u == 0u ? 0u : 1u + (seed >> 14) % 16u);
                 rx_pass_link_ask(&g_l, 0u, 1u, (uint8_t)RXBUS_SBUS, g_map,
                                  false, g_ms);
+                break;
+            case 13:                            /* the link drops and returns */
+                rx_pass_link_lost(&g_l);
+                rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS,
+                                     LINK_CAP_RECEIVER);
                 break;
             case 11: g_deaf_after_en1 = !g_deaf_after_en1; break;
             case 9: drained_stop(); break;      /* the drain, after the sample */
@@ -285,6 +331,7 @@ int main(void)
     RUN(an_enable_in_force_survives_a_replacement_on_and_a_stop_in_one_pass);
     RUN(a_stop_drained_between_the_urgent_pass_and_the_service_ends_the_on);
     RUN(the_servo_gate_holds_until_a_read_after_the_ack_confirms_nothing_is_fed);
+    RUN(a_lost_link_keeps_the_belief_until_a_read_after_it_returns);
     RUN(random_interleavings_keep_both_invariants);
     return test_summary("rx_pass_link_prop");
 }

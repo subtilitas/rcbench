@@ -130,7 +130,8 @@ void rx_pass_link_lost(rx_pass_link_t *l)
     drop(l, RXP_R_LINK);
     /* The IOmcu clears ENABLE itself when the link is silent. */
     l->may_on = false;
-    l->fed_may = 0u;
+    /* fed_may stays: a lost link does not prove the IOmcu stopped feeding.
+     * Only a status read after the link is back sets it. */
     l->up = false;
     l->known = false;
     l->polled = false;
@@ -292,8 +293,11 @@ static void read_status(rx_pass_link_t *l, uint32_t now_ms,
     l->poll_now = false;
     r = exchange(l, &x, regs, xchg, ctx);
     if (r == (int)LINK_NACK_BAD_PAGE) {
+        /* An answer of the live link: the IOmcu has no such page, so nothing
+         * can be fed. */
         l->has_page = false;
         l->known = false;
+        l->fed_may = 0u;
         drop(l, RXP_R_REFUSED);
         return;
     }

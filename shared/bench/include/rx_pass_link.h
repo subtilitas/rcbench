@@ -147,7 +147,8 @@ typedef struct {
      *        enabled, add the mapped outputs, answered or not.  Only a status
      *        read after that, which reads ENABLE 0 (none) or ENABLE 1 (the
      *        outputs it reports fed), sets it; an acknowledgement, a read
-     *        that fails and a cached read from before never clear it.
+     *        that fails, a cached read from before and a lost link never
+     *        clear it.
      */
     uint16_t fed_may;
     /** @brief The panel's count of STOPs; without one no ON is taken. */
