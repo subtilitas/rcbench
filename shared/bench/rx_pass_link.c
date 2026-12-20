@@ -81,6 +81,11 @@ void rx_pass_link_lost(rx_pass_link_t *l)
     memset(l->regs, 0, sizeof(l->regs));
 }
 
+bool rx_pass_link_arm_ok(const rx_pass_link_t *l)
+{
+    return l != NULL && l->up && l->want_on && !l->off_owed && enabled(l);
+}
+
 void rx_pass_link_set_armed(rx_pass_link_t *l, bool armed)
 {
     if (l != NULL) {

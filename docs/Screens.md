@@ -4005,7 +4005,7 @@ role (`A SERVO run holds the outputs. End it first.`). A hold ends when the
 finger leaves the slot, the bench arms or the pass-through goes off. A hold
 belongs to the contact that began it: its moves and its lift reach it
 whatever else is open or held, and a second finger elsewhere leaves it running,
-as for the ARM hold of SERVO. Every end of an ARM (OFF, leaving, a lost touch,
+as for the ARM hold of SERVO. OFF and DISARM act on the press whatever is open over them: the RECEIVER list, and the help bubble or the guide of the RX>PWM chip, which close with the press. An end of an ARM also stops a hold that has not asked yet, so no ARM follows an OFF. The control task applies an ARM of the pass-through only while the pass-through is on, and refuses it with `Pass-through is off: ARM refused.` otherwise. Every end of an ARM (OFF, leaving, a lost touch,
 the 3s wait, a lost link, the pass-through going off for any reason) withdraws
 an ARM the panel has not yet collected and sends a DISARM, and the part keeps
 following the ARM, whichever screen is shown, until the bench is seen SAFE, so
@@ -10429,7 +10429,7 @@ off the card closes it. For 400ms after MOVE PIN or CANCEL closes the card,
 a press inside the card's former box is spent in both views: the second tap
 of a double tap ticks no key or cell under the card (`test_pin_take`,
 `test_pin_take_grid`). A press on PORT PWM OFF with the pulse on is not
-spent: it stops the pulse inside the box as outside. STOP stays live on the
+spent: it stops the pulse inside the box as outside, and it closes the card, the receiver list or the protocol list that covers it. STOP stays live on the
 band. In the board view the
 Dial lists MOVE PIN and CANCEL while the card is up, starting on CANCEL.
 

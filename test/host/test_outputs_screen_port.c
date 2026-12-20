@@ -15,6 +15,9 @@
  */
 
 #include "outputs_screen_rig.h"
+#include "out_bind.h"
+#include "pin_take.h"
+#include "rx_pick.h"
 
 /* ------------------------------------------------------ the PROG PORT entry */
 
@@ -457,6 +460,72 @@ TEST_CASE(an_on_press_held_under_port_pwm_off_switches_nothing_on)
     }
 }
 
+/*
+ * Whatever is up on OUTPUTS -- the receiver list, the protocol list, a
+ * pin's card -- closes on a press on PORT PWM OFF, and the press acts: the
+ * pulse is off on the DOWN.
+ */
+TEST_CASE(port_pwm_off_acts_under_every_modal)
+{
+    outbind_t b;
+    static uint64_t ifc[OUTPUTS_IFACE_COUNT];
+    const uint8_t held[4] = { 13u, 14u, 0xFFu, 0xFFu };
+    outbind_take_ctx_t ctx;
+
+    fresh_port();
+    choose_port(0);
+    tap(SEG_X(1), SEG_TESTER_Y);                 /* PORT 1 */
+    /* The receiver list. */
+    settings_set(SET_SERVO_PORT_PWM, 1.0f);
+    CHECK(rx_pick_open(0u, 0u, gfx_rect_make(0, 0, 40, 40),
+                       gfx_rect_make(0, 0, SCREEN_W, SCREEN_H)));
+    evi(SEG_X(1), SEG_PWM_Y, TOUCH_EVENT_DOWN, 1);
+    CHECK(!settings_get_bool(SET_SERVO_PORT_PWM));
+    CHECK(!rx_pick_is_open());
+    evi(SEG_X(1), SEG_PWM_Y, TOUCH_EVENT_UP, 1);
+    /* The protocol list. */
+    settings_set(SET_SERVO_PORT_PWM, 1.0f);
+    tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);
+    evi(SEG_X(1), SEG_PWM_Y, TOUCH_EVENT_DOWN, 1);
+    CHECK(!settings_get_bool(SET_SERVO_PORT_PWM));
+    evi(SEG_X(1), SEG_PWM_Y, TOUCH_EVENT_UP, 1);
+    /* A pin's card. */
+    outbind_init(&b);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    {
+        uint8_t servo = 0u, dshot = 0u;
+
+        for (uint8_t q = 1u; q < OUTBIND_PROTOS; ++q) {
+            if (strcmp(outbind_protos()[q].name, "SERVO PWM") == 0) {
+                servo = q;
+            } else if (strcmp(outbind_protos()[q].name, "DSHOT300") == 0) {
+                dshot = q;
+            }
+        }
+        outbind_set_proto(&b, dshot);
+        CHECK(outbind_toggle(&b, idx(6u)));
+        outbind_set_proto(&b, servo);
+    }
+    memset(&ctx, 0, sizeof(ctx));
+    ctx.read = true;
+    ctx.ports = held;
+    ctx.pwm_ports = held;
+    ctx.port_count = 4u;
+    ctx.ifaces = ifc;
+    ctx.iface_count = OUTPUTS_IFACE_COUNT;
+    settings_set(SET_SERVO_PORT_PWM, 1.0f);
+    if (pin_take_tap(PIN_TAKE_GRID, &b, idx(6u), &ctx,
+                     gfx_rect_make(0, 0, SCREEN_W, SCREEN_H))) {
+        CHECK(pin_take_open_in(PIN_TAKE_GRID));
+        evi(SEG_X(1), SEG_PWM_Y, TOUCH_EVENT_DOWN, 1);
+        CHECK(!settings_get_bool(SET_SERVO_PORT_PWM));
+        CHECK(!pin_take_open_in(PIN_TAKE_GRID));
+        evi(SEG_X(1), SEG_PWM_Y, TOUCH_EVENT_UP, 1);
+    } else {
+        T_FAIL("the card did not open");
+    }
+}
+
 int main(void)
 {
     RUN(the_list_ends_in_one_prog_port_entry_per_port_reported);
@@ -465,5 +534,6 @@ int main(void)
     RUN(the_port_segments_set_the_tester_and_say_why_they_are_locked);
     RUN(port_pwm_off_acts_on_the_press);
     RUN(an_on_press_held_under_port_pwm_off_switches_nothing_on);
+    RUN(port_pwm_off_acts_under_every_modal);
     return test_summary("outputs_screen_port");
 }

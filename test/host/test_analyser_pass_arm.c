@@ -15,6 +15,7 @@
  * - the_wait_for_the_bench_ends_at_3s
  * - an_arm_that_lands_after_the_wait_is_taken_back_and_leaving_disarms
  * - any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms
+ * - off_by_a_second_finger_ends_a_hold_that_has_posted_nothing
  * - leaving_takes_back_an_arm_this_screen_gave_and_no_other
  * - a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected
  * - off_while_armed_acts_on_the_press
@@ -437,7 +438,7 @@ TEST_CASE(any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms)
         const float delay = (float)(sim_rand(&seed) % 25u) * 0.25f;
         const bool refuse = (sim_rand(&seed) % 4u) == 0u;
         bool left = false, link_up = true, pt_on = true;
-        float t_post = -1.0f, t_end = 1.0e9f;
+        float t_post = -1.0f, t_end = 1.0e9f, t_first = -1.0f;
         const gfx_rect_t sw = analyser_pass_switch_rect();
 
         memset(&b, 0, sizeof(b));
@@ -488,6 +489,9 @@ TEST_CASE(any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms)
                 } else if (k == K_CUT) {
                     pt_on = false;
                 }
+                if (t_first < 0.0f) {
+                    t_first = t;
+                }
                 if (t_post >= 0.0f && t < t_end) {
                     t_end = t;
                 }
@@ -510,6 +514,13 @@ TEST_CASE(any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms)
                 analyser_pass_arm_refused(1u);
             }
         }
+        if (t_post >= 0.0f && t_first >= 0.0f && t_post > t_first) {
+            /* The hold was still running when an end came: nothing is
+             * asked after it. */
+            T_FAIL("it %u: ARM asked at %.1fs after an end at %.1fs", it,
+                   (double)t_post, (double)t_first);
+            break;
+        }
         if (t_post < 0.0f) {
             continue;                   /* an end came before the hold was done */
         }
@@ -529,6 +540,28 @@ TEST_CASE(any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms)
         ++checked;
     }
     CHECK(checked > 400u);
+}
+
+TEST_CASE(off_by_a_second_finger_ends_a_hold_that_has_posted_nothing)
+{
+    servo_cmd_t c;
+    const touch_event_t d = at(TOUCH_EVENT_DOWN, arm_slot(), 1u);
+    const touch_event_t off = at(TOUCH_EVENT_DOWN,
+                                 analyser_pass_switch_rect(), 2u);
+
+    fresh();
+    CHECK(analyser_pass_event(&d, 0u, 0u));
+    for (int i = 0; i < 19; ++i) {
+        analyser_pass_tick(0.1f);               /* 1.9s of the 2s hold */
+    }
+    CHECK(analyser_pass_stop_press(&off));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 2u);
+    for (int i = 0; i < 3; ++i) {
+        analyser_pass_tick(0.05f);              /* 0.15s: past 2s */
+    }
+    while (servo_screen_rx_take(&c)) {
+        CHECK(c.kind != SERVO_CMD_ARM);
+    }
 }
 
 TEST_CASE(leaving_takes_back_an_arm_this_screen_gave_and_no_other)
@@ -687,6 +720,7 @@ int main(void)
     RUN(the_wait_for_the_bench_ends_at_3s);
     RUN(an_arm_that_lands_after_the_wait_is_taken_back_and_leaving_disarms);
     RUN(any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms);
+    RUN(off_by_a_second_finger_ends_a_hold_that_has_posted_nothing);
     RUN(leaving_takes_back_an_arm_this_screen_gave_and_no_other);
     RUN(a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected);
     RUN(off_while_armed_acts_on_the_press);

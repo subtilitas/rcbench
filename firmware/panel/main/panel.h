@@ -1653,6 +1653,14 @@ void rx_pass(bool link_up);
  *  @param f receives the feed
  *  @param p receives the pass-through's feed */
 void rx_publish(rx_link_feed_t *f, rx_pass_feed_t *p);
+
+/**
+ * @brief Whether the receiver pass-through may be armed now
+ *        (rx_pass_link_arm_ok()); the control task asks it as it applies the
+ *        RECEIVER screen's ARM.
+ * @return true when it may.
+ */
+bool rx_pass_arm_ok(void);
 /** @brief The IOmcu answered its identity read.
  *  @param minor its protocol minor
  *  @param caps  its capability bitmap */

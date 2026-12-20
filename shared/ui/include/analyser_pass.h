@@ -49,6 +49,18 @@ gfx_rect_t analyser_pass_switch_rect(void);
 bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus);
 
 /**
+ * @brief Whether a press at (@p x, @p y) lands on a control that stops what
+ *        the bench drives and acts on the press: OFF while the pass-through
+ *        is on, DISARM while the bench is ARMED.  The screen's safe_at, so
+ *        the router hands the press through the alert band and the band's
+ *        help bubble.  ON and ARM are not.
+ * @param x The press, px, in the screen's coordinates.
+ * @param y The press, px.
+ * @return true when it is OFF or DISARM now.
+ */
+bool analyser_pass_safe_at(int x, int y);
+
+/**
  * @brief The moves and the release of the contact that holds ARM, for the
  *        screen to ask before every modal guard: a hold is tied to its own
  *        contact, so a second finger on another control cannot keep it

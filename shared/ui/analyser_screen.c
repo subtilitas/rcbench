@@ -1377,6 +1377,17 @@ static void cancel(void)
     ++s.rev;
 }
 
+/**
+ * @brief The controls that stop: OFF and DISARM.
+ * @param x The press, px.
+ * @param y The press, px.
+ * @return true when it lands on one now.
+ */
+static bool safe_at(int x, int y)
+{
+    return analyser_pass_safe_at(x, y);
+}
+
 /** @brief The screen, as the router takes it. */
 static const ui_screen_t k_screen = {
     .title  = "RECEIVER",
@@ -1387,6 +1398,7 @@ static const ui_screen_t k_screen = {
     .tick   = tick,
     .event  = event,
     .cancel = cancel,
+    .safe_at = safe_at,
     .render = render,
 };
 

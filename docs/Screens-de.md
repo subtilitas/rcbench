@@ -4330,7 +4330,7 @@ endet, wenn der Finger den Platz verlässt, der Prüfstand scharf wird oder die
 Durchleitung ausgeht. Ein Halten gehört dem Kontakt, der es begonnen hat: seine
 Bewegungen und sein Abheben erreichen es, was sonst offen oder gehalten ist,
 und ein zweiter Finger anderswo lässt es weiterlaufen, wie beim ARM-Halten von
-SERVO. Jedes Ende eines ARM (AUS, Verlassen, ein verlorener Touch, die 3s
+SERVO. AUS und DISARM wirken mit dem Druck, was auch darüber offen ist: die Liste von EMPFÄNGER und die Hilfeblase oder die Anleitung des RX>PWM-Chips, die mit dem Druck schließen. Jedes Ende eines ARM beendet auch ein Halten, das noch nichts angefordert hat, so dass auf ein AUS kein ARM folgt. Die Steuerung wendet ein ARM der Durchleitung nur an, solange die Durchleitung an ist, und lehnt es sonst mit `Durchleitung ist aus: ARM abgelehnt.` ab. Jedes Ende eines ARM (AUS, Verlassen, ein verlorener Touch, die 3s
 Wartezeit, ein verlorener Link, die Durchleitung, die aus irgendeinem Grund
 ausgeht) nimmt ein ARM zurück, das das Panel noch nicht abgeholt hat, und
 sendet ein DISARM; der Teil verfolgt das ARM weiter, welcher Bildschirm auch

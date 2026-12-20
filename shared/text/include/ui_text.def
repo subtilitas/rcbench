@@ -1615,6 +1615,9 @@ UI_TEXT(RXP_REFUSE_SERVO, 80,
 UI_TEXT(RXP_ARM_TIMEOUT, 80,
     "No answer to ARM in 3s: DISARM sent.",
     "Keine Antwort auf ARM in 3s: DISARM gesendet.")
+UI_TEXT(RXP_ARM_OFF, 80,
+    "Pass-through is off: ARM refused.",
+    "Durchleitung ist aus: ARM abgelehnt.")
 UI_TEXT(RXP_REFUSE_BUS, 60,
     "Pass-through: the IOmcu decodes S.BUS and SUMD only.",
     "Durchleitung: der IOmcu decodiert nur S.BUS und SUMD.")

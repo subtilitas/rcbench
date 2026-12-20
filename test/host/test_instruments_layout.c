@@ -9,7 +9,7 @@
  * Cases:
  * - the_tabs_are_a_finger_tall_and_act_to_their_edges
  * - balance_controls_are_a_finger_tall_and_act_to_their_edges
- * - no_screen_names_a_stop_control
+ * - battery_and_balance_name_no_stop_control
  * - receiver_draws_nothing_under_the_alert_band
  * - battery_draws_nothing_under_the_alert_band
  * - balance_draws_nothing_under_the_alert_band
@@ -240,11 +240,12 @@ TEST_CASE(balance_controls_are_a_finger_tall_and_act_to_their_edges)
     CHECK(!k->open);
 }
 
-/* None of the three drives an output, so none names a stop control the
- * router hands through the alert band. */
-TEST_CASE(no_screen_names_a_stop_control)
+/* BATTERY and BALANCE drive no output, so neither names a stop control the
+ * router hands through the alert band.  RECEIVER does: OFF and DISARM of
+ * the pass-through. */
+TEST_CASE(battery_and_balance_name_no_stop_control)
 {
-    CHECK(analyser_screen()->safe_at == NULL);
+    CHECK(analyser_screen()->safe_at != NULL);
     CHECK(battery_screen()->safe_at == NULL);
     CHECK(balance_screen()->safe_at == NULL);
 }
@@ -475,7 +476,7 @@ int main(void)
 {
     RUN(the_tabs_are_a_finger_tall_and_act_to_their_edges);
     RUN(balance_controls_are_a_finger_tall_and_act_to_their_edges);
-    RUN(no_screen_names_a_stop_control);
+    RUN(battery_and_balance_name_no_stop_control);
     RUN(receiver_draws_nothing_under_the_alert_band);
     RUN(battery_draws_nothing_under_the_alert_band);
     RUN(balance_draws_nothing_under_the_alert_band);

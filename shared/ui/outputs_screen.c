@@ -569,6 +569,18 @@ static void event(const touch_event_t *evt)
     }
     const int x = evt->point.x, y = evt->point.y;
 
+    /* A press that stops an output goes first: it closes whatever is up
+     * and acts as outside, so no card or list is a cover over PORT PWM
+     * OFF. */
+    if (outputs_port_stop_press(evt)) {
+        if (pin_take_open_in(PIN_TAKE_GRID)) {
+            pin_take_close();
+        }
+        rx_pick_close();
+        s.open = false;
+        s.hit_kind = HIT_NONE;
+        ou_touched();
+    }
     /* The card takes every press while it is up. */
     if (pin_take_open_in(PIN_TAKE_GRID)) {
         outbind_take_ctx_t ctx;

@@ -77,6 +77,13 @@ static void end_ownership(void)
 static void arm_end(void)
 {
     const rx_pass_feed_t *f = rxp_ui_state();
+
+    /* Whatever the reason, a hold still running ends with it: an ARM that
+     * has not been posted yet must not follow an end. */
+    if (s_arm_press >= 0) {
+        (void)ui_hold_left(&s_arm_hold);
+        s_arm_press = -1;
+    }
     const bool withdrawn = servo_screen_rx_cancel();
     const bool in_flight = s_ask != 0u && !withdrawn;
     const bool stands = s_arm_here || s_ask != 0u;
@@ -215,6 +222,17 @@ bool analyser_pass_stop_press(const touch_event_t *evt)
         return true;
     }
     return false;
+}
+
+bool analyser_pass_safe_at(int x, int y)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    /* OFF while the pass-through is on, DISARM while the bench is ARMED:
+     * the controls that stop.  ON and ARM are not. */
+    return ((f->want_on || f->enabled)
+            && gfx_rect_contains(analyser_pass_switch_rect(), x, y))
+           || (arm_shown() && f->armed && gfx_rect_contains(arm_rect(), x, y));
 }
 
 bool analyser_pass_hold_event(const touch_event_t *evt)

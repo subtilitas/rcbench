@@ -185,6 +185,11 @@ __attribute__((noinline)) void rx_pass(bool link_up)
     }
 }
 
+bool rx_pass_arm_ok(void)
+{
+    return rx_pass_link_arm_ok(&s_rxp_link);
+}
+
 void rx_publish(rx_link_feed_t *f, rx_pass_feed_t *p)
 {
     rx_link_feed(&s_rx_link, now_ms(), f);

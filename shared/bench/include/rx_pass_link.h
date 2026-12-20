@@ -156,6 +156,16 @@ void rx_pass_link_came_up(rx_pass_link_t *l, uint16_t minor, uint16_t caps);
 void rx_pass_link_lost(rx_pass_link_t *l);
 
 /**
+ * @brief Whether an ARM of the pass-through's outputs may be applied now:
+ *        the link is up, the pass-through is asked for and enabled, and no
+ *        ENABLE 0 is owed.  The control side asks it when the ARM is applied,
+ *        so an ARM that raced an OFF arms nothing the receiver does not feed.
+ * @param l The module.
+ * @return true when the ARM may go.
+ */
+bool rx_pass_link_arm_ok(const rx_pass_link_t *l);
+
+/**
  * @brief The panel's own arming state, every pass, with the link up or
  *        down: the feed's `armed` (the screens' lock on the map and on ON)
  *        follows it, so a link lost while ARMED does not leave the map

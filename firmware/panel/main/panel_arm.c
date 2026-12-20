@@ -872,6 +872,14 @@ void drain_commands(bool link_up, bench_state_t *bench)
             arming_refuse_ask(&s_arm, ask);
             continue;
         }
+        if (arms && pc.kind == PANEL_CMD_SERVO && pc.servo.bank
+            && !rx_pass_arm_ok()) {
+            /* The pass-through went off while the ARM was on its way:
+             * nothing is armed for outputs the receiver does not feed. */
+            control_alert(TR(RXP_ARM_OFF));
+            arming_refuse_ask(&s_arm, ask);
+            continue;
+        }
         if (arms && panel_devupd_busy()) {
             /* A wireless device's update holds the Dial's link and runs
              * only on a SAFE bench. */
