@@ -131,6 +131,17 @@ _Static_assert(PORT_W >= 240, "the port face holds PROGP01  GPIO 13");
 #define RAW_Y       (LCARD_Y + 48)
 #define RAW_PITCH_X 32   /**< A byte's column, 4 cells of 8 x 16, px. */
 #define RAW_PITCH_Y 24   /**< A row of eight bytes, px. */
+#define RAW_PITCH_TIGHT 18  /**< The same for a frame of over 56 bytes, px. */
+#define RAW_ROWS_ROOMY 7    /**< The most rows that keep RAW_PITCH_Y. */
+#define RAW_LINES_H 88      /**< The four lines under the bytes: the last
+                                 one's top is 72px under the first, and it
+                                 is 16px tall. */
+
+_Static_assert(RAW_Y + RAW_ROWS_ROOMY * RAW_PITCH_Y + 12 + RAW_LINES_H <= P5_Y,
+               "seven rows of bytes and the lines under them end above the box");
+_Static_assert(RAW_Y + (((int)RXBUS_RAW_MAX + 7) / 8) * RAW_PITCH_TIGHT + 12
+                   + RAW_LINES_H <= P5_Y,
+               "the longest frame and the lines under it end above the box");
 
 /** @brief The pane tabs' labels, CHANNELS and RAW DATA. */
 static const ui_text_id_t k_tab_labels[] = { TX_AN_TAB_CHANNELS,
@@ -904,6 +915,52 @@ static void count_text(char *buf, size_t n, uint32_t v)
 }
 
 /**
+ * @brief The rows the raw bytes take: four at least, so a 25-byte frame
+ *        keeps its place, and a longer frame as many as it needs.
+ * @param raw_len The frame's bytes.
+ * @return The rows.
+ */
+static int raw_rows(unsigned raw_len)
+{
+    return (raw_len > 32u) ? (int)((raw_len + 7u) / 8u) : 4;
+}
+
+/**
+ * @brief The pitch of the byte rows: RAW_PITCH_Y up to RAW_ROWS_ROOMY rows,
+ *        RAW_PITCH_TIGHT beyond, so the lines under the bytes end above
+ *        the supply box for the longest frame.
+ * @param rows The rows.
+ * @return The pitch, px.
+ */
+static int raw_pitch(int rows)
+{
+    return rows <= RAW_ROWS_ROOMY ? RAW_PITCH_Y : RAW_PITCH_TIGHT;
+}
+
+/**
+ * @brief The top of the line under the bytes: the first of four.
+ * @param raw_len The frame's bytes.
+ * @return Its y, px.
+ */
+static int raw_lines_y(unsigned raw_len)
+{
+    const int rows = raw_rows(raw_len);
+
+    return RAW_Y + rows * raw_pitch(rows) + 12;
+}
+
+int analyser_screen_raw_foot(unsigned raw_len)
+{
+    return raw_lines_y(raw_len > RXBUS_RAW_MAX ? RXBUS_RAW_MAX : raw_len)
+           + RAW_LINES_H;
+}
+
+int analyser_screen_box_top(void)
+{
+    return P5_Y;
+}
+
+/**
  * @brief RAW DATA's line counters, two lines of 8 x 16: parity, framing,
  *        lost and dropped (the parts of LINE ERR), then the bytes and the
  *        bursts the page received.
@@ -953,21 +1010,22 @@ static void draw_raw(gfx_canvas_t *c)
 
     /* Header and footer called out, because those are the two bytes that
      * decide whether the twenty-three between them meant anything. */
+    const int pitch = raw_pitch(raw_rows(s.raw_len));
+
     for (unsigned i = 0; i < s.raw_len; ++i) {
         const int col = (int)(i % 8u), row = (int)(i / 8u);
         char hex[8];
         snprintf(hex, sizeof(hex), "%02X", s.raw[i]);
         const bool ends = (i == 0u) || (i + 1u == s.raw_len);
-        gfx_text(c, x + col * RAW_PITCH_X, RAW_Y + row * RAW_PITCH_Y, hex,
+        gfx_text(c, x + col * RAW_PITCH_X, RAW_Y + row * pitch, hex,
                  AN_FONT_FINE,
                  ends ? ui_theme_color(UI_C_ACCENT)
                       : ui_theme_color(UI_C_TEXT), 1);
     }
 
     /* Four rows at least, so a 25-byte frame keeps its place; a longer one
-     * pushes the lines under it down. */
-    const int rows = (s.raw_len > 32u) ? (int)((s.raw_len + 7u) / 8u) : 4;
-    const int y = RAW_Y + rows * RAW_PITCH_Y + 12;
+     * pushes the lines under it down, with closer rows past seven. */
+    const int y = raw_lines_y(s.raw_len);
     const uint32_t gap = rxbus_gap_us(shown_bus());
     char line[80];
     if (gap != 0u) {

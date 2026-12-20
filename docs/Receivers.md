@@ -156,6 +156,12 @@ dropped them (LOST, DROPPED).
 
 ![RAW DATA with the line counters](img/analyser-raw-lineerr.png)
 
+The byte rows are 24px apart up to 7 rows (56 bytes) and 18px apart beyond,
+so the lines under them end at body y 380 at the latest, above the PROG 5V
+box, for a frame of up to 72 bytes (SUMD 69, CRSF 64, EX Bus 32, S.BUS 25).
+
+![RAW DATA with a 72-byte frame and the PROG 5V box](img/analyser-raw-long-rbmod.png)
+
 ## S.BUS
 
 - No checksum. The decoder frames on the inter-frame gap, not on the header

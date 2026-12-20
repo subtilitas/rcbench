@@ -171,6 +171,13 @@ Panel sie verloren haben (LOST, DROPPED).
 
 ![ROHDATEN mit den Leitungszählern](img/de/analyser-raw-lineerr.png)
 
+Die Byte-Zeilen stehen bis zu 7 Zeilen (56 Bytes) 24px auseinander, darüber
+18px, sodass die Zeilen darunter spätestens bei Körper-y 380 enden, über dem
+Feld PROG 5V, bei einem Frame von bis zu 72 Bytes (SUMD 69, CRSF 64, EX Bus
+32, S.BUS 25).
+
+![ROHDATEN mit einem 72-Byte-Frame und dem Feld PROG 5V](img/de/analyser-raw-long-rbmod.png)
+
 ## S.BUS
 
 - Keine Prüfsumme. Der Decoder erkennt Framegrenzen an der Lücke zwischen den
