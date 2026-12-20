@@ -156,11 +156,20 @@ dropped them (LOST, DROPPED).
 
 ![RAW DATA with the line counters](img/analyser-raw-lineerr.png)
 
-The byte rows are 24px apart up to 7 rows (56 bytes) and 18px apart beyond,
-so the lines under them end at body y 380 at the latest, above the PROG 5V
-box, for a frame of up to 72 bytes (SUMD 69, CRSF 64, EX Bus 32, S.BUS 25).
+The blocks of RAW DATA have places of their own: the byte grid in the left
+278px from body y 112, the list of the outputs the receiver drives
+([Receiver to PWM outputs](#receiver-to-pwm-outputs)) from x 308, and the four
+lines (byte count, decoder counters, two lines of line counters) under both,
+from y 300 at a 20px pitch. The lines end at y 376, above the PROG 5V box
+at y 380. The byte rows are 24px apart up to 8 rows (64 bytes) and 18px apart
+beyond, so a frame of up to 72 bytes (SUMD 69, CRSF 64, EX Bus 32, S.BUS 25)
+ends above y 300. The list takes 8 rows to a column, two columns for 9 to 16
+outputs. With no frame decoded the text "No data decoded yet." takes the
+grid's place and the byte count and decoder lines are not drawn.
 
 ![RAW DATA with a 72-byte frame and the PROG 5V box](img/analyser-raw-long-rbmod.png)
+
+![RAW DATA with no frame, 16 outputs mapped and the PROG 5V box](img/analyser-raw-nodata-rbmod.png)
 
 ## S.BUS
 

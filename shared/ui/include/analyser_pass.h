@@ -147,6 +147,17 @@ void analyser_pass_seed(void);
 void analyser_pass_draw_footer(gfx_canvas_t *c);
 
 /**
+ * @brief The rectangle analyser_pass_draw_list() draws in: its head, and
+ *        either the line for no mapped output or @p n rows in one column
+ *        or two (8 rows to a column).
+ * @param x The list's left edge, px.
+ * @param y Its top, px.
+ * @param n The mapped outputs, 0 to 16.
+ * @return The rectangle; its width follows the language's head text.
+ */
+gfx_rect_t analyser_pass_list_rect(int x, int y, unsigned n);
+
+/**
  * @brief Draws the list of the mapped outputs right of the raw bytes: two
  *        columns of 8 rows, 24px apart.
  * @param c The canvas.

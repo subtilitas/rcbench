@@ -339,6 +339,27 @@ TEST_CASE(a_fallback_decoder_serves_a_bus_the_panel_has_none_for)
     CHECK_EQ(g_l.want_bus, (uint8_t)RXBUS_SBUS);
 }
 
+TEST_CASE(a_line_runs_only_when_the_page_is_read_in_run_on_that_port_and_bus)
+{
+    const uint8_t sbus = (uint8_t)RXBUS_SBUS;
+
+    fresh_script();
+    CHECK(!rx_link_running(NULL, 0u, sbus));
+    CHECK(!rx_link_running(&g_l, 0u, sbus));          /* not read yet */
+    page(LINK_RX_RUN, 500u);
+    sc.regs[LINK_RC_PORT] = 2u;
+    run(20u);
+    CHECK(g_l.known);
+    CHECK(rx_link_running(&g_l, 2u, sbus));
+    CHECK(rx_link_running(&g_l, 6u, sbus));           /* the port is 2 bits */
+    CHECK(!rx_link_running(&g_l, 1u, sbus));          /* another port */
+    CHECK(!rx_link_running(&g_l, 2u, (uint8_t)RXBUS_SUMD));
+    page(LINK_RX_STOPPED, 500u);
+    sc.regs[LINK_RC_PORT] = 2u;
+    run(200u);
+    CHECK(!rx_link_running(&g_l, 2u, sbus));          /* parked */
+}
+
 int main(void)
 {
     RUN(a_module_without_a_decoder_or_a_pointer_takes_every_call_without_harm);
@@ -353,5 +374,6 @@ int main(void)
     RUN(the_feed_names_a_parked_line_by_what_the_page_and_the_ask_say);
     RUN(a_feed_of_no_module_is_empty);
     RUN(a_fallback_decoder_serves_a_bus_the_panel_has_none_for);
+    RUN(a_line_runs_only_when_the_page_is_read_in_run_on_that_port_and_bus);
     return test_summary("rx_link_script");
 }
