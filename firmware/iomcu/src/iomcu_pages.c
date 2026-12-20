@@ -198,21 +198,21 @@ static bool target_sync(void)
 {
     const uint16_t slots_hz = servo_page_slots_hz(&s_servo);
     const uint8_t target = prog_port_target(&s_prog);
-    uint8_t sbus_ch = 0u;
     if (target != 0u) {
         (void)servo_page_target(&s_servo, &s_outputs,
                                 prog_port_channel((uint8_t)(target - 1u)),
                                 1u);
+        servo_page_block(&s_servo, &s_outputs, false);
 #if IOMCU_SBUS
-    } else if (sbus_page_servo_channel(&s_sbus_page, &s_outputs, &sbus_ch)) {
-        /* One servo of the S.BUS line: the sweep and the hold command its
-         * channel and no other. */
-        (void)servo_page_target(&s_servo, &s_outputs, sbus_ch, 1u);
-#endif
     } else {
-        (void)sbus_ch;
+        /* One servo of an S.BUS line, or none until SBUS_CTL names it. */
+        sbus_page_aim(&s_sbus_page, &s_outputs, &s_servo);
+    }
+#else
+    } else {
         (void)servo_page_target(&s_servo, &s_outputs, 0u, 0u);
     }
+#endif
     prog_port_rate(&s_prog, servo_page_hz(&s_servo));
     return servo_page_slots_hz(&s_servo) != slots_hz;
 }

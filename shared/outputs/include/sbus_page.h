@@ -22,6 +22,7 @@
 
 #include "link_pages.h"
 #include "outputs.h"
+#include "servo_page.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -85,6 +86,23 @@ uint8_t sbus_page_write(sbus_page_t *p, uint8_t off, uint8_t n,
  */
 bool sbus_page_servo_channel(const sbus_page_t *p, const outputs_t *o,
                              uint8_t *channel);
+
+/**
+ * @brief Points the SERVO page's target for the standard servo ports.
+ *
+ * With no S.BUS slot bound the target is the standard servo ports.  With one
+ * bound and SERVO naming a channel it has, the target is that bank channel
+ * alone.  With one bound and SERVO 0 or a channel the slot lacks, the page
+ * has no target (servo_page_block()): a sweep, a hold and a resume are
+ * refused, so no servo of the line moves before the panel has said which.
+ * Called wherever the firmware aims the SERVO page and no programming port is
+ * the tester's target.
+ *
+ * @param p   The page.
+ * @param o   The bank, for the slots.
+ * @param sv  The SERVO page.
+ */
+void sbus_page_aim(const sbus_page_t *p, outputs_t *o, servo_page_t *sv);
 
 /**
  * @brief The flags as the frame's flag byte holds them.

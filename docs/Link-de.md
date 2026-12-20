@@ -1306,9 +1306,14 @@ weniger als 3000us begann.
 `SERVO` richtet das Ziel der SERVO-Page auf einen Kanal des S.BUS-Slots: den
 Bankkanal first + `SERVO` - 1, first ist der erste Kanal des Slots. Sweep, Hold
 und Resume steuern dann nur diesen Kanal; die anderen Kanäle des Slots behalten,
-was sie haben. Bei `SERVO` 0, einem Kanal, den der Slot nicht hat, oder ohne
-gebundenen S.BUS-Slot ist das Ziel die Standard-Servoports (jede Ruderfläche).
-Ein Programmierport als Ziel des Testers (`TARGET` von PROG) hat Vorrang. Ein
+was sie haben. Bei gebundenem S.BUS-Slot und `SERVO` 0 oder einem Kanal, den
+der Slot nicht hat, hat die Page kein Ziel: ein Schreiben, das einen Sweep, einen
+Hold oder ein Resume startet, wird mit BAD_VALUE abgelehnt, ein laufender Sweep
+oder Hold endet, und ein Schreiben von SWEEP 0 wird angenommen. `SERVO` ist bei
+jedem Start des IOmcu 0, ein Sweep, der den IOmcu vor dem Schreiben von `SERVO`
+erreicht, bewegt also kein Servo. Ohne gebundenen S.BUS-Slot sind die
+Standard-Servoports das Ziel (jede Ruderfläche). Ein Programmierport als Ziel
+des Testers (`TARGET` von PROG) hat Vorrang. Ein
 Wechsel des Ziels stoppt einen laufenden Sweep und setzt `FRAME_HZ` der
 SERVO-Page auf 0. Eine Position geht über die Kanal-Page und erreicht die Kanäle, die
 sie nennt.

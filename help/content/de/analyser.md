@@ -6,15 +6,19 @@ order: 40
 
 # Receiver
 
-RECEIVER zeigt die Daten eines S.BUS-Empfängers: sechzehn Kanäle mit ihrem Verlauf, zwei digitale Kanäle, die Frame-Rate und die Zähler des Decoders. Öffne die Seite über die Kachel RECEIVER im [Menü](overview.md). Die Kachel trägt die Markierung SIMULIERT, solange der IOmcu keine Empfänger-Pages hat (Boards 3 und 4 und ein IOmcu vor Link 4.51).
+RECEIVER zeigt die Daten eines S.BUS- oder SUMD-Empfängers: sechzehn Kanäle mit ihrem Verlauf, zwei digitale Kanäle, die Frame-Rate und die Zähler des Decoders. Öffne die Seite über die Kachel RECEIVER im [Menü](overview.md). Die Kachel trägt die Markierung SIMULIERT, solange der IOmcu keine Empfänger-Pages hat (Boards 3 und 4 und ein IOmcu vor Link 4.51).
 
 ## Einen Empfänger anschließen
 
 ![Die Seite RECEIVER am rbmod-Träger](view:analyser-rbmod)
 
-Schließe einen S.BUS-Empfänger an eine Position von J1 an: Signal an den Signalpin, Masse an Masse, seine Versorgung an den Versorgungspin der Position. Wähle die Position im Port-Feld, `PROGP01  GPIO 0` bis `PROGP04  GPIO 15`, und schalte die Versorgung des Empfängers mit PROG 5V EIN ein, einem 2s-Halten im Feld unter den Spuren. Die Seite fordert die Leitung beim IOmcu an, solange sie oben ist. Die Bench darf dabei armen und ihre anderen Ausgänge treiben; nur die PWM des gehaltenen Ports ist blockiert.
+Schließe einen S.BUS- oder SUMD-Empfänger an eine Position von J1 an: Signal an den Signalpin, Masse an Masse, seine Versorgung an den Versorgungspin der Position. Wähle die Position im Port-Feld, `PROGP01  GPIO 0` bis `PROGP04  GPIO 15`, und schalte die Versorgung des Empfängers mit PROG 5V EIN ein, einem 2s-Halten im Feld unter den Spuren. Die Seite fordert die Leitung beim IOmcu an, solange sie oben ist. Die Bench darf dabei armen und ihre anderen Ausgänge treiben; nur die PWM des gehaltenen Ports ist blockiert.
 
 ![Die Portliste](view:analyser-rbmod-ports)
+
+Wähle den Bus im Bus-Feld: S.BUS (invertiert, 100000 Baud, 8E2) oder SUMD (115200 Baud, 8N1). Ein Bus mit weniger als 16 Kanälen im Frame lässt die Spuren dahinter leer.
+
+![Die Seite RECEIVER mit SUMD](view:analyser-sumd)
 
 ## KEIN SIGNAL
 
@@ -36,11 +40,11 @@ Der Host-Renderer liefert die Frames für die Bilder in diesem Abschnitt. Die Bi
 |---|---|
 | CH01 bis CH16 | eine Spur je Kanal: etwa 2,8s Verlauf bei 71 Frames je Sekunde, 200 Werte, ein Balken für den aktuellen Wert und der Wert in us |
 | Zustandsblock | KEIN SIGNAL, FRAME LOST, FAILSAFE oder LIVE, mit einer Zeile darunter |
-| BUS | `S.BUS` |
+| BUS | `S.BUS` oder `SUMD` |
 | LEITUNG | Bytes mit Paritäts- oder Framing-Fehler, auf der Leitung verlorene Bytes und Records, die der IOmcu nicht halten konnte, seit dem Öffnen der Leitung; keiner davon schaltet einen Ausgang ab |
 | RATE | Frames pro Sekunde, in Hz: die Frames eines Fensters von mindestens 1000ms geteilt durch seine Länge; `---` in der ersten Sekunde und nach einer Stille |
-| FRAMES, RESYNC, BAD TAIL | dekodierte Frames, Neusynchronisierungen, Frames mit einem Abschluss, den der Decoder ablehnt |
-| DIGITAL | CH17 und CH18 als Leuchten: Der Punkt leuchtet, solange der Kanal gesetzt ist. Die Leuchten reagieren nicht auf Antippen. |
+| FRAMES, RESYNC, BAD TAIL | dekodierte Frames, Neusynchronisierungen, Frames mit einem Abschluss, den der Decoder ablehnt (BAD CRC bei SUMD: Frames mit falschem CRC) |
+| DIGITAL | nur S.BUS: CH17 und CH18 als Leuchten: Der Punkt leuchtet, solange der Kanal gesetzt ist. Die Leuchten reagieren nicht auf Antippen. |
 
 Ein Störimpuls ist eine Spitze in einer Spur. Ein Aussetzer ist eine Linie über die Höhe der Spur in allen sechzehn Spuren beim selben Wert; die Spur ist auf beiden Seiten unterbrochen. Bei KEIN SIGNAL bleiben die letzten Werte in der blassen Farbe stehen.
 
@@ -57,9 +61,9 @@ Im Zustand FAILSAFE ist jede Spur rot. Der Empfänger sendet sechzehn formal gü
 
 ## ROHDATEN
 
-ROHDATEN zeigt den letzten Frame als hexadezimale Bytes, 8 je Zeile. Kopf- und Abschlussbyte erscheinen in der Akzentfarbe. Darunter stehen die Bytezahl und die Pause zur Trennung der Frames, `25 Bytes; 2000us Pause zwischen den Frames`, gefolgt von den Zählern RESYNC und BAD TAIL. Mit KANÄLE und ROHDATEN wechselst du die linke Ansicht.
+ROHDATEN zeigt den letzten Frame als hexadezimale Bytes, 8 je Zeile, bis zu 72 Bytes. Kopf- und Abschlussbyte erscheinen in der Akzentfarbe. Darunter stehen die Bytezahl und die Pause zur Trennung der Frames, `25 Bytes; 2000us Pause zwischen den Frames`, gefolgt von den Zählern RESYNC und BAD TAIL. Bei SUMD lautet die Zeile `21 Bytes; 1000us Pause zwischen den Frames`. Mit KANÄLE und ROHDATEN wechselst du die linke Ansicht.
 
 ## Verwandte Seiten
 
 - [Menü](overview.md): die Marke SIMULIERT.
-- [Empfängerbusse](https://github.com/subtilitas/rcbench/blob/main/docs/Receivers-de.md): der S.BUS-Frame und die Regeln des Decoders.
+- [Empfängerbusse](https://github.com/subtilitas/rcbench/blob/main/docs/Receivers-de.md): die S.BUS- und SUMD-Frames und die Regeln des Decoders.

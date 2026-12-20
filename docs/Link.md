@@ -1188,10 +1188,14 @@ started less than 3000us before.
 `SERVO` points the SERVO page's target at one channel of the S.BUS slot: the
 bank channel first + `SERVO` - 1, where first is the slot's first channel. The
 sweep, its hold and its resume then drive that channel alone; the other
-channels of the slot keep what they have. With `SERVO` 0, a channel the slot
-does not have or no S.BUS slot bound, the target is the standard servo ports
-(every surface). A programming port as the tester's target (PROG's `TARGET`)
-takes precedence. A change of target stops a running sweep and returns the
+channels of the slot keep what they have. With an S.BUS slot bound and
+`SERVO` 0 or a channel the slot does not have, the page has no target: a write
+that starts a sweep, a hold or a resume is refused with BAD_VALUE, a running
+sweep or hold stops, and a write of SWEEP 0 is taken. `SERVO` is 0 at every
+IOmcu start, so a sweep that reaches an IOmcu before the panel has written
+`SERVO` moves no servo. With no S.BUS slot bound the target is the standard
+servo ports (every surface). A programming port as the tester's target
+(PROG's `TARGET`) takes precedence. A change of target stops a running sweep and returns the
 SERVO page's `FRAME_HZ` to 0. A position goes through `CHANNELS` and reaches
 the channels it names.
 

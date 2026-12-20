@@ -45,6 +45,7 @@
 #include "render_imu.h"
 #include "render_printer.h"
 #include "render_about.h"
+#include "render_rxbus.h"
 #include "render_scanner.h"
 #include "render_sbk.h"
 #include "render_outputs.h"
@@ -4600,7 +4601,10 @@ static void pose_analyser_views(ui_screen_id_t id, const char *view)
 
     /* analyser-silent: nothing decoded, as on a bench, where no firmware
      * feeds the screen. */
-    if (id == SCREEN_ANALYSER && strcmp(view, "analyser-silent") != 0) {
+    if (id == SCREEN_ANALYSER && render_rxbus_view(view)) {
+        render_rxbus_pose(view);
+    } else if (id == SCREEN_ANALYSER
+               && strcmp(view, "analyser-silent") != 0) {
         /*
          * Fed through the real S.BUS decoder frame by frame with the channels
          * moving; a still frame shows sixteen straight lines.

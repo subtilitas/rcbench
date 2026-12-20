@@ -3970,7 +3970,7 @@ RECEIVER has sixteen channels in two columns of eight 38px lanes. Each
 lane shows its channel name in 10 x 20, history, a 56px bar for the current
 value and microseconds in 8 x 16. History contains 200 samples, one pixel
 each: about 2.8s at 71 frames per second (one S.BUS frame every 14ms).
-CH17 and CH18 are digital channels. A glitch appears as a spike in one
+CH17 and CH18 are the digital channels of S.BUS. A bus whose frames hold fewer than 16 channels leaves the lanes past them empty (`---`, no trace, no bar). A glitch appears as a spike in one
 lane. A dropout puts one gap sample into every lane: a 1px line over the
 lane's 24px trough in all sixteen at the same sample, with the trace
 broken on both sides.
@@ -3983,13 +3983,12 @@ faint colour (`UI_C_TEXT_FAINT`).
 
 The 260px state card on the right shows the state in 20 x 36, followed
 by up to three lines of 12 x 24 explanation. BUS, RATE, FRAMES, RESYNC,
-BAD TAIL and LINE ERR use 26px rows. CH17 and CH18 are 36px lamps side by
-side that light when the channel is set; they are not interactive. CHANNELS and RAW DATA are
-150 x 48px tabs. RAW DATA shows the last frame's bytes, eight per row,
+BAD TAIL (BAD CRC on a bus whose frames end in a CRC) and LINE ERR use 26px rows. CH17 and CH18 are 36px lamps side by
+side that light when the channel is set; they are not interactive and are drawn for S.BUS only. CHANNELS and RAW DATA are
+150 x 48px tabs. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes,
 and decoder counts in 8 x 16. The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
-Right of the tabs are two choice faces, 48px tall: the bus (S.BUS; locked
-while the panel decodes one bus) and the programming port, named as the SERVO
+Right of the tabs are two choice faces, 48px tall: the bus (a list of S.BUS and SUMD) and the programming port, named as the SERVO
 page names it, `PROGP02  GPIO 13` (`PROG PORT 2` on a board whose pins are not
 known). The port face opens a list of the four
 ports; a row chooses the port, a tap outside closes the list. Under the lanes
@@ -4000,6 +3999,8 @@ when it comes on top and gives it back when it goes ([Receiver buses](Receivers.
 ![Receiver on the rbmod carrier](img/analyser-rbmod.png)
 
 ![The port list](img/analyser-rbmod-ports.png)
+
+![Receiver on SUMD](img/analyser-sumd.png)
 
 While the line is not listening the state block reads NO SIGNAL and its line
 says why: the IOmcu does not answer, it has no receiver page, the line is

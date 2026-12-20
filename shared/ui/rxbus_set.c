@@ -1,0 +1,28 @@
+/**
+ * @file
+ * @brief The receiver bus decoders and the pick of one.  See rxbus_set.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "rxbus_set.h"
+
+void rxbus_set_init(rxbus_set_t *set)
+{
+    if (set == NULL) {
+        return;
+    }
+    (void)rxbus_sbus_init(&set->sbus);
+    (void)rxbus_sumd_init(&set->sumd);
+}
+
+rxbus_t *rxbus_set_get(rxbus_set_t *set, rxbus_id_t id)
+{
+    if (set == NULL) {
+        return NULL;
+    }
+    switch (id) {
+    case RXBUS_SBUS: return &set->sbus.base;
+    case RXBUS_SUMD: return &set->sumd.base;
+    default:         return NULL;
+    }
+}

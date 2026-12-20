@@ -101,3 +101,26 @@ bool sbus_page_servo_channel(const sbus_page_t *p, const outputs_t *o,
     }
     return false;
 }
+
+void sbus_page_aim(const sbus_page_t *p, outputs_t *o, servo_page_t *sv)
+{
+    if (p == NULL || o == NULL || sv == NULL) {
+        return;
+    }
+    bool bound = false;
+    for (uint8_t i = 0; i < OUT_MAX_SLOTS; ++i) {
+        bound = bound || o->slot[i].driver == OUT_DRIVER_SBUS;
+    }
+    uint8_t ch = 0u;
+    if (!bound) {
+        (void)servo_page_target(sv, o, 0u, 0u);
+        servo_page_block(sv, o, false);
+    } else if (sbus_page_servo_channel(p, o, &ch)) {
+        (void)servo_page_target(sv, o, ch, 1u);
+        servo_page_block(sv, o, false);
+    } else {
+        /* Fail closed: an S.BUS line with no servo named has no target. */
+        (void)servo_page_target(sv, o, 0u, 0u);
+        servo_page_block(sv, o, true);
+    }
+}

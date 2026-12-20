@@ -4290,7 +4290,7 @@ RECEIVER zeigt sechzehn Kanäle in zwei Spalten mit je acht 38px hohen
 Spuren. Jede enthält Kanalname in 10 x 20, Verlauf, einen 56px breiten
 Balken für den aktuellen Wert und Mikrosekunden in 8 x 16. Der Verlauf
 fasst 200 Werte, einen pro Pixel: etwa 2,8s bei 71 Frames pro Sekunde,
-also einem S.BUS-Frame alle 14ms. CH17 und CH18 sind digitale Kanäle.
+also einem S.BUS-Frame alle 14ms. CH17 und CH18 sind die digitalen Kanäle von S.BUS. Ein Bus mit weniger als 16 Kanälen im Frame lässt die Spuren dahinter leer (`---`, keine Spur, kein Balken).
 Ein Glitch erscheint als Spitze einer Spur. Ein Signalausfall setzt einen
 Lückenwert in jede Spur: eine 1px breite Linie über die 24px hohe Mulde
 der Spur, in allen sechzehn beim selben Wert, mit unterbrochener Spur auf
@@ -4305,15 +4305,14 @@ stehen.
 
 Das 260px breite Zustandsfeld rechts zeigt den Zustand in 20 x 36 und
 bis zu drei Erklärungszeilen in 12 x 24. BUS, RATE, FRAMES, RESYNC,
-BAD TAIL und LEITUNG stehen in 26px hohen Zeilen. Die 36px hohen Leuchten für
-CH17 und CH18 stehen nebeneinander, zeigen gesetzte Digitalkanäle und sind
-nicht antippbar. KANÄLE
+BAD TAIL (BAD CRC bei einem Bus, dessen Frames mit einem CRC enden) und LEITUNG stehen in 26px hohen Zeilen. Die 36px hohen Leuchten für
+CH17 und CH18 stehen nebeneinander, zeigen gesetzte Digitalkanäle, sind
+nicht antippbar und erscheinen nur bei S.BUS. KANÄLE
 und ROHDATEN sind 150 x 48px große Registerkarten. ROHDATEN zeigt die
-Bytes des letzten Frames, acht pro Zeile, sowie Decoderzähler in 8 x 16.
+Bytes des letzten Frames, acht pro Zeile, bis zu 72 Bytes, sowie Decoderzähler in 8 x 16.
 Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und hat weder Halte-Taste noch OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
 
-Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (S.BUS;
-gesperrt, solange das Panel einen Bus dekodiert) und der Programmierport,
+Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit S.BUS und SUMD) und der Programmierport,
 benannt wie auf der Seite SERVO, `PROGP02  GPIO 13` (`PROG-PORT 2` auf einem
 Board, dessen Pins nicht bekannt sind). Das Port-Feld öffnet eine
 Liste der vier Ports; eine Zeile wählt den Port, ein Tipp daneben schließt die
@@ -4325,6 +4324,8 @@ zurück, wenn sie geht ([Empfängerbusse](Receivers-de.md)).
 ![Receiver am rbmod-Träger](img/de/analyser-rbmod.png)
 
 ![Die Portliste](img/de/analyser-rbmod-ports.png)
+
+![Receiver mit SUMD](img/de/analyser-sumd.png)
 
 Solange die Leitung nicht hört, zeigt das Zustandsfeld KEIN SIGNAL, und seine
 Zeile nennt den Grund: der IOmcu antwortet nicht, er hat keine Empfänger-Page,
