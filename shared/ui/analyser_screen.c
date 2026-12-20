@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "analyser_lanes_int.h"
 #include "analyser_pass.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
@@ -43,7 +44,7 @@
 #define TAB_H   UI_TAP_MIN              /**< A tab's height: 48px. */
 #define TAB_W   150                     /**< A tab's width, px. */
 #define TAB_ROW_W (2 * TAB_W + 4)       /**< The row: 304px. */
-#define LCARD_Y 64                      /**< The left card's top, px. */
+#define LCARD_Y ANL_LCARD_Y             /**< The left card's top, px. */
 
 /**
  * @brief The cards' foot, on the screen's footer (ui_footer.h), and the
@@ -70,51 +71,12 @@
  *        and counts, AN_FONT_BODY (12 x 24) for the state's line and
  *        AN_FONT_HEAD (20 x 36) for the state word.
  */
-#define AN_FONT_LABEL (&gfx_font_10x20)
-#define AN_FONT_FINE  UI_FONT_FINE       /**< 8 x 16. */
 #define AN_FONT_BODY  UI_FONT_BODY       /**< 12 x 24. */
 #define AN_FONT_HEAD  (&gfx_font_20x36)  /**< 20 x 36. */
 
-/*
- * Sixteen lanes of recent history, one per channel.
- *
- * A lane keeps the last 200 samples, so the channel that moved is the one
- * with a step in its trace.  A glitch is a spike in one lane; a dropout is a
- * mark across all sixteen at the same instant: the silence puts one HIST_GAP
- * sample into every lane, drawn as a line over the trough's height with the
- * trace broken on both sides.
- *
- * A lane is history, then the current value: the trace answers which
- * channel moved, the bar answers how far it is from neutral.
- */
-/** @brief Samples a lane keeps: one pixel a sample, about 2.8s of S.BUS
- *         frames 14ms apart. */
-#define HIST      200
-#define PITCH     1                  /**< Pixels a sample. */
-/** @brief A sample that is no position: the receiver fell silent here. */
-#define HIST_GAP  INT16_MIN
 /** @brief The rate's window: frames are counted over at least this, ms. */
 #define RATE_WINDOW_MS 1000u
 
-/* Eight rows of two. */
-#define COLS      2                  /**< Lane columns. */
-#define ROWS      8                  /**< Lanes a column. */
-#define COL_W     ((LCARD_W - 16) / COLS)  /**< A column's pitch: 362px. */
-#define LANE_H    38                 /**< A lane's height, px. */
-#define LANE_TOP  (LCARD_Y + 8)      /**< The first lane's top: y 72. */
-
-#define LAB_W     48   /**< The channel's name, CH01 at 10 x 20, and a gap. */
-#define TRACE_W   (HIST * PITCH)     /**< The trace: 200px. */
-#define BAR_GAP   8                  /**< Between the trace and the bar. */
-#define BAR_W     56                 /**< The bar, px. */
-#define VAL_GAP   6                  /**< Between the bar and the value. */
-#define VAL_W     32                 /**< The value: 4 cells of 8 x 16. */
-/** @brief A lane's width from its column's left edge: 350px. */
-#define LANE_W    (LAB_W + TRACE_W + BAR_GAP + BAR_W + VAL_GAP + VAL_W)
-
-_Static_assert(LANE_W + 12 <= COL_W, "a lane leaves 12px to the next column");
-_Static_assert(LANE_TOP + ROWS * LANE_H <= TEXT_FLOOR,
-               "the last lane ends above the cards' foot");
 _Static_assert(TAB_H >= UI_TAP_MIN, "a tab is a finger tall");
 _Static_assert(TAB_X + TAB_ROW_W + 3 <= RCARD_X, "the tabs end left of the state card");
 _Static_assert(TAB_Y + TAB_H + 3 < LCARD_Y, "the tabs end above the lanes' card");
@@ -158,6 +120,7 @@ _Static_assert(CHN_Y + CHN_H <= TEXT_FLOOR,
 #define P5_Y       (LANE_TOP + ROWS * LANE_H + 4)   /**< The box: y 380. */
 _Static_assert(P5_Y + PROG5V_BOX_H <= TEXT_FLOOR,
                "the PROG 5V box ends above the cards' foot");
+_Static_assert(LCARD_W == ANL_LCARD_W, "the lanes know the left card's width");
 _Static_assert(LCARD_W >= PROG5V_BOX_MIN_W, "the box fits the left card");
 _Static_assert(PORT_W >= 240, "the port face holds PROGP01  GPIO 13");
 
@@ -246,21 +209,6 @@ static void reset(void)
 }
 
 /**
- * @brief A channel's position in the newest frame, in tenths of a percent
- *        of travel.
- * @param ch The channel, 0 to 15.
- * @return -1000 to 1000.
- */
-static int16_t position(unsigned ch)
-{
-    float f = ((float)s.frame.us[ch] - 1500.0f) / 500.0f;
-
-    if (f < -1.0f) { f = -1.0f; }
-    if (f >  1.0f) { f =  1.0f; }
-    return (int16_t)(f * 1000.0f);
-}
-
-/**
  * @brief Takes a decoded frame in: the newest values, the counters, one
  *        sample of history and the rate.
  * @param frame    The frame.
@@ -306,7 +254,7 @@ static void ingest(const rxbus_frame_t *frame, const rxbus_stats_t *stats,
         }
     }
     for (unsigned i = 0; i < SBUS_CHANNELS; ++i) {
-        s.hist[i][s.head] = position(i);
+        s.hist[i][s.head] = analyser_lanes_position(s.frame.us[i]);
     }
     s.head = (s.head + 1u) % HIST;
     if (s.filled < HIST) {
@@ -844,177 +792,6 @@ static void tick(float dt_s)
 /* ----------------------------------------------------------------- drawing */
 
 /**
- * @brief The traces' colour: faint while the receiver is silent, danger in
- *        failsafe, the accent otherwise.
- * @return The colour.
- */
-static gfx_color_t live(void)
-{
-    if (s.silent) {
-        return ui_theme_color(UI_C_TEXT_FAINT);
-    }
-    return (s.have && s.frame.failsafe) ? ui_theme_color(UI_C_DANGER)
-                                        : ui_theme_color(UI_C_ACCENT);
-}
-
-/**
- * @brief One channel's lane: its name, its trace, and its current value.
- * @param c  The canvas.
- * @param ch The channel, 0 to 15: columns of eight, top down.
- */
-static void draw_lane(gfx_canvas_t *c, int ch)
-{
-    const int col = ch / ROWS;
-    const int row = ch % ROWS;
-    const int x0  = PAD + 8 + col * COL_W;
-    const int y   = LANE_TOP + row * LANE_H;
-    const int mid = y + LANE_H / 2;
-
-    const int tx = x0 + LAB_W;
-    const int bx = tx + TRACE_W + BAR_GAP;
-    const int vx = bx + BAR_W + VAL_GAP;
-
-    const int gh   = LANE_H - 14;
-    const int half = gh / 2 - 2;
-
-    char lbl[16];
-    snprintf(lbl, sizeof(lbl), "CH%02d", (ch + 1) & 0xFF);
-    gfx_text(c, x0, mid - 10, lbl, AN_FONT_LABEL,
-             ui_theme_color(UI_C_TEXT_DIM), 1);
-
-    /*
-     * The trace runs in a trough of the same sunk colour the bar sits in, so
-     * the two halves of a lane read as one instrument.
-     */
-    gfx_fill_round_rect(c, tx, mid - gh / 2, TRACE_W, gh, 4,
-                        ui_theme_color(UI_C_PANEL_SUNK));
-
-    /*
-     * The neutral line is the trace colour at 56/255 over the sunk panel
-     * colour: the unlit-segment convention the numerals and the servo rings
-     * use.
-     */
-    gfx_hline(c, tx, mid, TRACE_W,
-              gfx_lerp(ui_theme_color(UI_C_PANEL_SUNK), live(), 56));
-
-    /* A rule under the lane, so a trace that wanders near the edge of its
-     * own row cannot be read as belonging to the next one. */
-    if (row < ROWS - 1) {
-        gfx_hline(c, x0, y + LANE_H - 1, LANE_W,
-                  gfx_lerp(ui_theme_color(UI_C_PANEL),
-                           ui_theme_color(UI_C_EDGE), 130));
-    }
-
-    const gfx_color_t ink = live();
-    /* A frame of fewer channels leaves the lanes past it empty. */
-    const bool used = s.have && (unsigned)ch < s.frame.n;
-    const unsigned n = used ? s.filled : 0u;
-
-    if (n > 0u) {
-        /*
-         * Clipped to the trough while the trace is drawn.  Three things put
-         * ink outside it otherwise: the newest column starts at the right
-         * edge and is a whole pitch wide, a span between two samples is drawn
-         * 1px taller than it measures so a flat run stays visible, and the
-         * trough's corners are rounded while the columns are not.
-         */
-        const gfx_rect_t trough = { (int16_t)tx, (int16_t)(mid - gh / 2),
-                                    (int16_t)TRACE_W, (int16_t)gh };
-        const gfx_rect_t was = c->clip;
-        if (gfx_clip_set(c, trough)) {
-            /*
-             * Oldest at the left, newest at the right, so a change arrives at
-             * the edge you are already looking at and walks away from it.
-             */
-            int prev_y = 0;
-            bool joined = false;
-            for (unsigned i = 0; i < n; ++i) {
-                const unsigned idx = (s.head + HIST - n + i) % HIST;
-                const int v  = s.hist[ch][idx];
-                const int px = tx + TRACE_W - PITCH
-                               - (int)((n - 1u - i) * PITCH);
-                if (v == HIST_GAP) {
-                    /* The dropout: the trough's height, and no span joins
-                     * the samples on its two sides. */
-                    gfx_fill_rect(c, px, mid - gh / 2, PITCH, gh,
-                                  ui_theme_color(UI_C_TEXT_DIM));
-                    joined = false;
-                    continue;
-                }
-                const int py = mid - (v * half) / 1000;
-                if (!joined) {
-                    prev_y = py;
-                    joined = true;
-                }
-                const int top = (py < prev_y) ? py : prev_y;
-                const int bot = (py < prev_y) ? prev_y : py;
-                gfx_fill_rect(c, px, top, PITCH, bot - top + 1, ink);
-                prev_y = py;
-            }
-        }
-        c->clip = was;
-    }
-
-    /*
-     * The bar, filled from its own center.  A control channel's interesting
-     * quantity is how far it is from neutral and which way, and a bar growing
-     * from one end puts that sign in the number rather than in the picture.
-     */
-    const int bh = 16;
-    gfx_fill_round_rect(c, bx, mid - bh / 2, BAR_W, bh, bh / 2,
-                        ui_theme_color(UI_C_PANEL_SUNK));
-    if (used) {
-        const int bmid  = bx + BAR_W / 2;
-        const int reach = BAR_W / 2 - 3;
-        const int v     = position((unsigned)ch);
-        int span = (v * reach) / 1000;
-        if (span >= 0) {
-            gfx_fill_round_rect(c, bmid, mid - bh / 2 + 2,
-                                (span < 3) ? 3 : span, bh - 4, 2, ink);
-        } else {
-            gfx_fill_round_rect(c, bmid + span, mid - bh / 2 + 2,
-                                (-span < 3) ? 3 : -span, bh - 4, 2, ink);
-        }
-        gfx_vline(c, bmid, mid - bh / 2, bh, ui_theme_color(UI_C_TEXT_DIM));
-    }
-
-    char val[16];
-    if (used) {
-        snprintf(val, sizeof(val), "%u", (unsigned)s.frame.us[ch]);
-    } else {
-        snprintf(val, sizeof(val), "---");
-    }
-    gfx_text_in(c, (gfx_rect_t){ (int16_t)vx, (int16_t)(mid - 8),
-                                 (int16_t)VAL_W, 16 },
-                val, AN_FONT_FINE,
-                (used && !s.silent) ? ui_theme_color(UI_C_TEXT)
-                                      : ui_theme_color(UI_C_TEXT_FAINT), 1,
-                GFX_ALIGN_RIGHT);
-}
-
-/**
- * @brief CHANNELS: the sixteen lanes.
- * @param c The canvas.
- */
-static void draw_channels(gfx_canvas_t *c)
-{
-    for (int i = 0; i < 16; ++i) {
-        /* An open list covers the lanes under it: they are not drawn. */
-        if (s.list_open) {
-            const gfx_rect_t b = list_box();
-            const int x0 = PAD + 8 + (i / ROWS) * COL_W;
-            const int y = LANE_TOP + (i % ROWS) * LANE_H;
-
-            if (x0 < b.x + b.w && x0 + LANE_W > b.x && y < b.y + b.h
-                && y + LANE_H > b.y) {
-                continue;
-            }
-        }
-        draw_lane(c, i);
-    }
-}
-
-/**
  * @brief The label of the decoder's last counter: wrong footers for S.BUS,
  *        wrong CRCs for the buses that carry one.
  * @return The label.
@@ -1386,13 +1163,22 @@ static void render(gfx_canvas_t *c, int buffer_index)
     gfx_fill_rect(c, PAD + 1, LCARD_Y + 1, LCARD_W - 2, LCARD_H - 2,
                   ui_theme_color(UI_C_PANEL));
     if (s.tabs.selected == ANALYSER_PANE_CHANNELS) {
-        draw_channels(c);
+        const analyser_lanes_t lanes = {
+            .hist = s.hist, .head = s.head, .filled = s.filled,
+            .us = s.frame.us, .n = s.frame.n, .have = s.have,
+            .silent = s.silent, .failsafe = s.frame.failsafe,
+        };
+        const gfx_rect_t box = list_box();
+
+        analyser_lanes_draw(c, &lanes, s.list_open ? &box : NULL);
     } else {
         draw_raw(c);
         analyser_pass_draw_list(c, PAD + 300, LCARD_Y + 14);
     }
     analyser_pass_draw_footer(c);
-    if (prog5v_box_shown()) { prog5v_box_render(&s.p5, c); }
+    if (prog5v_box_shown()) {
+        prog5v_box_render(&s.p5, c);
+    }
     draw_right(c);
     draw_list(c);
 }
