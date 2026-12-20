@@ -41,6 +41,13 @@ static bool rx_give(void *ctx)
     return true;
 }
 
+static bool rx_reformat(void *ctx, uint8_t bus)
+{
+    (void)ctx;
+    (void)bus;
+    return true;
+}
+
 static void rx_listen(void *ctx, bool on)
 {
     (void)ctx;
@@ -106,7 +113,7 @@ static void both_fresh(void)
 {
     const rx_port_hw_t hw = {
         .ports = 4u, .pin = rx_pin, .take = rx_take, .give = rx_give,
-        .listen = rx_listen, .pull = rx_pull, .now_us = rx_now,
+        .reformat = rx_reformat, .listen = rx_listen, .pull = rx_pull, .now_us = rx_now,
         .err_ppm = rx_ppm,
     };
 

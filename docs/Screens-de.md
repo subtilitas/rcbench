@@ -4312,7 +4312,7 @@ und ROHDATEN sind 150 x 48px große Registerkarten. ROHDATEN zeigt die
 Bytes des letzten Frames, acht pro Zeile, bis zu 72 Bytes, sowie Decoderzähler in 8 x 16.
 Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und hat weder Halte-Taste noch OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
 
-Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit S.BUS, SUMD, CRSF, EX125 und EX250) und der Programmierport,
+Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit AUTO, S.BUS, SUMD, CRSF, EX125 und EX250) und der Programmierport,
 benannt wie auf der Seite SERVO, `PROGP02  GPIO 13` (`PROG-PORT 2` auf einem
 Board, dessen Pins nicht bekannt sind). Das Port-Feld öffnet eine
 Liste der vier Ports; eine Zeile wählt den Port, ein Tipp daneben schließt die
@@ -4334,6 +4334,10 @@ keiner frisch ist.
 ![Receiver mit CRSF](img/de/analyser-crsf.png)
 
 ![Receiver mit EX Bus bei 250000 Baud](img/de/analyser-exbus.png)
+
+![Receiver mit AUTO beim Prüfen von EX250](img/de/analyser-auto.png)
+
+![Receiver mit AUTO auf dem gefundenen Bus](img/de/analyser-auto-found.png)
 
 Solange die Leitung nicht hört, zeigt das Zustandsfeld KEIN SIGNAL, und seine
 Zeile nennt den Grund: der IOmcu antwortet nicht, er hat keine Empfänger-Page,

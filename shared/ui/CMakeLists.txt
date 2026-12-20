@@ -8,6 +8,7 @@ set(SRCS
     ui_widgets.c
     ui_icons.c
     ui_band.c
+    ui_wrap.c
     scan_flow.c
     scanner_pane.c
     scanner_code.c
@@ -139,6 +140,7 @@ set(SRCS
     rxbus_crsf.c
     rxbus_exbus.c
     rxbus_set.c
+    rx_auto.c
     balance_screen.c
     battery_screen.c
     esc_stick_pages.c

@@ -16,7 +16,7 @@ Schließe einen S.BUS-, SUMD-, CRSF- oder EX-Bus-Empfänger an eine Position von
 
 ![Die Portliste](view:analyser-rbmod-ports)
 
-Wähle den Bus im Bus-Feld: S.BUS (invertiert, 100000 Baud, 8E2), SUMD (115200 Baud, 8N1) oder CRSF (416666 Baud, 8N1; ein ExpressLRS-Empfänger mit 420000 Baud wird ebenfalls gelesen), EX125 oder EX250 (JETI EX Bus mit 125000 oder 250000 Baud, 8N1). Ein Bus mit weniger als 16 Kanälen im Frame lässt die Spuren dahinter leer.
+Wähle den Bus im Bus-Feld: AUTO versucht nacheinander S.BUS, SUMD, CRSF, EX250 und EX125, je 600ms, und behält den Bus, der Frames sendet (die Zeile BUS zeigt `TESTE`, solange ein Bus geprüft wird, und `AUTO`, sobald einer gefunden ist); oder wähle S.BUS (invertiert, 100000 Baud, 8E2), SUMD (115200 Baud, 8N1) oder CRSF (416666 Baud, 8N1; ein ExpressLRS-Empfänger mit 420000 Baud wird ebenfalls gelesen), EX125 oder EX250 (JETI EX Bus mit 125000 oder 250000 Baud, 8N1). Ein Bus mit weniger als 16 Kanälen im Frame lässt die Spuren dahinter leer.
 
 ![Die Seite RECEIVER mit SUMD](view:analyser-sumd)
 
@@ -27,6 +27,10 @@ CRSF hat kein Failsafe-Flag. Ein Empfänger im Failsafe sendet entweder keine Ka
 Auch EX Bus hat kein Failsafe-Flag: Ein JETI-Empfänger ohne Sender sendet keine Kanalpakete, was nach 200ms KEIN SIGNAL zeigt. Die Bench hört an der EX-Bus-Leitung nur zu.
 
 ![Die Seite RECEIVER mit EX Bus](view:analyser-exbus)
+
+![Die Seite RECEIVER mit AUTO beim Prüfen](view:analyser-auto)
+
+![Die Seite RECEIVER mit AUTO auf dem gefundenen Bus](view:analyser-auto-found)
 
 ## KEIN SIGNAL
 
@@ -48,7 +52,7 @@ Der Host-Renderer liefert die Frames für die Bilder in diesem Abschnitt. Die Bi
 |---|---|
 | CH01 bis CH16 | eine Spur je Kanal: etwa 2,8s Verlauf bei 71 Frames je Sekunde, 200 Werte, ein Balken für den aktuellen Wert und der Wert in us |
 | Zustandsblock | KEIN SIGNAL, FRAME LOST, FAILSAFE oder LIVE, mit einer Zeile darunter |
-| BUS | `S.BUS`, `SUMD`, `CRSF`, `EX125` oder `EX250` |
+| BUS | `S.BUS`, `SUMD`, `CRSF`, `EX125` oder `EX250`; bei AUTO steht `TESTE` und `AUTO` vor dem Namen |
 | LEITUNG | Bytes mit Paritäts- oder Framing-Fehler, auf der Leitung verlorene Bytes und Records, die der IOmcu nicht halten konnte, seit dem Öffnen der Leitung; keiner davon schaltet einen Ausgang ab |
 | RATE | Frames pro Sekunde, in Hz: die Frames eines Fensters von mindestens 1000ms geteilt durch seine Länge; `---` in der ersten Sekunde und nach einer Stille |
 | FRAMES, RESYNC, BAD TAIL | dekodierte Frames, Neusynchronisierungen, Frames mit einem Abschluss, den der Decoder ablehnt (BAD CRC bei SUMD, CRSF und EX Bus: Frames mit falschem CRC) |

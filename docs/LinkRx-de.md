@@ -47,9 +47,12 @@ Die Strombegrenzung der Versorgung für einen Empfänger ist nicht gemessen.
 | OPEN | Abgelehnt, solange eine andere Page einen Port hält: KST, HITEC, ESC_WIRE, YGE_PROG oder ein Firmware-Update (`HELD`, jeder Port; die 5V der Ports sind ihnen gemeinsam), oder die Schiene den Port ablehnt (`HELD`, dieser Port); ohne vertrauten Heartbeat oder bei stillem Link (`UNSAFE`). Nicht abgelehnt, solange die Bench ARMED ist. Die PWM des Ports endet in diesem Frame, die keines anderen Ports. |
 | `RUN` | Die Leitung ist auf dem Pin offen, mit Baudrate, Format, Eingangsinversion und Ruhe-Pull des Busses, und hört. Keine State Machine, kein Programmspeicher, kein DMA-Kanal oder kein Teiler: `NO_LINE`, der Pin geht zurück, die Page ist frei. |
 | CLOSE | Die Leitung schließt, der Pin geht an seinen Port zurück, der ihn bindet, wie die PROG-Page ihn hat. Ein Port, der den Pin nicht zurücknimmt, endet mit `NOT_BACK`: die Page bleibt gehalten, ein CLOSE versucht es erneut. |
+| REFORMAT (ab 4.54) | Die gehaltene Leitung übernimmt Baudrate, Zeichenformat, Eingangsinvertierung und Ruhe-Pull eines anderen Busses und hört zu; eine Page in `STOPPED` hört wieder zu. Der Pin bleibt der Page, der Port bindet nichts, die PWM des Ports bleibt also zwischen den beiden Bussen aus. Abgelehnt: `NOT_OPEN` bei freier Page, `BUSY` bei einer Page in `NOT_BACK`, `TARGET` für einen anderen als den gehaltenen Port, `BUS` jenseits der Tabelle, `UNSAFE` bei nicht vertrautem Heartbeat. Die Zähler und die Warteschlange beginnen neu. Eine Leitung, die keine Ressourcen bekommt, endet in `STOPPED` mit dem Ergebnis `NO_LINE` und dem Pin weiter bei der Page; CLOSE gibt ihn zurück. Ein IOmcu vor 4.54 lehnt das Kommando mit `BAD_VALUE` ab. |
 
-OPEN nennt den Port und den Bus. `BUS` wird für eine Nummer jenseits der Tabelle
+OPEN und REFORMAT nennen den Port und den Bus. `BUS` wird für eine Nummer jenseits der Tabelle
 abgelehnt.
+
+Das Panel wechselt den Bus eines gehaltenen Ports mit REFORMAT: jeder Schritt von AUTO, die Wahl eines Busses im Bus-Feld und der Neustart einer gestoppten Leitung. Die Page schließt es nur, um den Port oder den Screen zu verlassen. Das Panel nutzt die Empfänger-Pages eines IOmcu ab 4.54 und hält jeden IOmcu darunter, auch 4.51 bis 4.53, für einen ohne die Pages: RECEIVER zeigt KEIN SIGNAL mit `IOmcu ohne Empfänger-Page. Bitte updaten.` und öffnet nichts. Das Panel sendet ein OPEN oder REFORMAT nur für eine Anfrage des Nutzers oder für einen Schritt der Bus-Suche auf einer Leitung, die läuft und nicht geparkt ist; eine Page, die STOPPED meldet, bleibt STOPPED bis zur nächsten Anfrage des Nutzers, was auch immer sie gestoppt hat. Ein noch geschuldeter STOP wird bei einer Anfrage nicht zugestellt.
 
 | Bus (Nummer) | Baudrate | Format | Eingang | Ruhe-Pull |
 |---|---|---|---|---|
@@ -177,10 +180,10 @@ frei ist.
 
 | Reg | Name | Wert |
 |---|---|---|
-| 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP |
+| 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP, 5 REFORMAT (ab 4.54) |
 | 1 | `SEQ` | `SEQ` + 1 modulo 65536 |
-| 2 | `PORT` | OPEN: der Programmierport, 0 bis 3 |
-| 3 | `BUS` | OPEN: der Bus, 0 bis 6 |
+| 2 | `PORT` | OPEN, REFORMAT: der Programmierport, 0 bis 3; REFORMAT: der gehaltene Port |
+| 3 | `BUS` | OPEN, REFORMAT: der Bus, 0 bis 6 |
 | 4 | `ACK` | die Sequenznummer des gelesenen Blocks; ein Schreiben dieses Registers allein |
 
 Die Register 0 bis 3 sind ein Frame. Eine SEQ ungleich `SEQ` + 1 ist
@@ -202,6 +205,7 @@ zuerst. Wartet kein Block, lesen alle 32 als 0.
 | beliebig | 4.50 oder älter | beide Pages `BAD_PAGE`; `LINK_CAP_RECEIVER` wird nicht gemeldet |
 | beliebig | Boards 3 und 4 | beide Pages `BAD_PAGE`; die Fähigkeit wird nicht gemeldet |
 | 4.50 oder älter | 4.51 | es fasst die Pages nie an; nichts wird gehalten |
+| 4.54 oder neuer | 4.51 bis 4.53 | es hält den IOmcu für einen ohne Empfänger-Pages (KEIN SIGNAL, keine Page); nichts wird geöffnet |
 
 ## Was nicht gemessen ist
 

@@ -6,6 +6,47 @@ history is in git.
 
 ## Unreleased
 
+- The RECEIVER screen needs an IOmcu of 4.54 or later: 4.51 to 4.53 never
+  shipped in a release, cannot keep the pin through a change of bus, and are
+  taken for an IOmcu without the receiver pages (NO SIGNAL, `This IOmcu has no
+  receiver page. Update it.`, nothing opened).
+- The panel sends an OPEN or REFORMAT only for a token. An ask of the user
+  (a choice of bus or port, also of the value in force, a tap on the state
+  block, opening the screen, a link that comes up) gives one token; a step of
+  the bus search gives one only while the page runs and the line is not
+  parked. A token is spent when its command is answered (sent again at most 3
+  times when no answer comes) and a STOP, from the panel or the page's own
+  park, cancels it. A page that reads STOPPED with no token stays STOPPED,
+  whatever stopped it. A STOP whose answer is lost followed by an ask leaves
+  the page STOPPED; the next ask opens it.
+- A token whose command gets no answer in 4 sends is an outcome like a
+  refusal: the state line reads `The IOmcu did not answer. Tap to retry.`, the
+  line stays as it is, nothing is sent again, and the bus search stands still
+  until a tap or a choice gives a new token.
+- Link 4.54: RX_CTL takes the operation REFORMAT. The held port's line changes
+  bus (baud, character format, input inversion, idle pull) and listens with
+  the pin still the page's, so the port's PWM does not come back between two
+  buses. The panel uses it for every step of AUTO, for a choice of bus and for
+  the restart of a stopped line, and closes the page only to leave the port or
+  the screen. REFORMAT is refused with `NOT_OPEN`, `BUSY`, `TARGET`, `BUS` or
+  `UNSAFE`, and a line that gets no resources leaves the page `STOPPED` with
+  the pin held.
+- RECEIVER has an AUTO entry in the bus face, the bus the setting `rx_bus`
+  holds as 0. The control task opens S.BUS, SUMD, CRSF, EX250 and EX125 in
+  that order, 600ms each from the moment the IOmcu reports the line open on the
+  bus tried, and keeps the first bus whose decoder takes 3 frames with no more
+  than one frame in 8 failing its tail or CRC; a STOP, a stop edge, a safety
+  stop or a silent link parks the line and the search, and only a tap on the
+  state block or a choice in the bus or port face (also of the bus or port in
+  force) opens a line again, and a STOP in the same pass as either wins; frames counted before a
+  bus's turn began, as on a return to the bus found before, are not evidence. A found bus is dropped after its
+  silence timeout plus 2000ms, and the search starts again at S.BUS; a
+  chosen bus is never searched. The BUS row reads `TRY` and `AUTO` before the
+  bus's name, and the state block names the bus on trial. The link feed
+  reports the bus the page holds open (`open_bus`), so a stale state of the
+  bus before is not counted. A receiver that sends less often than every
+  600ms, or only after a handshake, may be left before it is found; iBUS is
+  not decoded and is not found.
 - RECEIVER decodes JETI EX Bus at 125000 baud (EX125) and at 250000 baud
   (EX250), read only: `protocols/exbus` takes master packets by header (0x3E
   or 0x3D, then 0x01 or 0x03), length (8 to 128), CRC-16 (low byte first) and

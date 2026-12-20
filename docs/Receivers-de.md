@@ -43,12 +43,64 @@ und 15).
    Versorgung für einen Empfänger ist nicht gemessen.
 4. Das Zustandsfeld zeigt LIVE, sobald Frames ankommen.
 
-Das Bus-Feld listet S.BUS, SUMD, CRSF, EX125 und EX250, ein Tipp auf eine Zeile wählt den Bus. Ein
+Das Bus-Feld listet AUTO, S.BUS, SUMD, CRSF, EX125 und EX250, ein Tipp auf eine Zeile wählt den Bus. Ein
 Buswechsel schließt die Leitung und öffnet sie neu mit Baudrate, Zeichenformat
 und Eingangspegel des neuen Busses. Die Einstellung `rx_bus` hält 0 für AUTO
 oder die Nummer eines Busses plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7), `rx_port` den Port, 0 bis
-3. AUTO öffnet S.BUS, bis das Panel einen Bus finden kann; die Liste hat keinen
-AUTO-Eintrag.
+3.
+
+### AUTO
+
+AUTO sucht den Bus des Empfängers. Die Steuerungsaufgabe öffnet auf dem
+gewählten Port einen Bus nach dem anderen und verlässt einen Bus, wenn seine
+Zeit um ist:
+
+| Schritt | Regel |
+| --- | --- |
+| Reihenfolge | S.BUS, SUMD, CRSF, EX250, EX125, danach wieder S.BUS. Busse, die das Panel nicht dekodiert, werden nicht versucht |
+| Zeit | 600ms, gezählt ab dem Moment, in dem der IOmcu die Leitung auf dem geprüften Bus als offen meldet; solange die Leitung schließt oder öffnet, läuft keine Zeit |
+| Gefunden | der Decoder des Busses nimmt 3 Frames nach Beginn der Zeit an (Frames davor, etwa bei der Rückkehr zum vorher gefundenen Bus, zählen nicht), und die Frames mit richtigem Anfang und falschem Ende oder falscher CRC (BAD TAIL, BAD CRC) machen höchstens ein Achtel der angenommenen Frames aus |
+| Gehalten | ein gefundener Bus bleibt offen, solange er sendet |
+| Verloren | der Decoder meldet Stille (100ms bei S.BUS und SUMD, 250ms bei CRSF, 200ms bei EX Bus), und 2000ms später beginnt die Suche wieder bei S.BUS |
+
+Während ein Bus geprüft wird, steht in der Zeile BUS `TESTE SUMD`, und der
+Zustandsblock nennt ihn: `Suche den Bus: teste SUMD.` Ist ein Bus gefunden,
+steht dort `AUTO SUMD`. Ein von Hand gewählter Bus wird so geöffnet, wie er ist,
+und nie gesucht. Ein STOP, eine Stop-Flanke, ein Sicherheits-Stopp und ein
+stiller Link parken die Leitung, und die Suche steht mit ihr still: Solange die
+Leitung geparkt ist, wird kein Bus geöffnet und keiner aufgegeben, und die Zeile
+BUS behält den zuletzt gefragten Bus. Ein Tipp auf das Zustandsfeld öffnet die
+Leitung auf diesem Bus wieder und beginnt seine Zeit neu. Jede Wahl im Bus-Feld
+(ein Bus oder AUTO) oder im Port-Feld ist die Anfrage des Nutzers, auch wenn sie
+den Bus oder Port nennt, der schon gilt: Sie öffnet die Leitung und beginnt bei
+AUTO die Suche bei S.BUS. Nichts sonst setzt eine geparkte Leitung oder die
+Suche fort. Ein STOP im selben 5ms-Durchlauf wie eine Wahl oder ein Tipp lässt
+die Leitung geparkt. Das Panel sendet ein OPEN oder REFORMAT nur für eine
+Anfrage des Nutzers (eine Wahl, ein Tipp, das Öffnen des Bildschirms, ein
+Link, der wieder da ist) oder für einen Schritt der Suche auf einer Leitung,
+die läuft und nicht geparkt ist; jede Anfrage gibt ein Kommando (höchstens
+3-mal wiederholt, wenn keine Antwort kommt), und jeder spätere STOP hebt es
+auf. Eine Page, die STOPPED meldet, bleibt STOPPED bis zur nächsten Anfrage
+des Nutzers, was auch immer sie gestoppt hat: der STOP des Panels, der
+Sicherheits-Stopp, eine Stop-Flanke oder die Page, die die Leitung abgibt.
+Ein STOP, dessen Antwort verloren geht, und eine Anfrage gleich danach lassen
+die Page auf STOPPED; die nächste Wahl oder der nächste Tipp öffnet sie. Ein Kommando, das in 4 Sendungen keine Antwort bekommt, endet ebenso: Die
+Zustandszeile lautet `IOmcu antwortet nicht. Tippen für neuen Versuch.`, die
+Leitung bleibt, wie sie ist, nichts wird erneut gesendet, und die Suche steht
+still bis zu einem Tipp oder einer Wahl. Ein Portwechsel beginnt die Suche wieder bei S.BUS.
+
+Ein Decoder nimmt nur Frames mit eigenem Anfang und eigenem Ende oder eigener
+CRC an, deshalb gibt der Datenstrom eines Busses am Decoder eines anderen
+keinen Frame. S.BUS hat keine Prüfsumme: Seine Frames gelten allein durch das
+Endbyte (unteres Halbbyte 0 oder 4), was die Regel 1 zu 8 oben bei einer mit
+falscher Baudrate gelesenen Leitung hält. SUMD und iBUS teilen das
+Leitungsformat (115200 Baud, 8N1); sie werden an Anfang und Prüfsumme
+unterschieden, und das Panel dekodiert nur SUMD, ein Empfänger mit iBUS wird
+also nicht gefunden. Die beiden EX-Bus-Raten tragen dieselben Pakete; die
+Leitung unterscheidet sie an der Baudrate, EX250 kommt zuerst. Ein Empfänger,
+der erst nach einem Handshake sendet oder seltener als alle 600ms, kann
+verlassen werden, bevor er gefunden ist; ein von Hand gewählter Bus hat keine
+Zeit.
 
 Solange die Leitung offen ist, darf die Bench armen und ihre anderen Ausgänge
 treiben. Nur die PWM des gehaltenen Ports ist blockiert. Ein STOP, eine
