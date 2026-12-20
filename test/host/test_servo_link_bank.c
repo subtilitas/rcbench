@@ -1,0 +1,326 @@
+/*
+ * The receiver pass-through's ARM on the link (servo_link.c, servo_cmd_t.bank):
+ * for the standard outputs whatever the SERVO target is, with the profile's
+ * rate and endpoints in the order that never lets a fast rate carry wide
+ * pulses.
+ *
+ * Cases:
+ * - a_bank_arm_configures_the_bank_and_not_the_programming_port_target
+ * - a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_after
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <string.h>
+
+#include "greatest.h"
+
+#include "link_can.h"
+#include "link_host.h"
+#include "link_pages.h"
+#include "link_port.h"
+#include "outputs.h"
+#include "prog_link.h"
+#include "servo_link.h"
+
+/* ------------------------------------------------------------ the far end */
+
+#define LOG_MAX 64u
+
+typedef struct {
+    uint8_t  page;
+    uint8_t  offset;
+    uint8_t  count;
+    uint16_t regs[LINK_CAN_REGS_PER_FRAME];
+} frame_t;
+
+static struct {
+    frame_t  log[LOG_MAX];
+    unsigned n;
+    uint32_t exchange_ms;   /* the clock an exchange takes                 */
+    bool     quiet;         /* nothing answers                             */
+    bool     quiet_rate;    /* nothing answers a FRAME_HZ write            */
+    bool     quiet_channels;/* nothing answers a CHANNELS write            */
+    bool     nack_rate;     /* a FRAME_HZ write of a rate is refused       */
+    bool     nack_resume;   /* a SWEEP write of LINK_SV_RESUME is refused  */
+    /* Called after the frame numbered @p n (from 1) is logged. */
+    void (*after)(unsigned n);
+} bus;
+
+static uint32_t s_now;
+
+static uint32_t port_now(void *ctx)
+{
+    (void)ctx;
+    return s_now;
+}
+
+static bool is_rate(const link_msg_t *req)
+{
+    return req->page == LINK_PAGE_SERVO && req->offset == LINK_SV_FRAME_HZ;
+}
+
+static bool port_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
+                          link_msg_t *reply)
+{
+    (void)ctx;
+    frame_t *f = &bus.log[bus.n < LOG_MAX ? bus.n : LOG_MAX - 1u];
+    memset(f, 0, sizeof(*f));
+    f->page   = req->page;
+    f->offset = req->offset;
+    f->count  = req->count;
+    memcpy(f->regs, req->regs,
+           (size_t)(req->count < LINK_CAN_REGS_PER_FRAME
+                        ? req->count : LINK_CAN_REGS_PER_FRAME)
+               * sizeof(req->regs[0]));
+    ++bus.n;
+    s_now += bus.exchange_ms;
+    if (bus.after != NULL) {
+        bus.after(bus.n);
+    }
+    if (bus.quiet || (bus.quiet_rate && is_rate(req))
+        || (bus.quiet_channels && req->page == LINK_PAGE_CHANNELS)) {
+        link_host_abandon(h);
+        return false;
+    }
+    link_msg_t part;
+    memset(&part, 0, sizeof(part));
+    part.page   = req->page;
+    part.offset = req->offset;
+    const bool refuse =
+        (bus.nack_rate && is_rate(req) && req->regs[0] != 0u)
+        || (bus.nack_resume && req->page == LINK_PAGE_SERVO
+            && req->offset == LINK_SV_SWEEP && req->count == 1u
+            && req->regs[0] == LINK_SV_RESUME);
+    if (refuse) {
+        part.op      = LINK_OP_NACK;
+        part.count   = 1u;
+        part.regs[0] = 1u;
+    } else {
+        part.op    = LINK_OP_ACK;
+        part.count = req->count;
+        memcpy(part.regs, req->regs,
+               (size_t)req->count * sizeof(req->regs[0]));
+    }
+    return link_host_accept(h, &part, s_now, reply);
+}
+
+/* Frames to @p page at @p offset since the log was cleared. */
+static unsigned frames_to(uint8_t page, uint8_t offset)
+{
+    unsigned k = 0u;
+    for (unsigned i = 0; i < bus.n && i < LOG_MAX; ++i) {
+        if (bus.log[i].page == page && bus.log[i].offset == offset) {
+            ++k;
+        }
+    }
+    return k;
+}
+
+
+static const frame_t *last_to(uint8_t page)
+{
+    const frame_t *found = NULL;
+    for (unsigned i = 0; i < bus.n && i < LOG_MAX; ++i) {
+        if (bus.log[i].page == page) {
+            found = &bus.log[i];
+        }
+    }
+    return found;
+}
+
+static void clear_log(void)
+{
+    bus.n = 0u;
+}
+
+/* -------------------------------------------------------------- the panel */
+
+static struct {
+    bool     armed;
+    bool     stopped;
+    uint32_t stops;
+    unsigned alerts;
+    servo_link_alert_t alert;
+    unsigned disarms;
+    bool     disarm_link;
+    unsigned arms;
+} panel;
+
+static bool fake_armed(void *ctx)
+{
+    (void)ctx;
+    return panel.armed;
+}
+
+static bool fake_stopped(void *ctx)
+{
+    (void)ctx;
+    return panel.stopped;
+}
+
+static void fake_alert(void *ctx, servo_link_alert_t a)
+{
+    (void)ctx;
+    ++panel.alerts;
+    panel.alert = a;
+}
+
+static void fake_disarm(void *ctx, bool link_up)
+{
+    (void)ctx;
+    ++panel.disarms;
+    panel.disarm_link = link_up;
+}
+
+static uint32_t fake_stop_count(void *ctx)
+{
+    (void)ctx;
+    return panel.stops;
+}
+
+static void fake_arm_surfaces(void *ctx, uint32_t ask)
+{
+    (void)ctx;
+    (void)ask;
+    ++panel.arms;
+}
+
+static link_host_t host;
+static prog_link_t prog;
+static const link_port_t k_port = { port_exchange, port_now, NULL, NULL };
+static const servo_link_ctx_t k_ctx = {
+    .host         = &host,
+    .port         = &k_port,
+    .prog         = &prog,
+    .ctx          = NULL,
+    .armed        = fake_armed,
+    .stopped      = fake_stopped,
+    .alert        = fake_alert,
+    .disarm       = fake_disarm,
+    .stop_count   = fake_stop_count,
+    .arm_surfaces = fake_arm_surfaces,
+};
+
+/* A fresh module and far end at @p now; no link-up yet. */
+static void reset_at(uint32_t now)
+{
+    memset(&bus, 0, sizeof(bus));
+    memset(&panel, 0, sizeof(panel));
+    s_now = now;
+    link_host_init(&host, s_now);
+    prog_link_init(&prog);
+    servo_link_init(&k_ctx);
+}
+
+/* Up at protocol minor @p minor, surfaces on @p channels, log cleared. */
+static void up(uint16_t minor, uint8_t channels)
+{
+    reset_at(1000u);
+    servo_link_came_up(minor);
+    servo_link_binding(channels, true);
+    clear_log();
+}
+
+static servo_cmd_t pos(uint16_t us)
+{
+    servo_cmd_t c;
+    memset(&c, 0, sizeof(c));
+    c.kind     = SERVO_CMD_POSITION;
+    c.value_us = us;
+    c.min_us   = 1000u;
+    c.max_us   = 2000u;
+    return c;
+}
+
+static servo_cmd_t bare(servo_cmd_kind_t kind)
+{
+    servo_cmd_t c;
+    memset(&c, 0, sizeof(c));
+    c.kind = kind;
+    return c;
+}
+
+
+static void prog_page(uint16_t t, bool bound)
+{
+    uint16_t page[LINK_PG_REGS];
+    memset(page, 0, sizeof(page));
+    page[LINK_PG_COUNT]  = 4u;
+    page[LINK_PG_FLAGS]  = bound ? LINK_PG_F_BOUND(0u) : LINK_PG_F_REFUSED(0u);
+    page[LINK_PG_TARGET] = t;
+    for (unsigned n = 0; n < LINK_PG_PORTS_MAX; ++n) {
+        page[LINK_PG_REG(n, LINK_PG_PIN)] =
+            (n == 0u) ? (uint16_t)13u : (uint16_t)LINK_PG_PIN_NONE;
+        page[LINK_PG_FUNC(n)] = (uint16_t)((n == 0u) ? 0u : 1u);
+    }
+    prog_link_read(&prog, page, s_now);
+}
+
+/* The receiver pass-through's ARM is for the standard outputs, whatever the
+ * SERVO target: a programming port as the target gets nothing. */
+TEST_CASE(a_bank_arm_configures_the_bank_and_not_the_programming_port_target)
+{
+    up(LINK_MINOR_PROG_FUNC, 0x03u);
+    prog_link_came_up(&prog, LINK_MINOR_PROG_FUNC);
+    prog_page(0u, true);
+    prog_link_want(&prog, 1u, true);
+    servo_link_prog_service();
+    CHECK_EQ(prog_link_target(&prog), 1u);
+    clear_log();
+    servo_cmd_t c = bare(SERVO_CMD_ARM);
+    c.bank = true;
+    c.min_us = 660u;
+    c.max_us = 860u;
+    servo_link_apply(c, true, 0u);
+    const frame_t *cfg = last_to(LINK_PAGE_CHAN_CFG);
+    CHECK(cfg != NULL && cfg->regs[LINK_CC_MIN_US] == 660u
+          && cfg->regs[LINK_CC_MAX_US] == 860u);
+    CHECK_EQ(frames_to(LINK_PAGE_CHAN_CFG, LINK_CC_STRIDE), 1u);  /* 2 surfaces */
+    CHECK(last_to(LINK_PAGE_PROG) == NULL && last_to(LINK_PAGE_CHANNELS) == NULL);
+    servo_link_apply(c, true, 1u);              /* a stop since: no arm */
+    CHECK_EQ(panel.arms, 1u);
+}
+
+
+TEST_CASE(a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_after)
+{
+    up(1u, 0x03u);
+    /* A narrow profile at 560Hz in force. */
+    servo_cmd_t p = pos(760u);
+    p.min_us = 660u;
+    p.max_us = 860u;
+    p.frame_hz = 560u;
+    servo_link_apply(p, true, 0u);
+    clear_log();
+    /* STANDARD at 50Hz: the rate first, then 1000 to 2000us. */
+    servo_cmd_t c = bare(SERVO_CMD_ARM);
+    c.bank = true;
+    c.min_us = 1000u;
+    c.max_us = 2000u;
+    c.frame_hz = 50u;
+    servo_link_apply(c, true, 0u);
+    CHECK_EQ(frames_to(LINK_PAGE_SERVO, LINK_SV_FRAME_HZ), 1u);
+    CHECK_EQ(frames_to(LINK_PAGE_CHAN_CFG, 0u), 1u);
+    CHECK_EQ(bus.log[0].page, LINK_PAGE_SERVO);          /* the rate leads */
+    CHECK_EQ(bus.log[0].regs[0], 50u);
+    CHECK_EQ(bus.log[1].page, LINK_PAGE_CHAN_CFG);
+    CHECK_EQ(bus.log[1].regs[LINK_CC_MAX_US], 2000u);
+    CHECK_EQ(panel.arms, 1u);
+    /* And back to the narrow profile at 560Hz: the endpoints, then the rate. */
+    clear_log();
+    c.min_us = 660u;
+    c.max_us = 860u;
+    c.frame_hz = 560u;
+    servo_link_apply(c, true, 0u);
+    CHECK_EQ(bus.log[0].page, LINK_PAGE_CHAN_CFG);       /* the rate follows */
+    CHECK_EQ(bus.log[bus.n - 1u].page, LINK_PAGE_SERVO);
+    CHECK_EQ(bus.log[bus.n - 1u].regs[0], 560u);
+    CHECK_EQ(panel.arms, 2u);
+}
+
+int main(void)
+{
+    RUN(a_bank_arm_configures_the_bank_and_not_the_programming_port_target);
+    RUN(a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_after);
+    return test_summary("servo_link_bank");
+}

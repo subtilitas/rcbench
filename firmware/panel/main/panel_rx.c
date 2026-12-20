@@ -21,6 +21,7 @@
  */
 #include <string.h>
 
+#include "analyser_pass.h"
 #include "analyser_screen.h"
 #include "arming.h"
 #include "link_host.h"
@@ -201,4 +202,13 @@ void rx_ui_service(void)
     snap_unlock();
     analyser_screen_feed(&feed);
     rxp_ui_feed(&pass);
+    {
+        /* An ARM of the RECEIVER screen is followed whichever screen is
+         * shown. */
+        static uint32_t last_ms;
+        const uint32_t t = now_ms();
+
+        analyser_pass_watch_idle((float)(uint32_t)(t - last_ms) / 1000.0f);
+        last_ms = t;
+    }
 }

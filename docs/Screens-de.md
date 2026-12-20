@@ -4327,8 +4327,18 @@ skaliert wird, so dass ARMED, das Band, STOP und jeder Stopp-Weg wie bei jedem
 ARM wirken. Es nimmt einen Druck nur bei SAFE und solange kein SERVO-Lauf die
 Rolle hält (`Ein SERVO-Lauf hält die Ausgänge. Erst beenden.`). Ein Halten
 endet, wenn der Finger den Platz verlässt, der Prüfstand scharf wird oder die
-Durchleitung ausgeht. Ein verlorener Touch nimmt ein ARM zurück, das das Panel
-noch nicht abgeholt hat. ARM gilt für die Standard-Ausgänge, welches Ziel
+Durchleitung ausgeht. Ein Halten gehört dem Kontakt, der es begonnen hat: seine
+Bewegungen und sein Abheben erreichen es, was sonst offen oder gehalten ist,
+und ein zweiter Finger anderswo lässt es weiterlaufen, wie beim ARM-Halten von
+SERVO. Jedes Ende eines ARM (AUS, Verlassen, ein verlorener Touch, die 3s
+Wartezeit, ein verlorener Link, die Durchleitung, die aus irgendeinem Grund
+ausgeht) nimmt ein ARM zurück, das das Panel noch nicht abgeholt hat, und
+sendet ein DISARM; der Teil verfolgt das ARM weiter, welcher Bildschirm auch
+gezeigt wird, bis der Prüfstand SAFE gesehen wird, so dass ein spät
+eintreffendes ARM zurückgenommen wird. Mit den Standard-Ausgängen als
+SERVO-Ziel schreibt ARM die Bildrate und die Grenzen des Profils in der
+Reihenfolge, die der IOmcu annimmt (zuerst die niedrigere Rate, wenn die Pulse
+länger werden, zuerst die Grenzen, wenn die Rate steigt). ARM gilt für die Standard-Ausgänge, welches Ziel
 SERVO auch hat: sein Pulsbereich und seine Geschwindigkeit gehen an die
 Oberflächen der Bank, und ein Programmierport als SERVO-Ziel bekommt nichts.
 AUS und DISARM wirken beim Drücken auch bei geöffneter Liste oder gehaltenem

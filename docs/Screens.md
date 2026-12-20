@@ -4002,8 +4002,17 @@ service, with the SERVO profile's pulse range as the endpoints the receiver
 is scaled over, so ARMED, the band, STOP and every stop path behave as for any
 ARM. It takes a press only while the bench is SAFE and no SERVO run holds the
 role (`A SERVO run holds the outputs. End it first.`). A hold ends when the
-finger leaves the slot, the bench arms or the pass-through goes off. A lost
-touch withdraws an ARM the panel has not yet collected. ARM is for the
+finger leaves the slot, the bench arms or the pass-through goes off. A hold
+belongs to the contact that began it: its moves and its lift reach it
+whatever else is open or held, and a second finger elsewhere leaves it running,
+as for the ARM hold of SERVO. Every end of an ARM (OFF, leaving, a lost touch,
+the 3s wait, a lost link, the pass-through going off for any reason) withdraws
+an ARM the panel has not yet collected and sends a DISARM, and the part keeps
+following the ARM, whichever screen is shown, until the bench is seen SAFE, so
+an ARM that lands late is taken back. With the standard outputs as the SERVO
+target, ARM writes the profile's frame rate and endpoints in the order the
+IOmcu accepts (the lower rate first when the pulses grow, the endpoints first
+when the rate rises). ARM is for the
 standard outputs whatever the SERVO target is: its pulse range and speed go to
 the bank's surfaces, and a programming port as the SERVO target gets nothing.
 OFF and DISARM act on the press even while a list is open or another control

@@ -14,7 +14,7 @@
  * - a_refused_arm_ends_its_wait_and_a_foreign_stamp_does_not
  * - the_wait_for_the_bench_ends_at_3s
  * - an_arm_that_lands_after_the_wait_is_taken_back_and_leaving_disarms
- * - leaving_after_any_answer_delay_leaves_the_bench_disarmed
+ * - any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms
  * - leaving_takes_back_an_arm_this_screen_gave_and_no_other
  * - a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected
  * - off_while_armed_acts_on_the_press
@@ -71,6 +71,7 @@ static void fresh(void)
     rx_pass_feed_t f = live_feed(false);
 
     servo_fn_screen(SERVO_FN_LIVE)->reset();
+    analyser_pass_reset();
     if (fb == NULL) {
         fb = calloc((size_t)W * H, sizeof(gfx_color_t));
         REQUIRE_ALLOC(fb);
@@ -85,11 +86,18 @@ static void fresh(void)
     analyser_pass_cancel();
 }
 
+static touch_event_t at_ev(touch_event_type_t t, gfx_rect_t r, uint8_t id);
+
 static touch_event_t at(touch_event_type_t t, gfx_rect_t r, uint8_t id)
 {
     touch_event_t e = { t, { id, (int16_t)(r.x + r.w / 2), (int16_t)(r.y + r.h / 2), 40 }, 0u };
 
     return e;
+}
+
+static touch_event_t at_ev(touch_event_type_t t, gfx_rect_t r, uint8_t id)
+{
+    return at(t, r, id);
 }
 
 static gfx_rect_t arm_slot(void)
@@ -335,93 +343,192 @@ TEST_CASE(an_arm_that_lands_after_the_wait_is_taken_back_and_leaving_disarms)
     for (int i = 0; i < 32; ++i) {
         analyser_pass_tick(0.1f);
     }
-    (void)servo_screen_rx_take(&c);
-    analyser_pass_leave();
-    CHECK(servo_screen_rx_take(&c));
+    CHECK(servo_screen_rx_take(&c));            /* the timeout's DISARM */
     CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
+    analyser_pass_leave();
+    CHECK(!servo_screen_rx_take(&c));           /* sent once for this end */
 }
 
 /*
- * Whatever the bench's answer delay (the arming service busy 0 to 6000ms
- * with the ARM) and wherever the screen is left, the commands this screen
- * posts leave the bench disarmed: the bench runs them in order, an ARM
- * landing at its delay, a DISARM at its turn.
+ * Random interleavings of the events that end an ARM against an arming
+ * service that answers late.  The bench runs the commands this screen posts
+ * in order: an ARM completes after its delay (0 to 6000ms) and arms or is
+ * refused, a DISARM completes when the bench is free, and a STOP disarms at
+ * once and drops every ARM still on its way.  Whatever the order of
+ * hold-complete, OFF, leave, touch loss, STOP, link loss and a refusal of the
+ * pass-through, the bench is SAFE from 6.5s after the first end, and stays so.
  */
-typedef struct {
-    float    done[8];     /* when each posted command finishes */
-    bool     arm[8];      /* whether it is an ARM */
-    bool     refused[8];
-    unsigned n;
-    float    free_at;     /* when the bench is free for the next command */
-} bench_t;
+#define EVENTS 6
+#define K_OFF 0
+#define K_LEAVE 1
+#define K_TOUCH 2
+#define K_STOP 3
+#define K_LINK 4
+#define K_CUT 5
 
-static bool bench_armed_at(const bench_t *b, float t)
+typedef struct {
+    float    done[16];
+    int      kind[16];     /* 0 ARM, 1 DISARM, 2 STOP */
+    bool     refused[16];
+    bool     dropped[16];
+    unsigned n;
+    float    free_at;
+} sim_bench_t;
+
+static bool sim_armed_at(const sim_bench_t *b, float t)
 {
     bool armed = false;
+    bool used[16] = { false };
 
-    for (unsigned i = 0u; i < b->n; ++i) {
-        if (b->done[i] <= t) {
-            armed = b->arm[i] ? !b->refused[i] : false;
+    for (unsigned k = 0u; k < b->n; ++k) {
+        unsigned best = 16u;
+
+        for (unsigned i = 0u; i < b->n; ++i) {
+            if (!used[i] && b->done[i] <= t
+                && (best == 16u || b->done[i] < b->done[best])) {
+                best = i;
+            }
+        }
+        if (best == 16u) {
+            break;
+        }
+        used[best] = true;
+        if (b->kind[best] == 0) {
+            armed = !(b->refused[best] || b->dropped[best]);
+        } else {
+            armed = false;
         }
     }
     return armed;
 }
 
-static void bench_take(bench_t *b, float now, float delay, bool refuse)
+static void sim_take(sim_bench_t *b, float now, float delay, bool refuse)
 {
     servo_cmd_t c;
 
-    while (servo_screen_rx_take(&c) && b->n < 8u) {
+    while (servo_screen_rx_take(&c) && b->n < 16u) {
         const float start = now > b->free_at ? now : b->free_at;
+        const bool arm = c.kind == SERVO_CMD_ARM;
 
-        b->arm[b->n] = c.kind == SERVO_CMD_ARM;
-        b->refused[b->n] = b->arm[b->n] && refuse;
-        b->done[b->n] = start + (b->arm[b->n] ? delay : 0.0f);
+        b->kind[b->n] = arm ? 0 : 1;
+        b->refused[b->n] = arm && refuse;
+        b->dropped[b->n] = false;
+        b->done[b->n] = start + (arm ? delay : 0.0f);
         b->free_at = b->done[b->n];
         ++b->n;
     }
 }
 
-TEST_CASE(leaving_after_any_answer_delay_leaves_the_bench_disarmed)
+static uint32_t sim_rand(uint32_t *s)
 {
-    for (int refuse = 0; refuse < 2; ++refuse) {
-        for (int delay = 0; delay <= 6000; delay += 500) {
-            for (int leave_at = 0; leave_at <= 8000; leave_at += 500) {
-                bench_t b;
-                float t = 0.0f;
-                bool left = false;
-                bool refused_said = false;
-                rx_pass_feed_t f;
+    *s = *s * 1664525u + 1013904223u;
+    return *s >> 8;
+}
 
-                memset(&b, 0, sizeof(b));
-                fresh();
-                hold_for(2.1f);
-                bench_take(&b, 0.0f, (float)delay / 1000.0f, refuse != 0);
-                for (; t < 9.0f; t += 0.1f) {
-                    f = live_feed(bench_armed_at(&b, t));
-                    rxp_ui_feed(&f);
-                    if (refuse != 0 && !refused_said
-                        && t >= (float)delay / 1000.0f) {
-                        refused_said = true;
-                        analyser_pass_arm_refused(b.n > 0u ? 1u : 0u);
-                    }
-                    if (!left) {
-                        analyser_pass_tick(0.1f);
-                        if (t * 1000.0f >= (float)leave_at) {
-                            analyser_pass_leave();
-                            left = true;
-                        }
-                    }
-                    bench_take(&b, t, (float)delay / 1000.0f, refuse != 0);
+TEST_CASE(any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms)
+{
+    uint32_t seed = 12345u;
+    unsigned checked = 0u;
+
+    for (unsigned it = 0u; it < 4000u; ++it) {
+        sim_bench_t b;
+        float when[EVENTS];
+        bool has[EVENTS];
+        const float delay = (float)(sim_rand(&seed) % 25u) * 0.25f;
+        const bool refuse = (sim_rand(&seed) % 4u) == 0u;
+        bool left = false, link_up = true, pt_on = true;
+        float t_post = -1.0f, t_end = 1.0e9f;
+        const gfx_rect_t sw = analyser_pass_switch_rect();
+
+        memset(&b, 0, sizeof(b));
+        for (int k = 0; k < EVENTS; ++k) {
+            has[k] = (sim_rand(&seed) % 3u) == 0u;
+            when[k] = (float)(sim_rand(&seed) % 120u) * 0.1f;
+        }
+        fresh();
+        {
+            const touch_event_t d = at_ev(TOUCH_EVENT_DOWN, arm_slot(), 1u);
+
+            (void)analyser_pass_event(&d, 0u, 0u);
+        }
+        for (int f10 = 0; f10 < 240; ++f10) {
+            const float t = (float)f10 * 0.1f;
+            rx_pass_feed_t f = live_feed(sim_armed_at(&b, t));
+
+            f.up = link_up;
+            f.enabled = pt_on && link_up;
+            f.want_on = f.enabled;
+            f.state = f.enabled ? (uint8_t)LINK_RXP_LIVE : (uint8_t)LINK_RXP_OFF;
+            rxp_ui_feed(&f);
+            for (int k = 0; k < EVENTS; ++k) {
+                if (!has[k] || when[k] > t || when[k] <= t - 0.1f) {
+                    continue;
                 }
-                if (!left) {
+                if (k == K_OFF) {
+                    const touch_event_t d = at_ev(TOUCH_EVENT_DOWN, sw, 9u);
+
+                    (void)analyser_pass_stop_press(&d);
+                    pt_on = false;
+                } else if (k == K_LEAVE && !left) {
                     analyser_pass_leave();
-                    bench_take(&b, t, (float)delay / 1000.0f, refuse != 0);
+                    left = true;
+                } else if (k == K_TOUCH) {
+                    analyser_pass_cancel();
+                } else if (k == K_STOP) {
+                    b.kind[b.n] = 2;
+                    b.done[b.n] = t;
+                    b.refused[b.n] = false;
+                    for (unsigned i = 0u; i < b.n; ++i) {
+                        b.dropped[i] = b.dropped[i] || b.done[i] > t;
+                    }
+                    ++b.n;
+                    pt_on = false;
+                } else if (k == K_LINK) {
+                    link_up = false;
+                } else if (k == K_CUT) {
+                    pt_on = false;
                 }
-                CHECK(!bench_armed_at(&b, 100.0f));
+                if (t_post >= 0.0f && t < t_end) {
+                    t_end = t;
+                }
+            }
+            if (!left) {
+                analyser_pass_tick(0.1f);
+            } else {
+                analyser_pass_watch_idle(0.1f);
+            }
+            {
+                const unsigned before = b.n;
+
+                sim_take(&b, t, delay, refuse);
+                if (b.n > before && t_post < 0.0f && b.kind[before] == 0) {
+                    t_post = t;
+                }
+            }
+            if (refuse && t_post >= 0.0f && t >= t_post + delay
+                && delay <= 3.0f) {
+                analyser_pass_arm_refused(1u);
             }
         }
+        if (t_post < 0.0f) {
+            continue;                   /* an end came before the hold was done */
+        }
+        if (delay > 3.0f && t_post + 3.0f < t_end) {
+            t_end = t_post + 3.0f;      /* the 3s wait is an end too */
+        }
+        if (t_end > 1.0e8f || t_end + 6.5f > 23.0f) {
+            continue;                   /* nothing ended it: it may stand */
+        }
+        for (float t = t_end + 6.5f; t <= 23.9f; t += 0.5f) {
+            if (sim_armed_at(&b, t)) {
+                T_FAIL("it %u delay %.2f refuse %d: ARMED at %.1fs, ended at %.1fs",
+                       it, (double)delay, (int)refuse, (double)t, (double)t_end);
+                break;
+            }
+        }
+        ++checked;
     }
+    CHECK(checked > 400u);
 }
 
 TEST_CASE(leaving_takes_back_an_arm_this_screen_gave_and_no_other)
@@ -469,6 +576,7 @@ TEST_CASE(leaving_takes_back_an_arm_this_screen_gave_and_no_other)
     CHECK(!servo_screen_rx_take(&c));
 }
 
+
 TEST_CASE(a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected)
 {
     servo_cmd_t c;
@@ -477,18 +585,20 @@ TEST_CASE(a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected)
     fresh();
     hold_for(2.1f);                            /* posted, not collected */
     analyser_pass_cancel();                    /* the touch stream broke */
+    CHECK(servo_screen_rx_take(&c));           /* the ARM is gone: a DISARM */
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
     CHECK(!servo_screen_rx_take(&c));
     /* The wait is over too: a new hold arms. */
     hold_for(2.1f);
     CHECK(servo_screen_rx_take(&c));
     CHECK_EQ((int)c.kind, (int)SERVO_CMD_ARM);
-    /* An ARM already collected is the arming service's: not withdrawn,
-     * and still taken back on leaving. */
+    /* An ARM already collected is the arming service's: not withdrawn, and
+     * answered with a DISARM, which leaving does not repeat. */
     analyser_pass_cancel();
-    CHECK(!servo_screen_rx_take(&c));
-    analyser_pass_leave();
     CHECK(servo_screen_rx_take(&c));
     CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
+    analyser_pass_leave();
+    CHECK(!servo_screen_rx_take(&c));
     /* A DISARM posted before the loss survives it. */
     f = live_feed(true);
     rxp_ui_feed(&f);
@@ -576,7 +686,7 @@ int main(void)
     RUN(a_refused_arm_ends_its_wait_and_a_foreign_stamp_does_not);
     RUN(the_wait_for_the_bench_ends_at_3s);
     RUN(an_arm_that_lands_after_the_wait_is_taken_back_and_leaving_disarms);
-    RUN(leaving_after_any_answer_delay_leaves_the_bench_disarmed);
+    RUN(any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms);
     RUN(leaving_takes_back_an_arm_this_screen_gave_and_no_other);
     RUN(a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected);
     RUN(off_while_armed_acts_on_the_press);

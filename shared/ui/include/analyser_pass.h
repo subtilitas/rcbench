@@ -49,6 +49,16 @@ gfx_rect_t analyser_pass_switch_rect(void);
 bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus);
 
 /**
+ * @brief The moves and the release of the contact that holds ARM, for the
+ *        screen to ask before every modal guard: a hold is tied to its own
+ *        contact, so a second finger on another control cannot keep it
+ *        running past its own lift.
+ * @param evt The event.
+ * @return true when the event was the hold's.
+ */
+bool analyser_pass_hold_event(const touch_event_t *evt);
+
+/**
  * @brief The presses that stop: OFF on the switch while the pass-through is
  *        on, DISARM while the bench is ARMED.  Both act on the press, so the
  *        screen asks this before every modal guard (an open list, a control
@@ -68,6 +78,9 @@ void analyser_pass_cancel(void);
  */
 void analyser_pass_leave(void);
 
+/** @brief Forgets every press, hold and ownership: the screen's reset. */
+void analyser_pass_reset(void);
+
 /**
  * @brief Time passed: ARM's hold fills and, at 2s, asks the ARM of the
  *        surface role through the arming service (servo_screen_rx_post());
@@ -75,6 +88,17 @@ void analyser_pass_leave(void);
  * @param dt_s The frame's time, s.
  */
 void analyser_pass_tick(float dt_s);
+
+/**
+ * @brief The ownership of an ARM, in a frame the RECEIVER screen is not
+ *        ticking: the panel calls it every frame with the pass-through's
+ *        report.  A frame the screen ticked does nothing here.  An ARM this
+ *        screen asked is followed (answer, the 3s wait, the pass-through or
+ *        the link gone, an ARM landing late) until the bench is seen SAFE,
+ *        whichever screen is shown.
+ * @param dt_s The frame's time, s.
+ */
+void analyser_pass_watch_idle(float dt_s);
 
 /**
  * @brief The bench refused the ARM stamped @p ask (the panel's frame calls

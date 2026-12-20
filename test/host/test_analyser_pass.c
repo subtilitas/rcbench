@@ -65,6 +65,7 @@ static void fresh(void)
     (void)analyser_pass_changed();
     scr = analyser_screen();
     scr->reset();
+    analyser_pass_reset();
 }
 
 static touch_event_t at(touch_event_type_t t, gfx_rect_t r, uint8_t id)
@@ -388,6 +389,72 @@ TEST_CASE(off_and_disarm_act_on_the_press_under_an_open_list_or_a_held_control)
     scr->cancel();
 }
 
+TEST_CASE(the_hold_of_arm_follows_its_own_contact_past_another_control_held)
+{
+    rx_pass_feed_t f = base();
+    servo_cmd_t c;
+    const gfx_rect_t face = { 325, 8, 130, 48 };
+    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_SETTINGS);
+    touch_event_t d, u;
+
+    fresh();
+    f.enabled = true;
+    f.want_on = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    rxp_ui_feed(&f);
+    scr->enter();
+    /* ARM down, a second finger on the bus selector (another control held),
+     * ARM lifts at 1s: the hold ends with its contact, and no ARM comes. */
+    d = at(TOUCH_EVENT_DOWN, arm, 1u);
+    scr->event(&d);
+    d = at(TOUCH_EVENT_DOWN, face, 2u);
+    scr->event(&d);
+    for (int i = 0; i < 10; ++i) {
+        scr->tick(0.1f);
+    }
+    u = at(TOUCH_EVENT_UP, arm, 1u);
+    scr->event(&u);
+    for (int i = 0; i < 30; ++i) {
+        scr->tick(0.1f);
+    }
+    CHECK(!servo_screen_rx_take(&c));
+    u = at(TOUCH_EVENT_UP, face, 2u);
+    scr->event(&u);
+    scr->cancel();
+    /* The same with an open list. */
+    fresh();
+    rxp_ui_feed(&f);
+    scr->enter();
+    d = at(TOUCH_EVENT_DOWN, arm, 1u);
+    scr->event(&d);
+    d = at(TOUCH_EVENT_DOWN, face, 2u);
+    u = at(TOUCH_EVENT_UP, face, 2u);
+    scr->event(&d);
+    scr->event(&u);
+    for (int i = 0; i < 10; ++i) {
+        scr->tick(0.1f);
+    }
+    u = at(TOUCH_EVENT_UP, arm, 1u);
+    scr->event(&u);
+    for (int i = 0; i < 30; ++i) {
+        scr->tick(0.1f);
+    }
+    CHECK(!servo_screen_rx_take(&c));
+    /* And a hold that is kept for 2s with a second finger down arms. */
+    fresh();
+    rxp_ui_feed(&f);
+    scr->enter();
+    d = at(TOUCH_EVENT_DOWN, arm, 1u);
+    scr->event(&d);
+    d = at(TOUCH_EVENT_DOWN, face, 2u);
+    scr->event(&d);
+    for (int i = 0; i < 22; ++i) {
+        scr->tick(0.1f);
+    }
+    CHECK(servo_screen_rx_take(&c));
+    scr->cancel();
+}
+
 TEST_CASE(the_screen_routes_the_switch_and_repaints_on_a_report)
 {
     rx_pass_feed_t f = base();
@@ -425,6 +492,7 @@ int main(void)
     RUN(the_list_names_each_mapped_output_and_says_when_none_is);
     RUN(the_pulses_are_read_only_while_the_list_is_on_screen);
     RUN(off_and_disarm_act_on_the_press_under_an_open_list_or_a_held_control);
+    RUN(the_hold_of_arm_follows_its_own_contact_past_another_control_held);
     RUN(the_screen_routes_the_switch_and_repaints_on_a_report);
     return test_summary("analyser_pass");
 }

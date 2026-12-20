@@ -48,17 +48,52 @@ static float s_ask_s;
 static bool s_arm_here;
 /** @brief The bench was seen ARMED while this screen owned the ARM. */
 static bool s_seen_armed;
-/** @brief The wait for the bench's answer expired: a DISARM was sent, and an
- *         ARM that lands late is answered with another. */
-static bool s_timed_out;
+/** @brief An end event took the ARM back: a DISARM was sent, and an ARM that
+ *         lands late (it may be in flight) is answered with another. */
+static bool s_must_disarm;
+/** @brief The screen's tick ran in this frame (analyser_pass_watch_idle()). */
+static bool s_ticked;
 
 /** @brief The ownership of an ARM ends: an explicit end only. */
 static void end_ownership(void)
 {
     s_arm_here = false;
     s_seen_armed = false;
-    s_timed_out = false;
+    s_must_disarm = false;
     s_ask = 0u;
+}
+
+/**
+ * @brief The one end of an ARM, called by every event that ends it: OFF, the
+ *        screen left, touch lost, the 3s wait expired, the link lost, the
+ *        pass-through gone for any reason (a refusal, a cut, a STOP).
+ *
+ * It withdraws an ARM the panel has not collected, posts a DISARM whenever
+ * this screen owns an ARM or one may be in flight (once per end), and keeps
+ * the ownership until the bench is seen SAFE after an ARM that may have
+ * landed: nothing that lands late goes unanswered.  The ownership ends at
+ * once only when nothing could land and the bench is SAFE.
+ */
+static void arm_end(void)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+    const bool withdrawn = servo_screen_rx_cancel();
+    const bool in_flight = s_ask != 0u && !withdrawn;
+    const bool stands = s_arm_here || s_ask != 0u;
+    const bool keep = in_flight || f->armed || s_must_disarm;
+
+    if (!stands) {
+        return;
+    }
+    if (!(s_must_disarm && s_ask == 0u && !withdrawn)) {
+        (void)servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
+    }
+    s_ask = 0u;
+    if (keep) {
+        s_must_disarm = true;
+    } else {
+        end_ownership();
+    }
 }
 /** @brief How long an ARM may wait for the bench's answer, s. */
 #define ARM_WAIT_S 3.0f
@@ -136,7 +171,7 @@ static bool arm_event(const touch_event_t *evt)
         if (f->armed) {
             /* DISARM acts on the press. */
             servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
-            end_ownership();
+            arm_end();
             return true;
         }
         if (s_ask != 0u) {
@@ -169,16 +204,30 @@ bool analyser_pass_stop_press(const touch_event_t *evt)
         && gfx_rect_contains(analyser_pass_switch_rect(), evt->point.x,
                              evt->point.y)) {
         rx_pass_cmd_off();                      /* OFF acts on the press */
+        arm_end();                              /* and ends an ARM with it */
         s_press = -1;
         return true;
     }
     if (arm_shown() && f->armed
         && gfx_rect_contains(arm_rect(), evt->point.x, evt->point.y)) {
         servo_screen_rx_post(SERVO_CMD_DISARM, 0u);   /* and so does DISARM */
-        end_ownership();
+        arm_end();
         return true;
     }
     return false;
+}
+
+bool analyser_pass_hold_event(const touch_event_t *evt)
+{
+    /* The hold is its contact's: its moves and its release are routed here
+     * whatever else is open or held, as SERVO's ARM hold takes its own
+     * contact's events before anything else.  A second finger elsewhere
+     * leaves the hold running, as there. */
+    if (s_arm_press < 0 || evt->type == TOUCH_EVENT_DOWN
+        || (int)evt->point.id != s_arm_press) {
+        return false;
+    }
+    return arm_event(evt);
 }
 
 bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
@@ -198,6 +247,7 @@ bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
         if (on) {
             /* OFF acts on the press. */
             rx_pass_cmd_off();
+            arm_end();
             s_press = -1;
         } else {
             s_press = (int)evt->point.id;
@@ -239,34 +289,76 @@ void analyser_pass_pulses(bool shown)
 void analyser_pass_cancel(void)
 {
     s_press = -1;
-    /* An ARM posted and not yet collected goes with the lost touch. */
-    if (s_ask != 0u && servo_screen_rx_cancel()) {
-        end_ownership();
-    }
+    /* A lost touch: the hold is dropped, an ARM not yet collected is
+     * withdrawn, and any ARM in flight is answered with a DISARM. */
+    arm_end();
     if (s_arm_press >= 0) {
         (void)ui_hold_left(&s_arm_hold);
         s_arm_press = -1;
     }
 }
 
+void analyser_pass_reset(void)
+{
+    ui_hold_reset(&s_arm_hold);
+    s_arm_press = -1;
+    s_press = -1;
+    s_ticked = false;
+    end_ownership();
+}
+
 void analyser_pass_leave(void)
 {
-    const bool owed = s_arm_here || s_ask != 0u;
-
+    /* As SERVO and SERVO NODE do on leaving: an ARM this screen gave is
+     * taken back, and the outputs let go.  The ownership outlives the
+     * screen until the bench is seen SAFE (analyser_pass_watch_idle()). */
     analyser_pass_cancel();
     ui_hold_reset(&s_arm_hold);
-    /* As SERVO and SERVO NODE do on leaving: an ARM this screen gave is
-     * taken back, and the outputs let go. */
-    if (owed) {
-        servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
+}
+
+/**
+ * @brief The ownership of an ARM, every frame: the answer, the 3s wait, the
+ *        pass-through or the link gone, a late ARM, SAFE confirmed.
+ * @param dt_s The frame's time, s.
+ */
+static void watch(float dt_s)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+    const bool gone = !f->up || !f->has_page || !f->enabled;
+
+    if (s_ask != 0u) {
+        s_ask_s += dt_s;
+        if (f->armed) {
+            s_ask = 0u;                         /* answered */
+        } else if (s_ask_s > ARM_WAIT_S) {
+            /* No answer: fail toward off, and keep the ownership. */
+            arm_end();
+            ui_router_set_alert(TR(RXP_ARM_TIMEOUT));
+        }
     }
-    end_ownership();
+    if (!s_arm_here) {
+        return;
+    }
+    if (gone && !s_must_disarm) {
+        arm_end();                              /* OFF, a STOP, a cut, a link lost */
+    }
+    if (f->armed && !s_seen_armed) {
+        s_seen_armed = true;
+        if (s_must_disarm || gone) {
+            /* An ARM landed after its end: taken back. */
+            (void)servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
+            s_must_disarm = true;
+        }
+    } else if (!f->armed && s_seen_armed) {
+        end_ownership();                        /* SAFE confirmed */
+    }
 }
 
 void analyser_pass_tick(float dt_s)
 {
     const rx_pass_feed_t *f = rxp_ui_state();
 
+    s_ticked = true;
     ui_hold_flash_step(&s_arm_hold, dt_s);
     if (s_arm_press >= 0) {
         /* The pass-through went, or the bench armed, under the finger. */
@@ -278,6 +370,8 @@ void analyser_pass_tick(float dt_s)
             s_ask_s = 0.0f;
             if (servo_screen_rx_post(SERVO_CMD_ARM, s_ask)) {
                 s_arm_here = true;
+                s_must_disarm = false;          /* a new ARM, wanted */
+                s_seen_armed = false;
             } else {
                 /* A SERVO run holds the surface role. */
                 s_ask = 0u;
@@ -285,33 +379,16 @@ void analyser_pass_tick(float dt_s)
             }
         }
     }
-    if (s_ask != 0u) {
-        s_ask_s += dt_s;
-        if (f->armed) {
-            s_ask = 0u;                         /* answered */
-        } else if (s_ask_s > ARM_WAIT_S) {
-            /* No answer: fail toward off.  The ARM may still land, so the
-             * ownership stays and a DISARM follows it. */
-            s_ask = 0u;
-            s_timed_out = true;
-            (void)servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
-            ui_router_set_alert(TR(RXP_ARM_TIMEOUT));
-        }
+    watch(dt_s);
+}
+
+void analyser_pass_watch_idle(float dt_s)
+{
+    if (s_ticked) {
+        s_ticked = false;                       /* the screen ticked */
+        return;
     }
-    if (s_arm_here) {
-        if (f->armed && !s_seen_armed) {
-            s_seen_armed = true;
-            if (s_timed_out) {
-                /* The ARM landed after its wait expired: taken back. */
-                (void)servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
-            }
-        } else if (!f->armed && s_seen_armed) {
-            end_ownership();                    /* SAFE confirmed */
-        }
-    }
-    if (!arm_shown() && s_ask != 0u) {
-        s_ask = 0u;
-    }
+    watch(dt_s);
 }
 
 void analyser_pass_arm_refused(uint32_t ask)

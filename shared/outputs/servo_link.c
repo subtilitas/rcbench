@@ -1217,6 +1217,23 @@ static void servo_link_apply_bank(const servo_cmd_t sv, bool link_up,
     if (sv.kind != SERVO_CMD_ARM || !link_up || !s_link.known) {
         return;
     }
+    /*
+     * The rate and the endpoints in the order write_servo_and_rate() keeps: a
+     * rate going up follows the endpoints, any other rate leads them, so
+     * the pins never carry 1000 to 2000us at 560Hz.  The SERVO page's rate is
+     * the bank's only while the standard outputs are the target; a port as
+     * the target owns it, and the bank keeps its slots' own rates.
+     */
+    const bool bank_rate = prog_link_target(s_link.ctx->prog) == 0u;
+    const uint16_t now_hz = servo_rate_now();
+    const bool rising = bank_rate && now_hz != SERVO_HZ_UNKNOWN
+                        && sv.frame_hz > now_hz;
+
+    if (bank_rate && !rising
+        && write_servo_rate(sv.frame_hz) != RATE_LANDED
+        && (now_hz == SERVO_HZ_UNKNOWN || now_hz > sv.frame_hz)) {
+        return;
+    }
     if (servo_named(&sv)) {
         link_msg_t reply;
         uint16_t cfg[LINK_CC_COUNT];
@@ -1229,6 +1246,9 @@ static void servo_link_apply_bank(const servo_cmd_t sv, bool link_up,
                 return;
             }
         }
+    }
+    if (rising && write_servo_rate(sv.frame_hz) == RATE_NO_ANSWER) {
+        return;
     }
     if (stops != sl_stop_count()) {
         return;
