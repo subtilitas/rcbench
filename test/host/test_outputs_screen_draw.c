@@ -834,6 +834,8 @@ TEST_CASE(a_refused_write_says_its_cause_on_the_reason_line)
 
 int main(void)
 {
+    /* The IOmcu reports S.BUS output: its two entries are in the list. */
+    outbind_set_sbus(true);
     RUN(the_longest_protocol_name_fits_the_list_and_a_cell);
     RUN(a_selection_from_the_picker_is_a_pick);
     RUN(an_empty_read_back_does_not_clear_the_chosen_protocol);

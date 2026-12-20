@@ -817,6 +817,18 @@ void servo_screen_set_drive(uint8_t target, uint8_t gpio, bool pwm);
  */
 void servo_screen_set_pins(uint64_t gpio_mask, bool known);
 
+/**
+ * @brief The S.BUS frame counts the IOmcu reports (SBUS_CTL), for the S.BUS
+ *        rows of LIVE's and SWEEP's list.
+ *
+ * @param known true when they were read since the IOmcu came up
+ * @param frames the S.BUS frames sent, modulo 65536
+ * @param not_sent the due times that found the pin still sending, modulo
+ *        65536
+ */
+void servo_screen_set_sbus_counts(bool known, uint16_t frames,
+                                  uint16_t not_sent);
+
 /** @brief The surface pins are bound as more than one protocol. */
 #define SERVO_PROTO_MIXED 0xFFu
 

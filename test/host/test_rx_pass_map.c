@@ -399,7 +399,7 @@ TEST_CASE(the_reason_line_follows_the_report)
     CHECK_STR_EQ(buf, "NO LINK TO THE IOMCU");
     f.up = true;
     CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
-    CHECK_STR_EQ(buf, "IOMCU TOO OLD: NEEDS 4.53");
+    CHECK_STR_EQ(buf, "IOMCU TOO OLD: NEEDS 4.55");
     f.has_page = true;
     CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
     CHECK_STR_EQ(buf, "TAP TO SEND THE RECEIVER TO PWM");

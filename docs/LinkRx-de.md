@@ -47,9 +47,12 @@ Die Strombegrenzung der Versorgung für einen Empfänger ist nicht gemessen.
 | OPEN | Abgelehnt, solange eine andere Page einen Port hält: KST, HITEC, ESC_WIRE, YGE_PROG oder ein Firmware-Update (`HELD`, jeder Port; die 5V der Ports sind ihnen gemeinsam), oder die Schiene den Port ablehnt (`HELD`, dieser Port); ohne vertrauten Heartbeat oder bei stillem Link (`UNSAFE`). Nicht abgelehnt, solange die Bench ARMED ist. Die PWM des Ports endet in diesem Frame, die keines anderen Ports. |
 | `RUN` | Die Leitung ist auf dem Pin offen, mit Baudrate, Format, Eingangsinversion und Ruhe-Pull des Busses, und hört. Keine State Machine, kein Programmspeicher, kein DMA-Kanal oder kein Teiler: `NO_LINE`, der Pin geht zurück, die Page ist frei. |
 | CLOSE | Die Leitung schließt, der Pin geht an seinen Port zurück, der ihn bindet, wie die PROG-Page ihn hat. Ein Port, der den Pin nicht zurücknimmt, endet mit `NOT_BACK`: die Page bleibt gehalten, ein CLOSE versucht es erneut. |
+| REFORMAT (ab 4.54) | Die gehaltene Leitung übernimmt Baudrate, Zeichenformat, Eingangsinvertierung und Ruhe-Pull eines anderen Busses und hört zu; eine Page in `STOPPED` hört wieder zu. Der Pin bleibt der Page, der Port bindet nichts, die PWM des Ports bleibt also zwischen den beiden Bussen aus. Abgelehnt: `NOT_OPEN` bei freier Page, `BUSY` bei einer Page in `NOT_BACK`, `TARGET` für einen anderen als den gehaltenen Port, `BUS` jenseits der Tabelle, `UNSAFE` bei nicht vertrautem Heartbeat. Die Zähler und die Warteschlange beginnen neu. Eine Leitung, die keine Ressourcen bekommt, endet in `STOPPED` mit dem Ergebnis `NO_LINE` und dem Pin weiter bei der Page; CLOSE gibt ihn zurück. Ein IOmcu vor 4.54 lehnt das Kommando mit `BAD_VALUE` ab. |
 
-OPEN nennt den Port und den Bus. `BUS` wird für eine Nummer jenseits der Tabelle
+OPEN und REFORMAT nennen den Port und den Bus. `BUS` wird für eine Nummer jenseits der Tabelle
 abgelehnt.
+
+Das Panel wechselt den Bus eines gehaltenen Ports mit REFORMAT: jeder Schritt von AUTO, die Wahl eines Busses im Bus-Feld und der Neustart einer gestoppten Leitung. Die Page schließt es nur, um den Port oder den Screen zu verlassen. Das Panel nutzt die Empfänger-Pages eines IOmcu ab 4.54 und hält jeden IOmcu darunter, auch 4.51 bis 4.53, für einen ohne die Pages: RECEIVER zeigt KEIN SIGNAL mit `IOmcu ohne Empfänger-Page. Bitte updaten.` und öffnet nichts. Das Panel sendet ein OPEN oder REFORMAT nur für eine Anfrage des Nutzers oder für einen Schritt der Bus-Suche auf einer Leitung, die läuft und nicht geparkt ist; eine Page, die STOPPED meldet, bleibt STOPPED bis zur nächsten Anfrage des Nutzers, was auch immer sie gestoppt hat. Ein noch geschuldeter STOP wird bei einer Anfrage nicht zugestellt.
 
 | Bus (Nummer) | Baudrate | Format | Eingang | Ruhe-Pull |
 |---|---|---|---|---|
@@ -177,10 +180,10 @@ frei ist.
 
 | Reg | Name | Wert |
 |---|---|---|
-| 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP |
+| 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP, 5 REFORMAT (ab 4.54) |
 | 1 | `SEQ` | `SEQ` + 1 modulo 65536 |
-| 2 | `PORT` | OPEN: der Programmierport, 0 bis 3 |
-| 3 | `BUS` | OPEN: der Bus, 0 bis 6 |
+| 2 | `PORT` | OPEN, REFORMAT: der Programmierport, 0 bis 3; REFORMAT: der gehaltene Port |
+| 3 | `BUS` | OPEN, REFORMAT: der Bus, 0 bis 6 |
 | 4 | `ACK` | die Sequenznummer des gelesenen Blocks; ein Schreiben dieses Registers allein |
 
 Die Register 0 bis 3 sind ein Frame. Eine SEQ ungleich `SEQ` + 1 ist
@@ -197,10 +200,10 @@ zuerst. Wartet kein Block, lesen alle 32 als 0.
 
 ## Bus-Empfänger auf den PWM-Ausgängen (RX_PASS)
 
-Ab Protokoll 4.53 decodiert `RX_PASS` (0x4B) die Bytes der Leitung, die `RX_CTL`
+Ab Protokoll 4.55 decodiert `RX_PASS` (0x4B) die Bytes der Leitung, die `RX_CTL`
 hält, und treibt PWM-Ausgänge aus den Kanälen des Empfängers. Die Boards 1 und 2
 bedienen die Page (`shared/outputs/rx_pass.c`, Anbindung in
-`firmware/iomcu/src/iomcu_rx.c`); die Boards 3 und 4, ein IOmcu vor 4.53 und
+`firmware/iomcu/src/iomcu_rx.c`); die Boards 3 und 4, ein IOmcu vor 4.55 und
 das Debug-Image `SENSE_TRACE`, dessen RAM den Trace-Ring hält, lehnen sie mit
 `BAD_PAGE` ab. Der IOmcu decodiert S.BUS und SUMD; ein Schreiben
 mit einem anderen Bus wird abgewiesen. Die Leitung muss offen sein (`RX_CTL` in
@@ -269,6 +272,9 @@ einem Kanal ohne Slew innerhalb eines Durchlaufs. Kein Zustand rührt den ARM an
   Failsafe-Flag zu `LIVE` zurück, bei S.BUS nach 21ms bis 42ms (ein gewählter
   Wert, nicht aus einer Spezifikation), ohne neuen ARM. Ein Frame mit Failsafe-
   oder Frame-lost-Flag oder ein verworfener Frame setzt die Zählung zurück.
+  Frames zählen nur dann als hintereinander, wenn jeder innerhalb des
+  Stille-Timeouts (100ms bei S.BUS und SUMD) nach dem davor kommt: eine Lücke
+  dieser Länge setzt die Zählung in jedem Zustand zurück.
   `HOLD` kehrt mit einem guten Frame zu `LIVE` zurück.
 - `HOLD` hält die Kanäle am Leben, sodass der Kommando-Timeout der Bank sie
   nicht in die Ruhelage nimmt, bis der Stille-Timeout es beendet.
@@ -291,6 +297,14 @@ zugeordnete Kanal geht in die Ruhelage seiner Rolle. Die Durchleitung bleibt
 aus, wenn die Leitung zurückkehrt: der Weg zurück ist ein Schreiben von
 `ENABLE` 1 bei wieder offener Leitung. Ein Schreiben von `RX_CTL`, das die
 Leitung parkt, wirkt in seinem eigenen Frame.
+
+Ein `RX_CTL` OPEN, CLOSE oder REFORMAT, das die Page ausführt, ändert die Quelle der
+Leitung, so dass der laufende Decoder nicht der richtige ist: in
+dem Frame, der es trägt, wird `ENABLE` zu 0, `FLAGS` Bit 3 gesetzt, die
+zugeordneten Kanäle gehen in die Ruhelage ihrer Rolle, und der Decoder wird
+verworfen. Eine abgelehnte Operation (die Page antwortet mit einem Grund), ein noch einmal gesendeter Frame und jede andere Operation ändern nichts.
+Das Panel zeigt den Grund, und der Nutzer tippt noch einmal auf EIN, was den
+Decoder des Busses startet, den die Leitung trägt.
 
 `ENABLE` 0 wirkt jederzeit, im Frame, der es trägt. `ENABLE` 1 und jede Änderung
 von `MAP` werden nur angenommen, solange die Bank SAFE ist, mit keiner Rolle
@@ -334,7 +348,7 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   Page als unbekannt, und unbekannt heißt, sie kann an sein. Ein
   unbeantwortetes `ENABLE` 0 wird in jedem Durchlauf erneut gesendet, bis ein
   Schreiben bestätigt wird oder eine Lesung 0 sagt.
-- Ein EIN, das keinen Link oder einen IOmcu ohne die Page findet (vor 4.53
+- Ein EIN, das keinen Link oder einen IOmcu ohne die Page findet (vor 4.55
   oder ohne `LINK_CAP_RECEIVER`), wird sofort abgelehnt: keine Anfrage bleibt
   stehen, die Leitung wird dafür nicht gehalten, der Grund ist `RXP_R_LINK`
   oder `RXP_R_NO_PAGE`.
@@ -345,7 +359,7 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   mit `BUSY` oder `BAD_VALUE` beantwortet wird, der eigene Stopp des Panels
   kommt, der Link ausfällt oder der IOmcu `BAD_PAGE` antwortet. Der Weg zurück
   ist ein neues EIN.
-- Ein Panel an einem IOmcu vor 4.53 oder ohne `LINK_CAP_RECEIVER` sendet nichts
+- Ein Panel an einem IOmcu vor 4.55 oder ohne `LINK_CAP_RECEIVER` sendet nichts
   an die Seite.
 
 ### Register
@@ -355,7 +369,7 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
 | Reg | Name | Wert |
 |---|---|---|
 | 0 | `STATE` | der Zustand oben |
-| 1 | `FLAGS` | Bit 0 ein zugeordneter Kanal fehlt im Frame, Bit 1 ein zugeordneter Kanal ging zurück an die Bench, Bit 2 die Leitung stoppte und `ENABLE` ging auf 0; Bit 1 und 2 bleiben, bis sich `ENABLE` ändert |
+| 1 | `FLAGS` | Bit 0 ein zugeordneter Kanal fehlt im Frame, Bit 1 ein zugeordneter Kanal ging zurück an die Bench, Bit 2 die Leitung stoppte und `ENABLE` ging auf 0, Bit 3 die Konfiguration der Leitung änderte sich (OPEN, CLOSE, REFORMAT) und `ENABLE` ging auf 0; Bit 1 bis 3 bleiben, bis sich `ENABLE` ändert |
 | 2 | `BUS` | der decodierte Bus: S.BUS ist 0 und SUMD ist 2; 255 bei aus |
 | 3 | `FRAMES` | gute Frames seit `ENABLE`, modulo 65536 |
 | 4 | `BAD` | verworfene Frames seit `ENABLE`; hält bei 65535 an |
@@ -395,8 +409,9 @@ einem Bus ohne Failsafe-Flag so durchgereicht, wie er sie sendet.
 | beliebig | 4.50 oder älter | beide Pages `BAD_PAGE`; `LINK_CAP_RECEIVER` wird nicht gemeldet |
 | beliebig | Boards 3 und 4 | beide Pages `BAD_PAGE`; die Fähigkeit wird nicht gemeldet |
 | 4.50 oder älter | 4.51 | es fasst die Pages nie an; nichts wird gehalten |
-| beliebig | 4.52 oder älter | `RX_PASS` wird mit `BAD_PAGE` abgewiesen; `RX_CTL` und `RX_DATA` arbeiten |
-| 4.52 oder älter | 4.53 | es fasst `RX_PASS` nie an; nichts wird zugeordnet |
+| beliebig | 4.54 oder älter | `RX_PASS` wird mit `BAD_PAGE` abgewiesen; `RX_CTL` und `RX_DATA` arbeiten |
+| 4.54 oder älter | 4.55 | es fasst `RX_PASS` nie an; nichts wird zugeordnet |
+| 4.54 oder neuer | 4.51 bis 4.53 | es hält den IOmcu für einen ohne Empfänger-Pages (KEIN SIGNAL, keine Page); nichts wird geöffnet |
 
 ## Was nicht gemessen ist
 

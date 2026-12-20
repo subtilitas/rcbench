@@ -122,7 +122,11 @@ static inline void cell_center(uint8_t gpio, int *x, int *y)
 static inline void choose_proto(int index)
 {
     tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);              /* open  */
-    tap(DD_X + 40, DD_Y + 4 + index * POP_ROW + POP_ROW / 2);
+    /* The protocols run down a column of OUTBIND_LIST_ROWS rows, the S.BUS
+     * entries in the next. */
+    const int rows = (int)OUTBIND_LIST_ROWS;
+    tap(DD_X + 40 + (index / rows) * OU_POP_COL_W,
+        DD_Y + 4 + (index % rows) * POP_ROW + POP_ROW / 2);
 }
 
 /** @brief By name, because the row a protocol sits on is the catalogue's business:

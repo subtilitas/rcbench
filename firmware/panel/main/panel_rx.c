@@ -27,6 +27,7 @@
 #include "link_host.h"
 #include "link_pages.h"
 #include "panel.h"
+#include "rx_auto.h"
 #include "rx_link.h"
 #include "rx_pass_map.h"
 #include "rxbus_set.h"
@@ -34,9 +35,11 @@
 /** @brief The receiver pages' module (4.51).  Control task only. */
 rx_link_t s_rx_link;
 
-/** @brief The RX_PASS page's module (4.53).  Control task only. */
+/** @brief The RX_PASS page's module (4.55).  Control task only. */
 static rx_pass_link_t s_rxp_link;
 
+/** @brief The bus search the ask AUTO runs. */
+static rx_auto_t    s_rx_auto;
 /** @brief The decoders the module feeds, one for each bus. */
 static rxbus_set_t  s_rx_set;
 /** @brief The stop count as last seen, for the edge. */
@@ -52,6 +55,7 @@ static volatile uint16_t s_rx_caps;
 void rx_init(void)
 {
     rxbus_set_init(&s_rx_set);
+    rx_auto_init(&s_rx_auto);
     rx_link_init(&s_rx_link, rxbus_set_get(&s_rx_set, RXBUS_SBUS));
     rx_pass_link_init(&s_rxp_link);
     s_rx_stops = arming_stop_count(&s_arm);
@@ -94,9 +98,12 @@ static int rx_xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
     return RX_LINK_ACK;
 }
 
-/** @brief An ON was taken this pass: the line is opened again if it is not
- *         running.  Control task only. */
+/** @brief An ON was taken this pass: one ask of the user to the line.
+ *         Control task only. */
 static bool s_fresh_on;
+/** @brief The panel's stop edge, for rx_pass() to carry to the line after the
+ *         pass's asks.  Control task only. */
+static bool s_stop_edge;
 
 __attribute__((noinline)) void rx_urgent(bool link_up)
 {
@@ -113,11 +120,6 @@ __attribute__((noinline)) void rx_urgent(bool link_up)
         rx_pass_link_lost(&s_rxp_link);
     }
     s_rx_up = link_up;
-    if (stops != s_rx_stops) {
-        s_rx_stops = stops;
-        rx_link_stop(&s_rx_link);
-        rx_pass_link_stop(&s_rxp_link);
-    }
     {
         uint8_t cport = 0u;
         uint8_t cbus = 0u;
@@ -130,6 +132,15 @@ __attribute__((noinline)) void rx_urgent(bool link_up)
         if (cmd == 1u && rx_pass_link_wants_line(&s_rxp_link)) {
             s_fresh_on = true;
         }
+    }
+    /* A stop wins over anything queued before it or with it: it is applied
+     * after this pass's commands are consumed, so an ON taken in the same
+     * pass does not survive it. */
+    if (stops != s_rx_stops) {
+        s_rx_stops = stops;
+        s_stop_edge = true;
+        s_fresh_on = false;     /* an ON taken with it is no ask any more */
+        rx_pass_link_stop(&s_rxp_link);
     }
     /* OFF acts on the press: its ENABLE 0 is the first exchange of the pass,
      * before the line's status reads and every other page's exchange.  The
@@ -146,32 +157,32 @@ __attribute__((noinline)) void rx_pass(bool link_up)
     uint8_t port = 0u;
     uint8_t bus = 0u;
 
+    /* The user's asks first, then the search, then a stop: a stop that
+     * arrives with a choice or a tap in the same pass leaves the line parked. */
     rx_want_poll(&open, &port, &bus, &restart);
     if (rx_pass_link_wants_line(&s_rxp_link)) {
         /* The pass-through's ask comes before the screen's: it holds the
-         * line it runs on. */
+         * line it runs on, on a bus it names. */
         open = true;
         port = s_rxp_link.port;
         bus = s_rxp_link.bus;
     }
-    {
-        /* A bus the panel has no decoder for opens S.BUS, as the screen's
-         * list offers none. */
-        rxbus_t *b = rxbus_set_get(&s_rx_set, (rxbus_id_t)bus);
-
-        rx_link_want(&s_rx_link, open, port,
-                     b != NULL ? b : rxbus_set_get(&s_rx_set, RXBUS_SBUS));
+    if (rx_want_choice_poll() || s_fresh_on) {
+        /* An ON is an ask of the user, like a pick: one token to the line,
+         * and a park ends.  The line is never closed and opened by this
+         * module. */
+        s_fresh_on = false;
+        rx_auto_choice(&s_rx_auto, &s_rx_link);
     }
     if (restart) {
         rx_link_restart(&s_rx_link);
     }
-    if (s_fresh_on) {
-        s_fresh_on = false;
-        if (!rx_link_running(&s_rx_link, s_rxp_link.port, s_rxp_link.bus)) {
-            /* An ON is an explicit ask: a line a stop parked is opened
-             * again. */
-            rx_link_restart(&s_rx_link);
-        }
+    /* A chosen bus is opened as it is, and one the panel has no decoder for
+     * opens S.BUS; AUTO runs the search over the link module. */
+    rx_auto_pass(&s_rx_auto, &s_rx_link, &s_rx_set, open, port, bus, now_ms());
+    if (s_stop_edge) {
+        s_stop_edge = false;
+        rx_link_stop(&s_rx_link);
     }
     /* The panel's own state, link or no link: a link lost while ARMED must
      * not leave the screens locked after the panel is SAFE. */
@@ -205,6 +216,7 @@ bool rx_pass_arm_ok(void)
 void rx_publish(rx_link_feed_t *f, rx_pass_feed_t *p)
 {
     rx_link_feed(&s_rx_link, now_ms(), f);
+    f->auto_state = rx_auto_state(&s_rx_auto);
     rx_pass_link_feed(&s_rxp_link, p);
 }
 

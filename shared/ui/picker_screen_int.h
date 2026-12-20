@@ -150,7 +150,7 @@ _Static_assert(BTNW >= UI_TAP_MIN && KEY_H >= UI_TAP_MIN,
 #define POP_W       300       /**< A column's width, px. */
 #define POP_ROW     UI_TAP_MIN /**< A row, px. */
 
-_Static_assert(HEAD_Y + (int)OUTBIND_PROTOS * POP_ROW + 8 + 4 <= FOOT,
+_Static_assert(HEAD_Y + (int)OUTBIND_LIST_ROWS * POP_ROW + 8 + 4 <= FOOT,
                "the protocol list ends above the alert band");
 
 /**
@@ -203,7 +203,7 @@ _Static_assert(USE_X >= (SCREEN_W + BOARD_W) / 2 + BTNW / 2 + 8,
 /* With no interface on, every line fits at the 16px pin rows: every port,
  * every protocol's name and every slot's pin. */
 _Static_assert(USE_TOP
-                   + (1 + (int)OUTBIND_PROTOS - 1) * USE_NAME_H
+                   + (1 + (int)PICKER_USE_NAMES) * USE_NAME_H
                    + ((int)LINK_PG_PORTS_MAX + (int)LINK_OUT_SLOTS)
                          * USE_PIN_H_D
                    <= USE_FOOT,

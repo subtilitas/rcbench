@@ -280,23 +280,32 @@ static int pop_rows(void)
 }
 
 /**
- * @brief The list: one column of POP_W, two with PROG PORT entries.
+ * @brief The list: one column of POP_W for the protocols, a second with the
+ * S.BUS entries, and one with PROG PORT entries.
  */
 gfx_rect_t ou_pop_rect(void)
 {
-    const int cols = (outputs_screen_port_entries() > 0u) ? 2 : 1;
+    const int cols = (int)outbind_list_cols()
+                     + ((outputs_screen_port_entries() > 0u) ? 1 : 0);
     return gfx_rect_make(POP_X, POP_Y, cols * POP_W,
-                         (int)OUTBIND_PROTOS * POP_ROW + 8);
+                         (int)OUTBIND_LIST_ROWS * POP_ROW + 8);
 }
 
 /**
- * @brief Row @p i: a protocol in the first column, PROG PORT entry
- * i - OUTBIND_PROTOS in the second, from the same top.
+ * @brief Row @p i: the protocols OUTBIND_LIST_ROWS to a column from the
+ * first, then PROG PORT entry i - OUTBIND_PROTOS in a column of its own,
+ * from the same top.  An entry that is not offered has an empty rectangle.
  */
 gfx_rect_t ou_pop_row_rect(int i)
 {
-    const int col = (i < (int)OUTBIND_PROTOS) ? 0 : 1;
-    const int row = (col == 0) ? i : i - (int)OUTBIND_PROTOS;
+    const int rows = (int)OUTBIND_LIST_ROWS;
+    if (i < (int)OUTBIND_PROTOS && !outbind_proto_offered((uint8_t)i)) {
+        return gfx_rect_make(0, 0, 0, 0);
+    }
+    const int col = (i < (int)OUTBIND_PROTOS)
+                        ? i / rows : (int)outbind_list_cols();
+    const int row = (i < (int)OUTBIND_PROTOS) ? i % rows
+                                              : i - (int)OUTBIND_PROTOS;
     return gfx_rect_make(POP_X + col * POP_W + 4, POP_Y + 4 + row * POP_ROW,
                          POP_W - 8, POP_ROW);
 }

@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "imu.h"
+#include "out_bind.h"
 #include "outputs.h"
 #include "prog5v_box.h"
 #include "servo_limrun.h"
@@ -258,6 +259,8 @@ bool servo_screen_take(servo_cmd_t *out)
         return false;
     }
     *out = s.pending;
+    /* Every function's command names the S.BUS servo the screen drives. */
+    out->sbus_id = svs_sbus_id();
     s.pending.kind = SERVO_CMD_NONE;
     s.knob_live = false;
     return true;
@@ -877,6 +880,31 @@ void servo_screen_set_pin_protocol(uint8_t proto)
         s.pin_proto = proto;
         ++s.ctrl_rev;
     }
+}
+
+void servo_screen_set_sbus_counts(bool known, uint16_t frames,
+                                  uint16_t not_sent)
+{
+    if (known != s.sbus_known || (known && (frames != s.sbus_frames
+                                            || not_sent != s.sbus_not_sent))) {
+        s.sbus_known    = known;
+        s.sbus_frames   = known ? frames : 0u;
+        s.sbus_not_sent = known ? not_sent : 0u;
+        ++s.ctrl_rev;
+    }
+}
+
+bool svs_sbus_bound(void)
+{
+    return settings_get_int(SET_SERVO_TARGET) == 0 && s.pins_known
+           && s.pin_proto < OUTBIND_PROTOS
+           && outbind_protos()[s.pin_proto].driver == OUT_DRIVER_SBUS;
+}
+
+uint8_t svs_sbus_id(void)
+{
+    return svs_sbus_bound() ? (uint8_t)(settings_get_int(SET_SBUS_ID) + 1)
+                            : 0u;
 }
 
 void servo_screen_set_surfaces(bool any)

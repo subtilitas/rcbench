@@ -139,6 +139,10 @@ typedef struct {
      *        servo_screen_arm_refused() when the bench refuses it; 0 on
      *        every other command. */
     uint32_t         ask;
+    /** @brief The servo's S.BUS channel in the S.BUS slot's run, 1 to 8,
+     *        while the screen's output is an S.BUS slot; 0 otherwise
+     *        (servo_link_sbus()).  Set when the command is taken. */
+    uint8_t          sbus_id;
 } servo_cmd_t;
 
 /** @brief What became of a frame rate the panel wrote to the SERVO page. */

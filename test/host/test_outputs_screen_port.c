@@ -101,7 +101,7 @@ TEST_CASE(the_list_ends_in_one_prog_port_entry_per_port_reported)
         fresh_port();
         ports(k[i].count, 13u);
         CHECK_EQ(outputs_screen_port_entries(), k[i].entries);
-        CHECK(DD_Y + 8 + OU_POP_ROW * (int)OUTBIND_PROTOS + 4 <= OU_FOOT);
+        CHECK(DD_Y + 8 + OU_POP_ROW * (int)OUTBIND_LIST_ROWS + 4 <= OU_FOOT);
         for (int n = 0; n < (int)k[i].entries; ++n) {
             choose_port(n);
             CHECK_EQ(outputs_screen_port_shown(), n);

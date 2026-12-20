@@ -85,6 +85,20 @@ static bool rx_hw_give(void *ctx)
 }
 
 /**
+ * @brief The held line changes bus.  The pin stays the page's: ports_apply()
+ *        is not called, so the port binds no PWM on it between the buses.
+ * @param ctx Unused.
+ * @param bus The new bus, an rxu_bus_t.
+ * @return True when the line opened for the bus.
+ */
+static bool rx_hw_reformat(void *ctx, uint8_t bus)
+{
+    (void)ctx;
+    return rxu_line_open(&s_rx_line, &s_rx_rings, s_rx_line.pin, bus)
+           == RXU_LINE_OK;
+}
+
+/**
  * @brief The line parked (input, pull-down, not read) or receiving.
  * @param ctx    Unused.
  * @param listen True to receive.
@@ -156,6 +170,7 @@ void rx_init(void)
         .pin    = rx_hw_pin,
         .take   = rx_hw_take,
         .give   = rx_hw_give,
+        .reformat = rx_hw_reformat,
         .listen = rx_hw_listen,
         .quiesce = rx_hw_quiesce,
         .pull   = rx_hw_pull,
@@ -182,12 +197,17 @@ uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     /* The masks as they stand at this command: a PROG or OUTPUTS write
      * earlier in the same batch of frames counts. */
     ports_exclusive();
-    const uint8_t nack = rx_port_write(&s_rx_port, off, n, in, s_now_ms);
-
 #if IOMCU_RXP
+    /* A new configuration of the line (an accepted OPEN, CLOSE or REFORMAT)
+     * ends the pass-through at once: its decoder belongs to the bus held
+     * before. */
+    const uint8_t nack = rx_pass_rx_ctl_write(&s_rx_pass, &s_rx_port, off, n,
+                                              in, s_now_ms);
     /* A STOP, ABORT or CLOSE of the line ends the pass-through in this
      * frame, not at the next pass. */
     rx_pass_step(&s_rx_pass, rxp_line_run(), s_now_ms);
+#else
+    const uint8_t nack = rx_port_write(&s_rx_port, off, n, in, s_now_ms);
 #endif
 
     /* From this frame on KST, HITEC, ESC_WIRE and YGE_PROG refuse, and the

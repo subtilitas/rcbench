@@ -2443,6 +2443,56 @@ report still names a D series end point by its distance from NEUTRAL.
   it runs from 2339 to 7015, and that run's last write, 6627, lies inside
   it.
 
+## S.BUS servos
+
+OUTPUTS binds one pin as S.BUS (frame every 14,000us, 71Hz) or S.BUS FAST
+(every 7,000us, 143Hz); the pin carries up to 8 servos, each set to one of
+the S.BUS channels 1 to 8 ([Screens](Screens.md#outputs),
+[Carrier](Carrier.md#sbus-servos-on-j2)). With TARGET OUTPUTS and the
+surface pins bound as S.BUS, the OPTIONS lists of LIVE and SWEEP end in an
+S.BUS block:
+
+| Row | Value |
+| --- | --- |
+| S.BUS | the line's rate and the IOmcu's counts, `71Hz  1234 frames  0 not sent`, read about once a second, modulo 65536; `71Hz  frames not read` while they are not |
+| S.BUS servo | S.BUS 1, S.BUS 2, S.BUS 3, S.BUS 4, S.BUS 5, S.BUS 6, S.BUS 7 or S.BUS 8, S.BUS 1 by default: the channel the screen drives |
+| S.BUS CH17, S.BUS CH18 | ON or OFF; OFF at every start |
+
+![LIVE's list with an S.BUS FAST output](img/servo-sbus-settings.png)
+
+LIVE, SWEEP and RELEASE command the channel S.BUS servo names: a position
+goes to that channel of the bank, and the sweep, its hold and its resume run
+on that channel alone, because the panel writes the servo to `SERVO` of the
+IOmcu's SBUS_CTL page ([S.BUS output](Link.md#sbus-output)). The other 7
+channels of the line keep what they have, 1500us (raw 992) until commanded.
+A release settles all 8. While S.BUS is bound, no PWM output is bound at the
+same time. The
+list opens on a SAFE bench only, so the servo is chosen in SAFE. The two
+flag channels are the bits 0 and 1 of the frame's flag byte and go to the
+IOmcu at once and then every 1,000ms ([S.BUS output](Link.md#sbus-output)).
+
+A position, a sweep, a hold and a resume are sent only after the IOmcu has
+confirmed `SERVO` with the servo the command names: after every write of
+`SERVO` the panel reads the register back, and what the IOmcu returns is the
+confirmed value; a write whose answer is lost, refused or never arrived leaves
+the value unknown until a read returns it, and a sweep sent earlier would move
+the servo the IOmcu still holds. Until then the command waits and is sent again every
+100ms. When the acknowledgement does not arrive within 2,000ms the command is
+dropped, a sweep shows as refused and the band reads `S.BUS servo not
+confirmed by the IOmcu within 2s. Command not sent.` After a restart of the
+IOmcu, `SERVO` reads 0 there and commands wait until it is written again.
+A release is sent at once.
+
+The pulse of the dial is the S.BUS value: 1000us is raw 172 and 2000us raw
+1811. Nothing is sent in SAFE; STOP, an error and a lost link end the
+frames after the one in flight, which is 3,000us at most, and the servos
+hold their position or follow their own failsafe, which is theirs to set.
+TEST, LIMIT RUN and RUDDER AUTO measure through the PWM servo rail and take
+no S.BUS servo: with S.BUS bound they send to the channel S.BUS servo names
+and measure nothing the S.BUS servo does. Which periods and which flag-bit
+positions a servo accepts, and the response of a servo to the 20Hz position
+updates of the panel, are not measured.
+
 ## Sweep and SPEED
 
 SWEEP on SERVO's SWEEP screen drives the servo through its OPTIONS list's

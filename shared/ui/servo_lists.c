@@ -51,6 +51,7 @@
 
 #include "hitec_panel.h"
 #include "kst_panel.h"
+#include "out_bind.h"
 #include "servo_angle_pick.h"
 #include "servo_label_rows.h"
 #include "settings.h"
@@ -377,6 +378,51 @@ _Static_assert(sizeof(k_live_rows) / sizeof(k_live_rows[0])
                    == SVS_PROF_ROWS + 2,
                "LIVE's list is the hub's and ANGLE's two rows");
 
+/**
+ * @brief The S.BUS heading's line: the line's rate and the frames the IOmcu
+ *        has sent.
+ * @param out takes it
+ * @param n its size
+ */
+static void sbus_line(char *out, size_t n)
+{
+    const unsigned hz = (s.pin_proto < OUTBIND_PROTOS)
+                            ? (unsigned)outbind_protos()[s.pin_proto].rate
+                            : 0u;
+    if (s.sbus_known) {
+        snprintf(out, n, TR(SV_SBUS_LINE), hz, (unsigned)s.sbus_frames,
+                 (unsigned)s.sbus_not_sent);
+    } else {
+        snprintf(out, n, TR(SV_SBUS_LINE_NONE), hz);
+    }
+}
+/** @brief The S.BUS heading's line. */
+static const ui_setlist_custom_t k_sbus_line = {
+    .label = TX_SV_PG_SBUS, .help = TX_COUNT, .value_text = sbus_line,
+    .live = true,
+};
+/** @brief The S.BUS rows: the servo's channel and the two flag channels. */
+#define SBUS_ROWS                                                            \
+    UI_SL_ROW_HEADING(TX_SV_PG_SBUS, &k_sbus_line),                          \
+    UI_SL_ROW_SETTING(SET_SBUS_ID),                                          \
+    UI_SL_ROW_SETTING(SET_SBUS_CH17),                                        \
+    UI_SL_ROW_SETTING(SET_SBUS_CH18)
+/** @brief LIVE's list with an S.BUS line bound. */
+static const ui_setlist_row_t k_live_sbus_rows[] = {
+    PROFILE_ROWS,
+    UI_SL_ROW_HEADING(TX_RDY_ANGLE, NULL),
+    UI_SL_ROW_CUSTOM(&k_enc),
+    SBUS_ROWS,
+};
+/** @brief SWEEP's list with an S.BUS line bound. */
+static const ui_setlist_row_t k_sweep_sbus_rows[] = {
+    UI_SL_ROW_SETTING(SET_SERVO_CURVE),
+    UI_SL_ROW_SETTING(SET_SERVO_TEST_HZ),
+    UI_SL_ROW_SETTING(SET_SERVO_TEST_RANGE),
+    UI_SL_ROW_SETTING(SET_SERVO_DWELL_MS),
+    SBUS_ROWS,
+};
+
 /** @brief RUDDER's list: LENGTH, ENC CENTER and ANGLE SOURCE. */
 static const ui_setlist_row_t k_rudder_rows[] = {
     UI_SL_ROW_SETTING(SET_RUDDER_LEN_MM),
@@ -493,6 +539,11 @@ static const fn_rows_t k_rows_of[SERVO_FN_COUNT] = {
 
 /* ------------------------------------------------------------ the host */
 
+/** @brief LIVE's rows with the S.BUS rows. */
+static const fn_rows_t k_live_sbus = ROWS(k_live_sbus_rows);
+/** @brief SWEEP's rows with the S.BUS rows. */
+static const fn_rows_t k_sweep_sbus = ROWS(k_sweep_sbus_rows);
+
 /** @brief LIMIT RUN's rows with D RECEIVE. */
 static const fn_rows_t k_limrun_d = ROWS(k_limrun_d_rows);
 /** @brief RUDDER AUTO's rows with D RECEIVE. */
@@ -518,7 +569,10 @@ static bool profile_shown(void)
 static const fn_rows_t *rows_now(void)
 {
     if (s.fn == SERVO_FN_LIVE) {
-        return &k_rows_of[SERVO_FN_LIVE];
+        return svs_sbus_bound() ? &k_live_sbus : &k_rows_of[SERVO_FN_LIVE];
+    }
+    if (s.fn == SERVO_FN_SWEEP && !profile_shown() && svs_sbus_bound()) {
+        return &k_sweep_sbus;
     }
     if (profile_shown()) {
         return &k_rows_of[SERVO_FN_HUB];

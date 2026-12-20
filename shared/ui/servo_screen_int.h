@@ -887,6 +887,9 @@ typedef struct {
     bool     drive_pwm;    /**< that port renders its pulse              */
     uint64_t pins;         /**< the surface GPIOs, bit n = GPIO n        */
     uint8_t  pin_proto;    /**< the protocol they are bound as, 0 none known */
+    bool     sbus_known;   /**< the S.BUS frame counts were read         */
+    uint16_t sbus_frames;  /**< S.BUS frames sent, modulo 65536          */
+    uint16_t sbus_not_sent; /**< due times that found the pin busy       */
     bool     pins_known;   /**< a binding was read                       */
     uint32_t drawn_ctrl[2];  /**< ctrl_rev as each buffer drew it */
     unsigned drawn_mask;  /**< the parts drawn into each buffer, a bit a part */
@@ -2371,6 +2374,14 @@ void draw_port(gfx_canvas_t *c);
  * @param out takes it @param n its size
  * @return true in the warning colour: a port, no pin, no link */
 bool svs_port_line(char *out, size_t n);
+/** @brief Whether the output the tester drives is an S.BUS line: TARGET is
+ *         OUTPUTS and the surface pins are bound as S.BUS or S.BUS FAST.
+ * @return true then */
+bool svs_sbus_bound(void);
+/** @brief The S.BUS servo a command names: SET_SBUS_ID (1 to 8) while
+ *         svs_sbus_bound(), else 0 (no ID).
+ * @return the ID, or 0 */
+uint8_t svs_sbus_id(void);
 /** @brief A DOWN on the PORT button or the footer's SETTINGS, and the rest
  *         of a press on either. @param evt the event
  *  @return whether it was theirs */

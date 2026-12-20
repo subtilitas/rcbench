@@ -234,6 +234,8 @@ SCREENS = {
     # The hub's list, the servo profile; SWEEP's list; TEST's and LIMIT
     # RUN's cards and their pages of rows, one level down.
     "servo-settings": ("servo-settings.png", "servo", "dark"),
+    # LIVE's list with the output bound as S.BUS FAST: the S.BUS block.
+    "servo-sbus-settings": ("servo-sbus-settings.png", "servo", "dark"),
     "servo-label-rows": ("servo-label-rows.png", "servo", "dark"),
     "servo-label-pick": ("servo-label-pick.png", "servo", "dark"),
     # SERVO LABEL's PRINT row: the printer bound and idle; a label in
@@ -554,6 +556,14 @@ SCREENS = {
     "analyser-rbmod": ("analyser-rbmod.png", "analyser", "dark"),
     # The RECEIVER screen on SUMD: 8 channels, the lanes past them empty.
     "analyser-sumd": ("analyser-sumd.png", "analyser", "dark"),
+    # The same on CRSF: 16 channels and the receiver's link report (RSSI,
+    # LQ, SNR) where S.BUS has CH17 and CH18.
+    "analyser-crsf": ("analyser-crsf.png", "analyser", "dark"),
+    # EX Bus at 250000 baud: 12 channels in a packet of 32 bytes.
+    "analyser-exbus": ("analyser-exbus.png", "analyser", "dark"),
+    # AUTO: a bus on trial with no frame yet, and a bus found and live.
+    "analyser-auto": ("analyser-auto.png", "analyser", "dark"),
+    "analyser-auto-found": ("analyser-auto-found.png", "analyser", "dark"),
     "analyser-rbmod-ports": ("analyser-rbmod-ports.png", "analyser", "dark"),
     "analyser-rbmod-stopped": ("analyser-rbmod-stopped.png", "analyser",
                                "dark"),

@@ -46,6 +46,7 @@
 
 #include "link_pages.h"
 #include "outputs.h"
+#include "rx_port.h"
 #include "rxbus_sbus.h"
 #include "rxbus_sumd.h"
 #include "rxu_ring.h"
@@ -175,6 +176,25 @@ void rx_pass_tap_lost(void *ctx);
  * @param now_ms   The clock, ms.
  */
 void rx_pass_step(rx_pass_t *p, bool line_run, uint32_t now_ms);
+
+/**
+ * @brief A write of RX_CTL, and what it does to the pass-through: when the
+ *        page took and performed an OPEN, CLOSE or REFORMAT
+ *        (SEQ moved, no refusal), the line's source changed, so an enabled pass-through stops
+ *        at once (ENABLE 0, no pulse, flag LINK_RP_F_BUS) and its decoder is
+ *        dropped; ON asks again for the bus the line then carries.  A refused
+ *        operation, a frame sent again and any other write change nothing.
+ *
+ * @param p      The pass-through.
+ * @param port   The RX_CTL page.
+ * @param off    First register of the write.
+ * @param n      Registers written.
+ * @param in     The registers.
+ * @param now_ms The clock, ms.
+ * @return rx_port_write()'s answer: 0 or a NACK reason.
+ */
+uint8_t rx_pass_rx_ctl_write(rx_pass_t *p, rx_port_t *port, uint8_t off,
+                             uint8_t n, const uint16_t *in, uint32_t now_ms);
 
 /**
  * @brief The state a screen shows.

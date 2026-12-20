@@ -430,6 +430,31 @@ TEST_CASE(after_silence_three_good_frames_bring_the_pulse_back_with_no_new_arm)
     CHECK(outputs_armed(&g_o));
 }
 
+/* Three good frames in a row are three within the silence timeout of each
+ * other: frames a full timeout or more apart never bring the pulse back. */
+TEST_CASE(frames_spaced_by_the_silence_timeout_or_more_never_resume)
+{
+    uint16_t us[16];
+
+    all_us(us, 1900u);
+    /* Each frame is followed by 7ms of the loop: the spacing is gap + 7ms. */
+    for (unsigned spacing = 98u; spacing <= 202u;
+         spacing += (spacing < 102u ? 1u : 100u)) {
+        const unsigned gap = spacing - 7u;
+
+        running_sbus();
+        go_live(1500u);
+        tick(120u);
+        CHECK_EQ(rx_pass_state(&g_p), LINK_RXP_SILENT);
+        for (unsigned i = 0u; i < 6u; ++i) {
+            sbus_frame(us, false, false);
+            tick(gap);
+        }
+        CHECK_EQ(rx_pass_state(&g_p) == LINK_RXP_LIVE, spacing < 100u);
+        CHECK_EQ(outputs_channel_driving(&g_o, 0u), spacing < 100u);
+    }
+}
+
 TEST_CASE(a_good_frame_after_a_failsafe_one_counts_from_one)
 {
     uint16_t us[16];
@@ -784,6 +809,7 @@ int main(void)
     RUN(frames_that_are_only_lost_ones_end_in_silence_after_100ms);
     RUN(a_failsafe_frame_stream_is_silent_only_when_the_frames_stop);
     RUN(after_silence_three_good_frames_bring_the_pulse_back_with_no_new_arm);
+    RUN(frames_spaced_by_the_silence_timeout_or_more_never_resume);
     RUN(a_good_frame_after_a_failsafe_one_counts_from_one);
     RUN(a_sumd_frame_with_fewer_channels_than_mapped_leaves_that_output_off);
     RUN(the_state_runs_while_the_bank_is_safe_and_an_arm_gives_the_pulse_at_once);

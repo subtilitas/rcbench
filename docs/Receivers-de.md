@@ -11,7 +11,9 @@ seiner Daten auf RECEIVER.
 | --- | --- | --- |
 | S.BUS | invertierter 8E2-UART (UART: Universal Asynchronous Receiver-Transmitter), 100000 Baud, ein Pin | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
 | SUMD (Graupner HoTT) | UART, 8N1, nicht invertiert, 115200 Baud, ein Pin | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
-| iBUS, CRSF, SRXL2, EX Bus mit 125000 und 250000 Baud | UART, 8N1, je ein Pin | der IOmcu empfängt ihre Bytes ([Empfängerbus an einem Programmierport](LinkRx-de.md)); das Panel hat keinen Decoder dafür |
+| CRSF (TBS Crossfire, ExpressLRS) | UART, 8N1, nicht invertiert, 416666 Baud, ein Pin, nur vom Empfänger zur Bench | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
+| EX Bus (JETI) mit 125000 Baud (EX125) und 250000 Baud (EX250) | UART, 8N1, nicht invertiert, ein Pin, nur vom Empfänger zur Bench | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
+| iBUS, SRXL2 | UART, 8N1, je ein Pin | der IOmcu empfängt ihre Bytes ([Empfängerbus an einem Programmierport](LinkRx-de.md)); das Panel hat keinen Decoder dafür |
 
 Jeder Bus ist eine Signalleitung plus Masse an einen Pin des IOmcu.
 Externe Bauteile sind nicht nötig. Der IOmcu empfängt nur; SRXL2-Senden, das ein
@@ -41,12 +43,64 @@ und 15).
    Versorgung für einen Empfänger ist nicht gemessen.
 4. Das Zustandsfeld zeigt LIVE, sobald Frames ankommen.
 
-Das Bus-Feld listet S.BUS und SUMD, ein Tipp auf eine Zeile wählt den Bus. Ein
+Das Bus-Feld listet AUTO, S.BUS, SUMD, CRSF, EX125 und EX250, ein Tipp auf eine Zeile wählt den Bus. Ein
 Buswechsel schließt die Leitung und öffnet sie neu mit Baudrate, Zeichenformat
 und Eingangspegel des neuen Busses. Die Einstellung `rx_bus` hält 0 für AUTO
-oder die Nummer eines Busses plus 1 (S.BUS 1, SUMD 3), `rx_port` den Port, 0 bis
-3. AUTO öffnet S.BUS, bis das Panel einen Bus finden kann; die Liste hat keinen
-AUTO-Eintrag.
+oder die Nummer eines Busses plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7), `rx_port` den Port, 0 bis
+3.
+
+### AUTO
+
+AUTO sucht den Bus des Empfängers. Die Steuerungsaufgabe öffnet auf dem
+gewählten Port einen Bus nach dem anderen und verlässt einen Bus, wenn seine
+Zeit um ist:
+
+| Schritt | Regel |
+| --- | --- |
+| Reihenfolge | S.BUS, SUMD, CRSF, EX250, EX125, danach wieder S.BUS. Busse, die das Panel nicht dekodiert, werden nicht versucht |
+| Zeit | 600ms, gezählt ab dem Moment, in dem der IOmcu die Leitung auf dem geprüften Bus als offen meldet; solange die Leitung schließt oder öffnet, läuft keine Zeit |
+| Gefunden | der Decoder des Busses nimmt 3 Frames nach Beginn der Zeit an (Frames davor, etwa bei der Rückkehr zum vorher gefundenen Bus, zählen nicht), und die Frames mit richtigem Anfang und falschem Ende oder falscher CRC (BAD TAIL, BAD CRC) machen höchstens ein Achtel der angenommenen Frames aus |
+| Gehalten | ein gefundener Bus bleibt offen, solange er sendet |
+| Verloren | der Decoder meldet Stille (100ms bei S.BUS und SUMD, 250ms bei CRSF, 200ms bei EX Bus), und 2000ms später beginnt die Suche wieder bei S.BUS |
+
+Während ein Bus geprüft wird, steht in der Zeile BUS `TESTE SUMD`, und der
+Zustandsblock nennt ihn: `Suche den Bus: teste SUMD.` Ist ein Bus gefunden,
+steht dort `AUTO SUMD`. Ein von Hand gewählter Bus wird so geöffnet, wie er ist,
+und nie gesucht. Ein STOP, eine Stop-Flanke, ein Sicherheits-Stopp und ein
+stiller Link parken die Leitung, und die Suche steht mit ihr still: Solange die
+Leitung geparkt ist, wird kein Bus geöffnet und keiner aufgegeben, und die Zeile
+BUS behält den zuletzt gefragten Bus. Ein Tipp auf das Zustandsfeld öffnet die
+Leitung auf diesem Bus wieder und beginnt seine Zeit neu. Jede Wahl im Bus-Feld
+(ein Bus oder AUTO) oder im Port-Feld ist die Anfrage des Nutzers, auch wenn sie
+den Bus oder Port nennt, der schon gilt: Sie öffnet die Leitung und beginnt bei
+AUTO die Suche bei S.BUS. Nichts sonst setzt eine geparkte Leitung oder die
+Suche fort. Ein STOP im selben 5ms-Durchlauf wie eine Wahl oder ein Tipp lässt
+die Leitung geparkt. Das Panel sendet ein OPEN oder REFORMAT nur für eine
+Anfrage des Nutzers (eine Wahl, ein Tipp, das Öffnen des Bildschirms, ein
+Link, der wieder da ist) oder für einen Schritt der Suche auf einer Leitung,
+die läuft und nicht geparkt ist; jede Anfrage gibt ein Kommando (höchstens
+3-mal wiederholt, wenn keine Antwort kommt), und jeder spätere STOP hebt es
+auf. Eine Page, die STOPPED meldet, bleibt STOPPED bis zur nächsten Anfrage
+des Nutzers, was auch immer sie gestoppt hat: der STOP des Panels, der
+Sicherheits-Stopp, eine Stop-Flanke oder die Page, die die Leitung abgibt.
+Ein STOP, dessen Antwort verloren geht, und eine Anfrage gleich danach lassen
+die Page auf STOPPED; die nächste Wahl oder der nächste Tipp öffnet sie. Ein Kommando, das in 4 Sendungen keine Antwort bekommt, endet ebenso: Die
+Zustandszeile lautet `IOmcu antwortet nicht. Tippen für neuen Versuch.`, die
+Leitung bleibt, wie sie ist, nichts wird erneut gesendet, und die Suche steht
+still bis zu einem Tipp oder einer Wahl. Ein Portwechsel beginnt die Suche wieder bei S.BUS.
+
+Ein Decoder nimmt nur Frames mit eigenem Anfang und eigenem Ende oder eigener
+CRC an, deshalb gibt der Datenstrom eines Busses am Decoder eines anderen
+keinen Frame. S.BUS hat keine Prüfsumme: Seine Frames gelten allein durch das
+Endbyte (unteres Halbbyte 0 oder 4), was die Regel 1 zu 8 oben bei einer mit
+falscher Baudrate gelesenen Leitung hält. SUMD und iBUS teilen das
+Leitungsformat (115200 Baud, 8N1); sie werden an Anfang und Prüfsumme
+unterschieden, und das Panel dekodiert nur SUMD, ein Empfänger mit iBUS wird
+also nicht gefunden. Die beiden EX-Bus-Raten tragen dieselben Pakete; die
+Leitung unterscheidet sie an der Baudrate, EX250 kommt zuerst. Ein Empfänger,
+der erst nach einem Handshake sendet oder seltener als alle 600ms, kann
+verlassen werden, bevor er gefunden ist; ein von Hand gewählter Bus hat keine
+Zeit.
 
 Solange die Leitung offen ist, darf die Bench armen und ihre anderen Ausgänge
 treiben. Nur die PWM des gehaltenen Ports ist blockiert. Ein STOP, eine
@@ -60,6 +114,8 @@ Leitung neu.
 RECEIVER zeigt bis zu sechzehn Kanäle mit Verlauf, die zwei Digitalkanäle von
 S.BUS, die Anzahl der Frames pro Sekunde und die Zähler für Frames, Resyncs,
 fehlerhafte Endbytes (BAD TAIL) oder fehlerhafte CRCs (BAD CRC) und LINE ERR.
+Bei CRSF steht der Linkbericht des Empfängers an der Stelle der
+Digitalkanäle.
 Ein Bus mit weniger Kanälen im Frame lässt die Spuren dahinter leer. Das
 Zustandsfeld zeigt einen der folgenden Zustände:
 
@@ -68,7 +124,7 @@ Zustandsfeld zeigt einen der folgenden Zustände:
 | LIVE | Frames kommen an, der Sender wird empfangen | die Werte sind gültig |
 | FRAME LOST | dieser Frame kam nicht unversehrt an | in großer Entfernung vereinzelt; gehäuft am Prüfstand weist auf Verdrahtung oder Decoder |
 | FAILSAFE | der Empfänger hat den Sender verloren und sendet seine Failsafe-Werte | als Stopp behandeln; die Werte sind formal gültig, aber keine gültigen Stellvorgaben des Senders |
-| KEIN SIGNAL | kein Frame innerhalb der Stillezeit des Busses (100ms bei S.BUS und SUMD), oder die Leitung hört nicht; die Zeile unter dem Wort nennt den Grund | Empfängerversorgung, Verdrahtung, Port; ein Tipp auf das Wort nach einem Stopp oder einer Ablehnung |
+| KEIN SIGNAL | kein Frame innerhalb der Stillezeit des Busses (100ms bei S.BUS und SUMD, 250ms bei CRSF, 200ms bei EX Bus), oder die Leitung hört nicht; die Zeile unter dem Wort nennt den Grund | Empfängerversorgung, Verdrahtung, Port; ein Tipp auf das Wort nach einem Stopp oder einer Ablehnung |
 
 LEITUNG (LINE ERR im Englischen) summiert seit dem Öffnen der Leitung die Bytes mit Paritäts- oder
 Framing-Fehler, die auf der Leitung verlorenen Bytes und die Records, die der IOmcu
@@ -126,7 +182,7 @@ Der Decoder (`protocols/sumd`) ist aus diesem Dokument geschrieben.
 
 ## Empfänger auf PWM-Ausgängen
 
-Ab Link-Protokoll 4.53 kann der IOmcu die Leitung eines S.BUS- oder
+Ab Link-Protokoll 4.55 kann der IOmcu die Leitung eines S.BUS- oder
 SUMD-Empfängers decodieren und PWM-Ausgänge aus seinen Kanälen steuern (die
 Page `RX_PASS`,
 [LinkRx](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)). Das Panel
@@ -176,12 +232,86 @@ gespeist wird (Durchleitung freigegeben mit einem zugeordneten Ausgang), nimmt
 SERVO kein ARM für irgendein Ziel an. Dasselbe gilt, solange das Panel nicht weiß, dass die Durchleitung aus ist: vor dem ersten Statuslesen nach dem Link-Aufbau, nach 3 unbeantworteten Statuslesungen in Folge, solange ein AUS aussteht und solange EIN nicht zurückgelesen ist. Der Bildschirm sagt `Der Zustand der Durchleitung wird bestätigt. Gleich noch einmal.`, und die Steuerung prüft es dort noch einmal, wo das ARM angewendet wird. Ein Lesen mit ENABLE 0 oder ein IOmcu ohne die Page beendet das Warten; die Oberflächen-Rolle wird auf RECEIVER
 gesetzt. Das ARM von RECEIVER wird abgelehnt, solange ein SERVO-Lauf die Rolle
 hält. AUS wird bei ARMED immer angenommen: die zugeordneten Ausgänge gehen in
-Ruhe an den Prüfstand zurück. Die Boards 3 und 4 und ein IOmcu vor 4.53 bieten die Page nicht an.
+Ruhe an den Prüfstand zurück. Die Boards 3 und 4 und ein IOmcu vor 4.55 bieten die Page nicht an.
 
 Grenzen: CRSF, EX Bus und die automatische Buswahl werden auf dem IOmcu nicht
 decodiert; die Liste auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten
 OUTPUTS-Page; das Pulstiming am Pin, die Latenzwerte und das Verhalten an
 einem Empfänger und einem Servo sind nicht gemessen.
+
+## CRSF
+
+Quelle: TBS, Crossfire-Protokollspezifikation,
+<https://github.com/tbs-fpv/tbs-crsf-spec/blob/main/crsf.md>. Der Decoder
+(`protocols/crsf`) ist aus diesem Dokument geschrieben.
+
+- Leitung: 8N1, nicht invertiert, 3,3V-Pegel. Der IOmcu hört nur: er nimmt den
+  Strom, den ein Empfänger an einen Flugregler sendet (sein TX-Pad), und sendet
+  nichts. Die Einzeldraht-Halbduplex-Verbindung zwischen Handsender und Modul
+  (400000 Baud) wird nicht unterstützt.
+- Baudrate: Die Leitung ist auf 416666 eingestellt, die Rate, die die
+  Spezifikation für die Flugreglerseite nennt. ExpressLRS-Empfänger senden
+  420000, was die Spezifikation nicht nennt. Die Bitzeit bei 420000 ist 0,79%
+  kürzer als bei 416666, und der Leser der Leitung hält im Host-Modell seines
+  PIO-Programms 3% (ein Strom von 64 und 40 Zeichen mit 420000 wird ganz
+  gelesen). Eine Einstellung liest daher beide. Der Teiler bei 150MHz ist
+  22,5 und stellt die Bitzeit auf 0,00016% genau ein. Das Lesen eines
+  Empfängers mit 420000 ist an Hardware nicht erfolgt (nicht gemessen).
+- Frame: Sync 0xC8, Länge (2 bis 62), Typ, Nutzdaten, CRC-8 (Polynom 0xD5,
+  Start 0, über Typ und Nutzdaten). Ein Frame hat höchstens 64 Bytes. Die Seite
+  nutzt Typ 0x16 (RC-Kanäle: 16 Kanäle zu 11 Bit, 992 sind 1500us, 5/8us je
+  Zählwert) und Typ 0x14 (Linkstatistik); jeder andere Typ wird am CRC geprüft
+  und ignoriert. FRAMES zählt Frames vom Typ 0x16.
+- Die Spuren zeigen die 16 Kanäle in Mikrosekunden: 172 sind 988us, 992 sind
+  1500us, 1811 sind 2012us.
+- LINK zeigt den Uplink-RSSI der stärkeren Antenne in dBm, die Uplink-Linkqualität
+  in % und den Uplink-SNR in dB aus dem neuesten Frame vom Typ 0x14, und `---`,
+  wenn seit dem neuesten 3000ms vergangen sind, auch solange Kanalframes weiterlaufen
+  und auch wenn gar kein Byte mehr kommt. Das Alter wird auf der Uhr des Panels
+  gezählt. ExpressLRS sendet ihn
+  standardmäßig etwa 10-mal in der Sekunde.
+- CRSF hat kein Failsafe-Flag. Ein Empfänger im Failsafe tut eines von zwei
+  Dingen, einstellbar im Empfänger: Er sendet keinen Typ 0x16 mehr, und die Seite
+  zeigt 250ms nach dem letzten Frame KEIN SIGNAL; oder er sendet Failsafe-Werte,
+  und die Seite zeigt LIVE, weil diese Frames wie jeder andere aussehen. Schalte
+  zum Prüfen des Failsafe eines Empfängers den Sender aus und beobachte, welches
+  von beiden geschieht.
+- Rate: Der IOmcu gibt dem Panel höchstens 100 Blöcke je Sekunde. Ein Strom von
+  150 Frames je Sekunde (77 Blöcke je Sekunde) wird ganz übertragen. Über etwa
+  190 Frames je Sekunde werden ganze Bursts verworfen und in LINE ERR gezählt,
+  und RATE zeigt weniger als die Rate der Quelle. Das folgt aus dem Blockbudget
+  ([Empfängerbus an einem Programmierport](LinkRx-de.md)); ein Empfänger mit 250
+  oder 500 Frames je Sekunde ist nicht angeschlossen worden (nicht gemessen).
+
+## EX Bus
+
+Quelle: JETI model, "EX Bus communication protocol", Version 1.21,
+<https://www.jetimodel.cz/uloz/c6d00c58-78ab-4c4d-9f15-34e84523479e.pdf/?1626095164>.
+Der Decoder (`protocols/exbus`) ist aus diesem Dokument geschrieben.
+
+- Leitung: 8N1, nicht invertiert. Der Master (der Empfänger) sendet mit 125000
+  Baud (Low Speed) oder 250000 Baud (High Speed) und wechselt nicht. Wähle EX
+  125 oder EX250. Der Teiler bei 150MHz ist 75 und 37,5; der Bitzeitfehler ist
+  0%.
+- Die Leitung ist Halbduplex: Senden und Empfangen des Empfängers sind über
+  einen Widerstand verbunden (das Dokument empfiehlt 2,4 Kiloohm). Die Bench
+  schließt einen Pin an diese Leitung an, hört und treibt sie nie. Ein Slave,
+  der nicht da ist, lässt die Leitung ruhen.
+- Paket: Header 0x3E oder 0x3D, dann 0x01 oder 0x03, die Länge, die Paket-ID,
+  Datenblöcke und ein CRC-16 (niederwertiges Byte zuerst). Die Seite nutzt den
+  Kanalblock (Daten-ID 0x31: je Kanal ein 16-Bit-Wert, niederwertiges Byte
+  zuerst, 1/8us je Zählwert); die Pakete mit Header 0x3D (Telemetrie- und
+  JETIBOX-Anfragen) werden am CRC geprüft und ignoriert. FRAMES zählt
+  Kanalpakete. 0x1F82 sind 1008us. Die Spuren zeigen die ersten 16 Kanäle.
+- Es gibt kein Failsafe-Flag. Das Dokument sagt, der Master sendet kein Paket
+  mit Kanalwerten, solange er keine hat; ein Empfänger ohne Sender zeigt also
+  200ms nach seinem letzten Kanalpaket KEIN SIGNAL.
+- Nur lesen. Der Master sendet Kanalpakete, ohne auf einen Slave zu warten, wie
+  das Dokument es beschreibt. Ob jeder Empfänger das ohne Slave an der Leitung
+  tut, ist nicht geprüft (nicht gemessen); ein Empfänger, der auf einen Slave
+  wartet, sendet der Bench nichts und zeigt KEIN SIGNAL.
+- Das Dokument nennt keine Paketrate. Die Pakete sind so lang wie die Kanalzahl
+  des Empfängers: 40 Bytes bei 16 Kanälen.
 
 ## Decoder-Regeln
 

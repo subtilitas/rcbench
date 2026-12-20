@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.53. The
+IOmcu transmits only in answer to a request. Protocol version 4.55. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -314,8 +314,11 @@ From 4.52 an OUTPUTS slot can have the driver 5 (S.BUS out) and SBUS_CTL
 IOmcu of boards 1 and 2 reports `LINK_CAP_SBUS_OUT` (bit 11), and an older
 IOmcu and boards 3 and 4 refuse the page with BAD_PAGE and the driver with
 BAD_VALUE ([S.BUS output](#sbus-output)).
-From 4.53 RX_PASS (0x4B) decodes S.BUS or SUMD on the IOmcu and drives PWM
-outputs from the receiver's channels; an IOmcu before 4.53 and boards 3 and 4
+From 4.54 RX_CTL takes the operation REFORMAT: the held port's line changes
+bus and the pin stays with the page ([Receiver bus on a programming port](LinkRx.md)); an older IOmcu
+refuses it with BAD_VALUE.
+From 4.55 RX_PASS (0x4B) decodes S.BUS or SUMD on the IOmcu and drives PWM
+outputs from the receiver's channels; an IOmcu before 4.55 and boards 3 and 4
 refuse it with BAD_PAGE ([Bus receiver on the PWM outputs](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)).
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
@@ -1220,6 +1223,16 @@ servo accepts, which bits a servo reads CH17 and CH18 from (another source
 places them at bits 7 and 6), the pad's rise and fall on the carrier, the
 character timing on the pad, and `NOT_SENT` on the chip.
 
+The panel offers the driver as the OUTPUTS entries S.BUS and S.BUS FAST
+only while IDENTITY reports `LINK_CAP_SBUS_OUT` and the minor is 4.52 or
+more. It writes `FLAGS` when the wanted value changes and every 1,000ms, so
+an IOmcu that restarted holds the value again within that time; a refused
+write is not sent again until the value changes. It reads `FRAMES` and
+`NOT_SENT` in the same pass. `test_sbus_link` runs this against the page's
+code over a modelled bus: the period across the wrap of the 32-bit
+millisecond clock, a refusal, a lost answer, the counts across 65535 and an
+IOmcu that restarted.
+
 ### The INA3221 map and windows
 
 SENSE_MAP (0x35), SENSE_LIMIT (0x36), SENSE_WIN_A (0x37) and SENSE_WIN_B
@@ -1330,7 +1343,7 @@ per 5s offer.
 | 0x48 | `RX_CTL` | read, write | a receiver's bus on a programming port (since 4.51; boards 1 and 2): state, line, port, bus, counts, the commands OPEN, CLOSE, ABORT and STOP and the acknowledgement of a block ([Receiver bus on a programming port](LinkRx.md)) |
 | 0x49 | `RX_DATA` | read | the oldest block of received bytes not yet acknowledged, 62 bytes: register 0 its sequence number, 0 when none waits, registers 1 to 31 its bytes (since 4.51) |
 | 0x4A | `SBUS_CTL` | read, write | the S.BUS output (since 4.52; boards 1 and 2): register 0 `FLAGS` (bit 0 CH17, bit 1 CH18, written), 1 `FRAMES` and 2 `NOT_SENT` (read, modulo 65536), 3 `SERVO` (the channel the sweep and hold command, written) ([S.BUS output](#sbus-output)) |
-| 0x4B | `RX_PASS` | read, write | a bus receiver's channels on the PWM outputs, decoded on the IOmcu (since 4.53; boards 1 and 2): state, flags, bus, counts, `ENABLE`, the `MAP` of bank channels 1 to 16 and the receiver's pulses ([Bus receiver on the PWM outputs](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)) |
+| 0x4B | `RX_PASS` | read, write | a bus receiver's channels on the PWM outputs, decoded on the IOmcu (since 4.55; boards 1 and 2): state, flags, bus, counts, `ENABLE`, the `MAP` of bank channels 1 to 16 and the receiver's pulses ([Bus receiver on the PWM outputs](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)) |
 | 0xE0 | `CONSOLE` | read, write | exists only in debug console builds (`IOMCU_CONSOLE`); no released image has it: [The bench console](BenchConsole.md#over-the-link-with-no-usb-on-the-iomcu) |
 | 0xF0 | UPDATE_CTL | read, write | the IOmcu's own firmware update (since 4.22; frozen across majors): 32 registers. Version, state, error, slot, slot sectors, next block, image size, then the command in register 8 with up to 3 arguments, and a SHA-256 digest in registers 16 to 31. A write that is not a command is refused with READ_ONLY. [Firmware update over the link](#firmware-update-over-the-link) has the rules. Nothing is kept |
 | 0xF1 | UPDATE_DATA | read, write | the 64 bytes of the block in hand, low byte first in each register (since 4.22; frozen across majors): 32 registers. FINISH takes the expected SHA-256 from registers 0 to 15. Nothing is kept |

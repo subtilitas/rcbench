@@ -241,6 +241,11 @@ static void drop(rx_pass_t *p)
  */
 static void frame(rx_pass_t *p, const rxbus_frame_t *f, uint32_t now_ms)
 {
+    /* Frames count as consecutive only within the silence timeout: a gap of
+     * that long between two frames ends the run, in every state. */
+    if ((uint32_t)(now_ms - p->last_frame_ms) >= p->silent_ms) {
+        p->good_run = 0u;
+    }
     p->last_frame_ms = now_ms;
     if (f->failsafe) {
         p->state = (uint8_t)LINK_RXP_FAILSAFE;
@@ -320,6 +325,38 @@ void rx_pass_tap_lost(void *ctx)
 
 /* --- the pass --------------------------------------------------------------- */
 
+/**
+ * @brief Whether the command the page took since its SEQ read @p seq_before
+ *        was an OPEN, CLOSE or REFORMAT it performed: a refused operation, a
+ *        frame sent again (SEQ unchanged) and any other operation are not.
+ * @param port       The page.
+ * @param seq_before LINK_RC_SEQ before the write.
+ * @return true when the line's configuration changed.
+ */
+static bool line_changed(const rx_port_t *port, uint16_t seq_before)
+{
+    return port->seq != seq_before && port->refusal == 0u
+           && (port->op == (uint8_t)LINK_RX_OP_OPEN
+               || port->op == (uint8_t)LINK_RX_OP_CLOSE
+               || port->op == (uint8_t)LINK_RX_OP_REFORMAT);
+}
+
+uint8_t rx_pass_rx_ctl_write(rx_pass_t *p, rx_port_t *port, uint8_t off,
+                             uint8_t n, const uint16_t *in, uint32_t now_ms)
+{
+    const uint16_t before = port != NULL ? port->seq : 0u;
+    const uint8_t nack = rx_port_write(port, off, n, in, now_ms);
+
+    if (p != NULL && port != NULL && p->enabled && line_changed(port, before)) {
+        /* The line's source changed under the decoder: the way back is a
+         * write of ENABLE 1, which starts the decoder of the bus then
+         * held. */
+        stop(p, now_ms);
+        p->flags |= LINK_RP_F_BUS;
+    }
+    return nack;
+}
+
 void rx_pass_step(rx_pass_t *p, bool line_run, uint32_t now_ms)
 {
     if (p == NULL) {
@@ -348,9 +385,10 @@ void rx_pass_step(rx_pass_t *p, bool line_run, uint32_t now_ms)
     const uint32_t quiet = (uint32_t)(now_ms - (p->state == (uint8_t)LINK_RXP_FAILSAFE
                                                 ? p->last_frame_ms
                                                 : p->last_good_ms));
-    if (p->state != (uint8_t)LINK_RXP_SILENT && quiet >= p->silent_ms) {
-        p->state = (uint8_t)LINK_RXP_SILENT;
+    if (quiet >= p->silent_ms) {
+        /* The silence timeout ends a run of good frames in every state. */
         p->good_run = 0u;
+        p->state = (uint8_t)LINK_RXP_SILENT;
     }
     if (p->state == (uint8_t)LINK_RXP_HOLD) {
         /* The last value stays, and is no stale command. */
@@ -415,8 +453,11 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
     if ((on || map_change) && c->armed) {
         return LINK_NACK_BUSY;
     }
-    if (on && (!c->line_run || c->bus >= (uint8_t)RXBUS_COUNT
-               || !rxbus_decoded((rxbus_id_t)c->bus))) {
+    /* The IOmcu decodes S.BUS and SUMD only, whatever buses the panel
+     * decodes. */
+    if (on && (!c->line_run
+               || (c->bus != (uint8_t)RXBUS_SBUS
+                   && c->bus != (uint8_t)RXBUS_SUMD))) {
         return LINK_NACK_BAD_VALUE;
     }
     for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {

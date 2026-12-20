@@ -1474,6 +1474,9 @@ UI_TEXT(PK_TAG_SERVO, 5,
 UI_TEXT(PK_TAG_PPM, 5,
     "PPM",
     "PPM")
+UI_TEXT(PK_TAG_SBUS, 5,
+    "S.BUS",
+    "S.BUS")
 /* A PROG PORT's pin.  On a bench with more than one port the port's
  * number, one digit, follows it: 4 cells and the digit make 5. */
 UI_TEXT(PK_TAG_PORT, 4,
@@ -1577,8 +1580,8 @@ UI_TEXT(RXP_WHY_DOWN, 31,
     "NO LINK TO THE IOMCU",
     "KEIN LINK ZUM IOMCU")
 UI_TEXT(RXP_WHY_NO_PAGE, 31,
-    "IOMCU TOO OLD: NEEDS 4.53",
-    "IOMCU ZU ALT: BRAUCHT 4.53")
+    "IOMCU TOO OLD: NEEDS 4.55",
+    "IOMCU ZU ALT: BRAUCHT 4.55")
 UI_TEXT(RXP_WHY_LINE, 31,
     "NO RECEIVER LINE IN 3s",
     "KEINE EMPFÄNGERLEITUNG IN 3s")
@@ -1646,8 +1649,8 @@ UI_TEXT(RXP_REFUSE_BUS, 60,
     "Pass-through: the IOmcu decodes S.BUS and SUMD only.",
     "Durchleitung: der IOmcu decodiert nur S.BUS und SUMD.")
 UI_TEXT(RXP_REFUSE_LINK, 60,
-    "Pass-through: no link to an IOmcu of 4.53 or later.",
-    "Durchleitung: kein Link zu einem IOmcu ab 4.53.")
+    "Pass-through: no link to an IOmcu of 4.55 or later.",
+    "Durchleitung: kein Link zu einem IOmcu ab 4.55.")
 UI_TEXT(RXP_LIST_HEAD, 34,
     "PWM OUTPUTS FROM THE RECEIVER",
     "PWM-AUSGÄNGE VOM EMPFÄNGER")
@@ -1699,6 +1702,21 @@ UI_TEXT(AN_NOTHING_YET, 68,
 UI_TEXT(AN_BYTES, 68,
     "%u bytes; a %uus gap separates frames",
     "%u Bytes; %uus Pause zwischen den Frames")
+/* The bus face and the BUS row while the bus is searched for: the face's
+ * entry for the search, the row while a bus is on trial, and while one was
+ * found; then the state's line.  The names are those of the bus list. */
+UI_TEXT(AN_BUS_AUTO, 0,
+    "AUTO",
+    "AUTO")
+UI_TEXT(AN_BUS_TRY, 0,
+    "TRY %s",
+    "TESTE %s")
+UI_TEXT(AN_BUS_FOUND, 0,
+    "AUTO %s",
+    "AUTO %s")
+UI_TEXT(AN_WHY_AUTO, 0,
+    "Looking for the bus: trying %s.",
+    "Suche den Bus: teste %s.")
 /* The raw view's byte count where a bus has no gap between frames: its
  * frames end by their length and a CRC. */
 UI_TEXT(AN_BYTES_LEN, 68,
@@ -1754,6 +1772,9 @@ UI_TEXT(AN_WHY_NO_PIN, 57,
 UI_TEXT(AN_WHY_REFUSED, 57,
     "The IOmcu refused the line. Tap to retry.",
     "IOmcu lehnt die Leitung ab. Tippen für neuen Versuch.")
+UI_TEXT(AN_WHY_NO_REPLY, 57,
+    "The IOmcu did not answer. Tap to retry.",
+    "IOmcu antwortet nicht. Tippen für neuen Versuch.")
 UI_TEXT(AN_WHY_STOPPED, 57,
     "Line parked after a stop. Tap to listen again.",
     "Leitung nach Stopp geparkt. Tippen zum Hören.")
@@ -1783,6 +1804,18 @@ UI_TEXT(AN_STAT_RESYNC, 0,
 UI_TEXT(AN_STAT_BAD_TAIL, 0,
     "BAD TAIL",
     "BAD TAIL")
+/* The receiver's own radio link report, where the bus carries one (CRSF):
+ * received signal strength in dBm, link quality in percent, signal to noise
+ * ratio in dB.  The same abbreviations in German. */
+UI_TEXT(AN_STAT_RSSI, 0,
+    "RSSI",
+    "RSSI")
+UI_TEXT(AN_STAT_LQ, 0,
+    "LQ",
+    "LQ")
+UI_TEXT(AN_STAT_SNR, 0,
+    "SNR",
+    "SNR")
 /* The same counter for the buses whose frames end in a CRC. */
 UI_TEXT(AN_STAT_BAD_CRC, 0,
     "BAD CRC",
@@ -6804,6 +6837,16 @@ UI_TEXT(SV_PG_OUTPUT, 0,
 UI_TEXT(SV_PG_TEST, 12,
     "TEST",
     "TEST")
+/* LIVE's and SWEEP's list: the S.BUS line the output is bound as. */
+UI_TEXT(SV_PG_SBUS, 12,
+    "S.BUS",
+    "S.BUS")
+UI_TEXT(SV_SBUS_LINE, 60,
+    "%uHz  %u frames  %u not sent",
+    "%uHz  %u Rahmen  %u nicht gesendet")
+UI_TEXT(SV_SBUS_LINE_NONE, 60,
+    "%uHz  frames not read",
+    "%uHz  Rahmen nicht gelesen")
 UI_TEXT(SV_PG_DUT, 0,
     "DUT",
     "PRÜFLING")
@@ -7963,6 +8006,9 @@ UI_TEXT(ALERT_SWEEP_RESUME_REFUSED, 94,
 UI_TEXT(ALERT_SWEEP_RESUME_UNTIMED, 94,
     "Pause was not confirmed. Sweep starts again.",
     "Pause wurde nicht bestätigt. Sweep beginnt von vorn.")
+UI_TEXT(ALERT_SBUS_SERVO, 94,
+    "S.BUS servo not confirmed by the IOmcu within 2s. Command not sent.",
+    "S.BUS-Servo vom IOmcu nicht innerhalb von 2s bestätigt. Befehl nicht gesendet.")
 UI_TEXT(ALERT_CARD_SLOW, 94,
     "Card too slow. Run not recorded.",
     "Karte zu langsam. Lauf nicht aufgezeichnet.")
@@ -12393,6 +12439,24 @@ UI_SETTING_LABEL(SET_SERVO_PORT_PWM,
 UI_SETTING_HELP(SET_SERVO_PORT_PWM,
     "PWM output when the programming port is the target",
     "PWM am Programmierport, wenn er das Ziel ist")
+UI_SETTING_LABEL(SET_SBUS_ID,
+    "S.BUS servo",
+    "S.BUS-Servo")
+UI_SETTING_HELP(SET_SBUS_ID,
+    "The S.BUS channel of the servo the tester drives",
+    "Der S.BUS-Kanal des Servos, das der Tester ansteuert")
+UI_SETTING_LABEL(SET_SBUS_CH17,
+    "S.BUS CH17",
+    "S.BUS CH17")
+UI_SETTING_HELP(SET_SBUS_CH17,
+    "The digital channel 17 of the S.BUS frame; OFF at every start",
+    "Der digitale Kanal 17 des S.BUS-Rahmens; bei jedem Start AUS")
+UI_SETTING_LABEL(SET_SBUS_CH18,
+    "S.BUS CH18",
+    "S.BUS CH18")
+UI_SETTING_HELP(SET_SBUS_CH18,
+    "The digital channel 18 of the S.BUS frame; OFF at every start",
+    "Der digitale Kanal 18 des S.BUS-Rahmens; bei jedem Start AUS")
 UI_SETTING_LABEL(SET_KST_EXPERT,
     "KST EXPERT MODE",
     "KST EXPERT MODE")
@@ -13003,6 +13067,18 @@ UI_TEXT(ALERT_ESC_NOT_BACK_NODE, 94,
 UI_TEXT(ALERT_YGE_NOT_BACK_NODE, 94,
     "YGE ESC: NODE S%u did not take its pin back. ARM stays refused; CLOSE tries again.",
     "YGE-ESC: MODUL S%u nahm den Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
+
+/* The S.BUS servo the tester drives, by its S.BUS channel. */
+UI_OPTIONS(sbus_id)
+UI_OPTION("S.BUS 1", "S.BUS 1")
+UI_OPTION("S.BUS 2", "S.BUS 2")
+UI_OPTION("S.BUS 3", "S.BUS 3")
+UI_OPTION("S.BUS 4", "S.BUS 4")
+UI_OPTION("S.BUS 5", "S.BUS 5")
+UI_OPTION("S.BUS 6", "S.BUS 6")
+UI_OPTION("S.BUS 7", "S.BUS 7")
+UI_OPTION("S.BUS 8", "S.BUS 8")
+UI_OPTIONS_END(sbus_id)
 
 /* The series of the programmer for servos by Hitec, in hitec_family_t's
  * order. */
