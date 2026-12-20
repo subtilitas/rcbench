@@ -2665,11 +2665,13 @@ notes, section 10.1, rules F1 to F13.
   unchanged; `tools/pio_budget.py --board 4` holds them.
 - PASS and PASS_STAT (4.46): the pass-through of board 3 on the pairs of
   [The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages), its 64KiB
-  ring in SRAM. The image runs from SRAM: from the end of its data to the
-  core stacks 16,380 bytes stay free for the heap (board 3: 16,948). The
-  rsn9 console image leaves the pass-through out: with the console's code
-  the ring overflows SRAM by 28,048 bytes, and that image refuses PASS
-  and PASS_STAT with BAD_PAGE.
+  rings in SRAM. The image runs from SRAM: its DMA rings sit at the top of
+  the 512KiB, from 0x2006C000, and from the end of its `.bss` to them
+  15,840 bytes stay free (board 3: 38,940;
+  [Performance: IOmcu SRAM](Performance.md#iomcu-sram)). The rsn9 console
+  image leaves the pass-through out: with the console's code the rings
+  overflow SRAM by 8,396 bytes, and that image refuses PASS and PASS_STAT
+  with BAD_PAGE.
 - The link runs on UART0 at 1Mbaud, TX GPIO 2 and RX GPIO 3, through the
   UART aux function. The heartbeat is GPIO 37.
 - The chip's stepping is judged as on board 3: before A4 nothing is driven,

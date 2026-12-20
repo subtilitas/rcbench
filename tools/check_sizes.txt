@@ -65,6 +65,7 @@ STATUS.md | none | the project's status page: one row per feature, the host suit
 docs/ServoProgrammer-de.md | none | one page, left whole by the plan
 docs/Safety.md | none | one page: every stop mechanism with its limit, read together; the IOmcu loop watchdog's section took it over 1,000
 docs/Safety-de.md | none | one page, as docs/Safety.md
+docs/Performance-de.md | none | one page, as docs/Performance.md: the panel's and the IOmcu's measured limits read together; the German text runs longer than the English
 docs/HitecProgrammer-de.md | none | one page, as docs/HitecProgrammer.md: the German text runs longer than the English
 docs/Nodes.md | none | one page with docs/Nodes-de.md: every node's parts, wiring and power on one page builders print; the balance node's USB-C charge wire took it over 1,000
 docs/Nodes-de.md | none | one page, as docs/Nodes.md: the German text runs longer than the English; the round node's section took it over 1,000

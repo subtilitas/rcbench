@@ -36,6 +36,7 @@ class Elf:
         machine: e_machine of the header, for example EM_XTENSA.
         sections: (address, file offset, size) of every allocated section
             that has bytes in the file.
+        section_table: (name, address, size, alignment) of every section.
         symbols: (address, kind, size, name, file of a local symbol,
             absolute) of every symbol.
     """
@@ -62,6 +63,15 @@ class Elf:
         # bytes in the file; 8 is SHT_NOBITS.
         self.sections = [(h[3], h[4], h[5]) for h in heads
                          if h[1] != 8 and h[3] != 0]
+        # (name, address, size, alignment) of every section, with or
+        # without bytes in the file.
+        shndx, = struct.unpack_from("<H", d, 0x32)          # e_shstrndx
+        shstr = heads[shndx] if shndx < len(heads) else None
+        sh_names = d[shstr[4]: shstr[4] + shstr[5]] if shstr else b""
+        self.section_table = [
+            (sh_names[h[0]: sh_names.index(b"\0", h[0])].decode(
+                "utf-8", "replace"), h[3], h[5], h[8])
+            for h in heads] if shstr else []
         self.symbols = []
         for h in heads:
             if h[1] != 2:                     # SHT_SYMTAB

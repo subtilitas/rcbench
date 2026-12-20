@@ -66,6 +66,7 @@ python3 tools/check_sanitizers.py --check  # the sanitizer build's flags, on eve
 python3 tools/check_protocols.py --check   # every module under protocols/ stands alone
 python3 tools/pio_budget.py --check        # every board's PIO programs and DMA channels fit the RP2350
 python3 tools/check_loop_waits.py --check  # no busy wait, sleep, blocking call or blocking print in the IOmcu's code
+python3 tools/check_ram.py --check firmware/iomcu/build  # every IOmcu image keeps 4KiB of SRAM (an IOmcu build first)
 python3 tools/security_parsers.py --check  # the parser table in SECURITY.md
 python3 tools/check_formats.py        # every translated format against its call
 python3 tools/check_twins.py --check  # EN and DE pages: same headings and table rows

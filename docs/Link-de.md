@@ -2908,11 +2908,13 @@ rsn9-Integrationsnotizen, Abschnitt 10.1, Regeln F1 bis F13.
   unverändert; `tools/pio_budget.py --board 4` prüft sie.
 - PASS und PASS_STAT (4.46): die Durchleitung von Board 3 auf den Paaren
   aus [Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat), ihr
-  Ring von 64KiB im SRAM. Das Image läuft aus dem SRAM: vom Ende seiner
-  Daten bis zu den Stacks der Kerne bleiben 16.380 Byte für den Heap frei
-  (Board 3: 16.948). Das rsn9-Konsolen-Image lässt die Durchleitung weg:
-  mit dem Code der Konsole überläuft der Ring den SRAM um 28.048 Byte,
-  und dieses Image lehnt PASS und PASS_STAT mit BAD_PAGE ab.
+  Ringe von 64KiB im SRAM. Das Image läuft aus dem SRAM: seine DMA-Ringe
+  liegen am oberen Ende der 512KiB, ab 0x2006C000, und vom Ende seines
+  `.bss` bis zu ihnen bleiben 15.840 Byte frei (Board 3: 38.940;
+  [Performance: IOmcu-SRAM](Performance-de.md#iomcu-sram)). Das
+  rsn9-Konsolen-Image lässt die Durchleitung weg: mit dem Code der Konsole
+  überlaufen die Ringe den SRAM um 8.396 Byte, und dieses Image lehnt PASS
+  und PASS_STAT mit BAD_PAGE ab.
 - Der Link läuft auf UART0 mit 1Mbaud, TX GPIO 2 und RX GPIO 3, über die
   UART-Aux-Funktion. Der Heartbeat ist GPIO 37.
 - Das Stepping des Chips wird wie auf Board 3 beurteilt: vor A4 wird nichts
