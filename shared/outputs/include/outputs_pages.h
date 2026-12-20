@@ -178,7 +178,9 @@ uint8_t outputs_slots_rate_check(const outputs_t *o, const uint16_t *slots,
  * Each PWM slot is judged at the rate it runs at (outputs_slot_rates() with
  * @p servo_hz), and each channel in @p channels -- bit n is bank channel n,
  * the programming ports whose pulse is on -- at @p channels_hz.  PPM and
- * DShot slots are not judged: their frame is built by their driver.
+ * DShot slots are not judged: their frame is built by their driver.  An
+ * S.BUS slot is judged by its roles: a channel of it with the throttle role
+ * is refused.
  *
  * @param o The bank.
  * @param servo_hz The SERVO frame rate in Hz, 0 for the slots' own rates.
@@ -189,6 +191,23 @@ uint8_t outputs_slots_rate_check(const outputs_t *o, const uint16_t *slots,
  */
 uint8_t outputs_pulse_check(const outputs_t *o, uint16_t servo_hz,
                             uint32_t channels, uint16_t channels_hz);
+
+/**
+ * @brief Whether the S.BUS slots of an OUTPUTS page are ones the bank takes:
+ *        0, or LINK_NACK_BAD_VALUE (protocol 4.52).
+ *
+ * At most one slot has LINK_DRIVER_SBUS, and its rate is 71 or 143 (a frame
+ * every 14ms or 7ms): the bank clears a slot with any other rate, and the
+ * page would read back a slot that drives nothing.  outputs_slots_pulse_check()
+ * and outputs_chan_cfg_pulse_check() call it.  The throttle role on an
+ * S.BUS channel is refused by outputs_pulse_check().  Not defined where
+ * OUT_SBUS is 0.
+ *
+ * @param slots The OUTPUTS and OUTPUTS_HI pages, LINK_OS_ALL registers.
+ * @return 0 when the page is acceptable. LINK_NACK_BAD_VALUE otherwise, and
+ *         for NULL @p slots.
+ */
+uint8_t outputs_slots_sbus_check(const uint16_t *slots);
 
 /**
  * @brief outputs_pulse_check() of the bank a write would leave, judged on a

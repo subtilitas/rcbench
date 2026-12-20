@@ -31,6 +31,21 @@ history is in git.
   failsafe values reads LIVE. Above about 190 frames a second whole bursts are
   dropped and counted in LINE ERR (not measured on a receiver). Source: TBS,
   Crossfire protocol specification ([Receiver buses](docs/Receivers.md)).
+- S.BUS output, IOmcu half (link 4.52): an `OUTPUTS` slot with the driver 5
+  sends one S.BUS frame (25 bytes, 16 channels of 11 bits, CH17 and CH18 from
+  `SBUS_CTL`) every 14000us (rate 71) or 7000us (rate 143) on one pin of boards
+  1 and 2; the slot's channels are S.BUS channels 1 to 16 through their
+  `CHAN_CFG` endpoints, the channels it does not have are sent at 992.
+  `SBUS_CTL` (0x4A) holds `FLAGS` (CH17, CH18), `FRAMES` and `NOT_SENT`, and
+  `IDENTITY` reports `LINK_CAP_SBUS_OUT` (bit 11). `protocols/sbus` gains a
+  pin driver: 1 PIO state machine with 1 instruction, 1 DMA channel and a
+  character of 12 bits per FIFO word with the pad's inversion in the word. SAFE
+  and a disarm send no frame; a stop, an error, a lost heartbeat and a silent
+  link send none after the frame in flight, which ends in 3000us at most, and
+  the pad stays low; no failsafe frame is sent. One S.BUS slot at a time, any
+  other rate, a throttle channel in the slot and a run past channel 16 are
+  refused with BAD_VALUE. Boards 3 and 4 do not carry the code
+  ([S.BUS output](docs/Link.md#sbus-output)).
 - RECEIVER carries the byte stamps across the records of a burst: a record
   that continues the one before takes its first stamp from the last byte
   before it plus one character time, so the real idle between bytes (0 to 3
