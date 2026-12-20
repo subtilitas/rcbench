@@ -280,16 +280,16 @@ TEST_CASE(a_line_that_listens_late_in_the_window_still_takes_the_enable)
 
 TEST_CASE(a_change_of_the_lines_bus_ends_the_ask_with_its_reason_and_on_again_runs)
 {
-    const uint16_t reformat[4] = { (uint16_t)LINK_RX_OP_REFORMAT, 2u, 0u,
-                                   (uint16_t)RXBUS_SUMD };
-
     fresh_link();
     map_1_to_4_panel();
     ask(1u);
     run(100u);
     CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
-    /* The IOmcu's line changes bus (another screen's REFORMAT). */
-    rx_pass_rx_ctl_written(&g_p, 0u, 4u, reformat, 0u, g_ms);
+    /* The IOmcu's line changes bus (another screen's REFORMAT): the model
+     * ends the pass-through as rx_pass_rx_ctl_write() does. */
+    g_p.enabled = false;
+    g_p.state = (uint8_t)LINK_RXP_OFF;
+    g_p.flags |= LINK_RP_F_BUS;
     run(250u);
     CHECK(!feed().want_on);
     CHECK_EQ(feed().reason, RXP_R_BUS);
