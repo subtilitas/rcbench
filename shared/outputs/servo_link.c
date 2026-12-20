@@ -1198,8 +1198,9 @@ bool servo_link_rate_settled(void)
  *
  * An ARM writes the CHAN_CFG of every surface of the bank under the
  * command's range and speed (the endpoints the pass-through scales over),
- * then arms the surface role; it centers nothing and touches no programming
- * port.  A DISARM only disarms: the outputs the pass-through fed go to their
+ * commands each of them to its center, then arms the surface role; it
+ * touches no programming port.  A channel the receiver feeds takes nothing
+ * from the center write.  A DISARM only disarms: the outputs the pass-through fed go to their
  * rest by themselves.  A write that does not land arms nothing; the screen's
  * wait for the answer ends.
  *
@@ -1234,15 +1235,33 @@ static void servo_link_apply_bank(const servo_cmd_t sv, bool link_up,
         && (now_hz == SERVO_HZ_UNKNOWN || now_hz > sv.frame_hz)) {
         return;
     }
-    if (servo_named(&sv)) {
+    {
         link_msg_t reply;
         uint16_t cfg[LINK_CC_COUNT];
+        uint16_t center[LINK_OUT_CHANNELS];
         uint8_t first = 0u, count = 0u;
 
         servo_cfg(&sv, cfg);
+        for (uint8_t i = 0u; i < LINK_OUT_CHANNELS; ++i) {
+            center[i] = (uint16_t)(LINK_CH_SPAN / 2u);
+        }
         for (uint8_t at = 0u; servo_next_run(s_link.channels, at, &first, &count);
              at = (uint8_t)(first + count)) {
-            if (!servo_cfg_write(0u, first, count, cfg, &reply)) {
+            if (servo_named(&sv)
+                && !servo_cfg_write(0u, first, count, cfg, &reply)) {
+                return;
+            }
+            /*
+             * Every surface of the bank is centered under the range just
+             * written, as SERVO's ARM does for the surfaces it does not
+             * drive: after a panel restart the IOmcu can still hold the
+             * command from before it on a surface the map leaves alone, and
+             * arming would render it.  A channel the receiver feeds takes
+             * nothing from this write (the IOmcu leaves it to the bus), so
+             * the receiver's outputs are not touched.  A write that is not
+             * acknowledged arms nothing.
+             */
+            if (!servo_cmd_write(0u, first, count, center, &reply)) {
                 return;
             }
         }

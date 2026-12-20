@@ -113,7 +113,7 @@ void servo_screen_set_armed(bool armed)
          * range and rate in the panel's order.  reissue() answers a change
          * while the arm is on its way, so this is the backstop.
          */
-        if (s.profile_rev != s.arm_profile_rev) {
+        if (!s.rx_arm && s.profile_rev != s.arm_profile_rev) {
             post(SERVO_CMD_RELEASE, 0);
             s.arm_profile_rev = s.profile_rev;
         }
@@ -126,6 +126,7 @@ void servo_screen_set_armed(bool armed)
          * the stop had just released.
          */
         s.at_rest = false;
+        s.rx_arm = false;
         svs_drop_motion();
         /* The flash says the bench armed; disarmed, it is over, so both
          * buffers end on ARM's own colour. */

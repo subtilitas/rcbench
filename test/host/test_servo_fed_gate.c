@@ -12,6 +12,7 @@
  * - a_receiver_that_starts_to_feed_under_an_armed_run_disarms_it
  * - the_receivers_arm_is_refused_while_a_servo_run_holds_the_role
  * - a_bench_the_receiver_armed_stays_armed_under_the_servo_screen
+ * - a_profile_changed_in_safe_leaves_the_receivers_arm_no_servo_command
  * - the_unfed_target_arms_as_before
  *
  * SPDX-License-Identifier: MIT
@@ -23,6 +24,7 @@
 
 bool svs_arm_locked(void);
 void post(servo_cmd_kind_t kind, uint16_t us);
+void reissue(void);
 
 /** @brief @p s, or "(null)": a check that fails prints, not crashes. */
 static const char *nn(const char *s)
@@ -268,6 +270,34 @@ TEST_CASE(a_bench_the_receiver_armed_stays_armed_under_the_servo_screen)
     feed(false);
 }
 
+TEST_CASE(a_profile_changed_in_safe_leaves_the_receivers_arm_no_servo_command)
+{
+    servo_cmd_t c;
+    unsigned n = 0u;
+
+    setup(SERVO_FN_LIVE);
+    settings_set(SET_SERVO_TARGET, 1.0f);      /* a programming port */
+    reissue();                                 /* the profile changed in SAFE */
+    feed(true);
+    CHECK(servo_screen_rx_post(SERVO_CMD_ARM, 81u));
+    CHECK(servo_screen_rx_take(&c));
+    CHECK(c.bank);
+    servo_screen_set_armed(true);              /* the RECEIVER's ARM landed */
+    while (servo_screen_take(&c)) {
+        ++n;                                   /* the stored target's commands */
+    }
+    CHECK_EQ(n, 0u);
+    /* A profile change on the armed bench restates nothing either. */
+    reissue();
+    while (servo_screen_take(&c)) {
+        ++n;
+    }
+    CHECK_EQ(n, 0u);
+    servo_screen_set_armed(false);
+    feed(false);
+    settings_set(SET_SERVO_TARGET, 0.0f);
+}
+
 TEST_CASE(the_unfed_target_arms_as_before)
 {
     setup(SERVO_FN_LIVE);
@@ -288,6 +318,7 @@ int main(void)
     RUN(a_receiver_that_starts_to_feed_under_an_armed_run_disarms_it);
     RUN(the_receivers_arm_is_refused_while_a_servo_run_holds_the_role);
     RUN(a_bench_the_receiver_armed_stays_armed_under_the_servo_screen);
+    RUN(a_profile_changed_in_safe_leaves_the_receivers_arm_no_servo_command);
     RUN(the_unfed_target_arms_as_before);
     return test_summary("servo_fed_gate");
 }

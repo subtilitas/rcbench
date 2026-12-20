@@ -285,6 +285,14 @@ bool servo_screen_rx_post(servo_cmd_kind_t kind, uint32_t ask);
 bool servo_screen_holds_surface_role(void);
 
 /**
+ * @brief The RECEIVER screen no longer owns the bench's ARM (it was refused,
+ *        withdrawn or answered by a SAFE bench): SERVO's ARM-side effects
+ *        act on the bench again.  The SERVO screen sets the ownership when
+ *        servo_screen_rx_post() takes an ARM and clears it on every disarm.
+ */
+void servo_screen_rx_owner_end(void);
+
+/**
  * @brief Touch events were lost: an ARM servo_screen_rx_post() left and the
  *        panel has not collected is withdrawn, as svs_cancel() withdraws
  *        SERVO's.  A pending DISARM stays.

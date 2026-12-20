@@ -6,6 +6,7 @@
  *
  * Cases:
  * - a_bank_arm_configures_the_bank_and_not_the_programming_port_target
+ * - a_bank_arm_centers_every_surface_before_it_arms_and_refuses_to_arm_without
  * - a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_after
  *
  * SPDX-License-Identifier: MIT
@@ -41,6 +42,7 @@ static struct {
     bool     quiet_rate;    /* nothing answers a FRAME_HZ write            */
     bool     quiet_channels;/* nothing answers a CHANNELS write            */
     bool     nack_rate;     /* a FRAME_HZ write of a rate is refused       */
+    bool     nack_channels; /* a CHANNELS write is refused                 */
     bool     nack_resume;   /* a SWEEP write of LINK_SV_RESUME is refused  */
     /* Called after the frame numbered @p n (from 1) is logged. */
     void (*after)(unsigned n);
@@ -88,6 +90,7 @@ static bool port_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
     part.offset = req->offset;
     const bool refuse =
         (bus.nack_rate && is_rate(req) && req->regs[0] != 0u)
+        || (bus.nack_channels && req->page == LINK_PAGE_CHANNELS)
         || (bus.nack_resume && req->page == LINK_PAGE_SERVO
             && req->offset == LINK_SV_SWEEP && req->count == 1u
             && req->regs[0] == LINK_SV_RESUME);
@@ -276,9 +279,47 @@ TEST_CASE(a_bank_arm_configures_the_bank_and_not_the_programming_port_target)
     CHECK(cfg != NULL && cfg->regs[LINK_CC_MIN_US] == 660u
           && cfg->regs[LINK_CC_MAX_US] == 860u);
     CHECK_EQ(frames_to(LINK_PAGE_CHAN_CFG, LINK_CC_STRIDE), 1u);  /* 2 surfaces */
-    CHECK(last_to(LINK_PAGE_PROG) == NULL && last_to(LINK_PAGE_CHANNELS) == NULL);
+    CHECK(last_to(LINK_PAGE_PROG) == NULL);
     servo_link_apply(c, true, 1u);              /* a stop since: no arm */
     CHECK_EQ(panel.arms, 1u);
+}
+
+/* The surfaces the map leaves alone may still hold a command from before a
+ * panel restart: the ARM centers every surface of the bank, under the range
+ * it wrote, before it arms, and a centering that is refused or unanswered
+ * arms nothing. */
+TEST_CASE(a_bank_arm_centers_every_surface_before_it_arms_and_refuses_to_arm_without)
+{
+    up(1u, 0x03u);
+    servo_cmd_t held = pos(900u);               /* what the far end holds */
+    servo_link_apply(held, true, 0u);
+    clear_log();
+    servo_cmd_t c = bare(SERVO_CMD_ARM);
+    c.bank = true;
+    c.min_us = 1000u;
+    c.max_us = 2000u;
+    servo_link_apply(c, true, 0u);
+    const frame_t *ch = last_to(LINK_PAGE_CHANNELS);
+    CHECK(ch != NULL);
+    if (ch != NULL) {
+        CHECK_EQ(ch->count, 2u);
+        CHECK_EQ(ch->regs[0], (unsigned)(LINK_CH_SPAN / 2u));
+        CHECK_EQ(ch->regs[1], (unsigned)(LINK_CH_SPAN / 2u));
+    }
+    CHECK_EQ(panel.arms, 1u);
+    /* The centering write is refused: nothing arms. */
+    clear_log();
+    bus.nack_channels = true;
+    servo_link_apply(c, true, 0u);
+    CHECK_EQ(panel.arms, 1u);
+    /* And unanswered. */
+    bus.nack_channels = false;
+    bus.quiet_channels = true;
+    servo_link_apply(c, true, 0u);
+    CHECK_EQ(panel.arms, 1u);
+    bus.quiet_channels = false;
+    servo_link_apply(c, true, 0u);
+    CHECK_EQ(panel.arms, 2u);
 }
 
 
@@ -321,6 +362,7 @@ TEST_CASE(a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_aft
 int main(void)
 {
     RUN(a_bank_arm_configures_the_bank_and_not_the_programming_port_target);
+    RUN(a_bank_arm_centers_every_surface_before_it_arms_and_refuses_to_arm_without);
     RUN(a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_after);
     return test_summary("servo_link_bank");
 }

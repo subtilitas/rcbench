@@ -293,6 +293,7 @@ void post(servo_cmd_kind_t kind, uint16_t us)
         s.pending.ask = ui_value_new_ask();
         ui_value_ask_arm(&s.gate, s.pending.ask);
         s.arm_own = true;
+        s.rx_arm = false;
     } else if (kind == SERVO_CMD_DISARM) {
         ui_value_drop_arm(&s.gate);
         s.arm_own = false;
@@ -346,6 +347,9 @@ bool servo_screen_rx_post(servo_cmd_kind_t kind, uint32_t ask)
     if (kind == SERVO_CMD_ARM && servo_screen_holds_surface_role()) {
         return false;
     }
+    if (kind == SERVO_CMD_ARM) {
+        s.rx_arm = true;
+    }
     memset(&s_rx_cmd, 0, sizeof(s_rx_cmd));
     s_rx_cmd.kind = kind;
     s_rx_cmd.bank = true;
@@ -356,6 +360,11 @@ bool servo_screen_rx_post(servo_cmd_kind_t kind, uint32_t ask)
     s_rx_cmd.frame_hz = s.frame_hz;
     s_rx_cmd.slew_per_s = svs_slew_of(s.speed_pct);
     return true;
+}
+
+void servo_screen_rx_owner_end(void)
+{
+    s.rx_arm = false;
 }
 
 bool servo_screen_rx_cancel(void)
@@ -409,7 +418,7 @@ void reissue(void)
         /* Nothing that drives is said again while the value is not live.
          * An arm on its way is answered with the rest, as below, and so is
          * a bench on its way down. */
-        if (s.gate.armed || s.gate.arm_asked) {
+        if ((s.gate.armed && !s.rx_arm) || s.gate.arm_asked) {
             release();
             s.arm_profile_rev = s.profile_rev;
         }
@@ -446,7 +455,7 @@ void reissue(void)
         s.df.restating = true;
         post(SERVO_CMD_POSITION, svs_deg_to_us(s.commanded_deg));
         s.df.restating = false;
-    } else if (s.gate.armed || s.gate.arm_asked) {
+    } else if ((s.gate.armed && !s.rx_arm) || s.gate.arm_asked) {
         /*
          * Resting on an armed bench: the rest restated under the profile now
          * in force, its range and its frame rate, which the panel orders so

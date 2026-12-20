@@ -4015,6 +4015,14 @@ IOmcu accepts (the lower rate first when the pulses grow, the endpoints first
 when the rate rises). ARM is for the
 standard outputs whatever the SERVO target is: its pulse range and speed go to
 the bank's surfaces, and a programming port as the SERVO target gets nothing.
+Before the bench arms, every surface of the bank is commanded to its center
+under that range, so a surface the map leaves alone does not resume a command
+held from before a panel restart; a channel the receiver feeds takes nothing
+from that write, and a centering write that is refused or unanswered arms
+nothing. The SERVO screen's own ARM-side effects (the profile backstop, the
+rest said again after a profile change) do not act on an ARM sent from
+RECEIVER. An ARM command keeps its stamp past the 3s wait until the bench
+lands it or refuses it, so a refusal that comes late ends the ownership.
 OFF and DISARM act on the press even while a list is open or another control
 is held; ON and ARM do not.
 Leaving RECEIVER while it holds an ARM sent from there, answered or not,

@@ -15,6 +15,8 @@
  * - the_wait_for_the_bench_ends_at_3s
  * - an_arm_that_lands_after_the_wait_is_taken_back_and_leaving_disarms
  * - any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms
+ * - a_collected_arm_refused_after_the_wait_retires_the_ownership
+ * - a_late_success_after_the_wait_is_still_taken_back
  * - off_by_a_second_finger_ends_a_hold_that_has_posted_nothing
  * - leaving_takes_back_an_arm_this_screen_gave_and_no_other
  * - a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected
@@ -542,6 +544,52 @@ TEST_CASE(any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms)
     CHECK(checked > 400u);
 }
 
+TEST_CASE(a_collected_arm_refused_after_the_wait_retires_the_ownership)
+{
+    servo_cmd_t c;
+    rx_pass_feed_t f;
+    uint32_t stamp;
+
+    fresh();
+    hold_for(2.1f);
+    CHECK(servo_screen_rx_take(&c));
+    stamp = c.ask;
+    for (int i = 0; i < 40; ++i) {
+        analyser_pass_tick(0.1f);               /* the 3s wait ends at 3s */
+    }
+    CHECK(servo_screen_rx_take(&c));            /* the timeout's DISARM */
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
+    analyser_pass_arm_refused(stamp);           /* the refusal comes at 4s */
+    /* A MOTOR run arms the bench: this screen leaves it alone. */
+    f = live_feed(true);
+    rxp_ui_feed(&f);
+    for (int i = 0; i < 5; ++i) {
+        analyser_pass_tick(0.1f);
+    }
+    CHECK(!servo_screen_rx_take(&c));
+    analyser_pass_leave();
+    CHECK(!servo_screen_rx_take(&c));
+}
+
+TEST_CASE(a_late_success_after_the_wait_is_still_taken_back)
+{
+    servo_cmd_t c;
+    rx_pass_feed_t f;
+
+    fresh();
+    hold_for(2.1f);
+    CHECK(servo_screen_rx_take(&c));
+    for (int i = 0; i < 40; ++i) {
+        analyser_pass_tick(0.1f);
+    }
+    CHECK(servo_screen_rx_take(&c));
+    f = live_feed(true);                        /* it lands at 4s */
+    rxp_ui_feed(&f);
+    analyser_pass_tick(0.1f);
+    CHECK(servo_screen_rx_take(&c));
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
+}
+
 TEST_CASE(off_by_a_second_finger_ends_a_hold_that_has_posted_nothing)
 {
     servo_cmd_t c;
@@ -720,6 +768,8 @@ int main(void)
     RUN(the_wait_for_the_bench_ends_at_3s);
     RUN(an_arm_that_lands_after_the_wait_is_taken_back_and_leaving_disarms);
     RUN(any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms);
+    RUN(a_collected_arm_refused_after_the_wait_retires_the_ownership);
+    RUN(a_late_success_after_the_wait_is_still_taken_back);
     RUN(off_by_a_second_finger_ends_a_hold_that_has_posted_nothing);
     RUN(leaving_takes_back_an_arm_this_screen_gave_and_no_other);
     RUN(a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected);

@@ -4341,6 +4341,16 @@ Reihenfolge, die der IOmcu annimmt (zuerst die niedrigere Rate, wenn die Pulse
 länger werden, zuerst die Grenzen, wenn die Rate steigt). ARM gilt für die Standard-Ausgänge, welches Ziel
 SERVO auch hat: sein Pulsbereich und seine Geschwindigkeit gehen an die
 Oberflächen der Bank, und ein Programmierport als SERVO-Ziel bekommt nichts.
+Bevor der Prüfstand scharf wird, bekommt jede Oberfläche der Bank unter diesem
+Bereich den Befehl auf ihre Mitte, so dass eine Oberfläche, die die Zuordnung
+auslässt, keinen Befehl aus der Zeit vor einem Neustart des Panels wieder
+aufnimmt; ein Kanal, den der Empfänger speist, nimmt davon nichts, und ein
+Zentrierschreiben, das abgelehnt oder nicht beantwortet wird, setzt nichts
+scharf. Die ARM-Nebenwirkungen des SERVO-Bildschirms (die Absicherung des
+Profils, die Ruhe nach einer Profiländerung) wirken nicht auf ein ARM von
+RECEIVER. Ein ARM-Befehl behält seinen Stempel über die 3s Wartezeit hinaus, bis
+der Prüfstand ihn annimmt oder ablehnt; eine späte Ablehnung beendet daher das
+Eigentum.
 AUS und DISARM wirken beim Drücken auch bei geöffneter Liste oder gehaltenem
 anderem Bedienelement; EIN und ARM nicht. Verlässt man RECEIVER, während ein von dort gesendetes
 ARM steht, beantwortet oder nicht, geht ein DISARM; das Eigentum an einem ARM

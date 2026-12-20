@@ -39,6 +39,11 @@ static int s_arm_press = -1;
 /** @brief The stamp of the ARM this screen asked and the bench has not
  *         answered, or 0. */
 static uint32_t s_ask;
+/** @brief The stamp of the ARM command in flight: kept past the 3s wait and
+ *         past the end that gave up on it, until the bench answers it (it
+ *         lands, or analyser_pass_arm_refused() names it) or it is
+ *         withdrawn.  s_ask is only the visible wait. */
+static uint32_t s_stamp;
 /** @brief Seconds the ARM has waited. */
 static float s_ask_s;
 /** @brief This screen armed the bench, or asked to, and nothing has ended it
@@ -61,6 +66,8 @@ static void end_ownership(void)
     s_seen_armed = false;
     s_must_disarm = false;
     s_ask = 0u;
+    s_stamp = 0u;
+    servo_screen_rx_owner_end();
 }
 
 /**
@@ -85,8 +92,11 @@ static void arm_end(void)
         s_arm_press = -1;
     }
     const bool withdrawn = servo_screen_rx_cancel();
-    const bool in_flight = s_ask != 0u && !withdrawn;
-    const bool stands = s_arm_here || s_ask != 0u;
+    if (withdrawn) {
+        s_stamp = 0u;                           /* never collected: no answer */
+    }
+    const bool in_flight = s_stamp != 0u;
+    const bool stands = s_arm_here || s_ask != 0u || s_stamp != 0u;
     const bool keep = in_flight || f->armed || s_must_disarm;
 
     if (!stands) {
@@ -348,6 +358,7 @@ static void watch(float dt_s)
         s_ask_s += dt_s;
         if (f->armed) {
             s_ask = 0u;                         /* answered */
+            s_stamp = 0u;
         } else if (s_ask_s > ARM_WAIT_S) {
             /* No answer: fail toward off, and keep the ownership. */
             arm_end();
@@ -362,6 +373,7 @@ static void watch(float dt_s)
     }
     if (f->armed && !s_seen_armed) {
         s_seen_armed = true;
+        s_stamp = 0u;                           /* it landed: answered */
         if (s_must_disarm || gone) {
             /* An ARM landed after its end: taken back. */
             (void)servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
@@ -387,6 +399,7 @@ void analyser_pass_tick(float dt_s)
             s_ask = ui_value_new_ask();
             s_ask_s = 0.0f;
             if (servo_screen_rx_post(SERVO_CMD_ARM, s_ask)) {
+                s_stamp = s_ask;
                 s_arm_here = true;
                 s_must_disarm = false;          /* a new ARM, wanted */
                 s_seen_armed = false;
@@ -411,8 +424,8 @@ void analyser_pass_watch_idle(float dt_s)
 
 void analyser_pass_arm_refused(uint32_t ask)
 {
-    if (ask != 0u && ask == s_ask) {
-        end_ownership();
+    if (ask != 0u && ask == s_stamp) {
+        end_ownership();                        /* refused, early or late */
     }
 }
 
