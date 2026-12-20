@@ -409,8 +409,15 @@ static void pump(rx_port_t *p, bool final)
 
         if (lost) {
             rxu_burst_lost(&p->burst);
+            if (!final && p->tap_lost != NULL) {
+                p->tap_lost(p->tap_ctx);
+            }
         }
         for (size_t i = 0u; i < got; ++i) {
+            /* Not a byte a stop drains: the stop's frame is not applied. */
+            if (!final && p->tap != NULL) {
+                p->tap(p->tap_ctx, &ev[i], p->now_ms);
+            }
             rxu_burst_byte(&p->burst, &ev[i]);
         }
         budget -= (unsigned)got;
@@ -441,6 +448,16 @@ void rx_port_step(rx_port_t *p, bool safe, bool stop, uint32_t now_ms)
     }
     if (p->state == (uint8_t)LINK_RX_RUN) {
         pump(p, false);
+    }
+}
+
+void rx_port_tap(rx_port_t *p, rx_port_tap_fn tap, rx_port_lost_fn lost,
+                 void *ctx)
+{
+    if (p != NULL) {
+        p->tap = tap;
+        p->tap_lost = lost;
+        p->tap_ctx = ctx;
     }
 }
 

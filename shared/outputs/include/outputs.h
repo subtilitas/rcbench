@@ -177,6 +177,11 @@ typedef struct {
                                      channel k (the remote servo node's
                                      PASS-THROUGH), channel k's role naming
                                      what it drives                         */
+    uint16_t      fed;          /**< bit k: channel k takes its command from a
+                                     receiver's bus (rx_pass.c) and from
+                                     nothing else                           */
+    uint16_t      muted;        /**< bit k: channel k carries no pulse and
+                                     rests, whatever the arm says           */
 } outputs_t;
 
 /** @brief Silence after which a channel is rendered at its role's rest.  It
@@ -258,6 +263,66 @@ void outputs_reserve_pins(outputs_t *o, uint64_t mask);
 void outputs_set_passing(outputs_t *o, uint16_t mask);
 
 /**
+ * @brief The channels a receiver's bus commands (the pass-through of
+ *        shared/outputs/rx_pass.c): bit k, channel k.
+ *
+ * A channel in the set takes a command only from outputs_feed(): outputs_set()
+ * leaves it alone, so the CHANNELS page, the SERVO sweep and the throttle
+ * control cannot move it.  A channel that leaves the set goes to its role's
+ * rest at once, command and position, and keeps no value from the receiver.
+ * Channels 17 and up are never in the set.  Nothing is done when @p o is NULL.
+ *
+ * @param o     The bank.
+ * @param mask  Bit k for channel k, k below 16; 0 at every start.
+ * @param now_ms Current time in milliseconds, stamped on a channel that
+ *        leaves the set.
+ */
+void outputs_set_fed(outputs_t *o, uint16_t mask, uint32_t now_ms);
+
+/**
+ * @brief The channels that carry no pulse: bit k, channel k.
+ *
+ * A muted channel is not driven (outputs_channel_driving() says no), so its
+ * slot renders no edge, and outputs_step() holds it at its rest, so it ramps
+ * from rest when it is let go.  The arm is not touched.  Nothing is done when
+ * @p o is NULL.
+ *
+ * @param o     The bank.
+ * @param mask  Bit k for channel k, k below 16; 0 at every start.
+ */
+void outputs_set_muted(outputs_t *o, uint16_t mask);
+
+/**
+ * @brief Command a channel the set of outputs_set_fed() holds: the one writer
+ *        of a fed channel.
+ *
+ * Clamped as outputs_set() clamps, stamped as a command.
+ *
+ * @param o       The bank.
+ * @param ch      Channel index, 0 to 15, in the fed set.
+ * @param command Asked position, 0 to OUT_SPAN.
+ * @param now_ms  Current time in milliseconds.
+ * @return true when stored; false for NULL, a channel out of range or one
+ *         not in the fed set.
+ */
+bool outputs_feed(outputs_t *o, uint8_t ch, uint16_t command, uint32_t now_ms);
+
+/**
+ * @brief Holds a channel where its output has got to: its command becomes its
+ *        actual value, its clock is left alone.
+ *
+ * The one writer of a command besides outputs_set() and outputs_feed(), for
+ * the SERVO page's HOLD.  A channel a receiver feeds is refused: its command
+ * comes from the receiver's frames only.
+ *
+ * @param o  The bank.
+ * @param ch The channel.
+ * @return true when the command was written; false for a fed channel, a
+ *         channel out of range or no bank.
+ */
+bool outputs_freeze(outputs_t *o, uint8_t ch);
+
+/**
  * @brief Whether @p pin may be driven: it exists and is not in the reserved
  *        mask.
  *
@@ -333,14 +398,16 @@ void outputs_channels_apply_n(outputs_t *o, const uint16_t *regs,
 /**
  * @brief Command a channel.
  *
- * Clamped, and remembered even while disarmed.
+ * Clamped, and remembered even while disarmed.  A channel in the fed set
+ * (outputs_set_fed()) is left as it is: only outputs_feed() commands it.
  *
  * @param o The bank.
  * @param ch Channel index, 0 to OUT_MAX_CHANNELS - 1.
  * @param command Asked position, 0 to OUT_SPAN; a larger value is clamped to
  *        OUT_SPAN.
  * @param now_ms Current time in milliseconds, stamped as the last command.
- * @return true when stored, false for NULL or a channel out of range.
+ * @return true when stored, false for NULL, a channel out of range or a fed
+ *         channel.
  */
 bool outputs_set(outputs_t *o, uint8_t ch, uint16_t command, uint32_t now_ms);
 
@@ -425,7 +492,8 @@ uint8_t outputs_armed_roles(const outputs_t *o);
 bool outputs_role_armed(const outputs_t *o, out_role_t role);
 
 /**
- * @brief Whether @p ch is driven: the bank is armed for its role.
+ * @brief Whether @p ch is driven: the bank is armed for its role and the
+ *        channel is not muted (outputs_set_muted()).
  *
  * @param o The bank.
  * @param ch Channel index, 0 to OUT_MAX_CHANNELS - 1.

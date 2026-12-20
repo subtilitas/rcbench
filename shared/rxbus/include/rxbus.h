@@ -6,10 +6,10 @@
  * docs/LinkRx.md) and feeds them, one at a time with the time each arrived,
  * to the rxbus_t of the bus in use.  A bus is a decoder with a character
  * time and a silence timeout; it reports each complete frame as an
- * rxbus_frame_t.  The S.BUS decoder (shared/ui/rxbus_sbus.c, on
- * protocols/sbus) is one bus behind it; SUMD (shared/ui/rxbus_sumd.c, on
- * protocols/sumd) and CRSF (shared/ui/rxbus_crsf.c, on protocols/crsf) are
- * others; EX Bus (shared/ui/rxbus_exbus.c, on protocols/exbus) is two buses,
+ * rxbus_frame_t.  The S.BUS decoder (shared/rxbus/rxbus_sbus.c, on
+ * protocols/sbus) is one bus behind it; SUMD (shared/rxbus/rxbus_sumd.c, on
+ * protocols/sumd) and CRSF (shared/rxbus/rxbus_crsf.c, on protocols/crsf) are
+ * others; EX Bus (shared/rxbus/rxbus_exbus.c, on protocols/exbus) is two buses,
  * one for each of its bauds.  The wire numbers of the other buses are fixed
  * here, so a bus is added without a change to the link pages or the setting.
  *

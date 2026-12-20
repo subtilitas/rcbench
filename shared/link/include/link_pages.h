@@ -86,6 +86,7 @@ typedef enum {
     LINK_PAGE_RX_CTL      = 0x48, /**< a receiver's bytes on a programming port (4.51) */
     LINK_PAGE_RX_DATA     = 0x49, /**< those bytes, as blocks (4.51)        */
     LINK_PAGE_SBUS_CTL    = 0x4A, /**< S.BUS out: CH17, CH18, frame counts (4.52) */
+    LINK_PAGE_RX_PASS     = 0x4B, /**< a bus receiver's channels on the PWM outputs (4.55) */
     /* Frozen: the same numbers, layout and meaning under every major. */
     LINK_PAGE_UPDATE_CTL  = 0xF0, /**< the IOmcu's own firmware update */
     LINK_PAGE_UPDATE_DATA = 0xF1, /**< and the 64 bytes of the block in hand */
@@ -210,6 +211,9 @@ typedef enum {
  * (link_pages_rx.h): the held port's line changes bus without the pin going
  * back to the port; an older IOmcu refuses the operation with
  * LINK_NACK_BAD_VALUE.
+ * From 4.55 RX_PASS (0x4B, link_pages_rx.h) decodes the receiver's bus on the
+ * IOmcu and drives the PWM outputs from its channels; an IOmcu with a minor
+ * below 55 and boards 3 and 4 refuse it with LINK_NACK_BAD_PAGE.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
  *
@@ -222,9 +226,10 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 54, with the RX_CTL operation REFORMAT
- *         (LINK_MINOR_RX_REFORMAT). */
-#define LINK_PROTOCOL_MINOR 54u
+/** @brief The minor this build speaks: 55, with RX_PASS
+ *         (LINK_MINOR_RX_PASS) after the RX_CTL operation REFORMAT
+ *         (LINK_MINOR_RX_REFORMAT, 54). */
+#define LINK_PROTOCOL_MINOR 55u
 
 /**
  * @brief The first minor whose IDENTITY page has register 9,

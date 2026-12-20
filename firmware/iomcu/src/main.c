@@ -211,6 +211,10 @@ static const link_page_t k_pages[] = {
     { LINK_PAGE_RX_CTL,    LINK_RC_COUNT,  rx_read,        rx_write },
     { LINK_PAGE_RX_DATA,   LINK_RD_COUNT,  rx_data_read,   NULL },
 #endif
+#if IOMCU_RXP
+    /* A bus receiver's channels on the PWM outputs, decoded here. */
+    { LINK_PAGE_RX_PASS,   LINK_RP_COUNT,  rxp_read,       rxp_write },
+#endif
 #if IOMCU_SBUS
     /* The S.BUS output's CH17 and CH18 and its frame counts
      * (iomcu_sbus.c). */
@@ -1073,6 +1077,9 @@ int main(void)
         /* The receiver line: parked by a stop edge, a lost heartbeat or a
          * silent link, and by nothing else: a disarm does not touch it. */
         rx_port_step(&s_rx_port, port_safe, gate.off || update_hw_holds_arm(), now);
+        /* The bus receiver's channels onto the PWM outputs: the frames the
+         * step just took are on the bank before outputs_step() below. */
+        rxp_pass(now);
         ports_hold_follow();
         s_kst_armed = arm_now;
         ports_exclusive();

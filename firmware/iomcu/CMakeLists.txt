@@ -70,6 +70,13 @@ add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/rxuart" rxuart)
 # that sends the frames (src/outputs_hw.c); its PIO program is assembled and
 # checked below.
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/sbus" sbus)
+# The receiver buses the line's bytes are decoded as, for the pass-through
+# of a bus receiver to the PWM outputs (shared/outputs/rx_pass.c, boards 1
+# and 2).
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/sumd"   sumd)
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/crsf"   crsf)
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/exbus"  exbus)
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/rxbus"     rxbus)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/pdmini"  pdmini)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/phase_tap" phase_tap)
 # The remote servo node's pass-through: the decoder and the ring reader,
@@ -463,6 +470,7 @@ target_link_libraries(rcbench-iomcu
     rcbench_escwire_rp2350
     rcbench_openyge_rp2350
     rcbench_rxuart
+    rcbench_rxbus
     rcbench_sbus
     rcbench_i2c_txq
     rcbench_i2c_txq_rp2350

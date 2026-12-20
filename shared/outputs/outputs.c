@@ -272,9 +272,23 @@ bool outputs_set_slew(outputs_t *o, uint8_t ch, uint16_t per_s)
     return true;
 }
 
+bool outputs_freeze(outputs_t *o, uint8_t ch)
+{
+    if (o == NULL || ch >= OUT_MAX_CHANNELS
+        || (ch < 16u && (o->fed & (1u << ch)) != 0u)) {
+        return false;
+    }
+    o->channel[ch].command = outputs_actual(o, ch);
+    return true;
+}
+
 bool outputs_set(outputs_t *o, uint8_t ch, uint16_t command, uint32_t now_ms)
 {
     if (o == NULL || ch >= OUT_MAX_CHANNELS) {
+        return false;
+    }
+    /* A channel a receiver's bus commands takes nothing from here. */
+    if (ch < 16u && (o->fed & (1u << ch)) != 0u) {
         return false;
     }
     /* Clamped, not refused: see the header. */
@@ -378,6 +392,9 @@ bool outputs_channel_driving(const outputs_t *o, uint8_t ch)
     if (o == NULL || ch >= OUT_MAX_CHANNELS) {
         return false;
     }
+    if (ch < 16u && (o->muted & (1u << ch)) != 0u) {
+        return false;
+    }
     return (outputs_armed_roles(o) & OUT_ROLE_BIT(o->channel[ch].role)) != 0u;
 }
 
@@ -441,8 +458,9 @@ void outputs_step(outputs_t *o, uint32_t now_ms)
         out_channel_t *c = &o->channel[i];
         /* A channel nobody is commanding goes to rest on its own account,
          * and takes none of the others with it.  So does one of a role the
-         * arm does not cover. */
+         * arm does not cover, and a muted one. */
         if ((o->roles & OUT_ROLE_BIT(c->role)) == 0u
+            || (i < 16u && (o->muted & (1u << i)) != 0u)
             || outputs_overdue(o, (uint8_t)i, now_ms)) {
             c->actual = c->rest;
             /* And the part-unit with it: a channel that timed out and is

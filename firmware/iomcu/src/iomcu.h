@@ -51,6 +51,7 @@
 #include "esc_port.h"
 #include "yge_port.h"
 #include "oy_line.h"
+#include "rx_pass.h"
 #include "rx_port.h"
 #include "sbus_page.h"
 #include "update_hw.h"
@@ -108,6 +109,12 @@ extern iomcu_state_t s_state;
 #else
 #define IOMCU_RX 1
 #endif
+/**
+ * @brief The RX_PASS page is in this image: where the receiver pages are,
+ *        and not in the SENSE_TRACE debug image, whose RAM holds the trace
+ *        ring.  There the page is refused with LINK_NACK_BAD_PAGE.
+ */
+#define IOMCU_RXP (IOMCU_RX && !SENSE_TRACE)
 /**
  * @brief What the output drivers make true, whatever is connected; see main().
  */
@@ -699,6 +706,29 @@ uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
  * @param out Receives them.
  */
 void rx_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
+/**
+ * @brief Reads RX_PASS.
+ * @param ctx The iomcu_state_t.
+ * @param off First register.
+ * @param n   Registers.
+ * @param out Receives them.
+ */
+void rxp_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
+/**
+ * @brief Writes RX_PASS: ENABLE and MAP.
+ * @param ctx The iomcu_state_t.
+ * @param off First register.
+ * @param n   Registers.
+ * @param in  Their values.
+ * @return 0, or a link_nack_t.
+ */
+uint8_t rxp_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
+/**
+ * @brief One pass of the pass-through of a bus receiver, after the receiver
+ *        line's step and before the bank's.  Nothing on boards 3 and 4.
+ * @param now_ms The pass's clock, ms.
+ */
+void rxp_pass(uint32_t now_ms);
 
 /* iomcu_sbus.c */
 /**
@@ -1084,6 +1114,16 @@ bool hw_return_slot(uint8_t slot);
  * @brief Makes the silicon agree with the bank, binding every slot.
  */
 void hw_apply(void);
+
+/**
+ * @brief Armed, or asked to arm by a frame served earlier in this pass: the
+ *        one test of every page that refuses a change of the outputs'
+ *        configuration while the bank drives (CHAN_CFG, RX_PASS, ...).
+ *
+ * @param s  The state whose CONTROL page holds the ARM register.
+ * @return True when the bank is driving or the ARM register is set.
+ */
+bool bank_armed(const iomcu_state_t *s);
 /**
  * @brief Takes a whole CHAN_CFG page into force, when it passes the checks.
  *

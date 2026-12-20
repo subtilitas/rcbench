@@ -187,6 +187,155 @@ byte says why it started nothing, or 0. Refusals: 1 `BUSY`, 2 `TARGET`, 3
 1 to 31 the block's 62 bytes, the low byte of a register first. With no block
 waiting all 32 read 0.
 
+## Bus receiver on the PWM outputs (RX_PASS)
+
+From protocol 4.55, `RX_PASS` (0x4B) decodes the bytes of the line `RX_CTL`
+holds and drives PWM outputs from the receiver's channels. Boards 1 and 2 serve
+it (`shared/outputs/rx_pass.c`, glue in `firmware/iomcu/src/iomcu_rx.c`);
+boards 3 and 4, an IOmcu before 4.55 and the `SENSE_TRACE` debug image, whose
+RAM holds the trace ring, refuse it with `BAD_PAGE`. The IOmcu
+decodes S.BUS and SUMD; a page that asks for another bus is refused. The line
+has to be open (`RX_CTL` in `RUN`) before `ENABLE` is written. Nothing is kept
+across a restart.
+
+Each byte the line receives is given to the decoder in the main loop's pass
+that takes it, before the bank's step. A complete frame commands the mapped
+channels in that pass. The panel is not in the path: `RX_DATA` carries the same
+bytes to the RECEIVER screen unchanged.
+
+| Step | Time |
+|---|---|
+| frame's last byte to the bank's command | 0 to 1ms, mean 0.5ms (the loop runs at 1000Hz) |
+| first byte to the start of the pulse, S.BUS, PWM at 333Hz | mean 5.0ms, at most 7.0ms |
+| first byte to the start of the pulse, SUMD with 16 channels, PWM at 333Hz | mean 5.2ms, at most 7.2ms |
+| PWM at 50Hz | add 8.5ms to the mean and 17ms to the most |
+
+The times are computed from the loop period, the frame time on the wire (3.0ms
+for S.BUS, 3.2ms for SUMD) and the PWM slice's wrap; they are not measured. The
+pass time of the loop with the line open is not measured.
+
+### The map
+
+`MAP` has one register for each of the bank's channels 1 to 16, the channels
+of `CHANNELS` and `CHANNELS_HI`. Bits 0 to 7 hold the receiver channel, 1 to
+16, or 0 to leave the bank channel to the bench. Bit 8 reverses it. Two bank
+channels may name one receiver channel.
+
+The value is the receiver's pulse over 1000us to 2000us as the command 0 to
+1000, clamped. The bank's endpoints, slew and role then act as on any command:
+with the default endpoints of 1000us to 2000us the pulse equals the receiver's
+pulse to 1us, and with endpoints of 760us to 860us the same range is scaled
+onto them. S.BUS 172 to 1811 is 1000us to 2000us; SUMD is the channel word over 8.
+Reverse is the command 1000 minus the value.
+
+A bank channel can be mapped only when its role is surface and no slot renders
+it as DShot, bidirectional DShot or PPM; a channel no slot renders is accepted.
+A mapped channel that becomes a throttle or an ESC or PPM output goes back to
+the bench in the next pass, at its rest, and `FLAGS` bit 1 is set. A mapped
+channel takes no command from `CHANNELS`, the SERVO sweep, the SERVO `HOLD` or
+the throttle control while the pass-through runs; a write to those pages is
+accepted and changes nothing for it. A channel that joins the map starts at
+rest. A channel whose `MAP` entry changes carries no pulse and no command until
+the next good frame supplies its value, and `PULSING` shows that.
+
+### States
+
+| State | Number | Trigger | Mapped outputs |
+|---|---|---|---|
+| `OFF` | 0 | `ENABLE` 0 | the bench's |
+| `WAIT` | 1 | enabled, fewer than 3 good frames in a row | no pulse |
+| `LIVE` | 2 | good frames | follow the frame |
+| `HOLD` | 3 | the frame-lost flag, or a frame dropped for a wrong footer or CRC, a parity or framing error or a loss on the line | the last value |
+| `FAILSAFE` | 4 | the frame carries the failsafe flag (S.BUS bit 3, SUMD status 0x81) | no pulse at once |
+| `SILENT` | 5 | no good frame for the bus's timeout, 100ms for S.BUS and SUMD | no pulse |
+
+A channel without a pulse is not driven: its slot renders no edge. The
+state runs while the bank is SAFE and the pulse comes with the ARM, within one
+pass for a channel with no slew. The ARM is not touched by any state.
+
+- `WAIT`, `FAILSAFE` and `SILENT` return to `LIVE` after 3 good frames in a row
+  without the failsafe flag, 21ms to 42ms on S.BUS (a chosen figure, not from a
+  specification), with no new ARM. Frames count as in a row only while each
+  comes within the silence timeout (100ms on S.BUS and SUMD) of the one before:
+  a gap of that length restarts the count in every state. A frame with the failsafe or frame-lost flag or
+  a dropped frame restarts the count. `HOLD` returns to `LIVE` with one good
+  frame.
+- `HOLD` keeps the channels alive, so the bank's command timeout does not
+  take them to rest, until the silence timeout ends it.
+- Silence shorter than the timeout leaves the state and the value as they
+  are. `FAILSAFE` counts its timeout from the last frame of any kind, so a
+  receiver that sends failsafe frames stays in `FAILSAFE` and one that stops is
+  `SILENT` after 100ms.
+- A frame the bus delivers with fewer channels than the map names (SUMD with 6
+  channels, map to 8): that output carries no pulse and `FLAGS` bit 0 is set;
+  the other outputs follow.
+- A frame the decoder completes while a stop drains the line is not given to
+  it.
+
+### What stops it
+
+A STOP, an ABORT, a CLOSE, a stop edge, a lost heartbeat and a link silent for
+200ms park or close the line (above). In the pass that sees it, `ENABLE`
+becomes 0, `FLAGS` bit 2 is set, and every mapped channel goes to its role's
+rest. The pass-through stays off after the line returns: the way back is a
+write of `ENABLE` 1 with the line open again. A write of `RX_CTL` that parks the
+line acts in its own frame.
+
+An `RX_CTL` OPEN, CLOSE or REFORMAT that the page performs changes the line's source, so
+the decoder in use is not the right one: in the frame that
+carries it `ENABLE` becomes 0, `FLAGS` bit 3 is set, the mapped channels go to
+their role's rest and the decoder is dropped. A refused operation (the page answers with a reason),
+a frame sent again and any other operation change nothing. The panel shows the reason and the user taps ON
+again, which starts the decoder of the bus the line carries.
+
+`ENABLE` 0 acts at any time, in the frame that carries it. `ENABLE` 1 and any
+change of `MAP` are taken only while the bank is SAFE, with no role armed:
+while it is ARMED they are refused with `BUSY`. A write of the registers as
+they stand is taken.
+
+The receiver line stays an input. A receiver's failsafe, a lost frame and a
+silent line are states of this page; none of them is a bench error and none
+switches an output off for the bench. CRSF's link quality and a bus in to S.BUS
+out through the map are not part of it.
+
+### Registers
+
+`RX_PASS` is 42 registers.
+
+| Reg | Name | Value |
+|---|---|---|
+| 0 | `STATE` | the state above |
+| 1 | `FLAGS` | bit 0 a mapped channel is not in the frame, bit 1 a mapped channel went back to the bench, bit 2 the line stopped and `ENABLE` went to 0, bit 3 the line's configuration changed (OPEN, CLOSE, REFORMAT) and `ENABLE` went to 0; bits 1 to 3 stay until `ENABLE` changes |
+| 2 | `BUS` | the bus decoded: S.BUS is 0 and SUMD is 2; 255 while off |
+| 3 | `FRAMES` | good frames since `ENABLE`, modulo 65536 |
+| 4 | `BAD` | frames dropped since `ENABLE`; stops at 65535 |
+| 5 | `AGE_MS` | ms since the last good frame; 65535 for none, or 65535ms or more |
+| 6 | `NCH` | channels in the newest good frame |
+| 7 | `FED` | bit k: bank channel k+1 is mapped |
+| 8 | `PULSING` | bit k: bank channel k+1 is mapped and carries the receiver's value |
+| 9 | `ENABLE` | 1 while it runs; written |
+| 10 to 25 | `MAP` | bank channels 1 to 16; written |
+| 26 to 41 | `US` | receiver channels 1 to 16 in the newest good frame, us; 0 for a channel the frame lacks |
+
+A write has to lie inside registers 9 to 25. A link frame carries 4 registers
+([Frames](Link.md#frames)), so the panel writes `MAP` in 4 frames and `ENABLE`
+in one; each frame is taken whole or not at all, and the entries of a frame
+that is taken are in force together. A write that touches register 0 to 8 or
+26 to 41 is refused with `READ_ONLY`, one past register 41 with `BAD_RANGE`. `BAD_VALUE`: `ENABLE` above
+1, a `MAP` register with a bit outside 0x01FF, a receiver channel above 16,
+reverse without a channel, a bank channel that cannot be mapped, or `ENABLE` 1
+with the line not in `RUN` or on a bus the IOmcu does not decode. `BUSY`: see
+above.
+
+### Not covered
+
+Nothing here has run on a receiver or a servo; the decoders and the page are
+tested on the host against frames built from the specifications and against
+the PIO model of the line. CRSF, EX Bus and iBUS bytes are received and not
+decoded on the IOmcu; their silence timeouts (250ms, 200ms, 100ms) are in the
+bus table and take effect when their decoders run there. A receiver set to send
+failsafe values is passed as it sends them on a bus without a failsafe flag.
+
 ## Older and newer
 
 | Panel | IOmcu | What happens |
@@ -194,6 +343,8 @@ waiting all 32 read 0.
 | any | 4.50 or older | both pages `BAD_PAGE`; `LINK_CAP_RECEIVER` is not reported |
 | any | boards 3 and 4 | both pages `BAD_PAGE`; the capability is not reported |
 | 4.50 or older | 4.51 | it never touches the pages; nothing is held |
+| any | 4.54 or older | `RX_PASS` is refused with `BAD_PAGE`; `RX_CTL` and `RX_DATA` work |
+| 4.54 or older | 4.55 | it never touches `RX_PASS`; nothing is mapped |
 | 4.54 or newer | 4.51 to 4.53 | it takes the IOmcu for one without the receiver pages (NO SIGNAL, no page); nothing is opened |
 
 ## What is not measured

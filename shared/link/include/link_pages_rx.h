@@ -40,6 +40,10 @@
  *         and opens the line to change its bus. */
 #define LINK_MINOR_RX_REFORMAT 54u
 
+/** @brief The first minor with RX_PASS.  An older IOmcu refuses the page with
+ *         LINK_NACK_BAD_PAGE. */
+#define LINK_MINOR_RX_PASS 55u
+
 /** @brief Read registers of RX_CTL. */
 enum {
     LINK_RC_STATE = 0,   /**< a link_rx_state_t                              */
@@ -154,5 +158,74 @@ typedef enum {
     LINK_RX_LINE_PARK = 0,   /**< an input with its pull-down, not read      */
     LINK_RX_LINE_LISTEN      /**< receiving                                  */
 } link_rx_line_t;
+
+/**
+ * @brief The RX_PASS page (0x4B, since 4.55): a bus receiver's channels on the
+ *        PWM outputs.
+ *
+ * The IOmcu decodes the bytes of the line RX_CTL holds (S.BUS or SUMD) and
+ * commands the bank's channels from the receiver's channels, in the pass that
+ * takes the bytes.  Registers 0 to 8 and 26 to 41 are read only
+ * (LINK_NACK_READ_ONLY).  A write window lies inside registers 9 to 25: ENABLE
+ * and MAP, alone or together; it is taken whole or not at all.  docs/LinkRx.md
+ * holds the rules; shared/outputs/rx_pass.h is the code.
+ */
+enum {
+    LINK_RP_STATE = 0,   /**< a link_rxp_state_t                             */
+    LINK_RP_FLAGS,       /**< LINK_RP_F_*                                    */
+    LINK_RP_BUS,         /**< the bus decoded, an rxu_bus_t; 0xFF when off   */
+    LINK_RP_FRAMES,      /**< good frames since ENABLE, modulo 65536         */
+    LINK_RP_BAD,         /**< frames dropped for a CRC, a footer, a parity or
+                              framing error or a loss since ENABLE; stops at
+                              65535                                          */
+    LINK_RP_AGE_MS,      /**< ms since the last good frame; 65535 for none or
+                              65535 or more                                  */
+    LINK_RP_NCH,         /**< channels in the newest good frame, 0 for none  */
+    LINK_RP_FED,         /**< bit k: bank channel k is mapped (MAP not 0)    */
+    LINK_RP_PULSING,     /**< bit k: bank channel k is mapped and carries the
+                              receiver's value (not muted)                   */
+    LINK_RP_ENABLE,      /**< 1 while the pass-through runs; written         */
+    LINK_RP_MAP,         /**< 16 registers, one per bank channel 1 to 16:
+                              LINK_RP_MAP_CH, plus LINK_RP_MAP_REVERSE;
+                              written                                        */
+    LINK_RP_US = LINK_RP_MAP + 16,
+                         /**< 16 registers: receiver channel 1 to 16 in the
+                              newest good frame, us; 0 when the frame lacks
+                              it                                             */
+    LINK_RP_COUNT = LINK_RP_US + 16 /**< registers                          */
+};
+
+/** @brief Bank channels MAP covers. */
+#define LINK_RP_CHANNELS 16u
+/** @brief A MAP register: the receiver channel, 1 to 16; 0 leaves the bank
+ *         channel to the bench. */
+#define LINK_RP_MAP_CH 0x00FFu
+/** @brief A MAP register: the value is 1000 minus the command. */
+#define LINK_RP_MAP_REVERSE 0x0100u
+
+/** @brief The state of the pass-through. */
+typedef enum {
+    LINK_RXP_OFF = 0,    /**< not enabled                                    */
+    LINK_RXP_WAIT,       /**< enabled, fewer than 3 good frames: no pulse    */
+    LINK_RXP_LIVE,       /**< the mapped outputs follow the frame            */
+    LINK_RXP_HOLD,       /**< a frame was lost or dropped: the last value    */
+    LINK_RXP_FAILSAFE,   /**< the receiver sends its failsafe: no pulse      */
+    LINK_RXP_SILENT,     /**< no good frame within the bus's timeout: no pulse */
+    LINK_RXP_STATE_COUNT /**< states                                         */
+} link_rxp_state_t;
+
+/** @brief FLAGS of RX_PASS. */
+enum {
+    LINK_RP_F_MISSING = 1u << 0, /**< a mapped channel is not in the frame  */
+    LINK_RP_F_DROPPED = 1u << 1, /**< a mapped channel went back to the bench
+                                      because its channel became a throttle
+                                      or a DShot or PPM output             */
+    LINK_RP_F_CUT     = 1u << 2, /**< the line stopped (STOP, ABORT, CLOSE, a
+                                      lost link): ENABLE went to 0         */
+    LINK_RP_F_BUS     = 1u << 3, /**< the line's configuration changed (OPEN,
+                                      CLOSE or REFORMAT of RX_CTL): ENABLE
+                                      went to 0, and the decoder of the old
+                                      bus is gone; ON asks again          */
+};
 
 #endif /* LINK_PAGES_RX_H */

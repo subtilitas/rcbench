@@ -112,13 +112,14 @@ static void command_surfaces(const servo_page_t *p, outputs_t *o,
  * channel's clock is left alone, so it rests when it would have.
  *
  * @param p The page state, for the target range.
- * @param o The outputs bank. Each surface's command becomes its actual value.
+ * @param o The outputs bank. Each surface's command becomes its actual value;
+ *          a channel a receiver feeds keeps the receiver's command.
  */
 static void freeze_surfaces(const servo_page_t *p, outputs_t *o)
 {
     for (uint8_t ch = target_first(p); ch < target_end(p); ++ch) {
         if (o->channel[ch].role == OUT_ROLE_SURFACE) {
-            o->channel[ch].command = outputs_actual(o, ch);
+            (void)outputs_freeze(o, ch);
         }
     }
 }

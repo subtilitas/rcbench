@@ -1,7 +1,8 @@
 /**
  * @file
- * @brief The RX_CTL and RX_DATA pages and the port's hardware they drive; see
- * iomcu.h for the other files.  rx_port.c decides; these do what it says.
+ * @brief The RX_CTL, RX_DATA and RX_PASS pages and the port's hardware they
+ * drive; see iomcu.h for the other files.  rx_port.c and rx_pass.c decide;
+ * these do what they say.
  *
  * The page receives a receiver's bus on a programming port's pin
  * (protocols/rxuart).  It holds the port's PWM and nothing else: no ARM, no
@@ -15,6 +16,20 @@
 #if IOMCU_RX
 
 #include "rxu_line.h"
+
+#if IOMCU_RXP
+/** @brief The pass-through of a bus receiver to the PWM outputs. */
+static rx_pass_t s_rx_pass;
+/**
+ * @brief Whether the receiver line listens: the page holds it and a stop has
+ *        not parked it.
+ * @return true while RX_CTL is RUN.
+ */
+static bool rxp_line_run(void)
+{
+    return rx_port_state(&s_rx_port) == LINK_RX_RUN;
+}
+#endif
 
 /** @brief The receiver line: one state machine, 11 words, 2 DMA channels. */
 static rxu_line_t s_rx_line;
@@ -164,6 +179,10 @@ void rx_init(void)
     };
 
     (void)rx_port_init(&s_rx_port, &hw);
+#if IOMCU_RXP
+    rx_pass_init(&s_rx_pass, &s_outputs);
+    rx_port_tap(&s_rx_port, rx_pass_tap, rx_pass_tap_lost, &s_rx_pass);
+#endif
 }
 
 void rx_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
@@ -178,7 +197,18 @@ uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     /* The masks as they stand at this command: a PROG or OUTPUTS write
      * earlier in the same batch of frames counts. */
     ports_exclusive();
+#if IOMCU_RXP
+    /* A new configuration of the line (an accepted OPEN, CLOSE or REFORMAT)
+     * ends the pass-through at once: its decoder belongs to the bus held
+     * before. */
+    const uint8_t nack = rx_pass_rx_ctl_write(&s_rx_pass, &s_rx_port, off, n,
+                                              in, s_now_ms);
+    /* A STOP, ABORT or CLOSE of the line ends the pass-through in this
+     * frame, not at the next pass. */
+    rx_pass_step(&s_rx_pass, rxp_line_run(), s_now_ms);
+#else
     const uint8_t nack = rx_port_write(&s_rx_port, off, n, in, s_now_ms);
+#endif
 
     /* From this frame on KST, HITEC, ESC_WIRE and YGE_PROG refuse, and the
      * port's pulses end.  ARM and the SUPPLY page are not touched. */
@@ -193,6 +223,32 @@ void rx_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
     (void)ctx;
     rx_port_data_read(&s_rx_port, off, n, out);
 }
+
+#if IOMCU_RXP
+void rxp_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
+{
+    (void)ctx;
+    rx_pass_read(&s_rx_pass, off, n, out, s_now_ms);
+}
+
+uint8_t rxp_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
+{
+    (void)ctx;
+    const rx_pass_ctx_t c = {
+        .armed = bank_armed(&s_state),
+        .line_run = rxp_line_run(),
+        .bus = s_rx_port.bus,
+    };
+
+    return rx_pass_write(&s_rx_pass, off, n, in, &c, s_now_ms);
+}
+
+void rxp_pass(uint32_t now_ms)
+{
+    rx_pass_step(&s_rx_pass, rxp_line_run(), now_ms);
+}
+
+#endif
 
 #else  /* boards 3 and 4: no page */
 
@@ -227,4 +283,30 @@ void rx_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
     (void)out;
 }
 
+#endif
+
+#if !IOMCU_RXP
+/* No RX_PASS here: boards 3 and 4, and the SENSE_TRACE image. */
+
+void rxp_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
+{
+    (void)ctx;
+    (void)off;
+    (void)n;
+    (void)out;
+}
+
+uint8_t rxp_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
+{
+    (void)ctx;
+    (void)off;
+    (void)n;
+    (void)in;
+    return (uint8_t)LINK_NACK_BAD_PAGE;
+}
+
+void rxp_pass(uint32_t now_ms)
+{
+    (void)now_ms;
+}
 #endif

@@ -15,6 +15,13 @@ history is in git.
   18,988 bytes. `tools/check_ram.py --check` fails in CI when an IOmcu image's
   margin is under 4,096 bytes
   ([Performance: IOmcu SRAM](docs/Performance.md#iomcu-sram)).
+- Link 4.55: RX_PASS (0x4B) decodes S.BUS or SUMD on the IOmcu and drives
+  the PWM outputs of boards 1 and 2 from the receiver's channels, through a
+  MAP of 16 entries (receiver channel 1 to 16 and a reverse bit). A failsafe
+  frame gives no pulse at once, three good frames bring the outputs back, and
+  STOP, ABORT, an error, heartbeat loss and a silent link switch the outputs
+  off and clear ENABLE. A throttle channel is refused. An IOmcu before 4.55 and
+  boards 3 and 4 refuse the page with `BAD_PAGE`. The panel half follows.
 - PWM copy of an S.BUS channel, IOmcu half: an OUTPUTS slot with the driver PWM,
   one channel and a first channel inside the S.BUS slot's range renders that
   channel's pulse on its pin, the value the frame carries through the same
