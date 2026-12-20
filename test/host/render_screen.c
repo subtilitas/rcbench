@@ -88,6 +88,7 @@
 #include "render_versions.h"
 #include "render_iomcu.h"
 #include "render_srvn.h"
+#include "out_bind.h"
 #include "outputs_screen.h"
 #include "picker_screen.h"
 #include "port_view.h"
@@ -5029,6 +5030,7 @@ static ui_screen_id_t servo_view_screen(const char *view)
         { "servo-hub", false, SERVO_FN_HUB },
         { "servo-hv-live", true, SERVO_FN_KST },
         { "servo-settings", true, SERVO_FN_HUB },
+        { "servo-sbus-settings", true, SERVO_FN_LIVE },
         { "servo-label-", false, SERVO_FN_HUB },
         { "servo-rate-", false, SERVO_FN_HUB },
         { "servo-warning", true, SERVO_FN_HUB },
@@ -5260,6 +5262,27 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
             if (p2 && kst_panel_notes_rect().w > 0) {
                 ktap(kst_panel_notes_rect());
             }
+        } else if (strcmp(view, "servo-sbus-settings") == 0) {
+            /* LIVE's list with the output bound as S.BUS FAST: the S.BUS
+             * block at the foot, scrolled into view, the line's rate and
+             * 1234 frames read, CH17 on. */
+            const outbind_proto_t *pr = outbind_protos();
+            uint8_t sb = 0u;
+            for (uint8_t i = 1; i < OUTBIND_PROTOS; ++i) {
+                if (strcmp(pr[i].name, "S.BUS FAST") == 0) {
+                    sb = i;
+                }
+            }
+            servo_screen_set_pins(1ull << 5, true);
+            servo_screen_set_pin_protocol(sb);
+            servo_screen_set_sbus_counts(true, 1234u, 0u);
+            settings_set(SET_SBUS_ID, 2.0f);
+            settings_set(SET_SBUS_CH17, 1.0f);
+            ui_router_goto(id);
+            ui_router_tick(0.02f);
+            tap(SV_FOOT_SET_X, UI_BAND_H + SV_FOOT_Y);
+            ui_setlist_scroll_to((ui_setlist_t *)servo_screen_list(),
+                                 servo_screen_list()->host->count() - 4);
         } else if (strcmp(view, "servo-hv") == 0) {
             /* LIVE with the PD mini off and set to 7.40V: SUPPLY reads TAP:
              * HV WARNING in red, and a tap on it opens OUTPUT ON's HV

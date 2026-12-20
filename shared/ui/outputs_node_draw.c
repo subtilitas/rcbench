@@ -53,7 +53,7 @@ gfx_rect_t outputs_node_face_rect(void)
 static gfx_rect_t pop(void)
 {
     return gfx_rect_make(POP_X, POP_Y, POP_W,
-                         (int)OUTBIND_PROTOS * POP_ROW + 8);
+                         (int)OUTBIND_LIST_ROWS * POP_ROW + 8);
 }
 
 gfx_rect_t outputs_node_row_rect(int i)
@@ -203,7 +203,7 @@ static void event(const touch_event_t *evt)
     if (evt->type == TOUCH_EVENT_DOWN) {
         on_touched();
         if (on_s.open) {
-            for (int i = 0; i < (int)OUTBIND_PROTOS; ++i) {
+            for (int i = 0; i < (int)OUTBIND_LIST_ROWS; ++i) {
                 if (inside(outputs_node_row_rect(i), x, y)) {
                     on_s.hit = ON_HIT_POP;
                     on_s.hit_index = i;
@@ -346,7 +346,7 @@ static void draw_cell(gfx_canvas_t *c, unsigned k)
 static void draw_popup(gfx_canvas_t *c)
 {
     ui_choice_list(c, pop());
-    for (int i = 0; i < (int)OUTBIND_PROTOS; ++i) {
+    for (int i = 0; i < (int)OUTBIND_LIST_ROWS; ++i) {
         ui_choice_row(c, outputs_node_row_rect(i), outputs_proto_name((uint8_t)i),
                       &outbind_protos()[i] == chosen(),
                       on_s.hit == ON_HIT_POP && on_s.hit_index == i);

@@ -59,6 +59,38 @@ TEST_CASE(the_protocol_list_opens_and_a_choice_closes_it)
 }
 
 /*
+ * The two S.BUS entries are rows of a second column, offered while the IOmcu
+ * reports S.BUS output: a press where the row would be picks nothing without
+ * it and the entry with it, and the PROG PORT entries follow in the third.
+ */
+TEST_CASE(the_s_bus_entries_are_picked_only_while_the_iomcu_sends_s_bus)
+{
+    for (int fast = 0; fast < 2; ++fast) {
+        const int row = proto_row(fast ? "S.BUS FAST" : "S.BUS");
+        outbind_set_sbus(false);
+        fresh();
+        choose_proto(row);
+        CHECK(outputs_screen_binding()->proto != row);
+        CHECK(!outputs_screen()->covered());        /* and the list is shut */
+        outbind_set_sbus(true);
+        fresh();
+        choose_proto(row);
+        CHECK_EQ(outputs_screen_binding()->proto, row);
+        /* One pin takes it, with its 8 channels, and a second pin is
+         * refused. */
+        tap_pin(0);
+        CHECK_EQ(outbind_chosen(outputs_screen_binding()), 1);
+        CHECK_EQ(outbind_channels_used(outputs_screen_binding()), 8);
+        tap_pin(1);
+        CHECK_EQ(outbind_chosen(outputs_screen_binding()), 1);
+        CHECK_EQ(s_applied, 1);
+    }
+    /* The eighth row of the first column is still DSHOT600 BIDIR. */
+    choose_proto((int)OUTBIND_LIST_ROWS - 1);
+    CHECK_EQ(outputs_screen_binding()->proto, proto_row("DSHOT600 BIDIR"));
+}
+
+/*
  * A pick in the list writes nothing, whichever entry it is.  It changes
  * what the screen shows and which set the next tick joins; the pages a
  * binding renders to are the same before and after, and a write of them
@@ -204,7 +236,7 @@ TEST_CASE(a_release_the_tracker_makes_for_a_jump_picks_nothing)
     feed_tap(FEED_LONE, DD_X + DD_W / 2, DD_Y + DD_H / 2 + UI_BAND_H);
     finger(FEED_LONE, DD_X + 40,
            DD_Y + 4 + POP_ROW / 2 + UI_BAND_H);         /* row 0: off */
-    finger(FEED_LONE, DD_X + 40 + 2 * OU_POP_COL_W,
+    finger(FEED_LONE, DD_X + 40 + 3 * OU_POP_COL_W,
            DD_Y + 4 + POP_ROW / 2 + UI_BAND_H);            /* off the list */
     lift(FEED_LONE);
     CHECK_EQ(outputs_screen_binding()->proto, proto_row("SERVO PWM"));
@@ -761,6 +793,9 @@ TEST_CASE(nothing_can_be_ticked_while_the_protocol_is_off)
 
 int main(void)
 {
+    /* The IOmcu reports S.BUS output: its two entries are in the list. */
+    outbind_set_sbus(true);
+    RUN(the_s_bus_entries_are_picked_only_while_the_iomcu_sends_s_bus);
     RUN(a_pick_calls_the_apply_seam_for_no_entry);
     RUN(the_protocol_list_opens_and_a_choice_closes_it);
     RUN(an_open_list_can_be_left_without_choosing);

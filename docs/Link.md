@@ -1216,6 +1216,16 @@ servo accepts, which bits a servo reads CH17 and CH18 from (another source
 places them at bits 7 and 6), the pad's rise and fall on the carrier, the
 character timing on the pad, and `NOT_SENT` on the chip.
 
+The panel offers the driver as the OUTPUTS entries S.BUS and S.BUS FAST
+only while IDENTITY reports `LINK_CAP_SBUS_OUT` and the minor is 4.52 or
+more. It writes `FLAGS` when the wanted value changes and every 1,000ms, so
+an IOmcu that restarted holds the value again within that time; a refused
+write is not sent again until the value changes. It reads `FRAMES` and
+`NOT_SENT` in the same pass. `test_sbus_link` runs this against the page's
+code over a modelled bus: the period across the wrap of the 32-bit
+millisecond clock, a refusal, a lost answer, the counts across 65535 and an
+IOmcu that restarted.
+
 ### The INA3221 map and windows
 
 SENSE_MAP (0x35), SENSE_LIMIT (0x36), SENSE_WIN_A (0x37) and SENSE_WIN_B

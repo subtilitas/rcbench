@@ -567,6 +567,9 @@ static void draw_list(gfx_canvas_t *c)
 {
     ui_choice_list(c, pk_pop_rect());
     for (uint8_t i = 0; i < OUTBIND_PROTOS; ++i) {
+        if (!outbind_proto_offered(i)) {
+            continue;
+        }
         ui_choice_row(c, picker_screen_list_row(i), outputs_proto_name(i),
                       s.port < 0 && i == pk_proto_shown(),
                       s.hit_kind == HIT_ROW && s.hit == (int)i);

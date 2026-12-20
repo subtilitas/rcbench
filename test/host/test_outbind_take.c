@@ -29,7 +29,8 @@
 #define CARRIER ((uint16_t)OUTBIND_BOARD_RBMOD)
 
 /* The protocol table's order (the_protocol_table_is_the_one_named_here). */
-enum { P_OFF, P_SERVO, P_MOTOR, P_PPM, P_D300, P_D600, P_D300B, P_D600B };
+enum { P_OFF, P_SERVO, P_MOTOR, P_PPM, P_D300, P_D600, P_D300B, P_D600B,
+       P_SBUS, P_SBUS_FAST };
 
 /* A binding that was read, with no port and no interface. */
 static const outbind_take_ctx_t k_read = { .read = true };
@@ -107,11 +108,12 @@ TEST_CASE(the_protocol_table_is_the_one_named_here)
 {
     static const char *const names[OUTBIND_PROTOS] = {
         "OFF", "SERVO PWM", "MOTOR PWM", "PPM", "DSHOT300", "DSHOT600",
-        "DSHOT300 BIDIR", "DSHOT600 BIDIR",
+        "DSHOT300 BIDIR", "DSHOT600 BIDIR", "S.BUS", "S.BUS FAST",
     };
     for (uint8_t i = 0; i < OUTBIND_PROTOS; ++i) {
         CHECK_STR_EQ(outbind_protos()[i].name, names[i]);
     }
+    CHECK_EQ(P_SBUS_FAST + 1, (int)OUTBIND_PROTOS);
 }
 
 /*
@@ -547,10 +549,17 @@ TEST_CASE(a_full_bench_still_moves_a_pin)
 
 /*
  * The binding a sweep step starts from: @p loser holds pin @p i and, when
- * neither protocol is PPM, one more pin that shares no compare register
+ * neither protocol is PPM or S.BUS, one more pin that shares no compare register
  * with @p i, and a DShot protocol that is neither holds a third pin.  Every
  * move from it is possible.  Returns false when the board has no such pins.
  */
+/** @brief Whether the protocol renders 8 channels on its one pin: PPM and the
+ *         S.BUS entries, which fill the binding's channels alone. */
+static bool eight_channels(uint8_t proto)
+{
+    return proto == P_PPM || proto == P_SBUS || proto == P_SBUS_FAST;
+}
+
 static bool sweep_start(outbind_t *b, uint8_t i, uint8_t loser,
                         uint8_t taker)
 {
@@ -560,7 +569,7 @@ static bool sweep_start(outbind_t *b, uint8_t i, uint8_t loser,
     if (!outbind_toggle(b, i)) {
         return false;
     }
-    if (loser == P_PPM || taker == P_PPM) {
+    if (eight_channels(loser) || eight_channels(taker)) {
         return true;
     }
     uint8_t other = P_D300;
@@ -584,7 +593,7 @@ static bool sweep_start(outbind_t *b, uint8_t i, uint8_t loser,
 }
 
 /*
- * Every pair of the 7 protocols on every pin of the RP2350-CAN: the pin
+ * Every pair of the 9 protocols on every pin of the RP2350-CAN: the pin
  * moves, and moving it back gives the binding and its pages bit for bit.
  * Every slot keeps its pin and its first channel through both moves.
  */
@@ -636,8 +645,8 @@ TEST_CASE(moving_a_pin_back_restores_the_binding_bit_for_bit)
             }
         }
     }
-    /* 20 pins the IOmcu does not reserve, 42 ordered pairs. */
-    CHECK_EQ(moves, 20u * 42u);
+    /* 20 pins the IOmcu does not reserve, 72 ordered pairs of 9 protocols. */
+    CHECK_EQ(moves, 20u * 72u);
 }
 
 /* What a move writes is a binding outbind_trim() leaves as it is: no pin
@@ -707,6 +716,8 @@ TEST_CASE(null_arguments_change_nothing)
 
 int main(void)
 {
+    /* The IOmcu reports S.BUS output: its two entries are in the list. */
+    outbind_set_sbus(true);
     RUN(the_protocol_table_is_the_one_named_here);
     RUN(a_pin_of_another_protocol_moves_and_keeps_every_channel_number);
     RUN(the_moved_channel_changes_role_and_no_other_does);

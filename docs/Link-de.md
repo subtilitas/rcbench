@@ -1334,6 +1334,16 @@ akzeptiert, aus welchen Bits ein Servo CH17 und CH18 liest (eine andere Quelle
 legt sie auf die Bits 7 und 6), Anstieg und Abfall des Pads auf dem Carrier,
 das Zeichentiming auf dem Pad und `NOT_SENT` auf dem Chip.
 
+Das Panel bietet den Treiber als die OUTPUTS-Einträge S.BUS und S.BUS FAST nur
+an, solange IDENTITY `LINK_CAP_SBUS_OUT` meldet und die Minor 4.52 oder höher
+ist. Es schreibt `FLAGS`, wenn sich der gewünschte Wert ändert, und alle
+1.000ms, ein IOmcu, der neu gestartet ist, hält den Wert also innerhalb dieser
+Zeit wieder; ein abgelehntes Schreiben wird erst gesendet, wenn sich der Wert
+ändert. Es liest `FRAMES` und `NOT_SENT` im selben Durchlauf. `test_sbus_link`
+führt das gegen den Code der Page über einem modellierten Bus aus: die Periode
+über den Überlauf der 32-Bit-Millisekundenuhr, eine Ablehnung, eine verlorene
+Antwort, die Zähler über 65535 und einen IOmcu, der neu gestartet ist.
+
 ### Die INA3221-Map und ihre Fenster
 
 SENSE_MAP (0x35), SENSE_LIMIT (0x36), SENSE_WIN_A (0x37) und SENSE_WIN_B
