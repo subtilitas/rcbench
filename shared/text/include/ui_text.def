@@ -1721,8 +1721,8 @@ UI_TEXT(AN_NOTHING_YET, 68,
     "No data decoded yet.",
     "Noch keine Daten dekodiert.")
 UI_TEXT(AN_BYTES, 68,
-    "%u bytes; a %uus gap separates frames",
-    "%u Bytes; %uus Pause zwischen den Frames")
+    "%u bytes; the decoder ends a frame at a %uus silence",
+    "%u Bytes; der Decoder beendet einen Frame nach %uus Stille")
 /* The bus face and the BUS row while the bus is searched for: the face's
  * entry for the search, the row while a bus is on trial, and while one was
  * found; then the state's line.  The names are those of the bus list. */
@@ -1825,6 +1825,28 @@ UI_TEXT(AN_STAT_RESYNC, 0,
 UI_TEXT(AN_STAT_BAD_TAIL, 0,
     "BAD TAIL",
     "BAD TAIL")
+/* RAW DATA's line counters.  PARITY and FRAMING count bytes, LOST counts
+ * events on the line, DROPPED counts records the IOmcu could not hold,
+ * BYTES and BURSTS count what the line received; the counter names stay
+ * English in German, as RESYNC and BAD TAIL do. */
+UI_TEXT(AN_STAT_PARITY, 0,
+    "PARITY",
+    "PARITY")
+UI_TEXT(AN_STAT_FRAMING, 0,
+    "FRAMING",
+    "FRAMING")
+UI_TEXT(AN_STAT_LOST, 0,
+    "LOST",
+    "LOST")
+UI_TEXT(AN_STAT_DROPPED, 0,
+    "DROPPED",
+    "DROPPED")
+UI_TEXT(AN_STAT_BYTES, 0,
+    "BYTES",
+    "BYTES")
+UI_TEXT(AN_STAT_BURSTS, 0,
+    "BURSTS",
+    "BURSTS")
 /* The receiver's own radio link report, where the bus carries one (CRSF):
  * received signal strength in dBm, link quality in percent, signal to noise
  * ratio in dB.  The same abbreviations in German. */

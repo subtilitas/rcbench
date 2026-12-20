@@ -4060,7 +4060,7 @@ by up to three lines of 12 x 24 explanation. BUS, RATE, FRAMES, RESYNC,
 BAD TAIL (BAD CRC on a bus whose frames end in a CRC) and LINE ERR use 26px rows. CH17 and CH18 are 36px lamps side by
 side that light when the channel is set; they are not interactive and are drawn for S.BUS only. CHANNELS and RAW DATA are
 150 x 48px tabs. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes,
-and decoder counts in 8 x 16, and the list of the outputs the receiver drives
+the decoder counts and the line counts (PARITY, FRAMING, LOST, DROPPED, BYTES, BURSTS; [RAW DATA](Receivers.md#raw-data)) in 8 x 16, and the list of the outputs the receiver drives
 (below). The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
 Right of the tabs are two choice faces, 48px tall: the bus (a list of AUTO, S.BUS, SUMD, CRSF, EX125 and EX250) and the programming port, named as the SERVO

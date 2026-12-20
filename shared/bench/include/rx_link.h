@@ -151,6 +151,7 @@ typedef struct {
     uint32_t      framing;  /**< bytes with a low stop bit                   */
     uint32_t      lost;     /**< losses on the line                          */
     uint32_t      dropped;  /**< records the page's queue did not hold       */
+    uint32_t      bursts;   /**< bursts started since the OPEN, to 65535     */
     uint32_t      bursts_cut; /**< bursts this end dropped for an error      */
     uint32_t      now_ms;   /**< the time of this reading                    */
 } rx_link_feed_t;

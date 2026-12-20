@@ -137,6 +137,56 @@ Kanalwerte. Schalte zum Prüfen des Failsafe-Verhaltens den Sender aus und beoba
 das Zustandsfeld. Bei den meisten Empfängern ist
 das Failsafe-Verhalten einstellbar.
 
+## ROHDATEN
+
+Der Tab ROHDATEN von RECEIVER zeigt die Bytes des letzten Frames, acht je Zeile,
+und darunter diese Zeilen:
+
+- Die Bytezahl des Frames und die Framelücke des Busses: die Stille, bei der der
+  Decoder einen Frame beendet. Die Lücke ist eine Konstante des Protokolls
+  (2000us bei S.BUS, 1000us bei SUMD), keine Messung am Empfänger. Ein Bus, der
+  einen Frame durch Länge und CRC (Cyclic Redundancy Check) beendet, zeigt keine Lücke.
+- RESYNC und BAD TAIL (BAD CRC, wo die Frames mit einer CRC enden): die Zähler
+  des Decoders.
+- PARITY, FRAMING, LOST und DROPPED: die Teile von LEITUNG (LINE ERR).
+- BYTES und BURSTS: was die Leitung empfangen hat.
+
+Alle Zähler zählen ab dem Öffnen der Leitung. Der IOmcu führt sie; jeder hält
+bei 65535 an, außer BYTES. Ein Zähler zeigt `---`, solange die Leitung nicht
+hört.
+
+| Zähler | Zählt | Einheit |
+| --- | --- | --- |
+| PARITY | Bytes mit falschem Paritätsbit | je Byte |
+| FRAMING | Bytes mit niedrigem Stoppbit | je Byte |
+| LOST | Verluste auf der Leitung: der Empfangsring rundum beschrieben, bevor ein Lesen kam (Stillstand von 178ms oder mehr), ein stehengebliebener FIFO (First-in-first-out-Puffer), ein DMA-Fehler (Direct Memory Access) | je Ereignis |
+| DROPPED | Records, die die Warteschlange des IOmcu zum Panel nicht halten konnte | je Record |
+| BYTES | empfangene Bytes | je Byte |
+| BURSTS | begonnene Bursts: Bytes mit weniger als 4 Zeichenzeiten Abstand sind ein Burst | je Burst |
+
+LEITUNG auf der Zustandskarte ist PARITY + FRAMING + LOST + DROPPED. Wächst
+LEITUNG, während RESYNC und BAD TAIL bei 0 bleiben, zeigen diese Zeilen, ob die
+Bytes des Empfängers falsch sind (PARITY, FRAMING) oder die Leitung oder das
+Panel sie verloren haben (LOST, DROPPED).
+
+![ROHDATEN mit den Leitungszählern](img/de/analyser-raw-lineerr.png)
+
+Die Blöcke von ROHDATEN haben feste Plätze: das Bytegitter in den linken
+278px ab Körper-y 112, die Liste der Ausgänge, die der Empfänger steuert
+([Empfänger auf PWM-Ausgängen](#empfänger-auf-pwm-ausgängen)), ab x 308 und die
+vier Zeilen (Bytezahl, Decoderzähler, zwei Zeilen Leitungszähler) unter
+beiden, ab y 300 im Abstand von 20px. Die Zeilen enden bei y 376, über dem
+Feld PROG 5V bei y 380. Die Byte-Zeilen stehen bis zu 8 Zeilen (64 Bytes)
+24px auseinander, darüber 18px, sodass ein Frame von bis zu 72 Bytes (SUMD 69,
+CRSF 64, EX Bus 32, S.BUS 25) über y 300 endet. Die Liste hat 8 Zeilen je
+Spalte, zwei Spalten für 9 bis 16 Ausgänge. Ohne dekodierten Frame steht der
+Text "Noch keine Daten dekodiert." an der Stelle des Gitters; die Zeilen der
+Bytezahl und des Decoders entfallen.
+
+![ROHDATEN mit einem 72-Byte-Frame und dem Feld PROG 5V](img/de/analyser-raw-long-rbmod.png)
+
+![ROHDATEN ohne Frame, mit 16 zugeordneten Ausgängen und dem Feld PROG 5V](img/de/analyser-raw-nodata-rbmod.png)
+
 ## S.BUS
 
 - Keine Prüfsumme. Der Decoder erkennt Framegrenzen an der Lücke zwischen den
