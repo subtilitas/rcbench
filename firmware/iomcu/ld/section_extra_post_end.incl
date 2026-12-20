@@ -1,0 +1,30 @@
+/* The rsn and rsn9 images: the DMA (direct memory access) rings, which a
+   channel wraps on their size and which therefore start on a boundary of
+   their size, at the top of the 512KiB of SRAM.  RING_ZONE_BYTES (the
+   CMake file) is their total:
+
+       tone capture ring    16KiB  .ring_zone.tone
+       pass-through states  32KiB  .ring_zone.pass_states
+       pass-through stamps  32KiB  .ring_zone.pass_stamps
+
+   The pass-through rings are not in the rsn9 console image.  Left in .bss,
+   the linker puts them first and starts .bss on a boundary of the largest
+   one, so 1 byte more of .data moved .bss up by 32KiB.  Here they stay where
+   they are while .data and .bss grow, and the gap from the end of .bss to
+   the zone is the RAM margin.  The rings are cleared at start by
+   tone_start() and pass_cap_start(), not by the start-up code. */
+SECTIONS
+{
+    .ring_zone (ORIGIN(RAM) + LENGTH(RAM) - RING_ZONE_BYTES) (NOLOAD) :
+    {
+        __ring_zone_start__ = .;
+        *(.ring_zone.tone)
+        *(.ring_zone.pass_states)
+        *(.ring_zone.pass_stamps)
+        __ring_zone_end__ = .;
+    } > RAM
+    ASSERT(SIZEOF(.ring_zone) == RING_ZONE_BYTES,
+           "the rings do not fill RING_ZONE_BYTES: CMakeLists.txt and ld/ disagree")
+    ASSERT(__end__ <= __ring_zone_start__,
+           "RAM overflowed: .data and .bss run into the DMA rings")
+}
