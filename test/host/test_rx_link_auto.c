@@ -548,6 +548,89 @@ TEST_CASE(an_iomcu_before_4_54_runs_no_search_and_changes_no_bus_on_a_held_port)
     CHECK(h.reforms >= 1u);
 }
 
+TEST_CASE(an_iomcu_before_4_54_gives_no_pin_back_while_the_screen_asks_for_the_port)
+{
+    /* The OPEN, then lost replies, then a pick of another bus at each pass
+     * from the OPEN's: the line is never closed to change the bus. */
+    for (unsigned drop = 0u; drop <= 6u; ++drop) {
+        for (unsigned after = 0u; after <= 40u; after += 1u) {
+            begin(RXBUS_COUNT);
+            rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+            h.pwm_armed = true;
+            g_ask = RXBUS_SBUS;
+            g_inject_choice = true;
+            auto_ms(1u);
+            g_drop = drop;
+            auto_ms(after);
+            g_ask = RXBUS_SUMD;
+            g_inject_choice = true;
+            auto_ms(400u);
+            CHECK_EQ(h.gives, 0u);
+            CHECK_EQ(h.pwm_windows, 0u);
+            CHECK_EQ(h.pwm_pulses, 0u);
+            CHECK(h.takes <= 1);
+            CHECK_EQ(h.reforms, 0u);
+        }
+    }
+}
+
+TEST_CASE(on_an_iomcu_before_4_54_random_asks_and_lost_replies_never_give_the_pin_back)
+{
+    for (uint32_t seed = 1u; seed <= 30u; ++seed) {
+        uint32_t r = seed * 2654435761u | 1u;
+        uint32_t deaf_until = 0u;
+        bool opened = false;
+
+        begin(RXBUS_COUNT);
+        rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+        h.pwm_armed = true;
+        for (uint32_t t = 0u; t < 20000u; ++t) {
+            r ^= r << 13;
+            r ^= r >> 17;
+            r ^= r << 5;
+            switch (r % 400u) {
+            case 0:                       /* a pick: a bus or AUTO */
+                g_ask = (r >> 12) % 3u == 0u
+                            ? (uint8_t)RXBUS_AUTO_ASK
+                            : (uint8_t)rxbus_auto_at((r >> 14) % rxbus_auto_count());
+                g_inject_choice = true;
+                break;
+            case 1:                       /* the tap on the state block */
+                g_inject_restart = true;
+                break;
+            case 2:                       /* a STOP of the screen */
+                g_inject_stop = true;
+                break;
+            case 3:                       /* replies lost */
+                g_drop = (r >> 9) % 6u;
+                deaf_until = t + 5u + (r >> 11) % 120u;
+                break;
+            case 4:                       /* the page parks itself */
+                g_safe = false;
+                break;
+            default:
+                break;
+            }
+            if (r % 400u > 4u && (r >> 10) % 60u == 0u) {
+                g_safe = true;
+            }
+            g_deaf = t < deaf_until;
+            auto_ms(1u);
+            if (h.takes > 0) {
+                opened = true;
+            }
+            /* The screen asks for the port the whole time: once the page
+             * holds the pin, nothing gives it back. */
+            if (opened) {
+                CHECK_EQ(h.gives, 0u);
+                CHECK_EQ(h.pwm_windows, 0u);
+                CHECK_EQ(h.pwm_pulses, 0u);
+                CHECK(h.takes <= 1);
+            }
+        }
+    }
+}
+
 TEST_CASE(a_refused_or_failed_reformat_is_not_sent_again_and_the_next_ask_tries)
 {
     uint16_t seq0;
@@ -919,6 +1002,8 @@ int main(void)
     RUN(the_stop_and_ask_numbers_order_across_the_32_bit_wrap);
     RUN(auto_changes_the_bus_without_the_port_getting_its_pin_or_its_pwm_back);
     RUN(an_iomcu_before_4_54_runs_no_search_and_changes_no_bus_on_a_held_port);
+    RUN(an_iomcu_before_4_54_gives_no_pin_back_while_the_screen_asks_for_the_port);
+    RUN(on_an_iomcu_before_4_54_random_asks_and_lost_replies_never_give_the_pin_back);
     RUN(a_refused_or_failed_reformat_is_not_sent_again_and_the_next_ask_tries);
     RUN(a_stop_after_a_restart_is_never_undone_by_what_the_page_reports_next);
     RUN(a_choice_of_auto_or_of_the_same_bus_while_parked_resumes_the_line);

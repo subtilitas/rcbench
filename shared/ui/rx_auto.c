@@ -67,9 +67,17 @@ void rx_auto_pass(rx_auto_t *a, rx_link_t *l, rxbus_set_t *set, bool open,
         /* Before 4.54 every step of the search would give the pin back to the
          * port between two buses: no search; the line is closed and the
          * screen says why. */
+        uint8_t hp;
+        uint8_t hb;
+
         a->on = false;
         a->refused = true;
-        rx_link_want(l, false, port, decoder(set, RXBUS_SBUS));
+        /* A line held stays as it is; none is opened. */
+        if (rx_link_pin_held(l, &hp, &hb) && hp == (uint8_t)(port & 3u)) {
+            rx_link_want(l, true, port, decoder(set, (rxbus_id_t)hb));
+        } else {
+            rx_link_want(l, false, port, decoder(set, RXBUS_SBUS));
+        }
         return;
     }
     a->refused = false;

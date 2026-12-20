@@ -168,6 +168,11 @@ typedef struct {
     bool     open_sent;    /**< an OPEN or REFORMAT went and its answer is
                                 not read                                    */
     bool     sent_reformat; /**< it was a REFORMAT                           */
+    bool     held;         /**< an OPEN was acknowledged and no CLOSE or free
+                                page has been read since: the page holds the
+                                pin, whatever a lost read says              */
+    uint8_t  held_port;    /**< the port of that OPEN                       */
+    uint8_t  held_bus;     /**< its bus                                     */
     bool     bus_refused;  /**< rx_link_want() kept the held bus: the IOmcu
                                 cannot change it without releasing the pin  */
     bool     restart_refused; /**< a restart of the stopped line was refused
@@ -265,6 +270,16 @@ void rx_link_resume(rx_link_t *l);
  * @return true while parked.
  */
 bool rx_link_parked(const rx_link_t *l);
+
+/**
+ * @brief The page holds the pin as far as the panel knows: an OPEN went and
+ *        nothing since has closed it or read it free.
+ * @param l    The module.
+ * @param port Receives the port, or NULL.
+ * @param bus  Receives the bus, or NULL.
+ * @return true while held.
+ */
+bool rx_link_pin_held(const rx_link_t *l, uint8_t *port, uint8_t *bus);
 
 /**
  * @brief Whether the IOmcu can change the bus of a held port without giving
