@@ -481,6 +481,25 @@ TEST_CASE(the_screen_routes_the_switch_and_repaints_on_a_report)
     scr->leave();
 }
 
+/* The entry draws the state it finds: the first tick after it asks for no
+ * repaint, so a screen with nothing new idles on its cached frame; a change
+ * of the report afterwards asks for one. */
+TEST_CASE(the_first_tick_after_the_entry_asks_for_no_repaint_and_a_change_does)
+{
+    rx_pass_feed_t f;
+
+    fresh();
+    analyser_pass_seed();
+    analyser_pass_tick(0.05f);
+    CHECK(!analyser_pass_changed());
+    CHECK(!analyser_pass_changed());
+    f = base();
+    f.frames = (uint16_t)(f.frames + 1u);
+    rxp_ui_feed(&f);
+    CHECK(analyser_pass_changed());
+    CHECK(!analyser_pass_changed());
+}
+
 int main(void)
 {
     RUN(the_switch_is_the_footers_middle_slot);
@@ -496,5 +515,6 @@ int main(void)
     RUN(off_and_disarm_act_on_the_press_under_an_open_list_or_a_held_control);
     RUN(the_hold_of_arm_follows_its_own_contact_past_another_control_held);
     RUN(the_screen_routes_the_switch_and_repaints_on_a_report);
+    RUN(the_first_tick_after_the_entry_asks_for_no_repaint_and_a_change_does);
     return test_summary("analyser_pass");
 }

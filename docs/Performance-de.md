@@ -440,7 +440,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | Task | Einstieg | Stack (Bytes) | Tiefste Kette (Bytes) | Reserve unter der Marge (Bytes) |
 | --- | --- | ---: | ---: | ---: |
 | `main` | `main_task`, ruft `app_main` und betreibt die UI | 8 192 | 5 632 | 1 520 |
-| `control` | `control_task` | 6 144 | 3 760 | 1 344 |
+| `control` | `control_task` | 6 144 | 3 984 | 1 120 |
 | `runlog` | `log_task` | 6 656 | 4 336 | 1 280 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3 072 | 1 168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3 072 | 1 296 | 736 |

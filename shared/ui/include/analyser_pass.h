@@ -135,6 +135,12 @@ void analyser_pass_pulses(bool shown);
 bool analyser_pass_changed(void);
 
 /**
+ * @brief Takes the state as the screen's first look at it: the entry draws
+ *        it, so only a change from here asks for a repaint.
+ */
+void analyser_pass_seed(void);
+
+/**
  * @brief Draws the footer's middle and right slots.
  * @param c The canvas.
  */

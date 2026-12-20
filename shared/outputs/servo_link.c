@@ -284,7 +284,7 @@ static __attribute__((noinline)) void sl_arm_surfaces(uint32_t ask)
  *        context has none).
  * @param ask The ARM's stamp (servo_cmd_t.ask).
  */
-static void sl_arm_bank(uint32_t ask)
+static __attribute__((noinline)) void sl_arm_bank(uint32_t ask)
 {
     if (s_link.ctx->arm_bank != NULL) {
         s_link.ctx->arm_bank(s_link.ctx->ctx, ask);
@@ -299,7 +299,8 @@ static void sl_arm_bank(uint32_t ask)
  * @param ask The ARM's stamp (servo_cmd_t.ask).
  * @param why The reason.
  */
-static void sl_refuse_arm(uint32_t ask, servo_link_refuse_t why)
+static __attribute__((noinline)) void sl_refuse_arm(uint32_t ask,
+                                                    servo_link_refuse_t why)
 {
     if (s_link.ctx->refuse_arm != NULL) {
         s_link.ctx->refuse_arm(s_link.ctx->ctx, ask, why);

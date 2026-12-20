@@ -487,6 +487,11 @@ static uint32_t signature(void)
             ^ (uint32_t)s_arm_hold.flash_ms) * 16777619u;
 }
 
+void analyser_pass_seed(void)
+{
+    s_sig = signature();
+}
+
 bool analyser_pass_changed(void)
 {
     const uint32_t h = signature();

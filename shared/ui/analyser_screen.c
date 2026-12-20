@@ -750,6 +750,7 @@ static void event(const touch_event_t *evt)
 static void enter(void)
 {
     want_post(true);
+    analyser_pass_seed();
 }
 
 /**
