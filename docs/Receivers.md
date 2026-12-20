@@ -123,6 +123,54 @@ A receiver in failsafe sends sixteen plausible, smoothly moving channel values.
 To check a receiver's failsafe behaviour, switch the transmitter off and watch
 the state block. Most receivers make the failsafe behaviour configurable.
 
+## RAW DATA
+
+The RAW DATA tab of RECEIVER shows the last frame's bytes, eight to a row,
+and these lines under them:
+
+- The byte count of the frame and the frame gap of the bus: the silence at
+  which the decoder ends a frame. The gap is the protocol's constant (2000us
+  for S.BUS, 1000us for SUMD), not a measurement of the receiver. A bus that
+  ends a frame by its length and a CRC (cyclic redundancy check) shows no gap.
+- RESYNC and BAD TAIL (BAD CRC where the frames end in a CRC): the decoder's
+  counters.
+- PARITY, FRAMING, LOST and DROPPED: the parts of LINE ERR.
+- BYTES and BURSTS: what the line received.
+
+All counters count from the open of the line. The IOmcu keeps them; each stops
+at 65535 except BYTES. A counter reads `---` while the line is not listening.
+
+| Counter | Counts | Unit |
+| --- | --- | --- |
+| PARITY | bytes whose parity bit is wrong | per byte |
+| FRAMING | bytes whose stop bit is low | per byte |
+| LOST | losses on the line: the receive ring written right round before a read came (a stall of 178ms or more), a stalled FIFO (first in, first out buffer), a DMA (direct memory access) error | per event |
+| DROPPED | records the IOmcu's queue to the panel did not hold | per record |
+| BYTES | bytes received | per byte |
+| BURSTS | bursts started: bytes less than 4 character times apart are one burst | per burst |
+
+LINE ERR on the state card is PARITY + FRAMING + LOST + DROPPED. A LINE ERR
+that grows while RESYNC and BAD TAIL stay at 0 shows in these lines whether
+the receiver's bytes are wrong (PARITY, FRAMING) or the line or the panel
+dropped them (LOST, DROPPED).
+
+![RAW DATA with the line counters](img/analyser-raw-lineerr.png)
+
+The blocks of RAW DATA have places of their own: the byte grid in the left
+278px from body y 112, the list of the outputs the receiver drives
+([Receiver to PWM outputs](#receiver-to-pwm-outputs)) from x 308, and the four
+lines (byte count, decoder counters, two lines of line counters) under both,
+from y 300 at a 20px pitch. The lines end at y 376, above the PROG 5V box
+at y 380. The byte rows are 24px apart up to 8 rows (64 bytes) and 18px apart
+beyond, so a frame of up to 72 bytes (SUMD 69, CRSF 64, EX Bus 32, S.BUS 25)
+ends above y 300. The list takes 8 rows to a column, two columns for 9 to 16
+outputs. With no frame decoded the text "No data decoded yet." takes the
+grid's place and the byte count and decoder lines are not drawn.
+
+![RAW DATA with a 72-byte frame and the PROG 5V box](img/analyser-raw-long-rbmod.png)
+
+![RAW DATA with no frame, 16 outputs mapped and the PROG 5V box](img/analyser-raw-nodata-rbmod.png)
+
 ## S.BUS
 
 - No checksum. The decoder frames on the inter-frame gap, not on the header

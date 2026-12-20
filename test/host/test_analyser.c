@@ -11,6 +11,8 @@
 #include "tick_wrap.h"
 
 #include "analyser_screen.h"
+#include "prog5v_box.h"
+#include "prog_supply_link.h"
 #include "instruments_spots.h"
 #include "ui_screen.h"
 #include "ui_theme.h"
@@ -436,6 +438,331 @@ TEST_CASE(no_signal_dims_the_last_values)
     CHECK(count_of(faint) > was_faint);
 }
 
+/** @brief A feed of a listening S.BUS line with a frame, and these counters. */
+static rx_link_feed_t line_feed(uint32_t parity, uint32_t framing,
+                                uint32_t lost, uint32_t dropped,
+                                uint32_t bytes, uint32_t bursts)
+{
+    rx_link_feed_t f;
+
+    memset(&f, 0, sizeof(f));
+    f.status = (uint8_t)RX_LINK_S_RUN;
+    f.bus = (uint8_t)RXBUS_SBUS;
+    f.parity = parity;
+    f.framing = framing;
+    f.lost = lost;
+    f.dropped = dropped;
+    f.bytes = bytes;
+    f.bursts = bursts;
+    f.now_ms = 1000u;
+    return f;
+}
+
+/** @brief Selects RAW DATA and draws it. */
+static void raw_pane(void)
+{
+    const touch_event_t down = { .type = TOUCH_EVENT_DOWN,
+        .point = { .id = 1, .x = IN_TAB_X(1), .y = IN_TAB_Y, .strength = 40 } };
+    const touch_event_t up = { .type = TOUCH_EVENT_UP,
+        .point = { .id = 1, .x = IN_TAB_X(1), .y = IN_TAB_Y, .strength = 40 } };
+
+    scr->event(&down);
+    scr->event(&up);
+    scr->render(&cv, 0);
+}
+
+/** @brief Pixels of the left card that differ from @p ref. */
+static int left_card_diff(const gfx_color_t *ref)
+{
+    int n = 0;
+
+    for (int y = 0; y < H; ++y) {
+        for (int x = 0; x < 740; ++x) {
+            if (fb[y * W + x] != ref[y * W + x]) {
+                ++n;
+            }
+        }
+    }
+    return n;
+}
+
+/* Pins: the screen keeps each counter the feed carries, apart. */
+TEST_CASE(the_feed_gives_each_line_counter_its_own_value)
+{
+    analyser_line_t l;
+    rx_link_feed_t f = line_feed(1u, 2u, 3u, 4u, 100000u, 7u);
+
+    fresh();
+    analyser_screen_feed(&f);
+    analyser_screen_line(&l);
+    CHECK_EQ(l.parity, 1u);
+    CHECK_EQ(l.framing, 2u);
+    CHECK_EQ(l.lost, 3u);
+    CHECK_EQ(l.dropped, 4u);
+    CHECK_EQ(l.bytes, 100000u);
+    CHECK_EQ(l.bursts, 7u);
+    analyser_screen_line(NULL);
+}
+
+/* Pins: each of the six counters alone changes what RAW DATA draws, with
+ * a frame held and with none. */
+TEST_CASE(each_line_counter_alone_changes_the_raw_pane)
+{
+    for (int have = 0; have < 2; ++have) {
+        for (int k = 0; k < 6; ++k) {
+            uint32_t v[6] = { 0u, 0u, 0u, 0u, 5u, 1u };
+            gfx_color_t *ref = malloc((size_t)W * H * sizeof(gfx_color_t));
+            rx_link_feed_t f = line_feed(v[0], v[1], v[2], v[3], v[4], v[5]);
+
+            REQUIRE_ALLOC(ref);
+            fresh();
+            if (have) {
+                push(false, false);
+            }
+            analyser_screen_feed(&f);
+            raw_pane();
+            memcpy(ref, fb, (size_t)W * H * sizeof(gfx_color_t));
+            v[k] += 1u;
+            f = line_feed(v[0], v[1], v[2], v[3], v[4], v[5]);
+            analyser_screen_feed(&f);
+            scr->render(&cv, 0);
+            if (left_card_diff(ref) < 8) {
+                T_FAIL("counter %d (frame %d) leaves the pane as it was", k,
+                       have);
+            }
+            free(ref);
+        }
+    }
+}
+
+/* Pins: LINE ERR on the state card is the sum of the four parts, whatever
+ * their split. */
+TEST_CASE(line_err_is_the_sum_of_parity_framing_lost_and_dropped)
+{
+    gfx_color_t *ref = malloc((size_t)W * H * sizeof(gfx_color_t));
+    rx_link_feed_t f = line_feed(1u, 2u, 3u, 4u, 100u, 7u);
+    int right = 0;
+
+    REQUIRE_ALLOC(ref);
+    fresh();
+    push(false, false);
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    memcpy(ref, fb, (size_t)W * H * sizeof(gfx_color_t));
+    f = line_feed(10u, 0u, 0u, 0u, 100u, 7u);
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    for (int y = 0; y < H; ++y) {
+        for (int x = 756; x < W; ++x) {
+            right += fb[y * W + x] != ref[y * W + x];
+        }
+    }
+    CHECK_EQ(right, 0);
+    CHECK(left_card_diff(ref) == 0);   /* RAW DATA is not shown here */
+    f = line_feed(10u, 0u, 0u, 1u, 100u, 7u);
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    for (int y = 0; y < H; ++y) {
+        for (int x = 756; x < W; ++x) {
+            right += fb[y * W + x] != ref[y * W + x];
+        }
+    }
+    CHECK(right > 0);
+    free(ref);
+}
+
+/** @brief Whether two rectangles share a pixel; an empty one shares none. */
+static bool rects_meet(gfx_rect_t a, gfx_rect_t b)
+{
+    return a.w > 0 && a.h > 0 && b.w > 0 && b.h > 0
+           && a.x < b.x + b.w && b.x < a.x + a.w
+           && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+/** @brief Whether @p r lies inside @p in; an empty one always does. */
+static bool rect_inside(gfx_rect_t r, gfx_rect_t in)
+{
+    return r.w <= 0 || r.h <= 0
+           || (r.x >= in.x && r.y >= in.y && r.x + r.w <= in.x + in.w
+               && r.y + r.h <= in.y + in.h);
+}
+
+/* Pins: for every bus, frame length from 0 to 80 bytes, count of mapped
+ * outputs from 0 to 16, with and without a frame, in both languages, the
+ * blocks RAW DATA draws are inside the card and share no pixel. */
+TEST_CASE(the_blocks_of_raw_data_never_overlap_and_stay_in_the_card)
+{
+    static const ui_lang_t langs[] = { UI_LANG_EN, UI_LANG_DE };
+    int bad = 0;
+
+    for (unsigned lg = 0; lg < 2u; ++lg) {
+        ui_text_set_language(langs[lg]);
+        for (unsigned bus = 0; bus < (unsigned)RXBUS_COUNT; ++bus) {
+            for (unsigned have = 0; have < 2u; ++have) {
+                for (unsigned len = 0; len <= 80u; ++len) {
+                    for (unsigned n = 0; n <= 16u; ++n) {
+                        analyser_raw_layout_t l;
+                        const gfx_rect_t *r[8];
+                        unsigned k = 0;
+
+                        analyser_screen_raw_layout((rxbus_id_t)bus, len,
+                                                   have != 0u, n, &l);
+                        r[k++] = &l.label;
+                        r[k++] = &l.grid;
+                        r[k++] = &l.list;
+                        r[k++] = &l.lines[0];
+                        r[k++] = &l.lines[1];
+                        r[k++] = &l.lines[2];
+                        r[k++] = &l.lines[3];
+                        r[k++] = &l.box;
+                        for (unsigned a = 0; a < k; ++a) {
+                            bad += !rect_inside(*r[a], l.card)
+                                   && r[a] != &l.box;
+                            for (unsigned b = a + 1u; b < k; ++b) {
+                                bad += rects_meet(*r[a], *r[b]);
+                            }
+                        }
+                        /* The box clears the card's foot, inside it. */
+                        bad += l.box.y + l.box.h > l.card.y + l.card.h;
+                    }
+                }
+            }
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+    CHECK_EQ(bad, 0);
+}
+
+/* Pins: the row pitch of the byte grid and the lines' places. */
+TEST_CASE(the_byte_grid_closes_up_past_eight_rows)
+{
+    analyser_raw_layout_t l;
+
+    analyser_screen_raw_layout(RXBUS_SBUS, 25u, true, 0u, &l);
+    CHECK_EQ(l.grid.y, 112);
+    CHECK_EQ(l.grid.h, 3 * 24 + 16);
+    CHECK_EQ(l.lines[0].y, 300);
+    CHECK_EQ(l.lines[3].y, 360);
+    analyser_screen_raw_layout(RXBUS_SUMD, 64u, true, 0u, &l);
+    CHECK_EQ(l.grid.h, 7 * 24 + 16);
+    analyser_screen_raw_layout(RXBUS_SUMD, 65u, true, 0u, &l);
+    CHECK_EQ(l.grid.h, 8 * 18 + 16);
+    analyser_screen_raw_layout(RXBUS_SUMD, 500u, true, 0u, &l);
+    CHECK_EQ(l.grid.h, 8 * 18 + 16);
+    analyser_screen_raw_layout(RXBUS_SBUS, 25u, false, 3u, NULL);
+    /* No frame: no byte count and no decoder line. */
+    analyser_screen_raw_layout(RXBUS_SBUS, 25u, false, 3u, &l);
+    CHECK_EQ(l.lines[0].w, 0);
+    CHECK_EQ(l.lines[1].w, 0);
+    CHECK(l.lines[2].w > 0);
+    CHECK_EQ(l.list.h, 28 + 2 * 24 + 16);
+}
+
+/* Pins: with no frame decoded and 16 outputs mapped, the counters and the
+ * list both show: a change of LOST changes the card below the list and the
+ * list stays as it was. */
+TEST_CASE(counters_and_the_output_list_both_show_with_no_frame)
+{
+    gfx_color_t *ref = malloc((size_t)W * H * sizeof(gfx_color_t));
+    rx_link_feed_t f = line_feed(0u, 0u, 0u, 0u, 14400u, 200u);
+    analyser_raw_layout_t l;
+    int in_counts = 0;
+    int in_list = 0;
+
+    REQUIRE_ALLOC(ref);
+    prog5v_box_publish((uint8_t)PROG_SUPPLY_OFF, 21u,
+                       (uint8_t)PROG5V_HELD_NONE);
+    fresh();
+    for (unsigned k = 0u; k < 16u; ++k) {
+        settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), (float)(k + 1u));
+    }
+    analyser_screen_feed(&f);
+    raw_pane();
+    memcpy(ref, fb, (size_t)W * H * sizeof(gfx_color_t));
+    f.lost = 12345u;
+    f.dropped = 54321u;
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    analyser_screen_raw_layout(RXBUS_SBUS, 0u, false, 16u, &l);
+    for (int y = 0; y < H; ++y) {
+        for (int x = 0; x < 740; ++x) {
+            const bool d = fb[y * W + x] != ref[y * W + x];
+            const gfx_rect_t c = l.lines[2];
+
+            if (d && x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) {
+                ++in_counts;
+            } else if (d && y < l.list.y + l.list.h && x >= l.list.x) {
+                ++in_list;
+            }
+        }
+    }
+    CHECK(in_counts >= 8);
+    CHECK_EQ(in_list, 0);
+    for (unsigned k = 0u; k < 16u; ++k) {
+        settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
+    }
+    prog5v_box_reset();
+    free(ref);
+}
+
+/* Pins: with the box shown and the longest frame held, the counters are
+ * drawn and stay on the card: a change of PARITY changes the card above the
+ * box's top. */
+TEST_CASE(a_72_byte_frame_leaves_the_counters_visible_over_the_box)
+{
+    gfx_color_t *ref = malloc((size_t)W * H * sizeof(gfx_color_t));
+    rx_link_feed_t f = line_feed(0u, 0u, 0u, 0u, 14400u, 200u);
+    analyser_raw_layout_t l;
+    int above = 0;
+
+    REQUIRE_ALLOC(ref);
+    prog5v_box_publish((uint8_t)PROG_SUPPLY_OFF, 21u,
+                       (uint8_t)PROG5V_HELD_NONE);
+    f.bus = (uint8_t)RXBUS_SUMD;
+    f.have = true;
+    f.gen = 1u;
+    f.raw_len = RXBUS_RAW_MAX;
+    memset(f.raw, 0x55, sizeof(f.raw));
+    f.frame.n = 16u;
+    fresh();
+    analyser_screen_feed(&f);
+    raw_pane();
+    memcpy(ref, fb, (size_t)W * H * sizeof(gfx_color_t));
+    f.gen = 2u;
+    f.parity = 77u;
+    f.lost = 5u;
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    analyser_screen_raw_layout(RXBUS_SUMD, RXBUS_RAW_MAX, true, 0u, &l);
+    for (int y = 0; y < l.box.y; ++y) {
+        for (int x = 0; x < 740; ++x) {
+            above += fb[y * W + x] != ref[y * W + x];
+        }
+    }
+    CHECK(above >= 8);
+    prog5v_box_reset();
+    free(ref);
+}
+
+/* Pins: a line that does not listen shows `---`, not 0. */
+TEST_CASE(a_line_that_does_not_listen_shows_no_counts)
+{
+    gfx_color_t *zero = malloc((size_t)W * H * sizeof(gfx_color_t));
+    rx_link_feed_t f = line_feed(0u, 0u, 0u, 0u, 0u, 0u);
+
+    REQUIRE_ALLOC(zero);
+    fresh();
+    push(false, false);
+    analyser_screen_feed(&f);
+    raw_pane();
+    memcpy(zero, fb, (size_t)W * H * sizeof(gfx_color_t));
+    f.status = (uint8_t)RX_LINK_S_STOPPED;
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    CHECK(left_card_diff(zero) >= 8);
+    free(zero);
+}
+
 int main(void)
 {
     RUN(a_failsafe_frame_is_not_drawn_like_a_live_one);
@@ -450,5 +777,13 @@ int main(void)
     RUN(the_rate_divides_by_its_window_and_starts_again_after_a_silence);
     RUN(a_dropout_marks_every_lane_at_the_same_sample);
     RUN(no_signal_dims_the_last_values);
+    RUN(the_feed_gives_each_line_counter_its_own_value);
+    RUN(each_line_counter_alone_changes_the_raw_pane);
+    RUN(line_err_is_the_sum_of_parity_framing_lost_and_dropped);
+    RUN(the_blocks_of_raw_data_never_overlap_and_stay_in_the_card);
+    RUN(the_byte_grid_closes_up_past_eight_rows);
+    RUN(counters_and_the_output_list_both_show_with_no_frame);
+    RUN(a_72_byte_frame_leaves_the_counters_visible_over_the_box);
+    RUN(a_line_that_does_not_listen_shows_no_counts);
     return test_summary("analyser");
 }

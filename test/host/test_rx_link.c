@@ -157,6 +157,21 @@ TEST_CASE(a_parity_error_drops_the_frame_and_the_next_one_decodes)
     CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
 }
 
+TEST_CASE(the_feed_counts_the_bursts_and_bytes_the_page_received)
+{
+    rx_link_feed_t f;
+
+    fresh();
+    open_line(0u);
+    frames(3u, 1500u);
+    ms(60u);
+    ms(RX_LINK_STATUS_MS);
+    f = feed();
+    CHECK_EQ(f.bursts, 3u);
+    CHECK_EQ(f.bytes, 3u * SBUS_FRAME_BYTES);
+    CHECK_EQ(f.parity + f.framing + f.lost + f.dropped, 0u);
+}
+
 TEST_CASE(the_frame_generation_goes_on_across_a_new_session)
 {
     rx_link_feed_t f, g;
@@ -1044,6 +1059,7 @@ int main(void)
     RUN(the_silence_is_100ms_for_sbus_at_the_limit);
     RUN(a_line_with_no_frame_since_the_open_is_silent_after_100ms);
     RUN(a_parity_error_drops_the_frame_and_the_next_one_decodes);
+    RUN(the_feed_counts_the_bursts_and_bytes_the_page_received);
     RUN(the_frame_generation_goes_on_across_a_new_session);
     RUN(a_low_stop_bit_counts_as_framing_and_drops_the_burst);
     RUN(a_lost_byte_resyncs_the_decoder_for_the_next_frame);

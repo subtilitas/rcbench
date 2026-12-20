@@ -573,6 +573,29 @@ static void us_text(unsigned us, char *buf, size_t cap)
     }
 }
 
+gfx_rect_t analyser_pass_list_rect(int x, int y, unsigned n)
+{
+    /* The widest row, `GPIO 13 <- CH16 1,830us REV`, is 27 cells of 8 x 16;
+     * the head is 10 x 20 and the empty line 8 x 16. */
+    const int row_w = 27 * 8;
+    int w = gfx_text_width(&gfx_font_10x20, TR(RXP_LIST_HEAD), 1);
+    int h = 28 + 16;
+
+    if (n == 0u) {
+        const int none = gfx_text_width(UI_FONT_FINE, TR(RXP_LIST_NONE), 1);
+
+        w = none > w ? none : w;
+    } else {
+        const unsigned cols = n > (unsigned)COL_ROWS ? 2u : 1u;
+        const unsigned rows = n > (unsigned)COL_ROWS ? (unsigned)COL_ROWS : n;
+        const int rw = (int)(cols - 1u) * COL_PITCH + row_w;
+
+        w = rw > w ? rw : w;
+        h = 28 + (int)(rows - 1u) * ROW_PITCH + 16;
+    }
+    return (gfx_rect_t){ (int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h };
+}
+
 void analyser_pass_draw_list(gfx_canvas_t *c, int x, int y)
 {
     rxp_row_t rows[16];

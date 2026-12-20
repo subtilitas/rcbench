@@ -74,7 +74,14 @@ In FAILSAFE, every trace is red. The receiver sends sixteen well-formed fallback
 
 ## RAW DATA
 
-RAW DATA shows the last frame as hexadecimal bytes, 8 per row, up to 72 bytes. The header and footer bytes use the accent colour. Below them are the byte count and the gap that separates frames, `25 bytes; a 2000us gap separates frames`, followed by the RESYNC and BAD TAIL counts. On SUMD the line reads `21 bytes; a 1000us gap separates frames`. Use CHANNELS and RAW DATA to switch the left pane.
+RAW DATA shows the last frame as hexadecimal bytes, 8 per row, up to 72 bytes. The header and footer bytes use the accent colour. Below them are four lines:
+
+- The byte count and the frame gap, `25 bytes; the decoder ends a frame at a 2000us silence`. The gap is the protocol's constant, not a measurement of your receiver: 2000us on S.BUS, 1000us on SUMD.
+- RESYNC and BAD TAIL, the decoder's counts.
+- PARITY, FRAMING, LOST and DROPPED, the parts of LINE ERR: PARITY counts bytes with a wrong parity bit, FRAMING bytes with a low stop bit, LOST losses on the line (an event, not a byte) and DROPPED records the IOmcu could not hold.
+- BYTES and BURSTS, what the line received.
+
+Each count stops at 65535 except BYTES, and reads `---` while the line is not listening. Use CHANNELS and RAW DATA to switch the left pane.
 
 ## Related pages
 
