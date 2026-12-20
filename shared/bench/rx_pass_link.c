@@ -95,7 +95,7 @@ void rx_pass_link_lost(rx_pass_link_t *l)
 bool rx_pass_link_unconfirmed(const rx_pass_link_t *l)
 {
     return l != NULL && l->up && l->has_page
-           && (!l->known || l->off_owed || (l->want_on && !enabled(l)));
+           && (!l->known || off_owed(l) || (l->want_on && !enabled(l)));
 }
 
 bool rx_pass_link_servo_block(const rx_pass_link_t *l)
@@ -128,7 +128,7 @@ bool rx_pass_link_arm_ok(const rx_pass_link_t *l)
 {
     /* The outputs follow the map the IOmcu holds: ARM waits for a read that
      * shows it is the one the panel wants. */
-    return l != NULL && l->up && l->want_on && !l->off_owed && enabled(l)
+    return l != NULL && l->up && l->want_on && !off_owed(l) && enabled(l)
            && rx_pass_link_map_diff(l) == 0u;
 }
 
