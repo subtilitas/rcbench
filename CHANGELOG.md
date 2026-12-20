@@ -27,7 +27,9 @@ history is in git.
   or 0x3D, then 0x01 or 0x03), length (8 to 128), CRC-16 (low byte first) and
   data blocks that fill the packet, unpacks the channel block (data id 0x31,
   1/8us a count) and ignores the telemetry and JETIBOX requests. The bench
-  builds no answer for the slave side and drives nothing. EX Bus has no
+  builds no answer for the slave side and drives nothing. The encoder refuses a
+  block length that would wrap the packet size before it adds the 8 bytes of
+  overhead (checked at SIZE_MAX and its neighbours). EX Bus has no
   failsafe flag: a receiver with no channel values sends no channel packet,
   which reads NO SIGNAL after 200ms. The CRC matches the five packets of the
   JETI document, version 1.21. A receiver that sends channels only after a

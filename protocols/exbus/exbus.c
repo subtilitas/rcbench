@@ -180,9 +180,15 @@ size_t exbus_encode(uint8_t head0, uint8_t head1, uint8_t id, uint8_t data_id,
                     const uint8_t *blk, size_t blk_len, uint8_t *out,
                     size_t cap)
 {
-    const size_t total = 8u + blk_len;
+    size_t total;
     uint16_t crc;
 
+    /* The length is held against the room before the packet's 8 bytes of
+     * overhead are added to it: 8 + SIZE_MAX would wrap to 7. */
+    if (blk_len > (size_t)EXBUS_LEN_MAX - 8u) {
+        return 0u;
+    }
+    total = 8u + blk_len;
     if (out == NULL || (head0 != EXBUS_HEAD_CHANNELS && head0 != EXBUS_HEAD_REQUEST)
         || (head1 != EXBUS_KIND_ANSWER && head1 != EXBUS_KIND_NO_ANSWER)
         || total > EXBUS_LEN_MAX || cap < total
