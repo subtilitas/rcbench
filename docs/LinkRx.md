@@ -229,9 +229,11 @@ A bank channel can be mapped only when its role is surface and no slot renders
 it as DShot, bidirectional DShot or PPM; a channel no slot renders is accepted.
 A mapped channel that becomes a throttle or an ESC or PPM output goes back to
 the bench in the next pass, at its rest, and `FLAGS` bit 1 is set. A mapped
-channel takes no command from `CHANNELS`, the SERVO sweep or the throttle
-control while the pass-through runs; a write to those pages is accepted and
-changes nothing for it.
+channel takes no command from `CHANNELS`, the SERVO sweep, the SERVO `HOLD` or
+the throttle control while the pass-through runs; a write to those pages is
+accepted and changes nothing for it. A channel that joins the map starts at
+rest. A channel whose `MAP` entry changes carries no pulse and no command until
+the next good frame supplies its value, and `PULSING` shows that.
 
 ### States
 

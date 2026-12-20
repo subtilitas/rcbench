@@ -716,6 +716,54 @@ TEST_CASE(null_arguments_and_a_missing_decoder_change_nothing)
     CHECK_EQ(rx_pass_state(&g_p), LINK_RXP_OFF);
 }
 
+TEST_CASE(a_newly_mapped_channel_is_muted_until_a_new_good_frame_supplies_its_value)
+{
+    uint16_t us[16];
+
+    fresh();
+    CHECK_EQ(set_map(0u, 1u), 0u);
+    CHECK_EQ(set_enable(1u), 0u);
+    go_live(1100u);
+    /* The bench commanded channel 2 full scale before the map reached it. */
+    CHECK(outputs_set(&g_o, 1u, OUT_SPAN, g_ms));
+    tick(20u);
+    CHECK_EQ(set_map(1u, 1u), 0u);
+    CHECK_EQ(rx_pass_fed(&g_p) & 0x0002u, 0x0002u);
+    CHECK_EQ(rx_pass_pulsing(&g_p) & 0x0002u, 0u);
+    CHECK_EQ(rx_pass_pulsing(&g_p) & 0x0001u, 0x0001u);
+    CHECK_EQ(outputs_command(&g_o, 1u), OUT_SPAN / 2u);
+    arm();
+    tick(30u);
+    /* No pulse and no stale command before the next good frame. */
+    CHECK(!outputs_channel_driving(&g_o, 1u));
+    CHECK_EQ(outputs_command(&g_o, 1u), OUT_SPAN / 2u);
+    all_us(us, 1100u);
+    sbus_frame(us, false, false);
+    CHECK_EQ(rx_pass_pulsing(&g_p) & 0x0002u, 0x0002u);
+    CHECK_EQ(outputs_command(&g_o, 1u), 100u);
+    tick(20u);
+    CHECK_EQ(outputs_pulse_us(&g_o, 1u), 1100u);
+}
+
+TEST_CASE(a_changed_entry_waits_for_a_frame_and_a_cleared_one_goes_back_to_the_bench)
+{
+    uint16_t us[16];
+
+    fresh();
+    CHECK_EQ(set_map(0u, 1u), 0u);
+    CHECK_EQ(set_enable(1u), 0u);
+    go_live(1700u);
+    CHECK_EQ(set_map(0u, (uint16_t)(1u | LINK_RP_MAP_REVERSE)), 0u);
+    CHECK_EQ(rx_pass_pulsing(&g_p), 0u);
+    all_us(us, 1700u);
+    sbus_frame(us, false, false);
+    CHECK_EQ(rx_pass_pulsing(&g_p), 0x0001u);
+    CHECK_EQ(outputs_command(&g_o, 0u), 300u);
+    CHECK_EQ(set_map(0u, 0u), 0u);
+    CHECK_EQ(rx_pass_pulsing(&g_p), 0u);
+    CHECK_EQ(rx_pass_fed(&g_p), 0u);
+}
+
 int main(void)
 {
     RUN(a_receiver_pulse_is_the_command_across_1000_to_2000us_clamped);
@@ -745,6 +793,8 @@ int main(void)
     RUN(a_frame_does_nothing_while_the_pass_through_is_off);
     RUN(enabling_again_starts_the_counts_and_the_decoder_afresh);
     RUN(the_pages_counts_stop_at_their_limits);
+    RUN(a_newly_mapped_channel_is_muted_until_a_new_good_frame_supplies_its_value);
+    RUN(a_changed_entry_waits_for_a_frame_and_a_cleared_one_goes_back_to_the_bench);
     RUN(the_receivers_channels_read_back_in_microseconds);
     RUN(null_arguments_and_a_missing_decoder_change_nothing);
     return test_summary("rx_pass");
