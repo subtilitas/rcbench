@@ -2512,7 +2512,7 @@ CI (continuous integration) runs the workflows below on GitHub Actions.
 | --- | --- | --- |
 | `ci.yml` | push to `main`, the label `ci` added to a pull request, tag `v*`, manual | on Ubuntu 26.04: the host suite in five parallel jobs, joined by the job the branch ruleset requires; the same suite under ASan (AddressSanitizer) and UBSan (UndefinedBehaviorSanitizer); coverage `--check`; the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the font, screenshot, fit, translated-format, docs, mutation-run figure and wiki-link checks; `check_protocols.py --check`; `pio_budget.py --check`, the PIO and DMA budget of every board; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff with its docstring (D) rules; the pytest cases of the tools (`test/tools/`); `tools/doc_check.py --check`, the Doxygen comments of the C sources against `tools/doc_check_baseline.txt`, which on a pull request also fails on any warning in a C file the pull request adds or on a line it changes, on a C file it changes that has no `@file` block with a `@brief`, and on a comment block without `@brief` it adds or edits; on a pull request `tools/mutate.py` on the changed lines of `shared/` and of the cores under `protocols/`, which reports survivors and does not fail on one; the panel build on ESP-IDF (Espressif Internet-of-Things Development Framework) v6.1 for the ESP32-P4, with the check of the generated sdkconfig against `sdkconfig.defaults`, of the image against its update slot, of the embedded IOmcu image, of the touch injector and of exFAT, and a second build without the injector; the pico-sdk build of the IOmcu with `pinmap_check.py` and the stack check of its two cores, a second build with `-DSENSE_TRACE=ON`, with the same stack check, that fails when the default image holds a trace symbol, and a third with `-DIOMCU_CONSOLE=ON`, with the same stack check, that fails when the default image holds a console symbol; firmware artifacts including a merged panel image for offset 0 |
 | `docs.yml` | push to `main` touching `docs/`, manual | waits for the CI run on the same commit (`tools/ci_gate.py`, at most 5400s) and publishes `docs/` to the GitHub wiki when it passed |
-| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (9644 mutants in 121 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1197 mutants of `shared/safety` run every week and about 1,371 of the 8447 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
+| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (9776 mutants in 123 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1197 mutants of `shared/safety` run every week and about 1,371 of the 8579 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
 | `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds both images, packages them with checksums, creates a release, a pre-release for a release candidate or an odd minor number (`tools/release_kind.py`); beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
 | `dial.yml` | called by `ci.yml` and `release.yml` | the M5Stack Dial's image on ESP-IDF v6.1 for the ESP32-S3 and its test build with `RCBENCH_DIAL_HOOKS=ON`; the generated sdkconfig against `sdkconfig.defaults`, both images against their update slot, no hook in the released image; artifact `dial` |
 | `rpbb.yml` | called by `ci.yml` | the rpbb converter firmware on pico-sdk 2.3.0 for the RP2354B, with every function of its GPIO map checked against the SDK's `io_bank0.h` at compile time; artifact `rpbb` |
@@ -2528,7 +2528,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 944 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 947 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2584,7 +2584,7 @@ The host suite is 944 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_sense_i228_setup`, `test_supply_link`, `test_supply_keep`, `test_sense_link`,
 `test_sense_clip_alert`, `test_sense_link_view`, `test_sense_map_link`, `test_sense_win_link`,
 `test_sense_limit_link`, `test_log_cols`, `test_log_throttle`, `test_sense_windows`, `test_servo_source`,
-`test_sbus`, `test_sbus_pio`, `test_sbus_out`, `test_sbus_page`, `test_sbus_line`, `test_sbus_servo`, `test_dshot_frame`, `test_dshot_telem`, `test_dshot_edt`, `test_dshot_cadence`, `test_out_dshot`, `test_ppm`,
+`test_sbus`, `test_sbus_pio`, `test_sbus_out`, `test_sbus_page`, `test_sbus_line`, `test_sbus_servo`, `test_sbus_link`, `test_servo_sbus`, `test_servo_link_sbus`, `test_dshot_frame`, `test_dshot_telem`, `test_dshot_edt`, `test_dshot_cadence`, `test_out_dshot`, `test_ppm`,
 `test_outbind`, `test_outbind_take`, `test_board_fix`, `test_board_fix_rsn`, `test_board_fix_rsn9`, `test_iomcu_pins_gen`, `test_iomcu_pins_rbmod`, `test_iomcu_pins_rsn`, `test_iomcu_pins_rsn9`, `test_chip_gate`, `test_power_page`, `test_rsn_pio`, `test_rsn_throttle`, `test_prog_rail`, `test_prog_rail_bits`, `test_prog_rail_kst`, `test_prog_rail_hitec`, `test_prog_rail_off`, `test_prog_rail_pass`, `test_prog_rail_esc`, `test_prog_rail_yge`, `test_rail_bind`, `test_outputs_screen`, `test_outputs_screen_draw`,
 `test_outputs_screen_off`, `test_outputs_screen_port`, `test_outputs_screen_carrier`,
 `test_prog_choice`, `test_layout_screen`, `test_ports_view`, `test_rbmod_order`, `test_outputs_layout`, `test_outputs_view`,
@@ -3228,7 +3228,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1658 committed screenshots to the current render, 829 in English and the same 829 in German, and `render_ui.py --fit` fails on a string that
+1660 committed screenshots to the current render, 830 in English and the same 830 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -3332,7 +3332,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_board.c` | 94 | 93 | 98.9% |
 | `shared/ui/servo_screen.c` | 379 | 366 | 96.6% |
 | `shared/ui/servo_screen_sweep.c` | 509 | 486 | 95.5% |
-| `shared/ui/servo_screen_link.c` | 467 | 458 | 98.1% |
+| `shared/ui/servo_screen_link.c` | 483 | 473 | 97.9% |
 | `shared/ui/servo_screen_touch.c` | 313 | 307 | 98.1% |
 | `shared/ui/servo_screen_draw.c` | 466 | 440 | 94.4% |
 | `shared/ui/servo_settings_panel.c` | 700 | 642 | 91.7% |
@@ -3358,7 +3358,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/servo_fn.c` | 85 | 84 | 98.8% |
 | `shared/ui/servo_hub.c` | 273 | 260 | 95.2% |
 | `shared/ui/servo_footer.c` | 188 | 182 | 96.8% |
-| `shared/ui/servo_lists.c` | 253 | 250 | 98.8% |
+| `shared/ui/servo_lists.c` | 264 | 260 | 98.5% |
 | `shared/ui/run_info.c` | 23 | 23 | 100.0% |
 | `shared/ui/servo_pick.c` | 99 | 99 | 100.0% |
 | `shared/ui/servo_label_rows.c` | 177 | 176 | 99.4% |
@@ -3441,8 +3441,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_footer.c` | 42 | 41 | 97.6% |
 | `shared/ui/sensors_pane.c` | 107 | 107 | 100.0% |
 | `shared/ui/sensors_rows.c` | 252 | 252 | 100.0% |
-| `shared/ui/outputs_screen.c` | 331 | 328 | 99.1% |
-| `shared/ui/outputs_grid_draw.c` | 310 | 307 | 99.0% |
+| `shared/ui/outputs_screen.c` | 337 | 334 | 99.1% |
+| `shared/ui/outputs_grid_draw.c` | 312 | 309 | 99.0% |
 | `shared/ui/outputs_node.c` | 331 | 321 | 97.0% |
 | `shared/ui/outputs_node_draw.c` | 248 | 243 | 98.0% |
 | `shared/ui/outputs_view.c` | 95 | 94 | 99.0% |
@@ -3450,13 +3450,13 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/outputs_port_entry.c` | 428 | 420 | 98.1% |
 | `shared/ui/port_view.c` | 97 | 97 | 100.0% |
 | `shared/ui/port_mail.c` | 103 | 103 | 100.0% |
-| `shared/ui/picker_screen.c` | 417 | 412 | 98.8% |
-| `shared/ui/picker_geometry.c` | 158 | 154 | 97.5% |
-| `shared/ui/picker_draw.c` | 345 | 343 | 99.4% |
+| `shared/ui/picker_screen.c` | 422 | 417 | 98.8% |
+| `shared/ui/picker_geometry.c` | 163 | 159 | 97.5% |
+| `shared/ui/picker_draw.c` | 347 | 345 | 99.4% |
 | `shared/ui/picker_cat.c` | 96 | 94 | 97.9% |
 | `shared/ui/ui_cats.c` | 65 | 64 | 98.5% |
 | `shared/ui/picker_port.c` | 122 | 115 | 94.3% |
-| `shared/ui/picker_tag.c` | 56 | 56 | 100.0% |
+| `shared/ui/picker_tag.c` | 58 | 58 | 100.0% |
 | `shared/ui/pin_take.c` | 296 | 281 | 94.9% |
 | `shared/ui/board_drawing.c` | 88 | 85 | 96.6% |
 | `shared/ui/busfault_screen.c` | 453 | 452 | 99.8% |
@@ -3723,6 +3723,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/outputs/yge_port.c` | 489 | 484 | 99.0% |
 | `shared/outputs/rx_port.c` | 223 | 223 | 100.0% |
 | `shared/outputs/sbus_page.c` | 64 | 64 | 100.0% |
+| `shared/outputs/sbus_link.c` | 89 | 89 | 100.0% |
 | `shared/outputs/yge_console.c` | 90 | 90 | 100.0% |
 | `shared/outputs/page_console.c` | 587 | 562 | 95.7% |
 | `shared/outputs/prog_port.c` | 460 | 460 | 100.0% |
@@ -3793,7 +3794,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/bench/bench_state.c` | 257 | 253 | 98.4% |
 | `shared/outputs/outputs.c` | 239 | 236 | 98.7% |
 | `shared/outputs/outputs_pages.c` | 367 | 356 | 97.0% |
-| `shared/outputs/out_bind.c` | 569 | 556 | 97.7% |
+| `shared/outputs/out_bind.c` | 580 | 567 | 97.8% |
 | `shared/outputs/out_bind_take.c` | 100 | 99 | 99.0% |
 | `shared/outputs/board_fix.c` | 159 | 159 | 100.0% |
 | `shared/outputs/rbmod_order.c` | 123 | 121 | 98.4% |
@@ -3813,7 +3814,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/outputs/out_render.c` | 326 | 321 | 98.5% |
 | `shared/outputs/bind_link.c` | 121 | 120 | 99.2% |
 | `shared/outputs/servo_cmd.c` | 22 | 22 | 100.0% |
-| `shared/outputs/servo_link.c` | 563 | 530 | 94.1% |
+| `shared/outputs/servo_link.c` | 614 | 581 | 94.6% |
 | `shared/outputs/sense_page.c` | 514 | 513 | 99.8% |
 | `shared/outputs/sense_map.c` | 198 | 197 | 99.5% |
 | `shared/outputs/sense_limit.c` | 36 | 36 | 100.0% |
@@ -3942,7 +3943,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **147347** | **143680** | **97.5%** |
+| **total** | **147547** | **143878** | **97.5%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

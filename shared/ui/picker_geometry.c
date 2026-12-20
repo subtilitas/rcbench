@@ -324,9 +324,10 @@ int pk_pop_rows(void)
 /* The list: one column of POP_W, two with PROG PORT entries. */
 gfx_rect_t pk_pop_rect(void)
 {
-    const int cols = (outputs_screen_port_entries() > 0u) ? 2 : 1;
+    const int cols = (int)outbind_list_cols()
+                     + ((outputs_screen_port_entries() > 0u) ? 1 : 0);
     return gfx_rect_make(HEAD_X, HEAD_Y, cols * POP_W,
-                         (int)OUTBIND_PROTOS * POP_ROW + 8);
+                         (int)OUTBIND_LIST_ROWS * POP_ROW + 8);
 }
 
 /**
@@ -337,9 +338,14 @@ gfx_rect_t pk_pop_rect(void)
  */
 gfx_rect_t picker_screen_list_row(uint8_t proto)
 {
-    const int col = (proto < OUTBIND_PROTOS) ? 0 : 1;
-    const int row = (col == 0) ? (int)proto
-                               : (int)proto - (int)OUTBIND_PROTOS;
+    if (proto < OUTBIND_PROTOS && !outbind_proto_offered(proto)) {
+        return gfx_rect_make(0, 0, 0, 0);     /* not offered: no row */
+    }
+    const int rows = (int)OUTBIND_LIST_ROWS;
+    const int col = (proto < OUTBIND_PROTOS) ? (int)proto / rows
+                                             : (int)outbind_list_cols();
+    const int row = (proto < OUTBIND_PROTOS)
+                        ? (int)proto % rows : (int)proto - (int)OUTBIND_PROTOS;
     return gfx_rect_make(HEAD_X + col * POP_W + 4,
                          HEAD_Y + 4 + row * POP_ROW, POP_W - 8, POP_ROW);
 }

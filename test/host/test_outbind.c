@@ -565,6 +565,76 @@ TEST_CASE(what_this_writes_is_what_the_bank_accepts)
 
 /* ------------------------------------------------------- reading it back */
 
+/*
+ * S.BUS and S.BUS FAST are PPM's shape: one pin, 8 channels, surfaces.  Their
+ * rates are the two frame periods, 71Hz (14000us) and 143Hz (7000us), and
+ * the pages they render to read back as the entry.  Without the capability
+ * of the IOmcu a pin cannot be given to either.
+ */
+TEST_CASE(the_s_bus_entries_are_one_pin_of_eight_channels_offered_by_capability)
+{
+    static const struct { const char *name; uint16_t rate; } k[] = {
+        { "S.BUS", 71u }, { "S.BUS FAST", 143u },
+    };
+    for (unsigned n = 0; n < 2u; ++n) {
+        outbind_set_sbus(true);
+        uint8_t proto = 0u;
+        for (uint8_t i = 1; i < OUTBIND_PROTOS; ++i) {
+            if (strcmp(outbind_protos()[i].name, k[n].name) == 0) {
+                proto = i;
+            }
+        }
+        CHECK_EQ(proto, OUTBIND_PROTO_SBUS + n);
+        const outbind_proto_t *p = &outbind_protos()[proto];
+        CHECK_EQ(p->driver, OUT_DRIVER_SBUS);
+        CHECK_EQ(p->rate, k[n].rate);
+        CHECK_EQ(p->max_pins, 1u);
+        CHECK_EQ(p->channels, 8u);
+        CHECK_EQ(p->role, OUT_ROLE_SURFACE);
+        CHECK(outbind_proto_offered(proto));
+
+        outbind_t b;
+        outbind_init(&b);
+        outbind_set_board(&b, BOARD);
+        outbind_set_proto(&b, proto);
+        CHECK(outbind_can_add(&b, idx(5u)));
+        CHECK(outbind_toggle(&b, idx(5u)));
+        CHECK(!outbind_can_add(&b, idx(4u)));        /* one pin only */
+        uint16_t slots[LINK_OS_COUNT];
+        CHECK_EQ(outbind_to_slots(&b, slots), 1);
+        CHECK_EQ(slots[LINK_OS_DRIVER], LINK_DRIVER_SBUS);
+        CHECK_EQ(slots[LINK_OS_RATE_HZ], k[n].rate);
+        CHECK_EQ(slots[LINK_OS_RANGE], LINK_OS_RANGE_OF(0u, 8u));
+        uint16_t cfg[LINK_CC_COUNT];
+        outbind_to_chan_cfg(&b, cfg, 1000u, 2000u);
+        for (unsigned c = 0; c < 8u; ++c) {
+            CHECK_EQ(cfg[c * LINK_CC_STRIDE + LINK_CC_ROLE],
+                     LINK_CC_ROLE_SURFACE);
+        }
+        outbind_t back;
+        CHECK(outbind_from_slots(&back, BOARD, slots, cfg));
+        CHECK_EQ(back.proto, proto);
+        CHECK(back.pins[proto] == b.pins[proto]);
+        CHECK_EQ(outbind_role_proto(slots, cfg, OUT_ROLE_SURFACE), proto);
+
+        /* The IOmcu reports no S.BUS: no pin can be given to the entry, and
+         * a page that already holds one still reads back. */
+        outbind_set_sbus(false);
+        CHECK(!outbind_proto_offered(proto));
+        CHECK(!outbind_can_add(&b, idx(4u)));
+        outbind_t other;
+        outbind_init(&other);
+        outbind_set_board(&other, BOARD);
+        outbind_set_proto(&other, proto);
+        CHECK(!outbind_toggle(&other, idx(5u)));
+        CHECK(outbind_from_slots(&back, BOARD, slots, cfg));
+    }
+    CHECK_EQ(outbind_list_cols(), 1u);
+    outbind_set_sbus(true);
+    CHECK_EQ(outbind_list_cols(), 2u);
+    CHECK(!outbind_proto_offered((uint8_t)OUTBIND_PROTOS));
+}
+
 TEST_CASE(a_selection_survives_the_round_trip_through_the_page)
 {
     /* The panel asks the IOmcu what its outputs are rather than
@@ -2213,6 +2283,8 @@ TEST_CASE(the_pwm_clash_checks_every_programming_port)
 
 int main(void)
 {
+    /* The IOmcu reports S.BUS output: its two entries are in the list. */
+    outbind_set_sbus(true);
     RUN(the_catalogue_is_the_header_and_nothing_else);
     RUN(a_pwm_pin_on_a_bound_pins_compare_register_is_not_offered);
     RUN(the_pwm_clash_names_the_rule_and_the_pin);
@@ -2234,6 +2306,7 @@ int main(void)
     RUN(the_esc_endpoints_reach_the_motor_and_not_the_servo_beside_it);
     RUN(endpoints_the_page_would_refuse_are_ignored_rather_than_written);
     RUN(what_this_writes_is_what_the_bank_accepts);
+    RUN(the_s_bus_entries_are_one_pin_of_eight_channels_offered_by_capability);
     RUN(a_selection_survives_the_round_trip_through_the_page);
     RUN(two_protocols_at_once_are_the_ordinary_case);
     RUN(a_slot_naming_a_channel_off_the_page_does_not_read_past_the_roles);

@@ -93,6 +93,7 @@ static const char *role_of(const char *name)
 {
     if (strcmp(name, "SERVO PWM") == 0) { return ui_tr(TX_PK_TAG_SERVO); }
     if (strcmp(name, "PPM") == 0)       { return ui_tr(TX_PK_TAG_PPM); }
+    if (strncmp(name, "S.BUS", 5) == 0) { return ui_tr(TX_PK_TAG_SBUS); }
     return ui_tr(TX_PK_TAG_ESC);
 }
 
@@ -491,6 +492,8 @@ TEST_CASE(the_focus_name_carries_the_tag)
 
 int main(void)
 {
+    /* The IOmcu reports S.BUS output: its two entries are in the list. */
+    outbind_set_sbus(true);
     RUN(every_held_key_names_its_holder_in_five_cells);
     RUN(each_protocol_gives_its_role_tag);
     RUN(each_port_gives_its_number_and_a_single_port_none);
