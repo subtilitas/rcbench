@@ -267,6 +267,7 @@ typedef enum {
     /* --- the RECEIVER screen's bus and port (analyser_screen.h) -------- */
     SET_RX_BUS,
     SET_RX_PORT,
+    SET_SBUS_IN_SCALE,
     /* --- the receiver pass-through's map, one bank channel a key
      *     (rx_pass_map.h) ----------------------------------------------- */
     SET_RXP_MAP0,

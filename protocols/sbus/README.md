@@ -27,7 +27,8 @@ UART or PIO (programmable input/output) program.
   (`SBUS_GAP_US`) starts a frame. The caller supplies a timestamp in
   microseconds with every byte.
 - Bytes inside a frame are 120us apart. Frames are at least 4ms apart.
-- A raw channel value is 0 to 2047. 172 maps to 1000us and 1811 to 2000us.
+- A raw channel value is 0 to 2047. Which count is which pulse width depends
+  on the sender: `sbus_scale_t` names three conventions (below).
 - The encoder writes the footer 0x00 and clears bits 4 to 7 of the flag
   byte. A channel above 2047 does not fit in 11 bits: the encoder refuses
   the frame and leaves the output unwritten rather than clamping or
@@ -73,8 +74,9 @@ UART or PIO (programmable input/output) program.
 void     sbus_decoder_reset(sbus_decoder_t *d);
 bool     sbus_decode_byte(sbus_decoder_t *d, uint8_t byte, uint32_t now_us,
                           sbus_frame_t *out);
-uint16_t sbus_to_us(uint16_t raw);
-uint16_t sbus_from_us(uint16_t us);
+const char *sbus_scale_name(sbus_scale_t scale);
+uint16_t sbus_to_us(sbus_scale_t scale, uint16_t raw);
+uint16_t sbus_from_us(sbus_scale_t scale, uint16_t us);
 bool     sbus_encode(const sbus_frame_t *f, uint8_t *out);
 ```
 
@@ -100,18 +102,33 @@ bool     sbus_frame_words(const uint8_t *bytes, uint32_t *words);
 uint16_t sbus_period_us(uint16_t rate_hz);
 ```
 
-`sbus_to_us()` rounds to the nearest microsecond and clamps to 800us to
-2200us. `sbus_from_us()` is its inverse: it rounds to the nearest count,
-halves away from 1000us (1500us gives 992), and clamps to 0 to 2047. From
-895us to 2144us, `sbus_to_us(sbus_from_us(us))` returns `us`; below 895us
-the raw value is 0 and above 2144us it is 2047. The other direction lands
-within 1 count, since 2048 raw values share 1250 pulse widths.
+Three conventions map a raw count to a pulse width. Each is a line,
+`us = reference pulse + (raw - reference count) * slope`:
 
-Both functions use the line through 172 = 1000us and 1811 = 2000us. A
-device that reads 0.625us per count from 880us produces 2011.9us at 1811,
-11.9us higher, and 987.5us at 172, 12.5us lower. These figures come from
-the formula and are not measured on a device. A caller that holds a
-ceiling on the pulse a device produces applies it in raw counts.
+| `sbus_scale_t` | Reference | Slope |
+| --- | --- | --- |
+| `SBUS_SCALE_FUTABA` (default) | 1024 is 1500us | 0.625us a count |
+| `SBUS_SCALE_FRSKY` (EdgeTX) | 992 is 1500us | 0.625us a count |
+| `SBUS_SCALE_RADIOLINK` | 171 is 988us | 1024/1703us a count (0.601) |
+
+Counts measured for a transmitter that shows 988, 1500 and 2012us at -100%,
+0% and +100%:
+
+| Receiver | -100% | 0% | +100% |
+| --- | --- | --- | --- |
+| Graupner GR-16 (Futaba style) | 205 | 1024 | 1841 |
+| Radiolink R8XM behind a MULTI RadLink module | 171 | 1023 | 1874 |
+| FrSky convention | 172 | 992 | 1811 |
+
+`sbus_to_us()` works in integers, rounds to the nearest microsecond with a
+half going up (FRSKY: 172 is 987.5us and gives 988us) and clamps to 800us to
+2200us; the clamp is out of reach of the 11-bit range in every convention
+(860us to 2159us). `sbus_from_us()` is its inverse: it rounds to the nearest
+count, a half going up, and clamps to 0 to 2047. From the pulse of count 0
+to that of count 2047 (860us to 2139us in FUTABA, 880us to 2159us in FRSKY, 885us to
+2116us in RADIOLINK), `sbus_to_us(sbus_from_us(us))` returns `us`; outside it the
+count is 0 or 2047. The other direction lands within 1 count of the start.
+A value past `SBUS_SCALE_COUNT` reads as `SBUS_SCALE_FUTABA`.
 
 Driver, `out_sbus.h`:
 

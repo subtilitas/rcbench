@@ -28,9 +28,9 @@ static void frame(uint32_t at_us, uint16_t ch0, bool failsafe, bool lost,
 
     memset(&f, 0, sizeof(f));
     for (unsigned i = 0; i < SBUS_CHANNELS; ++i) {
-        f.channel[i] = sbus_from_us(1500u);
+        f.channel[i] = sbus_from_us(SBUS_SCALE_FUTABA, 1500u);
     }
-    f.channel[0] = sbus_from_us(ch0);
+    f.channel[0] = sbus_from_us(SBUS_SCALE_FUTABA, ch0);
     f.failsafe = failsafe;
     f.frame_lost = lost;
     CHECK(sbus_encode(&f, raw));
@@ -79,8 +79,8 @@ TEST_CASE(frames_come_out_with_their_channels_and_flags)
     CHECK(f.have);
     CHECK_EQ(f.gen, 1u);
     CHECK_EQ(f.frame.n, 16u);
-    CHECK_EQ(f.frame.us[0], sbus_to_us(sbus_from_us(1234u)));
-    CHECK_EQ(f.frame.us[1], sbus_to_us(sbus_from_us(1500u)));
+    CHECK_EQ(f.frame.us[0], sbus_to_us(SBUS_SCALE_FUTABA, sbus_from_us(SBUS_SCALE_FUTABA, 1234u)));
+    CHECK_EQ(f.frame.us[1], sbus_to_us(SBUS_SCALE_FUTABA, sbus_from_us(SBUS_SCALE_FUTABA, 1500u)));
     CHECK(!f.frame.failsafe);
     CHECK(!f.frame.frame_lost);
     CHECK(!f.silent);
@@ -151,7 +151,7 @@ TEST_CASE(a_parity_error_drops_the_frame_and_the_next_one_decodes)
     ms(RX_LINK_STATUS_MS);
     f = feed();
     CHECK_EQ(f.gen, 1u);
-    CHECK_EQ(f.frame.us[0], sbus_to_us(sbus_from_us(1700u)));
+    CHECK_EQ(f.frame.us[0], sbus_to_us(SBUS_SCALE_FUTABA, sbus_from_us(SBUS_SCALE_FUTABA, 1700u)));
     CHECK_EQ(f.parity, 1u);
     CHECK_EQ(f.bursts_cut, 1u);
     CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
@@ -196,7 +196,7 @@ TEST_CASE(the_frame_generation_goes_on_across_a_new_session)
     g = feed();
     CHECK(g.have);
     CHECK(g.gen > first);
-    CHECK_EQ(g.frame.us[0], sbus_to_us(sbus_from_us(1800u)));
+    CHECK_EQ(g.frame.us[0], sbus_to_us(SBUS_SCALE_FUTABA, sbus_from_us(SBUS_SCALE_FUTABA, 1800u)));
 }
 
 TEST_CASE(a_low_stop_bit_counts_as_framing_and_drops_the_burst)
@@ -225,7 +225,7 @@ TEST_CASE(a_lost_byte_resyncs_the_decoder_for_the_next_frame)
     ms(RX_LINK_STATUS_MS);
     CHECK_EQ(feed().gen, 2u);
     CHECK(feed().lost >= 1u);
-    CHECK_EQ(feed().frame.us[0], sbus_to_us(sbus_from_us(1800u)));
+    CHECK_EQ(feed().frame.us[0], sbus_to_us(SBUS_SCALE_FUTABA, sbus_from_us(SBUS_SCALE_FUTABA, 1800u)));
 }
 
 TEST_CASE(the_panel_stop_parks_the_line_and_the_screen_says_stopped)

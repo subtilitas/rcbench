@@ -50,9 +50,9 @@ Der Host-Renderer liefert die Frames für die Bilder in diesem Abschnitt. Die Bi
 
 | Bereich | Anzeige |
 |---|---|
-| CH01 bis CH16 | eine Spur je Kanal: etwa 2,8s Verlauf bei 71 Frames je Sekunde, 200 Werte, ein Balken für den aktuellen Wert und der Wert in us |
+| CH01 bis CH16 | eine Spur je Kanal: etwa 2,8s Verlauf bei 71 Frames je Sekunde, 200 Werte, ein Balken für den aktuellen Wert und der Wert in us; bei S.BUS steht der Zählwert des Empfängers darunter |
 | Zustandsblock | KEIN SIGNAL, FRAME LOST, FAILSAFE oder LIVE, mit einer Zeile darunter |
-| BUS | `S.BUS`, `SUMD`, `CRSF`, `EX125` oder `EX250`; bei AUTO steht `TESTE` und `AUTO` vor dem Namen |
+| BUS | `S.BUS`, `SUMD`, `CRSF`, `EX125` oder `EX250`; bei AUTO steht `TESTE` und `AUTO` vor dem Namen; bei S.BUS folgt die Skala (`S.BUS FUTABA`) |
 | LEITUNG | Bytes mit Paritäts- oder Framing-Fehler, auf der Leitung verlorene Bytes und Records, die der IOmcu nicht halten konnte, seit dem Öffnen der Leitung; keiner davon schaltet einen Ausgang ab |
 | RATE | Frames pro Sekunde, in Hz: die Frames eines Fensters von mindestens 1000ms geteilt durch seine Länge; `---` in der ersten Sekunde und nach einer Stille |
 | FRAMES, RESYNC, BAD TAIL | dekodierte Frames, Neusynchronisierungen, Frames mit einem Abschluss, den der Decoder ablehnt (BAD CRC bei SUMD, CRSF und EX Bus: Frames mit falschem CRC) |
@@ -71,6 +71,20 @@ Ein Störimpuls ist eine Spitze in einer Spur. Ein Aussetzer ist eine Linie übe
 ![Ein Empfänger im Failsafe: jede Spur rot](view:analyser-failsafe)
 
 Im Zustand FAILSAFE ist jede Spur rot. Der Empfänger sendet sechzehn formal gültige Ersatzwerte anstelle der Senderbefehle. Behandle FAILSAFE als Stopp, nicht als sechzehn gültige Kanäle.
+
+## S.BUS-Skala
+
+Empfänger unterscheiden sich darin, welcher Zählwert welche Pulsbreite ist. Solange der Bus S.BUS ist, hat die Busliste eine zweite Spalte mit FUTABA, FRSKY und RADIOLINK; ein Tipp auf eine Zeile setzt die Skala und schließt die Liste.
+
+![Die Busliste von S.BUS mit der Skalenspalte](view:analyser-sbus-scale)
+
+| Skala | Bezug | Steigung |
+|---|---|---|
+| FUTABA (Vorgabe) | 1024 ist 1500us | 0,625us je Zähler |
+| FRSKY (EdgeTX) | 992 ist 1500us | 0,625us je Zähler |
+| RADIOLINK | 171 ist 988us | 0,601us je Zähler |
+
+Der Zählwert, den eine Spur unter ihrem Puls zeigt, ist der des Empfängers. Ein Sender bei -100%, 0% und +100% gibt 205, 1024 und 1841 an einem Graupner GR-16, 171, 1023 und 1874 an einem Radiolink R8XM hinter einem MULTI-RadLink-Modul und 172, 992 und 1811 nach der FrSky-Konvention. Eine Skala gilt ab dem nächsten Frame. Sie gilt nur für diesen Bildschirm: RX>PWM auf dem IOmcu und die S.BUS-Ausgabe nutzen die Skala FUTABA.
 
 ## ROHDATEN
 

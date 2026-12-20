@@ -73,6 +73,8 @@ typedef struct {
     unsigned       head;          /**< where the next sample goes */
     unsigned       filled;        /**< how many samples are valid */
     const uint16_t *us;           /**< the newest frame's channels, us */
+    const uint16_t *raw;          /**< the bus's own values of them */
+    bool           show_raw;      /**< draw raw under the pulse: S.BUS */
     unsigned       n;             /**< how many channels the frame has */
     bool           have;          /**< a frame was decoded */
     bool           silent;        /**< the receiver is silent */

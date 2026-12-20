@@ -346,36 +346,70 @@ TEST_CASE(the_gap_threshold_sits_between_a_byte_and_a_frame)
     CHECK_EQ(f.channel[7], 1234);
 }
 
-TEST_CASE(the_microsecond_mapping_hits_its_two_fixed_points)
+TEST_CASE(each_scale_hits_the_counts_of_its_table)
 {
-    CHECK_EQ(sbus_to_us(SBUS_RAW_1000US), 1000);
-    CHECK_EQ(sbus_to_us(SBUS_RAW_2000US), 2000);
+    /* Counts a transmitter at 988, 1500 and 2012us produced on three
+     * receivers, and what each scale makes of them. */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FUTABA, 205u), 988);    /* 988.125 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FUTABA, 1024u), 1500);
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FUTABA, 1841u), 2011);  /* 2010.625 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 172u), 988);     /* 987.5, a half up */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 992u), 1500);
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 1811u), 2012);   /* 2011.875 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_RADIOLINK, 171u), 988);
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_RADIOLINK, 1023u), 1500); /* 1500.3 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_RADIOLINK, 1874u), 2012);
+    /* The reference point of each line. */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FUTABA, 1024u), 1500);
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 992u), 1500);
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_RADIOLINK, 171u), 988);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 1500u), 1024u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FRSKY, 1500u), 992u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_RADIOLINK, 988u), 171u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_RADIOLINK, 2012u), 1874u);
+    /* The default is the one Futaba defined. */
+    CHECK_EQ((int)SBUS_SCALE_DEFAULT, (int)SBUS_SCALE_FUTABA);
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_DEFAULT, 1024u), 1500);
 
     /*
      * The clamp is unreachable from the decoder (eleven bits map to
-     * 895..2144us, inside it), so it only guards a caller passing a value
+     * 860..2159us, inside it), so it only guards a caller passing a value
      * the decoder never produces.  Tested directly.
      */
-    CHECK_EQ(sbus_to_us(60000u), 2200);
-    /* Halfway between them is halfway between the pulses. */
-    CHECK_NEAR(sbus_to_us((SBUS_RAW_1000US + SBUS_RAW_2000US) / 2u), 1500, 1);
-
+    for (int s = 0; s < (int)SBUS_SCALE_COUNT; ++s) {
+        CHECK_EQ(sbus_to_us((sbus_scale_t)s, 60000u), 2200);
+    }
     /* Monotonic across the whole raw range, and never a pulse that would
      * damage anything even when the receiver sends outside the usual span. */
-    uint16_t prev = 0;
-    for (uint32_t raw = 0; raw <= SBUS_RAW_MAX; ++raw) {
-        const uint16_t us = sbus_to_us((uint16_t)raw);
-        if (us < 800 || us > 2200) {
-            T_FAIL("raw %u mapped to %u us", (unsigned)raw, us);
-            return;
+    for (int s = 0; s < (int)SBUS_SCALE_COUNT; ++s) {
+        uint16_t prev = 0;
+        for (uint32_t raw = 0; raw <= SBUS_RAW_MAX; ++raw) {
+            const uint16_t us = sbus_to_us((sbus_scale_t)s, (uint16_t)raw);
+            if (us < 800 || us > 2200) {
+                T_FAIL("scale %d raw %u mapped to %u us", s, (unsigned)raw,
+                       us);
+                return;
+            }
+            if (raw > 0 && us < prev) {
+                T_FAIL("scale %d raw %u went backwards: %u after %u", s,
+                       (unsigned)raw, us, prev);
+                return;
+            }
+            prev = us;
         }
-        if (raw > 0 && us < prev) {
-            T_FAIL("raw %u went backwards: %u after %u", (unsigned)raw, us,
-                   prev);
-            return;
-        }
-        prev = us;
     }
+}
+
+TEST_CASE(a_scale_past_the_table_reads_as_the_default_and_names_are_fixed)
+{
+    CHECK_EQ(sbus_to_us((sbus_scale_t)SBUS_SCALE_COUNT, 1024u), 1500);
+    CHECK_EQ(sbus_to_us((sbus_scale_t)99, 205u), 988);
+    CHECK_EQ(sbus_from_us((sbus_scale_t)SBUS_SCALE_COUNT, 1500u), 1024u);
+    CHECK_EQ(sbus_from_us((sbus_scale_t)99, 988u), 205u);
+    CHECK_EQ(strcmp(sbus_scale_name(SBUS_SCALE_FUTABA), "FUTABA"), 0);
+    CHECK_EQ(strcmp(sbus_scale_name(SBUS_SCALE_FRSKY), "FRSKY"), 0);
+    CHECK_EQ(strcmp(sbus_scale_name(SBUS_SCALE_RADIOLINK), "RADIOLINK"), 0);
+    CHECK_EQ(strcmp(sbus_scale_name((sbus_scale_t)SBUS_SCALE_COUNT), "FUTABA"), 0);
 }
 
 TEST_CASE(null_arguments_are_refused_rather_than_dereferenced)
@@ -396,22 +430,29 @@ TEST_CASE(null_arguments_are_refused_rather_than_dereferenced)
     CHECK_EQ(d.frames, 1);
 }
 
-TEST_CASE(the_microsecond_mapping_rounds_the_same_way_on_both_sides)
+TEST_CASE(the_microsecond_mapping_rounds_a_half_up_in_every_scale)
 {
-    /* 1000us per 1639 counts: 0.6101us per count, rounded to nearest. */
-    CHECK_EQ(sbus_to_us(0u), 895);       /* -104.94 -> -105 */
-    CHECK_EQ(sbus_to_us(171u), 999);     /* -0.61   -> -1   */
-    CHECK_EQ(sbus_to_us(172u), 1000);
-    CHECK_EQ(sbus_to_us(173u), 1001);    /* +0.61   -> +1   */
-    CHECK_EQ(sbus_to_us(992u), 1500);
-    CHECK_EQ(sbus_to_us(1811u), 2000);
-    CHECK_EQ(sbus_to_us(1812u), 2001);
-    CHECK_EQ(sbus_to_us(2047u), 2144);
-    /* Mirror pairs about 172 give mirror offsets. */
-    for (unsigned d = 0; d <= 172u; ++d) {
-        CHECK_EQ((int)sbus_to_us((uint16_t)(172u + d)) - 1000,
-                 1000 - (int)sbus_to_us((uint16_t)(172u - d)));
-    }
+    /* 0.625us a count: 4 counts are 2.5us, so a half falls on every 4th
+     * count from the reference, and goes up on both sides of it. */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 992u), 1500);
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 993u), 1501);    /* 500.625 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 994u), 1501);    /* 501.25  */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 995u), 1502);    /* 501.875 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 991u), 1499);    /* 499.375 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 990u), 1499);    /* 498.75  */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 989u), 1498);    /* 498.125 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 988u), 1498);    /* 497.5: up */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 996u), 1503);    /* 502.5: up */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 0u), 880);
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FRSKY, 2047u), 2159);   /* 2159.375 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FUTABA, 0u), 860);
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FUTABA, 2047u), 2139);  /* 2139.375 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FUTABA, 1023u), 1499);  /* 1499.375 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_FUTABA, 1028u), 1503);  /* 1502.5: up */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_RADIOLINK, 0u), 885);   /* 885.2 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_RADIOLINK, 2047u), 2116); /* 2115.7 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_RADIOLINK, 172u), 989);  /* 988.6 */
+    CHECK_EQ(sbus_to_us(SBUS_SCALE_RADIOLINK, 170u), 987);  /* 987.4 */
 }
 
 /* ------------------------------------------------------------ the encoder */
@@ -671,30 +712,35 @@ TEST_CASE(a_channel_above_2047_refuses_the_frame_and_writes_nothing)
     CHECK_EQ(sbus_encode(&f, NULL), false);
 }
 
-TEST_CASE(microseconds_to_raw_hits_the_fixed_points_and_rounds_like_sbus_to_us)
+TEST_CASE(microseconds_to_raw_rounds_a_half_up_in_every_scale)
 {
-    CHECK_EQ(sbus_from_us(1000u), SBUS_RAW_1000US);
-    CHECK_EQ(sbus_from_us(2000u), SBUS_RAW_2000US);
-    /* 1.639 counts per us, rounded to nearest. */
-    CHECK_EQ(sbus_from_us(1001u), 174u);    /* 173.639 */
-    CHECK_EQ(sbus_from_us(999u), 170u);     /* 170.361 */
-    CHECK_EQ(sbus_from_us(1250u), 582u);    /* 581.75 */
-    CHECK_EQ(sbus_from_us(1500u), 992u);    /* 991.5: a half, away from 172 */
-    CHECK_EQ(sbus_from_us(1750u), 1401u);   /* 1401.25 */
+    /* 1.6 counts a us in FUTABA and FRSKY: a half at 1.5 counts past the
+     * reference, 1us apart. */
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 1500u), 1024u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 1501u), 1026u);   /* 1025.6 */
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 1502u), 1027u);   /* 1027.2 */
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 1499u), 1022u);   /* 1022.4 */
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 1000u), 224u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 2000u), 1824u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FRSKY, 1500u), 992u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FRSKY, 1000u), 192u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FRSKY, 988u), 173u);      /* 172.8 */
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FRSKY, 2012u), 1811u);    /* 1811.2 */
+    /* Counts a us: 1.6 on the two 0.625us lines, 1.663 on the radiolink
+     * line. */
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_RADIOLINK, 1500u), 1023u); /* 1023.0 */
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_RADIOLINK, 1501u), 1024u); /* 1024.1 */
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_RADIOLINK, 1499u), 1021u); /* 1020.8 */
     /* The ends of the raw field and the clamp past them. */
-    CHECK_EQ(sbus_from_us(895u), 0u);       /* -0.095 */
-    CHECK_EQ(sbus_from_us(894u), 0u);       /* -1.734, clamped */
-    CHECK_EQ(sbus_from_us(0u), 0u);
-    CHECK_EQ(sbus_from_us(2144u), 2047u);   /* 2047.016 */
-    CHECK_EQ(sbus_from_us(2145u), 2047u);   /* 2048.655, clamped */
-    CHECK_EQ(sbus_from_us(0xFFFFu), 2047u);
-    /* Mirror pulses about 1000us give mirror counts about 172, as far as
-     * the lower clamp allows.  The only half below 1000us is at 500us,
-     * where the clamp gives 0 whichever way the half goes. */
-    for (unsigned d = 0; d <= 105u; ++d) {
-        CHECK_EQ((int)sbus_from_us((uint16_t)(1000u + d)) - 172,
-                 172 - (int)sbus_from_us((uint16_t)(1000u - d)));
-    }
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 860u), 0u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 859u), 0u);       /* -1.6, clamped */
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 0u), 0u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 2139u), 2046u);   /* 2046.4 */
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 2140u), 2047u);   /* 2048.0, clamped */
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA, 0xFFFFu), 2047u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FRSKY, 0xFFFFu), 2047u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_RADIOLINK, 0xFFFFu), 2047u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_RADIOLINK, 0u), 0u);
 }
 
 /*
@@ -705,36 +751,48 @@ TEST_CASE(microseconds_to_raw_hits_the_fixed_points_and_rounds_like_sbus_to_us)
  */
 TEST_CASE(microseconds_round_trip_over_the_whole_raw_range)
 {
-    for (uint32_t us = 0; us <= 0xFFFFu; ++us) {
-        const uint16_t raw = sbus_from_us((uint16_t)us);
-        const uint16_t back = sbus_to_us(raw);
-        uint16_t want = (uint16_t)us;
-        if (us < 895u) {
-            want = 895u;
-        } else if (us > 2144u) {
-            want = 2144u;
+    for (int s = 0; s < (int)SBUS_SCALE_COUNT; ++s) {
+        const sbus_scale_t sc = (sbus_scale_t)s;
+        /* The pulses of count 0 and of count 2047. */
+        const uint16_t lo = sbus_to_us(sc, 0u);
+        const uint16_t hi = sbus_to_us(sc, SBUS_RAW_MAX);
+
+        for (uint32_t us = 0; us <= 0xFFFFu; ++us) {
+            const uint16_t raw = sbus_from_us(sc, (uint16_t)us);
+            const uint16_t back = sbus_to_us(sc, raw);
+            uint16_t want = (uint16_t)us;
+            if (us < lo) {
+                want = lo;
+            } else if (us > hi) {
+                want = hi;
+            }
+            if (raw > SBUS_RAW_MAX || back != want) {
+                T_FAIL("scale %d: %u us -> raw %u -> %u us, want %u", s,
+                       (unsigned)us, raw, back, want);
+                return;
+            }
+            if (us > 0u && raw < sbus_from_us(sc, (uint16_t)(us - 1u))) {
+                T_FAIL("scale %d: %u us went backwards", s, (unsigned)us);
+                return;
+            }
         }
-        if (raw > SBUS_RAW_MAX || back != want) {
-            T_FAIL("%u us -> raw %u -> %u us, want %u", (unsigned)us,
-                   raw, back, want);
-            return;
-        }
-        if (us > 0u && raw < sbus_from_us((uint16_t)(us - 1u))) {
-            T_FAIL("%u us went backwards", (unsigned)us);
-            return;
+        for (uint32_t raw = 0; raw <= SBUS_RAW_MAX; ++raw) {
+            const uint16_t us = sbus_to_us(sc, (uint16_t)raw);
+            const int again = (int)sbus_from_us(sc, us);
+            if (again - (int)raw > 1 || (int)raw - again > 1) {
+                T_FAIL("scale %d: raw %u -> %u us -> raw %d", s,
+                       (unsigned)raw, us, again);
+                return;
+            }
         }
     }
-    for (uint32_t raw = 0; raw <= SBUS_RAW_MAX; ++raw) {
-        const int again = (int)sbus_from_us(sbus_to_us((uint16_t)raw));
-        if (again - (int)raw > 1 || (int)raw - again > 1) {
-            T_FAIL("raw %u -> %u us -> raw %d", (unsigned)raw,
-                   sbus_to_us((uint16_t)raw), again);
-            return;
-        }
-    }
-    /* Both fixed points survive that direction exactly. */
-    CHECK_EQ(sbus_from_us(sbus_to_us(SBUS_RAW_1000US)), SBUS_RAW_1000US);
-    CHECK_EQ(sbus_from_us(sbus_to_us(SBUS_RAW_2000US)), SBUS_RAW_2000US);
+    /* The reference points survive that direction exactly. */
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FUTABA,
+                          sbus_to_us(SBUS_SCALE_FUTABA, 1024u)), 1024u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_FRSKY,
+                          sbus_to_us(SBUS_SCALE_FRSKY, 992u)), 992u);
+    CHECK_EQ(sbus_from_us(SBUS_SCALE_RADIOLINK,
+                          sbus_to_us(SBUS_SCALE_RADIOLINK, 171u)), 171u);
 }
 
 /* One character's pad levels, first bit first, from the definition: the
@@ -848,15 +906,16 @@ int main(void)
     RUN(a_frame_with_the_wrong_tail_is_refused_and_counted_apart);
     RUN(noise_before_a_frame_does_not_eat_it);
     RUN(the_gap_threshold_sits_between_a_byte_and_a_frame);
-    RUN(the_microsecond_mapping_hits_its_two_fixed_points);
-    RUN(the_microsecond_mapping_rounds_the_same_way_on_both_sides);
+    RUN(each_scale_hits_the_counts_of_its_table);
+    RUN(a_scale_past_the_table_reads_as_the_default_and_names_are_fixed);
+    RUN(the_microsecond_mapping_rounds_a_half_up_in_every_scale);
     RUN(null_arguments_are_refused_rather_than_dereferenced);
     RUN(the_encoder_writes_the_published_layout_byte_for_byte);
     RUN(all_zero_and_all_2047_fill_the_payload_and_nothing_else);
     RUN(each_flag_alone_sets_its_own_bit_and_decodes_alone);
     RUN(random_frames_encode_and_decode_back_unchanged);
     RUN(a_channel_above_2047_refuses_the_frame_and_writes_nothing);
-    RUN(microseconds_to_raw_hits_the_fixed_points_and_rounds_like_sbus_to_us);
+    RUN(microseconds_to_raw_rounds_a_half_up_in_every_scale);
     RUN(microseconds_round_trip_over_the_whole_raw_range);
     RUN(a_character_is_twelve_bits_with_even_parity_inverted_for_the_pad);
     RUN(the_words_for_the_limit_bytes_are_the_ones_written_down);

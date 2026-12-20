@@ -32,3 +32,10 @@ rxbus_t *rxbus_set_get(rxbus_set_t *set, rxbus_id_t id)
     default:         return NULL;
     }
 }
+
+void rxbus_set_sbus_scale(rxbus_set_t *set, unsigned scale)
+{
+    if (set != NULL) {
+        rxbus_sbus_scale(&set->sbus, scale);
+    }
+}

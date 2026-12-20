@@ -207,6 +207,7 @@ TRACKED = [
     "shared/ui/hitec_panel_move.c",
     "shared/ui/analyser_screen.c",
     "shared/ui/analyser_lanes.c",
+    "shared/ui/analyser_raw.c",
     "shared/ui/balance_screen.c",
     "shared/ui/battery_screen.c",
     "shared/ui/esc_stick_pages.c",
