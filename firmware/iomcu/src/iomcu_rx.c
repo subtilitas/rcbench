@@ -197,15 +197,17 @@ uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     /* The masks as they stand at this command: a PROG or OUTPUTS write
      * earlier in the same batch of frames counts. */
     ports_exclusive();
-    const uint8_t nack = rx_port_write(&s_rx_port, off, n, in, s_now_ms);
-
 #if IOMCU_RXP
-    /* A new configuration of the line (OPEN, CLOSE, REFORMAT) ends the
-     * pass-through at once: its decoder belongs to the bus before. */
-    rx_pass_rx_ctl_written(&s_rx_pass, off, n, in, nack, s_now_ms);
+    /* A new configuration of the line (an accepted OPEN, CLOSE or REFORMAT)
+     * ends the pass-through at once: its decoder belongs to the bus held
+     * before. */
+    const uint8_t nack = rx_pass_rx_ctl_write(&s_rx_pass, &s_rx_port, off, n,
+                                              in, s_now_ms);
     /* A STOP, ABORT or CLOSE of the line ends the pass-through in this
      * frame, not at the next pass. */
     rx_pass_step(&s_rx_pass, rxp_line_run(), s_now_ms);
+#else
+    const uint8_t nack = rx_port_write(&s_rx_port, off, n, in, s_now_ms);
 #endif
 
     /* From this frame on KST, HITEC, ESC_WIRE and YGE_PROG refuse, and the

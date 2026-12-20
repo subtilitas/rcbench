@@ -281,11 +281,11 @@ rest. The pass-through stays off after the line returns: the way back is a
 write of `ENABLE` 1 with the line open again. A write of `RX_CTL` that parks the
 line acts in its own frame.
 
-An acknowledged `RX_CTL` OPEN, CLOSE or REFORMAT changes the line's source, so
+An `RX_CTL` OPEN, CLOSE or REFORMAT that the page performs changes the line's source, so
 the decoder in use is not the right one: in the frame that
 carries it `ENABLE` becomes 0, `FLAGS` bit 3 is set, the mapped channels go to
-their role's rest and the decoder is dropped. A refused write, and any other
-operation, change nothing. The panel shows the reason and the user taps ON
+their role's rest and the decoder is dropped. A refused operation (the page answers with a reason),
+a frame sent again and any other operation change nothing. The panel shows the reason and the user taps ON
 again, which starts the decoder of the bus the line carries.
 
 `ENABLE` 0 acts at any time, in the frame that carries it. `ENABLE` 1 and any

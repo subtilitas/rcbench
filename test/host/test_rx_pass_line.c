@@ -385,6 +385,71 @@ TEST_CASE(a_disarm_alone_keeps_the_pass_through_and_its_state)
     CHECK_EQ(outputs_pulse_us(&bk, 1u), 1700u);
 }
 
+/* An RX_CTL command through the pass-through's hook, as the IOmcu takes it. */
+static uint8_t ctl(link_rx_op_t op, unsigned port, unsigned bus, bool again)
+{
+    const uint16_t f[4] = { (uint16_t)op,
+                            (uint16_t)(again ? seq : seq + 1u),
+                            (uint16_t)port, (uint16_t)bus };
+    const uint8_t nack = rx_pass_rx_ctl_write(&ps, &g_p, 0u, 4u, f, now_ms);
+
+    if (nack == 0u && !again) {
+        seq = (uint16_t)(seq + 1u);
+    }
+    return nack;
+}
+
+/* A line that changes its source ends the pass-through; a refused operation,
+ * a frame sent again and an operation that is no change do not. */
+TEST_CASE(only_an_operation_that_changed_the_line_clears_enable)
+{
+    uint8_t b[SUMD_FRAME_MAX] = { 0u };
+    uint64_t at;
+
+    live(RXU_BUS_SBUS, 1500u);
+    CHECK(ps.enabled);
+    /* A REFORMAT the page refuses (a bus past the table, another port): the
+     * page ACKs it with its reason, and nothing changed. */
+    CHECK_EQ(ctl(LINK_RX_OP_REFORMAT, 0u, 200u, false), 0u);
+    CHECK(refusal() != LINK_RX_REF_NONE);
+    CHECK(ps.enabled);
+    CHECK_EQ(ctl(LINK_RX_OP_REFORMAT, 2u, RXU_BUS_SUMD, false), 0u);
+    CHECK(ps.enabled);
+    /* An ABORT is no change of source: the pass's step ends it, with CUT. */
+    CHECK_EQ(ctl(LINK_RX_OP_ABORT, 0u, 0u, false), 0u);
+    CHECK(ps.enabled);
+    loops(2u);
+    CHECK(!ps.enabled);
+    CHECK_EQ(ps.flags & LINK_RP_F_BUS, 0u);
+    /* A fresh run: an accepted REFORMAT clears ENABLE and sets the flag. */
+    live(RXU_BUS_SBUS, 1500u);
+    CHECK(ps.enabled);
+    CHECK_EQ(ctl(LINK_RX_OP_REFORMAT, 0u, RXU_BUS_SUMD, false), 0u);
+    CHECK_EQ(refusal(), LINK_RX_REF_NONE);
+    CHECK(!ps.enabled);
+    CHECK((ps.flags & LINK_RP_F_BUS) != 0u);
+    CHECK_EQ(outputs_actual(&bk, 0u), OUT_SPAN / 2u);
+    /* ON again takes the SUMD decoder. */
+    at = t64 + 1000u;
+    outputs_arm_roles(&bk, 0u, now_ms);
+    CHECK_EQ(enable(1u), 0u);
+    outputs_arm_roles(&bk, OUT_ROLE_BIT(OUT_ROLE_SURFACE), now_ms);
+    for (unsigned i = 0u; i < 3u; ++i) {
+        const size_t n = frame_bytes(RXU_BUS_SUMD, 1650u, b);
+
+        put(b, n, at, char_us(RXU_BUS_SUMD));
+        at += period_us(RXU_BUS_SUMD);
+    }
+    loops(3u * period_us(RXU_BUS_SUMD) / 1000u + 2u);
+    CHECK_EQ(rx_pass_state(&ps), LINK_RXP_LIVE);
+    /* The same frame sent again changes nothing; CLOSE ends it too. */
+    CHECK_EQ(ctl(LINK_RX_OP_REFORMAT, 0u, RXU_BUS_SUMD, true), 0u);
+    CHECK(ps.enabled);
+    CHECK_EQ(ctl(LINK_RX_OP_CLOSE, 0u, 0u, false), 0u);
+    CHECK(!ps.enabled);
+    CHECK((ps.flags & LINK_RP_F_BUS) != 0u);
+}
+
 TEST_CASE(a_stamp_that_wraps_the_32_bit_timer_inside_a_frame_decodes)
 {
     uint8_t b[SBUS_FRAME_BYTES] = { 0u };
@@ -454,6 +519,7 @@ int main(void)
     RUN(abort_close_a_stop_edge_and_a_lost_heartbeat_do_the_same);
     RUN(a_page_that_is_stopped_is_not_started_again_by_the_line_coming_back);
     RUN(a_disarm_alone_keeps_the_pass_through_and_its_state);
+    RUN(only_an_operation_that_changed_the_line_clears_enable);
     RUN(a_stamp_that_wraps_the_32_bit_timer_inside_a_frame_decodes);
     RUN(a_ring_lap_holds_the_value_and_a_good_frame_ends_it);
     RUN(a_pass_through_that_is_off_decodes_nothing_and_a_stop_changes_nothing);
