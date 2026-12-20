@@ -83,7 +83,9 @@ static bool go_free(rx_port_t *p)
     return true;
 }
 
-static void pump(rx_port_t *p, bool final);
+/* Called from two places; one copy (no clone) keeps the IOmcu image of the boards that
+ * have little RAM text to spare from growing by a clone. */
+static __attribute__((noinline, noclone)) void pump(rx_port_t *p, bool final);
 
 /**
  * @brief A stop: the line parked at once.  The page stays held, STOPPED,
