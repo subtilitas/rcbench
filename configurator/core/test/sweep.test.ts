@@ -9,6 +9,7 @@ import type { Catalogue, Options, Selection, Setup, Wire } from '../../contract.
 import { CATALOGUE } from '../catalogue.ts';
 import { alwaysOn } from '../groups.ts';
 import { OPTION_VALUES, fnNeeds, resolve } from '../resolve.ts';
+import { NODE_DEFAULT } from './property/space.ts';
 
 const SEED = 0x16_00_2026;
 const MIXED = 2000;
@@ -21,7 +22,7 @@ const FUNCTIONS = CATALOGUE.functions.filter((f) => !alwaysOn(CATALOGUE, f)).map
 const BASE = CATALOGUE.functions.filter((f) => alwaysOn(CATALOGUE, f)).map((f) => f.id);
 const TEST_OBJECTS = CATALOGUE.parts.filter((p) => p.testObject === true).map((p) => p.id);
 /** Parts no set of parts you own reaches: the test objects and what only they bring. */
-const MISSING_OWNED = ['servo', 'ssup', 'dcsup', 'esc', 'batt'];
+const MISSING_OWNED = ['servo', 'ssup', 'dcsup', 'esc', 'batt', 'pnode'];
 const LOCKED = CATALOGUE.parts.filter((p) => p.locked).map((p) => p.id);
 
 // The pin of the servo signal is in no selection the page makes: the function
@@ -30,7 +31,7 @@ const OPTION_SETS: Options[] = OPTION_VALUES.connection.flatMap((connection) =>
   OPTION_VALUES.ina228Board.flatMap((ina228Board) =>
     OPTION_VALUES.escPower.flatMap((escPower) =>
       OPTION_VALUES.servoPower.flatMap((servoPower) =>
-        OPTION_VALUES.stickBeep.map((stickBeep) => ({ connection, ina228Board, escPower, servoPower, stickBeep, servoPort: 'outputs' as const }))))));
+        OPTION_VALUES.stickBeep.map((stickBeep) => ({ connection, ina228Board, escPower, servoPower, stickBeep, servoPort: 'outputs' as const, ...NODE_DEFAULT }))))));
 
 const PADS = new Map(CATALOGUE.pads.map((p) => [p.n, p]));
 const PINS = new Set(CATALOGUE.parts.flatMap((part) => part.pins.map((pin) => `${part.id}.${pin.id}`)));
@@ -253,8 +254,8 @@ function assertInvariants(catalogue: Catalogue, selection: Selection): Setup {
 }
 
 test('the count of subsets is inside the limit of the sweep', () => {
-  assert.equal(SELECTABLE.length, 8);
-  assert.equal(FUNCTIONS.length, 12);
+  assert.equal(SELECTABLE.length, 9);
+  assert.equal(FUNCTIONS.length, 13);
   assert.equal(BASE.length, 12);
   assert.deepEqual(TEST_OBJECTS, ['servo', 'esc']);
   assert.equal(OPTION_SETS.length, 32);
@@ -276,7 +277,7 @@ test('sweep: every subset of the parts you own, under every option combination',
       count += 1;
     }
   }
-  assert.equal(count, 8192);
+  assert.equal(count, 16384);
   // Every part of the catalogue is in at least one setup, but the test
   // objects: no part you own connects one.
   const seen = new Set([...partSets].flatMap((ids) => ids.split(',')));
@@ -295,11 +296,67 @@ test('sweep: every subset of the functions, under every option combination', () 
       count += 1;
     }
   }
-  assert.equal(count, 131072);
-  // Every part of the catalogue is in at least one setup that functions alone reach.
-  assert.deepEqual(CATALOGUE.parts.map((p) => p.id).filter((id) => !parts.has(id)), []);
-  // Every wire of the catalogue is in at least one setup that functions alone reach.
-  assert.deepEqual(CATALOGUE.wires.map((w) => w.n).filter((n) => !wires.has(n)), []);
+  assert.equal(count, 262144);
+  // Every part of the catalogue is in at least one setup that functions alone reach, but the
+  // power node: only INA228 source NODE adds it, and the node sweep walks that source.
+  assert.deepEqual(CATALOGUE.parts.map((p) => p.id).filter((id) => !parts.has(id)), ['pnode']);
+  // Every wire of the catalogue is in at least one setup that functions alone reach, but the 20 wires of the power node.
+  assert.deepEqual(CATALOGUE.wires.map((w) => w.n).filter((n) => !wires.has(n)), Array.from({ length: 20 }, (_, i) => 67 + i));
+});
+
+// The node sweep: INA228 source NODE with each board of the power node and of the angle node.
+// The functions that reach the INA228, the ESC and the angle, and every subset of the parts that
+// bring an INA228 or an angle sensor, under the INA228 board, ESC power and the connection.
+const NODE_FUNCTIONS = ['servo', 'esc', 'escpow', 'angle', 'anglenode', 'stick'];
+const NODE_OWNED = ['ina228', 'as5600', 'anode', 'ina3221'];
+const NODE_OPTION_SETS: Options[] = OPTION_VALUES.pnodeBoard.flatMap((pnodeBoard) =>
+  OPTION_VALUES.anodeBoard.flatMap((anodeBoard) =>
+    OPTION_VALUES.ina228Board.flatMap((ina228Board) =>
+      OPTION_VALUES.escPower.flatMap((escPower) =>
+        OPTION_VALUES.connection.map((connection) => ({
+          connection, ina228Board, escPower, servoPower: 'external' as const, stickBeep: 'tap' as const, servoPort: 'outputs' as const,
+          inaSource: 'node' as const, pnodeBoard, anodeBoard,
+        }))))));
+
+test('sweep: INA228 source NODE, every board of the power node and of the angle node', () => {
+  assert.equal(NODE_OPTION_SETS.length, 64);
+  const wires = new Set<number>();
+  const boards = new Set<string>();
+  let count = 0;
+  for (const options of NODE_OPTION_SETS) {
+    for (let f = 0; f < 2 ** NODE_FUNCTIONS.length; f += 1) {
+      for (let p = 0; p < 2 ** NODE_OWNED.length; p += 1) {
+        const selection: Selection = { functions: subset(NODE_FUNCTIONS, f), owned: subset(NODE_OWNED, p), options };
+        const setup = assertInvariants(CATALOGUE, selection);
+        count += 1;
+        const present = new Set(setup.parts.map((x) => x.part.id));
+        const ina = present.has('ina228');
+        // The power node is in the setup exactly while an INA228 is and the source is NODE.
+        assert.equal(present.has('pnode'), ina, describe(selection));
+        // The INA228 is read by the node or by the IOmcu, never by both.
+        const toNode = setup.wires.filter((w) => w.a.startsWith('pnode.') && w.b?.startsWith('ina228.')).length;
+        const toIomcu = setup.wires.filter((w) => [41, 42, 43, 44, 55].includes(w.n)).length;
+        assert.equal(toIomcu, 0, describe(selection));
+        assert.equal(toNode > 0, ina, describe(selection));
+        // The bus wires and the ground wire of the INA228 are the node's: SDA, SCL and G, 3 wires at least.
+        if (ina) assert.ok(toNode >= 3, describe(selection));
+        // The board of the node in the setup is the board of the option, and no pin of another board is wired.
+        for (const w of setup.wires) {
+          if (!w.a.startsWith('pnode.')) continue;
+          const pin = CATALOGUE.parts.find((x) => x.id === 'pnode')!.pins.find((x) => `pnode.${x.id}` === w.a)!;
+          assert.equal(pin.only?.pnodeBoard, options.pnodeBoard, describe(selection));
+        }
+        assert.equal(present.has('anode'), selection.owned.includes('anode') || selection.functions.includes('anglenode'), describe(selection));
+        for (const w of setup.wires) wires.add(w.n);
+        if (ina) boards.add(options.pnodeBoard);
+      }
+    }
+  }
+  assert.equal(count, 64 * 64 * 16);
+  assert.deepEqual([...boards].sort(), ['c6147', 'c6zero', 'es3c28p', 'ws185']);
+  // Every wire of the power node is in one setup of the sweep, and no wire of the IOmcu to the INA228 is.
+  for (let n = 67; n <= 86; n += 1) assert.ok(wires.has(n), `wire ${n}`);
+  for (const n of [41, 42, 43, 44, 55]) assert.ok(!wires.has(n), `wire ${n}`);
 });
 
 test(`sweep: ${MIXED} mixed selections from the generator with seed ${SEED}`, () => {

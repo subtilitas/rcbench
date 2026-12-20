@@ -6,6 +6,22 @@ history is in git.
 
 ## Unreleased
 
+- Configurator: plans the power node and the angle node. The variant "INA228
+  read by" (A, the IOmcu; B, a power node over Bluetooth LE) moves the bus end
+  of the INA228 to the node: the INA228 stays in the ESC line, wires 41 to 44
+  and 55 and the 2 bus pull-ups leave the setup, and 20 wires (67 to 86) join
+  the node board to the INA228 board, MATEK or XT90 module. The power node has
+  4 boards: ESP32-C6-Zero with a CD42 charger module, the ES3C28P display node,
+  the round node (Waveshare ESP32-S3-Touch-LCD-1.85) and the C6-1.47 node
+  (Waveshare ESP32-C6-Touch-LCD-1.47). The function "Angle of a control
+  surface from an angle node" needs the angle node, a round node or a C6-1.47
+  node in the role ANGLE, with its case, clip and calibration plate in the
+  parts list. The link tokens `inanode`, `pndisplay`, `pnround`, `pnc6147` and
+  `anc6147` hold the choices; a link without them loads as before. The page
+  states what the docs do not give: the shunt of the XT90 module, the 5V
+  supply of the MATEK board on the round node and the C6-1.47 node, and the
+  board outlines (generic drawings). The initial-load budget of the page is
+  310kB (was 260kB).
 - Receiver to PWM on the panel (link 4.55): RECEIVER has the switch
   PASS-THROUGH in the footer's middle slot (ON on the release of a tap in SAFE,
   OFF on the press), the state and its reason in the right slot, and on RAW

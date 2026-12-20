@@ -61,7 +61,7 @@ stays on the part.
 | `src/export/` | PDF export of the resolved setup. See "PDF export". |
 | `public/pictures/` | Pictures of the parts: photos as WebP, drawings as SVG. |
 | `drawings/` | Generator and check of the part drawings, anchor table, wire palette, and the panel drawing of the IOmcu board (`panel.json`). See `drawings/README.md`. |
-| `public/drawings/` | The part drawings, written by `npm run drawings`: 24 SVG files in English, 24 in German under `de/`. |
+| `public/drawings/` | The part drawings, written by `npm run drawings`: 30 SVG files in English, 30 in German under `de/`. |
 | `test/`, `drawings/test/` | Unit tests, run by `node --test`. |
 | `test/property/` | Properties of the hash codec, the markup and the texts over the whole selection space. |
 | `test/corpus/` | Stored links with the setup each one gives. See `test/corpus/README.md`. |
@@ -73,6 +73,7 @@ stays on the part.
 | `e2e/store.spec.ts` | Playwright test of the stored state: reload, visit without a hash, change of language, link against stored state, a store that is blocked, full or of another shape. |
 | `e2e/buy.spec.ts` | Playwright test of the parts list: rows, owned parts, variants, copy buttons, links and no request to Google before a click. |
 | `e2e/sim.spec.ts` | Playwright test of the motor simulator by keyboard alone, in English and German at 360px and 1280px: the 4 inputs, the figures, the warning and the hint, the link, the part name, the row to buy, both copies, a link with a value the page does not offer, "Start over". |
+| `e2e/nodes.spec.ts` | Playwright test of the power node and the angle node: the variant "INA228 read by", the 4 boards of the power node, the 2 boards of the angle node, their rows to buy, the link tokens, the stored state and the help bubble of the function. |
 | `e2e/export.spec.ts` | Playwright test of the PDF export against `vite preview`. |
 | `e2e/diagram.spec.ts` | Playwright test of the wiring picture. Writes screenshots of 3 setups to `test-results/diagram-shots/`. |
 | `tools/size.ts` | Size check of the build. |
@@ -129,7 +130,7 @@ npm test            # unit tests
 npm run drawings    # writes public/drawings/, drawings/anchors.json and drawings/panel.json
 npm run drawings:check   # fails on a finding or on drift, writes nothing
 npm run build       # runs the drawings check, then writes dist/
-npm run size        # initial load at most 260kB, dist/ without pictures at most 1MB
+npm run size        # initial load at most 310kB, dist/ without pictures at most 1MB
 npx playwright install chromium
 npm run e2e         # smoke, chooser and export tests at 360px and 1280px width
 npm run e2e:matrix  # matrix and corpus tests
@@ -147,7 +148,7 @@ node tools/pdf-samples.ts pdf-samples   # 2 PDF files: fewest wires in English, 
 | `v` | Format version, `1`. Another value gives the base setup and a notice. |
 | `f` | Ids of the functions the visitor ticked, comma separated. A function that the parts of the setup bring is not stored. A function that needs no part has no tick; its id in a link is dropped without a notice. |
 | `p` | Ids of parts the visitor owns. A test object is no such part: the page writes none. In a link, `p=servo` is read as `f=servo` and `p=esc` as `f=esc`, without a notice. The T-plug (`usbtap`) is no such part either: only the PD mini brings it. A link with `p=usbtap` loads and the id is dropped without a notice, like the id of a function that has no tick. Copy link, the print header and the PDF name the link without the id; the address of the page keeps it until a change. An id of that spelling under `f` or `o` keeps its notice. The PD mini of the same setup still brings the T-plug; without the PD mini the setup holds none. Any other id the catalogue does not offer as a tick keeps the notice. |
-| `o` | Option tokens that differ from the default: `osoyoo`, `xt90`, `pd`, `servo5v`, `stickina`. |
+| `o` | Option tokens that differ from the default: `osoyoo`, `xt90`, `pd`, `servo5v`, `stickina`, `inanode`, `pndisplay`, `pnround`, `pnc6147`, `anc6147`. See "Power node and angle node". |
 | `h` | Row tokens of the "have it" ticks of "Parts to buy", comma separated, in catalogue order. A token is the part id for the row of a part without a row id (`panel`), else the part id, a dot and the row id (`wire.dmm`). A token that names no row to buy of the setup is dropped and named in the notice: an unknown row, a part outside the setup, a part ticked under "Parts you own", a part the visitor brings, a row of the other variant. A link without `h` has no "have it" tick. |
 | `m` | Values of the motor simulator that differ from the default, in the order cells, resistance, rating, wiring. See "Motor simulator". A token the page does not offer is dropped and named in the notice; its value stays the default. A second token of the same value, as in `m=6s,3s`, is dropped and named: the first counts. A link without `m` has the default values. |
 | `l` | `en` or `de`. Written when it differs from the browser language. |
@@ -175,7 +176,9 @@ and variants each resolves to; `test/hash.test.ts` fails when one differs.
 A link without `stickina` counts the beeps of ESC STICK programming from the
 phase tap: a link that names `stick` resolves with the parts `sim` and `tap`.
 The fixture holds that result and no key of the servo supply, the beep source
-or the servo signal pin.
+or the servo signal pin, and none of the node options: a link without `inanode` reads the INA228 over the
+sensor bus of the IOmcu, a link without a board token names the ESP32-C6-Zero as the board of the power node and
+the round node as the board of the angle node.
 The fixture lists the power path of the PD mini as wire 19 alone. The test
 reads wire 63, the second half of that path, apart: it stands in a setup
 exactly when wire 19 does.
@@ -230,7 +233,7 @@ own", the zoom of the picture and a marked wire are not stored.
 Each group of functions is a `fieldset`. Its legend names the bench hardware
 the group needs beyond the base setup: "Needs: PD mini". No legend names a
 servo or an ESC. A group whose parts are all in the setup carries the tag
-"In this setup". The 8 groups: base setup, PD mini, INA3221, AS5600, INA228,
+"In this setup". The 9 groups: base setup, PD mini, INA3221, AS5600, angle node, INA228,
 microSD card, emergency stop switch, motor simulator + phase tap.
 
 The first group is "Runs on the base setup". It has 2 parts:
@@ -259,8 +262,10 @@ states its status in words:
 
 A part carries one reason line. A part that a rule adds along with a bench part reads "Included with these parts: PD mini." (German: "Mit diesen Teilen enthalten: PD mini."), as the T-plug and the charger do. A part that a rule adds for another cause, such as an option or a test object, reads "Needed by: ESC power B." (German: "Nötig für: ESC-Versorgung B."). A part that a function needs reads "Needed by: <function>."
 
-4 variants follow the setup: connection to the IOmcu, INA228 board, ESC
-power and servo power. Servo power is A, the visitor's own supply (default),
+Variants follow the setup: connection to the IOmcu, INA228 board, INA228
+source, power node board, ESC power, servo power, the beep source of ESC STICK
+programming and angle node board. The last 3 of the node options are described
+under "Power node and angle node". Servo power is A, the visitor's own supply (default),
 or B, from the bench for a small servo: the 5V pin of the IOmcu (pad
 40), or the V pin of the strip of the Osoyoo breakout board. With B the result
 and the PDF carry a note: the servo draws from the supply of the logic, which
@@ -349,6 +354,66 @@ trap the focus.
 Parts of a removed function that stay in the setup become ticks under "Parts
 you own". Its test object stays connected by the tick of "Drive a servo" or
 "Drive an ESC".
+
+## Power node and angle node
+
+2 sensor nodes send their readings to the panel over Bluetooth LE (Low Energy). Neither has a wire to the
+IOmcu. Their facts come from `docs/Nodes.md`, `docs/Nodes-round.md`, `docs/Nodes-c6147.md`,
+`docs/Nodes-angle.md` and `docs/Screens.md` at the release tag; the data file names the line of each.
+
+**Power node.** The variant "INA228 read by" has 2 values. A (default) is the IOmcu: the INA228 sits on the
+sensor bus, wires 41 to 44 and 55. B is a power node: the rule `ina-node` adds the part `power node` while an
+INA228 is in the setup and the source is NODE. The INA228 stays in the path of the ESC (wires 45 to 47, and
+56 to 58 for the XT90 module); its supply, ground, SDA and SCL leave the IOmcu and go to the node, and the
+2 pull-ups of the IOmcu bus are not added. The panel reads the node under SETUP > WIRELESS > POWER NODE with
+INA228 source NODE. The node is a measurement, not a protection: no limit or trip of the bench reads it.
+A check entry states the dropout rule of a run (300ms, once in 10s).
+
+The node part has 4 boards. The variant "Power node board" picks one:
+
+| Board | Token | Pins on the INA228 board | Power of the node | Image |
+|---|---|---|---|---|
+| ESP32-C6-Zero | none | GPIO19 SDA, GPIO18 SCL, GND, 5V (MATEK) or 3V3 (XT90 module) | 1S LiPo cell, GERUI CD42 module to the 5V pin | `rcbench-node-pwr` |
+| Display node, LCDWIKI ES3C28P | `pndisplay` | socket pin 4 SDA (IO16), pin 3 SCL (IO15), pin 2 GND, 5V of the buck (MATEK) or socket pin 1 3V3 (XT90 module) | 5V buck converter on the pack, before the shunt | `rcbench-node-display` |
+| Round node, Waveshare ESP32-S3-Touch-LCD-1.85 | `pnround` | J7 pin 1 SCL (IO10), pin 2 SDA (IO11), pin 4 GND, pin 3 3V3 (XT90 module) | 1S LiPo cell | `rcbench-node-ws185` |
+| C6-1.47 node, Waveshare ESP32-C6-Touch-LCD-1.47 | `pnc6147` | header pin 10 SCL (GPIO19), pin 12 SDA (GPIO18), pin 3 GND, pin 8 3V3 (XT90 module) | 1S LiPo cell | `rcbench-node-c6147` |
+
+The 20 wires 67 to 86 carry the node end as `a` and the INA228 pin as `b`. The wire table names the board pin
+of each end. Pins of the I2C socket of the display node are marked as unconfirmed: the docs take their order
+from the schematic's text. The INA228 board is the choice of the variant "INA228 board": the MATEK board
+(200µΩ, address 0x45) or the module with XT90 plugs. For the module the address is the one of the MATEK
+board (owner statement), the shunt value is not stated, and the check entry names NODE SHUNT (50 to
+10,000µΩ) and INA228 ADDRESS (AUTO finds 0x40 to 0x4F). A check entry per board gives the file names of
+its image for USB and for the update over Bluetooth LE.
+
+The drawing of each board is a generic picture: the docs give no outline of the boards.
+
+**Angle node.** The function "Angle of a control surface from an angle node" (`anglenode`) needs the part
+`angle node`, a part under "Parts you own". The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 (round node) or
+ESP32-C6-Touch-LCD-1.47 in the role ANGLE, clamped flat to a control surface in a printed case with a clip
+(surface 2 to 6mm thick). The variant "Angle node board" picks the board (token `anc6147` for the
+C6-1.47 node). The part has no pin and no wire. The function drives the servo, so the servo and its wires
+are in the setup; the AS5600 function stays as it is. The parts list names the board, the cell (types
+102540 and 601040), the printed case, clip and calibration plate with their sizes. Check entries state
+the binding (SETUP > WIRELESS > ANGLE NODE, ANGLE SOURCE NODE), the 6 positions of CALIBRATE, the warm-up,
+ORIENTATION of the C6-1.47 node and the role: the round node starts in POWER, the C6-1.47 node in ANGLE.
+
+**One board, one role.** The round node and the C6-1.47 node run the power role or the angle role, 1 at a
+time (SETUP > NODE > ROLE; the node restarts). The page models the 2 roles as 2 parts, so a setup with both
+holds 2 nodes. The power node of the round node or of the C6-1.47 node and the angle node of the same board
+are 2 boards.
+
+**Not given by the docs, stated as unknown on the page.**
+
+- The 5V supply of the MATEK board on the round node and on the C6-1.47 node: the docs give a 3V3 pin only.
+  The drawing holds no wire for the MATEK 5V pin there.
+- The shunt value of the XT90 module, and the GND point of the node on that module (its G is the ESC end of
+  the shunt).
+- The current of the 3V3 pin of each board, the model, input range and current of the buck converter of the
+  display node, the light-load threshold of the CD42 module, and the ground rule for the round node and the
+  C6-1.47 node.
+- A pull-up of the I2C bus on the round node.
+- The QMI8658 of the C6-1.47 board: the schematic marks it "NC", the maker lists it as fitted.
 
 ## Result
 
@@ -489,8 +554,10 @@ Every wire runs in right angles through numbered lanes and carries its wire
 number in a pill at each module end.
 
 `test/layout.test.ts` draws every distinct setup the resolver gives for every
-subset of the 12 functions with a tick and every subset of the 8 selectable parts, in all 32
-option combinations and both languages. It fails when:
+subset of the 13 functions with a tick and every subset of the 9 selectable parts, in all 32
+option combinations and both languages. Under INA228 source NODE it draws the 32 setups of
+4 boards of the power node, 2 INA228 boards and 2 ESC powers, on the pads, for every subset of the
+functions that bring an INA228 or an angle node and of the parts that do. It fails when:
 
 - a wire has no path, leaves the canvas or runs outside a lane gutter,
 - two wires of different nets share a line or run closer than 5px,
@@ -517,7 +584,7 @@ wire point of `drawings/anchors.json`.
 | Parallel wires | Side by side in lanes, 5px clear between the edges of 2 wires. |
 | Crossing | At a right angle. 2 wires of different numbers share no segment. |
 | Width | 7px for a wire that carries load current, 3px for every other wire, 2px for a lead of a component. |
-| Load current | A wire of class `power` in the data file: 25 of 66 wires. The phase wires 48 to 51 and wire 52 are 3px: the data file states no current for them. |
+| Load current | A wire of class `power` in the data file: 25 of 86 wires. The phase wires 48 to 51 and wire 52 are 3px: the data file states no current for them. |
 | Colour | Supply plus red, supply minus black with a light casing, signals in the other colours of `drawings/wires.ts`. No signal is red or black. |
 | Wire number | In a chip at both ends of the wire. |
 | Wires on 1 pin | Side by side along the edge of the part, up to 12px from the wire point. |
@@ -552,9 +619,9 @@ the widths and colours of the page. `test/diagram-export.test.ts` paints it
 for every 97th setup of the export test sample and its 2 ends, in both
 languages. The PDF export shows the schematic, not
 the picture: scaled to the 510 pt text width of an A4 page, the 12px text of
-the picture measures 6.1 pt for the setup with the fewest wires and 2.0 pt
-for the setup with the most (picture 880px to 3104px wide). A landscape
-page gives at most 2.9 pt for the widest picture. The swap is 1 line in
+the picture measures 6.1 pt for the setup with the fewest wires and 1.7 pt
+for the setup with the most (picture 880px to 3552px wide). A landscape
+page gives at most 2.6 pt for the widest picture. The swap is 1 line in
 `src/export/diagram.ts`.
 
 ## Workflow
@@ -614,7 +681,7 @@ the wire point of every pin in px of the drawing. The files are committed.
 generator or from the data file. The wiring picture shows them. They
 count against the 1MB of the size budget.
 
-Drawing folder: 48 files, 459.1kB.
+Drawing folder: 60 files, 505.2kB.
 
 `drawings/test/cli.test.ts` fails when this line differs from the folder.
 
@@ -688,8 +755,8 @@ file names no stage, so the checks follow the stages as one list.
 - What powers an ESC during programming other than ESC STICK is not stated.
 - The rbmod carrier is not in the data: the page plans the RP2350-CAN wired by hand or on the Osoyoo breakout
   board. On the carrier the tap pin is GPIO 22 on connector J9.
-- 8 of 20 parts have a picture. MATEK board, servo, ESC, PD charger, microSD card, motor simulator, phase tap,
-  DC supply of the Osoyoo breakout board and cables: no picture.
+- 8 of 22 parts have a picture. MATEK board, servo, ESC, PD charger, microSD card, motor simulator, phase tap,
+  DC supply of the Osoyoo breakout board, cables, power node and angle node: no picture.
 - Photo `02-pd-mini`: the left third is out of focus.
 - The schematic has no zoom control. Below 1024px width it scrolls sideways in its box.
 - Wiring picture: wire 31 ends on no wire point and is not drawn; the table lists it.

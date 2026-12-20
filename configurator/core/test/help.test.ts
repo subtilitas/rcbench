@@ -13,7 +13,7 @@ import { RELEASE_TAG, checkAll, checkHelp, gitTree } from '../tools/check.ts';
 const TICKED = CATALOGUE.functions.filter((fn) => !alwaysOn(CATALOGUE, fn)).map((fn) => fn.id);
 
 test('the help text covers every function with a tick and no other', () => {
-  assert.equal(TICKED.length, 12);
+  assert.equal(TICKED.length, 13);
   assert.deepEqual(Object.keys(FUNCTION_HELP).sort(), [...TICKED].sort());
   assert.deepEqual(checkHelp(CATALOGUE), []);
   assert.ok(Object.isFrozen(FUNCTION_HELP));

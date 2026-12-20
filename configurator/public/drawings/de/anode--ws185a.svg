@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="de" xml:lang="de" viewBox="0 0 240 200" width="240" height="200" role="img" aria-labelledby="anr-t" aria-describedby="anr-d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<title id="anr-t">Winkelmodul (Ruderwinkel über Bluetooth LE), Rundes Modul: Waveshare ESP32-S3-Touch-LCD-1.85</title>
+<desc id="anr-d">Allgemeines Bild der Waveshare-ESP32-S3-Touch-LCD-1.85-Platine des Winkelmoduls, nicht maßstäblich: ein rundes Display. Das Modul hat kein Kabel zum Prüfstand.</desc>
+<defs>
+<linearGradient id="anr-tin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f7f8"/><stop offset=".5" stop-color="#c9ced4"/><stop offset="1" stop-color="#9aa1a9"/></linearGradient>
+<linearGradient id="anr-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9ad"/><stop offset=".5" stop-color="#dcb450"/><stop offset="1" stop-color="#a47a1e"/></linearGradient>
+<linearGradient id="anr-copper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eeb184"/><stop offset=".5" stop-color="#c47c45"/><stop offset="1" stop-color="#8f5628"/></linearGradient>
+<radialGradient id="anr-ring" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#cfd3d8"/><stop offset="1" stop-color="#8e959d"/></radialGradient>
+<linearGradient id="anr-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c42"/><stop offset="1" stop-color="#1b1c20"/></linearGradient>
+<filter id="anr-sh" x="-15%" y="-15%" width="130%" height="135%"><feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#000" flood-opacity=".35"/></filter>
+<filter id="anr-s2" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#000" flood-opacity=".7"/></filter>
+<filter id="anr-s3" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#000" flood-opacity=".45"/></filter>
+<linearGradient id="anr-pcb-black" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24262b"/><stop offset="0.5" stop-color="#17181c"/><stop offset="1" stop-color="#101114"/></linearGradient>
+</defs>
+<rect width="240" height="200" rx="10" fill="#efebe3"/>
+<g filter="url(#anr-sh)"><rect x="24" y="20" width="192" height="160" rx="10" fill="url(#anr-pcb-black)"/></g><rect x="24.5" y="20.5" width="191" height="159" rx="10" fill="none" stroke="#fff" stroke-opacity=".10"/>
+<g filter="url(#anr-s3)"><circle cx="158" cy="100" r="50" fill="url(#anr-body)"/></g><circle cx="158" cy="100" r="43" fill="#0d1a2b"/><path d="M128 74A43 43 0 0 1 166 58" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/>
+<text x="120" y="174" font-size="11" font-weight="500" fill="#f2f2f2" text-anchor="middle">ESP32-S3-Touch-LCD-1.85</text>
+</svg>

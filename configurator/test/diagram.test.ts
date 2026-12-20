@@ -312,7 +312,7 @@ test('the sweep draws every part with a drawing and every wire with 2 points', (
 });
 
 /** Parts that the data file connects with no wire. Each stands in the picture without a connection. */
-const UNWIRED: string[] = ['sd', 'usb', 'wire'];
+const UNWIRED: string[] = ['anode', 'sd', 'usb', 'wire'];
 /**
  * Parts that stand without a connection in some setups: the setup holds the part and none of its wires, because
  * the `when` of every wire of the part is false there.
@@ -790,7 +790,7 @@ test('the picture carries a title, a description, the table as its text and 1 fo
     // German drawings come from the folder de/.
     const images = [...html.matchAll(/<image href="([^"]+)"/g)].map((m) => m[1]!);
     assert.equal(images.length, sceneOf(v.setup, ANCHORS).parts.length);
-    assert.equal(images.length, 16);
+    assert.equal(images.length, 17);
     for (const href of images) assert.equal(href.startsWith('drawings/de/'), lang === 'de', href);
     for (const id of ['out', 'in', 'fit', 'left', 'up', 'down', 'right']) assert.ok(html.includes(`data-dia="${id}"`), id);
   }

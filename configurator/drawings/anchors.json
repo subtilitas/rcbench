@@ -94,6 +94,30 @@
     }
    }
   },
+  "anode--c6147a.svg": {
+   "part": "anode",
+   "variant": "c6147a",
+   "viewBox": [
+    0,
+    0,
+    240,
+    200
+   ],
+   "names": "catalogue",
+   "pins": {}
+  },
+  "anode--ws185a.svg": {
+   "part": "anode",
+   "variant": "ws185a",
+   "viewBox": [
+    0,
+    0,
+    240,
+    200
+   ],
+   "names": "catalogue",
+   "pins": {}
+  },
   "as5600.svg": {
    "part": "as5600",
    "variant": null,
@@ -1818,6 +1842,248 @@
      "label": {
       "en": "OUT +",
       "de": "OUT +"
+     }
+    }
+   }
+  },
+  "pnode--c6147.svg": {
+   "part": "pnode",
+   "variant": "c6147",
+   "viewBox": [
+    0,
+    0,
+    340,
+    230
+   ],
+   "names": "catalogue",
+   "pins": {
+    "CSCL": {
+     "x": 44,
+     "y": 58,
+     "side": "W",
+     "labelId": "pnc-lbl-CSCL",
+     "label": {
+      "en": "Pin 10: SCL, GPIO19",
+      "de": "Pin 10: SCL, GPIO19"
+     }
+    },
+    "CSDA": {
+     "x": 44,
+     "y": 88,
+     "side": "W",
+     "labelId": "pnc-lbl-CSDA",
+     "label": {
+      "en": "Pin 12: SDA, GPIO18",
+      "de": "Pin 12: SDA, GPIO18"
+     }
+    },
+    "CV3": {
+     "x": 44,
+     "y": 118,
+     "side": "W",
+     "labelId": "pnc-lbl-CV3",
+     "label": {
+      "en": "Pin 8: 3V3",
+      "de": "Pin 8: 3V3"
+     }
+    },
+    "CG": {
+     "x": 44,
+     "y": 148,
+     "side": "W",
+     "labelId": "pnc-lbl-CG",
+     "label": {
+      "en": "Pin 3: GND",
+      "de": "Pin 3: GND"
+     }
+    }
+   }
+  },
+  "pnode--c6zero.svg": {
+   "part": "pnode",
+   "variant": "c6zero",
+   "viewBox": [
+    0,
+    0,
+    340,
+    245
+   ],
+   "names": "catalogue",
+   "pins": {
+    "ZV5": {
+     "x": 44,
+     "y": 58,
+     "side": "W",
+     "labelId": "pnz-lbl-ZV5",
+     "label": {
+      "en": "5V",
+      "de": "5V"
+     }
+    },
+    "ZV3": {
+     "x": 44,
+     "y": 88,
+     "side": "W",
+     "labelId": "pnz-lbl-ZV3",
+     "label": {
+      "en": "3V3",
+      "de": "3V3"
+     }
+    },
+    "ZG": {
+     "x": 44,
+     "y": 118,
+     "side": "W",
+     "labelId": "pnz-lbl-ZG",
+     "label": {
+      "en": "GND",
+      "de": "GND"
+     }
+    },
+    "ZSDA": {
+     "x": 44,
+     "y": 148,
+     "side": "W",
+     "labelId": "pnz-lbl-ZSDA",
+     "label": {
+      "en": "GPIO19 (SDA)",
+      "de": "GPIO19 (SDA)"
+     }
+    },
+    "ZSCL": {
+     "x": 44,
+     "y": 178,
+     "side": "W",
+     "labelId": "pnz-lbl-ZSCL",
+     "label": {
+      "en": "GPIO18 (SCL)",
+      "de": "GPIO18 (SCL)"
+     }
+    }
+   }
+  },
+  "pnode--es3c28p.svg": {
+   "part": "pnode",
+   "variant": "es3c28p",
+   "viewBox": [
+    0,
+    0,
+    340,
+    280
+   ],
+   "names": "catalogue",
+   "pins": {
+    "DV5": {
+     "x": 44,
+     "y": 58,
+     "side": "W",
+     "labelId": "pnd-lbl-DV5",
+     "label": {
+      "en": "Buck 5V",
+      "de": "Buck 5V"
+     }
+    },
+    "DVIN": {
+     "x": 44,
+     "y": 88,
+     "side": "W",
+     "labelId": "pnd-lbl-DVIN",
+     "label": {
+      "en": "Buck in: pack +",
+      "de": "Buck-Eingang: Pack +"
+     }
+    },
+    "DV3": {
+     "x": 44,
+     "y": 118,
+     "side": "W",
+     "labelId": "pnd-lbl-DV3",
+     "label": {
+      "en": "Socket 1: 3V3",
+      "de": "Buchse 1: 3V3"
+     }
+    },
+    "DG": {
+     "x": 44,
+     "y": 148,
+     "side": "W",
+     "labelId": "pnd-lbl-DG",
+     "label": {
+      "en": "Socket 2: GND",
+      "de": "Buchse 2: GND"
+     }
+    },
+    "DSDA": {
+     "x": 44,
+     "y": 178,
+     "side": "W",
+     "labelId": "pnd-lbl-DSDA",
+     "label": {
+      "en": "Socket 4: SDA, IO16",
+      "de": "Buchse 4: SDA, IO16"
+     }
+    },
+    "DSCL": {
+     "x": 44,
+     "y": 208,
+     "side": "W",
+     "labelId": "pnd-lbl-DSCL",
+     "label": {
+      "en": "Socket 3: SCL, IO15",
+      "de": "Buchse 3: SCL, IO15"
+     }
+    }
+   }
+  },
+  "pnode--ws185.svg": {
+   "part": "pnode",
+   "variant": "ws185",
+   "viewBox": [
+    0,
+    0,
+    340,
+    230
+   ],
+   "names": "catalogue",
+   "pins": {
+    "RSCL": {
+     "x": 44,
+     "y": 58,
+     "side": "W",
+     "labelId": "pnr-lbl-RSCL",
+     "label": {
+      "en": "J7 pin 1: SCL, IO10",
+      "de": "J7 Pin 1: SCL, IO10"
+     }
+    },
+    "RSDA": {
+     "x": 44,
+     "y": 88,
+     "side": "W",
+     "labelId": "pnr-lbl-RSDA",
+     "label": {
+      "en": "J7 pin 2: SDA, IO11",
+      "de": "J7 Pin 2: SDA, IO11"
+     }
+    },
+    "RV3": {
+     "x": 44,
+     "y": 118,
+     "side": "W",
+     "labelId": "pnr-lbl-RV3",
+     "label": {
+      "en": "J7 pin 3: 3V3",
+      "de": "J7 Pin 3: 3V3"
+     }
+    },
+    "RG": {
+     "x": 44,
+     "y": 148,
+     "side": "W",
+     "labelId": "pnr-lbl-RG",
+     "label": {
+      "en": "J7 pin 4: GND",
+      "de": "J7 Pin 4: GND"
      }
     }
    }

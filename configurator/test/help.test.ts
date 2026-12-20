@@ -45,7 +45,7 @@ function added(selection: Pick<Selection, 'functions' | 'owned'>, options: Optio
 }
 
 test('every function with a tick and every part under "Parts you own" has a bubble in English and German', () => {
-  assert.equal(TICKED.length, 12);
+  assert.equal(TICKED.length, 13);
   assert.deepEqual(Object.keys(FUNCTION_HELP).sort(), [...TICKED].sort());
   for (const connection of ['pads', 'osoyoo'] as const) {
     for (const lang of LANGS) {

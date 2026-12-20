@@ -38,6 +38,11 @@ const TOKENS: ReadonlyArray<readonly [string, keyof Options, string]> = [
   ['pd', 'escPower', 'pd'],
   ['servo5v', 'servoPower', 'bench'],
   ['stickina', 'stickBeep', 'ina3221'],
+  ['inanode', 'inaSource', 'node'],
+  ['pndisplay', 'pnodeBoard', 'es3c28p'],
+  ['pnround', 'pnodeBoard', 'ws185'],
+  ['pnc6147', 'pnodeBoard', 'c6147'],
+  ['anc6147', 'anodeBoard', 'c6147a'],
 ];
 
 /** Resistance as a token: "470r", "1k", "4k7". */

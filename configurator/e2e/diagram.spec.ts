@@ -90,7 +90,7 @@ for (const size of SIZES) {
 
           // 1 drawing per part, from the folder of the language, each loaded.
           const hrefs = await page.locator('svg.picture image').evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
-          expect(hrefs).toHaveLength(16);
+          expect(hrefs).toHaveLength(17);
           for (const href of hrefs) expect(href.startsWith('drawings/de/'), href).toBe(lang === 'de');
           expect(new Set(seen.drawings)).toEqual(new Set(hrefs.map((href) => `/rcbench/${href}`)));
 

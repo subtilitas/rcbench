@@ -36,6 +36,15 @@ export type Options = {
    * token: the function that programs a servo forces it.
    */
   servoPort: 'outputs' | 'prog';
+  /**
+   * Where the INA228 is read: over the sensor bus of the IOmcu, or by a power
+   * node over Bluetooth LE. The part `ina228` stays in the ESC path either way.
+   */
+  inaSource: 'wired' | 'node';
+  /** The board of the power node, which the rule `ina-node` adds under `inaSource: node`. */
+  pnodeBoard: 'c6zero' | 'es3c28p' | 'ws185' | 'c6147';
+  /** The board of the angle node. Its values differ from those of `pnodeBoard`, as a drawing is picked by value. */
+  anodeBoard: 'ws185a' | 'c6147a';
 };
 export type OptionKey = keyof Options;
 
