@@ -123,7 +123,7 @@ typedef struct {
      *        is set.
      */
     bool     may_on;
-    /** @brief The panel's count of STOPs, or NULL for none (tests). */
+    /** @brief The panel's count of STOPs; without one no ON is taken. */
     uint32_t (*stop_count)(void);
     uint32_t on_gen;       /**< stop_count() when the ON was accepted       */
     bool     off_tried;    /**< off_ms means something                     */
@@ -181,7 +181,8 @@ void rx_pass_link_stop(rx_pass_link_t *l);
  *        outlive one.
  *
  * @param l     The module.
- * @param count The count, which only grows; NULL for no check.
+ * @param count The count, which only grows.  Without one an ON is refused
+ *              with RXP_R_REFUSED and no ENABLE 1 is written.
  */
 void rx_pass_link_set_stop_source(rx_pass_link_t *l, uint32_t (*count)(void));
 

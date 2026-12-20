@@ -363,7 +363,8 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   nächste `ENABLE` 1 entschieden wird und noch einmal, bevor es gesendet wird,
   und nimmt die Anfrage des EIN an die Leitung zurück; das `ENABLE` 0 wird wie
   bei jedem Ende einer Anfrage geschuldet. Ein nach dem Stopp angenommenes EIN
-  läuft.
+  läuft. Ohne Zähler der Stopps wird ein EIN mit `RXP_R_REFUSED` abgelehnt und
+  kein `ENABLE` 1 geschrieben.
 - Die Anfrage endet, und `ENABLE` wird nicht erneut geschrieben, wenn: der
   IOmcu sie abgeschnitten hat (`ENABLE` liest 0, nachdem es 1 las), `ENABLE` 1
   mit `BUSY` oder `BAD_VALUE` beantwortet wird, der eigene Stopp des Panels

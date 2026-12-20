@@ -66,14 +66,14 @@ static void drop(rx_pass_link_t *l, rxp_reason_t reason)
 }
 
 /**
- * @brief Whether a STOP has passed since the ON was accepted.
+ * @brief Whether the ON is stale: a STOP has passed since it was accepted, or
+ *        there is no count to tell (no ENABLE 1 is written without one).
  * @param l The module.
  * @return true for an ON the count has passed.
  */
 static bool on_stale(const rx_pass_link_t *l)
 {
-    return l->want_on && l->stop_count != NULL
-           && l->stop_count() != l->on_gen;
+    return l->want_on && (l->stop_count == NULL || l->stop_count() != l->on_gen);
 }
 
 void rx_pass_link_set_stop_source(rx_pass_link_t *l, uint32_t (*count)(void))
@@ -145,14 +145,19 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
         }
     }
     l->want_us = want_us;
-    if (cmd == 1u && (!l->up || !l->has_page)) {
+    if (cmd == 1u && l->stop_count == NULL) {
+        /* No count of STOPs to hold the ON against: nothing is enabled. */
+        l->want_on = false;
+        l->ran = false;
+        l->reason = (uint8_t)RXP_R_REFUSED;
+    } else if (cmd == 1u && (!l->up || !l->has_page)) {
         /* Nothing to ask: no link, or an IOmcu without the page. */
         l->want_on = false;
         l->ran = false;
         l->reason = (uint8_t)(l->up ? RXP_R_NO_PAGE : RXP_R_LINK);
     } else if (cmd == 1u) {
         l->want_on = true;
-        l->on_gen = l->stop_count != NULL ? l->stop_count() : 0u;
+        l->on_gen = l->stop_count();
         l->port = (uint8_t)(port & 3u);
         l->bus = bus;
         l->ran = false;
