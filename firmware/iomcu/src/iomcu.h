@@ -1055,6 +1055,12 @@ void pads_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
  */
 void save_outputs(const iomcu_state_t *s);
 /**
+ * @brief Points the SERVO page's sweep and hold where the PROG page's TARGET
+ *        and the SBUS_CTL page's SERVO say, and binds the slots again when
+ *        that moved the rate they run at.
+ */
+void servo_target_apply(void);
+/**
  * @brief Makes the programming ports' pins agree with the PROG page.
  */
 void ports_apply(void);

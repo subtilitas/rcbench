@@ -1183,18 +1183,31 @@ started less than 3000us before.
 | 0 | `FLAGS` | bit 0 CH17, bit 1 CH18, in bits 0 and 1 of the frame's flag byte; written; 0 at every start, not kept |
 | 1 | `FRAMES` | frames started since the S.BUS slot was bound, modulo 65536; reads 0 while none is bound |
 | 2 | `NOT_SENT` | due times that found the pin still sending, modulo 65536 |
+| 3 | `SERVO` | the S.BUS channel, 1 to 16, that the SERVO page's sweep and hold command; written; 0 at every start, not kept |
 
-A write of register 0 with a bit above bit 1 is refused with BAD_VALUE, a
-window that reaches register 1 or 2 with READ_ONLY and one past register 2 with
-BAD_RANGE; none changes the page. The flags reach the frame that is built
-after the write.
+`SERVO` points the SERVO page's target at one channel of the S.BUS slot: the
+bank channel first + `SERVO` - 1, where first is the slot's first channel. The
+sweep, its hold and its resume then drive that channel alone; the other
+channels of the slot keep what they have. With `SERVO` 0, a channel the slot
+does not have or no S.BUS slot bound, the target is the standard servo ports
+(every surface). A programming port as the tester's target (PROG's `TARGET`)
+takes precedence. A change of target stops a running sweep and returns the
+SERVO page's `FRAME_HZ` to 0. A position goes through `CHANNELS` and reaches
+the channels it names.
+
+A write of register 0 with a bit above bit 1, or of register 3 above 16, is
+refused with BAD_VALUE, a window that reaches register 1 or 2 with READ_ONLY
+and one past register 3 with BAD_RANGE; none changes the page. The flags reach
+the frame that is built after the write.
 
 `test_sbus_out` runs the slot's rules and the frames over a fake of the pin:
 the channel limits, the periods, the wrap of the microsecond clock, a stall,
 SAFE, ARM and a stop at every 100us of a frame; `test_sbus_pio` runs the
 state machine's program and reads the pad back as a UART; `test_sbus_line`
 runs the pin driver over a fake of the pico-sdk; `test_sbus_page` runs the
-page. Not measured: that a servo takes these frames, the periods a
+page; `test_sbus_servo` runs a sweep, a hold, a resume and a position with
+servo 3 named over the SERVO page and the renderer, and reads the frames: only
+channel 3 leaves 992. Not measured: that a servo takes these frames, the periods a
 servo accepts, which bits a servo reads CH17 and CH18 from (another source
 places them at bits 7 and 6), the pad's rise and fall on the carrier, the
 character timing on the pad, and `NOT_SENT` on the chip.
@@ -1318,7 +1331,7 @@ per 5s offer.
 | 0x47 | `LA_DATA` | read, write | the capture held, 62 bytes a block: register 0 the block, written to name it, registers 1 to 31 its bytes (since 4.43) |
 | 0x48 | `RX_CTL` | read, write | a receiver's bus on a programming port (since 4.51; boards 1 and 2): state, line, port, bus, counts, the commands OPEN, CLOSE, ABORT and STOP and the acknowledgement of a block ([Receiver bus on a programming port](LinkRx.md)) |
 | 0x49 | `RX_DATA` | read | the oldest block of received bytes not yet acknowledged, 62 bytes: register 0 its sequence number, 0 when none waits, registers 1 to 31 its bytes (since 4.51) |
-| 0x4A | `SBUS_CTL` | read, write | the S.BUS output (since 4.52; boards 1 and 2): register 0 `FLAGS` (bit 0 CH17, bit 1 CH18, written), 1 `FRAMES` and 2 `NOT_SENT` (read, modulo 65536) ([S.BUS output](#sbus-output)) |
+| 0x4A | `SBUS_CTL` | read, write | the S.BUS output (since 4.52; boards 1 and 2): register 0 `FLAGS` (bit 0 CH17, bit 1 CH18, written), 1 `FRAMES` and 2 `NOT_SENT` (read, modulo 65536), 3 `SERVO` (the channel the sweep and hold command, written) ([S.BUS output](#sbus-output)) |
 | 0xE0 | `CONSOLE` | read, write | exists only in debug console builds (`IOMCU_CONSOLE`); no released image has it: [The bench console](BenchConsole.md#over-the-link-with-no-usb-on-the-iomcu) |
 | 0xF0 | UPDATE_CTL | read, write | the IOmcu's own firmware update (since 4.22; frozen across majors): 32 registers. Version, state, error, slot, slot sectors, next block, image size, then the command in register 8 with up to 3 arguments, and a SHA-256 digest in registers 16 to 31. A write that is not a command is refused with READ_ONLY. [Firmware update over the link](#firmware-update-over-the-link) has the rules. Nothing is kept |
 | 0xF1 | UPDATE_DATA | read, write | the 64 bytes of the block in hand, low byte first in each register (since 4.22; frozen across majors): 32 registers. FINISH takes the expected SHA-256 from registers 0 to 15. Nothing is kept |

@@ -17,6 +17,7 @@ void sbus_page_init(sbus_page_t *p)
 {
     if (p != NULL) {
         p->flags = 0u;
+        p->servo = 0u;
     }
 }
 
@@ -31,6 +32,7 @@ void sbus_page_read(const sbus_page_t *p, uint16_t frames, uint16_t not_sent,
         [LINK_SB_FLAGS]   = p->flags,
         [LINK_SB_FRAMES]  = frames,
         [LINK_SB_NOT_SENT] = not_sent,
+        [LINK_SB_SERVO]   = p->servo,
     };
     for (uint8_t i = 0; i < n; ++i) {
         out[i] = all[off + i];
@@ -44,17 +46,31 @@ uint8_t sbus_page_write(sbus_page_t *p, uint8_t off, uint8_t n,
         || (unsigned)off + (unsigned)n > (unsigned)LINK_SB_COUNT) {
         return (uint8_t)LINK_NACK_BAD_RANGE;
     }
-    if ((unsigned)off + (unsigned)n > LINK_SB_W_COUNT) {
+    /* Registers 1 and 2 are counts: a window over either is refused. */
+    if (off <= (uint8_t)LINK_SB_NOT_SENT
+        && (unsigned)off + (unsigned)n > (unsigned)LINK_SB_FRAMES) {
         return (uint8_t)LINK_NACK_READ_ONLY;
     }
     if (n == 0u) {
         return 0u;
     }
-    /* off is 0 and n is 1 here: the flags are the one register. */
-    if ((in[0] & ~(uint16_t)LINK_SB_F_ALL) != 0u) {
-        return (uint8_t)LINK_NACK_BAD_VALUE;
+    /* The whole window is judged before anything is stored. */
+    for (uint8_t i = 0; i < n; ++i) {
+        const uint8_t reg = (uint8_t)(off + i);
+        if ((reg == (uint8_t)LINK_SB_FLAGS
+             && (in[i] & ~(uint16_t)LINK_SB_F_ALL) != 0u)
+            || (reg == (uint8_t)LINK_SB_SERVO
+                && in[i] > (uint16_t)LINK_SB_SERVO_MAX)) {
+            return (uint8_t)LINK_NACK_BAD_VALUE;
+        }
     }
-    p->flags = in[0];
+    for (uint8_t i = 0; i < n; ++i) {
+        if ((uint8_t)(off + i) == (uint8_t)LINK_SB_FLAGS) {
+            p->flags = in[i];
+        } else {
+            p->servo = in[i];
+        }
+    }
     return 0u;
 }
 
@@ -66,4 +82,22 @@ uint8_t sbus_page_flag_byte(const sbus_page_t *p)
     return (uint8_t)(((p->flags & LINK_SB_F_CH17) != 0u ? SBUS_FLAG_CH17 : 0u)
                      | ((p->flags & LINK_SB_F_CH18) != 0u ? SBUS_FLAG_CH18
                                                            : 0u));
+}
+
+bool sbus_page_servo_channel(const sbus_page_t *p, const outputs_t *o,
+                             uint8_t *channel)
+{
+    if (p == NULL || o == NULL || channel == NULL || p->servo == 0u) {
+        return false;
+    }
+    for (uint8_t i = 0; i < OUT_MAX_SLOTS; ++i) {
+        const out_slot_t *s = &o->slot[i];
+        if (s->driver == OUT_DRIVER_SBUS && p->servo <= s->channels
+            && (unsigned)s->first_channel + p->servo - 1u
+                   < OUT_MAX_CHANNELS) {
+            *channel = (uint8_t)(s->first_channel + p->servo - 1u);
+            return true;
+        }
+    }
+    return false;
 }

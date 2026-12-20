@@ -1301,18 +1301,29 @@ weniger als 3000us begann.
 | 0 | `FLAGS` | Bit 0 CH17, Bit 1 CH18, in den Bits 0 und 1 des Flag-Bytes des Frames; geschrieben; bei jedem Start 0, nicht gespeichert |
 | 1 | `FRAMES` | Frames seit dem Binden des S.BUS-Slots, modulo 65536; liest 0, solange keiner gebunden ist |
 | 2 | `NOT_SENT` | Fälligkeiten, die den Pin noch sendend fanden, modulo 65536 |
+| 3 | `SERVO` | der S.BUS-Kanal, 1 bis 16, den Sweep und Hold der SERVO-Page ansteuern; geschrieben; bei jedem Start 0, nicht gespeichert |
 
-Ein Schreiben von Register 0 mit einem Bit über Bit 1 wird mit BAD_VALUE
-abgelehnt, ein Fenster, das Register 1 oder 2 erreicht, mit READ_ONLY und eines
-über Register 2 hinaus mit BAD_RANGE; keines ändert die Page. Die Flags
-erreichen den Frame, der nach dem Schreiben gebaut wird.
+`SERVO` richtet das Ziel der SERVO-Page auf einen Kanal des S.BUS-Slots: den
+Bankkanal first + `SERVO` - 1, first ist der erste Kanal des Slots. Sweep, Hold
+und Resume steuern dann nur diesen Kanal; die anderen Kanäle des Slots behalten,
+was sie haben. Bei `SERVO` 0, einem Kanal, den der Slot nicht hat, oder ohne
+gebundenen S.BUS-Slot ist das Ziel die Standard-Servoports (jede Ruderfläche).
+Ein Programmierport als Ziel des Testers (`TARGET` von PROG) hat Vorrang. Ein
+Wechsel des Ziels stoppt einen laufenden Sweep und setzt `FRAME_HZ` der
+SERVO-Page auf 0. Eine Position geht über die Kanal-Page und erreicht die Kanäle, die
+sie nennt.
+
+Ein Schreiben von Register 0 mit einem Bit über Bit 1 oder von Register 3 über 16
+wird mit BAD_VALUE abgelehnt, ein Fenster, das Register 1 oder 2 erreicht, mit
+READ_ONLY und eines über Register 3 hinaus mit BAD_RANGE; keines ändert die
+Page. Die Flags erreichen den Frame, der nach dem Schreiben gebaut wird.
 
 `test_sbus_out` führt die Regeln des Slots und die Frames über einer Attrappe
 des Pins aus: die Kanalgrenzen, die Perioden, den Überlauf der
 Mikrosekunden-Uhr, einen Stillstand, SAFE, ARM und einen Stopp bei jeder
 100us eines Frames; `test_sbus_pio` führt das Programm der State Machine aus
 und liest den Pad als UART zurück; `test_sbus_line` führt den Pin-Treiber über
-einer Attrappe des pico-sdk aus; `test_sbus_page` führt die Page aus. Nicht
+einer Attrappe des pico-sdk aus; `test_sbus_page` führt die Page aus; `test_sbus_servo` führt einen Sweep, einen Hold, ein Resume und eine Position mit Servo 3 über die SERVO-Page und den Renderer aus und liest die Frames: nur Kanal 3 verlässt 992. Nicht
 gemessen: ob ein Servo diese Frames annimmt, welche Perioden ein Servo
 akzeptiert, aus welchen Bits ein Servo CH17 und CH18 liest (eine andere Quelle
 legt sie auf die Bits 7 und 6), Anstieg und Abfall des Pads auf dem Carrier,
@@ -1439,7 +1450,7 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 | 0x47 | `LA_DATA` | lesen, schreiben | der gehaltene Capture, 62 Byte je Block: Register 0 der Block, geschrieben, um ihn zu nennen, Register 1 bis 31 seine Bytes (seit 4.43) |
 | 0x48 | `RX_CTL` | lesen, schreiben | der Bus eines Empfängers an einem Programmierport (seit 4.51; Boards 1 und 2): Zustand, Leitung, Port, Bus, Zähler, die Kommandos OPEN, CLOSE, ABORT und STOP und die Bestätigung eines Blocks ([Empfängerbus an einem Programmierport](LinkRx-de.md)) |
 | 0x49 | `RX_DATA` | lesen | der älteste noch nicht bestätigte Block empfangener Bytes, 62 Bytes: Register 0 seine Sequenznummer, 0 wenn keiner wartet, Register 1 bis 31 seine Bytes (seit 4.51) |
-| 0x4A | `SBUS_CTL` | lesen, schreiben | der S.BUS-Ausgang (seit 4.52; Boards 1 und 2): Register 0 `FLAGS` (Bit 0 CH17, Bit 1 CH18, geschrieben), 1 `FRAMES` und 2 `NOT_SENT` (gelesen, modulo 65536) ([S.BUS-Ausgang](#sbus-ausgang)) |
+| 0x4A | `SBUS_CTL` | lesen, schreiben | der S.BUS-Ausgang (seit 4.52; Boards 1 und 2): Register 0 `FLAGS` (Bit 0 CH17, Bit 1 CH18, geschrieben), 1 `FRAMES` und 2 `NOT_SENT` (gelesen, modulo 65536), 3 `SERVO` (der Kanal, den Sweep und Hold ansteuern, geschrieben) ([S.BUS-Ausgang](#sbus-ausgang)) |
 | 0xE0 | `CONSOLE` | lesen, schreiben | nur in Debug-Konsolen-Builds (`IOMCU_CONSOLE`); kein veröffentlichtes Image hat sie: [Die Prüfstandskonsole](BenchConsole-de.md#über-den-link-ohne-usb-am-iomcu) |
 | 0xF0 | UPDATE_CTL | lesen, schreiben | das Firmware-Update des IOmcu selbst (seit 4.22; über Majors eingefroren): 32 Register. Version, Zustand, Fehler, Slot, Sektoren je Slot, nächster Block, Größe des Images, dann das Kommando in Register 8 mit bis zu 3 Argumenten und ein SHA-256-Digest in Register 16 bis 31. Ein Schreiben, das kein Kommando ist, wird mit READ_ONLY abgelehnt. [Firmware-Update über den Link](#firmware-update-über-den-link) hat die Regeln. Nichts wird behalten |
 | 0xF1 | UPDATE_DATA | lesen, schreiben | die 64 Byte des aktuellen Blocks, in jedem Register das niederwertige Byte zuerst (seit 4.22; über Majors eingefroren): 32 Register. FINISH nimmt den erwarteten SHA-256 aus Register 0 bis 15. Nichts wird behalten |
