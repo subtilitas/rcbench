@@ -149,16 +149,18 @@ typedef struct {
     uint8_t  want_port;    /**< its port                                    */
     uint8_t  want_bus;     /**< its bus                                     */
     bool     restart;      /**< rx_link_restart(): CLOSE, then OPEN, owed   */
-    bool     hold_off;     /**< a STOPPED page is not opened again until
-                                rx_link_want() asks again                   */
     bool     refused;      /**< the last OPEN was refused                   */
     bool     open_sent;    /**< an OPEN went and its answer is not read     */
     uint32_t refused_ms;   /**< when the refusal was read                   */
     bool     stop_owed;    /**< a STOP is to be sent                        */
-    bool     parked;       /**< a STOP was asked or the page reads STOPPED:
-                                no OPEN follows until the user asks again
-                                (rx_link_restart(), or a change of bus, port
-                                or of the screen's ask)                     */
+    uint32_t seq;          /**< counts the STOPs and the user's asks        */
+    uint32_t stop_seq;     /**< the number of the latest STOP, asked or read
+                                from the page (0: none)                     */
+    uint32_t req_seq;      /**< the number of the latest ask of the user:
+                                rx_link_restart(), rx_link_resume(), or a new
+                                screen ask in rx_link_want() (0: none)      */
+    bool     stop_wait;    /**< the page acknowledged a STOP and has not yet
+                                been read away from RUN                     */
     uint8_t  stop_tries;   /**< BAD_VALUE answers to it so far              */
     bool     poll_now;     /**< a status read is owed at once               */
     uint8_t  tries;        /**< exchanges unanswered in a row               */
@@ -223,17 +225,19 @@ void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps);
 void rx_link_restart(rx_link_t *l);
 
 /**
- * @brief The user's explicit request: a parked line is no longer parked, and
- *        the page is opened again with the bus and port asked.  Does nothing
- *        to a line that runs.
+ * @brief The user's explicit request, numbered after every STOP before it: a
+ *        parked line is no longer parked, and the page is opened again with
+ *        the bus and port asked.  Does nothing to a line that runs.
  * @param l The module.
  */
 void rx_link_resume(rx_link_t *l);
 
 /**
- * @brief Whether the line is parked: a STOP was asked, or the page reads
- *        STOPPED, and the user has not asked again.  The module opens no line
- *        and changes no bus while it is, and the bus search stands still.
+ * @brief Whether the line is parked: the latest STOP (asked, or read from the
+ *        page) is newer than the latest ask of the user.  No OPEN, and no CLOSE
+ *        for a changed ask, follows while it is; only an ask numbered after
+ *        the STOP clears it, whatever the page reports meanwhile.  The bus
+ *        search stands still while it is.
  * @param l The module.
  * @return true while parked.
  */

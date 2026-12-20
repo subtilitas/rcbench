@@ -70,7 +70,9 @@ bus and starts its turn anew. Every choice in the bus face (a bus or AUTO) or in
 ask, also when it names the bus or port already in force: it opens the line and,
 on AUTO, begins the search at S.BUS. Nothing else resumes a parked line or the
 search. A STOP that arrives in the same 5ms pass as a choice or a tap leaves the
-line parked. A
+line parked. Every STOP and every ask of the user is numbered; the line is
+parked while the latest STOP is newer than the latest ask, whatever the page
+reports in between (a close that finishes after the STOP, a lost status read). A
 change of port begins the search again at S.BUS.
 
 A decoder takes only frames with its own start and its own tail or CRC, so a

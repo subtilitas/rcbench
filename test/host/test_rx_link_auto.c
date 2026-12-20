@@ -409,6 +409,62 @@ TEST_CASE(a_stop_while_the_line_is_closed_between_two_buses_parks_it_too)
     CHECK_EQ(feed().status, RX_LINK_S_STOPPED);
 }
 
+TEST_CASE(the_stop_and_ask_numbers_order_across_the_32_bit_wrap)
+{
+    begin(RXBUS_COUNT);
+    g_ask = RXBUS_SBUS;
+    auto_ms(100u);
+    g_l.seq = g_l.stop_seq = g_l.req_seq = 0xFFFFFFFEu;
+    rx_link_stop(&g_l);                 /* 0xFFFFFFFF */
+    CHECK(rx_link_parked(&g_l));
+    rx_link_resume(&g_l);               /* 0: newer than the STOP */
+    CHECK(!rx_link_parked(&g_l));
+    rx_link_stop(&g_l);                 /* 1 */
+    CHECK(rx_link_parked(&g_l));
+    rx_link_restart(&g_l);              /* 2 */
+    CHECK(!rx_link_parked(&g_l));
+    /* a link that drops starts the numbers again */
+    rx_link_stop(&g_l);
+    rx_link_lost(&g_l);
+    CHECK(!rx_link_parked(&g_l));
+    CHECK_EQ(g_l.seq, 0u);
+}
+
+TEST_CASE(a_stop_after_a_restart_is_never_undone_by_what_the_page_reports_next)
+{
+    /* STOPPED line, the user's restart, some exchanges unanswered so that the
+     * CLOSE and the status that shows FREE fall in different passes, and a
+     * STOP at each pass from the restart's on: no OPEN follows the STOP. */
+    for (unsigned drop = 0u; drop <= 8u; ++drop) {
+        for (unsigned after = 0u; after <= 6u; ++after) {
+            unsigned takes;
+
+            begin(RXBUS_COUNT);
+            g_ask = RXBUS_SBUS;
+            auto_ms(100u);
+            g_inject_stop = true;
+            auto_ms(100u);
+            CHECK_EQ(feed().status, RX_LINK_S_STOPPED);
+            g_drop = drop;
+            g_inject_restart = true;
+            auto_ms(1u + 5u * after);       /* the restart's pass, then more */
+            takes = h.n_take;               /* what opened before the STOP */
+            g_inject_stop = true;
+            auto_ms(1000u);
+            g_drop = 0u;
+            auto_ms(500u);
+            CHECK_EQ(h.n_take, takes);
+            CHECK(rx_link_parked(&g_l));
+            CHECK(feed().status != RX_LINK_S_RUN);
+            /* The user's ask after the STOP opens it. */
+            g_inject_restart = true;
+            auto_ms(300u);
+            CHECK_EQ(h.n_take, takes + 1u);
+            CHECK(!rx_link_parked(&g_l));
+        }
+    }
+}
+
 TEST_CASE(a_choice_of_auto_or_of_the_same_bus_while_parked_resumes_the_line)
 {
     unsigned takes;
@@ -519,6 +575,9 @@ TEST_CASE(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_us
                 seg_end = t + 300u + (r >> 16) % 4000u;
             }
             switch (r % 1500u) {
+            case 5:                       /* the carrier loses exchanges */
+                g_drop = (r >> 9) % 6u;
+                break;
             case 4:                       /* the user picks a bus or AUTO */
                 g_ask = (r >> 11) % 3u == 0u
                             ? (uint8_t)rxbus_auto_at((r >> 14) % rxbus_auto_count())
@@ -550,7 +609,7 @@ TEST_CASE(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_us
             default:
                 break;
             }
-            if (r % 1500u > 4u && (r >> 10) % 40u == 0u) {
+            if (r % 1500u > 5u && (r >> 10) % 40u == 0u) {
                 g_stop = false;
                 g_safe = true;
             }
@@ -668,6 +727,8 @@ int main(void)
     RUN(a_silent_sbus_receiver_does_not_keep_the_search_on_sbus);
     RUN(a_stop_on_the_pass_the_dwell_ends_parks_the_line_and_the_search);
     RUN(a_stop_while_the_line_is_closed_between_two_buses_parks_it_too);
+    RUN(the_stop_and_ask_numbers_order_across_the_32_bit_wrap);
+    RUN(a_stop_after_a_restart_is_never_undone_by_what_the_page_reports_next);
     RUN(a_choice_of_auto_or_of_the_same_bus_while_parked_resumes_the_line);
     RUN(a_bus_chosen_by_hand_while_parked_opens_the_line_as_the_documented_retry);
     RUN(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_user_asks);

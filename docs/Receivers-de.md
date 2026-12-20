@@ -75,7 +75,10 @@ Leitung auf diesem Bus wieder und beginnt seine Zeit neu. Jede Wahl im Bus-Feld
 den Bus oder Port nennt, der schon gilt: Sie öffnet die Leitung und beginnt bei
 AUTO die Suche bei S.BUS. Nichts sonst setzt eine geparkte Leitung oder die
 Suche fort. Ein STOP im selben 5ms-Durchlauf wie eine Wahl oder ein Tipp lässt
-die Leitung geparkt. Ein Portwechsel beginnt die Suche wieder bei S.BUS.
+die Leitung geparkt. Jeder STOP und jede Anfrage des Nutzers ist nummeriert; die
+Leitung ist geparkt, solange der letzte STOP neuer ist als die letzte Anfrage,
+was auch immer die Page dazwischen meldet (ein Close, das nach dem STOP endet,
+eine verlorene Statusabfrage). Ein Portwechsel beginnt die Suche wieder bei S.BUS.
 
 Ein Decoder nimmt nur Frames mit eigenem Anfang und eigenem Ende oder eigener
 CRC an, deshalb gibt der Datenstrom eines Busses am Decoder eines anderen
