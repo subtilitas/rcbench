@@ -1,0 +1,50 @@
+name: cppcheck
+description: >-
+  Puts the pinned cppcheck release on the path.  The build is cached on the
+  version and the hash; a hit builds nothing.  tools/install_cppcheck.sh
+  stops when the SHA-256 of the source archive differs from the hash.
+inputs:
+  version:
+    description: The cppcheck release to build, for example 2.17.1.
+    required: true
+  sha256:
+    description: The SHA-256 of the release's source archive.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Restore cppcheck
+      id: cppcheck-cache
+      uses: actions/cache@v6
+      with:
+        path: ~/cppcheck-${{ inputs.version }}
+        key: cppcheck-${{ inputs.version }}-${{ inputs.sha256 }}-${{ runner.os }}-${{ runner.arch }}
+
+    - uses: ./.github/actions/apt-prepare
+      if: steps.cppcheck-cache.outputs.cache-hit != 'true'
+
+    - name: Install the build tools
+      if: steps.cppcheck-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        sudo apt-get install -y --no-install-recommends cmake ninja-build
+
+    - name: Build cppcheck
+      if: steps.cppcheck-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        SHA256: ${{ inputs.sha256 }}
+      run: |
+        tools/install_cppcheck.sh "$VERSION" "$SHA256" "$HOME/cppcheck-$VERSION"
+
+    # The distribution's cppcheck is 2.13; the version check fails the step
+    # when the build is not the pinned one.
+    - name: Put cppcheck on the path
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        echo "$HOME/cppcheck-$VERSION/bin" >> "$GITHUB_PATH"
+        "$HOME/cppcheck-$VERSION/bin/cppcheck" --version \
+          | grep -qx "Cppcheck $VERSION"
