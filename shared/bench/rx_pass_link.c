@@ -213,8 +213,9 @@ static unsigned map_frame_due(const rx_pass_link_t *l)
     unsigned f;
 
     for (f = 0u; f < LINK_RP_CHANNELS / FRAME_REGS; ++f) {
-        if (memcmp(&l->want_map[f * FRAME_REGS],
-                   &l->regs[LINK_RP_MAP + f * FRAME_REGS],
+        const size_t at = (size_t)f * FRAME_REGS;
+
+        if (memcmp(&l->want_map[at], &l->regs[(size_t)LINK_RP_MAP + at],
                    FRAME_REGS * sizeof(l->want_map[0])) != 0) {
             break;
         }
@@ -239,7 +240,8 @@ static void write_map_frame(rx_pass_link_t *l, unsigned f, uint32_t now_ms,
     uint16_t none[LINK_MAX_REGS];
     int r;
 
-    memcpy(x.regs, &l->want_map[f * FRAME_REGS], sizeof(x.regs));
+    memcpy(x.regs, &l->want_map[(size_t)f * FRAME_REGS],
+           FRAME_REGS * sizeof(x.regs[0]));
     r = exchange(l, &x, none, xchg, ctx);
     l->poll_now = true;
     if (r == (int)LINK_NACK_BUSY) {
