@@ -105,53 +105,6 @@ void outputs_set_passing(outputs_t *o, uint16_t mask)
     }
 }
 
-void outputs_set_fed(outputs_t *o, uint16_t mask, uint32_t now_ms)
-{
-    if (o == NULL) {
-        return;
-    }
-    const uint16_t left = (uint16_t)(o->fed & ~mask);
-    const uint16_t joined = (uint16_t)(mask & ~o->fed);
-    for (unsigned k = 0; k < 16u; ++k) {
-        if ((joined & (1u << k)) != 0u) {
-            /* The bench's last command is not the receiver's: it starts at
-             * rest and takes the receiver's first value. */
-            out_channel_t *c = &o->channel[k];
-            c->command = c->rest;
-            c->slew_rem = 0u;
-            c->last_command_ms = now_ms;
-        }
-        if ((left & (1u << k)) != 0u) {
-            out_channel_t *c = &o->channel[k];
-            c->command = c->rest;
-            c->actual = c->rest;
-            c->slew_rem = 0u;
-            c->last_command_ms = now_ms;
-        }
-    }
-    o->fed = mask;
-}
-
-void outputs_set_muted(outputs_t *o, uint16_t mask)
-{
-    if (o != NULL) {
-        o->muted = mask;
-    }
-}
-
-bool outputs_feed(outputs_t *o, uint8_t ch, uint16_t command, uint32_t now_ms)
-{
-    if (o == NULL || ch >= 16u || (o->fed & (1u << ch)) == 0u) {
-        return false;
-    }
-    if (command > OUT_SPAN) {
-        command = OUT_SPAN;
-    }
-    o->channel[ch].command = command;
-    o->channel[ch].last_command_ms = now_ms;
-    return true;
-}
-
 bool outputs_pin_available(const outputs_t *o, uint8_t pin)
 {
     if (o == NULL || pin > OUT_MAX_PIN) {
@@ -172,6 +125,29 @@ bool outputs_pin_available(const outputs_t *o, uint8_t pin)
 static bool overlaps(unsigned a0, unsigned an, unsigned b0, unsigned bn)
 {
     return a0 < b0 + bn && b0 < a0 + an;
+}
+
+/**
+ * @brief Whether one of two slots is an S.BUS slot and the other a PWM slot
+ *        of one channel that renders a channel of it.
+ *
+ * Such a PWM slot is a copy: its pin carries the pulse the S.BUS frame
+ * carries for that channel, through the same endpoints, slew and arming.  It
+ * is the one case of two slots sharing a channel.
+ *
+ * @param a A slot.
+ * @param b Another slot.
+ * @return true when one is the S.BUS slot and the other copies one of its
+ *         channels.
+ */
+static bool is_copy(const out_slot_t *a, const out_slot_t *b)
+{
+    const out_slot_t *bus = (a->driver == OUT_DRIVER_SBUS) ? a : b;
+    const out_slot_t *pwm = (bus == a) ? b : a;
+    return bus->driver == OUT_DRIVER_SBUS && pwm->driver == OUT_DRIVER_PWM
+           && pwm->channels == 1u && pwm->first_channel >= bus->first_channel
+           && (unsigned)pwm->first_channel
+                  < (unsigned)bus->first_channel + bus->channels;
 }
 
 bool outputs_configure(outputs_t *o, uint8_t slot, const out_slot_t *cfg)
@@ -231,7 +207,8 @@ bool outputs_configure(outputs_t *o, uint8_t slot, const out_slot_t *cfg)
             return false;
         }
         if (overlaps(cfg->first_channel, cfg->channels,
-                     o->slot[i].first_channel, o->slot[i].channels)) {
+                     o->slot[i].first_channel, o->slot[i].channels)
+            && !is_copy(cfg, &o->slot[i])) {
             return false;
         }
     }

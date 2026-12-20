@@ -988,6 +988,11 @@ SCREENS = {
     "outputs-rbmod-take": ("outputs-rbmod-take.png", "outputs", "dark"),
     # The overview with the receiver's list open on a servo output.
     "outputs-rbmod-rx": ("outputs-rbmod-rx.png", "outputs", "dark"),
+    # COPY S.BUS: the S.BUS line on GPIO 0, copies of channels 3 and 7 on
+    # GPIO 2 and 6, GPIO 5 ticked and its channel list open, on the board
+    # and on the grid.
+    "outputs-copy": ("outputs-copy.png", "outputs", "dark"),
+    "outputs-grid-copy": ("outputs-grid-copy.png", "outputs", "dark"),
     "busfault": ("busfault.png", "busfault", "dark"),
     "supply": ("supply.png", "supply", "dark"),
     "supply-settings": ("supply-settings.png", "supply", "dark"),
@@ -1743,7 +1748,8 @@ FIT_ONLY.update({f"outputs-cat-{i}": (None, "outputs", "dark")
 OVERLAY_VIEWS = {"snode-source", "snode-test-list",
                  "outputs-protocol", "outputs-port-dshot", "outputs-take",
                  "outputs-take-last", "outputs-grid-take",
-                 "outputs-rbmod-take", "outputs-rbmod-rx",
+                 "outputs-rbmod-take", "outputs-rbmod-rx", "outputs-copy",
+                 "outputs-grid-copy",
                  "overview-alert", "hold-hint-arm", "hold-hint-output",
                  "setup-dim-stored",
                  "setup-folder", "servo-name", "files-new",

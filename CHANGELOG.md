@@ -20,6 +20,15 @@ history is in git.
   AUTO), and RECEIVER's ARM is refused while a SERVO run holds the role. The board view and the Dial have no list. S.BUS and SUMD
   only; nothing ran on a panel, an IOmcu, a receiver or a servo
   ([Receivers](docs/Receivers.md#receiver-to-pwm-outputs)).
+- IOmcu SRAM: the DMA rings of the `rsn` and `rsn9` images (the phase tap's
+  16KiB ring and the pass-through's two of 32KiB) sit at the top of the 512KiB,
+  outside `.bss`, from 0x2006C000, and the heap ends below them. The `rsn9`
+  image keeps 15,840 bytes between `.bss` and the rings, and 1 byte of code
+  moves `.bss` by 1,023 bytes at most; before, the rings led `.bss` on a
+  32KiB boundary and the `rsn9` image had 640 bytes before an overflow of
+  18,988 bytes. `tools/check_ram.py --check` fails in CI when an IOmcu image's
+  margin is under 4,096 bytes
+  ([Performance: IOmcu SRAM](docs/Performance.md#iomcu-sram)).
 - Link 4.55: RX_PASS (0x4B) decodes S.BUS or SUMD on the IOmcu and drives
   the PWM outputs of boards 1 and 2 from the receiver's channels, through a
   MAP of 16 entries (receiver channel 1 to 16 and a reverse bit). A failsafe
@@ -27,6 +36,13 @@ history is in git.
   STOP, ABORT, an error, heartbeat loss and a silent link switch the outputs
   off and clear ENABLE. A throttle channel is refused. An IOmcu before 4.55 and
   boards 3 and 4 refuse the page with `BAD_PAGE`. The panel half follows.
+- PWM copy of an S.BUS channel, IOmcu half: an OUTPUTS slot with the driver PWM,
+  one channel and a first channel inside the S.BUS slot's range renders that
+  channel's pulse on its pin, the value the frame carries through the same
+  endpoints and slew, and stops with the bus (SAFE, disarm, error, lost
+  heartbeat). It is the one case of two slots on a channel. The panel's
+  OUTPUTS entry for a copy is not built
+  ([PWM copy](docs/Link.md#pwm-copy-of-an-sbus-channel)).
 - The RECEIVER screen needs an IOmcu of 4.54 or later: 4.51 to 4.53 never
   shipped in a release, cannot keep the pin through a change of bus, and are
   taken for an IOmcu without the receiver pages (NO SIGNAL, `This IOmcu has no
@@ -106,6 +122,17 @@ history is in git.
   `sbus_link` writes `SBUS_CTL` `FLAGS` when they change and every 1,000ms and
   reads `FRAMES` and `NOT_SENT` ([S.BUS servos](docs/Servo.md#sbus-servos),
   [S.BUS servos on J2](docs/Carrier.md#sbus-servos-on-j2)).
+- OUTPUTS: PORT PWM OFF acts on its press while the pin card, the COPY S.BUS
+  channel list or the protocol list is open, on the grid and on the board view;
+  the open list or card closes and the press reaches the segment.
+- OUTPUTS offers COPY S.BUS beside an S.BUS pin: a PWM pin at 50Hz that
+  carries the pulse of one channel of the S.BUS line. The channel 1 to 8 is
+  chosen per pin in a list of CH 1 to CH 8 and REMOVE that opens on a tick and
+  on a tap on the pin, on the grid and on the board view; the cell reads
+  `COPY S.BUS CHn`, the key's tag `COPY`. A copy takes a slot and no channel;
+  the line and up to 7 copies fill the page. A copy is a PWM slot of one channel
+  inside the S.BUS slot's run on the page and reads back as one
+  ([PWM copy of an S.BUS channel](docs/Link.md#pwm-copy-of-an-sbus-channel)).
 - SERVO on an S.BUS output: a position, a sweep, a hold and a resume go to the
   IOmcu only after it confirmed `SBUS_CTL` `SERVO` with the servo the
   command names (`servo_link_sbus_ack()`; the register is read back after each

@@ -905,6 +905,55 @@ TEST_CASE(every_state_line_fits_the_three_rows_of_the_state_card)
     ui_text_set_language(UI_LANG_EN);
 }
 
+TEST_CASE(the_open_bus_list_draws_its_rows_with_the_choice_in_force_marked)
+{
+    static gfx_color_t fa[1024 * 600], fb[1024 * 600];
+    gfx_canvas_t ca, cb;
+
+    gfx_canvas_init(&ca, fa, 1024, 600, 1024);
+    gfx_canvas_init(&cb, fb, 1024, 600, 1024);
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
+        /* AUTO in force: row 0 is the choice. */
+        screen_fresh();
+        settings_set(SET_RX_BUS, (float)RXBUS_CHOICE_AUTO);
+        tap(390, 30);
+        g_scr->render(&ca, 0);
+        /* A bus in force: its row is the choice, row 0 is not. */
+        screen_fresh();
+        settings_set(SET_RX_BUS, (float)((unsigned)RXBUS_CRSF + 1u));
+        tap(390, 30);
+        g_scr->render(&cb, 0);
+        CHECK(memcmp(fa, fb, sizeof(fa)) != 0);
+        /* The port list too. */
+        tap(100, 300);
+        tap(600, 30);
+        g_scr->render(&ca, 0);
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
+TEST_CASE(a_line_the_iomcu_did_not_answer_has_its_own_reason_on_the_state_line)
+{
+    static gfx_color_t fa[1024 * 600], fb[1024 * 600];
+    gfx_canvas_t ca, cb;
+    rx_link_feed_t f;
+
+    gfx_canvas_init(&ca, fa, 1024, 600, 1024);
+    gfx_canvas_init(&cb, fb, 1024, 600, 1024);
+    memset(&f, 0, sizeof(f));
+    f.status = RX_LINK_S_REFUSED;
+    screen_fresh();
+    f.refusal = LINK_RX_REF_HELD;
+    analyser_screen_feed(&f);
+    g_scr->render(&ca, 0);
+    f.refusal = RX_LINK_REF_NO_REPLY;
+    analyser_screen_feed(&f);
+    g_scr->render(&cb, 0);
+    CHECK(memcmp(fa, fb, sizeof(fa)) != 0);
+    CHECK(analyser_screen_why_lines(ui_tr(TX_AN_WHY_NO_REPLY)) <= 3);
+}
+
 TEST_CASE(a_feed_in_every_state_leaves_the_screen_drawing)
 {
     static gfx_color_t fbuf[1024 * 600];
@@ -1022,6 +1071,8 @@ int main(void)
     RUN(the_error_counters_move_without_a_valid_frame);
     RUN(a_change_of_bus_clears_the_frame_the_bytes_and_the_counters_of_the_bus_before);
     RUN(every_state_line_fits_the_three_rows_of_the_state_card);
+    RUN(the_open_bus_list_draws_its_rows_with_the_choice_in_force_marked);
+    RUN(a_line_the_iomcu_did_not_answer_has_its_own_reason_on_the_state_line);
     RUN(a_feed_in_every_state_leaves_the_screen_drawing);
     RUN(a_frame_of_any_length_and_any_bus_leaves_the_screen_drawing);
     return test_summary("rx_link");

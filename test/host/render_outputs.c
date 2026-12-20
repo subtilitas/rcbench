@@ -310,8 +310,53 @@ static bool node_views(const char *view)
     return true;
 }
 
+/**
+ * @brief The copy views: an S.BUS line on GPIO 0, COPY S.BUS picked with GPIO
+ *        2 on channel 3 and GPIO 6 on channel 7, and GPIO 5 ticked: its
+ *        channel list over the pins.
+ * @param board true for the RP2350-CAN's board view, false for the grid of a
+ *        board with neither a shape nor a drawing
+ */
+static void copy_view(bool board)
+{
+    outbind_set_sbus(true);
+    const uint16_t brd = board ? (uint16_t)OUTBIND_BOARD_PICO_HEADER : 4242u;
+    if (!board) {
+        uint16_t cat[LINK_CAT_COUNT] = { 0 };
+        for (unsigned i = 0; i < 12u && i < LINK_CAT_COUNT; ++i) {
+            cat[i] = LINK_CAT_OF(i, i + 1u, LINK_PIN_FREE);
+        }
+        (void)outbind_learn_board(brd, cat);
+    }
+    outbind_t b;
+    outbind_init(&b);
+    outbind_set_board(&b, brd);
+    static const uint8_t none[LINK_PG_PORTS_MAX] = { 0xFFu, 0xFFu, 0xFFu,
+                                                     0xFFu };
+    picker_screen_set_prog_ports(0u, none);
+    bind(&b, brd, "S.BUS", 0u);
+    bind(&b, brd, "COPY S.BUS", 2u);
+    (void)outbind_set_copy_ch(&b, outbind_index_of(brd, 2u), 3u);
+    bind(&b, brd, "COPY S.BUS", 6u);
+    (void)outbind_set_copy_ch(&b, outbind_index_of(brd, 6u), 7u);
+    show(&b, "COPY S.BUS");
+    if (board) {
+        (void)picker_screen_set_drawing(board_drawing_rp2350_can,
+                                        board_drawing_rp2350_can_bytes, NULL);
+        ui_router_tick(0.0f);
+        tap_key(brd, 5u);
+    } else {
+        tap(OU_CELL_X(5) + 60, OU_CELL_Y(5) + 30);
+    }
+}
+
 bool render_outputs_pose(const char *view)
 {
+    if (strcmp(view, "outputs-copy") == 0
+        || strcmp(view, "outputs-grid-copy") == 0) {
+        copy_view(strcmp(view, "outputs-copy") == 0);
+        return true;
+    }
     if (node_views(view)) {
         return true;
     }

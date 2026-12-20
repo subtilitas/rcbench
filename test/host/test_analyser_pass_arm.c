@@ -10,6 +10,7 @@
  * - a_tap_shorter_than_2s_arms_nothing
  * - a_finger_that_leaves_ends_the_hold
  * - the_hold_ends_when_the_bench_arms_or_the_pass_through_goes
+ * - a_stop_during_the_hold_ends_it_and_an_on_after_it_arms
  * - disarm_acts_on_the_press
  * - a_refused_arm_ends_its_wait_and_a_foreign_stamp_does_not
  * - the_wait_for_the_bench_ends_at_3s
@@ -244,6 +245,37 @@ TEST_CASE(the_hold_ends_when_the_bench_arms_or_the_pass_through_goes)
         analyser_pass_tick(0.1f);
     }
     CHECK(!servo_screen_rx_take(&c));
+}
+
+/* A STOP during the 2s hold ends the pass-through (the module's ON ends with
+ * the reason STOP and ENABLE reads 0): the hold ends with it and posts no ARM,
+ * and an ON after the stop gives a hold that arms. */
+TEST_CASE(a_stop_during_the_hold_ends_it_and_an_on_after_it_arms)
+{
+    servo_cmd_t c;
+    rx_pass_feed_t f;
+    const touch_event_t d = at(TOUCH_EVENT_DOWN, arm_slot(), 1u);
+
+    fresh();
+    CHECK(analyser_pass_event(&d, 0u, 0u));
+    for (int i = 0; i < 10; ++i) {
+        analyser_pass_tick(0.1f);
+    }
+    f = live_feed(false);
+    f.enabled = false;                         /* the stop ended the ON */
+    f.want_on = false;
+    f.reason = (uint8_t)RXP_R_STOP;
+    f.state = (uint8_t)LINK_RXP_OFF;
+    rxp_ui_feed(&f);
+    for (int i = 0; i < 30; ++i) {
+        analyser_pass_tick(0.1f);
+    }
+    CHECK(!servo_screen_rx_take(&c));          /* the hold posted nothing */
+    f = live_feed(false);                      /* ON again, enabled */
+    rxp_ui_feed(&f);
+    hold_for(2.1f);
+    CHECK(servo_screen_rx_take(&c));
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_ARM);
 }
 
 TEST_CASE(disarm_acts_on_the_press)
@@ -959,6 +991,7 @@ int main(void)
     RUN(a_tap_shorter_than_2s_arms_nothing);
     RUN(a_finger_that_leaves_ends_the_hold);
     RUN(the_hold_ends_when_the_bench_arms_or_the_pass_through_goes);
+    RUN(a_stop_during_the_hold_ends_it_and_an_on_after_it_arms);
     RUN(disarm_acts_on_the_press);
     RUN(a_refused_arm_ends_its_wait_and_a_foreign_stamp_does_not);
     RUN(the_wait_for_the_bench_ends_at_3s);

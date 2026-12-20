@@ -2466,7 +2466,7 @@ on that channel alone, because the panel writes the servo to `SERVO` of the
 IOmcu's SBUS_CTL page ([S.BUS output](Link.md#sbus-output)). The other 7
 channels of the line keep what they have, 1500us (raw 992) until commanded.
 A release settles all 8. While S.BUS is bound, no PWM output is bound at the
-same time. The
+same time, except a COPY S.BUS pin, which carries the pulse of the channel S.BUS servo names when it copies that channel. The
 list opens on a SAFE bench only, so the servo is chosen in SAFE. The two
 flag channels are the bits 0 and 1 of the frame's flag byte and go to the
 IOmcu at once and then every 1,000ms ([S.BUS output](Link.md#sbus-output)).

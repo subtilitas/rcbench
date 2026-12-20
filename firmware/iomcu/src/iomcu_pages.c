@@ -324,13 +324,7 @@ void hw_apply(void)
     hw_apply_only(0xFFFFu);
 }
 
-/**
- * @brief Armed, or asked to arm by a frame served earlier in this pass.
- *
- * @param s  The state whose CONTROL page holds the ARM register.
- * @return True when the bank is driving or the ARM register is set.
- */
-static bool bank_armed(const iomcu_state_t *s)
+bool bank_armed(const iomcu_state_t *s)
 {
     return outputs_driving(&s_outputs) || s->control[LINK_CT_ARM] != 0u;
 }

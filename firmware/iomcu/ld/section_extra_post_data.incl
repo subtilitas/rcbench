@@ -1,0 +1,8 @@
+/* The rsn and rsn9 images: the heap ends where the ring zone begins
+   (section_extra_post_end.incl).  The firmware allocates nothing from the
+   heap; the gap from the end of .bss (__end__) to this limit is the RAM
+   margin that tools/check_ram.py holds above 4KiB. */
+SECTIONS
+{
+    HEAP_LIMIT = ORIGIN(RAM) + LENGTH(RAM) - RING_ZONE_BYTES;
+}

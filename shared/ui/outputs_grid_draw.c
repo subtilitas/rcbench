@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "copy_pick.h"
 #include "link_pages.h"
 #include "outputs_node.h"
 #include "pin_take.h"
@@ -210,6 +211,10 @@ bool outputs_reason_of(const outbind_t *b, char *buf, size_t cap)
         snprintf(buf, cap, "%s", TR(OUT_OFF_VIEW));
         return true;
     }
+    if (b->proto == OUTBIND_PROTO_COPY && !outbind_has_sbus(b)) {
+        snprintf(buf, cap, "%s", TR(OUT_COPY_NEEDS_BUS));
+        return true;
+    }
     const uint8_t n = outbind_chosen(b);
     const uint8_t lim = pins_cap(b, p);
     const uint8_t used_ch = outbind_channels_used(b);
@@ -271,7 +276,7 @@ outputs_cell_t outputs_screen_cell(uint8_t index, char *label, size_t cap)
     }
     if (held != 0u && held != proto) {
         if (label != NULL) {
-            snprintf(label, cap, "%s", outputs_proto_name(held));
+            outputs_held_name(&s.bind, index, label, cap);
         }
         return OUTPUTS_CELL_HELD;
     }
@@ -284,7 +289,11 @@ outputs_cell_t outputs_screen_cell(uint8_t index, char *label, size_t cap)
         }
         return OUTPUTS_CELL_HELD;
     }
-    if (label != NULL) {
+    if (label != NULL && held == OUTBIND_PROTO_COPY) {
+        /* A copy says which channel it carries, where other pins say the
+         * pad: the active output is always visible. */
+        outputs_held_name(&s.bind, index, label, cap);
+    } else if (label != NULL) {
         /* A soldered output is named by its role, so the line under it is
          * its GPIO, the pin the lead is on. */
         char role[8];
@@ -497,7 +506,7 @@ static void draw_popup(gfx_canvas_t *c)
     ui_choice_list(c, ou_pop_rect());
     const outbind_proto_t *p = outbind_protos();
     for (int i = 0; i < (int)OUTBIND_PROTOS; ++i) {
-        if (!outbind_proto_offered((uint8_t)i)) {
+        if (!outbind_proto_offered_in(&s.bind, (uint8_t)i)) {
             continue;
         }
         ui_choice_row(c, ou_pop_row_rect(i), outputs_proto_name((uint8_t)i),
@@ -584,6 +593,9 @@ void ou_render(gfx_canvas_t *c, int buffer_index)
         pin_take_draw(c);
     }
     rx_pick_draw(c);
+    if (copy_pick_open_in(COPY_PICK_GRID)) {
+        copy_pick_draw(c, &s.bind);
+    }
 
     if (buffer_index >= 0 && buffer_index < MAX_FBS) {
         s.chrome_valid[buffer_index] = true;

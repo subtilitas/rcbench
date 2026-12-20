@@ -136,6 +136,9 @@ typedef struct {
      *        is set.
      */
     bool     may_on;
+    /** @brief The panel's count of STOPs; without one no ON is taken. */
+    uint32_t (*stop_count)(void);
+    uint32_t on_gen;       /**< stop_count() when the ON was accepted       */
     bool     off_tried;    /**< off_ms means something                     */
     uint32_t off_ms;       /**< when an ENABLE 0 was last tried             */
     uint8_t  reason;       /**< an rxp_reason_t                            */
@@ -245,6 +248,29 @@ void rx_pass_link_set_owner(rx_pass_link_t *l, bool own);
  * @param l The module.
  */
 void rx_pass_link_stop(rx_pass_link_t *l);
+
+/**
+ * @brief Where the count of the panel's STOPs is read.  An ON records the
+ *        count it was accepted under; an ENABLE 1 and the ask for the line
+ *        need the count to be the same when they are decided and when they
+ *        are sent, so no point at which a stop is sampled can let an ON
+ *        outlive one.
+ *
+ * @param l     The module.
+ * @param count The count, which only grows.  Without one an ON is refused
+ *              with RXP_R_REFUSED and no ENABLE 1 is written.
+ */
+void rx_pass_link_set_stop_source(rx_pass_link_t *l, uint32_t (*count)(void));
+
+/**
+ * @brief Ends an ON that a STOP has passed since it was accepted, with the
+ *        reason RXP_R_STOP; an ENABLE 0 is owed as the module's `may_on` says.
+ *        Nothing is done for no ON, or one the count has not passed.
+ *
+ * @param l The module.
+ * @return true when an ON was ended.
+ */
+bool rx_pass_link_check_stop(rx_pass_link_t *l);
 
 /**
  * @brief Takes a command and the map from the screens, once a pass.

@@ -1403,6 +1403,19 @@ jobs:
           fi
           python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn9-console
 
+      # The images run from SRAM, and the rsn9 image once overflowed it by
+      # 18,988 bytes through a 32KiB alignment step.  Every image of the
+      # builds above keeps 4096 bytes between the end of .bss and the heap
+      # limit, and the rsn and rsn9 images, whose DMA rings sit at the top of
+      # the SRAM (firmware/iomcu/ld/), keep them after the largest step
+      # of .bss's alignment as well (tools/check_ram.py).
+      - name: Each IOmcu image keeps 4KiB of SRAM
+        run: python3 tools/check_ram.py --check
+             firmware/iomcu/build firmware/iomcu/build-trace
+             firmware/iomcu/build-console firmware/iomcu/build-rbmod
+             firmware/iomcu/build-rsn firmware/iomcu/build-rsn9
+             firmware/iomcu/build-rsn9-console
+
       # The logic analyser image (docs/LogicAnalyser.md#the-la-image): the
       # builds of boards 1 and 2 make rcbench-iomcu-la beside the normal
       # image.  Core 0's stack is checked in each; the normal images must

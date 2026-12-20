@@ -9669,13 +9669,39 @@ use: eight channels need 23,300us of frame and 50Hz gives 20,000.
 S.BUS and S.BUS FAST put one S.BUS frame on one pin: the bank's channels 1
 to 8 as S.BUS channels 1 to 8, in a frame every 14,000us (S.BUS, 71Hz) or
 every 7,000us (S.BUS FAST, 143Hz). Like PPM they take 8 channels on one pin,
-so one pin is the most and no other pin can be bound beside them (a current limit: S.BUS and PWM outputs are not bound at the same time). Both are
+so one pin is the most and no other pin can be bound beside them, except COPY S.BUS pins (a current limit: S.BUS and PWM outputs are not bound at the same time). Both are
 rows of a second column of the protocol list while the IOmcu reports
 `LINK_CAP_SBUS_OUT` (link 4.52, [S.BUS output](Link.md#sbus-output)); an
 IOmcu without it, and the module of boards 3 and 4, shows the first column's
 8 entries. S.BUS carries servos only: the throttle role is refused on it. The
 PROG PORT entries move to a third column. The list's first column ends in
 the 8th row, 8 x 48px.
+
+COPY S.BUS is the third row of that second column. It is in the list while
+the selection holds an S.BUS or S.BUS FAST pin, and not otherwise. A pin bound
+as COPY S.BUS is a PWM output at 50Hz that carries the pulse of one channel of
+the S.BUS line, the value the frame carries for that channel through the same
+endpoints and slew ([PWM copy of an S.BUS channel](Link.md#pwm-copy-of-an-sbus-channel)).
+It renders no channel of its own: it takes one of the 8 slots and none of the
+8 channels, so the S.BUS pin and up to 7 copies fill the page. Ticking a pin
+opens a list of 9 rows, 48px tall: CH 1 to CH 8 in two rows of four and REMOVE,
+under the title `COPY S.BUS  GPIO n`. A tap on CH n writes the binding with
+that channel; a tap on the channel the pin has closes the list and writes
+nothing; REMOVE unbinds the pin. A channel another copy has is dimmed and takes
+no press: the IOmcu refuses a second copy of one channel. A press off the list,
+and the home tag, close it without a write. PORT PWM OFF is a stop and acts on
+its press while this list, the pin card or the protocol list is open: the list
+closes and the segment takes the press. The same list opens on a tap on a
+ticked COPY S.BUS pin on the grid and on a key of the board view, and its rows
+are on the Dial's list there. The pin's cell says `COPY S.BUS CHn` where other
+pins say their pad, and in the cells of other protocols; the key's tag reads
+`COPY`. Taking the S.BUS pin away, unticking it or moving it to another
+protocol, drops the copies. With COPY S.BUS selected and no S.BUS pin, no pin
+can be ticked and the reason reads `COPY S.BUS NEEDS AN S.BUS PIN`.
+
+![A copy's channel list on the grid](img/outputs-grid-copy.png)
+
+![A copy's channel list on the board](img/outputs-copy.png)
 
 SERVO PWM and MOTOR PWM are the same pulse at the same 50Hz and differ in
 what the channel is for. A servo channel centers when nothing commands it; a
@@ -10241,6 +10267,7 @@ the key with its tag, `GPIO 7 ESC`.
 | `SERVO` | SERVO PWM |
 | `PPM` | PPM |
 | `S.BUS` | S.BUS, S.BUS FAST |
+| `COPY` | COPY S.BUS |
 | `PORT` | the programming port, on a bench with 1 port or while the count is not known |
 | `PORT1` to `PORT4` | that programming port, on a bench with 2 to 4 ports |
 | `BUS` | SENSOR BUS |

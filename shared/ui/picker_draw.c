@@ -20,6 +20,7 @@
 #include "outputs_screen_int.h"
 #include "picker_port.h"
 #include "picker_screen.h"
+#include "copy_pick.h"
 #include "pin_take.h"
 #include "port_view.h"
 #include "ui_pinlist.h"
@@ -567,7 +568,7 @@ static void draw_list(gfx_canvas_t *c)
 {
     ui_choice_list(c, pk_pop_rect());
     for (uint8_t i = 0; i < OUTBIND_PROTOS; ++i) {
-        if (!outbind_proto_offered(i)) {
+        if (!outbind_proto_offered_in(&s.bind, i)) {
             continue;
         }
         ui_choice_row(c, picker_screen_list_row(i), outputs_proto_name(i),
@@ -639,6 +640,9 @@ void pk_render(gfx_canvas_t *c, int buffer_index)
         /* The card, and the key it asks about with an accent edge.  The
          * card stands clear of that key (card_box() in picker_screen.c);
          * a key that met MOVE PIN or CANCEL is not drawn over them. */
+        if (copy_pick_open_in(COPY_PICK_BOARD)) {
+            copy_pick_draw(c, &s.bind);
+        }
         if (pin_take_open_in(PIN_TAKE_BOARD)) {
             pin_take_draw(c);
             gfx_rect_t k;

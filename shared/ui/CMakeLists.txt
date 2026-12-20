@@ -207,6 +207,7 @@ set(SRCS
     picker_port.c
     picker_tag.c
     pin_take.c
+    copy_pick.c
     board_drawing.c
     busfault_screen.c
     wifi_screen.c

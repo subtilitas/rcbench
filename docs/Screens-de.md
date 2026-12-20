@@ -10455,13 +10455,42 @@ S.BUS und S.BUS FAST legen einen S.BUS-Rahmen auf einen Pin: die Kanäle 1 bis
 8 der Bank als S.BUS-Kanäle 1 bis 8, alle 14.000us (S.BUS, 71Hz) oder alle
 7.000us (S.BUS FAST, 143Hz). Wie PPM nehmen sie 8 Kanäle auf einem Pin, mehr
 als ein Pin geht also nicht, und neben ihnen lässt sich kein weiterer Pin
-belegen (eine aktuelle Grenze: S.BUS- und PWM-Ausgänge sind nicht gleichzeitig
+belegen, außer COPY-S.BUS-Pins (eine aktuelle Grenze: S.BUS- und PWM-Ausgänge sind nicht gleichzeitig
 gebunden). Beide stehen in einer zweiten Spalte der Protokollliste, solange der
 IOmcu `LINK_CAP_SBUS_OUT` meldet (Link 4.52,
 [S.BUS-Ausgang](Link-de.md#sbus-ausgang)); ein IOmcu ohne sie und das Modul der
 Boards 3 und 4 zeigen die 8 Einträge der ersten Spalte. S.BUS trägt nur
 Servos: die Rolle Gas wird darauf abgelehnt. Die PROG-PORT-Einträge rücken in
 eine dritte Spalte. Die erste Spalte der Liste endet in der 8. Zeile, 8 x 48px.
+
+COPY S.BUS ist die dritte Zeile dieser zweiten Spalte. Sie steht in der Liste,
+solange die Auswahl einen S.BUS- oder S.BUS-FAST-Pin hält, sonst nicht. Ein
+Pin als COPY S.BUS ist ein PWM-Ausgang mit 50Hz, der den Puls eines Kanals der
+S.BUS-Leitung trägt, den Wert, den der Rahmen für diesen Kanal trägt, durch
+dieselben Endpunkte und denselben Slew
+([PWM-Kopie eines S.BUS-Kanals](Link-de.md#pwm-kopie-eines-sbus-kanals)). Er
+rendert keinen eigenen Kanal: Er nimmt einen der 8 Slots und keinen der 8
+Kanäle, der S.BUS-Pin und bis zu 7 Kopien füllen also die Page. Das Anhaken
+eines Pins öffnet eine Liste mit 9 Zeilen, 48px hoch: CH 1 bis CH 8 in zwei
+Reihen zu vier und ENTFERNEN, unter dem Titel `COPY S.BUS  GPIO n`. Ein Tipp
+auf CH n schreibt die Belegung mit diesem Kanal; ein Tipp auf den Kanal, den
+der Pin hat, schließt die Liste und schreibt nichts; ENTFERNEN löst den Pin. Ein
+Kanal, den eine andere Kopie hat, ist abgedunkelt und nimmt keinen Druck an: Das
+IOmcu lehnt eine zweite Kopie eines Kanals ab. Ein Druck neben die Liste und
+das Home-Tag schließen sie ohne Schreiben. PORT PWM OFF ist ein Stopp und wirkt
+auf seinen Druck, während diese Liste, die Pin-Karte oder die Protokollliste
+offen ist: Die Liste schließt, und das Segment nimmt den Druck. Dieselbe Liste öffnet ein Tipp auf
+einen angehakten COPY-S.BUS-Pin im Raster und auf eine Taste der Board-Ansicht,
+und ihre Zeilen stehen dort in der Liste des Dials. Die Zelle des Pins nennt
+`COPY S.BUS CHn`, wo andere Pins ihren Pad nennen, und so auch in den Zellen
+anderer Protokolle; das Tag der Taste lautet `COPY`. Nimmst du den S.BUS-Pin
+weg, hakst ihn ab oder gibst ihn einem anderen Protokoll, fallen die Kopien weg.
+Ist COPY S.BUS gewählt und kein S.BUS-Pin da, lässt sich kein Pin anhaken, und
+der Grund lautet `COPY S.BUS BRAUCHT EINEN S.BUS-PIN`.
+
+![Die Kanalliste einer Kopie im Raster](img/de/outputs-grid-copy.png)
+
+![Die Kanalliste einer Kopie auf dem Board](img/de/outputs-copy.png)
 
 SERVO PWM und MOTOR PWM erzeugen denselben Puls mit 50Hz. Sie unterscheiden
 sich in der Rolle des Kanals: Ohne Kommando geht ein Servokanal in die Mitte,
@@ -11068,6 +11097,7 @@ Taste: die Nummer endet 33px unter der Oberkante, der Tag reicht von 35px bis
 | `SERVO` | SERVO PWM |
 | `PPM` | PPM |
 | `S.BUS` | S.BUS, S.BUS FAST |
+| `COPY` | COPY S.BUS |
 | `PORT` | der Programmierport, bei einem Prüfstand mit 1 Port oder solange die Anzahl unbekannt ist |
 | `PORT1` bis `PORT4` | dieser Programmierport, bei einem Prüfstand mit 2 bis 4 Ports |
 | `BUS` | SENSORBUS |

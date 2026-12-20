@@ -12,6 +12,7 @@
  *
  * Cases:
  * - an_enable_in_force_survives_a_replacement_on_and_a_stop_in_one_pass
+ * - a_stop_drained_between_the_urgent_pass_and_the_service_ends_the_on
  * - random_interleavings_keep_both_invariants
  *
  * SPDX-License-Identifier: MIT
@@ -32,8 +33,14 @@ static unsigned  g_on_serial;      /* ONs asked */
 static unsigned  g_stop_serial;    /* the ON serial when the last stop or OFF came */
 static unsigned  g_en1_serial;     /* the ON serial of the last ENABLE 1 sent */
 static unsigned  g_zero_serial;    /* the ON that read ENABLE 0 after its ENABLE 1 */
+static uint32_t  g_stops;          /* the panel's count of STOPs */
 static unsigned  g_bad;            /* invariant 1 violations */
 static uint16_t  g_map[LINK_RP_CHANNELS];
+
+static uint32_t stops_now(void)
+{
+    return g_stops;
+}
 
 static int xchg(void *ctx_, const rx_link_xfer_t *x, uint16_t *regs)
 {
@@ -82,8 +89,18 @@ static void fresh_link(void)
     g_deaf_reads = false;
     g_on_serial = g_stop_serial = g_en1_serial = g_zero_serial = 0u;
     g_bad = 0u;
+    g_stops = 0u;
     rx_pass_link_init(&g_l);
+    rx_pass_link_set_stop_source(&g_l, stops_now);
     rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS, LINK_CAP_RECEIVER);
+}
+
+static unsigned feed_reason(void)
+{
+    rx_pass_feed_t f;
+
+    rx_pass_link_feed(&g_l, &f);
+    return f.reason;
 }
 
 static void run(unsigned n)
@@ -113,7 +130,16 @@ static void off(void)
 static void stop(void)
 {
     g_stop_serial = g_on_serial;
+    ++g_stops;
     rx_pass_link_stop(&g_l);
+}
+
+/* A STOP the command drain takes after the pass sampled its stop edge: only
+ * the count moves, and the service must find it. */
+static void drained_stop(void)
+{
+    g_stop_serial = g_on_serial;
+    ++g_stops;
 }
 
 /* The repro: ENABLE 1 in force, a new ON taken in the pass of a stop. */
@@ -135,6 +161,28 @@ TEST_CASE(an_enable_in_force_survives_a_replacement_on_and_a_stop_in_one_pass)
     CHECK_EQ(g_bad, 0u);
 }
 
+/* The repro: an ON is accepted, the drain then takes a STOP, and the service
+ * runs: no ENABLE 1, the ON ends with STOP, and an ON after it runs. */
+TEST_CASE(a_stop_drained_between_the_urgent_pass_and_the_service_ends_the_on)
+{
+    fresh_link();
+    on();
+    drained_stop();
+    run(100u);
+    CHECK(!rx_pass_link_wants_line(&g_l));
+    CHECK_EQ(feed_reason(), RXP_R_STOP);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    CHECK_EQ(g_bad, 0u);
+    on();                               /* the next ON is under the new count */
+    run(100u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    /* And with ENABLE 1 in force: the drained stop owes the ENABLE 0. */
+    drained_stop();
+    run(60u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    CHECK_EQ(g_bad, 0u);
+}
+
 TEST_CASE(random_interleavings_keep_both_invariants)
 {
     uint32_t seed = 12345u;
@@ -143,11 +191,13 @@ TEST_CASE(random_interleavings_keep_both_invariants)
         fresh_link();
         for (unsigned step = 0u; step < 120u; ++step) {
             seed = seed * 1664525u + 1013904223u;
-            switch ((seed >> 24) % 12u) {
+            switch ((seed >> 24) % 13u) {
             case 0: on(); break;
             case 1: off(); break;
             case 2: stop(); break;
             case 3: on(); stop(); break;        /* a replacement and a stop */
+            case 9: drained_stop(); break;      /* the drain, after the sample */
+            case 10: on(); drained_stop(); break;
             case 4: g_lose_ack = 1u + (seed >> 8) % 3u; break;
             case 5: g_lose_req = 1u + (seed >> 8) % 2u; break;
             case 6: g_deaf_reads = !g_deaf_reads; break;
@@ -180,6 +230,7 @@ TEST_CASE(random_interleavings_keep_both_invariants)
 int main(void)
 {
     RUN(an_enable_in_force_survives_a_replacement_on_and_a_stop_in_one_pass);
+    RUN(a_stop_drained_between_the_urgent_pass_and_the_service_ends_the_on);
     RUN(random_interleavings_keep_both_invariants);
     return test_summary("rx_pass_link_prop");
 }

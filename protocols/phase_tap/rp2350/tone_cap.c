@@ -25,8 +25,22 @@
 #define RING_BITS  14u   /**< the ring's size is 2^RING_BITS bytes */
 _Static_assert(RING_BYTES == (1u << RING_BITS), "the ring's size is 2^14");
 
+/**
+ * @brief The section of the ring.  The rsn and rsn9 images define
+ *        TONE_RING_SECTION as ".ring_zone.tone": the linker script puts the
+ *        ring at the top of SRAM, outside .bss, so its 16kB alignment
+ *        cannot move anything else; tone_cap_start() clears it.  The other
+ *        images keep it in .bss.
+ */
+#ifdef TONE_RING_SECTION
+#define RING_PLACE __attribute__((section(TONE_RING_SECTION)))
+#else
+#define RING_PLACE
+#endif
+
 /** @brief The ring the DMA writes the edge words into. */
-static uint32_t s_ring[TONE_RING_WORDS] __attribute__((aligned(RING_BYTES)));
+static uint32_t s_ring[TONE_RING_WORDS]
+    __attribute__((aligned(RING_BYTES))) RING_PLACE;
 
 /**
  * @brief Written by core 0 while the capture is stopped or starting, read by

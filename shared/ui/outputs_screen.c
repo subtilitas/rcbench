@@ -8,6 +8,7 @@
 #include "outputs_screen.h"
 
 #include "outputs_screen_int.h"
+#include "copy_pick.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -97,6 +98,7 @@ uint32_t outputs_screen_revision(void)
 {
     return s.gen + outputs_port_revision() + pin_take_revision()
            + rx_pick_revision() + rxp_map_revision()
+           + copy_pick_revision()
            + outputs_node_sw_revision();
 }
 
@@ -172,6 +174,7 @@ void outputs_screen_set_binding(const outbind_t *b)
     (void)rxp_map_prune(&s.bind);
     drop_clear_hold();
     pin_take_follow(PIN_TAKE_GRID, &s.bind, true);
+    copy_pick_follow(COPY_PICK_GRID, &s.bind, true);
     ou_touched();
 }
 
@@ -214,6 +217,7 @@ void outputs_screen_set_reading(const bind_reading_t *r)
         drop_clear_hold();
     }
     pin_take_follow(PIN_TAKE_GRID, &s.bind, outputs_screen_editable());
+    copy_pick_follow(COPY_PICK_GRID, &s.bind, outputs_screen_editable());
     ou_touched();
 }
 
@@ -242,6 +246,7 @@ void outputs_screen_select(uint8_t proto)
     s.off_picked = (proto == 0u);
     s.refused = -1;
     pin_take_reset();           /* the card and the reason were the last's */
+    copy_pick_close();
     outputs_port_hide();
     ou_touched();
 }
@@ -299,7 +304,8 @@ gfx_rect_t ou_pop_rect(void)
 gfx_rect_t ou_pop_row_rect(int i)
 {
     const int rows = (int)OUTBIND_LIST_ROWS;
-    if (i < (int)OUTBIND_PROTOS && !outbind_proto_offered((uint8_t)i)) {
+    if (i < (int)OUTBIND_PROTOS
+        && !outbind_proto_offered_in(&s.bind, (uint8_t)i)) {
         return gfx_rect_make(0, 0, 0, 0);
     }
     const int col = (i < (int)OUTBIND_PROTOS)
@@ -363,6 +369,13 @@ gfx_rect_t ou_cell_rect(int i)
                          CELL_W, CELL_H);
 }
 
+/** @brief Where a COPY S.BUS pin's channel list may stand: the body above
+ *         the alert band. */
+static gfx_rect_t copy_bounds(void)
+{
+    return gfx_rect_make(0, 0, SCREEN_W, OU_FOOT);
+}
+
 /** @brief Whether (@p x, @p y) lies in @p r. */
 static bool inside(gfx_rect_t r, int x, int y)
 {
@@ -412,6 +425,7 @@ void outputs_screen_set_board_view(bool board)
         drop_clear_hold();
         pin_take_close();       /* the card is the view's it opened in */
         rx_pick_close();
+        copy_pick_close();
         s.open = false;
         s.hit_kind = HIT_NONE;
         outputs_port_set_view(board);
@@ -430,6 +444,7 @@ static void reset(void)
     s.refused = -1;
     pin_take_reset();
     rx_pick_reset();
+    copy_pick_reset();
     outputs_port_reset();
     ui_hold_reset(&s.clear);
     outputs_port_forget_open();
@@ -460,6 +475,7 @@ static void leave(void)
     outputs_port_cancel();
     pin_take_close();
     rx_pick_close();
+    copy_pick_close();
 }
 
 /**
@@ -474,6 +490,11 @@ static bool back(void)
     }
     if (rx_pick_is_open()) {
         rx_pick_close();
+        ou_touched();
+        return true;
+    }
+    if (copy_pick_open_in(COPY_PICK_GRID)) {
+        copy_pick_close();
         ou_touched();
         return true;
     }
@@ -507,6 +528,7 @@ static void tick(float dt_s)
     outputs_port_tick();
     pin_take_tick(dt_s);
     rx_pick_tick(dt_s);
+    copy_pick_tick(dt_s);
     if (ui_hold_flashing(&s.clear)) {
         ui_hold_flash_step(&s.clear, dt_s);
         ou_touched();      /* the flash's frames */
@@ -585,18 +607,20 @@ static void event(const touch_event_t *evt)
     }
     const int x = evt->point.x, y = evt->point.y;
 
-    /* A press that stops an output goes first: it closes whatever is up
-     * and acts as outside, so no card or list is a cover over PORT PWM
-     * OFF. */
-    if (outputs_port_stop_press(evt)) {
-        if (pin_take_open_in(PIN_TAKE_GRID)) {
-            pin_take_close();
-        }
-        rx_pick_close();
+    /* PORT PWM OFF is a stop and acts on its press under every modal: the
+     * card, the receiver list, the COPY S.BUS channel list and the protocol
+     * list close, and the press goes on to the segment. */
+    if ((s.open || pin_take_open_in(PIN_TAKE_GRID) || rx_pick_is_open()
+         || copy_pick_open_in(COPY_PICK_GRID))
+        && outputs_port_stop_press(evt)) {
         s.open = false;
         s.hit_kind = HIT_NONE;
+        pin_take_close();
+        rx_pick_close();
+        copy_pick_close();
         ou_touched();
     }
+
     /* The card takes every press while it is up. */
     if (pin_take_open_in(PIN_TAKE_GRID)) {
         outbind_take_ctx_t ctx;
@@ -616,10 +640,22 @@ static void event(const touch_event_t *evt)
         ou_touched();
         return;
     }
+    /* The channel list of a COPY S.BUS pin takes every press while it is up. */
+    if (copy_pick_open_in(COPY_PICK_GRID)) {
+        outbind_t after;
+        if (copy_pick_event(evt, &s.bind, &after) == COPY_PICK_WRITE) {
+            s.bind = after;
+            s.refused = -1;
+            changed();
+        }
+        ou_touched();
+        return;
+    }
     /* The second tap of a double tap on the card or the list is spent.  A
      * press that stops an output is not: PORT PWM OFF acts in the box as
      * outside. */
-    if ((pin_take_spends(PIN_TAKE_GRID, evt) || rx_pick_spends(evt))
+    if ((pin_take_spends(PIN_TAKE_GRID, evt)
+         || copy_pick_spends(COPY_PICK_GRID, evt) || rx_pick_spends(evt))
         && !outputs_port_stop_press(evt)) {
         return;
     }
@@ -685,6 +721,13 @@ static void event(const touch_event_t *evt)
         const int rx_ch = rxp_cell_channel(&s.bind, (uint8_t)index);
         if (!outputs_screen_editable()) {
             ou_touched();
+        } else if (s.bind.proto == OUTBIND_PROTO_COPY
+                   && outbind_copy_ch(&s.bind, (uint8_t)index) != 0u) {
+            /* A pin that copies a channel: its channels, or REMOVE. */
+            s.refused = -1;
+            (void)copy_pick_open(COPY_PICK_GRID, &s.bind, (uint8_t)index,
+                                 ou_cell_rect(index), copy_bounds());
+            ou_touched();
         } else if (s.bind.proto == 0u && rx_ch >= 0) {
             /* The overview: a PWM output takes a channel of the receiver. */
             s.refused = -1;
@@ -703,6 +746,11 @@ static void event(const touch_event_t *evt)
                    && outbind_toggle(&s.bind, (uint8_t)index)) {
             s.refused = -1;
             changed();
+            /* A pin ticked as a copy asks which channel it copies. */
+            if (outbind_copy_ch(&s.bind, (uint8_t)index) != 0u) {
+                (void)copy_pick_open(COPY_PICK_GRID, &s.bind, (uint8_t)index,
+                                     ou_cell_rect(index), copy_bounds());
+            }
         }
     } else {
         ou_touched();
@@ -752,6 +800,7 @@ static void cancel(void)
     s.hit_index = -1;
     pin_take_cancel();          /* a press on the card's buttons, too */
     rx_pick_cancel();
+    copy_pick_cancel();
     /* And a segment acts on its release, as a pin does. */
     outputs_port_cancel();
     /* And a hold completes on a timer: one whose release went missing would
@@ -768,7 +817,8 @@ static void cancel(void)
 static bool covered(void)
 {
     return s.open || outputs_port_fn_open()
-           || pin_take_open_in(PIN_TAKE_GRID) || rx_pick_is_open();
+           || pin_take_open_in(PIN_TAKE_GRID) || rx_pick_is_open()
+           || copy_pick_open_in(COPY_PICK_GRID);
 }
 
 /** @brief The screen's table. */

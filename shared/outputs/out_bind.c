@@ -697,10 +697,16 @@ static const outbind_proto_t k_protos[OUTBIND_PROTOS] = {
      * at 143Hz. */
     { "S.BUS",          OUT_DRIVER_SBUS,       71,   1, 8, OUT_ROLE_SURFACE  },
     { "S.BUS FAST",     OUT_DRIVER_SBUS,      143,   1, 8, OUT_ROLE_SURFACE  },
+    /* COPY S.BUS: a PWM pin that carries one channel of the S.BUS line.  It
+     * renders no channel of its own: its slot lies inside the S.BUS slot's
+     * run (outbind_to_slots()).  One S.BUS slot and up to 7 copies fill the
+     * page's 8 slots. */
+    { "COPY S.BUS",     OUT_DRIVER_PWM,        50,   7, 0, OUT_ROLE_SURFACE  },
 };
 
-_Static_assert(OUTBIND_PROTO_SBUS + 2u == OUTBIND_PROTOS,
-               "the S.BUS entries end the table");
+_Static_assert(OUTBIND_PROTO_SBUS + 2u == OUTBIND_PROTO_COPY
+                   && OUTBIND_PROTO_COPY + 1u == OUTBIND_PROTOS,
+               "the S.BUS entries and COPY S.BUS end the table");
 
 const outbind_proto_t *outbind_protos(void) { return k_protos; }
 
@@ -737,6 +743,7 @@ void outbind_init(outbind_t *b)
     for (uint8_t g = 0; g < OUTBIND_PROTOS; ++g) {
         b->pins[g] = 0u;
     }
+    memset(b->copy_ch, 0, sizeof(b->copy_ch));
 }
 
 void outbind_set_board(outbind_t *b, uint16_t board)
@@ -752,6 +759,7 @@ void outbind_set_board(outbind_t *b, uint16_t board)
     for (uint8_t g = 0; g < OUTBIND_PROTOS; ++g) {
         b->pins[g] = 0u;
     }
+    memset(b->copy_ch, 0, sizeof(b->copy_ch));
     b->proto = 0u;
 }
 
@@ -864,6 +872,7 @@ void outbind_trim(outbind_t *b)
         for (uint8_t g = 0; g < OUTBIND_PROTOS; ++g) {
             b->pins[g] = 0u;
         }
+        memset(b->copy_ch, 0, sizeof(b->copy_ch));
         return;
     }
     /*
@@ -934,6 +943,12 @@ void outbind_trim(outbind_t *b)
             b->pins[g] &= ~bit;
         }
     }
+    /* The copies' channels last: a pin dropped above takes its channel with
+     * it, and a copy without an S.BUS pin goes. */
+    outbind_copy_settle(b);
+    if (b->proto == OUTBIND_PROTO_COPY && !outbind_has_sbus(b)) {
+        b->proto = 0u;
+    }
 }
 
 bool outbind_can_add(const outbind_t *b, uint8_t index)
@@ -952,6 +967,9 @@ bool outbind_can_add(const outbind_t *b, uint8_t index)
     }
     if (!outbind_proto_offered(proto)) {
         return false;                 /* the IOmcu has no S.BUS */
+    }
+    if (proto == OUTBIND_PROTO_COPY && !outbind_has_sbus(b)) {
+        return false;                 /* a copy needs the line to copy */
     }
     /* A pin another protocol holds is that protocol's to give up. */
     const uint8_t held = outbind_group_of(b, index);
@@ -1078,12 +1096,15 @@ bool outbind_toggle(outbind_t *b, uint8_t index)
     const uint32_t bit = (uint32_t)1u << index;
     if ((b->pins[proto] & bit) != 0u) {
         b->pins[proto] &= ~bit;       /* undoing is allowed; adding may not be */
+        /* The line goes and its copies with it. */
+        outbind_copy_settle(b);
         return true;
     }
     if (!outbind_can_add(b, index)) {
         return false;
     }
     b->pins[proto] |= bit;
+    outbind_copy_settle(b);           /* a new copy takes a free channel */
     return true;
 }
 
@@ -1126,6 +1147,7 @@ uint8_t outbind_to_slots(const outbind_t *b, uint16_t *regs)
      * the protocols are mixed.
      */
     uint8_t slot = 0u, channel = 0u;
+    const uint8_t sbus_first = outbind_sbus_first(b);
     const uint8_t cells = outbind_cell_count(b->board);
     for (uint8_t c = 0; c < cells && slot < LINK_OUT_SLOTS; ++c) {
         const uint8_t i = outbind_cell_index(b->board, c);
@@ -1137,10 +1159,24 @@ uint8_t outbind_to_slots(const outbind_t *b, uint16_t *regs)
             continue;
         }
         const outbind_proto_t *p = &k_protos[g];
+        uint16_t *r = &regs[(size_t)slot * LINK_OS_STRIDE];
+        if (g == OUTBIND_PROTO_COPY) {
+            /* A PWM slot of one channel inside the S.BUS slot's run: the
+             * channel it copies, and no channel of its own. */
+            const uint8_t ch = outbind_copy_ch(b, i);
+            if (sbus_first == 0xFFu || ch == 0u) {
+                continue;
+            }
+            r[LINK_OS_DRIVER]  = (uint16_t)link_driver_of(p->driver);
+            r[LINK_OS_PIN]     = bd->pins[i].gpio;
+            r[LINK_OS_RANGE]   = LINK_OS_RANGE_OF(sbus_first + ch - 1u, 1u);
+            r[LINK_OS_RATE_HZ] = p->rate;
+            ++slot;
+            continue;
+        }
         if ((unsigned)channel + p->channels > LINK_OUT_CHANNELS) {
             break;                    /* no channels left to render into */
         }
-        uint16_t *r = &regs[(size_t)slot * LINK_OS_STRIDE];
         r[LINK_OS_DRIVER]  = (uint16_t)link_driver_of(p->driver);
         r[LINK_OS_PIN]     = bd->pins[i].gpio;
         r[LINK_OS_RANGE]   = LINK_OS_RANGE_OF(channel, p->channels);
@@ -1186,11 +1222,16 @@ uint8_t outbind_role_proto(const uint16_t *regs, const uint16_t *chan_cfg,
     }
     uint8_t found = 0u;
     bool unknown = false;
+    uint8_t bus_first = 0u, bus_count = 0u;
+    if (!outbind_page_sbus_run(regs, &bus_first, &bus_count)) {
+        bus_count = 0u;
+    }
     for (uint8_t slot = 0; slot < LINK_OUT_SLOTS; ++slot) {
         const uint16_t *r = &regs[(size_t)slot * LINK_OS_STRIDE];
         if (r[LINK_OS_DRIVER] == (uint16_t)LINK_DRIVER_NONE
-            || role_of_slot(chan_cfg, r) != role) {
-            continue;
+            || role_of_slot(chan_cfg, r) != role
+            || outbind_slot_is_copy(r, bus_first, bus_count)) {
+            continue;                 /* a copy is the S.BUS line's own */
         }
         uint8_t entry = 0u;
         for (uint8_t i = 1; i < OUTBIND_PROTOS; ++i) {
@@ -1227,11 +1268,16 @@ bool outbind_from_slots(outbind_t *b, uint16_t board, const uint16_t *regs,
         return false;      /* no catalogue to read the pins against */
     }
 
+    uint8_t bus_first = 0u, bus_count = 0u;
+    if (!outbind_page_sbus_run(regs, &bus_first, &bus_count)) {
+        bus_count = 0u;
+    }
     for (uint8_t slot = 0; slot < LINK_OUT_SLOTS; ++slot) {
         const uint16_t *r = &regs[(size_t)slot * LINK_OS_STRIDE];
         if (r[LINK_OS_DRIVER] == (uint16_t)LINK_DRIVER_NONE) {
             continue;
         }
+        const bool copy = outbind_slot_is_copy(r, bus_first, bus_count);
         /* Which entry describes this slot: driver and rate together, because
          * DShot300 and DShot600 are the same driver.  That pair is also what
          * names a set, so two slots matching the same entry are two pins of
@@ -1245,8 +1291,10 @@ bool outbind_from_slots(outbind_t *b, uint16_t board, const uint16_t *regs,
          * servo.
          */
         const out_role_t want = role_of_slot(chan_cfg, r);
-        uint8_t found = 0u;
-        for (uint8_t i = 1; i < OUTBIND_PROTOS; ++i) {
+        /* A PWM slot of one channel inside the S.BUS slot's run is a copy of
+         * that channel, whatever role the channel carries. */
+        uint8_t found = copy ? (uint8_t)OUTBIND_PROTO_COPY : 0u;
+        for (uint8_t i = 1; !copy && i < OUTBIND_PROTO_COPY; ++i) {
             if (link_driver_of(k_protos[i].driver) == r[LINK_OS_DRIVER]
                 && k_protos[i].rate == r[LINK_OS_RATE_HZ]
                 && (chan_cfg == NULL || k_protos[i].role == want)) {
@@ -1286,6 +1334,18 @@ bool outbind_from_slots(outbind_t *b, uint16_t board, const uint16_t *regs,
             return false;
         }
         b->pins[found] |= (uint32_t)1u << idx;
+        if (copy) {
+            const uint8_t ch =
+                (uint8_t)(LINK_OS_FIRST(r[LINK_OS_RANGE]) - bus_first + 1u);
+            if (outbind_copy_user(b, ch) != OUTBIND_PINS) {
+                /* Two pins copying one channel: the IOmcu refuses it, so no
+                 * page that stands has it. */
+                outbind_init(b);
+                b->board = board;
+                return false;
+            }
+            b->copy_ch[idx] = ch;
+        }
     }
 
     /*

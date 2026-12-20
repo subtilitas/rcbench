@@ -26,6 +26,12 @@ static int g_bad_page;        /* the board refuses the page */
 static bool g_safe;           /* the bench is SAFE */
 static bool g_hw_line;        /* the receiver line listens */
 static uint16_t g_map[LINK_RP_CHANNELS];
+
+/* The panel's count of STOPs: none here counts one. */
+static uint32_t stops_stub(void)
+{
+    return 0u;
+}
 static bool g_want_us;
 static unsigned g_lose_ack; /* ENABLE 1 writes still applied and not answered */
 static unsigned g_en1;    /* ENABLE 1 writes that reached the page */
@@ -86,6 +92,7 @@ static void fresh_link_at(uint32_t ms)
     g_lose_ack = 0u;
     g_en1 = 0u;
     rx_pass_link_init(&g_l);
+    rx_pass_link_set_stop_source(&g_l, stops_stub);
     rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS, LINK_CAP_RECEIVER);
 }
 
@@ -382,6 +389,29 @@ TEST_CASE(an_enable_applied_with_its_answer_lost_and_then_cut_ends_the_on_once)
     }
     CHECK(!feed().want_on);
     CHECK_EQ(feed().reason, RXP_R_CUT);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+}
+
+/* Without a count of the panel's STOPs an ON cannot be held against one:
+ * it is refused and no ENABLE 1 is written. */
+TEST_CASE(an_on_without_a_stop_source_is_refused_and_writes_no_enable)
+{
+    fresh_link();
+    rx_pass_link_set_stop_source(&g_l, NULL);
+    map_1_to_4_panel();
+    ask(1u);
+    CHECK(!rx_pass_link_wants_line(&g_l));
+    CHECK_EQ(feed().reason, RXP_R_REFUSED);
+    run(200u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    /* and an ON accepted under a source that is then taken away ends */
+    rx_pass_link_set_stop_source(&g_l, stops_stub);
+    ask(1u);
+    run(100u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    rx_pass_link_set_stop_source(&g_l, NULL);
+    run(60u);
+    CHECK(!rx_pass_link_wants_line(&g_l));
     CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
 }
 
@@ -944,6 +974,7 @@ int main(void)
     RUN(an_on_taken_in_the_pass_of_a_stop_is_ended_by_it_and_a_later_one_runs);
     RUN(the_iomcu_cutting_it_ends_the_ask_and_it_stays_off);
     RUN(an_enable_applied_with_its_answer_lost_and_then_cut_ends_the_on_once);
+    RUN(an_on_without_a_stop_source_is_refused_and_writes_no_enable);
     RUN(a_new_on_after_a_cut_runs_again);
     RUN(the_panels_stop_ends_the_ask_with_the_reason_stop);
     RUN(a_stop_leaves_an_ask_that_was_never_made_alone);

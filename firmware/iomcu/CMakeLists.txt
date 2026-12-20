@@ -204,6 +204,27 @@ set_target_properties(rcbench-iomcu PROPERTIES OUTPUT_NAME ${iomcu_out})
 # programs as pioasm assembles them must be the ones the host suite runs
 # (test/host/test_pass_pio.c, fixtures/pass_mirror_words.txt and
 # fixtures/pass_capture_words.txt).
+# Rings aligned to their size, which a DMA channel's address wrap needs: the
+# tone capture's 16KiB and the pass-through's two of 32KiB.  Left in .bss,
+# the linker puts them first, on the next boundary of the largest after
+# .data, and 1 byte more of code moves .bss 32KiB up (the rsn9 image
+# overflowed by 18,988 bytes that way).  In the rsn and rsn9 images the
+# linker script includes in ld/ put the rings at the top of the SRAM, outside
+# .bss, and end the heap below them; tools/check_ram.py holds the gap from
+# the end of .bss to them at 4KiB or more.
+if(IOMCU_BOARD STREQUAL "rsn" OR IOMCU_BOARD STREQUAL "rsn9")
+    if(IOMCU_BOARD STREQUAL "rsn9" AND IOMCU_CONSOLE)
+        set(iomcu_ring_zone 0x4000)
+    else()
+        set(iomcu_ring_zone 0x14000)
+    endif()
+    pico_set_linker_script_var(rcbench-iomcu RING_ZONE_BYTES ${iomcu_ring_zone})
+    pico_add_linker_script_override_path(rcbench-iomcu
+        ${CMAKE_CURRENT_LIST_DIR}/ld
+        FILES section_extra_post_data.incl section_extra_post_end.incl)
+    target_compile_definitions(rcbench-iomcu PRIVATE
+        TONE_RING_SECTION=\".ring_zone.tone\")
+endif()
 if(IOMCU_BOARD STREQUAL "rsn"
    OR (IOMCU_BOARD STREQUAL "rsn9" AND NOT IOMCU_CONSOLE))
     target_link_libraries(rcbench-iomcu rcbench_passthru_rp2350)

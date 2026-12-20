@@ -17,7 +17,7 @@
  * when it completes it triggers channel B, which copies TIMER0's raw low
  * word, the microsecond timer, to stamps[i], and triggers A again.  Both
  * write addresses wrap on 32KiB rings of PASS_RING_EVENTS words, aligned to
- * their size.  pass_cap_head() is B's index: every event before it is
+ * their size and placed at the top of the SRAM by the linker script.  pass_cap_head() is B's index: every event before it is
  * whole.  The stamp is taken when B runs, within about 1us of the push.
  *
  * The inputs.  The 9 input pins are SIO (software-controlled I/O) inputs

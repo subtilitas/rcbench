@@ -1233,6 +1233,34 @@ code over a modelled bus: the period across the wrap of the 32-bit
 millisecond clock, a refusal, a lost answer, the counts across 65535 and an
 IOmcu that restarted.
 
+### PWM copy of an S.BUS channel
+
+An OUTPUTS slot with the driver PWM, one channel and a first channel inside
+the range of the S.BUS slot is a copy of that S.BUS channel: its pin carries
+the pulse the frame carries for the channel, the same value through the same
+endpoints and slew, at the slot's PWM rate. It is the one case of two slots
+sharing a channel; a PWM slot of 2 channels, a PPM or DShot slot on a channel
+of the line, a second copy of one channel and two PWM slots on one channel
+elsewhere stay refused. The copy stops with the bus: SAFE, a disarm,
+an error and a lost heartbeat leave it no pulse, as they leave the line no
+frame. A copy renders while its S.BUS slot is unbound (a bind the silicon
+refused), because it is a PWM slot of its own.
+
+`test_sbus_copy` reads the encoded frame and the pulse for each of the 8
+channels, both orders of configuring the slots, the endpoints of the channel,
+SAFE, an error and a timeout, and the refusals above.
+
+The panel's OUTPUTS offers one entry, COPY S.BUS, while an S.BUS pin is bound;
+the channel 1 to 8 is chosen per pin in a list of 9 rows ([Screens](Screens.md#outputs)).
+`outbind_to_slots()` writes a copy as a PWM slot at 50Hz of one channel, the
+first channel of the S.BUS slot plus the pin's channel minus 1, and no channel
+budget; `outbind_from_slots()` reads a PWM slot of one channel inside the S.BUS
+slot's run back as a copy, and refuses a page with two copies of one channel.
+`test_out_copy` holds the page for each of the 8 channels, the bank taking both
+slots in either order, the round trip and the S.BUS pin's removal;
+`test_outputs_screen_copy` and `test_picker_screen_copy` hold the list on the
+grid and on the board.
+
 ### The INA3221 map and windows
 
 SENSE_MAP (0x35), SENSE_LIMIT (0x36), SENSE_WIN_A (0x37) and SENSE_WIN_B
@@ -2642,11 +2670,13 @@ notes, section 10.1, rules F1 to F13.
   unchanged; `tools/pio_budget.py --board 4` holds them.
 - PASS and PASS_STAT (4.46): the pass-through of board 3 on the pairs of
   [The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages), its 64KiB
-  ring in SRAM. The image runs from SRAM: from the end of its data to the
-  core stacks 16,380 bytes stay free for the heap (board 3: 16,948). The
-  rsn9 console image leaves the pass-through out: with the console's code
-  the ring overflows SRAM by 28,048 bytes, and that image refuses PASS
-  and PASS_STAT with BAD_PAGE.
+  rings in SRAM. The image runs from SRAM: its DMA rings sit at the top of
+  the 512KiB, from 0x2006C000, and from the end of its `.bss` to them
+  15,840 bytes stay free (board 3: 38,940;
+  [Performance: IOmcu SRAM](Performance.md#iomcu-sram)). The rsn9 console
+  image leaves the pass-through out: with the console's code the rings
+  overflow SRAM by 8,396 bytes, and that image refuses PASS and PASS_STAT
+  with BAD_PAGE.
 - The link runs on UART0 at 1Mbaud, TX GPIO 2 and RX GPIO 3, through the
   UART aux function. The heartbeat is GPIO 37.
 - The chip's stepping is judged as on board 3: before A4 nothing is driven,
