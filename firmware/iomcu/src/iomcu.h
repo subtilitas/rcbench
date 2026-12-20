@@ -1114,6 +1114,16 @@ bool hw_return_slot(uint8_t slot);
  * @brief Makes the silicon agree with the bank, binding every slot.
  */
 void hw_apply(void);
+
+/**
+ * @brief Armed, or asked to arm by a frame served earlier in this pass: the
+ *        one test of every page that refuses a change of the outputs'
+ *        configuration while the bank drives (CHAN_CFG, RX_PASS, ...).
+ *
+ * @param s  The state whose CONTROL page holds the ARM register.
+ * @return True when the bank is driving or the ARM register is set.
+ */
+bool bank_armed(const iomcu_state_t *s);
 /**
  * @brief Takes a whole CHAN_CFG page into force, when it passes the checks.
  *

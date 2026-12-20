@@ -235,7 +235,7 @@ uint8_t rxp_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
 {
     (void)ctx;
     const rx_pass_ctx_t c = {
-        .armed = outputs_armed_roles(&s_outputs) != 0u,
+        .armed = bank_armed(&s_state),
         .line_run = rxp_line_run(),
         .bus = s_rx_port.bus,
     };
