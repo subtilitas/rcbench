@@ -45,6 +45,18 @@ die untere Seite, dann die obere. Wo, hängt vom Ziel ab:
 | ein SERVO-PWM-Pin auf OUTPUTS | nichts | PULS MITTE bis PULS MIN und PULS MAX |
 | PROG-PORT, KST/CHASERVO | eine Lesesitzung der [Servoprogrammierung](ServoProgrammer-de.md) | NEUTRAL des Servos bis zu seinem eigenen PULSE LOWER und PULSE UPPER, nie darüber hinaus |
 
+Speist die [Durchleitung des Empfängers](Receivers-de.md#empfänger-auf-pwm-ausgängen)
+einen Ausgang, lehnt jede SERVO-Funktion ARM für jedes Ziel ab mit
+`PWMnn wird von der Empfängerdurchleitung gesteuert. Erst ausschalten.`: LIVE,
+SWEEP, TEST, LIMIT RUN, RUDDER und RUDDER AUTO, in ihren READY-Karten und im
+2s-Halten ARM + START. Das Arming gilt je Rolle für die ganze Bank, daher wird
+auch ein PROG-Port als Ziel abgelehnt: die Oberflächen-Rolle wird, solange ein
+Ausgang gespeist wird, auf RECEIVER gesetzt. Ein Tor entscheidet für alle (`servo_arm_refusal()`, es
+hält auch die Ablehnung des Node-Ziels). Ein ARM von SERVO, der gefragt oder gehalten
+ist, wenn der Empfänger zu speisen beginnt, endet mit DISARM und demselben
+Text im Alarm; ein von RECEIVER gesetztes ARM bleibt. Der IOmcu lehnt außerdem ein HALTEN auf einem gespeisten Kanal
+ab.
+
 Der Abstand zu diesem Ende ersetzt die 600µs. Der Strom wird in Fenstern von 50ms am zugeordneten INA3221-Kanal
 gemessen; jede Stellung dauert deshalb 250ms. Vor und nach jeder Suche
 bleibt das Servo 1000ms in der Mitte. Der Rückweg von einem 600µs

@@ -53,6 +53,7 @@
 #include "esc_sim.h"
 #include "gfx.h"
 #include "arming.h"
+#include "rx_cancel.h"
 #include "art_flash_esp.h"
 #include "art_fetch.h"
 #include "art_store.h"
@@ -730,7 +731,7 @@ static bool servo_ctx_armed(void *ctx)
 static bool servo_ctx_stopped(void *ctx)
 {
     (void)ctx;
-    return arming_stopped(&s_arm) || atomic_load(&s_disarm_request);
+    return arming_stopped(&s_arm) || panel_disarm_pending();
 }
 
 /**
@@ -780,8 +781,57 @@ static uint32_t servo_ctx_stop_count(void *ctx)
 static void servo_ctx_arm_surfaces(void *ctx, uint32_t ask)
 {
     (void)ctx;
-    arming_request_arm_ask(&s_arm, now_ms(),
-                           OUT_ROLE_BIT(OUT_ROLE_SURFACE), ask);
+    arming_request_arm_owner(&s_arm, now_ms(),
+                             OUT_ROLE_BIT(OUT_ROLE_SURFACE), ask,
+                             ARMING_OWNER_SERVO);
+}
+
+/**
+ * @brief The surfaces, for the RECEIVER screen's ARM of the pass-through
+ *        stamped @p ask: the arm is the receiver's.
+ * @param ctx Unused.
+ * @param ask The ARM's stamp.
+ */
+static void servo_ctx_arm_bank(void *ctx, uint32_t ask)
+{
+    (void)ctx;
+    if (rx_cancelled(ask)) {
+        arming_refuse_ask(&s_arm, ask);     /* ended while it waited */
+        return;
+    }
+    arming_request_arm_owner(&s_arm, now_ms(),
+                             OUT_ROLE_BIT(OUT_ROLE_SURFACE), ask,
+                             ARMING_OWNER_RECEIVER);
+}
+
+/**
+ * @brief A bank ARM (the RECEIVER screen's) ended before it armed: its stamp
+ *        is refused, so the screen reads the answer, and the band says why.
+ * @param ctx Unused.
+ * @param ask The ARM's stamp.
+ * @param why The reason.
+ */
+static void servo_ctx_refuse_arm(void *ctx, uint32_t ask,
+                                 servo_link_refuse_t why)
+{
+    (void)ctx;
+    arming_refuse_ask(&s_arm, ask);
+    switch (why) {
+    case SERVO_LINK_REFUSE_LINK:
+        control_alert(TR(RXP_ARM_NOLINK));
+        break;
+    case SERVO_LINK_REFUSE_RATE:
+        control_alert(TR(RXP_ARM_RATE));
+        break;
+    case SERVO_LINK_REFUSE_CONFIG:
+        control_alert(TR(RXP_ARM_CONFIG));
+        break;
+    case SERVO_LINK_REFUSE_CENTER:
+        control_alert(TR(RXP_ARM_CENTER));
+        break;
+    default:
+        break;
+    }
 }
 
 /**
@@ -799,6 +849,8 @@ static const servo_link_ctx_t k_servo_ctx = {
     .disarm       = servo_ctx_disarm,
     .stop_count   = servo_ctx_stop_count,
     .arm_surfaces = servo_ctx_arm_surfaces,
+    .arm_bank     = servo_ctx_arm_bank,
+    .refuse_arm   = servo_ctx_refuse_arm,
 };
 
 /* What the screens asked for, drain_commands(): panel_arm.c. */

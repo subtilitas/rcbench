@@ -90,7 +90,7 @@ bool exchange(link_host_t *host, const link_msg_t *req,
     /* A stop, or a disarm an error or a screen posts, applied while this
      * waits takes the repeat back. */
     const uint32_t stops_at_send  = arming_stop_count(&s_arm);
-    const bool     disarm_at_send = atomic_load(&s_disarm_request);
+    const bool     disarm_at_send = panel_disarm_pending();
     for (size_t i = 0; i < n; ++i) {
         if (!can_twai_send(&out[i], 5)) {
             /* Nothing reached the wire, so there is nothing to wait for.
@@ -144,7 +144,7 @@ bool exchange(link_host_t *host, const link_msg_t *req,
          * the wait as it is.
          */
         if (arming_stop_count(&s_arm) != stops_at_send
-            || (!disarm_at_send && atomic_load(&s_disarm_request))) {
+            || (!disarm_at_send && panel_disarm_pending())) {
             link_host_retry_cancel(host);
         }
         link_msg_t again;

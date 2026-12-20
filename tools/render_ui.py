@@ -122,6 +122,8 @@ SCREENS = {
     # three bits this release sets, LINK, SAFE, ARMED MOTOR and STOP.
     "band-fault": ("band-fault.png", "overview", "dark"),
     "band-link":  ("band-link.png",  "overview", "dark"),
+    # The chip of the receiver's pass-through and its bubble.
+    "band-rxpwm": ("band-rxpwm.png", "overview", "dark"),
     "band-link-refused": ("band-link-refused.png", "overview", "dark"),
     "band-safe":  ("band-safe.png",  "overview", "dark"),
     # SAFE while a programmer holds PROG PORT 2: the amber chip and its box.
@@ -566,6 +568,14 @@ SCREENS = {
     "analyser-rbmod-stopped": ("analyser-rbmod-stopped.png", "analyser",
                                "dark"),
     "analyser-rbmod-held": ("analyser-rbmod-held.png", "analyser", "dark"),
+    # The pass-through of the receiver to the PWM outputs: LIVE with four
+    # outputs mapped, on RAW DATA; and the switch refused on an ARMED bench.
+    "analyser-pass-rbmod": ("analyser-pass-rbmod.png", "analyser", "dark"),
+    "analyser-pass-armed-rbmod": ("analyser-pass-armed-rbmod.png", "analyser",
+                                  "dark"),
+    # The same, the bench ARMED from RECEIVER: DISARM in the right slot.
+    "analyser-pass-disarm-rbmod": ("analyser-pass-disarm-rbmod.png",
+                                   "analyser", "dark"),
     # MOTOR & ESC > PROGRAM: the registry's list, its STICK MENU row.
     "motor-program": ("motor-program.png", "motor", "dark"),
     "motor-wire-connect": ("motor-wire-connect.png", "motor", "dark"),
@@ -976,6 +986,8 @@ SCREENS = {
     "outputs-take-why": ("outputs-take-why.png", "outputs", "dark"),
     "outputs-grid-take": ("outputs-grid-take.png", "outputs", "dark"),
     "outputs-rbmod-take": ("outputs-rbmod-take.png", "outputs", "dark"),
+    # The overview with the receiver's list open on a servo output.
+    "outputs-rbmod-rx": ("outputs-rbmod-rx.png", "outputs", "dark"),
     # COPY S.BUS: the S.BUS line on GPIO 0, copies of channels 3 and 7 on
     # GPIO 2 and 6, GPIO 5 ticked and its channel list open, on the board
     # and on the grid.
@@ -1736,7 +1748,8 @@ FIT_ONLY.update({f"outputs-cat-{i}": (None, "outputs", "dark")
 OVERLAY_VIEWS = {"snode-source", "snode-test-list",
                  "outputs-protocol", "outputs-port-dshot", "outputs-take",
                  "outputs-take-last", "outputs-grid-take",
-                 "outputs-rbmod-take", "outputs-copy", "outputs-grid-copy",
+                 "outputs-rbmod-take", "outputs-rbmod-rx", "outputs-copy",
+                 "outputs-grid-copy",
                  "overview-alert", "hold-hint-arm", "hold-hint-output",
                  "setup-dim-stored",
                  "setup-folder", "servo-name", "files-new",

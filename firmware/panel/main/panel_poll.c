@@ -124,7 +124,7 @@ static bool poll_bench(bench_state_t *bench)
                            && !endpoints_held(&s_endpoints)
                            && servo_link_hz_sent() != SERVO_HZ_UNKNOWN
                            && !arming_stopped(&s_arm)
-                           && !atomic_load(&s_disarm_request);
+                           && !panel_disarm_pending();
         const bool written = control_write(armed, &ack);
         /*
          * The throttle's endpoints, when an edit or a link-up leaves them

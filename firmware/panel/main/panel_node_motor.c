@@ -429,7 +429,7 @@ void panel_node_motor_service(void)
      * (nmot_bond_step()). */
     const bool drives = armed && bonded && outputs_armed(&s_out)
                         && !arming_stopped(&s_arm)
-                        && !atomic_load(&s_disarm_request);
+                        && !panel_disarm_pending();
     atomic_store(&s_nm_thr, drives ? s_throttle_hundredths : 0u);
     atomic_store(&s_nm_drives, drives);
     uint16_t regs[LINK_BN_COUNT];

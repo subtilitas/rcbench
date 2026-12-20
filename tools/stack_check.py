@@ -232,6 +232,8 @@ SERVO_CALLS = {
     "sl_disarm": ("servo_ctx_disarm",),
     "sl_stop_count": ("servo_ctx_stop_count",),
     "sl_arm_surfaces": ("servo_ctx_arm_surfaces",),
+    "sl_arm_bank": ("servo_ctx_arm_bank",),
+    "sl_refuse_arm": ("servo_ctx_refuse_arm",),
 }
 
 # The prog_page_set_t hooks of the programmers' registry

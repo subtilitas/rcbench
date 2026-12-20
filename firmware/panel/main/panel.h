@@ -376,6 +376,13 @@ extern uint16_t  s_throttle_hundredths;   /**< the throttle command, 0 to LINK_T
  *        task.
  */
 extern atomic_bool s_disarm_request;
+/**
+ * @brief Whether a disarm is pending for the arm in force (any screen's, or
+ *        the RECEIVER's cancellation of the arm it owns): what the
+ *        heartbeat's inhibit and service_disarm() both read.
+ * @return true while one is pending.
+ */
+bool panel_disarm_pending(void);
 /** @brief The reset of a latched STOP (stop_latch.h); control task only.
  *         See panel_stop.c. */
 extern stop_latch_t s_stop_latch;
@@ -1653,6 +1660,30 @@ void rx_pass(bool link_up);
  *  @param f receives the feed
  *  @param p receives the pass-through's feed */
 void rx_publish(rx_link_feed_t *f, rx_pass_feed_t *p);
+
+/**
+ * @brief Whether the receiver pass-through may be armed now
+ *        (rx_pass_link_arm_ok()); the control task asks it as it applies the
+ *        RECEIVER screen's ARM.
+ * @return true when it may.
+ */
+bool rx_pass_arm_ok(void);
+
+/**
+ * @brief Whether SERVO's ARM must be refused: the receiver pass-through feeds
+ *        outputs, or the panel does not know it does not
+ *        (rx_pass_link_servo_block()).  The control task asks it where the
+ *        ARM is applied.
+ * @return true to refuse.
+ */
+bool rx_pass_servo_block(void);
+
+/**
+ * @brief Whether the pass-through's state is unconfirmed
+ *        (rx_pass_link_unconfirmed()), for the reason an ARM is refused.
+ * @return true when it is.
+ */
+bool rx_pass_unconfirmed(void);
 /** @brief The IOmcu answered its identity read.
  *  @param minor its protocol minor
  *  @param caps  its capability bitmap */

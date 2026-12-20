@@ -177,6 +177,17 @@ default, and OFF the band shows FAULT 10.
 - While the panel's own STOP is latched, while its reset runs and for
   1000ms after it, the band leaves out bit 10, as HWSTOP and as FAULT 10.
 
+### RX>PWM chip
+
+![The RX>PWM box](img/band-rxpwm.png)
+
+While the IOmcu drives PWM outputs from the receiver and the state is LIVE
+or HOLD, the band shows RX>PWM in the accent colour, between the servo chip
+and LINK. Its box says that the receiver's channels set the mapped outputs and
+that RECEIVER, STOP, a lost link and a receiver line that stops switch the
+pass-through off. The chip is dropped where it would not fit right of x 272.
+WAIT, FAILSAFE, SILENT and OFF show no chip.
+
 ### Servo chip
 
 ![A scanned servo's chip and its box](img/band-servo.png)
@@ -3966,6 +3977,69 @@ must be answered first; with the output on the list does not open.
 
 ![Receiver](img/analyser.png)
 
+### Pass-through to the PWM outputs
+
+![RAW DATA with the pass-through LIVE](img/analyser-pass-rbmod.png)
+
+![The pass-through refused on an ARMED bench](img/analyser-pass-armed-rbmod.png)
+
+The footer's middle slot is the PASS-THROUGH switch, 328 x 48px, reading
+`PASS-THROUGH: OFF` or `PASS-THROUGH: ON` in 12 x 24. It is a tap, not a
+hold: it switches no voltage and no supply, and an output pulses only after
+the ARM of the surface role, which this screen carries (below). ON acts when the finger lifts on the switch, with
+the bench in SAFE, an IOmcu of link 4.55 or later and the bus S.BUS or SUMD;
+else the line under the state says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO
+OLD: NEEDS 4.55`, `NO LINK TO THE IOMCU`, `Pass-through: the IOmcu decodes S.BUS and SUMD only.`).
+OFF acts on the press and is never refused. While the pass-through is off
+the right slot names the state (OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) with
+the reason in 12 x 24 under it.
+
+![RAW DATA with the bench ARMED from RECEIVER](img/analyser-pass-disarm-rbmod.png)
+
+While the pass-through is enabled, the state and its reason move under the
+name RECEIVER in the left slot (the state word and the reason, 31 characters
+at most), and the right slot, 328 x 48px, holds ARM: a 2s hold in the colours
+of every ARM (green fading to red), `ARMING` in amber while the bench has not
+answered (3s at most; then a DISARM is sent and the band says `No answer to ARM in 3s: DISARM sent.`; an ARM that lands later is taken back with another), and `DISARM` in red once the bench is ARMED, which
+acts on the press. ARM arms the surface role through the panel's arming
+service, with the SERVO profile's pulse range as the endpoints the receiver
+is scaled over, so ARMED, the band, STOP and every stop path behave as for any
+ARM. It takes a press only while the bench is SAFE and no SERVO run holds the
+role (`A SERVO run holds the outputs. End it first.`). A hold ends when the
+finger leaves the slot, the bench arms or the pass-through goes off. A hold
+belongs to the contact that began it: its moves and its lift reach it
+whatever else is open or held, and a second finger elsewhere leaves it running,
+as for the ARM hold of SERVO. OFF and DISARM act on the press whatever is open over them: the RECEIVER list, and the help bubble or the guide of the RX>PWM chip, which close with the press. An end of an ARM also stops a hold that has not asked yet, so no ARM follows an OFF. The control task applies an ARM of the pass-through only while the pass-through is on, and refuses it with `Pass-through is off: ARM refused.` otherwise. Every end of an ARM (OFF, leaving, a lost touch,
+the 3s wait, a lost link, the pass-through going off for any reason) withdraws
+an ARM the panel has not yet collected and sends a DISARM, and the part keeps
+following the ARM, whichever screen is shown, until the bench is seen SAFE, so
+an ARM that lands late is taken back. With the standard outputs as the SERVO
+target, ARM writes the profile's frame rate and endpoints in the order the
+IOmcu accepts (the lower rate first when the pulses grow, the endpoints first
+when the rate rises). ARM is for the
+standard outputs whatever the SERVO target is: its pulse range and speed go to
+the bank's surfaces, and a programming port as the SERVO target gets nothing.
+Before the bench arms, every surface of the bank is commanded to its center
+under that range, so a surface the map leaves alone does not resume a command
+held from before a panel restart; a channel the receiver feeds takes nothing
+from that write. A step of the preparation that is refused or unanswered (no link, the frame rate, the pulse range, the centering) or a stop that comes meanwhile arms nothing and refuses the ARM under its stamp, with the reason in the band (`No link to the IOmcu: ARM refused.`, `The IOmcu took no frame rate: ARM refused.`, `The IOmcu took no pulse range: ARM refused.`, `The IOmcu did not center the outputs: ARM refused.`); the screen reads the refusal and ends the ownership. The SERVO screen's own ARM-side effects (the profile backstop, the
+rest said again after a profile change) do not act on an ARM sent from
+RECEIVER. ARM waits until a read of RX_PASS shows that every MAP entry on the IOmcu is the one the panel wants (ON waits for the same before it enables); while one differs, for instance after the IOmcu refused a map frame whole because of one invalid entry in it, a press on ARM is refused with the first differing output named (`GPIO 7: the IOmcu holds another map. ARM refused until it matches.`), and the control task checks the same where the ARM is applied. An OUTPUTS change, and a binding the IOmcu reports (a replacement board, a restore), that leaves an output without a servo's PWM takes its entry out of the map, saves that and says so in the band (`OUT03 left the receiver map: it is no servo PWM any more.`). The arming policy records who asked the arm in force (MOTOR, SERVO, RECEIVER); RECEIVER reads DISARM, ARMED and the end of its own arm only from an arm it owns, and a DISARM from RECEIVER ends no arm another screen asked. Every end of RECEIVER's own (OFF, leaving, a lost touch, the 3s wait, a stop) raises one number over every ARM it has posted so far. The number only grows and is no queue entry. An ARM at or below it is refused wherever it waits, and an arm in force at or below it is disarmed and withholds the heartbeat at once, as every DISARM does, so an exchange that blocks does not keep the outputs driven. An arm cancelled before it landed refuses its stamp, which ends the ownership. A DISARM from RECEIVER lets go of the standard outputs through the disarm alone: it asks no release of the SERVO target, so a programming port selected there gets no center, range or rate write. An ARM command keeps its stamp past the 3s wait until the bench
+lands it or refuses it, so a refusal that comes late ends the ownership.
+OFF and DISARM act on the press even while a list is open or another control
+is held; ON and ARM do not.
+Leaving RECEIVER while it holds an ARM sent from there, answered or not,
+sends a DISARM; the ownership of an ARM ends only on the bench's refusal, a
+DISARM pressed here, or the bench seen ARMED and then SAFE. An ARM from
+another screen stays. The pass-through stays enabled when the screen is
+left. While ARMED, ENABLE and the map are locked, by the panel's own arming state (a link lost while ARMED leaves them open again once the panel is SAFE); OFF acts and puts the
+mapped outputs back to the bench at rest.
+
+RAW DATA lists each mapped output right of the raw bytes, 8 rows to a column
+and 24px apart: `PWM02 <- CH1 1,512us`, followed by `REV` for a reversed
+one. An output without a pulse shows `--` in the faint colour. The panel reads the pulses (every 100ms) only while RAW DATA shows a mapped output. The map is edited on
+[OUTPUTS](#outputs); the list takes no tap.
+
 RECEIVER has sixteen channels in two columns of eight 38px lanes. Each
 lane shows its channel name in 10 x 20, history, a 56px bar for the current
 value and microseconds in 8 x 16. History contains 200 samples, one pixel
@@ -3986,7 +4060,8 @@ by up to three lines of 12 x 24 explanation. BUS, RATE, FRAMES, RESYNC,
 BAD TAIL (BAD CRC on a bus whose frames end in a CRC) and LINE ERR use 26px rows. CH17 and CH18 are 36px lamps side by
 side that light when the channel is set; they are not interactive and are drawn for S.BUS only. CHANNELS and RAW DATA are
 150 x 48px tabs. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes,
-and decoder counts in 8 x 16. The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
+and decoder counts in 8 x 16, and the list of the outputs the receiver drives
+(below). The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
 Right of the tabs are two choice faces, 48px tall: the bus (a list of AUTO, S.BUS, SUMD, CRSF, EX125 and EX250) and the programming port, named as the SERVO
 page names it, `PROGP02  GPIO 13` (`PROG PORT 2` on a board whose pins are not
@@ -9898,6 +9973,26 @@ on the IOmcu's link (board 2).
 
 ![PWM03 of SERVO PWM tapped under DSHOT300](img/outputs-rbmod-take.png)
 
+![The receiver's list on a servo output](img/outputs-rbmod-rx.png)
+
+In the overview (protocol OFF) a tap on a servo PWM output opens the list
+`PWM02 FROM THE RECEIVER` under its cell: CH 1 to CH 16 in 4 rows of 4, and
+REVERSE and REMOVE in a half-width row, each at least 48px tall. A tap maps the
+output's bank channel to that receiver channel and closes the list; REVERSE
+flips a mapped entry (the receiver's 1000us to 2000us, mirrored over the
+output's endpoints); REMOVE gives the output back to the bench. The mapped
+cell shows `RX CH5` or `RX CH5 R` in its sub-line. A press off the list
+closes it. While the bench is ARMED the rows are dim and take no press, and the
+title reads `ARMED: MAP CHANGES IN SAFE ONLY`; a bench that arms between the press and the lift of a row writes nothing. A tap within 400ms after the
+list closes is spent. The first 8 bank channels, those of the first OUTPUTS
+page, are mapped from here. The list and RAW DATA name an output by the pin that carries it (`PWM02` on
+the carrier, `GPIO 5` on another board); a bank channel no bound pin carries
+reads `OUT06`. A throttle (MOTOR PWM), DShot and PPM pin opens no
+list. The board view has no list. The map is kept in the settings
+`rxp_map0` to `rxp_map15`, one per bank channel (0 = bench, bits 0 to 7 the receiver channel, bit 8
+reverse) and stays after a restart (every change asks for a settings save, and every path that changes the settings, LOAD SETTINGS and a discard after a failed save included, posts the entry to the IOmcu; the map settings are held while the bench is ARMED, so LOAD SETTINGS lists them as held and leaves them); the switch on RECEIVER does not (always OFF
+at start).
+
 ![A PROG PORT entry on the carrier](img/outputs-rbmod-port.png)
 
 - Each PROG PORT entry names its pin, `PROGP01 ON GPIO 0`. PIN takes no
@@ -10395,7 +10490,7 @@ off the card closes it. For 400ms after MOVE PIN or CANCEL closes the card,
 a press inside the card's former box is spent in both views: the second tap
 of a double tap ticks no key or cell under the card (`test_pin_take`,
 `test_pin_take_grid`). A press on PORT PWM OFF with the pulse on is not
-spent: it stops the pulse inside the box as outside. STOP stays live on the
+spent: it stops the pulse inside the box as outside, and it closes the card, the receiver list or the protocol list that covers it. STOP stays live on the
 band. In the board view the
 Dial lists MOVE PIN and CANCEL while the card is up, starting on CANCEL.
 

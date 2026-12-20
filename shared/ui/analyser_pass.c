@@ -1,0 +1,607 @@
+/**
+ * @file
+ * @brief The RECEIVER screen's pass-through part.  See analyser_pass.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "analyser_pass.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "rx_pass_link.h"
+#include "servo_screen.h"
+#include "ui_value_gate.h"
+#include "rx_pass_map.h"
+#include "rxbus.h"
+#include "ui_screen.h"
+#include "ui_footer.h"
+#include "ui_text.h"
+#include "ui_theme.h"
+#include "ui_widgets.h"
+
+/** @brief The list's row pitch, px. */
+#define ROW_PITCH 24
+/** @brief The list's column pitch, px. */
+#define COL_PITCH 220
+/** @brief Rows to a column: 8, so 16 outputs fill two columns. */
+#define COL_ROWS 8
+
+/** @brief The press on the switch, or -1. */
+static int s_press = -1;
+/** @brief A signature of what was drawn last. */
+static uint32_t s_sig;
+
+/** @brief ARM's hold in the right slot. */
+static ui_hold_t s_arm_hold;
+/** @brief The contact on ARM or DISARM, or -1. */
+static int s_arm_press = -1;
+/** @brief The stamp of the ARM this screen asked and the bench has not
+ *         answered, or 0. */
+static uint32_t s_ask;
+/** @brief The stamp of the ARM command in flight: kept past the 3s wait and
+ *         past the end that gave up on it, until the bench answers it (it
+ *         lands, or analyser_pass_arm_refused() names it) or it is
+ *         withdrawn.  s_ask is only the visible wait. */
+static uint32_t s_stamp;
+/** @brief Seconds the ARM has waited. */
+static float s_ask_s;
+/** @brief This screen armed the bench, or asked to, and nothing has ended it
+ *         since.  It ends only on an explicit end: the bench's refusal, a
+ *         DISARM pressed here, or the bench seen ARMED and then SAFE (a stop
+ *         or a disarm elsewhere); a wait that expires does not end it. */
+static bool s_arm_here;
+/** @brief The bench was seen ARMED while this screen owned the ARM. */
+static bool s_seen_armed;
+/** @brief An end event took the ARM back: a DISARM was sent, and an ARM that
+ *         lands late (it may be in flight) is answered with another. */
+static bool s_must_disarm;
+/** @brief The screen's tick ran in this frame (analyser_pass_watch_idle()). */
+static bool s_ticked;
+
+/** @brief The ownership of an ARM ends: an explicit end only. */
+static void end_ownership(void)
+{
+    s_arm_here = false;
+    s_seen_armed = false;
+    s_must_disarm = false;
+    s_ask = 0u;
+    s_stamp = 0u;
+    servo_screen_rx_owner_end();
+}
+
+/**
+ * @brief The one end of an ARM, called by every event that ends it: OFF, the
+ *        screen left, touch lost, the 3s wait expired, the link lost, the
+ *        pass-through gone for any reason (a refusal, a cut, a STOP).
+ *
+ * It withdraws an ARM the panel has not collected, posts a DISARM whenever
+ * this screen owns an ARM or one may be in flight (once per end), and keeps
+ * the ownership until the bench is seen SAFE after an ARM that may have
+ * landed: nothing that lands late goes unanswered.  The ownership ends at
+ * once only when nothing could land and the bench is SAFE.
+ */
+static void arm_end(void)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    /* Whatever the reason, a hold still running ends with it: an ARM that
+     * has not been posted yet must not follow an end. */
+    if (s_arm_press >= 0) {
+        (void)ui_hold_left(&s_arm_hold);
+        s_arm_press = -1;
+    }
+    const bool withdrawn = servo_screen_rx_cancel();
+    if (withdrawn) {
+        s_stamp = 0u;                           /* never collected: no answer */
+    }
+    const bool in_flight = s_stamp != 0u;
+    const bool stands = s_arm_here || s_ask != 0u || s_stamp != 0u;
+    const bool keep = in_flight || f->armed_own || s_must_disarm;
+
+    if (!stands) {
+        return;
+    }
+    if (!(s_must_disarm && s_ask == 0u && !withdrawn)) {
+        (void)servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
+    }
+    s_ask = 0u;
+    if (keep) {
+        s_must_disarm = true;
+    } else {
+        end_ownership();
+    }
+}
+/**
+ * @brief The refusal of an ARM while the IOmcu's map is not the panel's:
+ *        names the first output that differs.
+ * @return The text, or NULL when the maps agree.
+ */
+static const char *map_mismatch(void)
+{
+    static char text[100];
+    char name[8];
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    if (f->map_diff == 0u) {
+        return NULL;
+    }
+    for (unsigned k = 0u; k < 16u; ++k) {
+        if ((f->map_diff & (1u << k)) != 0u) {
+            rxp_out_name(k, name, sizeof(name));
+            (void)snprintf(text, sizeof(text), TR(RXP_ARM_MAPDIFF), name);
+            return text;
+        }
+    }
+    return NULL;
+}
+
+/** @brief How long an ARM may wait for the bench's answer, s. */
+#define ARM_WAIT_S 3.0f
+
+/**
+ * @brief The right slot: ARM, then DISARM, while the pass-through is
+ *        enabled.  The state and its reason move to the name slot.
+ * @return The rectangle.
+ */
+static gfx_rect_t arm_rect(void)
+{
+    return ui_footer_rect(UI_FOOTER_SETTINGS);
+}
+
+/**
+ * @brief Whether the right slot carries ARM or DISARM: the pass-through is
+ *        enabled on a linked IOmcu.
+ * @return true when it does.
+ */
+static bool arm_shown(void)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    return f->up && f->has_page && f->enabled;
+}
+
+gfx_rect_t analyser_pass_switch_rect(void)
+{
+    return ui_footer_rect(UI_FOOTER_HOLD);
+}
+
+/**
+ * @brief Whether the IOmcu decodes bus @p bus.
+ * @param bus An rxbus_id_t.
+ * @return true for S.BUS and SUMD.
+ */
+static bool bus_ok(uint8_t bus)
+{
+    return bus == (uint8_t)RXBUS_SBUS || bus == (uint8_t)RXBUS_SUMD;
+}
+
+/**
+ * @brief ON: the refusal that stands in the way, or 0.
+ * @param bus The bus chosen.
+ * @return 0 for none, 1 not linked, 2 armed, 3 a bus the IOmcu does not decode.
+ */
+static int refusal(uint8_t bus)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    if (!f->up || !f->has_page) {
+        return 1;
+    }
+    if (!rxp_ui_editable()) {
+        return 2;
+    }
+    return bus_ok(bus) ? 0 : 3;
+}
+
+/**
+ * @brief A touch event for ARM and DISARM.
+ * @param evt The event.
+ * @return true when the event was theirs.
+ */
+static bool arm_event(const touch_event_t *evt)
+{
+    const gfx_rect_t r = arm_rect();
+    const bool in = gfx_rect_contains(r, evt->point.x, evt->point.y);
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    if (evt->type == TOUCH_EVENT_DOWN) {
+        if (!in || !arm_shown() || s_arm_press >= 0) {
+            return false;
+        }
+        if (f->armed_own) {
+            /* DISARM acts on the press. */
+            servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
+            arm_end();
+            return true;
+        }
+        if (s_ask != 0u) {
+            return true;                       /* an ARM is on its way */
+        }
+        if (map_mismatch() != NULL) {
+            ui_action_refused(map_mismatch());
+            return true;
+        }
+        ui_hold_begin(&s_arm_hold, (int)TX_HOLD_HINT_ARM);
+        s_arm_press = (int)evt->point.id;
+        return true;
+    }
+    if (s_arm_press < 0 || (int)evt->point.id != s_arm_press) {
+        return false;
+    }
+    if (evt->type == TOUCH_EVENT_UP) {
+        (void)ui_hold_end(&s_arm_hold, evt, r);
+        s_arm_press = -1;
+    } else if (!in && ui_hold_leave(&s_arm_hold)) {
+        s_arm_press = -1;
+    }
+    return true;
+}
+
+bool analyser_pass_stop_press(const touch_event_t *evt)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    if (evt->type != TOUCH_EVENT_DOWN) {
+        return false;
+    }
+    if ((f->want_on || f->enabled)
+        && gfx_rect_contains(analyser_pass_switch_rect(), evt->point.x,
+                             evt->point.y)) {
+        rx_pass_cmd_off();                      /* OFF acts on the press */
+        arm_end();                              /* and ends an ARM with it */
+        s_press = -1;
+        return true;
+    }
+    if (arm_shown() && f->armed_own
+        && gfx_rect_contains(arm_rect(), evt->point.x, evt->point.y)) {
+        servo_screen_rx_post(SERVO_CMD_DISARM, 0u);   /* and so does DISARM */
+        arm_end();
+        return true;
+    }
+    return false;
+}
+
+bool analyser_pass_safe_at(int x, int y)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    /* OFF while the pass-through is on, DISARM while the bench is ARMED:
+     * the controls that stop.  ON and ARM are not. */
+    return ((f->want_on || f->enabled)
+            && gfx_rect_contains(analyser_pass_switch_rect(), x, y))
+           || (arm_shown() && f->armed_own && gfx_rect_contains(arm_rect(), x, y));
+}
+
+bool analyser_pass_hold_event(const touch_event_t *evt)
+{
+    /* The hold is its contact's: its moves and its release are routed here
+     * whatever else is open or held, as SERVO's ARM hold takes its own
+     * contact's events before anything else.  A second finger elsewhere
+     * leaves the hold running, as there. */
+    if (s_arm_press < 0 || evt->type == TOUCH_EVENT_DOWN
+        || (int)evt->point.id != s_arm_press) {
+        return false;
+    }
+    return arm_event(evt);
+}
+
+bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
+{
+    if (arm_event(evt)) {
+        return true;
+    }
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    const bool in = gfx_rect_contains(r, evt->point.x, evt->point.y);
+    const rx_pass_feed_t *f = rxp_ui_state();
+    const bool on = f->want_on || f->enabled;
+
+    if (evt->type == TOUCH_EVENT_DOWN) {
+        if (!in) {
+            return false;
+        }
+        if (on) {
+            /* OFF acts on the press. */
+            rx_pass_cmd_off();
+            arm_end();
+            s_press = -1;
+        } else {
+            s_press = (int)evt->point.id;
+        }
+        return true;
+    }
+    if (s_press < 0 || (int)evt->point.id != s_press) {
+        return false;
+    }
+    if (evt->type == TOUCH_EVENT_UP) {
+        s_press = -1;
+        if (in && touch_event_is_tap_up(evt)) {
+            switch (refusal(bus)) {
+            case 0:
+                rx_pass_cmd_on(port, bus);
+                break;
+            case 1:
+                ui_action_refused(TR(RXP_REFUSE_LINK));
+                break;
+            case 2:
+                ui_action_refused(TR(RXP_REFUSE_ARMED));
+                break;
+            default:
+                ui_action_refused(TR(RXP_REFUSE_BUS));
+                break;
+            }
+        }
+    }
+    return true;
+}
+
+void analyser_pass_pulses(bool shown)
+{
+    rxp_row_t rows[16];
+
+    rx_pass_us_post(shown && rxp_rows(rows) != 0u);
+}
+
+void analyser_pass_cancel(void)
+{
+    s_press = -1;
+    /* A lost touch: the hold is dropped, an ARM not yet collected is
+     * withdrawn, and any ARM in flight is answered with a DISARM. */
+    arm_end();
+    if (s_arm_press >= 0) {
+        (void)ui_hold_left(&s_arm_hold);
+        s_arm_press = -1;
+    }
+}
+
+void analyser_pass_reset(void)
+{
+    ui_hold_reset(&s_arm_hold);
+    s_arm_press = -1;
+    s_press = -1;
+    s_ticked = false;
+    end_ownership();
+}
+
+void analyser_pass_leave(void)
+{
+    /* As SERVO and SERVO NODE do on leaving: an ARM this screen gave is
+     * taken back, and the outputs let go.  The ownership outlives the
+     * screen until the bench is seen SAFE (analyser_pass_watch_idle()). */
+    analyser_pass_cancel();
+    ui_hold_reset(&s_arm_hold);
+}
+
+/**
+ * @brief The ownership of an ARM, every frame: the answer, the 3s wait, the
+ *        pass-through or the link gone, a late ARM, SAFE confirmed.
+ * @param dt_s The frame's time, s.
+ */
+static void watch(float dt_s)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+    const bool gone = !f->up || !f->has_page || !f->enabled;
+
+    if (s_ask != 0u) {
+        s_ask_s += dt_s;
+        if (f->armed_own) {
+            s_ask = 0u;                         /* answered */
+            s_stamp = 0u;
+        } else if (s_ask_s > ARM_WAIT_S) {
+            /* No answer: fail toward off, and keep the ownership. */
+            arm_end();
+            ui_router_set_alert(TR(RXP_ARM_TIMEOUT));
+        }
+    }
+    if (!s_arm_here) {
+        return;
+    }
+    if (gone && !s_must_disarm) {
+        arm_end();                              /* OFF, a STOP, a cut, a link lost */
+    }
+    if (f->armed_own && !s_seen_armed) {
+        s_seen_armed = true;
+        s_stamp = 0u;                           /* it landed: answered */
+        if (s_must_disarm || gone) {
+            /* An ARM landed after its end: taken back. */
+            (void)servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
+            s_must_disarm = true;
+        }
+    } else if (!f->armed_own && s_seen_armed) {
+        end_ownership();                        /* SAFE confirmed */
+    }
+}
+
+void analyser_pass_tick(float dt_s)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    s_ticked = true;
+    ui_hold_flash_step(&s_arm_hold, dt_s);
+    if (s_arm_press >= 0) {
+        /* The pass-through went, or the bench armed, under the finger. */
+        if (!arm_shown() || f->armed || !rxp_ui_editable()
+            || map_mismatch() != NULL) {
+            (void)ui_hold_left(&s_arm_hold);
+            s_arm_press = -1;
+        } else if (ui_hold_tick(&s_arm_hold, dt_s)) {
+            s_ask = ui_value_new_ask();
+            s_ask_s = 0.0f;
+            if (servo_screen_rx_post(SERVO_CMD_ARM, s_ask)) {
+                s_stamp = s_ask;
+                s_arm_here = true;
+                s_must_disarm = false;          /* a new ARM, wanted */
+                s_seen_armed = false;
+            } else {
+                /* A SERVO run holds the surface role. */
+                s_ask = 0u;
+                ui_action_refused(TR(RXP_REFUSE_SERVO));
+            }
+        }
+    }
+    watch(dt_s);
+}
+
+void analyser_pass_watch_idle(float dt_s)
+{
+    if (s_ticked) {
+        s_ticked = false;                       /* the screen ticked */
+        return;
+    }
+    watch(dt_s);
+}
+
+void analyser_pass_arm_refused(uint32_t ask)
+{
+    if (ask != 0u && ask == s_stamp) {
+        end_ownership();                        /* refused, early or late */
+    }
+}
+
+/**
+ * @brief A signature of everything the part draws.
+ * @return A hash of the report, the map and the press.
+ */
+static uint32_t signature(void)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+    rxp_row_t rows[16];
+    const unsigned n = rxp_rows(rows);
+    uint32_t h = 2166136261u;
+    const unsigned char *p = (const unsigned char *)f;
+
+    for (size_t i = 0u; i < sizeof(*f); ++i) {
+        h = (h ^ p[i]) * 16777619u;
+    }
+    for (unsigned i = 0u; i < n; ++i) {
+        h = (h ^ rows[i].out) * 16777619u;
+        h = (h ^ rows[i].rx) * 16777619u;
+        h = (h ^ (rows[i].reverse ? 1u : 0u) ^ (rows[i].pulsing ? 2u : 0u))
+            * 16777619u;
+        h = (h ^ rows[i].us) * 16777619u;
+    }
+    h = (h ^ (uint32_t)(s_press + 1)) * 16777619u;
+    h = (h ^ (uint32_t)(s_arm_press + 1) ^ (s_ask != 0u ? 0x100u : 0u))
+        * 16777619u;
+    return (h ^ (uint32_t)(s_arm_hold.held_s * 20.0f)
+            ^ (uint32_t)s_arm_hold.flash_ms) * 16777619u;
+}
+
+void analyser_pass_seed(void)
+{
+    s_sig = signature();
+}
+
+bool analyser_pass_changed(void)
+{
+    const uint32_t h = signature();
+
+    if (h == s_sig) {
+        return false;
+    }
+    s_sig = h;
+    return true;
+}
+
+void analyser_pass_draw_footer(gfx_canvas_t *c)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+    const bool on = f->want_on || f->enabled;
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    const gfx_rect_t st = ui_footer_rect(UI_FOOTER_SETTINGS);
+    char why[48];
+    const bool has_why = rxp_reason_text(f, why, sizeof(why));
+    const bool warn = f->enabled
+                      && f->state != (uint8_t)LINK_RXP_LIVE
+                      && f->state != (uint8_t)LINK_RXP_HOLD;
+
+    gfx_fill_rect(c, r.x, r.y, r.w, r.h, ui_theme_color(UI_C_BG));
+    gfx_fill_rect(c, st.x, st.y, st.w, st.h, ui_theme_color(UI_C_BG));
+    ui_button_font(c, r, ui_tr(on ? TX_RXP_SWITCH_ON : TX_RXP_SWITCH_OFF),
+                   on ? ui_theme_color(UI_C_OK) : ui_theme_color(UI_C_PANEL_HI),
+                   s_press >= 0, true, UI_FONT_BODY);
+    const gfx_rect_t nm = ui_footer_rect(UI_FOOTER_NAME);
+
+    gfx_fill_rect(c, nm.x, nm.y, nm.w, nm.h, ui_theme_color(UI_C_BG));
+    if (!arm_shown()) {
+        ui_footer_name(c, nm, "RECEIVER", NULL, false);
+        ui_footer_name(c, st, rxp_state_text(f->enabled ? f->state : 0u),
+                       has_why ? why : NULL,
+                       warn || (!f->enabled && has_why && f->reason != 0u));
+        return;
+    }
+    /* Enabled: ARM or DISARM in the right slot, and the state with its
+     * reason under the screen's name. */
+    char line[96];
+    const char *word = rxp_state_text(f->state);
+
+    if (has_why && strlen(word) + 1u + strlen(why) <= 31u) {
+        (void)snprintf(line, sizeof(line), "%s %s", word, why);
+    } else {
+        (void)snprintf(line, sizeof(line), "%s", has_why ? why : word);
+    }
+    ui_footer_name(c, nm, "RECEIVER", line, warn);
+    if (f->armed_own) {
+        ui_hold_button(c, st, "DISARM", ui_action_fill(UI_ACTION_ACTIVE),
+                       ui_action_fill(UI_ACTION_ACTIVE), &s_arm_hold, false,
+                       true, UI_FONT_BODY);
+    } else {
+        const bool waits = s_ask != 0u;
+
+        ui_hold_button(c, st, waits ? "ARMING" : "ARM",
+                       ui_action_fill(waits ? UI_ACTION_WAITING
+                                            : UI_ACTION_AVAILABLE),
+                       ui_action_fill(UI_ACTION_ACTIVE), &s_arm_hold,
+                       s_arm_press >= 0, rxp_ui_editable(), UI_FONT_BODY);
+    }
+}
+
+/**
+ * @brief @p us as `1,512us`, or `--` for none.
+ * @param us  The value, us.
+ * @param buf Takes it.
+ * @param cap Its size.
+ */
+static void us_text(unsigned us, char *buf, size_t cap)
+{
+    if (us == 0u) {
+        (void)snprintf(buf, cap, "--");
+    } else if (us >= 1000u) {
+        (void)snprintf(buf, cap, "%u,%03uus", us / 1000u, us % 1000u);
+    } else {
+        (void)snprintf(buf, cap, "%uus", us);
+    }
+}
+
+void analyser_pass_draw_list(gfx_canvas_t *c, int x, int y)
+{
+    rxp_row_t rows[16];
+    const unsigned n = rxp_rows(rows);
+
+    gfx_text(c, x, y, TR(RXP_LIST_HEAD), &gfx_font_10x20,
+             ui_theme_color(UI_C_TEXT_DIM), 1);
+    if (n == 0u) {
+        gfx_text(c, x, y + 28, TR(RXP_LIST_NONE), UI_FONT_FINE,
+                 ui_theme_color(UI_C_TEXT_FAINT), 1);
+        return;
+    }
+    for (unsigned i = 0u; i < n; ++i) {
+        char name[8];
+        char val[16];
+        char line[48];
+
+        rxp_out_name(rows[i].out, name, sizeof(name));
+        us_text(rows[i].pulsing ? rows[i].us : 0u, val, sizeof(val));
+        (void)snprintf(line, sizeof(line), TR(RXP_LIST_ROW), name,
+                       (unsigned)rows[i].rx, val);
+        if (rows[i].reverse) {
+            (void)snprintf(line + strlen(line), sizeof(line) - strlen(line),
+                           " %s", TR(RXP_LIST_REV));
+        }
+        gfx_text(c, x + (int)(i / COL_ROWS) * COL_PITCH,
+                 y + 28 + (int)(i % COL_ROWS) * ROW_PITCH, line,
+                 UI_FONT_FINE,
+                 ui_theme_color(rows[i].pulsing ? UI_C_TEXT : UI_C_TEXT_FAINT),
+                 1);
+    }
+}

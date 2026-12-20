@@ -108,6 +108,12 @@ typedef struct {
      * queued.
      */
     bool             ends_sweep;
+    /** @brief The command is for the standard outputs whatever the SERVO
+     *        target is: the receiver pass-through's ARM, which arms the
+     *        bank's surface role and writes the bank's CHAN_CFG under the
+     *        command's range and speed.  A programming port as the SERVO
+     *        target gets nothing from it. */
+    bool             bank;
     /** @brief SERVO_CMD_SWEEP carrying on the sweep PAUSE held, from where it
      *        was held: the panel asks the IOmcu to resume it (protocol 4.6),
      *        and an older one, or one that refuses, starts the curve over.
@@ -179,6 +185,20 @@ servo_rate_state_t servo_rate_in_force(uint16_t minor);
  *         false for a sweep, a hold and NULL.
  */
 bool servo_cmd_survives_link_loss(const servo_cmd_t *c);
+
+/**
+ * @brief Whether @p c asks the SERVO target's own release
+ *        (servo_link_ask_release()): a DISARM or a RELEASE of the SERVO
+ *        screen.  A command with `bank` set (the RECEIVER screen's ARM or
+ *        DISARM of the standard outputs) never does: the release writes the
+ *        selected target's center, range and rate, and the bank has none of
+ *        its own to give up.
+ *
+ * @param c The command to test. NULL is refused.
+ * @return true for a DISARM or a RELEASE without `bank`; false for any other
+ *         kind, for a bank command and for NULL.
+ */
+bool servo_cmd_asks_release(const servo_cmd_t *c);
 
 /**
  * @brief The pause a HOLD @p c ends when the panel lets it go: the pause its

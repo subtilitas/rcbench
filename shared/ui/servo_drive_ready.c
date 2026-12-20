@@ -452,7 +452,7 @@ static void arm_row(rdy_row_t *r)
     }
     if (svs_arm_locked()) {
         r->st = (uint8_t)RDY_BAD;
-        const char *node = servo_node_target_arm_refusal();
+        const char *node = servo_arm_refusal();
         ready_set_why(r, node != NULL ? node
                          : prog_holds() ? prog_reg_hold_alert()
                          : servo_limrun_running(&s.lim)
@@ -608,14 +608,15 @@ bool drive_ready_row(int i, rdy_row_t *r)
 const char *drive_hold_blocked(int *row)
 {
     /* A node target: refused, never a local output instead. */
-    const char *node = servo_node_target_arm_refusal();
+    const int n = drive_ready_count();
+    const char *node = servo_arm_refusal();
     if (node != NULL) {
         if (row != NULL) {
-            *row = (int)DRR_ARM;
+            /* The ARM row's place on this screen: the last of its rows. */
+            *row = n - 1;
         }
         return node;
     }
-    const int n = drive_ready_count();
     for (int i = 0; i < n; ++i) {
         rdy_row_t r;
         if (drive_ready_row(i, &r) && r.st == (uint8_t)RDY_BAD) {

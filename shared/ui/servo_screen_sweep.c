@@ -18,6 +18,7 @@
 
 #include "kst_panel.h"
 #include "outputs.h"
+#include "rx_pass_map.h"
 #include "servo_angle_pick.h"
 #include "servo_limrun.h"
 #include "servo_sweep.h"
@@ -670,6 +671,21 @@ void svs_tick_body(float dt_s)
     if (!servo_limrun_running(&s.lim) && !s.lim_leaving
         && !servo_rauto_running(&s.ra.run) && !s.ra.leaving) {
         prog_follow_hold();
+    }
+    /* An output the receiver feeds while an ARM of this screen is asked
+     * (ENABLE is taken in SAFE only, so this should not happen): the ARM
+     * ends, all outputs off, and the alert names the output.  A bench the
+     * RECEIVER screen armed for the pass-through (servo_screen_rx_post()) is
+     * not this screen's ARM and stays. */
+    if (!s.gate.armed && !s.gate.arm_asked) {
+        s.arm_own = false;
+    }
+    if (s.arm_own) {
+        const char *fed = rxp_servo_refusal();
+        if (fed != NULL) {
+            svs_ask_disarm();
+            ui_router_set_alert(fed);
+        }
     }
     /* An ARM asked as a programmer took a pin: the IOmcu refuses it, and no
      * answer comes to wait for. */

@@ -230,11 +230,21 @@ static void send_cmd(const panel_cmd_t *in)
     if (pc->kind == PANEL_CMD_MOTOR && pc->motor.kind == MOTOR_CMD_DISARM) {
         atomic_fetch_add(&s_lets_go, 1u);
         atomic_store(&s_disarm_request, true);
+    } else if (pc->kind == PANEL_CMD_SERVO && pc->servo.bank
+               && pc->servo.kind == SERVO_CMD_DISARM) {
+        /* The RECEIVER screen's DISARM is the watermark of rx_cancel.h,
+         * raised when the screen posted it; no flag here, no letting go
+         * for the drives queued before it, which may be another screen's. */
     } else if (pc->kind == PANEL_CMD_SERVO
                && pc->servo.kind == SERVO_CMD_DISARM) {
         atomic_fetch_add(&s_lets_go, 1u);
         atomic_store(&s_disarm_request, true);
-        servo_link_ask_release();
+        /* The RECEIVER screen's DISARM (bank) lets go of the standard
+         * outputs through the disarm alone: the target's release writes
+         * the selected port's center, range and rate. */
+        if (servo_cmd_asks_release(&pc->servo)) {
+            servo_link_ask_release();
+        }
     } else if (pc->kind == PANEL_CMD_SERVO
                && pc->servo.kind == SERVO_CMD_RELEASE) {
         /*
@@ -616,6 +626,17 @@ void flush_screen_commands(uint32_t stops_now)
     panel_srv_win_fast(servo_node_runs_scope() || srvn_screen_test_watched());
     /* A node port's command goes to the node (a DISARM to both). */
     if (servo_screen_take(&sv) && !panel_snode_route(&sv, loss_gen, consumed)) {
+        panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,
+                           .stops = stops_now,
+                           .lets_go = atomic_load(&s_lets_go),
+                           .resets = s_render_resets,
+                           .loss_gen = loss_gen,
+                           .consumed_seq = consumed };
+        send_cmd(&pc);
+    }
+    /* The RECEIVER screen's ARM or DISARM of the pass-through's outputs:
+     * the same arming service, the same counts. */
+    if (servo_screen_rx_take(&sv)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),

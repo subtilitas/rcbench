@@ -15,6 +15,7 @@
 #include "freertos/queue.h"
 
 #include "arming.h"
+#include "rx_cancel.h"
 #include "bench_state.h"
 #include "bind_link.h"
 #include "fw_c6.h"
@@ -235,6 +236,13 @@ void arm_watch_service(void)
  * IOmcu's control page only while the link is up.  The flag is the
  * control loop's own and is published nowhere this could read it.
  */
+bool panel_disarm_pending(void)
+{
+    return arming_disarm_pending(atomic_load(&s_disarm_request),
+                                 arming_owner(&s_arm), arming_ask(&s_arm),
+                                 rx_cancel_upto());
+}
+
 /**
  * @brief A disarm that was asked for, whether or not its queue entry
  *        survived.
@@ -249,6 +257,12 @@ static void service_disarm(bool link_up)
 {
     bool owed = false;
 
+    if (panel_disarm_pending()) {
+        /* The receiver's cancellation (rx_cancel.h) is a number that stays:
+         * an arm it covers is disarmed in whichever pass finds it, owner
+         * set at once or later, and never another screen's arm. */
+        atomic_store(&s_disarm_request, true);
+    }
     if (servo_link_take_release()) {
         owed = true;
     }
@@ -517,7 +531,7 @@ void service_arming(bool link_up)
                 arm_write_failed(quiet, arm_refused_alert());
                 break;
             }
-            facts.disarm_asked   = atomic_load(&s_disarm_request);
+            facts.disarm_asked   = panel_disarm_pending();
             facts.endpoints_blocked = endpoints_blocked(&s_endpoints);
             const arming_hs_t cleared =
                 arming_handshake_step(&s_arm, ARMING_HS_CLEARED, &facts,
@@ -686,8 +700,9 @@ static void apply_motor_cmd(const motor_cmd_t *mc, bool link_up,
         if (panel_node_motor_arm(mc->ask)) {
             break;
         }
-        arming_request_arm_ask(&s_arm, now_ms(),
-                               OUT_ROLE_BIT(OUT_ROLE_THROTTLE), mc->ask);
+        arming_request_arm_owner(&s_arm, now_ms(),
+                                 OUT_ROLE_BIT(OUT_ROLE_THROTTLE), mc->ask,
+                                 ARMING_OWNER_MOTOR);
         break;
     case MOTOR_CMD_DISARM:
         (void)disarm_here(link_up);
@@ -872,6 +887,23 @@ void drain_commands(bool link_up, bench_state_t *bench)
             arming_refuse_ask(&s_arm, ask);
             continue;
         }
+        if (arms && pc.kind == PANEL_CMD_SERVO && pc.servo.bank
+            && !rx_pass_arm_ok()) {
+            /* The pass-through went off while the ARM was on its way:
+             * nothing is armed for outputs the receiver does not feed. */
+            control_alert(TR(RXP_ARM_OFF));
+            arming_refuse_ask(&s_arm, ask);
+            continue;
+        }
+        if (arms && pc.kind == PANEL_CMD_SERVO && !pc.servo.bank
+            && rx_pass_servo_block()) {
+            /* An output the receiver feeds, or not known to be off, is no
+             * output SERVO arms. */
+            control_alert(rx_pass_unconfirmed() ? TR(RXP_SERVO_UNCONFIRMED)
+                                                : TR(RXP_SERVO_FED_CTRL));
+            arming_refuse_ask(&s_arm, ask);
+            continue;
+        }
         if (arms && panel_devupd_busy()) {
             /* A wireless device's update holds the Dial's link and runs
              * only on a SAFE bench. */
@@ -975,6 +1007,16 @@ void drain_commands(bool link_up, bench_state_t *bench)
             continue;
         }
         if (pc.kind == PANEL_CMD_SERVO) {
+            if (pc.servo.bank && pc.servo.kind == SERVO_CMD_DISARM
+                && arming_owner(&s_arm) != ARMING_OWNER_NONE
+                && arming_owner(&s_arm) != ARMING_OWNER_RECEIVER) {
+                continue;       /* another screen's arm: not the receiver's to end */
+            }
+            if (pc.servo.bank && pc.servo.kind == SERVO_CMD_ARM
+                && rx_cancelled(pc.servo.ask)) {
+                arming_refuse_ask(&s_arm, pc.servo.ask);
+                continue;       /* the receiver ended it while it queued */
+            }
             servo_link_apply(pc.servo, link_up, pc.stops);
             continue;
         }

@@ -6,6 +6,20 @@ history is in git.
 
 ## Unreleased
 
+- Receiver to PWM on the panel (link 4.55): RECEIVER has the switch
+  PASS-THROUGH in the footer's middle slot (ON on the release of a tap in SAFE,
+  OFF on the press), the state and its reason in the right slot, and on RAW
+  DATA the list `PWM02 <- CH1 1,512us`. OUTPUTS opens a list under a servo PWM
+  output of the overview (CH 1 to CH 16, REVERSE, REMOVE) that maps the
+  output's bank channel, 8 channels from the first page; the map is kept in the
+  settings `rxp_map0` to `rxp_map15` and the switch starts OFF. The band shows
+  RX>PWM in LIVE and HOLD on every screen. RECEIVER carries ARM
+  (2s hold) and DISARM (on the press) of the surface role while the
+  pass-through is enabled; no SERVO ARM of any target is accepted while an
+  output is fed (one gate for LIVE, SWEEP, TEST, LIMIT RUN, RUDDER, RUDDER
+  AUTO), and RECEIVER's ARM is refused while a SERVO run holds the role. The board view and the Dial have no list. S.BUS and SUMD
+  only; nothing ran on a panel, an IOmcu, a receiver or a servo
+  ([Receivers](docs/Receivers.md#receiver-to-pwm-outputs)).
 - IOmcu SRAM: the DMA rings of the `rsn` and `rsn9` images (the phase tap's
   16KiB ring and the pass-through's two of 32KiB) sit at the top of the 512KiB,
   outside `.bss`, from 0x2006C000, and the heap ends below them. The `rsn9`

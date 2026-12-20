@@ -21,13 +21,16 @@
  */
 #include <string.h>
 
+#include "analyser_pass.h"
 #include "analyser_screen.h"
 #include "arming.h"
 #include "link_host.h"
 #include "link_pages.h"
 #include "panel.h"
 #include "rx_auto.h"
+#include "rx_cancel.h"
 #include "rx_link.h"
+#include "rx_pass_map.h"
 #include "rxbus_set.h"
 
 /** @brief The receiver pages' module (4.51).  Control task only. */
@@ -147,6 +150,7 @@ __attribute__((noinline)) void rx_urgent(bool link_up)
     if (stops != s_rx_stops) {
         s_rx_stops = stops;
         s_stop_edge = true;
+        rx_cancel_end();    /* a stop ends every RECEIVER ARM posted so far */
         s_fresh_on = false;     /* an ON taken with it is no ask any more */
         rx_pass_link_stop(&s_rxp_link);
     }
@@ -198,6 +202,11 @@ __attribute__((noinline)) void rx_pass(bool link_up)
         s_stop_edge = false;
         rx_link_stop(&s_rx_link);
     }
+    /* The panel's own state, link or no link: a link lost while ARMED must
+     * not leave the screens locked after the panel is SAFE. */
+    rx_pass_link_set_armed(&s_rxp_link, outputs_armed(&s_out));
+    rx_pass_link_set_owner(&s_rxp_link,
+                           arming_owner(&s_arm) == ARMING_OWNER_RECEIVER);
     if (link_up) {
         (void)rx_link_service(&s_rx_link, now_ms(), rx_xchg, NULL);
         (void)rx_pass_link_service(
@@ -205,6 +214,21 @@ __attribute__((noinline)) void rx_pass(bool link_up)
             rx_link_running(&s_rx_link, s_rxp_link.port, s_rxp_link.bus),
             rx_xchg, NULL);
     }
+}
+
+bool rx_pass_servo_block(void)
+{
+    return rx_pass_link_servo_block(&s_rxp_link);
+}
+
+bool rx_pass_unconfirmed(void)
+{
+    return rx_pass_link_unconfirmed(&s_rxp_link);
+}
+
+bool rx_pass_arm_ok(void)
+{
+    return rx_pass_link_arm_ok(&s_rxp_link);
 }
 
 void rx_publish(rx_link_feed_t *f, rx_pass_feed_t *p)
@@ -217,9 +241,21 @@ void rx_publish(rx_link_feed_t *f, rx_pass_feed_t *p)
 void rx_ui_service(void)
 {
     static rx_link_feed_t feed;
+    static rx_pass_feed_t pass;
 
     snap_lock();
     feed = s_snap.rx;
+    pass = s_snap.rxp;
     snap_unlock();
     analyser_screen_feed(&feed);
+    rxp_ui_feed(&pass);
+    {
+        /* An ARM of the RECEIVER screen is followed whichever screen is
+         * shown. */
+        static uint32_t last_ms;
+        const uint32_t t = now_ms();
+
+        analyser_pass_watch_idle((float)(uint32_t)(t - last_ms) / 1000.0f);
+        last_ms = t;
+    }
 }

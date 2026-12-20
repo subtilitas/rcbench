@@ -1,0 +1,186 @@
+/**
+ * @file
+ * @brief The receiver pass-through on the screens: the map the user edits, kept
+ *        in the settings; what the control task reports of the pass-through;
+ *        and the names the screens give an output.
+ *
+ * The map has one entry for each of the bank's channels 1 to 16, as the
+ * RX_PASS page's MAP register (docs/LinkRx.md): receiver channel 1 to 16 in
+ * bits 0 to 7, reverse in bit 8, 0 for the bench.  It is kept in the settings
+ * rxp_map0 to rxp_map15, one entry a key, and posted to the control task
+ * (rx_pass_map_post()) at every change and at the start.  The pass-through
+ * itself is not kept: it starts OFF.
+ *
+ * The OUTPUTS screen edits the map through rx_pick.h; the RECEIVER screen
+ * lists it and holds the master switch; the band shows a chip while the
+ * pass-through carries pulses.  UI task only.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#ifndef RCBENCH_RX_PASS_MAP_H
+#define RCBENCH_RX_PASS_MAP_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "out_bind.h"
+#include "settings.h"
+#include "rx_pass_link.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief Bank channels the OUTPUTS screen maps: the first OUTPUTS page's 8. */
+#define RXP_UI_CHANNELS 8u
+
+/**
+ * @brief Bank channel @p k's entry.
+ * @param k The channel, 0 to 15.
+ * @return LINK_RP_MAP_CH and LINK_RP_MAP_REVERSE bits; 0 for a channel past
+ *         the map.
+ */
+uint16_t rxp_map_get(unsigned k);
+
+/**
+ * @brief Sets bank channel @p k's entry: kept in the settings and posted to
+ *        the control task.
+ * @param k     The channel, 0 to 15; others are ignored.
+ * @param entry The entry; bits outside LINK_RP_MAP_CH and LINK_RP_MAP_REVERSE
+ *              and a receiver channel past 16 are refused, and nothing
+ *              changes.
+ * @return true when the entry is the channel's now.
+ */
+bool rxp_map_set(unsigned k, uint16_t entry);
+
+/**
+ * @brief Bumped by every change of the map; the screens that draw it repaint
+ *        on a change.
+ * @return The count.
+ */
+uint32_t rxp_map_revision(void);
+
+/** @brief Posts the kept map to the control task: at the start. */
+void rxp_map_publish(void);
+
+/**
+ * @brief The settings observer's part: a change of any receiver-map setting,
+ *        by whatever path (the list, LOAD SETTINGS, a discard after a failed
+ *        save, a reset), posts that entry to the control task, so the
+ *        published map follows the settings store. The settings are held
+ *        while the bench is ARMED (settings_safe_only()), so no path moves
+ *        the map then.
+ * @param id The setting that changed; others are ignored.
+ */
+void rxp_map_settings_changed(setting_id_t id);
+
+/**
+ * @brief The bank channel a pin of a binding carries, when it is a PWM
+ *        output of one channel in the first OUTPUTS page.
+ * @param b     The binding.
+ * @param index The pin's catalogue entry.
+ * @return The channel, 0 to RXP_UI_CHANNELS - 1; -1 for a pin that is not
+ *         driven as a PWM output.
+ */
+int rxp_cell_channel(const outbind_t *b, uint8_t index);
+
+/**
+ * @brief Takes out of the map, and saves, every entry whose output the
+ *        binding @p b no longer drives as a servo's PWM: the IOmcu drops such
+ *        an entry, and a map the panel went on wanting would differ from the
+ *        IOmcu's for ever.  Called when OUTPUTS changes the binding.
+ * @param b The binding as it stands; NULL or no board changes nothing.
+ * @return The entries taken out.
+ */
+unsigned rxp_map_prune(const outbind_t *b);
+
+/**
+ * @brief The name the screens give bank channel @p k's output: the role name
+ *        of the pin that carries it (`PWM02` on the carrier), else its GPIO
+ *        (`GPIO 5`), from the binding the OUTPUTS screen has read; without
+ *        one `OUT` and the channel's number, `OUT01` for channel 0.
+ * @param k   The channel, 0 to 15.
+ * @param buf Takes the name.
+ * @param cap Its size, at least 8.
+ */
+void rxp_out_name(unsigned k, char *buf, size_t cap);
+
+/** @brief A line of the list on the RECEIVER screen. */
+typedef struct {
+    uint8_t  out;      /**< the bank channel, 0 to 15                    */
+    uint8_t  rx;       /**< the receiver channel, 1 to 16                */
+    bool     reverse;  /**< the entry reverses it                        */
+    bool     pulsing;  /**< the output carries the receiver's pulse now  */
+    uint16_t us;       /**< the receiver's value, us; 0 for none        */
+} rxp_row_t;
+
+/**
+ * @brief The mapped outputs, in channel order.
+ * @param rows Takes up to 16.
+ * @return How many.
+ */
+unsigned rxp_rows(rxp_row_t rows[16]);
+
+/**
+ * @brief Takes the control task's report.
+ * @param f The feed, or NULL for none: the link is down.
+ */
+void rxp_ui_feed(const rx_pass_feed_t *f);
+
+/**
+ * @brief The report as last taken.
+ * @return The feed; all zero before the first.
+ */
+const rx_pass_feed_t *rxp_ui_state(void);
+
+/**
+ * @brief Whether the pass-through carries pulses to outputs: ENABLE reads 1
+ *        and the state is LIVE or HOLD.  The band's chip.
+ * @return true while it does.
+ */
+bool rxp_ui_active(void);
+
+/**
+ * @brief Whether the map and ENABLE 1 can change now: the bench is not ARMED.
+ * @return true while it is not.
+ */
+bool rxp_ui_editable(void);
+
+/**
+ * @brief Why SERVO cannot drive the outputs: a channel of the bench's outputs
+ *        is fed by the receiver pass-through.
+ *
+ * Applies to every target. Arming is per role and bank-wide: an ARM of the
+ * surface role arms every surface output, the fed ones included, whatever
+ * output the SERVO screen means to drive. So while the pass-through is
+ * enabled with a mapped output, no SERVO ARM of any target is accepted; the
+ * surface role is armed from the RECEIVER screen's ARM.
+ *
+ * @return The text, naming the first fed output, valid until the next call;
+ *         NULL when no output is fed.
+ */
+const char *rxp_servo_refusal(void);
+
+/**
+ * @brief The state's word for the RECEIVER screen: WAIT, LIVE, HOLD,
+ *        FAILSAFE or SILENT in the language in force; OFF when not enabled.
+ * @param state A link_rxp_state_t.
+ * @return The word.
+ */
+const char *rxp_state_text(unsigned state);
+
+/**
+ * @brief The reason line under the master switch.
+ * @param f   The feed.
+ * @param buf Takes the line.
+ * @param cap Its size.
+ * @return true when there is a line.
+ */
+bool rxp_reason_text(const rx_pass_feed_t *f, char *buf, size_t cap);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* RCBENCH_RX_PASS_MAP_H */

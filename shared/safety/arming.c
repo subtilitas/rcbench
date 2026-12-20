@@ -148,11 +148,39 @@ void arming_request_arm_roles(arming_t *a, uint32_t now_ms, uint8_t roles)
 void arming_request_arm_ask(arming_t *a, uint32_t now_ms, uint8_t roles,
                             uint32_t ask)
 {
+    arming_request_arm_owner(a, now_ms, roles, ask, ARMING_OWNER_OTHER);
+}
+
+arming_owner_t arming_owner(const arming_t *a)
+{
+    if (a == NULL || !(a->armed || a->arming)) {
+        return ARMING_OWNER_NONE;
+    }
+    return (arming_owner_t)a->owner;
+}
+
+uint32_t arming_ask(const arming_t *a)
+{
+    return (a != NULL && (a->armed || a->arming)) ? a->ask : 0u;
+}
+
+bool arming_disarm_pending(bool disarm_request, arming_owner_t owner,
+                           uint32_t ask, uint32_t cancel_upto)
+{
+    return disarm_request
+           || (owner == ARMING_OWNER_RECEIVER && ask != 0u
+               && ask <= cancel_upto);
+}
+
+void arming_request_arm_owner(arming_t *a, uint32_t now_ms, uint8_t roles,
+                              uint32_t ask, arming_owner_t owner)
+{
     if (a == NULL || roles == 0u || arming_touch_dead(a, now_ms)
         || a->held) {
         return;
     }
     a->ask = ask;
+    a->owner = (uint8_t)owner;
     /* Other roles than the bench is armed for: a disarm first, so nothing
      * of the old roles is still driving when the new ones start. */
     if (a->armed && roles != a->roles) {
@@ -179,6 +207,11 @@ void arming_request_disarm(arming_t *a)
 {
     if (a == NULL) {
         return;
+    }
+    /* An arm cancelled before it landed is an end the screen that asked it
+     * can read: its stamp is refused, as a refusal's is. */
+    if (a->arming && !a->armed && a->ask != 0u) {
+        a->refused_ask = a->ask;
     }
     a->arming = false;
     a->armed  = false;

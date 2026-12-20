@@ -37,6 +37,7 @@
 #include "panel_imu.h"
 #include "panel_print.h"
 #include "panel_main.h"
+#include "rx_pass_map.h"
 #include "sdkconfig.h"
 #include "settings.h"
 #include "settings_sensors.h"
@@ -280,6 +281,7 @@ void log_clock_at_start(void)
 
 void settings_changed(setting_id_t id)
 {
+    rxp_map_settings_changed(id);      /* a map entry, by any path */
     if (id == SET_SCREEN_ROT) {
         apply_rotation();
     } else if (id == SET_TIME_ZONE) {

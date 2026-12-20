@@ -267,6 +267,24 @@ typedef enum {
     /* --- the RECEIVER screen's bus and port (analyser_screen.h) -------- */
     SET_RX_BUS,
     SET_RX_PORT,
+    /* --- the receiver pass-through's map, one bank channel a key
+     *     (rx_pass_map.h) ----------------------------------------------- */
+    SET_RXP_MAP0,
+    SET_RXP_MAP1,
+    SET_RXP_MAP2,
+    SET_RXP_MAP3,
+    SET_RXP_MAP4,
+    SET_RXP_MAP5,
+    SET_RXP_MAP6,
+    SET_RXP_MAP7,
+    SET_RXP_MAP8,
+    SET_RXP_MAP9,
+    SET_RXP_MAP10,
+    SET_RXP_MAP11,
+    SET_RXP_MAP12,
+    SET_RXP_MAP13,
+    SET_RXP_MAP14,
+    SET_RXP_MAP15,
 
     SETTING_COUNT
 } setting_id_t;
@@ -446,10 +464,12 @@ void settings_set_armed(settings_armed_fn fn);
  *        PD mini's wiring, whose change switches off the supply an ARMED
  *        servo may run from, INA228 SOURCE, whose change would swap
  *        a run's readings and its dropout rule under it, and NODE SHUNT,
- *        whose change would rescale them.
+ *        whose change would rescale them, and the receiver map, whose change
+ *        would move an output the pass-through feeds.
  * @param id The setting.
  * @return True for SET_SCREEN_ROT, SET_PDMINI_EN, SET_PDMINI_TX, SET_PDMINI_RX,
- *         SET_PDMINI_BAUD, SET_I228_SRC and SET_PNODE_UOHM.
+ *         SET_PDMINI_BAUD, SET_I228_SRC, SET_PNODE_UOHM and SET_RXP_MAP0 to
+ *         SET_RXP_MAP15.
  */
 bool settings_safe_only(setting_id_t id);
 

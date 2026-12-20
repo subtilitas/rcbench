@@ -385,7 +385,7 @@ static void checks_now(const char *why[CK_COUNT], rauto_row_t row[CK_COUNT])
 const char *rauto_hold_blocked(rauto_row_t *row)
 {
     /* A node target: refused, never a local output instead. */
-    const char *node = servo_node_target_arm_refusal();
+    const char *node = servo_arm_refusal();
     if (node != NULL) {
         if (row != NULL) {
             *row = RAR_PORT;

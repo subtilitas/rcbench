@@ -180,6 +180,65 @@ Der Decoder (`protocols/sumd`) ist aus diesem Dokument geschrieben.
 - Die Kanalzahl ist eine Einstellung des Empfängers. Ein Empfänger mit 2 Kanälen
   sendet Frames mit 2 Wörtern, und die Spuren hinter CH02 bleiben leer.
 
+## Empfänger auf PWM-Ausgängen
+
+Ab Link-Protokoll 4.55 kann der IOmcu die Leitung eines S.BUS- oder
+SUMD-Empfängers decodieren und PWM-Ausgänge aus seinen Kanälen steuern (die
+Page `RX_PASS`,
+[LinkRx](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)). Das Panel
+hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
+
+1. RECEIVER öffnen und den Bus und den Port wählen, an dem der Empfänger hängt.
+   Ein anderer Bus als S.BUS oder SUMD wird abgelehnt.
+2. Auf OUTPUTS in der Übersicht (Protokoll OFF) einen Servo-PWM-Ausgang
+   antippen. Seine Liste nennt den Ausgang und bietet K 1 bis K 16, UMKEHREN
+   und ENTFERNEN. Der Ausgang folgt dem angetippten Empfängerkanal: die 1000us
+   bis 2000us des Empfängers werden auf die Pulsgrenzen des Ausgangs
+   skaliert. Ein Gas-Ausgang, ein DShot-Ausgang und ein PPM-Ausgang nehmen
+   keinen Kanal. Die Zuordnung steht in den Einstellungen des Panels und
+   bleibt nach einem Neustart.
+3. Auf RECEIVER DURCHLEITUNG antippen. Sie zeigt EIN in Grün, sobald der IOmcu
+   sie freigibt; der rechte Platz zeigt den Zustand und, wenn es einen gibt,
+   warum sie nicht läuft. Bei ARMED nehmen Zuordnung und Schalter keine
+   Änderung an: erst auf SAFE schalten.
+4. Solange die Durchleitung freigegeben ist und der Prüfstand SAFE ist, trägt
+   der rechte Platz der Fußleiste ARM, ein Halten von 2s. Es setzt die
+   Oberflächen-Rolle über denselben Arming-Dienst wie das ARM von SERVO, so
+   dass ARMED, das Band, STOP und jeder Stopp-Weg wie bei jedem ARM wirken;
+   die zugeordneten Ausgänge pulsen, sobald sie LIVE oder HALTEN sind. Der
+   Platz zeigt dann DISARM, das beim Drücken wirkt. Verlässt man RECEIVER,
+   während ein von dort gesendetes ARM steht, geht ein DISARM, wie bei SERVO
+   und SERVO NODE; die Durchleitung bleibt freigegeben, ungesetzt pulst nichts.
+
+Das Band zeigt auf jedem Bildschirm den Chip RX>PWM, solange der Zustand LIVE
+oder HOLD ist. Ein Tipp auf den Chip öffnet seinen Kasten. ROHDATEN listet
+jeden zugeordneten Ausgang als `PWM02 <- CH1 1,512us`, ein umgekehrter mit REV.
+
+| Zustand | Ausgang |
+| --- | --- |
+| WARTEN | kein Puls: weniger als 3 gute Frames seit EIN |
+| LIVE | folgt dem Empfänger |
+| HALTEN | hält den letzten Wert: ein Frame ging verloren oder wurde verworfen |
+| FAILSAFE | sofort kein Puls; das Failsafe-Flag des Empfängers ist gesetzt |
+| SILENT | kein Puls: kein guter Frame in 100ms |
+
+Nach FAILSAFE, SILENT oder WARTEN kommt der Ausgang nach 3 guten Frames in
+Folge zurück, ohne neues ARM. STOP, ein Fehler, ein verlorener Link, ein
+verlorener Heartbeat und eine Empfängerleitung, die ausfällt, schalten die
+Durchleitung aus; DURCHLEITUNG zeigt AUS, und ein Tipp schaltet sie wieder
+ein. Nach einem Neustart des Panels oder des IOmcu ist sie immer AUS. Das
+Arming gilt je Rolle und für die ganze Bank: solange irgendein Ausgang
+gespeist wird (Durchleitung freigegeben mit einem zugeordneten Ausgang), nimmt
+SERVO kein ARM für irgendein Ziel an. Dasselbe gilt, solange das Panel nicht weiß, dass die Durchleitung aus ist: vor dem ersten Statuslesen nach dem Link-Aufbau, nach 3 unbeantworteten Statuslesungen in Folge, solange ein AUS aussteht und solange EIN nicht zurückgelesen ist. Ein gesendetes ENABLE 1, beantwortet oder nicht, und ein gesendeter Map-Frame, während der IOmcu eingeschaltet sein kann, zählen die zugeordneten Ausgänge ab dann als gespeist; nur ein Statuslesen danach, das ENABLE 0 oder die Ausgänge als nicht gespeist liest, löscht sie: eine Bestätigung allein nie, ein Lesen von davor ebenso wenig, und ein verlorener Link behält sie, bis nach seiner Rückkehr gelesen wurde. Der Bildschirm sagt `Der Zustand der Durchleitung wird bestätigt. Gleich noch einmal.`, und die Steuerung prüft es dort noch einmal, wo das ARM angewendet wird. Ein Lesen mit ENABLE 0 oder ein IOmcu ohne die Page beendet das Warten; die Oberflächen-Rolle wird auf RECEIVER
+gesetzt. Das ARM von RECEIVER wird abgelehnt, solange ein SERVO-Lauf die Rolle
+hält. AUS wird bei ARMED immer angenommen: die zugeordneten Ausgänge gehen in
+Ruhe an den Prüfstand zurück. Die Boards 3 und 4 und ein IOmcu vor 4.55 bieten die Page nicht an.
+
+Grenzen: CRSF, EX Bus und die automatische Buswahl werden auf dem IOmcu nicht
+decodiert; die Liste auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten
+OUTPUTS-Page; das Pulstiming am Pin, die Latenzwerte und das Verhalten an
+einem Empfänger und einem Servo sind nicht gemessen.
+
 ## CRSF
 
 Quelle: TBS, Crossfire-Protokollspezifikation,

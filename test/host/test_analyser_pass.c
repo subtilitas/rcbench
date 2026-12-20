@@ -1,0 +1,520 @@
+/*
+ * The RECEIVER screen's pass-through part (analyser_pass.c): the switch in
+ * the footer's middle slot, its refusals, OFF on the press, the state and
+ * reason in the right slot, and the list of mapped outputs on RAW DATA.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <stdlib.h>
+#include <string.h>
+
+#include "greatest.h"
+
+#include "analyser_pass.h"
+#include "analyser_screen.h"
+#include "instruments_spots.h"
+#include "rx_pass_link.h"
+#include "rx_pass_map.h"
+#include "servo_screen.h"
+#include "settings.h"
+#include "ui_footer.h"
+#include "ui_text.h"
+#include "ui_theme.h"
+
+#define W UI_PANEL_W
+#define H UI_PANEL_H
+
+static gfx_color_t *fb;
+static gfx_canvas_t cv;
+static const ui_screen_t *scr;
+
+static void clear_cmd(void)
+{
+    (void)rx_pass_cmd_poll(NULL, NULL);
+}
+
+static rx_pass_feed_t base(void)
+{
+    rx_pass_feed_t f;
+
+    memset(&f, 0, sizeof(f));
+    f.up = true;
+    f.has_page = true;
+    f.known = true;
+    return f;
+}
+
+static void fresh(void)
+{
+    rx_pass_feed_t f = base();
+
+    if (fb == NULL) {
+        fb = calloc((size_t)W * H, sizeof(gfx_color_t));
+        REQUIRE_ALLOC(fb);
+    }
+    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+    gfx_canvas_init(&cv, fb, W, H, W);
+    ui_theme_set(UI_THEME_DARK);
+    ui_text_set_language(UI_LANG_EN);
+    for (unsigned k = 0u; k < 16u; ++k) {
+        settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
+    }
+    rxp_ui_feed(&f);
+    clear_cmd();
+    analyser_pass_cancel();
+    (void)analyser_pass_changed();
+    scr = analyser_screen();
+    scr->reset();
+    analyser_pass_reset();
+}
+
+static touch_event_t at(touch_event_type_t t, gfx_rect_t r, uint8_t id)
+{
+    touch_event_t e = { t, { id, (int16_t)(r.x + r.w / 2), (int16_t)(r.y + r.h / 2), 40 }, 0u };
+
+    return e;
+}
+
+static bool tap_switch(uint8_t port, uint8_t bus)
+{
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    touch_event_t d = at(TOUCH_EVENT_DOWN, r, 1u);
+    touch_event_t u = at(TOUCH_EVENT_UP, r, 1u);
+    const bool a = analyser_pass_event(&d, port, bus);
+    const bool b = analyser_pass_event(&u, port, bus);
+
+    return a && b;
+}
+
+static long ink(gfx_rect_t r)
+{
+    long n = 0;
+
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            n += fb[(size_t)y * W + (size_t)x] != ui_theme_color(UI_C_BG);
+        }
+    }
+    return n;
+}
+
+TEST_CASE(the_switch_is_the_footers_middle_slot)
+{
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    const gfx_rect_t m = ui_footer_rect(UI_FOOTER_HOLD);
+
+    CHECK(r.x == m.x && r.y == m.y && r.w == m.w && r.h == m.h);
+    CHECK(r.h >= 48);
+}
+
+TEST_CASE(a_tap_on_the_switch_asks_for_on_on_the_chosen_port_and_bus)
+{
+    uint8_t port = 9u, bus = 9u;
+
+    fresh();
+    CHECK(tap_switch(2u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(&port, &bus), 1u);
+    CHECK_EQ(port, 2u);
+    CHECK_EQ(bus, 0u);
+    CHECK(tap_switch(3u, 2u));
+    CHECK_EQ(rx_pass_cmd_poll(&port, &bus), 1u);
+    CHECK_EQ(bus, 2u);
+}
+
+TEST_CASE(on_acts_on_the_release_and_only_on_a_tap_that_ends_on_the_switch)
+{
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    touch_event_t d = at(TOUCH_EVENT_DOWN, r, 1u);
+    touch_event_t up_off = at(TOUCH_EVENT_UP, (gfx_rect_t){ 10, 10, 10, 10 }, 1u);
+    touch_event_t up_other = at(TOUCH_EVENT_UP, r, 2u);
+
+    fresh();
+    CHECK(analyser_pass_event(&d, 0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);          /* not on the press */
+    CHECK(analyser_pass_event(&up_off, 0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);          /* the finger left */
+    CHECK(analyser_pass_event(&d, 0u, 0u));
+    CHECK(!analyser_pass_event(&up_other, 0u, 0u));      /* another contact */
+    analyser_pass_cancel();
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+}
+
+TEST_CASE(a_press_outside_the_switch_is_not_its_event)
+{
+    touch_event_t d = at(TOUCH_EVENT_DOWN, (gfx_rect_t){ 100, 100, 10, 10 }, 1u);
+    touch_event_t m = at(TOUCH_EVENT_MOVE, (gfx_rect_t){ 100, 100, 10, 10 }, 1u);
+
+    fresh();
+    CHECK(!analyser_pass_event(&d, 0u, 0u));
+    CHECK(!analyser_pass_event(&m, 0u, 0u));
+}
+
+TEST_CASE(off_acts_on_the_press_and_is_never_refused)
+{
+    rx_pass_feed_t f = base();
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    touch_event_t d = at(TOUCH_EVENT_DOWN, r, 1u);
+
+    fresh();
+    f.want_on = true;
+    f.armed = true;                      /* even armed */
+    rxp_ui_feed(&f);
+    CHECK(analyser_pass_event(&d, 0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 2u);
+    f.want_on = false;
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    rxp_ui_feed(&f);
+    CHECK(analyser_pass_event(&d, 0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 2u);
+}
+
+TEST_CASE(an_on_that_cannot_work_is_refused_and_says_why)
+{
+    rx_pass_feed_t f = base();
+
+    fresh();
+    f.up = false;
+    rxp_ui_feed(&f);
+    CHECK(tap_switch(0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    f.up = true;
+    f.has_page = false;
+    rxp_ui_feed(&f);
+    CHECK(tap_switch(0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    f.has_page = true;
+    f.armed = true;
+    rxp_ui_feed(&f);
+    CHECK(tap_switch(0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    f.armed = false;
+    rxp_ui_feed(&f);
+    CHECK(tap_switch(0u, 1u));                           /* CRSF: not decoded here */
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    CHECK(tap_switch(0u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
+}
+
+TEST_CASE(the_changed_flag_follows_the_report_the_map_and_the_press)
+{
+    rx_pass_feed_t f = base();
+
+    fresh();
+    CHECK(!analyser_pass_changed());
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_WAIT;
+    rxp_ui_feed(&f);
+    CHECK(analyser_pass_changed());
+    CHECK(!analyser_pass_changed());
+    CHECK(rxp_map_set(0u, 2u));
+    CHECK(analyser_pass_changed());
+    {
+        const gfx_rect_t r = analyser_pass_switch_rect();
+        touch_event_t d = at(TOUCH_EVENT_DOWN, r, 1u);
+
+        f.enabled = false;
+        rxp_ui_feed(&f);
+        (void)analyser_pass_changed();
+        CHECK(analyser_pass_event(&d, 0u, 0u));
+        CHECK(analyser_pass_changed());                  /* the press shows */
+        analyser_pass_cancel();
+        CHECK(analyser_pass_changed());
+    }
+}
+
+TEST_CASE(the_footer_draws_the_switch_and_the_state_in_both_languages)
+{
+    rx_pass_feed_t f = base();
+    const gfx_rect_t sw = analyser_pass_switch_rect();
+    const gfx_rect_t st = ui_footer_rect(UI_FOOTER_SETTINGS);
+
+    fresh();
+    for (int l = 0; l < 2; ++l) {
+        ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
+        memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+        analyser_pass_draw_footer(&cv);
+        CHECK(ink(sw) > 500);
+        CHECK(ink(st) > 20);
+    }
+    ui_text_set_language(UI_LANG_EN);
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    rxp_ui_feed(&f);
+    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+    analyser_pass_draw_footer(&cv);
+    CHECK(fb[(size_t)(sw.y + 4) * W + (size_t)(sw.x + 40)]
+          == ui_theme_color(UI_C_OK));
+    f.state = (uint8_t)LINK_RXP_FAILSAFE;
+    rxp_ui_feed(&f);
+    analyser_pass_draw_footer(&cv);
+}
+
+TEST_CASE(the_list_names_each_mapped_output_and_says_when_none_is)
+{
+    rx_pass_feed_t f = base();
+    const gfx_rect_t area = { 308, 78, 440, 240 };
+
+    fresh();
+    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+    analyser_pass_draw_list(&cv, 308, 78);
+    CHECK(ink(area) > 100);
+    CHECK(rxp_map_set(0u, 3u));
+    CHECK(rxp_map_set(1u, (uint16_t)(4u | LINK_RP_MAP_REVERSE)));
+    CHECK(rxp_map_set(15u, 16u));
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    f.pulsing = 0x0001u;
+    f.us[2] = 1512u;
+    rxp_ui_feed(&f);
+    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+    analyser_pass_draw_list(&cv, 308, 78);
+    CHECK(ink(area) > 300);
+    for (unsigned k = 0u; k < 16u; ++k) {
+        CHECK(rxp_map_set(k, (uint16_t)(k + 1u)));
+    }
+    ui_text_set_language(UI_LANG_DE);
+    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+    analyser_pass_draw_list(&cv, 308, 78);
+    CHECK(ink(area) > 600);
+}
+
+TEST_CASE(the_pulses_are_read_only_while_the_list_is_on_screen)
+{
+    rx_pass_feed_t f = base();
+    touch_event_t d, u;
+
+    fresh();
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    rxp_ui_feed(&f);
+    scr->enter();
+    scr->tick(0.016f);
+    CHECK(!rx_pass_us_poll());                 /* CHANNELS, nothing mapped */
+    CHECK(rxp_map_set(0u, 1u));
+    scr->tick(0.016f);
+    CHECK(!rx_pass_us_poll());                 /* mapped, but the lanes shown */
+    d = at(TOUCH_EVENT_DOWN, (gfx_rect_t){ IN_TAB_X(1) - 10, IN_TAB_Y - 10, 20, 20 }, 1u);
+    u = at(TOUCH_EVENT_UP, (gfx_rect_t){ IN_TAB_X(1) - 10, IN_TAB_Y - 10, 20, 20 }, 1u);
+    scr->event(&d);
+    scr->event(&u);
+    scr->tick(0.016f);
+    CHECK(rx_pass_us_poll());                  /* RAW DATA, one output mapped */
+    CHECK(rxp_map_set(0u, 0u));
+    scr->tick(0.016f);
+    CHECK(!rx_pass_us_poll());                 /* nothing to show */
+    CHECK(rxp_map_set(0u, 1u));
+    scr->tick(0.016f);
+    CHECK(rx_pass_us_poll());
+    scr->leave();
+    CHECK(!rx_pass_us_poll());
+}
+
+TEST_CASE(off_and_disarm_act_on_the_press_under_an_open_list_or_a_held_control)
+{
+    rx_pass_feed_t f = base();
+    servo_cmd_t c;
+    const gfx_rect_t face = { 325, 8, 130, 48 };
+    const gfx_rect_t sw = analyser_pass_switch_rect();
+    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_SETTINGS);
+    touch_event_t d, u;
+
+    fresh();
+    f.enabled = true;
+    f.want_on = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    rxp_ui_feed(&f);
+    scr->enter();
+    scr->render(&cv, 0);
+    /* The bus list open: OFF still acts on its press. */
+    d = at(TOUCH_EVENT_DOWN, face, 1u);
+    u = at(TOUCH_EVENT_UP, face, 1u);
+    scr->event(&d);
+    scr->event(&u);
+    d = at(TOUCH_EVENT_DOWN, sw, 2u);
+    scr->event(&d);
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 2u);
+    u = at(TOUCH_EVENT_UP, sw, 2u);
+    scr->event(&u);
+    /* A control held by another finger: the same. */
+    fresh();
+    rxp_ui_feed(&f);
+    scr->enter();
+    d = at(TOUCH_EVENT_DOWN, face, 1u);
+    scr->event(&d);
+    d = at(TOUCH_EVENT_DOWN, sw, 2u);
+    scr->event(&d);
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 2u);
+    scr->cancel();
+    /* DISARM, under an open list and under a held control. */
+    f.armed = true;
+    f.armed_own = true;
+    fresh();
+    rxp_ui_feed(&f);
+    scr->enter();
+    d = at(TOUCH_EVENT_DOWN, face, 1u);
+    u = at(TOUCH_EVENT_UP, face, 1u);
+    scr->event(&d);
+    scr->event(&u);
+    d = at(TOUCH_EVENT_DOWN, arm, 2u);
+    scr->event(&d);
+    CHECK(servo_screen_rx_take(&c));
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
+    fresh();
+    rxp_ui_feed(&f);
+    scr->enter();
+    d = at(TOUCH_EVENT_DOWN, face, 1u);
+    scr->event(&d);
+    d = at(TOUCH_EVENT_DOWN, arm, 2u);
+    scr->event(&d);
+    CHECK(servo_screen_rx_take(&c));
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
+    scr->cancel();
+    /* ON and ARM stay guarded: an open list takes the press instead. */
+    f.armed = false;
+    f.armed_own = false;
+    f.enabled = false;
+    f.want_on = false;
+    f.state = (uint8_t)LINK_RXP_OFF;
+    fresh();
+    rxp_ui_feed(&f);
+    scr->enter();
+    d = at(TOUCH_EVENT_DOWN, face, 1u);
+    u = at(TOUCH_EVENT_UP, face, 1u);
+    scr->event(&d);
+    scr->event(&u);
+    d = at(TOUCH_EVENT_DOWN, sw, 2u);
+    u = at(TOUCH_EVENT_UP, sw, 2u);
+    scr->event(&d);
+    scr->event(&u);
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    scr->cancel();
+}
+
+TEST_CASE(the_hold_of_arm_follows_its_own_contact_past_another_control_held)
+{
+    rx_pass_feed_t f = base();
+    servo_cmd_t c;
+    const gfx_rect_t face = { 325, 8, 130, 48 };
+    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_SETTINGS);
+    touch_event_t d, u;
+
+    fresh();
+    f.enabled = true;
+    f.want_on = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    rxp_ui_feed(&f);
+    scr->enter();
+    /* ARM down, a second finger on the bus selector (another control held),
+     * ARM lifts at 1s: the hold ends with its contact, and no ARM comes. */
+    d = at(TOUCH_EVENT_DOWN, arm, 1u);
+    scr->event(&d);
+    d = at(TOUCH_EVENT_DOWN, face, 2u);
+    scr->event(&d);
+    for (int i = 0; i < 10; ++i) {
+        scr->tick(0.1f);
+    }
+    u = at(TOUCH_EVENT_UP, arm, 1u);
+    scr->event(&u);
+    for (int i = 0; i < 30; ++i) {
+        scr->tick(0.1f);
+    }
+    CHECK(!servo_screen_rx_take(&c));
+    u = at(TOUCH_EVENT_UP, face, 2u);
+    scr->event(&u);
+    scr->cancel();
+    /* The same with an open list. */
+    fresh();
+    rxp_ui_feed(&f);
+    scr->enter();
+    d = at(TOUCH_EVENT_DOWN, arm, 1u);
+    scr->event(&d);
+    d = at(TOUCH_EVENT_DOWN, face, 2u);
+    u = at(TOUCH_EVENT_UP, face, 2u);
+    scr->event(&d);
+    scr->event(&u);
+    for (int i = 0; i < 10; ++i) {
+        scr->tick(0.1f);
+    }
+    u = at(TOUCH_EVENT_UP, arm, 1u);
+    scr->event(&u);
+    for (int i = 0; i < 30; ++i) {
+        scr->tick(0.1f);
+    }
+    CHECK(!servo_screen_rx_take(&c));
+    /* And a hold that is kept for 2s with a second finger down arms. */
+    fresh();
+    rxp_ui_feed(&f);
+    scr->enter();
+    d = at(TOUCH_EVENT_DOWN, arm, 1u);
+    scr->event(&d);
+    d = at(TOUCH_EVENT_DOWN, face, 2u);
+    scr->event(&d);
+    for (int i = 0; i < 22; ++i) {
+        scr->tick(0.1f);
+    }
+    CHECK(servo_screen_rx_take(&c));
+    scr->cancel();
+}
+
+TEST_CASE(the_screen_routes_the_switch_and_repaints_on_a_report)
+{
+    rx_pass_feed_t f = base();
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    touch_event_t d = at(TOUCH_EVENT_DOWN, r, 1u);
+    touch_event_t u = at(TOUCH_EVENT_UP, r, 1u);
+
+    fresh();
+    scr->enter();
+    scr->render(&cv, 0);
+    scr->event(&d);
+    scr->event(&u);
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    rxp_ui_feed(&f);
+    scr->tick(0.016f);
+    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+    scr->render(&cv, 1);
+    CHECK(fb[(size_t)(r.y + 4) * W + (size_t)(r.x + 40)]
+          == ui_theme_color(UI_C_OK));
+    scr->leave();
+}
+
+/* The entry draws the state it finds: the first tick after it asks for no
+ * repaint, so a screen with nothing new idles on its cached frame; a change
+ * of the report afterwards asks for one. */
+TEST_CASE(the_first_tick_after_the_entry_asks_for_no_repaint_and_a_change_does)
+{
+    rx_pass_feed_t f;
+
+    fresh();
+    analyser_pass_seed();
+    analyser_pass_tick(0.05f);
+    CHECK(!analyser_pass_changed());
+    CHECK(!analyser_pass_changed());
+    f = base();
+    f.frames = (uint16_t)(f.frames + 1u);
+    rxp_ui_feed(&f);
+    CHECK(analyser_pass_changed());
+    CHECK(!analyser_pass_changed());
+}
+
+int main(void)
+{
+    RUN(the_switch_is_the_footers_middle_slot);
+    RUN(a_tap_on_the_switch_asks_for_on_on_the_chosen_port_and_bus);
+    RUN(on_acts_on_the_release_and_only_on_a_tap_that_ends_on_the_switch);
+    RUN(a_press_outside_the_switch_is_not_its_event);
+    RUN(off_acts_on_the_press_and_is_never_refused);
+    RUN(an_on_that_cannot_work_is_refused_and_says_why);
+    RUN(the_changed_flag_follows_the_report_the_map_and_the_press);
+    RUN(the_footer_draws_the_switch_and_the_state_in_both_languages);
+    RUN(the_list_names_each_mapped_output_and_says_when_none_is);
+    RUN(the_pulses_are_read_only_while_the_list_is_on_screen);
+    RUN(off_and_disarm_act_on_the_press_under_an_open_list_or_a_held_control);
+    RUN(the_hold_of_arm_follows_its_own_contact_past_another_control_held);
+    RUN(the_screen_routes_the_switch_and_repaints_on_a_report);
+    RUN(the_first_tick_after_the_entry_asks_for_no_repaint_and_a_change_does);
+    return test_summary("analyser_pass");
+}

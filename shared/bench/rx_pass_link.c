@@ -92,6 +92,23 @@ bool rx_pass_link_check_stop(rx_pass_link_t *l)
     return true;
 }
 
+/**
+ * @brief The outputs a map names, the panel's and the IOmcu's as last read.
+ * @param l The module.
+ * @return Bit k for output k with an entry in either.
+ */
+static uint16_t mapped_outputs(const rx_pass_link_t *l)
+{
+    uint16_t m = 0u;
+
+    for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
+        if (l->want_map[k] != 0u || l->regs[(size_t)LINK_RP_MAP + k] != 0u) {
+            m = (uint16_t)(m | (1u << k));
+        }
+    }
+    return m;
+}
+
 void rx_pass_link_came_up(rx_pass_link_t *l, uint16_t minor, uint16_t caps)
 {
     if (l == NULL) {
@@ -113,10 +130,65 @@ void rx_pass_link_lost(rx_pass_link_t *l)
     drop(l, RXP_R_LINK);
     /* The IOmcu clears ENABLE itself when the link is silent. */
     l->may_on = false;
+    /* fed_may stays: a lost link does not prove the IOmcu stopped feeding.
+     * Only a status read after the link is back sets it. */
     l->up = false;
     l->known = false;
     l->polled = false;
     memset(l->regs, 0, sizeof(l->regs));
+}
+
+bool rx_pass_link_unconfirmed(const rx_pass_link_t *l)
+{
+    return l != NULL && l->up && l->has_page
+           && (!l->known || off_owed(l) || (l->want_on && !enabled(l)));
+}
+
+bool rx_pass_link_servo_block(const rx_pass_link_t *l)
+{
+    return l != NULL
+           && (rx_pass_link_unconfirmed(l)
+               || (l->up && l->has_page && l->fed_may != 0u));
+}
+
+uint16_t rx_pass_link_map_diff(const rx_pass_link_t *l)
+{
+    uint16_t diff = 0u;
+
+    if (l == NULL) {
+        return 0u;
+    }
+    if (!l->known) {
+        return 0xFFFFu;
+    }
+    for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
+        if (l->want_map[k] != l->regs[(size_t)LINK_RP_MAP + k]) {
+            diff |= (uint16_t)(1u << k);
+        }
+    }
+    return diff;
+}
+
+bool rx_pass_link_arm_ok(const rx_pass_link_t *l)
+{
+    /* The outputs follow the map the IOmcu holds: ARM waits for a read that
+     * shows it is the one the panel wants. */
+    return l != NULL && l->up && l->want_on && !off_owed(l) && enabled(l)
+           && rx_pass_link_map_diff(l) == 0u;
+}
+
+void rx_pass_link_set_armed(rx_pass_link_t *l, bool armed)
+{
+    if (l != NULL) {
+        l->armed = armed;
+    }
+}
+
+void rx_pass_link_set_owner(rx_pass_link_t *l, bool own)
+{
+    if (l != NULL) {
+        l->own = own;
+    }
 }
 
 void rx_pass_link_stop(rx_pass_link_t *l)
@@ -221,8 +293,11 @@ static void read_status(rx_pass_link_t *l, uint32_t now_ms,
     l->poll_now = false;
     r = exchange(l, &x, regs, xchg, ctx);
     if (r == (int)LINK_NACK_BAD_PAGE) {
+        /* An answer of the live link: the IOmcu has no such page, so nothing
+         * can be fed. */
         l->has_page = false;
         l->known = false;
+        l->fed_may = 0u;
         drop(l, RXP_R_REFUSED);
         return;
     }
@@ -243,6 +318,9 @@ static void read_status(rx_pass_link_t *l, uint32_t now_ms,
     }
     /* The read is the one evidence there is: it sets and clears may_on. */
     l->may_on = l->regs[LINK_RP_ENABLE] != 0u;
+    /* This read is taken after every write the panel has made: what it says
+     * is the belief now.  ENABLE 0 feeds nothing. */
+    l->fed_may = l->may_on ? l->regs[LINK_RP_FED] : 0u;
 }
 
 /**
@@ -305,6 +383,10 @@ static void write_map_frame(rx_pass_link_t *l, unsigned f, uint32_t now_ms,
 
     memcpy(x.regs, &l->want_map[(size_t)f * FRAME_REGS],
            FRAME_REGS * sizeof(x.regs[0]));
+    if (l->may_on) {
+        /* Enabled, a frame that lands feeds its outputs at once. */
+        l->fed_may = (uint16_t)(l->fed_may | mapped_outputs(l));
+    }
     r = exchange(l, &x, none, xchg, ctx);
     l->poll_now = true;
     if (r == (int)LINK_NACK_BUSY) {
@@ -358,6 +440,7 @@ unsigned rx_pass_link_urgent(rx_pass_link_t *l, uint32_t now_ms,
         l->regs[LINK_RP_ENABLE] = 0u;
     } else if (r == (int)LINK_NACK_BAD_PAGE) {
         l->may_on = false;          /* no page: nothing to switch off */
+        l->fed_may = 0u;
     }
     return 1u;
 }
@@ -371,6 +454,7 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
         return 0u;
     }
     l->now_ms = now_ms;
+    l->armed = !safe;
     (void)rx_pass_link_check_stop(l);
     if (l->busy && DUE(now_ms, l->busy_ms, RXP_LINK_BUSY_MS)) {
         l->busy = false;
@@ -408,6 +492,7 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
         if (l->want_on && !on_stale(l) && !enabled(l) && line_run && safe
             && map_frame_due(l) == LINK_RP_CHANNELS / FRAME_REGS) {
             const bool was_on = l->may_on;
+            const uint16_t was_fed = l->fed_may;
             int r;
 
             if (rx_pass_link_check_stop(l)) {
@@ -415,11 +500,13 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
             }
             l->en_sent = true;
             l->may_on = true;       /* from the send, answered or not */
+            l->fed_may = (uint16_t)(l->fed_may | mapped_outputs(l));
             r = write_enable(l, 1u, xchg, ctx);
             ++n;
             if (r == (int)LINK_NACK_BUSY || r == (int)LINK_NACK_BAD_VALUE) {
                 l->en_sent = false;     /* refused: it is not in force */
                 l->may_on = was_on;
+                l->fed_may = was_fed;
             }
             if (r == (int)LINK_NACK_BUSY) {
                 drop(l, RXP_R_ARMED);
@@ -467,6 +554,11 @@ void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out)
     out->want_on = l->want_on;
     out->reason = l->reason;
     out->map_refused = l->map_refused;
+    out->armed = l->armed;
+    out->armed_own = l->armed && l->own;
+    out->unconfirmed = rx_pass_link_unconfirmed(l);
+    out->fed_may = (l->up && l->has_page) ? l->fed_may : 0u;
+    out->map_diff = rx_pass_link_map_diff(l);
     if (l->known) {
         out->enabled = l->regs[LINK_RP_ENABLE] != 0u;
         out->state = out->enabled ? (uint8_t)l->regs[LINK_RP_STATE]

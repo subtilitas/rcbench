@@ -730,4 +730,59 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_RX_PORT] = {
         "rx_port", "",
         SET_CAT_COUNT, SET_TYPE_INT, 0, 3, 1, 0, NULL, 0 },
+    /*
+     * The map of the receiver pass-through (rx_pass_map.h): rxp_map<n> is
+     * bank channel n + 1's entry, as the RX_PASS page's MAP register
+     * (receiver channel 1 to 16 in bits 0 to 7, reverse in bit 8, 0 for the
+     * bench).  The pass-through itself is never kept: it starts OFF.  In no
+     * category: on no SETUP screen and in no category's reset.
+     */
+    [SET_RXP_MAP0] = {
+        "rxp_map0", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP1] = {
+        "rxp_map1", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP2] = {
+        "rxp_map2", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP3] = {
+        "rxp_map3", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP4] = {
+        "rxp_map4", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP5] = {
+        "rxp_map5", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP6] = {
+        "rxp_map6", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP7] = {
+        "rxp_map7", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP8] = {
+        "rxp_map8", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP9] = {
+        "rxp_map9", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP10] = {
+        "rxp_map10", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP11] = {
+        "rxp_map11", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP12] = {
+        "rxp_map12", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP13] = {
+        "rxp_map13", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP14] = {
+        "rxp_map14", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_MAP15] = {
+        "rxp_map15", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
 };

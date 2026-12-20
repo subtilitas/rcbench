@@ -36,6 +36,16 @@ extern "C" {
  *  known: perhaps a faster rate. */
 #define SERVO_HZ_UNKNOWN 0xFFFFu  /* not known: perhaps a faster rate        */
 
+/** @brief Why a bank ARM (servo_cmd_t.bank) was not handed to the arming
+ *         service, for servo_link_ctx_t.refuse_arm. */
+typedef enum {
+    SERVO_LINK_REFUSE_LINK = 0,  /**< no link, or the IOmcu's page not read   */
+    SERVO_LINK_REFUSE_RATE,      /**< the frame rate was refused or unanswered */
+    SERVO_LINK_REFUSE_CONFIG,    /**< the range write was refused or unanswered */
+    SERVO_LINK_REFUSE_CENTER,    /**< the centering write was refused or unanswered */
+    SERVO_LINK_REFUSE_STOP,      /**< a stop came while the ARM was prepared  */
+} servo_link_refuse_t;
+
 /** @brief The alerts a sweep's resume can raise, for servo_link_ctx_t.alert. */
 typedef enum {
     SERVO_LINK_ALERT_RESUME_OLD = 0, /**< the IOmcu is older than 4.6 */
@@ -72,6 +82,18 @@ typedef struct {
      *        (servo_cmd_t.ask; arming_request_arm_ask()).
      */
     void     (*arm_surfaces)(void *ctx, uint32_t ask);
+    /**
+     * @brief Ask the arming policy to arm the surfaces for the RECEIVER
+     *        screen's bank ARM stamped @p ask, owned by the receiver
+     *        (ARMING_OWNER_RECEIVER).  When NULL, arm_surfaces is used.
+     */
+    void     (*arm_bank)(void *ctx, uint32_t ask);
+    /**
+     * @brief A bank ARM stamped @p ask ends without arming: the stamp is
+     *        refused (arming_refuse_ask()) and the reason shown.  May be
+     *        NULL.
+     */
+    void     (*refuse_arm)(void *ctx, uint32_t ask, servo_link_refuse_t why);
 } servo_link_ctx_t;
 
 /**

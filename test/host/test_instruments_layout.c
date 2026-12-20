@@ -9,7 +9,7 @@
  * Cases:
  * - the_tabs_are_a_finger_tall_and_act_to_their_edges
  * - balance_controls_are_a_finger_tall_and_act_to_their_edges
- * - no_screen_names_a_stop_control
+ * - battery_and_balance_name_no_stop_control
  * - receiver_draws_nothing_under_the_alert_band
  * - battery_draws_nothing_under_the_alert_band
  * - balance_draws_nothing_under_the_alert_band
@@ -240,11 +240,12 @@ TEST_CASE(balance_controls_are_a_finger_tall_and_act_to_their_edges)
     CHECK(!k->open);
 }
 
-/* None of the three drives an output, so none names a stop control the
- * router hands through the alert band. */
-TEST_CASE(no_screen_names_a_stop_control)
+/* BATTERY and BALANCE drive no output, so neither names a stop control the
+ * router hands through the alert band.  RECEIVER does: OFF and DISARM of
+ * the pass-through. */
+TEST_CASE(battery_and_balance_name_no_stop_control)
 {
-    CHECK(analyser_screen()->safe_at == NULL);
+    CHECK(analyser_screen()->safe_at != NULL);
     CHECK(battery_screen()->safe_at == NULL);
     CHECK(balance_screen()->safe_at == NULL);
 }
@@ -439,9 +440,10 @@ static int ink_in(int x, int y, int w, int h)
 
 /*
  * RECEIVER, BATTERY and BALANCE end their cards on the footer: the rows
- * between the cards' foot and the footer are the ground, the footer's left
- * slot names the screen, and its middle and right slots are empty, as none
- * of the three has a hold or a settings list.
+ * between the cards' foot and the footer are the ground and the footer's left
+ * slot names the screen.  BATTERY's and BALANCE's middle and right slots are
+ * empty, as neither has a hold or a settings list; RECEIVER's hold the
+ * pass-through's switch and its state (test_analyser_pass).
  */
 TEST_CASE(the_footer_names_each_screen_and_holds_nothing_else)
 {
@@ -461,6 +463,10 @@ TEST_CASE(the_footer_names_each_screen_and_holds_nothing_else)
         scr->render(&cv, 0);
         CHECK_EQ(ink_in(0, IN_CARD_B, W, IN_FOOT_Y - IN_CARD_B), 0);
         CHECK(ink_in(IN_FOOT_X(0), IN_FOOT_Y, 328, 48) > 200);
+        if (k[i].scr == analyser_screen) {
+            CHECK(ink_in(IN_FOOT_X(1), IN_FOOT_Y, 328, 48) > 200);
+            continue;
+        }
         CHECK_EQ(ink_in(IN_FOOT_X(1), IN_FOOT_Y, 328, 48), 0);
         CHECK_EQ(ink_in(IN_FOOT_X(2), IN_FOOT_Y, 328, 48), 0);
     }
@@ -470,7 +476,7 @@ int main(void)
 {
     RUN(the_tabs_are_a_finger_tall_and_act_to_their_edges);
     RUN(balance_controls_are_a_finger_tall_and_act_to_their_edges);
-    RUN(no_screen_names_a_stop_control);
+    RUN(battery_and_balance_name_no_stop_control);
     RUN(receiver_draws_nothing_under_the_alert_band);
     RUN(battery_draws_nothing_under_the_alert_band);
     RUN(balance_draws_nothing_under_the_alert_band);

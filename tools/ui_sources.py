@@ -214,6 +214,10 @@ SOURCES = [
     "protocols/hitec/hitec_live.c",
     "protocols/hitec/hitec_wire.c",
     "shared/ui/analyser_screen.c",
+    "shared/ui/analyser_lanes.c",
+    "shared/ui/analyser_pass.c",
+    "shared/ui/rx_pass_map.c",
+    "shared/ui/rx_pick.c",
     "shared/rxbus/rxbus_sbus.c",
     "shared/rxbus/rxbus_sumd.c",
     "shared/rxbus/rxbus_crsf.c",
@@ -352,6 +356,8 @@ SOURCES = [
     "shared/safety/bench_pair.c",
     # servo_node_link.c holds a node ARM to the touch-loss rule.
     "shared/safety/touch_loss.c",
+    # servo_screen.c posts the RECEIVER screen's ARM and its cancellation.
+    "shared/safety/rx_cancel.c",
     "shared/ui/motor_balance.c",
     "shared/ui/mbal_guide.c",
     # The label printer: SETUP > WIRELESS > PRINTER, and the requests and

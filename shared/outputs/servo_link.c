@@ -279,6 +279,35 @@ static __attribute__((noinline)) void sl_arm_surfaces(uint32_t ask)
 }
 
 /**
+ * @brief Ask the arming policy to arm the surfaces for a bank ARM, owned by
+ *        the receiver, through the arm_bank callback (arm_surfaces when the
+ *        context has none).
+ * @param ask The ARM's stamp (servo_cmd_t.ask).
+ */
+static __attribute__((noinline)) void sl_arm_bank(uint32_t ask)
+{
+    if (s_link.ctx->arm_bank != NULL) {
+        s_link.ctx->arm_bank(s_link.ctx->ctx, ask);
+    } else {
+        sl_arm_surfaces(ask);
+    }
+}
+
+/**
+ * @brief A bank ARM ends without arming: refuse its stamp, through the
+ *        refuse_arm callback.
+ * @param ask The ARM's stamp (servo_cmd_t.ask).
+ * @param why The reason.
+ */
+static __attribute__((noinline)) void sl_refuse_arm(uint32_t ask,
+                                                    servo_link_refuse_t why)
+{
+    if (s_link.ctx->refuse_arm != NULL) {
+        s_link.ctx->refuse_arm(s_link.ctx->ctx, ask, why);
+    }
+}
+
+/**
  * @brief A write of any width goes out one frame per exchange, each
  *        acknowledged before the next is sent (link_write_acked()).
  *
@@ -1290,8 +1319,104 @@ bool servo_link_rate_settled(void)
  * A servo command, onto the link: a position goes with its frame rate,
  * on the SERVO page (see write_servo_and_rate()).
  */
+/**
+ * @brief The receiver pass-through's ARM or DISARM: for the standard
+ *        outputs, never for the SERVO target.
+ *
+ * An ARM writes the CHAN_CFG of every surface of the bank under the
+ * command's range and speed (the endpoints the pass-through scales over),
+ * commands each of them to its center, then arms the surface role; it
+ * touches no programming port.  A channel the receiver feeds takes nothing
+ * from the center write.  A DISARM only disarms: the outputs the pass-through fed go to their
+ * rest by themselves.  A write that does not land arms nothing; the screen's
+ * wait for the answer ends.
+ *
+ * @param sv      The command.
+ * @param link_up Whether the link is up.
+ * @param stops   The stop count the command carries.
+ */
+static void servo_link_apply_bank(const servo_cmd_t sv, bool link_up,
+                                  uint32_t stops)
+{
+    if (sv.kind == SERVO_CMD_DISARM) {
+        sl_disarm(link_up);
+        return;
+    }
+    if (sv.kind != SERVO_CMD_ARM) {
+        return;
+    }
+    if (!link_up || !s_link.known) {
+        sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_LINK);
+        return;
+    }
+    /*
+     * The rate and the endpoints in the order write_servo_and_rate() keeps: a
+     * rate going up follows the endpoints, any other rate leads them, so
+     * the pins never carry 1000 to 2000us at 560Hz.  The SERVO page's rate is
+     * the bank's only while the standard outputs are the target; a port as
+     * the target owns it, and the bank keeps its slots' own rates.
+     */
+    const bool bank_rate = prog_link_target(s_link.ctx->prog) == 0u;
+    const uint16_t now_hz = servo_rate_now();
+    const bool rising = bank_rate && now_hz != SERVO_HZ_UNKNOWN
+                        && sv.frame_hz > now_hz;
+
+    if (bank_rate && !rising
+        && write_servo_rate(sv.frame_hz) != RATE_LANDED
+        && (now_hz == SERVO_HZ_UNKNOWN || now_hz > sv.frame_hz)) {
+        sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_RATE);
+        return;
+    }
+    {
+        link_msg_t reply;
+        uint16_t cfg[LINK_CC_COUNT];
+        uint16_t center[LINK_OUT_CHANNELS];
+        uint8_t first = 0u, count = 0u;
+
+        servo_cfg(&sv, cfg);
+        for (uint8_t i = 0u; i < LINK_OUT_CHANNELS; ++i) {
+            center[i] = (uint16_t)(LINK_CH_SPAN / 2u);
+        }
+        for (uint8_t at = 0u; servo_next_run(s_link.channels, at, &first, &count);
+             at = (uint8_t)(first + count)) {
+            if (servo_named(&sv)
+                && !servo_cfg_write(0u, first, count, cfg, &reply)) {
+                sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_CONFIG);
+                return;
+            }
+            /*
+             * Every surface of the bank is centered under the range just
+             * written, as SERVO's ARM does for the surfaces it does not
+             * drive: after a panel restart the IOmcu can still hold the
+             * command from before it on a surface the map leaves alone, and
+             * arming would render it.  A channel the receiver feeds takes
+             * nothing from this write (the IOmcu leaves it to the bus), so
+             * the receiver's outputs are not touched.  A write that is not
+             * acknowledged arms nothing.
+             */
+            if (!servo_cmd_write(0u, first, count, center, &reply)) {
+                sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_CENTER);
+                return;
+            }
+        }
+    }
+    if (rising && write_servo_rate(sv.frame_hz) == RATE_NO_ANSWER) {
+        sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_RATE);
+        return;
+    }
+    if (stops != sl_stop_count()) {
+        sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_STOP);
+        return;
+    }
+    sl_arm_bank(sv.ask);
+}
+
 void servo_link_apply(const servo_cmd_t sv, bool link_up, uint32_t stops)
 {
+    if (sv.bank) {
+        servo_link_apply_bank(sv, link_up, stops);
+        return;
+    }
     /* The drain has reached a command at least as new as any HOLD. */
     atomic_store(&s_link.hold_request, false);
     s_link.sbus_id = sv.sbus_id;

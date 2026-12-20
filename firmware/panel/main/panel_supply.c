@@ -1206,7 +1206,7 @@ void prog5v_watch_on(prog5v_on_t *out)
 {
     out->on = prog_supply_link_state(&s_psup_link) == PROG_SUPPLY_ON
               && arming_heartbeat(&s_arm, now_ms())
-              && !atomic_load(&s_disarm_request);
+              && !panel_disarm_pending();
     out->port  = prog5v_held_port() != PROG5V_HELD_NONE;
     out->cuts  = prog_supply_link_cuts(&s_psup_link);
     out->reads = prog_supply_link_on_reads(&s_psup_link);

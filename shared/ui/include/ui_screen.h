@@ -489,6 +489,9 @@ typedef enum {
     /** @brief The active servo's id, left of the other chips
      *         (ui_bench_status_t.servo_id). */
     UI_BAND_CHIP_SERVO,
+    /** @brief RX>PWM, while the receiver's channels drive PWM outputs: the
+     *         pass-through is LIVE or HOLD (rx_pass_map.h). */
+    UI_BAND_CHIP_RXPWM,
     UI_BAND_CHIP_COUNT
 } ui_band_chip_t;
 

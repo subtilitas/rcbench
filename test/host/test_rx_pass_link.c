@@ -473,6 +473,112 @@ TEST_CASE(the_link_going_down_ends_the_ask_and_a_new_link_reads_again)
     CHECK(feed().known);
 }
 
+TEST_CASE(the_armed_flag_follows_the_panel_after_the_link_is_lost)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    rx_pass_link_set_armed(&g_l, true);
+    CHECK(feed().armed);
+    rx_pass_link_lost(&g_l);                    /* lost while ARMED */
+    CHECK(feed().armed);
+    rx_pass_link_set_armed(&g_l, false);        /* the panel is SAFE */
+    CHECK(!feed().armed);
+    rx_pass_link_set_armed(NULL, true);
+    CHECK(!feed().armed);
+}
+
+TEST_CASE(servo_is_blocked_while_the_pass_through_may_be_on_and_not_known_to_be_off)
+{
+    fresh_link();
+    /* Link up, nothing read yet: unconfirmed. */
+    CHECK(rx_pass_link_unconfirmed(&g_l));
+    CHECK(rx_pass_link_servo_block(&g_l));
+    run(50u);
+    CHECK(!rx_pass_link_servo_block(&g_l));         /* read: ENABLE 0 */
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    CHECK(feed().enabled);
+    CHECK(rx_pass_link_servo_block(&g_l));          /* it feeds outputs */
+    /* Three unanswered status reads: the feed shows nothing enabled, and
+     * SERVO is still blocked. */
+    g_deaf_reads = true;
+    run(400u);
+    CHECK(!feed().enabled);
+    CHECK_EQ(feed().fed, 0u);
+    CHECK(feed().unconfirmed);
+    CHECK(rx_pass_link_servo_block(&g_l));
+    /* A read that answers: the IOmcu still has ENABLE 1. */
+    g_deaf_reads = false;
+    run(100u);
+    CHECK(rx_pass_link_servo_block(&g_l));
+    /* OFF, and a read that confirms ENABLE 0. */
+    ask(2u);
+    run(100u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    CHECK(!feed().unconfirmed);
+    CHECK(!rx_pass_link_servo_block(&g_l));
+    /* No page: nothing to wait for. */
+    rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS - 1u, LINK_CAP_RECEIVER);
+    CHECK(!rx_pass_link_servo_block(&g_l));
+}
+
+TEST_CASE(an_arm_waits_for_the_iomcus_map_to_be_the_panels)
+{
+    uint16_t want[LINK_RP_CHANNELS];
+
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    CHECK(rx_pass_link_arm_ok(&g_l));
+    CHECK_EQ(feed().map_diff, 0u);
+    /* An edit of one entry with an invalid sibling in the same 4-register
+     * frame: the IOmcu refuses the frame whole, and its map stays. */
+    memcpy(want, g_map, sizeof(want));
+    g_map[0] = 3u;
+    g_map[1] = 99u;
+    ask(1u);
+    run(100u);
+    CHECK(feed().map_refused);
+    CHECK_EQ(reg(LINK_RP_MAP), 1u);
+    CHECK(!rx_pass_link_arm_ok(&g_l));
+    CHECK((feed().map_diff & 0x3u) == 0x3u);
+    /* The map reconciled: a write, a read back, and ARM may go. */
+    g_map[0] = 3u;
+    g_map[1] = 2u;
+    ask(1u);
+    run(100u);
+    CHECK_EQ(reg(LINK_RP_MAP), 3u);
+    CHECK_EQ(feed().map_diff, 0u);
+    CHECK(rx_pass_link_arm_ok(&g_l));
+    /* Before the first read nothing is known. */
+    rx_pass_link_lost(&g_l);
+    CHECK(!rx_pass_link_arm_ok(&g_l));
+}
+
+TEST_CASE(an_arm_is_applied_only_while_the_pass_through_is_asked_for_and_enabled)
+{
+    fresh_link();
+    CHECK(!rx_pass_link_arm_ok(&g_l));
+    CHECK(!rx_pass_link_arm_ok(NULL));
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    CHECK(rx_pass_link_arm_ok(&g_l));
+    ask(2u);                                    /* OFF: the ask is gone at once */
+    CHECK(!rx_pass_link_arm_ok(&g_l));
+    run(100u);
+    CHECK(!rx_pass_link_arm_ok(&g_l));
+    ask(1u);
+    run(100u);
+    CHECK(rx_pass_link_arm_ok(&g_l));
+    rx_pass_link_lost(&g_l);
+    CHECK(!rx_pass_link_arm_ok(&g_l));
+}
+
 TEST_CASE(an_iomcu_before_4_53_or_without_the_receiver_pages_is_left_alone)
 {
     fresh_link();
@@ -873,6 +979,10 @@ int main(void)
     RUN(the_panels_stop_ends_the_ask_with_the_reason_stop);
     RUN(a_stop_leaves_an_ask_that_was_never_made_alone);
     RUN(the_link_going_down_ends_the_ask_and_a_new_link_reads_again);
+    RUN(the_armed_flag_follows_the_panel_after_the_link_is_lost);
+    RUN(servo_is_blocked_while_the_pass_through_may_be_on_and_not_known_to_be_off);
+    RUN(an_arm_waits_for_the_iomcus_map_to_be_the_panels);
+    RUN(an_arm_is_applied_only_while_the_pass_through_is_asked_for_and_enabled);
     RUN(an_iomcu_before_4_53_or_without_the_receiver_pages_is_left_alone);
     RUN(a_minor_of_4_53_exactly_has_the_page);
     RUN(a_board_that_refuses_the_page_ends_the_ask_and_is_left_alone);

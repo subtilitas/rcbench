@@ -164,6 +164,63 @@ The decoder (`protocols/sumd`) is written from that document.
 - The channel count is a receiver setting. A receiver set to 2 channels sends
   2-word frames, and the lanes past CH02 stay empty.
 
+## Receiver to PWM outputs
+
+From link protocol 4.55 the IOmcu can decode the line of an S.BUS or a SUMD
+receiver and drive PWM outputs from its channels (the page `RX_PASS`,
+[LinkRx](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)). The panel holds
+the map and the switch; the pulse does not pass through the panel.
+
+1. Open RECEIVER and choose the bus and the port the receiver is on. A bus
+   other than S.BUS or SUMD is refused.
+2. On OUTPUTS, in the overview (protocol OFF), tap a servo PWM output. Its list
+   names the output and offers CH 1 to CH 16, REVERSE and REMOVE. The output
+   follows the receiver channel you tap: the receiver's 1000us to 2000us is
+   scaled over the output's own pulse endpoints. A throttle output, a DShot
+   output and a PPM output take no channel. The map is kept in the panel's
+   settings and stays after a restart.
+3. On RECEIVER, tap PASS-THROUGH. It reads ON in green once the IOmcu enables
+   it; the right slot shows the state and, where there is one, why it is not
+   running. While the bench is ARMED the map and the switch take no change:
+   switch to SAFE first.
+4. While the pass-through is enabled and the bench is SAFE, the right footer
+   slot holds ARM, a 2s hold. It arms the surface role through the same
+   arming service as the ARM of SERVO, so ARMED, the band, STOP and every stop
+   path behave as for any ARM; the mapped outputs pulse once they are LIVE
+   or HOLD. The slot then reads DISARM, which acts on the press. Leaving
+   RECEIVER while it holds an ARM sent from there sends a DISARM, as SERVO
+   and SERVO NODE do on leaving; the pass-through stays enabled and nothing
+   pulses unarmed.
+
+The band shows the chip RX>PWM while the state is LIVE or HOLD, on every
+screen. A tap on the chip opens its box. RAW DATA lists each mapped output as
+`PWM02 <- CH1 1,512us`, with REV for a reversed one.
+
+| State | Output |
+| --- | --- |
+| WAIT | no pulse: fewer than 3 good frames since ON |
+| LIVE | follows the receiver |
+| HOLD | holds the last value: one frame was lost or dropped |
+| FAILSAFE | no pulse at once; the receiver's failsafe flag is set |
+| SILENT | no pulse: no good frame in 100ms |
+
+After FAILSAFE, SILENT or WAIT the output returns after 3 good frames in a
+row, with no new ARM. STOP, an error, a lost link, a lost heartbeat and a
+receiver line that stops switch the pass-through off; PASS-THROUGH reads OFF
+and a tap switches it on again. The pass-through always starts OFF after a
+restart of the panel or the IOmcu. Arming is per role
+and bank-wide, so while any output is fed (the pass-through enabled with a
+mapped output) no SERVO ARM of any target is accepted. The same holds while the panel does not know the pass-through is off: before the first status read after the link comes up, after 3 status reads in a row went unanswered, while an OFF is owed and while ON is not yet read back. An ENABLE 1 sent, answered or not, and a map frame sent while the IOmcu may be enabled, count the mapped outputs as fed from then on; only a status read after it, which reads ENABLE 0 or the outputs not fed, clears them: an acknowledgement alone never does, neither does a read from before, and a lost link keeps them until a read after the link is back. The screen says `The pass-through state is being confirmed. Try again in a moment.`, and the control task checks it again where the ARM is applied. A read that says ENABLE 0, or an IOmcu without the page, ends the wait; the surface role is
+armed from RECEIVER. RECEIVER's ARM is refused while a SERVO run holds the
+role. OFF while armed is always taken: the mapped outputs go back to the
+bench at rest. Boards 3 and 4 and an IOmcu before 4.55
+do not offer the page.
+
+Limits: CRSF, EX Bus and the automatic bus choice are not decoded on the IOmcu;
+the list on OUTPUTS reaches bank channels 1 to 8 of the first OUTPUTS page;
+the pulse timing on a pin, the latency figures and the behaviour on a
+receiver and a servo are not measured.
+
 ## CRSF
 
 Source: TBS, Crossfire protocol specification,

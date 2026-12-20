@@ -195,6 +195,18 @@ standardmäßig AUS, und mit AUS zeigt das Band FEHLER 10.
   läuft und 1000ms danach lässt das Band Bit 10 weg, als HWSTOP und als
   FEHLER 10.
 
+### Chip RX>PWM
+
+![Der Kasten RX>PWM](img/de/band-rxpwm.png)
+
+Steuert der IOmcu PWM-Ausgänge aus dem Empfänger und ist der Zustand LIVE
+oder HALTEN, zeigt das Band RX>PWM in der Akzentfarbe, zwischen dem
+Servo-Chip und LINK. Sein Kasten sagt, dass die Kanäle des Empfängers die
+zugeordneten Ausgänge setzen und dass RECEIVER, STOP, ein verlorener Link und
+eine ausfallende Empfängerleitung die Durchleitung ausschalten. Der Chip
+entfällt, wo er rechts von x 272 nicht passt. WARTEN, FAILSAFE, SILENT und AUS
+zeigen keinen Chip.
+
 ### Servo-Chip
 
 ![Der Chip eines gescannten Servos und sein Kasten](img/de/band-servo.png)
@@ -4286,6 +4298,76 @@ eingeschaltetem Ausgang öffnet die Liste nicht.
 
 ![Receiver](img/de/analyser.png)
 
+### Durchleitung auf die PWM-Ausgänge
+
+![ROHDATEN mit der Durchleitung LIVE](img/de/analyser-pass-rbmod.png)
+
+![Die Durchleitung bei ARMED abgelehnt](img/de/analyser-pass-armed-rbmod.png)
+
+Der mittlere Platz der Fußleiste ist der Schalter DURCHLEITUNG, 328 x 48px,
+mit `DURCHLEITUNG: AUS` oder `DURCHLEITUNG: EIN` in 12 x 24. Er ist ein Tipp,
+kein Halten: er schaltet keine Spannung und keine Versorgung, und ein Ausgang
+pulst erst nach dem ARM der Oberflächen-Rolle, das dieser Bildschirm trägt
+(unten). EIN wirkt beim Loslassen auf dem
+Schalter, bei SAFE, mit einem IOmcu ab Link 4.55 und dem Bus S.BUS oder SUMD;
+sonst nennt die Zeile unter dem Zustand den Grund (`PRÜFSTAND ARMED: ERST
+SAFE`, `IOMCU ZU ALT: BRAUCHT 4.55`, `KEIN LINK ZUM IOMCU`, `Durchleitung: der
+IOmcu decodiert nur S.BUS und SUMD.`). AUS wirkt beim Drücken und wird nie
+abgelehnt. Bei ausgeschalteter Durchleitung nennt der rechte Platz den
+Zustand (AUS, WARTEN, LIVE, HALTEN, FAILSAFE, SILENT) und darunter den Grund
+in 12 x 24.
+
+![ROHDATEN mit ARMED von RECEIVER aus](img/de/analyser-pass-disarm-rbmod.png)
+
+Solange die Durchleitung freigegeben ist, ziehen der Zustand und sein Grund
+unter den Namen RECEIVER im linken Platz um (das Zustandswort und der Grund,
+höchstens 31 Zeichen), und der rechte Platz, 328 x 48px, trägt ARM: ein
+Halten von 2s in den Farben jedes ARM (grün, das zu rot übergeht), `ARMING`
+in Bernstein, solange der Prüfstand nicht geantwortet hat (höchstens 3s; danach geht ein DISARM, und das Band sagt `Keine Antwort auf ARM in 3s: DISARM gesendet.`; ein später eintreffendes ARM wird mit einem weiteren zurückgenommen), und
+`DISARM` in Rot, sobald der Prüfstand ARMED ist; es wirkt beim Drücken. ARM
+setzt die Oberflächen-Rolle über den Arming-Dienst des Panels, mit dem
+Pulsbereich des SERVO-Profils als den Grenzen, über die der Empfänger
+skaliert wird, so dass ARMED, das Band, STOP und jeder Stopp-Weg wie bei jedem
+ARM wirken. Es nimmt einen Druck nur bei SAFE und solange kein SERVO-Lauf die
+Rolle hält (`Ein SERVO-Lauf hält die Ausgänge. Erst beenden.`). Ein Halten
+endet, wenn der Finger den Platz verlässt, der Prüfstand scharf wird oder die
+Durchleitung ausgeht. Ein Halten gehört dem Kontakt, der es begonnen hat: seine
+Bewegungen und sein Abheben erreichen es, was sonst offen oder gehalten ist,
+und ein zweiter Finger anderswo lässt es weiterlaufen, wie beim ARM-Halten von
+SERVO. AUS und DISARM wirken mit dem Druck, was auch darüber offen ist: die Liste von EMPFÄNGER und die Hilfeblase oder die Anleitung des RX>PWM-Chips, die mit dem Druck schließen. Jedes Ende eines ARM beendet auch ein Halten, das noch nichts angefordert hat, so dass auf ein AUS kein ARM folgt. Die Steuerung wendet ein ARM der Durchleitung nur an, solange die Durchleitung an ist, und lehnt es sonst mit `Durchleitung ist aus: ARM abgelehnt.` ab. Jedes Ende eines ARM (AUS, Verlassen, ein verlorener Touch, die 3s
+Wartezeit, ein verlorener Link, die Durchleitung, die aus irgendeinem Grund
+ausgeht) nimmt ein ARM zurück, das das Panel noch nicht abgeholt hat, und
+sendet ein DISARM; der Teil verfolgt das ARM weiter, welcher Bildschirm auch
+gezeigt wird, bis der Prüfstand SAFE gesehen wird, so dass ein spät
+eintreffendes ARM zurückgenommen wird. Mit den Standard-Ausgängen als
+SERVO-Ziel schreibt ARM die Bildrate und die Grenzen des Profils in der
+Reihenfolge, die der IOmcu annimmt (zuerst die niedrigere Rate, wenn die Pulse
+länger werden, zuerst die Grenzen, wenn die Rate steigt). ARM gilt für die Standard-Ausgänge, welches Ziel
+SERVO auch hat: sein Pulsbereich und seine Geschwindigkeit gehen an die
+Oberflächen der Bank, und ein Programmierport als SERVO-Ziel bekommt nichts.
+Bevor der Prüfstand scharf wird, bekommt jede Oberfläche der Bank unter diesem
+Bereich den Befehl auf ihre Mitte, so dass eine Oberfläche, die die Zuordnung
+auslässt, keinen Befehl aus der Zeit vor einem Neustart des Panels wieder
+aufnimmt; ein Kanal, den der Empfänger speist, nimmt davon nichts. Ein Schritt der Vorbereitung, der abgelehnt oder nicht beantwortet wird (kein Link, die Bildrate, der Pulsbereich, das Zentrieren), oder ein Stopp dazwischen setzt nichts scharf und lehnt das ARM unter seinem Stempel ab, mit dem Grund im Band (`Kein Link zum IOmcu: ARM abgelehnt.`, `Der IOmcu nahm keine Bildrate: ARM abgelehnt.`, `Der IOmcu nahm keinen Pulsbereich: ARM abgelehnt.`, `Der IOmcu zentrierte die Ausgänge nicht: ARM abgelehnt.`); der Bildschirm liest die Ablehnung und beendet das Eigentum. Die ARM-Nebenwirkungen des SERVO-Bildschirms (die Absicherung des
+Profils, die Ruhe nach einer Profiländerung) wirken nicht auf ein ARM von
+RECEIVER. ARM wartet, bis ein Lesen von RX_PASS zeigt, dass jeder MAP-Eintrag auf dem IOmcu der ist, den das Panel will (EIN wartet vor dem Freigeben auf dasselbe); weicht einer ab, etwa weil der IOmcu einen Map-Frame wegen eines ungültigen Eintrags ganz abgelehnt hat, wird ein Druck auf ARM abgelehnt und der erste abweichende Ausgang genannt (`GPIO 7: der IOmcu hat eine andere Zuordnung. ARM bis zur Übereinstimmung abgelehnt.`); die Steuerung prüft dasselbe dort, wo das ARM angewendet wird. Eine Änderung in OUTPUTS und eine vom IOmcu gemeldete Belegung (ein Ersatzboard, eine Wiederherstellung), die einen Ausgang ohne PWM eines Servos zurücklässt, nimmt seinen Eintrag aus der Zuordnung, speichert das und sagt es im Band (`OUT03 ist aus der Empfängerzuordnung: kein Servo-PWM mehr.`). Die Arming-Logik hält fest, wer den geltenden Arm verlangt hat (MOTOR, SERVO, RECEIVER); RECEIVER liest DISARM, ARMED und das Ende des eigenen Arms nur an einem Arm, den es besitzt, und ein DISARM von RECEIVER beendet keinen Arm, den ein anderer Bildschirm verlangt hat. Jedes eigene Ende von RECEIVER (OFF, Verlassen, ein verlorener Touch, die 3s Wartezeit, ein Stopp) hebt eine Zahl über jedes bis dahin gesendete ARM. Die Zahl wächst nur und ist kein Eintrag einer Warteschlange. Ein ARM auf oder unter ihr wird überall abgelehnt, wo es wartet, und ein geltender Arm auf oder unter ihr wird disarmed und hält den Heartbeat sofort zurück, wie jedes DISARM, sodass ein blockierender Austausch die Ausgänge nicht weiter treibt. Ein Arm, der vor dem Eintreffen abgebrochen wird, lehnt seinen Stempel ab, was das Eigentum beendet. Ein DISARM von RECEIVER gibt die Standard-Ausgänge allein durch das Disarm frei: es fordert keine Freigabe des SERVO-Ziels an, so dass ein dort gewählter Programmierport kein Schreiben von Mitte, Bereich oder Rate bekommt. Ein ARM-Befehl behält seinen Stempel über die 3s Wartezeit hinaus, bis
+der Prüfstand ihn annimmt oder ablehnt; eine späte Ablehnung beendet daher das
+Eigentum.
+AUS und DISARM wirken beim Drücken auch bei geöffneter Liste oder gehaltenem
+anderem Bedienelement; EIN und ARM nicht. Verlässt man RECEIVER, während ein von dort gesendetes
+ARM steht, beantwortet oder nicht, geht ein DISARM; das Eigentum an einem ARM
+endet nur mit der Ablehnung des Prüfstands, einem hier gedrückten DISARM oder
+wenn der Prüfstand ARMED und dann SAFE gesehen wird. Ein ARM von einem anderen
+Bildschirm bleibt. Die
+Durchleitung bleibt beim Verlassen freigegeben. Bei ARMED sind ENABLE und die
+Zuordnung gesperrt, nach dem eigenen Arming-Zustand des Panels (ein bei ARMED verlorener Link lässt sie wieder frei, sobald das Panel SAFE ist); AUS wirkt und gibt die zugeordneten Ausgänge in Ruhe an
+den Prüfstand zurück.
+
+ROHDATEN listet jeden zugeordneten Ausgang rechts der Rohbytes, 8 Zeilen je
+Spalte im Abstand von 24px: `PWM02 <- CH1 1,512us`, bei einem umgekehrten mit
+`REV` dahinter. Ein Ausgang ohne Puls zeigt `--` in der blassen Farbe. Das Panel liest die Pulse (alle 100ms) nur, solange ROHDATEN einen zugeordneten Ausgang zeigt. Die
+Zuordnung wird auf [OUTPUTS](#outputs) bearbeitet; die Liste nimmt keinen Tipp.
+
 RECEIVER zeigt sechzehn Kanäle in zwei Spalten mit je acht 38px hohen
 Spuren. Jede enthält Kanalname in 10 x 20, Verlauf, einen 56px breiten
 Balken für den aktuellen Wert und Mikrosekunden in 8 x 16. Der Verlauf
@@ -4309,7 +4391,7 @@ BAD TAIL (BAD CRC bei einem Bus, dessen Frames mit einem CRC enden) und LEITUNG 
 CH17 und CH18 stehen nebeneinander, zeigen gesetzte Digitalkanäle, sind
 nicht antippbar und erscheinen nur bei S.BUS. KANÄLE
 und ROHDATEN sind 150 x 48px große Registerkarten. ROHDATEN zeigt die
-Bytes des letzten Frames, acht pro Zeile, bis zu 72 Bytes, sowie Decoderzähler in 8 x 16.
+Bytes des letzten Frames, acht pro Zeile, bis zu 72 Bytes, sowie Decoderzähler in 8 x 16 und die Liste der Ausgänge, die der Empfänger steuert (unten).
 Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und hat weder Halte-Taste noch OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
 
 Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit AUTO, S.BUS, SUMD, CRSF, EX125 und EX250) und der Programmierport,
@@ -10697,6 +10779,27 @@ IDENTITY-Register 5 am Link des IOmcu (Board 2).
   mit der Zeile oben abgelehnt.
 
 ![PWM03 von SERVO PWM unter DSHOT300 angetippt](img/de/outputs-rbmod-take.png)
+
+![Die Empfängerliste an einem Servo-Ausgang](img/de/outputs-rbmod-rx.png)
+
+In der Übersicht (Protokoll OFF) öffnet ein Tipp auf einen Servo-PWM-Ausgang
+die Liste `PWM02 VOM EMPFÄNGER` unter seiner Zelle: K 1 bis K 16 in 4 Zeilen zu
+je 4, und UMKEHREN und ENTFERNEN in einer Zeile halber Breite, jede mindestens
+48px hoch. Ein Tipp ordnet den Bankkanal des Ausgangs diesem Empfängerkanal zu
+und schließt die Liste; UMKEHREN dreht einen zugeordneten Eintrag (die 1000us
+bis 2000us des Empfängers, gespiegelt über die Grenzen des Ausgangs);
+ENTFERNEN gibt den Ausgang an den Prüfstand zurück. Die belegte Zelle zeigt
+`RX CH5` oder `RX CH5 R` in ihrer Unterzeile. Ein Druck neben der Liste
+schließt sie. Bei ARMED sind die Zeilen gedimmt und nehmen keinen Druck, und
+der Titel lautet `ARMED: NUR IN SAFE ÄNDERN`; ein Prüfstand, der zwischen Drücken und Loslassen einer Zeile auf ARMED geht, schreibt nichts. Ein Tipp innerhalb von 400ms nach
+dem Schließen der Liste wird verbraucht. Von hier aus werden die ersten 8
+Bankkanäle zugeordnet, die der ersten OUTPUTS-Seite. Die Liste und ROHDATEN nennen einen Ausgang nach dem Pin, der ihn trägt
+(`PWM02` auf dem Carrier, `GPIO 5` auf einem anderen Board); ein Bankkanal, den
+kein gebundener Pin trägt, heißt `OUT06`. Ein Gas-Pin (MOTOR PWM),
+ein DShot- und ein PPM-Pin öffnen keine Liste. Die Boardansicht hat keine
+Liste. Die Zuordnung steht in den Einstellungen `rxp_map0` bis `rxp_map15`, je Bankkanal eine (0 =
+Prüfstand, Bits 0 bis 7 der Empfängerkanal, Bit 8 umgekehrt) und bleibt nach
+einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und jeder Weg, der die Einstellungen ändert, auch LOAD SETTINGS und ein Verwerfen nach einem fehlgeschlagenen Speichern, meldet den Eintrag an den IOmcu; die Zuordnungs-Einstellungen sind bei ARMED gesperrt, LOAD SETTINGS führt sie dann als gesperrt auf und lässt sie); der Schalter auf RECEIVER nicht (beim Start immer AUS).
 
 ![Ein Eintrag PROG PORT auf dem Carrier](img/de/outputs-rbmod-port.png)
 

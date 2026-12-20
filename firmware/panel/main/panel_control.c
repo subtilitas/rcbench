@@ -414,7 +414,7 @@ void control_pump(void)
      * is not worth latching the far end's failsafe.
      */
     beat(arming_heartbeat(&s_arm, now_ms())
-         && !atomic_load(&s_disarm_request));
+         && !panel_disarm_pending());
 }
 
 /*

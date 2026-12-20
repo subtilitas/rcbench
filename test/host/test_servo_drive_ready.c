@@ -31,6 +31,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "servo_rauto_kst_rig.h"
+#include "rx_pass_map.h"
 #include "ui_setlist.h"
 
 /* LIVE's rows, and RUDDER's, as the card orders them; SWEEP's are
@@ -692,9 +693,49 @@ TEST_CASE(other_faults_take_no_clear_and_fault_10_refuses_at_once)
     no_failsafe();
 }
 
+/* An output the receiver pass-through feeds is no output SERVO can sweep or
+ * hold: ARM is refused, red, naming the first fed output.  A programming
+ * port as the target is no channel of the map. */
+TEST_CASE(arm_is_refused_while_the_receiver_feeds_an_output_of_the_target)
+{
+    rx_pass_feed_t f;
+
+    pd_off_on_live();
+    memset(&f, 0, sizeof(f));
+    f.up = true;
+    f.has_page = true;
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    f.fed = 0x0004u;
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    rxp_ui_feed(&f);
+    rdy_row_t r = drow(LV_ARM);
+    CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+    CHECK(drive_hold_blocked(NULL) != NULL);
+    CHECK_STR_EQ(rxp_servo_refusal(),
+                 "OUT03 is driven by the receiver pass-through. Switch it off first.");
+    CHECK(strncmp(drow(LV_ARM).value, "OUT03", 5) == 0);
+    /* Off, or nothing fed: ARM as before. */
+    f.fed = 0u;
+    rxp_ui_feed(&f);
+    CHECK_EQ(drow(LV_ARM).st, (uint8_t)RDY_SEQ);
+    f.fed = 0x0004u;
+    f.enabled = false;
+    rxp_ui_feed(&f);
+    CHECK_EQ(drow(LV_ARM).st, (uint8_t)RDY_SEQ);
+    f.enabled = true;
+    rxp_ui_feed(&f);
+    settings_set(SET_SERVO_TARGET, 1.0f);      /* a port: the role is bank-wide */
+    CHECK(rxp_servo_refusal() != NULL);
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    rxp_ui_feed(NULL);
+    CHECK(rxp_servo_refusal() == NULL);
+}
+
 int main(void)
 {
     RUN(each_screen_names_its_rows_and_shows_no_supply_box);
+    RUN(arm_is_refused_while_the_receiver_feeds_an_output_of_the_target);
     RUN(on_the_carrier_arm_switches_port_pwm_and_5v_then_arms);
     RUN(the_5v_read_back_has_1000ms_and_a_late_one_ends_all_off);
     RUN(a_pd_mini_off_is_switched_on_by_arm_and_disarm_switches_it_off);

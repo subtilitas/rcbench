@@ -157,6 +157,15 @@ typedef enum {
     ARMING_ACT_GIVE_UP,
 } arming_action_t;
 
+/** @brief Who asked the arm in force or waiting, for arming_owner(). */
+typedef enum {
+    ARMING_OWNER_NONE = 0,   /**< no arm in force or waiting              */
+    ARMING_OWNER_MOTOR,      /**< the MOTOR screen's throttle arm         */
+    ARMING_OWNER_SERVO,      /**< the SERVO screen's surface arm          */
+    ARMING_OWNER_RECEIVER,   /**< the RECEIVER screen's arm of the pass-through */
+    ARMING_OWNER_OTHER,      /**< any other ask (the servo node's run)     */
+} arming_owner_t;
+
 /**
  * @brief The state of the arming policy: the stop latch, the arm in progress
  *        and the run clock.  arming_init() clears it and the arming_*() calls
@@ -250,6 +259,8 @@ typedef struct {
      *        arming_request_arm_ask() took it; 0 for an arm asked without one.
      */
     uint32_t ask;
+    /** @brief Who asked it, an arming_owner_t; read through arming_owner(). */
+    uint8_t  owner;
     /**
      * @brief The stamp of the newest ask refused: given up by
      *        arming_refused(), at ARMING_HS_ARMED or by ARMING_ACT_GIVE_UP,
@@ -477,6 +488,54 @@ void arming_request_arm_roles(arming_t *a, uint32_t now_ms, uint8_t roles);
  */
 void arming_request_arm_ask(arming_t *a, uint32_t now_ms, uint8_t roles,
                             uint32_t ask);
+
+/**
+ * @brief arming_request_arm_ask(), and who asks: the owner the arm in force
+ *        or waiting carries until it ends.  arming_request_arm_ask() is this
+ *        with ARMING_OWNER_OTHER.
+ *
+ * @param a Policy state.
+ * @param now_ms Current time, in milliseconds.
+ * @param roles Non-zero set of the caller's role bits; 0 is ignored.
+ * @param ask The screen's stamp of the ask; 0 for none.
+ * @param owner An arming_owner_t other than NONE.
+ */
+void arming_request_arm_owner(arming_t *a, uint32_t now_ms, uint8_t roles,
+                              uint32_t ask, arming_owner_t owner);
+
+/**
+ * @brief Who asked the arm in force or waiting.
+ *
+ * @param a Policy state.
+ * @return An arming_owner_t; NONE when nothing is armed or arming, and for
+ *         NULL.
+ */
+arming_owner_t arming_owner(const arming_t *a);
+
+/**
+ * @brief The stamp of the ask of the arm in force or waiting.
+ *
+ * @param a Policy state.
+ * @return The stamp; 0 for none, and for NULL.
+ */
+uint32_t arming_ask(const arming_t *a);
+
+/**
+ * @brief Whether a disarm is pending for the arm in force: the one every
+ *        screen posts, or the RECEIVER screen's cancellation (rx_cancel.h),
+ *        which counts only for an arm the receiver owns and whose stamp is at
+ *        or below the watermark.  One predicate for the heartbeat's inhibit
+ *        and for the disarm's service, so a RECEIVER DISARM gets the fail-safe
+ *        path of any DISARM and never ends another screen's run.
+ *
+ * @param disarm_request A disarm posted by any screen or an error.
+ * @param owner          arming_owner() of the arm now.
+ * @param ask            arming_ask() of the arm now.
+ * @param cancel_upto    rx_cancel_upto().
+ * @return true when the arm in force is to be disarmed.
+ */
+bool arming_disarm_pending(bool disarm_request, arming_owner_t owner,
+                           uint32_t ask, uint32_t cancel_upto);
 
 /**
  * @brief An ask refused before it reached the policy: a pressed STOP

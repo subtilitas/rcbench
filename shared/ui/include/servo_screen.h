@@ -260,6 +260,54 @@ void servo_screen_knob_cancel(void);
 bool servo_screen_take(servo_cmd_t *out);
 
 /**
+ * @brief The RECEIVER screen's ARM or DISARM of the surface role, for the
+ *        receiver pass-through: it carries the SERVO profile's range and
+ *        rate (the endpoints the pass-through scales over) and goes the way
+ *        a SERVO command goes (servo_screen_rx_take()), through the panel's
+ *        arming service, addressed to the standard outputs whatever the SERVO
+ *        target is (servo_cmd_t.bank).  It touches none of SERVO's own state: a SERVO ARM
+ *        on an output the receiver feeds stays refused.
+ * @param kind SERVO_CMD_ARM or SERVO_CMD_DISARM; any other kind is ignored.
+ * @param ask  The stamp of an ARM (ui_value_new_ask()), named back by the
+ *             refusal; ignored for a DISARM.
+ * @return false for another kind, and for an ARM while a SERVO run holds the
+ *         surface role (servo_screen_holds_surface_role()): one owner of the
+ *         role at a time; true when the command is pending.
+ */
+bool servo_screen_rx_post(servo_cmd_kind_t kind, uint32_t ask);
+
+/**
+ * @brief Whether the SERVO screen owns the surface role now: its ARM asked,
+ *        pending or given, or a step sequence, limit run or RUDDER AUTO run
+ *        under way.
+ * @return true while it does.
+ */
+bool servo_screen_holds_surface_role(void);
+
+/**
+ * @brief The RECEIVER screen no longer owns the bench's ARM (it was refused,
+ *        withdrawn or answered by a SAFE bench): SERVO's ARM-side effects
+ *        act on the bench again.  The SERVO screen sets the ownership when
+ *        servo_screen_rx_post() takes an ARM and clears it on every disarm.
+ */
+void servo_screen_rx_owner_end(void);
+
+/**
+ * @brief Touch events were lost: an ARM servo_screen_rx_post() left and the
+ *        panel has not collected is withdrawn, as svs_cancel() withdraws
+ *        SERVO's.  A pending DISARM stays.
+ * @return true when an ARM was withdrawn.
+ */
+bool servo_screen_rx_cancel(void);
+
+/**
+ * @brief Take the command servo_screen_rx_post() left, once.
+ * @param out Takes it.
+ * @return true when one was pending.
+ */
+bool servo_screen_rx_take(servo_cmd_t *out);
+
+/**
  * @brief Take the CLEAR ARM + START's steps ask (servo_start_seq.h, step
  *        FAILSAFE CLEAR), once.  The application writes CLEAR to the
  *        IOmcu's control page as ARM's own CLEAR, while SAFE, and reads

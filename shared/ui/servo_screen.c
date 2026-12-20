@@ -40,6 +40,7 @@
 
 #include "kst_panel.h"
 #include "outputs.h"
+#include "rx_cancel.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
 #include "servo_sweep.h"
@@ -244,10 +245,11 @@ void post(servo_cmd_kind_t kind, uint16_t us)
         && kind != SERVO_CMD_ARM) {
         return;
     }
-    /* No ARM on a node target this screen does not drive: the local
+    /* No ARM on a node target this screen does not drive, nor on an output
+     * the receiver feeds, whatever mode asks: the local
      * outputs never stand in for it (servo_node_target.h). */
     if (kind == SERVO_CMD_ARM) {
-        const char *node = servo_node_target_arm_refusal();
+        const char *node = servo_arm_refusal();
         if (node != NULL) {
             ui_router_set_alert(node);
             return;
@@ -291,8 +293,11 @@ void post(servo_cmd_kind_t kind, uint16_t us)
         s.arm_profile_rev = s.profile_rev;
         s.pending.ask = ui_value_new_ask();
         ui_value_ask_arm(&s.gate, s.pending.ask);
+        s.arm_own = true;
+        s.rx_arm = false;
     } else if (kind == SERVO_CMD_DISARM) {
         ui_value_drop_arm(&s.gate);
+        s.arm_own = false;
     }
     /* The range travels with the pulse: the panel configures the channel
      * from it, and a narrow servo's 760us center is below a standard
@@ -322,6 +327,68 @@ void post(servo_cmd_kind_t kind, uint16_t us)
     s.pending.sweep_mhz      = sw ? s.sw.cfg.mhz : 0u;
     s.pending.sweep_span     = sw ? s.sw.cfg.amplitude : 0u;
     s.pending.sweep_dwell_ms = sw ? s.sw.cfg.dwell_ms : 0u;
+}
+
+/** @brief The RECEIVER screen's ARM or DISARM, not yet taken. */
+static servo_cmd_t s_rx_cmd;
+
+bool servo_screen_holds_surface_role(void)
+{
+    return s.gate.arm_asked || s.pending.kind == SERVO_CMD_ARM
+           || (s.gate.armed && s.arm_own) || svs_seq_busy()
+           || servo_limrun_running(&s.lim) || servo_rauto_running(&s.ra.run);
+}
+
+bool servo_screen_rx_post(servo_cmd_kind_t kind, uint32_t ask)
+{
+    if (kind != SERVO_CMD_ARM && kind != SERVO_CMD_DISARM) {
+        return false;
+    }
+    /* One owner of the surface role at a time. */
+    if (kind == SERVO_CMD_ARM && servo_screen_holds_surface_role()) {
+        return false;
+    }
+    if (kind == SERVO_CMD_ARM) {
+        s.rx_arm = true;
+        rx_cancel_posted(ask);
+    } else {
+        rx_cancel_end();    /* every ARM posted so far is cancelled, durably */
+    }
+    memset(&s_rx_cmd, 0, sizeof(s_rx_cmd));
+    s_rx_cmd.kind = kind;
+    s_rx_cmd.bank = true;
+    s_rx_cmd.ask = kind == SERVO_CMD_ARM ? ask : 0u;
+    /* The surfaces' range and rate are the SERVO profile's: the
+     * pass-through scales the receiver's pulse over these endpoints. */
+    cmd_range(&s_rx_cmd.min_us, &s_rx_cmd.max_us);
+    s_rx_cmd.frame_hz = s.frame_hz;
+    s_rx_cmd.slew_per_s = svs_slew_of(s.speed_pct);
+    return true;
+}
+
+void servo_screen_rx_owner_end(void)
+{
+    s.rx_arm = false;
+}
+
+bool servo_screen_rx_cancel(void)
+{
+    if (s_rx_cmd.kind == SERVO_CMD_ARM) {
+        s_rx_cmd.kind = SERVO_CMD_NONE;
+        rx_cancel_end();
+        return true;
+    }
+    return false;
+}
+
+bool servo_screen_rx_take(servo_cmd_t *out)
+{
+    if (out == NULL || s_rx_cmd.kind == SERVO_CMD_NONE) {
+        return false;
+    }
+    *out = s_rx_cmd;
+    s_rx_cmd.kind = SERVO_CMD_NONE;
+    return true;
 }
 
 /*
@@ -356,7 +423,7 @@ void reissue(void)
         /* Nothing that drives is said again while the value is not live.
          * An arm on its way is answered with the rest, as below, and so is
          * a bench on its way down. */
-        if (s.gate.armed || s.gate.arm_asked) {
+        if ((s.gate.armed && !s.rx_arm) || s.gate.arm_asked) {
             release();
             s.arm_profile_rev = s.profile_rev;
         }
@@ -393,7 +460,7 @@ void reissue(void)
         s.df.restating = true;
         post(SERVO_CMD_POSITION, svs_deg_to_us(s.commanded_deg));
         s.df.restating = false;
-    } else if (s.gate.armed || s.gate.arm_asked) {
+    } else if ((s.gate.armed && !s.rx_arm) || s.gate.arm_asked) {
         /*
          * Resting on an armed bench: the rest restated under the profile now
          * in force, its range and its frame rate, which the panel orders so
