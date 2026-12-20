@@ -10,6 +10,7 @@
 #include "out_bind_take.h"
 
 #include <stddef.h>
+#include <string.h>
 
 #include "link_pages.h"
 
@@ -209,6 +210,16 @@ outbind_take_t outbind_take_check_on(const outbind_board_t *bd,
     if (taker == OUTBIND_PROTO_COPY && !outbind_has_sbus(&moved)) {
         return OUTBIND_TAKE_NO_BUS;
     }
+    /* A pin that leaves the S.BUS line takes the line's copies with it, and
+     * the PWM rules below must not meet them.  Settled on a copy that holds
+     * the taker's pin, because S.BUS FAST taking the pin of S.BUS keeps the
+     * line; the pin itself stays free for the checks. */
+    outbind_t line = moved;
+    line.pins[taker] |= bit;
+    outbind_copy_settle(&line);
+    moved.pins[OUTBIND_PROTO_COPY] = line.pins[OUTBIND_PROTO_COPY] & ~bit;
+    memcpy(moved.copy_ch, line.copy_ch, sizeof(moved.copy_ch));
+    moved.copy_ch[index] = 0u;
     in->keeps = bits_in(moved.pins[loser]);
     const uint8_t used = outbind_channels_used(&moved);
     in->free = (used < LINK_OUT_CHANNELS)

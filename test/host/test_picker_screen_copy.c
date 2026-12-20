@@ -87,6 +87,27 @@ TEST_CASE(a_press_off_the_list_and_the_home_tag_close_it)
     CHECK_EQ(s_applied, 2);
 }
 
+/* A binding read that fails while the list is open: the view is not
+ * editable, the list closes and no row writes. */
+TEST_CASE(a_failed_read_closes_the_list_without_a_write)
+{
+    with_line();
+    tap_pad(5u);
+    CHECK(copy_pick_open_in(COPY_PICK_BOARD));
+    const int applied = s_applied;
+    picker_screen_follow(OUTBIND_PROTO_COPY, false);
+    CHECK(!copy_pick_open_in(COPY_PICK_BOARD));
+    CHECK(!scr()->covered());
+    /* A tap where a row was reaches no list. */
+    tap_pad(6u);
+    CHECK(!copy_pick_open_in(COPY_PICK_BOARD));
+    CHECK_EQ(s_applied, applied);
+    /* Readable again: the list opens again on a tap. */
+    picker_screen_follow(OUTBIND_PROTO_COPY, true);
+    tap_pad(5u);
+    CHECK(copy_pick_open_in(COPY_PICK_BOARD));
+}
+
 TEST_CASE(the_key_of_a_copy_pin_is_tagged_copy_from_another_protocol)
 {
     with_line();
@@ -129,6 +150,7 @@ int main(void)
     RUN(the_entry_is_in_the_list_beside_an_s_bus_pin_only);
     RUN(a_tap_on_a_pad_opens_the_list_and_a_row_writes_the_channel);
     RUN(a_press_off_the_list_and_the_home_tag_close_it);
+    RUN(a_failed_read_closes_the_list_without_a_write);
     RUN(the_key_of_a_copy_pin_is_tagged_copy_from_another_protocol);
     RUN(the_dials_list_is_the_lists_rows_starting_on_the_pins_channel);
     outbind_set_sbus(false);

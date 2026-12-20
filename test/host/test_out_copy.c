@@ -324,6 +324,42 @@ TEST_CASE(copy_s_bus_takes_no_pin_without_the_line_and_the_line_takes_its_copies
     CHECK_EQ(after.pins[3], 1u << idx(0));
 }
 
+/* GP0 and GP16 share a compare register: a copy on GP16 beside the line on
+ * GP0 is gone once GP0 moves to SERVO PWM, so it is no clash. */
+TEST_CASE(the_copies_of_a_line_that_moves_away_are_no_clash_for_its_pin)
+{
+    static const outbind_take_ctx_t read = { .read = true };
+    outbind_t b, after;
+    line(&b);
+    CHECK(outbind_toggle(&b, idx(16)));
+    CHECK_EQ(outbind_take_check(&b, idx(0), 1u, &read, &after, NULL),
+             OUTBIND_TAKE_OK);
+    CHECK_EQ(after.pins[OUTBIND_PROTO_COPY], 0u);
+    CHECK_EQ(after.copy_ch[idx(16)], 0u);
+    CHECK_EQ(after.pins[1], 1u << idx(0));
+    uint16_t regs[LINK_OS_COUNT];
+    CHECK_EQ(outbind_to_slots(&after, regs), 1u);
+}
+
+/* The line changing from S.BUS to S.BUS FAST keeps its copies and channels. */
+TEST_CASE(the_line_switching_between_s_bus_and_s_bus_fast_keeps_its_copies)
+{
+    static const outbind_take_ctx_t read = { .read = true };
+    outbind_t b, after;
+    line(&b);
+    CHECK(outbind_toggle(&b, idx(1)));
+    CHECK(outbind_toggle(&b, idx(2)));
+    CHECK(outbind_set_copy_ch(&b, idx(2), 6u));
+    CHECK_EQ(outbind_take_check(&b, idx(0), OUTBIND_PROTO_SBUS + 1u, &read,
+                                &after, NULL), OUTBIND_TAKE_OK);
+    CHECK_EQ(after.pins[OUTBIND_PROTO_SBUS], 0u);
+    CHECK_EQ(after.pins[OUTBIND_PROTO_SBUS + 1u], 1u << idx(0));
+    CHECK_EQ(outbind_copy_ch(&after, idx(1)), 1u);
+    CHECK_EQ(outbind_copy_ch(&after, idx(2)), 6u);
+    uint16_t regs[LINK_OS_COUNT];
+    CHECK_EQ(outbind_to_slots(&after, regs), 3u);
+}
+
 TEST_CASE(other_boards_and_null_arguments)
 {
     outbind_t b;
@@ -351,6 +387,8 @@ int main(void)
     RUN(a_page_with_two_copies_of_one_channel_or_a_copy_outside_the_run);
     RUN(the_copy_is_the_lines_own_for_the_servo_target);
     RUN(copy_s_bus_takes_no_pin_without_the_line_and_the_line_takes_its_copies);
+    RUN(the_copies_of_a_line_that_moves_away_are_no_clash_for_its_pin);
+    RUN(the_line_switching_between_s_bus_and_s_bus_fast_keeps_its_copies);
     RUN(other_boards_and_null_arguments);
     outbind_set_sbus(false);
     return test_summary("out_copy");

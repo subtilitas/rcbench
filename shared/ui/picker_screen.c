@@ -106,6 +106,8 @@ void picker_screen_follow(uint8_t proto, bool editable)
     }
     /* A card asks about one protocol's move on one binding read. */
     pin_take_follow(PIN_TAKE_BOARD, &s.bind, !s.unread);
+    /* And a channel list of a copy writes on a binding that was read. */
+    copy_pick_follow(COPY_PICK_BOARD, &s.bind, !s.unread);
 }
 
 bool picker_screen_editable(void) { return !s.unread; }
