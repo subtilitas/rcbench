@@ -12,6 +12,7 @@
 #include "link_pages.h"
 #include "outputs_screen.h"
 #include "settings.h"
+#include "ui_screen.h"
 #include "ui_text.h"
 
 /** @brief The bits an entry may use. */
@@ -138,6 +139,7 @@ unsigned rxp_map_prune(const outbind_t *b)
 {
     bool takes[ENTRIES] = { false };
     unsigned dropped = 0u;
+    char first[8] = "";
 
     if (b == NULL || b->board == 0u) {
         return 0u;
@@ -151,8 +153,19 @@ unsigned rxp_map_prune(const outbind_t *b)
     }
     for (unsigned k = 0u; k < ENTRIES; ++k) {
         if (!takes[k] && rxp_map_get(k) != 0u && rxp_map_set(k, 0u)) {
+            if (dropped == 0u) {
+                (void)snprintf(first, sizeof(first), "OUT%02u", (k + 1u) % 100u);
+            }
             ++dropped;
         }
+    }
+    if (dropped != 0u) {
+        static char note[100];
+
+        /* One line, naming the first: the map the IOmcu holds has no entry
+         * for an output that stopped being a servo's PWM. */
+        (void)snprintf(note, sizeof(note), TR(RXP_PRUNED), first);
+        ui_router_set_alert(note);
     }
     return dropped;
 }

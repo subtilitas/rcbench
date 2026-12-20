@@ -166,6 +166,10 @@ void outputs_screen_set_binding(const outbind_t *b)
     }
     s.confirmed = s.bind;
     s.read      = BIND_READ_OK;
+    /* A binding the IOmcu holds -- a replacement board, a restore -- may
+     * drive a mapped output as something else: its entries leave the
+     * map, so the IOmcu is not offered a frame it refuses whole. */
+    (void)rxp_map_prune(&s.bind);
     drop_clear_hold();
     pin_take_follow(PIN_TAKE_GRID, &s.bind, true);
     ou_touched();

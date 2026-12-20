@@ -262,6 +262,21 @@ static __attribute__((noinline)) void sl_arm_surfaces(uint32_t ask)
 }
 
 /**
+ * @brief Ask the arming policy to arm the surfaces for a bank ARM, owned by
+ *        the receiver, through the arm_bank callback (arm_surfaces when the
+ *        context has none).
+ * @param ask The ARM's stamp (servo_cmd_t.ask).
+ */
+static void sl_arm_bank(uint32_t ask)
+{
+    if (s_link.ctx->arm_bank != NULL) {
+        s_link.ctx->arm_bank(s_link.ctx->ctx, ask);
+    } else {
+        sl_arm_surfaces(ask);
+    }
+}
+
+/**
  * @brief A bank ARM ends without arming: refuse its stamp, through the
  *        refuse_arm callback.
  * @param ask The ARM's stamp (servo_cmd_t.ask).
@@ -1294,7 +1309,7 @@ static void servo_link_apply_bank(const servo_cmd_t sv, bool link_up,
         sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_STOP);
         return;
     }
-    sl_arm_surfaces(sv.ask);
+    sl_arm_bank(sv.ask);
 }
 
 void servo_link_apply(const servo_cmd_t sv, bool link_up, uint32_t stops)

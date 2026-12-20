@@ -348,6 +348,7 @@ TEST_CASE(off_and_disarm_act_on_the_press_under_an_open_list_or_a_held_control)
     scr->cancel();
     /* DISARM, under an open list and under a held control. */
     f.armed = true;
+    f.armed_own = true;
     fresh();
     rxp_ui_feed(&f);
     scr->enter();
@@ -371,6 +372,7 @@ TEST_CASE(off_and_disarm_act_on_the_press_under_an_open_list_or_a_held_control)
     scr->cancel();
     /* ON and ARM stay guarded: an open list takes the press instead. */
     f.armed = false;
+    f.armed_own = false;
     f.enabled = false;
     f.want_on = false;
     f.state = (uint8_t)LINK_RXP_OFF;

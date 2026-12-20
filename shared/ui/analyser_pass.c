@@ -97,7 +97,7 @@ static void arm_end(void)
     }
     const bool in_flight = s_stamp != 0u;
     const bool stands = s_arm_here || s_ask != 0u || s_stamp != 0u;
-    const bool keep = in_flight || f->armed || s_must_disarm;
+    const bool keep = in_flight || f->armed_own || s_must_disarm;
 
     if (!stands) {
         return;
@@ -209,7 +209,7 @@ static bool arm_event(const touch_event_t *evt)
         if (!in || !arm_shown() || s_arm_press >= 0) {
             return false;
         }
-        if (f->armed) {
+        if (f->armed_own) {
             /* DISARM acts on the press. */
             servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
             arm_end();
@@ -253,7 +253,7 @@ bool analyser_pass_stop_press(const touch_event_t *evt)
         s_press = -1;
         return true;
     }
-    if (arm_shown() && f->armed
+    if (arm_shown() && f->armed_own
         && gfx_rect_contains(arm_rect(), evt->point.x, evt->point.y)) {
         servo_screen_rx_post(SERVO_CMD_DISARM, 0u);   /* and so does DISARM */
         arm_end();
@@ -270,7 +270,7 @@ bool analyser_pass_safe_at(int x, int y)
      * the controls that stop.  ON and ARM are not. */
     return ((f->want_on || f->enabled)
             && gfx_rect_contains(analyser_pass_switch_rect(), x, y))
-           || (arm_shown() && f->armed && gfx_rect_contains(arm_rect(), x, y));
+           || (arm_shown() && f->armed_own && gfx_rect_contains(arm_rect(), x, y));
 }
 
 bool analyser_pass_hold_event(const touch_event_t *evt)
@@ -384,7 +384,7 @@ static void watch(float dt_s)
 
     if (s_ask != 0u) {
         s_ask_s += dt_s;
-        if (f->armed) {
+        if (f->armed_own) {
             s_ask = 0u;                         /* answered */
             s_stamp = 0u;
         } else if (s_ask_s > ARM_WAIT_S) {
@@ -399,7 +399,7 @@ static void watch(float dt_s)
     if (gone && !s_must_disarm) {
         arm_end();                              /* OFF, a STOP, a cut, a link lost */
     }
-    if (f->armed && !s_seen_armed) {
+    if (f->armed_own && !s_seen_armed) {
         s_seen_armed = true;
         s_stamp = 0u;                           /* it landed: answered */
         if (s_must_disarm || gone) {
@@ -407,7 +407,7 @@ static void watch(float dt_s)
             (void)servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
             s_must_disarm = true;
         }
-    } else if (!f->armed && s_seen_armed) {
+    } else if (!f->armed_own && s_seen_armed) {
         end_ownership();                        /* SAFE confirmed */
     }
 }
@@ -536,7 +536,7 @@ void analyser_pass_draw_footer(gfx_canvas_t *c)
         (void)snprintf(line, sizeof(line), "%s", has_why ? why : word);
     }
     ui_footer_name(c, nm, "RECEIVER", line, warn);
-    if (f->armed) {
+    if (f->armed_own) {
         ui_hold_button(c, st, "DISARM", ui_action_fill(UI_ACTION_ACTIVE),
                        ui_action_fill(UI_ACTION_ACTIVE), &s_arm_hold, false,
                        true, UI_FONT_BODY);

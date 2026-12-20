@@ -230,6 +230,13 @@ static void send_cmd(const panel_cmd_t *in)
     if (pc->kind == PANEL_CMD_MOTOR && pc->motor.kind == MOTOR_CMD_DISARM) {
         atomic_fetch_add(&s_lets_go, 1u);
         atomic_store(&s_disarm_request, true);
+    } else if (pc->kind == PANEL_CMD_SERVO && pc->servo.bank
+               && pc->servo.kind == SERVO_CMD_DISARM) {
+        /* The RECEIVER screen's DISARM is a request too, but it disarms
+         * only an arm the receiver owns (service_disarm()): it counts no
+         * letting go for the drives queued before it, which may be
+         * another screen's. */
+        atomic_store(&s_bank_disarm_request, true);
     } else if (pc->kind == PANEL_CMD_SERVO
                && pc->servo.kind == SERVO_CMD_DISARM) {
         atomic_fetch_add(&s_lets_go, 1u);

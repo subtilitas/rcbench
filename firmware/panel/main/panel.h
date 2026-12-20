@@ -376,6 +376,9 @@ extern uint16_t  s_throttle_hundredths;   /**< the throttle command, 0 to LINK_T
  *        task.
  */
 extern atomic_bool s_disarm_request;
+/** @brief A DISARM of the RECEIVER screen is asked; service_disarm() takes it
+ *         as a disarm only while no other screen owns the arm. */
+extern atomic_bool s_bank_disarm_request;
 /** @brief The reset of a latched STOP (stop_latch.h); control task only.
  *         See panel_stop.c. */
 extern stop_latch_t s_stop_latch;

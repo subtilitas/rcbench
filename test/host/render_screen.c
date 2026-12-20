@@ -4584,6 +4584,7 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
             p.enabled = true;
             p.want_on = true;
             p.armed = strncmp(view, "analyser-pass-disarm", 20) == 0;
+            p.armed_own = p.armed;
             p.state = (uint8_t)LINK_RXP_LIVE;
             p.nch = 16u;
             p.fed = 0x000Fu;

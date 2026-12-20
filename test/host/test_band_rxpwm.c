@@ -160,6 +160,7 @@ static void receiver_with_bubble(bool armed)
     f.enabled = true;
     f.want_on = true;
     f.armed = armed;
+    f.armed_own = armed;
     f.state = (uint8_t)LINK_RXP_LIVE;
     rxp_ui_feed(&f);
     st.armed = armed;

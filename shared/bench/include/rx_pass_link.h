@@ -98,6 +98,8 @@ typedef struct {
     bool     map_refused; /**< the IOmcu refused a map frame               */
     bool     armed;     /**< the bench was ARMED at the last service call:
                              ENABLE 1 and map changes wait for SAFE       */
+    bool     armed_own; /**< the bench is ARMED and the receiver asked the
+                             arm in force (ARMING_OWNER_RECEIVER)         */
     uint16_t map_diff;  /**< bit k: the IOmcu's MAP entry of output k is not
                              the panel's (written and refused, or not yet
                              written or read back); 0xFFFF while the page
@@ -136,6 +138,7 @@ typedef struct {
     bool     busy;         /**< busy_ms means something                    */
     bool     map_refused;  /**< a map frame was refused for its values     */
     bool     armed;        /**< the bench was ARMED at the last call      */
+    bool     own;          /**< the arm in force is the receiver's        */
     uint16_t want_map[LINK_RP_CHANNELS];    /**< the panel's map           */
     uint16_t refused_map[LINK_RP_CHANNELS]; /**< the map the IOmcu refused */
     uint16_t regs[LINK_RP_COUNT];           /**< RX_PASS as last read      */
@@ -215,6 +218,15 @@ bool rx_pass_link_servo_block(const rx_pass_link_t *l);
  * @param armed Whether the panel's bench is armed.
  */
 void rx_pass_link_set_armed(rx_pass_link_t *l, bool armed);
+
+/**
+ * @brief Whether the arm in force or waiting is the receiver's
+ *        (arming_owner() is ARMING_OWNER_RECEIVER), for the feed's
+ *        `armed_own`.
+ * @param l   The module.
+ * @param own true when it is.
+ */
+void rx_pass_link_set_owner(rx_pass_link_t *l, bool own);
 
 /**
  * @brief The panel's own stop (a press, an error): the ask ends at once with

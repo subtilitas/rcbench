@@ -101,6 +101,41 @@ TEST_CASE(an_output_is_named_by_the_pin_that_carries_it_once_the_binding_is_read
     }
 }
 
+/* A replacement IOmcu, or a restore, binds a mapped output as something else:
+ * the confirmed reading takes its entry out of the saved map, so the IOmcu is
+ * not offered a frame it refuses whole, and the other entries stay. */
+TEST_CASE(a_binding_read_back_that_drives_a_mapped_output_as_dshot_takes_its_entry_out)
+{
+    outbind_t b;
+    bind_reading_t r;
+    uint8_t servo = 0u, dshot = 0u;
+
+    pose();
+    for (uint8_t p = 1u; p < OUTBIND_PROTOS; ++p) {
+        if (strcmp(outbind_protos()[p].name, "SERVO PWM") == 0) {
+            servo = p;
+        } else if (strcmp(outbind_protos()[p].name, "DSHOT300") == 0) {
+            dshot = p;
+        }
+    }
+    CHECK(rxp_map_set(0u, 3u));
+    CHECK(rxp_map_set(1u, 4u));
+    /* The board answers: output 0 is a DShot pin now, output 1 a servo's. */
+    outbind_init(&b);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    outbind_set_proto(&b, dshot);
+    CHECK(outbind_toggle(&b, idx(0)));
+    outbind_set_proto(&b, servo);
+    CHECK(outbind_toggle(&b, idx(1)));
+    read_back(&b, &r);
+    outputs_screen_set_reading(&r);
+    CHECK_EQ(rxp_map_get(0u), 0u);              /* taken out, and saved */
+    CHECK(rxp_map_get(1u) != 0u);               /* still a servo's PWM */
+    /* The same reading again drops nothing more. */
+    outputs_screen_set_reading(&r);
+    CHECK(rxp_map_get(1u) != 0u);
+}
+
 int main(void)
 {
     RUN(a_tap_on_a_servo_pwm_pin_in_the_overview_opens_the_receiver_list);
@@ -108,5 +143,6 @@ int main(void)
     RUN(a_motor_pwm_pin_keeps_the_card_that_says_to_pick_a_protocol);
     RUN(the_back_key_and_a_new_screen_close_the_list);
     RUN(an_output_is_named_by_the_pin_that_carries_it_once_the_binding_is_read);
+    RUN(a_binding_read_back_that_drives_a_mapped_output_as_dshot_takes_its_entry_out);
     return test_summary("outputs_screen_rx");
 }

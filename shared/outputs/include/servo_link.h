@@ -82,6 +82,12 @@ typedef struct {
      */
     void     (*arm_surfaces)(void *ctx, uint32_t ask);
     /**
+     * @brief Ask the arming policy to arm the surfaces for the RECEIVER
+     *        screen's bank ARM stamped @p ask, owned by the receiver
+     *        (ARMING_OWNER_RECEIVER).  When NULL, arm_surfaces is used.
+     */
+    void     (*arm_bank)(void *ctx, uint32_t ask);
+    /**
      * @brief A bank ARM stamped @p ask ends without arming: the stamp is
      *        refused (arming_refuse_ask()) and the reason shown.  May be
      *        NULL.

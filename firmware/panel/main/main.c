@@ -376,6 +376,7 @@ atomic_bool        s_stop_request;
  * one press; 0 for none (stop_mark_keeps()). */
 atomic_uint        s_stop_counted;
 atomic_bool        s_disarm_request;
+atomic_bool        s_bank_disarm_request;
 /*
  * How many times the panel has been told to let go: a disarm, or an explicit
  * release of the servo's pin.
@@ -777,8 +778,23 @@ static uint32_t servo_ctx_stop_count(void *ctx)
 static void servo_ctx_arm_surfaces(void *ctx, uint32_t ask)
 {
     (void)ctx;
-    arming_request_arm_ask(&s_arm, now_ms(),
-                           OUT_ROLE_BIT(OUT_ROLE_SURFACE), ask);
+    arming_request_arm_owner(&s_arm, now_ms(),
+                             OUT_ROLE_BIT(OUT_ROLE_SURFACE), ask,
+                             ARMING_OWNER_SERVO);
+}
+
+/**
+ * @brief The surfaces, for the RECEIVER screen's ARM of the pass-through
+ *        stamped @p ask: the arm is the receiver's.
+ * @param ctx Unused.
+ * @param ask The ARM's stamp.
+ */
+static void servo_ctx_arm_bank(void *ctx, uint32_t ask)
+{
+    (void)ctx;
+    arming_request_arm_owner(&s_arm, now_ms(),
+                             OUT_ROLE_BIT(OUT_ROLE_SURFACE), ask,
+                             ARMING_OWNER_RECEIVER);
 }
 
 /**
@@ -826,6 +842,7 @@ static const servo_link_ctx_t k_servo_ctx = {
     .disarm       = servo_ctx_disarm,
     .stop_count   = servo_ctx_stop_count,
     .arm_surfaces = servo_ctx_arm_surfaces,
+    .arm_bank     = servo_ctx_arm_bank,
     .refuse_arm   = servo_ctx_refuse_arm,
 };
 

@@ -176,6 +176,8 @@ __attribute__((noinline)) void rx_pass(bool link_up)
     /* The panel's own state, link or no link: a link lost while ARMED must
      * not leave the screens locked after the panel is SAFE. */
     rx_pass_link_set_armed(&s_rxp_link, outputs_armed(&s_out));
+    rx_pass_link_set_owner(&s_rxp_link,
+                           arming_owner(&s_arm) == ARMING_OWNER_RECEIVER);
     if (link_up) {
         (void)rx_link_service(&s_rx_link, now_ms(), rx_xchg, NULL);
         (void)rx_pass_link_service(

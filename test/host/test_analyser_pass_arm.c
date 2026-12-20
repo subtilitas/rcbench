@@ -17,6 +17,8 @@
  * - any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms
  * - a_collected_arm_refused_after_the_wait_retires_the_ownership
  * - a_late_success_after_the_wait_is_still_taken_back
+ * - an_arm_of_another_owner_is_never_disarmed_by_the_receivers_watch
+ * - off_while_the_arm_settles_retires_it_and_a_later_motor_arm_is_left_alone
  * - arm_waits_while_the_iomcus_map_is_not_the_panels_and_names_the_output
  * - off_by_a_second_finger_ends_a_hold_that_has_posted_nothing
  * - leaving_takes_back_an_arm_this_screen_gave_and_no_other
@@ -58,6 +60,7 @@ static rx_pass_feed_t live_feed(bool armed)
     f.want_on = true;
     f.state = (uint8_t)LINK_RXP_LIVE;
     f.armed = armed;
+    f.armed_own = armed;
     return f;
 }
 
@@ -591,6 +594,115 @@ TEST_CASE(a_late_success_after_the_wait_is_still_taken_back)
     CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
 }
 
+/* Another screen's arm (the bench ARMED, the arm not the receiver's) is never
+ * answered by a DISARM of RECEIVER's watch, whatever RECEIVER did before: a
+ * DISARM leaves only on the frame of an end of its own (OFF, leaving, a lost
+ * touch) or of its 3s wait. */
+TEST_CASE(an_arm_of_another_owner_is_never_disarmed_by_the_receivers_watch)
+{
+    uint32_t seed = 777u;
+    unsigned checked = 0u;
+
+    for (unsigned it = 0u; it < 3000u; ++it) {
+        const float t_other = (float)(sim_rand(&seed) % 100u) * 0.1f;
+        float when_off = -1.0f, when_leave = -1.0f, when_touch = -1.0f;
+        float t_post = -1.0f;
+        bool left = false;
+        const gfx_rect_t sw = analyser_pass_switch_rect();
+
+        if (sim_rand(&seed) % 2u == 0u) {
+            when_off = (float)(sim_rand(&seed) % 100u) * 0.1f;
+        }
+        if (sim_rand(&seed) % 3u == 0u) {
+            when_leave = (float)(sim_rand(&seed) % 100u) * 0.1f;
+        }
+        if (sim_rand(&seed) % 3u == 0u) {
+            when_touch = (float)(sim_rand(&seed) % 100u) * 0.1f;
+        }
+        fresh();
+        {
+            const touch_event_t d = at_ev(TOUCH_EVENT_DOWN, arm_slot(), 1u);
+
+            (void)analyser_pass_event(&d, 0u, 0u);
+        }
+        for (int f10 = 0; f10 < 160; ++f10) {
+            const float t = (float)f10 * 0.1f;
+            rx_pass_feed_t f = live_feed(false);
+            servo_cmd_t c;
+            bool event = false;
+
+            /* From t_other on another screen's arm holds the bench. */
+            f.armed = t >= t_other;
+            f.armed_own = false;
+            rxp_ui_feed(&f);
+            if (when_off >= 0.0f && when_off <= t && when_off > t - 0.1f) {
+                const touch_event_t d = at_ev(TOUCH_EVENT_DOWN, sw, 9u);
+
+                (void)analyser_pass_stop_press(&d);
+                event = true;
+            }
+            if (when_leave >= 0.0f && when_leave <= t && when_leave > t - 0.1f
+                && !left) {
+                analyser_pass_leave();
+                left = true;
+                event = true;
+            }
+            if (when_touch >= 0.0f && when_touch <= t && when_touch > t - 0.1f) {
+                analyser_pass_cancel();
+                event = true;
+            }
+            if (!left) {
+                analyser_pass_tick(0.1f);
+            } else {
+                analyser_pass_watch_idle(0.1f);
+            }
+            while (servo_screen_rx_take(&c)) {
+                if (c.kind == SERVO_CMD_ARM && t_post < 0.0f) {
+                    t_post = t;
+                }
+                if (c.kind == SERVO_CMD_DISARM && !event
+                    && !(t_post >= 0.0f && t >= t_post + 2.9f
+                         && t <= t_post + 3.3f)) {
+                    T_FAIL("it %u: a DISARM at %.1fs with no end of its own, "
+                           "another owner armed at %.1fs", it, (double)t,
+                           (double)t_other);
+                    return;
+                }
+            }
+        }
+        ++checked;
+    }
+    CHECK(checked > 2000u);
+}
+
+TEST_CASE(off_while_the_arm_settles_retires_it_and_a_later_motor_arm_is_left_alone)
+{
+    servo_cmd_t c;
+    rx_pass_feed_t f = live_feed(false);
+    const touch_event_t off = at(TOUCH_EVENT_DOWN,
+                                 analyser_pass_switch_rect(), 2u);
+    uint32_t stamp;
+
+    fresh();
+    hold_for(2.1f);
+    CHECK(servo_screen_rx_take(&c));
+    stamp = c.ask;
+    CHECK(analyser_pass_stop_press(&off));      /* OFF while the arm settles */
+    CHECK(servo_screen_rx_take(&c));
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
+    analyser_pass_arm_refused(stamp);           /* the policy refused its stamp */
+    /* A MOTOR run arms the bench. */
+    f.armed = true;
+    f.armed_own = false;
+    rxp_ui_feed(&f);
+    for (int i = 0; i < 40; ++i) {
+        analyser_pass_tick(0.1f);
+    }
+    CHECK(!servo_screen_rx_take(&c));
+    analyser_pass_leave();
+    CHECK(!servo_screen_rx_take(&c));
+}
+
 TEST_CASE(arm_waits_while_the_iomcus_map_is_not_the_panels_and_names_the_output)
 {
     servo_cmd_t c;
@@ -808,6 +920,8 @@ int main(void)
     RUN(any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms);
     RUN(a_collected_arm_refused_after_the_wait_retires_the_ownership);
     RUN(a_late_success_after_the_wait_is_still_taken_back);
+    RUN(an_arm_of_another_owner_is_never_disarmed_by_the_receivers_watch);
+    RUN(off_while_the_arm_settles_retires_it_and_a_later_motor_arm_is_left_alone);
     RUN(arm_waits_while_the_iomcus_map_is_not_the_panels_and_names_the_output);
     RUN(off_by_a_second_finger_ends_a_hold_that_has_posted_nothing);
     RUN(leaving_takes_back_an_arm_this_screen_gave_and_no_other);

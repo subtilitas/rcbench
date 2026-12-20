@@ -128,6 +128,13 @@ void rx_pass_link_set_armed(rx_pass_link_t *l, bool armed)
     }
 }
 
+void rx_pass_link_set_owner(rx_pass_link_t *l, bool own)
+{
+    if (l != NULL) {
+        l->own = own;
+    }
+}
+
 void rx_pass_link_stop(rx_pass_link_t *l)
 {
     if (l != NULL) {
@@ -464,6 +471,7 @@ void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out)
     out->reason = l->reason;
     out->map_refused = l->map_refused;
     out->armed = l->armed;
+    out->armed_own = l->armed && l->own;
     out->unconfirmed = rx_pass_link_unconfirmed(l);
     out->map_diff = rx_pass_link_map_diff(l);
     if (l->known) {

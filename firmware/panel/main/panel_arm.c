@@ -249,6 +249,15 @@ static void service_disarm(bool link_up)
 {
     bool owed = false;
 
+    if (atomic_exchange(&s_bank_disarm_request, false)) {
+        /* The receiver's DISARM ends the receiver's arm, or one nobody has
+         * yet: never another screen's. */
+        const arming_owner_t who = arming_owner(&s_arm);
+
+        if (who == ARMING_OWNER_NONE || who == ARMING_OWNER_RECEIVER) {
+            atomic_store(&s_disarm_request, true);
+        }
+    }
     if (servo_link_take_release()) {
         owed = true;
     }
@@ -686,8 +695,9 @@ static void apply_motor_cmd(const motor_cmd_t *mc, bool link_up,
         if (panel_node_motor_arm(mc->ask)) {
             break;
         }
-        arming_request_arm_ask(&s_arm, now_ms(),
-                               OUT_ROLE_BIT(OUT_ROLE_THROTTLE), mc->ask);
+        arming_request_arm_owner(&s_arm, now_ms(),
+                                 OUT_ROLE_BIT(OUT_ROLE_THROTTLE), mc->ask,
+                                 ARMING_OWNER_MOTOR);
         break;
     case MOTOR_CMD_DISARM:
         (void)disarm_here(link_up);
@@ -992,6 +1002,11 @@ void drain_commands(bool link_up, bench_state_t *bench)
             continue;
         }
         if (pc.kind == PANEL_CMD_SERVO) {
+            if (pc.servo.bank && pc.servo.kind == SERVO_CMD_DISARM
+                && arming_owner(&s_arm) != ARMING_OWNER_NONE
+                && arming_owner(&s_arm) != ARMING_OWNER_RECEIVER) {
+                continue;       /* another screen's arm: not the receiver's to end */
+            }
             servo_link_apply(pc.servo, link_up, pc.stops);
             continue;
         }

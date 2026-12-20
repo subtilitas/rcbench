@@ -1627,6 +1627,9 @@ UI_TEXT(RXP_SERVO_FED_CTRL, 80,
 UI_TEXT(RXP_ARM_MAPDIFF, 100,
     "%s: the IOmcu holds another map. ARM refused until it matches.",
     "%s: der IOmcu hat eine andere Zuordnung. ARM bis zur Übereinstimmung abgelehnt.")
+UI_TEXT(RXP_PRUNED, 100,
+    "%s left the receiver map: it is no servo PWM any more.",
+    "%s ist aus der Empfängerzuordnung: kein Servo-PWM mehr.")
 UI_TEXT(RXP_ARM_NOLINK, 80,
     "No link to the IOmcu: ARM refused.",
     "Kein Link zum IOmcu: ARM abgelehnt.")
