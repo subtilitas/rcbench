@@ -243,6 +243,9 @@ uint8_t servo_page_write(servo_page_t *p, uint8_t off, uint8_t n,
         }
     }
     const sweep_cfg_t cfg = cfg_of(next);
+    if (p->blocked && sweep && next[LINK_SV_SWEEP] != 0u) {
+        return LINK_NACK_BAD_VALUE;
+    }
     const bool hold = sweep && next[LINK_SV_SWEEP] == LINK_SV_HOLD;
     const bool resume = sweep && next[LINK_SV_SWEEP] == LINK_SV_RESUME;
     if ((hold || resume) && !outputs_role_armed(o, OUT_ROLE_SURFACE)) {
@@ -428,6 +431,24 @@ bool servo_page_step(servo_page_t *p, outputs_t *o, uint32_t now_ms)
         p->finished = true;
     }
     return running;
+}
+
+void servo_page_block(servo_page_t *p, outputs_t *o, bool blocked)
+{
+    if (p == NULL || o == NULL || p->blocked == blocked) {
+        return;
+    }
+    if (blocked) {
+        /* Stopped as a SWEEP of 0 stops it, on the channels it moved. */
+        if (p->sweep.running) {
+            freeze_surfaces(p, o);
+        }
+        sweep_stop(&p->sweep);
+        p->holding  = false;
+        p->finished = false;
+        p->regs[LINK_SV_SWEEP] = 0u;
+    }
+    p->blocked = blocked;
 }
 
 bool servo_page_target(servo_page_t *p, outputs_t *o, uint8_t first,

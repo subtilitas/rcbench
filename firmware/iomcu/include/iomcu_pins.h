@@ -70,6 +70,20 @@
 #endif
 
 /**
+ * @brief Whether the image serves an S.BUS output (protocols/sbus, the
+ *        SBUS_CTL page, LINK_CAP_SBUS_OUT): 1 on the RP2350-CAN module and
+ *        the rbmod carrier, 0 on the remote servo node and the rsn9
+ *        carrier, whose outputs are the servo rail's and take no S.BUS
+ *        line.
+ */
+#if (defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN) \
+    || (defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9)
+#define IOMCU_SBUS 0
+#else
+#define IOMCU_SBUS 1
+#endif
+
+/**
  * @brief The safety heartbeat from the panel's PANEL_HEARTBEAT_PIN, by a
  * direct wire: no board carries the retriggerable monostable
  * (docs/Safety.md).

@@ -1,18 +1,20 @@
 # sbus
 
-This module decodes and encodes Futaba S.BUS frames: 16 channels in 25
-bytes.
+This module decodes and encodes Futaba S.BUS frames (16 channels in 25
+bytes) and sends them on one pin of an RP2350.
+
+The module has two parts.
 
 | Part | Files | Depends on |
 |---|---|---|
 | Core | `sbus.c`, `include/sbus.h` | C11 standard headers |
-| RP2350 pin driver | none | |
+| RP2350 pin driver | `rp2350/sbus_tx.pio`, `rp2350/out_sbus.c`, `rp2350/out_sbus.h` | the core, pico-sdk |
 
-The module has no pin driver. The wire is an inverted 8E2 UART (universal
-asynchronous receiver-transmitter) at 100 kbaud; a PIO (programmable
-input/output) receiver that produces the bytes and a transmitter that sends
-them are not written. The core is linked into the panel image and the host
-tests, not into the IOmcu image, and no firmware calls it.
+The wire is an inverted 8E2 UART (universal asynchronous receiver-transmitter)
+at 100 kbaud. The pin driver is a transmitter: it takes the 25 bytes of a
+frame, sends them on a pin and says nothing of when to send. A receiver is not
+written: the decoder in the core reads bytes that a caller received on its own
+UART or PIO (programmable input/output) program.
 
 ## Constraints
 
@@ -32,6 +34,36 @@ tests, not into the IOmcu image, and no firmware calls it.
   masking the value.
 - The decoder reports `failsafe` and `frame_lost` without acting on them.
   A caller that drives outputs from S.BUS must treat `failsafe` as a stop.
+- A character is 12 bit times, 120us: a start bit, 8 data bits least
+  significant first, an even parity bit and 2 stop bits. A frame of 25
+  characters is 3000us on the pin. The frame periods a sender uses are 14000us
+  and 7000us (`SBUS_PERIOD_US`, `SBUS_PERIOD_FAST_US`). Which periods a given
+  servo accepts is not measured.
+- The pin driver takes 1 PIO state machine of 1 instruction and 1 DMA (direct
+  memory access) channel per pin. `OUT_SBUS_MAX_PINS` pins are bound at one
+  time, 1 unless the build defines another number.
+- The pad is inverted in the data, not by a pad override: each character is
+  one 32-bit FIFO (first in first out) word of 12 bits that already holds the
+  pad's levels (`sbus_char_word()`), and the state machine shifts 12 bits from
+  bit 0 and stops when the FIFO is empty. The pad is low while idle: from the
+  bind on, between frames and after the last frame. The idle level is in the
+  state machine's output latch before the pad is handed to it.
+- The state machine runs at 200kHz, 2 cycles a bit: a divider of 750 at
+  150MHz, 100000 baud exactly. A frame is one DMA transfer of 25 words; the
+  processor is not in the timing path.
+- `out_sbus_send()` starts a frame only when the DMA channel is idle and
+  3000us have passed since the last start. It refuses otherwise and the caller
+  counts the skip. The 3000us is a difference of two stamps of the 32-bit
+  microsecond timer, so it holds across the timer's wrap at 2^32us.
+- A frame in flight always completes. A caller that stops sending stops
+  calling `out_sbus_send()`; the pad stays low after the last stop bit. Only
+  `out_sbus_release()` cuts a frame, and it gives the pin back as an input.
+- The driver sends no failsafe frame and sets neither the frame-lost bit nor
+  the failsafe bit. What a servo does when frames stop is the servo's own stop
+  mode.
+- Not measured: the pad's rise and fall time with the carrier's 120Ω
+  series resistor, the bit time on the pad (the host runs the program's
+  words, not the chip), and what a servo does with these frames.
 
 ## Interface
 
@@ -57,6 +89,17 @@ to the frame it was given. On false the caller does not send `out`. It
 sends a frame with the throttle channel at its stop value and the failsafe
 flag set, or it stops sending and lets the device's own failsafe act.
 
+`sbus_char_word()` returns the 12 bits of one character as the pad carries
+them, first bit in bit 0. `sbus_frame_words()` does it for the 25 bytes of a
+frame. `sbus_period_us()` returns 14000 for the rate 71 and 7000 for the rate
+143, and 0 for any other value.
+
+```c
+uint32_t sbus_char_word(uint8_t byte);
+bool     sbus_frame_words(const uint8_t *bytes, uint32_t *words);
+uint16_t sbus_period_us(uint16_t rate_hz);
+```
+
 `sbus_to_us()` rounds to the nearest microsecond and clamps to 800us to
 2200us. `sbus_from_us()` is its inverse: it rounds to the nearest count,
 halves away from 1000us (1500us gives 992), and clamps to 0 to 2047. From
@@ -70,16 +113,36 @@ device that reads 0.625us per count from 880us produces 2011.9us at 1811,
 the formula and are not measured on a device. A caller that holds a
 ceiling on the pulse a device produces applies it in raw counts.
 
+Driver, `out_sbus.h`:
+
+```c
+bool out_sbus_bind(uint8_t pin);
+bool out_sbus_send(uint8_t pin, const uint8_t *frame);
+bool out_sbus_busy(uint8_t pin);
+void out_sbus_release(uint8_t pin);
+```
+
+`out_sbus_bind()` returns true when the pin is bound; it refuses a pin no PIO
+block can reach beside its other programs, a shortage of state machines or
+DMA channels, and a second pin while `OUT_SBUS_MAX_PINS` are bound, and keeps
+nothing it claimed. `out_sbus_send()` returns true when the frame started.
+`out_sbus_busy()` is true while a frame is on the pin.
+
 ## Use in another pico-sdk project
 
 ```cmake
 add_subdirectory(protocols/sbus)
-target_link_libraries(my_target PRIVATE rcbench_sbus)
+target_link_libraries(my_target PRIVATE rcbench_sbus rcbench_sbus_rp2350)
+# Optional: another number of pins.
+target_compile_definitions(my_target PRIVATE OUT_SBUS_MAX_PINS=2u)
 ```
 
-The header compiles from C++. The caller supplies the received bytes and
-their arrival times, and sends the encoded bytes on its own UART or PIO
-program.
+`add_subdirectory()` comes after `pico_sdk_init()`. The driver is an INTERFACE
+library: `out_sbus.c` compiles in the target that links it, and `sbus_tx.pio.h`
+is generated in the build tree. A caller that only decodes or encodes links
+`rcbench_sbus` alone. Both headers compile from C++. A host build links
+`rcbench_sbus`; the folder `rp2350/` is added only where
+`pico_generate_pio_header` exists.
 
 ## Trademarks
 

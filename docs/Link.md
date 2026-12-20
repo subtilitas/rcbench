@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.51. The
+IOmcu transmits only in answer to a request. Protocol version 4.52. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -309,6 +309,11 @@ From 4.51 RX_CTL (0x48) and RX_DATA (0x49) receive a receiver's bus on a
 programming port and carry its bytes, and the IOmcu of boards 1 and 2 reports
 `LINK_CAP_RECEIVER`; an older IOmcu and boards 3 and 4 refuse both with
 BAD_PAGE ([Receiver bus on a programming port](LinkRx.md)).
+From 4.52 an OUTPUTS slot can have the driver 5 (S.BUS out) and SBUS_CTL
+(0x4A) holds the digital channels of its frame and its frame counts; the
+IOmcu of boards 1 and 2 reports `LINK_CAP_SBUS_OUT` (bit 11), and an older
+IOmcu and boards 3 and 4 refuse the page with BAD_PAGE and the driver with
+BAD_VALUE ([S.BUS output](#sbus-output)).
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -1123,6 +1128,94 @@ the programming port, the bus, what a held port blocks and what it leaves to
 the bench, the stops, the blocks of received bytes and their acknowledgement,
 and the registers.
 
+### S.BUS output
+
+From protocol 4.52 an OUTPUTS slot with the driver 5 sends S.BUS frames on its
+pin, and SBUS_CTL (0x4A) holds the two digital channels of the frame and
+counts the frames. The IOmcu of boards 1 and 2 serves both and reports
+`LINK_CAP_SBUS_OUT` (bit 11). Boards 3 and 4 refuse the page with BAD_PAGE
+and a slot with the driver with BAD_VALUE, and do not report the bit. An
+IOmcu before 4.52 refuses the driver number with BAD_VALUE and the page with
+BAD_PAGE. The pin driver is [`protocols/sbus`](../protocols/sbus/README.md);
+the rules of the slot are in `shared/outputs/outputs.c` and `out_render.c`.
+
+The line is 100000 baud, 8 data bits, even parity, 2 stop bits, inverted: the
+pad is low when idle. A character is 12 bit times, 120us, and a frame of 25
+characters 3000us. A frame is 16 channels of 11 bits and a flag byte; the
+frame-lost and failsafe bits are never set.
+
+| Part of the slot | Rule |
+|---|---|
+| Pin | 1, a pin of any other slot is refused |
+| Channels | 1 to 16 from a first channel; the run stays within channels 1 to 16 as for every slot. Slot channel k is S.BUS channel k + 1 |
+| Channels the slot does not have | sent at raw 992, 1500us |
+| Value | the pulse of the channel through its CHAN_CFG endpoints and slew: 1000us is raw 172, 2000us raw 1811, 895us to 2144us in between one count to 1us, and the bank's widest endpoints 400us and 2500us clamp to 0 and 2047 |
+| Role | surface. A channel of the slot with the throttle role is refused with BAD_VALUE (BIND WHY 11) |
+| Rate register | 71, a frame every 14000us, or 143, every 7000us. Any other value is refused with BAD_VALUE (BIND WHY 11) |
+| Slots | one S.BUS slot; a second is refused with BAD_VALUE (BIND WHY 11) |
+| PIO and DMA | 1 state machine of 1 instruction and 1 DMA channel ([PIO budget](#the-programming-ports)) |
+
+Frames start on a grid of due times one period apart. A frame is sent on the
+first pass of the IOmcu's loop at or after its due time. A pass late by up to
+half a period moves no later frame. A stall of a period or more sends one frame
+and puts the next due time half a period after it (7000us, or 3500us at 143),
+never a burst. Both are longer than the 3000us a frame is on the pin, so a
+frame never starts on another; a due time that finds the pin still sending
+skips its frame and counts in `NOT_SENT`.
+
+| Event | Frames | After |
+|---|---|---|
+| SAFE | none | |
+| ARM for the surface role | the first frame in the pass that arms, then one at each due time | |
+| ARM for the throttle role alone | none | |
+| STOP, ABORT, an error, a lost heartbeat, a link silent 200ms | none after the frame in flight, which ends in 3000us at most | the pad stays low |
+| a channel with no command for 500ms | frames go on with the channel at its rest, 992 | |
+| the slot cleared or rebound | the frame in flight is cut | `FRAMES` and `NOT_SENT` restart at 0 |
+
+No failsafe frame is sent: the same events switch the PD mini output off, so a
+servo on the bench rail loses power at the same time, and a servo on its own
+supply holds or moves as its own stop mode says. A stop never cuts a frame.
+Clearing or rebinding the slot gives the pin back and cuts a frame that
+started less than 3000us before.
+
+| Register | Name | Meaning |
+|---|---|---|
+| 0 | `FLAGS` | bit 0 CH17, bit 1 CH18, in bits 0 and 1 of the frame's flag byte; written; 0 at every start, not kept |
+| 1 | `FRAMES` | frames started since the S.BUS slot was bound, modulo 65536; reads 0 while none is bound |
+| 2 | `NOT_SENT` | due times that found the pin still sending, modulo 65536 |
+| 3 | `SERVO` | the S.BUS channel, 1 to 16, that the SERVO page's sweep and hold command; written; 0 at every start, not kept |
+
+`SERVO` points the SERVO page's target at one channel of the S.BUS slot: the
+bank channel first + `SERVO` - 1, where first is the slot's first channel. The
+sweep, its hold and its resume then drive that channel alone; the other
+channels of the slot keep what they have. With an S.BUS slot bound and
+`SERVO` 0 or a channel the slot does not have, the page has no target: a write
+that starts a sweep, a hold or a resume is refused with BAD_VALUE, a running
+sweep or hold stops, and a write of SWEEP 0 is taken. `SERVO` is 0 at every
+IOmcu start, so a sweep that reaches an IOmcu before the panel has written
+`SERVO` moves no servo. With no S.BUS slot bound the target is the standard
+servo ports (every surface). A programming port as the tester's target
+(PROG's `TARGET`) takes precedence. A change of target stops a running sweep and returns the
+SERVO page's `FRAME_HZ` to 0. A position goes through `CHANNELS` and reaches
+the channels it names.
+
+A write of register 0 with a bit above bit 1, or of register 3 above 16, is
+refused with BAD_VALUE, a window that reaches register 1 or 2 with READ_ONLY
+and one past register 3 with BAD_RANGE; none changes the page. The flags reach
+the frame that is built after the write.
+
+`test_sbus_out` runs the slot's rules and the frames over a fake of the pin:
+the channel limits, the periods, the wrap of the microsecond clock, a stall,
+SAFE, ARM and a stop at every 100us of a frame; `test_sbus_pio` runs the
+state machine's program and reads the pad back as a UART; `test_sbus_line`
+runs the pin driver over a fake of the pico-sdk; `test_sbus_page` runs the
+page; `test_sbus_servo` runs a sweep, a hold, a resume and a position with
+servo 3 named over the SERVO page and the renderer, and reads the frames: only
+channel 3 leaves 992. Not measured: that a servo takes these frames, the periods a
+servo accepts, which bits a servo reads CH17 and CH18 from (another source
+places them at bits 7 and 6), the pad's rise and fall on the carrier, the
+character timing on the pad, and `NOT_SENT` on the chip.
+
 ### The INA3221 map and windows
 
 SENSE_MAP (0x35), SENSE_LIMIT (0x36), SENSE_WIN_A (0x37) and SENSE_WIN_B
@@ -1192,7 +1285,7 @@ per 5s offer.
 | 0x13 | CHANNELS | read, write | one command per output channel, 0..1000 of the channel's travel; channels 1 to 8. A read gives the command last written, or what the bank holds after boot, after a failsafe and for a channel whose role changed: the role's rest, 0 for a throttle and 500 for a surface |
 | 0x20 | BENCH | read | voltage (10mV), current (10mA), power (W), rpm (revolutions per minute), ESC (electronic speed controller) temperature and motor temperature (0.1°C, signed), charge (mAh), energy (0.1Wh), minimum voltage, maximum current, maximum power, maximum rpm, flags |
 | 0x21 | reserved | | not assigned; not to be reused |
-| 0x22 | OUTPUTS | read, write | per slot: driver (0 none, 1 PWM (pulse-width modulation), 2 PPM (pulse-position modulation), 3 DShot, 4 bidirectional DShot), pin, first channel and channel count in one register, rate in Hz (kbit/s for both DShot drivers); slots 1 to 8 of four registers. A slot renders any run of channels 1 to 16; from 4.41 a run past channel 16 is refused with BAD_VALUE |
+| 0x22 | OUTPUTS | read, write | per slot: driver (0 none, 1 PWM (pulse-width modulation), 2 PPM (pulse-position modulation), 3 DShot, 4 bidirectional DShot, and since 4.52 5: S.BUS), pin, first channel and channel count in one register, rate in Hz (kbit/s for both DShot drivers; 71 or 143 for S.BUS); slots 1 to 8 of four registers. A slot renders any run of channels 1 to 16; from 4.41 a run past channel 16 is refused with BAD_VALUE |
 | 0x23 | CHAN_CFG | read, write | per channel: role (0 throttle, 1 surface), slew (thousandths of the span per second, 0 to 3000, 0 = immediate; a higher value is refused with BAD_VALUE and nothing is stored (since 4.16); a slew above 3000 kept in the IOmcu's flash by an older build starts as 3000), minimum and maximum pulse in µs, 400 to 2500 and, on a channel a PWM slot renders, at most its frame minus 1µs (since 4.16); channels 1 to 8 of four registers |
 | 0x24 | CATALOGUE | read | the board's own pins, one register each: GPIO (general-purpose input/output) number in 6 bits, the pad number printed beside it in 6, what holds it in 4 (0 free, 1 heartbeat, 2 CAN, 3 flash, 4 debug, 5 sensor, 15 other); 32 slots, and a pad number of 0 means there is no pin in that slot |
 | 0x25 | SHAPE | read | where those pads are: outline width and height in 0.01mm, the corner pad 1 sits at and the pads in one row packed as (corner << 8) \| per side, the pitch in 0.01mm, and the distance from the edge to the center of a pad row. Two rows on one pitch, numbered away from pad 1 along its edge and back along the opposite one. All zero when the IOmcu has no shape for its board, which means it is listed and not drawn |
@@ -1232,6 +1325,7 @@ per 5s offer.
 | 0x47 | `LA_DATA` | read, write | the capture held, 62 bytes a block: register 0 the block, written to name it, registers 1 to 31 its bytes (since 4.43) |
 | 0x48 | `RX_CTL` | read, write | a receiver's bus on a programming port (since 4.51; boards 1 and 2): state, line, port, bus, counts, the commands OPEN, CLOSE, ABORT and STOP and the acknowledgement of a block ([Receiver bus on a programming port](LinkRx.md)) |
 | 0x49 | `RX_DATA` | read | the oldest block of received bytes not yet acknowledged, 62 bytes: register 0 its sequence number, 0 when none waits, registers 1 to 31 its bytes (since 4.51) |
+| 0x4A | `SBUS_CTL` | read, write | the S.BUS output (since 4.52; boards 1 and 2): register 0 `FLAGS` (bit 0 CH17, bit 1 CH18, written), 1 `FRAMES` and 2 `NOT_SENT` (read, modulo 65536), 3 `SERVO` (the channel the sweep and hold command, written) ([S.BUS output](#sbus-output)) |
 | 0xE0 | `CONSOLE` | read, write | exists only in debug console builds (`IOMCU_CONSOLE`); no released image has it: [The bench console](BenchConsole.md#over-the-link-with-no-usb-on-the-iomcu) |
 | 0xF0 | UPDATE_CTL | read, write | the IOmcu's own firmware update (since 4.22; frozen across majors): 32 registers. Version, state, error, slot, slot sectors, next block, image size, then the command in register 8 with up to 3 arguments, and a SHA-256 digest in registers 16 to 31. A write that is not a command is refused with READ_ONLY. [Firmware update over the link](#firmware-update-over-the-link) has the rules. Nothing is kept |
 | 0xF1 | UPDATE_DATA | read, write | the 64 bytes of the block in hand, low byte first in each register (since 4.22; frozen across majors): 32 registers. FINISH takes the expected SHA-256 from registers 0 to 15. Nothing is kept |
