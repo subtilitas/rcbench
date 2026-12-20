@@ -1,0 +1,354 @@
+/*
+ * CRSF, fed the byte streams a receiver and a noisy line produce.  The CRC
+ * is held to the check value of CRC-8 with the polynomial 0xD5 and to the
+ * two frames the specification prints (its type 0x32 examples, CRC 0x06 and
+ * 0x8E).  The RC frame and the link statistics frame below carry literal
+ * bytes packed and summed apart from this module (a script), so the decoder
+ * is not held to its own encoder alone.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <string.h>
+
+#include "greatest.h"
+
+#include "crsf.h"
+
+/* 16 channels: 172, 1811, 0, 2047, then 992 (1500us), and 1500 in channel 16. */
+static const uint8_t k_rc[] = {
+    0xC8, 0x18, 0x16, 0xAC, 0x98, 0x38, 0x00, 0xFE, 0x0F, 0x3E, 0xF0, 0x81,
+    0x0F, 0x7C, 0xE0, 0x03, 0x1F, 0xF8, 0xC0, 0x07, 0x3E, 0xF0, 0x81, 0x8F,
+    0xBB, 0xAC
+};
+/* Link statistics: RSSI -40 and 0, LQ 100, SNR 8, antenna 0, profile 2,
+ * power 3, downlink RSSI -38, LQ 99, SNR -4. */
+static const uint8_t k_link[] = {
+    0xC8, 0x0C, 0x14, 0x28, 0x00, 0x64, 0x08, 0x00, 0x02, 0x03, 0x26, 0x63,
+    0xFC, 0x11
+};
+
+static int feed(crsf_decoder_t *d, const uint8_t *b, size_t n,
+                crsf_frame_t *out)
+{
+    int got = 0;
+
+    for (size_t i = 0; i < n; ++i) {
+        if (crsf_decode_byte(d, b[i], out)) {
+            ++got;
+        }
+    }
+    return got;
+}
+
+TEST_CASE(the_crc_is_the_polynomial_0xd5_with_start_0)
+{
+    uint8_t crc = 0u;
+    const uint8_t ex1[] = { 0x32, 0xEE, 0x13, 0x13, 0x01, 0x66 };
+    const uint8_t ex2[] = { 0x32, 0xEE, 0x13, 0x13, 0x02, 0x12 };
+
+    for (const char *p = "123456789"; *p != '\0'; ++p) {
+        crc = crsf_crc8(crc, (uint8_t)*p);
+    }
+    CHECK_EQ(crc, 0xBCu);
+    crc = 0u;
+    for (unsigned i = 0; i < sizeof(ex1); ++i) {
+        crc = crsf_crc8(crc, ex1[i]);
+    }
+    CHECK_EQ(crc, 0x06u);
+    crc = 0u;
+    for (unsigned i = 0; i < sizeof(ex2); ++i) {
+        crc = crsf_crc8(crc, ex2[i]);
+    }
+    CHECK_EQ(crc, 0x8Eu);
+    CHECK_EQ(crsf_crc8(0u, 0u), 0u);
+}
+
+TEST_CASE(a_literal_rc_frame_decodes_to_its_channels)
+{
+    crsf_decoder_t d;
+    crsf_frame_t f;
+    uint16_t t[CRSF_CHANNELS];
+
+    crsf_decoder_reset(&d);
+    CHECK_EQ(feed(&d, k_rc, sizeof(k_rc), &f), 1);
+    CHECK_EQ(f.type, CRSF_TYPE_RC);
+    CHECK_EQ(f.len, 22u);
+    CHECK(crsf_unpack_channels(f.payload, f.len, t));
+    CHECK_EQ(t[0], 172u);
+    CHECK_EQ(t[1], 1811u);
+    CHECK_EQ(t[2], 0u);
+    CHECK_EQ(t[3], 2047u);
+    for (unsigned i = 4; i < 15u; ++i) {
+        CHECK_EQ(t[i], 992u);
+    }
+    CHECK_EQ(t[15], 1500u);
+    CHECK_EQ(d.frames, 1u);
+    CHECK_EQ(d.bad_crc, 0u);
+    CHECK_EQ(d.resyncs, 0u);
+}
+
+TEST_CASE(the_count_to_microseconds_map_has_its_published_points)
+{
+    CHECK_EQ(crsf_to_us(992u), 1500u);
+    CHECK_EQ(crsf_to_us(172u), 988u);    /* 1500 - 512.5, rounded up */
+    CHECK_EQ(crsf_to_us(1811u), 2012u);  /* 1500 + 511.875 */
+    CHECK_EQ(crsf_to_us(0u), 880u);
+    CHECK_EQ(crsf_to_us(2047u), 2159u);
+    CHECK_EQ(crsf_to_us(5000u), 2159u);
+    /* one count is 5/8us: neighbours differ by 0 or 1us */
+    for (unsigned t = 0; t < 2047u; ++t) {
+        const unsigned a = crsf_to_us((uint16_t)t);
+        const unsigned b = crsf_to_us((uint16_t)(t + 1u));
+
+        CHECK(b == a || b == a + 1u);
+    }
+    for (unsigned us = 880u; us <= 2159u; ++us) {
+        const unsigned back = crsf_to_us(crsf_from_us((uint16_t)us));
+
+        CHECK(back + 1u >= us && back <= us + 1u);
+    }
+    CHECK_EQ(crsf_from_us(0u), 0u);
+    CHECK_EQ(crsf_from_us(65535u), 2047u);
+    CHECK_EQ(crsf_from_us(1500u), 992u);
+}
+
+TEST_CASE(the_specifications_type_0x32_examples_decode_as_frames)
+{
+    crsf_decoder_t d;
+    crsf_frame_t f;
+    const uint8_t a[] = { 0xC8, 0x07, 0x32, 0xEE, 0x13, 0x13, 0x01, 0x66,
+                          0x06 };
+    const uint8_t b[] = { 0xC8, 0x07, 0x32, 0xEE, 0x13, 0x13, 0x02, 0x12,
+                          0x8E };
+
+    crsf_decoder_reset(&d);
+    CHECK_EQ(feed(&d, a, sizeof(a), &f), 1);
+    CHECK_EQ(f.type, 0x32u);
+    CHECK_EQ(f.len, 5u);
+    CHECK_EQ(feed(&d, b, sizeof(b), &f), 1);
+    CHECK_EQ(f.payload[3], 0x02u);
+    CHECK_EQ(d.frames, 2u);
+}
+
+TEST_CASE(the_link_statistics_frame_gives_rssi_quality_and_snr)
+{
+    crsf_decoder_t d;
+    crsf_frame_t f;
+    crsf_link_t l;
+
+    crsf_decoder_reset(&d);
+    CHECK_EQ(feed(&d, k_link, sizeof(k_link), &f), 1);
+    CHECK_EQ(f.type, CRSF_TYPE_LINK_STATS);
+    CHECK(crsf_unpack_link(f.payload, f.len, &l));
+    CHECK_EQ(l.up_rssi_ant1, 40u);
+    CHECK_EQ(l.up_lq, 100u);
+    CHECK_EQ(l.up_snr, 8);
+    CHECK_EQ(l.rf_profile, 2u);
+    CHECK_EQ(l.up_rf_power, 3u);
+    CHECK_EQ(l.down_rssi, 38u);
+    CHECK_EQ(l.down_lq, 99u);
+    CHECK_EQ(l.down_snr, -4);
+    CHECK_EQ(crsf_rssi_dbm(&l), -40);
+}
+
+TEST_CASE(the_stronger_antenna_gives_the_rssi_and_a_zero_antenna_is_absent)
+{
+    crsf_link_t l;
+
+    memset(&l, 0, sizeof(l));
+    l.up_rssi_ant1 = 70u;
+    l.up_rssi_ant2 = 55u;
+    CHECK_EQ(crsf_rssi_dbm(&l), -55);
+    l.up_rssi_ant1 = 50u;
+    CHECK_EQ(crsf_rssi_dbm(&l), -50);
+    l.up_rssi_ant1 = 0u;
+    CHECK_EQ(crsf_rssi_dbm(&l), -55);
+    l.up_rssi_ant2 = 0u;
+    CHECK_EQ(crsf_rssi_dbm(&l), 0);
+    l.up_rssi_ant1 = 255u;
+    CHECK_EQ(crsf_rssi_dbm(&l), -255);
+    CHECK_EQ(crsf_rssi_dbm(NULL), 0);
+}
+
+TEST_CASE(the_payload_readers_refuse_a_short_payload_and_take_a_long_one)
+{
+    uint8_t p[CRSF_PAYLOAD_MAX];
+    uint16_t t[CRSF_CHANNELS];
+    uint16_t keep[CRSF_CHANNELS];
+    crsf_link_t l;
+    crsf_link_t kl;
+
+    memset(p, 0x55, sizeof(p));
+    memset(t, 0xEE, sizeof(t));
+    memcpy(keep, t, sizeof(t));
+    CHECK(!crsf_unpack_channels(p, 21u, t));
+    CHECK_EQ(memcmp(t, keep, sizeof(t)), 0);
+    CHECK(crsf_unpack_channels(p, 22u, t));
+    CHECK(crsf_unpack_channels(p, 60u, t));
+    CHECK(!crsf_unpack_channels(NULL, 22u, t));
+    CHECK(!crsf_unpack_channels(p, 22u, NULL));
+    memset(&l, 0x77, sizeof(l));
+    kl = l;
+    CHECK(!crsf_unpack_link(p, 9u, &l));
+    CHECK_EQ(memcmp(&l, &kl, sizeof(l)), 0);
+    CHECK(crsf_unpack_link(p, 10u, &l));
+    CHECK(crsf_unpack_link(p, 60u, &l));
+    CHECK(!crsf_unpack_link(NULL, 10u, &l));
+    CHECK(!crsf_unpack_link(p, 10u, NULL));
+}
+
+TEST_CASE(every_11_bit_value_survives_packing_in_every_channel_position)
+{
+    uint16_t in[CRSF_CHANNELS];
+    uint16_t out[CRSF_CHANNELS];
+    uint8_t p[CRSF_RC_PAYLOAD];
+
+    for (unsigned ch = 0; ch < CRSF_CHANNELS; ++ch) {
+        for (unsigned v = 0; v <= CRSF_TICKS_MAX; ++v) {
+            for (unsigned i = 0; i < CRSF_CHANNELS; ++i) {
+                in[i] = (i == ch) ? (uint16_t)v : (uint16_t)((v * 7u + i) & 0x7FFu);
+            }
+            crsf_pack_channels(in, p);
+            CHECK(crsf_unpack_channels(p, sizeof(p), out));
+            CHECK_EQ(memcmp(in, out, sizeof(in)), 0);
+        }
+    }
+    /* A value past 11 bits is cut, not carried into the next channel. */
+    memset(in, 0, sizeof(in));
+    in[3] = 0xFFFFu;
+    crsf_pack_channels(in, p);
+    CHECK(crsf_unpack_channels(p, sizeof(p), out));
+    CHECK_EQ(out[3], 0x7FFu);
+    CHECK_EQ(out[2], 0u);
+    CHECK_EQ(out[4], 0u);
+}
+
+TEST_CASE(the_length_byte_is_held_to_2_to_62)
+{
+    crsf_decoder_t d;
+    crsf_frame_t f;
+    uint8_t w[CRSF_FRAME_MAX];
+    uint8_t pay[CRSF_PAYLOAD_MAX];
+    size_t n;
+
+    memset(pay, 0xC8, sizeof(pay));
+    /* 62 is the largest: type + 59 payload + CRC; 2 the smallest: type + CRC. */
+    n = crsf_encode(0x7Fu, pay, 59u, w, sizeof(w));
+    CHECK_EQ(n, 63u);
+    CHECK_EQ(w[1], 61u);
+    n = crsf_encode(0x7Fu, pay, 60u, w, sizeof(w));
+    CHECK_EQ(n, CRSF_FRAME_MAX);
+    CHECK_EQ(w[1], 62u);
+    crsf_decoder_reset(&d);
+    CHECK_EQ(feed(&d, w, n, &f), 1);
+    CHECK_EQ(f.len, 60u);
+    CHECK_EQ(memcmp(f.payload, pay, 60u), 0);
+    n = crsf_encode(0x7Fu, NULL, 0u, w, sizeof(w));
+    CHECK_EQ(n, 4u);
+    CHECK_EQ(w[1], 2u);
+    CHECK_EQ(feed(&d, w, n, &f), 1);
+    CHECK_EQ(f.len, 0u);
+    /* 1 and 63 are not lengths: the sync byte is dropped. */
+    {
+        const uint8_t one[] = { 0xC8, 0x01, 0x00 };
+        const uint8_t big[] = { 0xC8, 0x3F };
+
+        crsf_decoder_reset(&d);
+        CHECK_EQ(feed(&d, one, sizeof(one), &f), 0);
+        CHECK_EQ(feed(&d, big, sizeof(big), &f), 0);
+        CHECK_EQ(d.frames, 0u);
+        CHECK(d.resyncs >= 2u);
+    }
+    CHECK_EQ(crsf_encode(0x7Fu, pay, 61u, w, sizeof(w)), 0u);
+    CHECK_EQ(crsf_encode(0x7Fu, pay, 10u, w, 13u), 0u);   /* 14 needed */
+    /* A length near SIZE_MAX makes len + 4 wrap to a small number: refused
+     * before the sum is made, whatever the room. */
+    CHECK_EQ(crsf_encode(0x7Fu, pay, SIZE_MAX, w, sizeof(w)), 0u);
+    CHECK_EQ(crsf_encode(0x7Fu, pay, SIZE_MAX - 3u, w, SIZE_MAX), 0u);
+    CHECK_EQ(crsf_encode(0x7Fu, pay, SIZE_MAX - 3u, w, sizeof(w)), 0u);
+    CHECK_EQ(crsf_encode(0x7Fu, pay, 61u, w, SIZE_MAX), 0u);
+    CHECK_EQ(crsf_encode(0x7Fu, pay, 10u, w, 14u), 14u);
+    CHECK_EQ(crsf_encode(0x7Fu, NULL, 1u, w, sizeof(w)), 0u);
+    CHECK_EQ(crsf_encode(0x7Fu, pay, 1u, NULL, sizeof(w)), 0u);
+}
+
+TEST_CASE(a_flipped_bit_in_a_frame_never_gives_a_frame)
+{
+    crsf_decoder_t d;
+    crsf_frame_t f;
+    uint8_t w[sizeof(k_rc)];
+
+    for (unsigned bit = 0; bit < sizeof(w) * 8u; ++bit) {
+        memcpy(w, k_rc, sizeof(w));
+        w[bit / 8u] ^= (uint8_t)(1u << (bit % 8u));
+        crsf_decoder_reset(&d);
+        CHECK_EQ(feed(&d, w, sizeof(w), &f), 0);
+    }
+    memcpy(w, k_rc, sizeof(w));
+    w[10] ^= 0x01u;
+    crsf_decoder_reset(&d);
+    CHECK_EQ(feed(&d, w, sizeof(w), &f), 0);
+    CHECK_EQ(d.bad_crc, 1u);
+}
+
+TEST_CASE(garbage_and_a_cut_frame_are_skipped_and_the_next_frame_is_found)
+{
+    crsf_decoder_t d;
+    crsf_frame_t f;
+    const uint8_t junk[] = { 0x00, 0xFF, 0x12, 0x16, 0x14, 0x7E };
+
+    crsf_decoder_reset(&d);
+    CHECK_EQ(feed(&d, junk, sizeof(junk), &f), 0);
+    CHECK_EQ(d.resyncs, (uint32_t)sizeof(junk));
+    CHECK_EQ(feed(&d, k_rc, sizeof(k_rc), &f), 1);
+    /* 10 bytes of a frame, then a whole one: the cut frame swallows the start
+     * of the next, fails its CRC, and the decoder finds the next inside the
+     * bytes it held. */
+    crsf_decoder_reset(&d);
+    CHECK_EQ(feed(&d, k_rc, 10u, &f), 0);
+    CHECK_EQ(feed(&d, k_link, sizeof(k_link), &f), 0);
+    CHECK_EQ(feed(&d, k_link, sizeof(k_link), &f), 2);
+    CHECK_EQ(f.type, CRSF_TYPE_LINK_STATS);
+    CHECK_EQ(d.bad_crc, 1u);
+    CHECK_EQ(d.frames, 2u);
+}
+
+TEST_CASE(a_stream_of_rc_frames_with_link_statistics_between_is_all_taken)
+{
+    crsf_decoder_t d;
+    crsf_frame_t f;
+    int rc = 0;
+    int ls = 0;
+
+    crsf_decoder_reset(&d);
+    for (unsigned i = 0; i < 500u; ++i) {
+        rc += feed(&d, k_rc, sizeof(k_rc), &f);
+        if (i % 10u == 0u) {
+            ls += feed(&d, k_link, sizeof(k_link), &f);
+        }
+    }
+    CHECK_EQ(rc, 500);
+    CHECK_EQ(ls, 50);
+    CHECK_EQ(d.frames, 550u);
+    CHECK_EQ(d.resyncs, 0u);
+    CHECK_EQ(d.bad_crc, 0u);
+    CHECK(!crsf_decode_byte(NULL, 0u, &f));
+    crsf_decoder_reset(NULL);
+}
+
+int main(void)
+{
+    RUN(the_crc_is_the_polynomial_0xd5_with_start_0);
+    RUN(a_literal_rc_frame_decodes_to_its_channels);
+    RUN(the_count_to_microseconds_map_has_its_published_points);
+    RUN(the_specifications_type_0x32_examples_decode_as_frames);
+    RUN(the_link_statistics_frame_gives_rssi_quality_and_snr);
+    RUN(the_stronger_antenna_gives_the_rssi_and_a_zero_antenna_is_absent);
+    RUN(the_payload_readers_refuse_a_short_payload_and_take_a_long_one);
+    RUN(every_11_bit_value_survives_packing_in_every_channel_position);
+    RUN(the_length_byte_is_held_to_2_to_62);
+    RUN(a_flipped_bit_in_a_frame_never_gives_a_frame);
+    RUN(garbage_and_a_cut_frame_are_skipped_and_the_next_frame_is_found);
+    RUN(a_stream_of_rc_frames_with_link_statistics_between_is_all_taken);
+    return test_summary("crsf");
+}

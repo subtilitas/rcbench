@@ -129,6 +129,12 @@ The upload of the coverage report to Codecov runs in a job of its own that
 the required job does not need: an outage of Codecov fails that job and
 blocks no merge. The coverage gate is `coverage.py --check`, which runs
 offline in the required set.
+cppcheck runs in two parallel jobs, one over `shared/`, `protocols/` and
+`test/host/` and one over `firmware/` and the pin drivers; the job named
+`cppcheck` joins them and is the check the branch ruleset requires. Each job
+keeps cppcheck's build directory between runs. A pull request that changes
+`shared/text/include/ui_text.def` makes cppcheck read about nine tenths of the
+files again: 25min to 34min on the CI runner for the first job.
 The coverage table and the README figures are gcov's counts for the gcc of
 that runner. A machine with another gcc writes a different table; write the
 committed one from the `coverage` artifact of a CI run:
