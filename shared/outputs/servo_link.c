@@ -109,6 +109,23 @@ typedef struct {
      * being one must not be written by this screen.
      */
     uint8_t     written;
+    /** @brief The first channel of the S.BUS slot in the binding. */
+    uint8_t     sbus_first;
+    /** @brief The channels of that slot's run; 0 for no S.BUS slot. */
+    uint8_t     sbus_count;
+    /** @brief The servo ID of the last command; 0 when it names none. */
+    uint8_t     sbus_id;
+    /** @brief Whether SBUS_CTL's SERVO register is known as the IOmcu
+     *         acknowledged it (servo_link_sbus_ack()). */
+    bool        sbus_ack_known;
+    /** @brief That register's value, valid while sbus_ack_known. */
+    uint8_t     sbus_ack;
+    /** @brief A command is waiting for the register to name its servo. */
+    bool        sbus_waiting;
+    /** @brief The servo ID the waiting command drives. */
+    uint8_t     sbus_wait_id;
+    /** @brief When the wait began, ms. */
+    uint32_t    sbus_wait_ms;
     /**
      * @brief The range and speed the SERVO screen last named.
      *
@@ -300,6 +317,9 @@ static bool write_regs(uint8_t page, uint8_t offset, uint8_t count,
  * register on the wire each time.
  */
 #define SERVO_HOLD_MS   100u
+/** @brief How long a command waits for SBUS_CTL's SERVO register to name its
+ *  servo before it is refused, ms. */
+#define SERVO_SBUS_SYNC_MS 2000u
 #define SERVO_MIN_US    1000u   /**< the endpoint of a servo with no entry: lowest pulse, us */
 #define SERVO_MAX_US    2000u   /**< and the highest, us */
 
@@ -337,6 +357,35 @@ void servo_link_surfaces_publish(void)
                  !prog_link_no_drive(s_link.ctx->prog)
                  && (prog_link_target(s_link.ctx->prog) != 0u
                      || (s_link.known && s_link.channels != 0u)));
+}
+
+/**
+ * @brief The channels a position, a sweep or a hold is written to: the
+ *        surfaces, and on an S.BUS slot only the channel of the servo ID.
+ *
+ * An S.BUS slot renders up to 8 servos on one line; the screen drives one
+ * of them, and the other channels of the run stay as they are (at rest).
+ *
+ * @return The channel mask, bit n channel n.
+ */
+static uint8_t sl_drive_mask(void)
+{
+    uint8_t mask = s_link.channels;
+    if (s_link.sbus_count == 0u || s_link.sbus_id == 0u) {
+        return mask;
+    }
+    uint8_t run = 0u;
+    for (uint8_t c = s_link.sbus_first;
+         c < s_link.sbus_first + s_link.sbus_count && c < LINK_OUT_CHANNELS;
+         ++c) {
+        run |= (uint8_t)(1u << c);
+    }
+    uint8_t pick = 0u;
+    if (s_link.sbus_id <= s_link.sbus_count
+        && s_link.sbus_first + s_link.sbus_id - 1u < LINK_OUT_CHANNELS) {
+        pick = (uint8_t)(1u << (s_link.sbus_first + s_link.sbus_id - 1u));
+    }
+    return (uint8_t)((mask & (uint8_t)~run) | (mask & pick));
 }
 
 /**
@@ -506,6 +555,50 @@ static void servo_resume_taken(uint16_t start_seq)
 }
 
 /**
+ * @brief Whether the IOmcu's SERVO register names the servo @p sv drives.
+ *
+ * With an S.BUS slot bound the IOmcu sweeps and holds the one servo its SERVO
+ * register names, and a register that was not acknowledged still holds the
+ * servo before.  A command on the S.BUS line therefore goes only while the
+ * acknowledged register equals the command's servo ID; until then it waits
+ * and is said again by the next refresh.  After SERVO_SBUS_SYNC_MS (2000ms)
+ * of waiting for one servo ID it is refused: the held command is dropped, a
+ * sweep is told refused to the screen and the band names the cause.
+ *
+ * @param sv   The command.
+ * @param port The programming port the target is (1 + n), 0 for the
+ *             standard outputs.
+ * @return true when the command may go; false when it waits or was refused.
+ */
+static bool sbus_synced(const servo_cmd_t *sv, uint8_t port)
+{
+    if (s_link.sbus_count == 0u || port != 0u) {
+        s_link.sbus_waiting = false;
+        return true;
+    }
+    if (s_link.sbus_ack_known && s_link.sbus_ack == sv->sbus_id) {
+        s_link.sbus_waiting = false;
+        return true;
+    }
+    const uint32_t now = sl_now_ms();
+    if (!s_link.sbus_waiting || s_link.sbus_wait_id != sv->sbus_id) {
+        s_link.sbus_waiting = true;
+        s_link.sbus_wait_id = sv->sbus_id;
+        s_link.sbus_wait_ms = now;
+        return false;
+    }
+    if ((uint32_t)(now - s_link.sbus_wait_ms) >= SERVO_SBUS_SYNC_MS) {
+        s_link.sbus_waiting = false;
+        s_link.held.kind    = SERVO_CMD_NONE;
+        if (sv->kind == SERVO_CMD_SWEEP) {
+            atomic_store(&s_link.sweep_refused, true);
+        }
+        sl_alert(SERVO_LINK_ALERT_SBUS_SERVO);
+    }
+    return false;
+}
+
+/**
  * @brief One servo command, as configuration and pulse.
  *
  * A command for no surface returns true without a write, and a HOLD on an
@@ -531,6 +624,9 @@ static bool write_servo(const servo_cmd_t sv)
         return false;
     }
     const uint8_t port = prog_link_target(s_link.ctx->prog);
+    if (sv.kind != SERVO_CMD_RELEASE && !sbus_synced(&sv, port)) {
+        return false;
+    }
     if (s_link.sweep_unknown
         || ((s_link.sweeping || s_link.holding)
             && sv.kind != SERVO_CMD_SWEEP && sv.kind != SERVO_CMD_HOLD)) {
@@ -678,7 +774,9 @@ static bool write_servo(const servo_cmd_t sv)
         return false;
     }
     /* A port is one output, kept as bit 0 of what was written. */
-    const uint8_t mask = port != 0u ? (uint8_t)0x01u : s_link.channels;
+    const uint8_t mask = port != 0u ? (uint8_t)0x01u
+                         : (sv.kind == SERVO_CMD_RELEASE ? s_link.channels
+                                                         : sl_drive_mask());
     /*
      * Nothing is bound as a surface, or nothing is holding a position, so
      * there is nothing to say.  True rather than false: a false here would
@@ -1196,6 +1294,7 @@ void servo_link_apply(const servo_cmd_t sv, bool link_up, uint32_t stops)
 {
     /* The drain has reached a command at least as new as any HOLD. */
     atomic_store(&s_link.hold_request, false);
+    s_link.sbus_id = sv.sbus_id;
     /* Every command from the screen carries its range, a release included,
      * and the release the arm owes is paid with it. */
     if (servo_named(&sv)) {
@@ -1390,6 +1489,10 @@ void servo_link_init(const servo_link_ctx_t *ctx)
     atomic_store(&s_link.release_request, false);
     atomic_store(&s_link.hold_request, false);
     s_link.channels = 0u;
+    s_link.sbus_count = 0u;
+    s_link.sbus_ack_known = false;
+    s_link.sbus_ack = 0u;
+    s_link.sbus_waiting = false;
     atomic_store(&s_link.surfaces, false);
     atomic_store(&s_link.sweep_refused, false);
     memset(&s_link.pause_ended, 0, sizeof(s_link.pause_ended));
@@ -1465,6 +1568,18 @@ void servo_link_binding(uint8_t channels, bool known)
     s_link.channels = channels;
     s_link.known    = known;
     servo_link_surfaces_publish();
+}
+
+void servo_link_sbus(uint8_t first, uint8_t count)
+{
+    s_link.sbus_first = first;
+    s_link.sbus_count = count;
+}
+
+void servo_link_sbus_ack(bool known, uint8_t servo)
+{
+    s_link.sbus_ack_known = known;
+    s_link.sbus_ack       = known ? servo : 0u;
 }
 
 void servo_link_forget_binding(void)
