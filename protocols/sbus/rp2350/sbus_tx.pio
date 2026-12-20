@@ -1,0 +1,46 @@
+;
+; S.BUS out: one character is one FIFO word of 12 bits, shifted out from bit 0.
+;
+; The program is one instruction and knows nothing about frames, parity or
+; polarity.  Each word already holds the pad's levels (../sbus.c,
+; sbus_char_word(): start bit 1, data complemented, parity, two stop bits 0),
+; so the pad inversion of the S.BUS line is in the words and the pad needs no
+; override.
+;
+; Autopull refills the output shift register every 12 bits.  The refill costs
+; no cycle while the FIFO holds a word, so characters follow one another with
+; no gap, and a word loaded with 20 unused high bits shifts only its low 12.
+; With the FIFO empty the instruction stalls on the refill and the pad keeps
+; the level of the last bit it sent, a stop bit: the idle pad, low.
+;
+; Two cycles a bit: the state machine clock is 200kHz, a divider of 750 at
+; 150MHz, which makes 100000 baud exactly.
+;
+; SPDX-License-Identifier: MIT
+;
+
+.program sbus_tx
+
+.wrap_target
+    out pins, 1 [1]
+.wrap
+
+% c-sdk {
+#include "hardware/clocks.h"
+
+/** @brief State machine cycles a bit: the instruction and one delay cycle. */
+#define SBUS_TX_CYCLES_PER_BIT 2.0f
+
+static inline void sbus_tx_program_init(PIO pio, uint sm, uint offset,
+                                        uint pin, float baud)
+{
+    pio_sm_config c = sbus_tx_program_get_default_config(offset);
+    sm_config_set_out_pins(&c, pin, 1);
+    /* Least significant bit first, refilled automatically after 12 bits. */
+    sm_config_set_out_shift(&c, true, true, 12);
+    sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_TX);
+    sm_config_set_clkdiv(&c, (float)clock_get_hz(clk_sys)
+                                 / (baud * SBUS_TX_CYCLES_PER_BIT));
+    pio_sm_init(pio, sm, offset, &c);
+}
+%}

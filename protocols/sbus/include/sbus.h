@@ -9,8 +9,9 @@
  *
  * The wire is an inverted 8E2 UART (universal asynchronous
  * receiver-transmitter) at 100 kbaud.  This file decodes the bytes a
- * receiver sends and encodes the bytes of a frame to send; the pin driver
- * that receives or transmits them is not part of the module.
+ * receiver sends, encodes the bytes of a frame to send and turns each byte
+ * into the 12 bits of its character as the pad carries them.  The RP2350
+ * pin driver in rp2350/ sends those characters; no pin driver receives.
  *
  * S.BUS has no checksum and no escaping.  A frame is a header byte, a
  * bit-packed payload and a footer, and the header value 0x0F is an ordinary
@@ -69,6 +70,30 @@ extern "C" {
  * a frame and cannot join two.
  */
 #define SBUS_GAP_US 2000u
+
+/**
+ * @name The line
+ * 100000 baud, 8 data bits, even parity, 2 stop bits: a character is 12 bit
+ * times, 120us, and a frame of 25 characters 3000us.
+ * @{
+ */
+#define SBUS_BAUD         100000u /**< bits a second                        */
+#define SBUS_CHAR_BITS    12u     /**< start, 8 data, parity, 2 stop        */
+#define SBUS_CHAR_US      120u    /**< one character, in us                 */
+#define SBUS_FRAME_US     (SBUS_FRAME_BYTES * SBUS_CHAR_US) /**< 3000us    */
+/** @} */
+
+/**
+ * @name Frame periods a sender uses
+ * The OUTPUTS page names a period by its frame rate in Hz, which is the
+ * period rounded to a whole number: 71 for 14000us, 143 for 7000us.
+ * @{
+ */
+#define SBUS_PERIOD_US       14000u /**< the normal period, in us           */
+#define SBUS_PERIOD_FAST_US   7000u /**< the high speed period, in us       */
+#define SBUS_RATE_HZ            71u /**< SBUS_PERIOD_US as a rate           */
+#define SBUS_RATE_FAST_HZ      143u /**< SBUS_PERIOD_FAST_US as a rate      */
+/** @} */
 
 /** @brief Flag bits in byte 23. */
 #define SBUS_FLAG_CH17       0x01u /**< digital channel 17 */
@@ -181,6 +206,40 @@ uint16_t sbus_from_us(uint16_t us);
  *         or a channel is above SBUS_RAW_MAX, with @p out unchanged.
  */
 bool sbus_encode(const sbus_frame_t *f, uint8_t *out);
+
+/**
+ * @brief The 12 bits a character puts on the pad, first bit in bit 0.
+ *
+ * Bit 0 is the start bit, bits 1 to 8 the data least significant bit first,
+ * bit 9 the even parity bit (1 when the data holds an odd number of ones)
+ * and bits 10 and 11 the stop bits.  The line is inverted: a logical 1 is a
+ * low pad, so the word holds the complement of the UART's levels, and the
+ * idle pad is low.  Bits 12 to 31 are 0.
+ *
+ * @param byte  The data byte.
+ * @return The word a state machine shifts out from bit 0, 12 bits.
+ */
+uint32_t sbus_char_word(uint8_t byte);
+
+/**
+ * @brief The words of a whole frame: sbus_char_word() of each byte.
+ *
+ * @param bytes  SBUS_FRAME_BYTES bytes, as sbus_encode() wrote them.  NULL
+ *               returns false.
+ * @param words  Receives SBUS_FRAME_BYTES words.  NULL returns false.
+ * @return true when @p words holds the frame; false for a NULL argument,
+ *         with @p words unchanged.
+ */
+bool sbus_frame_words(const uint8_t *bytes, uint32_t *words);
+
+/**
+ * @brief The frame period a rate on the OUTPUTS page stands for.
+ *
+ * @param rate_hz  The page's rate register.
+ * @return SBUS_PERIOD_US for SBUS_RATE_HZ, SBUS_PERIOD_FAST_US for
+ *         SBUS_RATE_FAST_HZ, 0 for any other value.
+ */
+uint16_t sbus_period_us(uint16_t rate_hz);
 
 #ifdef __cplusplus
 }

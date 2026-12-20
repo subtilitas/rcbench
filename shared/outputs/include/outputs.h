@@ -39,6 +39,24 @@
 extern "C" {
 #endif
 
+/**
+ * @brief 1 where the bank, its pages and the renderer know the S.BUS driver,
+ *        0 where S.BUS is left out of the image.
+ *
+ * The IOmcu's CMake sets 0 for boards 3 and 4 (rsn, rsn9), which serve no
+ * S.BUS output (LINK_CAP_SBUS_OUT) and run from RAM, where the pass-through
+ * rings align .bss to 32KiB: code that board does not use costs RAM the
+ * linker may not have.  With 0 a slot with the S.BUS driver is refused with
+ * BAD_VALUE as an unknown driver, outputs_configure() refuses
+ * OUT_DRIVER_SBUS, the renderer has no S.BUS code, and
+ * out_render_sbus_flags(), out_render_sbus_frames() and
+ * out_render_sbus_not_sent() are not defined; a caller that serves S.BUS is
+ * built with 1.
+ */
+#ifndef OUT_SBUS
+#define OUT_SBUS 1
+#endif
+
 /** @brief A command runs 0..OUT_SPAN across the channel's own travel. */
 #define OUT_SPAN            1000u
 
@@ -91,6 +109,8 @@ typedef enum {
     OUT_DRIVER_PPM,      /**< several channels multiplexed onto one pin    */
     OUT_DRIVER_DSHOT,    /**< one channel, one pin, an 11-bit code         */
     OUT_DRIVER_DSHOT_BIDIR, /**< the same, inverted, with a reply           */
+    OUT_DRIVER_SBUS,     /**< up to 16 channels in a frame of 25 bytes on one pin;
+                              a frame every 14ms (rate 71) or 7ms (rate 143)  */
     OUT_DRIVER_COUNT                 /**< number of drivers */
 } out_driver_t;
 

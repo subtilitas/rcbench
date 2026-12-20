@@ -85,6 +85,7 @@ typedef enum {
     LINK_PAGE_LA_DATA     = 0x47, /**< its capture, as blocks (4.43)        */
     LINK_PAGE_RX_CTL      = 0x48, /**< a receiver's bytes on a programming port (4.51) */
     LINK_PAGE_RX_DATA     = 0x49, /**< those bytes, as blocks (4.51)        */
+    LINK_PAGE_SBUS_CTL    = 0x4A, /**< S.BUS out: CH17, CH18, frame counts (4.52) */
     /* Frozen: the same numbers, layout and meaning under every major. */
     LINK_PAGE_UPDATE_CTL  = 0xF0, /**< the IOmcu's own firmware update */
     LINK_PAGE_UPDATE_DATA = 0xF1, /**< and the 64 bytes of the block in hand */
@@ -201,6 +202,11 @@ typedef enum {
  * unknown.  From 4.51 RX_CTL and RX_DATA (0x48, 0x49, link_pages_rx.h)
  * receive a receiver's bus on a programming port, and IDENTITY reports
  * LINK_CAP_RECEIVER; an older IOmcu refuses both with LINK_NACK_BAD_PAGE.
+ * From 4.52 an OUTPUTS slot can be LINK_DRIVER_SBUS and SBUS_CTL (0x4A,
+ * link_pages_sbus.h) holds its CH17 and CH18 bits and frame counts, and
+ * IDENTITY reports LINK_CAP_SBUS_OUT; an older IOmcu and boards 3 and 4
+ * refuse the page with LINK_NACK_BAD_PAGE and the driver number with
+ * LINK_NACK_BAD_VALUE.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
  *
@@ -213,9 +219,9 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 51, with RX_CTL and RX_DATA
- *         (LINK_MINOR_RX). */
-#define LINK_PROTOCOL_MINOR 51u
+/** @brief The minor this build speaks: 52, with SBUS_CTL and the S.BUS
+ *         driver (LINK_MINOR_SBUS). */
+#define LINK_PROTOCOL_MINOR 52u
 
 /**
  * @brief The first minor whose IDENTITY page has register 9,
@@ -845,6 +851,7 @@ enum {
 #include "link_pages_yge.h"
 #include "link_pages_la.h"
 #include "link_pages_rx.h"
+#include "link_pages_sbus.h"
 
 /* --- the TONE page (protocol 4.8): the beeps of an ESC (electronic speed
  *     controller), heard on one motor phase.  One GPIO reads the phase
@@ -1025,6 +1032,13 @@ typedef enum {
      * one output with a setting instead of two incompatible wires.
      */
     LINK_DRIVER_DSHOT_BIDIR = 4,
+    /**
+     * @brief S.BUS out (4.52): up to 16 channels in a frame of 25 bytes on
+     *        one pin.  The rate register is the frame rate in Hz and takes
+     *        71 (a frame every 14ms) or 143 (every 7ms); any other value is
+     *        refused with LINK_NACK_BAD_VALUE.  One slot at a time.
+     */
+    LINK_DRIVER_SBUS        = 5,
 } link_out_driver_t;
 
 /* -------------------------------------------------------------------- bind */
@@ -1092,7 +1106,9 @@ typedef enum {
     LINK_BW_RATE     = 10, /**< a PWM slice shared with a surface at
                                 another frame rate                          */
     LINK_BW_PULSE    = 11, /**< a channel's endpoint longer than its PWM
-                                slot's frame                                */
+                                slot's frame; from 4.52 also an S.BUS slot
+                                with a rate other than 71 and 143, a second
+                                S.BUS slot, or a throttle channel in one    */
     LINK_BW_SILICON  = 12, /**< a driver did not bind: no PIO state machine,
                                 instruction memory, DMA channel or PWM slice
                                 free, or the pin refused                    */
@@ -1169,6 +1185,7 @@ typedef enum {
      *        normal image goes back.
      */
     LINK_CAP_LA_IMAGE    = 1u << 10,
+    LINK_CAP_SBUS_OUT    = 1u << 11, /**< S.BUS out, SBUS_CTL (4.52)         */
 } link_cap_t;
 
 /* ------------------------------------------------------------------ status */

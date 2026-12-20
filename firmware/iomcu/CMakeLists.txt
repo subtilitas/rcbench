@@ -65,6 +65,11 @@ add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/openyge" openyge)
 # pin driver (src/iomcu_rx.c); its PIO programs are assembled and checked
 # below.
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/rxuart" rxuart)
+# S.BUS out: the core (the frame's bytes and the bits of each character, used
+# by the renderer in shared/outputs) and, on boards 1 and 2, the pin driver
+# that sends the frames (src/outputs_hw.c); its PIO program is assembled and
+# checked below.
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/sbus" sbus)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/pdmini"  pdmini)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/phase_tap" phase_tap)
 # The remote servo node's pass-through: the decoder and the ring reader,
@@ -100,6 +105,7 @@ add_executable(rcbench-iomcu
     src/iomcu_esc.c
     src/iomcu_yge.c
     src/iomcu_rx.c
+    src/iomcu_sbus.c
     src/iomcu_sense.c
     src/iomcu_psup.c
     src/iomcu_tone.c
@@ -162,6 +168,8 @@ elseif(IOMCU_BOARD STREQUAL "rsn")
     target_compile_definitions(rcbench-iomcu PRIVATE IOMCU_BOARD_RBMOD=0
                                                      IOMCU_BOARD_RSN=1
                                                      IOMCU_BOARD_RSN9=0)
+    # No S.BUS output on boards 3 and 4 (out_render.h, OUT_SBUS).
+    target_compile_definitions(rcbench_outputs PRIVATE OUT_SBUS=0)
 elseif(IOMCU_BOARD STREQUAL "rsn9")
     set(iomcu_out rcbench-iomcu-rsn9)
     set(iomcu_pt_file "${CMAKE_CURRENT_LIST_DIR}/partitions-rsn9.json")
@@ -170,6 +178,7 @@ elseif(IOMCU_BOARD STREQUAL "rsn9")
                                                      IOMCU_BOARD_RSN9=1
                                                      IOMCU_FLASH_BYTES=0x200000u
                                                      SENSE_I2C_SHARED=1)
+    target_compile_definitions(rcbench_outputs PRIVATE OUT_SBUS=0)
     # The rail controller (shared/rsn9) and the TPS55285's register codec
     # it writes through, in this image only.
     add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/tps55285" tps55285)
@@ -366,6 +375,20 @@ add_custom_command(TARGET rcbench-iomcu PRE_LINK
 # The receiver line's two programs, on boards 1 and 2 only, the same way
 # (test/host/test_rxu_pio.c, fixtures/rxu_rx8_words.txt and
 # rxu_rx9_words.txt).
+# The S.BUS output's program, on boards 1 and 2 only, the same way
+# (test/host/test_sbus_pio.c, fixtures/sbus_tx_words.txt).
+if(IOMCU_BOARD STREQUAL "rp2350_can" OR IOMCU_BOARD STREQUAL "rbmod")
+    target_link_libraries(rcbench-iomcu rcbench_sbus_rp2350)
+    add_custom_command(TARGET rcbench-iomcu PRE_LINK
+        COMMAND ${CMAKE_COMMAND}
+                -DHEADER=${CMAKE_CURRENT_BINARY_DIR}/sbus/rp2350/sbus_tx.pio.h
+                -DWORDS=${CMAKE_CURRENT_LIST_DIR}/../../test/host/fixtures/sbus_tx_words.txt
+                -DNAME=sbus_tx
+                -DTEST=test_sbus_pio
+                -P "${CMAKE_CURRENT_LIST_DIR}/cmake/pio_words.cmake"
+        VERBATIM)
+endif()
+
 if(IOMCU_BOARD STREQUAL "rp2350_can" OR IOMCU_BOARD STREQUAL "rbmod")
     target_link_libraries(rcbench-iomcu rcbench_rxuart_rp2350)
     foreach(prog rxu_rx8 rxu_rx9)
@@ -419,6 +442,7 @@ target_link_libraries(rcbench-iomcu
     rcbench_escwire_rp2350
     rcbench_openyge_rp2350
     rcbench_rxuart
+    rcbench_sbus
     rcbench_i2c_txq
     rcbench_i2c_txq_rp2350
     rcbench_bench

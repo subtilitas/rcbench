@@ -137,6 +137,41 @@ bool out_render_bound(const out_render_t *r, uint8_t slot)
     return r != NULL && slot < OUT_MAX_SLOTS && r->slot[slot].bound;
 }
 
+#if OUT_SBUS
+void out_render_sbus_flags(out_render_t *r, uint8_t flags)
+{
+    if (r != NULL) {
+        r->sbus_flags = (uint8_t)(flags & (SBUS_FLAG_CH17 | SBUS_FLAG_CH18));
+    }
+}
+
+/**
+ * @brief Whether an S.BUS slot is bound.
+ *
+ * @param r The renderer.
+ * @return true when a slot is bound with the S.BUS driver.
+ */
+static bool sbus_bound(const out_render_t *r)
+{
+    for (unsigned i = 0; i < OUT_MAX_SLOTS; ++i) {
+        if (r->slot[i].bound && r->shadow[i].driver == OUT_DRIVER_SBUS) {
+            return true;
+        }
+    }
+    return false;
+}
+
+uint16_t out_render_sbus_frames(const out_render_t *r)
+{
+    return (r != NULL && sbus_bound(r)) ? r->sbus_frames : 0u;
+}
+
+uint16_t out_render_sbus_not_sent(const out_render_t *r)
+{
+    return (r != NULL && sbus_bound(r)) ? r->sbus_not_sent : 0u;
+}
+#endif /* OUT_SBUS */
+
 /**
  * @brief Tells whether two slot configurations bind the same way.
  *
@@ -157,12 +192,12 @@ static bool same(const out_slot_t *a, const out_slot_t *b)
  * @brief Whether a driver runs on a PIO state machine.
  *
  * @param d The driver.
- * @return true for DShot, bidirectional DShot and PPM.
+ * @return true for DShot, bidirectional DShot, PPM and S.BUS.
  */
 static bool on_pio(out_driver_t d)
 {
     return d == OUT_DRIVER_DSHOT || d == OUT_DRIVER_DSHOT_BIDIR
-           || d == OUT_DRIVER_PPM;
+           || d == OUT_DRIVER_PPM || d == OUT_DRIVER_SBUS;
 }
 
 /**
@@ -255,6 +290,11 @@ void out_render_apply(out_render_t *r, const outputs_t *o,
         if (st->bound) {
             out_render_hw_release(&r->shadow[i]);
             st->bound = false;
+        }
+        /* The S.BUS counts belong to one binding. */
+        if (r->shadow[i].driver == OUT_DRIVER_SBUS) {
+            r->sbus_frames  = 0u;
+            r->sbus_not_sent = 0u;
         }
         /* A slot bound afresh has rendered nothing to change from. */
         st->pwm_have = false;
@@ -441,16 +481,36 @@ static void service_ppm(const outputs_t *o, const out_slot_t *s, bool drive)
 }
 
 /**
- * @brief The due time after a frame sent at @p now for due time @p due.
+ * @brief The due time after a frame sent at @p now for due time @p due, for
+ *        frames @p period_us apart.
  *
- * One period after @p due, so a pass late by up to
- * OUT_RENDER_DSHOT_PERIOD_US - OUT_RENDER_DSHOT_MIN_US (500us) moves no
- * later frame.  A due time that would then fall less than
- * OUT_RENDER_DSHOT_MIN_US after @p now, or already lie behind it after a
- * stall of a period or more, is put OUT_RENDER_DSHOT_MIN_US after @p now:
- * one frame for the stall rather than a burst of the ones it missed, and
- * the grid runs on from there.  Wrap-safe over the 2^32us clock: both tests
- * are on differences.
+ * One period after @p due, so a pass late by up to half a period moves no
+ * later frame (500us for DShot's period, OUT_RENDER_DSHOT_PERIOD_US).  A due
+ * time that would then fall less than @p min_us after @p now, or already lie
+ * behind it after a stall of a period or more, is put @p min_us after
+ * @p now: one frame for the stall rather than a burst of the ones it missed,
+ * and the grid runs on from there.  Wrap-safe over the 2^32us clock: both
+ * tests are on differences.
+ *
+ * @param due The due time the frame was sent for, in us.
+ * @param now The clock of the pass that sends it, in us, not before @p due.
+ * @param period_us The time between two due times, in us.
+ * @param min_us The least time from @p now to the next due time, in us.
+ * @return The next due time, in us.
+ */
+static uint32_t next_due(uint32_t due, uint32_t now, uint32_t period_us,
+                         uint32_t min_us)
+{
+    const uint32_t next  = due + period_us;
+    const uint32_t ahead = next - now;
+    if (ahead >= min_us && ahead < 0x80000000u) {
+        return next;
+    }
+    return now + min_us;
+}
+
+/**
+ * @brief The due time after a DShot frame; see next_due().
  *
  * @param due The due time the frame was sent for, in us.
  * @param now The clock of the pass that sends it, in us, not before @p due.
@@ -458,12 +518,8 @@ static void service_ppm(const outputs_t *o, const out_slot_t *s, bool drive)
  */
 static uint32_t dshot_next_due(uint32_t due, uint32_t now)
 {
-    const uint32_t next  = due + OUT_RENDER_DSHOT_PERIOD_US;
-    const uint32_t ahead = next - now;
-    if (ahead >= OUT_RENDER_DSHOT_MIN_US && ahead < 0x80000000u) {
-        return next;
-    }
-    return now + OUT_RENDER_DSHOT_MIN_US;
+    return next_due(due, now, OUT_RENDER_DSHOT_PERIOD_US,
+                    OUT_RENDER_DSHOT_MIN_US);
 }
 
 /**
@@ -578,6 +634,63 @@ static void service_dshot(out_render_t *r, const outputs_t *o,
     out_render_hw_dshot_send(s->pin, value, false);
 }
 
+#if OUT_SBUS
+/**
+ * @brief Render one S.BUS slot for this pass.
+ *
+ * The 16 channels of the frame are the slot's channels in order: slot
+ * channel k is S.BUS channel k + 1 and goes through its endpoints.  The
+ * channels the slot does not have are sent at 1500us, raw 992.  A frame is
+ * sent on the first pass at or after its due time while @p drive holds; with
+ * @p drive false nothing is sent and the next due time follows the clock, so
+ * the first frame after an arm is due at once.  A frame the pin refuses
+ * because it still holds the last one is counted in the frames not sent and
+ * is not tried again before the next due time.
+ *
+ * @param r The renderer.
+ * @param o The output bank.
+ * @param s The slot, bound as S.BUS.
+ * @param st Its render state.
+ * @param drive true while the bank is armed for a channel of the slot.
+ */
+static void service_sbus(out_render_t *r, const outputs_t *o,
+                         const out_slot_t *s, out_render_slot_t *st,
+                         bool drive)
+{
+    const uint32_t now = out_render_hw_us();
+    if (!drive) {
+        st->next_us = now;
+        return;
+    }
+    if ((uint32_t)(now - st->next_us) >= 0x80000000u) {
+        return;                              /* not due yet, wrap-safe */
+    }
+    const uint32_t period = sbus_period_us(s->rate_hz);
+    if (period == 0u) {
+        return;      /* a rate the bank refuses; the slot is never bound */
+    }
+    st->next_us = next_due(st->next_us, now, period,
+                           OUT_RENDER_SBUS_MIN_US(period));
+
+    sbus_frame_t f = { .ch17 = (r->sbus_flags & SBUS_FLAG_CH17) != 0u,
+                       .ch18 = (r->sbus_flags & SBUS_FLAG_CH18) != 0u };
+    for (unsigned k = 0; k < SBUS_CHANNELS; ++k) {
+        f.channel[k] = (k < s->channels)
+            ? sbus_from_us(outputs_pulse_us(o, (uint8_t)(s->first_channel + k)))
+            : sbus_from_us(1500u);
+    }
+    uint8_t bytes[SBUS_FRAME_BYTES];
+    if (!sbus_encode(&f, bytes)) {
+        return;           /* cannot happen: sbus_from_us() stops at 2047 */
+    }
+    if (out_render_hw_sbus_send(s->pin, bytes)) {
+        ++r->sbus_frames;
+    } else {
+        ++r->sbus_not_sent;
+    }
+}
+#endif /* OUT_SBUS */
+
 /**
  * @brief A PWM slot's or port's pulse for this pass.
  *
@@ -674,6 +787,11 @@ void out_render_service(out_render_t *r, const outputs_t *o)
         case OUT_DRIVER_DSHOT:
         case OUT_DRIVER_DSHOT_BIDIR:
             service_dshot(r, o, s, &r->slot[i], i, slot_drive);
+            break;
+        case OUT_DRIVER_SBUS:
+#if OUT_SBUS
+            service_sbus(r, o, s, &r->slot[i], slot_drive);
+#endif
             break;
         case OUT_DRIVER_NONE:
         case OUT_DRIVER_COUNT:

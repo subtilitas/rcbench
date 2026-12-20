@@ -84,6 +84,13 @@ void out_render_hw_ppm(uint8_t pin, const uint16_t *us, uint8_t n)
 
 void out_render_hw_ppm_stop(uint8_t pin) { (void)pin; }
 
+bool out_render_hw_sbus_send(uint8_t pin, const uint8_t *frame)
+{
+    (void)pin;
+    (void)frame;
+    return false;
+}
+
 bool out_render_hw_dshot_poll(uint8_t pin, bool edt, dshot_telem_t *t)
 {
     (void)pin;

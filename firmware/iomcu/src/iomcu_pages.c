@@ -202,9 +202,17 @@ static bool target_sync(void)
         (void)servo_page_target(&s_servo, &s_outputs,
                                 prog_port_channel((uint8_t)(target - 1u)),
                                 1u);
+        servo_page_block(&s_servo, &s_outputs, false);
+#if IOMCU_SBUS
+    } else {
+        /* One servo of an S.BUS line, or none until SBUS_CTL names it. */
+        sbus_page_aim(&s_sbus_page, &s_outputs, &s_servo);
+    }
+#else
     } else {
         (void)servo_page_target(&s_servo, &s_outputs, 0u, 0u);
     }
+#endif
     prog_port_rate(&s_prog, servo_page_hz(&s_servo));
     return servo_page_slots_hz(&s_servo) != slots_hz;
 }
@@ -218,6 +226,13 @@ static void slots_rerate(void)
     outputs_slot_rates(&s_outputs, servo_page_slots_hz(&s_servo), rate);
     outputs_hw_apply_only(&s_outputs, rate, bound_slots());
     sense_page_bound(&s_sense, bound_slots());
+}
+
+void servo_target_apply(void)
+{
+    if (target_sync()) {
+        slots_rerate();
+    }
 }
 
 /**

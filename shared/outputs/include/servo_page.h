@@ -64,6 +64,7 @@ typedef struct {
     bool     holding;    /**< LINK_SV_HOLD in force                     */
     uint8_t  target_first; /**< the channels commanded, when target_n   */
     uint8_t  target_n;     /**< is not 0; else the standard servo ports */
+    bool     blocked;      /**< no target: a sweep and a hold are refused */
     uint32_t ports;        /**< bank channels pulsing, not slots          */
     uint32_t sliced;       /**< bank channels held at PROG_PORT_RATE_HZ   */
 } servo_page_t;
@@ -208,6 +209,21 @@ uint16_t servo_page_slots_hz(const servo_page_t *p);
  */
 bool servo_page_target(servo_page_t *p, outputs_t *o, uint8_t first,
                        uint8_t count);
+
+/**
+ * @brief Gives the page no target at all, or takes that away.
+ *
+ * While blocked a write that starts a sweep, a hold or a resume is refused
+ * with LINK_NACK_BAD_VALUE, a running sweep or hold is stopped, and nothing
+ * is commanded by the page.  Used while an S.BUS slot is bound and the
+ * SBUS_CTL page names no servo of it: the sweep must not reach every servo of
+ * the line.  Setting it to its present value changes nothing.
+ *
+ * @param p The page state.
+ * @param o The outputs bank, for the surfaces a running sweep stops on.
+ * @param blocked true for no target.
+ */
+void servo_page_block(servo_page_t *p, outputs_t *o, bool blocked);
 
 /* ------------------------------------------------------- the host's side */
 
