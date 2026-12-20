@@ -163,8 +163,12 @@ TEST_CASE(the_sbus_decoder_reads_counts_in_the_scale_chosen)
         }
     }
     /* A value past the table is the default; NULL is ignored. */
+    rxbus_sbus_scale(&s, (unsigned)SBUS_SCALE_COUNT);
+    CHECK_EQ(s.scale, (unsigned)SBUS_SCALE_DEFAULT);
     rxbus_sbus_scale(&s, 7u);
     CHECK_EQ(s.scale, (unsigned)SBUS_SCALE_DEFAULT);
+    rxbus_sbus_scale(&s, (unsigned)SBUS_SCALE_COUNT - 1u);
+    CHECK_EQ(s.scale, (unsigned)SBUS_SCALE_COUNT - 1u);
     rxbus_sbus_scale(NULL, 1u);
     /* A reset keeps the choice; a new bus starts on the default. */
     rxbus_sbus_scale(&s, 2u);
