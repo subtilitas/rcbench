@@ -1749,6 +1749,7 @@ TEST_CASE(each_driver_number_on_the_wire_is_that_driver_in_the_bank)
         { LINK_DRIVER_PPM,         OUT_DRIVER_PPM,         40u,  9u },
         { LINK_DRIVER_DSHOT,       OUT_DRIVER_DSHOT,       300u, 13u },
         { LINK_DRIVER_DSHOT_BIDIR, OUT_DRIVER_DSHOT_BIDIR, 600u, 15u },
+        { LINK_DRIVER_SBUS,        OUT_DRIVER_SBUS,        71u,  16u },
     };
     const unsigned n = sizeof(k_slot) / sizeof(k_slot[0]);
     fresh_pages();
@@ -1773,6 +1774,13 @@ TEST_CASE(each_driver_number_on_the_wire_is_that_driver_in_the_bank)
      * whether it is read back. */
     CHECK(!out_driver(o.slot[2].driver)->reads_back);
     CHECK(out_driver(o.slot[3].driver)->reads_back);
+    /* S.BUS is a pulsed output on one pin with up to 16 channels, at the
+     * two rates 71 and 143. */
+    CHECK(!out_driver(o.slot[4].driver)->reads_back);
+    CHECK(out_driver(o.slot[4].driver)->pulsed);
+    CHECK_EQ(out_driver(OUT_DRIVER_SBUS)->channels_min, 1);
+    CHECK_EQ(out_driver(OUT_DRIVER_SBUS)->channels_max, 16);
+    CHECK_EQ(out_driver(OUT_DRIVER_SBUS)->pins, 1);
     for (unsigned i = n; i < LINK_OUT_SLOTS; ++i) {
         CHECK_EQ(o.slot[i].driver, OUT_DRIVER_NONE);
     }

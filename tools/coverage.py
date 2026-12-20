@@ -539,6 +539,7 @@ TRACKED = [
     "shared/outputs/yge_port.c",
     "shared/outputs/rx_port.c",
     "shared/outputs/rx_pass.c",
+    "shared/outputs/sbus_page.c",
     "shared/outputs/yge_console.c",
     "shared/outputs/page_console.c",
     "shared/outputs/prog_port.c",

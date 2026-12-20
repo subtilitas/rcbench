@@ -106,6 +106,7 @@ ew_pin_line_t   s_esc_line; /**< the wire driver of s_esc */
 yge_port_t      s_yge;
 oy_pin_line_t   s_yge_line; /**< the wire driver of s_yge */
 rx_port_t       s_rx_port;
+sbus_page_t     s_sbus_page;
 link_dev_t      s_dev; /**< the link's device end */
 outputs_t       s_outputs;
 heartbeat_mon_t s_beat;
@@ -211,6 +212,11 @@ static const link_page_t k_pages[] = {
     { LINK_PAGE_RX_DATA,   LINK_RD_COUNT,  rx_data_read,   NULL },
     /* A bus receiver's channels on the PWM outputs, decoded here. */
     { LINK_PAGE_RX_PASS,   LINK_RP_COUNT,  rxp_read,       rxp_write },
+#endif
+#if IOMCU_SBUS
+    /* The S.BUS output's CH17 and CH18 and its frame counts
+     * (iomcu_sbus.c). */
+    { LINK_PAGE_SBUS_CTL,  LINK_SB_COUNT,  sbus_read,      sbus_write },
 #endif
 #if IOMCU_BOARD_RSN
     /* The servo rail's master and port switches (iomcu_rsn.c): registers

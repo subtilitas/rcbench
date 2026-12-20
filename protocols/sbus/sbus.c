@@ -104,6 +104,46 @@ bool sbus_encode(const sbus_frame_t *f, uint8_t *out)
     return true;
 }
 
+uint32_t sbus_char_word(uint8_t byte)
+{
+    /*
+     * The UART's levels first: start 0, data least significant bit first,
+     * even parity, two stop bits at 1.  Even parity makes the ones of data
+     * and parity an even count, so the parity bit is the data's own parity.
+     */
+    unsigned ones = 0u;
+    for (unsigned b = 0; b < 8u; ++b) {
+        ones += (unsigned)(byte >> b) & 1u;
+    }
+    const uint32_t uart = ((uint32_t)byte << 1)
+                          | ((uint32_t)(ones & 1u) << 9)
+                          | (3u << 10);
+    /* The pad carries the complement. */
+    return ~uart & ((1u << SBUS_CHAR_BITS) - 1u);
+}
+
+bool sbus_frame_words(const uint8_t *bytes, uint32_t *words)
+{
+    if (bytes == NULL || words == NULL) {
+        return false;
+    }
+    for (unsigned i = 0; i < SBUS_FRAME_BYTES; ++i) {
+        words[i] = sbus_char_word(bytes[i]);
+    }
+    return true;
+}
+
+uint16_t sbus_period_us(uint16_t rate_hz)
+{
+    if (rate_hz == SBUS_RATE_HZ) {
+        return (uint16_t)SBUS_PERIOD_US;
+    }
+    if (rate_hz == SBUS_RATE_FAST_HZ) {
+        return (uint16_t)SBUS_PERIOD_FAST_US;
+    }
+    return 0u;
+}
+
 bool sbus_decode_byte(sbus_decoder_t *d, uint8_t byte, uint32_t now_us,
                       sbus_frame_t *out)
 {

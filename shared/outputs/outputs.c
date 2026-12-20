@@ -12,6 +12,10 @@
 #include <stddef.h>
 #include <string.h>
 
+#if OUT_SBUS
+#include "sbus.h"
+#endif
+
 /** @brief The driver table, indexed by out_driver_t. */
 static const out_driver_def_t k_drivers[OUT_DRIVER_COUNT] = {
     [OUT_DRIVER_NONE]  = { "none",  0, 0, 0, false, false,   0,     0 },
@@ -38,6 +42,12 @@ static const out_driver_def_t k_drivers[OUT_DRIVER_COUNT] = {
      */
     [OUT_DRIVER_DSHOT_BIDIR] =
                          { "DShot bidir", 1, 1, 1, true, false, 150, 1200 },
+    /*
+     * S.BUS: up to 16 channels in one frame.  The rate is a frame rate and
+     * only two values are taken, 71 (a frame every 14ms) and 143 (every
+     * 7ms); outputs_configure() refuses the values between them.
+     */
+    [OUT_DRIVER_SBUS]  = { "S.BUS", 1, 16, 1, false, true,   71,   143 },
 };
 
 const out_driver_def_t *out_driver(out_driver_t d)
@@ -177,6 +187,16 @@ bool outputs_configure(outputs_t *o, uint8_t slot, const out_slot_t *cfg)
     if (cfg->rate_hz < d->rate_min_hz || cfg->rate_hz > d->rate_max_hz) {
         return false;
     }
+#if OUT_SBUS
+    /* Two periods and no value between them. */
+    if (cfg->driver == OUT_DRIVER_SBUS && sbus_period_us(cfg->rate_hz) == 0u) {
+        return false;
+    }
+#else
+    if (cfg->driver == OUT_DRIVER_SBUS) {
+        return false;
+    }
+#endif
     /* A pin that does not exist or already carries something else.  Refused
      * here rather than at the driver, so the read-back of the OUTPUTS page
      * and the bank disagree in the one place the panel already watches. */
@@ -194,6 +214,11 @@ bool outputs_configure(outputs_t *o, uint8_t slot, const out_slot_t *cfg)
             continue;
         }
         if (o->slot[i].pin == cfg->pin) {
+            return false;
+        }
+        /* One S.BUS line: one state machine and one DMA channel. */
+        if (cfg->driver == OUT_DRIVER_SBUS
+            && o->slot[i].driver == OUT_DRIVER_SBUS) {
             return false;
         }
         if (overlaps(cfg->first_channel, cfg->channels,
