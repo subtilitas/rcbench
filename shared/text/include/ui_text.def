@@ -1552,6 +1552,11 @@ UI_TEXT(AN_NOTHING_YET, 68,
 UI_TEXT(AN_BYTES, 68,
     "%u bytes; a %uus gap separates frames",
     "%u Bytes; %uus Pause zwischen den Frames")
+/* The raw view's byte count where a bus has no gap between frames: its
+ * frames end by their length and a CRC. */
+UI_TEXT(AN_BYTES_LEN, 68,
+    "%u bytes; the length and the CRC end a frame",
+    "%u Bytes; Länge und CRC begrenzen einen Frame")
 UI_TEXT(AN_SILENT, 11,
     "NO SIGNAL",
     "KEIN SIGNAL")
@@ -1631,6 +1636,10 @@ UI_TEXT(AN_STAT_RESYNC, 0,
 UI_TEXT(AN_STAT_BAD_TAIL, 0,
     "BAD TAIL",
     "BAD TAIL")
+/* The same counter for the buses whose frames end in a CRC. */
+UI_TEXT(AN_STAT_BAD_CRC, 0,
+    "BAD CRC",
+    "BAD CRC")
 
 /* ------------------------------------------------------------- battery */
 UI_TEXT(BAT_NO_MONITOR, 56,

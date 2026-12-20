@@ -6,6 +6,26 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER carries the byte stamps across the records of a burst: a record
+  that continues the one before takes its first stamp from the last byte
+  before it plus one character time, so the real idle between bytes (0 to 3
+  character times) no longer opens a gap at a record boundary and a SUMD frame
+  of 57 to 69 bytes is no longer dropped by the 1000us gap rule. A change of
+  bus clears the frame, the raw bytes, the history, the rate and the counters
+  the screen holds for the bus before it. A SUMD frame that completes inside
+  the bytes held after a wrong CRC no longer discards the bytes behind it.
+- RECEIVER decodes SUMD (Graupner HoTT, 115200 baud 8N1): `protocols/sumd`
+  takes frames of 2 to 32 channels by vendor byte 0xA8, status 0x01 or 0x81
+  (failsafe), channel count and CRC-16 (polynomial 0x1021, high byte first),
+  drops a half frame after 1000us of silence and looks for the next frame
+  inside the bytes of a frame whose CRC is wrong. The bus face lists S.BUS and
+  SUMD, and the control task feeds the decoder of the chosen bus
+  (`rxbus_set`). Lanes past a frame's channel count stay empty, DIGITAL shows
+  for S.BUS only, RAW DATA holds up to 72 bytes, and BAD TAIL reads BAD CRC on
+  a bus with a CRC. The CRC register's start value is not in the
+  specification; the decoder starts it at 0 and no receiver has confirmed it
+  (not measured). Source: Graupner, "HoTT SUMD Data Protocol", revision 01
+  ([Receiver buses](docs/Receivers.md)).
 - RECEIVER shows the bytes of a receiver's S.BUS (panel half of link 4.51):
   the screen asks the IOmcu for the line while it is on top and gives it
   back on leaving. A bus face (S.BUS) and a port face with a list of the four

@@ -984,6 +984,16 @@ frames and encodes a frame into its 25 bytes, and maps microseconds to raw
 values both ways. The PIO (programmable input/output) receiver and a
 transmitter are not written, and no firmware calls the encoder.
 
+### SUMD decoder and encoder
+
+Built and tested on the host: `protocols/sumd` decodes a byte stream into
+frames of 2 to 32 channels with a CRC-16 and a failsafe status, and encodes a
+frame into its bytes. It is written from Graupner's "HoTT SUMD Data Protocol",
+revision 01. The specification gives no start value for the CRC register; the
+decoder starts it at 0, and no frame from a receiver has confirmed it (not
+measured). The IOmcu receives the bytes at 115200 baud 8N1
+([Receiver buses](docs/Receivers.md)).
+
 ### Motor pole count over the link
 
 The panel sends `Motor poles` on the CONTROL page when the IOmcu answers, at every edit, and
@@ -2445,7 +2455,7 @@ rcbench/
 
   protocols/              one module per external interface: a pure C core,
                           its RP2350 pin driver in rp2350/, a README.md
-    dshot/ ppm/ sbus/ openyge/ pdmini/ phase_tap/ passthru/ kst/ hitec/
+    dshot/ ppm/ sbus/ sumd/ openyge/ pdmini/ phase_tap/ passthru/ kst/ hitec/
     escwire/ hc05/ bleuart/ dialknob/ supvan/ prnengine/ tps55285/
     mcp4728/ la/ rxuart/
     printers/             label printer files (.prn): data, no code
@@ -2463,7 +2473,7 @@ rcbench/
 
 | Module | panel | iomcu | host |
 | --- | :-: | :-: | :-: |
-| `gfx` · `touch` · `ui` · `settings` · `logfile` · `files` · `sbus` | yes | | yes |
+| `gfx` · `touch` · `ui` · `settings` · `logfile` · `files` · `sbus` · `sumd` | yes | | yes |
 | `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `fwupdate` | yes | yes | yes |
 | `artwork` · `esc` · `webaccess` · `clock` | yes | | yes |
 | `ppm` · `i2c_txq` | | yes | yes |
@@ -2508,7 +2518,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 935 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 938 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2573,7 +2583,7 @@ The host suite is 935 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_upd_layout`, `test_text`, `test_text_formats`,
 `test_openyge_frame`, `test_openyge_status`, `test_openyge_params`, `test_openyge_map`,
 `test_openyge_guard`, `test_openyge_session`, `test_openyge_session_write`, `test_openyge_file`,
-`test_rxu_cfg`, `test_rxu_ring`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_link`, `test_rxbus`, `test_esc_profiles`, `test_esc_profile_family`,
+`test_rxu_cfg`, `test_rxu_ring`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_link`, `test_rx_link_buses`, `test_rx_link_split`, `test_rxbus`, `test_sumd`, `test_esc_profiles`, `test_esc_profile_family`,
 `test_esc_det`, `test_esc_stick_rules`, `test_esc_stick`, `test_esc_stick_hand`,
 `test_esc_stick_entry`, `test_esc_stick_tap`, `test_esc_stick_profile_timing`, `test_esc_stick_marker`, `test_ina228`, `test_ina3221`, `test_as5600`, `test_sense_sched`,
 `test_sense_parts`, `test_sense_map`, `test_sense_limit`, `test_sense_svc`,
@@ -3208,7 +3218,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1654 committed screenshots to the current render, 827 in English and the same 827 in German, and `render_ui.py --fit` fails on a string that
+1656 committed screenshots to the current render, 828 in English and the same 828 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -3365,7 +3375,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/hitec_panel_file.c` | 237 | 236 | 99.6% |
 | `shared/ui/hitec_panel_run.c` | 107 | 107 | 100.0% |
 | `shared/ui/hitec_panel_move.c` | 172 | 170 | 98.8% |
-| `shared/ui/analyser_screen.c` | 560 | 499 | 89.1% |
+| `shared/ui/analyser_screen.c` | 594 | 539 | 90.7% |
 | `shared/ui/balance_screen.c` | 482 | 480 | 99.6% |
 | `shared/ui/battery_screen.c` | 226 | 221 | 97.8% |
 | `shared/ui/esc_stick_pages.c` | 117 | 112 | 95.7% |
@@ -3617,6 +3627,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/esc/esc_sim.c` | 388 | 365 | 94.1% |
 | `shared/servo/servo_sim.c` | 126 | 124 | 98.4% |
 | `protocols/sbus/sbus.c` | 89 | 88 | 98.9% |
+| `protocols/sumd/sumd.c` | 98 | 97 | 99.0% |
 | `protocols/rxuart/rxu_cfg.c` | 31 | 31 | 100.0% |
 | `protocols/rxuart/rxu_ring.c` | 65 | 65 | 100.0% |
 | `protocols/rxuart/rxu_burst.c` | 53 | 53 | 100.0% |
@@ -3709,9 +3720,11 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/bench/esc_prog_file.c` | 173 | 158 | 91.3% |
 | `shared/bench/esc_card.c` | 121 | 114 | 94.2% |
 | `shared/bench/yge_link.c` | 536 | 509 | 95.0% |
-| `shared/bench/rx_link.c` | 296 | 282 | 95.3% |
-| `shared/bench/rxbus.c` | 16 | 16 | 100.0% |
+| `shared/bench/rx_link.c` | 302 | 290 | 96.0% |
+| `shared/bench/rxbus.c` | 22 | 22 | 100.0% |
 | `shared/ui/rxbus_sbus.c` | 60 | 60 | 100.0% |
+| `shared/ui/rxbus_sumd.c` | 46 | 46 | 100.0% |
+| `shared/ui/rxbus_set.c` | 12 | 12 | 100.0% |
 | `shared/bench/yge_prog.c` | 403 | 391 | 97.0% |
 | `shared/bench/yge_prog_file.c` | 138 | 129 | 93.5% |
 | `shared/bench/yge_card.c` | 101 | 101 | 100.0% |
@@ -3916,7 +3929,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **146975** | **143304** | **97.5%** |
+| **total** | **147177** | **143513** | **97.5%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

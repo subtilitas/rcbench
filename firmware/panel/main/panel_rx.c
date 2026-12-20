@@ -22,13 +22,13 @@
 #include "link_pages.h"
 #include "panel.h"
 #include "rx_link.h"
-#include "rxbus_sbus.h"
+#include "rxbus_set.h"
 
 /** @brief The receiver pages' module (4.51).  Control task only. */
 rx_link_t s_rx_link;
 
-/** @brief The S.BUS decoder the module feeds. */
-static rxbus_sbus_t s_rx_sbus;
+/** @brief The decoders the module feeds, one for each bus. */
+static rxbus_set_t  s_rx_set;
 /** @brief The stop count as last seen, for the edge. */
 static uint32_t     s_rx_stops;
 /** @brief The link as last seen, for the edge. */
@@ -41,7 +41,8 @@ static volatile uint16_t s_rx_caps;
 
 void rx_init(void)
 {
-    rx_link_init(&s_rx_link, rxbus_sbus_init(&s_rx_sbus));
+    rxbus_set_init(&s_rx_set);
+    rx_link_init(&s_rx_link, rxbus_set_get(&s_rx_set, RXBUS_SBUS));
     s_rx_stops = arming_stop_count(&s_arm);
     s_rx_up = false;
 }
@@ -104,7 +105,14 @@ __attribute__((noinline)) void rx_pass(bool link_up)
         rx_link_stop(&s_rx_link);
     }
     rx_want_poll(&open, &port, &bus, &restart);
-    rx_link_want(&s_rx_link, open, port, s_rx_link.bus);
+    {
+        /* A bus the panel has no decoder for opens S.BUS, as the screen's
+         * list offers none. */
+        rxbus_t *b = rxbus_set_get(&s_rx_set, (rxbus_id_t)bus);
+
+        rx_link_want(&s_rx_link, open, port,
+                     b != NULL ? b : rxbus_set_get(&s_rx_set, RXBUS_SBUS));
+    }
     if (restart) {
         rx_link_restart(&s_rx_link);
     }

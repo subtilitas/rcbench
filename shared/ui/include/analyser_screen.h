@@ -79,6 +79,13 @@ bool analyser_screen_rate(unsigned *hz);
 void analyser_screen_stats(rxbus_stats_t *out);
 
 /**
+ * @brief Whether a frame is held and how many bytes of it the raw view has.
+ * @param raw_len Takes the byte count; may be NULL.
+ * @return true after a frame was taken, until the bus changes.
+ */
+bool analyser_screen_have(unsigned *raw_len);
+
+/**
  * @brief The lines a state's line takes on the state card, in the 12 x 24
  *        face broken after a space; the card shows three.
  * @param why The line, as the screen shows it.

@@ -7,9 +7,9 @@
  * to the rxbus_t of the bus in use.  A bus is a decoder with a character
  * time and a silence timeout; it reports each complete frame as an
  * rxbus_frame_t.  The S.BUS decoder (shared/ui/rxbus_sbus.c, on
- * protocols/sbus) is the one bus behind it today. The wire numbers of the
- * other buses are fixed here, so a bus is added without a change to the link
- * pages or the setting.
+ * protocols/sbus) is one bus behind it; SUMD (shared/ui/rxbus_sumd.c, on
+ * protocols/sumd) is another.  The wire numbers of the other buses are fixed
+ * here, so a bus is added without a change to the link pages or the setting.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -26,8 +26,9 @@ extern "C" {
 
 /** @brief Channels one frame holds at most. */
 #define RXBUS_CH_MAX 16u
-/** @brief Bytes of the newest frame a decoder keeps for the raw view. */
-#define RXBUS_RAW_MAX 32u
+/** @brief Bytes of the newest frame a decoder keeps for the raw view: the
+ *         longest SUMD frame is 69 bytes. */
+#define RXBUS_RAW_MAX 72u
 
 /**
  * @brief The buses, numbered as RX_CTL's OPEN takes them (docs/LinkRx.md).
@@ -118,6 +119,29 @@ uint32_t rxbus_silent_ms(rxbus_id_t id);
 uint32_t rxbus_char_us(rxbus_id_t id);
 
 /**
+ * @brief The silence inside one frame that ends it, if the bus has one.
+ * @param id The bus.
+ * @return us: 2000 for S.BUS, 1000 for SUMD; 0 for a bus that is framed by
+ *         its length and CRC alone, and for an id past the table.
+ */
+uint32_t rxbus_gap_us(rxbus_id_t id);
+
+/**
+ * @brief Whether the decoder's last counter counts wrong CRCs.
+ * @param id The bus.
+ * @return true for SUMD; false for S.BUS, whose counter is wrong footers,
+ *         and for an id past the table.
+ */
+bool rxbus_tail_is_crc(rxbus_id_t id);
+
+/**
+ * @brief Whether a bus's frames carry the two digital channels 17 and 18.
+ * @param id The bus.
+ * @return true for S.BUS; false for the others and for an id past the table.
+ */
+bool rxbus_digital(rxbus_id_t id);
+
+/**
  * @brief The name the screen shows.
  * @param id The bus.
  * @return "S.BUS", "IBUS" ..., or "?" for an id past the table.
@@ -127,7 +151,8 @@ const char *rxbus_name(rxbus_id_t id);
 /**
  * @brief Whether the panel decodes a bus.
  * @param id The bus.
- * @return true for S.BUS; false for the others until their decoders exist.
+ * @return true for S.BUS and SUMD; false for the others until their decoders
+ *         exist.
  */
 bool rxbus_decoded(rxbus_id_t id);
 

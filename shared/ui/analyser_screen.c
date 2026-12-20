@@ -187,6 +187,8 @@ static struct {
 
     uint8_t  status;  /**< the link's rx_link_status_t */
     uint8_t  refusal;  /**< the last OPEN's link_rx_ref_t */
+    uint8_t  bus;  /**< the bus the feed names, an rxbus_id_t */
+    bool     fed;  /**< a feed was taken since the screen was reset */
     uint32_t seen_gen;  /**< frames decoded as last taken */
     uint32_t line_err;  /**< LINE ERR: line errors, summed */
     bool     list_open;  /**< a list shows */
@@ -312,6 +314,17 @@ static void ingest(const rxbus_frame_t *frame, const rxbus_stats_t *stats,
 static rxbus_id_t bus_id(void)
 {
     return rxbus_resolve((unsigned)settings_get_int(SET_RX_BUS));
+}
+
+/**
+ * @brief The bus the screen shows: the one the control task's feed names
+ *        once there is a feed, else the one the setting opens.
+ * @return The bus.
+ */
+static rxbus_id_t shown_bus(void)
+{
+    return (s.fed && s.bus < (uint8_t)RXBUS_COUNT) ? (rxbus_id_t)s.bus
+                                                   : bus_id();
 }
 
 /** @brief The programming port chosen, 0 to LINK_PG_PORTS_MAX - 1. */
@@ -480,6 +493,26 @@ void analyser_screen_push(const sbus_frame_t *frame,
     ingest(&f, &st, raw, raw_len, now_ms, 1u);
 }
 
+/**
+ * @brief Forgets what the bus before it left: the newest frame and its
+ *        bytes, the history and the rate, and the decoder's counters.
+ */
+static void forget_bus(void)
+{
+    memset(&s.frame, 0, sizeof(s.frame));
+    memset(&s.stats, 0, sizeof(s.stats));
+    memset(s.raw, 0, sizeof(s.raw));
+    s.raw_len = 0u;
+    s.have = false;
+    s.silent = true;
+    s.head = 0u;
+    s.filled = 0u;
+    s.rate_hz = 0u;
+    s.rate_known = false;
+    s.window_frames = 0u;
+    ++s.rev;
+}
+
 void analyser_screen_feed(const rx_link_feed_t *feed)
 {
     uint32_t err;
@@ -488,11 +521,18 @@ void analyser_screen_feed(const rx_link_feed_t *feed)
         return;
     }
     err = feed->parity + feed->framing + feed->lost + feed->dropped;
+    /* Another bus: the frame, its bytes, the history and the counters belong
+     * to the bus before it.  The same bus keeps its last frame on silence. */
+    if ((s.fed ? s.bus : (uint8_t)bus_id()) != feed->bus) {
+        forget_bus();
+    }
     if (s.status != feed->status || s.refusal != feed->refusal
-        || s.line_err != err) {
+        || s.line_err != err || s.bus != feed->bus || !s.fed) {
         s.status = feed->status;
         s.refusal = feed->refusal;
         s.line_err = err;
+        s.bus = feed->bus;
+        s.fed = true;
         ++s.rev;
     }
     /* The decoder's counters move without a valid frame: a bad tail or a
@@ -544,6 +584,14 @@ void analyser_screen_stats(rxbus_stats_t *out)
     if (out != NULL) {
         *out = s.stats;
     }
+}
+
+bool analyser_screen_have(unsigned *raw_len)
+{
+    if (raw_len != NULL) {
+        *raw_len = s.raw_len;
+    }
+    return s.have;
 }
 
 bool analyser_screen_rate(unsigned *hz)
@@ -804,7 +852,9 @@ static void draw_lane(gfx_canvas_t *c, int ch)
     }
 
     const gfx_color_t ink = live();
-    const unsigned n = s.filled;
+    /* A frame of fewer channels leaves the lanes past it empty. */
+    const bool used = s.have && (unsigned)ch < s.frame.n;
+    const unsigned n = used ? s.filled : 0u;
 
     if (n > 0u) {
         /*
@@ -859,7 +909,7 @@ static void draw_lane(gfx_canvas_t *c, int ch)
     const int bh = 16;
     gfx_fill_round_rect(c, bx, mid - bh / 2, BAR_W, bh, bh / 2,
                         ui_theme_color(UI_C_PANEL_SUNK));
-    if (s.have) {
+    if (used) {
         const int bmid  = bx + BAR_W / 2;
         const int reach = BAR_W / 2 - 3;
         const int v     = position((unsigned)ch);
@@ -875,7 +925,7 @@ static void draw_lane(gfx_canvas_t *c, int ch)
     }
 
     char val[16];
-    if (s.have) {
+    if (used) {
         snprintf(val, sizeof(val), "%u", (unsigned)s.frame.us[ch]);
     } else {
         snprintf(val, sizeof(val), "---");
@@ -883,7 +933,7 @@ static void draw_lane(gfx_canvas_t *c, int ch)
     gfx_text_in(c, (gfx_rect_t){ (int16_t)vx, (int16_t)(mid - 8),
                                  (int16_t)VAL_W, 16 },
                 val, AN_FONT_FINE,
-                (s.have && !s.silent) ? ui_theme_color(UI_C_TEXT)
+                (used && !s.silent) ? ui_theme_color(UI_C_TEXT)
                                       : ui_theme_color(UI_C_TEXT_FAINT), 1,
                 GFX_ALIGN_RIGHT);
 }
@@ -908,6 +958,17 @@ static void draw_channels(gfx_canvas_t *c)
         }
         draw_lane(c, i);
     }
+}
+
+/**
+ * @brief The label of the decoder's last counter: wrong footers for S.BUS,
+ *        wrong CRCs for the buses that carry one.
+ * @return The label.
+ */
+static const char *tail_label(void)
+{
+    return rxbus_tail_is_crc(shown_bus()) ? TR(AN_STAT_BAD_CRC)
+                                          : TR(AN_STAT_BAD_TAIL);
 }
 
 /**
@@ -941,15 +1002,22 @@ static void draw_raw(gfx_canvas_t *c)
                       : ui_theme_color(UI_C_TEXT), 1);
     }
 
-    const int y = RAW_Y + 4 * RAW_PITCH_Y + 12;
+    /* Four rows at least, so a 25-byte frame keeps its place; a longer one
+     * pushes the lines under it down. */
+    const int rows = (s.raw_len > 32u) ? (int)((s.raw_len + 7u) / 8u) : 4;
+    const int y = RAW_Y + rows * RAW_PITCH_Y + 12;
+    const uint32_t gap = rxbus_gap_us(shown_bus());
     char line[80];
-    snprintf(line, sizeof(line), TR(AN_BYTES),
-             s.raw_len, (unsigned)SBUS_GAP_US);
+    if (gap != 0u) {
+        snprintf(line, sizeof(line), TR(AN_BYTES), s.raw_len, (unsigned)gap);
+    } else {
+        snprintf(line, sizeof(line), TR(AN_BYTES_LEN), s.raw_len);
+    }
     gfx_text(c, x, y, line, AN_FONT_FINE,
              ui_theme_color(UI_C_TEXT_DIM), 1);
     snprintf(line, sizeof(line), "%s %u   %s %u",
              TR(AN_STAT_RESYNC), (unsigned)s.stats.resyncs,
-             TR(AN_STAT_BAD_TAIL), (unsigned)s.stats.bad_tail);
+             tail_label(), (unsigned)s.stats.bad_tail);
     gfx_text(c, x, y + 24, line, AN_FONT_FINE,
              ui_theme_color(UI_C_TEXT_FAINT), 1);
 }
@@ -1139,7 +1207,7 @@ static void draw_right(gfx_canvas_t *c)
     gfx_hline(c, x, RULE1_Y, w, ui_theme_color(UI_C_EDGE));
 
     char buf[24];
-    stat_row(c, 0, TR(AN_STAT_BUS), rxbus_name(bus_id()));
+    stat_row(c, 0, TR(AN_STAT_BUS), rxbus_name(shown_bus()));
     snprintf(buf, sizeof(buf), "%uHz", s.rate_hz);
     stat_row(c, 1, TR(AN_STAT_RATE), s.rate_known ? buf : "---");
     snprintf(buf, sizeof(buf), "%u", (unsigned)s.stats.frames);
@@ -1147,12 +1215,15 @@ static void draw_right(gfx_canvas_t *c)
     snprintf(buf, sizeof(buf), "%u", (unsigned)s.stats.resyncs);
     stat_row(c, 3, TR(AN_STAT_RESYNC), s.have ? buf : "---");
     snprintf(buf, sizeof(buf), "%u", (unsigned)s.stats.bad_tail);
-    stat_row(c, 4, TR(AN_STAT_BAD_TAIL), s.have ? buf : "---");
+    stat_row(c, 4, tail_label(), s.have ? buf : "---");
 
     snprintf(buf, sizeof(buf), "%u", (unsigned)s.line_err);
     stat_row(c, 5, TR(AN_STAT_LINE), s.status == (uint8_t)RX_LINK_S_RUN
                                          ? buf : "---");
 
+    if (!rxbus_digital(shown_bus())) {
+        return;
+    }
     gfx_hline(c, x, RULE2_Y, w, ui_theme_color(UI_C_EDGE));
     gfx_text(c, x, DIG_Y, TR(AN_DIGITAL), AN_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
