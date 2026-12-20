@@ -17,6 +17,7 @@
 
 #include "rxu_line.h"
 
+#if IOMCU_RXP
 /** @brief The pass-through of a bus receiver to the PWM outputs. */
 static rx_pass_t s_rx_pass;
 /**
@@ -28,6 +29,7 @@ static bool rxp_line_run(void)
 {
     return rx_port_state(&s_rx_port) == LINK_RX_RUN;
 }
+#endif
 
 /** @brief The receiver line: one state machine, 11 words, 2 DMA channels. */
 static rxu_line_t s_rx_line;
@@ -162,8 +164,10 @@ void rx_init(void)
     };
 
     (void)rx_port_init(&s_rx_port, &hw);
+#if IOMCU_RXP
     rx_pass_init(&s_rx_pass, &s_outputs);
     rx_port_tap(&s_rx_port, rx_pass_tap, rx_pass_tap_lost, &s_rx_pass);
+#endif
 }
 
 void rx_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
@@ -180,9 +184,11 @@ uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     ports_exclusive();
     const uint8_t nack = rx_port_write(&s_rx_port, off, n, in, s_now_ms);
 
+#if IOMCU_RXP
     /* A STOP, ABORT or CLOSE of the line ends the pass-through in this
      * frame, not at the next pass. */
     rx_pass_step(&s_rx_pass, rxp_line_run(), s_now_ms);
+#endif
 
     /* From this frame on KST, HITEC, ESC_WIRE and YGE_PROG refuse, and the
      * port's pulses end.  ARM and the SUPPLY page are not touched. */
@@ -198,6 +204,7 @@ void rx_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
     rx_port_data_read(&s_rx_port, off, n, out);
 }
 
+#if IOMCU_RXP
 void rxp_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
 {
     (void)ctx;
@@ -220,6 +227,8 @@ void rxp_pass(uint32_t now_ms)
 {
     rx_pass_step(&s_rx_pass, rxp_line_run(), now_ms);
 }
+
+#endif
 
 #else  /* boards 3 and 4: no page */
 
@@ -254,6 +263,11 @@ void rx_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
     (void)out;
 }
 
+#endif
+
+#if !IOMCU_RXP
+/* No RX_PASS here: boards 3 and 4, and the SENSE_TRACE image. */
+
 void rxp_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
 {
     (void)ctx;
@@ -275,5 +289,4 @@ void rxp_pass(uint32_t now_ms)
 {
     (void)now_ms;
 }
-
 #endif

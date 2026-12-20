@@ -166,7 +166,7 @@ static unsigned char_us(unsigned bus)
 /* Three frames of @p us from the current time on, enable first: LIVE. */
 static void live(unsigned bus, uint16_t us)
 {
-    uint8_t b[SUMD_FRAME_MAX];
+    uint8_t b[SUMD_FRAME_MAX] = { 0u };
     uint64_t at;
 
     line_fresh(bus);
@@ -189,7 +189,7 @@ static void live(unsigned bus, uint16_t us)
 
 TEST_CASE(the_pulse_follows_a_frame_in_the_pass_that_takes_its_last_byte)
 {
-    uint8_t b[SBUS_FRAME_BYTES];
+    uint8_t b[SBUS_FRAME_BYTES] = { 0u };
     uint64_t at;
 
     live(RXU_BUS_SBUS, 1500u);
@@ -225,7 +225,7 @@ TEST_CASE(the_panels_bytes_stay_readable_while_the_pass_through_runs)
 
 TEST_CASE(sumd_frames_reach_the_pulse_too)
 {
-    uint8_t b[SUMD_FRAME_MAX];
+    uint8_t b[SUMD_FRAME_MAX] = { 0u };
     uint64_t at;
 
     live(RXU_BUS_SUMD, 1200u);
@@ -244,7 +244,7 @@ typedef enum { BY_STOP, BY_ABORT, BY_CLOSE, BY_EDGE, BY_BEAT } how_t;
 
 static unsigned stop_at(unsigned bus, unsigned cut_us, how_t how)
 {
-    uint8_t b[SUMD_FRAME_MAX];
+    uint8_t b[SUMD_FRAME_MAX] = { 0u };
     const size_t n = frame_bytes(bus, 1800u, b);
 
     live(bus, 1500u);
@@ -349,7 +349,7 @@ TEST_CASE(abort_close_a_stop_edge_and_a_lost_heartbeat_do_the_same)
 
 TEST_CASE(a_page_that_is_stopped_is_not_started_again_by_the_line_coming_back)
 {
-    uint8_t b[SBUS_FRAME_BYTES];
+    uint8_t b[SBUS_FRAME_BYTES] = { 0u };
 
     live(RXU_BUS_SBUS, 1500u);
     loop(false, false);
@@ -387,7 +387,7 @@ TEST_CASE(a_disarm_alone_keeps_the_pass_through_and_its_state)
 
 TEST_CASE(a_stamp_that_wraps_the_32_bit_timer_inside_a_frame_decodes)
 {
-    uint8_t b[SBUS_FRAME_BYTES];
+    uint8_t b[SBUS_FRAME_BYTES] = { 0u };
 
     line_fresh(RXU_BUS_SBUS);
     t64 = 0xFFFFF000u;
@@ -411,7 +411,7 @@ TEST_CASE(a_stamp_that_wraps_the_32_bit_timer_inside_a_frame_decodes)
 
 TEST_CASE(a_ring_lap_holds_the_value_and_a_good_frame_ends_it)
 {
-    uint8_t b[SBUS_FRAME_BYTES];
+    uint8_t b[SBUS_FRAME_BYTES] = { 0u };
 
     live(RXU_BUS_SBUS, 1500u);
     h.lost_next = true;
@@ -427,7 +427,7 @@ TEST_CASE(a_ring_lap_holds_the_value_and_a_good_frame_ends_it)
 
 TEST_CASE(a_pass_through_that_is_off_decodes_nothing_and_a_stop_changes_nothing)
 {
-    uint8_t b[SBUS_FRAME_BYTES];
+    uint8_t b[SBUS_FRAME_BYTES] = { 0u };
 
     line_fresh(RXU_BUS_SBUS);
     for (unsigned i = 0u; i < 5u; ++i) {

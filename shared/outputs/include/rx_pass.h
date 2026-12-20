@@ -46,7 +46,8 @@
 
 #include "link_pages.h"
 #include "outputs.h"
-#include "rxbus_set.h"
+#include "rxbus_sbus.h"
+#include "rxbus_sumd.h"
 #include "rxu_ring.h"
 
 #ifdef __cplusplus
@@ -70,7 +71,12 @@ typedef struct {
 /** @brief The pass-through.  Not to be moved after rx_pass_init(). */
 typedef struct {
     outputs_t   *o;                      /**< the bank                      */
-    rxbus_set_t  set;                    /**< the decoders                  */
+    union {
+        rxbus_sbus_t sbus;               /**< the S.BUS decoder             */
+        rxbus_sumd_t sumd;               /**< the SUMD decoder              */
+    } mem;                               /**< the decoder in use: one at a
+                                              time, so the IOmcu keeps the
+                                              size of the larger            */
     rxbus_t     *dec;                    /**< the one in use, or NULL       */
     uint16_t     map[LINK_RP_CHANNELS];  /**< MAP as written                */
     uint16_t     us[LINK_RP_CHANNELS];   /**< the newest good frame, us     */

@@ -86,7 +86,7 @@ TEST_CASE(a_write_with_one_bad_value_is_refused_whole)
 
 TEST_CASE(a_map_and_enable_in_one_window_start_together)
 {
-    uint16_t w[17] = { 1u, 1u, 2u, 3u, 4u };
+    const uint16_t w[17] = { 1u, 1u, 2u, 3u, 4u };
 
     fresh();
     CHECK_EQ(wr((uint8_t)LINK_RP_ENABLE, 17u, w), 0u);

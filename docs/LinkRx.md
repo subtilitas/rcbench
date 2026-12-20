@@ -189,7 +189,8 @@ waiting all 32 read 0.
 From protocol 4.53, `RX_PASS` (0x4B) decodes the bytes of the line `RX_CTL`
 holds and drives PWM outputs from the receiver's channels. Boards 1 and 2 serve
 it (`shared/outputs/rx_pass.c`, glue in `firmware/iomcu/src/iomcu_rx.c`);
-boards 3 and 4 and an IOmcu before 4.53 refuse it with `BAD_PAGE`. The IOmcu
+boards 3 and 4, an IOmcu before 4.53 and the `SENSE_TRACE` debug image, whose
+RAM holds the trace ring, refuse it with `BAD_PAGE`. The IOmcu
 decodes S.BUS and SUMD; a page that asks for another bus is refused. The line
 has to be open (`RX_CTL` in `RUN`) before `ENABLE` is written. Nothing is kept
 across a restart.
@@ -302,10 +303,11 @@ out through the map are not part of it.
 | 10 to 25 | `MAP` | bank channels 1 to 16; written |
 | 26 to 41 | `US` | receiver channels 1 to 16 in the newest good frame, us; 0 for a channel the frame lacks |
 
-A write has to lie inside registers 9 to 25: `ENABLE` and `MAP` together in
-one window of up to 17 registers, or either alone. It is taken whole or not at
-all. A window that touches register 0 to 8 or 26 to 41 is refused with
-`READ_ONLY`, one past register 41 with `BAD_RANGE`. `BAD_VALUE`: `ENABLE` above
+A write has to lie inside registers 9 to 25. A link frame carries 4 registers
+([Frames](Link.md#frames)), so the panel writes `MAP` in 4 frames and `ENABLE`
+in one; each frame is taken whole or not at all, and the entries of a frame
+that is taken are in force together. A write that touches register 0 to 8 or
+26 to 41 is refused with `READ_ONLY`, one past register 41 with `BAD_RANGE`. `BAD_VALUE`: `ENABLE` above
 1, a `MAP` register with a bit outside 0x01FF, a receiver channel above 16,
 reverse without a channel, a bank channel that cannot be mapped, or `ENABLE` 1
 with the line not in `RUN` or on a bus the IOmcu does not decode. `BUSY`: see

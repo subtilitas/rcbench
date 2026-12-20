@@ -137,8 +137,8 @@ static void publish(rx_pass_t *p, uint32_t now_ms)
 static void start(rx_pass_t *p, uint8_t bus, uint32_t now_ms)
 {
     p->bus = bus;
-    p->dec = rxbus_set_get(&p->set, (rxbus_id_t)bus);
-    p->dec->ops->reset(p->dec);
+    p->dec = bus == (uint8_t)RXBUS_SUMD ? rxbus_sumd_init(&p->mem.sumd)
+                                        : rxbus_sbus_init(&p->mem.sbus);
     p->dec->ops->stats(p->dec, &p->seen);
     p->silent_ms = rxbus_silent_ms((rxbus_id_t)bus);
     p->frames = 0u;
@@ -180,7 +180,6 @@ void rx_pass_init(rx_pass_t *p, outputs_t *o)
     memset(p, 0, sizeof(*p));
     p->o = o;
     p->bus = 0xFFu;
-    rxbus_set_init(&p->set);
 }
 
 /* --- the frames ------------------------------------------------------------ */

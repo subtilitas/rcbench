@@ -200,8 +200,9 @@ zuerst. Wartet kein Block, lesen alle 32 als 0.
 Ab Protokoll 4.53 decodiert `RX_PASS` (0x4B) die Bytes der Leitung, die `RX_CTL`
 hält, und treibt PWM-Ausgänge aus den Kanälen des Empfängers. Die Boards 1 und 2
 bedienen die Page (`shared/outputs/rx_pass.c`, Anbindung in
-`firmware/iomcu/src/iomcu_rx.c`); die Boards 3 und 4 und ein IOmcu vor 4.53
-lehnen sie mit `BAD_PAGE` ab. Der IOmcu decodiert S.BUS und SUMD; ein Schreiben
+`firmware/iomcu/src/iomcu_rx.c`); die Boards 3 und 4, ein IOmcu vor 4.53 und
+das Debug-Image `SENSE_TRACE`, dessen RAM den Trace-Ring hält, lehnen sie mit
+`BAD_PAGE` ab. Der IOmcu decodiert S.BUS und SUMD; ein Schreiben
 mit einem anderen Bus wird abgewiesen. Die Leitung muss offen sein (`RX_CTL` in
 `RUN`), bevor `ENABLE` geschrieben wird. Nichts bleibt über einen Neustart
 erhalten.
@@ -318,10 +319,12 @@ gehören nicht dazu.
 | 10 bis 25 | `MAP` | Bank-Kanäle 1 bis 16; beschreibbar |
 | 26 bis 41 | `US` | Empfängerkanäle 1 bis 16 im neuesten guten Frame, us; 0 für einen Kanal, der im Frame fehlt |
 
-Ein Schreiben muss in den Registern 9 bis 25 liegen: `ENABLE` und `MAP` zusammen
-in einem Fenster von bis zu 17 Registern oder je allein. Es wird ganz oder gar
-nicht angenommen. Ein Fenster, das Register 0 bis 8 oder 26 bis 41 berührt, wird
-mit `READ_ONLY` abgewiesen, eines hinter Register 41 mit `BAD_RANGE`.
+Ein Schreiben muss in den Registern 9 bis 25 liegen. Ein Link-Frame trägt 4
+Register ([Frames](Link-de.md#frames)), das Panel schreibt `MAP` also in 4
+Frames und `ENABLE` in einem; jeder Frame wird ganz oder gar nicht angenommen,
+und die Einträge eines angenommenen Frames gelten zusammen. Ein Schreiben, das
+Register 0 bis 8 oder 26 bis 41 berührt, wird mit `READ_ONLY` abgewiesen, eines
+hinter Register 41 mit `BAD_RANGE`.
 `BAD_VALUE`: `ENABLE` über 1, ein `MAP`-Register mit einem Bit außerhalb von
 0x01FF, ein Empfängerkanal über 16, Umkehren ohne Kanal, ein Bank-Kanal, der
 nicht zugeordnet werden kann, oder `ENABLE` 1 bei einer Leitung, die nicht in

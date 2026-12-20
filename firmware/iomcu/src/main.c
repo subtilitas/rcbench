@@ -210,6 +210,8 @@ static const link_page_t k_pages[] = {
      * read only. */
     { LINK_PAGE_RX_CTL,    LINK_RC_COUNT,  rx_read,        rx_write },
     { LINK_PAGE_RX_DATA,   LINK_RD_COUNT,  rx_data_read,   NULL },
+#endif
+#if IOMCU_RXP
     /* A bus receiver's channels on the PWM outputs, decoded here. */
     { LINK_PAGE_RX_PASS,   LINK_RP_COUNT,  rxp_read,       rxp_write },
 #endif

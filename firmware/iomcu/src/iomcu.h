@@ -110,6 +110,12 @@ extern iomcu_state_t s_state;
 #define IOMCU_RX 1
 #endif
 /**
+ * @brief The RX_PASS page is in this image: where the receiver pages are,
+ *        and not in the SENSE_TRACE debug image, whose RAM holds the trace
+ *        ring.  There the page is refused with LINK_NACK_BAD_PAGE.
+ */
+#define IOMCU_RXP (IOMCU_RX && !SENSE_TRACE)
+/**
  * @brief What the output drivers make true, whatever is connected; see main().
  */
 #define IOMCU_CAPABILITIES \

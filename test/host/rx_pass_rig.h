@@ -162,7 +162,7 @@ static RIG_MAY_GO_UNUSED size_t sumd_bytes(const uint16_t *us, unsigned n,
 static RIG_MAY_GO_UNUSED void sbus_frame(const uint16_t *us, bool failsafe,
                                           bool lost)
 {
-    uint8_t b[SBUS_FRAME_BYTES];
+    uint8_t b[SBUS_FRAME_BYTES] = { 0u };
 
     tap_bytes(b, sbus_bytes(us, failsafe, lost, b), 120u);
     tick(7u);
@@ -171,7 +171,7 @@ static RIG_MAY_GO_UNUSED void sbus_frame(const uint16_t *us, bool failsafe,
 static RIG_MAY_GO_UNUSED void sumd_frame(const uint16_t *us, unsigned n,
                                           bool failsafe)
 {
-    uint8_t b[SUMD_FRAME_MAX];
+    uint8_t b[SUMD_FRAME_MAX] = { 0u };
 
     tap_bytes(b, sumd_bytes(us, n, failsafe, b), 87u);
     tick(10u);
