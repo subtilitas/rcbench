@@ -2605,7 +2605,7 @@ Resume laufen allein auf diesem Kanal, weil das Panel das Servo in `SERVO` der
 SBUS_CTL-Page des IOmcu schreibt ([S.BUS-Ausgang](Link-de.md#sbus-ausgang)).
 Die anderen 7 Kanäle der Leitung behalten, was sie haben, 1500us (roh 992), bis
 sie angesteuert werden. Ein Release stellt alle 8 zurück. Solange S.BUS
-gebunden ist, ist kein PWM-Ausgang gleichzeitig gebunden. Die Liste öffnet nur bei einem Prüfstand in SAFE, das Servo wird also
+gebunden ist, ist kein PWM-Ausgang gleichzeitig gebunden, außer einem COPY-S.BUS-Pin, der den Puls des Kanals trägt, den S.BUS-Servo nennt, wenn er diesen Kanal kopiert. Die Liste öffnet nur bei einem Prüfstand in SAFE, das Servo wird also
 in SAFE gewählt. Die beiden Flag-Kanäle sind die Bits 0 und 1 des Flag-Bytes
 des Rahmens; sie gehen sofort zum IOmcu und dann alle 1.000ms
 ([S.BUS-Ausgang](Link-de.md#sbus-ausgang)).

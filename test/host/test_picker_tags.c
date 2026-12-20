@@ -104,7 +104,7 @@ TEST_CASE(every_held_key_names_its_holder_in_five_cells)
 {
     const outbind_proto_t *k = outbind_protos();
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
-        for (uint8_t p = 1; p < OUTBIND_PROTOS; ++p) {
+        for (uint8_t p = 1; p < OUTBIND_PROTO_COPY; ++p) {
             clean();
             ui_text_set_language((ui_lang_t)lang);
             interfaces_on();
@@ -148,7 +148,7 @@ TEST_CASE(each_protocol_gives_its_role_tag)
 {
     const outbind_proto_t *k = outbind_protos();
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
-        for (uint8_t p = 1; p < OUTBIND_PROTOS; ++p) {
+        for (uint8_t p = 1; p < OUTBIND_PROTO_COPY; ++p) {
             clean();
             ui_text_set_language((ui_lang_t)lang);
             const uint8_t gp = 7u;

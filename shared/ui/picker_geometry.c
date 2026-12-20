@@ -338,7 +338,7 @@ gfx_rect_t pk_pop_rect(void)
  */
 gfx_rect_t picker_screen_list_row(uint8_t proto)
 {
-    if (proto < OUTBIND_PROTOS && !outbind_proto_offered(proto)) {
+    if (proto < OUTBIND_PROTOS && !outbind_proto_offered_in(&s.bind, proto)) {
         return gfx_rect_make(0, 0, 0, 0);     /* not offered: no row */
     }
     const int rows = (int)OUTBIND_LIST_ROWS;

@@ -677,9 +677,11 @@ TEST_CASE(an_s_bus_slot_shares_no_pin_and_no_channel_with_another_slot)
     fresh();
     const out_slot_t sb = { OUT_DRIVER_SBUS, 0u, 4u, 5u, 71u };
     CHECK(outputs_configure(&g_o, 0u, &sb));
-    /* PWM on the S.BUS pin, and PWM on a channel of the slot. */
+    /* PWM on the S.BUS pin; a PPM or two-channel PWM slot on a channel of
+     * the slot.  A PWM slot of one channel on one is a copy of it
+     * (test_sbus_copy). */
     const out_slot_t pwm_pin = { OUT_DRIVER_PWM, 8u, 1u, 5u, 50u };
-    const out_slot_t pwm_ch  = { OUT_DRIVER_PWM, 3u, 1u, 6u, 50u };
+    const out_slot_t pwm_ch  = { OUT_DRIVER_PWM, 2u, 2u, 6u, 50u };
     CHECK(!outputs_configure(&g_o, 1u, &pwm_pin));
     CHECK(!outputs_configure(&g_o, 1u, &pwm_ch));
     /* PWM beside it on its own pin and channel: the connector is shared. */
