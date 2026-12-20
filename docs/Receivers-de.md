@@ -59,7 +59,7 @@ Zeit um ist:
 | --- | --- |
 | Reihenfolge | S.BUS, SUMD, CRSF, EX250, EX125, danach wieder S.BUS. Busse, die das Panel nicht dekodiert, werden nicht versucht |
 | Zeit | 600ms, gezählt ab dem Moment, in dem der IOmcu die Leitung auf dem geprüften Bus als offen meldet; solange die Leitung schließt oder öffnet, läuft keine Zeit |
-| Gefunden | der Decoder des Busses nimmt 3 Frames an, und die Frames mit richtigem Anfang und falschem Ende oder falscher CRC (BAD TAIL, BAD CRC) machen höchstens ein Achtel der angenommenen Frames aus |
+| Gefunden | der Decoder des Busses nimmt 3 Frames nach Beginn der Zeit an (Frames davor, etwa bei der Rückkehr zum vorher gefundenen Bus, zählen nicht), und die Frames mit richtigem Anfang und falschem Ende oder falscher CRC (BAD TAIL, BAD CRC) machen höchstens ein Achtel der angenommenen Frames aus |
 | Gehalten | ein gefundener Bus bleibt offen, solange er sendet |
 | Verloren | der Decoder meldet Stille (100ms bei S.BUS und SUMD, 250ms bei CRSF, 200ms bei EX Bus), und 2000ms später beginnt die Suche wieder bei S.BUS |
 

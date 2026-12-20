@@ -83,9 +83,19 @@ rxbus_id_t rxbus_auto_step(rxbus_auto_t *a, const rxbus_auto_in_t *in)
         if (!a->counting) {
             a->counting = true;
             a->start_ms = in->now_ms;
+            a->base_frames = in->frames;
+            a->base_bad = in->bad;
         }
-        if (in->frames >= RXBUS_AUTO_FRAMES
-            && in->bad * RXBUS_AUTO_BAD_RATIO <= in->frames) {
+        /* A count below the note is a decoder that was reset: from zero. */
+        if (in->frames < a->base_frames || in->bad < a->base_bad) {
+            a->base_frames = 0u;
+            a->base_bad = 0u;
+        }
+        const uint32_t frames = in->frames - a->base_frames;
+        const uint32_t bad = in->bad - a->base_bad;
+
+        if (frames >= RXBUS_AUTO_FRAMES
+            && bad * RXBUS_AUTO_BAD_RATIO <= frames) {
             a->state = RXBUS_AUTO_FOUND;
             a->silent_on = false;
         } else if ((uint32_t)(in->now_ms - a->start_ms)

@@ -296,6 +296,29 @@ TEST_CASE(a_found_bus_that_goes_quiet_is_dropped_after_its_timeout_plus_2000ms)
     CHECK_EQ(h.take_log[0], RXBUS_SBUS);
 }
 
+TEST_CASE(a_silent_sbus_receiver_does_not_keep_the_search_on_sbus)
+{
+    bool tried[RXBUS_COUNT] = { false };
+
+    /* S.BUS is first in the order and its line stays open on the restart:
+     * the frames of the first find are not evidence of the second trial. */
+    (void)find(RXBUS_SBUS, 3000u);
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_FOUND);
+    g_sending = false;
+    h.n_take = 0u;
+    for (unsigned t = 0; t < 8000u; ++t) {
+        auto_ms(1u);
+    }
+    for (unsigned i = 0; i < h.n_take; ++i) {
+        tried[h.take_log[i]] = true;
+    }
+    CHECK(tried[RXBUS_SUMD]);
+    CHECK(tried[RXBUS_CRSF]);
+    CHECK(tried[RXBUS_EXBUS_FAST]);
+    CHECK(tried[RXBUS_EXBUS]);
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_TRYING);
+}
+
 TEST_CASE(a_receiver_that_comes_back_as_another_bus_is_found_again)
 {
     (void)find(RXBUS_CRSF, 3000u);
@@ -386,6 +409,7 @@ int main(void)
     RUN(noise_with_every_buss_lead_bytes_finds_no_bus_and_the_search_goes_round);
     RUN(a_stream_of_one_bus_gives_no_frame_on_the_decoder_of_another);
     RUN(a_found_bus_that_goes_quiet_is_dropped_after_its_timeout_plus_2000ms);
+    RUN(a_silent_sbus_receiver_does_not_keep_the_search_on_sbus);
     RUN(a_receiver_that_comes_back_as_another_bus_is_found_again);
     RUN(a_change_of_port_or_a_chosen_bus_stops_the_search);
     RUN(a_line_the_iomcu_refuses_waits_and_does_not_count_the_dwell);

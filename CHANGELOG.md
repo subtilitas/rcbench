@@ -10,7 +10,8 @@ history is in git.
   holds as 0. The control task opens S.BUS, SUMD, CRSF, EX250 and EX125 in
   that order, 600ms each from the moment the IOmcu reports the line open on the
   bus tried, and keeps the first bus whose decoder takes 3 frames with no more
-  than one frame in 8 failing its tail or CRC. A found bus is dropped after its
+  than one frame in 8 failing its tail or CRC; frames counted before a
+  bus's turn began, as on a return to the bus found before, are not evidence. A found bus is dropped after its
   silence timeout plus 2000ms, and the search starts again at S.BUS; a
   chosen bus is never searched. The BUS row reads `TRY` and `AUTO` before the
   bus's name, and the state block names the bus on trial. The link feed

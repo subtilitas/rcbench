@@ -17,6 +17,11 @@
  * decoder's silence has lasted RXBUS_AUTO_LOSS_MS; the search then starts again
  * at the first bus of the order.
  *
+ * Evidence is counted for each trial: the decoder's frame and bad-tail counts
+ * are noted when the line is first seen open on the bus tried, and only the
+ * frames after that count.  A return to the bus that was found before, with
+ * the line still open on it, starts from zero as any other trial does.
+ *
  * The machine runs on the panel's clock.  It asks for a bus; the line takes
  * its own time to close and open, and the dwell counts from the moment the
  * IOmcu reports the line open on the bus asked.
@@ -73,6 +78,8 @@ typedef struct {
     uint8_t  idx;        /**< the place in the order of the bus asked        */
     bool     counting;   /**< the dwell's clock runs                         */
     uint32_t start_ms;   /**< when the line was first seen open on this bus  */
+    uint32_t base_frames; /**< the decoder's frame count when this trial began */
+    uint32_t base_bad;   /**< its count of bad tails then                     */
     bool     silent_on;  /**< a found bus is silent                          */
     uint32_t silent_ms;  /**< since when                                     */
     uint32_t tried;      /**< buses given up on since the reset              */

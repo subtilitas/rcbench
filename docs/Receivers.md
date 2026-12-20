@@ -56,7 +56,7 @@ after another on the chosen port and leaves a bus when it has had its turn:
 | --- | --- |
 | Order | S.BUS, SUMD, CRSF, EX250, EX125, then S.BUS again. Buses the panel does not decode are not tried |
 | Turn | 600ms, counted from the moment the IOmcu reports the line open on the bus tried; no time counts while the line closes or opens |
-| Found | the decoder of the bus takes 3 frames, and the frames with a right start and a wrong tail or CRC (BAD TAIL, BAD CRC) are at most one eighth of the frames taken |
+| Found | the decoder of the bus takes 3 frames after the turn began (frames counted before it, as on a return to the bus found earlier, do not count), and the frames with a right start and a wrong tail or CRC (BAD TAIL, BAD CRC) are at most one eighth of the frames taken |
 | Kept | a found bus stays open for as long as it sends |
 | Lost | the decoder reads silence (100ms on S.BUS and SUMD, 250ms on CRSF, 200ms on EX Bus) and 2000ms later the search begins again at S.BUS |
 

@@ -146,6 +146,153 @@ TEST_CASE(frames_with_wrong_tails_outnumbering_the_right_ones_find_no_bus)
     CHECK_EQ(RXBUS_AUTO_BAD_RATIO, 8u);
 }
 
+TEST_CASE(a_return_to_the_bus_found_before_starts_from_zero_evidence)
+{
+    rxbus_auto_t a;
+
+    rxbus_auto_reset(&a);
+    (void)step(&a, 0u, true, 0u, true);
+    (void)step(&a, 100u, true, 50u, false);
+    CHECK_EQ(a.state, RXBUS_AUTO_FOUND);
+    /* silence: the decoder's counters stay at 50 while the line stays open */
+    (void)step(&a, 200u, true, 50u, true);
+    (void)step(&a, 2200u, true, 50u, true);
+    CHECK_EQ(a.state, RXBUS_AUTO_TRYING);
+    CHECK_EQ(rxbus_auto_bus(&a), RXBUS_SBUS);
+    /* The old 50 frames are not evidence of the new trial. */
+    CHECK_EQ(step(&a, 2210u, true, 50u, true), RXBUS_SBUS);
+    CHECK_EQ(a.state, RXBUS_AUTO_TRYING);
+    CHECK_EQ(step(&a, 2809u, true, 50u, true), RXBUS_SBUS);
+    CHECK_EQ(step(&a, 2810u, true, 50u, true), RXBUS_SUMD);
+    /* New frames of the same decoder after the trial opened do count. */
+    rxbus_auto_reset(&a);
+    (void)step(&a, 0u, true, 0u, true);
+    (void)step(&a, 10u, true, 50u, false);
+    (void)step(&a, 20u, true, 50u, true);
+    (void)step(&a, 2020u, true, 50u, true);
+    CHECK_EQ(a.state, RXBUS_AUTO_TRYING);
+    (void)step(&a, 2025u, true, 50u, true);   /* the trial notes 50 */
+    (void)step(&a, 2030u, true, 52u, false);
+    CHECK_EQ(a.state, RXBUS_AUTO_TRYING);
+    (void)step(&a, 2040u, true, 53u, false);
+    CHECK_EQ(a.state, RXBUS_AUTO_FOUND);
+}
+
+TEST_CASE(a_decoder_reset_inside_a_trial_counts_from_zero)
+{
+    rxbus_auto_t a;
+
+    rxbus_auto_reset(&a);
+    (void)step(&a, 0u, true, 40u, true);   /* the trial notes 40 */
+    (void)step(&a, 10u, true, 2u, false);  /* the decoder was reset: 2 frames */
+    CHECK_EQ(a.state, RXBUS_AUTO_TRYING);
+    (void)step(&a, 20u, true, 3u, false);
+    CHECK_EQ(a.state, RXBUS_AUTO_FOUND);
+}
+
+/* A model of the line and the decoders for the property test: the counters
+ * of a decoder run while the line is open on its bus and restart when a
+ * different bus is opened; the same bus asked again keeps them. */
+typedef struct {
+    rxbus_id_t open;       /* the bus the line is open on */
+    uint32_t   frames, bad;
+    uint32_t   frame_us;   /* time of the last frame */
+    uint32_t   closed_until;
+} model_t;
+
+static uint32_t rnd(uint32_t *s)
+{
+    *s ^= *s << 13;
+    *s ^= *s >> 17;
+    *s ^= *s << 5;
+    return *s;
+}
+
+TEST_CASE(random_receivers_never_find_a_silent_bus_and_every_bus_gets_a_trial)
+{
+    for (uint32_t seed = 1u; seed <= 200u; ++seed) {
+        uint32_t r = seed * 2654435761u | 1u;
+        rxbus_auto_t a;
+        model_t m = { RXBUS_COUNT, 0u, 0u, 0u, 0u };
+        rxbus_id_t talks = RXBUS_SBUS;   /* the receiver's bus */
+        int mode = 1;                    /* 0 silent, 1 sends, 2 noise */
+        uint32_t seg_end = 0u;
+        uint32_t trial_frames = 0u;      /* the counter when this trial began */
+        bool was_counting = false;
+        unsigned asked_mask = 0u;
+        uint32_t mask_from = 0u;
+
+        rxbus_auto_reset(&a);
+        for (uint32_t t = 0u; t < 120000u; t += 10u) {
+            rxbus_auto_in_t in;
+            rxbus_id_t ask;
+            const rxbus_auto_state_t before = (rxbus_auto_state_t)a.state;
+
+            if (t >= seg_end) {
+                mode = (int)(rnd(&r) % 3u);
+                talks = rxbus_auto_at(rnd(&r) % rxbus_auto_count());
+                seg_end = t + 500u + rnd(&r) % 6000u;
+                asked_mask = 0u;
+                mask_from = t;
+            }
+            /* the line follows the ask with a switch time */
+            ask = rxbus_auto_bus(&a);
+            if (m.open != ask) {
+                m.open = ask;
+                m.frames = 0u;
+                m.bad = 0u;
+                m.closed_until = t + 5u + rnd(&r) % 60u;
+            }
+            if (t >= m.closed_until) {
+                if (mode == 1 && talks == m.open && t - m.frame_us >= 14u) {
+                    ++m.frames;
+                    m.frame_us = t;
+                } else if (mode == 2) {
+                    m.bad += rnd(&r) % 3u;
+                    if (rnd(&r) % 40u == 0u) {
+                        ++m.frames;
+                    }
+                }
+            }
+            in.now_ms = t;
+            in.running = t >= m.closed_until;
+            in.frames = m.frames;
+            in.bad = m.bad;
+            in.silent = !(m.frame_us + 100u > t && m.frames > 0u);
+            (void)rxbus_auto_step(&a, &in);
+            asked_mask |= 1u << rxbus_auto_bus(&a);
+            if (a.counting && !was_counting) {
+                trial_frames = in.frames;
+            }
+            was_counting = a.counting;
+            if (before == RXBUS_AUTO_TRYING && a.state == RXBUS_AUTO_FOUND) {
+                /* new frames since the trial opened, of the bus asked */
+                CHECK(in.frames >= trial_frames + RXBUS_AUTO_FRAMES
+                      || in.frames < trial_frames);
+                CHECK_EQ(m.open, rxbus_auto_bus(&a));
+            }
+            if (a.state == RXBUS_AUTO_FOUND) {
+                asked_mask = 0u;
+                mask_from = t;
+            }
+            /* While nothing is found every bus is tried within a cycle:
+             * 5 trials of 600ms and the switch time of each. */
+            if (a.state == RXBUS_AUTO_TRYING && t - mask_from > 5u * 700u + 100u) {
+                unsigned all = 0u;
+
+                for (unsigned i = 0u; i < rxbus_auto_count(); ++i) {
+                    all |= 1u << rxbus_auto_at(i);
+                }
+                if (mode != 1 || talks == RXBUS_COUNT) {
+                    CHECK_EQ(asked_mask & all, all);
+                }
+                asked_mask = 0u;
+                mask_from = t;
+            }
+        }
+    }
+}
+
 TEST_CASE(frames_at_the_last_moment_of_the_dwell_still_find_the_bus)
 {
     rxbus_auto_t a;
@@ -227,6 +374,9 @@ int main(void)
     RUN(the_clock_runs_only_while_the_line_is_open_on_the_bus_asked);
     RUN(three_frames_find_a_bus_and_two_do_not);
     RUN(frames_with_wrong_tails_outnumbering_the_right_ones_find_no_bus);
+    RUN(a_return_to_the_bus_found_before_starts_from_zero_evidence);
+    RUN(a_decoder_reset_inside_a_trial_counts_from_zero);
+    RUN(random_receivers_never_find_a_silent_bus_and_every_bus_gets_a_trial);
     RUN(frames_at_the_last_moment_of_the_dwell_still_find_the_bus);
     RUN(a_found_bus_is_lost_after_2000ms_of_silence_and_the_search_restarts);
     RUN(a_frame_in_the_silence_starts_its_count_again);
