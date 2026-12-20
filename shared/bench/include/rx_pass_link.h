@@ -71,6 +71,8 @@ typedef enum {
     RXP_R_STOP,     /**< the panel's own stop                                */
     RXP_R_LINK,     /**< the link went down                                  */
     RXP_R_MAP,      /**< the IOmcu refused a frame of the map                */
+    RXP_R_NO_PAGE,  /**< ON with an IOmcu that has no RX_PASS page (before
+                         4.53, or without LINK_CAP_RECEIVER): refused at once */
     RXP_R_COUNT     /**< reasons                                             */
 } rxp_reason_t;
 
@@ -154,7 +156,10 @@ void rx_pass_link_stop(rx_pass_link_t *l);
 /**
  * @brief Takes a command and the map from the screens, once a pass.
  * @param l      The module.
- * @param cmd    0 none, 1 ON, 2 OFF: see rx_pass_cmd_poll().
+ * @param cmd    0 none, 1 ON, 2 OFF: see rx_pass_cmd_poll().  An ON with no
+ *               link, or with an IOmcu that has no page, is refused at once:
+ *               no ask stands, the reason says why, and the line is not
+ *               held for it.
  * @param port   The port of an ON.
  * @param bus    The bus of an ON, an rxbus_id_t.
  * @param map    The panel's map, LINK_RP_CHANNELS registers (LINK_RP_MAP_CH
@@ -187,6 +192,22 @@ bool rx_pass_link_wants_line(const rx_pass_link_t *l);
  */
 unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
                               bool line_run, rx_link_xchg_fn xchg, void *ctx);
+
+/**
+ * @brief The exchange an OFF owes: ENABLE 0, first in the pass.
+ *
+ * The control task calls it before any other exchange of the pass, so a
+ * status read or another page's exchange that waits for a lost answer
+ * (LINK_HOST_TIMEOUT_MS) never holds an OFF back.  Nothing is sent when no
+ * OFF is owed; rx_pass_link_service() also calls it first.
+ *
+ * @param l    The module.
+ * @param xchg The exchange.
+ * @param ctx  Its context.
+ * @return The exchanges made, 0 or 1.
+ */
+unsigned rx_pass_link_urgent(rx_pass_link_t *l, rx_link_xchg_fn xchg,
+                             void *ctx);
 
 /**
  * @brief What a screen draws.

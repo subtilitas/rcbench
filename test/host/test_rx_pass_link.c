@@ -19,6 +19,9 @@ static unsigned g_writes;     /* writes among them */
 static unsigned g_reads;      /* reads among them */
 static unsigned g_us_reads;   /* reads of the pulses */
 static unsigned g_deaf;       /* the IOmcu answers nothing */
+static bool g_deaf_reads;     /* reads go unanswered; writes are taken */
+static unsigned g_log_n;      /* exchanges logged */
+static struct { bool write; uint8_t off; } g_log[32];
 static int g_bad_page;        /* the board refuses the page */
 static bool g_safe;           /* the bench is SAFE */
 static bool g_hw_line;        /* the receiver line listens */
@@ -30,7 +33,12 @@ static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 {
     (void)ctx;
     ++g_exch;
-    if (g_deaf != 0u) {
+    if (g_log_n < sizeof(g_log) / sizeof(g_log[0])) {
+        g_log[g_log_n].write = x->write;
+        g_log[g_log_n].off = x->off;
+        ++g_log_n;
+    }
+    if (g_deaf != 0u || (g_deaf_reads && !x->write)) {
         return RX_LINK_NO_ANSWER;
     }
     if (g_bad_page != 0) {
@@ -57,6 +65,8 @@ static void fresh_link_at(uint32_t ms)
     memset(g_map, 0, sizeof(g_map));
     g_exch = g_writes = g_reads = g_us_reads = 0u;
     g_deaf = 0u;
+    g_deaf_reads = false;
+    g_log_n = 0u;
     g_bad_page = 0;
     g_safe = true;
     g_hw_line = true;
@@ -554,6 +564,82 @@ TEST_CASE(null_arguments_are_taken_as_nothing)
     rx_pass_link_feed(NULL, NULL);
 }
 
+TEST_CASE(an_on_with_an_iomcu_without_the_page_is_refused_at_once_and_holds_no_line)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS - 1u, LINK_CAP_RECEIVER);
+    ask(1u);
+    CHECK(!feed().want_on);
+    CHECK(!rx_pass_link_wants_line(&g_l));
+    CHECK_EQ(feed().reason, RXP_R_NO_PAGE);
+    run(4000u);
+    CHECK(!rx_pass_link_wants_line(&g_l));
+    CHECK_EQ(g_exch, 0u);
+}
+
+TEST_CASE(an_on_with_no_link_is_refused_at_once_with_the_reason_link)
+{
+    fresh_link();
+    rx_pass_link_lost(&g_l);
+    ask(1u);
+    CHECK(!feed().want_on);
+    CHECK(!rx_pass_link_wants_line(&g_l));
+    CHECK_EQ(feed().reason, RXP_R_LINK);
+}
+
+TEST_CASE(an_off_is_the_first_exchange_even_with_a_status_read_pending_and_lost)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    /* The status replies are lost from here on, and one is due. */
+    g_deaf_reads = true;
+    g_log_n = 0u;
+    ask(2u);
+    g_l.poll_now = true;
+    (void)rx_pass_link_service(&g_l, g_ms + 5u, true, true, xchg, NULL);
+    CHECK(g_log_n >= 1u);
+    CHECK(g_log[0].write);
+    CHECK_EQ(g_log[0].off, (uint8_t)LINK_RP_ENABLE);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+}
+
+TEST_CASE(the_urgent_call_sends_an_owed_off_alone_and_nothing_otherwise)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    CHECK_EQ(rx_pass_link_urgent(&g_l, xchg, NULL), 0u);
+    ask(1u);
+    run(100u);
+    CHECK_EQ(rx_pass_link_urgent(&g_l, xchg, NULL), 0u);   /* ON stands */
+    g_log_n = 0u;
+    ask(2u);
+    CHECK_EQ(rx_pass_link_urgent(&g_l, xchg, NULL), 1u);
+    CHECK_EQ(g_log_n, 1u);
+    CHECK(g_log[0].write);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    CHECK_EQ(rx_pass_link_urgent(&g_l, xchg, NULL), 0u);   /* nothing owed */
+    CHECK_EQ(rx_pass_link_urgent(NULL, xchg, NULL), 0u);
+    CHECK_EQ(rx_pass_link_urgent(&g_l, NULL, NULL), 0u);
+}
+
+TEST_CASE(a_stop_edge_owes_the_off_first_in_the_next_pass)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    rx_pass_link_stop(&g_l);
+    g_deaf_reads = true;
+    g_log_n = 0u;
+    CHECK_EQ(rx_pass_link_urgent(&g_l, xchg, NULL), 1u);
+    CHECK(g_log[0].write);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+}
+
 TEST_CASE(wants_line_from_on_until_the_ask_ends)
 {
     fresh_link();
@@ -609,6 +695,11 @@ int main(void)
     RUN(commands_are_taken_once_and_the_newest_wins);
     RUN(the_map_posted_by_the_screens_is_read_back_entry_by_entry);
     RUN(null_arguments_are_taken_as_nothing);
+    RUN(an_on_with_an_iomcu_without_the_page_is_refused_at_once_and_holds_no_line);
+    RUN(an_on_with_no_link_is_refused_at_once_with_the_reason_link);
+    RUN(an_off_is_the_first_exchange_even_with_a_status_read_pending_and_lost);
+    RUN(the_urgent_call_sends_an_owed_off_alone_and_nothing_otherwise);
+    RUN(a_stop_edge_owes_the_off_first_in_the_next_pass);
     RUN(wants_line_from_on_until_the_ask_ends);
     RUN(the_time_wraps_at_2_pow_32_ms);
     return test_summary("rx_pass_link");

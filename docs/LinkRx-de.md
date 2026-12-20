@@ -325,8 +325,16 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   Pulse des Empfängers) werden alle 100ms gelesen, solange ein Bildschirm sie
   zeigt. Nach 3 Austauschen ohne Antwort in Folge gilt die Seite als unbekannt
   und wird alle 100ms versucht.
-- AUS schreibt `ENABLE` 0 im nächsten 5ms-Durchlauf des Control-Tasks, in jedem
-  Prüfstandszustand.
+- AUS schreibt `ENABLE` 0 als erste Übertragung des nächsten 5ms-Durchlaufs des
+  Control-Tasks, gleich nach dem Arming-Dienst und vor den Statuslesungen der
+  Leitung und jeder Übertragung einer anderen Page, in jedem
+  Prüfstandszustand. Der eigene Stopp des Panels schuldet dasselbe Schreiben.
+- Ein EIN, das keinen Link oder einen IOmcu ohne die Page findet (vor 4.53
+  oder ohne `LINK_CAP_RECEIVER`), wird sofort abgelehnt: keine Anfrage bleibt
+  stehen, die Leitung wird dafür nicht gehalten, der Grund ist `RXP_R_LINK`
+  oder `RXP_R_NO_PAGE`.
+- Ein EIN fragt die Leitung erneut an: eine Leitung, die ein Stopp auf
+  demselben Port und Bus geparkt hat, wird geschlossen und wieder geöffnet.
 - Die Anfrage endet, und `ENABLE` wird nicht erneut geschrieben, wenn: der
   IOmcu sie abgeschnitten hat (`ENABLE` liest 0, nachdem es 1 las), `ENABLE` 1
   mit `BUSY` oder `BAD_VALUE` beantwortet wird, der eigene Stopp des Panels

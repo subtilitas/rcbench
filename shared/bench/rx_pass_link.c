@@ -102,7 +102,12 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
         }
     }
     l->want_us = want_us;
-    if (cmd == 1u) {
+    if (cmd == 1u && (!l->up || !l->has_page)) {
+        /* Nothing to ask: no link, or an IOmcu without the page. */
+        l->want_on = false;
+        l->ran = false;
+        l->reason = (uint8_t)(l->up ? RXP_R_NO_PAGE : RXP_R_LINK);
+    } else if (cmd == 1u) {
         l->want_on = true;
         l->port = (uint8_t)(port & 3u);
         l->bus = bus;
@@ -278,6 +283,19 @@ static int write_enable(rx_pass_link_t *l, uint16_t value,
     return r;
 }
 
+unsigned rx_pass_link_urgent(rx_pass_link_t *l, rx_link_xchg_fn xchg,
+                             void *ctx)
+{
+    if (l == NULL || xchg == NULL || !l->up || !l->has_page || l->want_on
+        || !enabled(l)) {
+        return 0u;
+    }
+    if (write_enable(l, 0u, xchg, ctx) == RX_LINK_ACK) {
+        l->regs[LINK_RP_ENABLE] = 0u;
+    }
+    return 1u;
+}
+
 unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
                               bool line_run, rx_link_xchg_fn xchg, void *ctx)
 {
@@ -296,6 +314,7 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
     if (l->want_on && !line_run && DUE(now_ms, l->ask_ms, RXP_LINK_OPEN_MS)) {
         drop(l, RXP_R_LINE);
     }
+    n += rx_pass_link_urgent(l, xchg, ctx);
     while (n < RXP_LINK_PASS_MAX && l->up && l->has_page) {
         const uint32_t every = l->want_on || enabled(l) ? RXP_LINK_STATUS_MS
                                                         : RXP_LINK_IDLE_MS;
@@ -310,16 +329,7 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
             ++n;
             continue;
         }
-        if (!l->want_on && enabled(l)) {
-            /* OFF acts on the press, at any time. */
-            const int r = write_enable(l, 0u, xchg, ctx);
-
-            ++n;
-            if (r == RX_LINK_ACK) {
-                l->regs[LINK_RP_ENABLE] = 0u;
-            }
-            continue;
-        }
+        n += rx_pass_link_urgent(l, xchg, ctx);
         if (safe && !l->busy && map_frame_due(l) < LINK_RP_CHANNELS / FRAME_REGS
             && !(l->map_refused
                  && memcmp(l->want_map, l->refused_map,
