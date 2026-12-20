@@ -6,12 +6,13 @@ history is in git.
 
 ## Unreleased
 
-- With an IOmcu before 4.54 the RECEIVER screen offers no AUTO and makes no
-  change of bus on a held port: the state line says `AUTO needs an IOmcu of
-  4.54 or later. Update it.` or `To change the bus, leave RECEIVER and enter it
-  again.`; the tap on a stopped line reads `To restart, leave RECEIVER and
-  enter it again.` Closing and opening the line would give the port its pin between two
-  buses, and the port's PWM could pulse on the receiver's signal line.
+- The RECEIVER screen needs an IOmcu of 4.54 or later: 4.51 to 4.53 never
+  shipped in a release, cannot keep the pin through a change of bus, and are
+  taken for an IOmcu without the receiver pages (NO SIGNAL, `This IOmcu has no
+  receiver page. Update it.`, nothing opened).
+- A STOP numbers itself when it is issued, and the status read after a STOP
+  whose answer was lost is that STOP's, not a new one: an ask of the user made
+  after the STOP wins, and a STOP still owed at that moment is not delivered.
 - The panel starts its receive session again after a REFORMAT that the page
   took, with the bus unchanged, and a status read of a parked page that
   follows lost exchanges is not taken for a new STOP: a restart asked in the
@@ -21,8 +22,7 @@ history is in git.
   the pin still the page's, so the port's PWM does not come back between two
   buses. The panel uses it for every step of AUTO, for a choice of bus and for
   the restart of a stopped line, and closes the page only to leave the port or
-  the screen; with an IOmcu before 4.54 it closes and opens the line as
-  before. REFORMAT is refused with `NOT_OPEN`, `BUSY`, `TARGET`, `BUS` or
+  the screen. REFORMAT is refused with `NOT_OPEN`, `BUSY`, `TARGET`, `BUS` or
   `UNSAFE`, and a line that gets no resources leaves the page `STOPPED` with
   the pin held.
 - RECEIVER has an AUTO entry in the bus face, the bus the setting `rx_bus`

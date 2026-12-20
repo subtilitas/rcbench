@@ -126,7 +126,7 @@ static rx_link_feed_t run(rxbus_set_t *set, rxbus_id_t id)
 
     rxbus_set_init(set);
     rx_link_init(&l, rxbus_set_get(set, id));
-    rx_link_came_up(&l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    rx_link_came_up(&l, RX_LINK_MINOR, LINK_CAP_RECEIVER);
     rx_link_want(&l, true, 0u, rxbus_set_get(set, id));
     for (unsigned i = 0; i < 40u + 4u * g.n; ++i) {
         ms += RX_LINK_POLL_MS;

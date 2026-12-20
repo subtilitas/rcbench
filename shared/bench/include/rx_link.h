@@ -46,8 +46,10 @@
 extern "C" {
 #endif
 
-/** @brief The protocol minor whose IOmcu has the pages. */
-#define RX_LINK_MINOR LINK_MINOR_RX
+/** @brief The protocol minor whose IOmcu serves the receiver pages the
+ *         panel uses: the one with REFORMAT.  An older IOmcu is taken for one
+ *         without the pages. */
+#define RX_LINK_MINOR LINK_MINOR_RX_REFORMAT
 /** @brief RX_DATA is read this often while the page holds the line, ms. */
 #define RX_LINK_POLL_MS 5u
 /** @brief RX_CTL is read this often while the page holds the line, ms. */
@@ -108,13 +110,6 @@ typedef enum {
     RX_LINK_S_NOT_BACK, /**< a CLOSE left the pin with the page            */
 } rx_link_status_t;
 
-/** @brief What an IOmcu before 4.54 was refused for: held_refused. */
-enum {
-    RX_LINK_HELD_NONE = 0,     /**< nothing                                  */
-    RX_LINK_HELD_BUS,          /**< a change of bus on the held port         */
-    RX_LINK_HELD_RESTART       /**< the restart of the stopped line          */
-};
-
 /** @brief What the screen draws. */
 typedef struct {
     uint8_t       status;   /**< a rx_link_status_t                          */
@@ -124,10 +119,6 @@ typedef struct {
     uint8_t       bus;      /**< the bus asked for, an rxbus_id_t            */
     uint8_t       open_bus; /**< the bus the page reports open, 0xFF while it
                                  holds no line                              */
-    bool          old_iomcu;  /**< the IOmcu is before 4.54: a change of bus
-                                 would give the pin back to its port        */
-    uint8_t       held_refused; /**< an ask the IOmcu before 4.54 cannot meet
-                                 with the port held, an RX_LINK_HELD_*      */
     uint8_t       auto_state; /**< the bus search, an rxbus_auto_state_t;
                                  filled by the control task's pass          */
     bool          silent;   /**< RUN and no frame within the bus's timeout   */
@@ -168,17 +159,6 @@ typedef struct {
     bool     open_sent;    /**< an OPEN or REFORMAT went and its answer is
                                 not read                                    */
     bool     sent_reformat; /**< it was a REFORMAT                           */
-    bool     held;         /**< an OPEN was acknowledged and no CLOSE or free
-                                page has been read since: the page holds the
-                                pin, whatever a lost read says              */
-    uint8_t  held_port;    /**< the port of that OPEN                       */
-    uint8_t  held_bus;     /**< its bus                                     */
-    bool     bus_refused;  /**< rx_link_want() kept the held bus: the IOmcu
-                                cannot change it without releasing the pin  */
-    bool     restart_refused; /**< a restart of the stopped line was refused
-                                for the same reason                          */
-    bool     can_reformat; /**< the IOmcu speaks 4.54: a held line changes
-                                bus without the pin going back              */
     uint32_t refused_ms;   /**< when the refusal was read                   */
     bool     stop_owed;    /**< a STOP is to be sent                        */
     uint32_t seq;          /**< counts the STOPs and the user's asks        */
@@ -270,27 +250,6 @@ void rx_link_resume(rx_link_t *l);
  * @return true while parked.
  */
 bool rx_link_parked(const rx_link_t *l);
-
-/**
- * @brief The page holds the pin as far as the panel knows: an OPEN went and
- *        nothing since has closed it or read it free.
- * @param l    The module.
- * @param port Receives the port, or NULL.
- * @param bus  Receives the bus, or NULL.
- * @return true while held.
- */
-bool rx_link_pin_held(const rx_link_t *l, uint8_t *port, uint8_t *bus);
-
-/**
- * @brief Whether the IOmcu can change the bus of a held port without giving
- *        the pin back (REFORMAT, from 4.54).  Before 4.54 the panel refuses
- *        AUTO and a change of bus on a held port: closing and opening the
- *        line would let the port's PWM pulse on the receiver's signal line
- *        between the two.  True while no IOmcu with the page is known.
- * @param l The module.
- * @return false for an IOmcu with the page that is before 4.54.
- */
-bool rx_link_keeps_pin(const rx_link_t *l);
 
 /**
  * @brief Tells it the link is gone.

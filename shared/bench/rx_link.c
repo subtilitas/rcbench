@@ -64,29 +64,10 @@ void rx_link_init(rx_link_t *l, rxbus_t *bus)
     }
 }
 
-bool rx_link_keeps_pin(const rx_link_t *l)
-{
-    return l == NULL || !l->up || !l->has_page || l->can_reformat;
-}
-
 void rx_link_want(rx_link_t *l, bool open, uint8_t port, rxbus_t *bus)
 {
     if (l == NULL) {
         return;
-    }
-    /* An IOmcu before 4.54 changes a bus only by closing the line: the port
-     * would get the pin and its PWM could pulse on the receiver's line.  The
-     * bus held stays; leaving the screen and entering it again chooses. */
-    l->bus_refused = false;
-    if (!open) {
-        l->restart_refused = false;
-    }
-    if (bus != NULL && open && l->held && !l->can_reformat
-        && l->up && l->has_page
-        && (uint8_t)(port & 3u) == l->held_port
-        && (uint8_t)bus->id != l->held_bus) {
-        l->bus_refused = true;
-        bus = NULL;
     }
     if (bus != NULL && bus != l->bus) {
         l->bus = bus;
@@ -111,7 +92,6 @@ void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps)
         return;
     }
     l->up = true;
-    l->can_reformat = minor >= LINK_MINOR_RX_REFORMAT;
     l->has_page = minor >= RX_LINK_MINOR
                   && (caps & (uint16_t)LINK_CAP_RECEIVER) != 0u;
     l->known = false;
@@ -130,7 +110,6 @@ void rx_link_lost(rx_link_t *l)
     l->seen = false;
     l->seq = l->stop_seq = l->req_seq = 0u;
     l->stop_wait = false;
-    l->held = false;
     l->polled = false;
     memset(l->regs, 0, sizeof(l->regs));
     forget(l);
@@ -146,27 +125,9 @@ void rx_link_stop(rx_link_t *l)
     }
 }
 
-/**
- * @brief Whether the line is held and parked and the IOmcu is before 4.54:
- *        the only way to ask it again is CLOSE and OPEN, which gives the port
- *        the pin between the two.  The ask is refused; leaving the screen
- *        and entering it again opens the line.
- * @param l The module.
- * @return true when an ask to resume is refused.
- */
-static bool resume_refused(rx_link_t *l)
-{
-    if (l->up && l->has_page && !l->can_reformat && l->held
-        && rx_link_parked(l)) {
-        l->restart_refused = true;
-        return true;
-    }
-    return false;
-}
-
 void rx_link_resume(rx_link_t *l)
 {
-    if (l != NULL && !resume_refused(l)) {
+    if (l != NULL) {
         l->req_seq = ++l->seq;
         l->refused = false;
         l->poll_now = true;
@@ -178,26 +139,9 @@ bool rx_link_parked(const rx_link_t *l)
     return l != NULL && (int32_t)(l->stop_seq - l->req_seq) > 0;
 }
 
-bool rx_link_pin_held(const rx_link_t *l, uint8_t *port, uint8_t *bus)
-{
-    if (l == NULL || !l->held) {
-        return false;
-    }
-    if (port != NULL) {
-        *port = l->held_port;
-    }
-    if (bus != NULL) {
-        *bus = l->held_bus;
-    }
-    return true;
-}
-
 void rx_link_restart(rx_link_t *l)
 {
     if (l == NULL) {
-        return;
-    }
-    if (resume_refused(l)) {
         return;
     }
     l->restart = true;
@@ -393,8 +337,6 @@ static void read_status(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
     l->seen = true;
     if (state(l) == LINK_RX_FREE) {
         l->restart = false;       /* nothing held: the open follows at once */
-        l->restart_refused = false;
-        l->held = false;
     }
     if (state(l) == LINK_RX_FREE && (was != LINK_RX_FREE || !was_known)) {
         forget(l);
@@ -463,13 +405,6 @@ static int send_cmd(rx_link_t *l, link_rx_op_t op, rx_link_xchg_fn xchg,
     l->open_sent = (op == LINK_RX_OP_OPEN || op == LINK_RX_OP_REFORMAT)
                    && r == RX_LINK_ACK;
     l->sent_reformat = op == LINK_RX_OP_REFORMAT;
-    if (r == RX_LINK_ACK && op == LINK_RX_OP_OPEN) {
-        l->held = true;
-        l->held_port = l->want_port;
-        l->held_bus = l->want_bus;
-    } else if (r == RX_LINK_ACK && op == LINK_RX_OP_CLOSE) {
-        l->held = false;
-    }
     if (r == RX_LINK_ACK && op != LINK_RX_OP_STOP) {
         l->seen = false;           /* the page's state is no longer the one read */
     }
@@ -506,27 +441,15 @@ static link_rx_op_t wanted_op(const rx_link_t *l)
     if (s == LINK_RX_NOT_BACK) {
         return LINK_RX_OP_CLOSE;
     }
-    if (!l->can_reformat && l->up && l->has_page
-        && (uint8_t)l->regs[LINK_RC_PORT] == l->want_port) {
-        /* An IOmcu before 4.54 closes a line only to leave: while the screen
-         * asks for this port, a CLOSE would give the port the pin. */
+    if ((uint8_t)l->regs[LINK_RC_PORT] != l->want_port) {
+        return LINK_RX_OP_CLOSE;      /* the screen leaves that port */
+    }
+    /* The port stays: the line changes bus, or starts again, with the pin
+     * still the page's, so the port's PWM does not come back between. */
+    if (right && !l->restart && s != LINK_RX_STOPPED) {
         return LINK_RX_OP_NONE;
     }
-    if (l->can_reformat && (uint8_t)l->regs[LINK_RC_PORT] == l->want_port) {
-        /* The port stays: the line changes bus, or starts again, with the pin
-         * still the page's, so the port's PWM does not come back between. */
-        if (right && !l->restart && s != LINK_RX_STOPPED) {
-            return LINK_RX_OP_NONE;
-        }
-        return l->refused ? LINK_RX_OP_NONE : LINK_RX_OP_REFORMAT;
-    }
-    if (!right) {
-        return LINK_RX_OP_CLOSE;
-    }
-    if (l->restart || s == LINK_RX_STOPPED) {
-        return LINK_RX_OP_CLOSE;      /* asked again: close, then open */
-    }
-    return LINK_RX_OP_NONE;
+    return l->refused ? LINK_RX_OP_NONE : LINK_RX_OP_REFORMAT;
 }
 
 /**
@@ -600,20 +523,30 @@ unsigned rx_link_service(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
             continue;
         }
         if (l->stop_owed) {
-            if (state(l) != LINK_RX_RUN || l->stop_tries >= RX_LINK_URGENT_TRIES) {
+            if (!rx_link_parked(l)) {
+                /* The user asked after the STOP was issued: a STOP delivered
+                 * now would supersede that ask.  What the page took of it
+                 * stays attributed to it (stop_wait). */
+                l->stop_owed = false;
+            } else if (state(l) != LINK_RX_RUN
+                       || l->stop_tries >= RX_LINK_URGENT_TRIES) {
                 l->stop_owed = false;
                 if (state(l) == LINK_RX_RUN) {
                     l->stop_seq = l->req_seq;   /* the STOP never got through */
+                    l->stop_wait = false;
                 }
             } else {
                 const int r = send_cmd(l, LINK_RX_OP_STOP, xchg, ctx);
 
                 ++n;
+                /* The page may have taken the STOP although the answer was
+                 * lost: the park the next read shows is this STOP's, not a
+                 * new one that would supersede a later ask of the user. */
+                l->stop_wait = true;
                 if (r == (int)LINK_NACK_BAD_VALUE) {
                     ++l->stop_tries;
                 } else if (r == RX_LINK_ACK) {
                     l->stop_owed = false;
-                    l->stop_wait = true;
                 }
             }
             continue;
@@ -655,10 +588,6 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
         return;
     }
     out->now_ms = now_ms;
-    out->old_iomcu = l->up && l->has_page && !l->can_reformat;
-    out->held_refused = l->bus_refused ? (uint8_t)RX_LINK_HELD_BUS
-                      : l->restart_refused ? (uint8_t)RX_LINK_HELD_RESTART
-                                           : (uint8_t)RX_LINK_HELD_NONE;
     out->port = l->want_port;
     out->bus = l->want_bus;
     out->open_bus = (l->known && holds(l)) ? (uint8_t)l->regs[LINK_RC_BUS]

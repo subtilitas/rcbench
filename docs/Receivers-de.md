@@ -66,7 +66,7 @@ Zeit um ist:
 Während ein Bus geprüft wird, steht in der Zeile BUS `TESTE SUMD`, und der
 Zustandsblock nennt ihn: `Suche den Bus: teste SUMD.` Ist ein Bus gefunden,
 steht dort `AUTO SUMD`. Ein von Hand gewählter Bus wird so geöffnet, wie er ist,
-und nie gesucht. Mit einem IOmcu vor 4.54 (Link-Protokoll, siehe [Empfängerbus an einem Programmierport](LinkRx-de.md)) hat die Bus-Liste keine Zeile AUTO, AUTO in der Einstellung startet keine Suche, und die Zustandszeile lautet `AUTO braucht IOmcu ab 4.54. Bitte updaten.`; ein Buswechsel auf einem gehaltenen Port findet nicht statt: die Leitung behält ihren Bus, und die Zustandszeile lautet `Zum Buswechsel RECEIVER verlassen und neu öffnen.` Der Tipp auf eine gestoppte Leitung wird genauso abgelehnt (`Zum Neustart RECEIVER verlassen und neu öffnen.`). Ein STOP, eine Stop-Flanke, ein Sicherheits-Stopp und ein
+und nie gesucht. Ein STOP, eine Stop-Flanke, ein Sicherheits-Stopp und ein
 stiller Link parken die Leitung, und die Suche steht mit ihr still: Solange die
 Leitung geparkt ist, wird kein Bus geöffnet und keiner aufgegeben, und die Zeile
 BUS behält den zuletzt gefragten Bus. Ein Tipp auf das Zustandsfeld öffnet die

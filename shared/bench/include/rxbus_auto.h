@@ -59,9 +59,7 @@ extern "C" {
 typedef enum {
     RXBUS_AUTO_OFF = 0,  /**< not asked for                                  */
     RXBUS_AUTO_TRYING,   /**< looking: the bus asked is on trial             */
-    RXBUS_AUTO_FOUND,    /**< a bus gave its frames and is kept              */
-    RXBUS_AUTO_REFUSED   /**< the IOmcu cannot keep the pin through a change
-                              of bus (before 4.54): no search               */
+    RXBUS_AUTO_FOUND     /**< a bus gave its frames and is kept              */
 } rxbus_auto_state_t;
 
 /** @brief What the machine is told every pass. */

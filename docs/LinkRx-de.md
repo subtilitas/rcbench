@@ -52,7 +52,7 @@ Die Strombegrenzung der Versorgung für einen Empfänger ist nicht gemessen.
 OPEN und REFORMAT nennen den Port und den Bus. `BUS` wird für eine Nummer jenseits der Tabelle
 abgelehnt.
 
-Das Panel wechselt den Bus eines gehaltenen Ports mit REFORMAT: jeder Schritt von AUTO, die Wahl eines Busses im Bus-Feld und der Neustart einer gestoppten Leitung. Die Page schließt es nur, um den Port oder den Screen zu verlassen. Mit einem IOmcu vor 4.54 schließt das Panel die Page nur, wenn die Anfrage des Screens für den Port endet (Screen verlassen oder Portwechsel), was auch immer die Statusabfragen liefern; es bietet kein AUTO an und wechselt auf einem gehaltenen Port den Bus nicht, weil Schließen und Öffnen der Leitung dem Port den Pin dazwischen gäbe und seine PWM auf der Signalleitung des Empfängers pulsen könnte; die Zustandszeile sagt es, und RECEIVER verlassen und neu öffnen wählt den Bus. Ein Neustart einer gestoppten Leitung wird ebenfalls abgelehnt (die Zustandszeile lautet `Zum Neustart RECEIVER verlassen und neu öffnen.`); das Verlassen des Screens schließt die Leitung, das Betreten öffnet sie. Ein Portwechsel schließt und öffnet die Leitung weiterhin, weil er den Port verlässt.
+Das Panel wechselt den Bus eines gehaltenen Ports mit REFORMAT: jeder Schritt von AUTO, die Wahl eines Busses im Bus-Feld und der Neustart einer gestoppten Leitung. Die Page schließt es nur, um den Port oder den Screen zu verlassen. Das Panel nutzt die Empfänger-Pages eines IOmcu ab 4.54 und hält jeden IOmcu darunter, auch 4.51 bis 4.53, für einen ohne die Pages: RECEIVER zeigt KEIN SIGNAL mit `IOmcu ohne Empfänger-Page. Bitte updaten.` und öffnet nichts. Ein STOP bekommt seine Nummer, wenn er ausgelöst wird; eine Anfrage des Nutzers danach gewinnt, wie spät auch die Antwort der Page oder die Statusabfragen eintreffen, und ein noch geschuldeter STOP wird bei einer solchen Anfrage nicht zugestellt.
 
 | Bus (Nummer) | Baudrate | Format | Eingang | Ruhe-Pull |
 |---|---|---|---|---|
@@ -205,6 +205,7 @@ zuerst. Wartet kein Block, lesen alle 32 als 0.
 | beliebig | 4.50 oder älter | beide Pages `BAD_PAGE`; `LINK_CAP_RECEIVER` wird nicht gemeldet |
 | beliebig | Boards 3 und 4 | beide Pages `BAD_PAGE`; die Fähigkeit wird nicht gemeldet |
 | 4.50 oder älter | 4.51 | es fasst die Pages nie an; nichts wird gehalten |
+| 4.54 oder neuer | 4.51 bis 4.53 | es hält den IOmcu für einen ohne Empfänger-Pages (KEIN SIGNAL, keine Page); nichts wird geöffnet |
 
 ## Was nicht gemessen ist
 

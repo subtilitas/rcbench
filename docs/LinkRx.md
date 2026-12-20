@@ -49,7 +49,7 @@ receiver is not measured.
 
 OPEN and REFORMAT name the port and the bus. `BUS` is refused for a number past the table.
 
-The panel changes the bus of a held port with REFORMAT: every step of AUTO, a choice of bus in the bus face and the restart of a stopped line. It closes the page only to leave the port or the screen. With an IOmcu before 4.54 the panel closes the page only when the screen's ask for the port ends (leaving the screen, or a change of port), whatever the status reads return; it offers no AUTO and makes no change of bus on a held port, because closing and opening the line would give the port the pin between the two and its PWM could pulse on the receiver's signal line; the state line says so, and leaving RECEIVER and entering it again chooses the bus. A restart of a stopped line is refused as well (the state line reads `To restart, leave RECEIVER and enter it again.`); leaving the screen closes the line and entering it opens it. A change of port still closes and opens the line, because it leaves the port.
+The panel changes the bus of a held port with REFORMAT: every step of AUTO, a choice of bus in the bus face and the restart of a stopped line. It closes the page only to leave the port or the screen. The panel uses the receiver pages of an IOmcu from 4.54 on and takes an older one, 4.51 to 4.53 included, for an IOmcu without the pages: RECEIVER reads NO SIGNAL with `This IOmcu has no receiver page. Update it.` and opens nothing. A STOP numbers itself when it is issued; an ask of the user made after it wins, however late the page's answer or the status reads arrive, and a STOP still owed when such an ask is made is not delivered.
 
 | Bus (number) | Baud | Format | Input | Idle pull |
 |---|---|---|---|---|
@@ -194,6 +194,7 @@ waiting all 32 read 0.
 | any | 4.50 or older | both pages `BAD_PAGE`; `LINK_CAP_RECEIVER` is not reported |
 | any | boards 3 and 4 | both pages `BAD_PAGE`; the capability is not reported |
 | 4.50 or older | 4.51 | it never touches the pages; nothing is held |
+| 4.54 or newer | 4.51 to 4.53 | it takes the IOmcu for one without the receiver pages (NO SIGNAL, no page); nothing is opened |
 
 ## What is not measured
 

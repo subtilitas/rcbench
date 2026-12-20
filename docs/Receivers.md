@@ -62,7 +62,7 @@ after another on the chosen port and leaves a bus when it has had its turn:
 
 While a bus is on trial the BUS row reads `TRY SUMD`, and the state block
 names it: `Looking for the bus: trying SUMD.` When a bus is found the row
-reads `AUTO SUMD`. A chosen bus is opened as it is and never searched. With an IOmcu before 4.54 (link protocol, see [Receiver bus on a programming port](LinkRx.md)) the bus list has no AUTO row, AUTO in the setting runs no search and the state line reads `AUTO needs an IOmcu of 4.54 or later. Update it.`, and a change of bus on a held port is not made: the line keeps its bus and the state line reads `To change the bus, leave RECEIVER and enter it again.` The tap on a stopped line is refused the same way (`To restart, leave RECEIVER and enter it again.`). A STOP, a stop edge, a
+reads `AUTO SUMD`. A chosen bus is opened as it is and never searched. A STOP, a stop edge, a
 safety stop and a silent link park the line, and the search stands still with
 it: no bus is opened or given up while the line is parked, and the BUS row
 keeps the bus last asked. A tap on the state block opens the line again on that

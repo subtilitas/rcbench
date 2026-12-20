@@ -262,50 +262,6 @@ TEST_CASE(a_restart_after_a_stop_reopens_the_line_through_the_status_reads)
     CHECK_EQ(h.reforms, 1u);
 }
 
-TEST_CASE(an_iomcu_before_4_54_does_not_restart_a_stopped_line_on_the_screen)
-{
-    /* Closing and opening the line would give the port the pin between the
-     * two: the tap and a pick of the same bus are refused, the state line
-     * says why, and leaving and entering opens the line. */
-    fresh();
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
-    open_line(0u);
-    frames(3u, 1500u);
-    ms(20u);
-    rx_link_stop(&g_l);
-    ms(30u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
-    CHECK_EQ(feed().held_refused, RX_LINK_HELD_NONE);
-    h.takes = 0;
-    h.gives = 0u;
-    h.reforms = 0u;
-    h.pwm_armed = true;
-    rx_link_restart(&g_l);
-    ms(500u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
-    CHECK_EQ(h.takes, 0);
-    CHECK_EQ(h.gives, 0u);
-    CHECK_EQ(h.reforms, 0u);
-    CHECK_EQ(h.pwm_windows, 0u);
-    CHECK_EQ(feed().status, RX_LINK_S_STOPPED);
-    CHECK_EQ(feed().held_refused, RX_LINK_HELD_RESTART);
-    CHECK(rx_link_parked(&g_l));
-    rx_link_resume(&g_l);                     /* a pick of the same bus */
-    ms(300u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
-    CHECK_EQ(h.gives, 0u);
-    /* Leaving closes the line, which the user did; entering opens it. */
-    rx_link_want(&g_l, false, 0u, g_bus);
-    ms(60u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_FREE);
-    CHECK_EQ(feed().held_refused, RX_LINK_HELD_NONE);
-    rx_link_want(&g_l, true, 0u, g_bus);
-    ms(100u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
-    CHECK_EQ(h.takes, 1);
-    CHECK_EQ(feed().held_refused, RX_LINK_HELD_NONE);
-}
-
 TEST_CASE(a_reformat_on_the_same_bus_starts_the_receive_session_again)
 {
     rx_link_feed_t f;
@@ -402,7 +358,7 @@ TEST_CASE(a_board_without_the_receiver_page_is_polled_for_nothing)
 {
     fresh();
     /* Boards 3 and 4 at protocol 4.51: the minor is there, the bit is not. */
-    rx_link_came_up(&g_l, LINK_MINOR_RX, 0u);
+    rx_link_came_up(&g_l, RX_LINK_MINOR, 0u);
     rx_link_want(&g_l, true, 0u, g_bus);
     g_exch = 0u;
     ms(200u);
@@ -410,7 +366,7 @@ TEST_CASE(a_board_without_the_receiver_page_is_polled_for_nothing)
     CHECK_EQ(feed().status, RX_LINK_S_NO_PAGE);
     /* A board that says it has them and refuses: one read, then none. */
     g_bad_page = true;
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    rx_link_came_up(&g_l, RX_LINK_MINOR, LINK_CAP_RECEIVER);
     ms(200u);
     CHECK(g_exch <= 1u);
     CHECK_EQ(feed().status, RX_LINK_S_NO_PAGE);
@@ -419,7 +375,7 @@ TEST_CASE(a_board_without_the_receiver_page_is_polled_for_nothing)
     CHECK_EQ(g_exch, 0u);
     /* A new link-up asks again. */
     g_bad_page = false;
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    rx_link_came_up(&g_l, RX_LINK_MINOR, LINK_CAP_RECEIVER);
     ms(60u);
     CHECK_EQ(feed().status, RX_LINK_S_RUN);
 }
@@ -434,7 +390,7 @@ TEST_CASE(a_pass_with_three_status_reads_leaves_the_data_read_and_its_ack_for_th
     ms(1u);
     /* Codex's repro: two status reads unanswered, a RUN status read, and a
      * block waiting: the old pass made 5 exchanges. */
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    rx_link_came_up(&g_l, RX_LINK_MINOR, LINK_CAP_RECEIVER);
     g_drop = 2u;
     g_exch = 0u;
     now_ms += 20u;
@@ -482,7 +438,7 @@ TEST_CASE(no_service_pass_makes_more_exchanges_than_the_pass_limit)
                 g_bad_page = rnd(4u) == 0u;
                 break;
             case 3u:
-                rx_link_came_up(&g_l, LINK_MINOR_RX,
+                rx_link_came_up(&g_l, RX_LINK_MINOR,
                                 rnd(5u) != 0u ? LINK_CAP_RECEIVER : 0u);
                 break;
             case 4u:
@@ -569,11 +525,11 @@ TEST_CASE(a_refused_open_is_shown_and_tried_again_after_1000ms)
 TEST_CASE(an_iomcu_without_the_pages_or_without_an_answer_is_told_apart)
 {
     fresh();
-    rx_link_came_up(&g_l, LINK_MINOR_RX - 1u, LINK_CAP_RECEIVER);
+    rx_link_came_up(&g_l, RX_LINK_MINOR - 1u, LINK_CAP_RECEIVER);
     rx_link_want(&g_l, true, 0u, g_bus);
     ms(40u);
     CHECK_EQ(feed().status, RX_LINK_S_NO_PAGE);
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    rx_link_came_up(&g_l, RX_LINK_MINOR, LINK_CAP_RECEIVER);
     ms(40u);
     CHECK_EQ(feed().status, RX_LINK_S_RUN);
     g_deaf = true;
@@ -723,58 +679,6 @@ TEST_CASE(the_bus_face_lists_auto_then_the_decoded_buses_and_a_row_chooses_one)
     rx_want_poll(&open, &port, &bus, &restart);
     CHECK(!open);
     CHECK_EQ(bus, RXBUS_AUTO_ASK);
-}
-
-TEST_CASE(an_iomcu_before_4_54_has_no_auto_row_and_the_state_line_says_why)
-{
-    static gfx_color_t fbuf[1024 * 600];
-    gfx_canvas_t cv;
-    rx_link_feed_t f;
-
-    gfx_canvas_init(&cv, fbuf, 1024, 600, 1024);
-    screen_fresh();
-    memset(&f, 0, sizeof(f));
-    f.status = RX_LINK_S_IDLE;
-    f.old_iomcu = true;
-    analyser_screen_feed(&f);
-    g_scr->render(&cv, 0);
-    /* The list starts with S.BUS: the first row chooses it, not AUTO. */
-    tap(390, 30);
-    tap(390, 64 + 24);
-    CHECK_EQ(settings_get_int(SET_RX_BUS), (int)RXBUS_SBUS + 1);
-    /* 4 rows past the first reach EX250, the fifth row of the list. */
-    tap(390, 30);
-    tap(390, 64 + 24 + 48 * 4);
-    CHECK_EQ(settings_get_int(SET_RX_BUS), (int)RXBUS_EXBUS_FAST + 1);
-    /* A sixth row is no row. */
-    tap(390, 30);
-    tap(390, 64 + 24 + 48 * 5);
-    CHECK_EQ(settings_get_int(SET_RX_BUS), (int)RXBUS_EXBUS_FAST + 1);
-    /* AUTO in the setting with an IOmcu before 4.54: the state line says so;
-     * a refused change of bus on the held port says that. */
-    settings_set(SET_RX_BUS, 0.0f);
-    f.auto_state = RXBUS_AUTO_REFUSED;
-    analyser_screen_feed(&f);
-    g_scr->render(&cv, 1);
-    CHECK(analyser_screen_why_lines(TR(AN_WHY_AUTO_OLD)) <= 3);
-    f.auto_state = 0u;
-    f.status = RX_LINK_S_RUN;
-    f.held_refused = RX_LINK_HELD_BUS;
-    analyser_screen_feed(&f);
-    g_scr->render(&cv, 0);
-    CHECK(analyser_screen_why_lines(TR(AN_WHY_BUS_HELD)) <= 3);
-    f.held_refused = RX_LINK_HELD_RESTART;
-    f.status = RX_LINK_S_STOPPED;
-    analyser_screen_feed(&f);
-    g_scr->render(&cv, 1);
-    CHECK(analyser_screen_why_lines(TR(AN_WHY_RESTART_OLD)) <= 3);
-    /* An IOmcu of 4.54 gets its AUTO row back. */
-    f.old_iomcu = false;
-    f.held_refused = RX_LINK_HELD_NONE;
-    analyser_screen_feed(&f);
-    tap(390, 30);
-    tap(390, 64 + 24);
-    CHECK_EQ(settings_get_int(SET_RX_BUS), 0);
 }
 
 TEST_CASE(the_bus_row_and_the_state_line_name_the_bus_on_trial_and_the_bus_found)
@@ -1006,7 +910,6 @@ int main(void)
     RUN(a_lost_byte_resyncs_the_decoder_for_the_next_frame);
     RUN(the_panel_stop_parks_the_line_and_the_screen_says_stopped);
     RUN(a_restart_after_a_stop_reopens_the_line_through_the_status_reads);
-    RUN(an_iomcu_before_4_54_does_not_restart_a_stopped_line_on_the_screen);
     RUN(a_reformat_on_the_same_bus_starts_the_receive_session_again);
     RUN(a_restart_whose_status_reads_go_unanswered_is_not_taken_for_a_new_stop);
     RUN(a_page_that_parks_again_after_a_resume_is_a_new_stop_even_unseen);
@@ -1023,7 +926,6 @@ int main(void)
     RUN(the_screen_asks_for_the_line_on_entry_and_gives_it_back_on_leaving);
     RUN(the_port_face_opens_a_list_and_a_row_chooses_the_port);
     RUN(the_bus_face_lists_auto_then_the_decoded_buses_and_a_row_chooses_one);
-    RUN(an_iomcu_before_4_54_has_no_auto_row_and_the_state_line_says_why);
     RUN(the_bus_row_and_the_state_line_name_the_bus_on_trial_and_the_bus_found);
     RUN(a_tap_on_the_state_asks_the_line_again_after_a_stop);
     RUN(the_error_counters_move_without_a_valid_frame);

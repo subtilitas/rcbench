@@ -1564,17 +1564,6 @@ UI_TEXT(AN_BUS_TRY, 0,
 UI_TEXT(AN_BUS_FOUND, 0,
     "AUTO %s",
     "AUTO %s")
-/* The state's line when the IOmcu is before 4.54: AUTO is not run, and a
- * change of bus on the held port is not made. */
-UI_TEXT(AN_WHY_AUTO_OLD, 57,
-    "AUTO needs an IOmcu of 4.54 or later. Update it.",
-    "AUTO braucht IOmcu ab 4.54. Bitte updaten.")
-UI_TEXT(AN_WHY_BUS_HELD, 57,
-    "To change the bus, leave RECEIVER and enter it again.",
-    "Zum Buswechsel RECEIVER verlassen und neu öffnen.")
-UI_TEXT(AN_WHY_RESTART_OLD, 57,
-    "To restart, leave RECEIVER and enter it again.",
-    "Zum Neustart RECEIVER verlassen und neu öffnen.")
 UI_TEXT(AN_WHY_AUTO, 0,
     "Looking for the bus: trying %s.",
     "Suche den Bus: teste %s.")

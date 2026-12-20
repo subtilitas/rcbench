@@ -485,148 +485,54 @@ TEST_CASE(auto_changes_the_bus_without_the_port_getting_its_pin_or_its_pwm_back)
     CHECK_EQ(h.pwm_windows, 1u);
 }
 
-TEST_CASE(an_iomcu_before_4_54_runs_no_search_and_changes_no_bus_on_a_held_port)
+TEST_CASE(an_iomcu_before_4_54_has_no_receiver_page_for_the_panel_and_opens_nothing)
 {
-    rx_link_feed_t f;
-
-    /* AUTO asked of an IOmcu of 4.51 to 4.53: no search, nothing opened, no
-     * pin given back; the screen is told why. */
-    begin(RXBUS_COUNT);
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
-    h.pwm_armed = true;
-    auto_ms(3000u);
-    f = feed();
-    CHECK(f.old_iomcu);
-    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_REFUSED);
-    CHECK_EQ(h.n_take, 0u);
-    CHECK_EQ(h.takes, 0);
-    CHECK_EQ(h.gives, 0u);
-    CHECK_EQ(h.pwm_pulses, 0u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_FREE);
-    CHECK(rx_link_keeps_pin(&g_l) == false);
-    /* A bus chosen by hand is opened, and a change of bus on that held port
-     * is refused: no CLOSE, no OPEN, the pin stays the page's. */
-    g_ask = RXBUS_SBUS;
-    g_inject_choice = true;
-    auto_ms(200u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
-    CHECK_EQ(h.takes, 1);
-    CHECK_EQ(feed().bus, RXBUS_SBUS);
-    CHECK_EQ(feed().held_refused, RX_LINK_HELD_NONE);
-    g_ask = RXBUS_CRSF;
-    g_inject_choice = true;
-    auto_ms(500u);
-    f = feed();
-    CHECK_EQ(f.held_refused, RX_LINK_HELD_BUS);
-    CHECK_EQ(f.bus, RXBUS_SBUS);            /* the bus held */
-    CHECK_EQ(f.open_bus, RXBUS_SBUS);
-    CHECK_EQ(h.takes, 1);
-    CHECK_EQ(h.gives, 0u);
-    CHECK_EQ(h.reforms, 0u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
-    /* A port other than the held one is another matter: it leaves the port. */
-    /* Leaving the screen and entering it again chooses the bus. */
-    g_open = false;
-    auto_ms(100u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_FREE);
-    CHECK_EQ(h.gives, 1u);
-    g_open = true;
-    g_inject_choice = true;
-    auto_ms(200u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
-    CHECK_EQ(feed().bus, RXBUS_CRSF);
-    CHECK_EQ(feed().held_refused, RX_LINK_HELD_NONE);
-    /* An IOmcu of 4.54 changes the same bus with no refusal. */
-    rx_link_came_up(&g_l, LINK_PROTOCOL_MINOR, LINK_CAP_RECEIVER);
-    CHECK(rx_link_keeps_pin(&g_l));
-    CHECK(rx_link_keeps_pin(NULL));
-    g_ask = RXBUS_SUMD;
-    g_inject_choice = true;
-    auto_ms(300u);
-    CHECK_EQ(feed().bus, RXBUS_SUMD);
-    CHECK_EQ(feed().held_refused, RX_LINK_HELD_NONE);
-    CHECK(h.reforms >= 1u);
-}
-
-TEST_CASE(an_iomcu_before_4_54_gives_no_pin_back_while_the_screen_asks_for_the_port)
-{
-    /* The OPEN, then lost replies, then a pick of another bus at each pass
-     * from the OPEN's: the line is never closed to change the bus. */
-    for (unsigned drop = 0u; drop <= 6u; ++drop) {
-        for (unsigned after = 0u; after <= 40u; after += 1u) {
+    /* 4.51 to 4.53 never shipped in a release and cannot keep the pin through
+     * a change of bus: the panel takes them for IOmcus without the page. */
+    for (unsigned minor = LINK_MINOR_RX; minor <= LINK_MINOR_RX_REFORMAT; ++minor) {
+        for (unsigned a = 0u; a < 2u; ++a) {
             begin(RXBUS_COUNT);
-            rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+            rx_link_came_up(&g_l, (uint16_t)minor, LINK_CAP_RECEIVER);
+            g_ask = a != 0u ? (uint8_t)RXBUS_AUTO_ASK : (uint8_t)RXBUS_SBUS;
+            g_inject_choice = true;
             h.pwm_armed = true;
-            g_ask = RXBUS_SBUS;
-            g_inject_choice = true;
-            auto_ms(1u);
-            g_drop = drop;
-            auto_ms(after);
-            g_ask = RXBUS_SUMD;
-            g_inject_choice = true;
-            auto_ms(400u);
-            CHECK_EQ(h.gives, 0u);
-            CHECK_EQ(h.pwm_windows, 0u);
-            CHECK_EQ(h.pwm_pulses, 0u);
-            CHECK(h.takes <= 1);
-            CHECK_EQ(h.reforms, 0u);
+            auto_ms(2000u);
+            if (minor < LINK_MINOR_RX_REFORMAT) {
+                CHECK_EQ(feed().status, RX_LINK_S_NO_PAGE);
+                CHECK_EQ(h.takes, 0);
+                CHECK_EQ(h.n_take, 0u);
+                CHECK_EQ(h.gives, 0u);
+                CHECK_EQ(rx_port_state(&g_p), LINK_RX_FREE);
+                CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_OFF + (a != 0u ? 1 : 0));
+            } else {
+                CHECK(feed().status != RX_LINK_S_NO_PAGE);
+                CHECK(h.takes >= 1);
+                CHECK_EQ(h.gives, 0u);
+            }
         }
     }
 }
 
-TEST_CASE(on_an_iomcu_before_4_54_random_asks_and_lost_replies_never_give_the_pin_back)
+TEST_CASE(a_user_ask_after_a_stop_wins_although_the_stops_answer_and_reads_are_lost)
 {
-    for (uint32_t seed = 1u; seed <= 30u; ++seed) {
-        uint32_t r = seed * 2654435761u | 1u;
-        uint32_t deaf_until = 0u;
-        bool opened = false;
-
-        begin(RXBUS_COUNT);
-        rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
-        h.pwm_armed = true;
-        for (uint32_t t = 0u; t < 20000u; ++t) {
-            r ^= r << 13;
-            r ^= r >> 17;
-            r ^= r << 5;
-            switch (r % 400u) {
-            case 0:                       /* a pick: a bus or AUTO */
-                g_ask = (r >> 12) % 3u == 0u
-                            ? (uint8_t)RXBUS_AUTO_ASK
-                            : (uint8_t)rxbus_auto_at((r >> 14) % rxbus_auto_count());
-                g_inject_choice = true;
-                break;
-            case 1:                       /* the tap on the state block */
-                g_inject_restart = true;
-                break;
-            case 2:                       /* a STOP of the screen */
-                g_inject_stop = true;
-                break;
-            case 3:                       /* replies lost */
-                g_drop = (r >> 9) % 6u;
-                deaf_until = t + 5u + (r >> 11) % 120u;
-                break;
-            case 4:                       /* the page parks itself */
-                g_safe = false;
-                break;
-            default:
-                break;
-            }
-            if (r % 400u > 4u && (r >> 10) % 60u == 0u) {
-                g_safe = true;
-            }
-            g_deaf = t < deaf_until;
-            auto_ms(1u);
-            if (h.takes > 0) {
-                opened = true;
-            }
-            /* The screen asks for the port the whole time: once the page
-             * holds the pin, nothing gives it back. */
-            if (opened) {
-                CHECK_EQ(h.gives, 0u);
-                CHECK_EQ(h.pwm_windows, 0u);
-                CHECK_EQ(h.pwm_pulses, 0u);
-                CHECK(h.takes <= 1);
-            }
+    /* The STOP executes at the page; its acknowledgement and the reads that
+     * follow are lost; the user picks a bus; the carrier recovers: the line
+     * opens the bus picked and is not parked again by the STOPPED it reads. */
+    for (unsigned lost = 1u; lost <= 12u; ++lost) {
+        for (unsigned delay = 5u; delay <= 35u; delay += 3u) {
+            begin(RXBUS_COUNT);
+            g_ask = RXBUS_SBUS;
+            auto_ms(100u);
+            CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+            g_lose_reply = lost;
+            g_inject_stop = true;
+            auto_ms(delay);              /* the STOP's pass is behind us */
+            g_ask = RXBUS_SUMD;
+            g_inject_choice = true;
+            auto_ms(600u);
+            CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+            CHECK_EQ(feed().bus, RXBUS_SUMD);
+            CHECK(!rx_link_parked(&g_l));
         }
     }
 }
@@ -1001,9 +907,8 @@ int main(void)
     RUN(a_stop_while_the_line_is_closed_between_two_buses_parks_it_too);
     RUN(the_stop_and_ask_numbers_order_across_the_32_bit_wrap);
     RUN(auto_changes_the_bus_without_the_port_getting_its_pin_or_its_pwm_back);
-    RUN(an_iomcu_before_4_54_runs_no_search_and_changes_no_bus_on_a_held_port);
-    RUN(an_iomcu_before_4_54_gives_no_pin_back_while_the_screen_asks_for_the_port);
-    RUN(on_an_iomcu_before_4_54_random_asks_and_lost_replies_never_give_the_pin_back);
+    RUN(an_iomcu_before_4_54_has_no_receiver_page_for_the_panel_and_opens_nothing);
+    RUN(a_user_ask_after_a_stop_wins_although_the_stops_answer_and_reads_are_lost);
     RUN(a_refused_or_failed_reformat_is_not_sent_again_and_the_next_ask_tries);
     RUN(a_stop_after_a_restart_is_never_undone_by_what_the_page_reports_next);
     RUN(a_choice_of_auto_or_of_the_same_bus_while_parked_resumes_the_line);

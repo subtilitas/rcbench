@@ -30,7 +30,6 @@ extern "C" {
 typedef struct {
     rxbus_auto_t m;     /**< the machine                                    */
     bool         on;    /**< the search runs                                */
-    bool         refused; /**< AUTO is asked and the IOmcu is before 4.54     */
     uint8_t      port;  /**< the port it runs on                            */
 } rx_auto_t;
 

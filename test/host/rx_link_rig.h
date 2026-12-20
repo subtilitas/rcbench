@@ -133,7 +133,9 @@ static uint32_t hk_ppm(void *c)
     return 0u;
 }
 
-static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
+static unsigned g_lose_reply;  /* exchanges the IOmcu executes and whose answer is lost */
+
+static int xchg_exec(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 {
     (void)ctx;
     ++g_exch;
@@ -161,6 +163,17 @@ static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
         rx_port_read(&g_p, x->off, x->n, regs);
     }
     return RX_LINK_ACK;
+}
+
+static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
+{
+    const int r = xchg_exec(ctx, x, regs);
+
+    if (g_lose_reply > 0u && r == RX_LINK_ACK) {
+        --g_lose_reply;
+        return RX_LINK_NO_ANSWER;
+    }
+    return r;
 }
 
 /* The port's PWM against the page: once the page has held the pin, a pass
@@ -197,6 +210,7 @@ static void rig_fresh(rxbus_id_t id)
     g_no_ack = 0;
     g_bad_page = false;
     g_drop = 0u;
+    g_lose_reply = 0u;
     g_exch = 0u;
     CHECK(rx_port_init(&g_p, &x));
     rxbus_set_init(&g_set);
