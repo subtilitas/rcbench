@@ -304,6 +304,25 @@ TEST_CASE(a_change_of_the_lines_bus_ends_the_ask_with_its_reason_and_on_again_ru
     CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
 }
 
+/* The panel takes a pass's ON, then applies the pass's stop edge (panel_rx.c):
+ * an ON taken in the pass of a stop does not survive it, and one after is
+ * normal. */
+TEST_CASE(an_on_taken_in_the_pass_of_a_stop_is_ended_by_it_and_a_later_one_runs)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);                                    /* the pass's commands */
+    rx_pass_link_stop(&g_l);                    /* then its stop edge */
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_STOP);
+    run(200u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);          /* no ENABLE 1 ever went out */
+    ask(1u);                                    /* the next pass's ON */
+    run(100u);
+    CHECK(feed().want_on);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+}
+
 TEST_CASE(the_iomcu_cutting_it_ends_the_ask_and_it_stays_off)
 {
     fresh_link();
@@ -773,6 +792,7 @@ int main(void)
     RUN(a_line_that_does_not_listen_ends_the_ask_at_3000ms_and_not_before);
     RUN(a_line_that_listens_late_in_the_window_still_takes_the_enable);
     RUN(a_change_of_the_lines_bus_ends_the_ask_with_its_reason_and_on_again_runs);
+    RUN(an_on_taken_in_the_pass_of_a_stop_is_ended_by_it_and_a_later_one_runs);
     RUN(the_iomcu_cutting_it_ends_the_ask_and_it_stays_off);
     RUN(a_new_on_after_a_cut_runs_again);
     RUN(the_panels_stop_ends_the_ask_with_the_reason_stop);

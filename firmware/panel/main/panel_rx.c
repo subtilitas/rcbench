@@ -118,11 +118,6 @@ __attribute__((noinline)) void rx_urgent(bool link_up)
         rx_pass_link_lost(&s_rxp_link);
     }
     s_rx_up = link_up;
-    if (stops != s_rx_stops) {
-        s_rx_stops = stops;
-        s_stop_edge = true;
-        rx_pass_link_stop(&s_rxp_link);
-    }
     {
         uint8_t cport = 0u;
         uint8_t cbus = 0u;
@@ -135,6 +130,15 @@ __attribute__((noinline)) void rx_urgent(bool link_up)
         if (cmd == 1u && rx_pass_link_wants_line(&s_rxp_link)) {
             s_fresh_on = true;
         }
+    }
+    /* A stop wins over anything queued before it or with it: it is applied
+     * after this pass's commands are consumed, so an ON taken in the same
+     * pass does not survive it. */
+    if (stops != s_rx_stops) {
+        s_rx_stops = stops;
+        s_stop_edge = true;
+        s_fresh_on = false;     /* an ON taken with it is no ask any more */
+        rx_pass_link_stop(&s_rxp_link);
     }
     /* OFF acts on the press: its ENABLE 0 is the first exchange of the pass,
      * before the line's status reads and every other page's exchange.  The
