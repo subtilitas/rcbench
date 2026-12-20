@@ -356,11 +356,47 @@ TEST_CASE(only_a_pwm_slot_of_one_channel_may_share_a_channel_of_the_line)
     CHECK(!outputs_configure(&g_o, 4u, &b));
 }
 
+/* A line that does not start at channel 1 or end at channel 8: a PWM slot of
+ * one channel below it, past its end, or put in before it is configured is
+ * judged against the channels the line renders. */
+TEST_CASE(a_copy_is_inside_the_run_of_a_line_that_does_not_start_at_the_first)
+{
+    fresh();
+    const out_slot_t bus = { OUT_DRIVER_SBUS, 2u, 4u, BUS_PIN, SBUS_RATE_HZ };
+    CHECK(outputs_configure(&g_o, 0u, &bus));          /* channels 2..5 */
+    const out_slot_t below = { OUT_DRIVER_PWM, 1u, 1u, COPY_PIN, 50u };
+    CHECK(outputs_configure(&g_o, 1u, &below));        /* its own channel */
+    CHECK(outputs_configure(&g_o, 2u, &(const out_slot_t){
+        OUT_DRIVER_PWM, 2u, 1u, 4u, 50u }));           /* the line's first */
+    CHECK(outputs_configure(&g_o, 3u, &(const out_slot_t){
+        OUT_DRIVER_PWM, 5u, 1u, 7u, 50u }));           /* the line's last */
+    CHECK(!outputs_configure(&g_o, 4u, &(const out_slot_t){
+        OUT_DRIVER_PWM, 1u, 1u, 8u, 50u }));          /* channel 1 twice */
+    CHECK(outputs_configure(&g_o, 4u, &(const out_slot_t){
+        OUT_DRIVER_PWM, 6u, 1u, 8u, 50u }));          /* past the run */
+    CHECK(!outputs_configure(&g_o, 5u, &(const out_slot_t){
+        OUT_DRIVER_PWM, 6u, 1u, 9u, 50u }));          /* channel 6 twice */
+}
+
+/* The line is configured after the PWM slot it takes the channel of. */
+TEST_CASE(a_line_configured_after_its_copy_takes_the_same_channel)
+{
+    fresh();
+    CHECK(outputs_configure(&g_o, 0u, &(const out_slot_t){
+        OUT_DRIVER_PWM, 3u, 1u, COPY_PIN, 50u }));
+    const out_slot_t bus = { OUT_DRIVER_SBUS, 0u, 8u, BUS_PIN, SBUS_RATE_HZ };
+    CHECK(outputs_configure(&g_o, 1u, &bus));
+    CHECK(!outputs_configure(&g_o, 2u, &(const out_slot_t){
+        OUT_DRIVER_PWM, 2u, 2u, 4u, 50u }));          /* two channels */
+}
+
 int main(void)
 {
     RUN(the_pwm_pulse_is_the_pulse_the_frame_carries_for_each_channel);
     RUN(the_copy_follows_the_channels_endpoints_and_the_other_channels_stay);
     RUN(a_stop_leaves_neither_a_pulse_nor_a_frame);
     RUN(only_a_pwm_slot_of_one_channel_may_share_a_channel_of_the_line);
+    RUN(a_copy_is_inside_the_run_of_a_line_that_does_not_start_at_the_first);
+    RUN(a_line_configured_after_its_copy_takes_the_same_channel);
     return test_summary("sbus_copy");
 }

@@ -9,6 +9,7 @@
 #include "outputs_screen_rig.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "copy_pick.h"
 #include "out_bind.h"
@@ -231,6 +232,29 @@ TEST_CASE(a_copy_is_drawn_and_the_picture_changes_with_the_list)
     CHECK(guard_canvas_sum(&g) != closed);
 }
 
+/* The name a cell shows for the pin's holder: the channel of a copy, the
+ * protocol's name, nothing for a free pin, and no write without a buffer. */
+TEST_CASE(the_held_name_is_the_copy_with_its_channel_the_protocol_or_nothing)
+{
+    with_line();
+    outbind_t b = *outputs_screen_binding();
+    char buf[32] = "x";
+    outputs_held_name(&b, idx(LINE_GPIO), buf, sizeof(buf));
+    CHECK_STR_EQ(buf, "S.BUS");
+    outbind_set_proto(&b, OUTBIND_PROTO_COPY);
+    CHECK(outbind_toggle(&b, idx(1u)));
+    outputs_held_name(&b, idx(1u), buf, sizeof(buf));
+    CHECK_STR_EQ(buf, "COPY S.BUS CH1");
+    outputs_held_name(&b, idx(7u), buf, sizeof(buf));    /* a free pin */
+    CHECK_STR_EQ(buf, "");
+    strcpy(buf, "keep");
+    outputs_held_name(&b, idx(1u), NULL, sizeof(buf));
+    outputs_held_name(&b, idx(1u), buf, 0u);
+    CHECK_STR_EQ(buf, "keep");
+    outputs_held_name(NULL, idx(1u), buf, sizeof(buf));
+    CHECK_STR_EQ(buf, "");
+}
+
 int main(void)
 {
     RUN(the_entry_is_in_the_list_beside_an_s_bus_pin_only);
@@ -244,6 +268,7 @@ int main(void)
     RUN(without_a_line_the_reason_names_it);
     RUN(a_pin_asked_for_copy_s_bus_without_a_line_gets_the_reason);
     RUN(a_copy_is_drawn_and_the_picture_changes_with_the_list);
+    RUN(the_held_name_is_the_copy_with_its_channel_the_protocol_or_nothing);
     outbind_set_sbus(false);
     return test_summary("outputs_screen_copy");
 }
