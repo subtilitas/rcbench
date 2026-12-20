@@ -152,6 +152,7 @@ static bool says_why(outbind_take_t v)
     case OUTBIND_TAKE_PORT:
     case OUTBIND_TAKE_IFACE:
     case OUTBIND_TAKE_OFF:
+    case OUTBIND_TAKE_NO_BUS:
     case OUTBIND_TAKE_CAP:
     case OUTBIND_TAKE_SLOTS:
     case OUTBIND_TAKE_CHANNELS:
@@ -359,6 +360,9 @@ bool pin_take_reason(pin_take_view_t view, const outbind_t *b,
     case OUTBIND_TAKE_OFF:
         snprintf(buf, cap, TR(PK_TAKE_WHY_OFF), gpio,
                  outputs_proto_name(in.loser));
+        return true;
+    case OUTBIND_TAKE_NO_BUS:
+        snprintf(buf, cap, "%s", TR(OUT_COPY_NEEDS_BUS));
         return true;
     case OUTBIND_TAKE_PORT:
         outputs_port_name(in.port, name, sizeof(name));

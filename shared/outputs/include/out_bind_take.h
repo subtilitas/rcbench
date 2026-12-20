@@ -27,6 +27,8 @@
  *  - a pin no protocol holds, or the taker's own: a plain tap binds or
  *    unbinds it;
  *  - OFF as the taker;
+ *  - COPY S.BUS as the taker while no S.BUS pin stays bound (the S.BUS pin
+ *    itself cannot move to COPY S.BUS);
  *  - a taker at its pin cap, a page without a slot or the channels the
  *    taker needs;
  *  - the PWM (pulse-width modulation) rules of outbind_pwm_clash_ports(),
@@ -73,6 +75,9 @@ typedef enum {
     OUTBIND_TAKE_FIXED,
     /** @brief The taker is OFF, which holds no pins. */
     OUTBIND_TAKE_OFF,
+    /** @brief The taker is COPY S.BUS and no S.BUS pin stays: a copy needs
+     *         the line it copies. */
+    OUTBIND_TAKE_NO_BUS,
     /** @brief The taker holds info.cap pins already. */
     OUTBIND_TAKE_CAP,
     /** @brief Every slot of the page is in use without the moved pin. */

@@ -1350,6 +1350,36 @@ führt das gegen den Code der Page über einem modellierten Bus aus: die Periode
 über den Überlauf der 32-Bit-Millisekundenuhr, eine Ablehnung, eine verlorene
 Antwort, die Zähler über 65535 und einen IOmcu, der neu gestartet ist.
 
+### PWM-Kopie eines S.BUS-Kanals
+
+Ein OUTPUTS-Slot mit dem Treiber PWM, einem Kanal und einem ersten Kanal im
+Bereich des S.BUS-Slots ist eine Kopie dieses S.BUS-Kanals: sein Pin trägt den
+Puls, den der Frame für den Kanal trägt, denselben Wert durch dieselben
+Endpunkte und denselben Slew, mit der PWM-Rate des Slots. Es ist der einzige
+Fall, in dem zwei Slots einen Kanal teilen; ein PWM-Slot mit 2 Kanälen, ein
+PPM- oder DShot-Slot auf einem Kanal der Leitung, eine zweite Kopie eines
+Kanals und zwei PWM-Slots auf einem Kanal anderswo bleiben
+abgelehnt. Die Kopie hört mit dem Bus auf: SAFE, ein Disarm, ein Fehler und ein
+verlorener Heartbeat lassen ihr keinen Puls, wie sie der Leitung keinen Frame
+lassen. Eine Kopie rendert, solange ihr S.BUS-Slot ungebunden ist (ein Bind,
+den das Silizium abgelehnt hat), weil sie ein eigener PWM-Slot ist.
+
+`test_sbus_copy` liest den kodierten Frame und den Puls für jeden der 8 Kanäle,
+beide Reihenfolgen beim Konfigurieren der Slots, die Endpunkte des Kanals, SAFE,
+einen Fehler und einen Timeout sowie die genannten Ablehnungen.
+
+OUTPUTS des Panels bietet einen Eintrag, COPY S.BUS, solange ein S.BUS-Pin
+gebunden ist; der Kanal 1 bis 8 wird je Pin in einer Liste mit 9 Zeilen gewählt
+([Screens](Screens-de.md#outputs)). `outbind_to_slots()` schreibt eine Kopie als
+PWM-Slot mit 50Hz und einem Kanal, dem ersten Kanal des S.BUS-Slots plus dem
+Kanal des Pins minus 1, und ohne Kanalbudget; `outbind_from_slots()` liest einen
+PWM-Slot mit einem Kanal im Bereich des S.BUS-Slots als Kopie zurück und lehnt
+eine Page mit zwei Kopien eines Kanals ab. `test_out_copy` hält die Page für
+jeden der 8 Kanäle, das Annehmen beider Slots durch die Bank in jeder
+Reihenfolge, den Round-Trip und das Entfernen des S.BUS-Pins;
+`test_outputs_screen_copy` und `test_picker_screen_copy` halten die Liste im
+Raster und auf dem Board.
+
 ### Die INA3221-Map und ihre Fenster
 
 SENSE_MAP (0x35), SENSE_LIMIT (0x36), SENSE_WIN_A (0x37) und SENSE_WIN_B

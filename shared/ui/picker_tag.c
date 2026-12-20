@@ -26,12 +26,15 @@
 /**
  * @brief The role word of protocol @p proto.
  * @param proto the protocol's index in the catalogue, not OFF
- * @return PPM for the PPM driver, S.BUS for the S.BUS driver, ESC for a
- *         throttle, SERVO otherwise
+ * @return COPY for COPY S.BUS, PPM for the PPM driver, S.BUS for the S.BUS
+ *         driver, ESC for a throttle, SERVO otherwise
  */
 static const char *proto_tag(uint8_t proto)
 {
     const outbind_proto_t *k = &outbind_protos()[proto];
+    if (proto == OUTBIND_PROTO_COPY) {
+        return TR(PK_TAG_COPY);
+    }
     if (k->driver == OUT_DRIVER_PPM) {
         return TR(PK_TAG_PPM);
     }
