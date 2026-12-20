@@ -95,9 +95,30 @@ bool rx_pass_link_servo_block(const rx_pass_link_t *l)
                    && l->regs[LINK_RP_FED] != 0u));
 }
 
+uint16_t rx_pass_link_map_diff(const rx_pass_link_t *l)
+{
+    uint16_t diff = 0u;
+
+    if (l == NULL) {
+        return 0u;
+    }
+    if (!l->known) {
+        return 0xFFFFu;
+    }
+    for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
+        if (l->want_map[k] != l->regs[(size_t)LINK_RP_MAP + k]) {
+            diff |= (uint16_t)(1u << k);
+        }
+    }
+    return diff;
+}
+
 bool rx_pass_link_arm_ok(const rx_pass_link_t *l)
 {
-    return l != NULL && l->up && l->want_on && !l->off_owed && enabled(l);
+    /* The outputs follow the map the IOmcu holds: ARM waits for a read that
+     * shows it is the one the panel wants. */
+    return l != NULL && l->up && l->want_on && !l->off_owed && enabled(l)
+           && rx_pass_link_map_diff(l) == 0u;
 }
 
 void rx_pass_link_set_armed(rx_pass_link_t *l, bool armed)
@@ -444,6 +465,7 @@ void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out)
     out->map_refused = l->map_refused;
     out->armed = l->armed;
     out->unconfirmed = rx_pass_link_unconfirmed(l);
+    out->map_diff = rx_pass_link_map_diff(l);
     if (l->known) {
         out->enabled = l->regs[LINK_RP_ENABLE] != 0u;
         out->state = out->enabled ? (uint8_t)l->regs[LINK_RP_STATE]

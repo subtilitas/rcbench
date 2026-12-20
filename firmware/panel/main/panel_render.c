@@ -234,7 +234,12 @@ static void send_cmd(const panel_cmd_t *in)
                && pc->servo.kind == SERVO_CMD_DISARM) {
         atomic_fetch_add(&s_lets_go, 1u);
         atomic_store(&s_disarm_request, true);
-        servo_link_ask_release();
+        /* The RECEIVER screen's DISARM (bank) lets go of the standard
+         * outputs through the disarm alone: the target's release writes
+         * the selected port's center, range and rate. */
+        if (servo_cmd_asks_release(&pc->servo)) {
+            servo_link_ask_release();
+        }
     } else if (pc->kind == PANEL_CMD_SERVO
                && pc->servo.kind == SERVO_CMD_RELEASE) {
         /*

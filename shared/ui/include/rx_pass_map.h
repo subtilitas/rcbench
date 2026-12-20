@@ -86,6 +86,16 @@ void rxp_map_settings_changed(setting_id_t id);
 int rxp_cell_channel(const outbind_t *b, uint8_t index);
 
 /**
+ * @brief Takes out of the map, and saves, every entry whose output the
+ *        binding @p b no longer drives as a servo's PWM: the IOmcu drops such
+ *        an entry, and a map the panel went on wanting would differ from the
+ *        IOmcu's for ever.  Called when OUTPUTS changes the binding.
+ * @param b The binding as it stands; NULL or no board changes nothing.
+ * @return The entries taken out.
+ */
+unsigned rxp_map_prune(const outbind_t *b);
+
+/**
  * @brief The name the screens give bank channel @p k's output: the role name
  *        of the pin that carries it (`PWM02` on the carrier), else its GPIO
  *        (`GPIO 5`), from the binding the OUTPUTS screen has read; without

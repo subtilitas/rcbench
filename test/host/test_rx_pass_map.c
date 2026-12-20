@@ -311,6 +311,44 @@ TEST_CASE(a_servo_pwm_pin_has_its_bank_channel_and_nothing_else_has)
     CHECK_EQ(rxp_cell_channel(NULL, i0), -1);
 }
 
+TEST_CASE(a_binding_change_takes_the_entries_of_outputs_it_no_longer_drives_out_of_the_map)
+{
+    outbind_t b;
+    const uint8_t i0 = outbind_index_of(OUTBIND_BOARD_PICO_HEADER, 0);
+    const uint8_t i2 = outbind_index_of(OUTBIND_BOARD_PICO_HEADER, 2);
+    uint8_t servo = 0u, motor = 0u;
+
+    fresh();
+    for (uint8_t p = 1u; p < OUTBIND_PROTOS; ++p) {
+        if (strcmp(outbind_protos()[p].name, "SERVO PWM") == 0) {
+            servo = p;
+        } else if (strcmp(outbind_protos()[p].name, "MOTOR PWM") == 0) {
+            motor = p;
+        }
+    }
+    outbind_init(&b);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    outbind_set_proto(&b, servo);
+    CHECK(outbind_toggle(&b, i0));
+    CHECK(outbind_toggle(&b, i2));
+    outbind_set_proto(&b, motor);
+    CHECK(outbind_toggle(&b, outbind_index_of(OUTBIND_BOARD_PICO_HEADER, 1)));
+    CHECK(rxp_map_set(0u, 3u));
+    CHECK(rxp_map_set(2u, 5u));
+    CHECK(rxp_map_set(7u, 9u));                 /* an output nothing drives */
+    CHECK_EQ(rxp_map_prune(&b), 1u);
+    CHECK_EQ(rxp_map_get(0u), 3u);
+    CHECK_EQ(rxp_map_get(2u), 5u);
+    CHECK_EQ(rxp_map_get(7u), 0u);              /* taken out, and saved */
+    /* The servo pin goes: its entry goes with it. */
+    outbind_set_proto(&b, servo);
+    CHECK(outbind_toggle(&b, i0));
+    /* Its channel and the one after the motor's move up: both entries go. */
+    CHECK_EQ(rxp_map_prune(&b), 2u);
+    CHECK_EQ(rxp_map_get(0u), 0u);
+    CHECK_EQ(rxp_map_prune(NULL), 0u);
+}
+
 TEST_CASE(a_pin_of_dshot_or_ppm_has_no_channel_to_map)
 {
     outbind_t b;
@@ -438,6 +476,7 @@ int main(void)
     RUN(the_chip_is_active_in_live_and_hold_only);
     RUN(the_map_is_editable_while_the_bench_is_not_armed);
     RUN(a_servo_pwm_pin_has_its_bank_channel_and_nothing_else_has);
+    RUN(a_binding_change_takes_the_entries_of_outputs_it_no_longer_drives_out_of_the_map);
     RUN(a_pin_of_dshot_or_ppm_has_no_channel_to_map);
     RUN(the_names_the_screens_give_an_output_and_a_state);
     RUN(the_reason_line_follows_the_report);

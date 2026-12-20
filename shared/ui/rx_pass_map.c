@@ -134,6 +134,29 @@ int rxp_cell_channel(const outbind_t *b, uint8_t index)
     return -1;
 }
 
+unsigned rxp_map_prune(const outbind_t *b)
+{
+    bool takes[ENTRIES] = { false };
+    unsigned dropped = 0u;
+
+    if (b == NULL || b->board == 0u) {
+        return 0u;
+    }
+    for (uint8_t i = 0u; i < outbind_pin_count(b->board); ++i) {
+        const int k = rxp_cell_channel(b, i);
+
+        if (k >= 0 && (unsigned)k < ENTRIES) {
+            takes[k] = true;
+        }
+    }
+    for (unsigned k = 0u; k < ENTRIES; ++k) {
+        if (!takes[k] && rxp_map_get(k) != 0u && rxp_map_set(k, 0u)) {
+            ++dropped;
+        }
+    }
+    return dropped;
+}
+
 void rxp_out_name(unsigned k, char *buf, size_t cap)
 {
     const outbind_t *b = outputs_screen_binding();

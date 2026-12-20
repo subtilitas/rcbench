@@ -112,6 +112,30 @@ static void arm_end(void)
         end_ownership();
     }
 }
+/**
+ * @brief The refusal of an ARM while the IOmcu's map is not the panel's:
+ *        names the first output that differs.
+ * @return The text, or NULL when the maps agree.
+ */
+static const char *map_mismatch(void)
+{
+    static char text[100];
+    char name[8];
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    if (f->map_diff == 0u) {
+        return NULL;
+    }
+    for (unsigned k = 0u; k < 16u; ++k) {
+        if ((f->map_diff & (1u << k)) != 0u) {
+            rxp_out_name(k, name, sizeof(name));
+            (void)snprintf(text, sizeof(text), TR(RXP_ARM_MAPDIFF), name);
+            return text;
+        }
+    }
+    return NULL;
+}
+
 /** @brief How long an ARM may wait for the bench's answer, s. */
 #define ARM_WAIT_S 3.0f
 
@@ -193,6 +217,10 @@ static bool arm_event(const touch_event_t *evt)
         }
         if (s_ask != 0u) {
             return true;                       /* an ARM is on its way */
+        }
+        if (map_mismatch() != NULL) {
+            ui_action_refused(map_mismatch());
+            return true;
         }
         ui_hold_begin(&s_arm_hold, (int)TX_HOLD_HINT_ARM);
         s_arm_press = (int)evt->point.id;
@@ -392,7 +420,8 @@ void analyser_pass_tick(float dt_s)
     ui_hold_flash_step(&s_arm_hold, dt_s);
     if (s_arm_press >= 0) {
         /* The pass-through went, or the bench armed, under the finger. */
-        if (!arm_shown() || f->armed || !rxp_ui_editable()) {
+        if (!arm_shown() || f->armed || !rxp_ui_editable()
+            || map_mismatch() != NULL) {
             (void)ui_hold_left(&s_arm_hold);
             s_arm_press = -1;
         } else if (ui_hold_tick(&s_arm_hold, dt_s)) {

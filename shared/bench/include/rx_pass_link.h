@@ -98,6 +98,10 @@ typedef struct {
     bool     map_refused; /**< the IOmcu refused a map frame               */
     bool     armed;     /**< the bench was ARMED at the last service call:
                              ENABLE 1 and map changes wait for SAFE       */
+    uint16_t map_diff;  /**< bit k: the IOmcu's MAP entry of output k is not
+                             the panel's (written and refused, or not yet
+                             written or read back); 0xFFFF while the page
+                             is not read                               */
     bool     unconfirmed; /**< the IOmcu has the page and the panel does not
                              know ENABLE is 0: no read answered since the
                              link came up or since three went unanswered,
@@ -178,6 +182,15 @@ bool rx_pass_link_arm_ok(const rx_pass_link_t *l);
  *         IOmcu must have the page and the link be up.
  */
 bool rx_pass_link_unconfirmed(const rx_pass_link_t *l);
+
+/**
+ * @brief The outputs whose MAP entry on the IOmcu is not the one the panel
+ *        wants: written and refused (a frame is refused whole), not yet
+ *        written, or written and not yet read back.
+ * @param l The module.
+ * @return Bit k for output k; 0xFFFF while the page is not read; 0 for NULL.
+ */
+uint16_t rx_pass_link_map_diff(const rx_pass_link_t *l);
 
 /**
  * @brief Whether an ARM of anything but the pass-through's outputs must wait

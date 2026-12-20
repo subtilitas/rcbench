@@ -6,6 +6,7 @@
  *
  * Cases:
  * - a_bank_arm_configures_the_bank_and_not_the_programming_port_target
+ * - no_bank_command_reaches_a_programming_ports_registers
  * - a_bank_arm_centers_every_surface_before_it_arms_and_refuses_to_arm_without
  * - every_failure_of_a_bank_arm_publishes_a_stamped_refusal
  * - a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_after
@@ -299,6 +300,85 @@ TEST_CASE(a_bank_arm_configures_the_bank_and_not_the_programming_port_target)
     CHECK_EQ(panel.arms, 1u);
 }
 
+/* Frames written to the programming ports' page since the log was cleared. */
+static unsigned prog_frames(void)
+{
+    unsigned k = 0u;
+
+    for (unsigned i = 0; i < bus.n && i < LOG_MAX; ++i) {
+        k += bus.log[i].page == LINK_PAGE_PROG;
+    }
+    return k;
+}
+
+/* What the panel does with a command of the RECEIVER screen: the release the
+ * SERVO target owes is asked only for a command that is not a bank's
+ * (send_cmd()), the disarm is served (disarm_here() lets go of the position
+ * the SERVO screen held, which is none), and the link is serviced as
+ * service_disarm() does. */
+static void panel_takes(servo_cmd_t c, uint32_t stops)
+{
+    if (servo_cmd_asks_release(&c)) {
+        servo_link_ask_release();
+    }
+    if (servo_link_take_release()) {
+        servo_link_service(true);
+    }
+    if (c.kind == SERVO_CMD_DISARM) {
+        servo_link_let_go();
+        servo_link_service(true);
+    }
+    servo_link_apply(c, true, stops);
+    servo_link_service(true);
+}
+
+/* A bank command is for the standard outputs whatever the SERVO target: with a
+ * programming port as the target, no ARM, DISARM, refusal or timeout of it
+ * writes to that port, and the release the target owes is not asked. */
+TEST_CASE(no_bank_command_reaches_a_programming_ports_registers)
+{
+    servo_cmd_t arm = bare(SERVO_CMD_ARM);
+    servo_cmd_t disarm = bare(SERVO_CMD_DISARM);
+
+    arm.bank = true;
+    arm.ask = 5u;
+    arm.min_us = 1000u;
+    arm.max_us = 2000u;
+    arm.frame_hz = 50u;
+    disarm.bank = true;
+    up(LINK_MINOR_PROG_FUNC, 0x03u);
+    prog_link_came_up(&prog, LINK_MINOR_PROG_FUNC);
+    prog_page(0u, true);
+    prog_link_want(&prog, 1u, true);
+    servo_link_prog_service();
+    CHECK_EQ(prog_link_target(&prog), 1u);
+    CHECK(!servo_cmd_asks_release(&arm));
+    CHECK(!servo_cmd_asks_release(&disarm));
+    servo_cmd_t plain = bare(SERVO_CMD_DISARM);
+    CHECK(servo_cmd_asks_release(&plain));
+    clear_log();
+    panel_takes(arm, 0u);                       /* ARM */
+    CHECK_EQ(panel.arms, 1u);
+    panel_takes(disarm, 0u);                    /* DISARM, OFF and leave */
+    panel_takes(disarm, 0u);                    /* and again */
+    bus.nack_channels = true;                   /* a refusal */
+    panel_takes(arm, 0u);
+    bus.nack_channels = false;
+    bus.quiet = true;                           /* no answer: the timeout */
+    panel_takes(arm, 0u);
+    panel_takes(disarm, 0u);
+    bus.quiet = false;
+    panel_takes(arm, 1u);                       /* a stop since */
+    CHECK_EQ(prog_frames(), 0u);
+    CHECK_EQ(frames_to(LINK_PAGE_SERVO, LINK_SV_FRAME_HZ), 0u);
+    /* The only writes to the bank's channels are the ARM's centering. */
+    for (unsigned i = 0; i < bus.n && i < LOG_MAX; ++i) {
+        if (bus.log[i].page == LINK_PAGE_CHANNELS) {
+            CHECK_EQ(bus.log[i].regs[0], (unsigned)(LINK_CH_SPAN / 2u));
+        }
+    }
+}
+
 /* The surfaces the map leaves alone may still hold a command from before a
  * panel restart: the ARM centers every surface of the bank, under the range
  * it wrote, before it arms, and a centering that is refused or unanswered
@@ -429,6 +509,7 @@ int main(void)
 {
     RUN(a_bank_arm_configures_the_bank_and_not_the_programming_port_target);
     RUN(a_bank_arm_centers_every_surface_before_it_arms_and_refuses_to_arm_without);
+    RUN(no_bank_command_reaches_a_programming_ports_registers);
     RUN(every_failure_of_a_bank_arm_publishes_a_stamped_refusal);
     RUN(a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_after);
     return test_summary("servo_link_bank");

@@ -1624,6 +1624,9 @@ UI_TEXT(RXP_SERVO_UNCONFIRMED, 100,
 UI_TEXT(RXP_SERVO_FED_CTRL, 80,
     "A receiver feeds outputs: ARM refused.",
     "Ein Empfänger speist Ausgänge: ARM abgelehnt.")
+UI_TEXT(RXP_ARM_MAPDIFF, 100,
+    "%s: the IOmcu holds another map. ARM refused until it matches.",
+    "%s: der IOmcu hat eine andere Zuordnung. ARM bis zur Übereinstimmung abgelehnt.")
 UI_TEXT(RXP_ARM_NOLINK, 80,
     "No link to the IOmcu: ARM refused.",
     "Kein Link zum IOmcu: ARM abgelehnt.")

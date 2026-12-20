@@ -17,6 +17,7 @@
  * - any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms
  * - a_collected_arm_refused_after_the_wait_retires_the_ownership
  * - a_late_success_after_the_wait_is_still_taken_back
+ * - arm_waits_while_the_iomcus_map_is_not_the_panels_and_names_the_output
  * - off_by_a_second_finger_ends_a_hold_that_has_posted_nothing
  * - leaving_takes_back_an_arm_this_screen_gave_and_no_other
  * - a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected
@@ -590,6 +591,43 @@ TEST_CASE(a_late_success_after_the_wait_is_still_taken_back)
     CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
 }
 
+TEST_CASE(arm_waits_while_the_iomcus_map_is_not_the_panels_and_names_the_output)
+{
+    servo_cmd_t c;
+    rx_pass_feed_t f = live_feed(false);
+    const touch_event_t d = at(TOUCH_EVENT_DOWN, arm_slot(), 1u);
+
+    fresh();
+    f.map_diff = 0x0001u;                       /* output 1 differs */
+    rxp_ui_feed(&f);
+    CHECK(analyser_pass_event(&d, 0u, 0u));     /* the press is taken ... */
+    for (int i = 0; i < 30; ++i) {
+        analyser_pass_tick(0.1f);               /* ... and no hold runs */
+    }
+    CHECK(!servo_screen_rx_take(&c));
+    /* A hold under way when the maps part ends. */
+    fresh();
+    f.map_diff = 0u;
+    rxp_ui_feed(&f);
+    CHECK(analyser_pass_event(&d, 0u, 0u));
+    for (int i = 0; i < 10; ++i) {
+        analyser_pass_tick(0.1f);
+    }
+    f.map_diff = 0x0004u;
+    rxp_ui_feed(&f);
+    for (int i = 0; i < 20; ++i) {
+        analyser_pass_tick(0.1f);
+    }
+    CHECK(!servo_screen_rx_take(&c));
+    /* The maps agree: ARM asks. */
+    fresh();
+    f.map_diff = 0u;
+    rxp_ui_feed(&f);
+    hold_for(2.1f);
+    CHECK(servo_screen_rx_take(&c));
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_ARM);
+}
+
 TEST_CASE(off_by_a_second_finger_ends_a_hold_that_has_posted_nothing)
 {
     servo_cmd_t c;
@@ -770,6 +808,7 @@ int main(void)
     RUN(any_interleaving_of_ends_leaves_the_bench_safe_within_6500ms);
     RUN(a_collected_arm_refused_after_the_wait_retires_the_ownership);
     RUN(a_late_success_after_the_wait_is_still_taken_back);
+    RUN(arm_waits_while_the_iomcus_map_is_not_the_panels_and_names_the_output);
     RUN(off_by_a_second_finger_ends_a_hold_that_has_posted_nothing);
     RUN(leaving_takes_back_an_arm_this_screen_gave_and_no_other);
     RUN(a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected);

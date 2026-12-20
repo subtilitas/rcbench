@@ -407,6 +407,40 @@ TEST_CASE(servo_is_blocked_while_the_pass_through_may_be_on_and_not_known_to_be_
     CHECK(!rx_pass_link_servo_block(&g_l));
 }
 
+TEST_CASE(an_arm_waits_for_the_iomcus_map_to_be_the_panels)
+{
+    uint16_t want[LINK_RP_CHANNELS];
+
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    CHECK(rx_pass_link_arm_ok(&g_l));
+    CHECK_EQ(feed().map_diff, 0u);
+    /* An edit of one entry with an invalid sibling in the same 4-register
+     * frame: the IOmcu refuses the frame whole, and its map stays. */
+    memcpy(want, g_map, sizeof(want));
+    g_map[0] = 3u;
+    g_map[1] = 99u;
+    ask(1u);
+    run(100u);
+    CHECK(feed().map_refused);
+    CHECK_EQ(reg(LINK_RP_MAP), 1u);
+    CHECK(!rx_pass_link_arm_ok(&g_l));
+    CHECK((feed().map_diff & 0x3u) == 0x3u);
+    /* The map reconciled: a write, a read back, and ARM may go. */
+    g_map[0] = 3u;
+    g_map[1] = 2u;
+    ask(1u);
+    run(100u);
+    CHECK_EQ(reg(LINK_RP_MAP), 3u);
+    CHECK_EQ(feed().map_diff, 0u);
+    CHECK(rx_pass_link_arm_ok(&g_l));
+    /* Before the first read nothing is known. */
+    rx_pass_link_lost(&g_l);
+    CHECK(!rx_pass_link_arm_ok(&g_l));
+}
+
 TEST_CASE(an_arm_is_applied_only_while_the_pass_through_is_asked_for_and_enabled)
 {
     fresh_link();
@@ -825,6 +859,7 @@ int main(void)
     RUN(the_link_going_down_ends_the_ask_and_a_new_link_reads_again);
     RUN(the_armed_flag_follows_the_panel_after_the_link_is_lost);
     RUN(servo_is_blocked_while_the_pass_through_may_be_on_and_not_known_to_be_off);
+    RUN(an_arm_waits_for_the_iomcus_map_to_be_the_panels);
     RUN(an_arm_is_applied_only_while_the_pass_through_is_asked_for_and_enabled);
     RUN(an_iomcu_before_4_53_or_without_the_receiver_pages_is_left_alone);
     RUN(a_minor_of_4_53_exactly_has_the_page);

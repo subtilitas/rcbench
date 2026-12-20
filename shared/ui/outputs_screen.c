@@ -251,6 +251,9 @@ void outputs_screen_select(uint8_t proto)
 static void changed(void)
 {
     ou_touched();
+    /* An output the binding no longer drives as a servo's PWM leaves the
+     * receiver map: the IOmcu drops its entry. */
+    (void)rxp_map_prune(&s.bind);
     if (s.apply != NULL) {
         s.apply(&s.bind);
     }

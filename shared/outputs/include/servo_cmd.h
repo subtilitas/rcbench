@@ -183,6 +183,20 @@ servo_rate_state_t servo_rate_in_force(uint16_t minor);
 bool servo_cmd_survives_link_loss(const servo_cmd_t *c);
 
 /**
+ * @brief Whether @p c asks the SERVO target's own release
+ *        (servo_link_ask_release()): a DISARM or a RELEASE of the SERVO
+ *        screen.  A command with `bank` set (the RECEIVER screen's ARM or
+ *        DISARM of the standard outputs) never does: the release writes the
+ *        selected target's center, range and rate, and the bank has none of
+ *        its own to give up.
+ *
+ * @param c The command to test. NULL is refused.
+ * @return true for a DISARM or a RELEASE without `bank`; false for any other
+ *         kind, for a bank command and for NULL.
+ */
+bool servo_cmd_asks_release(const servo_cmd_t *c);
+
+/**
  * @brief The pause a HOLD @p c ends when the panel lets it go: the pause its
  *        chain rests on (from_pause) when it was posted before an earlier
  *        pause's resume was acknowledged, and otherwise its own.
