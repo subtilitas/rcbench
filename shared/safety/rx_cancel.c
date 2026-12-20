@@ -23,7 +23,10 @@ static void raise_to(atomic_uint *a, uint32_t v)
 {
     uint32_t cur = atomic_load(a);
 
-    while (cur < v && !atomic_compare_exchange_weak(a, &cur, v)) {
+    while (cur < v) {
+        if (atomic_compare_exchange_weak(a, &cur, v)) {
+            break;
+        }
     }
 }
 

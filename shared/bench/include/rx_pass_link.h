@@ -124,10 +124,18 @@ typedef struct {
     bool     want_on;      /**< the user asked and nothing cut it          */
     bool     want_us;      /**< a screen shows the receiver's pulses       */
     bool     ran;          /**< ENABLE read 1 since the ask                */
-    bool     en_sent;      /**< an ENABLE 1 was sent since the ask: the IOmcu
-                                may have it, whatever the last read says    */
-    bool     off_owed;     /**< an ENABLE 0 is owed until a write is
-                                acknowledged or a read says ENABLE 0        */
+    bool     en_sent;      /**< an ENABLE 1 was sent since the ask: it ends
+                                that ask when a status then reads ENABLE 0  */
+    /**
+     * @brief What the panel believes about the IOmcu, apart from the user's
+     *        ask: it may have ENABLE 1.  Set by the first ENABLE 1 sent
+     *        (answered or not), by a status that reads 1 and by an OFF; cleared
+     *        only by a status or an acknowledged write that shows ENABLE 0,
+     *        and by a lost link.  No ask, replacement or end of an ask
+     *        clears it.  An ENABLE 0 is owed while the ask is not ON and this
+     *        is set.
+     */
+    bool     may_on;
     bool     off_tried;    /**< off_ms means something                     */
     uint32_t off_ms;       /**< when an ENABLE 0 was last tried             */
     uint8_t  reason;       /**< an rxp_reason_t                            */
