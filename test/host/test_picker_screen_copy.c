@@ -12,6 +12,10 @@
 
 #include "copy_pick.h"
 #include "out_bind.h"
+#include "outputs_screen_int.h"
+#include "pin_take.h"
+#include "port_view.h"
+#include "settings.h"
 #include "ui_focus.h"
 
 /* The board view with an S.BUS line on GP0 and COPY S.BUS picked. */
@@ -185,6 +189,60 @@ TEST_CASE(a_new_opening_starts_the_dials_focus_on_the_pins_channel)
     CHECK_EQ(f.start, 4);
 }
 
+/* PORT PWM OFF is a stop: its press acts under the pin card, the channel list
+ * and the protocol list of the board view, and closes them. */
+TEST_CASE(port_pwm_off_acts_under_every_modal_on_the_board)
+{
+    for (int modal = 0; modal < 3; ++modal) {
+        with_line();
+        port_view_t v;
+        port_view_unknown(&v);
+        v.count    = 1u;
+        v.has_func = true;
+        v.pin[0]   = 13u;
+        v.func[0]  = (uint8_t)LINK_PG_FN_SERVO_PWM;
+        port_view_set(&v);
+        static const uint8_t held[LINK_PG_PORTS_MAX] = { 13u, 0xFFu, 0xFFu,
+                                                         0xFFu };
+        outputs_screen_set_prog_ports(1u, held);
+        picker_screen_set_prog_ports(1u, held);
+        outputs_screen_set_board_view(true);
+        outputs_screen_select_port(0u);
+        picker_screen_follow(0u, true);
+        settings_set(SET_SERVO_TARGET, 1.0f);
+        settings_set(SET_SERVO_PORT_PWM, 1.0f);
+        render();
+        outputs_port_rects_t r;
+        CHECK(outputs_port_rects(&r));
+        gfx_rect_t box = gfx_rect_make(0, 0, SCREEN_W, PK_FOOT);
+        outbind_t b = *picker_screen_binding();
+        if (modal == 0) {
+            const outbind_take_ctx_t ctx = { .read = true };
+            b.proto = 1u;                  /* SERVO PWM asks for the line's pin */
+            CHECK(pin_take_tap(PIN_TAKE_BOARD, &b, idx(0u), &ctx, box));
+            CHECK(pin_take_open_in(PIN_TAKE_BOARD));
+        } else if (modal == 1) {
+            b.proto = OUTBIND_PROTO_COPY;
+            (void)outbind_toggle(&b, idx(5u));
+            CHECK(copy_pick_open(COPY_PICK_BOARD, &b, idx(5u), box, box));
+        } else {
+            tap_rect(picker_screen_list_face());
+            CHECK(picker_screen_list_open());
+        }
+        CHECK(scr()->covered());
+        tap(r.pwm.x + r.pwm.w * 3 / 4, r.pwm.y + r.pwm.h / 2);
+        CHECK(!settings_get_bool(SET_SERVO_PORT_PWM));
+        CHECK(!scr()->covered());
+        picker_screen_set_prog_ports(0u, NULL);
+        outputs_screen_set_prog_ports(OUTPUTS_PORTS_UNKNOWN, NULL);
+        port_view_unknown(&v);
+        port_view_set(&v);
+        outputs_screen_select(0u);
+        outputs_screen_set_board_view(false);
+        settings_init();
+    }
+}
+
 int main(void)
 {
     RUN(the_entry_is_in_the_list_beside_an_s_bus_pin_only);
@@ -194,6 +252,7 @@ int main(void)
     RUN(the_key_of_a_copy_pin_is_tagged_copy_from_another_protocol);
     RUN(the_dials_list_is_the_lists_rows_starting_on_the_pins_channel);
     RUN(a_new_opening_starts_the_dials_focus_on_the_pins_channel);
+    RUN(port_pwm_off_acts_under_every_modal_on_the_board);
     outbind_set_sbus(false);
     return test_summary("picker_screen_copy");
 }

@@ -836,8 +836,10 @@ target_include_directories(test_port_screens PRIVATE
 # test_outputs_view holds the board view's layout through the same header,
 # test_help_outputs the guide's marks, test_dial_nav_hold CLEAR ALL's key,
 # test_pin_take the ports' PWM pins and the guide's pages.
+# test_picker_screen_copy the port rows under the channel list.
 # test_outputs_node the switch's place in the board view.
-foreach(suite outputs_view outputs_node help_outputs dial_nav_hold pin_take)
+foreach(suite outputs_view outputs_node help_outputs dial_nav_hold pin_take
+              picker_screen_copy)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 endforeach()

@@ -10391,7 +10391,9 @@ auf CH n schreibt die Belegung mit diesem Kanal; ein Tipp auf den Kanal, den
 der Pin hat, schließt die Liste und schreibt nichts; ENTFERNEN löst den Pin. Ein
 Kanal, den eine andere Kopie hat, ist abgedunkelt und nimmt keinen Druck an: Das
 IOmcu lehnt eine zweite Kopie eines Kanals ab. Ein Druck neben die Liste und
-das Home-Tag schließen sie ohne Schreiben. Dieselbe Liste öffnet ein Tipp auf
+das Home-Tag schließen sie ohne Schreiben. PORT PWM OFF ist ein Stopp und wirkt
+auf seinen Druck, während diese Liste, die Pin-Karte oder die Protokollliste
+offen ist: Die Liste schließt, und das Segment nimmt den Druck. Dieselbe Liste öffnet ein Tipp auf
 einen angehakten COPY-S.BUS-Pin im Raster und auf eine Taste der Board-Ansicht,
 und ihre Zeilen stehen dort in der Liste des Dials. Die Zelle des Pins nennt
 `COPY S.BUS CHn`, wo andere Pins ihren Pad nennen, und so auch in den Zellen

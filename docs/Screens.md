@@ -9610,7 +9610,9 @@ under the title `COPY S.BUS  GPIO n`. A tap on CH n writes the binding with
 that channel; a tap on the channel the pin has closes the list and writes
 nothing; REMOVE unbinds the pin. A channel another copy has is dimmed and takes
 no press: the IOmcu refuses a second copy of one channel. A press off the list,
-and the home tag, close it without a write. The same list opens on a tap on a
+and the home tag, close it without a write. PORT PWM OFF is a stop and acts on
+its press while this list, the pin card or the protocol list is open: the list
+closes and the segment takes the press. The same list opens on a tap on a
 ticked COPY S.BUS pin on the grid and on a key of the board view, and its rows
 are on the Dial's list there. The pin's cell says `COPY S.BUS CHn` where other
 pins say their pad, and in the cells of other protocols; the key's tag reads

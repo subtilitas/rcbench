@@ -23,6 +23,7 @@
 
 #include "outputs_screen_rig.h"
 
+#include "copy_pick.h"
 #include "pin_take.h"
 #include "port_view.h"
 #include "ui_board.h"
@@ -437,6 +438,75 @@ TEST_CASE(port_pwm_off_acts_inside_the_grid_cards_closed_box)
     settings_init();
 }
 
+/**
+ * @brief The grid with PORT 1 shown, its tester on SERVO PWM and PORT PWM on,
+ *        over @p b with @p proto picked.
+ */
+static void grid_with_port_on(const outbind_t *b, const char *proto)
+{
+    grid(b, proto);
+    const uint8_t pins[4] = { 13u, OUTPUTS_NO_PIN, OUTPUTS_NO_PIN,
+                              OUTPUTS_NO_PIN };
+    outputs_screen_set_prog_ports(1u, pins);
+    port_view_t v;
+    port_view_unknown(&v);
+    v.count = 1u;
+    v.has_func = true;
+    v.pin[0] = 13u;
+    v.func[0] = (uint8_t)LINK_PG_FN_SERVO_PWM;
+    port_view_set(&v);
+    outputs_screen_select_port(0u);
+    settings_set(SET_SERVO_TARGET, 1.0f);
+    settings_set(SET_SERVO_PORT_PWM, 1.0f);
+}
+
+/**
+ * @brief The pin card, the COPY S.BUS channel list and the protocol list are
+ *        modal: every press is theirs.  PORT PWM OFF is a stop, so its press
+ *        acts under each of them, and the modal closes.
+ */
+TEST_CASE(port_pwm_off_acts_under_every_modal)
+{
+    outbind_set_sbus(true);
+    const outbind_take_ctx_t ctx = bare_ctx();
+    const gfx_rect_t box = gfx_rect_make(0, 0, SCREEN_W, OU_FOOT);
+    for (int modal = 0; modal < 3; ++modal) {
+        outbind_t b = three();
+        if (modal == 1) {
+            outbind_init(&b);
+            outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+            outbind_set_proto(&b, OUTBIND_PROTO_SBUS);
+            (void)outbind_toggle(&b, idx(0));
+            outbind_set_proto(&b, OUTBIND_PROTO_COPY);
+            (void)outbind_toggle(&b, idx(5));
+        }
+        grid_with_port_on(&b, "SERVO PWM");
+        CHECK(settings_get_bool(SET_SERVO_PORT_PWM));
+        if (modal == 0) {
+            CHECK(pin_take_tap(PIN_TAKE_GRID, &b, idx(1), &ctx, box));
+            CHECK(pin_take_open_in(PIN_TAKE_GRID));
+        } else if (modal == 1) {
+            CHECK(copy_pick_open(COPY_PICK_GRID, &b, idx(5), box, box));
+            CHECK(copy_pick_open_in(COPY_PICK_GRID));
+        } else {
+            tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);
+            CHECK(scr()->covered());
+        }
+        ev(TOUCH_EVENT_DOWN, OU_SEG_X(1), OU_PWM_Y);
+        CHECK(!settings_get_bool(SET_SERVO_PORT_PWM));
+        CHECK(!pin_take_open_in(PIN_TAKE_GRID));
+        CHECK(!copy_pick_open_in(COPY_PICK_GRID));
+        CHECK(!scr()->covered());
+        ev(TOUCH_EVENT_UP, OU_SEG_X(1), OU_PWM_Y);
+        CHECK_EQ(s_applied, 0);
+        port_view_t v;
+        port_view_unknown(&v);
+        port_view_set(&v);
+        outputs_screen_set_prog_ports(OUTPUTS_PORTS_UNKNOWN, NULL);
+        settings_init();
+    }
+}
+
 int main(void)
 {
     /* The IOmcu reports S.BUS output: its two entries are in the list. */
@@ -451,5 +521,6 @@ int main(void)
     RUN(a_refused_tap_on_the_grid_shows_its_own_reason);
     RUN(a_second_tap_on_move_pin_binds_no_cell_under_the_card);
     RUN(port_pwm_off_acts_inside_the_grid_cards_closed_box);
+    RUN(port_pwm_off_acts_under_every_modal);
     return test_summary("pin_take_grid");
 }

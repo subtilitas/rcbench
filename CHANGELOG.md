@@ -51,6 +51,9 @@ history is in git.
   `sbus_link` writes `SBUS_CTL` `FLAGS` when they change and every 1,000ms and
   reads `FRAMES` and `NOT_SENT` ([S.BUS servos](docs/Servo.md#sbus-servos),
   [S.BUS servos on J2](docs/Carrier.md#sbus-servos-on-j2)).
+- OUTPUTS: PORT PWM OFF acts on its press while the pin card, the COPY S.BUS
+  channel list or the protocol list is open, on the grid and on the board view;
+  the open list or card closes and the press reaches the segment.
 - OUTPUTS offers COPY S.BUS beside an S.BUS pin: a PWM pin at 50Hz that
   carries the pulse of one channel of the S.BUS line. The channel 1 to 8 is
   chosen per pin in a list of CH 1 to CH 8 and REMOVE that opens on a tick and

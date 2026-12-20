@@ -557,6 +557,20 @@ static void event(const touch_event_t *evt)
     }
     const int x = evt->point.x, y = evt->point.y;
 
+    /* PORT PWM OFF is a stop and acts on its press under every modal: the
+     * card, the COPY S.BUS channel list and the protocol list close, and
+     * the press goes on to the segment. */
+    if ((s.open || pin_take_open_in(PIN_TAKE_BOARD)
+         || copy_pick_open_in(COPY_PICK_BOARD))
+        && s.port >= 0 && outputs_port_stop_press(evt)) {
+        s.open = false;
+        s.hit_kind = HIT_NONE;
+        s.hit = -1;
+        pin_take_close();
+        copy_pick_close();
+        pk_touched();
+    }
+
     /* The card takes every press while it is up: over the entry's rows,
      * UNBIND ALL PINS and the keys alike. */
     if (pin_take_open_in(PIN_TAKE_BOARD)) {
