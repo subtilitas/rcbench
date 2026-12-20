@@ -27,7 +27,8 @@ static struct {
     uint8_t  pin[PORTS];       /* each port's pin, RX_PORT_NO_PIN none */
     bool     take_ok;
     bool     give_refused;
-    int      takes, gives;
+    int      takes, gives, reforms;
+    bool     reform_fails;       /* the reformat hook finds no line */
     uint8_t  last_port, last_pin, last_bus;
     bool     listen;
     int      listens, parks;
@@ -74,6 +75,14 @@ static RIG_MAY_GO_UNUSED bool hk_give(void *ctx)
     (void)ctx;
     ++h.gives;
     return !h.give_refused;
+}
+
+static RIG_MAY_GO_UNUSED bool hk_reformat(void *ctx, uint8_t bus)
+{
+    (void)ctx;
+    ++h.reforms;
+    h.last_bus = bus;
+    return !h.reform_fails;
 }
 
 static RIG_MAY_GO_UNUSED void hk_listen(void *ctx, bool on)
@@ -131,6 +140,7 @@ static RIG_MAY_GO_UNUSED rx_port_hw_t hw(void)
     x.pin = hk_pin;
     x.take = hk_take;
     x.give = hk_give;
+    x.reformat = hk_reformat;
     x.listen = hk_listen;
     x.quiesce = hk_quiesce;
     x.pull = hk_pull;

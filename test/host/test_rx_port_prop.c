@@ -45,6 +45,12 @@ static bool rl_give(void *ctx)
     return true;
 }
 
+static bool rl_reformat(void *ctx, uint8_t bus)
+{
+    (void)ctx;
+    return rxu_line_open(&g_line, &g_rings, g_line.pin, bus) == RXU_LINE_OK;
+}
+
 static bool rl_quiesce(void *ctx)
 {
     (void)ctx;
@@ -86,7 +92,7 @@ static void real_fresh(void)
 {
     const rx_port_hw_t x = {
         .ports = 4u, .pin = rl_pin, .take = rl_take, .give = rl_give,
-        .listen = rl_listen, .quiesce = rl_quiesce, .pull = rl_pull, .now_us = rl_now,
+        .reformat = rl_reformat, .listen = rl_listen, .quiesce = rl_quiesce, .pull = rl_pull, .now_us = rl_now,
         .err_ppm = rl_ppm,
     };
 

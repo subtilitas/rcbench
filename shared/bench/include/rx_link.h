@@ -150,7 +150,11 @@ typedef struct {
     uint8_t  want_bus;     /**< its bus                                     */
     bool     restart;      /**< rx_link_restart(): CLOSE, then OPEN, owed   */
     bool     refused;      /**< the last OPEN was refused                   */
-    bool     open_sent;    /**< an OPEN went and its answer is not read     */
+    bool     open_sent;    /**< an OPEN or REFORMAT went and its answer is
+                                not read                                    */
+    bool     sent_reformat; /**< it was a REFORMAT                           */
+    bool     can_reformat; /**< the IOmcu speaks 4.54: a held line changes
+                                bus without the pin going back              */
     uint32_t refused_ms;   /**< when the refusal was read                   */
     bool     stop_owed;    /**< a STOP is to be sent                        */
     uint32_t seq;          /**< counts the STOPs and the user's asks        */

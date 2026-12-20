@@ -152,6 +152,7 @@ static void auto_ms(unsigned n)
         h.now_us += 1000u;
         feed_stream();
         rx_port_step(&g_p, g_safe, g_stop, now_ms);
+        rig_pwm_tick();
         if (now_ms % 5u == 0u) {
             /* The control task's pass (panel_rx.c): the user's asks, the
              * search, then the stop, then the service: a stop that arrives
@@ -430,6 +431,115 @@ TEST_CASE(the_stop_and_ask_numbers_order_across_the_32_bit_wrap)
     CHECK_EQ(g_l.seq, 0u);
 }
 
+TEST_CASE(auto_changes_the_bus_without_the_port_getting_its_pin_or_its_pwm_back)
+{
+    /* The port's PWM is armed on the receiver's pin: whenever the page does
+     * not hold the pin, the port renders pulses onto the signal line. */
+    begin(RXBUS_COUNT);
+    h.pwm_armed = true;
+    auto_ms(8000u);                    /* more than a round of 5 buses */
+    CHECK_EQ(h.pwm_pulses, 0u);
+    CHECK_EQ(h.pwm_windows, 0u);
+    CHECK_EQ(h.gives, 0u);
+    CHECK_EQ(h.takes, 1);
+    CHECK(h.reforms >= 9u);
+    CHECK(rx_port_state(&g_p) != LINK_RX_FREE);
+    /* A bus found, lost and the search begun again, over several rounds. */
+    for (unsigned k = 0u; k < 3u; ++k) {
+        g_stream = rxbus_auto_at(1u + k);
+        g_sending = true;
+        auto_ms(4000u);
+        g_sending = false;
+        auto_ms(3000u);
+    }
+    CHECK_EQ(h.pwm_pulses, 0u);
+    CHECK_EQ(h.gives, 0u);
+    CHECK_EQ(h.takes, 1);
+    /* The user's choices, a STOP and the tap after it: the same. */
+    g_inject_stop = true;
+    auto_ms(200u);
+    g_inject_restart = true;
+    auto_ms(200u);
+    g_ask = RXBUS_CRSF;
+    g_inject_choice = true;
+    auto_ms(300u);
+    CHECK_EQ(feed().bus, RXBUS_CRSF);
+    CHECK_EQ(h.pwm_pulses, 0u);
+    CHECK_EQ(h.gives, 0u);
+    /* Leaving the screen gives the pin back, and only then the port is
+     * free. */
+    rx_auto_pass(&g_a, &g_l, &g_set, false, 0u, RXBUS_CRSF, now_ms);
+    auto_ms(0u);
+    (void)rx_link_service(&g_l, now_ms, xchg, NULL);
+    for (unsigned i = 0u; i < 20u; ++i) {
+        ++now_ms;
+        h.now_us += 1000u;
+        rx_port_step(&g_p, g_safe, g_stop, now_ms);
+        rx_auto_pass(&g_a, &g_l, &g_set, false, 0u, RXBUS_CRSF, now_ms);
+        (void)rx_link_service(&g_l, now_ms, xchg, NULL);
+    }
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_FREE);
+    CHECK_EQ(h.gives, 1u);
+    CHECK_EQ(h.pwm_windows, 1u);
+}
+
+TEST_CASE(an_iomcu_before_4_54_closes_and_opens_and_the_port_gets_the_pin_between)
+{
+    /* The reason for the operation: with CLOSE and OPEN the page is FREE for
+     * a pass or more on every change of bus. */
+    begin(RXBUS_COUNT);
+    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    h.pwm_armed = true;
+    auto_ms(3000u);
+    CHECK(h.gives >= 3u);
+    CHECK(h.pwm_windows >= 3u);
+    CHECK_EQ(h.reforms, 0u);
+}
+
+TEST_CASE(a_refused_or_failed_reformat_is_not_sent_again_and_the_next_ask_tries)
+{
+    uint16_t seq0;
+
+    begin(RXBUS_COUNT);
+    g_ask = RXBUS_SBUS;
+    auto_ms(200u);
+    CHECK_EQ(feed().status, RX_LINK_S_RUN);
+    /* The heartbeat is not trusted: the page parks and refuses a REFORMAT
+     * (UNSAFE) while the user asks for another bus. */
+    g_safe = false;
+    auto_ms(100u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    g_ask = RXBUS_SUMD;
+    g_inject_choice = true;
+    auto_ms(200u);
+    seq0 = g_p.seq;
+    auto_ms(1000u);
+    CHECK(g_p.seq <= (uint16_t)(seq0 + 1u));      /* no flood of commands */
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK_EQ(h.gives, 0u);
+    /* The heartbeat is back and the user asks again: the line runs. */
+    g_safe = true;
+    g_inject_choice = true;
+    auto_ms(300u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK_EQ(feed().bus, RXBUS_SUMD);
+    /* The hook finds no line: the page is parked, the pin still its own. */
+    h.reform_ok = false;
+    g_ask = RXBUS_CRSF;
+    g_inject_choice = true;
+    auto_ms(200u);
+    seq0 = g_p.seq;
+    auto_ms(1000u);
+    CHECK(g_p.seq <= (uint16_t)(seq0 + 1u));
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK_EQ(h.gives, 0u);
+    h.reform_ok = true;
+    g_inject_choice = true;
+    auto_ms(300u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK_EQ(feed().bus, RXBUS_CRSF);
+}
+
 TEST_CASE(a_stop_after_a_restart_is_never_undone_by_what_the_page_reports_next)
 {
     /* STOPPED line, the user's restart, some exchanges unanswered so that the
@@ -541,6 +651,7 @@ TEST_CASE(a_bus_chosen_by_hand_while_parked_opens_the_line_as_the_documented_ret
         ++now_ms;
         h.now_us += 1000u;
         rx_port_step(&g_p, g_safe, g_stop, now_ms);
+        rig_pwm_tick();
         if (now_ms % 5u == 0u) {
             rx_auto_pass(&g_a, &g_l, &g_set, true, 0u, RXBUS_CRSF, now_ms);
             (void)rx_link_service(&g_l, now_ms, xchg, NULL);
@@ -670,6 +781,7 @@ TEST_CASE(a_change_of_port_or_a_chosen_bus_stops_the_search)
         ++now_ms;
         h.now_us += 1000u;
         rx_port_step(&g_p, g_safe, g_stop, now_ms);
+        rig_pwm_tick();
         if (now_ms % 5u == 0u) {
             rx_auto_pass(&g_a, &g_l, &g_set, true, 0u, RXBUS_CRSF, now_ms);
             (void)rx_link_service(&g_l, now_ms, xchg, NULL);
@@ -684,6 +796,7 @@ TEST_CASE(a_change_of_port_or_a_chosen_bus_stops_the_search)
         ++now_ms;
         h.now_us += 1000u;
         rx_port_step(&g_p, g_safe, g_stop, now_ms);
+        rig_pwm_tick();
         if (now_ms % 5u == 0u) {
             rx_auto_pass(&g_a, &g_l, &g_set, false, 0u, RXBUS_AUTO_ASK,
                          now_ms);
@@ -728,6 +841,9 @@ int main(void)
     RUN(a_stop_on_the_pass_the_dwell_ends_parks_the_line_and_the_search);
     RUN(a_stop_while_the_line_is_closed_between_two_buses_parks_it_too);
     RUN(the_stop_and_ask_numbers_order_across_the_32_bit_wrap);
+    RUN(auto_changes_the_bus_without_the_port_getting_its_pin_or_its_pwm_back);
+    RUN(an_iomcu_before_4_54_closes_and_opens_and_the_port_gets_the_pin_between);
+    RUN(a_refused_or_failed_reformat_is_not_sent_again_and_the_next_ask_tries);
     RUN(a_stop_after_a_restart_is_never_undone_by_what_the_page_reports_next);
     RUN(a_choice_of_auto_or_of_the_same_bus_while_parked_resumes_the_line);
     RUN(a_bus_chosen_by_hand_while_parked_opens_the_line_as_the_documented_retry);

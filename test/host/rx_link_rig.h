@@ -43,6 +43,11 @@ static struct {
     uint8_t  last_port, last_bus;
     uint8_t  take_log[64];   /* the bus of every OPEN taken, in order */
     unsigned n_take;
+    unsigned reforms, gives;   /* REFORMATs taken, pins given back */
+    unsigned pwm_windows;      /* pins given back with the port's PWM armed: a pulse can follow */
+    unsigned pwm_pulses;       /* passes the page was FREE after a first open, the port's PWM armed */
+    bool     pwm_armed, opened;
+    bool     reform_ok;
     rxu_ev_t ev[4096];
     unsigned n_ev, rd;
     bool     lost_next;
@@ -76,9 +81,24 @@ static bool hk_take(void *c, uint8_t port, uint8_t pin, uint8_t bus)
     return h.take_ok;
 }
 
+static bool hk_reformat(void *c, uint8_t bus)
+{
+    (void)c;
+    ++h.reforms;
+    h.last_bus = bus;
+    if (h.n_take < sizeof(h.take_log)) {
+        h.take_log[h.n_take++] = bus;
+    }
+    return h.reform_ok;
+}
+
 static bool hk_give(void *c)
 {
     (void)c;
+    ++h.gives;
+    if (h.pwm_armed) {
+        ++h.pwm_windows;
+    }
     return true;
 }
 
@@ -143,10 +163,22 @@ static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
     return RX_LINK_ACK;
 }
 
+/* The port's PWM against the page: once the page has held the pin, a pass
+ * with the page FREE and the port's PWM armed puts pulses on the receiver's
+ * signal line.  A held page (RUN, STOPPED, NOT_BACK) puts none. */
+static void rig_pwm_tick(void)
+{
+    if (rx_port_state(&g_p) != LINK_RX_FREE) {
+        h.opened = true;
+    } else if (h.opened && h.pwm_armed) {
+        ++h.pwm_pulses;
+    }
+}
+
 static void rig_fresh(rxbus_id_t id)
 {
     const rx_port_hw_t x = {
-        .ports = PORTS, .pin = hk_pin, .take = hk_take, .give = hk_give,
+        .ports = PORTS, .pin = hk_pin, .take = hk_take, .give = hk_give, .reformat = hk_reformat,
         .listen = hk_listen, .pull = hk_pull, .now_us = hk_now_us,
         .err_ppm = hk_ppm,
     };
@@ -157,6 +189,7 @@ static void rig_fresh(rxbus_id_t id)
     h.pin[2] = 14u;
     h.pin[3] = 15u;
     h.take_ok = true;
+    h.reform_ok = true;
     now_ms = 1000u;
     g_deaf = false;
     g_safe = true;
@@ -169,7 +202,7 @@ static void rig_fresh(rxbus_id_t id)
     rxbus_set_init(&g_set);
     g_bus = rxbus_set_get(&g_set, id);
     rx_link_init(&g_l, g_bus);
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    rx_link_came_up(&g_l, LINK_PROTOCOL_MINOR, LINK_CAP_RECEIVER);
     rx_port_step(&g_p, true, false, now_ms);
 }
 
@@ -180,6 +213,7 @@ static void ms(unsigned n)
         ++now_ms;
         h.now_us += 1000u;
         rx_port_step(&g_p, g_safe, g_stop, now_ms);
+        rig_pwm_tick();
         if (now_ms % 5u == 0u) {
             (void)rx_link_service(&g_l, now_ms, xchg, NULL);
         }

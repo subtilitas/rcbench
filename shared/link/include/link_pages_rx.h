@@ -35,6 +35,11 @@
  *         LINK_CAP_RECEIVER. */
 #define LINK_MINOR_RX 51u
 
+/** @brief The first minor with the operation REFORMAT.  An older IOmcu
+ *         refuses the command with LINK_NACK_BAD_VALUE; the panel then closes
+ *         and opens the line to change its bus. */
+#define LINK_MINOR_RX_REFORMAT 54u
+
 /** @brief Read registers of RX_CTL. */
 enum {
     LINK_RC_STATE = 0,   /**< a link_rx_state_t                              */
@@ -109,6 +114,11 @@ typedef enum {
     LINK_RX_OP_CLOSE,    /**< give the pin back                              */
     LINK_RX_OP_ABORT,    /**< park the line at once; the page stays held     */
     LINK_RX_OP_STOP,     /**< as ABORT, and the page says STOPPED            */
+    LINK_RX_OP_REFORMAT, /**< (4.54) the held port's line takes another
+                              bus's baud, character format and input level
+                              and listens: the pin stays the page's and the
+                              port's PWM stays off; the frame names the port
+                              held and the new bus                           */
     LINK_RX_OP_COUNT     /**< operations                                     */
 } link_rx_op_t;
 

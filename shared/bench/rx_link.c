@@ -92,6 +92,7 @@ void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps)
         return;
     }
     l->up = true;
+    l->can_reformat = minor >= LINK_MINOR_RX_REFORMAT;
     l->has_page = minor >= RX_LINK_MINOR
                   && (caps & (uint16_t)LINK_CAP_RECEIVER) != 0u;
     l->known = false;
@@ -341,7 +342,10 @@ static void read_status(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
     }
     if (l->open_sent) {
         l->open_sent = false;
-        l->refused = state(l) == LINK_RX_FREE;
+        /* An OPEN that started leaves the page held; a REFORMAT that started
+         * leaves it running. */
+        l->refused = l->sent_reformat ? state(l) != LINK_RX_RUN
+                                      : state(l) == LINK_RX_FREE;
         l->refused_ms = now_ms;
     }
     if (state(l) != LINK_RX_RUN) {
@@ -375,12 +379,17 @@ static int send_cmd(rx_link_t *l, link_rx_op_t op, rx_link_xchg_fn xchg,
 
     x.regs[0] = (uint16_t)op;
     x.regs[1] = (uint16_t)(l->regs[LINK_RC_SEQ] + 1u);
-    x.regs[2] = op == LINK_RX_OP_OPEN ? l->want_port : 0u;
-    x.regs[3] = op == LINK_RX_OP_OPEN ? l->want_bus : 0u;
+    x.regs[2] = (op == LINK_RX_OP_OPEN || op == LINK_RX_OP_REFORMAT)
+                    ? l->want_port : 0u;
+    x.regs[3] = (op == LINK_RX_OP_OPEN || op == LINK_RX_OP_REFORMAT)
+                    ? l->want_bus : 0u;
     r = exchange(l, &x, none, xchg, ctx);
     l->poll_now = true;
-    l->open_sent = op == LINK_RX_OP_OPEN && r == RX_LINK_ACK;
-    if (op == LINK_RX_OP_CLOSE && r == RX_LINK_ACK) {
+    l->open_sent = (op == LINK_RX_OP_OPEN || op == LINK_RX_OP_REFORMAT)
+                   && r == RX_LINK_ACK;
+    l->sent_reformat = op == LINK_RX_OP_REFORMAT;
+    if ((op == LINK_RX_OP_CLOSE || op == LINK_RX_OP_REFORMAT)
+        && r == RX_LINK_ACK) {
         l->restart = false;
     }
     if (r == (int)LINK_NACK_BAD_VALUE) {
@@ -409,7 +418,18 @@ static link_rx_op_t wanted_op(const rx_link_t *l)
     if (s == LINK_RX_FREE) {
         return l->refused ? LINK_RX_OP_NONE : LINK_RX_OP_OPEN;
     }
-    if (s == LINK_RX_NOT_BACK || !right) {
+    if (s == LINK_RX_NOT_BACK) {
+        return LINK_RX_OP_CLOSE;
+    }
+    if (l->can_reformat && (uint8_t)l->regs[LINK_RC_PORT] == l->want_port) {
+        /* The port stays: the line changes bus, or starts again, with the pin
+         * still the page's, so the port's PWM does not come back between. */
+        if (right && !l->restart && s != LINK_RX_STOPPED) {
+            return LINK_RX_OP_NONE;
+        }
+        return l->refused ? LINK_RX_OP_NONE : LINK_RX_OP_REFORMAT;
+    }
+    if (!right) {
         return LINK_RX_OP_CLOSE;
     }
     if (l->restart || s == LINK_RX_STOPPED) {

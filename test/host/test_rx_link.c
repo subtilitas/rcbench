@@ -234,27 +234,39 @@ TEST_CASE(the_panel_stop_parks_the_line_and_the_screen_says_stopped)
     CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
 }
 
-TEST_CASE(a_restart_after_a_stop_closes_and_opens_through_the_status_reads)
+TEST_CASE(a_restart_after_a_stop_reopens_the_line_through_the_status_reads)
 {
-    fresh();
-    open_line(0u);
-    frames(3u, 1500u);
-    ms(20u);
-    rx_link_stop(&g_l);
-    ms(30u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
-    ms(300u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
-    h.takes = 0;
-    /* What the panel does for the tap, then its status reads go on. */
-    rx_link_restart(&g_l);
-    ms(RX_LINK_STATUS_MS * 3u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
-    CHECK_EQ(h.takes, 1);
-    CHECK_EQ(feed().status, RX_LINK_S_RUN);
-    /* One request restarts once. */
-    ms(300u);
-    CHECK_EQ(h.takes, 1);
+    /* A 4.54 IOmcu reformats the held line (the pin stays the page's); an
+     * older one is closed and opened again. */
+    for (unsigned old = 0u; old < 2u; ++old) {
+        fresh();
+        if (old != 0u) {
+            rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+        }
+        open_line(0u);
+        frames(3u, 1500u);
+        ms(20u);
+        rx_link_stop(&g_l);
+        ms(30u);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+        ms(300u);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+        h.takes = 0;
+        h.reforms = 0u;
+        h.gives = 0u;
+        /* What the panel does for the tap, then its status reads go on. */
+        rx_link_restart(&g_l);
+        ms(RX_LINK_STATUS_MS * 3u);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+        CHECK_EQ(h.takes, old != 0u ? 1 : 0);
+        CHECK_EQ(h.reforms, old != 0u ? 0u : 1u);
+        CHECK_EQ(h.gives, old != 0u ? 1u : 0u);
+        CHECK_EQ(feed().status, RX_LINK_S_RUN);
+        /* One request restarts once. */
+        ms(300u);
+        CHECK_EQ(h.takes, old != 0u ? 1 : 0);
+        CHECK_EQ(h.reforms, old != 0u ? 0u : 1u);
+    }
 }
 
 TEST_CASE(a_restart_while_the_page_is_free_opens_at_once)
@@ -826,7 +838,7 @@ int main(void)
     RUN(a_low_stop_bit_counts_as_framing_and_drops_the_burst);
     RUN(a_lost_byte_resyncs_the_decoder_for_the_next_frame);
     RUN(the_panel_stop_parks_the_line_and_the_screen_says_stopped);
-    RUN(a_restart_after_a_stop_closes_and_opens_through_the_status_reads);
+    RUN(a_restart_after_a_stop_reopens_the_line_through_the_status_reads);
     RUN(a_restart_while_the_page_is_free_opens_at_once);
     RUN(a_board_without_the_receiver_page_is_polled_for_nothing);
     RUN(a_pass_with_three_status_reads_leaves_the_data_read_and_its_ack_for_the_next);

@@ -6,6 +6,15 @@ history is in git.
 
 ## Unreleased
 
+- Link 4.54: RX_CTL takes the operation REFORMAT. The held port's line changes
+  bus (baud, character format, input inversion, idle pull) and listens with
+  the pin still the page's, so the port's PWM does not come back between two
+  buses. The panel uses it for every step of AUTO, for a choice of bus and for
+  the restart of a stopped line, and closes the page only to leave the port or
+  the screen; with an IOmcu before 4.54 it closes and opens the line as
+  before. REFORMAT is refused with `NOT_OPEN`, `BUSY`, `TARGET`, `BUS` or
+  `UNSAFE`, and a line that gets no resources leaves the page `STOPPED` with
+  the pin held.
 - RECEIVER has an AUTO entry in the bus face, the bus the setting `rx_bus`
   holds as 0. The control task opens S.BUS, SUMD, CRSF, EX250 and EX125 in
   that order, 600ms each from the moment the IOmcu reports the line open on the
