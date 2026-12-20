@@ -253,7 +253,8 @@ const char *rxp_servo_refusal(void)
 
     if (!s_feed.enabled || s_feed.fed == 0u) {
         /* Not known to be off is not off: SERVO waits for a read. */
-        return s_feed.unconfirmed ? TR(RXP_SERVO_UNCONFIRMED) : NULL;
+        return (s_feed.unconfirmed || s_feed.fed_may != 0u)
+                   ? TR(RXP_SERVO_UNCONFIRMED) : NULL;
     }
     for (unsigned k = 0u; k < ENTRIES; ++k) {
         if ((s_feed.fed & (1u << k)) != 0u) {

@@ -454,6 +454,14 @@ TEST_CASE(servo_is_refused_for_the_first_fed_output_of_the_outputs_target)
     f.enabled = false;
     rxp_ui_feed(&f);
     CHECK(rxp_servo_refusal() == NULL);
+    /* The module's belief that outputs may be fed holds SERVO shut while the
+     * last read says nothing is: an ENABLE 1 acknowledged and not read back. */
+    f.fed_may = 0x0003u;
+    rxp_ui_feed(&f);
+    CHECK_STR_EQ(rxp_servo_refusal(), TR(RXP_SERVO_UNCONFIRMED));
+    f.fed_may = 0u;
+    rxp_ui_feed(&f);
+    CHECK(rxp_servo_refusal() == NULL);
 }
 
 int main(void)

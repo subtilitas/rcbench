@@ -107,6 +107,10 @@ typedef struct {
                              the panel's (written and refused, or not yet
                              written or read back); 0xFFFF while the page
                              is not read                               */
+    uint16_t fed_may;     /**< the outputs it may be feeding, as the panel
+                             believes (bit k, output k): from an ENABLE 1
+                             sent until a read after it says ENABLE 0 or
+                             not fed; the SERVO gate counts them as fed     */
     bool     unconfirmed; /**< the IOmcu has the page and the panel does not
                              know ENABLE is 0: no read answered since the
                              link came up or since three went unanswered,
@@ -136,6 +140,16 @@ typedef struct {
      *        is set.
      */
     bool     may_on;
+    /**
+     * @brief The outputs the IOmcu may be feeding (bit k, output k): the
+     *        belief behind rx_pass_link_servo_block(), not the last read.  An
+     *        ENABLE 1 sent, and a map frame sent while the IOmcu may be
+     *        enabled, add the mapped outputs, answered or not.  Only a status
+     *        read after that, which reads ENABLE 0 (none) or ENABLE 1 (the
+     *        outputs it reports fed), sets it; an acknowledgement, a read
+     *        that fails and a cached read from before never clear it.
+     */
+    uint16_t fed_may;
     /** @brief The panel's count of STOPs; without one no ON is taken. */
     uint32_t (*stop_count)(void);
     uint32_t on_gen;       /**< stop_count() when the ON was accepted       */
