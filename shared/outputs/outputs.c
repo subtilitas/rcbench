@@ -458,8 +458,9 @@ void outputs_step(outputs_t *o, uint32_t now_ms)
         out_channel_t *c = &o->channel[i];
         /* A channel nobody is commanding goes to rest on its own account,
          * and takes none of the others with it.  So does one of a role the
-         * arm does not cover. */
+         * arm does not cover, and a muted one. */
         if ((o->roles & OUT_ROLE_BIT(c->role)) == 0u
+            || (i < 16u && (o->muted & (1u << i)) != 0u)
             || outputs_overdue(o, (uint8_t)i, now_ms)) {
             c->actual = c->rest;
             /* And the part-unit with it: a channel that timed out and is
@@ -546,14 +547,6 @@ void outputs_step(outputs_t *o, uint32_t now_ms)
             const uint32_t back = (uint32_t)c->actual - step;
             c->actual = (c->actual < step || back < c->command)
                         ? c->command : (uint16_t)back;
-        }
-    }
-    /* A muted channel rests whatever the loop did: it ramps from rest when it
-     * is let go.  Apart from the loop, so the loop stays as it was. */
-    for (unsigned k = 0; k < 16u && o->muted != 0u; ++k) {
-        if ((o->muted & (1u << k)) != 0u) {
-            o->channel[k].actual = o->channel[k].rest;
-            o->channel[k].slew_rem = 0u;
         }
     }
 }

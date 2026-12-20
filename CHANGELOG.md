@@ -6,6 +6,15 @@ history is in git.
 
 ## Unreleased
 
+- IOmcu SRAM: the DMA rings of the `rsn` and `rsn9` images (the phase tap's
+  16KiB ring and the pass-through's two of 32KiB) sit at the top of the 512KiB,
+  outside `.bss`, from 0x2006C000, and the heap ends below them. The `rsn9`
+  image keeps 15,840 bytes between `.bss` and the rings, and 1 byte of code
+  moves `.bss` by 1,023 bytes at most; before, the rings led `.bss` on a
+  32KiB boundary and the `rsn9` image had 640 bytes before an overflow of
+  18,988 bytes. `tools/check_ram.py --check` fails in CI when an IOmcu image's
+  margin is under 4,096 bytes
+  ([Performance: IOmcu SRAM](docs/Performance.md#iomcu-sram)).
 - Link 4.55: RX_PASS (0x4B) decodes S.BUS or SUMD on the IOmcu and drives
   the PWM outputs of boards 1 and 2 from the receiver's channels, through a
   MAP of 16 entries (receiver channel 1 to 16 and a reverse bit). A failsafe

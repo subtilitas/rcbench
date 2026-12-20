@@ -753,6 +753,68 @@ Anzeige kopiert wird, wird ohne `snprintf()` kopiert, das die
 Gleitkommawandlung von picolibc erreicht. Die Frame-Größen auf dem ESP32-P4
 sind nicht gemessen.
 
+## IOmcu-SRAM
+
+Das IOmcu-Image läuft aus dem SRAM (`copy_to_ram`): sein Code, die
+Nur-Lese-Daten, die initialisierten Daten und die mit 0 initialisierten
+Daten (`.bss`) teilen sich die 512KiB ab 0x20000000. Der Stack jedes Kerns
+von 4KiB hat daneben eine eigene Region ([Der IOmcu](#der-iomcu)). Die
+Firmware belegt nichts vom Heap, daher ist die Lücke vom Ende von `.bss`
+(`__end__`) bis zur Heap-Grenze (`__HeapLimit`) der Spielraum: die Bytes,
+um die das Image wachsen kann, bevor der Link fehlschlägt.
+
+| Image | Code und Daten (Byte) | `.bss` mit seiner Ausrichtungslücke (Byte) | DMA-Ringe (Byte) | Spielraum (Byte) | Stufe (Byte) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Standard (Board 1) | 330.860 | 108.368 | 0 | 85.060 | 16.383 |
+| `rbmod` (Board 2) | 332.804 | 106.424 | 0 | 85.060 | 16.383 |
+| `rsn` (Board 3) | 337.316 | 66.112 | 81.920 | 38.940 | 1.023 |
+| `rsn9` (Board 4) | 359.808 | 66.720 | 81.920 | 15.840 | 1.023 |
+| `rsn9`-Konsole | 376.828 | 73.936 | 16.384 | 57.140 | 1.023 |
+| Standard, `SENSE_TRACE=ON` | 356.268 | 149.416 | 0 | 18.604 | 16.383 |
+| Standard, `IOMCU_CONSOLE=ON` | 353.108 | 111.976 | 0 | 59.204 | 16.383 |
+
+Die Zahlen sind die der Images, die CI mit arm-none-eabi-gcc 14.2.1 bei -O3
+baut. Die Änderung einer Funktion verschiebt ein Image um Hunderte Byte. Die
+Logic-Analyser-Images von Board 1 und 2 behalten 13.264 Byte, mit der Konsole
+13.564.
+
+Ein DMA-Kanal lässt seine Schreibadresse auf der Größe seines Rings
+umlaufen, daher beginnt jeder Ring auf einer Grenze seiner Größe: der
+Capture-Ring des Phase Tap 16KiB (alle Boards) und die zwei Ringe der
+Durchleitung je 32KiB (Board 3 und 4). Der Linker beginnt `.bss` auf einem
+Vielfachen der größten Ausrichtung seiner Objekte; ein Byte mehr Code kann
+das Ende von `.bss` daher um die Ausrichtung minus 1 anheben, die Stufe der
+Tabelle. In den Images von Board 1 und 2 liegt der Ring des Tone in `.bss`,
+und die Stufe beträgt 16.383 Byte.
+
+In den Images `rsn` und `rsn9` liegen die Ringe außerhalb von `.bss`. Die
+Include-Dateien des Linker-Skripts in `firmware/iomcu/ld/` legen sie an das
+obere Ende des SRAM, und `RING_ZONE_BYTES` in
+`firmware/iomcu/CMakeLists.txt` ist ihre Summe:
+
+| Ring | Größe (Byte) | Adresse in den Images `rsn` und `rsn9` | Im `rsn9`-Konsolen-Image |
+| --- | ---: | --- | --- |
+| Capture des Phase Tap | 16.384 | 0x2006C000 | 0x2007C000 |
+| Zustände der Durchleitung | 32.768 | 0x20070000 | keiner |
+| Stempel der Durchleitung | 32.768 | 0x20078000 | keiner |
+
+Die Heap-Grenze ist der Anfang des ersten Rings, und der Link schlägt fehl,
+wenn `.bss` darüber hinausläuft. `.bss` beginnt dann auf 1.024 Byte (der
+Empfangsring des UART-Links), die Stufe ist also 1.023 Byte.
+`tone_cap_start()` und `pass_cap_start()` löschen die Ringe; der
+Startup-Code tut es nicht. Das `rsn9`-Konsolen-Image enthält keine
+Durchleitung: mit dem Code der Konsole liefen ihre Ringe um 8.396 Byte über
+den SRAM. Die Ringe der Durchleitung fassen je 8192 Ereignisse, 42ms bei
+195.000 Ereignissen/s ([Link: Die Pages PASS und PASS_STAT](Link-de.md#die-pages-pass-und-pass_stat)).
+
+`tools/check_ram.py --check` liest die ELF-Dateien (Executable and Linkable
+Format) der Builds und schlägt fehl, wenn der Spielraum eines Images unter
+4.096 Byte liegt, und wenn der Spielraum eines Images `rsn` oder `rsn9`
+abzüglich seiner Stufe unter 4.096 Byte liegt; das ist der Fall, wenn ein
+Ring wieder in `.bss` liegt. CI führt es nach den IOmcu-Builds aus. Nicht auf
+der Hardware gemessen: der Heap bleibt unbenutzt, der Spielraum ist also
+keine Zahl, die die Firmware zur Laufzeit liest.
+
 ## Interner RAM
 
 Der ESP32-P4 hat kein Funkmodul. Das WLAN läuft auf dem ESP32-C6 des
