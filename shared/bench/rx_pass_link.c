@@ -1,0 +1,467 @@
+/**
+ * @file
+ * @brief The panel's end of RX_PASS.  See rx_pass_link.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "rx_pass_link.h"
+
+#include <stdatomic.h>
+#include <string.h>
+
+#include "link_msg.h"
+
+/** @brief Whether @p every ms have passed since @p then. */
+#define DUE(now, then, every) ((uint32_t)((now) - (then)) >= (every))
+
+/** @brief Registers a map frame carries: one link frame. */
+#define FRAME_REGS 4u
+
+_Static_assert(LINK_RP_CHANNELS % FRAME_REGS == 0u, "the map is whole frames");
+_Static_assert(RXP_LINK_STATUS_REGS == 26u, "registers 0 to 25");
+
+void rx_pass_link_init(rx_pass_link_t *l)
+{
+    if (l != NULL) {
+        memset(l, 0, sizeof(*l));
+    }
+}
+
+/**
+ * @brief The IOmcu's ENABLE as last read.
+ * @param l The module.
+ * @return true when it reads 1.
+ */
+static bool enabled(const rx_pass_link_t *l)
+{
+    return l->known && l->regs[LINK_RP_ENABLE] != 0u;
+}
+
+/**
+ * @brief The ask ends.
+ * @param l      The module.
+ * @param reason An rxp_reason_t.
+ */
+static void drop(rx_pass_link_t *l, rxp_reason_t reason)
+{
+    if (l->want_on) {
+        l->want_on = false;
+        l->ran = false;
+        l->reason = (uint8_t)reason;
+    }
+}
+
+void rx_pass_link_came_up(rx_pass_link_t *l, uint16_t minor, uint16_t caps)
+{
+    if (l == NULL) {
+        return;
+    }
+    l->up = true;
+    l->has_page = minor >= RXP_LINK_MINOR
+                  && (caps & (uint16_t)LINK_CAP_RECEIVER) != 0u;
+    l->known = false;
+    l->tries = 0u;
+    l->poll_now = true;
+}
+
+void rx_pass_link_lost(rx_pass_link_t *l)
+{
+    if (l == NULL) {
+        return;
+    }
+    drop(l, RXP_R_LINK);
+    l->up = false;
+    l->known = false;
+    l->polled = false;
+    memset(l->regs, 0, sizeof(l->regs));
+}
+
+void rx_pass_link_stop(rx_pass_link_t *l)
+{
+    if (l != NULL) {
+        drop(l, RXP_R_STOP);
+    }
+}
+
+bool rx_pass_link_wants_line(const rx_pass_link_t *l)
+{
+    return l != NULL && l->want_on;
+}
+
+void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
+                      uint8_t bus, const uint16_t *map, bool want_us,
+                      uint32_t now_ms)
+{
+    if (l == NULL) {
+        return;
+    }
+    if (map != NULL) {
+        if (memcmp(map, l->want_map, sizeof(l->want_map)) != 0) {
+            memcpy(l->want_map, map, sizeof(l->want_map));
+            l->poll_now = true;
+        }
+    }
+    l->want_us = want_us;
+    if (cmd == 1u) {
+        l->want_on = true;
+        l->port = (uint8_t)(port & 3u);
+        l->bus = bus;
+        l->ran = false;
+        l->reason = (uint8_t)RXP_R_NONE;
+        l->ask_ms = now_ms;
+        l->poll_now = true;
+    } else if (cmd == 2u) {
+        l->want_on = false;
+        l->reason = (uint8_t)RXP_R_NONE;
+        l->poll_now = true;
+    }
+}
+
+/**
+ * @brief One exchange, counted: the link is down after RXP_LINK_RETRIES
+ *        without an answer in a row.
+ * @param l    The module.
+ * @param x    The exchange.
+ * @param regs Receives a read.
+ * @param xchg The carrier.
+ * @param ctx  Its context.
+ * @return The carrier's result.
+ */
+static int exchange(rx_pass_link_t *l, const rx_link_xfer_t *x, uint16_t *regs,
+                    rx_link_xchg_fn xchg, void *ctx)
+{
+    const int r = xchg(ctx, x, regs);
+
+    if (r == RX_LINK_NO_ANSWER) {
+        if (++l->tries >= RXP_LINK_RETRIES) {
+            l->known = false;
+            l->tries = RXP_LINK_RETRIES;
+        }
+    } else {
+        l->tries = 0u;
+    }
+    return r;
+}
+
+/**
+ * @brief Reads registers 0 to 25.
+ * @param l      The module.
+ * @param now_ms The time, ms.
+ * @param xchg   The carrier.
+ * @param ctx    Its context.
+ */
+static void read_status(rx_pass_link_t *l, uint32_t now_ms,
+                        rx_link_xchg_fn xchg, void *ctx)
+{
+    const rx_link_xfer_t x = { false, LINK_PAGE_RX_PASS, 0u,
+                               (uint8_t)RXP_LINK_STATUS_REGS, { 0u } };
+    uint16_t regs[LINK_MAX_REGS] = { 0u };
+    int r;
+
+    l->status_ms = now_ms;
+    l->polled = true;
+    l->poll_now = false;
+    r = exchange(l, &x, regs, xchg, ctx);
+    if (r == (int)LINK_NACK_BAD_PAGE) {
+        l->has_page = false;
+        l->known = false;
+        drop(l, RXP_R_REFUSED);
+        return;
+    }
+    if (r != RX_LINK_ACK) {
+        return;
+    }
+    memcpy(l->regs, regs, RXP_LINK_STATUS_REGS * sizeof(regs[0]));
+    l->known = true;
+    if (l->regs[LINK_RP_ENABLE] != 0u) {
+        l->ran = true;
+    } else if (l->want_on && l->ran) {
+        /* It ran and reads 0: a stop of the line, a CLOSE or a lost link
+         * cut it.  The way back is a tap. */
+        drop(l, RXP_R_CUT);
+    }
+}
+
+/**
+ * @brief Reads registers 26 to 41.
+ * @param l      The module.
+ * @param now_ms The time, ms.
+ * @param xchg   The carrier.
+ * @param ctx    Its context.
+ */
+static void read_us(rx_pass_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
+                    void *ctx)
+{
+    const rx_link_xfer_t x = { false, LINK_PAGE_RX_PASS, (uint8_t)LINK_RP_US,
+                               (uint8_t)LINK_RP_CHANNELS, { 0u } };
+    uint16_t regs[LINK_MAX_REGS] = { 0u };
+
+    l->us_ms = now_ms;
+    if (exchange(l, &x, regs, xchg, ctx) == RX_LINK_ACK) {
+        memcpy(&l->regs[LINK_RP_US], regs,
+               LINK_RP_CHANNELS * sizeof(regs[0]));
+    }
+}
+
+/**
+ * @brief The first frame of the map the IOmcu does not have.
+ * @param l The module.
+ * @return The frame, 0 to 3; LINK_RP_CHANNELS / 4 when the maps agree.
+ */
+static unsigned map_frame_due(const rx_pass_link_t *l)
+{
+    unsigned f;
+
+    for (f = 0u; f < LINK_RP_CHANNELS / FRAME_REGS; ++f) {
+        if (memcmp(&l->want_map[f * FRAME_REGS],
+                   &l->regs[LINK_RP_MAP + f * FRAME_REGS],
+                   FRAME_REGS * sizeof(l->want_map[0])) != 0) {
+            break;
+        }
+    }
+    return f;
+}
+
+/**
+ * @brief Writes one frame of the map.
+ * @param l      The module.
+ * @param f      The frame, 0 to 3.
+ * @param now_ms The time, ms.
+ * @param xchg   The carrier.
+ * @param ctx    Its context.
+ */
+static void write_map_frame(rx_pass_link_t *l, unsigned f, uint32_t now_ms,
+                            rx_link_xchg_fn xchg, void *ctx)
+{
+    rx_link_xfer_t x = { true, LINK_PAGE_RX_PASS,
+                         (uint8_t)(LINK_RP_MAP + f * FRAME_REGS),
+                         (uint8_t)FRAME_REGS, { 0u } };
+    uint16_t none[LINK_MAX_REGS];
+    int r;
+
+    memcpy(x.regs, &l->want_map[f * FRAME_REGS], sizeof(x.regs));
+    r = exchange(l, &x, none, xchg, ctx);
+    l->poll_now = true;
+    if (r == (int)LINK_NACK_BUSY) {
+        l->busy = true;
+        l->busy_ms = now_ms;
+    } else if (r == (int)LINK_NACK_BAD_VALUE) {
+        /* Not asked again until the panel's map changes. */
+        memcpy(l->refused_map, l->want_map, sizeof(l->refused_map));
+        l->map_refused = true;
+    } else if (r == RX_LINK_ACK) {
+        l->map_refused = false;
+    }
+}
+
+/**
+ * @brief Writes ENABLE.
+ * @param l      The module.
+ * @param value  0 or 1.
+ * @param xchg   The carrier.
+ * @param ctx    Its context.
+ * @return The carrier's result.
+ */
+static int write_enable(rx_pass_link_t *l, uint16_t value,
+                        rx_link_xchg_fn xchg, void *ctx)
+{
+    rx_link_xfer_t x = { true, LINK_PAGE_RX_PASS, (uint8_t)LINK_RP_ENABLE, 1u,
+                         { 0u } };
+    uint16_t none[LINK_MAX_REGS];
+    int r;
+
+    x.regs[0] = value;
+    r = exchange(l, &x, none, xchg, ctx);
+    l->poll_now = true;
+    return r;
+}
+
+unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
+                              bool line_run, rx_link_xchg_fn xchg, void *ctx)
+{
+    unsigned n = 0u;
+
+    if (l == NULL || xchg == NULL) {
+        return 0u;
+    }
+    l->now_ms = now_ms;
+    if (l->busy && DUE(now_ms, l->busy_ms, RXP_LINK_BUSY_MS)) {
+        l->busy = false;
+    }
+    if (!l->up || !l->has_page) {
+        return 0u;
+    }
+    if (l->want_on && !line_run && DUE(now_ms, l->ask_ms, RXP_LINK_OPEN_MS)) {
+        drop(l, RXP_R_LINE);
+    }
+    while (n < RXP_LINK_PASS_MAX && l->up && l->has_page) {
+        const uint32_t every = l->want_on || enabled(l) ? RXP_LINK_STATUS_MS
+                                                        : RXP_LINK_IDLE_MS;
+
+        if (!l->known || l->poll_now || !l->polled
+            || DUE(now_ms, l->status_ms, every)) {
+            if (l->polled && l->tries >= RXP_LINK_RETRIES
+                && !DUE(now_ms, l->status_ms, RXP_LINK_STATUS_MS)) {
+                break;
+            }
+            read_status(l, now_ms, xchg, ctx);
+            ++n;
+            continue;
+        }
+        if (!l->want_on && enabled(l)) {
+            /* OFF acts on the press, at any time. */
+            const int r = write_enable(l, 0u, xchg, ctx);
+
+            ++n;
+            if (r == RX_LINK_ACK) {
+                l->regs[LINK_RP_ENABLE] = 0u;
+            }
+            continue;
+        }
+        if (safe && !l->busy && map_frame_due(l) < LINK_RP_CHANNELS / FRAME_REGS
+            && !(l->map_refused
+                 && memcmp(l->want_map, l->refused_map,
+                           sizeof(l->want_map)) == 0)) {
+            write_map_frame(l, map_frame_due(l), now_ms, xchg, ctx);
+            ++n;
+            continue;
+        }
+        if (l->want_on && !enabled(l) && line_run && safe
+            && map_frame_due(l) == LINK_RP_CHANNELS / FRAME_REGS) {
+            const int r = write_enable(l, 1u, xchg, ctx);
+
+            ++n;
+            if (r == (int)LINK_NACK_BUSY) {
+                drop(l, RXP_R_ARMED);
+            } else if (r == (int)LINK_NACK_BAD_VALUE) {
+                drop(l, RXP_R_REFUSED);
+            } else if (r == RX_LINK_ACK) {
+                l->regs[LINK_RP_ENABLE] = 1u;
+                l->ran = true;
+            }
+            continue;
+        }
+        if (l->want_on && !enabled(l) && !safe) {
+            /* An ON that finds the bench ARMED is refused here. */
+            drop(l, RXP_R_ARMED);
+            continue;
+        }
+        if (l->want_on && !enabled(l) && l->map_refused
+            && memcmp(l->want_map, l->refused_map, sizeof(l->want_map)) == 0) {
+            /* The IOmcu cannot take the map this ON stands on. */
+            drop(l, RXP_R_MAP);
+            continue;
+        }
+        if (l->want_us && l->known && DUE(now_ms, l->us_ms, RXP_LINK_US_MS)) {
+            read_us(l, now_ms, xchg, ctx);
+            ++n;
+            continue;
+        }
+        break;
+    }
+    return n;
+}
+
+void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out)
+{
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    if (l == NULL) {
+        return;
+    }
+    out->up = l->up;
+    out->has_page = l->has_page;
+    out->known = l->known;
+    out->want_on = l->want_on;
+    out->reason = l->reason;
+    out->map_refused = l->map_refused;
+    if (l->known) {
+        out->enabled = l->regs[LINK_RP_ENABLE] != 0u;
+        out->state = out->enabled ? (uint8_t)l->regs[LINK_RP_STATE]
+                                  : (uint8_t)LINK_RXP_OFF;
+        out->flags = l->regs[LINK_RP_FLAGS];
+        out->frames = l->regs[LINK_RP_FRAMES];
+        out->bad = l->regs[LINK_RP_BAD];
+        out->age_ms = l->regs[LINK_RP_AGE_MS];
+        out->nch = (uint8_t)l->regs[LINK_RP_NCH];
+        out->fed = l->regs[LINK_RP_FED];
+        out->pulsing = l->regs[LINK_RP_PULSING];
+        memcpy(out->map, &l->regs[LINK_RP_MAP], sizeof(out->map));
+        memcpy(out->us, &l->regs[LINK_RP_US], sizeof(out->us));
+    }
+}
+
+/* --- from the screens to the task ---------------------------------------- */
+
+/** @brief The newest command: kind in bits 17 to 16 (1 ON, 2 OFF), bus in
+ *         bits 15 to 8, port in bits 7 to 0; 0 for none taken. */
+static atomic_uint s_cmd;
+/** @brief The map's entries, each one atomic: a poll that meets a post half
+ *         way gets old entries and new ones, and the next poll the new. */
+static atomic_ushort s_map[LINK_RP_CHANNELS];
+
+void rx_pass_cmd_on(uint8_t port, uint8_t bus)
+{
+    atomic_store(&s_cmd, (1u << 16) | ((unsigned)bus << 8)
+                             | (unsigned)(port & 3u));
+}
+
+void rx_pass_cmd_off(void)
+{
+    atomic_store(&s_cmd, 2u << 16);
+}
+
+unsigned rx_pass_cmd_poll(uint8_t *port, uint8_t *bus)
+{
+    const unsigned c = atomic_exchange(&s_cmd, 0u);
+
+    if (port != NULL) {
+        *port = (uint8_t)(c & 0xFFu);
+    }
+    if (bus != NULL) {
+        *bus = (uint8_t)((c >> 8) & 0xFFu);
+    }
+    return (c >> 16) & 3u;
+}
+
+/** @brief A screen shows the receiver's pulses. */
+static atomic_bool s_us;
+
+void rx_pass_us_post(bool on)
+{
+    atomic_store(&s_us, on);
+}
+
+bool rx_pass_us_poll(void)
+{
+    return atomic_load(&s_us);
+}
+
+void rx_pass_map_post(const uint16_t *map)
+{
+    if (map == NULL) {
+        return;
+    }
+    for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
+        atomic_store(&s_map[k], map[k]);
+    }
+}
+
+void rx_pass_map_set(unsigned k, uint16_t entry)
+{
+    if (k < LINK_RP_CHANNELS) {
+        atomic_store(&s_map[k], entry);
+    }
+}
+
+void rx_pass_map_poll(uint16_t *map)
+{
+    if (map == NULL) {
+        return;
+    }
+    for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
+        map[k] = atomic_load(&s_map[k]);
+    }
+}

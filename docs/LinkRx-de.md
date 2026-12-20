@@ -300,6 +300,38 @@ ein Fehler der Bench, und keiner schaltet für die Bench einen Ausgang ab. Die
 Link Quality von CRSF und ein Bus-Eingang auf S.BUS-Ausgang über die Zuordnung
 gehören nicht dazu.
 
+### Das Ende im Panel
+
+Das Panel hält die Leitung und die Zuordnung für die Durchleitung; der
+RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antippt.
+(`shared/bench/rx_pass_link.c`, Anbindung in `firmware/panel/main/panel_rx.c`.)
+
+- EIN fragt die Durchleitung auf einem Port und einem Bus an. Das Panel öffnet
+  die Leitung (`RX_CTL`) auf diesem Port und Bus, auch bei geschlossenem
+  RECEIVER-Bildschirm, schreibt die Zuordnung und schreibt `ENABLE` 1, sobald
+  `RX_CTL` auf diesem Port und Bus `RUN` liest und der Prüfstand SAFE ist. Die
+  Anfrage endet, wenn die Leitung 3000ms nach EIN nicht `RUN` ist.
+- Die Zuordnung geht in Frames zu 4 Registern (ein Link-Frame) zum IOmcu, nur
+  die Frames, die sich vom `MAP` des IOmcu unterscheiden, nur solange der
+  Prüfstand SAFE ist, auch bei ausgeschalteter Durchleitung. Einen Frame, den
+  der IOmcu mit `BUSY` beantwortet, sendet das Panel nach 1000ms erneut. Ein
+  Frame mit der Antwort `BAD_VALUE` wird nicht erneut gesendet, bis sich die
+  Zuordnung ändert, und ein EIN auf dieser Zuordnung endet sofort.
+- Die `RX_PASS`-Register 0 bis 25 werden alle 100ms gelesen, solange die Anfrage
+  steht oder `ENABLE` 1 liest, sonst alle 500ms. Die Register 26 bis 41 (die
+  Pulse des Empfängers) werden alle 100ms gelesen, solange ein Bildschirm sie
+  zeigt. Nach 3 Austauschen ohne Antwort in Folge gilt die Seite als unbekannt
+  und wird alle 100ms versucht.
+- AUS schreibt `ENABLE` 0 im nächsten 5ms-Durchlauf des Control-Tasks, in jedem
+  Prüfstandszustand.
+- Die Anfrage endet, und `ENABLE` wird nicht erneut geschrieben, wenn: der
+  IOmcu sie abgeschnitten hat (`ENABLE` liest 0, nachdem es 1 las), `ENABLE` 1
+  mit `BUSY` oder `BAD_VALUE` beantwortet wird, der eigene Stopp des Panels
+  kommt, der Link ausfällt oder der IOmcu `BAD_PAGE` antwortet. Der Weg zurück
+  ist ein neues EIN.
+- Ein Panel an einem IOmcu vor 4.53 oder ohne `LINK_CAP_RECEIVER` sendet nichts
+  an die Seite.
+
 ### Register
 
 `RX_PASS` hat 42 Register.

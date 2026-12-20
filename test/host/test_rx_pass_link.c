@@ -1,0 +1,615 @@
+/*
+ * The panel's end of RX_PASS (rx_pass_link.c) against the IOmcu's page
+ * (rx_pass.c): the map, ENABLE, the status read, and every way the ask ends.
+ * One pass of the IOmcu is 1ms; the panel's service runs every 5ms.  Time
+ * limits are tested at the limit and one ms either side.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <string.h>
+
+#include "greatest.h"
+
+#include "rx_pass_link.h"
+#include "rx_pass_rig.h"
+
+static rx_pass_link_t g_l;
+static unsigned g_exch;       /* exchanges made */
+static unsigned g_writes;     /* writes among them */
+static unsigned g_reads;      /* reads among them */
+static unsigned g_us_reads;   /* reads of the pulses */
+static unsigned g_deaf;       /* the IOmcu answers nothing */
+static int g_bad_page;        /* the board refuses the page */
+static bool g_safe;           /* the bench is SAFE */
+static bool g_hw_line;        /* the receiver line listens */
+static uint16_t g_map[LINK_RP_CHANNELS];
+static bool g_want_us;
+
+/* The IOmcu's end of the exchange: the page as the firmware serves it. */
+static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
+{
+    (void)ctx;
+    ++g_exch;
+    if (g_deaf != 0u) {
+        return RX_LINK_NO_ANSWER;
+    }
+    if (g_bad_page != 0) {
+        return (int)LINK_NACK_BAD_PAGE;
+    }
+    if (x->page != LINK_PAGE_RX_PASS) {
+        return (int)LINK_NACK_BAD_PAGE;
+    }
+    if (x->write) {
+        ++g_writes;
+        return (int)wr(x->off, x->n, x->regs);
+    }
+    ++g_reads;
+    if (x->off >= (uint8_t)LINK_RP_US) {
+        ++g_us_reads;
+    }
+    rx_pass_read(&g_p, x->off, x->n, regs, g_ms);
+    return RX_LINK_ACK;
+}
+
+static void fresh_link_at(uint32_t ms)
+{
+    fresh_at(ms);
+    memset(g_map, 0, sizeof(g_map));
+    g_exch = g_writes = g_reads = g_us_reads = 0u;
+    g_deaf = 0u;
+    g_bad_page = 0;
+    g_safe = true;
+    g_hw_line = true;
+    g_want_us = false;
+    rx_pass_link_init(&g_l);
+    rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS, LINK_CAP_RECEIVER);
+}
+
+static void fresh_link(void)
+{
+    fresh_link_at(100000u);
+}
+
+/* @p n ms of both ends: the IOmcu's pass each ms, the panel's every 5th. */
+static void run(unsigned n)
+{
+    for (unsigned i = 0u; i < n; ++i) {
+        g_line = g_hw_line;
+        tick(1u);
+        if (g_ms % 5u == 0u) {
+            g_hw_line = g_line;
+            (void)rx_pass_link_service(&g_l, g_ms, g_safe, g_hw_line, xchg,
+                                       NULL);
+        }
+    }
+}
+
+static void ask(unsigned cmd)
+{
+    rx_pass_link_ask(&g_l, cmd, 1u, (uint8_t)RXBUS_SBUS, g_map, g_want_us,
+                     g_ms);
+}
+
+static rx_pass_feed_t feed(void)
+{
+    rx_pass_feed_t f;
+
+    rx_pass_link_feed(&g_l, &f);
+    return f;
+}
+
+/* All 16 entries: bank channel k+1 follows receiver channel k+1. */
+static void map_1_to_4_panel(void)
+{
+    for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
+        g_map[k] = (uint16_t)(k + 1u);
+    }
+}
+
+TEST_CASE(on_writes_the_map_in_four_frames_then_enable_and_the_iomcu_waits)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    CHECK_EQ(g_writes, 5u);
+    CHECK_EQ(reg(LINK_RP_MAP), 1u);
+    CHECK_EQ(reg(LINK_RP_MAP + 3u), 4u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    CHECK_EQ(rx_pass_state(&g_p), LINK_RXP_WAIT);
+    CHECK(feed().want_on);
+    CHECK(feed().enabled);
+    CHECK_EQ(feed().state, LINK_RXP_WAIT);
+}
+
+TEST_CASE(a_frame_of_the_map_is_written_only_when_it_differs)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    CHECK_EQ(g_writes, 5u);
+    g_map[9] = 7u;
+    ask(0u);
+    CHECK_EQ(g_writes, 5u);
+    /* The bench is ARMED: the IOmcu would answer BUSY, so nothing goes. */
+    g_safe = false;
+    run(60u);
+    CHECK_EQ(g_writes, 5u);
+    g_safe = true;
+    run(60u);
+    CHECK_EQ(g_writes, 6u);
+    CHECK_EQ(reg(LINK_RP_MAP + 9u), 7u);
+}
+
+TEST_CASE(the_map_goes_also_while_the_pass_through_is_off)
+{
+    fresh_link();
+    g_map[0] = 3u;
+    g_map[1] = (uint16_t)(2u | LINK_RP_MAP_REVERSE);
+    ask(0u);
+    run(60u);
+    CHECK_EQ(g_writes, 1u);
+    CHECK_EQ(reg(LINK_RP_MAP), 3u);
+    CHECK_EQ(reg(LINK_RP_MAP + 1u), 0x102u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+}
+
+TEST_CASE(a_map_frame_the_iomcu_refuses_is_not_sent_again_until_it_changes)
+{
+    fresh_link();
+    g_map[0] = 17u;
+    ask(0u);
+    run(200u);
+    CHECK_EQ(g_writes, 1u);
+    CHECK(feed().map_refused);
+    g_map[0] = 5u;
+    ask(0u);
+    run(60u);
+    CHECK_EQ(g_writes, 2u);
+    CHECK(!feed().map_refused);
+    CHECK_EQ(reg(LINK_RP_MAP), 5u);
+}
+
+TEST_CASE(an_on_on_a_map_the_iomcu_refuses_ends_with_the_reason_map)
+{
+    fresh_link();
+    g_map[2] = 40u;
+    ask(1u);
+    run(200u);
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_MAP);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+}
+
+TEST_CASE(a_busy_map_frame_is_sent_again_after_1000ms_and_not_before)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    arm();
+    g_safe = true;                    /* the panel believes SAFE, the IOmcu is ARMED */
+    ask(0u);
+    run(10u);
+    CHECK_EQ(g_writes, 1u);
+    run(980u);
+    CHECK_EQ(g_writes, 1u);
+    run(30u);
+    CHECK_EQ(g_writes, 2u);
+}
+
+TEST_CASE(off_acts_in_the_pass_that_sees_it_and_without_the_safe_state)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    arm();
+    g_safe = false;
+    ask(2u);
+    run(5u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    CHECK_EQ(rx_pass_state(&g_p), LINK_RXP_OFF);
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_NONE);
+}
+
+TEST_CASE(on_with_the_bench_armed_ends_with_the_reason_armed_and_writes_nothing)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    g_safe = false;
+    ask(1u);
+    run(40u);
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_ARMED);
+    CHECK_EQ(g_writes, 0u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+}
+
+TEST_CASE(an_enable_the_iomcu_answers_busy_ends_with_the_reason_armed)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(0u);
+    run(40u);
+    arm();                            /* armed between the check and the write */
+    ask(1u);
+    run(40u);
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_ARMED);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+}
+
+TEST_CASE(a_line_that_does_not_listen_ends_the_ask_at_3000ms_and_not_before)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    g_hw_line = false;
+    ask(1u);
+    run(2990u);
+    CHECK(feed().want_on);
+    run(20u);
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_LINE);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+}
+
+TEST_CASE(a_line_that_listens_late_in_the_window_still_takes_the_enable)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    g_hw_line = false;
+    ask(1u);
+    run(2900u);
+    g_hw_line = true;
+    run(60u);
+    CHECK(feed().want_on);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+}
+
+TEST_CASE(the_iomcu_cutting_it_ends_the_ask_and_it_stays_off)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    g_hw_line = false;                 /* a STOP, a CLOSE or a lost link */
+    run(250u);
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_CUT);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    CHECK((feed().flags & LINK_RP_F_CUT) != 0u);
+    g_hw_line = true;
+    run(500u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    CHECK(!feed().want_on);
+}
+
+TEST_CASE(a_new_on_after_a_cut_runs_again)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    g_hw_line = false;
+    run(250u);
+    CHECK(!feed().want_on);
+    g_hw_line = true;
+    ask(1u);
+    run(100u);
+    CHECK(feed().want_on);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+}
+
+TEST_CASE(the_panels_stop_ends_the_ask_with_the_reason_stop)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    rx_pass_link_stop(&g_l);
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_STOP);
+    run(30u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+}
+
+TEST_CASE(a_stop_leaves_an_ask_that_was_never_made_alone)
+{
+    fresh_link();
+    rx_pass_link_stop(&g_l);
+    CHECK_EQ(feed().reason, RXP_R_NONE);
+}
+
+TEST_CASE(the_link_going_down_ends_the_ask_and_a_new_link_reads_again)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    rx_pass_link_lost(&g_l);
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_LINK);
+    CHECK(!feed().up);
+    CHECK(!feed().known);
+    {
+        const unsigned before = g_exch;
+
+        run(50u);
+        CHECK_EQ(g_exch, before);
+    }
+    rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS, LINK_CAP_RECEIVER);
+    run(20u);
+    CHECK(feed().known);
+}
+
+TEST_CASE(an_iomcu_before_4_53_or_without_the_receiver_pages_is_left_alone)
+{
+    fresh_link();
+    rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS - 1u, LINK_CAP_RECEIVER);
+    ask(1u);
+    run(100u);
+    CHECK_EQ(g_exch, 0u);
+    CHECK(!feed().has_page);
+    rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS, 0u);
+    run(100u);
+    CHECK_EQ(g_exch, 0u);
+    CHECK(!feed().has_page);
+}
+
+TEST_CASE(a_minor_of_4_53_exactly_has_the_page)
+{
+    fresh_link();
+    rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS, LINK_CAP_RECEIVER);
+    CHECK(feed().has_page);
+}
+
+TEST_CASE(a_board_that_refuses_the_page_ends_the_ask_and_is_left_alone)
+{
+    fresh_link();
+    g_bad_page = 1;
+    ask(1u);
+    run(60u);
+    CHECK(!feed().has_page);
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_REFUSED);
+    {
+        const unsigned before = g_exch;
+
+        run(500u);
+        CHECK_EQ(g_exch, before);
+    }
+}
+
+TEST_CASE(the_status_is_read_every_500ms_idle_and_every_100ms_while_on)
+{
+    fresh_link();
+    run(10u);
+    {
+        const unsigned r0 = g_reads;
+
+        run(1000u);
+        CHECK_EQ(g_reads - r0, 2u);
+    }
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    {
+        const unsigned r0 = g_reads;
+
+        run(1000u);
+        CHECK_EQ(g_reads - r0, 10u);
+    }
+}
+
+TEST_CASE(the_pulses_are_read_only_while_a_screen_asks_every_100ms)
+{
+    fresh_link();
+    run(200u);
+    CHECK_EQ(g_us_reads, 0u);
+    g_want_us = true;
+    ask(0u);
+    run(1000u);
+    CHECK_EQ(g_us_reads, 10u);
+    g_want_us = false;
+    ask(0u);
+    run(500u);
+    CHECK_EQ(g_us_reads, 10u);
+}
+
+TEST_CASE(three_unanswered_exchanges_take_the_page_unknown_and_polling_slows)
+{
+    fresh_link();
+    run(20u);
+    CHECK(feed().known);
+    g_deaf = 1u;
+    ask(0u);
+    run(1400u);
+    CHECK(feed().known);                /* two reads missed */
+    run(200u);
+    CHECK(!feed().known);
+    {
+        const unsigned before = g_exch;
+
+        run(1000u);
+        /* One try every 100ms, not every 5ms pass. */
+        CHECK(g_exch - before <= 11u);
+        CHECK(g_exch - before >= 9u);
+    }
+    g_deaf = 0u;
+    run(200u);
+    CHECK(feed().known);
+}
+
+TEST_CASE(frames_of_the_receiver_reach_the_feed_with_state_pulses_and_counts)
+{
+    uint16_t us[16];
+
+    fresh_link();
+    map_1_to_4_panel();
+    g_want_us = true;
+    ask(1u);
+    run(100u);
+    arm();
+    g_safe = false;
+    all_us(us, 1700u);
+    for (unsigned i = 0u; i < 6u; ++i) {
+        sbus_frame(us, false, false);
+        run(6u);
+    }
+    run(120u);
+    {
+        const rx_pass_feed_t f = feed();
+
+        CHECK_EQ(f.state, LINK_RXP_LIVE);
+        CHECK_EQ(f.fed, 0xFFFFu);
+        CHECK_EQ(f.pulsing, 0xFFFFu);
+        CHECK_EQ(f.nch, 16u);
+        CHECK(f.frames >= 6u);
+        CHECK(f.us[0] >= 1690u && f.us[0] <= 1710u);
+        CHECK_EQ(f.map[0], 1u);
+    }
+}
+
+TEST_CASE(the_failsafe_state_is_fed_and_off_reads_off_whatever_the_iomcu_kept)
+{
+    uint16_t us[16];
+
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    arm();
+    g_safe = false;
+    all_us(us, 1500u);
+    sbus_frame(us, true, false);
+    run(20u);
+    CHECK_EQ(feed().state, LINK_RXP_FAILSAFE);
+    ask(2u);
+    run(10u);
+    CHECK_EQ(feed().state, LINK_RXP_OFF);
+}
+
+TEST_CASE(commands_are_taken_once_and_the_newest_wins)
+{
+    uint8_t port = 9u;
+    uint8_t bus = 9u;
+
+    (void)rx_pass_cmd_poll(&port, &bus);
+    CHECK_EQ(rx_pass_cmd_poll(&port, &bus), 0u);
+    rx_pass_cmd_on(2u, (uint8_t)RXBUS_SUMD);
+    CHECK_EQ(rx_pass_cmd_poll(&port, &bus), 1u);
+    CHECK_EQ(port, 2u);
+    CHECK_EQ(bus, (uint8_t)RXBUS_SUMD);
+    CHECK_EQ(rx_pass_cmd_poll(&port, &bus), 0u);
+    rx_pass_cmd_on(1u, (uint8_t)RXBUS_SBUS);
+    rx_pass_cmd_off();
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 2u);
+    rx_pass_cmd_off();
+    rx_pass_cmd_on(7u, (uint8_t)RXBUS_SBUS);
+    CHECK_EQ(rx_pass_cmd_poll(&port, &bus), 1u);
+    CHECK_EQ(port, 3u);                /* the port is 0 to 3 */
+}
+
+TEST_CASE(the_map_posted_by_the_screens_is_read_back_entry_by_entry)
+{
+    uint16_t m[LINK_RP_CHANNELS];
+    uint16_t back[LINK_RP_CHANNELS];
+
+    for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
+        m[k] = (uint16_t)(k + 1u);
+    }
+    rx_pass_map_post(m);
+    rx_pass_map_set(3u, (uint16_t)(9u | LINK_RP_MAP_REVERSE));
+    rx_pass_map_set(16u, 5u);          /* past the end: ignored */
+    rx_pass_map_poll(back);
+    CHECK_EQ(back[0], 1u);
+    CHECK_EQ(back[3], 0x109u);
+    CHECK_EQ(back[15], 16u);
+    rx_pass_map_post(NULL);
+    rx_pass_map_poll(NULL);
+    rx_pass_us_post(true);
+    CHECK(rx_pass_us_poll());
+    rx_pass_us_post(false);
+    CHECK(!rx_pass_us_poll());
+}
+
+TEST_CASE(null_arguments_are_taken_as_nothing)
+{
+    rx_pass_feed_t f;
+
+    rx_pass_link_init(NULL);
+    rx_pass_link_came_up(NULL, 1u, 1u);
+    rx_pass_link_lost(NULL);
+    rx_pass_link_stop(NULL);
+    rx_pass_link_ask(NULL, 1u, 0u, 0u, NULL, false, 0u);
+    CHECK(!rx_pass_link_wants_line(NULL));
+    CHECK_EQ(rx_pass_link_service(NULL, 0u, true, true, xchg, NULL), 0u);
+    fresh_link();
+    CHECK_EQ(rx_pass_link_service(&g_l, 0u, true, true, NULL, NULL), 0u);
+    rx_pass_link_feed(NULL, &f);
+    rx_pass_link_feed(&g_l, NULL);
+    rx_pass_link_feed(NULL, NULL);
+}
+
+TEST_CASE(wants_line_from_on_until_the_ask_ends)
+{
+    fresh_link();
+    CHECK(!rx_pass_link_wants_line(&g_l));
+    ask(1u);
+    CHECK(rx_pass_link_wants_line(&g_l));
+    CHECK_EQ(g_l.port, 1u);
+    CHECK_EQ(g_l.bus, (uint8_t)RXBUS_SBUS);
+    ask(2u);
+    CHECK(!rx_pass_link_wants_line(&g_l));
+}
+
+TEST_CASE(the_time_wraps_at_2_pow_32_ms)
+{
+    fresh_link_at(0xFFFFFFFFu - 1500u);
+    map_1_to_4_panel();
+    g_hw_line = false;
+    ask(1u);
+    run(2990u);                         /* 1500ms before the wrap, 1490 after */
+    CHECK(g_ms < 2000u);
+    CHECK(feed().want_on);
+    run(20u);
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_LINE);
+}
+
+int main(void)
+{
+    RUN(on_writes_the_map_in_four_frames_then_enable_and_the_iomcu_waits);
+    RUN(a_frame_of_the_map_is_written_only_when_it_differs);
+    RUN(the_map_goes_also_while_the_pass_through_is_off);
+    RUN(a_map_frame_the_iomcu_refuses_is_not_sent_again_until_it_changes);
+    RUN(an_on_on_a_map_the_iomcu_refuses_ends_with_the_reason_map);
+    RUN(a_busy_map_frame_is_sent_again_after_1000ms_and_not_before);
+    RUN(off_acts_in_the_pass_that_sees_it_and_without_the_safe_state);
+    RUN(on_with_the_bench_armed_ends_with_the_reason_armed_and_writes_nothing);
+    RUN(an_enable_the_iomcu_answers_busy_ends_with_the_reason_armed);
+    RUN(a_line_that_does_not_listen_ends_the_ask_at_3000ms_and_not_before);
+    RUN(a_line_that_listens_late_in_the_window_still_takes_the_enable);
+    RUN(the_iomcu_cutting_it_ends_the_ask_and_it_stays_off);
+    RUN(a_new_on_after_a_cut_runs_again);
+    RUN(the_panels_stop_ends_the_ask_with_the_reason_stop);
+    RUN(a_stop_leaves_an_ask_that_was_never_made_alone);
+    RUN(the_link_going_down_ends_the_ask_and_a_new_link_reads_again);
+    RUN(an_iomcu_before_4_53_or_without_the_receiver_pages_is_left_alone);
+    RUN(a_minor_of_4_53_exactly_has_the_page);
+    RUN(a_board_that_refuses_the_page_ends_the_ask_and_is_left_alone);
+    RUN(the_status_is_read_every_500ms_idle_and_every_100ms_while_on);
+    RUN(the_pulses_are_read_only_while_a_screen_asks_every_100ms);
+    RUN(three_unanswered_exchanges_take_the_page_unknown_and_polling_slows);
+    RUN(frames_of_the_receiver_reach_the_feed_with_state_pulses_and_counts);
+    RUN(the_failsafe_state_is_fed_and_off_reads_off_whatever_the_iomcu_kept);
+    RUN(commands_are_taken_once_and_the_newest_wins);
+    RUN(the_map_posted_by_the_screens_is_read_back_entry_by_entry);
+    RUN(null_arguments_are_taken_as_nothing);
+    RUN(wants_line_from_on_until_the_ask_ends);
+    RUN(the_time_wraps_at_2_pow_32_ms);
+    return test_summary("rx_pass_link");
+}

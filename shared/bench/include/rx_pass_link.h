@@ -1,0 +1,263 @@
+/**
+ * @file
+ * @brief The panel's end of RX_PASS (docs/LinkRx.md): the master switch of the
+ *        pass-through of a bus receiver to the PWM outputs, the map of bank
+ *        channels, the status read every 100ms and the line held without the
+ *        RECEIVER screen.
+ *
+ * The user's taps are commands (rx_pass_cmd_on(), rx_pass_cmd_off()); the map
+ * is a level (rx_pass_map_post()).  rx_pass_link_service() runs every pass of
+ * the control task and, in at most RXP_LINK_PASS_MAX exchanges:
+ *
+ *  - reads RX_PASS registers 0 to 25 every 100ms while the pass-through is
+ *    asked for or runs, every 500ms otherwise, and registers 26 to 41 (the
+ *    receiver's pulses) every 100ms while a screen shows them;
+ *  - writes the map to the IOmcu a frame of 4 registers at a time while the
+ *    bank is SAFE, whenever the IOmcu's map differs from the panel's, also with
+ *    the pass-through off: an IOmcu that restarted gets it again;
+ *  - after ON, waits for the receiver line (rx_link.h) to listen on the asked
+ *    port and bus, for at most RXP_LINK_OPEN_MS, then writes ENABLE 1;
+ *  - writes ENABLE 0 at once after OFF, in the pass that sees it.
+ *
+ * The module drops the ask itself when the IOmcu cuts the pass-through (STOP,
+ * ABORT, CLOSE, a stop edge, a lost heartbeat or link: ENABLE reads 0 with
+ * FLAGS bit 2), when ENABLE 1 is refused, when the line does not listen in
+ * time, when the panel's own stop edge comes and when the link goes down: the
+ * way back is a new tap.  Nothing is kept across a restart of either end.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#ifndef RCBENCH_RX_PASS_LINK_H
+#define RCBENCH_RX_PASS_LINK_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "link_pages.h"
+#include "rx_link.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief The protocol minor whose IOmcu has the page. */
+#define RXP_LINK_MINOR LINK_MINOR_RX_PASS
+/** @brief RX_PASS is read this often while it is asked for or runs, ms. */
+#define RXP_LINK_STATUS_MS 100u
+/** @brief RX_PASS is read this often otherwise, ms. */
+#define RXP_LINK_IDLE_MS 500u
+/** @brief The receiver's pulses are read this often while a screen shows
+ *         them, ms. */
+#define RXP_LINK_US_MS 100u
+/** @brief The line has to listen this soon after ON, ms. */
+#define RXP_LINK_OPEN_MS 3000u
+/** @brief A map frame the IOmcu answered BUSY is sent again after this, ms. */
+#define RXP_LINK_BUSY_MS 1000u
+/** @brief Exchanges one rx_pass_link_service() call makes at most. */
+#define RXP_LINK_PASS_MAX 4u
+/** @brief Exchanges without an answer, in a row, that take the link down. */
+#define RXP_LINK_RETRIES 3u
+/** @brief Registers of RX_PASS that are read as the status: 0 to 25. */
+#define RXP_LINK_STATUS_REGS (LINK_RP_MAP + LINK_RP_CHANNELS)
+
+/** @brief Why the master switch went off by itself, or why it is off. */
+typedef enum {
+    RXP_R_NONE = 0, /**< nothing: off by the user's tap, or never on         */
+    RXP_R_LINE,     /**< the line did not listen on the asked port and bus
+                         within RXP_LINK_OPEN_MS                             */
+    RXP_R_ARMED,    /**< ENABLE 1 refused: the bank is ARMED                 */
+    RXP_R_REFUSED,  /**< ENABLE 1 refused for the line or the bus            */
+    RXP_R_CUT,      /**< the IOmcu cut it: a stop, a CLOSE, a lost link      */
+    RXP_R_STOP,     /**< the panel's own stop                                */
+    RXP_R_LINK,     /**< the link went down                                  */
+    RXP_R_MAP,      /**< the IOmcu refused a frame of the map                */
+    RXP_R_COUNT     /**< reasons                                             */
+} rxp_reason_t;
+
+/** @brief What a screen draws of the pass-through. */
+typedef struct {
+    bool     up;        /**< an IOmcu answers                              */
+    bool     has_page;  /**< and has RX_PASS (4.53, LINK_CAP_RECEIVER)     */
+    bool     known;     /**< RX_PASS was read since the link came up       */
+    bool     want_on;   /**< the user asked for it and no end has cut it   */
+    bool     enabled;   /**< the IOmcu says ENABLE 1                       */
+    uint8_t  state;     /**< the IOmcu's link_rxp_state_t; OFF when not enabled */
+    uint8_t  reason;    /**< an rxp_reason_t                               */
+    uint8_t  nch;       /**< channels in the newest good frame             */
+    uint16_t flags;     /**< LINK_RP_F_*                                   */
+    uint16_t frames;    /**< good frames since ENABLE, modulo 65536        */
+    uint16_t bad;       /**< frames dropped since ENABLE                   */
+    uint16_t age_ms;    /**< ms since the last good frame; 65535 for none  */
+    uint16_t fed;       /**< bit k: bank channel k+1 is mapped (IOmcu)     */
+    uint16_t pulsing;   /**< bit k: it carries the receiver's value        */
+    uint16_t map[LINK_RP_CHANNELS]; /**< the IOmcu's MAP                   */
+    uint16_t us[LINK_RP_CHANNELS];  /**< receiver channels 1 to 16, us; 0 for
+                                         none or not read                  */
+    bool     map_refused; /**< the IOmcu refused a map frame               */
+} rx_pass_feed_t;
+
+/** @brief The module's state.  Control task only. */
+typedef struct {
+    bool     up;           /**< an IOmcu answers                           */
+    bool     has_page;     /**< it has the page                            */
+    bool     known;        /**< RX_PASS was read since the link came up    */
+    bool     polled;       /**< status_ms means something                  */
+    bool     poll_now;     /**< a status read is owed at once              */
+    bool     want_on;      /**< the user asked and nothing cut it          */
+    bool     want_us;      /**< a screen shows the receiver's pulses       */
+    bool     ran;          /**< ENABLE read 1 since the ask                */
+    uint8_t  reason;       /**< an rxp_reason_t                            */
+    uint8_t  tries;        /**< exchanges unanswered in a row              */
+    uint8_t  port;         /**< the programming port ON asked for          */
+    uint8_t  bus;          /**< the bus it asked for, an rxbus_id_t        */
+    uint32_t ask_ms;       /**< when ON was taken                          */
+    uint32_t status_ms;    /**< when registers 0 to 25 were last read      */
+    uint32_t us_ms;        /**< when registers 26 to 41 were last read     */
+    uint32_t busy_ms;      /**< when a map frame was answered BUSY         */
+    bool     busy;         /**< busy_ms means something                    */
+    bool     map_refused;  /**< a map frame was refused for its values     */
+    uint16_t want_map[LINK_RP_CHANNELS];    /**< the panel's map           */
+    uint16_t refused_map[LINK_RP_CHANNELS]; /**< the map the IOmcu refused */
+    uint16_t regs[LINK_RP_COUNT];           /**< RX_PASS as last read      */
+    uint32_t now_ms;       /**< the time of the last service call          */
+} rx_pass_link_t;
+
+/**
+ * @brief Clears the module.
+ * @param l The module.
+ */
+void rx_pass_link_init(rx_pass_link_t *l);
+
+/**
+ * @brief Tells it an IOmcu answered the identity read.
+ * @param l     The module.
+ * @param minor The IOmcu's protocol minor.
+ * @param caps  Its IDENTITY capability bitmap; the page needs
+ *              LINK_CAP_RECEIVER and a minor of RXP_LINK_MINOR or more.
+ */
+void rx_pass_link_came_up(rx_pass_link_t *l, uint16_t minor, uint16_t caps);
+
+/**
+ * @brief Tells it the link is gone: the ask ends with the reason RXP_R_LINK
+ *        when it stood.
+ * @param l The module.
+ */
+void rx_pass_link_lost(rx_pass_link_t *l);
+
+/**
+ * @brief The panel's own stop (a press, an error): the ask ends at once with
+ *        the reason RXP_R_STOP.  The IOmcu's end is stopped by rx_link_stop().
+ * @param l The module.
+ */
+void rx_pass_link_stop(rx_pass_link_t *l);
+
+/**
+ * @brief Takes a command and the map from the screens, once a pass.
+ * @param l      The module.
+ * @param cmd    0 none, 1 ON, 2 OFF: see rx_pass_cmd_poll().
+ * @param port   The port of an ON.
+ * @param bus    The bus of an ON, an rxbus_id_t.
+ * @param map    The panel's map, LINK_RP_CHANNELS registers (LINK_RP_MAP_CH
+ *               and LINK_RP_MAP_REVERSE); NULL leaves it.
+ * @param want_us true while a screen shows the receiver's pulses.
+ * @param now_ms The time, ms.
+ */
+void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
+                      uint8_t bus, const uint16_t *map, bool want_us,
+                      uint32_t now_ms);
+
+/**
+ * @brief Whether the pass-through needs the receiver line open: it is asked
+ *        for or runs.
+ * @param l The module.
+ * @return true from ON until the ask ends.
+ */
+bool rx_pass_link_wants_line(const rx_pass_link_t *l);
+
+/**
+ * @brief The control task's call: up to RXP_LINK_PASS_MAX exchanges.
+ * @param l        The module.
+ * @param now_ms   The time, ms, wrapping.
+ * @param safe     The bench is SAFE: no role armed.
+ * @param line_run The receiver line listens on the port and bus that were
+ *                 asked (rx_link_running()).
+ * @param xchg     The exchange (rx_link.h).
+ * @param ctx      Its context.
+ * @return The exchanges made.
+ */
+unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
+                              bool line_run, rx_link_xchg_fn xchg, void *ctx);
+
+/**
+ * @brief What a screen draws.
+ * @param l   The module.
+ * @param out Receives it.
+ */
+void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out);
+
+/* --------------------------------------------- from the screens to the task */
+
+/**
+ * @brief ON, from a screen's tap: the pass-through is asked for on the port
+ *        and bus the receiver line is opened with.
+ *
+ * @param port The programming port, 0 to 3.
+ * @param bus  The bus, an rxbus_id_t.
+ */
+void rx_pass_cmd_on(uint8_t port, uint8_t bus);
+
+/** @brief OFF, from a screen's tap; acts in the control task's next pass. */
+void rx_pass_cmd_off(void);
+
+/**
+ * @brief The control task's read of the command: each tap is taken once.
+ * @param port Receives the port of an ON, if not NULL.
+ * @param bus  Receives its bus, if not NULL.
+ * @return 0 none, 1 ON, 2 OFF; a later command replaces an earlier one that
+ *         was not taken.
+ */
+unsigned rx_pass_cmd_poll(uint8_t *port, uint8_t *bus);
+
+/**
+ * @brief A screen shows the receiver's pulses (RX_PASS registers 26 to 41):
+ *        they are read while it asks, every RXP_LINK_US_MS.
+ *
+ * @param on true while the screen is shown.
+ */
+void rx_pass_us_post(bool on);
+
+/**
+ * @brief The control task's read of the ask for the pulses.
+ *
+ * @return true while a screen shows them.
+ */
+bool rx_pass_us_poll(void);
+
+/**
+ * @brief The map, from the screens: one register for each of the bank's
+ *        channels 1 to 16.
+ *
+ * @param map LINK_RP_CHANNELS registers.
+ */
+void rx_pass_map_post(const uint16_t *map);
+
+/**
+ * @brief One entry of the map.
+ *
+ * @param k     The bank channel, 0 to 15.
+ * @param entry LINK_RP_MAP_CH and LINK_RP_MAP_REVERSE.
+ */
+void rx_pass_map_set(unsigned k, uint16_t entry);
+
+/**
+ * @brief The control task's read of the map.
+ *
+ * @param map Receives LINK_RP_CHANNELS registers.
+ */
+void rx_pass_map_poll(uint16_t *map);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* RCBENCH_RX_PASS_LINK_H */

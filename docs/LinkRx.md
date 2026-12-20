@@ -284,6 +284,35 @@ silent line are states of this page; none of them is a bench error and none
 switches an output off for the bench. CRSF's link quality and a bus in to S.BUS
 out through the map are not part of it.
 
+### The panel's end
+
+The panel holds the line and the map for the pass-through; the RECEIVER screen
+and the OUTPUTS screen only post what the user taps.
+(`shared/bench/rx_pass_link.c`, glue in `firmware/panel/main/panel_rx.c`.)
+
+- ON asks for the pass-through on a port and a bus. The panel opens the line
+  (`RX_CTL`) on that port and bus, also with the RECEIVER screen closed, writes
+  the map, and writes `ENABLE` 1 as soon as `RX_CTL` reads `RUN` on that port
+  and bus and the bench is SAFE. The ask ends when the line is not `RUN`
+  within 3000ms of ON.
+- The map goes to the IOmcu in frames of 4 registers (one link frame), only
+  the frames that differ from the IOmcu's own `MAP`, only while the bench is
+  SAFE, also with the pass-through off. A frame the IOmcu answers `BUSY` is
+  sent again after 1000ms. A frame answered `BAD_VALUE` is not sent again until
+  the map changes, and an ON on that map ends at once.
+- `RX_PASS` registers 0 to 25 are read every 100ms while the ask stands or
+  `ENABLE` reads 1, every 500ms otherwise. Registers 26 to 41 (the receiver's
+  pulses) are read every 100ms while a screen shows them. After 3 exchanges in
+  a row without an answer the page counts as unknown and is tried every 100ms.
+- OFF writes `ENABLE` 0 in the next 5ms pass of the control task, in any bench
+  state.
+- The ask ends, and `ENABLE` is not written again, when: the IOmcu cut it
+  (`ENABLE` reads 0 after it read 1), `ENABLE` 1 is answered `BUSY` or
+  `BAD_VALUE`, the panel's own stop comes, the link goes down, or the IOmcu
+  answers `BAD_PAGE`. The way back is a new ON.
+- A panel talking to an IOmcu before 4.53, or one without `LINK_CAP_RECEIVER`,
+  sends nothing to the page.
+
 ### Registers
 
 `RX_PASS` is 42 registers.

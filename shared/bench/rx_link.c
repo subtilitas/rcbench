@@ -141,6 +141,13 @@ bool rx_link_held(const rx_link_t *l, uint8_t *port)
     return true;
 }
 
+bool rx_link_running(const rx_link_t *l, uint8_t port, uint8_t bus)
+{
+    return l != NULL && l->known && state(l) == LINK_RX_RUN
+           && (uint8_t)l->regs[LINK_RC_PORT] == (uint8_t)(port & 3u)
+           && (uint8_t)l->regs[LINK_RC_BUS] == bus;
+}
+
 /**
  * @brief The little-endian 32-bit word at @p p.
  * @param p Four bytes.

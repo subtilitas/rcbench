@@ -2,7 +2,9 @@
  * @file
  * @brief The control task's half of the RECEIVER screen: the RX_CTL and
  *        RX_DATA pages' link module (rx_link.h), the screen's ask, a stop,
- *        and what the screen is fed.
+ *        and what the screen is fed; and the RX_PASS page's module
+ *        (rx_pass_link.h), which holds the line for the pass-through of the
+ *        receiver's channels to the PWM outputs.
  *
  * The RECEIVER screen (analyser_screen.h) posts what it asks with
  * rx_want_post(): the line open on a port with a bus, or closed.  rx_pass()
@@ -10,6 +12,9 @@
  * module, which makes at most RX_LINK_PASS_MAX exchanges.  Every stop this
  * end latches is the page's STOP operation.  The page holds no ARM and no
  * supply: the bench arms and drives its other outputs while it listens.
+ * While the pass-through is asked for or runs, its port and bus are the line's
+ * ask and the screen's is not: leaving the RECEIVER screen does not close the
+ * line under a running pass-through.
  * rx_publish() fills the screen's feed under the snapshot's lock.
  *
  * SPDX-License-Identifier: MIT
@@ -27,6 +32,9 @@
 /** @brief The receiver pages' module (4.51).  Control task only. */
 rx_link_t s_rx_link;
 
+/** @brief The RX_PASS page's module (4.53).  Control task only. */
+static rx_pass_link_t s_rxp_link;
+
 /** @brief The decoders the module feeds, one for each bus. */
 static rxbus_set_t  s_rx_set;
 /** @brief The stop count as last seen, for the edge. */
@@ -43,6 +51,7 @@ void rx_init(void)
 {
     rxbus_set_init(&s_rx_set);
     rx_link_init(&s_rx_link, rxbus_set_get(&s_rx_set, RXBUS_SBUS));
+    rx_pass_link_init(&s_rxp_link);
     s_rx_stops = arming_stop_count(&s_arm);
     s_rx_up = false;
 }
@@ -96,15 +105,36 @@ __attribute__((noinline)) void rx_pass(bool link_up)
         s_rx_minor = 0u;
         rx_link_came_up(&s_rx_link, minor, s_rx_caps);
     }
+    if (minor != 0u) {
+        rx_pass_link_came_up(&s_rxp_link, minor, s_rx_caps);
+    }
     if (s_rx_up && !link_up) {
         rx_link_lost(&s_rx_link);
+        rx_pass_link_lost(&s_rxp_link);
     }
     s_rx_up = link_up;
     if (stops != s_rx_stops) {
         s_rx_stops = stops;
         rx_link_stop(&s_rx_link);
+        rx_pass_link_stop(&s_rxp_link);
     }
     rx_want_poll(&open, &port, &bus, &restart);
+    {
+        /* The pass-through's ask comes first: it holds the line it runs on. */
+        uint8_t cport = 0u;
+        uint8_t cbus = 0u;
+        uint16_t map[LINK_RP_CHANNELS];
+        const unsigned cmd = rx_pass_cmd_poll(&cport, &cbus);
+
+        rx_pass_map_poll(map);
+        rx_pass_link_ask(&s_rxp_link, cmd, cport, cbus, map,
+                         rx_pass_us_poll(), now_ms());
+        if (rx_pass_link_wants_line(&s_rxp_link)) {
+            open = true;
+            port = s_rxp_link.port;
+            bus = s_rxp_link.bus;
+        }
+    }
     {
         /* A bus the panel has no decoder for opens S.BUS, as the screen's
          * list offers none. */
@@ -118,12 +148,17 @@ __attribute__((noinline)) void rx_pass(bool link_up)
     }
     if (link_up) {
         (void)rx_link_service(&s_rx_link, now_ms(), rx_xchg, NULL);
+        (void)rx_pass_link_service(
+            &s_rxp_link, now_ms(), !outputs_armed(&s_out),
+            rx_link_running(&s_rx_link, s_rxp_link.port, s_rxp_link.bus),
+            rx_xchg, NULL);
     }
 }
 
-void rx_publish(rx_link_feed_t *f)
+void rx_publish(rx_link_feed_t *f, rx_pass_feed_t *p)
 {
     rx_link_feed(&s_rx_link, now_ms(), f);
+    rx_pass_link_feed(&s_rxp_link, p);
 }
 
 void rx_ui_service(void)

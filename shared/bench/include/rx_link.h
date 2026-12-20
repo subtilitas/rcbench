@@ -245,6 +245,15 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out);
  */
 bool rx_link_held(const rx_link_t *l, uint8_t *port);
 
+/**
+ * @brief Whether the page holds the line and it listens on a port and bus.
+ * @param l    The module.
+ * @param port The programming port, 0 to 3.
+ * @param bus  The bus, an rxbus_id_t.
+ * @return true when RX_CTL was read as RUN on that port and bus.
+ */
+bool rx_link_running(const rx_link_t *l, uint8_t port, uint8_t bus);
+
 /* --------------------------------------------- from the screen to the task */
 
 /**
