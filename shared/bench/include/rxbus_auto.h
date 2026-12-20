@@ -107,6 +107,13 @@ rxbus_id_t rxbus_auto_at(unsigned i);
 void rxbus_auto_reset(rxbus_auto_t *a);
 
 /**
+ * @brief Stands still: the line is parked.  No time counts and no bus is
+ *        given up while it is; the state and the bus asked stay as they are.
+ * @param a The machine.
+ */
+void rxbus_auto_hold(rxbus_auto_t *a);
+
+/**
  * @brief The bus to ask for now.
  * @param a The machine.
  * @return A bus of the order.

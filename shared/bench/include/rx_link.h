@@ -155,6 +155,10 @@ typedef struct {
     bool     open_sent;    /**< an OPEN went and its answer is not read     */
     uint32_t refused_ms;   /**< when the refusal was read                   */
     bool     stop_owed;    /**< a STOP is to be sent                        */
+    bool     parked;       /**< a STOP was asked or the page reads STOPPED:
+                                no OPEN follows until the user asks again
+                                (rx_link_restart(), or a change of bus, port
+                                or of the screen's ask)                     */
     uint8_t  stop_tries;   /**< BAD_VALUE answers to it so far              */
     bool     poll_now;     /**< a status read is owed at once               */
     uint8_t  tries;        /**< exchanges unanswered in a row               */
@@ -217,6 +221,15 @@ void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps);
  * @param l The module.
  */
 void rx_link_restart(rx_link_t *l);
+
+/**
+ * @brief Whether the line is parked: a STOP was asked, or the page reads
+ *        STOPPED, and the user has not asked again.  The module opens no line
+ *        and changes no bus while it is, and the bus search stands still.
+ * @param l The module.
+ * @return true while parked.
+ */
+bool rx_link_parked(const rx_link_t *l);
 
 /**
  * @brief Tells it the link is gone.

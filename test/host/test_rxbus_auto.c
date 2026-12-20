@@ -293,6 +293,37 @@ TEST_CASE(random_receivers_never_find_a_silent_bus_and_every_bus_gets_a_trial)
     }
 }
 
+TEST_CASE(a_held_search_counts_no_time_and_loses_no_bus)
+{
+    rxbus_auto_t a;
+
+    rxbus_auto_reset(&a);
+    (void)step(&a, 0u, true, 0u, true);
+    (void)step(&a, 500u, true, 0u, true);
+    rxbus_auto_hold(&a);                       /* parked: nothing counts */
+    CHECK(!a.counting);
+    CHECK_EQ(rxbus_auto_bus(&a), RXBUS_SBUS);
+    /* the line opens again: a full turn from there */
+    CHECK_EQ(step(&a, 9000u, true, 0u, true), RXBUS_SBUS);
+    CHECK_EQ(step(&a, 9599u, true, 0u, true), RXBUS_SBUS);
+    CHECK_EQ(step(&a, 9600u, true, 0u, true), RXBUS_SUMD);
+    /* a found bus held in silence starts its loss time anew */
+    rxbus_auto_reset(&a);
+    (void)step(&a, 0u, true, 0u, true);
+    (void)step(&a, 10u, true, 9u, false);
+    (void)step(&a, 20u, true, 9u, true);
+    CHECK(a.silent_on);
+    rxbus_auto_hold(&a);
+    CHECK(!a.silent_on);
+    (void)step(&a, 5000u, true, 9u, true);
+    CHECK_EQ(a.state, RXBUS_AUTO_FOUND);
+    (void)step(&a, 6999u, true, 9u, true);
+    CHECK_EQ(a.state, RXBUS_AUTO_FOUND);
+    (void)step(&a, 7000u, true, 9u, true);
+    CHECK_EQ(a.state, RXBUS_AUTO_TRYING);
+    rxbus_auto_hold(NULL);
+}
+
 TEST_CASE(frames_at_the_last_moment_of_the_dwell_still_find_the_bus)
 {
     rxbus_auto_t a;
@@ -377,6 +408,7 @@ int main(void)
     RUN(a_return_to_the_bus_found_before_starts_from_zero_evidence);
     RUN(a_decoder_reset_inside_a_trial_counts_from_zero);
     RUN(random_receivers_never_find_a_silent_bus_and_every_bus_gets_a_trial);
+    RUN(a_held_search_counts_no_time_and_loses_no_bus);
     RUN(frames_at_the_last_moment_of_the_dwell_still_find_the_bus);
     RUN(a_found_bus_is_lost_after_2000ms_of_silence_and_the_search_restarts);
     RUN(a_frame_in_the_silence_starts_its_count_again);

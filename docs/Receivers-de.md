@@ -66,7 +66,13 @@ Zeit um ist:
 Während ein Bus geprüft wird, steht in der Zeile BUS `TESTE SUMD`, und der
 Zustandsblock nennt ihn: `Suche den Bus: teste SUMD.` Ist ein Bus gefunden,
 steht dort `AUTO SUMD`. Ein von Hand gewählter Bus wird so geöffnet, wie er ist,
-und nie gesucht. Ein Portwechsel beginnt die Suche wieder bei S.BUS.
+und nie gesucht. Ein STOP, eine Stop-Flanke, ein Sicherheits-Stopp und ein
+stiller Link parken die Leitung, und die Suche steht mit ihr still: Solange die
+Leitung geparkt ist, wird kein Bus geöffnet und keiner aufgegeben, und die Zeile
+BUS behält den zuletzt gefragten Bus. Ein Tipp auf das Zustandsfeld öffnet die
+Leitung auf diesem Bus wieder und beginnt seine Zeit neu. Die Wahl eines Busses
+oder Ports in den Feldern ist die Anfrage des Nutzers und öffnet die Leitung
+ebenfalls; sonst setzt nichts die Suche fort. Ein Portwechsel beginnt die Suche wieder bei S.BUS.
 
 Ein Decoder nimmt nur Frames mit eigenem Anfang und eigenem Ende oder eigener
 CRC an, deshalb gibt der Datenstrom eines Busses am Decoder eines anderen

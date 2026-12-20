@@ -76,6 +76,7 @@ void rx_link_want(rx_link_t *l, bool open, uint8_t port, rxbus_t *bus)
     if (open && (!l->want_open || port != l->want_port
                  || (l->bus != NULL && (uint8_t)l->bus->id != l->want_bus))) {
         l->hold_off = false;
+        l->parked = false;
         l->refused = false;
         l->poll_now = true;
     }
@@ -109,6 +110,7 @@ void rx_link_lost(rx_link_t *l)
     }
     l->up = false;
     l->known = false;
+    l->parked = false;
     l->polled = false;
     memset(l->regs, 0, sizeof(l->regs));
     forget(l);
@@ -119,7 +121,13 @@ void rx_link_stop(rx_link_t *l)
     if (l != NULL && l->up && l->has_page) {
         l->stop_owed = true;
         l->stop_tries = 0u;
+        l->parked = true;
     }
+}
+
+bool rx_link_parked(const rx_link_t *l)
+{
+    return l != NULL && l->parked;
 }
 
 void rx_link_restart(rx_link_t *l)
@@ -128,6 +136,7 @@ void rx_link_restart(rx_link_t *l)
         return;
     }
     l->restart = true;
+    l->parked = false;
     l->hold_off = false;
     l->refused = false;
     l->poll_now = true;
@@ -330,7 +339,12 @@ static void read_status(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
         l->refused_ms = now_ms;
     }
     if (state(l) == LINK_RX_STOPPED) {
-        l->hold_off = true;
+        if (was != LINK_RX_STOPPED || !was_known) {
+            l->hold_off = true;   /* the edge: a later ask of the user clears it */
+            l->parked = true;
+        }
+    } else if (was == LINK_RX_STOPPED && was_known) {
+        l->parked = false;        /* the page left STOPPED on its own */
     }
 }
 
@@ -381,7 +395,11 @@ static link_rx_op_t wanted_op(const rx_link_t *l)
         return s == LINK_RX_FREE ? LINK_RX_OP_NONE : LINK_RX_OP_CLOSE;
     }
     if (s == LINK_RX_FREE) {
-        return l->refused ? LINK_RX_OP_NONE : LINK_RX_OP_OPEN;
+        return (l->refused || (l->parked && !l->restart)) ? LINK_RX_OP_NONE
+                                                          : LINK_RX_OP_OPEN;
+    }
+    if (s == LINK_RX_STOPPED && l->hold_off && !l->restart) {
+        return LINK_RX_OP_NONE;       /* parked: only the user's ask moves it */
     }
     if (s == LINK_RX_NOT_BACK || !right) {
         return LINK_RX_OP_CLOSE;
@@ -465,6 +483,9 @@ unsigned rx_link_service(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
         if (l->stop_owed) {
             if (state(l) != LINK_RX_RUN || l->stop_tries >= RX_LINK_URGENT_TRIES) {
                 l->stop_owed = false;
+                if (state(l) == LINK_RX_RUN) {
+                    l->parked = false;    /* the STOP never got through */
+                }
             } else {
                 const int r = send_cmd(l, LINK_RX_OP_STOP, xchg, ctx);
 
@@ -500,6 +521,10 @@ unsigned rx_link_service(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
 void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
 {
     const uint8_t s = l != NULL ? state(l) : 0u;
+    /* The page reads STOPPED, or the line is parked and nothing is held. */
+    const bool stopped = l != NULL
+        && ((l->known && holds(l) && s == LINK_RX_STOPPED)
+            || (l->parked && l->want_open && (!l->known || !holds(l))));
 
     if (out == NULL) {
         return;
@@ -519,14 +544,14 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
         out->status = RX_LINK_S_DOWN;
     } else if (!l->has_page) {
         out->status = RX_LINK_S_NO_PAGE;
+    } else if (stopped) {
+        out->status = RX_LINK_S_STOPPED;
     } else if (!l->known || !holds(l)) {
         out->status = l->refused && l->want_open ? RX_LINK_S_REFUSED
                     : l->want_open               ? RX_LINK_S_OPENING
                                                  : RX_LINK_S_IDLE;
     } else if (s == LINK_RX_RUN) {
         out->status = RX_LINK_S_RUN;
-    } else if (s == LINK_RX_STOPPED) {
-        out->status = RX_LINK_S_STOPPED;
     } else {
         out->status = RX_LINK_S_NOT_BACK;
     }

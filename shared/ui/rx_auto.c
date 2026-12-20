@@ -57,6 +57,13 @@ void rx_auto_pass(rx_auto_t *a, rx_link_t *l, rxbus_set_t *set, bool open,
         a->port = port;
     }
     ask = rxbus_auto_bus(&a->m);
+    if (rx_link_parked(l)) {
+        /* A STOP, an abort, a safety stop or a silent link parked the line:
+         * the search stands still on the bus asked until the user asks. */
+        rxbus_auto_hold(&a->m);
+        rx_link_want(l, true, port, decoder(set, ask));
+        return;
+    }
     rx_link_feed(l, now_ms, &f);
     in.now_ms = now_ms;
     in.running = f.status == RX_LINK_S_RUN && f.bus == (uint8_t)ask

@@ -48,6 +48,14 @@ void rxbus_auto_reset(rxbus_auto_t *a)
     }
 }
 
+void rxbus_auto_hold(rxbus_auto_t *a)
+{
+    if (a != NULL) {
+        a->counting = false;
+        a->silent_on = false;
+    }
+}
+
 rxbus_id_t rxbus_auto_bus(const rxbus_auto_t *a)
 {
     return a != NULL ? rxbus_auto_at(a->idx) : RXBUS_SBUS;

@@ -26,6 +26,8 @@ static uint32_t   g_period_us;
 static uint32_t   g_noise;
 static bool       g_sending;
 static uint8_t    g_port = 0u;
+static bool       g_inject_stop;     /* rx_link_stop() on the next pass */
+static bool       g_inject_restart;  /* rx_link_restart() on the next pass */
 
 /* The wire bytes of one frame of @p id. */
 static unsigned wire(rxbus_id_t id, unsigned n_frame, uint8_t *w)
@@ -149,6 +151,16 @@ static void auto_ms(unsigned n)
         feed_stream();
         rx_port_step(&g_p, g_safe, g_stop, now_ms);
         if (now_ms % 5u == 0u) {
+            /* The control task's pass: the stop and the user's ask come
+             * before the search, the service after it. */
+            if (g_inject_stop) {
+                rx_link_stop(&g_l);
+                g_inject_stop = false;
+            }
+            if (g_inject_restart) {
+                rx_link_restart(&g_l);
+                g_inject_restart = false;
+            }
             rx_auto_pass(&g_a, &g_l, &g_set, true, g_port, RXBUS_AUTO_ASK,
                          now_ms);
             (void)rx_link_service(&g_l, now_ms, xchg, NULL);
@@ -166,6 +178,8 @@ static void begin(rxbus_id_t stream)
     g_sending = true;
     g_noise = 12345u;
     h.n_take = 0u;
+    g_inject_stop = false;
+    g_inject_restart = false;
 }
 
 static unsigned find(rxbus_id_t stream, unsigned max_ms)
@@ -319,6 +333,164 @@ TEST_CASE(a_silent_sbus_receiver_does_not_keep_the_search_on_sbus)
     CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_TRYING);
 }
 
+TEST_CASE(a_stop_on_the_pass_the_dwell_ends_parks_the_line_and_the_search)
+{
+    rx_link_feed_t f;
+    unsigned takes;
+
+    begin(RXBUS_COUNT);
+    /* Run to the last pass of S.BUS's turn. */
+    for (unsigned i = 0; i < 3000u; ++i) {
+        auto_ms(1u);
+        if (g_a.m.counting
+            && (uint32_t)(now_ms - g_a.m.start_ms) >= RXBUS_AUTO_DWELL_MS - 5u) {
+            break;
+        }
+    }
+    CHECK_EQ(rxbus_auto_bus(&g_a.m), RXBUS_SBUS);
+    takes = h.n_take;
+    g_inject_stop = true;
+    auto_ms(300u);
+    f = feed();
+    CHECK_EQ(h.n_take, takes);              /* no OPEN after the STOP */
+    CHECK_EQ(f.status, RX_LINK_S_STOPPED);
+    CHECK_EQ(rxbus_auto_bus(&g_a.m), RXBUS_SBUS);
+    CHECK(rx_link_parked(&g_l));
+    /* A link that drops and comes back is a new session: not parked. */
+    rx_link_lost(&g_l);
+    CHECK(!rx_link_parked(&g_l));
+    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    rx_link_stop(&g_l);
+    CHECK(rx_link_parked(&g_l));
+    /* The search stands still however long the line is parked. */
+    auto_ms(5000u);
+    CHECK_EQ(h.n_take, takes);
+    CHECK_EQ(rxbus_auto_bus(&g_a.m), RXBUS_SBUS);
+    /* The user's tap opens the line again on the bus asked, and the search
+     * goes on from there with a full turn. */
+    g_inject_restart = true;
+    auto_ms(200u);
+    CHECK_EQ(h.n_take, takes + 1u);
+    CHECK_EQ(h.take_log[h.n_take - 1u], RXBUS_SBUS);
+    CHECK(!rx_link_parked(&g_l));
+    auto_ms(RXBUS_AUTO_DWELL_MS - 300u);
+    CHECK_EQ(rxbus_auto_bus(&g_a.m), RXBUS_SBUS);
+    auto_ms(500u);
+    CHECK_EQ(rxbus_auto_bus(&g_a.m), RXBUS_SUMD);
+}
+
+TEST_CASE(a_stop_while_the_line_is_closed_between_two_buses_parks_it_too)
+{
+    unsigned takes;
+
+    begin(RXBUS_COUNT);
+    for (unsigned i = 0; i < 4000u; ++i) {
+        auto_ms(1u);
+        if (feed().status != RX_LINK_S_RUN && h.n_take >= 2u) {
+            break;
+        }
+    }
+    takes = h.n_take;
+    g_inject_stop = true;
+    auto_ms(3000u);
+    CHECK_EQ(h.n_take, takes);
+    CHECK_EQ(feed().status, RX_LINK_S_STOPPED);
+}
+
+TEST_CASE(a_bus_chosen_by_hand_while_parked_opens_the_line_as_the_documented_retry)
+{
+    unsigned takes;
+
+    begin(RXBUS_SBUS);
+    auto_ms(100u);
+    g_inject_stop = true;
+    auto_ms(200u);
+    takes = h.n_take;
+    CHECK_EQ(feed().status, RX_LINK_S_STOPPED);
+    /* A choice of bus is the user's ask: it opens that bus. */
+    for (unsigned i = 0; i < 100u; ++i) {
+        ++now_ms;
+        h.now_us += 1000u;
+        rx_port_step(&g_p, g_safe, g_stop, now_ms);
+        if (now_ms % 5u == 0u) {
+            rx_auto_pass(&g_a, &g_l, &g_set, true, 0u, RXBUS_CRSF, now_ms);
+            (void)rx_link_service(&g_l, now_ms, xchg, NULL);
+        }
+    }
+    CHECK_EQ(h.n_take, takes + 1u);
+    CHECK_EQ(h.take_log[h.n_take - 1u], RXBUS_CRSF);
+}
+
+TEST_CASE(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_user_asks)
+{
+    for (uint32_t seed = 1u; seed <= 40u; ++seed) {
+        uint32_t r = seed * 2654435761u | 1u;
+        bool armed = false;
+        bool await_unstop = false;   /* a restart asked, STOPPED still read */
+        unsigned takes_at = 0u;
+        uint32_t seg_end = 0u;
+
+        begin(RXBUS_SBUS);
+        for (uint32_t t = 0u; t < 40000u; ++t) {
+            r ^= r << 13;
+            r ^= r >> 17;
+            r ^= r << 5;
+            if (t >= seg_end) {
+                /* the receiver changes protocol, goes silent or noisy */
+                const unsigned k = (r >> 8) % 7u;
+
+                g_sending = k != 5u;
+                g_stream = k == 6u ? RXBUS_COUNT
+                                   : rxbus_auto_at((r >> 12) % rxbus_auto_count());
+                g_period_us = g_stream == RXBUS_SBUS ? 14000u : 10000u;
+                seg_end = t + 300u + (r >> 16) % 4000u;
+            }
+            switch (r % 1500u) {
+            case 0:                       /* a STOP of the screen */
+                g_inject_restart = false;   /* the later ask wins */
+                g_inject_stop = true;
+                armed = true;
+                takes_at = h.n_take;
+                break;
+            case 1:                       /* the stop edge parks the page */
+                g_stop = true;
+                break;
+            case 2:                       /* a safety stop: the page parks */
+                g_safe = false;
+                break;
+            case 3:                       /* the user's tap */
+                g_inject_stop = false;      /* the later ask wins */
+                g_inject_restart = true;
+                armed = false;
+                await_unstop = true;
+                break;
+            default:
+                break;
+            }
+            if (r % 1500u > 3u && (r >> 10) % 40u == 0u) {
+                g_stop = false;
+                g_safe = true;
+            }
+            auto_ms(1u);
+            /* An edge the page took is seen by the module a pass later:
+             * the check starts when the status reads STOPPED. */
+            if (feed().status != RX_LINK_S_STOPPED && !g_inject_restart) {
+                await_unstop = false;
+            }
+            if (!armed && !await_unstop && feed().status == RX_LINK_S_STOPPED) {
+                armed = true;
+                takes_at = h.n_take;
+            }
+            if (g_inject_restart) {
+                armed = false;
+            }
+            if (armed) {
+                CHECK_EQ(h.n_take, takes_at);
+            }
+        }
+    }
+}
+
 TEST_CASE(a_receiver_that_comes_back_as_another_bus_is_found_again)
 {
     (void)find(RXBUS_CRSF, 3000u);
@@ -384,6 +556,8 @@ TEST_CASE(a_change_of_port_or_a_chosen_bus_stops_the_search)
     rx_auto_pass(&g_a, NULL, &g_set, true, 0u, 0u, 0u);
     rx_auto_pass(&g_a, &g_l, NULL, true, 0u, 0u, 0u);
     CHECK_EQ(rx_auto_state(NULL), RXBUS_AUTO_OFF);
+    CHECK(!rx_link_parked(NULL));
+    rxbus_auto_hold(NULL);
     rx_auto_init(NULL);
 }
 
@@ -410,6 +584,10 @@ int main(void)
     RUN(a_stream_of_one_bus_gives_no_frame_on_the_decoder_of_another);
     RUN(a_found_bus_that_goes_quiet_is_dropped_after_its_timeout_plus_2000ms);
     RUN(a_silent_sbus_receiver_does_not_keep_the_search_on_sbus);
+    RUN(a_stop_on_the_pass_the_dwell_ends_parks_the_line_and_the_search);
+    RUN(a_stop_while_the_line_is_closed_between_two_buses_parks_it_too);
+    RUN(a_bus_chosen_by_hand_while_parked_opens_the_line_as_the_documented_retry);
+    RUN(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_user_asks);
     RUN(a_receiver_that_comes_back_as_another_bus_is_found_again);
     RUN(a_change_of_port_or_a_chosen_bus_stops_the_search);
     RUN(a_line_the_iomcu_refuses_waits_and_does_not_count_the_dwell);

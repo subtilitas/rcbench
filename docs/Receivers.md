@@ -62,7 +62,13 @@ after another on the chosen port and leaves a bus when it has had its turn:
 
 While a bus is on trial the BUS row reads `TRY SUMD`, and the state block
 names it: `Looking for the bus: trying SUMD.` When a bus is found the row
-reads `AUTO SUMD`. A chosen bus is opened as it is and never searched. A
+reads `AUTO SUMD`. A chosen bus is opened as it is and never searched. A STOP, a stop edge, a
+safety stop and a silent link park the line, and the search stands still with
+it: no bus is opened or given up while the line is parked, and the BUS row
+keeps the bus last asked. A tap on the state block opens the line again on that
+bus and starts its turn anew. A choice of bus or port in the faces is the
+user's ask and opens the line as well; the search is not resumed by anything
+else. A
 change of port begins the search again at S.BUS.
 
 A decoder takes only frames with its own start and its own tail or CRC, so a
