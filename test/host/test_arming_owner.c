@@ -9,6 +9,8 @@
  * - an_ask_ignored_leaves_the_owner_of_the_arm_before_it
  * - a_disarm_of_an_arm_still_settling_refuses_its_stamp
  * - a_disarm_of_a_landed_arm_refuses_nothing
+ * - a_disarm_of_an_arm_without_a_stamp_or_of_none_refuses_nothing
+ * - a_disarm_while_the_roles_switch_refuses_no_stamp
  * - a_receivers_disarm_inhibits_the_heartbeat_of_its_own_run_only
  * - every_pending_disarm_is_one_predicate_of_the_owner
  *
@@ -82,6 +84,37 @@ TEST_CASE(a_disarm_of_a_landed_arm_refuses_nothing)
     CHECK_EQ(arming_refused_ask(&a), 0u);
 }
 
+TEST_CASE(a_disarm_of_an_arm_without_a_stamp_or_of_none_refuses_nothing)
+{
+    arming_init(&a, 0, SETTLE_MS);
+    arming_request_arm_owner(&a, 100, 0x02u, 0u, ARMING_OWNER_RECEIVER);
+    CHECK(a.arming);
+    arming_request_disarm(&a);                  /* settling, no stamp */
+    CHECK_EQ(arming_refused_ask(&a), 0u);
+    CHECK(!a.arming);
+    arming_request_disarm(&a);                  /* nothing arming */
+    CHECK_EQ(arming_refused_ask(&a), 0u);
+    arming_request_disarm(NULL);
+}
+
+/* The bench is armed for one role set and another is asked: the switch
+ * settles with the bench armed, and the disarm that ends it is no refusal of
+ * the first arm, which landed. */
+TEST_CASE(a_disarm_while_the_roles_switch_refuses_no_stamp)
+{
+    arming_init(&a, 0, SETTLE_MS);
+    arming_request_arm_owner(&a, 100, 0x02u, 14u, ARMING_OWNER_RECEIVER);
+    arming_touch_seen(&a, 100 + SETTLE_MS);
+    (void)arming_step(&a, 100 + SETTLE_MS);
+    CHECK(a.armed);
+    arming_touch_seen(&a, 8990);
+    arming_request_arm_owner(&a, 9000, 0x01u, 15u, ARMING_OWNER_MOTOR);
+    CHECK(a.arming && a.armed);
+    arming_request_disarm(&a);
+    CHECK_EQ(arming_refused_ask(&a), 0u);
+    CHECK(!a.arming && !a.armed);
+}
+
 /* The pump's heartbeat is `arming_heartbeat() && !pending`: a DISARM of the
  * RECEIVER screen posted while an exchange blocks must withhold it for the
  * receiver's run, and leave another screen's run beating. */
@@ -135,6 +168,8 @@ int main(void)
     RUN(an_ask_ignored_leaves_the_owner_of_the_arm_before_it);
     RUN(a_disarm_of_an_arm_still_settling_refuses_its_stamp);
     RUN(a_disarm_of_a_landed_arm_refuses_nothing);
+    RUN(a_disarm_of_an_arm_without_a_stamp_or_of_none_refuses_nothing);
+    RUN(a_disarm_while_the_roles_switch_refuses_no_stamp);
     RUN(a_receivers_disarm_inhibits_the_heartbeat_of_its_own_run_only);
     RUN(every_pending_disarm_is_one_predicate_of_the_owner);
     return test_summary("arming_owner");

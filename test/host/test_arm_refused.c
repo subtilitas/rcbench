@@ -772,6 +772,27 @@ TEST_CASE(a_refusal_across_the_stamps_wrap_reaches_only_its_own_ask)
     CHECK(!motor_screen_target_locked());
 }
 
+void reissue(void);
+
+/* An ARM that waits for the bench holds the surface role: the receiver's ARM
+ * is refused until the wait ends, and a DISARM is taken at any time. */
+TEST_CASE(an_arm_waiting_for_the_bench_holds_the_surface_role_from_the_receiver)
+{
+    servo_cmd_t c;
+
+    fresh(SCREEN_SERVO_LIVE);
+    CHECK(!servo_screen_holds_surface_role());
+    CHECK(servo_hold() != 0u);
+    CHECK(servo_screen_arm_asked());
+    CHECK(servo_screen_holds_surface_role());
+    reissue();                                  /* a profile changed meanwhile */
+    CHECK(servo_screen_holds_surface_role());
+    CHECK(!servo_screen_rx_post(SERVO_CMD_ARM, 94u));
+    CHECK(!servo_screen_rx_take(&c));
+    CHECK(servo_screen_rx_post(SERVO_CMD_DISARM, 0u));
+    CHECK(servo_screen_rx_take(&c));
+}
+
 int main(void)
 {
     RUN(the_stamp_after_0xffffffff_is_1);
@@ -786,5 +807,6 @@ int main(void)
     RUN(a_late_refusal_of_an_older_ask_leaves_the_newer_one_waiting);
     RUN(a_refusal_of_another_screens_ask_changes_nothing);
     RUN(a_refusal_across_the_stamps_wrap_reaches_only_its_own_ask);
+    RUN(an_arm_waiting_for_the_bench_holds_the_surface_role_from_the_receiver);
     return test_summary("arm_refused");
 }
