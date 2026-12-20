@@ -49,7 +49,7 @@ receiver is not measured.
 
 OPEN and REFORMAT name the port and the bus. `BUS` is refused for a number past the table.
 
-The panel changes the bus of a held port with REFORMAT: every step of AUTO, a choice of bus in the bus face and the restart of a stopped line. It closes the page only to leave the port or the screen. The panel uses the receiver pages of an IOmcu from 4.54 on and takes an older one, 4.51 to 4.53 included, for an IOmcu without the pages: RECEIVER reads NO SIGNAL with `This IOmcu has no receiver page. Update it.` and opens nothing. A STOP numbers itself when it is issued; an ask of the user made after it wins, however late the page's answer or the status reads arrive, and a STOP still owed when such an ask is made is not delivered.
+The panel changes the bus of a held port with REFORMAT: every step of AUTO, a choice of bus in the bus face and the restart of a stopped line. It closes the page only to leave the port or the screen. The panel uses the receiver pages of an IOmcu from 4.54 on and takes an older one, 4.51 to 4.53 included, for an IOmcu without the pages: RECEIVER reads NO SIGNAL with `This IOmcu has no receiver page. Update it.` and opens nothing. The panel sends an OPEN or REFORMAT only for an ask of the user or for a step of the bus search on a line that runs and is not parked; a page that reads STOPPED stays STOPPED until the user asks, whatever stopped it. A STOP still owed when an ask is made is not delivered.
 
 | Bus (number) | Baud | Format | Input | Idle pull |
 |---|---|---|---|---|

@@ -7,8 +7,16 @@
  * rx_link_want() says what the screen asks: the line open on a port with a
  * bus, or closed.  rx_link_service() runs every pass of the control task
  * and, in at most RX_LINK_PASS_MAX exchanges, reads the page's status,
- * sends the OPEN or CLOSE that makes the page match the ask, reads RX_DATA
- * while the page holds the line, and acknowledges each block it took.
+ * sends the CLOSE that gives the line back, the OPEN or REFORMAT that an ask
+ * of the user owes, reads RX_DATA while the page holds the line, and
+ * acknowledges each block it took.
+ *
+ * An OPEN or REFORMAT goes only to serve a token.  A token is given by an
+ * ask of the user (a screen ask that changes, a pick, a tap) and by a step of
+ * the bus search on a line that runs and is not parked; it is spent when the
+ * command is answered, and a stop, from this end or the page's own, cancels
+ * it.  A page that reads STOPPED and has no token stays STOPPED, whatever
+ * stopped it.
  *
  * Each record of a block is fed to the bus's decoder byte by byte, byte i
  * stamped with the record's stamp plus i character times.  A record that
@@ -65,6 +73,9 @@ extern "C" {
 #define RX_LINK_REPORT_FRESH_MS 3000u
 /** @brief A refused OPEN is tried again after this long, ms. */
 #define RX_LINK_REFUSED_MS 1000u
+/** @brief An OPEN or REFORMAT that gets no usable answer is sent again, this
+ *         many sends in all. */
+#define RX_LINK_CMD_TRIES 4u
 /** @brief A STOP is sent again this many times after a BAD_VALUE. */
 #define RX_LINK_URGENT_TRIES 6u
 /** @brief An exchange without an answer. */
@@ -154,21 +165,20 @@ typedef struct {
     bool     want_open;    /**< the screen asks for the line                */
     uint8_t  want_port;    /**< its port                                    */
     uint8_t  want_bus;     /**< its bus                                     */
-    bool     restart;      /**< rx_link_restart(): CLOSE, then OPEN, owed   */
     bool     refused;      /**< the last OPEN was refused                   */
     bool     open_sent;    /**< an OPEN or REFORMAT went and its answer is
                                 not read                                    */
     bool     sent_reformat; /**< it was a REFORMAT                           */
     uint32_t refused_ms;   /**< when the refusal was read                   */
     bool     stop_owed;    /**< a STOP is to be sent                        */
-    uint32_t seq;          /**< counts the STOPs and the user's asks        */
-    uint32_t stop_seq;     /**< the number of the latest STOP, asked or read
-                                from the page (0: none)                     */
-    uint32_t req_seq;      /**< the number of the latest ask of the user:
-                                rx_link_restart(), rx_link_resume(), or a new
-                                screen ask in rx_link_want() (0: none)      */
-    bool     stop_wait;    /**< the page acknowledged a STOP and has not yet
-                                been read away from RUN                     */
+    bool     tok;          /**< a token: an ask of the user is owed one OPEN
+                                or REFORMAT; spent when the command is
+                                answered, cancelled by a stop               */
+    bool     tok_force;    /**< the REFORMAT goes although the page runs the
+                                bus asked                                   */
+    uint8_t  tok_tries;    /**< sends of the command without a usable answer */
+    bool     parked;       /**< a stop, from this end or the page's, and no
+                                ask of the user since                       */
     uint8_t  stop_tries;   /**< BAD_VALUE answers to it so far              */
     bool     poll_now;     /**< a status read is owed at once               */
     uint8_t  tries;        /**< exchanges unanswered in a row               */
@@ -203,9 +213,11 @@ void rx_link_init(rx_link_t *l, rxbus_t *bus);
 /**
  * @brief Says what the screen asks.
  *
- * A change of port or bus while the page holds the line closes it and opens
- * it again.  An ask of the same line after the page said STOPPED opens it
- * again.
+ * A change of the open flag, the port or the bus is an ask of the user and
+ * gives the module one token, which owes the page one OPEN (page free) or
+ * REFORMAT (the same port held, the bus changes) or, when the page holds
+ * another port, a CLOSE and then the OPEN.  The same ask again gives none.
+ * Open false cancels a token and gives the line back.
  *
  * @param l    The module.
  * @param open true to hold the line, false to give it back.
@@ -213,6 +225,16 @@ void rx_link_init(rx_link_t *l, rxbus_t *bus);
  * @param bus  The decoder to feed, matching the bus; its id is the bus asked.
  */
 void rx_link_want(rx_link_t *l, bool open, uint8_t port, rxbus_t *bus);
+
+/**
+ * @brief The bus search moves the held line to another bus.  It gives a
+ *        token only while the page runs, no stop is pending or parked and no
+ *        token is out; otherwise the bus asked changes and nothing is sent.
+ *        A step never ends a park.
+ * @param l   The module.
+ * @param bus The decoder of the bus to try.
+ */
+void rx_link_step(rx_link_t *l, rxbus_t *bus);
 
 /**
  * @brief Tells it an IOmcu answered the identity read.
@@ -224,28 +246,26 @@ void rx_link_want(rx_link_t *l, bool open, uint8_t port, rxbus_t *bus);
 void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps);
 
 /**
- * @brief Asks for the held line to be closed and opened again, as the tap on
- *        a stopped line does.  The request stays until a CLOSE is
- *        acknowledged or the page reads free, however often the status is
- *        read meanwhile.
+ * @brief The tap on a stopped or refused line: one token that sends a
+ *        REFORMAT (an OPEN when the page is free) although the page runs the
+ *        bus asked.  Ends a park.
  * @param l The module.
  */
 void rx_link_restart(rx_link_t *l);
 
 /**
- * @brief The user's explicit request, numbered after every STOP before it: a
- *        parked line is no longer parked, and the page is opened again with
- *        the bus and port asked.  Does nothing to a line that runs.
+ * @brief An explicit ask of the user (a pick of a bus or a port, the value in
+ *        force or not): one token, and a park ends.  A line that runs the bus
+ *        asked takes no command for it.
  * @param l The module.
  */
 void rx_link_resume(rx_link_t *l);
 
 /**
- * @brief Whether the line is parked: the latest STOP (asked, or read from the
- *        page) is newer than the latest ask of the user.  No OPEN, and no CLOSE
- *        for a changed ask, follows while it is; only an ask numbered after
- *        the STOP clears it, whatever the page reports meanwhile.  The bus
- *        search stands still while it is.
+ * @brief Whether the line is parked: it was stopped, by this end, by the
+ *        page's own park or by the page giving the line up, and the user has
+ *        not asked since.  No OPEN or REFORMAT follows while it is, whatever
+ *        the page reports; the bus search stands still.
  * @param l The module.
  * @return true while parked.
  */
@@ -258,7 +278,8 @@ bool rx_link_parked(const rx_link_t *l);
 void rx_link_lost(rx_link_t *l);
 
 /**
- * @brief Carries the panel's stop to the page as a STOP operation.
+ * @brief Carries the panel's stop to the page as a STOP operation, parks the
+ *        line and cancels a token.
  * @param l The module.
  */
 void rx_link_stop(rx_link_t *l);

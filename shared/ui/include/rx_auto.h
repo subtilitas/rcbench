@@ -6,9 +6,12 @@
  *
  * rx_auto_pass() runs every pass of the control task.  It reads what the line
  * reports (rx_link_feed()), steps the search when the screen asks for AUTO,
- * and hands rx_link_want() the decoder of the bus to open.  A bus the panel has
- * no decoder for opens S.BUS.  Leaving AUTO, closing the line and a change of
- * port start the search afresh.
+ * and hands the link module the decoder of the bus to open.  A bus the panel
+ * has no decoder for opens S.BUS.  The screen's asks (rx_link_want(): opening
+ * the screen with AUTO, a change of port, a bus chosen) give the line a token;
+ * the search's own steps (rx_link_step()) give one only while the line runs
+ * and is not parked, so the search never opens a parked line.  Leaving AUTO,
+ * closing the line and a change of port start the search afresh.
  *
  * SPDX-License-Identifier: MIT
  */

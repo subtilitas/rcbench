@@ -340,6 +340,53 @@ TEST_CASE(a_page_that_parks_again_after_a_resume_is_a_new_stop_even_unseen)
     CHECK(rx_link_parked(&g_l));
 }
 
+/* A scripted IOmcu: the page reads as a STOPPED line on port 0, S.BUS; the
+ * commands are counted and their answers are lost. */
+static unsigned g_cmds[8];
+
+static int scripted(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
+{
+    (void)ctx;
+    if (x->write) {
+        if (x->off == LINK_RC_W_CMD && x->regs[0] < 8u) {
+            ++g_cmds[x->regs[0]];
+        }
+        return RX_LINK_NO_ANSWER;
+    }
+    memset(regs, 0, LINK_RD_COUNT * sizeof(regs[0]));
+    regs[LINK_RC_STATE] = LINK_RX_STOPPED;
+    regs[LINK_RC_PORT] = 0u;
+    regs[LINK_RC_BUS] = (uint16_t)RXBUS_SBUS;
+    regs[LINK_RC_T_MS] = 500u;
+    return RX_LINK_ACK;
+}
+
+TEST_CASE(a_token_sends_its_command_at_most_four_times_when_no_answer_comes)
+{
+    rxbus_t *b;
+
+    fresh();
+    b = g_bus;
+    memset(g_cmds, 0, sizeof(g_cmds));
+    rx_link_want(&g_l, true, 0u, b);
+    g_l.tok = false;                          /* the screen's own token is spent */
+    for (uint32_t t = 0u; t < 400u; t += 5u) {
+        (void)rx_link_service(&g_l, 1000u + t, scripted, NULL);
+    }
+    CHECK_EQ(g_cmds[LINK_RX_OP_REFORMAT], 0u);     /* a STOPPED page, no token */
+    CHECK_EQ(g_cmds[LINK_RX_OP_OPEN], 0u);
+    rx_link_restart(&g_l);
+    for (uint32_t t = 0u; t < 4000u; t += 5u) {
+        (void)rx_link_service(&g_l, 2000u + t, scripted, NULL);
+    }
+    CHECK_EQ(g_cmds[LINK_RX_OP_REFORMAT], RX_LINK_CMD_TRIES);
+    CHECK(!g_l.tok);
+    for (uint32_t t = 0u; t < 1000u; t += 5u) {
+        (void)rx_link_service(&g_l, 7000u + t, scripted, NULL);
+    }
+    CHECK_EQ(g_cmds[LINK_RX_OP_REFORMAT], RX_LINK_CMD_TRIES);
+}
+
 TEST_CASE(a_restart_while_the_page_is_free_opens_at_once)
 {
     fresh();
@@ -913,6 +960,7 @@ int main(void)
     RUN(a_reformat_on_the_same_bus_starts_the_receive_session_again);
     RUN(a_restart_whose_status_reads_go_unanswered_is_not_taken_for_a_new_stop);
     RUN(a_page_that_parks_again_after_a_resume_is_a_new_stop_even_unseen);
+    RUN(a_token_sends_its_command_at_most_four_times_when_no_answer_comes);
     RUN(a_restart_while_the_page_is_free_opens_at_once);
     RUN(a_board_without_the_receiver_page_is_polled_for_nothing);
     RUN(a_pass_with_three_status_reads_leaves_the_data_read_and_its_ack_for_the_next);

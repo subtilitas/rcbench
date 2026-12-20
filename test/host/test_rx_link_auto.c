@@ -12,6 +12,8 @@
  */
 #include "rx_link_rig.h"
 
+#include <stdlib.h>
+
 #include "crsf.h"
 #include "exbus.h"
 #include "rx_auto.h"
@@ -145,6 +147,32 @@ static void feed_stream(void)
     }
 }
 
+/* The oracle of the tokens, kept by the test and not by the module: events in
+ * the order they happen.  g_ev_ask is the latest ask of the user (a pick, a
+ * tap, a change of the screen's ask, a link that came up), g_ev_stop the
+ * latest stop (the panel's STOP, or the page entering STOPPED for whatever
+ * reason).  A command that opens or reformats the line is legal only when the
+ * latest ask is newer than the latest stop. */
+static unsigned g_ev, g_ev_ask, g_ev_stop;
+static uint32_t g_ev_stop_ms;       /* the time of the latest stop, ms */
+static bool     g_ev_stopped;       /* the page was STOPPED when last looked */
+static unsigned g_ev_cmds;          /* OPEN and REFORMAT the page executed */
+static bool     g_ev_check = true;  /* the oracle judges the commands */
+static unsigned g_ev_bad;           /* commands the oracle did not allow */
+static uint8_t  g_ev_port, g_ev_ask_bus;
+static bool     g_ev_open;
+
+static void note_stopped(void)
+{
+    const bool now = rx_port_state(&g_p) == LINK_RX_STOPPED;
+
+    if (now && !g_ev_stopped) {
+        g_ev_stop = ++g_ev;
+        g_ev_stop_ms = now_ms;
+    }
+    g_ev_stopped = now;
+}
+
 /* One ms of both ends, with the control task's pass before the service. */
 static void auto_ms(unsigned n)
 {
@@ -154,24 +182,46 @@ static void auto_ms(unsigned n)
         feed_stream();
         rx_port_step(&g_p, g_safe, g_stop, now_ms);
         rig_pwm_tick();
+        note_stopped();
         if (now_ms % 5u == 0u) {
+            unsigned cmds;
+
             /* The control task's pass (panel_rx.c): the user's asks, the
              * search, then the stop, then the service: a stop that arrives
              * with a choice in the same pass wins. */
             if (g_inject_restart) {
                 rx_link_restart(&g_l);
                 g_inject_restart = false;
+                g_ev_ask = ++g_ev;
             }
             if (g_inject_choice) {
                 rx_auto_choice(&g_a, &g_l);
                 g_inject_choice = false;
+                g_ev_ask = ++g_ev;
+            }
+            if (g_open != g_ev_open || g_port != g_ev_port
+                || g_ask != g_ev_ask_bus) {
+                g_ev_open = g_open;
+                g_ev_port = g_port;
+                g_ev_ask_bus = g_ask;
+                g_ev_ask = ++g_ev;      /* a change of the screen's ask */
             }
             rx_auto_pass(&g_a, &g_l, &g_set, g_open, g_port, g_ask, now_ms);
             if (g_inject_stop) {
                 rx_link_stop(&g_l);
                 g_inject_stop = false;
+                g_ev_stop = ++g_ev;
+                g_ev_stop_ms = now_ms;
             }
+            cmds = h.n_take;
             (void)rx_link_service(&g_l, now_ms, xchg, NULL);
+            if (h.n_take != cmds) {
+                g_ev_cmds += h.n_take - cmds;
+                if (g_ev_check && g_ev_ask <= g_ev_stop) {
+                    ++g_ev_bad;
+                }
+            }
+            note_stopped();
         }
     }
 }
@@ -191,6 +241,16 @@ static void begin(rxbus_id_t stream)
     g_inject_choice = false;
     g_ask = RXBUS_AUTO_ASK;
     g_open = true;
+    g_ev = 1u;
+    g_ev_ask = 1u;
+    g_ev_stop = 0u;
+    g_ev_stop_ms = 0u;
+    g_ev_stopped = false;
+    g_ev_cmds = 0u;
+    g_ev_bad = 0u;
+    g_ev_port = g_port;
+    g_ev_ask_bus = g_ask;
+    g_ev_open = true;
 }
 
 static unsigned find(rxbus_id_t stream, unsigned max_ms)
@@ -412,25 +472,92 @@ TEST_CASE(a_stop_while_the_line_is_closed_between_two_buses_parks_it_too)
     CHECK_EQ(feed().status, RX_LINK_S_STOPPED);
 }
 
-TEST_CASE(the_stop_and_ask_numbers_order_across_the_32_bit_wrap)
+TEST_CASE(a_stop_parks_and_only_an_ask_of_the_user_ends_the_park)
 {
     begin(RXBUS_COUNT);
     g_ask = RXBUS_SBUS;
     auto_ms(100u);
-    g_l.seq = g_l.stop_seq = g_l.req_seq = 0xFFFFFFFEu;
-    rx_link_stop(&g_l);                 /* 0xFFFFFFFF */
-    CHECK(rx_link_parked(&g_l));
-    rx_link_resume(&g_l);               /* 0: newer than the STOP */
     CHECK(!rx_link_parked(&g_l));
-    rx_link_stop(&g_l);                 /* 1 */
-    CHECK(rx_link_parked(&g_l));
-    rx_link_restart(&g_l);              /* 2 */
-    CHECK(!rx_link_parked(&g_l));
-    /* a link that drops starts the numbers again */
     rx_link_stop(&g_l);
+    CHECK(rx_link_parked(&g_l));
+    CHECK(!g_l.tok);
+    rx_link_resume(&g_l);
+    CHECK(!rx_link_parked(&g_l));
+    CHECK(g_l.tok);
+    /* a stop after the ask cancels its token */
+    rx_link_stop(&g_l);
+    CHECK(rx_link_parked(&g_l));
+    CHECK(!g_l.tok);
+    rx_link_restart(&g_l);
+    CHECK(!rx_link_parked(&g_l));
+    CHECK(g_l.tok && g_l.tok_force);
+    /* the search's step gives no token to a parked line and ends no park */
+    rx_link_stop(&g_l);
+    rx_link_step(&g_l, rxbus_set_get(&g_set, RXBUS_SUMD));
+    CHECK(rx_link_parked(&g_l));
+    CHECK(!g_l.tok);
+    /* a link that drops starts afresh */
     rx_link_lost(&g_l);
     CHECK(!rx_link_parked(&g_l));
-    CHECK_EQ(g_l.seq, 0u);
+    CHECK(!g_l.tok);
+    rx_link_step(NULL, NULL);
+}
+
+TEST_CASE(a_stop_lost_before_it_runs_then_an_ask_then_a_park_of_the_iomcu_stays_stopped)
+{
+    /* The panel's STOP never reaches the page; the user asks again; the line
+     * runs 100ms; then the IOmcu parks it itself.  The park of the IOmcu is
+     * no ask: no REFORMAT follows, however the STOP and the park are
+     * numbered. */
+    for (unsigned lost = 1u; lost <= 8u; ++lost) {
+        unsigned takes;
+
+        begin(RXBUS_COUNT);
+        g_ask = RXBUS_SBUS;
+        auto_ms(100u);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+        g_drop = 40u;                     /* every write and read is lost */
+        g_inject_stop = true;
+        auto_ms(5u * lost);
+        g_inject_choice = true;
+        auto_ms(1u);
+        g_drop = 0u;
+        auto_ms(100u);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+        takes = h.n_take;
+        g_stop = true;                    /* the IOmcu's stop edge */
+        auto_ms(20u);
+        g_stop = false;
+        auto_ms(1000u);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+        CHECK_EQ(h.n_take, takes);
+        CHECK_EQ(feed().status, RX_LINK_S_STOPPED);
+    }
+}
+
+TEST_CASE(a_page_that_gives_the_line_up_without_a_close_parks_the_screen)
+{
+    /* The page reads FREE after RUN with no CLOSE of the panel's and no ask
+     * owed: no OPEN follows. */
+    begin(RXBUS_COUNT);
+    g_ask = RXBUS_SBUS;
+    auto_ms(100u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    {
+        const uint16_t close[4] = { LINK_RX_OP_CLOSE,
+                                    (uint16_t)(g_p.seq + 1u), 0u, 0u };
+        unsigned takes = h.n_take;
+
+        CHECK_EQ(rx_port_write(&g_p, LINK_RC_W_CMD, 4u, close, now_ms), 0u);
+        auto_ms(1000u);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_FREE);
+        CHECK_EQ(h.n_take, takes);
+        CHECK_EQ(feed().status, RX_LINK_S_STOPPED);
+        g_inject_choice = true;
+        auto_ms(100u);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+        CHECK_EQ(h.n_take, takes + 1u);
+    }
 }
 
 TEST_CASE(auto_changes_the_bus_without_the_port_getting_its_pin_or_its_pwm_back)
@@ -513,11 +640,13 @@ TEST_CASE(an_iomcu_before_4_54_has_no_receiver_page_for_the_panel_and_opens_noth
     }
 }
 
-TEST_CASE(a_user_ask_after_a_stop_wins_although_the_stops_answer_and_reads_are_lost)
+TEST_CASE(a_stop_whose_answer_and_reads_are_lost_leaves_a_line_the_next_ask_opens)
 {
     /* The STOP executes at the page; its acknowledgement and the reads that
-     * follow are lost; the user picks a bus; the carrier recovers: the line
-     * opens the bus picked and is not parked again by the STOPPED it reads. */
+     * follow are lost; the user picks a bus.  The page reads STOPPED after
+     * the pick, and a STOPPED page with no token stays STOPPED: the line is
+     * either running the bus picked or stopped, never another bus, and the
+     * next pick opens it. */
     for (unsigned lost = 1u; lost <= 12u; ++lost) {
         for (unsigned delay = 5u; delay <= 35u; delay += 3u) {
             begin(RXBUS_COUNT);
@@ -530,6 +659,13 @@ TEST_CASE(a_user_ask_after_a_stop_wins_although_the_stops_answer_and_reads_are_l
             g_ask = RXBUS_SUMD;
             g_inject_choice = true;
             auto_ms(600u);
+            if (rx_port_state(&g_p) == LINK_RX_RUN) {
+                CHECK_EQ(feed().bus, RXBUS_SUMD);
+            } else {
+                CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+            }
+            g_inject_choice = true;
+            auto_ms(300u);
             CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
             CHECK_EQ(feed().bus, RXBUS_SUMD);
             CHECK(!rx_link_parked(&g_l));
@@ -702,20 +838,35 @@ TEST_CASE(a_bus_chosen_by_hand_while_parked_opens_the_line_as_the_documented_ret
     CHECK_EQ(h.take_log[h.n_take - 1u], RXBUS_CRSF);
 }
 
-TEST_CASE(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_user_asks)
+/* Seeds of the property test; RX_PROP_SEEDS in the environment sets more. */
+static uint32_t prop_seeds(void)
 {
-    for (uint32_t seed = 1u; seed <= 40u; ++seed) {
+    const char *e = getenv("RX_PROP_SEEDS");
+    const long v = e != NULL ? strtol(e, NULL, 10) : 0;
+
+    return v > 0 ? (uint32_t)v : 60u;
+}
+
+TEST_CASE(no_open_or_reformat_goes_without_a_token_newer_than_the_last_stop)
+{
+    /* Random stops of the panel and of the page, aborts, silences, picks,
+     * taps, a link that goes and comes, requests lost, and commands the page
+     * executes whose answer is lost.  Every OPEN and REFORMAT the page
+     * executes needs an ask of the user newer than the latest stop, the
+     * panel's STOP or the page entering STOPPED by whatever cause. */
+    const uint32_t seeds = prop_seeds();
+
+    for (uint32_t seed = 1u; seed <= seeds; ++seed) {
         uint32_t r = seed * 2654435761u | 1u;
-        bool armed = false;
-        bool await_unstop = false;   /* a restart asked, STOPPED still read */
-        unsigned takes_at = 0u;
         uint32_t seg_end = 0u;
         uint32_t deaf_until = 0u;     /* the IOmcu answers nothing until then */
         uint32_t resume_by = 0u;      /* a user ask must have resumed the line */
+        uint32_t ask_ms = 0u;
         bool stop_since_ask = false;
+        unsigned runs = 0u;
 
         begin(RXBUS_SBUS);
-        for (uint32_t t = 0u; t < 40000u; ++t) {
+        for (uint32_t t = 0u; t < 30000u; ++t) {
             r ^= r << 13;
             r ^= r >> 17;
             r ^= r << 5;
@@ -733,24 +884,27 @@ TEST_CASE(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_us
             case 5:                       /* the carrier loses exchanges */
                 g_drop = (r >> 9) % 6u;
                 break;
+            case 6:                       /* commands run, answers are lost */
+                g_lose_reply = 1u + (r >> 9) % 4u;
+                break;
+            case 7:                       /* the link goes and comes back */
+                rx_link_lost(&g_l);
+                rx_link_came_up(&g_l, LINK_PROTOCOL_MINOR, LINK_CAP_RECEIVER);
+                g_ev_ask = ++g_ev;
+                break;
             case 4:                       /* the user picks a bus or AUTO */
                 g_ask = (r >> 11) % 3u == 0u
                             ? (uint8_t)rxbus_auto_at((r >> 14) % rxbus_auto_count())
                             : (uint8_t)RXBUS_AUTO_ASK;
                 g_inject_choice = true;
-                if (!g_inject_stop) {       /* a stop in the same pass wins */
-                    armed = false;
-                    await_unstop = true;
-                }
                 deaf_until = t + 10u + (r >> 8) % 150u;
                 resume_by = t + 2500u;
+                ask_ms = now_ms;
                 stop_since_ask = g_inject_stop;
                 break;
             case 0:                       /* a STOP of the screen */
                 stop_since_ask = true;
                 g_inject_stop = true;
-                armed = true;
-                takes_at = h.n_take;
                 break;
             case 1:                       /* the stop edge parks the page */
                 stop_since_ask = true;
@@ -762,49 +916,40 @@ TEST_CASE(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_us
                 break;
             case 3:                       /* the user's tap */
                 g_inject_restart = true;
-                if (!g_inject_stop) {
-                    armed = false;
-                    await_unstop = true;
-                }
                 deaf_until = t + 10u + (r >> 8) % 150u;
                 resume_by = t + 2500u;
+                ask_ms = now_ms;
                 stop_since_ask = g_inject_stop;
                 break;
             default:
                 break;
             }
-            if (r % 1500u > 5u && (r >> 10) % 40u == 0u) {
+            if (r % 1500u > 7u && (r >> 10) % 40u == 0u) {
                 g_stop = false;
                 g_safe = true;
             }
             g_deaf = t < deaf_until;
             auto_ms(1u);
+            if (rx_port_state(&g_p) == LINK_RX_RUN) {
+                ++runs;
+            }
             if (resume_by != 0u && t == resume_by) {
-                /* No stop since the user's ask: the line is not parked. */
-                if (!stop_since_ask && g_safe && !g_stop) {
-                    CHECK(feed().status != RX_LINK_S_STOPPED);
-                    CHECK(!rx_link_parked(&g_l));
+                /* A line parked 2500ms after an ask has a stop to show: one
+                 * since the ask, or one the page took shortly before it and
+                 * the module read after (answers lost, the IOmcu deaf). */
+                if (rx_link_parked(&g_l) && !stop_since_ask && g_safe
+                    && !g_stop) {
+                    CHECK((int32_t)(g_ev_stop_ms - (ask_ms - 600u)) >= 0);
                 }
                 resume_by = 0u;
             }
-            /* An edge the page took is seen by the module a pass later:
-             * the check starts when the status reads STOPPED. */
-            if (feed().status != RX_LINK_S_STOPPED && !g_inject_restart
-                && !g_inject_choice && !g_inject_stop) {
-                await_unstop = false;
-            }
-            /* The module judges whether a user ask came after the stop it read;
-             * a read of the same parked page after a blackout is no new stop. */
-            if (!armed && !await_unstop && rx_link_parked(&g_l)
-                && feed().status == RX_LINK_S_STOPPED) {
-                armed = true;
-                takes_at = h.n_take;
-            }
-
-            if (armed) {
-                CHECK_EQ(h.n_take, takes_at);
+            if (g_ev_bad != 0u) {
+                break;
             }
         }
+        CHECK_EQ(g_ev_bad, 0u);
+        CHECK(g_ev_cmds > 0u);
+        CHECK(runs > 0u);
     }
 }
 
@@ -905,15 +1050,17 @@ int main(void)
     RUN(a_silent_sbus_receiver_does_not_keep_the_search_on_sbus);
     RUN(a_stop_on_the_pass_the_dwell_ends_parks_the_line_and_the_search);
     RUN(a_stop_while_the_line_is_closed_between_two_buses_parks_it_too);
-    RUN(the_stop_and_ask_numbers_order_across_the_32_bit_wrap);
+    RUN(a_stop_parks_and_only_an_ask_of_the_user_ends_the_park);
+    RUN(a_stop_lost_before_it_runs_then_an_ask_then_a_park_of_the_iomcu_stays_stopped);
+    RUN(a_page_that_gives_the_line_up_without_a_close_parks_the_screen);
     RUN(auto_changes_the_bus_without_the_port_getting_its_pin_or_its_pwm_back);
     RUN(an_iomcu_before_4_54_has_no_receiver_page_for_the_panel_and_opens_nothing);
-    RUN(a_user_ask_after_a_stop_wins_although_the_stops_answer_and_reads_are_lost);
+    RUN(a_stop_whose_answer_and_reads_are_lost_leaves_a_line_the_next_ask_opens);
     RUN(a_refused_or_failed_reformat_is_not_sent_again_and_the_next_ask_tries);
     RUN(a_stop_after_a_restart_is_never_undone_by_what_the_page_reports_next);
     RUN(a_choice_of_auto_or_of_the_same_bus_while_parked_resumes_the_line);
     RUN(a_bus_chosen_by_hand_while_parked_opens_the_line_as_the_documented_retry);
-    RUN(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_user_asks);
+    RUN(no_open_or_reformat_goes_without_a_token_newer_than_the_last_stop);
     RUN(a_receiver_that_comes_back_as_another_bus_is_found_again);
     RUN(a_change_of_port_or_a_chosen_bus_stops_the_search);
     RUN(a_line_the_iomcu_refuses_waits_and_does_not_count_the_dwell);

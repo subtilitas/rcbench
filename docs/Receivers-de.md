@@ -75,10 +75,16 @@ Leitung auf diesem Bus wieder und beginnt seine Zeit neu. Jede Wahl im Bus-Feld
 den Bus oder Port nennt, der schon gilt: Sie öffnet die Leitung und beginnt bei
 AUTO die Suche bei S.BUS. Nichts sonst setzt eine geparkte Leitung oder die
 Suche fort. Ein STOP im selben 5ms-Durchlauf wie eine Wahl oder ein Tipp lässt
-die Leitung geparkt. Jeder STOP und jede Anfrage des Nutzers ist nummeriert; die
-Leitung ist geparkt, solange der letzte STOP neuer ist als die letzte Anfrage,
-was auch immer die Page dazwischen meldet (ein Close, das nach dem STOP endet,
-eine verlorene Statusabfrage). Ein Portwechsel beginnt die Suche wieder bei S.BUS.
+die Leitung geparkt. Das Panel sendet ein OPEN oder REFORMAT nur für eine
+Anfrage des Nutzers (eine Wahl, ein Tipp, das Öffnen des Bildschirms, ein
+Link, der wieder da ist) oder für einen Schritt der Suche auf einer Leitung,
+die läuft und nicht geparkt ist; jede Anfrage gibt ein Kommando (höchstens
+3-mal wiederholt, wenn keine Antwort kommt), und jeder spätere STOP hebt es
+auf. Eine Page, die STOPPED meldet, bleibt STOPPED bis zur nächsten Anfrage
+des Nutzers, was auch immer sie gestoppt hat: der STOP des Panels, der
+Sicherheits-Stopp, eine Stop-Flanke oder die Page, die die Leitung abgibt.
+Ein STOP, dessen Antwort verloren geht, und eine Anfrage gleich danach lassen
+die Page auf STOPPED; die nächste Wahl oder der nächste Tipp öffnet sie. Ein Portwechsel beginnt die Suche wieder bei S.BUS.
 
 Ein Decoder nimmt nur Frames mit eigenem Anfang und eigenem Ende oder eigener
 CRC an, deshalb gibt der Datenstrom eines Busses am Decoder eines anderen

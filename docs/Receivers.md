@@ -70,9 +70,14 @@ bus and starts its turn anew. Every choice in the bus face (a bus or AUTO) or in
 ask, also when it names the bus or port already in force: it opens the line and,
 on AUTO, begins the search at S.BUS. Nothing else resumes a parked line or the
 search. A STOP that arrives in the same 5ms pass as a choice or a tap leaves the
-line parked. Every STOP and every ask of the user is numbered; the line is
-parked while the latest STOP is newer than the latest ask, whatever the page
-reports in between (a close that finishes after the STOP, a lost status read). A
+line parked. The panel sends an OPEN or REFORMAT only for an ask of the user
+(a choice, a tap, opening the screen, a link that comes up) or for a step of
+the search on a line that runs and is not parked; each ask gives one command
+(sent again at most 3 times when no answer comes) and any later STOP cancels
+it. A page that reads STOPPED stays STOPPED until the user asks, whatever
+stopped it: the panel's STOP, the safety stop, a stop edge or the page giving
+the line up. A STOP whose answer is lost and an ask made right after it leave
+the page STOPPED; the next choice or tap opens it. A
 change of port begins the search again at S.BUS.
 
 A decoder takes only frames with its own start and its own tail or CRC, so a

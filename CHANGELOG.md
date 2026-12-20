@@ -10,13 +10,15 @@ history is in git.
   shipped in a release, cannot keep the pin through a change of bus, and are
   taken for an IOmcu without the receiver pages (NO SIGNAL, `This IOmcu has no
   receiver page. Update it.`, nothing opened).
-- A STOP numbers itself when it is issued, and the status read after a STOP
-  whose answer was lost is that STOP's, not a new one: an ask of the user made
-  after the STOP wins, and a STOP still owed at that moment is not delivered.
-- The panel starts its receive session again after a REFORMAT that the page
-  took, with the bus unchanged, and a status read of a parked page that
-  follows lost exchanges is not taken for a new STOP: a restart asked in the
-  gap is not parked again.
+- The panel sends an OPEN or REFORMAT only for a token. An ask of the user
+  (a choice of bus or port, also of the value in force, a tap on the state
+  block, opening the screen, a link that comes up) gives one token; a step of
+  the bus search gives one only while the page runs and the line is not
+  parked. A token is spent when its command is answered (sent again at most 3
+  times when no answer comes) and a STOP, from the panel or the page's own
+  park, cancels it. A page that reads STOPPED with no token stays STOPPED,
+  whatever stopped it. A STOP whose answer is lost followed by an ask leaves
+  the page STOPPED; the next ask opens it.
 - Link 4.54: RX_CTL takes the operation REFORMAT. The held port's line changes
   bus (baud, character format, input inversion, idle pull) and listens with
   the pin still the page's, so the port's PWM does not come back between two

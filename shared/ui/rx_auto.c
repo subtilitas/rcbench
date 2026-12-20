@@ -48,6 +48,7 @@ void rx_auto_pass(rx_auto_t *a, rx_link_t *l, rxbus_set_t *set, bool open,
     rx_link_feed_t f;
     rxbus_auto_in_t in;
     rxbus_id_t ask;
+    rxbus_id_t next;
 
     if (a == NULL || l == NULL || set == NULL) {
         return;
@@ -60,16 +61,19 @@ void rx_auto_pass(rx_auto_t *a, rx_link_t *l, rxbus_set_t *set, bool open,
         return;
     }
     if (!a->on || port != a->port) {
+        /* The screen opened with AUTO, the user chose it, or the port
+         * changed: an ask of the user, which gives the line its token. */
         rxbus_auto_reset(&a->m);
         a->on = true;
         a->port = port;
+        rx_link_want(l, true, port, decoder(set, rxbus_auto_bus(&a->m)));
+        return;
     }
     ask = rxbus_auto_bus(&a->m);
     if (rx_link_parked(l)) {
         /* A STOP, an abort, a safety stop or a silent link parked the line:
          * the search stands still on the bus asked until the user asks. */
         rxbus_auto_hold(&a->m);
-        rx_link_want(l, true, port, decoder(set, ask));
         return;
     }
     rx_link_feed(l, now_ms, &f);
@@ -79,6 +83,8 @@ void rx_auto_pass(rx_auto_t *a, rx_link_t *l, rxbus_set_t *set, bool open,
     in.frames = f.stats.frames;
     in.bad = f.stats.bad_tail;
     in.silent = f.silent;
-    ask = rxbus_auto_step(&a->m, &in);
-    rx_link_want(l, true, port, decoder(set, ask));
+    next = rxbus_auto_step(&a->m, &in);
+    if (next != ask) {
+        rx_link_step(l, decoder(set, next));
+    }
 }
