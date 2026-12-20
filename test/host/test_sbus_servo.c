@@ -4,9 +4,9 @@
  * SERVO page's sweep, hold and resume and a position, with servo 3 named.
  * Asserted on the encoded S.BUS frames the pin takes: the channel of servo 3
  * (index 2) moves and every other channel of the 16 stays at 992 (1500us, the
- * rest), frame after frame.  With SERVO 0 the standard target moves every
- * surface of the slot.  The firmware's glue (target_sync() in
- * firmware/iomcu/src/iomcu_pages.c) is the three calls of target() below.
+ * rest), frame after frame.  With SERVO 0 or past the slot, as after an IOmcu
+ * restart, the sweep, hold and resume are refused and no channel moves.  The firmware's glue (target_sync() in
+ * firmware/iomcu/src/iomcu_pages.c) calls sbus_page_aim(), as target() does.
  *
  * Not tested here: that a servo takes these frames.
  *
@@ -188,17 +188,12 @@ static void fresh(void)
 }
 
 /* The IOmcu's target_sync() for the SERVO page with no programming port as
- * the tester's target. */
+ * the tester's target, after SERVO was written. */
 static void target(uint16_t servo)
 {
     const uint16_t v = servo;
     CHECK_EQ(sbus_page_write(&g_sb, LINK_SB_SERVO, 1u, &v), 0u);
-    uint8_t ch = 0u;
-    if (sbus_page_servo_channel(&g_sb, &g_o, &ch)) {
-        CHECK(servo_page_target(&g_sv, &g_o, ch, 1u));
-    } else {
-        CHECK(servo_page_target(&g_sv, &g_o, 0u, 0u));
-    }
+    sbus_page_aim(&g_sb, &g_o, &g_sv);
 }
 
 /* One pass @p step_us on: the clock, the page's step, the bank, the pins. */
@@ -230,6 +225,14 @@ static void decode(unsigned i, sbus_frame_t *out)
         t += SBUS_CHAR_US;
     }
     CHECK(got);
+}
+
+/* Register @p r of the SERVO page. */
+static uint16_t servo_page_read_reg(servo_page_t *p, uint8_t r)
+{
+    uint16_t v = 0xFFFFu;
+    servo_page_read(p, r, 1u, &v);
+    return v;
 }
 
 /* Writes the sweep registers: a triangle of 1Hz, 400 either side. */
@@ -320,50 +323,94 @@ TEST_CASE(a_position_on_servo_3_is_its_channel_alone)
     CHECK_EQ(only_moves(1u, 2u), sbus_from_us(1900u) - 992u);
 }
 
-TEST_CASE(without_a_servo_named_the_sweep_moves_every_surface_of_the_slot)
+TEST_CASE(servo_past_the_slot_or_0_refuses_the_sweep_and_moves_nothing)
 {
+    /* The IOmcu restarted: SERVO is 0 and no write has landed yet. */
     fresh();
-    target(0u);
+    sbus_page_aim(&g_sb, &g_o, &g_sv);
     arm();
-    CHECK_EQ(sweep_write(), 0u);
-    run_ms(500u, true);
-    unsigned moved = 0u;
-    for (unsigned i = 1u; i < g_nframes; ++i) {
-        sbus_frame_t f;
-        decode(i, &f);
-        unsigned n = 0u;
-        for (unsigned k = 0; k < 8u; ++k) {
-            n += (f.channel[k] != 992u) ? 1u : 0u;
-        }
-        moved = (n > moved) ? n : moved;
-        for (unsigned k = 8u; k < 16u; ++k) {
-            CHECK_EQ(f.channel[k], 992u);
-        }
+    CHECK_EQ(sweep_write(), LINK_NACK_BAD_VALUE);
+    const uint16_t hold = LINK_SV_HOLD;
+    CHECK_EQ(servo_page_write(&g_sv, LINK_SV_SWEEP, 1u, &hold, &g_o, g_ms),
+             LINK_NACK_BAD_VALUE);
+    const uint16_t resume = LINK_SV_RESUME;
+    CHECK_EQ(servo_page_write(&g_sv, LINK_SV_SWEEP, 1u, &resume, &g_o, g_ms),
+             LINK_NACK_BAD_VALUE);
+    run_ms(400u, true);
+    CHECK(g_nframes > 20u);
+    CHECK_EQ(only_moves(1u, 99u), 0u);           /* no channel left 992 */
+    /* A SERVO the slot does not have: the same. */
+    for (uint16_t v = 9u; v <= 16u; ++v) {
+        target(v);
+        CHECK_EQ(sweep_write(), LINK_NACK_BAD_VALUE);
     }
-    CHECK_EQ(moved, 8u);
+    CHECK_EQ(servo_page_read_reg(&g_sv, LINK_SV_SWEEP), 0u);
+    /* A write that stops a sweep is still taken. */
+    const uint16_t stop = 0u;
+    CHECK_EQ(servo_page_write(&g_sv, LINK_SV_SWEEP, 1u, &stop, &g_o, g_ms),
+             0u);
+    /* Naming a servo opens it. */
+    target(3u);
+    CHECK_EQ(sweep_write(), 0u);
 }
 
-TEST_CASE(a_servo_the_slot_does_not_have_names_the_standard_target)
+TEST_CASE(naming_no_servo_stops_a_running_sweep_at_once)
+{
+    fresh();
+    target(3u);
+    arm();
+    CHECK_EQ(sweep_write(), 0u);
+    run_ms(200u, true);
+    target(0u);
+    CHECK_EQ(servo_page_read_reg(&g_sv, LINK_SV_SWEEP), 0u);
+    const unsigned from = g_nframes;
+    run_ms(300u, true);                          /* writes are refused */
+    unsigned still = 0u;
+    for (unsigned i = from + 2u; i < g_nframes; ++i) {
+        sbus_frame_t f;
+        decode(i, &f);
+        if (i > from + 2u) {
+            sbus_frame_t g;
+            decode(i - 1u, &g);
+            still += (memcmp(f.channel, g.channel, sizeof(f.channel)) != 0)
+                         ? 1u : 0u;
+        }
+    }
+    CHECK_EQ(still, 0u);                         /* the frames stand still */
+}
+
+TEST_CASE(without_an_s_bus_slot_the_standard_target_stays)
+{
+    fresh();
+    const out_slot_t none = { OUT_DRIVER_NONE, 0u, 0u, 0u, 0u };
+    CHECK(outputs_configure(&g_o, 0u, &none));
+    sbus_page_aim(&g_sb, &g_o, &g_sv);
+    arm();
+    CHECK_EQ(sweep_write(), 0u);
+}
+
+TEST_CASE(servo_names_the_channel_of_the_slot_and_only_that)
 {
     fresh();
     uint8_t ch = 9u;
-    const uint16_t v = 9u;                 /* the slot has 8 channels */
-    CHECK_EQ(sbus_page_write(&g_sb, LINK_SB_SERVO, 1u, &v), 0u);
-    CHECK(!sbus_page_servo_channel(&g_sb, &g_o, &ch));
-    CHECK_EQ(ch, 9u);
     for (uint16_t s = 1; s <= 8u; ++s) {
         const uint16_t w = s;
         CHECK_EQ(sbus_page_write(&g_sb, LINK_SB_SERVO, 1u, &w), 0u);
         CHECK(sbus_page_servo_channel(&g_sb, &g_o, &ch));
         CHECK_EQ(ch, s - 1u);
     }
-    /* No S.BUS slot: none. */
+    const uint16_t v = 9u;
+    CHECK_EQ(sbus_page_write(&g_sb, LINK_SB_SERVO, 1u, &v), 0u);
+    CHECK(!sbus_page_servo_channel(&g_sb, &g_o, &ch));
     const out_slot_t none = { OUT_DRIVER_NONE, 0u, 0u, 0u, 0u };
     CHECK(outputs_configure(&g_o, 0u, &none));
     CHECK(!sbus_page_servo_channel(&g_sb, &g_o, &ch));
     CHECK(!sbus_page_servo_channel(NULL, &g_o, &ch));
     CHECK(!sbus_page_servo_channel(&g_sb, NULL, &ch));
     CHECK(!sbus_page_servo_channel(&g_sb, &g_o, NULL));
+    sbus_page_aim(NULL, &g_o, &g_sv);
+    sbus_page_aim(&g_sb, NULL, &g_sv);
+    sbus_page_aim(&g_sb, &g_o, NULL);
 }
 
 int main(void)
@@ -371,7 +418,9 @@ int main(void)
     RUN(a_sweep_on_servo_3_moves_channel_3_alone);
     RUN(a_hold_and_its_resume_keep_to_channel_3);
     RUN(a_position_on_servo_3_is_its_channel_alone);
-    RUN(without_a_servo_named_the_sweep_moves_every_surface_of_the_slot);
-    RUN(a_servo_the_slot_does_not_have_names_the_standard_target);
+    RUN(servo_past_the_slot_or_0_refuses_the_sweep_and_moves_nothing);
+    RUN(naming_no_servo_stops_a_running_sweep_at_once);
+    RUN(without_an_s_bus_slot_the_standard_target_stays);
+    RUN(servo_names_the_channel_of_the_slot_and_only_that);
     return test_summary("sbus_servo");
 }

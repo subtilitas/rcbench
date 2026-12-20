@@ -16,9 +16,11 @@
  * SERVO is the S.BUS channel, 1 to 16, that the SERVO page's sweep and hold
  * command while the tester's target is the standard servo ports and an
  * S.BUS slot is bound: the one bank channel first + SERVO - 1 of the slot,
- * and no other.  0, a channel the slot does not have and no S.BUS slot mean
- * the standard target, every surface.  A programming port as the tester's
- * target takes precedence.  It reads 0 at every start.
+ * and no other.  With an S.BUS slot bound, 0 or a channel the slot does not
+ * have leaves the page no target: a sweep, a hold and a resume are refused
+ * with LINK_NACK_BAD_VALUE.  With no S.BUS slot the target is the standard
+ * servo ports.  A programming port as the tester's target takes precedence.
+ * It reads 0 at every start.
  *
  * SBUS_CTL, write: register 0 or register 3, one at a time.
  * A FLAGS value with a bit above LINK_SB_F_ALL, and a SERVO above 16, is
