@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER: a pick in the bus list, the AUTO row, the port list and the S.BUS
+  scale rows asks for a save of `rx_bus`, `rx_port` and `sbus_in_scale`, so a
+  restart keeps them; before, the three were kept only when another action
+  asked for a save.
 - S.BUS scale: the count-to-pulse mapping is data, three conventions in
   `protocols/sbus` (`sbus_scale_t`): FUTABA (default, 1024 is 1500us,
   0.625us a count), FRSKY (EdgeTX, 992 is 1500us, 0.625us a count) and

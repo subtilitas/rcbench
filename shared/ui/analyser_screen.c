@@ -493,12 +493,15 @@ static void list_pick(int i)
 {
     rxbus_id_t ids[RXBUS_COUNT];
 
+    /* A pick is the user's choice, kept over a restart: each asks for a
+     * save, as the picks of the SERVO screen do. */
     if (s.list_port) {
         settings_set(SET_RX_PORT, (float)i);
     } else if (i >= scale_first() && i < list_count()) {
         /* The scale changes how counts read, not the line: nothing is
          * asked of the control task, which reads the setting. */
         settings_set(SET_SBUS_IN_SCALE, (float)(i - scale_first()));
+        settings_request_save();
         list_set(false, false);
         return;
     } else if (i == 0) {
@@ -506,6 +509,7 @@ static void list_pick(int i)
     } else if (i > 0 && i <= bus_entries(ids)) {
         settings_set(SET_RX_BUS, (float)((unsigned)ids[i - 1] + 1u));
     }
+    settings_request_save();
     list_set(false, false);
     want_post(true);
     rx_want_choose();

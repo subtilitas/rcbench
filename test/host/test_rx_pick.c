@@ -86,6 +86,30 @@ TEST_CASE(the_box_stands_under_the_cell_inside_the_bounds_and_has_18_rows)
     CHECK(!rx_pick_open(RXP_UI_CHANNELS, 0u, k_anchor, k_bounds));
 }
 
+/* Pins: each write of the list, a channel, REVERSE and REMOVE, asks for a
+ * save so a restart keeps the map; a tap that writes nothing asks for none. */
+TEST_CASE(every_write_of_the_list_asks_for_a_save)
+{
+    fresh();
+    settings_cancel_save();
+    open_for(1u);
+    CHECK_EQ(tap_row(2u), RX_PICK_WRITE);
+    CHECK(settings_save_asked());
+    settings_cancel_save();
+    open_for(1u);
+    CHECK_EQ(tap_row(2u), RX_PICK_TAKEN);            /* the same channel: no write */
+    CHECK(!settings_save_asked());
+    open_for(1u);
+    CHECK_EQ(tap_row(RX_PICK_REVERSE), RX_PICK_WRITE);
+    CHECK(settings_save_asked());
+    settings_cancel_save();
+    open_for(1u);
+    CHECK_EQ(tap_row(RX_PICK_REMOVE), RX_PICK_WRITE);
+    CHECK(settings_save_asked());
+    CHECK_EQ(rxp_map_get(1u), 0u);
+    settings_cancel_save();
+}
+
 TEST_CASE(a_tap_on_a_channel_maps_the_output_and_closes_the_list)
 {
     fresh();
@@ -373,6 +397,7 @@ TEST_CASE(a_lift_that_is_no_tap_and_a_row_that_stopped_being_free_write_nothing)
 int main(void)
 {
     RUN(the_box_stands_under_the_cell_inside_the_bounds_and_has_18_rows);
+    RUN(every_write_of_the_list_asks_for_a_save);
     RUN(a_tap_on_a_channel_maps_the_output_and_closes_the_list);
     RUN(reverse_flips_a_mapped_output_and_a_new_channel_keeps_it);
     RUN(remove_gives_the_output_back_to_the_bench);

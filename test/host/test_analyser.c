@@ -827,6 +827,57 @@ TEST_CASE(the_sbus_bus_list_ends_with_the_scale_rows_and_a_tap_sets_one)
     settings_set(SET_SBUS_IN_SCALE, 0.0f);
 }
 
+/* Pins: each setting a tap on RECEIVER writes asks for a save, so a restart
+ * keeps it: the port list, a bus row, AUTO and the three scale rows.  A tap
+ * that writes nothing (outside a list) asks for nothing. */
+TEST_CASE(every_pick_on_receiver_asks_for_a_save)
+{
+    fresh();
+    settings_set(SET_RX_BUS, 1.0f);
+    settings_set(SET_RX_PORT, 0.0f);
+    settings_set(SET_SBUS_IN_SCALE, 0.0f);
+    push(false, false);
+    scr->render(&cv, 0);
+
+    /* The scale rows, one at a time. */
+    for (int k = 0; k < 3; ++k) {
+        settings_cancel_save();
+        tap_body(BUS_FACE_X, BUS_FACE_Y);
+        scr->render(&cv, 0);
+        CHECK(!settings_save_asked());           /* opening a list writes nothing */
+        tap_body(SCALE_X, SCALE_ROW_Y(k));
+        CHECK_EQ(settings_get_int(SET_SBUS_IN_SCALE), k);
+        CHECK(settings_save_asked());
+    }
+    /* A bus row: SUMD is the third row (AUTO, S.BUS, SUMD). */
+    settings_cancel_save();
+    tap_body(BUS_FACE_X, BUS_FACE_Y);
+    scr->render(&cv, 0);
+    tap_body(BUS_FACE_X, 64 + 2 * 48 + 24);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), 3);
+    CHECK(settings_save_asked());
+    /* AUTO. */
+    settings_cancel_save();
+    tap_body(BUS_FACE_X, BUS_FACE_Y);
+    scr->render(&cv, 0);
+    tap_body(BUS_FACE_X, 64 + 24);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), 0);
+    CHECK(settings_save_asked());
+    /* The port list: its fourth row. */
+    settings_cancel_save();
+    tap_body(600, 30);
+    scr->render(&cv, 0);
+    CHECK(!settings_save_asked());
+    tap_body(600, 64 + 3 * 48 + 24);
+    CHECK_EQ(settings_get_int(SET_RX_PORT), 3);
+    CHECK(settings_save_asked());
+    settings_cancel_save();
+    settings_set(SET_RX_BUS, 1.0f);
+    settings_set(SET_RX_PORT, 0.0f);
+    settings_set(SET_SBUS_IN_SCALE, 0.0f);
+    settings_cancel_save();
+}
+
 /* Pins: a bus row still chooses the bus, and a bus other than S.BUS has no
  * scale rows: the row where the first would be is past the list. */
 TEST_CASE(a_bus_with_no_scale_has_a_shorter_list)
@@ -918,6 +969,7 @@ int main(void)
     RUN(a_72_byte_frame_leaves_the_counters_visible_over_the_box);
     RUN(a_line_that_does_not_listen_shows_no_counts);
     RUN(the_sbus_bus_list_ends_with_the_scale_rows_and_a_tap_sets_one);
+    RUN(every_pick_on_receiver_asks_for_a_save);
     RUN(a_bus_with_no_scale_has_a_shorter_list);
     RUN(a_lane_shows_the_pulse_in_the_scale_and_the_count_under_it);
     RUN(the_bus_row_names_the_scale_for_sbus);
