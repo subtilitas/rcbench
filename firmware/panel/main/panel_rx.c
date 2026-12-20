@@ -92,20 +92,18 @@ static int rx_xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
     return RX_LINK_ACK;
 }
 
-__attribute__((noinline)) void rx_pass(bool link_up)
+/** @brief An ON was taken this pass: the line is opened again if it is not
+ *         running.  Control task only. */
+static bool s_fresh_on;
+
+__attribute__((noinline)) void rx_urgent(bool link_up)
 {
-    bool open = false;
-    bool restart = false;
-    uint8_t port = 0u;
-    uint8_t bus = 0u;
     const uint16_t minor = s_rx_minor;
     const uint32_t stops = arming_stop_count(&s_arm);
 
     if (minor != 0u) {
         s_rx_minor = 0u;
         rx_link_came_up(&s_rx_link, minor, s_rx_caps);
-    }
-    if (minor != 0u) {
         rx_pass_link_came_up(&s_rxp_link, minor, s_rx_caps);
     }
     if (s_rx_up && !link_up) {
@@ -118,9 +116,7 @@ __attribute__((noinline)) void rx_pass(bool link_up)
         rx_link_stop(&s_rx_link);
         rx_pass_link_stop(&s_rxp_link);
     }
-    rx_want_poll(&open, &port, &bus, &restart);
     {
-        /* The pass-through's ask comes first: it holds the line it runs on. */
         uint8_t cport = 0u;
         uint8_t cbus = 0u;
         uint16_t map[LINK_RP_CHANNELS];
@@ -129,11 +125,32 @@ __attribute__((noinline)) void rx_pass(bool link_up)
         rx_pass_map_poll(map);
         rx_pass_link_ask(&s_rxp_link, cmd, cport, cbus, map,
                          rx_pass_us_poll(), now_ms());
-        if (rx_pass_link_wants_line(&s_rxp_link)) {
-            open = true;
-            port = s_rxp_link.port;
-            bus = s_rxp_link.bus;
+        if (cmd == 1u && rx_pass_link_wants_line(&s_rxp_link)) {
+            s_fresh_on = true;
         }
+    }
+    /* OFF acts on the press: its ENABLE 0 is the first exchange of the pass,
+     * before the line's status reads and every other page's exchange.  The
+     * panel's own stop edge ends the ask the same way. */
+    if (link_up) {
+        (void)rx_pass_link_urgent(&s_rxp_link, rx_xchg, NULL);
+    }
+}
+
+__attribute__((noinline)) void rx_pass(bool link_up)
+{
+    bool open = false;
+    bool restart = false;
+    uint8_t port = 0u;
+    uint8_t bus = 0u;
+
+    rx_want_poll(&open, &port, &bus, &restart);
+    if (rx_pass_link_wants_line(&s_rxp_link)) {
+        /* The pass-through's ask comes before the screen's: it holds the
+         * line it runs on. */
+        open = true;
+        port = s_rxp_link.port;
+        bus = s_rxp_link.bus;
     }
     {
         /* A bus the panel has no decoder for opens S.BUS, as the screen's
@@ -145,6 +162,14 @@ __attribute__((noinline)) void rx_pass(bool link_up)
     }
     if (restart) {
         rx_link_restart(&s_rx_link);
+    }
+    if (s_fresh_on) {
+        s_fresh_on = false;
+        if (!rx_link_running(&s_rx_link, s_rxp_link.port, s_rxp_link.bus)) {
+            /* An ON is an explicit ask: a line a stop parked is opened
+             * again. */
+            rx_link_restart(&s_rx_link);
+        }
     }
     if (link_up) {
         (void)rx_link_service(&s_rx_link, now_ms(), rx_xchg, NULL);

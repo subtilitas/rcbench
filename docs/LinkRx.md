@@ -306,8 +306,15 @@ and the OUTPUTS screen only post what the user taps.
   `ENABLE` reads 1, every 500ms otherwise. Registers 26 to 41 (the receiver's
   pulses) are read every 100ms while a screen shows them. After 3 exchanges in
   a row without an answer the page counts as unknown and is tried every 100ms.
-- OFF writes `ENABLE` 0 in the next 5ms pass of the control task, in any bench
-  state.
+- OFF writes `ENABLE` 0 as the first exchange of the next 5ms pass of the
+  control task, right after the arming service and before the line's status
+  reads and every other page's exchange, in any bench state. The panel's own
+  stop edge owes the same write.
+- An ON that finds no link, or an IOmcu without the page (before 4.53, or
+  without `LINK_CAP_RECEIVER`), is refused at once: no ask stands, the line
+  is not held for it, and the reason is `RXP_R_LINK` or `RXP_R_NO_PAGE`.
+- An ON asks the line again: a line a stop parked on the same port and bus is
+  closed and opened again.
 - The ask ends, and `ENABLE` is not written again, when: the IOmcu cut it
   (`ENABLE` reads 0 after it read 1), `ENABLE` 1 is answered `BUSY` or
   `BAD_VALUE`, the panel's own stop comes, the link goes down, or the IOmcu

@@ -1639,6 +1639,12 @@ int yge_taken_port(void);
 extern rx_link_t       s_rx_link;
 /** @brief Starts the receiver module; control task, once. */
 void rx_init(void);
+/** @brief The first part of the receiver module's pass: the pass-through's
+ *         ON and OFF and the stop edge.  An OFF's ENABLE 0 goes out here,
+ *         before every other exchange of the pass; control task, every
+ *         pass, right after the arming service.
+ *  @param link_up whether the IOmcu answers */
+void rx_urgent(bool link_up);
 /** @brief One pass of the receiver pages' module: the screen's ask, a stop
  *         and the exchanges; control task, every pass.
  *  @param link_up whether the IOmcu answers */
