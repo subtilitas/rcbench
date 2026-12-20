@@ -178,6 +178,27 @@ TEST_CASE(a_return_to_the_bus_found_before_starts_from_zero_evidence)
     CHECK_EQ(a.state, RXBUS_AUTO_FOUND);
 }
 
+TEST_CASE(a_missing_input_changes_nothing_and_a_fall_of_the_bad_count_counts_from_zero)
+{
+    rxbus_auto_t a;
+    rxbus_auto_in_t in = { 0u, true, 40u, 9u, true };
+
+    rxbus_auto_reset(&a);
+    CHECK_EQ(rxbus_auto_step(&a, NULL), RXBUS_SBUS);
+    CHECK_EQ(a.state, RXBUS_AUTO_OFF);
+    /* The trial notes 40 frames and 9 bad tails; the decoder is reset and
+     * the frame count has grown past the note again while the bad count has
+     * not: the bad count alone is a reset. */
+    (void)rxbus_auto_step(&a, &in);
+    in.now_ms = 10u;
+    in.frames = 45u;
+    in.bad = 1u;
+    (void)rxbus_auto_step(&a, &in);
+    CHECK_EQ(a.base_frames, 0u);
+    CHECK_EQ(a.base_bad, 0u);
+    CHECK_EQ(a.state, RXBUS_AUTO_FOUND);       /* 45 frames, 1 bad: 1 in 45 */
+}
+
 TEST_CASE(a_decoder_reset_inside_a_trial_counts_from_zero)
 {
     rxbus_auto_t a;
@@ -406,6 +427,7 @@ int main(void)
     RUN(three_frames_find_a_bus_and_two_do_not);
     RUN(frames_with_wrong_tails_outnumbering_the_right_ones_find_no_bus);
     RUN(a_return_to_the_bus_found_before_starts_from_zero_evidence);
+    RUN(a_missing_input_changes_nothing_and_a_fall_of_the_bad_count_counts_from_zero);
     RUN(a_decoder_reset_inside_a_trial_counts_from_zero);
     RUN(random_receivers_never_find_a_silent_bus_and_every_bus_gets_a_trial);
     RUN(a_held_search_counts_no_time_and_loses_no_bus);

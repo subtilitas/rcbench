@@ -241,7 +241,7 @@ static void ms(unsigned n)
     }
 }
 
-static rx_link_feed_t feed(void)
+__attribute__((unused)) static rx_link_feed_t feed(void)
 {
     rx_link_feed_t f;
 
