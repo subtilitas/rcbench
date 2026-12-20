@@ -4603,6 +4603,19 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         }
         return;
     }
+    if (strcmp(view, "analyser-raw-lineerr") == 0) {
+        /* RAW DATA with the line counters of 212 frames of 25 bytes: three
+         * parity errors, one low stop bit, two losses. */
+        f.bytes = 5300u;
+        f.bursts = 212u;
+        f.parity = 3u;
+        f.framing = 1u;
+        f.lost = 2u;
+        analyser_screen_feed(&f);
+        ui_router_tick(0.02f);
+        tap(IN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
+        return;
+    }
     if (strcmp(view, "analyser-silent") == 0) {
         /* The IOmcu answers and the line listens; no frame has come. */
         f.have = false;

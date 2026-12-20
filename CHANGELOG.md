@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER, RAW DATA: two lines under RESYNC and BAD TAIL show the line
+  counters apart. PARITY, FRAMING, LOST and DROPPED are the parts of LINE ERR;
+  BYTES and BURSTS are what the line received. The line under the bytes reads
+  `25 bytes; the decoder ends a frame at a 2000us silence`: the gap is the
+  decoder's constant for the bus, not a measurement. The counts are the
+  `RX_CTL` registers the panel already reads; the link protocol is unchanged
+  ([Receivers](docs/Receivers.md#raw-data)).
 - Receiver to PWM on the panel (link 4.55): RECEIVER has the switch
   PASS-THROUGH in the footer's middle slot (ON on the release of a tap in SAFE,
   OFF on the press), the state and its reason in the right slot, and on RAW

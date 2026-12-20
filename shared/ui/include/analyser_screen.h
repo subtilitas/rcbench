@@ -78,6 +78,23 @@ bool analyser_screen_rate(unsigned *hz);
  */
 void analyser_screen_stats(rxbus_stats_t *out);
 
+/** @brief The line counters RAW DATA shows, as the IOmcu reports them. */
+typedef struct {
+    uint32_t bytes;    /**< bytes received since the OPEN                  */
+    uint32_t bursts;   /**< bursts started since the OPEN, to 65535        */
+    uint32_t parity;   /**< bytes with a parity error, to 65535            */
+    uint32_t framing;  /**< bytes with a low stop bit, to 65535            */
+    uint32_t lost;     /**< losses on the line, to 65535                   */
+    uint32_t dropped;  /**< records the IOmcu's queue did not hold, to 65535 */
+} analyser_line_t;
+
+/**
+ * @brief The line counters RAW DATA shows; LINE ERR is the sum of
+ *        parity, framing, lost and dropped.  All 0 after a bus change.
+ * @param out Takes the counters; NULL does nothing.
+ */
+void analyser_screen_line(analyser_line_t *out);
+
 /**
  * @brief Whether a frame is held and how many bytes of it the raw view has.
  * @param raw_len Takes the byte count; may be NULL.

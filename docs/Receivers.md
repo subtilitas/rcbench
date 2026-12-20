@@ -123,6 +123,39 @@ A receiver in failsafe sends sixteen plausible, smoothly moving channel values.
 To check a receiver's failsafe behaviour, switch the transmitter off and watch
 the state block. Most receivers make the failsafe behaviour configurable.
 
+## RAW DATA
+
+The RAW DATA tab of RECEIVER shows the last frame's bytes, eight to a row,
+and these lines under them:
+
+- The byte count of the frame and the frame gap of the bus: the silence at
+  which the decoder ends a frame. The gap is the protocol's constant (2000us
+  for S.BUS, 1000us for SUMD), not a measurement of the receiver. A bus that
+  ends a frame by its length and a CRC (cyclic redundancy check) shows no gap.
+- RESYNC and BAD TAIL (BAD CRC where the frames end in a CRC): the decoder's
+  counters.
+- PARITY, FRAMING, LOST and DROPPED: the parts of LINE ERR.
+- BYTES and BURSTS: what the line received.
+
+All counters count from the open of the line. The IOmcu keeps them; each stops
+at 65535 except BYTES. A counter reads `---` while the line is not listening.
+
+| Counter | Counts | Unit |
+| --- | --- | --- |
+| PARITY | bytes whose parity bit is wrong | per byte |
+| FRAMING | bytes whose stop bit is low | per byte |
+| LOST | losses on the line: the receive ring written right round before a read came (a stall of 178ms or more), a stalled FIFO (first in, first out buffer), a DMA (direct memory access) error | per event |
+| DROPPED | records the IOmcu's queue to the panel did not hold | per record |
+| BYTES | bytes received | per byte |
+| BURSTS | bursts started: bytes less than 4 character times apart are one burst | per burst |
+
+LINE ERR on the state card is PARITY + FRAMING + LOST + DROPPED. A LINE ERR
+that grows while RESYNC and BAD TAIL stay at 0 shows in these lines whether
+the receiver's bytes are wrong (PARITY, FRAMING) or the line or the panel
+dropped them (LOST, DROPPED).
+
+![RAW DATA with the line counters](img/analyser-raw-lineerr.png)
+
 ## S.BUS
 
 - No checksum. The decoder frames on the inter-frame gap, not on the header

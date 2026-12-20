@@ -701,6 +701,7 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
     out->framing = l->regs[LINK_RC_FRAMING];
     out->lost = l->regs[LINK_RC_LOST];
     out->dropped = l->regs[LINK_RC_DROPPED];
+    out->bursts = l->regs[LINK_RC_BURSTS];
     out->bursts_cut = l->bursts_cut;
 }
 

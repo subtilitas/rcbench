@@ -74,7 +74,14 @@ Im Zustand FAILSAFE ist jede Spur rot. Der Empfänger sendet sechzehn formal gü
 
 ## ROHDATEN
 
-ROHDATEN zeigt den letzten Frame als hexadezimale Bytes, 8 je Zeile, bis zu 72 Bytes. Kopf- und Abschlussbyte erscheinen in der Akzentfarbe. Darunter stehen die Bytezahl und die Pause zur Trennung der Frames, `25 Bytes; 2000us Pause zwischen den Frames`, gefolgt von den Zählern RESYNC und BAD TAIL. Bei SUMD lautet die Zeile `21 Bytes; 1000us Pause zwischen den Frames`. Mit KANÄLE und ROHDATEN wechselst du die linke Ansicht.
+ROHDATEN zeigt den letzten Frame als hexadezimale Bytes, 8 je Zeile, bis zu 72 Bytes. Kopf- und Abschlussbyte erscheinen in der Akzentfarbe. Darunter stehen vier Zeilen:
+
+- Die Bytezahl und die Framelücke, `25 Bytes; der Decoder beendet einen Frame nach 2000us Stille`. Die Lücke ist die Konstante des Protokolls, keine Messung an deinem Empfänger: 2000us bei S.BUS, 1000us bei SUMD.
+- RESYNC und BAD TAIL, die Zähler des Decoders.
+- PARITY, FRAMING, LOST und DROPPED, die Teile von LEITUNG: PARITY zählt Bytes mit falschem Paritätsbit, FRAMING Bytes mit niedrigem Stoppbit, LOST Verluste auf der Leitung (ein Ereignis, kein Byte) und DROPPED Records, die der IOmcu nicht halten konnte.
+- BYTES und BURSTS, was die Leitung empfangen hat.
+
+Jeder Zähler hält bei 65535 an, außer BYTES, und zeigt `---`, solange die Leitung nicht hört. Mit KANÄLE und ROHDATEN wechselst du die linke Ansicht.
 
 ## Verwandte Seiten
 

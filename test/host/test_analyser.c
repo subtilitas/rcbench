@@ -436,6 +436,158 @@ TEST_CASE(no_signal_dims_the_last_values)
     CHECK(count_of(faint) > was_faint);
 }
 
+/** @brief A feed of a listening S.BUS line with a frame, and these counters. */
+static rx_link_feed_t line_feed(uint32_t parity, uint32_t framing,
+                                uint32_t lost, uint32_t dropped,
+                                uint32_t bytes, uint32_t bursts)
+{
+    rx_link_feed_t f;
+
+    memset(&f, 0, sizeof(f));
+    f.status = (uint8_t)RX_LINK_S_RUN;
+    f.bus = (uint8_t)RXBUS_SBUS;
+    f.parity = parity;
+    f.framing = framing;
+    f.lost = lost;
+    f.dropped = dropped;
+    f.bytes = bytes;
+    f.bursts = bursts;
+    f.now_ms = 1000u;
+    return f;
+}
+
+/** @brief Selects RAW DATA and draws it. */
+static void raw_pane(void)
+{
+    const touch_event_t down = { .type = TOUCH_EVENT_DOWN,
+        .point = { .id = 1, .x = IN_TAB_X(1), .y = IN_TAB_Y, .strength = 40 } };
+    const touch_event_t up = { .type = TOUCH_EVENT_UP,
+        .point = { .id = 1, .x = IN_TAB_X(1), .y = IN_TAB_Y, .strength = 40 } };
+
+    scr->event(&down);
+    scr->event(&up);
+    scr->render(&cv, 0);
+}
+
+/** @brief Pixels of the left card that differ from @p ref. */
+static int left_card_diff(const gfx_color_t *ref)
+{
+    int n = 0;
+
+    for (int y = 0; y < H; ++y) {
+        for (int x = 0; x < 740; ++x) {
+            if (fb[y * W + x] != ref[y * W + x]) {
+                ++n;
+            }
+        }
+    }
+    return n;
+}
+
+/* Pins: the screen keeps each counter the feed carries, apart. */
+TEST_CASE(the_feed_gives_each_line_counter_its_own_value)
+{
+    analyser_line_t l;
+    rx_link_feed_t f = line_feed(1u, 2u, 3u, 4u, 100000u, 7u);
+
+    fresh();
+    analyser_screen_feed(&f);
+    analyser_screen_line(&l);
+    CHECK_EQ(l.parity, 1u);
+    CHECK_EQ(l.framing, 2u);
+    CHECK_EQ(l.lost, 3u);
+    CHECK_EQ(l.dropped, 4u);
+    CHECK_EQ(l.bytes, 100000u);
+    CHECK_EQ(l.bursts, 7u);
+    analyser_screen_line(NULL);
+}
+
+/* Pins: each of the six counters alone changes what RAW DATA draws, with
+ * a frame held and with none. */
+TEST_CASE(each_line_counter_alone_changes_the_raw_pane)
+{
+    for (int have = 0; have < 2; ++have) {
+        for (int k = 0; k < 6; ++k) {
+            uint32_t v[6] = { 0u, 0u, 0u, 0u, 5u, 1u };
+            gfx_color_t *ref = malloc((size_t)W * H * sizeof(gfx_color_t));
+            rx_link_feed_t f = line_feed(v[0], v[1], v[2], v[3], v[4], v[5]);
+
+            REQUIRE_ALLOC(ref);
+            fresh();
+            if (have) {
+                push(false, false);
+            }
+            analyser_screen_feed(&f);
+            raw_pane();
+            memcpy(ref, fb, (size_t)W * H * sizeof(gfx_color_t));
+            v[k] += 1u;
+            f = line_feed(v[0], v[1], v[2], v[3], v[4], v[5]);
+            analyser_screen_feed(&f);
+            scr->render(&cv, 0);
+            if (left_card_diff(ref) < 8) {
+                T_FAIL("counter %d (frame %d) leaves the pane as it was", k,
+                       have);
+            }
+            free(ref);
+        }
+    }
+}
+
+/* Pins: LINE ERR on the state card is the sum of the four parts, whatever
+ * their split. */
+TEST_CASE(line_err_is_the_sum_of_parity_framing_lost_and_dropped)
+{
+    gfx_color_t *ref = malloc((size_t)W * H * sizeof(gfx_color_t));
+    rx_link_feed_t f = line_feed(1u, 2u, 3u, 4u, 100u, 7u);
+    int right = 0;
+
+    REQUIRE_ALLOC(ref);
+    fresh();
+    push(false, false);
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    memcpy(ref, fb, (size_t)W * H * sizeof(gfx_color_t));
+    f = line_feed(10u, 0u, 0u, 0u, 100u, 7u);
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    for (int y = 0; y < H; ++y) {
+        for (int x = 756; x < W; ++x) {
+            right += fb[y * W + x] != ref[y * W + x];
+        }
+    }
+    CHECK_EQ(right, 0);
+    CHECK(left_card_diff(ref) == 0);   /* RAW DATA is not shown here */
+    f = line_feed(10u, 0u, 0u, 1u, 100u, 7u);
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    for (int y = 0; y < H; ++y) {
+        for (int x = 756; x < W; ++x) {
+            right += fb[y * W + x] != ref[y * W + x];
+        }
+    }
+    CHECK(right > 0);
+    free(ref);
+}
+
+/* Pins: a line that does not listen shows `---`, not 0. */
+TEST_CASE(a_line_that_does_not_listen_shows_no_counts)
+{
+    gfx_color_t *zero = malloc((size_t)W * H * sizeof(gfx_color_t));
+    rx_link_feed_t f = line_feed(0u, 0u, 0u, 0u, 0u, 0u);
+
+    REQUIRE_ALLOC(zero);
+    fresh();
+    push(false, false);
+    analyser_screen_feed(&f);
+    raw_pane();
+    memcpy(zero, fb, (size_t)W * H * sizeof(gfx_color_t));
+    f.status = (uint8_t)RX_LINK_S_STOPPED;
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    CHECK(left_card_diff(zero) >= 8);
+    free(zero);
+}
+
 int main(void)
 {
     RUN(a_failsafe_frame_is_not_drawn_like_a_live_one);
@@ -450,5 +602,9 @@ int main(void)
     RUN(the_rate_divides_by_its_window_and_starts_again_after_a_silence);
     RUN(a_dropout_marks_every_lane_at_the_same_sample);
     RUN(no_signal_dims_the_last_values);
+    RUN(the_feed_gives_each_line_counter_its_own_value);
+    RUN(each_line_counter_alone_changes_the_raw_pane);
+    RUN(line_err_is_the_sum_of_parity_framing_lost_and_dropped);
+    RUN(a_line_that_does_not_listen_shows_no_counts);
     return test_summary("analyser");
 }

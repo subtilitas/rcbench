@@ -160,7 +160,7 @@ static struct {
     rxbus_link_t  link;  /**< that report */
     bool     fed;  /**< a feed was taken since the screen was reset */
     uint32_t seen_gen;  /**< frames decoded as last taken */
-    uint32_t line_err;  /**< LINE ERR: line errors, summed */
+    analyser_line_t line;  /**< the line counters RAW DATA lists apart */
     bool     list_open;  /**< a list shows */
     bool     list_port;  /**< it is the port list, else the bus list */
     int      press;  /**< what a press is on, PR_* */
@@ -491,22 +491,26 @@ static void forget_bus(void)
 
 void analyser_screen_feed(const rx_link_feed_t *feed)
 {
-    uint32_t err;
+    analyser_line_t line;
 
     if (feed == NULL) {
         return;
     }
-    err = feed->parity + feed->framing + feed->lost + feed->dropped;
+    line = (analyser_line_t){ .bytes = feed->bytes, .bursts = feed->bursts,
+                              .parity = feed->parity,
+                              .framing = feed->framing, .lost = feed->lost,
+                              .dropped = feed->dropped };
     /* Another bus: the frame, its bytes, the history and the counters belong
      * to the bus before it.  The same bus keeps its last frame on silence. */
     if ((s.fed ? s.bus : (uint8_t)bus_id()) != feed->bus) {
         forget_bus();
     }
     if (s.status != feed->status || s.refusal != feed->refusal
-        || s.line_err != err || s.bus != feed->bus || !s.fed) {
+        || memcmp(&s.line, &line, sizeof(line)) != 0
+        || s.bus != feed->bus || !s.fed) {
         s.status = feed->status;
         s.refusal = feed->refusal;
-        s.line_err = err;
+        s.line = line;
         s.bus = feed->bus;
         s.fed = true;
         ++s.rev;
@@ -565,6 +569,13 @@ void analyser_screen_silent(uint32_t now_ms)
             ++s.filled;
         }
         ++s.rev;
+    }
+}
+
+void analyser_screen_line(analyser_line_t *out)
+{
+    if (out != NULL) {
+        *out = s.line;
     }
 }
 
@@ -804,9 +815,53 @@ static const char *tail_label(void)
 }
 
 /**
+ * @brief A line counter as text: its value while the line listens, else `---`.
+ * @param buf Takes the text.
+ * @param n   Its size.
+ * @param v   The counter.
+ */
+static void count_text(char *buf, size_t n, uint32_t v)
+{
+    if (s.status == (uint8_t)RX_LINK_S_RUN) {
+        snprintf(buf, n, "%u", (unsigned)v);
+    } else {
+        snprintf(buf, n, "---");
+    }
+}
+
+/**
+ * @brief RAW DATA's line counters, two lines of 8 x 16: parity, framing,
+ *        lost and dropped (the parts of LINE ERR), then the bytes and the
+ *        bursts the page received.
+ * @param c The canvas.
+ * @param x The lines' left edge, px.
+ * @param y The first line's top, px.
+ */
+static void draw_line_counts(gfx_canvas_t *c, int x, int y)
+{
+    char v[5][12];
+    char line[80];
+
+    count_text(v[0], sizeof(v[0]), s.line.parity);
+    count_text(v[1], sizeof(v[1]), s.line.framing);
+    count_text(v[2], sizeof(v[2]), s.line.lost);
+    count_text(v[3], sizeof(v[3]), s.line.dropped);
+    count_text(v[4], sizeof(v[4]), s.line.bytes);
+    snprintf(line, sizeof(line), "%s %s   %s %s   %s %s   %s %s",
+             TR(AN_STAT_PARITY), v[0], TR(AN_STAT_FRAMING), v[1],
+             TR(AN_STAT_LOST), v[2], TR(AN_STAT_DROPPED), v[3]);
+    gfx_text(c, x, y, line, AN_FONT_FINE, ui_theme_color(UI_C_TEXT_FAINT), 1);
+    count_text(v[0], sizeof(v[0]), s.line.bursts);
+    snprintf(line, sizeof(line), "%s %s   %s %s", TR(AN_STAT_BYTES), v[4],
+             TR(AN_STAT_BURSTS), v[0]);
+    gfx_text(c, x, y + 24, line, AN_FONT_FINE,
+             ui_theme_color(UI_C_TEXT_FAINT), 1);
+}
+
+/**
  * @brief RAW DATA: the last frame's bytes, eight to a row, the header and
- *        footer in the accent colour, then the byte count and the decoder's
- *        counters.
+ *        footer in the accent colour, then the byte count, the decoder's
+ *        counters and the line counters.
  * @param c The canvas.
  */
 static void draw_raw(gfx_canvas_t *c)
@@ -818,6 +873,7 @@ static void draw_raw(gfx_canvas_t *c)
     if (!s.have) {
         gfx_text(c, x, LCARD_Y + 48, TR(AN_NOTHING_YET), AN_FONT_LABEL,
                  ui_theme_color(UI_C_TEXT_FAINT), 1);
+        draw_line_counts(c, x, LCARD_Y + 84);
         return;
     }
 
@@ -852,6 +908,7 @@ static void draw_raw(gfx_canvas_t *c)
              tail_label(), (unsigned)s.stats.bad_tail);
     gfx_text(c, x, y + 24, line, AN_FONT_FINE,
              ui_theme_color(UI_C_TEXT_FAINT), 1);
+    draw_line_counts(c, x, y + 48);
 }
 
 /**
@@ -1059,7 +1116,9 @@ static void draw_right(gfx_canvas_t *c)
     snprintf(buf, sizeof(buf), "%u", (unsigned)s.stats.bad_tail);
     stat_row(c, 4, tail_label(), s.have ? buf : "---");
 
-    snprintf(buf, sizeof(buf), "%u", (unsigned)s.line_err);
+    snprintf(buf, sizeof(buf), "%u",
+             (unsigned)(s.line.parity + s.line.framing + s.line.lost
+                        + s.line.dropped));
     stat_row(c, 5, TR(AN_STAT_LINE), s.status == (uint8_t)RX_LINK_S_RUN
                                          ? buf : "---");
 

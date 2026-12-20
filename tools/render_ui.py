@@ -576,6 +576,9 @@ SCREENS = {
     # The same, the bench ARMED from RECEIVER: DISARM in the right slot.
     "analyser-pass-disarm-rbmod": ("analyser-pass-disarm-rbmod.png",
                                    "analyser", "dark"),
+    # RAW DATA with the line counters: parity, framing, lost, dropped, bytes
+    # and bursts.
+    "analyser-raw-lineerr": ("analyser-raw-lineerr.png", "analyser", "dark"),
     # MOTOR & ESC > PROGRAM: the registry's list, its STICK MENU row.
     "motor-program": ("motor-program.png", "motor", "dark"),
     "motor-wire-connect": ("motor-wire-connect.png", "motor", "dark"),
