@@ -249,6 +249,9 @@ UI_TEXT(BH_ARMED_REST, 0,
 UI_TEXT(BH_ARMED_SIM, 0,
     "No IOmcu is responding. ARM runs the panel's simulation, not real outputs.",
     "Kein IOmcu antwortet. ARM startet nur die Simulation des Panels. Keine echten Ausgänge werden angesteuert.")
+UI_TEXT(BH_RXPWM, 300,
+    "The receiver's channels drive PWM outputs: the RX_PASS page of the IOmcu decodes the bus (S.BUS or SUMD) and sets the mapped outputs. The pulses come with the ARM of the servo role. RECEIVER switches it off; so does STOP, a lost link or a receiver line that stops.",
+    "Die Kanäle des Empfängers steuern PWM-Ausgänge: die Page RX_PASS des IOmcu decodiert den Bus (S.BUS oder SUMD) und setzt die zugeordneten Ausgänge. Die Pulse kommen mit dem ARM der Servo-Rolle. RECEIVER schaltet es aus; ebenso STOP, ein verlorener Link oder eine Empfängerleitung, die ausfällt.")
 UI_TEXT(BH_CLOCK, 0,
     "Shows the run time since switching to ARMED. At SAFE, the clock stops and keeps the last run time until the next ARM. It shows minutes and seconds, adding hours from 60min.",
     "Zeigt die Laufzeit seit dem Wechsel zu ARMED. Bei SAFE stoppt die Uhr und zeigt die letzte Laufzeit bis zum nächsten ARM. Anzeige in Minuten und Sekunden, ab 60min auch in Stunden.")
@@ -1300,8 +1303,8 @@ UI_TEXT(OUT_NO_LINK, 30,
     "NO LINK",
     "KEINE VERBINDUNG")
 UI_TEXT(OUT_OFF_VIEW, 60,
-    "CHOOSE A PROTOCOL, THEN TAP PINS",
-    "WÄHLE EIN PROTOKOLL, DANN TIPPE AUF PINS")
+    "CHOOSE A PROTOCOL, THEN TAP PINS. TAP A PWM PIN: RECEIVER",
+    "WÄHLE EIN PROTOKOLL, DANN TIPPE AUF PINS. PWM: EMPFÄNGER")
 UI_TEXT(OUT_NOT_READ, 60,
     "ASSIGNMENT NOT READ. EDITING LOCKED.",
     "ZUORDNUNG NICHT AUSGELESEN. ÄNDERN GESPERRT.")
@@ -1624,9 +1627,9 @@ UI_TEXT(RXP_LIST_REV, 6,
 UI_TEXT(RXP_CELL_TAG, 9,
     "RX CH%u",
     "RX K%u")
-UI_TEXT(RXP_CELL_NONE, 9,
-    "RX",
-    "RX")
+UI_TEXT(RXP_CELL_TAG_REV, 9,
+    "RX CH%u R",
+    "RX K%u R")
 UI_TEXT(RXP_PICK_TITLE, 28,
     "%s FROM THE RECEIVER",
     "%s VOM EMPFÄNGER")

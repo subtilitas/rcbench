@@ -53,6 +53,13 @@ uint16_t rxp_map_get(unsigned k);
  */
 bool rxp_map_set(unsigned k, uint16_t entry);
 
+/**
+ * @brief Bumped by every change of the map; the screens that draw it repaint
+ *        on a change.
+ * @return The count.
+ */
+uint32_t rxp_map_revision(void);
+
 /** @brief Posts the kept map to the control task: at the start. */
 void rxp_map_publish(void);
 
@@ -116,6 +123,19 @@ bool rxp_ui_active(void);
  * @return true while it is not.
  */
 bool rxp_ui_editable(void);
+
+/**
+ * @brief Why SERVO cannot drive the outputs: a channel of the bench's outputs
+ *        is fed by the receiver pass-through.
+ *
+ * Applies to the target OUTPUTS (SET_SERVO_TARGET 0), whose sweep, hold and
+ * commands take every surface of the bank; a programming port is no
+ * channel the map reaches.
+ *
+ * @return The text, naming the first fed output, valid until the next call;
+ *         NULL when no output is fed or the target is a port.
+ */
+const char *rxp_servo_refusal(void);
 
 /**
  * @brief The state's word for the RECEIVER screen: WAIT, LIVE, HOLD,

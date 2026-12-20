@@ -134,6 +134,9 @@ set(SRCS
     hitec_panel_run.c
     hitec_panel_move.c
     analyser_screen.c
+    analyser_pass.c
+    rx_pass_map.c
+    rx_pick.c
     balance_screen.c
     battery_screen.c
     esc_stick_pages.c

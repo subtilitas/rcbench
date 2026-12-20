@@ -15,6 +15,8 @@
 #include "link_pages.h"
 #include "outputs_node.h"
 #include "pin_take.h"
+#include "rx_pass_map.h"
+#include "rx_pick.h"
 #include "ports_view.h"
 #include "ui_pinlist.h"
 #include "ui_screen.h"
@@ -467,6 +469,23 @@ static void draw_cell(gfx_canvas_t *c, int i)
     }
     gfx_text(c, r.x + CELL_PAD, r.y + CELL_LABEL_Y, label, OU_FONT_FINE, lc,
              1);
+
+    /* A PWM output the receiver feeds says which channel, right of the line
+     * when the line leaves room. */
+    const int rx_k = rxp_cell_channel(&s.bind, (uint8_t)i);
+    const uint16_t rx_e = (rx_k >= 0) ? rxp_map_get((unsigned)rx_k) : 0u;
+    if ((rx_e & LINK_RP_MAP_CH) != 0u) {
+        char tag[16];
+        snprintf(tag, sizeof(tag),
+                 TR((rx_e & LINK_RP_MAP_REVERSE) != 0u ? RXP_CELL_TAG_REV
+                                                       : RXP_CELL_TAG),
+                 (unsigned)(rx_e & LINK_RP_MAP_CH));
+        const int tw = gfx_text_width(OU_FONT_FINE, tag, 1);
+        if (CELL_PAD + (int)strlen(label) * 8 + 8 + tw <= CELL_W - 12) {
+            gfx_text(c, r.x + CELL_W - 12 - tw, r.y + CELL_LABEL_Y, tag,
+                     OU_FONT_FINE, UI_ACCENT, 1);
+        }
+    }
 }
 
 /** @brief Draws the open protocol list. */
@@ -558,6 +577,7 @@ void ou_render(gfx_canvas_t *c, int buffer_index)
     if (pin_take_open_in(PIN_TAKE_GRID)) {
         pin_take_draw(c);
     }
+    rx_pick_draw(c);
 
     if (buffer_index >= 0 && buffer_index < MAX_FBS) {
         s.chrome_valid[buffer_index] = true;

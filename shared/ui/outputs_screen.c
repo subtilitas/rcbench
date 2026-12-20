@@ -15,6 +15,8 @@
 #include "link_pages.h"
 #include "outputs_node.h"
 #include "pin_take.h"
+#include "rx_pass_map.h"
+#include "rx_pick.h"
 #include "ui_pinlist.h"
 #include "ui_screen.h"
 #include "ui_text.h"
@@ -94,6 +96,7 @@ const outbind_t *outputs_screen_binding(void) { return &s.bind; }
 uint32_t outputs_screen_revision(void)
 {
     return s.gen + outputs_port_revision() + pin_take_revision()
+           + rx_pick_revision() + rxp_map_revision()
            + outputs_node_sw_revision();
 }
 
@@ -392,6 +395,7 @@ void outputs_screen_set_board_view(bool board)
         s.board_view = board;
         drop_clear_hold();
         pin_take_close();       /* the card is the view's it opened in */
+        rx_pick_close();
         s.open = false;
         s.hit_kind = HIT_NONE;
         outputs_port_set_view(board);
@@ -409,6 +413,7 @@ static void reset(void)
     s.read = BIND_READ_OK;
     s.refused = -1;
     pin_take_reset();
+    rx_pick_reset();
     outputs_port_reset();
     ui_hold_reset(&s.clear);
     outputs_port_forget_open();
@@ -438,6 +443,7 @@ static void leave(void)
     drop_clear_hold();
     outputs_port_cancel();
     pin_take_close();
+    rx_pick_close();
 }
 
 /**
@@ -448,6 +454,11 @@ static bool back(void)
 {
     if (pin_take_open_in(PIN_TAKE_GRID)) {
         pin_take_close();
+        return true;
+    }
+    if (rx_pick_is_open()) {
+        rx_pick_close();
+        ou_touched();
         return true;
     }
     if (!s.open) {
@@ -479,6 +490,7 @@ static void tick(float dt_s)
 {
     outputs_port_tick();
     pin_take_tick(dt_s);
+    rx_pick_tick(dt_s);
     if (ui_hold_flashing(&s.clear)) {
         ui_hold_flash_step(&s.clear, dt_s);
         ou_touched();      /* the flash's frames */
@@ -570,9 +582,16 @@ static void event(const touch_event_t *evt)
         ou_touched();
         return;
     }
-    /* The second tap of a double tap on the card is spent.  A press that
-     * stops an output is not: PORT PWM OFF acts in the box as outside. */
-    if (pin_take_spends(PIN_TAKE_GRID, evt)
+    /* The receiver list of a PWM output takes every press while it is up. */
+    if (rx_pick_is_open()) {
+        (void)rx_pick_event(evt);
+        ou_touched();
+        return;
+    }
+    /* The second tap of a double tap on the card or the list is spent.  A
+     * press that stops an output is not: PORT PWM OFF acts in the box as
+     * outside. */
+    if ((pin_take_spends(PIN_TAKE_GRID, evt) || rx_pick_spends(evt))
         && !outputs_port_stop_press(evt)) {
         return;
     }
@@ -635,7 +654,15 @@ static void event(const touch_event_t *evt)
          * tapped there.  The reason line names this tap or nothing: a
          * refusal the tap before left goes first. */
         pin_take_forget_why();
+        const int rx_ch = rxp_cell_channel(&s.bind, (uint8_t)index);
         if (!outputs_screen_editable()) {
+            ou_touched();
+        } else if (s.bind.proto == 0u && rx_ch >= 0) {
+            /* The overview: a PWM output takes a channel of the receiver. */
+            s.refused = -1;
+            (void)rx_pick_open((unsigned)rx_ch, (uint8_t)index,
+                               ou_cell_rect(index),
+                               gfx_rect_make(0, 0, SCREEN_W, OU_FOOT));
             ou_touched();
         } else if (take_tap(index)) {
             s.refused = -1;     /* the card asks, or the line says why */
@@ -696,6 +723,7 @@ static void cancel(void)
     s.hit_kind  = HIT_NONE;
     s.hit_index = -1;
     pin_take_cancel();          /* a press on the card's buttons, too */
+    rx_pick_cancel();
     /* And a segment acts on its release, as a pin does. */
     outputs_port_cancel();
     /* And a hold completes on a timer: one whose release went missing would
@@ -712,7 +740,7 @@ static void cancel(void)
 static bool covered(void)
 {
     return s.open || outputs_port_fn_open()
-           || pin_take_open_in(PIN_TAKE_GRID);
+           || pin_take_open_in(PIN_TAKE_GRID) || rx_pick_is_open();
 }
 
 /** @brief The screen's table. */

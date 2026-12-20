@@ -15,6 +15,7 @@
 #include "servo_active.h"
 #include "settings.h"
 #include "status_poll.h"
+#include "rx_pass_map.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -188,6 +189,8 @@ static const char *chip_label(const ui_bench_status_t *st,
         return st->link_up ? "LINK" : TR(BAND_NO_LINK);
     case UI_BAND_CHIP_SERVO:
         return (st->servo_id != NULL) ? st->servo_id : "";
+    case UI_BAND_CHIP_RXPWM:
+        return "RX>PWM";
     default:
         return "";
     }
@@ -207,6 +210,7 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
     case UI_BAND_CHIP_LINK:  return true;
     case UI_BAND_CHIP_SERVO: return st->servo_id != NULL
                                     && st->servo_id[0] != '\0';
+    case UI_BAND_CHIP_RXPWM: return rxp_ui_active();
     default:                 return false;
     }
 }
@@ -260,7 +264,7 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
 static const ui_band_chip_t k_order[] = {
     UI_BAND_CHIP_CLOCK, UI_BAND_CHIP_ARMED, UI_BAND_CHIP_HWSTOP,
     UI_BAND_CHIP_FAULT, UI_BAND_CHIP_MODE, UI_BAND_CHIP_LINK,
-    UI_BAND_CHIP_SERVO,
+    UI_BAND_CHIP_RXPWM, UI_BAND_CHIP_SERVO,
 };
 
 /** @brief The chips the band shows and their places. */
@@ -309,6 +313,10 @@ static void chips_pass(const ui_bench_status_t *st, chips_t *l,
         /* LINK alone carries a dot. */
         int w = CHIP_INSET + gfx_text_width(UI_FONT_BAND, label, 1)
                 + CHIP_PAD_R + (chip == UI_BAND_CHIP_LINK ? CHIP_DOT_W : 0);
+        if (chip == UI_BAND_CHIP_RXPWM && right - w < CHIP_MIN_X) {
+            /* No room left of the home tag: the widest rows drop it. */
+            continue;
+        }
         if (chip == UI_BAND_CHIP_SERVO && right - w < CHIP_MIN_X) {
             l->servo_short = true;
             label = placed_label(st, l, chip, buf, sizeof(buf));
@@ -626,6 +634,9 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
     case UI_BAND_CHIP_CLOCK:
         ids[n++] = TX_BH_CLOCK;
         break;
+    case UI_BAND_CHIP_RXPWM:
+        ids[n++] = TX_BH_RXPWM;
+        break;
     case UI_BAND_CHIP_SERVO:
         ids[n++] = (st->servo_from == (uint8_t)SERVO_ACTIVE_NEW)
                        ? TX_BH_SERVO_NEW
@@ -821,6 +832,11 @@ static void chip_look(const ui_bench_status_t *st, ui_band_chip_t chip,
     case UI_BAND_CHIP_LINK:
         *dot = st->link_up ? ui_theme_color(UI_C_OK)
                            : ui_theme_color(UI_C_DANGER);
+        break;
+    case UI_BAND_CHIP_RXPWM:
+        /* An output driven from the receiver: the accent's fill. */
+        *fill = ui_theme_color(UI_C_ACCENT);
+        *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
         break;
     case UI_BAND_CHIP_SERVO:
         /* A run holds the servo: the accent's fill, fixed to its end. */

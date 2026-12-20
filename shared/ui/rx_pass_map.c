@@ -25,6 +25,14 @@ _Static_assert((ENTRY_MASK & ~(LINK_RP_MAP_CH | LINK_RP_MAP_REVERSE)) == 0u,
 _Static_assert(SET_RXP_MAP7 - SET_RXP_MAP0 + 1 == (int)ENTRIES / 2,
                "two entries a setting");
 
+/** @brief Counts the changes of the map. */
+static uint32_t s_map_rev;
+
+uint32_t rxp_map_revision(void)
+{
+    return s_map_rev;
+}
+
 /** @brief The newest report. */
 static rx_pass_feed_t s_feed;
 
@@ -77,6 +85,7 @@ bool rxp_map_set(unsigned k, uint16_t entry)
     v = (v & ~(ENTRY_MASK << shift)) | ((unsigned)entry << shift);
     settings_set(id, (float)v);
     rx_pass_map_set(k, entry);
+    ++s_map_rev;
     return true;
 }
 
@@ -164,6 +173,25 @@ bool rxp_ui_active(void)
 bool rxp_ui_editable(void)
 {
     return !s_feed.armed;
+}
+
+const char *rxp_servo_refusal(void)
+{
+    static char text[100];
+    char name[8];
+
+    if (!s_feed.enabled || s_feed.fed == 0u
+        || settings_get_int(SET_SERVO_TARGET) != 0) {
+        return NULL;
+    }
+    for (unsigned k = 0u; k < ENTRIES; ++k) {
+        if ((s_feed.fed & (1u << k)) != 0u) {
+            rxp_out_name(k, name, sizeof(name));
+            (void)snprintf(text, sizeof(text), TR(RXP_SERVO_FED), name);
+            return text;
+        }
+    }
+    return NULL;
 }
 
 const char *rxp_state_text(unsigned state)

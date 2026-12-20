@@ -17,11 +17,11 @@
 #include "ui_widgets.h"
 
 /** @brief The list's row pitch, px. */
-#define ROW_PITCH 20
+#define ROW_PITCH 18
 /** @brief The list's column pitch, px. */
-#define COL_PITCH 360
-/** @brief Rows to a column: 8 of the 16 outputs. */
-#define COL_ROWS 8
+#define COL_PITCH 240
+/** @brief Rows to a column: 6, so 16 outputs fill three columns. */
+#define COL_ROWS 6
 
 /** @brief The press on the switch, or -1. */
 static int s_press = -1;

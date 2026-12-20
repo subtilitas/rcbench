@@ -27,6 +27,7 @@
 #include "link_pages.h"
 #include "panel.h"
 #include "rx_link.h"
+#include "rx_pass_map.h"
 #include "rxbus_set.h"
 
 /** @brief The receiver pages' module (4.51).  Control task only. */
@@ -189,9 +190,12 @@ void rx_publish(rx_link_feed_t *f, rx_pass_feed_t *p)
 void rx_ui_service(void)
 {
     static rx_link_feed_t feed;
+    static rx_pass_feed_t pass;
 
     snap_lock();
     feed = s_snap.rx;
+    pass = s_snap.rxp;
     snap_unlock();
     analyser_screen_feed(&feed);
+    rxp_ui_feed(&pass);
 }

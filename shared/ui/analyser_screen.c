@@ -15,9 +15,11 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "analyser_pass.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
 #include "rx_link.h"
+#include "rx_pass_map.h"
 #include "settings.h"
 #include "ui_footer.h"
 #include "ui_tabs.h"
@@ -636,6 +638,12 @@ static void event(const touch_event_t *evt)
     const int y = evt->point.y;
     const bool up = evt->type == TOUCH_EVENT_UP;
 
+    /* The footer's switch: PASS-THROUGH. */
+    if (!s.list_open && s.press == PR_NONE
+        && analyser_pass_event(evt, port_id(), (uint8_t)bus_id())) {
+        ++s.rev;
+        return;
+    }
     if (evt->type == TOUCH_EVENT_DOWN) {
         rxbus_id_t ids[RXBUS_COUNT];
 
@@ -764,6 +772,7 @@ static void leave(void)
     rx_want_post(false, port_id(), (uint8_t)bus_id());
     prog5v_box_left(PROG5V_BY_RECEIVER);
     prog5v_box_cancel(&s.p5);
+    analyser_pass_cancel();
     s.list_open = false;
     s.press = PR_NONE;
 }
@@ -776,6 +785,9 @@ static void leave(void)
 static void tick(float dt_s)
 {
     prog5v_box_tick(&s.p5, dt_s);
+    if (analyser_pass_changed()) {
+        ++s.rev;
+    }
     if (s.press == PR_P5 && !s.p5.pressed) {
         let_go();
     }
@@ -1323,7 +1335,9 @@ static void render(gfx_canvas_t *c, int buffer_index)
         draw_channels(c);
     } else {
         draw_raw(c);
+        analyser_pass_draw_list(c, PAD + 14, LCARD_Y + 226);
     }
+    analyser_pass_draw_footer(c);
     if (prog5v_box_shown()) {
         prog5v_box_render(&s.p5, c);
     }
@@ -1343,6 +1357,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
 static void cancel(void)
 {
     ui_tabs_cancel(&s.tabs);
+    analyser_pass_cancel();
     prog5v_box_cancel(&s.p5);
     s.press = PR_NONE;
     s.press_row = -1;

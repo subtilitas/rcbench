@@ -460,6 +460,13 @@ static void arm_row(rdy_row_t *r)
                              : ui_servo_str(SERVO_STR_START_AUTO_RUNS));
         return;
     }
+    /* An output the receiver feeds is no output to sweep or hold. */
+    const char *fed = rxp_servo_refusal();
+    if (fed != NULL) {
+        r->st = (uint8_t)RDY_BAD;
+        ready_set_why(r, fed);
+        return;
+    }
     r->st = (uint8_t)RDY_SEQ;
     snprintf(r->value, sizeof(r->value), "%s",
              !(s.gate.arm_asked || svs_seq_busy()) ? TR(RDY_ARM_HOLD)

@@ -30,6 +30,7 @@
 #include "rcbench_version.h"
 #include "selftest.h"
 #include "servo_label_rows.h"
+#include "rx_pass_map.h"
 #include "settings.h"
 #include "settings_screen.h"
 #include "splash_screen.h"
@@ -187,6 +188,9 @@ bool bring_up(void)
     publish_log_auto();
     publish_tone();
     publish_hitec_rx();
+    /* The pass-through map kept in the settings; the pass-through itself
+     * starts OFF. */
+    rxp_map_publish();
     /* The zone before the card mounts, so the first file stamped is
      * stamped in it; and what the clock holds, on the console. */
     publish_time_zone();
