@@ -43,7 +43,8 @@ The module has two parts.
   sets FDEBUG.RXSTALL (`pass_cap_stalled()`).
 - 2 chained DMA channels write each state and then the 32-bit microsecond
   timer into two rings of 8192 words (`PASS_RING_EVENTS`), 64KiB in all,
-  each aligned to its 32KiB size. The ring holds 42ms of events up to
+  each aligned to its 32KiB size and placed at the top of the SRAM, outside
+  `.bss`, by the linker script of the IOmcu image (`firmware/iomcu/ld/`). The ring holds 42ms of events up to
   195,000 events/s.
 - Stamps have 1us resolution and wrap every 71.6 minutes.
 - Decoder rules: a high of 400us to 2600us is a pulse, anything else a

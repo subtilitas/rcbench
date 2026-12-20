@@ -1114,6 +1114,16 @@ bool hw_return_slot(uint8_t slot);
  * @brief Makes the silicon agree with the bank, binding every slot.
  */
 void hw_apply(void);
+
+/**
+ * @brief Armed, or asked to arm by a frame served earlier in this pass: the
+ *        one test of every page that refuses a change of the outputs'
+ *        configuration while the bank drives (CHAN_CFG, RX_PASS, ...).
+ *
+ * @param s  The state whose CONTROL page holds the ARM register.
+ * @return True when the bank is driving or the ARM register is set.
+ */
+bool bank_armed(const iomcu_state_t *s);
 /**
  * @brief Takes a whole CHAN_CFG page into force, when it passes the checks.
  *
@@ -1557,9 +1567,10 @@ uint8_t power_page_wr(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
 /* iomcu_pass.c */
 /**
  * @brief The pass-through is in this image: boards 3 and 4, except the
- *        rsn9 console image.  Its 64KiB capture ring and the console do not
- *        fit the RP2354B's 520KB of SRAM together (the image runs from
- *        SRAM, copy_to_ram); that image serves no PASS or PASS_STAT page.
+ *        rsn9 console image.  Its 64KiB capture rings and the console do not
+ *        fit the RP2354B's 512KiB of SRAM together (the image runs from
+ *        SRAM, copy_to_ram) but for 8,396 bytes; that image serves no PASS
+ *        or PASS_STAT page.
  */
 #if (defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN)                        \
     || (defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9                     \

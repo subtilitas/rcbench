@@ -413,7 +413,7 @@ its stack less 1024 bytes.
 | Task | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
 | `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 5,632 | 1,520 |
-| `control` | `control_task` | 6,144 | 3,728 | 1,376 |
+| `control` | `control_task` | 6,144 | 3,760 | 1,344 |
 | `runlog` | `log_task` | 6,656 | 4,336 | 1,280 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
 | `scan` | `scan_task`, the QR scanner's UART1 and its GM861 sequence (`panel_scan.c`) | 3,072 | 1,296 | 736 |
@@ -514,7 +514,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   (`PORT_CALLS`, `FLASH_CALLS`, `BOOT_CALLS`, `SERVO_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  487 such
+  489 such
   calls are reachable from `main_task`, most of them in ESP-IDF's storage
   and display drivers;
 - jumps through a register: a switch table, which stays inside its
@@ -700,6 +700,63 @@ ESC's `mo_render()` calls the session's way and its body's as two
 functions, so a session's pages do not sit on the body's frame. A line
 copied for display is copied without `snprintf()`, which reaches picolibc's
 float conversion. The frame sizes on the ESP32-P4 are not measured.
+
+## IOmcu SRAM
+
+The IOmcu image runs from SRAM (`copy_to_ram`): its code, read-only data,
+initialised data and zero-initialised data (`.bss`) share the 512KiB at
+0x20000000. Each core's 4KiB stack has a region of its own beside them
+([The IOmcu](#the-iomcu)). The firmware allocates nothing from the heap, so
+the gap from the end of `.bss` (`__end__`) to the heap limit (`__HeapLimit`)
+is the margin: the bytes the image can grow by before the link fails.
+
+| Image | Code and data (bytes) | `.bss` with its alignment gap (bytes) | DMA rings (bytes) | Margin (bytes) | Step (bytes) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| default (board 1) | 330,860 | 108,368 | 0 | 85,060 | 16,383 |
+| `rbmod` (board 2) | 332,804 | 106,424 | 0 | 85,060 | 16,383 |
+| `rsn` (board 3) | 337,316 | 66,112 | 81,920 | 38,940 | 1,023 |
+| `rsn9` (board 4) | 359,808 | 66,720 | 81,920 | 15,840 | 1,023 |
+| `rsn9` console | 376,828 | 73,936 | 16,384 | 57,140 | 1,023 |
+| default, `SENSE_TRACE=ON` | 356,268 | 149,416 | 0 | 18,604 | 16,383 |
+| default, `IOMCU_CONSOLE=ON` | 353,108 | 111,976 | 0 | 59,204 | 16,383 |
+
+The figures are those of the images CI builds with arm-none-eabi-gcc 14.2.1
+at -O3. A change of one function moves an image by hundreds of bytes. The
+logic analyser images of boards 1 and 2 keep 13,264 bytes, and 13,564 with
+the console.
+
+A DMA channel wraps its write address on the size of its ring, so each ring
+starts on a boundary of its size: the phase tap's capture ring 16KiB (all
+boards) and the pass-through's two rings 32KiB each (boards 3 and 4). The
+linker starts `.bss` on a multiple of the largest alignment of its objects,
+so 1 byte more of code can move the end of `.bss` up by the alignment less
+1, the step in the table. In the images of boards 1 and 2 the tone ring is
+in `.bss` and the step is 16,383 bytes.
+
+In the `rsn` and `rsn9` images the rings are outside `.bss`. The linker
+script includes in `firmware/iomcu/ld/` place them at the top of the SRAM,
+and `RING_ZONE_BYTES` in `firmware/iomcu/CMakeLists.txt` is their total:
+
+| Ring | Size (bytes) | Address in the `rsn` and `rsn9` images | In the `rsn9` console image |
+| --- | ---: | --- | --- |
+| phase tap capture | 16,384 | 0x2006C000 | 0x2007C000 |
+| pass-through states | 32,768 | 0x20070000 | none |
+| pass-through stamps | 32,768 | 0x20078000 | none |
+
+The heap limit is the start of the first ring, and the link fails when
+`.bss` runs past it. `.bss` then starts on 1,024 bytes (the UART link's
+receive ring), so the step is 1,023 bytes. `tone_cap_start()` and
+`pass_cap_start()` clear the rings; the start-up code does not. The `rsn9`
+console image holds no pass-through: with the console's code its rings would
+overflow the SRAM by 8,396 bytes. The pass-through's rings hold 8192 events
+each, 42ms at 195,000 events/s ([Link: The PASS and PASS_STAT pages](Link.md#the-pass-and-pass_stat-pages)).
+
+`tools/check_ram.py --check` reads the ELF (Executable and Linkable Format)
+files of the builds and fails when an image's margin is under 4,096 bytes,
+and when an `rsn` or `rsn9` image's margin less its step is under 4,096
+bytes, which is the case when a ring is back in `.bss`. CI runs it after the
+IOmcu builds. Not measured on hardware: the heap is unused, so the margin is
+not a figure the firmware reads at run time.
 
 ## Internal RAM
 

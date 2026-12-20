@@ -25,12 +25,18 @@
 #define RING_BITS  15u
 _Static_assert(RING_BYTES == (1u << RING_BITS), "a ring is 2^15 bytes");
 
-/** @brief The states, written by channel A. */
+/**
+ * @brief The states, written by channel A.
+ *
+ * The linker script firmware/iomcu/ld/section_extra_post_end.incl puts both
+ * rings at the top of SRAM, outside .bss, so their 32KiB alignment cannot
+ * move anything else.  pass_cap_start() clears them.
+ */
 static volatile uint32_t s_states[PASS_RING_EVENTS]
-    __attribute__((aligned(RING_BYTES)));
+    __attribute__((aligned(RING_BYTES), section(".ring_zone.pass_states")));
 /** @brief The stamps, written by channel B. */
 static volatile uint32_t s_stamps[PASS_RING_EVENTS]
-    __attribute__((aligned(RING_BYTES)));
+    __attribute__((aligned(RING_BYTES), section(".ring_zone.pass_stamps")));
 
 static bool s_running;        /**< pass_cap_start() succeeded */
 static uint s_sm_cap;         /**< CAPTURE's state machine in PIO0 */
