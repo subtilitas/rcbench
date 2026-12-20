@@ -309,7 +309,11 @@ and the OUTPUTS screen only post what the user taps.
 - OFF writes `ENABLE` 0 as the first exchange of the next 5ms pass of the
   control task, right after the arming service and before the line's status
   reads and every other page's exchange, in any bench state. The panel's own
-  stop edge owes the same write.
+  stop edge owes the same write, and so does the end of an ask that sent
+  `ENABLE` 1. The cached status does not decide: after 3 unanswered exchanges
+  in a row the page is unknown, and unknown means it may be on. An unanswered
+  `ENABLE` 0 is sent again in every pass until a write is acknowledged or a
+  read says 0.
 - An ON that finds no link, or an IOmcu without the page (before 4.53, or
   without `LINK_CAP_RECEIVER`), is refused at once: no ask stands, the line
   is not held for it, and the reason is `RXP_R_LINK` or `RXP_R_NO_PAGE`.

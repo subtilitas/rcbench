@@ -133,7 +133,7 @@ __attribute__((noinline)) void rx_urgent(bool link_up)
      * before the line's status reads and every other page's exchange.  The
      * panel's own stop edge ends the ask the same way. */
     if (link_up) {
-        (void)rx_pass_link_urgent(&s_rxp_link, rx_xchg, NULL);
+        (void)rx_pass_link_urgent(&s_rxp_link, now_ms(), rx_xchg, NULL);
     }
 }
 

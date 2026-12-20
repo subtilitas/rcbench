@@ -46,7 +46,10 @@ static void drop(rx_pass_link_t *l, rxp_reason_t reason)
 {
     if (l->want_on) {
         l->want_on = false;
+        /* An ENABLE 1 that went out may be in force whatever was read. */
+        l->off_owed = l->off_owed || l->ran || l->en_sent;
         l->ran = false;
+        l->en_sent = false;
         l->reason = (uint8_t)reason;
     }
 }
@@ -70,6 +73,8 @@ void rx_pass_link_lost(rx_pass_link_t *l)
         return;
     }
     drop(l, RXP_R_LINK);
+    /* The IOmcu clears ENABLE itself when the link is silent. */
+    l->off_owed = false;
     l->up = false;
     l->known = false;
     l->polled = false;
@@ -112,11 +117,16 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
         l->port = (uint8_t)(port & 3u);
         l->bus = bus;
         l->ran = false;
+        l->en_sent = false;
+        l->off_owed = false;
         l->reason = (uint8_t)RXP_R_NONE;
         l->ask_ms = now_ms;
         l->poll_now = true;
     } else if (cmd == 2u) {
         l->want_on = false;
+        l->ran = false;
+        l->en_sent = false;
+        l->off_owed = true;
         l->reason = (uint8_t)RXP_R_NONE;
         l->poll_now = true;
     }
@@ -184,6 +194,9 @@ static void read_status(rx_pass_link_t *l, uint32_t now_ms,
         /* It ran and reads 0: a stop of the line, a CLOSE or a lost link
          * cut it.  The way back is a tap. */
         drop(l, RXP_R_CUT);
+    }
+    if (l->regs[LINK_RP_ENABLE] == 0u) {
+        l->off_owed = false;
     }
 }
 
@@ -283,15 +296,23 @@ static int write_enable(rx_pass_link_t *l, uint16_t value,
     return r;
 }
 
-unsigned rx_pass_link_urgent(rx_pass_link_t *l, rx_link_xchg_fn xchg,
-                             void *ctx)
+unsigned rx_pass_link_urgent(rx_pass_link_t *l, uint32_t now_ms,
+                             rx_link_xchg_fn xchg, void *ctx)
 {
+    int r;
+
     if (l == NULL || xchg == NULL || !l->up || !l->has_page || l->want_on
-        || !enabled(l)) {
+        || !l->off_owed || (l->off_tried && l->off_ms == now_ms)) {
         return 0u;
     }
-    if (write_enable(l, 0u, xchg, ctx) == RX_LINK_ACK) {
+    l->off_tried = true;
+    l->off_ms = now_ms;
+    r = write_enable(l, 0u, xchg, ctx);
+    if (r == RX_LINK_ACK) {
+        l->off_owed = false;
         l->regs[LINK_RP_ENABLE] = 0u;
+    } else if (r == (int)LINK_NACK_BAD_PAGE) {
+        l->off_owed = false;        /* no page: nothing to switch off */
     }
     return 1u;
 }
@@ -314,9 +335,10 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
     if (l->want_on && !line_run && DUE(now_ms, l->ask_ms, RXP_LINK_OPEN_MS)) {
         drop(l, RXP_R_LINE);
     }
-    n += rx_pass_link_urgent(l, xchg, ctx);
+    n += rx_pass_link_urgent(l, now_ms, xchg, ctx);
     while (n < RXP_LINK_PASS_MAX && l->up && l->has_page) {
-        const uint32_t every = l->want_on || enabled(l) ? RXP_LINK_STATUS_MS
+        const uint32_t every = l->want_on || enabled(l) || l->off_owed
+                                   ? RXP_LINK_STATUS_MS
                                                         : RXP_LINK_IDLE_MS;
 
         if (!l->known || l->poll_now || !l->polled
@@ -329,7 +351,6 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
             ++n;
             continue;
         }
-        n += rx_pass_link_urgent(l, xchg, ctx);
         if (safe && !l->busy && map_frame_due(l) < LINK_RP_CHANNELS / FRAME_REGS
             && !(l->map_refused
                  && memcmp(l->want_map, l->refused_map,
@@ -340,9 +361,14 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
         }
         if (l->want_on && !enabled(l) && line_run && safe
             && map_frame_due(l) == LINK_RP_CHANNELS / FRAME_REGS) {
-            const int r = write_enable(l, 1u, xchg, ctx);
+            int r;
 
+            l->en_sent = true;
+            r = write_enable(l, 1u, xchg, ctx);
             ++n;
+            if (r == (int)LINK_NACK_BUSY || r == (int)LINK_NACK_BAD_VALUE) {
+                l->en_sent = false;     /* refused: it is not in force */
+            }
             if (r == (int)LINK_NACK_BUSY) {
                 drop(l, RXP_R_ARMED);
             } else if (r == (int)LINK_NACK_BAD_VALUE) {

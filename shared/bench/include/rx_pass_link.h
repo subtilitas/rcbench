@@ -108,6 +108,12 @@ typedef struct {
     bool     want_on;      /**< the user asked and nothing cut it          */
     bool     want_us;      /**< a screen shows the receiver's pulses       */
     bool     ran;          /**< ENABLE read 1 since the ask                */
+    bool     en_sent;      /**< an ENABLE 1 was sent since the ask: the IOmcu
+                                may have it, whatever the last read says    */
+    bool     off_owed;     /**< an ENABLE 0 is owed until a write is
+                                acknowledged or a read says ENABLE 0        */
+    bool     off_tried;    /**< off_ms means something                     */
+    uint32_t off_ms;       /**< when an ENABLE 0 was last tried             */
     uint8_t  reason;       /**< an rxp_reason_t                            */
     uint8_t  tries;        /**< exchanges unanswered in a row              */
     uint8_t  port;         /**< the programming port ON asked for          */
@@ -196,18 +202,26 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
 /**
  * @brief The exchange an OFF owes: ENABLE 0, first in the pass.
  *
+ * An OFF is owed from the user's tap, or from the end of an ask that may have
+ * ENABLE 1 on the IOmcu (an ENABLE 1 was sent), until a write of ENABLE 0 is
+ * acknowledged or a read says 0.  The cached status does not decide: after
+ * three lost replies the page is unknown, and unknown means it may be on.  An
+ * unanswered ENABLE 0 is tried again in the next pass (one try for each
+ * millisecond of @p now_ms).
+ *
  * The control task calls it before any other exchange of the pass, so a
  * status read or another page's exchange that waits for a lost answer
  * (LINK_HOST_TIMEOUT_MS) never holds an OFF back.  Nothing is sent when no
  * OFF is owed; rx_pass_link_service() also calls it first.
  *
- * @param l    The module.
- * @param xchg The exchange.
- * @param ctx  Its context.
+ * @param l      The module.
+ * @param now_ms The time, ms, wrapping.
+ * @param xchg   The exchange.
+ * @param ctx    Its context.
  * @return The exchanges made, 0 or 1.
  */
-unsigned rx_pass_link_urgent(rx_pass_link_t *l, rx_link_xchg_fn xchg,
-                             void *ctx);
+unsigned rx_pass_link_urgent(rx_pass_link_t *l, uint32_t now_ms,
+                             rx_link_xchg_fn xchg, void *ctx);
 
 /**
  * @brief What a screen draws.
