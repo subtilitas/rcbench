@@ -149,10 +149,24 @@ TEST_CASE(a_fed_channel_that_is_not_refreshed_goes_to_rest_at_the_timeout)
     CHECK_EQ(outputs_actual(&o, 0u), 900u);
 }
 
+TEST_CASE(a_channel_that_joins_the_fed_set_starts_at_rest_not_at_the_benchs_command)
+{
+    fresh();
+    CHECK(outputs_set(&o, 1u, OUT_SPAN, 1000u));
+    outputs_set_fed(&o, 0x0002u, 1001u);
+    CHECK_EQ(outputs_command(&o, 1u), OUT_SPAN / 2u);
+    /* A channel that stays in the set keeps the receiver's value. */
+    CHECK(outputs_feed(&o, 1u, 300u, 1002u));
+    outputs_set_fed(&o, 0x0003u, 1003u);
+    CHECK_EQ(outputs_command(&o, 1u), 300u);
+    CHECK_EQ(outputs_command(&o, 0u), OUT_SPAN / 2u);
+}
+
 int main(void)
 {
     RUN(a_fed_channel_takes_a_command_from_the_feed_alone);
     RUN(a_channel_that_leaves_the_fed_set_goes_to_its_roles_rest);
+    RUN(a_channel_that_joins_the_fed_set_starts_at_rest_not_at_the_benchs_command);
     RUN(a_muted_channel_is_not_driven_and_rests_with_the_arm_in_place);
     RUN(a_muted_channel_lets_go_from_rest_and_a_slew_ramps_it);
     RUN(a_muted_slot_renders_no_pulse_and_the_others_do);

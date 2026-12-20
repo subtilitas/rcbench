@@ -88,6 +88,8 @@ typedef struct {
     uint32_t     last_frame_ms;          /**< the last frame of any kind    */
     uint32_t     silent_ms;              /**< the bus's timeout, ms         */
     uint16_t     missing;                /**< bit k: mapped, not in the frame */
+    uint16_t     stale;                  /**< bit k: mapped, no frame since
+                                              the entry changed: no pulse   */
     uint16_t     flags;                  /**< LINK_RP_F_DROPPED and _CUT    */
     uint8_t      state;                  /**< a link_rxp_state_t            */
     uint8_t      bus;                    /**< the bus decoded; 0xFF none    */

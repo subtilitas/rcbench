@@ -244,8 +244,11 @@ kein Slot ausgibt, wird angenommen. Ein zugeordneter Kanal, der zum Throttle
 oder zum ESC- oder PPM-Ausgang wird, geht im nächsten Durchlauf zurück an die
 Bench, in seine Ruhelage, und `FLAGS` Bit 1 wird gesetzt. Ein zugeordneter Kanal
 nimmt, solange der Durchlauf läuft, kein Kommando von `CHANNELS`, vom
-SERVO-Sweep oder von der Throttle-Steuerung an; ein Schreiben auf diese Pages
-wird angenommen und ändert für ihn nichts.
+SERVO-Sweep, vom SERVO-`HOLD` oder von der Throttle-Steuerung an; ein Schreiben
+auf diese Pages wird angenommen und ändert für ihn nichts. Ein Kanal, der in die
+Zuordnung kommt, beginnt in der Ruhelage. Ein Kanal, dessen `MAP`-Eintrag sich
+ändert, trägt keinen Puls und kein Kommando, bis der nächste gute Frame seinen
+Wert liefert; `PULSING` zeigt das.
 
 ### Zustände
 

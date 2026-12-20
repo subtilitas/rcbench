@@ -104,7 +104,7 @@ uint16_t rx_pass_pulsing(const rx_pass_t *p)
             && p->state != (uint8_t)LINK_RXP_HOLD)) {
         return 0u;
     }
-    return (uint16_t)(map_mask(p) & ~p->missing);
+    return (uint16_t)(map_mask(p) & ~p->missing & ~p->stale);
 }
 
 link_rxp_state_t rx_pass_state(const rx_pass_t *p)
@@ -146,6 +146,7 @@ static void start(rx_pass_t *p, uint8_t bus, uint32_t now_ms)
     p->nch = 0u;
     p->good_run = 0u;
     p->missing = 0u;
+    p->stale = map_mask(p);
     p->flags = 0u;
     p->have_good = false;
     memset(p->us, 0, sizeof(p->us));
@@ -168,6 +169,7 @@ static void stop(rx_pass_t *p, uint32_t now_ms)
     p->dec = NULL;
     p->bus = 0xFFu;
     p->missing = 0u;
+    p->stale = 0u;
     p->good_run = 0u;
     publish(p, now_ms);
 }
@@ -205,6 +207,7 @@ static void apply(rx_pass_t *p, const rxbus_frame_t *f, uint32_t now_ms)
             missing |= (uint16_t)(1u << k);
             continue;
         }
+        p->stale &= (uint16_t)~(1u << k);
         (void)outputs_feed(p->o, (uint8_t)k,
                            rx_pass_command(f->us[ch - 1u],
                                            (p->map[k] & LINK_RP_MAP_REVERSE) != 0u),
@@ -338,6 +341,7 @@ void rx_pass_step(rx_pass_t *p, bool line_run, uint32_t now_ms)
         if (p->map[k] != 0u && !bank_takes(p->o, k)) {
             p->map[k] = 0u;
             p->missing &= (uint16_t)~(1u << k);
+            p->stale &= (uint16_t)~(1u << k);
             p->flags |= LINK_RP_F_DROPPED;
         }
     }
@@ -415,6 +419,15 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
                || !rxbus_decoded((rxbus_id_t)c->bus))) {
         return LINK_NACK_BAD_VALUE;
     }
+    for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
+        if (map[k] != p->map[k]) {
+            /* A new entry takes its value from the next good frame: no
+             * cached value of an earlier frame, and no command of the
+             * bench's, is sent meanwhile. */
+            p->stale |= (uint16_t)(1u << k);
+            p->missing &= (uint16_t)~(1u << k);
+        }
+    }
     memcpy(p->map, map, sizeof(map));
     if (on) {
         start(p, c->bus, now_ms);
@@ -424,6 +437,7 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
         return 0u;
     }
     p->missing &= map_mask(p);
+    p->stale &= map_mask(p);
     publish(p, now_ms);
     return 0u;
 }

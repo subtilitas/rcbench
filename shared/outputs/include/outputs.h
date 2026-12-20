@@ -308,6 +308,21 @@ void outputs_set_muted(outputs_t *o, uint16_t mask);
 bool outputs_feed(outputs_t *o, uint8_t ch, uint16_t command, uint32_t now_ms);
 
 /**
+ * @brief Holds a channel where its output has got to: its command becomes its
+ *        actual value, its clock is left alone.
+ *
+ * The one writer of a command besides outputs_set() and outputs_feed(), for
+ * the SERVO page's HOLD.  A channel a receiver feeds is refused: its command
+ * comes from the receiver's frames only.
+ *
+ * @param o  The bank.
+ * @param ch The channel.
+ * @return true when the command was written; false for a fed channel, a
+ *         channel out of range or no bank.
+ */
+bool outputs_freeze(outputs_t *o, uint8_t ch);
+
+/**
  * @brief Whether @p pin may be driven: it exists and is not in the reserved
  *        mask.
  *
