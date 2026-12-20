@@ -6,6 +6,98 @@ history is in git.
 
 ## Unreleased
 
+- Link 4.55: RX_PASS (0x4B) decodes S.BUS or SUMD on the IOmcu and drives
+  the PWM outputs of boards 1 and 2 from the receiver's channels, through a
+  MAP of 16 entries (receiver channel 1 to 16 and a reverse bit). A failsafe
+  frame gives no pulse at once, three good frames bring the outputs back, and
+  STOP, ABORT, an error, heartbeat loss and a silent link switch the outputs
+  off and clear ENABLE. A throttle channel is refused. An IOmcu before 4.55 and
+  boards 3 and 4 refuse the page with `BAD_PAGE`. The panel half follows.
+- The RECEIVER screen needs an IOmcu of 4.54 or later: 4.51 to 4.53 never
+  shipped in a release, cannot keep the pin through a change of bus, and are
+  taken for an IOmcu without the receiver pages (NO SIGNAL, `This IOmcu has no
+  receiver page. Update it.`, nothing opened).
+- The panel sends an OPEN or REFORMAT only for a token. An ask of the user
+  (a choice of bus or port, also of the value in force, a tap on the state
+  block, opening the screen, a link that comes up) gives one token; a step of
+  the bus search gives one only while the page runs and the line is not
+  parked. A token is spent when its command is answered (sent again at most 3
+  times when no answer comes) and a STOP, from the panel or the page's own
+  park, cancels it. A page that reads STOPPED with no token stays STOPPED,
+  whatever stopped it. A STOP whose answer is lost followed by an ask leaves
+  the page STOPPED; the next ask opens it.
+- A token whose command gets no answer in 4 sends is an outcome like a
+  refusal: the state line reads `The IOmcu did not answer. Tap to retry.`, the
+  line stays as it is, nothing is sent again, and the bus search stands still
+  until a tap or a choice gives a new token.
+- Link 4.54: RX_CTL takes the operation REFORMAT. The held port's line changes
+  bus (baud, character format, input inversion, idle pull) and listens with
+  the pin still the page's, so the port's PWM does not come back between two
+  buses. The panel uses it for every step of AUTO, for a choice of bus and for
+  the restart of a stopped line, and closes the page only to leave the port or
+  the screen. REFORMAT is refused with `NOT_OPEN`, `BUSY`, `TARGET`, `BUS` or
+  `UNSAFE`, and a line that gets no resources leaves the page `STOPPED` with
+  the pin held.
+- RECEIVER has an AUTO entry in the bus face, the bus the setting `rx_bus`
+  holds as 0. The control task opens S.BUS, SUMD, CRSF, EX250 and EX125 in
+  that order, 600ms each from the moment the IOmcu reports the line open on the
+  bus tried, and keeps the first bus whose decoder takes 3 frames with no more
+  than one frame in 8 failing its tail or CRC; a STOP, a stop edge, a safety
+  stop or a silent link parks the line and the search, and only a tap on the
+  state block or a choice in the bus or port face (also of the bus or port in
+  force) opens a line again, and a STOP in the same pass as either wins; frames counted before a
+  bus's turn began, as on a return to the bus found before, are not evidence. A found bus is dropped after its
+  silence timeout plus 2000ms, and the search starts again at S.BUS; a
+  chosen bus is never searched. The BUS row reads `TRY` and `AUTO` before the
+  bus's name, and the state block names the bus on trial. The link feed
+  reports the bus the page holds open (`open_bus`), so a stale state of the
+  bus before is not counted. A receiver that sends less often than every
+  600ms, or only after a handshake, may be left before it is found; iBUS is
+  not decoded and is not found.
+- RECEIVER decodes JETI EX Bus at 125000 baud (EX125) and at 250000 baud
+  (EX250), read only: `protocols/exbus` takes master packets by header (0x3E
+  or 0x3D, then 0x01 or 0x03), length (8 to 128), CRC-16 (low byte first) and
+  data blocks that fill the packet, unpacks the channel block (data id 0x31,
+  1/8us a count) and ignores the telemetry and JETIBOX requests. The bench
+  builds no answer for the slave side and drives nothing. The encoder refuses a
+  block length that would wrap the packet size before it adds the 8 bytes of
+  overhead (checked at SIZE_MAX and its neighbours). EX Bus has no
+  failsafe flag: a receiver with no channel values sends no channel packet,
+  which reads NO SIGNAL after 200ms. The CRC matches the five packets of the
+  JETI document, version 1.21. A receiver that sends channels only after a
+  slave answers has not been tried (not measured). Source: JETI model, "EX Bus
+  communication protocol" ([Receiver buses](docs/Receivers.md)).
+- RECEIVER decodes CRSF (TBS Crossfire, ExpressLRS; 8N1, not inverted):
+  `protocols/crsf` takes frames by sync byte 0xC8, length (2 to 62) and
+  CRC-8 (polynomial 0xD5), unpacks the RC channels frame (type 0x16, 16
+  channels of 11 bits, 992 = 1500us) and the link statistics frame (type
+  0x14), and finds the next frame inside the bytes held after a wrong CRC.
+  The state card shows the receiver's RSSI, link quality and SNR in the place
+  of the digital channels until 3000ms after the newest link frame, counted on
+  the panel's clock, so the values go also when the bytes stop. The line is
+  set to 416666 baud; a sender at 420000 baud is read by the same setting
+  (0.79% shorter bits, 3% held). CRSF has no failsafe flag: a receiver that
+  stops its channel frames reads NO SIGNAL after 250ms, one that sends
+  failsafe values reads LIVE. Above about 190 frames a second whole bursts are
+  dropped and counted in LINE ERR (not measured on a receiver). Source: TBS,
+  Crossfire protocol specification ([Receiver buses](docs/Receivers.md)).
+- S.BUS output, panel half: OUTPUTS offers S.BUS (71Hz) and S.BUS FAST
+  (143Hz) in a second column of the protocol list while the IOmcu reports
+  `LINK_CAP_SBUS_OUT`; each takes one pin and the bank's 8 channels. SERVO's
+  LIVE and SWEEP lists end in an S.BUS block while the output is bound as
+  S.BUS: the line's rate and frame counts, the S.BUS servo (S.BUS 1 to S.BUS 8)
+  a command is for, and the flag channels CH17 and CH18, which are OFF at
+  every start. A command names its servo in `servo_cmd_t.sbus_id`; the other
+  channels of the line stay at rest and a release settles all of them.
+  `sbus_link` writes `SBUS_CTL` `FLAGS` when they change and every 1,000ms and
+  reads `FRAMES` and `NOT_SENT` ([S.BUS servos](docs/Servo.md#sbus-servos),
+  [S.BUS servos on J2](docs/Carrier.md#sbus-servos-on-j2)).
+- SERVO on an S.BUS output: a position, a sweep, a hold and a resume go to the
+  IOmcu only after it confirmed `SBUS_CTL` `SERVO` with the servo the
+  command names (`servo_link_sbus_ack()`; the register is read back after each
+  write, and a write without a clean answer leaves the value unknown); until then the command waits and is
+  repeated every 100ms, and after 2,000ms it is dropped, a sweep shows as
+  refused and the band names the cause. A release is not held back.
 - S.BUS output, IOmcu half (link 4.52): an `OUTPUTS` slot with the driver 5
   sends one S.BUS frame (25 bytes, 16 channels of 11 bits, CH17 and CH18 from
   `SBUS_CTL`) every 14000us (rate 71) or 7000us (rate 143) on one pin of boards

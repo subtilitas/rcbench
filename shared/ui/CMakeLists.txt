@@ -8,6 +8,7 @@ set(SRCS
     ui_widgets.c
     ui_icons.c
     ui_band.c
+    ui_wrap.c
     scan_flow.c
     scanner_pane.c
     scanner_code.c
@@ -134,6 +135,7 @@ set(SRCS
     hitec_panel_run.c
     hitec_panel_move.c
     analyser_screen.c
+    rx_auto.c
     balance_screen.c
     battery_screen.c
     esc_stick_pages.c
@@ -299,7 +301,7 @@ set(SRCS
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include
-                           REQUIRES gfx touch bench logfile settings rxbus sbus sumd link outputs servo can esc
+                           REQUIRES gfx touch bench logfile settings rxbus sbus sumd crsf exbus link outputs servo can esc
                                     text files clock bleuart witmotion dialknob rcnode sense fwupdate vibe devupd supvan prnengine scanner
                                     safety
                            PRIV_REQUIRES mstime qrcodegen)
@@ -308,7 +310,7 @@ else()
     add_library(rcbench_ui STATIC ${SRCS})
     target_include_directories(rcbench_ui PUBLIC include "${CMAKE_CURRENT_LIST_DIR}/../link/include" "${CMAKE_CURRENT_LIST_DIR}/../can/include")
     # RCBENCH_TOUCH_INJECTOR comes with rcbench_text (shared/text).
-    target_link_libraries(rcbench_ui PUBLIC rcbench_gfx rcbench_touch rcbench_bench rcbench_logfile rcbench_settings rcbench_rxbus rcbench_sbus rcbench_sumd rcbench_link rcbench_outputs rcbench_can rcbench_esc rcbench_servo rcbench_text rcbench_files rcbench_clock rcbench_bleuart rcbench_witmotion rcbench_dialknob rcbench_rcnode rcbench_sense rcbench_fwupdate rcbench_vibe rcbench_devupd rcbench_supvan rcbench_prnengine rcbench_scanner
+    target_link_libraries(rcbench_ui PUBLIC rcbench_gfx rcbench_touch rcbench_bench rcbench_logfile rcbench_settings rcbench_rxbus rcbench_sbus rcbench_sumd rcbench_crsf rcbench_exbus rcbench_link rcbench_outputs rcbench_can rcbench_esc rcbench_servo rcbench_text rcbench_files rcbench_clock rcbench_bleuart rcbench_witmotion rcbench_dialknob rcbench_rcnode rcbench_sense rcbench_fwupdate rcbench_vibe rcbench_devupd rcbench_supvan rcbench_prnengine rcbench_scanner
                           rcbench_safety
                           PRIVATE rcbench_mstime rcbench_qrcodegen)
 endif()

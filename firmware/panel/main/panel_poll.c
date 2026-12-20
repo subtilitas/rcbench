@@ -389,6 +389,17 @@ void read_outputs_binding(void)
         servo_link_binding(outputs_role_channels(r.slots, r.cfg,
                                                  OUT_ROLE_SURFACE),
                            true);
+        /* An S.BUS slot carries up to 8 servos on one pin: the SERVO screen
+         * drives the one its ID names. */
+        servo_link_sbus(0u, 0u);
+        for (unsigned sl = 0; sl < LINK_OUT_SLOTS; ++sl) {
+            const uint16_t *os = &r.slots[sl * LINK_OS_STRIDE];
+            if (os[LINK_OS_DRIVER] == (uint16_t)LINK_DRIVER_SBUS) {
+                servo_link_sbus(LINK_OS_FIRST(os[LINK_OS_RANGE]),
+                                LINK_OS_CHANNELS(os[LINK_OS_RANGE]));
+                break;
+            }
+        }
         post_reading(&r);
         return;
     }
@@ -402,6 +413,7 @@ void read_outputs_binding(void)
     atomic_store(&s_servo_pins_known, false);
     atomic_store(&s_servo_proto, 0u);
     servo_link_binding(0u, false);
+    servo_link_sbus(0u, 0u);
     post_reading(&r);
     switch (r.state) {
     case BIND_READ_NO_BOARD:
@@ -541,6 +553,9 @@ static void link_came_up(const link_msg_t *reply)
     /* And the receiver pages (4.51), the same. */
     rx_came_up(reply->regs[LINK_ID_PROTOCOL_MINOR],
                 reply->regs[LINK_ID_CAPABILITIES]);
+    /* And the S.BUS output's (4.52): the flags written, the counts read. */
+    sbus_came_up(reply->regs[LINK_ID_PROTOCOL_MINOR],
+                 reply->regs[LINK_ID_CAPABILITIES]);
     /* And the programming ports' (4.13): not known until it is read. */
     prog_link_came_up(&s_prog_link, reply->regs[LINK_ID_PROTOCOL_MINOR]);
     prog_drive_publish();

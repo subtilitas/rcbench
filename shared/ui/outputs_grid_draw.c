@@ -475,6 +475,9 @@ static void draw_popup(gfx_canvas_t *c)
     ui_choice_list(c, ou_pop_rect());
     const outbind_proto_t *p = outbind_protos();
     for (int i = 0; i < (int)OUTBIND_PROTOS; ++i) {
+        if (!outbind_proto_offered((uint8_t)i)) {
+            continue;
+        }
         ui_choice_row(c, ou_pop_row_rect(i), outputs_proto_name((uint8_t)i),
                       outputs_screen_port_shown() < 0
                           && &p[i] == ou_chosen_proto(),

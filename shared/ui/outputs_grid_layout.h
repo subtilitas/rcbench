@@ -101,10 +101,12 @@ _Static_assert(CELL_PAD + CELL_CELLS * 8 < CELL_W - 8,
 #define POP_Y    DD_Y         /**< Its top: the face's. */
 #define POP_ROW  UI_TAP_MIN   /**< A row, px. */
 
-_Static_assert(POP_Y + (int)OUTBIND_PROTOS * POP_ROW + 8 + 4 <= OU_FOOT,
+_Static_assert(POP_Y + (int)OUTBIND_LIST_ROWS * POP_ROW + 8 + 4 <= OU_FOOT,
                "the protocol list ends above the alert band");
-_Static_assert(LINK_PG_PORTS_MAX <= OUTBIND_PROTOS,
+_Static_assert(LINK_PG_PORTS_MAX <= OUTBIND_LIST_ROWS,
                "the PROG PORT column is no taller than the protocols'");
+_Static_assert(OUTBIND_PROTOS <= 2u * OUTBIND_LIST_ROWS,
+               "the protocols take two columns of the list at most");
 
 /**
  * @brief The board switch (outputs_node.h) in the grid and node views: the

@@ -396,6 +396,11 @@ void panel_frame_loop(void)
                                   atomic_load(&s_servo_pins_known));
             servo_screen_set_pin_protocol(
                 (uint8_t)atomic_load(&s_servo_proto));
+            {
+                uint16_t sb_frames = 0u, sb_not_sent = 0u;
+                const bool sb_known = sbus_counts(&sb_frames, &sb_not_sent);
+                servo_screen_set_sbus_counts(sb_known, sb_frames, sb_not_sent);
+            }
             /* On the carrier the INA3221 channel read at 1kHz is the rail
              * of those pins: a new rail is a new map. */
             if (settings_sensors_set_tester_rail(

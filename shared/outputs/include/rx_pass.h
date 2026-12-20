@@ -177,6 +177,23 @@ void rx_pass_tap_lost(void *ctx);
 void rx_pass_step(rx_pass_t *p, bool line_run, uint32_t now_ms);
 
 /**
+ * @brief An RX_CTL write was answered: a successful OPEN, CLOSE or REFORMAT
+ *        changes the line's configuration, so an enabled pass-through
+ *        stops at once (ENABLE 0, no pulse, flag LINK_RP_F_BUS) and its
+ *        decoder is dropped.  ON asks again for the new source.  Any other
+ *        write, and a refused one, changes nothing.
+ *
+ * @param p      The pass-through.
+ * @param off    First register of the write.
+ * @param n      Registers written.
+ * @param in     The registers.
+ * @param nack   The answer to the write: 0 for an acknowledgement.
+ * @param now_ms The clock, ms.
+ */
+void rx_pass_rx_ctl_written(rx_pass_t *p, uint8_t off, uint8_t n,
+                            const uint16_t *in, uint8_t nack, uint32_t now_ms);
+
+/**
  * @brief The state a screen shows.
  *
  * @param p The pass-through, may be NULL.

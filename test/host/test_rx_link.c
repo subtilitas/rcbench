@@ -15,6 +15,8 @@
 
 #include "rx_link_rig.h"
 
+#include "rxbus_auto.h"
+
 #define fresh() rig_fresh(RXBUS_SBUS)
 
 /* An S.BUS frame whose first character arrives at @p at_us. */
@@ -232,8 +234,9 @@ TEST_CASE(the_panel_stop_parks_the_line_and_the_screen_says_stopped)
     CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
 }
 
-TEST_CASE(a_restart_after_a_stop_closes_and_opens_through_the_status_reads)
+TEST_CASE(a_restart_after_a_stop_reopens_the_line_through_the_status_reads)
 {
+    /* A 4.54 IOmcu reformats the held line (the pin stays the page's). */
     fresh();
     open_line(0u);
     frames(3u, 1500u);
@@ -244,15 +247,162 @@ TEST_CASE(a_restart_after_a_stop_closes_and_opens_through_the_status_reads)
     ms(300u);
     CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
     h.takes = 0;
+    h.reforms = 0u;
+    h.gives = 0u;
     /* What the panel does for the tap, then its status reads go on. */
     rx_link_restart(&g_l);
     ms(RX_LINK_STATUS_MS * 3u);
     CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
-    CHECK_EQ(h.takes, 1);
+    CHECK_EQ(h.takes, 0);
+    CHECK_EQ(h.reforms, 1u);
+    CHECK_EQ(h.gives, 0u);
     CHECK_EQ(feed().status, RX_LINK_S_RUN);
     /* One request restarts once. */
     ms(300u);
-    CHECK_EQ(h.takes, 1);
+    CHECK_EQ(h.reforms, 1u);
+}
+
+TEST_CASE(a_reformat_on_the_same_bus_starts_the_receive_session_again)
+{
+    rx_link_feed_t f;
+
+    fresh();
+    open_line(0u);
+    frames(3u, 1500u);
+    ms(60u);
+    f = feed();
+    CHECK_EQ(f.stats.frames, 3u);
+    /* The panel has read block 1; the restart makes the page number its
+     * blocks from 1 again. */
+    rx_link_stop(&g_l);
+    ms(30u);
+    rx_link_restart(&g_l);
+    ms(60u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK_EQ(h.reforms, 1u);
+    f = feed();
+    CHECK_EQ(f.stats.frames, 0u);               /* the decoder started again */
+    CHECK(!f.have);
+    frames(5u, 1700u);
+    ms(120u);
+    f = feed();
+    CHECK(f.have);
+    CHECK_EQ(f.stats.frames, 5u);               /* the new block is not a duplicate */
+    CHECK_EQ(f.frame.us[0], 1700u);
+}
+
+TEST_CASE(a_restart_whose_status_reads_go_unanswered_is_not_taken_for_a_new_stop)
+{
+    /* The user's restart of a known STOPPED line; the IOmcu answers nothing
+     * for 0 to 120ms (the status reads time out and the page's state is no
+     * longer known); the first read afterwards finds the same STOPPED page. */
+    for (unsigned deaf = 0u; deaf <= 120u; deaf += 5u) {
+        fresh();
+        open_line(0u);
+        frames(3u, 1500u);
+        ms(20u);
+        rx_link_stop(&g_l);
+        ms(60u);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+        rx_link_restart(&g_l);
+        g_deaf = deaf != 0u;
+        ms(deaf);
+        g_deaf = false;
+        ms(300u);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+        CHECK(!rx_link_parked(&g_l));
+        CHECK_EQ(feed().status, RX_LINK_S_RUN);
+    }
+}
+
+TEST_CASE(a_page_that_parks_again_after_a_resume_is_a_new_stop_even_unseen)
+{
+    fresh();
+    open_line(0u);
+    ms(20u);
+    g_safe = false;                         /* the page parks itself */
+    ms(60u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK(rx_link_parked(&g_l));
+    g_safe = true;
+    rx_link_restart(&g_l);
+    ms(60u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK(!rx_link_parked(&g_l));
+    /* It parks again while the panel's reads go unanswered, and the reads
+     * come back to a page that has been STOPPED for less time than before. */
+    g_deaf = true;
+    g_safe = false;
+    ms(20u);
+    g_deaf = false;
+    ms(80u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK(rx_link_parked(&g_l));
+}
+
+/* A scripted IOmcu: the page reads as a STOPPED line on port 0, S.BUS; the
+ * commands are counted and their answers are lost. */
+static unsigned g_cmds[8];
+
+static int scripted(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
+{
+    (void)ctx;
+    if (x->write) {
+        if (x->off == LINK_RC_W_CMD && x->regs[0] < 8u) {
+            ++g_cmds[x->regs[0]];
+        }
+        return RX_LINK_NO_ANSWER;
+    }
+    memset(regs, 0, LINK_RD_COUNT * sizeof(regs[0]));
+    regs[LINK_RC_STATE] = LINK_RX_STOPPED;
+    regs[LINK_RC_PORT] = 0u;
+    regs[LINK_RC_BUS] = (uint16_t)RXBUS_SBUS;
+    regs[LINK_RC_T_MS] = 500u;
+    return RX_LINK_ACK;
+}
+
+TEST_CASE(a_token_sends_its_command_at_most_four_times_when_no_answer_comes)
+{
+    rxbus_t *b;
+
+    fresh();
+    b = g_bus;
+    memset(g_cmds, 0, sizeof(g_cmds));
+    rx_link_want(&g_l, true, 0u, b);
+    g_l.tok = false;                          /* the screen's own token is spent */
+    for (uint32_t t = 0u; t < 400u; t += 5u) {
+        (void)rx_link_service(&g_l, 1000u + t, scripted, NULL);
+    }
+    CHECK_EQ(g_cmds[LINK_RX_OP_REFORMAT], 0u);     /* a STOPPED page, no token */
+    CHECK_EQ(g_cmds[LINK_RX_OP_OPEN], 0u);
+    rx_link_restart(&g_l);
+    for (uint32_t t = 0u; t < 4000u; t += 5u) {
+        (void)rx_link_service(&g_l, 2000u + t, scripted, NULL);
+    }
+    CHECK_EQ(g_cmds[LINK_RX_OP_REFORMAT], RX_LINK_CMD_TRIES);
+    CHECK(!g_l.tok);
+    /* The outcome is shown as a refusal is, the line is parked and nothing
+     * goes again until the user asks. */
+    {
+        rx_link_feed_t f;
+
+        rx_link_feed(&g_l, 6000u, &f);
+        CHECK_EQ(f.status, RX_LINK_S_REFUSED);
+        CHECK_EQ(f.refusal, RX_LINK_REF_NO_REPLY);
+        CHECK(rx_link_parked(&g_l));
+    }
+    for (uint32_t t = 0u; t < 3000u; t += 5u) {
+        (void)rx_link_service(&g_l, 7000u + t, scripted, NULL);
+    }
+    CHECK_EQ(g_cmds[LINK_RX_OP_REFORMAT], RX_LINK_CMD_TRIES);
+    CHECK_EQ(g_cmds[LINK_RX_OP_CLOSE], 0u);
+    /* A tap gives a fresh token. */
+    rx_link_restart(&g_l);
+    CHECK(!rx_link_parked(&g_l));
+    for (uint32_t t = 0u; t < 4000u; t += 5u) {
+        (void)rx_link_service(&g_l, 11000u + t, scripted, NULL);
+    }
+    CHECK_EQ(g_cmds[LINK_RX_OP_REFORMAT], 2u * RX_LINK_CMD_TRIES);
 }
 
 TEST_CASE(a_restart_while_the_page_is_free_opens_at_once)
@@ -273,7 +423,7 @@ TEST_CASE(a_board_without_the_receiver_page_is_polled_for_nothing)
 {
     fresh();
     /* Boards 3 and 4 at protocol 4.51: the minor is there, the bit is not. */
-    rx_link_came_up(&g_l, LINK_MINOR_RX, 0u);
+    rx_link_came_up(&g_l, RX_LINK_MINOR, 0u);
     rx_link_want(&g_l, true, 0u, g_bus);
     g_exch = 0u;
     ms(200u);
@@ -281,7 +431,7 @@ TEST_CASE(a_board_without_the_receiver_page_is_polled_for_nothing)
     CHECK_EQ(feed().status, RX_LINK_S_NO_PAGE);
     /* A board that says it has them and refuses: one read, then none. */
     g_bad_page = true;
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    rx_link_came_up(&g_l, RX_LINK_MINOR, LINK_CAP_RECEIVER);
     ms(200u);
     CHECK(g_exch <= 1u);
     CHECK_EQ(feed().status, RX_LINK_S_NO_PAGE);
@@ -290,7 +440,7 @@ TEST_CASE(a_board_without_the_receiver_page_is_polled_for_nothing)
     CHECK_EQ(g_exch, 0u);
     /* A new link-up asks again. */
     g_bad_page = false;
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    rx_link_came_up(&g_l, RX_LINK_MINOR, LINK_CAP_RECEIVER);
     ms(60u);
     CHECK_EQ(feed().status, RX_LINK_S_RUN);
 }
@@ -305,7 +455,7 @@ TEST_CASE(a_pass_with_three_status_reads_leaves_the_data_read_and_its_ack_for_th
     ms(1u);
     /* Codex's repro: two status reads unanswered, a RUN status read, and a
      * block waiting: the old pass made 5 exchanges. */
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    rx_link_came_up(&g_l, RX_LINK_MINOR, LINK_CAP_RECEIVER);
     g_drop = 2u;
     g_exch = 0u;
     now_ms += 20u;
@@ -353,7 +503,7 @@ TEST_CASE(no_service_pass_makes_more_exchanges_than_the_pass_limit)
                 g_bad_page = rnd(4u) == 0u;
                 break;
             case 3u:
-                rx_link_came_up(&g_l, LINK_MINOR_RX,
+                rx_link_came_up(&g_l, RX_LINK_MINOR,
                                 rnd(5u) != 0u ? LINK_CAP_RECEIVER : 0u);
                 break;
             case 4u:
@@ -440,11 +590,11 @@ TEST_CASE(a_refused_open_is_shown_and_tried_again_after_1000ms)
 TEST_CASE(an_iomcu_without_the_pages_or_without_an_answer_is_told_apart)
 {
     fresh();
-    rx_link_came_up(&g_l, LINK_MINOR_RX - 1u, LINK_CAP_RECEIVER);
+    rx_link_came_up(&g_l, RX_LINK_MINOR - 1u, LINK_CAP_RECEIVER);
     rx_link_want(&g_l, true, 0u, g_bus);
     ms(40u);
     CHECK_EQ(feed().status, RX_LINK_S_NO_PAGE);
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    rx_link_came_up(&g_l, RX_LINK_MINOR, LINK_CAP_RECEIVER);
     ms(40u);
     CHECK_EQ(feed().status, RX_LINK_S_RUN);
     g_deaf = true;
@@ -558,27 +708,78 @@ TEST_CASE(the_port_face_opens_a_list_and_a_row_chooses_the_port)
     CHECK_EQ(settings_get_int(SET_RX_PORT), 2);
 }
 
-TEST_CASE(the_bus_face_lists_the_decoded_buses_and_a_row_chooses_one)
+TEST_CASE(the_bus_face_lists_auto_then_the_decoded_buses_and_a_row_chooses_one)
 {
     bool open, restart;
     uint8_t port, bus;
+    const rxbus_id_t want[5] = { RXBUS_SBUS, RXBUS_SUMD, RXBUS_CRSF,
+                                 RXBUS_EXBUS, RXBUS_EXBUS_FAST };
 
     screen_fresh();
     CHECK_EQ(settings_get_int(SET_RX_BUS), 1);
-    /* The first row is S.BUS; the second is SUMD. */
+    /* Row 0 is AUTO, then S.BUS, SUMD, CRSF, EX125 and EX250. */
+    for (int row = 1; row <= 5; ++row) {
+        tap(390, 30);
+        tap(390, 64 + 24 + 48 * row);
+        CHECK_EQ(settings_get_int(SET_RX_BUS), (int)want[row - 1] + 1);
+        CHECK(rx_want_choice_poll());     /* every pick is a choice */
+        CHECK(!rx_want_choice_poll());
+        rx_want_poll(&open, &port, &bus, &restart);
+        CHECK(open);
+        CHECK_EQ(bus, want[row - 1]);
+    }
     tap(390, 30);
     tap(390, 64 + 24);
-    CHECK_EQ(settings_get_int(SET_RX_BUS), 1);
-    tap(390, 30);
-    tap(390, 64 + 24 + 48);
-    CHECK_EQ(settings_get_int(SET_RX_BUS), (int)RXBUS_SUMD + 1);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), 0);
     rx_want_poll(&open, &port, &bus, &restart);
-    CHECK(open);
-    CHECK_EQ(bus, RXBUS_SUMD);
+    CHECK_EQ(bus, RXBUS_AUTO_ASK);
     /* A tap outside the list closes it and changes nothing. */
+    (void)rx_want_choice_poll();
     tap(390, 30);
     tap(100, 300);
-    CHECK_EQ(settings_get_int(SET_RX_BUS), (int)RXBUS_SUMD + 1);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), 0);
+    CHECK(!rx_want_choice_poll());
+    /* Leaving gives the line back and keeps the choice in the ask. */
+    g_scr->leave();
+    rx_want_poll(&open, &port, &bus, &restart);
+    CHECK(!open);
+    CHECK_EQ(bus, RXBUS_AUTO_ASK);
+}
+
+TEST_CASE(the_bus_row_and_the_state_line_name_the_bus_on_trial_and_the_bus_found)
+{
+    static gfx_color_t fbuf[1024 * 600];
+    gfx_canvas_t cv;
+    rx_link_feed_t f;
+
+    gfx_canvas_init(&cv, fbuf, 1024, 600, 1024);
+    screen_fresh();
+    settings_set(SET_RX_BUS, 0.0f);
+    memset(&f, 0, sizeof(f));
+    f.status = RX_LINK_S_RUN;
+    f.silent = true;
+    f.bus = RXBUS_EXBUS_FAST;
+    f.auto_state = RXBUS_AUTO_TRYING;
+    analyser_screen_feed(&f);
+    g_scr->render(&cv, 0);
+    CHECK_EQ(analyser_screen_why_lines("Looking for the bus: trying EX250."), 2);
+    f.auto_state = RXBUS_AUTO_FOUND;
+    f.silent = false;
+    f.have = true;
+    f.gen = 1u;
+    f.frame.n = 16u;
+    f.bus = RXBUS_CRSF;
+    analyser_screen_feed(&f);
+    g_scr->render(&cv, 1);
+    CHECK(analyser_screen_have(NULL));
+    /* Every state of the search draws in both buffers and leaves the screen
+     * drawing; a search that is off draws as a chosen bus. */
+    for (unsigned st = 0; st <= RXBUS_AUTO_FOUND; ++st) {
+        f.auto_state = (uint8_t)st;
+        analyser_screen_feed(&f);
+        g_scr->render(&cv, 0);
+        g_scr->render(&cv, 1);
+    }
 }
 
 TEST_CASE(a_tap_on_the_state_asks_the_line_again_after_a_stop)
@@ -690,7 +891,7 @@ TEST_CASE(every_state_line_fits_the_three_rows_of_the_state_card)
     const ui_text_id_t ids[] = { TX_AN_WHY_DOWN, TX_AN_WHY_NO_PAGE,
                                  TX_AN_WHY_OPENING, TX_AN_WHY_HELD,
                                  TX_AN_WHY_UNSAFE, TX_AN_WHY_NO_PIN,
-                                 TX_AN_WHY_REFUSED, TX_AN_WHY_STOPPED,
+                                 TX_AN_WHY_REFUSED, TX_AN_WHY_NO_REPLY, TX_AN_WHY_STOPPED,
                                  TX_AN_WHY_NOT_BACK, TX_AN_WHY_SILENT,
                                  TX_AN_WHY_FAILSAFE, TX_AN_WHY_LOST,
                                  TX_AN_WHY_LIVE };
@@ -798,7 +999,11 @@ int main(void)
     RUN(a_low_stop_bit_counts_as_framing_and_drops_the_burst);
     RUN(a_lost_byte_resyncs_the_decoder_for_the_next_frame);
     RUN(the_panel_stop_parks_the_line_and_the_screen_says_stopped);
-    RUN(a_restart_after_a_stop_closes_and_opens_through_the_status_reads);
+    RUN(a_restart_after_a_stop_reopens_the_line_through_the_status_reads);
+    RUN(a_reformat_on_the_same_bus_starts_the_receive_session_again);
+    RUN(a_restart_whose_status_reads_go_unanswered_is_not_taken_for_a_new_stop);
+    RUN(a_page_that_parks_again_after_a_resume_is_a_new_stop_even_unseen);
+    RUN(a_token_sends_its_command_at_most_four_times_when_no_answer_comes);
     RUN(a_restart_while_the_page_is_free_opens_at_once);
     RUN(a_board_without_the_receiver_page_is_polled_for_nothing);
     RUN(a_pass_with_three_status_reads_leaves_the_data_read_and_its_ack_for_the_next);
@@ -811,7 +1016,8 @@ int main(void)
     RUN(the_screen_is_fed_from_the_link_and_shows_the_frames);
     RUN(the_screen_asks_for_the_line_on_entry_and_gives_it_back_on_leaving);
     RUN(the_port_face_opens_a_list_and_a_row_chooses_the_port);
-    RUN(the_bus_face_lists_the_decoded_buses_and_a_row_chooses_one);
+    RUN(the_bus_face_lists_auto_then_the_decoded_buses_and_a_row_chooses_one);
+    RUN(the_bus_row_and_the_state_line_name_the_bus_on_trial_and_the_bus_found);
     RUN(a_tap_on_the_state_asks_the_line_again_after_a_stop);
     RUN(the_error_counters_move_without_a_valid_frame);
     RUN(a_change_of_bus_clears_the_frame_the_bytes_and_the_counters_of_the_bus_before);

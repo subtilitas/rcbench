@@ -35,9 +35,14 @@
  *         LINK_CAP_RECEIVER. */
 #define LINK_MINOR_RX 51u
 
+/** @brief The first minor with the operation REFORMAT.  An older IOmcu
+ *         refuses the command with LINK_NACK_BAD_VALUE; the panel then closes
+ *         and opens the line to change its bus. */
+#define LINK_MINOR_RX_REFORMAT 54u
+
 /** @brief The first minor with RX_PASS.  An older IOmcu refuses the page with
  *         LINK_NACK_BAD_PAGE. */
-#define LINK_MINOR_RX_PASS 53u
+#define LINK_MINOR_RX_PASS 55u
 
 /** @brief Read registers of RX_CTL. */
 enum {
@@ -113,6 +118,11 @@ typedef enum {
     LINK_RX_OP_CLOSE,    /**< give the pin back                              */
     LINK_RX_OP_ABORT,    /**< park the line at once; the page stays held     */
     LINK_RX_OP_STOP,     /**< as ABORT, and the page says STOPPED            */
+    LINK_RX_OP_REFORMAT, /**< (4.54) the held port's line takes another
+                              bus's baud, character format and input level
+                              and listens: the pin stays the page's and the
+                              port's PWM stays off; the frame names the port
+                              held and the new bus                           */
     LINK_RX_OP_COUNT     /**< operations                                     */
 } link_rx_op_t;
 
@@ -150,7 +160,7 @@ typedef enum {
 } link_rx_line_t;
 
 /**
- * @brief The RX_PASS page (0x4B, since 4.53): a bus receiver's channels on the
+ * @brief The RX_PASS page (0x4B, since 4.55): a bus receiver's channels on the
  *        PWM outputs.
  *
  * The IOmcu decodes the bytes of the line RX_CTL holds (S.BUS or SUMD) and
@@ -212,6 +222,10 @@ enum {
                                       or a DShot or PPM output             */
     LINK_RP_F_CUT     = 1u << 2, /**< the line stopped (STOP, ABORT, CLOSE, a
                                       lost link): ENABLE went to 0         */
+    LINK_RP_F_BUS     = 1u << 3, /**< the line's configuration changed (OPEN,
+                                      CLOSE or REFORMAT of RX_CTL): ENABLE
+                                      went to 0, and the decoder of the old
+                                      bus is gone; ON asks again          */
 };
 
 #endif /* LINK_PAGES_RX_H */

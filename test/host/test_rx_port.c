@@ -45,6 +45,9 @@ TEST_CASE(a_page_needs_every_hook_and_a_port)
     x.give = NULL;
     CHECK(!rx_port_init(&p, &x));
     x = hw();
+    x.reformat = NULL;
+    CHECK(!rx_port_init(&p, &x));
+    x = hw();
     x.listen = NULL;
     CHECK(!rx_port_init(&p, &x));
     x = hw();
@@ -865,6 +868,119 @@ TEST_CASE(a_burst_that_goes_quiet_closes_on_the_timer_and_not_on_a_byte)
     CHECK_EQ(data(regs), 1u);
 }
 
+TEST_CASE(reformat_changes_the_held_lines_bus_and_never_gives_the_pin_back)
+{
+    uint16_t regs[LINK_RD_COUNT];
+
+    fresh();
+    open_sbus(1u);
+    ev_add(1000u, 0x0Fu, 0u);
+    h.now_us = 2000u;
+    run(1u);
+    CHECK(reg(LINK_RC_BYTES_LO) != 0u);
+    CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 1u, RXU_BUS_CRSF), 0u);
+    CHECK_EQ(refusal(), LINK_RX_REF_NONE);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK_EQ(reg(LINK_RC_BUS), RXU_BUS_CRSF);
+    CHECK_EQ(reg(LINK_RC_PORT), 1u);
+    CHECK_EQ(reg(LINK_RC_OP), LINK_RX_OP_REFORMAT);
+    CHECK_EQ(result(), LINK_RX_RESULT_DONE);
+    CHECK_EQ(h.reforms, 1);
+    CHECK_EQ(h.last_bus, RXU_BUS_CRSF);
+    CHECK_EQ(h.gives, 0);                   /* the port got no pin back */
+    CHECK_EQ(h.takes, 1);
+    CHECK(rx_port_hold(&g_p));
+    CHECK(rx_port_pin_mask(&g_p) != 0u);
+    CHECK(h.listen);
+    CHECK_EQ(reg(LINK_RC_BYTES_LO), 0u);    /* the counters start again */
+    CHECK_EQ(data(regs), 0u);
+    /* Every bus, one after the other, and back: the pin stays the page's. */
+    for (unsigned b = 0u; b < RXU_BUS_COUNT; ++b) {
+        CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 1u, b), 0u);
+        CHECK_EQ(refusal(), LINK_RX_REF_NONE);
+        CHECK_EQ(reg(LINK_RC_BUS), b);
+        CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    }
+    CHECK_EQ(h.gives, 0);
+    CHECK_EQ(h.reforms, 1 + (int)RXU_BUS_COUNT);
+}
+
+TEST_CASE(reformat_of_a_stopped_page_listens_again_on_the_new_bus)
+{
+    fresh();
+    open_sbus(2u);
+    CHECK_EQ(cmd(LINK_RX_OP_STOP, 0u, 0u), 0u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK(!h.listen);
+    CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 2u, RXU_BUS_SUMD), 0u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK(h.listen);
+    CHECK_EQ(reg(LINK_RC_FLAGS) & LINK_RC_F_STOPPED, 0u);
+    CHECK_EQ(reg(LINK_RC_BUS), RXU_BUS_SUMD);
+    CHECK_EQ(h.gives, 0);
+}
+
+TEST_CASE(every_refusal_of_reformat_leaves_the_page_as_it_was_and_says_why)
+{
+    fresh();
+    /* A free page has nothing to reformat. */
+    CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 0u, RXU_BUS_SBUS), 0u);
+    CHECK_EQ(refusal(), LINK_RX_REF_NOT_OPEN);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_FREE);
+    CHECK_EQ(h.reforms, 0);
+    open_sbus(1u);
+    /* Another port than the one held. */
+    CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 2u, RXU_BUS_CRSF), 0u);
+    CHECK_EQ(refusal(), LINK_RX_REF_TARGET);
+    CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 0xFFFFu, RXU_BUS_CRSF), 0u);
+    CHECK_EQ(refusal(), LINK_RX_REF_TARGET);
+    /* A bus past the table, the first past it and the largest. */
+    CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 1u, RXU_BUS_COUNT), 0u);
+    CHECK_EQ(refusal(), LINK_RX_REF_BUS);
+    CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 1u, 0xFFFFu), 0u);
+    CHECK_EQ(refusal(), LINK_RX_REF_BUS);
+    CHECK_EQ(reg(LINK_RC_BUS), RXU_BUS_SBUS);
+    CHECK_EQ(h.reforms, 0);
+    /* The heartbeat not trusted. */
+    rx_port_step(&g_p, false, false, ++now_ms);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 1u, RXU_BUS_CRSF), 0u);
+    CHECK_EQ(refusal(), LINK_RX_REF_UNSAFE);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK_EQ(reg(LINK_RC_BUS), RXU_BUS_SBUS);
+    CHECK_EQ(h.reforms, 0);
+    /* A page that did not get its pin back is busy. */
+    rx_port_step(&g_p, true, false, ++now_ms);
+    h.give_refused = true;
+    CHECK_EQ(cmd(LINK_RX_OP_CLOSE, 0u, 0u), 0u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_NOT_BACK);
+    CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 1u, RXU_BUS_CRSF), 0u);
+    CHECK_EQ(refusal(), LINK_RX_REF_BUSY);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_NOT_BACK);
+    CHECK_EQ(h.reforms, 0);
+}
+
+TEST_CASE(a_reformat_that_gets_no_line_parks_the_page_and_keeps_the_pin)
+{
+    fresh();
+    open_sbus(3u);
+    h.reform_fails = true;
+    CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 3u, RXU_BUS_CRSF), 0u);
+    CHECK_EQ(refusal(), LINK_RX_REF_NONE);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK_EQ(result(), LINK_RX_RESULT_NO_LINE);
+    CHECK_EQ(h.gives, 0);                   /* still the page's */
+    CHECK(rx_port_hold(&g_p));
+    CHECK(!h.listen);
+    /* A reformat that gets a line again, then CLOSE, ends free. */
+    h.reform_fails = false;
+    CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 3u, RXU_BUS_CRSF), 0u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK_EQ(cmd(LINK_RX_OP_CLOSE, 0u, 0u), 0u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_FREE);
+    CHECK_EQ(h.gives, 1);
+}
+
 int main(void)
 {
     RUN(a_page_needs_every_hook_and_a_port);
@@ -897,5 +1013,9 @@ int main(void)
     RUN(the_other_pages_masks_refuse_open_as_ports_exclusive_builds_them);
     RUN(the_page_holds_no_arm_and_blocks_only_its_own_port);
     RUN(a_burst_that_goes_quiet_closes_on_the_timer_and_not_on_a_byte);
+    RUN(reformat_changes_the_held_lines_bus_and_never_gives_the_pin_back);
+    RUN(reformat_of_a_stopped_page_listens_again_on_the_new_bus);
+    RUN(every_refusal_of_reformat_leaves_the_page_as_it_was_and_says_why);
+    RUN(a_reformat_that_gets_no_line_parks_the_page_and_keeps_the_pin);
     return test_summary("rx_port");
 }

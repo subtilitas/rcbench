@@ -288,6 +288,18 @@ TEST_CASE(a_sender_3_percent_off_with_no_gap_8n1)
     CHECK_EQ(run_stream(RXU_BUS_EXBUS_FAST, 0.97, 64u, 0u), 64u);
 }
 
+TEST_CASE(an_expresslrs_sender_at_420000_baud_is_read_on_the_416666_line)
+{
+    /* The line is set to 416666 baud.  A sender at 420000 baud has bits
+     * 416666 / 420000 = 0.9921 of the line's bit time: 0.79% short, inside
+     * the 3% the reader holds. */
+    const double fast = 416666.0 / 420000.0;
+
+    CHECK_EQ(run_stream(RXU_BUS_CRSF, fast, 64u, 0u), 64u);
+    CHECK_EQ(run_stream(RXU_BUS_CRSF, fast, 40u, 3u), 40u);
+    CHECK_EQ(run_stream(RXU_BUS_CRSF, 1.0, 64u, 0u), 64u);
+}
+
 TEST_CASE(a_sender_3_percent_off_with_no_gap_8e2)
 {
     CHECK_EQ(run_stream(RXU_BUS_SBUS, 1.0, 64u, 0u), 64u);
@@ -457,6 +469,7 @@ int main(void)
     RUN(the_words_are_the_ones_the_firmware_build_checks);
     RUN(a_byte_at_every_phase_and_every_value_8n1);
     RUN(a_byte_at_every_phase_and_every_value_8e2);
+    RUN(an_expresslrs_sender_at_420000_baud_is_read_on_the_416666_line);
     RUN(a_sender_3_percent_off_with_no_gap_8n1);
     RUN(a_sender_3_percent_off_with_no_gap_8e2);
     RUN(a_sender_8_percent_off_is_out_of_reach);

@@ -15,9 +15,9 @@ on:
   #
   # GitHub has no trigger filter on a label's name, so any other label
   # starts a run too.  That run builds and tests nothing and ends within
-  # 2min: the four required checks that are single jobs (lint, cppcheck,
-  # Doxygen comments, IOmcu) fail in their first step, the two that join
-  # other jobs (host suite, panel) fail on their skipped needs, and every
+  # 2min: the three required checks that are single jobs (lint, Doxygen
+  # comments, IOmcu) fail in their first step, the three that join other
+  # jobs (host suite, panel, cppcheck) fail on their skipped needs, and every
   # other job is skipped.  The required checks fail and do not skip,
   # because a skipped required check counts as passed.  After another
   # label the head needs `ci` taken off and added again.
@@ -46,6 +46,11 @@ env:
   DOXYGEN_VERSION: 1.18.0
   DOXYGEN_SHA256: >-
     14fa81bdc34171edb5f1f02b1d60e74802f0439b77fa44e592565d517d72df90
+  # cppcheck is built from the official source archive of this tag by
+  # .github/actions/cppcheck; tools/install_cppcheck.sh stops when the
+  # SHA-256 differs.
+  CPPCHECK_VERSION: 2.17.1
+  CPPCHECK_SHA256: bfd681868248ec03855ca7c2aea7bcb1f39b8b18860d76aec805a92a967b966c
 
 # Every job runs on Ubuntu 26.04, named, not ubuntu-latest: the figures and
 # images the checks compare (warnings, stack depths, screenshots) are those
@@ -625,65 +630,35 @@ jobs:
       - name: ruff
         run: ruff check tools/ test/tools/ test/host/ testbench/
 
-  # cppcheck runs in a job of its own beside clang-tidy, which checks every
-  # file on every run: 4min to 9min (minutes) on the runners measured.
-  cppcheck:
-    name: cppcheck
+  # cppcheck runs in two jobs of its own beside clang-tidy, which checks
+  # every file on every run, and the job named `cppcheck` joins them: it is
+  # the check the branch ruleset requires.  Each job restores the build
+  # directory of the newest earlier run it can see and saves its own.
+  # cppcheck re-reads a file only when its content or an included file's
+  # content differs from the record in the directory, and replays the
+  # findings of the files it skips.  A change to shared/text/include/
+  # ui_text.def changes what most files include, so a run that carries one
+  # re-reads about nine tenths of the files: 25min to 34min for the first
+  # job on the runners measured.  The directory is restored by prefix, not
+  # by the options: cppcheck keys each record on the enabled checks, the
+  # defines, the standard and the preprocessed text, so a record made with
+  # other options is read again, and the suppressions apply to the replayed
+  # findings.
+  cppcheck-shared:
+    name: cppcheck over shared, protocols and the host tests
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
-    env:
-      # cppcheck is built from the official source archive of this tag;
-      # tools/install_cppcheck.sh stops when the SHA-256 differs.
-      CPPCHECK_VERSION: 2.17.1
-      CPPCHECK_SHA256: bfd681868248ec03855ca7c2aea7bcb1f39b8b18860d76aec805a92a967b966c
+    timeout-minutes: 75
     steps:
-      # A required check fails on a label other than `ci`: skipped, it
-      # would count as passed (the comment at `on:` above).
-      - name: The run was started by the label ci
-        if: github.event_name == 'pull_request' && github.event.label.name != 'ci'
-        env:
-          LABEL: ${{ github.event.label.name }}
-        run: |
-          echo "::error::the label '$LABEL' starts no CI run; take the label ci off and add it again"
-          exit 1
-
       - uses: actions/checkout@v6
 
-      # The build is cached on the version and the hash; a hit builds nothing.
-      - name: Restore cppcheck
-        id: cppcheck-cache
-        uses: actions/cache@v6
+      - uses: ./.github/actions/cppcheck
         with:
-          path: ~/cppcheck-${{ env.CPPCHECK_VERSION }}
-          key: cppcheck-${{ env.CPPCHECK_VERSION }}-${{ env.CPPCHECK_SHA256 }}-${{ runner.os }}-${{ runner.arch }}
+          version: ${{ env.CPPCHECK_VERSION }}
+          sha256: ${{ env.CPPCHECK_SHA256 }}
 
-      - uses: ./.github/actions/apt-prepare
-        if: steps.cppcheck-cache.outputs.cache-hit != 'true'
-
-      - name: Install the build tools
-        if: steps.cppcheck-cache.outputs.cache-hit != 'true'
-        run: |
-          sudo apt-get install -y --no-install-recommends cmake ninja-build
-
-      - name: Build cppcheck
-        if: steps.cppcheck-cache.outputs.cache-hit != 'true'
-        run: |
-          tools/install_cppcheck.sh "$CPPCHECK_VERSION" "$CPPCHECK_SHA256" \
-            "$HOME/cppcheck-$CPPCHECK_VERSION"
-
-      # The distribution's cppcheck is 2.13; the version check fails the
-      # step when the build is not the pinned one.
-      - name: Put cppcheck on the path
-        run: |
-          echo "$HOME/cppcheck-$CPPCHECK_VERSION/bin" >> "$GITHUB_PATH"
-          "$HOME/cppcheck-$CPPCHECK_VERSION/bin/cppcheck" --version \
-            | grep -qx "Cppcheck $CPPCHECK_VERSION"
-
-      # The options and include paths of the run below, in a file: the run
-      # reads them from it, and the build directory's cache is keyed on
-      # them and on the suppressions.
+      # The options and include paths of the run below, in a file.
       - name: Describe the cppcheck run
-        id: cppcheck-run
         run: |
           {
             echo --error-exitcode=1 --std=c11 --quiet
@@ -698,20 +673,16 @@ jobs:
             echo -Ifirmware/rpbb/core
             echo -Ifirmware/rpbb/include
           } > "$RUNNER_TEMP/cppcheck-options"
-          echo "key=$(cat "$RUNNER_TEMP/cppcheck-options" .cppcheck-suppress \
-            | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
-      # cppcheck re-reads a file only when its content or an included
-      # file's content differs from the record in the build directory, and
-      # replays the findings of the files it skips.  A run restores the
-      # newest directory its branch can see for this version, these options
-      # and these suppressions, and saves its own, also when a file fails.
+      # A run restores the newest directory its branch can see for this
+      # version and saves its own, also when a file fails.  A run that was
+      # cancelled at the timeout saves nothing.
       - name: Restore the cppcheck build directory
         uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/cppcheck
-          key: cppcheck-build-${{ env.CPPCHECK_VERSION }}-${{ steps.cppcheck-run.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: cppcheck-build-${{ env.CPPCHECK_VERSION }}-${{ steps.cppcheck-run.outputs.key }}-
+          key: cppcheck-build-${{ env.CPPCHECK_VERSION }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cppcheck-build-${{ env.CPPCHECK_VERSION }}-
 
       # cppcheck sees different things: it is weaker on flow and better at
       # arithmetic and at the shapes that look wrong on their own.
@@ -732,19 +703,43 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/cppcheck
-          key: cppcheck-build-${{ env.CPPCHECK_VERSION }}-${{ steps.cppcheck-run.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: cppcheck-build-${{ env.CPPCHECK_VERSION }}-${{ github.run_id }}-${{ github.run_attempt }}
 
-      # The firmware and the pin drivers under protocols/*/rp2350 are
-      # hardware access and wiring, and cppcheck reads them
-      # without the vendor SDKs (software development kits): a header it
-      # cannot find is skipped.  The bug-shaped classes run; the style class
-      # does not, and clang-tidy does not run over firmware/ at all, because
-      # it compiles each file and needs every ESP-IDF and pico-sdk header to
-      # do it.  The panel's main.c is checked on its own with the main task's
-      # stack size defined: it refuses to compile under 8192.
+  # The firmware and the pin drivers under protocols/*/rp2350 are hardware
+  # access and wiring, and cppcheck reads them without the vendor SDKs
+  # (software development kits): a header it cannot find is skipped.  The
+  # bug-shaped classes run; the style class does not, and clang-tidy does
+  # not run over firmware/ at all, because it compiles each file and needs
+  # every ESP-IDF and pico-sdk header to do it.  The panel's main.c is
+  # checked on its own with the main task's stack size defined: it refuses
+  # to compile under 8192.  Both commands keep a build directory; the first
+  # runs with -j, which keeps the whole-program checks of the one process
+  # that reads every file.
+  cppcheck-firmware:
+    name: cppcheck over the firmware
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ./.github/actions/cppcheck
+        with:
+          version: ${{ env.CPPCHECK_VERSION }}
+          sha256: ${{ env.CPPCHECK_SHA256 }}
+
+      - name: Restore the cppcheck build directory
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/cppcheck
+          key: cppcheck-firmware-${{ env.CPPCHECK_VERSION }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cppcheck-firmware-${{ env.CPPCHECK_VERSION }}-
+
       - name: cppcheck over the firmware
         run: |
-          cppcheck --error-exitcode=1 --std=c11 --quiet \
+          mkdir -p "$RUNNER_TEMP/cppcheck"
+          cppcheck -j "$(nproc)" --cppcheck-build-dir="$RUNNER_TEMP/cppcheck" \
+            --error-exitcode=1 --std=c11 --quiet \
             --enable=warning,performance,portability \
             --inline-suppr --suppressions-list=.cppcheck-suppress \
             --check-level=exhaustive \
@@ -758,7 +753,8 @@ jobs:
             $(git ls-files 'firmware/**/*.c' 'protocols/*/rp2350/*.c' \
                 'testbench/touch-injector/rp2350/*.c' \
                 | grep -v '^firmware/panel/main/main\.c$')
-          cppcheck --error-exitcode=1 --std=c11 --quiet \
+          cppcheck --cppcheck-build-dir="$RUNNER_TEMP/cppcheck" \
+            --error-exitcode=1 --std=c11 --quiet \
             --enable=warning,performance,portability \
             --inline-suppr --suppressions-list=.cppcheck-suppress \
             --check-level=exhaustive \
@@ -768,6 +764,32 @@ jobs:
                 | sed 's|/include/.*|/include|; s|^|-I|' | sort -u) \
             -Ifirmware/panel/main \
             firmware/panel/main/main.c
+
+      - name: Save the cppcheck build directory
+        if: success() || failure()
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/cppcheck
+          key: cppcheck-firmware-${{ env.CPPCHECK_VERSION }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  cppcheck:
+    name: cppcheck
+    needs: [cppcheck-shared, cppcheck-firmware]
+    # Also when a job above failed, was cancelled or was skipped by another
+    # label: a skipped required check counts as passed, so this job runs and
+    # fails in its place.
+    if: ${{ always() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Both cppcheck jobs succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = success ] || { echo "a cppcheck job ended as $r"; exit 1; }
+          done
 
   tools:
     name: Tool tests

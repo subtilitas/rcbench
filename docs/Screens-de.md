@@ -2309,6 +2309,10 @@ Fähigkeit ihres Ports nicht meldet oder eine andere Sitzung den Port hält;
 ein Tippen auf eine graue Kachel nennt den Grund im Alarmband und öffnet
 nichts. Der neunte Platz bleibt frei.
 
+Mit den Ruder-Pins als S.BUS belegt enden die Listen von LIVE und SWEEP im
+S.BUS-Block, und ein Kommando trägt das S.BUS-Servo, für das es gilt
+([S.BUS-Servos](Servo-de.md#sbus-servos)).
+
 Der Hub steuert nichts. Seine Fußleiste zeigt SERVO mit der Portzeile
 darunter, einen leeren mittleren Platz und OPTIONEN, das die Liste des
 Servoprofils öffnet. Solange die 5V der Programmierports EIN lesen, steht
@@ -3750,8 +3754,8 @@ Servo gewählte Rate erhält.
 
 **Die Pulsrate erreicht die Pins** über die SERVO-Page des IOmcu
 (Protokoll 4.1) und gilt für ZIEL. Bei OUTPUTS betrifft sie jeden
-PWM-Ausgang, dessen erster Kanal die Rolle Ruder hat. PPM behält seinen
-eigenen Frame. Bei PROG-PORT betrifft sie dessen Pin; jeder Slot behält
+PWM-Ausgang, dessen erster Kanal die Rolle Ruder hat. PPM und S.BUS behalten
+ihre eigenen Frames. Bei PROG-PORT betrifft sie dessen Pin; jeder Slot behält
 seine eigene Rate (Protokoll 4.19). Andere Programmierports laufen mit 50Hz.
 
 Teilt ein Programmierport seinen PWM-Slice mit einem weiteren
@@ -4308,7 +4312,7 @@ und ROHDATEN sind 150 x 48px große Registerkarten. ROHDATEN zeigt die
 Bytes des letzten Frames, acht pro Zeile, bis zu 72 Bytes, sowie Decoderzähler in 8 x 16.
 Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und hat weder Halte-Taste noch OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
 
-Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit S.BUS und SUMD) und der Programmierport,
+Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit AUTO, S.BUS, SUMD, CRSF, EX125 und EX250) und der Programmierport,
 benannt wie auf der Seite SERVO, `PROGP02  GPIO 13` (`PROG-PORT 2` auf einem
 Board, dessen Pins nicht bekannt sind). Das Port-Feld öffnet eine
 Liste der vier Ports; eine Zeile wählt den Port, ein Tipp daneben schließt die
@@ -4322,6 +4326,18 @@ zurück, wenn sie geht ([Empfängerbusse](Receivers-de.md)).
 ![Die Portliste](img/de/analyser-rbmod-ports.png)
 
 ![Receiver mit SUMD](img/de/analyser-sumd.png)
+
+Bei CRSF steht an der Stelle von CH17 und CH18 der Linkbericht des
+Empfängers: RSSI in dBm, LQ (Linkqualität) in % und SNR in dB, `---`, solange
+keiner frisch ist.
+
+![Receiver mit CRSF](img/de/analyser-crsf.png)
+
+![Receiver mit EX Bus bei 250000 Baud](img/de/analyser-exbus.png)
+
+![Receiver mit AUTO beim Prüfen von EX250](img/de/analyser-auto.png)
+
+![Receiver mit AUTO auf dem gefundenen Bus](img/de/analyser-auto-found.png)
 
 Solange die Leitung nicht hört, zeigt das Zustandsfeld KEIN SIGNAL, und seine
 Zeile nennt den Grund: der IOmcu antwortet nicht, er hat keine Empfänger-Page,
@@ -10353,6 +10369,18 @@ einen Pin, ein Prüfstand mit PPM hat also für nichts anderes Platz. Es läuft
 mit 40Hz und nicht mit den 50Hz der übrigen Pulstreiber: acht Kanäle
 brauchen 23.300us Rahmen, und 50Hz geben 20.000.
 
+S.BUS und S.BUS FAST legen einen S.BUS-Rahmen auf einen Pin: die Kanäle 1 bis
+8 der Bank als S.BUS-Kanäle 1 bis 8, alle 14.000us (S.BUS, 71Hz) oder alle
+7.000us (S.BUS FAST, 143Hz). Wie PPM nehmen sie 8 Kanäle auf einem Pin, mehr
+als ein Pin geht also nicht, und neben ihnen lässt sich kein weiterer Pin
+belegen (eine aktuelle Grenze: S.BUS- und PWM-Ausgänge sind nicht gleichzeitig
+gebunden). Beide stehen in einer zweiten Spalte der Protokollliste, solange der
+IOmcu `LINK_CAP_SBUS_OUT` meldet (Link 4.52,
+[S.BUS-Ausgang](Link-de.md#sbus-ausgang)); ein IOmcu ohne sie und das Modul der
+Boards 3 und 4 zeigen die 8 Einträge der ersten Spalte. S.BUS trägt nur
+Servos: die Rolle Gas wird darauf abgelehnt. Die PROG-PORT-Einträge rücken in
+eine dritte Spalte. Die erste Spalte der Liste endet in der 8. Zeile, 8 x 48px.
+
 SERVO PWM und MOTOR PWM erzeugen denselben Puls mit 50Hz. Sie unterscheiden
 sich in der Rolle des Kanals: Ohne Kommando geht ein Servokanal in die Mitte,
 ein Motorkanal auf null. Da sich das angeschlossene Gerät nicht am Puls
@@ -10936,6 +10964,7 @@ Taste: die Nummer endet 33px unter der Oberkante, der Tag reicht von 35px bis
 | `ESC` | MOTOR PWM, DSHOT300, DSHOT600, DSHOT300 BIDIR, DSHOT600 BIDIR |
 | `SERVO` | SERVO PWM |
 | `PPM` | PPM |
+| `S.BUS` | S.BUS, S.BUS FAST |
 | `PORT` | der Programmierport, bei einem Prüfstand mit 1 Port oder solange die Anzahl unbekannt ist |
 | `PORT1` bis `PORT4` | dieser Programmierport, bei einem Prüfstand mit 2 bis 4 Ports |
 | `BUS` | SENSORBUS |

@@ -486,6 +486,9 @@ void control_task(void *arg)
         rx_urgent(link_up && !panel_la_image());
         supply_service();
 
+        /* The S.BUS page first: a sweep or a hold the commands start must
+         * find SERVO written, or the IOmcu refuses it. */
+        sbus_pass(link_up && !panel_la_image());
         drain_commands(link_up, &bench);
         kst_commands();
         hitec_commands();

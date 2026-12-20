@@ -841,10 +841,17 @@ bool picker_screen_focus(ui_focus_list_t *out)
                 outputs_port_name((uint8_t)(i - (int)OUTBIND_PROTOS), name,
                                   sizeof(name));
             }
+            if (i < (int)OUTBIND_PROTOS
+                && !outbind_proto_offered((uint8_t)i)) {
+                continue;
+            }
             (void)ui_focus_add(out, picker_screen_list_row((uint8_t)i), name);
         }
-        out->start = (s.port >= 0) ? (int)OUTBIND_PROTOS + s.port
-                                   : (int)pk_proto_shown();
+        int shown = 0;      /* the protocol rows that were added */
+        for (uint8_t k = 0; k < OUTBIND_PROTOS; ++k) {
+            shown += outbind_proto_offered(k) ? 1 : 0;
+        }
+        out->start = (s.port >= 0) ? shown + s.port : (int)pk_proto_shown();
         return true;
     }
     /* The list's face, UNBIND ALL PINS while offered, then a button a pin

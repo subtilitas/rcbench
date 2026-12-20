@@ -72,14 +72,17 @@ typedef enum {
     RXP_R_LINK,     /**< the link went down                                  */
     RXP_R_MAP,      /**< the IOmcu refused a frame of the map                */
     RXP_R_NO_PAGE,  /**< ON with an IOmcu that has no RX_PASS page (before
-                         4.53, or without LINK_CAP_RECEIVER): refused at once */
+                         4.55, or without LINK_CAP_RECEIVER): refused at once */
+    RXP_R_BUS,      /**< the line's configuration changed under it (OPEN,
+                         CLOSE or REFORMAT of RX_CTL, LINK_RP_F_BUS): ON asks
+                         again for the bus the line then carries          */
     RXP_R_COUNT     /**< reasons                                             */
 } rxp_reason_t;
 
 /** @brief What a screen draws of the pass-through. */
 typedef struct {
     bool     up;        /**< an IOmcu answers                              */
-    bool     has_page;  /**< and has RX_PASS (4.53, LINK_CAP_RECEIVER)     */
+    bool     has_page;  /**< and has RX_PASS (4.55, LINK_CAP_RECEIVER)     */
     bool     known;     /**< RX_PASS was read since the link came up       */
     bool     want_on;   /**< the user asked for it and no end has cut it   */
     bool     enabled;   /**< the IOmcu says ENABLE 1                       */

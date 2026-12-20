@@ -169,6 +169,8 @@ bool bring_up(void)
      * the status DISCARD on SETUP waits on. */
     settings_set_armed(bench_armed);
     settings_init();
+    /* The S.BUS flag channels are OFF at every start. */
+    sbus_boot();
     /* Whether the store held nothing but the defaults: the settings
      * backup's restore offer at the card's first mount (sbk_ctl.h). */
     sbk_init();

@@ -45,8 +45,11 @@ receiver is not measured.
 | OPEN | Refused while another page holds a port: KST, HITEC, ESC_WIRE, YGE_PROG or a firmware update (`HELD`, every port; the 5V of the ports is common to them), or the rail refuses the port (`HELD`, that port); with the heartbeat not trusted or the link silent (`UNSAFE`). Not refused while the bench is armed. The port's PWM ends in this frame; no other port's does. |
 | `RUN` | The line is open on the pin with the bus's baud, format, input inversion and idle pull, and listens. No state machine, program space, DMA channel or divider: `NO_LINE`, the pin goes back, the page is free. |
 | CLOSE | The line closes and the pin goes back to its port, which binds it as the PROG page has it. A port that does not take the pin back ends `NOT_BACK`: the page stays held, and a CLOSE tries again. |
+| REFORMAT (from 4.54) | The held line takes another bus's baud, character format, input inversion and idle pull, and listens; a `STOPPED` page listens again. The pin stays the page's and the port binds nothing, so the port's PWM stays off between the two buses. Refused: `NOT_OPEN` with the page free, `BUSY` with the page `NOT_BACK`, `TARGET` for a port other than the one held, `BUS` past the table, `UNSAFE` with the heartbeat not trusted. The counters and the queue start again. A line that gets no resources ends `STOPPED` with the result `NO_LINE` and the pin still the page's; CLOSE gives it back. An IOmcu before 4.54 refuses the command with `BAD_VALUE`. |
 
-OPEN names the port and the bus. `BUS` is refused for a number past the table.
+OPEN and REFORMAT name the port and the bus. `BUS` is refused for a number past the table.
+
+The panel changes the bus of a held port with REFORMAT: every step of AUTO, a choice of bus in the bus face and the restart of a stopped line. It closes the page only to leave the port or the screen. The panel uses the receiver pages of an IOmcu from 4.54 on and takes an older one, 4.51 to 4.53 included, for an IOmcu without the pages: RECEIVER reads NO SIGNAL with `This IOmcu has no receiver page. Update it.` and opens nothing. The panel sends an OPEN or REFORMAT only for an ask of the user or for a step of the bus search on a line that runs and is not parked; a page that reads STOPPED stays STOPPED until the user asks, whatever stopped it. A STOP still owed when an ask is made is not delivered.
 
 | Bus (number) | Baud | Format | Input | Idle pull |
 |---|---|---|---|---|
@@ -167,10 +170,10 @@ The counts stop at 65535 except `BYTES`. They are 0 while the page is free.
 
 | Reg | Name | Value |
 |---|---|---|
-| 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP |
+| 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP, 5 REFORMAT (from 4.54) |
 | 1 | `SEQ` | `SEQ` + 1 modulo 65536 |
-| 2 | `PORT` | OPEN: the programming port, 0 to 3 |
-| 3 | `BUS` | OPEN: the bus, 0 to 6 |
+| 2 | `PORT` | OPEN, REFORMAT: the programming port, 0 to 3; REFORMAT: the port held |
+| 3 | `BUS` | OPEN, REFORMAT: the bus, 0 to 6 |
 | 4 | `ACK` | the sequence number of the block read; a write of this register alone |
 
 Registers 0 to 3 are one frame. A SEQ other than `SEQ` + 1 is `BAD_VALUE`; the
@@ -186,10 +189,10 @@ waiting all 32 read 0.
 
 ## Bus receiver on the PWM outputs (RX_PASS)
 
-From protocol 4.53, `RX_PASS` (0x4B) decodes the bytes of the line `RX_CTL`
+From protocol 4.55, `RX_PASS` (0x4B) decodes the bytes of the line `RX_CTL`
 holds and drives PWM outputs from the receiver's channels. Boards 1 and 2 serve
 it (`shared/outputs/rx_pass.c`, glue in `firmware/iomcu/src/iomcu_rx.c`);
-boards 3 and 4, an IOmcu before 4.53 and the `SENSE_TRACE` debug image, whose
+boards 3 and 4, an IOmcu before 4.55 and the `SENSE_TRACE` debug image, whose
 RAM holds the trace ring, refuse it with `BAD_PAGE`. The IOmcu
 decodes S.BUS and SUMD; a page that asks for another bus is refused. The line
 has to be open (`RX_CTL` in `RUN`) before `ENABLE` is written. Nothing is kept
@@ -252,7 +255,9 @@ pass for a channel with no slew. The ARM is not touched by any state.
 
 - `WAIT`, `FAILSAFE` and `SILENT` return to `LIVE` after 3 good frames in a row
   without the failsafe flag, 21ms to 42ms on S.BUS (a chosen figure, not from a
-  specification), with no new ARM. A frame with the failsafe or frame-lost flag or
+  specification), with no new ARM. Frames count as in a row only while each
+  comes within the silence timeout (100ms on S.BUS and SUMD) of the one before:
+  a gap of that length restarts the count in every state. A frame with the failsafe or frame-lost flag or
   a dropped frame restarts the count. `HOLD` returns to `LIVE` with one good
   frame.
 - `HOLD` keeps the channels alive, so the bank's command timeout does not
@@ -275,6 +280,13 @@ becomes 0, `FLAGS` bit 2 is set, and every mapped channel goes to its role's
 rest. The pass-through stays off after the line returns: the way back is a
 write of `ENABLE` 1 with the line open again. A write of `RX_CTL` that parks the
 line acts in its own frame.
+
+An acknowledged `RX_CTL` OPEN, CLOSE or REFORMAT changes the line's source, so
+the decoder in use is not the right one: in the frame that
+carries it `ENABLE` becomes 0, `FLAGS` bit 3 is set, the mapped channels go to
+their role's rest and the decoder is dropped. A refused write, and any other
+operation, change nothing. The panel shows the reason and the user taps ON
+again, which starts the decoder of the bus the line carries.
 
 `ENABLE` 0 acts at any time, in the frame that carries it. `ENABLE` 1 and any
 change of `MAP` are taken only while the bank is SAFE, with no role armed:
@@ -333,7 +345,7 @@ and the OUTPUTS screen only post what the user taps.
 | Reg | Name | Value |
 |---|---|---|
 | 0 | `STATE` | the state above |
-| 1 | `FLAGS` | bit 0 a mapped channel is not in the frame, bit 1 a mapped channel went back to the bench, bit 2 the line stopped and `ENABLE` went to 0; bits 1 and 2 stay until `ENABLE` changes |
+| 1 | `FLAGS` | bit 0 a mapped channel is not in the frame, bit 1 a mapped channel went back to the bench, bit 2 the line stopped and `ENABLE` went to 0, bit 3 the line's configuration changed (OPEN, CLOSE, REFORMAT) and `ENABLE` went to 0; bits 1 to 3 stay until `ENABLE` changes |
 | 2 | `BUS` | the bus decoded: S.BUS is 0 and SUMD is 2; 255 while off |
 | 3 | `FRAMES` | good frames since `ENABLE`, modulo 65536 |
 | 4 | `BAD` | frames dropped since `ENABLE`; stops at 65535 |
@@ -371,8 +383,9 @@ failsafe values is passed as it sends them on a bus without a failsafe flag.
 | any | 4.50 or older | both pages `BAD_PAGE`; `LINK_CAP_RECEIVER` is not reported |
 | any | boards 3 and 4 | both pages `BAD_PAGE`; the capability is not reported |
 | 4.50 or older | 4.51 | it never touches the pages; nothing is held |
-| any | 4.52 or older | `RX_PASS` is refused with `BAD_PAGE`; `RX_CTL` and `RX_DATA` work |
-| 4.52 or older | 4.53 | it never touches `RX_PASS`; nothing is mapped |
+| any | 4.54 or older | `RX_PASS` is refused with `BAD_PAGE`; `RX_CTL` and `RX_DATA` work |
+| 4.54 or older | 4.55 | it never touches `RX_PASS`; nothing is mapped |
+| 4.54 or newer | 4.51 to 4.53 | it takes the IOmcu for one without the receiver pages (NO SIGNAL, no page); nothing is opened |
 
 ## What is not measured
 

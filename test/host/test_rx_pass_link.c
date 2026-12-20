@@ -278,6 +278,32 @@ TEST_CASE(a_line_that_listens_late_in_the_window_still_takes_the_enable)
     CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
 }
 
+TEST_CASE(a_change_of_the_lines_bus_ends_the_ask_with_its_reason_and_on_again_runs)
+{
+    const uint16_t reformat[4] = { (uint16_t)LINK_RX_OP_REFORMAT, 2u, 0u,
+                                   (uint16_t)RXBUS_SUMD };
+
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    /* The IOmcu's line changes bus (another screen's REFORMAT). */
+    rx_pass_rx_ctl_written(&g_p, 0u, 4u, reformat, 0u, g_ms);
+    run(250u);
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_BUS);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    CHECK((feed().flags & LINK_RP_F_BUS) != 0u);
+    /* The way back is a tap. */
+    run(250u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    ask(1u);
+    run(100u);
+    CHECK(feed().want_on);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+}
+
 TEST_CASE(the_iomcu_cutting_it_ends_the_ask_and_it_stays_off)
 {
     fresh_link();
@@ -746,6 +772,7 @@ int main(void)
     RUN(an_enable_the_iomcu_answers_busy_ends_with_the_reason_armed);
     RUN(a_line_that_does_not_listen_ends_the_ask_at_3000ms_and_not_before);
     RUN(a_line_that_listens_late_in_the_window_still_takes_the_enable);
+    RUN(a_change_of_the_lines_bus_ends_the_ask_with_its_reason_and_on_again_runs);
     RUN(the_iomcu_cutting_it_ends_the_ask_and_it_stays_off);
     RUN(a_new_on_after_a_cut_runs_again);
     RUN(the_panels_stop_ends_the_ask_with_the_reason_stop);
