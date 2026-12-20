@@ -355,6 +355,22 @@ TEST_CASE(the_link_going_down_ends_the_ask_and_a_new_link_reads_again)
     CHECK(feed().known);
 }
 
+TEST_CASE(the_armed_flag_follows_the_panel_after_the_link_is_lost)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    run(100u);
+    rx_pass_link_set_armed(&g_l, true);
+    CHECK(feed().armed);
+    rx_pass_link_lost(&g_l);                    /* lost while ARMED */
+    CHECK(feed().armed);
+    rx_pass_link_set_armed(&g_l, false);        /* the panel is SAFE */
+    CHECK(!feed().armed);
+    rx_pass_link_set_armed(NULL, true);
+    CHECK(!feed().armed);
+}
+
 TEST_CASE(an_iomcu_before_4_53_or_without_the_receiver_pages_is_left_alone)
 {
     fresh_link();
@@ -751,6 +767,7 @@ int main(void)
     RUN(the_panels_stop_ends_the_ask_with_the_reason_stop);
     RUN(a_stop_leaves_an_ask_that_was_never_made_alone);
     RUN(the_link_going_down_ends_the_ask_and_a_new_link_reads_again);
+    RUN(the_armed_flag_follows_the_panel_after_the_link_is_lost);
     RUN(an_iomcu_before_4_53_or_without_the_receiver_pages_is_left_alone);
     RUN(a_minor_of_4_53_exactly_has_the_page);
     RUN(a_board_that_refuses_the_page_ends_the_ask_and_is_left_alone);

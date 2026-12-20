@@ -3996,7 +3996,7 @@ While the pass-through is enabled, the state and its reason move under the
 name RECEIVER in the left slot (the state word and the reason, 31 characters
 at most), and the right slot, 328 x 48px, holds ARM: a 2s hold in the colours
 of every ARM (green fading to red), `ARMING` in amber while the bench has not
-answered (3s at most), and `DISARM` in red once the bench is ARMED, which
+answered (3s at most; then a DISARM is sent and the band says `No answer to ARM in 3s: DISARM sent.`; an ARM that lands later is taken back with another), and `DISARM` in red once the bench is ARMED, which
 acts on the press. ARM arms the surface role through the panel's arming
 service, with the SERVO profile's pulse range as the endpoints the receiver
 is scaled over, so ARMED, the band, STOP and every stop path behave as for any
@@ -4008,9 +4008,11 @@ standard outputs whatever the SERVO target is: its pulse range and speed go to
 the bank's surfaces, and a programming port as the SERVO target gets nothing.
 OFF and DISARM act on the press even while a list is open or another control
 is held; ON and ARM do not.
-Leaving RECEIVER while it holds an ARM sent from there sends a DISARM; an ARM
-from another screen stays. The pass-through stays enabled when the screen is
-left. While ARMED, ENABLE and the map are locked; OFF acts and puts the
+Leaving RECEIVER while it holds an ARM sent from there, answered or not,
+sends a DISARM; the ownership of an ARM ends only on the bench's refusal, a
+DISARM pressed here, or the bench seen ARMED and then SAFE. An ARM from
+another screen stays. The pass-through stays enabled when the screen is
+left. While ARMED, ENABLE and the map are locked, by the panel's own arming state (a link lost while ARMED leaves them open again once the panel is SAFE); OFF acts and puts the
 mapped outputs back to the bench at rest.
 
 RAW DATA lists each mapped output right of the raw bytes, 8 rows to a column

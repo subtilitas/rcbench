@@ -81,6 +81,13 @@ void rx_pass_link_lost(rx_pass_link_t *l)
     memset(l->regs, 0, sizeof(l->regs));
 }
 
+void rx_pass_link_set_armed(rx_pass_link_t *l, bool armed)
+{
+    if (l != NULL) {
+        l->armed = armed;
+    }
+}
+
 void rx_pass_link_stop(rx_pass_link_t *l)
 {
     if (l != NULL) {

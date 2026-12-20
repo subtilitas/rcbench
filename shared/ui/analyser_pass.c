@@ -14,6 +14,7 @@
 #include "ui_value_gate.h"
 #include "rx_pass_map.h"
 #include "rxbus.h"
+#include "ui_screen.h"
 #include "ui_footer.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -40,8 +41,25 @@ static int s_arm_press = -1;
 static uint32_t s_ask;
 /** @brief Seconds the ARM has waited. */
 static float s_ask_s;
-/** @brief This screen armed the bench and nothing has disarmed it since. */
+/** @brief This screen armed the bench, or asked to, and nothing has ended it
+ *         since.  It ends only on an explicit end: the bench's refusal, a
+ *         DISARM pressed here, or the bench seen ARMED and then SAFE (a stop
+ *         or a disarm elsewhere); a wait that expires does not end it. */
 static bool s_arm_here;
+/** @brief The bench was seen ARMED while this screen owned the ARM. */
+static bool s_seen_armed;
+/** @brief The wait for the bench's answer expired: a DISARM was sent, and an
+ *         ARM that lands late is answered with another. */
+static bool s_timed_out;
+
+/** @brief The ownership of an ARM ends: an explicit end only. */
+static void end_ownership(void)
+{
+    s_arm_here = false;
+    s_seen_armed = false;
+    s_timed_out = false;
+    s_ask = 0u;
+}
 /** @brief How long an ARM may wait for the bench's answer, s. */
 #define ARM_WAIT_S 3.0f
 
@@ -118,8 +136,7 @@ static bool arm_event(const touch_event_t *evt)
         if (f->armed) {
             /* DISARM acts on the press. */
             servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
-            s_arm_here = false;
-            s_ask = 0u;
+            end_ownership();
             return true;
         }
         if (s_ask != 0u) {
@@ -158,8 +175,7 @@ bool analyser_pass_stop_press(const touch_event_t *evt)
     if (arm_shown() && f->armed
         && gfx_rect_contains(arm_rect(), evt->point.x, evt->point.y)) {
         servo_screen_rx_post(SERVO_CMD_DISARM, 0u);   /* and so does DISARM */
-        s_arm_here = false;
-        s_ask = 0u;
+        end_ownership();
         return true;
     }
     return false;
@@ -225,8 +241,7 @@ void analyser_pass_cancel(void)
     s_press = -1;
     /* An ARM posted and not yet collected goes with the lost touch. */
     if (s_ask != 0u && servo_screen_rx_cancel()) {
-        s_ask = 0u;
-        s_arm_here = false;
+        end_ownership();
     }
     if (s_arm_press >= 0) {
         (void)ui_hold_left(&s_arm_hold);
@@ -245,8 +260,7 @@ void analyser_pass_leave(void)
     if (owed) {
         servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
     }
-    s_arm_here = false;
-    s_ask = 0u;
+    end_ownership();
 }
 
 void analyser_pass_tick(float dt_s)
@@ -273,13 +287,27 @@ void analyser_pass_tick(float dt_s)
     }
     if (s_ask != 0u) {
         s_ask_s += dt_s;
-        if (f->armed || s_ask_s > ARM_WAIT_S) {
+        if (f->armed) {
+            s_ask = 0u;                         /* answered */
+        } else if (s_ask_s > ARM_WAIT_S) {
+            /* No answer: fail toward off.  The ARM may still land, so the
+             * ownership stays and a DISARM follows it. */
             s_ask = 0u;
+            s_timed_out = true;
+            (void)servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
+            ui_router_set_alert(TR(RXP_ARM_TIMEOUT));
         }
     }
-    /* A STOP, a disarm elsewhere or a lost link: nothing of ours is armed. */
-    if (!f->armed && s_arm_here && s_ask == 0u) {
-        s_arm_here = false;
+    if (s_arm_here) {
+        if (f->armed && !s_seen_armed) {
+            s_seen_armed = true;
+            if (s_timed_out) {
+                /* The ARM landed after its wait expired: taken back. */
+                (void)servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
+            }
+        } else if (!f->armed && s_seen_armed) {
+            end_ownership();                    /* SAFE confirmed */
+        }
     }
     if (!arm_shown() && s_ask != 0u) {
         s_ask = 0u;
@@ -289,8 +317,7 @@ void analyser_pass_tick(float dt_s)
 void analyser_pass_arm_refused(uint32_t ask)
 {
     if (ask != 0u && ask == s_ask) {
-        s_ask = 0u;
-        s_arm_here = false;
+        end_ownership();
     }
 }
 

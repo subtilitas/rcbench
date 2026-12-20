@@ -1612,6 +1612,9 @@ UI_TEXT(RXP_REFUSE_ARMED, 80,
 UI_TEXT(RXP_REFUSE_SERVO, 80,
     "A SERVO run holds the outputs. End it first.",
     "Ein SERVO-Lauf hält die Ausgänge. Erst beenden.")
+UI_TEXT(RXP_ARM_TIMEOUT, 80,
+    "No answer to ARM in 3s: DISARM sent.",
+    "Keine Antwort auf ARM in 3s: DISARM gesendet.")
 UI_TEXT(RXP_REFUSE_BUS, 60,
     "Pass-through: the IOmcu decodes S.BUS and SUMD only.",
     "Durchleitung: der IOmcu decodiert nur S.BUS und SUMD.")

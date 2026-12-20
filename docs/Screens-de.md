@@ -4319,7 +4319,7 @@ Solange die Durchleitung freigegeben ist, ziehen der Zustand und sein Grund
 unter den Namen RECEIVER im linken Platz um (das Zustandswort und der Grund,
 höchstens 31 Zeichen), und der rechte Platz, 328 x 48px, trägt ARM: ein
 Halten von 2s in den Farben jedes ARM (grün, das zu rot übergeht), `ARMING`
-in Bernstein, solange der Prüfstand nicht geantwortet hat (höchstens 3s), und
+in Bernstein, solange der Prüfstand nicht geantwortet hat (höchstens 3s; danach geht ein DISARM, und das Band sagt `Keine Antwort auf ARM in 3s: DISARM gesendet.`; ein später eintreffendes ARM wird mit einem weiteren zurückgenommen), und
 `DISARM` in Rot, sobald der Prüfstand ARMED ist; es wirkt beim Drücken. ARM
 setzt die Oberflächen-Rolle über den Arming-Dienst des Panels, mit dem
 Pulsbereich des SERVO-Profils als den Grenzen, über die der Empfänger
@@ -4333,9 +4333,12 @@ SERVO auch hat: sein Pulsbereich und seine Geschwindigkeit gehen an die
 Oberflächen der Bank, und ein Programmierport als SERVO-Ziel bekommt nichts.
 AUS und DISARM wirken beim Drücken auch bei geöffneter Liste oder gehaltenem
 anderem Bedienelement; EIN und ARM nicht. Verlässt man RECEIVER, während ein von dort gesendetes
-ARM steht, geht ein DISARM; ein ARM von einem anderen Bildschirm bleibt. Die
+ARM steht, beantwortet oder nicht, geht ein DISARM; das Eigentum an einem ARM
+endet nur mit der Ablehnung des Prüfstands, einem hier gedrückten DISARM oder
+wenn der Prüfstand ARMED und dann SAFE gesehen wird. Ein ARM von einem anderen
+Bildschirm bleibt. Die
 Durchleitung bleibt beim Verlassen freigegeben. Bei ARMED sind ENABLE und die
-Zuordnung gesperrt; AUS wirkt und gibt die zugeordneten Ausgänge in Ruhe an
+Zuordnung gesperrt, nach dem eigenen Arming-Zustand des Panels (ein bei ARMED verlorener Link lässt sie wieder frei, sobald das Panel SAFE ist); AUS wirkt und gibt die zugeordneten Ausgänge in Ruhe an
 den Prüfstand zurück.
 
 ROHDATEN listet jeden zugeordneten Ausgang rechts der Rohbytes, 8 Zeilen je

@@ -156,6 +156,17 @@ void rx_pass_link_came_up(rx_pass_link_t *l, uint16_t minor, uint16_t caps);
 void rx_pass_link_lost(rx_pass_link_t *l);
 
 /**
+ * @brief The panel's own arming state, every pass, with the link up or
+ *        down: the feed's `armed` (the screens' lock on the map and on ON)
+ *        follows it, so a link lost while ARMED does not leave the map
+ *        locked after the panel went SAFE.  rx_pass_link_service() sets it
+ *        too, from its @c safe argument.
+ * @param l     The module.
+ * @param armed Whether the panel's bench is armed.
+ */
+void rx_pass_link_set_armed(rx_pass_link_t *l, bool armed);
+
+/**
  * @brief The panel's own stop (a press, an error): the ask ends at once with
  *        the reason RXP_R_STOP.  The IOmcu's end is stopped by rx_link_stop().
  * @param l The module.
