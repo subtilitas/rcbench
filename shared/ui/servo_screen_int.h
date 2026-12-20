@@ -744,6 +744,8 @@ typedef struct {
      * travel -- and how many there had been when ARM was asked for. */
     uint32_t profile_rev;  /**< the changes to what a command carries */
     uint32_t arm_profile_rev;  /**< profile_rev when ARM was asked for */
+    bool     arm_own;          /**< the bench's ARM is one this screen asked:
+                                    not the RECEIVER screen's */
 
     /*
      * The automatic test: the run, START TEST's hold, HV SERVO, and what the

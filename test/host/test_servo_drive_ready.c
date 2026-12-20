@@ -725,8 +725,8 @@ TEST_CASE(arm_is_refused_while_the_receiver_feeds_an_output_of_the_target)
     CHECK_EQ(drow(LV_ARM).st, (uint8_t)RDY_SEQ);
     f.enabled = true;
     rxp_ui_feed(&f);
-    settings_set(SET_SERVO_TARGET, 1.0f);
-    CHECK(rxp_servo_refusal() == NULL);
+    settings_set(SET_SERVO_TARGET, 1.0f);      /* a port: the role is bank-wide */
+    CHECK(rxp_servo_refusal() != NULL);
     settings_set(SET_SERVO_TARGET, 0.0f);
     rxp_ui_feed(NULL);
     CHECK(rxp_servo_refusal() == NULL);

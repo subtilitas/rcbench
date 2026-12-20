@@ -2,8 +2,15 @@
  * @file
  * @brief The RECEIVER screen's part for the pass-through of the receiver to the
  *        PWM outputs: the master switch in the footer's middle slot, the
- *        state and its reason in the right slot, and the list of the mapped
- *        outputs on RAW DATA.
+ *        state and its reason in the right slot (under the screen's name
+ *        while the pass-through is enabled), ARM and DISARM of the outputs in
+ *        the right slot while it is, and the list of the mapped outputs on
+ *        RAW DATA.
+ *
+ * ARM is the 2s hold of the bench: it arms the surface role through the
+ * panel's arming service, so ARMED, the band, STOP and every stop path
+ * behave as for any ARM.  DISARM acts on the press.  The switch and the map
+ * stay locked while ARMED; OFF always acts.
  *
  * The switch is a tap.  ON acts on the release of a tap, while the bench is
  * SAFE and the IOmcu serves the page; it enables a mapping and switches no
@@ -41,8 +48,31 @@ gfx_rect_t analyser_pass_switch_rect(void);
  */
 bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus);
 
-/** @brief Drops a press on the switch: touch events were lost. */
+/** @brief Drops a press on the switch and on ARM: touch events were lost. */
 void analyser_pass_cancel(void);
+
+/**
+ * @brief The screen is left: presses dropped, and an ARM this screen gave
+ *        is taken back with a DISARM, as SERVO and SERVO NODE do on leaving.
+ *        The pass-through stays enabled; nothing pulses unarmed.
+ */
+void analyser_pass_leave(void);
+
+/**
+ * @brief Time passed: ARM's hold fills and, at 2s, asks the ARM of the
+ *        surface role through the arming service (servo_screen_rx_post());
+ *        its answer is waited for 3s at most.
+ * @param dt_s The frame's time, s.
+ */
+void analyser_pass_tick(float dt_s);
+
+/**
+ * @brief The bench refused the ARM stamped @p ask (the panel's frame calls
+ *        it every frame with the last refusal).  The ARM this screen waits
+ *        on under that stamp ends; any other stamp changes nothing.
+ * @param ask The stamp.
+ */
+void analyser_pass_arm_refused(uint32_t ask);
 
 /**
  * @brief Tells the panel's link task whether the list of the mapped outputs

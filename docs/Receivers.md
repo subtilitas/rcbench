@@ -134,7 +134,15 @@ the map and the switch; the pulse does not pass through the panel.
 3. On RECEIVER, tap PASS-THROUGH. It reads ON in green once the IOmcu enables
    it; the right slot shows the state and, where there is one, why it is not
    running. While the bench is ARMED the map and the switch take no change:
-   switch to SAFE first. The pulses come with the ARM of the servo role.
+   switch to SAFE first.
+4. While the pass-through is enabled and the bench is SAFE, the right footer
+   slot holds ARM, a 2s hold. It arms the surface role through the same
+   arming service as the ARM of SERVO, so ARMED, the band, STOP and every stop
+   path behave as for any ARM; the mapped outputs pulse once they are LIVE
+   or HOLD. The slot then reads DISARM, which acts on the press. Leaving
+   RECEIVER while it holds an ARM sent from there sends a DISARM, as SERVO
+   and SERVO NODE do on leaving; the pass-through stays enabled and nothing
+   pulses unarmed.
 
 The band shows the chip RX>PWM while the state is LIVE or HOLD, on every
 screen. A tap on the chip opens its box. RAW DATA lists each mapped output as
@@ -152,8 +160,12 @@ After FAILSAFE, SILENT or WAIT the output returns after 3 good frames in a
 row, with no new ARM. STOP, an error, a lost link, a lost heartbeat and a
 receiver line that stops switch the pass-through off; PASS-THROUGH reads OFF
 and a tap switches it on again. The pass-through always starts OFF after a
-restart of the panel or the IOmcu. SERVO refuses ARM on the target OUTPUTS
-while an output is fed by the receiver. Boards 3 and 4 and an IOmcu before 4.53
+restart of the panel or the IOmcu. Arming is per role
+and bank-wide, so while any output is fed (the pass-through enabled with a
+mapped output) no SERVO ARM of any target is accepted; the surface role is
+armed from RECEIVER. RECEIVER's ARM is refused while a SERVO run holds the
+role. OFF while armed is always taken: the mapped outputs go back to the
+bench at rest. Boards 3 and 4 and an IOmcu before 4.53
 do not offer the page.
 
 Limits: CRSF, EX Bus and the automatic bus choice are not decoded on the IOmcu;

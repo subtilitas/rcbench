@@ -141,12 +141,14 @@ bool rxp_ui_editable(void);
  * @brief Why SERVO cannot drive the outputs: a channel of the bench's outputs
  *        is fed by the receiver pass-through.
  *
- * Applies to the target OUTPUTS (SET_SERVO_TARGET 0), whose sweep, hold and
- * commands take every surface of the bank; a programming port is no
- * channel the map reaches.
+ * Applies to every target. Arming is per role and bank-wide: an ARM of the
+ * surface role arms every surface output, the fed ones included, whatever
+ * output the SERVO screen means to drive. So while the pass-through is
+ * enabled with a mapped output, no SERVO ARM of any target is accepted; the
+ * surface role is armed from the RECEIVER screen's ARM.
  *
  * @return The text, naming the first fed output, valid until the next call;
- *         NULL when no output is fed or the target is a port.
+ *         NULL when no output is fed.
  */
 const char *rxp_servo_refusal(void);
 

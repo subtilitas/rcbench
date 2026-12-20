@@ -624,6 +624,17 @@ void flush_screen_commands(uint32_t stops_now)
                            .consumed_seq = consumed };
         send_cmd(&pc);
     }
+    /* The RECEIVER screen's ARM or DISARM of the pass-through's outputs:
+     * the same arming service, the same counts. */
+    if (servo_screen_rx_take(&sv)) {
+        panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,
+                           .stops = stops_now,
+                           .lets_go = atomic_load(&s_lets_go),
+                           .resets = s_render_resets,
+                           .loss_gen = loss_gen,
+                           .consumed_seq = consumed };
+        send_cmd(&pc);
+    }
     /* ARM + START's FAILSAFE CLEAR, with the counts a drive carries: one
      * asked before a stop, a disarm or a STOP's reset is not written. */
     if (servo_screen_take_clear()) {

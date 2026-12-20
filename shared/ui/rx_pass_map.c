@@ -215,8 +215,7 @@ const char *rxp_servo_refusal(void)
     static char text[100];
     char name[8];
 
-    if (!s_feed.enabled || s_feed.fed == 0u
-        || settings_get_int(SET_SERVO_TARGET) != 0) {
+    if (!s_feed.enabled || s_feed.fed == 0u) {
         return NULL;
     }
     for (unsigned k = 0u; k < ENTRIES; ++k) {

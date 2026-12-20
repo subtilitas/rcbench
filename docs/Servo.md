@@ -42,13 +42,15 @@ side first, then the high side. Where depends on the target:
 | PROG PORT, KST/CHASERVO | a read session of the [programmer](ServoProgrammer.md) | the servo's NEUTRAL out to its own PULSE LOWER and PULSE UPPER, never past them |
 
 While the receiver pass-through ([Receivers](Receivers.md#receiver-to-pwm-outputs))
-feeds an output, every SERVO mode refuses ARM on the target OUTPUTS with
+feeds an output, every SERVO mode refuses ARM, for any target, with
 `PWMnn is driven by the receiver pass-through. Switch it off first.`: LIVE,
 SWEEP, TEST, LIMIT RUN, RUDDER and RUDDER AUTO, in their READY cards and in
-the 2s hold ARM + START. One gate decides it for all of them
+the 2s hold ARM + START. Arming is per role and bank-wide, so a PROG port as the
+target is refused too: the surface role is armed from RECEIVER while an output is
+fed. One gate decides it for all of them
 (`servo_arm_refusal()`, which also holds the node-target refusal). An ARM
-that is asked or held when the receiver starts to feed ends with a DISARM and
-the same text in the alert. The IOmcu also refuses a HOLD on a fed channel.
+of SERVO that is asked or held when the receiver starts to feed ends with a
+DISARM and the same text in the alert; a bench RECEIVER armed stays armed. The IOmcu also refuses a HOLD on a fed channel.
 
 The distance to that end replaces the 600µs. Current is measured in 50ms windows from the assigned INA3221 channel,
 so each position takes 250ms. The servo is held at the

@@ -3982,12 +3982,31 @@ must be answered first; with the output on the list does not open.
 The footer's middle slot is the PASS-THROUGH switch, 328 x 48px, reading
 `PASS-THROUGH: OFF` or `PASS-THROUGH: ON` in 12 x 24. It is a tap, not a
 hold: it switches no voltage and no supply, and an output pulses only after
-the ARM of the servo role. ON acts when the finger lifts on the switch, with
+the ARM of the surface role, which this screen carries (below). ON acts when the finger lifts on the switch, with
 the bench in SAFE, an IOmcu of link 4.53 or later and the bus S.BUS or SUMD;
 else the line under the state says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO
 OLD: NEEDS 4.53`, `NO LINK TO THE IOMCU`, `Pass-through: the IOmcu decodes S.BUS and SUMD only.`).
-OFF acts on the press and is never refused. The right slot names the state
-(OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) with the reason in 12 x 24 under it.
+OFF acts on the press and is never refused. While the pass-through is off
+the right slot names the state (OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) with
+the reason in 12 x 24 under it.
+
+![RAW DATA with the bench ARMED from RECEIVER](img/analyser-pass-disarm-rbmod.png)
+
+While the pass-through is enabled, the state and its reason move under the
+name RECEIVER in the left slot (the state word and the reason, 31 characters
+at most), and the right slot, 328 x 48px, holds ARM: a 2s hold in the colours
+of every ARM (green fading to red), `ARMING` in amber while the bench has not
+answered (3s at most), and `DISARM` in red once the bench is ARMED, which
+acts on the press. ARM arms the surface role through the panel's arming
+service, with the SERVO profile's pulse range as the endpoints the receiver
+is scaled over, so ARMED, the band, STOP and every stop path behave as for any
+ARM. It takes a press only while the bench is SAFE and no SERVO run holds the
+role (`A SERVO run holds the outputs. End it first.`). A hold ends when the
+finger leaves the slot, the bench arms or the pass-through goes off.
+Leaving RECEIVER while it holds an ARM sent from there sends a DISARM; an ARM
+from another screen stays. The pass-through stays enabled when the screen is
+left. While ARMED, ENABLE and the map are locked; OFF acts and puts the
+mapped outputs back to the bench at rest.
 
 RAW DATA lists each mapped output right of the raw bytes, 8 rows to a column
 and 24px apart: `PWM02 <- CH1 1,512us`, followed by `REV` for a reversed

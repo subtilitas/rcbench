@@ -144,8 +144,15 @@ hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
 3. Auf RECEIVER DURCHLEITUNG antippen. Sie zeigt EIN in Grün, sobald der IOmcu
    sie freigibt; der rechte Platz zeigt den Zustand und, wenn es einen gibt,
    warum sie nicht läuft. Bei ARMED nehmen Zuordnung und Schalter keine
-   Änderung an: erst auf SAFE schalten. Die Pulse kommen mit dem ARM der
-   Servo-Rolle.
+   Änderung an: erst auf SAFE schalten.
+4. Solange die Durchleitung freigegeben ist und der Prüfstand SAFE ist, trägt
+   der rechte Platz der Fußleiste ARM, ein Halten von 2s. Es setzt die
+   Oberflächen-Rolle über denselben Arming-Dienst wie das ARM von SERVO, so
+   dass ARMED, das Band, STOP und jeder Stopp-Weg wie bei jedem ARM wirken;
+   die zugeordneten Ausgänge pulsen, sobald sie LIVE oder HALTEN sind. Der
+   Platz zeigt dann DISARM, das beim Drücken wirkt. Verlässt man RECEIVER,
+   während ein von dort gesendetes ARM steht, geht ein DISARM, wie bei SERVO
+   und SERVO NODE; die Durchleitung bleibt freigegeben, ungesetzt pulst nichts.
 
 Das Band zeigt auf jedem Bildschirm den Chip RX>PWM, solange der Zustand LIVE
 oder HOLD ist. Ein Tipp auf den Chip öffnet seinen Kasten. ROHDATEN listet
@@ -163,9 +170,13 @@ Nach FAILSAFE, SILENT oder WARTEN kommt der Ausgang nach 3 guten Frames in
 Folge zurück, ohne neues ARM. STOP, ein Fehler, ein verlorener Link, ein
 verlorener Heartbeat und eine Empfängerleitung, die ausfällt, schalten die
 Durchleitung aus; DURCHLEITUNG zeigt AUS, und ein Tipp schaltet sie wieder
-ein. Nach einem Neustart des Panels oder des IOmcu ist sie immer AUS. SERVO
-lehnt ARM auf dem Ziel OUTPUTS ab, solange ein Ausgang vom Empfänger gespeist
-wird. Die Boards 3 und 4 und ein IOmcu vor 4.53 bieten die Page nicht an.
+ein. Nach einem Neustart des Panels oder des IOmcu ist sie immer AUS. Das
+Arming gilt je Rolle und für die ganze Bank: solange irgendein Ausgang
+gespeist wird (Durchleitung freigegeben mit einem zugeordneten Ausgang), nimmt
+SERVO kein ARM für irgendein Ziel an; die Oberflächen-Rolle wird auf RECEIVER
+gesetzt. Das ARM von RECEIVER wird abgelehnt, solange ein SERVO-Lauf die Rolle
+hält. AUS wird bei ARMED immer angenommen: die zugeordneten Ausgänge gehen in
+Ruhe an den Prüfstand zurück. Die Boards 3 und 4 und ein IOmcu vor 4.53 bieten die Page nicht an.
 
 Grenzen: CRSF, EX Bus und die automatische Buswahl werden auf dem IOmcu nicht
 decodiert; die Liste auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten

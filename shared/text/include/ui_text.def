@@ -1609,6 +1609,9 @@ UI_TEXT(RXP_WHY_MISSING, 31,
 UI_TEXT(RXP_REFUSE_ARMED, 80,
     "Pass-through: the bench is ARMED. Switch to SAFE first.",
     "Durchleitung: der Prüfstand ist ARMED. Erst auf SAFE schalten.")
+UI_TEXT(RXP_REFUSE_SERVO, 80,
+    "A SERVO run holds the outputs. End it first.",
+    "Ein SERVO-Lauf hält die Ausgänge. Erst beenden.")
 UI_TEXT(RXP_REFUSE_BUS, 60,
     "Pass-through: the IOmcu decodes S.BUS and SUMD only.",
     "Durchleitung: der IOmcu decodiert nur S.BUS und SUMD.")

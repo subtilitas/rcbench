@@ -10,6 +10,8 @@
  * - a_two_second_hold_of_each_mode_arms_nothing_under_a_fed_target
  * - the_gate_is_one_text_for_every_mode_and_follows_the_feed
  * - a_receiver_that_starts_to_feed_under_an_armed_run_disarms_it
+ * - the_receivers_arm_is_refused_while_a_servo_run_holds_the_role
+ * - a_bench_the_receiver_armed_stays_armed_under_the_servo_screen
  * - the_unfed_target_arms_as_before
  *
  * SPDX-License-Identifier: MIT
@@ -197,8 +199,12 @@ TEST_CASE(the_gate_is_one_text_for_every_mode_and_follows_the_feed)
         rxp_ui_feed(&f);
         CHECK(servo_arm_refusal() == NULL);
         feed(true);
-        settings_set(SET_SERVO_TARGET, 1.0f);  /* a PROG port */
-        CHECK(servo_arm_refusal() == NULL);
+        /* A PROG port as the target: the surface role is armed bank-wide,
+         * so the same refusal with the same text. */
+        settings_set(SET_SERVO_TARGET, 1.0f);
+        CHECK(servo_arm_refusal() != NULL);
+        CHECK(strstr(servo_arm_refusal(), "driven by the receiver pass-through")
+              != NULL);
         settings_set(SET_SERVO_TARGET, 0.0f);
     }
     feed(false);
@@ -220,6 +226,48 @@ TEST_CASE(a_receiver_that_starts_to_feed_under_an_armed_run_disarms_it)
     feed(false);
 }
 
+TEST_CASE(the_receivers_arm_is_refused_while_a_servo_run_holds_the_role)
+{
+    servo_cmd_t c;
+
+    setup(SERVO_FN_LIVE);
+    CHECK(!servo_screen_holds_surface_role());
+    arm_hold(2300u);
+    ra_ms(1500u);
+    CHECK(ra.armed);
+    CHECK(servo_screen_holds_surface_role());
+    CHECK(!servo_screen_rx_post(SERVO_CMD_ARM, 77u));
+    CHECK(!servo_screen_rx_take(&c));
+    CHECK(servo_screen_rx_post(SERVO_CMD_DISARM, 0u));   /* a DISARM always */
+    CHECK(servo_screen_rx_take(&c));
+    arm_tap(2);                                          /* SERVO disarms */
+    ra_ms(300u);
+    CHECK(!ra.armed);
+    CHECK(!servo_screen_holds_surface_role());
+    CHECK(servo_screen_rx_post(SERVO_CMD_ARM, 78u));
+    CHECK(servo_screen_rx_take(&c));
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_ARM);
+    CHECK_EQ(c.ask, 78u);
+}
+
+TEST_CASE(a_bench_the_receiver_armed_stays_armed_under_the_servo_screen)
+{
+    servo_cmd_t c;
+
+    setup(SERVO_FN_LIVE);
+    feed(true);
+    CHECK(servo_screen_rx_post(SERVO_CMD_ARM, 79u));
+    CHECK(servo_screen_rx_take(&c));
+    servo_screen_set_armed(true);              /* as the panel reports it */
+    const unsigned d0 = ra.disarms;
+    ra_ms(500u);
+    CHECK_EQ(ra.disarms, d0);                  /* not SERVO's ARM: not ended */
+    /* SERVO still takes no ARM of its own on it. */
+    CHECK(servo_arm_refusal() != NULL);
+    servo_screen_set_armed(false);
+    feed(false);
+}
+
 TEST_CASE(the_unfed_target_arms_as_before)
 {
     setup(SERVO_FN_LIVE);
@@ -238,6 +286,8 @@ int main(void)
     RUN(a_two_second_hold_of_each_mode_arms_nothing_under_a_fed_target);
     RUN(the_gate_is_one_text_for_every_mode_and_follows_the_feed);
     RUN(a_receiver_that_starts_to_feed_under_an_armed_run_disarms_it);
+    RUN(the_receivers_arm_is_refused_while_a_servo_run_holds_the_role);
+    RUN(a_bench_the_receiver_armed_stays_armed_under_the_servo_screen);
     RUN(the_unfed_target_arms_as_before);
     return test_summary("servo_fed_gate");
 }

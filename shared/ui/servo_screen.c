@@ -292,8 +292,10 @@ void post(servo_cmd_kind_t kind, uint16_t us)
         s.arm_profile_rev = s.profile_rev;
         s.pending.ask = ui_value_new_ask();
         ui_value_ask_arm(&s.gate, s.pending.ask);
+        s.arm_own = true;
     } else if (kind == SERVO_CMD_DISARM) {
         ui_value_drop_arm(&s.gate);
+        s.arm_own = false;
     }
     /* The range travels with the pulse: the panel configures the channel
      * from it, and a narrow servo's 760us center is below a standard
@@ -323,6 +325,46 @@ void post(servo_cmd_kind_t kind, uint16_t us)
     s.pending.sweep_mhz      = sw ? s.sw.cfg.mhz : 0u;
     s.pending.sweep_span     = sw ? s.sw.cfg.amplitude : 0u;
     s.pending.sweep_dwell_ms = sw ? s.sw.cfg.dwell_ms : 0u;
+}
+
+/** @brief The RECEIVER screen's ARM or DISARM, not yet taken. */
+static servo_cmd_t s_rx_cmd;
+
+bool servo_screen_holds_surface_role(void)
+{
+    return s.gate.arm_asked || s.pending.kind == SERVO_CMD_ARM
+           || (s.gate.armed && s.arm_own) || svs_seq_busy()
+           || servo_limrun_running(&s.lim) || servo_rauto_running(&s.ra.run);
+}
+
+bool servo_screen_rx_post(servo_cmd_kind_t kind, uint32_t ask)
+{
+    if (kind != SERVO_CMD_ARM && kind != SERVO_CMD_DISARM) {
+        return false;
+    }
+    /* One owner of the surface role at a time. */
+    if (kind == SERVO_CMD_ARM && servo_screen_holds_surface_role()) {
+        return false;
+    }
+    memset(&s_rx_cmd, 0, sizeof(s_rx_cmd));
+    s_rx_cmd.kind = kind;
+    s_rx_cmd.ask = kind == SERVO_CMD_ARM ? ask : 0u;
+    /* The surfaces' range and rate are the SERVO profile's: the
+     * pass-through scales the receiver's pulse over these endpoints. */
+    cmd_range(&s_rx_cmd.min_us, &s_rx_cmd.max_us);
+    s_rx_cmd.frame_hz = s.frame_hz;
+    s_rx_cmd.slew_per_s = svs_slew_of(s.speed_pct);
+    return true;
+}
+
+bool servo_screen_rx_take(servo_cmd_t *out)
+{
+    if (out == NULL || s_rx_cmd.kind == SERVO_CMD_NONE) {
+        return false;
+    }
+    *out = s_rx_cmd;
+    s_rx_cmd.kind = SERVO_CMD_NONE;
+    return true;
 }
 
 /*

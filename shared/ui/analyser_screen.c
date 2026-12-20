@@ -772,7 +772,7 @@ static void leave(void)
     rx_want_post(false, port_id(), (uint8_t)bus_id());
     prog5v_box_left(PROG5V_BY_RECEIVER);
     prog5v_box_cancel(&s.p5);
-    analyser_pass_cancel();
+    analyser_pass_leave();
     analyser_pass_pulses(false);
     s.list_open = false;
     s.press = PR_NONE;
@@ -787,6 +787,7 @@ static void tick(float dt_s)
 {
     prog5v_box_tick(&s.p5, dt_s);
     analyser_pass_pulses(s.tabs.selected == ANALYSER_PANE_RAW);
+    analyser_pass_tick(dt_s);
     if (analyser_pass_changed()) {
         ++s.rev;
     }
@@ -1317,10 +1318,8 @@ static void render(gfx_canvas_t *c, int buffer_index)
         ui_card(c, (gfx_rect_t){ RCARD_X, PAD, RCARD_W,
                                  (int16_t)(CARD_B - PAD) },
                 ui_theme_color(UI_C_PANEL));
-        /* The footer: the screen's name; RECEIVER has no hold and no
-         * list. */
-        ui_footer_name(c, ui_footer_rect(UI_FOOTER_NAME), "RECEIVER", NULL,
-                       false);
+        /* The footer's name slot is drawn with the pass-through's part,
+         * which puts the state under it (analyser_pass_draw_footer()). */
         s.drawn_mask |= bit;
     }
 

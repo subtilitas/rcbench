@@ -563,6 +563,9 @@ SCREENS = {
     "analyser-pass-rbmod": ("analyser-pass-rbmod.png", "analyser", "dark"),
     "analyser-pass-armed-rbmod": ("analyser-pass-armed-rbmod.png", "analyser",
                                   "dark"),
+    # The same, the bench ARMED from RECEIVER: DISARM in the right slot.
+    "analyser-pass-disarm-rbmod": ("analyser-pass-disarm-rbmod.png",
+                                   "analyser", "dark"),
     # MOTOR & ESC > PROGRAM: the registry's list, its STICK MENU row.
     "motor-program": ("motor-program.png", "motor", "dark"),
     "motor-wire-connect": ("motor-wire-connect.png", "motor", "dark"),

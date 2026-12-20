@@ -20,6 +20,7 @@
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
 
+#include "analyser_pass.h"
 #include "busfault_screen.h"
 #include "display.h"
 #include "esc_stick_panel.h"
@@ -251,6 +252,7 @@ void panel_frame_loop(void)
          * why is the control task's.  No latch moves. */
         motor_screen_arm_refused(arm_refused_now);
         servo_screen_arm_refused(arm_refused_now);
+        analyser_pass_arm_refused(arm_refused_now);
         /* And a stick run on MOTOR & ESC > PROGRAM, which ends on a stop,
          * a disarm or a link that went, and steps on the frame's time.
          * The pressed count tells an operator's STOP from the bench's

@@ -260,6 +260,37 @@ void servo_screen_knob_cancel(void);
 bool servo_screen_take(servo_cmd_t *out);
 
 /**
+ * @brief The RECEIVER screen's ARM or DISARM of the surface role, for the
+ *        receiver pass-through: it carries the SERVO profile's range and
+ *        rate (the endpoints the pass-through scales over) and goes the way
+ *        a SERVO command goes (servo_screen_rx_take()), through the panel's
+ *        arming service.  It touches none of SERVO's own state: a SERVO ARM
+ *        on an output the receiver feeds stays refused.
+ * @param kind SERVO_CMD_ARM or SERVO_CMD_DISARM; any other kind is ignored.
+ * @param ask  The stamp of an ARM (ui_value_new_ask()), named back by the
+ *             refusal; ignored for a DISARM.
+ * @return false for another kind, and for an ARM while a SERVO run holds the
+ *         surface role (servo_screen_holds_surface_role()): one owner of the
+ *         role at a time; true when the command is pending.
+ */
+bool servo_screen_rx_post(servo_cmd_kind_t kind, uint32_t ask);
+
+/**
+ * @brief Whether the SERVO screen owns the surface role now: its ARM asked,
+ *        pending or given, or a step sequence, limit run or RUDDER AUTO run
+ *        under way.
+ * @return true while it does.
+ */
+bool servo_screen_holds_surface_role(void);
+
+/**
+ * @brief Take the command servo_screen_rx_post() left, once.
+ * @param out Takes it.
+ * @return true when one was pending.
+ */
+bool servo_screen_rx_take(servo_cmd_t *out);
+
+/**
  * @brief Take the CLEAR ARM + START's steps ask (servo_start_seq.h, step
  *        FAILSAFE CLEAR), once.  The application writes CLEAR to the
  *        IOmcu's control page as ARM's own CLEAR, while SAFE, and reads

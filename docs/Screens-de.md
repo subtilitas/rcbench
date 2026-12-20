@@ -4303,13 +4303,35 @@ eingeschaltetem Ausgang öffnet die Liste nicht.
 Der mittlere Platz der Fußleiste ist der Schalter DURCHLEITUNG, 328 x 48px,
 mit `DURCHLEITUNG: AUS` oder `DURCHLEITUNG: EIN` in 12 x 24. Er ist ein Tipp,
 kein Halten: er schaltet keine Spannung und keine Versorgung, und ein Ausgang
-pulst erst nach dem ARM der Servo-Rolle. EIN wirkt beim Loslassen auf dem
+pulst erst nach dem ARM der Oberflächen-Rolle, das dieser Bildschirm trägt
+(unten). EIN wirkt beim Loslassen auf dem
 Schalter, bei SAFE, mit einem IOmcu ab Link 4.53 und dem Bus S.BUS oder SUMD;
 sonst nennt die Zeile unter dem Zustand den Grund (`PRÜFSTAND ARMED: ERST
 SAFE`, `IOMCU ZU ALT: BRAUCHT 4.53`, `KEIN LINK ZUM IOMCU`, `Durchleitung: der
 IOmcu decodiert nur S.BUS und SUMD.`). AUS wirkt beim Drücken und wird nie
-abgelehnt. Der rechte Platz nennt den Zustand (AUS, WARTEN, LIVE, HALTEN,
-FAILSAFE, SILENT) und darunter den Grund in 12 x 24.
+abgelehnt. Bei ausgeschalteter Durchleitung nennt der rechte Platz den
+Zustand (AUS, WARTEN, LIVE, HALTEN, FAILSAFE, SILENT) und darunter den Grund
+in 12 x 24.
+
+![ROHDATEN mit ARMED von RECEIVER aus](img/de/analyser-pass-disarm-rbmod.png)
+
+Solange die Durchleitung freigegeben ist, ziehen der Zustand und sein Grund
+unter den Namen RECEIVER im linken Platz um (das Zustandswort und der Grund,
+höchstens 31 Zeichen), und der rechte Platz, 328 x 48px, trägt ARM: ein
+Halten von 2s in den Farben jedes ARM (grün, das zu rot übergeht), `ARMING`
+in Bernstein, solange der Prüfstand nicht geantwortet hat (höchstens 3s), und
+`DISARM` in Rot, sobald der Prüfstand ARMED ist; es wirkt beim Drücken. ARM
+setzt die Oberflächen-Rolle über den Arming-Dienst des Panels, mit dem
+Pulsbereich des SERVO-Profils als den Grenzen, über die der Empfänger
+skaliert wird, so dass ARMED, das Band, STOP und jeder Stopp-Weg wie bei jedem
+ARM wirken. Es nimmt einen Druck nur bei SAFE und solange kein SERVO-Lauf die
+Rolle hält (`Ein SERVO-Lauf hält die Ausgänge. Erst beenden.`). Ein Halten
+endet, wenn der Finger den Platz verlässt, der Prüfstand scharf wird oder die
+Durchleitung ausgeht. Verlässt man RECEIVER, während ein von dort gesendetes
+ARM steht, geht ein DISARM; ein ARM von einem anderen Bildschirm bleibt. Die
+Durchleitung bleibt beim Verlassen freigegeben. Bei ARMED sind ENABLE und die
+Zuordnung gesperrt; AUS wirkt und gibt die zugeordneten Ausgänge in Ruhe an
+den Prüfstand zurück.
 
 ROHDATEN listet jeden zugeordneten Ausgang rechts der Rohbytes, 8 Zeilen je
 Spalte im Abstand von 24px: `PWM02 <- CH1 1,512us`, bei einem umgekehrten mit

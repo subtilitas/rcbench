@@ -10,6 +10,8 @@
 #include <string.h>
 
 #include "rx_pass_link.h"
+#include "servo_screen.h"
+#include "ui_value_gate.h"
 #include "rx_pass_map.h"
 #include "rxbus.h"
 #include "ui_footer.h"
@@ -28,6 +30,42 @@
 static int s_press = -1;
 /** @brief A signature of what was drawn last. */
 static uint32_t s_sig;
+
+/** @brief ARM's hold in the right slot. */
+static ui_hold_t s_arm_hold;
+/** @brief The contact on ARM or DISARM, or -1. */
+static int s_arm_press = -1;
+/** @brief The stamp of the ARM this screen asked and the bench has not
+ *         answered, or 0. */
+static uint32_t s_ask;
+/** @brief Seconds the ARM has waited. */
+static float s_ask_s;
+/** @brief This screen armed the bench and nothing has disarmed it since. */
+static bool s_arm_here;
+/** @brief How long an ARM may wait for the bench's answer, s. */
+#define ARM_WAIT_S 3.0f
+
+/**
+ * @brief The right slot: ARM, then DISARM, while the pass-through is
+ *        enabled.  The state and its reason move to the name slot.
+ * @return The rectangle.
+ */
+static gfx_rect_t arm_rect(void)
+{
+    return ui_footer_rect(UI_FOOTER_SETTINGS);
+}
+
+/**
+ * @brief Whether the right slot carries ARM or DISARM: the pass-through is
+ *        enabled on a linked IOmcu.
+ * @return true when it does.
+ */
+static bool arm_shown(void)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    return f->up && f->has_page && f->enabled;
+}
 
 gfx_rect_t analyser_pass_switch_rect(void)
 {
@@ -62,8 +100,52 @@ static int refusal(uint8_t bus)
     return bus_ok(bus) ? 0 : 3;
 }
 
+/**
+ * @brief A touch event for ARM and DISARM.
+ * @param evt The event.
+ * @return true when the event was theirs.
+ */
+static bool arm_event(const touch_event_t *evt)
+{
+    const gfx_rect_t r = arm_rect();
+    const bool in = gfx_rect_contains(r, evt->point.x, evt->point.y);
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    if (evt->type == TOUCH_EVENT_DOWN) {
+        if (!in || !arm_shown() || s_arm_press >= 0) {
+            return false;
+        }
+        if (f->armed) {
+            /* DISARM acts on the press. */
+            servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
+            s_arm_here = false;
+            s_ask = 0u;
+            return true;
+        }
+        if (s_ask != 0u) {
+            return true;                       /* an ARM is on its way */
+        }
+        ui_hold_begin(&s_arm_hold, (int)TX_HOLD_HINT_ARM);
+        s_arm_press = (int)evt->point.id;
+        return true;
+    }
+    if (s_arm_press < 0 || (int)evt->point.id != s_arm_press) {
+        return false;
+    }
+    if (evt->type == TOUCH_EVENT_UP) {
+        (void)ui_hold_end(&s_arm_hold, evt, r);
+        s_arm_press = -1;
+    } else if (!in && ui_hold_leave(&s_arm_hold)) {
+        s_arm_press = -1;
+    }
+    return true;
+}
+
 bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
 {
+    if (arm_event(evt)) {
+        return true;
+    }
     const gfx_rect_t r = analyser_pass_switch_rect();
     const bool in = gfx_rect_contains(r, evt->point.x, evt->point.y);
     const rx_pass_feed_t *f = rxp_ui_state();
@@ -117,6 +199,68 @@ void analyser_pass_pulses(bool shown)
 void analyser_pass_cancel(void)
 {
     s_press = -1;
+    if (s_arm_press >= 0) {
+        (void)ui_hold_left(&s_arm_hold);
+        s_arm_press = -1;
+    }
+}
+
+void analyser_pass_leave(void)
+{
+    analyser_pass_cancel();
+    ui_hold_reset(&s_arm_hold);
+    /* As SERVO and SERVO NODE do on leaving: an ARM this screen gave is
+     * taken back, and the outputs let go. */
+    if (s_arm_here || s_ask != 0u) {
+        servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
+    }
+    s_arm_here = false;
+    s_ask = 0u;
+}
+
+void analyser_pass_tick(float dt_s)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    ui_hold_flash_step(&s_arm_hold, dt_s);
+    if (s_arm_press >= 0) {
+        /* The pass-through went, or the bench armed, under the finger. */
+        if (!arm_shown() || f->armed || !rxp_ui_editable()) {
+            (void)ui_hold_left(&s_arm_hold);
+            s_arm_press = -1;
+        } else if (ui_hold_tick(&s_arm_hold, dt_s)) {
+            s_ask = ui_value_new_ask();
+            s_ask_s = 0.0f;
+            if (servo_screen_rx_post(SERVO_CMD_ARM, s_ask)) {
+                s_arm_here = true;
+            } else {
+                /* A SERVO run holds the surface role. */
+                s_ask = 0u;
+                ui_action_refused(TR(RXP_REFUSE_SERVO));
+            }
+        }
+    }
+    if (s_ask != 0u) {
+        s_ask_s += dt_s;
+        if (f->armed || s_ask_s > ARM_WAIT_S) {
+            s_ask = 0u;
+        }
+    }
+    /* A STOP, a disarm elsewhere or a lost link: nothing of ours is armed. */
+    if (!f->armed && s_arm_here && s_ask == 0u) {
+        s_arm_here = false;
+    }
+    if (!arm_shown() && s_ask != 0u) {
+        s_ask = 0u;
+    }
+}
+
+void analyser_pass_arm_refused(uint32_t ask)
+{
+    if (ask != 0u && ask == s_ask) {
+        s_ask = 0u;
+        s_arm_here = false;
+    }
 }
 
 /**
@@ -141,7 +285,11 @@ static uint32_t signature(void)
             * 16777619u;
         h = (h ^ rows[i].us) * 16777619u;
     }
-    return (h ^ (uint32_t)(s_press + 1)) * 16777619u;
+    h = (h ^ (uint32_t)(s_press + 1)) * 16777619u;
+    h = (h ^ (uint32_t)(s_arm_press + 1) ^ (s_ask != 0u ? 0x100u : 0u))
+        * 16777619u;
+    return (h ^ (uint32_t)(s_arm_hold.held_s * 20.0f)
+            ^ (uint32_t)s_arm_hold.flash_ms) * 16777619u;
 }
 
 bool analyser_pass_changed(void)
@@ -172,9 +320,40 @@ void analyser_pass_draw_footer(gfx_canvas_t *c)
     ui_button_font(c, r, ui_tr(on ? TX_RXP_SWITCH_ON : TX_RXP_SWITCH_OFF),
                    on ? ui_theme_color(UI_C_OK) : ui_theme_color(UI_C_PANEL_HI),
                    s_press >= 0, true, UI_FONT_BODY);
-    ui_footer_name(c, st, rxp_state_text(f->enabled ? f->state : 0u),
-                   has_why ? why : NULL, warn || (!f->enabled && has_why
-                                                  && f->reason != 0u));
+    const gfx_rect_t nm = ui_footer_rect(UI_FOOTER_NAME);
+
+    gfx_fill_rect(c, nm.x, nm.y, nm.w, nm.h, ui_theme_color(UI_C_BG));
+    if (!arm_shown()) {
+        ui_footer_name(c, nm, "RECEIVER", NULL, false);
+        ui_footer_name(c, st, rxp_state_text(f->enabled ? f->state : 0u),
+                       has_why ? why : NULL,
+                       warn || (!f->enabled && has_why && f->reason != 0u));
+        return;
+    }
+    /* Enabled: ARM or DISARM in the right slot, and the state with its
+     * reason under the screen's name. */
+    char line[96];
+    const char *word = rxp_state_text(f->state);
+
+    if (has_why && strlen(word) + 1u + strlen(why) <= 31u) {
+        (void)snprintf(line, sizeof(line), "%s %s", word, why);
+    } else {
+        (void)snprintf(line, sizeof(line), "%s", has_why ? why : word);
+    }
+    ui_footer_name(c, nm, "RECEIVER", line, warn);
+    if (f->armed) {
+        ui_hold_button(c, st, "DISARM", ui_action_fill(UI_ACTION_ACTIVE),
+                       ui_action_fill(UI_ACTION_ACTIVE), &s_arm_hold, false,
+                       true, UI_FONT_BODY);
+    } else {
+        const bool waits = s_ask != 0u;
+
+        ui_hold_button(c, st, waits ? "ARMING" : "ARM",
+                       ui_action_fill(waits ? UI_ACTION_WAITING
+                                            : UI_ACTION_AVAILABLE),
+                       ui_action_fill(UI_ACTION_ACTIVE), &s_arm_hold,
+                       s_arm_press >= 0, rxp_ui_editable(), UI_FONT_BODY);
+    }
 }
 
 /**
