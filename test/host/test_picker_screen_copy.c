@@ -145,6 +145,46 @@ TEST_CASE(the_dials_list_is_the_lists_rows_starting_on_the_pins_channel)
     CHECK(!copy_pick_focus(NULL, NULL));
 }
 
+/* REMOVE on one pin, the list opened for another: the Dial focus is on the
+ * new pin channel, and one press does not remove it. */
+TEST_CASE(a_new_opening_starts_the_dials_focus_on_the_pins_channel)
+{
+    with_line();
+    tap_pad(5u);
+    tap_row(1u);                                    /* GP5 on CH 2 */
+    copy_pick_tick(1.0f);                           /* the guard has run out */
+    tap_pad(6u);
+    tap_row(4u);                                    /* GP6 on CH 5 */
+    copy_pick_tick(1.0f);
+    tap_pad(5u);
+    ui_focus_list_t f;
+    memset(&f, 0, sizeof(f));
+    CHECK(picker_screen_focus(&f));
+    const uint32_t first = f.list;
+    CHECK_EQ(f.start, 1);
+    /* The Dial moved to REMOVE and pressed it: the pin is gone. */
+    tap_rect(f.item[f.count - 1].rect);
+    copy_pick_tick(1.0f);
+    CHECK_EQ(s_last.pins[OUTBIND_PROTO_COPY] & (1u << idx(5u)), 0u);
+    CHECK(!copy_pick_open_in(COPY_PICK_BOARD));
+    /* The list of the other pin is another list, on its own channel. */
+    tap_pad(6u);
+    memset(&f, 0, sizeof(f));
+    CHECK(picker_screen_focus(&f));
+    CHECK(f.list != first);
+    CHECK_EQ(f.start, 4);
+    CHECK_STR_EQ(f.item[f.start].label, "CH 5");
+    /* The same pin opened again is a new list as well. */
+    const uint32_t second = f.list;
+    tap(8, 8);
+    copy_pick_tick(1.0f);
+    tap_pad(6u);
+    memset(&f, 0, sizeof(f));
+    CHECK(picker_screen_focus(&f));
+    CHECK(f.list != second);
+    CHECK_EQ(f.start, 4);
+}
+
 int main(void)
 {
     RUN(the_entry_is_in_the_list_beside_an_s_bus_pin_only);
@@ -153,6 +193,7 @@ int main(void)
     RUN(a_failed_read_closes_the_list_without_a_write);
     RUN(the_key_of_a_copy_pin_is_tagged_copy_from_another_protocol);
     RUN(the_dials_list_is_the_lists_rows_starting_on_the_pins_channel);
+    RUN(a_new_opening_starts_the_dials_focus_on_the_pins_channel);
     outbind_set_sbus(false);
     return test_summary("picker_screen_copy");
 }

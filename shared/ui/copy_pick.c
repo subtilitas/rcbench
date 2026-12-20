@@ -45,6 +45,7 @@ static struct {
     copy_pick_view_t guard_view; /**< in that view                  */
     gfx_rect_t guard_rect;/**< the box                              */
     uint32_t   rev;       /**< bumped by every change drawn         */
+    uint32_t   opened;    /**< lists opened, for the Dial's list    */
 } t = { .press = ROW_NONE };  /**< The list state. */
 
 /** @brief Marks the list's picture changed. */
@@ -149,6 +150,7 @@ bool copy_pick_open(copy_pick_view_t view, const outbind_t *b, uint8_t index,
     t.proto = b->proto;
     t.ch    = outbind_copy_ch(b, index);
     t.press = ROW_NONE;
+    ++t.opened;
     touched();
     return true;
 }
@@ -299,7 +301,9 @@ bool copy_pick_focus(ui_focus_list_t *out, const outbind_t *b)
     if (out == NULL || b == NULL || !t.open) {
         return false;
     }
-    out->list = 0x4350u;
+    /* A list of its own at every opening: the Dial focus starts on the pin
+     * channel, not on the row the last list ended on. */
+    out->list = 0x43500000u + (t.opened & 0xFFFFu);
     for (unsigned k = 0; k < COPY_PICK_ROWS; ++k) {
         if (!row_free(b, k)) {
             continue;
