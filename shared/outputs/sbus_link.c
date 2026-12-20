@@ -87,6 +87,59 @@ static void put(link_host_t *host, const link_port_t *port, uint8_t reg,
     }
 }
 
+/**
+ * @brief Reads SERVO back and takes the IOmcu's value as the acknowledged one.
+ *
+ * What the IOmcu holds is what the gate has to rely on: a write whose answer
+ * was lost may have changed it, a refused one has not.  A read that does not
+ * come back leaves the value unknown.
+ *
+ * @param l The state.
+ * @param host The link host.
+ * @param port The link port.
+ */
+static void confirm_servo(sbus_link_t *l, link_host_t *host,
+                          const link_port_t *port)
+{
+    link_msg_t r;
+    l->servo_valid = false;
+    if (link_read_window(host, port, LINK_PAGE_SBUS_CTL, LINK_SB_SERVO, 1u, &r)
+        && r.op != LINK_OP_NACK && r.count >= 1u
+        && r.regs[0] <= (uint16_t)LINK_SB_SERVO_MAX) {
+        l->servo_sent  = (uint8_t)r.regs[0];
+        l->servo_valid = true;
+    }
+}
+
+/**
+ * @brief Writes SERVO and confirms what the IOmcu holds by reading it back.
+ *
+ * The acknowledged value is invalid from the moment the write starts and is
+ * valid again only when the read after it returns a value; so a write that
+ * reached the IOmcu with its answer lost, a refused write and a write that
+ * got no answer all end in the value the IOmcu holds, or in unknown.
+ *
+ * @param l The state.
+ * @param host The link host.
+ * @param port The link port.
+ * @param servo The value to write.
+ */
+static void put_servo(sbus_link_t *l, link_host_t *host,
+                      const link_port_t *port, uint8_t servo)
+{
+    const uint16_t v = servo;
+    link_msg_t reply;
+    l->servo_valid = false;
+    if (link_write_acked(host, port, LINK_PAGE_SBUS_CTL, LINK_SB_SERVO, 1u, &v,
+                         &reply)) {
+        l->servo_refused = (reply.op != LINK_OP_ACK);
+        if (l->servo_refused) {
+            l->servo_refused_to = servo;
+        }
+    }
+    confirm_servo(l, host, port);
+}
+
 void sbus_link_service(sbus_link_t *l, link_host_t *host,
                        const link_port_t *port, uint32_t now_ms,
                        uint8_t want, uint8_t servo)
@@ -112,8 +165,9 @@ void sbus_link_service(sbus_link_t *l, link_host_t *host,
             &l->sent_valid, &l->refused, &l->refused_flags);
     }
     if (servo_go) {
-        put(host, port, (uint8_t)LINK_SB_SERVO, servo, &l->servo_sent,
-            &l->servo_valid, &l->servo_refused, &l->servo_refused_to);
+        put_servo(l, host, port, servo);
+    } else if (!l->servo_valid && due) {
+        confirm_servo(l, host, port);       /* unknown: read it, once a period */
     }
     l->last_ms = now_ms;
     if (!due && l->counts_valid) {

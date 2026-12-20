@@ -18,8 +18,9 @@ history is in git.
   reads `FRAMES` and `NOT_SENT` ([S.BUS servos](docs/Servo.md#sbus-servos),
   [S.BUS servos on J2](docs/Carrier.md#sbus-servos-on-j2)).
 - SERVO on an S.BUS output: a position, a sweep, a hold and a resume go to the
-  IOmcu only after it acknowledged `SBUS_CTL` `SERVO` with the servo the
-  command names (`servo_link_sbus_ack()`); until then the command waits and is
+  IOmcu only after it confirmed `SBUS_CTL` `SERVO` with the servo the
+  command names (`servo_link_sbus_ack()`; the register is read back after each
+  write, and a write without a clean answer leaves the value unknown); until then the command waits and is
   repeated every 100ms, and after 2,000ms it is dropped, a sweep shows as
   refused and the band names the cause. A release is not held back.
 - S.BUS output, IOmcu half (link 4.52): an `OUTPUTS` slot with the driver 5
