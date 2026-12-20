@@ -12,7 +12,8 @@ screen.
 | S.BUS | inverted 8E2 UART (universal asynchronous receiver-transmitter), 100000 baud, one pin | received on a programming port of boards 1 and 2 and decoded on the panel |
 | SUMD (Graupner HoTT) | UART, 8N1, not inverted, 115200 baud, one pin | received on a programming port of boards 1 and 2 and decoded on the panel |
 | CRSF (TBS Crossfire, ExpressLRS) | UART, 8N1, not inverted, 416666 baud, one pin, receiver to bench only | received on a programming port of boards 1 and 2 and decoded on the panel |
-| iBUS, SRXL2, EX Bus at 125000 and 250000 baud | UART, 8N1, one pin each | the IOmcu receives their bytes ([Receiver bus on a programming port](LinkRx.md)); the panel has no decoder for them |
+| EX Bus (JETI) at 125000 baud (EX125) and 250000 baud (EX250) | UART, 8N1, not inverted, one pin, receiver to bench only | received on a programming port of boards 1 and 2 and decoded on the panel |
+| iBUS, SRXL2 | UART, 8N1, one pin each | the IOmcu receives their bytes ([Receiver bus on a programming port](LinkRx.md)); the panel has no decoder for them |
 
 Every bus is one signal wire plus ground into an IOmcu pin. No external
 parts are needed. The IOmcu receives only; SRXL2 transmit, which a receiver
@@ -41,10 +42,10 @@ to 4 are the programming ports PROGP01 to PROGP04 (GPIO 0, 13, 14 and 15).
    measured.
 4. The state block reads LIVE once frames arrive.
 
-The bus face lists S.BUS, SUMD and CRSF, and a tap on a row chooses the bus. A change
+The bus face lists S.BUS, SUMD, CRSF, EX125 and EX250, and a tap on a row chooses the bus. A change
 of bus closes the line and opens it again with the new bus's baud, character
 format and input level. The setting `rx_bus` holds 0 for AUTO or a bus's
-number plus 1 (S.BUS 1, SUMD 3, CRSF 4), and `rx_port` holds the port, 0 to 3. AUTO
+number plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7), and `rx_port` holds the port, 0 to 3. AUTO
 opens S.BUS until the panel can find a bus; the list offers no AUTO entry.
 
 While the line is open, the bench may arm and drive its other outputs. Only
@@ -66,7 +67,7 @@ past them empty. The state block shows one of:
 | LIVE | frames arriving, transmitter received | values are valid |
 | FRAME LOST | this frame did not arrive intact | occasional at range; frequent on the bench indicates wiring or decoder |
 | FAILSAFE | the receiver has lost the transmitter and is sending its failsafe values | treat as stop; the values are well-formed but are not valid transmitter commands |
-| NO SIGNAL | no frame within the bus's timeout (100ms on S.BUS and SUMD, 250ms on CRSF), or the line is not listening; the line under the word says why | receiver power, wiring, port; a tap on the word after a stop or a refusal |
+| NO SIGNAL | no frame within the bus's timeout (100ms on S.BUS and SUMD, 250ms on CRSF, 200ms on EX Bus), or the line is not listening; the line under the word says why | receiver power, wiring, port; a tap on the word after a stop or a refusal |
 
 LINE ERR sums the bytes with a parity or framing error, the bytes lost on the
 line and the records the IOmcu could not hold, since the line opened. None of
@@ -161,6 +162,35 @@ Source: TBS, Crossfire protocol specification,
   less than the source's rate. This is from the block budget
   ([Receiver bus on a programming port](LinkRx.md)); a receiver at 250 or 500
   frames a second has not been connected (not measured).
+
+## EX Bus
+
+Source: JETI model, "EX Bus communication protocol", version 1.21,
+<https://www.jetimodel.cz/uloz/c6d00c58-78ab-4c4d-9f15-34e84523479e.pdf/?1626095164>.
+The decoder (`protocols/exbus`) is written from that document.
+
+- Wire: 8N1, not inverted. The master (the receiver) sends at 125000 baud (low
+  speed) or 250000 baud (high speed) and does not change it. Choose EX125 or
+  EX250. The divider at 150MHz is 75 and 37.5; the bit time error is 0%.
+- The line is half-duplex: the receiver's transmit and receive are joined
+  through a resistor (the document recommends 2.4 kilohms). The bench connects
+  one pin to that line, listens, and never drives it. A slave that is not
+  there leaves the line idle.
+- Packet: header 0x3E or 0x3D, then 0x01 or 0x03, the length, the packet id,
+  data blocks and a CRC-16 (low byte first). The screen uses the channel block
+  (data id 0x31: one 16-bit value, low byte first, 1/8us a count, for each
+  channel); the packets with header 0x3D (telemetry and JETIBOX requests) are
+  checked by their CRC and ignored. FRAMES counts channel packets. 0x1F82 is
+  1008us. The lanes show the first 16 channels.
+- There is no failsafe flag. The document says the master sends no packet with
+  channel values while it has none, so a receiver without a transmitter reads
+  NO SIGNAL 200ms after its last channel packet.
+- Read only. The master sends channel packets without waiting for a slave, as
+  the document describes. Whether every receiver does so with no slave on the
+  line has not been checked (not measured); a receiver that waits for a slave
+  sends the bench nothing and reads NO SIGNAL.
+- The document names no packet rate. The packets are as long as the receiver's
+  channel count: 40 bytes for 16 channels.
 
 ## Decoder rules
 

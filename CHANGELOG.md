@@ -6,6 +6,19 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER decodes JETI EX Bus at 125000 baud (EX125) and at 250000 baud
+  (EX250), read only: `protocols/exbus` takes master packets by header (0x3E
+  or 0x3D, then 0x01 or 0x03), length (8 to 128), CRC-16 (low byte first) and
+  data blocks that fill the packet, unpacks the channel block (data id 0x31,
+  1/8us a count) and ignores the telemetry and JETIBOX requests. The bench
+  builds no answer for the slave side and drives nothing. The encoder refuses a
+  block length that would wrap the packet size before it adds the 8 bytes of
+  overhead (checked at SIZE_MAX and its neighbours). EX Bus has no
+  failsafe flag: a receiver with no channel values sends no channel packet,
+  which reads NO SIGNAL after 200ms. The CRC matches the five packets of the
+  JETI document, version 1.21. A receiver that sends channels only after a
+  slave answers has not been tried (not measured). Source: JETI model, "EX Bus
+  communication protocol" ([Receiver buses](docs/Receivers.md)).
 - RECEIVER decodes CRSF (TBS Crossfire, ExpressLRS; 8N1, not inverted):
   `protocols/crsf` takes frames by sync byte 0xC8, length (2 to 62) and
   CRC-8 (polynomial 0xD5), unpacks the RC channels frame (type 0x16, 16

@@ -22,6 +22,7 @@
 #include "rxbus_set.h"
 #include "settings.h"
 #include "crsf.h"
+#include "exbus.h"
 #include "sumd.h"
 
 /** @brief Frames a scene runs: every lane's 200 samples filled. */
@@ -52,12 +53,13 @@ static unsigned render_rxbus_us(unsigned t, unsigned ch)
 /**
  * @brief Whether @p view is one of these.
  * @param view The view's name.
- * @return true for analyser-sumd and analyser-crsf.
+ * @return true for analyser-sumd, analyser-crsf and analyser-exbus.
  */
 static bool render_rxbus_view(const char *view)
 {
     return strcmp(view, "analyser-sumd") == 0
-           || strcmp(view, "analyser-crsf") == 0;
+           || strcmp(view, "analyser-crsf") == 0
+           || strcmp(view, "analyser-exbus") == 0;
 }
 
 /**
@@ -67,6 +69,9 @@ static bool render_rxbus_view(const char *view)
  */
 static rxbus_id_t render_rxbus_id(const char *view)
 {
+    if (strcmp(view, "analyser-exbus") == 0) {
+        return RXBUS_EXBUS_FAST;
+    }
     return strcmp(view, "analyser-crsf") == 0 ? RXBUS_CRSF : RXBUS_SUMD;
 }
 
@@ -92,6 +97,15 @@ static size_t render_rxbus_wire(const char *view, unsigned t, uint8_t *out,
         }
         crsf_pack_channels(ticks, pay);
         return crsf_encode(CRSF_TYPE_RC, pay, CRSF_RC_PAYLOAD, out, cap);
+    }
+    if (render_rxbus_id(view) == RXBUS_EXBUS_FAST) {
+        uint16_t counts[12];
+
+        for (unsigned i = 0u; i < 12u; ++i) {
+            counts[i] = exbus_from_us((uint16_t)render_rxbus_us(t, i));
+        }
+        return exbus_encode_channels(EXBUS_KIND_NO_ANSWER, (uint8_t)t, counts,
+                                     12u, out, cap);
     }
     memset(&f, 0, sizeof(f));
     f.n = 8u;

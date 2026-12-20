@@ -50,6 +50,7 @@ rcbench/
     sbus/                 S.BUS-Decoder und -Encoder; kein Pin-Treiber
     sumd/                 SUMD-Decoder (Graupner HoTT) und -Encoder; kein Pin-Treiber
     crsf/                 CRSF-Decoder (Crossfire) und -Encoder: RC-Kanäle und Linkstatistik; kein Pin-Treiber
+    exbus/                JETI-EX-Bus-Paketdecoder und -encoder, nur lesend; kein Pin-Treiber
     rxuart/               Empfängerleitung: Leitungsformate, Leser des DMA-Rings, Bursts, Blockwarteschlange · rp2350: rxu_line.pio · rxu_line
     openyge/              OpenYGE-Framing, CRC, Status und Parameter-Cache; kein Pin-Treiber
     pdmini/               PD-mini-Treiber · PIO-UART
@@ -114,7 +115,7 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 
 | Modul | panel | iomcu | host |
 | --- | :-: | :-: | :-: |
-| `gfx` · `touch` · `ui` · `settings` · `logfile` · `files` · `sumd` · `crsf` | ja | | ja |
+| `gfx` · `touch` · `ui` · `settings` · `logfile` · `files` · `sumd` · `crsf` · `exbus` | ja | | ja |
 | `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `fwupdate` | ja | ja | ja |
 | `artwork` · `esc` · `webaccess` · `clock` | ja | | ja |
 | `ppm` · `i2c_txq` | | ja | ja |

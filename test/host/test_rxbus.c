@@ -59,6 +59,10 @@ TEST_CASE(names_and_the_auto_choice)
     CHECK(strcmp(rxbus_name(RXBUS_SBUS), "S.BUS") == 0);
     CHECK(strcmp(rxbus_name((rxbus_id_t)RXBUS_COUNT), "?") == 0);
     CHECK(strcmp(rxbus_name(RXBUS_SUMD), "SUMD") == 0);
+    CHECK(strcmp(rxbus_name(RXBUS_EXBUS), "EX125") == 0);
+    CHECK(strcmp(rxbus_name(RXBUS_EXBUS_FAST), "EX250") == 0);
+    CHECK(rxbus_decoded(RXBUS_EXBUS));
+    CHECK(rxbus_decoded(RXBUS_EXBUS_FAST));
     CHECK(rxbus_decoded(RXBUS_SBUS));
     CHECK(rxbus_decoded(RXBUS_SUMD));
     CHECK(rxbus_decoded(RXBUS_CRSF));
@@ -71,6 +75,8 @@ TEST_CASE(names_and_the_auto_choice)
     CHECK_EQ(rxbus_resolve(3u), RXBUS_SUMD);
     CHECK_EQ(rxbus_resolve(4u), RXBUS_CRSF);
     CHECK_EQ(rxbus_resolve(5u), RXBUS_SBUS);   /* SRXL2: no decoder */
+    CHECK_EQ(rxbus_resolve(6u), RXBUS_EXBUS);
+    CHECK_EQ(rxbus_resolve(7u), RXBUS_EXBUS_FAST);
     CHECK_EQ(rxbus_resolve(99u), RXBUS_SBUS);
 }
 
@@ -399,6 +405,73 @@ TEST_CASE(crsf_link_statistics_are_kept_and_numbered_and_not_aged_by_the_bus)
     CHECK_EQ(seq, 0u);
 }
 
+TEST_CASE(the_exbus_adapters_report_channel_packets_and_ignore_requests)
+{
+    rxbus_exbus_t s;
+    rxbus_exbus_t f;
+    rxbus_t *b = rxbus_exbus_init(&s, RXBUS_EXBUS);
+    rxbus_t *bf = rxbus_exbus_init(&f, RXBUS_EXBUS_FAST);
+    uint16_t counts[20];
+    uint8_t w[EXBUS_LEN_MAX];
+    uint8_t req[EXBUS_LEN_MAX];
+    uint8_t got[RXBUS_RAW_MAX];
+    rxbus_frame_t out = { { 0 }, 0, false, false, false, false };
+    rxbus_stats_t st;
+    size_t n;
+    size_t m;
+    unsigned frames = 0u;
+
+    CHECK(rxbus_exbus_init(NULL, RXBUS_EXBUS) == NULL);
+    CHECK_EQ(b->id, RXBUS_EXBUS);
+    CHECK_EQ(bf->id, RXBUS_EXBUS_FAST);
+    CHECK_EQ(rxbus_exbus_init(&s, RXBUS_SBUS)->id, RXBUS_EXBUS);
+    for (unsigned i = 0; i < 20u; ++i) {
+        counts[i] = exbus_from_us((uint16_t)(1000u + 50u * i));
+    }
+    n = exbus_encode_channels(EXBUS_KIND_NO_ANSWER, 5u, counts, 20u, w,
+                              sizeof(w));
+    m = exbus_encode(EXBUS_HEAD_REQUEST, EXBUS_KIND_ANSWER, 5u,
+                     EXBUS_ID_TELEMETRY, NULL, 0u, req, sizeof(req));
+    CHECK_EQ(n, 48u);
+    CHECK_EQ(m, 8u);
+    /* a request is a valid packet and is no channel frame */
+    for (size_t i = 0; i < m; ++i) {
+        CHECK(!b->ops->byte(b, req[i], 100u + (uint32_t)i * 80u, &out));
+    }
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.frames, 0u);
+    CHECK_EQ(b->ops->raw(b, got, sizeof(got)), 0u);
+    for (size_t i = 0; i < n; ++i) {
+        frames += b->ops->byte(b, w[i], 1000u + (uint32_t)i * 80u, &out) ? 1u
+                                                                         : 0u;
+    }
+    CHECK_EQ(frames, 1u);
+    /* 20 channels: the first 16 are shown, in microseconds. */
+    CHECK_EQ(out.n, 16u);
+    CHECK_EQ(out.us[0], 1000u);
+    CHECK_EQ(out.us[15], 1750u);
+    CHECK(!out.failsafe && !out.frame_lost && !out.ch17 && !out.ch18);
+    CHECK_EQ(b->ops->raw(b, got, sizeof(got)), n);
+    CHECK_EQ(memcmp(got, w, n), 0);
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.frames, 1u);
+    CHECK_EQ(st.resyncs, 0u);
+    /* a wrong CRC is counted and gives no frame */
+    w[10] ^= 0x01u;
+    for (size_t i = 0; i < n; ++i) {
+        CHECK(!bf->ops->byte(bf, w[i], 5000u + (uint32_t)i * 40u, &out));
+    }
+    bf->ops->stats(bf, &st);
+    CHECK_EQ(st.bad_tail, 1u);
+    CHECK_EQ(st.frames, 0u);
+    b->ops->resync(b);
+    b->ops->reset(b);
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.frames, 0u);
+    CHECK_EQ(b->ops->raw(b, got, sizeof(got)), 0u);
+    CHECK(b->ops->link == NULL);
+}
+
 int main(void)
 {
     RUN(the_silence_timeouts_are_per_bus_in_ms);
@@ -413,5 +486,6 @@ int main(void)
     RUN(the_sumd_adapter_reports_flags_counters_raw_bytes_and_resyncs);
     RUN(the_crsf_adapter_reports_rc_frames_without_a_failsafe_flag);
     RUN(crsf_link_statistics_are_kept_and_numbered_and_not_aged_by_the_bus);
+    RUN(the_exbus_adapters_report_channel_packets_and_ignore_requests);
     return test_summary("rxbus");
 }

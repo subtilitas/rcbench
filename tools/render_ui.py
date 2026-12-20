@@ -557,6 +557,8 @@ SCREENS = {
     # The same on CRSF: 16 channels and the receiver's link report (RSSI,
     # LQ, SNR) where S.BUS has CH17 and CH18.
     "analyser-crsf": ("analyser-crsf.png", "analyser", "dark"),
+    # EX Bus at 250000 baud: 12 channels in a packet of 32 bytes.
+    "analyser-exbus": ("analyser-exbus.png", "analyser", "dark"),
     "analyser-rbmod-ports": ("analyser-rbmod-ports.png", "analyser", "dark"),
     "analyser-rbmod-stopped": ("analyser-rbmod-stopped.png", "analyser",
                                "dark"),

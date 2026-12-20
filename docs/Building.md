@@ -50,6 +50,7 @@ rcbench/
     sbus/                 S.BUS decoder and encoder; no pin driver
     sumd/                 SUMD (Graupner HoTT) decoder and encoder; no pin driver
     crsf/                 CRSF (Crossfire) decoder and encoder: RC channels and link statistics; no pin driver
+    exbus/                JETI EX Bus packet decoder and encoder, read only; no pin driver
     rxuart/               receiver line: line formats, DMA ring reader, bursts, block queue · rp2350: rxu_line.pio · rxu_line
     openyge/              OpenYGE framing, CRC, status and parameter cache; no pin driver
     pdmini/               PD mini driver · PIO UART
@@ -114,7 +115,7 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 
 | Module | panel | iomcu | host |
 | --- | :-: | :-: | :-: |
-| `gfx` · `touch` · `ui` · `settings` · `logfile` · `files` · `sumd` · `crsf` | yes | | yes |
+| `gfx` · `touch` · `ui` · `settings` · `logfile` · `files` · `sumd` · `crsf` · `exbus` | yes | | yes |
 | `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `fwupdate` | yes | yes | yes |
 | `artwork` · `esc` · `webaccess` · `clock` | yes | | yes |
 | `ppm` · `i2c_txq` | | yes | yes |

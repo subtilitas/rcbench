@@ -11,6 +11,7 @@
 #include "rx_link_rig.h"
 
 #include "crsf.h"
+#include "exbus.h"
 #include "sumd.h"
 
 /* Queues @p n bytes whose first character arrives at @p at_us, one character
@@ -74,6 +75,24 @@ static void crsf_link_frame(uint32_t at_us, uint8_t rssi, uint8_t lq)
                                  sizeof(w));
 
     bytes(at_us, w, n, 25u, 0u);
+}
+
+/* An EX Bus channel packet of @p n channels, channel 1 at @p ch0 us, the rest
+ * 1500us, on the line of @p id (80us or 40us a character). */
+static void exbus_frame(uint32_t at_us, rxbus_id_t id, unsigned n,
+                        uint16_t ch0, uint8_t flags_on_5)
+{
+    uint16_t c[EXBUS_CH_MAX];
+    uint8_t w[EXBUS_LEN_MAX];
+    size_t len;
+
+    for (unsigned i = 0; i < n; ++i) {
+        c[i] = exbus_from_us(1500u);
+    }
+    c[0] = exbus_from_us(ch0);
+    len = exbus_encode_channels(EXBUS_KIND_NO_ANSWER, 7u, c, n, w, sizeof(w));
+    CHECK(len > 0u);
+    bytes(at_us, w, len, rxbus_char_us(id), flags_on_5);
 }
 
 static void open_crsf(unsigned port)
@@ -328,6 +347,49 @@ TEST_CASE(a_crsf_frame_after_a_framing_error_decodes_and_a_bad_crc_is_counted)
     CHECK_EQ(f.stats.bad_tail, 1u);
 }
 
+TEST_CASE(the_line_opens_for_exbus_at_both_rates_and_a_channel_packet_comes_out)
+{
+    const rxbus_id_t ids[2] = { RXBUS_EXBUS, RXBUS_EXBUS_FAST };
+
+    for (unsigned k = 0; k < 2u; ++k) {
+        rx_link_feed_t f;
+
+        rig_fresh(ids[k]);
+        open_line(3u);
+        CHECK_EQ(h.last_bus, ids[k]);
+        CHECK_EQ(h.last_port, 3u);
+        exbus_frame(h.now_us + 2000u, ids[k], 16u, 1234u, 0u);
+        ms(40u);
+        f = feed();
+        CHECK(f.have);
+        CHECK_EQ(f.bus, ids[k]);
+        CHECK_EQ(f.frame.n, 16u);
+        CHECK_EQ(f.frame.us[0], 1234u);
+        CHECK_EQ(f.frame.us[15], 1500u);
+        CHECK(!f.frame.failsafe);
+        CHECK_EQ(f.raw_len, 40u);
+        CHECK_EQ(f.raw[0], EXBUS_HEAD_CHANNELS);
+        CHECK_EQ(f.stats.frames, 1u);
+    }
+}
+
+TEST_CASE(exbus_is_silent_after_200ms_at_the_limit)
+{
+    rig_fresh(RXBUS_EXBUS_FAST);
+    open_line(0u);
+    exbus_frame(h.now_us + 1000u, RXBUS_EXBUS_FAST, 8u, 1500u, 0u);
+    ms(30u);
+    CHECK(feed().have);
+    CHECK_EQ(rxbus_silent_ms(RXBUS_EXBUS_FAST), 200u);
+    while ((uint32_t)(now_ms - g_l.frame_ms) < 199u) {
+        ms(1u);
+    }
+    CHECK(!feed().silent);
+    ms(1u);
+    CHECK(feed().silent);
+    CHECK(!feed().frame.failsafe);
+}
+
 TEST_CASE(the_set_hands_out_the_decoders_and_nothing_for_the_rest)
 {
     rxbus_set_t set;
@@ -337,6 +399,8 @@ TEST_CASE(the_set_hands_out_the_decoders_and_nothing_for_the_rest)
     CHECK(rxbus_set_get(&set, RXBUS_SBUS) == &set.sbus.base);
     CHECK(rxbus_set_get(&set, RXBUS_SUMD) == &set.sumd.base);
     CHECK(rxbus_set_get(&set, RXBUS_CRSF) == &set.crsf.base);
+    CHECK(rxbus_set_get(&set, RXBUS_EXBUS) == &set.exbus.base);
+    CHECK(rxbus_set_get(&set, RXBUS_EXBUS_FAST) == &set.exbus_fast.base);
     CHECK(rxbus_set_get(&set, RXBUS_IBUS) == NULL);
     CHECK(rxbus_set_get(&set, (rxbus_id_t)RXBUS_COUNT) == NULL);
     CHECK(rxbus_set_get(NULL, RXBUS_SBUS) == NULL);
@@ -364,6 +428,8 @@ int main(void)
     RUN(crsf_link_values_expire_3000ms_after_the_report_when_the_stream_stops);
     RUN(a_crsf_report_that_is_not_repeated_expires_though_frames_keep_coming);
     RUN(a_crsf_frame_after_a_framing_error_decodes_and_a_bad_crc_is_counted);
+    RUN(the_line_opens_for_exbus_at_both_rates_and_a_channel_packet_comes_out);
+    RUN(exbus_is_silent_after_200ms_at_the_limit);
     RUN(the_set_hands_out_the_decoders_and_nothing_for_the_rest);
     return test_summary("rx_link_buses");
 }
