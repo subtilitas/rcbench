@@ -4603,6 +4603,43 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         }
         return;
     }
+    if (strcmp(view, "analyser-raw-nodata-rbmod") == 0) {
+        /* No frame decoded, 16 outputs mapped and the supply box shown:
+         * the counters stand under the list, which is two full columns. */
+        rx_pass_feed_t p;
+
+        memset(&p, 0, sizeof(p));
+        p.up = true;
+        p.has_page = true;
+        p.known = true;
+        p.enabled = true;
+        p.want_on = true;
+        p.state = (uint8_t)LINK_RXP_LIVE;
+        p.nch = 16u;
+        p.fed = 0xFFFFu;
+        p.pulsing = 0xFFFFu;
+        settings_set_armed(NULL);
+        for (unsigned k = 0u; k < 16u; ++k) {
+            settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
+            (void)rxp_map_set(k, (uint16_t)(k + 1u));
+            p.us[k] = (uint16_t)(1000u + 50u * k);
+        }
+        settings_set_armed(router_armed);
+        rxp_ui_feed(&p);
+        f.have = false;
+        f.gen = 0u;
+        f.now_ms = 1000u;
+        f.bytes = 3125u;
+        f.bursts = 125u;
+        f.parity = 120u;
+        f.framing = 3u;
+        f.lost = 40u;
+        f.dropped = 7u;
+        analyser_screen_feed(&f);
+        ui_router_tick(0.02f);
+        tap(IN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
+        return;
+    }
     if (strcmp(view, "analyser-raw-long-rbmod") == 0) {
         /* The longest frame RAW DATA holds, 72 bytes of SUMD, with the
          * supply box shown: the byte rows close up and the line counters
@@ -4694,7 +4731,8 @@ static void pose_analyser_views(ui_screen_id_t id, const char *view)
     if (id == SCREEN_ANALYSER && render_rxbus_view(view)) {
         render_rxbus_pose(view);
     } else if (id == SCREEN_ANALYSER
-               && strcmp(view, "analyser-silent") != 0) {
+               && strcmp(view, "analyser-silent") != 0
+               && strcmp(view, "analyser-raw-nodata-rbmod") != 0) {
         /*
          * Fed through the real S.BUS decoder frame by frame with the channels
          * moving; a still frame shows sixteen straight lines.

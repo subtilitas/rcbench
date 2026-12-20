@@ -171,12 +171,21 @@ Panel sie verloren haben (LOST, DROPPED).
 
 ![ROHDATEN mit den Leitungszählern](img/de/analyser-raw-lineerr.png)
 
-Die Byte-Zeilen stehen bis zu 7 Zeilen (56 Bytes) 24px auseinander, darüber
-18px, sodass die Zeilen darunter spätestens bei Körper-y 380 enden, über dem
-Feld PROG 5V, bei einem Frame von bis zu 72 Bytes (SUMD 69, CRSF 64, EX Bus
-32, S.BUS 25).
+Die Blöcke von ROHDATEN haben feste Plätze: das Bytegitter in den linken
+278px ab Körper-y 112, die Liste der Ausgänge, die der Empfänger steuert
+([Empfänger auf PWM-Ausgängen](#empfänger-auf-pwm-ausgängen)), ab x 308 und die
+vier Zeilen (Bytezahl, Decoderzähler, zwei Zeilen Leitungszähler) unter
+beiden, ab y 300 im Abstand von 20px. Die Zeilen enden bei y 376, über dem
+Feld PROG 5V bei y 380. Die Byte-Zeilen stehen bis zu 8 Zeilen (64 Bytes)
+24px auseinander, darüber 18px, sodass ein Frame von bis zu 72 Bytes (SUMD 69,
+CRSF 64, EX Bus 32, S.BUS 25) über y 300 endet. Die Liste hat 8 Zeilen je
+Spalte, zwei Spalten für 9 bis 16 Ausgänge. Ohne dekodierten Frame steht der
+Text "Noch keine Daten dekodiert." an der Stelle des Gitters; die Zeilen der
+Bytezahl und des Decoders entfallen.
 
 ![ROHDATEN mit einem 72-Byte-Frame und dem Feld PROG 5V](img/de/analyser-raw-long-rbmod.png)
+
+![ROHDATEN ohne Frame, mit 16 zugeordneten Ausgängen und dem Feld PROG 5V](img/de/analyser-raw-nodata-rbmod.png)
 
 ## S.BUS
 

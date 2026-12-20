@@ -583,6 +583,9 @@ SCREENS = {
     # the PROG 5V box under it: the lines stay above the box.
     "analyser-raw-long-rbmod": ("analyser-raw-long-rbmod.png", "analyser",
                                 "dark"),
+    # RAW DATA with no frame decoded, 16 outputs mapped and the box shown.
+    "analyser-raw-nodata-rbmod": ("analyser-raw-nodata-rbmod.png", "analyser",
+                                  "dark"),
     # MOTOR & ESC > PROGRAM: the registry's list, its STICK MENU row.
     "motor-program": ("motor-program.png", "motor", "dark"),
     "motor-wire-connect": ("motor-wire-connect.png", "motor", "dark"),

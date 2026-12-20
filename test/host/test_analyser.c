@@ -571,34 +571,138 @@ TEST_CASE(line_err_is_the_sum_of_parity_framing_lost_and_dropped)
     free(ref);
 }
 
-/* Pins: for every frame length RAW DATA holds, the lines under the bytes end
- * above the supply box, which clears the card from its top down. */
-TEST_CASE(the_lines_under_the_bytes_end_above_the_supply_box_for_every_length)
+/** @brief Whether two rectangles share a pixel; an empty one shares none. */
+static bool rects_meet(gfx_rect_t a, gfx_rect_t b)
 {
-    /* The longest frame of each bus: S.BUS 25, SUMD 69, CRSF 64, EX Bus
-     * 32 (RXBUS_RAW_MAX holds them all). */
-    static const unsigned longest[] = { 25u, 32u, 64u, 69u, RXBUS_RAW_MAX };
+    return a.w > 0 && a.h > 0 && b.w > 0 && b.h > 0
+           && a.x < b.x + b.w && b.x < a.x + a.w
+           && a.y < b.y + b.h && b.y < a.y + a.h;
+}
 
-    for (unsigned k = 0; k < sizeof(longest) / sizeof(longest[0]); ++k) {
-        CHECK(analyser_screen_raw_foot(longest[k])
-              <= analyser_screen_box_top());
-    }
-    /* Four rows of 24px for the frames up to 32 bytes, as many rows as the
-     * bytes need at 24px up to 7 rows, then 18px apart. */
-    CHECK_EQ(analyser_screen_raw_foot(0u), 112 + 4 * 24 + 12 + 88);
-    CHECK_EQ(analyser_screen_raw_foot(32u), 112 + 4 * 24 + 12 + 88);
-    CHECK_EQ(analyser_screen_raw_foot(33u), 112 + 5 * 24 + 12 + 88);
-    CHECK_EQ(analyser_screen_raw_foot(56u), 112 + 7 * 24 + 12 + 88);
-    CHECK_EQ(analyser_screen_raw_foot(57u), 112 + 8 * 18 + 12 + 88);
-    CHECK_EQ(analyser_screen_raw_foot(72u), 112 + 9 * 18 + 12 + 88);
-    CHECK_EQ(analyser_screen_raw_foot(500u), analyser_screen_raw_foot(72u));
-    for (unsigned n = 0; n <= RXBUS_RAW_MAX + 8u; ++n) {
-        if (analyser_screen_raw_foot(n) > analyser_screen_box_top()) {
-            T_FAIL("a frame of %u bytes ends its lines at %d, box at %d", n,
-                   analyser_screen_raw_foot(n), analyser_screen_box_top());
-            return;
+/** @brief Whether @p r lies inside @p in; an empty one always does. */
+static bool rect_inside(gfx_rect_t r, gfx_rect_t in)
+{
+    return r.w <= 0 || r.h <= 0
+           || (r.x >= in.x && r.y >= in.y && r.x + r.w <= in.x + in.w
+               && r.y + r.h <= in.y + in.h);
+}
+
+/* Pins: for every bus, frame length from 0 to 80 bytes, count of mapped
+ * outputs from 0 to 16, with and without a frame, in both languages, the
+ * blocks RAW DATA draws are inside the card and share no pixel. */
+TEST_CASE(the_blocks_of_raw_data_never_overlap_and_stay_in_the_card)
+{
+    static const ui_lang_t langs[] = { UI_LANG_EN, UI_LANG_DE };
+    int bad = 0;
+
+    for (unsigned lg = 0; lg < 2u; ++lg) {
+        ui_text_set_language(langs[lg]);
+        for (unsigned bus = 0; bus < (unsigned)RXBUS_COUNT; ++bus) {
+            for (unsigned have = 0; have < 2u; ++have) {
+                for (unsigned len = 0; len <= 80u; ++len) {
+                    for (unsigned n = 0; n <= 16u; ++n) {
+                        analyser_raw_layout_t l;
+                        const gfx_rect_t *r[8];
+                        unsigned k = 0;
+
+                        analyser_screen_raw_layout((rxbus_id_t)bus, len,
+                                                   have != 0u, n, &l);
+                        r[k++] = &l.label;
+                        r[k++] = &l.grid;
+                        r[k++] = &l.list;
+                        r[k++] = &l.lines[0];
+                        r[k++] = &l.lines[1];
+                        r[k++] = &l.lines[2];
+                        r[k++] = &l.lines[3];
+                        r[k++] = &l.box;
+                        for (unsigned a = 0; a < k; ++a) {
+                            bad += !rect_inside(*r[a], l.card)
+                                   && r[a] != &l.box;
+                            for (unsigned b = a + 1u; b < k; ++b) {
+                                bad += rects_meet(*r[a], *r[b]);
+                            }
+                        }
+                        /* The box clears the card's foot, inside it. */
+                        bad += l.box.y + l.box.h > l.card.y + l.card.h;
+                    }
+                }
+            }
         }
     }
+    ui_text_set_language(UI_LANG_EN);
+    CHECK_EQ(bad, 0);
+}
+
+/* Pins: the row pitch of the byte grid and the lines' places. */
+TEST_CASE(the_byte_grid_closes_up_past_eight_rows)
+{
+    analyser_raw_layout_t l;
+
+    analyser_screen_raw_layout(RXBUS_SBUS, 25u, true, 0u, &l);
+    CHECK_EQ(l.grid.y, 112);
+    CHECK_EQ(l.grid.h, 3 * 24 + 16);
+    CHECK_EQ(l.lines[0].y, 300);
+    CHECK_EQ(l.lines[3].y, 360);
+    analyser_screen_raw_layout(RXBUS_SUMD, 64u, true, 0u, &l);
+    CHECK_EQ(l.grid.h, 7 * 24 + 16);
+    analyser_screen_raw_layout(RXBUS_SUMD, 65u, true, 0u, &l);
+    CHECK_EQ(l.grid.h, 8 * 18 + 16);
+    analyser_screen_raw_layout(RXBUS_SUMD, 500u, true, 0u, &l);
+    CHECK_EQ(l.grid.h, 8 * 18 + 16);
+    analyser_screen_raw_layout(RXBUS_SBUS, 25u, false, 3u, NULL);
+    /* No frame: no byte count and no decoder line. */
+    analyser_screen_raw_layout(RXBUS_SBUS, 25u, false, 3u, &l);
+    CHECK_EQ(l.lines[0].w, 0);
+    CHECK_EQ(l.lines[1].w, 0);
+    CHECK(l.lines[2].w > 0);
+    CHECK_EQ(l.list.h, 28 + 2 * 24 + 16);
+}
+
+/* Pins: with no frame decoded and 16 outputs mapped, the counters and the
+ * list both show: a change of LOST changes the card below the list and the
+ * list stays as it was. */
+TEST_CASE(counters_and_the_output_list_both_show_with_no_frame)
+{
+    gfx_color_t *ref = malloc((size_t)W * H * sizeof(gfx_color_t));
+    rx_link_feed_t f = line_feed(0u, 0u, 0u, 0u, 14400u, 200u);
+    analyser_raw_layout_t l;
+    int in_counts = 0;
+    int in_list = 0;
+
+    REQUIRE_ALLOC(ref);
+    prog5v_box_publish((uint8_t)PROG_SUPPLY_OFF, 21u,
+                       (uint8_t)PROG5V_HELD_NONE);
+    fresh();
+    for (unsigned k = 0u; k < 16u; ++k) {
+        settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), (float)(k + 1u));
+    }
+    analyser_screen_feed(&f);
+    raw_pane();
+    memcpy(ref, fb, (size_t)W * H * sizeof(gfx_color_t));
+    f.lost = 12345u;
+    f.dropped = 54321u;
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    analyser_screen_raw_layout(RXBUS_SBUS, 0u, false, 16u, &l);
+    for (int y = 0; y < H; ++y) {
+        for (int x = 0; x < 740; ++x) {
+            const bool d = fb[y * W + x] != ref[y * W + x];
+            const gfx_rect_t c = l.lines[2];
+
+            if (d && x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) {
+                ++in_counts;
+            } else if (d && y < l.list.y + l.list.h && x >= l.list.x) {
+                ++in_list;
+            }
+        }
+    }
+    CHECK(in_counts >= 8);
+    CHECK_EQ(in_list, 0);
+    for (unsigned k = 0u; k < 16u; ++k) {
+        settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
+    }
+    prog5v_box_reset();
+    free(ref);
 }
 
 /* Pins: with the box shown and the longest frame held, the counters are
@@ -608,6 +712,7 @@ TEST_CASE(a_72_byte_frame_leaves_the_counters_visible_over_the_box)
 {
     gfx_color_t *ref = malloc((size_t)W * H * sizeof(gfx_color_t));
     rx_link_feed_t f = line_feed(0u, 0u, 0u, 0u, 14400u, 200u);
+    analyser_raw_layout_t l;
     int above = 0;
 
     REQUIRE_ALLOC(ref);
@@ -628,7 +733,8 @@ TEST_CASE(a_72_byte_frame_leaves_the_counters_visible_over_the_box)
     f.lost = 5u;
     analyser_screen_feed(&f);
     scr->render(&cv, 0);
-    for (int y = 0; y < analyser_screen_box_top(); ++y) {
+    analyser_screen_raw_layout(RXBUS_SUMD, RXBUS_RAW_MAX, true, 0u, &l);
+    for (int y = 0; y < l.box.y; ++y) {
         for (int x = 0; x < 740; ++x) {
             above += fb[y * W + x] != ref[y * W + x];
         }
@@ -674,7 +780,9 @@ int main(void)
     RUN(the_feed_gives_each_line_counter_its_own_value);
     RUN(each_line_counter_alone_changes_the_raw_pane);
     RUN(line_err_is_the_sum_of_parity_framing_lost_and_dropped);
-    RUN(the_lines_under_the_bytes_end_above_the_supply_box_for_every_length);
+    RUN(the_blocks_of_raw_data_never_overlap_and_stay_in_the_card);
+    RUN(the_byte_grid_closes_up_past_eight_rows);
+    RUN(counters_and_the_output_list_both_show_with_no_frame);
     RUN(a_72_byte_frame_leaves_the_counters_visible_over_the_box);
     RUN(a_line_that_does_not_listen_shows_no_counts);
     return test_summary("analyser");

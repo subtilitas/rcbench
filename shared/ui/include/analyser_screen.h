@@ -95,20 +95,32 @@ typedef struct {
  */
 void analyser_screen_line(analyser_line_t *out);
 
-/**
- * @brief The bottom of the last line RAW DATA draws under the bytes of a
- *        frame, body y: the line counters' second row ends here.
- * @param raw_len The frame's bytes; more than RXBUS_RAW_MAX count as that.
- * @return The y one past the last row, px.
- */
-int analyser_screen_raw_foot(unsigned raw_len);
+/** @brief Where RAW DATA draws each block, body px: the rectangles do not
+ *         overlap and lie inside the card.  A block that is not drawn is
+ *         0 x 0. */
+typedef struct {
+    gfx_rect_t card;     /**< the left card inside its border             */
+    gfx_rect_t label;    /**< LAST FRAME                                   */
+    gfx_rect_t grid;     /**< the bytes, or "No data decoded yet."         */
+    gfx_rect_t list;     /**< the pass-through's outputs                   */
+    gfx_rect_t lines[4]; /**< the byte count, the decoder's counters, and
+                              two lines of line counters                   */
+    gfx_rect_t box;      /**< the supply box, which clears its area
+                              whether the board has it or not             */
+} analyser_raw_layout_t;
 
 /**
- * @brief The top of the supply box, which clears the card from there down
- *        on a board that has the box and on one that has not.
- * @return Body y, px.
+ * @brief The blocks of RAW DATA.  The widths are those of the widest text
+ *        each line can read in the language shown, every count at its
+ *        largest.
+ * @param bus     The bus shown.
+ * @param raw_len The frame's bytes; more than RXBUS_RAW_MAX count as that.
+ * @param have    Whether a frame is held.
+ * @param n_out   The mapped pass-through outputs, 0 to 16.
+ * @param out     Takes the blocks; NULL does nothing.
  */
-int analyser_screen_box_top(void);
+void analyser_screen_raw_layout(rxbus_id_t bus, unsigned raw_len, bool have,
+                                unsigned n_out, analyser_raw_layout_t *out);
 
 /**
  * @brief Whether a frame is held and how many bytes of it the raw view has.
