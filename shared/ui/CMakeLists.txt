@@ -136,6 +136,7 @@ set(SRCS
     hitec_panel_move.c
     analyser_screen.c
     analyser_lanes.c
+    analyser_raw.c
     analyser_pass.c
     rx_pass_map.c
     rx_pick.c

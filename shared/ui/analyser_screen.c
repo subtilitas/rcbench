@@ -17,6 +17,7 @@
 
 #include "analyser_lanes_int.h"
 #include "analyser_pass.h"
+#include "analyser_raw_int.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
 #include "rx_link.h"
@@ -123,41 +124,10 @@ _Static_assert(CHN_Y + CHN_H <= TEXT_FLOOR,
 #define P5_Y       (LANE_TOP + ROWS * LANE_H + 4)   /**< The box: y 380. */
 _Static_assert(P5_Y + PROG5V_BOX_H <= TEXT_FLOOR,
                "the PROG 5V box ends above the cards' foot");
+_Static_assert(P5_Y == ANR_P5_Y, "the box stands where RAW DATA leaves it");
 _Static_assert(LCARD_W == ANL_LCARD_W, "the lanes know the left card's width");
 _Static_assert(LCARD_W >= PROG5V_BOX_MIN_W, "the box fits the left card");
 _Static_assert(PORT_W >= 240, "the port face holds PROGP01  GPIO 13");
-
-/** @brief RAW DATA's bytes: the first row's top, px. */
-#define RAW_Y       (LCARD_Y + 48)
-#define RAW_PITCH_X 32   /**< A byte's column, 4 cells of 8 x 16, px. */
-#define RAW_PITCH_Y 24   /**< A row of eight bytes, px. */
-#define RAW_PITCH_TIGHT 18  /**< The same for a frame of over 64 bytes, px. */
-#define RAW_ROWS_ROOMY 8    /**< The most rows that keep RAW_PITCH_Y. */
-#define RAW_BAND_Y  300     /**< The lines under the bytes and the list: the
-                                 first one's top, px. */
-#define RAW_BAND_PITCH 20   /**< Their pitch, px. */
-#define RAW_LINES   4       /**< The lines: bytes, decoder, two of counts. */
-#define RAW_LIST_X  (PAD + 300)  /**< The pass-through list's left, px. */
-#define RAW_LIST_Y  (LCARD_Y + 14) /**< Its top, px. */
-
-/*
- * RAW DATA's blocks, left to right and top down: the label and the byte
- * grid in the left 278px, the pass-through list from x 308, and under both,
- * from y 300, four lines of 16px at a 20px pitch that end above the supply
- * box at y 380.  The grid takes 8 rows of 24px or 9 of 18px at most; the
- * list 8 rows.
- */
-_Static_assert(RAW_Y + (RAW_ROWS_ROOMY - 1) * RAW_PITCH_Y + 16 <= RAW_BAND_Y,
-               "eight roomy rows of bytes end above the lines");
-_Static_assert(RAW_Y + ((((int)RXBUS_RAW_MAX + 7) / 8) - 1) * RAW_PITCH_TIGHT
-                   + 16 <= RAW_BAND_Y,
-               "the longest frame's rows end above the lines");
-_Static_assert(RAW_LIST_Y + 28 + 7 * 24 + 16 <= RAW_BAND_Y,
-               "eight rows of the list end above the lines");
-_Static_assert(RAW_BAND_Y + (RAW_LINES - 1) * RAW_BAND_PITCH + 16 <= P5_Y,
-               "the lines end above the supply box");
-_Static_assert(PAD + 14 + 7 * RAW_PITCH_X + 16 <= RAW_LIST_X,
-               "the byte grid ends left of the list");
 
 /** @brief The pane tabs' labels, CHANNELS and RAW DATA. */
 static const ui_text_id_t k_tab_labels[] = { TX_AN_TAB_CHANNELS,
@@ -916,208 +886,19 @@ static const char *tail_label(void)
 }
 
 /**
- * @brief The rows the raw bytes take: four at least, so a 25-byte frame
- *        keeps its place, and a longer frame as many as it needs.
- * @param raw_len The frame's bytes.
- * @return The rows.
- */
-static int raw_rows(unsigned raw_len)
-{
-    return (raw_len > 32u) ? (int)((raw_len + 7u) / 8u) : 4;
-}
-
-/**
- * @brief The pitch of the byte rows: RAW_PITCH_Y up to RAW_ROWS_ROOMY rows,
- *        RAW_PITCH_TIGHT beyond, so the grid of the longest frame ends
- *        above the lines under it.
- * @param rows The rows.
- * @return The pitch, px.
- */
-static int raw_pitch(int rows)
-{
-    return rows <= RAW_ROWS_ROOMY ? RAW_PITCH_Y : RAW_PITCH_TIGHT;
-}
-
-/**
- * @brief The line of the byte count and the frame gap.
- * @param buf     Takes it.
- * @param n       Its size.
- * @param bus     The bus.
- * @param raw_len The frame's bytes.
- */
-static void bytes_line(char *buf, size_t n, rxbus_id_t bus, unsigned raw_len)
-{
-    const uint32_t gap = rxbus_gap_us(bus);
-
-    if (gap != 0u) {
-        snprintf(buf, n, TR(AN_BYTES), raw_len, (unsigned)gap);
-    } else {
-        snprintf(buf, n, TR(AN_BYTES_LEN), raw_len);
-    }
-}
-
-/**
- * @brief The line of the decoder's counters.
- * @param buf    Takes it.
- * @param n      Its size.
- * @param bus    The bus: its last counter's name.
- * @param resync The resynchronised bytes.
- * @param tail   The frames with a wrong tail.
- */
-static void decoder_line(char *buf, size_t n, rxbus_id_t bus, uint32_t resync,
-                         uint32_t tail)
-{
-    snprintf(buf, n, "%s %u   %s %u", TR(AN_STAT_RESYNC), (unsigned)resync,
-             rxbus_tail_is_crc(bus) ? TR(AN_STAT_BAD_CRC)
-                                    : TR(AN_STAT_BAD_TAIL), (unsigned)tail);
-}
-
-/**
- * @brief The two lines of line counters, as text.
- * @param l     The counters.
- * @param run   Whether the line listens; else every count reads `---`.
- * @param first Takes PARITY, FRAMING, LOST and DROPPED.
- * @param second Takes BYTES and BURSTS.
- * @param n     The size of each.
- */
-static void count_lines(const analyser_line_t *l, bool run, char *first,
-                        char *second, size_t n)
-{
-    char v[6][12];
-    const uint32_t k[6] = { l->parity, l->framing, l->lost, l->dropped,
-                            l->bytes, l->bursts };
-
-    for (unsigned i = 0; i < 6u; ++i) {
-        if (run) {
-            snprintf(v[i], sizeof(v[i]), "%u", (unsigned)k[i]);
-        } else {
-            snprintf(v[i], sizeof(v[i]), "---");
-        }
-    }
-    snprintf(first, n, "%s %s   %s %s   %s %s   %s %s", TR(AN_STAT_PARITY),
-             v[0], TR(AN_STAT_FRAMING), v[1], TR(AN_STAT_LOST), v[2],
-             TR(AN_STAT_DROPPED), v[3]);
-    snprintf(second, n, "%s %s   %s %s", TR(AN_STAT_BYTES), v[4],
-             TR(AN_STAT_BURSTS), v[5]);
-}
-
-/**
- * @brief A rectangle from ints.
- * @param x The left edge.
- * @param y The top.
- * @param w The width.
- * @param h The height.
- * @return The rectangle.
- */
-static gfx_rect_t rect_of(int x, int y, int w, int h)
-{
-    return (gfx_rect_t){ (int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h };
-}
-
-void analyser_screen_raw_layout(rxbus_id_t bus, unsigned raw_len, bool have,
-                                unsigned n_out, analyser_raw_layout_t *out)
-{
-    /* The widest each line can read: every count at its largest. */
-    const analyser_line_t big = { .bytes = UINT32_MAX, .bursts = 65535u,
-                                  .parity = 65535u, .framing = 65535u,
-                                  .lost = 65535u, .dropped = 65535u };
-    const int x = PAD + 14;
-    char text[96];
-    char second[96];
-    int w[RAW_LINES];
-
-    if (out == NULL) {
-        return;
-    }
-    memset(out, 0, sizeof(*out));
-    if (raw_len > RXBUS_RAW_MAX) {
-        raw_len = RXBUS_RAW_MAX;
-    }
-    out->card = rect_of(PAD + 1, LCARD_Y + 1, LCARD_W - 2, LCARD_H - 2);
-    out->label = rect_of(x, LCARD_Y + 14,
-                         gfx_text_width(AN_FONT_LABEL, TR(AN_LAST_FRAME), 1),
-                         20);
-    if (have) {
-        const int rows = raw_rows(raw_len);
-
-        out->grid = rect_of(x, RAW_Y, 8 * RAW_PITCH_X - 16,
-                            (rows - 1) * raw_pitch(rows) + 16);
-        bytes_line(text, sizeof(text), bus, raw_len);
-        w[0] = gfx_text_width(AN_FONT_FINE, text, 1);
-        decoder_line(text, sizeof(text), bus, UINT32_MAX, UINT32_MAX);
-        w[1] = gfx_text_width(AN_FONT_FINE, text, 1);
-    } else {
-        out->grid = rect_of(x, LCARD_Y + 48,
-                            gfx_text_width(AN_FONT_LABEL, TR(AN_NOTHING_YET), 1),
-                            20);
-        w[0] = 0;
-        w[1] = 0;
-    }
-    count_lines(&big, true, text, second, sizeof(text));
-    w[2] = gfx_text_width(AN_FONT_FINE, text, 1);
-    w[3] = gfx_text_width(AN_FONT_FINE, second, 1);
-    for (int i = 0; i < RAW_LINES; ++i) {
-        out->lines[i] = rect_of(x, RAW_BAND_Y + i * RAW_BAND_PITCH, w[i],
-                                w[i] > 0 ? 16 : 0);
-    }
-    out->list = analyser_pass_list_rect(RAW_LIST_X, RAW_LIST_Y, n_out);
-    out->box = rect_of(PAD, P5_Y, LCARD_W, PROG5V_BOX_H);
-}
-
-/**
- * @brief RAW DATA: the last frame's bytes, eight to a row, the header and
- *        footer in the accent colour, the list of the mapped outputs, then
- *        under both the byte count, the decoder's counters and the line
- *        counters.  Every block stands where analyser_screen_raw_layout()
- *        puts it.
+ * @brief RAW DATA: the blocks stand where analyser_screen_raw_layout()
+ *        puts them (analyser_raw.c).
  * @param c The canvas.
  */
 static void draw_raw(gfx_canvas_t *c)
 {
-    rxp_row_t rows[16];
-    analyser_raw_layout_t l;
-    char first[96];
-    char second[96];
+    const analyser_raw_view_t v = {
+        .bus = shown_bus(), .have = s.have, .raw = s.raw,
+        .raw_len = s.raw_len, .stats = s.stats, .line = s.line,
+        .run = s.status == (uint8_t)RX_LINK_S_RUN,
+    };
 
-    analyser_screen_raw_layout(shown_bus(), s.raw_len, s.have, rxp_rows(rows),
-                               &l);
-    gfx_text(c, l.label.x, l.label.y, TR(AN_LAST_FRAME), AN_FONT_LABEL,
-             ui_theme_color(UI_C_TEXT_DIM), 1);
-    analyser_pass_draw_list(c, l.list.x, l.list.y);
-    count_lines(&s.line, s.status == (uint8_t)RX_LINK_S_RUN, first, second,
-                sizeof(first));
-    if (!s.have) {
-        gfx_text(c, l.grid.x, l.grid.y, TR(AN_NOTHING_YET), AN_FONT_LABEL,
-                 ui_theme_color(UI_C_TEXT_FAINT), 1);
-    } else {
-        /* Header and footer called out, because those are the two bytes
-         * that decide whether the twenty-three between them meant
-         * anything. */
-        const int pitch = raw_pitch(raw_rows(s.raw_len));
-        char line[96];
-
-        for (unsigned i = 0; i < s.raw_len; ++i) {
-            const int col = (int)(i % 8u), row = (int)(i / 8u);
-            char hex[8];
-            snprintf(hex, sizeof(hex), "%02X", s.raw[i]);
-            const bool ends = (i == 0u) || (i + 1u == s.raw_len);
-            gfx_text(c, l.grid.x + col * RAW_PITCH_X, l.grid.y + row * pitch,
-                     hex, AN_FONT_FINE,
-                     ends ? ui_theme_color(UI_C_ACCENT)
-                          : ui_theme_color(UI_C_TEXT), 1);
-        }
-        bytes_line(line, sizeof(line), shown_bus(), s.raw_len);
-        gfx_text(c, l.lines[0].x, l.lines[0].y, line, AN_FONT_FINE,
-                 ui_theme_color(UI_C_TEXT_DIM), 1);
-        decoder_line(line, sizeof(line), shown_bus(), s.stats.resyncs,
-                     s.stats.bad_tail);
-        gfx_text(c, l.lines[1].x, l.lines[1].y, line, AN_FONT_FINE,
-                 ui_theme_color(UI_C_TEXT_FAINT), 1);
-    }
-    gfx_text(c, l.lines[2].x, l.lines[2].y, first, AN_FONT_FINE,
-             ui_theme_color(UI_C_TEXT_FAINT), 1);
-    gfx_text(c, l.lines[3].x, l.lines[3].y, second, AN_FONT_FINE,
-             ui_theme_color(UI_C_TEXT_FAINT), 1);
+    analyser_raw_draw(c, &v);
 }
 
 /**

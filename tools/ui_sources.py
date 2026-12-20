@@ -215,6 +215,7 @@ SOURCES = [
     "protocols/hitec/hitec_wire.c",
     "shared/ui/analyser_screen.c",
     "shared/ui/analyser_lanes.c",
+    "shared/ui/analyser_raw.c",
     "shared/ui/analyser_pass.c",
     "shared/ui/rx_pass_map.c",
     "shared/ui/rx_pick.c",

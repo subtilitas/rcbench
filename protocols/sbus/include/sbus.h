@@ -153,7 +153,7 @@ bool sbus_decode_byte(sbus_decoder_t *d, uint8_t byte, uint32_t now_us,
  * | --- | --- | --- |
  * | FUTABA | 1024 is 1500us | 0.625us a count |
  * | FRSKY (EdgeTX) | 992 is 1500us | 0.625us a count |
- * | RADIOLINK | 171 is 988us | 1024 / 1703 us a count (0.601) |
+ * | RADIOLINK | 171 is 988us | 1024/1703us a count (0.601) |
  *
  * Futaba defined the protocol, so FUTABA is the default.  The counts a
  * receiver sends for a transmitter at -100%, 0% and +100% (988, 1500 and
