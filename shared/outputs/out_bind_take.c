@@ -204,7 +204,11 @@ outbind_take_t outbind_take_check_on(const outbind_board_t *bd,
     const uint32_t bit = (uint32_t)1u << index;
     outbind_t moved = *b;
     moved.pins[loser] &= ~bit;
+    moved.copy_ch[index] = 0u;
     moved.proto = taker;
+    if (taker == OUTBIND_PROTO_COPY && !outbind_has_sbus(&moved)) {
+        return OUTBIND_TAKE_NO_BUS;
+    }
     in->keeps = bits_in(moved.pins[loser]);
     const uint8_t used = outbind_channels_used(&moved);
     in->free = (used < LINK_OUT_CHANNELS)
@@ -226,6 +230,9 @@ outbind_take_t outbind_take_check_on(const outbind_board_t *bd,
     }
 
     moved.pins[taker] |= bit;
+    /* The S.BUS pin moving away takes the copies of its line with it, and a
+     * pin that joins COPY S.BUS takes a free channel. */
+    outbind_copy_settle(&moved);
     in->channel = first_channel(&moved, pin->gpio);
     if (after != NULL) {
         *after = moved;

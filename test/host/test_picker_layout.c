@@ -269,7 +269,8 @@ TEST_CASE(the_list_holds_four_ports_in_a_second_column)
         CHECK(picker_screen_list_open());
         const uint8_t rows = (uint8_t)(OUTBIND_PROTOS + 4u);
         for (uint8_t i = 0; i < rows; ++i) {
-            if (!outbind_proto_offered(i) && i < OUTBIND_PROTOS) {
+            if (i < OUTBIND_PROTOS
+                && !outbind_proto_offered_in(picker_screen_binding(), i)) {
                 CHECK_EQ(picker_screen_list_row(i).w, 0);
                 continue;
             }
@@ -278,7 +279,8 @@ TEST_CASE(the_list_holds_four_ports_in_a_second_column)
             CHECK(r.y + r.h + 8 <= PK_FOOT);
             for (uint8_t o = (uint8_t)(i + 1u); o < rows; ++o) {
                 gfx_rect_t both;
-                if (o < OUTBIND_PROTOS && !outbind_proto_offered(o)) {
+                if (o < OUTBIND_PROTOS
+                    && !outbind_proto_offered_in(picker_screen_binding(), o)) {
                     continue;
                 }
                 CHECK(!gfx_rect_intersect(r, picker_screen_list_row(o),

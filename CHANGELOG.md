@@ -24,6 +24,14 @@ history is in git.
   `sbus_link` writes `SBUS_CTL` `FLAGS` when they change and every 1,000ms and
   reads `FRAMES` and `NOT_SENT` ([S.BUS servos](docs/Servo.md#sbus-servos),
   [S.BUS servos on J2](docs/Carrier.md#sbus-servos-on-j2)).
+- OUTPUTS offers COPY S.BUS beside an S.BUS pin: a PWM pin at 50Hz that
+  carries the pulse of one channel of the S.BUS line. The channel 1 to 8 is
+  chosen per pin in a list of CH 1 to CH 8 and REMOVE that opens on a tick and
+  on a tap on the pin, on the grid and on the board view; the cell reads
+  `COPY S.BUS CHn`, the key's tag `COPY`. A copy takes a slot and no channel;
+  the line and up to 7 copies fill the page. A copy is a PWM slot of one channel
+  inside the S.BUS slot's run on the page and reads back as one
+  ([PWM copy of an S.BUS channel](docs/Link.md#pwm-copy-of-an-sbus-channel)).
 - SERVO on an S.BUS output: a position, a sweep, a hold and a resume go to the
   IOmcu only after it acknowledged `SBUS_CTL` `SERVO` with the servo the
   command names (`servo_link_sbus_ack()`); until then the command waits and is

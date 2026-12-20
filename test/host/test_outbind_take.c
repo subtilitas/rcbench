@@ -30,7 +30,7 @@
 
 /* The protocol table's order (the_protocol_table_is_the_one_named_here). */
 enum { P_OFF, P_SERVO, P_MOTOR, P_PPM, P_D300, P_D600, P_D300B, P_D600B,
-       P_SBUS, P_SBUS_FAST };
+       P_SBUS, P_SBUS_FAST, P_COPY };
 
 /* A binding that was read, with no port and no interface. */
 static const outbind_take_ctx_t k_read = { .read = true };
@@ -109,11 +109,13 @@ TEST_CASE(the_protocol_table_is_the_one_named_here)
     static const char *const names[OUTBIND_PROTOS] = {
         "OFF", "SERVO PWM", "MOTOR PWM", "PPM", "DSHOT300", "DSHOT600",
         "DSHOT300 BIDIR", "DSHOT600 BIDIR", "S.BUS", "S.BUS FAST",
+        "COPY S.BUS",
     };
     for (uint8_t i = 0; i < OUTBIND_PROTOS; ++i) {
         CHECK_STR_EQ(outbind_protos()[i].name, names[i]);
     }
-    CHECK_EQ(P_SBUS_FAST + 1, (int)OUTBIND_PROTOS);
+    CHECK_EQ(P_COPY + 1, (int)OUTBIND_PROTOS);
+    CHECK_EQ(P_COPY, (int)OUTBIND_PROTO_COPY);
 }
 
 /*
@@ -605,8 +607,8 @@ TEST_CASE(moving_a_pin_back_restores_the_binding_bit_for_bit)
         if (pins[i].reserved) {
             continue;
         }
-        for (uint8_t l = 1; l < OUTBIND_PROTOS; ++l) {
-            for (uint8_t t = 1; t < OUTBIND_PROTOS; ++t) {
+        for (uint8_t l = 1; l < OUTBIND_PROTO_COPY; ++l) {
+            for (uint8_t t = 1; t < OUTBIND_PROTO_COPY; ++t) {
                 outbind_t b, after, back;
                 if (t == l) {
                     continue;
@@ -655,8 +657,8 @@ TEST_CASE(the_binding_after_survives_trim_unchanged)
 {
     const outbind_pin_t *pins = outbind_pins(PICO);
     for (uint8_t i = 0; i < outbind_pin_count(PICO); ++i) {
-        for (uint8_t l = 1; !pins[i].reserved && l < OUTBIND_PROTOS; ++l) {
-            for (uint8_t t = 1; t < OUTBIND_PROTOS; ++t) {
+        for (uint8_t l = 1; !pins[i].reserved && l < OUTBIND_PROTO_COPY; ++l) {
+            for (uint8_t t = 1; t < OUTBIND_PROTO_COPY; ++t) {
                 outbind_t b, after;
                 if (t == l || !sweep_start(&b, i, l, t)
                     || outbind_take_check(&b, i, t, &k_read, &after, NULL)

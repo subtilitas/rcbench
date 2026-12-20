@@ -1360,9 +1360,19 @@ den das Silizium abgelehnt hat), weil sie ein eigener PWM-Slot ist.
 
 `test_sbus_copy` liest den kodierten Frame und den Puls für jeden der 8 Kanäle,
 beide Reihenfolgen beim Konfigurieren der Slots, die Endpunkte des Kanals, SAFE,
-einen Fehler und einen Timeout sowie die genannten Ablehnungen. Nicht gebaut:
-der OUTPUTS-Eintrag des Panels für eine Kopie. Eine Kopie schreibt ein Schreiber
-der OUTPUTS-Page.
+einen Fehler und einen Timeout sowie die genannten Ablehnungen.
+
+OUTPUTS des Panels bietet einen Eintrag, COPY S.BUS, solange ein S.BUS-Pin
+gebunden ist; der Kanal 1 bis 8 wird je Pin in einer Liste mit 9 Zeilen gewählt
+([Screens](Screens-de.md#outputs)). `outbind_to_slots()` schreibt eine Kopie als
+PWM-Slot mit 50Hz und einem Kanal, dem ersten Kanal des S.BUS-Slots plus dem
+Kanal des Pins minus 1, und ohne Kanalbudget; `outbind_from_slots()` liest einen
+PWM-Slot mit einem Kanal im Bereich des S.BUS-Slots als Kopie zurück und lehnt
+eine Page mit zwei Kopien eines Kanals ab. `test_out_copy` hält die Page für
+jeden der 8 Kanäle, das Annehmen beider Slots durch die Bank in jeder
+Reihenfolge, den Round-Trip und das Entfernen des S.BUS-Pins;
+`test_outputs_screen_copy` und `test_picker_screen_copy` halten die Liste im
+Raster und auf dem Board.
 
 ### Die INA3221-Map und ihre Fenster
 

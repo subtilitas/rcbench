@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "board_drawing.h"
+#include "copy_pick.h"
 #include "link_pages.h"
 #include "outputs_screen.h"
 #include "outputs_screen_int.h"
@@ -62,6 +63,7 @@ void picker_screen_set_binding(const outbind_t *b)
         pk_touched();
         /* A card asking about a pin of the binding before closes. */
         pin_take_follow(PIN_TAKE_BOARD, &s.bind, !s.unread);
+        copy_pick_follow(COPY_PICK_BOARD, &s.bind, !s.unread);
         /*
          * Another board: its drawing is asked for now.  A drawing published
          * for it before this binding arrived was refused then, because the
@@ -294,9 +296,7 @@ picker_pin_t picker_screen_pin(uint8_t index, char *holder, size_t cap)
         return PICKER_PIN_HELD;
     }
     if (held != 0u && held != proto) {
-        if (holder != NULL && cap != 0u) {
-            snprintf(holder, cap, "%s", outputs_proto_name(held));
-        }
+        outputs_held_name(&s.bind, index, holder, cap);
         return PICKER_PIN_HELD;
     }
     /* A soldered board's pins are nobody's to press, and a binding no read
@@ -512,6 +512,7 @@ static void pick(uint8_t proto)
     outbind_set_proto(&s.bind, proto);
     s.refused = -1;
     pin_take_forget_why();
+    copy_pick_close();
     s.port = -1;
     if (s.select != NULL) {
         s.select(proto);
@@ -537,6 +538,12 @@ static void pick_port(uint8_t port)
 
 int picker_screen_port_shown(void) { return s.port; }
 
+/** @brief Where a COPY S.BUS pin's channel list may stand: above the foot. */
+static gfx_rect_t copy_bounds(void)
+{
+    return gfx_rect_make(0, 0, SCREEN_W, FOOT);
+}
+
 /**
  * @brief A touch event: the list, the face or a key.
  * @param evt the event, or NULL
@@ -560,9 +567,20 @@ static void event(const touch_event_t *evt)
         pk_touched();
         return;
     }
-    /* The second tap of a double tap on the card is spent.  A press that
-     * stops an output is not: PORT PWM OFF acts in the box as outside. */
-    if (pin_take_spends(PIN_TAKE_BOARD, evt)
+    /* The channel list of a COPY S.BUS pin takes every press while it is up. */
+    if (copy_pick_open_in(COPY_PICK_BOARD)) {
+        outbind_t after;
+        if (copy_pick_event(evt, &s.bind, &after) == COPY_PICK_WRITE) {
+            write_move(&after);
+        }
+        pk_touched();
+        return;
+    }
+    /* The second tap of a double tap on the card or the list is spent.  A
+     * press that stops an output is not: PORT PWM OFF acts in the box as
+     * outside. */
+    if ((pin_take_spends(PIN_TAKE_BOARD, evt)
+         || copy_pick_spends(COPY_PICK_BOARD, evt))
         && !(s.port >= 0 && outputs_port_stop_press(evt))) {
         return;
     }
@@ -688,10 +706,29 @@ static void event(const touch_event_t *evt)
         }
         return;
     }
+    /* A pin that copies a channel of the S.BUS line: its channels, or
+     * REMOVE. */
+    if (s.bind.proto == OUTBIND_PROTO_COPY
+        && outbind_copy_ch(&s.bind, (uint8_t)was) != 0u) {
+        gfx_rect_t k;
+        if (pk_button_at(was, &k, NULL)) {
+            s.refused = -1;
+            (void)copy_pick_open(COPY_PICK_BOARD, &s.bind, (uint8_t)was, k,
+                                 copy_bounds());
+        }
+        return;
+    }
     if (outbind_toggle(&s.bind, (uint8_t)was)) {
         s.refused = -1;
         if (s.apply != NULL) {
             s.apply(&s.bind);
+        }
+        /* A pin ticked as a copy asks which channel it copies. */
+        gfx_rect_t k;
+        if (outbind_copy_ch(&s.bind, (uint8_t)was) != 0u
+            && pk_button_at(was, &k, NULL)) {
+            (void)copy_pick_open(COPY_PICK_BOARD, &s.bind, (uint8_t)was, k,
+                                 copy_bounds());
         }
     }
 }
@@ -706,6 +743,7 @@ static void reset(void)
     memcpy(s.prog_pins, pins, sizeof(pins));
     outbind_init(&s.bind);
     pin_take_reset();
+    copy_pick_reset();
     s.hit = -1;
     s.refused = -1;
     s.port = -1;
@@ -750,6 +788,7 @@ static void leave(void)
     s.hit = -1;
     s.open = false;
     pin_take_close();
+    copy_pick_close();
 }
 
 /**
@@ -761,6 +800,11 @@ static bool back(void)
 {
     if (pin_take_open_in(PIN_TAKE_BOARD)) {
         pin_take_close();
+        pk_touched();
+        return true;
+    }
+    if (copy_pick_open_in(COPY_PICK_BOARD)) {
+        copy_pick_close();
         pk_touched();
         return true;
     }
@@ -783,6 +827,7 @@ static bool back(void)
 static void cancel(void)
 {
     pin_take_cancel();          /* a press on the card's buttons, too */
+    copy_pick_cancel();
     if (s.hit_kind != HIT_NONE) {
         s.hit_kind = HIT_NONE;
         s.hit = -1;
@@ -798,7 +843,8 @@ static void cancel(void)
 static bool covered(void)
 {
     return s.open || outputs_port_fn_open()
-           || pin_take_open_in(PIN_TAKE_BOARD);
+           || pin_take_open_in(PIN_TAKE_BOARD)
+           || copy_pick_open_in(COPY_PICK_BOARD);
 }
 
 /** @brief The screen's hooks for the router. */
@@ -829,6 +875,9 @@ bool picker_screen_focus(ui_focus_list_t *out)
     if (pin_take_open_in(PIN_TAKE_BOARD)) {
         return pin_take_focus(out);   /* MOVE PIN and CANCEL */
     }
+    if (copy_pick_open_in(COPY_PICK_BOARD)) {
+        return copy_pick_focus(out, &s.bind);  /* the channels and REMOVE */
+    }
     if (s.open) {
         /* The list: a row a protocol, then a row a PROG PORT entry. */
         out->list = 0x5049u;
@@ -842,14 +891,14 @@ bool picker_screen_focus(ui_focus_list_t *out)
                                   sizeof(name));
             }
             if (i < (int)OUTBIND_PROTOS
-                && !outbind_proto_offered((uint8_t)i)) {
+                && !outbind_proto_offered_in(&s.bind, (uint8_t)i)) {
                 continue;
             }
             (void)ui_focus_add(out, picker_screen_list_row((uint8_t)i), name);
         }
         int shown = 0;      /* the protocol rows that were added */
         for (uint8_t k = 0; k < OUTBIND_PROTOS; ++k) {
-            shown += outbind_proto_offered(k) ? 1 : 0;
+            shown += outbind_proto_offered_in(&s.bind, k) ? 1 : 0;
         }
         out->start = (s.port >= 0) ? shown + s.port : (int)pk_proto_shown();
         return true;

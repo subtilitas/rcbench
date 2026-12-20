@@ -591,7 +591,7 @@ typedef struct {
 } outbind_proto_t;
 
 /** @brief Entries in the protocol table, OFF included. */
-#define OUTBIND_PROTOS 10u
+#define OUTBIND_PROTOS 11u
 
 /** @brief Rows of one column of a protocol list: the first 8 entries, and
  *         the S.BUS entries and then the PROG PORT entries in columns of
@@ -600,6 +600,21 @@ typedef struct {
 
 /** @brief The first S.BUS entry; S.BUS FAST follows it. */
 #define OUTBIND_PROTO_SBUS 8u
+
+/**
+ * @brief The entry COPY S.BUS, after the two S.BUS entries: a PWM pin that
+ *        carries the pulse of one channel of the S.BUS line.
+ *
+ * It renders no channels of its own (channels 0): its slot is a PWM slot of
+ * one channel inside the S.BUS slot's run, so it costs a slot and no channel
+ * and exists only beside an S.BUS pin.  Which of the line's channels it
+ * copies is chosen per pin, OUTBIND_COPY_CHANNELS of them, and kept in
+ * outbind_t.copy_ch.
+ */
+#define OUTBIND_PROTO_COPY 10u
+
+/** @brief The channels of the S.BUS line a COPY S.BUS pin can copy: 1 to 8. */
+#define OUTBIND_COPY_CHANNELS 8u
 
 /**
  * @brief The protocol table, indexed by protocol number; entry 0 is OFF.
@@ -654,7 +669,25 @@ typedef struct {
      * holds nothing, so a bit there would be a pin bound to no driver.
      */
     uint32_t pins[OUTBIND_PROTOS];
+    /**
+     * @brief Per catalogue index: the S.BUS channel, 1 to OUTBIND_COPY_CHANNELS,
+     * the COPY S.BUS pin of that index copies; 0 for every other pin.
+     * outbind_trim() keeps it consistent with `pins[OUTBIND_PROTO_COPY]`.
+     */
+    uint8_t  copy_ch[OUTBIND_PINS];
 } outbind_t;
+
+/**
+ * @brief Whether entry @p proto is offered beside binding @p b: as
+ *        outbind_proto_offered(), and COPY S.BUS only while @p b holds an
+ *        S.BUS pin.
+ *
+ * @param b     The selection.
+ * @param proto Entry index.
+ * @return true when the list shows the entry and a pin can be bound to it;
+ *         false for an index past the table or a NULL @p b.
+ */
+bool outbind_proto_offered_in(const outbind_t *b, uint8_t proto);
 
 /**
  * @brief Empty, and belonging to no board: nothing can be chosen until one is
@@ -860,6 +893,92 @@ outbind_clash_t outbind_pwm_clash(const outbind_t *b, uint8_t index,
 outbind_clash_t outbind_pwm_clash_ports(const outbind_t *b, uint8_t index,
                                         const uint8_t *ports, uint8_t count,
                                         uint8_t *with);
+
+/* --------------------------------------------------------------- the copy */
+
+/**
+ * @brief Whether the selection holds an S.BUS pin (S.BUS or S.BUS FAST).
+ *
+ * @param b The selection.
+ * @return true when it does; false for NULL.
+ */
+bool outbind_has_sbus(const outbind_t *b);
+
+/**
+ * @brief The S.BUS channel the COPY S.BUS pin @p index copies.
+ *
+ * @param b     The selection.
+ * @param index Catalogue index of the pin.
+ * @return 1 to OUTBIND_COPY_CHANNELS, or 0 when the pin is not a COPY S.BUS
+ *         pin or @p b is NULL.
+ */
+uint8_t outbind_copy_ch(const outbind_t *b, uint8_t index);
+
+/**
+ * @brief The COPY S.BUS pin that copies S.BUS channel @p ch.
+ *
+ * @param b  The selection.
+ * @param ch S.BUS channel, 1 to OUTBIND_COPY_CHANNELS.
+ * @return The pin's catalogue index, or OUTBIND_PINS when no pin copies it.
+ */
+uint8_t outbind_copy_user(const outbind_t *b, uint8_t ch);
+
+/**
+ * @brief Choose the S.BUS channel the COPY S.BUS pin @p index copies.
+ *
+ * Refused, with the selection unchanged, for a pin that is not a COPY S.BUS
+ * pin, a channel outside 1 to OUTBIND_COPY_CHANNELS and a channel another
+ * COPY S.BUS pin copies: the IOmcu refuses a second copy of one channel.
+ *
+ * @param b     The selection, changed on success.
+ * @param index Catalogue index of the pin.
+ * @param ch    S.BUS channel, 1 to OUTBIND_COPY_CHANNELS.
+ * @return true when the channel was set (also when it already was).
+ */
+bool outbind_set_copy_ch(outbind_t *b, uint8_t index, uint8_t ch);
+
+/**
+ * @brief Make the copy channels consistent with the pins.
+ *
+ * COPY S.BUS pins go when no S.BUS pin is held; a channel kept for a pin
+ * that is not a copy is cleared; a copy pin whose channel is 0, outside
+ * 1 to OUTBIND_COPY_CHANNELS or the second of one channel takes the lowest
+ * channel no other copy has.  outbind_trim() and outbind_toggle() call it.
+ *
+ * @param b The selection, changed in place.  NULL does nothing.
+ */
+void outbind_copy_settle(outbind_t *b);
+
+/**
+ * @brief The first bank channel of the S.BUS slot outbind_to_slots() writes
+ *        for @p b.
+ *
+ * @param b The selection.
+ * @return The channel, or 0xFF when @p b holds no S.BUS pin.
+ */
+uint8_t outbind_sbus_first(const outbind_t *b);
+
+/**
+ * @brief The run of the S.BUS slot of an OUTPUTS page.
+ *
+ * @param regs  LINK_OS_COUNT registers of the OUTPUTS page.
+ * @param first Receives the slot's first channel.
+ * @param count Receives its channels.
+ * @return true when a slot carries the S.BUS driver.
+ */
+bool outbind_page_sbus_run(const uint16_t *regs, uint8_t *first,
+                           uint8_t *count);
+
+/**
+ * @brief Whether the slot registers @p r are a copy of a channel of the run
+ *        @p first, @p count: a PWM slot of one channel inside it.
+ *
+ * @param r     The slot's LINK_OS_STRIDE registers.
+ * @param first The S.BUS slot's first channel.
+ * @param count The S.BUS slot's channels.
+ * @return true for a copy.
+ */
+bool outbind_slot_is_copy(const uint16_t *r, uint8_t first, uint8_t count);
 
 /* ------------------------------------------------------------- the pages */
 

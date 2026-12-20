@@ -274,8 +274,8 @@ TEST_CASE(the_grid_card_fits_in_both_languages)
 {
     static gfx_color_t px[GUARD_CANVAS_PIXELS(SCREEN_W, SCREEN_H)];
     int asked = 0;
-    for (uint8_t loser = 1; loser < OUTBIND_PROTOS; ++loser) {
-        for (uint8_t taker = 1; taker < OUTBIND_PROTOS; ++taker) {
+    for (uint8_t loser = 1; loser < OUTBIND_PROTO_COPY; ++loser) {
+        for (uint8_t taker = 1; taker < OUTBIND_PROTO_COPY; ++taker) {
             for (unsigned keeps = 0; keeps < 2u; ++keeps) {
                 if (taker == loser
                     || (keeps > 0u

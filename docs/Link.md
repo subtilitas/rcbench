@@ -1241,8 +1241,18 @@ refused), because it is a PWM slot of its own.
 
 `test_sbus_copy` reads the encoded frame and the pulse for each of the 8
 channels, both orders of configuring the slots, the endpoints of the channel,
-SAFE, an error and a timeout, and the refusals above. Not built: the panel's
-OUTPUTS entry for a copy. A copy is written by a writer of the OUTPUTS page.
+SAFE, an error and a timeout, and the refusals above.
+
+The panel's OUTPUTS offers one entry, COPY S.BUS, while an S.BUS pin is bound;
+the channel 1 to 8 is chosen per pin in a list of 9 rows ([Screens](Screens.md#outputs)).
+`outbind_to_slots()` writes a copy as a PWM slot at 50Hz of one channel, the
+first channel of the S.BUS slot plus the pin's channel minus 1, and no channel
+budget; `outbind_from_slots()` reads a PWM slot of one channel inside the S.BUS
+slot's run back as a copy, and refuses a page with two copies of one channel.
+`test_out_copy` holds the page for each of the 8 channels, the bank taking both
+slots in either order, the round trip and the S.BUS pin's removal;
+`test_outputs_screen_copy` and `test_picker_screen_copy` hold the list on the
+grid and on the board.
 
 ### The INA3221 map and windows
 

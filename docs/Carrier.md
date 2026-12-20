@@ -164,8 +164,12 @@ on that one pin, each set to its own channel (the servo's own setting or
 programmer), 8 channels at most; the signal wires of the servos are joined
 at one point or at a hub, and + and GND go to the rail of the position (J2 positions 1 and
 2 VCC_SERVOPORT_B, 3 and 4 VCC_SERVOPORT_A), which the PD mini feeds. The
-other three J2 positions carry no signal while the S.BUS slot is bound: the
-slot takes all 8 channels of the bank, as PPM does. A servo on S.BUS does
+other three J2 positions carry no PWM output of their own while the S.BUS slot
+is bound: the slot takes all 8 channels of the bank, as PPM does. A position
+can be bound as COPY S.BUS instead: its PWM pin then carries the pulse of one
+channel of the line, CH 1 to CH 8 as the OUTPUTS list says, for a servo on a
+PWM lead beside the S.BUS servos ([Screens](Screens.md#outputs)). The line and
+up to 3 copies fill the 4 positions. A servo on S.BUS does
 not need the PWM frame rate; the SERVO screen's FRAME RATE applies to PWM
 outputs only.
 

@@ -271,6 +271,24 @@ const char *outputs_proto_name(uint8_t proto)
     return (proto == 0u) ? TR(OFF) : outbind_protos()[proto].name;
 }
 
+void outputs_held_name(const outbind_t *b, uint8_t index, char *buf,
+                       size_t cap)
+{
+    if (buf == NULL || cap == 0u) {
+        return;
+    }
+    buf[0] = '\0';
+    if (b == NULL) {
+        return;
+    }
+    const uint8_t held = outbind_group_of(b, index);
+    if (held == OUTBIND_PROTO_COPY) {
+        snprintf(buf, cap, TR(OUT_COPY_CELL), (unsigned)outbind_copy_ch(b, index));
+    } else if (held != 0u) {
+        snprintf(buf, cap, "%s", outputs_proto_name(held));
+    }
+}
+
 void outputs_iface_read(uint64_t pins[OUTPUTS_IFACE_COUNT])
 {
     pins[OUTPUTS_IFACE_NONE] = 0u;
