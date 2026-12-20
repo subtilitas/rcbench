@@ -279,6 +279,53 @@ TEST_CASE(the_list_names_each_mapped_output_and_says_when_none_is)
     CHECK(ink(area) > 600);
 }
 
+/* Pins: the list draws inside analyser_pass_list_rect() for 0 to 16 mapped
+ * outputs in both languages, and the rectangle has the height of its rows
+ * and two columns past 8. */
+TEST_CASE(the_list_draws_inside_its_rectangle)
+{
+    static const ui_lang_t langs[] = { UI_LANG_EN, UI_LANG_DE };
+    gfx_rect_t r;
+
+    CHECK_EQ(analyser_pass_list_rect(308, 78, 0u).h, 28 + 16);
+    CHECK_EQ(analyser_pass_list_rect(308, 78, 1u).h, 28 + 16);
+    CHECK_EQ(analyser_pass_list_rect(308, 78, 2u).h, 28 + 24 + 16);
+    CHECK_EQ(analyser_pass_list_rect(308, 78, 8u).h, 28 + 7 * 24 + 16);
+    CHECK_EQ(analyser_pass_list_rect(308, 78, 9u).h, 28 + 7 * 24 + 16);
+    CHECK_EQ(analyser_pass_list_rect(308, 78, 16u).h, 28 + 7 * 24 + 16);
+    r = analyser_pass_list_rect(308, 78, 8u);
+    CHECK(r.w >= 27 * 8);
+    r = analyser_pass_list_rect(308, 78, 9u);
+    CHECK_EQ(r.w, 220 + 27 * 8);
+    CHECK(analyser_pass_list_rect(308, 78, 0u).w > 27 * 8);
+    CHECK_EQ(r.x, 308);
+    CHECK_EQ(r.y, 78);
+    for (unsigned lg = 0u; lg < 2u; ++lg) {
+        for (unsigned n = 0u; n <= 16u; ++n) {
+            int outside = 0;
+
+            fresh();
+            ui_text_set_language(langs[lg]);
+            for (unsigned k = 0u; k < n; ++k) {
+                CHECK(rxp_map_set(k, (uint16_t)(k + 1u)));
+            }
+            r = analyser_pass_list_rect(308, 78, n);
+            memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+            analyser_pass_draw_list(&cv, 308, 78);
+            for (int y = 0; y < H; ++y) {
+                for (int x = 0; x < W; ++x) {
+                    const bool in = x >= r.x && x < r.x + r.w && y >= r.y
+                                    && y < r.y + r.h;
+
+                    outside += !in && fb[y * W + x] != 0;
+                }
+            }
+            CHECK_EQ(outside, 0);
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 TEST_CASE(the_pulses_are_read_only_while_the_list_is_on_screen)
 {
     rx_pass_feed_t f = base();
@@ -511,6 +558,7 @@ int main(void)
     RUN(the_changed_flag_follows_the_report_the_map_and_the_press);
     RUN(the_footer_draws_the_switch_and_the_state_in_both_languages);
     RUN(the_list_names_each_mapped_output_and_says_when_none_is);
+    RUN(the_list_draws_inside_its_rectangle);
     RUN(the_pulses_are_read_only_while_the_list_is_on_screen);
     RUN(off_and_disarm_act_on_the_press_under_an_open_list_or_a_held_control);
     RUN(the_hold_of_arm_follows_its_own_contact_past_another_control_held);
