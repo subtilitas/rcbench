@@ -35,6 +35,7 @@ set(SRCS
     esc_prog_file.c
     yge_link.c
     rx_link.c
+    rx_pass_link.c
     rxbus_auto.c
     yge_prog.c
     yge_prog_file.c

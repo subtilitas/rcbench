@@ -45,6 +45,7 @@
 #include "esc_prog.h"
 #include "yge_link.h"
 #include "rx_link.h"
+#include "rx_pass_link.h"
 #include "rxbus_sbus.h"
 #include "hitec_link.h"
 #include "hitec_prog.h"
@@ -282,6 +283,7 @@ typedef struct {
     yge_prog_feed_t yge;
     /** @brief What the RECEIVER screen is fed; see rx_publish(). */
     rx_link_feed_t rx;
+    rx_pass_feed_t rxp;   /**< the pass-through of a bus receiver to the PWM outputs */
     /** @brief The IOmcu's update; see cu_service(). */
     cu_snap_t     cu;
 } panel_snap_t;
@@ -1637,13 +1639,20 @@ int yge_taken_port(void);
 extern rx_link_t       s_rx_link;
 /** @brief Starts the receiver module; control task, once. */
 void rx_init(void);
+/** @brief The first part of the receiver module's pass: the pass-through's
+ *         ON and OFF and the stop edge.  An OFF's ENABLE 0 goes out here,
+ *         before every other exchange of the pass; control task, every
+ *         pass, right after the arming service.
+ *  @param link_up whether the IOmcu answers */
+void rx_urgent(bool link_up);
 /** @brief One pass of the receiver pages' module: the screen's ask, a stop
  *         and the exchanges; control task, every pass.
  *  @param link_up whether the IOmcu answers */
 void rx_pass(bool link_up);
 /** @brief What the RECEIVER screen is fed; under the snapshot's lock.
- *  @param f receives the feed */
-void rx_publish(rx_link_feed_t *f);
+ *  @param f receives the feed
+ *  @param p receives the pass-through's feed */
+void rx_publish(rx_link_feed_t *f, rx_pass_feed_t *p);
 /** @brief The IOmcu answered its identity read.
  *  @param minor its protocol minor
  *  @param caps  its capability bitmap */

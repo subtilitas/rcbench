@@ -482,6 +482,8 @@ void control_task(void *arg)
          */
         kst_port_look();
         service_arming(link_up);
+        /* An OFF of the receiver pass-through is the next exchange. */
+        rx_urgent(link_up && !panel_la_image());
         supply_service();
 
         /* The S.BUS page first: a sweep or a hold the commands start must

@@ -298,6 +298,55 @@ silent line are states of this page; none of them is a bench error and none
 switches an output off for the bench. CRSF's link quality and a bus in to S.BUS
 out through the map are not part of it.
 
+### The panel's end
+
+The panel holds the line and the map for the pass-through; the RECEIVER screen
+and the OUTPUTS screen only post what the user taps.
+(`shared/bench/rx_pass_link.c`, glue in `firmware/panel/main/panel_rx.c`.)
+
+- ON asks for the pass-through on a port and a bus. The panel opens the line
+  (`RX_CTL`) on that port and bus, also with the RECEIVER screen closed, writes
+  the map, and writes `ENABLE` 1 as soon as `RX_CTL` reads `RUN` on that port
+  and bus and the bench is SAFE. The ask ends when the line is not `RUN`
+  within 3000ms of ON.
+- The map goes to the IOmcu in frames of 4 registers (one link frame), only
+  the frames that differ from the IOmcu's own `MAP`, only while the bench is
+  SAFE, also with the pass-through off. A frame the IOmcu answers `BUSY` is
+  sent again after 1000ms. A frame answered `BAD_VALUE` is not sent again until
+  the map changes, and an ON on that map ends at once.
+- `RX_PASS` registers 0 to 25 are read every 100ms while the ask stands or
+  `ENABLE` reads 1, every 500ms otherwise. Registers 26 to 41 (the receiver's
+  pulses) are read every 100ms while a screen shows them. After 3 exchanges in
+  a row without an answer the page counts as unknown and is tried every 100ms.
+- OFF writes `ENABLE` 0 as the first exchange of the next 5ms pass of the
+  control task, right after the arming service and before the line's status
+  reads and every other page's exchange, in any bench state. The panel's own
+  stop edge owes the same write, and so does the end of an ask that sent
+  `ENABLE` 1. The cached status does not decide: after 3 unanswered exchanges
+  in a row the page is unknown, and unknown means it may be on. An unanswered
+  `ENABLE` 0 is sent again in every pass until a write is acknowledged or a
+  read says 0.
+- An ON that finds no link, or an IOmcu without the page (before 4.55, or
+  without `LINK_CAP_RECEIVER`), is refused at once: no ask stands, the line
+  is not held for it, and the reason is `RXP_R_LINK` or `RXP_R_NO_PAGE`.
+- An ON is one ask of the user to the line module: it gives one token, which
+  opens the line, or opens again a line a stop parked on the same port and
+  bus, with REFORMAT, so the PROG pin stays held and the port's PWM gets no
+  window. The panel closes and opens nothing of its own for an ON.
+- An ON records the count of the panel's STOPs it was accepted under. A STOP
+  counted after that, wherever the control task takes it between two passes,
+  ends the ON with `RXP_R_STOP` before the next `ENABLE` 1 is decided and again
+  before it is sent, and drops the ON's ask for the line; the `ENABLE` 0 is
+  owed as for any end of an ask. An ON accepted after the STOP runs. Without a
+  count of STOPs an ON is refused with `RXP_R_REFUSED` and no `ENABLE` 1 is
+  written.
+- The ask ends, and `ENABLE` is not written again, when: the IOmcu cut it
+  (`ENABLE` reads 0 after it read 1), `ENABLE` 1 is answered `BUSY` or
+  `BAD_VALUE`, the panel's own stop comes, the link goes down, or the IOmcu
+  answers `BAD_PAGE`. The way back is a new ON.
+- A panel talking to an IOmcu before 4.55, or one without `LINK_CAP_RECEIVER`,
+  sends nothing to the page.
+
 ### Registers
 
 `RX_PASS` is 42 registers.

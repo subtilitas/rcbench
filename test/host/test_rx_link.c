@@ -1011,9 +1011,34 @@ TEST_CASE(a_frame_of_any_length_and_any_bus_leaves_the_screen_drawing)
     CHECK_EQ(RXBUS_RAW_MAX, 72u);
 }
 
+TEST_CASE(an_on_after_a_stop_on_the_same_port_and_bus_reopens_the_line)
+{
+    fresh();
+    open_line(2u);
+    frames(3u, 1500u);
+    ms(20u);
+    CHECK(rx_link_running(&g_l, 2u, (uint8_t)RXBUS_SBUS));
+    CHECK(!rx_link_running(&g_l, 1u, (uint8_t)RXBUS_SBUS));
+    CHECK(!rx_link_running(&g_l, 2u, (uint8_t)RXBUS_SUMD));
+    rx_link_stop(&g_l);
+    ms(30u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK(!rx_link_running(&g_l, 2u, (uint8_t)RXBUS_SBUS));
+    /* The pass-through's ON asks for the same port and bus again: the want
+     * alone leaves the stopped line stopped, the restart reopens it. */
+    rx_link_want(&g_l, true, 2u, g_bus);
+    ms(300u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    rx_link_restart(&g_l);
+    ms(RX_LINK_STATUS_MS * 3u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK(rx_link_running(&g_l, 2u, (uint8_t)RXBUS_SBUS));
+}
+
 int main(void)
 {
     RUN(the_line_opens_on_the_port_and_bus_asked_and_is_idle_until_then);
+    RUN(an_on_after_a_stop_on_the_same_port_and_bus_reopens_the_line);
     RUN(frames_come_out_with_their_channels_and_flags);
     RUN(failsafe_and_frame_lost_are_read_from_the_flag_byte);
     RUN(the_silence_is_100ms_for_sbus_at_the_limit);

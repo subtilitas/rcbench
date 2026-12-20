@@ -556,6 +556,7 @@ TRACKED = [
     "shared/bench/esc_card.c",
     "shared/bench/yge_link.c",
     "shared/bench/rx_link.c",
+    "shared/bench/rx_pass_link.c",
     "shared/rxbus/rxbus.c",
     "shared/bench/rxbus_auto.c",
     "shared/rxbus/rxbus_sbus.c",

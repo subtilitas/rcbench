@@ -317,6 +317,62 @@ ein Fehler der Bench, und keiner schaltet für die Bench einen Ausgang ab. Die
 Link Quality von CRSF und ein Bus-Eingang auf S.BUS-Ausgang über die Zuordnung
 gehören nicht dazu.
 
+### Das Ende im Panel
+
+Das Panel hält die Leitung und die Zuordnung für die Durchleitung; der
+RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antippt.
+(`shared/bench/rx_pass_link.c`, Anbindung in `firmware/panel/main/panel_rx.c`.)
+
+- EIN fragt die Durchleitung auf einem Port und einem Bus an. Das Panel öffnet
+  die Leitung (`RX_CTL`) auf diesem Port und Bus, auch bei geschlossenem
+  RECEIVER-Bildschirm, schreibt die Zuordnung und schreibt `ENABLE` 1, sobald
+  `RX_CTL` auf diesem Port und Bus `RUN` liest und der Prüfstand SAFE ist. Die
+  Anfrage endet, wenn die Leitung 3000ms nach EIN nicht `RUN` ist.
+- Die Zuordnung geht in Frames zu 4 Registern (ein Link-Frame) zum IOmcu, nur
+  die Frames, die sich vom `MAP` des IOmcu unterscheiden, nur solange der
+  Prüfstand SAFE ist, auch bei ausgeschalteter Durchleitung. Einen Frame, den
+  der IOmcu mit `BUSY` beantwortet, sendet das Panel nach 1000ms erneut. Ein
+  Frame mit der Antwort `BAD_VALUE` wird nicht erneut gesendet, bis sich die
+  Zuordnung ändert, und ein EIN auf dieser Zuordnung endet sofort.
+- Die `RX_PASS`-Register 0 bis 25 werden alle 100ms gelesen, solange die Anfrage
+  steht oder `ENABLE` 1 liest, sonst alle 500ms. Die Register 26 bis 41 (die
+  Pulse des Empfängers) werden alle 100ms gelesen, solange ein Bildschirm sie
+  zeigt. Nach 3 Austauschen ohne Antwort in Folge gilt die Seite als unbekannt
+  und wird alle 100ms versucht.
+- AUS schreibt `ENABLE` 0 als erste Übertragung des nächsten 5ms-Durchlaufs des
+  Control-Tasks, gleich nach dem Arming-Dienst und vor den Statuslesungen der
+  Leitung und jeder Übertragung einer anderen Page, in jedem
+  Prüfstandszustand. Der eigene Stopp des Panels schuldet dasselbe Schreiben, ebenso das Ende
+  einer Anfrage, die `ENABLE` 1 gesendet hat. Der zwischengespeicherte Status
+  entscheidet nicht: nach 3 unbeantworteten Übertragungen in Folge gilt die
+  Page als unbekannt, und unbekannt heißt, sie kann an sein. Ein
+  unbeantwortetes `ENABLE` 0 wird in jedem Durchlauf erneut gesendet, bis ein
+  Schreiben bestätigt wird oder eine Lesung 0 sagt.
+- Ein EIN, das keinen Link oder einen IOmcu ohne die Page findet (vor 4.55
+  oder ohne `LINK_CAP_RECEIVER`), wird sofort abgelehnt: keine Anfrage bleibt
+  stehen, die Leitung wird dafür nicht gehalten, der Grund ist `RXP_R_LINK`
+  oder `RXP_R_NO_PAGE`.
+- Ein EIN ist eine einzige Anfrage des Benutzers an das Leitungsmodul: es gibt
+  ein Token, das die Leitung öffnet, oder eine von einem Stopp auf demselben
+  Port und Bus geparkte Leitung mit REFORMAT wieder öffnet, sodass der
+  PROG-Pin gehalten bleibt und die PWM des Ports kein Fenster bekommt. Das
+  Panel schließt und öffnet für ein EIN nichts auf eigene Rechnung.
+- Ein EIN merkt sich den Zählerstand der Stopps des Panels, unter dem es
+  angenommen wurde. Ein danach gezählter Stopp, wo immer der Steuertask ihn
+  zwischen zwei Durchläufen nimmt, beendet das EIN mit `RXP_R_STOP`, bevor das
+  nächste `ENABLE` 1 entschieden wird und noch einmal, bevor es gesendet wird,
+  und nimmt die Anfrage des EIN an die Leitung zurück; das `ENABLE` 0 wird wie
+  bei jedem Ende einer Anfrage geschuldet. Ein nach dem Stopp angenommenes EIN
+  läuft. Ohne Zähler der Stopps wird ein EIN mit `RXP_R_REFUSED` abgelehnt und
+  kein `ENABLE` 1 geschrieben.
+- Die Anfrage endet, und `ENABLE` wird nicht erneut geschrieben, wenn: der
+  IOmcu sie abgeschnitten hat (`ENABLE` liest 0, nachdem es 1 las), `ENABLE` 1
+  mit `BUSY` oder `BAD_VALUE` beantwortet wird, der eigene Stopp des Panels
+  kommt, der Link ausfällt oder der IOmcu `BAD_PAGE` antwortet. Der Weg zurück
+  ist ein neues EIN.
+- Ein Panel an einem IOmcu vor 4.55 oder ohne `LINK_CAP_RECEIVER` sendet nichts
+  an die Seite.
+
 ### Register
 
 `RX_PASS` hat 42 Register.
