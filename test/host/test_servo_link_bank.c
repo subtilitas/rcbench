@@ -10,6 +10,13 @@
  * - a_bank_arm_centers_every_surface_before_it_arms_and_refuses_to_arm_without
  * - every_failure_of_a_bank_arm_publishes_a_stamped_refusal
  * - a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_after
+ * - a_release_is_asked_only_by_a_disarm_or_release_that_is_not_a_banks
+ * - a_context_with_an_arm_bank_hook_is_armed_through_it
+ * - a_context_without_a_refusal_hook_refuses_without_publishing
+ * - a_bank_command_that_is_not_an_arm_or_a_disarm_writes_nothing
+ * - an_arm_on_a_binding_not_known_is_refused_for_the_link
+ * - an_arm_without_a_named_range_centers_the_bank_and_writes_no_endpoints
+ * - a_rate_the_page_does_not_take_refuses_the_arm_unless_it_is_the_one_in_force
  *
  * SPDX-License-Identifier: MIT
  */
@@ -505,6 +512,157 @@ TEST_CASE(a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_aft
     CHECK_EQ(panel.arms, 2u);
 }
 
+static unsigned g_bank_arms;
+static uint32_t g_bank_ask;
+
+static void fake_arm_bank(void *ctx, uint32_t ask)
+{
+    (void)ctx;
+    ++g_bank_arms;
+    g_bank_ask = ask;
+}
+
+static servo_cmd_t bank_arm(uint32_t ask)
+{
+    servo_cmd_t c = bare(SERVO_CMD_ARM);
+
+    c.bank = true;
+    c.ask = ask;
+    c.min_us = 1000u;
+    c.max_us = 2000u;
+    c.frame_hz = 50u;
+    return c;
+}
+
+TEST_CASE(a_release_is_asked_only_by_a_disarm_or_release_that_is_not_a_banks)
+{
+    servo_cmd_t c = bare(SERVO_CMD_RELEASE);
+
+    CHECK(!servo_cmd_asks_release(NULL));
+    CHECK(servo_cmd_asks_release(&c));
+    c = bare(SERVO_CMD_DISARM);
+    CHECK(servo_cmd_asks_release(&c));
+    c.bank = true;
+    CHECK(!servo_cmd_asks_release(&c));
+    c = bare(SERVO_CMD_RELEASE);
+    c.bank = true;
+    CHECK(!servo_cmd_asks_release(&c));
+    c = pos(1500u);
+    CHECK(!servo_cmd_asks_release(&c));
+}
+
+TEST_CASE(a_context_with_an_arm_bank_hook_is_armed_through_it)
+{
+    servo_link_ctx_t ctx = k_ctx;
+
+    ctx.arm_bank = fake_arm_bank;
+    up(1u, 0x03u);
+    servo_link_init(&ctx);
+    servo_link_came_up(1u);
+    servo_link_binding(0x03u, true);
+    g_bank_arms = 0u;
+    servo_link_apply(bank_arm(41u), true, 0u);
+    CHECK_EQ(g_bank_arms, 1u);
+    CHECK_EQ(g_bank_ask, 41u);
+    CHECK_EQ(panel.arms, 0u);                   /* not the surfaces' hook */
+    servo_link_apply(bank_arm(42u), true, 1u);  /* a stop since: no arm */
+    CHECK_EQ(g_bank_arms, 1u);
+    CHECK_EQ(panel.refusals, 1u);
+}
+
+TEST_CASE(a_context_without_a_refusal_hook_refuses_without_publishing)
+{
+    servo_link_ctx_t ctx = k_ctx;
+
+    ctx.refuse_arm = NULL;
+    up(1u, 0x03u);
+    servo_link_init(&ctx);
+    servo_link_came_up(1u);
+    servo_link_binding(0x03u, true);
+    servo_link_apply(bank_arm(5u), false, 0u);  /* no link */
+    bus.nack_channels = true;
+    servo_link_apply(bank_arm(6u), true, 0u);   /* the centering refused */
+    CHECK_EQ(panel.arms, 0u);
+    CHECK_EQ(panel.refusals, 0u);
+    bus.nack_channels = false;
+    servo_link_apply(bank_arm(7u), true, 0u);
+    CHECK_EQ(panel.arms, 1u);
+}
+
+TEST_CASE(a_bank_command_that_is_not_an_arm_or_a_disarm_writes_nothing)
+{
+    servo_cmd_t c = pos(1500u);
+
+    up(1u, 0x03u);
+    c.bank = true;
+    c.ask = 3u;
+    servo_link_apply(c, true, 0u);
+    CHECK_EQ(bus.n, 0u);
+    CHECK_EQ(panel.arms, 0u);
+    CHECK_EQ(panel.refusals, 0u);
+}
+
+TEST_CASE(an_arm_on_a_binding_not_known_is_refused_for_the_link)
+{
+    up(1u, 0x03u);
+    servo_link_binding(0x03u, false);           /* the far end's table is unread */
+    servo_link_apply(bank_arm(21u), true, 0u);
+    CHECK_EQ(panel.arms, 0u);
+    CHECK_EQ(panel.refusals, 1u);
+    CHECK_EQ((int)panel.refused_why, (int)SERVO_LINK_REFUSE_LINK);
+    CHECK_EQ(panel.refused_ask, 21u);
+    CHECK_EQ(bus.n, 0u);
+}
+
+TEST_CASE(an_arm_without_a_named_range_centers_the_bank_and_writes_no_endpoints)
+{
+    servo_cmd_t c = bank_arm(22u);
+
+    up(1u, 0x03u);
+    c.min_us = 0u;
+    c.max_us = 0u;
+    servo_link_apply(c, true, 0u);
+    CHECK_EQ(frames_to(LINK_PAGE_CHAN_CFG, LINK_CC_MIN_US), 0u);
+    CHECK(last_to(LINK_PAGE_CHAN_CFG) == NULL);
+    CHECK(last_to(LINK_PAGE_CHANNELS) != NULL);
+    CHECK_EQ(panel.arms, 1u);
+}
+
+TEST_CASE(a_rate_the_page_does_not_take_refuses_the_arm_unless_it_is_the_one_in_force)
+{
+    servo_cmd_t p = pos(760u);
+
+    /* 560Hz in force, 50Hz asked and refused: the pins keep the faster rate
+     * under the wide pulses to come, so nothing arms. */
+    up(1u, 0x03u);
+    p.frame_hz = 560u;
+    servo_link_apply(p, true, 0u);
+    bus.nack_rate = true;
+    servo_link_apply(bank_arm(8u), true, 0u);
+    CHECK_EQ(panel.arms, 0u);
+    CHECK_EQ(panel.refusals, 1u);
+    CHECK_EQ((int)panel.refused_why, (int)SERVO_LINK_REFUSE_RATE);
+    CHECK_EQ(panel.refused_ask, 8u);
+    /* The rate in force is not known: the same. */
+    reset_at(1000u);
+    bus.quiet_rate = true;
+    servo_link_came_up(1u);
+    servo_link_binding(0x03u, true);
+    CHECK_EQ(servo_link_hz_sent(), (unsigned)SERVO_HZ_UNKNOWN);
+    clear_log();
+    servo_link_apply(bank_arm(9u), true, 0u);
+    CHECK_EQ(panel.arms, 0u);
+    CHECK_EQ((int)panel.refused_why, (int)SERVO_LINK_REFUSE_RATE);
+    CHECK_EQ(panel.refused_ask, 9u);
+    /* The rate asked is the one in force and the write is lost: it stands. */
+    up(1u, 0x03u);
+    CHECK_EQ(servo_link_hz_sent(), 0u);         /* each slot at its own 50Hz */
+    bus.quiet_rate = true;
+    servo_link_apply(bank_arm(10u), true, 0u);
+    CHECK_EQ(panel.arms, 1u);
+    CHECK_EQ(panel.refusals, 0u);
+}
+
 int main(void)
 {
     RUN(a_bank_arm_configures_the_bank_and_not_the_programming_port_target);
@@ -512,5 +670,12 @@ int main(void)
     RUN(no_bank_command_reaches_a_programming_ports_registers);
     RUN(every_failure_of_a_bank_arm_publishes_a_stamped_refusal);
     RUN(a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_after);
+    RUN(a_release_is_asked_only_by_a_disarm_or_release_that_is_not_a_banks);
+    RUN(a_context_with_an_arm_bank_hook_is_armed_through_it);
+    RUN(a_context_without_a_refusal_hook_refuses_without_publishing);
+    RUN(a_bank_command_that_is_not_an_arm_or_a_disarm_writes_nothing);
+    RUN(an_arm_on_a_binding_not_known_is_refused_for_the_link);
+    RUN(an_arm_without_a_named_range_centers_the_bank_and_writes_no_endpoints);
+    RUN(a_rate_the_page_does_not_take_refuses_the_arm_unless_it_is_the_one_in_force);
     return test_summary("servo_link_bank");
 }

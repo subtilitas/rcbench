@@ -299,6 +299,77 @@ TEST_CASE(the_list_draws_in_both_languages_and_the_chosen_row_differs)
     rx_pick_draw(&cv);                 /* nothing open: nothing drawn */
 }
 
+TEST_CASE(the_box_keeps_inside_the_bounds_at_the_right_edge_and_in_a_low_area)
+{
+    const gfx_rect_t right = { 900, 140, 100, 64 };
+    const gfx_rect_t low = { 0, 0, W, 200 };
+    gfx_rect_t box;
+
+    fresh();
+    CHECK(rx_pick_open(0u, 5u, right, k_bounds));
+    box = rx_pick_rect();
+    CHECK_EQ(box.x + box.w, W);                 /* against the right edge */
+    CHECK(box.x >= 0);
+    rx_pick_close();
+    /* An area lower than the box: it stands on the bottom edge. */
+    CHECK(rx_pick_open(0u, 5u, k_anchor, low));
+    box = rx_pick_rect();
+    CHECK_EQ(box.y + box.h, 200);
+    rx_pick_close();
+}
+
+TEST_CASE(a_press_in_the_box_on_no_row_is_taken_and_a_stray_event_changes_nothing)
+{
+    touch_event_t d, mv, u;
+    gfx_rect_t box;
+
+    fresh();
+    open_for(0u);
+    box = rx_pick_rect();
+    /* The box's corner is padding: no row, no press. */
+    d = ev(TOUCH_EVENT_DOWN, (gfx_rect_t){ box.x + 1, box.y + 1, 2, 2 }, 1u);
+    u = ev(TOUCH_EVENT_UP, (gfx_rect_t){ box.x + 1, box.y + 1, 2, 2 }, 1u);
+    CHECK_EQ(rx_pick_event(&d), RX_PICK_TAKEN);
+    CHECK_EQ(rx_pick_event(&u), RX_PICK_TAKEN);
+    CHECK(rx_pick_is_open());
+    CHECK_EQ(rxp_map_get(0u), 0u);
+    /* No event while open: left to the screen. */
+    CHECK_EQ(rx_pick_event(NULL), RX_PICK_PASS);
+    /* A move on a pressed row leaves the press; the lift then maps it. */
+    d = ev(TOUCH_EVENT_DOWN, rx_pick_row(3u), 1u);
+    mv = ev(TOUCH_EVENT_MOVE, rx_pick_row(3u), 1u);
+    u = ev(TOUCH_EVENT_UP, rx_pick_row(3u), 1u);
+    CHECK_EQ(rx_pick_event(&d), RX_PICK_TAKEN);
+    CHECK_EQ(rx_pick_event(&mv), RX_PICK_TAKEN);
+    CHECK_EQ(rx_pick_event(&u), RX_PICK_WRITE);
+    CHECK_EQ(rxp_map_get(0u), 4u);
+}
+
+TEST_CASE(a_lift_that_is_no_tap_and_a_row_that_stopped_being_free_write_nothing)
+{
+    touch_event_t d, u;
+
+    fresh();
+    open_for(0u);
+    d = ev(TOUCH_EVENT_DOWN, rx_pick_row(3u), 1u);
+    u = ev(TOUCH_EVENT_UP, rx_pick_row(3u), 1u);
+    u.flags = TOUCH_FLAG_NO_TAP;
+    CHECK_EQ(rx_pick_event(&d), RX_PICK_TAKEN);
+    CHECK_EQ(rx_pick_event(&u), RX_PICK_TAKEN);
+    CHECK_EQ(rxp_map_get(0u), 0u);
+    CHECK(rx_pick_is_open());
+    /* REVERSE pressed on a mapped output that is taken out before the lift:
+     * the row is no longer free, the bench is SAFE, no refusal is raised. */
+    CHECK(rxp_map_set(0u, 4u));
+    d = ev(TOUCH_EVENT_DOWN, rx_pick_row(RX_PICK_REVERSE), 1u);
+    u = ev(TOUCH_EVENT_UP, rx_pick_row(RX_PICK_REVERSE), 1u);
+    CHECK_EQ(rx_pick_event(&d), RX_PICK_TAKEN);
+    CHECK(rxp_map_set(0u, 0u));
+    CHECK_EQ(rx_pick_event(&u), RX_PICK_TAKEN);
+    CHECK_EQ(rxp_map_get(0u), 0u);
+    CHECK(rx_pick_is_open());
+}
+
 int main(void)
 {
     RUN(the_box_stands_under_the_cell_inside_the_bounds_and_has_18_rows);
@@ -311,5 +382,8 @@ int main(void)
     RUN(arming_between_the_press_and_the_lift_writes_nothing);
     RUN(the_revision_moves_when_the_list_opens_presses_and_closes);
     RUN(the_list_draws_in_both_languages_and_the_chosen_row_differs);
+    RUN(the_box_keeps_inside_the_bounds_at_the_right_edge_and_in_a_low_area);
+    RUN(a_press_in_the_box_on_no_row_is_taken_and_a_stray_event_changes_nothing);
+    RUN(a_lift_that_is_no_tap_and_a_row_that_stopped_being_free_write_nothing);
     return test_summary("rx_pick");
 }

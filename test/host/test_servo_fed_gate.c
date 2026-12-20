@@ -11,6 +11,8 @@
  * - the_gate_is_one_text_for_every_mode_and_follows_the_feed
  * - a_receiver_that_starts_to_feed_under_an_armed_run_disarms_it
  * - the_receivers_arm_is_refused_while_a_servo_run_holds_the_role
+ * - the_receivers_arm_is_refused_from_the_servo_ask_until_its_end_in_every_footer_mode
+ * - the_receivers_arm_is_refused_while_an_auto_run_is_under_way
  * - a_bench_the_receiver_armed_stays_armed_under_the_servo_screen
  * - a_profile_changed_in_safe_leaves_the_receivers_arm_no_servo_command
  * - a_pass_through_not_known_to_be_off_blocks_every_servo_arm
@@ -253,6 +255,59 @@ TEST_CASE(the_receivers_arm_is_refused_while_a_servo_run_holds_the_role)
     CHECK_EQ(c.ask, 78u);
 }
 
+/* From the 2s hold's lift to the landing the ask itself holds the role, and
+ * so does the bench armed by it, in each mode the footer arms. */
+TEST_CASE(the_receivers_arm_is_refused_from_the_servo_ask_until_its_end_in_every_footer_mode)
+{
+    servo_cmd_t c;
+
+    for (size_t i = 0u; i < sizeof(k_modes) / sizeof(k_modes[0]); ++i) {
+        if (k_modes[i].fn != SERVO_FN_LIVE && k_modes[i].fn != SERVO_FN_SWEEP
+            && k_modes[i].fn != SERVO_FN_RUDDER) {
+            continue;                   /* the others arm with their start */
+        }
+        setup(k_modes[i].fn);
+        CHECK(!servo_screen_holds_surface_role());
+        ev(SV_ARM_X, SV_FOOT_Y, TOUCH_EVENT_DOWN, 1);
+        ra_ms(2300u);
+        ev(SV_ARM_X, SV_FOOT_Y, TOUCH_EVENT_UP, 1);
+        CHECK(servo_screen_holds_surface_role());        /* asked, not landed */
+        CHECK(!servo_screen_rx_post(SERVO_CMD_ARM, 90u));
+        for (unsigned t = 0u; t < 40u && !ra.armed; ++t) {
+            ra_ms(50u);
+            CHECK(servo_screen_holds_surface_role());
+        }
+        ra_ms(1500u);
+        CHECK(servo_screen_holds_surface_role());        /* armed by SERVO */
+        CHECK(!servo_screen_rx_post(SERVO_CMD_ARM, 91u));
+        CHECK(!servo_screen_rx_take(&c));
+        arm_tap(2);                                      /* SERVO disarms */
+        ra_ms(1500u);
+    }
+}
+
+/* RUDDER AUTO holds the role from its start to its end. */
+TEST_CASE(the_receivers_arm_is_refused_while_an_auto_run_is_under_way)
+{
+    servo_cmd_t c;
+
+    ra_setup(true, true);
+    CHECK(!servo_screen_holds_surface_role());
+    ra_hold_start();
+    CHECK(servo_screen_rauto_running());
+    CHECK(servo_screen_holds_surface_role());
+    CHECK(!servo_screen_rx_post(SERVO_CMD_ARM, 92u));
+    CHECK(!servo_screen_rx_take(&c));
+    CHECK(!servo_screen_rx_take(NULL));
+    /* Only an ARM or a DISARM is the receiver's to post. */
+    CHECK(!servo_screen_rx_post(SERVO_CMD_POSITION, 0u));
+    CHECK(!servo_screen_rx_post(SERVO_CMD_RELEASE, 0u));
+    CHECK(!servo_screen_rx_post(SERVO_CMD_NONE, 0u));
+    CHECK(servo_screen_rx_post(SERVO_CMD_DISARM, 0u));
+    ra_run_out();
+    CHECK(!servo_screen_rauto_running());
+}
+
 TEST_CASE(a_bench_the_receiver_armed_stays_armed_under_the_servo_screen)
 {
     servo_cmd_t c;
@@ -344,6 +399,8 @@ int main(void)
     RUN(the_gate_is_one_text_for_every_mode_and_follows_the_feed);
     RUN(a_receiver_that_starts_to_feed_under_an_armed_run_disarms_it);
     RUN(the_receivers_arm_is_refused_while_a_servo_run_holds_the_role);
+    RUN(the_receivers_arm_is_refused_from_the_servo_ask_until_its_end_in_every_footer_mode);
+    RUN(the_receivers_arm_is_refused_while_an_auto_run_is_under_way);
     RUN(a_bench_the_receiver_armed_stays_armed_under_the_servo_screen);
     RUN(a_profile_changed_in_safe_leaves_the_receivers_arm_no_servo_command);
     RUN(a_pass_through_not_known_to_be_off_blocks_every_servo_arm);

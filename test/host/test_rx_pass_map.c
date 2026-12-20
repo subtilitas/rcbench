@@ -166,6 +166,8 @@ TEST_CASE(an_armed_bench_holds_the_map_against_load_discard_and_the_list)
     CHECK(rxp_map_set(2u, 4u));
     CHECK(settings_safe_only(SET_RXP_MAP0));
     CHECK(settings_safe_only(SET_RXP_MAP15));
+    CHECK(!settings_safe_only(SETTING_COUNT));
+    CHECK(!settings_safe_only((setting_id_t)-1));
     CHECK(!settings_safe_only(SET_SERVO_TARGET));
     s_armed = true;
     CHECK_EQ(sf_parse(text, sizeof(text) - 1u, &l, NULL), SF_OK);
@@ -349,6 +351,60 @@ TEST_CASE(a_binding_change_takes_the_entries_of_outputs_it_no_longer_drives_out_
     CHECK_EQ(rxp_map_prune(NULL), 0u);
 }
 
+TEST_CASE(an_armed_bench_prunes_nothing_and_a_board_unknown_prunes_nothing)
+{
+    outbind_t b;
+    rx_pass_feed_t f = live();
+
+    fresh();
+    outbind_init(&b);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    CHECK(rxp_map_set(7u, 9u));                 /* an output nothing drives */
+    f.armed = true;
+    rxp_ui_feed(&f);
+    CHECK_EQ(rxp_map_prune(&b), 0u);            /* the map is held */
+    CHECK_EQ(rxp_map_get(7u), 9u);
+    f.armed = false;
+    rxp_ui_feed(&f);
+    outbind_init(&b);                           /* no board */
+    CHECK_EQ(rxp_map_prune(&b), 0u);
+    CHECK_EQ(rxp_map_get(7u), 9u);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    CHECK_EQ(rxp_map_prune(&b), 1u);
+    CHECK_EQ(rxp_map_get(7u), 0u);
+}
+
+/* A COPY S.BUS pin is a PWM pin of the surface role, but it renders no slot
+ * without an S.BUS line: a selection that arrives from outside with the copy
+ * and no line has no bank channel for it. */
+TEST_CASE(a_copy_pin_without_an_s_bus_line_has_no_channel)
+{
+    outbind_t b;
+    const uint8_t copy_pin = outbind_index_of(OUTBIND_BOARD_PICO_HEADER, 2);
+
+    outbind_set_sbus(true);
+    outbind_init(&b);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    b.pins[OUTBIND_PROTO_COPY] |= 1u << copy_pin;
+    b.copy_ch[copy_pin] = 2u;
+    CHECK_EQ(rxp_cell_channel(&b, copy_pin), -1);       /* no line */
+    outbind_set_sbus(false);
+}
+
+TEST_CASE(a_name_or_a_reason_into_no_room_writes_nothing)
+{
+    char buf[4] = "abc";
+    rx_pass_feed_t f = live();
+
+    fresh();
+    rxp_out_name(3u, buf, 0u);
+    CHECK_STR_EQ(buf, "abc");
+    CHECK(!rxp_reason_text(&f, buf, 0u));
+    CHECK(!rxp_reason_text(&f, NULL, 4u));
+    CHECK(!rxp_reason_text(NULL, buf, 4u));
+    CHECK_STR_EQ(buf, "abc");
+}
+
 TEST_CASE(a_pin_of_dshot_or_ppm_has_no_channel_to_map)
 {
     outbind_t b;
@@ -486,6 +542,9 @@ int main(void)
     RUN(a_servo_pwm_pin_has_its_bank_channel_and_nothing_else_has);
     RUN(a_binding_change_takes_the_entries_of_outputs_it_no_longer_drives_out_of_the_map);
     RUN(a_pin_of_dshot_or_ppm_has_no_channel_to_map);
+    RUN(an_armed_bench_prunes_nothing_and_a_board_unknown_prunes_nothing);
+    RUN(a_copy_pin_without_an_s_bus_line_has_no_channel);
+    RUN(a_name_or_a_reason_into_no_room_writes_nothing);
     RUN(the_names_the_screens_give_an_output_and_a_state);
     RUN(the_reason_line_follows_the_report);
     RUN(servo_is_refused_for_the_first_fed_output_of_the_outputs_target);
