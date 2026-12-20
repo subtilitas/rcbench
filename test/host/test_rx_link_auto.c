@@ -612,6 +612,32 @@ TEST_CASE(auto_changes_the_bus_without_the_port_getting_its_pin_or_its_pwm_back)
     CHECK_EQ(h.pwm_windows, 1u);
 }
 
+TEST_CASE(an_on_after_a_stop_on_the_same_port_and_bus_runs_the_line_again_with_the_pin_kept)
+{
+    /* The pass-through's ON is one ask of the user (rx_auto_choice(), as
+     * panel_rx.c's rx_pass() takes it): one token, a REFORMAT, never a CLOSE
+     * and OPEN of the module's own.  The port's PWM is armed on the pin. */
+    begin(RXBUS_SBUS);
+    g_ask = RXBUS_SBUS;
+    h.pwm_armed = true;
+    auto_ms(400u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK(rx_link_running(&g_l, g_port, (uint8_t)RXBUS_SBUS));
+    g_inject_stop = true;                      /* STOP, from the panel */
+    auto_ms(200u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    CHECK(!rx_link_running(&g_l, g_port, (uint8_t)RXBUS_SBUS));
+    g_inject_choice = true;                    /* ON, the same port and bus */
+    auto_ms(400u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK(rx_link_running(&g_l, g_port, (uint8_t)RXBUS_SBUS));
+    CHECK_EQ(h.takes, 1);                      /* the pin was taken once */
+    CHECK_EQ(h.gives, 0u);                     /* and never given back */
+    CHECK_EQ(h.pwm_windows, 0u);
+    CHECK_EQ(h.pwm_pulses, 0u);
+    CHECK(h.reforms >= 1u);
+}
+
 TEST_CASE(an_iomcu_before_4_54_has_no_receiver_page_for_the_panel_and_opens_nothing)
 {
     /* 4.51 to 4.53 never shipped in a release and cannot keep the pin through
@@ -1091,6 +1117,7 @@ int main(void)
     RUN(a_stop_lost_before_it_runs_then_an_ask_then_a_park_of_the_iomcu_stays_stopped);
     RUN(a_page_that_gives_the_line_up_without_a_close_parks_the_screen);
     RUN(auto_changes_the_bus_without_the_port_getting_its_pin_or_its_pwm_back);
+    RUN(an_on_after_a_stop_on_the_same_port_and_bus_runs_the_line_again_with_the_pin_kept);
     RUN(an_iomcu_before_4_54_has_no_receiver_page_for_the_panel_and_opens_nothing);
     RUN(a_stop_whose_answer_and_reads_are_lost_leaves_a_line_the_next_ask_opens);
     RUN(a_refused_or_failed_reformat_is_not_sent_again_and_the_next_ask_tries);
