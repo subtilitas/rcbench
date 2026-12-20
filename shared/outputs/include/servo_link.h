@@ -41,6 +41,7 @@ typedef enum {
     SERVO_LINK_ALERT_RESUME_OLD = 0, /**< the IOmcu is older than 4.6 */
     SERVO_LINK_ALERT_RESUME_REFUSED, /**< it refused the resume             */
     SERVO_LINK_ALERT_RESUME_UNTIMED, /**< the hold's phase is not known     */
+    SERVO_LINK_ALERT_SBUS_SERVO,     /**< SBUS_CTL's SERVO was not acknowledged */
 } servo_link_alert_t;
 
 /**
@@ -127,6 +128,24 @@ void servo_link_binding(uint8_t channels, bool known);
  * @param count  The slot's channels, 0 for no S.BUS slot.
  */
 void servo_link_sbus(uint8_t first, uint8_t count);
+
+/**
+ * @brief What SBUS_CTL's SERVO register holds, as the IOmcu acknowledged it.
+ *
+ * Called every control pass.  While an S.BUS slot is bound (servo_link_sbus())
+ * a position, a sweep, a hold and a resume go to the IOmcu only when @p servo
+ * equals the command's servo ID (servo_cmd_t.sbus_id); until then the command
+ * waits for the next refresh, and after 2000ms of waiting for one ID it is
+ * dropped, a sweep is reported refused (servo_link_take_sweep_refused()) and
+ * the alert callback gets SERVO_LINK_ALERT_SBUS_SERVO.  A release is not
+ * held back: it settles every channel of the run and reads no register.
+ *
+ * @param known  false while no write of SERVO was acknowledged since the
+ *               IOmcu came up (or the link was lost).
+ * @param servo  The value acknowledged, 0 to 16; ignored when @p known is
+ *               false.
+ */
+void servo_link_sbus_ack(bool known, uint8_t servo);
 
 /**
  * @brief A binding was written: the mask is unknown until the next read.

@@ -129,6 +129,17 @@ void sbus_link_service(sbus_link_t *l, link_host_t *host,
     }
 }
 
+bool sbus_link_servo_acked(const sbus_link_t *l, uint8_t *servo)
+{
+    if (l == NULL || !l->servo_valid) {
+        return false;
+    }
+    if (servo != NULL) {
+        *servo = l->servo_sent;
+    }
+    return true;
+}
+
 bool sbus_link_counts(const sbus_link_t *l, uint16_t *frames,
                       uint16_t *not_sent)
 {

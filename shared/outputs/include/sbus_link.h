@@ -100,6 +100,18 @@ void sbus_link_service(sbus_link_t *l, link_host_t *host,
                        uint8_t want, uint8_t servo);
 
 /**
+ * @brief The SERVO value the IOmcu last acknowledged.
+ *
+ * Not known after sbus_link_came_up() (the IOmcu holds 0 at every start and
+ * this end has not written yet) and after sbus_link_lost().
+ *
+ * @param l The state.
+ * @param servo Receives the value, 0 to LINK_SB_SERVO_MAX; may be NULL.
+ * @return true when a write of SERVO was acknowledged since then.
+ */
+bool sbus_link_servo_acked(const sbus_link_t *l, uint8_t *servo);
+
+/**
  * @brief The counts last read.
  *
  * @param l The state.

@@ -7829,6 +7829,9 @@ UI_TEXT(ALERT_SWEEP_RESUME_REFUSED, 94,
 UI_TEXT(ALERT_SWEEP_RESUME_UNTIMED, 94,
     "Pause was not confirmed. Sweep starts again.",
     "Pause wurde nicht bestätigt. Sweep beginnt von vorn.")
+UI_TEXT(ALERT_SBUS_SERVO, 94,
+    "S.BUS servo not confirmed by the IOmcu within 2s. Command not sent.",
+    "S.BUS-Servo vom IOmcu nicht innerhalb von 2s bestätigt. Befehl nicht gesendet.")
 UI_TEXT(ALERT_CARD_SLOW, 94,
     "Card too slow. Run not recorded.",
     "Karte zu langsam. Lauf nicht aufgezeichnet.")

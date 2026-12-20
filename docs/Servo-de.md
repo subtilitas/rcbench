@@ -2610,6 +2610,16 @@ in SAFE gewählt. Die beiden Flag-Kanäle sind die Bits 0 und 1 des Flag-Bytes
 des Rahmens; sie gehen sofort zum IOmcu und dann alle 1.000ms
 ([S.BUS-Ausgang](Link-de.md#sbus-ausgang)).
 
+Eine Position, ein Sweep, ein Hold und ein Resume gehen erst zum IOmcu, wenn
+es `SERVO` mit dem Servo quittiert hat, das der Befehl nennt: Das IOmcu behält
+den vorher geschriebenen Wert, bis ein Schreiben quittiert ist, und ein früher
+gesendeter Sweep würde dieses Servo bewegen. Bis dahin wartet der Befehl und
+wird alle 100ms erneut versucht. Kommt die Quittung nicht innerhalb von
+2.000ms, wird der Befehl verworfen, ein Sweep erscheint als abgelehnt und das
+Band zeigt `S.BUS-Servo vom IOmcu nicht innerhalb von 2s bestätigt. Befehl
+nicht gesendet.` Nach einem Neustart des IOmcu steht `SERVO` dort auf 0, und
+Befehle warten, bis es wieder geschrieben ist. Ein Release geht sofort.
+
 Der Puls des Rads ist der S.BUS-Wert: 1000us sind roh 172 und 2000us roh 1811.
 In SAFE wird nichts gesendet; STOP, ein Fehler und eine verlorene Verbindung
 beenden die Rahmen nach dem laufenden, der höchstens 3.000us dauert, und die
