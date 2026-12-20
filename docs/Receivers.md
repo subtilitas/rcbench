@@ -162,7 +162,7 @@ receiver line that stops switch the pass-through off; PASS-THROUGH reads OFF
 and a tap switches it on again. The pass-through always starts OFF after a
 restart of the panel or the IOmcu. Arming is per role
 and bank-wide, so while any output is fed (the pass-through enabled with a
-mapped output) no SERVO ARM of any target is accepted; the surface role is
+mapped output) no SERVO ARM of any target is accepted. The same holds while the panel does not know the pass-through is off: before the first status read after the link comes up, after 3 status reads in a row went unanswered, while an OFF is owed and while ON is not yet read back. The screen says `The pass-through state is being confirmed. Try again in a moment.`, and the control task checks it again where the ARM is applied. A read that says ENABLE 0, or an IOmcu without the page, ends the wait; the surface role is
 armed from RECEIVER. RECEIVER's ARM is refused while a SERVO run holds the
 role. OFF while armed is always taken: the mapped outputs go back to the
 bench at rest. Boards 3 and 4 and an IOmcu before 4.53

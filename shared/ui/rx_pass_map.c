@@ -216,7 +216,8 @@ const char *rxp_servo_refusal(void)
     char name[8];
 
     if (!s_feed.enabled || s_feed.fed == 0u) {
-        return NULL;
+        /* Not known to be off is not off: SERVO waits for a read. */
+        return s_feed.unconfirmed ? TR(RXP_SERVO_UNCONFIRMED) : NULL;
     }
     for (unsigned k = 0u; k < ENTRIES; ++k) {
         if ((s_feed.fed & (1u << k)) != 0u) {

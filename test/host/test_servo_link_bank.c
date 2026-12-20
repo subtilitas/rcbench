@@ -7,6 +7,7 @@
  * Cases:
  * - a_bank_arm_configures_the_bank_and_not_the_programming_port_target
  * - a_bank_arm_centers_every_surface_before_it_arms_and_refuses_to_arm_without
+ * - every_failure_of_a_bank_arm_publishes_a_stamped_refusal
  * - a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_after
  *
  * SPDX-License-Identifier: MIT
@@ -43,6 +44,7 @@ static struct {
     bool     quiet_channels;/* nothing answers a CHANNELS write            */
     bool     nack_rate;     /* a FRAME_HZ write of a rate is refused       */
     bool     nack_channels; /* a CHANNELS write is refused                 */
+    bool     nack_cfg;      /* a CHAN_CFG write is refused                 */
     bool     nack_resume;   /* a SWEEP write of LINK_SV_RESUME is refused  */
     /* Called after the frame numbered @p n (from 1) is logged. */
     void (*after)(unsigned n);
@@ -91,6 +93,7 @@ static bool port_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
     const bool refuse =
         (bus.nack_rate && is_rate(req) && req->regs[0] != 0u)
         || (bus.nack_channels && req->page == LINK_PAGE_CHANNELS)
+        || (bus.nack_cfg && req->page == LINK_PAGE_CHAN_CFG)
         || (bus.nack_resume && req->page == LINK_PAGE_SERVO
             && req->offset == LINK_SV_SWEEP && req->count == 1u
             && req->regs[0] == LINK_SV_RESUME);
@@ -147,6 +150,9 @@ static struct {
     unsigned disarms;
     bool     disarm_link;
     unsigned arms;
+    unsigned refusals;
+    uint32_t refused_ask;
+    servo_link_refuse_t refused_why;
 } panel;
 
 static bool fake_armed(void *ctx)
@@ -188,6 +194,14 @@ static void fake_arm_surfaces(void *ctx, uint32_t ask)
     ++panel.arms;
 }
 
+static void fake_refuse_arm(void *ctx, uint32_t ask, servo_link_refuse_t why)
+{
+    (void)ctx;
+    ++panel.refusals;
+    panel.refused_ask = ask;
+    panel.refused_why = why;
+}
+
 static link_host_t host;
 static prog_link_t prog;
 static const link_port_t k_port = { port_exchange, port_now, NULL, NULL };
@@ -202,6 +216,7 @@ static const servo_link_ctx_t k_ctx = {
     .disarm       = fake_disarm,
     .stop_count   = fake_stop_count,
     .arm_surfaces = fake_arm_surfaces,
+    .refuse_arm   = fake_refuse_arm,
 };
 
 /* A fresh module and far end at @p now; no link-up yet. */
@@ -323,6 +338,57 @@ TEST_CASE(a_bank_arm_centers_every_surface_before_it_arms_and_refuses_to_arm_wit
 }
 
 
+/* Every way the preparation of a bank ARM ends without arming publishes the
+ * ARM's stamp as refused, with its reason, so the screen's ownership ends. */
+TEST_CASE(every_failure_of_a_bank_arm_publishes_a_stamped_refusal)
+{
+    servo_cmd_t c = bare(SERVO_CMD_ARM);
+
+    c.bank = true;
+    c.ask = 77u;
+    c.min_us = 1000u;
+    c.max_us = 2000u;
+    c.frame_hz = 50u;
+    /* No link. */
+    up(1u, 0x03u);
+    servo_link_apply(c, false, 0u);
+    CHECK_EQ(panel.refusals, 1u);
+    CHECK_EQ(panel.refused_ask, 77u);
+    CHECK_EQ((int)panel.refused_why, (int)SERVO_LINK_REFUSE_LINK);
+    /* The range is refused. */
+    up(1u, 0x03u);
+    bus.nack_cfg = true;
+    servo_link_apply(c, true, 0u);
+    CHECK_EQ(panel.refusals, 1u);
+    CHECK_EQ((int)panel.refused_why, (int)SERVO_LINK_REFUSE_CONFIG);
+    /* The centering is refused. */
+    up(1u, 0x03u);
+    bus.nack_channels = true;
+    servo_link_apply(c, true, 0u);
+    CHECK_EQ(panel.refusals, 1u);
+    CHECK_EQ((int)panel.refused_why, (int)SERVO_LINK_REFUSE_CENTER);
+    CHECK_EQ(panel.refused_ask, 77u);
+    /* The rate is unanswered. */
+    up(1u, 0x03u);
+    bus.quiet_rate = true;
+    c.frame_hz = 560u;                          /* a rate going up follows */
+    servo_link_apply(c, true, 0u);
+    c.frame_hz = 50u;
+    CHECK_EQ(panel.refusals, 1u);
+    CHECK_EQ((int)panel.refused_why, (int)SERVO_LINK_REFUSE_RATE);
+    /* A stop came while it was prepared. */
+    up(1u, 0x03u);
+    servo_link_apply(c, true, 1u);
+    CHECK_EQ(panel.refusals, 1u);
+    CHECK_EQ((int)panel.refused_why, (int)SERVO_LINK_REFUSE_STOP);
+    CHECK_EQ(panel.arms, 0u);
+    /* A DISARM publishes none, and nor does an ARM that arms. */
+    up(1u, 0x03u);
+    servo_link_apply(c, true, 0u);
+    CHECK_EQ(panel.refusals, 0u);
+    CHECK_EQ(panel.arms, 1u);
+}
+
 TEST_CASE(a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_after)
 {
     up(1u, 0x03u);
@@ -363,6 +429,7 @@ int main(void)
 {
     RUN(a_bank_arm_configures_the_bank_and_not_the_programming_port_target);
     RUN(a_bank_arm_centers_every_surface_before_it_arms_and_refuses_to_arm_without);
+    RUN(every_failure_of_a_bank_arm_publishes_a_stamped_refusal);
     RUN(a_bank_arm_lowers_the_rate_before_the_endpoints_grow_and_raises_it_after);
     return test_summary("servo_link_bank");
 }

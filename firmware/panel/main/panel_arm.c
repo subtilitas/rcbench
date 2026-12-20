@@ -880,6 +880,15 @@ void drain_commands(bool link_up, bench_state_t *bench)
             arming_refuse_ask(&s_arm, ask);
             continue;
         }
+        if (arms && pc.kind == PANEL_CMD_SERVO && !pc.servo.bank
+            && rx_pass_servo_block()) {
+            /* An output the receiver feeds, or not known to be off, is no
+             * output SERVO arms. */
+            control_alert(rx_pass_unconfirmed() ? TR(RXP_SERVO_UNCONFIRMED)
+                                                : TR(RXP_SERVO_FED_CTRL));
+            arming_refuse_ask(&s_arm, ask);
+            continue;
+        }
         if (arms && panel_devupd_busy()) {
             /* A wireless device's update holds the Dial's link and runs
              * only on a SAFE bench. */

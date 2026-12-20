@@ -81,6 +81,20 @@ void rx_pass_link_lost(rx_pass_link_t *l)
     memset(l->regs, 0, sizeof(l->regs));
 }
 
+bool rx_pass_link_unconfirmed(const rx_pass_link_t *l)
+{
+    return l != NULL && l->up && l->has_page
+           && (!l->known || l->off_owed || (l->want_on && !enabled(l)));
+}
+
+bool rx_pass_link_servo_block(const rx_pass_link_t *l)
+{
+    return l != NULL
+           && (rx_pass_link_unconfirmed(l)
+               || (l->up && l->has_page && enabled(l)
+                   && l->regs[LINK_RP_FED] != 0u));
+}
+
 bool rx_pass_link_arm_ok(const rx_pass_link_t *l)
 {
     return l != NULL && l->up && l->want_on && !l->off_owed && enabled(l);
@@ -429,6 +443,7 @@ void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out)
     out->reason = l->reason;
     out->map_refused = l->map_refused;
     out->armed = l->armed;
+    out->unconfirmed = rx_pass_link_unconfirmed(l);
     if (l->known) {
         out->enabled = l->regs[LINK_RP_ENABLE] != 0u;
         out->state = out->enabled ? (uint8_t)l->regs[LINK_RP_STATE]

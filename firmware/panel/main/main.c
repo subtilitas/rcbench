@@ -782,6 +782,36 @@ static void servo_ctx_arm_surfaces(void *ctx, uint32_t ask)
 }
 
 /**
+ * @brief A bank ARM (the RECEIVER screen's) ended before it armed: its stamp
+ *        is refused, so the screen reads the answer, and the band says why.
+ * @param ctx Unused.
+ * @param ask The ARM's stamp.
+ * @param why The reason.
+ */
+static void servo_ctx_refuse_arm(void *ctx, uint32_t ask,
+                                 servo_link_refuse_t why)
+{
+    (void)ctx;
+    arming_refuse_ask(&s_arm, ask);
+    switch (why) {
+    case SERVO_LINK_REFUSE_LINK:
+        control_alert(TR(RXP_ARM_NOLINK));
+        break;
+    case SERVO_LINK_REFUSE_RATE:
+        control_alert(TR(RXP_ARM_RATE));
+        break;
+    case SERVO_LINK_REFUSE_CONFIG:
+        control_alert(TR(RXP_ARM_CONFIG));
+        break;
+    case SERVO_LINK_REFUSE_CENTER:
+        control_alert(TR(RXP_ARM_CENTER));
+        break;
+    default:
+        break;
+    }
+}
+
+/**
  * @brief The SERVO screen's link context: the host, the port and the hooks
  *        into this task's state.
  */
@@ -796,6 +826,7 @@ static const servo_link_ctx_t k_servo_ctx = {
     .disarm       = servo_ctx_disarm,
     .stop_count   = servo_ctx_stop_count,
     .arm_surfaces = servo_ctx_arm_surfaces,
+    .refuse_arm   = servo_ctx_refuse_arm,
 };
 
 /* What the screens asked for, drain_commands(): panel_arm.c. */

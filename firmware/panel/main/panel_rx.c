@@ -185,6 +185,16 @@ __attribute__((noinline)) void rx_pass(bool link_up)
     }
 }
 
+bool rx_pass_servo_block(void)
+{
+    return rx_pass_link_servo_block(&s_rxp_link);
+}
+
+bool rx_pass_unconfirmed(void)
+{
+    return rx_pass_link_unconfirmed(&s_rxp_link);
+}
+
 bool rx_pass_arm_ok(void)
 {
     return rx_pass_link_arm_ok(&s_rxp_link);

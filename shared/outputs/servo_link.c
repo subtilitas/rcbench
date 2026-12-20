@@ -262,6 +262,19 @@ static __attribute__((noinline)) void sl_arm_surfaces(uint32_t ask)
 }
 
 /**
+ * @brief A bank ARM ends without arming: refuse its stamp, through the
+ *        refuse_arm callback.
+ * @param ask The ARM's stamp (servo_cmd_t.ask).
+ * @param why The reason.
+ */
+static void sl_refuse_arm(uint32_t ask, servo_link_refuse_t why)
+{
+    if (s_link.ctx->refuse_arm != NULL) {
+        s_link.ctx->refuse_arm(s_link.ctx->ctx, ask, why);
+    }
+}
+
+/**
  * @brief A write of any width goes out one frame per exchange, each
  *        acknowledged before the next is sent (link_write_acked()).
  *
@@ -1215,7 +1228,11 @@ static void servo_link_apply_bank(const servo_cmd_t sv, bool link_up,
         sl_disarm(link_up);
         return;
     }
-    if (sv.kind != SERVO_CMD_ARM || !link_up || !s_link.known) {
+    if (sv.kind != SERVO_CMD_ARM) {
+        return;
+    }
+    if (!link_up || !s_link.known) {
+        sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_LINK);
         return;
     }
     /*
@@ -1233,6 +1250,7 @@ static void servo_link_apply_bank(const servo_cmd_t sv, bool link_up,
     if (bank_rate && !rising
         && write_servo_rate(sv.frame_hz) != RATE_LANDED
         && (now_hz == SERVO_HZ_UNKNOWN || now_hz > sv.frame_hz)) {
+        sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_RATE);
         return;
     }
     {
@@ -1249,6 +1267,7 @@ static void servo_link_apply_bank(const servo_cmd_t sv, bool link_up,
              at = (uint8_t)(first + count)) {
             if (servo_named(&sv)
                 && !servo_cfg_write(0u, first, count, cfg, &reply)) {
+                sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_CONFIG);
                 return;
             }
             /*
@@ -1262,14 +1281,17 @@ static void servo_link_apply_bank(const servo_cmd_t sv, bool link_up,
              * acknowledged arms nothing.
              */
             if (!servo_cmd_write(0u, first, count, center, &reply)) {
+                sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_CENTER);
                 return;
             }
         }
     }
     if (rising && write_servo_rate(sv.frame_hz) == RATE_NO_ANSWER) {
+        sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_RATE);
         return;
     }
     if (stops != sl_stop_count()) {
+        sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_STOP);
         return;
     }
     sl_arm_surfaces(sv.ask);

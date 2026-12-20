@@ -13,6 +13,7 @@
  * - the_receivers_arm_is_refused_while_a_servo_run_holds_the_role
  * - a_bench_the_receiver_armed_stays_armed_under_the_servo_screen
  * - a_profile_changed_in_safe_leaves_the_receivers_arm_no_servo_command
+ * - a_pass_through_not_known_to_be_off_blocks_every_servo_arm
  * - the_unfed_target_arms_as_before
  *
  * SPDX-License-Identifier: MIT
@@ -298,6 +299,32 @@ TEST_CASE(a_profile_changed_in_safe_leaves_the_receivers_arm_no_servo_command)
     settings_set(SET_SERVO_TARGET, 0.0f);
 }
 
+TEST_CASE(a_pass_through_not_known_to_be_off_blocks_every_servo_arm)
+{
+    rx_pass_feed_t f;
+
+    setup(SERVO_FN_LIVE);
+    /* ENABLE 1 with a mapped channel, then three status reads lost: the feed
+     * shows nothing enabled, and says the state is unconfirmed. */
+    memset(&f, 0, sizeof(f));
+    f.up = true;
+    f.has_page = true;
+    f.known = false;
+    f.unconfirmed = true;
+    rxp_ui_feed(&f);
+    CHECK(servo_arm_refusal() != NULL);
+    CHECK_STR_EQ(nn(servo_arm_refusal()), TR(RXP_SERVO_UNCONFIRMED));
+    CHECK(svs_arm_locked());
+    arm_hold(2300u);
+    ra_ms(1500u);
+    CHECK(!ra.armed);                          /* the hold arms nothing */
+    CHECK_EQ(ra.arms, 0u);
+    /* A read confirms ENABLE 0: SERVO arms again. */
+    feed(false);
+    CHECK(servo_arm_refusal() == NULL);
+    CHECK(!svs_arm_locked());
+}
+
 TEST_CASE(the_unfed_target_arms_as_before)
 {
     setup(SERVO_FN_LIVE);
@@ -319,6 +346,7 @@ int main(void)
     RUN(the_receivers_arm_is_refused_while_a_servo_run_holds_the_role);
     RUN(a_bench_the_receiver_armed_stays_armed_under_the_servo_screen);
     RUN(a_profile_changed_in_safe_leaves_the_receivers_arm_no_servo_command);
+    RUN(a_pass_through_not_known_to_be_off_blocks_every_servo_arm);
     RUN(the_unfed_target_arms_as_before);
     return test_summary("servo_fed_gate");
 }

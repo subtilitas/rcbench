@@ -1618,6 +1618,24 @@ UI_TEXT(RXP_ARM_TIMEOUT, 80,
 UI_TEXT(RXP_ARM_OFF, 80,
     "Pass-through is off: ARM refused.",
     "Durchleitung ist aus: ARM abgelehnt.")
+UI_TEXT(RXP_SERVO_UNCONFIRMED, 100,
+    "The pass-through state is being confirmed. Try again in a moment.",
+    "Der Zustand der Durchleitung wird bestätigt. Gleich noch einmal.")
+UI_TEXT(RXP_SERVO_FED_CTRL, 80,
+    "A receiver feeds outputs: ARM refused.",
+    "Ein Empfänger speist Ausgänge: ARM abgelehnt.")
+UI_TEXT(RXP_ARM_NOLINK, 80,
+    "No link to the IOmcu: ARM refused.",
+    "Kein Link zum IOmcu: ARM abgelehnt.")
+UI_TEXT(RXP_ARM_RATE, 80,
+    "The IOmcu took no frame rate: ARM refused.",
+    "Der IOmcu nahm keine Bildrate: ARM abgelehnt.")
+UI_TEXT(RXP_ARM_CONFIG, 80,
+    "The IOmcu took no pulse range: ARM refused.",
+    "Der IOmcu nahm keinen Pulsbereich: ARM abgelehnt.")
+UI_TEXT(RXP_ARM_CENTER, 80,
+    "The IOmcu did not center the outputs: ARM refused.",
+    "Der IOmcu zentrierte die Ausgänge nicht: ARM abgelehnt.")
 UI_TEXT(RXP_REFUSE_BUS, 60,
     "Pass-through: the IOmcu decodes S.BUS and SUMD only.",
     "Durchleitung: der IOmcu decodiert nur S.BUS und SUMD.")

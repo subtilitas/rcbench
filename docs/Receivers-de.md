@@ -173,7 +173,7 @@ Durchleitung aus; DURCHLEITUNG zeigt AUS, und ein Tipp schaltet sie wieder
 ein. Nach einem Neustart des Panels oder des IOmcu ist sie immer AUS. Das
 Arming gilt je Rolle und für die ganze Bank: solange irgendein Ausgang
 gespeist wird (Durchleitung freigegeben mit einem zugeordneten Ausgang), nimmt
-SERVO kein ARM für irgendein Ziel an; die Oberflächen-Rolle wird auf RECEIVER
+SERVO kein ARM für irgendein Ziel an. Dasselbe gilt, solange das Panel nicht weiß, dass die Durchleitung aus ist: vor dem ersten Statuslesen nach dem Link-Aufbau, nach 3 unbeantworteten Statuslesungen in Folge, solange ein AUS aussteht und solange EIN nicht zurückgelesen ist. Der Bildschirm sagt `Der Zustand der Durchleitung wird bestätigt. Gleich noch einmal.`, und die Steuerung prüft es dort noch einmal, wo das ARM angewendet wird. Ein Lesen mit ENABLE 0 oder ein IOmcu ohne die Page beendet das Warten; die Oberflächen-Rolle wird auf RECEIVER
 gesetzt. Das ARM von RECEIVER wird abgelehnt, solange ein SERVO-Lauf die Rolle
 hält. AUS wird bei ARMED immer angenommen: die zugeordneten Ausgänge gehen in
 Ruhe an den Prüfstand zurück. Die Boards 3 und 4 und ein IOmcu vor 4.53 bieten die Page nicht an.

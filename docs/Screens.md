@@ -4018,8 +4018,7 @@ the bank's surfaces, and a programming port as the SERVO target gets nothing.
 Before the bench arms, every surface of the bank is commanded to its center
 under that range, so a surface the map leaves alone does not resume a command
 held from before a panel restart; a channel the receiver feeds takes nothing
-from that write, and a centering write that is refused or unanswered arms
-nothing. The SERVO screen's own ARM-side effects (the profile backstop, the
+from that write. A step of the preparation that is refused or unanswered (no link, the frame rate, the pulse range, the centering) or a stop that comes meanwhile arms nothing and refuses the ARM under its stamp, with the reason in the band (`No link to the IOmcu: ARM refused.`, `The IOmcu took no frame rate: ARM refused.`, `The IOmcu took no pulse range: ARM refused.`, `The IOmcu did not center the outputs: ARM refused.`); the screen reads the refusal and ends the ownership. The SERVO screen's own ARM-side effects (the profile backstop, the
 rest said again after a profile change) do not act on an ARM sent from
 RECEIVER. An ARM command keeps its stamp past the 3s wait until the bench
 lands it or refuses it, so a refusal that comes late ends the ownership.

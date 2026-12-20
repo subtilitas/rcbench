@@ -98,6 +98,11 @@ typedef struct {
     bool     map_refused; /**< the IOmcu refused a map frame               */
     bool     armed;     /**< the bench was ARMED at the last service call:
                              ENABLE 1 and map changes wait for SAFE       */
+    bool     unconfirmed; /**< the IOmcu has the page and the panel does not
+                             know ENABLE is 0: no read answered since the
+                             link came up or since three went unanswered,
+                             an OFF is owed, or ON is not yet read back; the
+                             IOmcu may be feeding outputs               */
 } rx_pass_feed_t;
 
 /** @brief The module's state.  Control task only. */
@@ -164,6 +169,28 @@ void rx_pass_link_lost(rx_pass_link_t *l);
  * @return true when the ARM may go.
  */
 bool rx_pass_link_arm_ok(const rx_pass_link_t *l);
+
+/**
+ * @brief Whether the panel does not know the IOmcu's ENABLE is 0.
+ * @param l The module.
+ * @return true for no read since link-up or since three went unanswered, an
+ *         OFF still owed, or ON asked and not yet read back as enabled; the
+ *         IOmcu must have the page and the link be up.
+ */
+bool rx_pass_link_unconfirmed(const rx_pass_link_t *l);
+
+/**
+ * @brief Whether an ARM of anything but the pass-through's outputs must wait
+ *        or be refused: the IOmcu has the page and either feeds outputs
+ *        (ENABLE 1 with a channel mapped) or the panel does not know it does
+ *        not (see rx_pass_feed_t.unconfirmed).  Fails closed until a read
+ *        says ENABLE 0, or the page is absent or the link is down.
+ *
+ *        The control task asks it where the ARM is applied.
+ * @param l The module.
+ * @return true while the surface role must not be armed from SERVO.
+ */
+bool rx_pass_link_servo_block(const rx_pass_link_t *l);
 
 /**
  * @brief The panel's own arming state, every pass, with the link up or
