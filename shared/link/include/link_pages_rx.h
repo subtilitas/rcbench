@@ -222,6 +222,10 @@ enum {
                                       or a DShot or PPM output             */
     LINK_RP_F_CUT     = 1u << 2, /**< the line stopped (STOP, ABORT, CLOSE, a
                                       lost link): ENABLE went to 0         */
+    LINK_RP_F_BUS     = 1u << 3, /**< the line's configuration changed (OPEN,
+                                      CLOSE or REFORMAT of RX_CTL): ENABLE
+                                      went to 0, and the decoder of the old
+                                      bus is gone; ON asks again          */
 };
 
 #endif /* LINK_PAGES_RX_H */

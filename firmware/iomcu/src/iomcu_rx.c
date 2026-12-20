@@ -200,6 +200,9 @@ uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     const uint8_t nack = rx_port_write(&s_rx_port, off, n, in, s_now_ms);
 
 #if IOMCU_RXP
+    /* A new configuration of the line (OPEN, CLOSE, REFORMAT) ends the
+     * pass-through at once: its decoder belongs to the bus before. */
+    rx_pass_rx_ctl_written(&s_rx_pass, off, n, in, nack, s_now_ms);
     /* A STOP, ABORT or CLOSE of the line ends the pass-through in this
      * frame, not at the next pass. */
     rx_pass_step(&s_rx_pass, rxp_line_run(), s_now_ms);

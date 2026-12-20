@@ -255,7 +255,9 @@ pass for a channel with no slew. The ARM is not touched by any state.
 
 - `WAIT`, `FAILSAFE` and `SILENT` return to `LIVE` after 3 good frames in a row
   without the failsafe flag, 21ms to 42ms on S.BUS (a chosen figure, not from a
-  specification), with no new ARM. A frame with the failsafe or frame-lost flag or
+  specification), with no new ARM. Frames count as in a row only while each
+  comes within the silence timeout (100ms on S.BUS and SUMD) of the one before:
+  a gap of that length restarts the count in every state. A frame with the failsafe or frame-lost flag or
   a dropped frame restarts the count. `HOLD` returns to `LIVE` with one good
   frame.
 - `HOLD` keeps the channels alive, so the bank's command timeout does not
@@ -279,6 +281,13 @@ rest. The pass-through stays off after the line returns: the way back is a
 write of `ENABLE` 1 with the line open again. A write of `RX_CTL` that parks the
 line acts in its own frame.
 
+An acknowledged `RX_CTL` OPEN, CLOSE or REFORMAT changes the line's source, so
+the decoder in use is not the right one: in the frame that
+carries it `ENABLE` becomes 0, `FLAGS` bit 3 is set, the mapped channels go to
+their role's rest and the decoder is dropped. A refused write, and any other
+operation, change nothing. The panel shows the reason and the user taps ON
+again, which starts the decoder of the bus the line carries.
+
 `ENABLE` 0 acts at any time, in the frame that carries it. `ENABLE` 1 and any
 change of `MAP` are taken only while the bank is SAFE, with no role armed:
 while it is ARMED they are refused with `BUSY`. A write of the registers as
@@ -296,7 +305,7 @@ out through the map are not part of it.
 | Reg | Name | Value |
 |---|---|---|
 | 0 | `STATE` | the state above |
-| 1 | `FLAGS` | bit 0 a mapped channel is not in the frame, bit 1 a mapped channel went back to the bench, bit 2 the line stopped and `ENABLE` went to 0; bits 1 and 2 stay until `ENABLE` changes |
+| 1 | `FLAGS` | bit 0 a mapped channel is not in the frame, bit 1 a mapped channel went back to the bench, bit 2 the line stopped and `ENABLE` went to 0, bit 3 the line's configuration changed (OPEN, CLOSE, REFORMAT) and `ENABLE` went to 0; bits 1 to 3 stay until `ENABLE` changes |
 | 2 | `BUS` | the bus decoded: S.BUS is 0 and SUMD is 2; 255 while off |
 | 3 | `FRAMES` | good frames since `ENABLE`, modulo 65536 |
 | 4 | `BAD` | frames dropped since `ENABLE`; stops at 65535 |

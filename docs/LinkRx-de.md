@@ -272,6 +272,9 @@ einem Kanal ohne Slew innerhalb eines Durchlaufs. Kein Zustand rührt den ARM an
   Failsafe-Flag zu `LIVE` zurück, bei S.BUS nach 21ms bis 42ms (ein gewählter
   Wert, nicht aus einer Spezifikation), ohne neuen ARM. Ein Frame mit Failsafe-
   oder Frame-lost-Flag oder ein verworfener Frame setzt die Zählung zurück.
+  Frames zählen nur dann als hintereinander, wenn jeder innerhalb des
+  Stille-Timeouts (100ms bei S.BUS und SUMD) nach dem davor kommt: eine Lücke
+  dieser Länge setzt die Zählung in jedem Zustand zurück.
   `HOLD` kehrt mit einem guten Frame zu `LIVE` zurück.
 - `HOLD` hält die Kanäle am Leben, sodass der Kommando-Timeout der Bank sie
   nicht in die Ruhelage nimmt, bis der Stille-Timeout es beendet.
@@ -295,6 +298,14 @@ aus, wenn die Leitung zurückkehrt: der Weg zurück ist ein Schreiben von
 `ENABLE` 1 bei wieder offener Leitung. Ein Schreiben von `RX_CTL`, das die
 Leitung parkt, wirkt in seinem eigenen Frame.
 
+Ein bestätigtes `RX_CTL` OPEN, CLOSE oder REFORMAT ändert die Quelle der
+Leitung, so dass der laufende Decoder nicht der richtige ist: in
+dem Frame, der es trägt, wird `ENABLE` zu 0, `FLAGS` Bit 3 gesetzt, die
+zugeordneten Kanäle gehen in die Ruhelage ihrer Rolle, und der Decoder wird
+verworfen. Ein abgelehntes Schreiben und jede andere Operation ändern nichts.
+Das Panel zeigt den Grund, und der Nutzer tippt noch einmal auf EIN, was den
+Decoder des Busses startet, den die Leitung trägt.
+
 `ENABLE` 0 wirkt jederzeit, im Frame, der es trägt. `ENABLE` 1 und jede Änderung
 von `MAP` werden nur angenommen, solange die Bank SAFE ist, mit keiner Rolle
 armed: bei ARMED werden sie mit `BUSY` abgewiesen. Ein Schreiben der Register,
@@ -313,7 +324,7 @@ gehören nicht dazu.
 | Reg | Name | Wert |
 |---|---|---|
 | 0 | `STATE` | der Zustand oben |
-| 1 | `FLAGS` | Bit 0 ein zugeordneter Kanal fehlt im Frame, Bit 1 ein zugeordneter Kanal ging zurück an die Bench, Bit 2 die Leitung stoppte und `ENABLE` ging auf 0; Bit 1 und 2 bleiben, bis sich `ENABLE` ändert |
+| 1 | `FLAGS` | Bit 0 ein zugeordneter Kanal fehlt im Frame, Bit 1 ein zugeordneter Kanal ging zurück an die Bench, Bit 2 die Leitung stoppte und `ENABLE` ging auf 0, Bit 3 die Konfiguration der Leitung änderte sich (OPEN, CLOSE, REFORMAT) und `ENABLE` ging auf 0; Bit 1 bis 3 bleiben, bis sich `ENABLE` ändert |
 | 2 | `BUS` | der decodierte Bus: S.BUS ist 0 und SUMD ist 2; 255 bei aus |
 | 3 | `FRAMES` | gute Frames seit `ENABLE`, modulo 65536 |
 | 4 | `BAD` | verworfene Frames seit `ENABLE`; hält bei 65535 an |
