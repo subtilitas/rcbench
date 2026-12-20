@@ -355,6 +355,8 @@ SOURCES = [
     "shared/safety/bench_pair.c",
     # servo_node_link.c holds a node ARM to the touch-loss rule.
     "shared/safety/touch_loss.c",
+    # servo_screen.c posts the RECEIVER screen's ARM and its cancellation.
+    "shared/safety/rx_cancel.c",
     "shared/ui/motor_balance.c",
     "shared/ui/mbal_guide.c",
     # The label printer: SETUP > WIRELESS > PRINTER, and the requests and

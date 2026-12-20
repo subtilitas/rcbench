@@ -9,6 +9,8 @@
  * - an_ask_ignored_leaves_the_owner_of_the_arm_before_it
  * - a_disarm_of_an_arm_still_settling_refuses_its_stamp
  * - a_disarm_of_a_landed_arm_refuses_nothing
+ * - a_receivers_disarm_inhibits_the_heartbeat_of_its_own_run_only
+ * - every_pending_disarm_is_one_predicate_of_the_owner
  *
  * SPDX-License-Identifier: MIT
  */
@@ -80,6 +82,52 @@ TEST_CASE(a_disarm_of_a_landed_arm_refuses_nothing)
     CHECK_EQ(arming_refused_ask(&a), 0u);
 }
 
+/* The pump's heartbeat is `arming_heartbeat() && !pending`: a DISARM of the
+ * RECEIVER screen posted while an exchange blocks must withhold it for the
+ * receiver's run, and leave another screen's run beating. */
+TEST_CASE(a_receivers_disarm_inhibits_the_heartbeat_of_its_own_run_only)
+{
+    const arming_owner_t owners[] = { ARMING_OWNER_RECEIVER, ARMING_OWNER_MOTOR,
+                                      ARMING_OWNER_SERVO, ARMING_OWNER_OTHER };
+
+    for (unsigned i = 0u; i < 4u; ++i) {
+        const uint32_t now = 100u + SETTLE_MS;
+        bool beat;
+
+        arming_init(&a, 0, SETTLE_MS);
+        arming_request_arm_owner(&a, 100, 0x02u, 5u, owners[i]);
+        arming_touch_seen(&a, now);
+        (void)arming_step(&a, now);
+        CHECK(a.armed);
+        CHECK(arming_heartbeat(&a, now));
+        /* the receiver's DISARM is posted, the control task is in an exchange */
+        beat = arming_heartbeat(&a, now)
+               && !arming_disarm_pending(false, arming_owner(&a), arming_ask(&a), 5u);
+        CHECK_EQ(beat, owners[i] != ARMING_OWNER_RECEIVER);
+        /* a DISARM of any screen inhibits it whoever owns the run */
+        beat = arming_heartbeat(&a, now)
+               && !arming_disarm_pending(true, arming_owner(&a), arming_ask(&a), 0u);
+        CHECK(!beat);
+    }
+}
+
+TEST_CASE(every_pending_disarm_is_one_predicate_of_the_owner)
+{
+    for (int o = ARMING_OWNER_NONE; o <= ARMING_OWNER_OTHER; ++o) {
+        const arming_owner_t w = (arming_owner_t)o;
+
+        CHECK(arming_disarm_pending(true, w, 7u, 0u));
+        CHECK(arming_disarm_pending(true, w, 0u, 9u));
+        CHECK(!arming_disarm_pending(false, w, 7u, 0u));
+        /* the watermark: only the receiver's own arm, at or below it */
+        CHECK_EQ(arming_disarm_pending(false, w, 7u, 7u),
+                 w == ARMING_OWNER_RECEIVER);
+        CHECK(!arming_disarm_pending(false, w, 8u, 7u));
+        CHECK(!arming_disarm_pending(false, w, 0u, 7u));
+    }
+    CHECK_EQ(arming_ask(NULL), 0u);
+}
+
 int main(void)
 {
     RUN(the_owner_is_the_one_who_asked_and_none_after_the_arm_ends);
@@ -87,5 +135,7 @@ int main(void)
     RUN(an_ask_ignored_leaves_the_owner_of_the_arm_before_it);
     RUN(a_disarm_of_an_arm_still_settling_refuses_its_stamp);
     RUN(a_disarm_of_a_landed_arm_refuses_nothing);
+    RUN(a_receivers_disarm_inhibits_the_heartbeat_of_its_own_run_only);
+    RUN(every_pending_disarm_is_one_predicate_of_the_owner);
     return test_summary("arming_owner");
 }

@@ -53,6 +53,7 @@
 #include "esc_sim.h"
 #include "gfx.h"
 #include "arming.h"
+#include "rx_cancel.h"
 #include "art_flash_esp.h"
 #include "art_fetch.h"
 #include "art_store.h"
@@ -376,7 +377,6 @@ atomic_bool        s_stop_request;
  * one press; 0 for none (stop_mark_keeps()). */
 atomic_uint        s_stop_counted;
 atomic_bool        s_disarm_request;
-atomic_bool        s_bank_disarm_request;
 /*
  * How many times the panel has been told to let go: a disarm, or an explicit
  * release of the servo's pin.
@@ -731,7 +731,7 @@ static bool servo_ctx_armed(void *ctx)
 static bool servo_ctx_stopped(void *ctx)
 {
     (void)ctx;
-    return arming_stopped(&s_arm) || atomic_load(&s_disarm_request);
+    return arming_stopped(&s_arm) || panel_disarm_pending();
 }
 
 /**
@@ -795,6 +795,10 @@ static void servo_ctx_arm_surfaces(void *ctx, uint32_t ask)
 static void servo_ctx_arm_bank(void *ctx, uint32_t ask)
 {
     (void)ctx;
+    if (rx_cancelled(ask)) {
+        arming_refuse_ask(&s_arm, ask);     /* ended while it waited */
+        return;
+    }
     arming_request_arm_owner(&s_arm, now_ms(),
                              OUT_ROLE_BIT(OUT_ROLE_SURFACE), ask,
                              ARMING_OWNER_RECEIVER);

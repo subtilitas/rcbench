@@ -408,6 +408,7 @@ TRACKED = [
     "shared/files/shot_file.c",
     "shared/safety/heartbeat.c",
     "shared/safety/arming.c",
+    "shared/safety/rx_cancel.c",
     "shared/safety/safety_gate.c",
     "shared/safety/flash_gate.c",
     "shared/safety/reset_cause.c",

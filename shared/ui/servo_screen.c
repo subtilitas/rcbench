@@ -40,6 +40,7 @@
 
 #include "kst_panel.h"
 #include "outputs.h"
+#include "rx_cancel.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
 #include "servo_sweep.h"
@@ -349,6 +350,9 @@ bool servo_screen_rx_post(servo_cmd_kind_t kind, uint32_t ask)
     }
     if (kind == SERVO_CMD_ARM) {
         s.rx_arm = true;
+        rx_cancel_posted(ask);
+    } else {
+        rx_cancel_end();    /* every ARM posted so far is cancelled, durably */
     }
     memset(&s_rx_cmd, 0, sizeof(s_rx_cmd));
     s_rx_cmd.kind = kind;
@@ -371,6 +375,7 @@ bool servo_screen_rx_cancel(void)
 {
     if (s_rx_cmd.kind == SERVO_CMD_ARM) {
         s_rx_cmd.kind = SERVO_CMD_NONE;
+        rx_cancel_end();
         return true;
     }
     return false;

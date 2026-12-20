@@ -21,7 +21,7 @@
 # together, and the node's reports that are errors of the bench.
 set(SRCS heartbeat.c arming.c touch_loss.c safety_gate.c flash_gate.c
          reset_cause.c boot_diag.c frame_watch.c error_stop.c error_sites.c prog5v_lost.c
-         stop_latch.c loop_watch.c bench_pair.c)
+         stop_latch.c loop_watch.c bench_pair.c rx_cancel.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include REQUIRES link

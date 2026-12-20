@@ -15,6 +15,7 @@
 #include "freertos/queue.h"
 
 #include "arming.h"
+#include "rx_cancel.h"
 #include "bench_state.h"
 #include "bind_link.h"
 #include "fw_c6.h"
@@ -235,6 +236,13 @@ void arm_watch_service(void)
  * IOmcu's control page only while the link is up.  The flag is the
  * control loop's own and is published nowhere this could read it.
  */
+bool panel_disarm_pending(void)
+{
+    return arming_disarm_pending(atomic_load(&s_disarm_request),
+                                 arming_owner(&s_arm), arming_ask(&s_arm),
+                                 rx_cancel_upto());
+}
+
 /**
  * @brief A disarm that was asked for, whether or not its queue entry
  *        survived.
@@ -249,14 +257,11 @@ static void service_disarm(bool link_up)
 {
     bool owed = false;
 
-    if (atomic_exchange(&s_bank_disarm_request, false)) {
-        /* The receiver's DISARM ends the receiver's arm, or one nobody has
-         * yet: never another screen's. */
-        const arming_owner_t who = arming_owner(&s_arm);
-
-        if (who == ARMING_OWNER_NONE || who == ARMING_OWNER_RECEIVER) {
-            atomic_store(&s_disarm_request, true);
-        }
+    if (panel_disarm_pending()) {
+        /* The receiver's cancellation (rx_cancel.h) is a number that stays:
+         * an arm it covers is disarmed in whichever pass finds it, owner
+         * set at once or later, and never another screen's arm. */
+        atomic_store(&s_disarm_request, true);
     }
     if (servo_link_take_release()) {
         owed = true;
@@ -526,7 +531,7 @@ void service_arming(bool link_up)
                 arm_write_failed(quiet, arm_refused_alert());
                 break;
             }
-            facts.disarm_asked   = atomic_load(&s_disarm_request);
+            facts.disarm_asked   = panel_disarm_pending();
             facts.endpoints_blocked = endpoints_blocked(&s_endpoints);
             const arming_hs_t cleared =
                 arming_handshake_step(&s_arm, ARMING_HS_CLEARED, &facts,
@@ -1006,6 +1011,11 @@ void drain_commands(bool link_up, bench_state_t *bench)
                 && arming_owner(&s_arm) != ARMING_OWNER_NONE
                 && arming_owner(&s_arm) != ARMING_OWNER_RECEIVER) {
                 continue;       /* another screen's arm: not the receiver's to end */
+            }
+            if (pc.servo.bank && pc.servo.kind == SERVO_CMD_ARM
+                && rx_cancelled(pc.servo.ask)) {
+                arming_refuse_ask(&s_arm, pc.servo.ask);
+                continue;       /* the receiver ended it while it queued */
             }
             servo_link_apply(pc.servo, link_up, pc.stops);
             continue;

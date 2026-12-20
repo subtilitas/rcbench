@@ -159,6 +159,19 @@ arming_owner_t arming_owner(const arming_t *a)
     return (arming_owner_t)a->owner;
 }
 
+uint32_t arming_ask(const arming_t *a)
+{
+    return (a != NULL && (a->armed || a->arming)) ? a->ask : 0u;
+}
+
+bool arming_disarm_pending(bool disarm_request, arming_owner_t owner,
+                           uint32_t ask, uint32_t cancel_upto)
+{
+    return disarm_request
+           || (owner == ARMING_OWNER_RECEIVER && ask != 0u
+               && ask <= cancel_upto);
+}
+
 void arming_request_arm_owner(arming_t *a, uint32_t now_ms, uint8_t roles,
                               uint32_t ask, arming_owner_t owner)
 {

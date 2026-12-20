@@ -28,6 +28,7 @@
 #include "link_pages.h"
 #include "panel.h"
 #include "rx_auto.h"
+#include "rx_cancel.h"
 #include "rx_link.h"
 #include "rx_pass_map.h"
 #include "rxbus_set.h"
@@ -139,6 +140,7 @@ __attribute__((noinline)) void rx_urgent(bool link_up)
     if (stops != s_rx_stops) {
         s_rx_stops = stops;
         s_stop_edge = true;
+        rx_cancel_end();    /* a stop ends every RECEIVER ARM posted so far */
         s_fresh_on = false;     /* an ON taken with it is no ask any more */
         rx_pass_link_stop(&s_rxp_link);
     }

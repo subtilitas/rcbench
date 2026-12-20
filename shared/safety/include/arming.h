@@ -513,6 +513,31 @@ void arming_request_arm_owner(arming_t *a, uint32_t now_ms, uint8_t roles,
 arming_owner_t arming_owner(const arming_t *a);
 
 /**
+ * @brief The stamp of the ask of the arm in force or waiting.
+ *
+ * @param a Policy state.
+ * @return The stamp; 0 for none, and for NULL.
+ */
+uint32_t arming_ask(const arming_t *a);
+
+/**
+ * @brief Whether a disarm is pending for the arm in force: the one every
+ *        screen posts, or the RECEIVER screen's cancellation (rx_cancel.h),
+ *        which counts only for an arm the receiver owns and whose stamp is at
+ *        or below the watermark.  One predicate for the heartbeat's inhibit
+ *        and for the disarm's service, so a RECEIVER DISARM gets the fail-safe
+ *        path of any DISARM and never ends another screen's run.
+ *
+ * @param disarm_request A disarm posted by any screen or an error.
+ * @param owner          arming_owner() of the arm now.
+ * @param ask            arming_ask() of the arm now.
+ * @param cancel_upto    rx_cancel_upto().
+ * @return true when the arm in force is to be disarmed.
+ */
+bool arming_disarm_pending(bool disarm_request, arming_owner_t owner,
+                           uint32_t ask, uint32_t cancel_upto);
+
+/**
  * @brief An ask refused before it reached the policy: a pressed STOP
  *        standing, a programmer holding a port, an ask out of date or across
  *        a touch loss.  Nothing else changes: no latch, no arm.  An ask

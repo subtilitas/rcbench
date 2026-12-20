@@ -19,6 +19,7 @@
  * - a_late_success_after_the_wait_is_still_taken_back
  * - an_arm_of_another_owner_is_never_disarmed_by_the_receivers_watch
  * - off_while_the_arm_settles_retires_it_and_a_later_motor_arm_is_left_alone
+ * - every_end_cancels_the_arms_posted_before_it_and_no_later_one
  * - arm_waits_while_the_iomcus_map_is_not_the_panels_and_names_the_output
  * - off_by_a_second_finger_ends_a_hold_that_has_posted_nothing
  * - leaving_takes_back_an_arm_this_screen_gave_and_no_other
@@ -35,6 +36,7 @@
 
 #include "analyser_pass.h"
 #include "analyser_screen.h"
+#include "rx_cancel.h"
 #include "rx_pass_map.h"
 #include "servo_screen.h"
 #include "settings.h"
@@ -703,6 +705,50 @@ TEST_CASE(off_while_the_arm_settles_retires_it_and_a_later_motor_arm_is_left_alo
     CHECK(!servo_screen_rx_take(&c));
 }
 
+/* Every end of the screen's own raises the cancellation watermark
+ * (rx_cancel.h) over the ARM posted before it, whether or not that ARM was
+ * taken from the mailbox, and an ARM posted after the end is not covered: the
+ * cancellation is a number, so no queue pressure or pass order loses it. */
+TEST_CASE(every_end_cancels_the_arms_posted_before_it_and_no_later_one)
+{
+    servo_cmd_t c;
+
+    for (unsigned end = 0u; end < 4u; ++end) {
+        uint32_t stamp;
+        const touch_event_t off = at(TOUCH_EVENT_DOWN,
+                                     analyser_pass_switch_rect(), 2u);
+
+        rx_cancel_reset();
+        fresh();
+        hold_for(2.1f);                         /* the ARM is posted */
+        CHECK(servo_screen_rx_take(&c));        /* queued on the control side */
+        stamp = c.ask;
+        CHECK(stamp != 0u);
+        CHECK(!rx_cancelled(stamp));
+        if (end == 0u) {
+            CHECK(analyser_pass_stop_press(&off));      /* OFF */
+        } else if (end == 1u) {
+            analyser_pass_leave();                      /* leaving */
+        } else if (end == 2u) {
+            analyser_pass_cancel();                     /* a lost touch */
+            analyser_pass_leave();
+        } else {
+            for (int i = 0; i < 40; ++i) {              /* the 3s wait */
+                analyser_pass_tick(0.1f);
+            }
+        }
+        CHECK(rx_cancelled(stamp));
+        /* An ARM posted after the end is not covered by it. */
+        drain();
+        fresh();
+        hold_for(2.1f);
+        if (servo_screen_rx_take(&c)) {
+            CHECK(!rx_cancelled(c.ask));
+            CHECK(c.ask > stamp);
+        }
+    }
+}
+
 TEST_CASE(arm_waits_while_the_iomcus_map_is_not_the_panels_and_names_the_output)
 {
     servo_cmd_t c;
@@ -922,6 +968,7 @@ int main(void)
     RUN(a_late_success_after_the_wait_is_still_taken_back);
     RUN(an_arm_of_another_owner_is_never_disarmed_by_the_receivers_watch);
     RUN(off_while_the_arm_settles_retires_it_and_a_later_motor_arm_is_left_alone);
+    RUN(every_end_cancels_the_arms_posted_before_it_and_no_later_one);
     RUN(arm_waits_while_the_iomcus_map_is_not_the_panels_and_names_the_output);
     RUN(off_by_a_second_finger_ends_a_hold_that_has_posted_nothing);
     RUN(leaving_takes_back_an_arm_this_screen_gave_and_no_other);
