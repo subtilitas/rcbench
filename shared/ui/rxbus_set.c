@@ -13,6 +13,7 @@ void rxbus_set_init(rxbus_set_t *set)
     }
     (void)rxbus_sbus_init(&set->sbus);
     (void)rxbus_sumd_init(&set->sumd);
+    (void)rxbus_crsf_init(&set->crsf);
 }
 
 rxbus_t *rxbus_set_get(rxbus_set_t *set, rxbus_id_t id)
@@ -23,6 +24,7 @@ rxbus_t *rxbus_set_get(rxbus_set_t *set, rxbus_id_t id)
     switch (id) {
     case RXBUS_SBUS: return &set->sbus.base;
     case RXBUS_SUMD: return &set->sumd.base;
+    case RXBUS_CRSF: return &set->crsf.base;
     default:         return NULL;
     }
 }

@@ -16,17 +16,18 @@ typedef struct {
     bool     crc;       /**< the decoder's last counter counts wrong CRCs */
     bool     decoded;   /**< the panel has a decoder                      */
     bool     digital;   /**< frames carry channels 17 and 18              */
+    bool     link;      /**< the bus reports its radio link               */
 } rxbus_row_t;
 
 /** @brief The table, in rxbus_id_t's order. */
 static const rxbus_row_t k_rows[RXBUS_COUNT] = {
-    [RXBUS_SBUS]       = { "S.BUS",  100u, 12u, 100000u, 2000u, false, true,  true  },
-    [RXBUS_IBUS]       = { "IBUS",   100u, 10u, 115200u, 0u,    false, false, false },
-    [RXBUS_SUMD]       = { "SUMD",   100u, 10u, 115200u, 1000u, true,  true,  false },
-    [RXBUS_CRSF]       = { "CRSF",   250u, 10u, 416666u, 0u,    true,  false, false },
-    [RXBUS_SRXL2]      = { "SRXL2",  100u, 10u, 115200u, 0u,    true,  false, false },
-    [RXBUS_EXBUS]      = { "EX BUS", 200u, 10u, 125000u, 0u,    true,  false, false },
-    [RXBUS_EXBUS_FAST] = { "EX BUS", 200u, 10u, 250000u, 0u,    true,  false, false },
+    [RXBUS_SBUS]       = { "S.BUS",  100u, 12u, 100000u, 2000u, false, true,  true,  false },
+    [RXBUS_IBUS]       = { "IBUS",   100u, 10u, 115200u, 0u,    false, false, false, false },
+    [RXBUS_SUMD]       = { "SUMD",   100u, 10u, 115200u, 1000u, true,  true,  false, false },
+    [RXBUS_CRSF]       = { "CRSF",   250u, 10u, 416666u, 0u,    true,  true,  false, true  },
+    [RXBUS_SRXL2]      = { "SRXL2",  100u, 10u, 115200u, 0u,    true,  false, false, false },
+    [RXBUS_EXBUS]      = { "EX BUS", 200u, 10u, 125000u, 0u,    true,  false, false, false },
+    [RXBUS_EXBUS_FAST] = { "EX BUS", 200u, 10u, 250000u, 0u,    true,  false, false, false },
 };
 
 uint32_t rxbus_silent_ms(rxbus_id_t id)
@@ -56,6 +57,11 @@ uint32_t rxbus_gap_us(rxbus_id_t id)
 bool rxbus_tail_is_crc(rxbus_id_t id)
 {
     return (unsigned)id < RXBUS_COUNT && k_rows[id].crc;
+}
+
+bool rxbus_has_link(rxbus_id_t id)
+{
+    return (unsigned)id < RXBUS_COUNT && k_rows[id].link;
 }
 
 bool rxbus_digital(rxbus_id_t id)

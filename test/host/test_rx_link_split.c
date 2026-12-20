@@ -22,6 +22,7 @@
 #include "rx_link.h"
 #include "rxbus_set.h"
 #include "rxu_block.h"
+#include "crsf.h"
 #include "sbus.h"
 #include "sumd.h"
 
@@ -145,6 +146,18 @@ static unsigned make_wire(rxbus_id_t id, unsigned variant, uint8_t *w)
         CHECK(sbus_encode(&f, w));
         return SBUS_FRAME_BYTES;
     }
+    if (id == RXBUS_CRSF) {
+        uint8_t pay[CRSF_PAYLOAD_MAX];
+        uint16_t ticks[CRSF_CHANNELS];
+
+        (void)variant;
+        for (unsigned i = 0; i < CRSF_CHANNELS; ++i) {
+            ticks[i] = (uint16_t)(172u + 97u * i);
+        }
+        crsf_pack_channels(ticks, pay);
+        return (unsigned)crsf_encode(CRSF_TYPE_RC, pay, CRSF_RC_PAYLOAD, w,
+                                     SUMD_FRAME_MAX);
+    }
     {
         sumd_frame_t f;
         const unsigned n = variant == 0u ? 2u : variant == 1u ? 8u
@@ -199,6 +212,11 @@ TEST_CASE(a_sumd_frame_cut_at_any_byte_comes_out_whole_with_idle_between_bytes)
     every_cut(RXBUS_SUMD, 4u);
 }
 
+TEST_CASE(a_crsf_rc_frame_cut_at_any_byte_comes_out_whole_with_idle_between_bytes)
+{
+    every_cut(RXBUS_CRSF, 1u);
+}
+
 TEST_CASE(frames_in_separate_bursts_keep_their_real_gap_and_all_come_out)
 {
     for (unsigned k = 0; k < 2u; ++k) {
@@ -249,6 +267,7 @@ int main(void)
 {
     RUN(an_sbus_frame_cut_at_any_byte_comes_out_whole_with_idle_between_bytes);
     RUN(a_sumd_frame_cut_at_any_byte_comes_out_whole_with_idle_between_bytes);
+    RUN(a_crsf_rc_frame_cut_at_any_byte_comes_out_whole_with_idle_between_bytes);
     RUN(frames_in_separate_bursts_keep_their_real_gap_and_all_come_out);
     RUN(a_record_after_lost_bytes_keeps_its_own_stamp_and_drops_the_half_frame);
     return test_summary("rx_link_split");

@@ -188,6 +188,8 @@ static struct {
     uint8_t  status;  /**< the link's rx_link_status_t */
     uint8_t  refusal;  /**< the last OPEN's link_rx_ref_t */
     uint8_t  bus;  /**< the bus the feed names, an rxbus_id_t */
+    bool          link_have;  /**< the bus's link report is fresh */
+    rxbus_link_t  link;  /**< that report */
     bool     fed;  /**< a feed was taken since the screen was reset */
     uint32_t seen_gen;  /**< frames decoded as last taken */
     uint32_t line_err;  /**< LINE ERR: line errors, summed */
@@ -533,6 +535,15 @@ void analyser_screen_feed(const rx_link_feed_t *feed)
         s.line_err = err;
         s.bus = feed->bus;
         s.fed = true;
+        ++s.rev;
+    }
+    /* The link report arrives beside the frames and changes on its own. */
+    if (feed->link_have != s.link_have
+        || (feed->link_have && memcmp(&feed->link, &s.link, sizeof(s.link)) != 0)) {
+        s.link_have = feed->link_have;
+        if (feed->link_have) {
+            s.link = feed->link;
+        }
         ++s.rev;
     }
     /* The decoder's counters move without a valid frame: a bad tail or a
@@ -1171,6 +1182,27 @@ static void draw_state(gfx_canvas_t *c)
 }
 
 /**
+ * @brief One counter row at a pixel height: its label at the left, its value
+ *        at the right.
+ * @param c     The canvas.
+ * @param y     The text's top, px.
+ * @param label The label.
+ * @param value The value.
+ */
+static void stat_at(gfx_canvas_t *c, int y, const char *label,
+                    const char *value)
+{
+    const int x = RCARD_X + 12;
+
+    gfx_text(c, x, y, label, AN_FONT_LABEL,
+             ui_theme_color(UI_C_TEXT_DIM), 1);
+    gfx_text_in(c, (gfx_rect_t){ (int16_t)(x + 90), (int16_t)y,
+                                 (int16_t)(RCARD_W - 24 - 90), 20 },
+                value, AN_FONT_LABEL, ui_theme_color(UI_C_TEXT), 1,
+                GFX_ALIGN_RIGHT);
+}
+
+/**
  * @brief One counter row of the state card: its label at the left, its
  *        value at the right, in a row ROW_H tall.
  * @param c     The canvas.
@@ -1181,14 +1213,33 @@ static void draw_state(gfx_canvas_t *c)
 static void stat_row(gfx_canvas_t *c, int i, const char *label,
                      const char *value)
 {
-    const int x = RCARD_X + 12;
-    const int y = ROW_Y0 + i * ROW_H + (ROW_H - 20) / 2;
-    gfx_text(c, x, y, label, AN_FONT_LABEL,
-             ui_theme_color(UI_C_TEXT_DIM), 1);
-    gfx_text_in(c, (gfx_rect_t){ (int16_t)(x + 90), (int16_t)y,
-                                 (int16_t)(RCARD_W - 24 - 90), 20 },
-                value, AN_FONT_LABEL, ui_theme_color(UI_C_TEXT), 1,
-                GFX_ALIGN_RIGHT);
+    stat_at(c, ROW_Y0 + i * ROW_H + (ROW_H - 20) / 2, label, value);
+}
+
+/**
+ * @brief The bus's own link report, in the place the digital channels take
+ *        on S.BUS: RSSI, link quality and SNR, `---` while none is fresh.
+ * @param c The canvas.
+ */
+static void draw_link(gfx_canvas_t *c)
+{
+    char buf[24];
+    const int y0 = DIG_Y - 2;
+
+    gfx_hline(c, RCARD_X + 12, RULE2_Y, RCARD_W - 24,
+              ui_theme_color(UI_C_EDGE));
+    if (s.link_have) {
+        snprintf(buf, sizeof(buf), "%ddBm", (int)s.link.rssi_dbm);
+    }
+    stat_at(c, y0, TR(AN_STAT_RSSI), s.link_have ? buf : "---");
+    if (s.link_have) {
+        snprintf(buf, sizeof(buf), "%u%%", (unsigned)s.link.lq);
+    }
+    stat_at(c, y0 + ROW_H, TR(AN_STAT_LQ), s.link_have ? buf : "---");
+    if (s.link_have) {
+        snprintf(buf, sizeof(buf), "%ddB", (int)s.link.snr);
+    }
+    stat_at(c, y0 + 2 * ROW_H, TR(AN_STAT_SNR), s.link_have ? buf : "---");
 }
 
 /**
@@ -1222,6 +1273,9 @@ static void draw_right(gfx_canvas_t *c)
                                          ? buf : "---");
 
     if (!rxbus_digital(shown_bus())) {
+        if (rxbus_has_link(shown_bus())) {
+            draw_link(c);
+        }
         return;
     }
     gfx_hline(c, x, RULE2_Y, w, ui_theme_color(UI_C_EDGE));
