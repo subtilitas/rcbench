@@ -36,11 +36,26 @@ static struct {
     bool        quiet;          /**< nothing answers                   */
     bool        refuse;         /**< every FLAGS write is refused      */
     bool        refuse_servo;   /**< every SERVO write is refused      */
+    bool        drop_reply;     /**< the next request is applied, its answer lost */
+    bool        drop_request;   /**< the next request never arrives     */
+    bool        chaos;          /**< every exchange meets a random fault */
     unsigned    servo_writes;   /**< writes that reached SERVO         */
     unsigned    flag_writes;    /**< writes that reached FLAGS         */
+    unsigned    servo_reads;    /**< reads of SERVO alone               */
+    bool        nack_write;     /**< this write is refused (chaos)      */
 } iomcu;
 
 static uint32_t s_now;
+
+/** @brief A xorshift generator: the same faults on every run. */
+static unsigned chaos_state = 2463534242u;
+static unsigned chaos_next(void)
+{
+    chaos_state ^= chaos_state << 13;
+    chaos_state ^= chaos_state >> 17;
+    chaos_state ^= chaos_state << 5;
+    return chaos_state;
+}
 
 static uint32_t port_now(void *ctx)
 {
@@ -52,7 +67,19 @@ static bool port_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
                           link_msg_t *reply)
 {
     (void)ctx;
-    if (iomcu.quiet) {
+    bool lose_reply = iomcu.drop_reply, dup_reply = false;
+    iomcu.drop_reply = false;
+    if (iomcu.chaos) {
+        /* 10% the request is lost, 10% it is applied and the answer is lost,
+         * 5% the answer comes twice, 5% the IOmcu refuses a write. */
+        const unsigned r = chaos_next() % 100u;
+        iomcu.drop_request |= r < 10u;
+        lose_reply |= r >= 10u && r < 20u;
+        dup_reply = r >= 20u && r < 25u;
+        iomcu.nack_write = r >= 25u && r < 30u;
+    }
+    if (iomcu.quiet || iomcu.drop_request) {
+        iomcu.drop_request = false;
         link_host_abandon(h);
         return false;
     }
@@ -68,7 +95,8 @@ static bool port_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
         ++iomcu.writes;
         iomcu.servo_writes += (req->offset == LINK_SB_SERVO) ? 1u : 0u;
         iomcu.flag_writes += (req->offset == LINK_SB_FLAGS) ? 1u : 0u;
-        const uint8_t why = (iomcu.refuse && req->offset == LINK_SB_FLAGS)
+        const uint8_t why = iomcu.nack_write ? (uint8_t)LINK_NACK_BAD_VALUE
+            : (iomcu.refuse && req->offset == LINK_SB_FLAGS)
                             || (iomcu.refuse_servo
                                 && req->offset == LINK_SB_SERVO)
             ? (uint8_t)LINK_NACK_BAD_VALUE
@@ -84,12 +112,22 @@ static bool port_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
         }
     } else {
         ++iomcu.reads;
+        iomcu.servo_reads += (req->offset == LINK_SB_SERVO) ? 1u : 0u;
         part.op = LINK_OP_DATA;
         part.count = req->count;
         sbus_page_read(&iomcu.page, iomcu.frames, iomcu.not_sent, req->offset,
                        req->count, part.regs);
     }
-    return link_host_accept(h, &part, s_now, reply);
+    if (lose_reply) {
+        link_host_abandon(h);
+        return false;
+    }
+    const bool got = link_host_accept(h, &part, s_now, reply);
+    if (dup_reply) {
+        link_msg_t again;
+        (void)link_host_accept(h, &part, s_now, &again);
+    }
+    return got;
 }
 
 /* The SERVO value the passes ask for. */
@@ -320,12 +358,11 @@ TEST_CASE(the_acknowledged_servo_is_the_last_one_the_iomcu_took)
     pass(1000u, 0u);
     CHECK(sbus_link_servo_acked(&sl, &got));
     CHECK_EQ(got, 2u);
-    /* A write whose answer is lost leaves the old value acknowledged. */
+    /* A write that gets no answer leaves the value unknown. */
     iomcu.quiet = true;
     g_servo = 5u;
     pass(1100u, 0u);
-    CHECK(sbus_link_servo_acked(&sl, &got));
-    CHECK_EQ(got, 2u);
+    CHECK(!sbus_link_servo_acked(&sl, &got));
     iomcu.quiet = false;
     pass(1200u, 0u);
     CHECK(sbus_link_servo_acked(&sl, NULL));
@@ -348,6 +385,116 @@ TEST_CASE(the_acknowledged_servo_is_the_last_one_the_iomcu_took)
     sbus_link_came_up(&sl, LINK_MINOR_SBUS, (uint16_t)LINK_CAP_SBUS_OUT);
     CHECK(!sbus_link_servo_acked(&sl, &got));
     CHECK(!sbus_link_servo_acked(NULL, &got));
+}
+
+/*
+ * The IOmcu took SERVO 2 and its answer was lost: it holds 2, and the panel,
+ * asked for 1 again, does not take 1 as confirmed.  The register is read
+ * back, finds 2, and the write of 1 follows; nothing is confirmed for 1
+ * before the IOmcu reads 1.
+ */
+TEST_CASE(a_lost_answer_does_not_leave_the_old_servo_confirmed)
+{
+    uint8_t got = 99u;
+    fresh(1000u);
+    g_servo = 1u;
+    pass(1000u, 0u);
+    CHECK(sbus_link_servo_acked(&sl, &got));
+    CHECK_EQ(got, 1u);
+    iomcu.drop_reply = true;                  /* applied, answer lost */
+    g_servo = 2u;
+    pass(1100u, 0u);
+    CHECK_EQ(iomcu.page.servo, 2u);
+    /* The read after the write found 2: that is what is confirmed. */
+    CHECK(sbus_link_servo_acked(&sl, &got));
+    CHECK_EQ(got, 2u);
+    /* The same, with the read lost too: nothing is confirmed. */
+    iomcu.drop_reply = true;
+    g_servo = 3u;
+    pass(1200u, 0u);
+    CHECK_EQ(iomcu.page.servo, 3u);
+    iomcu.quiet = true;
+    g_servo = 1u;
+    pass(1300u, 0u);
+    CHECK(!sbus_link_servo_acked(&sl, &got));
+    iomcu.quiet = false;
+    /* Back to 1: written, read back, confirmed. */
+    pass(1400u, 0u);
+    CHECK(sbus_link_servo_acked(&sl, &got));
+    CHECK_EQ(got, 1u);
+    CHECK_EQ(iomcu.page.servo, 1u);
+}
+
+/* A refused write leaves what the IOmcu holds confirmed, and an unknown value
+ * is read once a period without a write. */
+TEST_CASE(an_unknown_servo_is_read_back_once_a_period)
+{
+    uint8_t got = 99u;
+    fresh(1000u);
+    g_servo = 4u;
+    iomcu.quiet = true;
+    pass(1000u, 0u);
+    CHECK(!sbus_link_servo_acked(&sl, &got));
+    iomcu.quiet = false;
+    iomcu.refuse_servo = true;                /* the write is refused */
+    pass(1100u, 0u);
+    CHECK(sbus_link_servo_acked(&sl, &got));
+    CHECK_EQ(got, 0u);                        /* what the IOmcu holds */
+    sbus_link_lost(&sl);
+    CHECK(!sbus_link_servo_acked(&sl, &got));
+    const unsigned reads = iomcu.servo_reads;
+    pass(1200u, 0u);                          /* refused value: no write */
+    CHECK(!sbus_link_servo_acked(&sl, &got));
+    CHECK_EQ(iomcu.servo_reads, reads);       /* not due yet */
+    pass(1200u + SBUS_LINK_PERIOD_MS, 0u);
+    CHECK(sbus_link_servo_acked(&sl, &got));
+    CHECK_EQ(got, 0u);
+}
+
+/*
+ * Property: over random lost requests, lost and doubled answers, refused
+ * writes, restarts the panel is told of, and wanted servos that change at
+ * random, a servo the panel reports as acknowledged is the one the modelled
+ * IOmcu holds, after every pass.  What a servo command is released against is
+ * that report.
+ */
+TEST_CASE(the_acknowledged_servo_is_never_other_than_the_one_the_iomcu_holds)
+{
+    unsigned confirmed = 0u, unknown = 0u;
+    fresh(1000u);
+    iomcu.chaos = true;
+    uint32_t now = 1000u;
+    for (unsigned i = 0; i < 6000u; ++i) {
+        const unsigned r = chaos_next();
+        if (r % 7u == 0u) {
+            g_servo = (uint8_t)((r >> 8) % 18u);   /* 0 to 17: 17 is sent as 0 */
+        }
+        if (r % 211u == 0u) {                      /* the IOmcu restarted */
+            sbus_page_init(&iomcu.page);
+            sbus_link_came_up(&sl, LINK_MINOR_SBUS,
+                              (uint16_t)LINK_CAP_SBUS_OUT);
+        }
+        if (r % 157u == 0u) {
+            sbus_link_lost(&sl);
+        }
+        now += 20u + (r >> 16) % 1500u;
+        pass(now, (uint8_t)((r >> 4) & 3u));
+        uint8_t got = 0u;
+        if (sbus_link_servo_acked(&sl, &got)) {
+            ++confirmed;
+            if (got != iomcu.page.servo) {
+                T_FAIL("pass %u: acknowledged servo %u, the IOmcu holds %u",
+                       i, (unsigned)got, (unsigned)iomcu.page.servo);
+                return;
+            }
+        } else {
+            ++unknown;
+        }
+    }
+    /* Both states were met, or the run proves nothing. */
+    CHECK(confirmed > 500u);
+    CHECK(unknown > 500u);
+    iomcu.chaos = false;
 }
 
 TEST_CASE(null_arguments_change_nothing)
@@ -375,6 +522,9 @@ int main(void)
     RUN(the_servo_is_written_when_it_changes_apart_from_the_flags);
     RUN(a_refused_servo_is_not_sent_again_and_a_restart_brings_it_back);
     RUN(the_acknowledged_servo_is_the_last_one_the_iomcu_took);
+    RUN(a_lost_answer_does_not_leave_the_old_servo_confirmed);
+    RUN(an_unknown_servo_is_read_back_once_a_period);
+    RUN(the_acknowledged_servo_is_never_other_than_the_one_the_iomcu_holds);
     RUN(null_arguments_change_nothing);
     outbind_set_sbus(false);
     return test_summary("sbus_link");

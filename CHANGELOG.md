@@ -33,8 +33,9 @@ history is in git.
   inside the S.BUS slot's run on the page and reads back as one
   ([PWM copy of an S.BUS channel](docs/Link.md#pwm-copy-of-an-sbus-channel)).
 - SERVO on an S.BUS output: a position, a sweep, a hold and a resume go to the
-  IOmcu only after it acknowledged `SBUS_CTL` `SERVO` with the servo the
-  command names (`servo_link_sbus_ack()`); until then the command waits and is
+  IOmcu only after it confirmed `SBUS_CTL` `SERVO` with the servo the
+  command names (`servo_link_sbus_ack()`; the register is read back after each
+  write, and a write without a clean answer leaves the value unknown); until then the command waits and is
   repeated every 100ms, and after 2,000ms it is dropped, a sweep shows as
   refused and the band names the cause. A release is not held back.
 - S.BUS output, IOmcu half (link 4.52): an `OUTPUTS` slot with the driver 5

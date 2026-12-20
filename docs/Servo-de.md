@@ -2611,9 +2611,12 @@ des Rahmens; sie gehen sofort zum IOmcu und dann alle 1.000ms
 ([S.BUS-Ausgang](Link-de.md#sbus-ausgang)).
 
 Eine Position, ein Sweep, ein Hold und ein Resume gehen erst zum IOmcu, wenn
-es `SERVO` mit dem Servo quittiert hat, das der Befehl nennt: Das IOmcu behält
-den vorher geschriebenen Wert, bis ein Schreiben quittiert ist, und ein früher
-gesendeter Sweep würde dieses Servo bewegen. Bis dahin wartet der Befehl und
+es `SERVO` mit dem Servo bestätigt hat, das der Befehl nennt: Nach jedem
+Schreiben von `SERVO` liest das Panel das Register zurück, und was das IOmcu
+liefert, ist der bestätigte Wert; ein Schreiben, dessen Antwort verloren ging,
+abgelehnt wurde oder nie ankam, lässt den Wert unbekannt, bis ein Lesen ihn
+liefert, und ein früher gesendeter Sweep würde das Servo bewegen, das das IOmcu
+noch hält. Bis dahin wartet der Befehl und
 wird alle 100ms erneut versucht. Kommt die Quittung nicht innerhalb von
 2.000ms, wird der Befehl verworfen, ein Sweep erscheint als abgelehnt und das
 Band zeigt `S.BUS-Servo vom IOmcu nicht innerhalb von 2s bestätigt. Befehl

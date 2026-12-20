@@ -2461,9 +2461,11 @@ flag channels are the bits 0 and 1 of the frame's flag byte and go to the
 IOmcu at once and then every 1,000ms ([S.BUS output](Link.md#sbus-output)).
 
 A position, a sweep, a hold and a resume are sent only after the IOmcu has
-acknowledged `SERVO` with the servo the command names: the IOmcu keeps the
-value written before until a write is acknowledged, and a sweep sent earlier
-would move that servo. Until then the command waits and is sent again every
+confirmed `SERVO` with the servo the command names: after every write of
+`SERVO` the panel reads the register back, and what the IOmcu returns is the
+confirmed value; a write whose answer is lost, refused or never arrived leaves
+the value unknown until a read returns it, and a sweep sent earlier would move
+the servo the IOmcu still holds. Until then the command waits and is sent again every
 100ms. When the acknowledgement does not arrive within 2,000ms the command is
 dropped, a sweep shows as refused and the band reads `S.BUS servo not
 confirmed by the IOmcu within 2s. Command not sent.` After a restart of the
