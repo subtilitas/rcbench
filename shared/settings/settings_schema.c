@@ -714,4 +714,36 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_RX_PORT] = {
         "rx_port", "",
         SET_CAT_COUNT, SET_TYPE_INT, 0, 3, 1, 0, NULL, 0 },
+    /*
+     * The map of the receiver pass-through (rx_pass_map.h): bank channel
+     * 2n + 1 in bits 0 to 8 of rxp_map<n> and channel 2n + 2 in bits 9 to
+     * 17, each as the page's MAP register (receiver channel 1 to 16 in
+     * bits 0 to 7, reverse in bit 8, 0 for the bench).  The pass-through
+     * itself is never kept: it starts OFF.  In no category: on no SETUP
+     * screen and in no category's reset.
+     */
+    [SET_RXP_MAP0] = {
+        "rxp_map0", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 262143, 1, 0, NULL, 0 },
+    [SET_RXP_MAP1] = {
+        "rxp_map1", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 262143, 1, 0, NULL, 0 },
+    [SET_RXP_MAP2] = {
+        "rxp_map2", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 262143, 1, 0, NULL, 0 },
+    [SET_RXP_MAP3] = {
+        "rxp_map3", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 262143, 1, 0, NULL, 0 },
+    [SET_RXP_MAP4] = {
+        "rxp_map4", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 262143, 1, 0, NULL, 0 },
+    [SET_RXP_MAP5] = {
+        "rxp_map5", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 262143, 1, 0, NULL, 0 },
+    [SET_RXP_MAP6] = {
+        "rxp_map6", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 262143, 1, 0, NULL, 0 },
+    [SET_RXP_MAP7] = {
+        "rxp_map7", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 262143, 1, 0, NULL, 0 },
 };

@@ -1,0 +1,214 @@
+/**
+ * @file
+ * @brief The receiver pass-through on the screens.  See rx_pass_map.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "rx_pass_map.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "link_pages.h"
+#include "settings.h"
+#include "ui_text.h"
+
+/** @brief Bits of one entry in a setting. */
+#define ENTRY_BITS 9u
+/** @brief The bits an entry may use. */
+#define ENTRY_MASK 0x1FFu
+/** @brief Entries in the map. */
+#define ENTRIES LINK_RP_CHANNELS
+
+_Static_assert((ENTRY_MASK & ~(LINK_RP_MAP_CH | LINK_RP_MAP_REVERSE)) == 0u,
+               "an entry is the page's MAP register");
+_Static_assert(SET_RXP_MAP7 - SET_RXP_MAP0 + 1 == (int)ENTRIES / 2,
+               "two entries a setting");
+
+/** @brief The newest report. */
+static rx_pass_feed_t s_feed;
+
+/**
+ * @brief Whether an entry is one the page takes.
+ * @param entry The entry.
+ * @return true for 0 or a receiver channel 1 to 16 with or without reverse.
+ */
+static bool entry_ok(uint16_t entry)
+{
+    const uint16_t ch = (uint16_t)(entry & LINK_RP_MAP_CH);
+
+    return (entry & (uint16_t)~ENTRY_MASK) == 0u && ch <= LINK_RP_CHANNELS
+           && (ch != 0u || entry == 0u);
+}
+
+uint16_t rxp_map_get(unsigned k)
+{
+    if (k >= ENTRIES) {
+        return 0u;
+    }
+    const int v = settings_get_int((setting_id_t)((unsigned)SET_RXP_MAP0
+                                                  + k / 2u));
+    const uint16_t e = (uint16_t)(((unsigned)v >> ((k % 2u) * ENTRY_BITS))
+                                  & ENTRY_MASK);
+
+    return entry_ok(e) ? e : 0u;
+}
+
+/** @brief Posts the whole map. */
+static void post_all(void)
+{
+    uint16_t m[ENTRIES];
+
+    for (unsigned k = 0u; k < ENTRIES; ++k) {
+        m[k] = rxp_map_get(k);
+    }
+    rx_pass_map_post(m);
+}
+
+bool rxp_map_set(unsigned k, uint16_t entry)
+{
+    if (k >= ENTRIES || !entry_ok(entry)) {
+        return false;
+    }
+    const setting_id_t id = (setting_id_t)((unsigned)SET_RXP_MAP0 + k / 2u);
+    const unsigned shift = (k % 2u) * ENTRY_BITS;
+    unsigned v = (unsigned)settings_get_int(id);
+
+    v = (v & ~(ENTRY_MASK << shift)) | ((unsigned)entry << shift);
+    settings_set(id, (float)v);
+    rx_pass_map_set(k, entry);
+    return true;
+}
+
+void rxp_map_publish(void)
+{
+    post_all();
+}
+
+int rxp_cell_channel(const outbind_t *b, uint8_t index)
+{
+    uint16_t regs[LINK_OS_COUNT];
+    const outbind_pin_t *pins;
+
+    if (b == NULL || index >= outbind_pin_count(b->board)) {
+        return -1;
+    }
+    pins = outbind_pins(b->board);
+    (void)outbind_to_slots(b, regs);
+    for (unsigned s = 0u; s < LINK_OUT_SLOTS; ++s) {
+        const uint16_t *r = &regs[s * LINK_OS_STRIDE];
+        const unsigned first = LINK_OS_FIRST(r[LINK_OS_RANGE]);
+
+        if (r[LINK_OS_DRIVER] == (uint16_t)LINK_DRIVER_PWM
+            && r[LINK_OS_PIN] == pins[index].gpio
+            && LINK_OS_CHANNELS(r[LINK_OS_RANGE]) == 1u
+            && first < RXP_UI_CHANNELS) {
+            return (int)first;
+        }
+    }
+    return -1;
+}
+
+void rxp_out_name(unsigned k, char *buf, size_t cap)
+{
+    if (buf != NULL && cap != 0u) {
+        (void)snprintf(buf, cap, "PWM%02u", (k + 1u) % 100u);
+    }
+}
+
+unsigned rxp_rows(rxp_row_t rows[16])
+{
+    unsigned n = 0u;
+
+    if (rows == NULL) {
+        return 0u;
+    }
+    for (unsigned k = 0u; k < ENTRIES; ++k) {
+        const uint16_t e = rxp_map_get(k);
+        const unsigned ch = e & LINK_RP_MAP_CH;
+
+        if (ch == 0u) {
+            continue;
+        }
+        rows[n].out = (uint8_t)k;
+        rows[n].rx = (uint8_t)ch;
+        rows[n].reverse = (e & LINK_RP_MAP_REVERSE) != 0u;
+        rows[n].pulsing = s_feed.enabled && (s_feed.pulsing & (1u << k)) != 0u;
+        rows[n].us = s_feed.enabled ? s_feed.us[ch - 1u] : 0u;
+        ++n;
+    }
+    return n;
+}
+
+void rxp_ui_feed(const rx_pass_feed_t *f)
+{
+    if (f == NULL) {
+        memset(&s_feed, 0, sizeof(s_feed));
+    } else {
+        s_feed = *f;
+    }
+}
+
+const rx_pass_feed_t *rxp_ui_state(void)
+{
+    return &s_feed;
+}
+
+bool rxp_ui_active(void)
+{
+    return s_feed.enabled
+           && (s_feed.state == (uint8_t)LINK_RXP_LIVE
+               || s_feed.state == (uint8_t)LINK_RXP_HOLD);
+}
+
+bool rxp_ui_editable(void)
+{
+    return !s_feed.armed;
+}
+
+const char *rxp_state_text(unsigned state)
+{
+    switch (state) {
+    case LINK_RXP_WAIT:     return TR(RXP_ST_WAIT);
+    case LINK_RXP_LIVE:     return TR(RXP_ST_LIVE);
+    case LINK_RXP_HOLD:     return TR(RXP_ST_HOLD);
+    case LINK_RXP_FAILSAFE: return TR(RXP_ST_FAILSAFE);
+    case LINK_RXP_SILENT:   return TR(RXP_ST_SILENT);
+    default:                return TR(RXP_ST_OFF);
+    }
+}
+
+bool rxp_reason_text(const rx_pass_feed_t *f, char *buf, size_t cap)
+{
+    const char *t = NULL;
+
+    if (f == NULL || buf == NULL || cap == 0u) {
+        return false;
+    }
+    if (!f->up) {
+        t = TR(RXP_WHY_DOWN);
+    } else if (!f->has_page) {
+        t = TR(RXP_WHY_NO_PAGE);
+    } else if (f->want_on && !f->enabled) {
+        t = TR(RXP_WHY_OPENING);
+    } else if (f->enabled && (f->flags & LINK_RP_F_DROPPED) != 0u) {
+        t = TR(RXP_WHY_DROPPED);
+    } else if (f->enabled && (f->flags & LINK_RP_F_MISSING) != 0u) {
+        t = TR(RXP_WHY_MISSING);
+    } else if (f->enabled) {
+        t = NULL;
+    } else {
+        switch ((rxp_reason_t)f->reason) {
+        case RXP_R_LINE:    t = TR(RXP_WHY_LINE); break;
+        case RXP_R_ARMED:   t = TR(RXP_WHY_ARMED); break;
+        case RXP_R_REFUSED: t = TR(RXP_WHY_REFUSED); break;
+        case RXP_R_MAP:     t = TR(RXP_WHY_MAP); break;
+        case RXP_R_CUT:     t = TR(RXP_WHY_CUT); break;
+        case RXP_R_STOP:    t = TR(RXP_WHY_STOP); break;
+        case RXP_R_LINK:    t = TR(RXP_WHY_LINK); break;
+        default:            t = TR(RXP_WHY_IDLE); break;
+        }
+    }
+    (void)snprintf(buf, cap, "%s", t != NULL ? t : "");
+    return t != NULL;
+}

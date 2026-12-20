@@ -287,6 +287,7 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
         return 0u;
     }
     l->now_ms = now_ms;
+    l->armed = !safe;
     if (l->busy && DUE(now_ms, l->busy_ms, RXP_LINK_BUSY_MS)) {
         l->busy = false;
     }
@@ -379,6 +380,7 @@ void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out)
     out->want_on = l->want_on;
     out->reason = l->reason;
     out->map_refused = l->map_refused;
+    out->armed = l->armed;
     if (l->known) {
         out->enabled = l->regs[LINK_RP_ENABLE] != 0u;
         out->state = out->enabled ? (uint8_t)l->regs[LINK_RP_STATE]

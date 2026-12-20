@@ -94,6 +94,8 @@ typedef struct {
     uint16_t us[LINK_RP_CHANNELS];  /**< receiver channels 1 to 16, us; 0 for
                                          none or not read                  */
     bool     map_refused; /**< the IOmcu refused a map frame               */
+    bool     armed;     /**< the bench was ARMED at the last service call:
+                             ENABLE 1 and map changes wait for SAFE       */
 } rx_pass_feed_t;
 
 /** @brief The module's state.  Control task only. */
@@ -116,6 +118,7 @@ typedef struct {
     uint32_t busy_ms;      /**< when a map frame was answered BUSY         */
     bool     busy;         /**< busy_ms means something                    */
     bool     map_refused;  /**< a map frame was refused for its values     */
+    bool     armed;        /**< the bench was ARMED at the last call      */
     uint16_t want_map[LINK_RP_CHANNELS];    /**< the panel's map           */
     uint16_t refused_map[LINK_RP_CHANNELS]; /**< the map the IOmcu refused */
     uint16_t regs[LINK_RP_COUNT];           /**< RX_PASS as last read      */

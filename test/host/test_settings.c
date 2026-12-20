@@ -41,7 +41,8 @@ TEST_CASE(every_schema_row_is_internally_consistent)
          * carrier's port order and the RECEIVER screen's bus and port, kept. */
         const bool kept = (i >= SET_INA3221_EN && i <= SET_INA3221_CH)
                           || i == SET_UNITS || i == SET_RBMOD_PORTS
-                          || i == SET_RX_BUS || i == SET_RX_PORT;
+                          || i == SET_RX_BUS || i == SET_RX_PORT
+                          || (i >= SET_RXP_MAP0 && i <= SET_RXP_MAP7);
         if (d->cat < 0 || d->cat > SET_CAT_COUNT
             || (d->cat == SET_CAT_COUNT) != kept) {
             T_FAIL("%s: category %d out of range", d->key, (int)d->cat);
