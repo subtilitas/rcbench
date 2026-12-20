@@ -141,6 +141,30 @@ static bool arm_event(const touch_event_t *evt)
     return true;
 }
 
+bool analyser_pass_stop_press(const touch_event_t *evt)
+{
+    const rx_pass_feed_t *f = rxp_ui_state();
+
+    if (evt->type != TOUCH_EVENT_DOWN) {
+        return false;
+    }
+    if ((f->want_on || f->enabled)
+        && gfx_rect_contains(analyser_pass_switch_rect(), evt->point.x,
+                             evt->point.y)) {
+        rx_pass_cmd_off();                      /* OFF acts on the press */
+        s_press = -1;
+        return true;
+    }
+    if (arm_shown() && f->armed
+        && gfx_rect_contains(arm_rect(), evt->point.x, evt->point.y)) {
+        servo_screen_rx_post(SERVO_CMD_DISARM, 0u);   /* and so does DISARM */
+        s_arm_here = false;
+        s_ask = 0u;
+        return true;
+    }
+    return false;
+}
+
 bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
 {
     if (arm_event(evt)) {
@@ -199,6 +223,11 @@ void analyser_pass_pulses(bool shown)
 void analyser_pass_cancel(void)
 {
     s_press = -1;
+    /* An ARM posted and not yet collected goes with the lost touch. */
+    if (s_ask != 0u && servo_screen_rx_cancel()) {
+        s_ask = 0u;
+        s_arm_here = false;
+    }
     if (s_arm_press >= 0) {
         (void)ui_hold_left(&s_arm_hold);
         s_arm_press = -1;
@@ -207,11 +236,13 @@ void analyser_pass_cancel(void)
 
 void analyser_pass_leave(void)
 {
+    const bool owed = s_arm_here || s_ask != 0u;
+
     analyser_pass_cancel();
     ui_hold_reset(&s_arm_hold);
     /* As SERVO and SERVO NODE do on leaving: an ARM this screen gave is
      * taken back, and the outputs let go. */
-    if (s_arm_here || s_ask != 0u) {
+    if (owed) {
         servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
     }
     s_arm_here = false;

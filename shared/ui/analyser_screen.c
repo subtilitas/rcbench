@@ -638,6 +638,11 @@ static void event(const touch_event_t *evt)
     const int y = evt->point.y;
     const bool up = evt->type == TOUCH_EVENT_UP;
 
+    /* OFF and DISARM act on the press, whatever else is open or held. */
+    if (analyser_pass_stop_press(evt)) {
+        ++s.rev;
+        return;
+    }
     /* The footer's switch: PASS-THROUGH. */
     if (!s.list_open && s.press == PR_NONE
         && analyser_pass_event(evt, port_id(), (uint8_t)bus_id())) {

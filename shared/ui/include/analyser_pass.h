@@ -48,6 +48,16 @@ gfx_rect_t analyser_pass_switch_rect(void);
  */
 bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus);
 
+/**
+ * @brief The presses that stop: OFF on the switch while the pass-through is
+ *        on, DISARM while the bench is ARMED.  Both act on the press, so the
+ *        screen asks this before every modal guard (an open list, a control
+ *        held); ON and ARM do not.
+ * @param evt The event.
+ * @return true when the press was OFF or DISARM and is spent.
+ */
+bool analyser_pass_stop_press(const touch_event_t *evt);
+
 /** @brief Drops a press on the switch and on ARM: touch events were lost. */
 void analyser_pass_cancel(void);
 

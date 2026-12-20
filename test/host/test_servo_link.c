@@ -1034,6 +1034,31 @@ TEST_CASE(the_tester_port_is_put_back_at_rest_after_a_link_up)
     CHECK(target_sent(1u));
 }
 
+/* The receiver pass-through's ARM is for the standard outputs, whatever the
+ * SERVO target: a programming port as the target gets nothing. */
+TEST_CASE(a_bank_arm_configures_the_bank_and_not_the_programming_port_target)
+{
+    up(LINK_MINOR_PROG_FUNC, 0x03u);
+    prog_link_came_up(&prog, LINK_MINOR_PROG_FUNC);
+    prog_page(0u, true);
+    prog_link_want(&prog, 1u, true);
+    servo_link_prog_service();
+    CHECK_EQ(prog_link_target(&prog), 1u);
+    clear_log();
+    servo_cmd_t c = bare(SERVO_CMD_ARM);
+    c.bank = true;
+    c.min_us = 660u;
+    c.max_us = 860u;
+    servo_link_apply(c, true, 0u);
+    const frame_t *cfg = last_to(LINK_PAGE_CHAN_CFG);
+    CHECK(cfg != NULL && cfg->regs[LINK_CC_MIN_US] == 660u
+          && cfg->regs[LINK_CC_MAX_US] == 860u);
+    CHECK_EQ(frames_to(LINK_PAGE_CHAN_CFG, LINK_CC_STRIDE), 1u);  /* 2 surfaces */
+    CHECK(last_to(LINK_PAGE_PROG) == NULL && last_to(LINK_PAGE_CHANNELS) == NULL);
+    servo_link_apply(c, true, 1u);              /* a stop since: no arm */
+    CHECK_EQ(panel.arms, 1u);
+}
+
 /*
  * SAFE after a programming session gives the port back: the IOmcu took
  * the TARGET to the standard outputs while the port had no pin bound,
@@ -1125,6 +1150,7 @@ int main(void)
     RUN(a_sweep_waits_while_a_release_is_owed_and_cannot_be_paid);
     RUN(a_sweep_waits_for_an_unpaid_release_over_a_known_binding);
     RUN(an_arm_onto_an_unknown_binding_leaves_the_release_owed);
+    RUN(a_bank_arm_configures_the_bank_and_not_the_programming_port_target);
     RUN(a_release_over_no_surface_is_paid_at_once);
     RUN(a_link_up_puts_each_slot_back_at_its_own_rate);
     RUN(a_refused_rate_is_not_asked_again_until_a_reset);

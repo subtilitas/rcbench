@@ -348,6 +348,7 @@ bool servo_screen_rx_post(servo_cmd_kind_t kind, uint32_t ask)
     }
     memset(&s_rx_cmd, 0, sizeof(s_rx_cmd));
     s_rx_cmd.kind = kind;
+    s_rx_cmd.bank = true;
     s_rx_cmd.ask = kind == SERVO_CMD_ARM ? ask : 0u;
     /* The surfaces' range and rate are the SERVO profile's: the
      * pass-through scales the receiver's pulse over these endpoints. */
@@ -355,6 +356,15 @@ bool servo_screen_rx_post(servo_cmd_kind_t kind, uint32_t ask)
     s_rx_cmd.frame_hz = s.frame_hz;
     s_rx_cmd.slew_per_s = svs_slew_of(s.speed_pct);
     return true;
+}
+
+bool servo_screen_rx_cancel(void)
+{
+    if (s_rx_cmd.kind == SERVO_CMD_ARM) {
+        s_rx_cmd.kind = SERVO_CMD_NONE;
+        return true;
+    }
+    return false;
 }
 
 bool servo_screen_rx_take(servo_cmd_t *out)

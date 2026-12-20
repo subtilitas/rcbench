@@ -4569,10 +4569,14 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         for (unsigned k = 0u; k < 16u; ++k) {
             settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
         }
+        /* The map is posed as it was kept before the bench armed: held
+         * while ARMED (settings_safe_only()). */
+        settings_set_armed(NULL);
         (void)rxp_map_set(0u, 1u);
         (void)rxp_map_set(1u, 2u);
         (void)rxp_map_set(2u, (uint16_t)(3u | LINK_RP_MAP_REVERSE));
         (void)rxp_map_set(3u, 8u);
+        settings_set_armed(router_armed);
         if (strncmp(view, "analyser-pass-armed", 19) == 0) {
             p.armed = true;
             p.reason = (uint8_t)RXP_R_ARMED;
@@ -6121,6 +6125,8 @@ int main(int argc, char **argv)
                     && !mo_prog
                     && strncmp(view, "motor-settings", 14) != 0)
                    || strcmp(view, "servo-armed") == 0
+                   || strncmp(view, "analyser-pass-disarm", 20) == 0
+                   || strncmp(view, "analyser-pass-armed", 19) == 0
                    || strcmp(view, "servo-run") == 0
                    || strcmp(view, "servo-result") == 0
                    || strcmp(view, "servo-result-ina") == 0

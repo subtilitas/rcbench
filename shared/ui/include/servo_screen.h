@@ -264,7 +264,8 @@ bool servo_screen_take(servo_cmd_t *out);
  *        receiver pass-through: it carries the SERVO profile's range and
  *        rate (the endpoints the pass-through scales over) and goes the way
  *        a SERVO command goes (servo_screen_rx_take()), through the panel's
- *        arming service.  It touches none of SERVO's own state: a SERVO ARM
+ *        arming service, addressed to the standard outputs whatever the SERVO
+ *        target is (servo_cmd_t.bank).  It touches none of SERVO's own state: a SERVO ARM
  *        on an output the receiver feeds stays refused.
  * @param kind SERVO_CMD_ARM or SERVO_CMD_DISARM; any other kind is ignored.
  * @param ask  The stamp of an ARM (ui_value_new_ask()), named back by the
@@ -282,6 +283,14 @@ bool servo_screen_rx_post(servo_cmd_kind_t kind, uint32_t ask);
  * @return true while it does.
  */
 bool servo_screen_holds_surface_role(void);
+
+/**
+ * @brief Touch events were lost: an ARM servo_screen_rx_post() left and the
+ *        panel has not collected is withdrawn, as svs_cancel() withdraws
+ *        SERVO's.  A pending DISARM stays.
+ * @return true when an ARM was withdrawn.
+ */
+bool servo_screen_rx_cancel(void);
 
 /**
  * @brief Take the command servo_screen_rx_post() left, once.

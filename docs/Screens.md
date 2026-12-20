@@ -4002,7 +4002,12 @@ service, with the SERVO profile's pulse range as the endpoints the receiver
 is scaled over, so ARMED, the band, STOP and every stop path behave as for any
 ARM. It takes a press only while the bench is SAFE and no SERVO run holds the
 role (`A SERVO run holds the outputs. End it first.`). A hold ends when the
-finger leaves the slot, the bench arms or the pass-through goes off.
+finger leaves the slot, the bench arms or the pass-through goes off. A lost
+touch withdraws an ARM the panel has not yet collected. ARM is for the
+standard outputs whatever the SERVO target is: its pulse range and speed go to
+the bank's surfaces, and a programming port as the SERVO target gets nothing.
+OFF and DISARM act on the press even while a list is open or another control
+is held; ON and ARM do not.
 Leaving RECEIVER while it holds an ARM sent from there sends a DISARM; an ARM
 from another screen stays. The pass-through stays enabled when the screen is
 left. While ARMED, ENABLE and the map are locked; OFF acts and puts the

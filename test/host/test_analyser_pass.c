@@ -15,6 +15,7 @@
 #include "instruments_spots.h"
 #include "rx_pass_link.h"
 #include "rx_pass_map.h"
+#include "servo_screen.h"
 #include "settings.h"
 #include "ui_footer.h"
 #include "ui_text.h"
@@ -308,6 +309,85 @@ TEST_CASE(the_pulses_are_read_only_while_the_list_is_on_screen)
     CHECK(!rx_pass_us_poll());
 }
 
+TEST_CASE(off_and_disarm_act_on_the_press_under_an_open_list_or_a_held_control)
+{
+    rx_pass_feed_t f = base();
+    servo_cmd_t c;
+    const gfx_rect_t face = { 325, 8, 130, 48 };
+    const gfx_rect_t sw = analyser_pass_switch_rect();
+    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_SETTINGS);
+    touch_event_t d, u;
+
+    fresh();
+    f.enabled = true;
+    f.want_on = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    rxp_ui_feed(&f);
+    scr->enter();
+    scr->render(&cv, 0);
+    /* The bus list open: OFF still acts on its press. */
+    d = at(TOUCH_EVENT_DOWN, face, 1u);
+    u = at(TOUCH_EVENT_UP, face, 1u);
+    scr->event(&d);
+    scr->event(&u);
+    d = at(TOUCH_EVENT_DOWN, sw, 2u);
+    scr->event(&d);
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 2u);
+    u = at(TOUCH_EVENT_UP, sw, 2u);
+    scr->event(&u);
+    /* A control held by another finger: the same. */
+    fresh();
+    rxp_ui_feed(&f);
+    scr->enter();
+    d = at(TOUCH_EVENT_DOWN, face, 1u);
+    scr->event(&d);
+    d = at(TOUCH_EVENT_DOWN, sw, 2u);
+    scr->event(&d);
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 2u);
+    scr->cancel();
+    /* DISARM, under an open list and under a held control. */
+    f.armed = true;
+    fresh();
+    rxp_ui_feed(&f);
+    scr->enter();
+    d = at(TOUCH_EVENT_DOWN, face, 1u);
+    u = at(TOUCH_EVENT_UP, face, 1u);
+    scr->event(&d);
+    scr->event(&u);
+    d = at(TOUCH_EVENT_DOWN, arm, 2u);
+    scr->event(&d);
+    CHECK(servo_screen_rx_take(&c));
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
+    fresh();
+    rxp_ui_feed(&f);
+    scr->enter();
+    d = at(TOUCH_EVENT_DOWN, face, 1u);
+    scr->event(&d);
+    d = at(TOUCH_EVENT_DOWN, arm, 2u);
+    scr->event(&d);
+    CHECK(servo_screen_rx_take(&c));
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
+    scr->cancel();
+    /* ON and ARM stay guarded: an open list takes the press instead. */
+    f.armed = false;
+    f.enabled = false;
+    f.want_on = false;
+    f.state = (uint8_t)LINK_RXP_OFF;
+    fresh();
+    rxp_ui_feed(&f);
+    scr->enter();
+    d = at(TOUCH_EVENT_DOWN, face, 1u);
+    u = at(TOUCH_EVENT_UP, face, 1u);
+    scr->event(&d);
+    scr->event(&u);
+    d = at(TOUCH_EVENT_DOWN, sw, 2u);
+    u = at(TOUCH_EVENT_UP, sw, 2u);
+    scr->event(&d);
+    scr->event(&u);
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    scr->cancel();
+}
+
 TEST_CASE(the_screen_routes_the_switch_and_repaints_on_a_report)
 {
     rx_pass_feed_t f = base();
@@ -344,6 +424,7 @@ int main(void)
     RUN(the_footer_draws_the_switch_and_the_state_in_both_languages);
     RUN(the_list_names_each_mapped_output_and_says_when_none_is);
     RUN(the_pulses_are_read_only_while_the_list_is_on_screen);
+    RUN(off_and_disarm_act_on_the_press_under_an_open_list_or_a_held_control);
     RUN(the_screen_routes_the_switch_and_repaints_on_a_report);
     return test_summary("analyser_pass");
 }

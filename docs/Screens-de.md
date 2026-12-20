@@ -4327,7 +4327,12 @@ skaliert wird, so dass ARMED, das Band, STOP und jeder Stopp-Weg wie bei jedem
 ARM wirken. Es nimmt einen Druck nur bei SAFE und solange kein SERVO-Lauf die
 Rolle hält (`Ein SERVO-Lauf hält die Ausgänge. Erst beenden.`). Ein Halten
 endet, wenn der Finger den Platz verlässt, der Prüfstand scharf wird oder die
-Durchleitung ausgeht. Verlässt man RECEIVER, während ein von dort gesendetes
+Durchleitung ausgeht. Ein verlorener Touch nimmt ein ARM zurück, das das Panel
+noch nicht abgeholt hat. ARM gilt für die Standard-Ausgänge, welches Ziel
+SERVO auch hat: sein Pulsbereich und seine Geschwindigkeit gehen an die
+Oberflächen der Bank, und ein Programmierport als SERVO-Ziel bekommt nichts.
+AUS und DISARM wirken beim Drücken auch bei geöffneter Liste oder gehaltenem
+anderem Bedienelement; EIN und ARM nicht. Verlässt man RECEIVER, während ein von dort gesendetes
 ARM steht, geht ein DISARM; ein ARM von einem anderen Bildschirm bleibt. Die
 Durchleitung bleibt beim Verlassen freigegeben. Bei ARMED sind ENABLE und die
 Zuordnung gesperrt; AUS wirkt und gibt die zugeordneten Ausgänge in Ruhe an

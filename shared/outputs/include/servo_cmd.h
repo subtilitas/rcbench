@@ -108,6 +108,12 @@ typedef struct {
      * queued.
      */
     bool             ends_sweep;
+    /** @brief The command is for the standard outputs whatever the SERVO
+     *        target is: the receiver pass-through's ARM, which arms the
+     *        bank's surface role and writes the bank's CHAN_CFG under the
+     *        command's range and speed.  A programming port as the SERVO
+     *        target gets nothing from it. */
+    bool             bank;
     /** @brief SERVO_CMD_SWEEP carrying on the sweep PAUSE held, from where it
      *        was held: the panel asks the IOmcu to resume it (protocol 4.6),
      *        and an older one, or one that refuses, starts the curve over.

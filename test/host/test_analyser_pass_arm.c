@@ -14,6 +14,7 @@
  * - a_refused_arm_ends_its_wait_and_a_foreign_stamp_does_not
  * - the_wait_for_the_bench_ends_at_3s
  * - leaving_takes_back_an_arm_this_screen_gave_and_no_other
+ * - a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected
  * - off_while_armed_acts_on_the_press
  * - the_footer_draws_arm_disarm_and_the_state_under_the_name
  *
@@ -339,6 +340,39 @@ TEST_CASE(leaving_takes_back_an_arm_this_screen_gave_and_no_other)
     CHECK(!servo_screen_rx_take(&c));
 }
 
+TEST_CASE(a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected)
+{
+    servo_cmd_t c;
+    rx_pass_feed_t f;
+
+    fresh();
+    hold_for(2.1f);                            /* posted, not collected */
+    analyser_pass_cancel();                    /* the touch stream broke */
+    CHECK(!servo_screen_rx_take(&c));
+    /* The wait is over too: a new hold arms. */
+    hold_for(2.1f);
+    CHECK(servo_screen_rx_take(&c));
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_ARM);
+    /* An ARM already collected is the arming service's: not withdrawn,
+     * and still taken back on leaving. */
+    analyser_pass_cancel();
+    CHECK(!servo_screen_rx_take(&c));
+    analyser_pass_leave();
+    CHECK(servo_screen_rx_take(&c));
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
+    /* A DISARM posted before the loss survives it. */
+    f = live_feed(true);
+    rxp_ui_feed(&f);
+    {
+        const touch_event_t d = at(TOUCH_EVENT_DOWN, arm_slot(), 1u);
+
+        CHECK(analyser_pass_event(&d, 0u, 0u));
+    }
+    analyser_pass_cancel();
+    CHECK(servo_screen_rx_take(&c));
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_DISARM);
+}
+
 TEST_CASE(off_while_armed_acts_on_the_press)
 {
     rx_pass_feed_t f = live_feed(true);
@@ -413,6 +447,7 @@ int main(void)
     RUN(a_refused_arm_ends_its_wait_and_a_foreign_stamp_does_not);
     RUN(the_wait_for_the_bench_ends_at_3s);
     RUN(leaving_takes_back_an_arm_this_screen_gave_and_no_other);
+    RUN(a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected);
     RUN(off_while_armed_acts_on_the_press);
     RUN(the_footer_draws_arm_disarm_and_the_state_under_the_name);
     return test_summary("analyser_pass_arm");

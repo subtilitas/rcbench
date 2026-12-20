@@ -1192,8 +1192,56 @@ bool servo_link_rate_settled(void)
  * A servo command, onto the link: a position goes with its frame rate,
  * on the SERVO page (see write_servo_and_rate()).
  */
+/**
+ * @brief The receiver pass-through's ARM or DISARM: for the standard
+ *        outputs, never for the SERVO target.
+ *
+ * An ARM writes the CHAN_CFG of every surface of the bank under the
+ * command's range and speed (the endpoints the pass-through scales over),
+ * then arms the surface role; it centers nothing and touches no programming
+ * port.  A DISARM only disarms: the outputs the pass-through fed go to their
+ * rest by themselves.  A write that does not land arms nothing; the screen's
+ * wait for the answer ends.
+ *
+ * @param sv      The command.
+ * @param link_up Whether the link is up.
+ * @param stops   The stop count the command carries.
+ */
+static void servo_link_apply_bank(const servo_cmd_t sv, bool link_up,
+                                  uint32_t stops)
+{
+    if (sv.kind == SERVO_CMD_DISARM) {
+        sl_disarm(link_up);
+        return;
+    }
+    if (sv.kind != SERVO_CMD_ARM || !link_up || !s_link.known) {
+        return;
+    }
+    if (servo_named(&sv)) {
+        link_msg_t reply;
+        uint16_t cfg[LINK_CC_COUNT];
+        uint8_t first = 0u, count = 0u;
+
+        servo_cfg(&sv, cfg);
+        for (uint8_t at = 0u; servo_next_run(s_link.channels, at, &first, &count);
+             at = (uint8_t)(first + count)) {
+            if (!servo_cfg_write(0u, first, count, cfg, &reply)) {
+                return;
+            }
+        }
+    }
+    if (stops != sl_stop_count()) {
+        return;
+    }
+    sl_arm_surfaces(sv.ask);
+}
+
 void servo_link_apply(const servo_cmd_t sv, bool link_up, uint32_t stops)
 {
+    if (sv.bank) {
+        servo_link_apply_bank(sv, link_up, stops);
+        return;
+    }
     /* The drain has reached a command at least as new as any HOLD. */
     atomic_store(&s_link.hold_request, false);
     /* Every command from the screen carries its range, a release included,
