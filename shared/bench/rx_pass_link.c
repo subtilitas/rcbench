@@ -190,10 +190,11 @@ static void read_status(rx_pass_link_t *l, uint32_t now_ms,
     l->known = true;
     if (l->regs[LINK_RP_ENABLE] != 0u) {
         l->ran = true;
-    } else if (l->want_on && l->ran) {
-        /* It ran and reads 0: a stop of the line, a CLOSE or a lost link
-         * cut it, or the line's source changed (LINK_RP_F_BUS).  The way
-         * back is a tap. */
+    } else if (l->want_on && (l->ran || l->en_sent)) {
+        /* An ENABLE 1 went out (answered or not: it may have been applied)
+         * and the status reads 0: a stop of the line, a CLOSE or a lost link
+         * cut it, or the line's source changed (LINK_RP_F_BUS).  One ON
+         * writes no second ENABLE 1 after that; the way back is a tap. */
         drop(l, (l->regs[LINK_RP_FLAGS] & LINK_RP_F_BUS) != 0u ? RXP_R_BUS
                                                                : RXP_R_CUT);
     }
