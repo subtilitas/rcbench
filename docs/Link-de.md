@@ -152,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.51. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.53. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -338,6 +338,9 @@ Ab 4.51 nehmen RX_CTL (0x48) und RX_DATA (0x49) den Bus eines Empfängers an
 einem Programmierport auf und tragen seine Bytes, und der IOmcu der Boards 1 und
 2 meldet `LINK_CAP_RECEIVER`; ein älterer IOmcu und die Boards 3 und 4 lehnen
 beide mit BAD_PAGE ab ([Empfängerbus an einem Programmierport](LinkRx-de.md)).
+Ab 4.53 decodiert RX_PASS (0x4B) S.BUS oder SUMD auf dem IOmcu und treibt PWM-Ausgänge
+aus den Kanälen des Empfängers; ein IOmcu vor 4.53 und die Boards 3 und 4 lehnen
+sie mit BAD_PAGE ab ([Bus-Empfänger auf den PWM-Ausgängen](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)).
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
@@ -1233,10 +1236,11 @@ Auswirkungen der Ereignisse auf Leitung und Versorgung und die Register.
 
 ### Empfängerbus an einem Programmierport
 
-RX_CTL (0x48) und RX_DATA (0x49) haben [eine eigene Seite](LinkRx-de.md): der
-Programmierport, der Bus, was ein gehaltener Port blockiert und was er der Bench
-überlässt, die Stopps, die Blöcke empfangener Bytes und ihre Bestätigung und die
-Register.
+RX_CTL (0x48), RX_DATA (0x49) und RX_PASS (0x4B) haben [eine eigene
+Seite](LinkRx-de.md): der Programmierport, der Bus, was ein gehaltener Port
+blockiert und was er der Bench überlässt, die Stopps, die Blöcke empfangener
+Bytes und ihre Bestätigung, die Zuordnung der Kanäle eines Bus-Empfängers auf
+die PWM-Ausgänge und die Register.
 
 ### Die INA3221-Map und ihre Fenster
 
@@ -1349,6 +1353,7 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 | 0x47 | `LA_DATA` | lesen, schreiben | der gehaltene Capture, 62 Byte je Block: Register 0 der Block, geschrieben, um ihn zu nennen, Register 1 bis 31 seine Bytes (seit 4.43) |
 | 0x48 | `RX_CTL` | lesen, schreiben | der Bus eines Empfängers an einem Programmierport (seit 4.51; Boards 1 und 2): Zustand, Leitung, Port, Bus, Zähler, die Kommandos OPEN, CLOSE, ABORT und STOP und die Bestätigung eines Blocks ([Empfängerbus an einem Programmierport](LinkRx-de.md)) |
 | 0x49 | `RX_DATA` | lesen | der älteste noch nicht bestätigte Block empfangener Bytes, 62 Bytes: Register 0 seine Sequenznummer, 0 wenn keiner wartet, Register 1 bis 31 seine Bytes (seit 4.51) |
+| 0x4B | `RX_PASS` | lesen, schreiben | die Kanäle eines Bus-Empfängers auf den PWM-Ausgängen, auf dem IOmcu decodiert (seit 4.53; Boards 1 und 2): Zustand, Flags, Bus, Zähler, `ENABLE`, die `MAP` der Bank-Kanäle 1 bis 16 und die Pulse des Empfängers ([Bus-Empfänger auf den PWM-Ausgängen](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)) |
 | 0xE0 | `CONSOLE` | lesen, schreiben | nur in Debug-Konsolen-Builds (`IOMCU_CONSOLE`); kein veröffentlichtes Image hat sie: [Die Prüfstandskonsole](BenchConsole-de.md#über-den-link-ohne-usb-am-iomcu) |
 | 0xF0 | UPDATE_CTL | lesen, schreiben | das Firmware-Update des IOmcu selbst (seit 4.22; über Majors eingefroren): 32 Register. Version, Zustand, Fehler, Slot, Sektoren je Slot, nächster Block, Größe des Images, dann das Kommando in Register 8 mit bis zu 3 Argumenten und ein SHA-256-Digest in Register 16 bis 31. Ein Schreiben, das kein Kommando ist, wird mit READ_ONLY abgelehnt. [Firmware-Update über den Link](#firmware-update-über-den-link) hat die Regeln. Nichts wird behalten |
 | 0xF1 | UPDATE_DATA | lesen, schreiben | die 64 Byte des aktuellen Blocks, in jedem Register das niederwertige Byte zuerst (seit 4.22; über Majors eingefroren): 32 Register. FINISH nimmt den erwarteten SHA-256 aus Register 0 bis 15. Nichts wird behalten |

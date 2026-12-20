@@ -95,6 +95,44 @@ void outputs_set_passing(outputs_t *o, uint16_t mask)
     }
 }
 
+void outputs_set_fed(outputs_t *o, uint16_t mask, uint32_t now_ms)
+{
+    if (o == NULL) {
+        return;
+    }
+    const uint16_t left = (uint16_t)(o->fed & ~mask);
+    for (unsigned k = 0; k < 16u; ++k) {
+        if ((left & (1u << k)) != 0u) {
+            out_channel_t *c = &o->channel[k];
+            c->command = c->rest;
+            c->actual = c->rest;
+            c->slew_rem = 0u;
+            c->last_command_ms = now_ms;
+        }
+    }
+    o->fed = mask;
+}
+
+void outputs_set_muted(outputs_t *o, uint16_t mask)
+{
+    if (o != NULL) {
+        o->muted = mask;
+    }
+}
+
+bool outputs_feed(outputs_t *o, uint8_t ch, uint16_t command, uint32_t now_ms)
+{
+    if (o == NULL || ch >= 16u || (o->fed & (1u << ch)) == 0u) {
+        return false;
+    }
+    if (command > OUT_SPAN) {
+        command = OUT_SPAN;
+    }
+    o->channel[ch].command = command;
+    o->channel[ch].last_command_ms = now_ms;
+    return true;
+}
+
 bool outputs_pin_available(const outputs_t *o, uint8_t pin)
 {
     if (o == NULL || pin > OUT_MAX_PIN) {
@@ -228,6 +266,10 @@ bool outputs_set(outputs_t *o, uint8_t ch, uint16_t command, uint32_t now_ms)
     if (o == NULL || ch >= OUT_MAX_CHANNELS) {
         return false;
     }
+    /* A channel a receiver's bus commands takes nothing from here. */
+    if (ch < 16u && (o->fed & (1u << ch)) != 0u) {
+        return false;
+    }
     /* Clamped, not refused: see the header. */
     if (command > OUT_SPAN) {
         command = OUT_SPAN;
@@ -329,6 +371,9 @@ bool outputs_channel_driving(const outputs_t *o, uint8_t ch)
     if (o == NULL || ch >= OUT_MAX_CHANNELS) {
         return false;
     }
+    if (ch < 16u && (o->muted & (1u << ch)) != 0u) {
+        return false;
+    }
     return (outputs_armed_roles(o) & OUT_ROLE_BIT(o->channel[ch].role)) != 0u;
 }
 
@@ -392,8 +437,9 @@ void outputs_step(outputs_t *o, uint32_t now_ms)
         out_channel_t *c = &o->channel[i];
         /* A channel nobody is commanding goes to rest on its own account,
          * and takes none of the others with it.  So does one of a role the
-         * arm does not cover. */
+         * arm does not cover, and a muted one. */
         if ((o->roles & OUT_ROLE_BIT(c->role)) == 0u
+            || (i < 16u && (o->muted & (1u << i)) != 0u)
             || outputs_overdue(o, (uint8_t)i, now_ms)) {
             c->actual = c->rest;
             /* And the part-unit with it: a channel that timed out and is

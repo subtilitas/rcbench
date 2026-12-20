@@ -1,0 +1,209 @@
+/**
+ * @file
+ * @brief A bus receiver's channels on the PWM outputs, decoded on the IOmcu:
+ *        the RX_PASS page's rules (docs/LinkRx.md).
+ *
+ * The listener of rx_port.h: each byte the receiver line takes is fed to the
+ * decoder of the bus (shared/rxbus: S.BUS or SUMD), and a complete frame
+ * commands the bank's channels in the pass that took its last byte.  The
+ * receiver's 1000us to 2000us is the command 0 to 1000, so the bank's
+ * endpoints, slew and role act on it as on any command: with the default
+ * endpoints the pulse equals the receiver's pulse to 1us.  MAP names, for each
+ * of the bank's channels 1 to 16, the receiver channel that feeds it and
+ * whether it is reversed (command 1000 minus the value).
+ *
+ * | State | Trigger | Mapped outputs |
+ * |---|---|---|
+ * | OFF | not enabled | the bench's |
+ * | WAIT | enabled, fewer than 3 good frames in a row | no pulse |
+ * | LIVE | good frames | follow the frame |
+ * | HOLD | frame-lost flag, a frame dropped for a CRC, footer, parity or framing error | the last value |
+ * | FAILSAFE | the frame carries the failsafe flag | no pulse at once |
+ * | SILENT | no good frame for the bus's timeout (rxbus_silent_ms()) | no pulse |
+ *
+ * Back to LIVE after 3 good frames in a row without the failsafe flag, from
+ * WAIT, FAILSAFE and SILENT, with no new ARM; from HOLD after one.  Silence
+ * below the timeout leaves the state and the value as they are.  A channel
+ * the frame lacks (SUMD with 6 channels, MAP says 8) carries no pulse and sets
+ * RX_PASS's MISSING flag.  A bus's failsafe is a state, not a bench error.
+ *
+ * The line stopping (STOP, ABORT, CLOSE, a lost heartbeat or link, an error's
+ * stop edge) clears ENABLE: the mapped outputs go to rest and stay with the
+ * bench until a write of ENABLE 1 (rx_pass_step()).  ENABLE 1 and a MAP change
+ * are taken only while the bank is SAFE (LINK_NACK_BUSY otherwise); ENABLE 0 is
+ * taken at any time and acts in the same pass.  A channel whose role is
+ * throttle, or that a DShot, bidirectional DShot or PPM slot renders, cannot
+ * be mapped (LINK_NACK_BAD_VALUE), and one that becomes such goes back to the
+ * bench in the next pass with LINK_RP_F_DROPPED set.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#ifndef RCBENCH_RX_PASS_H
+#define RCBENCH_RX_PASS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "link_pages.h"
+#include "outputs.h"
+#include "rxbus_set.h"
+#include "rxu_ring.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief Good frames in a row that end WAIT, FAILSAFE and SILENT. */
+#define RX_PASS_RESUME_FRAMES 3u
+/** @brief The value of a receiver pulse that is the command 0, us. */
+#define RX_PASS_US_MIN 1000u
+/** @brief The value of a receiver pulse that is the command OUT_SPAN, us. */
+#define RX_PASS_US_MAX 2000u
+
+/** @brief What a write of RX_PASS is judged against. */
+typedef struct {
+    bool  armed;    /**< the bank is ARMED for any role                     */
+    bool  line_run; /**< RX_CTL holds the line and it listens               */
+    uint8_t bus;    /**< the bus RX_CTL opened, an rxu_bus_t                */
+} rx_pass_ctx_t;
+
+/** @brief The pass-through.  Not to be moved after rx_pass_init(). */
+typedef struct {
+    outputs_t   *o;                      /**< the bank                      */
+    rxbus_set_t  set;                    /**< the decoders                  */
+    rxbus_t     *dec;                    /**< the one in use, or NULL       */
+    uint16_t     map[LINK_RP_CHANNELS];  /**< MAP as written                */
+    uint16_t     us[LINK_RP_CHANNELS];   /**< the newest good frame, us     */
+    rxbus_stats_t seen;                  /**< the decoder's counters at the
+                                              last byte                     */
+    uint32_t     frames;                 /**< good frames since ENABLE      */
+    uint32_t     bad;                    /**< frames dropped since ENABLE   */
+    uint32_t     last_good_ms;           /**< the last good frame, or ENABLE */
+    uint32_t     last_frame_ms;          /**< the last frame of any kind    */
+    uint32_t     silent_ms;              /**< the bus's timeout, ms         */
+    uint16_t     missing;                /**< bit k: mapped, not in the frame */
+    uint16_t     flags;                  /**< LINK_RP_F_DROPPED and _CUT    */
+    uint8_t      state;                  /**< a link_rxp_state_t            */
+    uint8_t      bus;                    /**< the bus decoded; 0xFF none    */
+    uint8_t      nch;                    /**< channels in the newest frame  */
+    uint8_t      good_run;               /**< good frames in a row          */
+    bool         enabled;                /**< the pass-through runs         */
+    bool         have_good;              /**< a good frame since ENABLE     */
+} rx_pass_t;
+
+/**
+ * @brief The pass-through at a start: off, nothing mapped.
+ *
+ * @param p The pass-through.
+ * @param o The bank it commands.
+ */
+void rx_pass_init(rx_pass_t *p, outputs_t *o);
+
+/**
+ * @brief A write of RX_PASS.
+ *
+ * Registers 9 to 25 (ENABLE and MAP) take a write, alone or together, whole
+ * or not at all: LINK_NACK_BAD_RANGE past the page, LINK_NACK_READ_ONLY for a
+ * window that touches another register, LINK_NACK_BAD_VALUE for an ENABLE
+ * above 1, a MAP register with a bit outside LINK_RP_MAP_CH and
+ * LINK_RP_MAP_REVERSE, a receiver channel above 16, REVERSE without a channel,
+ * a channel that cannot be mapped, or ENABLE 1 with the line not open on a
+ * bus the IOmcu decodes, and LINK_NACK_BUSY for ENABLE 1 or a changed MAP
+ * while the bank is ARMED.  The same registers written as they stand are taken.
+ *
+ * @param p   The pass-through.
+ * @param off First register.
+ * @param n   Registers.
+ * @param in  The values.
+ * @param c   What the bench says now.
+ * @param now_ms The clock, ms.
+ * @return 0, or the LINK_NACK_* code, with nothing changed.
+ */
+uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
+                      const uint16_t *in, const rx_pass_ctx_t *c,
+                      uint32_t now_ms);
+
+/**
+ * @brief A read of RX_PASS.
+ *
+ * @param p      The pass-through.
+ * @param off    First register.
+ * @param n      Registers.
+ * @param out    Receives them.
+ * @param now_ms The clock, ms, for AGE_MS.
+ */
+void rx_pass_read(const rx_pass_t *p, uint8_t off, uint8_t n, uint16_t *out,
+                  uint32_t now_ms);
+
+/**
+ * @brief The listener of rx_port_tap(): one byte of the line.
+ *
+ * A byte with a parity or framing error drops the frame it is in and counts
+ * it.  Nothing is done while the pass-through is off.
+ *
+ * @param ctx    The rx_pass_t.
+ * @param ev     The byte.
+ * @param now_ms The clock of this pass, ms.
+ */
+void rx_pass_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms);
+
+/**
+ * @brief The listener of a loss on the line: the frame in progress is
+ *        dropped and counted.
+ *
+ * @param ctx The rx_pass_t.
+ */
+void rx_pass_tap_lost(void *ctx);
+
+/**
+ * @brief One pass of the main loop, before the bank's step: ENABLE cleared when
+ *        the line does not listen, a mapped channel that became a throttle or
+ *        a DShot or PPM output sent back to the bench, the silence timeout,
+ *        the held value kept alive, and the bank told which channels are fed
+ *        and which carry no pulse.
+ *
+ * @param p        The pass-through.
+ * @param line_run RX_CTL holds the line and it listens.
+ * @param now_ms   The clock, ms.
+ */
+void rx_pass_step(rx_pass_t *p, bool line_run, uint32_t now_ms);
+
+/**
+ * @brief The state a screen shows.
+ *
+ * @param p The pass-through, may be NULL.
+ * @return a link_rxp_state_t; LINK_RXP_OFF for NULL.
+ */
+link_rxp_state_t rx_pass_state(const rx_pass_t *p);
+
+/**
+ * @brief The bank channels the pass-through feeds: ENABLE 1 and MAP not 0.
+ *
+ * @param p The pass-through, may be NULL.
+ * @return Bit k for channel k; 0 while off.
+ */
+uint16_t rx_pass_fed(const rx_pass_t *p);
+
+/**
+ * @brief The bank channels that carry the receiver's value now.
+ *
+ * @param p The pass-through, may be NULL.
+ * @return Bit k for channel k; 0 outside LIVE and HOLD.
+ */
+uint16_t rx_pass_pulsing(const rx_pass_t *p);
+
+/**
+ * @brief The command a receiver pulse is: its width over 1000us to 2000us as
+ *        0 to OUT_SPAN, clamped, and reversed when asked.
+ *
+ * @param us      The receiver's pulse, us.
+ * @param reverse OUT_SPAN minus the command.
+ * @return The command, 0 to OUT_SPAN.
+ */
+uint16_t rx_pass_command(uint16_t us, bool reverse);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* RCBENCH_RX_PASS_H */

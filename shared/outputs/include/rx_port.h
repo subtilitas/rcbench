@@ -73,6 +73,28 @@ extern "C" {
 #define RX_PORT_OTHER_UPDATE 0x80u /**< a firmware update holds the bench    */
 /** @} */
 
+/**
+ * @brief A listener of every byte the line receives while it listens: the
+ *        pass-through of a bus receiver to the PWM outputs (rx_pass.c).
+ *
+ * Called from rx_port_step() for each byte it takes from the line, in the
+ * order they arrived, before the byte joins a burst.  A byte taken while a
+ * stop drains the line is not given to it.
+ *
+ * @param ctx    The listener's.
+ * @param ev     The byte, its flags and its 1us stamp.
+ * @param now_ms The clock of this pass, ms.
+ */
+typedef void (*rx_port_tap_fn)(void *ctx, const rxu_ev_t *ev, uint32_t now_ms);
+
+/**
+ * @brief Called when the line reports bytes lost where no byte says so (a
+ *        ring written right round, a stalled FIFO).
+ *
+ * @param ctx The listener's.
+ */
+typedef void (*rx_port_lost_fn)(void *ctx);
+
 /** @brief What the port needs from the hardware. */
 typedef struct {
     void *ctx;        /**< the first argument of each hook                  */
@@ -122,6 +144,9 @@ typedef struct {
     uint8_t  port;                    /**< the port; RX_PORT_NO_PIN free    */
     uint8_t  bus;                     /**< the bus; 0xFF free               */
     uint8_t  other;                   /**< rx_port_other()                  */
+    rx_port_tap_fn  tap;              /**< the listener of every byte, or NULL */
+    rx_port_lost_fn tap_lost;         /**< and of a loss, or NULL           */
+    void    *tap_ctx;                 /**< their context                    */
     bool     safe;                    /**< heartbeat trusted, link not silent */
     bool     has_pin;                 /**< the line holds the pin           */
     bool     stopped;                 /**< LINK_RC_F_STOPPED                */
@@ -134,6 +159,17 @@ typedef struct {
  * @return false for a NULL, no ports, or a hook missing
  */
 bool rx_port_init(rx_port_t *p, const rx_port_hw_t *hw);
+
+/**
+ * @brief Sets the listener of the line's bytes, or clears it with NULLs.
+ *
+ * @param p    the page
+ * @param tap  called for each byte taken while the line listens, or NULL
+ * @param lost called for a loss on the line, or NULL
+ * @param ctx  their first argument
+ */
+void rx_port_tap(rx_port_t *p, rx_port_tap_fn tap, rx_port_lost_fn lost,
+                 void *ctx);
 
 /**
  * @brief A write of RX_CTL.  A window that starts in registers 0 to 3 is a

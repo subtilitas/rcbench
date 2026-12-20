@@ -195,6 +195,148 @@ startete, oder 0. Ablehnungen: 1 `BUSY`, 2 `TARGET`, 3 `HELD`, 4 `UNSAFE`, 5
 Register 1 bis 31 die 62 Bytes des Blocks, das niederwertige Byte eines Registers
 zuerst. Wartet kein Block, lesen alle 32 als 0.
 
+## Bus-Empfänger auf den PWM-Ausgängen (RX_PASS)
+
+Ab Protokoll 4.53 decodiert `RX_PASS` (0x4B) die Bytes der Leitung, die `RX_CTL`
+hält, und treibt PWM-Ausgänge aus den Kanälen des Empfängers. Die Boards 1 und 2
+bedienen die Page (`shared/outputs/rx_pass.c`, Anbindung in
+`firmware/iomcu/src/iomcu_rx.c`); die Boards 3 und 4 und ein IOmcu vor 4.53
+lehnen sie mit `BAD_PAGE` ab. Der IOmcu decodiert S.BUS und SUMD; ein Schreiben
+mit einem anderen Bus wird abgewiesen. Die Leitung muss offen sein (`RX_CTL` in
+`RUN`), bevor `ENABLE` geschrieben wird. Nichts bleibt über einen Neustart
+erhalten.
+
+Jedes Byte, das die Leitung empfängt, geht im Durchlauf der Hauptschleife, der
+es abholt, an den Decoder, vor dem Schritt der Bank. Ein vollständiger Frame
+setzt die zugeordneten Kanäle in diesem Durchlauf. Das Panel liegt nicht im
+Weg: `RX_DATA` trägt dieselben Bytes unverändert zum RECEIVER-Screen.
+
+| Schritt | Zeit |
+|---|---|
+| letztes Byte des Frames bis zum Befehl an die Bank | 0 bis 1ms, im Mittel 0,5ms (die Schleife läuft mit 1000Hz) |
+| erstes Byte bis zum Beginn des Pulses, S.BUS, PWM mit 333Hz | im Mittel 5,0ms, höchstens 7,0ms |
+| erstes Byte bis zum Beginn des Pulses, SUMD mit 16 Kanälen, PWM mit 333Hz | im Mittel 5,2ms, höchstens 7,2ms |
+| PWM mit 50Hz | 8,5ms zum Mittel und 17ms zum Höchstwert addieren |
+
+Die Zeiten sind aus der Schleifenperiode, der Frame-Zeit auf der Leitung (3,0ms
+bei S.BUS, 3,2ms bei SUMD) und dem Überlauf des PWM-Slice berechnet; sie sind
+nicht gemessen. Die Durchlaufzeit der Schleife bei offener Leitung ist nicht
+gemessen.
+
+### Die Zuordnung
+
+`MAP` hat ein Register für jeden der Bank-Kanäle 1 bis 16, die Kanäle von
+`CHANNELS` und `CHANNELS_HI`. Bit 0 bis 7 tragen den Empfängerkanal, 1 bis 16,
+oder 0, um den Bank-Kanal der Bench zu überlassen. Bit 8 kehrt ihn um. Zwei
+Bank-Kanäle dürfen einen Empfängerkanal nennen.
+
+Der Wert ist der Puls des Empfängers über 1000us bis 2000us als Kommando 0 bis
+1000, begrenzt. Endpunkte, Slew und Rolle der Bank wirken dann wie bei jedem
+Kommando: mit den Standard-Endpunkten 1000us bis 2000us ist der Puls gleich dem
+Puls des Empfängers auf 1us, und mit Endpunkten von 760us bis 860us wird
+derselbe Bereich darauf abgebildet. S.BUS 172 bis 1811 sind 1000us bis 2000us;
+bei SUMD ist es das Kanalwort durch 8. Umkehren heißt Kommando 1000 minus Wert.
+
+Ein Bank-Kanal kann nur zugeordnet werden, wenn seine Rolle surface ist und
+kein Slot ihn als DShot, bidirektionales DShot oder PPM ausgibt; ein Kanal, den
+kein Slot ausgibt, wird angenommen. Ein zugeordneter Kanal, der zum Throttle
+oder zum ESC- oder PPM-Ausgang wird, geht im nächsten Durchlauf zurück an die
+Bench, in seine Ruhelage, und `FLAGS` Bit 1 wird gesetzt. Ein zugeordneter Kanal
+nimmt, solange der Durchlauf läuft, kein Kommando von `CHANNELS`, vom
+SERVO-Sweep oder von der Throttle-Steuerung an; ein Schreiben auf diese Pages
+wird angenommen und ändert für ihn nichts.
+
+### Zustände
+
+| Zustand | Nummer | Auslöser | Zugeordnete Ausgänge |
+|---|---|---|---|
+| `OFF` | 0 | `ENABLE` 0 | die der Bench |
+| `WAIT` | 1 | eingeschaltet, weniger als 3 gute Frames hintereinander | kein Puls |
+| `LIVE` | 2 | gute Frames | folgen dem Frame |
+| `HOLD` | 3 | das Frame-lost-Flag oder ein Frame, der wegen falschem Footer oder CRC, Paritäts- oder Framing-Fehler oder Verlust auf der Leitung verworfen wurde | der letzte Wert |
+| `FAILSAFE` | 4 | der Frame trägt das Failsafe-Flag (S.BUS Bit 3, SUMD Status 0x81) | sofort kein Puls |
+| `SILENT` | 5 | kein guter Frame innerhalb des Timeouts des Busses, 100ms bei S.BUS und SUMD | kein Puls |
+
+Ein Kanal ohne Puls wird nicht getrieben: sein Slot gibt keine Flanke aus. Der
+Zustand läuft, während die Bank SAFE ist, und der Puls kommt mit dem ARM, bei
+einem Kanal ohne Slew innerhalb eines Durchlaufs. Kein Zustand rührt den ARM an.
+
+- `WAIT`, `FAILSAFE` und `SILENT` kehren nach 3 guten Frames hintereinander ohne
+  Failsafe-Flag zu `LIVE` zurück, bei S.BUS nach 21ms bis 42ms (ein gewählter
+  Wert, nicht aus einer Spezifikation), ohne neuen ARM. Ein Frame mit Failsafe-
+  oder Frame-lost-Flag oder ein verworfener Frame setzt die Zählung zurück.
+  `HOLD` kehrt mit einem guten Frame zu `LIVE` zurück.
+- `HOLD` hält die Kanäle am Leben, sodass der Kommando-Timeout der Bank sie
+  nicht in die Ruhelage nimmt, bis der Stille-Timeout es beendet.
+- Stille unter dem Timeout lässt Zustand und Wert, wie sie sind. `FAILSAFE`
+  zählt seinen Timeout ab dem letzten Frame jeder Art: ein Empfänger, der
+  Failsafe-Frames sendet, bleibt in `FAILSAFE`, und einer, der aufhört, ist nach
+  100ms `SILENT`.
+- Ein Frame, den der Bus mit weniger Kanälen liefert, als die Zuordnung nennt
+  (SUMD mit 6 Kanälen, Zuordnung bis 8): dieser Ausgang trägt keinen Puls, und
+  `FLAGS` Bit 0 wird gesetzt; die anderen Ausgänge folgen.
+- Ein Frame, den der Decoder fertigstellt, während ein Stopp die Leitung
+  leert, wird ihm nicht gegeben.
+
+### Was ihn stoppt
+
+Ein STOP, ein ABORT, ein CLOSE, eine Stopp-Flanke, ein verlorener Heartbeat und
+ein 200ms stiller Link parken oder schließen die Leitung (oben). In dem
+Durchlauf, der es sieht, wird `ENABLE` zu 0, `FLAGS` Bit 2 gesetzt, und jeder
+zugeordnete Kanal geht in die Ruhelage seiner Rolle. Die Durchleitung bleibt
+aus, wenn die Leitung zurückkehrt: der Weg zurück ist ein Schreiben von
+`ENABLE` 1 bei wieder offener Leitung. Ein Schreiben von `RX_CTL`, das die
+Leitung parkt, wirkt in seinem eigenen Frame.
+
+`ENABLE` 0 wirkt jederzeit, im Frame, der es trägt. `ENABLE` 1 und jede Änderung
+von `MAP` werden nur angenommen, solange die Bank SAFE ist, mit keiner Rolle
+armed: bei ARMED werden sie mit `BUSY` abgewiesen. Ein Schreiben der Register,
+wie sie stehen, wird angenommen.
+
+Die Empfängerleitung bleibt ein Eingang. Ein Failsafe des Empfängers, ein
+verlorener Frame und eine stille Leitung sind Zustände dieser Page; keiner ist
+ein Fehler der Bench, und keiner schaltet für die Bench einen Ausgang ab. Die
+Link Quality von CRSF und ein Bus-Eingang auf S.BUS-Ausgang über die Zuordnung
+gehören nicht dazu.
+
+### Register
+
+`RX_PASS` hat 42 Register.
+
+| Reg | Name | Wert |
+|---|---|---|
+| 0 | `STATE` | der Zustand oben |
+| 1 | `FLAGS` | Bit 0 ein zugeordneter Kanal fehlt im Frame, Bit 1 ein zugeordneter Kanal ging zurück an die Bench, Bit 2 die Leitung stoppte und `ENABLE` ging auf 0; Bit 1 und 2 bleiben, bis sich `ENABLE` ändert |
+| 2 | `BUS` | der decodierte Bus: S.BUS ist 0 und SUMD ist 2; 255 bei aus |
+| 3 | `FRAMES` | gute Frames seit `ENABLE`, modulo 65536 |
+| 4 | `BAD` | verworfene Frames seit `ENABLE`; hält bei 65535 an |
+| 5 | `AGE_MS` | ms seit dem letzten guten Frame; 65535 für keinen oder für 65535ms und mehr |
+| 6 | `NCH` | Kanäle im neuesten guten Frame |
+| 7 | `FED` | Bit k: Bank-Kanal k+1 ist zugeordnet |
+| 8 | `PULSING` | Bit k: Bank-Kanal k+1 ist zugeordnet und trägt den Wert des Empfängers |
+| 9 | `ENABLE` | 1, solange es läuft; beschreibbar |
+| 10 bis 25 | `MAP` | Bank-Kanäle 1 bis 16; beschreibbar |
+| 26 bis 41 | `US` | Empfängerkanäle 1 bis 16 im neuesten guten Frame, us; 0 für einen Kanal, der im Frame fehlt |
+
+Ein Schreiben muss in den Registern 9 bis 25 liegen: `ENABLE` und `MAP` zusammen
+in einem Fenster von bis zu 17 Registern oder je allein. Es wird ganz oder gar
+nicht angenommen. Ein Fenster, das Register 0 bis 8 oder 26 bis 41 berührt, wird
+mit `READ_ONLY` abgewiesen, eines hinter Register 41 mit `BAD_RANGE`.
+`BAD_VALUE`: `ENABLE` über 1, ein `MAP`-Register mit einem Bit außerhalb von
+0x01FF, ein Empfängerkanal über 16, Umkehren ohne Kanal, ein Bank-Kanal, der
+nicht zugeordnet werden kann, oder `ENABLE` 1 bei einer Leitung, die nicht in
+`RUN` ist, oder auf einem Bus, den der IOmcu nicht decodiert. `BUSY`: siehe oben.
+
+### Nicht abgedeckt
+
+Nichts davon lief an einem Empfänger oder einem Servo; die Decoder und die Page
+sind auf dem Host gegen Frames getestet, die aus den Spezifikationen gebaut
+sind, und gegen das PIO-Modell der Leitung. Die Bytes von CRSF, EX Bus und iBUS
+werden empfangen und auf dem IOmcu nicht decodiert; ihre Stille-Timeouts
+(250ms, 200ms, 100ms) stehen in der Bus-Tabelle und gelten, sobald ihre Decoder
+dort laufen. Ein Empfänger, der Failsafe-Werte senden soll, wird auf
+einem Bus ohne Failsafe-Flag so durchgereicht, wie er sie sendet.
+
 ## Älter und neuer
 
 | Panel | IOmcu | Was geschieht |
@@ -202,6 +344,8 @@ zuerst. Wartet kein Block, lesen alle 32 als 0.
 | beliebig | 4.50 oder älter | beide Pages `BAD_PAGE`; `LINK_CAP_RECEIVER` wird nicht gemeldet |
 | beliebig | Boards 3 und 4 | beide Pages `BAD_PAGE`; die Fähigkeit wird nicht gemeldet |
 | 4.50 oder älter | 4.51 | es fasst die Pages nie an; nichts wird gehalten |
+| beliebig | 4.52 oder älter | `RX_PASS` wird mit `BAD_PAGE` abgewiesen; `RX_CTL` und `RX_DATA` arbeiten |
+| 4.52 oder älter | 4.53 | es fasst `RX_PASS` nie an; nichts wird zugeordnet |
 
 ## Was nicht gemessen ist
 

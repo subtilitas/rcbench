@@ -440,6 +440,11 @@ ENGLISH_QUOTES = {
     ("Nodes-servo-de.md", "PORT OFF"),
     ("Nodes-servo-de.md", "ENGLISH"),
     ("Link-de.md", "TARGET"),
+    # The RX_PASS page's registers and states, named as the wire names them.
+    ("LinkRx-de.md", "CHANNELS"),
+    ("LinkRx-de.md", "OFF"),
+    ("LinkRx-de.md", "WAIT"),
+    ("LinkRx-de.md", "HOLD"),
     ("LinkKST-de.md", "TARGET"),
     ("DShot-de.md", "TARGET"),
     ("Servo-de.md", "STEP"),

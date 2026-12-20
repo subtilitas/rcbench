@@ -50,6 +50,7 @@
 #include "esc_port.h"
 #include "yge_port.h"
 #include "oy_line.h"
+#include "rx_pass.h"
 #include "rx_port.h"
 #include "update_hw.h"
 #include "ew_line.h"
@@ -691,6 +692,29 @@ uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
  * @param out Receives them.
  */
 void rx_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
+/**
+ * @brief Reads RX_PASS.
+ * @param ctx The iomcu_state_t.
+ * @param off First register.
+ * @param n   Registers.
+ * @param out Receives them.
+ */
+void rxp_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
+/**
+ * @brief Writes RX_PASS: ENABLE and MAP.
+ * @param ctx The iomcu_state_t.
+ * @param off First register.
+ * @param n   Registers.
+ * @param in  Their values.
+ * @return 0, or a link_nack_t.
+ */
+uint8_t rxp_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
+/**
+ * @brief One pass of the pass-through of a bus receiver, after the receiver
+ *        line's step and before the bank's.  Nothing on boards 3 and 4.
+ * @param now_ms The pass's clock, ms.
+ */
+void rxp_pass(uint32_t now_ms);
 
 /* iomcu_hitec.c */
 /**
