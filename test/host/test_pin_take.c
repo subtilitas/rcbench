@@ -1197,6 +1197,8 @@ TEST_CASE(a_press_in_the_closed_cards_box_is_spent_for_400ms)
 
 int main(void)
 {
+    /* The IOmcu reports S.BUS output: its two entries are in the list. */
+    outbind_set_sbus(true);
     RUN(a_tap_on_an_esc_pin_under_servo_pwm_asks_and_writes_nothing);
     RUN(move_pin_writes_once_with_the_pin_moved);
     RUN(cancel_home_and_a_tap_outside_write_nothing);

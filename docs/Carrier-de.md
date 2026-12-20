@@ -162,6 +162,29 @@ Der Puls läuft ab dem ARM ([Servo: AUTO-Endpoints](Servo-de.md#auto-endpoints),
 fehlgeschlagener Schritt nennt sich im Alarmband und endet mit dem
 Prüfstand SAFE, PROG 5V aus.
 
+## S.BUS-Servos an J2
+
+Eine J2-Position trägt eine S.BUS-Leitung: OUTPUTS belegt PWM01 bis PWM04 als
+S.BUS oder S.BUS FAST, und der Signalpin ist die Leitung, 100.000 Baud, 8 Bit,
+gerade Parität, 2 Stoppbits, invertiert, im Ruhezustand low, über den 120Ω
+Widerstand der Position ([S.BUS-Ausgang](Link-de.md#sbus-ausgang)). Bis zu 8
+S.BUS-Servos hängen an diesem einen Pin, jedes auf seinen eigenen Kanal 1 bis 8
+eingestellt (an dem Servo selbst oder mit seinem Programmiergerät); die
+Signaldrähte der Servos sind an einem Punkt oder an einem Hub verbunden, und +
+und GND gehen an die Schiene der Position (J2-Positionen 1 und 2
+VCC_SERVOPORT_B, 3 und 4 VCC_SERVOPORT_A), die das PD mini speist. Die
+anderen drei J2-Positionen führen kein Signal, solange der S.BUS-Slot belegt
+ist: der Slot nimmt alle 8 Kanäle der Bank, wie PPM. Ein S.BUS-Servo braucht
+die PWM-Pulsrate nicht; PULSRATE der Seite SERVO gilt nur für PWM-Ausgänge.
+
+Wie viele Servos eine Schiene trägt, bestimmen die Strombegrenzung des PD mini
+und der Strom jedes Servos; es wird hier nicht berechnet. Eine Schiene zeigt
+ihren Strom auf SERVO RAIL A oder B ([Der Strommonitor](#der-strommonitor)).
+Der Anschluss des S.BUS-Signaldrahts eines Servos an einen 3,3V-Logikpin über
+den 120Ω-Widerstand ist mit keinem Servo gemessen; der Eingangspegel der
+S.BUS-Servos und die Länge einer Daisy-Chain, die sie annehmen, sind nicht
+gemessen.
+
 ## Versorgung
 
 | Teil | Eingang | Ausgang | Geschaltet von |

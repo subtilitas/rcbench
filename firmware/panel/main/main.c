@@ -749,6 +749,9 @@ static void servo_ctx_alert(void *ctx, servo_link_alert_t a)
     case SERVO_LINK_ALERT_RESUME_UNTIMED:
         control_alert(TR(ALERT_SWEEP_RESUME_UNTIMED));
         break;
+    case SERVO_LINK_ALERT_SBUS_SERVO:
+        control_alert(TR(ALERT_SBUS_SERVO));
+        break;
     default:
         break;
     }

@@ -74,6 +74,8 @@ add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/sbus" sbus)
 # of a bus receiver to the PWM outputs (shared/outputs/rx_pass.c, boards 1
 # and 2).
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/sumd"   sumd)
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/crsf"   crsf)
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/exbus"  exbus)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/rxbus"     rxbus)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/pdmini"  pdmini)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/phase_tap" phase_tap)

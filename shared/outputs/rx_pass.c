@@ -415,8 +415,11 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
     if ((on || map_change) && c->armed) {
         return LINK_NACK_BUSY;
     }
-    if (on && (!c->line_run || c->bus >= (uint8_t)RXBUS_COUNT
-               || !rxbus_decoded((rxbus_id_t)c->bus))) {
+    /* The IOmcu decodes S.BUS and SUMD only, whatever buses the panel
+     * decodes. */
+    if (on && (!c->line_run
+               || (c->bus != (uint8_t)RXBUS_SBUS
+                   && c->bus != (uint8_t)RXBUS_SUMD))) {
         return LINK_NACK_BAD_VALUE;
     }
     for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {

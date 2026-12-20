@@ -364,6 +364,22 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         "srv_port_pwm", "",
         SET_CAT_SERVO, SET_TYPE_BOOL, 0, 1, 1, 1, NULL, 0 },
     /*
+     * An S.BUS output (OUTPUTS: S.BUS, S.BUS FAST): the servo the SERVO
+     * screen drives on the line, as its S.BUS channel 1 to 8 (option 0 is
+     * channel 1), and the two flag channels CH17 and CH18 the frame
+     * carries.  The flags are OFF at every start: the panel clears them
+     * when it boots (sbus_boot()) and the IOmcu starts with both off.
+     */
+    [SET_SBUS_ID] = {
+        "sbus_id", "",
+        SET_CAT_SERVO, SET_TYPE_ENUM, 0, 0, 1, 0, ENUM_OPTS(sbus_id) },
+    [SET_SBUS_CH17] = {
+        "sbus_ch17", "",
+        SET_CAT_SERVO, SET_TYPE_BOOL, 0, 1, 1, 0, NULL, 0 },
+    [SET_SBUS_CH18] = {
+        "sbus_ch18", "",
+        SET_CAT_SERVO, SET_TYPE_BOOL, 0, 1, 1, 0, NULL, 0 },
+    /*
      * KST EXPERT MODE (SERVO > SETTINGS > DUT): whether the KST and
      * Chaservo programmer shows DEAD BAND, BOOST, STRETCH, RELEASE PAIRING
      * and the LOCKED tab.  OFF by default; ON only through the row's 2s

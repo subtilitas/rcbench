@@ -2582,6 +2582,57 @@ Abstand von NEUTRAL.
   Sollwert 49,5°) reicht sie von 2339 bis 7015, und das letzte Schreiben
   dieses Laufs, 6627, liegt darin.
 
+## S.BUS-Servos
+
+OUTPUTS belegt einen Pin als S.BUS (Rahmen alle 14.000us, 71Hz) oder S.BUS
+FAST (alle 7.000us, 143Hz); der Pin trägt bis zu 8 Servos, jedes auf einen der
+S.BUS-Kanäle 1 bis 8 eingestellt ([Screens](Screens-de.md#outputs),
+[Carrier](Carrier-de.md#sbus-servos-an-j2)). Bei ZIEL OUTPUTS und mit den
+Ruder-Pins als S.BUS belegt enden die OPTIONEN-Listen von LIVE und SWEEP in
+einem S.BUS-Block:
+
+| Zeile | Wert |
+| --- | --- |
+| S.BUS | Rate der Leitung und die Zähler des IOmcu, `71Hz  1234 Rahmen  0 nicht gesendet`, etwa einmal je Sekunde gelesen, modulo 65536; `71Hz  Rahmen nicht gelesen`, solange sie fehlen |
+| S.BUS-Servo | S.BUS 1, S.BUS 2, S.BUS 3, S.BUS 4, S.BUS 5, S.BUS 6, S.BUS 7 oder S.BUS 8, S.BUS 1 voreingestellt: der Kanal, den die Seite ansteuert |
+| S.BUS CH17, S.BUS CH18 | AN oder AUS; bei jedem Start AUS |
+
+![Die Liste von LIVE mit einem S.BUS-FAST-Ausgang](img/de/servo-sbus-settings.png)
+
+LIVE, SWEEP und RELEASE steuern den Kanal, den S.BUS-Servo nennt: eine
+Position geht an diesen Kanal der Bank, und der Sweep, sein Hold und sein
+Resume laufen allein auf diesem Kanal, weil das Panel das Servo in `SERVO` der
+SBUS_CTL-Page des IOmcu schreibt ([S.BUS-Ausgang](Link-de.md#sbus-ausgang)).
+Die anderen 7 Kanäle der Leitung behalten, was sie haben, 1500us (roh 992), bis
+sie angesteuert werden. Ein Release stellt alle 8 zurück. Solange S.BUS
+gebunden ist, ist kein PWM-Ausgang gleichzeitig gebunden. Die Liste öffnet nur bei einem Prüfstand in SAFE, das Servo wird also
+in SAFE gewählt. Die beiden Flag-Kanäle sind die Bits 0 und 1 des Flag-Bytes
+des Rahmens; sie gehen sofort zum IOmcu und dann alle 1.000ms
+([S.BUS-Ausgang](Link-de.md#sbus-ausgang)).
+
+Eine Position, ein Sweep, ein Hold und ein Resume gehen erst zum IOmcu, wenn
+es `SERVO` mit dem Servo bestätigt hat, das der Befehl nennt: Nach jedem
+Schreiben von `SERVO` liest das Panel das Register zurück, und was das IOmcu
+liefert, ist der bestätigte Wert; ein Schreiben, dessen Antwort verloren ging,
+abgelehnt wurde oder nie ankam, lässt den Wert unbekannt, bis ein Lesen ihn
+liefert, und ein früher gesendeter Sweep würde das Servo bewegen, das das IOmcu
+noch hält. Bis dahin wartet der Befehl und
+wird alle 100ms erneut versucht. Kommt die Quittung nicht innerhalb von
+2.000ms, wird der Befehl verworfen, ein Sweep erscheint als abgelehnt und das
+Band zeigt `S.BUS-Servo vom IOmcu nicht innerhalb von 2s bestätigt. Befehl
+nicht gesendet.` Nach einem Neustart des IOmcu steht `SERVO` dort auf 0, und
+Befehle warten, bis es wieder geschrieben ist. Ein Release geht sofort.
+
+Der Puls des Rads ist der S.BUS-Wert: 1000us sind roh 172 und 2000us roh 1811.
+In SAFE wird nichts gesendet; STOP, ein Fehler und eine verlorene Verbindung
+beenden die Rahmen nach dem laufenden, der höchstens 3.000us dauert, und die
+Servos halten ihre Position oder folgen ihrem eigenen Failsafe, den sie selbst
+festlegen. TEST, LIMIT RUN und RUDDER AUTO messen über die PWM-Servoschiene und
+kennen kein S.BUS-Servo: mit S.BUS belegt senden sie an den Kanal, den
+S.BUS-Servo nennt, und messen nichts, was das S.BUS-Servo tut. Welche Perioden
+und welche Flag-Bit-Positionen ein Servo annimmt und wie ein Servo auf die
+20Hz-Positionsupdates des Panels antwortet, ist nicht gemessen.
+
 ## Sweep und TEMPO
 
 SWEEP auf der Seite SWEEP von SERVO fährt das Servo die Kurve aus deren

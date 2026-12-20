@@ -280,12 +280,17 @@ typedef enum {
 /** @brief Pins SENSORS and PD MINI can hold: SDA and SCL, TX and RX, the tap. */
 #define PICKER_USE_IFACE_PINS 5u
 
+/** @brief The protocol names the table can list at once: 7.  The binding's
+ *  8 channels hold 6 protocols of 1 channel a pin, or one of PPM and the
+ *  S.BUS entries, which take 8 channels on one pin. */
+#define PICKER_USE_NAMES 7u
+
 /** The most lines the table can list: the PROG PORT name and a pin for
  *  each port, a name and the pins for each interface, a name for each
  *  protocol but OFF, and a pin for each slot. */
 #define PICKER_USE_MAX                                                   \
     (1u + LINK_PG_PORTS_MAX + (OUTPUTS_IFACE_COUNT - 1u)                 \
-     + PICKER_USE_IFACE_PINS + (OUTBIND_PROTOS - 1u) + LINK_OUT_SLOTS)
+     + PICKER_USE_IFACE_PINS + PICKER_USE_NAMES + LINK_OUT_SLOTS)
 
 /** @brief One line of the IN USE table. */
 typedef struct {

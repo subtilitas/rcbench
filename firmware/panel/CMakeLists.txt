@@ -13,7 +13,7 @@ set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../shared")
 # component requires openyge for the YGE_PROG page's rules (yge_port.c),
 # rxuart for the RX_CTL page's (rx_port.c) and la for the logic analyser's
 # request (la_page.c, la_xfer.c).
-foreach(module bleota bleuart dialknob rcnode dshot escwire hitec kst la openyge passthru pdmini phase_tap ppm prnengine rxuart sbus sumd supvan witmotion)
+foreach(module bleota bleuart crsf dialknob rcnode dshot escwire hitec kst la exbus openyge passthru pdmini phase_tap ppm prnengine rxuart sbus sumd supvan witmotion)
     list(APPEND EXTRA_COMPONENT_DIRS
          "${CMAKE_CURRENT_LIST_DIR}/../../protocols/${module}")
 endforeach()

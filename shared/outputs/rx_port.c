@@ -186,6 +186,52 @@ static link_rx_ref_t cmd_close(rx_port_t *p)
 }
 
 /**
+ * @brief REFORMAT: the held line takes another bus.  The page keeps the pin,
+ *        so the port's PWM stays off through the change; a STOPPED page
+ *        listens again.
+ * @param p  the page
+ * @param in the frame
+ * @return why nothing started, or LINK_RX_REF_NONE
+ */
+static link_rx_ref_t cmd_reformat(rx_port_t *p, const uint16_t *in)
+{
+    const uint16_t port = in[LINK_RC_W_PORT];
+    const uint16_t bus = in[LINK_RC_W_BUS];
+
+    if (p->state == (uint8_t)LINK_RX_FREE) {
+        return LINK_RX_REF_NOT_OPEN;
+    }
+    if (p->state == (uint8_t)LINK_RX_NOT_BACK) {
+        return LINK_RX_REF_BUSY;
+    }
+    if (port != p->port) {
+        return LINK_RX_REF_TARGET;
+    }
+    if (bus >= (uint16_t)RXU_BUS_COUNT) {
+        return LINK_RX_REF_BUS;
+    }
+    if (!p->safe) {
+        return LINK_RX_REF_UNSAFE;
+    }
+    line_set(p, false);
+    p->bus = (uint8_t)bus;
+    p->stopped = false;
+    collect_reset(p, bus);
+    if (!p->hw.reformat(p->hw.ctx, p->bus)) {
+        /* The line is closed and the pin still the page's: parked, held. */
+        p->line = (uint8_t)LINK_RX_LINE_PARK;
+        p->stopped = true;
+        p->result = (uint8_t)LINK_RX_RESULT_NO_LINE;
+        go(p, LINK_RX_STOPPED);
+        return LINK_RX_REF_NONE;
+    }
+    line_set(p, true);
+    p->result = (uint8_t)LINK_RX_RESULT_DONE;
+    go(p, LINK_RX_RUN);
+    return LINK_RX_REF_NONE;
+}
+
+/**
  * @brief One command.
  * @param p  the page
  * @param op the operation
@@ -202,6 +248,9 @@ static link_rx_ref_t dispatch(rx_port_t *p, link_rx_op_t op, const uint16_t *in)
         break;
     case LINK_RX_OP_CLOSE:
         r = cmd_close(p);
+        break;
+    case LINK_RX_OP_REFORMAT:
+        r = cmd_reformat(p, in);
         break;
     case LINK_RX_OP_ABORT:
     case LINK_RX_OP_STOP:
@@ -423,6 +472,7 @@ bool rx_port_init(rx_port_t *p, const rx_port_hw_t *hw)
     collect_reset(p, RXU_BUS_COUNT);
     if (hw == NULL || hw->ports == 0u || hw->ports > LINK_PG_PORTS_MAX
         || hw->pin == NULL || hw->take == NULL || hw->give == NULL
+        || hw->reformat == NULL
         || hw->listen == NULL || hw->pull == NULL || hw->now_us == NULL
         || hw->err_ppm == NULL) {
         return false;

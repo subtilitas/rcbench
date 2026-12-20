@@ -85,6 +85,20 @@ static bool rx_hw_give(void *ctx)
 }
 
 /**
+ * @brief The held line changes bus.  The pin stays the page's: ports_apply()
+ *        is not called, so the port binds no PWM on it between the buses.
+ * @param ctx Unused.
+ * @param bus The new bus, an rxu_bus_t.
+ * @return True when the line opened for the bus.
+ */
+static bool rx_hw_reformat(void *ctx, uint8_t bus)
+{
+    (void)ctx;
+    return rxu_line_open(&s_rx_line, &s_rx_rings, s_rx_line.pin, bus)
+           == RXU_LINE_OK;
+}
+
+/**
  * @brief The line parked (input, pull-down, not read) or receiving.
  * @param ctx    Unused.
  * @param listen True to receive.
@@ -156,6 +170,7 @@ void rx_init(void)
         .pin    = rx_hw_pin,
         .take   = rx_hw_take,
         .give   = rx_hw_give,
+        .reformat = rx_hw_reformat,
         .listen = rx_hw_listen,
         .quiesce = rx_hw_quiesce,
         .pull   = rx_hw_pull,

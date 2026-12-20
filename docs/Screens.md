@@ -2133,6 +2133,10 @@ SERVO opens on its hub: eight tiles of 328 x 130px in SETUP's grid, at x
 | HITEC | HITEC | the Hitec programmer over the left card ([Hitec programmer](#hitec-programmer)) |
 
 Each tile shows its name and a line of at most 31 cells of 10 x 20.
+
+With the surface pins bound as S.BUS, LIVE's and SWEEP's lists end in the
+S.BUS block, and a command carries the S.BUS servo it is for
+([S.BUS servos](Servo.md#sbus-servos)).
 TEST's line names the steps TEST's next run takes, as TEST's READY card
 does: `4.8-6.0V, BROWN-OUT` with HV SERVO off, `4.8-8.4V, BROWN-OUT` with
 it on, `NO STEP CHOSEN` with no step and no BROWN-OUT. KST's
@@ -3474,7 +3478,7 @@ another one.
 
 **The frame rate reaches the pins** through the IOmcu's SERVO page
 (protocol 4.1), applying to TARGET. For OUTPUTS it applies to every PWM
-output whose first channel is a surface; PPM keeps its own frame. For
+output whose first channel is a surface; PPM and S.BUS keep their own frames. For
 PROG PORT it applies to that port's pin, with each slot retaining its own
 rate (protocol 4.19). Other programming ports run at 50Hz.
 
@@ -3984,7 +3988,7 @@ side that light when the channel is set; they are not interactive and are drawn 
 150 x 48px tabs. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes,
 and decoder counts in 8 x 16. The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
-Right of the tabs are two choice faces, 48px tall: the bus (a list of S.BUS and SUMD) and the programming port, named as the SERVO
+Right of the tabs are two choice faces, 48px tall: the bus (a list of AUTO, S.BUS, SUMD, CRSF, EX125 and EX250) and the programming port, named as the SERVO
 page names it, `PROGP02  GPIO 13` (`PROG PORT 2` on a board whose pins are not
 known). The port face opens a list of the four
 ports; a row chooses the port, a tap outside closes the list. Under the lanes
@@ -3997,6 +4001,17 @@ when it comes on top and gives it back when it goes ([Receiver buses](Receivers.
 ![The port list](img/analyser-rbmod-ports.png)
 
 ![Receiver on SUMD](img/analyser-sumd.png)
+
+On CRSF the place of CH17 and CH18 holds the receiver's link report: RSSI in
+dBm, LQ (link quality) in % and SNR in dB, `---` while none is fresh.
+
+![Receiver on CRSF](img/analyser-crsf.png)
+
+![Receiver on EX Bus at 250000 baud](img/analyser-exbus.png)
+
+![Receiver with AUTO trying EX250](img/analyser-auto.png)
+
+![Receiver with AUTO on the bus it found](img/analyser-auto-found.png)
 
 While the line is not listening the state block reads NO SIGNAL and its line
 says why: the IOmcu does not answer, it has no receiver page, the line is
@@ -9576,6 +9591,17 @@ shared. PPM renders eight channels on its one pin, so a bench with PPM on it
 has room for nothing else. It runs at 40Hz, not the 50Hz the pulse drivers
 use: eight channels need 23,300us of frame and 50Hz gives 20,000.
 
+S.BUS and S.BUS FAST put one S.BUS frame on one pin: the bank's channels 1
+to 8 as S.BUS channels 1 to 8, in a frame every 14,000us (S.BUS, 71Hz) or
+every 7,000us (S.BUS FAST, 143Hz). Like PPM they take 8 channels on one pin,
+so one pin is the most and no other pin can be bound beside them (a current limit: S.BUS and PWM outputs are not bound at the same time). Both are
+rows of a second column of the protocol list while the IOmcu reports
+`LINK_CAP_SBUS_OUT` (link 4.52, [S.BUS output](Link.md#sbus-output)); an
+IOmcu without it, and the module of boards 3 and 4, shows the first column's
+8 entries. S.BUS carries servos only: the throttle role is refused on it. The
+PROG PORT entries move to a third column. The list's first column ends in
+the 8th row, 8 x 48px.
+
 SERVO PWM and MOTOR PWM are the same pulse at the same 50Hz and differ in
 what the channel is for. A servo channel centers when nothing commands it; a
 motor channel stops. Nothing in the pulse says which is on the pin, so the
@@ -10119,6 +10145,7 @@ the key with its tag, `GPIO 7 ESC`.
 | `ESC` | MOTOR PWM, DSHOT300, DSHOT600, DSHOT300 BIDIR, DSHOT600 BIDIR |
 | `SERVO` | SERVO PWM |
 | `PPM` | PPM |
+| `S.BUS` | S.BUS, S.BUS FAST |
 | `PORT` | the programming port, on a bench with 1 port or while the count is not known |
 | `PORT1` to `PORT4` | that programming port, on a bench with 2 to 4 ports |
 | `BUS` | SENSOR BUS |

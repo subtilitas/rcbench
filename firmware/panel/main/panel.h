@@ -1651,6 +1651,23 @@ void rx_came_up(uint16_t minor, uint16_t caps);
 /** @brief The snapshot's feed to the RECEIVER screen; render loop. */
 void rx_ui_service(void);
 
+/** @brief Clears the S.BUS flag settings CH17 and CH18 and starts the S.BUS
+ *         page's module; once, after the settings are read. */
+void sbus_boot(void);
+/** @brief One pass of the S.BUS page's module: the flags and the counts;
+ *         control task, every pass.
+ *  @param link_up whether the IOmcu answers */
+void sbus_pass(bool link_up);
+/** @brief The IOmcu answered its identity read.
+ *  @param minor its protocol minor
+ *  @param caps  its capability bitmap */
+void sbus_came_up(uint16_t minor, uint16_t caps);
+/** @brief The S.BUS frame counts last read; any task.
+ *  @param frames receives the frames sent, modulo 65536
+ *  @param not_sent receives the due times that found the pin busy
+ *  @return true when they were read since the IOmcu came up */
+bool sbus_counts(uint16_t *frames, uint16_t *not_sent);
+
 /**
  * @brief Where the tester's commands go, into s_drive for the SERVO screen:
  *        from each pass of prog_link_service() and from the link-lost edge.
