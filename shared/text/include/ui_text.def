@@ -1052,6 +1052,24 @@ UI_TEXT(OUT_NEEDS_CHANNEL, 27,
 UI_TEXT(OUT_NEEDS_CHANNELS, 27,
     "NEEDS %u CHANNELS, %u FREE",
     "BENÖTIGT %u KANÄLE, %u FREI")
+/* COPY S.BUS: the reason no pin can be ticked while no S.BUS pin is bound,
+ * the cell's line for a pin that copies a channel of the line, and the
+ * channel list opened on that pin. */
+UI_TEXT(OUT_COPY_NEEDS_BUS, 34,
+    "COPY S.BUS NEEDS AN S.BUS PIN",
+    "COPY S.BUS BRAUCHT EINEN S.BUS-PIN")
+UI_TEXT(OUT_COPY_CELL, 18,
+    "COPY S.BUS CH%u",
+    "COPY S.BUS CH%u")
+UI_TEXT(OUT_COPY_TITLE, 24,
+    "COPY S.BUS  GPIO %u",
+    "COPY S.BUS  GPIO %u")
+UI_TEXT(OUT_COPY_CH, 7,
+    "CH %u",
+    "CH %u")
+UI_TEXT(OUT_COPY_REMOVE, 12,
+    "REMOVE",
+    "ENTFERNEN")
 UI_TEXT(OUT_PROG_PORT, 14,
     "PROG PORT",
     "PROG-PORT")
@@ -1471,6 +1489,9 @@ UI_TEXT(PK_TAG_PPM, 5,
 UI_TEXT(PK_TAG_SBUS, 5,
     "S.BUS",
     "S.BUS")
+UI_TEXT(PK_TAG_COPY, 5,
+    "COPY",
+    "COPY")
 /* A PROG PORT's pin.  On a bench with more than one port the port's
  * number, one digit, follows it: 4 cells and the digit make 5. */
 UI_TEXT(PK_TAG_PORT, 4,

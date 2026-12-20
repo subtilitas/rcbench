@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- PWM copy of an S.BUS channel, IOmcu half: an OUTPUTS slot with the driver PWM,
+  one channel and a first channel inside the S.BUS slot's range renders that
+  channel's pulse on its pin, the value the frame carries through the same
+  endpoints and slew, and stops with the bus (SAFE, disarm, error, lost
+  heartbeat). It is the one case of two slots on a channel. The panel's
+  OUTPUTS entry for a copy is not built
+  ([PWM copy](docs/Link.md#pwm-copy-of-an-sbus-channel)).
 - The RECEIVER screen needs an IOmcu of 4.54 or later: 4.51 to 4.53 never
   shipped in a release, cannot keep the pin through a change of bus, and are
   taken for an IOmcu without the receiver pages (NO SIGNAL, `This IOmcu has no
@@ -85,6 +92,17 @@ history is in git.
   `sbus_link` writes `SBUS_CTL` `FLAGS` when they change and every 1,000ms and
   reads `FRAMES` and `NOT_SENT` ([S.BUS servos](docs/Servo.md#sbus-servos),
   [S.BUS servos on J2](docs/Carrier.md#sbus-servos-on-j2)).
+- OUTPUTS: PORT PWM OFF acts on its press while the pin card, the COPY S.BUS
+  channel list or the protocol list is open, on the grid and on the board view;
+  the open list or card closes and the press reaches the segment.
+- OUTPUTS offers COPY S.BUS beside an S.BUS pin: a PWM pin at 50Hz that
+  carries the pulse of one channel of the S.BUS line. The channel 1 to 8 is
+  chosen per pin in a list of CH 1 to CH 8 and REMOVE that opens on a tick and
+  on a tap on the pin, on the grid and on the board view; the cell reads
+  `COPY S.BUS CHn`, the key's tag `COPY`. A copy takes a slot and no channel;
+  the line and up to 7 copies fill the page. A copy is a PWM slot of one channel
+  inside the S.BUS slot's run on the page and reads back as one
+  ([PWM copy of an S.BUS channel](docs/Link.md#pwm-copy-of-an-sbus-channel)).
 - SERVO on an S.BUS output: a position, a sweep, a hold and a resume go to the
   IOmcu only after it confirmed `SBUS_CTL` `SERVO` with the servo the
   command names (`servo_link_sbus_ack()`; the register is read back after each

@@ -173,8 +173,13 @@ eingestellt (an dem Servo selbst oder mit seinem Programmiergerät); die
 Signaldrähte der Servos sind an einem Punkt oder an einem Hub verbunden, und +
 und GND gehen an die Schiene der Position (J2-Positionen 1 und 2
 VCC_SERVOPORT_B, 3 und 4 VCC_SERVOPORT_A), die das PD mini speist. Die
-anderen drei J2-Positionen führen kein Signal, solange der S.BUS-Slot belegt
-ist: der Slot nimmt alle 8 Kanäle der Bank, wie PPM. Ein S.BUS-Servo braucht
+anderen drei J2-Positionen führen keinen eigenen PWM-Ausgang, solange der
+S.BUS-Slot belegt ist: der Slot nimmt alle 8 Kanäle der Bank, wie PPM. Eine
+Position lässt sich stattdessen als COPY S.BUS belegen: Ihr PWM-Pin trägt dann
+den Puls eines Kanals der Leitung, CH 1 bis CH 8 nach der Liste von OUTPUTS, für
+ein Servo an einer PWM-Leitung neben den S.BUS-Servos
+([Screens](Screens-de.md#outputs)). Die Leitung und bis zu 3 Kopien füllen die
+4 Positionen. Ein S.BUS-Servo braucht
 die PWM-Pulsrate nicht; PULSRATE der Seite SERVO gilt nur für PWM-Ausgänge.
 
 Wie viele Servos eine Schiene trägt, bestimmen die Strombegrenzung des PD mini

@@ -101,7 +101,7 @@ TEST_CASE(a_pick_calls_the_apply_seam_for_no_entry)
     fresh();
     uint16_t before[LINK_OS_COUNT], after[LINK_OS_COUNT];
     for (int round = 0; round < 2; ++round) {
-        for (int p = 0; p < (int)OUTBIND_PROTOS; ++p) {
+        for (int p = 0; p < (int)OUTBIND_PROTO_COPY; ++p) {
             (void)outbind_to_slots(outputs_screen_binding(), before);
             choose_proto(p);
             CHECK_EQ((int)outputs_screen_binding()->proto, p);

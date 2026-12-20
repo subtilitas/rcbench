@@ -47,7 +47,8 @@ TEST_CASE(every_state_renders_without_reading_off_the_canvas)
     uint32_t sum[OUTBIND_PROTOS];
 
     fresh();
-    for (int p = 0; p < (int)OUTBIND_PROTOS; ++p) {
+    /* COPY S.BUS is offered beside an S.BUS pin only: test_out_copy. */
+    for (int p = 0; p < (int)OUTBIND_PROTO_COPY; ++p) {
         guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
         choose_proto(p);
         for (uint8_t pin = 0; pin < 29u; ++pin) {

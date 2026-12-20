@@ -466,6 +466,18 @@ const char *outputs_iface_name(outputs_iface_t which);
 const char *outputs_proto_name(uint8_t proto);
 
 /**
+ * @brief What holds catalogue entry @p index of @p b, as a cell's line says
+ *        it: the protocol's name, and for a COPY S.BUS pin the channel it
+ *        copies, "COPY S.BUS CH3".
+ * @param b     the binding
+ * @param index the pin's catalogue entry
+ * @param buf   takes the name; "" for a pin no protocol holds
+ * @param cap   bytes at @p buf
+ */
+void outputs_held_name(const outbind_t *b, uint8_t index, char *buf,
+                       size_t cap);
+
+/**
  * @brief Draw @p text in lines of @p font no wider than @p box.
  *
  * The lines run from the box's top down by @p pitch, broken after the
