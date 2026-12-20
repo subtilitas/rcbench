@@ -45,8 +45,11 @@ receiver is not measured.
 | OPEN | Refused while another page holds a port: KST, HITEC, ESC_WIRE, YGE_PROG or a firmware update (`HELD`, every port; the 5V of the ports is common to them), or the rail refuses the port (`HELD`, that port); with the heartbeat not trusted or the link silent (`UNSAFE`). Not refused while the bench is armed. The port's PWM ends in this frame; no other port's does. |
 | `RUN` | The line is open on the pin with the bus's baud, format, input inversion and idle pull, and listens. No state machine, program space, DMA channel or divider: `NO_LINE`, the pin goes back, the page is free. |
 | CLOSE | The line closes and the pin goes back to its port, which binds it as the PROG page has it. A port that does not take the pin back ends `NOT_BACK`: the page stays held, and a CLOSE tries again. |
+| REFORMAT (from 4.54) | The held line takes another bus's baud, character format, input inversion and idle pull, and listens; a `STOPPED` page listens again. The pin stays the page's and the port binds nothing, so the port's PWM stays off between the two buses. Refused: `NOT_OPEN` with the page free, `BUSY` with the page `NOT_BACK`, `TARGET` for a port other than the one held, `BUS` past the table, `UNSAFE` with the heartbeat not trusted. The counters and the queue start again. A line that gets no resources ends `STOPPED` with the result `NO_LINE` and the pin still the page's; CLOSE gives it back. An IOmcu before 4.54 refuses the command with `BAD_VALUE`. |
 
-OPEN names the port and the bus. `BUS` is refused for a number past the table.
+OPEN and REFORMAT name the port and the bus. `BUS` is refused for a number past the table.
+
+The panel changes the bus of a held port with REFORMAT: every step of AUTO, a choice of bus in the bus face and the restart of a stopped line. It closes the page only to leave the port or the screen. The panel uses the receiver pages of an IOmcu from 4.54 on and takes an older one, 4.51 to 4.53 included, for an IOmcu without the pages: RECEIVER reads NO SIGNAL with `This IOmcu has no receiver page. Update it.` and opens nothing. The panel sends an OPEN or REFORMAT only for an ask of the user or for a step of the bus search on a line that runs and is not parked; a page that reads STOPPED stays STOPPED until the user asks, whatever stopped it. A STOP still owed when an ask is made is not delivered.
 
 | Bus (number) | Baud | Format | Input | Idle pull |
 |---|---|---|---|---|
@@ -167,10 +170,10 @@ The counts stop at 65535 except `BYTES`. They are 0 while the page is free.
 
 | Reg | Name | Value |
 |---|---|---|
-| 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP |
+| 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP, 5 REFORMAT (from 4.54) |
 | 1 | `SEQ` | `SEQ` + 1 modulo 65536 |
-| 2 | `PORT` | OPEN: the programming port, 0 to 3 |
-| 3 | `BUS` | OPEN: the bus, 0 to 6 |
+| 2 | `PORT` | OPEN, REFORMAT: the programming port, 0 to 3; REFORMAT: the port held |
+| 3 | `BUS` | OPEN, REFORMAT: the bus, 0 to 6 |
 | 4 | `ACK` | the sequence number of the block read; a write of this register alone |
 
 Registers 0 to 3 are one frame. A SEQ other than `SEQ` + 1 is `BAD_VALUE`; the
@@ -191,6 +194,7 @@ waiting all 32 read 0.
 | any | 4.50 or older | both pages `BAD_PAGE`; `LINK_CAP_RECEIVER` is not reported |
 | any | boards 3 and 4 | both pages `BAD_PAGE`; the capability is not reported |
 | 4.50 or older | 4.51 | it never touches the pages; nothing is held |
+| 4.54 or newer | 4.51 to 4.53 | it takes the IOmcu for one without the receiver pages (NO SIGNAL, no page); nothing is opened |
 
 ## What is not measured
 

@@ -87,6 +87,11 @@ typedef struct {
     /** @brief Close the line and give the pin back to its port.  False when
      *  the port did not take it back. */
     bool (*give)(void *ctx);
+    /** @brief Change the open line to another bus's baud, character format
+     *  and input level, parked, with the pin still the line's: the port gets
+     *  no pin back.  False when the line gets no resources; the line is then
+     *  closed and the pin still held. */
+    bool (*reformat)(void *ctx, uint8_t bus);
     /** @brief The line parked (false) or listening (true). */
     void (*listen)(void *ctx, bool on);
     /** @brief Optional.  Called by a stop before the last pull: the line

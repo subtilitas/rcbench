@@ -206,6 +206,9 @@ typedef enum {
  * link_pages_sbus.h) holds its CH17 and CH18 bits and frame counts, and
  * IDENTITY reports LINK_CAP_SBUS_OUT; an older IOmcu and boards 3 and 4
  * refuse the page with LINK_NACK_BAD_PAGE and the driver number with
+ * LINK_NACK_BAD_VALUE.  From 4.54 RX_CTL takes the operation REFORMAT
+ * (link_pages_rx.h): the held port's line changes bus without the pin going
+ * back to the port; an older IOmcu refuses the operation with
  * LINK_NACK_BAD_VALUE.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
@@ -219,9 +222,9 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 52, with SBUS_CTL and the S.BUS
- *         driver (LINK_MINOR_SBUS). */
-#define LINK_PROTOCOL_MINOR 52u
+/** @brief The minor this build speaks: 54, with the RX_CTL operation REFORMAT
+ *         (LINK_MINOR_RX_REFORMAT). */
+#define LINK_PROTOCOL_MINOR 54u
 
 /**
  * @brief The first minor whose IDENTITY page has register 9,

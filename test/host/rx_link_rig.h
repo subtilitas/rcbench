@@ -41,6 +41,13 @@ static struct {
     bool     take_ok;
     int      takes;
     uint8_t  last_port, last_bus;
+    uint8_t  take_log[64];   /* the bus of every OPEN taken, in order */
+    unsigned n_take;
+    unsigned reforms, gives;   /* REFORMATs taken, pins given back */
+    unsigned pwm_windows;      /* pins given back with the port's PWM armed: a pulse can follow */
+    unsigned pwm_pulses;       /* passes the page was FREE after a first open, the port's PWM armed */
+    bool     pwm_armed, opened;
+    bool     reform_ok;
     rxu_ev_t ev[4096];
     unsigned n_ev, rd;
     bool     lost_next;
@@ -68,12 +75,30 @@ static bool hk_take(void *c, uint8_t port, uint8_t pin, uint8_t bus)
     ++h.takes;
     h.last_port = port;
     h.last_bus = bus;
+    if (h.n_take < sizeof(h.take_log)) {
+        h.take_log[h.n_take++] = bus;
+    }
     return h.take_ok;
+}
+
+static bool hk_reformat(void *c, uint8_t bus)
+{
+    (void)c;
+    ++h.reforms;
+    h.last_bus = bus;
+    if (h.n_take < sizeof(h.take_log)) {
+        h.take_log[h.n_take++] = bus;
+    }
+    return h.reform_ok;
 }
 
 static bool hk_give(void *c)
 {
     (void)c;
+    ++h.gives;
+    if (h.pwm_armed) {
+        ++h.pwm_windows;
+    }
     return true;
 }
 
@@ -108,7 +133,10 @@ static uint32_t hk_ppm(void *c)
     return 0u;
 }
 
-static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
+static unsigned g_drop_cmd;    /* REFORMATs to lose before the page sees them */
+static unsigned g_lose_reply;  /* exchanges the IOmcu executes and whose answer is lost */
+
+static int xchg_exec(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 {
     (void)ctx;
     ++g_exch;
@@ -123,6 +151,11 @@ static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
         return (int)LINK_NACK_BAD_PAGE;
     }
     if (x->write) {
+        if (x->page == LINK_PAGE_RX_CTL && x->off == LINK_RC_W_CMD
+            && x->regs[0] == (uint16_t)LINK_RX_OP_REFORMAT && g_drop_cmd > 0u) {
+            --g_drop_cmd;
+            return RX_LINK_NO_ANSWER;
+        }
         if (x->page == LINK_PAGE_RX_CTL && x->off == LINK_RC_W_ACK
             && g_no_ack > 0) {
             --g_no_ack;
@@ -138,10 +171,33 @@ static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
     return RX_LINK_ACK;
 }
 
+static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
+{
+    const int r = xchg_exec(ctx, x, regs);
+
+    if (g_lose_reply > 0u && r == RX_LINK_ACK) {
+        --g_lose_reply;
+        return RX_LINK_NO_ANSWER;
+    }
+    return r;
+}
+
+/* The port's PWM against the page: once the page has held the pin, a pass
+ * with the page FREE and the port's PWM armed puts pulses on the receiver's
+ * signal line.  A held page (RUN, STOPPED, NOT_BACK) puts none. */
+static void rig_pwm_tick(void)
+{
+    if (rx_port_state(&g_p) != LINK_RX_FREE) {
+        h.opened = true;
+    } else if (h.opened && h.pwm_armed) {
+        ++h.pwm_pulses;
+    }
+}
+
 static void rig_fresh(rxbus_id_t id)
 {
     const rx_port_hw_t x = {
-        .ports = PORTS, .pin = hk_pin, .take = hk_take, .give = hk_give,
+        .ports = PORTS, .pin = hk_pin, .take = hk_take, .give = hk_give, .reformat = hk_reformat,
         .listen = hk_listen, .pull = hk_pull, .now_us = hk_now_us,
         .err_ppm = hk_ppm,
     };
@@ -152,6 +208,7 @@ static void rig_fresh(rxbus_id_t id)
     h.pin[2] = 14u;
     h.pin[3] = 15u;
     h.take_ok = true;
+    h.reform_ok = true;
     now_ms = 1000u;
     g_deaf = false;
     g_safe = true;
@@ -159,12 +216,14 @@ static void rig_fresh(rxbus_id_t id)
     g_no_ack = 0;
     g_bad_page = false;
     g_drop = 0u;
+    g_lose_reply = 0u;
+    g_drop_cmd = 0u;
     g_exch = 0u;
     CHECK(rx_port_init(&g_p, &x));
     rxbus_set_init(&g_set);
     g_bus = rxbus_set_get(&g_set, id);
     rx_link_init(&g_l, g_bus);
-    rx_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
+    rx_link_came_up(&g_l, LINK_PROTOCOL_MINOR, LINK_CAP_RECEIVER);
     rx_port_step(&g_p, true, false, now_ms);
 }
 
@@ -175,6 +234,7 @@ static void ms(unsigned n)
         ++now_ms;
         h.now_us += 1000u;
         rx_port_step(&g_p, g_safe, g_stop, now_ms);
+        rig_pwm_tick();
         if (now_ms % 5u == 0u) {
             (void)rx_link_service(&g_l, now_ms, xchg, NULL);
         }
@@ -189,7 +249,8 @@ static rx_link_feed_t feed(void)
     return f;
 }
 
-static void open_line(unsigned port)
+/* test_rx_link_auto.c opens the line through the control task's pass. */
+__attribute__((unused)) static void open_line(unsigned port)
 {
     rx_link_want(&g_l, true, (uint8_t)port, g_bus);
     ms(40u);

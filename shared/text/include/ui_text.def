@@ -1576,6 +1576,21 @@ UI_TEXT(AN_NOTHING_YET, 68,
 UI_TEXT(AN_BYTES, 68,
     "%u bytes; a %uus gap separates frames",
     "%u Bytes; %uus Pause zwischen den Frames")
+/* The bus face and the BUS row while the bus is searched for: the face's
+ * entry for the search, the row while a bus is on trial, and while one was
+ * found; then the state's line.  The names are those of the bus list. */
+UI_TEXT(AN_BUS_AUTO, 0,
+    "AUTO",
+    "AUTO")
+UI_TEXT(AN_BUS_TRY, 0,
+    "TRY %s",
+    "TESTE %s")
+UI_TEXT(AN_BUS_FOUND, 0,
+    "AUTO %s",
+    "AUTO %s")
+UI_TEXT(AN_WHY_AUTO, 0,
+    "Looking for the bus: trying %s.",
+    "Suche den Bus: teste %s.")
 /* The raw view's byte count where a bus has no gap between frames: its
  * frames end by their length and a CRC. */
 UI_TEXT(AN_BYTES_LEN, 68,
@@ -1631,6 +1646,9 @@ UI_TEXT(AN_WHY_NO_PIN, 57,
 UI_TEXT(AN_WHY_REFUSED, 57,
     "The IOmcu refused the line. Tap to retry.",
     "IOmcu lehnt die Leitung ab. Tippen für neuen Versuch.")
+UI_TEXT(AN_WHY_NO_REPLY, 57,
+    "The IOmcu did not answer. Tap to retry.",
+    "IOmcu antwortet nicht. Tippen für neuen Versuch.")
 UI_TEXT(AN_WHY_STOPPED, 57,
     "Line parked after a stop. Tap to listen again.",
     "Leitung nach Stopp geparkt. Tippen zum Hören.")

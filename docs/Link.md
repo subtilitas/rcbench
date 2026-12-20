@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.52. The
+IOmcu transmits only in answer to a request. Protocol version 4.54. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -314,6 +314,9 @@ From 4.52 an OUTPUTS slot can have the driver 5 (S.BUS out) and SBUS_CTL
 IOmcu of boards 1 and 2 reports `LINK_CAP_SBUS_OUT` (bit 11), and an older
 IOmcu and boards 3 and 4 refuse the page with BAD_PAGE and the driver with
 BAD_VALUE ([S.BUS output](#sbus-output)).
+From 4.54 RX_CTL takes the operation REFORMAT: the held port's line changes
+bus and the pin stays with the page ([Receiver bus on a programming port](LinkRx.md)); an older IOmcu
+refuses it with BAD_VALUE.
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 

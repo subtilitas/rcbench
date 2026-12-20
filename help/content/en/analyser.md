@@ -16,7 +16,7 @@ Wire an S.BUS, SUMD, CRSF or EX Bus receiver to one position of J1: signal to th
 
 ![The port list](view:analyser-rbmod-ports)
 
-Choose the bus in the bus face: S.BUS (inverted, 100000 baud, 8E2), SUMD (115200 baud, 8N1) or CRSF (416666 baud, 8N1; an ExpressLRS receiver at 420000 baud is read as well), EX125 or EX250 (JETI EX Bus at 125000 or 250000 baud, 8N1). A bus whose frames hold fewer than 16 channels leaves the lanes past them empty.
+Choose the bus in the bus face: AUTO tries S.BUS, SUMD, CRSF, EX250 and EX125 in turn, 600ms each, and keeps the one that sends frames (the BUS row reads `TRY` while a bus is on trial and `AUTO` once one is found); or choose S.BUS (inverted, 100000 baud, 8E2), SUMD (115200 baud, 8N1) or CRSF (416666 baud, 8N1; an ExpressLRS receiver at 420000 baud is read as well), EX125 or EX250 (JETI EX Bus at 125000 or 250000 baud, 8N1). A bus whose frames hold fewer than 16 channels leaves the lanes past them empty.
 
 ![The receiver screen on SUMD](view:analyser-sumd)
 
@@ -27,6 +27,10 @@ CRSF has no failsafe flag. A receiver in failsafe either stops its channel frame
 EX Bus has no failsafe flag either: a JETI receiver without a transmitter sends no channel packets, which reads NO SIGNAL after 200ms. The bench only listens on the EX Bus line.
 
 ![The receiver screen on EX Bus](view:analyser-exbus)
+
+![The receiver screen with AUTO on trial](view:analyser-auto)
+
+![The receiver screen with AUTO on the bus it found](view:analyser-auto-found)
 
 ## NO SIGNAL
 
@@ -48,7 +52,7 @@ The host renderer supplies the frames for the screenshots in this section.
 |---|---|
 | CH01 to CH16 | one lane per channel: about 2.8s of history at 71 frames a second, 200 samples, a bar for the current value and the value in us |
 | State block | NO SIGNAL, FRAME LOST, FAILSAFE or LIVE, with one line under it |
-| BUS | `S.BUS`, `SUMD`, `CRSF`, `EX125` or `EX250` |
+| BUS | `S.BUS`, `SUMD`, `CRSF`, `EX125` or `EX250`; with AUTO `TRY` and `AUTO` before the name |
 | LINE ERR | bytes with a parity or framing error, bytes lost on the line and records the IOmcu could not hold, since the line opened; none of them switches an output off |
 | RATE | frames a second, in Hz: the frames of a window of at least 1000ms divided by its length; `---` for the first second and after a silence |
 | FRAMES, RESYNC, BAD TAIL | frames decoded, re-synchronisations, frames with a footer the decoder refuses (BAD CRC on SUMD, CRSF and EX Bus: frames with a wrong CRC) |

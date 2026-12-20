@@ -152,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.52. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.54. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -343,6 +343,8 @@ SBUS_CTL (0x4A) hält die digitalen Kanäle seines Frames und seine Frame-Zähle
 der IOmcu der Boards 1 und 2 meldet `LINK_CAP_SBUS_OUT` (Bit 11), und ein
 älterer IOmcu und die Boards 3 und 4 lehnen die Page mit BAD_PAGE und den
 Treiber mit BAD_VALUE ab ([S.BUS-Ausgang](#sbus-ausgang)).
+Ab 4.54 nimmt RX_CTL die Operation REFORMAT: die Leitung des gehaltenen Ports
+wechselt den Bus, und der Pin bleibt bei der Page ([Empfängerbus an einem Programmierport](LinkRx-de.md)); ein älterer IOmcu lehnt sie mit BAD_VALUE ab.
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
