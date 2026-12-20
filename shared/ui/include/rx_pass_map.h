@@ -25,6 +25,7 @@
 #include <stdint.h>
 
 #include "out_bind.h"
+#include "settings.h"
 #include "rx_pass_link.h"
 
 #ifdef __cplusplus
@@ -62,6 +63,17 @@ uint32_t rxp_map_revision(void);
 
 /** @brief Posts the kept map to the control task: at the start. */
 void rxp_map_publish(void);
+
+/**
+ * @brief The settings observer's part: a change of any receiver-map setting,
+ *        by whatever path (the list, LOAD SETTINGS, a discard after a failed
+ *        save, a reset), posts that entry to the control task, so the
+ *        published map follows the settings store. The settings are held
+ *        while the bench is ARMED (settings_safe_only()), so no path moves
+ *        the map then.
+ * @param id The setting that changed; others are ignored.
+ */
+void rxp_map_settings_changed(setting_id_t id);
 
 /**
  * @brief The bank channel a pin of a binding carries, when it is a PWM

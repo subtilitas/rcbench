@@ -10694,7 +10694,7 @@ kein gebundener Pin trägt, heißt `OUT06`. Ein Gas-Pin (MOTOR PWM),
 ein DShot- und ein PPM-Pin öffnen keine Liste. Die Boardansicht hat keine
 Liste. Die Zuordnung steht in den Einstellungen `rxp_map0` bis `rxp_map15`, je Bankkanal eine (0 =
 Prüfstand, Bits 0 bis 7 der Empfängerkanal, Bit 8 umgekehrt) und bleibt nach
-einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an); der Schalter auf RECEIVER nicht (beim Start immer AUS).
+einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und jeder Weg, der die Einstellungen ändert, auch LOAD SETTINGS und ein Verwerfen nach einem fehlgeschlagenen Speichern, meldet den Eintrag an den IOmcu; die Zuordnungs-Einstellungen sind bei ARMED gesperrt, LOAD SETTINGS führt sie dann als gesperrt auf und lässt sie); der Schalter auf RECEIVER nicht (beim Start immer AUS).
 
 ![Ein Eintrag PROG PORT auf dem Carrier](img/de/outputs-rbmod-port.png)
 

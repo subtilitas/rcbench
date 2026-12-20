@@ -12,6 +12,7 @@
 #include "out_bind.h"
 #include "rx_pass_map.h"
 #include "settings.h"
+#include "settings_file.h"
 #include "ui_text.h"
 
 static void fresh(void)
@@ -109,6 +110,86 @@ TEST_CASE(a_kept_value_the_page_would_refuse_reads_as_the_bench)
     CHECK_EQ(rxp_map_get(4u), 0u);
     settings_set(SET_RXP_MAP4, 256.0f);              /* reverse alone */
     CHECK_EQ(rxp_map_get(4u), 0u);
+}
+
+/** @brief The bench the settings read as armed. */
+static bool s_armed;
+
+static bool armed_now(void)
+{
+    return s_armed;
+}
+
+/** @brief The map the control task would be sent, entry @p k. */
+static uint16_t published(unsigned k)
+{
+    uint16_t m[16];
+
+    rx_pass_map_poll(m);
+    return m[k];
+}
+
+TEST_CASE(a_file_loaded_by_load_settings_is_published_with_the_settings)
+{
+    static const char text[] =
+        "rcbench settings, format 1\nrxp_map2 = 9\nrxp_map5 = 265\nend\n";
+    static sf_load_t l;
+
+    fresh();
+    rxp_map_publish();
+    CHECK_EQ(published(2u), 0u);
+    CHECK_EQ(sf_parse(text, sizeof(text) - 1u, &l, NULL), SF_OK);
+    CHECK(sf_apply(&l) > 0);
+    CHECK_EQ(rxp_map_get(2u), 9u);
+    CHECK_EQ(published(2u), 9u);
+    CHECK_EQ(published(5u), 265u);              /* channel 9, reversed */
+    CHECK_EQ(published(0u), 0u);
+}
+
+TEST_CASE(a_discard_after_a_failed_save_publishes_the_entries_it_puts_back)
+{
+    fresh();
+    settings_set(SET_RXP_MAP3, 7.0f);
+    CHECK_EQ(published(3u), 7u);
+    (void)settings_discard();
+    CHECK_EQ(rxp_map_get(3u), 0u);
+    CHECK_EQ(published(3u), 0u);
+}
+
+TEST_CASE(an_armed_bench_holds_the_map_against_load_discard_and_the_list)
+{
+    static const char text[] =
+        "rcbench settings, format 1\nrxp_map2 = 9\nend\n";
+    static sf_load_t l;
+
+    fresh();
+    CHECK(rxp_map_set(2u, 4u));
+    CHECK(settings_safe_only(SET_RXP_MAP0));
+    CHECK(settings_safe_only(SET_RXP_MAP15));
+    CHECK(!settings_safe_only(SET_SERVO_TARGET));
+    s_armed = true;
+    CHECK_EQ(sf_parse(text, sizeof(text) - 1u, &l, NULL), SF_OK);
+    (void)sf_apply(&l);
+    CHECK(l.refused_n > 0);                    /* SF_LINE_HELD, as the others */
+    CHECK_EQ(rxp_map_get(2u), 4u);
+    CHECK_EQ(published(2u), 4u);
+    CHECK(!rxp_map_set(2u, 6u));
+    settings_set(SET_RXP_MAP2, 6.0f);
+    CHECK_EQ(rxp_map_get(2u), 4u);
+    (void)settings_discard();                  /* held: left as it is */
+    CHECK_EQ(rxp_map_get(2u), 4u);
+    CHECK_EQ(published(2u), 4u);
+    s_armed = false;
+    CHECK(rxp_map_set(2u, 6u));
+    CHECK_EQ(published(2u), 6u);
+}
+
+TEST_CASE(a_setting_that_is_no_map_entry_posts_nothing)
+{
+    fresh();
+    rxp_map_settings_changed(SET_SERVO_TARGET);
+    rxp_map_settings_changed((setting_id_t)((int)SET_RXP_MAP15 + 1));
+    CHECK_EQ(published(15u), 0u);
 }
 
 TEST_CASE(publish_posts_the_kept_map_to_the_control_task)
@@ -339,11 +420,18 @@ TEST_CASE(servo_is_refused_for_the_first_fed_output_of_the_outputs_target)
 
 int main(void)
 {
+    settings_init();
+    settings_set_armed(armed_now);
+    settings_set_observer(rxp_map_settings_changed);
     RUN(an_entry_is_kept_in_its_own_setting_and_posted);
     RUN(a_change_asks_for_a_save_so_a_restart_keeps_it);
     RUN(an_armed_bench_takes_no_change_in_the_model_either);
     RUN(an_entry_the_page_would_refuse_is_refused_here_and_changes_nothing);
     RUN(a_kept_value_the_page_would_refuse_reads_as_the_bench);
+    RUN(a_file_loaded_by_load_settings_is_published_with_the_settings);
+    RUN(a_discard_after_a_failed_save_publishes_the_entries_it_puts_back);
+    RUN(an_armed_bench_holds_the_map_against_load_discard_and_the_list);
+    RUN(a_setting_that_is_no_map_entry_posts_nothing);
     RUN(publish_posts_the_kept_map_to_the_control_task);
     RUN(the_revision_moves_with_each_change_of_the_map);
     RUN(the_rows_list_the_mapped_outputs_with_the_receivers_pulse);

@@ -461,10 +461,12 @@ void settings_set_armed(settings_armed_fn fn);
  *        PD mini's wiring, whose change switches off the supply an ARMED
  *        servo may run from, INA228 SOURCE, whose change would swap
  *        a run's readings and its dropout rule under it, and NODE SHUNT,
- *        whose change would rescale them.
+ *        whose change would rescale them, and the receiver map, whose change
+ *        would move an output the pass-through feeds.
  * @param id The setting.
  * @return True for SET_SCREEN_ROT, SET_PDMINI_EN, SET_PDMINI_TX, SET_PDMINI_RX,
- *         SET_PDMINI_BAUD, SET_I228_SRC and SET_PNODE_UOHM.
+ *         SET_PDMINI_BAUD, SET_I228_SRC, SET_PNODE_UOHM and SET_RXP_MAP0 to
+ *         SET_RXP_MAP15.
  */
 bool settings_safe_only(setting_id_t id);
 

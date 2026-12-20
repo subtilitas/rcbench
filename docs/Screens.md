@@ -9896,7 +9896,7 @@ the carrier, `GPIO 5` on another board); a bank channel no bound pin carries
 reads `OUT06`. A throttle (MOTOR PWM), DShot and PPM pin opens no
 list. The board view has no list. The map is kept in the settings
 `rxp_map0` to `rxp_map15`, one per bank channel (0 = bench, bits 0 to 7 the receiver channel, bit 8
-reverse) and stays after a restart (every change asks for a settings save); the switch on RECEIVER does not (always OFF
+reverse) and stays after a restart (every change asks for a settings save, and every path that changes the settings, LOAD SETTINGS and a discard after a failed save included, posts the entry to the IOmcu; the map settings are held while the bench is ARMED, so LOAD SETTINGS lists them as held and leaves them); the switch on RECEIVER does not (always OFF
 at start).
 
 ![A PROG PORT entry on the carrier](img/outputs-rbmod-port.png)

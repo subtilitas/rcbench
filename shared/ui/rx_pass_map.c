@@ -75,11 +75,26 @@ bool rxp_map_set(unsigned k, uint16_t entry)
     if (k >= ENTRIES || !entry_ok(entry) || !rxp_ui_editable()) {
         return false;
     }
-    settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), (float)entry);
+    const setting_id_t id = (setting_id_t)((unsigned)SET_RXP_MAP0 + k);
+
+    settings_set(id, (float)entry);
+    if (settings_get_int(id) != (int)entry) {
+        return false;                  /* held: the bench is ARMED */
+    }
     settings_request_save();
     rx_pass_map_set(k, entry);
     ++s_map_rev;
     return true;
+}
+
+void rxp_map_settings_changed(setting_id_t id)
+{
+    if (id >= SET_RXP_MAP0 && id <= SET_RXP_MAP15) {
+        const unsigned k = (unsigned)id - (unsigned)SET_RXP_MAP0;
+
+        rx_pass_map_set(k, rxp_map_get(k));
+        ++s_map_rev;
+    }
 }
 
 void rxp_map_publish(void)
