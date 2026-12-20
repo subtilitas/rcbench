@@ -2464,7 +2464,7 @@ LIVE, SWEEP and RELEASE command the channel S.BUS servo names: a position
 goes to that channel of the bank, and the sweep, its hold and its resume run
 on that channel alone, because the panel writes the servo to `SERVO` of the
 IOmcu's SBUS_CTL page ([S.BUS output](Link.md#sbus-output)). The other 7
-channels of the line keep what they have, 1500us (raw 992) until commanded.
+channels of the line keep what they have, 1500us (raw 1024) until commanded.
 A release settles all 8. While S.BUS is bound, no PWM output is bound at the
 same time, except a COPY S.BUS pin, which carries the pulse of the channel S.BUS servo names when it copies that channel. The
 list opens on a SAFE bench only, so the servo is chosen in SAFE. The two
@@ -2483,8 +2483,8 @@ confirmed by the IOmcu within 2s. Command not sent.` After a restart of the
 IOmcu, `SERVO` reads 0 there and commands wait until it is written again.
 A release is sent at once.
 
-The pulse of the dial is the S.BUS value: 1000us is raw 172 and 2000us raw
-1811. Nothing is sent in SAFE; STOP, an error and a lost link end the
+The pulse of the dial is the S.BUS value in the FUTABA scale (1024 is
+1500us, 0.625us a count): 1000us is raw 224 and 2000us raw 1824. Nothing is sent in SAFE; STOP, an error and a lost link end the
 frames after the one in flight, which is 3,000us at most, and the servos
 hold their position or follow their own failsafe, which is theirs to set.
 TEST, LIMIT RUN and RUDDER AUTO measure through the PWM servo rail and take

@@ -53,16 +53,6 @@ extern "C" {
 #define SBUS_RAW_MAX 2047u   /**< the highest raw value */
 
 /**
- * @brief The two ends of the range a transmitter at its endpoints actually
- *        sends, and what they mean in microseconds.
- *
- * Not the raw limits: 172 and 1811 are what the protocol settled on, and a
- * receiver can send outside them.
- */
-#define SBUS_RAW_1000US 172u  /**< raw value of a 1000us pulse */
-#define SBUS_RAW_2000US 1811u /**< raw value of a 2000us pulse */
-
-/**
  * @brief Silence that means a frame boundary.
  *
  * Bytes within a frame are 120 microseconds apart at 100 kbaud 8E2; frames are
@@ -153,36 +143,78 @@ bool sbus_decode_byte(sbus_decoder_t *d, uint8_t byte, uint32_t now_us,
                       sbus_frame_t *out);
 
 /**
+ * @brief The conventions that map a raw channel value to a pulse width.
+ *
+ * Receivers and transmitters disagree on which count is 1500us.  Each
+ * convention is a line, us = reference pulse + (raw - reference count) *
+ * us a count:
+ *
+ * | Convention | Reference | Slope |
+ * | --- | --- | --- |
+ * | FUTABA | 1024 is 1500us | 0.625us a count |
+ * | FRSKY (EdgeTX) | 992 is 1500us | 0.625us a count |
+ * | RADIOLINK | 171 is 988us | 1024 / 1703 us a count (0.601) |
+ *
+ * Futaba defined the protocol, so FUTABA is the default.  The counts a
+ * receiver sends for a transmitter at -100%, 0% and +100% (988, 1500 and
+ * 2012us at the transmitter): Graupner GR-16 (Futaba style) 205, 1024, 1841;
+ * Radiolink R8XM behind a MULTI RadLink module 171, 1023, 1874; FrSky
+ * convention 172, 992, 1811.  RADIOLINK is the line through the Radiolink
+ * counts at -100% and +100%.
+ */
+typedef enum {
+    SBUS_SCALE_FUTABA = 0,    /**< 1024 is 1500us, 0.625us a count         */
+    SBUS_SCALE_FRSKY,         /**< 992 is 1500us, 0.625us a count          */
+    SBUS_SCALE_RADIOLINK,     /**< the line through 171 = 988us and
+                                   1874 = 2012us                           */
+    SBUS_SCALE_COUNT          /**< conventions                             */
+} sbus_scale_t;
+
+/** @brief The convention a setting that was never written selects. */
+#define SBUS_SCALE_DEFAULT SBUS_SCALE_FUTABA
+
+/**
+ * @brief A convention's name as the screens show it.
+ *
+ * @param scale The convention.
+ * @return `FUTABA`, `FRSKY` or `RADIOLINK`; the default's name for a value
+ *         past SBUS_SCALE_COUNT.
+ */
+const char *sbus_scale_name(sbus_scale_t scale);
+
+/**
  * @brief Microseconds for a raw channel value, clamped to a sane pulse.
  *
- * @param raw  Raw channel value.
- * @return Pulse width in us, clamped to 800 to 2200.
+ * The convention's line in integers, rounded to the nearest microsecond with
+ * a half going up (FRSKY: 172 is 987.5us and gives 988us), clamped to 800
+ * to 2200us.  The clamp is out of reach of the eleven-bit range in every
+ * convention (860us to 2159us).
+ *
+ * @param scale The convention; a value past SBUS_SCALE_COUNT reads as
+ *              SBUS_SCALE_DEFAULT.
+ * @param raw   Raw channel value.
+ * @return Pulse width in us, 800 to 2200.
  */
-uint16_t sbus_to_us(uint16_t raw);
+uint16_t sbus_to_us(sbus_scale_t scale, uint16_t raw);
 
 /**
  * @brief Raw channel value for a pulse width: the inverse of sbus_to_us().
  *
- * The same line as sbus_to_us(), 1000us = 172 and 2000us = 1811, solved for
- * the raw value, rounded to the nearest and halves away from 1000us, then
- * clamped to SBUS_RAW_MIN to SBUS_RAW_MAX.  1500us is a half and gives 992.
- *
- * The microseconds are those of this line, not of every device.  A device
- * that reads 0.625us per count from 880us puts 1811 at 2011.9us, 11.9us
- * higher, and 172 at 987.5us, 12.5us lower; these figures are worked out
- * from the formula and not measured on a device.  A caller that holds a
- * ceiling on the pulse a device produces applies it in raw counts.
- *
- * For every @p us from 895 to 2144, sbus_to_us(sbus_from_us(us)) == us.
- * Below 895us the result is 0 and above 2144us it is 2047, which
- * sbus_to_us() reads as 895us and 2144us.  The other direction does not
- * round-trip: 2048 raw values share 1250 pulse widths, so
+ * The line of the convention solved for the raw value, rounded to the
+ * nearest count with a half going up, then clamped to SBUS_RAW_MIN to
+ * SBUS_RAW_MAX.  From the pulse of count 0 to that of count 2047 (860us to
+ * 2139us in FUTABA, 880us to 2159us in FRSKY, 885us to 2116us in RADIOLINK) the result is
+ * the same count the line gives, and sbus_to_us(sbus_from_us(us)) == us;
+ * outside it the count is 0 or 2047.  The other direction does not
+ * round-trip: 2048 raw values share fewer pulse widths, so
  * sbus_from_us(sbus_to_us(raw)) is within one count of @p raw.
  *
- * @param us  Pulse width in us.  Every value is accepted.
+ * @param scale The convention; a value past SBUS_SCALE_COUNT reads as
+ *              SBUS_SCALE_DEFAULT.
+ * @param us    Pulse width in us.  Every value is accepted.
  * @return Raw channel value, 0 to 2047.
  */
-uint16_t sbus_from_us(uint16_t us);
+uint16_t sbus_from_us(sbus_scale_t scale, uint16_t us);
 
 /**
  * @brief Pack a frame into the SBUS_FRAME_BYTES bytes sent on the wire.

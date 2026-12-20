@@ -42,6 +42,7 @@ TEST_CASE(every_schema_row_is_internally_consistent)
         const bool kept = (i >= SET_INA3221_EN && i <= SET_INA3221_CH)
                           || i == SET_UNITS || i == SET_RBMOD_PORTS
                           || i == SET_RX_BUS || i == SET_RX_PORT
+                          || i == SET_SBUS_IN_SCALE
                           || (i >= SET_RXP_MAP0 && i <= SET_RXP_MAP15);
         if (d->cat < 0 || d->cat > SET_CAT_COUNT
             || (d->cat == SET_CAT_COUNT) != kept) {
@@ -308,9 +309,9 @@ TEST_CASE(categories_partition_every_setting)
         total += n;
     }
     /* And the four INA3221 keys of 0.21 (settings_sensors.h), Units, the
-     * rbmod carrier's port order, the receiver's bus and port and the 16
+     * rbmod carrier's port order, the receiver's bus, port and S.BUS scale and the 16
      * keys of the pass-through's map, in none. */
-    CHECK_EQ(total + 24, SETTING_COUNT);
+    CHECK_EQ(total + 25, SETTING_COUNT);
 
     setting_id_t ids[96];
     int n = settings_in_category(SET_CAT_APP, ids, 96);

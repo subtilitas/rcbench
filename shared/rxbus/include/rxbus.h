@@ -56,6 +56,9 @@ typedef enum {
 /** @brief One decoded frame. */
 typedef struct {
     uint16_t us[RXBUS_CH_MAX]; /**< the channels, as pulse widths, us      */
+    uint16_t raw[RXBUS_CH_MAX]; /**< the channels as the bus carries them
+                                     (S.BUS: 0 to 2047); only if has_raw  */
+    bool     has_raw;          /**< raw holds the bus's own values: S.BUS  */
     uint8_t  n;                /**< channels the frame has, 0 to 16        */
     bool     ch17;             /**< the digital channel 17                 */
     bool     ch18;             /**< the digital channel 18                 */

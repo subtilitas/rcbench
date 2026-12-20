@@ -1269,8 +1269,8 @@ und ein Flag-Byte; die Bits frame lost und failsafe werden nie gesetzt.
 |---|---|
 | Pin | 1; ein Pin eines anderen Slots wird abgelehnt |
 | Kanäle | 1 bis 16 ab einem ersten Kanal; die Folge bleibt wie bei jedem Slot innerhalb der Kanäle 1 bis 16. Slot-Kanal k ist S.BUS-Kanal k + 1 |
-| Kanäle, die der Slot nicht hat | werden mit raw 992, 1500us, gesendet |
-| Wert | der Puls des Kanals durch seine CHAN_CFG-Endpunkte und seinen Slew: 1000us ist raw 172, 2000us raw 1811, von 895us bis 2144us dazwischen ein Schritt auf 1us, und die weitesten Endpunkte der Bank, 400us und 2500us, laufen auf 0 und 2047 |
+| Kanäle, die der Slot nicht hat | werden mit raw 1024, 1500us, gesendet |
+| Wert | der Puls des Kanals durch seine CHAN_CFG-Endpunkte und seinen Slew: in der Skala FUTABA (1024 ist 1500us, 0,625us je Zähler) ist 1000us raw 224, 2000us raw 1824, von 860us bis 2139us dazwischen ergibt ein Puls einen Zählwert, und die weitesten Endpunkte der Bank, 400us und 2500us, laufen auf 0 und 2047 |
 | Rolle | Surface. Ein Kanal des Slots mit der Rolle Throttle wird mit BAD_VALUE abgelehnt (BIND WHY 11) |
 | Rate-Register | 71, ein Frame alle 14000us, oder 143, alle 7000us. Jeder andere Wert wird mit BAD_VALUE abgelehnt (BIND WHY 11) |
 | Slots | ein S.BUS-Slot; ein zweiter wird mit BAD_VALUE abgelehnt (BIND WHY 11) |
@@ -1292,7 +1292,7 @@ und zählt in `NOT_SENT`.
 | ARM für die Rolle Surface | der erste Frame im Durchlauf, der scharf schaltet, dann einer je Fälligkeit | |
 | ARM allein für die Rolle Throttle | keine | |
 | STOP, ABORT, ein Fehler, ein verlorener Heartbeat, eine Verbindung 200ms still | keine nach dem Frame in Arbeit, der höchstens in 3000us endet | der Pad bleibt low |
-| ein Kanal 500ms ohne Kommando | die Frames gehen weiter, der Kanal in seiner Ruhe, 992 | |
+| ein Kanal 500ms ohne Kommando | die Frames gehen weiter, der Kanal in seiner Ruhe, 1024 | |
 | der Slot gelöscht oder neu gebunden | der Frame in Arbeit wird abgeschnitten | `FRAMES` und `NOT_SENT` beginnen bei 0 |
 
 Es geht kein Failsafe-Frame hinaus: dieselben Ereignisse schalten den
@@ -1334,7 +1334,7 @@ des Pins aus: die Kanalgrenzen, die Perioden, den Überlauf der
 Mikrosekunden-Uhr, einen Stillstand, SAFE, ARM und einen Stopp bei jeder
 100us eines Frames; `test_sbus_pio` führt das Programm der State Machine aus
 und liest den Pad als UART zurück; `test_sbus_line` führt den Pin-Treiber über
-einer Attrappe des pico-sdk aus; `test_sbus_page` führt die Page aus; `test_sbus_servo` führt einen Sweep, einen Hold, ein Resume und eine Position mit Servo 3 über die SERVO-Page und den Renderer aus und liest die Frames: nur Kanal 3 verlässt 992. Nicht
+einer Attrappe des pico-sdk aus; `test_sbus_page` führt die Page aus; `test_sbus_servo` führt einen Sweep, einen Hold, ein Resume und eine Position mit Servo 3 über die SERVO-Page und den Renderer aus und liest die Frames: nur Kanal 3 verlässt 1024. Nicht
 gemessen: ob ein Servo diese Frames annimmt, welche Perioden ein Servo
 akzeptiert, aus welchen Bits ein Servo CH17 und CH18 liest (eine andere Quelle
 legt sie auf die Bits 7 und 6), Anstieg und Abfall des Pads auf dem Carrier,

@@ -7,7 +7,7 @@
  * frame.
  *
  * Asserted for each of the 8 channels, on the encoded frame the S.BUS pin
- * takes and the pulse the PWM pin is told: sbus_from_us(pulse) is the
+ * takes and the pulse the PWM pin is told: sbus_from_us(SBUS_SCALE_FUTABA, pulse) is the
  * frame's channel.
  *
  * Not tested here: that a servo takes either signal.
@@ -264,7 +264,7 @@ TEST_CASE(the_pwm_pulse_is_the_pulse_the_frame_carries_for_each_channel)
                 CHECK(g_nframes > 0u);
                 decode(g_nframes - 1u, &f);
                 CHECK(g_pwm[COPY_PIN] != 0u);
-                CHECK_EQ(f.channel[n - 1u], sbus_from_us(g_pwm[COPY_PIN]));
+                CHECK_EQ(f.channel[n - 1u], sbus_from_us(SBUS_SCALE_FUTABA, g_pwm[COPY_PIN]));
                 /* The pulse is the channel's: 1000us + the command. */
                 CHECK_EQ(g_pwm[COPY_PIN],
                          (uint16_t)(1000u + (cmd[c] * 1000u + 500u) / 1000u));
@@ -285,11 +285,11 @@ TEST_CASE(the_copy_follows_the_channels_endpoints_and_the_other_channels_stay)
     sbus_frame_t f;
     decode(g_nframes - 1u, &f);
     CHECK_EQ(g_pwm[COPY_PIN], 1800u);
-    CHECK_EQ(f.channel[2], sbus_from_us(1800u));
+    CHECK_EQ(f.channel[2], sbus_from_us(SBUS_SCALE_FUTABA, 1800u));
     /* The channel next to the copy and the one a servo would be on are
      * their own: only channel 5 differs from rest. */
-    CHECK_EQ(f.channel[4], sbus_from_us(1100u));
-    CHECK_EQ(f.channel[3], 992u);
+    CHECK_EQ(f.channel[4], sbus_from_us(SBUS_SCALE_FUTABA, 1100u));
+    CHECK_EQ(f.channel[3], 1024u);
     CHECK_EQ(g_pwm_n[BUS_PIN], 0u);              /* the bus pin gets no pulse */
 }
 
@@ -322,7 +322,7 @@ TEST_CASE(a_stop_leaves_neither_a_pulse_nor_a_frame)
             /* A channel left unwritten rests at 1500us on both outputs. */
             sbus_frame_t f;
             decode(g_nframes - 1u, &f);
-            CHECK_EQ(f.channel[1], sbus_from_us(g_pwm[COPY_PIN]));
+            CHECK_EQ(f.channel[1], sbus_from_us(SBUS_SCALE_FUTABA, g_pwm[COPY_PIN]));
         }
     }
 }

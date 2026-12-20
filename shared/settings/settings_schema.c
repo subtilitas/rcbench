@@ -731,6 +731,14 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         "rx_port", "",
         SET_CAT_COUNT, SET_TYPE_INT, 0, 3, 1, 0, NULL, 0 },
     /*
+     * The S.BUS scale the RECEIVER screen reads counts with, chosen on that
+     * screen: an sbus_scale_t, 0 FUTABA, 1 FRSKY, 2 RADIOLINK.  In no
+     * category: on no SETUP screen and in no category's reset.
+     */
+    [SET_SBUS_IN_SCALE] = {
+        "sbus_in_scale", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 2, 1, 0, NULL, 0 },
+    /*
      * The map of the receiver pass-through (rx_pass_map.h): rxp_map<n> is
      * bank channel n + 1's entry, as the RX_PASS page's MAP register
      * (receiver channel 1 to 16 in bits 0 to 7, reverse in bit 8, 0 for the

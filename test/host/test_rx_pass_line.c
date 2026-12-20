@@ -128,7 +128,7 @@ static size_t sbus_frame_bytes(uint16_t us, uint8_t *out)
 
     memset(&f, 0, sizeof(f));
     for (unsigned i = 0u; i < SBUS_CHANNELS; ++i) {
-        f.channel[i] = sbus_from_us(us);
+        f.channel[i] = sbus_from_us(SBUS_SCALE_FUTABA, us);
     }
     CHECK(sbus_encode(&f, out));
     return SBUS_FRAME_BYTES;

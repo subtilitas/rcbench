@@ -46,6 +46,13 @@ void rxbus_set_init(rxbus_set_t *set);
  */
 rxbus_t *rxbus_set_get(rxbus_set_t *set, rxbus_id_t id);
 
+/**
+ * @brief Chooses the S.BUS decoder's scale convention (rxbus_sbus_scale()).
+ * @param set   The set.  NULL is ignored.
+ * @param scale An sbus_scale_t.
+ */
+void rxbus_set_sbus_scale(rxbus_set_t *set, unsigned scale);
+
 #ifdef __cplusplus
 }
 #endif

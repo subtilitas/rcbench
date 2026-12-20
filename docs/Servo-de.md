@@ -2615,7 +2615,7 @@ LIVE, SWEEP und RELEASE steuern den Kanal, den S.BUS-Servo nennt: eine
 Position geht an diesen Kanal der Bank, und der Sweep, sein Hold und sein
 Resume laufen allein auf diesem Kanal, weil das Panel das Servo in `SERVO` der
 SBUS_CTL-Page des IOmcu schreibt ([S.BUS-Ausgang](Link-de.md#sbus-ausgang)).
-Die anderen 7 Kanäle der Leitung behalten, was sie haben, 1500us (roh 992), bis
+Die anderen 7 Kanäle der Leitung behalten, was sie haben, 1500us (roh 1024), bis
 sie angesteuert werden. Ein Release stellt alle 8 zurück. Solange S.BUS
 gebunden ist, ist kein PWM-Ausgang gleichzeitig gebunden, außer einem COPY-S.BUS-Pin, der den Puls des Kanals trägt, den S.BUS-Servo nennt, wenn er diesen Kanal kopiert. Die Liste öffnet nur bei einem Prüfstand in SAFE, das Servo wird also
 in SAFE gewählt. Die beiden Flag-Kanäle sind die Bits 0 und 1 des Flag-Bytes
@@ -2635,7 +2635,8 @@ Band zeigt `S.BUS-Servo vom IOmcu nicht innerhalb von 2s bestätigt. Befehl
 nicht gesendet.` Nach einem Neustart des IOmcu steht `SERVO` dort auf 0, und
 Befehle warten, bis es wieder geschrieben ist. Ein Release geht sofort.
 
-Der Puls des Rads ist der S.BUS-Wert: 1000us sind roh 172 und 2000us roh 1811.
+Der Puls des Rads ist der S.BUS-Wert in der Skala FUTABA (1024 ist 1500us,
+0,625us je Zähler): 1000us sind roh 224 und 2000us roh 1824.
 In SAFE wird nichts gesendet; STOP, ein Fehler und eine verlorene Verbindung
 beenden die Rahmen nach dem laufenden, der höchstens 3.000us dauert, und die
 Servos halten ihre Position oder folgen ihrem eigenen Failsafe, den sie selbst

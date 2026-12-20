@@ -640,7 +640,7 @@ static void service_dshot(out_render_t *r, const outputs_t *o,
  *
  * The 16 channels of the frame are the slot's channels in order: slot
  * channel k is S.BUS channel k + 1 and goes through its endpoints.  The
- * channels the slot does not have are sent at 1500us, raw 992.  A frame is
+ * channels the slot does not have are sent at 1500us, raw 1024 (the FUTABA scale).  A frame is
  * sent on the first pass at or after its due time while @p drive holds; with
  * @p drive false nothing is sent and the next due time follows the clock, so
  * the first frame after an arm is due at once.  A frame the pin refuses
@@ -676,8 +676,9 @@ static void service_sbus(out_render_t *r, const outputs_t *o,
                        .ch18 = (r->sbus_flags & SBUS_FLAG_CH18) != 0u };
     for (unsigned k = 0; k < SBUS_CHANNELS; ++k) {
         f.channel[k] = (k < s->channels)
-            ? sbus_from_us(outputs_pulse_us(o, (uint8_t)(s->first_channel + k)))
-            : sbus_from_us(1500u);
+            ? sbus_from_us(SBUS_SCALE_FUTABA,
+                           outputs_pulse_us(o, (uint8_t)(s->first_channel + k)))
+            : sbus_from_us(SBUS_SCALE_FUTABA, 1500u);
     }
     uint8_t bytes[SBUS_FRAME_BYTES];
     if (!sbus_encode(&f, bytes)) {

@@ -908,6 +908,7 @@ static bool render_port_ask(uint8_t seq, uint8_t port,
 
 #define PORT_FACE_X 600   /**< Inside RECEIVER's port face, px. */
 #define PORT_FACE_Y 30    /**< Its middle, body px. */
+#define BUS_FACE_X  390   /**< Inside RECEIVER's bus face, px. */
 
 static void tap(int x, int y)
 {
@@ -4622,6 +4623,11 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         f.gen = 0u;
         f.now_ms = 1000u;
         analyser_screen_feed(&f);
+    } else if (strcmp(view, "analyser-sbus-scale") == 0) {
+        /* The bus list of S.BUS: the scale rows under the buses, RADIOLINK
+         * in force. */
+        settings_set(SET_SBUS_IN_SCALE, 2.0f);
+        tap(BUS_FACE_X, UI_BAND_H + PORT_FACE_Y);
     } else if (strcmp(view, "analyser-rbmod-ports") == 0) {
         tap(PORT_FACE_X, UI_BAND_H + PORT_FACE_Y);
     } else if (strcmp(view, "analyser-rbmod-stopped") == 0) {

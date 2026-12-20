@@ -32,6 +32,7 @@
 #include "rx_link.h"
 #include "rx_pass_map.h"
 #include "rxbus_set.h"
+#include "settings.h"
 
 /** @brief The receiver pages' module (4.51).  Control task only. */
 rx_link_t s_rx_link;
@@ -195,6 +196,9 @@ __attribute__((noinline)) void rx_pass(bool link_up)
     if (restart) {
         rx_link_restart(&s_rx_link);
     }
+    /* The S.BUS scale is a setting of the RECEIVER screen; it applies from
+     * the next frame. */
+    rxbus_set_sbus_scale(&s_rx_set, (unsigned)settings_get_int(SET_SBUS_IN_SCALE));
     /* A chosen bus is opened as it is, and one the panel has no decoder for
      * opens S.BUS; AUTO runs the search over the link module. */
     rx_auto_pass(&s_rx_auto, &s_rx_link, &s_rx_set, open, port, bus, now_ms());

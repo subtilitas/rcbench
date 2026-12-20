@@ -225,7 +225,7 @@ The value is the receiver's pulse over 1000us to 2000us as the command 0 to
 1000, clamped. The bank's endpoints, slew and role then act as on any command:
 with the default endpoints of 1000us to 2000us the pulse equals the receiver's
 pulse to 1us, and with endpoints of 760us to 860us the same range is scaled
-onto them. S.BUS 172 to 1811 is 1000us to 2000us; SUMD is the channel word over 8.
+onto them. The IOmcu reads S.BUS in the FUTABA scale (1024 is 1500us, 0.625us a count: 224 to 1824 is 1000us to 2000us); SUMD is the channel word over 8.
 Reverse is the command 1000 minus the value.
 
 A bank channel can be mapped only when its role is surface and no slot renders

@@ -11,6 +11,9 @@
 #include "tick_wrap.h"
 
 #include "analyser_screen.h"
+#include "rx_link.h"
+#include "rxbus.h"
+#include "settings.h"
 #include "instruments_spots.h"
 #include "ui_screen.h"
 #include "ui_theme.h"
@@ -588,6 +591,135 @@ TEST_CASE(a_line_that_does_not_listen_shows_no_counts)
     free(zero);
 }
 
+/** @brief A tap at a point of the body: down and up. */
+static void tap_body(int x, int y)
+{
+    const touch_event_t down = { .type = TOUCH_EVENT_DOWN,
+        .point = { .id = 1, .x = (int16_t)x, .y = (int16_t)y, .strength = 40 } };
+    const touch_event_t up = { .type = TOUCH_EVENT_UP,
+        .point = { .id = 1, .x = (int16_t)x, .y = (int16_t)y, .strength = 40 } };
+
+    scr->event(&down);
+    scr->event(&up);
+}
+
+#define BUS_FACE_X 390                 /**< The bus face's middle, px. */
+#define BUS_FACE_Y 32                  /**< Its middle row, px. */
+#define SCALE_X 540                    /**< The scale column's middle, px. */
+/** @brief Row @p k of the scale column: its middle, px. */
+#define SCALE_ROW_Y(k) (64 + (k) * 48 + 24)
+
+/** @brief The pixels of the lane value cell of channel 0 that are @p c. */
+static int lane0_value_ink(gfx_color_t c, int y0, int y1)
+{
+    int n = 0;
+
+    for (int y = y0; y < y1; ++y) {
+        for (int x = 334; x < 368; ++x) {
+            n += fb[y * W + x] == c;
+        }
+    }
+    return n;
+}
+
+/* Pins: while the bus is S.BUS the bus list ends with the three scales, and
+ * a tap on one sets the setting and closes the list. */
+TEST_CASE(the_sbus_bus_list_ends_with_the_scale_rows_and_a_tap_sets_one)
+{
+    fresh();
+    settings_set(SET_RX_BUS, 1.0f);
+    settings_set(SET_SBUS_IN_SCALE, 0.0f);
+    push(false, false);
+    scr->render(&cv, 0);
+    tap_body(BUS_FACE_X, BUS_FACE_Y);
+    scr->render(&cv, 0);
+    tap_body(SCALE_X, SCALE_ROW_Y(2));
+    CHECK_EQ(settings_get_int(SET_SBUS_IN_SCALE), 2);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), 1);
+    scr->render(&cv, 0);
+    /* The list is closed: the same tap lands on a lane, not a row. */
+    tap_body(SCALE_X, SCALE_ROW_Y(0));
+    CHECK_EQ(settings_get_int(SET_SBUS_IN_SCALE), 2);
+    /* Open again, the first scale row. */
+    tap_body(BUS_FACE_X, BUS_FACE_Y);
+    scr->render(&cv, 0);
+    tap_body(SCALE_X, SCALE_ROW_Y(0));
+    CHECK_EQ(settings_get_int(SET_SBUS_IN_SCALE), 0);
+    tap_body(BUS_FACE_X, BUS_FACE_Y);
+    scr->render(&cv, 0);
+    tap_body(SCALE_X, SCALE_ROW_Y(1));
+    CHECK_EQ(settings_get_int(SET_SBUS_IN_SCALE), 1);
+    settings_set(SET_SBUS_IN_SCALE, 0.0f);
+}
+
+/* Pins: a bus row still chooses the bus, and a bus other than S.BUS has no
+ * scale rows: the row where the first would be is past the list. */
+TEST_CASE(a_bus_with_no_scale_has_a_shorter_list)
+{
+    fresh();
+    settings_set(SET_RX_BUS, 3.0f);        /* SUMD */
+    rx_link_feed_t f = line_feed(0u, 0u, 0u, 0u, 0u, 0u);
+    f.bus = (uint8_t)RXBUS_SUMD;
+    f.have = false;
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    tap_body(BUS_FACE_X, BUS_FACE_Y);
+    scr->render(&cv, 0);
+    tap_body(SCALE_X, SCALE_ROW_Y(0));               /* right of the list */
+    CHECK_EQ(settings_get_int(SET_SBUS_IN_SCALE), 0);
+    CHECK_EQ(settings_get_int(SET_RX_BUS), 3);
+    settings_set(SET_RX_BUS, 1.0f);
+}
+
+/* Pins: the scale changes the pulse a lane shows, and the count under it is
+ * the receiver's own. */
+TEST_CASE(a_lane_shows_the_pulse_in_the_scale_and_the_count_under_it)
+{
+    const gfx_color_t faint = ui_theme_color(UI_C_TEXT_FAINT);
+    gfx_color_t *ref = malloc((size_t)W * H * sizeof(gfx_color_t));
+
+    REQUIRE_ALLOC(ref);
+    fresh();
+    settings_set(SET_SBUS_IN_SCALE, 0.0f);
+    push_at(10, 205, -1, 0, false, false);
+    scr->render(&cv, 0);
+    memcpy(ref, fb, (size_t)W * H * sizeof(gfx_color_t));
+    /* The count in the 6 x 12 face under the pulse: faint ink there. */
+    CHECK(lane0_value_ink(faint, 93, 106) > 10);
+    settings_set(SET_SBUS_IN_SCALE, 1.0f);
+    push_at(30, 205, -1, 0, false, false);
+    scr->render(&cv, 0);
+    /* 205 is 988us in FUTABA and 1008us in FRSKY. */
+    CHECK(left_card_diff(ref) > 20);
+    settings_set(SET_SBUS_IN_SCALE, 0.0f);
+    free(ref);
+}
+
+/* Pins: the BUS row of the state card names the scale of S.BUS. */
+TEST_CASE(the_bus_row_names_the_scale_for_sbus)
+{
+    gfx_color_t *ref = malloc((size_t)W * H * sizeof(gfx_color_t));
+    int right = 0;
+
+    REQUIRE_ALLOC(ref);
+    fresh();
+    settings_set(SET_SBUS_IN_SCALE, 0.0f);
+    push(false, false);
+    scr->render(&cv, 0);
+    memcpy(ref, fb, (size_t)W * H * sizeof(gfx_color_t));
+    settings_set(SET_SBUS_IN_SCALE, 2.0f);
+    push(false, false);
+    scr->render(&cv, 0);
+    for (int y = 170; y < 200; ++y) {
+        for (int x = 756; x < W; ++x) {
+            right += fb[y * W + x] != ref[y * W + x];
+        }
+    }
+    CHECK(right > 20);
+    settings_set(SET_SBUS_IN_SCALE, 0.0f);
+    free(ref);
+}
+
 int main(void)
 {
     RUN(a_failsafe_frame_is_not_drawn_like_a_live_one);
@@ -606,5 +738,9 @@ int main(void)
     RUN(each_line_counter_alone_changes_the_raw_pane);
     RUN(line_err_is_the_sum_of_parity_framing_lost_and_dropped);
     RUN(a_line_that_does_not_listen_shows_no_counts);
+    RUN(the_sbus_bus_list_ends_with_the_scale_rows_and_a_tap_sets_one);
+    RUN(a_bus_with_no_scale_has_a_shorter_list);
+    RUN(a_lane_shows_the_pulse_in_the_scale_and_the_count_under_it);
+    RUN(the_bus_row_names_the_scale_for_sbus);
     return test_summary("analyser");
 }

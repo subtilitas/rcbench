@@ -25,6 +25,9 @@ typedef struct {
     uint8_t        raw[SBUS_FRAME_BYTES]; /**< the newest complete frame   */
     unsigned       raw_len;               /**< bytes of it held, 0 or 25   */
     sbus_frame_t   last;                  /**< that frame, decoded         */
+    uint8_t        scale;                 /**< the convention that turns a
+                                               count into a pulse, an
+                                               sbus_scale_t; 0 is FUTABA     */
 } rxbus_sbus_t;
 
 /**
@@ -33,6 +36,15 @@ typedef struct {
  * @return The interface to hand to rx_link_init(), or NULL for NULL.
  */
 rxbus_t *rxbus_sbus_init(rxbus_sbus_t *s);
+
+/**
+ * @brief Chooses the convention that turns a count into a pulse width.  It
+ *        applies from the next frame; the counters and the held frame stay.
+ * @param s     The bus.  NULL is ignored.
+ * @param scale An sbus_scale_t; a value past SBUS_SCALE_COUNT selects
+ *              SBUS_SCALE_DEFAULT.
+ */
+void rxbus_sbus_scale(rxbus_sbus_t *s, unsigned scale);
 
 /**
  * @brief The newest frame as the screen's S.BUS types.

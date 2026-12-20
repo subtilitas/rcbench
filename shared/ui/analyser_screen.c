@@ -117,6 +117,9 @@ _Static_assert(CHN_Y + CHN_H <= TEXT_FLOOR,
 #define PORT_W     (RCARD_X - 8 - PORT_X)      /**< Its width: 285px. */
 #define LIST_ROW_H FACE_H                      /**< A list row, px. */
 #define LIST_MAX   LINK_PG_PORTS_MAX           /**< Entries a list holds. */
+#define SCALE_COL_W 170                        /**< The scale column of the bus
+                                                    list, px: RADIOLINK in
+                                                    12 x 24 and its margins. */
 #define P5_Y       (LANE_TOP + ROWS * LANE_H + 4)   /**< The box: y 380. */
 _Static_assert(P5_Y + PROG5V_BOX_H <= TEXT_FLOOR,
                "the PROG 5V box ends above the cards' foot");
@@ -288,6 +291,18 @@ static bool auto_chosen(void)
     return settings_get_int(SET_RX_BUS) == (int)RXBUS_CHOICE_AUTO;
 }
 
+/** @brief The S.BUS scale chosen, an sbus_scale_t. */
+static sbus_scale_t scale_id(void)
+{
+    const int v = settings_get_int(SET_SBUS_IN_SCALE);
+
+    return (v < 0 || v >= (int)SBUS_SCALE_COUNT) ? SBUS_SCALE_DEFAULT
+                                                 : (sbus_scale_t)v;
+}
+
+/** @brief Whether the bus list offers the scale: the bus shown is S.BUS. */
+static bool scale_rows(void);
+
 /** @brief What the screen asks: a bus, or RXBUS_AUTO_ASK for the search. */
 static uint8_t ask_bus(void)
 {
@@ -317,6 +332,27 @@ static int bus_entries(rxbus_id_t *ids)
         }
     }
     return n;
+}
+
+static bool scale_rows(void)
+{
+    return shown_bus() == RXBUS_SBUS;
+}
+
+/**
+ * @brief The bus as the BUS row shows it: its name, and for S.BUS the scale
+ *        in force.
+ * @param buf Takes the text.
+ * @param n   Its size.
+ */
+static void bus_label(char *buf, size_t n)
+{
+    if (scale_rows()) {
+        snprintf(buf, n, "%s %s", rxbus_name(shown_bus()),
+                 sbus_scale_name(scale_id()));
+    } else {
+        snprintf(buf, n, "%s", rxbus_name(shown_bus()));
+    }
 }
 
 /** @brief Tells the control task what the screen asks. */
@@ -363,25 +399,49 @@ static int list_count(void)
 {
     rxbus_id_t ids[RXBUS_COUNT];
 
-    return s.list_port ? (int)LINK_PG_PORTS_MAX : bus_entries(ids) + 1;
+    if (s.list_port) {
+        return (int)LINK_PG_PORTS_MAX;
+    }
+    return bus_entries(ids) + 1 + (scale_rows() ? (int)SBUS_SCALE_COUNT : 0);
 }
 
-/** @brief The open list's box, under its face. */
+/** @brief The first row of the scale choice in the bus list; the list's
+ *         count when it has none. */
+static int scale_first(void)
+{
+    rxbus_id_t ids[RXBUS_COUNT];
+
+    return bus_entries(ids) + 1;
+}
+
+/** @brief The open list's box, under its face.  The bus list of S.BUS has
+ *         a second column right of the buses, the scale's rows; the
+ *         buses, six rows, are the taller column. */
 static gfx_rect_t list_box(void)
 {
     const gfx_rect_t f = s.list_port ? port_face() : bus_face();
+    const int rows = s.list_port ? list_count() : scale_first();
 
-    return (gfx_rect_t){ f.x, (int16_t)(f.y + f.h + 4), f.w,
-                         (int16_t)(list_count() * LIST_ROW_H + 8) };
+    return (gfx_rect_t){ f.x, (int16_t)(f.y + f.h + 4),
+                         (int16_t)(f.w + ((!s.list_port && scale_rows())
+                                              ? SCALE_COL_W : 0)),
+                         (int16_t)(rows * LIST_ROW_H + 8) };
 }
 
 /** @brief Row @p i of the open list. */
 static gfx_rect_t list_row(int i)
 {
     const gfx_rect_t b = list_box();
+    const int face_w = s.list_port ? port_face().w : bus_face().w;
 
+    if (!s.list_port && scale_rows() && i >= scale_first()) {
+        return (gfx_rect_t){
+            (int16_t)(b.x + face_w + 4),
+            (int16_t)(b.y + 4 + (i - scale_first()) * LIST_ROW_H),
+            (int16_t)(SCALE_COL_W - 8), LIST_ROW_H };
+    }
     return (gfx_rect_t){ (int16_t)(b.x + 4), (int16_t)(b.y + 4 + i * LIST_ROW_H),
-                         (int16_t)(b.w - 8), LIST_ROW_H };
+                         (int16_t)(face_w - 8), LIST_ROW_H };
 }
 
 /** @brief The text of entry @p i of the open list. */
@@ -395,6 +455,9 @@ static const char *list_text(int i, char *buf, size_t n)
     }
     if (i == 0) {
         return TR(AN_BUS_AUTO);
+    }
+    if (i >= scale_first()) {
+        return sbus_scale_name((sbus_scale_t)(i - scale_first()));
     }
     (void)bus_entries(ids);
     return rxbus_name(ids[i - 1]);
@@ -410,6 +473,9 @@ static bool list_chosen(int i)
     }
     if (i == 0) {
         return auto_chosen();
+    }
+    if (i >= scale_first()) {
+        return (int)scale_id() == i - scale_first();
     }
     (void)bus_entries(ids);
     return !auto_chosen() && ids[i - 1] == bus_id();
@@ -432,6 +498,12 @@ static void list_pick(int i)
 
     if (s.list_port) {
         settings_set(SET_RX_PORT, (float)i);
+    } else if (i >= scale_first() && i < list_count()) {
+        /* The scale changes how counts read, not the line: nothing is
+         * asked of the control task, which reads the setting. */
+        settings_set(SET_SBUS_IN_SCALE, (float)(i - scale_first()));
+        list_set(false, false);
+        return;
     } else if (i == 0) {
         settings_set(SET_RX_BUS, (float)RXBUS_CHOICE_AUTO);
     } else if (i > 0 && i <= bus_entries(ids)) {
@@ -455,8 +527,10 @@ void analyser_screen_push(const sbus_frame_t *frame,
     }
     memset(&f, 0, sizeof(f));
     for (unsigned i = 0; i < SBUS_CHANNELS; ++i) {
-        f.us[i] = sbus_to_us(frame->channel[i]);
+        f.us[i] = sbus_to_us(scale_id(), frame->channel[i]);
+        f.raw[i] = frame->channel[i];
     }
+    f.has_raw = true;
     f.n = (uint8_t)SBUS_CHANNELS;
     f.ch17 = frame->ch17;
     f.ch18 = frame->ch18;
@@ -1037,8 +1111,8 @@ static void stat_at(gfx_canvas_t *c, int y, const char *label,
 
     gfx_text(c, x, y, label, AN_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
-    gfx_text_in(c, (gfx_rect_t){ (int16_t)(x + 90), (int16_t)y,
-                                 (int16_t)(RCARD_W - 24 - 90), 20 },
+    gfx_text_in(c, (gfx_rect_t){ (int16_t)(x + 34), (int16_t)y,
+                                 (int16_t)(RCARD_W - 24 - 34), 20 },
                 value, AN_FONT_LABEL, ui_theme_color(UI_C_TEXT), 1,
                 GFX_ALIGN_RIGHT);
 }
@@ -1099,12 +1173,15 @@ static void draw_right(gfx_canvas_t *c)
     gfx_hline(c, x, RULE1_Y, w, ui_theme_color(UI_C_EDGE));
 
     char buf[24];
+    char nm[24];
+
+    bus_label(nm, sizeof(nm));
     if (s.auto_state == (uint8_t)RXBUS_AUTO_TRYING) {
-        snprintf(buf, sizeof(buf), TR(AN_BUS_TRY), rxbus_name(shown_bus()));
+        snprintf(buf, sizeof(buf), TR(AN_BUS_TRY), nm);
     } else if (s.auto_state == (uint8_t)RXBUS_AUTO_FOUND) {
-        snprintf(buf, sizeof(buf), TR(AN_BUS_FOUND), rxbus_name(shown_bus()));
+        snprintf(buf, sizeof(buf), TR(AN_BUS_FOUND), nm);
     } else {
-        snprintf(buf, sizeof(buf), "%s", rxbus_name(shown_bus()));
+        snprintf(buf, sizeof(buf), "%s", nm);
     }
     stat_row(c, 0, TR(AN_STAT_BUS), buf);
     snprintf(buf, sizeof(buf), "%uHz", s.rate_hz);
@@ -1188,6 +1265,13 @@ static void draw_list(gfx_canvas_t *c)
                       list_chosen(i),
                       s.press == PR_LIST && s.press_row == i);
     }
+    /* The scale rows stand in a column of their own, set off by a rule. */
+    if (!s.list_port && scale_rows()) {
+        const gfx_rect_t b = list_box();
+
+        gfx_vline(c, b.x + bus_face().w, b.y + 6, b.h - 12,
+                  ui_theme_color(UI_C_EDGE));
+    }
 }
 
 /**
@@ -1225,7 +1309,8 @@ static void render(gfx_canvas_t *c, int buffer_index)
     if (s.tabs.selected == ANALYSER_PANE_CHANNELS) {
         const analyser_lanes_t lanes = {
             .hist = s.hist, .head = s.head, .filled = s.filled,
-            .us = s.frame.us, .n = s.frame.n, .have = s.have,
+            .us = s.frame.us, .raw = s.frame.raw,
+            .show_raw = s.frame.has_raw, .n = s.frame.n, .have = s.have,
             .silent = s.silent, .failsafe = s.frame.failsafe,
         };
         const gfx_rect_t box = list_box();

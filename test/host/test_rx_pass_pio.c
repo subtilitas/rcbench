@@ -126,7 +126,7 @@ static unsigned run(unsigned bus, double scale, unsigned n, double period_ns,
 
             memset(&sf, 0, sizeof(sf));
             for (unsigned c = 0; c < SBUS_CHANNELS; ++c) {
-                sf.channel[c] = sbus_from_us((uint16_t)(1000u + 50u * c + f));
+                sf.channel[c] = sbus_from_us(SBUS_SCALE_FUTABA, (uint16_t)(1000u + 50u * c + f));
             }
             CHECK(sbus_encode(&sf, b));
             len = SBUS_FRAME_BYTES;
