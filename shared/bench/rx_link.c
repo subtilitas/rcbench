@@ -122,6 +122,18 @@ void rx_link_stop(rx_link_t *l)
         l->stop_owed = true;
         l->stop_tries = 0u;
         l->parked = true;
+        l->restart = false;       /* a restart asked before the STOP is void */
+        l->hold_off = true;       /* a page that reads STOPPED stays so */
+    }
+}
+
+void rx_link_resume(rx_link_t *l)
+{
+    if (l != NULL && l->parked) {
+        l->parked = false;
+        l->hold_off = false;
+        l->refused = false;
+        l->poll_now = true;
     }
 }
 
@@ -593,6 +605,10 @@ static atomic_uint s_want;
 static atomic_uint s_restarts;
 /** @brief The restarts the control task has taken. */
 static unsigned s_restarts_seen;
+/** @brief Counts the user's choices in the faces. */
+static atomic_uint s_choices;
+/** @brief The choices the control task has taken. */
+static unsigned s_choices_seen;
 
 void rx_want_post(bool open, uint8_t port, uint8_t bus)
 {
@@ -603,6 +619,20 @@ void rx_want_post(bool open, uint8_t port, uint8_t bus)
 void rx_want_restart(void)
 {
     atomic_fetch_add(&s_restarts, 1u);
+}
+
+void rx_want_choose(void)
+{
+    atomic_fetch_add(&s_choices, 1u);
+}
+
+bool rx_want_choice_poll(void)
+{
+    const unsigned c = atomic_load(&s_choices);
+    const bool fresh = c != s_choices_seen;
+
+    s_choices_seen = c;
+    return fresh;
 }
 
 void rx_want_poll(bool *open, uint8_t *port, uint8_t *bus, bool *restart)

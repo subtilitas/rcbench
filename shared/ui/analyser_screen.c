@@ -489,6 +489,7 @@ static void list_pick(int i)
     }
     list_set(false, false);
     want_post(true);
+    rx_want_choose();
 }
 
 void analyser_screen_push(const sbus_frame_t *frame,

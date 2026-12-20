@@ -12,7 +12,8 @@ history is in git.
   bus tried, and keeps the first bus whose decoder takes 3 frames with no more
   than one frame in 8 failing its tail or CRC; a STOP, a stop edge, a safety
   stop or a silent link parks the line and the search, and only a tap on the
-  state block or the user's choice of bus or port opens a line again; frames counted before a
+  state block or a choice in the bus or port face (also of the bus or port in
+  force) opens a line again, and a STOP in the same pass as either wins; frames counted before a
   bus's turn began, as on a return to the bus found before, are not evidence. A found bus is dropped after its
   silence timeout plus 2000ms, and the search starts again at S.BUS; a
   chosen bus is never searched. The BUS row reads `TRY` and `AUTO` before the

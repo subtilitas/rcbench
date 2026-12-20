@@ -53,6 +53,15 @@ void rx_auto_pass(rx_auto_t *a, rx_link_t *l, rxbus_set_t *set, bool open,
                   uint8_t port, uint8_t bus, uint32_t now_ms);
 
 /**
+ * @brief The user chose a bus or a port: a parked line is resumed and the
+ *        search begins again at the first bus, even when the choice is the one
+ *        in force.
+ * @param a The search.
+ * @param l The link module.
+ */
+void rx_auto_choice(rx_auto_t *a, rx_link_t *l);
+
+/**
  * @brief What the search is doing, for the screen.
  * @param a The search.
  * @return An rxbus_auto_state_t; OFF while a bus is chosen.

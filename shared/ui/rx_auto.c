@@ -16,6 +16,14 @@ void rx_auto_init(rx_auto_t *a)
     }
 }
 
+void rx_auto_choice(rx_auto_t *a, rx_link_t *l)
+{
+    if (a != NULL) {
+        a->on = false;    /* the next pass begins the search afresh */
+    }
+    rx_link_resume(l);
+}
+
 uint8_t rx_auto_state(const rx_auto_t *a)
 {
     return (a != NULL && a->on) ? a->m.state : (uint8_t)RXBUS_AUTO_OFF;

@@ -70,9 +70,12 @@ und nie gesucht. Ein STOP, eine Stop-Flanke, ein Sicherheits-Stopp und ein
 stiller Link parken die Leitung, und die Suche steht mit ihr still: Solange die
 Leitung geparkt ist, wird kein Bus geöffnet und keiner aufgegeben, und die Zeile
 BUS behält den zuletzt gefragten Bus. Ein Tipp auf das Zustandsfeld öffnet die
-Leitung auf diesem Bus wieder und beginnt seine Zeit neu. Die Wahl eines Busses
-oder Ports in den Feldern ist die Anfrage des Nutzers und öffnet die Leitung
-ebenfalls; sonst setzt nichts die Suche fort. Ein Portwechsel beginnt die Suche wieder bei S.BUS.
+Leitung auf diesem Bus wieder und beginnt seine Zeit neu. Jede Wahl im Bus-Feld
+(ein Bus oder AUTO) oder im Port-Feld ist die Anfrage des Nutzers, auch wenn sie
+den Bus oder Port nennt, der schon gilt: Sie öffnet die Leitung und beginnt bei
+AUTO die Suche bei S.BUS. Nichts sonst setzt eine geparkte Leitung oder die
+Suche fort. Ein STOP im selben 5ms-Durchlauf wie eine Wahl oder ein Tipp lässt
+die Leitung geparkt. Ein Portwechsel beginnt die Suche wieder bei S.BUS.
 
 Ein Decoder nimmt nur Frames mit eigenem Anfang und eigenem Ende oder eigener
 CRC an, deshalb gibt der Datenstrom eines Busses am Decoder eines anderen

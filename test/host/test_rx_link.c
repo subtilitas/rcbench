@@ -574,6 +574,8 @@ TEST_CASE(the_bus_face_lists_auto_then_the_decoded_buses_and_a_row_chooses_one)
         tap(390, 30);
         tap(390, 64 + 24 + 48 * row);
         CHECK_EQ(settings_get_int(SET_RX_BUS), (int)want[row - 1] + 1);
+        CHECK(rx_want_choice_poll());     /* every pick is a choice */
+        CHECK(!rx_want_choice_poll());
         rx_want_poll(&open, &port, &bus, &restart);
         CHECK(open);
         CHECK_EQ(bus, want[row - 1]);
@@ -584,9 +586,11 @@ TEST_CASE(the_bus_face_lists_auto_then_the_decoded_buses_and_a_row_chooses_one)
     rx_want_poll(&open, &port, &bus, &restart);
     CHECK_EQ(bus, RXBUS_AUTO_ASK);
     /* A tap outside the list closes it and changes nothing. */
+    (void)rx_want_choice_poll();
     tap(390, 30);
     tap(100, 300);
     CHECK_EQ(settings_get_int(SET_RX_BUS), 0);
+    CHECK(!rx_want_choice_poll());
     /* Leaving gives the line back and keeps the choice in the ask. */
     g_scr->leave();
     rx_want_poll(&open, &port, &bus, &restart);

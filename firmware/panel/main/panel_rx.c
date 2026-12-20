@@ -104,16 +104,21 @@ __attribute__((noinline)) void rx_pass(bool link_up)
         rx_link_lost(&s_rx_link);
     }
     s_rx_up = link_up;
-    if (stops != s_rx_stops) {
-        s_rx_stops = stops;
-        rx_link_stop(&s_rx_link);
-    }
+    /* The user's asks first, then the search, then a stop: a stop that
+     * arrives with a choice or a tap in the same pass leaves the line parked. */
     rx_want_poll(&open, &port, &bus, &restart);
+    if (rx_want_choice_poll()) {
+        rx_auto_choice(&s_rx_auto, &s_rx_link);
+    }
+    if (restart) {
+        rx_link_restart(&s_rx_link);
+    }
     /* A chosen bus is opened as it is, and one the panel has no decoder for
      * opens S.BUS; AUTO runs the search over the link module. */
     rx_auto_pass(&s_rx_auto, &s_rx_link, &s_rx_set, open, port, bus, now_ms());
-    if (restart) {
-        rx_link_restart(&s_rx_link);
+    if (stops != s_rx_stops) {
+        s_rx_stops = stops;
+        rx_link_stop(&s_rx_link);
     }
     if (link_up) {
         (void)rx_link_service(&s_rx_link, now_ms(), rx_xchg, NULL);

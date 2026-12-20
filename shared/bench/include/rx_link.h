@@ -223,6 +223,14 @@ void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps);
 void rx_link_restart(rx_link_t *l);
 
 /**
+ * @brief The user's explicit request: a parked line is no longer parked, and
+ *        the page is opened again with the bus and port asked.  Does nothing
+ *        to a line that runs.
+ * @param l The module.
+ */
+void rx_link_resume(rx_link_t *l);
+
+/**
  * @brief Whether the line is parked: a STOP was asked, or the page reads
  *        STOPPED, and the user has not asked again.  The module opens no line
  *        and changes no bus while it is, and the bus search stands still.
@@ -296,6 +304,19 @@ void rx_want_restart(void);
  *                call.
  */
 void rx_want_poll(bool *open, uint8_t *port, uint8_t *bus, bool *restart);
+
+/**
+ * @brief The user chose a bus or a port in the screen's faces, whether or not
+ *        the choice differs from the one in force.  A choice is an explicit
+ *        request: it resumes a parked line and restarts the bus search.
+ */
+void rx_want_choose(void);
+
+/**
+ * @brief The control task's read of the choices.
+ * @return true once for each rx_want_choose() since the last call.
+ */
+bool rx_want_choice_poll(void);
 
 #ifdef __cplusplus
 }

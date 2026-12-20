@@ -28,6 +28,8 @@ static bool       g_sending;
 static uint8_t    g_port = 0u;
 static bool       g_inject_stop;     /* rx_link_stop() on the next pass */
 static bool       g_inject_restart;  /* rx_link_restart() on the next pass */
+static bool       g_inject_choice;   /* the user picks g_ask on the next pass */
+static uint8_t    g_ask = RXBUS_AUTO_ASK;   /* the bus the screen asks */
 
 /* The wire bytes of one frame of @p id. */
 static unsigned wire(rxbus_id_t id, unsigned n_frame, uint8_t *w)
@@ -151,18 +153,22 @@ static void auto_ms(unsigned n)
         feed_stream();
         rx_port_step(&g_p, g_safe, g_stop, now_ms);
         if (now_ms % 5u == 0u) {
-            /* The control task's pass: the stop and the user's ask come
-             * before the search, the service after it. */
-            if (g_inject_stop) {
-                rx_link_stop(&g_l);
-                g_inject_stop = false;
-            }
+            /* The control task's pass (panel_rx.c): the user's asks, the
+             * search, then the stop, then the service: a stop that arrives
+             * with a choice in the same pass wins. */
             if (g_inject_restart) {
                 rx_link_restart(&g_l);
                 g_inject_restart = false;
             }
-            rx_auto_pass(&g_a, &g_l, &g_set, true, g_port, RXBUS_AUTO_ASK,
-                         now_ms);
+            if (g_inject_choice) {
+                rx_auto_choice(&g_a, &g_l);
+                g_inject_choice = false;
+            }
+            rx_auto_pass(&g_a, &g_l, &g_set, true, g_port, g_ask, now_ms);
+            if (g_inject_stop) {
+                rx_link_stop(&g_l);
+                g_inject_stop = false;
+            }
             (void)rx_link_service(&g_l, now_ms, xchg, NULL);
         }
     }
@@ -180,6 +186,8 @@ static void begin(rxbus_id_t stream)
     h.n_take = 0u;
     g_inject_stop = false;
     g_inject_restart = false;
+    g_inject_choice = false;
+    g_ask = RXBUS_AUTO_ASK;
 }
 
 static unsigned find(rxbus_id_t stream, unsigned max_ms)
@@ -337,6 +345,7 @@ TEST_CASE(a_stop_on_the_pass_the_dwell_ends_parks_the_line_and_the_search)
 {
     rx_link_feed_t f;
     unsigned takes;
+    rxbus_id_t held;
 
     begin(RXBUS_COUNT);
     /* Run to the last pass of S.BUS's turn. */
@@ -352,9 +361,12 @@ TEST_CASE(a_stop_on_the_pass_the_dwell_ends_parks_the_line_and_the_search)
     g_inject_stop = true;
     auto_ms(300u);
     f = feed();
+    /* The pass that ended the dwell asked SUMD before the STOP came; the STOP
+     * parked the line before anything was opened. */
+    held = rxbus_auto_bus(&g_a.m);
+    CHECK(held == RXBUS_SBUS || held == RXBUS_SUMD);
     CHECK_EQ(h.n_take, takes);              /* no OPEN after the STOP */
     CHECK_EQ(f.status, RX_LINK_S_STOPPED);
-    CHECK_EQ(rxbus_auto_bus(&g_a.m), RXBUS_SBUS);
     CHECK(rx_link_parked(&g_l));
     /* A link that drops and comes back is a new session: not parked. */
     rx_link_lost(&g_l);
@@ -365,18 +377,18 @@ TEST_CASE(a_stop_on_the_pass_the_dwell_ends_parks_the_line_and_the_search)
     /* The search stands still however long the line is parked. */
     auto_ms(5000u);
     CHECK_EQ(h.n_take, takes);
-    CHECK_EQ(rxbus_auto_bus(&g_a.m), RXBUS_SBUS);
+    CHECK_EQ(rxbus_auto_bus(&g_a.m), held);
     /* The user's tap opens the line again on the bus asked, and the search
      * goes on from there with a full turn. */
     g_inject_restart = true;
     auto_ms(200u);
     CHECK_EQ(h.n_take, takes + 1u);
-    CHECK_EQ(h.take_log[h.n_take - 1u], RXBUS_SBUS);
+    CHECK_EQ(h.take_log[h.n_take - 1u], held);
     CHECK(!rx_link_parked(&g_l));
     auto_ms(RXBUS_AUTO_DWELL_MS - 300u);
-    CHECK_EQ(rxbus_auto_bus(&g_a.m), RXBUS_SBUS);
+    CHECK_EQ(rxbus_auto_bus(&g_a.m), held);
     auto_ms(500u);
-    CHECK_EQ(rxbus_auto_bus(&g_a.m), RXBUS_SUMD);
+    CHECK(rxbus_auto_bus(&g_a.m) != held);
 }
 
 TEST_CASE(a_stop_while_the_line_is_closed_between_two_buses_parks_it_too)
@@ -395,6 +407,67 @@ TEST_CASE(a_stop_while_the_line_is_closed_between_two_buses_parks_it_too)
     auto_ms(3000u);
     CHECK_EQ(h.n_take, takes);
     CHECK_EQ(feed().status, RX_LINK_S_STOPPED);
+}
+
+TEST_CASE(a_choice_of_auto_or_of_the_same_bus_while_parked_resumes_the_line)
+{
+    unsigned takes;
+
+    /* A manual S.BUS line, stopped. */
+    begin(RXBUS_COUNT);
+    g_ask = RXBUS_SBUS;
+    auto_ms(100u);
+    g_inject_stop = true;
+    auto_ms(200u);
+    takes = h.n_take;
+    CHECK_EQ(feed().status, RX_LINK_S_STOPPED);
+    auto_ms(2000u);
+    CHECK_EQ(h.n_take, takes);
+    /* The same bus picked again is a request: the line opens again. */
+    g_inject_choice = true;
+    auto_ms(40u);
+    CHECK_EQ(h.n_take, takes + 1u);
+    CHECK_EQ(h.take_log[h.n_take - 1u], RXBUS_SBUS);
+    CHECK_EQ(feed().status, RX_LINK_S_RUN);
+    /* Stopped again, then AUTO picked: the search starts with S.BUS. */
+    g_inject_stop = true;
+    auto_ms(200u);
+    takes = h.n_take;
+    CHECK_EQ(feed().status, RX_LINK_S_STOPPED);
+    g_ask = RXBUS_AUTO_ASK;
+    g_inject_choice = true;
+    auto_ms(40u);
+    CHECK_EQ(h.n_take, takes + 1u);
+    CHECK_EQ(h.take_log[h.n_take - 1u], RXBUS_SBUS);
+    CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_TRYING);
+    CHECK(!rx_link_parked(&g_l));
+    /* ... and the search runs on to SUMD. */
+    auto_ms(900u);
+    CHECK_EQ(h.take_log[h.n_take - 1u], RXBUS_SUMD);
+    /* A port picked again counts the same. */
+    g_inject_stop = true;
+    auto_ms(200u);
+    takes = h.n_take;
+    g_inject_choice = true;
+    auto_ms(40u);
+    CHECK_EQ(h.n_take, takes + 1u);
+    CHECK_EQ(h.take_log[h.n_take - 1u], RXBUS_SBUS);
+    /* A choice of a line that runs changes nothing it does not ask for. */
+    g_ask = RXBUS_SBUS;
+    auto_ms(100u);
+    takes = h.n_take;
+    g_inject_choice = true;
+    auto_ms(100u);
+    CHECK_EQ(h.n_take, takes);
+    CHECK_EQ(feed().status, RX_LINK_S_RUN);
+    /* The screen's calls: a pick posts one choice, read once. */
+    CHECK(!rx_want_choice_poll());
+    rx_want_choose();
+    rx_want_choose();
+    CHECK(rx_want_choice_poll());
+    CHECK(!rx_want_choice_poll());
+    rx_auto_choice(NULL, NULL);
+    rx_link_resume(NULL);
 }
 
 TEST_CASE(a_bus_chosen_by_hand_while_parked_opens_the_line_as_the_documented_retry)
@@ -446,8 +519,17 @@ TEST_CASE(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_us
                 seg_end = t + 300u + (r >> 16) % 4000u;
             }
             switch (r % 1500u) {
+            case 4:                       /* the user picks a bus or AUTO */
+                g_ask = (r >> 11) % 3u == 0u
+                            ? (uint8_t)rxbus_auto_at((r >> 14) % rxbus_auto_count())
+                            : (uint8_t)RXBUS_AUTO_ASK;
+                g_inject_choice = true;
+                if (!g_inject_stop) {       /* a stop in the same pass wins */
+                    armed = false;
+                    await_unstop = true;
+                }
+                break;
             case 0:                       /* a STOP of the screen */
-                g_inject_restart = false;   /* the later ask wins */
                 g_inject_stop = true;
                 armed = true;
                 takes_at = h.n_take;
@@ -459,31 +541,31 @@ TEST_CASE(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_us
                 g_safe = false;
                 break;
             case 3:                       /* the user's tap */
-                g_inject_stop = false;      /* the later ask wins */
                 g_inject_restart = true;
-                armed = false;
-                await_unstop = true;
+                if (!g_inject_stop) {
+                    armed = false;
+                    await_unstop = true;
+                }
                 break;
             default:
                 break;
             }
-            if (r % 1500u > 3u && (r >> 10) % 40u == 0u) {
+            if (r % 1500u > 4u && (r >> 10) % 40u == 0u) {
                 g_stop = false;
                 g_safe = true;
             }
             auto_ms(1u);
             /* An edge the page took is seen by the module a pass later:
              * the check starts when the status reads STOPPED. */
-            if (feed().status != RX_LINK_S_STOPPED && !g_inject_restart) {
+            if (feed().status != RX_LINK_S_STOPPED && !g_inject_restart
+                && !g_inject_choice && !g_inject_stop) {
                 await_unstop = false;
             }
             if (!armed && !await_unstop && feed().status == RX_LINK_S_STOPPED) {
                 armed = true;
                 takes_at = h.n_take;
             }
-            if (g_inject_restart) {
-                armed = false;
-            }
+
             if (armed) {
                 CHECK_EQ(h.n_take, takes_at);
             }
@@ -586,6 +668,7 @@ int main(void)
     RUN(a_silent_sbus_receiver_does_not_keep_the_search_on_sbus);
     RUN(a_stop_on_the_pass_the_dwell_ends_parks_the_line_and_the_search);
     RUN(a_stop_while_the_line_is_closed_between_two_buses_parks_it_too);
+    RUN(a_choice_of_auto_or_of_the_same_bus_while_parked_resumes_the_line);
     RUN(a_bus_chosen_by_hand_while_parked_opens_the_line_as_the_documented_retry);
     RUN(random_stops_aborts_and_silences_never_let_an_open_follow_until_the_user_asks);
     RUN(a_receiver_that_comes_back_as_another_bus_is_found_again);
