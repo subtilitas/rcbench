@@ -381,10 +381,28 @@ TEST_CASE(a_token_sends_its_command_at_most_four_times_when_no_answer_comes)
     }
     CHECK_EQ(g_cmds[LINK_RX_OP_REFORMAT], RX_LINK_CMD_TRIES);
     CHECK(!g_l.tok);
-    for (uint32_t t = 0u; t < 1000u; t += 5u) {
+    /* The outcome is shown as a refusal is, the line is parked and nothing
+     * goes again until the user asks. */
+    {
+        rx_link_feed_t f;
+
+        rx_link_feed(&g_l, 6000u, &f);
+        CHECK_EQ(f.status, RX_LINK_S_REFUSED);
+        CHECK_EQ(f.refusal, RX_LINK_REF_NO_REPLY);
+        CHECK(rx_link_parked(&g_l));
+    }
+    for (uint32_t t = 0u; t < 3000u; t += 5u) {
         (void)rx_link_service(&g_l, 7000u + t, scripted, NULL);
     }
     CHECK_EQ(g_cmds[LINK_RX_OP_REFORMAT], RX_LINK_CMD_TRIES);
+    CHECK_EQ(g_cmds[LINK_RX_OP_CLOSE], 0u);
+    /* A tap gives a fresh token. */
+    rx_link_restart(&g_l);
+    CHECK(!rx_link_parked(&g_l));
+    for (uint32_t t = 0u; t < 4000u; t += 5u) {
+        (void)rx_link_service(&g_l, 11000u + t, scripted, NULL);
+    }
+    CHECK_EQ(g_cmds[LINK_RX_OP_REFORMAT], 2u * RX_LINK_CMD_TRIES);
 }
 
 TEST_CASE(a_restart_while_the_page_is_free_opens_at_once)
@@ -873,7 +891,7 @@ TEST_CASE(every_state_line_fits_the_three_rows_of_the_state_card)
     const ui_text_id_t ids[] = { TX_AN_WHY_DOWN, TX_AN_WHY_NO_PAGE,
                                  TX_AN_WHY_OPENING, TX_AN_WHY_HELD,
                                  TX_AN_WHY_UNSAFE, TX_AN_WHY_NO_PIN,
-                                 TX_AN_WHY_REFUSED, TX_AN_WHY_STOPPED,
+                                 TX_AN_WHY_REFUSED, TX_AN_WHY_NO_REPLY, TX_AN_WHY_STOPPED,
                                  TX_AN_WHY_NOT_BACK, TX_AN_WHY_SILENT,
                                  TX_AN_WHY_FAILSAFE, TX_AN_WHY_LOST,
                                  TX_AN_WHY_LIVE };

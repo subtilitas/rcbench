@@ -19,6 +19,10 @@ history is in git.
   park, cancels it. A page that reads STOPPED with no token stays STOPPED,
   whatever stopped it. A STOP whose answer is lost followed by an ask leaves
   the page STOPPED; the next ask opens it.
+- A token whose command gets no answer in 4 sends is an outcome like a
+  refusal: the state line reads `The IOmcu did not answer. Tap to retry.`, the
+  line stays as it is, nothing is sent again, and the bus search stands still
+  until a tap or a choice gives a new token.
 - Link 4.54: RX_CTL takes the operation REFORMAT. The held port's line changes
   bus (baud, character format, input inversion, idle pull) and listens with
   the pin still the page's, so the port's PWM does not come back between two

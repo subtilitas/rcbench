@@ -84,7 +84,10 @@ auf. Eine Page, die STOPPED meldet, bleibt STOPPED bis zur nächsten Anfrage
 des Nutzers, was auch immer sie gestoppt hat: der STOP des Panels, der
 Sicherheits-Stopp, eine Stop-Flanke oder die Page, die die Leitung abgibt.
 Ein STOP, dessen Antwort verloren geht, und eine Anfrage gleich danach lassen
-die Page auf STOPPED; die nächste Wahl oder der nächste Tipp öffnet sie. Ein Portwechsel beginnt die Suche wieder bei S.BUS.
+die Page auf STOPPED; die nächste Wahl oder der nächste Tipp öffnet sie. Ein Kommando, das in 4 Sendungen keine Antwort bekommt, endet ebenso: Die
+Zustandszeile lautet `IOmcu antwortet nicht. Tippen für neuen Versuch.`, die
+Leitung bleibt, wie sie ist, nichts wird erneut gesendet, und die Suche steht
+still bis zu einem Tipp oder einer Wahl. Ein Portwechsel beginnt die Suche wieder bei S.BUS.
 
 Ein Decoder nimmt nur Frames mit eigenem Anfang und eigenem Ende oder eigener
 CRC an, deshalb gibt der Datenstrom eines Busses am Decoder eines anderen

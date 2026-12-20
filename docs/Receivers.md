@@ -77,7 +77,9 @@ the search on a line that runs and is not parked; each ask gives one command
 it. A page that reads STOPPED stays STOPPED until the user asks, whatever
 stopped it: the panel's STOP, the safety stop, a stop edge or the page giving
 the line up. A STOP whose answer is lost and an ask made right after it leave
-the page STOPPED; the next choice or tap opens it. A
+the page STOPPED; the next choice or tap opens it. A command that gets no answer in 4 sends ends the same way: the state
+line reads `The IOmcu did not answer. Tap to retry.`, the line stays as it is,
+nothing is sent again and the search stands still until a tap or a choice. A
 change of port begins the search again at S.BUS.
 
 A decoder takes only frames with its own start and its own tail or CRC, so a

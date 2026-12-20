@@ -133,6 +133,7 @@ static uint32_t hk_ppm(void *c)
     return 0u;
 }
 
+static unsigned g_drop_cmd;    /* REFORMATs to lose before the page sees them */
 static unsigned g_lose_reply;  /* exchanges the IOmcu executes and whose answer is lost */
 
 static int xchg_exec(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
@@ -150,6 +151,11 @@ static int xchg_exec(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
         return (int)LINK_NACK_BAD_PAGE;
     }
     if (x->write) {
+        if (x->page == LINK_PAGE_RX_CTL && x->off == LINK_RC_W_CMD
+            && x->regs[0] == (uint16_t)LINK_RX_OP_REFORMAT && g_drop_cmd > 0u) {
+            --g_drop_cmd;
+            return RX_LINK_NO_ANSWER;
+        }
         if (x->page == LINK_PAGE_RX_CTL && x->off == LINK_RC_W_ACK
             && g_no_ack > 0) {
             --g_no_ack;
@@ -211,6 +217,7 @@ static void rig_fresh(rxbus_id_t id)
     g_bad_page = false;
     g_drop = 0u;
     g_lose_reply = 0u;
+    g_drop_cmd = 0u;
     g_exch = 0u;
     CHECK(rx_port_init(&g_p, &x));
     rxbus_set_init(&g_set);

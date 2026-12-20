@@ -78,6 +78,9 @@ extern "C" {
 #define RX_LINK_CMD_TRIES 4u
 /** @brief A STOP is sent again this many times after a BAD_VALUE. */
 #define RX_LINK_URGENT_TRIES 6u
+/** @brief The feed's @c refusal when the IOmcu did not answer an OPEN or
+ *         REFORMAT in RX_LINK_CMD_TRIES sends; not a link_rx_ref_t. */
+#define RX_LINK_REF_NO_REPLY 0xFFu
 /** @brief An exchange without an answer. */
 #define RX_LINK_NO_ANSWER (-1)
 /** @brief An exchange answered with ACK or DATA; a NACK's reason is above 0. */
@@ -177,6 +180,8 @@ typedef struct {
     bool     tok_force;    /**< the REFORMAT goes although the page runs the
                                 bus asked                                   */
     uint8_t  tok_tries;    /**< sends of the command without a usable answer */
+    bool     gave_up;      /**< the last token ran out of sends unanswered; the
+                                line is parked until the user asks          */
     bool     parked;       /**< a stop, from this end or the page's, and no
                                 ask of the user since                       */
     uint8_t  stop_tries;   /**< BAD_VALUE answers to it so far              */

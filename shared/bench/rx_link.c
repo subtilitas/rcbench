@@ -94,6 +94,7 @@ static void ask_token(rx_link_t *l, bool force)
     l->tok_force = force;
     l->tok_tries = 0u;
     l->parked = false;
+    l->gave_up = false;
     l->stop_owed = false;
     l->refused = false;
     l->poll_now = true;
@@ -113,6 +114,7 @@ void rx_link_want(rx_link_t *l, bool open, uint8_t port, rxbus_t *bus)
     l->want_port = (uint8_t)(port & 3u);
     if (!open) {
         l->tok = false;           /* leaving: nothing is owed */
+        l->gave_up = false;
         l->refused = false;
     }
     if (asked) {
@@ -161,6 +163,7 @@ void rx_link_lost(rx_link_t *l)
     l->seen = false;
     l->tok = false;
     l->parked = false;
+    l->gave_up = false;
     l->stop_owed = false;
     l->open_sent = false;
     l->polled = false;
@@ -174,6 +177,7 @@ void rx_link_stop(rx_link_t *l)
         l->stop_owed = true;
         l->stop_tries = 0u;
         l->parked = true;         /* until the user asks again */
+        l->gave_up = false;       /* the stop is the state to show */
         l->tok = false;           /* an ask before the STOP is void */
     }
 }
@@ -412,6 +416,7 @@ static void read_status(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
         && (!was_seen || was != LINK_RX_STOPPED
             || l->regs[LINK_RC_T_MS] < was_t_ms)) {
         l->parked = true;
+        l->gave_up = false;
         l->tok = false;
     }
     /* A line the page gave up without a CLOSE of this end's is a stop too. */
@@ -460,7 +465,14 @@ static int send_cmd(rx_link_t *l, link_rx_op_t op, rx_link_xchg_fn xchg,
             l->refused = true;     /* a NACK: the page does not take it */
             l->refused_ms = l->now_ms;
         }
-        if (!again || ++l->tok_tries >= RX_LINK_CMD_TRIES) {
+        if (again && ++l->tok_tries >= RX_LINK_CMD_TRIES) {
+            /* No answer in RX_LINK_CMD_TRIES sends: an outcome like a
+             * refusal.  The line stays as it is, nothing is retried and the
+             * search stands still until the user asks. */
+            l->gave_up = true;
+            l->parked = true;
+        }
+        if (!again || l->gave_up) {
             l->tok = false;
         }
     }
@@ -641,6 +653,9 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
         out->status = RX_LINK_S_DOWN;
     } else if (!l->has_page) {
         out->status = RX_LINK_S_NO_PAGE;
+    } else if (l->gave_up && l->want_open) {
+        out->status = RX_LINK_S_REFUSED;
+        out->refusal = RX_LINK_REF_NO_REPLY;
     } else if (stopped) {
         out->status = RX_LINK_S_STOPPED;
     } else if (!l->known || !holds(l)) {

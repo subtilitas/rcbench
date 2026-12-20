@@ -1096,6 +1096,9 @@ static const char *why_text(void)
     case RX_LINK_S_STOPPED:  return TR(AN_WHY_STOPPED);
     case RX_LINK_S_NOT_BACK: return TR(AN_WHY_NOT_BACK);
     case RX_LINK_S_REFUSED:
+        if (s.refusal == RX_LINK_REF_NO_REPLY) {
+            return TR(AN_WHY_NO_REPLY);
+        }
         switch ((link_rx_ref_t)s.refusal) {
         case LINK_RX_REF_BUSY:
         case LINK_RX_REF_HELD:   return TR(AN_WHY_HELD);

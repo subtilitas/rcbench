@@ -953,6 +953,43 @@ TEST_CASE(no_open_or_reformat_goes_without_a_token_newer_than_the_last_stop)
     }
 }
 
+TEST_CASE(a_reformat_that_gets_no_answer_four_times_parks_the_search_and_a_tap_goes_on)
+{
+    rx_link_feed_t f;
+    unsigned takes;
+    rxbus_id_t on;
+
+    begin(RXBUS_COUNT);
+    auto_ms(300u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    g_drop_cmd = RX_LINK_CMD_TRIES;       /* the next step's REFORMATs are lost */
+    auto_ms(1500u);
+    f = feed();
+    CHECK_EQ(g_drop_cmd, 0u);
+    CHECK_EQ(f.status, RX_LINK_S_REFUSED);
+    CHECK_EQ(f.refusal, RX_LINK_REF_NO_REPLY);
+    CHECK(rx_link_parked(&g_l));
+    CHECK(!g_l.tok);
+    /* The line stays as it is, nothing goes again and the search stands
+     * still. */
+    takes = h.n_take;
+    on = rxbus_auto_bus(&g_a.m);
+    auto_ms(6000u);
+    CHECK_EQ(h.n_take, takes);
+    CHECK_EQ(rxbus_auto_bus(&g_a.m), on);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    CHECK_EQ(h.gives, 0u);
+    /* A tap gives a fresh token: the bus asked is opened and the search
+     * runs again. */
+    g_inject_restart = true;
+    auto_ms(100u);
+    CHECK(!rx_link_parked(&g_l));
+    CHECK_EQ(h.n_take, takes + 1u);
+    CHECK(feed().status != RX_LINK_S_REFUSED);
+    auto_ms(RXBUS_AUTO_DWELL_MS + 200u);
+    CHECK(rxbus_auto_bus(&g_a.m) != on);
+}
+
 TEST_CASE(a_receiver_that_comes_back_as_another_bus_is_found_again)
 {
     (void)find(RXBUS_CRSF, 3000u);
@@ -1061,6 +1098,7 @@ int main(void)
     RUN(a_choice_of_auto_or_of_the_same_bus_while_parked_resumes_the_line);
     RUN(a_bus_chosen_by_hand_while_parked_opens_the_line_as_the_documented_retry);
     RUN(no_open_or_reformat_goes_without_a_token_newer_than_the_last_stop);
+    RUN(a_reformat_that_gets_no_answer_four_times_parks_the_search_and_a_tap_goes_on);
     RUN(a_receiver_that_comes_back_as_another_bus_is_found_again);
     RUN(a_change_of_port_or_a_chosen_bus_stops_the_search);
     RUN(a_line_the_iomcu_refuses_waits_and_does_not_count_the_dwell);

@@ -1625,6 +1625,9 @@ UI_TEXT(AN_WHY_NO_PIN, 57,
 UI_TEXT(AN_WHY_REFUSED, 57,
     "The IOmcu refused the line. Tap to retry.",
     "IOmcu lehnt die Leitung ab. Tippen für neuen Versuch.")
+UI_TEXT(AN_WHY_NO_REPLY, 57,
+    "The IOmcu did not answer. Tap to retry.",
+    "IOmcu antwortet nicht. Tippen für neuen Versuch.")
 UI_TEXT(AN_WHY_STOPPED, 57,
     "Line parked after a stop. Tap to listen again.",
     "Leitung nach Stopp geparkt. Tippen zum Hören.")
