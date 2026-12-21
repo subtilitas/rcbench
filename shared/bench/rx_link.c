@@ -545,31 +545,34 @@ static link_rx_op_t wanted_op(rx_link_t *l)
 }
 
 /**
- * @brief Reads one block and acknowledges it.
+ * @brief Reads the oldest block and acknowledges it.
  * @param l      The module.
  * @param now_ms The time, ms.
  * @param xchg   The carrier.
  * @param ctx    Its context.
- * @return The exchanges made.
+ * @param more   Set true when a new block was taken and its
+ *               acknowledgement answered: another may wait behind it.
+ * @return The exchanges made: 1, or 2 with the acknowledgement.
  */
-static unsigned read_data(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
-                          void *ctx)
+static unsigned read_block(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
+                           void *ctx, bool *more)
 {
     const rx_link_xfer_t x = { false, LINK_PAGE_RX_DATA, 0u, LINK_RD_COUNT,
                                { 0u } };
     uint16_t regs[LINK_RD_COUNT] = { 0u };
-    unsigned n = 1u;
+    bool fresh;
     uint16_t seq;
 
-    l->data_ms = now_ms;
+    *more = false;
     if (exchange(l, &x, regs, xchg, ctx) != RX_LINK_ACK) {
-        return n;
+        return 1u;
     }
     seq = regs[0];
     if (seq == 0u) {
-        return n;
+        return 1u;
     }
-    if (seq != l->last_seq) {
+    fresh = seq != l->last_seq;
+    if (fresh) {
         take_block(l, regs, now_ms);
         l->last_seq = seq;
     }
@@ -580,15 +583,57 @@ static unsigned read_data(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
         const int r = exchange(l, &ack, none, xchg, ctx);
 
         l->ack_owed = r == RX_LINK_NO_ANSWER;
-        ++n;
+        /* The same block again is an acknowledgement that did not arrive:
+         * sent again, and the drain ends with it. */
+        *more = fresh && r == RX_LINK_ACK;
+    }
+    return 2u;
+}
+
+/**
+ * @brief Reads the blocks that wait, oldest first, and acknowledges each:
+ *        up to RX_LINK_DRAIN_MAX blocks and within the exchanges @p room
+ *        leaves.  It ends at a read that finds no block or the block
+ *        already taken, at an exchange without an ACK, and when the halt
+ *        hook says a stop came in.
+ * @param l      The module.
+ * @param now_ms The time, ms.
+ * @param room   The exchanges the call has left, 2 or more.
+ * @param xchg   The carrier.
+ * @param ctx    Its context.
+ * @return The exchanges made, at most @p room.
+ */
+static unsigned read_data(rx_link_t *l, uint32_t now_ms, unsigned room,
+                          rx_link_xchg_fn xchg, void *ctx)
+{
+    unsigned n = 0u;
+    unsigned blocks = 0u;
+    bool more = true;
+
+    l->data_ms = now_ms;
+    while (more && blocks < RX_LINK_DRAIN_MAX && n + 2u <= room) {
+        if (blocks != 0u && l->halt != NULL && l->halt(l->halt_ctx)) {
+            break;      /* a stop: the pass goes on to it */
+        }
+        n += read_block(l, now_ms, xchg, ctx, &more);
+        ++blocks;
     }
     return n;
+}
+
+void rx_link_set_halt(rx_link_t *l, bool (*halt)(void *ctx), void *ctx)
+{
+    if (l != NULL) {
+        l->halt = halt;
+        l->halt_ctx = ctx;
+    }
 }
 
 unsigned rx_link_service(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
                          void *ctx)
 {
     unsigned n = 0u;
+    unsigned ctl = 0u;
 
     if (l == NULL || xchg == NULL) {
         return 0u;
@@ -603,18 +648,22 @@ unsigned rx_link_service(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
             ask_token(l, true);   /* the ask stands and nothing stopped it */
         }
     }
+    /* Status reads and commands: at most RX_LINK_CTL_MAX a call; the
+     * blocks of RX_DATA have the rest of RX_LINK_PASS_MAX. */
     while (n < RX_LINK_PASS_MAX && l->up && l->has_page) {
         const uint32_t every = !l->known || !holds(l)
                                    ? RX_LINK_IDLE_MS : RX_LINK_STATUS_MS;
 
         if (!l->known || l->poll_now
             || !l->polled || DUE(now_ms, l->status_ms, every)) {
-            if (l->polled && l->tries >= RX_LINK_RETRIES
-                && !DUE(now_ms, l->status_ms, RX_LINK_POLL_MS)) {
+            if (ctl >= RX_LINK_CTL_MAX
+                || (l->polled && l->tries >= RX_LINK_RETRIES
+                    && !DUE(now_ms, l->status_ms, RX_LINK_POLL_MS))) {
                 break;
             }
             read_status(l, now_ms, xchg, ctx);
             ++n;
+            ++ctl;
             continue;
         }
         if (l->stop_owed) {
@@ -623,10 +672,13 @@ unsigned rx_link_service(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
             } else if (l->stop_tries >= RX_LINK_URGENT_TRIES) {
                 l->stop_owed = false;     /* the STOP never got through */
                 l->parked = false;
+            } else if (ctl >= RX_LINK_CTL_MAX) {
+                break;
             } else {
                 const int r = send_cmd(l, LINK_RX_OP_STOP, xchg, ctx);
 
                 ++n;
+                ++ctl;
                 if (r == (int)LINK_NACK_BAD_VALUE) {
                     ++l->stop_tries;
                 } else if (r == RX_LINK_ACK) {
@@ -639,15 +691,19 @@ unsigned rx_link_service(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
             const link_rx_op_t op = wanted_op(l);
 
             if (op != LINK_RX_OP_NONE) {
+                if (ctl >= RX_LINK_CTL_MAX) {
+                    break;
+                }
                 (void)send_cmd(l, op, xchg, ctx);
                 ++n;
+                ++ctl;
                 continue;
             }
         }
-        /* A read and its acknowledgement go together: two slots. */
+        /* A read and its acknowledgement go together: two slots a block. */
         if (state(l) == LINK_RX_RUN && n + 2u <= RX_LINK_PASS_MAX
             && DUE(now_ms, l->data_ms, RX_LINK_POLL_MS)) {
-            n += read_data(l, now_ms, xchg, ctx);
+            n += read_data(l, now_ms, RX_LINK_PASS_MAX - n, xchg, ctx);
             continue;
         }
         break;

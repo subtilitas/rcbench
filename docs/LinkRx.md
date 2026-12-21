@@ -108,12 +108,14 @@ A frame of 16 channels is 34 edges, 68 bytes: a record of 56 bytes, which with
 its header fills a block, and a record of 12 bytes in the next block. That is 2
 blocks a frame, 111 blocks a second at 18ms frames, 89 at 22.5ms and 50 at
 40ms. A frame of 8 channels at 22.5ms is 18 edges, 36 bytes, 1 block and 44
-blocks a second. The IOmcu hands the panel at most 100 blocks a second
-([Receivers](Receivers.md)); a 16-channel stream at 18ms is above it, a full
-queue drops whole records and counts them in `DROPPED`, and the decoder drops
-the frame the record belonged to. The panel counts the frames in progress that a lost or
-dropped record cut (FRAMES DROPPED on RECEIVER, [PPM](Receivers.md#ppm)).
-Whether such a stream is carried whole is not measured. The ring of 2048 entries holds 1.08s of that stream. The IOmcu's pass
+blocks a second. The panel takes up to 4 blocks a pass of its control task
+([Rates](#rates)), so a 16-channel stream at 18ms is carried whole while that
+pass stays under 36ms. Above that a full queue drops whole records and counts
+them in `DROPPED`, and the decoder drops the frame the record belonged to. The
+panel counts the frames in progress that a lost or dropped record cut (FRAMES
+DROPPED on RECEIVER, [PPM](Receivers.md#ppm)). The host suite carries a
+16-channel stream at 18ms whole for 10s with the panel's pass at 18ms and at
+25ms (`test_rx_link_rate`); on the bench this is not measured. The ring of 2048 entries holds 1.08s of that stream. The IOmcu's pass
 time with the line open on bus 7 and the wire's edge jitter are not measured.
 
 ## ARM, supply and stops
@@ -152,10 +154,12 @@ burst; a burst is stored as records of up to 56 bytes.
 | 6 on | the data |
 
 A block is 62 bytes of whole records, then bytes of 0. A record is never cut
-across two blocks. The records of a pass are sealed at its end, so a block holds
-what one or a few passes received. The queue holds 4 blocks. A record that does
-not fit a full queue is dropped and counted in `DROPPED`; the next record stored
-carries flag 4.
+across two blocks. At the end of a pass the block being filled is sealed when no
+sealed block waits. While sealed blocks wait it stays open and takes the records
+of the next passes, until a record does not fit or the panel acknowledges a
+block: then it is sealed behind the blocks that wait. The queue holds 16 sealed
+blocks and the open one. A record that does not fit a full queue is dropped and
+counted in `DROPPED`; the next record stored carries flag 4.
 
 The panel stamps the bytes of a record at one character time apart from the
 record's stamp. A record that continues the one before (flag 3, no flag 2 or 4)
@@ -181,13 +185,52 @@ the ring's drain takes on the chip is not measured.
 consumes nothing, so a reply that is lost loses nothing. The panel releases the
 block by writing its sequence number to `RX_CTL` register 4. A sequence number
 that is not the oldest block's is counted in `STALE_ACKS` and releases nothing.
-An acknowledgement that frees room in a full queue also seals the record that
-waited for it, while the page is parked too.
+An acknowledgement also seals the open block behind the blocks that wait, while
+the page is parked too.
 Sequence numbers run 1 to 65535 and then 1 again; 0 means no block waits.
 
-Bus time of a block: 1 request, 8 data frames and 1 acknowledgement, about
-1.6ms (0.155ms a frame, [Budget](Link.md#budget)). An S.BUS frame every 7ms is
-one block of 31 bytes, 11% of the bus at 71 blocks a second.
+Bus time of a block: a read of 32 registers is 2 exchanges of 16 (a READ and a
+READ_HELD), each 1 request and 4 data frames, and the acknowledgement is 1 write
+and 1 answer: 12 frames, about 1.86ms (0.155ms a frame, [Budget](Link.md#budget)).
+A read that finds no block is 10 frames, 1.55ms. An S.BUS frame every 7ms is a
+record of 31 bytes, 143 records a second. Two share a block whenever a block
+waits, so the stream is 72 to 143 blocks a second, 13% to 27% of the bus.
+
+### Rates
+
+Each pass of the panel's control task reads the blocks that wait, oldest first,
+and acknowledges each: up to 4 blocks (`RX_LINK_DRAIN_MAX`), at most every 5ms.
+The drain ends at a read that finds no new block, at an exchange that gets no
+answer or a refusal, and at a stop or a disarm applied during it. A record in
+the open block waits no longer than the blocks ahead of it: the acknowledgement
+of the first of them seals it, and the same drain reads it unless the drain has
+reached 4 blocks. A stream is carried whole while it needs no more than 4 blocks
+a pass: 222 blocks a second at an 18ms pass and 160 at a 25ms pass, with the
+queue of 16 blocks for bursts. The panel's pass time on the bench is not
+measured.
+
+| Stream | Record | Blocks a frame | Blocks a 25ms pass, at most | Carried whole |
+|---|---|---|---|---|
+| S.BUS, 7ms | 31 bytes | 1; 1/2 while a block waits | 3 | yes |
+| S.BUS, 10ms | 31 bytes | 1; 1/2 while a block waits | 2 | yes |
+| SUMD 8 channels, 10ms | 27 bytes | 1; 1/2 while a block waits | 2 | yes |
+| SUMD 16 channels, 10ms | 43 bytes | 1 | 3 | yes |
+| SUMD 32 channels, 10ms | 62 and 19 bytes | 2 | 6 | no |
+| CRSF, 150Hz | 32 bytes | 1 | 4 | yes |
+| CRSF, 250Hz and 500Hz | 32 bytes | 1 | 7 and 13 | no |
+| PPM 8 channels, 22.5ms | 42 bytes | 1 | 2 | yes |
+| PPM 16 channels, 18ms | 62 and 18 bytes | 2 | 4 | yes |
+
+The host suite holds the rows S.BUS at 7ms, 8ms and 10ms, SUMD 16 channels and
+PPM 16 channels, with the panel's pass at 18ms and at 25ms, for 10s each
+(`test_rx_link_rate`).
+
+Not carried whole, a current limitation: SUMD with 32 channels at 10ms needs 200
+blocks a second, CRSF at 250Hz 250 and at 500Hz 500. That is more than the 4
+blocks a pass the panel takes at a pass of 20ms, 16ms and 8ms or longer, and
+37%, 47% and 93% of the CAN bus's time at 1.86ms a block. The queue fills,
+whole records are dropped and counted in `DROPPED`, and RATE reads less than
+the source's rate.
 
 ## Registers
 
@@ -406,9 +449,8 @@ the last good frame and the pulse ends.
 
 The decoding takes the edges from the line's ring in the same pass that reads
 them for the panel and does not depend on the panel's blocks. A stream that
-fills the 100 blocks a second the panel can read (16 channels at frames under
-20ms, [The PPM bus](#the-ppm-bus-bus-7-from-457)) drops records of `RX_DATA`
-and leaves what `RX_PASS` decodes as it is. A loss the line reports (the ring
+needs more than the 4 blocks a pass the panel reads ([Rates](#rates)) drops
+records of `RX_DATA` and leaves what `RX_PASS` decodes as it is. A loss the line reports (the ring
 written right round) drops the frame in progress and counts in `BAD`.
 
 ### The panel's end

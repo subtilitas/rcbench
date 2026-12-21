@@ -231,13 +231,13 @@ TEST_CASE(a_loss_ends_the_burst_and_marks_the_next_record)
 
 TEST_CASE(a_record_the_queue_refused_is_counted_and_the_next_says_so)
 {
-    rec_t r[8] = { { 0u, 0u, 0u, 0u } };
+    rec_t r[RXU_BLOCK_RING + 4u] = { { 0u, 0u, 0u, 0u } };
     unsigned n;
 
     fresh();
-    /* Fill the queue: 4 sealed blocks of one 56-byte record, and a 5th open
-     * block; the burst after that has nowhere to go. */
-    for (unsigned k = 0; k < 6u; ++k) {
+    /* Fill the queue: RXU_BLOCK_RING sealed blocks of one 56-byte record,
+     * and one more open block; the burst after that has nowhere to go. */
+    for (unsigned k = 0; k < RXU_BLOCK_RING + 2u; ++k) {
         for (unsigned i = 0; i < 56u; ++i) {
             byte_at(10000u * (k + 1u) + i, (uint8_t)i, 0u);
         }
@@ -249,11 +249,11 @@ TEST_CASE(a_record_the_queue_refused_is_counted_and_the_next_says_so)
     CHECK(rxu_block_ack(&blocks, 1u));
     byte_at(900000u, 0x42u, 0u);
     rxu_burst_idle(&bur, 900000u + GAP);
-    n = records(r, 8u);
-    CHECK_EQ(n, 5u);
-    CHECK_EQ(r[4].first, 0x42u);
-    CHECK_EQ(r[4].flags, RXU_F_DROP);
-    CHECK_EQ(bur.bytes, 6u * 56u + 1u);
+    n = records(r, RXU_BLOCK_RING + 4u);
+    CHECK_EQ(n, RXU_BLOCK_RING + 1u);
+    CHECK_EQ(r[RXU_BLOCK_RING].first, 0x42u);
+    CHECK_EQ(r[RXU_BLOCK_RING].flags, RXU_F_DROP);
+    CHECK_EQ(bur.bytes, (RXU_BLOCK_RING + 2u) * 56u + 1u);
 }
 
 TEST_CASE(arguments_that_are_missing_do_nothing)

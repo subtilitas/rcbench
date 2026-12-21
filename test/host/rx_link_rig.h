@@ -1,7 +1,8 @@
 /*
  * The rig of the receiver bus tests: the IOmcu's page (rx_port.c) behind a
- * fake line, the panel's link module (rx_link.c) and one pass of each every
- * millisecond.  Included by test_rx_link.c and test_rx_link_buses.c.
+ * fake line, the panel's link module (rx_link.c), a pass of the page every
+ * millisecond and a pass of the panel every g_panel_ms (5ms unless a case
+ * sets it).  Included by the test_rx_link*.c suites.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -61,6 +62,8 @@ static int g_no_ack;      /* ACK writes to swallow */
 static bool g_bad_page;   /* a board that refuses both pages */
 static unsigned g_drop;   /* exchanges to leave unanswered, from the next */
 static unsigned g_exch;   /* exchanges made */
+static unsigned g_data;   /* of them, reads of RX_DATA and acknowledgements */
+static unsigned g_panel_ms = 5u; /* the panel's pass, ms */
 
 static uint8_t hk_pin(void *c, uint8_t port)
 {
@@ -140,6 +143,11 @@ static int xchg_exec(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 {
     (void)ctx;
     ++g_exch;
+    if (x->page == LINK_PAGE_RX_DATA
+        || (x->write && x->page == LINK_PAGE_RX_CTL
+            && x->off == LINK_RC_W_ACK)) {
+        ++g_data;
+    }
     if (g_drop > 0u) {
         --g_drop;
         return RX_LINK_NO_ANSWER;
@@ -219,6 +227,8 @@ static void rig_fresh(rxbus_id_t id)
     g_lose_reply = 0u;
     g_drop_cmd = 0u;
     g_exch = 0u;
+    g_data = 0u;
+    g_panel_ms = 5u;
     CHECK(rx_port_init(&g_p, &x));
     rxbus_set_init(&g_set);
     g_bus = rxbus_set_get(&g_set, id);
@@ -227,7 +237,8 @@ static void rig_fresh(rxbus_id_t id)
     rx_port_step(&g_p, true, false, now_ms);
 }
 
-/* One ms of both ends: the IOmcu's pass, and every 5th the panel's. */
+/* One ms of both ends: the IOmcu's pass, and every g_panel_ms-th the
+ * panel's. */
 static void ms(unsigned n)
 {
     for (unsigned i = 0; i < n; ++i) {
@@ -235,7 +246,7 @@ static void ms(unsigned n)
         h.now_us += 1000u;
         rx_port_step(&g_p, g_safe, g_stop, now_ms);
         rig_pwm_tick();
-        if (now_ms % 5u == 0u) {
+        if (now_ms % g_panel_ms == 0u) {
             (void)rx_link_service(&g_l, now_ms, xchg, NULL);
         }
     }

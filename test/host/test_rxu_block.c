@@ -1,9 +1,10 @@
 /*
  * The block queue of the receiver line (protocols/rxuart/rxu_block.c): the
  * layout of a record and of a block, where a record that does not fit goes,
- * the queue of 4 sealed blocks, a full queue dropping and saying so, the
- * acknowledgement of the oldest block, a late, repeated and wrong one, and the
- * sequence number across its wrap.
+ * the block being filled kept open while sealed blocks wait and sealed at an
+ * acknowledgement, the queue of RXU_BLOCK_RING sealed blocks, a full queue
+ * dropping and saying so, the acknowledgement of the oldest block, a late,
+ * repeated and wrong one, and the sequence number across its wrap.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -80,6 +81,8 @@ TEST_CASE(records_fill_a_block_to_its_last_byte_and_the_next_opens_another)
     CHECK_EQ(front_byte(31u, &seq), 25u);            /* the 2nd record */
     CHECK_EQ(front_byte(61u, &seq), 24u);            /* its last data byte */
     rxu_block_seal(&b);
+    CHECK_EQ(b.count, 1u);                           /* a block waits: open */
+    rxu_block_flush(&b);
     CHECK_EQ(b.count, 2u);
 }
 
@@ -107,18 +110,19 @@ TEST_CASE(a_full_queue_drops_records_and_the_next_one_stored_says_so)
     const rxu_rec_t big = rec(RXU_REC_DATA_MAX, 0u, 5u, 0u);
 
     rxu_block_init(&b);
-    /* 4 blocks sealed, the 5th being filled. */
+    /* RXU_BLOCK_RING blocks sealed, one more being filled. */
     for (unsigned i = 0; i < RXU_BLOCK_RING + 1u; ++i) {
         CHECK(rxu_block_put(&b, &big));
     }
     CHECK_EQ(b.count, RXU_BLOCK_RING);
     CHECK_EQ(b.cur_used, RXU_BLOCK_BYTES);
-    /* The 6th record has no block to go to. */
+    /* The next record has no block to go to. */
     CHECK(!rxu_block_put(&b, &big));
     CHECK(!rxu_block_put(&b, &big));
     CHECK_EQ(b.dropped, 2u);
     /* Sealing waits for room. */
     rxu_block_seal(&b);
+    rxu_block_flush(&b);
     CHECK_EQ(b.count, RXU_BLOCK_RING);
     CHECK_EQ(b.sealed, RXU_BLOCK_RING);
     /* The host acknowledges the oldest; the block in hand is sealed and the
@@ -146,7 +150,7 @@ TEST_CASE(an_acknowledgement_releases_the_oldest_block_and_nothing_else)
     CHECK_EQ(b.stale_acks, 1u);
     for (unsigned i = 0; i < 3u; ++i) {
         CHECK(rxu_block_put(&b, &a));
-        rxu_block_seal(&b);
+        rxu_block_flush(&b);
     }
     CHECK_EQ(b.count, 3u);
     /* A late or wrong sequence number releases nothing. */
@@ -177,7 +181,7 @@ TEST_CASE(the_sequence_number_wraps_from_65535_to_1)
     b.next_seq = 0xFFFEu;
     for (unsigned i = 0; i < 3u; ++i) {
         CHECK(rxu_block_put(&b, &a));
-        rxu_block_seal(&b);
+        rxu_block_flush(&b);
     }
     CHECK_EQ(rxu_block_front(&b, regs), 0xFFFEu);
     CHECK(rxu_block_ack(&b, 0xFFFEu));
@@ -193,16 +197,63 @@ TEST_CASE(the_ring_of_slots_goes_round)
     const rxu_rec_t a = rec(1u, 0u, 1u, 0u);
 
     rxu_block_init(&b);
-    /* 11 blocks one after the other through 4 slots. */
-    for (unsigned i = 1; i <= 11u; ++i) {
+    /* 2 * RXU_BLOCK_RING + 3 blocks one after the other through the slots. */
+    for (unsigned i = 1; i <= 2u * RXU_BLOCK_RING + 3u; ++i) {
         CHECK(rxu_block_put(&b, &a));
         rxu_block_seal(&b);
         CHECK_EQ(rxu_block_front(&b, regs), i);
         CHECK(rxu_block_ack(&b, (uint16_t)i));
     }
-    CHECK_EQ(b.sealed, 11u);
-    CHECK_EQ(b.acked, 11u);
+    CHECK_EQ(b.sealed, 2u * RXU_BLOCK_RING + 3u);
+    CHECK_EQ(b.acked, 2u * RXU_BLOCK_RING + 3u);
     CHECK_EQ(b.count, 0u);
+}
+
+TEST_CASE(a_block_stays_open_while_an_older_one_waits_and_an_ack_seals_it)
+{
+    uint16_t seq;
+    const rxu_rec_t a = rec(25u, 0u, 1u, 0u);       /* 31 bytes: S.BUS */
+
+    rxu_block_init(&b);
+    /* An empty queue: the end of the pass seals the record alone. */
+    CHECK(rxu_block_put(&b, &a));
+    rxu_block_seal(&b);
+    CHECK_EQ(b.count, 1u);
+    CHECK_EQ(b.cur_used, 0u);
+    /* A block waits: the next pass's record stays open, and so does the
+     * one after it; two fill the block. */
+    CHECK(rxu_block_put(&b, &a));
+    rxu_block_seal(&b);
+    CHECK_EQ(b.count, 1u);
+    CHECK_EQ(b.cur_used, 31u);
+    CHECK(rxu_block_put(&b, &a));
+    rxu_block_seal(&b);
+    CHECK_EQ(b.count, 1u);
+    CHECK_EQ(b.cur_used, RXU_BLOCK_BYTES);
+    /* The acknowledgement of the older one seals it behind, at once. */
+    CHECK_EQ(front_byte(0u, &seq), 25u);
+    CHECK(rxu_block_ack(&b, seq));
+    rxu_block_flush(&b);
+    CHECK_EQ(b.count, 1u);
+    CHECK_EQ(b.cur_used, 0u);
+    CHECK_EQ(front_byte(31u, &seq), 25u);           /* two records */
+    CHECK_EQ(seq, 2u);
+    /* A record that does not fit seals the open block even while others
+     * wait. */
+    CHECK(rxu_block_put(&b, &a));
+    CHECK(rxu_block_put(&b, &a));
+    CHECK(rxu_block_put(&b, &a));
+    CHECK_EQ(b.count, 2u);
+    CHECK_EQ(b.cur_used, 31u);
+    /* Flushing an empty block or a NULL does nothing. */
+    CHECK(rxu_block_ack(&b, 2u));
+    CHECK(rxu_block_ack(&b, 3u));
+    rxu_block_flush(&b);
+    CHECK_EQ(b.count, 1u);
+    CHECK(rxu_block_ack(&b, 4u));
+    rxu_block_flush(&b);
+    CHECK_EQ(b.count, 0u);
+    rxu_block_flush(NULL);
 }
 
 TEST_CASE(sealing_an_empty_block_and_empty_arguments_do_nothing)
@@ -230,6 +281,7 @@ int main(void)
     RUN(an_acknowledgement_releases_the_oldest_block_and_nothing_else);
     RUN(the_sequence_number_wraps_from_65535_to_1);
     RUN(the_ring_of_slots_goes_round);
+    RUN(a_block_stays_open_while_an_older_one_waits_and_an_ack_seals_it);
     RUN(sealing_an_empty_block_and_empty_arguments_do_nothing);
     return test_summary("rxu_block");
 }

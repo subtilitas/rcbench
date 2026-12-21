@@ -6,6 +6,22 @@ history is in git.
 
 ## Unreleased
 
+- Receiver line: a pass of the panel's control task reads every `RX_DATA`
+  block that waits, up to 4 (`RX_LINK_DRAIN_MAX`), each with its
+  acknowledgement, and ends at a read that finds no new block, at an exchange
+  without an answer or with a refusal, and at a stop or disarm applied during
+  it. Status reads and commands stay at 4 exchanges a pass
+  (`RX_LINK_CTL_MAX`); a pass makes at most 10 (`RX_LINK_PASS_MAX`). The IOmcu
+  keeps the block being filled open while sealed blocks wait and seals it at
+  an acknowledgement or when the next record does not fit, so two S.BUS frames
+  share a block; its queue holds 16 blocks (`RXU_BLOCK_RING`), 768 bytes more
+  RAM. On the beta bench one block a pass dropped 0.45% to 0.52% of a GR-16's
+  S.BUS frames at 100Hz and 11.4% of an R8XM's at 125Hz. The host suite now
+  carries S.BUS at 7ms, 8ms and 10ms, SUMD 16 channels at 10ms and PPM 16
+  channels at 18ms whole for 10s with the panel's pass at 18ms and at 25ms
+  (`test_rx_link_rate`). SUMD 32 channels at 10ms and CRSF above 150Hz are
+  not carried whole ([Rates](docs/LinkRx.md#rates)). The link protocol is
+  unchanged.
 - `protocols/ppmin`: decoder core for a PPM (pulse-position modulation) sum
   signal, 4 to 16 channels, fed one edge at a time (1us), both polarities,
   with a glitch filter of 20us, slot ranges of 700us to 2300us and a sync slot
@@ -34,8 +50,7 @@ history is in git.
   nothing. PPM has no failsafe flag (`No failsafe flag on PPM.`), its silence
   timeout is 100ms, BAD SLOT replaces BAD TAIL, and FRAMES DROPPED counts the
   frames a lost or dropped record of edges cut. A frame of 14 to 16 channels
-  takes 2 blocks, so frames under 20ms exceed the 100 blocks a second the IOmcu
-  hands the panel: documented limit, no change to the edge format. RAW DATA
+  takes 2 blocks; the edge format is the same for every channel count. RAW DATA
   holds the slot widths.
 - RECEIVER, RAW DATA on PPM: lists the sync slot, the mark with its polarity
   and one entry a slot (`CH01 1500us`, 8 to a column, 4 to 16 channels), and

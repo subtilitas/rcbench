@@ -111,13 +111,16 @@ Ein Frame mit 16 Kanälen sind 34 Flanken, 68 Bytes: ein Record von 56 Bytes, de
 mit seinem Kopf einen Block füllt, und ein Record von 12 Bytes im nächsten Block.
 Das sind 2 Blöcke je Frame, 111 Blöcke je Sekunde bei 18ms-Frames, 89 bei 22,5ms
 und 50 bei 40ms. Ein Frame mit 8 Kanälen bei 22,5ms sind 18 Flanken, 36 Bytes,
-1 Block und 44 Blöcke je Sekunde. Der IOmcu gibt dem Panel höchstens 100 Blöcke
-je Sekunde ([Empfänger](Receivers-de.md)); ein Strom mit 16 Kanälen bei 18ms
-liegt darüber, eine volle Warteschlange verwirft ganze Records und zählt sie in
-`DROPPED`, und der Decoder verwirft den Frame, zu dem der Record gehörte. Das Panel zählt die laufenden
-Frames, die ein verlorener oder verworfener Record zerschnitten hat (FRAMES
-VERLOREN auf RECEIVER, [PPM](Receivers-de.md#ppm)). Ob ein
-solcher Strom ganz getragen wird, ist nicht gemessen. Der Ring mit 2048
+1 Block und 44 Blöcke je Sekunde. Das Panel nimmt bis zu 4 Blöcke je Durchlauf
+seiner Steuer-Task ([Raten](#raten)); ein Strom mit 16 Kanälen bei 18ms wird
+also ganz getragen, solange dieser Durchlauf unter 36ms bleibt. Darüber
+verwirft eine volle Warteschlange ganze Records und zählt sie in `DROPPED`, und
+der Decoder verwirft den Frame, zu dem der Record gehörte. Das Panel zählt die
+laufenden Frames, die ein verlorener oder verworfener Record zerschnitten hat
+(FRAMES VERLOREN auf RECEIVER, [PPM](Receivers-de.md#ppm)). Die Host-Suite
+trägt einen Strom mit 16 Kanälen bei 18ms 10s lang ganz, mit dem Durchlauf des
+Panels bei 18ms und bei 25ms (`test_rx_link_rate`); an der Bench ist das nicht
+gemessen. Der Ring mit 2048
 Einträgen hält 1,08s dieses Stroms. Die Durchlaufzeit des IOmcu mit der Leitung
 offen auf Bus 7 und der Jitter der Flanken auf dem Draht sind nicht gemessen.
 
@@ -158,11 +161,14 @@ Abstand sind ein Burst; ein Burst wird als Records von bis zu 56 Bytes abgelegt.
 | ab 6 | die Daten |
 
 Ein Block sind 62 Bytes ganzer Records, danach Bytes mit 0. Ein Record wird nie
-über zwei Blöcke geschnitten. Die Records eines Durchlaufs werden an dessen Ende
-versiegelt, ein Block hält also, was ein paar Durchläufe empfangen haben. Die
-Warteschlange hält 4 Blöcke. Ein Record, der in eine volle Warteschlange nicht
-passt, wird verworfen und in `DROPPED` gezählt; der nächste abgelegte Record
-trägt Flag 4.
+über zwei Blöcke geschnitten. Am Ende eines Durchlaufs wird der Block, der sich
+füllt, versiegelt, wenn kein versiegelter Block wartet. Solange versiegelte
+Blöcke warten, bleibt er offen und nimmt die Records der nächsten Durchläufe,
+bis ein Record nicht passt oder das Panel einen Block bestätigt: Dann wird
+er hinter den wartenden Blöcken versiegelt. Die Warteschlange hält 16
+versiegelte Blöcke und den offenen. Ein Record, der in eine volle Warteschlange
+nicht passt, wird verworfen und in `DROPPED` gezählt; der nächste abgelegte
+Record trägt Flag 4.
 
 Das Panel stempelt die Bytes eines Records im Abstand von einer Zeichenzeit
 ab dem Stempel des Records. Ein Record, der den davor fortsetzt (Flag 3, kein
@@ -191,14 +197,55 @@ nicht gemessen.
 nichts, eine verlorene Antwort verliert also nichts. Das Panel gibt den Block
 frei, indem es seine Sequenznummer in `RX_CTL` Register 4 schreibt. Eine
 Sequenznummer, die nicht die des ältesten Blocks ist, wird in `STALE_ACKS`
-gezählt und gibt nichts frei. Eine Bestätigung, die in einer vollen Warteschlange Platz schafft, versiegelt
-auch den Record, der darauf wartete, ebenso bei geparkter Page.
+gezählt und gibt nichts frei. Eine Bestätigung versiegelt auch den offenen Block
+hinter den wartenden Blöcken, ebenso bei geparkter Page.
 Die Sequenznummern laufen von 1 bis 65535 und
 dann wieder 1; 0 heißt, es wartet kein Block.
 
-Buszeit eines Blocks: 1 Anfrage, 8 Datenframes und 1 Bestätigung, etwa 1,6ms
-(0,155ms je Frame, [Budget](Link-de.md#budget)). Ein S.BUS-Frame alle 7ms ist
-ein Block zu 31 Bytes, 11% des Busses bei 71 Blöcken je Sekunde.
+Buszeit eines Blocks: Ein Lesen von 32 Registern sind 2 Austausche zu 16 (ein
+READ und ein READ_HELD), je 1 Anfrage und 4 Datenframes, und die Bestätigung
+ist 1 Schreiben und 1 Antwort: 12 Frames, etwa 1,86ms (0,155ms je Frame,
+[Budget](Link-de.md#budget)). Ein Lesen, das keinen Block findet, sind 10
+Frames, 1,55ms. Ein S.BUS-Frame alle 7ms ist ein Record zu 31 Bytes, 143
+Records je Sekunde. Zwei teilen sich einen Block, wann immer ein Block wartet,
+der Strom ist also 72 bis 143 Blöcke je Sekunde, 13% bis 27% des Busses.
+
+### Raten
+
+Jeder Durchlauf der Steuer-Task des Panels liest die wartenden Blöcke, den
+ältesten zuerst, und bestätigt jeden: bis zu 4 Blöcke (`RX_LINK_DRAIN_MAX`),
+höchstens alle 5ms. Das Leeren endet bei einem Lesen, das keinen neuen Block
+findet, bei einem Austausch ohne Antwort oder mit Ablehnung und bei einem
+Stopp oder Disarm, der währenddessen ankommt. Ein Record im offenen Block wartet
+nicht länger als die Blöcke vor ihm: Die Bestätigung des ersten davon versiegelt
+ihn, und dasselbe Leeren liest ihn, außer es hat 4 Blöcke erreicht. Ein Strom
+wird ganz getragen, solange er nicht mehr als 4 Blöcke je Durchlauf braucht:
+222 Blöcke je Sekunde bei einem Durchlauf von 18ms und 160 bei 25ms, mit der
+Warteschlange von 16 Blöcken für Spitzen. Die Durchlaufzeit des Panels an der
+Bench ist nicht gemessen.
+
+| Strom | Record | Blöcke je Frame | Blöcke je Durchlauf von 25ms, höchstens | Ganz getragen |
+|---|---|---|---|---|
+| S.BUS, 7ms | 31 Bytes | 1; 1/2, solange ein Block wartet | 3 | ja |
+| S.BUS, 10ms | 31 Bytes | 1; 1/2, solange ein Block wartet | 2 | ja |
+| SUMD 8 Kanäle, 10ms | 27 Bytes | 1; 1/2, solange ein Block wartet | 2 | ja |
+| SUMD 16 Kanäle, 10ms | 43 Bytes | 1 | 3 | ja |
+| SUMD 32 Kanäle, 10ms | 62 und 19 Bytes | 2 | 6 | nein |
+| CRSF, 150Hz | 32 Bytes | 1 | 4 | ja |
+| CRSF, 250Hz und 500Hz | 32 Bytes | 1 | 7 und 13 | nein |
+| PPM 8 Kanäle, 22,5ms | 42 Bytes | 1 | 2 | ja |
+| PPM 16 Kanäle, 18ms | 62 und 18 Bytes | 2 | 4 | ja |
+
+Die Host-Suite hält die Zeilen S.BUS bei 7ms, 8ms und 10ms, SUMD 16 Kanäle und
+PPM 16 Kanäle, mit dem Durchlauf des Panels bei 18ms und bei 25ms, je 10s lang
+(`test_rx_link_rate`).
+
+Nicht ganz getragen, eine aktuelle Einschränkung: SUMD mit 32 Kanälen bei 10ms
+braucht 200 Blöcke je Sekunde, CRSF bei 250Hz 250 und bei 500Hz 500. Das ist
+mehr als die 4 Blöcke je Durchlauf, die das Panel bei einem Durchlauf von 20ms,
+16ms und 8ms oder länger nimmt, und 37%, 47% und 93% der Zeit des CAN-Busses bei
+1,86ms je Block. Die Warteschlange füllt sich, ganze Records werden verworfen
+und in `DROPPED` gezählt, und RATE zeigt weniger als die Rate der Quelle.
 
 ## Register
 
@@ -429,9 +476,9 @@ dann 100ms nach dem letzten guten Frame `SILENT`, und der Puls endet.
 
 Die Decodierung nimmt die Flanken aus dem Ring der Leitung in demselben
 Durchlauf, der sie für das Panel liest, und hängt nicht von den Blöcken des
-Panels ab. Ein Strom, der die 100 Blöcke pro Sekunde füllt, die das Panel lesen
-kann (16 Kanäle bei Frames unter 20ms, [Der PPM-Bus](#der-ppm-bus-bus-7-ab-457)),
-verwirft Records von `RX_DATA` und lässt, was `RX_PASS` decodiert, unverändert.
+Panels ab. Ein Strom, der mehr als die 4 Blöcke je Durchlauf braucht, die das
+Panel liest ([Raten](#raten)), verwirft Records von `RX_DATA` und lässt, was
+`RX_PASS` decodiert, unverändert.
 Ein Verlust, den die Leitung meldet (der Ring wurde rundum beschrieben),
 verwirft den laufenden Frame und zählt in `BAD`.
 
