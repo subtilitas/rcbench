@@ -160,6 +160,7 @@ void rx_pass_link_came_up(rx_pass_link_t *l, uint16_t minor, uint16_t caps)
     l->has_page = minor >= RXP_LINK_MINOR
                   && (caps & (uint16_t)LINK_CAP_RECEIVER) != 0u;
     l->scale_ok = l->has_page && minor >= LINK_MINOR_SBUS_SCALE;
+    l->ppm_ok = l->has_page && minor >= RXP_LINK_MINOR_PPM;
     l->known = false;
     l->tries = 0u;
     l->poll_now = true;
@@ -284,6 +285,11 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
         l->want_on = false;
         l->ran = false;
         l->reason = (uint8_t)(l->up ? RXP_R_NO_PAGE : RXP_R_LINK);
+    } else if (cmd == 1u && bus == (uint8_t)RXBUS_PPM && !l->ppm_ok) {
+        /* An IOmcu before 4.58 refuses bus 7 in ENABLE: it is not asked. */
+        l->want_on = false;
+        l->ran = false;
+        l->reason = (uint8_t)RXP_R_PPM_OLD;
     } else if (cmd == 1u) {
         l->want_on = true;
         l->on_gen = l->stop_count();
@@ -355,6 +361,7 @@ static void read_status(rx_pass_link_t *l, uint32_t now_ms,
          * can be fed. */
         l->has_page = false;
         l->scale_ok = false;
+        l->ppm_ok = false;
         l->known = false;
         l->fed_may = 0u;
         drop(l, RXP_R_REFUSED);
@@ -621,6 +628,7 @@ void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out)
     out->map_refused = l->map_refused;
     out->scale_old = l->up && l->has_page && !l->scale_ok
                      && (l->want_on ? scale_for(l, l->bus) : l->scale) != 0u;
+    out->ppm_old = l->up && l->has_page && !l->ppm_ok;
     out->armed = l->armed;
     out->armed_own = l->armed && l->own;
     out->unconfirmed = rx_pass_link_unconfirmed(l);

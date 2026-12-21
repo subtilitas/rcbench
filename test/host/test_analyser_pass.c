@@ -196,6 +196,34 @@ TEST_CASE(an_on_that_cannot_work_is_refused_and_says_why)
     CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
 }
 
+TEST_CASE(ppm_is_offered_to_an_iomcu_of_4_58_and_refused_before_it)
+{
+    rx_pass_feed_t f = base();
+
+    fresh();
+    rxp_ui_feed(&f);
+    CHECK(tap_switch(0u, (uint8_t)RXBUS_PPM));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
+    /* The page of an IOmcu before 4.58 refuses bus 7: the tap asks nothing. */
+    f.ppm_old = true;
+    rxp_ui_feed(&f);
+    CHECK(tap_switch(0u, (uint8_t)RXBUS_PPM));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    /* S.BUS and SUMD are still taken by the same IOmcu. */
+    CHECK(tap_switch(0u, (uint8_t)RXBUS_SBUS));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
+    CHECK(tap_switch(0u, (uint8_t)RXBUS_SUMD));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
+    /* A bus the IOmcu does not decode at all is refused as before. */
+    CHECK(tap_switch(0u, (uint8_t)RXBUS_CRSF));
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    CHECK(strstr(TR(RXP_REFUSE_PPM_OLD), "4.58") != NULL);
+    CHECK(strstr(TR(RXP_REFUSE_BUS), "PPM") != NULL);
+    ui_text_set_language(UI_LANG_DE);
+    CHECK(strstr(TR(RXP_REFUSE_PPM_OLD), "4.58") != NULL);
+    CHECK(strstr(TR(RXP_REFUSE_BUS), "PPM") != NULL);
+}
+
 TEST_CASE(the_changed_flag_follows_the_report_the_map_and_the_press)
 {
     rx_pass_feed_t f = base();
@@ -556,6 +584,7 @@ int main(void)
     RUN(a_press_outside_the_switch_is_not_its_event);
     RUN(off_acts_on_the_press_and_is_never_refused);
     RUN(an_on_that_cannot_work_is_refused_and_says_why);
+    RUN(ppm_is_offered_to_an_iomcu_of_4_58_and_refused_before_it);
     RUN(the_changed_flag_follows_the_report_the_map_and_the_press);
     RUN(the_footer_draws_the_switch_and_the_state_in_both_languages);
     RUN(the_list_names_each_mapped_output_and_says_when_none_is);

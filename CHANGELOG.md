@@ -25,9 +25,8 @@ history is in git.
   bytes at a time. `PARITY`, `FRAMING` and `ERR_PPM` read 0 on it. An IOmcu
   before 4.57 refuses bus 7 with `BUS`; the panel's link module sends bus 7
   only to an IOmcu from 4.57 on and reports the ask refused with `BUS` for an
-  older one (`rx_link_has_ppm()`). `RX_PASS` still decodes S.BUS and SUMD
-  only, and no screen offers bus 7 yet. Every stop and safety rule of the
-  receiver line is unchanged.
+  older one (`rx_link_has_ppm()`). Every stop and safety rule of the receiver
+  line is unchanged.
 - RECEIVER: PPM (pulse-position modulation) sum signal as a bus, 4 to 16
   channels, for an IOmcu of link 4.57 or later. The bus list ends with PPM and
   `rx_bus` takes 8; AUTO tries PPM last, so a lap is 3.6s; an older IOmcu gets
@@ -37,7 +36,20 @@ history is in git.
   frames a lost or dropped record of edges cut. A frame of 14 to 16 channels
   takes 2 blocks, so frames under 20ms exceed the 100 blocks a second the IOmcu
   hands the panel: documented limit, no change to the edge format. RAW DATA
-  holds the slot widths. RX>PWM still decodes S.BUS and SUMD only.
+  holds the slot widths.
+- Link 4.58: `RX_PASS` decodes bus 7, the PPM (pulse-position modulation) sum
+  signal, on the IOmcu (`LINK_MINOR_RX_PASS_PPM`) and drives the mapped PWM
+  outputs from the slots, 700us to 2300us, 1000us to 2000us onto the output's
+  range. No pulse comes before 5 complete frames (2 lock the channel count, 3
+  are good); a frame the decoder drops (a glitch under 20us, a missed edge, a
+  slot out of range, another channel count than the lock holds, a lost record)
+  gives no pulse and holds the last value; 100ms without a good frame is
+  `SILENT`. PPM has no failsafe flag, so `FAILSAFE` is never entered and a
+  receiver that keeps sending positions in its failsafe is followed; set the
+  receiver to send no pulses in failsafe. An IOmcu before 4.58 refuses
+  `ENABLE` 1 on bus 7 with `BAD_VALUE`; the panel offers PASS-THROUGH on PPM to
+  4.58 or later only and says `IOMCU TOO OLD: PPM NEEDS 4.58` otherwise. The
+  latency of 22ms to 44ms is computed, not measured.
 - Inlay creator: the STL holds no triangle without area and no normal of length 0 (a design of 6 elements with finger holes wrote 3 flat triangles with a zero normal); a plan label shows the whole name of every element, wrapped or turned for a narrow pocket, at 8px or more.
 - Configurator: plans the power node and the angle node. The variant "INA228
   read by" (A, the IOmcu; B, a power node over Bluetooth LE) moves the bus end

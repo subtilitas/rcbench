@@ -42,6 +42,8 @@ extern "C" {
 
 /** @brief The protocol minor whose IOmcu has the page. */
 #define RXP_LINK_MINOR LINK_MINOR_RX_PASS
+/** @brief The protocol minor whose page decodes the PPM bus. */
+#define RXP_LINK_MINOR_PPM LINK_MINOR_RX_PASS_PPM
 /** @brief RX_PASS is read this often while it is asked for or runs, ms. */
 #define RXP_LINK_STATUS_MS 100u
 /** @brief RX_PASS is read this often otherwise, ms. */
@@ -78,6 +80,9 @@ typedef enum {
                          again for the bus the line then carries          */
     RXP_R_SCALE,    /**< the S.BUS scale changed under it, or the IOmcu runs
                          another scale than the one asked: ON asks again    */
+    RXP_R_PPM_OLD,  /**< ON on the PPM bus with an IOmcu that has the page
+                         but not PPM in it (before 4.58): refused at once,
+                         nothing is written                                 */
     RXP_R_COUNT     /**< reasons                                             */
 } rxp_reason_t;
 
@@ -104,6 +109,9 @@ typedef struct {
     bool     scale_old; /**< the IOmcu has the page but not the scale (before
                              4.56) and the scale the panel holds is not
                              FUTABA: the IOmcu decodes FUTABA            */
+    bool     ppm_old;   /**< the IOmcu has the page but its RX_PASS does not
+                             decode PPM (before 4.58): an ON on that bus is
+                             refused and nothing is written              */
     bool     armed;     /**< the bench was ARMED at the last service call:
                              ENABLE 1 and map changes wait for SAFE       */
     bool     armed_own; /**< the bench is ARMED and the receiver asked the
@@ -133,6 +141,7 @@ typedef struct {
     bool     want_on;      /**< the user asked and nothing cut it          */
     bool     want_us;      /**< a screen shows the receiver's pulses       */
     bool     scale_ok;     /**< the IOmcu takes the scale (4.56 or later)  */
+    bool     ppm_ok;       /**< its page decodes PPM (4.58 or later)       */
     uint8_t  scale;        /**< the S.BUS scale the panel holds, an
                                 sbus_scale_t                                 */
     uint8_t  on_scale;     /**< the scale the ask was taken with: the scale

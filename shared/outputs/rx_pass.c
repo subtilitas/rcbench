@@ -133,7 +133,7 @@ static void publish(rx_pass_t *p, uint32_t now_ms)
  *
  * @param p      The pass-through.
  * @param bus    The bus, an rxu_bus_t the IOmcu decodes.
- * @param scale  The S.BUS scale, an sbus_scale_t; 0 for SUMD.
+ * @param scale  The S.BUS scale, an sbus_scale_t; 0 for any other bus.
  * @param now_ms The clock, ms.
  */
 static void start(rx_pass_t *p, uint8_t bus, uint8_t scale, uint32_t now_ms)
@@ -142,6 +142,8 @@ static void start(rx_pass_t *p, uint8_t bus, uint8_t scale, uint32_t now_ms)
     p->scale = scale;
     if (bus == (uint8_t)RXBUS_SUMD) {
         p->dec = rxbus_sumd_init(&p->mem.sumd);
+    } else if (bus == (uint8_t)RXBUS_PPM) {
+        p->dec = rxbus_ppm_init(&p->mem.ppm);
     } else {
         p->dec = rxbus_sbus_init(&p->mem.sbus);
         rxbus_sbus_scale(&p->mem.sbus, scale);
@@ -308,7 +310,14 @@ void rx_pass_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms)
     const bool got = p->dec->ops->byte(p->dec, ev->byte, ev->stamp_us, &f);
 
     p->dec->ops->stats(p->dec, &st);
-    if (st.bad_tail != p->seen.bad_tail) {
+    /* A PPM frame the decoder gives up is counted as a resync (a glitch or a
+     * missed edge) or as bad (a slot out of range, a channel count the lock
+     * does not hold); the frame it was collecting yields no value. */
+    const bool bad_edge = p->bus == (uint8_t)RXBUS_PPM
+                          && st.resyncs != p->seen.resyncs;
+
+    p->seen.resyncs = st.resyncs;
+    if (st.bad_tail != p->seen.bad_tail || bad_edge) {
         /* A frame of the right length with a wrong tail or CRC, before the
          * one this byte may have completed. */
         p->seen.bad_tail = st.bad_tail;
@@ -471,11 +480,12 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
     if ((on || map_change) && c->armed) {
         return LINK_NACK_BUSY;
     }
-    /* The IOmcu decodes S.BUS and SUMD only, whatever buses the panel
-     * decodes; the scale is S.BUS's. */
+    /* The IOmcu decodes S.BUS, SUMD and PPM only (PPM since 4.58), whatever
+     * buses the panel decodes; the scale is S.BUS's. */
     if (on && (!c->line_run
                || (c->bus != (uint8_t)RXBUS_SBUS
-                   && c->bus != (uint8_t)RXBUS_SUMD)
+                   && c->bus != (uint8_t)RXBUS_SUMD
+                   && c->bus != (uint8_t)RXBUS_PPM)
                || (scale != 0u && c->bus != (uint8_t)RXBUS_SBUS))) {
         return LINK_NACK_BAD_VALUE;
     }

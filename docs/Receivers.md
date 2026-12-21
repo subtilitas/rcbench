@@ -339,17 +339,20 @@ is the edge jitter of a transmitter.
   channels and the frame length: keep a signal of 14 to 16 channels at frames of
   20ms or longer. The figures are computed from the record size and not measured
   on hardware.
-- RX>PWM does not decode PPM: the pass-through is refused on PPM.
+- RX>PWM decodes PPM from link 4.58 ([Receiver to PWM outputs](#receiver-to-pwm-outputs)).
 
 ## Receiver to PWM outputs
 
 From link protocol 4.55 the IOmcu can decode the line of an S.BUS or a SUMD
-receiver and drive PWM outputs from its channels (the page `RX_PASS`,
+receiver and drive PWM outputs from its channels (the page `RX_PASS`; from 4.58
+also a PPM sum signal,
 [LinkRx](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)). The panel holds
 the map and the switch; the pulse does not pass through the panel.
 
 1. Open RECEIVER and choose the bus and the port the receiver is on. A bus
-   other than S.BUS or SUMD is refused. For S.BUS choose the scale too
+   other than S.BUS, SUMD or PPM is refused, and PPM is refused with an IOmcu
+   before link 4.58 (`Pass-through: PPM needs an IOmcu of 4.58 or later.`; the
+   panel asks that IOmcu nothing). For S.BUS choose the scale too
    ([Scale](#scale)); the pass-through decodes in it.
 2. On OUTPUTS, in the overview (protocol OFF), tap a servo PWM output. Its list
    names the output and offers CH 1 to CH 16, REVERSE and REMOVE. The output
@@ -376,11 +379,21 @@ screen. A tap on the chip opens its box. RAW DATA lists each mapped output as
 
 | State | Output |
 | --- | --- |
-| WAIT | no pulse: fewer than 3 good frames since ON |
+| WAIT | no pulse: fewer than 3 good frames since ON (PPM: also the 2 frames that lock the channel count) |
 | LIVE | follows the receiver |
-| HOLD | holds the last value: one frame was lost or dropped |
-| FAILSAFE | no pulse at once; the receiver's failsafe flag is set |
+| HOLD | holds the last value: one frame was lost or dropped (PPM: a glitch, a missed edge, a slot outside its range or another channel count than the lock holds) |
+| FAILSAFE | no pulse at once; the receiver's failsafe flag is set (never on PPM: the signal has no flag) |
 | SILENT | no pulse: no good frame in 100ms |
+
+PPM: no pulse comes before 5 complete frames, 90ms at frames of 18ms and 200ms
+at 40ms. A frame the decoder drops gives no pulse, and none of its slots reaches
+an output. PPM has no failsafe flag, so a receiver that keeps sending positions
+in its failsafe is followed: the outputs take what it sends and no stop comes
+from the receiver. Set the receiver to send no pulses in failsafe; the state is
+then SILENT 100ms after the last good frame and the pulse ends, as on any bus
+whose line goes quiet. To check what a receiver does, switch the transmitter
+off and read the state. The pulse of channel 1 follows its slot by one frame
+(18ms to 40ms) plus up to 4ms, 22ms to 44ms, computed and not measured.
 
 After FAILSAFE, SILENT or WAIT the output returns after 3 good frames in a
 row, with no new ARM. STOP, an error, a lost link, a lost heartbeat and a
@@ -394,7 +407,7 @@ role. OFF while armed is always taken: the mapped outputs go back to the
 bench at rest. Boards 3 and 4 and an IOmcu before 4.55
 do not offer the page.
 
-Limits: CRSF, EX Bus, PPM and the automatic bus choice are not decoded on the IOmcu;
+Limits: CRSF, EX Bus and the automatic bus choice are not decoded on the IOmcu;
 the list on OUTPUTS reaches bank channels 1 to 8 of the first OUTPUTS page;
 the pulse timing on a pin, the latency figures and the behaviour on a
 receiver and a servo are not measured.

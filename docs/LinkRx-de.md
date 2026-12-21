@@ -82,8 +82,9 @@ oder mehr. Die Leitung empfängt keine Zeichen. Die State Machine schiebt für
 jede Änderung des Pins ein Wort, und der IOmcu sendet jede Änderung als 2 Bytes
 in den Records von `RX_DATA` ([`protocols/rxuart`](../protocols/rxuart/README.md#ppm-edges)
 hält das Programm und den Leser). Der Decoder ist
-[`protocols/ppmin`](../protocols/ppmin/README.md). Der IOmcu trägt Bus 7 und
-decodiert ihn nicht: `RX_PASS` lehnt ihn mit `BAD_VALUE` ab.
+[`protocols/ppmin`](../protocols/ppmin/README.md). Der IOmcu trägt Bus 7 zum Panel,
+und `RX_PASS` decodiert ihn ab 4.58 ebenfalls ([PPM auf den PWM-Ausgängen](#ppm-auf-den-pwm-ausgängen-ab-458));
+ein IOmcu vor 4.58 lehnt ihn in `RX_PASS` mit `BAD_VALUE` ab.
 
 | Byte einer Flanke | Bits |
 |---|---|
@@ -256,7 +257,7 @@ hält, und treibt PWM-Ausgänge aus den Kanälen des Empfängers. Die Boards 1 u
 bedienen die Page (`shared/outputs/rx_pass.c`, Anbindung in
 `firmware/iomcu/src/iomcu_rx.c`); die Boards 3 und 4, ein IOmcu vor 4.55 und
 das Debug-Image `SENSE_TRACE`, dessen RAM den Trace-Ring hält, lehnen sie mit
-`BAD_PAGE` ab. Der IOmcu decodiert S.BUS und SUMD; ein Schreiben
+`BAD_PAGE` ab. Der IOmcu decodiert S.BUS, SUMD und ab 4.58 PPM; ein Schreiben
 mit einem anderen Bus wird abgewiesen. Die Leitung muss offen sein (`RX_CTL` in
 `RUN`), bevor `ENABLE` geschrieben wird. Nichts bleibt über einen Neustart
 erhalten.
@@ -311,9 +312,9 @@ Wert liefert; `PULSING` zeigt das.
 | `OFF` | 0 | `ENABLE` 0 | die der Bench |
 | `WAIT` | 1 | eingeschaltet, weniger als 3 gute Frames hintereinander | kein Puls |
 | `LIVE` | 2 | gute Frames | folgen dem Frame |
-| `HOLD` | 3 | das Frame-lost-Flag oder ein Frame, der wegen falschem Footer oder CRC, Paritäts- oder Framing-Fehler oder Verlust auf der Leitung verworfen wurde | der letzte Wert |
-| `FAILSAFE` | 4 | der Frame trägt das Failsafe-Flag (S.BUS Bit 3, SUMD Status 0x81) | sofort kein Puls |
-| `SILENT` | 5 | kein guter Frame innerhalb des Timeouts des Busses, 100ms bei S.BUS und SUMD | kein Puls |
+| `HOLD` | 3 | das Frame-lost-Flag oder ein Frame, der wegen falschem Footer oder CRC, Paritäts- oder Framing-Fehler oder Verlust auf der Leitung verworfen wurde (bei PPM: ein Glitch, eine verpasste Flanke, ein Slot außerhalb des Bereichs, eine Kanalzahl, die der Lock nicht hält, oder ein Verlust) | der letzte Wert |
+| `FAILSAFE` | 4 | der Frame trägt das Failsafe-Flag (S.BUS Bit 3, SUMD Status 0x81); nie bei PPM, das kein Flag hat | sofort kein Puls |
+| `SILENT` | 5 | kein guter Frame innerhalb des Timeouts des Busses, 100ms bei S.BUS, SUMD und PPM | kein Puls |
 
 Ein Kanal ohne Puls wird nicht getrieben: sein Slot gibt keine Flanke aus. Der
 Zustand läuft, während die Bank SAFE ist, und der Puls kommt mit dem ARM, bei
@@ -324,7 +325,7 @@ einem Kanal ohne Slew innerhalb eines Durchlaufs. Kein Zustand rührt den ARM an
   Wert, nicht aus einer Spezifikation), ohne neuen ARM. Ein Frame mit Failsafe-
   oder Frame-lost-Flag oder ein verworfener Frame setzt die Zählung zurück.
   Frames zählen nur dann als hintereinander, wenn jeder innerhalb des
-  Stille-Timeouts (100ms bei S.BUS und SUMD) nach dem davor kommt: eine Lücke
+  Stille-Timeouts (100ms bei S.BUS, SUMD und PPM) nach dem davor kommt: eine Lücke
   dieser Länge setzt die Zählung in jedem Zustand zurück.
   `HOLD` kehrt mit einem guten Frame zu `LIVE` zurück.
 - `HOLD` hält die Kanäle am Leben, sodass der Kommando-Timeout der Bank sie
@@ -390,6 +391,50 @@ vergleicht so, was läuft, mit dem, was es verlangt hat.
 - Ein IOmcu vor 4.56 weist `ENABLE` über 1 mit `BAD_VALUE` ab und decodiert
   FUTABA.
 
+### PPM auf den PWM-Ausgängen (ab 4.58)
+
+Ab Protokoll 4.58 decodiert `RX_PASS` den Bus 7. Der IOmcu lässt
+[`protocols/ppmin`](../protocols/ppmin/README.md) auf den Flanken des Pins laufen,
+je 2 Bytes ([Der PPM-Bus](#der-ppm-bus-bus-7-ab-457)), in dem Durchlauf, der sie
+nimmt; ein Frame befiehlt in diesem Durchlauf die zugeordneten Kanäle. Die
+Breite eines Slots in us ist der Puls des Empfängers und wird wie bei SUMD
+abgebildet: 1000us bis 2000us als Kommando 0 bis 1000, begrenzt. Es gibt keine
+Skala: `ENABLE` über 1 wird mit `BAD_VALUE` abgewiesen. `BUS` liest 7, solange es
+läuft.
+
+| Zustandsregel | PPM |
+|---|---|
+| `WAIT` | 2 Frames mit derselben Kanalzahl sperren die Zahl, danach folgen 3 gute Frames: 5 vollständige Frames, 90ms bei Frames von 18ms und 200ms bei 40ms, gezählt ab dem Sync-Slot, der den ersten beginnt. Vorher kein Puls. |
+| `HOLD` | ein Frame, den der Decoder verwirft: ein Abstand unter 20us, eine verpasste Flanke, ein Slot unter 700us oder über 2300us (auch ein Slot von 2301us bis 2699us), eine Kanalzahl, die der Lock nicht hält, ein Record, den die Leitung verloren hat. Der letzte Wert bleibt; ein guter Frame beendet es. |
+| `FAILSAFE` | wird nie erreicht: PPM hat kein Failsafe-Flag. |
+| `SILENT` | kein guter Frame seit 100ms: kein Puls; 3 gute Frames hintereinander beenden es. |
+| Kanal hinter der Zahl | kein Puls, `FLAGS` Bit 0, wie bei SUMD. |
+
+Ein Frame, den der Decoder verwirft, gibt keinen Puls: die Werte eines Frames
+erreichen die Bank erst, wenn der Frame vollständig ist und jede Regel des
+Decoders besteht. Der Lock hält die Kanalzahl des letzten angenommenen Frames;
+eine andere Zahl wird verworfen, und 3 Frames hintereinander mit derselben neuen
+Zahl verschieben den Lock, wobei die ersten 2 verworfen werden. `BAD` zählt
+jedes Ereignis, das den laufenden Frame verwirft; ein Frame, den 2 Fehler
+zerschneiden (ein Slot außerhalb des Bereichs und danach ein Glitch), zählt
+also zweimal. Der Slot von Kanal 1 ist bekannt, wenn der Frame endet, an der
+Flanke, die die Marke des Sync-Slots schließt: sein Puls folgt dem Slot um einen
+Frame (18ms bis 40ms), dazu 0 bis 1ms für den Durchlauf und bis zu 3ms für die
+PWM-Periode bei 333Hz, zusammen 22ms bis 44ms (berechnet, nicht gemessen).
+
+Ein Empfänger, der in seinem Failsafe weiter Positionen sendet, wird verfolgt:
+die Ausgänge nehmen, was er sendet, und vom Empfänger kommt kein Stopp. Stelle
+den Empfänger so ein, dass er im Failsafe keine Pulse sendet; der Zustand ist
+dann 100ms nach dem letzten guten Frame `SILENT`, und der Puls endet.
+
+Die Decodierung nimmt die Flanken aus dem Ring der Leitung in demselben
+Durchlauf, der sie für das Panel liest, und hängt nicht von den Blöcken des
+Panels ab. Ein Strom, der die 100 Blöcke pro Sekunde füllt, die das Panel lesen
+kann (16 Kanäle bei Frames unter 20ms, [Der PPM-Bus](#der-ppm-bus-bus-7-ab-457)),
+verwirft Records von `RX_DATA` und lässt, was `RX_PASS` decodiert, unverändert.
+Ein Verlust, den die Leitung meldet (der Ring wurde rundum beschrieben),
+verwirft den laufenden Frame und zählt in `BAD`.
+
 ### Das Ende im Panel
 
 Das Panel hält die Leitung und die Zuordnung für die Durchleitung; der
@@ -447,6 +492,12 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   ist ein neues EIN.
 - Ein Panel an einem IOmcu vor 4.55 oder ohne `LINK_CAP_RECEIVER` sendet nichts
   an die Seite.
+- Ein EIN auf Bus 7 bei einem IOmcu mit der Page und einer Minor unter 58 wird
+  sofort abgelehnt, wie ein EIN ohne Page: keine Anfrage steht, die Leitung wird
+  dafür nicht gehalten, nichts geht an den IOmcu, und der Grund ist
+  `RXP_R_PPM_OLD` (`IOMCU ZU ALT: PPM BRAUCHT 4.58`; der Tipp auf DURCHLEITUNG
+  antwortet `Durchleitung: PPM braucht einen IOmcu ab 4.58.`). S.BUS und SUMD
+  am selben IOmcu werden wie zuvor angefragt.
 - Das Panel sendet an einen IOmcu vor 4.56 kein Skalabit: `ENABLE` ist 1, und
   der IOmcu decodiert FUTABA. Solange `sbus_in_scale` nicht FUTABA ist, sagt die
   Fußzeile von RECEIVER `ALTER IOMCU LIEST NUR FUTABA` statt der Leerlaufzeile
@@ -472,9 +523,9 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
 |---|---|---|
 | 0 | `STATE` | der Zustand oben |
 | 1 | `FLAGS` | Bit 0 ein zugeordneter Kanal fehlt im Frame, Bit 1 ein zugeordneter Kanal ging zurück an die Bench, Bit 2 die Leitung stoppte und `ENABLE` ging auf 0, Bit 3 die Konfiguration der Leitung änderte sich (OPEN, CLOSE, REFORMAT) und `ENABLE` ging auf 0; Bit 1 bis 3 bleiben, bis sich `ENABLE` ändert |
-| 2 | `BUS` | der decodierte Bus: S.BUS ist 0 und SUMD ist 2; 255 bei aus |
+| 2 | `BUS` | der decodierte Bus: S.BUS ist 0, SUMD ist 2 und PPM ist 7 (ab 4.58); 255 bei aus |
 | 3 | `FRAMES` | gute Frames seit `ENABLE`, modulo 65536 |
-| 4 | `BAD` | verworfene Frames seit `ENABLE`; hält bei 65535 an |
+| 4 | `BAD` | verworfene Frames seit `ENABLE`; bei PPM auch die Ereignisse, die den laufenden Frame verwerfen; hält bei 65535 an |
 | 5 | `AGE_MS` | ms seit dem letzten guten Frame; 65535 für keinen oder für 65535ms und mehr |
 | 6 | `NCH` | Kanäle im neuesten guten Frame |
 | 7 | `FED` | Bit k: Bank-Kanal k+1 ist zugeordnet |
@@ -521,6 +572,9 @@ einem Bus ohne Failsafe-Flag so durchgereicht, wie er sie sendet.
 | beliebig | 4.56 oder älter | OPEN und REFORMAT mit Bus 7 werden mit dem Grund `BUS` abgelehnt |
 | 4.56 oder älter | 4.57 | es schreibt Bus 7 nie; die Leitung läuft auf den Bussen 0 bis 6 |
 | 4.57 oder neuer | 4.56 oder älter | es sendet kein OPEN und kein REFORMAT mit Bus 7; die Anfrage zeigt abgelehnt mit `BUS` |
+| beliebig | 4.57 oder älter | `ENABLE` 1 mit der Leitung auf Bus 7 wird mit `BAD_VALUE` abgewiesen |
+| 4.57 oder älter | 4.58 | es fragt in `RX_PASS` nie nach Bus 7; die Durchleitung läuft nur mit S.BUS und SUMD |
+| 4.58 oder neuer | 4.57 oder älter | es fragt nichts für PPM; das EIN wird mit dem Grund `RXP_R_PPM_OLD` abgelehnt |
 | 4.54 oder neuer | 4.51 bis 4.53 | es hält den IOmcu für einen ohne Empfänger-Pages (KEIN SIGNAL, keine Page); nichts wird geöffnet |
 
 ## Was nicht gemessen ist

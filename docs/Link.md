@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.57. The
+IOmcu transmits only in answer to a request. Protocol version 4.58. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -317,7 +317,7 @@ BAD_VALUE ([S.BUS output](#sbus-output)).
 From 4.54 RX_CTL takes the operation REFORMAT: the held port's line changes
 bus and the pin stays with the page ([Receiver bus on a programming port](LinkRx.md)); an older IOmcu
 refuses it with BAD_VALUE.
-From 4.55 RX_PASS (0x4B) decodes S.BUS or SUMD on the IOmcu and drives PWM
+From 4.55 RX_PASS (0x4B) decodes S.BUS or SUMD (and, from 4.58, PPM) on the IOmcu and drives PWM
 outputs from the receiver's channels; an IOmcu before 4.55 and boards 3 and 4
 refuse it with BAD_PAGE ([Bus receiver on the PWM outputs](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)).
 From 4.56 the S.BUS count-to-pulse scale ([Receivers: Scale](Receivers.md#scale))
@@ -328,6 +328,10 @@ From 4.57 RX_CTL takes bus 7, the PPM (pulse-position modulation) sum signal:
 the line carries the pin's edges, 2 bytes each ([The PPM bus](LinkRx.md#the-ppm-bus-bus-7-from-457)).
 An IOmcu before 4.57 refuses bus 7 with the refusal `BUS`, and the panel sends
 it no OPEN or REFORMAT for that bus.
+From 4.58 RX_PASS decodes bus 7 and drives the mapped PWM outputs from the
+slots of the sum signal ([PPM on the PWM outputs](LinkRx.md#ppm-on-the-pwm-outputs-from-458)).
+An IOmcu before 4.58 refuses `ENABLE` 1 on bus 7 with BAD_VALUE, and the panel
+does not ask it.
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 

@@ -3987,9 +3987,12 @@ The footer's middle slot is the PASS-THROUGH switch, 328 x 48px, reading
 `PASS-THROUGH: OFF` or `PASS-THROUGH: ON` in 12 x 24. It is a tap, not a
 hold: it switches no voltage and no supply, and an output pulses only after
 the ARM of the surface role, which this screen carries (below). ON acts when the finger lifts on the switch, with
-the bench in SAFE, an IOmcu of link 4.55 or later and the bus S.BUS or SUMD;
-else the line under the state says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO
-OLD: NEEDS 4.55`, `NO LINK TO THE IOMCU`, `Pass-through: the IOmcu decodes S.BUS and SUMD only.`).
+the bench in SAFE, an IOmcu of link 4.55 or later and the bus S.BUS, SUMD or
+PPM (PPM with an IOmcu of link 4.58 or later); else the line under the state
+says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO OLD: NEEDS 4.55`, `IOMCU TOO
+OLD: PPM NEEDS 4.58`, `NO LINK TO THE IOMCU`) and the tap answers with
+`Pass-through: the IOmcu decodes S.BUS, SUMD and PPM only.` or
+`Pass-through: PPM needs an IOmcu of 4.58 or later.`
 OFF acts on the press and is never refused. While the pass-through is off
 the right slot names the state (OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) with
 the reason in 12 x 24 under it.
