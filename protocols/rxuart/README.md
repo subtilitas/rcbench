@@ -145,10 +145,14 @@ Bytes less than 4 character times apart are one burst. A burst is stored as
 records of up to 56 bytes: 6 bytes of header (length, flags, the 32-bit timer
 of the record's first byte) and the data. A longer burst continues in the next
 record with `RXU_F_CONT`. Records are packed into blocks of 62 bytes; a record
-is never cut across two blocks. The queue holds 4 blocks. A block that does not
-fit a full queue is dropped, counted, and the next record stored says
-`RXU_F_DROP`. The host reads the oldest block and acknowledges its sequence
-number (1 to 65535, then 1 again; never 0) to release it.
+is never cut across two blocks. `rxu_block_seal()` at the end of a pass seals
+the block being filled only into an empty queue; while sealed blocks wait it
+stays open, so two records of 31 bytes share a block. `rxu_block_flush()` seals
+it whatever waits: at an acknowledgement, and when the next record does not
+fit. The queue holds 16 blocks. A record that does not fit a full queue is
+dropped, counted, and the next record stored says `RXU_F_DROP`. The host reads
+the oldest block and acknowledges its sequence number (1 to 65535, then 1
+again; never 0) to release it.
 
 ## Interface
 
@@ -183,6 +187,7 @@ void   rxu_burst_lost(rxu_burst_t *b);
 void   rxu_block_init(rxu_block_t *b);
 bool   rxu_block_put(rxu_block_t *b, const rxu_rec_t *rec);
 void   rxu_block_seal(rxu_block_t *b);
+void   rxu_block_flush(rxu_block_t *b);
 uint16_t rxu_block_front(const rxu_block_t *b, uint16_t *regs);
 bool   rxu_block_ack(rxu_block_t *b, uint16_t seq);
 ```

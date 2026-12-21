@@ -14,8 +14,13 @@
  *
  * A block holds whole records one after the other.  A byte 0 of 0 after the
  * last record ends the block; the bytes after it are 0.  A record is never
- * cut across two blocks, and a block is never held back to fill it: the
- * records of one pass are sealed at its end.
+ * cut across two blocks.  The block being filled is sealed at the end of a
+ * pass when no sealed block waits (rxu_block_seal()), and at once when the
+ * host acknowledges a block or the next record does not fit
+ * (rxu_block_flush()).  While sealed blocks wait it stays open, so records
+ * of several passes share it: two records of 31 bytes fill one block.  A
+ * record in it waits no longer than the blocks ahead of it: the host's
+ * acknowledgement of the first of them seals it behind them.
  *
  * The queue holds RXU_BLOCK_RING sealed blocks.  Each has a sequence number,
  * 1 to 65535 and 1 again after it, never 0.  The host reads the oldest and
@@ -42,7 +47,7 @@ extern "C" {
 /** @brief Bytes of a block. */
 #define RXU_BLOCK_BYTES 62u
 /** @brief Blocks the queue holds. */
-#define RXU_BLOCK_RING 4u
+#define RXU_BLOCK_RING 16u
 /** @brief Bytes of a record's header. */
 #define RXU_REC_HEAD 6u
 /** @brief Data bytes of the longest record. */
@@ -102,11 +107,20 @@ void rxu_block_init(rxu_block_t *b);
 bool rxu_block_put(rxu_block_t *b, const rxu_rec_t *rec);
 
 /**
- * @brief Seal the block being filled when it holds a record.  With the queue
- *        full it stays open and takes records until it is full.
+ * @brief The end of a pass: seal the block being filled when it holds a
+ *        record and no sealed block waits.  Otherwise it stays open and
+ *        takes records until it is full or flushed.
  * @param b the queue
  */
 void rxu_block_seal(rxu_block_t *b);
+
+/**
+ * @brief Seal the block being filled when it holds a record and the queue
+ *        has room, whatever waits ahead of it: at an acknowledgement, and
+ *        when the next record does not fit.
+ * @param b the queue
+ */
+void rxu_block_flush(rxu_block_t *b);
 
 /**
  * @brief The oldest sealed block as the link's registers.

@@ -354,19 +354,18 @@ is the edge jitter of a transmitter.
   slot outside its range or a channel count the lock does not hold. FRAMES
   DROPPED counts frames in progress that a lost or dropped record of edges cut;
   LINE ERR counts the records (LOST, DROPPED).
-- Block rate: the IOmcu hands the panel at most 100 blocks a second. An edge
-  is 2 bytes, a frame of n channels has 2 (n + 1) edges, 4 (n + 1) bytes, and a
-  record holds at most 56 bytes. A frame of up to 13 channels is one record and
-  one block a frame; a frame of 14 to 16 channels is two blocks. 8 channels are
-  44 blocks a second at 22.5ms frames and 56 at 18ms. 16 channels are 111 blocks
-  a second at 18ms frames, 89 at 22.5ms and 50 at 40ms. A signal of 14 to 16
-  channels with frames shorter than 20ms is above the budget: the queue fills,
-  whole records are dropped, the frames they belong to are not shown, RATE reads
-  less than the transmitter's rate and FRAMES DROPPED counts them. The edge
-  format is the same for every channel count, so the limit is the number of
-  channels and the frame length: keep a signal of 14 to 16 channels at frames of
-  20ms or longer. The figures are computed from the record size and not measured
-  on hardware.
+- Block rate: the panel takes up to 4 blocks a pass of its control task
+  ([Rates](LinkRx.md#rates)). An edge is 2 bytes, a frame of n channels has
+  2 (n + 1) edges, 4 (n + 1) bytes, and a record holds at most 56 bytes. A
+  frame of up to 13 channels is one record and one block a frame; a frame of 14
+  to 16 channels is two blocks. 8 channels are 44 blocks a second at 22.5ms
+  frames and 56 at 18ms. 16 channels are 111 blocks a second at 18ms frames, 89
+  at 22.5ms and 50 at 40ms. A signal of 16 channels at 18ms is carried whole
+  while the panel's pass stays under 36ms. Above that the queue fills, whole
+  records are dropped, the frames they belong to are not shown, RATE reads less
+  than the transmitter's rate and FRAMES DROPPED counts them. The figures are
+  computed from the record size, and the host suite holds 16 channels at 18ms
+  with the panel's pass at 18ms and at 25ms; on hardware they are not measured.
 - RX>PWM does not decode PPM: the pass-through is refused on PPM.
 
 ## Receiver to PWM outputs
@@ -464,12 +463,15 @@ Source: TBS, Crossfire protocol specification,
   screen reads LIVE, because those frames are the same as any other. To check a
   receiver's failsafe, switch the transmitter off and watch which of the two
   happens.
-- Rate: the IOmcu hands the panel at most 100 blocks a second. A stream of 150
-  frames a second (77 blocks a second) is carried whole. Above about 190 frames
-  a second whole bursts are dropped and counted in LINE ERR, and RATE reads
-  less than the source's rate. This is from the block budget
-  ([Receiver bus on a programming port](LinkRx.md)); a receiver at 250 or 500
-  frames a second has not been connected (not measured).
+- Rate: a channel frame is a record of 32 bytes, one block a frame, and the
+  panel takes up to 4 blocks a pass of its control task. A stream of 150 frames
+  a second is carried whole while that pass stays under 26ms. At 250 and 500
+  frames a second it is not, a current limitation: the panel would have to take
+  more than 4 blocks a pass at a pass of 16ms and 8ms or longer, and the blocks
+  take 47% and 93% of the CAN bus. Whole bursts are dropped and counted in LINE
+  ERR, and RATE reads less than the source's rate. This is from the block
+  budget ([Rates](LinkRx.md#rates)); a receiver at 250 or 500 frames a second
+  has not been connected (not measured).
 
 ## EX Bus
 
