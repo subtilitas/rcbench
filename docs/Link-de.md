@@ -1367,7 +1367,7 @@ während die Bank ARMED ist, mit BUSY und speichert nichts; ein Schreiben der
 Kanäle oder der Skala, wie sie steht, wird angenommen. Die Zeile S.BUS SCALE
 ist bei ARMED gehalten (`Nur bei SAFE einstellbar`), und solange ARMED ist,
 setzt das Panel die Skala, die der IOmcu zuletzt bestätigt hat, in jedes
-Schreiben von `FLAGS`; eine Skala, die sich anders geändert hat, etwa durch
+Schreiben von `FLAGS` (ein Schreiben, dessen Antwort verloren ging, wird sofort zurückgelesen, und solange das Panel keinen gelesenen Wert hat, sendet es bei ARMED kein `FLAGS` und liest sie zuerst, einmal je Periode); eine Skala, die sich anders geändert hat, etwa durch
 eine zurückgespielte Einstellungsdatei, geht also mit dem ersten Durchlauf bei
 SAFE hinaus. Ein IOmcu, der ein Schreiben mit einer Skala, von der das Panel
 nicht wusste, dass er sie hält, mit BUSY beantwortet, wird bei SAFE nach

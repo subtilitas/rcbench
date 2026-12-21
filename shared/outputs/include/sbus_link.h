@@ -23,7 +23,14 @@
  * A scale change moves every servo on the line without a command, so it is
  * not sent while the bench is ARMED: the scale bits of that write are the
  * last acknowledged ones, and a write the IOmcu answers BUSY is not sent
- * again while ARMED nor within SBUS_LINK_PERIOD_MS.  The change goes with the first pass at SAFE.
+ * again while ARMED nor within SBUS_LINK_PERIOD_MS.  The change goes with the
+ * first pass at SAFE.
+ *
+ * A write of FLAGS whose answer does not come leaves what the IOmcu holds
+ * unknown, as the SERVO write does: FLAGS are read back at once.  While ARMED
+ * and unknown no FLAGS write goes, and a scale is never asked of an IOmcu
+ * the panel has not read: FLAGS are read first, once a period.  The panel
+ * relies on the value the IOmcu holds, not on that of an unanswered write.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -56,6 +63,8 @@ typedef struct {
     uint8_t  busy_flags;  /**< the value it answered BUSY to: not sent
                                again while ARMED, nor within
                                SBUS_LINK_PERIOD_MS                         */
+    bool     confirm_tried; /**< FLAGS were read back since the link came up */
+    uint32_t confirm_ms;  /**< when, ms                                    */
     uint32_t busy_ms;     /**< when it answered                            */
     bool     servo_valid;   /**< @c servo_sent is what the IOmcu holds    */
     bool     servo_refused; /**< the write of @c servo_refused_to was refused */

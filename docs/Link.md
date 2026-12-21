@@ -1249,7 +1249,7 @@ to 3 while the bank is ARMED with BUSY and stores nothing, and a write of the
 channels, or of the scale as it stands, is taken. The row S.BUS SCALE is held
 while the bench is ARMED (`Set on a SAFE bench only`, DE `Nur bei SAFE
 einstellbar`), and while ARMED the panel puts the scale the IOmcu last
-acknowledged into every write of `FLAGS`, so a scale that changed some other
+acknowledged into every write of `FLAGS` (a write whose answer is lost is read back at once, and while the panel has no value read, ARMED sends no `FLAGS` and reads them first, once a period), so a scale that changed some other
 way, a restored settings file for one, goes out with the first pass at SAFE. An
 IOmcu that answers BUSY to a write that carries a scale the panel did not
 know it held is asked again after 1,000ms at SAFE, not before. At SAFE a change

@@ -226,6 +226,8 @@ static bool g_hw_line;
 static bool g_old;              /* the IOmcu is 4.55: ENABLE above 1 is refused */
 static unsigned g_en_writes;    /* ENABLE writes that reached the page */
 static uint16_t g_en_last;      /* the last ENABLE value written */
+static unsigned g_lose_en_ack;  /* ENABLE 1 writes applied, answer lost */
+static bool g_reads_dead;       /* reads go unanswered (set by a lost answer) */
 static uint16_t g_map[LINK_RP_CHANNELS];
 
 static uint32_t stops_stub(void)
@@ -246,8 +248,17 @@ static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
             }
             ++g_en_writes;
             g_en_last = x->regs[0];
+            if (x->regs[0] != 0u && g_lose_en_ack != 0u) {
+                --g_lose_en_ack;
+                g_reads_dead = true;
+                (void)wr(x->off, x->n, x->regs);
+                return RX_LINK_NO_ANSWER;
+            }
         }
         return (int)wr(x->off, x->n, x->regs);
+    }
+    if (g_reads_dead) {
+        return RX_LINK_NO_ANSWER;
     }
     rx_pass_read(&g_p, x->off, x->n, regs, g_ms);
     return RX_LINK_ACK;
@@ -265,6 +276,8 @@ static void fresh_panel(unsigned minor)
     g_old = minor < LINK_MINOR_SBUS_SCALE;
     g_en_writes = 0u;
     g_en_last = 0xFFFFu;
+    g_lose_en_ack = 0u;
+    g_reads_dead = false;
     rx_pass_link_init(&g_l);
     rx_pass_link_set_stop_source(&g_l, stops_stub);
     rx_pass_link_came_up(&g_l, (uint16_t)minor, LINK_CAP_RECEIVER);
@@ -431,6 +444,44 @@ TEST_CASE(an_iomcu_that_runs_another_scale_than_the_ask_ends_it_and_blocks_arm)
     CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
 }
 
+TEST_CASE(an_enable_whose_answer_was_lost_is_not_trusted_for_arm_until_a_read)
+{
+    fresh_panel(LINK_PROTOCOL_MINOR);
+    g_lose_en_ack = 100u;
+    on(1u, (uint8_t)RXBUS_SBUS);
+    /* The write reaches the IOmcu and its answer is lost, and so are the
+     * reads after it: the panel holds no ENABLE of its own, and ARM waits. */
+    for (unsigned i = 0u; i < 200u && g_en_writes == 0u; ++i) {
+        run(1u);
+    }
+    CHECK(g_en_writes >= 1u);
+    CHECK_EQ(g_p.scale, 1u);
+    run(30u);
+    CHECK(!rx_pass_link_arm_ok(&g_l));
+    CHECK(rx_pass_link_unconfirmed(&g_l));
+    g_reads_dead = false;
+    run(150u);
+    CHECK(rx_pass_link_arm_ok(&g_l));
+    CHECK_EQ(reg(LINK_RP_ENABLE), en(1u));
+    /* The same, with the IOmcu on another scale than the ask when the read
+     * comes: the read ends the ask, and ARM never passed. */
+    fresh_panel(LINK_PROTOCOL_MINOR);
+    g_lose_en_ack = 100u;
+    on(2u, (uint8_t)RXBUS_SBUS);
+    for (unsigned i = 0u; i < 200u && g_en_writes == 0u; ++i) {
+        run(1u);
+    }
+    disarm();
+    CHECK_EQ(set_enable(en(1u)), 0u);          /* another scale gets there */
+    run(30u);
+    CHECK(!rx_pass_link_arm_ok(&g_l));
+    g_reads_dead = false;
+    run(150u);
+    CHECK(!feed().want_on);
+    CHECK_EQ(feed().reason, RXP_R_SCALE);
+    CHECK(!rx_pass_link_arm_ok(&g_l));
+}
+
 TEST_CASE(a_sumd_ask_has_no_scale_and_a_change_of_the_setting_leaves_it)
 {
     fresh_panel(LINK_PROTOCOL_MINOR);
@@ -473,6 +524,7 @@ int main(void)
     RUN(a_change_of_the_scale_ends_the_ask_and_enable_0_goes_first);
     RUN(a_change_before_enable_1_is_sent_sends_none);
     RUN(an_iomcu_that_runs_another_scale_than_the_ask_ends_it_and_blocks_arm);
+    RUN(an_enable_whose_answer_was_lost_is_not_trusted_for_arm_until_a_read);
     RUN(a_sumd_ask_has_no_scale_and_a_change_of_the_setting_leaves_it);
     RUN(a_change_of_the_scale_without_an_ask_is_not_an_event);
     return test_summary("rx_pass_scale");
