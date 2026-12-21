@@ -1630,6 +1630,12 @@ UI_TEXT(RXP_WHY_DROPPED, 31,
 UI_TEXT(RXP_WHY_MISSING, 31,
     "MAPPED CHANNEL NOT IN FRAME",
     "KANAL FEHLT IM FRAME")
+UI_TEXT(RXP_WHY_SCALE, 31,
+    "S.BUS SCALE CHANGED: TAP AGAIN",
+    "SKALA GEÄNDERT: NEU TIPPEN")
+UI_TEXT(RXP_WHY_SCALE_OLD, 31,
+    "OLD IOMCU DECODES FUTABA ONLY",
+    "ALTER IOMCU LIEST NUR FUTABA")
 UI_TEXT(RXP_REFUSE_ARMED, 80,
     "Pass-through: the bench is ARMED. Switch to SAFE first.",
     "Durchleitung: der Prüfstand ist ARMED. Erst auf SAFE schalten.")
@@ -6890,6 +6896,9 @@ UI_TEXT(SV_SBUS_LINE, 60,
 UI_TEXT(SV_SBUS_LINE_NONE, 60,
     "%uHz  frames not read",
     "%uHz  Rahmen nicht gelesen")
+UI_TEXT(SV_SBUS_OLD, 60,
+    "IOMCU BEFORE 4.56 SENDS FUTABA ONLY",
+    "IOMCU VOR 4.56 SENDET NUR FUTABA")
 UI_TEXT(SV_PG_DUT, 0,
     "DUT",
     "PRÜFLING")
@@ -12500,6 +12509,12 @@ UI_SETTING_LABEL(SET_SBUS_CH18,
 UI_SETTING_HELP(SET_SBUS_CH18,
     "The digital channel 18 of the S.BUS frame; OFF at every start",
     "Der digitale Kanal 18 des S.BUS-Rahmens; bei jedem Start AUS")
+UI_SETTING_LABEL(SET_SBUS_OUT_SCALE,
+    "S.BUS scale",
+    "S.BUS-Skala")
+UI_SETTING_HELP(SET_SBUS_OUT_SCALE,
+    "The convention that turns a pulse into a count",
+    "Die Zuordnung von Puls zu Zählwert am Ausgang")
 UI_SETTING_LABEL(SET_KST_EXPERT,
     "KST EXPERT MODE",
     "KST EXPERT MODE")
@@ -13122,6 +13137,14 @@ UI_OPTION("S.BUS 6", "S.BUS 6")
 UI_OPTION("S.BUS 7", "S.BUS 7")
 UI_OPTION("S.BUS 8", "S.BUS 8")
 UI_OPTIONS_END(sbus_id)
+
+/* The scale of an S.BUS output, in sbus_scale_t's order.  The names are the
+ * conventions', not words. */
+UI_OPTIONS(sbus_scale)
+UI_OPTION("FUTABA", "FUTABA")
+UI_OPTION("FRSKY", "FRSKY")
+UI_OPTION("RADIOLINK", "RADIOLINK")
+UI_OPTIONS_END(sbus_scale)
 
 /* The series of the programmer for servos by Hitec, in hitec_family_t's
  * order. */

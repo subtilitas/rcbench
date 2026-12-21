@@ -10,6 +10,7 @@ import { type Box, type Poly, type Pt, bounds } from './geom.ts';
 import { type Key, type Lang, browserLang, t } from './i18n.ts';
 import { type Drag, type Scene, scene } from './scene.ts';
 import { FINGER } from './fingers.ts';
+import { planLabel } from './label.ts';
 import { freeSpot } from './spot.ts';
 import {
   type Elem, KINDS, LIMITS, MAX_ELEMENTS, type State, clamp, decode, defaultState, depthOf, encode, fileStem, heightOf, inBox, maxDepth, newElem, fingerAngles, outlineOf, setCount,
@@ -216,13 +217,13 @@ function planMarkup(sc: Scene, bad: Map<number, Issue[]>, mmPerPx: number): stri
     const cls = ['el', e.uid === selected ? 'sel' : '', bad.has(e.uid) && it.inBox ? 'bad' : '', e.uid === drag?.uid ? 'drag' : ''].filter(Boolean).join(' ');
     const pts = it.poly.map(([x, y]) => `${fmt(x, 3)},${fmt(-y, 3)}`).join(' ');
     const b = bounds(it.poly);
-    const label = elemName(e);
-    // The name when it fits at 8px or more across the footprint, else the element's number.
-    const fit = (0.9 * (b.x1 - b.x0)) / (0.58 * label.length);
-    const named = fit >= 8 * mmPerPx;
-    const lfs = named ? Math.min(fs, fit) : fs;
+    // The number and the name, wrapped or turned to fit the footprint; never shortened.
+    const lab = planLabel(state.elems.indexOf(e) + 1, kindName(e.kind), b.x1 - b.x0, b.y1 - b.y0, fs, 8 * mmPerPx);
+    const lh = lab.size * 1.15;
+    const spans = lab.lines.map((ln, i) => `<tspan x="${fmt(it.cx, 2)}" y="${fmt(-it.cy + (i - (lab.lines.length - 1) / 2) * lh, 2)}">${escapeHtml(ln)}</tspan>`).join('');
+    const turn = lab.rot === 0 ? '' : ` transform="rotate(${lab.rot} ${fmt(it.cx, 2)} ${fmt(-it.cy, 2)})"`;
     out.push(`<g class="${cls}" data-uid="${e.uid}" data-in-box="${it.inBox}"><polygon points="${pts}" fill="${colorOf(e.kind)}" stroke="${colorOf(e.kind)}"/>`
-      + `<text x="${fmt(it.cx, 2)}" y="${fmt(-it.cy, 2)}" font-size="${fmt(lfs, 2)}">${named ? label : String(state.elems.indexOf(e) + 1)}</text></g>`);
+      + `<text class="lbl" data-rot="${lab.rot}" font-size="${fmt(lab.size, 2)}"${turn}>${spans}</text></g>`);
     for (const h of it.holes) out.push(`<circle class="hole" cx="${fmt(h[0], 3)}" cy="${fmt(-h[1], 3)}" r="${fmt(e.fd / 2, 3)}" stroke="${colorOf(e.kind)}"/>`);
     if (e.uid === selected) {
       const r = 4 * mmPerPx;

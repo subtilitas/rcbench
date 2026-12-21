@@ -253,6 +253,11 @@ void outputs_hw_sbus_flags(uint8_t flags)
     out_render_sbus_flags(&s_render, flags);
 }
 
+void outputs_hw_sbus_scale(uint8_t scale)
+{
+    out_render_sbus_scale(&s_render, scale);
+}
+
 uint16_t outputs_hw_sbus_frames(void)
 {
     return out_render_sbus_frames(&s_render);

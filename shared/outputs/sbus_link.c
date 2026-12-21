@@ -27,6 +27,7 @@ void sbus_link_came_up(sbus_link_t *l, uint16_t minor, uint16_t capabilities)
     sbus_link_init(l);
     l->capable = minor >= LINK_MINOR_SBUS
                  && (capabilities & (uint16_t)LINK_CAP_SBUS_OUT) != 0u;
+    l->scale_ok = l->capable && minor >= LINK_MINOR_SBUS_SCALE;
     outbind_set_sbus(l->capable);
 }
 
@@ -38,6 +39,8 @@ void sbus_link_lost(sbus_link_t *l)
     l->sent_valid   = false;
     l->servo_valid  = false;
     l->counts_valid = false;
+    l->busy         = false;    /* what it answered BUSY to is stale */
+    l->confirm_tried = false;
 }
 
 /**
@@ -55,35 +58,76 @@ static bool period_over(uint32_t now_ms, uint32_t last_ms)
     return (uint32_t)(now_ms - last_ms) >= SBUS_LINK_PERIOD_MS;
 }
 
+/** @brief What a write of FLAGS came to. */
+typedef enum {
+    PUT_NO_ANSWER,  /**< no answer: the IOmcu may or may not have taken it  */
+    PUT_ACK,        /**< taken                                              */
+    PUT_BUSY,       /**< answered BUSY: nothing changed there               */
+    PUT_REFUSED     /**< answered with another refusal: nothing changed     */
+} put_t;
+
 /**
- * @brief Writes register @p reg with @p value and records the answer.
+ * @brief Writes FLAGS with @p value and records the answer.
  *
+ * An ACK sets what the IOmcu holds and clears a BUSY and a refusal.  No
+ * answer leaves it unknown: the write may have reached the IOmcu.
+ *
+ * @param l The state.
  * @param host The link host.
  * @param port The link port.
- * @param reg The register, LINK_SB_FLAGS or LINK_SB_SERVO.
  * @param value The value.
- * @param sent Receives @p value when the IOmcu acknowledged it.
- * @param valid Set when it did.
- * @param refused Set when the IOmcu refused it, cleared when it took it.
- * @param refused_to Receives @p value when it was refused.
+ * @return What the write came to.
  */
-static void put(link_host_t *host, const link_port_t *port, uint8_t reg,
-                uint8_t value, uint8_t *sent, bool *valid, bool *refused,
-                uint8_t *refused_to)
+static put_t put_flags(sbus_link_t *l, link_host_t *host,
+                       const link_port_t *port, uint8_t value)
 {
     const uint16_t v = value;
     link_msg_t reply;
-    if (!link_write_acked(host, port, LINK_PAGE_SBUS_CTL, reg, 1u, &v,
-                          &reply)) {
-        return;
+    if (!link_write_acked(host, port, LINK_PAGE_SBUS_CTL,
+                          (uint8_t)LINK_SB_FLAGS, 1u, &v, &reply)) {
+        l->sent_valid = false;
+        return PUT_NO_ANSWER;
     }
     if (reply.op == LINK_OP_ACK) {
-        *sent    = value;
-        *valid   = true;
-        *refused = false;
-    } else {
-        *refused    = true;
-        *refused_to = value;
+        l->sent      = value;
+        l->sent_valid = true;
+        l->refused   = false;
+        l->busy      = false;
+        return PUT_ACK;
+    }
+    if (reply.regs[0] == (uint16_t)LINK_NACK_BUSY) {
+        return PUT_BUSY;
+    }
+    l->refused       = true;
+    l->refused_flags = value;
+    return PUT_REFUSED;
+}
+
+/**
+ * @brief Reads FLAGS back and takes the IOmcu's value as what it holds.
+ *
+ * It reads as written (the scale from 4.56; an older IOmcu holds the two
+ * digital channels).  A read that does not come back leaves the value
+ * unknown.
+ *
+ * @param l The state.
+ * @param host The link host.
+ * @param port The link port.
+ * @param now_ms The clock, ms.
+ */
+static void confirm_flags(sbus_link_t *l, link_host_t *host,
+                          const link_port_t *port, uint32_t now_ms)
+{
+    link_msg_t r;
+    l->confirm_ms = now_ms;
+    l->confirm_tried = true;
+    l->sent_valid = false;
+    if (link_read_window(host, port, LINK_PAGE_SBUS_CTL,
+                         (uint8_t)LINK_SB_FLAGS, 1u, &r)
+        && r.op != LINK_OP_NACK && r.count >= 1u
+        && (r.regs[0] & ~(uint16_t)LINK_SB_F_ALL) == 0u) {
+        l->sent = (uint8_t)r.regs[0];
+        l->sent_valid = true;
     }
 }
 
@@ -142,18 +186,40 @@ static void put_servo(sbus_link_t *l, link_host_t *host,
 
 void sbus_link_service(sbus_link_t *l, link_host_t *host,
                        const link_port_t *port, uint32_t now_ms,
-                       uint8_t want, uint8_t servo)
+                       uint8_t want, bool armed, uint8_t servo)
 {
     if (l == NULL || host == NULL || port == NULL || !l->capable) {
         return;
     }
     want  = (uint8_t)(want & (uint8_t)LINK_SB_F_ALL);
+    l->scale_want = (uint8_t)((want & (uint8_t)LINK_SB_F_SCALE)
+                              >> LINK_SB_F_SCALE_SHIFT);
+    if (!l->scale_ok) {
+        /* An IOmcu before 4.56 refuses a scale bit with BAD_VALUE. */
+        want = (uint8_t)(want & (uint8_t)LINK_SB_F_DIGITAL);
+    }
     servo = (servo > (uint8_t)LINK_SB_SERVO_MAX) ? 0u : servo;
+    /* What the IOmcu holds is unknown after a write whose answer did not
+     * come, and before the first one.  While ARMED a scale is never asked
+     * of an unknown IOmcu: its FLAGS are read first, once a period. */
+    if (armed && !l->sent_valid
+        && (!l->confirm_tried || period_over(now_ms, l->confirm_ms))) {
+        confirm_flags(l, host, port, now_ms);
+    }
+    if (armed && l->sent_valid) {
+        /* The scale the IOmcu holds stays: its change waits for SAFE. */
+        want = (uint8_t)((want & ~(uint8_t)LINK_SB_F_SCALE)
+                         | (l->sent & (uint8_t)LINK_SB_F_SCALE));
+    }
     const bool due = period_over(now_ms, l->last_ms);
     const bool flags_old = l->sent_valid && want == l->sent;
     const bool servo_old = l->servo_valid && servo == l->servo_sent;
     const bool flags_go = (!flags_old || due)
-                          && !(l->refused && want == l->refused_flags);
+                          && !(armed && !l->sent_valid)
+                          && !(l->refused && want == l->refused_flags)
+                          && !(l->busy && want == l->busy_flags
+                               && (armed
+                                   || !period_over(now_ms, l->busy_ms)));
     const bool servo_go = (!servo_old || due)
                           && !(l->servo_refused
                                && servo == l->servo_refused_to);
@@ -161,8 +227,15 @@ void sbus_link_service(sbus_link_t *l, link_host_t *host,
         return;
     }
     if (flags_go) {
-        put(host, port, (uint8_t)LINK_SB_FLAGS, want, &l->sent,
-            &l->sent_valid, &l->refused, &l->refused_flags);
+        const put_t r = put_flags(l, host, port, want);
+
+        if (r == PUT_BUSY) {
+            l->busy = true;
+            l->busy_flags = want;
+            l->busy_ms = now_ms;
+        } else if (r == PUT_NO_ANSWER) {
+            confirm_flags(l, host, port, now_ms);   /* did it arrive? */
+        }
     }
     if (servo_go) {
         put_servo(l, host, port, servo);
@@ -181,6 +254,11 @@ void sbus_link_service(sbus_link_t *l, link_host_t *host,
         l->not_sent     = counts.regs[1];
         l->counts_valid = true;
     }
+}
+
+bool sbus_link_scale_old(const sbus_link_t *l)
+{
+    return l != NULL && l->capable && !l->scale_ok && l->scale_want != 0u;
 }
 
 bool sbus_link_servo_acked(const sbus_link_t *l, uint8_t *servo)

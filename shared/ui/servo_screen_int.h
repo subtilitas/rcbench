@@ -888,6 +888,7 @@ typedef struct {
     uint64_t pins;         /**< the surface GPIOs, bit n = GPIO n        */
     uint8_t  pin_proto;    /**< the protocol they are bound as, 0 none known */
     bool     sbus_known;   /**< the S.BUS frame counts were read         */
+    bool     sbus_scale_old; /**< the IOmcu sends FUTABA only (before 4.56) */
     uint16_t sbus_frames;  /**< S.BUS frames sent, modulo 65536          */
     uint16_t sbus_not_sent; /**< due times that found the pin busy       */
     bool     pins_known;   /**< a binding was read                       */

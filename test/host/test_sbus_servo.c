@@ -192,7 +192,7 @@ static void fresh(void)
 static void target(uint16_t servo)
 {
     const uint16_t v = servo;
-    CHECK_EQ(sbus_page_write(&g_sb, LINK_SB_SERVO, 1u, &v), 0u);
+    CHECK_EQ(sbus_page_write(&g_sb, LINK_SB_SERVO, 1u, &v, false), 0u);
     sbus_page_aim(&g_sb, &g_o, &g_sv);
 }
 
@@ -395,12 +395,12 @@ TEST_CASE(servo_names_the_channel_of_the_slot_and_only_that)
     uint8_t ch = 9u;
     for (uint16_t s = 1; s <= 8u; ++s) {
         const uint16_t w = s;
-        CHECK_EQ(sbus_page_write(&g_sb, LINK_SB_SERVO, 1u, &w), 0u);
+        CHECK_EQ(sbus_page_write(&g_sb, LINK_SB_SERVO, 1u, &w, false), 0u);
         CHECK(sbus_page_servo_channel(&g_sb, &g_o, &ch));
         CHECK_EQ(ch, s - 1u);
     }
     const uint16_t v = 9u;
-    CHECK_EQ(sbus_page_write(&g_sb, LINK_SB_SERVO, 1u, &v), 0u);
+    CHECK_EQ(sbus_page_write(&g_sb, LINK_SB_SERVO, 1u, &v, false), 0u);
     CHECK(!sbus_page_servo_channel(&g_sb, &g_o, &ch));
     const out_slot_t none = { OUT_DRIVER_NONE, 0u, 0u, 0u, 0u };
     CHECK(outputs_configure(&g_o, 0u, &none));

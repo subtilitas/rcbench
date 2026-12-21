@@ -15,6 +15,23 @@
  * LINK_CAP_SBUS_OUT is sent nothing and the two S.BUS entries are not
  * offered (outbind_set_sbus()).
  *
+ * FLAGS also carries the scale of the output (bits 2 to 3, LINK_SB_F_SCALE)
+ * from an IOmcu of 4.56 or later.  An older IOmcu refuses a scale bit with
+ * BAD_VALUE: it is sent the two digital channels only, works in the FUTABA
+ * scale, and sbus_link_scale_old() says so for the screen.
+ *
+ * A scale change moves every servo on the line without a command, so it is
+ * not sent while the bench is ARMED: the scale bits of that write are the
+ * last acknowledged ones, and a write the IOmcu answers BUSY is not sent
+ * again while ARMED nor within SBUS_LINK_PERIOD_MS.  The change goes with the
+ * first pass at SAFE.
+ *
+ * A write of FLAGS whose answer does not come leaves what the IOmcu holds
+ * unknown, as the SERVO write does: FLAGS are read back at once.  While ARMED
+ * and unknown no FLAGS write goes, and a scale is never asked of an IOmcu
+ * the panel has not read: FLAGS are read first, once a period.  The panel
+ * relies on the value the IOmcu holds, not on that of an unanswered write.
+ *
  * SPDX-License-Identifier: MIT
  */
 
@@ -36,10 +53,19 @@ extern "C" {
 /** @brief The state of the panel's half of SBUS_CTL. */
 typedef struct {
     bool     capable;     /**< the IOmcu reports LINK_CAP_SBUS_OUT        */
+    bool     scale_ok;    /**< and takes the scale (4.56 or later)        */
+    uint8_t  scale_want;  /**< the scale of the last service call         */
     bool     sent_valid;  /**< @c sent is what the IOmcu holds            */
     bool     refused;     /**< the write of @c refused_flags was refused  */
     uint8_t  sent;        /**< the FLAGS value last acknowledged          */
     uint8_t  refused_flags; /**< the value the IOmcu refused              */
+    bool     busy;        /**< the IOmcu answered BUSY to @c busy_flags    */
+    uint8_t  busy_flags;  /**< the value it answered BUSY to: not sent
+                               again while ARMED, nor within
+                               SBUS_LINK_PERIOD_MS                         */
+    bool     confirm_tried; /**< FLAGS were read back since the link came up */
+    uint32_t confirm_ms;  /**< when, ms                                    */
+    uint32_t busy_ms;     /**< when it answered                            */
     bool     servo_valid;   /**< @c servo_sent is what the IOmcu holds    */
     bool     servo_refused; /**< the write of @c servo_refused_to was refused */
     uint8_t  servo_sent;    /**< the SERVO value last acknowledged        */
@@ -89,15 +115,28 @@ void sbus_link_lost(sbus_link_t *l);
  * @param host The link host.
  * @param port The link port.
  * @param now_ms The clock, ms.
- * @param want The FLAGS value the operator wants: LINK_SB_F_CH17 (bit 0) and
- *        LINK_SB_F_CH18 (bit 1); other bits are dropped.
+ * @param want The FLAGS value the operator wants: LINK_SB_F_CH17 (bit 0),
+ *        LINK_SB_F_CH18 (bit 1) and the scale in LINK_SB_F_SCALE (bits 2 to
+ *        3); other bits are dropped, and the scale bits are dropped for an
+ *        IOmcu before 4.56.
+ * @param armed The bench is ARMED for any role: no changed scale is sent.
  * @param servo The S.BUS channel the SERVO page's sweep and hold are to
  *        command, 1 to LINK_SB_SERVO_MAX; 0 for every surface.  Larger
  *        values are sent as 0.
  */
 void sbus_link_service(sbus_link_t *l, link_host_t *host,
                        const link_port_t *port, uint32_t now_ms,
-                       uint8_t want, uint8_t servo);
+                       uint8_t want, bool armed, uint8_t servo);
+
+/**
+ * @brief Whether the IOmcu sends S.BUS in the FUTABA scale although another
+ *        is wanted: it has the output but not the scale (before 4.56).
+ *
+ * @param l The state.
+ * @return true when the last service call wanted a scale other than FUTABA
+ *         and the IOmcu cannot take it.
+ */
+bool sbus_link_scale_old(const sbus_link_t *l);
 
 /**
  * @brief The SERVO value the IOmcu last acknowledged.

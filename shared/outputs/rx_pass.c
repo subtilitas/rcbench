@@ -132,13 +132,19 @@ static void publish(rx_pass_t *p, uint32_t now_ms)
  *
  * @param p      The pass-through.
  * @param bus    The bus, an rxu_bus_t the IOmcu decodes.
+ * @param scale  The S.BUS scale, an sbus_scale_t; 0 for SUMD.
  * @param now_ms The clock, ms.
  */
-static void start(rx_pass_t *p, uint8_t bus, uint32_t now_ms)
+static void start(rx_pass_t *p, uint8_t bus, uint8_t scale, uint32_t now_ms)
 {
     p->bus = bus;
-    p->dec = bus == (uint8_t)RXBUS_SUMD ? rxbus_sumd_init(&p->mem.sumd)
-                                        : rxbus_sbus_init(&p->mem.sbus);
+    p->scale = scale;
+    if (bus == (uint8_t)RXBUS_SUMD) {
+        p->dec = rxbus_sumd_init(&p->mem.sumd);
+    } else {
+        p->dec = rxbus_sbus_init(&p->mem.sbus);
+        rxbus_sbus_scale(&p->mem.sbus, scale);
+    }
     p->dec->ops->stats(p->dec, &p->seen);
     p->silent_ms = rxbus_silent_ms((rxbus_id_t)bus);
     p->frames = 0u;
@@ -168,6 +174,7 @@ static void stop(rx_pass_t *p, uint32_t now_ms)
     p->state = (uint8_t)LINK_RXP_OFF;
     p->dec = NULL;
     p->bus = 0xFFu;
+    p->scale = 0u;
     p->missing = 0u;
     p->stale = 0u;
     p->good_run = 0u;
@@ -409,11 +416,13 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
 {
     uint16_t map[LINK_RP_CHANNELS];
     bool enable;
+    uint8_t scale;
 
     if (p == NULL || in == NULL || c == NULL) {
         return LINK_NACK_BAD_RANGE;
     }
     enable = p->enabled;
+    scale = p->scale;
     if ((unsigned)off + n > (unsigned)LINK_RP_COUNT) {
         return LINK_NACK_BAD_RANGE;
     }
@@ -429,10 +438,15 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
         const unsigned r = (unsigned)off + i;
 
         if (r == (unsigned)LINK_RP_ENABLE) {
-            if (in[i] > 1u) {
+            const unsigned sc = (in[i] & LINK_RP_EN_SCALE) >> LINK_RP_EN_SCALE_SHIFT;
+
+            if ((in[i] & ~(uint16_t)(LINK_RP_EN_ON | LINK_RP_EN_SCALE)) != 0u
+                || sc >= (unsigned)SBUS_SCALE_COUNT
+                || (sc != 0u && (in[i] & LINK_RP_EN_ON) == 0u)) {
                 return LINK_NACK_BAD_VALUE;
             }
-            enable = in[i] != 0u;
+            enable = (in[i] & LINK_RP_EN_ON) != 0u;
+            scale = (uint8_t)sc;
         } else {
             const unsigned k = r - (unsigned)LINK_RP_MAP;
             const uint16_t v = in[i];
@@ -448,16 +462,20 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
         }
     }
     const bool map_change = memcmp(map, p->map, sizeof(map)) != 0;
-    const bool on = enable && !p->enabled;
+    /* Another scale than the one that runs is an ON again: the decoder
+     * starts fresh in WAIT, so no frame read in the old scale feeds a pulse
+     * after it. */
+    const bool on = enable && (!p->enabled || scale != p->scale);
 
     if ((on || map_change) && c->armed) {
         return LINK_NACK_BUSY;
     }
     /* The IOmcu decodes S.BUS and SUMD only, whatever buses the panel
-     * decodes. */
+     * decodes; the scale is S.BUS's. */
     if (on && (!c->line_run
                || (c->bus != (uint8_t)RXBUS_SBUS
-                   && c->bus != (uint8_t)RXBUS_SUMD))) {
+                   && c->bus != (uint8_t)RXBUS_SUMD)
+               || (scale != 0u && c->bus != (uint8_t)RXBUS_SBUS))) {
         return LINK_NACK_BAD_VALUE;
     }
     for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
@@ -471,7 +489,7 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
     }
     memcpy(p->map, map, sizeof(map));
     if (on) {
-        start(p, c->bus, now_ms);
+        start(p, c->bus, scale, now_ms);
     } else if (!enable && p->enabled) {
         stop(p, now_ms);
         p->flags = 0u;
@@ -505,7 +523,10 @@ void rx_pass_read(const rx_pass_t *p, uint8_t off, uint8_t n, uint16_t *out,
     all[LINK_RP_NCH] = p->nch;
     all[LINK_RP_FED] = rx_pass_fed(p);
     all[LINK_RP_PULSING] = rx_pass_pulsing(p);
-    all[LINK_RP_ENABLE] = p->enabled ? 1u : 0u;
+    all[LINK_RP_ENABLE] = p->enabled
+        ? (uint16_t)(LINK_RP_EN_ON
+                     | ((unsigned)p->scale << LINK_RP_EN_SCALE_SHIFT))
+        : 0u;
     for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
         all[LINK_RP_MAP + k] = p->map[k];
         all[LINK_RP_US + k] = p->us[k];

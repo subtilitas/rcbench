@@ -213,10 +213,16 @@ state card names the scale after the bus (`S.BUS FUTABA`). The setting is
 Each lane of CHANNELS shows the count the receiver sent in the 6 x 12 face
 under its pulse, so the scale in force can be checked against the receiver.
 
-A scale change applies from the next frame. The scale reaches the panel's
-screen only: the IOmcu decodes S.BUS for RX>PWM and the S.BUS output renders
-S.BUS frames in the FUTABA scale, whatever `sbus_in_scale` holds
-(see [Receiver to PWM outputs](#receiver-to-pwm-outputs)).
+A scale change applies from the next frame. From link 4.56 the scale also
+reaches the IOmcu. The pass-through decodes in `sbus_in_scale`, taken when PASS-THROUGH
+is switched on; a change of the scale while PASS-THROUGH is on ends it and the
+footer reads `S.BUS SCALE CHANGED: TAP AGAIN` (see
+[Receiver to PWM outputs](#receiver-to-pwm-outputs)). The S.BUS output counts in
+the setting `sbus_out_scale`, the row S.BUS scale of the SERVO list
+([Servo](Servo.md#sbus-servos)). An IOmcu before 4.56 decodes and sends FUTABA
+whatever the settings hold, and the panel sends it no scale bit: while
+`sbus_in_scale` is not FUTABA the footer of RECEIVER reads `OLD IOMCU DECODES
+FUTABA ONLY`.
 
 ## SUMD
 
@@ -257,7 +263,8 @@ receiver and drive PWM outputs from its channels (the page `RX_PASS`,
 the map and the switch; the pulse does not pass through the panel.
 
 1. Open RECEIVER and choose the bus and the port the receiver is on. A bus
-   other than S.BUS or SUMD is refused.
+   other than S.BUS or SUMD is refused. For S.BUS choose the scale too
+   ([Scale](#scale)); the pass-through decodes in it.
 2. On OUTPUTS, in the overview (protocol OFF), tap a servo PWM output. Its list
    names the output and offers CH 1 to CH 16, REVERSE and REMOVE. The output
    follows the receiver channel you tap: the receiver's 1000us to 2000us is

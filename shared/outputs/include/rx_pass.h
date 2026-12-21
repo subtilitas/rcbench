@@ -27,6 +27,15 @@
  * the frame lacks (SUMD with 6 channels, MAP says 8) carries no pulse and sets
  * RX_PASS's MISSING flag.  A bus's failsafe is a state, not a bench error.
  *
+ * The S.BUS scale (since 4.56) is part of ENABLE: bits 1 to 2 name the
+ * sbus_scale_t that turns the receiver's count into a pulse, FUTABA (0) when
+ * they are clear.  ENABLE reads back as written while the pass-through runs,
+ * so the panel compares what it asked with what runs.  A write of ENABLE 1
+ * with another scale than the one that runs restarts the decoder like an ON:
+ * WAIT, no pulse before 3 good frames in the new scale, the bank SAFE
+ * (LINK_NACK_BUSY otherwise).  No frame decoded in one scale feeds a pulse
+ * after the scale changed.
+ *
  * The line stopping (STOP, ABORT, CLOSE, a lost heartbeat or link, an error's
  * stop edge) clears ENABLE: the mapped outputs go to rest and stay with the
  * bench until a write of ENABLE 1 (rx_pass_step()).  ENABLE 1 and a MAP change
@@ -94,6 +103,8 @@ typedef struct {
     uint16_t     flags;                  /**< LINK_RP_F_DROPPED and _CUT    */
     uint8_t      state;                  /**< a link_rxp_state_t            */
     uint8_t      bus;                    /**< the bus decoded; 0xFF none    */
+    uint8_t      scale;                  /**< the S.BUS scale decoded with, an
+                                              sbus_scale_t; 0 off or SUMD   */
     uint8_t      nch;                    /**< channels in the newest frame  */
     uint8_t      good_run;               /**< good frames in a row          */
     bool         enabled;                /**< the pass-through runs         */
@@ -114,7 +125,8 @@ void rx_pass_init(rx_pass_t *p, outputs_t *o);
  * Registers 9 to 25 (ENABLE and MAP) take a write, alone or together, whole
  * or not at all: LINK_NACK_BAD_RANGE past the page, LINK_NACK_READ_ONLY for a
  * window that touches another register, LINK_NACK_BAD_VALUE for an ENABLE
- * above 1, a MAP register with a bit outside LINK_RP_MAP_CH and
+ * above LINK_RP_EN_ON | LINK_RP_EN_SCALE, a scale of 3, a scale without ON,
+ * a scale other than 0 with a bus other than S.BUS, a MAP register with a bit outside LINK_RP_MAP_CH and
  * LINK_RP_MAP_REVERSE, a receiver channel above 16, REVERSE without a channel,
  * a channel that cannot be mapped, or ENABLE 1 with the line not open on a
  * bus the IOmcu decodes, and LINK_NACK_BUSY for ENABLE 1 or a changed MAP

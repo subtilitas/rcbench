@@ -380,6 +380,15 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         "sbus_ch18", "",
         SET_CAT_SERVO, SET_TYPE_BOOL, 0, 1, 1, 0, NULL, 0 },
     /*
+     * The scale an S.BUS output turns a pulse into a count with, in
+     * sbus_scale_t's order: FUTABA (1024 is 1500us), FRSKY (992 is 1500us),
+     * RADIOLINK.  Sent to the IOmcu in SBUS_CTL FLAGS bits 2 to 3 (link
+     * 4.56); kept across restarts, unlike the flag channels.
+     */
+    [SET_SBUS_OUT_SCALE] = {
+        "sbus_out_scale", "",
+        SET_CAT_SERVO, SET_TYPE_ENUM, 0, 0, 1, 0, ENUM_OPTS(sbus_scale) },
+    /*
      * KST EXPERT MODE (SERVO > SETTINGS > DUT): whether the KST and
      * Chaservo programmer shows DEAD BAND, BOOST, STRETCH, RELEASE PAIRING
      * and the LOCKED tab.  OFF by default; ON only through the row's 2s
