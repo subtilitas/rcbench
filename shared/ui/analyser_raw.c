@@ -54,14 +54,15 @@ static bool frame_shown(rxbus_id_t bus, unsigned raw_len, bool have)
 }
 
 /**
- * @brief The slots a widths frame holds, as many as the 16 bits allow.
- * @param raw_len The frame's bytes.
+ * @brief The slots a widths frame holds, as many as the 16 bits allow.  Every
+ *        caller has passed frame_shown(), so the frame holds the 5 bytes
+ *        after its slots.
+ * @param raw_len The frame's bytes, RAW_PPM_RAW_FIXED or more.
  * @return 0 to RXBUS_CH_MAX.
  */
 static unsigned ppm_slots(unsigned raw_len)
 {
-    const unsigned n = raw_len >= RAW_PPM_RAW_FIXED
-                           ? (raw_len - RAW_PPM_RAW_FIXED) / 2u : 0u;
+    const unsigned n = (raw_len - RAW_PPM_RAW_FIXED) / 2u;
 
     return n < RXBUS_CH_MAX ? n : RXBUS_CH_MAX;
 }
