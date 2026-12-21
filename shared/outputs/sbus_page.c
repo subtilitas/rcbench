@@ -40,7 +40,7 @@ void sbus_page_read(const sbus_page_t *p, uint16_t frames, uint16_t not_sent,
 }
 
 uint8_t sbus_page_write(sbus_page_t *p, uint8_t off, uint8_t n,
-                        const uint16_t *in)
+                        const uint16_t *in, bool armed)
 {
     if (p == NULL || in == NULL
         || (unsigned)off + (unsigned)n > (unsigned)LINK_SB_COUNT) {
@@ -58,11 +58,21 @@ uint8_t sbus_page_write(sbus_page_t *p, uint8_t off, uint8_t n,
     for (uint8_t i = 0; i < n; ++i) {
         const uint8_t reg = (uint8_t)(off + i);
         if ((reg == (uint8_t)LINK_SB_FLAGS
-             && (in[i] & ~(uint16_t)LINK_SB_F_ALL) != 0u)
+             && ((in[i] & ~(uint16_t)LINK_SB_F_ALL) != 0u
+                 || ((in[i] & (uint16_t)LINK_SB_F_SCALE)
+                     >> LINK_SB_F_SCALE_SHIFT) >= (uint16_t)SBUS_SCALE_COUNT))
             || (reg == (uint8_t)LINK_SB_SERVO
                 && in[i] > (uint16_t)LINK_SB_SERVO_MAX)) {
             return (uint8_t)LINK_NACK_BAD_VALUE;
         }
+    }
+    /* A scale change moves every servo on the line without a command: while
+     * the bench is ARMED it waits for SAFE.  The digital channels and the
+     * scale written as it stands are taken. */
+    if (armed && off == (uint8_t)LINK_SB_FLAGS
+        && (in[0] & (uint16_t)LINK_SB_F_SCALE)
+               != (p->flags & (uint16_t)LINK_SB_F_SCALE)) {
+        return (uint8_t)LINK_NACK_BUSY;
     }
     for (uint8_t i = 0; i < n; ++i) {
         if ((uint8_t)(off + i) == (uint8_t)LINK_SB_FLAGS) {
@@ -82,6 +92,15 @@ uint8_t sbus_page_flag_byte(const sbus_page_t *p)
     return (uint8_t)(((p->flags & LINK_SB_F_CH17) != 0u ? SBUS_FLAG_CH17 : 0u)
                      | ((p->flags & LINK_SB_F_CH18) != 0u ? SBUS_FLAG_CH18
                                                            : 0u));
+}
+
+uint8_t sbus_page_scale(const sbus_page_t *p)
+{
+    if (p == NULL) {
+        return 0u;
+    }
+    return (uint8_t)((p->flags & (uint16_t)LINK_SB_F_SCALE)
+                     >> LINK_SB_F_SCALE_SHIFT);
 }
 
 bool sbus_page_servo_channel(const sbus_page_t *p, const outputs_t *o,

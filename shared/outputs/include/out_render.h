@@ -186,6 +186,8 @@ typedef struct {
     bool               was_driving; /**< the bank drove on the last pass */
     uint8_t            sbus_flags;  /**< SBUS_FLAG_CH17 | SBUS_FLAG_CH18 of
                                          the frame's flag byte */
+    uint8_t            sbus_scale;  /**< an sbus_scale_t: how a pulse becomes
+                                         a count; 0 FUTABA */
     uint16_t           sbus_frames; /**< S.BUS frames started since the bind,
                                          modulo 65536 */
     uint16_t           sbus_not_sent; /**< due times that found the pin still
@@ -449,6 +451,16 @@ bool out_render_edge(out_render_t *r, uint64_t *us);
  * @param flags SBUS_FLAG_CH17 and SBUS_FLAG_CH18; other bits are ignored.
  */
 void out_render_sbus_flags(out_render_t *r, uint8_t flags);
+
+/**
+ * @brief Set the scale the S.BUS frames turn a pulse into a count with, from
+ *        the next frame.
+ *
+ * @param r The renderer.
+ * @param scale An sbus_scale_t; a value past SBUS_SCALE_COUNT selects
+ *              SBUS_SCALE_DEFAULT.
+ */
+void out_render_sbus_scale(out_render_t *r, uint8_t scale);
 
 /**
  * @brief The S.BUS frames started since the S.BUS slot was bound, modulo

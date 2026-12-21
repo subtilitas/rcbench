@@ -225,7 +225,7 @@ The value is the receiver's pulse over 1000us to 2000us as the command 0 to
 1000, clamped. The bank's endpoints, slew and role then act as on any command:
 with the default endpoints of 1000us to 2000us the pulse equals the receiver's
 pulse to 1us, and with endpoints of 760us to 860us the same range is scaled
-onto them. The IOmcu reads S.BUS in the FUTABA scale (1024 is 1500us, 0.625us a count: 224 to 1824 is 1000us to 2000us); SUMD is the channel word over 8.
+onto them. The IOmcu reads S.BUS in the scale `ENABLE` names ([The S.BUS scale](#the-sbus-scale)): FUTABA by default (1024 is 1500us, 0.625us a count: 224 to 1824 is 1000us to 2000us); SUMD is the channel word over 8.
 Reverse is the command 1000 minus the value.
 
 A bank channel can be mapped only when its role is surface and no slot renders
@@ -298,6 +298,27 @@ silent line are states of this page; none of them is a bench error and none
 switches an output off for the bench. CRSF's link quality and a bus in to S.BUS
 out through the map are not part of it.
 
+### The S.BUS scale
+
+From protocol 4.56, `ENABLE` carries the scale that turns the receiver's count
+into a pulse: bit 0 is ON, bits 1 to 2 are an `sbus_scale_t` (0 FUTABA, 1
+FRSKY, 2 RADIOLINK; [Receivers: Scale](Receivers.md#scale)). `ENABLE` reads
+back as written while the pass-through runs (1, 3 or 5) and 0 while it is off,
+so the panel compares what runs with what it asked for.
+
+- `BAD_VALUE`, with nothing changed: a scale of 3, a scale with ON clear, a
+  scale other than 0 with SUMD, a bit above bit 2.
+- The scale is read at `ENABLE` 1. A write of `ENABLE` 1 with another scale
+  than the one that runs is an ON again: the decoder starts fresh in `WAIT`,
+  `FRAMES` and `BAD` read 0, no mapped output carries a pulse before 3 good
+  frames in the new scale, and the bank has to be SAFE (`BUSY` otherwise, the
+  old scale and its pulses stay). The same scale written again changes
+  nothing.
+- A frame counted in the old scale is never read in the new one: the decoder
+  that read it is gone with the write.
+- An IOmcu before 4.56 reads `ENABLE` above 1 as `BAD_VALUE` and decodes
+  FUTABA.
+
 ### The panel's end
 
 The panel holds the line and the map for the pass-through; the RECEIVER screen
@@ -308,7 +329,8 @@ and the OUTPUTS screen only post what the user taps.
   (`RX_CTL`) on that port and bus, also with the RECEIVER screen closed, writes
   the map, and writes `ENABLE` 1 as soon as `RX_CTL` reads `RUN` on that port
   and bus and the bench is SAFE. The ask ends when the line is not `RUN`
-  within 3000ms of ON.
+  within 3000ms of ON. Against an IOmcu of 4.56 or later `ENABLE` carries the
+  scale shown on RECEIVER (`sbus_in_scale`) for an S.BUS ask, 0 for SUMD.
 - The map goes to the IOmcu in frames of 4 registers (one link frame), only
   the frames that differ from the IOmcu's own `MAP`, only while the bench is
   SAFE, also with the pass-through off. A frame the IOmcu answers `BUSY` is
@@ -346,6 +368,20 @@ and the OUTPUTS screen only post what the user taps.
   answers `BAD_PAGE`. The way back is a new ON.
 - A panel talking to an IOmcu before 4.55, or one without `LINK_CAP_RECEIVER`,
   sends nothing to the page.
+- The panel sends no scale bit to an IOmcu before 4.56: `ENABLE` is 1 and the
+  IOmcu decodes FUTABA. While `sbus_in_scale` is not FUTABA, the footer of
+  RECEIVER says `OLD IOMCU DECODES FUTABA ONLY` in place of the idle line and
+  while the pass-through runs.
+- The scale is part of the ask. A change of `sbus_in_scale` after ON, against
+  an IOmcu of 4.56 or later, ends the ask in the same pass with the reason
+  `RXP_R_SCALE` (`S.BUS SCALE CHANGED: TAP AGAIN`), before any `ENABLE` 1 of
+  that ask is sent, and `ENABLE` 0 goes first in the next pass as for any end
+  of an ask; ARM of the pass-through's outputs is refused from that call on.
+  A status read that shows `ENABLE` on with another scale than the ask ends
+  it the same way. Between the setting's change and the `ENABLE` 0 reaching
+  the IOmcu the IOmcu still decodes the scale ON took, one pass of the control
+  task (5ms) plus one link exchange; no output is ever commanded in a scale
+  the panel did not ask for. The way back is a new ON with the scale held then.
 
 ### Registers
 
@@ -362,7 +398,7 @@ and the OUTPUTS screen only post what the user taps.
 | 6 | `NCH` | channels in the newest good frame |
 | 7 | `FED` | bit k: bank channel k+1 is mapped |
 | 8 | `PULSING` | bit k: bank channel k+1 is mapped and carries the receiver's value |
-| 9 | `ENABLE` | 1 while it runs; written |
+| 9 | `ENABLE` | bit 0 ON while it runs, bits 1 to 2 the S.BUS scale (from 4.56); read as written; written |
 | 10 to 25 | `MAP` | bank channels 1 to 16; written |
 | 26 to 41 | `US` | receiver channels 1 to 16 in the newest good frame, us; 0 for a channel the frame lacks |
 
@@ -371,10 +407,11 @@ A write has to lie inside registers 9 to 25. A link frame carries 4 registers
 in one; each frame is taken whole or not at all, and the entries of a frame
 that is taken are in force together. A write that touches register 0 to 8 or
 26 to 41 is refused with `READ_ONLY`, one past register 41 with `BAD_RANGE`. `BAD_VALUE`: `ENABLE` above
-1, a `MAP` register with a bit outside 0x01FF, a receiver channel above 16,
-reverse without a channel, a bank channel that cannot be mapped, or `ENABLE` 1
-with the line not in `RUN` or on a bus the IOmcu does not decode. `BUSY`: see
-above.
+above bit 2 (0x0007), a scale of 3, a scale with ON clear, a scale other than
+0 with SUMD, a `MAP` register with a bit outside 0x01FF, a receiver channel
+above 16, reverse without a channel, a bank channel that cannot be mapped, or
+`ENABLE` 1 with the line not in `RUN` or on a bus the IOmcu does not decode.
+`BUSY`: see above, and a scale other than the running one.
 
 ### Not covered
 
@@ -394,6 +431,9 @@ failsafe values is passed as it sends them on a bus without a failsafe flag.
 | 4.50 or older | 4.51 | it never touches the pages; nothing is held |
 | any | 4.54 or older | `RX_PASS` is refused with `BAD_PAGE`; `RX_CTL` and `RX_DATA` work |
 | 4.54 or older | 4.55 | it never touches `RX_PASS`; nothing is mapped |
+| any | 4.55 | `RX_PASS` works; `ENABLE` above 1 is refused with `BAD_VALUE`, so the scale is FUTABA |
+| 4.55 or older | 4.56 | it writes `ENABLE` 1: the scale is FUTABA, as before |
+| 4.56 or newer | 4.55 | it writes `ENABLE` 1 and no scale bit; RECEIVER says the IOmcu decodes FUTABA only |
 | 4.54 or newer | 4.51 to 4.53 | it takes the IOmcu for one without the receiver pages (NO SIGNAL, no page); nothing is opened |
 
 ## What is not measured

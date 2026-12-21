@@ -44,6 +44,12 @@
  *         LINK_NACK_BAD_PAGE. */
 #define LINK_MINOR_RX_PASS 55u
 
+/** @brief The first minor with the S.BUS scale: RX_PASS ENABLE bits 1 to 2
+ *         and SBUS_CTL FLAGS bits 2 to 3.  An IOmcu before it refuses a
+ *         scale bit with LINK_NACK_BAD_VALUE and reads S.BUS in the FUTABA
+ *         scale. */
+#define LINK_MINOR_SBUS_SCALE 56u
+
 /** @brief Read registers of RX_CTL. */
 enum {
     LINK_RC_STATE = 0,   /**< a link_rx_state_t                              */
@@ -184,7 +190,9 @@ enum {
     LINK_RP_FED,         /**< bit k: bank channel k is mapped (MAP not 0)    */
     LINK_RP_PULSING,     /**< bit k: bank channel k is mapped and carries the
                               receiver's value (not muted)                   */
-    LINK_RP_ENABLE,      /**< 1 while the pass-through runs; written         */
+    LINK_RP_ENABLE,      /**< LINK_RP_EN_ON while the pass-through runs, with
+                              the S.BUS scale in LINK_RP_EN_SCALE (since
+                              4.56); read as written; written               */
     LINK_RP_MAP,         /**< 16 registers, one per bank channel 1 to 16:
                               LINK_RP_MAP_CH, plus LINK_RP_MAP_REVERSE;
                               written                                        */
@@ -194,6 +202,16 @@ enum {
                               it                                             */
     LINK_RP_COUNT = LINK_RP_US + 16 /**< registers                          */
 };
+
+/** @brief ENABLE bit 0: the pass-through runs. */
+#define LINK_RP_EN_ON 0x0001u
+/** @brief ENABLE bits 1 to 2 (since 4.56): the S.BUS scale, an sbus_scale_t
+ *         (protocols/sbus), 0 to 2.  Refused with LINK_NACK_BAD_VALUE: 3, a
+ *         scale with ON clear, and a scale other than 0 with a bus other
+ *         than S.BUS. */
+#define LINK_RP_EN_SCALE 0x0006u
+/** @brief Where the scale sits in ENABLE. */
+#define LINK_RP_EN_SCALE_SHIFT 1u
 
 /** @brief Bank channels MAP covers. */
 #define LINK_RP_CHANNELS 16u

@@ -138,6 +138,10 @@ __attribute__((noinline)) void rx_urgent(bool link_up)
         const unsigned cmd = rx_pass_cmd_poll(&cport, &cbus);
 
         rx_pass_map_poll(map);
+        /* Before the ask, so an ON takes the scale shown now, and a change
+         * since the ON ends it before anything else of the pass. */
+        rx_pass_link_set_scale(&s_rxp_link,
+                               (unsigned)settings_get_int(SET_SBUS_IN_SCALE));
         rx_pass_link_ask(&s_rxp_link, cmd, cport, cbus, map,
                          rx_pass_us_poll(), now_ms());
         if (cmd == 1u && rx_pass_link_wants_line(&s_rxp_link)) {

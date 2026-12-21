@@ -9,6 +9,8 @@
  */
 #include "servo_screen_rig.h"
 
+#include <string.h>
+
 #include "out_bind.h"
 
 /** @brief The index of the S.BUS entry called @p name. */
@@ -55,12 +57,13 @@ TEST_CASE(the_s_bus_rows_follow_the_protocol_the_pins_are_bound_as)
     const char *const names[] = { "S.BUS", "S.BUS FAST" };
     for (unsigned k = 0; k < 2u; ++k) {
         bound_as(names[k], false);
-        CHECK_EQ(rows_of_list(SERVO_FN_LIVE), live + 4);
-        CHECK_EQ(rows_of_list(SERVO_FN_SWEEP), sweep + 4);
+        CHECK_EQ(rows_of_list(SERVO_FN_LIVE), live + 5);
+        CHECK_EQ(rows_of_list(SERVO_FN_SWEEP), sweep + 5);
         const ui_setlist_t *sl = servo_screen_list();
         const int n = sl->host->count();
-        CHECK_EQ(sl->host->row(n - 4).kind, (uint8_t)UI_SL_HEADING);
-        CHECK_EQ(sl->host->row(n - 3).id, SET_SBUS_ID);
+        CHECK_EQ(sl->host->row(n - 5).kind, (uint8_t)UI_SL_HEADING);
+        CHECK_EQ(sl->host->row(n - 4).id, SET_SBUS_ID);
+        CHECK_EQ(sl->host->row(n - 3).id, SET_SBUS_OUT_SCALE);
         CHECK_EQ(sl->host->row(n - 2).id, SET_SBUS_CH17);
         CHECK_EQ(sl->host->row(n - 1).id, SET_SBUS_CH18);
     }
@@ -72,6 +75,75 @@ TEST_CASE(the_s_bus_rows_follow_the_protocol_the_pins_are_bound_as)
     /* Pins whose binding was not read are no S.BUS either. */
     servo_screen_set_pins(0u, false);
     CHECK_EQ(rows_of_list(SERVO_FN_LIVE), live);
+    settings_cancel_save();
+}
+
+TEST_CASE(the_s_bus_heading_says_an_old_iomcu_sends_futaba_whatever_the_scale_row_holds)
+{
+    char line[96];
+
+    bound_as("S.BUS", false);
+    (void)rows_of_list(SERVO_FN_LIVE);
+    const ui_setlist_t *sl = servo_screen_list();
+    const int n = sl->host->count();
+    const ui_setlist_row_t head = sl->host->row(n - 5);
+
+    CHECK_EQ(head.kind, (uint8_t)UI_SL_HEADING);
+    servo_screen_set_sbus_counts(true, 7u, 2u);
+    head.custom->value_text(line, sizeof(line));
+    CHECK(strstr(line, "7 frames") != NULL);
+    servo_screen_set_sbus_scale_old(true);
+    head.custom->value_text(line, sizeof(line));
+    CHECK(strstr(line, "BEFORE 4.56") != NULL);
+    CHECK(strstr(line, "FUTABA") != NULL);
+    CHECK(strstr(line, "frames") == NULL);
+    servo_screen_set_sbus_scale_old(false);
+    head.custom->value_text(line, sizeof(line));
+    CHECK(strstr(line, "7 frames") != NULL);
+    servo_screen_set_sbus_counts(false, 0u, 0u);
+    settings_cancel_save();
+}
+
+/** @brief Whether the bench is ARMED, as the test says. */
+static bool g_bench_armed;
+static bool bench_armed(void)
+{
+    return g_bench_armed;
+}
+
+TEST_CASE(the_s_bus_scale_row_takes_no_change_while_armed_and_says_why)
+{
+    bound_as("S.BUS", false);
+    (void)rows_of_list(SERVO_FN_LIVE);
+    const ui_setlist_t *sl = servo_screen_list();
+
+    settings_set_armed(bench_armed);
+    settings_set(SET_SBUS_OUT_SCALE, 1.0f);
+    /* SAFE: a change is taken and the row takes presses. */
+    g_bench_armed = false;
+    CHECK(sl->host->locked(SET_SBUS_OUT_SCALE) == NULL);
+    settings_adjust(SET_SBUS_OUT_SCALE, 1);
+    CHECK_EQ(settings_get_int(SET_SBUS_OUT_SCALE), 2);
+    /* ARMED: the row is held, says so in both languages, and a press or a
+     * setting changes nothing; the other S.BUS rows still take theirs. */
+    g_bench_armed = true;
+    for (int l = 0; l < (int)UI_LANG_COUNT; ++l) {
+        ui_text_set_language((ui_lang_t)l);
+        CHECK_STR_EQ(sl->host->locked(SET_SBUS_OUT_SCALE),
+                     l == 0 ? "Set on a SAFE bench only"
+                            : "Nur bei SAFE einstellbar");
+    }
+    ui_text_set_language(UI_LANG_EN);
+    CHECK(sl->host->locked(SET_SBUS_ID) == NULL);
+    CHECK(sl->host->locked(SET_SBUS_CH17) == NULL);
+    settings_adjust(SET_SBUS_OUT_SCALE, -1);
+    settings_set(SET_SBUS_OUT_SCALE, 0.0f);
+    CHECK_EQ(settings_get_int(SET_SBUS_OUT_SCALE), 2);
+    g_bench_armed = false;
+    CHECK(sl->host->locked(SET_SBUS_OUT_SCALE) == NULL);
+    settings_adjust(SET_SBUS_OUT_SCALE, -1);
+    CHECK_EQ(settings_get_int(SET_SBUS_OUT_SCALE), 1);
+    settings_set_armed(NULL);
     settings_cancel_save();
 }
 
@@ -103,7 +175,7 @@ TEST_CASE(the_heading_line_names_the_rate_and_the_frames_in_both_languages)
         bound_as("S.BUS FAST", false);
         (void)rows_of_list(SERVO_FN_LIVE);
         const ui_setlist_t *sl = servo_screen_list();
-        const int head = sl->host->count() - 4;
+        const int head = sl->host->count() - 5;
         const ui_setlist_custom_t *c = sl->host->row(head).custom;
         char line[96];
         c->value_text(line, sizeof(line));
@@ -113,6 +185,12 @@ TEST_CASE(the_heading_line_names_the_rate_and_the_frames_in_both_languages)
         c->value_text(line, sizeof(line));
         CHECK_STR_EQ(line, (l == 0) ? "143Hz  65535 frames  2 not sent"
                                     : "143Hz  65535 Rahmen  2 nicht gesendet");
+        servo_screen_set_sbus_scale_old(true);
+        c->value_text(line, sizeof(line));
+        CHECK_STR_EQ(line, (l == 0) ? "IOMCU BEFORE 4.56 SENDS FUTABA ONLY"
+                                    : "IOMCU VOR 4.56 SENDET NUR FUTABA");
+        servo_screen_set_sbus_scale_old(false);
+        servo_screen_set_sbus_counts(false, 0u, 0u);
     }
     ui_text_set_language(UI_LANG_EN);
 }
@@ -120,6 +198,8 @@ TEST_CASE(the_heading_line_names_the_rate_and_the_frames_in_both_languages)
 int main(void)
 {
     RUN(the_s_bus_rows_follow_the_protocol_the_pins_are_bound_as);
+    RUN(the_s_bus_heading_says_an_old_iomcu_sends_futaba_whatever_the_scale_row_holds);
+    RUN(the_s_bus_scale_row_takes_no_change_while_armed_and_says_why);
     RUN(a_command_carries_the_servo_id_of_the_s_bus_output_only);
     RUN(the_heading_line_names_the_rate_and_the_frames_in_both_languages);
     return test_summary("servo_sbus");

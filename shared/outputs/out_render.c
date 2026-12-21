@@ -145,6 +145,14 @@ void out_render_sbus_flags(out_render_t *r, uint8_t flags)
     }
 }
 
+void out_render_sbus_scale(out_render_t *r, uint8_t scale)
+{
+    if (r != NULL) {
+        r->sbus_scale = scale < (uint8_t)SBUS_SCALE_COUNT
+                            ? scale : (uint8_t)SBUS_SCALE_DEFAULT;
+    }
+}
+
 /**
  * @brief Whether an S.BUS slot is bound.
  *
@@ -640,7 +648,9 @@ static void service_dshot(out_render_t *r, const outputs_t *o,
  *
  * The 16 channels of the frame are the slot's channels in order: slot
  * channel k is S.BUS channel k + 1 and goes through its endpoints.  The
- * channels the slot does not have are sent at 1500us, raw 1024 (the FUTABA scale).  A frame is
+ * channels the slot does not have are sent at 1500us.  The counts follow the
+ * scale SBUS_CTL FLAGS names (out_render_sbus_scale()), FUTABA until it is
+ * written: 1500us is raw 1024 there.  A frame is
  * sent on the first pass at or after its due time while @p drive holds; with
  * @p drive false nothing is sent and the next due time follows the clock, so
  * the first frame after an arm is due at once.  A frame the pin refuses
@@ -674,11 +684,13 @@ static void service_sbus(out_render_t *r, const outputs_t *o,
 
     sbus_frame_t f = { .ch17 = (r->sbus_flags & SBUS_FLAG_CH17) != 0u,
                        .ch18 = (r->sbus_flags & SBUS_FLAG_CH18) != 0u };
+    const sbus_scale_t scale = (sbus_scale_t)r->sbus_scale;
+
     for (unsigned k = 0; k < SBUS_CHANNELS; ++k) {
         f.channel[k] = (k < s->channels)
-            ? sbus_from_us(SBUS_SCALE_FUTABA,
+            ? sbus_from_us(scale,
                            outputs_pulse_us(o, (uint8_t)(s->first_channel + k)))
-            : sbus_from_us(SBUS_SCALE_FUTABA, 1500u);
+            : sbus_from_us(scale, 1500u);
     }
     uint8_t bytes[SBUS_FRAME_BYTES];
     if (!sbus_encode(&f, bytes)) {

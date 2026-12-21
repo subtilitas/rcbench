@@ -43,6 +43,8 @@ static struct {
     unsigned    flag_writes;    /**< writes that reached FLAGS         */
     unsigned    servo_reads;    /**< reads of SERVO alone               */
     bool        nack_write;     /**< this write is refused (chaos)      */
+    bool        armed;          /**< the bank is ARMED                  */
+    bool        old_flags;      /**< an IOmcu before 4.56: FLAGS above 3 is refused */
 } iomcu;
 
 static uint32_t s_now;
@@ -93,14 +95,23 @@ static bool port_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
         part.regs[0] = (uint16_t)LINK_NACK_BAD_PAGE;
     } else if (req->op == LINK_OP_WRITE) {
         ++iomcu.writes;
-        iomcu.servo_writes += (req->offset == LINK_SB_SERVO) ? 1u : 0u;
-        iomcu.flag_writes += (req->offset == LINK_SB_FLAGS) ? 1u : 0u;
-        const uint8_t why = iomcu.nack_write ? (uint8_t)LINK_NACK_BAD_VALUE
-            : (iomcu.refuse && req->offset == LINK_SB_FLAGS)
-                            || (iomcu.refuse_servo
-                                && req->offset == LINK_SB_SERVO)
-            ? (uint8_t)LINK_NACK_BAD_VALUE
-            : sbus_page_write(&iomcu.page, req->offset, req->count, req->regs);
+        const bool flags_reg = req->offset == LINK_SB_FLAGS;
+        const bool servo_reg = req->offset == LINK_SB_SERVO;
+
+        iomcu.servo_writes += servo_reg ? 1u : 0u;
+        iomcu.flag_writes += flags_reg ? 1u : 0u;
+
+        uint8_t why;
+
+        if (iomcu.nack_write
+            || (iomcu.old_flags && flags_reg && req->regs[0] > 3u)
+            || (iomcu.refuse && flags_reg)
+            || (iomcu.refuse_servo && servo_reg)) {
+            why = (uint8_t)LINK_NACK_BAD_VALUE;
+        } else {
+            why = sbus_page_write(&iomcu.page, req->offset, req->count,
+                                  req->regs, iomcu.armed);
+        }
         if (why != 0u) {
             part.op = LINK_OP_NACK;
             part.count = 1u;
@@ -132,6 +143,7 @@ static bool port_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
 
 /* The SERVO value the passes ask for. */
 static uint8_t           g_servo;
+static bool              g_armed;   /**< the panel's bench is ARMED        */
 static link_host_t       host;
 static sbus_link_t       sl;
 static const link_port_t k_port = { port_exchange, port_now, NULL, NULL };
@@ -141,6 +153,7 @@ static void fresh(uint32_t now)
     memset(&iomcu, 0, sizeof(iomcu));
     sbus_page_init(&iomcu.page);
     g_servo = 0u;
+    g_armed = false;
     s_now = now;
     link_host_init(&host, s_now);
     sbus_link_init(&sl);
@@ -150,7 +163,7 @@ static void fresh(uint32_t now)
 static void pass(uint32_t at, uint8_t want)
 {
     s_now = at;
-    sbus_link_service(&sl, &host, &k_port, s_now, want, g_servo);
+    sbus_link_service(&sl, &host, &k_port, s_now, want, g_armed, g_servo);
 }
 
 /* ----------------------------------------------------------------- tests */
@@ -202,6 +215,224 @@ TEST_CASE(the_flags_are_written_when_they_change_and_each_period_after)
     /* Bits that are no flag are not sent. */
     pass(2103u, 0xFCu);
     CHECK_EQ(iomcu.page.flags, 0u);
+}
+
+TEST_CASE(the_scale_goes_in_flags_bits_2_to_3_to_an_iomcu_of_4_56_and_reads_back)
+{
+    for (unsigned sc = 0u; sc < (unsigned)SBUS_SCALE_COUNT; ++sc) {
+        for (uint8_t dig = 0u; dig < 4u; ++dig) {
+            const uint8_t want = (uint8_t)((sc << LINK_SB_F_SCALE_SHIFT) | dig);
+
+            fresh(1000u);
+            sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE,
+                              (uint16_t)LINK_CAP_SBUS_OUT);
+            pass(1000u, want);
+            CHECK_EQ(iomcu.page.flags, want);
+            CHECK_EQ(sbus_page_scale(&iomcu.page), (uint8_t)sc);
+            CHECK_EQ(sbus_page_flag_byte(&iomcu.page), (uint8_t)dig);
+            CHECK(!sbus_link_scale_old(&sl));
+        }
+    }
+    /* A scale change goes at once, the flags unchanged. */
+    fresh(1000u);
+    sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE, (uint16_t)LINK_CAP_SBUS_OUT);
+    pass(1000u, LINK_SB_F_CH17);
+    pass(1001u, (uint8_t)(LINK_SB_F_CH17 | (2u << LINK_SB_F_SCALE_SHIFT)));
+    CHECK_EQ(iomcu.flag_writes, 2u);
+    CHECK_EQ(sbus_page_scale(&iomcu.page), 2u);
+    /* A bit the page does not have is dropped before it goes. */
+    pass(1002u, 0xF0u);
+    CHECK_EQ(iomcu.page.flags, 0u);
+}
+
+TEST_CASE(a_scale_change_waits_for_safe_and_the_channels_go_meanwhile)
+{
+    const uint8_t frsky = (uint8_t)(1u << LINK_SB_F_SCALE_SHIFT);
+
+    fresh(1000u);
+    sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE, (uint16_t)LINK_CAP_SBUS_OUT);
+    pass(1000u, 0u);
+    CHECK_EQ(iomcu.page.flags, 0u);
+    /* ARMED, the row says FRSKY: the scale is not sent, nothing is refused. */
+    iomcu.armed = g_armed = true;
+    pass(1010u, frsky);
+    CHECK_EQ(sbus_page_scale(&iomcu.page), 0u);
+    CHECK_EQ(iomcu.flag_writes, 1u);
+    CHECK(!sl.refused);
+    /* A channel changes: it goes with the scale the IOmcu holds. */
+    pass(1020u, (uint8_t)(frsky | LINK_SB_F_CH17));
+    CHECK_EQ(iomcu.page.flags, LINK_SB_F_CH17);
+    pass(1030u, (uint8_t)(frsky | LINK_SB_F_CH17));
+    CHECK_EQ(iomcu.flag_writes, 2u);
+    /* The same, a period on, still armed: the held scale again. */
+    pass(1020u + SBUS_LINK_PERIOD_MS, (uint8_t)(frsky | LINK_SB_F_CH17));
+    CHECK_EQ(sbus_page_scale(&iomcu.page), 0u);
+    /* SAFE: the first pass sends it. */
+    iomcu.armed = g_armed = false;
+    pass(2100u, (uint8_t)(frsky | LINK_SB_F_CH17));
+    CHECK_EQ(sbus_page_scale(&iomcu.page), 1u);
+    CHECK_EQ(sbus_page_flag_byte(&iomcu.page), SBUS_FLAG_CH17);
+    /* ARMED again with the scale unchanged: nothing is held back. */
+    iomcu.armed = g_armed = true;
+    pass(2110u, frsky);
+    CHECK_EQ(iomcu.page.flags, frsky);
+}
+
+TEST_CASE(a_busy_answer_is_no_refusal_and_is_not_asked_again_while_armed)
+{
+    const uint8_t radiolink = (uint8_t)(2u << LINK_SB_F_SCALE_SHIFT);
+
+    fresh(1000u);
+    sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE, (uint16_t)LINK_CAP_SBUS_OUT);
+    /* The IOmcu is ARMED and the panel believes SAFE (a race): the scale is
+     * asked, the answer is BUSY. */
+    iomcu.armed = true;
+    pass(1000u, radiolink);
+    CHECK_EQ(iomcu.flag_writes, 1u);
+    CHECK_EQ(iomcu.page.flags, 0u);
+    CHECK(!sl.refused);
+    CHECK(sl.busy);
+    /* Not again within the period, nor while the panel is ARMED. */
+    pass(1010u, radiolink);
+    CHECK_EQ(iomcu.flag_writes, 1u);
+    g_armed = true;
+    pass(1000u + 10u * SBUS_LINK_PERIOD_MS, radiolink);
+    /* It read FLAGS first and holds no scale of its own to ask: the period's
+     * write carries the IOmcu's scale 0. */
+    CHECK_EQ(iomcu.page.flags, 0u);
+    CHECK_EQ(iomcu.flag_writes, 2u);
+    /* SAFE: then the scale goes. */
+    iomcu.armed = g_armed = false;
+    pass(1000u + 10u * SBUS_LINK_PERIOD_MS + 1u, radiolink);
+    CHECK_EQ(sbus_page_scale(&iomcu.page), 2u);
+    CHECK_EQ(iomcu.flag_writes, 3u);
+    CHECK_EQ(sl.sent, radiolink);
+}
+
+TEST_CASE(an_earlier_busy_is_stale_once_the_value_was_taken_at_safe)
+{
+    const uint8_t v5 = (uint8_t)(LINK_SB_F_CH17 | (1u << LINK_SB_F_SCALE_SHIFT));
+    const uint8_t v4 = (uint8_t)(1u << LINK_SB_F_SCALE_SHIFT);
+
+    fresh(1000u);
+    sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE, (uint16_t)LINK_CAP_SBUS_OUT);
+    /* FLAGS 5 is answered BUSY: the IOmcu is ARMED and the panel does not
+     * know (a race), the IOmcu holding scale 0. */
+    iomcu.armed = true;
+    pass(1000u, v5);
+    CHECK(sl.busy);
+    CHECK_EQ(iomcu.page.flags, 0u);
+    /* SAFE: the value is taken, and the BUSY is gone with it. */
+    iomcu.armed = false;
+    pass(1000u + SBUS_LINK_PERIOD_MS, v5);
+    CHECK_EQ(iomcu.page.flags, v5);
+    CHECK(!sl.busy);
+    /* ARMED again: the channel goes away and comes back, each taken. */
+    iomcu.armed = g_armed = true;
+    pass(3000u, v4);
+    CHECK_EQ(iomcu.page.flags, v4);
+    pass(3010u, v5);
+    CHECK_EQ(iomcu.page.flags, v5);
+    CHECK(!sl.busy);
+}
+
+TEST_CASE(a_lost_link_forgets_what_the_iomcu_answered_busy_to)
+{
+    const uint8_t v1 = (uint8_t)(1u << LINK_SB_F_SCALE_SHIFT);
+
+    fresh(1000u);
+    sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE, (uint16_t)LINK_CAP_SBUS_OUT);
+    iomcu.armed = true;
+    pass(1000u, v1);
+    CHECK(sl.busy);
+    sbus_link_lost(&sl);
+    CHECK(!sl.busy);
+    /* Back at SAFE with no period gone: it is asked at once. */
+    iomcu.armed = false;
+    pass(1100u, v1);
+    CHECK_EQ(sbus_page_scale(&iomcu.page), 1u);
+}
+
+TEST_CASE(a_scale_write_whose_answer_was_lost_is_read_back_before_arm_relies_on_it)
+{
+    const uint8_t v4 = (uint8_t)(1u << LINK_SB_F_SCALE_SHIFT);
+    const uint8_t v5 = (uint8_t)(v4 | LINK_SB_F_CH17);
+
+    fresh(1000u);
+    sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE, (uint16_t)LINK_CAP_SBUS_OUT);
+    pass(1000u, 0u);
+    CHECK_EQ(iomcu.page.flags, 0u);
+    /* FLAGS 4 reaches the IOmcu at SAFE and its answer is lost. */
+    iomcu.drop_reply = true;
+    pass(1010u, v4);
+    CHECK_EQ(iomcu.page.flags, v4);
+    /* What the panel believes is what the IOmcu holds, read back. */
+    CHECK(sl.sent_valid);
+    CHECK_EQ(sl.sent, v4);
+    /* ARMED before any retry: CH17 goes with the scale the IOmcu holds, not
+     * with the scale the panel held before. */
+    iomcu.armed = g_armed = true;
+    pass(1020u, v5);
+    CHECK_EQ(iomcu.page.flags, v5);
+    CHECK(!sl.busy);
+}
+
+TEST_CASE(an_unread_iomcu_is_asked_no_scale_while_armed)
+{
+    const uint8_t v5 = (uint8_t)((1u << LINK_SB_F_SCALE_SHIFT) | LINK_SB_F_CH17);
+
+    fresh(1000u);
+    sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE, (uint16_t)LINK_CAP_SBUS_OUT);
+    pass(1000u, 0u);
+    /* The link drops and returns while the bench is ARMED: the IOmcu holds
+     * scale 0 and the panel knows nothing of it. */
+    iomcu.armed = g_armed = true;
+    sbus_link_lost(&sl);
+    iomcu.quiet = true;
+    pass(1100u, v5);
+    pass(1200u, v5);
+    CHECK_EQ(iomcu.page.flags, 0u);
+    CHECK_EQ(iomcu.flag_writes, 1u);
+    iomcu.quiet = false;
+    /* Next period: FLAGS are read, the channel goes, the scale does not. */
+    pass(1100u + SBUS_LINK_PERIOD_MS, v5);
+    CHECK_EQ(iomcu.page.flags, LINK_SB_F_CH17);
+    CHECK(!sl.busy);
+    /* SAFE: the scale goes. */
+    iomcu.armed = g_armed = false;
+    pass(2200u, v5);
+    CHECK_EQ(iomcu.page.flags, v5);
+}
+
+TEST_CASE(an_iomcu_before_4_56_is_sent_the_digital_channels_only_and_is_flagged)
+{
+    for (uint16_t minor = LINK_MINOR_SBUS; minor < LINK_MINOR_SBUS_SCALE;
+         ++minor) {
+        fresh(1000u);
+        iomcu.old_flags = true;
+        sbus_link_came_up(&sl, minor, (uint16_t)LINK_CAP_SBUS_OUT);
+        pass(1000u, 0u);
+        CHECK(!sbus_link_scale_old(&sl));
+        for (unsigned sc = 1u; sc < (unsigned)SBUS_SCALE_COUNT; ++sc) {
+            const uint8_t want = (uint8_t)((sc << LINK_SB_F_SCALE_SHIFT)
+                                           | LINK_SB_F_CH18);
+
+            pass(1100u + sc, want);
+            /* The write is the old one: never refused, never a scale. */
+            CHECK_EQ(iomcu.page.flags, LINK_SB_F_CH18);
+            CHECK_EQ(sbus_page_scale(&iomcu.page), 0u);
+            CHECK(sbus_link_scale_old(&sl));
+            CHECK(!sl.refused);
+        }
+        pass(1200u, 0u);
+        CHECK(!sbus_link_scale_old(&sl));
+    }
+    /* Not capable: nothing to warn about. */
+    fresh(1000u);
+    sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE, 0u);
+    pass(1000u, (uint8_t)(1u << LINK_SB_F_SCALE_SHIFT));
+    CHECK(!sbus_link_scale_old(&sl));
+    CHECK(!sbus_link_scale_old(NULL));
 }
 
 TEST_CASE(the_period_holds_across_the_wrap_of_the_millisecond_clock)
@@ -500,9 +731,9 @@ TEST_CASE(the_acknowledged_servo_is_never_other_than_the_one_the_iomcu_holds)
 TEST_CASE(null_arguments_change_nothing)
 {
     fresh(1000u);
-    sbus_link_service(NULL, &host, &k_port, 1u, 0u, 0u);
-    sbus_link_service(&sl, NULL, &k_port, 1u, 0u, 0u);
-    sbus_link_service(&sl, &host, NULL, 1u, 0u, 0u);
+    sbus_link_service(NULL, &host, &k_port, 1u, 0u, false, 0u);
+    sbus_link_service(&sl, NULL, &k_port, 1u, 0u, false, 0u);
+    sbus_link_service(&sl, &host, NULL, 1u, 0u, false, 0u);
     sbus_link_init(NULL);
     sbus_link_came_up(NULL, 0u, 0u);
     sbus_link_lost(NULL);
@@ -514,6 +745,14 @@ int main(void)
 {
     RUN(an_iomcu_without_the_capability_is_sent_nothing_and_offers_no_entry);
     RUN(the_flags_are_written_when_they_change_and_each_period_after);
+    RUN(the_scale_goes_in_flags_bits_2_to_3_to_an_iomcu_of_4_56_and_reads_back);
+    RUN(a_scale_change_waits_for_safe_and_the_channels_go_meanwhile);
+    RUN(a_busy_answer_is_no_refusal_and_is_not_asked_again_while_armed);
+    RUN(an_earlier_busy_is_stale_once_the_value_was_taken_at_safe);
+    RUN(a_lost_link_forgets_what_the_iomcu_answered_busy_to);
+    RUN(a_scale_write_whose_answer_was_lost_is_read_back_before_arm_relies_on_it);
+    RUN(an_unread_iomcu_is_asked_no_scale_while_armed);
+    RUN(an_iomcu_before_4_56_is_sent_the_digital_channels_only_and_is_flagged);
     RUN(the_period_holds_across_the_wrap_of_the_millisecond_clock);
     RUN(a_refused_write_is_not_sent_again_until_the_value_changes);
     RUN(a_write_whose_answer_is_lost_is_sent_again);

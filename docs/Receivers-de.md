@@ -231,10 +231,16 @@ KANÄLE zeigt den Zählwert, den der Empfänger gesendet hat, in der Schrift
 6 x 12 unter ihrem Puls, damit sich die eingestellte Skala am Empfänger
 prüfen lässt.
 
-Eine Änderung der Skala gilt ab dem nächsten Frame. Die Skala erreicht nur den
-Bildschirm des Panels: der IOmcu dekodiert S.BUS für RX>PWM und die
-S.BUS-Ausgabe rendert S.BUS-Frames in der Skala FUTABA, was auch immer
-`sbus_in_scale` enthält (siehe [Empfänger auf PWM-Ausgängen](#empfänger-auf-pwm-ausgängen)).
+Eine Änderung der Skala gilt ab dem nächsten Frame. Ab Link 4.56 erreicht die
+Skala auch den IOmcu. Die Durchleitung decodiert in `sbus_in_scale`, genommen,
+beim Einschalten mit DURCHLEITUNG; eine Änderung der Skala, während DURCHLEITUNG an ist,
+beendet sie, und die Fußzeile lautet `SKALA GEÄNDERT: NEU TIPPEN` (siehe
+[Empfänger auf PWM-Ausgängen](#empfänger-auf-pwm-ausgängen)). Die S.BUS-Ausgabe
+zählt in der Einstellung `sbus_out_scale`, der Zeile S.BUS-Skala der
+SERVO-Liste ([Servo](Servo-de.md#sbus-servos)). Ein IOmcu vor 4.56 decodiert und
+sendet FUTABA, was die Einstellungen auch halten, und das Panel sendet ihm kein
+Skalabit: solange `sbus_in_scale` nicht FUTABA ist, lautet die Fußzeile von
+RECEIVER `ALTER IOMCU LIEST NUR FUTABA`.
 
 ## SUMD
 
@@ -278,7 +284,8 @@ Page `RX_PASS`,
 hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
 
 1. RECEIVER öffnen und den Bus und den Port wählen, an dem der Empfänger hängt.
-   Ein anderer Bus als S.BUS oder SUMD wird abgelehnt.
+   Ein anderer Bus als S.BUS oder SUMD wird abgelehnt. Bei S.BUS auch die
+   Skala wählen ([Skala](#skala)); die Durchleitung decodiert in ihr.
 2. Auf OUTPUTS in der Übersicht (Protokoll OFF) einen Servo-PWM-Ausgang
    antippen. Seine Liste nennt den Ausgang und bietet K 1 bis K 16, UMKEHREN
    und ENTFERNEN. Der Ausgang folgt dem angetippten Empfängerkanal: die 1000us

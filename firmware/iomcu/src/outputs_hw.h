@@ -212,6 +212,13 @@ bool outputs_hw_edt(dshot_telem_kind_t kind, uint16_t *value, uint32_t *age_ms);
 void outputs_hw_sbus_flags(uint8_t flags);
 
 /**
+ * @brief Set the scale of the S.BUS frames from the next frame.
+ *
+ * @param scale An sbus_scale_t.
+ */
+void outputs_hw_sbus_scale(uint8_t scale);
+
+/**
  * @brief The S.BUS frames started since the S.BUS slot was bound, modulo
  *        65536; 0 while none is bound.
  *
