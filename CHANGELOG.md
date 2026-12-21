@@ -12,6 +12,13 @@ history is in git.
   of 2700us or more, a channel-count lock over 2 frames and a counter per
   rule. Written from Wikipedia's article "Pulse-position modulation" and the
   EdgeTX manual; no pin driver, link or screen uses it yet.
+- `protocols/rxuart`: an edge bus for a PPM sum signal, `RXU_BUS_PPM` (7). The
+  5-word PIO program `rxu_ppm` pushes the level of the pin at each change
+  (divider 1, 40ns to 53ns from the edge to the ring in the host model);
+  `rxu_edge_take()` turns each edge into 2 bytes, the interval in us (15 bits)
+  and the level, the form `ppmin_edge()` takes. Idle pull up, burst gap
+  2400us, 5.0V at most at the pin. The link refuses the bus (`BUS`) and no
+  screen offers it yet.
 - Inlay creator: the STL holds no triangle without area and no normal of length 0 (a design of 6 elements with finger holes wrote 3 flat triangles with a zero normal); a plan label shows the whole name of every element, wrapped or turned for a narrow pocket, at 8px or more.
 - Configurator: plans the power node and the angle node. The variant "INA228
   read by" (A, the IOmcu; B, a power node over Bluetooth LE) moves the bus end

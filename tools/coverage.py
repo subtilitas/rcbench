@@ -468,6 +468,7 @@ TRACKED = [
     "protocols/rxuart/rxu_cfg.c",
     "protocols/rxuart/rxu_ring.c",
     "protocols/rxuart/rxu_burst.c",
+    "protocols/rxuart/rxu_edge.c",
     "protocols/rxuart/rxu_block.c",
     "protocols/dshot/dshot_frame.c",
     "protocols/dshot/dshot_telem.c",

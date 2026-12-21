@@ -53,7 +53,7 @@ rcbench/
     sumd/                 SUMD-Decoder (Graupner HoTT) und -Encoder; kein Pin-Treiber
     crsf/                 CRSF-Decoder (Crossfire) und -Encoder: RC-Kanäle und Linkstatistik; kein Pin-Treiber
     exbus/                JETI-EX-Bus-Paketdecoder und -encoder, nur lesend; kein Pin-Treiber
-    rxuart/               Empfängerleitung: Leitungsformate, Leser des DMA-Rings, Bursts, Blockwarteschlange · rp2350: rxu_line.pio · rxu_line
+    rxuart/               Empfängerleitung: Leitungsformate, Leser des DMA-Rings, PPM-Flankenleser, Bursts, Blockwarteschlange · rp2350: rxu_line.pio · rxu_line
     openyge/              OpenYGE-Framing, CRC, Status und Parameter-Cache; kein Pin-Treiber
     pdmini/               PD-mini-Treiber · PIO-UART
     phase_tap/            ESC-Ton-Detektor · Leser des Flankenrings · PIO-Capture

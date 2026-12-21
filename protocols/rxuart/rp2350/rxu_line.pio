@@ -30,12 +30,31 @@
 ; to 29, the parity bit in bit 30 and the stop bit in bit 31.  The parity is
 ; checked by the reader.  The second stop bit is not sampled.
 ;
-; test/host/test_rxu_pio.c assembles this file, runs the words in a model of
-; the state machine and holds them to fixtures/rxu_rx8_words.txt and
-; fixtures/rxu_rx9_words.txt, which a firmware build holds pioasm's output
-; to.
+; rxu_ppm: the edges of a PPM (pulse-position modulation) sum signal, not
+; characters.  The loop is the pass-through's capture on one pin
+; (protocols/passthru/rp2350/pass.pio): every 2 cycles X takes the pin, and
+; when it differs from Y, the level last pushed, the new level goes to the ISR
+; as the word 0 or 1 and is pushed, and Y takes it.  The IN count is 1, so
+; `mov x, pins` reads the pad alone.  The program runs at the system clock
+; (divider 1, 6.7ns a cycle at 150MHz).  In the host model the word is in the
+; ring's channel 6 to 8 cycles (40ns to 53ns) after the edge, and a pulse of
+; 17ns or longer is two words at every phase of the edge; a shorter pulse is
+; two words or none, never one (test_rxu_ppm_pio.c).  The next edge is seen
+; after the 3 cycles of the push path.  Autopush is off.  `push noblock` drops
+; the word when the receive FIFO (first in, first out) is full, which sets
+; FDEBUG.RXSTALL; Y has taken the level, so the next edge's word repeats the
+; level before it and the decoder sees two edges of one level.  Y starts as
+; all ones, which no reading of one pin equals, and the program starts at the
+; public label `sample`: the first word is the level at the start.  The words
+; are read as intervals by protocols/rxuart/rxu_edge.c.
 ;
-; Instruction words: rxu_rx8 11, rxu_rx9 11.
+; test/host/test_rxu_pio.c assembles this file, runs the UART words in a model
+; of the state machine and holds them to fixtures/rxu_rx8_words.txt and
+; fixtures/rxu_rx9_words.txt; test/host/test_rxu_ppm_pio.c does the same for
+; rxu_ppm and fixtures/rxu_ppm_words.txt.  A firmware build holds pioasm's
+; output to the fixtures.
+;
+; Instruction words: rxu_rx8 11, rxu_rx9 11, rxu_ppm 5.
 ;
 ; SPDX-License-Identifier: MIT
 ;
@@ -74,4 +93,15 @@ bit:
 stop_hi:
     in x, 1
     push noblock
+.wrap
+
+.program rxu_ppm
+changed:
+    mov isr, x              ; the new level, 0 or 1
+    push noblock
+    mov y, x
+.wrap_target
+public sample:
+    mov x, pins
+    jmp x!=y, changed
 .wrap

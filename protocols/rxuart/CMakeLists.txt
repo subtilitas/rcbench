@@ -3,7 +3,7 @@
 # bytes into bursts and records, and the queue of blocks that carries them to
 # a host.  The sources include the C standard headers and each other, nothing
 # else, so the folder builds in any project.  rp2350/ holds the pin driver.
-set(SRCS rxu_cfg.c rxu_ring.c rxu_burst.c rxu_block.c)
+set(SRCS rxu_cfg.c rxu_ring.c rxu_edge.c rxu_burst.c rxu_block.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include)

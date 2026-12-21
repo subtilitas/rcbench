@@ -9,6 +9,11 @@
  * other buses pulled up; the resources are claimed at the open and given back
  * at the close.
  *
+ * The PPM bus: the 5-word program loaded and started at its public label at
+ * divider 1 with an IN count of 1 and Y all ones, on the open and after every
+ * stop; the pad pulled up and not inverted; edges read as 2 bytes each; a
+ * stalled FIFO and a lap on that bus; the stop's wait of 20us.
+ *
  * Not tested here: the chip.  test_rxu_pio runs the programs.
  *
  * SPDX-License-Identifier: MIT
@@ -279,6 +284,149 @@ TEST_CASE(no_character_starts_after_the_state_machine_is_disabled)
     CHECK(rxu_line_quiesce(&g_line));
 }
 
+/* ------------------------------------------------------------ the PPM bus */
+
+TEST_CASE(the_ppm_bus_runs_its_5_word_program_from_its_public_label_at_divider_1)
+{
+    fresh();
+    CHECK_EQ(rxu_line_open(&g_line, &g_rings, PIN, RXU_BUS_PPM), RXU_LINE_OK);
+    CHECK(fk.program == &rxu_ppm_program);
+    /* The program loaded at offset 4; the loop's first instruction is 3 on. */
+    CHECK_EQ(fk.init_pc, 4u + rxu_ppm_offset_sample);
+    CHECK_EQ(g_line.entry, rxu_ppm_offset_sample);
+    CHECK_EQ(fk.init_in_count, 1u);
+    CHECK_EQ(fk.init_div_int, 1u);
+    CHECK_EQ(g_line.clock.div256, 256u);
+    /* Y is all ones, so the first sample is pushed. */
+    CHECK_EQ(fk.mov_not_y, 1u);
+    rxu_line_listen(&g_line);
+    /* The pad is not inverted and has the pull-up. */
+    CHECK(!fk.inover_invert[PIN]);
+    CHECK(fk.pull_up[PIN] && !fk.pull_down[PIN]);
+    CHECK(fk.input_en[PIN]);
+    CHECK(!pad_driven(PIN));
+    CHECK_EQ(fk.mov_not_y, 2u);
+    CHECK_EQ(fk.last_jmp, 4u + rxu_ppm_offset_sample);
+    CHECK_EQ(fk.sm_claimed, 1);
+    CHECK_EQ(fk.dma_claimed, 2);
+    /* A park puts the machine back at the loop, with Y all ones again. */
+    rxu_line_park(&g_line);
+    CHECK_EQ(fk.mov_not_y, 3u);
+    CHECK_EQ(fk.last_jmp, 4u + rxu_ppm_offset_sample);
+    CHECK(!fk.input_en[PIN]);
+    rxu_line_close(&g_line);
+    CHECK_EQ(fk.sm_claimed, 0);
+    CHECK_EQ(fk.dma_claimed, 0);
+    /* A UART bus starts at its first instruction, with no Y set. */
+    fresh();
+    CHECK_EQ(rxu_line_open(&g_line, &g_rings, PIN, RXU_BUS_IBUS), RXU_LINE_OK);
+    CHECK_EQ(fk.init_pc, 4u);
+    CHECK_EQ(fk.mov_not_y, 0u);
+    CHECK_EQ(fk.init_in_count, 0u);
+}
+
+/* A listening PPM line. */
+static void listen_ppm(void)
+{
+    fresh();
+    CHECK_EQ(rxu_line_open(&g_line, &g_rings, PIN, RXU_BUS_PPM), RXU_LINE_OK);
+    rxu_line_listen(&g_line);
+    g_pio.fdebug = 0u;
+}
+
+TEST_CASE(edges_come_out_as_two_bytes_each_with_the_first_edge_at_the_largest_interval)
+{
+    static rxu_ev_t ev[16];
+    bool lost = true;
+
+    listen_ppm();
+    rxu_fake_write(&g_rings, 1u, 5000u);        /* the level at the start */
+    rxu_fake_write(&g_rings, 0u, 5300u);
+    rxu_fake_write(&g_rings, 1u, 7500u);
+    CHECK_EQ(rxu_line_take(&g_line, ev, 16u, &lost), 6u);
+    CHECK(!lost);
+    CHECK_EQ(ev[0].byte, 0xFFu);
+    CHECK_EQ(ev[1].byte, 0xFFu);
+    CHECK_EQ(ev[2].byte, 0x2Cu);                /* 300us, low */
+    CHECK_EQ(ev[3].byte, 0x01u);
+    CHECK_EQ(ev[4].byte, 0x98u);                /* 2200us = 0x0898, high */
+    CHECK_EQ(ev[5].byte, 0x88u);
+    CHECK_EQ(ev[4].stamp_us, 7500u);
+}
+
+TEST_CASE(a_stalled_fifo_on_the_ppm_bus_gives_up_what_waits_and_the_next_edge_has_no_edge_before)
+{
+    static rxu_ev_t ev[16];
+    bool lost = false;
+
+    listen_ppm();
+    rxu_fake_write(&g_rings, 1u, 5000u);
+    rxu_fake_write(&g_rings, 0u, 5300u);
+    CHECK_EQ(rxu_line_take(&g_line, ev, 16u, &lost), 4u);
+    rxu_fake_write(&g_rings, 1u, 7500u);
+    g_pio.fdebug = 1u << (PIO_FDEBUG_RXSTALL_LSB + g_line.sm);
+    CHECK_EQ(rxu_line_take(&g_line, ev, 16u, &lost), 0u);
+    CHECK(lost);
+    CHECK_EQ(g_line.overruns, 1u);
+    CHECK_EQ(g_line.ring.lost_entries, 1u);
+    g_pio.fdebug = 0u;
+    rxu_fake_write(&g_rings, 0u, 7800u);
+    CHECK_EQ(rxu_line_take(&g_line, ev, 16u, &lost), 2u);
+    CHECK(!lost);
+    CHECK_EQ(ev[0].byte, 0xFFu);
+    CHECK_EQ(ev[1].byte, 0x7Fu);
+}
+
+TEST_CASE(a_lap_on_the_ppm_bus_is_reported_and_the_edge_after_it_has_no_edge_before)
+{
+    static rxu_ev_t ev[16];
+    bool lost = false;
+
+    listen_ppm();
+    rxu_fake_write(&g_rings, 1u, 5000u);
+    CHECK_EQ(rxu_line_take(&g_line, ev, 16u, &lost), 2u);
+    for (unsigned i = 0u; i < RXU_RING_ENTRIES; ++i) {
+        rxu_fake_write(&g_rings, i & 1u, 6000u + 300u * i);
+    }
+    CHECK_EQ(rxu_line_take(&g_line, ev, 16u, &lost), 0u);
+    CHECK(lost);
+    CHECK_EQ(g_line.ring.laps, 1u);
+    rxu_fake_write(&g_rings, 1u, 900000u);
+    CHECK_EQ(rxu_line_take(&g_line, ev, 16u, &lost), 2u);
+    CHECK(!lost);
+    CHECK_EQ(ev[0].byte, 0xFFu);
+    CHECK_EQ(ev[1].byte, 0xFFu);
+}
+
+TEST_CASE(an_edge_that_never_arrives_ends_the_wait_in_20us)
+{
+    uint32_t t0;
+
+    listen_ppm();
+    fk.stuck = false;
+    rxu_fake_char(1u, 700u);
+    rxu_fake_step();
+    fk.stuck = true;                    /* the channels stop moving */
+    t0 = fk.now_us;
+    CHECK(!rxu_line_quiesce(&g_line));
+    CHECK(fk.now_us - t0 <= RXU_LINE_EDGE_QUIESCE_US + 1u);
+    CHECK_EQ(RXU_LINE_EDGE_QUIESCE_US, 20u);
+}
+
+TEST_CASE(an_edge_in_the_fifo_at_the_stop_is_read_not_lost)
+{
+    static rxu_ev_t ev[16];
+    bool lost = false;
+
+    listen_ppm();
+    fk.stuck = false;
+    rxu_fake_char(1u, 700u);
+    CHECK(rxu_line_quiesce(&g_line));
+    CHECK_EQ(rxu_line_take(&g_line, ev, 16u, &lost), 2u);
+    CHECK_EQ(ev[1].byte, 0xFFu);
+    CHECK(!lost);
+}
+
 int main(void)
 {
     RUN(a_pin_a_ppm_or_dshot_output_used_is_an_input_after_the_open);
@@ -293,5 +441,11 @@ int main(void)
     RUN(a_word_written_without_its_stamp_is_paired_before_the_abort);
     RUN(an_entry_that_never_arrives_ends_the_wait_in_two_character_times);
     RUN(no_character_starts_after_the_state_machine_is_disabled);
+    RUN(the_ppm_bus_runs_its_5_word_program_from_its_public_label_at_divider_1);
+    RUN(edges_come_out_as_two_bytes_each_with_the_first_edge_at_the_largest_interval);
+    RUN(a_stalled_fifo_on_the_ppm_bus_gives_up_what_waits_and_the_next_edge_has_no_edge_before);
+    RUN(a_lap_on_the_ppm_bus_is_reported_and_the_edge_after_it_has_no_edge_before);
+    RUN(an_edge_that_never_arrives_ends_the_wait_in_20us);
+    RUN(an_edge_in_the_fifo_at_the_stop_is_read_not_lost);
     return test_summary("rxu_line");
 }
