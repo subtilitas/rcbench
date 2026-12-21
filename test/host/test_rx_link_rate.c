@@ -347,6 +347,25 @@ TEST_CASE(a_stop_during_a_drain_ends_it_after_the_block_in_hand)
     CHECK(g_l.halt == NULL);
 }
 
+TEST_CASE(a_hook_that_reports_no_stop_leaves_the_drain_at_its_cap)
+{
+    uint32_t acked;
+
+    rate_fresh(K_SBUS);
+    CHECK_EQ(queue_blocks(11u), 5u);
+    rx_link_set_halt(&g_l, halt_hook, NULL);
+    g_halt_after = 1000u;                /* no stop comes in */
+    g_halt_asks = 0u;
+    acked = g_p.blocks.acked;
+    g_data = 0u;
+    now_ms += RX_LINK_POLL_MS;
+    (void)rx_link_service(&g_l, now_ms, xchg, NULL);
+    CHECK_EQ(g_p.blocks.acked - acked, RX_LINK_DRAIN_MAX);
+    CHECK_EQ(g_data, 2u * RX_LINK_DRAIN_MAX);
+    /* Asked before each block but the first. */
+    CHECK_EQ(g_halt_asks, RX_LINK_DRAIN_MAX - 1u);
+}
+
 int main(void)
 {
     RUN(sbus_at_7ms_is_carried_whole_with_the_panel_pass_at_18ms);
@@ -362,5 +381,6 @@ int main(void)
     RUN(one_service_call_takes_every_waiting_block_up_to_the_cap);
     RUN(the_drain_ends_at_an_unanswered_acknowledgement);
     RUN(a_stop_during_a_drain_ends_it_after_the_block_in_hand);
+    RUN(a_hook_that_reports_no_stop_leaves_the_drain_at_its_cap);
     return test_summary("rx_link_rate");
 }
