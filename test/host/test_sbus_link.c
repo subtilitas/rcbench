@@ -95,18 +95,23 @@ static bool port_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
         part.regs[0] = (uint16_t)LINK_NACK_BAD_PAGE;
     } else if (req->op == LINK_OP_WRITE) {
         ++iomcu.writes;
-        iomcu.servo_writes += (req->offset == LINK_SB_SERVO) ? 1u : 0u;
-        iomcu.flag_writes += (req->offset == LINK_SB_FLAGS) ? 1u : 0u;
-        const uint8_t why = iomcu.nack_write ? (uint8_t)LINK_NACK_BAD_VALUE
-            : (iomcu.old_flags && req->offset == LINK_SB_FLAGS
-               && req->regs[0] > 3u)
-            ? (uint8_t)LINK_NACK_BAD_VALUE
-            : (iomcu.refuse && req->offset == LINK_SB_FLAGS)
-                            || (iomcu.refuse_servo
-                                && req->offset == LINK_SB_SERVO)
-            ? (uint8_t)LINK_NACK_BAD_VALUE
-            : sbus_page_write(&iomcu.page, req->offset, req->count, req->regs,
-                             iomcu.armed);
+        const bool flags_reg = req->offset == LINK_SB_FLAGS;
+        const bool servo_reg = req->offset == LINK_SB_SERVO;
+
+        iomcu.servo_writes += servo_reg ? 1u : 0u;
+        iomcu.flag_writes += flags_reg ? 1u : 0u;
+
+        uint8_t why;
+
+        if (iomcu.nack_write
+            || (iomcu.old_flags && flags_reg && req->regs[0] > 3u)
+            || (iomcu.refuse && flags_reg)
+            || (iomcu.refuse_servo && servo_reg)) {
+            why = (uint8_t)LINK_NACK_BAD_VALUE;
+        } else {
+            why = sbus_page_write(&iomcu.page, req->offset, req->count,
+                                  req->regs, iomcu.armed);
+        }
         if (why != 0u) {
             part.op = LINK_OP_NACK;
             part.count = 1u;
