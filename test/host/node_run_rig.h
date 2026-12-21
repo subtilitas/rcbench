@@ -17,7 +17,6 @@
  */
 #pragma once
 
-/* First: its helpers name a local v, the screen's rig a global one. */
 #include "kst_sim.h"
 #include "kst_fake_card.h"
 

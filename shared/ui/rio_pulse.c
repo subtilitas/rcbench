@@ -74,10 +74,11 @@ static bool set_up(rio_pulse_t *p, rio_t *r, const rio_pulse_in_t *in)
         return false;
     }
     const unsigned slew = LINK_PG_REG(in->ask.port, LINK_PG_SLEW);
-    const uint16_t cfg[3] = { 0u, in->ask.min_us, in->ask.max_us };
-    _Static_assert(LINK_PG_MIN_US == LINK_PG_SLEW + 1
-                       && LINK_PG_MAX_US == LINK_PG_SLEW + 2,
-                   "SLEW, MIN_US and MAX_US are one window");
+    /* The window SLEW, MIN_US, MAX_US. */
+    uint16_t cfg[3];
+    cfg[0] = 0u;
+    cfg[LINK_PG_MIN_US - LINK_PG_SLEW] = in->ask.min_us;
+    cfg[LINK_PG_MAX_US - LINK_PG_SLEW] = in->ask.max_us;
     /* Kept in the IOmcu's flash: written only where it differs. */
     if (memcmp(&g[slew], cfg, sizeof(cfg)) != 0
         && put(r, slew, 3u, cfg) != KST_LINK_ACK) {
