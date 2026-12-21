@@ -104,6 +104,49 @@ TEST_CASE(the_s_bus_heading_says_an_old_iomcu_sends_futaba_whatever_the_scale_ro
     settings_cancel_save();
 }
 
+/** @brief Whether the bench is ARMED, as the test says. */
+static bool g_bench_armed;
+static bool bench_armed(void)
+{
+    return g_bench_armed;
+}
+
+TEST_CASE(the_s_bus_scale_row_takes_no_change_while_armed_and_says_why)
+{
+    bound_as("S.BUS", false);
+    (void)rows_of_list(SERVO_FN_LIVE);
+    const ui_setlist_t *sl = servo_screen_list();
+
+    settings_set_armed(bench_armed);
+    settings_set(SET_SBUS_OUT_SCALE, 1.0f);
+    /* SAFE: a change is taken and the row takes presses. */
+    g_bench_armed = false;
+    CHECK(sl->host->locked(SET_SBUS_OUT_SCALE) == NULL);
+    settings_adjust(SET_SBUS_OUT_SCALE, 1);
+    CHECK_EQ(settings_get_int(SET_SBUS_OUT_SCALE), 2);
+    /* ARMED: the row is held, says so in both languages, and a press or a
+     * setting changes nothing; the other S.BUS rows still take theirs. */
+    g_bench_armed = true;
+    for (int l = 0; l < (int)UI_LANG_COUNT; ++l) {
+        ui_text_set_language((ui_lang_t)l);
+        CHECK_STR_EQ(sl->host->locked(SET_SBUS_OUT_SCALE),
+                     l == 0 ? "Set on a SAFE bench only"
+                            : "Nur bei SAFE einstellbar");
+    }
+    ui_text_set_language(UI_LANG_EN);
+    CHECK(sl->host->locked(SET_SBUS_ID) == NULL);
+    CHECK(sl->host->locked(SET_SBUS_CH17) == NULL);
+    settings_adjust(SET_SBUS_OUT_SCALE, -1);
+    settings_set(SET_SBUS_OUT_SCALE, 0.0f);
+    CHECK_EQ(settings_get_int(SET_SBUS_OUT_SCALE), 2);
+    g_bench_armed = false;
+    CHECK(sl->host->locked(SET_SBUS_OUT_SCALE) == NULL);
+    settings_adjust(SET_SBUS_OUT_SCALE, -1);
+    CHECK_EQ(settings_get_int(SET_SBUS_OUT_SCALE), 1);
+    settings_set_armed(NULL);
+    settings_cancel_save();
+}
+
 TEST_CASE(a_command_carries_the_servo_id_of_the_s_bus_output_only)
 {
     for (int id = 0; id < 8; ++id) {
@@ -156,6 +199,7 @@ int main(void)
 {
     RUN(the_s_bus_rows_follow_the_protocol_the_pins_are_bound_as);
     RUN(the_s_bus_heading_says_an_old_iomcu_sends_futaba_whatever_the_scale_row_holds);
+    RUN(the_s_bus_scale_row_takes_no_change_while_armed_and_says_why);
     RUN(a_command_carries_the_servo_id_of_the_s_bus_output_only);
     RUN(the_heading_line_names_the_rate_and_the_frames_in_both_languages);
     return test_summary("servo_sbus");

@@ -40,15 +40,15 @@ TEST_CASE(a_write_of_the_flags_takes_0_to_3_and_nothing_above)
     /* Bits 0 to 1 are the digital channels, bits 2 to 3 the scale (4.56): the
      * values 0 to 11 are taken, a scale of 3 and the bits above are not. */
     for (uint16_t v = 0u; v <= 11u; ++v) {
-        CHECK_EQ(sbus_page_write(&p, 0u, 1u, &v), 0);
+        CHECK_EQ(sbus_page_write(&p, 0u, 1u, &v, false), 0);
         CHECK_EQ(p.flags, v);
     }
     const uint16_t bad[] = { 12u, 13u, 14u, 15u, 0x10u, 0x100u, 0x8000u,
                              0xFFFFu, 0xFFFCu };
     uint16_t good = 2u;
-    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &good), 0);
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &good, false), 0);
     for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i) {
-        CHECK_EQ(sbus_page_write(&p, 0u, 1u, &bad[i]), LINK_NACK_BAD_VALUE);
+        CHECK_EQ(sbus_page_write(&p, 0u, 1u, &bad[i], false), LINK_NACK_BAD_VALUE);
         CHECK_EQ(p.flags, 2u);            /* the page as it was */
     }
 }
@@ -59,25 +59,25 @@ TEST_CASE(the_counts_refuse_a_write_and_a_window_past_the_page_is_a_bad_range)
     sbus_page_init(&p);
     const uint16_t v[3] = { 1u, 7u, 9u };
     /* FLAGS and FRAMES in one window: the whole window is refused. */
-    CHECK_EQ(sbus_page_write(&p, 0u, 2u, v), LINK_NACK_READ_ONLY);
+    CHECK_EQ(sbus_page_write(&p, 0u, 2u, v, false), LINK_NACK_READ_ONLY);
     CHECK_EQ(p.flags, 0u);
-    CHECK_EQ(sbus_page_write(&p, 0u, 3u, v), LINK_NACK_READ_ONLY);
-    CHECK_EQ(sbus_page_write(&p, 1u, 1u, v), LINK_NACK_READ_ONLY);
-    CHECK_EQ(sbus_page_write(&p, 2u, 1u, v), LINK_NACK_READ_ONLY);
-    CHECK_EQ(sbus_page_write(&p, 1u, 2u, v), LINK_NACK_READ_ONLY);
+    CHECK_EQ(sbus_page_write(&p, 0u, 3u, v, false), LINK_NACK_READ_ONLY);
+    CHECK_EQ(sbus_page_write(&p, 1u, 1u, v, false), LINK_NACK_READ_ONLY);
+    CHECK_EQ(sbus_page_write(&p, 2u, 1u, v, false), LINK_NACK_READ_ONLY);
+    CHECK_EQ(sbus_page_write(&p, 1u, 2u, v, false), LINK_NACK_READ_ONLY);
     CHECK_EQ(p.flags, 0u);
     /* A window over the counts and SERVO is refused whole. */
-    CHECK_EQ(sbus_page_write(&p, 0u, 4u, v), LINK_NACK_READ_ONLY);
-    CHECK_EQ(sbus_page_write(&p, 2u, 2u, v), LINK_NACK_READ_ONLY);
+    CHECK_EQ(sbus_page_write(&p, 0u, 4u, v, false), LINK_NACK_READ_ONLY);
+    CHECK_EQ(sbus_page_write(&p, 2u, 2u, v, false), LINK_NACK_READ_ONLY);
     /* Past the last register, whatever the first one holds. */
-    CHECK_EQ(sbus_page_write(&p, 4u, 1u, v), LINK_NACK_BAD_RANGE);
-    CHECK_EQ(sbus_page_write(&p, 3u, 2u, v), LINK_NACK_BAD_RANGE);
-    CHECK_EQ(sbus_page_write(&p, 0u, 5u, v), LINK_NACK_BAD_RANGE);
-    CHECK_EQ(sbus_page_write(&p, 255u, 1u, v), LINK_NACK_BAD_RANGE);
-    CHECK_EQ(sbus_page_write(&p, 2u, 255u, v), LINK_NACK_BAD_RANGE);
+    CHECK_EQ(sbus_page_write(&p, 4u, 1u, v, false), LINK_NACK_BAD_RANGE);
+    CHECK_EQ(sbus_page_write(&p, 3u, 2u, v, false), LINK_NACK_BAD_RANGE);
+    CHECK_EQ(sbus_page_write(&p, 0u, 5u, v, false), LINK_NACK_BAD_RANGE);
+    CHECK_EQ(sbus_page_write(&p, 255u, 1u, v, false), LINK_NACK_BAD_RANGE);
+    CHECK_EQ(sbus_page_write(&p, 2u, 255u, v, false), LINK_NACK_BAD_RANGE);
     CHECK_EQ(p.flags, 0u);
     /* An empty window at the start is taken and changes nothing. */
-    CHECK_EQ(sbus_page_write(&p, 0u, 0u, v), 0);
+    CHECK_EQ(sbus_page_write(&p, 0u, 0u, v, false), 0);
     CHECK_EQ(p.flags, 0u);
 }
 
@@ -86,9 +86,9 @@ TEST_CASE(a_read_returns_the_registers_in_order_for_every_window)
     sbus_page_t p;
     sbus_page_init(&p);
     const uint16_t f = 3u;
-    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &f), 0);
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &f, false), 0);
     const uint16_t sv = 5u;
-    CHECK_EQ(sbus_page_write(&p, 3u, 1u, &sv), 0);
+    CHECK_EQ(sbus_page_write(&p, 3u, 1u, &sv, false), 0);
     const uint16_t all[4] = { 3u, 65535u, 7u, 5u };
     for (uint8_t off = 0u; off < 4u; ++off) {
         for (uint8_t n = 0u; off + n <= 4u; ++n) {
@@ -126,18 +126,18 @@ TEST_CASE(servo_takes_0_to_16_alone_and_nothing_above)
     sbus_page_init(&p);
     CHECK_EQ(p.servo, 0u);
     for (uint16_t v = 0u; v <= 16u; ++v) {
-        CHECK_EQ(sbus_page_write(&p, 3u, 1u, &v), 0);
+        CHECK_EQ(sbus_page_write(&p, 3u, 1u, &v, false), 0);
         CHECK_EQ(p.servo, v);
     }
     const uint16_t keep = 16u;
     const uint16_t bad[] = { 17u, 18u, 255u, 0x8000u, 0xFFFFu };
     for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i) {
-        CHECK_EQ(sbus_page_write(&p, 3u, 1u, &bad[i]), LINK_NACK_BAD_VALUE);
+        CHECK_EQ(sbus_page_write(&p, 3u, 1u, &bad[i], false), LINK_NACK_BAD_VALUE);
         CHECK_EQ(p.servo, keep);
     }
     /* FLAGS and SERVO are separate registers: neither write moves the other. */
     const uint16_t f = 2u;
-    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &f), 0);
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &f, false), 0);
     CHECK_EQ(p.servo, keep);
     CHECK_EQ(p.flags, 2u);
     sbus_page_init(&p);
@@ -151,7 +151,7 @@ TEST_CASE(the_flag_byte_puts_ch17_in_bit_0_and_ch18_in_bit_1)
     static const uint8_t want[4] = { 0x00u, SBUS_FLAG_CH17, SBUS_FLAG_CH18,
                                      SBUS_FLAG_CH17 | SBUS_FLAG_CH18 };
     for (uint16_t v = 0u; v < 4u; ++v) {
-        CHECK_EQ(sbus_page_write(&p, 0u, 1u, &v), 0);
+        CHECK_EQ(sbus_page_write(&p, 0u, 1u, &v, false), 0);
         CHECK_EQ(sbus_page_flag_byte(&p), want[v]);
         /* The failsafe and frame-lost bits are never set from here. */
         CHECK_EQ(sbus_page_flag_byte(&p) & (SBUS_FLAG_FAILSAFE
@@ -171,7 +171,7 @@ TEST_CASE(the_scale_is_flags_bits_2_to_3_and_leaves_the_digital_channels_alone)
         for (uint16_t dig = 0u; dig < 4u; ++dig) {
             const uint16_t v = (uint16_t)((scale << LINK_SB_F_SCALE_SHIFT) | dig);
 
-            CHECK_EQ(sbus_page_write(&p, 0u, 1u, &v), 0);
+            CHECK_EQ(sbus_page_write(&p, 0u, 1u, &v, false), 0);
             CHECK_EQ(sbus_page_scale(&p), (uint8_t)scale);
             CHECK_EQ(sbus_page_flag_byte(&p), (uint8_t)dig);
             /* Read back as written, so the panel can compare. */
@@ -183,22 +183,66 @@ TEST_CASE(the_scale_is_flags_bits_2_to_3_and_leaves_the_digital_channels_alone)
      * the scale it had. */
     const uint16_t keep = (uint16_t)(2u << LINK_SB_F_SCALE_SHIFT);
 
-    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &keep), 0);
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &keep, false), 0);
     for (uint16_t dig = 0u; dig < 4u; ++dig) {
         const uint16_t bad = (uint16_t)((3u << LINK_SB_F_SCALE_SHIFT) | dig);
 
-        CHECK_EQ(sbus_page_write(&p, 0u, 1u, &bad), LINK_NACK_BAD_VALUE);
+        CHECK_EQ(sbus_page_write(&p, 0u, 1u, &bad, false), LINK_NACK_BAD_VALUE);
         CHECK_EQ(sbus_page_scale(&p), 2u);
         CHECK_EQ(p.flags, keep);
     }
     /* A write of SERVO leaves the scale. */
     const uint16_t servo = 5u;
 
-    CHECK_EQ(sbus_page_write(&p, 3u, 1u, &servo), 0);
+    CHECK_EQ(sbus_page_write(&p, 3u, 1u, &servo, false), 0);
     CHECK_EQ(sbus_page_scale(&p), 2u);
     CHECK_EQ(sbus_page_scale(NULL), 0u);
     sbus_page_init(&p);
     CHECK_EQ(sbus_page_scale(&p), 0u);
+}
+
+TEST_CASE(a_scale_change_is_busy_while_armed_and_the_rest_of_flags_is_not)
+{
+    sbus_page_t p;
+    const uint16_t futaba_ch17 = LINK_SB_F_CH17;
+    const uint16_t frsky = (uint16_t)(1u << LINK_SB_F_SCALE_SHIFT);
+    const uint16_t radiolink = (uint16_t)(2u << LINK_SB_F_SCALE_SHIFT);
+
+    sbus_page_init(&p);
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &futaba_ch17, true), 0);
+    /* ARMED: another scale is BUSY and nothing is stored, with the channels
+     * it came with. */
+    for (uint16_t dig = 0u; dig < 4u; ++dig) {
+        const uint16_t v = (uint16_t)(frsky | dig);
+
+        CHECK_EQ(sbus_page_write(&p, 0u, 1u, &v, true), LINK_NACK_BUSY);
+        CHECK_EQ(p.flags, futaba_ch17);
+        CHECK_EQ(sbus_page_scale(&p), 0u);
+    }
+    /* The channels alone, and the scale as it stands, are taken. */
+    const uint16_t ch18 = LINK_SB_F_CH18;
+
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &ch18, true), 0);
+    CHECK_EQ(sbus_page_flag_byte(&p), SBUS_FLAG_CH18);
+    /* A refusal of the value goes before the BUSY. */
+    const uint16_t three = (uint16_t)(3u << LINK_SB_F_SCALE_SHIFT);
+
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &three, true), LINK_NACK_BAD_VALUE);
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &three, false), LINK_NACK_BAD_VALUE);
+    /* SAFE: the change goes in. */
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &frsky, false), 0);
+    CHECK_EQ(sbus_page_scale(&p), 1u);
+    /* ARMED again: the same scale, with other channels, is taken; the next
+     * scale is BUSY; SERVO is not a scale. */
+    const uint16_t frsky_ch17 = (uint16_t)(frsky | LINK_SB_F_CH17);
+    const uint16_t servo = 4u;
+
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &frsky_ch17, true), 0);
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &radiolink, true), LINK_NACK_BUSY);
+    CHECK_EQ(sbus_page_scale(&p), 1u);
+    CHECK_EQ(sbus_page_write(&p, 3u, 1u, &servo, true), 0);
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &radiolink, false), 0);
+    CHECK_EQ(sbus_page_scale(&p), 2u);
 }
 
 TEST_CASE(null_arguments_are_refused_and_change_nothing)
@@ -206,9 +250,9 @@ TEST_CASE(null_arguments_are_refused_and_change_nothing)
     sbus_page_t p;
     sbus_page_init(&p);
     uint16_t v = 1u;
-    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &v), 0);
-    CHECK_EQ(sbus_page_write(NULL, 0u, 1u, &v), LINK_NACK_BAD_RANGE);
-    CHECK_EQ(sbus_page_write(&p, 0u, 1u, NULL), LINK_NACK_BAD_RANGE);
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &v, false), 0);
+    CHECK_EQ(sbus_page_write(NULL, 0u, 1u, &v, false), LINK_NACK_BAD_RANGE);
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, NULL, false), LINK_NACK_BAD_RANGE);
     CHECK_EQ(p.flags, 1u);
 }
 
@@ -222,6 +266,7 @@ int main(void)
     RUN(servo_takes_0_to_16_alone_and_nothing_above);
     RUN(the_flag_byte_puts_ch17_in_bit_0_and_ch18_in_bit_1);
     RUN(the_scale_is_flags_bits_2_to_3_and_leaves_the_digital_channels_alone);
+    RUN(a_scale_change_is_busy_while_armed_and_the_rest_of_flags_is_not);
     RUN(null_arguments_are_refused_and_change_nothing);
     return test_summary("sbus_page");
 }

@@ -92,7 +92,8 @@ __attribute__((noinline)) void sbus_pass(bool link_up)
         && outbind_protos()[proto].driver == OUT_DRIVER_SBUS) {
         servo = (uint8_t)(settings_get_int(SET_SBUS_ID) + 1);
     }
-    sbus_link_service(&s_sbus_link, &s_host, &k_port, now_ms(), want, servo);
+    sbus_link_service(&s_sbus_link, &s_host, &k_port, now_ms(), want,
+                      outputs_armed(&s_out), servo);
     publish_servo_ack();
     atomic_store(&s_sbus_scale_old, sbus_link_scale_old(&s_sbus_link));
     uint16_t frames = 0u, not_sent = 0u;

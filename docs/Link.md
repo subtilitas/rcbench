@@ -1191,7 +1191,7 @@ started less than 3000us before.
 
 | Register | Name | Meaning |
 |---|---|---|
-| 0 | `FLAGS` | bit 0 CH17, bit 1 CH18, in bits 0 and 1 of the frame's flag byte; bits 2 to 3 (since 4.56) the scale of the frame's counts, 0 FUTABA, 1 FRSKY, 2 RADIOLINK, applied from the next frame; read as written; written; 0 at every start, not kept. A value with a bit above bit 3, or a scale of 3, is refused with BAD_VALUE |
+| 0 | `FLAGS` | bit 0 CH17, bit 1 CH18, in bits 0 and 1 of the frame's flag byte; bits 2 to 3 (since 4.56) the scale of the frame's counts, 0 FUTABA, 1 FRSKY, 2 RADIOLINK, applied from the next frame; read as written; written; 0 at every start, not kept. A value with a bit above bit 3, or a scale of 3, is refused with BAD_VALUE. A write that changes the scale while the bank is ARMED is refused with BUSY and stores nothing; the channels, and the scale written as it stands, are taken |
 | 1 | `FRAMES` | frames started since the S.BUS slot was bound, modulo 65536; reads 0 while none is bound |
 | 2 | `NOT_SENT` | due times that found the pin still sending, modulo 65536 |
 | 3 | `SERVO` | the S.BUS channel, 1 to 16, that the SERVO page's sweep and hold command; written; 0 at every start, not kept |
@@ -1242,10 +1242,18 @@ the SERVO list's S.BUS rows, kept with the list's other rows). The panel puts
 it into `FLAGS` bits 2 to 3 for an IOmcu of 4.56 or later and sends such an
 IOmcu the digital channels only otherwise, so no write is refused; with
 another scale than FUTABA held, the S.BUS heading of that list then reads
-`IOMCU BEFORE 4.56 SENDS FUTABA ONLY`. A scale change acts on the next frame,
-also while the bench is ARMED: the frame in flight is not cut, and the servos
-on the line read their next position in the new scale. No other output follows
-the scale.
+`IOMCU BEFORE 4.56 SENDS FUTABA ONLY`. A scale change moves every servo on
+the line, without a command, by 20us from FUTABA to FRSKY and by up to 39us from FRSKY to RADIOLINK (at 2000us), so it
+takes a SAFE bench. The IOmcu answers a write of `FLAGS` that changes bits 2
+to 3 while the bank is ARMED with BUSY and stores nothing, and a write of the
+channels, or of the scale as it stands, is taken. The row S.BUS SCALE is held
+while the bench is ARMED (`Set on a SAFE bench only`, DE `Nur bei SAFE
+einstellbar`), and while ARMED the panel puts the scale the IOmcu last
+acknowledged into every write of `FLAGS`, so a scale that changed some other
+way, a restored settings file for one, goes out with the first pass at SAFE. An
+IOmcu that answers BUSY to a write that carries a scale the panel did not
+know it held is asked again after 1,000ms at SAFE, not before. At SAFE a change
+acts from the next frame. No other output follows the scale.
 
 ### PWM copy of an S.BUS channel
 

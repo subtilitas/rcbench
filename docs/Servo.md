@@ -2456,7 +2456,7 @@ S.BUS block:
 | --- | --- |
 | S.BUS | the line's rate and the IOmcu's counts, `71Hz  1234 frames  0 not sent`, read about once a second, modulo 65536; `71Hz  frames not read` while they are not |
 | S.BUS servo | S.BUS 1, S.BUS 2, S.BUS 3, S.BUS 4, S.BUS 5, S.BUS 6, S.BUS 7 or S.BUS 8, S.BUS 1 by default: the channel the screen drives |
-| S.BUS scale | FUTABA, FRSKY or RADIOLINK, FUTABA by default: how the pulse of each channel becomes the raw count of the frame ([Scale](Receivers.md#scale)); kept with the list's other rows, from link 4.56 on. An IOmcu before 4.56 sends FUTABA whatever the row holds, and the S.BUS line then reads `IOMCU BEFORE 4.56 SENDS FUTABA ONLY` |
+| S.BUS scale | FUTABA, FRSKY or RADIOLINK, FUTABA by default: how the pulse of each channel becomes the raw count of the frame ([Scale](Receivers.md#scale)); kept with the list's other rows, from link 4.56 on; the row takes a change on a SAFE bench only (`Set on a SAFE bench only` while ARMED). An IOmcu before 4.56 sends FUTABA whatever the row holds, and the S.BUS line then reads `IOMCU BEFORE 4.56 SENDS FUTABA ONLY` |
 | S.BUS CH17, S.BUS CH18 | ON or OFF; OFF at every start |
 
 ![LIVE's list with an S.BUS FAST output](img/servo-sbus-settings.png)
@@ -2487,9 +2487,13 @@ A release is sent at once.
 The pulse of the dial is the S.BUS value in the scale the row S.BUS scale
 names, FUTABA by default (1024 is 1500us, 0.625us a count): 1000us is raw 224
 and 2000us raw 1824; in FRSKY 1500us is raw 992 (1000us 192, 2000us 1792), in
-RADIOLINK raw 1023 (1000us 191, 2000us 1854). A change of the row acts from
-the next frame, also while the bench is ARMED, and moves a servo whose own
-scale differs. Nothing is sent in SAFE; STOP, an error and a lost link end the
+RADIOLINK raw 1023 (1000us 191, 2000us 1854). A change of the row moves every
+servo on the line without a command, by 20us from FUTABA to FRSKY and by up to
+39us from FRSKY to RADIOLINK (at 2000us), so it is taken in SAFE
+only: the row is held while the bench is ARMED, the IOmcu answers a changed
+scale while ARMED with BUSY, and a scale that changed some other way while
+ARMED is sent with the first pass at SAFE; it acts from the next frame.
+Nothing is sent in SAFE; STOP, an error and a lost link end the
 frames after the one in flight, which is 3,000us at most, and the servos
 hold their position or follow their own failsafe, which is theirs to set.
 TEST, LIMIT RUN and RUDDER AUTO measure through the PWM servo rail and take

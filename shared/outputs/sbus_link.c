@@ -67,8 +67,9 @@ static bool period_over(uint32_t now_ms, uint32_t last_ms)
  * @param valid Set when it did.
  * @param refused Set when the IOmcu refused it, cleared when it took it.
  * @param refused_to Receives @p value when it was refused.
+ * @return true when the IOmcu answered BUSY: nothing changed there.
  */
-static void put(link_host_t *host, const link_port_t *port, uint8_t reg,
+static bool put(link_host_t *host, const link_port_t *port, uint8_t reg,
                 uint8_t value, uint8_t *sent, bool *valid, bool *refused,
                 uint8_t *refused_to)
 {
@@ -76,16 +77,19 @@ static void put(link_host_t *host, const link_port_t *port, uint8_t reg,
     link_msg_t reply;
     if (!link_write_acked(host, port, LINK_PAGE_SBUS_CTL, reg, 1u, &v,
                           &reply)) {
-        return;
+        return false;
     }
     if (reply.op == LINK_OP_ACK) {
         *sent    = value;
         *valid   = true;
         *refused = false;
+    } else if (reply.regs[0] == (uint16_t)LINK_NACK_BUSY) {
+        return true;                 /* not a refusal of the value */
     } else {
         *refused    = true;
         *refused_to = value;
     }
+    return false;
 }
 
 /**
@@ -143,7 +147,7 @@ static void put_servo(sbus_link_t *l, link_host_t *host,
 
 void sbus_link_service(sbus_link_t *l, link_host_t *host,
                        const link_port_t *port, uint32_t now_ms,
-                       uint8_t want, uint8_t servo)
+                       uint8_t want, bool armed, uint8_t servo)
 {
     if (l == NULL || host == NULL || port == NULL || !l->capable) {
         return;
@@ -156,11 +160,19 @@ void sbus_link_service(sbus_link_t *l, link_host_t *host,
         want = (uint8_t)(want & (uint8_t)LINK_SB_F_DIGITAL);
     }
     servo = (servo > (uint8_t)LINK_SB_SERVO_MAX) ? 0u : servo;
+    if (armed && l->sent_valid) {
+        /* The scale the IOmcu holds stays: its change waits for SAFE. */
+        want = (uint8_t)((want & ~(uint8_t)LINK_SB_F_SCALE)
+                         | (l->sent & (uint8_t)LINK_SB_F_SCALE));
+    }
     const bool due = period_over(now_ms, l->last_ms);
     const bool flags_old = l->sent_valid && want == l->sent;
     const bool servo_old = l->servo_valid && servo == l->servo_sent;
     const bool flags_go = (!flags_old || due)
-                          && !(l->refused && want == l->refused_flags);
+                          && !(l->refused && want == l->refused_flags)
+                          && !(l->busy && want == l->busy_flags
+                               && (armed
+                                   || !period_over(now_ms, l->busy_ms)));
     const bool servo_go = (!servo_old || due)
                           && !(l->servo_refused
                                && servo == l->servo_refused_to);
@@ -168,8 +180,12 @@ void sbus_link_service(sbus_link_t *l, link_host_t *host,
         return;
     }
     if (flags_go) {
-        put(host, port, (uint8_t)LINK_SB_FLAGS, want, &l->sent,
-            &l->sent_valid, &l->refused, &l->refused_flags);
+        if (put(host, port, (uint8_t)LINK_SB_FLAGS, want, &l->sent,
+                &l->sent_valid, &l->refused, &l->refused_flags)) {
+            l->busy = true;
+            l->busy_flags = want;
+            l->busy_ms = now_ms;
+        }
     }
     if (servo_go) {
         put_servo(l, host, port, servo);

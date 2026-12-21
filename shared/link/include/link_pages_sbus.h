@@ -24,7 +24,11 @@
  *
  * FLAGS bits 2 to 3 (since 4.56) hold the scale the output turns a pulse
  * into a count with, an sbus_scale_t (protocols/sbus): 0 FUTABA, 1 FRSKY,
- * 2 RADIOLINK; it applies from the next frame.  3 is refused.
+ * 2 RADIOLINK; it applies from the next frame.  3 is refused.  A write that
+ * changes it while the bank is ARMED is refused with LINK_NACK_BUSY and
+ * changes nothing: a scale change moves every servo on the line without a
+ * command.  The digital channels, and the scale written as it stands, are
+ * taken while ARMED.
  *
  * SBUS_CTL, write: register 0 or register 3, one at a time.
  * A FLAGS value with a bit above LINK_SB_F_ALL, and a SERVO above 16, is

@@ -2607,7 +2607,7 @@ einem S.BUS-Block:
 | --- | --- |
 | S.BUS | Rate der Leitung und die Zähler des IOmcu, `71Hz  1234 Rahmen  0 nicht gesendet`, etwa einmal je Sekunde gelesen, modulo 65536; `71Hz  Rahmen nicht gelesen`, solange sie fehlen |
 | S.BUS-Servo | S.BUS 1, S.BUS 2, S.BUS 3, S.BUS 4, S.BUS 5, S.BUS 6, S.BUS 7 oder S.BUS 8, S.BUS 1 voreingestellt: der Kanal, den die Seite ansteuert |
-| S.BUS-Skala | FUTABA, FRSKY oder RADIOLINK, FUTABA voreingestellt: wie der Puls jedes Kanals zum rohen Zählwert des Frames wird ([Skala](Receivers-de.md#skala)); mit den anderen Zeilen der Liste gespeichert, ab Link 4.56. Ein IOmcu vor 4.56 sendet FUTABA, was die Zeile auch hält, und die S.BUS-Zeile lautet dann `IOMCU VOR 4.56 SENDET NUR FUTABA` |
+| S.BUS-Skala | FUTABA, FRSKY oder RADIOLINK, FUTABA voreingestellt: wie der Puls jedes Kanals zum rohen Zählwert des Frames wird ([Skala](Receivers-de.md#skala)); mit den anderen Zeilen der Liste gespeichert, ab Link 4.56; die Zeile nimmt eine Änderung nur bei SAFE an (`Nur bei SAFE einstellbar` bei ARMED). Ein IOmcu vor 4.56 sendet FUTABA, was die Zeile auch hält, und die S.BUS-Zeile lautet dann `IOMCU VOR 4.56 SENDET NUR FUTABA` |
 | S.BUS CH17, S.BUS CH18 | AN oder AUS; bei jedem Start AUS |
 
 ![Die Liste von LIVE mit einem S.BUS-FAST-Ausgang](img/de/servo-sbus-settings.png)
@@ -2640,8 +2640,12 @@ Der Puls des Rads ist der S.BUS-Wert in der Skala, die die Zeile S.BUS-Skala
 nennt, FUTABA voreingestellt (1024 ist 1500us, 0,625us je Zähler): 1000us sind
 roh 224 und 2000us roh 1824; in FRSKY ist 1500us roh 992 (1000us 192, 2000us
 1792), in RADIOLINK roh 1023 (1000us 191, 2000us 1854). Eine Änderung der Zeile
-wirkt ab dem nächsten Frame, auch bei ARMED, und bewegt ein Servo, dessen
-eigene Skala abweicht. In SAFE wird nichts gesendet; STOP, ein Fehler und eine verlorene Verbindung
+bewegt jedes Servo an der Leitung ohne Befehl, um 20us von FUTABA zu FRSKY und
+um bis zu 39us von FRSKY zu RADIOLINK (bei 2000us), und wird deshalb
+nur bei SAFE angenommen: die Zeile ist bei ARMED gehalten, der IOmcu
+beantwortet eine geänderte Skala bei ARMED mit BUSY, und eine Skala, die sich
+bei ARMED anders geändert hat, geht mit dem ersten Durchlauf bei SAFE hinaus;
+sie wirkt ab dem nächsten Frame. In SAFE wird nichts gesendet; STOP, ein Fehler und eine verlorene Verbindung
 beenden die Rahmen nach dem laufenden, der höchstens 3.000us dauert, und die
 Servos halten ihre Position oder folgen ihrem eigenen Failsafe, den sie selbst
 festlegen. TEST, LIMIT RUN und RUDDER AUTO messen über die PWM-Servoschiene und

@@ -1308,7 +1308,7 @@ weniger als 3000us begann.
 
 | Register | Name | Bedeutung |
 |---|---|---|
-| 0 | `FLAGS` | Bit 0 CH17, Bit 1 CH18, in den Bits 0 und 1 des Flag-Bytes des Frames; Bit 2 bis 3 (seit 4.56) die Skala der Zählwerte des Frames, 0 FUTABA, 1 FRSKY, 2 RADIOLINK, ab dem nächsten Frame; liest sich, wie geschrieben; geschrieben; bei jedem Start 0, nicht gespeichert. Ein Wert mit einem Bit über Bit 3 oder eine Skala von 3 wird mit BAD_VALUE abgelehnt |
+| 0 | `FLAGS` | Bit 0 CH17, Bit 1 CH18, in den Bits 0 und 1 des Flag-Bytes des Frames; Bit 2 bis 3 (seit 4.56) die Skala der Zählwerte des Frames, 0 FUTABA, 1 FRSKY, 2 RADIOLINK, ab dem nächsten Frame; liest sich, wie geschrieben; geschrieben; bei jedem Start 0, nicht gespeichert. Ein Wert mit einem Bit über Bit 3 oder eine Skala von 3 wird mit BAD_VALUE abgelehnt. Ein Schreiben, das die Skala ändert, während die Bank ARMED ist, wird mit BUSY abgelehnt und speichert nichts; die Kanäle und die Skala, wie sie steht, werden angenommen |
 | 1 | `FRAMES` | Frames seit dem Binden des S.BUS-Slots, modulo 65536; liest 0, solange keiner gebunden ist |
 | 2 | `NOT_SENT` | Fälligkeiten, die den Pin noch sendend fanden, modulo 65536 |
 | 3 | `SERVO` | der S.BUS-Kanal, 1 bis 16, den Sweep und Hold der SERVO-Page ansteuern; geschrieben; bei jedem Start 0, nicht gespeichert |
@@ -1360,9 +1360,19 @@ gespeichert). Das Panel trägt sie bei einem IOmcu ab 4.56 in `FLAGS` Bit 2 bis 
 ein und sendet einem älteren IOmcu nur die digitalen Kanäle, sodass kein
 Schreiben abgelehnt wird; ist eine andere Skala als FUTABA gehalten, lautet die
 S.BUS-Überschrift dieser Liste dann `IOMCU VOR 4.56 SENDET NUR FUTABA`. Eine
-Änderung der Skala wirkt ab dem nächsten Frame, auch bei ARMED: der Frame im
-Flug wird nicht abgeschnitten, und die Servos an der Leitung lesen ihre nächste
-Position in der neuen Skala. Kein anderer Ausgang folgt der Skala.
+Änderung der Skala bewegt jedes Servo an der Leitung ohne Befehl, um 20us
+von FUTABA zu FRSKY und um bis zu 39us von FRSKY zu RADIOLINK (bei 2000us), und verlangt deshalb einen SAFE-Prüfstand.
+Der IOmcu beantwortet ein Schreiben von `FLAGS`, das Bit 2 bis 3 ändert,
+während die Bank ARMED ist, mit BUSY und speichert nichts; ein Schreiben der
+Kanäle oder der Skala, wie sie steht, wird angenommen. Die Zeile S.BUS SCALE
+ist bei ARMED gehalten (`Nur bei SAFE einstellbar`), und solange ARMED ist,
+setzt das Panel die Skala, die der IOmcu zuletzt bestätigt hat, in jedes
+Schreiben von `FLAGS`; eine Skala, die sich anders geändert hat, etwa durch
+eine zurückgespielte Einstellungsdatei, geht also mit dem ersten Durchlauf bei
+SAFE hinaus. Ein IOmcu, der ein Schreiben mit einer Skala, von der das Panel
+nicht wusste, dass er sie hält, mit BUSY beantwortet, wird bei SAFE nach
+1.000ms wieder gefragt, nicht früher. Bei SAFE wirkt eine Änderung ab dem
+nächsten Frame. Kein anderer Ausgang folgt der Skala.
 
 ### PWM-Kopie eines S.BUS-Kanals
 

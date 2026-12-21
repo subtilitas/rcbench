@@ -51,7 +51,10 @@ history is in git.
   runs restarts the decoder in WAIT: no pulse before 3 good frames in the new
   scale, the bench SAFE. The S.BUS output counts in the new setting
   `sbus_out_scale` (row S.BUS SCALE on the SERVO list, FUTABA by default, kept
-  with the list); it acts from the next frame. An IOmcu before 4.56 refuses a
+  with the list); it acts from the next frame and is taken on a SAFE bench
+  only: the row is held while ARMED (`Set on a SAFE bench only`), the IOmcu
+  answers a `FLAGS` write that changes the scale while ARMED with `BUSY`, and
+  the panel sends a changed scale with the first pass at SAFE. An IOmcu before 4.56 refuses a
   scale bit with `BAD_VALUE` and works in FUTABA: the panel sends it none and
   says so (`OLD IOMCU DECODES FUTABA ONLY` on RECEIVER, `IOMCU BEFORE 4.56
   SENDS FUTABA ONLY` on SERVO) while a scale other than FUTABA is held

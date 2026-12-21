@@ -41,9 +41,18 @@ TEST_CASE(the_output_scale_starts_at_futaba_and_goes_back_with_its_category)
     CHECK_EQ(settings_get_int(SET_SBUS_OUT_SCALE), 0);
 }
 
+TEST_CASE(the_output_scale_is_a_safe_only_setting)
+{
+    CHECK(settings_safe_only(SET_SBUS_OUT_SCALE));
+    CHECK(!settings_safe_only(SET_SBUS_IN_SCALE));
+    CHECK(!settings_safe_only(SET_SBUS_ID));
+    CHECK(!settings_safe_only(SET_SBUS_CH17));
+}
+
 int main(void)
 {
     RUN(the_two_scales_are_settings_in_the_order_of_the_protocol);
     RUN(the_output_scale_starts_at_futaba_and_goes_back_with_its_category);
+    RUN(the_output_scale_is_a_safe_only_setting);
     return test_summary("settings_sbus");
 }

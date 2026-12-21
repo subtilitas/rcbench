@@ -667,6 +667,9 @@ static void list_reset(void)
  *         steps.  @param id the setting @return the reason, or NULL */
 static const char *list_locked(setting_id_t id)
 {
+    if (settings_safe_only(id) && settings_held(id)) {
+        return TR(MO_SET_SAFE_ONLY);    /* S.BUS SCALE while ARMED */
+    }
     return (s.fn == SERVO_FN_TEST && !s_profile) ? svs_test_locked(id)
                                                  : NULL;
 }
