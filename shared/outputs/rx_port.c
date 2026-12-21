@@ -18,6 +18,16 @@ _Static_assert(LINK_RC_COUNT <= LINK_MAX_REGS && LINK_RC_W_COUNT <= LINK_MAX_REG
 _Static_assert(LINK_RX_OP_COUNT <= 16, "the op's field");
 _Static_assert(RX_PORT_OTHER_ALL >= (1u << LINK_PG_PORTS_MAX),
                "the ports' bits");
+_Static_assert(LINK_RX_BUS_PPM == (unsigned)RXU_BUS_PPM
+               && LINK_RX_BUS_PPM + 1u == (unsigned)RXU_BUS_COUNT,
+               "RX_CTL's bus 7 is the edge bus and the last one");
+/* An edge is 2 bytes and a record never holds half of one: every request of
+ * pump() is an even number of bytes, so the line returns whole edges only
+ * (rxu_edge_take()). */
+_Static_assert((RX_PORT_PULL_MAX & 1u) == 0u && (RX_PORT_PULL_CHUNK & 1u) == 0u
+               && RX_PORT_PULL_CHUNK <= RX_PORT_PULL_MAX
+               && ((RX_PORT_PULL_MAX % RX_PORT_PULL_CHUNK) == 0u),
+               "the pump asks for whole edges");
 
 /* --- states -------------------------------------------------------------- */
 
@@ -83,6 +93,17 @@ static bool go_free(rx_port_t *p)
     return true;
 }
 
+/**
+ * @brief Whether the held bus is the edge bus, whose table row has the edge
+ *        flag (rxu_cfg_t::edge): bus 7.
+ * @param p the page
+ * @return true on bus 7
+ */
+static bool edge_bus(const rx_port_t *p)
+{
+    return p->bus == (uint8_t)RXU_BUS_PPM;
+}
+
 static void pump(rx_port_t *p, bool final);
 
 /**
@@ -137,8 +158,7 @@ static link_rx_ref_t cmd_open(rx_port_t *p, const uint16_t *in)
     if (port >= p->hw.ports) {
         return LINK_RX_REF_TARGET;
     }
-    /* The link carries the UART buses; the edge bus RXU_BUS_PPM is refused. */
-    if (bus >= (uint16_t)RXU_BUS_PPM) {
+    if (bus >= (uint16_t)RXU_BUS_COUNT) {
         return LINK_RX_REF_BUS;
     }
     if ((p->other & (1u << port)) != 0u) {
@@ -208,8 +228,7 @@ static link_rx_ref_t cmd_reformat(rx_port_t *p, const uint16_t *in)
     if (port != p->port) {
         return LINK_RX_REF_TARGET;
     }
-    /* The link carries the UART buses; the edge bus RXU_BUS_PPM is refused. */
-    if (bus >= (uint16_t)RXU_BUS_PPM) {
+    if (bus >= (uint16_t)RXU_BUS_COUNT) {
         return LINK_RX_REF_BUS;
     }
     if (!p->safe) {
@@ -365,7 +384,9 @@ void rx_port_read(const rx_port_t *p, uint8_t off, uint8_t n, uint16_t *out)
     all[LINK_RC_DROPPED] = sat16(p->blocks.dropped);
     all[LINK_RC_STALE_ACKS] = sat16(p->blocks.stale_acks);
     all[LINK_RC_T_MS] = sat16(p->now_ms - p->t0_ms);
+    /* An edge bus has no bit time: ERR_PPM reads 0 whatever the hook says. */
     all[LINK_RC_ERR_PPM] = held && p->state != (uint8_t)LINK_RX_NOT_BACK
+                                   && !edge_bus(p)
                                ? sat16(p->hw.err_ppm(p->hw.ctx))
                                : 0u;
     for (unsigned i = 0u; i < n; ++i) {
@@ -398,14 +419,19 @@ static void pump(rx_port_t *p, bool final)
 {
     bool drained = false;
 
-    rxu_ev_t ev[32];
+    rxu_ev_t ev[RX_PORT_PULL_CHUNK];
+    /* An entry of the ring is a byte on a UART bus and an edge, 2 bytes, on
+     * the edge bus. */
+    const unsigned per_entry = edge_bus(p) ? RXU_EDGE_BYTES : 1u;
     /* The final pass takes everything the ring holds: it is bounded by the
      * ring's RXU_RING_ENTRIES entries, and the cap is twice that, for the
      * entries the line writes meanwhile. */
-    unsigned budget = final ? 2u * RXU_RING_ENTRIES : RX_PORT_PULL_MAX;
+    unsigned budget = final ? 2u * RXU_RING_ENTRIES * per_entry
+                            : RX_PORT_PULL_MAX;
 
     while (budget != 0u) {
-        const size_t want = budget < 32u ? budget : 32u;
+        const size_t want = budget < RX_PORT_PULL_CHUNK ? budget
+                                                        : RX_PORT_PULL_CHUNK;
         bool lost = false;
         const size_t got = p->hw.pull(p->hw.ctx, ev, want, &lost);
 

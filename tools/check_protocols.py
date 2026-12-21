@@ -601,6 +601,8 @@ ASSERTED = {
         "shared/outputs/rx_port.c": (
             "LINK_RD_BYTES == RXU_BLOCK_BYTES",
             "LINK_RD_COUNT == RXU_BLOCK_REGS",
+            "LINK_RX_BUS_PPM == (unsigned)RXU_BUS_PPM"
+            " && LINK_RX_BUS_PPM + 1u == (unsigned)RXU_BUS_COUNT",
         ),
     },
     "ppm": {

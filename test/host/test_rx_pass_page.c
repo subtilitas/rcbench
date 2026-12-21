@@ -162,7 +162,9 @@ TEST_CASE(enable_1_needs_the_line_open_on_a_bus_the_iomcu_decodes)
     g_line = false;
     CHECK_EQ(set_enable(1u), LINK_NACK_BAD_VALUE);
     g_line = true;
-    for (unsigned b = 0u; b < (unsigned)RXBUS_COUNT; ++b) {
+    /* Every bus RX_CTL opens, bus 7 (the PPM edges, LINK_RX_BUS_PPM) too: the
+     * IOmcu decodes S.BUS and SUMD only. */
+    for (unsigned b = 0u; b <= LINK_RX_BUS_PPM; ++b) {
         g_bus = (uint8_t)b;
         CHECK_EQ(set_enable(1u),
                  (b == (unsigned)RXBUS_SBUS || b == (unsigned)RXBUS_SUMD)

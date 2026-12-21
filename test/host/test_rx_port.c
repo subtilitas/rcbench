@@ -112,10 +112,7 @@ TEST_CASE(every_refusal_of_open_leaves_the_page_free_and_says_why)
     /* No such port: 4 of 4. */
     CHECK_EQ(cmd(LINK_RX_OP_OPEN, PORTS, RXU_BUS_SBUS), 0u);
     CHECK_EQ(refusal(), LINK_RX_REF_TARGET);
-    /* No such bus: the edge bus, which the link does not carry, and the first
-     * past the table. */
-    CHECK_EQ(cmd(LINK_RX_OP_OPEN, 0u, RXU_BUS_PPM), 0u);
-    CHECK_EQ(refusal(), LINK_RX_REF_BUS);
+    /* No such bus: the first past the table. */
     CHECK_EQ(cmd(LINK_RX_OP_OPEN, 0u, RXU_BUS_COUNT), 0u);
     CHECK_EQ(refusal(), LINK_RX_REF_BUS);
     CHECK_EQ(cmd(LINK_RX_OP_OPEN, 0u, 0xFFFFu), 0u);
@@ -898,14 +895,14 @@ TEST_CASE(reformat_changes_the_held_lines_bus_and_never_gives_the_pin_back)
     CHECK_EQ(reg(LINK_RC_BYTES_LO), 0u);    /* the counters start again */
     CHECK_EQ(data(regs), 0u);
     /* Every bus, one after the other, and back: the pin stays the page's. */
-    for (unsigned b = 0u; b < RXU_BUS_PPM; ++b) {
+    for (unsigned b = 0u; b < RXU_BUS_COUNT; ++b) {
         CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 1u, b), 0u);
         CHECK_EQ(refusal(), LINK_RX_REF_NONE);
         CHECK_EQ(reg(LINK_RC_BUS), b);
         CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
     }
     CHECK_EQ(h.gives, 0);
-    CHECK_EQ(h.reforms, 1 + (int)RXU_BUS_PPM);
+    CHECK_EQ(h.reforms, 1 + (int)RXU_BUS_COUNT);
 }
 
 TEST_CASE(reformat_of_a_stopped_page_listens_again_on_the_new_bus)
@@ -937,9 +934,7 @@ TEST_CASE(every_refusal_of_reformat_leaves_the_page_as_it_was_and_says_why)
     CHECK_EQ(refusal(), LINK_RX_REF_TARGET);
     CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 0xFFFFu, RXU_BUS_CRSF), 0u);
     CHECK_EQ(refusal(), LINK_RX_REF_TARGET);
-    /* The edge bus, a bus past the table, the first past it and the largest. */
-    CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 1u, RXU_BUS_PPM), 0u);
-    CHECK_EQ(refusal(), LINK_RX_REF_BUS);
+    /* The first bus past the table and the largest. */
     CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 1u, RXU_BUS_COUNT), 0u);
     CHECK_EQ(refusal(), LINK_RX_REF_BUS);
     CHECK_EQ(cmd(LINK_RX_OP_REFORMAT, 1u, 0xFFFFu), 0u);

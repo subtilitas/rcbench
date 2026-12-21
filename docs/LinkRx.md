@@ -16,7 +16,9 @@ both with `BAD_PAGE` and do not report the bit.
 
 The IOmcu knows the line (baud, 8N1 or 8E2, an inverted input, an idle pull) and
 nothing of the frames on it. It sends bytes with the time each arrived. The
-panel finds the frames: S.BUS with `protocols/sbus`.
+panel finds the frames: S.BUS with `protocols/sbus`. One bus is not a UART:
+bus 7, from 4.57, is the PPM (pulse-position modulation) sum signal, which the
+line carries as the edges of the pin ([The PPM bus](#the-ppm-bus-bus-7-from-457)).
 
 The line only receives. The pages drive no pin, switch no supply and hold
 neither ARM nor the SUPPLY page.
@@ -47,9 +49,11 @@ receiver is not measured.
 | CLOSE | The line closes and the pin goes back to its port, which binds it as the PROG page has it. A port that does not take the pin back ends `NOT_BACK`: the page stays held, and a CLOSE tries again. |
 | REFORMAT (from 4.54) | The held line takes another bus's baud, character format, input inversion and idle pull, and listens; a `STOPPED` page listens again. The pin stays the page's and the port binds nothing, so the port's PWM stays off between the two buses. Refused: `NOT_OPEN` with the page free, `BUSY` with the page `NOT_BACK`, `TARGET` for a port other than the one held, `BUS` past the table, `UNSAFE` with the heartbeat not trusted. The counters and the queue start again. A line that gets no resources ends `STOPPED` with the result `NO_LINE` and the pin still the page's; CLOSE gives it back. An IOmcu before 4.54 refuses the command with `BAD_VALUE`. |
 
-OPEN and REFORMAT name the port and the bus. `BUS` is refused for a number past the table.
+OPEN and REFORMAT name the port and the bus. `BUS` is refused for a number past the table: 6 on an IOmcu before 4.57, 7 from 4.57.
 
 The panel changes the bus of a held port with REFORMAT: every step of AUTO, a choice of bus in the bus face and the restart of a stopped line. It closes the page only to leave the port or the screen. The panel uses the receiver pages of an IOmcu from 4.54 on and takes an older one, 4.51 to 4.53 included, for an IOmcu without the pages: RECEIVER reads NO SIGNAL with `This IOmcu has no receiver page. Update it.` and opens nothing. The panel sends an OPEN or REFORMAT only for an ask of the user or for a step of the bus search on a line that runs and is not parked; a page that reads STOPPED stays STOPPED until the user asks, whatever stopped it. A STOP still owed when an ask is made is not delivered.
+
+The panel sends bus 7 only to an IOmcu from 4.57 on (`rx_link_has_ppm()`: the receiver pages and a minor of 57 or more). With an older IOmcu it sends no OPEN and no REFORMAT for bus 7. The ask stays unopened, the link module reports it refused with the reason `BUS`, and the bytes a page of an older bus still carries are not decoded. The IOmcu does not read the panel's minor: it takes bus 7 from any panel that writes it.
 
 | Bus (number) | Baud | Format | Input | Idle pull |
 |---|---|---|---|---|
@@ -60,11 +64,54 @@ The panel changes the bus of a held port with REFORMAT: every step of AUTO, a ch
 | SRXL2 (4) | 115200 | 8 bits, no parity, 1 stop bit | | pull-up |
 | EX Bus (5) | 125000 | 8 bits, no parity, 1 stop bit | | pull-up |
 | EX Bus, 250000 (6) | 250000 | 8 bits, no parity, 1 stop bit | | pull-up |
+| PPM (7, from 4.57) | none | the pin's edges, 2 bytes each | | pull-up |
 
 The panel decodes S.BUS only. SRXL2 is received without its handshake, so a
 receiver that waits for the handshake sends nothing. The pull-up on a
 non-inverted line into an unpowered receiver leaks a current that is not
 measured.
+
+## The PPM bus (bus 7, from 4.57)
+
+Bus 7 carries a PPM sum signal: all channels on one wire, each channel a pulse
+period of 700us to 2300us, closed by a sync slot of 2700us or more. The line
+receives no characters. The state machine pushes a word for each change of the
+pin, and the IOmcu sends each change as 2 bytes in the records of `RX_DATA`
+([`protocols/rxuart`](../protocols/rxuart/README.md#ppm-edges) holds the program
+and the reader). The decoder is [`protocols/ppmin`](../protocols/ppmin/README.md). The IOmcu
+carries bus 7 and does not decode it: `RX_PASS` refuses it with `BAD_VALUE`.
+
+| Byte of an edge | Bits |
+|---|---|
+| 0 | bits 0 to 7 of the interval since the edge before, in us |
+| 1 | bits 0 to 6: bits 8 to 14 of the interval; bit 7: the level after the edge, 1 for high |
+
+The interval is cut to 32767us. The first edge after OPEN, REFORMAT, a ring
+written right round or a loss has no edge before it and carries 32767us. Both
+bytes of an edge carry the edge's 1us stamp; a decoder reads the interval and
+needs no stamp.
+
+| Rule | Value |
+|---|---|
+| Record | whole edges: an even length of 2 to 56 bytes, starting at the first byte of an edge. A record after a loss (flag 2) or a drop (flag 4) starts at the first byte of an edge as well |
+| Request to the line | 32 bytes at a time, 256 bytes a pass; the line returns whole edges only, so no edge is ever split between two calls or two records |
+| Burst | ends after 2400us without an edge, or at 56 bytes; the next record carries flag 3 |
+| Stop | as for every bus: the line stops, the ring is drained, the burst under way is sealed; the wait for the receive FIFO is at most 20us |
+| `BYTES` | bytes, 2 an edge |
+| `PARITY`, `FRAMING`, `ERR_PPM` | 0 |
+| Idle pull | up; with nothing connected the line is high and no edge arrives |
+| Pin | 3.3V logic; 5.0V at most at the pin (the carrier has no divider) |
+
+A frame of 16 channels is 34 edges, 68 bytes: a record of 56 bytes, which with
+its header fills a block, and a record of 12 bytes in the next block. That is 2
+blocks a frame, 111 blocks a second at 18ms frames, 89 at 22.5ms and 50 at
+40ms. A frame of 8 channels at 22.5ms is 18 edges, 36 bytes, 1 block and 44
+blocks a second. The IOmcu hands the panel at most 100 blocks a second
+([Receivers](Receivers.md)); a 16-channel stream at 18ms is above it, a full
+queue drops whole records and counts them in `DROPPED`, and the decoder drops
+the frame the record belonged to. Whether such a stream is carried whole is not
+measured. The ring of 2048 entries holds 1.08s of that stream. The IOmcu's pass
+time with the line open on bus 7 and the wire's edge jitter are not measured.
 
 ## ARM, supply and stops
 
@@ -156,13 +203,13 @@ one block of 31 bytes, 11% of the bus at 71 blocks a second.
 | 8, 9 | `BYTES_LO`, `BYTES_HI` | bytes received since OPEN |
 | 10 | `BURSTS` | bursts started since OPEN |
 | 11 | `BLOCKS` | blocks sealed since OPEN |
-| 12 | `PARITY` | bytes with a parity error since OPEN |
-| 13 | `FRAMING` | bytes with a low stop bit since OPEN |
+| 12 | `PARITY` | bytes with a parity error since OPEN; 0 on bus 7 |
+| 13 | `FRAMING` | bytes with a low stop bit since OPEN; 0 on bus 7 |
 | 14 | `LOST` | losses on the line since OPEN: the ring written right round while no read came (a stall of 178ms or more), a stalled FIFO, a DMA error; the entries waiting are given up and the next record carries the LOST flag |
 | 15 | `DROPPED` | records not stored for a full queue |
 | 16 | `STALE_ACKS` | acknowledgements of no block waiting |
 | 17 | `T_MS` | ms in this state |
-| 18 | `ERR_PPM` | the line's bit time error, ppm |
+| 18 | `ERR_PPM` | the line's bit time error, ppm; 0 on bus 7 |
 
 The counts stop at 65535 except `BYTES`. They are 0 while the page is free.
 
@@ -173,7 +220,7 @@ The counts stop at 65535 except `BYTES`. They are 0 while the page is free.
 | 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP, 5 REFORMAT (from 4.54) |
 | 1 | `SEQ` | `SEQ` + 1 modulo 65536 |
 | 2 | `PORT` | OPEN, REFORMAT: the programming port, 0 to 3; REFORMAT: the port held |
-| 3 | `BUS` | OPEN, REFORMAT: the bus, 0 to 6 |
+| 3 | `BUS` | OPEN, REFORMAT: the bus, 0 to 6; 0 to 7 from 4.57 |
 | 4 | `ACK` | the sequence number of the block read; a write of this register alone |
 
 Registers 0 to 3 are one frame. A SEQ other than `SEQ` + 1 is `BAD_VALUE`; the
@@ -434,6 +481,9 @@ failsafe values is passed as it sends them on a bus without a failsafe flag.
 | any | 4.55 | `RX_PASS` works; `ENABLE` above 1 is refused with `BAD_VALUE`, so the scale is FUTABA |
 | 4.55 or older | 4.56 | it writes `ENABLE` 1: the scale is FUTABA, as before |
 | 4.56 or newer | 4.55 | it writes `ENABLE` 1 and no scale bit; RECEIVER says the IOmcu decodes FUTABA only |
+| any | 4.56 or older | OPEN and REFORMAT with bus 7 are refused with the reason `BUS` |
+| 4.56 or older | 4.57 | it never writes bus 7; the line runs the buses 0 to 6 |
+| 4.57 or newer | 4.56 or older | it sends no OPEN or REFORMAT with bus 7; the ask reads refused with `BUS` |
 | 4.54 or newer | 4.51 to 4.53 | it takes the IOmcu for one without the receiver pages (NO SIGNAL, no page); nothing is opened |
 
 ## What is not measured

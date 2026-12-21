@@ -267,6 +267,8 @@ rcbench_suite(cu_carrier)
 # The receiver line's edge bus (PPM): the edge reader and the edge program.
 rcbench_suite(rxu_edge)
 rcbench_suite(rxu_ppm_pio)
+rcbench_suite(rx_port_ppm)
+rcbench_suite(rx_link_ppm)
 # The node unification's suites, one line each so that slices add a line
 # apiece: the frozen wire bytes of the sensor nodes and of the Dial.
 rcbench_suite(rcnode_golden)

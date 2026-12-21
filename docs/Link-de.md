@@ -152,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.56. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.57. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -352,6 +352,10 @@ Ab 4.56 erreicht die Skala von Zählwert zu Puls bei S.BUS ([Empfänger: Skala](
 den IOmcu: `RX_PASS` `ENABLE` Bit 1 bis 2 für das Decodieren und `SBUS_CTL`
 `FLAGS` Bit 2 bis 3 für den Ausgang. Ein IOmcu vor 4.56 lehnt ein Skalabit mit
 BAD_VALUE ab und arbeitet in der Skala FUTABA.
+Ab 4.57 nimmt RX_CTL den Bus 7, das PPM-Summensignal (Pulse-Position-Modulation):
+Die Leitung trägt die Flanken des Pins, je 2 Bytes ([Der PPM-Bus](LinkRx-de.md#der-ppm-bus-bus-7-ab-457)).
+Ein IOmcu vor 4.57 lehnt Bus 7 mit der Ablehnung `BUS` ab, und das Panel sendet
+ihm für diesen Bus weder OPEN noch REFORMAT.
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
@@ -1513,7 +1517,7 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 | 0x45 | `YGE_DATA` | lesen, schreiben | 32 Werte der gelesenen Kopie, des Entwurfs oder der zuletzt empfangenen Tabelle, der Block, den `YGE_PROG` nennt (seit 4.42) |
 | 0x46 | `LA_CTL` | lesen, schreiben | der Logic Analyser des Prüfstands (seit 4.43): 22 Register mit Zustand, SEQ und Ablehnung des letzten Befehls, Format, Span, Maske, Rate, Anzahl, Trigger, Länge, CRC-32, Blöcke, Nummer und Flags des Captures; ein Befehl in den Registern 0 bis 3 und eine Anfrage, bereitgelegt in 4 bis 19 ([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)) |
 | 0x47 | `LA_DATA` | lesen, schreiben | der gehaltene Capture, 62 Byte je Block: Register 0 der Block, geschrieben, um ihn zu nennen, Register 1 bis 31 seine Bytes (seit 4.43) |
-| 0x48 | `RX_CTL` | lesen, schreiben | der Bus eines Empfängers an einem Programmierport (seit 4.51; Boards 1 und 2): Zustand, Leitung, Port, Bus, Zähler, die Kommandos OPEN, CLOSE, ABORT und STOP und die Bestätigung eines Blocks ([Empfängerbus an einem Programmierport](LinkRx-de.md)) |
+| 0x48 | `RX_CTL` | lesen, schreiben | der Bus eines Empfängers an einem Programmierport (seit 4.51; Boards 1 und 2): Zustand, Leitung, Port, Bus, Zähler, die Kommandos OPEN, CLOSE, ABORT und STOP und die Bestätigung eines Blocks; Bus 7, das PPM-Summensignal, seit 4.57 ([Empfängerbus an einem Programmierport](LinkRx-de.md)) |
 | 0x49 | `RX_DATA` | lesen | der älteste noch nicht bestätigte Block empfangener Bytes, 62 Bytes: Register 0 seine Sequenznummer, 0 wenn keiner wartet, Register 1 bis 31 seine Bytes (seit 4.51) |
 | 0x4A | `SBUS_CTL` | lesen, schreiben | der S.BUS-Ausgang (seit 4.52; Boards 1 und 2): Register 0 `FLAGS` (Bit 0 CH17, Bit 1 CH18, seit 4.56 Bit 2 bis 3 die Skala, geschrieben), 1 `FRAMES` und 2 `NOT_SENT` (gelesen, modulo 65536), 3 `SERVO` (der Kanal, den Sweep und Hold ansteuern, geschrieben) ([S.BUS-Ausgang](#sbus-ausgang)) |
 | 0x4B | `RX_PASS` | lesen, schreiben | die Kanäle eines Bus-Empfängers auf den PWM-Ausgängen, auf dem IOmcu decodiert (seit 4.55; Boards 1 und 2): Zustand, Flags, Bus, Zähler, `ENABLE` (Bit 0 EIN, Bit 1 bis 2 die S.BUS-Skala seit 4.56), die `MAP` der Bank-Kanäle 1 bis 16 und die Pulse des Empfängers ([Bus-Empfänger auf den PWM-Ausgängen](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)) |

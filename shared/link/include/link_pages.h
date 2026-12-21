@@ -218,6 +218,9 @@ typedef enum {
  * RX_PASS ENABLE bits 1 to 2 for the decode and SBUS_CTL FLAGS bits 2 to 3
  * for the output (LINK_MINOR_SBUS_SCALE).  An older IOmcu refuses a scale
  * bit with LINK_NACK_BAD_VALUE and works in the FUTABA scale.
+ * From 4.57 RX_CTL takes the bus 7 (LINK_RX_BUS_PPM), the PPM sum signal,
+ * carried as the pin's edges (LINK_MINOR_RX_PPM); an older IOmcu refuses it
+ * with LINK_RX_REF_BUS, and the panel does not send it there.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
  *
@@ -230,10 +233,11 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 56, with the S.BUS scale
- *         (LINK_MINOR_SBUS_SCALE) after RX_PASS (LINK_MINOR_RX_PASS, 55) and
- *         the RX_CTL operation REFORMAT (LINK_MINOR_RX_REFORMAT, 54). */
-#define LINK_PROTOCOL_MINOR 56u
+/** @brief The minor this build speaks: 57, with the PPM bus of RX_CTL
+ *         (LINK_MINOR_RX_PPM) after the S.BUS scale (LINK_MINOR_SBUS_SCALE,
+ *         56), RX_PASS (LINK_MINOR_RX_PASS, 55) and the RX_CTL operation
+ *         REFORMAT (LINK_MINOR_RX_REFORMAT, 54). */
+#define LINK_PROTOCOL_MINOR 57u
 
 /**
  * @brief The first minor whose IDENTITY page has register 9,

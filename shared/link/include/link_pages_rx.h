@@ -50,6 +50,18 @@
  *         scale. */
 #define LINK_MINOR_SBUS_SCALE 56u
 
+/** @brief The first minor that takes RX_CTL bus LINK_RX_BUS_PPM.  An IOmcu
+ *         before it refuses the bus with LINK_RX_REF_BUS; the panel sends the
+ *         number to an IOmcu of this minor or later only (rx_link.c). */
+#define LINK_MINOR_RX_PPM 57u
+
+/** @brief RX_CTL's bus number of the PPM (pulse-position modulation) sum
+ *         signal, the first bus that is not a UART: the line carries the
+ *         pin's edges, 2 bytes each, low byte first (rxu_edge.h), and a
+ *         record holds whole edges, an even number of bytes.  PARITY, FRAMING
+ *         and ERR_PPM read 0 on it.  RXU_BUS_PPM has the same value. */
+#define LINK_RX_BUS_PPM 7u
+
 /** @brief Read registers of RX_CTL. */
 enum {
     LINK_RC_STATE = 0,   /**< a link_rx_state_t                              */
@@ -83,7 +95,8 @@ enum {
     LINK_RC_W_CMD = 0,   /**< a link_rx_op_t                                 */
     LINK_RC_W_SEQ,       /**< LINK_RC_SEQ + 1 modulo 65536                   */
     LINK_RC_W_PORT,      /**< OPEN: the programming port, 0 to 3; else 0     */
-    LINK_RC_W_BUS,       /**< OPEN: the bus, an rxu_bus_t; else 0            */
+    LINK_RC_W_BUS,       /**< OPEN, REFORMAT: the bus, an rxu_bus_t, 0 to 6;
+                              7 (LINK_RX_BUS_PPM) from 4.57; else 0           */
     LINK_RC_W_ACK,       /**< the sequence number of the block read          */
     LINK_RC_W_COUNT      /**< registers that take a write                    */
 };
