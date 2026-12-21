@@ -38,6 +38,12 @@ history is in git.
   takes 2 blocks, so frames under 20ms exceed the 100 blocks a second the IOmcu
   hands the panel: documented limit, no change to the edge format. RAW DATA
   holds the slot widths. RX>PWM still decodes S.BUS and SUMD only.
+- RECEIVER, RAW DATA on PPM: lists the sync slot, the mark with its polarity
+  and one entry a slot (`CH01 1500us`, 8 to a column, 4 to 16 channels), and
+  under them the channel count and the frame length; the decoder line names
+  its second counter BAD SLOT. `rxbus_raw_widths()` tells the screen which
+  buses hold widths. The blocks keep the one layout of
+  `analyser_screen_raw_layout()`.
 - Inlay creator: the STL holds no triangle without area and no normal of length 0 (a design of 6 elements with finger holes wrote 3 flat triangles with a zero normal); a plan label shows the whole name of every element, wrapped or turned for a narrow pocket, at 8px or more.
 - Configurator: plans the power node and the angle node. The variant "INA228
   read by" (A, the IOmcu; B, a power node over Bluetooth LE) moves the bus end

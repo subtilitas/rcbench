@@ -52,10 +52,24 @@ static unsigned render_rxbus_us(unsigned t, unsigned ch)
 }
 
 /**
+ * @brief Whether @p view is a PPM view: the lanes (analyser-ppm), RAW DATA
+ *        with 8 channels at a positive mark (analyser-raw-ppm) and RAW DATA
+ *        with 16 channels at a negative one (analyser-raw-ppm16).
+ * @param view The view's name.
+ * @return true for the three.
+ */
+static bool render_rxbus_is_ppm(const char *view)
+{
+    return strcmp(view, "analyser-ppm") == 0
+           || strcmp(view, "analyser-raw-ppm") == 0
+           || strcmp(view, "analyser-raw-ppm16") == 0;
+}
+
+/**
  * @brief Whether @p view is one of these.
  * @param view The view's name.
- * @return true for analyser-sumd, analyser-crsf, analyser-exbus, analyser-ppm
- *         and the two AUTO views: analyser-auto (a bus on trial, no frame yet) and
+ * @return true for analyser-sumd, analyser-crsf, analyser-exbus, the PPM
+ *         views and the two AUTO views: analyser-auto (a bus on trial, no frame yet) and
  *         analyser-auto-found (a bus found and live).
  */
 static bool render_rxbus_view(const char *view)
@@ -63,7 +77,7 @@ static bool render_rxbus_view(const char *view)
     return strcmp(view, "analyser-sumd") == 0
            || strcmp(view, "analyser-crsf") == 0
            || strcmp(view, "analyser-exbus") == 0
-           || strcmp(view, "analyser-ppm") == 0
+           || render_rxbus_is_ppm(view)
            || strcmp(view, "analyser-auto") == 0
            || strcmp(view, "analyser-auto-found") == 0;
 }
@@ -79,7 +93,7 @@ static rxbus_id_t render_rxbus_id(const char *view)
         || strcmp(view, "analyser-auto") == 0) {
         return RXBUS_EXBUS_FAST;
     }
-    if (strcmp(view, "analyser-ppm") == 0) {
+    if (render_rxbus_is_ppm(view)) {
         return RXBUS_PPM;
     }
     return strcmp(view, "analyser-crsf") == 0 ? RXBUS_CRSF : RXBUS_SUMD;
@@ -98,32 +112,38 @@ static void render_rxbus_edge(uint8_t *out, bool level, unsigned delta)
 }
 
 /**
- * @brief Frame @p t of a PPM signal as edges: 8 channels, a mark of 300us, a
- *        frame of 22.5ms; the first frame starts with the edge that has no
- *        edge before it.
- * @param t   The frame.
- * @param out Receives the bytes.
- * @param cap Room.
+ * @brief Frame @p t of a PPM signal as edges: 8 channels and a positive mark
+ *        of 300us in a frame of 22.5ms, or on analyser-raw-ppm16 16 channels
+ *        and a negative mark in a frame of 30ms; the first frame starts with
+ *        the edge that has no edge before it.
+ * @param view The view.
+ * @param t    The frame.
+ * @param out  Receives the bytes.
+ * @param cap  Room.
  * @return Bytes written.
  */
-static size_t render_rxbus_ppm_wire(unsigned t, uint8_t *out, size_t cap)
+static size_t render_rxbus_ppm_wire(const char *view, unsigned t,
+                                    uint8_t *out, size_t cap)
 {
+    const bool wide = strcmp(view, "analyser-raw-ppm16") == 0;
+    const unsigned slots = wide ? 16u : 8u;
+    const unsigned frame = wide ? 30000u : 22500u;
     unsigned sum = 0u;
     size_t n = 0u;
 
     if (t == 0u && cap >= 2u) {
-        render_rxbus_edge(out, true, 32767u);
+        render_rxbus_edge(out, !wide, 32767u);
         n = 2u;
     }
-    for (unsigned i = 0u; i < 9u && n + 4u <= cap; ++i) {
-        unsigned slot = 22500u - sum;
+    for (unsigned i = 0u; i <= slots && n + 4u <= cap; ++i) {
+        unsigned slot = frame - sum;
 
-        if (i < 8u) {
+        if (i < slots) {
             slot = render_rxbus_us(t, i);
             sum += slot;
         }
-        render_rxbus_edge(out + n, false, 300u);
-        render_rxbus_edge(out + n + 2u, true, slot - 300u);
+        render_rxbus_edge(out + n, wide, 300u);
+        render_rxbus_edge(out + n + 2u, !wide, slot - 300u);
         n += 4u;
     }
     return n;
@@ -143,7 +163,7 @@ static size_t render_rxbus_wire(const char *view, unsigned t, uint8_t *out,
     sumd_frame_t f;
 
     if (render_rxbus_id(view) == RXBUS_PPM) {
-        return render_rxbus_ppm_wire(t, out, cap);
+        return render_rxbus_ppm_wire(view, t, out, cap);
     }
     if (render_rxbus_id(view) == RXBUS_CRSF) {
         uint16_t ticks[CRSF_CHANNELS];

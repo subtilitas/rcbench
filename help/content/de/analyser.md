@@ -103,6 +103,10 @@ ROHDATEN zeigt den letzten Frame als hexadezimale Bytes, 8 je Zeile, bis zu 72 B
 
 Jeder Zähler hält bei 65535 an, außer BYTES, und zeigt `---`, solange die Leitung nicht hört. Mit KANÄLE und ROHDATEN wechselst du die linke Ansicht.
 
+Bei PPM listet ROHDATEN Breiten statt Bytes: den Sync-Slot, die Mark und ihre Polarität (positiv, wenn die Mark hoch ist), danach einen Eintrag je Slot, `CH01 1500us`, 8 je Spalte. Die Zeile unter der Liste nennt die Kanalzahl und die Framelänge, `16 Kanäle, Frame 30000us`. Die Decoderzeile zeigt RESYNC und BAD SLOT.
+
+![ROHDATEN bei PPM, 16 Kanäle](view:analyser-raw-ppm16)
+
 ## Verwandte Seiten
 
 - [Menü](overview.md): die Marke SIMULIERT.

@@ -103,6 +103,10 @@ RAW DATA shows the last frame as hexadecimal bytes, 8 per row, up to 72 bytes. T
 
 Each count stops at 65535 except BYTES, and reads `---` while the line is not listening. Use CHANNELS and RAW DATA to switch the left pane.
 
+On PPM, RAW DATA lists widths instead of bytes: the sync slot, the mark and its polarity (positive when the mark is high), then one entry a slot, `CH01 1500us`, 8 to a column. The line under the list reads the channel count and the frame length, `16 channels, frame 30000us`. The decoder line reads RESYNC and BAD SLOT.
+
+![RAW DATA on PPM, 16 channels](view:analyser-raw-ppm16)
+
 ## Related pages
 
 - [Menu](overview.md): the SIMULATED mark.

@@ -181,6 +181,17 @@ bool rxbus_digital(rxbus_id_t id);
 bool rxbus_has_link(rxbus_id_t id);
 
 /**
+ * @brief Whether a bus's raw view holds widths and not line bytes.
+ * @param id The bus.
+ * @return true for PPM: its raw bytes are, for each of the n slots, 2 bytes
+ *         of width in us (low byte first), then 2 bytes of the sync slot's
+ *         width, 2 bytes of the mark's width and 1 byte of polarity (1: the
+ *         mark is the low level), 5 + 2 * n bytes; the screen prints them as
+ *         numbers.  false for the others and for an id past the table.
+ */
+bool rxbus_raw_widths(rxbus_id_t id);
+
+/**
  * @brief The name the screen shows.
  * @param id The bus.
  * @return "S.BUS", "IBUS" ..., "EX125" and "EX250" for the two EX Bus
