@@ -11,6 +11,7 @@
 /** @brief Forget the frame in progress and wait for a sync slot. */
 static void drop(ppmin_t *d)
 {
+    d->sync_pending = false;
     d->collecting = false;
     d->n = 0u;
     d->sum_hi = 0u;
@@ -61,10 +62,13 @@ static bool lock_accepts(ppmin_t *d, uint8_t n)
     return false;
 }
 
-/** @brief The sync slot ended: close the frame in progress, start the next. */
-static bool sync_slot(ppmin_t *d, uint16_t slot, uint16_t hi, uint16_t lo,
-                      ppmin_frame_t *out)
+/**
+ * @brief The sync slot ended and its closing pulse is confirmed: close the
+ *        frame in progress and start the next.
+ */
+static bool sync_slot(ppmin_t *d, uint16_t hi, uint16_t lo, ppmin_frame_t *out)
 {
+    const uint32_t slot = (uint32_t)hi + lo;
     bool shown = false;
 
     if (d->collecting) {
@@ -97,31 +101,39 @@ static bool sync_slot(ppmin_t *d, uint16_t slot, uint16_t hi, uint16_t lo,
     return shown;
 }
 
-/** @brief A slot ended at a rising edge. */
-static bool slot_done(ppmin_t *d, uint16_t hi, uint16_t lo, ppmin_frame_t *out)
+/**
+ * @brief A slot ended at a rising edge.
+ *
+ * A sync slot only sets sync_pending: the rising edge may start a spurious
+ * pulse, which the next edge shows.  Nothing reaches the caller or the lock
+ * from it until ppmin_edge() has confirmed that edge.
+ */
+static void slot_done(ppmin_t *d, uint16_t hi, uint16_t lo)
 {
     const uint32_t slot = (uint32_t)hi + lo;
 
     if (slot >= PPMIN_SYNC_MIN_US) {
-        return sync_slot(d, (uint16_t)slot, hi, lo, out);
+        d->sync_pending = true;
+        d->sync_hi = hi;
+        d->sync_lo = lo;
+        return;
     }
     if (!d->collecting) {
-        return false;
+        return;
     }
     if (slot < PPMIN_SLOT_MIN_US || slot > PPMIN_SLOT_MAX_US) {
         ++d->st.bad_slot;
         drop(d);
-        return false;
+        return;
     }
     if (d->n >= PPMIN_CH_MAX) {
         ++d->st.bad_count;
         drop(d);
-        return false;
+        return;
     }
     d->slot[d->n++] = (uint16_t)slot;
     d->sum_hi += hi;
     d->sum_lo += lo;
-    return false;
 }
 
 void ppmin_init(ppmin_t *d)
@@ -133,6 +145,7 @@ bool ppmin_edge(ppmin_t *d, bool level, uint16_t delta_us, ppmin_frame_t *out)
 {
     const uint16_t delta = (delta_us > PPMIN_DELTA_MAX)
                                ? (uint16_t)PPMIN_DELTA_MAX : delta_us;
+    bool shown = false;
 
     if (!d->have_edge) {
         reference(d, level);
@@ -151,15 +164,22 @@ bool ppmin_edge(ppmin_t *d, bool level, uint16_t delta_us, ppmin_frame_t *out)
         return false;
     }
     d->level = level;
+    /* This edge ends the pulse the sync slot's rising edge started, and
+     * the pulse is 20us or longer: the sync slot stands. */
+    if (d->sync_pending) {
+        d->sync_pending = false;
+        shown = sync_slot(d, d->sync_hi, d->sync_lo, out);
+    }
     if (!level) {
         d->hi = delta;
-        return false;
+        return shown;
     }
     if (!d->have_rise) {
         d->have_rise = true;
-        return false;
+        return shown;
     }
-    return slot_done(d, d->hi, delta, out);
+    slot_done(d, d->hi, delta);
+    return shown;
 }
 
 bool ppmin_stamp(ppmin_t *d, bool level, uint16_t stamp_us, ppmin_frame_t *out)

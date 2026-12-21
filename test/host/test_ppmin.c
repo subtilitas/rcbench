@@ -26,6 +26,7 @@ static edge_t g_e[MAX_EDGES];
 static size_t g_ne;
 static ppmin_frame_t g_fr[MAX_FRAMES];
 static size_t g_nf;
+static size_t g_at[MAX_FRAMES]; /* edge index each frame came out at */
 
 static void stream_clear(void)
 {
@@ -102,6 +103,7 @@ static void feed(ppmin_t *d, bool stamps, int32_t err)
         }
         prev = t;
         if (got && g_nf < MAX_FRAMES) {
+            g_at[g_nf] = i;
             g_fr[g_nf++] = f;
         }
     }
@@ -128,6 +130,8 @@ static void build(unsigned n, unsigned frames_n, uint32_t frame_us,
         frame(&t, w, n, frame_us, mark, neg);
     }
     add_mark(t, mark, neg);
+    /* The edge after that mark's rise or fall shows the frame before it. */
+    add(t + 1000u, !neg);
 }
 
 TEST_CASE(every_shape_decodes_to_its_widths_in_both_polarities)
@@ -334,6 +338,7 @@ TEST_CASE(a_long_sync_slot_of_any_length_is_a_sync_slot)
         frame(&t, w, 4u, f == 3u ? 60000u : 22500u, 300u, true);
     }
     add_mark(t, 300u, true);
+    add(t + 1000u, false);
     ppmin_init(&d);
     feed(&d, false, 0);
     CHECK_EQ(g_nf, 3u);
@@ -512,6 +517,7 @@ static void flat(uint16_t width)
         frame(&t, w, 8u, 22500u, 300u, false);
     }
     add_mark(t, 300u, false);
+    add(t + 1000u, true);
 }
 
 TEST_CASE(a_missed_mark_merges_two_slots_and_the_count_catches_it)
@@ -575,6 +581,169 @@ TEST_CASE(a_spurious_pulse_is_a_glitch_and_costs_the_frame_it_is_in)
                 CHECK_EQ(g_fr[k].n, 8u);
             }
         }
+    }
+}
+
+/* A pulse of `width` us that leaves the line's level at time t, inserted in
+ * time order. */
+static void pulse_at(uint32_t t, uint16_t width)
+{
+    size_t j = 0u;
+    bool lvl;
+
+    while (j < g_ne && g_e[j].t <= t) {
+        ++j;
+    }
+    lvl = g_e[j - 1u].level;
+    memmove(&g_e[j + 2u], &g_e[j], (g_ne - j) * sizeof(g_e[0]));
+    g_e[j].t = t;
+    g_e[j].level = !lvl;
+    g_e[j + 1u].t = t + width;
+    g_e[j + 1u].level = lvl;
+    g_ne += 2u;
+}
+
+/* Every frame that came out is one of the frames of build(8, ...) with its
+ * own widths, length, mark and polarity, and the counters agree. */
+static void all_genuine(const ppmin_t *d, bool neg)
+{
+    for (size_t k = 0u; k < g_nf; ++k) {
+        bool found = false;
+
+        for (unsigned f = 0u; f < 16u; ++f) {
+            uint16_t w[8];
+
+            widths(w, 8u, f);
+            if (memcmp(g_fr[k].slot_us, w, sizeof(w)) == 0) {
+                found = true;
+            }
+        }
+        CHECK(found);
+        CHECK_EQ(g_fr[k].n, 8u);
+        CHECK_EQ(g_fr[k].frame_us, 22500u);
+        CHECK_EQ(g_fr[k].mark_us, 300u);
+        CHECK_EQ(g_fr[k].negative, neg);
+    }
+    CHECK_EQ(stats(d).frames, (uint32_t)g_nf);
+}
+
+/* A frame is nothing until the pulse that ends its sync slot has passed the
+ * glitch check: it comes out at the next edge, a falling edge whose
+ * interval is 20us or more. */
+TEST_CASE(a_frame_comes_out_at_the_edge_after_the_one_that_ends_its_sync_slot)
+{
+    for (unsigned neg = 0u; neg < 2u; ++neg) {
+        ppmin_t d;
+
+        build(8u, 8u, 22500u, 300u, neg != 0u, 0u);
+        ppmin_init(&d);
+        feed(&d, false, 0);
+        CHECK_EQ(g_nf, 6u);
+        for (size_t k = 0u; k < g_nf; ++k) {
+            /* Edge 18 * (k + 3) + 1 ends the sync slot of generated frame
+             * k + 2: the mark's end when it is the rise (negative), the next
+             * edge after it otherwise. */
+            CHECK_EQ(g_at[k], 18u * (k + 3u) + 1u + (neg != 0u ? 1u : 0u));
+        }
+        all_genuine(&d, neg != 0u);
+    }
+}
+
+/* A spurious pulse that ends a sync slot early: in the gap (positive: a rise)
+ * or inside the first mark of the next frame (negative: a rise in the low
+ * mark).  Nothing comes out of it: not the frame, and not a changed length. */
+TEST_CASE(a_glitch_that_ends_the_sync_slot_early_publishes_nothing)
+{
+    for (unsigned neg = 0u; neg < 2u; ++neg) {
+        ppmin_t d;
+        /* Frame 4 starts at 4 * 22500; the next one 22500 later. */
+        const uint32_t t = neg != 0u ? 5u * 22500u + 100u : 5u * 22500u - 2500u;
+
+        build(8u, 8u, 22500u, 300u, neg != 0u, 0u);
+        pulse_at(t, 5u);
+        ppmin_init(&d);
+        feed(&d, false, 0);
+        CHECK_EQ(stats(&d).glitch, 1u);
+        /* Frames 2 and 3 before the pulse, 6 and 7 after the decoder found a
+         * sync slot again. */
+        CHECK_EQ(g_nf, 4u);
+        all_genuine(&d, neg != 0u);
+    }
+}
+
+TEST_CASE(a_glitch_at_the_sync_end_does_not_move_the_lock_or_the_counters)
+{
+    for (unsigned neg = 0u; neg < 2u; ++neg) {
+        ppmin_t d;
+        const uint32_t t = neg != 0u ? 3u * 22500u + 100u : 3u * 22500u - 2500u;
+
+        /* The pulse is at the closure that would show the first frame. */
+        build(8u, 10u, 22500u, 300u, neg != 0u, 0u);
+        pulse_at(t, 5u);
+        ppmin_init(&d);
+        feed(&d, false, 0);
+        CHECK_EQ(stats(&d).glitch, 1u);
+        CHECK_EQ(stats(&d).bad_count + stats(&d).bad_slot, 0u);
+        all_genuine(&d, neg != 0u);
+        CHECK(g_nf >= 1u);
+        /* The first frame shown is the 2nd of a run of 2 frames the glitch
+         * did not touch. */
+        CHECK_EQ(stats(&d).pending, 2u);
+    }
+}
+
+TEST_CASE(a_glitch_in_a_slot_or_right_after_the_sync_slot_shows_no_wrong_frame)
+{
+    /* In the space of channel 3 of frame 4, and 400us after the sync slot's
+     * last edge, the space after its mark, in both polarities. */
+    static const uint32_t at_us[] = {4u * 22500u + 2200u, 5u * 22500u + 500u};
+
+    for (unsigned neg = 0u; neg < 2u; ++neg) {
+        for (unsigned i = 0u; i < 2u; ++i) {
+            ppmin_t d;
+
+            build(8u, 8u, 22500u, 300u, neg != 0u, 0u);
+            pulse_at(at_us[i], 5u);
+            ppmin_init(&d);
+            feed(&d, false, 0);
+            CHECK_EQ(stats(&d).glitch, 1u);
+            CHECK(g_nf >= 3u && g_nf <= 5u);
+            all_genuine(&d, neg != 0u);
+        }
+    }
+}
+
+TEST_CASE(a_resync_between_the_sync_edge_and_the_next_edge_drops_the_frame)
+{
+    for (unsigned neg = 0u; neg < 2u; ++neg) {
+        ppmin_t d;
+        ppmin_frame_t f;
+        /* The edge that ends the sync slot of generated frame 4. */
+        const size_t cut = 18u * 5u + (neg != 0u ? 1u : 0u);
+
+        build(8u, 8u, 22500u, 300u, neg != 0u, 0u);
+        ppmin_init(&d);
+        for (size_t i = 0u; i <= cut; ++i) {
+            const uint32_t dl = i == 0u ? 0u : g_e[i].t - g_e[i - 1u].t;
+
+            if (ppmin_edge(&d, g_e[i].level, (uint16_t)dl, &f)) {
+                g_fr[g_nf++] = f;
+            }
+        }
+        CHECK_EQ(g_nf, 2u);
+        ppmin_resync(&d);
+        CHECK_EQ(stats(&d).frames, 2u);
+        for (size_t i = cut + 1u; i < g_ne; ++i) {
+            const uint32_t dl = i == cut + 1u ? 0u : g_e[i].t - g_e[i - 1u].t;
+
+            if (ppmin_edge(&d, g_e[i].level, (uint16_t)dl, &f)) {
+                g_fr[g_nf++] = f;
+            }
+        }
+        all_genuine(&d, neg != 0u);
+        CHECK_EQ(stats(&d).lost, 1u);
+        /* Frame 4 is gone; the next sync slot starts frame 6. */
+        CHECK_EQ(g_nf, 4u);
     }
 }
 
@@ -754,6 +923,7 @@ TEST_CASE(the_output_module_drives_the_decoder)
         }
     }
     add(t, true);
+    add(t + 300u, false);
     ppmin_init(&d);
     feed(&d, true, 0);
     CHECK_EQ(g_nf, 4u);
@@ -799,6 +969,11 @@ int main(void)
     RUN(a_missed_edge_is_two_edges_of_one_level_and_drops_one_frame);
     RUN(a_missed_mark_merges_two_slots_and_the_count_catches_it);
     RUN(a_spurious_pulse_is_a_glitch_and_costs_the_frame_it_is_in);
+    RUN(a_frame_comes_out_at_the_edge_after_the_one_that_ends_its_sync_slot);
+    RUN(a_glitch_that_ends_the_sync_slot_early_publishes_nothing);
+    RUN(a_glitch_at_the_sync_end_does_not_move_the_lock_or_the_counters);
+    RUN(a_glitch_in_a_slot_or_right_after_the_sync_slot_shows_no_wrong_frame);
+    RUN(a_resync_between_the_sync_edge_and_the_next_edge_drops_the_frame);
     RUN(a_dip_in_the_mark_before_the_sync_slot_costs_only_its_own_frame);
     RUN(a_dropped_frame_ends_the_run_of_frames_with_a_new_count);
     RUN(the_mark_is_the_mean_of_the_marks_rounded_to_the_nearest_us);

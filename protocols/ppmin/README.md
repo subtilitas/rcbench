@@ -65,9 +65,22 @@ level; the mark is the other level. `mark_us` is the mean of the mark
 intervals of the frame's channel slots and its sync slot, rounded to the
 nearest microsecond.
 
-A frame is shown at the rising edge that ends its sync slot. Channel 1 is
-therefore one frame old when it is shown: 18ms to 40ms for the frame lengths
-expected.
+The rising edge that ends a sync slot may be the start of a spurious pulse,
+and the width of a pulse is known only at the edge that ends it. The decoder
+therefore does nothing with that rising edge but note it. At the next edge,
+if it alternates in level and is 20us or more after the rising edge, the sync
+slot stands: the frame in progress is shown, the channel-count lock and the
+counters take it, and the next frame starts. If the next edge is a glitch or
+repeats the level, the frame in progress is dropped and nothing of it is shown
+or counted (`glitch` or `resync` counts the edge). `ppmin_resync()` and
+`ppmin_init()` between the two edges drop it as well.
+
+Channel 1 of a frame is therefore one frame old when it is shown, plus the
+first mark of the next frame in a positive signal and its first space in a
+negative one (the next edge after the rising edge): 18ms to 40ms for the frame
+lengths expected, plus up to about 2ms. A frame whose sync slot is ended by
+a spurious pulse is lost, and so is the frame after it, which the decoder
+collects only from the next sync slot.
 
 ## Constraints
 

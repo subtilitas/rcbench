@@ -21,6 +21,14 @@
  * names of the settings; every limit below that those pages do not give is
  * chosen and says so.
  *
+ * A frame is shown at the edge after the rising edge that ends its sync slot,
+ * when that edge is a valid one.  A rising edge may be the start of a
+ * spurious pulse; its width is known only at the next edge, and nothing the
+ * rising edge produced (the frame, its length, its mark, the channel-count
+ * lock, the counters) is visible before that.  The frame comes out
+ * the width of the first mark later in a positive signal and the width of
+ * the first space later in a negative one.
+ *
  * The signal has no check value.  What the decoder checks instead:
  * - the edges alternate in level and none is closer than PPMIN_GLITCH_US to
  *   the one before it;
@@ -115,6 +123,9 @@ typedef struct {
     bool     level;                  /**< level after the last edge */
     bool     have_rise;              /**< a rising edge starts the slot running */
     bool     collecting;             /**< a sync slot was seen */
+    bool     sync_pending;           /**< the sync slot ended, not yet confirmed */
+    uint16_t sync_hi;                /**< high interval of that sync slot, us */
+    uint16_t sync_lo;                /**< low interval of that sync slot, us */
 } ppmin_t;
 
 /**
@@ -138,8 +149,12 @@ void ppmin_init(ppmin_t *d);
  * @param delta_us  Time since the edge before, us; PPMIN_DELTA_MAX or more is
  *                  cut to PPMIN_DELTA_MAX.
  * @param out       Receives the frame when the call returns true.
- * @return true when a frame was completed: at the rising edge that ends the
- *         sync slot.
+ * @return true when a frame was completed.  The rising edge that ends a
+ *         sync slot closes the frame, but nothing is shown, counted or locked
+ *         until the next edge: that edge ends the pulse the rising edge
+ *         started, and the frame is shown there when the pulse is
+ *         PPMIN_GLITCH_US or longer.  A shorter pulse is a glitch and the
+ *         frame is dropped.
  */
 bool ppmin_edge(ppmin_t *d, bool level, uint16_t delta_us, ppmin_frame_t *out);
 
