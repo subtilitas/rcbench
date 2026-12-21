@@ -127,6 +127,27 @@ die Wiki-Seiten werden beim Veröffentlichen überschrieben.
 | [Sicherheit](https://github.com/subtilitas/rcbench/wiki/Safety-de) | Stoppmechanismen und die nötige externe Schaltung |
 | [Der Link](https://github.com/subtilitas/rcbench/wiki/Link-de) · [OpenYGE](https://github.com/subtilitas/rcbench/wiki/OpenYGE-de) · [Performance](https://github.com/subtilitas/rcbench/wiki/Performance-de) · [DShot und die Output-Treiber](https://github.com/subtilitas/rcbench/wiki/DShot-de) · [ESCs mit BLHeli_32-Firmware](https://github.com/subtilitas/rcbench/wiki/BLHeli32-de) | Firmware-Referenz |
 
+## Module
+
+Ein Modul ist ein eigenes Board, das über Bluetooth LE (Low Energy, BLE) mit
+dem Panel spricht und aus eigener Versorgung läuft. Die Tabelle nennt jedes
+Modul, das die Dokumentation beschreibt. [Der Node-Kern](docs/Nodes-core-de.md)
+beschreibt den gemeinsamen Code der Module, [Der Bildschirm des Anzeigemoduls und die eigenen Einstellungen der Module](docs/Nodes-setup-de.md)
+die Einstellungen, die jedes Modul selbst führt.
+
+| Modul | Board | Rolle | Seite |
+| --- | --- | --- | --- |
+| <img src="hardware/mechanical/renders/pcb/esp32_c6_zero.png" alt="ESP32-C6-Zero board" width="96"><br>Leistungsmodul | [Waveshare ESP32-C6-Zero](https://www.waveshare.com/wiki/ESP32-C6-Zero) mit einem [MATEK I2C-INA-BM](https://www.mateksys.com/?portfolio=i2c-ina-bm) (INA228-Board) | Misst Spannung, Strom und Leistung im Leistungspfad eines ESC und sendet die Werte an das Panel. | [Die Sensormodule](docs/Nodes-de.md) |
+| <img src="hardware/mechanical/renders/pcb/esp32_c6_zero.png" alt="ESP32-C6-Zero board" width="96"><br>Auswuchtmodul | [Waveshare ESP32-C6-Zero](https://www.waveshare.com/wiki/ESP32-C6-Zero) mit einem Beschleunigungssensor ADXL335 oder ADXL337 und einem Indexsensor TCRT5000 | Misst die Vibration eines Rotors und einen Indeximpuls je Umdrehung und sendet alle 250ms einen Auswuchtbericht. | [Das Auswuchtmodul](docs/Nodes-de.md#das-auswuchtmodul), [Auswuchten](docs/Balance-de.md) |
+| <img src="hardware/mechanical/renders/pcb/gy291_adxl345.png" alt="GY-291 ADXL345 breakout" width="96"><br>ADXL345-Auswuchtmodul | [Waveshare ESP32-C6-Zero](https://www.waveshare.com/wiki/ESP32-C6-Zero) mit einem GY-291-Breakout (ADXL345) | Misst die Vibration ohne Indexsensor: die Amplitude bei 1x, keine Phase. | [Das ADXL345-Auswuchtmodul](docs/Nodes-adxl345-de.md) |
+| <img src="hardware/mechanical/renders/pcb/es3c28p.png" alt="ES3C28P board" width="96"><br>Anzeigemodul | [LCDWIKI ES3C28P](https://www.lcdwiki.com/2.8inch_ESP32-S3_Display) mit einem MATEK I2C-INA-BM | Ist das Leistungsmodul mit einem 2,8"-Touchscreen, der Spannung, Strom und Leistung mit ihren Höchst- und Tiefstwerten zeigt. | [Das Anzeigemodul](docs/Nodes-de.md#das-anzeigemodul), [Der Bildschirm des Anzeigemoduls und die eigenen Einstellungen der Module](docs/Nodes-setup-de.md) |
+| <img src="hardware/mechanical/renders/pcb/esp32_s3_lcd_185.png" alt="ESP32-S3-Touch-LCD-1.85 board" width="96"><br>rundes Modul | [Waveshare ESP32-S3-Touch-LCD-1.85](https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.85), rundes Display mit 360 × 360 Pixeln | Läuft in der Rolle POWER (Vorgabe) oder ANGLE, gewählt im eigenen SETUP. | [Die Bildschirme des runden Moduls](docs/Nodes-round-de.md) |
+| <img src="hardware/mechanical/renders/pcb/esp32_c6_lcd_147.png" alt="ESP32-C6-Touch-LCD-1.47 board" width="96"><br>C6-1.47-Modul | [Waveshare ESP32-C6-Touch-LCD-1.47](https://www.waveshare.com/wiki/ESP32-C6-Touch-LCD-1.47), Display mit 172 × 320 Pixeln | Läuft in der Rolle ANGLE (Vorgabe) oder POWER, gewählt im eigenen SETUP. | [Das C6-1.47-Modul](docs/Nodes-c6147-de.md) |
+| Winkelmodul | das runde Modul oder das C6-1.47-Modul in der Rolle ANGLE | Flach an ein Ruder geklemmt, sendet es die Winkel des Ruders um 2 Achsen in Schritten von 0,01° alle 20ms. | [Das Winkelmodul am Panel](docs/Nodes-angle-de.md) |
+| <img src="hardware/mechanical/renders/pcb/es3c28p.png" alt="ES3C28P board" width="96"><br>Servomodul (rsn9) | [LCDWIKI ES3C28P](https://www.lcdwiki.com/2.8inch_ESP32-S3_Display) neben dem rsn9-Carrier, einer Projektplatine mit einem RP2354B als IOmcu | Ergänzt den Prüfstand um 9 Servoports, S1 bis S9, mit einer Servoschiene, die das Panel schaltet. | [Das Servomodul in den Bildschirmen des Prüfstands](docs/RemoteServo-de.md), [Der Bildschirm des Servomoduls](docs/Nodes-servo-de.md) |
+| <img src="hardware/mechanical/renders/pcb/core2350b.png" alt="Core2350B board" width="96"><br>Servomodul (Core2350B) | [LCDWIKI ES3C28P](https://www.lcdwiki.com/2.8inch_ESP32-S3_Display) neben einem [Waveshare Core2350B](https://www.waveshare.com/wiki/Core2350B0) als IOmcu | Ergänzt den Prüfstand um dieselben 9 Servoports, S1 bis S9. | [Das Servomodul in den Bildschirmen des Prüfstands](docs/RemoteServo-de.md), [Der Bildschirm des Servomoduls](docs/Nodes-servo-de.md) |
+| <img src="hardware/mechanical/renders/parts/m5dial.png" alt="M5Stack Dial" width="96"><br>M5Stack Dial | [M5Stack Dial v1.1](https://docs.m5stack.com/en/core/M5Dial), rundes Display mit 240 × 240 Pixeln; die Dial-Firmware baut auch für das Guition JC3636K518C | Ist ein kabelloser Drehknopf für das Panel; sein Display zeigt, worauf der Knopf wirkt. | [Das M5Stack Dial](docs/Dial-de.md) |
+
 ## Mitarbeit
 
 [CONTRIBUTING.md](CONTRIBUTING.md) (englisch) enthält die Regeln und
