@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.55. The
+IOmcu transmits only in answer to a request. Protocol version 4.56. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -320,6 +320,10 @@ refuses it with BAD_VALUE.
 From 4.55 RX_PASS (0x4B) decodes S.BUS or SUMD on the IOmcu and drives PWM
 outputs from the receiver's channels; an IOmcu before 4.55 and boards 3 and 4
 refuse it with BAD_PAGE ([Bus receiver on the PWM outputs](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)).
+From 4.56 the S.BUS count-to-pulse scale ([Receivers: Scale](Receivers.md#scale))
+reaches the IOmcu: `RX_PASS` `ENABLE` bits 1 to 2 for the decode and `SBUS_CTL`
+`FLAGS` bits 2 to 3 for the output. An IOmcu before 4.56 refuses a scale bit
+with BAD_VALUE and works in the FUTABA scale.
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -1155,8 +1159,8 @@ frame-lost and failsafe bits are never set.
 |---|---|
 | Pin | 1, a pin of any other slot is refused |
 | Channels | 1 to 16 from a first channel; the run stays within channels 1 to 16 as for every slot. Slot channel k is S.BUS channel k + 1 |
-| Channels the slot does not have | sent at raw 1024, 1500us |
-| Value | the pulse of the channel through its CHAN_CFG endpoints and slew: in the FUTABA scale (1024 is 1500us, 0.625us a count) 1000us is raw 224, 2000us raw 1824, 860us to 2139us in between a pulse gives one count, and the bank's widest endpoints 400us and 2500us clamp to 0 and 2047 |
+| Channels the slot does not have | sent at 1500us: raw 1024 in the FUTABA scale, 992 in FRSKY, 1023 in RADIOLINK |
+| Value | the pulse of the channel through its CHAN_CFG endpoints and slew, counted in the scale `FLAGS` bits 2 to 3 name (FUTABA until written): in FUTABA (1024 is 1500us, 0.625us a count) 1000us is raw 224, 2000us raw 1824, 860us to 2139us in between a pulse gives one count, and the bank's widest endpoints 400us and 2500us clamp to 0 and 2047. FRSKY (992 is 1500us, 0.625us a count) gives 192 and 1792; RADIOLINK (171 is 988us, 1024/1703us a count) gives 191 and 1854 |
 | Role | surface. A channel of the slot with the throttle role is refused with BAD_VALUE (BIND WHY 11) |
 | Rate register | 71, a frame every 14000us, or 143, every 7000us. Any other value is refused with BAD_VALUE (BIND WHY 11) |
 | Slots | one S.BUS slot; a second is refused with BAD_VALUE (BIND WHY 11) |
@@ -1187,7 +1191,7 @@ started less than 3000us before.
 
 | Register | Name | Meaning |
 |---|---|---|
-| 0 | `FLAGS` | bit 0 CH17, bit 1 CH18, in bits 0 and 1 of the frame's flag byte; written; 0 at every start, not kept |
+| 0 | `FLAGS` | bit 0 CH17, bit 1 CH18, in bits 0 and 1 of the frame's flag byte; bits 2 to 3 (since 4.56) the scale of the frame's counts, 0 FUTABA, 1 FRSKY, 2 RADIOLINK, applied from the next frame; read as written; written; 0 at every start, not kept. A value with a bit above bit 3, or a scale of 3, is refused with BAD_VALUE |
 | 1 | `FRAMES` | frames started since the S.BUS slot was bound, modulo 65536; reads 0 while none is bound |
 | 2 | `NOT_SENT` | due times that found the pin still sending, modulo 65536 |
 | 3 | `SERVO` | the S.BUS channel, 1 to 16, that the SERVO page's sweep and hold command; written; 0 at every start, not kept |
@@ -1232,6 +1236,16 @@ write is not sent again until the value changes. It reads `FRAMES` and
 code over a modelled bus: the period across the wrap of the 32-bit
 millisecond clock, a refusal, a lost answer, the counts across 65535 and an
 IOmcu that restarted.
+
+The scale of the output is the setting `sbus_out_scale` (the row S.BUS SCALE of
+the SERVO list's S.BUS rows, kept with the list's other rows). The panel puts
+it into `FLAGS` bits 2 to 3 for an IOmcu of 4.56 or later and sends such an
+IOmcu the digital channels only otherwise, so no write is refused; with
+another scale than FUTABA held, the S.BUS heading of that list then reads
+`IOMCU BEFORE 4.56 SENDS FUTABA ONLY`. A scale change acts on the next frame,
+also while the bench is ARMED: the frame in flight is not cut, and the servos
+on the line read their next position in the new scale. No other output follows
+the scale.
 
 ### PWM copy of an S.BUS channel
 
@@ -1370,8 +1384,8 @@ per 5s offer.
 | 0x47 | `LA_DATA` | read, write | the capture held, 62 bytes a block: register 0 the block, written to name it, registers 1 to 31 its bytes (since 4.43) |
 | 0x48 | `RX_CTL` | read, write | a receiver's bus on a programming port (since 4.51; boards 1 and 2): state, line, port, bus, counts, the commands OPEN, CLOSE, ABORT and STOP and the acknowledgement of a block ([Receiver bus on a programming port](LinkRx.md)) |
 | 0x49 | `RX_DATA` | read | the oldest block of received bytes not yet acknowledged, 62 bytes: register 0 its sequence number, 0 when none waits, registers 1 to 31 its bytes (since 4.51) |
-| 0x4A | `SBUS_CTL` | read, write | the S.BUS output (since 4.52; boards 1 and 2): register 0 `FLAGS` (bit 0 CH17, bit 1 CH18, written), 1 `FRAMES` and 2 `NOT_SENT` (read, modulo 65536), 3 `SERVO` (the channel the sweep and hold command, written) ([S.BUS output](#sbus-output)) |
-| 0x4B | `RX_PASS` | read, write | a bus receiver's channels on the PWM outputs, decoded on the IOmcu (since 4.55; boards 1 and 2): state, flags, bus, counts, `ENABLE`, the `MAP` of bank channels 1 to 16 and the receiver's pulses ([Bus receiver on the PWM outputs](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)) |
+| 0x4A | `SBUS_CTL` | read, write | the S.BUS output (since 4.52; boards 1 and 2): register 0 `FLAGS` (bit 0 CH17, bit 1 CH18, bits 2 to 3 the scale since 4.56, written), 1 `FRAMES` and 2 `NOT_SENT` (read, modulo 65536), 3 `SERVO` (the channel the sweep and hold command, written) ([S.BUS output](#sbus-output)) |
+| 0x4B | `RX_PASS` | read, write | a bus receiver's channels on the PWM outputs, decoded on the IOmcu (since 4.55; boards 1 and 2): state, flags, bus, counts, `ENABLE` (bit 0 ON, bits 1 to 2 the S.BUS scale since 4.56), the `MAP` of bank channels 1 to 16 and the receiver's pulses ([Bus receiver on the PWM outputs](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)) |
 | 0xE0 | `CONSOLE` | read, write | exists only in debug console builds (`IOMCU_CONSOLE`); no released image has it: [The bench console](BenchConsole.md#over-the-link-with-no-usb-on-the-iomcu) |
 | 0xF0 | UPDATE_CTL | read, write | the IOmcu's own firmware update (since 4.22; frozen across majors): 32 registers. Version, state, error, slot, slot sectors, next block, image size, then the command in register 8 with up to 3 arguments, and a SHA-256 digest in registers 16 to 31. A write that is not a command is refused with READ_ONLY. [Firmware update over the link](#firmware-update-over-the-link) has the rules. Nothing is kept |
 | 0xF1 | UPDATE_DATA | read, write | the 64 bytes of the block in hand, low byte first in each register (since 4.22; frozen across majors): 32 registers. FINISH takes the expected SHA-256 from registers 0 to 15. Nothing is kept |

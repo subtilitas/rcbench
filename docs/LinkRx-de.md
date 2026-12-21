@@ -238,7 +238,7 @@ Der Wert ist der Puls des Empfängers über 1000us bis 2000us als Kommando 0 bis
 1000, begrenzt. Endpunkte, Slew und Rolle der Bank wirken dann wie bei jedem
 Kommando: mit den Standard-Endpunkten 1000us bis 2000us ist der Puls gleich dem
 Puls des Empfängers auf 1us, und mit Endpunkten von 760us bis 860us wird
-derselbe Bereich darauf abgebildet. Der IOmcu liest S.BUS in der Skala FUTABA (1024 ist 1500us, 0,625us je Zähler: 224 bis 1824 sind
+derselbe Bereich darauf abgebildet. Der IOmcu liest S.BUS in der Skala, die `ENABLE` nennt ([Die S.BUS-Skala](#die-sbus-skala)): FUTABA als Vorgabe (1024 ist 1500us, 0,625us je Zähler: 224 bis 1824 sind
 1000us bis 2000us); bei SUMD ist es das Kanalwort durch 8. Umkehren heißt Kommando 1000 minus Wert.
 
 Ein Bank-Kanal kann nur zugeordnet werden, wenn seine Rolle surface ist und
@@ -317,6 +317,28 @@ ein Fehler der Bench, und keiner schaltet für die Bench einen Ausgang ab. Die
 Link Quality von CRSF und ein Bus-Eingang auf S.BUS-Ausgang über die Zuordnung
 gehören nicht dazu.
 
+### Die S.BUS-Skala
+
+Ab Protokoll 4.56 trägt `ENABLE` die Skala, die den Zählwert des Empfängers in
+einen Puls verwandelt: Bit 0 ist EIN, Bit 1 bis 2 sind ein `sbus_scale_t` (0
+FUTABA, 1 FRSKY, 2 RADIOLINK; [Empfänger: Skala](Receivers-de.md#skala)).
+`ENABLE` liest sich zurück, wie es geschrieben wurde, solange die
+Durchleitung läuft (1, 3 oder 5), und 0, solange sie aus ist; das Panel
+vergleicht so, was läuft, mit dem, was es verlangt hat.
+
+- `BAD_VALUE`, ohne etwas zu ändern: eine Skala von 3, eine Skala bei
+  gelöschtem EIN, eine andere Skala als 0 bei SUMD, ein Bit über Bit 2.
+- Die Skala wird bei `ENABLE` 1 gelesen. Ein Schreiben von `ENABLE` 1 mit einer
+  anderen Skala als der laufenden ist ein erneutes EIN: der Decoder beginnt
+  frisch in `WAIT`, `FRAMES` und `BAD` lesen 0, kein zugeordneter Ausgang trägt
+  einen Puls vor 3 guten Frames in der neuen Skala, und die Bank muss SAFE sein
+  (sonst `BUSY`, die alte Skala und ihre Pulse bleiben). Dieselbe Skala noch
+  einmal geschrieben ändert nichts.
+- Ein Frame, der in der alten Skala gezählt wurde, wird nie in der neuen
+  gelesen: der Decoder, der ihn las, ist mit dem Schreiben weg.
+- Ein IOmcu vor 4.56 weist `ENABLE` über 1 mit `BAD_VALUE` ab und decodiert
+  FUTABA.
+
 ### Das Ende im Panel
 
 Das Panel hält die Leitung und die Zuordnung für die Durchleitung; der
@@ -327,7 +349,9 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   die Leitung (`RX_CTL`) auf diesem Port und Bus, auch bei geschlossenem
   RECEIVER-Bildschirm, schreibt die Zuordnung und schreibt `ENABLE` 1, sobald
   `RX_CTL` auf diesem Port und Bus `RUN` liest und der Prüfstand SAFE ist. Die
-  Anfrage endet, wenn die Leitung 3000ms nach EIN nicht `RUN` ist.
+  Anfrage endet, wenn die Leitung 3000ms nach EIN nicht `RUN` ist. Bei einem
+  IOmcu ab 4.56 trägt `ENABLE` für eine S.BUS-Anfrage die auf RECEIVER gezeigte
+  Skala (`sbus_in_scale`), für SUMD 0.
 - Die Zuordnung geht in Frames zu 4 Registern (ein Link-Frame) zum IOmcu, nur
   die Frames, die sich vom `MAP` des IOmcu unterscheiden, nur solange der
   Prüfstand SAFE ist, auch bei ausgeschalteter Durchleitung. Einen Frame, den
@@ -372,6 +396,22 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   ist ein neues EIN.
 - Ein Panel an einem IOmcu vor 4.55 oder ohne `LINK_CAP_RECEIVER` sendet nichts
   an die Seite.
+- Das Panel sendet an einen IOmcu vor 4.56 kein Skalabit: `ENABLE` ist 1, und
+  der IOmcu decodiert FUTABA. Solange `sbus_in_scale` nicht FUTABA ist, sagt die
+  Fußzeile von RECEIVER `ALTER IOMCU LIEST NUR FUTABA` statt der Leerlaufzeile
+  und solange die Durchleitung läuft.
+- Die Skala gehört zur Anfrage. Eine Änderung von `sbus_in_scale` nach EIN
+  beendet die Anfrage bei einem IOmcu ab 4.56 im selben Durchlauf mit dem Grund
+  `RXP_R_SCALE` (`SKALA GEÄNDERT: NEU TIPPEN`), bevor ein `ENABLE` 1 dieser
+  Anfrage gesendet wird, und `ENABLE` 0 geht im nächsten Durchlauf zuerst, wie
+  bei jedem Ende einer Anfrage; ARM der Ausgänge der Durchleitung wird ab diesem
+  Aufruf abgelehnt. Eine Statuslesung, die `ENABLE` an mit einer anderen Skala
+  als der Anfrage zeigt, beendet sie ebenso. Zwischen der Änderung der Einstellung
+  und dem Eintreffen von `ENABLE` 0 beim IOmcu decodiert er noch die Skala, die
+  EIN genommen hat: ein Durchlauf des Control-Tasks (5ms) plus ein
+  Link-Austausch; kein Ausgang wird je in einer Skala befohlen, die das Panel
+  nicht verlangt hat. Der Weg zurück ist ein neues EIN mit der dann gehaltenen
+  Skala.
 
 ### Register
 
@@ -388,7 +428,7 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
 | 6 | `NCH` | Kanäle im neuesten guten Frame |
 | 7 | `FED` | Bit k: Bank-Kanal k+1 ist zugeordnet |
 | 8 | `PULSING` | Bit k: Bank-Kanal k+1 ist zugeordnet und trägt den Wert des Empfängers |
-| 9 | `ENABLE` | 1, solange es läuft; beschreibbar |
+| 9 | `ENABLE` | Bit 0 EIN, solange es läuft, Bit 1 bis 2 die S.BUS-Skala (ab 4.56); liest sich, wie geschrieben; beschreibbar |
 | 10 bis 25 | `MAP` | Bank-Kanäle 1 bis 16; beschreibbar |
 | 26 bis 41 | `US` | Empfängerkanäle 1 bis 16 im neuesten guten Frame, us; 0 für einen Kanal, der im Frame fehlt |
 
@@ -398,10 +438,12 @@ Frames und `ENABLE` in einem; jeder Frame wird ganz oder gar nicht angenommen,
 und die Einträge eines angenommenen Frames gelten zusammen. Ein Schreiben, das
 Register 0 bis 8 oder 26 bis 41 berührt, wird mit `READ_ONLY` abgewiesen, eines
 hinter Register 41 mit `BAD_RANGE`.
-`BAD_VALUE`: `ENABLE` über 1, ein `MAP`-Register mit einem Bit außerhalb von
+`BAD_VALUE`: `ENABLE` über Bit 2 (0x0007), eine Skala von 3, eine Skala bei
+gelöschtem EIN, eine andere Skala als 0 bei SUMD, ein `MAP`-Register mit einem Bit außerhalb von
 0x01FF, ein Empfängerkanal über 16, Umkehren ohne Kanal, ein Bank-Kanal, der
 nicht zugeordnet werden kann, oder `ENABLE` 1 bei einer Leitung, die nicht in
-`RUN` ist, oder auf einem Bus, den der IOmcu nicht decodiert. `BUSY`: siehe oben.
+`RUN` ist, oder auf einem Bus, den der IOmcu nicht decodiert. `BUSY`: siehe oben,
+und eine andere Skala als die laufende.
 
 ### Nicht abgedeckt
 
@@ -422,6 +464,9 @@ einem Bus ohne Failsafe-Flag so durchgereicht, wie er sie sendet.
 | 4.50 oder älter | 4.51 | es fasst die Pages nie an; nichts wird gehalten |
 | beliebig | 4.54 oder älter | `RX_PASS` wird mit `BAD_PAGE` abgewiesen; `RX_CTL` und `RX_DATA` arbeiten |
 | 4.54 oder älter | 4.55 | es fasst `RX_PASS` nie an; nichts wird zugeordnet |
+| beliebig | 4.55 | `RX_PASS` arbeitet; `ENABLE` über 1 wird mit `BAD_VALUE` abgewiesen, die Skala ist also FUTABA |
+| 4.55 oder älter | 4.56 | es schreibt `ENABLE` 1: die Skala ist FUTABA, wie zuvor |
+| 4.56 oder neuer | 4.55 | es schreibt `ENABLE` 1 und kein Skalabit; RECEIVER sagt, der IOmcu decodiert nur FUTABA |
 | 4.54 oder neuer | 4.51 bis 4.53 | es hält den IOmcu für einen ohne Empfänger-Pages (KEIN SIGNAL, keine Page); nichts wird geöffnet |
 
 ## Was nicht gemessen ist

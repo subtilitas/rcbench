@@ -37,11 +37,14 @@ TEST_CASE(a_write_of_the_flags_takes_0_to_3_and_nothing_above)
 {
     sbus_page_t p;
     sbus_page_init(&p);
-    for (uint16_t v = 0u; v <= 3u; ++v) {
+    /* Bits 0 to 1 are the digital channels, bits 2 to 3 the scale (4.56): the
+     * values 0 to 11 are taken, a scale of 3 and the bits above are not. */
+    for (uint16_t v = 0u; v <= 11u; ++v) {
         CHECK_EQ(sbus_page_write(&p, 0u, 1u, &v), 0);
         CHECK_EQ(p.flags, v);
     }
-    const uint16_t bad[] = { 4u, 5u, 8u, 0x100u, 0x8000u, 0xFFFFu, 0xFFFCu };
+    const uint16_t bad[] = { 12u, 13u, 14u, 15u, 0x10u, 0x100u, 0x8000u,
+                             0xFFFFu, 0xFFFCu };
     uint16_t good = 2u;
     CHECK_EQ(sbus_page_write(&p, 0u, 1u, &good), 0);
     for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i) {
@@ -157,6 +160,47 @@ TEST_CASE(the_flag_byte_puts_ch17_in_bit_0_and_ch18_in_bit_1)
     CHECK_EQ(sbus_page_flag_byte(NULL), 0u);
 }
 
+TEST_CASE(the_scale_is_flags_bits_2_to_3_and_leaves_the_digital_channels_alone)
+{
+    sbus_page_t p;
+    uint16_t out = 0xDEADu;
+
+    sbus_page_init(&p);
+    CHECK_EQ(sbus_page_scale(&p), 0u);
+    for (uint16_t scale = 0u; scale < (uint16_t)SBUS_SCALE_COUNT; ++scale) {
+        for (uint16_t dig = 0u; dig < 4u; ++dig) {
+            const uint16_t v = (uint16_t)((scale << LINK_SB_F_SCALE_SHIFT) | dig);
+
+            CHECK_EQ(sbus_page_write(&p, 0u, 1u, &v), 0);
+            CHECK_EQ(sbus_page_scale(&p), (uint8_t)scale);
+            CHECK_EQ(sbus_page_flag_byte(&p), (uint8_t)dig);
+            /* Read back as written, so the panel can compare. */
+            sbus_page_read(&p, 0u, 0u, 0u, 1u, &out);
+            CHECK_EQ(out, v);
+        }
+    }
+    /* A scale of 3 is refused whatever the channels hold, and the page keeps
+     * the scale it had. */
+    const uint16_t keep = (uint16_t)(2u << LINK_SB_F_SCALE_SHIFT);
+
+    CHECK_EQ(sbus_page_write(&p, 0u, 1u, &keep), 0);
+    for (uint16_t dig = 0u; dig < 4u; ++dig) {
+        const uint16_t bad = (uint16_t)((3u << LINK_SB_F_SCALE_SHIFT) | dig);
+
+        CHECK_EQ(sbus_page_write(&p, 0u, 1u, &bad), LINK_NACK_BAD_VALUE);
+        CHECK_EQ(sbus_page_scale(&p), 2u);
+        CHECK_EQ(p.flags, keep);
+    }
+    /* A write of SERVO leaves the scale. */
+    const uint16_t servo = 5u;
+
+    CHECK_EQ(sbus_page_write(&p, 3u, 1u, &servo), 0);
+    CHECK_EQ(sbus_page_scale(&p), 2u);
+    CHECK_EQ(sbus_page_scale(NULL), 0u);
+    sbus_page_init(&p);
+    CHECK_EQ(sbus_page_scale(&p), 0u);
+}
+
 TEST_CASE(null_arguments_are_refused_and_change_nothing)
 {
     sbus_page_t p;
@@ -177,6 +221,7 @@ int main(void)
     RUN(a_read_past_the_page_leaves_the_output_alone);
     RUN(servo_takes_0_to_16_alone_and_nothing_above);
     RUN(the_flag_byte_puts_ch17_in_bit_0_and_ch18_in_bit_1);
+    RUN(the_scale_is_flags_bits_2_to_3_and_leaves_the_digital_channels_alone);
     RUN(null_arguments_are_refused_and_change_nothing);
     return test_summary("sbus_page");
 }

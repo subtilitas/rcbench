@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "link_msg.h"
+#include "sbus.h"
 
 /** @brief Whether @p every ms have passed since @p then. */
 #define DUE(now, then, every) ((uint32_t)((now) - (then)) >= (every))
@@ -46,6 +47,47 @@ static bool enabled(const rx_pass_link_t *l)
 static bool off_owed(const rx_pass_link_t *l)
 {
     return !l->want_on && l->may_on;
+}
+
+/**
+ * @brief The scale a bus is read in: the one the panel holds for S.BUS, 0
+ *        for any other bus.
+ * @param l   The module.
+ * @param bus An rxbus_id_t.
+ * @return An sbus_scale_t.
+ */
+static uint8_t scale_for(const rx_pass_link_t *l, uint8_t bus)
+{
+    return bus == (uint8_t)RXBUS_SBUS ? l->scale : 0u;
+}
+
+/**
+ * @brief The ENABLE value that starts the pass-through: ON, with the scale
+ *        the ask was taken with when the IOmcu takes one.
+ * @param l The module.
+ * @return The register value.
+ */
+static uint16_t enable_value(const rx_pass_link_t *l)
+{
+    return (uint16_t)(LINK_RP_EN_ON
+                      | (l->scale_ok ? (unsigned)l->on_scale
+                                           << LINK_RP_EN_SCALE_SHIFT
+                                     : 0u));
+}
+
+/**
+ * @brief Whether the scale in force is the one the ask was taken with: the
+ *        IOmcu's ENABLE says so (4.56 or later) and the panel still holds it.
+ *        An IOmcu before 4.56 has no scale to compare.
+ * @param l The module.
+ * @return true when they agree.
+ */
+static bool scale_agrees(const rx_pass_link_t *l)
+{
+    return !l->scale_ok
+           || (((l->regs[LINK_RP_ENABLE] & LINK_RP_EN_SCALE)
+                >> LINK_RP_EN_SCALE_SHIFT) == l->on_scale
+               && scale_for(l, l->bus) == l->on_scale);
 }
 
 /**
@@ -117,9 +159,24 @@ void rx_pass_link_came_up(rx_pass_link_t *l, uint16_t minor, uint16_t caps)
     l->up = true;
     l->has_page = minor >= RXP_LINK_MINOR
                   && (caps & (uint16_t)LINK_CAP_RECEIVER) != 0u;
+    l->scale_ok = l->has_page && minor >= LINK_MINOR_SBUS_SCALE;
     l->known = false;
     l->tries = 0u;
     l->poll_now = true;
+}
+
+void rx_pass_link_set_scale(rx_pass_link_t *l, unsigned scale)
+{
+    if (l == NULL) {
+        return;
+    }
+    l->scale = (uint8_t)(scale < (unsigned)SBUS_SCALE_COUNT
+                             ? scale : (unsigned)SBUS_SCALE_DEFAULT);
+    if (l->want_on && l->scale_ok && scale_for(l, l->bus) != l->on_scale) {
+        /* The ask stands on a scale the screen no longer shows: it ends
+         * here, and the ENABLE 0 it owes goes out first in the pass. */
+        drop(l, RXP_R_SCALE);
+    }
 }
 
 void rx_pass_link_lost(rx_pass_link_t *l)
@@ -174,7 +231,7 @@ bool rx_pass_link_arm_ok(const rx_pass_link_t *l)
     /* The outputs follow the map the IOmcu holds: ARM waits for a read that
      * shows it is the one the panel wants. */
     return l != NULL && l->up && l->want_on && !off_owed(l) && enabled(l)
-           && rx_pass_link_map_diff(l) == 0u;
+           && scale_agrees(l) && rx_pass_link_map_diff(l) == 0u;
 }
 
 void rx_pass_link_set_armed(rx_pass_link_t *l, bool armed)
@@ -232,6 +289,7 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
         l->on_gen = l->stop_count();
         l->port = (uint8_t)(port & 3u);
         l->bus = bus;
+        l->on_scale = scale_for(l, bus);
         l->ran = false;
         l->en_sent = false;
         l->reason = (uint8_t)RXP_R_NONE;
@@ -308,6 +366,12 @@ static void read_status(rx_pass_link_t *l, uint32_t now_ms,
     l->known = true;
     if (l->regs[LINK_RP_ENABLE] != 0u) {
         l->ran = true;
+        if (l->want_on && !scale_agrees(l)) {
+            /* The IOmcu runs another scale than the ask: nothing it feeds
+             * is in the scale the screen shows.  The ask ends, ENABLE 0 is
+             * owed (may_on is set below). */
+            drop(l, RXP_R_SCALE);
+        }
     } else if (l->want_on && (l->ran || l->en_sent)) {
         /* An ENABLE 1 went out (answered or not: it may have been applied)
          * and the status reads 0: a stop of the line, a CLOSE or a lost link
@@ -404,7 +468,7 @@ static void write_map_frame(rx_pass_link_t *l, unsigned f, uint32_t now_ms,
 /**
  * @brief Writes ENABLE.
  * @param l      The module.
- * @param value  0 or 1.
+ * @param value  0, or LINK_RP_EN_ON with the scale.
  * @param xchg   The carrier.
  * @param ctx    Its context.
  * @return The carrier's result.
@@ -501,7 +565,7 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
             l->en_sent = true;
             l->may_on = true;       /* from the send, answered or not */
             l->fed_may = (uint16_t)(l->fed_may | mapped_outputs(l));
-            r = write_enable(l, 1u, xchg, ctx);
+            r = write_enable(l, enable_value(l), xchg, ctx);
             ++n;
             if (r == (int)LINK_NACK_BUSY || r == (int)LINK_NACK_BAD_VALUE) {
                 l->en_sent = false;     /* refused: it is not in force */
@@ -513,7 +577,7 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
             } else if (r == (int)LINK_NACK_BAD_VALUE) {
                 drop(l, RXP_R_REFUSED);
             } else if (r == RX_LINK_ACK) {
-                l->regs[LINK_RP_ENABLE] = 1u;
+                l->regs[LINK_RP_ENABLE] = enable_value(l);
                 l->ran = true;
             }
             continue;
@@ -554,6 +618,8 @@ void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out)
     out->want_on = l->want_on;
     out->reason = l->reason;
     out->map_refused = l->map_refused;
+    out->scale_old = l->up && l->has_page && !l->scale_ok
+                     && (l->want_on ? scale_for(l, l->bus) : l->scale) != 0u;
     out->armed = l->armed;
     out->armed_own = l->armed && l->own;
     out->unconfirmed = rx_pass_link_unconfirmed(l);

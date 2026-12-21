@@ -2607,6 +2607,7 @@ einem S.BUS-Block:
 | --- | --- |
 | S.BUS | Rate der Leitung und die Zähler des IOmcu, `71Hz  1234 Rahmen  0 nicht gesendet`, etwa einmal je Sekunde gelesen, modulo 65536; `71Hz  Rahmen nicht gelesen`, solange sie fehlen |
 | S.BUS-Servo | S.BUS 1, S.BUS 2, S.BUS 3, S.BUS 4, S.BUS 5, S.BUS 6, S.BUS 7 oder S.BUS 8, S.BUS 1 voreingestellt: der Kanal, den die Seite ansteuert |
+| S.BUS-Skala | FUTABA, FRSKY oder RADIOLINK, FUTABA voreingestellt: wie der Puls jedes Kanals zum rohen Zählwert des Frames wird ([Skala](Receivers-de.md#skala)); mit den anderen Zeilen der Liste gespeichert, ab Link 4.56. Ein IOmcu vor 4.56 sendet FUTABA, was die Zeile auch hält, und die S.BUS-Zeile lautet dann `IOMCU VOR 4.56 SENDET NUR FUTABA` |
 | S.BUS CH17, S.BUS CH18 | AN oder AUS; bei jedem Start AUS |
 
 ![Die Liste von LIVE mit einem S.BUS-FAST-Ausgang](img/de/servo-sbus-settings.png)
@@ -2615,7 +2616,7 @@ LIVE, SWEEP und RELEASE steuern den Kanal, den S.BUS-Servo nennt: eine
 Position geht an diesen Kanal der Bank, und der Sweep, sein Hold und sein
 Resume laufen allein auf diesem Kanal, weil das Panel das Servo in `SERVO` der
 SBUS_CTL-Page des IOmcu schreibt ([S.BUS-Ausgang](Link-de.md#sbus-ausgang)).
-Die anderen 7 Kanäle der Leitung behalten, was sie haben, 1500us (roh 1024), bis
+Die anderen 7 Kanäle der Leitung behalten, was sie haben, 1500us, bis
 sie angesteuert werden. Ein Release stellt alle 8 zurück. Solange S.BUS
 gebunden ist, ist kein PWM-Ausgang gleichzeitig gebunden, außer einem COPY-S.BUS-Pin, der den Puls des Kanals trägt, den S.BUS-Servo nennt, wenn er diesen Kanal kopiert. Die Liste öffnet nur bei einem Prüfstand in SAFE, das Servo wird also
 in SAFE gewählt. Die beiden Flag-Kanäle sind die Bits 0 und 1 des Flag-Bytes
@@ -2635,9 +2636,12 @@ Band zeigt `S.BUS-Servo vom IOmcu nicht innerhalb von 2s bestätigt. Befehl
 nicht gesendet.` Nach einem Neustart des IOmcu steht `SERVO` dort auf 0, und
 Befehle warten, bis es wieder geschrieben ist. Ein Release geht sofort.
 
-Der Puls des Rads ist der S.BUS-Wert in der Skala FUTABA (1024 ist 1500us,
-0,625us je Zähler): 1000us sind roh 224 und 2000us roh 1824.
-In SAFE wird nichts gesendet; STOP, ein Fehler und eine verlorene Verbindung
+Der Puls des Rads ist der S.BUS-Wert in der Skala, die die Zeile S.BUS-Skala
+nennt, FUTABA voreingestellt (1024 ist 1500us, 0,625us je Zähler): 1000us sind
+roh 224 und 2000us roh 1824; in FRSKY ist 1500us roh 992 (1000us 192, 2000us
+1792), in RADIOLINK roh 1023 (1000us 191, 2000us 1854). Eine Änderung der Zeile
+wirkt ab dem nächsten Frame, auch bei ARMED, und bewegt ein Servo, dessen
+eigene Skala abweicht. In SAFE wird nichts gesendet; STOP, ein Fehler und eine verlorene Verbindung
 beenden die Rahmen nach dem laufenden, der höchstens 3.000us dauert, und die
 Servos halten ihre Position oder folgen ihrem eigenen Failsafe, den sie selbst
 festlegen. TEST, LIMIT RUN und RUDDER AUTO messen über die PWM-Servoschiene und

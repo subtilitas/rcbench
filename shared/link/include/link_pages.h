@@ -214,6 +214,10 @@ typedef enum {
  * From 4.55 RX_PASS (0x4B, link_pages_rx.h) decodes the receiver's bus on the
  * IOmcu and drives the PWM outputs from its channels; an IOmcu with a minor
  * below 55 and boards 3 and 4 refuse it with LINK_NACK_BAD_PAGE.
+ * From 4.56 the S.BUS count-to-pulse scale (sbus_scale_t) reaches the IOmcu:
+ * RX_PASS ENABLE bits 1 to 2 for the decode and SBUS_CTL FLAGS bits 2 to 3
+ * for the output (LINK_MINOR_SBUS_SCALE).  An older IOmcu refuses a scale
+ * bit with LINK_NACK_BAD_VALUE and works in the FUTABA scale.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
  *
@@ -226,10 +230,10 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 55, with RX_PASS
- *         (LINK_MINOR_RX_PASS) after the RX_CTL operation REFORMAT
- *         (LINK_MINOR_RX_REFORMAT, 54). */
-#define LINK_PROTOCOL_MINOR 55u
+/** @brief The minor this build speaks: 56, with the S.BUS scale
+ *         (LINK_MINOR_SBUS_SCALE) after RX_PASS (LINK_MINOR_RX_PASS, 55) and
+ *         the RX_CTL operation REFORMAT (LINK_MINOR_RX_REFORMAT, 54). */
+#define LINK_PROTOCOL_MINOR 56u
 
 /**
  * @brief The first minor whose IDENTITY page has register 9,

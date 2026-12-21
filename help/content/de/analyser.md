@@ -84,7 +84,7 @@ Empfänger unterscheiden sich darin, welcher Zählwert welche Pulsbreite ist. So
 | FRSKY (EdgeTX) | 992 ist 1500us | 0,625us je Zähler |
 | RADIOLINK | 171 ist 988us | 0,601us je Zähler |
 
-Der Zählwert, den eine Spur unter ihrem Puls zeigt, ist der des Empfängers. Ein Sender bei -100%, 0% und +100% gibt 205, 1024 und 1841 an einem Graupner GR-16, 171, 1023 und 1874 an einem Radiolink R8XM hinter einem MULTI-RadLink-Modul und 172, 992 und 1811 nach der FrSky-Konvention. Eine Skala gilt ab dem nächsten Frame. Sie gilt nur für diesen Bildschirm: RX>PWM auf dem IOmcu und die S.BUS-Ausgabe nutzen die Skala FUTABA.
+Der Zählwert, den eine Spur unter ihrem Puls zeigt, ist der des Empfängers. Ein Sender bei -100%, 0% und +100% gibt 205, 1024 und 1841 an einem Graupner GR-16, 171, 1023 und 1874 an einem Radiolink R8XM hinter einem MULTI-RadLink-Modul und 172, 992 und 1811 nach der FrSky-Konvention. Eine Skala gilt ab dem nächsten Frame. Bei einem IOmcu ab Link 4.56 decodiert auch RX>PWM in dieser Skala, genommen beim Einschalten von DURCHLEITUNG: eine Änderung der Skala, während sie an ist, schaltet sie aus (`SKALA GEÄNDERT: NEU TIPPEN`). Die S.BUS-Ausgabe hat eine eigene Zeile, S.BUS-SKALA, auf der SERVO-Liste. Ein älterer IOmcu nutzt für beides FUTABA, und die Fußzeile sagt `ALTER IOMCU LIEST NUR FUTABA`.
 
 ## ROHDATEN
 

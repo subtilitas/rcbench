@@ -31,6 +31,8 @@ static atomic_uint s_sbus_ident;
 /** @brief The counts for the screen: bit 32 set when read, the frames in
  *         bits 0 to 15 and the not-sent count in bits 16 to 31. */
 static atomic_ullong s_sbus_counts;
+/** @brief The IOmcu sends FUTABA only and the setting asks for another. */
+static atomic_bool s_sbus_scale_old;
 
 void sbus_boot(void)
 {
@@ -66,6 +68,7 @@ __attribute__((noinline)) void sbus_pass(bool link_up)
     if (s_sbus_up && !link_up) {
         sbus_link_lost(&s_sbus_link);
         atomic_store(&s_sbus_counts, 0ull);
+        atomic_store(&s_sbus_scale_old, false);
     }
     s_sbus_up = link_up;
     publish_servo_ack();
@@ -75,6 +78,10 @@ __attribute__((noinline)) void sbus_pass(bool link_up)
     uint8_t want = 0u;
     want |= settings_get_bool(SET_SBUS_CH17) ? (uint8_t)LINK_SB_F_CH17 : 0u;
     want |= settings_get_bool(SET_SBUS_CH18) ? (uint8_t)LINK_SB_F_CH18 : 0u;
+    /* The scale of the output: bits 2 to 3, dropped for an IOmcu before
+     * 4.56 by the link module. */
+    want |= (uint8_t)((unsigned)settings_get_int(SET_SBUS_OUT_SCALE)
+                      << LINK_SB_F_SCALE_SHIFT);
     /* The sweep and the hold command the servo the SERVO screen drives on
      * an S.BUS output: its ID while TARGET is OUTPUTS and the surface pins
      * are bound as S.BUS, else every surface. */
@@ -87,6 +94,7 @@ __attribute__((noinline)) void sbus_pass(bool link_up)
     }
     sbus_link_service(&s_sbus_link, &s_host, &k_port, now_ms(), want, servo);
     publish_servo_ack();
+    atomic_store(&s_sbus_scale_old, sbus_link_scale_old(&s_sbus_link));
     uint16_t frames = 0u, not_sent = 0u;
     if (sbus_link_counts(&s_sbus_link, &frames, &not_sent)) {
         atomic_store(&s_sbus_counts, (1ull << 32) | ((unsigned long long)not_sent << 16)
@@ -103,4 +111,9 @@ bool sbus_counts(uint16_t *frames, uint16_t *not_sent)
     *frames   = (uint16_t)(v & 0xFFFFu);
     *not_sent = (uint16_t)((v >> 16) & 0xFFFFu);
     return true;
+}
+
+bool sbus_scale_old(void)
+{
+    return atomic_load(&s_sbus_scale_old);
 }

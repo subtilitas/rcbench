@@ -1707,6 +1707,10 @@ void sbus_came_up(uint16_t minor, uint16_t caps);
  *  @param not_sent receives the due times that found the pin busy
  *  @return true when they were read since the IOmcu came up */
 bool sbus_counts(uint16_t *frames, uint16_t *not_sent);
+/** @brief Whether the IOmcu sends S.BUS in the FUTABA scale although the
+ *  setting asks for another (an IOmcu before 4.56); any task.
+ *  @return true when it does */
+bool sbus_scale_old(void);
 
 /**
  * @brief Where the tester's commands go, into s_drive for the SERVO screen:

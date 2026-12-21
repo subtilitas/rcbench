@@ -27,6 +27,7 @@ void sbus_link_came_up(sbus_link_t *l, uint16_t minor, uint16_t capabilities)
     sbus_link_init(l);
     l->capable = minor >= LINK_MINOR_SBUS
                  && (capabilities & (uint16_t)LINK_CAP_SBUS_OUT) != 0u;
+    l->scale_ok = l->capable && minor >= LINK_MINOR_SBUS_SCALE;
     outbind_set_sbus(l->capable);
 }
 
@@ -148,6 +149,12 @@ void sbus_link_service(sbus_link_t *l, link_host_t *host,
         return;
     }
     want  = (uint8_t)(want & (uint8_t)LINK_SB_F_ALL);
+    l->scale_want = (uint8_t)((want & (uint8_t)LINK_SB_F_SCALE)
+                              >> LINK_SB_F_SCALE_SHIFT);
+    if (!l->scale_ok) {
+        /* An IOmcu before 4.56 refuses a scale bit with BAD_VALUE. */
+        want = (uint8_t)(want & (uint8_t)LINK_SB_F_DIGITAL);
+    }
     servo = (servo > (uint8_t)LINK_SB_SERVO_MAX) ? 0u : servo;
     const bool due = period_over(now_ms, l->last_ms);
     const bool flags_old = l->sent_valid && want == l->sent;
@@ -181,6 +188,11 @@ void sbus_link_service(sbus_link_t *l, link_host_t *host,
         l->not_sent     = counts.regs[1];
         l->counts_valid = true;
     }
+}
+
+bool sbus_link_scale_old(const sbus_link_t *l)
+{
+    return l != NULL && l->capable && !l->scale_ok && l->scale_want != 0u;
 }
 
 bool sbus_link_servo_acked(const sbus_link_t *l, uint8_t *servo)

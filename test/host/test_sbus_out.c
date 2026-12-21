@@ -359,6 +359,48 @@ TEST_CASE(the_two_digital_channels_follow_the_flags_and_nothing_else_is_set)
     out_render_sbus_flags(NULL, 3u);
 }
 
+TEST_CASE(a_frame_counts_in_the_scale_the_renderer_holds_from_the_next_frame)
+{
+    /* The bank's 1000us, 1500us and 2000us as each convention counts them
+     * (protocols/sbus). */
+    static const struct { uint8_t scale; uint16_t cmd; uint16_t raw; } k[] = {
+        { SBUS_SCALE_FUTABA, 0u, 224u }, { SBUS_SCALE_FUTABA, 500u, 1024u },
+        { SBUS_SCALE_FUTABA, 1000u, 1824u },
+        { SBUS_SCALE_FRSKY, 0u, 192u }, { SBUS_SCALE_FRSKY, 500u, 992u },
+        { SBUS_SCALE_FRSKY, 1000u, 1792u },
+        { SBUS_SCALE_RADIOLINK, 0u, 191u }, { SBUS_SCALE_RADIOLINK, 500u, 1023u },
+        { SBUS_SCALE_RADIOLINK, 1000u, 1854u },
+    };
+
+    fresh();
+    sbus_slot(0u, 0u, 1u, 5u, SBUS_RATE_HZ);
+    arm();
+    /* Written nothing: FUTABA. */
+    CHECK_EQ(g_r.sbus_scale, (uint8_t)SBUS_SCALE_FUTABA);
+    for (unsigned i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        sbus_frame_t f;
+
+        out_render_sbus_scale(&g_r, k[i].scale);
+        CHECK(outputs_set(&g_o, 0u, k[i].cmd, g_ms));
+        pass_by(14000u);
+        decode(g_nframes - 1u, &f);
+        CHECK_EQ(f.channel[0], k[i].raw);
+        /* The channels the slot does not have rest at 1500us in the scale. */
+        CHECK_EQ(f.channel[1], k[i].raw == 0u ? 0u
+                                              : sbus_from_us(
+                                                    (sbus_scale_t)k[i].scale,
+                                                    1500u));
+    }
+    /* A value past the table selects FUTABA; NULL is ignored. */
+    out_render_sbus_scale(&g_r, 2u);
+    out_render_sbus_scale(&g_r, 3u);
+    CHECK_EQ(g_r.sbus_scale, (uint8_t)SBUS_SCALE_FUTABA);
+    out_render_sbus_scale(&g_r, 255u);
+    CHECK_EQ(g_r.sbus_scale, (uint8_t)SBUS_SCALE_FUTABA);
+    out_render_sbus_scale(NULL, 1u);
+    CHECK_EQ(g_r.sbus_scale, (uint8_t)SBUS_SCALE_FUTABA);
+}
+
 TEST_CASE(frames_are_14000us_apart_at_rate_71_and_7000us_apart_at_rate_143)
 {
     static const struct { uint16_t rate; unsigned period, frames; } k[] = {
@@ -805,6 +847,7 @@ int main(void)
     RUN(the_banks_widest_endpoints_clamp_to_the_ends_of_the_raw_range);
     RUN(a_slot_of_fewer_channels_sends_the_rest_at_1024);
     RUN(the_two_digital_channels_follow_the_flags_and_nothing_else_is_set);
+    RUN(a_frame_counts_in_the_scale_the_renderer_holds_from_the_next_frame);
     RUN(frames_are_14000us_apart_at_rate_71_and_7000us_apart_at_rate_143);
     RUN(a_pass_late_by_less_than_half_a_period_moves_no_later_frame);
     RUN(the_grid_runs_across_the_wrap_of_the_microsecond_clock);

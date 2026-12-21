@@ -84,7 +84,7 @@ Receivers differ in which count is which pulse width. While the bus is S.BUS, th
 | FRSKY (EdgeTX) | 992 is 1500us | 0.625us a count |
 | RADIOLINK | 171 is 988us | 0.601us a count |
 
-The count a lane shows under its pulse is the receiver's own. A transmitter at -100%, 0% and +100% gives 205, 1024 and 1841 on a Graupner GR-16, 171, 1023 and 1874 on a Radiolink R8XM behind a MULTI RadLink module, and 172, 992 and 1811 on the FrSky convention. A scale applies from the next frame. It applies to this screen only: RX>PWM on the IOmcu and the S.BUS output use the FUTABA scale.
+The count a lane shows under its pulse is the receiver's own. A transmitter at -100%, 0% and +100% gives 205, 1024 and 1841 on a Graupner GR-16, 171, 1023 and 1874 on a Radiolink R8XM behind a MULTI RadLink module, and 172, 992 and 1811 on the FrSky convention. A scale applies from the next frame. With an IOmcu of link 4.56 or later, RX>PWM decodes in this scale as well, taken when you switch PASS-THROUGH on: a change of the scale while it is on switches it off (`S.BUS SCALE CHANGED: TAP AGAIN`). The S.BUS output has its own row, S.BUS SCALE, on the SERVO list. An older IOmcu uses FUTABA for both and the footer says `OLD IOMCU DECODES FUTABA ONLY`.
 
 ## RAW DATA
 

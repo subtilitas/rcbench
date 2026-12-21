@@ -22,6 +22,10 @@
  * servo ports.  A programming port as the tester's target takes precedence.
  * It reads 0 at every start.
  *
+ * FLAGS bits 2 to 3 (since 4.56) hold the scale the output turns a pulse
+ * into a count with, an sbus_scale_t (protocols/sbus): 0 FUTABA, 1 FRSKY,
+ * 2 RADIOLINK; it applies from the next frame.  3 is refused.
+ *
  * SBUS_CTL, write: register 0 or register 3, one at a time.
  * A FLAGS value with a bit above LINK_SB_F_ALL, and a SERVO above 16, is
  * refused with LINK_NACK_BAD_VALUE, a window that reaches register 1 or 2
@@ -55,7 +59,11 @@ enum {
 enum {
     LINK_SB_F_CH17 = 1u << 0,   /**< digital channel 17, flag byte bit 0     */
     LINK_SB_F_CH18 = 1u << 1,   /**< digital channel 18, flag byte bit 1     */
-    LINK_SB_F_ALL  = LINK_SB_F_CH17 | LINK_SB_F_CH18 /**< the bits that exist */
+    LINK_SB_F_DIGITAL = LINK_SB_F_CH17 | LINK_SB_F_CH18, /**< the two channels */
+    LINK_SB_F_SCALE = 3u << 2,  /**< (4.56) the scale, an sbus_scale_t, 0 to 2 */
+    LINK_SB_F_ALL  = LINK_SB_F_DIGITAL | LINK_SB_F_SCALE /**< the bits that exist */
 };
+/** @brief Where the scale sits in FLAGS. */
+#define LINK_SB_F_SCALE_SHIFT 2u
 
 #endif /* LINK_PAGES_SBUS_H */

@@ -152,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.55. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.56. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -348,6 +348,10 @@ wechselt den Bus, und der Pin bleibt bei der Page ([Empfängerbus an einem Progr
 Ab 4.55 decodiert RX_PASS (0x4B) S.BUS oder SUMD auf dem IOmcu und treibt PWM-Ausgänge
 aus den Kanälen des Empfängers; ein IOmcu vor 4.55 und die Boards 3 und 4 lehnen
 sie mit BAD_PAGE ab ([Bus-Empfänger auf den PWM-Ausgängen](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)).
+Ab 4.56 erreicht die Skala von Zählwert zu Puls bei S.BUS ([Empfänger: Skala](Receivers-de.md#skala))
+den IOmcu: `RX_PASS` `ENABLE` Bit 1 bis 2 für das Decodieren und `SBUS_CTL`
+`FLAGS` Bit 2 bis 3 für den Ausgang. Ein IOmcu vor 4.56 lehnt ein Skalabit mit
+BAD_VALUE ab und arbeitet in der Skala FUTABA.
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
@@ -1269,8 +1273,8 @@ und ein Flag-Byte; die Bits frame lost und failsafe werden nie gesetzt.
 |---|---|
 | Pin | 1; ein Pin eines anderen Slots wird abgelehnt |
 | Kanäle | 1 bis 16 ab einem ersten Kanal; die Folge bleibt wie bei jedem Slot innerhalb der Kanäle 1 bis 16. Slot-Kanal k ist S.BUS-Kanal k + 1 |
-| Kanäle, die der Slot nicht hat | werden mit raw 1024, 1500us, gesendet |
-| Wert | der Puls des Kanals durch seine CHAN_CFG-Endpunkte und seinen Slew: in der Skala FUTABA (1024 ist 1500us, 0,625us je Zähler) ist 1000us raw 224, 2000us raw 1824, von 860us bis 2139us dazwischen ergibt ein Puls einen Zählwert, und die weitesten Endpunkte der Bank, 400us und 2500us, laufen auf 0 und 2047 |
+| Kanäle, die der Slot nicht hat | werden mit 1500us gesendet: raw 1024 in der Skala FUTABA, 992 in FRSKY, 1023 in RADIOLINK |
+| Wert | der Puls des Kanals durch seine CHAN_CFG-Endpunkte und seinen Slew, gezählt in der Skala, die `FLAGS` Bit 2 bis 3 nennen (FUTABA, bis geschrieben wird): in FUTABA (1024 ist 1500us, 0,625us je Zähler) ist 1000us raw 224, 2000us raw 1824, von 860us bis 2139us dazwischen ergibt ein Puls einen Zählwert, und die weitesten Endpunkte der Bank, 400us und 2500us, laufen auf 0 und 2047. FRSKY (992 ist 1500us, 0,625us je Zähler) gibt 192 und 1792; RADIOLINK (171 ist 988us, 1024/1703us je Zähler) gibt 191 und 1854 |
 | Rolle | Surface. Ein Kanal des Slots mit der Rolle Throttle wird mit BAD_VALUE abgelehnt (BIND WHY 11) |
 | Rate-Register | 71, ein Frame alle 14000us, oder 143, alle 7000us. Jeder andere Wert wird mit BAD_VALUE abgelehnt (BIND WHY 11) |
 | Slots | ein S.BUS-Slot; ein zweiter wird mit BAD_VALUE abgelehnt (BIND WHY 11) |
@@ -1304,7 +1308,7 @@ weniger als 3000us begann.
 
 | Register | Name | Bedeutung |
 |---|---|---|
-| 0 | `FLAGS` | Bit 0 CH17, Bit 1 CH18, in den Bits 0 und 1 des Flag-Bytes des Frames; geschrieben; bei jedem Start 0, nicht gespeichert |
+| 0 | `FLAGS` | Bit 0 CH17, Bit 1 CH18, in den Bits 0 und 1 des Flag-Bytes des Frames; Bit 2 bis 3 (seit 4.56) die Skala der Zählwerte des Frames, 0 FUTABA, 1 FRSKY, 2 RADIOLINK, ab dem nächsten Frame; liest sich, wie geschrieben; geschrieben; bei jedem Start 0, nicht gespeichert. Ein Wert mit einem Bit über Bit 3 oder eine Skala von 3 wird mit BAD_VALUE abgelehnt |
 | 1 | `FRAMES` | Frames seit dem Binden des S.BUS-Slots, modulo 65536; liest 0, solange keiner gebunden ist |
 | 2 | `NOT_SENT` | Fälligkeiten, die den Pin noch sendend fanden, modulo 65536 |
 | 3 | `SERVO` | der S.BUS-Kanal, 1 bis 16, den Sweep und Hold der SERVO-Page ansteuern; geschrieben; bei jedem Start 0, nicht gespeichert |
@@ -1349,6 +1353,16 @@ Zeit wieder; ein abgelehntes Schreiben wird erst gesendet, wenn sich der Wert
 führt das gegen den Code der Page über einem modellierten Bus aus: die Periode
 über den Überlauf der 32-Bit-Millisekundenuhr, eine Ablehnung, eine verlorene
 Antwort, die Zähler über 65535 und einen IOmcu, der neu gestartet ist.
+
+Die Skala des Ausgangs ist die Einstellung `sbus_out_scale` (die Zeile S.BUS
+SCALE der S.BUS-Zeilen der SERVO-Liste, mit den anderen Zeilen der Liste
+gespeichert). Das Panel trägt sie bei einem IOmcu ab 4.56 in `FLAGS` Bit 2 bis 3
+ein und sendet einem älteren IOmcu nur die digitalen Kanäle, sodass kein
+Schreiben abgelehnt wird; ist eine andere Skala als FUTABA gehalten, lautet die
+S.BUS-Überschrift dieser Liste dann `IOMCU VOR 4.56 SENDET NUR FUTABA`. Eine
+Änderung der Skala wirkt ab dem nächsten Frame, auch bei ARMED: der Frame im
+Flug wird nicht abgeschnitten, und die Servos an der Leitung lesen ihre nächste
+Position in der neuen Skala. Kein anderer Ausgang folgt der Skala.
 
 ### PWM-Kopie eines S.BUS-Kanals
 
@@ -1491,8 +1505,8 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 | 0x47 | `LA_DATA` | lesen, schreiben | der gehaltene Capture, 62 Byte je Block: Register 0 der Block, geschrieben, um ihn zu nennen, Register 1 bis 31 seine Bytes (seit 4.43) |
 | 0x48 | `RX_CTL` | lesen, schreiben | der Bus eines Empfängers an einem Programmierport (seit 4.51; Boards 1 und 2): Zustand, Leitung, Port, Bus, Zähler, die Kommandos OPEN, CLOSE, ABORT und STOP und die Bestätigung eines Blocks ([Empfängerbus an einem Programmierport](LinkRx-de.md)) |
 | 0x49 | `RX_DATA` | lesen | der älteste noch nicht bestätigte Block empfangener Bytes, 62 Bytes: Register 0 seine Sequenznummer, 0 wenn keiner wartet, Register 1 bis 31 seine Bytes (seit 4.51) |
-| 0x4A | `SBUS_CTL` | lesen, schreiben | der S.BUS-Ausgang (seit 4.52; Boards 1 und 2): Register 0 `FLAGS` (Bit 0 CH17, Bit 1 CH18, geschrieben), 1 `FRAMES` und 2 `NOT_SENT` (gelesen, modulo 65536), 3 `SERVO` (der Kanal, den Sweep und Hold ansteuern, geschrieben) ([S.BUS-Ausgang](#sbus-ausgang)) |
-| 0x4B | `RX_PASS` | lesen, schreiben | die Kanäle eines Bus-Empfängers auf den PWM-Ausgängen, auf dem IOmcu decodiert (seit 4.55; Boards 1 und 2): Zustand, Flags, Bus, Zähler, `ENABLE`, die `MAP` der Bank-Kanäle 1 bis 16 und die Pulse des Empfängers ([Bus-Empfänger auf den PWM-Ausgängen](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)) |
+| 0x4A | `SBUS_CTL` | lesen, schreiben | der S.BUS-Ausgang (seit 4.52; Boards 1 und 2): Register 0 `FLAGS` (Bit 0 CH17, Bit 1 CH18, seit 4.56 Bit 2 bis 3 die Skala, geschrieben), 1 `FRAMES` und 2 `NOT_SENT` (gelesen, modulo 65536), 3 `SERVO` (der Kanal, den Sweep und Hold ansteuern, geschrieben) ([S.BUS-Ausgang](#sbus-ausgang)) |
+| 0x4B | `RX_PASS` | lesen, schreiben | die Kanäle eines Bus-Empfängers auf den PWM-Ausgängen, auf dem IOmcu decodiert (seit 4.55; Boards 1 und 2): Zustand, Flags, Bus, Zähler, `ENABLE` (Bit 0 EIN, Bit 1 bis 2 die S.BUS-Skala seit 4.56), die `MAP` der Bank-Kanäle 1 bis 16 und die Pulse des Empfängers ([Bus-Empfänger auf den PWM-Ausgängen](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)) |
 | 0xE0 | `CONSOLE` | lesen, schreiben | nur in Debug-Konsolen-Builds (`IOMCU_CONSOLE`); kein veröffentlichtes Image hat sie: [Die Prüfstandskonsole](BenchConsole-de.md#über-den-link-ohne-usb-am-iomcu) |
 | 0xF0 | UPDATE_CTL | lesen, schreiben | das Firmware-Update des IOmcu selbst (seit 4.22; über Majors eingefroren): 32 Register. Version, Zustand, Fehler, Slot, Sektoren je Slot, nächster Block, Größe des Images, dann das Kommando in Register 8 mit bis zu 3 Argumenten und ein SHA-256-Digest in Register 16 bis 31. Ein Schreiben, das kein Kommando ist, wird mit READ_ONLY abgelehnt. [Firmware-Update über den Link](#firmware-update-über-den-link) hat die Regeln. Nichts wird behalten |
 | 0xF1 | UPDATE_DATA | lesen, schreiben | die 64 Byte des aktuellen Blocks, in jedem Register das niederwertige Byte zuerst (seit 4.22; über Majors eingefroren): 32 Register. FINISH nimmt den erwarteten SHA-256 aus Register 0 bis 15. Nichts wird behalten |

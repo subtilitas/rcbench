@@ -43,6 +43,7 @@ static struct {
     unsigned    flag_writes;    /**< writes that reached FLAGS         */
     unsigned    servo_reads;    /**< reads of SERVO alone               */
     bool        nack_write;     /**< this write is refused (chaos)      */
+    bool        old_flags;      /**< an IOmcu before 4.56: FLAGS above 3 is refused */
 } iomcu;
 
 static uint32_t s_now;
@@ -96,6 +97,9 @@ static bool port_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
         iomcu.servo_writes += (req->offset == LINK_SB_SERVO) ? 1u : 0u;
         iomcu.flag_writes += (req->offset == LINK_SB_FLAGS) ? 1u : 0u;
         const uint8_t why = iomcu.nack_write ? (uint8_t)LINK_NACK_BAD_VALUE
+            : (iomcu.old_flags && req->offset == LINK_SB_FLAGS
+               && req->regs[0] > 3u)
+            ? (uint8_t)LINK_NACK_BAD_VALUE
             : (iomcu.refuse && req->offset == LINK_SB_FLAGS)
                             || (iomcu.refuse_servo
                                 && req->offset == LINK_SB_SERVO)
@@ -202,6 +206,65 @@ TEST_CASE(the_flags_are_written_when_they_change_and_each_period_after)
     /* Bits that are no flag are not sent. */
     pass(2103u, 0xFCu);
     CHECK_EQ(iomcu.page.flags, 0u);
+}
+
+TEST_CASE(the_scale_goes_in_flags_bits_2_to_3_to_an_iomcu_of_4_56_and_reads_back)
+{
+    for (unsigned sc = 0u; sc < (unsigned)SBUS_SCALE_COUNT; ++sc) {
+        for (uint8_t dig = 0u; dig < 4u; ++dig) {
+            const uint8_t want = (uint8_t)((sc << LINK_SB_F_SCALE_SHIFT) | dig);
+
+            fresh(1000u);
+            sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE,
+                              (uint16_t)LINK_CAP_SBUS_OUT);
+            pass(1000u, want);
+            CHECK_EQ(iomcu.page.flags, want);
+            CHECK_EQ(sbus_page_scale(&iomcu.page), (uint8_t)sc);
+            CHECK_EQ(sbus_page_flag_byte(&iomcu.page), (uint8_t)dig);
+            CHECK(!sbus_link_scale_old(&sl));
+        }
+    }
+    /* A scale change goes at once, the flags unchanged. */
+    fresh(1000u);
+    sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE, (uint16_t)LINK_CAP_SBUS_OUT);
+    pass(1000u, LINK_SB_F_CH17);
+    pass(1001u, (uint8_t)(LINK_SB_F_CH17 | (2u << LINK_SB_F_SCALE_SHIFT)));
+    CHECK_EQ(iomcu.flag_writes, 2u);
+    CHECK_EQ(sbus_page_scale(&iomcu.page), 2u);
+    /* A bit the page does not have is dropped before it goes. */
+    pass(1002u, 0xF0u);
+    CHECK_EQ(iomcu.page.flags, 0u);
+}
+
+TEST_CASE(an_iomcu_before_4_56_is_sent_the_digital_channels_only_and_is_flagged)
+{
+    for (uint16_t minor = LINK_MINOR_SBUS; minor < LINK_MINOR_SBUS_SCALE;
+         ++minor) {
+        fresh(1000u);
+        iomcu.old_flags = true;
+        sbus_link_came_up(&sl, minor, (uint16_t)LINK_CAP_SBUS_OUT);
+        pass(1000u, 0u);
+        CHECK(!sbus_link_scale_old(&sl));
+        for (unsigned sc = 1u; sc < (unsigned)SBUS_SCALE_COUNT; ++sc) {
+            const uint8_t want = (uint8_t)((sc << LINK_SB_F_SCALE_SHIFT)
+                                           | LINK_SB_F_CH18);
+
+            pass(1100u + sc, want);
+            /* The write is the old one: never refused, never a scale. */
+            CHECK_EQ(iomcu.page.flags, LINK_SB_F_CH18);
+            CHECK_EQ(sbus_page_scale(&iomcu.page), 0u);
+            CHECK(sbus_link_scale_old(&sl));
+            CHECK(!sl.refused);
+        }
+        pass(1200u, 0u);
+        CHECK(!sbus_link_scale_old(&sl));
+    }
+    /* Not capable: nothing to warn about. */
+    fresh(1000u);
+    sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE, 0u);
+    pass(1000u, (uint8_t)(1u << LINK_SB_F_SCALE_SHIFT));
+    CHECK(!sbus_link_scale_old(&sl));
+    CHECK(!sbus_link_scale_old(NULL));
 }
 
 TEST_CASE(the_period_holds_across_the_wrap_of_the_millisecond_clock)
@@ -514,6 +577,8 @@ int main(void)
 {
     RUN(an_iomcu_without_the_capability_is_sent_nothing_and_offers_no_entry);
     RUN(the_flags_are_written_when_they_change_and_each_period_after);
+    RUN(the_scale_goes_in_flags_bits_2_to_3_to_an_iomcu_of_4_56_and_reads_back);
+    RUN(an_iomcu_before_4_56_is_sent_the_digital_channels_only_and_is_flagged);
     RUN(the_period_holds_across_the_wrap_of_the_millisecond_clock);
     RUN(a_refused_write_is_not_sent_again_until_the_value_changes);
     RUN(a_write_whose_answer_is_lost_is_sent_again);
