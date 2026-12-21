@@ -321,6 +321,11 @@ bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
     if (evt->type == TOUCH_EVENT_UP) {
         s_press = -1;
         if (in && touch_event_is_tap_up(evt)) {
+            /* A refusal is also posted as an ON: the link module ends the
+             * ask at once with the reason (RXP_R_ARMED, RXP_R_REFUSED,
+             * RXP_R_PPM_OLD) and writes nothing to the IOmcu, and the
+             * footer names it.  With no link or no page the footer names
+             * that itself. */
             switch (refusal(bus)) {
             case 0:
                 rx_pass_cmd_on(port, bus);
@@ -330,12 +335,15 @@ bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
                 break;
             case 2:
                 ui_action_refused(TR(RXP_REFUSE_ARMED));
+                rx_pass_cmd_on(port, bus);
                 break;
             case 4:
                 ui_action_refused(TR(RXP_REFUSE_PPM_OLD));
+                rx_pass_cmd_on(port, bus);
                 break;
             default:
                 ui_action_refused(TR(RXP_REFUSE_BUS));
+                rx_pass_cmd_on(port, bus);
                 break;
             }
         }

@@ -466,6 +466,13 @@ and the OUTPUTS screen only post what the user taps.
   (`IOMCU TOO OLD: PPM NEEDS 4.58`; the tap on PASS-THROUGH answers
   `Pass-through: PPM needs an IOmcu of 4.58 or later.`). S.BUS and SUMD on the
   same IOmcu are asked as before.
+- A tap on PASS-THROUGH that the screen refuses (the bench ARMED, a bus the
+  IOmcu does not decode, PPM on an IOmcu before 4.58) is also posted as an ON,
+  and the link module ends it in the same pass with the reason `RXP_R_ARMED`,
+  `RXP_R_REFUSED` or `RXP_R_PPM_OLD`: no ask stands, no line is held, nothing is
+  written to the IOmcu, and the footer names the reason. A change of the line's
+  configuration under a running pass-through ends it with `RXP_R_BUS`
+  (`LINE CHANGED: TAP AGAIN`).
 - The panel sends no scale bit to an IOmcu before 4.56: `ENABLE` is 1 and the
   IOmcu decodes FUTABA. While `sbus_in_scale` is not FUTABA, the footer of
   RECEIVER says `OLD IOMCU DECODES FUTABA ONLY` in place of the idle line and

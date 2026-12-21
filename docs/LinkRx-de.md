@@ -498,6 +498,14 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   `RXP_R_PPM_OLD` (`IOMCU ZU ALT: PPM BRAUCHT 4.58`; der Tipp auf DURCHLEITUNG
   antwortet `Durchleitung: PPM braucht einen IOmcu ab 4.58.`). S.BUS und SUMD
   am selben IOmcu werden wie zuvor angefragt.
+- Ein Tipp auf DURCHLEITUNG, den der Bildschirm ablehnt (der Prüfstand ARMED,
+  ein Bus, den der IOmcu nicht decodiert, PPM bei einem IOmcu vor 4.58), wird
+  zusätzlich als EIN gesendet, und das Link-Modul beendet es im selben Durchlauf
+  mit dem Grund `RXP_R_ARMED`, `RXP_R_REFUSED` oder `RXP_R_PPM_OLD`: keine
+  Anfrage steht, keine Leitung wird gehalten, nichts geht an den IOmcu, und die
+  Fußleiste nennt den Grund. Eine Änderung der Konfiguration der Leitung unter
+  einer laufenden Durchleitung beendet sie mit `RXP_R_BUS` (`LEITUNG GEÄNDERT:
+  NEU TIPPEN`).
 - Das Panel sendet an einen IOmcu vor 4.56 kein Skalabit: `ENABLE` ist 1, und
   der IOmcu decodiert FUTABA. Solange `sbus_in_scale` nicht FUTABA ist, sagt die
   Fußzeile von RECEIVER `ALTER IOMCU LIEST NUR FUTABA` statt der Leerlaufzeile

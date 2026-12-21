@@ -67,8 +67,9 @@ typedef enum {
     RXP_R_NONE = 0, /**< nothing: off by the user's tap, or never on         */
     RXP_R_LINE,     /**< the line did not listen on the asked port and bus
                          within RXP_LINK_OPEN_MS                             */
-    RXP_R_ARMED,    /**< ENABLE 1 refused: the bank is ARMED                 */
-    RXP_R_REFUSED,  /**< ENABLE 1 refused for the line or the bus            */
+    RXP_R_ARMED,    /**< ON with the bank ARMED, or ENABLE 1 refused for it   */
+    RXP_R_REFUSED,  /**< ON on a bus the IOmcu does not decode, or ENABLE 1
+                         refused for the line or the bus                    */
     RXP_R_CUT,      /**< the IOmcu cut it: a stop, a CLOSE, a lost link      */
     RXP_R_STOP,     /**< the panel's own stop                                */
     RXP_R_LINK,     /**< the link went down                                  */

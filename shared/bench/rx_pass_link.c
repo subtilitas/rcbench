@@ -275,8 +275,12 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
         }
     }
     l->want_us = want_us;
-    if (cmd == 1u && l->stop_count == NULL) {
-        /* No count of STOPs to hold the ON against: nothing is enabled. */
+    if (cmd == 1u && (l->stop_count == NULL
+                      || (bus != (uint8_t)RXBUS_SBUS
+                          && bus != (uint8_t)RXBUS_SUMD
+                          && bus != (uint8_t)RXBUS_PPM))) {
+        /* No count of STOPs to hold the ON against, or a bus the IOmcu does
+         * not decode (it would refuse ENABLE 1): nothing is enabled. */
         l->want_on = false;
         l->ran = false;
         l->reason = (uint8_t)RXP_R_REFUSED;
@@ -285,6 +289,12 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
         l->want_on = false;
         l->ran = false;
         l->reason = (uint8_t)(l->up ? RXP_R_NO_PAGE : RXP_R_LINK);
+    } else if (cmd == 1u && l->armed) {
+        /* The bench is ARMED: ENABLE 1 would be refused with BUSY.  The ask
+         * ends here with its reason and no line is held for it. */
+        l->want_on = false;
+        l->ran = false;
+        l->reason = (uint8_t)RXP_R_ARMED;
     } else if (cmd == 1u && bus == (uint8_t)RXBUS_PPM && !l->ppm_ok) {
         /* An IOmcu before 4.58 refuses bus 7 in ENABLE: it is not asked. */
         l->want_on = false;

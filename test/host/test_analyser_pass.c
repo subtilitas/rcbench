@@ -187,11 +187,12 @@ TEST_CASE(an_on_that_cannot_work_is_refused_and_says_why)
     f.armed = true;
     rxp_ui_feed(&f);
     CHECK(tap_switch(0u, 0u));
-    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    /* Posted for the link module to end with its reason (RXP_R_ARMED). */
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
     f.armed = false;
     rxp_ui_feed(&f);
-    CHECK(tap_switch(0u, 1u));                           /* CRSF: not decoded here */
-    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    CHECK(tap_switch(0u, (uint8_t)RXBUS_CRSF));          /* not decoded here */
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
     CHECK(tap_switch(0u, 0u));
     CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
 }
@@ -208,7 +209,7 @@ TEST_CASE(ppm_is_offered_to_an_iomcu_of_4_58_and_refused_before_it)
     f.ppm_old = true;
     rxp_ui_feed(&f);
     CHECK(tap_switch(0u, (uint8_t)RXBUS_PPM));
-    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);          /* the link refuses it */
     /* S.BUS and SUMD are still taken by the same IOmcu. */
     CHECK(tap_switch(0u, (uint8_t)RXBUS_SBUS));
     CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
@@ -216,12 +217,150 @@ TEST_CASE(ppm_is_offered_to_an_iomcu_of_4_58_and_refused_before_it)
     CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
     /* A bus the IOmcu does not decode at all is refused as before. */
     CHECK(tap_switch(0u, (uint8_t)RXBUS_CRSF));
-    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
     CHECK(strstr(TR(RXP_REFUSE_PPM_OLD), "4.58") != NULL);
     CHECK(strstr(TR(RXP_REFUSE_BUS), "PPM") != NULL);
     ui_text_set_language(UI_LANG_DE);
     CHECK(strstr(TR(RXP_REFUSE_PPM_OLD), "4.58") != NULL);
     CHECK(strstr(TR(RXP_REFUSE_BUS), "PPM") != NULL);
+}
+
+/* The panel's side of a tap: the link module takes the posted command, the
+ * control task serves it, and the feed goes back to the screen.  The IOmcu
+ * answers every read with zeros and counts every write. */
+static unsigned g_link_writes;
+
+static int xchg_zero(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
+{
+    (void)ctx;
+    if (x->write) {
+        ++g_link_writes;
+    } else {
+        memset(regs, 0, (size_t)x->n * sizeof(regs[0]));
+    }
+    return RX_LINK_ACK;
+}
+
+static uint32_t no_stops(void)
+{
+    return 0u;
+}
+
+/* A tap on the switch for @p bus with the IOmcu at @p minor and the bench
+ * ARMED or not; returns the footer's reason text. */
+static const char *tap_through_link(uint16_t minor, bool armed, uint8_t bus,
+                                    rx_pass_link_t *l, char *buf, size_t cap)
+{
+    rx_pass_feed_t f;
+    uint8_t port = 0u;
+    uint8_t cbus = 0u;
+    uint16_t map[LINK_RP_CHANNELS];
+
+    fresh();
+    memset(map, 0, sizeof(map));
+    g_link_writes = 0u;
+    rx_pass_link_init(l);
+    rx_pass_link_set_stop_source(l, no_stops);
+    rx_pass_link_came_up(l, minor, LINK_CAP_RECEIVER);
+    rx_pass_link_set_armed(l, armed);
+    rx_pass_link_feed(l, &f);
+    rxp_ui_feed(&f);
+    CHECK(tap_switch(0u, bus));
+    const unsigned cmd = rx_pass_cmd_poll(&port, &cbus);
+
+    if (cmd != 0u) {
+        rx_pass_link_ask(l, cmd, port, cbus, map, false, 1000u);
+    }
+    for (uint32_t t = 1000u; t < 1400u; t += 5u) {
+        (void)rx_pass_link_service(l, t, !armed, false, xchg_zero, NULL);
+    }
+    rx_pass_link_feed(l, &f);
+    rxp_ui_feed(&f);
+    CHECK(!f.want_on);
+    CHECK(!rx_pass_link_wants_line(l));
+    (void)rxp_reason_text(&f, buf, cap);
+    return buf;
+}
+
+TEST_CASE(a_tap_on_ppm_with_an_iomcu_before_4_58_names_the_reason_in_the_footer_and_writes_nothing)
+{
+    rx_pass_link_t l;
+    char buf[48];
+
+    for (int lang = 0; lang < 2; ++lang) {
+        (void)tap_through_link(57u, false, (uint8_t)RXBUS_PPM, &l, buf,
+                               sizeof(buf));
+        ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
+        (void)rxp_reason_text(rxp_ui_state(), buf, sizeof(buf));
+        CHECK(strstr(buf, "PPM") != NULL);
+        CHECK(strstr(buf, "4.58") != NULL);
+        CHECK_EQ(strcmp(buf, TR(RXP_WHY_PPM_OLD)), 0);
+        CHECK_EQ(rxp_ui_state()->reason, (uint8_t)RXP_R_PPM_OLD);
+        CHECK_EQ(g_link_writes, 0u);
+    }
+    ui_text_set_language(UI_LANG_EN);
+    /* 4.58 is asked: the same tap holds the line and sends ENABLE later. */
+    {
+        rx_pass_feed_t f;
+        uint8_t port = 0u;
+        uint8_t cbus = 0u;
+        const uint16_t map[LINK_RP_CHANNELS] = { 0u };
+
+        fresh();
+        rx_pass_link_init(&l);
+        rx_pass_link_set_stop_source(&l, no_stops);
+        rx_pass_link_came_up(&l, 58u, LINK_CAP_RECEIVER);
+        rx_pass_link_feed(&l, &f);
+        rxp_ui_feed(&f);
+        CHECK(tap_switch(0u, (uint8_t)RXBUS_PPM));
+        const unsigned cmd = rx_pass_cmd_poll(&port, &cbus);
+
+        CHECK_EQ(cmd, 1u);
+        rx_pass_link_ask(&l, cmd, port, cbus, map, false, 1000u);
+        CHECK(rx_pass_link_wants_line(&l));
+    }
+}
+
+TEST_CASE(a_tap_with_the_bench_armed_names_the_reason_in_the_footer_and_writes_nothing)
+{
+    rx_pass_link_t l;
+    char buf[48];
+
+    (void)tap_through_link(58u, true, (uint8_t)RXBUS_SBUS, &l, buf,
+                           sizeof(buf));
+    CHECK_EQ(strcmp(buf, TR(RXP_WHY_ARMED)), 0);
+    CHECK_EQ(rxp_ui_state()->reason, (uint8_t)RXP_R_ARMED);
+    CHECK_EQ(g_link_writes, 0u);
+}
+
+TEST_CASE(a_tap_on_a_bus_the_iomcu_does_not_decode_names_the_reason_and_writes_nothing)
+{
+    rx_pass_link_t l;
+    char buf[48];
+
+    (void)tap_through_link(58u, false, (uint8_t)RXBUS_CRSF, &l, buf,
+                           sizeof(buf));
+    CHECK_EQ(strcmp(buf, TR(RXP_WHY_REFUSED)), 0);
+    CHECK_EQ(rxp_ui_state()->reason, (uint8_t)RXP_R_REFUSED);
+    CHECK_EQ(g_link_writes, 0u);
+}
+
+TEST_CASE(every_reason_an_ask_can_end_with_has_a_footer_text_of_its_own)
+{
+    rx_pass_feed_t f = base();
+    char seen[(unsigned)RXP_R_COUNT][48];
+
+    fresh();
+    ui_text_set_language(UI_LANG_EN);
+    for (unsigned r = 1u; r < (unsigned)RXP_R_COUNT; ++r) {
+        f.reason = (uint8_t)r;
+        CHECK(rxp_reason_text(&f, seen[r], sizeof(seen[r])));
+        /* Not the idle line, and no two reasons share a text. */
+        CHECK(strcmp(seen[r], TR(RXP_WHY_IDLE)) != 0);
+        for (unsigned q = 1u; q < r; ++q) {
+            CHECK(strcmp(seen[r], seen[q]) != 0);
+        }
+    }
 }
 
 TEST_CASE(the_changed_flag_follows_the_report_the_map_and_the_press)
@@ -585,6 +724,10 @@ int main(void)
     RUN(off_acts_on_the_press_and_is_never_refused);
     RUN(an_on_that_cannot_work_is_refused_and_says_why);
     RUN(ppm_is_offered_to_an_iomcu_of_4_58_and_refused_before_it);
+    RUN(a_tap_on_ppm_with_an_iomcu_before_4_58_names_the_reason_in_the_footer_and_writes_nothing);
+    RUN(a_tap_with_the_bench_armed_names_the_reason_in_the_footer_and_writes_nothing);
+    RUN(a_tap_on_a_bus_the_iomcu_does_not_decode_names_the_reason_and_writes_nothing);
+    RUN(every_reason_an_ask_can_end_with_has_a_footer_text_of_its_own);
     RUN(the_changed_flag_follows_the_report_the_map_and_the_press);
     RUN(the_footer_draws_the_switch_and_the_state_in_both_languages);
     RUN(the_list_names_each_mapped_output_and_says_when_none_is);
