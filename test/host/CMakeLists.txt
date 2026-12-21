@@ -853,6 +853,10 @@ foreach(suite outputs_view outputs_node help_outputs dial_nav_hold pin_take
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 endforeach()
+# RAW DATA on PPM: the widths view's geometry and drawing (analyser_raw_int.h).
+rcbench_suite(analyser_raw)
+target_include_directories(test_analyser_raw PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 # The session's suites read its state through its private seam, esc_wire_int.h.
 foreach(suite esc_wire_panel esc_wire_rows esc_wire_write esc_wire_stages esc_wire_screens
         esc_wire_walk esc_wire_press esc_wire_node)

@@ -428,7 +428,7 @@ TEST_CASE(raw_data_on_ppm_names_the_bytes_as_slot_widths_not_a_frame_gap)
         tap(250, 30);
         g_scr->render(&cb, 0);
         CHECK(memcmp(fa, fb, sizeof(fa)) != 0);
-        CHECK(strstr(ui_tr(TX_AN_BYTES_PPM), "%u") != NULL);
+        CHECK(strstr(ui_tr(TX_AN_PPM_FRAME), "%u") != NULL);
     }
     ui_text_set_language(UI_LANG_EN);
 }

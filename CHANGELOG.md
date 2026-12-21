@@ -37,6 +37,12 @@ history is in git.
   takes 2 blocks, so frames under 20ms exceed the 100 blocks a second the IOmcu
   hands the panel: documented limit, no change to the edge format. RAW DATA
   holds the slot widths.
+- RECEIVER, RAW DATA on PPM: lists the sync slot, the mark with its polarity
+  and one entry a slot (`CH01 1500us`, 8 to a column, 4 to 16 channels), and
+  under them the channel count and the frame length; the decoder line names
+  its second counter BAD SLOT. `rxbus_raw_widths()` tells the screen which
+  buses hold widths. The blocks keep the one layout of
+  `analyser_screen_raw_layout()`.
 - Link 4.58: `RX_PASS` decodes bus 7, the PPM (pulse-position modulation) sum
   signal, on the IOmcu (`LINK_MINOR_RX_PASS_PPM`) and drives the mapped PWM
   outputs from the slots, 700us to 2300us, 1000us to 2000us onto the output's

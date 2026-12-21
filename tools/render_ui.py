@@ -565,6 +565,10 @@ SCREENS = {
     # the lanes' card, and the bus list on an IOmcu that takes no PPM.
     "analyser-ppm": ("analyser-ppm.png", "analyser", "dark"),
     "analyser-ppm-list": ("analyser-ppm-list.png", "analyser", "dark"),
+    # RAW DATA on PPM: the slots' widths, the sync slot and the mark; 8
+    # channels with a positive mark, and 16 channels with a negative one.
+    "analyser-raw-ppm": ("analyser-raw-ppm.png", "analyser", "dark"),
+    "analyser-raw-ppm16": ("analyser-raw-ppm16.png", "analyser", "dark"),
     # AUTO: a bus on trial with no frame yet, and a bus found and live.
     "analyser-auto": ("analyser-auto.png", "analyser", "dark"),
     "analyser-auto-found": ("analyser-auto-found.png", "analyser", "dark"),

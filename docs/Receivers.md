@@ -162,21 +162,49 @@ dropped them (LOST, DROPPED).
 
 ![RAW DATA with the line counters](img/analyser-raw-lineerr.png)
 
-On PPM the bytes are not line bytes: the byte count line reads `37 bytes:
-slot widths in us, sync, mark, polarity` and the grid holds the newest frame as
-2 bytes a slot, low byte first, for each channel, then the sync slot, the mark
-width and one polarity byte (1 when the mark is the low level). A frame of 16
-channels is 37 bytes, a frame of 8 channels 21. BYTES counts the line's bytes,
-2 for each edge.
+On PPM the view lists widths, not line bytes. The sync slot and the mark are
+the first two rows of the grid, then one entry a slot, down the left column
+for channels 1 to 8 and down the right one for channels 9 to 16:
 
-The blocks of RAW DATA have places of their own: the byte grid in the left
-278px from body y 112, the list of the outputs the receiver drives
+```
+SYNC 5047us
+MARK 300us, negative
+CH01 1500us    CH09 1500us
+CH02 1513us    CH10 1500us
+```
+
+- SYNC is the sync slot's width. The sync slot includes its mark.
+- MARK is the mean width of the short level in the frame, and the polarity
+  names that level: positive when the mark is high, negative when it is low.
+  The polarity is a finding of the decoder; it is not a setting.
+- CHnn is the channel's slot in us, measured from one rising edge to the next.
+  The first column is slots 1 to 8, the second slots 9 to 16.
+- The line under the grid reads the channel count and the frame's length, for
+  example `8 channels, frame 22500us`. The length is the sum of the slots and
+  the sync slot. The line replaces the byte count and the frame gap, which PPM
+  has none of.
+- The decoder line reads RESYNC and BAD SLOT, as the state card does.
+
+The raw bytes behind the view are 2 bytes a slot, low byte first, for each
+channel, then the sync slot, the mark width and one polarity byte (1 when the
+mark is the low level): 5 + 2 n bytes, 37 for 16 channels and 21 for 8. They
+are not shown. BYTES counts the line's bytes, 2 for each edge. A frame of
+fewer than 5 bytes is drawn as no frame.
+
+![RAW DATA on PPM, 8 channels, positive mark](img/analyser-raw-ppm.png)
+
+![RAW DATA on PPM, 16 channels, negative mark](img/analyser-raw-ppm16.png)
+
+The blocks of RAW DATA have places of their own: the byte grid, or the widths
+of PPM, in the left 278px from body y 112, the list of the outputs the receiver drives
 ([Receiver to PWM outputs](#receiver-to-pwm-outputs)) from x 308, and the four
 lines (byte count, decoder counters, two lines of line counters) under both,
 from y 300 at a 20px pitch. The lines end at y 376, above the PROG 5V box
 at y 380. The byte rows are 24px apart up to 8 rows (64 bytes) and 18px apart
 beyond, so a frame of up to 72 bytes (SUMD 69, CRSF 64, EX Bus 32, S.BUS 25)
-ends above y 300. The list takes 8 rows to a column, two columns for 9 to 16
+ends above y 300. The PPM view takes 2 header rows and up to 8 slots to a
+column, 18px apart from 7 slots on and 24px apart below, and ends above y 300
+for any channel count from 4 to 16. The list takes 8 rows to a column, two columns for 9 to 16
 outputs. With no frame decoded the text "No data decoded yet." takes the
 grid's place and the byte count and decoder lines are not drawn.
 
@@ -276,7 +304,7 @@ ends where the next slot's mark starts; the slot's length is the channel's
 pulse width. A longer sync slot closes the frame. The bench measures a slot from
 one rising edge to the next, so the mark's level does not matter: a positive
 signal (mark high) and a negative one (mark low) give the same slots, and the
-RAW DATA bytes name the polarity found.
+RAW DATA names the polarity found.
 
 There is no specification of the signal. The decoder (`protocols/ppmin`) is
 written from two public pages, Wikipedia's article "Pulse-position modulation"

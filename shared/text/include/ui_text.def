@@ -18034,10 +18034,24 @@ UI_TEXT(RA_SERVO_HITEC, 50,
 /* ------------------------------------- RECEIVER on PPM (rxbus_ppm.c)
  * The PPM texts stand last in the table so the ids of the texts before them
  * keep their places. */
-/* The raw view's byte count on PPM, whose bytes are slot widths. */
-UI_TEXT(AN_BYTES_PPM, 68,
-    "%u bytes: slot widths in us, sync, mark, polarity",
-    "%u Bytes: Slotbreiten in us, Sync, Mark, Polarität")
+/* The raw view on PPM lists the slots' widths (analyser_raw.c): the line
+ * under the list, the sync slot's row, the mark's row and the two words of
+ * the mark's polarity. */
+UI_TEXT(AN_PPM_FRAME, 68,
+    "%u channels, frame %uus",
+    "%u Kanäle, Frame %uus")
+UI_TEXT(AN_PPM_SYNC, 30,
+    "SYNC %uus",
+    "SYNC %uus")
+UI_TEXT(AN_PPM_MARK, 30,
+    "MARK %uus, %s",
+    "MARK %uus, %s")
+UI_TEXT(AN_PPM_POS, 8,
+    "positive",
+    "positiv")
+UI_TEXT(AN_PPM_NEG, 8,
+    "negative",
+    "negativ")
 /* The reason a tap on PPM in the bus list does nothing: the IOmcu is before
  * link 4.57.  Shown as the bench's refusal line. */
 UI_TEXT(AN_PPM_NOT_OFFERED, 110,

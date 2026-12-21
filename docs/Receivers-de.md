@@ -173,21 +173,52 @@ Panel sie verloren haben (LOST, DROPPED).
 
 ![ROHDATEN mit den Leitungszählern](img/de/analyser-raw-lineerr.png)
 
-Bei PPM sind die Bytes keine Leitungsbytes: Die Zeile der Bytezahl lautet
-`37 Bytes: Slotbreiten in us, Sync, Mark, Polarität`, und das Gitter enthält den
-neuesten Frame als 2 Bytes je Slot, niederwertiges Byte zuerst, für jeden Kanal,
-danach den Sync-Slot, die Breite der Mark und ein Polaritätsbyte (1, wenn die
-Mark der niedrige Pegel ist). Ein Frame von 16 Kanälen hat 37 Bytes, ein Frame
-von 8 Kanälen 21. BYTES zählt die Bytes der Leitung, 2 je Flanke.
+Bei PPM listet die Ansicht Breiten, keine Leitungsbytes. Der Sync-Slot und die
+Mark sind die ersten zwei Zeilen des Gitters, danach folgt ein Eintrag je Slot,
+in der linken Spalte für die Kanäle 1 bis 8, in der rechten für die Kanäle 9
+bis 16:
 
-Die Blöcke von ROHDATEN haben feste Plätze: das Bytegitter in den linken
-278px ab Körper-y 112, die Liste der Ausgänge, die der Empfänger steuert
+```
+SYNC 5047us
+MARK 300us, negativ
+CH01 1500us    CH09 1500us
+CH02 1513us    CH10 1500us
+```
+
+- SYNC ist die Breite des Sync-Slots. Der Sync-Slot schließt seine Mark ein.
+- MARK ist die mittlere Breite des kurzen Pegels im Frame, und die Polarität
+  nennt diesen Pegel: positiv, wenn die Mark hoch ist, negativ, wenn sie niedrig
+  ist. Die Polarität ist ein Befund des Decoders, keine Einstellung.
+- CHnn ist der Slot des Kanals in us, von einer steigenden Flanke zur nächsten
+  gemessen. Die erste Spalte enthält die Slots 1 bis 8, die zweite die
+  Slots 9 bis 16.
+- Die Zeile unter dem Gitter nennt die Kanalzahl und die Länge des Frames, zum
+  Beispiel `8 Kanäle, Frame 22500us`. Die Länge ist die Summe der Slots und des
+  Sync-Slots. Die Zeile ersetzt die Bytezahl und die Framelücke, die PPM nicht
+  hat.
+- Die Decoderzeile zeigt RESYNC und BAD SLOT, wie das Zustandsfeld.
+
+Die Rohbytes hinter der Ansicht sind 2 Bytes je Slot, niederwertiges Byte
+zuerst, für jeden Kanal, danach der Sync-Slot, die Breite der Mark und ein
+Polaritätsbyte (1, wenn die Mark der niedrige Pegel ist): 5 + 2 n Bytes, 37 bei
+16 Kanälen und 21 bei 8. Sie werden nicht angezeigt. BYTES zählt die Bytes der
+Leitung, 2 je Flanke. Ein Frame von weniger als 5 Bytes wird wie kein Frame
+gezeichnet.
+
+![ROHDATEN bei PPM, 8 Kanäle, positive Mark](img/de/analyser-raw-ppm.png)
+
+![ROHDATEN bei PPM, 16 Kanäle, negative Mark](img/de/analyser-raw-ppm16.png)
+
+Die Blöcke von ROHDATEN haben feste Plätze: das Bytegitter, bei PPM die Breiten,
+in den linken 278px ab Körper-y 112, die Liste der Ausgänge, die der Empfänger steuert
 ([Empfänger auf PWM-Ausgängen](#empfänger-auf-pwm-ausgängen)), ab x 308 und die
 vier Zeilen (Bytezahl, Decoderzähler, zwei Zeilen Leitungszähler) unter
 beiden, ab y 300 im Abstand von 20px. Die Zeilen enden bei y 376, über dem
 Feld PROG 5V bei y 380. Die Byte-Zeilen stehen bis zu 8 Zeilen (64 Bytes)
 24px auseinander, darüber 18px, sodass ein Frame von bis zu 72 Bytes (SUMD 69,
-CRSF 64, EX Bus 32, S.BUS 25) über y 300 endet. Die Liste hat 8 Zeilen je
+CRSF 64, EX Bus 32, S.BUS 25) über y 300 endet. Die PPM-Ansicht belegt 2
+Kopfzeilen und bis zu 8 Slots je Spalte, ab 7 Slots 18px und darunter 24px
+auseinander, und endet bei jeder Kanalzahl von 4 bis 16 über y 300. Die Liste hat 8 Zeilen je
 Spalte, zwei Spalten für 9 bis 16 Ausgänge. Ohne dekodierten Frame steht der
 Text "Noch keine Daten dekodiert." an der Stelle des Gitters; die Zeilen der
 Bytezahl und des Decoders entfallen.
@@ -293,7 +324,7 @@ beginnt; die Länge des Slots ist die Pulsbreite des Kanals. Ein längerer
 Sync-Slot schließt den Frame. Die Bench misst einen Slot von einer steigenden
 Flanke zur nächsten, deshalb spielt der Pegel der Mark keine Rolle: Ein
 positives Signal (Mark hoch) und ein negatives (Mark niedrig) ergeben dieselben
-Slots, und die ROHDATEN-Bytes nennen die gefundene Polarität.
+Slots, und ROHDATEN nennt die gefundene Polarität.
 
 Es gibt keine Spezifikation des Signals. Der Decoder (`protocols/ppmin`) ist aus
 zwei öffentlichen Seiten geschrieben, dem Wikipedia-Artikel "Pulse-position

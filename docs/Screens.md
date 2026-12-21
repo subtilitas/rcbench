@@ -4062,7 +4062,7 @@ The 260px state card on the right shows the state in 20 x 36, followed
 by up to three lines of 12 x 24 explanation. BUS, RATE, FRAMES, RESYNC,
 BAD TAIL (BAD CRC on a bus whose frames end in a CRC, BAD SLOT on PPM) and LINE ERR use 26px rows. CH17 and CH18 are 36px lamps side by
 side that light when the channel is set; they are not interactive and are drawn for S.BUS only. CHANNELS and RAW DATA are
-150 x 48px tabs. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes,
+150 x 48px tabs. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes (on PPM the sync slot, the mark with its polarity and one entry `CHnn 1500us` a slot, 8 to a column, 4 to 16 channels),
 the decoder counts and the line counts (PARITY, FRAMING, LOST, DROPPED, BYTES, BURSTS; [RAW DATA](Receivers.md#raw-data)) in 8 x 16, and the list of the outputs the receiver drives
 (below). The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
@@ -4097,9 +4097,12 @@ is not listening. The state line under LIVE reads `No failsafe flag on PPM.`
 PPM is offered to an IOmcu of link 4.57 or later. On an older one the PPM row of
 the bus list is set apart in a dim colour and a tap on it chooses nothing; the
 notice reads `PPM needs an IOmcu of link 4.57 or later. Update the IOmcu.`
-([PPM](Receivers.md#ppm)).
+([PPM](Receivers.md#ppm)). RAW DATA on PPM lists the widths of the newest frame
+in us, not its bytes ([RAW DATA](Receivers.md#raw-data)).
 
 ![Receiver on PPM](img/analyser-ppm.png)
+
+![RAW DATA on PPM, 16 channels](img/analyser-raw-ppm16.png)
 
 ![The bus list on an IOmcu before link 4.57](img/analyser-ppm-list.png)
 
