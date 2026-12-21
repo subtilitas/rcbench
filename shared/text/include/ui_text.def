@@ -1729,15 +1729,6 @@ UI_TEXT(AN_NOTHING_YET, 68,
 UI_TEXT(AN_BYTES, 68,
     "%u bytes; the decoder ends a frame at a %uus silence",
     "%u Bytes; der Decoder beendet einen Frame nach %uus Stille")
-/* The raw view's byte count on PPM, whose bytes are slot widths. */
-UI_TEXT(AN_BYTES_PPM, 68,
-    "%u bytes: slot widths in us, sync, mark, polarity",
-    "%u Bytes: Slotbreiten in us, Sync, Mark, Polarität")
-/* The reason a tap on PPM in the bus list does nothing: the IOmcu is before
- * link 4.57.  Shown as the bench's refusal line. */
-UI_TEXT(AN_PPM_NOT_OFFERED, 110,
-    "PPM needs an IOmcu of link 4.57 or later. Update the IOmcu.",
-    "PPM braucht einen IOmcu ab Link 4.57. Den IOmcu updaten.")
 /* The bus face and the BUS row while the bus is searched for: the face's
  * entry for the search, the row while a bus is on trial, and while one was
  * found; then the state's line.  The names are those of the bus list. */
@@ -1776,11 +1767,6 @@ UI_TEXT(AN_DIGITAL, 23,
 UI_TEXT(AN_WHY_SILENT, 0,
     "No signal on the wire.",
     "Kein Signal auf der Leitung.")
-/* PPM carries no failsafe flag: the line under LIVE says so.  The line is
- * drawn in three rows of 19 cells. */
-UI_TEXT(AN_WHY_LIVE_PPM, 57,
-    "No failsafe flag on PPM.",
-    "PPM kennt kein Failsafe-Flag.")
 UI_TEXT(AN_WHY_FAILSAFE, 0,
     "These are fallback values.",
     "Dies sind Ersatzwerte.")
@@ -1810,10 +1796,6 @@ UI_TEXT(AN_WHY_UNSAFE, 57,
 UI_TEXT(AN_WHY_NO_PIN, 57,
     "This port has no pin to hand over.",
     "Dieser Port hat keinen Pin.")
-/* PPM chosen and the IOmcu is before link 4.57: bus 7 is never sent. */
-UI_TEXT(AN_WHY_NO_PPM, 57,
-    "This IOmcu takes no PPM. Update it.",
-    "IOmcu ohne PPM. Bitte updaten.")
 UI_TEXT(AN_WHY_REFUSED, 57,
     "The IOmcu refused the line. Tap to retry.",
     "IOmcu lehnt die Leitung ab. Tippen für neuen Versuch.")
@@ -1883,16 +1865,6 @@ UI_TEXT(AN_STAT_LQ, 0,
 UI_TEXT(AN_STAT_SNR, 0,
     "SNR",
     "SNR")
-/* PPM's own counter, under the digital channels' place: frames the decoder
- * dropped because a record of edges was lost or dropped on the way. */
-UI_TEXT(AN_STAT_CUT, 0,
-    "FRAMES DROPPED",
-    "FRAMES VERLOREN")
-/* PPM's last decoder counter, for the slots outside their range and the
- * frames whose channel count the lock does not hold. */
-UI_TEXT(AN_STAT_BAD_SLOT, 0,
-    "BAD SLOT",
-    "BAD SLOT")
 /* The same counter for the buses whose frames end in a CRC. */
 UI_TEXT(AN_STAT_BAD_CRC, 0,
     "BAD CRC",
@@ -18049,6 +18021,38 @@ UI_TEXT(RA_SERVO, 50,
 UI_TEXT(RA_SERVO_HITEC, 50,
     "SERVO HITEC %s",
     "SERVO HITEC %s")
+
+/* ------------------------------------- RECEIVER on PPM (rxbus_ppm.c)
+ * The PPM texts stand last in the table so the ids of the texts before them
+ * keep their places. */
+/* The raw view's byte count on PPM, whose bytes are slot widths. */
+UI_TEXT(AN_BYTES_PPM, 68,
+    "%u bytes: slot widths in us, sync, mark, polarity",
+    "%u Bytes: Slotbreiten in us, Sync, Mark, Polarität")
+/* The reason a tap on PPM in the bus list does nothing: the IOmcu is before
+ * link 4.57.  Shown as the bench's refusal line. */
+UI_TEXT(AN_PPM_NOT_OFFERED, 110,
+    "PPM needs an IOmcu of link 4.57 or later. Update the IOmcu.",
+    "PPM braucht einen IOmcu ab Link 4.57. Den IOmcu updaten.")
+/* PPM carries no failsafe flag: the line under LIVE says so.  The line is
+ * drawn in three rows of 19 cells. */
+UI_TEXT(AN_WHY_LIVE_PPM, 57,
+    "No failsafe flag on PPM.",
+    "PPM kennt kein Failsafe-Flag.")
+/* PPM chosen and the IOmcu is before link 4.57: bus 7 is never sent. */
+UI_TEXT(AN_WHY_NO_PPM, 57,
+    "This IOmcu takes no PPM. Update it.",
+    "IOmcu ohne PPM. Bitte updaten.")
+/* PPM's own counter, under the digital channels' place: frames the decoder
+ * dropped because a record of edges was lost or dropped on the way. */
+UI_TEXT(AN_STAT_CUT, 0,
+    "FRAMES DROPPED",
+    "FRAMES VERLOREN")
+/* PPM's last decoder counter, for the slots outside their range and the
+ * frames whose channel count the lock does not hold. */
+UI_TEXT(AN_STAT_BAD_SLOT, 0,
+    "BAD SLOT",
+    "BAD SLOT")
 
 /* Slice 8: the limit run on a Hitec servo (servo_limrun.h, "Servo
  * families"): its reason, its report's lines. */

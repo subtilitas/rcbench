@@ -45,7 +45,6 @@ static void take_frame(rxbus_ppm_t *p, const ppmin_frame_t *f,
                        rxbus_frame_t *out)
 {
     uint32_t sum = 0u;
-    uint32_t sync;
     uint8_t *at = p->raw;
 
     for (unsigned i = 0u; i < f->n; ++i) {
@@ -53,8 +52,9 @@ static void take_frame(rxbus_ppm_t *p, const ppmin_frame_t *f,
         at += 2;
         sum += f->slot_us[i];
     }
-    sync = f->frame_us > sum ? f->frame_us - sum : 0u;
-    put16(at, (uint16_t)(sync > 0xFFFFu ? 0xFFFFu : sync));
+    /* frame_us is the slots plus the sync slot, which is two intervals of at
+     * most 32767us: the difference fits 16 bits. */
+    put16(at, (uint16_t)(f->frame_us - sum));
     put16(at + 2, f->mark_us);
     at[4] = f->negative ? 1u : 0u;
     p->raw_len = 5u + 2u * f->n;

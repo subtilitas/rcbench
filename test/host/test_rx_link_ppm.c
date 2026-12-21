@@ -375,6 +375,31 @@ TEST_CASE(the_ppm_card_names_its_counters_and_the_state_lines_name_the_failsafe_
     settings_set(SET_RX_BUS, 1.0f);
 }
 
+TEST_CASE(each_decoder_counter_alone_reaches_the_screen_without_a_frame)
+{
+    rx_link_feed_t f;
+    rxbus_stats_t st;
+
+    screen_fresh();
+    memset(&f, 0, sizeof(f));
+    f.status = RX_LINK_S_RUN;
+    f.bus = (uint8_t)RXBUS_PPM;
+    analyser_screen_feed(&f);
+    f.stats.resyncs = 2u;
+    analyser_screen_feed(&f);
+    analyser_screen_stats(&st);
+    CHECK_EQ(st.resyncs, 2u);
+    f.stats.bad_tail = 3u;                  /* BAD SLOT alone */
+    analyser_screen_feed(&f);
+    analyser_screen_stats(&st);
+    CHECK_EQ(st.bad_tail, 3u);
+    f.stats.cut = 4u;                       /* FRAMES DROPPED alone */
+    analyser_screen_feed(&f);
+    analyser_screen_stats(&st);
+    CHECK_EQ(st.cut, 4u);
+    CHECK_EQ(st.resyncs, 2u);
+}
+
 TEST_CASE(raw_data_on_ppm_names_the_bytes_as_slot_widths_not_a_frame_gap)
 {
     static gfx_color_t fa[1024 * 600], fb[1024 * 600];
@@ -612,6 +637,7 @@ int main(void)
     RUN(ppm_is_the_last_row_of_the_bus_list_and_chooses_value_8_on_an_iomcu_that_takes_it);
     RUN(an_iomcu_before_4_57_does_not_offer_ppm_and_the_tap_chooses_nothing);
     RUN(the_ppm_card_names_its_counters_and_the_state_lines_name_the_failsafe_and_the_old_iomcu);
+    RUN(each_decoder_counter_alone_reaches_the_screen_without_a_frame);
     RUN(raw_data_on_ppm_names_the_bytes_as_slot_widths_not_a_frame_gap);
     RUN(has_ppm_is_the_receiver_pages_and_minor_57);
     RUN(bus_7_is_not_sent_to_an_iomcu_before_4_57);

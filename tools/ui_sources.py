@@ -223,7 +223,6 @@ SOURCES = [
     "shared/rxbus/rxbus_sumd.c",
     "shared/rxbus/rxbus_crsf.c",
     "shared/rxbus/rxbus_exbus.c",
-    "shared/rxbus/rxbus_ppm.c",
     "shared/rxbus/rxbus_set.c",
     "shared/ui/rx_auto.c",
     "shared/ui/balance_screen.c",
@@ -515,7 +514,6 @@ SOURCES = [
     "protocols/sumd/sumd.c",
     "protocols/crsf/crsf.c",
     "protocols/exbus/exbus.c",
-    "protocols/ppmin/ppmin.c",
     "protocols/dshot/dshot_telem.c",
     "shared/outputs/outputs.c",
     "shared/outputs/outputs_pages.c",
@@ -539,6 +537,9 @@ SOURCES = [
     # The servo node's page tunnel (rio.c): the batch port and its host.
     "shared/link/link_host.c",
     "shared/link/link_port.c",
+    # The PPM bus stands last so the objects before it keep their places.
+    "shared/rxbus/rxbus_ppm.c",
+    "protocols/ppmin/ppmin.c",
 ]
 
 INCLUDES = [

@@ -212,6 +212,72 @@ TEST_CASE(a_resync_drops_a_half_edge_and_counts_the_frame_it_cut)
     CHECK_EQ(st.cut, 1u);
 }
 
+TEST_CASE(a_resync_after_the_first_sync_slot_cuts_the_frame_that_has_not_begun_and_counts_it)
+{
+    rxbus_ppm_t p;
+    rxbus_t *b = rxbus_ppm_init(&p);
+    rxbus_frame_t f;
+    rxbus_stats_t st;
+    size_t n = 0u;
+
+    /* A reference edge, one short slot to set the first rise, then a sync
+     * slot of 3300us: its closing rise is noted and not yet confirmed. */
+    edge_bytes(g_buf, true, 32767u);
+    edge_bytes(g_buf + 2u, false, MARK);
+    edge_bytes(g_buf + 4u, true, 900u);
+    edge_bytes(g_buf + 6u, false, MARK);
+    edge_bytes(g_buf + 8u, true, 3000u);
+    n = 10u;
+    CHECK_EQ(feed(b, g_buf, n, &f), 0u);
+    b->ops->resync(b);
+    b->ops->stats(b, &st);
+    CHECK_EQ(st.cut, 1u);
+}
+
+TEST_CASE(a_frame_that_completes_with_no_frame_pointer_is_counted_and_kept)
+{
+    rxbus_ppm_t p;
+    rxbus_t *b = rxbus_ppm_init(&p);
+    rxbus_stats_t st;
+    uint8_t raw[RXBUS_RAW_MAX];
+    const size_t n = stream(g_buf, 5u, 8u, 1500u, true);
+    unsigned got = 0u;
+
+    for (size_t i = 0u; i < n; ++i) {
+        got += b->ops->byte(b, g_buf[i], 0u, NULL) ? 1u : 0u;
+    }
+    b->ops->stats(b, &st);
+    CHECK(got >= 1u);
+    CHECK_EQ(st.frames, got);
+    CHECK_EQ(b->ops->raw(b, raw, sizeof(raw)), 21u);
+}
+
+TEST_CASE(the_sync_slot_of_the_longest_gap_reads_back_in_the_raw_view)
+{
+    rxbus_ppm_t p;
+    rxbus_t *b = rxbus_ppm_init(&p);
+    rxbus_frame_t f;
+    uint8_t raw[RXBUS_RAW_MAX];
+    size_t n = 2u;
+
+    /* Frames of 4 channels whose sync slot is cut at 32767us on the way in:
+     * two intervals of 32767us make a slot of 65534us, the most there is. */
+    edge_bytes(g_buf, true, 32767u);
+    for (unsigned fr = 0u; fr < 5u; ++fr) {
+        for (unsigned i = 0u; i < 4u; ++i) {
+            edge_bytes(g_buf + n, false, MARK);
+            edge_bytes(g_buf + n + 2u, true, 1000u - MARK);
+            n += 4u;
+        }
+        edge_bytes(g_buf + n, false, 32767u);
+        edge_bytes(g_buf + n + 2u, true, 32767u);
+        n += 4u;
+    }
+    CHECK(feed(b, g_buf, n, &f) >= 1u);
+    CHECK_EQ(b->ops->raw(b, raw, sizeof(raw)), 13u);
+    CHECK_EQ(raw[8] | (raw[9] << 8), 65534);
+}
+
 TEST_CASE(a_stream_after_a_resync_is_decoded_again)
 {
     rxbus_ppm_t p;
@@ -305,6 +371,9 @@ int main(void)
     RUN(a_negative_signal_reports_its_polarity_in_the_raw_view);
     RUN(the_first_byte_of_an_edge_waits_for_the_second);
     RUN(a_resync_drops_a_half_edge_and_counts_the_frame_it_cut);
+    RUN(a_resync_after_the_first_sync_slot_cuts_the_frame_that_has_not_begun_and_counts_it);
+    RUN(a_frame_that_completes_with_no_frame_pointer_is_counted_and_kept);
+    RUN(the_sync_slot_of_the_longest_gap_reads_back_in_the_raw_view);
     RUN(a_stream_after_a_resync_is_decoded_again);
     RUN(bad_slots_and_glitches_reach_the_two_counters);
     RUN(reset_clears_the_counters_the_half_edge_and_the_raw_view);
