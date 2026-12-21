@@ -211,6 +211,7 @@ TEST_CASE(a_line_on_another_bus_is_not_reformatted_to_bus_7_by_an_old_panel_link
     CHECK_EQ(h.reforms, 0);
     CHECK_EQ(h.takes, 1);
     CHECK_EQ(g_p.bus, (uint8_t)RXBUS_SBUS);
+    CHECK_EQ(feed().bytes, 40u);        /* the page did read them */
     CHECK_EQ(fd.fed, 0u);
     CHECK_EQ(feed().status, RX_LINK_S_REFUSED);
     CHECK_EQ(feed().refusal, (uint8_t)LINK_RX_REF_BUS);
@@ -314,6 +315,23 @@ TEST_CASE(the_page_changes_between_bus_7_and_a_uart_bus_by_reformat)
     CHECK_EQ(h.gives, 0);                  /* the pin stayed the page's */
 }
 
+TEST_CASE(a_link_with_no_decoder_reads_the_page_and_feeds_nothing)
+{
+    ppm_fresh(LINK_PROTOCOL_MINOR);
+    rx_link_init(&g_l, NULL);
+    rx_link_came_up(&g_l, LINK_PROTOCOL_MINOR, LINK_CAP_RECEIVER);
+    rx_link_want(&g_l, true, 0u, NULL);
+    ms(40u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_RUN);
+    edge(h.now_us + 10u, 1000u, true);
+    edge(h.now_us + 310u, 300u, false);
+    run_to(h.now_us + 5000u);
+    ms(150u);
+    CHECK_EQ(feed().bytes, 4u);
+    CHECK(!feed().have);
+    CHECK_EQ(fd.fed, 0u);
+}
+
 int main(void)
 {
     RUN(has_ppm_is_the_receiver_pages_and_minor_57);
@@ -325,5 +343,6 @@ int main(void)
     RUN(a_loss_and_a_dropped_record_leave_the_decoder_a_pair_boundary);
     RUN(an_unanswered_edge_line_reads_silent_after_100ms);
     RUN(the_page_changes_between_bus_7_and_a_uart_bus_by_reformat);
+    RUN(a_link_with_no_decoder_reads_the_page_and_feeds_nothing);
     return test_summary("rx_link_ppm");
 }

@@ -93,6 +93,17 @@ static bool go_free(rx_port_t *p)
     return true;
 }
 
+/**
+ * @brief Whether the held bus is the edge bus, whose table row has the edge
+ *        flag (rxu_cfg_t::edge): bus 7.
+ * @param p the page
+ * @return true on bus 7
+ */
+static bool edge_bus(const rx_port_t *p)
+{
+    return p->bus == (uint8_t)RXU_BUS_PPM;
+}
+
 static void pump(rx_port_t *p, bool final);
 
 /**
@@ -343,7 +354,6 @@ static uint16_t sat16(uint32_t v)
 void rx_port_read(const rx_port_t *p, uint8_t off, uint8_t n, uint16_t *out)
 {
     uint16_t all[LINK_RC_COUNT];
-    const rxu_cfg_t *cfg;
     bool held;
 
     if (p == NULL || out == NULL || (unsigned)off + n > LINK_RC_COUNT) {
@@ -375,9 +385,8 @@ void rx_port_read(const rx_port_t *p, uint8_t off, uint8_t n, uint16_t *out)
     all[LINK_RC_STALE_ACKS] = sat16(p->blocks.stale_acks);
     all[LINK_RC_T_MS] = sat16(p->now_ms - p->t0_ms);
     /* An edge bus has no bit time: ERR_PPM reads 0 whatever the hook says. */
-    cfg = rxu_cfg_get(p->bus);
     all[LINK_RC_ERR_PPM] = held && p->state != (uint8_t)LINK_RX_NOT_BACK
-                                   && (cfg == NULL || !cfg->edge)
+                                   && !edge_bus(p)
                                ? sat16(p->hw.err_ppm(p->hw.ctx))
                                : 0u;
     for (unsigned i = 0u; i < n; ++i) {
@@ -411,10 +420,9 @@ static void pump(rx_port_t *p, bool final)
     bool drained = false;
 
     rxu_ev_t ev[RX_PORT_PULL_CHUNK];
-    const rxu_cfg_t *cfg = rxu_cfg_get(p->bus);
     /* An entry of the ring is a byte on a UART bus and an edge, 2 bytes, on
      * the edge bus. */
-    const unsigned per_entry = cfg != NULL && cfg->edge ? RXU_EDGE_BYTES : 1u;
+    const unsigned per_entry = edge_bus(p) ? RXU_EDGE_BYTES : 1u;
     /* The final pass takes everything the ring holds: it is bounded by the
      * ring's RXU_RING_ENTRIES entries, and the cap is twice that, for the
      * entries the line writes meanwhile. */
