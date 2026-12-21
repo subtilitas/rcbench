@@ -101,10 +101,12 @@ void analyser_screen_line(analyser_line_t *out);
 typedef struct {
     gfx_rect_t card;     /**< the left card inside its border             */
     gfx_rect_t label;    /**< LAST FRAME                                   */
-    gfx_rect_t grid;     /**< the bytes, or "No data decoded yet."         */
+    gfx_rect_t grid;     /**< the bytes, on PPM the sync, the mark and the
+                              slots' widths, or "No data decoded yet."     */
     gfx_rect_t list;     /**< the pass-through's outputs                   */
-    gfx_rect_t lines[4]; /**< the byte count, the decoder's counters, and
-                              two lines of line counters                   */
+    gfx_rect_t lines[4]; /**< the byte count (on PPM the channel count and
+                              the frame's length), the decoder's counters,
+                              and two lines of line counters               */
     gfx_rect_t box;      /**< the supply box, which clears its area
                               whether the board has it or not             */
 } analyser_raw_layout_t;
@@ -115,6 +117,8 @@ typedef struct {
  *        largest.
  * @param bus     The bus shown.
  * @param raw_len The frame's bytes; more than RXBUS_RAW_MAX count as that.
+ *                On PPM (rxbus_raw_widths()) 5 + 2 * n for n slots; a frame
+ *                of fewer than 5 bytes is drawn as none.
  * @param have    Whether a frame is held.
  * @param n_out   The mapped pass-through outputs, 0 to 16.
  * @param out     Takes the blocks; NULL does nothing.

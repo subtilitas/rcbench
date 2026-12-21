@@ -61,6 +61,11 @@ bool rxbus_tail_is_crc(rxbus_id_t id)
     return (unsigned)id < RXBUS_COUNT && k_rows[id].crc;
 }
 
+bool rxbus_raw_widths(rxbus_id_t id)
+{
+    return id == RXBUS_PPM;
+}
+
 bool rxbus_has_link(rxbus_id_t id)
 {
     return (unsigned)id < RXBUS_COUNT && k_rows[id].link;

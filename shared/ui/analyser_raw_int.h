@@ -28,6 +28,16 @@
 #define RAW_PITCH_Y 24   /**< A row of eight bytes, px. */
 #define RAW_PITCH_TIGHT 18  /**< The same for a frame of over 64 bytes, px. */
 #define RAW_ROWS_ROOMY 8    /**< The most rows that keep RAW_PITCH_Y. */
+/*
+ * The PPM view (rxbus_raw_widths()) stands in the same 240px, in place of the
+ * bytes: two rows of header (the sync slot, the mark and its polarity), then
+ * the slots in columns of RAW_PPM_COL_ROWS, the second column RAW_PPM_COL_X
+ * right of the first.
+ */
+#define RAW_PPM_HEAD_ROWS 2     /**< Header rows: SYNC, then MARK. */
+#define RAW_PPM_COL_ROWS  8     /**< Slots in a column. */
+#define RAW_PPM_COL_X     120   /**< The second column's offset, 15 cells, px. */
+#define RAW_PPM_RAW_FIXED 5u    /**< Bytes after the slots: sync, mark, polarity. */
 #define RAW_BAND_Y  300     /**< The lines under the bytes and the list: the
                                  first one's top, px. */
 #define RAW_BAND_PITCH 20   /**< Their pitch, px. */
@@ -47,6 +57,11 @@ _Static_assert(RAW_Y + (RAW_ROWS_ROOMY - 1) * RAW_PITCH_Y + 16 <= RAW_BAND_Y,
 _Static_assert(RAW_Y + ((((int)RXBUS_RAW_MAX + 7) / 8) - 1) * RAW_PITCH_TIGHT
                    + 16 <= RAW_BAND_Y,
                "the longest frame's rows end above the lines");
+_Static_assert(RAW_Y + (RAW_PPM_HEAD_ROWS + RAW_PPM_COL_ROWS - 1) * RAW_PITCH_TIGHT
+                   + 16 <= RAW_BAND_Y,
+               "the PPM view's rows end above the lines");
+_Static_assert(RAW_PPM_COL_X + 12 * 8 <= 8 * RAW_PITCH_X - 16,
+               "the PPM view's second column, 12 cells wide, ends inside the grid");
 _Static_assert(RAW_LIST_Y + 28 + 7 * 24 + 16 <= RAW_BAND_Y,
                "eight rows of the list end above the lines");
 _Static_assert(RAW_BAND_Y + (RAW_LINES - 1) * RAW_BAND_PITCH + 16 <= ANR_P5_Y,

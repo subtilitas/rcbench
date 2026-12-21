@@ -40,7 +40,61 @@ static int raw_pitch(int rows)
 }
 
 /**
- * @brief The line of the byte count and the frame gap.
+ * @brief Whether the view holds a frame it can draw: a frame was decoded and,
+ *        on a bus whose raw bytes are widths, it holds the 5 bytes after the
+ *        slots.
+ * @param bus     The bus.
+ * @param raw_len The frame's bytes.
+ * @param have    A frame was decoded.
+ * @return true when the frame is drawn.
+ */
+static bool frame_shown(rxbus_id_t bus, unsigned raw_len, bool have)
+{
+    return have && (!rxbus_raw_widths(bus) || raw_len >= RAW_PPM_RAW_FIXED);
+}
+
+/**
+ * @brief The slots a widths frame holds, as many as the 16 bits allow.
+ * @param raw_len The frame's bytes.
+ * @return 0 to RXBUS_CH_MAX.
+ */
+static unsigned ppm_slots(unsigned raw_len)
+{
+    const unsigned n = raw_len >= RAW_PPM_RAW_FIXED
+                           ? (raw_len - RAW_PPM_RAW_FIXED) / 2u : 0u;
+
+    return n < RXBUS_CH_MAX ? n : RXBUS_CH_MAX;
+}
+
+/**
+ * @brief The rows the widths view takes: the header and the slots of the
+ *        first column.
+ * @param raw_len The frame's bytes.
+ * @return The rows.
+ */
+static int ppm_rows(unsigned raw_len)
+{
+    const unsigned n = ppm_slots(raw_len);
+
+    return RAW_PPM_HEAD_ROWS
+           + (int)(n < RAW_PPM_COL_ROWS ? n : (unsigned)RAW_PPM_COL_ROWS);
+}
+
+/**
+ * @brief A 16-bit value of the raw bytes, low byte first.
+ * @param raw The bytes.
+ * @param at  Where it starts.
+ * @return The value.
+ */
+static unsigned get16(const uint8_t *raw, unsigned at)
+{
+    return (unsigned)raw[at] | ((unsigned)raw[at + 1u] << 8);
+}
+
+/**
+ * @brief The line of the byte count and the frame gap, or on a bus of
+ *        widths the line of the channel count and the frame length, at its
+ *        widest.
  * @param buf     Takes it.
  * @param n       Its size.
  * @param bus     The bus.
@@ -50,8 +104,11 @@ static void bytes_line(char *buf, size_t n, rxbus_id_t bus, unsigned raw_len)
 {
     const uint32_t gap = rxbus_gap_us(bus);
 
-    if (bus == RXBUS_PPM) {
-        snprintf(buf, n, TR(AN_BYTES_PPM), raw_len);
+    if (rxbus_raw_widths(bus)) {
+        /* The widest frame the line can read: 16 slots and a sync slot of
+         * 65535us each; the drawing passes the frame's own length. */
+        snprintf(buf, n, TR(AN_PPM_FRAME), ppm_slots(raw_len),
+                 17u * 65535u);
     } else if (gap != 0u) {
         snprintf(buf, n, TR(AN_BYTES), raw_len, (unsigned)gap);
     } else {
@@ -70,9 +127,14 @@ static void bytes_line(char *buf, size_t n, rxbus_id_t bus, unsigned raw_len)
 static void decoder_line(char *buf, size_t n, rxbus_id_t bus, uint32_t resync,
                          uint32_t tail)
 {
+    const char *label = rxbus_tail_is_crc(bus) ? TR(AN_STAT_BAD_CRC)
+                                               : TR(AN_STAT_BAD_TAIL);
+
+    if (bus == RXBUS_PPM) {
+        label = TR(AN_STAT_BAD_SLOT);
+    }
     snprintf(buf, n, "%s %u   %s %u", TR(AN_STAT_RESYNC), (unsigned)resync,
-             rxbus_tail_is_crc(bus) ? TR(AN_STAT_BAD_CRC)
-                                    : TR(AN_STAT_BAD_TAIL), (unsigned)tail);
+             label, (unsigned)tail);
 }
 
 /**
@@ -140,8 +202,9 @@ void analyser_screen_raw_layout(rxbus_id_t bus, unsigned raw_len, bool have,
     out->label = rect_of(x, ANL_LCARD_Y + 14,
                          gfx_text_width(AN_FONT_LABEL, TR(AN_LAST_FRAME), 1),
                          20);
-    if (have) {
-        const int rows = raw_rows(raw_len);
+    if (frame_shown(bus, raw_len, have)) {
+        const int rows = rxbus_raw_widths(bus) ? ppm_rows(raw_len)
+                                               : raw_rows(raw_len);
 
         out->grid = rect_of(x, RAW_Y, 8 * RAW_PITCH_X - 16,
                             (rows - 1) * raw_pitch(rows) + 16);
@@ -167,6 +230,75 @@ void analyser_screen_raw_layout(rxbus_id_t bus, unsigned raw_len, bool have,
     out->box = rect_of(UI_MARGIN, ANR_P5_Y, ANL_LCARD_W, PROG5V_BOX_H);
 }
 
+/**
+ * @brief Draws a frame of bytes: the grid of hex bytes, the first and the
+ *        last called out, and under it the line of the byte count.
+ * @param c The canvas.
+ * @param l The layout.
+ * @param v What it shows.
+ */
+static void draw_bytes(gfx_canvas_t *c, const analyser_raw_layout_t *l,
+                       const analyser_raw_view_t *v)
+{
+    /* Header and footer called out, because those are the two bytes that
+     * decide whether the twenty-three between them meant anything. */
+    const int pitch = raw_pitch(raw_rows(v->raw_len));
+    char line[96];
+
+    for (unsigned i = 0; i < v->raw_len; ++i) {
+        const int col = (int)(i % 8u), row = (int)(i / 8u);
+        char hex[8];
+        snprintf(hex, sizeof(hex), "%02X", v->raw[i]);
+        const bool ends = (i == 0u) || (i + 1u == v->raw_len);
+        gfx_text(c, l->grid.x + col * RAW_PITCH_X, l->grid.y + row * pitch,
+                 hex, AN_FONT_FINE,
+                 ends ? ui_theme_color(UI_C_ACCENT)
+                      : ui_theme_color(UI_C_TEXT), 1);
+    }
+    bytes_line(line, sizeof(line), v->bus, v->raw_len);
+    gfx_text(c, l->lines[0].x, l->lines[0].y, line, AN_FONT_FINE,
+             ui_theme_color(UI_C_TEXT_DIM), 1);
+}
+
+/**
+ * @brief Draws a frame of widths: the sync slot and the mark, then one entry
+ *        a slot, down the columns, and under them the line of the channel
+ *        count and the frame's length.
+ * @param c The canvas.
+ * @param l The layout.
+ * @param v What it shows.
+ */
+static void draw_widths(gfx_canvas_t *c, const analyser_raw_layout_t *l,
+                        const analyser_raw_view_t *v)
+{
+    const unsigned n = ppm_slots(v->raw_len);
+    const int pitch = raw_pitch(ppm_rows(v->raw_len));
+    const unsigned fixed = 2u * n;
+    unsigned frame_us = get16(v->raw, fixed);
+    char text[96];
+
+    snprintf(text, sizeof(text), TR(AN_PPM_SYNC), get16(v->raw, fixed));
+    gfx_text(c, l->grid.x, l->grid.y, text, AN_FONT_FINE,
+             ui_theme_color(UI_C_ACCENT), 1);
+    snprintf(text, sizeof(text), TR(AN_PPM_MARK), get16(v->raw, fixed + 2u),
+             v->raw[fixed + 4u] != 0u ? TR(AN_PPM_NEG) : TR(AN_PPM_POS));
+    gfx_text(c, l->grid.x, l->grid.y + pitch, text, AN_FONT_FINE,
+             ui_theme_color(UI_C_ACCENT), 1);
+    for (unsigned i = 0; i < n; ++i) {
+        const unsigned us = get16(v->raw, 2u * i);
+        const int col = (int)(i / RAW_PPM_COL_ROWS);
+        const int row = RAW_PPM_HEAD_ROWS + (int)(i % RAW_PPM_COL_ROWS);
+
+        frame_us += us;
+        snprintf(text, sizeof(text), "CH%02u %4uus", i + 1u, us);
+        gfx_text(c, l->grid.x + col * RAW_PPM_COL_X, l->grid.y + row * pitch,
+                 text, AN_FONT_FINE, ui_theme_color(UI_C_TEXT), 1);
+    }
+    snprintf(text, sizeof(text), TR(AN_PPM_FRAME), n, frame_us);
+    gfx_text(c, l->lines[0].x, l->lines[0].y, text, AN_FONT_FINE,
+             ui_theme_color(UI_C_TEXT_DIM), 1);
+}
+
 void analyser_raw_draw(gfx_canvas_t *c, const analyser_raw_view_t *v)
 {
     rxp_row_t rows[16];
@@ -180,29 +312,17 @@ void analyser_raw_draw(gfx_canvas_t *c, const analyser_raw_view_t *v)
              ui_theme_color(UI_C_TEXT_DIM), 1);
     analyser_pass_draw_list(c, l.list.x, l.list.y);
     count_lines(&v->line, v->run, first, second, sizeof(first));
-    if (!v->have) {
+    if (!frame_shown(v->bus, v->raw_len, v->have)) {
         gfx_text(c, l.grid.x, l.grid.y, TR(AN_NOTHING_YET), AN_FONT_LABEL,
                  ui_theme_color(UI_C_TEXT_FAINT), 1);
     } else {
-        /* Header and footer called out, because those are the two bytes
-         * that decide whether the twenty-three between them meant
-         * anything. */
-        const int pitch = raw_pitch(raw_rows(v->raw_len));
         char line[96];
 
-        for (unsigned i = 0; i < v->raw_len; ++i) {
-            const int col = (int)(i % 8u), row = (int)(i / 8u);
-            char hex[8];
-            snprintf(hex, sizeof(hex), "%02X", v->raw[i]);
-            const bool ends = (i == 0u) || (i + 1u == v->raw_len);
-            gfx_text(c, l.grid.x + col * RAW_PITCH_X, l.grid.y + row * pitch,
-                     hex, AN_FONT_FINE,
-                     ends ? ui_theme_color(UI_C_ACCENT)
-                          : ui_theme_color(UI_C_TEXT), 1);
+        if (rxbus_raw_widths(v->bus)) {
+            draw_widths(c, &l, v);
+        } else {
+            draw_bytes(c, &l, v);
         }
-        bytes_line(line, sizeof(line), v->bus, v->raw_len);
-        gfx_text(c, l.lines[0].x, l.lines[0].y, line, AN_FONT_FINE,
-                 ui_theme_color(UI_C_TEXT_DIM), 1);
         decoder_line(line, sizeof(line), v->bus, v->stats.resyncs,
                      v->stats.bad_tail);
         gfx_text(c, l.lines[1].x, l.lines[1].y, line, AN_FONT_FINE,

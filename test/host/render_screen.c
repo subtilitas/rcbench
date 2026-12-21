@@ -4541,7 +4541,7 @@ static void pose_motor_balance(const char *view)
  */
 /**
  * @brief The RECEIVER views that act on the screen once it is on top:
- *        analyser-rbmod-ports the port list open, -stopped the line parked
+ *        analyser-raw-ppm and -ppm16 open RAW DATA, analyser-rbmod-ports the port list open, -stopped the line parked
  *        after a stop, -held the OPEN refused for a port another page holds.
  * @param id   The screen of the shot.
  * @param view The golden's name.
@@ -4551,6 +4551,13 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
     rx_link_feed_t f;
 
     if (id != SCREEN_ANALYSER) {
+        return;
+    }
+    if (strncmp(view, "analyser-raw-ppm", 16) == 0) {
+        /* RAW DATA of the PPM bus, fed by render_rxbus_pose(): the widths of
+         * the last frame. */
+        ui_router_tick(0.02f);
+        tap(IN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
         return;
     }
     memset(&f, 0, sizeof(f));
