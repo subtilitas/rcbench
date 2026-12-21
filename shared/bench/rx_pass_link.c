@@ -354,6 +354,7 @@ static void read_status(rx_pass_link_t *l, uint32_t now_ms,
         /* An answer of the live link: the IOmcu has no such page, so nothing
          * can be fed. */
         l->has_page = false;
+        l->scale_ok = false;
         l->known = false;
         l->fed_may = 0u;
         drop(l, RXP_R_REFUSED);

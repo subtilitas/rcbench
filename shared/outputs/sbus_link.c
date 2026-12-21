@@ -39,6 +39,7 @@ void sbus_link_lost(sbus_link_t *l)
     l->sent_valid   = false;
     l->servo_valid  = false;
     l->counts_valid = false;
+    l->busy         = false;    /* what it answered BUSY to is stale */
 }
 
 /**
@@ -67,11 +68,12 @@ static bool period_over(uint32_t now_ms, uint32_t last_ms)
  * @param valid Set when it did.
  * @param refused Set when the IOmcu refused it, cleared when it took it.
  * @param refused_to Receives @p value when it was refused.
+ * @param busy Cleared when the IOmcu took the value: an earlier BUSY is stale.
  * @return true when the IOmcu answered BUSY: nothing changed there.
  */
 static bool put(link_host_t *host, const link_port_t *port, uint8_t reg,
                 uint8_t value, uint8_t *sent, bool *valid, bool *refused,
-                uint8_t *refused_to)
+                uint8_t *refused_to, bool *busy)
 {
     const uint16_t v = value;
     link_msg_t reply;
@@ -83,6 +85,7 @@ static bool put(link_host_t *host, const link_port_t *port, uint8_t reg,
         *sent    = value;
         *valid   = true;
         *refused = false;
+        *busy    = false;
     } else if (reply.regs[0] == (uint16_t)LINK_NACK_BUSY) {
         return true;                 /* not a refusal of the value */
     } else {
@@ -181,7 +184,8 @@ void sbus_link_service(sbus_link_t *l, link_host_t *host,
     }
     if (flags_go) {
         if (put(host, port, (uint8_t)LINK_SB_FLAGS, want, &l->sent,
-                &l->sent_valid, &l->refused, &l->refused_flags)) {
+                &l->sent_valid, &l->refused, &l->refused_flags,
+                &l->busy)) {
             l->busy = true;
             l->busy_flags = want;
             l->busy_ms = now_ms;

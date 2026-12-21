@@ -299,6 +299,49 @@ TEST_CASE(a_busy_answer_is_no_refusal_and_is_not_asked_again_while_armed)
     CHECK_EQ(sl.sent, radiolink);
 }
 
+TEST_CASE(an_earlier_busy_is_stale_once_the_value_was_taken_at_safe)
+{
+    const uint8_t v5 = (uint8_t)(LINK_SB_F_CH17 | (1u << LINK_SB_F_SCALE_SHIFT));
+    const uint8_t v4 = (uint8_t)(1u << LINK_SB_F_SCALE_SHIFT);
+
+    fresh(1000u);
+    sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE, (uint16_t)LINK_CAP_SBUS_OUT);
+    /* FLAGS 5 is answered BUSY while ARMED, the IOmcu holding scale 0. */
+    iomcu.armed = g_armed = true;
+    pass(1000u, v5);
+    CHECK(sl.busy);
+    CHECK_EQ(iomcu.page.flags, 0u);
+    /* SAFE: the value is taken, and the BUSY is gone with it. */
+    iomcu.armed = g_armed = false;
+    pass(1000u + SBUS_LINK_PERIOD_MS, v5);
+    CHECK_EQ(iomcu.page.flags, v5);
+    CHECK(!sl.busy);
+    /* ARMED again: the channel goes away and comes back, each taken. */
+    iomcu.armed = g_armed = true;
+    pass(3000u, v4);
+    CHECK_EQ(iomcu.page.flags, v4);
+    pass(3010u, v5);
+    CHECK_EQ(iomcu.page.flags, v5);
+    CHECK(!sl.busy);
+}
+
+TEST_CASE(a_lost_link_forgets_what_the_iomcu_answered_busy_to)
+{
+    const uint8_t v1 = (uint8_t)(1u << LINK_SB_F_SCALE_SHIFT);
+
+    fresh(1000u);
+    sbus_link_came_up(&sl, LINK_MINOR_SBUS_SCALE, (uint16_t)LINK_CAP_SBUS_OUT);
+    iomcu.armed = g_armed = true;
+    pass(1000u, v1);
+    CHECK(sl.busy);
+    sbus_link_lost(&sl);
+    CHECK(!sl.busy);
+    /* Back at SAFE with no period gone: it is asked at once. */
+    iomcu.armed = g_armed = false;
+    pass(1100u, v1);
+    CHECK_EQ(sbus_page_scale(&iomcu.page), 1u);
+}
+
 TEST_CASE(an_iomcu_before_4_56_is_sent_the_digital_channels_only_and_is_flagged)
 {
     for (uint16_t minor = LINK_MINOR_SBUS; minor < LINK_MINOR_SBUS_SCALE;
@@ -643,6 +686,8 @@ int main(void)
     RUN(the_scale_goes_in_flags_bits_2_to_3_to_an_iomcu_of_4_56_and_reads_back);
     RUN(a_scale_change_waits_for_safe_and_the_channels_go_meanwhile);
     RUN(a_busy_answer_is_no_refusal_and_is_not_asked_again_while_armed);
+    RUN(an_earlier_busy_is_stale_once_the_value_was_taken_at_safe);
+    RUN(a_lost_link_forgets_what_the_iomcu_answered_busy_to);
     RUN(an_iomcu_before_4_56_is_sent_the_digital_channels_only_and_is_flagged);
     RUN(the_period_holds_across_the_wrap_of_the_millisecond_clock);
     RUN(a_refused_write_is_not_sent_again_until_the_value_changes);
