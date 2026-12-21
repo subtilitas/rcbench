@@ -111,9 +111,11 @@ extern "C" {
 /** @brief One exchange, as the control task's link carries it. */
 typedef struct {
     bool     write;   /**< a write of regs; otherwise a read              */
-    uint8_t  page;    /**< LINK_PAGE_RX_CTL or LINK_PAGE_RX_DATA          */
+    uint8_t  page;    /**< a LINK_PAGE_* the module that asks names       */
     uint8_t  off;     /**< first register of the page                     */
-    uint8_t  n;       /**< registers, 1 to 32; a write 1 to 4             */
+    uint8_t  n;       /**< registers, 1 to 32 and off + n at most 32: a
+                           wider window is never sent (link_host.c); a
+                           write 1 to 4                                   */
     uint16_t regs[4]; /**< a write's registers                            */
 } rx_link_xfer_t;
 

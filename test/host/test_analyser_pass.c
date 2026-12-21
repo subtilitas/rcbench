@@ -17,6 +17,8 @@
 #include "rx_pass_map.h"
 #include "servo_screen.h"
 #include "settings.h"
+#include "out_bind.h"
+#include "outputs_screen.h"
 #include "ui_footer.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -432,7 +434,6 @@ TEST_CASE(the_list_names_each_mapped_output_and_says_when_none_is)
     f.enabled = true;
     f.state = (uint8_t)LINK_RXP_LIVE;
     f.pulsing = 0x0001u;
-    f.us[2] = 1512u;
     rxp_ui_feed(&f);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
     analyser_pass_draw_list(&cv, 308, 78);
@@ -452,6 +453,7 @@ TEST_CASE(the_list_names_each_mapped_output_and_says_when_none_is)
 TEST_CASE(the_list_draws_inside_its_rectangle)
 {
     static const ui_lang_t langs[] = { UI_LANG_EN, UI_LANG_DE };
+    rx_pass_feed_t f = base();
     gfx_rect_t r;
 
     CHECK_EQ(analyser_pass_list_rect(308, 78, 0u).h, 28 + 16);
@@ -475,8 +477,13 @@ TEST_CASE(the_list_draws_inside_its_rectangle)
             fresh();
             ui_text_set_language(langs[lg]);
             for (unsigned k = 0u; k < n; ++k) {
-                CHECK(rxp_map_set(k, (uint16_t)(k + 1u)));
+                /* FAILSAFE and REV: the widest a row could be. */
+                CHECK(rxp_map_set(k, (uint16_t)((k + 1u)
+                                                | LINK_RP_MAP_REVERSE)));
             }
+            f.enabled = true;
+            f.state = (uint8_t)LINK_RXP_FAILSAFE;
+            rxp_ui_feed(&f);
             r = analyser_pass_list_rect(308, 78, n);
             memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
             analyser_pass_draw_list(&cv, 308, 78);
@@ -494,7 +501,60 @@ TEST_CASE(the_list_draws_inside_its_rectangle)
     ui_text_set_language(UI_LANG_EN);
 }
 
-TEST_CASE(the_pulses_are_read_only_while_the_list_is_on_screen)
+/* Pins: a row has 27 cells.  With FAILSAFE, a GPIO and a channel of two
+ * digits REV has no room and is left out; with a channel of one digit it
+ * stands. */
+TEST_CASE(a_row_without_room_for_rev_leaves_it_out)
+{
+    const gfx_rect_t area = { 308, 78, 440, 240 };
+    rx_pass_feed_t f = base();
+    bind_reading_t r;
+    outbind_t b;
+    uint8_t servo = 0u;
+    char name[8];
+    long ink_rev[2];
+
+    fresh();
+    for (uint8_t p = 1u; p < OUTBIND_PROTOS; ++p) {
+        if (strcmp(outbind_protos()[p].name, "SERVO PWM") == 0) {
+            servo = p;
+        }
+    }
+    outbind_init(&b);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    outbind_set_proto(&b, servo);
+    CHECK(outbind_toggle(&b, outbind_index_of(OUTBIND_BOARD_PICO_HEADER, 13u)));
+    memset(&r, 0, sizeof(r));
+    r.state = BIND_READ_OK;
+    r.bind = b;
+    outputs_screen_set_reading(&r);
+    rxp_out_name(0u, name, sizeof(name));
+    CHECK_STR_EQ(name, "GPIO 13");
+    f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_FAILSAFE;
+    rxp_ui_feed(&f);
+    for (unsigned c = 0u; c < 2u; ++c) {
+        const uint16_t ch = c == 0u ? 16u : 6u;
+
+        for (unsigned i = 0u; i < 2u; ++i) {
+            CHECK(rxp_map_set(0u, (uint16_t)(ch
+                                             | (i == 1u ? LINK_RP_MAP_REVERSE
+                                                        : 0u))));
+            gfx_fill_rect(&cv, 0, 0, W, H, ui_theme_color(UI_C_BG));
+            analyser_pass_draw_list(&cv, area.x, area.y);
+            ink_rev[i] = ink(area);
+        }
+        if (c == 0u) {
+            CHECK_EQ(ink_rev[0], ink_rev[1]);
+        } else {
+            CHECK(ink_rev[1] > ink_rev[0]);
+        }
+    }
+    r.state = BIND_READ_NONE;
+    outputs_screen_set_reading(&r);
+}
+
+TEST_CASE(the_endpoints_are_asked_only_while_the_list_is_on_screen)
 {
     rx_pass_feed_t f = base();
     touch_event_t d, u;
@@ -505,24 +565,24 @@ TEST_CASE(the_pulses_are_read_only_while_the_list_is_on_screen)
     rxp_ui_feed(&f);
     scr->enter();
     scr->tick(0.016f);
-    CHECK(!rx_pass_us_poll());                 /* CHANNELS, nothing mapped */
+    CHECK(!rx_pass_ends_poll());                 /* CHANNELS, nothing mapped */
     CHECK(rxp_map_set(0u, 1u));
     scr->tick(0.016f);
-    CHECK(!rx_pass_us_poll());                 /* mapped, but the lanes shown */
+    CHECK(!rx_pass_ends_poll());                 /* mapped, but the lanes shown */
     d = at(TOUCH_EVENT_DOWN, (gfx_rect_t){ IN_TAB_X(1) - 10, IN_TAB_Y - 10, 20, 20 }, 1u);
     u = at(TOUCH_EVENT_UP, (gfx_rect_t){ IN_TAB_X(1) - 10, IN_TAB_Y - 10, 20, 20 }, 1u);
     scr->event(&d);
     scr->event(&u);
     scr->tick(0.016f);
-    CHECK(rx_pass_us_poll());                  /* RAW DATA, one output mapped */
+    CHECK(rx_pass_ends_poll());                  /* RAW DATA, one output mapped */
     CHECK(rxp_map_set(0u, 0u));
     scr->tick(0.016f);
-    CHECK(!rx_pass_us_poll());                 /* nothing to show */
+    CHECK(!rx_pass_ends_poll());                 /* nothing to show */
     CHECK(rxp_map_set(0u, 1u));
     scr->tick(0.016f);
-    CHECK(rx_pass_us_poll());
+    CHECK(rx_pass_ends_poll());
     scr->leave();
-    CHECK(!rx_pass_us_poll());
+    CHECK(!rx_pass_ends_poll());
 }
 
 TEST_CASE(off_and_disarm_act_on_the_press_under_an_open_list_or_a_held_control)
@@ -732,7 +792,8 @@ int main(void)
     RUN(the_footer_draws_the_switch_and_the_state_in_both_languages);
     RUN(the_list_names_each_mapped_output_and_says_when_none_is);
     RUN(the_list_draws_inside_its_rectangle);
-    RUN(the_pulses_are_read_only_while_the_list_is_on_screen);
+    RUN(a_row_without_room_for_rev_leaves_it_out);
+    RUN(the_endpoints_are_asked_only_while_the_list_is_on_screen);
     RUN(off_and_disarm_act_on_the_press_under_an_open_list_or_a_held_control);
     RUN(the_hold_of_arm_follows_its_own_contact_past_another_control_held);
     RUN(the_screen_routes_the_switch_and_repaints_on_a_report);

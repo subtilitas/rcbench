@@ -6,6 +6,18 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER, RAW DATA: the list of the outputs the receiver feeds shows the
+  pulse the IOmcu drives on each: the receiver's value clamped to 1000us to
+  2000us, reversed and scaled over the output's pulse endpoints, computed from
+  the panel's own decoded frame of the line with the IOmcu's code
+  (`rx_pass_command()`, `out_pulse_of()`). It asked for registers 26 to 41 of
+  `RX_PASS`, a window past the 32 registers the link carries, and showed `--`
+  on every row. Where no pulse is driven the row shows the state (OFF, WAIT,
+  HOLD, FAILSAFE, SILENT), SAFE while the bench is SAFE, or `--`. `RX_PASS`
+  ends at register 25 (`LINK_RP_COUNT` 26); the link protocol stays 4.58. While
+  the list is shown and the pass-through is on, the panel reads the endpoints
+  from `CHAN_CFG` and `CHAN_CFG_HI` every 500ms. `test_rx_pass_shown` compares
+  the list with the output bank for S.BUS in each scale, SUMD and PPM.
 - Receiver line: a pass of the panel's control task reads every `RX_DATA`
   block that waits, up to 4 (`RX_LINK_DRAIN_MAX`), each with its
   acknowledgement, and ends at a read that finds no new block, at an exchange

@@ -4540,6 +4540,20 @@ static void pose_motor_balance(const char *view)
  * @param view The golden's name.
  */
 /**
+ * @brief The IOmcu's map as the panel's and the standard pulse endpoints, for
+ *        the pulses of RAW DATA's list.
+ * @param p The report.
+ */
+static void pose_ends(rx_pass_feed_t *p)
+{
+    for (unsigned k = 0u; k < 16u; ++k) {
+        p->map[k] = rxp_map_get(k);
+        p->min_us[k] = 1000u;
+        p->max_us[k] = 2000u;
+    }
+}
+
+/**
  * @brief The RECEIVER views that act on the screen once it is on top:
  *        analyser-raw-ppm and -ppm16 open RAW DATA, analyser-rbmod-ports the port list open, -stopped the line parked
  *        after a stop, -held the OPEN refused for a port another page holds.
@@ -4601,12 +4615,15 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
             p.nch = 16u;
             p.fed = 0x000Fu;
             p.pulsing = 0x000Fu;
-            p.us[0] = 1512u;
-            p.us[1] = 1000u;
-            p.us[2] = 1830u;
-            p.us[7] = 1500u;
+            pose_ends(&p);
+            f.frame.n = 16u;
+            f.frame.us[0] = 1512u;
+            f.frame.us[1] = 1000u;
+            f.frame.us[2] = 1830u;
+            f.frame.us[7] = 1500u;
         }
         rxp_ui_feed(&p);
+        rxp_ui_line(&f);
         analyser_screen_feed(&f);
         ui_router_tick(0.02f);
         if (strncmp(view, "analyser-pass-armed", 19) != 0) {
@@ -4625,15 +4642,13 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         p.known = true;
         p.enabled = true;
         p.want_on = true;
-        p.state = (uint8_t)LINK_RXP_LIVE;
+        p.state = (uint8_t)LINK_RXP_WAIT;
         p.nch = 16u;
         p.fed = 0xFFFFu;
-        p.pulsing = 0xFFFFu;
         settings_set_armed(NULL);
         for (unsigned k = 0u; k < 16u; ++k) {
             settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
             (void)rxp_map_set(k, (uint16_t)(k + 1u));
-            p.us[k] = (uint16_t)(1000u + 50u * k);
         }
         settings_set_armed(router_armed);
         rxp_ui_feed(&p);

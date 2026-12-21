@@ -155,7 +155,7 @@ static unsigned run(unsigned bus, double scale, unsigned n, double period_ns,
         frames = ps.frames;
     }
     if (seen_last != NULL) {
-        *seen_last = ps.us[15];
+        *seen_last = (uint16_t)(RX_PASS_US_MIN + outputs_command(&bk, 15u));
     }
     return frames;
 }
@@ -174,13 +174,11 @@ static void fresh(unsigned bus)
     for (unsigned k = 0u; k < 16u; ++k) {
         const uint16_t one = (uint16_t)(k + 1u);
 
-        if (k < 4u) {
-            const rx_pass_ctx_t c = { .armed = false, .line_run = true,
-                                      .bus = (uint8_t)bus };
+        const rx_pass_ctx_t mc = { .armed = false, .line_run = true,
+                                  .bus = (uint8_t)bus };
 
-            CHECK_EQ(rx_pass_write(&ps, (uint8_t)(LINK_RP_MAP + k), 1u, &one,
-                                   &c, 0u), 0u);
-        }
+        CHECK_EQ(rx_pass_write(&ps, (uint8_t)(LINK_RP_MAP + k), 1u, &one, &mc,
+                               0u), 0u);
     }
     const uint16_t en = 1u;
     const rx_pass_ctx_t c = { .armed = false, .line_run = true,

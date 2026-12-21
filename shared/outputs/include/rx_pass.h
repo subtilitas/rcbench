@@ -102,7 +102,6 @@ typedef struct {
                                               size of the larger            */
     rxbus_t     *dec;                    /**< the one in use, or NULL       */
     uint16_t     map[LINK_RP_CHANNELS];  /**< MAP as written                */
-    uint16_t     us[LINK_RP_CHANNELS];   /**< the newest good frame, us     */
     rxbus_stats_t seen;                  /**< the decoder's counters at the
                                               last byte                     */
     uint32_t     frames;                 /**< good frames since ENABLE      */

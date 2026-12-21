@@ -471,9 +471,21 @@ and the OUTPUTS screen only post what the user taps.
   sent again after 1000ms. A frame answered `BAD_VALUE` is not sent again until
   the map changes, and an ON on that map ends at once.
 - `RX_PASS` registers 0 to 25 are read every 100ms while the ask stands or
-  `ENABLE` reads 1, every 500ms otherwise. Registers 26 to 41 (the receiver's
-  pulses) are read every 100ms while a screen shows them. After 3 exchanges in
-  a row without an answer the page counts as unknown and is tried every 100ms.
+  `ENABLE` reads 1, every 500ms otherwise. After 3 exchanges in a row without
+  an answer the page counts as unknown and is tried every 100ms.
+- The pulses in RAW DATA's list of driven outputs come from the panel's own
+  decoder, which reads the same line through `RX_DATA`. The panel computes each
+  one as the IOmcu does and with the same code: the receiver channel the
+  IOmcu's `MAP` names, `rx_pass_command()` for the clamp and the reversal, and
+  `out_pulse_of()` for the output's endpoints. While the list is shown and
+  `ENABLE` reads 1 the panel reads the endpoints from `CHAN_CFG` (outputs 1 to
+  8) and `CHAN_CFG_HI` (9 to 16), each page only while one of its outputs is
+  fed: at once, at once after the bench arms or disarms (an ARM writes the
+  servo profile's endpoints before it lands), and every 500ms. A page is a read
+  of 32 registers, 10 CAN (Controller Area Network) frames, 1.55ms. A pulse is
+  shown only in the state `LIVE` with the bench ARMED from RECEIVER; what the
+  list shows otherwise is in
+  [Receiver to PWM outputs](Receivers.md#receiver-to-pwm-outputs).
 - OFF writes `ENABLE` 0 as the first exchange of the next 5ms pass of the
   control task, right after the arming service and before the line's status
   reads and every other page's exchange, in any bench state. The panel's own
@@ -535,7 +547,8 @@ and the OUTPUTS screen only post what the user taps.
 
 ### Registers
 
-`RX_PASS` is 42 registers.
+`RX_PASS` is 26 registers, read in one window. The receiver's pulses are not on
+it: the panel decodes the same line.
 
 | Reg | Name | Value |
 |---|---|---|
@@ -550,14 +563,13 @@ and the OUTPUTS screen only post what the user taps.
 | 8 | `PULSING` | bit k: bank channel k+1 is mapped and carries the receiver's value |
 | 9 | `ENABLE` | bit 0 ON while it runs, bits 1 to 2 the S.BUS scale (from 4.56); read as written; written |
 | 10 to 25 | `MAP` | bank channels 1 to 16; written |
-| 26 to 41 | `US` | receiver channels 1 to 16 in the newest good frame, us; 0 for a channel the frame lacks |
 
 A write has to lie inside registers 9 to 25. A link frame carries 4 registers
 ([Frames](Link.md#frames)), so the panel writes `MAP` in 4 frames and `ENABLE`
 in one; each frame is taken whole or not at all, and the entries of a frame
-that is taken are in force together. A write that touches register 0 to 8 or
-26 to 41 is refused with `READ_ONLY`, one past register 41 with `BAD_RANGE`. `BAD_VALUE`: `ENABLE` above
-above bit 2 (0x0007), a scale of 3, a scale with ON clear, a scale other than
+that is taken are in force together. A write that touches register 0 to 8
+is refused with `READ_ONLY`, one past register 25 with `BAD_RANGE`. `BAD_VALUE`: `ENABLE` above
+bit 2 (0x0007), a scale of 3, a scale with ON clear, a scale other than
 0 with SUMD, a `MAP` register with a bit outside 0x01FF, a receiver channel
 above 16, reverse without a channel, a bank channel that cannot be mapped, or
 `ENABLE` 1 with the line not in `RUN` or on a bus the IOmcu does not decode.
@@ -590,6 +602,8 @@ failsafe values is passed as it sends them on a bus without a failsafe flag.
 | any | 4.57 or older | `ENABLE` 1 with the line on bus 7 is refused with `BAD_VALUE` |
 | 4.57 or older | 4.58 | it never asks for bus 7 in `RX_PASS`; the pass-through runs S.BUS and SUMD only |
 | 4.58 or newer | 4.57 or older | it asks nothing for PPM; the ON is refused with the reason `RXP_R_PPM_OLD` |
+| 4.55 to 4.58, a build that asks for registers 26 to 41 of `RX_PASS` | any | its link module sends no window past 32 registers, so the request never leaves the panel and RAW DATA's list shows no pulse; the state, the map and `ENABLE` work |
+| any | 4.55 to 4.58, a build whose `RX_PASS` has 42 registers | registers 0 to 25 are the same and the panel reads no others |
 | 4.54 or newer | 4.51 to 4.53 | it takes the IOmcu for one without the receiver pages (NO SIGNAL, no page); nothing is opened |
 
 ## What is not measured

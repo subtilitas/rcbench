@@ -26,12 +26,10 @@ TEST_CASE(only_enable_and_map_take_a_write_and_a_window_past_the_page_is_refused
     CHECK_EQ(wr((uint8_t)LINK_RP_STATE, 1u, v), LINK_NACK_READ_ONLY);
     CHECK_EQ(wr((uint8_t)LINK_RP_FLAGS, 1u, v), LINK_NACK_READ_ONLY);
     CHECK_EQ(wr((uint8_t)LINK_RP_PULSING, 1u, v), LINK_NACK_READ_ONLY);
-    /* A window that starts below ENABLE or ends past MAP touches a read only
-     * register. */
+    /* A window that starts below ENABLE touches a read only register; MAP
+     * is the end of the page. */
     CHECK_EQ(wr((uint8_t)LINK_RP_PULSING, 2u, v), LINK_NACK_READ_ONLY);
-    CHECK_EQ(wr((uint8_t)LINK_RP_MAP + 15u, 2u, v), LINK_NACK_READ_ONLY);
-    CHECK_EQ(wr((uint8_t)LINK_RP_US, 1u, v), LINK_NACK_READ_ONLY);
-    CHECK_EQ(wr((uint8_t)(LINK_RP_COUNT - 1u), 1u, v), LINK_NACK_READ_ONLY);
+    CHECK_EQ(wr((uint8_t)(LINK_RP_COUNT - 1u), 1u, v), 0u);
     CHECK_EQ(wr((uint8_t)(LINK_RP_COUNT - 1u), 2u, v), LINK_NACK_BAD_RANGE);
     CHECK_EQ(wr((uint8_t)LINK_RP_COUNT, 1u, v), LINK_NACK_BAD_RANGE);
     CHECK_EQ(wr(255u, 1u, v), LINK_NACK_BAD_RANGE);

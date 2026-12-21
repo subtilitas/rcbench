@@ -10,7 +10,9 @@
 #include <string.h>
 
 #include "link_pages.h"
+#include "outputs.h"
 #include "outputs_screen.h"
+#include "rx_pass.h"
 #include "settings.h"
 #include "ui_screen.h"
 #include "ui_text.h"
@@ -22,6 +24,7 @@
 
 _Static_assert((ENTRY_MASK & ~(LINK_RP_MAP_CH | LINK_RP_MAP_REVERSE)) == 0u,
                "an entry is the page's MAP register");
+_Static_assert(ENTRIES == RXBUS_CH_MAX, "a frame holds the map's channels");
 _Static_assert(SET_RXP_MAP15 - SET_RXP_MAP0 + 1 == (int)ENTRIES,
                "one entry a setting");
 
@@ -35,6 +38,12 @@ uint32_t rxp_map_revision(void)
 
 /** @brief The newest report. */
 static rx_pass_feed_t s_feed;
+/** @brief The receiver's channels in the newest frame of the line, us. */
+static uint16_t s_line_us[ENTRIES];
+/** @brief Channels in that frame; 0 while the line has no good frame now. */
+static uint8_t s_line_n;
+/** @brief The bus the frame came on, an rxbus_id_t. */
+static uint8_t s_line_bus;
 
 /**
  * @brief Whether an entry is one the page takes.
@@ -196,6 +205,51 @@ void rxp_out_name(unsigned k, char *buf, size_t cap)
     (void)snprintf(buf, cap, "OUT%02u", (k + 1u) % 100u);
 }
 
+/**
+ * @brief The pulse the IOmcu drives on output @p k, for a LIVE pass-through
+ *        ARMED from RECEIVER whose output carries a value.
+ * @param k  The channel, 0 to 15.
+ * @param ch The receiver channel the IOmcu maps to it, 1 to 16.
+ * @return   The pulse, us; 0 when the panel cannot tell it.
+ */
+static uint16_t driven_us(unsigned k, unsigned ch)
+{
+    if ((s_feed.map_diff & (1u << k)) != 0u || s_feed.max_us[k] == 0u
+        || s_line_bus != s_feed.bus || ch > s_line_n) {
+        return 0u;
+    }
+    return out_pulse_of(rx_pass_command(s_line_us[ch - 1u],
+                                        (s_feed.map[k] & LINK_RP_MAP_REVERSE)
+                                            != 0u),
+                        s_feed.min_us[k], s_feed.max_us[k]);
+}
+
+/**
+ * @brief What a row shows: rxp_rows()'s table.
+ * @param r The row; its out and rx are set.
+ */
+static void row_value(rxp_row_t *r)
+{
+    r->us = 0u;
+    r->word = "--";
+    if (!s_feed.known) {
+        return;
+    }
+    if (!s_feed.enabled || s_feed.state != (uint8_t)LINK_RXP_LIVE) {
+        r->word = rxp_state_text(s_feed.enabled ? s_feed.state
+                                                : (unsigned)LINK_RXP_OFF);
+        return;
+    }
+    if (!s_feed.want_on || (s_feed.pulsing & (1u << r->out)) == 0u) {
+        return;
+    }
+    if (!s_feed.armed) {
+        r->word = "SAFE";
+    } else if (s_feed.armed_own) {
+        r->us = driven_us(r->out, r->rx);
+    }
+}
+
 unsigned rxp_rows(rxp_row_t rows[16])
 {
     unsigned n = 0u;
@@ -213,8 +267,7 @@ unsigned rxp_rows(rxp_row_t rows[16])
         rows[n].out = (uint8_t)k;
         rows[n].rx = (uint8_t)ch;
         rows[n].reverse = (e & LINK_RP_MAP_REVERSE) != 0u;
-        rows[n].pulsing = s_feed.enabled && (s_feed.pulsing & (1u << k)) != 0u;
-        rows[n].us = s_feed.enabled ? s_feed.us[ch - 1u] : 0u;
+        row_value(&rows[n]);
         ++n;
     }
     return n;
@@ -227,6 +280,19 @@ void rxp_ui_feed(const rx_pass_feed_t *f)
     } else {
         s_feed = *f;
     }
+}
+
+void rxp_ui_line(const rx_link_feed_t *f)
+{
+    s_line_n = 0u;
+    if (f == NULL || f->status != (uint8_t)RX_LINK_S_RUN || !f->have
+        || f->silent || f->bus != f->open_bus || f->frame.failsafe
+        || f->frame.frame_lost) {
+        return;
+    }
+    s_line_bus = f->open_bus;
+    s_line_n = f->frame.n;
+    memcpy(s_line_us, f->frame.us, sizeof(s_line_us));
 }
 
 const rx_pass_feed_t *rxp_ui_state(void)
