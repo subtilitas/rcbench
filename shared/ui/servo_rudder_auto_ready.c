@@ -52,6 +52,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_node_ready.h"
 
 /** @brief The gate's frame-rate text, MARGIN NEEDS 301Hz OR LESS, and its
  *         rate: kept here so a row and its tag know it by its address. */
@@ -642,7 +643,9 @@ void rauto_ready_tap(int i)
     }
     switch ((rauto_row_t)i) {
     case RAR_PORT:
-        port_list_open();
+        if (!node_ready_port_tap()) {   /* SOURCE BENCH, where it is not */
+            port_list_open();
+        }
         return;
     case RAR_SERVO:
         /* The three families over the left column (servo_pick.c). */

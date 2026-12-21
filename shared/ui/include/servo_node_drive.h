@@ -1,7 +1,8 @@
 /**
  * @file
- * @brief What LIVE, SWEEP and RUDDER need of a servo node port before ARM
- *        drives it, the port's readings, and the rules a node port adds:
+ * @brief What LIVE, SWEEP, RUDDER, LIMIT RUN and RUDDER AUTO need of a
+ *        servo node port before ARM drives it, the port's readings, and the
+ *        rules a node port adds:
  *        the sweep's rate and SYNC across boards.  The UI task's; pure C
  *        under the host suite (test_servo_node_drive).
  *
@@ -19,6 +20,13 @@
  *    commands);
  * 6. the node's rail is on (RCNODE_SF_RAIL), and
  * 7. port S<k> is on where it has a switch (FITTED).
+ *
+ * LIMIT RUN and RUDDER AUTO (the _run_ functions) program the servo on the
+ * same wire, and the IOmcu gives a pin to one owner: a slot or a
+ * programming port (prog_port.h).  Steps 3 and 4 then ask a programming
+ * port of the node's IOmcu whose PIN is S<k>'s GPIO, with FUNC SERVO PWM:
+ * it takes the run's sessions and renders the run's pulses (rio_pulse.h).
+ * Step 2 asks its PROG page as well.
  *
  * ARM switches neither the rail nor a port on: the SERVO NODE screen's
  * POWER tab does, with its own 2s holds.  A tap on the PORT row while
@@ -58,16 +66,23 @@ typedef enum {
     SND_SOURCE,     /**< its SOURCE is not BENCH */
     SND_RAIL_OFF,   /**< the node's rail is off */
     SND_PORT_OFF,   /**< the port's switch is off */
+    SND_PROG,       /**< a programming port holds the pin, no slot */
+    SND_NO_PROG,    /**< a run: nothing on the pin, no programming port */
+    SND_SLOT,       /**< a run: an OUTPUTS slot holds the pin */
+    SND_PROG_NONE,  /**< a run: the programming port has FUNC NONE */
 } snd_why_t;
 
-/** @brief The slot and channel that drive a node port. */
+/** @brief The slot and channel that drive a node port, or a run's
+ *         programming port. */
 typedef struct {
+    uint8_t  pport;   /**< 1 + the programming port; 0 a slot */
     uint8_t  slot;    /**< the OUTPUTS slot, 0 to 15 */
     uint8_t  ch;      /**< its first channel, 0 to 15 */
     uint8_t  role;    /**< CHAN_CFG ROLE */
     uint16_t min_us;  /**< CHAN_CFG MIN_US */
     uint16_t max_us;  /**< CHAN_CFG MAX_US */
-    uint16_t rate_hz; /**< the slot's OUTPUTS RATE_HZ */
+    uint16_t rate_hz; /**< the slot's OUTPUTS RATE_HZ; a programming
+                           port's 50 (PROG_PORT_RATE_HZ) */
     uint16_t slew;    /**< CHAN_CFG SLEW, thousandths of the span a second; 0 at once */
 } snd_chan_t;
 
@@ -92,9 +107,20 @@ void servo_node_drive_set_snap(const rio_snap_t *snap, uint32_t now_ms);
  * @brief The slot and channel driving node port @p k, from the snapshot.
  * @param k   1 to 9.
  * @param out Receives them; NULL is allowed.
- * @return SND_OK, SND_NOT_READ, SND_NO_SLOT or SND_THROTTLE.
+ * @return SND_OK, SND_NOT_READ, SND_NO_SLOT, SND_PROG or SND_THROTTLE.
  */
 snd_why_t servo_node_drive_chan(unsigned k, snd_chan_t *out);
+
+/**
+ * @brief The programming port a run on node port @p k drives, from the
+ *        snapshot: min_us and max_us are its MIN_US and MAX_US as they
+ *        stand, which a run sets to its own pulses.
+ * @param k   1 to 9.
+ * @param out Receives it; NULL is allowed.
+ * @return SND_OK, SND_NOT_READ, SND_NO_PROG, SND_SLOT, SND_PROG_NONE or
+ *         SND_THROTTLE (a DShot port, or a slot of the throttle's role).
+ */
+snd_why_t servo_node_drive_run_chan(unsigned k, snd_chan_t *out);
 
 /**
  * @brief A LIMIT RUN or RUDDER AUTO holds node port @p k: its channel as
@@ -122,6 +148,14 @@ unsigned servo_node_drive_held(void);
 snd_why_t servo_node_drive_check(unsigned k);
 
 /**
+ * @brief servo_node_drive_check() for a run: its programming port in place
+ *        of the slot.
+ * @param k 1 to 9; another value is SND_NO_PROG.
+ * @return SND_OK or the reason.
+ */
+snd_why_t servo_node_drive_run_check(unsigned k);
+
+/**
  * @brief The band's line for servo_node_drive_check()'s reason.
  * @param k   The port, 1 to 9.
  * @param buf Receives the line.
@@ -129,6 +163,31 @@ snd_why_t servo_node_drive_check(unsigned k);
  * @return @p buf, or NULL when the port takes commands (SND_OK).
  */
 const char *servo_node_drive_refusal(unsigned k, char *buf, size_t n);
+
+/**
+ * @brief Whether the channel of node port @p k has a SOURCE other than
+ *        BENCH: the node drives its pin, and the IOmcu refuses a slot and a
+ *        programming port on it.
+ * @param k 1 to 9.
+ * @return true then; false while the stream is not current.
+ */
+bool servo_node_drive_not_bench(unsigned k);
+
+/**
+ * @brief The band's line for servo_node_drive_run_check()'s reason.
+ * @param k   The port, 1 to 9.
+ * @param buf Receives the line.
+ * @param n   Its size.
+ * @return @p buf, or NULL when the run may drive the port (SND_OK).
+ */
+const char *servo_node_drive_run_refusal(unsigned k, char *buf, size_t n);
+
+/**
+ * @brief The READY row's tag for a reason.
+ * @param why The reason.
+ * @return At most 20 cells; NULL for one a row shows by itself.
+ */
+const char *servo_node_drive_tag(snd_why_t why);
 
 /**
  * @brief Node port @p k's readings.
@@ -170,8 +229,9 @@ const char *servo_node_drive_sync_refusal(const port_ref_t *a,
 
 /**
  * @brief Whether the SERVO screen's target has a surface to drive and
- *        sweep: for a node target its port's slot and channel
- *        (servo_node_drive_chan() SND_OK); for a local target @p local,
+ *        sweep: for a node target its port's slot and channel or its
+ *        programming port (servo_node_drive_chan() or
+ *        servo_node_drive_run_chan() SND_OK); for a local target @p local,
  *        the local IOmcu's answer.
  * @param local The local IOmcu's answer (servo_link_surfaces() or
  *              servo_link_sweep_able()).
@@ -193,7 +253,7 @@ bool servo_node_drive_feed_name(char *buf, size_t n);
  * @brief SOURCE BENCH for node port @p k, a tap on the PORT row: owed
  *        until the panel takes it (servo_node_drive_take_source()).
  * @param k 1 to 9.
- * @return false out of range or while its check is not SND_SOURCE.
+ * @return false out of range or while neither check is SND_SOURCE.
  */
 bool servo_node_drive_source(unsigned k);
 

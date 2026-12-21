@@ -1,7 +1,7 @@
 /**
  * @file
- * @brief A servo node port's readiness and readings for LIVE, SWEEP and
- *        RUDDER; see servo_node_drive.h.
+ * @brief A servo node port's readiness and readings for the SERVO screen's
+ *        functions; see servo_node_drive.h.
  *
  * State: the snapshot last handed in, whether it was current then, and
  * the SOURCE BENCH asks owed.  The UI task's alone.
@@ -15,6 +15,7 @@
 
 #include "link_pages.h"
 #include "out_bind.h"
+#include "prog_port.h"
 #include "rcnode.h"
 #include "servo_node_target.h"
 #include "servo_node_link.h"
@@ -73,17 +74,28 @@ unsigned servo_node_drive_held(void)
     return s_held_k;
 }
 
-snd_why_t servo_node_drive_chan(unsigned k, snd_chan_t *out)
+/**
+ * @brief The channel a run holds the port with: it stands as START found
+ *        it, through snapshots a programmer session lets expire.
+ * @param k   The port.
+ * @param out Cleared, then receives it; NULL is allowed.
+ * @return true while a run holds @p k.
+ */
+static bool held_chan(unsigned k, snd_chan_t *out)
 {
+    const bool held = k != 0u && k == s_held_k;
     if (out != NULL) {
         memset(out, 0, sizeof(*out));
-    }
-    if (k != 0u && k == s_held_k) {
-        /* A run holds the port: its channel stands as START found it,
-         * through snapshots a programmer session lets expire. */
-        if (out != NULL) {
+        if (held) {
             *out = s_held;
         }
+    }
+    return held;
+}
+
+snd_why_t servo_node_drive_chan(unsigned k, snd_chan_t *out)
+{
+    if (held_chan(k, out)) {
         return SND_OK;
     }
     if (!s_snap_ok) {
@@ -116,25 +128,86 @@ snd_why_t servo_node_drive_chan(unsigned k, snd_chan_t *out)
         return cc[LINK_CC_ROLE] == LINK_CC_ROLE_SURFACE ? SND_OK
                                                         : SND_THROTTLE;
     }
-    return SND_NO_SLOT;
+    return rio_snap_pport(&s_snap, gpio) != RIO_NO_PPORT ? SND_PROG
+                                                         : SND_NO_SLOT;
 }
 
-snd_why_t servo_node_drive_check(unsigned k)
+/**
+ * @brief Why a run has no programming port on @p gpio: what holds it.
+ * @param gpio S<k>'s.
+ * @return SND_THROTTLE, SND_SLOT or SND_NO_PROG.
+ */
+static snd_why_t slot_holds(uint8_t gpio)
 {
-    if (k < 1u || k > PORT_REF_NODE_PORTS) {
-        return SND_NO_SLOT;
+    for (unsigned i = 0; i < LINK_OUT_SLOTS_ALL; ++i) {
+        const uint16_t *r = &s_snap.out[(size_t)i * LINK_OS_STRIDE];
+        const uint8_t ch = LINK_OS_FIRST(r[LINK_OS_RANGE]);
+        if (r[LINK_OS_DRIVER] == (uint16_t)LINK_DRIVER_NONE
+            || r[LINK_OS_PIN] != gpio) {
+            continue;
+        }
+        return ch < LINK_OUT_CHANNELS_ALL
+                       && s_snap.cfg[(size_t)ch * LINK_CC_STRIDE + LINK_CC_ROLE]
+                              == LINK_CC_ROLE_THROTTLE
+                   ? SND_THROTTLE : SND_SLOT;
     }
+    return SND_NO_PROG;
+}
+
+snd_why_t servo_node_drive_run_chan(unsigned k, snd_chan_t *out)
+{
+    if (held_chan(k, out)) {
+        return SND_OK;
+    }
+    if (!s_snap_ok || !s_snap.have_prog) {
+        return SND_NOT_READ;
+    }
+    const uint8_t gpio = port_ref_node_gpio((uint8_t)OUTBIND_BOARD_RSN9, k);
+    if (gpio == PORT_REF_NO_GPIO) {
+        return SND_NO_PROG;
+    }
+    const uint8_t port = rio_snap_pport(&s_snap, gpio);
+    if (port == RIO_NO_PPORT) {
+        return slot_holds(gpio);
+    }
+    const uint16_t fn = s_snap.prog[LINK_PG_FUNC(port)];
+    if (fn != (uint16_t)LINK_PG_FN_SERVO_PWM) {
+        return LINK_PG_FN_IS_DSHOT(fn) ? SND_THROTTLE : SND_PROG_NONE;
+    }
+    if (out != NULL) {
+        out->pport = (uint8_t)(port + 1u);
+        out->role = (uint8_t)LINK_CC_ROLE_SURFACE;
+        out->min_us = s_snap.prog[LINK_PG_REG(port, LINK_PG_MIN_US)];
+        out->max_us = s_snap.prog[LINK_PG_REG(port, LINK_PG_MAX_US)];
+        out->rate_hz = (uint16_t)PROG_PORT_RATE_HZ;
+    }
+    return SND_OK;
+}
+
+bool servo_node_drive_not_bench(unsigned k)
+{
+    const srv_view_t *v = view_streaming();
+    return v != NULL && k >= 1u && k <= PORT_REF_NODE_PORTS
+           && (v->w.win.flags & RCNODE_SWF_PASS) != 0u
+           && rcnode_srv_src(v->w.win.src, k - 1u) != RCNODE_SSRC_BENCH;
+}
+
+/**
+ * @brief The checks in their order, the port's channel as @p ch finds it.
+ * @param k  1 to 9.
+ * @param ch servo_node_drive_chan()'s or servo_node_drive_run_chan()'s.
+ * @return SND_OK or the reason.
+ */
+static snd_why_t check_with(unsigned k, snd_why_t ch)
+{
     const srv_view_t *v = view_streaming();
     if (v == NULL) {
         return SND_NO_STREAM;
     }
-    const snd_why_t ch = servo_node_drive_chan(k, NULL);
     if (ch != SND_OK) {
         return ch;
     }
-    const rcnode_srv_win_t *w = &v->w.win;
-    if ((w->flags & RCNODE_SWF_PASS) != 0u
-        && rcnode_srv_src(w->src, k - 1u) != RCNODE_SSRC_BENCH) {
+    if (servo_node_drive_not_bench(k)) {
         return SND_SOURCE;
     }
     if ((v->f.flags & RCNODE_SF_RAIL) == 0u) {
@@ -147,9 +220,27 @@ snd_why_t servo_node_drive_check(unsigned k)
     return SND_OK;
 }
 
-const char *servo_node_drive_refusal(unsigned k, char *buf, size_t n)
+snd_why_t servo_node_drive_check(unsigned k)
 {
-    const snd_why_t why = servo_node_drive_check(k);
+    return k < 1u || k > PORT_REF_NODE_PORTS
+               ? SND_NO_SLOT : check_with(k, servo_node_drive_chan(k, NULL));
+}
+
+snd_why_t servo_node_drive_run_check(unsigned k)
+{
+    return k < 1u || k > PORT_REF_NODE_PORTS
+               ? SND_NO_PROG
+               : check_with(k, servo_node_drive_run_chan(k, NULL));
+}
+
+/**
+ * @brief The band's line for @p why.
+ * @param why The reason.  @param k The port.
+ * @param buf Receives the line.  @param n Its size.
+ * @return @p buf; NULL for SND_OK.
+ */
+static const char *line_of(snd_why_t why, unsigned k, char *buf, size_t n)
+{
     if (why == SND_OK || buf == NULL || n == 0u) {
         return why == SND_OK ? NULL : "";
     }
@@ -167,10 +258,40 @@ const char *servo_node_drive_refusal(unsigned k, char *buf, size_t n)
     case SND_THROTTLE:  snprintf(buf, n, TR(SND_THROTTLE), name); break;
     case SND_SOURCE:    snprintf(buf, n, TR(SND_SOURCE), name); break;
     case SND_RAIL_OFF:  snprintf(buf, n, TR(SND_RAIL_OFF), name); break;
+    case SND_PROG:      snprintf(buf, n, TR(SND_PROG), name); break;
+    case SND_NO_PROG:   snprintf(buf, n, TR(SND_NO_PROG), name); break;
+    case SND_SLOT:      snprintf(buf, n, TR(SND_SLOT), name); break;
+    case SND_PROG_NONE: snprintf(buf, n, TR(SND_PROG_NONE), name); break;
     case SND_PORT_OFF:
     default:            snprintf(buf, n, TR(SND_PORT_OFF), name); break;
     }
     return buf;
+}
+
+const char *servo_node_drive_refusal(unsigned k, char *buf, size_t n)
+{
+    return line_of(servo_node_drive_check(k), k, buf, n);
+}
+
+const char *servo_node_drive_run_refusal(unsigned k, char *buf, size_t n)
+{
+    return line_of(servo_node_drive_run_check(k), k, buf, n);
+}
+
+const char *servo_node_drive_tag(snd_why_t why)
+{
+    switch (why) {
+    case SND_NO_STREAM: return TR(SND_ROW_NO_STREAM);
+    case SND_NOT_READ:  return TR(SND_ROW_NOT_READ);
+    case SND_NO_SLOT:   return TR(SND_ROW_NO_SLOT);
+    case SND_THROTTLE:  return TR(SND_ROW_THROTTLE);
+    case SND_SOURCE:    return TR(SND_ROW_SOURCE);
+    case SND_PROG:      return TR(SND_ROW_PROG);
+    case SND_NO_PROG:   return TR(SND_ROW_NO_PROG);
+    case SND_SLOT:      return TR(SND_ROW_SLOT);
+    case SND_PROG_NONE: return TR(SND_ROW_PROG_NONE);
+    default:            return NULL;
+    }
 }
 
 bool servo_node_drive_reading(unsigned k, snd_reading_t *out)
@@ -226,7 +347,8 @@ const char *servo_node_drive_sync_refusal(const port_ref_t *a,
 
 bool servo_node_drive_source(unsigned k)
 {
-    if (servo_node_drive_check(k) != SND_SOURCE) {
+    if (servo_node_drive_check(k) != SND_SOURCE
+        && servo_node_drive_run_check(k) != SND_SOURCE) {
         return false;
     }
     s_source_due |= (uint16_t)(1u << (k - 1u));
@@ -243,7 +365,9 @@ uint16_t servo_node_drive_take_source(void)
 bool servo_node_drive_surfaces(bool local)
 {
     const unsigned k = servo_node_target();
-    return k == 0u ? local : servo_node_drive_chan(k, NULL) == SND_OK;
+    return k == 0u ? local
+                   : servo_node_drive_chan(k, NULL) == SND_OK
+                         || servo_node_drive_run_chan(k, NULL) == SND_OK;
 }
 
 bool servo_node_drive_feed_name(char *buf, size_t n)

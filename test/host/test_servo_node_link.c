@@ -670,8 +670,114 @@ TEST_CASE(speed_slews_the_output_and_another_port_arm_sends_safe_first)
     CHECK_EQ(l.end, SNL_END_LINK);
 }
 
+/** @brief ARM on S3 with the range 950 to 2050us on programming port 2,
+ *         its ask read back. */
+static rio_pulse_ask_t port_asked(void)
+{
+    const snl_range_t r = { true, 950u, 2050u, 2u };
+    rio_pulse_ask_t a;
+    up();
+    clear_writes(&g);
+    snl_set_range(&l, &r);
+    snl_pulse(&l, &a);
+    CHECK(!a.on);
+    post(SERVO_CMD_ARM, 0u, 3u);
+    snl_pulse(&l, &a);
+    return a;
+}
+
+/* A run on a programming port: the port is set up before the node's card
+ * opens, the output goes to it and never as SRV_CMD, its range stands for
+ * the session, and the port refusing a command ends it, SAFE sent. */
+TEST_CASE(a_programming_port_is_set_up_before_the_card_and_takes_the_output)
+{
+    rio_pulse_ask_t a = port_asked();
+    CHECK(a.on);
+    CHECK(!a.drive);
+    CHECK_EQ(a.k, 3u);
+    CHECK_EQ(a.port, 1u);
+    CHECK_EQ(a.min_us, 950u);
+    CHECK_EQ(a.max_us, 2050u);
+    CHECK_EQ(a.cmd, 500u);
+    tick(200u);
+    CHECK_EQ(snl_state(&l), SNL_ASKED);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 0u);
+    snl_pulse_state(&l, a.seq + 1u, RIO_PULSE_READY);   /* another ask's */
+    tick(50u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 0u);
+    snl_pulse_state(&l, a.seq, RIO_PULSE_READY);
+    tick(150u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 1u);
+    s_arm = RCNODE_SRV_ARM_ASK;
+    tick(200u);
+    s_arm = RCNODE_SRV_ARMED;
+    tick(150u);
+    CHECK_EQ(snl_state(&l), SNL_ARMED);
+    snl_pulse(&l, &a);
+    CHECK(a.drive);
+    CHECK_EQ(a.cmd, 500u);
+    /* The range of a later command does not move the port's. */
+    const snl_range_t other = { true, 1000u, 2000u, 0u };
+    snl_set_range(&l, &other);
+    post(SERVO_CMD_POSITION, 2000u, 3u);
+    tick(1000u);
+    snl_pulse(&l, &a);
+    CHECK_EQ(a.cmd, 955u);
+    CHECK_EQ(a.max_us, 2050u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_CMD, 0u), 0u);
+    snl_pulse_state(&l, a.seq, RIO_PULSE_REFUSED);
+    tick(1u);
+    CHECK_EQ(snl_state(&l), SNL_IDLE);
+    CHECK_EQ(l.end, SNL_END_PULSE);
+    CHECK_EQ(l.safes_sent, 1u);
+    snl_pulse(&l, &a);
+    CHECK(!a.on);
+    /* Idle, the next range counts again. */
+    snl_set_range(&l, &other);
+    CHECK_EQ(l.range.pport, 0u);
+}
+
+/* The port not set up: refused, or no answer at 1000ms and not at 999; a
+ * STOP or a DISARM before it.  No card opens. */
+TEST_CASE(a_programming_port_not_set_up_opens_no_card)
+{
+    rio_pulse_ask_t a = port_asked();
+    snl_pulse_state(&l, a.seq, RIO_PULSE_REFUSED);
+    tick(1u);
+    CHECK_EQ(snl_state(&l), SNL_IDLE);
+    CHECK_EQ(l.end, SNL_END_REFUSED);
+    CHECK_EQ(l.refused, 77u);
+    (void)port_asked();
+    const uint32_t t0 = l.ask_ms;
+    while (g.now - t0 < SNL_PREP_MS - 1u) {
+        tick(1u);
+    }
+    CHECK_EQ(snl_state(&l), SNL_ASKED);
+    tick(1u);
+    CHECK_EQ(snl_state(&l), SNL_IDLE);
+    CHECK_EQ(l.end, SNL_END_REFUSED);
+    a = port_asked();
+    g.stopped = true;
+    ++g.stop_seq;
+    tick(2u);
+    CHECK_EQ(snl_state(&l), SNL_IDLE);
+    snl_pulse(&l, &a);
+    CHECK(!a.on);
+    (void)port_asked();
+    post(SERVO_CMD_DISARM, 0u, 3u);
+    CHECK_EQ(snl_state(&l), SNL_IDLE);
+    tick(200u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 0u);
+    snl_pulse(NULL, &a);
+    CHECK(!a.on);
+    snl_pulse(&l, NULL);
+    snl_pulse_state(NULL, 0u, 0u);
+}
+
 int main(void)
 {
+    RUN(a_programming_port_is_set_up_before_the_card_and_takes_the_output);
+    RUN(a_programming_port_not_set_up_opens_no_card);
     RUN(a_node_run_asks_surface_roles_and_sends_no_cmd_before_armed);
     RUN(the_cmd_goes_on_change_and_at_most_every_50ms);
     RUN(a_cmd_150ms_old_is_not_sent_one_149ms_old_is);

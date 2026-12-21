@@ -1,0 +1,56 @@
+/**
+ * @file node_ble_far.h
+ * @brief The panel's Bluetooth side and the servo node behind it, as one
+ *        object of its own: the node controller (srv_node.h), the SERVO
+ *        screen's session (servo_node_link.h) and a scripted node that takes
+ *        the writes, opens its card and names its arm state.
+ *
+ * Apart from the suite's file, since snl_rig.h and the SERVO screen's rig
+ * name the same helpers.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "rio_pulse.h"
+#include "servo_cmd.h"
+#include "servo_node_link.h"
+
+/** @brief The node linked and SAFE at @p t0; its card taken @p card_ms
+ *         after it opened, UINT32_MAX never. */
+void ble_fresh(uint32_t t0, uint32_t card_ms);
+
+/** @brief One ms: @p seq and @p st where the programming port stands.
+ *  @param ask Receives what the session asks of it. */
+void ble_ms(uint32_t seq, uint8_t st, rio_pulse_ask_t *ask);
+
+/** @brief The screen's command for port @p k, its range @p range. */
+void ble_post(const servo_cmd_t *c, unsigned k, const snl_range_t *range);
+
+/** @brief Whether a run stands on the port (servo_node_runs_scope()). */
+void ble_scope(bool on);
+
+/** @brief SAFE asked by the screen. */
+void ble_safe(void);
+
+/** @brief The panel's STOP latched, or lifted. */
+void ble_stop(bool on);
+
+/** @brief The radio gone: no write arrives; the node goes SAFE by itself
+ *         300ms after the last KEEPALIVE. */
+void ble_cut(void);
+
+/** @brief The node's arm state, RCNODE_SRV_*. */
+uint8_t ble_arm(void);
+
+/** @brief The session. */
+const snl_t *ble_session(void);
+
+/** @brief SRV_CMD writes the node took. */
+unsigned ble_cmds(void);
+
+/** @brief ARM cards the node opened. */
+unsigned ble_cards(void);

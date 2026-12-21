@@ -28,6 +28,7 @@
 #include "kst_prog.h"
 #include "rio_esc.h"
 #include "rio_prog.h"
+#include "rio_pulse.h"
 #include "yge_prog.h"
 
 /** @brief Set up the queue and add the service; before panel_rio_start(). */
@@ -85,6 +86,28 @@ bool panel_rio_prog_routes(void);
  * @param mode link_hitec_rx_t.
  */
 void panel_rio_prog_rx(uint8_t mode);
+
+/**
+ * @brief `blec` task, every pass: what the run on a node port asks of its
+ *        programming port (snl_pulse()).
+ * @param ask The ask, copied.
+ */
+void panel_rio_prog_pulse(const rio_pulse_ask_t *ask);
+
+/**
+ * @brief `blec` task, every pass: where the port stands
+ *        (rio_pulse_state()).
+ * @param seq Receives the ask it is of.
+ * @return rio_pulse_st_t.
+ */
+uint8_t panel_rio_prog_pulse_state(uint32_t *seq);
+
+/**
+ * @brief Any task: the port's commands refused or not taken, counted
+ *        (rio_pulse_errors()); in panel_rio_prog_errors() as well.
+ * @return The count.
+ */
+uint32_t panel_rio_prog_pulse_errors(void);
 
 /**
  * @brief Any task: whether a session of any programmer holds a node port.
@@ -156,8 +179,8 @@ uint32_t panel_rio_prog_not_back(bool yge, uint8_t *k);
 void panel_rio_prog_pub(rio_prog_pub_t *out);
 
 /**
- * @brief Any task: the node halves' errors, counted (rio_prog_errors()
- *        and rio_esc_errors()).
+ * @brief Any task: the node halves' errors, counted (rio_prog_errors(),
+ *        rio_esc_errors() and rio_pulse_errors()).
  * @return The count; each new one is an error of the panel.
  */
 uint32_t panel_rio_prog_errors(void);

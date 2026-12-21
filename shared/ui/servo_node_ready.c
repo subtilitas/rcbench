@@ -17,18 +17,6 @@
 #include "srvn_screen.h"
 #include "ui_text.h"
 
-/** @brief The row state servo_node_drive_check()'s reason shows, by why. */
-static const ui_text_id_t k_row[] = {
-    [SND_OK] = TX_COUNT,
-    [SND_NO_STREAM] = TX_SND_ROW_NO_STREAM,
-    [SND_NOT_READ] = TX_SND_ROW_NOT_READ,
-    [SND_NO_SLOT] = TX_SND_ROW_NO_SLOT,
-    [SND_THROTTLE] = TX_SND_ROW_THROTTLE,
-    [SND_SOURCE] = TX_SND_ROW_SOURCE,
-    [SND_RAIL_OFF] = TX_COUNT,
-    [SND_PORT_OFF] = TX_COUNT,
-};
-
 /** @brief The band's whole line for the rows' reason; the rows keep it. */
 static char s_why[128];
 
@@ -52,11 +40,12 @@ bool node_ready_port_row(rdy_row_t *r)
         (void)port_ref_compact(&ref, name, sizeof(name));
     }
     const snd_why_t why = servo_node_drive_check(k);
-    if (why != SND_OK && k_row[why] != TX_COUNT) {
+    const char *tag = servo_node_drive_tag(why);
+    if (tag != NULL) {
         r->st = (uint8_t)(why == SND_SOURCE && !node_safe() ? RDY_WARN
                                                             : RDY_BAD);
         r->why = servo_node_drive_refusal(k, s_why, sizeof(s_why));
-        snprintf(r->value, sizeof(r->value), "%s", ui_tr(k_row[why]));
+        snprintf(r->value, sizeof(r->value), "%s", tag);
         return true;
     }
     snd_reading_t rd;

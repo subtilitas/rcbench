@@ -277,6 +277,19 @@ uint32_t rio_errors(const rio_t *r);
  */
 bool rio_snap_fresh(const rio_snap_t *s, uint32_t now_ms);
 
+/** @brief No programming port on a pin (rio_snap_pport()). */
+#define RIO_NO_PPORT 0xFFu
+
+/**
+ * @brief The programming port whose PIN is @p gpio, as the snapshot's PROG
+ *        page reads it.
+ * @param s    The snapshot; NULL has none.
+ * @param gpio The pin.
+ * @return 0 to LINK_PG_PORTS_MAX - 1; RIO_NO_PPORT for none, one whose pin
+ *         the IOmcu refused, or a page not read.
+ */
+uint8_t rio_snap_pport(const rio_snap_t *s, uint8_t gpio);
+
 /**
  * @brief Whether a job's end counts as an error in @p mode.
  * @param mode   rio_mode_t.

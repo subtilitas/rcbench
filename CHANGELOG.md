@@ -6,6 +6,17 @@ history is in git.
 
 ## Unreleased
 
+- LIMIT RUN and RUDDER AUTO start on servo node ports S1 to S9. The run's
+  pulses come from the programming port of the node's IOmcu that also runs
+  its KST or Hitec D sessions, so the pin has one owner throughout; before,
+  the run asked a SERVO PWM slot and a programming port on one pin, which the
+  IOmcu refuses. The node OUTPUTS view has an entry `PROG PORT` that gives an
+  output's pin to one of the 4 programming ports or frees it, names what holds
+  a pin, and refuses an output whose SOURCE is not BENCH with the reason. The
+  run sets the port's range itself; the CHAN_CFG range check on PORT is gone.
+  A tap on LIMIT RUN's or RUDDER AUTO's PORT row sets SOURCE BENCH where that
+  is the reason. A run's pulses go at 50Hz. The node and its IOmcu need no new
+  image.
 - `protocols/ppmin`: decoder core for a PPM (pulse-position modulation) sum
   signal, 4 to 16 channels, fed one edge at a time (1us), both polarities,
   with a glitch filter of 20us, slot ranges of 700us to 2300us and a sync slot
