@@ -7,10 +7,11 @@ import { test } from 'node:test';
 import type { Catalogue, Cond, Fn, Options, Part, Rule, Selection, Setup, Src } from '../../contract.ts';
 import { CATALOGUE } from '../catalogue.ts';
 import {
-  alwaysOn, baseParts, deselectEffect, groups, plainDrive, removalEffect, removalIsPlain, testObjects,
+  alwaysOn, baseParts, deselectEffect, groups, reachable, plainDrive, removalEffect, removalIsPlain, testObjects,
 } from '../groups.ts';
 import type { Removal } from '../groups.ts';
-import { DEFAULT_OPTIONS, OPTION_VALUES, fnNeeds, resolve } from '../resolve.ts';
+import { NODE_DEFAULT, NODE_SAMPLE_SETS } from './property/space.ts';
+import { DEFAULT_OPTIONS, OPTION_KEYS, OPTION_VALUES, fnNeeds, resolve } from '../resolve.ts';
 
 const SRC: Src = { kind: 'page' };
 const text = (s: string) => ({ en: s, de: s });
@@ -62,7 +63,7 @@ const OPTION_SETS: Options[] = OPTION_VALUES.connection.flatMap((connection) =>
   OPTION_VALUES.ina228Board.flatMap((ina228Board) =>
     OPTION_VALUES.escPower.flatMap((escPower) =>
       OPTION_VALUES.servoPower.flatMap((servoPower) =>
-        OPTION_VALUES.stickBeep.map((stickBeep) => ({ connection, ina228Board, escPower, servoPower, stickBeep, servoPort: 'outputs' as const }))))));
+        OPTION_VALUES.stickBeep.map((stickBeep) => ({ connection, ina228Board, escPower, servoPower, stickBeep, servoPort: 'outputs' as const, ...NODE_DEFAULT }))))));
 
 // ---------------------------------------------------------------------------
 // groups
@@ -179,7 +180,11 @@ test('groups of the data file: every function is in exactly one group, keyed by 
   // The INA228 board is one of 2 boards, and an ESC takes its power from one of 2 sources.
   const escpow = g.find((x) => x.functions.includes('escpow'));
   assert.deepEqual(escpow?.variants, [{ part: 'ina228', option: 'ina228Board', values: ['matek', 'xt90'] }]);
-  assert.deepEqual(escpow?.oneOf, [['batt'], ['pdmini', 'charger', 'usbtap']]);
+  // The pull-ups sit on the IOmcu bus under INA228 source WIRED, the power node replaces them under NODE.
+  assert.deepEqual(escpow?.also, []);
+  assert.deepEqual(escpow?.oneOf, [['batt', 'pull'], ['batt', 'pnode'], ['pdmini', 'charger', 'pull', 'usbtap'], ['pdmini', 'charger', 'pnode', 'usbtap']]);
+  // The angle node is 1 of 2 boards.
+  assert.deepEqual(g.find((x) => x.functions.includes('anglenode'))?.variants, [{ part: 'anode', option: 'anodeBoard', values: ['ws185a', 'c6147a'] }]);
   // A servo takes its power from the servo supply or, under the other variant, from the bench:
   // the 5V pin with no further part, or the V pin of the Osoyoo breakout board with its DC supply.
   assert.deepEqual(g.find((x) => x.key === 'ina3221')?.oneOf, [['ssup'], [], ['dcsup']]);
@@ -191,12 +196,29 @@ test('groups of the data file: every function is in exactly one group, keyed by 
       assert.ok(!objects.includes(id), `${x.key}: ${id}`);
     }
   }
-  assert.deepEqual(g.map((x) => x.key), ['', 'pdmini', 'ina3221', 'as5600', 'ina228', 'sd', 'estop', 'sim+tap']);
+  assert.deepEqual(g.map((x) => x.key), ['', 'pdmini', 'ina3221', 'as5600', 'anode', 'ina228', 'sd', 'estop', 'sim+tap']);
   // The first group: the 12 functions every setup runs, then the 3 that drive a test object on the base setup.
   assert.deepEqual(g[0]?.functions.filter((id) => !alwaysOn(CATALOGUE, CATALOGUE.functions.find((f) => f.id === id) as Fn)), ['servo', 'servoprog', 'esc']);
   assert.equal(g[0]?.functions.length, 15);
   assert.deepEqual([plainDrive(CATALOGUE, 'servo'), plainDrive(CATALOGUE, 'esc'), plainDrive(CATALOGUE, 'sd')], ['servo', 'esc', null]);
   assert.deepEqual(g.find((x) => x.key === 'pdmini')?.functions, ['servotest', 'stick', 'supply']);
+});
+
+test('the walk over the visible options reaches the same setups as every combination of option values', () => {
+  const all = (): Options[] => {
+    let sets: Array<Record<string, string>> = [{}];
+    for (const key of OPTION_KEYS) sets = sets.flatMap((set) => (OPTION_VALUES[key] as ReadonlyArray<string>).map((value) => ({ ...set, [key]: value })));
+    return sets as Options[];
+  };
+  const sets = all();
+  assert.equal(sets.length, 1024);
+  // The part list of a setup is the part of it the groups read.
+  const parts = (setup: { parts: Array<{ part: { id: string } }> }): string => setup.parts.map((p) => p.part.id).join('+');
+  for (const fn of CATALOGUE.functions) {
+    const brute = new Set(sets.map((options) => parts(resolve(CATALOGUE, { functions: [fn.id], owned: [], options }))));
+    const walked = new Set(reachable(CATALOGUE, fn.id).map(parts));
+    assert.deepEqual([...walked].sort(), [...brute].sort(), fn.id);
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -934,8 +956,9 @@ test('sample of the data file: 1500 mixed selections under all variants', () => 
   const random = generator(0x16_00_5e1e);
   const pick = (ids: string[]): string[] => ids.filter(() => random() < 0.3);
   let count = 0;
+  const sets = [...OPTION_SETS, ...NODE_SAMPLE_SETS];
   for (let i = 0; i < 1500; i++) {
-    const options = OPTION_SETS[Math.floor(random() * OPTION_SETS.length)] as Options;
+    const options = sets[Math.floor(random() * sets.length)] as Options;
     count += assertRemovals({ functions: pick([...ON_BASE, ...FUNCTIONS]), owned: pick(SELECTABLE), options });
   }
   assert.ok(count > 1500, `${count} removals`);

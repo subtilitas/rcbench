@@ -132,14 +132,14 @@ test('the catalogue passes against the repository at the release tag', (t) => {
 });
 
 test('counts: parts, pads, wires, functions, stages, safety notes', () => {
-  assert.equal(CATALOGUE.parts.length, 20);
-  assert.equal(CATALOGUE.parts.filter((p) => p.selectable).length, 8);
+  assert.equal(CATALOGUE.parts.length, 22);
+  assert.equal(CATALOGUE.parts.filter((p) => p.selectable).length, 9);
   assert.deepEqual(CATALOGUE.parts.filter((p) => p.locked).map((p) => p.id), ['panel', 'copro', 'usb', 'wire']);
   assert.deepEqual(CATALOGUE.parts.filter((p) => p.testObject === true).map((p) => p.id), ['servo', 'esc']);
   assert.equal(CATALOGUE.pads.length, 40);
   assert.equal(CATALOGUE.pads.filter((p) => p.gpio !== null).length, 26);
-  assert.deepEqual(CATALOGUE.wires.map((w) => w.n), Array.from({ length: 66 }, (_, i) => i + 1));
-  assert.equal(CATALOGUE.functions.length, 24);
+  assert.deepEqual(CATALOGUE.wires.map((w) => w.n), Array.from({ length: 86 }, (_, i) => i + 1));
+  assert.equal(CATALOGUE.functions.length, 25);
   // 15 functions need no part beyond the base setup: 12 run on every setup, 3 drive a test object.
   assert.equal(CATALOGUE.functions.filter((f) => f.needs.length === 0).length, 15);
   assert.deepEqual(CATALOGUE.functions.filter((f) => f.needs.length === 0 && f.drives !== undefined).map((f) => f.id), ['servo', 'servoprog', 'esc']);
@@ -147,12 +147,12 @@ test('counts: parts, pads, wires, functions, stages, safety notes', () => {
     CATALOGUE.functions.filter((f) => f.drives !== undefined).map((f) => [f.id, f.drives, f.needs]),
     [
       ['servo', 'servo', []], ['servotest', 'servo', ['pdmini']], ['servocur', 'servo', ['ina3221']],
-      ['angle', 'servo', ['as5600']], ['servoprog', 'servo', []], ['esc', 'esc', []], ['escpow', 'esc', ['ina228']],
+      ['angle', 'servo', ['as5600']], ['anglenode', 'servo', ['anode']], ['servoprog', 'servo', []], ['esc', 'esc', []], ['escpow', 'esc', ['ina228']],
       ['stick', 'esc', ['pdmini']], ['tap', 'esc', ['sim', 'tap']],
     ],
   );
-  assert.equal(CATALOGUE.rules.length, 7);
-  assert.equal(CATALOGUE.checks.length, 44);
+  assert.equal(CATALOGUE.rules.length, 8);
+  assert.equal(CATALOGUE.checks.length, 73);
   assert.deepEqual(
     CATALOGUE.powerSources.map((s) => [s.id, s.feeds]),
     [
@@ -276,10 +276,12 @@ test('every unknown of the data is a check entry of kind unknown', () => {
   assert.deepEqual(unknown, [
     'pd-shared', 'ina3221-pullups', 'ina228-xt90-pd', 'as5600-board',
     'osoyoo-labels', 'prog-level', 'servo-5v-pin', 'strip-supply', 'esc-programming-power',
+    'node-xt90-shunt', 'node-xt90-supply', 'node-xt90-ground', 'node-ground-round', 'node-cd42', 'node-display-power',
+    'node-round-bus', 'node-matek-supply', 'node-angle-qmi',
   ]);
   const unconfirmed = CATALOGUE.parts.flatMap((part) =>
     part.pins.filter((p) => !p.confirmed).map((p) => `${part.id}.${p.id}`));
-  assert.deepEqual(unconfirmed, ['ina3221.LP', 'as5600.GPO']);
+  assert.deepEqual(unconfirmed, ['ina3221.LP', 'as5600.GPO', 'pnode.DV3', 'pnode.DG', 'pnode.DSDA', 'pnode.DSCL']);
   // No entry states whether a part or a function has run on hardware: the page states that once, for the project.
   for (const entry of [...CATALOGUE.parts, ...CATALOGUE.functions]) assert.ok(!('hardware' in entry), entry.id);
   assert.deepEqual(CATALOGUE.checks.filter((k) => k.id.endsWith('-state')).map((k) => k.id), []);
@@ -292,6 +294,11 @@ test('every unknown of the data is a check entry of kind unknown', () => {
     [
       ['ina228.V5', { ina228Board: 'matek' }], ['ina228.V3', { ina228Board: 'xt90' }],
       ['ina228.BATN', { ina228Board: 'xt90' }], ['ina228.ESCN', { ina228Board: 'xt90' }],
+      // The pins of the power node: the prefix of the id names the board.
+      ...['ZV5', 'ZV3', 'ZG', 'ZSDA', 'ZSCL'].map((id) => [`pnode.${id}`, { pnodeBoard: 'c6zero' }]),
+      ...['DV5', 'DVIN', 'DV3', 'DG', 'DSDA', 'DSCL'].map((id) => [`pnode.${id}`, { pnodeBoard: 'es3c28p' }]),
+      ...['RSCL', 'RSDA', 'RV3', 'RG'].map((id) => [`pnode.${id}`, { pnodeBoard: 'ws185' }]),
+      ...['CSCL', 'CSDA', 'CV3', 'CG'].map((id) => [`pnode.${id}`, { pnodeBoard: 'c6147' }]),
     ],
   );
 });
@@ -1296,10 +1303,10 @@ test('the wire table prints one row per wire in the column order of the specific
   assert.equal(rows[17], '| 16 | pad.10 | usbtap.DM | uart | L | 9 | 2 | pdmini |');
   assert.equal(rows[18], '| 17 | usbtap.DP | pad.9 | uart | L | 10 | 2 | pdmini |');
   assert.equal(rows[19], '| 18 | pad.18 | usbtap.G | gnd | L | 11 | 2 | pdmini |');
-  assert.equal(rows[42], '| 41 | pad.40 | ina228.V5 | logic | R | 0 | 5 | ina228 and ina228Board=matek |');
+  assert.equal(rows[42], '| 41 | pad.40 | ina228.V5 | logic | R | 0 | 5 | ina228 and ina228Board=matek and inaSource=wired |');
   assert.equal(rows[54], '| 53 | pad.29 | pad.28 | phase | Z |  | 5 | tap |');
   assert.equal(rows[55], '| 54 | as5600.GPO | (GND, on the board) | gnd | S |  | 4 | as5600 |');
-  assert.equal(rows[56], '| 55 | pad.36 | ina228.V3 | logic | R | 0 | 5 | ina228 and ina228Board=xt90 |');
+  assert.equal(rows[56], '| 55 | pad.36 | ina228.V3 | logic | R | 0 | 5 | ina228 and ina228Board=xt90 and inaSource=wired |');
   assert.equal(rows[16], '| 15 | batt.NEG | esc.NEG | power | O | 3 | 1 | esc and escPower=battery and not (ina228 and ina228Board=xt90) |');
   assert.equal(rows[57], '| 56 | batt.NEG | ina228.BATN | power | X | L17, R21, C5 | 5 | esc and (ina228 and ina228Board=xt90) and escPower=battery |');
   assert.equal(rows[59], '| 58 | esc.NEG | ina228.ESCN | power | X | L18, R22, C6 | 5 | esc and (ina228 and ina228Board=xt90) |');

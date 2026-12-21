@@ -200,7 +200,8 @@ Protokoll-Referenz zu nennen. Das gilt für:
 - die Protokoll- und Firmware-Namen OpenYGE, S.BUS, S.BUS2, JETI EX Bus,
   SRXL2, DShot, KISS, BLHeli_S, BLHeli_32, AM32, ESCape32 und VESC;
 - die Hersteller von Boards, Modulen und Bauteilen Waveshare, Raspberry Pi,
-  Espressif, WeAct, Osoyoo, Matek, DAOKAI, WitMotion und Texas Instruments;
+  Espressif, WeAct, Osoyoo, Matek, DAOKAI, GERUI, LCDWIKI, Hosyond, WitMotion
+  und Texas Instruments;
 - die Distributoren Digi-Key, LCSC und JLCPCB;
 - jeden anderen Hersteller-, Produkt-, Protokoll- und Firmware-Namen in
   diesem Repository. Der Abschnitt „Trademarks“ in [NOTICE](NOTICE) enthält

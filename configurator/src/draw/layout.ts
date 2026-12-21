@@ -95,6 +95,7 @@ export const GEO: Geometry = {
   outerPillPitch: 21, zPill: 8,
   laneFix: {
     10: 2, 21: 2, 14: 1, 22: 1, 28: 13, 29: 13, 30: 14, 45: 16, 46: 16, 47: 17, 51: 18, 56: 1, 57: 1, 58: 0, 59: 5, 60: 13,
+    69: 20, 74: 20, 81: 20, 85: 20, 70: 19, 71: 19, 75: 19, 76: 19, 82: 19, 86: 19, 77: 16, 78: 16,
   },
 };
 
@@ -214,6 +215,10 @@ export function layout(setup: Setup, catalogue: Catalogue, lang: Lang, geo: Geom
     const y = nextY[column];
     let subText = part.slot.sub ? tx(lang, part.slot.sub) : '';
     if (part.id === 'ina228') subText = t(lang, options.ina228Board === 'xt90' ? 'inaSubXt' : 'inaSubMatek');
+    if (part.id === 'pnode' || part.id === 'anode') {
+      const board = part.id === 'pnode' ? options.pnodeBoard : options.anodeBoard;
+      subText = t(lang, board === 'c6zero' ? 'nodeSubZero' : board === 'es3c28p' ? 'nodeSubDisp' : board.startsWith('ws185') ? 'nodeSubRound' : 'nodeSubC6147');
+    }
     const room = geo.moduleW - 16;
     const pinless = part.pins.length === 0;
     const sub = pinless ? wrap(subText, room) : subText ? [subText] : [];

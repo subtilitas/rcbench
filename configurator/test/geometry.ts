@@ -139,16 +139,34 @@ export function findings(l: Layout, setup: Setup): string[] {
   return out;
 }
 
+/** No node in the setup: the options of the power node and the angle node keep their defaults. */
+const NODE_DEFAULT = { inaSource: 'wired', pnodeBoard: 'c6zero', anodeBoard: 'ws185a' } as const;
 const OPTION_SETS: Options[] = [];
 for (const connection of ['pads', 'osoyoo'] as const) {
   for (const ina228Board of ['matek', 'xt90'] as const) {
     for (const escPower of ['battery', 'pd'] as const) {
       for (const servoPower of ['external', 'bench'] as const) {
-        for (const stickBeep of ['tap', 'ina3221'] as const) OPTION_SETS.push({ connection, ina228Board, escPower, servoPower, stickBeep, servoPort: 'outputs' });
+        for (const stickBeep of ['tap', 'ina3221'] as const) OPTION_SETS.push({ connection, ina228Board, escPower, servoPower, stickBeep, servoPort: 'outputs', ...NODE_DEFAULT });
       }
     }
   }
 }
+/**
+ * INA228 source NODE: each board of the power node under both INA228 boards and both ESC powers, on the
+ * pads with the servo supply of the visitor. The angle node takes the board of the other kind with each:
+ * both boards of the angle node are in the sweep.
+ */
+const NODE_SETS: Options[] = [];
+(['c6zero', 'es3c28p', 'ws185', 'c6147'] as const).forEach((pnodeBoard, i) => {
+  for (const ina228Board of ['matek', 'xt90'] as const) {
+    for (const escPower of ['battery', 'pd'] as const) {
+      NODE_SETS.push({
+        connection: 'pads', ina228Board, escPower, servoPower: 'external', stickBeep: 'tap', servoPort: 'outputs',
+        inaSource: 'node', pnodeBoard, anodeBoard: i % 2 === 0 ? 'ws185a' : 'c6147a',
+      });
+    }
+  }
+});
 
 function subsets(ids: string[]): string[][] {
   const out: string[][] = [];
@@ -172,13 +190,21 @@ export function sweep(core: Core, catalogue: Catalogue = core.CATALOGUE): Sample
     for (const functions of fnSets) selections.push({ functions, owned: [], options });
     for (const owned of partSets) selections.push({ functions: [], owned, options });
   }
+  // The node sets matter where an INA228 or an angle node is: a function or a part that brings one.
+  const nodeFns = fnSets.filter((functions) => functions.includes('escpow') || functions.includes('anglenode'));
+  const nodeParts = partSets.filter((owned) => owned.includes('ina228') || owned.includes('anode'));
+  for (const options of NODE_SETS) {
+    for (const functions of nodeFns) selections.push({ functions, owned: [], options });
+    for (const owned of nodeParts) selections.push({ functions: [], owned, options });
+  }
   for (const selection of selections) {
     const setup = core.resolve(catalogue, selection);
     const key = [
       setup.parts.map((p) => p.part.id).join(','),
       setup.wires.map((w) => w.n).join(','),
       // The beep source changes parts, which the key holds: its value adds no drawing.
-      setup.options.filter((o) => o.key !== 'stickBeep').map((o) => o.value).join(','),
+      // The options of the nodes add a drawing only where they are visible.
+      setup.options.filter((o) => o.key !== 'stickBeep' && (o.visible || !['inaSource', 'pnodeBoard', 'anodeBoard'].includes(o.key))).map((o) => o.value).join(','),
     ].join('|');
     if (!seen.has(key)) seen.set(key, { selection, setup, key });
   }

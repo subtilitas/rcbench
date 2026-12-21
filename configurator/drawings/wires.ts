@@ -52,10 +52,10 @@ export const MINUS = 'black';
 
 /**
  * Nets of supply plus: battery, PD supply, servo supply, the 2 shunt outputs, 3.3V and VBUS of the
- * IOmcu, the V pin of a strip of the Osoyoo breakout board and the plus of its DC input.
+ * IOmcu, the V pin of a strip of the Osoyoo breakout board, the plus of its DC input and the 5V of a power node.
  */
 export const PLUS_NETS: ReadonlySet<string> = new Set([
-  'batt_pos', 'pd_in', 'pd_out', 'servo_v', 'servo_shunt', 'esc_shunt', '3v3', 'vbus', 'strip_v', 'osoyoo_vin',
+  'batt_pos', 'pd_in', 'pd_out', 'servo_v', 'servo_shunt', 'esc_shunt', '3v3', 'vbus', 'strip_v', 'osoyoo_vin', 'node_5v',
 ]);
 /**
  * Nets that run in a USB-C cable between 2 sockets. A wire on one of them stands for the whole cable:

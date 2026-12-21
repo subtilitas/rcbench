@@ -134,13 +134,30 @@ export function plainDrive(catalogue: Catalogue, id: PartId): FunctionId | null 
   return fn ? fn.id : null;
 }
 
-/** Every combination of option values, the default combination first. */
-function optionSets(): Options[] {
-  let sets: Array<Record<string, string>> = [{}];
-  for (const key of OPTION_KEYS) {
-    sets = sets.flatMap((set) => OPTION_VALUES[key].map((value) => ({ ...set, [key]: value })));
+/**
+ * The setups of function `fn` alone under every combination of the options the visitor can set. The walk starts
+ * at the defaults and changes 1 visible option at a time: an option the setup does not show has no effect on it,
+ * so a hidden option keeps its default. The walk visits the combinations of the visible options only.
+ */
+export function reachable(catalogue: Catalogue, fn: FunctionId): Setup[] {
+  const out: Setup[] = [];
+  const seen = new Set<string>();
+  const queue: Options[] = [{ ...DEFAULT_OPTIONS }];
+  while (queue.length > 0) {
+    const options = queue.pop() as Options;
+    const key = OPTION_KEYS.map((k) => options[k]).join(',');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const setup = resolve(catalogue, { functions: [fn], owned: [], options });
+    out.push(setup);
+    for (const option of setup.options) {
+      if (!option.visible) continue;
+      for (const value of OPTION_VALUES[option.key] as ReadonlyArray<string>) {
+        if (value !== options[option.key]) queue.push({ ...options, [option.key]: value } as Options);
+      }
+    }
   }
-  return sets as Options[];
+  return out;
 }
 
 function partIds(setup: Setup): PartId[] {
@@ -171,7 +188,6 @@ export function groups(catalogue: Catalogue): Group[] {
     else byKey.set(key, { key, parts, functions: [fn.id], variants: [], also: [], oneOf: [] });
   }
 
-  const sets = optionSets();
   for (const group of byKey.values()) {
     for (const id of group.parts) {
       const part = catalogue.parts.find((p) => p.id === id);
@@ -186,8 +202,7 @@ export function groups(catalogue: Catalogue): Group[] {
     const named = new Set([...group.parts, ...testObjects(catalogue), ...byOption]);
     const extras = new Map<string, PartId[]>();
     for (const fn of group.functions) {
-      for (const options of sets) {
-        const setup = resolve(catalogue, { functions: [fn], owned: [], options });
+      for (const setup of reachable(catalogue, fn)) {
         const extra = partIds(setup).filter((id) => !base.has(id) && !named.has(id));
         extras.set(extra.join('+'), extra);
       }

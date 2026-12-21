@@ -33,6 +33,10 @@ export const FUNCTION_HELP: Readonly<Partial<Record<FunctionId, Text>>> = Object
     'Measures the servo horn angle with an AS5600 magnetic sensor on the output shaft: 12-bit resolution, 500 readings per second.',
     'Erfasst den Winkel des Ruderhorns mit einem AS5600-Magnetsensor an der Abtriebswelle: 12 Bit Auflösung, 500 Messwerte pro Sekunde.',
   ),
+  anglenode: t(
+    'Reads the angle of a control surface from an angle node over Bluetooth LE: a Waveshare ESP32-S3-Touch-LCD-1.85 or ESP32-C6-Touch-LCD-1.47 in the ANGLE role, clamped flat to the surface. It sends the angles about its X and Y axes every 20ms, in 0.01° steps. With ANGLE SOURCE NODE the servo test, the LIMIT RUN, RUDDER, RUDDER AUTO and LIVE read it.',
+    'Liest den Winkel eines Ruders über Bluetooth LE von einem Winkelmodul: ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ESP32-C6-Touch-LCD-1.47 in der Rolle ANGLE, flach an das Ruder geklemmt. Es sendet die Winkel um seine X- und Y-Achse alle 20ms in Schritten von 0,01°. Mit ANGLE SOURCE NODE lesen es der Servotest, der LIMIT RUN, RUDDER, RUDDER AUTO und LIVE.',
+  ),
   servoprog: t(
     'Reads the 32 registers of a KST or Chaservo servo over its signal wire, displays their settings and writes changes back. The setup routes the servo signal to the programming port, GPIO 13.',
     'Liest die 32 Register eines KST- oder Chaservo-Servos über dessen Signalleitung aus, zeigt die Einstellungen an und schreibt Änderungen zurück. Der Aufbau führt das Servosignal zum Programmierport an GPIO 13.',
@@ -42,8 +46,8 @@ export const FUNCTION_HELP: Readonly<Partial<Record<FunctionId, Text>>> = Object
     'Gibt ein PWM- oder DShot-Gassignal über Signal und GND an einen ESC aus. Der ESC wird aus seinem eigenen Akku (ESC-Versorgung A) oder vom PD mini (ESC-Versorgung B) versorgt.',
   ),
   escpow: t(
-    'Measures ESC supply voltage and current with the INA228 at 500 readings per second each, and accumulates the energy used.',
-    'Erfasst Versorgungsspannung und Strom des ESC mit dem INA228 mit jeweils 500 Messwerten pro Sekunde und summiert die verbrauchte Energie.',
+    'Measures ESC supply voltage and current with the INA228 at 500 readings per second each, and accumulates the energy used. The INA228 is read over the sensor bus of the IOmcu, or by a power node over Bluetooth LE (variant INA228 read by).',
+    'Erfasst Versorgungsspannung und Strom des ESC mit dem INA228 mit jeweils 500 Messwerten pro Sekunde und summiert die verbrauchte Energie. Der INA228 wird über den Sensorbus des IOmcu gelesen oder von einem Leistungsmodul über Bluetooth LE (Variante INA228 gelesen von).',
   ),
   stick: t(
     'Changes ESC settings through the throttle-stick menu; 26 of the 74 ESC profiles are runnable. The bench counts menu beeps from the phase tap, else from an INA3221 channel in the ESC supply set to SUPPLY. The PD mini powers the ESC. Use a resistive load or a securely mounted motor without a propeller.',

@@ -2,11 +2,12 @@
 
 This folder generates and checks the rcbench configurator's part drawings.
 
-- 24 drawings: 22 of the 20 parts of the data file (`core/catalogue.ts`), 2 of
-  boards outside it. The IOmcu and the INA228 have 2 boards each.
+- 30 drawings: 28 of the 22 parts of the data file (`core/catalogue.ts`), 2 of
+  boards outside it. The IOmcu, the INA228 and the angle node have 2 boards
+  each, the power node has 4.
 - Each drawing is 1 SVG (Scalable Vector Graphics) file per language: English
   in `public/drawings/<file>.svg`, German in `public/drawings/de/<file>.svg`.
-- `anchors.json` holds the wire point of each of the 179 pins in px of the
+- `anchors.json` holds the wire point of each of the 198 pins in px of the
   viewBox of its drawing.
 - `panel.json` holds the IOmcu board as flat shapes on its real pad
   grid, for the PICK A PIN screen of the panel ([Panel drawing](#panel-drawing)).
@@ -161,9 +162,10 @@ A wire of the pictorial wiring view has 1 of 15 colours. The colours are the
 same in the light and in the dark theme. A wire of the kind `component` is
 the lead of a part and has no colour.
 
-- Supply plus is red: the 10 nets of `PLUS_NETS` (battery plus, PD input and
+- Supply plus is red: the 11 nets of `PLUS_NETS` (battery plus, PD input and
   output, servo supply, the output of both shunts, 3.3V, VBUS, the V pin of
-  a strip of the Osoyoo breakout board and the plus of its DC input).
+  a strip of the Osoyoo breakout board, the plus of its DC input and the 5V
+  of a power node).
 - Ground and supply minus are black: the 4 nets of `MINUS_NETS` (ground,
   battery minus, ESC (electronic speed controller) minus and the minus of
   the DC input of the Osoyoo breakout board).
