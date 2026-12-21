@@ -473,6 +473,7 @@ TRACKED = [
     "protocols/dshot/dshot_telem.c",
     "protocols/dshot/dshot_edt.c",
     "protocols/ppm/ppm.c",
+    "protocols/ppmin/ppmin.c",
     "protocols/kst/kst_wire.c",
     "protocols/kst/kst_reg.c",
     "protocols/kst/kst_limits.c",
