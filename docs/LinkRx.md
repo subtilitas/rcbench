@@ -449,9 +449,8 @@ the last good frame and the pulse ends.
 
 The decoding takes the edges from the line's ring in the same pass that reads
 them for the panel and does not depend on the panel's blocks. A stream that
-fills the 100 blocks a second the panel can read (16 channels at frames under
-20ms, [The PPM bus](#the-ppm-bus-bus-7-from-457)) drops records of `RX_DATA`
-and leaves what `RX_PASS` decodes as it is. A loss the line reports (the ring
+needs more than the 4 blocks a pass the panel reads ([Rates](#rates)) drops
+records of `RX_DATA` and leaves what `RX_PASS` decodes as it is. A loss the line reports (the ring
 written right round) drops the frame in progress and counts in `BAD`.
 
 ### The panel's end

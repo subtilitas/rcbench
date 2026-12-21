@@ -476,9 +476,9 @@ dann 100ms nach dem letzten guten Frame `SILENT`, und der Puls endet.
 
 Die Decodierung nimmt die Flanken aus dem Ring der Leitung in demselben
 Durchlauf, der sie für das Panel liest, und hängt nicht von den Blöcken des
-Panels ab. Ein Strom, der die 100 Blöcke pro Sekunde füllt, die das Panel lesen
-kann (16 Kanäle bei Frames unter 20ms, [Der PPM-Bus](#der-ppm-bus-bus-7-ab-457)),
-verwirft Records von `RX_DATA` und lässt, was `RX_PASS` decodiert, unverändert.
+Panels ab. Ein Strom, der mehr als die 4 Blöcke je Durchlauf braucht, die das
+Panel liest ([Raten](#raten)), verwirft Records von `RX_DATA` und lässt, was
+`RX_PASS` decodiert, unverändert.
 Ein Verlust, den die Leitung meldet (der Ring wurde rundum beschrieben),
 verwirft den laufenden Frame und zählt in `BAD`.
 
