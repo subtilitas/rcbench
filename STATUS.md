@@ -2476,7 +2476,7 @@ rcbench/
 
   protocols/              one module per external interface: a pure C core,
                           its RP2350 pin driver in rp2350/, a README.md
-    dshot/ ppm/ sbus/ sumd/ crsf/ exbus/ openyge/ pdmini/ phase_tap/ passthru/ kst/ hitec/
+    dshot/ ppm/ ppmin/ sbus/ sumd/ crsf/ exbus/ openyge/ pdmini/ phase_tap/ passthru/ kst/ hitec/
     escwire/ hc05/ bleuart/ dialknob/ supvan/ prnengine/ tps55285/
     mcp4728/ la/ rxuart/
     printers/             label printer files (.prn): data, no code
@@ -2501,7 +2501,7 @@ rcbench/
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
 | `escwire` · `openyge` · `la` · `rxuart` · `sbus` | yes | yes | yes |
 | `witmotion` · `la_sr` | yes | | yes |
-| `hc05` · `dial` · `ledstrip` · `mcp4728` | | | yes |
+| `hc05` · `dial` · `ledstrip` · `mcp4728` · `ppmin` | | | yes |
 | `tps55285` · `rsn9` | | yes | yes |
 | `ncore` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
@@ -2539,7 +2539,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 978 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 979 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2595,7 +2595,7 @@ The host suite is 978 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_sense_i228_setup`, `test_supply_link`, `test_supply_keep`, `test_sense_link`,
 `test_sense_clip_alert`, `test_sense_link_view`, `test_sense_map_link`, `test_sense_win_link`,
 `test_sense_limit_link`, `test_log_cols`, `test_log_throttle`, `test_sense_windows`, `test_servo_source`,
-`test_sbus`, `test_sbus_pio`, `test_sbus_out`, `test_sbus_page`, `test_sbus_line`, `test_sbus_servo`, `test_sbus_copy`, `test_out_copy`, `test_copy_pick`, `test_sbus_link`, `test_servo_sbus`, `test_servo_link_sbus`, `test_dshot_frame`, `test_dshot_telem`, `test_dshot_edt`, `test_dshot_cadence`, `test_out_dshot`, `test_ppm`,
+`test_sbus`, `test_sbus_pio`, `test_sbus_out`, `test_sbus_page`, `test_sbus_line`, `test_sbus_servo`, `test_sbus_copy`, `test_out_copy`, `test_copy_pick`, `test_sbus_link`, `test_servo_sbus`, `test_servo_link_sbus`, `test_dshot_frame`, `test_dshot_telem`, `test_dshot_edt`, `test_dshot_cadence`, `test_out_dshot`, `test_ppm`, `test_ppmin`,
 `test_outbind`, `test_outbind_take`, `test_board_fix`, `test_board_fix_rsn`, `test_board_fix_rsn9`, `test_iomcu_pins_gen`, `test_iomcu_pins_rbmod`, `test_iomcu_pins_rsn`, `test_iomcu_pins_rsn9`, `test_chip_gate`, `test_power_page`, `test_rsn_pio`, `test_rsn_throttle`, `test_prog_rail`, `test_prog_rail_bits`, `test_prog_rail_kst`, `test_prog_rail_hitec`, `test_prog_rail_off`, `test_prog_rail_pass`, `test_prog_rail_esc`, `test_prog_rail_yge`, `test_rail_bind`, `test_outputs_screen`, `test_outputs_screen_draw`,
 `test_outputs_screen_off`, `test_outputs_screen_copy`, `test_outputs_screen_port`, `test_outputs_screen_carrier`,
 `test_prog_choice`, `test_layout_screen`, `test_ports_view`, `test_rbmod_order`, `test_outputs_layout`, `test_outputs_view`,

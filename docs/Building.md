@@ -48,6 +48,7 @@ rcbench/
   protocols/              one module per external interface: a pure C core, its RP2350 pin driver in rp2350/, a README.md
     dshot/                DShot frames · GCR decode · eRPM · PIO driver, plain and bidirectional
     ppm/                  PPM frame layout · PIO and DMA driver
+    ppmin/                PPM sum input decoder: 4 to 16 channels from timed edges; no pin driver
     sbus/                 S.BUS decoder and encoder; no pin driver
     sumd/                 SUMD (Graupner HoTT) decoder and encoder; no pin driver
     crsf/                 CRSF (Crossfire) decoder and encoder: RC channels and link statistics; no pin driver
@@ -123,7 +124,7 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
 | `escwire` · `openyge` · `la` · `rxuart` · `sbus` | yes | yes | yes |
 | `witmotion` · `la_sr` | yes | | yes |
-| `hc05` · `dial` · `ledstrip` · `mcp4728` | | | yes |
+| `hc05` · `dial` · `ledstrip` · `mcp4728` · `ppmin` | | | yes |
 | `tps55285` · `rsn9` | | yes | yes |
 | `ncore` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |

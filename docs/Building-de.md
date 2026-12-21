@@ -48,6 +48,7 @@ rcbench/
   protocols/              ein Modul je externem Interface: ein Kern in reinem C, sein RP2350-Pin-Treiber in rp2350/, eine README.md
     dshot/                DShot-Frames · GCR-Dekodierung · eRPM · PIO-Treiber, einfach und bidirektional
     ppm/                  PPM-Frame-Layout · PIO- und DMA-Treiber
+    ppmin/                PPM-Summensignal-Decoder: 4 bis 16 Kanäle aus zeitgestempelten Flanken; kein Pin-Treiber
     sbus/                 S.BUS-Decoder und -Encoder; kein Pin-Treiber
     sumd/                 SUMD-Decoder (Graupner HoTT) und -Encoder; kein Pin-Treiber
     crsf/                 CRSF-Decoder (Crossfire) und -Encoder: RC-Kanäle und Linkstatistik; kein Pin-Treiber
@@ -123,7 +124,7 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | ja | ja | ja |
 | `escwire` · `openyge` · `la` · `rxuart` · `sbus` | ja | ja | ja |
 | `witmotion` · `la_sr` | ja | | ja |
-| `hc05` · `dial` · `ledstrip` · `mcp4728` | | | ja |
+| `hc05` · `dial` · `ledstrip` · `mcp4728` · `ppmin` | | | ja |
 | `tps55285` · `rsn9` | | ja | ja |
 | `ncore` | | | ja |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | ja | | ja |

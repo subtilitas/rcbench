@@ -6,6 +6,12 @@ history is in git.
 
 ## Unreleased
 
+- `protocols/ppmin`: decoder core for a PPM (pulse-position modulation) sum
+  signal, 4 to 16 channels, fed one edge at a time (1us), both polarities,
+  with a glitch filter of 20us, slot ranges of 700us to 2300us and a sync slot
+  of 2700us or more, a channel-count lock over 2 frames and a counter per
+  rule. Written from Wikipedia's article "Pulse-position modulation" and the
+  EdgeTX manual; no pin driver, link or screen uses it yet.
 - Configurator: plans the power node and the angle node. The variant "INA228
   read by" (A, the IOmcu; B, a power node over Bluetooth LE) moves the bus end
   of the INA228 to the node: the INA228 stays in the ESC line, wires 41 to 44

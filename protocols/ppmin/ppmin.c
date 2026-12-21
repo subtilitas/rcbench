@@ -1,0 +1,184 @@
+/**
+ * @file
+ * @brief PPM sum input decoder.  Rules and sources: README.md and ppmin.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "ppmin.h"
+
+#include <string.h>
+
+/** @brief Forget the frame in progress and wait for a sync slot. */
+static void drop(ppmin_t *d)
+{
+    d->collecting = false;
+    d->n = 0u;
+    d->sum_hi = 0u;
+    d->sum_lo = 0u;
+    d->run = 0u;
+}
+
+/** @brief Take this edge as the reference of the next slot. */
+static void reference(ppmin_t *d, bool level)
+{
+    d->have_edge = true;
+    d->level = level;
+    d->have_rise = level;
+    d->hi = 0u;
+}
+
+/**
+ * @brief Count a complete frame against the channel-count lock.
+ * @return true when the frame is to be shown.
+ */
+static bool lock_accepts(ppmin_t *d, uint8_t n)
+{
+    if (d->run_n == n && d->run > 0u) {
+        ++d->run;
+    } else {
+        d->run_n = n;
+        d->run = 1u;
+    }
+    if (d->locked_n == 0u) {
+        if (d->run >= PPMIN_LOCK_FIRST) {
+            d->locked_n = n;
+            d->run = 0u;
+            return true;
+        }
+        ++d->st.pending;
+        return false;
+    }
+    if (n == d->locked_n) {
+        d->run = 0u;
+        return true;
+    }
+    if (d->run >= PPMIN_LOCK_CHANGE) {
+        d->locked_n = n;
+        d->run = 0u;
+        return true;
+    }
+    ++d->st.bad_count;
+    return false;
+}
+
+/** @brief The sync slot ended: close the frame in progress, start the next. */
+static bool sync_slot(ppmin_t *d, uint16_t slot, uint16_t hi, uint16_t lo,
+                      ppmin_frame_t *out)
+{
+    bool shown = false;
+
+    if (d->collecting) {
+        if (d->n < PPMIN_CH_MIN) {
+            ++d->st.bad_count;
+            d->run = 0u;
+        } else if (lock_accepts(d, d->n)) {
+            /* The sync slot's long level is the idle level; the other level
+             * is the mark. */
+            const bool negative = hi > lo;
+            const uint32_t marks = (negative ? d->sum_lo + lo : d->sum_hi + hi);
+            uint32_t total = slot;
+
+            for (uint8_t i = 0u; i < d->n; ++i) {
+                out->slot_us[i] = d->slot[i];
+                total += d->slot[i];
+            }
+            out->n = d->n;
+            out->negative = negative;
+            out->mark_us = (uint16_t)((marks + (d->n + 1u) / 2u) / (d->n + 1u));
+            out->frame_us = total;
+            ++d->st.frames;
+            shown = true;
+        }
+    }
+    d->collecting = true;
+    d->n = 0u;
+    d->sum_hi = 0u;
+    d->sum_lo = 0u;
+    return shown;
+}
+
+/** @brief A slot ended at a rising edge. */
+static bool slot_done(ppmin_t *d, uint16_t hi, uint16_t lo, ppmin_frame_t *out)
+{
+    const uint32_t slot = (uint32_t)hi + lo;
+
+    if (slot >= PPMIN_SYNC_MIN_US) {
+        return sync_slot(d, (uint16_t)slot, hi, lo, out);
+    }
+    if (!d->collecting) {
+        return false;
+    }
+    if (slot < PPMIN_SLOT_MIN_US || slot > PPMIN_SLOT_MAX_US) {
+        ++d->st.bad_slot;
+        drop(d);
+        return false;
+    }
+    if (d->n >= PPMIN_CH_MAX) {
+        ++d->st.bad_count;
+        drop(d);
+        return false;
+    }
+    d->slot[d->n++] = (uint16_t)slot;
+    d->sum_hi += hi;
+    d->sum_lo += lo;
+    return false;
+}
+
+void ppmin_init(ppmin_t *d)
+{
+    memset(d, 0, sizeof(*d));
+}
+
+bool ppmin_edge(ppmin_t *d, bool level, uint16_t delta_us, ppmin_frame_t *out)
+{
+    const uint16_t delta = (delta_us > PPMIN_DELTA_MAX)
+                               ? (uint16_t)PPMIN_DELTA_MAX : delta_us;
+
+    if (!d->have_edge) {
+        reference(d, level);
+        return false;
+    }
+    if (level == d->level) {
+        ++d->st.resync;
+        drop(d);
+        reference(d, level);
+        return false;
+    }
+    if (delta < PPMIN_GLITCH_US) {
+        ++d->st.glitch;
+        drop(d);
+        reference(d, level);
+        return false;
+    }
+    d->level = level;
+    if (!level) {
+        d->hi = delta;
+        return false;
+    }
+    if (!d->have_rise) {
+        d->have_rise = true;
+        return false;
+    }
+    return slot_done(d, d->hi, delta, out);
+}
+
+bool ppmin_stamp(ppmin_t *d, bool level, uint16_t stamp_us, ppmin_frame_t *out)
+{
+    const uint16_t delta = (uint16_t)(stamp_us - d->last_stamp);
+
+    d->last_stamp = stamp_us;
+    return ppmin_edge(d, level, delta, out);
+}
+
+void ppmin_resync(ppmin_t *d)
+{
+    ++d->st.lost;
+    drop(d);
+    d->have_edge = false;
+    d->have_rise = false;
+}
+
+void ppmin_stats(const ppmin_t *d, ppmin_stats_t *out)
+{
+    *out = d->st;
+}
