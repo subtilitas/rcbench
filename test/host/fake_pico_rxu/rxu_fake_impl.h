@@ -53,6 +53,12 @@ static struct {
     int      sm_claimed, dma_claimed, program_added;
     int      next_dma;
     unsigned set_count;           /* SET pins in the config: the default 0 */
+    uint32_t init_pc;             /* the instruction the machine was started at */
+    uint32_t init_in_count;       /* the IN count of the config it was started with */
+    uint32_t init_div_int;        /* the integer divider of that config */
+    uint32_t last_jmp;            /* the last JMP executed on the machine */
+    unsigned mov_not_y;           /* times Y was set to all ones */
+    const pio_program_t *program; /* the program the last open added */
 } fk;
 
 __attribute__((unused)) static bool pad_driven(unsigned pin)
@@ -205,13 +211,23 @@ uint pio_encode_jmp(uint addr)
     return addr;
 }
 
+/* MOV dest, ~src as the chip encodes it. */
+uint pio_encode_mov_not(enum pio_src_dest dest, enum pio_src_dest src)
+{
+    return 0xA008u | ((uint)dest << 5) | (uint)src;
+}
+
 /* "set pindirs, 0" moves the pins of the SET range, which is empty here. */
 void pio_sm_exec(PIO pio, uint sm, uint instr)
 {
     (void)pio;
     (void)sm;
-    (void)instr;
     (void)fk.set_count;
+    if (instr == pio_encode_mov_not(pio_y, pio_null)) {
+        ++fk.mov_not_y;
+    } else if (instr < 0x100u) {
+        fk.last_jmp = instr;
+    }
 }
 
 void pio_sm_set_enabled(PIO pio, uint sm, bool on)
@@ -280,8 +296,9 @@ void pio_sm_init(PIO pio, uint sm, uint pc, const pio_sm_config *c)
 {
     (void)pio;
     (void)sm;
-    (void)pc;
-    (void)c;
+    fk.init_pc = pc;
+    fk.init_in_count = c->in_count;
+    fk.init_div_int = c->div_int;
 }
 
 void pio_sm_set_consecutive_pindirs(PIO pio, uint sm, uint base, uint count,
@@ -314,10 +331,10 @@ bool pio_claim_free_sm_and_add_program_for_gpio_range(
     const pio_program_t *prog, PIO *pio, uint *sm, uint *offset, uint base,
     uint count, bool set_range)
 {
-    (void)prog;
     (void)base;
     (void)count;
     (void)set_range;
+    fk.program = prog;
     *pio = &g_pio;
     *sm = 1u;
     *offset = 4u;
@@ -342,6 +359,11 @@ void sm_config_set_in_pin_base(pio_sm_config *c, uint base)
     c->in_pin = base;
 }
 
+void sm_config_set_in_pin_count(pio_sm_config *c, uint count)
+{
+    c->in_count = count;
+}
+
 void sm_config_set_jmp_pin(pio_sm_config *c, uint pin)
 {
     c->jmp_pin = pin;
@@ -363,6 +385,7 @@ void sm_config_set_clkdiv_int_frac8(pio_sm_config *c, uint32_t i, uint8_t fr)
 
 const pio_program_t rxu_rx8_program = { 0 };
 const pio_program_t rxu_rx9_program = { 0 };
+const pio_program_t rxu_ppm_program = { 0 };
 
 pio_sm_config rxu_rx8_program_get_default_config(uint offset)
 {
@@ -374,6 +397,11 @@ pio_sm_config rxu_rx8_program_get_default_config(uint offset)
 }
 
 pio_sm_config rxu_rx9_program_get_default_config(uint offset)
+{
+    return rxu_rx8_program_get_default_config(offset);
+}
+
+pio_sm_config rxu_ppm_program_get_default_config(uint offset)
 {
     return rxu_rx8_program_get_default_config(offset);
 }

@@ -23,19 +23,43 @@ TEST_CASE(each_bus_has_its_line_format)
     CHECK(s->even && s->invert && !s->pull_up);
     CHECK_EQ(s->char_bits, 12u);
     /* The others: 8N1, not inverted, the pull-up. */
-    for (unsigned b = RXU_BUS_IBUS; b < (unsigned)RXU_BUS_COUNT; ++b) {
+    for (unsigned b = RXU_BUS_IBUS; b < (unsigned)RXU_BUS_PPM; ++b) {
         const rxu_cfg_t *x = rxu_cfg_get(b);
 
         CHECK(x != NULL);
-        CHECK(!x->even && !x->invert && x->pull_up);
+        CHECK(!x->even && !x->invert && x->pull_up && !x->edge);
         CHECK_EQ(x->char_bits, 10u);
     }
+    CHECK(!s->edge);
     CHECK_EQ(i->baud, 115200u);
     CHECK_EQ(rxu_cfg_get(RXU_BUS_SUMD)->baud, 115200u);
     CHECK_EQ(c->baud, 416666u);
     CHECK_EQ(rxu_cfg_get(RXU_BUS_SRXL2)->baud, 115200u);
     CHECK_EQ(rxu_cfg_get(RXU_BUS_EXBUS)->baud, 125000u);
     CHECK_EQ(rxu_cfg_get(RXU_BUS_EXBUS_FAST)->baud, 250000u);
+}
+
+TEST_CASE(the_ppm_bus_is_an_edge_bus_with_a_pull_up_and_no_baud)
+{
+    const rxu_cfg_t *p = rxu_cfg_get(RXU_BUS_PPM);
+
+    CHECK_EQ((unsigned)RXU_BUS_PPM, 7u);
+    CHECK_EQ((unsigned)RXU_BUS_COUNT, 8u);
+    CHECK(p != NULL);
+    CHECK(p->edge && p->pull_up && !p->invert && !p->even);
+    CHECK_EQ(p->baud, 0u);
+    CHECK_EQ(p->char_bits, 0u);
+    /* No character time, a fixed gap: a burst is one PPM frame, whose edges
+     * are 2200us apart at most and whose sync slot is 2700us or more. */
+    CHECK_EQ(rxu_char_us(p), 0u);
+    CHECK_EQ(rxu_gap_us(p), RXU_EDGE_GAP_US);
+    CHECK_EQ(RXU_EDGE_GAP_US, 2400u);
+    /* No baud: no divider. */
+    {
+        rxu_clock_t c;
+
+        CHECK(!rxu_clock(150000000u, p->baud, &c));
+    }
 }
 
 TEST_CASE(a_bus_past_the_table_has_no_format)
@@ -123,6 +147,7 @@ TEST_CASE(the_divider_at_its_limits)
 int main(void)
 {
     RUN(each_bus_has_its_line_format);
+    RUN(the_ppm_bus_is_an_edge_bus_with_a_pull_up_and_no_baud);
     RUN(a_bus_past_the_table_has_no_format);
     RUN(the_character_time_and_the_gap);
     RUN(the_divider_at_150mhz_for_each_bus);

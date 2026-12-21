@@ -120,7 +120,7 @@ def test_the_held_programs_have_the_fixture_lengths():
     progs = pb.load_programs(REPO)
     for name in ("kst_line", "hitec_line", "ew_line", "tone_cap",
                  "pass_mirror", "pass_capture", "la_edge", "la_raw4",
-                 "la_raw8"):
+                 "la_raw8", "rxu_rx8", "rxu_rx9", "rxu_ppm"):
         words = (REPO / "test/host/fixtures" / f"{name}_words.txt")
         lines = [w for w in words.read_text().split() if w.strip()]
         assert progs[name].length == len(lines), name
@@ -335,12 +335,27 @@ def test_today_s_lengths(progs):
     got = {n: progs[n].length for n in (
         "dshot_tx", "dshot_bidir_tx", "dshot_rx", "ppm_tx", "pd_uart_tx",
         "pd_uart_rx", "tone_cap", "kst_line", "ew_line", "hitec_line",
-        "pass_mirror", "pass_capture", "la_edge", "la_raw4", "la_raw8")}
+        "pass_mirror", "pass_capture", "la_edge", "la_raw4", "la_raw8",
+        "rxu_rx8", "rxu_rx9", "rxu_ppm")}
     assert got == {"dshot_tx": 4, "dshot_bidir_tx": 11, "dshot_rx": 5,
                    "ppm_tx": 4, "pd_uart_tx": 4, "pd_uart_rx": 8,
                    "tone_cap": 22, "kst_line": 24, "ew_line": 25,
                    "hitec_line": 30, "pass_mirror": 1, "pass_capture": 5,
-                   "la_edge": 9, "la_raw4": 8, "la_raw8": 8}
+                   "la_edge": 9, "la_raw4": 8, "la_raw8": 8,
+                   "rxu_rx8": 11, "rxu_rx9": 11, "rxu_ppm": 5}
+
+
+def test_the_rx_use_stands_for_the_longest_receiver_program(progs):
+    """check_rx() passes on the tree and fails on a longer rxu_ program."""
+    pb.check_rx(progs)
+    longer = dict(progs)
+    longer["rxu_big"] = dataclasses.replace(progs["rxu_rx9"], name="rxu_big",
+                                            length=12)
+    with pytest.raises(pb.BudgetError, match="rxu_big is 12 words"):
+        pb.check_rx(longer)
+    missing = {k: v for k, v in progs.items() if k != "rxu_rx9"}
+    with pytest.raises(pb.BudgetError, match="rxu_rx9"):
+        pb.check_rx(missing)
 
 
 def test_board_3_boot_fills_pio0(progs):

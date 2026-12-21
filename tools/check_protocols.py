@@ -596,7 +596,7 @@ ASSERTED = {
         "shared/outputs/rx_pass.c": (
             "(unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS"
             " && (unsigned)RXBUS_SUMD == (unsigned)RXU_BUS_SUMD"
-            " && (unsigned)RXBUS_COUNT == (unsigned)RXU_BUS_COUNT",
+            " && (unsigned)RXBUS_COUNT == (unsigned)RXU_BUS_PPM",
         ),
         "shared/outputs/rx_port.c": (
             "LINK_RD_BYTES == RXU_BLOCK_BYTES",

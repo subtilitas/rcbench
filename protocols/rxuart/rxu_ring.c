@@ -80,6 +80,29 @@ void rxu_ring_skip(rxu_ring_t *r, const uint32_t *stamps, uint32_t head)
     r->lost = true;
 }
 
+bool rxu_ring_lapped(rxu_ring_t *r, const uint32_t *stamps, uint32_t head)
+{
+    if (r == NULL || stamps == NULL) {
+        return false;
+    }
+    head &= RING_MASK;
+    r->tail &= RING_MASK;
+    /* The entry before the tail was the last one read.  The line writes its
+     * slot again only after it has written every other slot, so a stamp that
+     * is not the one read says the ring was written right round since:
+     * everything in it is given up and the reader jumps to the head.  The
+     * reader writes nothing into the ring. */
+    if (stamps[(r->tail - 1u) & RING_MASK] == r->last_stamp) {
+        return false;
+    }
+    r->tail = head;
+    r->last_stamp = stamps[(head - 1u) & RING_MASK];
+    r->lost = true;
+    r->lost_entries += RXU_RING_ENTRIES;
+    ++r->laps;
+    return true;
+}
+
 size_t rxu_ring_take(rxu_ring_t *r, const uint32_t *words,
                      const uint32_t *stamps, uint32_t head, rxu_ev_t *out,
                      size_t max)
@@ -91,18 +114,7 @@ size_t rxu_ring_take(rxu_ring_t *r, const uint32_t *words,
         return 0u;
     }
     head &= RING_MASK;
-    r->tail &= RING_MASK;
-    /* The entry before the tail was the last one read.  The line writes its
-     * slot again only after it has written every other slot, so a stamp that
-     * is not the one read says the ring was written right round since:
-     * everything in it is given up and the reader jumps to the head.  The
-     * reader writes nothing into the ring. */
-    if (stamps[(r->tail - 1u) & RING_MASK] != r->last_stamp) {
-        r->tail = head;
-        r->last_stamp = stamps[(head - 1u) & RING_MASK];
-        r->lost = true;
-        r->lost_entries += RXU_RING_ENTRIES;
-        ++r->laps;
+    if (rxu_ring_lapped(r, stamps, head)) {
         return 0u;
     }
     pending = (head - r->tail) & RING_MASK;

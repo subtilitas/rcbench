@@ -137,7 +137,8 @@ static link_rx_ref_t cmd_open(rx_port_t *p, const uint16_t *in)
     if (port >= p->hw.ports) {
         return LINK_RX_REF_TARGET;
     }
-    if (bus >= (uint16_t)RXU_BUS_COUNT) {
+    /* The link carries the UART buses; the edge bus RXU_BUS_PPM is refused. */
+    if (bus >= (uint16_t)RXU_BUS_PPM) {
         return LINK_RX_REF_BUS;
     }
     if ((p->other & (1u << port)) != 0u) {
@@ -207,7 +208,8 @@ static link_rx_ref_t cmd_reformat(rx_port_t *p, const uint16_t *in)
     if (port != p->port) {
         return LINK_RX_REF_TARGET;
     }
-    if (bus >= (uint16_t)RXU_BUS_COUNT) {
+    /* The link carries the UART buses; the edge bus RXU_BUS_PPM is refused. */
+    if (bus >= (uint16_t)RXU_BUS_PPM) {
         return LINK_RX_REF_BUS;
     }
     if (!p->safe) {

@@ -1,15 +1,19 @@
 /**
  * @file rxu_line.h
  * @brief The receiver line on one RP2350 pin: one PIO (programmable
- *        input/output) state machine (rxu_line.pio) that receives bytes, and
- *        two chained DMA (direct memory access) channels that write each
- *        word, and the 1us timer after it, into two rings.
+ *        input/output) state machine (rxu_line.pio) that receives bytes, or
+ *        on the edge bus the edges of the pin, and two chained DMA (direct
+ *        memory access) channels that write each word, and the 1us timer
+ *        after it, into two rings.
  *
  * The line receives and never drives: no program instruction sets the pin's
- * direction or level.  Reading the rings is rxu_ring_take().
+ * direction or level.  Reading the rings is rxu_ring_take(), and on the edge
+ * bus (RXU_BUS_PPM, the PPM (pulse-position modulation) sum signal)
+ * rxu_edge_take(); rxu_line_take() does either.
  *
  * Resources.  rxu_line_open() claims 1 state machine, 11 words of program
- * space in a PIO block that reaches the pin, and 2 DMA channels;
+ * space (5 on the edge bus) in a PIO block that reaches the pin, and 2 DMA
+ * channels;
  * rxu_line_close() gives all of them back.  No interrupt and no PIO
  * interrupt flag is used.  An open refused leaves nothing claimed and the pin
  * untouched.  The caller keeps the two rings of 8KiB (rxu_rings_t, 16,384B on
@@ -17,8 +21,9 @@
  *
  * Clock.  The divider comes from clock_get_hz(clk_sys) at the open, 16 state
  * machine cycles a bit (rxu_clock()).  The open is refused when the divider
- * is below 4 or the bit time more than 0.05% off.  The system clock must not
- * change while the line is open.
+ * is below 4 or the bit time more than 0.05% off.  The edge bus runs at
+ * divider 1 and has no bit time.  The system clock must not change while the
+ * line is open.
  *
  * Pad.  The line states:
  *
@@ -26,7 +31,7 @@
  * |---|---|---|---|
  * | rxu_line_open(), rxu_line_park(): a stop, link loss | input, pull-down | off | stopped |
  * | rxu_line_listen(), S.BUS | input, inverted, pull-down | on | running |
- * | rxu_line_listen(), the other buses | input, pull-up | on | running |
+ * | rxu_line_listen(), the other buses, PPM included | input, pull-up | on | running |
  * | rxu_line_close() | input, pull-down, SIO function, not inverted | on | given back |
  * | a restart of the chip | the chip's reset state | | |
  *
@@ -66,11 +71,16 @@
 #include <stdint.h>
 
 #include "rxu_cfg.h"
+#include "rxu_edge.h"
 #include "rxu_ring.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/** @brief The longest wait for the FIFO and the channels to settle in a stop on
+ *         the edge bus, us. */
+#define RXU_LINE_EDGE_QUIESCE_US 20u
 
 /** @brief Why an open is refused. */
 typedef enum {
@@ -98,11 +108,14 @@ typedef struct {
 typedef struct {
     rxu_rings_t *rings;         /**< the rings, given at the open            */
     rxu_ring_t  ring;           /**< the reader                              */
+    rxu_edge_t  edge;           /**< the edge reader, on the edge bus        */
     rxu_clock_t clock;          /**< the divider                             */
     rxu_cfg_t   cfg;            /**< the bus's line format                   */
     void    *pio;               /**< the PIO block                           */
     uint32_t sm;                /**< the state machine                       */
     uint32_t offset;            /**< where the program loaded                */
+    uint8_t  entry;             /**< the program's first instruction, from
+                                     @c offset                               */
     uint32_t overruns;          /**< times the receive FIFO stalled          */
     uint32_t dma_errors;        /**< times a channel took a bus error        */
     int8_t   dma_w;             /**< the channel of the words                */
@@ -163,7 +176,8 @@ void rxu_line_listen(rxu_line_t *line);
  *        FIFO is empty and the word channel and the stamp channel stand on
  *        the same ring entry, seen twice in a row 1us apart, for at most
  *        2 character times (240us on S.BUS, 100000 baud 8E2; 174us at the
- *        slowest 8N1 bus, 115200 baud); (3) both channels are aborted.  The
+ *        slowest 8N1 bus, 115200 baud; RXU_LINE_EDGE_QUIESCE_US on the edge
+ *        bus); (3) both channels are aborted.  The
  *        rings and the line stay readable by rxu_line_take() until
  *        rxu_line_park().  The bytes in the rings stay; the pad is
  *        unchanged.
@@ -183,6 +197,10 @@ void rxu_line_park(rxu_line_t *line);
 
 /**
  * @brief The bytes the line received since the last call.
+ *
+ * On the edge bus the bytes are edges, 2 bytes each (rxu_edge.h); the first
+ * edge after rxu_line_listen() is the level of the pin at the start.
+ *
  * @param line the line
  * @param out  takes them
  * @param max  room in @p out

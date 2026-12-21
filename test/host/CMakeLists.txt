@@ -264,6 +264,9 @@ endforeach()
 # The generic IOmcu image on the rbmod carrier and the offer of the
 # carrier's image on UPDATES.
 rcbench_suite(cu_carrier)
+# The receiver line's edge bus (PPM): the edge reader and the edge program.
+rcbench_suite(rxu_edge)
+rcbench_suite(rxu_ppm_pio)
 # The node unification's suites, one line each so that slices add a line
 # apiece: the frozen wire bytes of the sensor nodes and of the Dial.
 rcbench_suite(rcnode_golden)
@@ -1028,6 +1031,11 @@ target_compile_definitions(test_sbus_pio PRIVATE
 # The pass-through's frames from the wire: the same program in the same model.
 target_compile_definitions(test_rx_pass_pio PRIVATE
     "RXU_LINE_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/rxuart/rp2350/rxu_line.pio\"")
+
+# The edge program of the PPM bus, the same way.
+target_compile_definitions(test_rxu_ppm_pio PRIVATE
+    "RXU_LINE_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/rxuart/rp2350/rxu_line.pio\""
+    "RXU_PPM_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/rxu_ppm_words.txt\"")
 
 # The receiver line's RP2350 driver, on a fake of the pico-sdk calls it makes:
 # what it leaves on the pad.

@@ -36,13 +36,31 @@ static PIO line_pio(const rxu_line_t *l)
 }
 
 /**
- * @brief The program of a line's character format.
- * @param even true for 8E2
- * @return the program
+ * @brief The program of a line's format.
+ * @param cfg the line format
+ * @return rxu_ppm for an edge bus, else the program of the character format
  */
-static const pio_program_t *program_of(bool even)
+static const pio_program_t *program_of(const rxu_cfg_t *cfg)
 {
-    return even ? &rxu_rx9_program : &rxu_rx8_program;
+    if (cfg->edge) {
+        return &rxu_ppm_program;
+    }
+    return cfg->even ? &rxu_rx9_program : &rxu_rx8_program;
+}
+
+/**
+ * @brief The state machine at its first instruction.  An edge bus also gets Y
+ *        all ones, so the first sample is pushed.
+ * @param l the line
+ */
+static void sm_prime(const rxu_line_t *l)
+{
+    PIO pio = line_pio(l);
+
+    pio_sm_exec(pio, l->sm, pio_encode_jmp(l->offset + l->entry));
+    if (l->cfg.edge) {
+        pio_sm_exec(pio, l->sm, pio_encode_mov_not(pio_y, pio_null));
+    }
 }
 
 /**
@@ -93,7 +111,7 @@ static void line_stop(rxu_line_t *l)
     gpio_set_input_enabled(l->pin, false);
     pio_sm_clear_fifos(pio, l->sm);
     pio_sm_restart(pio, l->sm);
-    pio_sm_exec(pio, l->sm, pio_encode_jmp(l->offset));
+    sm_prime(l);
     l->listening = 0u;
 }
 
@@ -141,7 +159,7 @@ rxu_line_err_t rxu_line_open(rxu_line_t *line, rxu_rings_t *rings,
                              unsigned pin, unsigned bus)
 {
     const rxu_cfg_t *cfg;
-    rxu_clock_t clock;
+    rxu_clock_t clock = { 0u, 0u, 0u, 0u };
     PIO pio;
     uint sm;
     uint offset;
@@ -157,11 +175,15 @@ rxu_line_err_t rxu_line_open(rxu_line_t *line, rxu_rings_t *rings,
         return RXU_LINE_ERR_BUS;
     }
     rxu_line_close(line);
-    if (!rxu_clock(clock_get_hz(clk_sys), cfg->baud, &clock)) {
+    if (cfg->edge) {
+        /* The state machine runs at the system clock: divider 1. */
+        clock.sys_hz = clock_get_hz(clk_sys);
+        clock.div256 = 256u;
+    } else if (!rxu_clock(clock_get_hz(clk_sys), cfg->baud, &clock)) {
         return RXU_LINE_ERR_CLOCK;
     }
     if (!pio_claim_free_sm_and_add_program_for_gpio_range(
-            program_of(cfg->even), &pio, &sm, &offset, pin, 1, true)) {
+            program_of(cfg), &pio, &sm, &offset, pin, 1, true)) {
         return RXU_LINE_ERR_PIO;
     }
     w = dma_claim_unused_channel(false);
@@ -173,8 +195,7 @@ rxu_line_err_t rxu_line_open(rxu_line_t *line, rxu_rings_t *rings,
         if (s >= 0) {
             dma_channel_unclaim((uint)s);
         }
-        pio_remove_program_and_unclaim_sm(program_of(cfg->even), pio, sm,
-                                          offset);
+        pio_remove_program_and_unclaim_sm(program_of(cfg), pio, sm, offset);
         return RXU_LINE_ERR_DMA;
     }
     rxu_line_init(line);
@@ -184,20 +205,30 @@ rxu_line_err_t rxu_line_open(rxu_line_t *line, rxu_rings_t *rings,
     line->pio = pio;
     line->sm = sm;
     line->offset = offset;
+    line->entry = cfg->edge ? (uint8_t)rxu_ppm_offset_sample : 0u;
     line->dma_w = (int8_t)w;
     line->dma_s = (int8_t)s;
     line->pin = (uint8_t)pin;
 
     /* The pad is the IN and JMP pin; the program never drives it.  Both
-     * shift registers shift right; the program pushes. */
-    pio_sm_config c = cfg->even ? rxu_rx9_program_get_default_config(offset)
-                                : rxu_rx8_program_get_default_config(offset);
+     * shift registers shift right; the program pushes.  The edge program
+     * reads the pad alone: IN count 1. */
+    pio_sm_config c = cfg->edge
+                          ? rxu_ppm_program_get_default_config(offset)
+                      : cfg->even ? rxu_rx9_program_get_default_config(offset)
+                                  : rxu_rx8_program_get_default_config(offset);
     sm_config_set_in_pin_base(&c, pin);
     sm_config_set_jmp_pin(&c, pin);
+    if (cfg->edge) {
+        sm_config_set_in_pin_count(&c, 1u);
+    }
     sm_config_set_in_shift(&c, true, false, 32);
     sm_config_set_clkdiv_int_frac8(&c, clock.div256 >> 8,
                                    (uint8_t)(clock.div256 & 0xFFu));
-    pio_sm_init(pio, sm, offset, &c);
+    pio_sm_init(pio, sm, offset + line->entry, &c);
+    if (cfg->edge) {
+        pio_sm_exec(pio, sm, pio_encode_mov_not(pio_y, pio_null));
+    }
 
     /* A released input with its pull-down, never a driven level.  The pull
      * lives in the pad block and stays through pio_gpio_init(). */
@@ -236,8 +267,8 @@ void rxu_line_close(rxu_line_t *line)
     dma_channel_unclaim((uint)line->dma_s);
     pio_sm_clear_fifos(pio, line->sm);
     pio_sm_restart(pio, line->sm);
-    pio_remove_program_and_unclaim_sm(program_of(line->cfg.even), pio,
-                                      line->sm, line->offset);
+    pio_remove_program_and_unclaim_sm(program_of(&line->cfg), pio, line->sm,
+                                      line->offset);
     line->dma_w = -1;
     line->dma_s = -1;
     line->open = 0u;
@@ -264,6 +295,7 @@ void rxu_line_listen(rxu_line_t *line)
         line->rings->stamps[i] = 0u;
     }
     rxu_ring_init(&line->ring, line->cfg.even, line->rings->stamps);
+    rxu_edge_init(&line->edge);
     gpio_set_pulls(line->pin, line->cfg.pull_up, !line->cfg.pull_up);
     gpio_set_inover(line->pin, line->cfg.invert ? GPIO_OVERRIDE_INVERT
                                                 : GPIO_OVERRIDE_NORMAL);
@@ -314,7 +346,8 @@ static bool line_paired(const rxu_line_t *l)
 
 bool rxu_line_quiesce(rxu_line_t *line)
 {
-    const uint32_t limit = 2u * rxu_char_us(&line->cfg);
+    const uint32_t limit = line->cfg.edge ? RXU_LINE_EDGE_QUIESCE_US
+                                          : 2u * rxu_char_us(&line->cfg);
     bool was_paired = false;
     bool ok = false;
 
@@ -382,13 +415,16 @@ size_t rxu_line_take(rxu_line_t *line, rxu_ev_t *out, size_t max, bool *lost)
         /* A character was lost and the ring cannot say where: what is
          * waiting is given up, so no record spans the hole. */
         rxu_ring_skip(&line->ring, line->rings->stamps, line_head(line));
+        rxu_edge_lost(&line->edge);
         (void)rxu_ring_take_lost(&line->ring);
         return 0u;
     }
     {
-        const size_t n = rxu_ring_take(&line->ring, line->rings->words,
-                                       line->rings->stamps, line_head(line),
-                                       out, max);
+        const size_t n = line->cfg.edge
+            ? rxu_edge_take(&line->edge, &line->ring, line->rings->words,
+                            line->rings->stamps, line_head(line), out, max)
+            : rxu_ring_take(&line->ring, line->rings->words,
+                            line->rings->stamps, line_head(line), out, max);
 
         /* A ring written right round is reported on the read that finds it,
          * before any byte after it: the caller ends the burst under way. */

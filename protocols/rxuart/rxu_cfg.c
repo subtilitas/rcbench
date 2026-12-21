@@ -11,13 +11,14 @@
 
 /** @brief The table, in rxu_bus_t order. */
 static const rxu_cfg_t k_cfg[RXU_BUS_COUNT] = {
-    [RXU_BUS_SBUS]       = { 100000u, true,  true,  false, 12u },
-    [RXU_BUS_IBUS]       = { 115200u, false, false, true,  10u },
-    [RXU_BUS_SUMD]       = { 115200u, false, false, true,  10u },
-    [RXU_BUS_CRSF]       = { 416666u, false, false, true,  10u },
-    [RXU_BUS_SRXL2]      = { 115200u, false, false, true,  10u },
-    [RXU_BUS_EXBUS]      = { 125000u, false, false, true,  10u },
-    [RXU_BUS_EXBUS_FAST] = { 250000u, false, false, true,  10u },
+    [RXU_BUS_SBUS]       = { 100000u, true,  true,  false, 12u, false },
+    [RXU_BUS_IBUS]       = { 115200u, false, false, true,  10u, false },
+    [RXU_BUS_SUMD]       = { 115200u, false, false, true,  10u, false },
+    [RXU_BUS_CRSF]       = { 416666u, false, false, true,  10u, false },
+    [RXU_BUS_SRXL2]      = { 115200u, false, false, true,  10u, false },
+    [RXU_BUS_EXBUS]      = { 125000u, false, false, true,  10u, false },
+    [RXU_BUS_EXBUS_FAST] = { 250000u, false, false, true,  10u, false },
+    [RXU_BUS_PPM]        = { 0u,      false, false, true,  0u,  true  },
 };
 
 const rxu_cfg_t *rxu_cfg_get(unsigned bus)
@@ -36,6 +37,9 @@ uint32_t rxu_char_us(const rxu_cfg_t *cfg)
 
 uint32_t rxu_gap_us(const rxu_cfg_t *cfg)
 {
+    if (cfg != NULL && cfg->edge) {
+        return RXU_EDGE_GAP_US;
+    }
     return RXU_GAP_CHARS * rxu_char_us(cfg);
 }
 

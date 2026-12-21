@@ -400,9 +400,9 @@ add_custom_command(TARGET rcbench-iomcu PRE_LINK
             -P "${CMAKE_CURRENT_LIST_DIR}/cmake/pio_words.cmake"
     VERBATIM)
 
-# The receiver line's two programs, on boards 1 and 2 only, the same way
+# The receiver line's three programs, on boards 1 and 2 only, the same way
 # (test/host/test_rxu_pio.c, fixtures/rxu_rx8_words.txt and
-# rxu_rx9_words.txt).
+# rxu_rx9_words.txt; test/host/test_rxu_ppm_pio.c, fixtures/rxu_ppm_words.txt).
 # The S.BUS output's program, on boards 1 and 2 only, the same way
 # (test/host/test_sbus_pio.c, fixtures/sbus_tx_words.txt).
 if(IOMCU_BOARD STREQUAL "rp2350_can" OR IOMCU_BOARD STREQUAL "rbmod")
@@ -419,13 +419,17 @@ endif()
 
 if(IOMCU_BOARD STREQUAL "rp2350_can" OR IOMCU_BOARD STREQUAL "rbmod")
     target_link_libraries(rcbench-iomcu rcbench_rxuart_rp2350)
-    foreach(prog rxu_rx8 rxu_rx9)
+    foreach(prog rxu_rx8 rxu_rx9 rxu_ppm)
+        set(rxu_test test_rxu_pio)
+        if(prog STREQUAL "rxu_ppm")
+            set(rxu_test test_rxu_ppm_pio)
+        endif()
         add_custom_command(TARGET rcbench-iomcu PRE_LINK
             COMMAND ${CMAKE_COMMAND}
                     -DHEADER=${CMAKE_CURRENT_BINARY_DIR}/rxuart/rp2350/rxu_line.pio.h
                     -DWORDS=${CMAKE_CURRENT_LIST_DIR}/../../test/host/fixtures/${prog}_words.txt
                     -DNAME=${prog}
-                    -DTEST=test_rxu_pio
+                    -DTEST=${rxu_test}
                     -P "${CMAKE_CURRENT_LIST_DIR}/cmake/pio_words.cmake"
             VERBATIM)
     endforeach()

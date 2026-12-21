@@ -7,8 +7,13 @@
  * one state machine cycle at a time against the wire the test gives
  * (ext_edge(), ext_byte() in the suite).  The wire is what the state machine
  * reads: an inverted bus is given to it inverted by the pad, so the test
- * gives the idle level high.  test_rxu_pio.c says what the model covers and
- * what it leaves to the chip.  Include it after greatest.h, once per suite.
+ * gives the idle level high.  The program starts at its public label
+ * `sample` when it has one (the edge program rxu_ppm), else at its first
+ * instruction; Y starts as all ones, as the firmware leaves it for the edge
+ * program.  The pad is one pin: MOV from the pins reads 0 or 1, as with an IN
+ * count of 1.  test_rxu_pio.c and test_rxu_ppm_pio.c say what the model
+ * covers and what it leaves to the chip.  Include it after greatest.h, once
+ * per suite.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -29,6 +34,7 @@ static uint16_t prog[MAX_PROG];
 static unsigned prog_len;
 static unsigned wrap_target;
 static unsigned wrap_at;
+static unsigned entry_at;
 
 typedef struct {
     char name[16];
@@ -52,6 +58,18 @@ static int cond_code(const char *t)
 {
     if (strcmp(t, "x--") == 0) { return 2; }
     if (strcmp(t, "pin") == 0) { return 6; }
+    if (strcmp(t, "x!=y") == 0) { return 5; }
+    return -1;
+}
+
+/* A register of MOV, as its destination or source field; -1 when unknown. */
+static int mov_reg(const char *t, bool dest)
+{
+    if (strcmp(t, "x") == 0) { return 1; }
+    if (strcmp(t, "y") == 0) { return 2; }
+    if (dest && strcmp(t, "isr") == 0) { return 6; }
+    if (!dest && strcmp(t, "pins") == 0) { return 0; }
+    if (!dest && strcmp(t, "null") == 0) { return 3; }
     return -1;
 }
 
@@ -68,6 +86,13 @@ static long encode(char **tok, unsigned n, const label_t *labels,
             }
         }
         return -1;
+    }
+    if (n == 3u && strcmp(tok[0], "mov") == 0) {
+        const int d = mov_reg(tok[1], true);
+        const int r = mov_reg(tok[2], false);
+
+        return d < 0 || r < 0 ? -1 : (long)(0xA000u | ((unsigned)d << 5)
+                                            | (unsigned)r);
     }
     if (n == 2u && strcmp(tok[0], "push") == 0
         && strcmp(tok[1], "noblock") == 0) {
@@ -103,6 +128,8 @@ static bool assemble(const char *path, const char *name)
     unsigned addr = 0;
     bool in_prog = false;
     char buf[200];
+
+    entry_at = 0u;
     FILE *f = fopen(path, "r");
 
     if (f == NULL) {
@@ -132,6 +159,13 @@ static bool assemble(const char *path, const char *name)
         }
         if (!in_prog) {
             continue;
+        }
+        if (strncmp(s, "public ", 7) == 0) {
+            s += 7;
+            len -= 7u;
+            if (strcmp(s, "sample:") == 0) {
+                entry_at = addr;
+            }
         }
         if (strcmp(s, ".wrap_target") == 0) {
             wrap_target = addr;
@@ -211,10 +245,11 @@ static void model_run(model_t *m, uint64_t max_cycles)
 {
     unsigned cursor = 0;
     uint32_t x = 0;
+    uint32_t y = 0xFFFFFFFFu;
     uint32_t isr = 0;
     uint32_t rxf[4];
     unsigned n_rxf = 0;
-    unsigned pc = 0;
+    unsigned pc = entry_at;
     unsigned delay = 0;
 
     m->n_rx = 0;
@@ -237,8 +272,8 @@ static void model_run(model_t *m, uint64_t max_cycles)
             unsigned next = pc == wrap_at ? wrap_target : pc + 1u;
             const unsigned arg = w & 31u;
             const unsigned sel = (w >> 5) & 7u;
-            const uint64_t t_in = (uint64_t)cyc * m->div256
-                                  - (cyc > 0u ? 512u : 0u);
+            const uint64_t t_now = (uint64_t)cyc * m->div256;
+            const uint64_t t_in = t_now > 512u ? t_now - 512u : 0u;
             /* Read 2 system cycles late: the input synchroniser. */
             const bool wire = ext_level(m, t_in, &cursor);
             bool stalled = false;
@@ -250,6 +285,8 @@ static void model_run(model_t *m, uint64_t max_cycles)
                 if (sel == 2u) {
                     take = x != 0u;
                     --x;
+                } else if (sel == 5u) {
+                    take = x != y;
                 } else if (sel == 6u) {
                     take = wire;
                 }
@@ -273,6 +310,23 @@ static void model_run(model_t *m, uint64_t max_cycles)
 
                 isr = bits == 32u ? (v & mask)
                                   : (isr >> bits) | ((v & mask) << (32u - bits));
+                break;
+            }
+            case 5: {                                           /* MOV */
+                const unsigned dst = (w >> 5) & 7u;
+                const unsigned src = w & 7u;
+                const uint32_t v = src == 0u ? (wire ? 1u : 0u)
+                                   : src == 1u ? x
+                                   : src == 2u ? y
+                                               : 0u;
+
+                if (dst == 1u) {
+                    x = v;
+                } else if (dst == 2u) {
+                    y = v;
+                } else {
+                    isr = v;
+                }
                 break;
             }
             case 4:                                             /* PUSH */

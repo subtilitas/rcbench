@@ -746,8 +746,11 @@ YGE = Use("YGE session", (("sm", "oy_line"),), 2,
           "protocols/openyge/rp2350/oy_line.c")
 #: Every programming session.
 SESSIONS = (KST, ESCWIRE, HITEC, HITEC_PRE, YGE)
-#: The receiver line (the RX_CTL page): the 8E2 program, the longer of its two,
-#: and the word and stamp channels.  Boards 1 and 2 only: boards 3 and 4 take
+#: The receiver line (the RX_CTL page): the 8E2 program, the longest of its
+#: three (rxu_rx8 and rxu_rx9 are 11 words, the PPM edge program rxu_ppm 5),
+#: and the word and stamp channels.  Every bus of the line is one state
+#: machine and 2 DMA channels, so this use stands for all of them; check_rx()
+#: holds rxu_rx9 to be the longest.  Boards 1 and 2 only: boards 3 and 4 take
 #: a bus receiver on their inputs later and serve no RX_CTL page.
 RX = Use("receiver line", (("sm", "rxu_rx9"),), 2,
          "protocols/rxuart/rp2350/rxu_line.c")
@@ -764,6 +767,29 @@ LA_RAW8 = Use("LA raw mode, 8 bits", (("sm", "la_raw8"),), 1,
               "protocols/la/rp2350/la_raw.pio")
 #: Every logic analyser capture of boards 1 and 2.
 LA_MODES = (LA_EDGE, LA_RAW4, LA_RAW8)
+
+
+def check_rx(progs: dict[str, Program]) -> None:
+    """Holds the RX use to stand for every program of the receiver line.
+
+    The RX use names rxu_rx9.  A program of protocols/rxuart/rp2350/ that is
+    longer would load where the model never placed it.
+
+    Args:
+        progs: The programs by name.
+
+    Raises:
+        BudgetError: rxu_rx9 is missing, or another rxu_ program is longer.
+    """
+    rx = RX.steps[0][1]
+    if rx not in progs:
+        raise BudgetError(f"the receiver line's program {rx} is not in "
+                          "protocols/rxuart/rp2350/")
+    for name, p in sorted(progs.items()):
+        if name.startswith("rxu_") and p.length > progs[rx].length:
+            raise BudgetError(f"{name} is {p.length} words, longer than {rx} "
+                              f"({progs[rx].length}), the program the RX use "
+                              "stands for")
 
 
 def _x(use: Use, n: int) -> tuple[Use, ...]:
@@ -1602,6 +1628,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     try:
         progs = load_programs()
+        check_rx(progs)
         rates = capture_rates()
         traffic = session_traffic()
         failures = []

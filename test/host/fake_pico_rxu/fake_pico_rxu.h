@@ -29,7 +29,7 @@ typedef struct {
 typedef pio_hw_t *PIO;
 
 typedef struct {
-    uint32_t in_pin, jmp_pin, in_right, in_thresh, div_int, div_frac;
+    uint32_t in_pin, in_count, jmp_pin, in_right, in_thresh, div_int, div_frac;
 } pio_sm_config;
 
 typedef struct {
@@ -54,7 +54,8 @@ typedef struct {
     uint32_t timerawl;
 } timer_hw_t;
 
-enum pio_src_dest { pio_pins = 0, pio_pindirs = 4 };
+enum pio_src_dest { pio_pins = 0, pio_x = 1, pio_y = 2, pio_null = 3,
+                    pio_pindirs = 4 };
 enum dma_channel_transfer_size { DMA_SIZE_8, DMA_SIZE_16, DMA_SIZE_32 };
 enum clock_index { clk_sys };
 enum gpio_override { GPIO_OVERRIDE_NORMAL, GPIO_OVERRIDE_INVERT };
@@ -90,6 +91,7 @@ void gpio_set_inover(uint pin, enum gpio_override o);
 
 uint pio_encode_set(enum pio_src_dest dest, uint value);
 uint pio_encode_jmp(uint addr);
+uint pio_encode_mov_not(enum pio_src_dest dest, enum pio_src_dest src);
 void pio_sm_exec(PIO pio, uint sm, uint instr);
 void pio_sm_set_enabled(PIO pio, uint sm, bool on);
 void pio_sm_clear_fifos(PIO pio, uint sm);
@@ -107,6 +109,7 @@ bool pio_claim_free_sm_and_add_program_for_gpio_range(
 void pio_remove_program_and_unclaim_sm(const pio_program_t *prog, PIO pio,
                                        uint sm, uint offset);
 void sm_config_set_in_pin_base(pio_sm_config *c, uint base);
+void sm_config_set_in_pin_count(pio_sm_config *c, uint count);
 void sm_config_set_jmp_pin(pio_sm_config *c, uint pin);
 void sm_config_set_in_shift(pio_sm_config *c, bool right, bool autopush,
                             uint thresh);
@@ -114,7 +117,10 @@ void sm_config_set_clkdiv_int_frac8(pio_sm_config *c, uint32_t i, uint8_t f);
 
 extern const pio_program_t rxu_rx8_program;
 extern const pio_program_t rxu_rx9_program;
+extern const pio_program_t rxu_ppm_program;
+#define rxu_ppm_offset_sample 3u
 pio_sm_config rxu_rx8_program_get_default_config(uint offset);
 pio_sm_config rxu_rx9_program_get_default_config(uint offset);
+pio_sm_config rxu_ppm_program_get_default_config(uint offset);
 
 #endif /* FAKE_PICO_RXU_H */

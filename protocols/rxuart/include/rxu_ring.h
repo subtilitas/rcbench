@@ -120,6 +120,22 @@ size_t rxu_ring_take(rxu_ring_t *r, const uint32_t *words,
                      size_t max);
 
 /**
+ * @brief Whether the line wrote the ring right round since the last read,
+ *        and if so give the ring up.
+ *
+ * The test of rxu_ring_take(), for a reader that decodes the words another
+ * way (rxu_edge_take()).  On a lap the reader jumps to @p head, counts the lap
+ * and RXU_RING_ENTRIES lost entries, and reports a loss through
+ * rxu_ring_take_lost().
+ *
+ * @param r      the reader
+ * @param stamps the ring of stamps; not written
+ * @param head   the entry the stamp channel writes next
+ * @return true when the ring was lapped; false for a NULL
+ */
+bool rxu_ring_lapped(rxu_ring_t *r, const uint32_t *stamps, uint32_t head);
+
+/**
  * @brief Give up what is waiting: the line lost a character somewhere in it
  *        (the state machine's FIFO stalled, a DMA channel erred) and where is
  *        unknown, so a record built from these entries could span the hole.
