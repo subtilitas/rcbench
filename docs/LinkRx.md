@@ -470,7 +470,10 @@ and the OUTPUTS screen only post what the user taps.
   IOmcu does not decode, PPM on an IOmcu before 4.58) is also posted as an ON,
   and the link module ends it in the same pass with the reason `RXP_R_ARMED`,
   `RXP_R_REFUSED` or `RXP_R_PPM_OLD`: no ask stands, no line is held, nothing is
-  written to the IOmcu, and the footer names the reason. A change of the line's
+  written to the IOmcu, and the footer names the reason. Such an ON changes
+  nothing of a pass-through that already runs: its ask, its line and the
+  panel's belief that the IOmcu may feed outputs stand, and OFF, STOP and a cut
+  end it with `ENABLE` 0 as usual. A change of the line's
   configuration under a running pass-through ends it with `RXP_R_BUS`
   (`LINE CHANGED: TAP AGAIN`).
 - The panel sends no scale bit to an IOmcu before 4.56: `ENABLE` is 1 and the

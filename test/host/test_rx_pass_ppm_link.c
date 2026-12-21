@@ -312,6 +312,75 @@ TEST_CASE(an_off_clears_what_may_be_fed_only_with_a_read_that_shows_enable_0)
     CHECK(!rx_pass_link_servo_block(&g_l));
 }
 
+/* The three ONs the panel refuses before it asks: a bus the IOmcu does not
+ * decode, PPM with an IOmcu of 4.57, and any bus with the bench ARMED. */
+static void refused_on(unsigned kind)
+{
+    rx_pass_link_set_armed(&g_l, kind == 2u);
+    ask(1u, kind == 0u ? (uint8_t)RXBUS_CRSF
+            : kind == 1u ? (uint8_t)RXBUS_PPM : (uint8_t)RXBUS_SBUS);
+    rx_pass_link_set_armed(&g_l, false);
+}
+
+TEST_CASE(a_refused_on_leaves_a_running_pass_through_and_its_beliefs_alone)
+{
+    for (unsigned kind = 0u; kind < 3u; ++kind) {
+        fresh_link(57u);
+        g_bus = (uint8_t)RXBUS_SBUS;
+        map_1_to_4_panel();
+        ask(1u, (uint8_t)RXBUS_SBUS);
+        run_ms(100u);
+        CHECK(feed().enabled);
+        CHECK(g_l.may_on);
+        CHECK(g_l.fed_may != 0u);
+        const uint16_t fed = g_l.fed_may;
+        const unsigned en1 = g_en1;
+
+        refused_on(kind);
+        /* The ask, its line and the belief that the IOmcu feeds outputs
+         * stand; nothing is written and the pass-through goes on. */
+        CHECK(feed().want_on);
+        CHECK(rx_pass_link_wants_line(&g_l));
+        CHECK(g_l.may_on);
+        CHECK_EQ(g_l.fed_may, fed);
+        run_ms(100u);
+        CHECK(feed().enabled);
+        CHECK_EQ(g_en1, en1);
+        CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+        CHECK(rx_pass_link_servo_block(&g_l));
+        /* The way to ENABLE 0 is the usual one. */
+        ask(2u, (uint8_t)RXBUS_SBUS);
+        run_ms(100u);
+        CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+        CHECK(!g_l.may_on);
+    }
+}
+
+TEST_CASE(a_refused_on_after_a_stop_keeps_the_off_owed_and_the_belief)
+{
+    for (unsigned kind = 0u; kind < 3u; ++kind) {
+        fresh_link(57u);
+        g_bus = (uint8_t)RXBUS_SBUS;
+        map_1_to_4_panel();
+        ask(1u, (uint8_t)RXBUS_SBUS);
+        run_ms(100u);
+        CHECK(feed().enabled);
+        ++g_stops;                              /* the panel's STOP */
+        CHECK(rx_pass_link_check_stop(&g_l));
+        CHECK(!feed().want_on);
+        /* A refused ON before the owed ENABLE 0 is sent. */
+        refused_on(kind);
+        CHECK(!feed().want_on);
+        CHECK(g_l.may_on);
+        CHECK(g_l.fed_may != 0u);
+        CHECK(rx_pass_link_servo_block(&g_l));
+        CHECK_EQ(rx_pass_link_urgent(&g_l, g_ms, xchg, NULL), 1u);
+        CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+        run_ms(50u);
+        CHECK(!rx_pass_link_servo_block(&g_l));
+    }
+}
+
 TEST_CASE(a_restart_of_the_iomcu_as_an_older_one_makes_bus_7_a_refusal_again)
 {
     fresh_link(58u);
@@ -354,6 +423,8 @@ int main(void)
     RUN(the_iomcu_cutting_the_ppm_pass_through_ends_the_ask_and_it_stays_off);
     RUN(a_map_change_while_ppm_is_enabled_adds_its_output_to_what_may_be_fed);
     RUN(an_off_clears_what_may_be_fed_only_with_a_read_that_shows_enable_0);
+    RUN(a_refused_on_leaves_a_running_pass_through_and_its_beliefs_alone);
+    RUN(a_refused_on_after_a_stop_keeps_the_off_owed_and_the_belief);
     RUN(a_restart_of_the_iomcu_as_an_older_one_makes_bus_7_a_refusal_again);
     RUN(a_link_that_goes_down_ends_the_ppm_ask);
     return test_summary("rx_pass_ppm_link");

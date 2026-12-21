@@ -503,7 +503,10 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   zusätzlich als EIN gesendet, und das Link-Modul beendet es im selben Durchlauf
   mit dem Grund `RXP_R_ARMED`, `RXP_R_REFUSED` oder `RXP_R_PPM_OLD`: keine
   Anfrage steht, keine Leitung wird gehalten, nichts geht an den IOmcu, und die
-  Fußleiste nennt den Grund. Eine Änderung der Konfiguration der Leitung unter
+  Fußleiste nennt den Grund. Ein solches EIN ändert nichts an einer
+  Durchleitung, die schon läuft: ihre Anfrage, ihre Leitung und die Annahme des
+  Panels, der IOmcu könne Ausgänge speisen, bleiben, und AUS, STOP und ein
+  Abbruch beenden sie wie üblich mit `ENABLE` 0. Eine Änderung der Konfiguration der Leitung unter
   einer laufenden Durchleitung beendet sie mit `RXP_R_BUS` (`LEITUNG GEÄNDERT:
   NEU TIPPEN`).
 - Das Panel sendet an einen IOmcu vor 4.56 kein Skalabit: `ENABLE` ist 1, und
