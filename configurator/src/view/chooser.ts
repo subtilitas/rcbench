@@ -39,6 +39,12 @@ type Variant = { key: OptionKey; label: Key; values: ReadonlyArray<readonly [str
 export const VARIANTS: readonly Variant[] = [
   { key: 'connection', label: 'vConn', values: [['pads', 'vPads'], ['osoyoo', 'vOso']] },
   { key: 'ina228Board', label: 'vIna', values: [['matek', 'vMatek'], ['xt90', 'vXt']] },
+  { key: 'inaSource', label: 'vInaSrc', values: [['wired', 'vInaWired'], ['node', 'vInaNode']] },
+  {
+    key: 'pnodeBoard', label: 'vPn',
+    values: [['c6zero', 'vPnZero'], ['es3c28p', 'vPnDisp'], ['ws185', 'vPnRound'], ['c6147', 'vPnC6147']],
+  },
+  { key: 'anodeBoard', label: 'vAn', values: [['ws185a', 'vAnRound'], ['c6147a', 'vAnC6147']] },
   { key: 'escPower', label: 'vEscp', values: [['battery', 'vBatt'], ['pd', 'vPd']] },
   { key: 'servoPower', label: 'vServo', values: [['external', 'vSExt'], ['bench', 'vSBench']] },
   { key: 'stickBeep', label: 'vStick', values: [['tap', 'vStTap'], ['ina3221', 'vStIna']] },

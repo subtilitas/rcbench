@@ -10,8 +10,15 @@
 import type { Catalogue, Options, Selection } from '../../../contract.ts';
 import { OPTION_VALUES } from '../../resolve.ts';
 
+/**
+ * The INA228 is read over the sensor bus and no node is in the setup: the
+ * options of the power node and the angle node keep their defaults in every
+ * walk except the node walks, which set them.
+ */
+export const NODE_DEFAULT = { inaSource: 'wired', pnodeBoard: 'c6zero', anodeBoard: 'ws185a' } as const;
+
 /** A space with more cases than this is sampled, not enumerated. */
-export const CASE_LIMIT = 100_000;
+export const CASE_LIMIT = 200_000;
 
 /** Seed of every sample. A failing case prints it with the index of the case. */
 export const SEED = 0x2026_1011;
@@ -26,7 +33,7 @@ export const MIXED = 25_000;
 const optionSets = (stickBeep: Options['stickBeep']): Options[] => OPTION_VALUES.connection.flatMap((connection) =>
   OPTION_VALUES.ina228Board.flatMap((ina228Board) =>
     OPTION_VALUES.escPower.flatMap((escPower) =>
-      OPTION_VALUES.servoPower.map((servoPower) => ({ connection, ina228Board, escPower, servoPower, stickBeep, servoPort: 'outputs' as const })))));
+      OPTION_VALUES.servoPower.map((servoPower) => ({ connection, ina228Board, escPower, servoPower, stickBeep, servoPort: 'outputs' as const, ...NODE_DEFAULT })))));
 
 /** The option combinations of the exhaustive walks: the beep source is the phase tap. */
 export const OPTION_SETS: ReadonlyArray<Options> = optionSets('tap');
@@ -34,8 +41,19 @@ export const OPTION_SETS: ReadonlyArray<Options> = optionSets('tap');
 /** The option combinations with the INA3221 as the beep source, on the pads: 8 of the 16. */
 export const INA_OPTION_SETS: ReadonlyArray<Options> = optionSets('ina3221').filter((o) => o.connection === 'pads');
 
-/** The option combinations the sample draws from: every combination of every option. */
-export const SAMPLE_OPTION_SETS: ReadonlyArray<Options> = [...OPTION_SETS, ...optionSets('ina3221')];
+/**
+ * The option combinations with INA228 source NODE: every board of the power
+ * node and of the angle node under both INA228 boards and both ESC powers, on
+ * the pads, the phase tap as the beep source. 32 of the 1024 combinations of
+ * the node options and the others; the sample draws from them.
+ */
+export const NODE_SAMPLE_SETS: ReadonlyArray<Options> = OPTION_VALUES.pnodeBoard.flatMap((pnodeBoard) =>
+  OPTION_VALUES.anodeBoard.flatMap((anodeBoard) =>
+    OPTION_SETS.filter((o) => o.connection === 'pads' && o.servoPower === 'external')
+      .map((o) => ({ ...o, inaSource: 'node' as const, pnodeBoard, anodeBoard }))));
+
+/** The option combinations the sample draws from: the combinations of the walks, the INA3221 as the beep source and the node sets. */
+export const SAMPLE_OPTION_SETS: ReadonlyArray<Options> = [...OPTION_SETS, ...optionSets('ina3221'), ...NODE_SAMPLE_SETS];
 
 /** mulberry32: a 32-bit generator with a fixed sequence per seed. */
 export function generator(seed: number): () => number {

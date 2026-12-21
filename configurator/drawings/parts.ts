@@ -5,6 +5,7 @@
 
 import type { Text } from '../contract.ts';
 import { CARD, Dwg, INK, SILK } from './lib.ts';
+import type { PcbColour } from './lib.ts';
 
 // ---------------------------------------------------------------- IOmcu
 // The RP2350-CAN board in local coordinates 0..280 by 0..720, USB-C at the top:
@@ -732,6 +733,43 @@ function adxl345(d: Dwg): void {
 }
 
 // ---------------------------------------------------------------- the list
+// ---------------------------------------------------------------- sensor nodes
+// The boards of the power node and of the angle node as one generic picture: a
+// board with its pins in a column on the left edge and a screen on the right.
+// The docs give no outline of any of the boards, so no shape is to scale.
+type NodeScreen = 'none' | 'rect' | 'tall' | 'round';
+type NodeSpec = { colour: PcbColour; screen: NodeScreen; name: string; pins: string[] };
+
+function nodeBoard(d: Dwg, o: NodeSpec): void {
+  const pitch = 30;
+  const top = 58;
+  d.add(d.board(24, 20, d.w - 48, d.h - 40, o.colour, 10));
+  o.pins.forEach((id, i) => {
+    const y = top + i * pitch;
+    d.add(d.th(44, y, 7.5, { under: '#8e959d' }));
+    d.add(d.pin(id, 44, y, 'W', 62, y + 4.5, { sz: 12 }));
+  });
+  const cx = d.w - 82;
+  const cy = Math.max(d.h / 2 - 8, 100);
+  if (o.screen === 'round') {
+    d.add(`<g filter="${d.u('s3')}"><circle cx="${cx}" cy="${cy}" r="50" fill="${d.u('body')}"/></g><circle cx="${cx}" cy="${cy}" r="43" fill="#0d1a2b"/><path d="M${cx - 30} ${cy - 26}A43 43 0 0 1 ${cx + 8} ${cy - 42}" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/>`);
+  } else if (o.screen === 'rect') {
+    d.add(`<g filter="${d.u('s3')}"><rect x="${cx - 52}" y="${cy - 40}" width="104" height="80" rx="4" fill="${d.u('body')}"/></g><rect x="${cx - 46}" y="${cy - 34}" width="92" height="68" fill="#0d1a2b"/>`);
+  } else if (o.screen === 'tall') {
+    d.add(`<g filter="${d.u('s3')}"><rect x="${cx - 32}" y="${cy - 56}" width="64" height="112" rx="5" fill="${d.u('body')}"/></g><rect x="${cx - 27}" y="${cy - 51}" width="54" height="102" fill="#0d1a2b"/>`);
+  } else {
+    d.add(d.usbc(cx - 15, 28, 30, 22, 'N'), d.chip(cx, cy, 34, 34, { n: 5, sides: 4, leg: 3, text: ['ESP32', 'C6'], tsz: 7 }));
+  }
+  d.add(d.text(d.w / 2, d.h - 26, o.name, { sz: 11, a: 'middle', w: 500 }));
+}
+
+const nodeZero = (d: Dwg): void => nodeBoard(d, { colour: 'green', screen: 'none', name: 'ESP32-C6-Zero', pins: ['ZV5', 'ZV3', 'ZG', 'ZSDA', 'ZSCL'] });
+const nodeDisplay = (d: Dwg): void => nodeBoard(d, { colour: 'black', screen: 'rect', name: 'LCDWIKI ES3C28P', pins: ['DV5', 'DVIN', 'DV3', 'DG', 'DSDA', 'DSCL'] });
+const nodeRound = (d: Dwg): void => nodeBoard(d, { colour: 'black', screen: 'round', name: 'ESP32-S3-Touch-LCD-1.85', pins: ['RSCL', 'RSDA', 'RV3', 'RG'] });
+const nodeC6147 = (d: Dwg): void => nodeBoard(d, { colour: 'black', screen: 'tall', name: 'ESP32-C6-Touch-LCD-1.47', pins: ['CSCL', 'CSDA', 'CV3', 'CG'] });
+const angleRound = (d: Dwg): void => nodeBoard(d, { colour: 'black', screen: 'round', name: 'ESP32-S3-Touch-LCD-1.85', pins: [] });
+const angleC6147 = (d: Dwg): void => nodeBoard(d, { colour: 'black', screen: 'tall', name: 'ESP32-C6-Touch-LCD-1.47', pins: [] });
+
 const T = (en: string, de: string): Text => ({ en, de });
 
 /** One drawing: 2 files, `<file>.svg` in English and `de/<file>.svg` in German. */
@@ -801,6 +839,18 @@ export const LIST: Entry[] = [
     desc: T('Illustration of the MATEK INA228 board: pads ESC+ and BAT+ beside the shunt, connector with 5V, SCL, SDA and G.', 'Illustration der MATEK-INA228-Platine: Pads ESC+ und BAT+ neben dem Shunt, Stecker mit 5V, SCL, SDA und G.') },
   { file: 'ina228--xt90', part: 'ina228', variant: 'xt90', pfx: 'ixt', w: 420, h: 280, draw: ina228Xt90,
     desc: T('Illustration of the INA228 module with 2 XT90 plugs and a 5-pin header printed L A V G 5.', 'Illustration des INA228-Moduls mit 2 XT90-Steckern und 5-poliger Leiste mit dem Aufdruck L A V G 5.') },
+  { file: 'pnode--c6zero', part: 'pnode', variant: 'c6zero', pfx: 'pnz', w: 340, h: 245, draw: nodeZero,
+    desc: T('Generic picture of the ESP32-C6-Zero board of the power node, not to scale: pins 5V, 3V3, GND, GPIO19 (SDA) and GPIO18 (SCL) on the left edge.', 'Allgemeines Bild der ESP32-C6-Zero-Platine des Leistungsmoduls, nicht maßstäblich: Pins 5V, 3V3, GND, GPIO19 (SDA) und GPIO18 (SCL) an der linken Kante.') },
+  { file: 'pnode--es3c28p', part: 'pnode', variant: 'es3c28p', pfx: 'pnd', w: 340, h: 280, draw: nodeDisplay,
+    desc: T('Generic picture of the LCDWIKI ES3C28P board of the display node, not to scale: the buck converter output and input and the 4 pins of the I2C socket on the left edge, a 2.8 inch screen on the right.', 'Allgemeines Bild der LCDWIKI-ES3C28P-Platine des Anzeigemoduls, nicht maßstäblich: Ausgang und Eingang des Buck-Wandlers und die 4 Pins der I2C-Buchse an der linken Kante, rechts ein 2,8-Zoll-Bildschirm.') },
+  { file: 'pnode--ws185', part: 'pnode', variant: 'ws185', pfx: 'pnr', w: 340, h: 230, draw: nodeRound,
+    desc: T('Generic picture of the Waveshare ESP32-S3-Touch-LCD-1.85 board of the round node, not to scale: the 4 pins of header J7 on the left edge, a round screen on the right.', 'Allgemeines Bild der Waveshare-ESP32-S3-Touch-LCD-1.85-Platine des runden Moduls, nicht maßstäblich: die 4 Pins der Leiste J7 an der linken Kante, rechts ein rundes Display.') },
+  { file: 'pnode--c6147', part: 'pnode', variant: 'c6147', pfx: 'pnc', w: 340, h: 230, draw: nodeC6147,
+    desc: T('Generic picture of the Waveshare ESP32-C6-Touch-LCD-1.47 board of the C6-1.47 node, not to scale: the header pins 3, 8, 10 and 12 on the left edge, a tall screen on the right.', 'Allgemeines Bild der Waveshare-ESP32-C6-Touch-LCD-1.47-Platine des C6-1.47-Moduls, nicht maßstäblich: die Leistenpins 3, 8, 10 und 12 an der linken Kante, rechts ein hochkantes Display.') },
+  { file: 'anode--ws185a', part: 'anode', variant: 'ws185a', pfx: 'anr', w: 240, h: 200, draw: angleRound,
+    desc: T('Generic picture of the Waveshare ESP32-S3-Touch-LCD-1.85 board of the angle node, not to scale: a round screen. The node has no wire to the bench.', 'Allgemeines Bild der Waveshare-ESP32-S3-Touch-LCD-1.85-Platine des Winkelmoduls, nicht maßstäblich: ein rundes Display. Das Modul hat kein Kabel zum Prüfstand.') },
+  { file: 'anode--c6147a', part: 'anode', variant: 'c6147a', pfx: 'anc', w: 240, h: 200, draw: angleC6147,
+    desc: T('Generic picture of the Waveshare ESP32-C6-Touch-LCD-1.47 board of the angle node, not to scale: a tall screen. The node has no wire to the bench.', 'Allgemeines Bild der Waveshare-ESP32-C6-Touch-LCD-1.47-Platine des Winkelmoduls, nicht maßstäblich: ein hochkantes Display. Das Modul hat kein Kabel zum Prüfstand.') },
   { file: 'tap', part: 'tap', pfx: 'tap', w: 300, h: 132, draw: tap,
     desc: T('Illustration of the series resistor of the phase tap, with 2 ends.', 'Illustration des Vorwiderstands des Phasenabgriffs, mit 2 Enden.') },
   { file: 'as5600', part: 'as5600', pfx: 'as5', w: 326, h: 284, draw: as5600,

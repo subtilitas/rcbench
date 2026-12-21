@@ -22,13 +22,16 @@ export const OPTION_VALUES: { readonly [K in OptionKey]: ReadonlyArray<Options[K
   servoPower: Object.freeze(['external', 'bench'] as const),
   stickBeep: Object.freeze(['tap', 'ina3221'] as const),
   servoPort: Object.freeze(['outputs', 'prog'] as const),
+  inaSource: Object.freeze(['wired', 'node'] as const),
+  pnodeBoard: Object.freeze(['c6zero', 'es3c28p', 'ws185', 'c6147'] as const),
+  anodeBoard: Object.freeze(['ws185a', 'c6147a'] as const),
 });
 
 /** Pictures of one part that one set of options shows, at most. */
 export const PICTURES_MAX = 2;
 
 export const OPTION_KEYS: ReadonlyArray<OptionKey> = Object.freeze(
-  ['connection', 'ina228Board', 'escPower', 'servoPower', 'stickBeep', 'servoPort'] as const,
+  ['connection', 'ina228Board', 'escPower', 'servoPower', 'stickBeep', 'servoPort', 'inaSource', 'pnodeBoard', 'anodeBoard'] as const,
 );
 
 export const DEFAULT_OPTIONS: Options = Object.freeze({
@@ -38,6 +41,9 @@ export const DEFAULT_OPTIONS: Options = Object.freeze({
   servoPower: 'external',
   stickBeep: 'tap',
   servoPort: 'outputs',
+  inaSource: 'wired',
+  pnodeBoard: 'c6zero',
+  anodeBoard: 'ws185a',
 });
 
 /**
@@ -45,7 +51,9 @@ export const DEFAULT_OPTIONS: Options = Object.freeze({
  * function forces the value. The servo supply is a choice while a servo is
  * connected and no PD mini feeds it. The beep source is a choice while the
  * PD mini feeds an ESC: ESC STICK programming reads it. The pin of the servo
- * signal follows the function that programs a servo.
+ * signal follows the function that programs a servo. The INA228 source is a
+ * choice while an INA228 is in the setup; the board of the power node while a
+ * power node is, and the board of the angle node while an angle node is.
  */
 const OPTION_WHEN: { readonly [K in OptionKey]: Cond | null | false } = {
   connection: null,
@@ -54,6 +62,9 @@ const OPTION_WHEN: { readonly [K in OptionKey]: Cond | null | false } = {
   servoPower: { all: [{ has: 'servo' }, { not: { has: 'pdmini' } }] },
   stickBeep: { all: [{ has: 'esc' }, { has: 'pdmini' }, { opt: 'escPower', is: 'pd' }] },
   servoPort: false,
+  inaSource: { has: 'ina228' },
+  pnodeBoard: { has: 'pnode' },
+  anodeBoard: { has: 'anode' },
 };
 
 /** A printable form of a selection entry that is not a known id. */
@@ -126,6 +137,9 @@ export function resolve(catalogue: Catalogue, selection: Selection): Setup {
     servoPower: null,
     stickBeep: null,
     servoPort: null,
+    inaSource: null,
+    pnodeBoard: null,
+    anodeBoard: null,
   };
   for (const fn of catalogue.functions) {
     if (!chosen.has(fn.id) || !fn.forces) continue;

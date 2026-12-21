@@ -156,7 +156,7 @@ for (const size of SIZES) {
         const escpow = page.locator('#g-ina228');
         await expect(escpow).toContainText(lang === 'en' ? /: one of .*MATEK.*, or .*XT90/ : /: wahlweise .*MATEK.* oder .*XT90/);
         await expect(escpow).toContainText(
-          t(lang, 'gOneOf', { x: `${short('batt', lang)}${STRINGS.or[col(lang)]}${['pdmini', 'charger', 'usbtap'].map((id) => short(id, lang)).join(' + ')}` }),
+          t(lang, 'gOneOf', { x: GROUPS.find((g) => g.functions.includes('escpow'))!.oneOf.map((alt) => alt.map((id) => short(id, lang)).join(' + ')).join(STRINGS.or[col(lang)]) }),
         );
         await expect(page.locator('#g-pdmini')).toContainText(t(lang, 'gAlso', { x: ['charger', 'usbtap'].map((id) => short(id, lang)).join(', ') }));
         // The 3 ticks of the base group stand under their own sentence.

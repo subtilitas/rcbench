@@ -23,8 +23,8 @@ function errors(findings: Finding[]): string[] {
 }
 
 test('the option sets are every combination of the option values', () => {
-  assert.equal(SETS.length, 64);
-  assert.equal(new Set(SETS.map((o) => JSON.stringify(o))).size, 64);
+  assert.equal(SETS.length, 1024);
+  assert.equal(new Set(SETS.map((o) => JSON.stringify(o))).size, 1024);
 });
 
 test('every part has a row for every set of options, with order and check in English and German', () => {
@@ -70,7 +70,7 @@ test('every part that a setup holds has rows under the options of that setup', (
 
 test('a part with a variant name lists the row of the variant the setup selected', () => {
   const variants = CATALOGUE.parts.filter((p) => p.variantName);
-  assert.deepEqual(variants.map((p) => p.id).sort(), ['copro', 'ina228']);
+  assert.deepEqual(variants.map((p) => p.id).sort(), ['anode', 'copro', 'ina228', 'pnode']);
   for (const part of variants) {
     const { option, names } = part.variantName!;
     for (const value of Object.keys(names)) {

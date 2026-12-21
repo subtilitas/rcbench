@@ -131,7 +131,7 @@ test('the chooser holds one group per set of parts, each function in one group, 
         assert.ok(!body.slice(0, body.indexOf('</ul>')).includes('<input') && !body.includes('<button'), 'the list of the base setup holds a control');
       }
     }
-    assert.deepEqual(list.map(groupId), ['g-base', 'g-pdmini', 'g-ina3221', 'g-as5600', 'g-ina228', 'g-sd', 'g-estop', 'g-sim-tap']);
+    assert.deepEqual(list.map(groupId), ['g-base', 'g-pdmini', 'g-ina3221', 'g-as5600', 'g-anode', 'g-ina228', 'g-sd', 'g-estop', 'g-sim-tap']);
     for (const f of CATALOGUE.functions) {
       assert.equal(count(html, `id="f-${f.id}"`) + count(html, `id="b-${f.id}"`), 1, f.id);
       assert.equal(count(html, `id="f-${f.id}"`), !alwaysOn(CATALOGUE, f) ? 1 : 0, f.id);
@@ -146,9 +146,16 @@ test('a group names a part that is one of several boards and the parts the rules
   assert.ok(escpow.startsWith(`Needs: ${short('ina228', 'en')}`), escpow);
   assert.ok(!escpow.slice(0, escpow.indexOf(':', 7)).includes(short('esc', 'en')), escpow);
   assert.ok(new RegExp(`${short('ina228', 'en')}: one of [^.]*MATEK[^.]*, or [^.]*XT90`).test(escpow), escpow);
-  assert.ok(escpow.includes(`Also needs: ${short('pull', 'en')}.`), escpow);
-  const pd = ['pdmini', 'charger', 'usbtap'].map((id) => short(id, 'en')).join(' + ');
-  assert.ok(escpow.includes(`Also needs, by variant: ${short('batt', 'en')}, or ${pd}.`), escpow);
+  // The pull-ups sit on the IOmcu bus while the INA228 is read there; a power node replaces them.
+  assert.ok(!escpow.includes('Also needs:'), escpow);
+  const pull = short('pull', 'en');
+  const node = short('pnode', 'en');
+  const pd = (last: string): string => ['pdmini', 'charger', last, 'usbtap'].map((id) => (id === last ? last : short(id, 'en'))).join(' + ');
+  assert.ok(escpow.includes(`Also needs, by variant: ${short('batt', 'en')} + ${pull}, or ${short('batt', 'en')} + ${node}, or ${pd(pull)}, or ${pd(node)}.`), escpow);
+  // The angle node is 1 of 2 boards.
+  const angle = text(fieldset(en, 'g-anode'));
+  assert.ok(angle.startsWith(`Needs: ${short('anode', 'en')}`), angle);
+  assert.ok(angle.includes(`${short('anode', 'en')}: one of Round node: Waveshare ESP32-S3-Touch-LCD-1.85, or C6-1.47 node: Waveshare ESP32-C6-Touch-LCD-1.47.`), angle);
   // A servo takes its power from the servo supply or from a pin of the bench: the 5V pin adds no part,
   // the V pin of the Osoyoo breakout board adds its DC supply.
   const servocur = text(fieldset(en, 'g-ina3221'));
@@ -679,4 +686,42 @@ test('a part a rule adds reads "Included with these parts" in English and "Mit d
     // The T-plug has no tick in the chooser.
     assert.ok(!chooser(v, true).includes('id="p-usbtap"'));
   }
+});
+
+test('the variants of the nodes show with the part they choose a board for, in both languages', () => {
+  const radios = (html: string, key: string): string[] => [...html.matchAll(new RegExp(`name="${key}" id="o-${key}-([a-z0-9]+)"`, 'g'))].map((m) => m[1]!);
+  for (const lang of LANGS) {
+    // No INA228, no node: no variant of the nodes.
+    const none = chooser(view({}, lang), false);
+    for (const key of ['inaSource', 'pnodeBoard', 'anodeBoard']) assert.deepEqual(radios(none, key), [], key);
+    // An INA228: the source, not yet the board of a node.
+    const wired = chooser(view({ functions: ['escpow'] }, lang), false);
+    assert.deepEqual(radios(wired, 'inaSource'), ['wired', 'node']);
+    assert.deepEqual(radios(wired, 'pnodeBoard'), []);
+    assert.ok(wired.includes(`<input type="radio" name="inaSource" id="o-inaSource-wired" data-o="inaSource" value="wired" checked>`));
+    assert.ok(text(wired).includes(STRINGS.vInaSrc[col(lang)]));
+    // Source NODE: the 4 boards of the power node.
+    const node = chooser(view({ functions: ['escpow'], options: { ...DEFAULT_OPTIONS, inaSource: 'node', pnodeBoard: 'ws185' } }, lang), false);
+    assert.deepEqual(radios(node, 'pnodeBoard'), ['c6zero', 'es3c28p', 'ws185', 'c6147']);
+    assert.ok(node.includes(`id="o-pnodeBoard-ws185" data-o="pnodeBoard" value="ws185" checked`));
+    assert.ok(text(node).includes(STRINGS.vInaNode[col(lang)]));
+    // The angle node: its 2 boards.
+    const angle = chooser(view({ functions: ['anglenode'] }, lang), false);
+    assert.deepEqual(radios(angle, 'anodeBoard'), ['ws185a', 'c6147a']);
+    assert.deepEqual(radios(angle, 'inaSource'), []);
+    // The power node is no tick under "Parts you own": a rule brings it. The angle node is one.
+    assert.ok(!node.includes('id="p-pnode"'));
+    assert.ok(node.includes('id="p-ina228"') && none.includes('id="p-anode"'));
+  }
+});
+
+test('the power node says why it is in the setup, and a removal of it names the source that goes back to WIRED', () => {
+  const v = view({ functions: ['escpow'], options: { ...DEFAULT_OPTIONS, inaSource: 'node' } });
+  const r = v.setup.parts.find((x) => x.part.id === 'pnode')!;
+  assert.equal(reasonText(r, v), 'Needed by: INA228 source NODE.');
+  assert.equal(reasonText(r, { ...v, lang: 'de' }), 'Nötig für: INA228-Quelle NODE.');
+  const w = removalWarning({ ...v, pending: { part: 'pnode', at: 'result' } });
+  const said = text(w);
+  assert.ok(said.includes(STRINGS.rmAsk[0].replace('{p}', short('pnode', 'en'))), said);
+  assert.ok(said.includes('INA228 read by A'), said);
 });

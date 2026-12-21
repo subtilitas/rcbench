@@ -64,7 +64,8 @@ test('the panel is the 7-inch ESP32-P4 board, with no photo and its 4 wired pins
   assert.equal(panel.pictures, undefined);
   assert.deepEqual(panel.pins.map((p) => p.id), ['CANH', 'CANL', 'CANG', 'HB']);
   // No ESP32-S3 part is left in the data.
-  assert.ok(!JSON.stringify(CATALOGUE.parts).includes('ESP32-S3'));
+  // The round node and the angle node are Waveshare ESP32-S3 boards, but no panel.
+  assert.ok(!JSON.stringify(CATALOGUE.parts.filter((p) => p.id !== 'pnode' && p.id !== 'anode')).includes('ESP32-S3'));
   assert.ok(!CATALOGUE.wires.some((w) => [w.a, w.b].some((end) => end?.startsWith('panel.J8'))));
 });
 
