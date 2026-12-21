@@ -6,6 +6,7 @@ history is in git.
 
 ## Unreleased
 
+- Inlay creator: the STL holds no triangle without area and no normal of length 0 (a design of 6 elements with finger holes wrote 3 flat triangles with a zero normal); a plan label shows the whole name of every element, wrapped or turned for a narrow pocket, at 8px or more.
 - Configurator: plans the power node and the angle node. The variant "INA228
   read by" (A, the IOmcu; B, a power node over Bluetooth LE) moves the bus end
   of the INA228 to the node: the INA228 stays in the ESC line, wires 41 to 44
