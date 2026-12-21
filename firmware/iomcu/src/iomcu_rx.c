@@ -9,6 +9,11 @@
  * SUPPLY page, no supply of its own.  Boards 3 and 4 (no IOMCU_RX) serve
  * neither page.
  *
+ * Bus 7 (LINK_RX_BUS_PPM, since 4.57) is the PPM (pulse-position modulation)
+ * sum signal: the hooks below open the same line on it, and rx_hw_pull()
+ * returns the pin's edges as 2 bytes each, an even count per call.  The bus
+ * is not decoded on the IOmcu: RX_PASS takes S.BUS and SUMD only.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "iomcu.h"
@@ -126,7 +131,8 @@ static bool rx_hw_quiesce(void *ctx)
 }
 
 /**
- * @brief The bytes the line received since the last call.
+ * @brief The bytes the line received since the last call: characters, or on
+ *        bus 7 whole edges, 2 bytes each.
  * @param ctx  Unused.
  * @param out  Takes them.
  * @param max  Room in @p out.
@@ -153,7 +159,7 @@ static uint32_t rx_hw_now_us(void *ctx)
 /**
  * @brief The line's bit time error.
  * @param ctx Unused.
- * @return ppm.
+ * @return ppm; 0 on bus 7, which has no bit time.
  */
 static uint32_t rx_hw_err_ppm(void *ctx)
 {

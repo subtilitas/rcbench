@@ -161,6 +161,8 @@ typedef struct {
     rxbus_t *bus;          /**< the decoder of the bus asked for            */
     bool     up;           /**< an IOmcu answers                            */
     bool     has_page;     /**< it has the pages                            */
+    bool     has_ppm;      /**< and takes RX_CTL's bus 7, the PPM sum signal
+                                (4.57)                                      */
     bool     known;        /**< RX_CTL was read and no exchange has failed
                                 since                                       */
     bool     seen;         /**< RX_CTL was read since the link came up: regs
@@ -250,6 +252,21 @@ void rx_link_step(rx_link_t *l, rxbus_t *bus);
  *              LINK_CAP_RECEIVER, which boards 3 and 4 do not report.
  */
 void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps);
+
+/**
+ * @brief Whether the IOmcu takes RX_CTL's bus 7, the PPM sum signal: it has the
+ *        pages and speaks LINK_MINOR_RX_PPM or later.
+ *
+ * The panel sends bus 7 to such an IOmcu only.  With bus 7 asked of an older
+ * one, no command goes: rx_link_service() sends no OPEN or REFORMAT, the feed
+ * reads RX_LINK_S_REFUSED with the refusal LINK_RX_REF_BUS, and the bytes of
+ * the line the page may still hold are not fed to the decoder.  The bus face
+ * and the bus search offer PPM only while this is true.
+ *
+ * @param l The module.
+ * @return true when bus 7 may be asked.
+ */
+bool rx_link_has_ppm(const rx_link_t *l);
 
 /**
  * @brief The tap on a stopped or refused line: one token that sends a

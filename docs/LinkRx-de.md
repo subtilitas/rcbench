@@ -17,7 +17,9 @@ lehnen beide mit `BAD_PAGE` ab und melden das Bit nicht.
 
 Der IOmcu kennt die Leitung (Baudrate, 8N1 oder 8E2, einen invertierten Eingang,
 einen Ruhe-Pull) und nichts von den Frames darauf. Er sendet Bytes mit der Zeit,
-zu der jedes ankam. Die Frames findet das Panel: S.BUS mit `protocols/sbus`.
+zu der jedes ankam. Die Frames findet das Panel: S.BUS mit `protocols/sbus`. Ein Bus ist kein UART:
+Bus 7, ab 4.57, ist das PPM-Summensignal (Pulse-Position-Modulation), das die
+Leitung als Flanken des Pins trägt ([Der PPM-Bus](#der-ppm-bus-bus-7-ab-457)).
 
 Die Leitung empfängt nur. Die Pages treiben keinen Pin, schalten keine
 Versorgung und halten weder ARM noch die SUPPLY-Page.
@@ -50,9 +52,11 @@ Die Strombegrenzung der Versorgung für einen Empfänger ist nicht gemessen.
 | REFORMAT (ab 4.54) | Die gehaltene Leitung übernimmt Baudrate, Zeichenformat, Eingangsinvertierung und Ruhe-Pull eines anderen Busses und hört zu; eine Page in `STOPPED` hört wieder zu. Der Pin bleibt der Page, der Port bindet nichts, die PWM des Ports bleibt also zwischen den beiden Bussen aus. Abgelehnt: `NOT_OPEN` bei freier Page, `BUSY` bei einer Page in `NOT_BACK`, `TARGET` für einen anderen als den gehaltenen Port, `BUS` jenseits der Tabelle, `UNSAFE` bei nicht vertrautem Heartbeat. Die Zähler und die Warteschlange beginnen neu. Eine Leitung, die keine Ressourcen bekommt, endet in `STOPPED` mit dem Ergebnis `NO_LINE` und dem Pin weiter bei der Page; CLOSE gibt ihn zurück. Ein IOmcu vor 4.54 lehnt das Kommando mit `BAD_VALUE` ab. |
 
 OPEN und REFORMAT nennen den Port und den Bus. `BUS` wird für eine Nummer jenseits der Tabelle
-abgelehnt.
+abgelehnt: 6 bei einem IOmcu vor 4.57, 7 ab 4.57.
 
 Das Panel wechselt den Bus eines gehaltenen Ports mit REFORMAT: jeder Schritt von AUTO, die Wahl eines Busses im Bus-Feld und der Neustart einer gestoppten Leitung. Die Page schließt es nur, um den Port oder den Screen zu verlassen. Das Panel nutzt die Empfänger-Pages eines IOmcu ab 4.54 und hält jeden IOmcu darunter, auch 4.51 bis 4.53, für einen ohne die Pages: RECEIVER zeigt KEIN SIGNAL mit `IOmcu ohne Empfänger-Page. Bitte updaten.` und öffnet nichts. Das Panel sendet ein OPEN oder REFORMAT nur für eine Anfrage des Nutzers oder für einen Schritt der Bus-Suche auf einer Leitung, die läuft und nicht geparkt ist; eine Page, die STOPPED meldet, bleibt STOPPED bis zur nächsten Anfrage des Nutzers, was auch immer sie gestoppt hat. Ein noch geschuldeter STOP wird bei einer Anfrage nicht zugestellt.
+
+Das Panel sendet Bus 7 nur an einen IOmcu ab 4.57 (`rx_link_has_ppm()`: die Empfänger-Pages und eine Minor ab 57). An einen älteren IOmcu sendet es für Bus 7 weder OPEN noch REFORMAT. Die Anfrage bleibt ungeöffnet, das Link-Modul meldet sie als abgelehnt mit dem Grund `BUS`, und die Bytes, die eine Page eines älteren Busses noch trägt, werden nicht decodiert. Der IOmcu liest die Minor des Panels nicht: Er nimmt Bus 7 von jedem Panel, das ihn schreibt.
 
 | Bus (Nummer) | Baudrate | Format | Eingang | Ruhe-Pull |
 |---|---|---|---|---|
@@ -63,11 +67,56 @@ Das Panel wechselt den Bus eines gehaltenen Ports mit REFORMAT: jeder Schritt vo
 | SRXL2 (4) | 115200 | 8 Bits, keine Parität, 1 Stoppbit | | Pull-up |
 | EX Bus (5) | 125000 | 8 Bits, keine Parität, 1 Stoppbit | | Pull-up |
 | EX Bus, 250000 (6) | 250000 | 8 Bits, keine Parität, 1 Stoppbit | | Pull-up |
+| PPM (7, ab 4.57) | keine | die Flanken des Pins, je 2 Bytes | | Pull-up |
 
 Das Panel dekodiert nur S.BUS. SRXL2 wird ohne seinen Handshake empfangen, ein
 Empfänger, der auf den Handshake wartet, sendet also nichts. Der Pull-up an einer
 nicht invertierten Leitung in einen unversorgten Empfänger lässt einen Strom
 fließen, der nicht gemessen ist.
+
+## Der PPM-Bus (Bus 7, ab 4.57)
+
+Bus 7 trägt ein PPM-Summensignal: alle Kanäle auf einer Leitung, jeder Kanal eine
+Pulsperiode von 700µs bis 2300µs, abgeschlossen von einem Sync-Slot von 2700µs
+oder mehr. Die Leitung empfängt keine Zeichen. Die State Machine schiebt für
+jede Änderung des Pins ein Wort, und der IOmcu sendet jede Änderung als 2 Bytes
+in den Records von `RX_DATA` ([`protocols/rxuart`](../protocols/rxuart/README.md#ppm-edges)
+hält das Programm und den Leser). Der Decoder ist
+[`protocols/ppmin`](../protocols/ppmin/README.md). Der IOmcu trägt Bus 7 und
+decodiert ihn nicht: `RX_PASS` lehnt ihn mit `BAD_VALUE` ab.
+
+| Byte einer Flanke | Bits |
+|---|---|
+| 0 | Bit 0 bis 7 des Abstands zur Flanke davor, in µs |
+| 1 | Bit 0 bis 6: Bit 8 bis 14 des Abstands; Bit 7: der Pegel nach der Flanke, 1 für High |
+
+Der Abstand ist auf 32767µs begrenzt. Die erste Flanke nach OPEN, REFORMAT, einem
+rundum beschriebenen Ring oder einem Verlust hat keine Flanke davor und trägt
+32767µs. Beide Bytes einer Flanke tragen den 1µs-Zeitstempel der Flanke; ein
+Decoder liest den Abstand und braucht keinen Stempel.
+
+| Regel | Wert |
+|---|---|
+| Record | ganze Flanken: eine gerade Länge von 2 bis 56 Bytes, beginnend am ersten Byte einer Flanke. Ein Record nach einem Verlust (Flag 2) oder einem Verwurf (Flag 4) beginnt ebenfalls am ersten Byte einer Flanke |
+| Anfrage an die Leitung | 32 Bytes auf einmal, 256 Bytes je Durchlauf; die Leitung liefert nur ganze Flanken, keine Flanke wird also zwischen zwei Aufrufen oder zwei Records geteilt |
+| Burst | endet nach 2400µs ohne Flanke oder bei 56 Bytes; der nächste Record trägt Flag 3 |
+| Stopp | wie bei jedem Bus: die Leitung stoppt, der Ring wird geleert, der laufende Burst wird versiegelt; das Warten auf den Empfangs-FIFO dauert höchstens 20µs |
+| `BYTES` | Bytes, 2 je Flanke |
+| `PARITY`, `FRAMING`, `ERR_PPM` | 0 |
+| Ruhe-Pull | Pull-up; ohne Anschluss liegt die Leitung auf High und es kommt keine Flanke |
+| Pin | 3,3V-Logik; höchstens 5,0V am Pin (der Träger hat keinen Teiler) |
+
+Ein Frame mit 16 Kanälen sind 34 Flanken, 68 Bytes: ein Record von 56 Bytes, der
+mit seinem Kopf einen Block füllt, und ein Record von 12 Bytes im nächsten Block.
+Das sind 2 Blöcke je Frame, 111 Blöcke je Sekunde bei 18ms-Frames, 89 bei 22,5ms
+und 50 bei 40ms. Ein Frame mit 8 Kanälen bei 22,5ms sind 18 Flanken, 36 Bytes,
+1 Block und 44 Blöcke je Sekunde. Der IOmcu gibt dem Panel höchstens 100 Blöcke
+je Sekunde ([Empfänger](Receivers-de.md)); ein Strom mit 16 Kanälen bei 18ms
+liegt darüber, eine volle Warteschlange verwirft ganze Records und zählt sie in
+`DROPPED`, und der Decoder verwirft den Frame, zu dem der Record gehörte. Ob ein
+solcher Strom ganz getragen wird, ist nicht gemessen. Der Ring mit 2048
+Einträgen hält 1,08s dieses Stroms. Die Durchlaufzeit des IOmcu mit der Leitung
+offen auf Bus 7 und der Jitter der Flanken auf dem Draht sind nicht gemessen.
 
 ## ARM, Versorgung und Stopps
 
@@ -165,13 +214,13 @@ ein Block zu 31 Bytes, 11% des Busses bei 71 Blöcken je Sekunde.
 | 8, 9 | `BYTES_LO`, `BYTES_HI` | seit OPEN empfangene Bytes |
 | 10 | `BURSTS` | seit OPEN begonnene Bursts |
 | 11 | `BLOCKS` | seit OPEN versiegelte Blöcke |
-| 12 | `PARITY` | Bytes mit Paritätsfehler seit OPEN |
-| 13 | `FRAMING` | Bytes mit niedrigem Stoppbit seit OPEN |
+| 12 | `PARITY` | Bytes mit Paritätsfehler seit OPEN; 0 auf Bus 7 |
+| 13 | `FRAMING` | Bytes mit niedrigem Stoppbit seit OPEN; 0 auf Bus 7 |
 | 14 | `LOST` | Verluste auf der Leitung seit OPEN: der Ring, den die Leitung ohne Lesen ganz umrundet hat (ein Stillstand ab 178ms), ein übergelaufenes FIFO, ein DMA-Fehler; die wartenden Einträge werden aufgegeben, und der nächste Record trägt das Flag LOST |
 | 15 | `DROPPED` | wegen voller Warteschlange nicht abgelegte Records |
 | 16 | `STALE_ACKS` | Bestätigungen ohne wartenden Block |
 | 17 | `T_MS` | ms in diesem Zustand |
-| 18 | `ERR_PPM` | der Fehler der Bitzeit der Leitung, ppm |
+| 18 | `ERR_PPM` | der Fehler der Bitzeit der Leitung, ppm; 0 auf Bus 7 |
 
 Die Zähler bleiben bei 65535 stehen, außer `BYTES`. Sie sind 0, solange die Page
 frei ist.
@@ -183,7 +232,7 @@ frei ist.
 | 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP, 5 REFORMAT (ab 4.54) |
 | 1 | `SEQ` | `SEQ` + 1 modulo 65536 |
 | 2 | `PORT` | OPEN, REFORMAT: der Programmierport, 0 bis 3; REFORMAT: der gehaltene Port |
-| 3 | `BUS` | OPEN, REFORMAT: der Bus, 0 bis 6 |
+| 3 | `BUS` | OPEN, REFORMAT: der Bus, 0 bis 6; ab 4.57 0 bis 7 |
 | 4 | `ACK` | die Sequenznummer des gelesenen Blocks; ein Schreiben dieses Registers allein |
 
 Die Register 0 bis 3 sind ein Frame. Eine SEQ ungleich `SEQ` + 1 ist
@@ -467,6 +516,9 @@ einem Bus ohne Failsafe-Flag so durchgereicht, wie er sie sendet.
 | beliebig | 4.55 | `RX_PASS` arbeitet; `ENABLE` über 1 wird mit `BAD_VALUE` abgewiesen, die Skala ist also FUTABA |
 | 4.55 oder älter | 4.56 | es schreibt `ENABLE` 1: die Skala ist FUTABA, wie zuvor |
 | 4.56 oder neuer | 4.55 | es schreibt `ENABLE` 1 und kein Skalabit; RECEIVER sagt, der IOmcu decodiert nur FUTABA |
+| beliebig | 4.56 oder älter | OPEN und REFORMAT mit Bus 7 werden mit dem Grund `BUS` abgelehnt |
+| 4.56 oder älter | 4.57 | es schreibt Bus 7 nie; die Leitung läuft auf den Bussen 0 bis 6 |
+| 4.57 oder neuer | 4.56 oder älter | es sendet kein OPEN und kein REFORMAT mit Bus 7; die Anfrage zeigt abgelehnt mit `BUS` |
 | 4.54 oder neuer | 4.51 bis 4.53 | es hält den IOmcu für einen ohne Empfänger-Pages (KEIN SIGNAL, keine Page); nichts wird geöffnet |
 
 ## Was nicht gemessen ist

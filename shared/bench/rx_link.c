@@ -144,6 +144,7 @@ void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps)
     l->up = true;
     l->has_page = minor >= RX_LINK_MINOR
                   && (caps & (uint16_t)LINK_CAP_RECEIVER) != 0u;
+    l->has_ppm = l->has_page && minor >= LINK_MINOR_RX_PPM;
     l->known = false;
     l->seen = false;
     l->tries = 0u;
@@ -151,6 +152,21 @@ void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps)
     if (l->want_open) {
         ask_token(l, false);      /* the screen's ask stands: the link is new */
     }
+}
+
+bool rx_link_has_ppm(const rx_link_t *l)
+{
+    return l != NULL && l->has_ppm;
+}
+
+/**
+ * @brief Whether the ask is bus 7 and the IOmcu does not take it.
+ * @param l The module.
+ * @return true when no command may carry the bus.
+ */
+static bool ppm_refused(const rx_link_t *l)
+{
+    return l->want_bus >= LINK_RX_BUS_PPM && !l->has_ppm;
 }
 
 void rx_link_lost(rx_link_t *l)
@@ -265,7 +281,7 @@ static void feed_record(rx_link_t *l, uint8_t flags, uint32_t stamp,
             l->bus->ops->resync(l->bus);
         }
     }
-    if (l->skip || l->bus == NULL) {
+    if (l->skip || l->bus == NULL || ppm_refused(l)) {
         return;
     }
     for (unsigned i = 0u; i < len; ++i) {
@@ -506,6 +522,12 @@ static link_rx_op_t wanted_op(rx_link_t *l)
     if (!l->tok) {
         return LINK_RX_OP_NONE;       /* no ask of the user is owed */
     }
+    if (ppm_refused(l)) {
+        /* An IOmcu before 4.57 refuses bus 7: nothing is sent, and the feed
+         * says so. */
+        l->tok = false;
+        return LINK_RX_OP_NONE;
+    }
     if (s == LINK_RX_FREE) {
         return LINK_RX_OP_OPEN;
     }
@@ -663,6 +685,9 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
     } else if (l->gave_up && l->want_open) {
         out->status = RX_LINK_S_REFUSED;
         out->refusal = RX_LINK_REF_NO_REPLY;
+    } else if (l->want_open && ppm_refused(l)) {
+        out->status = RX_LINK_S_REFUSED;
+        out->refusal = (uint8_t)LINK_RX_REF_BUS;
     } else if (stopped) {
         out->status = RX_LINK_S_STOPPED;
     } else if (!l->known || !holds(l)) {

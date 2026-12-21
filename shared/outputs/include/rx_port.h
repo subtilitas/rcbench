@@ -22,6 +22,13 @@
  * | CLOSE, the port refuses the pin | closed | NOT_BACK; CLOSE tries again |
  * | restart of the IOmcu | the chip's reset state | FREE |
  *
+ * Bus 7 (LINK_RX_BUS_PPM, RXU_BUS_PPM, since 4.57) is the PPM (pulse-position
+ * modulation) sum signal.  The line carries its edges, 2 bytes each
+ * (rxu_edge.h), and the pump asks for an even number of bytes, so every
+ * record holds whole edges: an even length, starting at a low byte, also after
+ * a loss.  PARITY, FRAMING and ERR_PPM read 0.  The idle pull is up; a stop
+ * parks the line and drains the ring like any bus.
+ *
  * Invariant: every byte the line received before a stop is either readable
  * through RX_DATA until CLOSE, or counted: a byte lost on the line in LOST, a
  * record the queue could not hold in DROPPED; it is never silently gone.
@@ -52,6 +59,7 @@
 #include "rxu_block.h"
 #include "rxu_burst.h"
 #include "rxu_cfg.h"
+#include "rxu_edge.h"
 #include "rxu_ring.h"
 
 #ifdef __cplusplus
@@ -63,6 +71,9 @@ extern "C" {
 /** @brief Bytes a step takes from the line at most: 256, 6ms of the fastest
  *         bus. */
 #define RX_PORT_PULL_MAX 256u
+/** @brief Bytes one request of the pump asks the line for: even, so that the
+ *         edge bus (RXU_BUS_PPM) returns whole edges, 2 bytes each. */
+#define RX_PORT_PULL_CHUNK 32u
 /** @brief rx_port_other(): bits from here up refuse every port. */
 #define RX_PORT_OTHER_ALL 0xF0u
 /** @name The bits rx_port_others() sets above the ports' own. */

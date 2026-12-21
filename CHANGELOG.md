@@ -17,8 +17,17 @@ history is in git.
   (divider 1, 40ns to 53ns from the edge to the ring in the host model);
   `rxu_edge_take()` turns each edge into 2 bytes, the interval in us (15 bits)
   and the level, the form `ppmin_edge()` takes. Idle pull up, burst gap
-  2400us, 5.0V at most at the pin. The link refuses the bus (`BUS`) and no
-  screen offers it yet.
+  2400us, 5.0V at most at the pin. No screen offers it yet.
+- Link 4.57: `RX_CTL` takes bus 7, the PPM (pulse-position modulation) sum
+  signal, in OPEN and REFORMAT (`LINK_MINOR_RX_PPM`, `LINK_RX_BUS_PPM`). The
+  line carries the pin's edges as 2 bytes each; every record holds whole
+  edges, an even length from 2 to 56 bytes, and the pump asks the line for 32
+  bytes at a time. `PARITY`, `FRAMING` and `ERR_PPM` read 0 on it. An IOmcu
+  before 4.57 refuses bus 7 with `BUS`; the panel's link module sends bus 7
+  only to an IOmcu from 4.57 on and reports the ask refused with `BUS` for an
+  older one (`rx_link_has_ppm()`). `RX_PASS` still decodes S.BUS and SUMD
+  only, and no screen offers bus 7 yet. Every stop and safety rule of the
+  receiver line is unchanged.
 - Inlay creator: the STL holds no triangle without area and no normal of length 0 (a design of 6 elements with finger holes wrote 3 flat triangles with a zero normal); a plan label shows the whole name of every element, wrapped or turned for a narrow pocket, at 8px or more.
 - Configurator: plans the power node and the angle node. The variant "INA228
   read by" (A, the IOmcu; B, a power node over Bluetooth LE) moves the bus end

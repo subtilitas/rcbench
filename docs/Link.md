@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.56. The
+IOmcu transmits only in answer to a request. Protocol version 4.57. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -324,6 +324,10 @@ From 4.56 the S.BUS count-to-pulse scale ([Receivers: Scale](Receivers.md#scale)
 reaches the IOmcu: `RX_PASS` `ENABLE` bits 1 to 2 for the decode and `SBUS_CTL`
 `FLAGS` bits 2 to 3 for the output. An IOmcu before 4.56 refuses a scale bit
 with BAD_VALUE and works in the FUTABA scale.
+From 4.57 RX_CTL takes bus 7, the PPM (pulse-position modulation) sum signal:
+the line carries the pin's edges, 2 bytes each ([The PPM bus](LinkRx.md#the-ppm-bus-bus-7-from-457)).
+An IOmcu before 4.57 refuses bus 7 with the refusal `BUS`, and the panel sends
+it no OPEN or REFORMAT for that bus.
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -1390,7 +1394,7 @@ per 5s offer.
 | 0x45 | `YGE_DATA` | read, write | 32 values of the read copy, the draft or the last table received, the block `YGE_PROG` names (since 4.42) |
 | 0x46 | `LA_CTL` | read, write | the bench logic analyser (since 4.43): 22 registers of state, the last command's SEQ and refusal, the capture's format, span, mask, rate, count, trigger, length, CRC-32, blocks, number and flags; a command in registers 0 to 3 and a request staged in 4 to 19 ([The logic analyser pages](#the-logic-analyser-pages)) |
 | 0x47 | `LA_DATA` | read, write | the capture held, 62 bytes a block: register 0 the block, written to name it, registers 1 to 31 its bytes (since 4.43) |
-| 0x48 | `RX_CTL` | read, write | a receiver's bus on a programming port (since 4.51; boards 1 and 2): state, line, port, bus, counts, the commands OPEN, CLOSE, ABORT and STOP and the acknowledgement of a block ([Receiver bus on a programming port](LinkRx.md)) |
+| 0x48 | `RX_CTL` | read, write | a receiver's bus on a programming port (since 4.51; boards 1 and 2): state, line, port, bus, counts, the commands OPEN, CLOSE, ABORT and STOP and the acknowledgement of a block; bus 7, the PPM sum signal, since 4.57 ([Receiver bus on a programming port](LinkRx.md)) |
 | 0x49 | `RX_DATA` | read | the oldest block of received bytes not yet acknowledged, 62 bytes: register 0 its sequence number, 0 when none waits, registers 1 to 31 its bytes (since 4.51) |
 | 0x4A | `SBUS_CTL` | read, write | the S.BUS output (since 4.52; boards 1 and 2): register 0 `FLAGS` (bit 0 CH17, bit 1 CH18, bits 2 to 3 the scale since 4.56, written), 1 `FRAMES` and 2 `NOT_SENT` (read, modulo 65536), 3 `SERVO` (the channel the sweep and hold command, written) ([S.BUS output](#sbus-output)) |
 | 0x4B | `RX_PASS` | read, write | a bus receiver's channels on the PWM outputs, decoded on the IOmcu (since 4.55; boards 1 and 2): state, flags, bus, counts, `ENABLE` (bit 0 ON, bits 1 to 2 the S.BUS scale since 4.56), the `MAP` of bank channels 1 to 16 and the receiver's pulses ([Bus receiver on the PWM outputs](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)) |
