@@ -4,9 +4,9 @@
  *        the RX_PASS page's rules (docs/LinkRx.md).
  *
  * The listener of rx_port.h: each byte the receiver line takes is fed to the
- * decoder of the bus (shared/rxbus: S.BUS or SUMD), and a complete frame
- * commands the bank's channels in the pass that took its last byte.  The
- * receiver's 1000us to 2000us is the command 0 to 1000, so the bank's
+ * decoder of the bus (shared/rxbus: S.BUS, SUMD or, since 4.58, PPM), and a
+ * complete frame commands the bank's channels in the pass that took its last
+ * byte.  The receiver's 1000us to 2000us is the command 0 to 1000, so the bank's
  * endpoints, slew and role act on it as on any command: with the default
  * endpoints the pulse equals the receiver's pulse to 1us.  MAP names, for each
  * of the bank's channels 1 to 16, the receiver channel that feeds it and
@@ -26,6 +26,17 @@
  * below the timeout leaves the state and the value as they are.  A channel
  * the frame lacks (SUMD with 6 channels, MAP says 8) carries no pulse and sets
  * RX_PASS's MISSING flag.  A bus's failsafe is a state, not a bench error.
+ *
+ * PPM (the sum signal, bus 7, since 4.58) has no failsafe flag, so FAILSAFE is
+ * never entered: the outputs follow what the receiver sends, including a
+ * failsafe position it keeps sending.  The line's bytes are the pin's edges,
+ * 2 bytes each; a record the line lost, a glitch, a missed edge, a slot out
+ * of range and a channel count the lock does not hold drop the frame in
+ * progress (HOLD, counted in BAD) and no value of it reaches an output.  The
+ * decoder shows a frame only after 2 frames with the same channel count, then
+ * 3 good frames end WAIT: 5 frames before the first pulse.  Silence is
+ * 100ms (rxbus_silent_ms()).  The slot's width in us is the value, so 1000us
+ * to 2000us is the command 0 to OUT_SPAN as for SUMD.
  *
  * The S.BUS scale (since 4.56) is part of ENABLE: bits 1 to 2 name the
  * sbus_scale_t that turns the receiver's count into a pulse, FUTABA (0) when
@@ -56,6 +67,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "rx_port.h"
+#include "rxbus_ppm.h"
 #include "rxbus_sbus.h"
 #include "rxbus_sumd.h"
 #include "rxu_ring.h"
@@ -84,6 +96,7 @@ typedef struct {
     union {
         rxbus_sbus_t sbus;               /**< the S.BUS decoder             */
         rxbus_sumd_t sumd;               /**< the SUMD decoder              */
+        rxbus_ppm_t  ppm;                /**< the PPM decoder               */
     } mem;                               /**< the decoder in use: one at a
                                               time, so the IOmcu keeps the
                                               size of the larger            */
@@ -126,11 +139,12 @@ void rx_pass_init(rx_pass_t *p, outputs_t *o);
  * or not at all: LINK_NACK_BAD_RANGE past the page, LINK_NACK_READ_ONLY for a
  * window that touches another register, LINK_NACK_BAD_VALUE for an ENABLE
  * above LINK_RP_EN_ON | LINK_RP_EN_SCALE, a scale of 3, a scale without ON,
- * a scale other than 0 with a bus other than S.BUS, a MAP register with a bit outside LINK_RP_MAP_CH and
- * LINK_RP_MAP_REVERSE, a receiver channel above 16, REVERSE without a channel,
+ * a scale other than 0 with a bus other than S.BUS, a MAP register with a bit
+ * outside LINK_RP_MAP_CH and LINK_RP_MAP_REVERSE, a receiver channel above 16, REVERSE without a channel,
  * a channel that cannot be mapped, or ENABLE 1 with the line not open on a
- * bus the IOmcu decodes, and LINK_NACK_BUSY for ENABLE 1 or a changed MAP
- * while the bank is ARMED.  The same registers written as they stand are taken.
+ * bus the IOmcu decodes (S.BUS, SUMD, PPM), and LINK_NACK_BUSY for ENABLE 1
+ * or a changed MAP while the bank is ARMED.  The same registers written as
+ * they stand are taken.
  *
  * @param p   The pass-through.
  * @param off First register.

@@ -11,8 +11,8 @@
  *
  * Bus 7 (LINK_RX_BUS_PPM, since 4.57) is the PPM (pulse-position modulation)
  * sum signal: the hooks below open the same line on it, and rx_hw_pull()
- * returns the pin's edges as 2 bytes each, an even count per call.  The bus
- * is not decoded on the IOmcu: RX_PASS takes S.BUS and SUMD only.
+ * returns the pin's edges as 2 bytes each, an even count per call.  RX_PASS
+ * decodes the edges on the IOmcu from 4.58 (rx_pass.c).
  *
  * SPDX-License-Identifier: MIT
  */
