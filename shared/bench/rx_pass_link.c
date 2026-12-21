@@ -160,6 +160,7 @@ void rx_pass_link_came_up(rx_pass_link_t *l, uint16_t minor, uint16_t caps)
     l->has_page = minor >= RXP_LINK_MINOR
                   && (caps & (uint16_t)LINK_CAP_RECEIVER) != 0u;
     l->scale_ok = l->has_page && minor >= LINK_MINOR_SBUS_SCALE;
+    l->ppm_ok = l->has_page && minor >= RXP_LINK_MINOR_PPM;
     l->known = false;
     l->tries = 0u;
     l->poll_now = true;
@@ -260,6 +261,23 @@ bool rx_pass_link_wants_line(const rx_pass_link_t *l)
     return l != NULL && l->want_on;
 }
 
+/**
+ * @brief An ON the panel refuses before it asks: no ask stands for it, no line
+ *        is held, nothing is written, and the reason is kept for the footer.
+ *        An ask that already stands is left as it is, with its line, its
+ *        beliefs (may_on, fed_may) and its way to ENABLE 0 (OFF, STOP, a cut):
+ *        a refused ON changes nothing of a running pass-through.
+ * @param l      The module.
+ * @param reason An rxp_reason_t.
+ */
+static void refuse_on(rx_pass_link_t *l, rxp_reason_t reason)
+{
+    if (!l->want_on) {
+        l->ran = false;
+        l->reason = (uint8_t)reason;
+    }
+}
+
 void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
                       uint8_t bus, const uint16_t *map, bool want_us,
                       uint32_t now_ms)
@@ -274,16 +292,24 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
         }
     }
     l->want_us = want_us;
-    if (cmd == 1u && l->stop_count == NULL) {
-        /* No count of STOPs to hold the ON against: nothing is enabled. */
-        l->want_on = false;
-        l->ran = false;
-        l->reason = (uint8_t)RXP_R_REFUSED;
+    if (cmd == 1u && (l->stop_count == NULL
+                      || (bus != (uint8_t)RXBUS_SBUS
+                          && bus != (uint8_t)RXBUS_SUMD
+                          && bus != (uint8_t)RXBUS_PPM))) {
+        /* No count of STOPs to hold the ON against, or a bus the IOmcu does
+         * not decode (it would refuse ENABLE 1): nothing is enabled. */
+        refuse_on(l, RXP_R_REFUSED);
     } else if (cmd == 1u && (!l->up || !l->has_page)) {
         /* Nothing to ask: no link, or an IOmcu without the page. */
         l->want_on = false;
         l->ran = false;
         l->reason = (uint8_t)(l->up ? RXP_R_NO_PAGE : RXP_R_LINK);
+    } else if (cmd == 1u && l->armed) {
+        /* The bench is ARMED: ENABLE 1 would be refused with BUSY. */
+        refuse_on(l, RXP_R_ARMED);
+    } else if (cmd == 1u && bus == (uint8_t)RXBUS_PPM && !l->ppm_ok) {
+        /* An IOmcu before 4.58 refuses bus 7 in ENABLE: it is not asked. */
+        refuse_on(l, RXP_R_PPM_OLD);
     } else if (cmd == 1u) {
         l->want_on = true;
         l->on_gen = l->stop_count();
@@ -355,6 +381,7 @@ static void read_status(rx_pass_link_t *l, uint32_t now_ms,
          * can be fed. */
         l->has_page = false;
         l->scale_ok = false;
+        l->ppm_ok = false;
         l->known = false;
         l->fed_may = 0u;
         drop(l, RXP_R_REFUSED);
@@ -621,6 +648,7 @@ void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out)
     out->map_refused = l->map_refused;
     out->scale_old = l->up && l->has_page && !l->scale_ok
                      && (l->want_on ? scale_for(l, l->bus) : l->scale) != 0u;
+    out->ppm_old = l->up && l->has_page && !l->ppm_ok;
     out->armed = l->armed;
     out->armed_own = l->armed && l->own;
     out->unconfirmed = rx_pass_link_unconfirmed(l);

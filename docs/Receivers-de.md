@@ -391,18 +391,20 @@ gemessen, ebenso wenig der Flankenjitter eines Senders.
   Kanalzahl dasselbe, die Grenze ergibt sich also aus Kanalzahl und Framelänge:
   Halte ein Signal von 14 bis 16 Kanälen bei Frames von 20ms oder länger. Die
   Werte sind aus der Recordgröße berechnet und nicht an Hardware gemessen.
-- RX>PWM dekodiert PPM nicht: Die Durchleitung wird bei PPM abgelehnt.
+- RX>PWM decodiert PPM ab Link 4.58 ([Empfänger auf PWM-Ausgängen](#empfänger-auf-pwm-ausgängen)).
 
 ## Empfänger auf PWM-Ausgängen
 
 Ab Link-Protokoll 4.55 kann der IOmcu die Leitung eines S.BUS- oder
 SUMD-Empfängers decodieren und PWM-Ausgänge aus seinen Kanälen steuern (die
-Page `RX_PASS`,
+Page `RX_PASS`; ab 4.58 auch ein PPM-Summensignal,
 [LinkRx](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)). Das Panel
 hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
 
 1. RECEIVER öffnen und den Bus und den Port wählen, an dem der Empfänger hängt.
-   Ein anderer Bus als S.BUS oder SUMD wird abgelehnt. Bei S.BUS auch die
+   Ein anderer Bus als S.BUS, SUMD oder PPM wird abgelehnt, und PPM wird bei
+   einem IOmcu vor Link 4.58 abgelehnt (`Durchleitung: PPM braucht einen IOmcu
+   ab 4.58.`; das Panel fragt diesen IOmcu nichts). Bei S.BUS auch die
    Skala wählen ([Skala](#skala)); die Durchleitung decodiert in ihr.
 2. Auf OUTPUTS in der Übersicht (Protokoll OFF) einen Servo-PWM-Ausgang
    antippen. Seine Liste nennt den Ausgang und bietet K 1 bis K 16, UMKEHREN
@@ -430,11 +432,23 @@ jeden zugeordneten Ausgang als `PWM02 <- CH1 1,512us`, ein umgekehrter mit REV.
 
 | Zustand | Ausgang |
 | --- | --- |
-| WARTEN | kein Puls: weniger als 3 gute Frames seit EIN |
+| WARTEN | kein Puls: weniger als 3 gute Frames seit EIN (PPM: auch die 2 Frames, die die Kanalzahl sperren) |
 | LIVE | folgt dem Empfänger |
-| HALTEN | hält den letzten Wert: ein Frame ging verloren oder wurde verworfen |
-| FAILSAFE | sofort kein Puls; das Failsafe-Flag des Empfängers ist gesetzt |
+| HALTEN | hält den letzten Wert: ein Frame ging verloren oder wurde verworfen (PPM: ein Glitch, eine verpasste Flanke, ein Slot außerhalb seines Bereichs oder eine andere Kanalzahl als die des Locks) |
+| FAILSAFE | sofort kein Puls; das Failsafe-Flag des Empfängers ist gesetzt (nie bei PPM: das Signal hat kein Flag) |
 | SILENT | kein Puls: kein guter Frame in 100ms |
+
+PPM: vor 5 vollständigen Frames kommt kein Puls, 90ms bei Frames von 18ms und
+200ms bei 40ms. Ein Frame, den der Decoder verwirft, gibt keinen Puls, und keiner
+seiner Slots erreicht einen Ausgang. PPM hat kein Failsafe-Flag, daher wird ein
+Empfänger, der in seinem Failsafe weiter Positionen sendet, verfolgt: die
+Ausgänge nehmen, was er sendet, und vom Empfänger kommt kein Stopp. Stelle den
+Empfänger so ein, dass er im Failsafe keine Pulse sendet; der Zustand ist dann
+100ms nach dem letzten guten Frame SILENT, und der Puls endet, wie an jedem Bus,
+dessen Leitung still wird. Um zu prüfen, was ein Empfänger tut, den Handsender
+ausschalten und den Zustand lesen. Der Puls von Kanal 1 folgt seinem Slot um
+einen Frame (18ms bis 40ms) plus bis zu 4ms, 22ms bis 44ms, berechnet und nicht
+gemessen.
 
 Nach FAILSAFE, SILENT oder WARTEN kommt der Ausgang nach 3 guten Frames in
 Folge zurück, ohne neues ARM. STOP, ein Fehler, ein verlorener Link, ein
@@ -448,7 +462,7 @@ gesetzt. Das ARM von RECEIVER wird abgelehnt, solange ein SERVO-Lauf die Rolle
 hält. AUS wird bei ARMED immer angenommen: die zugeordneten Ausgänge gehen in
 Ruhe an den Prüfstand zurück. Die Boards 3 und 4 und ein IOmcu vor 4.55 bieten die Page nicht an.
 
-Grenzen: CRSF, EX Bus, PPM und die automatische Buswahl werden auf dem IOmcu nicht
+Grenzen: CRSF, EX Bus und die automatische Buswahl werden auf dem IOmcu nicht
 decodiert; die Liste auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten
 OUTPUTS-Page; das Pulstiming am Pin, die Latenzwerte und das Verhalten an
 einem Empfänger und einem Servo sind nicht gemessen.

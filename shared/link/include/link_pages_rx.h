@@ -55,6 +55,12 @@
  *         number to an IOmcu of this minor or later only (rx_link.c). */
 #define LINK_MINOR_RX_PPM 57u
 
+/** @brief The first minor whose RX_PASS decodes bus LINK_RX_BUS_PPM: ENABLE 1
+ *         with RX_CTL open on bus 7 is taken.  An IOmcu before it refuses
+ *         that ENABLE with LINK_NACK_BAD_VALUE; the panel asks an IOmcu of
+ *         this minor or later only (rx_pass_link.c). */
+#define LINK_MINOR_RX_PASS_PPM 58u
+
 /** @brief RX_CTL's bus number of the PPM (pulse-position modulation) sum
  *         signal, the first bus that is not a UART: the line carries the
  *         pin's edges, 2 bytes each, low byte first (rxu_edge.h), and a
@@ -182,7 +188,8 @@ typedef enum {
  * @brief The RX_PASS page (0x4B, since 4.55): a bus receiver's channels on the
  *        PWM outputs.
  *
- * The IOmcu decodes the bytes of the line RX_CTL holds (S.BUS or SUMD) and
+ * The IOmcu decodes the bytes of the line RX_CTL holds (S.BUS, SUMD, and PPM
+ * since 4.58) and
  * commands the bank's channels from the receiver's channels, in the pass that
  * takes the bytes.  Registers 0 to 8 and 26 to 41 are read only
  * (LINK_NACK_READ_ONLY).  A write window lies inside registers 9 to 25: ENABLE
@@ -195,8 +202,10 @@ enum {
     LINK_RP_BUS,         /**< the bus decoded, an rxu_bus_t; 0xFF when off   */
     LINK_RP_FRAMES,      /**< good frames since ENABLE, modulo 65536         */
     LINK_RP_BAD,         /**< frames dropped for a CRC, a footer, a parity or
-                              framing error or a loss since ENABLE; stops at
-                              65535                                          */
+                              framing error or a loss since ENABLE; on PPM
+                              also for a glitch, a missed edge, a slot out of
+                              range or a channel count the lock does not
+                              hold; stops at 65535                           */
     LINK_RP_AGE_MS,      /**< ms since the last good frame; 65535 for none or
                               65535 or more                                  */
     LINK_RP_NCH,         /**< channels in the newest good frame, 0 for none  */

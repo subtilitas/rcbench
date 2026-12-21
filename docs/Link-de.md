@@ -152,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.57. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.58. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -345,7 +345,7 @@ der IOmcu der Boards 1 und 2 meldet `LINK_CAP_SBUS_OUT` (Bit 11), und ein
 Treiber mit BAD_VALUE ab ([S.BUS-Ausgang](#sbus-ausgang)).
 Ab 4.54 nimmt RX_CTL die Operation REFORMAT: die Leitung des gehaltenen Ports
 wechselt den Bus, und der Pin bleibt bei der Page ([Empfängerbus an einem Programmierport](LinkRx-de.md)); ein älterer IOmcu lehnt sie mit BAD_VALUE ab.
-Ab 4.55 decodiert RX_PASS (0x4B) S.BUS oder SUMD auf dem IOmcu und treibt PWM-Ausgänge
+Ab 4.55 decodiert RX_PASS (0x4B) S.BUS oder SUMD (ab 4.58 auch PPM) auf dem IOmcu und treibt PWM-Ausgänge
 aus den Kanälen des Empfängers; ein IOmcu vor 4.55 und die Boards 3 und 4 lehnen
 sie mit BAD_PAGE ab ([Bus-Empfänger auf den PWM-Ausgängen](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)).
 Ab 4.56 erreicht die Skala von Zählwert zu Puls bei S.BUS ([Empfänger: Skala](Receivers-de.md#skala))
@@ -356,6 +356,10 @@ Ab 4.57 nimmt RX_CTL den Bus 7, das PPM-Summensignal (Pulse-Position-Modulation)
 Die Leitung trägt die Flanken des Pins, je 2 Bytes ([Der PPM-Bus](LinkRx-de.md#der-ppm-bus-bus-7-ab-457)).
 Ein IOmcu vor 4.57 lehnt Bus 7 mit der Ablehnung `BUS` ab, und das Panel sendet
 ihm für diesen Bus weder OPEN noch REFORMAT.
+Ab 4.58 decodiert RX_PASS den Bus 7 und treibt die zugeordneten PWM-Ausgänge aus
+den Slots des Summensignals ([PPM auf den PWM-Ausgängen](LinkRx-de.md#ppm-auf-den-pwm-ausgängen-ab-458)).
+Ein IOmcu vor 4.58 lehnt `ENABLE` 1 auf Bus 7 mit BAD_VALUE ab, und das Panel
+fragt ihn nicht.
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
