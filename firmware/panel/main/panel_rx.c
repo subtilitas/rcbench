@@ -9,9 +9,11 @@
  * The RECEIVER screen (analyser_screen.h) posts what it asks with
  * rx_want_post(): the line open on a port with a bus, or closed.  rx_pass()
  * runs every pass of the control task, 5ms, and hands the ask to the link
- * module, which makes at most RX_LINK_PASS_MAX exchanges.  Every stop this
- * end latches is the page's STOP operation.  The page holds no ARM and no
- * supply: the bench arms and drives its other outputs while it listens.
+ * module, which makes at most RX_LINK_PASS_MAX exchanges and reads at most
+ * RX_LINK_DRAIN_MAX blocks; a stop applied during that drain ends it.  Every
+ * stop this end latches is the page's STOP operation.  The page holds no ARM
+ * and no supply: the bench arms and drives its other outputs while it
+ * listens.
  * While the pass-through is asked for or runs, its port and bus are the line's
  * ask and the screen's is not: leaving the RECEIVER screen does not close the
  * line under a running pass-through.
@@ -60,11 +62,30 @@ static uint32_t stops_now(void)
     return arming_stop_count(&s_arm);
 }
 
+/** @brief The stop count when this pass's drain of RX_DATA began. */
+static uint32_t s_drain_stops;
+
+/**
+ * @brief The drain's halt hook: a stop or a disarm applied inside the
+ *        drain's exchanges (control_pump() runs between the two reads of a
+ *        block) ends it after the block in hand, so the pass reaches the
+ *        stop's own exchanges without waiting for more blocks.
+ * @param ctx Unused.
+ * @return true when the drain ends here.
+ */
+static bool drain_halt(void *ctx)
+{
+    (void)ctx;
+    return arming_stop_count(&s_arm) != s_drain_stops
+           || panel_disarm_pending();
+}
+
 void rx_init(void)
 {
     rxbus_set_init(&s_rx_set);
     rx_auto_init(&s_rx_auto);
     rx_link_init(&s_rx_link, rxbus_set_get(&s_rx_set, RXBUS_SBUS));
+    rx_link_set_halt(&s_rx_link, drain_halt, NULL);
     rx_pass_link_init(&s_rxp_link);
     rx_pass_link_set_stop_source(&s_rxp_link, stops_now);
     s_rx_stops = arming_stop_count(&s_arm);
@@ -216,6 +237,7 @@ __attribute__((noinline)) void rx_pass(bool link_up)
     rx_pass_link_set_owner(&s_rxp_link,
                            arming_owner(&s_arm) == ARMING_OWNER_RECEIVER);
     if (link_up) {
+        s_drain_stops = arming_stop_count(&s_arm);
         (void)rx_link_service(&s_rx_link, now_ms(), rx_xchg, NULL);
         (void)rx_pass_link_service(
             &s_rxp_link, now_ms(), !outputs_armed(&s_out),

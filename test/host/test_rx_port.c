@@ -294,7 +294,8 @@ TEST_CASE(bytes_become_records_blocks_and_the_block_the_page_shows)
     CHECK_EQ(blk(regs, 31u), 0u);                /* the end of the block */
     h.now_us += 400u;
     rx_port_step(&g_p, true, false, ++now_ms);
-    CHECK_EQ(reg(LINK_RC_BLOCKS), 2u);
+    /* The second record stays open while the first block waits. */
+    CHECK_EQ(reg(LINK_RC_BLOCKS), 1u);
     /* A read consumes nothing: the same block and the same SEQ again. */
     {
         uint16_t again[LINK_RD_COUNT];
@@ -310,7 +311,8 @@ TEST_CASE(bytes_become_records_blocks_and_the_block_the_page_shows)
         CHECK_EQ(part[0], regs[3]);
         CHECK_EQ(part[2], regs[5]);
     }
-    /* The acknowledgement releases it; the next read shows the second. */
+    /* The acknowledgement releases it and seals the second; the next read
+     * shows it. */
     CHECK_EQ(rx_port_write(&g_p, (uint8_t)LINK_RC_W_ACK, 1u, &seq1, now_ms), 0u);
     seq2 = data(regs);
     CHECK_EQ(seq2, 2u);
@@ -339,9 +341,10 @@ TEST_CASE(a_block_waits_for_its_acknowledgement_and_a_lost_one_loses_nothing)
         h.now_us = 1000u + b * 7000u + 1000u;
         rx_port_step(&g_p, true, false, ++now_ms);
     }
-    /* Each pass sealed what its burst closed into one block. */
-    CHECK_EQ(reg(LINK_RC_BLOCKS), 3u);
-    for (unsigned b = 0; b < 3u; ++b) {
+    /* The first pass sealed its record into the empty queue; the next two
+     * share the block that stays open while the first waits. */
+    CHECK_EQ(reg(LINK_RC_BLOCKS), 1u);
+    for (unsigned b = 0; b < 2u; ++b) {
         s = data(regs);
         CHECK_EQ(s, b + 1u);
         CHECK_EQ(blk(regs, 6u), 0xA0u + b);
@@ -349,6 +352,13 @@ TEST_CASE(a_block_waits_for_its_acknowledgement_and_a_lost_one_loses_nothing)
          * block reads again. */
         CHECK_EQ(data(regs), s);
         CHECK_EQ(rx_port_write(&g_p, (uint8_t)LINK_RC_W_ACK, 1u, &s, now_ms), 0u);
+        if (b == 1u) {
+            break;
+        }
+        /* The acknowledgement sealed the open block: two records. */
+        CHECK_EQ(reg(LINK_RC_BLOCKS), 2u);
+        (void)data(regs);
+        CHECK_EQ(blk(regs, RXU_REC_HEAD + 1u + 6u), 0xA2u);
     }
     CHECK_EQ(data(regs), 0u);
     /* An acknowledgement of a block that is not the front one releases
@@ -358,7 +368,7 @@ TEST_CASE(a_block_waits_for_its_acknowledgement_and_a_lost_one_loses_nothing)
     rx_port_step(&g_p, true, false, ++now_ms);
     s = 77u;
     CHECK_EQ(rx_port_write(&g_p, (uint8_t)LINK_RC_W_ACK, 1u, &s, now_ms), 0u);
-    CHECK_EQ(data(regs), 4u);
+    CHECK_EQ(data(regs), 3u);
     CHECK_EQ(reg(LINK_RC_STALE_ACKS), 1u);
     CHECK_EQ(blk(regs, 6u), 0x11u);
 }
@@ -370,19 +380,20 @@ TEST_CASE(a_full_queue_drops_whole_records_and_counts_them)
 
     fresh();
     open_sbus(0u);
-    /* 6 bursts of 56 bytes, one per pass, the panel reading none. */
-    for (unsigned b = 0; b < 6u; ++b) {
+    /* RXU_BLOCK_RING + 2 bursts of 56 bytes, one per pass, the panel
+     * reading none.  Each fills a block; the next seals it. */
+    for (unsigned b = 0; b < RXU_BLOCK_RING + 2u; ++b) {
         for (unsigned i = 0; i < 56u; ++i) {
             ev_add(10000u * (b + 1u) + i, (uint8_t)b, 0u);
         }
         h.now_us = 10000u * (b + 1u) + 56u + 1000u;
         rx_port_step(&g_p, true, false, ++now_ms);
     }
-    CHECK_EQ(reg(LINK_RC_BLOCKS), 4u);
+    CHECK_EQ(reg(LINK_RC_BLOCKS), RXU_BLOCK_RING);
     CHECK_EQ(reg(LINK_RC_DROPPED), 1u);
-    CHECK_EQ(reg(LINK_RC_BURSTS), 6u);
-    /* The page keeps the oldest 4, in order. */
-    for (unsigned b = 0; b < 4u; ++b) {
+    CHECK_EQ(reg(LINK_RC_BURSTS), RXU_BLOCK_RING + 2u);
+    /* The page keeps the oldest RXU_BLOCK_RING, in order. */
+    for (unsigned b = 0; b < RXU_BLOCK_RING; ++b) {
         s = data(regs);
         CHECK_EQ(s, b + 1u);
         CHECK_EQ(blk(regs, 6u), b);
@@ -395,7 +406,7 @@ TEST_CASE(a_full_queue_drops_whole_records_and_counts_them)
     h.now_us = 501000u;
     rx_port_step(&g_p, true, false, ++now_ms);
     s = data(regs);
-    CHECK_EQ(blk(regs, 6u), 4u);
+    CHECK_EQ(blk(regs, 6u), RXU_BLOCK_RING);
     CHECK_EQ(blk(regs, 1u), 0u);
     CHECK_EQ(rx_port_write(&g_p, (uint8_t)LINK_RC_W_ACK, 1u, &s, now_ms), 0u);
     s = data(regs);
@@ -607,27 +618,52 @@ TEST_CASE(a_record_held_back_by_a_full_queue_is_sealed_by_an_ack_while_parked)
 
     fresh();
     open_sbus(0u);
-    /* Five one-byte bursts, one per pass: four fill the queue, the fifth
-     * waits in the block being filled. */
-    for (unsigned b = 0; b < 5u; ++b) {
+    /* RXU_BLOCK_RING + 1 bursts of 56 bytes, one per pass: RXU_BLOCK_RING
+     * fill the queue, the last waits in the block being filled. */
+    for (unsigned b = 0; b < RXU_BLOCK_RING + 1u; ++b) {
+        for (unsigned i = 0; i < 56u; ++i) {
+            ev_add(10000u * (b + 1u) + i, (uint8_t)(0x10u + b), 0u);
+        }
+        h.now_us = 10000u * (b + 1u) + 56u + 1000u;
+        rx_port_step(&g_p, true, false, ++now_ms);
+    }
+    CHECK_EQ(reg(LINK_RC_BLOCKS), RXU_BLOCK_RING);
+    CHECK_EQ(cmd(LINK_RX_OP_STOP, 0u, 0u), 0u);
+    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
+    /* The first ack made room and sealed the last; no pass ran in STOPPED. */
+    for (unsigned b = 0; b < RXU_BLOCK_RING + 1u; ++b) {
+        s = data(regs);
+        CHECK(s != 0u);
+        CHECK_EQ(blk(regs, 0u), 56u);
+        CHECK_EQ(blk(regs, 6u), 0x10u + b);
+        CHECK_EQ(rx_port_write(&g_p, (uint8_t)LINK_RC_W_ACK, 1u, &s, now_ms), 0u);
+    }
+    CHECK_EQ(reg(LINK_RC_DROPPED), 0u);
+    CHECK_EQ(data(regs), 0u);
+}
+
+TEST_CASE(a_record_held_open_behind_a_waiting_block_is_sealed_by_an_ack_while_parked)
+{
+    uint16_t regs[LINK_RD_COUNT];
+    uint16_t s;
+
+    fresh();
+    open_sbus(0u);
+    /* Two one-byte bursts in two passes: the first sealed, the second open. */
+    for (unsigned b = 0; b < 2u; ++b) {
         ev_add(10000u * (b + 1u), (uint8_t)(0x10u + b), 0u);
         h.now_us = 10000u * (b + 1u) + 1000u;
         rx_port_step(&g_p, true, false, ++now_ms);
     }
-    CHECK_EQ(reg(LINK_RC_BLOCKS), 4u);
+    CHECK_EQ(reg(LINK_RC_BLOCKS), 1u);
     CHECK_EQ(cmd(LINK_RX_OP_STOP, 0u, 0u), 0u);
-    CHECK_EQ(rx_port_state(&g_p), LINK_RX_STOPPED);
-    for (unsigned b = 0; b < 4u; ++b) {
-        s = data(regs);
-        CHECK_EQ(blk(regs, 6u), 0x10u + b);
-        CHECK_EQ(rx_port_write(&g_p, (uint8_t)LINK_RC_W_ACK, 1u, &s, now_ms), 0u);
-    }
-    /* The ack that made room sealed the fifth; no pass ran in STOPPED. */
+    s = data(regs);
+    CHECK_EQ(blk(regs, 6u), 0x10u);
+    CHECK_EQ(rx_port_write(&g_p, (uint8_t)LINK_RC_W_ACK, 1u, &s, now_ms), 0u);
     s = data(regs);
     CHECK(s != 0u);
     CHECK_EQ(blk(regs, 0u), 1u);
-    CHECK_EQ(blk(regs, 6u), 0x14u);
-    CHECK_EQ(reg(LINK_RC_DROPPED), 0u);
+    CHECK_EQ(blk(regs, 6u), 0x11u);
     CHECK_EQ(rx_port_write(&g_p, (uint8_t)LINK_RC_W_ACK, 1u, &s, now_ms), 0u);
     CHECK_EQ(data(regs), 0u);
 }
@@ -1004,6 +1040,7 @@ int main(void)
     RUN(an_entry_that_did_not_arrive_in_the_quiesce_time_is_counted_lost);
     RUN(more_than_the_pull_budget_waiting_at_a_stop_is_all_taken);
     RUN(a_record_held_back_by_a_full_queue_is_sealed_by_an_ack_while_parked);
+    RUN(a_record_held_open_behind_a_waiting_block_is_sealed_by_an_ack_while_parked);
     RUN(the_held_port_keeps_its_pin_and_function_until_close);
     RUN(a_spent_pull_budget_is_no_idle_gap);
     RUN(a_stop_with_the_page_free_does_nothing);

@@ -332,9 +332,10 @@ uint8_t rx_port_write(rx_port_t *p, uint8_t off, uint8_t n,
                                                    : LINK_NACK_BAD_RANGE;
     }
     if (rxu_block_ack(&p->blocks, in[0])) {
-        /* The room it made takes the record that waited for it, also while
-         * the page is parked and no pass pumps: it stays readable. */
-        rxu_block_seal(&p->blocks);
+        /* The block being filled is sealed behind the ones that wait, so
+         * the host's next read in the same drain takes it; also while the
+         * page is parked and no pass pumps: it stays readable. */
+        rxu_block_flush(&p->blocks);
     }
     return 0u;
 }

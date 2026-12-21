@@ -460,7 +460,7 @@ TEST_CASE(a_board_without_the_receiver_page_is_polled_for_nothing)
     CHECK_EQ(feed().status, RX_LINK_S_RUN);
 }
 
-TEST_CASE(a_pass_with_three_status_reads_leaves_the_data_read_and_its_ack_for_the_next)
+TEST_CASE(a_pass_with_three_status_reads_drains_in_the_exchanges_left)
 {
     unsigned n;
 
@@ -469,7 +469,8 @@ TEST_CASE(a_pass_with_three_status_reads_leaves_the_data_read_and_its_ack_for_th
     frames(2u, 1500u);
     ms(1u);
     /* Codex's repro: two status reads unanswered, a RUN status read, and a
-     * block waiting: the old pass made 5 exchanges. */
+     * block waiting: the block, its acknowledgement and the read that finds
+     * the queue empty fit the exchanges the pass has left. */
     rx_link_came_up(&g_l, RX_LINK_MINOR, LINK_CAP_RECEIVER);
     g_drop = 2u;
     g_exch = 0u;
@@ -479,13 +480,14 @@ TEST_CASE(a_pass_with_three_status_reads_leaves_the_data_read_and_its_ack_for_th
     n = rx_link_service(&g_l, now_ms, xchg, NULL);
     CHECK(g_exch <= RX_LINK_PASS_MAX);
     CHECK_EQ(n, g_exch);
-    CHECK_EQ(g_exch, 3u);
-    /* The next pass reads the block and acknowledges it. */
+    CHECK_EQ(g_exch, 6u);
+    CHECK_EQ(g_p.blocks.count, 0u);
+    /* The next pass finds nothing waiting: one read. */
     g_exch = 0u;
     now_ms += 6u;
     n = rx_link_service(&g_l, now_ms, xchg, NULL);
     CHECK_EQ(n, g_exch);
-    CHECK(g_exch <= RX_LINK_PASS_MAX);
+    CHECK_EQ(g_exch, 1u);
 }
 
 static uint32_t g_rng;
@@ -541,8 +543,11 @@ TEST_CASE(no_service_pass_makes_more_exchanges_than_the_pass_limit)
             h.now_us += 1000u * (1u + rnd(12u));
             rx_port_step(&g_p, true, false, now_ms);
             g_exch = 0u;
+            g_data = 0u;
             n = rx_link_service(&g_l, now_ms, xchg, NULL);
             CHECK(g_exch <= RX_LINK_PASS_MAX);
+            CHECK(g_exch - g_data <= RX_LINK_CTL_MAX);
+            CHECK(g_data <= 2u * RX_LINK_DRAIN_MAX);
             CHECK_EQ(n, g_exch);
         }
     }
@@ -1072,7 +1077,7 @@ int main(void)
     RUN(a_token_sends_its_command_at_most_four_times_when_no_answer_comes);
     RUN(a_restart_while_the_page_is_free_opens_at_once);
     RUN(a_board_without_the_receiver_page_is_polled_for_nothing);
-    RUN(a_pass_with_three_status_reads_leaves_the_data_read_and_its_ack_for_the_next);
+    RUN(a_pass_with_three_status_reads_drains_in_the_exchanges_left);
     RUN(no_service_pass_makes_more_exchanges_than_the_pass_limit);
     RUN(a_disarm_does_not_park_the_line_but_a_stop_edge_does);
     RUN(a_block_whose_ack_is_lost_is_not_fed_twice);

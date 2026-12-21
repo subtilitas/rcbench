@@ -9,7 +9,11 @@
  * and, in at most RX_LINK_PASS_MAX exchanges, reads the page's status,
  * sends the CLOSE that gives the line back, the OPEN or REFORMAT that an ask
  * of the user owes, reads RX_DATA while the page holds the line, and
- * acknowledges each block it took.
+ * acknowledges each block it took.  One call reads the blocks that wait,
+ * up to RX_LINK_DRAIN_MAX: it reads again after each block it took and
+ * acknowledged, and stops at a read that finds no new block, at an
+ * exchange without an ACK, and when the halt hook (rx_link_set_halt())
+ * reports a stop.
  *
  * An OPEN or REFORMAT goes only to serve a token.  A token is given by an
  * ask of the user (a screen ask that changes, a pick, a tap) and by a step of
@@ -66,8 +70,19 @@ extern "C" {
 #define RX_LINK_IDLE_MS 500u
 /** @brief Exchanges without an answer, in a row, that take the link down. */
 #define RX_LINK_RETRIES 3u
-/** @brief Exchanges one rx_link_service() call makes at most. */
-#define RX_LINK_PASS_MAX 4u
+/** @brief Blocks one rx_link_service() call reads at most.  A block is a
+ *         read of 32 registers (2 exchanges, 10 CAN frames) and its
+ *         acknowledgement (2 frames): 12 frames, 1.86ms of bus time at
+ *         0.155ms a frame, so 4 blocks are 7.4ms. */
+#define RX_LINK_DRAIN_MAX 4u
+/** @brief Status reads and commands one rx_link_service() call makes at
+ *         most. */
+#define RX_LINK_CTL_MAX 4u
+/** @brief Exchanges one rx_link_service() call makes at most: a status
+ *         read, a command, and RX_LINK_DRAIN_MAX reads with their
+ *         acknowledgements.  With RX_LINK_CTL_MAX status reads and commands
+ *         made, 3 blocks are left room. */
+#define RX_LINK_PASS_MAX (2u + 2u * RX_LINK_DRAIN_MAX)
 /** @brief A bus's link report (RSSI, link quality) is shown this long after
  *         it arrived, ms; the age is counted on the panel's clock. */
 #define RX_LINK_REPORT_FRESH_MS 3000u
@@ -210,6 +225,8 @@ typedef struct {
     uint32_t bursts_cut;   /**< bursts dropped for an error                 */
     rxbus_frame_t frame;   /**< the newest frame                            */
     uint32_t now_ms;       /**< the time of the last service call           */
+    bool   (*halt)(void *ctx); /**< a stop came in: the drain ends; NULL none */
+    void    *halt_ctx;     /**< the hook's context                          */
 } rx_link_t;
 
 /**
@@ -218,6 +235,16 @@ typedef struct {
  * @param bus The decoder of the bus first asked for; NULL is ignored.
  */
 void rx_link_init(rx_link_t *l, rxbus_t *bus);
+
+/**
+ * @brief Hands it the hook a drain of RX_DATA asks between two blocks: true
+ *        ends the drain, so a stop applied inside the drain's exchanges is
+ *        served by the caller after one block at most.
+ * @param l    The module.
+ * @param halt The hook; NULL for none.
+ * @param ctx  Its context.
+ */
+void rx_link_set_halt(rx_link_t *l, bool (*halt)(void *ctx), void *ctx);
 
 /**
  * @brief Says what the screen asks.

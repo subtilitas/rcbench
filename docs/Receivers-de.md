@@ -378,19 +378,20 @@ gemessen, ebenso wenig der Flankenjitter eines Senders.
   Kanalzahl verworfen wurden, die die Verriegelung nicht hält. FRAMES VERLOREN
   zählt laufende Frames, die ein verlorener oder verworfener Record von Flanken
   zerschnitten hat; LEITUNG zählt die Records selbst (LOST, DROPPED).
-- Blockrate: Der IOmcu reicht dem Panel höchstens 100 Blöcke pro Sekunde. Eine
-  Flanke sind 2 Bytes, ein Frame von n Kanälen hat 2 (n + 1) Flanken, 4 (n + 1)
-  Bytes, und ein Record fasst höchstens 56 Bytes. Ein Frame bis 13 Kanäle ist
-  ein Record und ein Block je Frame; ein Frame von 14 bis 16 Kanälen sind zwei
-  Blöcke. 8 Kanäle sind 44 Blöcke pro Sekunde bei Frames von 22,5ms und 56 bei
-  18ms. 16 Kanäle sind 111 Blöcke pro Sekunde bei Frames von 18ms, 89 bei 22,5ms
-  und 50 bei 40ms. Ein Signal von 14 bis 16 Kanälen mit Frames unter 20ms liegt
-  über dem Budget: Die Warteschlange füllt sich, ganze Records werden verworfen,
-  die Frames, zu denen sie gehören, werden nicht gezeigt, RATE liegt unter der
-  Rate des Senders, und FRAMES VERLOREN zählt sie. Das Flankenformat ist für jede
-  Kanalzahl dasselbe, die Grenze ergibt sich also aus Kanalzahl und Framelänge:
-  Halte ein Signal von 14 bis 16 Kanälen bei Frames von 20ms oder länger. Die
-  Werte sind aus der Recordgröße berechnet und nicht an Hardware gemessen.
+- Blockrate: Das Panel nimmt bis zu 4 Blöcke je Durchlauf seiner Steuer-Task
+  ([Raten](LinkRx-de.md#raten)). Eine Flanke sind 2 Bytes, ein Frame von n
+  Kanälen hat 2 (n + 1) Flanken, 4 (n + 1) Bytes, und ein Record fasst
+  höchstens 56 Bytes. Ein Frame bis 13 Kanäle ist ein Record und ein Block je
+  Frame; ein Frame von 14 bis 16 Kanälen sind zwei Blöcke. 8 Kanäle sind 44
+  Blöcke pro Sekunde bei Frames von 22,5ms und 56 bei 18ms. 16 Kanäle sind 111
+  Blöcke pro Sekunde bei Frames von 18ms, 89 bei 22,5ms und 50 bei 40ms. Ein
+  Signal von 16 Kanälen bei 18ms wird ganz getragen, solange der Durchlauf des
+  Panels unter 36ms bleibt. Darüber füllt sich die Warteschlange, ganze Records
+  werden verworfen, die Frames, zu denen sie gehören, werden nicht gezeigt, RATE
+  liegt unter der Rate des Senders, und FRAMES VERLOREN zählt sie. Die Werte sind
+  aus der Recordgröße berechnet, und die Host-Suite hält 16 Kanäle bei 18ms mit
+  dem Durchlauf des Panels bei 18ms und bei 25ms; an Hardware sind sie nicht
+  gemessen.
 - RX>PWM decodiert PPM ab Link 4.58 ([Empfänger auf PWM-Ausgängen](#empfänger-auf-pwm-ausgängen)).
 
 ## Empfänger auf PWM-Ausgängen
@@ -504,12 +505,16 @@ Quelle: TBS, Crossfire-Protokollspezifikation,
   und die Seite zeigt LIVE, weil diese Frames wie jeder andere aussehen. Schalte
   zum Prüfen des Failsafe eines Empfängers den Sender aus und beobachte, welches
   von beiden geschieht.
-- Rate: Der IOmcu gibt dem Panel höchstens 100 Blöcke je Sekunde. Ein Strom von
-  150 Frames je Sekunde (77 Blöcke je Sekunde) wird ganz übertragen. Über etwa
-  190 Frames je Sekunde werden ganze Bursts verworfen und in LINE ERR gezählt,
-  und RATE zeigt weniger als die Rate der Quelle. Das folgt aus dem Blockbudget
-  ([Empfängerbus an einem Programmierport](LinkRx-de.md)); ein Empfänger mit 250
-  oder 500 Frames je Sekunde ist nicht angeschlossen worden (nicht gemessen).
+- Rate: Ein Kanal-Frame ist ein Record von 32 Bytes, ein Block je Frame, und das
+  Panel nimmt bis zu 4 Blöcke je Durchlauf seiner Steuer-Task. Ein Strom von 150
+  Frames je Sekunde wird ganz getragen, solange dieser Durchlauf unter 26ms
+  bleibt. Bei 250 und 500 Frames je Sekunde nicht, eine aktuelle Einschränkung:
+  Das Panel müsste bei einem Durchlauf von 16ms und 8ms oder länger mehr als 4
+  Blöcke je Durchlauf nehmen, und die Blöcke belegen 47% und 93% des CAN-Busses.
+  Ganze Bursts werden verworfen und in LINE ERR gezählt, und RATE zeigt weniger
+  als die Rate der Quelle. Das folgt aus dem Blockbudget
+  ([Raten](LinkRx-de.md#raten)); ein Empfänger mit 250 oder 500 Frames je
+  Sekunde ist nicht angeschlossen worden (nicht gemessen).
 
 ## EX Bus
 

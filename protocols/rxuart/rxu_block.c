@@ -9,7 +9,8 @@
 #include <string.h>
 
 _Static_assert(RXU_BLOCK_BYTES % 2u == 0u, "a block is whole registers");
-_Static_assert(RXU_BLOCK_RING <= 8u, "the queue's counts are bytes");
+_Static_assert(RXU_BLOCK_RING >= 2u && RXU_BLOCK_RING <= 255u,
+               "the queue's counts are bytes");
 
 void rxu_block_init(rxu_block_t *b)
 {
@@ -48,6 +49,15 @@ static void seal_now(rxu_block_t *b)
 
 void rxu_block_seal(rxu_block_t *b)
 {
+    /* Sealed blocks wait: the block stays open for the next record, and the
+     * host's next acknowledgement seals it (rxu_block_flush()). */
+    if (b != NULL && b->cur_used != 0u && b->count == 0u) {
+        seal_now(b);
+    }
+}
+
+void rxu_block_flush(rxu_block_t *b)
+{
     if (b != NULL && b->cur_used != 0u && b->count < RXU_BLOCK_RING) {
         seal_now(b);
     }
@@ -63,7 +73,7 @@ bool rxu_block_put(rxu_block_t *b, const rxu_rec_t *rec)
         return false;
     }
     if (b->cur_used + RXU_REC_HEAD + rec->len > RXU_BLOCK_BYTES) {
-        rxu_block_seal(b);
+        rxu_block_flush(b);
         if (b->cur_used + RXU_REC_HEAD + rec->len > RXU_BLOCK_BYTES) {
             ++b->dropped;
             b->dropped_bytes += rec->len;
