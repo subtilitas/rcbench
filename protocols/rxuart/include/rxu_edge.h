@@ -52,10 +52,7 @@ extern "C" {
 /** @brief What the reader keeps between calls. */
 typedef struct {
     uint32_t prev_us;   /**< the stamp of the last edge read                  */
-    uint32_t half_us;   /**< the stamp of the edge whose second byte waits    */
-    uint8_t  hi;        /**< that second byte                                 */
     bool     have_prev; /**< an edge was read since the start or a loss       */
-    bool     half;      /**< the second byte of an edge waits for room        */
 } rxu_edge_t;
 
 /**
@@ -66,7 +63,7 @@ void rxu_edge_init(rxu_edge_t *e);
 
 /**
  * @brief Forget the edge before: the next edge has the interval
- *        RXU_EDGE_DELTA_MAX, and a byte waiting for room is dropped.
+ *        RXU_EDGE_DELTA_MAX.
  *
  * Call it with every loss the ring reader reports (rxu_ring_skip()); a lap
  * found by rxu_edge_take() is handled inside it.
@@ -81,8 +78,10 @@ void rxu_edge_lost(rxu_edge_t *e);
  * An entry is complete when the stamp channel has written it, that is, below
  * @p head.  The ring's position and its laps are the ring reader's @p r; a
  * ring written right round is given up as rxu_ring_take() does, with no
- * byte returned.  When @p max is odd or runs out between the two bytes of an
- * edge, the second byte waits and comes out first in the next call.
+ * byte returned.  Only whole edges are returned: an odd @p max is used as the
+ * even number below it, and a @p max under 2 returns nothing.  No byte of an
+ * edge is kept for a later call, so a record built from the bytes of one call,
+ * or of several, never holds half an edge.
  *
  * @param e      the edge reader
  * @param r      the ring reader (position and laps); started with
@@ -93,7 +92,7 @@ void rxu_edge_lost(rxu_edge_t *e);
  *               RXU_RING_ENTRIES - 1
  * @param out    takes the bytes, with flags 0
  * @param max    room in @p out
- * @return bytes written to @p out, at most @p max; 0 for a NULL
+ * @return bytes written to @p out, an even number at most @p max; 0 for a NULL
  */
 size_t rxu_edge_take(rxu_edge_t *e, rxu_ring_t *r, const uint32_t *words,
                      const uint32_t *stamps, uint32_t head, rxu_ev_t *out,

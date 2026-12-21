@@ -8,10 +8,13 @@
  * Under test: the 2 bytes of an edge (interval low byte, then the high 7 bits
  * with the level in bit 7), both with the edge's stamp; the first edge's
  * interval; the cut at 32767us; the stamps across the timer's wrap; the tail
- * across the end of the ring; a read with room for 1 byte, 2 and an odd
- * number; a ring written right round (the lap) and a loss the ring reader
- * counted: the next edge has no edge before it, a byte that waits is dropped
- * and the loss is reported once; a 16-channel frame through the burst and the
+ * across the end of the ring; only whole edges read (an odd room is used as the
+ * even number below it, a room under 2 reads nothing and keeps nothing); a
+ * ring written right round (the lap) and a loss the ring reader counted: the
+ * next edge has no edge before it and the loss is reported once; a loss after
+ * a read with room for 3, a burst closed between two reads, and room from 1 to
+ * 7 with a burst close, each leaving every record of whole edges that decodes
+ * from its first byte; a 16-channel frame through the burst and the
  * block queue, in records of whole edges, and the bytes decoded by
  * protocols/ppmin to the slots sent; arguments.
  *
@@ -143,34 +146,30 @@ TEST_CASE(the_tail_goes_round_the_end_of_the_ring)
     CHECK_EQ(r.laps, 0u);
 }
 
-TEST_CASE(room_for_one_byte_leaves_the_second_for_the_next_call_first)
+TEST_CASE(only_whole_edges_are_read_an_odd_room_is_used_as_the_even_number_below)
 {
     rxu_ev_t ev[4];
 
     fresh();
     line_writes(0, true, 1000u);
     line_writes(1, false, 1500u);
-    /* Room for 3: edge 0, then the first byte of edge 1. */
-    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 2u, ev, 3u), 3u);
-    CHECK_EQ(ev[2].byte, 0xF4u);        /* 500 = 0x01F4 */
-    CHECK_EQ(ev[2].stamp_us, 1500u);
-    CHECK_EQ(r.tail, 2u);
-    /* A new edge arrives; the waiting byte comes before it. */
     line_writes(2, true, 1800u);
-    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 3u, ev, 1u), 1u);
-    CHECK_EQ(ev[0].byte, 0x01u);
+    /* Room for 3: edge 0 only. */
+    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 3u, ev, 3u), 2u);
+    CHECK_EQ(r.tail, 1u);
+    /* Room for 1 or 0: nothing, and nothing is kept. */
+    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 3u, ev, 1u), 0u);
+    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 3u, ev, 0u), 0u);
+    CHECK_EQ(r.tail, 1u);
+    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 3u, ev, 2u), 2u);
+    CHECK_EQ(ev[0].byte, 0xF4u);        /* 500 = 0x01F4, low byte first */
+    CHECK_EQ(ev[1].byte, 0x01u);
     CHECK_EQ(ev[0].stamp_us, 1500u);
-    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 3u, ev, 1u), 1u);
-    CHECK_EQ(ev[0].byte, 0x2Cu);        /* 300 = 0x012C: low byte first */
-    CHECK_EQ(ev[0].stamp_us, 1800u);
-    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 3u, ev, 1u), 1u);
-    CHECK_EQ(ev[0].byte, 0x81u);
+    CHECK_EQ(ev[1].stamp_us, 1500u);
+    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 3u, ev, 3u), 2u);
+    CHECK_EQ(ev[0].byte, 0x2Cu);        /* 300 = 0x012C */
+    CHECK_EQ(ev[1].byte, 0x81u);
     CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 3u, ev, 4u), 0u);
-    /* Room for 0 reads nothing and loses nothing. */
-    line_writes(3, false, 2000u);
-    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 4u, ev, 0u), 0u);
-    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 4u, ev, 4u), 2u);
-    CHECK_EQ(ev[0].byte, 200u);
 }
 
 TEST_CASE(a_ring_written_right_round_is_given_up_and_the_next_edge_has_no_edge_before)
@@ -196,20 +195,20 @@ TEST_CASE(a_ring_written_right_round_is_given_up_and_the_next_edge_has_no_edge_b
     CHECK_EQ(ev[1].byte, 0x7Fu);
 }
 
-TEST_CASE(a_loss_the_ring_reader_counted_and_a_waiting_byte)
+TEST_CASE(a_loss_the_ring_reader_counted_gives_the_next_edge_no_edge_before)
 {
     rxu_ev_t ev[4];
 
     fresh();
     line_writes(0, true, 1000u);
     line_writes(1, false, 1300u);
-    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 2u, ev, 3u), 3u);
-    CHECK(e.half);
+    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 2u, ev, 3u), 2u);
+    CHECK(e.have_prev);
     /* The line lost a word somewhere: the reader gives up what waits. */
     line_writes(2, true, 1400u);
     rxu_ring_skip(&r, stamps, 3u);
     rxu_edge_lost(&e);
-    CHECK(!e.half && !e.have_prev);
+    CHECK(!e.have_prev);
     CHECK(rxu_ring_take_lost(&r));
     line_writes(3, false, 1900u);
     CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 4u, ev, 4u), 2u);
@@ -358,6 +357,137 @@ TEST_CASE(a_16_channel_frame_is_records_of_whole_edges_that_ppmin_decodes)
     CHECK_EQ(RXU_EDGE_DELTA_MAX, PPMIN_DELTA_MAX);
 }
 
+/* Feed the edges of the ring to a burst, taking @p max bytes a call. */
+static unsigned feed(rxu_burst_t *bur, uint32_t head, size_t max)
+{
+    rxu_ev_t ev[8];
+    unsigned total = 0;
+
+    for (;;) {
+        const size_t got = rxu_edge_take(&e, &r, words, stamps, head, ev, max);
+
+        for (size_t i = 0; i < got; ++i) {
+            rxu_burst_byte(bur, &ev[i]);
+        }
+        total += (unsigned)got;
+        if (got == 0u) {
+            return total;
+        }
+    }
+}
+
+TEST_CASE(a_loss_after_a_read_with_room_for_3_leaves_records_of_whole_edges)
+{
+    static rxu_block_t blocks;
+    static rxu_burst_t bur;
+    rxu_ev_t ev[3];
+    static rec_t rec[4];
+    unsigned n;
+
+    fresh();
+    rxu_block_init(&blocks);
+    rxu_burst_init(&bur, &blocks, RXU_EDGE_GAP_US);
+    /* Two edges waiting, one read with room for 3, then a loss. */
+    line_writes(0, true, 1000u);
+    line_writes(1, false, 1100u);
+    CHECK_EQ(rxu_edge_take(&e, &r, words, stamps, 2u, ev, 3u), 2u);
+    for (unsigned i = 0; i < 2u; ++i) {
+        rxu_burst_byte(&bur, &ev[i]);
+    }
+    rxu_burst_lost(&bur);
+    rxu_ring_skip(&r, stamps, 2u);
+    rxu_edge_lost(&e);
+    /* Two more after the loss. */
+    line_writes(2, true, 5000u);
+    line_writes(3, false, 5100u);
+    CHECK_EQ(feed(&bur, 4u, 3u), 4u);
+    rxu_burst_idle(&bur, 100000u);
+    n = records(&blocks, rec, 4u);
+    CHECK_EQ(n, 2u);
+    CHECK_EQ(rec[0].len, 2u);
+    CHECK_EQ(rec[1].len, 4u);
+    CHECK_EQ(rec[1].flags & RXU_F_LOST, RXU_F_LOST);
+    /* The first edge after the loss has no edge before it: 32767, high. */
+    CHECK_EQ(rec[1].data[0], 0xFFu);
+    CHECK_EQ(rec[1].data[1], 0xFFu);
+    CHECK_EQ(rec[1].data[2], 100u);
+    CHECK_EQ(rec[1].data[3], 0x00u);
+}
+
+TEST_CASE(a_burst_closed_between_two_calls_never_splits_an_edge)
+{
+    static rxu_block_t blocks;
+    static rxu_burst_t bur;
+
+    fresh();
+    rxu_block_init(&blocks);
+    rxu_burst_init(&bur, &blocks, RXU_EDGE_GAP_US);
+    for (uint32_t i = 0; i < 6u; ++i) {
+        line_writes(i, (i & 1u) == 0u, 1000u + 100u * i);
+    }
+    /* One edge a call with room for 3, the idle close between the calls. */
+    for (unsigned k = 0; k < 3u; ++k) {
+        rxu_ev_t ev[3];
+        const size_t got = rxu_edge_take(&e, &r, words, stamps, 6u, ev, 3u);
+
+        CHECK_EQ(got, 2u);
+        for (size_t i = 0; i < got; ++i) {
+            rxu_burst_byte(&bur, &ev[i]);
+        }
+        /* A silence longer than the gap since the last byte closes the
+         * burst; the next edge starts a record at its first byte. */
+        rxu_burst_idle(&bur, 1000u + 100u * k + RXU_EDGE_GAP_US);
+    }
+    rxu_burst_idle(&bur, 100000u);
+    {
+        static rec_t rec[8];
+        const unsigned n = records(&blocks, rec, 8u);
+
+        CHECK_EQ(n, 3u);
+        for (unsigned i = 0; i < n; ++i) {
+            CHECK_EQ(rec[i].len, 2u);
+        }
+        CHECK_EQ(rec[0].data[0], 0xFFu);
+        CHECK_EQ(rec[1].data[0], 100u);
+        CHECK_EQ(rec[1].data[1], 0x00u);
+        CHECK_EQ(rec[2].data[0], 100u);
+        CHECK_EQ(rec[2].data[1], 0x80u);
+    }
+}
+
+TEST_CASE(odd_room_and_the_burst_close_leave_every_record_whole_edges)
+{
+    static rxu_block_t blocks;
+    static rxu_burst_t bur;
+
+    for (size_t max = 1; max <= 7u; ++max) {
+        fresh();
+        rxu_block_init(&blocks);
+        rxu_burst_init(&bur, &blocks, RXU_EDGE_GAP_US);
+        for (uint32_t i = 0; i < 20u; ++i) {
+            line_writes(i, (i & 1u) == 0u, 1000u + 150u * i);
+        }
+        {
+            unsigned got = feed(&bur, 20u, max);
+
+            /* Room under 2 reads nothing; else 20 edges of 2 bytes. */
+            CHECK_EQ(got, max < 2u ? 0u : 40u);
+        }
+        rxu_burst_idle(&bur, 100000u);
+        if (max >= 2u) {
+            static rec_t rec[8];
+            const unsigned n = records(&blocks, rec, 8u);
+            unsigned total = 0;
+
+            for (unsigned i = 0; i < n; ++i) {
+                CHECK_EQ(rec[i].len % 2u, 0u);
+                total += rec[i].len;
+            }
+            CHECK_EQ(total, 40u);
+        }
+    }
+}
+
 TEST_CASE(arguments_that_are_missing_read_nothing)
 {
     rxu_ev_t ev[2];
@@ -385,9 +515,12 @@ int main(void)
     RUN(an_interval_past_32767us_is_cut_to_it);
     RUN(the_interval_is_taken_across_the_wrap_of_the_timer);
     RUN(the_tail_goes_round_the_end_of_the_ring);
-    RUN(room_for_one_byte_leaves_the_second_for_the_next_call_first);
+    RUN(only_whole_edges_are_read_an_odd_room_is_used_as_the_even_number_below);
     RUN(a_ring_written_right_round_is_given_up_and_the_next_edge_has_no_edge_before);
-    RUN(a_loss_the_ring_reader_counted_and_a_waiting_byte);
+    RUN(a_loss_the_ring_reader_counted_gives_the_next_edge_no_edge_before);
+    RUN(a_loss_after_a_read_with_room_for_3_leaves_records_of_whole_edges);
+    RUN(a_burst_closed_between_two_calls_never_splits_an_edge);
+    RUN(odd_room_and_the_burst_close_leave_every_record_whole_edges);
     RUN(a_16_channel_frame_is_records_of_whole_edges_that_ppmin_decodes);
     RUN(arguments_that_are_missing_read_nothing);
     return test_summary("rxu_edge");

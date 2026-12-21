@@ -102,6 +102,11 @@ entry's stamp:
 | 0 | bits 0 to 7 of the interval since the edge before, in us |
 | 1 | bits 0 to 6: bits 8 to 14 of the interval; bit 7: the level after the edge, 1 for high |
 
+`rxu_edge_take()` returns whole edges only: an odd `max` is used as the even
+number below it, and a `max` under 2 returns nothing. No byte of an edge is
+kept between calls, so a record, a loss or a burst close never leaves half an
+edge.
+
 The interval is the difference of two stamps modulo 2^32, cut to 32767us
 (`RXU_EDGE_DELTA_MAX`). The first edge after a start, a lap of the ring or a
 loss has no edge before it and carries 32767us. `ppmin_edge()` takes the level

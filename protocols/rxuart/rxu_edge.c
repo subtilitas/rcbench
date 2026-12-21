@@ -15,10 +15,7 @@ void rxu_edge_init(rxu_edge_t *e)
         return;
     }
     e->prev_us = 0u;
-    e->half_us = 0u;
-    e->hi = 0u;
     e->have_prev = false;
-    e->half = false;
 }
 
 void rxu_edge_lost(rxu_edge_t *e)
@@ -27,7 +24,6 @@ void rxu_edge_lost(rxu_edge_t *e)
         return;
     }
     e->have_prev = false;
-    e->half = false;
 }
 
 /**
@@ -62,37 +58,22 @@ size_t rxu_edge_take(rxu_edge_t *e, rxu_ring_t *r, const uint32_t *words,
         rxu_edge_lost(e);
         return 0u;
     }
-    if (e->half && n < max) {
-        out[n].stamp_us = e->half_us;
-        out[n].byte = e->hi;
-        out[n].flags = 0u;
-        ++n;
-        e->half = false;
-    }
     pending = (head - r->tail) & RING_MASK;
-    while (n < max && pending > 0u) {
+    /* Whole edges only: a record never holds half of one. */
+    while (n + RXU_EDGE_BYTES <= max && pending > 0u) {
         const uint32_t at = r->tail;
         const uint32_t stamp = stamps[at];
         const uint32_t d = interval(e, stamp);
-        const uint8_t lo = (uint8_t)(d & 0xFFu);
-        const uint8_t hi = (uint8_t)(((d >> 8) & 0x7Fu)
-                                     | ((words[at] & 1u) != 0u
-                                            ? RXU_EDGE_LEVEL_BIT : 0u));
 
         out[n].stamp_us = stamp;
-        out[n].byte = lo;
+        out[n].byte = (uint8_t)(d & 0xFFu);
         out[n].flags = 0u;
-        ++n;
-        if (n < max) {
-            out[n].stamp_us = stamp;
-            out[n].byte = hi;
-            out[n].flags = 0u;
-            ++n;
-        } else {
-            e->hi = hi;
-            e->half_us = stamp;
-            e->half = true;
-        }
+        out[n + 1u].stamp_us = stamp;
+        out[n + 1u].byte = (uint8_t)(((d >> 8) & 0x7Fu)
+                                     | ((words[at] & 1u) != 0u
+                                            ? RXU_EDGE_LEVEL_BIT : 0u));
+        out[n + 1u].flags = 0u;
+        n += RXU_EDGE_BYTES;
         e->prev_us = stamp;
         e->have_prev = true;
         r->last_stamp = stamp;
