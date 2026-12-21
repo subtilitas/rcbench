@@ -86,6 +86,13 @@ sideways). Desktop windows wider than 900px keep the layout above.
 - The setup has - and + buttons on the box fields (10mm, 0.5mm for floor
   and wall) and on the counts; ARRANGE sticks to the bottom of the screen.
 
+The plan labels each element with its number and name, in the page's
+language. The label is set in the pocket's bounding box at 8 to 12px:
+on one line when the font stays within 80% of the best layout, else wrapped
+at spaces into 2 or 3 lines, else turned by -90 degrees (it reads upwards)
+for a tall narrow pocket. Horizontal layouts win a tie. The name is never
+shortened; a pocket too small for it at 8px shows it at 8px over its edge.
+
 Typed values move the element at once. Keys act on the chosen element:
 the arrow keys move it by 1mm, with Shift by 10mm; `R` turns it by 90
 degrees, `Shift+R` by -90 degrees; `Delete` removes it. An element dropped
@@ -228,10 +235,12 @@ opening, and for each pocket its wall faces and its floor.
 | File | Content |
 | --- | --- |
 | STEP | ISO 10303-21, schema AUTOMOTIVE_DESIGN (AP214), unit mm. One `MANIFOLD_SOLID_BREP` in one `CLOSED_SHELL`. Every face is an `ADVANCED_FACE` on a `PLANE`, the top face with one `FACE_BOUND` for each pocket. Every vertex is one `VERTEX_POINT`; every edge is one `EDGE_CURVE` on a `LINE`, used by two faces once in each direction. Coordinates are rounded to 0.001mm. |
-| STL | binary, mm: 80 header bytes, the triangle count, 50 bytes a triangle. The faces are triangulated with the page's own ear clipping (`src/triangulate.ts`), the top face's holes joined by bridges. The mesh is closed. |
+| STL | binary, mm: 80 header bytes, the triangle count, 50 bytes a triangle. The faces are triangulated with the page's own ear clipping (`src/triangulate.ts`), the top face's holes joined by bridges. A triangle whose doubled area is 1e-9mm2 or less is not written: the triangulator cuts such a triangle only when no other ear is left, then removes it and cuts the edges beside it at its corners. Every stored normal has length 1 and follows the triangle's winding. The mesh is closed: every edge is used once in each direction, and the volume is that of the slab less the pockets. |
 
 The page has no geometry kernel and no library for the geometry; the writers
-are `src/step.ts` and `src/stl.ts`.
+are `src/step.ts` and `src/stl.ts`. The STEP writer does not triangulate: its
+faces are the loops themselves, each without doubled or collinear points, so
+it has no face without area.
 
 ## Build
 
@@ -283,11 +292,12 @@ of that file with `inlay/tools/export.ts` and checks it. The CI job
 
 ## Tests
 
-`npm test` runs 317 tests (2026-12-19): the triangulator (area and empty
-holes), the solid (planar faces; every edge used twice in opposite
+`npm test` runs 342 tests (2026-12-21): the triangulator (area, empty
+holes, a boundary that is the polygon's), the plan labels (the whole name
+of every catalogue element in both languages at 0.3 to 3mm per px), the solid (planar faces; every edge used twice in opposite
 directions; Euler's formula V - E + F - inner loops = 2; the outer loop of
 each face turning with its normal), the STL (every directed edge matched,
-volume equal to the slab less the pockets within 0.1%), 40 random layouts
+volume equal to the slab less the pockets within 0.1%; on 6 designs, among them the XT60 display node design, no triangle without area, no normal of length 0, every edge used once each way, positive volume), 40 random layouts
 of the catalogue's elements and 150 layouts of rectangles on a 5mm grid
 (shared x and y values, aligned edges) through both writers, a regression
 layout of 4 aligned rectangles, the checks (distance,
@@ -306,7 +316,7 @@ finger hole's angle, count and diameter. The same flow runs with touch
 input (taps, `Input.dispatchTouchEvent` drags and pinches) on 6 phone
 profiles: Pixel 7 in English and German, iPhone 13 in English and German,
 360 x 640px and Pixel 7 sideways (1 test of the whole flow and 2 of the
-hit radius and the sheet each; 25 tests in all).
+hit radius and the sheet each, and 1 of the labels; 32 tests in all).
 `test/tools/test_inlay_catalogue.py` tests the generator's raster, outline
 and STEP reading, and `test/tools/test_inlay_assembly_stl.py` the STL
 writer and silhouette of the assembly tool.

@@ -31,7 +31,7 @@ export function cleanLoop(poly: Poly): Pt[] {
       const b = pts[i] as Pt;
       const c = pts[(i + 1) % pts.length] as Pt;
       const k = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-      if ((a[0] === b[0] && a[1] === b[1]) || Math.abs(k) < 1e-9) {
+      if ((a[0] === b[0] && a[1] === b[1]) || Math.abs(k) <= 1e-9) {
         pts = pts.filter((_, j) => j !== i);
         changed = true;
         break;

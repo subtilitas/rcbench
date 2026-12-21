@@ -36,3 +36,19 @@ test('many holes in a row triangulate', () => {
   const want = area(outer) + holes.reduce((s, h) => s + area(h), 0);
   assert.ok(Math.abs(trianglesArea(t) - want) < 1e-6);
 });
+
+/** Directed edges of triangles that no triangle uses the other way round: the polygon's boundary. */
+function openEdges(tris: readonly (readonly [Pt, Pt, Pt])[]): string[] {
+  const seen = new Set<string>();
+  for (const t of tris) for (let k = 0; k < 3; k++) seen.add(`${t[k]!.join(',')}>${t[(k + 1) % 3]!.join(',')}`);
+  return [...seen].filter((e) => { const [a, b] = e.split('>'); return !seen.has(`${b}>${a}`); });
+}
+
+test('points on the line of their neighbours leave no triangle without area and no gap', () => {
+  // Every other point of a diagonal run lies on one line, as on a raster outline's slope.
+  const stair: Pt[] = [[0, 0], [10, 0], [10, 10], [9, 10], [8.5, 9.5], [8, 9.5], [7.5, 9], [7, 9], [6.5, 8.5], [6, 8.5], [5.5, 8], [0, 8]];
+  const t = triangulate(stair);
+  assert.ok(Math.abs(trianglesArea(t) - area(stair)) < 1e-9);
+  for (const [a, b, c] of t) assert.ok(Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) > 1e-9);
+  assert.equal(openEdges(t).length, stair.length, 'the boundary is the polygon');
+});

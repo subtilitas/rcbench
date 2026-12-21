@@ -251,3 +251,20 @@ test('finger holes: the defaults, a typed angle, count and diameter, the link an
   await page.goto('./#box=300,200,60&floor=3&wall=3&e=rect,150,100,0,,60,40,20&a=1');
   await expect(page.locator('#plan circle.hole')).toHaveCount(2);
 });
+
+test('every pocket shows its number and whole name, the narrow XT60 display node box inside its footprint', async ({ page }) => {
+  await page.goto('./#box=420,280,60&floor=3&wall=3&e=bench,110,90,0,,,,;display_node_xt60,250,80,0,,,,;angle185,345,60,0,,,,;c6147,345,150,0,,,,;power_node,250,215,0,,,,;rsn9,90,225,0,,,,&a=1');
+  const want = ['1 Bench with panel', '2 Display node box with XT60 seat', '3 Angle node, 1.85in', '4 C6-1.47 node', '5 Power node, INA228 case', '6 rsn9 servo node with display'];
+  const texts = page.locator('#plan g.el text.lbl');
+  await expect(texts).toHaveCount(6);
+  for (let i = 0; i < want.length; i++) {
+    const t = page.locator(`#plan g.el[data-uid="${i + 1}"] text.lbl`);
+    expect((await t.textContent())!.replace(/\s+/g, '')).toBe(want[i]!.replace(/\s+/g, ''));
+    const tb = (await t.boundingBox())!;
+    const pb = (await page.locator(`#plan g.el[data-uid="${i + 1}"] polygon`).boundingBox())!;
+    expect(tb.x).toBeGreaterThanOrEqual(pb.x - 1);
+    expect(tb.y).toBeGreaterThanOrEqual(pb.y - 1);
+    expect(tb.x + tb.width).toBeLessThanOrEqual(pb.x + pb.width + 1);
+    expect(tb.y + tb.height).toBeLessThanOrEqual(pb.y + pb.height + 1);
+  }
+});

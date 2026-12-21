@@ -6,7 +6,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { KINDS, type State, decode, defaultState, newElem } from '../src/state.ts';
 import { faces, layoutIssues, stepFile, stlFile, volume } from '../src/design.ts';
-import { parseStep } from './helpers.ts';
+import { parseStep, readStlTriangles, stlProblems } from './helpers.ts';
 
 /** A small deterministic generator (mulberry32). */
 function rng(seed: number): () => number {
@@ -77,6 +77,7 @@ function verify(s: State): void {
   }
   assert.ok(Math.abs(vol - volume(s)) / volume(s) < 0.001, `${vol} against ${volume(s)}`);
   assert.ok(faces(s).length >= 6);
+  assert.deepEqual(stlProblems(readStlTriangles(bytes)), []);
 }
 
 for (let seed = 1; seed <= 40; seed++) {
