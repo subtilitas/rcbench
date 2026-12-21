@@ -571,6 +571,7 @@ TRACKED = [
     "shared/rxbus/rxbus_sumd.c",
     "shared/rxbus/rxbus_crsf.c",
     "shared/rxbus/rxbus_exbus.c",
+    "shared/rxbus/rxbus_ppm.c",
     "shared/rxbus/rxbus_set.c",
     "shared/ui/rx_auto.c",
     "shared/bench/yge_prog.c",

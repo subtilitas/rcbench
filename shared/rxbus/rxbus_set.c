@@ -16,6 +16,7 @@ void rxbus_set_init(rxbus_set_t *set)
     (void)rxbus_crsf_init(&set->crsf);
     (void)rxbus_exbus_init(&set->exbus, RXBUS_EXBUS);
     (void)rxbus_exbus_init(&set->exbus_fast, RXBUS_EXBUS_FAST);
+    (void)rxbus_ppm_init(&set->ppm);
 }
 
 rxbus_t *rxbus_set_get(rxbus_set_t *set, rxbus_id_t id)
@@ -29,6 +30,7 @@ rxbus_t *rxbus_set_get(rxbus_set_t *set, rxbus_id_t id)
     case RXBUS_CRSF: return &set->crsf.base;
     case RXBUS_EXBUS: return &set->exbus.base;
     case RXBUS_EXBUS_FAST: return &set->exbus_fast.base;
+    case RXBUS_PPM: return &set->ppm.base;
     default:         return NULL;
     }
 }

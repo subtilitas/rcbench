@@ -50,7 +50,9 @@ static void bytes_line(char *buf, size_t n, rxbus_id_t bus, unsigned raw_len)
 {
     const uint32_t gap = rxbus_gap_us(bus);
 
-    if (gap != 0u) {
+    if (bus == RXBUS_PPM) {
+        snprintf(buf, n, TR(AN_BYTES_PPM), raw_len);
+    } else if (gap != 0u) {
         snprintf(buf, n, TR(AN_BYTES), raw_len, (unsigned)gap);
     } else {
         snprintf(buf, n, TR(AN_BYTES_LEN), raw_len);

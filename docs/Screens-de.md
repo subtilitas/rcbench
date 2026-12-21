@@ -4387,14 +4387,14 @@ stehen.
 
 Das 260px breite Zustandsfeld rechts zeigt den Zustand in 20 x 36 und
 bis zu drei Erklärungszeilen in 12 x 24. BUS, RATE, FRAMES, RESYNC,
-BAD TAIL (BAD CRC bei einem Bus, dessen Frames mit einem CRC enden) und LEITUNG stehen in 26px hohen Zeilen. Die 36px hohen Leuchten für
+BAD TAIL (BAD CRC bei einem Bus, dessen Frames mit einem CRC enden, BAD SLOT bei PPM) und LEITUNG stehen in 26px hohen Zeilen. Die 36px hohen Leuchten für
 CH17 und CH18 stehen nebeneinander, zeigen gesetzte Digitalkanäle, sind
 nicht antippbar und erscheinen nur bei S.BUS. KANÄLE
 und ROHDATEN sind 150 x 48px große Registerkarten. ROHDATEN zeigt die
 Bytes des letzten Frames, acht pro Zeile, bis zu 72 Bytes, sowie die Decoderzähler und die Leitungszähler (PARITY, FRAMING, LOST, DROPPED, BYTES, BURSTS; [ROHDATEN](Receivers-de.md#rohdaten)) in 8 x 16 und die Liste der Ausgänge, die der Empfänger steuert (unten).
 Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und hat weder Halte-Taste noch OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
 
-Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit AUTO, S.BUS, SUMD, CRSF, EX125 und EX250) und der Programmierport,
+Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit AUTO, S.BUS, SUMD, CRSF, EX125, EX250 und PPM) und der Programmierport,
 benannt wie auf der Seite SERVO, `PROGP02  GPIO 13` (`PROG-PORT 2` auf einem
 Board, dessen Pins nicht bekannt sind). Das Port-Feld öffnet eine
 Liste der vier Ports; eine Zeile wählt den Port, ein Tipp daneben schließt die
@@ -4420,6 +4420,19 @@ keiner frisch ist.
 ![Receiver mit CRSF](img/de/analyser-crsf.png)
 
 ![Receiver mit EX Bus bei 250000 Baud](img/de/analyser-exbus.png)
+
+Bei PPM (Pulse-Position Modulation) steht an der Stelle von CH17 und CH18 der
+Zähler FRAMES VERLOREN, die Frames, die ein verlorener oder verworfener Record
+von Flanken zerschnitten hat, `---`, solange die Leitung nicht hört. Die
+Zustandszeile unter LIVE lautet `PPM kennt kein Failsafe-Flag.` PPM wird einem
+IOmcu ab Link 4.57 angeboten. Bei einem älteren steht die PPM-Zeile der
+Busliste abgesetzt in einer gedämpften Farbe, und ein Tipp darauf wählt nichts;
+der Hinweis lautet `PPM braucht einen IOmcu ab Link 4.57. Den IOmcu updaten.`
+([PPM](Receivers-de.md#ppm)).
+
+![Receiver mit PPM](img/de/analyser-ppm.png)
+
+![Die Busliste bei einem IOmcu vor Link 4.57](img/de/analyser-ppm-list.png)
 
 ![Receiver mit AUTO beim Prüfen von EX250](img/de/analyser-auto.png)
 

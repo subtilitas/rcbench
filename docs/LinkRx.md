@@ -109,8 +109,9 @@ blocks a frame, 111 blocks a second at 18ms frames, 89 at 22.5ms and 50 at
 blocks a second. The IOmcu hands the panel at most 100 blocks a second
 ([Receivers](Receivers.md)); a 16-channel stream at 18ms is above it, a full
 queue drops whole records and counts them in `DROPPED`, and the decoder drops
-the frame the record belonged to. Whether such a stream is carried whole is not
-measured. The ring of 2048 entries holds 1.08s of that stream. The IOmcu's pass
+the frame the record belonged to. The panel counts the frames in progress that a lost or
+dropped record cut (FRAMES DROPPED on RECEIVER, [PPM](Receivers.md#ppm)).
+Whether such a stream is carried whole is not measured. The ring of 2048 entries holds 1.08s of that stream. The IOmcu's pass
 time with the line open on bus 7 and the wire's edge jitter are not measured.
 
 ## ARM, supply and stops

@@ -48,6 +48,7 @@ add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/outputs" outputs)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/sense"  sense)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/dshot"  dshot)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/ppm"    ppm)
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/ppmin"  ppmin)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/safety" safety)
 # The move rules (servo_move.c) run in the sensor schedule's capture.  The
 # servo procedures beside them are not called here; --gc-sections drops

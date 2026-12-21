@@ -10,8 +10,11 @@
  * protocols/sbus) is one bus behind it; SUMD (shared/rxbus/rxbus_sumd.c, on
  * protocols/sumd) and CRSF (shared/rxbus/rxbus_crsf.c, on protocols/crsf) are
  * others; EX Bus (shared/rxbus/rxbus_exbus.c, on protocols/exbus) is two buses,
- * one for each of its bauds.  The wire numbers of the other buses are fixed
- * here, so a bus is added without a change to the link pages or the setting.
+ * one for each of its bauds.  PPM (shared/rxbus/rxbus_ppm.c, on
+ * protocols/ppmin) is the one bus that is not a UART: its bytes are the
+ * edges of the pin, 2 bytes each.  The wire numbers of the other buses are
+ * fixed here, so a bus is added without a change to the link pages or the
+ * setting.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -43,6 +46,7 @@ typedef enum {
     RXBUS_SRXL2,          /**< SRXL2, 115200 baud, receive only             */
     RXBUS_EXBUS,          /**< EX Bus, 125000 baud                          */
     RXBUS_EXBUS_FAST,     /**< EX Bus, 250000 baud                          */
+    RXBUS_PPM,            /**< PPM sum signal, the pin's edges (IOmcu 4.57) */
     RXBUS_COUNT           /**< buses on the wire                            */
 } rxbus_id_t;
 
@@ -78,6 +82,8 @@ typedef struct {
     uint32_t frames;   /**< complete frames                                */
     uint32_t resyncs;  /**< bytes dropped looking for a frame start        */
     uint32_t bad_tail; /**< right header and length, wrong tail            */
+    uint32_t cut;      /**< frames cut by a lost or dropped record: PPM only,
+                            0 on the other buses                            */
 } rxbus_stats_t;
 
 /** @brief A receiver bus: an id and its decoder's operations. */
@@ -129,8 +135,8 @@ struct rxbus {
 /**
  * @brief Milliseconds without a frame after which a bus is called silent.
  * @param id The bus.
- * @return 100 for S.BUS, iBUS, SUMD and SRXL2, 250 for CRSF, 200 for EX Bus;
- *         100 for an id past the table.
+ * @return 100 for S.BUS, iBUS, SUMD, SRXL2 and PPM, 250 for CRSF, 200 for
+ *         EX Bus; 100 for an id past the table.
  */
 uint32_t rxbus_silent_ms(rxbus_id_t id);
 
@@ -138,7 +144,8 @@ uint32_t rxbus_silent_ms(rxbus_id_t id);
  * @brief The time one character takes on a bus's line.
  * @param id The bus.
  * @return us, rounded up: 120 for S.BUS (12 bits at 100000 baud), 87 for
- *         iBUS (10 bits at 115200 baud); 0 for an id past the table.
+ *         iBUS (10 bits at 115200 baud); 0 for PPM, whose bytes are not
+ *         characters and carry no time, and for an id past the table.
  */
 uint32_t rxbus_char_us(rxbus_id_t id);
 
@@ -146,7 +153,8 @@ uint32_t rxbus_char_us(rxbus_id_t id);
  * @brief The silence inside one frame that ends it, if the bus has one.
  * @param id The bus.
  * @return us: 2000 for S.BUS, 1000 for SUMD; 0 for a bus that is framed by
- *         its length and CRC alone, and for an id past the table.
+ *         its length and CRC alone, for PPM (its sync slot frames it) and
+ *         for an id past the table.
  */
 uint32_t rxbus_gap_us(rxbus_id_t id);
 
@@ -176,15 +184,15 @@ bool rxbus_has_link(rxbus_id_t id);
  * @brief The name the screen shows.
  * @param id The bus.
  * @return "S.BUS", "IBUS" ..., "EX125" and "EX250" for the two EX Bus
- *         rates, or "?" for an id past the table.
+ *         rates, "PPM", or "?" for an id past the table.
  */
 const char *rxbus_name(rxbus_id_t id);
 
 /**
  * @brief Whether the panel decodes a bus.
  * @param id The bus.
- * @return true for S.BUS, SUMD, CRSF and the two EX Bus rates; false for the
- *         others until their decoders exist.
+ * @return true for S.BUS, SUMD, CRSF, the two EX Bus rates and PPM; false for
+ *         the others until their decoders exist.
  */
 bool rxbus_decoded(rxbus_id_t id);
 
@@ -192,6 +200,8 @@ bool rxbus_decoded(rxbus_id_t id);
  * @brief The bus an rx_bus setting value opens.
  * @param choice RXBUS_CHOICE_AUTO or a bus's id plus 1.
  * @return The bus; S.BUS for AUTO and for a value that is not a decoded bus.
+ *         PPM is a decoded bus here; whether the IOmcu takes it is
+ *         rx_link_has_ppm()'s to say.
  */
 rxbus_id_t rxbus_resolve(unsigned choice);
 

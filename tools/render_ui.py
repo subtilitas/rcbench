@@ -561,6 +561,10 @@ SCREENS = {
     "analyser-crsf": ("analyser-crsf.png", "analyser", "dark"),
     # EX Bus at 250000 baud: 12 channels in a packet of 32 bytes.
     "analyser-exbus": ("analyser-exbus.png", "analyser", "dark"),
+    # PPM sum: 8 channels, the frames the IOmcu's records cut counted under
+    # the lanes' card, and the bus list on an IOmcu that takes no PPM.
+    "analyser-ppm": ("analyser-ppm.png", "analyser", "dark"),
+    "analyser-ppm-list": ("analyser-ppm-list.png", "analyser", "dark"),
     # AUTO: a bus on trial with no frame yet, and a bus found and live.
     "analyser-auto": ("analyser-auto.png", "analyser", "dark"),
     "analyser-auto-found": ("analyser-auto-found.png", "analyser", "dark"),

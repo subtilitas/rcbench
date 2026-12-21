@@ -92,6 +92,7 @@ static void exbus_stats(const rxbus_t *b, rxbus_stats_t *out)
     out->frames = s->ch_packets;
     out->resyncs = s->dec.resyncs;
     out->bad_tail = s->dec.bad_crc;
+    out->cut = 0u;
 }
 
 /**

@@ -13,7 +13,8 @@
 
 _Static_assert((unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS
                && (unsigned)RXBUS_SUMD == (unsigned)RXU_BUS_SUMD
-               && (unsigned)RXBUS_COUNT == (unsigned)RXU_BUS_PPM,
+               && (unsigned)RXBUS_PPM == (unsigned)RXU_BUS_PPM
+               && (unsigned)RXBUS_COUNT == (unsigned)RXU_BUS_COUNT,
                "RX_CTL's UART buses are the decoders' ids");
 _Static_assert(LINK_RP_CHANNELS <= 16u, "the bank's masks are 16 bits");
 _Static_assert(LINK_RP_US - LINK_RP_ENABLE <= LINK_MAX_REGS,

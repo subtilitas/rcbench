@@ -4558,6 +4558,9 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
     f.status = (uint8_t)RX_LINK_S_RUN;
     f.have = true;
     f.gen = 1u;
+    /* An IOmcu of link 4.57 or later takes PPM; analyser-ppm-list shows the
+     * bus list of one that does not. */
+    f.ppm = strcmp(view, "analyser-ppm-list") != 0;
     analyser_screen_stats(&f.stats);   /* the counters the pushed frames left */
     if (strncmp(view, "analyser-pass", 13) == 0) {
         /* The pass-through: four outputs mapped, the pulses of channels 1
@@ -4684,6 +4687,11 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         /* The bus list of S.BUS: the scale rows under the buses, RADIOLINK
          * in force. */
         settings_set(SET_SBUS_IN_SCALE, 2.0f);
+        tap(BUS_FACE_X, UI_BAND_H + PORT_FACE_Y);
+    } else if (strcmp(view, "analyser-ppm-list") == 0) {
+        /* The bus list on an IOmcu before link 4.57: the PPM row is set
+         * apart and a tap on it chooses nothing. */
+        analyser_screen_feed(&f);
         tap(BUS_FACE_X, UI_BAND_H + PORT_FACE_Y);
     } else if (strcmp(view, "analyser-rbmod-ports") == 0) {
         tap(PORT_FACE_X, UI_BAND_H + PORT_FACE_Y);

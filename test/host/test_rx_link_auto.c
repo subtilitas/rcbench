@@ -307,14 +307,15 @@ TEST_CASE(noise_with_every_buss_lead_bytes_finds_no_bus_and_the_search_goes_roun
         }
     }
     CHECK(feed().stats.frames < RXBUS_AUTO_FRAMES);
-    /* 7000ms is 11 dwells: the buses were opened in the order and the order
-     * began again after the fifth. */
+    /* 7000ms is 11 dwells: the buses were opened in the order, PPM last
+     * on an IOmcu that takes it, and the order began again after the sixth. */
     CHECK(h.n_take >= 10u);
     for (unsigned i = 0; i < h.n_take && i < 10u; ++i) {
-        const rxbus_id_t want[5] = { RXBUS_SBUS, RXBUS_SUMD, RXBUS_CRSF,
-                                     RXBUS_EXBUS_FAST, RXBUS_EXBUS };
+        const rxbus_id_t want[6] = { RXBUS_SBUS, RXBUS_SUMD, RXBUS_CRSF,
+                                     RXBUS_EXBUS_FAST, RXBUS_EXBUS,
+                                     RXBUS_PPM };
 
-        CHECK_EQ(h.take_log[i], want[i % 5u]);
+        CHECK_EQ(h.take_log[i], want[i % 6u]);
     }
 }
 
@@ -575,7 +576,7 @@ TEST_CASE(auto_changes_the_bus_without_the_port_getting_its_pin_or_its_pwm_back)
     CHECK(rx_port_state(&g_p) != LINK_RX_FREE);
     /* A bus found, lost and the search begun again, over several rounds. */
     for (unsigned k = 0u; k < 3u; ++k) {
-        g_stream = rxbus_auto_at(1u + k);
+        g_stream = rxbus_auto_at(1u + k, false);
         g_sending = true;
         auto_ms(4000u);
         g_sending = false;
@@ -902,7 +903,7 @@ TEST_CASE(no_open_or_reformat_goes_without_a_token_newer_than_the_last_stop)
 
                 g_sending = k != 5u;
                 g_stream = k == 6u ? RXBUS_COUNT
-                                   : rxbus_auto_at((r >> 12) % rxbus_auto_count());
+                                   : rxbus_auto_at((r >> 12) % rxbus_auto_count(false), false);
                 g_period_us = g_stream == RXBUS_SBUS ? 14000u : 10000u;
                 seg_end = t + 300u + (r >> 16) % 4000u;
             }
@@ -920,7 +921,7 @@ TEST_CASE(no_open_or_reformat_goes_without_a_token_newer_than_the_last_stop)
                 break;
             case 4:                       /* the user picks a bus or AUTO */
                 g_ask = (r >> 11) % 3u == 0u
-                            ? (uint8_t)rxbus_auto_at((r >> 14) % rxbus_auto_count())
+                            ? (uint8_t)rxbus_auto_at((r >> 14) % rxbus_auto_count(false), false)
                             : (uint8_t)RXBUS_AUTO_ASK;
                 g_inject_choice = true;
                 deaf_until = t + 10u + (r >> 8) % 150u;

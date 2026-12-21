@@ -596,7 +596,8 @@ ASSERTED = {
         "shared/outputs/rx_pass.c": (
             "(unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS"
             " && (unsigned)RXBUS_SUMD == (unsigned)RXU_BUS_SUMD"
-            " && (unsigned)RXBUS_COUNT == (unsigned)RXU_BUS_PPM",
+            " && (unsigned)RXBUS_PPM == (unsigned)RXU_BUS_PPM"
+            " && (unsigned)RXBUS_COUNT == (unsigned)RXU_BUS_COUNT",
         ),
         "shared/outputs/rx_port.c": (
             "LINK_RD_BYTES == RXU_BLOCK_BYTES",
@@ -611,6 +612,11 @@ ASSERTED = {
             "PPM_MAX_CHANNELS == OUT_RENDER_PPM_MAX",
             "PPM_CHANNEL_MIN_US == OUT_FLOOR_US "
             "&& PPM_CHANNEL_MAX_US == OUT_CEILING_US",
+        ),
+    },
+    "ppmin": {
+        "shared/rxbus/rxbus_ppm.c": (
+            "PPMIN_CH_MAX <= RXBUS_CH_MAX",
         ),
     },
     "rcnode": {

@@ -13,6 +13,7 @@ seiner Daten auf RECEIVER.
 | SUMD (Graupner HoTT) | UART, 8N1, nicht invertiert, 115200 Baud, ein Pin | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
 | CRSF (TBS Crossfire, ExpressLRS) | UART, 8N1, nicht invertiert, 416666 Baud, ein Pin, nur vom Empfänger zur Bench | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
 | EX Bus (JETI) mit 125000 Baud (EX125) und 250000 Baud (EX250) | UART, 8N1, nicht invertiert, ein Pin, nur vom Empfänger zur Bench | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
+| PPM (Pulse-Position Modulation) Summensignal | alle Kanäle auf einer Leitung, 4 bis 16 Kanäle von 700us bis 2300us, ein Pin | an einem Programmierport der Boards 1 und 2 mit einem IOmcu ab Link 4.57 empfangen und im Panel dekodiert ([PPM](#ppm)) |
 | iBUS, SRXL2 | UART, 8N1, je ein Pin | der IOmcu empfängt ihre Bytes ([Empfängerbus an einem Programmierport](LinkRx-de.md)); das Panel hat keinen Decoder dafür |
 
 Jeder Bus ist eine Signalleitung plus Masse an einen Pin des IOmcu.
@@ -43,11 +44,11 @@ und 15).
    Versorgung für einen Empfänger ist nicht gemessen.
 4. Das Zustandsfeld zeigt LIVE, sobald Frames ankommen.
 
-Das Bus-Feld listet AUTO, S.BUS, SUMD, CRSF, EX125 und EX250, ein Tipp auf eine Zeile wählt den Bus. Solange der Bus S.BUS ist, endet die Liste mit der S.BUS-Skala ([Skala](#skala)). Ein
+Das Bus-Feld listet AUTO, S.BUS, SUMD, CRSF, EX125, EX250 und PPM, ein Tipp auf eine Zeile wählt den Bus. PPM wird nur einem IOmcu ab Link 4.57 angeboten: Bei einem älteren steht die Zeile abgesetzt in einer gedämpften Farbe, ein Tipp darauf wählt nichts, und der Hinweis lautet `PPM braucht einen IOmcu ab Link 4.57. Den IOmcu updaten.` Solange der Bus S.BUS ist, endet die Liste mit der S.BUS-Skala ([Skala](#skala)). Ein
 Buswechsel schließt die Leitung und öffnet sie neu mit Baudrate, Zeichenformat
 und Eingangspegel des neuen Busses. Die Einstellung `rx_bus` hält 0 für AUTO
-oder die Nummer eines Busses plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7), `rx_port` den Port, 0 bis
-3.
+oder die Nummer eines Busses plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7, PPM 8), `rx_port` den Port, 0 bis
+3. Jede Wahl im Bus-Feld und im Port-Feld bittet um ein Speichern.
 
 ### AUTO
 
@@ -57,11 +58,11 @@ Zeit um ist:
 
 | Schritt | Regel |
 | --- | --- |
-| Reihenfolge | S.BUS, SUMD, CRSF, EX250, EX125, danach wieder S.BUS. Busse, die das Panel nicht dekodiert, werden nicht versucht |
+| Reihenfolge | S.BUS, SUMD, CRSF, EX250, EX125, PPM, danach wieder S.BUS. Busse, die das Panel nicht dekodiert, werden nicht versucht, und PPM nur bei einem IOmcu ab Link 4.57. Der Durchlauf dauert mit PPM 3,6s, ohne 3,0s |
 | Zeit | 600ms, gezählt ab dem Moment, in dem der IOmcu die Leitung auf dem geprüften Bus als offen meldet; solange die Leitung schließt oder öffnet, läuft keine Zeit |
 | Gefunden | der Decoder des Busses nimmt 3 Frames nach Beginn der Zeit an (Frames davor, etwa bei der Rückkehr zum vorher gefundenen Bus, zählen nicht), und die Frames mit richtigem Anfang und falschem Ende oder falscher CRC (BAD TAIL, BAD CRC) machen höchstens ein Achtel der angenommenen Frames aus |
 | Gehalten | ein gefundener Bus bleibt offen, solange er sendet |
-| Verloren | der Decoder meldet Stille (100ms bei S.BUS und SUMD, 250ms bei CRSF, 200ms bei EX Bus), und 2000ms später beginnt die Suche wieder bei S.BUS |
+| Verloren | der Decoder meldet Stille (100ms bei S.BUS, SUMD und PPM, 250ms bei CRSF, 200ms bei EX Bus), und 2000ms später beginnt die Suche wieder bei S.BUS |
 
 Während ein Bus geprüft wird, steht in der Zeile BUS `TESTE SUMD`, und der
 Zustandsblock nennt ihn: `Suche den Bus: teste SUMD.` Ist ein Bus gefunden,
@@ -91,7 +92,7 @@ still bis zu einem Tipp oder einer Wahl. Ein Portwechsel beginnt die Suche wiede
 
 Ein Decoder nimmt nur Frames mit eigenem Anfang und eigenem Ende oder eigener
 CRC an, deshalb gibt der Datenstrom eines Busses am Decoder eines anderen
-keinen Frame. S.BUS hat keine Prüfsumme: Seine Frames gelten allein durch das
+keinen Frame. Der PPM-Decoder liest die Bytes der Leitung als Flanken: Der erste Slot eines UART-Datenstroms ist kürzer als 700us, er verwirft den Frame und zählt ihn in BAD SLOT. PPM wird nach 2 Frames gefunden, die die Kanalzahl verriegeln, und 3 weiteren, die zählen, also 5 Frames: 100ms bis 200ms bei Frames von 18ms bis 40ms, innerhalb der 600ms Zeit. S.BUS hat keine Prüfsumme: Seine Frames gelten allein durch das
 Endbyte (unteres Halbbyte 0 oder 4), was die Regel 1 zu 8 oben bei einer mit
 falscher Baudrate gelesenen Leitung hält. SUMD und iBUS teilen das
 Leitungsformat (115200 Baud, 8N1); sie werden an Anfang und Prüfsumme
@@ -115,7 +116,8 @@ RECEIVER zeigt bis zu sechzehn Kanäle mit Verlauf, die zwei Digitalkanäle von
 S.BUS, die Anzahl der Frames pro Sekunde und die Zähler für Frames, Resyncs,
 fehlerhafte Endbytes (BAD TAIL) oder fehlerhafte CRCs (BAD CRC) und LINE ERR.
 Bei CRSF steht der Linkbericht des Empfängers an der Stelle der
-Digitalkanäle.
+Digitalkanäle. Bei PPM steht dort der Zähler FRAMES VERLOREN, und der Zähler
+für fehlerhafte Frames heißt BAD SLOT.
 Ein Bus mit weniger Kanälen im Frame lässt die Spuren dahinter leer. Das
 Zustandsfeld zeigt einen der folgenden Zustände:
 
@@ -124,12 +126,12 @@ Zustandsfeld zeigt einen der folgenden Zustände:
 | LIVE | Frames kommen an, der Sender wird empfangen | die Werte sind gültig |
 | FRAME LOST | dieser Frame kam nicht unversehrt an | in großer Entfernung vereinzelt; gehäuft am Prüfstand weist auf Verdrahtung oder Decoder |
 | FAILSAFE | der Empfänger hat den Sender verloren und sendet seine Failsafe-Werte | als Stopp behandeln; die Werte sind formal gültig, aber keine gültigen Stellvorgaben des Senders |
-| KEIN SIGNAL | kein Frame innerhalb der Stillezeit des Busses (100ms bei S.BUS und SUMD, 250ms bei CRSF, 200ms bei EX Bus), oder die Leitung hört nicht; die Zeile unter dem Wort nennt den Grund | Empfängerversorgung, Verdrahtung, Port; ein Tipp auf das Wort nach einem Stopp oder einer Ablehnung |
+| KEIN SIGNAL | kein Frame innerhalb der Stillezeit des Busses (100ms bei S.BUS, SUMD und PPM, 250ms bei CRSF, 200ms bei EX Bus), oder die Leitung hört nicht; die Zeile unter dem Wort nennt den Grund | Empfängerversorgung, Verdrahtung, Port; ein Tipp auf das Wort nach einem Stopp oder einer Ablehnung |
 
 LEITUNG (LINE ERR im Englischen) summiert seit dem Öffnen der Leitung die Bytes mit Paritäts- oder
 Framing-Fehler, die auf der Leitung verlorenen Bytes und die Records, die der IOmcu
 nicht halten konnte. Keiner davon schaltet einen Ausgang ab. Die
-Stillezeiten betragen 100ms bei S.BUS, iBUS, SUMD und SRXL2, 250ms bei CRSF und
+Stillezeiten betragen 100ms bei S.BUS, iBUS, SUMD, SRXL2 und PPM, 250ms bei CRSF und
 200ms bei EX Bus.
 
 Ein Empfänger im Failsafe sendet sechzehn plausible, gleichmäßig laufende
@@ -170,6 +172,13 @@ Bytes des Empfängers falsch sind (PARITY, FRAMING) oder die Leitung oder das
 Panel sie verloren haben (LOST, DROPPED).
 
 ![ROHDATEN mit den Leitungszählern](img/de/analyser-raw-lineerr.png)
+
+Bei PPM sind die Bytes keine Leitungsbytes: Die Zeile der Bytezahl lautet
+`37 Bytes: Slotbreiten in us, Sync, Mark, Polarität`, und das Gitter enthält den
+neuesten Frame als 2 Bytes je Slot, niederwertiges Byte zuerst, für jeden Kanal,
+danach den Sync-Slot, die Breite der Mark und ein Polaritätsbyte (1, wenn die
+Mark der niedrige Pegel ist). Ein Frame von 16 Kanälen hat 37 Bytes, ein Frame
+von 8 Kanälen 21. BYTES zählt die Bytes der Leitung, 2 je Flanke.
 
 Die Blöcke von ROHDATEN haben feste Plätze: das Bytegitter in den linken
 278px ab Körper-y 112, die Liste der Ausgänge, die der Empfänger steuert
@@ -275,6 +284,84 @@ Der Decoder (`protocols/sumd`) ist aus diesem Dokument geschrieben.
 - Die Kanalzahl ist eine Einstellung des Empfängers. Ein Empfänger mit 2 Kanälen
   sendet Frames mit 2 Wörtern, und die Spuren hinter CH02 bleiben leer.
 
+## PPM
+
+PPM (Pulse-Position Modulation) Summensignal legt alle Kanäle auf eine Leitung.
+Ein Frame ist eine Folge von Slots. Jeder Slot beginnt mit einer Mark, einem
+kurzen Puls fester Breite, und endet dort, wo die Mark des nächsten Slots
+beginnt; die Länge des Slots ist die Pulsbreite des Kanals. Ein längerer
+Sync-Slot schließt den Frame. Die Bench misst einen Slot von einer steigenden
+Flanke zur nächsten, deshalb spielt der Pegel der Mark keine Rolle: Ein
+positives Signal (Mark hoch) und ein negatives (Mark niedrig) ergeben dieselben
+Slots, und die ROHDATEN-Bytes nennen die gefundene Polarität.
+
+Es gibt keine Spezifikation des Signals. Der Decoder (`protocols/ppmin`) ist aus
+zwei öffentlichen Seiten geschrieben, dem Wikipedia-Artikel "Pulse-position
+modulation" und dem EdgeTX-Handbuch, und aus der Vorgabe des Projekts; keine
+andere Implementierung wurde gelesen. Die Seiten nennen einen Frame von etwa
+22,5ms, der "variieren kann", eine Mark von 0,3ms und die Namen der
+Einstellungen eines Senders (Framelänge, Pulslänge, Polarität), für den Rest
+keine Zahlen. Jede Grenze unten ist gewählt:
+
+| Regel | Wert | Folge |
+| --- | --- | --- |
+| Kanäle in einem Frame | 4 bis 16 | ein Frame außerhalb wird verworfen, BAD SLOT |
+| Kanalslot | 700us bis 2300us | ein Slot außerhalb, oder von 2301us bis 2699us, verwirft den Frame, BAD SLOT |
+| Sync-Slot | 2700us oder mehr | schließt den Frame |
+| Kürzester Abstand zweier Flanken | 20us | ein kürzerer verwirft den Frame, RESYNC |
+| Zwei Flanken desselben Pegels hintereinander | | eine verpasste Flanke: der Frame wird verworfen, RESYNC |
+| Kanalzahl | in 2 Frames hintereinander gleich, bevor der erste gezeigt wird; eine neue Zahl braucht 3 Frames hintereinander | ein Frame mit anderer Zahl bei verriegelter Zahl wird verworfen, BAD SLOT |
+
+Das Signal trägt keinen Prüfwert, deshalb ist die Verriegelung der Kanalzahl
+die Prüfung: Eine verpasste Flanke verschmilzt zwei Slots, ein Störpuls teilt
+einen, und beides ändert die Zahl. Zwei Verschmelzungen und zwei Teilungen in
+einem Frame, die die Zahl unverändert lassen, werden nicht gefunden (nicht
+gemessen). Der erste Frame wird ab dem dritten Frame eines Datenstroms gezeigt.
+Kanal 1 eines gezeigten Frames ist einen Frame alt (18ms bis 40ms) plus bis zu
+2ms.
+
+Der IOmcu stempelt die Flanken mit einer Auflösung von 1us und sendet jede
+Flanke als 2 Bytes ([Der PPM-Bus](LinkRx-de.md#der-ppm-bus-bus-7-ab-457)); ein
+Slot ist die Differenz zweier Stempel. Die Genauigkeit auf der Leitung ist nicht
+gemessen, ebenso wenig der Flankenjitter eines Senders.
+
+- Leitung: ein Pin, nur Eingang, 3,3V-Logik, hochgezogen, solange der Bus offen
+  ist. Ohne Anschluss liegt die Leitung hoch, keine Flanke kommt an, und der
+  Bildschirm zeigt KEIN SIGNAL. Der Pin verträgt höchstens 5,0V; eine höhere
+  Quelle braucht einen eigenen Teiler, der Träger hat keinen. Jeder Pin von J1
+  hat einen Serienwiderstand von 120Ω. Der Pegel der Trainerbuchse eines
+  Senders ist nicht bekannt: Miss ihn, bevor du sie anschließt.
+- IOmcu: PPM braucht Link 4.57 oder neuer. Bei einem älteren IOmcu sendet das
+  Panel für Bus 7 kein OPEN und kein REFORMAT, die Busliste bietet PPM nicht an,
+  AUTO versucht es nicht, und eine gespeicherte Wahl PPM zeigt KEIN SIGNAL mit
+  `IOmcu ohne PPM. Bitte updaten.`
+- Failsafe: PPM hat kein Failsafe-Flag, und die Zustandszeile unter LIVE lautet
+  `PPM kennt kein Failsafe-Flag.` Ein Empfänger im Failsafe tut eines von
+  zwei Dingen, im Empfänger eingestellt: Er hört auf, Pulse zu senden, und der
+  Bildschirm zeigt 100ms nach dem letzten Frame KEIN SIGNAL; oder er sendet
+  weiter die letzte oder eine eingestellte Position, und der Bildschirm zeigt
+  LIVE. Schalte zum Prüfen den Sender aus und sieh nach, was geschieht.
+- Zähler: FRAMES zählt gezeigte Frames. RESYNC zählt Frames, die wegen eines
+  Abstands unter 20us oder einer verpassten Flanke verworfen wurden. BAD SLOT
+  zählt Frames, die wegen eines Slots außerhalb seines Bereichs oder einer
+  Kanalzahl verworfen wurden, die die Verriegelung nicht hält. FRAMES VERLOREN
+  zählt laufende Frames, die ein verlorener oder verworfener Record von Flanken
+  zerschnitten hat; LEITUNG zählt die Records selbst (LOST, DROPPED).
+- Blockrate: Der IOmcu reicht dem Panel höchstens 100 Blöcke pro Sekunde. Eine
+  Flanke sind 2 Bytes, ein Frame von n Kanälen hat 2 (n + 1) Flanken, 4 (n + 1)
+  Bytes, und ein Record fasst höchstens 56 Bytes. Ein Frame bis 13 Kanäle ist
+  ein Record und ein Block je Frame; ein Frame von 14 bis 16 Kanälen sind zwei
+  Blöcke. 8 Kanäle sind 44 Blöcke pro Sekunde bei Frames von 22,5ms und 56 bei
+  18ms. 16 Kanäle sind 111 Blöcke pro Sekunde bei Frames von 18ms, 89 bei 22,5ms
+  und 50 bei 40ms. Ein Signal von 14 bis 16 Kanälen mit Frames unter 20ms liegt
+  über dem Budget: Die Warteschlange füllt sich, ganze Records werden verworfen,
+  die Frames, zu denen sie gehören, werden nicht gezeigt, RATE liegt unter der
+  Rate des Senders, und FRAMES VERLOREN zählt sie. Das Flankenformat ist für jede
+  Kanalzahl dasselbe, die Grenze ergibt sich also aus Kanalzahl und Framelänge:
+  Halte ein Signal von 14 bis 16 Kanälen bei Frames von 20ms oder länger. Die
+  Werte sind aus der Recordgröße berechnet und nicht an Hardware gemessen.
+- RX>PWM dekodiert PPM nicht: Die Durchleitung wird bei PPM abgelehnt.
+
 ## Empfänger auf PWM-Ausgängen
 
 Ab Link-Protokoll 4.55 kann der IOmcu die Leitung eines S.BUS- oder
@@ -330,7 +417,7 @@ gesetzt. Das ARM von RECEIVER wird abgelehnt, solange ein SERVO-Lauf die Rolle
 hält. AUS wird bei ARMED immer angenommen: die zugeordneten Ausgänge gehen in
 Ruhe an den Prüfstand zurück. Die Boards 3 und 4 und ein IOmcu vor 4.55 bieten die Page nicht an.
 
-Grenzen: CRSF, EX Bus und die automatische Buswahl werden auf dem IOmcu nicht
+Grenzen: CRSF, EX Bus, PPM und die automatische Buswahl werden auf dem IOmcu nicht
 decodiert; die Liste auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten
 OUTPUTS-Page; das Pulstiming am Pin, die Latenzwerte und das Verhalten an
 einem Empfänger und einem Servo sind nicht gemessen.

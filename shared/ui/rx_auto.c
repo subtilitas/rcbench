@@ -83,6 +83,7 @@ void rx_auto_pass(rx_auto_t *a, rx_link_t *l, rxbus_set_t *set, bool open,
     in.frames = f.stats.frames;
     in.bad = f.stats.bad_tail;
     in.silent = f.silent;
+    in.ppm = rx_link_has_ppm(l);
     next = rxbus_auto_step(&a->m, &in);
     if (next != ask) {
         rx_link_step(l, decoder(set, next));
