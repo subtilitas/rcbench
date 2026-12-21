@@ -3244,7 +3244,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1696 committed screenshots to the current render, 848 in English and the same 848 in German, and `render_ui.py --fit` fails on a string that
+1698 committed screenshots to the current render, 849 in English and the same 849 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
