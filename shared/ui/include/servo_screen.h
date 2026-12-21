@@ -829,6 +829,14 @@ void servo_screen_set_pins(uint64_t gpio_mask, bool known);
 void servo_screen_set_sbus_counts(bool known, uint16_t frames,
                                   uint16_t not_sent);
 
+/**
+ * @brief Whether the IOmcu sends S.BUS in the FUTABA scale although another
+ *        is chosen (an IOmcu before 4.56): the S.BUS heading says so.
+ *
+ * @param old true when it does
+ */
+void servo_screen_set_sbus_scale_old(bool old);
+
 /** @brief The surface pins are bound as more than one protocol. */
 #define SERVO_PROTO_MIXED 0xFFu
 

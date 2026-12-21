@@ -389,7 +389,10 @@ static void sbus_line(char *out, size_t n)
     const unsigned hz = (s.pin_proto < OUTBIND_PROTOS)
                             ? (unsigned)outbind_protos()[s.pin_proto].rate
                             : 0u;
-    if (s.sbus_known) {
+    if (s.sbus_scale_old) {
+        /* The IOmcu sends FUTABA whatever the row says: that comes first. */
+        snprintf(out, n, "%s", TR(SV_SBUS_OLD));
+    } else if (s.sbus_known) {
         snprintf(out, n, TR(SV_SBUS_LINE), hz, (unsigned)s.sbus_frames,
                  (unsigned)s.sbus_not_sent);
     } else {
@@ -401,10 +404,12 @@ static const ui_setlist_custom_t k_sbus_line = {
     .label = TX_SV_PG_SBUS, .help = TX_COUNT, .value_text = sbus_line,
     .live = true,
 };
-/** @brief The S.BUS rows: the servo's channel and the two flag channels. */
+/** @brief The S.BUS rows: the servo's channel, the output's scale and the two
+ *         flag channels. */
 #define SBUS_ROWS                                                            \
     UI_SL_ROW_HEADING(TX_SV_PG_SBUS, &k_sbus_line),                          \
     UI_SL_ROW_SETTING(SET_SBUS_ID),                                          \
+    UI_SL_ROW_SETTING(SET_SBUS_OUT_SCALE),                                   \
     UI_SL_ROW_SETTING(SET_SBUS_CH17),                                        \
     UI_SL_ROW_SETTING(SET_SBUS_CH18)
 /** @brief LIVE's list with an S.BUS line bound. */
@@ -662,6 +667,9 @@ static void list_reset(void)
  *         steps.  @param id the setting @return the reason, or NULL */
 static const char *list_locked(setting_id_t id)
 {
+    if (settings_safe_only(id) && settings_held(id)) {
+        return TR(MO_SET_SAFE_ONLY);    /* S.BUS SCALE while ARMED */
+    }
     return (s.fn == SERVO_FN_TEST && !s_profile) ? svs_test_locked(id)
                                                  : NULL;
 }

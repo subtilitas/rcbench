@@ -894,6 +894,14 @@ void servo_screen_set_sbus_counts(bool known, uint16_t frames,
     }
 }
 
+void servo_screen_set_sbus_scale_old(bool old)
+{
+    if (old != s.sbus_scale_old) {
+        s.sbus_scale_old = old;
+        ++s.ctrl_rev;
+    }
+}
+
 bool svs_sbus_bound(void)
 {
     return settings_get_int(SET_SERVO_TARGET) == 0 && s.pins_known

@@ -67,13 +67,16 @@ void sbus_page_read(const sbus_page_t *p, uint16_t frames, uint16_t not_sent,
  * @param off  First register.
  * @param n    Registers.
  * @param in   Their values.
+ * @param armed The bench is ARMED for any role.
  * @return 0; LINK_NACK_BAD_RANGE for a window past LINK_SB_COUNT or a NULL
  *         argument; LINK_NACK_READ_ONLY for a window that reaches
  *         LINK_SB_FRAMES or LINK_SB_NOT_SENT; LINK_NACK_BAD_VALUE for flags
- *         above LINK_SB_F_ALL or a SERVO above LINK_SB_SERVO_MAX.
+ *         above LINK_SB_F_ALL, a scale of 3 or a SERVO above
+ *         LINK_SB_SERVO_MAX; LINK_NACK_BUSY for FLAGS that change the scale
+ *         while @p armed (nothing is stored).
  */
 uint8_t sbus_page_write(sbus_page_t *p, uint8_t off, uint8_t n,
-                        const uint16_t *in);
+                        const uint16_t *in, bool armed);
 
 /**
  * @brief The bank channel the SERVO register names.
@@ -111,6 +114,14 @@ void sbus_page_aim(const sbus_page_t *p, outputs_t *o, servo_page_t *sv);
  * @return SBUS_FLAG_CH17 and SBUS_FLAG_CH18 of the stored flags; 0 for NULL.
  */
 uint8_t sbus_page_flag_byte(const sbus_page_t *p);
+
+/**
+ * @brief The scale FLAGS holds (4.56): bits 2 to 3, an sbus_scale_t.
+ *
+ * @param p  The page.
+ * @return 0 FUTABA, 1 FRSKY, 2 RADIOLINK; 0 for NULL.
+ */
+uint8_t sbus_page_scale(const sbus_page_t *p);
 
 #ifdef __cplusplus
 }

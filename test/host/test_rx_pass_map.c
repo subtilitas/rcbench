@@ -472,6 +472,7 @@ TEST_CASE(the_reason_line_follows_the_report)
             { RXP_R_CUT, "CUT BY STOP OR LINE LOSS" },
             { RXP_R_STOP, "STOPPED" },
             { RXP_R_LINK, "LINK LOST" },
+            { RXP_R_SCALE, "S.BUS SCALE CHANGED: TAP AGAIN" },
             { RXP_R_NONE, "TAP TO SEND THE RECEIVER TO PWM" },
         };
         for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
@@ -480,7 +481,24 @@ TEST_CASE(the_reason_line_follows_the_report)
             CHECK_STR_EQ(buf, k[i].t);
         }
     }
+    /* An IOmcu before 4.56 with a scale other than FUTABA: said while idle
+     * and while it runs, in both languages, in the 31 cells of the footer. */
+    f.reason = RXP_R_NONE;
+    f.scale_old = true;
+    CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
+    CHECK_STR_EQ(buf, "OLD IOMCU DECODES FUTABA ONLY");
+    ui_text_set_language(UI_LANG_DE);
+    CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
+    CHECK_STR_EQ(buf, "ALTER IOMCU LIEST NUR FUTABA");
+    f.reason = RXP_R_SCALE;
+    CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
+    CHECK_STR_EQ(buf, "SKALA GEÄNDERT: NEU TIPPEN");
+    ui_text_set_language(UI_LANG_EN);
+    f.reason = RXP_R_NONE;
     f.enabled = true;
+    CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
+    CHECK_STR_EQ(buf, "OLD IOMCU DECODES FUTABA ONLY");
+    f.scale_old = false;
     CHECK(!rxp_reason_text(&f, buf, sizeof(buf)));
     CHECK_STR_EQ(buf, "");
     f.flags = LINK_RP_F_MISSING;

@@ -295,6 +295,8 @@ bool rxp_reason_text(const rx_pass_feed_t *f, char *buf, size_t cap)
         t = TR(RXP_WHY_DROPPED);
     } else if (f->enabled && (f->flags & LINK_RP_F_MISSING) != 0u) {
         t = TR(RXP_WHY_MISSING);
+    } else if (f->enabled && f->scale_old) {
+        t = TR(RXP_WHY_SCALE_OLD);
     } else if (f->enabled) {
         t = NULL;
     } else {
@@ -306,7 +308,10 @@ bool rxp_reason_text(const rx_pass_feed_t *f, char *buf, size_t cap)
         case RXP_R_CUT:     t = TR(RXP_WHY_CUT); break;
         case RXP_R_STOP:    t = TR(RXP_WHY_STOP); break;
         case RXP_R_LINK:    t = TR(RXP_WHY_LINK); break;
-        default:            t = TR(RXP_WHY_IDLE); break;
+        case RXP_R_SCALE:   t = TR(RXP_WHY_SCALE); break;
+        default:            t = f->scale_old ? TR(RXP_WHY_SCALE_OLD)
+                                             : TR(RXP_WHY_IDLE);
+                            break;
         }
     }
     (void)snprintf(buf, cap, "%s", t != NULL ? t : "");

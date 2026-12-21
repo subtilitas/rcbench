@@ -76,6 +76,8 @@ typedef enum {
     RXP_R_BUS,      /**< the line's configuration changed under it (OPEN,
                          CLOSE or REFORMAT of RX_CTL, LINK_RP_F_BUS): ON asks
                          again for the bus the line then carries          */
+    RXP_R_SCALE,    /**< the S.BUS scale changed under it, or the IOmcu runs
+                         another scale than the one asked: ON asks again    */
     RXP_R_COUNT     /**< reasons                                             */
 } rxp_reason_t;
 
@@ -99,6 +101,9 @@ typedef struct {
     uint16_t us[LINK_RP_CHANNELS];  /**< receiver channels 1 to 16, us; 0 for
                                          none or not read                  */
     bool     map_refused; /**< the IOmcu refused a map frame               */
+    bool     scale_old; /**< the IOmcu has the page but not the scale (before
+                             4.56) and the scale the panel holds is not
+                             FUTABA: the IOmcu decodes FUTABA            */
     bool     armed;     /**< the bench was ARMED at the last service call:
                              ENABLE 1 and map changes wait for SAFE       */
     bool     armed_own; /**< the bench is ARMED and the receiver asked the
@@ -127,6 +132,11 @@ typedef struct {
     bool     poll_now;     /**< a status read is owed at once              */
     bool     want_on;      /**< the user asked and nothing cut it          */
     bool     want_us;      /**< a screen shows the receiver's pulses       */
+    bool     scale_ok;     /**< the IOmcu takes the scale (4.56 or later)  */
+    uint8_t  scale;        /**< the S.BUS scale the panel holds, an
+                                sbus_scale_t                                 */
+    uint8_t  on_scale;     /**< the scale the ask was taken with: the scale
+                                for its bus, 0 unless S.BUS                  */
     bool     ran;          /**< ENABLE read 1 since the ask                */
     bool     en_sent;      /**< an ENABLE 1 was sent since the ask: it ends
                                 that ask when a status then reads ENABLE 0  */
@@ -188,6 +198,22 @@ void rx_pass_link_init(rx_pass_link_t *l);
  *              LINK_CAP_RECEIVER and a minor of RXP_LINK_MINOR or more.
  */
 void rx_pass_link_came_up(rx_pass_link_t *l, uint16_t minor, uint16_t caps);
+
+/**
+ * @brief The S.BUS scale the panel holds (the setting sbus_in_scale), every
+ *        pass.
+ *
+ * It is the scale an ON is taken with, for an S.BUS bus.  Against an IOmcu of
+ * 4.56 or later a change while the ask stands ends it at once with the reason
+ * RXP_R_SCALE and owes ENABLE 0, so the IOmcu never decodes in a scale other
+ * than the one the screen shows beyond the pass that sees the change; the way
+ * back is a tap.  An IOmcu before 4.56 decodes FUTABA whatever is held and is
+ * sent no scale bit (rx_pass_feed_t.scale_old).
+ *
+ * @param l     The module.
+ * @param scale An sbus_scale_t; a value past SBUS_SCALE_COUNT is FUTABA.
+ */
+void rx_pass_link_set_scale(rx_pass_link_t *l, unsigned scale);
 
 /**
  * @brief Tells it the link is gone: the ask ends with the reason RXP_R_LINK

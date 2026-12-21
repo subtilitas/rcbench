@@ -35,11 +35,30 @@ history is in git.
   setting `sbus_in_scale` (0 FUTABA, 1 FRSKY, 2 RADIOLINK) is set on RECEIVER
   in a second column of the bus list while the bus is S.BUS; the BUS row names
   the scale, and each lane shows the receiver's count under its pulse. The
-  scale reaches the panel's screen only. The IOmcu decodes S.BUS for RX>PWM
-  and renders the S.BUS output in the FUTABA scale: the S.BUS output's centre
-  is raw 1024 (1500us), 1000us is raw 224 and 2000us raw 1824; before, the
-  line ran through 172 = 1000us and 1811 = 2000us, and 1500us was raw 992
+  IOmcu follows with link 4.56 (next entry); before it, and by default, it
+  decodes S.BUS for RX>PWM and renders the S.BUS output in the FUTABA scale:
+  the S.BUS output's center is raw 1024 (1500us), 1000us is raw 224 and 2000us
+  raw 1824; before, the line ran through 172 = 1000us and 1811 = 2000us, and
+  1500us was raw 992
   ([Receivers](docs/Receivers.md#scale)).
+- S.BUS scale on the IOmcu (link 4.56): `RX_PASS` `ENABLE` carries the scale
+  in bits 1 to 2 (1, 3 or 5 while it runs, read back as written) and
+  `SBUS_CTL` `FLAGS` carries the output's in bits 2 to 3. The pass-through
+  decodes in `sbus_in_scale`, taken when PASS-THROUGH is switched on; a change
+  of the scale after that ends the ask (`S.BUS SCALE CHANGED: TAP AGAIN`) and
+  `ENABLE` 0 goes first in the next pass, and an IOmcu that runs another scale
+  than the ask ends it too. A write of `ENABLE` 1 with another scale while it
+  runs restarts the decoder in WAIT: no pulse before 3 good frames in the new
+  scale, the bench SAFE. The S.BUS output counts in the new setting
+  `sbus_out_scale` (row S.BUS SCALE on the SERVO list, FUTABA by default, kept
+  with the list); it acts from the next frame and is taken on a SAFE bench
+  only: the row is held while ARMED (`Set on a SAFE bench only`), the IOmcu
+  answers a `FLAGS` write that changes the scale while ARMED with `BUSY`, and
+  the panel sends a changed scale with the first pass at SAFE. An IOmcu before 4.56 refuses a
+  scale bit with `BAD_VALUE` and works in FUTABA: the panel sends it none and
+  says so (`OLD IOMCU DECODES FUTABA ONLY` on RECEIVER, `IOMCU BEFORE 4.56
+  SENDS FUTABA ONLY` on SERVO) while a scale other than FUTABA is held
+  ([LinkRx](docs/LinkRx.md#the-sbus-scale), [Link](docs/Link.md#sbus-output)).
 - RECEIVER, RAW DATA: two lines under RESYNC and BAD TAIL show the line
   counters apart. PARITY, FRAMING, LOST and DROPPED are the parts of LINE ERR;
   BYTES and BURSTS are what the line received. The line under the bytes reads
