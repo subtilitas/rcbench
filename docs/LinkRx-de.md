@@ -113,7 +113,9 @@ und 50 bei 40ms. Ein Frame mit 8 Kanälen bei 22,5ms sind 18 Flanken, 36 Bytes,
 1 Block und 44 Blöcke je Sekunde. Der IOmcu gibt dem Panel höchstens 100 Blöcke
 je Sekunde ([Empfänger](Receivers-de.md)); ein Strom mit 16 Kanälen bei 18ms
 liegt darüber, eine volle Warteschlange verwirft ganze Records und zählt sie in
-`DROPPED`, und der Decoder verwirft den Frame, zu dem der Record gehörte. Ob ein
+`DROPPED`, und der Decoder verwirft den Frame, zu dem der Record gehörte. Das Panel zählt die laufenden
+Frames, die ein verlorener oder verworfener Record zerschnitten hat (FRAMES
+VERLOREN auf RECEIVER, [PPM](Receivers-de.md#ppm)). Ob ein
 solcher Strom ganz getragen wird, ist nicht gemessen. Der Ring mit 2048
 Einträgen hält 1,08s dieses Stroms. Die Durchlaufzeit des IOmcu mit der Leitung
 offen auf Bus 7 und der Jitter der Flanken auf dem Draht sind nicht gemessen.

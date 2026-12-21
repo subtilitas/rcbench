@@ -420,8 +420,11 @@ jobs:
              --max-lines 1000
              && python3 tools/frame_cost.py motor-stick --max-lines 2000
 
-      # The servo card draws its arm and grip from coverage; 2,900 catches
-      # that growing.  A breath repaints a clipped box and nothing else, and
+      # The servo card draws its arm and grip from coverage; 3,000 catches
+      # that growing.  Its fills move with where the linker puts the font
+      # tables: 8KiB more code in the build, with the same instructions
+      # and the same reads and writes under valgrind, gave 2,902 against
+      # 2,844.  A breath repaints a clipped box and nothing else, and
       # 1,000 catches one that repaints more.  A changed current repaints
       # the CURRENT row's value, the line and the plot beside the grip, each
       # clipped; 4,000 catches a changed digit that repaints the card.
@@ -435,7 +438,7 @@ jobs:
       # TEST shows neither the arm nor the angle; 1,000 catches a moving
       # arm or a new reading that repaints the page.
       - name: The servo card is drawn, and its grip is only breathed on
-        run: python3 tools/frame_cost.py servo --max-lines 2900
+        run: python3 tools/frame_cost.py servo --max-lines 3000
              && python3 tools/frame_cost.py servo-grip --max-lines 1000
              && python3 tools/frame_cost.py servo-current --max-lines 4000
              && python3 tools/frame_cost.py servo-rudder --max-lines 4800

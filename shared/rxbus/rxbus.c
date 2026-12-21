@@ -28,6 +28,8 @@ static const rxbus_row_t k_rows[RXBUS_COUNT] = {
     [RXBUS_SRXL2]      = { "SRXL2",  100u, 10u, 115200u, 0u,    true,  false, false, false },
     [RXBUS_EXBUS]      = { "EX125", 200u, 10u, 125000u, 0u,    true,  true,  false, false },
     [RXBUS_EXBUS_FAST] = { "EX250", 200u, 10u, 250000u, 0u,    true,  true,  false, false },
+    /* PPM: no characters (0 bits, no baud); 100ms is 2.5 frames of 40ms. */
+    [RXBUS_PPM]        = { "PPM",    100u, 0u,  0u,      0u,    false, true,  false, false },
 };
 
 uint32_t rxbus_silent_ms(rxbus_id_t id)
@@ -37,7 +39,7 @@ uint32_t rxbus_silent_ms(rxbus_id_t id)
 
 uint32_t rxbus_char_us(rxbus_id_t id)
 {
-    if ((unsigned)id >= RXBUS_COUNT) {
+    if ((unsigned)id >= RXBUS_COUNT || k_rows[id].baud == 0u) {
         return 0u;
     }
     return (k_rows[id].bits * 1000000u + k_rows[id].baud - 1u)

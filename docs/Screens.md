@@ -4057,13 +4057,13 @@ faint colour (`UI_C_TEXT_FAINT`).
 
 The 260px state card on the right shows the state in 20 x 36, followed
 by up to three lines of 12 x 24 explanation. BUS, RATE, FRAMES, RESYNC,
-BAD TAIL (BAD CRC on a bus whose frames end in a CRC) and LINE ERR use 26px rows. CH17 and CH18 are 36px lamps side by
+BAD TAIL (BAD CRC on a bus whose frames end in a CRC, BAD SLOT on PPM) and LINE ERR use 26px rows. CH17 and CH18 are 36px lamps side by
 side that light when the channel is set; they are not interactive and are drawn for S.BUS only. CHANNELS and RAW DATA are
 150 x 48px tabs. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes,
 the decoder counts and the line counts (PARITY, FRAMING, LOST, DROPPED, BYTES, BURSTS; [RAW DATA](Receivers.md#raw-data)) in 8 x 16, and the list of the outputs the receiver drives
 (below). The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
-Right of the tabs are two choice faces, 48px tall: the bus (a list of AUTO, S.BUS, SUMD, CRSF, EX125 and EX250) and the programming port, named as the SERVO
+Right of the tabs are two choice faces, 48px tall: the bus (a list of AUTO, S.BUS, SUMD, CRSF, EX125, EX250 and PPM) and the programming port, named as the SERVO
 page names it, `PROGP02  GPIO 13` (`PROG PORT 2` on a board whose pins are not
 known). The port face opens a list of the four
 ports; a row chooses the port, a tap outside closes the list. Under the lanes
@@ -4087,6 +4087,18 @@ dBm, LQ (link quality) in % and SNR in dB, `---` while none is fresh.
 ![Receiver on CRSF](img/analyser-crsf.png)
 
 ![Receiver on EX Bus at 250000 baud](img/analyser-exbus.png)
+
+On PPM (pulse-position modulation) the place of CH17 and CH18 holds FRAMES
+DROPPED, the frames a lost or dropped record of edges cut, `---` while the line
+is not listening. The state line under LIVE reads `No failsafe flag on PPM.`
+PPM is offered to an IOmcu of link 4.57 or later. On an older one the PPM row of
+the bus list is set apart in a dim colour and a tap on it chooses nothing; the
+notice reads `PPM needs an IOmcu of link 4.57 or later. Update the IOmcu.`
+([PPM](Receivers.md#ppm)).
+
+![Receiver on PPM](img/analyser-ppm.png)
+
+![The bus list on an IOmcu before link 4.57](img/analyser-ppm-list.png)
 
 ![Receiver with AUTO trying EX250](img/analyser-auto.png)
 

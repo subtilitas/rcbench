@@ -136,6 +136,7 @@ typedef struct {
     uint8_t       auto_state; /**< the bus search, an rxbus_auto_state_t;
                                  filled by the control task's pass          */
     bool          silent;   /**< RUN and no frame within the bus's timeout   */
+    bool          ppm;      /**< the IOmcu takes PPM (rx_link_has_ppm())     */
     bool          have;     /**< a frame was decoded since the OPEN          */
     uint32_t      gen;      /**< frames decoded since the module started; it
                                  never goes back, so a new session's first

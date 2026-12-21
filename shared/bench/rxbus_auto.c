@@ -8,30 +8,43 @@
 
 #include <string.h>
 
-/** @brief The order of preference; undecoded buses are skipped. */
+/** @brief The order of preference; undecoded buses are skipped, and PPM,
+ *         the last entry, only when the IOmcu takes it. */
 static const rxbus_id_t k_order[] = {
     RXBUS_SBUS, RXBUS_SUMD, RXBUS_CRSF, RXBUS_EXBUS_FAST, RXBUS_EXBUS,
+    RXBUS_PPM,
 };
 
 /** @brief Entries of k_order. */
 #define ORDER_N (sizeof(k_order) / sizeof(k_order[0]))
 
-unsigned rxbus_auto_count(void)
+/**
+ * @brief Whether a bus of the order is tried.
+ * @param id  The bus.
+ * @param ppm The IOmcu takes PPM.
+ * @return true when the panel decodes it and, for PPM, the IOmcu takes it.
+ */
+static bool is_tried(rxbus_id_t id, bool ppm)
+{
+    return rxbus_decoded(id) && (id != RXBUS_PPM || ppm);
+}
+
+unsigned rxbus_auto_count(bool ppm)
 {
     unsigned n = 0u;
 
     for (unsigned i = 0u; i < ORDER_N; ++i) {
-        if (rxbus_decoded(k_order[i])) {
+        if (is_tried(k_order[i], ppm)) {
             ++n;
         }
     }
     return n;
 }
 
-rxbus_id_t rxbus_auto_at(unsigned i)
+rxbus_id_t rxbus_auto_at(unsigned i, bool ppm)
 {
     for (unsigned k = 0u; k < ORDER_N; ++k) {
-        if (rxbus_decoded(k_order[k])) {
+        if (is_tried(k_order[k], ppm)) {
             if (i == 0u) {
                 return k_order[k];
             }
@@ -58,7 +71,7 @@ void rxbus_auto_hold(rxbus_auto_t *a)
 
 rxbus_id_t rxbus_auto_bus(const rxbus_auto_t *a)
 {
-    return a != NULL ? rxbus_auto_at(a->idx) : RXBUS_SBUS;
+    return a != NULL ? rxbus_auto_at(a->idx, a->ppm) : RXBUS_SBUS;
 }
 
 /**
@@ -67,7 +80,7 @@ rxbus_id_t rxbus_auto_bus(const rxbus_auto_t *a)
  */
 static void next_bus(rxbus_auto_t *a)
 {
-    const unsigned n = rxbus_auto_count();
+    const unsigned n = rxbus_auto_count(a->ppm);
 
     a->idx = (uint8_t)((a->idx + 1u) % (n != 0u ? n : 1u));
     a->counting = false;
@@ -82,10 +95,16 @@ rxbus_id_t rxbus_auto_step(rxbus_auto_t *a, const rxbus_auto_in_t *in)
     if (a->state == RXBUS_AUTO_OFF) {
         a->state = RXBUS_AUTO_TRYING;
     }
+    a->ppm = in->ppm;
+    if (a->idx >= rxbus_auto_count(a->ppm)) {
+        /* The IOmcu no longer takes PPM, the last of the order. */
+        a->idx = 0u;
+        a->counting = false;
+    }
     if (!in->running) {
         /* The line is closing or opening, or parked: no clock runs. */
         a->counting = false;
-        return rxbus_auto_at(a->idx);
+        return rxbus_auto_at(a->idx, a->ppm);
     }
     if (a->state == RXBUS_AUTO_TRYING) {
         if (!a->counting) {
@@ -121,5 +140,5 @@ rxbus_id_t rxbus_auto_step(rxbus_auto_t *a, const rxbus_auto_in_t *in)
         a->counting = false;
         a->silent_on = false;
     }
-    return rxbus_auto_at(a->idx);
+    return rxbus_auto_at(a->idx, a->ppm);
 }

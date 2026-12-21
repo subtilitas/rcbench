@@ -11,11 +11,12 @@
  * is left for the next one in the order.
  *
  * The order is S.BUS, SUMD, CRSF, EX Bus at 250000 baud, EX Bus at 125000
- * baud: the buses the panel decodes (rxbus_decoded()), in that order, so a
- * bus that is added takes its place without a change here.  After the last the
- * order starts again at the first.  A bus that is found is kept until its
- * decoder's silence has lasted RXBUS_AUTO_LOSS_MS; the search then starts again
- * at the first bus of the order.
+ * baud, PPM: the buses the panel decodes (rxbus_decoded()), in that order, so a
+ * bus that is added takes its place without a change here.  PPM is in the
+ * order only while the IOmcu takes it (rx_link_has_ppm(), link 4.57 or later).
+ * After the last the order starts again at the first.  A bus that is found is
+ * kept until its decoder's silence has lasted RXBUS_AUTO_LOSS_MS; the search
+ * then starts again at the first bus of the order.
  *
  * Evidence is counted for each trial: the decoder's frame and bad-tail counts
  * are noted when the line is first seen open on the bus tried, and only the
@@ -70,6 +71,8 @@ typedef struct {
     uint32_t bad;      /**< frames with a right start and a wrong tail or
                             checksum since the line opened                  */
     bool     silent;   /**< the decoder's silence timeout has passed         */
+    bool     ppm;      /**< the IOmcu takes PPM (rx_link_has_ppm()): PPM is
+                            the last bus of the order                       */
 } rxbus_auto_in_t;
 
 /** @brief The machine. */
@@ -83,21 +86,24 @@ typedef struct {
     bool     silent_on;  /**< a found bus is silent                          */
     uint32_t silent_ms;  /**< since when                                     */
     uint32_t tried;      /**< buses given up on since the reset              */
+    bool     ppm;        /**< the order holds PPM, as of the last step       */
 } rxbus_auto_t;
 
 /**
  * @brief Buses in the order.
- * @return The buses the panel decodes, 5 with S.BUS, SUMD, CRSF and the two
- *         EX Bus rates.
+ * @param ppm The IOmcu takes PPM.
+ * @return The buses the panel decodes: 5 with S.BUS, SUMD, CRSF and the two
+ *         EX Bus rates, 6 with PPM.
  */
-unsigned rxbus_auto_count(void);
+unsigned rxbus_auto_count(bool ppm);
 
 /**
  * @brief A place in the order.
- * @param i 0 to rxbus_auto_count() - 1.
+ * @param i   0 to rxbus_auto_count() - 1.
+ * @param ppm The IOmcu takes PPM.
  * @return The bus; S.BUS past the end.
  */
-rxbus_id_t rxbus_auto_at(unsigned i);
+rxbus_id_t rxbus_auto_at(unsigned i, bool ppm);
 
 /**
  * @brief Starts afresh: the first bus of the order, on trial.  The state is

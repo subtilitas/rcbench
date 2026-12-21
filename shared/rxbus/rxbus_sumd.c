@@ -87,6 +87,7 @@ static void sumd_stats(const rxbus_t *b, rxbus_stats_t *out)
     out->frames = s->dec.frames;
     out->resyncs = s->dec.resyncs;
     out->bad_tail = s->dec.bad_crc;
+    out->cut = 0u;
 }
 
 /**

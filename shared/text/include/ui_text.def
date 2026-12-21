@@ -18022,6 +18022,38 @@ UI_TEXT(RA_SERVO_HITEC, 50,
     "SERVO HITEC %s",
     "SERVO HITEC %s")
 
+/* ------------------------------------- RECEIVER on PPM (rxbus_ppm.c)
+ * The PPM texts stand last in the table so the ids of the texts before them
+ * keep their places. */
+/* The raw view's byte count on PPM, whose bytes are slot widths. */
+UI_TEXT(AN_BYTES_PPM, 68,
+    "%u bytes: slot widths in us, sync, mark, polarity",
+    "%u Bytes: Slotbreiten in us, Sync, Mark, Polarität")
+/* The reason a tap on PPM in the bus list does nothing: the IOmcu is before
+ * link 4.57.  Shown as the bench's refusal line. */
+UI_TEXT(AN_PPM_NOT_OFFERED, 110,
+    "PPM needs an IOmcu of link 4.57 or later. Update the IOmcu.",
+    "PPM braucht einen IOmcu ab Link 4.57. Den IOmcu updaten.")
+/* PPM carries no failsafe flag: the line under LIVE says so.  The line is
+ * drawn in three rows of 19 cells. */
+UI_TEXT(AN_WHY_LIVE_PPM, 57,
+    "No failsafe flag on PPM.",
+    "PPM kennt kein Failsafe-Flag.")
+/* PPM chosen and the IOmcu is before link 4.57: bus 7 is never sent. */
+UI_TEXT(AN_WHY_NO_PPM, 57,
+    "This IOmcu takes no PPM. Update it.",
+    "IOmcu ohne PPM. Bitte updaten.")
+/* PPM's own counter, under the digital channels' place: frames the decoder
+ * dropped because a record of edges was lost or dropped on the way. */
+UI_TEXT(AN_STAT_CUT, 0,
+    "FRAMES DROPPED",
+    "FRAMES VERLOREN")
+/* PPM's last decoder counter, for the slots outside their range and the
+ * frames whose channel count the lock does not hold. */
+UI_TEXT(AN_STAT_BAD_SLOT, 0,
+    "BAD SLOT",
+    "BAD SLOT")
+
 /* Slice 8: the limit run on a Hitec servo (servo_limrun.h, "Servo
  * families"): its reason, its report's lines. */
 UI_SERVO_TEXT(SERVO_STR_L_WHY_NOT_HITEC,

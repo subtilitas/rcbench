@@ -537,6 +537,9 @@ SOURCES = [
     # The servo node's page tunnel (rio.c): the batch port and its host.
     "shared/link/link_host.c",
     "shared/link/link_port.c",
+    # The PPM bus stands last so the objects before it keep their places.
+    "shared/rxbus/rxbus_ppm.c",
+    "protocols/ppmin/ppmin.c",
 ]
 
 INCLUDES = [
@@ -564,6 +567,7 @@ INCLUDES = [
     "protocols/sumd/include",
     "protocols/crsf/include",
     "protocols/exbus/include",
+    "protocols/ppmin/include",
     "protocols/pdmini/include",
     "protocols/kst/include",
     "protocols/escwire/include",

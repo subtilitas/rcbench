@@ -28,6 +28,16 @@ history is in git.
   older one (`rx_link_has_ppm()`). `RX_PASS` still decodes S.BUS and SUMD
   only, and no screen offers bus 7 yet. Every stop and safety rule of the
   receiver line is unchanged.
+- RECEIVER: PPM (pulse-position modulation) sum signal as a bus, 4 to 16
+  channels, for an IOmcu of link 4.57 or later. The bus list ends with PPM and
+  `rx_bus` takes 8; AUTO tries PPM last, so a lap is 3.6s; an older IOmcu gets
+  no PPM in the order, and a tap on the dimmed row gives a notice and chooses
+  nothing. PPM has no failsafe flag (`No failsafe flag on PPM.`), its silence
+  timeout is 100ms, BAD SLOT replaces BAD TAIL, and FRAMES DROPPED counts the
+  frames a lost or dropped record of edges cut. A frame of 14 to 16 channels
+  takes 2 blocks, so frames under 20ms exceed the 100 blocks a second the IOmcu
+  hands the panel: documented limit, no change to the edge format. RAW DATA
+  holds the slot widths. RX>PWM still decodes S.BUS and SUMD only.
 - Inlay creator: the STL holds no triangle without area and no normal of length 0 (a design of 6 elements with finger holes wrote 3 flat triangles with a zero normal); a plan label shows the whole name of every element, wrapped or turned for a narrow pocket, at 8px or more.
 - Configurator: plans the power node and the angle node. The variant "INA228
   read by" (A, the IOmcu; B, a power node over Bluetooth LE) moves the bus end

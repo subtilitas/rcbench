@@ -13,6 +13,7 @@ screen.
 | SUMD (Graupner HoTT) | UART, 8N1, not inverted, 115200 baud, one pin | received on a programming port of boards 1 and 2 and decoded on the panel |
 | CRSF (TBS Crossfire, ExpressLRS) | UART, 8N1, not inverted, 416666 baud, one pin, receiver to bench only | received on a programming port of boards 1 and 2 and decoded on the panel |
 | EX Bus (JETI) at 125000 baud (EX125) and 250000 baud (EX250) | UART, 8N1, not inverted, one pin, receiver to bench only | received on a programming port of boards 1 and 2 and decoded on the panel |
+| PPM (pulse-position modulation) sum signal | all channels on one wire, 4 to 16 channels of 700us to 2300us, one pin | received on a programming port of boards 1 and 2 with an IOmcu of link 4.57 or later and decoded on the panel ([PPM](#ppm)) |
 | iBUS, SRXL2 | UART, 8N1, one pin each | the IOmcu receives their bytes ([Receiver bus on a programming port](LinkRx.md)); the panel has no decoder for them |
 
 Every bus is one signal wire plus ground into an IOmcu pin. No external
@@ -42,10 +43,10 @@ to 4 are the programming ports PROGP01 to PROGP04 (GPIO 0, 13, 14 and 15).
    measured.
 4. The state block reads LIVE once frames arrive.
 
-The bus face lists AUTO, S.BUS, SUMD, CRSF, EX125 and EX250, and a tap on a row chooses the bus. While the bus is S.BUS the list ends with the S.BUS scale ([Scale](#scale)). A change
+The bus face lists AUTO, S.BUS, SUMD, CRSF, EX125, EX250 and PPM, and a tap on a row chooses the bus. PPM is offered only to an IOmcu of link 4.57 or later: with an older one the row is set apart in a dim colour, a tap on it chooses nothing and the notice reads `PPM needs an IOmcu of link 4.57 or later. Update the IOmcu.` While the bus is S.BUS the list ends with the S.BUS scale ([Scale](#scale)). A change
 of bus closes the line and opens it again with the new bus's baud, character
 format and input level. The setting `rx_bus` holds 0 for AUTO or a bus's
-number plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7), and `rx_port` holds the port, 0 to 3.
+number plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7, PPM 8), and `rx_port` holds the port, 0 to 3. Every choice in the bus face and the port face asks for a save.
 
 ### AUTO
 
@@ -54,11 +55,11 @@ after another on the chosen port and leaves a bus when it has had its turn:
 
 | Step | Rule |
 | --- | --- |
-| Order | S.BUS, SUMD, CRSF, EX250, EX125, then S.BUS again. Buses the panel does not decode are not tried |
+| Order | S.BUS, SUMD, CRSF, EX250, EX125, PPM, then S.BUS again. Buses the panel does not decode are not tried, and PPM is tried only on an IOmcu of link 4.57 or later. The lap is 3.6s with PPM and 3.0s without |
 | Turn | 600ms, counted from the moment the IOmcu reports the line open on the bus tried; no time counts while the line closes or opens |
 | Found | the decoder of the bus takes 3 frames after the turn began (frames counted before it, as on a return to the bus found earlier, do not count), and the frames with a right start and a wrong tail or CRC (BAD TAIL, BAD CRC) are at most one eighth of the frames taken |
 | Kept | a found bus stays open for as long as it sends |
-| Lost | the decoder reads silence (100ms on S.BUS and SUMD, 250ms on CRSF, 200ms on EX Bus) and 2000ms later the search begins again at S.BUS |
+| Lost | the decoder reads silence (100ms on S.BUS, SUMD and PPM, 250ms on CRSF, 200ms on EX Bus) and 2000ms later the search begins again at S.BUS |
 
 While a bus is on trial the BUS row reads `TRY SUMD`, and the state block
 names it: `Looking for the bus: trying SUMD.` When a bus is found the row
@@ -83,7 +84,11 @@ nothing is sent again and the search stands still until a tap or a choice. A
 change of port begins the search again at S.BUS.
 
 A decoder takes only frames with its own start and its own tail or CRC, so a
-stream of one bus gives no frame on the decoder of another. S.BUS carries no
+stream of one bus gives no frame on the decoder of another. The PPM decoder
+takes the line's bytes as edges: the first slot of a UART stream is under
+700us, so it drops the frame and counts it in BAD SLOT. PPM is found after 2
+frames that lock the channel count and 3 more that count, 5 frames: 100ms to
+200ms at 18ms to 40ms frames, inside the 600ms turn. S.BUS carries no
 checksum: its frames are accepted by the footer byte (low nibble 0 or 4)
 alone, which the 1 to 8 rule above holds against a line read at the wrong baud.
 SUMD and iBUS share the line format (115200 baud, 8N1); they are told apart by
@@ -104,7 +109,8 @@ block opens the line again.
 The RECEIVER screen shows up to sixteen channels with history, the two digital
 channels of S.BUS, the frame rate and the counters (frames, resyncs, bad footers
 or bad CRCs, LINE ERR). On CRSF the receiver's link report takes the place of
-the digital channels. A bus whose frames hold fewer channels leaves the lanes
+the digital channels. On PPM the counter FRAMES DROPPED takes their place and
+the bad-frame counter reads BAD SLOT. A bus whose frames hold fewer channels leaves the lanes
 past them empty. The state block shows one of:
 
 | State | Meaning | Action |
@@ -112,12 +118,12 @@ past them empty. The state block shows one of:
 | LIVE | frames arriving, transmitter received | values are valid |
 | FRAME LOST | this frame did not arrive intact | occasional at range; frequent on the bench indicates wiring or decoder |
 | FAILSAFE | the receiver has lost the transmitter and is sending its failsafe values | treat as stop; the values are well-formed but are not valid transmitter commands |
-| NO SIGNAL | no frame within the bus's timeout (100ms on S.BUS and SUMD, 250ms on CRSF, 200ms on EX Bus), or the line is not listening; the line under the word says why | receiver power, wiring, port; a tap on the word after a stop or a refusal |
+| NO SIGNAL | no frame within the bus's timeout (100ms on S.BUS, SUMD and PPM, 250ms on CRSF, 200ms on EX Bus), or the line is not listening; the line under the word says why | receiver power, wiring, port; a tap on the word after a stop or a refusal |
 
 LINE ERR sums the bytes with a parity or framing error, the bytes lost on the
 line and the records the IOmcu could not hold, since the line opened. None of
 them switches an output off. The silence timeouts are 100ms for S.BUS, iBUS,
-SUMD and SRXL2, 250ms for CRSF and 200ms for EX Bus.
+SUMD, SRXL2 and PPM, 250ms for CRSF and 200ms for EX Bus.
 
 A receiver in failsafe sends sixteen plausible, smoothly moving channel values.
 To check a receiver's failsafe behaviour, switch the transmitter off and watch
@@ -155,6 +161,13 @@ the receiver's bytes are wrong (PARITY, FRAMING) or the line or the panel
 dropped them (LOST, DROPPED).
 
 ![RAW DATA with the line counters](img/analyser-raw-lineerr.png)
+
+On PPM the bytes are not line bytes: the byte count line reads `37 bytes:
+slot widths in us, sync, mark, polarity` and the grid holds the newest frame as
+2 bytes a slot, low byte first, for each channel, then the sync slot, the mark
+width and one polarity byte (1 when the mark is the low level). A frame of 16
+channels is 37 bytes, a frame of 8 channels 21. BYTES counts the line's bytes,
+2 for each edge.
 
 The blocks of RAW DATA have places of their own: the byte grid in the left
 278px from body y 112, the list of the outputs the receiver drives
@@ -255,6 +268,79 @@ The decoder (`protocols/sumd`) is written from that document.
 - The channel count is a receiver setting. A receiver set to 2 channels sends
   2-word frames, and the lanes past CH02 stay empty.
 
+## PPM
+
+PPM (pulse-position modulation) sum puts all channels on one wire. A frame is
+a run of slots. Each slot starts with a mark, a short pulse of fixed width, and
+ends where the next slot's mark starts; the slot's length is the channel's
+pulse width. A longer sync slot closes the frame. The bench measures a slot from
+one rising edge to the next, so the mark's level does not matter: a positive
+signal (mark high) and a negative one (mark low) give the same slots, and the
+RAW DATA bytes name the polarity found.
+
+There is no specification of the signal. The decoder (`protocols/ppmin`) is
+written from two public pages, Wikipedia's article "Pulse-position modulation"
+and the EdgeTX manual, and from the project's own brief; no other
+implementation was read. The pages give a frame of about 22.5ms that "can vary",
+a mark of 0.3ms and the names of a transmitter's settings (frame length, pulse
+length, polarity), and no numbers for the rest. Every limit below is chosen:
+
+| Rule | Value | Result |
+| --- | --- | --- |
+| Channels in a frame | 4 to 16 | a frame outside it is dropped, BAD SLOT |
+| Channel slot | 700us to 2300us | a slot outside it, or from 2301us to 2699us, drops the frame, BAD SLOT |
+| Sync slot | 2700us or more | closes the frame |
+| Shortest interval between two edges | 20us | a shorter one drops the frame, RESYNC |
+| Two edges of one level in a row | | a missed edge: the frame is dropped, RESYNC |
+| Channel count | the same in 2 frames in a row before the first is shown; a new count needs 3 frames in a row | a frame with another count while locked is dropped, BAD SLOT |
+
+The signal carries no check value, so the lock on the channel count is the
+check: a missed edge merges two slots and a spurious pulse splits one, and either
+changes the count. Two merges and two splits in one frame that leave the count
+unchanged are not found (not measured). The first frame is shown from the third
+frame of a stream. Channel 1 of a shown frame is one frame old (18ms to 40ms)
+plus up to 2ms.
+
+The IOmcu times the edges with a resolution of 1us and sends each edge as 2
+bytes ([The PPM bus](LinkRx.md#the-ppm-bus-bus-7-from-457)); a slot is the
+difference of two stamps. The accuracy on the wire is not measured, and neither
+is the edge jitter of a transmitter.
+
+- Wire: one pin, input only, 3.3V logic, pulled up while the bus is open. With
+  nothing connected the line is high, no edge arrives and the screen reads NO
+  SIGNAL. The pin takes 5.0V at most; a source above that needs your own
+  divider, the carrier has none. Every pin of J1 has a 120Ω series resistor.
+  The level of a transmitter's trainer jack is not known: measure it before you
+  connect it.
+- IOmcu: PPM needs link 4.57 or later. With an older IOmcu the panel sends no
+  OPEN and no REFORMAT for bus 7, the bus list does not offer PPM, AUTO does
+  not try it, and a stored choice of PPM reads NO SIGNAL with `This IOmcu takes
+  no PPM. Update it.`
+- Failsafe: PPM has no failsafe flag, and the state line under LIVE reads
+  `No failsafe flag on PPM.` A receiver in failsafe does one of two things, set
+  in the receiver: it stops the pulses, and the screen reads NO SIGNAL 100ms
+  after the last frame; or it keeps sending the last or a set position, and the
+  screen reads LIVE. To check, switch the transmitter off and see which.
+- Counters: FRAMES counts frames shown. RESYNC counts frames dropped for an
+  interval under 20us or a missed edge. BAD SLOT counts frames dropped for a
+  slot outside its range or a channel count the lock does not hold. FRAMES
+  DROPPED counts frames in progress that a lost or dropped record of edges cut;
+  LINE ERR counts the records (LOST, DROPPED).
+- Block rate: the IOmcu hands the panel at most 100 blocks a second. An edge
+  is 2 bytes, a frame of n channels has 2 (n + 1) edges, 4 (n + 1) bytes, and a
+  record holds at most 56 bytes. A frame of up to 13 channels is one record and
+  one block a frame; a frame of 14 to 16 channels is two blocks. 8 channels are
+  44 blocks a second at 22.5ms frames and 56 at 18ms. 16 channels are 111 blocks
+  a second at 18ms frames, 89 at 22.5ms and 50 at 40ms. A signal of 14 to 16
+  channels with frames shorter than 20ms is above the budget: the queue fills,
+  whole records are dropped, the frames they belong to are not shown, RATE reads
+  less than the transmitter's rate and FRAMES DROPPED counts them. The edge
+  format is the same for every channel count, so the limit is the number of
+  channels and the frame length: keep a signal of 14 to 16 channels at frames of
+  20ms or longer. The figures are computed from the record size and not measured
+  on hardware.
+- RX>PWM does not decode PPM: the pass-through is refused on PPM.
+
 ## Receiver to PWM outputs
 
 From link protocol 4.55 the IOmcu can decode the line of an S.BUS or a SUMD
@@ -308,7 +394,7 @@ role. OFF while armed is always taken: the mapped outputs go back to the
 bench at rest. Boards 3 and 4 and an IOmcu before 4.55
 do not offer the page.
 
-Limits: CRSF, EX Bus and the automatic bus choice are not decoded on the IOmcu;
+Limits: CRSF, EX Bus, PPM and the automatic bus choice are not decoded on the IOmcu;
 the list on OUTPUTS reaches bank channels 1 to 8 of the first OUTPUTS page;
 the pulse timing on a pin, the latency figures and the behaviour on a
 receiver and a servo are not measured.

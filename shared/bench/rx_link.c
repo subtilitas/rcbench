@@ -708,6 +708,7 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
     } else {
         out->silent = true;
     }
+    out->ppm = l->has_ppm;
     out->have = l->have;
     out->gen = l->gen;
     out->frame = l->frame;

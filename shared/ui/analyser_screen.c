@@ -156,6 +156,7 @@ static struct {
     uint8_t  refusal;  /**< the last OPEN's link_rx_ref_t */
     uint8_t  bus;  /**< the bus the feed names, an rxbus_id_t */
     uint8_t       auto_state;  /**< the bus search, an rxbus_auto_state_t */
+    bool          ppm;  /**< the IOmcu takes PPM (link 4.57 or later) */
     bool          link_have;  /**< the bus's link report is fresh */
     rxbus_link_t  link;  /**< that report */
     bool     fed;  /**< a feed was taken since the screen was reset */
@@ -295,6 +296,16 @@ static sbus_scale_t scale_id(void)
 
     return (v < 0 || v >= (int)SBUS_SCALE_COUNT) ? SBUS_SCALE_DEFAULT
                                                  : (sbus_scale_t)v;
+}
+
+/**
+ * @brief Whether PPM may be chosen: the IOmcu takes it, or the link has not
+ *        said otherwise (no feed yet, or no IOmcu answering).
+ * @return false while an IOmcu that answers is before link 4.57.
+ */
+static bool ppm_offered(void)
+{
+    return !s.fed || s.status == (uint8_t)RX_LINK_S_DOWN || s.ppm;
 }
 
 /** @brief Whether the bus list offers the scale: the bus shown is S.BUS. */
@@ -460,6 +471,14 @@ static const char *list_text(int i, char *buf, size_t n)
     return rxbus_name(ids[i - 1]);
 }
 
+/** @brief Whether entry @p i of the open bus list is PPM. */
+static bool list_is_ppm(int i)
+{
+    rxbus_id_t ids[RXBUS_COUNT];
+
+    return i > 0 && i <= bus_entries(ids) && ids[i - 1] == RXBUS_PPM;
+}
+
 /** @brief Whether entry @p i of the open list is the choice in force. */
 static bool list_chosen(int i)
 {
@@ -507,6 +526,12 @@ static void list_pick(int i)
     } else if (i == 0) {
         settings_set(SET_RX_BUS, (float)RXBUS_CHOICE_AUTO);
     } else if (i > 0 && i <= bus_entries(ids)) {
+        if (list_is_ppm(i) && !ppm_offered()) {
+            /* An IOmcu before 4.57 refuses bus 7: nothing is chosen. */
+            ui_action_refused(TR(AN_PPM_NOT_OFFERED));
+            list_set(false, false);
+            return;
+        }
         settings_set(SET_RX_BUS, (float)((unsigned)ids[i - 1] + 1u));
     }
     settings_request_save();
@@ -527,6 +552,7 @@ void analyser_screen_push(const sbus_frame_t *frame,
         return;
     }
     memset(&f, 0, sizeof(f));
+    memset(&st, 0, sizeof(st));
     for (unsigned i = 0; i < SBUS_CHANNELS; ++i) {
         f.us[i] = sbus_to_us(scale_id(), frame->channel[i]);
         f.raw[i] = frame->channel[i];
@@ -590,8 +616,9 @@ void analyser_screen_feed(const rx_link_feed_t *feed)
         s.fed = true;
         ++s.rev;
     }
-    if (s.auto_state != feed->auto_state) {
+    if (s.auto_state != feed->auto_state || s.ppm != feed->ppm) {
         s.auto_state = feed->auto_state;
+        s.ppm = feed->ppm;
         ++s.rev;
     }
     /* The link report arrives beside the frames and changes on its own. */
@@ -607,7 +634,8 @@ void analyser_screen_feed(const rx_link_feed_t *feed)
      * byte dropped in the search is shown at once. */
     if (feed->stats.frames != s.stats.frames
         || feed->stats.resyncs != s.stats.resyncs
-        || feed->stats.bad_tail != s.stats.bad_tail) {
+        || feed->stats.bad_tail != s.stats.bad_tail
+        || feed->stats.cut != s.stats.cut) {
         s.stats = feed->stats;
         ++s.rev;
     }
@@ -885,6 +913,9 @@ static void tick(float dt_s)
  */
 static const char *tail_label(void)
 {
+    if (shown_bus() == RXBUS_PPM) {
+        return TR(AN_STAT_BAD_SLOT);
+    }
     return rxbus_tail_is_crc(shown_bus()) ? TR(AN_STAT_BAD_CRC)
                                           : TR(AN_STAT_BAD_TAIL);
 }
@@ -948,6 +979,7 @@ static const char *why_text(void)
         case LINK_RX_REF_HELD:   return TR(AN_WHY_HELD);
         case LINK_RX_REF_UNSAFE: return TR(AN_WHY_UNSAFE);
         case LINK_RX_REF_NO_PIN: return TR(AN_WHY_NO_PIN);
+        case LINK_RX_REF_BUS:    return TR(AN_WHY_NO_PPM);
         default:                 return TR(AN_WHY_REFUSED);
         }
     case RX_LINK_S_RUN:
@@ -963,6 +995,7 @@ static const char *why_text(void)
     return s.silent        ? TR(AN_WHY_SILENT)
          : s.frame.failsafe   ? TR(AN_WHY_FAILSAFE)
          : s.frame.frame_lost ? TR(AN_WHY_LOST)
+         : shown_bus() == RXBUS_PPM ? TR(AN_WHY_LIVE_PPM)
                               : TR(AN_WHY_LIVE);
 }
 
@@ -1078,6 +1111,22 @@ static void draw_link(gfx_canvas_t *c)
 }
 
 /**
+ * @brief PPM's own counter, in the place the digital channels take on S.BUS:
+ *        the frames dropped because a record of edges was lost or dropped.
+ * @param c The canvas.
+ */
+static void draw_cut(gfx_canvas_t *c)
+{
+    char buf[24];
+
+    gfx_hline(c, RCARD_X + 12, RULE2_Y, RCARD_W - 24,
+              ui_theme_color(UI_C_EDGE));
+    snprintf(buf, sizeof(buf), "%u", (unsigned)s.stats.cut);
+    stat_at(c, DIG_Y - 2, TR(AN_STAT_CUT),
+            s.status == (uint8_t)RX_LINK_S_RUN ? buf : "---");
+}
+
+/**
  * @brief The state card: the state, the bus and its counters, and the two
  *        digital channels, lit while set.
  * @param c The canvas.
@@ -1122,6 +1171,8 @@ static void draw_right(gfx_canvas_t *c)
     if (!rxbus_digital(shown_bus())) {
         if (rxbus_has_link(shown_bus())) {
             draw_link(c);
+        } else if (shown_bus() == RXBUS_PPM) {
+            draw_cut(c);
         }
         return;
     }
@@ -1181,6 +1232,16 @@ static void draw_list(gfx_canvas_t *c)
     }
     ui_choice_list(c, list_box());
     for (int i = 0; i < list_count(); ++i) {
+        if (!s.list_port && !ppm_offered() && list_is_ppm(i)) {
+            /* Not offered: the row is set sunk, its text dim. */
+            const gfx_rect_t r = list_row(i);
+
+            gfx_fill_rect(c, r.x, r.y, r.w, r.h,
+                          ui_theme_color(UI_C_PANEL_SUNK));
+            gfx_text(c, r.x + 12, r.y + (r.h - 24) / 2, rxbus_name(RXBUS_PPM),
+                     AN_FONT_BODY, ui_theme_color(UI_C_TEXT_FAINT), 1);
+            continue;
+        }
         ui_choice_row(c, list_row(i), list_text(i, buf, sizeof(buf)),
                       list_chosen(i),
                       s.press == PR_LIST && s.press_row == i);

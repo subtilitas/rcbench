@@ -54,8 +54,8 @@ static unsigned render_rxbus_us(unsigned t, unsigned ch)
 /**
  * @brief Whether @p view is one of these.
  * @param view The view's name.
- * @return true for analyser-sumd, analyser-crsf, analyser-exbus and the two
- *         AUTO views: analyser-auto (a bus on trial, no frame yet) and
+ * @return true for analyser-sumd, analyser-crsf, analyser-exbus, analyser-ppm
+ *         and the two AUTO views: analyser-auto (a bus on trial, no frame yet) and
  *         analyser-auto-found (a bus found and live).
  */
 static bool render_rxbus_view(const char *view)
@@ -63,6 +63,7 @@ static bool render_rxbus_view(const char *view)
     return strcmp(view, "analyser-sumd") == 0
            || strcmp(view, "analyser-crsf") == 0
            || strcmp(view, "analyser-exbus") == 0
+           || strcmp(view, "analyser-ppm") == 0
            || strcmp(view, "analyser-auto") == 0
            || strcmp(view, "analyser-auto-found") == 0;
 }
@@ -78,7 +79,54 @@ static rxbus_id_t render_rxbus_id(const char *view)
         || strcmp(view, "analyser-auto") == 0) {
         return RXBUS_EXBUS_FAST;
     }
+    if (strcmp(view, "analyser-ppm") == 0) {
+        return RXBUS_PPM;
+    }
     return strcmp(view, "analyser-crsf") == 0 ? RXBUS_CRSF : RXBUS_SUMD;
+}
+
+/**
+ * @brief One edge of a PPM signal as the two bytes the line carries.
+ * @param out   Receives them.
+ * @param level The level after the edge.
+ * @param delta The interval since the edge before, us.
+ */
+static void render_rxbus_edge(uint8_t *out, bool level, unsigned delta)
+{
+    out[0] = (uint8_t)(delta & 0xFFu);
+    out[1] = (uint8_t)(((delta >> 8) & 0x7Fu) | (level ? 0x80u : 0u));
+}
+
+/**
+ * @brief Frame @p t of a PPM signal as edges: 8 channels, a mark of 300us, a
+ *        frame of 22.5ms; the first frame starts with the edge that has no
+ *        edge before it.
+ * @param t   The frame.
+ * @param out Receives the bytes.
+ * @param cap Room.
+ * @return Bytes written.
+ */
+static size_t render_rxbus_ppm_wire(unsigned t, uint8_t *out, size_t cap)
+{
+    unsigned sum = 0u;
+    size_t n = 0u;
+
+    if (t == 0u && cap >= 2u) {
+        render_rxbus_edge(out, true, 32767u);
+        n = 2u;
+    }
+    for (unsigned i = 0u; i < 9u && n + 4u <= cap; ++i) {
+        unsigned slot = 22500u - sum;
+
+        if (i < 8u) {
+            slot = render_rxbus_us(t, i);
+            sum += slot;
+        }
+        render_rxbus_edge(out + n, false, 300u);
+        render_rxbus_edge(out + n + 2u, true, slot - 300u);
+        n += 4u;
+    }
+    return n;
 }
 
 /**
@@ -94,6 +142,9 @@ static size_t render_rxbus_wire(const char *view, unsigned t, uint8_t *out,
 {
     sumd_frame_t f;
 
+    if (render_rxbus_id(view) == RXBUS_PPM) {
+        return render_rxbus_ppm_wire(t, out, cap);
+    }
     if (render_rxbus_id(view) == RXBUS_CRSF) {
         uint16_t ticks[CRSF_CHANNELS];
         uint8_t pay[CRSF_PAYLOAD_MAX];
@@ -141,6 +192,7 @@ static void render_rxbus_pose(const char *view)
     settings_set(SET_RX_BUS, search ? 0.0f : (float)((unsigned)id + 1u));
     memset(&feed, 0, sizeof(feed));
     feed.status = (uint8_t)RX_LINK_S_RUN;
+    feed.ppm = true;
     feed.bus = (uint8_t)id;
     feed.open_bus = (uint8_t)id;
     if (strcmp(view, "analyser-auto") == 0) {
@@ -193,6 +245,11 @@ static void render_rxbus_pose(const char *view)
                 analyser_screen_feed(&feed);
             }
         }
+    }
+    if (id == RXBUS_PPM) {
+        /* A record the IOmcu dropped cut 3 frames during the run. */
+        feed.stats.cut = 3u;
+        analyser_screen_feed(&feed);
     }
 }
 

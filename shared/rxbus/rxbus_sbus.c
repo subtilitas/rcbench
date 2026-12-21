@@ -93,6 +93,7 @@ static void sbus_stats(const rxbus_t *b, rxbus_stats_t *out)
     out->frames = s->dec.frames;
     out->resyncs = s->dec.resyncs;
     out->bad_tail = s->dec.bad_footer;
+    out->cut = 0u;
 }
 
 /**

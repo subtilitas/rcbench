@@ -14,22 +14,22 @@
 static rxbus_id_t step(rxbus_auto_t *a, uint32_t now, bool running,
                        uint32_t frames, bool silent)
 {
-    const rxbus_auto_in_t in = { now, running, frames, 0u, silent };
+    const rxbus_auto_in_t in = { now, running, frames, 0u, silent, false };
 
     return rxbus_auto_step(a, &in);
 }
 
 TEST_CASE(the_order_is_the_decoded_buses_in_a_fixed_sequence)
 {
-    CHECK_EQ(rxbus_auto_count(), 5u);
-    CHECK_EQ(rxbus_auto_at(0u), RXBUS_SBUS);
-    CHECK_EQ(rxbus_auto_at(1u), RXBUS_SUMD);
-    CHECK_EQ(rxbus_auto_at(2u), RXBUS_CRSF);
-    CHECK_EQ(rxbus_auto_at(3u), RXBUS_EXBUS_FAST);
-    CHECK_EQ(rxbus_auto_at(4u), RXBUS_EXBUS);
-    CHECK_EQ(rxbus_auto_at(5u), RXBUS_SBUS);   /* past the end */
-    for (unsigned i = 0u; i < rxbus_auto_count(); ++i) {
-        CHECK(rxbus_decoded(rxbus_auto_at(i)));
+    CHECK_EQ(rxbus_auto_count(false), 5u);
+    CHECK_EQ(rxbus_auto_at(0u, false), RXBUS_SBUS);
+    CHECK_EQ(rxbus_auto_at(1u, false), RXBUS_SUMD);
+    CHECK_EQ(rxbus_auto_at(2u, false), RXBUS_CRSF);
+    CHECK_EQ(rxbus_auto_at(3u, false), RXBUS_EXBUS_FAST);
+    CHECK_EQ(rxbus_auto_at(4u, false), RXBUS_EXBUS);
+    CHECK_EQ(rxbus_auto_at(5u, false), RXBUS_SBUS);   /* past the end */
+    for (unsigned i = 0u; i < rxbus_auto_count(false); ++i) {
+        CHECK(rxbus_decoded(rxbus_auto_at(i, false)));
     }
 }
 
@@ -125,7 +125,7 @@ TEST_CASE(three_frames_find_a_bus_and_two_do_not)
 TEST_CASE(frames_with_wrong_tails_outnumbering_the_right_ones_find_no_bus)
 {
     rxbus_auto_t a;
-    rxbus_auto_in_t in = { 0u, true, 0u, 0u, true };
+    rxbus_auto_in_t in = { 0u, true, 0u, 0u, true, false };
 
     rxbus_auto_reset(&a);
     (void)rxbus_auto_step(&a, &in);
@@ -181,7 +181,7 @@ TEST_CASE(a_return_to_the_bus_found_before_starts_from_zero_evidence)
 TEST_CASE(a_missing_input_changes_nothing_and_a_fall_of_the_bad_count_counts_from_zero)
 {
     rxbus_auto_t a;
-    rxbus_auto_in_t in = { 0u, true, 40u, 9u, true };
+    rxbus_auto_in_t in = { 0u, true, 40u, 9u, true, false };
 
     rxbus_auto_reset(&a);
     CHECK_EQ(rxbus_auto_step(&a, NULL), RXBUS_SBUS);
@@ -251,7 +251,7 @@ TEST_CASE(random_receivers_never_find_a_silent_bus_and_every_bus_gets_a_trial)
 
             if (t >= seg_end) {
                 mode = (int)(rnd(&r) % 3u);
-                talks = rxbus_auto_at(rnd(&r) % rxbus_auto_count());
+                talks = rxbus_auto_at(rnd(&r) % rxbus_auto_count(false), false);
                 seg_end = t + 500u + rnd(&r) % 6000u;
                 asked_mask = 0u;
                 mask_from = t;
@@ -301,8 +301,8 @@ TEST_CASE(random_receivers_never_find_a_silent_bus_and_every_bus_gets_a_trial)
             if (a.state == RXBUS_AUTO_TRYING && t - mask_from > 5u * 700u + 100u) {
                 unsigned all = 0u;
 
-                for (unsigned i = 0u; i < rxbus_auto_count(); ++i) {
-                    all |= 1u << rxbus_auto_at(i);
+                for (unsigned i = 0u; i < rxbus_auto_count(false); ++i) {
+                    all |= 1u << rxbus_auto_at(i, false);
                 }
                 if (mode != 1 || talks == RXBUS_COUNT) {
                     CHECK_EQ(asked_mask & all, all);
@@ -417,6 +417,100 @@ TEST_CASE(the_32_bit_clock_wraps_inside_a_dwell_and_inside_a_silence)
     CHECK_EQ(a.state, RXBUS_AUTO_TRYING);
 }
 
+/* One pass on an IOmcu that takes PPM. */
+static rxbus_id_t step_ppm(rxbus_auto_t *a, uint32_t now, bool running,
+                           uint32_t frames, bool silent)
+{
+    const rxbus_auto_in_t in = { now, running, frames, 0u, silent, true };
+
+    return rxbus_auto_step(a, &in);
+}
+
+TEST_CASE(ppm_is_the_last_of_the_order_and_only_where_the_iomcu_takes_it)
+{
+    CHECK_EQ(rxbus_auto_count(true), 6u);
+    CHECK_EQ(rxbus_auto_at(4u, true), RXBUS_EXBUS);
+    CHECK_EQ(rxbus_auto_at(5u, true), RXBUS_PPM);
+    CHECK_EQ(rxbus_auto_at(6u, true), RXBUS_SBUS);   /* past the end */
+    CHECK_EQ(rxbus_auto_count(false), 5u);
+    CHECK_EQ(rxbus_auto_at(5u, false), RXBUS_SBUS);  /* no PPM: past the end */
+    for (unsigned i = 0u; i < rxbus_auto_count(false); ++i) {
+        CHECK(rxbus_auto_at(i, false) != RXBUS_PPM);
+    }
+}
+
+/* Ends the turn of the bus asked: 600ms after the line was seen open on it.
+ * @p t is when the turn began and moves to when the next one does. */
+static rxbus_id_t turn(rxbus_auto_t *a, uint32_t *t)
+{
+    CHECK_EQ(rxbus_auto_step(a, &(rxbus_auto_in_t){ *t + 599u, true, 0u, 0u,
+                                                    true, true }),
+             rxbus_auto_bus(a));
+    *t += 600u;
+    {
+        const rxbus_id_t next = step_ppm(a, *t, true, 0u, true);
+
+        /* The next pass is the first on the new bus: its turn begins. */
+        (void)step_ppm(a, *t, true, 0u, true);
+        return next;
+    }
+}
+
+TEST_CASE(a_lap_with_ppm_asks_it_after_ex125_and_starts_again_at_sbus)
+{
+    rxbus_auto_t a;
+    const rxbus_id_t want[] = {
+        RXBUS_SUMD, RXBUS_CRSF, RXBUS_EXBUS_FAST, RXBUS_EXBUS, RXBUS_PPM,
+        RXBUS_SBUS, RXBUS_SUMD,
+    };
+    uint32_t t = 0u;
+
+    rxbus_auto_reset(&a);
+    (void)step_ppm(&a, t, true, 0u, true);
+    for (unsigned i = 0u; i < sizeof(want) / sizeof(want[0]); ++i) {
+        CHECK_EQ(turn(&a, &t), want[i]);
+    }
+    /* 6 turns of 600ms make the lap of 3.6s. */
+    CHECK_EQ(a.tried, 7u);
+    CHECK_EQ(t, 4200u);
+}
+
+TEST_CASE(ppm_is_found_by_3_frames_and_kept)
+{
+    rxbus_auto_t a;
+    uint32_t t = 0u;
+
+    rxbus_auto_reset(&a);
+    (void)step_ppm(&a, t, true, 0u, true);
+    for (unsigned i = 0u; i < 5u; ++i) {
+        (void)turn(&a, &t);
+    }
+    CHECK_EQ(rxbus_auto_bus(&a), RXBUS_PPM);
+    CHECK_EQ(step_ppm(&a, t + 200u, true, 2u, false), RXBUS_PPM);
+    CHECK_EQ(a.state, RXBUS_AUTO_TRYING);
+    CHECK_EQ(step_ppm(&a, t + 300u, true, 3u, false), RXBUS_PPM);
+    CHECK_EQ(a.state, RXBUS_AUTO_FOUND);
+    /* Kept while it sends: no turn ends it. */
+    CHECK_EQ(step_ppm(&a, t + 5000u, true, 90u, false), RXBUS_PPM);
+}
+
+TEST_CASE(an_iomcu_that_stops_taking_ppm_ends_the_search_on_it)
+{
+    rxbus_auto_t a;
+    uint32_t t = 0u;
+
+    rxbus_auto_reset(&a);
+    (void)step_ppm(&a, t, true, 0u, true);
+    for (unsigned i = 0u; i < 5u; ++i) {
+        (void)turn(&a, &t);
+    }
+    CHECK_EQ(rxbus_auto_bus(&a), RXBUS_PPM);
+    /* The link came up with an older IOmcu: the order has 5 buses. */
+    CHECK_EQ(step(&a, t + 100u, true, 0u, true), RXBUS_SBUS);
+    CHECK_EQ(rxbus_auto_bus(&a), RXBUS_SBUS);
+    CHECK_EQ(a.start_ms, t + 100u);          /* S.BUS's turn begins now */
+}
+
 int main(void)
 {
     RUN(the_order_is_the_decoded_buses_in_a_fixed_sequence);
@@ -435,5 +529,9 @@ int main(void)
     RUN(a_found_bus_is_lost_after_2000ms_of_silence_and_the_search_restarts);
     RUN(a_frame_in_the_silence_starts_its_count_again);
     RUN(the_32_bit_clock_wraps_inside_a_dwell_and_inside_a_silence);
+    RUN(ppm_is_the_last_of_the_order_and_only_where_the_iomcu_takes_it);
+    RUN(a_lap_with_ppm_asks_it_after_ex125_and_starts_again_at_sbus);
+    RUN(ppm_is_found_by_3_frames_and_kept);
+    RUN(an_iomcu_that_stops_taking_ppm_ends_the_search_on_it);
     return test_summary("rxbus_auto");
 }

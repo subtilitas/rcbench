@@ -909,7 +909,8 @@ TEST_CASE(every_state_line_fits_the_three_rows_of_the_state_card)
                                  TX_AN_WHY_REFUSED, TX_AN_WHY_NO_REPLY, TX_AN_WHY_STOPPED,
                                  TX_AN_WHY_NOT_BACK, TX_AN_WHY_SILENT,
                                  TX_AN_WHY_FAILSAFE, TX_AN_WHY_LOST,
-                                 TX_AN_WHY_LIVE };
+                                 TX_AN_WHY_LIVE, TX_AN_WHY_LIVE_PPM,
+                                 TX_AN_WHY_NO_PPM };
 
     for (int lang = 0; lang < 2; ++lang) {
         ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
