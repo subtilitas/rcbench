@@ -3675,7 +3675,7 @@ TEST nur an diesem Port ([TEST](#test)) mit den Stufen, Grenzen und HV
 SERVO von SERVO > TEST und öffnet SERVOMODUL auf dem Tab TEST. Dort
 zeigt sich der Lauf, STOP TEST stoppt ihn beim Drücken, und seine
 Dateien NTESTnnn werden geschrieben. Die Zeile PORT der READY-Karte
-nennt, was SERVO NODE > TEST ablehnt; METER liest `MODUL S3`, SCHIENE
+nennt, was SERVO NODE > TEST ablehnt; METER liest `MODUL S3`, MODULSCH.
 die Schiene, die der Lauf selbst einschaltet und einstellt.
 
 LIMIT RUN und RUDDER AUTO lesen und programmieren das Servo auf der
