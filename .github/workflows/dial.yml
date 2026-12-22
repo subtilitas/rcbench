@@ -114,6 +114,14 @@ jobs:
             exit 1
           fi
 
+      # What the builds compiled is in the folders a change of which starts
+      # this workflow.  Not for a release: its tag can be older than the tool.
+      - name: The path table of CI covers these builds
+        if: inputs.ref == ''
+        run: |
+          python3 tools/ci_changes.py --covers dial firmware/dial/build
+          python3 tools/ci_changes.py --covers dial firmware/dial/build-k518
+
       - name: Name the images by version
         run: |
           # MAJOR.MINOR.PATCH, or MAJOR.MINOR.PATCH-rcN for a release

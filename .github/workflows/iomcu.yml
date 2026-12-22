@@ -1,0 +1,389 @@
+name: IOmcu images
+
+# The IOmcu's firmware (firmware/iomcu) on pico-sdk 2.3.0, in three parallel
+# jobs, one for each group of boards:
+#
+# - module: the RP2350-CAN module's image and its logic analyser image; in
+#   CI (continuous integration) also the trace build and the console build;
+# - carriers: the rbmod carrier's image and its logic analyser image; in CI
+#   also the remote servo node's (rsn);
+# - rsn9: the rsn9 carrier's image and its console image.
+#
+# Called by ci.yml, which builds everything, and by release.yml, which
+# publishes: `release` leaves out the builds no release carries, and the
+# steps of the others are the same.  Every image's stacks and SRAM are
+# checked in both.
+#
+# Artifacts: iomcu and iomcu-rbmod, each with the board's logic analyser
+# image; iomcu-rsn9; iomcu-rsn9-console; from CI also iomcu-console and
+# iomcu-rsn.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'The commit to build'
+        type: string
+        required: false
+        default: ''
+      release:
+        description: 'Build the images of a release only'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  PICO_SDK_TAG: '2.3.0'
+
+jobs:
+  iomcu:
+    name: IOmcu images (${{ matrix.boards }})
+    strategy:
+      fail-fast: false
+      matrix:
+        boards: [module, carriers, rsn9]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      # The .deb files are cached because the Azure mirror serves at about
+      # 50kB/s at times: gcc-arm-none-eabi (57.5MB) took 19min on one run.
+      # The key carries the runner image version, so a new image saves a fresh
+      # entry that starts from the previous one.
+      - name: Key for the toolchain packages
+        id: arm-keys
+        run: tools/install_arm_toolchain.sh cache-keys >> "$GITHUB_OUTPUT"
+
+      - name: Cache the toolchain packages
+        uses: actions/cache@v6
+        with:
+          path: ~/apt-arm/*.deb
+          key: ${{ steps.arm-keys.outputs.key }}
+          restore-keys: ${{ steps.arm-keys.outputs.restore }}
+
+      # Ubuntu's packaged toolchain rather than ARM's tarball: one line, and
+      # the RP2350's Cortex-M33 needs nothing newer.  Fallback if the package
+      # fails: ARM's 14.2 release, unpacked and put on PATH.
+      - name: Install the ARM toolchain
+        run: tools/install_arm_toolchain.sh install "$HOME/apt-arm"
+
+      # Pinned, and cached on the tag: the SDK (software development kit) is
+      # 400MB of checkout and does not change between runs unless this pin
+      # does.
+      - name: Cache the pico-sdk
+        id: sdk-cache
+        uses: actions/cache@v6
+        with:
+          path: pico-sdk
+          key: pico-sdk-${{ env.PICO_SDK_TAG }}
+
+      - name: Clone the pico-sdk
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 -b "$PICO_SDK_TAG" --recursive \
+            --shallow-submodules https://github.com/raspberrypi/pico-sdk.git
+
+      # The IO board's draft pin map against the functions the RP2350 has on
+      # each pin, read from the SDK's io_bank0.h.  Here because this job has
+      # the SDK.
+      - name: The pin map asks nothing the RP2350 cannot do
+        if: matrix.boards == 'module' && !inputs.release
+        run: python3 tools/pinmap_check.py hardware/docs/ioboard-pinmap-draft.json
+             --sdk pico-sdk
+
+      - name: Build
+        if: matrix.boards == 'module'
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build -G Ninja \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          cmake --build firmware/iomcu/build -j"$(nproc)"
+          ls -l firmware/iomcu/build/rcbench-iomcu.uf2 \
+                firmware/iomcu/build/rcbench-iomcu-install.uf2
+          sha256sum firmware/iomcu/build/rcbench-iomcu.uf2 \
+                    firmware/iomcu/build/rcbench-iomcu-install.uf2
+
+      # Core 0 runs main() on 4096 bytes with no guard under them, and an
+      # interrupt lands on the same stack.  Read out of the ELF: each core's
+      # deepest call chain, one interrupt, and 256 bytes, against its stack;
+      # and core 0's row in docs/Performance.md against this build.
+      - name: Each core's stack holds its deepest call chain and an interrupt
+        if: matrix.boards == 'module'
+        run: python3 tools/stack_check.py --iomcu firmware/iomcu/build
+             --check-doc
+
+      # The debug build that prints INA3221 CH1's samples is not released,
+      # and nothing else compiles its firmware side: built here so it keeps
+      # building, under the target's -Werror, with its two stacks checked
+      # as the released image's are.  The image above must hold none of it.
+      - name: The trace build compiles, and the released image has no trace
+        if: matrix.boards == 'module' && !inputs.release
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-trace -G Ninja \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DSENSE_TRACE=ON
+          cmake --build firmware/iomcu/build-trace -j"$(nproc)"
+          arm-none-eabi-nm firmware/iomcu/build-trace/rcbench-iomcu.elf \
+            | grep -q sense_trace_feed
+          if arm-none-eabi-nm firmware/iomcu/build/rcbench-iomcu.elf \
+              | grep -i sense_trace; then
+            echo "::error::the default image holds trace code"
+            exit 1
+          fi
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build-trace
+
+      # The bench console (docs/BenchConsole.md) is not released either: built
+      # here so it keeps building, with its two stacks checked.  The default
+      # image must hold none of it.
+      - name: The console build compiles, and the released image has no console
+        if: matrix.boards == 'module' && !inputs.release
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-console -G Ninja \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DIOMCU_CONSOLE=ON
+          cmake --build firmware/iomcu/build-console -j"$(nproc)"
+          arm-none-eabi-nm firmware/iomcu/build-console/rcbench-iomcu.elf \
+            | grep -q page_console_key
+          if arm-none-eabi-nm firmware/iomcu/build/rcbench-iomcu.elf \
+              | grep -iE 'page_console|console_hw|console_tunnel|ewline|oyline'; then
+            echo "::error::the default image holds console code"
+            exit 1
+          fi
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build-console
+
+      # The rbmod carrier's image (IOMCU_BOARD=rbmod): the same sources with
+      # the carrier's board identity, so each role starts on its soldered
+      # pin.  Its files carry the board's name, and its two stacks are
+      # checked as the module's are.
+      - name: The rbmod carrier's image
+        if: matrix.boards == 'carriers'
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-rbmod -G Ninja \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DIOMCU_BOARD=rbmod
+          cmake --build firmware/iomcu/build-rbmod -j"$(nproc)"
+          sha256sum firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.uf2 \
+                    firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-install.uf2
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build-rbmod
+
+      # The remote servo node's image (IOMCU_BOARD=rsn): the Core2350B's
+      # board identity, the stepping check and the POWER page.  No CAN
+      # controller on that board; its stacks are checked as the others are.
+      - name: The remote servo node's image
+        if: matrix.boards == 'carriers' && !inputs.release
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn -G Ninja \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DIOMCU_BOARD=rsn
+          cmake --build firmware/iomcu/build-rsn -j"$(nproc)"
+          sha256sum firmware/iomcu/build-rsn/rcbench-iomcu-rsn.uf2 \
+                    firmware/iomcu/build-rsn/rcbench-iomcu-rsn-install.uf2
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn
+
+      # The rsn9 carrier's image (IOMCU_BOARD=rsn9): an RP2354B on its own
+      # board header with 2MB flash (partitions-rsn9.json), the link on
+      # UART0 at GPIO 2 and 3, the VIN and RAIL sampler and the rail
+      # controller.  RAIL_EN goes high only on an A4 chip with the loop
+      # watchdog running (F10), at a request of the POWER page.  Its stacks
+      # are checked as the others are, and the sampler's handler, the USB
+      # status line (rsn9_kv.h) and the pass-through's capture are in it.
+      - name: The rsn9 carrier's image
+        if: matrix.boards == 'rsn9'
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9 -G Ninja \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DIOMCU_BOARD=rsn9
+          cmake --build firmware/iomcu/build-rsn9 -j"$(nproc)"
+          sha256sum firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.uf2 \
+                    firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-install.uf2
+          arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+            | grep -q ' adc_isr$'
+          arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+            | grep -q ' rsn9_kv_format$'
+          arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+            | grep -q ' pass_cap_start$'
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn9
+
+      # The rsn9 carrier's bring-up console (docs/BenchConsole.md, "The rsn9
+      # carrier's bring-up"), released as rcbench-iomcu-rsn9-console-<tag>.zip
+      # beside the rsn9 image.  It must hold its words; the rsn9 release
+      # image must hold no console word.  That the rsn9 images enable the
+      # loop watchdog (rule F10: RAIL_EN goes high only with it running) is
+      # a _Static_assert in main.c, so the build above fails without it.
+      # Its stacks are checked as the others are.
+      - name: The rsn9 console image
+        if: matrix.boards == 'rsn9'
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console -G Ninja \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DIOMCU_BOARD=rsn9 -DIOMCU_CONSOLE=ON
+          cmake --build firmware/iomcu/build-rsn9-console -j"$(nproc)"
+          sha256sum firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.uf2 \
+                    firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-install.uf2
+          arm-none-eabi-nm \
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf \
+            | grep -q ' rsn9_console_line$'
+          # The check below passes on a missing file, so the file is
+          # required first.
+          test -f firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
+          if arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+              | grep -E 'rsn9_console|page_console'; then
+            echo "::error::the rsn9 image holds console code"
+            exit 1
+          fi
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn9-console
+
+      # The images run from SRAM, and the rsn9 image once overflowed it by
+      # 18,988 bytes through a 32KiB alignment step.  Every image of the
+      # builds above keeps 4096 bytes between the end of .bss and the heap
+      # limit, and the rsn and rsn9 images, whose DMA rings sit at the top of
+      # the SRAM (firmware/iomcu/ld/), keep them after the largest step
+      # of .bss's alignment as well (tools/check_ram.py).
+      - name: Each IOmcu image keeps 4KiB of SRAM
+        run: |
+          python3 tools/check_ram.py --check firmware/iomcu/build*
+
+      # The logic analyser image (docs/LogicAnalyser.md#the-la-image): the
+      # builds of boards 1 and 2 make rcbench-iomcu-la beside the normal
+      # image.  Core 0's stack is checked in each; the normal images must
+      # hold none of the LA.
+      - name: The logic analyser image, and the normal images have no LA
+        env:
+          BOARDS: ${{ matrix.boards }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          cd firmware/iomcu
+          case "$BOARDS" in
+            module)
+              la=(build/rcbench-iomcu-la.elf)
+              normal=(build/rcbench-iomcu.elf)
+              if [ "$RELEASE" != true ]; then
+                la+=(build-console/rcbench-iomcu-la.elf)
+                normal+=(build-console/rcbench-iomcu.elf)
+              fi ;;
+            carriers)
+              la=(build-rbmod/rcbench-iomcu-rbmod-la.elf)
+              normal=(build-rbmod/rcbench-iomcu-rbmod.elf)
+              if [ "$RELEASE" != true ]; then
+                normal+=(build-rsn/rcbench-iomcu-rsn.elf)
+              fi ;;
+            rsn9)
+              la=()
+              normal=(build-rsn9/rcbench-iomcu-rsn9.elf) ;;
+          esac
+          for elf in "${la[@]}"; do
+            arm-none-eabi-nm "$elf" | grep -q la_run_pass
+            arm-none-eabi-nm "$elf" | grep -q la_page_ctl_write
+            python3 ../../tools/stack_check.py --iomcu "$elf"
+          done
+          for elf in "${normal[@]}"; do
+            # The check below passes on a missing file.
+            test -f "$elf"
+            if arm-none-eabi-nm "$elf" | grep -E ' (la_run_|la_cap_|la_hw_|la_page_|lap_)'; then
+              echo "::error::$elf holds logic analyser code"
+              exit 1
+            fi
+          done
+
+      # What the builds compiled is in the folders a change of which starts
+      # this workflow.  Not for a release: its tag can be older than the tool.
+      - name: The path table of CI covers these builds
+        if: "!inputs.release"
+        run: |
+          for build in firmware/iomcu/build*; do
+            python3 tools/ci_changes.py --covers iomcu-images "$build"
+          done
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.boards == 'module'
+        with:
+          name: iomcu
+          path: |
+            firmware/iomcu/build/rcbench-iomcu.uf2
+            firmware/iomcu/build/rcbench-iomcu-install.uf2
+            firmware/iomcu/build/rcbench-iomcu-pt.uf2
+            firmware/iomcu/build/rcbench-iomcu.bin
+            firmware/iomcu/build/rcbench-iomcu.elf
+            firmware/iomcu/build/rcbench-iomcu-la.uf2
+            firmware/iomcu/build/rcbench-iomcu-la.bin
+            firmware/iomcu/build/rcbench-iomcu-la.elf
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.boards == 'module' && !inputs.release
+        with:
+          name: iomcu-console
+          path: |
+            firmware/iomcu/build-console/rcbench-iomcu.bin
+            firmware/iomcu/build-console/rcbench-iomcu-la.bin
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.boards == 'carriers'
+        with:
+          name: iomcu-rbmod
+          path: |
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.uf2
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-install.uf2
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-pt.uf2
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.bin
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.elf
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.uf2
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.bin
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.elf
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.boards == 'carriers' && !inputs.release
+        with:
+          name: iomcu-rsn
+          path: |
+            firmware/iomcu/build-rsn/rcbench-iomcu-rsn.uf2
+            firmware/iomcu/build-rsn/rcbench-iomcu-rsn-install.uf2
+            firmware/iomcu/build-rsn/rcbench-iomcu-rsn-pt.uf2
+            firmware/iomcu/build-rsn/rcbench-iomcu-rsn.bin
+            firmware/iomcu/build-rsn/rcbench-iomcu-rsn.elf
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.boards == 'rsn9'
+        with:
+          name: iomcu-rsn9
+          path: |
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-install.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-pt.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.bin
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.boards == 'rsn9'
+        with:
+          name: iomcu-rsn9-console
+          path: |
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.uf2
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-install.uf2
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-pt.uf2
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.bin
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf
+          if-no-files-found: error

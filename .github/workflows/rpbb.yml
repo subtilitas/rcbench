@@ -60,10 +60,16 @@ jobs:
         env:
           PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
         run: |
-          cmake -S firmware/rpbb -B firmware/rpbb/build -G Ninja
+          cmake -S firmware/rpbb -B firmware/rpbb/build -G Ninja \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
           cmake --build firmware/rpbb/build -j"$(nproc)"
           ls -l firmware/rpbb/build/rcbench-rpbb.uf2
           sha256sum firmware/rpbb/build/rcbench-rpbb.uf2
+
+      # What the build compiled is in the folders a change of which starts
+      # this workflow.
+      - name: The path table of CI covers this build
+        run: python3 tools/ci_changes.py --covers rpbb firmware/rpbb/build
 
       - uses: actions/upload-artifact@v7
         with:

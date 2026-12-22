@@ -1,0 +1,302 @@
+name: Panel image
+
+# The panel's firmware (firmware/panel) for the ESP32-P4 on ESP-IDF v6.1, one
+# job for each variant of the build:
+#
+# - release: the build a release publishes, without the console's frame,
+#   stack and heap lines (RCBENCH_PERF_LOG=OFF) and with the touch injector;
+# - default: what `idf.py build` gives without an option.  The stack table of
+#   docs/Performance.md is this build's;
+# - noinject: without the touch injector and the frame lines, so both options
+#   keep building.  Not uploaded;
+# - console: a debug panel with the IOmcu's bench console over the link and
+#   the console images carried.  Not uploaded.
+#
+# Called by ci.yml, which builds the four, and by release.yml, which builds
+# `release` alone: the image a user flashes comes from the steps CI
+# (continuous integration) runs on every change of the panel.  The caller's
+# run holds the artifacts of iomcu.yml, which the panel image carries.  The
+# C6's, the Dial's and the nodes' images are not carried: a panel downloads
+# them for an update.
+#
+# Artifacts: panel-release, and from CI panel, the default build.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'The commit to build'
+        type: string
+        required: false
+        default: ''
+      release:
+        description: 'Build the variant of a release only'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  panel:
+    name: Panel image (${{ matrix.variant }})
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: >-
+          ${{ fromJSON(inputs.release && '["release"]'
+          || '["release", "default", "noinject", "console"]') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      # Inside firmware/panel, the directory the build runs in, so the
+      # container sees it under the same relative path: each artifact in a
+      # folder of its name.
+      - name: Fetch the IOmcu images
+        uses: actions/download-artifact@v7
+        with:
+          pattern: '{iomcu,iomcu-console,iomcu-rbmod}'
+          path: firmware/panel
+
+      # The managed components (firmware/panel/managed_components) come from
+      # the ESP component registry at build time; the lock file pins their
+      # versions.  The step runs once the lock file is committed.
+      - name: Restore the managed components
+        if: hashFiles('firmware/panel/dependencies.lock') != ''
+        uses: actions/cache@v6
+        with:
+          path: firmware/panel/managed_components
+          key: managed-components-${{ hashFiles('firmware/panel/dependencies.lock') }}
+
+      # v6.1 is the version the panel is built with.  A Rev3.2
+      # ESP32-P4 needs v5.5.5 or v6.0.1 and later.  storage.c follows
+      # v6.1's SDMMC slot handling, and v6.1's legacy TWAI driver passes
+      # a DLC 0 CAN frame through as DLC 0, which can_twai.c needs.
+      # No cache step: the build runs inside the espressif/idf container, so
+      # ~/.espressif on the runner is never written or read and a cache would
+      # never hit.  The checkout holds no sdkconfig, so every build
+      # generates one from sdkconfig.defaults.
+      #
+      # merge-bin: a single image flashable at 0x0, as well as the three
+      # parts.  Flashing bootloader, partition table and app at three offsets
+      # is three chances to get an offset wrong; the merged one has none.
+      #
+      # The release's merged image, its application .bin and its ZIP all come
+      # from this one build.
+      - name: Build the release
+        if: matrix.variant == 'release'
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.1
+          target: esp32p4
+          path: 'firmware/panel'
+          command: >-
+            idf.py -D RCBENCH_IOMCU_BIN=iomcu/rcbench-iomcu.bin
+            -D RCBENCH_IOMCU_RBMOD_BIN=iomcu-rbmod/rcbench-iomcu-rbmod.bin
+            -D RCBENCH_IOMCU_LA_BIN=iomcu/rcbench-iomcu-la.bin
+            -D RCBENCH_IOMCU_RBMOD_LA_BIN=iomcu-rbmod/rcbench-iomcu-rbmod-la.bin
+            -D RCBENCH_PERF_LOG=OFF build
+            && idf.py merge-bin -o rcbench-panel-merged.bin
+
+      - name: Build the default
+        if: matrix.variant == 'default'
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.1
+          target: esp32p4
+          path: 'firmware/panel'
+          command: >-
+            idf.py -D RCBENCH_IOMCU_BIN=iomcu/rcbench-iomcu.bin
+            -D RCBENCH_IOMCU_RBMOD_BIN=iomcu-rbmod/rcbench-iomcu-rbmod.bin
+            -D RCBENCH_IOMCU_LA_BIN=iomcu/rcbench-iomcu-la.bin
+            -D RCBENCH_IOMCU_RBMOD_LA_BIN=iomcu-rbmod/rcbench-iomcu-rbmod-la.bin
+            build
+            && idf.py merge-bin -o rcbench-panel-merged.bin
+
+      - name: Build without the injector and the frame lines
+        if: matrix.variant == 'noinject'
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.1
+          target: esp32p4
+          path: 'firmware/panel'
+          command: >-
+            idf.py -D RCBENCH_TOUCH_INJECTOR=OFF -D RCBENCH_PERF_LOG=OFF build
+
+      - name: Build the debug panel with the console
+        if: matrix.variant == 'console'
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.1
+          target: esp32p4
+          path: 'firmware/panel'
+          command: >-
+            idf.py -D RCBENCH_PANEL_CONSOLE=ON
+            -D RCBENCH_IOMCU_BIN=iomcu-console/rcbench-iomcu.bin
+            -D RCBENCH_IOMCU_LA_BIN=iomcu-console/rcbench-iomcu-la.bin
+            build
+
+      # The sdkconfig the build generated holds every setting of
+      # sdkconfig.defaults: a misspelled option, or one whose dependencies
+      # are off, fails here rather than doing nothing.
+      - name: Every default takes effect
+        run: python3 tools/check_sdkconfig.py --check
+             --sdkconfig firmware/panel/sdkconfig
+
+      # A build that rewrites the lock file resolved a version the commit
+      # does not pin.
+      - name: The build leaves the lock file as committed
+        run: |
+          if [ -f firmware/panel/dependencies.lock ]; then
+            git diff --exit-code firmware/panel/dependencies.lock
+          fi
+
+      - name: Size report
+        run: |
+          ls -l firmware/panel/build/*.bin firmware/panel/build/bootloader/bootloader.bin
+          sha256sum firmware/panel/build/*.bin
+
+      # The image against the smaller of the two update slots: an update
+      # writes the slot that is not running.
+      - name: The image fits its update slot
+        run: python3 tools/image_slot.py firmware/panel/build
+
+      # ldgen skips a mapping it cannot apply without a message; the linker
+      # map shows where the objects psram_bss.lf names are placed.
+      - name: The objects psram_bss.lf names are in PSRAM
+        run: python3 tools/psram_bss.py firmware/panel/build
+
+      # tools/stack_check.py decodes the ESP32-P4's RISC-V code itself
+      # (tools/stack_riscv.py) and holds every panel task's deepest call
+      # chain, a margin of 1024 bytes on top, to its stack; and the task
+      # tables in docs/Performance.md to the default and the console build.
+      - name: Every task's stack holds its deepest call chain
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          case "$VARIANT" in
+            default|console) doc=(--check-doc) ;;
+            *) doc=() ;;
+          esac
+          python3 tools/stack_check.py firmware/panel/build "${doc[@]}"
+
+      # The symbols target_add_binary_data() names the embedded images by.
+      # Only the IOmcu images are embedded (the module's and the rbmod
+      # carrier's, each normal and logic analyser); the C6, Dial and node
+      # images are release assets the panel downloads for an update, so
+      # none of their symbols may appear.
+      - name: The four IOmcu images are carried, no device image is
+        if: matrix.variant == 'release' || matrix.variant == 'default'
+        run: |
+          for s in iomcu iomcu_rbmod iomcu_la iomcu_rbmod_la; do
+            grep -aq "_binary_rcbench_${s}_bin_start" \
+              firmware/panel/build/rcbench-panel.elf
+          done
+          for s in c6 dial node_pwr node_bal node_display; do
+            if grep -aq "_binary_rcbench_${s}_bin_start" \
+                firmware/panel/build/rcbench-panel.elf; then
+              echo "rcbench_${s}.bin is embedded"; exit 1
+            fi
+          done
+
+      # A build reads a touch injector at 0x14 beside the glass
+      # (testbench/touch-injector).  The image must hold its code, INJECT's
+      # mode name and one literal of INJECT's bubble text
+      # (shared/text/include/ui_text.def).
+      - name: The image holds the touch injector
+        if: matrix.variant != 'noinject'
+        run: |
+          for s in touch_inject_attach ui_band_mode_inject \
+              "the injector at I2C address 0x14"; do
+            if ! grep -aqF "$s" firmware/panel/build/rcbench-panel.elf; then
+              echo "::error::the image lacks touch injector code: $s"
+              exit 1
+            fi
+          done
+
+      # FatFs with exFAT (firmware/panel/fatfs_exfat.cmake): ff.c's
+      # check_fs() compares a boot sector with "EXFAT   " only when
+      # FF_FS_EXFAT is 1, and the string is in no image without it.
+      - name: The image mounts exFAT
+        run: |
+          if ! grep -aqF 'EXFAT   ' firmware/panel/build/rcbench-panel.elf; then
+            echo "::error::the panel image is built without exFAT"
+            exit 1
+          fi
+
+      - name: The injector code is not in the build without it
+        if: matrix.variant == 'noinject'
+        run: |
+          if grep -aqF -e touch_inject_ -e touch_merge_ \
+              -e ui_band_mode_inject \
+              -e "the injector at I2C address 0x14" \
+              firmware/panel/build/rcbench-panel.elf; then
+            echo "::error::the build without the injector holds its code"
+            exit 1
+          fi
+
+      # The two settings are CMake options; a build that stops passing one
+      # still builds, so the image is read for what the option brings.  The
+      # bench console over the link is a debug tool, and a release carries
+      # none of the frame, stack and heap lines (tools/check_perf_log.py).
+      - name: The frame lines and the console relay are in their builds only
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          perf=off
+          console=off
+          case "$VARIANT" in
+            default) perf=on ;;
+            console) perf=on; console=on ;;
+          esac
+          elf=firmware/panel/build/rcbench-panel.elf
+          python3 tools/check_perf_log.py "$perf" "$elf"
+          python3 tools/check_panel_console.py "$console" "$elf"
+
+      # The trial start's rollback test build aborts every trial start;
+      # it is never a release.
+      - name: The image is no trial crash test build
+        run: |
+          if grep -q '^RCBENCH_TRIAL_CRASH:BOOL=ON' firmware/panel/build/CMakeCache.txt; then
+            echo "RCBENCH_TRIAL_CRASH is ON" >&2
+            exit 1
+          fi
+
+      # What the build compiled is in the folders a change of which starts
+      # this workflow.  Not for a release: its tag can be older than the tool.
+      - name: The path table of CI covers this build
+        if: "!inputs.release"
+        run: python3 tools/ci_changes.py --covers panel-images firmware/panel/build
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.variant == 'release'
+        with:
+          name: panel-release
+          path: |
+            firmware/panel/build/rcbench-panel-merged.bin
+            firmware/panel/build/rcbench-panel.bin
+            firmware/panel/build/rcbench-panel.elf
+            firmware/panel/build/bootloader/bootloader.bin
+            firmware/panel/build/partition_table/partition-table.bin
+            firmware/panel/build/ota_data_initial.bin
+            firmware/panel/build/flash_args
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.variant == 'default'
+        with:
+          name: panel
+          path: |
+            firmware/panel/build/rcbench-panel-merged.bin
+            firmware/panel/build/rcbench-panel.bin
+            firmware/panel/build/rcbench-panel.elf
+            firmware/panel/build/bootloader/bootloader.bin
+            firmware/panel/build/partition_table/partition-table.bin
+            firmware/panel/build/ota_data_initial.bin
+            firmware/panel/build/flash_args
+          if-no-files-found: error

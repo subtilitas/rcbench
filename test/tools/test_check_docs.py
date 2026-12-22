@@ -365,7 +365,7 @@ def test_spdx_covers_the_tool_scripts(tree):
 def sdk_tree(tree, **change):
     """The CI files and pages that agree on pico-sdk 2.3.0 and ESP-IDF v6.1.
 
-    ci.yml, release.yml and the build and performance pages, agreeing on
+    The workflows and the build and performance pages, agreeing on
     pico-sdk 2.3.0 and ESP-IDF v6.1, the panel job named as the ruleset
     requires it, unless a name in @p change
     replaces its text.
@@ -374,11 +374,12 @@ def sdk_tree(tree, **change):
         ".github/workflows/ci.yml":
             "env:\n  PICO_SDK_TAG: '2.3.0'\n"
             "    name: Panel (ESP-IDF v6.1, ESP32-P4)\n"
-            "          esp_idf_version: v6.1\n"
-            "          esp_idf_version: v6.1\n"
             "    name: IOmcu (pico-sdk 2.3.0)\n",
-        ".github/workflows/release.yml":
-            "env:\n  PICO_SDK_TAG: '2.3.0'\n  esp_idf_version: v6.1\n",
+        ".github/workflows/iomcu.yml":
+            "env:\n  PICO_SDK_TAG: '2.3.0'\n",
+        ".github/workflows/panel.yml":
+            "          esp_idf_version: v6.1\n"
+            "          esp_idf_version: v6.1\n",
         ".github/workflows/rpbb.yml":
             "env:\n  PICO_SDK_TAG: '2.3.0'\n"
             "    name: rpbb (pico-sdk 2.3.0)\n",
@@ -411,8 +412,8 @@ def test_sdk_tags_that_agree_pass(tree):
 
 
 @pytest.mark.parametrize("rel, old, new, said", [
-    (".github/workflows/release.yml", "'2.3.0'", "'2.3.1'",
-     "release.yml PICO_SDK_TAG says pico-sdk 2.3.1"),
+    (".github/workflows/iomcu.yml", "'2.3.0'", "'2.3.1'",
+     "iomcu.yml PICO_SDK_TAG says pico-sdk 2.3.1"),
     (".github/workflows/rpbb.yml", "'2.3.0'", "'2.3.1'",
      "rpbb.yml PICO_SDK_TAG says pico-sdk 2.3.1"),
     (".github/workflows/rpbb.yml", "(pico-sdk 2.3.0)", "(pico-sdk 2.2.0)",
@@ -425,8 +426,6 @@ def test_sdk_tags_that_agree_pass(tree):
      "Performance.md says pico-sdk 2.1.0"),
     (".github/workflows/ci.yml", "(pico-sdk 2.3.0)", "(pico-sdk 2.0.0)",
      "ci.yml job name says pico-sdk 2.0.0"),
-    (".github/workflows/release.yml", "esp_idf_version: v6.1",
-     "esp_idf_version: v5.4", "release.yml builds ESP-IDF v5.4"),
     ("docs/Building-de.md", "CI baut v6.1", "CI baut v5.5.3",
      "Building-de.md says ESP-IDF v5.5.3"),
     ("docs/Building.md", "CI builds v6.1", "CI builds v5.5",
@@ -455,19 +454,19 @@ def test_a_page_without_the_esp_idf_statement_is_named(tree, rel, old, new):
 
 def test_two_esp_idf_versions_in_ci_are_named(tree):
     """The build without the injector names the same ESP-IDF as the first."""
-    ci = {".github/workflows/ci.yml": [
+    ci = {".github/workflows/panel.yml": [
         ("          esp_idf_version: v6.1\n"
          "          esp_idf_version: v6.1\n",
          "          esp_idf_version: v6.1\n"
          "          esp_idf_version: v5.5.3\n")]}
     out = sdk_tree(tree, **ci)
-    assert out == ["SDK tags: ci.yml builds the panel with 2 ESP-IDF "
+    assert out == ["SDK tags: panel.yml builds the panel with 2 ESP-IDF "
                    "versions (v5.5.3, v6.1); it names one"]
 
 
 def test_a_ci_without_a_panel_build_is_named(tree):
     """A CI without a panel build is named."""
-    ci = {".github/workflows/ci.yml": [
+    ci = {".github/workflows/panel.yml": [
         ("          esp_idf_version: v6.1\n"
          "          esp_idf_version: v6.1\n", "")]}
     assert sdk_tree(tree, **ci)[0].endswith("(none); it names one")
