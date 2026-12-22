@@ -373,14 +373,15 @@ solange der gefilterte Winkel mehr als 0,05° vom Frame entfernt liegt; ein
 Wandern innerhalb der 0,5° hält sie also auf 0, bis der Filter nachgezogen
 hat. AUTO auf RUDER wartet auf 500ms Ruhezeit und nimmt damit einen
 eingeschwungenen Winkel, höchstens 0,05° vom Sensorwert entfernt. AUTO
-wartet nach dem Befehl bis zu 3 000ms plus das längste Einschwingen des
+wartet nach dem letzten Puls der Rampe einer Fahrt
+([Servo](Servo-de.md#die-rampe-der-fahrten-eines-laufs)) bis zu 3 000ms plus das längste Einschwingen des
 Filters (`imu_filter_settle_ms()`): die Frames, die ein Abstand von 180°
 bis auf 0,05° braucht, zum 1,5-Fachen der gemessenen Frame-Periode,
 höchstens 300ms je Frame. Das sind 0ms bei IMU-Filter 1, 11 700ms bei
 IMU-Filter 10 mit 10Hz und 60 900ms bei IMU-Filter 50 mit 10Hz. An der
 IMU enthält die Wartezeit zusätzlich 10 000ms für das Kriechen des
 Sensors und die IMU-Einschwingzeit (unten). Der Bericht nennt die
-Wartezeit: `spätestens 27700ms nach dem Befehl` bei IMU-Filter 10 mit
+Wartezeit: `spätestens 27700ms nach der Bewegung` bei IMU-Filter 10 mit
 10Hz und der vorgegebenen Einschwingzeit.
 
 ## Die Einschwingregel

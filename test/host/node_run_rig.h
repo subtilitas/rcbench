@@ -53,6 +53,9 @@ static struct {
     unsigned       n;           /**< its samples */
     uint16_t       pulse;       /**< the last pulse on the pin */
     uint16_t       lo, hi;      /**< the extremes on the pin */
+    uint16_t       jump;        /**< the largest change from one pulse to the
+                                     next, a switch to ARMED between them
+                                     included, us */
     unsigned       clash;       /**< ms ARMED while a wire page held */
     unsigned       other;       /**< ms with a pulse on another S port */
     unsigned       saves;       /**< backups on the card */
@@ -348,6 +351,9 @@ static inline void run_ms(void)
         run.other += k != node_k && nio_pulse_us(k) != 0u ? 1u : 0u;
     }
     if (us != 0u) {
+        const uint16_t d = us > run.pulse ? (uint16_t)(us - run.pulse)
+                                          : (uint16_t)(run.pulse - us);
+        run.jump = d > run.jump ? d : run.jump;
         run.pulse = us;
         run.lo = run.lo == 0u || us < run.lo ? us : run.lo;
         run.hi = us > run.hi ? us : run.hi;

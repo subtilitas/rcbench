@@ -226,6 +226,7 @@ TEST_CASE(not_still_within_3s_ends_not_still)
     rig_init(0u);
     CHECK(start());
     CHECK(run_to(SERVO_RAUTO_PH_MOVE, RAUTO_MS));
+    to_arrived();
     g.jitter = true;
     const uint32_t at = g.run.move_ms;
     CHECK(run_to(SERVO_RAUTO_PH_SETTLE, 1000u));
@@ -244,6 +245,7 @@ TEST_CASE(not_still_within_3s_ends_not_still)
 
     /* Still exactly at 3000ms: the angle is taken. */
     CHECK(at_first_move());
+    to_arrived();
     servo_rauto_do_t d;
     servo_rauto_in_t in = rig_in();
     const uint32_t m = g.run.move_ms;
@@ -279,6 +281,7 @@ TEST_CASE(not_still_waits_the_filter_settle_longer)
     g.settle_ms = 5000u;
     CHECK(start());
     CHECK(run_to(SERVO_RAUTO_PH_MOVE, RAUTO_MS));
+    to_arrived();
     g.jitter = true;
     const uint32_t at = g.run.move_ms;
     g.settle_ms = 0u;
@@ -293,7 +296,7 @@ TEST_CASE(not_still_waits_the_filter_settle_longer)
     CHECK_EQ(g.run.end_ms - at, SERVO_RAUTO_MOVE_MS + 5000u);
     run_for(10u);
     CHECK(ended_safe());
-    CHECK(in_report("angle stable for 500ms, within 8000ms of the command"));
+    CHECK(in_report("angle stable for 500ms, within 8000ms after the move"));
 
     /* Without jitter and with the allowance the run passes as it does
      * without it. */

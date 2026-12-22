@@ -45,6 +45,8 @@ static struct {
     uint16_t cmd;
     uint16_t cmd_lo, cmd_hi;  /* the extremes a position command sent */
     uint16_t rng_lo, rng_hi;  /* the range the last command carried */
+    uint16_t jump;            /* the largest change from the pulse before to a
+                                 position command's */
     bool armed;
     unsigned offs;          /* the supply's OFF taken */
     uint32_t win_end, win_no;
@@ -197,6 +199,8 @@ static inline void ra_commands(void)
             const uint16_t hi = named ? c.max_us : 2000u;
             const uint16_t v = c.value_us < lo ? lo
                                : c.value_us > hi ? hi : c.value_us;
+            const uint16_t d = (uint16_t)abs((int)v - (int)ra.cmd);
+            ra.jump = d > ra.jump ? d : ra.jump;
             ra.cmd = v;
             if (ra.cmd_lo == 0u || v < ra.cmd_lo) {
                 ra.cmd_lo = v;

@@ -181,6 +181,12 @@ float svs_cmd_to_us(float cmd)
     return (float)lo + (float)(hi - lo) * cmd / (float)OUT_SPAN;
 }
 
+uint16_t svs_out_us(void)
+{
+    return s.have_feedback ? svs_deg_to_us(s.commanded_deg)
+                           : (uint16_t)lroundf(svs_cmd_to_us(s.shown_cmd));
+}
+
 /*
  * The angle the pin drives on an armed bench while nothing commands it: the
  * outputs layer's rest for a surface, in the range a command carries.  The

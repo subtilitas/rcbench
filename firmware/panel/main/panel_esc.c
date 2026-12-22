@@ -256,6 +256,14 @@ bool esc_taken(void)
     return esc_prog_port_taken(&rd);
 }
 
+int esc_taken_port(void)
+{
+    esc_link_readout_t rd;
+
+    esc_link_readout(&s_esc_link, &rd);
+    return esc_prog_taken_port(&rd);
+}
+
 /** @brief The node half's publication, as this task last took it.  Off the
  *         stack. */
 static rio_esc_pub_t s_node_pub;

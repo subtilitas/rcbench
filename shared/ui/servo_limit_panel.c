@@ -45,6 +45,7 @@
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
+#include "servo_screen_core_int.h"
 #include "servo_screen_int.h"
 
 bool servo_screen_limit_running(void)
@@ -262,9 +263,8 @@ static bool lim_apply(const servo_limrun_do_t *d)
     if (d->command && value_live() && nr_cmd_ok(d->cmd_us)) {
         s.commanded_deg = us_to_deg(d->cmd_us);
         post(SERVO_CMD_POSITION, d->cmd_us);
-        /* A step: the servo's own travel, not SPEED's. */
+        /* A pulse of the run's ramp (servo_ramp.h), not SPEED's. */
         s.pending.slew_per_s = 0u;
-        ++s.ctrl_rev;
     }
     if (d->off) {
         /* The supply that feeds the servo: on the carrier's port the PROG
@@ -425,7 +425,7 @@ static void lim_ended(void)
     s.lim_safe_due = true;
     s.lim_off_due = s.lim.verdict == SERVO_LIMRUN_FAIL;
     nr_done(s.lim.verdict == SERVO_LIMRUN_FAIL
-            || s.lim.verdict == SERVO_LIMRUN_ABORTED,
+            || s.lim.verdict == SERVO_LIMRUN_ABORTED || s.lim.return_cut,
             servo_limrun_why_error(s.lim.why, s.lim.test_why),
             servo_limrun_why_str(&s.lim));
     /* A run ended with a write on its way: no answer handed the file over,
@@ -533,6 +533,7 @@ static bool lim_start(void)
     /* The output's line as it reads now, with the pulse the steps
      * switched on. */
     nr_run_lines(c.output, sizeof(c.output), NULL, 0u, NULL);
+    c.from_us = svs_out_us();
     if (!servo_limrun_start(&s.lim, &c, test_now())) {
         s.lim_note = TR(SV_LIM_REFUSED);
         return false;
@@ -664,7 +665,7 @@ uint32_t lim_signature(void)
 /** @brief The run that ended leaves the bench SAFE: ARM + START armed it,
  *         and the footer holds no DISARM.  After the run's own last
  *         command (its RELEASE), which the one command slot would lose
- *         under a DISARM; an end by STOP or DISARM is SAFE already. */
+ *         under a DISARM; an abort and a FAIL asked SAFE in the same step. */
 static void lim_safe_follow(void)
 {
     if (!s.lim_safe_due || servo_limrun_running(&s.lim)

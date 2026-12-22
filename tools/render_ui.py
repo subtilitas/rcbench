@@ -582,6 +582,10 @@ SCREENS = {
     "analyser-rbmod-stopped": ("analyser-rbmod-stopped.png", "analyser",
                                "dark"),
     "analyser-rbmod-held": ("analyser-rbmod-held.png", "analyser", "dark"),
+    # RECEIVER's MAPPING tab on the RP2350-CAN board: four servo PWM outputs
+    # with their channels, and the receiver's list open on one.
+    "analyser-map": ("analyser-map.png", "analyser", "dark"),
+    "analyser-map-list": ("analyser-map-list.png", "analyser", "dark"),
     # The pass-through of the receiver to the PWM outputs: LIVE with four
     # outputs mapped, on RAW DATA; and the switch refused on an ARMED bench.
     "analyser-pass-rbmod": ("analyser-pass-rbmod.png", "analyser", "dark"),
@@ -1708,6 +1712,14 @@ FIT_ONLY = {
     "servo-kst-doubt-p2": (None, "servo", "dark"),
     # The analyser on a frame the receiver flags as lost.
     "analyser-lost":    (None, "analyser", "dark"),
+    # The MAPPING tab with 8 outputs at their widest on an ARMED bench, with
+    # none, without a binding from the IOmcu, with pages that describe none,
+    # and with ARM held for 1s.
+    "analyser-map-full": (None, "analyser", "dark"),
+    "analyser-map-none": (None, "analyser", "dark"),
+    "analyser-map-unread": (None, "analyser", "dark"),
+    "analyser-map-odd": (None, "analyser", "dark"),
+    "analyser-map-arming": (None, "analyser", "dark"),
     # RECEIVER's servo supply alone in its row, on.
     "analyser-sup-on-safe-ch": (None, "analyser", "dark"),
     # The SERVO screen's OUTPUT page with the frame rate refused and with an

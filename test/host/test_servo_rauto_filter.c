@@ -140,7 +140,7 @@ TEST_CASE(auto_on_the_filtered_imu_measures_settled_angles_and_passes)
         took[j] = g.run.end_ms - g.run.start_ms;
         /* The report names the wait the run gave. */
         char want[96];
-        snprintf(want, sizeof(want), "within %ums of the command",
+        snprintf(want, sizeof(want), "within %ums after the move",
                  (unsigned)(SERVO_RAUTO_MOVE_MS + g.run.settle_ms));
         CHECK(in_report(want));
         CHECK_EQ(g.run.settle_ms == 0u, k_k[j] == 1);

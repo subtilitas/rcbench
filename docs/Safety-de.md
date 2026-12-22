@@ -1554,7 +1554,9 @@ Die Regel:
   Obergrenze. Die festen 5V des rbmod-Carriers haben keinen Strommesswert:
   dort wird SERVO BEWEGEN abgelehnt.
 - Der Arm-Chip des Bands zeigt auf jeder Seite bernsteinfarben `SAFE MOVE`,
-  solange SERVO BEWEGEN läuft, `SAFE PROG n` bei belegtem Port (`ui_band_safe_drives()`).
+  solange SERVO BEWEGEN läuft, `SAFE PROG n`, solange eine KST-, HITEC-, YGE- oder
+  ESC-Leitungssitzung einen Programmierport belegt, `SAFE PROG`, solange sie einen anderen
+  Pin oder einen Port des Servo-Nodes belegt (`ui_band_safe_drives()`, `prog_hold.h`).
 - ANSCHLAG SUCHEN läuft in der Schleife von SERVO BEWEGEN und mit dessen
   Zustimmung: es fährt das Ruderhorn von der Neutralstellung nach außen,
   37 Zählwerte alle 2 Durchläufe, bis eine Beurteilung blockiert, bis zum

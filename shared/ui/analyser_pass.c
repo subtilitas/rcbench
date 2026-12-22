@@ -61,6 +61,23 @@ static bool s_must_disarm;
 /** @brief The screen's tick ran in this frame (analyser_pass_watch_idle()). */
 static bool s_ticked;
 
+/** @brief How long an ARM asked keeps the map locked, s: its 3s wait and the
+ *         3.5s an ARM on its way when that ends can take to be taken back. */
+#define MAP_LOCK_S 6.5f
+/** @brief What is left of it, s. */
+static float s_lock_s;
+
+bool analyser_pass_arming(void)
+{
+    return s_arm_press >= 0
+           || (s_lock_s > 0.0f && (s_arm_here || s_stamp != 0u));
+}
+
+void analyser_pass_drop_press(void)
+{
+    s_press = -1;
+}
+
 /** @brief The ownership of an ARM ends: an explicit end only. */
 static void end_ownership(void)
 {
@@ -69,6 +86,7 @@ static void end_ownership(void)
     s_must_disarm = false;
     s_ask = 0u;
     s_stamp = 0u;
+    s_lock_s = 0.0f;
     servo_screen_rx_owner_end();
 }
 
@@ -400,6 +418,7 @@ static void watch(float dt_s)
     const rx_pass_feed_t *f = rxp_ui_state();
     const bool gone = !f->up || !f->has_page || !f->enabled;
 
+    s_lock_s = s_lock_s > dt_s ? s_lock_s - dt_s : 0.0f;
     if (s_ask != 0u) {
         s_ask_s += dt_s;
         if (f->armed_own) {
@@ -419,6 +438,7 @@ static void watch(float dt_s)
     }
     if (f->armed_own && !s_seen_armed) {
         s_seen_armed = true;
+        s_lock_s = 0.0f;                        /* ARMED locks the map now */
         s_stamp = 0u;                           /* it landed: answered */
         if (s_must_disarm || gone) {
             /* An ARM landed after its end: taken back. */
@@ -447,6 +467,7 @@ void analyser_pass_tick(float dt_s)
             s_ask_s = 0.0f;
             if (servo_screen_rx_post(SERVO_CMD_ARM, s_ask)) {
                 s_stamp = s_ask;
+                s_lock_s = MAP_LOCK_S;
                 s_arm_here = true;
                 s_must_disarm = false;          /* a new ARM, wanted */
                 s_seen_armed = false;
@@ -500,6 +521,7 @@ static uint32_t signature(void)
     h = (h ^ (uint32_t)(s_press + 1)) * 16777619u;
     h = (h ^ (uint32_t)(s_arm_press + 1) ^ (s_ask != 0u ? 0x100u : 0u))
         * 16777619u;
+    h = (h ^ (analyser_pass_arming() ? 1u : 0u)) * 16777619u;
     return (h ^ (uint32_t)(s_arm_hold.held_s * 20.0f)
             ^ (uint32_t)s_arm_hold.flash_ms) * 16777619u;
 }

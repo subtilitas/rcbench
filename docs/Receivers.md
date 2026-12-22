@@ -412,11 +412,13 @@ the map and the switch; the pulse does not pass through the panel.
    before link 4.58 (`Pass-through: PPM needs an IOmcu of 4.58 or later.`; the
    panel asks that IOmcu nothing). For S.BUS choose the scale too
    ([Scale](#scale)); the pass-through decodes in it.
-2. On OUTPUTS, in the overview (protocol OFF), tap a servo PWM output. Its list
+2. On RECEIVER, open the tab MAPPING and tap a servo PWM output. Its list
    names the output and offers CH 1 to CH 16, REVERSE and REMOVE. The output
    follows the receiver channel you tap: the receiver's 1000us to 2000us is
    scaled over the output's own pulse endpoints. A throttle output, a DShot
-   output and a PPM output take no channel. The map is kept in the panel's
+   output and a PPM output take no channel and are not on the tab. On a board whose OUTPUTS
+   screen shows the grid, a tap on the output in the overview (protocol OFF)
+   opens the same list. The map is kept in the panel's
    settings and stays after a restart.
 3. On RECEIVER, tap PASS-THROUGH. It reads ON in green once the IOmcu enables
    it; the right slot shows the state and, where there is one, why it is not
@@ -529,7 +531,7 @@ bench at rest. Boards 3 and 4 and an IOmcu before 4.55
 do not offer the page.
 
 Limits: CRSF, EX Bus and the automatic bus choice are not decoded on the IOmcu;
-the list on OUTPUTS reaches bank channels 1 to 8 of the first OUTPUTS page;
+the list on RECEIVER and on OUTPUTS reaches bank channels 1 to 8 of the first OUTPUTS page;
 the pulse timing on a pin and the latency figures are not measured.
 
 ### Receivers on the bench

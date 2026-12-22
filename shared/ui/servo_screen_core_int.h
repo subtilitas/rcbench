@@ -146,6 +146,13 @@ void svs_drop_motion(void);
  */
 float svs_deg_to_us_f(float deg);
 /**
+ * @brief The pulse the output stands at, us: the one drawn, which a command
+ *        under SPEED reaches later; the one commanded where a sensor draws
+ *        the horn.
+ * @return the pulse, us
+ */
+uint16_t svs_out_us(void);
+/**
  * @brief The angle @p deg as a pulse, us, rounded.
  * @param deg the angle, degrees
  * @return the pulse, us
