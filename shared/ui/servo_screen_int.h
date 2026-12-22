@@ -848,9 +848,11 @@ typedef struct {
     uint32_t  lim_changes;   /**< the meter's change count at the start */
     uint32_t  lim_sig;       /**< lim_signature() as last drawn         */
     /* What the run drives, as lim_start() read it: the card words it in
-     * the language of the moment (servo_target_line()), the report in the
+     * the language of the moment (servo_target_line(), nr_port_line()),
+     * the report in the
      * run's (servo_limrun_cfg_t's output). */
     struct {
+        uint8_t  node;       /**< k on node port S<k>, else 0             */
         uint8_t  target;     /**< 0 the outputs, 1 + n programming port n */
         uint8_t  gpio;       /**< that port's GPIO, or SERVO_SCREEN_NO_PIN */
         bool     pwm;        /**< that port renders its pulse             */
@@ -1430,6 +1432,12 @@ nr_row_t nr_row(const char *why);
 /** @brief Why the programmer takes no session on the node port.
  *  @return the line, NULL */
 const char *nr_prog_why(void);
+/**
+ * @brief Node port S@p k as a run names it: `NODE S3 GPIO 18`, `MODUL S3
+ *        GPIO 18`.
+ * @param k The port, 1 to 9.  @param out The line.  @param on Its size.
+ */
+void nr_port_line(unsigned k, char *out, size_t on);
 /**
  * @brief The run's OUTPUT and meter lines and its shunt: the local ones
  *        (servo_target_line(), sensors_rows_meter()), or on a node port

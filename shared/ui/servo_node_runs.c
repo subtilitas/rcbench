@@ -414,6 +414,18 @@ const char *nr_prog_why(void)
     return why;
 }
 
+void nr_port_line(unsigned k, char *out, size_t on)
+{
+    /* Board 4: S<k> on its GPIO (rsn9_pins.h). */
+    static const uint8_t k_gpio[RSN9_OUT_COUNT] = RSN9_OUT_PINS_INIT;
+    port_ref_t r;
+    char name[16] = "";
+    if (port_ref_node(k, &r)) {
+        (void)port_ref_compact(&r, name, sizeof(name));
+    }
+    snprintf(out, on, "%s GPIO %u", name, (unsigned)k_gpio[k - 1u]);
+}
+
 void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
                   uint16_t *shunt)
 {
@@ -429,15 +441,14 @@ void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
         }
         return;
     }
-    /* Board 4: S<k> on its GPIO, its INA3221 0x40 to 0x42 by threes, CH1
-     * to CH3, a 20mOhm shunt each (rsn9_pins.h). */
-    static const uint8_t k_gpio[RSN9_OUT_COUNT] = RSN9_OUT_PINS_INIT;
+    /* Its INA3221 0x40 to 0x42 by threes, CH1 to CH3, a 20mOhm shunt each
+     * (rsn9_pins.h). */
+    nr_port_line(k, out, on);
     port_ref_t r;
     char name[16] = "";
     if (port_ref_node(k, &r)) {
         (void)port_ref_compact(&r, name, sizeof(name));
     }
-    snprintf(out, on, "%s GPIO %u", name, (unsigned)k_gpio[k - 1u]);
     if (meter != NULL) {
         snprintf(meter, mn, "%s 0x%02X CH%u", name,
                  (unsigned)(0x40u + (k - 1u) / 3u), (k - 1u) % 3u + 1u);

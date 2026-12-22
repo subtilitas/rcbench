@@ -15,6 +15,10 @@ history is in git.
   lists of LOGS and FILES and the KST programmer's lines shorten names the
   same way. The browser log viewer's chips cut such a name in the same
   places.
+- LIMIT RUN's result card names the servo node port the run used
+  (`NODE S1 GPIO 20`), also with another PORT chosen since; it named the
+  bench's own port. With a node port chosen, SERVO's line on the frame rate
+  names that port and its rate.
 - Docs and web help: NODE AXIS is set on the panel for the runs and on the
   angle node for its own screen; neither sets the other
   ([The two axis settings](docs/Nodes-angle.md#the-two-axis-settings)).

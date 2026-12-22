@@ -7065,6 +7065,16 @@ UI_TEXT(SV_IN_FORCE_OUT, 0,
 UI_TEXT(SV_IN_FORCE_PORT_PIN, 58,
     "Active: PROG PORT %u GPIO %u runs at %uHz.",
     "Aktiv: PROG-PORT %u GPIO %u läuft mit %uHz.")
+/* The node port's compact name, NODE S1 to S9, and its rate. */
+UI_TEXT(SV_IN_FORCE_NODE, 58,
+    "Active: %s runs at %uHz.",
+    "Aktiv: %s läuft mit %uHz.")
+UI_TEXT(SV_IN_FORCE_NODE_UNREAD, 58,
+    "%s: its rate is not known.",
+    "%s: seine Rate ist nicht bekannt.")
+UI_TEXT(SV_IN_FORCE_NODE_2, 58,
+    "The node sets the rate, not FRAME RATE.",
+    "Das Modul gibt die Rate vor, nicht PULSRATE.")
 /* The rate, then the port's number. */
 UI_TEXT(SV_IN_FORCE_PORT, 58,
     "Active: %uHz on PROG PORT %u. No pin is assigned to it.",

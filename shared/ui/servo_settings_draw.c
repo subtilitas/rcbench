@@ -15,10 +15,12 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "port_ref.h"
 #include "ports_view.h"
 #include "prog_choice.h"
 #include "servo_angle_pick.h"
 #include "servo_limrun.h"
+#include "servo_node_target.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_keypad.h"
@@ -182,6 +184,21 @@ bool servo_in_force_note(char *l1, char *l2, size_t size, uint16_t hz,
 
 bool svs_rate_note(char *l1, char *l2, size_t n)
 {
+    port_ref_t node;
+    if (port_ref_node(servo_node_target(), &node)) {
+        /* A node port runs at its own rate: the bench's outputs and the
+         * setting say nothing of it. */
+        char name[16];
+        const uint16_t hz = nr_rate_hz(0u);
+        (void)port_ref_compact(&node, name, sizeof(name));
+        if (hz != 0u) {
+            snprintf(l1, n, TR(SV_IN_FORCE_NODE), name, (unsigned)hz);
+        } else {
+            snprintf(l1, n, TR(SV_IN_FORCE_NODE_UNREAD), name);
+        }
+        snprintf(l2, n, "%s", TR(SV_IN_FORCE_NODE_2));
+        return false;
+    }
     const servo_rate_state_t st = (s.rate_hz == s.frame_hz
                                    || s.rate_st == SERVO_RATE_UNSUPPORTED)
                                       ? s.rate_st

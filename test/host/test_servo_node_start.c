@@ -406,6 +406,56 @@ TEST_CASE(a_board_3_node_is_refused_as_a_target)
     }
 }
 
+/* The state line of LIMIT RUN's card that names the output it ran on. */
+static bool card_names(const char *port)
+{
+    char b[96];
+    bool found = false;
+    for (int i = 0; servo_screen_limit_line(i, b, sizeof(b))[0] != '\0'; ++i) {
+        CHECK(strstr(b, "PWM OFF") == NULL);
+        found |= strcmp(b, port) == 0;
+    }
+    return found;
+}
+
+/* The result names the node port the run used, in the language of the
+ * moment, also with another node port or a local port chosen since. */
+TEST_CASE(limit_runs_card_names_the_node_port_it_ran_on)
+{
+    CHECK(started(SERVO_FN_LIMRUN, 1u));
+    for (int i = 0; i < 6000 && going(SERVO_FN_LIMRUN); ++i) {
+        run_for(100u);
+    }
+    CHECK(!going(SERVO_FN_LIMRUN));
+    CHECK(card_names("NODE S1 GPIO 20"));
+    ui_text_set_language(UI_LANG_DE);
+    CHECK(card_names("MODUL S1 GPIO 20"));
+    ui_text_set_language(UI_LANG_EN);
+    settings_set(SET_SERVO_TARGET, (float)PORT_REF_TARGET_NODE_FIRST + 4.0f);
+    CHECK(card_names("NODE S1 GPIO 20"));
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    CHECK(card_names("NODE S1 GPIO 20"));
+}
+
+/* SETTINGS' line on the servo rate with a node port chosen: the node's port
+ * and its rate, not the bench's own output; without the node's page the
+ * port alone. */
+TEST_CASE(the_rate_note_names_the_node_port)
+{
+    char l1[96], l2[96];
+    run_fresh(1u);
+    CHECK_EQ(run_bind_port(1u), OUTPUTS_OK);
+    run_up(SERVO_FN_LIMRUN);
+    CHECK(!servo_screen_rate_note(l1, l2, sizeof(l1)));
+    CHECK_STR_EQ(l1, "Active: NODE S1 runs at 50Hz.");
+    CHECK_STR_EQ(l2, "The node sets the rate, not FRAME RATE.");
+    /* No programming port on the pin: the port, its rate not known. */
+    run_fresh(5u);
+    run_up(SERVO_FN_LIMRUN);
+    CHECK(!servo_screen_rate_note(l1, l2, sizeof(l1)));
+    CHECK_STR_EQ(l1, "NODE S5: its rate is not known.");
+}
+
 int main(void)
 {
     RUN(prog_port_ticked_on_outputs_opens_the_runs_on_every_port);
@@ -420,5 +470,7 @@ int main(void)
     RUN(a_servo_without_a_programmer_ends_the_run_quiet);
     RUN(a_slow_tunnel_carries_a_run);
     RUN(a_board_3_node_is_refused_as_a_target);
+    RUN(limit_runs_card_names_the_node_port_it_ran_on);
+    RUN(the_rate_note_names_the_node_port);
     return test_summary("servo_node_start");
 }
