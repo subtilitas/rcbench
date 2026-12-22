@@ -35,6 +35,7 @@ rcbench/
     fwupdate/             Prüfung des Panel-Firmware-Images · Upload-Puffer · Installer · Update-Slots und BUY des IOmcu
     devupd/               das Update der Funkgeräte auf dem Panel: die Übertragung und ihr Bluetooth-LE-Client
     prnfiles/             das Paket der Druckerdateien eines Release: sein strenger Leser und die Kartendateien, die es schreibt
+    plane/                die Einrichtung eines Modells: Typen und Anzahlen, die Servopositionen mit ID, Port, Zielen und Ergebnis · die Datei plane.csv; nur die Host-Suite
     webaccess/            WLAN-Sitzung · Kartenliste und ZIP-Strom · die Seite · mDNS
     la_sr/                Capture des Logic Analyser (LA) als sigrok-Datei .sr (srzip Version 2), über die ZIP-Bausteine von webaccess
     clock/                Regeln der Uhr: echtes Datum oder nicht · Zeitstempel · Zeitzonen · die NTP-Anfrage
@@ -126,7 +127,7 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `witmotion` · `la_sr` | ja | | ja |
 | `hc05` · `dial` · `ledstrip` · `mcp4728` | | | ja |
 | `tps55285` · `rsn9` | | ja | ja |
-| `ncore` | | | ja |
+| `ncore` · `plane` | | | ja |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | ja | | ja |
 
 ## Toolchains

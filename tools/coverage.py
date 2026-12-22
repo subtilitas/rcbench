@@ -765,6 +765,8 @@ TRACKED = [
     "shared/devupd/devimg_roles.c",
     "shared/prnfiles/prn_bundle.c",
     "shared/prnfiles/prn_bundle_apply.c",
+    "shared/plane/plane.c",
+    "shared/plane/plane_file.c",
     "shared/webaccess/wa_session.c",
     "shared/webaccess/wa_fetch.c",
     "shared/webaccess/wa_text.c",
