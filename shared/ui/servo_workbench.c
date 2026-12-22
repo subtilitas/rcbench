@@ -113,6 +113,12 @@ void prog_leave(void)
     }
 }
 
+bool prog_servo_left(void)
+{
+    const bool kst = kst_panel_servo_left();
+    return hitec_panel_servo_left() || kst;
+}
+
 void prog_cancel(void)
 {
     const prog_page_set_t *set[PROG_LIST_MAX];

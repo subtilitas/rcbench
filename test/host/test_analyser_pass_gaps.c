@@ -60,6 +60,25 @@ static rx_pass_feed_t live_feed(bool armed)
     return f;
 }
 
+/* LIVE, ARMED from RECEIVER, output 1 driven from channel 3 at @p us. */
+static void drive_ch3(uint16_t us)
+{
+    rx_pass_feed_t f = live_feed(true);
+    rx_link_feed_t line;
+
+    memset(&line, 0, sizeof(line));
+    line.status = (uint8_t)RX_LINK_S_RUN;
+    line.have = true;
+    line.frame.n = 16u;
+    line.frame.us[2] = us;
+    f.pulsing = 0x0001u;
+    f.map[0] = 3u;
+    f.min_us[0] = 900u;
+    f.max_us[0] = 1900u;
+    rxp_ui_feed(&f);
+    rxp_ui_line(&line, 0u);
+}
+
 static void drain(void)
 {
     servo_cmd_t c;
@@ -268,9 +287,13 @@ TEST_CASE(the_signature_follows_a_reversed_row_and_a_pulsing_one)
     f.pulsing = 0x0001u;
     rxp_ui_feed(&f);
     CHECK(analyser_pass_changed());             /* pulsing */
-    f.us[2] = 1500u;
-    rxp_ui_feed(&f);
+    drive_ch3(1500u);
+    CHECK(analyser_pass_changed());             /* driven */
+    drive_ch3(1501u);
     CHECK(analyser_pass_changed());             /* its width */
+    drive_ch3(1501u);
+    CHECK(!analyser_pass_changed());
+    rxp_ui_line(NULL, 0u);
 }
 
 TEST_CASE(the_footer_names_the_state_a_reason_and_the_wait)
@@ -344,26 +367,31 @@ TEST_CASE(the_footer_names_the_state_a_reason_and_the_wait)
     }
 }
 
+/* The list drawn on an empty screen: its pixels. */
+static long list_ink(void)
+{
+    const gfx_rect_t area = { 308, 78, 440, 240 };
+
+    gfx_fill_rect(&cv, 0, 0, W, H, ui_theme_color(UI_C_BG));
+    analyser_pass_draw_list(&cv, area.x, area.y);
+    return ink(area);
+}
+
 TEST_CASE(a_pulse_width_under_1000us_is_drawn_in_us)
 {
-    rx_pass_feed_t f = live_feed(false);
-    const gfx_rect_t area = { 308, 78, 440, 240 };
-    long wide, narrow;
+    long wide, narrow, none;
 
     fresh();
     CHECK(rxp_map_set(0u, 3u));
-    f.pulsing = 0x0001u;
-    f.us[2] = 1512u;
-    rxp_ui_feed(&f);
-    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_list(&cv, 308, 78);
-    wide = ink(area);
-    f.us[2] = 900u;
-    rxp_ui_feed(&f);
-    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_list(&cv, 308, 78);
-    narrow = ink(area);
-    CHECK(wide > 100 && narrow > 100);
+    drive_ch3(1512u);                           /* 1,412us */
+    wide = list_ink();
+    drive_ch3(1000u);                           /* 900us */
+    narrow = list_ink();
+    rxp_ui_line(NULL, 0u);                          /* -- */
+    none = list_ink();
+    CHECK(wide > narrow);
+    CHECK(narrow > none);
+    CHECK(none > 100);
 }
 
 TEST_CASE(the_watch_ends_an_ask_when_the_page_is_gone_and_the_link_is_up)

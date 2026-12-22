@@ -19,7 +19,10 @@
 #define FRAME_REGS 4u
 
 _Static_assert(LINK_RP_CHANNELS % FRAME_REGS == 0u, "the map is whole frames");
-_Static_assert(RXP_LINK_STATUS_REGS == 26u, "registers 0 to 25");
+_Static_assert(LINK_RP_COUNT <= LINK_MAX_REGS, "the status is one read");
+_Static_assert(LINK_CC_COUNT <= LINK_MAX_REGS
+               && LINK_RP_CHANNELS == RXP_LINK_ENDS_PAGES * LINK_OUT_CHANNELS,
+               "the endpoints are one read a page");
 
 void rx_pass_link_init(rx_pass_link_t *l)
 {
@@ -279,7 +282,7 @@ static void refuse_on(rx_pass_link_t *l, rxp_reason_t reason)
 }
 
 void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
-                      uint8_t bus, const uint16_t *map, bool want_us,
+                      uint8_t bus, const uint16_t *map, bool want_ends,
                       uint32_t now_ms)
 {
     if (l == NULL) {
@@ -291,7 +294,7 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
             l->poll_now = true;
         }
     }
-    l->want_us = want_us;
+    l->want_ends = want_ends;
     if (cmd == 1u && (l->stop_count == NULL
                       || (bus != (uint8_t)RXBUS_SBUS
                           && bus != (uint8_t)RXBUS_SUMD
@@ -358,7 +361,7 @@ static int exchange(rx_pass_link_t *l, const rx_link_xfer_t *x, uint16_t *regs,
 }
 
 /**
- * @brief Reads registers 0 to 25.
+ * @brief Reads RX_PASS.
  * @param l      The module.
  * @param now_ms The time, ms.
  * @param xchg   The carrier.
@@ -368,7 +371,7 @@ static void read_status(rx_pass_link_t *l, uint32_t now_ms,
                         rx_link_xchg_fn xchg, void *ctx)
 {
     const rx_link_xfer_t x = { false, LINK_PAGE_RX_PASS, 0u,
-                               (uint8_t)RXP_LINK_STATUS_REGS, { 0u } };
+                               (uint8_t)LINK_RP_COUNT, { 0u } };
     uint16_t regs[LINK_MAX_REGS] = { 0u };
     int r;
 
@@ -390,7 +393,7 @@ static void read_status(rx_pass_link_t *l, uint32_t now_ms,
     if (r != RX_LINK_ACK) {
         return;
     }
-    memcpy(l->regs, regs, RXP_LINK_STATUS_REGS * sizeof(regs[0]));
+    memcpy(l->regs, regs, sizeof(l->regs));
     l->known = true;
     if (l->regs[LINK_RP_ENABLE] != 0u) {
         l->ran = true;
@@ -416,23 +419,76 @@ static void read_status(rx_pass_link_t *l, uint32_t now_ms,
 }
 
 /**
- * @brief Reads registers 26 to 41.
+ * @brief The endpoint page to read now: one with a mapped output that was not
+ *        asked yet, or was RXP_LINK_ENDS_MS ago.  While no screen lists the
+ *        driven outputs, or ENABLE does not read 1, none is, and what was read
+ *        is forgotten: SERVO may write the endpoints then.  It is forgotten
+ *        too when the bench arms or disarms: an ARM of the pass-through writes
+ *        the servo profile's endpoints before it lands.
  * @param l      The module.
+ * @param now_ms The time, ms.
+ * @return 0 for CHAN_CFG, 1 for CHAN_CFG_HI; RXP_LINK_ENDS_PAGES for none.
+ */
+static unsigned ends_due(rx_pass_link_t *l, uint32_t now_ms)
+{
+    const bool shown = l->want_ends && enabled(l);
+    unsigned p;
+
+    if (!shown || l->ends_armed != l->armed) {
+        l->ends_armed = l->armed;
+        l->ends_read = 0u;
+        memset(l->min_us, 0, sizeof(l->min_us));
+        memset(l->max_us, 0, sizeof(l->max_us));
+    }
+    if (!shown) {
+        return RXP_LINK_ENDS_PAGES;
+    }
+    for (p = 0u; p < RXP_LINK_ENDS_PAGES; ++p) {
+        const unsigned mask = 0xFFu << (p * LINK_OUT_CHANNELS);
+
+        if ((l->regs[LINK_RP_FED] & mask) != 0u
+            && ((l->ends_read & (1u << p)) == 0u
+                || DUE(now_ms, l->ends_ms[p], RXP_LINK_ENDS_MS))) {
+            break;
+        }
+    }
+    return p;
+}
+
+/**
+ * @brief Reads the endpoints of 8 of the bank's channels.  A read that brings
+ *        none leaves the ones held.
+ * @param l      The module.
+ * @param p      0 for CHAN_CFG, 1 for CHAN_CFG_HI.
  * @param now_ms The time, ms.
  * @param xchg   The carrier.
  * @param ctx    Its context.
  */
-static void read_us(rx_pass_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
-                    void *ctx)
+static void read_ends(rx_pass_link_t *l, unsigned p, uint32_t now_ms,
+                      rx_link_xchg_fn xchg, void *ctx)
 {
-    const rx_link_xfer_t x = { false, LINK_PAGE_RX_PASS, (uint8_t)LINK_RP_US,
-                               (uint8_t)LINK_RP_CHANNELS, { 0u } };
+    const rx_link_xfer_t x = {
+        false,
+        (uint8_t)(p == 0u ? LINK_PAGE_CHAN_CFG : LINK_PAGE_CHAN_CFG_HI), 0u,
+        (uint8_t)LINK_CC_COUNT, { 0u }
+    };
     uint16_t regs[LINK_MAX_REGS] = { 0u };
 
-    l->us_ms = now_ms;
+    l->ends_ms[p] = now_ms;
+    l->ends_read |= (uint8_t)(1u << p);
     if (exchange(l, &x, regs, xchg, ctx) == RX_LINK_ACK) {
-        memcpy(&l->regs[LINK_RP_US], regs,
-               LINK_RP_CHANNELS * sizeof(regs[0]));
+        for (unsigned i = 0u; i < LINK_OUT_CHANNELS; ++i) {
+            const uint16_t *r = &regs[(size_t)i * LINK_CC_STRIDE];
+            const size_t k = (size_t)p * LINK_OUT_CHANNELS + i;
+
+            const uint16_t a = r[LINK_CC_MIN_US];
+            const uint16_t b = r[LINK_CC_MAX_US];
+
+            /* The page returns them as written; the bank drives between the
+             * lower and the higher (outputs_set_endpoints()). */
+            l->min_us[k] = a < b ? a : b;
+            l->max_us[k] = a < b ? b : a;
+        }
     }
 }
 
@@ -559,6 +615,7 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
     }
     n += rx_pass_link_urgent(l, now_ms, xchg, ctx);
     while (n < RXP_LINK_PASS_MAX && l->up && l->has_page) {
+        unsigned ends;
         const uint32_t every = l->want_on || enabled(l) || off_owed(l)
                                    ? RXP_LINK_STATUS_MS
                                                         : RXP_LINK_IDLE_MS;
@@ -621,8 +678,9 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
             drop(l, RXP_R_MAP);
             continue;
         }
-        if (l->want_us && l->known && DUE(now_ms, l->us_ms, RXP_LINK_US_MS)) {
-            read_us(l, now_ms, xchg, ctx);
+        ends = ends_due(l, now_ms);
+        if (ends < RXP_LINK_ENDS_PAGES) {
+            read_ends(l, ends, now_ms, xchg, ctx);
             ++n;
             continue;
         }
@@ -654,7 +712,9 @@ void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out)
     out->unconfirmed = rx_pass_link_unconfirmed(l);
     out->fed_may = (l->up && l->has_page) ? l->fed_may : 0u;
     out->map_diff = rx_pass_link_map_diff(l);
+    out->bus = 0xFFu;
     if (l->known) {
+        out->bus = (uint8_t)l->regs[LINK_RP_BUS];
         out->enabled = l->regs[LINK_RP_ENABLE] != 0u;
         out->state = out->enabled ? (uint8_t)l->regs[LINK_RP_STATE]
                                   : (uint8_t)LINK_RXP_OFF;
@@ -666,7 +726,8 @@ void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out)
         out->fed = l->regs[LINK_RP_FED];
         out->pulsing = l->regs[LINK_RP_PULSING];
         memcpy(out->map, &l->regs[LINK_RP_MAP], sizeof(out->map));
-        memcpy(out->us, &l->regs[LINK_RP_US], sizeof(out->us));
+        memcpy(out->min_us, l->min_us, sizeof(out->min_us));
+        memcpy(out->max_us, l->max_us, sizeof(out->max_us));
     }
 }
 
@@ -703,17 +764,17 @@ unsigned rx_pass_cmd_poll(uint8_t *port, uint8_t *bus)
     return (c >> 16) & 3u;
 }
 
-/** @brief A screen shows the receiver's pulses. */
-static atomic_bool s_us;
+/** @brief A screen lists the driven outputs. */
+static atomic_bool s_ends;
 
-void rx_pass_us_post(bool on)
+void rx_pass_ends_post(bool on)
 {
-    atomic_store(&s_us, on);
+    atomic_store(&s_ends, on);
 }
 
-bool rx_pass_us_poll(void)
+bool rx_pass_ends_poll(void)
 {
-    return atomic_load(&s_us);
+    return atomic_load(&s_ends);
 }
 
 void rx_pass_map_post(const uint16_t *map)

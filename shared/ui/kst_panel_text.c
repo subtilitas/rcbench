@@ -382,6 +382,12 @@ int kst_panel_message_lines(const kst_prog_msg_t *m,
     } else if (id < FIXED_COUNT) {
         first = k_fixed[id][0];
         second = (int16_t)prog_choice_text(k_fixed[id][1]);
+        if (id == KST_PROG_MSG_CYCLE_CUT) {
+            /* The supply the port cycled, by name. */
+            first = prog_node_k() != 0u ? (int16_t)TX_KP_M_CYCLE_CUT_NODE
+                  : prog_node_fixed_5v() >= 0 ? (int16_t)TX_KP_M_CYCLE_CUT_5V
+                                              : first;
+        }
     } else if (id >= KST_PROG_MSG_SES && id - KST_PROG_MSG_SES < SES_COUNT) {
         first = k_ses[id - KST_PROG_MSG_SES];
         if (arg != 0u && (first == TX_KP_S_WRITE_FAILED

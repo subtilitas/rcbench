@@ -633,6 +633,10 @@ typedef struct {
     bool     abort_ready;     /**< an ABORT is owed to the link's task    */
     hitec_link_outcome_t last; /**< the outcome of the last step          */
     bool     have_last;       /**< last holds one                         */
+    bool     letting_go;      /**< hitec_prog_give_up(): the port is closed
+                                   once nothing runs                      */
+    bool     no_exit;         /**< that end sends the servo no exit: its
+                                   supply goes off                        */
     hitec_prog_gate_t *gate;  /**< hitec_prog_gate_set()                  */
     hitec_prog_msg_t msg;     /**< the last message                       */
 
@@ -869,6 +873,26 @@ hitec_prog_msg_id_t hitec_prog_clear(hitec_prog_t *p);
  * @param p The programmer.
  */
 void hitec_prog_abort(hitec_prog_t *p);
+
+/**
+ * @brief Whether a CONNECT is on its way: OPEN, the entry, or the read
+ *        before the session has read its servo.  Nothing of it writes.
+ *
+ * @param p The programmer.
+ * @return true until the first full read has ended.
+ */
+bool hitec_prog_connecting(const hitec_prog_t *p);
+
+/**
+ * @brief ABORT a CONNECT nobody waits for, and end the session as soon as
+ *        nothing runs: the port is not held after it.
+ *
+ * @param p   The programmer.
+ * @param cut Whether the caller switches the servo's supply off: a CLOSE
+ *            alone ends the session.  Otherwise it ends as a LEAVE, which
+ *            takes the servo out of programming mode.
+ */
+void hitec_prog_give_up(hitec_prog_t *p, bool cut);
 
 /**
  * @brief RELEASE PORT: CLOSE the port another session holds.

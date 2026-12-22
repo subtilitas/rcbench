@@ -447,8 +447,10 @@ TEST_CASE(an_output_nobody_asked_for_is_claimed_once)
 /*
  * Left while a programming port holds the supply, the OFF would end the
  * port's session and cut a write: it is owed, and sent as the port lets
- * go.  The screen shown again before that drops it; an output that went
- * off meanwhile owes nothing.
+ * go.  The screen shown again before that drops it.  An output that goes
+ * off under the hold may be in the session's power cycle: the OFF goes at
+ * once, once, so that the cycle's ON is refused, and again as the port lets
+ * go.
  */
 TEST_CASE(an_off_owed_under_a_held_port_goes_when_the_port_lets_go)
 {
@@ -468,11 +470,16 @@ TEST_CASE(an_off_owed_under_a_held_port_goes_when_the_port_lets_go)
             supply_screen_entered(SUPPLY_BY_SERVO);  /* shown again */
             CHECK(!supply_screen_off_owed());
         } else if (k == 2) {
-            supply_screen_set_output(false);         /* the port's STOP */
-            CHECK(!supply_screen_off_owed());
+            supply_screen_set_output(false);         /* the cycle's OFF */
+            CHECK(supply_screen_poll_cmd(&c));
+            CHECK(c.off && !c.on);
+            supply_screen_set_output(false);
+            CHECK(!supply_screen_poll_cmd(NULL));
+            CHECK(supply_screen_off_owed());
+            CHECK_EQ(supply_screen_owner(), SUPPLY_BY_SERVO);
         }
         supply_screen_set_port_held(false);
-        if (k == 0) {
+        if (k != 1) {
             CHECK(supply_screen_poll_cmd(&c));
             CHECK(c.off);
             CHECK(!c.on);
@@ -610,27 +617,176 @@ TEST_CASE(an_on_taken_before_the_port_held_is_owed_its_off)
     CHECK(c.off && !c.on);
     CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
 
-    /* Taken, SERVO left, the application drops the ON: nothing owed. */
+    /* Taken, SERVO left, the application drops the ON: the session may
+     * switch the output on yet, so the OFF goes. */
     fresh();
     supply_screen_ask_on(SUPPLY_BY_SERVO);
     drain();
     supply_screen_set_port_held(true);
     supply_screen_left(SUPPLY_BY_SERVO);
-    supply_screen_set_on_coming(false);
-    CHECK(!supply_screen_off_owed());
-    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
-    supply_screen_set_port_held(false);
     CHECK(!supply_screen_poll_cmd(&c));
+    supply_screen_set_on_coming(false);
+    CHECK(supply_screen_poll_cmd(&c));
+    CHECK(c.off && !c.on);
+    supply_screen_set_port_held(false);
+    CHECK(supply_screen_poll_cmd(&c));
+    CHECK(c.off && !c.on);
+    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
 
-    /* Not taken: the hold drops it, SERVO's leave owes nothing. */
+    /* Not taken: the hold drops it.  SERVO left, the session's own ON is
+     * cut the same way. */
     fresh();
     supply_screen_ask_on(SUPPLY_BY_SERVO);
     supply_screen_set_port_held(true);
     CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
     supply_screen_left(SUPPLY_BY_SERVO);
-    CHECK(!supply_screen_off_owed());
+    CHECK(supply_screen_off_owed());
+    supply_screen_set_on_coming(false);
+    CHECK(supply_screen_poll_cmd(&c));
+    CHECK(c.off && !c.on);
     supply_screen_set_port_held(false);
+    CHECK(supply_screen_poll_cmd(&c));
+    CHECK(!supply_screen_off_owed());
+}
+
+/* SERVO's owner stands over the OFF of its session's power cycle.  An output
+ * that reads off as the port lets go may have come on since the reading:
+ * SERVO's leave sends its OFF, once. */
+TEST_CASE(the_owner_stands_over_a_sessions_power_cycle)
+{
+    supply_cmd_t c;
+
+    for (int back_on = 0; back_on < 2; ++back_on) {
+        fresh();
+        supply_screen_ask_on(SUPPLY_BY_SERVO);
+        drain();
+        supply_screen_set_output(true);
+        supply_screen_set_port_held(true);
+        supply_screen_set_output(false);
+        CHECK_EQ(supply_screen_owner(), SUPPLY_BY_SERVO);
+        if (back_on != 0) {
+            supply_screen_set_output(true);
+        }
+        supply_screen_set_port_held(false);
+        supply_screen_set_output(back_on != 0);
+        CHECK_EQ(supply_screen_owner(), SUPPLY_BY_SERVO);
+        supply_screen_left(SUPPLY_BY_SERVO);
+        CHECK(supply_screen_poll_cmd(&c));
+        CHECK(c.off && !c.on);
+        CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
+        supply_screen_left(SUPPLY_BY_SERVO);
+        CHECK(!supply_screen_poll_cmd(&c));
+    }
+    /* The page's word alone, an ESC session's hold, keeps no owner. */
+    fresh();
+    supply_screen_ask_on(SUPPLY_BY_SERVO);
+    drain();
+    supply_screen_set_output(true);
+    supply_screen_set_page_held(true);
+    supply_screen_set_output(false);
+    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
+    supply_screen_set_page_held(false);
+    /* The carrier's sessions run on PROG 5V and hold no PD mini. */
+    fresh();
+    supply_screen_set_ports_own(true);
+    supply_screen_ask_on(SUPPLY_BY_SERVO);
+    drain();
+    supply_screen_set_output(true);
+    supply_screen_set_port_held(true);
+    supply_screen_set_output(false);
+    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
+    supply_screen_set_port_held(false);
+    supply_screen_set_ports_own(false);
+}
+
+/* An ON collected and not read back when the port takes the supply: the
+ * OFF owed for the leave waits for it, and goes with the release. */
+TEST_CASE(an_on_on_its_way_keeps_the_off_owed_until_the_release)
+{
+    supply_cmd_t c;
+
+    fresh();
+    supply_screen_ask_on(SUPPLY_BY_SERVO);
+    drain();
+    supply_screen_set_port_held(true);
+    supply_screen_left(SUPPLY_BY_SERVO);
+    supply_screen_set_output(false);
     CHECK(!supply_screen_poll_cmd(&c));
+    supply_screen_set_output(true);
+    CHECK(!supply_screen_poll_cmd(&c));
+    supply_screen_set_port_held(false);
+    CHECK(supply_screen_poll_cmd(&c));
+    CHECK(c.off && !c.on);
+}
+
+/* A CONNECT given up before its port held the supply leaves nothing for the
+ * next session: SERVO shown again, a session opened and SERVO left, the OFF
+ * is owed and waits for the port. */
+TEST_CASE(a_connect_given_up_does_not_cut_the_next_session)
+{
+    supply_cmd_t c;
+
+    fresh();
+    supply_screen_give_up();
+    supply_screen_entered(SUPPLY_BY_SERVO);
+    supply_screen_ask_on(SUPPLY_BY_SERVO);
+    drain();
+    supply_screen_set_output(true);
+    supply_screen_set_port_held(true);
+    supply_screen_left(SUPPLY_BY_SERVO);
+    supply_screen_set_output(true);
+    CHECK(!supply_screen_poll_cmd(&c));
+    supply_screen_set_port_held(false);
+    CHECK(supply_screen_poll_cmd(&c));
+    CHECK(c.off && !c.on);
+}
+
+/* A CONNECT given up under its hold goes off at once with the output on;
+ * each hold's gap takes one OFF. */
+TEST_CASE(an_off_owed_goes_once_in_each_hold)
+{
+    supply_cmd_t c;
+
+    for (int given_up = 0; given_up < 2; ++given_up) {
+        fresh();
+        supply_screen_ask_on(SUPPLY_BY_SERVO);
+        drain();
+        for (int k = 0; k < 2; ++k) {
+            supply_screen_set_output(true);
+            supply_screen_set_port_held(true);
+            supply_screen_left(SUPPLY_BY_SERVO);
+            if (given_up != 0) {
+                supply_screen_give_up();
+            }
+            supply_screen_set_output(given_up != 0);
+            CHECK(supply_screen_poll_cmd(&c));
+            CHECK(c.off && !c.on);
+            supply_screen_set_output(given_up != 0);
+            CHECK(!supply_screen_poll_cmd(&c));
+            supply_screen_entered(SUPPLY_BY_SERVO);
+            supply_screen_set_output(true);
+            supply_screen_set_port_held(false);
+            CHECK(!supply_screen_poll_cmd(&c));
+        }
+    }
+}
+
+/* Off as the port let go: the owner stays for the reading that may still
+ * say ON, and goes when another port's hold finds the output off. */
+TEST_CASE(a_new_hold_ends_the_wait_for_a_late_on)
+{
+    fresh();
+    supply_screen_ask_on(SUPPLY_BY_SERVO);
+    drain();
+    supply_screen_set_output(true);
+    supply_screen_set_port_held(true);
+    supply_screen_set_output(false);
+    supply_screen_set_port_held(false);
+    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_SERVO);
+    supply_screen_set_page_held(true);
+    supply_screen_set_output(false);
+    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
+    supply_screen_set_page_held(false);
 }
 
 /* An output being switched off is nobody's to claim. */
@@ -782,6 +938,11 @@ int main(void)
     RUN(a_dropped_hold_releases_the_owner_so_a_later_claim_works);
     RUN(a_dropped_hold_keeps_the_owner_of_an_on_already_taken);
     RUN(an_on_taken_before_the_port_held_is_owed_its_off);
+    RUN(the_owner_stands_over_a_sessions_power_cycle);
+    RUN(an_on_on_its_way_keeps_the_off_owed_until_the_release);
+    RUN(a_connect_given_up_does_not_cut_the_next_session);
+    RUN(an_off_owed_goes_once_in_each_hold);
+    RUN(a_new_hold_ends_the_wait_for_a_late_on);
     RUN(an_output_being_switched_off_is_not_claimed);
     RUN(reset_peaks_posts_its_own_command);
     RUN(the_fine_steps_move_a_set_point_by_a_tenth);

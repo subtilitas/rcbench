@@ -13,6 +13,7 @@
 
 #include "greatest.h"
 
+#include "link_window.h"
 #include "rx_pass_link.h"
 #include "rx_pass_map.h"
 #include "ui_text.h"
@@ -40,6 +41,9 @@ static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 {
     (void)ctx;
     ++g_exch;
+    if (!link_window_ok(x->off, x->n)) {
+        return RX_LINK_NO_ANSWER;
+    }
     if (x->page != LINK_PAGE_RX_PASS) {
         return (int)LINK_NACK_BAD_PAGE;
     }

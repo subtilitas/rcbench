@@ -462,6 +462,37 @@ TEST_CASE(the_rate_note_names_the_node_port)
     CHECK_STR_EQ(l1, "NODE S5: its rate is not known.");
 }
 
+/* SERVO left at every 250ms of the runs' first 6s, their session's CONNECT
+ * and its read with the port's supply read on: the port is given back each
+ * time and the pin stays quiet. */
+TEST_CASE(servo_left_in_a_run_gives_the_port_back)
+{
+    static const servo_fn_t k_fn[2] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
+    unsigned held = 0u, read = 0u;
+    for (int i = 0; i < 48; ++i) {
+        const servo_fn_t fn = k_fn[i & 1];
+        CHECK(started(fn, 6u));
+        run_for((uint32_t)(i / 2) * 250u);
+        const link_kst_state_t st = kst_port_state(&run.page);
+        const kst_prog_state_t m = kst_prog_state(kst_panel_model());
+        held += st != LINK_KST_PWM;
+        read += m == KST_PROG_WORKING;
+        const unsigned offs = run.offs;
+        scr->leave();
+        run_for(6000u);
+        if (kst_port_state(&run.page) != LINK_KST_PWM) {
+            T_FAIL("run %d left at %dms, port %d, model %d: still held", i & 1,
+                   i / 2 * 250, (int)st, (int)m);
+        }
+        CHECK_EQ(run.offs, offs);       /* no error, so no STOP */
+        CHECK(!going(fn));
+        quiet(6u);
+        scr->enter();
+    }
+    CHECK(held >= 16u);
+    CHECK(read >= 8u);
+}
+
 int main(void)
 {
     RUN(prog_port_ticked_on_outputs_opens_the_runs_on_every_port);
@@ -478,5 +509,6 @@ int main(void)
     RUN(a_board_3_node_is_refused_as_a_target);
     RUN(limit_runs_card_names_the_node_port_it_ran_on);
     RUN(the_rate_note_names_the_node_port);
+    RUN(servo_left_in_a_run_gives_the_port_back);
     return test_summary("servo_node_start");
 }

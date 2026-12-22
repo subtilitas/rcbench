@@ -18,6 +18,7 @@
 
 #include "hitec_sim.h"
 
+#include "link_window.h"
 #include "hitec_link.h"
 #include "hitec_session.h"
 #include "link_dev.h"
@@ -105,7 +106,7 @@ static inline int xchg(void *ctx, const hitec_link_xfer_t *x,
     CHECK(x->n >= 1u && x->n <= LINK_HT_COUNT);
     CHECK(!x->write || x->n <= 4u);
     CHECK(x->write == (regs == NULL));
-    if (x->n == 0u || x->n > LINK_HT_COUNT || (!x->write && regs == NULL)) {
+    if (!link_window_ok(x->off, x->n) || (!x->write && regs == NULL)) {
         return HITEC_LINK_NO_ANSWER;
     }
     if (cmd) {

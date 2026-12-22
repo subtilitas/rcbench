@@ -137,6 +137,20 @@ extern const prog_page_set_t kst_panel_pages;
 /** The screen is left: presses, holds and editors go; the port stays. */
 void kst_panel_leave(void);
 
+/**
+ * @brief SERVO is left for another screen: a CONNECT on its way, its read
+ *        included, is aborted and its port let go, so that no supply stays
+ *        on behind the screen.  An open session, a write and a LEAVE run on.
+ * @return true when a CONNECT on this bench's port was on its way
+ */
+bool kst_panel_servo_left(void);
+
+/**
+ * @brief SERVO is shown again: a CONNECT it was left in that still runs
+ *        goes on.
+ */
+void kst_panel_servo_entered(void);
+
 /** Touch events were lost: the press and its hold are dropped. */
 void kst_panel_cancel(void);
 

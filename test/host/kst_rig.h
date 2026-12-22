@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "card_state.h"
+#include "link_window.h"
 #include "kst_fake_card.h"
 #include "kst_link.h"
 #include "kst_panel.h"
@@ -26,6 +27,7 @@
 #include "kst_sim.h"
 #include "link_dev.h"
 #include "link_msg.h"
+#include "prog_supply.h"
 
 #define RIG_PORT  0u          /* the programming port the servo is on */
 #define RIG_PIN   13u
@@ -50,6 +52,10 @@ typedef struct {
     uint8_t ports;             /* the build's ports; 0 is 1 */
     uint8_t pin_of[4];         /* ports past RIG_PORT: their pins, 0 none */
     uint8_t taken_port, taken_pin;  /* what the last take handed over */
+    /* The IOmcu's PROG_SUPPLY page, which the port then switches and reads
+     * as iomcu_kst.c does; NULL for the plain model below. */
+    prog_supply_t *psup;
+    bool no_beat;              /* the panel's heartbeat is not trusted */
     bool sup_on;
     uint16_t sup_mv, sup_ma;
     unsigned sup_sets;
@@ -111,6 +117,10 @@ static inline void rig_hw_give(void *ctx)
 static inline void rig_hw_supply(void *ctx, supply_port_view_t *out)
 {
     (void)ctx;
+    if (g_rig.psup != NULL) {
+        prog_supply_port_view(g_rig.psup, out);
+        return;
+    }
     memset(out, 0, sizeof(*out));
     out->online = g_rig.rail;
     out->asked_on = g_rig.sup_on;
@@ -126,6 +136,9 @@ static inline bool rig_hw_supply_set(void *ctx, bool on, uint16_t mv,
                                      uint16_t ma)
 {
     (void)ctx;
+    if (g_rig.psup != NULL) {
+        return prog_supply_port_set(g_rig.psup, on, !g_rig.no_beat);
+    }
     if (!g_rig.rail || g_rig.rail_deaf) {
         return false;
     }
@@ -189,6 +202,20 @@ static inline void rig_fresh(void)
     kst_panel_gate(&g_rig.gate);
 }
 
+/* The IOmcu's pass over its PROG_SUPPLY page (ports_tell_supply(),
+ * psup_pass()): the port's hold, its write, its frame, the pin. */
+static inline void rig_psup_pass(void)
+{
+    if (g_rig.psup == NULL) {
+        return;
+    }
+    prog_supply_hold(g_rig.psup, kst_port_state(&g_rig.port) != LINK_KST_PWM);
+    prog_supply_port_writes(g_rig.psup, kst_port_writing(&g_rig.port));
+    prog_supply_port_frame(g_rig.psup, kst_port_frame_out(&g_rig.port),
+                           g_rig.ms);
+    g_rig.sup_on = prog_supply_step(g_rig.psup, !g_rig.no_beat);
+}
+
 static inline void rig_exchange(void)
 {
     kst_link_xfer_t x;
@@ -197,7 +224,7 @@ static inline void rig_exchange(void)
     if (!kst_link_next(&g_rig.link, g_rig.ms, &x)) {
         return;
     }
-    if (g_rig.cut) {
+    if (g_rig.cut || !link_window_ok(x.off, x.n)) {
         kst_link_done(&g_rig.link, KST_LINK_NO_ANSWER, NULL);
         return;
     }
@@ -270,9 +297,11 @@ static inline void rig_frame(void)
         sim_power(&g_rig.sim, g_rig.rail && g_rig.sup_on);
     }
     for (unsigned i = 0; i < 10u; ++i) {
-        kst_port_step(&g_rig.port, g_rig.safe, g_rig.stop, g_rig.ms);
+        kst_port_step(&g_rig.port, g_rig.safe && !g_rig.no_beat,
+                      g_rig.stop, g_rig.ms);
         g_rig.sim.now_us += 100u;
     }
+    rig_psup_pass();
     g_rig.ms++;
     rig_exchange();
     if (!g_rig.deaf && kst_panel_take(&cmd)) {

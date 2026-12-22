@@ -128,7 +128,7 @@ LIVE, SWEEP and RUDDER have the SUPPLY row and the SET row: ARM switches the sup
 
 On the [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier) the programming ports have their own 5V rail at GPIO 21. No SERVO screen shows the PROG 5V box; SUPPLY does. On LIVE, SWEEP and RUDDER the SUPPLY row reads PROG 5V and ARM switches it on, on LIMIT RUN and RUDDER AUTO the hold. The SET row then reads `PROG 5V`, `5V FIXED` and takes no tap; the plot and the rail line show the INA3221 channel that watches the 5V, such as `INA PROG 5V` on the line. Without a reading of that channel the line reads `PROG 5V NO READING` and `--V  --A`, never the PD mini's values. On KST and HITEC the supply row reads ON while the 5V is on; a tap switches it off.
 
-While a programming port holds the 5V the tap switches nothing and the band names the lock. Leaving SERVO switches off a rail switched on by ARM or the hold unless a port holds it.
+While a programming port holds the 5V the tap switches nothing and the band names the lock. Leaving SERVO switches off a rail switched on by ARM, by the hold or by CONNECT, also after a session that switched it off and on. While a session holds the port the rail goes off when the port is released.
 
 While PROG 5V is ON, two windows below 3000mV indicate a 5V failure. One possible cause is a braking servo feeding energy back until M7 latches off on overvoltage. The bench switches to SAFE, all outputs switch off, and the band shows `PROG 5V lost: INA3221 0x40 CH3 read 0.12V while ON. All outputs off.` ARM, the hold or PROG 5V ON on SUPPLY switches it on again. This monitoring is inactive without an INA3221 channel watching PROG 5V or while a programmer holds a port.
 

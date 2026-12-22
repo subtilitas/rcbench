@@ -30,6 +30,33 @@ history is in git.
 - Docs and web help: NODE AXIS is set on the panel for the runs and on the
   angle node for its own screen; neither sets the other
   ([The two axis settings](docs/Nodes-angle.md#the-two-axis-settings)).
+- Leaving SERVO switches off the rbmod carrier's PROG 5V and the PD mini's
+  output after a programmer's power cycle too: LIMIT RUN and RUDDER AUTO with
+  a KST/Chaservo or Hitec session, a session's CONNECT and LEAVE. An OFF read
+  while a port holds the supply no longer ends SERVO's ownership of it, and
+  a CONNECT that switches PROG 5V on makes it SERVO's. Left while an open
+  session holds the port, the OFF goes with the port's release; left in the
+  off time of a cycle, it goes at once and the cycle's ON is refused; a
+  CONNECT on its way, its read included, is aborted, its port let go and its
+  supply switched off. On a servo node's port a KST read runs to its end
+  before the port is let go. PROG 5V switched on from SUPPLY and left under a
+  port's hold goes off with the release as well. A STOP pressed and reset within a KST CONNECT's off time ends the
+  CONNECT: the 5V does not come on again (`test_prog5v_leave`,
+  `test_prog5v_leave_hitec`).
+- KST's line for a supply cycle that was stopped names PROG 5V on the
+  carrier and the rail on a servo node's port; it named the PD mini on each.
+- RECEIVER, RAW DATA: the list of the outputs the receiver feeds shows the
+  pulse the IOmcu drives on each: the receiver's value clamped to 1000us to
+  2000us, reversed and scaled over the output's pulse endpoints, computed from
+  the panel's own decoded frame of the line with the IOmcu's code
+  (`rx_pass_command()`, `out_pulse_of()`). It asked for registers 26 to 41 of
+  `RX_PASS`, a window past the 32 registers the link carries, and showed `--`
+  on every row. Where no pulse is driven the row shows the state (OFF, WAIT,
+  HOLD, FAILSAFE, SILENT), SAFE while the bench is SAFE, or `--`. `RX_PASS`
+  ends at register 25 (`LINK_RP_COUNT` 26); the link protocol stays 4.58. While
+  the list is shown and the pass-through is on, the panel reads the endpoints
+  from `CHAN_CFG` and `CHAN_CFG_HI` every 500ms. `test_rx_pass_shown` compares
+  the list with the output bank for S.BUS in each scale, SUMD and PPM.
 - LIMIT RUN and RUDDER AUTO start on servo node ports S1 to S9. The run's
   pulses come from the programming port of the node's IOmcu that also runs
   its KST or Hitec D sessions, so the pin has one owner throughout; before,

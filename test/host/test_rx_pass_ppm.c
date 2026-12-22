@@ -176,7 +176,6 @@ TEST_CASE(channels_4_8_12_and_16_reach_the_outputs_to_1us_after_the_lock_and_3_f
         CHECK_EQ(outputs_pulse_us(&g_o, 3u), 1950u);
         CHECK_EQ(reg(LINK_RP_NCH), (uint16_t)k_n[c]);
         CHECK_EQ(reg(LINK_RP_BUS), (uint16_t)RXBUS_PPM);
-        CHECK_EQ(reg(LINK_RP_US + 3u), 1950u);
         CHECK_EQ(reg(LINK_RP_PULSING), 0x000Fu);
         CHECK_EQ(reg(LINK_RP_BAD), 0u);
         CHECK_EQ(g_p.mem.ppm.dec.st.pending, 1u);
@@ -190,7 +189,7 @@ TEST_CASE(no_value_reaches_the_bank_before_the_count_is_locked_and_3_good_frames
 
     running_ppm();
     while (rx_pass_state(&g_p) != LINK_RXP_LIVE) {
-        /* Not the command, not the pulse, not the register: nothing of the
+        /* Not the pulse, not the register: nothing of the
          * frames that came before LIVE. */
         CHECK(!outputs_channel_driving(&g_o, 0u));
         CHECK(!outputs_slot_driving(&g_o, 0u));
@@ -254,9 +253,6 @@ TEST_CASE(a_slot_outside_1000_to_2000us_is_clamped_like_any_receiver_value)
     CHECK_EQ(outputs_pulse_us(&g_o, 1u), 2000u);
     CHECK_EQ(outputs_pulse_us(&g_o, 2u), 1000u);
     CHECK_EQ(outputs_pulse_us(&g_o, 3u), 2000u);
-    /* The register keeps the slot as it was received. */
-    CHECK_EQ(reg(LINK_RP_US), 700u);
-    CHECK_EQ(reg(LINK_RP_US + 1u), 2300u);
 }
 
 TEST_CASE(reverse_and_a_channel_past_the_count_follow_the_same_rules_as_sumd)

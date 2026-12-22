@@ -317,7 +317,10 @@ a PD mini, the note again.
 
 **ABORT**, **STOP**, an arm or a change of **SERVO TESTER** in the 1000ms
 off ends **CONNECT** there: no entry follows, and the output stays off.
-**ABORT** says `The supply cycle was stopped. The PD mini output stays off.`;
+**ABORT** says `The supply cycle was stopped. The PD mini output stays off.`,
+on the carrier's ports `The supply cycle was stopped. PROG 5V stays off.`, on
+a servo node's port `The supply cycle was stopped. The servo node's rail
+stays off.`;
 **STOP** says its own line. A link lost in the 1000ms off sends nothing
 after it, and the output stays off. **ABORT** or **STOP** in the cycle of
 **LEAVE** ends the session with the output off.
@@ -1347,16 +1350,27 @@ on at its voltage and current limit, and the tester's signal follows on the
 same port. Whether a servo that received frames and no write follows PWM
 before its supply was off is not measured.
 
-Leaving the SERVO screen does not send LEAVE. The session continues
-and retains the port. A PD
-mini output SERVO switched on (by OUTPUT ON, by a test or by
-**CONNECT**) is the SERVO screen's, and while the port holds it the
+Leaving SERVO while a **CONNECT** is on its way, its supply cycle, its
+entry or the read that follows, aborts it: the port goes back to servo PWM
+and the PD mini's output or the carrier's PROG 5V goes off at once. On a
+servo node's port, whose supply the leave does not switch, an entry or a read
+that has begun runs to its end, and the port then goes back to servo PWM:
+the IOmcu takes no LEAVE after a read that was cut. A **CONNECT** before its
+entry is aborted, and its cycle switches nothing on any more. A servo that
+answers no read loses its supply, which stays off. With STOP latched the
+port keeps its session; it is let go when STOP is reset within 10s of the
+leave. SERVO shown again before the read ends keeps the session.
+
+Leaving SERVO with an open session does not send LEAVE. The session
+continues and retains the port. A supply SERVO switched on, the PD mini's
+output or the carrier's PROG 5V (by OUTPUT ON, by ARM, by a test or by
+**CONNECT**), is the SERVO screen's, and while the port holds it the
 output stays on after SERVO is left: an OFF would end the session and cut
 a write on the wire. An ON SERVO asked for that is on its way when the port
 takes the supply counts as switched on, also when it is reported on only
-after the leave. The output goes off when the port lets go (a
-**CONNECT** that ends without a session after SERVO was left, a STOP that
-switches the supply off) unless SERVO is shown again first. After
+after the leave. The output goes off when the port lets go, or at once in the off
+time of a supply cycle, which then does not switch it on again, unless
+SERVO is shown again first. After
 **LEAVE** on SERVO the output stays on until SERVO is left.
 
 LEAVE PROGRAMMING opens with `The port returns to servo PWM. The supply stays unchanged.` and `The servo will receive the tester's signal and may move.`
@@ -1423,7 +1437,7 @@ written values act from this power-up.
 | --- | --- |
 | **ABORT** | the port stays in programming mode with the line low and the output on; `Leaving was interrupted before the waiting time ended.` The servo is out of programming mode and the session holds no servo; **LEAVE** is taken again at once and leaves without a second cycle, after **WAIT BEFORE PWM** |
 | **STOP** | the port releases the pin and is in PWM; the output is off; the STOP line |
-| The supply's output reads off or is switched off | the port is in PWM at once; `The supply cycle was stopped. The PD mini output stays off.` |
+| The supply's output reads off or is switched off | the port is in PWM at once; `The supply cycle was stopped. The PD mini output stays off.`, with PROG 5V or the servo node's rail named where the port runs from it |
 | The link goes | the port is in PWM, the output off |
 
 ### A port that is not left

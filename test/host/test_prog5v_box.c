@@ -9,7 +9,9 @@
  * NOT READ or a port holds it, and a port taking it ends a hold; the hold
  * reaches with the read ON and lets go with OFF; an OFF asked stands over
  * an ON in the same poll; leaving the screen that switched it on asks OFF,
- * leaving another does not, nor does leaving while a port holds it; the
+ * leaving another does not, and leaving while a port holds it asks OFF as
+ * the port lets go or in the gap of a power cycle, which the owner stands
+ * over; a 5V a session of SERVO's switched on is SERVO's; the
  * lines in EN and DE, the reading rounded with its watts, a negative
  * current, none; the box drawn inside its rect, under a hold and without
  * the switch; its plot one point a window, drawn inside the box; NULL
@@ -565,6 +567,201 @@ static void router_on_supply(void)
     ui_router_set_alert(NULL);
 }
 
+/* The published state with a port holding it or not, and a frame. */
+static void frame(uint8_t state, bool port)
+{
+    prog5v_box_publish(state, 21u, port ? 0u : (uint8_t)PROG5V_HELD_NONE);
+    prog5v_box_set_on_coming(false);
+}
+
+/* An OFF, and nothing after it. */
+static bool one_off(void)
+{
+    prog5v_cmd_t c;
+    return prog5v_box_poll_cmd(&c) && c.off && !c.on
+           && !prog5v_box_poll_cmd(NULL);
+}
+
+/* The owner stands over a power cycle: the OFF read under a port's hold
+ * lets nobody go.  An OFF read with no port does. */
+TEST_CASE(the_owner_stands_over_a_power_cycle)
+{
+    for (int cycled = 0; cycled < 2; ++cycled) {
+        fresh(ST_OFF);
+        prog5v_box_entered(PROG5V_BY_SERVO);
+        prog5v_box_ask_on(PROG5V_BY_SERVO);
+        CHECK(asked_on());
+        frame(ST_ON, false);
+        frame(ST_ON, cycled != 0);
+        frame(ST_OFF, cycled != 0);
+        frame(ST_ON, false);
+        prog5v_box_left(PROG5V_BY_SERVO);
+        CHECK_EQ(one_off(), cycled != 0);
+    }
+    /* An ON asked again before the first OFF has been read stays owned. */
+    fresh(ST_ON);
+    frame(ST_ON, false);
+    prog5v_box_ask_off(PROG5V_BY_SERVO);
+    CHECK(one_off());
+    prog5v_box_ask_on(PROG5V_BY_SERVO);
+    frame(ST_OFF, false);
+    CHECK(asked_on());
+    prog5v_box_publish(ST_OFF, 21u, (uint8_t)PROG5V_HELD_NONE);
+    prog5v_box_set_on_coming(true);
+    frame(ST_ON, false);
+    prog5v_box_left(PROG5V_BY_SERVO);
+    CHECK(one_off());
+}
+
+/* Left under a hold: the OFF goes when the port lets go, or in the gap of a
+ * cycle, once under a hold, and again as the port lets go; the screen
+ * entered again takes it back. */
+TEST_CASE(an_off_owed_goes_as_the_port_lets_go_or_in_a_cycles_gap)
+{
+    static const prog5v_by_t k_by[] = { PROG5V_BY_SERVO, PROG5V_BY_SUPPLY };
+    for (size_t i = 0; i < 2u; ++i) {
+        for (int how = 0; how < 3; ++how) {
+            fresh(ST_OFF);
+            prog5v_box_entered(k_by[i]);
+            prog5v_box_ask_on(k_by[i]);
+            CHECK(asked_on());
+            frame(ST_ON, true);
+            prog5v_box_left(k_by[i]);
+            frame(ST_ON, true);
+            CHECK(!prog5v_box_poll_cmd(NULL));
+            if (how == 1) {
+                frame(ST_OFF, true);
+                CHECK(one_off());
+                frame(ST_OFF, true);
+                CHECK(!prog5v_box_poll_cmd(NULL));
+            } else if (how == 2) {
+                prog5v_box_entered(PROG5V_BY_RECEIVER);
+                prog5v_box_entered(k_by[i]);
+            }
+            frame(ST_ON, false);
+            CHECK_EQ(one_off(), how != 2);
+            CHECK(!prog5v_box_poll_cmd(NULL));
+        }
+    }
+}
+
+/* A session that switched the 5V on makes it SERVO's; with SERVO left by
+ * then, its OFF is owed.  A CONNECT given up is cut with the 5V on. */
+TEST_CASE(a_sessions_5v_is_servos)
+{
+    for (int shown = 0; shown < 2; ++shown) {
+        for (int ses = 0; ses < (int)PROG5V_SES_COUNT; ++ses) {
+            fresh(ST_OFF);
+            if (shown != 0) {
+                prog5v_box_entered(PROG5V_BY_SERVO);
+            }
+            prog5v_box_set_session((prog5v_ses_t)ses, true);
+            frame(ST_ON, true);
+            prog5v_box_set_session((prog5v_ses_t)ses, false);
+            frame(ST_ON, false);
+            CHECK_EQ(one_off(), shown == 0);
+            prog5v_box_left(PROG5V_BY_SERVO);
+            CHECK_EQ(one_off(), shown != 0);
+        }
+    }
+    /* No session of SERVO's: a held 5V that is on is nobody's. */
+    fresh(ST_OFF);
+    prog5v_box_set_session(PROG5V_SES_COUNT, true);
+    frame(ST_ON, true);
+    prog5v_box_left(PROG5V_BY_SERVO);
+    prog5v_box_left(PROG5V_BY_NONE);
+    frame(ST_ON, false);
+    CHECK(!prog5v_box_poll_cmd(NULL));
+    /* Given up before the port holds it: cut as the hold begins. */
+    fresh(ST_OFF);
+    prog5v_box_entered(PROG5V_BY_SERVO);
+    prog5v_box_set_session(PROG5V_SES_KST, true);
+    prog5v_box_left(PROG5V_BY_SERVO);
+    prog5v_box_give_up();
+    frame(ST_ON, false);
+    CHECK(!prog5v_box_poll_cmd(NULL));
+    frame(ST_ON, true);
+    CHECK(one_off());
+    prog5v_box_set_session(PROG5V_SES_KST, false);
+    frame(ST_OFF, false);
+    CHECK(one_off());
+}
+
+/* An ON written and not read back yet: the page's OFF is the one from
+ * before it, and the owner stays. */
+TEST_CASE(an_off_read_before_the_first_on_leaves_the_owner)
+{
+    fresh(ST_OFF);
+    prog5v_box_entered(PROG5V_BY_SERVO);
+    prog5v_box_ask_on(PROG5V_BY_SERVO);
+    CHECK(asked_on());
+    frame(ST_OFF, false);
+    frame(ST_ON, false);
+    prog5v_box_left(PROG5V_BY_SERVO);
+    CHECK(one_off());
+}
+
+/* Each hold has its own gap: SERVO entered again after an OFF in the first
+ * one's, a second hold's gap takes the OFF owed too. */
+TEST_CASE(a_second_holds_gap_takes_its_off_too)
+{
+    fresh(ST_OFF);
+    prog5v_box_entered(PROG5V_BY_SERVO);
+    prog5v_box_set_session(PROG5V_SES_KST, true);
+    for (int k = 0; k < 2; ++k) {
+        frame(ST_ON, true);
+        prog5v_box_left(PROG5V_BY_SERVO);
+        frame(ST_OFF, true);
+        CHECK(one_off());
+        prog5v_box_entered(PROG5V_BY_SERVO);
+        frame(ST_ON, false);
+        CHECK(!prog5v_box_poll_cmd(NULL));
+    }
+}
+
+/* A new CONNECT before the port of the one given up reads free: its own
+ * give-up asks the OFF again. */
+TEST_CASE(a_connect_before_the_port_reads_free_has_its_own_off)
+{
+    fresh(ST_OFF);
+    prog5v_box_entered(PROG5V_BY_SERVO);
+    for (int i = 0; i < 2; ++i) {
+        prog5v_box_set_session(PROG5V_SES_KST, true);
+        frame(ST_ON, true);
+        CHECK(!prog5v_box_poll_cmd(NULL));
+        prog5v_box_left(PROG5V_BY_SERVO);
+        prog5v_box_give_up();
+        frame(ST_ON, true);
+        CHECK(one_off());
+        frame(ST_ON, true);
+        CHECK(!prog5v_box_poll_cmd(NULL));
+        /* The model lets go; the page read last still names the port. */
+        prog5v_box_set_session(PROG5V_SES_KST, false);
+        frame(ST_ON, true);
+        CHECK(!prog5v_box_poll_cmd(NULL));
+        prog5v_box_entered(PROG5V_BY_SERVO);
+    }
+}
+
+/* A CONNECT given up with nothing owed is forgotten as SERVO is shown: the
+ * next leave waits for the port. */
+TEST_CASE(a_connect_given_up_does_not_cut_the_next_leave)
+{
+    fresh(ST_OFF);
+    prog5v_box_entered(PROG5V_BY_SERVO);
+    prog5v_box_set_session(PROG5V_SES_KST, true);
+    frame(ST_ON, true);
+    prog5v_box_give_up();
+    CHECK(!prog5v_box_poll_cmd(NULL));
+    prog5v_box_entered(PROG5V_BY_SERVO);
+    prog5v_box_left(PROG5V_BY_SERVO);
+    frame(ST_ON, true);
+    CHECK(!prog5v_box_poll_cmd(NULL));
+    prog5v_box_set_session(PROG5V_SES_KST, false);
+    frame(ST_ON, false);
+    CHECK(one_off());
+}
+
 TEST_CASE(a_hold_let_go_at_1999ms_shows_its_hint)
 {
     router_on_supply();
@@ -606,6 +803,13 @@ int main(void)
     RUN(the_benchs_off_goes_out_whoever_switched_it_on);
     RUN(the_holding_port_is_the_sessions_else_some);
     RUN(nothing_happens_without_a_box);
+    RUN(the_owner_stands_over_a_power_cycle);
+    RUN(an_off_owed_goes_as_the_port_lets_go_or_in_a_cycles_gap);
+    RUN(a_sessions_5v_is_servos);
+    RUN(an_off_read_before_the_first_on_leaves_the_owner);
+    RUN(a_second_holds_gap_takes_its_off_too);
+    RUN(a_connect_given_up_does_not_cut_the_next_leave);
+    RUN(a_connect_before_the_port_reads_free_has_its_own_off);
     RUN(a_hold_let_go_at_1999ms_shows_its_hint);
     return test_summary("prog5v_box");
 }

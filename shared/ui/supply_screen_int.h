@@ -342,6 +342,21 @@ typedef struct {
      *        the supply
      */
     bool            off_owed;
+    /**
+     * @brief Whether the OFF owed went out in the gap of a power cycle
+     *        under this hold
+     */
+    bool            off_cut;
+    /**
+     * @brief Whether the session's CONNECT was given up: the OFF owed waits
+     *        for no gap (supply_screen_give_up())
+     */
+    bool            gave_up;
+    /**
+     * @brief Whether a port let go of an owned output that read off: a
+     *        session's ON may not have been read yet
+     */
+    bool            unsure;
     bool            confirm_open;       /**< whether the question about a change is open */
     uint32_t        off_count;          /**< reported ON-to-OFF edges */
     uint32_t        off_asks;           /**< OFFs posted (sup_post_off()) */
@@ -479,7 +494,8 @@ gfx_rect_t sup_overlay_area(void);
 void sup_refresh_limits(bool persist);
 /**
  * @brief Clears the owner and any owed OFF once the output is off with no ON
- *        asked.
+ *        asked and no servo programmer's session holds it; under such a
+ *        session an OFF owed is posted once while the output is off.
  */
 void sup_owner_settle(void);
 /**

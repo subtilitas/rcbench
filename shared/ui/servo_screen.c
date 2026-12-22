@@ -722,7 +722,8 @@ void servo_screen_clock(uint32_t now_ms)
  * the servo somewhere, the same rule as the motor bench's disarm on leave.
  * The overlay closes with it, and a warning not held is a profile not
  * applied.  A supply this screen switched on -- OUTPUT ON, a test, the
- * programmer's CONNECT -- goes off with it; the programmer's overlay, the
+ * programmer's CONNECT -- goes off with it, and a CONNECT on its way ends
+ * where the screen entered is none of SERVO's; the programmer's overlay, the
  * keypads and the questions are this screen's own and are no leave.  The
  * ports' 5V this screen switched on stays on for the hub and its function
  * screens and goes off for any other (ui_router_leaving_to()).
@@ -762,7 +763,12 @@ void svs_leave(void)
      * hold on PROG 5V ON is dropped. */
     prog5v_box_cancel(&s.p5);
     if (!servo_screen_owns(ui_router_leaving_to())) {
+        const bool connecting = prog_servo_left();
         prog5v_box_left(PROG5V_BY_SERVO);
+        if (connecting) {
+            prog5v_box_give_up();
+            supply_screen_give_up();
+        }
     }
     ++s.power_rev;
     /* The sweep and everything kept about it: a reopened screen draws no
@@ -796,6 +802,8 @@ void svs_enter(void)
     wb_enter();
     prog_entry();
     supply_screen_entered(SUPPLY_BY_SERVO);
+    prog5v_box_entered(PROG5V_BY_SERVO);
+    kst_panel_servo_entered();
 }
 
 /*
