@@ -1385,6 +1385,10 @@ rcbench_suite(servo_node_limrun)
 rcbench_suite(servo_node_runs)
 target_include_directories(test_servo_node_runs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+# The READY rows' tags of a node port's and the receiver's lines.
+rcbench_suite(servo_node_tags)
+target_include_directories(test_servo_node_tags PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 # The run's pulse on the node's programming port.
 rcbench_suite(rio_pulse)
 target_sources(test_rio_pulse PRIVATE

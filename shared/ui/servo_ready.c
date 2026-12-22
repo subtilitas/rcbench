@@ -32,6 +32,7 @@
 #include "prog_registry.h"
 #include "settings.h"
 #include "servo_limrun.h"
+#include "servo_node_target.h"
 #include "supply_screen.h"
 #include "ui_footer.h"
 #include "ui_screen.h"
@@ -126,6 +127,11 @@ static void rate_tag(char *b, size_t n, const unsigned v[2])
 #define TAG_SV(full, tag) \
     { RDY_TXT_SERVO, SERVO_STR_##full, TX_##tag, { 0, 0 }, NULL, NULL }
 
+/** @brief A line built from a UI_TEXT format, wherever it is kept, and its
+ *         tag. */
+#define TAG_LINE(full, tag) \
+    { RDY_TXT_LINE, TX_##full, TX_##tag, { 0, 0 }, NULL, NULL }
+
 /** @brief Every gate text a READY row can show that is longer than
  *         READY_VALUE_CELLS in a language, and the tag the row shows. */
 static const rdy_tag_t k_tags[] = {
@@ -171,6 +177,49 @@ static const rdy_tag_t k_tags[] = {
     TAG_UI(RA_NODE_WARM, RDY_TAG_NODE_WARM),
     TAG_UI(RA_NO_ANGLE, RDY_TAG_NO_READING),
     TAG_UI(RA_NO_ZERO, RDY_TAG_NO_ZERO),
+    /* A servo node port's lines, by its programmer (prog_node.c), its
+     * drive (servo_node_drive.c, servo_node_target.c), its runs
+     * (servo_node_runs.c) and SERVO NODE's TEST (srvn_test_report.c); the
+     * receiver's pass-through (rx_pass_map.c). */
+    TAG_LINE(PNP_WHY_TUNNEL, RDY_TAG_TUNNEL),
+    TAG_LINE(PNP_WHY_SNAP, SND_ROW_NOT_READ),
+    TAG_LINE(PNP_WHY_NO_PORT, SND_ROW_NO_PROG),
+    TAG_LINE(PNP_WHY_DSHOT, RDY_TAG_DSHOT),
+    TAG_LINE(PNP_WHY_ARMED, RDY_TAG_BENCH_ARMED),
+    TAG_LINE(PNP_WHY_NODE_ARMED, RDY_TAG_NODE_ARMED),
+    TAG_LINE(PNP_WHY_BEC, RDY_TAG_BEC),
+    TAG_LINE(PNP_WHY_STOPPED, RDY_TAG_STOP),
+    TAG_LINE(PNP_WHY_OTHER, RDY_TAG_OTHER_PROG),
+    TAG_LINE(PNP_WHY_CLASSIC, RDY_TAG_D_SERIES),
+    TAG_LINE(PREF_NO_NODE, RDY_TAG_NODE_UNLINKED),
+    TAG_LINE(PREF_NOT_BOARD, RDY_TAG_BOARD_4),
+    TAG_LINE(PREF_NOT_HERE, RDY_TAG_LOCAL),
+    TAG_LINE(SND_NO_STREAM, SND_ROW_NO_STREAM),
+    TAG_LINE(SND_NOT_READ, SND_ROW_NOT_READ),
+    TAG_LINE(SND_NO_SLOT, SND_ROW_NO_SLOT),
+    TAG_LINE(SND_THROTTLE, SND_ROW_THROTTLE),
+    TAG_LINE(SND_SOURCE, SND_ROW_SOURCE),
+    TAG_LINE(SND_RAIL_OFF, RDY_TAG_NODE_RAIL_OFF),
+    TAG_LINE(SND_PORT_OFF, RDY_TAG_NODE_PORT_OFF),
+    TAG_LINE(SND_PROG, SND_ROW_PROG),
+    TAG_LINE(SND_NO_PROG, SND_ROW_NO_PROG),
+    TAG_LINE(SND_SLOT, SND_ROW_SLOT),
+    TAG_LINE(SND_PROG_NONE, SND_ROW_PROG_NONE),
+    TAG_LINE(SNR_RAIL_5V, RDY_TAG_RAIL_5V),
+    TAG_LINE(SNR_CHAN_SLEW, RDY_TAG_SLEW),
+    TAG_LINE(RXP_SERVO_UNCONFIRMED, RDY_TAG_RX_UNREAD),
+    TAG_LINE(RXP_SERVO_FED, RDY_TAG_RX_FED),
+    TAG_LINE(SNT_WHY_RUNNING, RDY_TAG_TEST_RUNS),
+    TAG_LINE(SNT_WHY_NO_NODE, RDY_TAG_NODE_UNLINKED),
+    TAG_LINE(SNT_WHY_NO_STREAM, SND_ROW_NO_STREAM),
+    TAG_LINE(SNT_WHY_STOPPED, RDY_TAG_STOP),
+    TAG_LINE(SNT_WHY_NOT_SAFE, RDY_TAG_NODE_ARMED),
+    TAG_LINE(SNT_WHY_NO_CHANS, RDY_TAG_NO_CHAN),
+    TAG_LINE(SNT_WHY_NO_SLOT, SND_ROW_NO_SLOT),
+    TAG_LINE(SNT_WHY_BEC, RDY_TAG_BEC),
+    TAG_LINE(SNT_WHY_NO_STEPS, RDY_TAG_NO_STEPS),
+    TAG_LINE(SNT_WHY_NO_SET, RDY_TAG_NO_SET),
+    TAG_LINE(SNT_WHY_LOG, SVN_LOG_RUNNING),
     /* The formatted ones: PULSE MIN and MAX short of a Hitec model's
      * travel, pulses up to 6553us (65535 tenths); the carrier's input
      * under PROG5V_INPUT_MIN_MV. */
@@ -188,6 +237,33 @@ const rdy_tag_t *ready_tags(size_t *n)
         *n = sizeof(k_tags) / sizeof(k_tags[0]);
     }
     return k_tags;
+}
+
+/**
+ * @brief Whether @p line is @p fmt filled in, whatever its fields hold.
+ * @param fmt  a UI_TEXT format of %s, %u and %%
+ * @param line the text
+ * @return true then
+ */
+static bool line_of(const char *fmt, const char *line)
+{
+    while (*fmt != '\0' && (*fmt != '%' || fmt[1] == '%')) {
+        fmt += (*fmt == '%') ? 1 : 0;
+        if (*fmt++ != *line++) {
+            return false;
+        }
+    }
+    if (*fmt == '\0') {
+        return *line == '\0';
+    }
+    for (;; ++line) {               /* past the field, `%s` or `%u` */
+        if (line_of(fmt + 2, line)) {
+            return true;
+        }
+        if (*line == '\0') {
+            return false;
+        }
+    }
 }
 
 const char *ready_tag(const char *why, char *buf, size_t n)
@@ -212,14 +288,13 @@ const char *ready_tag(const char *why, char *buf, size_t n)
         const char *full = (t->src == (uint8_t)RDY_TXT_SERVO)
                                ? ui_servo_str((servo_str_t)t->full)
                                : ui_tr((ui_text_id_t)t->full);
-        if (why == full) {
+        if (t->src == (uint8_t)RDY_TXT_LINE ? line_of(full, why)
+                                            : why == full) {
             snprintf(buf, n, "%s", ui_tr(t->tag));
             return buf;
         }
     }
-    /* A node port's lines carry their own (servo_node_drive_tag()). */
-    const char *node = nr_tag(why);
-    snprintf(buf, n, "%s", node != NULL ? node : why);
+    snprintf(buf, n, "%s", why);
     return buf;
 }
 
@@ -231,7 +306,16 @@ void ready_set_why(rdy_row_t *r, const char *why)
 
 const char *ready_port_line(char *b, size_t n)
 {
-    if (!svs_port_line(b, n)) {
+    /* The PORT button's line, a local one in the row's cells: the button
+     * names what is left out, the pin of a port whose pulse is off or the
+     * last pins of the outputs. */
+    const bool warn =
+        servo_node_target() != 0u
+            ? svs_port_line(b, n)
+            : svs_target_line(b, n, s.drive_target, s.drive_pin, s.drive_pwm,
+                              s.pins, s.pin_proto, s.pins_known,
+                              READY_VALUE_CELLS);
+    if (!warn) {
         return NULL;
     }
     /* The bench's outputs with their pins not read: LIMIT RUN's gate

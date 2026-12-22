@@ -6,7 +6,7 @@
 
 import { type Lang, t } from '../i18n.ts';
 import { shown } from '../reader/bytes.ts';
-import { nameParse } from '../reader/presets.ts';
+import { nameHead } from '../reader/presets.ts';
 import { PATTERNS, fileWidth } from '../plot/draw.ts';
 import { type Run, differs } from '../runs.ts';
 
@@ -24,15 +24,16 @@ const END_MAX = 12;
 /**
  * A file's name in three: what a narrow chip keeps of its start, what it
  * cuts, and the end it keeps, so that the files of a series stay apart.  A
- * run's log or report under the logger's prefixes keeps `MOTOR042` and its
- * extension.  Any other name keeps its end from the last number before the
+ * name that opens with a prefix of the logger and a run's number keeps
+ * `MOTOR042` and its last 4, the extension.  Any other name keeps its end from the last number before the
  * extension on, `000.csv` of `limit run_000.csv`; without a number, or with
  * one more than END_MAX characters from the end, its last 8.
  */
 export function nameParts(name: string): [string, string, string] {
-  if (nameParse(name) !== null) {
-    const run = name.search(/[_.]/);
-    return [name.slice(0, run), name.slice(run, -4), name.slice(-4)];
+  const run = nameHead(name);
+  if (run > 0) {
+    const end = Math.max(run, name.length - 4);
+    return [name.slice(0, run), name.slice(run, end), name.slice(end)];
   }
   const at = name.replace(/\.[^.]*$/, '').search(/\d+\D*$/);
   const cut = at >= 0 && name.length - at <= END_MAX ? at : Math.max(0, name.length - 8);

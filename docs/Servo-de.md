@@ -2090,11 +2090,14 @@ authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
   GESPERRT` für `IMU-GIEREN GESPERRT: SCHARNIER AUF X ODER Y`, und das
   Alarmband und ein Tippen auf die Zeile nennen den ganzen Text. Die
   Kurzformen sind eine Tabelle, `k_tags` in `shared/ui/servo_ready.c`, für
-  jede Karte BEREIT; `test_servo_ready_tags` hält jeden Text, der eine
-  Zeile erreichen kann, nach seiner Kurzform auf 20 Zellen, auf Englisch
-  und Deutsch. Die Portzeile ist die Zeile der Taste PORT, bis 25 Zellen:
-  auf einer Zeile endet sie nach dem letzten ganzen Wort, `PORT 1 GPIO 13
-  PWM AUS` als `PORT 1 GPIO 13 PWM`. Die Zeile der Versorgung zeigt wie
+  jede Karte BEREIT; `test_servo_ready_tags` und `test_servo_node_tags`
+  halten jeden Text, der eine Zeile erreichen kann, nach seiner Kurzform auf
+  20 Zellen, auf Englisch und Deutsch. Am Port eines Servomoduls lässt die
+  Kurzform den Namen des Ports weg: `MODUL NICHT SAFE` für `MODUL S1: DAS
+  SERVOMODUL IST NICHT SAFE`. Die Portzeile ist die der Taste PORT in 20
+  Zellen: `PORT 1 GPIO 13 PWM AUS` steht als `PROG-PORT 1 PWM AUS`, und
+  Ausgänge mit SERVO PWM nennen die Pins, die passen, und die Zahl der
+  übrigen. Die Zeile der Versorgung zeigt wie
   beim Endlagenlauf: PD MINI `5.0V 2.00A` mit SET A von SUPPLY, wo ein PD
   mini das Servo speist. Die Schienenzeile unter den Zeilen nennt das
   Messgerät des Laufs mit Volt und Ampere.

@@ -4542,7 +4542,7 @@ BENCH (je 110 x 40px), Ordner- und Kartenname sowie VORIGE und NÄCHSTE
 Die 1008px breite Liste zeigt fünf 44px hohe Zeilen bei 48px Abstand.
 Jede reagiert über die vollen 48px. Name, Änderungsdatum und rechtsbündige
 Größe stehen in 10 x 20. Namen verwenden bis zu 60 Zeichen; ein längerer
-zeigt seinen Anfang, `..` und sein Ende. Ein Lauf oder Bericht behält sein
+zeigt seinen Anfang, `..` und sein Ende. Ein Lauf behält, was auch folgt, sein
 Präfix und seine Nummer: `MOTOR042_kv1200.CSV` ist in 14 Zeichen
 `MOTOR042..CSV`. Bei jedem anderen Namen ist das Ende mindestens die halbe
 Länge, und zwar ab der letzten Zahl des Namens, wo dem Anfang dann 3 Zeichen

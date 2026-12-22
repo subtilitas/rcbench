@@ -1395,9 +1395,6 @@ void nr_done(bool all_off, bool error, servo_str_t why);
 /** @brief A node port's programming port, source or reading not ready.
  *  @return the line; NULL when ready, or on a local target */
 const char *nr_port_why(void);
-/** @brief The READY row's tag of a line nr_port_why() or nr_meter_why()
- *         gave.  @param why the line  @return the tag; NULL for another */
-const char *nr_tag(const char *why);
 
 /**
  * @brief Why TEST takes no node channel that slews: the node's IOmcu
@@ -2377,6 +2374,20 @@ void draw_footer(gfx_canvas_t *c);
 bool svs_hub_p5_on(void);
 /** @brief The PORT button: PORT and the port line. @param c the canvas */
 void draw_port(gfx_canvas_t *c);
+/**
+ * @brief servo_target_line() in @p cells cells: outputs name as many pins
+ *        as fit and `+N`, a port whose pulse is off drops its pin.
+ * @param out    takes the text  @param size its bytes
+ * @param target the drive's target  @param gpio the port's pin
+ * @param pwm    whether the port renders its pulse
+ * @param pins   the surface pins  @param proto their protocol
+ * @param known  whether the binding is read
+ * @param cells  the cells of the field, 20 or more
+ * @return whether the line takes the warning colour
+ */
+bool svs_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
+                     bool pwm, uint64_t pins, uint8_t proto, bool known,
+                     unsigned cells);
 /** @brief The port line: what the tester drives, servo_target_line()'s
  *         words, `SERVO PWM GPIO 2`, `PPM GPIO 20` or `PROG PORT 1 GPIO 13`, `NO SERVO
  *         PWM PIN` with none.

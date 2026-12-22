@@ -428,9 +428,15 @@ TEST_CASE(limit_runs_card_names_the_node_port_it_ran_on)
     }
     CHECK(!going(SERVO_FN_LIMRUN));
     CHECK(card_names("NODE S1 GPIO 20"));
+    /* The search wrote nothing to the servo; its report still goes to the
+     * card, and the line says which of the two it is. */
+    CHECK(card_names("WRITING REPORT"));
     ui_text_set_language(UI_LANG_DE);
     CHECK(card_names("MODUL S1 GPIO 20"));
+    CHECK(card_names("BERICHT WIRD GESCHRIEBEN"));
     ui_text_set_language(UI_LANG_EN);
+    servo_screen_test_files(7, true);
+    CHECK(card_names("LIMIT007.TXT"));
     settings_set(SET_SERVO_TARGET, (float)PORT_REF_TARGET_NODE_FIRST + 4.0f);
     CHECK(card_names("NODE S1 GPIO 20"));
     settings_set(SET_SERVO_TARGET, 0.0f);

@@ -16,6 +16,10 @@ test('a run keeps its prefix, its number and its extension', () => {
   assert.deepEqual(nameParts('MOTOR043_kv1200.CSV'), ['MOTOR043', '_kv1200', '.CSV']);
   assert.deepEqual(nameParts('ATEST001_right side.CSV'), ['ATEST001', '_right side', '.CSV']);
   assert.deepEqual(nameParts('esc007.txt'), ['esc007', '', '.txt']);
+  assert.deepEqual(nameParts('MOTOR042-kv1200.CSV'), ['MOTOR042', '-kv1200', '.CSV']);
+  assert.deepEqual(nameParts('servo2000us wide.csv'), ['servo2000', 'us wide', '.csv']);
+  assert.deepEqual(nameParts('RSRV003'), ['RSRV003', '', '']);
+  assert.deepEqual(nameParts('MOTOR4 left.csv'), ['', 'MOTOR', '4 left.csv']);
 });
 
 test('a name without a number near its end keeps its last 8 characters', () => {

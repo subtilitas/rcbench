@@ -45,6 +45,13 @@ export function nameParse(name: string): { n: number; prefix: string; report: bo
   return r === null ? null : { n: r.n, prefix: PREFIXES[r.prefix]!, report };
 }
 
+/** log_name_head(): how many characters name a run, a prefix and three digits or more; 0 without. */
+export function nameHead(name: string): number {
+  const pre = PREFIXES.find((p) => ieq(name.slice(0, p.length), p));
+  const digits = pre === undefined ? '' : /^\d*/.exec(name.slice(pre.length))![0];
+  return pre !== undefined && digits.length >= RUN_DIGITS ? pre.length + digits.length : 0;
+}
+
 export const presetGet = (id: PresetId): Preset | null => PRESETS.find((p) => p.id === id) ?? null;
 
 const holdsAll = (an: Analysis, cols: readonly string[]): boolean => cols.every((c) => fieldsFind(an, c, false) >= 0);

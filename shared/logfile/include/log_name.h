@@ -244,6 +244,16 @@ int log_report_number(const char *name);
 int log_name_number(const char *name);
 
 /**
+ * @brief The characters of @p name that name its run: one of the logger's
+ *        prefixes, case folded, and the number after it of three digits or
+ *        more, whatever follows: 8 for `MOTOR042_kv1200.CSV` and for
+ *        `MOTOR042-kv1200.CSV`, which is no name of the logger's.
+ * @param name a file's name, or NULL
+ * @return their count; 0 for a name that opens with none
+ */
+size_t log_name_head(const char *name);
+
+/**
  * @brief The writer, the kind and the number of a run log's or a report's
  *        name: "LIMIT004.TXT" is LOG_PREFIX_LIMIT, a report, 4.
  *

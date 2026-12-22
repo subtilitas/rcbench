@@ -64,7 +64,6 @@ static struct nr_state {
     uint32_t sessions;   /**< programmer sessions the tunnel cut, counted */
     char     port[128];  /**< nr_port_why()'s line */
     char     meter[128]; /**< nr_meter_why()'s line */
-    const char *tag;     /**< the last of both's tag on the row */
     char     rail[128];  /**< nr_rail_why()'s line */
     const char *prog;    /**< nr_prog_why()'s last line */
     servo_str_t engine_why; /**< the engine's reason of the last ENGINE end */
@@ -300,7 +299,6 @@ const char *nr_slew_why(void)
     }
     snprintf(nr.port, sizeof(nr.port), TR(SNR_CHAN_SLEW), name,
              (unsigned)(c.slew / 10u), (unsigned)(c.slew % 10u));
-    nr.tag = NULL;
     return nr.port;
 }
 
@@ -330,7 +328,6 @@ const char *nr_port_why(void)
         || why == SND_PORT_OFF) {
         return NULL;                /* the METER and RAIL rows' */
     }
-    nr.tag = servo_node_drive_tag(why);
     return servo_node_drive_run_refusal(k, nr.port, sizeof(nr.port));
 }
 
@@ -340,7 +337,6 @@ const char *nr_meter_why(void)
     if (servo_node_drive_run_check(k) != SND_NO_STREAM) {
         return NULL;
     }
-    nr.tag = servo_node_drive_tag(SND_NO_STREAM);
     return servo_node_drive_run_refusal(k, nr.meter, sizeof(nr.meter));
 }
 
@@ -370,11 +366,6 @@ const char *nr_rail_5v_why(void)
     }
     snprintf(nr.rail, sizeof(nr.rail), TR(SNR_RAIL_5V), name);
     return nr.rail;
-}
-
-const char *nr_tag(const char *why)
-{
-    return why != NULL && (why == nr.port || why == nr.meter) ? nr.tag : NULL;
 }
 
 nr_row_t nr_row(const char *why)

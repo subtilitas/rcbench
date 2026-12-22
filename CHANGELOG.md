@@ -6,9 +6,9 @@ history is in git.
 
 ## Unreleased
 
-- A file's name that does not fit keeps its number (`ui_name_cut()`). A run's
-  log or report under the logger's prefixes keeps the prefix and the number,
-  `MOTOR042..CSV`; any other name shows its start, `..` and its end, from the
+- A file's name that does not fit keeps its number (`ui_name_cut()`). A name
+  that opens with a prefix of the logger and a number of three digits keeps
+  both, `MOTOR042..CSV`; any other name shows its start, `..` and its end, from the
   name's last number on where that fits: the chips of LOGS'
   COMPARE read `lim..000.csv`, `lim..001.csv` and `lim..002.csv` for a servo's
   limit runs. The COMPARE panel and its list, TABLE's head row, the file
@@ -19,6 +19,14 @@ history is in git.
   (`NODE S1 GPIO 20`), also with another PORT chosen since; it named the
   bench's own port. With a node port chosen, SERVO's line on the frame rate
   names that port and its rate.
+- SERVO's READY rows show a tag of at most 20 cells for every reason on a
+  servo node port, of its programmer, its drive, its rail and SERVO NODE's
+  TEST, and of the receiver's pass-through: `NODE NOT SAFE`, `NEEDS 5.00V`.
+  They were cut after a word: `MODUL S1: DAS`. The PORT row with the pulse
+  off reads `PROG PORT 1 PWM OFF` in place of `PORT 1 GPIO 13 PWM`.
+- LIMIT RUN, RUDDER AUTO and TEST read `WRITING REPORT` while the run's file
+  goes to the card, in place of `WRITING`, which stood under a search that
+  writes nothing to the servo.
 - Docs and web help: NODE AXIS is set on the panel for the runs and on the
   angle node for its own screen; neither sets the other
   ([The two axis settings](docs/Nodes-angle.md#the-two-axis-settings)).

@@ -48,7 +48,6 @@ void nr_run_lines(char *out, size_t on, char *mbuf, size_t mn,
 bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
 bool nr_cmd_ok(uint16_t us);
 bool nr_begin(void);
-const char *nr_tag(const char *why);
 const char *nr_meter_why(void);
 void lim_end_now(servo_test_abort_t why);
 void apply_profile(int t, uint16_t hz);

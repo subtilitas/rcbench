@@ -192,9 +192,8 @@ TEST_CASE(limit_runs_gate_names_the_node_port_stream_and_rail)
     push();
     v.win_age_ms = SRV_WIN_STALE_MS;
     push();
-    CHECK_STR_EQ(nr_tag(nr_meter_why()), "NO STREAM");
-    CHECK(nr_tag(NULL) == NULL);
-    CHECK(nr_tag("another line") == NULL);
+    char tag[64];
+    CHECK_STR_EQ(ready_tag(nr_meter_why(), tag, sizeof(tag)), "NO STREAM");
     v.win_age_ms = 20u;
     push();
     /* The programmer's node half refusing: the programmer's row. */

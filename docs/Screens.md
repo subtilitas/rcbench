@@ -4202,7 +4202,7 @@ when the folder spans pages.
 The 1008px list shows five 44px rows at 48px pitch. Each row responds across
 its full 48px height. It shows name, modification date and right-aligned
 size in 10 x 20. Names use up to 60 characters; a longer one shows its
-start, `..` and its end. A run's log or report keeps its prefix and number:
+start, `..` and its end. A run's prefix and number stay, whatever follows:
 `MOTOR042_kv1200.CSV` in 14 characters is `MOTOR042..CSV`. In any other name
 the end is half the characters or more, from the name's last number on where
 that leaves 3 for the start; a number nearer to the start stays with it. The files of a series stay apart.

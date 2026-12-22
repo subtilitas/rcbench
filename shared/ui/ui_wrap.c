@@ -64,9 +64,8 @@ void ui_name_cut(const char *name, int cells, char *out, size_t n)
         return;
     }
     const int keep = cells - 2;
-    /* No prefix of the logger holds a `_` or a dot. */
-    const size_t run = strcspn(name, "_.");
-    if (log_name_number(name) >= 0 && keep >= (int)run) {
+    const size_t run = log_name_head(name);
+    if (run != 0u && keep >= (int)run) {
         const int room = keep - (int)run;
         const char *end = (room < EXT_CELLS) ? "" :
                           name + gfx_text_prefix(name, have - room);

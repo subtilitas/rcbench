@@ -1983,10 +1983,12 @@ the angle node).
   `IMU YAW REFUSED: HINGE ON X OR Y`, and the alert band and a tap on the
   row name the whole text. The tags are one table, `k_tags` in
   `shared/ui/servo_ready.c`, for every READY card; `test_servo_ready_tags`
-  holds every text that can reach a row to 20 cells after its tag, in
-  English and German. The port line is the PORT button's line of up to 25
-  cells: on a row it is cut after a whole word, `PORT 1 GPIO 13 PWM OFF`
-  as `PORT 1 GPIO 13 PWM`. The supply row reads as LIMIT RUN's: PD MINI
+  and `test_servo_node_tags` hold every text that can reach a row to 20
+  cells after its tag, in English and German. On a servo node port the tag
+  leaves the port's name out: `NODE NOT SAFE` for `NODE S1: THE SERVO NODE
+  IS NOT SAFE`. The port line is the PORT button's in 20 cells: `PORT 1
+  GPIO 13 PWM OFF` reads `PROG PORT 1 PWM OFF`, and SERVO PWM outputs name
+  the pins that fit and the count of the rest. The supply row reads as LIMIT RUN's: PD MINI
   `5.0V 2.00A` with SUPPLY's SET A where a PD mini feeds the servo. The
   rail line under the rows names the meter the run reads with its volts
   and amps.

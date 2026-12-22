@@ -132,6 +132,10 @@ TEST_CASE(a_runs_name_keeps_its_prefix_and_number)
     CHECK_STR_EQ(cut("RSRV003_a b c d e.CSV", 12), "RSRV003..CSV");
     /* Under the prefix, the number and the dots: as any other name. */
     CHECK_STR_EQ(cut("MOTOR042_kv1200.CSV", 9), "MOTO..CSV");
+    /* Whatever follows the number, and a longer number whole. */
+    CHECK_STR_EQ(cut("MOTOR042-kv1200.CSV", 14), "MOTOR042..CSV");
+    CHECK_STR_EQ(cut("motor042 left 2.csv", 14), "motor042..csv");
+    CHECK_STR_EQ(cut("SERVO2000us wide.csv", 14), "SERVO2000..csv");
 }
 
 /* The widths in use: a chip's small line, a chip and TABLE's head, the KST
@@ -144,6 +148,7 @@ TEST_CASE(names_of_a_series_stay_apart_at_every_width)
     static const char *const k_pair[][2] = {
         { "MOTOR042_kv1200.CSV", "MOTOR043_kv1200.CSV" },
         { "ATEST001_right side.CSV", "ATEST002_right side.CSV" },
+        { "MOTOR042-kv1200.CSV", "MOTOR043-kv1200.CSV" },
         { "ATEST001_right side.TXT", "LIMIT001_right side.TXT" },
         { "limit run_000.csv", "limit run_001.csv" },
         { "limit run_000.csv", "servo run_000.csv" },
