@@ -216,8 +216,59 @@ TEST_CASE(null_is_no_ramp)
     CHECK(servo_ramp_step(&r, 0u, NULL, NULL));
 }
 
+/* The larger half in 1.0s, at most 500us: a slow rate loses nothing over
+ * its ramp, the first pulse is 10us at every rate, and no range, the empty
+ * one included, stops a ramp. */
+TEST_CASE(the_rate_follows_the_pulse_range)
+{
+    static const struct {
+        uint16_t min, center, max, rate;
+    } k_p[] = {
+        { 660u, 760u, 860u, 100u },    { 410u, 760u, 1110u, 350u },
+        { 1000u, 1500u, 2000u, 500u }, { 800u, 1500u, 2200u, 500u },
+        { 1000u, 1500u, 1700u, 500u }, { 1400u, 1500u, 1833u, 333u },
+        { 1167u, 1500u, 1600u, 333u }, { 750u, 1500u, 2250u, 500u },
+        { 1499u, 1500u, 1501u, 1u },   { 1500u, 1500u, 1500u, 500u },
+        { 2000u, 1500u, 1000u, 500u },
+    };
+    static const uint32_t k_dt[] = { 1u, 7u, 20u, 33u, 50u };
+    for (size_t i = 0; i < sizeof(k_p) / sizeof(k_p[0]); ++i) {
+        for (size_t n = 0; n < sizeof(k_dt) / sizeof(k_dt[0]); ++n) {
+            servo_ramp_t r;
+            memset(&r, 0, sizeof(r));
+            servo_ramp_rate(&r, k_p[i].min, k_p[i].center, k_p[i].max);
+            servo_ramp_drop(&r);
+            servo_ramp_at(&r, 1000u, 0u);
+            /* 10us and 0.9s of the rate, as whole us. */
+            const uint32_t way = 10u + k_p[i].rate * 9u / 10u;
+            servo_ramp_to(&r, (uint16_t)(1000u + way), 100u);
+            uint16_t us = 0u;
+            CHECK(servo_ramp_step(&r, 100u, &us, NULL));
+            CHECK_EQ(us, way < 10u ? 1000u + way : 1010u);
+            uint32_t k = 0u;
+            while (servo_ramp_moving(&r) && k < 5000u) {
+                k += k_dt[n];
+                (void)servo_ramp_step(&r, 100u + k, &us, NULL);
+                /* Never past what the time gives. */
+                CHECK((us - 1010u) * 1000u <= k_p[i].rate * k);
+            }
+            CHECK_EQ(us, 1000u + way);
+            CHECK(k <= 900u + 2u * SERVO_RAMP_TICK_MS + k_dt[n]);
+            CHECK(way == 10u || k + 10u >= (way - 10u) * 1000u / k_p[i].rate);
+            /* A position of a limit search: one pulse, at every rate. */
+            servo_ramp_to(&r, (uint16_t)(1010u + way), 90000u);
+            CHECK(!servo_ramp_moving(&r));
+            CHECK(servo_ramp_step(&r, 90000u, &us, NULL));
+            CHECK_EQ(us, 1010u + way);
+            CHECK(!servo_ramp_step(&r, 91000u, &us, NULL));
+        }
+    }
+    servo_ramp_rate(NULL, 1000u, 1500u, 2000u);
+}
+
 int main(void)
 {
+    RUN(the_rate_follows_the_pulse_range);
     RUN(a_move_of_500us_takes_a_second_at_any_rate_of_calls);
     RUN(a_late_call_goes_on_with_the_ramp_and_never_jumps);
     RUN(the_first_target_from_a_pulse_not_known_goes_out_at_once);

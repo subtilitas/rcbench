@@ -93,14 +93,18 @@
  * either binds.  No further write follows a FAIL; RESTORE gives the values
  * before the run back.
  *
- * Moves.  Every move goes by the ramp of servo_ramp.h, 500us in 1.0s: from
+ * Moves.  Every move goes by the ramp of servo_ramp.h, the larger half of
+ * cfg.min_us to cfg.max_us in 1.0s and at most 500us in it: from
  * the end a search reached to the center, from there to the next search's
  * center, and back to PULSE CENTER before a session and, on a run that ends
  * FOUND, FREE or PASS, before its end (phase RETURN).  A search's own 10us
  * positions are one step of the ramp each.  The times that wait for the
  * servo count from the ramp's last pulse.  A FAIL, a STOP and every error
  * end the pulse where it stands: SAFE is asked in the same step and nothing
- * of the ramp goes out after.  What no ramp reaches: the servo's own move to
+ * of the ramp goes out after.  In RETURN nothing is measured any more: a gap
+ * of the angle source ends nothing, and a STOP or another end that is no
+ * error keeps the verdict found (return_cut), every output off all the same.
+ * What no ramp reaches: the servo's own move to
  * PULSE CENTER as an ARM switches the pulse on, from wherever it stands.
  *
  * Writes.  A value is written in a session of the programmer: the servo
@@ -513,6 +517,8 @@ typedef struct {
     servo_limrun_phase_t phase;  /**< the step the run is at */
     servo_limrun_verdict_t verdict;  /**< how it ended, once done */
     servo_limrun_verdict_t end_verdict;  /**< PH_RETURN: how it will end */
+    bool return_cut;        /**< DONE: ended in PH_RETURN by why, no error;
+                                 verdict is end_verdict                   */
     servo_limrun_why_t   why;  /**< why it failed or was aborted */
     servo_test_abort_t   test_why;  /**< the servo_test_abort_t when why is SERVO_LIMRUN_WHY_TEST */
     uint32_t start_ms,   /**< when the run started, ms */

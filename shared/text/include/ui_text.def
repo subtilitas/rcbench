@@ -7263,6 +7263,11 @@ UI_TEXT(SV_LIM_VALUES, 34,
 UI_TEXT(SV_LIM_VERDICT, 0,
     "LIMITS %s",
     "ENDLAGEN %s")
+/* A run ended after its last measurement: LIMIT RUN's result card and
+ * RUDDER AUTO's result, after the file. */
+UI_TEXT(SV_LIM_CUT, 31,
+    "ENDED ON THE WAY BACK",
+    "AUF DEM RÜCKWEG BEENDET")
 UI_TEXT(SV_LIM_SET, 0,
     "LEFT %u>%u  RIGHT %u>%u",
     "LINKS %u>%u  RECHTS %u>%u")
@@ -14087,6 +14092,11 @@ UI_SERVO_TEXT(SERVO_STR_L_PH_CHECK,
 UI_SERVO_TEXT(SERVO_STR_L_PH_RETURN,
     "TO CENTER",
     "ZUR MITTE")
+UI_SERVO_TEXT(SERVO_STR_L_R_CUT,
+    "Note:           ended on the way back to PULSE CENTER - %s; "
+    "the result stands",
+    "Hinweis:         auf dem Rückweg zu PULS MITTE beendet - %s; "
+    "das Ergebnis gilt")
 UI_SERVO_TEXT(SERVO_STR_L_WHY_HARD,
     "a sample at 3.0A or more",
     "ein Messwert ab 3.0A")

@@ -200,6 +200,10 @@ static void go(servo_limrun_t *r, uint16_t us, uint32_t now_ms)
  *        PULSE CENTER at its own speed, and does not replace an ARM not
  *        taken yet (servo_screen.c, post()).
  *
+ *        An abort in RETURN that is no error (servo_limrun_why_error()), as
+ *        a STOP, comes after the last measurement: the verdict found
+ *        stands, return_cut says so, and the outputs go off all the same.
+ *
  * @param r      Run state.
  * @param v      Verdict to store.
  * @param why    Reason to store.
@@ -220,7 +224,10 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
         r->in_flight  = false;
     }
     r->state   = SERVO_LIMRUN_DONE;
-    r->verdict = v;
+    r->return_cut = v == SERVO_LIMRUN_ABORTED
+                    && r->phase == SERVO_LIMRUN_PH_RETURN
+                    && !servo_limrun_why_error(why, r->test_why);
+    r->verdict = r->return_cut ? r->end_verdict : v;
     r->why     = why;
     r->end_ms  = now_ms;
     memset(&r->pend, 0, sizeof(r->pend));
@@ -766,6 +773,7 @@ bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
     r->reg_side[1] = -1;
     r->probe_side  = -1;
     search_span(r);
+    servo_ramp_rate(&r->ramp, cfg->min_us, cfg->center_us, cfg->max_us);
     if (cfg->from_us != 0u) {
         servo_ramp_at(&r->ramp, cfg->from_us, now_ms);
     }
@@ -1248,12 +1256,17 @@ void servo_limrun_encoder(servo_limrun_t *r, const servo_test_enc_t *e)
     if (!servo_limrun_running(r) || e == NULL || !r->cfg.enc_on) {
         return;
     }
+    /* On the way back nothing is measured any more: the gap is counted and
+     * ends nothing. */
+    const bool returning = r->phase == SERVO_LIMRUN_PH_RETURN;
     if (!e->valid && !e->no_magnet) {
-        if (servo_gap_lost(&r->enc_gap, e->taken_ms) == SERVO_GAP_TOO_SOON) {
+        if (servo_gap_lost(&r->enc_gap, e->taken_ms) == SERVO_GAP_TOO_SOON
+            && !returning) {
             servo_limrun_abort(r, src_abort(r, true), e->taken_ms);
         }
     } else if (servo_gap_back(&r->enc_gap, e->taken_ms)
-               == SERVO_GAP_TOO_LONG) {
+                   == SERVO_GAP_TOO_LONG
+               && !returning) {
         servo_limrun_abort(r, src_abort(r, false), e->taken_ms);
     }
 }
@@ -1297,8 +1310,9 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
          * window, not after it. */
         if (due(now_ms, r->last_win_ms, SERVO_LIMRUN_STALE_OF(&r->cfg))) {
             servo_limrun_abort(r, SERVO_TEST_AB_WIN_STALE, now_ms);
-        } else if (servo_gap_check(&r->enc_gap, now_ms)
-                   == SERVO_GAP_TOO_LONG) {
+        } else if (r->phase != SERVO_LIMRUN_PH_RETURN
+                   && servo_gap_check(&r->enc_gap, now_ms)
+                          == SERVO_GAP_TOO_LONG) {
             /* The encoder's silence: 1ms past SERVO_GAP_MAX_MS. */
             servo_limrun_abort(r, src_abort(r, false), now_ms);
         }

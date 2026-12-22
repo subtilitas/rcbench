@@ -167,6 +167,27 @@ TEST_CASE(limit_run_runs_to_its_end_on_every_node_port)
     }
 }
 
+/* LIMIT RUN with PULSE MAX 2300us beside MIN 1000 and CENTER 1500us: the
+ * port rests at the middle of the range it is given, so that range is
+ * 700 to 2300us, and no switch to ARMED moves the pulse off the center. */
+TEST_CASE(a_lopsided_pulse_range_moves_no_pulse_at_the_arm)
+{
+    run_fresh(2u);
+    CHECK_EQ(run_bind_port(2u), OUTPUTS_OK);
+    run_up(SERVO_FN_LIMRUN);
+    open_settings();
+    sl_tap(HL_MAX);
+    keys("2300");
+    go(SERVO_FN_LIMRUN);
+    run_for(200u);
+    CHECK_STR_EQ(why_of(SERVO_FN_LIMRUN), "");
+    CHECK(begin(SERVO_FN_LIMRUN));
+    to_end(SERVO_FN_LIMRUN);
+    quiet(2u);
+    CHECK(has(report, "Result:         FOUND"));
+    CHECK(run.jump > 0u && run.jump <= JUMP_MAX_US);
+}
+
 /* RUDDER AUTO on S1 to S9 with ANGLE SOURCE NODE: the range set to its
  * margin's 950 to 2050us, the servo's end points written between two
  * switches to ARMED, PASS. */
@@ -529,6 +550,7 @@ int main(void)
 {
     RUN(prog_port_ticked_on_outputs_opens_the_runs_on_every_port);
     RUN(limit_run_runs_to_its_end_on_every_node_port);
+    RUN(a_lopsided_pulse_range_moves_no_pulse_at_the_arm);
     RUN(rudder_auto_runs_to_its_end_on_every_node_port);
     RUN(rudder_auto_reaches_the_margins_ends_on_every_neutral);
     RUN(a_limit_run_programs_the_servo_between_its_pulses);

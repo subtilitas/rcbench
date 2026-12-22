@@ -65,8 +65,9 @@ Bewegung muss vor der Messung des Grundstroms abgeschlossen sein.
 
 #### Die Rampe der Fahrten eines Laufs
 
-LIMIT RUN und RUDDER AUTO fordern jede Fahrt als Rampe von 500us in 1,0s an
-(`shared/servo/servo_ramp.c`), an den Ausgängen des Prüfstands und am Port
+LIMIT RUN und RUDDER AUTO fordern jede Fahrt als Rampe an: das Größere von
+PULS MITTE - PULS MIN und PULS MAX - PULS MITTE in 1,0s, höchstens 500us in
+1,0s (`shared/servo/servo_ramp.c`), an den Ausgängen des Prüfstands und am Port
 eines Servomoduls, mit jeder Winkelquelle. Ein auf das Ruder geklemmtes
 Winkelmodul wiegt 74g; nach einer Schätzung hält ein voller Ausschlag in
 1,0s oder mehr an einem 2m-Modell mit einer Reibung von 0,2 an der Klemme,
@@ -75,22 +76,37 @@ nicht gemessen.
 
 | Regel | Wert |
 | --- | --- |
-| Rate | 0,5us/ms: höchstens alle 20ms ein Puls, 10us weiter |
-| ein später Frame | der nächste Puls holt höchstens 50ms auf, 25us; der Rest verlängert die Fahrt |
+| Rate | STANDARD PWM, WIDE und HELI CYCLIC 500us in 1,0s, HELI TAIL 760 350us, NARROW 760 100us: ein schmales Profil dreht das Servo mit weniger us gleich weit. RUDDER AUTO braucht 1000 bis 2000us, seine Rate ist daher bei jeder RESERVE 500us in 1,0s |
+| Pulse | höchstens alle 20ms einer, bei 500us in 1,0s 10us weiter |
+| der erste Puls einer Fahrt | 10us sofort, bei jeder Rate; damit verlässt das Servo einen Anschlag |
+| ein später Frame | der nächste Puls holt höchstens 50ms auf, 25us bei 500us in 1,0s; der Rest verlängert die Fahrt |
 | am Port eines Servomoduls | der Seitentunnel trägt je Auftrag einen Puls (30 bis 100ms, berechnet), daher liegt ein Puls bei 40ms je Auftrag bis zu 50us vom vorigen |
-| die Stellungen der Suche | je ein Schritt von 10us, wie ohne Rampe |
+| die Stellungen der Suche | je ein Schritt von 10us sofort, bei jeder Rate |
 | was ab dem letzten Puls der Rampe zählt | die 1000ms in der Mitte, die 40s einer Suche und Ruhezeit, Einschwingfenster und Wartezeit einer Messung von RUDDER AUTO |
 | der Schutz | gilt während einer Rampe wie in jeder Phase; kein Fenster einer Rampe geht in den Freistrom ein |
-| GEFUNDEN, FREI, BESTANDEN | der Lauf endet 200ms nach der Rampe zurück auf PULS MITTE (Phase `ZUR MITTE`) |
+| GEFUNDEN, FREI, BESTANDEN | der Lauf endet 200ms nach der Rampe zurück auf PULS MITTE (Phase `ZUR MITTE`). Auf diesem Weg wird nichts gemessen: eine ausgefallene Winkelquelle beendet nichts. STOP, LAUF BEENDEN, DISARM, eine verlorene Verbindung oder eine geschaltete oder neu eingestellte Versorgung schaltet dort alle Ausgänge sofort aus und behält das Ergebnis, ohne ZURÜCKSPIELEN dafür anzubieten: die Karte zeigt `AUF DEM RÜCKWEG BEENDET`, der Bericht `Hinweis:         auf dem Rückweg zu PULS MITTE beendet - STOP; das Ergebnis gilt`. Ein Fehler beendet den Lauf dort als ABGEBROCHEN |
 | STOP, LAUF BEENDEN, DISARM, NICHT BESTANDEN, jeder Fehler | der Puls endet, wo er steht, im selben Schritt, und SAFE wird angefordert; danach geht nichts von der Rampe hinaus |
 
 Was keine Rampe erreicht: die eigene Bewegung des Servos auf PULS MITTE,
 wenn ein ARM den Puls einschaltet. Nach einer Sitzung des Programmierers
 stand das Servo vor dem Wechsel auf SAFE auf PULS MITTE und bewegt sich nur
 um das, was es ohne Strom verloren hat. Beim ARM von ARM + START und beim
-ersten ARM nach einem Lauf, der durch STOP oder einen Fehler mit dem Servo
-an einem Ende endete, fährt es von dort, wo es steht, mit seiner eigenen
+ersten ARM nach einem Lauf, der mit STOP, NICHT BESTANDEN oder einem Fehler
+endete, fährt es von dort, wo es steht, mit seiner eigenen
 Geschwindigkeit.
+
+Klemme ein Winkelmodul für LIMIT RUN und RUDDER AUTO in dieser Reihenfolge an:
+
+1. Halte ARM auf LIVE, das Ruder noch frei. Das Servo fährt mit seiner
+   eigenen Geschwindigkeit auf PULS MITTE.
+2. Klemme das Modul an, sobald das Servo dort steht.
+3. Öffne den Bildschirm des Laufs. Das Verlassen von LIVE schaltet den
+   Prüfstand auf SAFE; das Servo bekommt keinen Puls und bleibt stehen. Setze
+   für RUDDER AUTO NULLPUNKT.
+4. Halte ARM + START.
+
+Nimm das Modul nach STOP, NICHT BESTANDEN oder einem Fehler vor dem nächsten
+ARM ab und beginne wieder bei Schritt 1.
 
 Der automatische Test misst die Geschwindigkeit des Servos und fordert
 Sprünge an, auch mit WINKELQUELLE NODE.
@@ -634,7 +650,9 @@ dessen Sollwerte sich ändern: die Gründe des automatischen Tests, in
 [Was einen Lauf beendet](#was-einen-lauf-beendet). SAFE und ARM des Laufs
 selbst beenden nichts. Jeder Grund beendet den Lauf als ABGEBROCHEN, mit
 ausgeschaltetem Ausgang und dem Prüfstand auf SAFE. Das beendet den Puls,
-wo er steht: das Servo fährt nicht in die Mitte. Fehler darunter sind
+wo er steht: das Servo fährt nicht in die Mitte. Auf dem Rückweg nach der
+letzten Messung behält ein Ende, das kein Fehler ist, das Ergebnis
+([Die Rampe](#die-rampe-der-fahrten-eines-laufs)). Fehler darunter sind
 ein Wert an der Grenze von 3,0A, ein abgeschnittener Wert, 1,0A für 400ms,
 ein Fenster ohne Spannung der Schiene und die Fehler des automatischen Tests,
 die beiden des AS5600 eingeschlossen ([Sicherheit, Fehler](Safety-de.md#fehler)).
@@ -2271,9 +2289,11 @@ angefragt ist).
 
 - Jede Fahrt, die Anfahrt, die Messung, das Nachmessen und der Rückweg auf
   PULS MITTE, geht mit [der Rampe](#die-rampe-der-fahrten-eines-laufs) des
-  Endlagenlaufs, 500us in 1,0s. Eine Zeit, die unten ab einem Befehl zählt,
+  Endlagenlaufs, 500us in 1,0s bei jeder RESERVE. Eine Zeit, die unten ab einem Befehl zählt,
   zählt ab dem letzten Puls der Rampe. BESTANDEN endet 200ms nach der
-  Rückkehr auf PULS MITTE.
+  Rückkehr auf PULS MITTE; ein STOP auf diesem Weg behält BESTANDEN, und eine
+  ausgefallene Winkelquelle beendet dort nichts. Ein Winkelmodul wird nach
+  einem ARM mit freiem Ruder angeklemmt, in den Schritten dort.
 - Die Lesesitzung hält das Servo 1000ms auf PULS MITTE und fordert SAFE
   an. VERBINDEN liest das Servo aus. Nur bei KST/Chaservo werden
   PULSE LOWER und PULSE UPPER auf den Bereich der Reserve ab dem

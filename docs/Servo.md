@@ -59,7 +59,8 @@ movement must finish before the baseline is measured.
 
 #### The ramp of a run's moves
 
-LIMIT RUN and RUDDER AUTO command every move as a ramp of 500us in 1.0s
+LIMIT RUN and RUDDER AUTO command every move as a ramp: the larger of PULSE
+CENTER - PULSE MIN and PULSE MAX - PULSE CENTER in 1.0s, at most 500us in 1.0s
 (`shared/servo/servo_ramp.c`), on the bench's outputs and on a servo node's
 port, with every angle source. An angle node clipped to the surface weighs
 74g; by estimate a full throw in 1.0s or more holds on a 2m model with a
@@ -68,21 +69,35 @@ Neither is measured.
 
 | Rule | Value |
 | --- | --- |
-| rate | 0.5us/ms: a pulse at most every 20ms, 10us further |
-| a late frame | the next pulse makes up for 50ms at most, 25us; the rest is added to the move |
+| rate | STANDARD PWM, WIDE and HELI CYCLIC 500us in 1.0s, HELI TAIL 760 350us, NARROW 760 100us: a narrow profile turns the servo as far over a shorter pulse range. RUDDER AUTO needs 1000 to 2000us, so its rate is 500us in 1.0s at every MARGIN |
+| pulses | one at most every 20ms, 10us further at 500us in 1.0s |
+| the first pulse of a move | 10us at once, at every rate, so the servo leaves a stop with it |
+| a late frame | the next pulse makes up for 50ms at most, 25us at 500us in 1.0s; the rest is added to the move |
 | on a servo node's port | the page tunnel carries one pulse a job (30 to 100ms, computed), so a pulse lies up to 50us from the one before at a job of 40ms |
-| the search's positions | one step of 10us each, as without a ramp |
+| the search's positions | one step of 10us each at once, at every rate |
 | what counts from the ramp's last pulse | the 1000ms at the center, the 40s of a search, and a RUDDER AUTO measure's still time, settle window and wait |
 | the guards | act during a ramp as in every phase; no window of a ramp goes into the free current |
-| FOUND, FREE, PASS | the run ends 200ms after the ramp back to PULSE CENTER (phase `TO CENTER`) |
+| FOUND, FREE, PASS | the run ends 200ms after the ramp back to PULSE CENTER (phase `TO CENTER`). Nothing is measured on that way: a lost angle source ends nothing. A STOP, STOP RUN, DISARM, a lost link or a supply switched or set anew there switches every output off at once and keeps the result, with no RESTORE offered for it: the card reads `ENDED ON THE WAY BACK`, the report `Note:           ended on the way back to PULSE CENTER - STOP; the result stands`. An error there ends the run as ABORTED |
 | STOP, STOP RUN, DISARM, FAIL, every error | the pulse ends where it stands, in the same step, with SAFE asked; nothing of the ramp goes out after |
 
 What no ramp reaches: the servo's own move to PULSE CENTER as an ARM
 switches the pulse on. After a session of the programmer the servo stood at
 PULSE CENTER before the bench went SAFE and moves only by what it lost
 without power. At the ARM of ARM + START, and at the first ARM after a run
-that ended by a STOP or an error with the servo at an end, it moves from
+that ended by a STOP, a FAIL or an error, it moves from
 wherever it stands at its own speed.
+
+Clip an angle node on in this order, for LIMIT RUN and RUDDER AUTO:
+
+1. With the control surface free, hold ARM on LIVE. The servo moves to PULSE
+   CENTER at its own speed.
+2. Clip the node on once the servo stands there.
+3. Open the run's screen. Leaving LIVE switches the bench to SAFE; the servo
+   gets no pulse and stays where it is. For RUDDER AUTO take ZERO.
+4. Hold ARM + START.
+
+After a STOP, a FAIL or an error take the node off before the next ARM and
+start again at step 1.
 
 The automatic test measures the servo's speed and commands steps, also with
 ANGLE SOURCE NODE.
@@ -578,7 +593,8 @@ points changed: the reasons of the automatic test, in
 [What ends a run](#what-ends-a-run). The run's own SAFE and ARM end
 nothing. Each ends the run as ABORTED with the output off and the bench
 SAFE, which ends the pulse where it stands: the servo makes no move to the
-center. The errors among them are a sample at the 3.0A ceiling, a clipped sample, 1.0A for
+center. On the way back after the last measurement an end that is no error keeps the result
+([The ramp of a run's moves](#the-ramp-of-a-runs-moves)). The errors among them are a sample at the 3.0A ceiling, a clipped sample, 1.0A for
 400ms, a window without the rail voltage and the errors of the automatic
 test, the two of the AS5600 included ([Safety, Errors](Safety.md#errors)).
 In a session of the programmer the bench is SAFE already, and an AS5600 gap
@@ -2144,8 +2160,11 @@ ARMED is asked).
 
 - Every move, the approach, the measure, the verify pass and the way back to
   PULSE CENTER, goes by [the ramp](#the-ramp-of-a-runs-moves) of LIMIT RUN,
-  500us in 1.0s. A time counted from a command below counts from the ramp's
-  last pulse. A PASS ends 200ms after the return to PULSE CENTER.
+  500us in 1.0s at every MARGIN. A time counted from a command below counts from the ramp's
+  last pulse. A PASS ends 200ms after the return to PULSE CENTER; a STOP on
+  that way keeps the PASS, and a lost angle source ends nothing there. An
+  angle node is clipped on after an ARM with the surface free, by the steps
+  named there.
 - The read session: the servo held at PULSE CENTER for 1000ms, SAFE asked,
   CONNECT and the read; for KST/Chaservo only, PULSE LOWER and PULSE UPPER
   are set to the margin's range from the read NEUTRAL if they differ,

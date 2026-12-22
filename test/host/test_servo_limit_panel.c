@@ -524,6 +524,133 @@ TEST_CASE(a_search_only_limit_run_finds_both_ends_and_reports_them)
     CHECK(lim_card_reads("LIMIT012.TXT", UI_C_TEXT_DIM));
 }
 
+bool svs_command(float deg);        /* servo_screen_core_int.h */
+
+/* START on a bench ARMED with the servo held off the center, with and
+ * without a measured angle on show: the first pulses of the run go on from
+ * the pulse the output holds, 25us at most from one to the next. */
+TEST_CASE(a_limit_run_from_a_held_pulse_ramps_from_it)
+{
+    for (int fb_on = 0; fb_on < 2; ++fb_on) {
+        lim_bench();
+        if (fb_on) {
+            servo_screen_feedback(1500u, 0.1f, true);
+        }
+        CHECK(svs_command(45.0f));
+        bench_frames(1000u);
+        const uint16_t held = bench.cmd;
+        CHECK(held > 1700u);
+        bench.jump = 0u;
+        lim_hold(2.3f);
+        for (int i = 0; i < 100 && !servo_screen_limit_running(); ++i) {
+            bench_frames(20u);
+        }
+        CHECK(servo_screen_limit_running());
+        CHECK_EQ(bench.arms, 0u);
+        servo_screen_feedback(0u, 0.0f, false);
+        lim_run_out();
+        CHECK(bench.jump > 0u && bench.jump <= 25u);
+        CHECK(strstr(bench.report, "FOUND") != NULL);
+    }
+}
+
+uint32_t lim_signature(void);       /* servo_screen_int.h */
+
+/* A frame of the way back that moved the pulse and no line on the card
+ * repaints no card, under a tenth of the screen; and every line that
+ * changes in a run, the pulse in it included, changes the signature the
+ * card is repainted on. */
+TEST_CASE(a_ramps_pulse_repaints_no_card)
+{
+    lim_bench();
+    lim_hold(2.3f);
+    CHECK(servo_screen_limit_running());
+    lim_page();
+    char was[8][96];
+    memset(was, 0, sizeof(was));
+    uint32_t sig = lim_signature() + 1u;
+    unsigned moved = 0u, changed = 0u;
+    while (servo_screen_limit_running()) {
+        const uint16_t cmd = bench.cmd;
+        scr->render(&cv, 0);
+        for (size_t i = 0; i < (size_t)W * H; ++i) {
+            fb[i] = (gfx_color_t)0x0821u;
+        }
+        bench_frames(20u);
+        if (!servo_screen_limit_running()) {
+            break;
+        }
+        bool same = true;
+        for (int l = 0; l < 8; ++l) {
+            char b[96];
+            (void)servo_screen_limit_line(l, b, sizeof(b));
+            same = same && strcmp(b, was[l]) == 0;
+            snprintf(was[l], sizeof(was[l]), "%s", b);
+        }
+        const uint32_t now = lim_signature();
+        if (!same) {
+            CHECK(now != sig);
+            ++changed;
+        }
+        if (same && now == sig && bench.cmd != cmd) {
+            scr->render(&cv, 0);
+            size_t n = 0u;
+            for (size_t i = 0; i < (size_t)W * H; ++i) {
+                n += fb[i] != (gfx_color_t)0x0821u ? 1u : 0u;
+            }
+            CHECK(n < (size_t)W * H / 10u);
+            ++moved;
+        }
+        sig = now;
+    }
+    CHECK(moved > 30u);
+    CHECK(changed > 30u);
+    bench_frames(500u);
+    CHECK(strstr(bench.report, "FOUND") != NULL);
+}
+
+/* STOP RUN on the way back after both ends: every output off, SAFE, the
+ * ends and FOUND stay on the card with a line that says so. */
+TEST_CASE(a_stop_run_on_the_way_back_keeps_found_on_the_card)
+{
+    static const char *const k_ph[2] = { "TO CENTER", "ZUR MITTE" };
+    for (int de = 0; de < 2; ++de) {
+        lim_bench();
+        ui_text_set_language(de ? UI_LANG_DE : UI_LANG_EN);
+        lim_hold(2.3f);
+        CHECK(servo_screen_limit_running());
+        lim_page();
+        bool there = false;
+        for (int i = 0; i < 6000 && !there && servo_screen_limit_running();
+             ++i) {
+            bench_frames(20u);
+            for (int l = 0; l < 8; ++l) {
+                char b[96];
+                there = there || strncmp(servo_screen_limit_line(l, b,
+                                                                 sizeof(b)),
+                                         k_ph[de], strlen(k_ph[de])) == 0;
+            }
+        }
+        CHECK(there);
+        bench_frames(200u);
+        const uint16_t at = bench.cmd;
+        CHECK(at > 1520u);
+        tap(LIM_START_X, LIM_START_Y);
+        CHECK(!servo_screen_limit_running());
+        bench_frames(500u);
+        CHECK(!bench.out);
+        CHECK_EQ(bench.disarms, 1u);
+        CHECK(strstr(bench.report, de ? "das Ergebnis gilt"
+                                      : "the result stands") != NULL);
+        char want[64];
+        snprintf(want, sizeof(want), TR(SV_LIM_VERDICT),
+                 ui_servo_str(SERVO_STR_L_FOUND));
+        CHECK(lim_card_reads(want, UI_C_ACCENT));
+        CHECK(lim_card_reads(TR(SV_LIM_CUT), UI_C_WARN));
+        ui_text_set_language(UI_LANG_EN);
+    }
+}
+
 /* A run's report taken from the outbox but its OPEN or END not answered
  * by the logger yet: no limit run and no automatic test starts, and the
  * page says the last report is still writing.  Answered, the automatic
@@ -810,6 +937,9 @@ int main(void)
     RUN(the_receivers_arm_is_refused_while_the_limit_run_is_under_way);
     RUN(the_limit_runs_stops_are_tap_targets_above_the_alert_band);
     RUN(a_search_only_limit_run_finds_both_ends_and_reports_them);
+    RUN(a_limit_run_from_a_held_pulse_ramps_from_it);
+    RUN(a_ramps_pulse_repaints_no_card);
+    RUN(a_stop_run_on_the_way_back_keeps_found_on_the_card);
     RUN(no_run_starts_while_the_logger_holds_the_last_report);
     RUN(a_running_automatic_test_is_the_reason_the_limit_run_cannot_start);
     RUN(a_pd_mini_heard_first_after_the_start_ends_a_limit_run);

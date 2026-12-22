@@ -231,11 +231,16 @@ static bool head_lines(const servo_rauto_t *r, cur_t *c)
             snprintf(why, sizeof(why), "%s",
                      servo_str_in(c->text, servo_rauto_why_str(r)));
         }
-        if (r->why != SERVO_RAUTO_WHY_NONE) {
+        if (r->why != SERVO_RAUTO_WHY_NONE && !r->return_cut) {
             snprintf(c->buf, c->n, LS(R_RESULT_WHY), v, why);
         } else {
             snprintf(c->buf, c->n, LS(R_RESULT), v);
         }
+        return true;
+    }
+    if (r->return_cut && here(c)) {
+        snprintf(c->buf, c->n, LS(L_R_CUT),
+                 servo_str_in(c->text, servo_rauto_why_str(r)));
         return true;
     }
     if (here(c)) {

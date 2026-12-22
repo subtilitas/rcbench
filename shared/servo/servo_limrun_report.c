@@ -204,12 +204,17 @@ static bool head_lines(const servo_limrun_t *r, cur_t *c)
     if (here(c)) {
         const char *v = servo_str_in(c->text,
                                      servo_limrun_verdict_str(r->verdict));
-        if (r->why != SERVO_LIMRUN_WHY_NONE) {
+        if (r->why != SERVO_LIMRUN_WHY_NONE && !r->return_cut) {
             snprintf(c->buf, c->n, LS(R_RESULT_WHY), v,
                      servo_str_in(c->text, servo_limrun_why_str(r)));
         } else {
             snprintf(c->buf, c->n, LS(R_RESULT), v);
         }
+        return true;
+    }
+    if (r->return_cut && here(c)) {
+        snprintf(c->buf, c->n, LS(L_R_CUT),
+                 servo_str_in(c->text, servo_limrun_why_str(r)));
         return true;
     }
     if (here(c)) {

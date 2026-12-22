@@ -7,8 +7,10 @@
  * middle of a ramp of every phase end the pulse where it stands and send
  * nothing after; the wait, the still time and the settle window count from
  * the ramp's last pulse, so a surface at rest before it moves gives no
- * angle; a PASS returns to PULSE CENTER; the measured angles are those of
- * the pulse, whatever the moves.
+ * angle; a PASS returns to PULSE CENTER, and a STOP or a lost angle source
+ * on that way keeps it; the measured angles are those of the pulse,
+ * whatever the moves; at MARGIN 50% a ramp of 750us lasts 1.5s, and the
+ * search waits for its end.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -204,15 +206,151 @@ TEST_CASE(a_pass_with_nothing_written_returns_to_the_center)
     CHECK(g.off && g.released && !g.live);
 }
 
-TEST_CASE(a_bench_out_of_armed_in_the_return_is_no_pass)
+/* The return under way: with @p wrote after the writes and the verify pass,
+ * whose last measure is the center's, so 200ms of hold there; without,
+ * nothing written and a ramp from the 2000us end. */
+static void to_return(bool wrote)
 {
     rig_init(0u);
+    if (!wrote) {
+        g.v[0] = g.v[1] = 138u;
+        g.pulses[1] = 10000u;
+        g.pulses[2] = 20000u;
+    }
     CHECK(start());
     CHECK(run_to(SERVO_RAUTO_PH_RETURN, RAUTO_MS));
-    g.live = false;
-    run_for(1000u);
-    CHECK_EQ(g.run.verdict, SERVO_RAUTO_ABORTED);
-    CHECK_EQ(g.run.test_why, SERVO_TEST_AB_DISARMED);
+}
+
+/* All measures are within as the return begins: a STOP, the bench out of
+ * ARMED and a supply set anew switch every output off at once and keep the
+ * PASS, with the reason beside it and no RESTORE. */
+TEST_CASE(a_stop_in_the_return_keeps_the_pass)
+{
+    for (int i = 0; i < 6; ++i) {
+        const int k = i % 3;
+        const bool wrote = i >= 3;
+        to_return(wrote);
+        idle_for(100u);
+        const uint16_t at = g.cmd;
+        const unsigned offs = g.offs;
+        CHECK(wrote ? at == RCENTER : at > RCENTER + 300u);
+        if (k == 0) {
+            servo_rauto_abort(&g.run, SERVO_TEST_AB_STOP, g.now);
+        } else if (k == 1) {
+            g.live = false;
+        } else {
+            servo_rauto_supply_changed(&g.run, g.now);
+        }
+        idle_for(3000u);
+        CHECK(!servo_rauto_running(&g.run));
+        CHECK_EQ(g.cmd, at);
+        CHECK_EQ(g.offs, offs + 1u);
+        CHECK(g.released && !g.live);
+        CHECK_EQ(g.run.verdict, SERVO_RAUTO_PASS);
+        CHECK(g.run.return_cut);
+        CHECK_EQ(g.run.programmed, wrote);
+        CHECK(!servo_rauto_restore(&g.run));
+        CHECK(strstr(g.report, "RESTORE") == NULL);
+        char want[160];
+        snprintf(want, sizeof(want), "Result:         PASS\n"
+                 "Note:           ended on the way back to PULSE CENTER - "
+                 "%s; the result stands\n",
+                 servo_str(servo_rauto_why_str(&g.run)));
+        CHECK(strstr(g.report, want) != NULL);
+    }
+}
+
+/* An error in the return is an error: ABORTED, every output off. */
+TEST_CASE(an_error_in_the_return_is_no_pass)
+{
+    for (int k = 0; k < 4; ++k) {
+        to_return(false);
+        idle_for(100u);
+        if (k == 0) {
+            g.extra_ma = 3000;
+        } else if (k == 1) {
+            g.windows = false;
+        } else if (k == 2) {
+            servo_rauto_abort(&g.run, SERVO_TEST_AB_TRIPPED, g.now);
+        } else {
+            servo_rauto_abort(&g.run, SERVO_TEST_AB_SNODE_LOST, g.now);
+        }
+        run_for(400u);
+        CHECK_EQ(g.run.verdict, SERVO_RAUTO_ABORTED);
+        CHECK(!g.run.return_cut);
+        CHECK(g.off && g.released);
+        idle_for(1000u);
+        CHECK(!g.live);
+    }
+}
+
+/* Nothing is measured on the way back: the angle source lost there ends
+ * nothing. */
+TEST_CASE(an_angle_source_lost_in_the_return_ends_nothing)
+{
+    to_return(false);
+    servo_angle_in_t a;
+    memset(&a, 0, sizeof(a));
+    /* A gap that ends late, then one too soon after it, never over. */
+    a.taken_ms = g.now;
+    servo_rauto_angle(&g.run, &a);
+    a.valid = true;
+    a.taken_ms = g.now + SERVO_GAP_MAX_MS + 1u;
+    servo_rauto_angle(&g.run, &a);
+    CHECK(servo_rauto_running(&g.run));
+    g.lost_from = g.now;
+    g.lost_to = g.now + 100000u;
+    run_for(3000u);
+    CHECK_EQ(g.run.verdict, SERVO_RAUTO_PASS);
+    CHECK_EQ(g.run.why, SERVO_RAUTO_WHY_NONE);
+    CHECK(!g.run.return_cut);
+    CHECK_EQ(g.cmd, RCENTER);
+}
+
+/* MARGIN 50%: 750 to 2250us searched.  The rate stays 500us in 1.0s
+ * whatever the range, and the finder sees no window of a ramp.  At PULSE
+ * CENTER 1504us the end pulse lies between two positions: the hold there
+ * leaves for the next one by a ramp of two pulses, and the finder's settle
+ * starts anew with the last. */
+TEST_CASE(the_search_waits_for_a_ramp_longer_than_its_hold)
+{
+    for (int k = 0; k < 2; ++k) {
+        const uint16_t center = k ? 1504u : 1500u;
+        rig_init(0u);
+        g.cfg.margin_pct = 50u;
+        g.cfg.center_us = center;
+        g.cfg.from_us = center;
+        g.cmd = center;
+        CHECK(start());
+        uint32_t from = 0u, longest = 0u;
+        bool was = false;
+        unsigned resumed = 0u;
+        while (servo_rauto_running(&g.run)
+               && !(g.run.searched && g.run.phase != SERVO_RAUTO_PH_SEARCH)) {
+            tick();
+            const bool now = servo_ramp_moving(&g.run.ramp);
+            const bool finder = g.run.phase == SERVO_RAUTO_PH_SEARCH
+                                && !g.run.s_hold && !g.run.searched;
+            from = now && !was ? g.now : from;
+            if (now) {
+                longest = g.now - from > longest ? g.now - from : longest;
+                CHECK_EQ(g.run.ramp.rate_us, SERVO_RAMP_US);
+            }
+            if (now && finder && g.run.lf.cmd_us == center) {
+                CHECK(!g.run.lf.started);
+            }
+            if (was && !now && finder && g.run.lf.started) {
+                CHECK_EQ(g.run.lf.phase_start_ms, g.now);
+                CHECK(!g.run.lf.measuring);
+                ++resumed;
+            }
+            was = now;
+        }
+        CHECK(longest >= 1400u && longest <= 1520u);
+        CHECK_EQ(resumed, k ? 2u : 0u);     /* once a side */
+        CHECK_EQ(g.cmd_lo, 750u);
+        CHECK_EQ(g.cmd_hi, 2250u);
+    }
 }
 
 TEST_CASE(the_angles_measured_are_those_of_the_pulse)
@@ -244,7 +382,10 @@ int main(void)
     RUN(a_surface_at_rest_as_the_ramp_starts_gives_no_angle);
     RUN(the_settle_window_starts_at_the_ramps_end);
     RUN(a_pass_with_nothing_written_returns_to_the_center);
-    RUN(a_bench_out_of_armed_in_the_return_is_no_pass);
+    RUN(a_stop_in_the_return_keeps_the_pass);
+    RUN(an_error_in_the_return_is_no_pass);
+    RUN(an_angle_source_lost_in_the_return_ends_nothing);
+    RUN(the_search_waits_for_a_ramp_longer_than_its_hold);
     RUN(the_angles_measured_are_those_of_the_pulse);
     return test_summary("servo_rauto_ramp");
 }

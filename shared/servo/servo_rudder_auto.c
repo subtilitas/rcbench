@@ -173,7 +173,9 @@ bool servo_rauto_in_cap(uint16_t value0, float goal_deg, float first_deg,
 /**
  * @brief The run is over.  It lets the servo go and asks SAFE; a FAIL in
  *        the read session's CONNECT asks LEAVE, every other end the output
- *        off.
+ *        off.  An abort in RETURN that is no error
+ *        (servo_rauto_why_error()), as a STOP, comes after the last measure:
+ *        the PASS stands and return_cut says so.
  * @param r      Run state.
  * @param v      Verdict.
  * @param why    Reason.
@@ -197,7 +199,10 @@ static void finish(servo_rauto_t *r, servo_rauto_verdict_t v,
         r->in_flight    = false;
     }
     r->state   = SERVO_RAUTO_DONE;
-    r->verdict = v;
+    r->return_cut = v == SERVO_RAUTO_ABORTED
+                    && r->phase == SERVO_RAUTO_PH_RETURN
+                    && !servo_rauto_why_error(why, r->test_why);
+    r->verdict = r->return_cut ? SERVO_RAUTO_PASS : v;
     r->why     = why;
     r->end_ms  = now_ms;
     memset(&r->pend, 0, sizeof(r->pend));
@@ -854,6 +859,7 @@ bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg,
     r->last_win_ms = now_ms;
     r->reg_side[0] = -1;
     r->reg_side[1] = -1;
+    servo_ramp_rate(&r->ramp, cfg->min_us, cfg->center_us, cfg->max_us);
     if (cfg->from_us != 0u) {
         servo_ramp_at(&r->ramp, cfg->from_us, now_ms);
     }
@@ -884,11 +890,10 @@ static int32_t mag(int16_t ma)
 static void stalled(servo_rauto_t *r, uint32_t now_ms)
 {
     /* The verify pass's center and an approach have no goal to bind
-     * short of. */
+     * short of; the return measures nothing (measuring()). */
     const bool no_goal = (r->phase == SERVO_RAUTO_PH_VERIFY && r->vstep >= 2u)
                          || r->phase == SERVO_RAUTO_PH_APPROACH
-                         || r->phase == SERVO_RAUTO_PH_SEARCH
-                         || r->phase == SERVO_RAUTO_PH_RETURN;
+                         || r->phase == SERVO_RAUTO_PH_SEARCH;
     if (measuring(r->phase) && r->angle_valid && !no_goal) {
         const uint8_t s = r->side;
         const float along = r->sign[s] != 0
@@ -940,11 +945,16 @@ void servo_rauto_angle(servo_rauto_t *r, const servo_angle_in_t *a)
     if (!servo_rauto_running(r) || a == NULL) {
         return;
     }
+    /* On the way back nothing is measured any more: the gap is counted and
+     * ends nothing. */
+    const bool returning = r->phase == SERVO_RAUTO_PH_RETURN;
     if (!a->valid) {
-        if (servo_gap_lost(&r->gap, a->taken_ms) == SERVO_GAP_TOO_SOON) {
+        if (servo_gap_lost(&r->gap, a->taken_ms) == SERVO_GAP_TOO_SOON
+            && !returning) {
             abort_why(r, SERVO_RAUTO_WHY_ANGLE, a->taken_ms);
         }
-    } else if (servo_gap_back(&r->gap, a->taken_ms) == SERVO_GAP_TOO_LONG) {
+    } else if (servo_gap_back(&r->gap, a->taken_ms) == SERVO_GAP_TOO_LONG
+               && !returning) {
         abort_why(r, SERVO_RAUTO_WHY_ANGLE, a->taken_ms);
     }
 }
@@ -1319,7 +1329,9 @@ void servo_rauto_step(servo_rauto_t *r, uint32_t now_ms,
         }
         if (due(now_ms, r->last_win_ms, SERVO_LIMRUN_STALE_OF(&r->cfg))) {
             servo_rauto_abort(r, SERVO_TEST_AB_WIN_STALE, now_ms);
-        } else if (servo_gap_check(&r->gap, now_ms) == SERVO_GAP_TOO_LONG) {
+        } else if (r->phase != SERVO_RAUTO_PH_RETURN
+                   && servo_gap_check(&r->gap, now_ms)
+                          == SERVO_GAP_TOO_LONG) {
             abort_why(r, SERVO_RAUTO_WHY_ANGLE, now_ms);
         } else {
             phase_step(r, now_ms, in);

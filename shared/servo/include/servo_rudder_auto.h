@@ -39,13 +39,17 @@
  *
  * In detail:
  *
- *   - Every move goes by the ramp of servo_ramp.h, 500us in 1.0s: the
+ *   - Every move goes by the ramp of servo_ramp.h, 500us in 1.0s at every
+ *     margin (cfg.min_us and cfg.max_us reach 1000 and 2000us): the
  *     approach, the measure, the verify pass, the way back to PULSE CENTER
  *     before a session, and the return to it that ends a PASS (phase
  *     RETURN).  The search's 10us positions are one step of the ramp each.
  *     `From the command` below means from the ramp's last pulse: the still
  *     time, the settle window, the wait and the finder's times start there.
- *     The guards act during a ramp; an end sends nothing of it after.  What
+ *     The guards act during a ramp; an end sends nothing of it after.  In
+ *     RETURN nothing is measured any more: a gap of the angle source ends
+ *     nothing, and a STOP or another end that is no error keeps the PASS
+ *     (return_cut), every output off all the same.  What
  *     no ramp reaches is the servo's own move to PULSE CENTER as an ARM
  *     switches the pulse on, from wherever it stands.
  *   - The read session: the servo held at the bench's PULSE CENTER for
@@ -466,6 +470,8 @@ typedef struct {
     servo_rauto_state_t state;        /**< IDLE, RUNNING, DONE */
     servo_rauto_phase_t phase;        /**< the phase under way */
     servo_rauto_verdict_t verdict;    /**< once DONE */
+    bool return_cut;                  /**< DONE: ended in PH_RETURN by why,
+                                           no error; verdict is PASS */
     servo_rauto_why_t   why;          /**< once DONE */
     servo_test_abort_t  test_why;     /**< for SERVO_RAUTO_WHY_TEST */
     uint32_t start_ms,                /**< the start, ms */

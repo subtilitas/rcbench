@@ -233,7 +233,6 @@ static bool ra_apply(const servo_rauto_do_t *d)
         s.commanded_deg = us_to_deg(d->cmd_us);
         post(SERVO_CMD_POSITION, d->cmd_us);
         s.pending.slew_per_s = 0u;
-        ++s.ctrl_rev;
     }
     if (d->off) {
         svs_run_off();      /* PROG 5V, a node port's rail, or the PD mini */
@@ -445,8 +444,9 @@ static void ra_ended(void)
     s.ra.seen = false;
     ra_widen();
     s.ra.off_due = s.ra.run.verdict == SERVO_RAUTO_FAIL;
-    nr_done(s.ra.run.verdict != SERVO_RAUTO_PASS, servo_rauto_why_error(
-        s.ra.run.why, s.ra.run.test_why), servo_rauto_why_str(&s.ra.run));
+    nr_done(s.ra.run.verdict != SERVO_RAUTO_PASS || s.ra.run.return_cut,
+            servo_rauto_why_error(s.ra.run.why, s.ra.run.test_why),
+            servo_rauto_why_str(&s.ra.run));
     /* A run ended with its first write on its way: no answer handed the
      * file over, and the session's own backup, saved before that write,
      * holds the servo as the run found it. */
@@ -1026,6 +1026,10 @@ const char *rauto_line(int i, char *buf, size_t n)
             } else {
                 file_name(t, sizeof(t));
             }
+            if (r->return_cut) {
+                const size_t k = strlen(t);
+                snprintf(t + k, sizeof(t) - k, ", %s", TR(SV_LIM_CUT));
+            }
             uint16_t prof[2];
             if (servo_rauto_widen(r, prof)) {
                 /* The bench's range the run widened, after the file. */
@@ -1230,7 +1234,7 @@ uint32_t rauto_sig(void)
     const servo_rauto_t *r = &s.ra.run;
     const uint32_t v[] = {
         s.ra.view ? 1u : 0u, (uint32_t)r->state, (uint32_t)r->phase,
-        (uint32_t)r->side, (uint32_t)r->writes[0], (uint32_t)r->writes[1],
+        (uint32_t)r->side, (uint32_t)r->cmd_us, (uint32_t)r->writes[0], (uint32_t)r->writes[1],
         (uint32_t)r->vstep, (uint32_t)r->vn, (uint32_t)r->s_steps,
         (uint32_t)r->ends[0].done + 2u * (uint32_t)r->ends[1].done,
         r->sessions, (uint32_t)r->verdict, (uint32_t)r->why,

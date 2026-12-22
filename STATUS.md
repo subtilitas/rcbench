@@ -2148,12 +2148,14 @@ own PULSE LOWER and PULSE UPPER, refused before any drive when those lie outside
 to PULSE MAX. SERVO PULSES at 1000-2000 writes PULSE LOWER and PULSE UPPER to 1000.0 and
 2000.0us in that read session.
 
-LIMIT RUN and RUDDER AUTO command every move as a ramp of 500us in 1.0s
+LIMIT RUN and RUDDER AUTO command every move as a ramp, the larger half of PULSE MIN to MAX
+in 1.0s and at most 500us in 1.0s
 (`shared/servo/servo_ramp.c`, `test_servo_ramp`, `test_servo_limrun_ramp`,
 `test_servo_rauto_ramp`; on the pin of a servo node's port in `test_servo_node_start`, on
 the programming port of the panel in `test_servo_rauto_kst`), with the times that wait for
 the servo counted from the ramp's end; a STOP, a FAIL and every error end the pulse where it
-stands. The servo's own move to PULSE CENTER at an ARM is not ramped. TEST commands steps
+stands. A STOP on the return after the last measurement keeps the verdict, and a lost angle
+source ends nothing there. The servo's own move to PULSE CENTER at an ARM is not ramped. TEST commands steps
 with every angle source.
 
 It reads the INA3221 and nothing else: with the PD mini or the model as the servo rail's

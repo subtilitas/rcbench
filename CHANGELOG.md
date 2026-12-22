@@ -6,7 +6,9 @@ history is in git.
 
 ## Unreleased
 
-- LIMIT RUN and RUDDER AUTO move the servo by a ramp of 500us in 1.0s, on the
+- LIMIT RUN and RUDDER AUTO move the servo by a ramp, the larger half of PULSE
+  MIN to MAX in 1.0s and at most 500us in 1.0s (350us on HELI TAIL 760, 100us on
+  NARROW 760), on the
   bench's outputs and on a servo node's port, with every angle source: an angle
   node (74g) clipped to the surface is not thrown off by a step. The still
   time, the settle window and the waits count from the end of the ramp. A STOP
@@ -17,7 +19,9 @@ history is in git.
 - LIMIT RUN: STOP RUN, every other abort and a FAIL switch to SAFE in the same
   step. The release that came first sent the servo from the end it stood at to
   PULSE CENTER at its own speed. FOUND, FREE and PASS return to PULSE CENTER by
-  the ramp (`TO CENTER`), as RUDDER AUTO's PASS does.
+  the ramp (`TO CENTER`), as RUDDER AUTO's PASS does. A STOP on that way
+  switches every output off and keeps the result; a lost angle source ends
+  nothing there.
 - LIMIT RUN on a servo node's port sets the port's range symmetric about PULSE
   CENTER, so the pulse rests at PULSE CENTER as the node arms.
 - Configurator safety notes state the rules of [Safety](docs/Safety.md): STOP latches until a
