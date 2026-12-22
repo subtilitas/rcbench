@@ -413,26 +413,13 @@ def test_the_display_node_image_and_the_c6_power_image_do_not_cross():
         c6.check_device("node-display", s3_kind2, "0.23.12", 4096)
 
 
-def test_the_c6147_node_image_passes_as_its_own_role_only():
-    """The C6-1.47's image is kind 7 on the C6 and carries no balance role."""
+def test_an_image_of_the_discontinued_c6147_is_refused():
+    """Kind 7, the C6-1.47's in older releases, passes as no role."""
     c6147 = image(version="0.23.12", project="rcbench-node", kind=7)
-    assert "node-c6147 0.23.12" in c6.check_device(
-        "node-c6147", c6147, "0.23.12", 4096)
-    # As the C6-Zero's power image: it lacks the balance role.
-    with pytest.raises(c6.C6Error, match="other node role"):
-        c6.check_device("node-pwr", c6147, "0.23.12", 4096)
-    pwr = image(version="0.23.12", project="rcbench-node", kind=2)
-    with pytest.raises(c6.C6Error, match="role is kind 2"):
-        c6.check_device("node-c6147", pwr, "0.23.12", 4096)
-    s3 = image(chip=c6.CHIP_ESP32S3, version="0.23.12",
-               project="rcbench-node", kind=7)
-    with pytest.raises(c6.C6Error, match="chip"):
-        c6.check_device("node-c6147", s3, "0.23.12", 4096)
-    # The balance role's text in it: refused.
-    img = bytearray(c6147)
-    img[1000:1000 + len(c6.BAL_MARK)] = c6.BAL_MARK
-    with pytest.raises(c6.C6Error):
-        c6.check_device("node-c6147", bytes(img), "0.23.12", 4096)
+    assert 7 not in [row[4] for row in c6.DEVICES.values()]
+    for role in ("node-pwr", "node-bal"):
+        with pytest.raises(c6.C6Error):
+            c6.check_device(role, c6147, "0.23.12", 4096)
 
 
 def test_the_ws185_node_image_passes_as_its_own_role_only():
@@ -441,16 +428,16 @@ def test_the_ws185_node_image_passes_as_its_own_role_only():
                project="rcbench-node", kind=6)
     assert "node-ws185 0.23.12" in c6.check_device(
         "node-ws185", ws, "0.23.12", 4096)
-    # The display node's kind and the C6-1.47's chip are other images.
+    # The display node's kind and the ESP32-C6 are other images.
     disp = image(chip=c6.CHIP_ESP32S3, version="0.23.12",
                  project="rcbench-node", kind=4)
     with pytest.raises(c6.C6Error, match="role is kind 4"):
         c6.check_device("node-ws185", disp, "0.23.12", 4096)
     with pytest.raises(c6.C6Error, match="role is kind 6"):
         c6.check_device("node-display", ws, "0.23.12", 4096)
-    c6147 = image(version="0.23.12", project="rcbench-node", kind=6)
+    other = image(version="0.23.12", project="rcbench-node", kind=6)
     with pytest.raises(c6.C6Error, match="chip"):
-        c6.check_device("node-ws185", c6147, "0.23.12", 4096)
+        c6.check_device("node-ws185", other, "0.23.12", 4096)
     dial = image(chip=c6.CHIP_ESP32S3, version="0.23.12",
                  project="rcbench-dial", kind=6)
     with pytest.raises(c6.C6Error, match="project"):

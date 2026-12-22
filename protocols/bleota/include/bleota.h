@@ -80,10 +80,14 @@ extern const uint8_t bleota_uuid_data[16];
 #define BLEOTA_KIND_NODE_WS185 6u /**< the node on the Waveshare
                                        ESP32-S3-Touch-LCD-1.85 (power or
                                        angle role) */
-#define BLEOTA_KIND_NODE_C6147 7u /**< the node on the Waveshare
+#define BLEOTA_KIND_NODE_C6147 7u /**< reserved: the node on the
+                                       discontinued Waveshare
                                        ESP32-C6-Touch-LCD-1.47 (angle or
-                                       power role) */
-#define BLEOTA_KIND_MAX        7u /**< the highest kind */
+                                       power role).  Nodes in use take this
+                                       kind only; no image of another
+                                       board takes the number */
+#define BLEOTA_KIND_MAX        7u /**< the highest kind, reserved ones
+                                       included */
 /** @} */
 
 /** @brief Control writes, the first byte of a CTRL write. @{ */

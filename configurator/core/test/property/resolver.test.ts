@@ -132,7 +132,6 @@ function assertSetup(catalogue: Catalogue, { selection, where }: Case, random: (
       servoPort: selection.options.servoPort,
       inaSource: selection.options.inaSource,
       pnodeBoard: selection.options.pnodeBoard,
-      anodeBoard: selection.options.anodeBoard,
     },
   };
   assert.deepEqual(resolve(catalogue, mixed), setup, `another input order differs for ${where}`);
@@ -367,9 +366,9 @@ test('the space is counted before it is walked', () => {
   assert.equal(OPTION_SETS.length, 16);
   // The INA3221 as the beep source is walked in a test of its own, and the sample draws from both values.
   assert.equal(INA_OPTION_SETS.length, 8);
-  assert.equal(NODE_SAMPLE_SETS.length, 32);
+  assert.equal(NODE_SAMPLE_SETS.length, 12);
   assert.ok(NODE_SAMPLE_SETS.every((o) => o.inaSource === 'node' && o.stickBeep === 'tap'));
-  assert.equal(SAMPLE_OPTION_SETS.length, 32 + 32);
+  assert.equal(SAMPLE_OPTION_SETS.length, 32 + 12);
   assert.ok(OPTION_SETS.every((o) => o.stickBeep === 'tap') && INA_OPTION_SETS.every((o) => o.stickBeep === 'ina3221'));
 });
 

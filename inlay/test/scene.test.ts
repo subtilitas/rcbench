@@ -7,7 +7,7 @@ import { defaultState, setCount } from '../src/state.ts';
 test('tray elements stand right of the box and do not overlap each other', () => {
   const s = defaultState();
   setCount(s, 'bench', 1);
-  setCount(s, 'c6147', 3);
+  setCount(s, 'balance_node', 3);
   setCount(s, 'rect', 2);
   const sc = scene(s);
   assert.equal(sc.items.length, 6);

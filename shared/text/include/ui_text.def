@@ -8403,9 +8403,6 @@ UI_TEXT(DEV_NAME_DNODE, 36,
 UI_TEXT(DEV_NAME_WS185, 36,
     "1.85 node",
     "1.85-Modul")
-UI_TEXT(DEV_NAME_C6147, 36,
-    "C6-1.47 node",
-    "C6-1.47-Modul")
 UI_TEXT(DEV_NAME_BAL, 36,
     "Balance node",
     "Auswuchtmodul")
@@ -11187,9 +11184,6 @@ UI_TEXT(UPD_DNODE_LINE, 0,
 UI_TEXT(UPD_WS185_LINE, 0,
     "1.85 node: %s. Release: %s.",
     "1.85-Modul: %s. Release: %s.")
-UI_TEXT(UPD_C6147_LINE, 0,
-    "C6-1.47 node: %s. Release: %s.",
-    "C6-1.47: %s. Release: %s.")
 UI_TEXT(UPD_NODE_PRESS, 0,
     "HOLD BOOT 1s ON THE NODE: %us",
     "BOOT AM MODUL 1s HALTEN: %us")
@@ -11202,9 +11196,6 @@ UI_TEXT(UPD_DNODE_HEAD, 0,
 UI_TEXT(UPD_WS185_HEAD, 0,
     "1.85 NODE FIRMWARE",
     "1.85-MODUL-FIRMWARE")
-UI_TEXT(UPD_C6147_HEAD, 0,
-    "C6-1.47 NODE FIRMWARE",
-    "C6-1.47-MODUL-FIRMWARE")
 UI_TEXT(UPD_PNODE_HOLD, 0,
     "HOLD 2s TO UPDATE THE POWER NODE",
     "2s HALTEN ZUM LEISTUNGSMODUL-UPDATE")
@@ -11404,9 +11395,6 @@ UI_TEXT(UPD_WIZ_N_DNODE, 0,
 UI_TEXT(UPD_WIZ_N_WS185, 0,
     "1.85 NODE",
     "1.85-MODUL")
-UI_TEXT(UPD_WIZ_N_C6147, 0,
-    "C6-1.47 NODE",
-    "C6-1.47-MODUL")
 UI_TEXT(UPD_WIZ_N_BAL, 0,
     "BALANCE NODE",
     "AUSWUCHTMODUL")
@@ -18458,10 +18446,10 @@ UI_DIAL_TEXT(DIAL_L_PULSE,
     "PULS")
 
 /* The touch nodes' screens (firmware/node/main/node_bui*.c, node_aface.c)
- * on the Waveshare ESP32-S3-Touch-LCD-1.85 and ESP32-C6-Touch-LCD-1.47:
- * the ANGLE home, its ZERO, the 6-step CALIBRATE, the SETUP rows, and the
- * cell and switch-off popups of either role.  test_node_bui holds every
- * string inside the glass where it is drawn, in both languages. */
+ * on the Waveshare ESP32-S3-Touch-LCD-1.85: the ANGLE home, its ZERO, the
+ * 6-step CALIBRATE, the SETUP rows, and the cell and switch-off popups of
+ * either role.  test_node_bui holds every string inside the glass where it is
+ * drawn, in both languages. */
 UI_DIAL_TEXT(DIAL_N_DEFLECTION,
     "DEFLECTION",
     "AUSSCHLAG")
@@ -18561,12 +18549,6 @@ UI_DIAL_TEXT(DIAL_N_FACE_LEFT_UP,
 UI_DIAL_TEXT(DIAL_N_FACE_RIGHT_UP,
     "RIGHT EDGE UP",
     "RECHTE KANTE OBEN")
-UI_DIAL_TEXT(DIAL_N_FACE_TOP_UP,
-    "TOP EDGE UP",
-    "OBERE KANTE OBEN")
-UI_DIAL_TEXT(DIAL_N_FACE_BOTTOM_UP,
-    "BOTTOM EDGE UP",
-    "UNTERE KANTE OBEN")
 UI_DIAL_TEXT(DIAL_N_HOLD_STILL,
     "HOLD STILL 2s",
     "2s STILL HALTEN")
@@ -18627,21 +18609,6 @@ UI_DIAL_TEXT(DIAL_N_ROW_AUTO_OFF,
 UI_DIAL_TEXT(DIAL_N_ROW_DIM,
     "DIM AFTER",
     "DIMMEN NACH")
-UI_DIAL_TEXT(DIAL_N_ROW_TURN,
-    "ORIENTATION",
-    "AUSRICHTUNG")
-UI_DIAL_TEXT(DIAL_N_TURN_NONE,
-    "PORTRAIT",
-    "HOCHFORMAT")
-UI_DIAL_TEXT(DIAL_N_TURN_LEFT,
-    "USB-C LEFT",
-    "USB-C LINKS")
-UI_DIAL_TEXT(DIAL_N_TURN_RIGHT,
-    "USB-C RIGHT",
-    "USB-C RECHTS")
-UI_DIAL_TEXT(DIAL_N_TURN_BOTTOM,
-    "USB-C BOTTOM",
-    "USB-C UNTEN")
 UI_DIAL_TEXT(DIAL_N_NONE,
     "NONE",
     "KEINE")
@@ -18727,9 +18694,6 @@ UI_DIAL_TEXT(DIAL_N_TILE_SCREEN,
 UI_DIAL_TEXT(DIAL_N_TILE_SCREEN_SUB,
     "DIM, AUTO OFF",
     "DIMMEN, AUTO-AUS")
-UI_DIAL_TEXT(DIAL_N_TILE_SCREEN_TURN,
-    "DIM, AUTO OFF, TURN",
-    "DIMMEN, AUTO-AUS, DREHEN")
 UI_DIAL_TEXT(DIAL_N_BOARD,
     "BOARD",
     "BOARD")

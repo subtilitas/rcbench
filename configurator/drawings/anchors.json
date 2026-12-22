@@ -94,21 +94,9 @@
     }
    }
   },
-  "anode--c6147a.svg": {
+  "anode.svg": {
    "part": "anode",
-   "variant": "c6147a",
-   "viewBox": [
-    0,
-    0,
-    240,
-    200
-   ],
-   "names": "catalogue",
-   "pins": {}
-  },
-  "anode--ws185a.svg": {
-   "part": "anode",
-   "variant": "ws185a",
+   "variant": null,
    "viewBox": [
     0,
     0,
@@ -1842,59 +1830,6 @@
      "label": {
       "en": "OUT +",
       "de": "OUT +"
-     }
-    }
-   }
-  },
-  "pnode--c6147.svg": {
-   "part": "pnode",
-   "variant": "c6147",
-   "viewBox": [
-    0,
-    0,
-    340,
-    230
-   ],
-   "names": "catalogue",
-   "pins": {
-    "CSCL": {
-     "x": 44,
-     "y": 58,
-     "side": "W",
-     "labelId": "pnc-lbl-CSCL",
-     "label": {
-      "en": "Pin 10: SCL, GPIO19",
-      "de": "Pin 10: SCL, GPIO19"
-     }
-    },
-    "CSDA": {
-     "x": 44,
-     "y": 88,
-     "side": "W",
-     "labelId": "pnc-lbl-CSDA",
-     "label": {
-      "en": "Pin 12: SDA, GPIO18",
-      "de": "Pin 12: SDA, GPIO18"
-     }
-    },
-    "CV3": {
-     "x": 44,
-     "y": 118,
-     "side": "W",
-     "labelId": "pnc-lbl-CV3",
-     "label": {
-      "en": "Pin 8: 3V3",
-      "de": "Pin 8: 3V3"
-     }
-    },
-    "CG": {
-     "x": 44,
-     "y": 148,
-     "side": "W",
-     "labelId": "pnc-lbl-CG",
-     "label": {
-      "en": "Pin 3: GND",
-      "de": "Pin 3: GND"
      }
     }
    }

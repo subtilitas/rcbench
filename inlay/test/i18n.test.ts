@@ -26,3 +26,10 @@ test('the start language follows the browser', () => {
   assert.equal(browserLang(['en-GB']), 'en');
   assert.equal(browserLang([]), 'en');
 });
+
+test('the notice about elements that left the catalogue names their count and kinds', () => {
+  assert.equal(t('en', 'goneOne', { names: 'C6-1.47 node' }), '1 element is no longer in the catalogue and was left out: C6-1.47 node');
+  assert.equal(t('de', 'goneOne', { names: 'C6-1.47-Node' }), '1 Element ist nicht mehr im Katalog und wurde weggelassen: C6-1.47-Node');
+  assert.equal(t('en', 'goneMany', { n: 3, names: 'a, b' }), '3 elements are no longer in the catalogue and were left out: a, b');
+  assert.equal(t('de', 'goneMany', { n: 3, names: 'a, b' }), '3 Elemente sind nicht mehr im Katalog und wurden weggelassen: a, b');
+});

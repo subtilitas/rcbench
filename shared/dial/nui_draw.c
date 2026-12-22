@@ -547,17 +547,8 @@ static void draw_rim(gfx_canvas_t *c, const nui_item_t *it,
                      const nui_frame_t *f)
 {
     const int t = it->v > 0 ? it->v : 4;
-    if (f->corner == 0) {
-        gfx_fill_circle_aa(c, f->w / 2, f->h / 2, f->radius, col(it->ink));
-        gfx_fill_circle_aa(c, f->w / 2, f->h / 2, f->radius - t,
-                           col(UI_C_BG));
-        return;
-    }
-    const int in = f->inset;
-    gfx_fill_round_rect(c, in, in, f->w - 2 * in, f->h - 2 * in, f->radius,
-                        col(it->ink));
-    gfx_fill_round_rect(c, in + t, in + t, f->w - 2 * (in + t),
-                        f->h - 2 * (in + t), f->radius - t, col(UI_C_BG));
+    gfx_fill_circle_aa(c, f->w / 2, f->h / 2, f->radius, col(it->ink));
+    gfx_fill_circle_aa(c, f->w / 2, f->h / 2, f->radius - t, col(UI_C_BG));
 }
 
 void nui_draw(const nui_page_t *p, gfx_canvas_t *c, uint16_t down)

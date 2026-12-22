@@ -582,7 +582,8 @@ TEST_CASE(a_role_the_image_runs_goes_to_the_node_after_config)
     CHECK_EQ(g.last.op, RCNODE_OP_ROLE);
     CHECK_EQ(g.last.role, RCNODE_ROLE_POWER);
     CHECK_EQ(g.p.nc.req_no, 0u);
-    /* The 1.85 in its power role takes ANGLE, and the C6-1.47 POWER. */
+    /* The 1.85 in its power role takes ANGLE, and a node in use on
+     * the discontinued C6-1.47 POWER. */
     role_rig(&g, RCNODE_BOARD_WS185, BLEOTA_KIND_NODE_WS185);
     CHECK_EQ(rnode_role(&g.p.core, RCNODE_ROLE_ANGLE, false), NCL_REQ_OK);
     step(&g);
