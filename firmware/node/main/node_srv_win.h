@@ -56,6 +56,7 @@ typedef struct {
     uint8_t  op;  /**< RCNODE_OP_SRV_SETMV, _SOURCE, _PEAKS or _TRIP */
     uint8_t  a;   /**< SETMV's flags, SOURCE's source, PEAKS's bits, TRIP's channel */
     uint16_t b;   /**< SETMV's mV, SOURCE's mask, TRIP's mA */
+    bool     late; /**< a STOP came after it: judged with the gate closed */
 } nsw_op_t;
 
 /** @brief The stream's and the operations' state, the `srv` task's own. */
@@ -116,6 +117,23 @@ void nsw_kat(nsw_t *w, uint16_t clock, uint32_t now);
  * @return Whether it was queued.
  */
 bool nsw_push(nsw_t *w, uint8_t op, uint8_t a, uint16_t b);
+
+/**
+ * @brief A STOP: every operation waiting is older than it, or of the same
+ *        pump, and is judged as on a stopped link whatever ARM follows.
+ *        What goes without the gate still goes: SOURCE OFF, a lower SETMV
+ *        or TRIP, the peaks.
+ * @param w The state.
+ */
+void nsw_stop(nsw_t *w);
+
+/**
+ * @brief The gate an operation taken off the queue is judged by.
+ * @param o    The operation.
+ * @param gate The gate now.
+ * @return NODE_SRV_PW_STOP when a STOP came after it, else @p gate.
+ */
+node_srv_pw_why_t nsw_gate(const nsw_op_t *o, node_srv_pw_why_t gate);
 
 /**
  * @brief The oldest operation waiting, taken off the queue.

@@ -667,6 +667,29 @@ TEST_CASE(an_unanswered_restore_is_tried_again_until_settled)
     CHECK_EQ(b.owed, 0u);
 }
 
+/** @brief An operation written before a STOP does not go through the gate
+ *         an ARM opens after it; what needs no gate goes. */
+TEST_CASE(a_stop_closes_the_gate_for_what_waits)
+{
+    nsw_t w;
+    nsw_op_t o;
+    nsw_init(&w);
+    nsw_stop(NULL);
+    CHECK(nsw_push(&w, RCNODE_OP_SRV_SETMV, 0u, 8400u));
+    CHECK(nsw_push(&w, RCNODE_OP_SRV_SOURCE, RCNODE_SSRC_BENCH, 1u));
+    nsw_stop(&w);
+    CHECK(nsw_push(&w, RCNODE_OP_SRV_SETMV, 0u, 8400u));
+    CHECK(nsw_pop(&w, &o));
+    CHECK_EQ(nsw_gate(&o, NODE_SRV_PW_OK), NODE_SRV_PW_STOP);
+    CHECK(nsw_pop(&w, &o));
+    CHECK_EQ(nsw_gate(&o, NODE_SRV_PW_OK), NODE_SRV_PW_STOP);
+    CHECK_EQ(nsw_gate(&o, NODE_SRV_PW_NO_IOMCU), NODE_SRV_PW_STOP);
+    /* Written after it: the gate as it stands. */
+    CHECK(nsw_pop(&w, &o));
+    CHECK_EQ(nsw_gate(&o, NODE_SRV_PW_OK), NODE_SRV_PW_OK);
+    CHECK_EQ(nsw_gate(&o, NODE_SRV_PW_NO_PANEL), NODE_SRV_PW_NO_PANEL);
+}
+
 int main(void)
 {
     RUN(a_lower_set_point_is_taken_without_the_link_and_a_raise_needs_it);
@@ -686,5 +709,6 @@ int main(void)
     RUN(a_trip_limit_lowers_always_and_raises_through_the_gate);
     RUN(only_a_confirmed_limit_lets_a_trip_past_the_gate);
     RUN(an_unanswered_restore_is_tried_again_until_settled);
+    RUN(a_stop_closes_the_gate_for_what_waits);
     return test_summary("node_srv_win");
 }

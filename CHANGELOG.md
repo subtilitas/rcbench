@@ -6,6 +6,16 @@ history is in git.
 
 ## Unreleased
 
+- Servo node, safety: a STOP beats every ARM, run, ACCEPT, card hold and ON
+  that reached the node before it. On a node that stood in STOPPED already,
+  an ARM taken from the queue in the same pass as the STOP (1 to 2ms) was
+  taken after it: a bonded central's ARM with APP MODE on started the switch
+  to ARMED, any other one opened the card. A SETMV, SOURCE, TRIP or CMD
+  written before the STOP does not go through the gate an ARM after it opens.
+- Servo node, safety: a SAFE no longer waits in the queue of 16 operations,
+  which dropped it when full while the node stayed ARMED. It is counted beside
+  the queue as a STOP is and drops the ARMs and ONs that came before it
+  ([The panel's link](docs/Nodes-servo.md#the-panels-link)).
 - Receivers read on a beta bench on 2026-12-22 with an image of main ee4484c49: a Graupner
   GR-16 set to SUMD with 10 channels, 10 channels with the transmitter's values, RATE 100Hz,
   BAD CRC 0, which confirms the CRC start value 0 of `protocols/sumd`; RX>PWM on SUMD,

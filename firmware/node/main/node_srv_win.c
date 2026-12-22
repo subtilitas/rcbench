@@ -89,8 +89,21 @@ bool nsw_push(nsw_t *w, uint8_t op, uint8_t a, uint16_t b)
     w->fifo[w->n].op = op;
     w->fifo[w->n].a = a;
     w->fifo[w->n].b = b;
+    w->fifo[w->n].late = false;
     ++w->n;
     return true;
+}
+
+void nsw_stop(nsw_t *w)
+{
+    for (unsigned k = 0; w != NULL && k < w->n; ++k) {
+        w->fifo[k].late = true;
+    }
+}
+
+node_srv_pw_why_t nsw_gate(const nsw_op_t *o, node_srv_pw_why_t gate)
+{
+    return o->late ? NODE_SRV_PW_STOP : gate;
 }
 
 void nsw_source_failed(nsw_t *w, uint16_t gen)
