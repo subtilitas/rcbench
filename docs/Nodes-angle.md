@@ -131,7 +131,7 @@ end lifts the node out. It prints underside down in PETG, no support.
 
 | Plate | Node | Size (mm) | Files |
 |---|---|---|---|
-| `lcd185_cal_plate` | the 1.85 in `lcd185_case` with its clip | 172.8 x 180.2 x 20.0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
+| `lcd185_cal_plate` | the 1.85 in `lcd185_case` with its clip | 158.4 x 168.9 x 20.0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
 
 | | |
 |---|---|

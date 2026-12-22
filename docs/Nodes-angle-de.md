@@ -139,7 +139,7 @@ Stützen.
 
 | Platte | Modul | Größe (mm) | Dateien |
 |---|---|---|---|
-| `lcd185_cal_plate` | das 1.85 in `lcd185_case` mit seiner Klammer | 172,8 x 180,2 x 20,0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
+| `lcd185_cal_plate` | das 1.85 in `lcd185_case` mit seiner Klammer | 158,4 x 168,9 x 20,0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
 
 | | |
 |---|---|
