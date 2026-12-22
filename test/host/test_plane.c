@@ -11,21 +11,18 @@
 #include "greatest.h"
 
 #include "plane.h"
+#include "plane_rig.h"
 #include "port_ref.h"
 #include "rcnode.h"
 #include "rnode_view.h"
 #include "servo_rudder_auto.h"
+#include "settings.h"
 
 _Static_assert(PLANE_BENCH_PORTS == PORT_REF_PROG_PORTS, "the bench's ports");
 _Static_assert(PLANE_NODE_PORTS == RCNODE_SRV_CH, "a servo node's ports");
 _Static_assert(PLANE_ADDR_SIZE == RNODE_ADDR_MAX, "a bound node's address");
 _Static_assert(PLANE_NODE_NAME_SIZE == RNODE_NAME_MAX, "a bound node's name");
 _Static_assert(RCNODE_AXIS_X == 0u && RCNODE_AXIS_Y == 1u, "learned.axis");
-
-#define ADDR "A0:B1:C2:7F:3A:10 P"
-
-static const plane_goals_t k_goals = { { 200u, 120u }, 10u, 5u };
-static const plane_goals_t k_other = { { 300u, 150u }, 0u, 10u };
 
 /* --- helpers -------------------------------------------------------------- */
 
@@ -70,21 +67,6 @@ static unsigned wanted(const plane_t *p)
                  + c[PLANE_ASK_SERVOS] + c[PLANE_ASK_OTHERS];
     n += v ? 2u : (unsigned)c[PLANE_ASK_ELEVATORS] + c[PLANE_ASK_RUDDERS];
     return n;
-}
-
-/* A servo's id for a number. */
-static const char *id_of(unsigned n)
-{
-    static char id[SERVO_ID_SIZE];
-    (void)servo_id_build(id, sizeof(id), "KST_X10", n);
-    return id;
-}
-
-static plane_t fresh(plane_type_t type)
-{
-    plane_t p;
-    CHECK_EQ(plane_init(&p, type), PLANE_OK);
-    return p;
 }
 
 /* --- types and positions --------------------------------------------------- */
@@ -133,11 +115,14 @@ static void check_positions(const plane_t *p, void *ctx)
         CHECK_EQ(a.hinge, a.kind != PLANE_KIND_SWASH
                                && a.kind != PLANE_KIND_TAIL_ROTOR
                                && a.kind != PLANE_KIND_OTHER);
+        CHECK_EQ(a.group, plane_group(keys[i]));
+        CHECK_EQ(a.group != PLANE_G_NONE, a.hinge);
         CHECK_EQ(a.side == PLANE_SIDE_NONE, a.partner == PLANE_K_NONE);
         if (a.partner != PLANE_K_NONE) {
             CHECK(plane_pos_info(p, a.partner, &b));
             CHECK_EQ(b.partner, keys[i]);
             CHECK_EQ(b.kind, a.kind);
+            CHECK_EQ(b.group, a.group);
             CHECK(b.side != a.side && b.side != PLANE_SIDE_NONE);
         }
     }
@@ -312,8 +297,9 @@ TEST_CASE(null_and_values_out_of_range_are_refused)
               PLANE_ERR_POSITION);
     CHECK_EQ(plane_set_port(&p, PLANE_K_FLAP_L2, 1u, NULL),
               PLANE_ERR_POSITION);
-    CHECK_EQ(plane_set_goals(&p, PLANE_K_FLAP_L2, &k_goals),
-              PLANE_ERR_POSITION);
+    CHECK_EQ(plane_set_goals(NULL, PLANE_G_FLAPS, &k_goals), PLANE_ERR_ARG);
+    CHECK_EQ(plane_set_goals(&p, PLANE_G_NONE, &k_goals), PLANE_ERR_GROUP);
+    CHECK_EQ(plane_groups(NULL, NULL), 0u);
     CHECK_EQ(plane_set_learned(&p, PLANE_K_FLAP_L2, NULL),
               PLANE_ERR_POSITION);
     CHECK_EQ(plane_set_result(&p, PLANE_K_FLAP_L2, PLANE_OPEN, NULL),
@@ -321,7 +307,8 @@ TEST_CASE(null_and_values_out_of_range_are_refused)
     CHECK_EQ(plane_set_result(&p, PLANE_K_FLAP_L1, PLANE_STATE_COUNT, NULL),
               PLANE_ERR_ARG);
     CHECK_EQ(plane_goals_check(NULL), PLANE_ERR_ARG);
-    CHECK(!plane_goals(&p, PLANE_K_FLAP_L2, NULL));
+    CHECK(!plane_goals(&p, PLANE_G_NONE, NULL));
+    CHECK(!plane_goals(NULL, PLANE_G_FLAPS, NULL));
     CHECK(memcmp(&p, &was, sizeof(p)) == 0);
 }
 
@@ -342,25 +329,28 @@ TEST_CASE(every_key_has_a_text_of_its_own)
 
 /* --- servos and ports -------------------------------------------------------- */
 
-/* A servo, a port as far as they go, and goals at every position. */
+/* Goals for every group, and a servo, a port as far as they go and a result
+ * at every position. */
 static void fill(plane_t *p)
 {
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = plane_list(p, keys);
 
     CHECK_EQ(plane_set_node(p, ADDR, "RSN9"), PLANE_OK);
+    CHECK_EQ(plane_start_batch(p, PLANE_RUN_RUDDER_AUTO, 3u), PLANE_OK);
+    plane_group_t groups[PLANE_GROUPS_MAX];
+    const size_t g = plane_groups(p, groups);
+    for (size_t i = 0u; i < g; ++i) {
+        CHECK_EQ(plane_set_goals(p, groups[i], &k_goals), PLANE_OK);
+    }
     for (size_t i = 0u; i < n; ++i) {
-        plane_pos_info_t info;
-        CHECK(plane_pos_info(p, keys[i], &info));
         CHECK_EQ(plane_set_servo(p, keys[i], id_of((unsigned)i), NULL),
                   PLANE_OK);
         CHECK_EQ(plane_set_port(p, keys[i],
                                  i < PLANE_NODE_PORTS ? (unsigned)i + 1u : 0u,
                                  NULL), PLANE_OK);
-        CHECK_EQ(plane_set_goals(p, keys[i], &k_goals),
-                  info.hinge ? PLANE_OK : PLANE_ERR_NO_HINGE);
         CHECK_EQ(plane_set_result(p, keys[i], PLANE_PASSED,
-                                   "limit run_001.csv"), PLANE_OK);
+                                  "rudder auto_001.csv"), PLANE_OK);
     }
 }
 
@@ -467,6 +457,44 @@ TEST_CASE(a_port_is_in_a_plane_once)
     CHECK_EQ(plane_port_owner(&p, 4u), PLANE_K_NONE);
 }
 
+TEST_CASE(every_position_is_named_as_the_owner)
+{
+    plane_t p = fresh(PLANE_AEROBATICS);
+    plane_key_t keys[PLANE_SHOWN_MAX];
+
+    CHECK_EQ(plane_set_count(&p, PLANE_ASK_AILERONS, 2u), PLANE_OK);
+    CHECK_EQ(plane_set_count(&p, PLANE_ASK_RUDDERS, 2u), PLANE_OK);
+    fill(&p);
+    const plane_t was = p;
+    const size_t n = plane_list(&p, keys);
+    CHECK_EQ(n, 8u);
+    for (size_t a = 0u; a < n; ++a) {
+        for (size_t b = 0u; b < n; ++b) {
+            plane_key_t who = PLANE_K_NONE;
+            CHECK_EQ(plane_set_servo(&p, keys[b], id_of((unsigned)a), &who),
+                     (a == b) ? PLANE_OK : PLANE_ERR_SERVO_TAKEN);
+            CHECK_EQ(who, (a == b) ? PLANE_K_NONE : keys[a]);
+            CHECK_EQ(plane_set_port(&p, keys[b], (unsigned)a + 1u, &who),
+                     (a == b) ? PLANE_OK : PLANE_ERR_PORT_TAKEN);
+            CHECK_EQ(who, (a == b) ? PLANE_K_NONE : keys[a]);
+        }
+    }
+    CHECK(memcmp(&p, &was, sizeof(p)) == 0);
+    CHECK_EQ(plane_set_bench(&p), PLANE_OK);
+    for (size_t a = 0u; a < n; ++a) {
+        CHECK_EQ(p.pos[keys[a]].port, PLANE_PORT_NONE);
+    }
+    /* The last position gives them up as well once it is hidden. */
+    CHECK_EQ(plane_set_port(&p, PLANE_K_RUDDER_2, 1u, NULL), PLANE_OK);
+    CHECK_EQ(plane_set_count(&p, PLANE_ASK_RUDDERS, 1u), PLANE_OK);
+    CHECK_EQ(plane_set_port(&p, PLANE_K_RUDDER_1, 1u, NULL), PLANE_OK);
+    CHECK_EQ(plane_set_servo(&p, PLANE_K_RUDDER_1, id_of(7u), NULL),
+             PLANE_OK);
+    CHECK_EQ(plane_set_count(&p, PLANE_ASK_RUDDERS, 2u), PLANE_OK);
+    CHECK_EQ(p.pos[PLANE_K_RUDDER_2].port, PLANE_PORT_NONE);
+    CHECK_STR_EQ(p.pos[PLANE_K_RUDDER_2].servo, "");
+}
+
 TEST_CASE(a_hidden_position_gives_its_servo_and_port_up)
 {
     plane_t p = fresh(PLANE_GLIDER);
@@ -475,9 +503,11 @@ TEST_CASE(a_hidden_position_gives_its_servo_and_port_up)
     CHECK_EQ(plane_set_servo(&p, PLANE_K_FLAP_L1, id_of(1u), NULL),
               PLANE_OK);
     CHECK_EQ(plane_set_port(&p, PLANE_K_FLAP_L1, 2u, NULL), PLANE_OK);
-    CHECK_EQ(plane_set_goals(&p, PLANE_K_FLAP_L1, &k_goals), PLANE_OK);
+    CHECK_EQ(plane_set_goals(&p, PLANE_G_FLAPS, &k_goals), PLANE_OK);
+    CHECK_EQ(plane_set_supply(&p, PLANE_K_FLAP_L1, 74u), PLANE_OK);
+    CHECK_EQ(plane_start_batch(&p, PLANE_RUN_LIMIT_RUN, 0u), PLANE_OK);
     CHECK_EQ(plane_set_result(&p, PLANE_K_FLAP_L1, PLANE_FAILED,
-                               "limit run_004.csv"), PLANE_OK);
+                              "limit run_004.csv"), PLANE_OK);
     CHECK_EQ(plane_set_count(&p, PLANE_ASK_FLAPS, 0u), PLANE_OK);
     CHECK_EQ(plane_port_owner(&p, 2u), PLANE_K_NONE);
     CHECK_EQ(plane_set_servo(&p, PLANE_K_AILERON_L1, id_of(1u), &who),
@@ -490,7 +520,8 @@ TEST_CASE(a_hidden_position_gives_its_servo_and_port_up)
     CHECK_STR_EQ(f->run, "");
     CHECK_EQ(f->state, PLANE_OPEN);
     CHECK_EQ(f->port, PLANE_PORT_NONE);
-    CHECK(plane_goals(&p, PLANE_K_FLAP_L1, NULL));   /* they are its own */
+    CHECK_EQ(f->supply_dv, 0u);
+    CHECK(plane_goals(&p, PLANE_G_FLAPS, NULL));
 }
 
 TEST_CASE(another_servo_starts_open)
@@ -501,8 +532,10 @@ TEST_CASE(another_servo_starts_open)
 
     CHECK_EQ(plane_set_servo(&p, k, id_of(1u), NULL), PLANE_OK);
     CHECK_EQ(plane_set_port(&p, k, 3u, NULL), PLANE_OK);
-    CHECK_EQ(plane_set_goals(&p, k, &k_goals), PLANE_OK);
     CHECK_EQ(plane_set_learned(&p, k, &l), PLANE_OK);
+    CHECK_EQ(plane_set_supply(&p, k, 74u), PLANE_OK);
+    CHECK_EQ(plane_set_name(&p, k, "outer"), PLANE_OK);
+    CHECK_EQ(plane_start_batch(&p, PLANE_RUN_RUDDER_AUTO, 1u), PLANE_OK);
     CHECK_EQ(plane_set_result(&p, k, PLANE_PASSED, "Rudder Auto_012.CSV"),
               PLANE_OK);
     /* The same servo again changes nothing. */
@@ -517,8 +550,9 @@ TEST_CASE(another_servo_starts_open)
     CHECK_STR_EQ(s->run, "");
     CHECK_EQ(s->state, PLANE_OPEN);
     CHECK(!s->learned.known);
+    CHECK_EQ(s->supply_dv, 0u);
+    CHECK_STR_EQ(s->name, "outer");
     CHECK_EQ(s->port, 3u);
-    CHECK(s->own_goals);
 }
 
 /* --- target ------------------------------------------------------------------ */
@@ -546,6 +580,8 @@ TEST_CASE(the_target_decides_the_ports)
     CHECK_EQ(plane_pos(&p, PLANE_K_FLAP_L1)->port, 9u);
     CHECK_EQ(plane_set_bench(&p), PLANE_OK);
     CHECK_EQ(plane_pos(&p, PLANE_K_FLAP_L1)->port, PLANE_PORT_NONE);
+    CHECK_EQ(p.target, PLANE_ON_BENCH);
+    CHECK_EQ(plane_ports(&p), 4u);
     CHECK_STR_EQ(p.node_addr, "");
     CHECK_STR_EQ(p.node_name, "");
 }
@@ -572,43 +608,108 @@ TEST_CASE(a_bad_node_changes_nothing)
 
 /* --- goals ------------------------------------------------------------------- */
 
-static bool same_goals(const plane_t *p, plane_key_t key,
-                       const plane_goals_t *want)
+static void check_groups(const plane_t *p, void *ctx)
 {
-    plane_goals_t g = { { 0u, 0u }, 0u, 0u };
-    return plane_goals(p, key, &g) && memcmp(&g, want, sizeof(g)) == 0;
+    plane_group_t list[PLANE_GROUPS_MAX];
+    bool listed[PLANE_GROUPS] = { false };
+    bool wants[PLANE_GROUPS] = { false };
+    unsigned *most = ctx;
+    const size_t n = plane_groups(p, list);
+
+    CHECK_EQ(plane_groups(p, NULL), n);
+    *most = (n > *most) ? (unsigned)n : *most;
+    for (size_t i = 0u; i < n; ++i) {
+        CHECK(i == 0u || list[i] > list[i - 1u]);
+        listed[list[i]] = true;
+    }
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        const plane_group_t g = plane_group((plane_key_t)k);
+        if (plane_pos(p, (plane_key_t)k) != NULL && g != PLANE_G_NONE) {
+            wants[g] = true;
+        }
+    }
+    plane_t q = *p;
+    for (unsigned g = 0u; g < PLANE_GROUPS; ++g) {
+        CHECK_EQ(listed[g], wants[g]);
+        CHECK(!plane_goals(p, (plane_group_t)g, NULL));
+        CHECK_EQ(plane_set_goals(&q, (plane_group_t)g, &k_goals),
+                 wants[g] ? PLANE_OK : PLANE_ERR_GROUP);
+        CHECK_EQ(same_goals(&q, (plane_group_t)g, &k_goals), wants[g]);
+    }
 }
 
-TEST_CASE(the_sides_share_their_goals_until_one_has_its_own)
+TEST_CASE(every_plane_has_the_groups_of_its_positions)
 {
-    const plane_key_t l = PLANE_K_AILERON_L1;
-    const plane_key_t r = PLANE_K_AILERON_R1;
-    plane_t p = fresh(PLANE_GLIDER);
-
-    CHECK(!plane_goals(&p, l, NULL));
-    CHECK(!plane_goals(&p, r, NULL));
-    CHECK_EQ(plane_set_goals(&p, r, &k_goals), PLANE_OK);
-    CHECK(same_goals(&p, l, &k_goals));
-    CHECK(same_goals(&p, r, &k_goals));
-    CHECK(!plane_goals(&p, PLANE_K_FLAP_L1, NULL));
-    CHECK_EQ(plane_set_goals(&p, r, &k_other), PLANE_OK);
-    CHECK(same_goals(&p, l, &k_other));
-    CHECK_EQ(plane_set_goals(&p, l, &k_goals), PLANE_OK);
-    CHECK(same_goals(&p, l, &k_goals));
-    CHECK(same_goals(&p, r, &k_other));
-    /* Taken off, the side follows the other one again. */
-    CHECK_EQ(plane_set_goals(&p, l, NULL), PLANE_OK);
-    CHECK(same_goals(&p, l, &k_other));
+    unsigned most = 0u;
+    every_plane(check_groups, &most);
+    CHECK_EQ(most, PLANE_GROUPS_MAX);
 }
 
-TEST_CASE(a_hidden_partner_shares_no_goals)
+TEST_CASE(a_group_is_all_surfaces_of_its_kind)
 {
-    plane_t p = fresh(PLANE_AEROBATICS);
+    static const struct {
+        plane_key_t   key;
+        plane_group_t group;
+    } k[] = {
+        { PLANE_K_AILERON_L1, PLANE_G_AILERONS },
+        { PLANE_K_AILERON_L2, PLANE_G_AILERONS },
+        { PLANE_K_AILERON_R2, PLANE_G_AILERONS },
+        { PLANE_K_AILERON_R1, PLANE_G_AILERONS },
+        { PLANE_K_FLAP_L1, PLANE_G_FLAPS },
+        { PLANE_K_FLAP_R2, PLANE_G_FLAPS },
+        { PLANE_K_AIRBRAKE_L, PLANE_G_AIRBRAKES },
+        { PLANE_K_AIRBRAKE_R, PLANE_G_AIRBRAKES },
+        { PLANE_K_ELEVON_L1, PLANE_G_ELEVONS },
+        { PLANE_K_ELEVON_R2, PLANE_G_ELEVONS },
+        { PLANE_K_VTAIL_L, PLANE_G_VTAIL },
+        { PLANE_K_VTAIL_R, PLANE_G_VTAIL },
+        { PLANE_K_ELEVATOR_1, PLANE_G_ELEVATORS },
+        { PLANE_K_ELEVATOR_2, PLANE_G_ELEVATORS },
+        { PLANE_K_SERVO_1, PLANE_G_SERVO_1 },
+        { PLANE_K_SERVO_2, PLANE_G_SERVO_2 },
+        { PLANE_K_SERVO_3, PLANE_G_SERVO_3 },
+        { PLANE_K_SERVO_4, PLANE_G_SERVO_4 },
+        { PLANE_K_RUDDER_1, PLANE_G_RUDDERS },
+        { PLANE_K_RUDDER_2, PLANE_G_RUDDERS },
+        { PLANE_K_SWASH_1, PLANE_G_NONE },
+        { PLANE_K_TAIL_ROTOR, PLANE_G_NONE },
+        { PLANE_K_OTHER_4, PLANE_G_NONE },
+        { PLANE_K_NONE, PLANE_G_NONE },
+    };
+    for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        CHECK_EQ(plane_group(k[i].key), k[i].group);
+    }
+    for (unsigned a = 0u; a < PLANE_GROUPS; ++a) {
+        const char *text = plane_group_text((plane_group_t)a);
+        CHECK(text[0] != '\0');
+        for (unsigned b = 0u; b < a; ++b) {
+            CHECK(strcmp(text, plane_group_text((plane_group_t)b)) != 0);
+        }
+    }
+    CHECK_STR_EQ(plane_group_text(PLANE_G_RUDDERS), "rudders");
+    CHECK_STR_EQ(plane_group_text(PLANE_G_NONE), "");
+}
 
-    CHECK_EQ(plane_set_goals(&p, PLANE_K_ELEVATOR_2, &k_goals), PLANE_OK);
-    CHECK(same_goals(&p, PLANE_K_ELEVATOR_1, &k_goals));
+TEST_CASE(a_count_does_not_touch_a_groups_goals)
+{
+    plane_t p = fresh(PLANE_MOTOR);
+
+    CHECK_EQ(plane_set_count(&p, PLANE_ASK_ELEVATORS, 2u), PLANE_OK);
+    CHECK_EQ(plane_set_goals(&p, PLANE_G_ELEVATORS, &k_goals), PLANE_OK);
+    CHECK_EQ(plane_set_goals(&p, PLANE_G_FLAPS, &k_other), PLANE_OK);
     CHECK_EQ(plane_set_count(&p, PLANE_ASK_ELEVATORS, 1u), PLANE_OK);
-    CHECK(!plane_goals(&p, PLANE_K_ELEVATOR_1, NULL));
+    CHECK(same_goals(&p, PLANE_G_ELEVATORS, &k_goals));
+    CHECK_EQ(plane_set_count(&p, PLANE_ASK_TAIL, PLANE_TAIL_V), PLANE_OK);
+    CHECK_EQ(plane_set_count(&p, PLANE_ASK_FLAPS, 0u), PLANE_OK);
+    CHECK(!plane_goals(&p, PLANE_G_ELEVATORS, NULL));
+    CHECK(!plane_goals(&p, PLANE_G_VTAIL, NULL));
+    CHECK(!plane_goals(&p, PLANE_G_FLAPS, NULL));
+    CHECK_EQ(plane_set_count(&p, PLANE_ASK_TAIL, PLANE_TAIL_T), PLANE_OK);
+    CHECK_EQ(plane_set_count(&p, PLANE_ASK_FLAPS, 2u), PLANE_OK);
+    CHECK(same_goals(&p, PLANE_G_ELEVATORS, &k_goals));
+    CHECK(same_goals(&p, PLANE_G_FLAPS, &k_other));
+    CHECK_EQ(plane_set_goals(&p, PLANE_G_FLAPS, NULL), PLANE_OK);
+    CHECK(!plane_goals(&p, PLANE_G_FLAPS, NULL));
 }
 
 TEST_CASE(goals_are_held_to_rudder_autos_ranges)
@@ -617,25 +718,29 @@ TEST_CASE(goals_are_held_to_rudder_autos_ranges)
         plane_goals_t g;
         plane_err_t   want;
     } k[] = {
-        { { { 3u, 3u }, 0u, 1u },       PLANE_OK },
-        { { { 900u, 900u }, 50u, 50u }, PLANE_OK },
-        { { { 0u, 200u }, 10u, 5u },    PLANE_ERR_THROW },
-        { { { 200u, 0u }, 10u, 5u },    PLANE_ERR_THROW },
-        { { { 901u, 200u }, 10u, 5u },  PLANE_ERR_THROW },
-        { { { 200u, 901u }, 10u, 5u },  PLANE_ERR_THROW },
-        { { { 200u, 200u }, 51u, 5u },  PLANE_ERR_RESERVE },
-        { { { 200u, 200u }, 10u, 0u },  PLANE_ERR_TOLERANCE },
-        { { { 200u, 200u }, 10u, 51u }, PLANE_ERR_TOLERANCE },
-        { { { 10u, 200u }, 10u, 5u },   PLANE_ERR_THROW_SMALL },
-        { { { 200u, 1u }, 10u, 5u },    PLANE_ERR_THROW_SMALL },
+        { { { 3u, 3u }, 0u, 1u, 0u },       PLANE_OK },
+        { { { 900u, 900u }, 50u, 50u, 0u }, PLANE_OK },
+        { { { 200u, 200u }, 10u, 5u, 500u }, PLANE_OK },
+        { { { 200u, 200u }, 10u, 5u, 501u }, PLANE_ERR_LENGTH },
+        { { { 0u, 200u }, 10u, 5u, 0u },    PLANE_ERR_THROW },
+        { { { 200u, 0u }, 10u, 5u, 0u },    PLANE_ERR_THROW },
+        { { { 901u, 200u }, 10u, 5u, 0u },  PLANE_ERR_THROW },
+        { { { 200u, 901u }, 10u, 5u, 0u },  PLANE_ERR_THROW },
+        { { { 200u, 200u }, 51u, 5u, 0u },  PLANE_ERR_RESERVE },
+        { { { 200u, 200u }, 10u, 0u, 0u },  PLANE_ERR_TOLERANCE },
+        { { { 200u, 200u }, 10u, 51u, 0u }, PLANE_ERR_TOLERANCE },
+        { { { 10u, 200u }, 10u, 5u, 0u },   PLANE_ERR_THROW_SMALL },
+        { { { 200u, 1u }, 10u, 5u, 0u },    PLANE_ERR_THROW_SMALL },
     };
     plane_t p = fresh(PLANE_GLIDER);
     const plane_t was = p;
 
+    CHECK_FEQ(settings_def(SET_RUDDER_LEN_MM)->max,
+              (float)PLANE_LENGTH_MAX_MM);
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         CHECK_EQ(plane_goals_check(&k[i].g), k[i].want);
         if (k[i].want != PLANE_OK) {
-            CHECK_EQ(plane_set_goals(&p, PLANE_K_FLAP_L1, &k[i].g),
+            CHECK_EQ(plane_set_goals(&p, PLANE_G_FLAPS, &k[i].g),
                       k[i].want);
         }
     }
@@ -646,8 +751,8 @@ TEST_CASE(goals_the_plane_takes_start_a_rudder_auto)
 {
     static servo_rauto_t run;
     static const plane_goals_t k[] = {
-        { { 3u, 3u }, 0u, 1u }, { { 900u, 900u }, 50u, 50u },
-        { { 101u, 101u }, 7u, 50u }, { { 11u, 11u }, 7u, 5u },
+        { { 3u, 3u }, 0u, 1u, 0u }, { { 900u, 900u }, 50u, 50u, 0u },
+        { { 101u, 101u }, 7u, 50u, 0u }, { { 11u, 11u }, 7u, 5u, 0u },
     };
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         servo_rauto_cfg_t c;
@@ -718,12 +823,15 @@ TEST_CASE(a_result_names_a_run_of_the_batch)
     CHECK_EQ(plane_pos(&p, k)->state, PLANE_SKIPPED);
     CHECK_EQ(plane_set_result(&p, k, PLANE_OPEN, ""), PLANE_OK);
     CHECK_EQ(plane_set_servo(&p, k, id_of(1u), NULL), PLANE_OK);
+    CHECK_EQ(plane_start_batch(&p, PLANE_RUN_TEST, 1u), PLANE_OK);
     CHECK_EQ(plane_set_result(&p, k, PLANE_FAILED, "automatic test_999.csv"),
               PLANE_OK);
     const plane_t was = p;
     for (size_t i = 0u; i < sizeof(bad) / sizeof(bad[0]); ++i) {
         CHECK_EQ(plane_set_result(&p, k, PLANE_PASSED, bad[i]),
-                  PLANE_ERR_RUN);
+                 PLANE_ERR_RUN);
+        CHECK_EQ(plane_set_result(&p, k, PLANE_SKIPPED, bad[i]),
+                 PLANE_ERR_RUN);
     }
     CHECK(memcmp(&p, &was, sizeof(p)) == 0);
     /* NULL keeps the last run, "" takes it off. */
@@ -745,12 +853,14 @@ int main(void)
     RUN(a_count_changed_there_and_back_keeps_every_position);
     RUN(a_servo_is_in_a_plane_once);
     RUN(a_port_is_in_a_plane_once);
+    RUN(every_position_is_named_as_the_owner);
     RUN(a_hidden_position_gives_its_servo_and_port_up);
     RUN(another_servo_starts_open);
     RUN(the_target_decides_the_ports);
     RUN(a_bad_node_changes_nothing);
-    RUN(the_sides_share_their_goals_until_one_has_its_own);
-    RUN(a_hidden_partner_shares_no_goals);
+    RUN(every_plane_has_the_groups_of_its_positions);
+    RUN(a_group_is_all_surfaces_of_its_kind);
+    RUN(a_count_does_not_touch_a_groups_goals);
     RUN(goals_are_held_to_rudder_autos_ranges);
     RUN(goals_the_plane_takes_start_a_rudder_auto);
     RUN(what_a_run_showed_needs_a_servo_and_a_hinge);

@@ -1,0 +1,26 @@
+rcbench plane, format 1
+# The goals of a group hold for all its surfaces, left and right.
+# up_left_deg: up, on a rudder to the left; the angle is positive there.
+# at_1000us: the throw a pulse of 1000us gives, up or down.
+# After an edit by hand delete the line checksum.
+type,helicopter
+target,node
+node_address,A0:B1:C2:7F:3A:10 P
+node_name,RSN9
+swash,4
+others,4
+run,limit_run
+batch,012
+group,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,length_mm
+position,name,servo,port,supply_v,axis,sign,at_1000us,state,run
+swash_1,own name 0,GOLD-00000,S1,,,,,open,
+swash_2,own name 1,GOLD-00001,S2,4.9,,,,passed,limit run_001.csv
+swash_3,own name 2,GOLD-00002,S3,5.0,,,,failed,limit run_002.csv
+swash_4,own name 3,GOLD-00003,S4,,,,,skipped,limit run_003.csv
+tail_rotor,own name 4,GOLD-00004,S5,5.2,,,,open,
+other_1,own name 5,GOLD-00005,S6,5.3,,,,passed,limit run_005.csv
+other_2,own name 6,GOLD-00006,S7,,,,,failed,limit run_006.csv
+other_3,own name 7,GOLD-00007,S8,5.5,,,,skipped,limit run_007.csv
+other_4,own name 8,GOLD-00008,S9,5.6,,,,open,
+end
+checksum,C8C21C08

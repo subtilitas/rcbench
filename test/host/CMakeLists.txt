@@ -265,6 +265,7 @@ foreach(suite gfx gfx_faces gfx_subpixel gfx_clip gfx_damage gfx_turn gfx_sprite
 endforeach()
 # A plane's set-up: the model and the file plane.csv.
 rcbench_suite(plane)
+rcbench_suite(plane_run)
 rcbench_suite(plane_file)
 # The generic IOmcu image on the rbmod carrier and the offer of the
 # carrier's image on UPDATES.

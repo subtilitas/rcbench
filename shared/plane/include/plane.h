@@ -1,8 +1,9 @@
 /**
  * @file
  * @brief A plane's set-up: its type and counts, the servo positions that
- *        follow from them, and per position the servo, the port, the goals
- *        of RUDDER AUTO, what a run learned and how the last one ended.
+ *        follow from them, RUDDER AUTO's goals per group of surfaces, and
+ *        per position the servo, the port, its directions and how the last
+ *        run ended.
  *
  * A type asks for counts (plane_ask()); each count has a range and a
  * default:
@@ -21,7 +22,7 @@
  * servo.  A V tail has 2 surfaces in place of elevator and rudder.
  *
  * A position is named by a key (plane_key_t) that no count changes.  A
- * position a lower count takes away keeps its servo, port, goals and result
+ * position a lower count takes away keeps its servo, port, name and result
  * in the plane_t and has them again when the count goes back up, unless
  * another position was given its servo or its port meanwhile.  Such a
  * hidden position is in no list, blocks nothing and is not in the file
@@ -33,6 +34,28 @@
  * a vertical hinge, so the plane is laid on its side for the rudders; at the
  * end that is done once.
  *
+ * The goals belong to a group (plane_group_t): all ailerons, all flaps, both
+ * sides.  They are entered once and hold for every position of the group; no
+ * side has goals of its own, and no count changes them.  Of a V tail, up and
+ * down are those of each surface: mixing elevator and rudder is the
+ * transmitter's.
+ *
+ * A batch is one kind of run over the plane's servos (plane_start_batch()).
+ * The plane keeps the kind and the batch's number; the state of a position
+ * is that batch's.  After an interruption it goes on at
+ * plane_next_open().
+ *
+ * What a run takes from the plane: the id, the port, the goals, the supply,
+ * the surface's length and what was learned.  What it does not: the servo's
+ * family is read from the servo, and PULSE CENTER, PULSE MIN, PULSE MAX and
+ * the limits of LIMIT RUN and TEST are the bench's settings.
+ *
+ * RUDDER AUTO wants 2 end pulses on opposite sides of the zero, each more
+ * than twice the tolerance from it.  A surface that moves one way only, as
+ * many airbrakes and some flaps do, does not fit it; its position has a
+ * hinge all the same (plane_pos_info_t), since the plane does not know how
+ * the surface is built.
+ *
  * An id is at most once in a plane, a port too.  A position without a port
  * is allowed: a servo node has 9 ports and a plane up to 16 positions.
  *
@@ -40,7 +63,7 @@
  * the file, none for a screen: plane_name_t says which text a position has.
  *
  * Bounded memory, no heap, no card access: a plane_t holds PLANE_KEYS (33)
- * positions and takes at most PLANE_BYTES_MAX (2048) bytes.
+ * positions and takes at most PLANE_BYTES_MAX (2816) bytes.
  *
  * Pure C, no ESP-IDF (Espressif Internet-of-Things Development Framework).
  *
@@ -61,8 +84,10 @@ extern "C" {
 
 /** @brief Positions a plane shows at most: a glider's 12 and 4 others. */
 #define PLANE_SHOWN_MAX 16u
+/** @brief Groups a plane shows at most: a glider's 5. */
+#define PLANE_GROUPS_MAX 5u
 /** @brief Bytes a plane_t takes at most. */
-#define PLANE_BYTES_MAX 2048u
+#define PLANE_BYTES_MAX 2816u
 /** @brief PROG PORTs of the bench: ports 1 to 4. */
 #define PLANE_BENCH_PORTS 4u
 /** @brief Ports of a servo node: 1 to 9 for S1 to S9. */
@@ -79,6 +104,21 @@ extern "C" {
 #define PLANE_THROW_MIN_DDEG 1u
 /** @brief The largest throw, 0.1°: 90.0°. */
 #define PLANE_THROW_MAX_DDEG 900u
+
+/** @brief A servo's supply, 0.1V: 4.8V to 8.4V, the range of the setting for
+ *         a programming port's voltage (SET_SERVO_PROG_V). */
+#define PLANE_SUPPLY_MIN_DV 48u
+#define PLANE_SUPPLY_MAX_DV 84u   /**< 8.4V */
+/** @brief The longest surface, mm, as SET_RUDDER_LEN_MM's. */
+#define PLANE_LENGTH_MAX_MM 500u
+/** @brief Bytes of a position's free name of up to 23 bytes and its
+ *         terminator. */
+#define PLANE_POS_NAME_SIZE 24u
+/** @brief The last number of a batch, batch_999.csv; the first is 0. */
+#define PLANE_BATCH_LAST 999u
+/** @brief A move under this shows no direction, °: the angle source's noise
+ *         and a servo's play stay below it. */
+#define PLANE_MOVE_MIN_DEG 1.0f
 
 /** @brief The type of a plane. */
 typedef enum {
@@ -176,6 +216,25 @@ typedef enum {
     PLANE_KIND_RUDDER,      /**< rudder                                 */
 } plane_kind_t;
 
+/** @brief The groups that share their goals, in the order of a batch.  In a
+ *         plane of type SERVOS each servo is a group of its own.  A
+ *         helicopter's and the other servos are in none. */
+typedef enum {
+    PLANE_G_AILERONS = 0,   /**< all ailerons, 1 or 2 a wing            */
+    PLANE_G_FLAPS,          /**< all flaps                              */
+    PLANE_G_AIRBRAKES,      /**< both airbrakes                         */
+    PLANE_G_ELEVONS,        /**< all elevons                            */
+    PLANE_G_VTAIL,          /**< both surfaces of a V tail              */
+    PLANE_G_ELEVATORS,      /**< 1 or 2 elevators                       */
+    PLANE_G_SERVO_1,        /**< servo 1 on the table                   */
+    PLANE_G_SERVO_2,        /**< servo 2 on the table                   */
+    PLANE_G_SERVO_3,        /**< servo 3 on the table                   */
+    PLANE_G_SERVO_4,        /**< servo 4 on the table                   */
+    PLANE_G_RUDDERS,        /**< 1 or 2 rudders                         */
+    PLANE_GROUPS,           /**< how many groups there are              */
+    PLANE_G_NONE = PLANE_GROUPS /**< no group: no hinge, no goals       */
+} plane_group_t;
+
 /** @brief The side of a position, seen in the direction of flight. */
 typedef enum {
     PLANE_SIDE_NONE = 0,    /**< on neither side                        */
@@ -236,8 +295,10 @@ typedef struct {
     plane_kind_t kind;     /**< the kind of surface                     */
     plane_side_t side;     /**< its side; NONE for a single one         */
     plane_name_t name;     /**< which text it has                       */
-    plane_key_t  partner;  /**< its counterpart on the other side;
+    plane_key_t  partner;  /**< its counterpart on the other side, for a
+                                summary that compares the two;
                                 PLANE_K_NONE without one                */
+    plane_group_t group;   /**< whose goals it has; NONE without hinge  */
     bool         hinge;    /**< the angle node measures here; false for a
                                 helicopter's and the other servos: LIMIT
                                 RUN and TEST only                       */
@@ -251,7 +312,16 @@ typedef enum {
     PLANE_ON_NODE,         /**< S1 to S9 of a servo node                */
 } plane_target_t;
 
-/** @brief How the last run at a position ended. */
+/** @brief The kind of run of a batch. */
+typedef enum {
+    PLANE_RUN_NONE = 0,    /**< no batch yet                            */
+    PLANE_RUN_RUDDER_AUTO, /**< RUDDER AUTO                             */
+    PLANE_RUN_LIMIT_RUN,   /**< LIMIT RUN                               */
+    PLANE_RUN_TEST,        /**< AUTOMATIC TEST                          */
+    PLANE_RUN_COUNT
+} plane_run_t;
+
+/** @brief How a position stands in the plane's batch. */
 typedef enum {
     PLANE_OPEN = 0,        /**< no result yet                           */
     PLANE_PASSED,          /**< passed                                  */
@@ -267,12 +337,12 @@ enum {
 };
 
 /**
- * @brief What RUDDER AUTO is to reach.
+ * @brief What RUDDER AUTO is to reach at every position of a group.
  *
  * The throws are the surface's directions, not the servo's: the servo of
  * the right wing is often mounted mirrored, so 1000us can be up on one side
  * and down on the other.  plane_learned_t says which one 1000us gives, and
- * with it servo_rauto_cfg_t's target_deg[].
+ * plane_rauto_targets() turns both into servo_rauto_cfg_t's target_deg[].
  */
 typedef struct {
     uint16_t throw_ddeg[2]; /**< by PLANE_THROW_UP and _DOWN, 0.1°,
@@ -281,16 +351,41 @@ typedef struct {
                                  (50); a Hitec servo's run takes 0 only  */
     uint8_t  tol_ddeg;      /**< TOLERANCE, 0.1°, SERVO_RAUTO_TOL_MIN_DDEG
                                  (0.1°) to _MAX_DDEG (5.0°)              */
+    uint16_t length_mm;     /**< the surface's length from the hinge to the
+                                 trailing edge, mm, 1 to
+                                 PLANE_LENGTH_MAX_MM; 0 for no mm in the
+                                 report                                  */
 } plane_goals_t;
 
-/** @brief What the first good run at a position showed. */
+/**
+ * @brief How the angle and the pulse stand to the surface's directions.
+ *
+ * The angle after NODE AXIS and NODE SIGN is positive for PLANE_THROW_UP:
+ * up, on a rudder to the left.  No run can tell which way is up: the node
+ * can be clipped on either way round.  A person says it once per position,
+ * after the first small move, and plane_learn() makes the pair of sign and
+ * direction from the answer.  Every later run holds its first move against
+ * the pair (plane_move_check()) before it writes anything to the servo.
+ */
 typedef struct {
     bool    known;      /**< false: nothing yet, the rest is 0           */
     uint8_t axis;       /**< NODE AXIS: 0 X, 1 Y                         */
-    bool    neg;        /**< NODE SIGN negative                          */
+    bool    neg;        /**< NODE SIGN negative: the node's angle falls
+                             when the surface goes up                     */
     uint8_t at_1000us;  /**< the throw a pulse of 1000us gives:
                              PLANE_THROW_UP or PLANE_THROW_DOWN          */
 } plane_learned_t;
+
+/** @brief What plane_move_check() says of a run's first move. */
+typedef enum {
+    PLANE_MOVE_OK = 0,     /**< as stored: the run may go on              */
+    PLANE_MOVE_UNKNOWN,    /**< nothing is stored: ask the person         */
+    PLANE_MOVE_SMALL,      /**< under PLANE_MOVE_MIN_DEG: the node is not
+                                on this surface, or the servo stands      */
+    PLANE_MOVE_AXIS,       /**< the angle moved about the other axis      */
+    PLANE_MOVE_DIRECTION,  /**< the other way: the node is clipped on
+                                turned round, or the servo is reversed    */
+} plane_move_t;
 
 /** @brief One position as the plane holds it.  Read it with plane_pos();
  *         write it with the setters only. */
@@ -298,11 +393,14 @@ typedef struct {
     char            servo[SERVO_ID_SIZE];  /**< the id, upper case; "" none */
     char            run[SERVO_NAME_SIZE];  /**< the last run's CSV in the
                                                 servo's folder; "" none     */
+    char            name[PLANE_POS_NAME_SIZE]; /**< a person's own name for
+                                                the position; "" none       */
+    uint8_t         supply_dv;             /**< the servo's supply, 0.1V;
+                                                0: the bench's setting      */
     uint8_t         port;                  /**< from 1; PLANE_PORT_NONE     */
-    uint8_t         state;                 /**< a plane_state_t             */
-    bool            own_goals;             /**< goals holds its own         */
-    plane_goals_t   goals;                 /**< see plane_goals()           */
-    plane_learned_t learned;               /**< axis, sign and direction    */
+    uint8_t         state;                 /**< a plane_state_t, of the
+                                                plane's batch               */
+    plane_learned_t learned;               /**< see plane_learned_t         */
 } plane_pos_t;
 
 /** @brief A plane.  plane_init() starts one; the members are for reading. */
@@ -310,11 +408,17 @@ typedef struct {
     uint8_t     type;                    /**< a plane_type_t              */
     uint8_t     target;                  /**< a plane_target_t            */
     uint8_t     count[PLANE_ASK_COUNT];  /**< by plane_ask_t              */
+    uint8_t     run;                     /**< the batch's plane_run_t     */
+    uint16_t    batch;                   /**< the batch's number, 0 to
+                                              PLANE_BATCH_LAST; 0 with
+                                              PLANE_RUN_NONE              */
     char        node_addr[PLANE_ADDR_SIZE]; /**< the node's Bluetooth
                                               address and its type; "" on
                                               the bench                   */
     char        node_name[PLANE_NODE_NAME_SIZE]; /**< its name as last
                                               seen; "" for none           */
+    plane_goals_t goals[PLANE_GROUPS];   /**< by plane_group_t; throws of 0
+                                              for a group without         */
     plane_pos_t pos[PLANE_KEYS];         /**< by plane_key_t, the hidden
                                               ones too                    */
 } plane_t;
@@ -333,8 +437,8 @@ typedef enum {
     PLANE_ERR_ADDR = 9,      /**< no node address                        */
     PLANE_ERR_NODE_NAME = 10, /**< a node's name out of its characters or
                                   too long                               */
-    PLANE_ERR_NO_HINGE = 11, /**< goals or an axis where the angle node
-                                  has no hinge                           */
+    PLANE_ERR_NO_HINGE = 11, /**< an axis where the angle node has no
+                                  hinge                                  */
     PLANE_ERR_THROW = 12,    /**< a throw outside 0.1° to 90.0°          */
     PLANE_ERR_RESERVE = 13,  /**< a reserve over 50%                     */
     PLANE_ERR_TOLERANCE = 14, /**< a tolerance outside 0.1° to 5.0°      */
@@ -342,7 +446,16 @@ typedef enum {
                                   (servo_rauto_goals_ok())               */
     PLANE_ERR_NO_SERVO = 16, /**< a result or an axis without a servo    */
     PLANE_ERR_RUN = 17,      /**< no name of a LIMIT RUN's, a RUDDER
-                                  AUTO's or an AUTOMATIC TEST's CSV      */
+                                  AUTO's or an AUTOMATIC TEST's CSV, or
+                                  passed or failed with another kind of
+                                  run than the batch's                   */
+    PLANE_ERR_NO_BATCH = 18, /**< passed or failed without a batch       */
+    PLANE_ERR_BATCH = 19,    /**< a batch's number over PLANE_BATCH_LAST */
+    PLANE_ERR_SUPPLY = 20,   /**< a supply outside 4.8V to 8.4V          */
+    PLANE_ERR_LENGTH = 21,   /**< a length over 500mm                    */
+    PLANE_ERR_NAME = 22,     /**< a position's name of characters it does
+                                  not take, or too long                  */
+    PLANE_ERR_GROUP = 23,    /**< the plane has no such group            */
 } plane_err_t;
 
 /** @brief The range of a count. */
@@ -382,6 +495,8 @@ bool plane_asks(const plane_t *p, plane_ask_t ask);
 /**
  * @brief Set a count.  Positions it takes away are hidden with what they
  *        hold; positions it adds have what they held.
+ *        The goals of the groups stay, those of a group without a position
+ *        left too.
  * @param p     The plane.
  * @param ask   The count; elevators and rudders are taken with a V tail too.
  * @param value The value; a plane_tail_t for PLANE_ASK_TAIL.
@@ -425,7 +540,8 @@ const char *plane_key_text(plane_key_t key);
 
 /**
  * @brief Take the bench as target.  From a node every port is taken off,
- *        those of hidden positions too: S1 is not PROG PORT 1.
+ *        those of hidden positions too: S1 is not PROG PORT 1.  Results
+ *        stay: they are the servo's, wherever it is plugged.
  * @param p The plane.
  * @return PLANE_OK or PLANE_ERR_ARG.
  */
@@ -462,7 +578,8 @@ plane_key_t plane_port_owner(const plane_t *p, unsigned port);
 
 /**
  * @brief Give a position its servo.  Another servo than before starts open:
- *        no result, no run, nothing learned.  Port and goals stay.
+ *        no result, no run, nothing learned, and the bench's supply, since a
+ *        voltage is one servo's.  Port and name stay.
  * @param p   The plane.
  * @param key The position.
  * @param id  The id, any case (servo_id.h); "" takes the servo off.
@@ -475,7 +592,7 @@ plane_err_t plane_set_servo(plane_t *p, plane_key_t key, const char *id,
                             plane_key_t *who);
 
 /**
- * @brief Give a position its port.
+ * @brief Give a position its port.  Its result stays.
  * @param p    The plane.
  * @param key  The position.
  * @param port 1 to plane_ports(); PLANE_PORT_NONE takes the port off.
@@ -491,37 +608,148 @@ plane_err_t plane_set_port(plane_t *p, plane_key_t key, unsigned port,
  * @brief Whether goals are ones RUDDER AUTO takes.
  * @param g The goals.
  * @return PLANE_OK, PLANE_ERR_ARG, PLANE_ERR_THROW, PLANE_ERR_RESERVE,
- *         PLANE_ERR_TOLERANCE or PLANE_ERR_THROW_SMALL.
+ *         PLANE_ERR_TOLERANCE, PLANE_ERR_THROW_SMALL or PLANE_ERR_LENGTH.
  */
 plane_err_t plane_goals_check(const plane_goals_t *g);
 
 /**
- * @brief Give a position goals of its own.  Its left or right partner has
- *        the same ones until it is given its own.
- * @param p   The plane.
+ * @brief The group a position is in, whatever the plane.
  * @param key The position.
- * @param g   The goals; NULL takes its own off, and it follows its partner.
- * @return PLANE_OK, PLANE_ERR_ARG, PLANE_ERR_POSITION, PLANE_ERR_NO_HINGE
- *         or an answer of plane_goals_check().
+ * @return PLANE_G_NONE for a position without a hinge and out of range.
  */
-plane_err_t plane_set_goals(plane_t *p, plane_key_t key,
+plane_group_t plane_group(plane_key_t key);
+
+/**
+ * @brief The groups of the plane's positions, in the order of a batch.
+ * @param p    The plane.
+ * @param list Receives them; NULL to count.
+ * @return How many: 0 (a helicopter, NULL) to PLANE_GROUPS_MAX.
+ */
+size_t plane_groups(const plane_t *p, plane_group_t list[PLANE_GROUPS_MAX]);
+
+/**
+ * @brief A group's text in the file, such as "ailerons".  Stable across
+ *        versions.
+ * @param group The group.
+ * @return The text; "" out of range.  Never NULL.
+ */
+const char *plane_group_text(plane_group_t group);
+
+/**
+ * @brief Give a group its goals.
+ *
+ * In a batch of RUDDER AUTO every position of the group that passed or
+ * failed is open again, the hidden ones too; its run's file stays named.
+ * Goals of the same throws, reserve and tolerance open nothing: a length
+ * changes the mm of a report, not what was measured.  Results of LIMIT RUN
+ * and TEST do not depend on goals.
+ *
+ * @param p     The plane.
+ * @param group The group.
+ * @param g     The goals; NULL takes them off.
+ * @return PLANE_OK, PLANE_ERR_ARG, PLANE_ERR_GROUP or an answer of
+ *         plane_goals_check().
+ */
+plane_err_t plane_set_goals(plane_t *p, plane_group_t group,
                             const plane_goals_t *g);
 
 /**
- * @brief The goals of a position: its own, else its partner's own.
- * @param p   The plane.
- * @param key The position.
- * @param g   Receives them; NULL for none.  Left as it was when false.
- * @return false while neither side has goals, and for a position the plane
- *         does not have.
+ * @brief The goals of a group.
+ * @param p     The plane.
+ * @param group The group.
+ * @param g     Receives them; NULL for none.  Left as it was when false.
+ * @return false for a group without goals and one the plane does not have.
  */
-bool plane_goals(const plane_t *p, plane_key_t key, plane_goals_t *g);
+bool plane_goals(const plane_t *p, plane_group_t group, plane_goals_t *g);
 
 /**
- * @brief Keep what a run showed at a position.
+ * @brief The targets of a RUDDER AUTO at a position, as servo_rauto_cfg_t's
+ *        target_deg[]: its group's throw at 1000us and the one at 2000us.
  * @param p   The plane.
  * @param key The position.
- * @param l   What it showed; NULL or one not known forgets it.
+ * @param deg Receives them, °; left as it was when false.
+ * @return false while its group has no goals or nothing is learned
+ *         (plane_learned_t), for a NULL and for a position the plane does
+ *         not have.
+ */
+bool plane_rauto_targets(const plane_t *p, plane_key_t key, float deg[2]);
+
+/**
+ * @brief Make the pair of sign and direction from a first small move and a
+ *        person's answer to which way the surface went.
+ * @param axis     The axis the angle moved about: 0 X, 1 Y.
+ * @param raw_deg  The change of the node's angle about it before NODE SIGN,
+ *                 °.
+ * @param to_1000us Whether the pulse went toward 1000us; false toward
+ *                 2000us.
+ * @param went     The answer: PLANE_THROW_UP or PLANE_THROW_DOWN.
+ * @param out      Receives it, known; left as it was when false.
+ * @return false for a move under PLANE_MOVE_MIN_DEG or not a number, an axis
+ *         or an answer over 1 and a NULL.
+ */
+bool plane_learn(uint8_t axis, float raw_deg, bool to_1000us, unsigned went,
+                 plane_learned_t *out);
+
+/**
+ * @brief Hold a run's first move against what is stored.  Anything but
+ *        PLANE_MOVE_OK ends the run before it writes to the servo.
+ * @param p        The plane.
+ * @param key      The position.
+ * @param axis     The axis the angle moved about: 0 X, 1 Y.
+ * @param raw_deg  The change of the node's angle about it before NODE SIGN,
+ *                 °.
+ * @param to_1000us Whether the pulse went toward 1000us.
+ * @return PLANE_MOVE_UNKNOWN also for a position the plane does not have;
+ *         then SMALL, AXIS and DIRECTION in this order.
+ */
+plane_move_t plane_move_check(const plane_t *p, plane_key_t key, uint8_t axis,
+                              float raw_deg, bool to_1000us);
+
+/**
+ * @brief Give a position's servo a supply of its own.  Its result stays.
+ * @param p   The plane.
+ * @param key The position.
+ * @param dv  0.1V, PLANE_SUPPLY_MIN_DV to _MAX_DV; 0 for the bench's
+ *            setting.
+ * @return PLANE_OK, PLANE_ERR_ARG, PLANE_ERR_POSITION, PLANE_ERR_SUPPLY or
+ *         PLANE_ERR_NO_SERVO.
+ */
+plane_err_t plane_set_supply(plane_t *p, plane_key_t key, unsigned dv);
+
+/**
+ * @brief Give a position a name of a person's own, "tow hook".
+ * @param p    The plane.
+ * @param key  The position.
+ * @param name Up to 23 bytes that fm_name_check() takes, without a comma:
+ *             printable ASCII and the German letters (2 bytes each), which
+ *             every text face draws; "" for none.
+ * @return PLANE_OK, PLANE_ERR_ARG, PLANE_ERR_POSITION or PLANE_ERR_NAME.
+ */
+plane_err_t plane_set_name(plane_t *p, plane_key_t key, const char *name);
+
+/**
+ * @brief Start a batch: every position is open, the hidden ones too.  The
+ *        files of earlier runs stay named until a result names another.
+ * @param p      The plane.
+ * @param run    The kind of run, not PLANE_RUN_NONE.
+ * @param number The batch's number, 0 to PLANE_BATCH_LAST.
+ * @return PLANE_OK, PLANE_ERR_ARG or PLANE_ERR_BATCH.
+ */
+plane_err_t plane_start_batch(plane_t *p, plane_run_t run, unsigned number);
+
+/**
+ * @brief Where the batch goes on: the first position in its order that is
+ *        open and has a servo.  It can be one without a port.
+ * @param p The plane.
+ * @return PLANE_K_NONE when none is left, without a batch and for NULL.
+ */
+plane_key_t plane_next_open(const plane_t *p);
+
+/**
+ * @brief Keep how the angle and the pulse stand at a position.
+ * @param p   The plane.
+ * @param key The position.
+ * @param l   The pair plane_learn() made; NULL or one not known forgets it.
  * @return PLANE_OK, PLANE_ERR_ARG for an axis or a throw over 1,
  *         PLANE_ERR_POSITION, PLANE_ERR_NO_HINGE or PLANE_ERR_NO_SERVO.
  */
@@ -532,12 +760,14 @@ plane_err_t plane_set_learned(plane_t *p, plane_key_t key,
  * @brief Keep how a run at a position ended.
  * @param p     The plane.
  * @param key   The position.
- * @param state The result; OPEN and SKIPPED need no servo.
+ * @param state The result; OPEN and SKIPPED need no servo and no batch.
  * @param run   The run's CSV in the servo's folder, "rudder auto_007.csv",
- *              any case (servo_run_parse()); "" for none; NULL keeps the
- *              last one.
- * @return PLANE_OK, PLANE_ERR_ARG, PLANE_ERR_POSITION, PLANE_ERR_NO_SERVO
- *         or PLANE_ERR_RUN.
+ *              any case (servo_run_parse()).  "" for a run without a file,
+ *              such as one with no card: NULL keeps the last name, which
+ *              would be an older run's.  NULL is for a position no run
+ *              was made at, as when it is skipped.
+ * @return PLANE_OK, PLANE_ERR_ARG, PLANE_ERR_POSITION, PLANE_ERR_NO_SERVO,
+ *         PLANE_ERR_NO_BATCH or PLANE_ERR_RUN.
  */
 plane_err_t plane_set_result(plane_t *p, plane_key_t key, plane_state_t state,
                              const char *run);

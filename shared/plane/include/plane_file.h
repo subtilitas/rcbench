@@ -4,7 +4,10 @@
  *        and its reader.
  *
  * The plane's name is its folder's and is not in the file, so a folder
- * renamed on a computer renames the plane.
+ * renamed on a computer renames the plane.  FAT (File Allocation Table)
+ * tells folders apart without regard to case: "Discus" and "DISCUS" are one
+ * plane.  plane_dir() knows no other plane; the caller compares the folders
+ * with fm_same_path() before it makes one.
  *
  * The text plane_file_format() writes, format 1:
  *
@@ -16,31 +19,56 @@
  *     node_name,RSN9 DISCUS                   "" for none
  *     ailerons,1                              each count the type asks for
  *     ...
- *     position,servo,port,up_left_deg,...     the head of the positions
- *     aileron_l1,KST_X10-0000A,S1,20.0,12.0,10,0.5,x,+,up,passed,rudder auto_007.csv
+ *     run,rudder_auto                         limit_run, test, none
+ *     batch,007                               none with run none
+ *     group,up_left_deg,down_right_deg,...    the head of the groups
+ *     ailerons,20.0,12.0,10,0.5,45
+ *     ...                                     a row per group
+ *     position,name,servo,port,supply_v,...   the head of the positions
+ *     aileron_l1,,KST_X10-0000A,S1,7.4,x,+,up,passed,rudder auto_007.csv
  *     ...                                     a row per position
  *     end
  *     checksum,1A2B3C4D
  *
- * The cells of a row, separated by ",", without quotes:
+ * The cells of a group's row, separated by ",", without quotes:
  *
  * | Cell            | Value |
  * | --------------- | ----- |
- * | position        | plane_key_text() |
- * | servo           | the id; empty for none |
- * | port            | P1 to P4 on the bench, S1 to S9 on a node; empty for none |
+ * | group           | plane_group_text() |
  * | up_left_deg     | throw up, on a rudder to the left, ° |
  * | down_right_deg  | throw down, on a rudder to the right, ° |
  * | reserve_pct     | reserve, % |
  * | tolerance_deg   | tolerance, ° |
- * | axis            | x or y; empty until a run showed it |
- * | sign            | + or -; empty with the axis |
+ * | length_mm       | the surface's length, 1mm to 500mm, without the unit; empty for no mm in the report |
+ *
+ * A group without goals has empty cells: the first 4 are filled or empty
+ * together, and a length needs them.  Up and down of a V tail are those of
+ * each surface.  A helicopter has no group; the head stands all the same.
+ *
+ * The cells of a position's row:
+ *
+ * | Cell            | Value |
+ * | --------------- | ----- |
+ * | position        | plane_key_text() |
+ * | name            | a person's own name for it; empty for none |
+ * | servo           | the id; empty for none |
+ * | port            | P1 to P4 on the bench, S1 to S9 on a node; empty for none |
+ * | supply_v        | the servo's supply, 4.8V to 8.4V in steps of 0.1V, without the unit; empty for the bench's setting |
+ * | axis            | NODE AXIS, x or y; empty until a person said which way is up |
+ * | sign            | NODE SIGN, + or -; empty with the axis |
  * | at_1000us       | the throw 1000us gives: up (up_left_deg) or down (down_right_deg); empty with the axis |
- * | state           | open, passed, failed or skipped |
+ * | state           | open, passed, failed or skipped, in the batch of the line `batch` |
  * | run             | the last run's file; empty for none |
  *
- * The 4 goal cells are filled or empty together.  Empty, the position has
- * its left or right partner's goals, or none when that has none either.
+ * The angle after axis and sign is positive for up_left_deg: up, on a rudder
+ * to the left (plane_learned_t).
+ *
+ * The servo's family is in no cell, it is read from the servo.  Nor are
+ * PULSE CENTER, PULSE MIN, PULSE MAX and the limits of LIMIT RUN and TEST:
+ * they are the bench's settings.
+ *
+ * Any addition to the file, a line, a cell or a word, gets a new format
+ * number.
  *
  * Reading, plane_file_parse():
  *
@@ -55,13 +83,17 @@
  *   LF and CR LF, and a UTF-8 byte order mark in front of the header are
  *   taken.  Every other line is taken as spelled above, in lower case,
  *   without spaces around a cell.
- * - `type` stands first, the counts and the target before the positions, the
- *   address before the name.  The positions stand in any order, each one
- *   once, none left out.
+ * - Empty cells behind a line's own are taken, on every line: a spreadsheet
+ *   fills lines up to the longest one.
+ * - `type` stands first, the counts, the target, `run` and `batch` before the
+ *   groups, the address before the name, `run` before `batch`, the groups
+ *   before the positions.  The rows of a table stand in any order, each one
+ *   once, none left out and none the plane does not have.
  * - A file is read whole or refused with a reason and a line; a refusal
  *   leaves the caller's plane as it was.
  *
- * Hidden positions (plane.h) are not in the file.
+ * Hidden positions (plane.h) and the goals of groups the plane does not have
+ * are not in the file.
  *
  * Bounded memory, no heap, no card access; the caller holds every buffer.
  *
@@ -126,15 +158,24 @@ typedef struct {
                                 missing; PLANE_K_NONE without one          */
     plane_key_t      who;  /**< the position that has the servo or port;
                                 PLANE_K_NONE without one                   */
+    plane_group_t    group; /**< the group of the line, or the one missing;
+                                 PLANE_G_NONE without one                  */
 } plane_file_res_t;
 
 /**
  * @brief The folder of a plane: "Planes/<name>".
+ *
+ * A name with "~" and a digit behind it is refused: FAT finds entries by
+ * their 8.3 short names too, such as "DISCUS~1".  The German letters are
+ * taken, with a limit: the Wi-Fi page writes to no path with a character
+ * outside ASCII (fm_path_plain()), so the files of a plane "Möwe" can be
+ * read there and not changed.
+ *
  * @param out  Receives the path; "" when refused.
  * @param n    Size of @p out, bytes; PLANE_DIR_SIZE holds every folder.
  * @param name The plane's name.
  * @return FM_NAME_OK, or the rule of the card's names @p name breaks
- *         (fm_name_check()); FM_NAME_LONG also for an @p out too small,
+ *         (fm_name_check()); FM_NAME_CHAR for "~" and a digit; FM_NAME_LONG also for an @p out too small,
  *         FM_NAME_EMPTY for a NULL.
  */
 fm_name_t plane_dir(char *out, size_t n, const char *name);

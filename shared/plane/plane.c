@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "bleuart.h"
+#include "fm_name.h"
 #include "servo_rudder_auto.h"
 
 _Static_assert(sizeof(plane_t) <= PLANE_BYTES_MAX, "the size plane.h states");
@@ -217,15 +218,77 @@ static plane_err_t writable(const plane_t *p, plane_key_t key)
     return shown(p, key) ? PLANE_OK : PLANE_ERR_POSITION;
 }
 
-/**
- * @brief Whether the angle node measures at a kind of surface.
- * @param kind The kind.
- * @return false for a helicopter's servos and the other ones.
- */
-static bool has_hinge(plane_kind_t kind)
+/** @brief A group: its word in the file. */
+static const char *const k_groups[PLANE_GROUPS] = {
+    [PLANE_G_AILERONS] = "ailerons",   [PLANE_G_FLAPS] = "flaps",
+    [PLANE_G_AIRBRAKES] = "airbrakes", [PLANE_G_ELEVONS] = "elevons",
+    [PLANE_G_VTAIL] = "vtail",         [PLANE_G_ELEVATORS] = "elevators",
+    [PLANE_G_SERVO_1] = "servo_1",     [PLANE_G_SERVO_2] = "servo_2",
+    [PLANE_G_SERVO_3] = "servo_3",     [PLANE_G_SERVO_4] = "servo_4",
+    [PLANE_G_RUDDERS] = "rudders",
+};
+
+plane_group_t plane_group(plane_key_t key)
 {
-    return kind != PLANE_KIND_SWASH && kind != PLANE_KIND_TAIL_ROTOR
-           && kind != PLANE_KIND_OTHER;
+    if ((unsigned)key >= PLANE_KEYS) {
+        return PLANE_G_NONE;
+    }
+    switch (k_pos[key].kind) {
+    case PLANE_KIND_AILERON:  return PLANE_G_AILERONS;
+    case PLANE_KIND_FLAP:     return PLANE_G_FLAPS;
+    case PLANE_KIND_AIRBRAKE: return PLANE_G_AIRBRAKES;
+    case PLANE_KIND_ELEVON:   return PLANE_G_ELEVONS;
+    case PLANE_KIND_VTAIL:    return PLANE_G_VTAIL;
+    case PLANE_KIND_ELEVATOR: return PLANE_G_ELEVATORS;
+    case PLANE_KIND_RUDDER:   return PLANE_G_RUDDERS;
+    case PLANE_KIND_SERVO:
+        return (plane_group_t)((unsigned)PLANE_G_SERVO_1 + k_pos[key].nth
+                               - 1u);
+    case PLANE_KIND_SWASH:
+    case PLANE_KIND_TAIL_ROTOR:
+    case PLANE_KIND_OTHER:
+        break;
+    }
+    return PLANE_G_NONE;
+}
+
+const char *plane_group_text(plane_group_t group)
+{
+    return ((unsigned)group < PLANE_GROUPS) ? k_groups[group] : "";
+}
+
+/**
+ * @brief Whether the plane has a position of a group.
+ * @param p     The plane.
+ * @param group The group.
+ * @return false for a NULL, PLANE_G_NONE and out of range.
+ */
+static bool has_group(const plane_t *p, plane_group_t group)
+{
+    if ((unsigned)group >= PLANE_GROUPS) {
+        return false;
+    }
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        if (shown(p, (plane_key_t)k)
+            && plane_group((plane_key_t)k) == group) {
+            return true;
+        }
+    }
+    return false;
+}
+
+size_t plane_groups(const plane_t *p, plane_group_t list[PLANE_GROUPS_MAX])
+{
+    size_t n = 0u;
+    for (unsigned g = 0u; g < PLANE_GROUPS && n < PLANE_GROUPS_MAX; ++g) {
+        if (has_group(p, (plane_group_t)g)) {
+            if (list != NULL) {
+                list[n] = (plane_group_t)g;
+            }
+            ++n;
+        }
+    }
+    return n;
 }
 
 plane_err_t plane_init(plane_t *p, plane_type_t type)
@@ -305,7 +368,8 @@ bool plane_pos_info(const plane_t *p, plane_key_t key, plane_pos_info_t *info)
         info->side = paired ? d->side : PLANE_SIDE_NONE;
         info->name = (p->count[d->ask] > 1u) ? d->many : d->one;
         info->partner = paired ? d->partner : PLANE_K_NONE;
-        info->hinge = has_hinge(d->kind);
+        info->group = plane_group(key);
+        info->hinge = info->group != PLANE_G_NONE;
         info->vertical = d->kind == PLANE_KIND_RUDDER;
     }
     return true;
@@ -419,6 +483,7 @@ static void drop_servo(plane_pos_t *s)
     s->servo[0] = '\0';
     s->run[0] = '\0';
     s->state = (uint8_t)PLANE_OPEN;
+    s->supply_dv = 0u;
     memset(&s->learned, 0, sizeof(s->learned));
 }
 
@@ -516,50 +581,182 @@ plane_err_t plane_goals_check(const plane_goals_t *g)
         || g->tol_ddeg > SERVO_RAUTO_TOL_MAX_DDEG) {
         return PLANE_ERR_TOLERANCE;
     }
-    return servo_rauto_goals_ok(deg, g->tol_ddeg) ? PLANE_OK
-                                                  : PLANE_ERR_THROW_SMALL;
+    if (!servo_rauto_goals_ok(deg, g->tol_ddeg)) {
+        return PLANE_ERR_THROW_SMALL;
+    }
+    return (g->length_mm <= PLANE_LENGTH_MAX_MM) ? PLANE_OK
+                                                 : PLANE_ERR_LENGTH;
 }
 
-plane_err_t plane_set_goals(plane_t *p, plane_key_t key,
+plane_err_t plane_set_goals(plane_t *p, plane_group_t group,
                             const plane_goals_t *g)
 {
-    plane_err_t e = writable(p, key);
-    if (e != PLANE_OK) {
-        return e;
+    static const plane_goals_t k_none = { { 0u, 0u }, 0u, 0u, 0u };
+    if (p == NULL) {
+        return PLANE_ERR_ARG;
     }
-    plane_pos_t *s = &p->pos[key];
-    if (g == NULL) {
-        s->own_goals = false;
-        memset(&s->goals, 0, sizeof(s->goals));
+    if (!has_group(p, group)) {
+        return PLANE_ERR_GROUP;
+    }
+    if (g != NULL) {
+        const plane_err_t e = plane_goals_check(g);
+        if (e != PLANE_OK) {
+            return e;
+        }
+    }
+    const plane_goals_t want = (g != NULL) ? *g : k_none;
+    const plane_goals_t was = p->goals[group];
+    p->goals[group] = want;
+    if (p->run != (uint8_t)PLANE_RUN_RUDDER_AUTO
+        || (want.throw_ddeg[0] == was.throw_ddeg[0]
+            && want.throw_ddeg[1] == was.throw_ddeg[1]
+            && want.reserve_pct == was.reserve_pct
+            && want.tol_ddeg == was.tol_ddeg)) {
         return PLANE_OK;
     }
-    if (!has_hinge(k_pos[key].kind)) {
-        return PLANE_ERR_NO_HINGE;
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        uint8_t *state = &p->pos[k].state;
+        if (plane_group((plane_key_t)k) == group
+            && (*state == (uint8_t)PLANE_PASSED
+                || *state == (uint8_t)PLANE_FAILED)) {
+            *state = (uint8_t)PLANE_OPEN;
+        }
     }
-    e = plane_goals_check(g);
-    if (e == PLANE_OK) {
-        s->own_goals = true;
-        s->goals = *g;
-    }
-    return e;
+    return PLANE_OK;
 }
 
-bool plane_goals(const plane_t *p, plane_key_t key, plane_goals_t *g)
+bool plane_goals(const plane_t *p, plane_group_t group, plane_goals_t *g)
 {
-    if (!shown(p, key)) {
-        return false;
-    }
-    const plane_pos_t *s = &p->pos[key];
-    if (!s->own_goals && shown(p, k_pos[key].partner)) {
-        s = &p->pos[k_pos[key].partner];
-    }
-    if (!s->own_goals) {
+    if (!has_group(p, group) || p->goals[group].throw_ddeg[0] == 0u) {
         return false;
     }
     if (g != NULL) {
-        *g = s->goals;
+        *g = p->goals[group];
     }
     return true;
+}
+
+bool plane_rauto_targets(const plane_t *p, plane_key_t key, float deg[2])
+{
+    plane_goals_t g;
+    if (deg == NULL || !shown(p, key) || !p->pos[key].learned.known
+        || !plane_goals(p, plane_group(key), &g)) {
+        return false;
+    }
+    const unsigned low = p->pos[key].learned.at_1000us;
+    deg[0] = (float)g.throw_ddeg[low] / 10.0f;
+    deg[1] = (float)g.throw_ddeg[1u - low] / 10.0f;
+    return true;
+}
+
+/**
+ * @brief Whether a move is large enough to show a direction.
+ * @param deg The change of the angle, °.
+ * @return false below PLANE_MOVE_MIN_DEG either way and for no number.
+ */
+static bool moved(float deg)
+{
+    return deg >= PLANE_MOVE_MIN_DEG || deg <= -PLANE_MOVE_MIN_DEG;
+}
+
+bool plane_learn(uint8_t axis, float raw_deg, bool to_1000us, unsigned went,
+                 plane_learned_t *out)
+{
+    if (out == NULL || axis > 1u || went > (unsigned)PLANE_THROW_DOWN
+        || !moved(raw_deg)) {
+        return false;
+    }
+    const bool up = went == (unsigned)PLANE_THROW_UP;
+    out->known = true;
+    out->axis = axis;
+    out->neg = (raw_deg > 0.0f) != up;
+    out->at_1000us = (uint8_t)((up == to_1000us) ? PLANE_THROW_UP
+                                                 : PLANE_THROW_DOWN);
+    return true;
+}
+
+plane_move_t plane_move_check(const plane_t *p, plane_key_t key, uint8_t axis,
+                              float raw_deg, bool to_1000us)
+{
+    if (!shown(p, key) || !p->pos[key].learned.known) {
+        return PLANE_MOVE_UNKNOWN;
+    }
+    const plane_learned_t *l = &p->pos[key].learned;
+    if (!moved(raw_deg)) {
+        return PLANE_MOVE_SMALL;
+    }
+    if (axis != l->axis) {
+        return PLANE_MOVE_AXIS;
+    }
+    const bool up = (raw_deg > 0.0f) != l->neg;
+    const bool want_up =
+        (l->at_1000us == (uint8_t)PLANE_THROW_UP) == to_1000us;
+    return (up == want_up) ? PLANE_MOVE_OK : PLANE_MOVE_DIRECTION;
+}
+
+plane_err_t plane_set_supply(plane_t *p, plane_key_t key, unsigned dv)
+{
+    const plane_err_t e = writable(p, key);
+    if (e != PLANE_OK) {
+        return e;
+    }
+    if (dv != 0u && (dv < PLANE_SUPPLY_MIN_DV || dv > PLANE_SUPPLY_MAX_DV)) {
+        return PLANE_ERR_SUPPLY;
+    }
+    if (dv != 0u && p->pos[key].servo[0] == '\0') {
+        return PLANE_ERR_NO_SERVO;
+    }
+    p->pos[key].supply_dv = (uint8_t)dv;
+    return PLANE_OK;
+}
+
+plane_err_t plane_set_name(plane_t *p, plane_key_t key, const char *name)
+{
+    const plane_err_t e = writable(p, key);
+    if (e != PLANE_OK) {
+        return e;
+    }
+    if (name == NULL) {
+        return PLANE_ERR_ARG;
+    }
+    if (name[0] != '\0'
+        && (fm_name_check(name) != FM_NAME_OK || strchr(name, ',') != NULL
+            || strlen(name) >= PLANE_POS_NAME_SIZE)) {
+        return PLANE_ERR_NAME;
+    }
+    memmove(p->pos[key].name, name, strlen(name) + 1u);
+    return PLANE_OK;
+}
+
+plane_err_t plane_start_batch(plane_t *p, plane_run_t run, unsigned number)
+{
+    if (p == NULL || run == PLANE_RUN_NONE
+        || (unsigned)run >= PLANE_RUN_COUNT) {
+        return PLANE_ERR_ARG;
+    }
+    if (number > PLANE_BATCH_LAST) {
+        return PLANE_ERR_BATCH;
+    }
+    p->run = (uint8_t)run;
+    p->batch = (uint16_t)number;
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        p->pos[k].state = (uint8_t)PLANE_OPEN;
+    }
+    return PLANE_OK;
+}
+
+plane_key_t plane_next_open(const plane_t *p)
+{
+    if (p == NULL || p->run == (uint8_t)PLANE_RUN_NONE) {
+        return PLANE_K_NONE;
+    }
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        if (shown(p, (plane_key_t)k) && p->pos[k].servo[0] != '\0'
+            && p->pos[k].state == (uint8_t)PLANE_OPEN) {
+            return (plane_key_t)k;
+        }
+    }
+    return PLANE_K_NONE;
 }
 
 plane_err_t plane_set_learned(plane_t *p, plane_key_t key,
@@ -574,7 +771,7 @@ plane_err_t plane_set_learned(plane_t *p, plane_key_t key,
         memset(&s->learned, 0, sizeof(s->learned));
         return PLANE_OK;
     }
-    if (!has_hinge(k_pos[key].kind)) {
+    if (plane_group(key) == PLANE_G_NONE) {
         return PLANE_ERR_NO_HINGE;
     }
     if (l->axis > 1u || l->at_1000us > (uint8_t)PLANE_THROW_DOWN) {
@@ -609,6 +806,26 @@ static bool run_name(const char *run, char out[SERVO_NAME_SIZE])
     return true;
 }
 
+/**
+ * @brief Whether a run's file is of the plane's batch.
+ * @param p    The plane.
+ * @param name The file's name, as run_name() gives it; "" passes.
+ * @return false for another kind of run.
+ */
+static bool of_batch(const plane_t *p, const char *name)
+{
+    static const servo_kind_t k_kinds[PLANE_RUN_COUNT] = {
+        [PLANE_RUN_NONE] = SERVO_KIND_COUNT,
+        [PLANE_RUN_RUDDER_AUTO] = SERVO_KIND_RAUTO,
+        [PLANE_RUN_LIMIT_RUN] = SERVO_KIND_LIMIT,
+        [PLANE_RUN_TEST] = SERVO_KIND_ATEST,
+    };
+    servo_kind_t kind = SERVO_KIND_COUNT;
+    return name[0] == '\0'
+           || (servo_run_parse(name, &kind, NULL) >= 0
+               && kind == k_kinds[p->run]);
+}
+
 plane_err_t plane_set_result(plane_t *p, plane_key_t key, plane_state_t state,
                              const char *run)
 {
@@ -624,10 +841,15 @@ plane_err_t plane_set_result(plane_t *p, plane_key_t key, plane_state_t state,
     if (run != NULL && !run_name(run, name)) {
         return PLANE_ERR_RUN;
     }
-    if (s->servo[0] == '\0'
-        && (name[0] != '\0' || state == PLANE_PASSED
-            || state == PLANE_FAILED)) {
+    const bool ended = state == PLANE_PASSED || state == PLANE_FAILED;
+    if (s->servo[0] == '\0' && (name[0] != '\0' || ended)) {
         return PLANE_ERR_NO_SERVO;
+    }
+    if (ended && p->run == (uint8_t)PLANE_RUN_NONE) {
+        return PLANE_ERR_NO_BATCH;
+    }
+    if (ended && !of_batch(p, (run != NULL) ? name : s->run)) {
+        return PLANE_ERR_RUN;
     }
     s->state = (uint8_t)state;
     if (run != NULL) {

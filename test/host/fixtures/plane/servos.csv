@@ -1,0 +1,22 @@
+rcbench plane, format 1
+# The goals of a group hold for all its surfaces, left and right.
+# up_left_deg: up, on a rudder to the left; the angle is positive there.
+# at_1000us: the throw a pulse of 1000us gives, up or down.
+# After an edit by hand delete the line checksum.
+type,servos
+target,bench
+servos,4
+run,test
+batch,012
+group,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,length_mm
+servo_1,20.0,10.0,10,0.5,
+servo_2,,,,,
+servo_3,20.2,10.2,12,0.7,40
+servo_4,20.3,10.3,13,0.8,60
+position,name,servo,port,supply_v,axis,sign,at_1000us,state,run
+servo_1,,GOLD-00000,P1,,x,+,up,open,
+servo_2,,GOLD-00001,P2,4.9,y,+,up,passed,automatic test_001.csv
+servo_3,,GOLD-00002,P3,5.0,x,-,up,failed,automatic test_002.csv
+servo_4,,GOLD-00003,P4,,y,-,up,skipped,automatic test_003.csv
+end
+checksum,6C7CDC12
