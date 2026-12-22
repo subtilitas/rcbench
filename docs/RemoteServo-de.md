@@ -48,13 +48,15 @@ Kein Name eines lokalen Pins beginnt mit `MODUL`
 
 ## Halten am Bildschirm des Moduls
 
-Kein ARM und kein Tunnel eines Panels wirkt am Modul von selbst.
-Seine Karten verlangen 2s Halten auf seinem Bildschirm
-([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)):
+Die Karten des Moduls verlangen 2s Halten auf seinem Bildschirm, bevor
+ein ARM oder der Tunnel eines Panels wirkt
+([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)). Eine Ausnahme: Ist am
+Modul APP MODE an, schaltet ein ARM eines gekoppelten Panels oder der App
+sofort ARMED, ohne die ARM-Karte.
 
 | Karte | Geöffnet von | Ihr 2s Halten |
 | --- | --- | --- |
-| ARM-Karte | jedem ARM des Moduls außerhalb eines LIMIT RUN oder RUDDER AUTO: Modul scharf, LIVE, SWEEP oder RUDDER an einem Modulport, einem TEST-Lauf von SERVO NODE | schaltet den IOmcu des Moduls für die angefragten Rollen ARMED, binnen 10s nach dem Öffnen der Karte |
+| ARM-Karte | jedem ARM des Moduls außerhalb eines LIMIT RUN oder RUDDER AUTO, außer von einer gekoppelten Verbindung bei APP MODE an: Modul scharf, LIVE, SWEEP oder RUDDER an einem Modulport, einem TEST-Lauf von SERVO NODE | schaltet den IOmcu des Moduls für die angefragten Rollen ARMED, binnen 10s nach dem Öffnen der Karte |
 | RUN-Karte, `ARM FÜR EINEN LAUF` | dem ersten ARM eines LIMIT RUN oder RUDDER AUTO an einem Modulport (SRV_RUN) | schaltet ARMED wie die ARM-Karte und gibt den Lauf frei: Die späteren ARM des Laufs, nach jeder Sitzung des Programmierers, brauchen keine Karte ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)) |
 | ACCEPT-Karte | dem Panel, sobald ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](Nodes-servo-de.md#das-accept-des-panels)) | nimmt die Verbindung an und schaltet nichts ARMED |
 
