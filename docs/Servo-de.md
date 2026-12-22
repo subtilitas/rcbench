@@ -3501,7 +3501,7 @@ im Band und rot in der Zeile PORT, solange:
 | kein Programmierport des Moduls auf dem Pin des Ports | `MODUL S3: KEIN PROG-PORT AUF DEM PIN, AUF OUTPUTS ZUWEISEN` |
 | dieser Programmierport ist ein DShot-Gas | `MODUL S3: SEIN PROGRAMMIERPORT IST EIN DSHOT-GAS` |
 | der STOP des Panels gesetzt | `MODUL S3: STOP GESETZT` |
-| die Bank ARMED | `MODUL S3: DIE BANK IST ARMED, ERST DISARM` |
+| der Prüfstand ARMED | `MODUL S3: DER PRÜFSTAND IST ARMED, ERST DISARM` |
 | das Modul nicht SAFE (ARMED, beim Schärfen, seine ARM-Karte offen) | `MODUL S3: DAS SERVOMODUL IST NICHT SAFE` |
 | der andere Programmierer hält einen Modulport | `MODUL S3: DER ANDERE PROGRAMMIERER HÄLT EINEN MODULPORT` |
 | ein BEC speist den Port | `MODUL S3: EIN BEC SPEIST DIESEN PORT` |
@@ -3558,7 +3558,7 @@ Die READY-Zeilen eines Modulziels:
 | Zeile | Zeigt |
 | --- | --- |
 | PORT | `MODUL S3 1500us`: OUT, den Puls, den das Modul am Pin misst (Platine 4 vor Protokoll 4.46: den befohlenen Puls); `MODUL S3 --us` ohne einen; oder den Zustand der ersten fehlenden Prüfung (`KEIN KANALSTROM`, `NICHT GELESEN`, `KEIN SERVO PWM`, `PROG-PORT BELEGT IHN`, `GAS`, `TIPPEN: BENCH`) |
-| SCHIENE | `EIN 6.02V`, `AUS`, `S3 AUS`, `--` ohne den Strom |
+| MODULSCH. | `EIN 6.02V`, `AUS`, `S3 AUS`, `--` ohne den Strom |
 | ARM | `2s HALTEN`, `AM MODUL HALTEN`, solange die Karte des Moduls wartet, `ARMED` |
 
 Ein Tippen auf PORT, solange die SOURCE des Kanals nicht BENCH ist und der

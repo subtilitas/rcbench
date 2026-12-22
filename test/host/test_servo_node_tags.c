@@ -214,10 +214,121 @@ TEST_CASE(the_programmer_row_shows_node_not_safe)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/* The tag of each reason in its own words, from the line as the bench
+ * shows it.  Text behind the end of a line, or no number in a number's
+ * place, makes it another line, which shows itself. */
+TEST_CASE(each_reason_shows_its_own_tag)
+{
+    static const struct {
+        ui_lang_t   lang;
+        const char *line, *tag;
+    } k[] = {
+        { UI_LANG_EN, "NODE S1: STOP LATCHED", "STOP LATCHED" },
+        { UI_LANG_DE, "MODUL S1: STOP GESETZT", "STOP GESETZT" },
+        { UI_LANG_EN, "NODE S1: THE BENCH IS ARMED, DISARM FIRST",
+          "BENCH ARMED: DISARM" },
+        { UI_LANG_DE, "MODUL S1: DER PRÜFSTAND IST ARMED, ERST DISARM",
+          "PRÜFSTAND ARMED" },
+        { UI_LANG_EN, "NODE S1: THE SERVO NODE IS NOT SAFE",
+          "NODE NOT SAFE" },
+        { UI_LANG_DE, "MODUL S1: DAS SERVOMODUL IST NICHT SAFE",
+          "MODUL NICHT SAFE" },
+        { UI_LANG_EN, "NODE S1: A BEC FEEDS THIS PORT", "FED BY A BEC" },
+        { UI_LANG_DE, "MODUL S1: EIN BEC SPEIST DIESEN PORT",
+          "BEC SPEIST DEN PORT" },
+        { UI_LANG_EN, "NODE S9: NODE RAIL OFF, SERVO NODE'S POWER TAB "
+          "SWITCHES IT ON", "NODE RAIL OFF" },
+        { UI_LANG_DE, "MODUL S9: MODULSCHIENE AUS, DER POWER-TAB VON "
+          "SERVOMODUL SCHALTET SIE EIN", "MODULSCHIENE AUS" },
+        { UI_LANG_EN, "NODE S9: PORT OFF, SERVO NODE'S POWER TAB SWITCHES "
+          "IT ON", "NODE PORT OFF" },
+        { UI_LANG_DE, "MODUL S9: PORT AUS, DER POWER-TAB VON SERVOMODUL "
+          "SCHALTET IHN EIN", "MODULPORT AUS" },
+        { UI_LANG_EN, "NODE S9: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S "
+          "POWER TAB", "NEEDS 5.00V" },
+        { UI_LANG_DE, "MODUL S9: MODULSCHIENE AUF 5.00V STELLEN, POWER-TAB "
+          "VON SERVOMODUL", "BRAUCHT 5.00V" },
+        { UI_LANG_EN, "NODE S2: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE "
+          "IS BOARD 3", "NEEDS BOARD 4" },
+        { UI_LANG_DE, "MODUL S2: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT "
+          "PLATINE 3", "BRAUCHT PLATINE 4" },
+    };
+    char tag[128], more[160];
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        ui_text_set_language(k[i].lang);
+        CHECK_STR_EQ(ready_tag(k[i].line, tag, sizeof(tag)), k[i].tag);
+        snprintf(more, sizeof(more), "%s AND MORE", k[i].line);
+        CHECK_STR_EQ(ready_tag(more, tag, sizeof(tag)), more);
+    }
+    ui_text_set_language(UI_LANG_EN);
+    static const char k_none[] = "NODE S2: ONLY ON A SERVO NODE WITH BOARD 4, "
+                                 "THIS ONE IS BOARD ";
+    CHECK_STR_EQ(ready_tag(k_none, tag, sizeof(tag)), k_none);
+}
+
+/* The supply row on a node port is the node's rail by its own name, with
+ * the live dot only while the node reports the rail on: during a run too,
+ * whose rows refuse nothing. */
+TEST_CASE(the_node_rail_row_is_live_only_with_the_rail_on)
+{
+    static const struct { servo_fn_t fn; int row; } k[] = {
+        { SERVO_FN_LIMRUN, LRR_SUPPLY }, { SERVO_FN_RAUTO, RAR_SUPPLY },
+    };
+    rdy_row_t r, rail;
+    for (int i = 0; i < 2; ++i) {
+        screen_on(k[i].fn, 5000u);
+        kst_in_pwm();
+        CHECK(ready_row(k[i].row, &r));
+        CHECK_EQ(r.st, (uint8_t)RDY_LIVE);
+        v.f.flags = (uint16_t)(v.f.flags & ~RCNODE_SF_RAIL);
+        push();
+        CHECK(ready_row(k[i].row, &r));
+        CHECK(r.st != (uint8_t)RDY_LIVE);
+    }
+    screen_on(SERVO_FN_LIMRUN, 5000u);
+    v.f.flags = (uint16_t)(v.f.flags & ~RCNODE_SF_RAIL);
+    push();
+    CHECK(lim_ready_row(LRR_SUPPLY, &r));
+    CHECK_EQ(r.st, (uint8_t)RDY_IDLE);
+    for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        ui_text_set_language((ui_lang_t)lang);
+        CHECK(lim_ready_row(LRR_SUPPLY, &r));
+        CHECK(lim_ready_row(LRR_RAIL, &rail));
+        CHECK(strcmp(r.label, rail.label) != 0);
+        CHECK(gfx_text_cells(r.label) * 10 <= READY_LABEL_W);
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
+/* The PORT row on a node port names it whatever the panel's own outputs
+ * read: TEST with the local target OUTPUTS and its pins not read. */
+TEST_CASE(the_port_row_names_the_node_with_the_local_pins_unread)
+{
+    static const servo_fn_t k_fn[] = { SERVO_FN_TEST, SERVO_FN_LIMRUN,
+                                       SERVO_FN_RAUTO };
+    for (int i = 0; i < 3; ++i) {
+        rdy_row_t r;
+        screen_on(k_fn[i], 5000u);
+        servo_screen_set_drive(0u, SERVO_SCREEN_NO_PIN, true);
+        servo_screen_set_pins(0u, false);
+        CHECK(ready_row(0, &r));
+        CHECK_STR_EQ(r.value, "NODE S3");
+    }
+    /* The panel's own outputs: the row says what is missing. */
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    go(SERVO_FN_LIMRUN);
+    rdy_row_t r;
+    CHECK(ready_row(0, &r));
+    CHECK_STR_EQ(r.value, "PINS NOT READ");
+}
+
 int main(void)
 {
     RUN(every_node_and_receiver_line_has_a_tag_that_fits);
     RUN(every_row_on_a_node_port_fits);
     RUN(the_programmer_row_shows_node_not_safe);
+    RUN(each_reason_shows_its_own_tag);
+    RUN(the_node_rail_row_is_live_only_with_the_rail_on);
+    RUN(the_port_row_names_the_node_with_the_local_pins_unread);
     return test_summary("servo_node_tags");
 }

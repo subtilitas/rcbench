@@ -240,7 +240,8 @@ const rdy_tag_t *ready_tags(size_t *n)
 }
 
 /**
- * @brief Whether @p line is @p fmt filled in, whatever its fields hold.
+ * @brief Whether @p line is @p fmt filled in, to its end: any text for a
+ *        `%s`, digits for a `%u`.
  * @param fmt  a UI_TEXT format of %s, %u and %%
  * @param line the text
  * @return true then
@@ -256,14 +257,13 @@ static bool line_of(const char *fmt, const char *line)
     if (*fmt == '\0') {
         return *line == '\0';
     }
-    for (;; ++line) {               /* past the field, `%s` or `%u` */
-        if (line_of(fmt + 2, line)) {
+    /* Past the field: one character or more, digits alone for `%u`. */
+    while (*line != '\0' && (fmt[1] != 'u' || (*line >= '0' && *line <= '9'))) {
+        if (line_of(fmt + 2, ++line)) {
             return true;
         }
-        if (*line == '\0') {
-            return false;
-        }
     }
+    return false;
 }
 
 const char *ready_tag(const char *why, char *buf, size_t n)
@@ -317,8 +317,9 @@ const char *ready_port_line(char *b, size_t n)
     /* The PORT button's line, a local one in the row's cells: the button
      * names what is left out, the pin of a port whose pulse is off or the
      * last pins of the outputs. */
+    const bool local = servo_node_target() == 0u;
     const bool warn =
-        servo_node_target() != 0u
+        !local
             ? svs_port_line(b, n)
             : svs_target_line(b, n, s.drive_target, s.drive_pin, s.drive_pwm,
                               s.pins, s.pin_proto, s.pins_known,
@@ -328,7 +329,7 @@ const char *ready_port_line(char *b, size_t n)
     }
     /* The bench's outputs with their pins not read: LIMIT RUN's gate
      * text, its tag on every card (servo_target_line()). */
-    if (s.drive_target == 0u && !s.pins_known) {
+    if (local && s.drive_target == 0u && !s.pins_known) {
         (void)ready_tag(TR(SV_TARGET_UNREAD), b, n);
         return TR(SV_TARGET_UNREAD);
     }

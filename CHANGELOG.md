@@ -24,6 +24,9 @@ history is in git.
   TEST, and of the receiver's pass-through: `NODE NOT SAFE`, `NEEDS 5.00V`.
   They were cut after a word: `MODUL S1: DAS`. The PORT row with the pulse
   off reads `PROG PORT 1 PWM OFF` in place of `PORT 1 GPIO 13 PWM`.
+  On a node port the PORT row names the port also with the panel's own pins
+  not read, and the node rail's row has the live dot only with the rail on;
+  in German it is named `MODULSCH.`, apart from the row SCHIENE.
 - LIMIT RUN, RUDDER AUTO and TEST read `WRITING REPORT` while the run's file
   goes to the card, in place of `WRITING`, which stood under a search that
   writes nothing to the servo.

@@ -459,6 +459,12 @@ uint16_t nr_rate_hz(uint16_t local_hz)
     return c.rate_hz;               /* the programming port runs its own */
 }
 
+rdy_state_t nr_rail_dot(void)
+{
+    return (srvn_screen_view()->f.flags & RCNODE_SF_RAIL) != 0u ? RDY_LIVE
+                                                                : RDY_IDLE;
+}
+
 bool nr_value(nr_row_t row, char *b, size_t n)
 {
     const unsigned k = servo_node_target();
