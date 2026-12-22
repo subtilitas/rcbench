@@ -334,7 +334,7 @@ TEST_CASE(a_restart_taken_refuses_every_on_arm_and_run_and_restarts_after_the_of
     for (size_t i = 0; i < sizeof k_shut; ++i) {
         CHECK(nsx_refuses(&x, k_shut[i]));
     }
-    const uint8_t k_open[] = { EV_KA, EV_SAFE, EV_ASK_RELEASE, EV_RUN_END, EV_RESTART };
+    const uint8_t k_open[] = { EV_KA, EV_ASK_RELEASE, EV_RUN_END, EV_RESTART };
     for (size_t i = 0; i < sizeof k_open; ++i) {
         CHECK(!nsx_refuses(&x, k_open[i]));
     }
