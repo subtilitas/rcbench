@@ -425,7 +425,9 @@ In LIVE an output reads `--` also while the panel has no good frame of the
 line, while the IOmcu's map differs from the panel's for it, and until its
 endpoints are read. HOLD shows no width: the IOmcu holds the value of the last
 good frame. The state is read every 100ms, so a word follows the output by up
-to 100ms. REV is left out where a row has no room for it, more than 27
+to 100ms. When the link is lost, the panel can wait up to 1000ms for the answer
+to its last request: a width goes after the bus's silence timeout (100ms on
+S.BUS, SUMD and PPM), a word changes to `--` when the wait ends. REV is left out where a row has no room for it, more than 27
 characters: `GPIO 13 <- CH16 FAILSAFE`.
 
 | State | Output |

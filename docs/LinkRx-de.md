@@ -515,8 +515,9 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   (Ausgänge 1 bis 8) und `CHAN_CFG_HI` (9 bis 16), jede Page nur, solange einer
   ihrer Ausgänge gespeist wird: sofort, sofort nach einem Wechsel zwischen SAFE
   und ARMED (ein ARM schreibt die Grenzen des Servoprofils, bevor es wirkt),
-  und alle 500ms. Eine Page ist eine Lesung von 32 Registern, 10 CAN-Frames
-  (Controller Area Network), 1.55ms. Ein Puls steht nur im Zustand `LIVE` bei
+  und alle 500ms. Steht in einem Paar die höhere Grenze zuerst, nimmt das Panel
+  es wie der IOmcu, von der niedrigeren zur höheren. Eine Page ist eine Lesung
+  von 32 Registern, 10 CAN-Frames (Controller Area Network), 1.55ms. Ein Puls steht nur im Zustand `LIVE` bei
   ARMED von RECEIVER aus; was die Liste sonst zeigt, steht in
   [Empfänger auf PWM-Ausgängen](Receivers-de.md#empfänger-auf-pwm-ausgängen).
 - AUS schreibt `ENABLE` 0 als erste Übertragung des nächsten 5ms-Durchlaufs des
@@ -639,7 +640,7 @@ einem Bus ohne Failsafe-Flag so durchgereicht, wie er sie sendet.
 | 4.54 oder älter | 4.55 | es fasst `RX_PASS` nie an; nichts wird zugeordnet |
 | beliebig | 4.55 | `RX_PASS` arbeitet; `ENABLE` über 1 wird mit `BAD_VALUE` abgewiesen, die Skala ist also FUTABA |
 | 4.55 oder älter | 4.56 | es schreibt `ENABLE` 1: die Skala ist FUTABA, wie zuvor |
-| 4.56 oder neuer | 4.55 | es schreibt `ENABLE` 1 und kein Skalabit; RECEIVER sagt, der IOmcu decodiert nur FUTABA |
+| 4.56 oder neuer | 4.55 | es schreibt `ENABLE` 1 und kein Skalabit; RECEIVER sagt, der IOmcu decodiert nur FUTABA; bei einer anderen `sbus_in_scale` zeigt die Liste in ROHDATEN `--` für einen S.BUS-Ausgang, weil die Werte des Panels nicht die des IOmcu sind |
 | beliebig | 4.56 oder älter | OPEN und REFORMAT mit Bus 7 werden mit dem Grund `BUS` abgelehnt |
 | 4.56 oder älter | 4.57 | es schreibt Bus 7 nie; die Leitung läuft auf den Bussen 0 bis 6 |
 | 4.57 oder neuer | 4.56 oder älter | es sendet kein OPEN und kein REFORMAT mit Bus 7; die Anfrage zeigt abgelehnt mit `BUS` |

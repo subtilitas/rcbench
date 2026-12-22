@@ -76,7 +76,7 @@ static void drive_ch3(uint16_t us)
     f.min_us[0] = 900u;
     f.max_us[0] = 1900u;
     rxp_ui_feed(&f);
-    rxp_ui_line(&line);
+    rxp_ui_line(&line, 0u);
 }
 
 static void drain(void)
@@ -293,7 +293,7 @@ TEST_CASE(the_signature_follows_a_reversed_row_and_a_pulsing_one)
     CHECK(analyser_pass_changed());             /* its width */
     drive_ch3(1501u);
     CHECK(!analyser_pass_changed());
-    rxp_ui_line(NULL);
+    rxp_ui_line(NULL, 0u);
 }
 
 TEST_CASE(the_footer_names_the_state_a_reason_and_the_wait)
@@ -387,7 +387,7 @@ TEST_CASE(a_pulse_width_under_1000us_is_drawn_in_us)
     wide = list_ink();
     drive_ch3(1000u);                           /* 900us */
     narrow = list_ink();
-    rxp_ui_line(NULL);                          /* -- */
+    rxp_ui_line(NULL, 0u);                          /* -- */
     none = list_ink();
     CHECK(wide > narrow);
     CHECK(narrow > none);

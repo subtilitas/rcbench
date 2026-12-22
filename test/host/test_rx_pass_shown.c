@@ -26,6 +26,7 @@ static outputs_t bk;
 static rx_pass_link_t pl;
 static uint16_t g_map[LINK_RP_CHANNELS];
 static unsigned g_cfg_reads;      /* reads of CHAN_CFG and CHAN_CFG_HI */
+static uint16_t g_cfg[LINK_RP_CHANNELS][LINK_CC_STRIDE]; /* CHAN_CFG(_HI) as written */
 static bool g_lost_link;          /* the panel's end is told nothing answers */
 
 static uint32_t no_stops(void)
@@ -60,13 +61,8 @@ static int pages(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
         CHECK(!x->write);
         ++g_cfg_reads;
         for (unsigned i = 0u; i < x->n; ++i) {
-            const out_channel_t *c =
-                &bk.channel[base + (x->off + i) / LINK_CC_STRIDE];
-            const uint16_t r[LINK_CC_STRIDE] = { (uint16_t)c->role,
-                                                 (uint16_t)c->slew_per_s,
-                                                 c->min_us, c->max_us };
-
-            regs[i] = r[(x->off + i) % LINK_CC_STRIDE];
+            regs[i] = g_cfg[base + (x->off + i) / LINK_CC_STRIDE]
+                           [(x->off + i) % LINK_CC_STRIDE];
         }
         return RX_LINK_ACK;
     }
@@ -86,7 +82,7 @@ static void to_screen(void)
     rx_link_feed(&g_l, now_ms, &line);
     rx_pass_link_feed(&pl, &f);
     rxp_ui_feed(&f);
-    rxp_ui_line(&line);
+    rxp_ui_line(&line, now_ms);
 }
 
 /* @p n ms of both ends: the IOmcu's pass each ms, the panel's every 5th. */
@@ -111,6 +107,15 @@ static void both(unsigned n)
     }
 }
 
+/* A write of an output's endpoints: the page keeps them as written, the bank
+ * takes them. */
+static void ends(unsigned k, uint16_t min_us, uint16_t max_us)
+{
+    g_cfg[k][LINK_CC_MIN_US] = min_us;
+    g_cfg[k][LINK_CC_MAX_US] = max_us;
+    CHECK(outputs_set_endpoints(&bk, (uint8_t)k, min_us, max_us));
+}
+
 /* Both ends on @p bus, S.BUS in @p scale, 16 outputs mapped: output k takes
  * receiver channel 16 - k, reversed for an odd k. */
 static void fresh(rxbus_id_t bus, unsigned scale)
@@ -129,11 +134,12 @@ static void fresh(rxbus_id_t bus, unsigned scale)
     rx_pass_link_set_scale(&pl, scale);
     rx_pass_link_came_up(&pl, LINK_PROTOCOL_MINOR, LINK_CAP_RECEIVER);
     rxp_ui_feed(NULL);
-    rxp_ui_line(NULL);
+    rxp_ui_line(NULL, now_ms);
     for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
         g_map[k] = (uint16_t)((16u - k)
                               | (k % 2u != 0u ? LINK_RP_MAP_REVERSE : 0u));
         CHECK(rxp_map_set(k, g_map[k]));
+        ends(k, 1000u, 2000u);
     }
     rx_link_want(&g_l, true, 1u, g_bus);
     rx_pass_link_ask(&pl, 0u, 0u, 0u, g_map, true, now_ms);
@@ -148,16 +154,15 @@ static void on(rxbus_id_t bus)
 }
 
 /* The bench arms as RECEIVER's ARM does: the endpoints first, one of 4 pairs
- * for an output, then the surface role. */
+ * for an output, the last the wrong way round, then the surface role. */
 static void arm(void)
 {
     static const uint16_t k_ends[4][2] = {
-        { 1000u, 2000u }, { 500u, 2500u }, { 900u, 2100u }, { 1000u, 2000u }
+        { 1000u, 2000u }, { 500u, 2500u }, { 900u, 2100u }, { 2000u, 1000u }
     };
 
     for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
-        CHECK(outputs_set_endpoints(&bk, (uint8_t)k, k_ends[k % 4u][0],
-                                    k_ends[k % 4u][1]));
+        ends(k, k_ends[k % 4u][0], k_ends[k % 4u][1]);
     }
     outputs_arm_roles(&bk, OUT_ROLE_BIT(OUT_ROLE_SURFACE), now_ms);
 }
