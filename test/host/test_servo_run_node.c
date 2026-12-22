@@ -18,7 +18,7 @@
 #include "servo_rudder_auto.h"
 
 /** @brief The person's values before the configuration. */
-static run_probe_t was;
+static run_probe_t person;
 
 /** @brief S@p k with a servo, the person on another target, the caller in
  *         front.  @param bound the port's pin is a PROG PORT */
@@ -39,7 +39,7 @@ static void caller_up(unsigned k, bool bound)
     hl_fresh();
     scr = &hl_screen;
     run_for(200u);
-    run_probe(&was);
+    run_probe(&person);
 }
 
 /** @brief A configuration of @p kind for S@p k with the angle node. */
@@ -106,7 +106,7 @@ static void given_back(void)
     CHECK(!servo_run_own());
     run_probe_t is;
     run_probe(&is);
-    CHECK(run_probe_same(&was, &is));
+    CHECK(run_probe_same(&person, &is));
 }
 
 /* Both runs to their end on a node port, one card each; the servo's folder

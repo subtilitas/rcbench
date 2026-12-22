@@ -16,7 +16,7 @@
 #include "servo_active.h"
 
 /** @brief The person's values before the configuration. */
-static run_probe_t was;
+static run_probe_t person;
 
 /** @brief The bench SAFE on the INA3221, the person's values marked, the
  *         caller in front. */
@@ -37,7 +37,7 @@ static void caller_up(void)
     scr = &hl_screen;
     bench.disarms = bench.arms = bench.ends = 0u;
     bench.set_v_max = 0.0f;
-    run_probe(&was);
+    run_probe(&person);
 }
 
 /** @brief A TEST of one step at @p mv. */
@@ -93,7 +93,7 @@ static void given_back(void)
     CHECK(!servo_run_own());
     run_probe_t is;
     run_probe(&is);
-    CHECK(run_probe_same(&was, &is));
+    CHECK(run_probe_same(&person, &is));
     CHECK(!bench.out);
     CHECK(!servo_screen_testing());
     CHECK(!run_probe_armed());

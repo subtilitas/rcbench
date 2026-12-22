@@ -19,7 +19,7 @@
 #include "servo_node_target.h"
 
 /** @brief The person's values before the configuration. */
-static run_probe_t was;
+static run_probe_t person;
 
 /** @brief The bench SAFE, the caller in front of it, the person's values
  *         marked and photographed. */
@@ -40,7 +40,7 @@ static void caller_up(void)
     hl_fresh();
     scr = &hl_screen;
     ra.disarms = ra.arms = ra.offs = 0u;
-    run_probe(&was);
+    run_probe(&person);
 }
 
 /** @brief A configuration of @p kind for the rig's port. */
@@ -136,7 +136,7 @@ static void given_back_from(bool on)
     CHECK(!servo_run_own());
     run_probe_t is;
     run_probe(&is);
-    CHECK(run_probe_same(&was, &is));
+    CHECK(run_probe_same(&person, &is));
     if (on) {
         CHECK(g_rig.sup_on);
         CHECK(!ra.armed);
@@ -281,7 +281,7 @@ static void refused(servo_run_cfg_t c, servo_run_cfg_err_t want, int line)
     CHECK(!servo_run_own());
     run_probe_t is;
     run_probe(&is);
-    CHECK(run_probe_same(&was, &is));
+    CHECK(run_probe_same(&person, &is));
 }
 
 /** @brief refused() of @p kind's configuration after @p change on `c`. */
@@ -355,7 +355,7 @@ TEST_CASE(a_configuration_is_refused_as_a_whole)
     ra.armed = false;
     servo_screen_set_armed(false);
     CHECK(settings_lend(SET_RUDDER_TOL, 0.3f));
-    run_probe(&was);
+    run_probe(&person);
     REFUSED(A, (void)0, SERVO_RUN_CFG_HELD);
     settings_lend_end();
     CHECK_EQ(ra.arms, 0u);
@@ -742,8 +742,8 @@ TEST_CASE(a_servo_screen_entered_ends_the_callers_run)
     run_probe_t is;
     run_probe(&is);
     CHECK_EQ(is.fn, SERVO_FN_LIVE);
-    is.fn = was.fn;
-    CHECK(run_probe_same(&was, &is));
+    is.fn = person.fn;
+    CHECK(run_probe_same(&person, &is));
     all_off();
 }
 
@@ -765,7 +765,7 @@ TEST_CASE(a_configuration_nobody_steps_is_released)
     hl_asleep = false;
     run_probe_t is;
     run_probe(&is);
-    CHECK(run_probe_same(&was, &is));
+    CHECK(run_probe_same(&person, &is));
     CHECK_EQ(ra.arms, 0u);
 }
 

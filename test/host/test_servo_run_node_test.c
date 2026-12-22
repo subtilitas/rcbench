@@ -17,7 +17,7 @@
 #include "wireless_srv.h"
 
 /** @brief The person's values before the configuration. */
-static run_probe_t was;
+static run_probe_t person;
 
 /** @brief A snapshot with a SERVO PWM slot on each of S1 to S9. */
 static void slots(void)
@@ -94,7 +94,7 @@ static void caller_up(void)
     hl_fresh();
     run_probe_mark();
     frames(500u);
-    run_probe(&was);
+    run_probe(&person);
 }
 
 /** @brief A TEST at @p mv on S4. */
@@ -139,7 +139,7 @@ static void given_back(void)
     CHECK(!servo_run_own());
     run_probe_t is;
     run_probe(&is);
-    CHECK(run_probe_same(&was, &is));
+    CHECK(run_probe_same(&person, &is));
     CHECK_EQ(g.v.f.arm, RCNODE_SRV_SAFE);
     CHECK_EQ(g.v.f.port_on, 0u);
     CHECK_EQ(g.v.f.rail_mv, 0u);

@@ -98,7 +98,7 @@ typedef struct {
 } run_if_t;
 
 /** @brief The one instance. */
-static run_if_t rn;
+static run_if_t taken;
 
 /* ---------------------------------------------------------- the kind */
 
@@ -116,8 +116,8 @@ static servo_fn_t fn_of(servo_run_kind_t kind)
 
 servo_run_kind_t servo_run_kind(void)
 {
-    if (rn.own && !rn.giving) {
-        return rn.cfg.kind;
+    if (taken.own && !taken.giving) {
+        return taken.cfg.kind;
     }
     switch ((servo_fn_t)s.fn) {
     case SERVO_FN_RAUTO:  return SERVO_RUN_RAUTO;
@@ -427,7 +427,7 @@ static void lends_of(const servo_run_cfg_t *c, lends_t *l)
 /** @brief What the configuration stands in for, taken down. */
 static void keep(void)
 {
-    kept_t *k = &rn.kept;
+    kept_t *k = &taken.kept;
     memset(k, 0, sizeof(*k));
     k->type       = s.type;
     k->min_us     = s.min_us;
@@ -488,7 +488,7 @@ static void servo_put(const char *id, servo_active_from_t from)
 /** @brief The person's own values back, everything of the run over. */
 static void put_back(void)
 {
-    const kept_t *k = &rn.kept;
+    const kept_t *k = &taken.kept;
     settings_lend_end();
     s.trim_us    = k->trim_us;
     s.reverse    = k->reverse;
@@ -507,9 +507,9 @@ static void put_back(void)
     if (k->id_printed) {
         servo_active_set_printed();
     }
-    const bool show = !rn.entered;
+    const bool show = !taken.entered;
     const uint8_t fn = k->fn;
-    memset(&rn, 0, sizeof(rn));
+    memset(&taken, 0, sizeof(taken));
     if (show) {
         servo_screen_show_fn((servo_fn_t)fn);
     }
@@ -520,7 +520,7 @@ static void put_back(void)
  *         files written. */
 static void give_back(void)
 {
-    if (rn.giving && !anything_left() && !prog_holds() && !bench_arming()
+    if (taken.giving && !anything_left() && !prog_holds() && !bench_arming()
         && s.pending.kind == SERVO_CMD_NONE) {
         put_back();
     }
@@ -532,7 +532,7 @@ servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c)
     if (e != SERVO_RUN_CFG_OK) {
         return e;
     }
-    if (rn.own || anything_left() || prog_holds()) {
+    if (taken.own || anything_left() || prog_holds()) {
         return SERVO_RUN_CFG_BUSY;
     }
     if (bench_arming() || s.pending.kind == SERVO_CMD_ARM) {
@@ -552,14 +552,14 @@ servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c)
             return SERVO_RUN_CFG_HELD;
         }
     }
-    rn.cfg     = *c;
-    rn.own     = true;
-    rn.giving  = false;
-    rn.entered = false;
-    rn.idle    = 0u;
-    rn.press   = NULL;
-    rn.asked   = false;
-    rn.went    = false;
+    taken.cfg     = *c;
+    taken.own     = true;
+    taken.giving  = false;
+    taken.entered = false;
+    taken.idle    = 0u;
+    taken.press   = NULL;
+    taken.asked   = false;
+    taken.went    = false;
     if (c->profile.own) {
         const uint16_t us[3] = { c->profile.min_us, c->profile.center_us,
                                  c->profile.max_us };
@@ -593,7 +593,7 @@ servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c)
  */
 static bool node_test_end(snt_end_t why)
 {
-    if (!rn.own || !on_node_test(rn.cfg.kind)
+    if (!taken.own || !on_node_test(taken.cfg.kind)
         || !snt_running(srvn_screen_test_run())) {
         return false;
     }
@@ -603,46 +603,46 @@ static bool node_test_end(snt_end_t why)
 
 void servo_run_release(void)
 {
-    if (!rn.own || rn.giving) {
+    if (!taken.own || taken.giving) {
         return;
     }
     (void)node_test_end(SNT_END_SCREEN);
-    rn.press  = NULL;
-    rn.giving = true;
+    taken.press  = NULL;
+    taken.giving = true;
     svs_leave();
     give_back();
 }
 
 bool servo_run_own(void)
 {
-    return rn.own;
+    return taken.own;
 }
 
 bool svs_run_giving(void)
 {
-    return rn.giving;
+    return taken.giving;
 }
 
 void svs_run_entered(void)
 {
     servo_run_release();
-    rn.entered = rn.own;
+    taken.entered = taken.own;
 }
 
 void svs_run_reset(void)
 {
-    if (rn.own) {
+    if (taken.own) {
         settings_lend_end();
     }
-    memset(&rn, 0, sizeof(rn));
+    memset(&taken, 0, sizeof(taken));
 }
 
 void svs_run_service(void)
 {
-    if (!rn.own) {
+    if (!taken.own) {
         return;
     }
-    if (!rn.giving && ++rn.idle > SERVO_RUN_IDLE_FRAMES) {
+    if (!taken.giving && ++taken.idle > SERVO_RUN_IDLE_FRAMES) {
         servo_run_release();        /* nobody steps the run any more */
     }
     give_back();
@@ -650,7 +650,7 @@ void svs_run_service(void)
 
 void svs_run_port_pwm(void)
 {
-    if (rn.own) {
+    if (taken.own) {
         (void)settings_lend(SET_SERVO_PORT_PWM, 1.0f);
         return;
     }
@@ -662,17 +662,17 @@ void svs_run_port_pwm(void)
 
 void servo_run_tick(float dt_s)
 {
-    if (!rn.own || rn.giving) {
+    if (!taken.own || taken.giving) {
         return;
     }
-    rn.idle = 0u;
+    taken.idle = 0u;
     svs_tick(dt_s);
 }
 
 bool servo_run_zero(void)
 {
-    if (!rn.own || rn.giving || rn.cfg.kind != SERVO_RUN_RAUTO
-        || svs_seq_busy() || going(rn.cfg.kind) || !enc_shown()) {
+    if (!taken.own || taken.giving || taken.cfg.kind != SERVO_RUN_RAUTO
+        || svs_seq_busy() || going(taken.cfg.kind) || !enc_shown()) {
         return false;
     }
     rudder_zero();
@@ -684,25 +684,25 @@ bool servo_run_zero(void)
 void servo_run_press(ui_hold_t *h, int hint, bool hv)
 {
     ui_hold_begin(h, hint);
-    rn.press    = h;
-    rn.press_hv = hv;
+    taken.press    = h;
+    taken.press_hv = hv;
 }
 
 servo_run_start_t servo_run_start(ui_hold_t *h)
 {
     /* The hold itself is the evidence: begun by servo_run_press() on what
      * is in force now, the finger still on it, its 2s complete. */
-    const bool held = h != NULL && h == rn.press && h->down && h->fired
+    const bool held = h != NULL && h == taken.press && h->down && h->fired
                       && h->held_s >= UI_HOLD_S
                       && h->nav == ui_router_navigations();
-    const bool hv = rn.press_hv;
-    rn.press = NULL;
+    const bool hv = taken.press_hv;
+    taken.press = NULL;
     if (!held) {
         return SERVO_RUN_NO_HOLD;
     }
     ui_hold_spend(h);
     const servo_run_kind_t kind = servo_run_kind();
-    if (kind >= SERVO_RUN_KINDS || rn.giving) {
+    if (kind >= SERVO_RUN_KINDS || taken.giving) {
         return SERVO_RUN_REFUSED;
     }
     if (svs_seq_busy() || going(kind)) {
@@ -711,20 +711,20 @@ servo_run_start_t servo_run_start(ui_hold_t *h)
     if (kind == SERVO_RUN_TEST && test_needs_hv() && !hv) {
         return SERVO_RUN_NO_HV;
     }
-    rn.asked = true;
-    rn.went  = false;
+    taken.asked = true;
+    taken.went  = false;
     switch (kind) {
     case SERVO_RUN_RAUTO: rauto_begin(); break;
     case SERVO_RUN_LIMIT: lim_begin(); break;
     default:              test_hold_fired(); break;
     }
-    return (rn.went || svs_seq_busy()) ? SERVO_RUN_GO : SERVO_RUN_REFUSED;
+    return (taken.went || svs_seq_busy()) ? SERVO_RUN_GO : SERVO_RUN_REFUSED;
 }
 
 void svs_run_went(void)
 {
-    rn.asked = true;
-    rn.went  = true;
+    taken.asked = true;
+    taken.went  = true;
 }
 
 bool servo_run_stop(void)
@@ -750,16 +750,16 @@ bool servo_run_stop(void)
 
 void svs_run_stopped(void)
 {
-    rn.press = NULL;
+    taken.press = NULL;
     (void)node_test_end(SNT_END_STOP);
 }
 
 void servo_run_cancel(void)
 {
-    if (!rn.own || rn.giving) {
+    if (!taken.own || taken.giving) {
         return;
     }
-    rn.press = NULL;
+    taken.press = NULL;
     (void)node_test_end(SNT_END_TOUCH);
     svs_cancel();
 }
@@ -809,7 +809,7 @@ void servo_run_status(servo_run_status_t *out)
     memset(out, 0, sizeof(*out));
     const servo_run_kind_t kind = servo_run_kind();
     out->kind = kind;
-    out->own  = rn.own;
+    out->own  = taken.own;
     if (kind >= SERVO_RUN_KINDS) {
         return;
     }
@@ -823,7 +823,7 @@ void servo_run_status(servo_run_status_t *out)
     } else if (going(kind)) {
         out->state = SERVO_RUN_ST_RUNNING;
         progress(kind, out);
-    } else if (rn.went) {
+    } else if (taken.went) {
         out->state = (anything_left() || bench_arming()
                       || (kind == SERVO_RUN_LIMIT && s.lim_safe_due))
                          ? SERVO_RUN_ST_ENDING : SERVO_RUN_ST_DONE;
@@ -963,11 +963,11 @@ bool servo_run_result(servo_run_result_t *out)
     }
     memset(out, 0, sizeof(*out));
     const servo_run_kind_t kind = servo_run_kind();
-    if (kind >= SERVO_RUN_KINDS || !rn.asked || svs_seq_busy()
+    if (kind >= SERVO_RUN_KINDS || !taken.asked || svs_seq_busy()
         || going(kind)) {
         return false;
     }
-    if (!rn.went) {
+    if (!taken.went) {
         out->verdict = SERVO_RUN_V_NOT_STARTED;
         out->files   = SERVO_RUN_F_NONE;
         snprintf(out->why, sizeof(out->why), "%s", start_why(kind));
