@@ -216,9 +216,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.full == 'true'
     runs-on: ubuntu-26.04
-    # The test suite and the coverage run, which repeats it, take 4min47s
-    # to 8min12s together on the runners measured.
-    timeout-minutes: 20
+    # The test suite and the coverage run, which repeats it, take 11min to
+    # 20min together, by the speed of the runner (22 runs on 2026-12-22).
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: configurator/core
