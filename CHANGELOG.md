@@ -590,6 +590,9 @@ history is in git.
   full scale with 0.05Ω shunts.
 - The docs state that the shipped C6 radio took the SDIO update to 2.13.0 on
   2026-12-18 and that rev 2 of the carrier holds the PROG 5V zener as D2.
+- Update over Bluetooth LE: a HASH or END that a central sends again while a Dial or a node
+  compares, installs or waits for the restart is ignored. The device reported FAIL `E_STATE`
+  and did not restart, although the new image was set for the next start.
 
 ## 0.24.1-rc6 - 2026-12-17
 

@@ -1916,7 +1916,8 @@ refusals by code, the confirmation window in both modes at 30,000ms and the
 1,000ms hold at their limits, a key already down, the HASH and idle
 timeouts, a skipped chunk answered once with the gap mark, the 512-byte
 credit step, the image head checked before the first write, the SHA-256
-compare, an ABORT and a lost link during the install, and a lost link
+compare, a second HASH or END from the compare to the restart, an ABORT and
+a lost link during the install, and a lost link
 (`test_bleota_dev`). The panel's engine (`shared/devupd`, `test_devupd`)
 against that device side: an image sent whole, a lossless link with 0ms,
 20ms and 40ms of latency sent once with no rewind, a lost chunk and a lost
