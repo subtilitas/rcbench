@@ -921,7 +921,7 @@ typedef struct {
  *         switch the node had taken. @{ */
 #define RCNODE_ARMWHY_NONE     0u /**< no ARM failed since the node started or the last request */
 #define RCNODE_ARMWHY_NO_PANEL 1u /**< no BLE link, no KEEPALIVE within 300ms, or the ARM card gone before its hold */
-#define RCNODE_ARMWHY_STOP     2u /**< the last KEEPALIVE carries the STOP flag */
+#define RCNODE_ARMWHY_STOP     2u /**< the last KEEPALIVE carries the STOP flag, or a STOP came after the ARM */
 #define RCNODE_ARMWHY_NO_IOMCU 3u /**< the IOmcu silent, lost or not taken: not board 3 or 4 at link protocol 4.41 or later */
 #define RCNODE_ARMWHY_ROLES    4u /**< the roles are neither every role nor a non-empty set of THROTTLE and SURFACE */
 #define RCNODE_ARMWHY_OFF_OWED 5u /**< the all-off writes have not all been answered */

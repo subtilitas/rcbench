@@ -281,10 +281,10 @@ im Modell. Sie erkennt nicht, ob ein Frame den nächsten Anzeigezeitpunkt verpas
 | die elf `-chrome`-Modi | 72 000 | ein wachsendes vollständiges Neuzeichnen |
 | `wifi-keys` | 42 000 | eine Taste der WLAN-Tastatur, die mehr als den Bildschirm neu zeichnet |
 
-`tools/check_docs.py` hält diese Tabelle an den `--max-lines`-Argumenten in
-`.github/workflows/ci.yml`: eine abweichende Obergrenze, ein Modus, den CI
-hält und der hier keine Zeile hat, und eine Zeile, die CI nicht ausführt,
-schlagen jeweils fehl. `test_frame_work` hält daneben Budgets in
+`tools/check_docs.py` hält diese Tabelle an `CEILINGS` in
+`tools/frame_cost.py`, das CI mit `--check` ausführt: eine abweichende
+Obergrenze, ein Modus, den das Werkzeug hält und der hier keine Zeile hat,
+und eine Zeile, die das Werkzeug nicht hält, schlagen jeweils fehl. `test_frame_work` hält daneben Budgets in
 Pixelbesuchen ([Regeln](#regeln)).
 
 Keine Obergrenze hält den Prüfstandsframe (`frame`, `sim`, `supply`) an ein

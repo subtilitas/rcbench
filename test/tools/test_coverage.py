@@ -6,6 +6,9 @@ the measurement, and the README figure is rendered from it.
 SPDX-License-Identifier: MIT
 """
 
+import json
+import sys
+
 import pytest
 
 import coverage as cov
@@ -139,41 +142,41 @@ RESULTS = {
 
 def test_the_english_figure():
     """The English figure."""
-    assert cov.render_readme(RESULTS, "en") == (
+    assert cov.render_readme(97, "en") == (
         "\nHost-suite line coverage of `shared/` and `protocols/`: "
-        "**97.0%**, 3,245 of 3,345 "
-        "lines in 2 files. CI fails below 94% in total or below 85% in any "
-        "file. "
-        "[STATUS.md](STATUS.md#tests-and-ci) has the table per file.\n")
+        "**97%**. CI fails below 94% in total or below 85% in any file, and "
+        "when this figure is more than 1 percentage point from the "
+        "measurement. The table per file is in the summary of each CI run "
+        "and in its `coverage` artifact.\n")
 
 
-def test_the_german_figure_uses_a_decimal_comma_and_spaced_thousands():
-    """The German figure uses a decimal comma and spaced thousands."""
-    text = cov.render_readme(RESULTS, "de")
-    assert "**97,0%**, 3 245 von 3 345 Zeilen in 2 Dateien" in text
-    assert "unter 94% gesamt oder unter 85% in einer Datei fehl. " in text
+def test_the_german_figure():
+    """The German figure."""
+    text = cov.render_readme(97, "de")
+    assert "**97%**. CI schlägt unter 94% gesamt oder unter 85% in " in text
+    assert "um mehr als 1 Prozentpunkt von der Messung abweicht" in text
 
 
 def test_the_table_totals_its_rows(monkeypatch):
     """The table totals its rows."""
     monkeypatch.setattr(cov, "TRACKED", list(RESULTS))
-    body, total = cov.render(RESULTS)
-    assert "| `shared/a/a.c` | 1000 | 900 | 90.0% |" in body
-    assert "| **total** | **3345** | **3245** | **97.0%** |" in body
-    assert total == pytest.approx(97.01, abs=0.01)
+    table = cov.render(RESULTS)
+    assert "| `shared/a/a.c` | 1000 | 900 | 90.0% |\n" in table
+    assert "| **total** | **3345** | **3245** | **97.0%** |\n" in table
+    assert cov.total_percent(RESULTS) == pytest.approx(97.01, abs=0.01)
 
 
 def test_splice_replaces_what_is_between_the_markers():
     """Splice replaces what is between the markers."""
     text = "a\n<!-- coverage:start -->old<!-- coverage:end -->\nb\n"
-    assert cov.splice(text, "\nnew\n", cov.START, cov.END, "x") == (
+    assert cov.splice(text, "\nnew\n", "x") == (
         "a\n<!-- coverage:start -->\nnew\n<!-- coverage:end -->\nb\n")
 
 
 def test_splice_stops_without_the_markers():
     """Splice stops without the markers."""
     with pytest.raises(SystemExit):
-        cov.splice("no markers", "x", cov.START, cov.END, "README.md")
+        cov.splice("no markers", "x", "README.md")
 
 
 def test_both_readmes_carry_the_markers():
@@ -203,149 +206,158 @@ def test_numbers_for_an_untracked_file_are_named(monkeypatch):
         f"{list(RESULTS)[1]} is in the numbers and not in TRACKED"]
 
 
-def test_from_json_renders_the_blocks_without_measuring(tmp_path, monkeypatch):
-    """From JSON renders the blocks without measuring."""
-    import json
-    import sys
-    monkeypatch.setattr(cov, "TRACKED", list(RESULTS))
+def readme(percent, lang="en"):
+    """A README of @p lang that states @p percent."""
+    return (f"a\n{cov.START}{cov.render_readme(percent, lang)}{cov.END}\n"
+            "b\n")
+
+
+@pytest.mark.parametrize("total, passes", [
+    (97.0, True), (96.99, False), (97.7, True), (98.3, True), (99.0, True),
+    (99.01, False), (94.0, False), (100.0, False)])
+def test_a_figure_may_be_one_point_off_and_no_more(total, passes):
+    """98% stands for a measurement from 97.0% to 99.0%."""
+    problem = cov.readme_problem(readme(98), "en", total, "README.md")
+    assert (problem is None) is passes
+    if not passes:
+        assert problem == (f"README.md states 98% coverage; {total:.2f}% is "
+                           "measured, more than 1 percentage point away")
+
+
+@pytest.mark.parametrize("total", [94.0, 96.5, 97.49, 97.5, 98.499, 100.0])
+@pytest.mark.parametrize("move", [-0.3, 0.3])
+def test_a_figure_just_written_holds_a_move_of_0_3_points(total, move):
+    """The rounded figure stays valid when coverage moves by 0.3 points."""
+    text = readme(round(total))
+    assert cov.readme_problem(text, "en", total + move, "x") is None
+
+
+@pytest.mark.parametrize("change", [
+    ("**98%**", "**98.0%**"), ("**98%**", "98%"), ("below 94%", "below 90%"),
+    ("below 85%", "below 80%"), ("artifact.", "artifact, mostly.")])
+def test_a_changed_text_around_the_figure_fails(change):
+    """The floors and the wording are the ones the tool writes."""
+    text = readme(98)
+    assert change[0] in text
+    assert cov.readme_problem(text.replace(*change), "en", 98.0, "x")
+
+
+def test_the_tree_states_the_figure_in_the_tools_words():
+    """Each README's text is the tool's, whatever its percent."""
+    for lang, path in cov.READMES.items():
+        text = path.read_text(encoding="utf-8")
+        stated = int(cov.STATED_RE.search(cov.block(text, "x")).group(1))
+        assert cov.readme_problem(text, lang, stated, path.name) is None
+
+
+def test_the_status_page_holds_no_coverage_table():
+    """The table per file is an artifact, not a page."""
+    text = (cov.REPO / "STATUS.md").read_text(encoding="utf-8")
+    assert cov.START not in text
+    assert "| File | Lines | Covered | Coverage |" not in text
+
+
+def scratch(tmp_path, monkeypatch, results, percent):
+    """A tree whose READMEs state @p percent, and @p results as numbers."""
+    monkeypatch.setattr(cov, "TRACKED", list(results))
     numbers = tmp_path / "coverage.json"
-    numbers.write_text(json.dumps({"files": RESULTS, "total_percent": 97.01}))
-    status = tmp_path / "STATUS.md"
-    status.write_text(f"{cov.START}\nold\n{cov.END}\n")
+    numbers.write_text(json.dumps({"files": results}))
     readmes = {}
     for lang in cov.READMES:
         path = tmp_path / f"README-{lang}.md"
-        path.write_text(f"{cov.START}\nold\n{cov.END}\n")
+        path.write_text(readme(percent, lang), encoding="utf-8")
         readmes[lang] = path
 
     def no_build():
         raise AssertionError("--from-json builds nothing")
 
     monkeypatch.setattr(cov, "REPO", tmp_path)
-    monkeypatch.setattr(cov, "STATUS", status)
     monkeypatch.setattr(cov, "READMES", readmes)
     monkeypatch.setattr(cov, "build_and_run", no_build)
     monkeypatch.setattr(cov, "measure", no_build)
-    monkeypatch.setattr(sys, "argv", ["coverage.py", "--from-json",
-                                      str(numbers)])
-    assert cov.main() == 0
-    assert "| **total** | **3345** | **3245** | **97.0%** |" in \
-        status.read_text()
-    assert cov.main() == 0
-    monkeypatch.setattr(sys, "argv", ["coverage.py", "--check",
-                                      "--from-json", str(numbers)])
-    assert cov.main() == 0
-
-
-def stale_tree(tmp_path, monkeypatch, results):
-    """A tree whose blocks carry a 96.4% table, and @p results as numbers."""
-    import json
-    monkeypatch.setattr(cov, "TRACKED", list(results))
-    numbers = tmp_path / "coverage.json"
-    numbers.write_text(json.dumps({"files": results}))
-    status = tmp_path / "STATUS.md"
-    status.write_text(f"{cov.START}\n| **total** | **10** | **9** | "
-                      f"**96.4%** |\n{cov.END}\n")
-    readmes = {}
-    for lang in cov.READMES:
-        path = tmp_path / f"README-{lang}.md"
-        path.write_text(f"{cov.START}\nold\n{cov.END}\n")
-        readmes[lang] = path
-    summary = tmp_path / "summary.md"
-    monkeypatch.setattr(cov, "REPO", tmp_path)
-    monkeypatch.setattr(cov, "STATUS", status)
-    monkeypatch.setattr(cov, "READMES", readmes)
-    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
-    return numbers, status, summary
+    return numbers, readmes
 
 
 def run_main(monkeypatch, *args):
     """cov.main() with @p args on the command line."""
-    import sys
-    monkeypatch.setattr(sys, "argv", ["coverage.py", *args])
+    monkeypatch.setattr(sys, "argv", ["coverage.py", *map(str, args)])
     return cov.main()
 
 
-def test_check_fails_on_drift(tmp_path, monkeypatch):
-    """--check fails on figures out of date and writes no summary."""
-    numbers, status, summary = stale_tree(tmp_path, monkeypatch, RESULTS)
-    before = status.read_text()
-    assert run_main(monkeypatch, "--check", "--from-json", str(numbers)) == 1
-    assert status.read_text() == before
-    assert not summary.exists()
+def test_from_json_writes_the_figure_and_the_table(tmp_path, monkeypatch):
+    """--from-json writes both READMEs and the table without measuring."""
+    numbers, readmes = scratch(tmp_path, monkeypatch, RESULTS, 50)
+    table = tmp_path / "coverage.md"
+    assert run_main(monkeypatch, "--from-json", numbers,
+                    "--table", table) == 0
+    for lang, path in readmes.items():
+        assert path.read_text(encoding="utf-8") == readme(97, lang)
+    assert table.read_text(encoding="utf-8") == cov.render(RESULTS)
+    assert run_main(monkeypatch, "--check", "--from-json", numbers) == 0
 
 
-def test_report_drift_warns_and_passes(tmp_path, monkeypatch, capsys):
-    """--report-drift exits 0 on drift and names the files and totals."""
-    numbers, status, summary = stale_tree(tmp_path, monkeypatch, RESULTS)
-    before = status.read_text()
-    assert run_main(monkeypatch, "--report-drift", "--from-json",
-                    str(numbers)) == 0
-    assert status.read_text() == before
-    warning = [line for line in capsys.readouterr().out.splitlines()
-               if line.startswith("::warning")]
-    assert warning == [
-        "::warning title=Coverage figures out of date::STATUS.md, "
-        "README-en.md, README-de.md: total 96.4%25 in the tree, 97.0%25 "
-        "measured. Run tools/coverage.py --from-json on this run's coverage "
-        "artifact and commit the result; main fails on this drift."]
-    text = summary.read_text()
-    assert "## Coverage figures out of date" in text
-    assert "Files: STATUS.md, README-en.md, README-de.md" in text
-    assert "Total in the tree: 96.4%. Measured: 97.0%." in text
+def test_check_passes_within_the_tolerance_and_writes_nothing(tmp_path,
+                                                              monkeypatch):
+    """98% stands beside a measurement of 97.01%."""
+    numbers, readmes = scratch(tmp_path, monkeypatch, RESULTS, 98)
+    assert run_main(monkeypatch, "--check", "--from-json", numbers) == 0
+    assert readmes["en"].read_text(encoding="utf-8") == readme(98)
 
 
-def test_report_drift_is_quiet_when_current(tmp_path, monkeypatch, capsys):
-    """--report-drift prints no warning when the blocks are current."""
-    numbers, _, summary = stale_tree(tmp_path, monkeypatch, RESULTS)
-    assert run_main(monkeypatch, "--from-json", str(numbers)) == 0
-    capsys.readouterr()
-    assert run_main(monkeypatch, "--report-drift", "--from-json",
-                    str(numbers)) == 0
-    assert "::warning" not in capsys.readouterr().out
-    assert not summary.exists()
+def test_check_fails_past_the_tolerance(tmp_path, monkeypatch, capsys):
+    """99% beside 97.01% fails, names both READMEs and the way out."""
+    numbers, readmes = scratch(tmp_path, monkeypatch, RESULTS, 99)
+    assert run_main(monkeypatch, "--check", "--from-json", numbers) == 1
+    assert readmes["en"].read_text(encoding="utf-8") == readme(99)
+    err = capsys.readouterr().err
+    assert "README-en.md states 99% coverage; 97.01% is measured" in err
+    assert "README-de.md states 99% coverage; 97.01% is measured" in err
+    assert "tools/coverage.py --from-json" in err
 
 
-def test_report_drift_still_fails_below_the_total_floor(tmp_path,
-                                                         monkeypatch):
-    """--report-drift fails when the total is below its floor."""
-    low = {"shared/a/a.c": {"lines": 100, "covered": 90, "percent": 90.0},
-           "shared/b/b.c": {"lines": 100, "covered": 90, "percent": 90.0}}
-    numbers, _, summary = stale_tree(tmp_path, monkeypatch, low)
-    assert run_main(monkeypatch, "--report-drift", "--from-json",
-                    str(numbers)) == 1
-    assert summary.exists()
+def test_one_readme_past_the_tolerance_fails(tmp_path, monkeypatch):
+    """The German figure alone fails the check."""
+    numbers, readmes = scratch(tmp_path, monkeypatch, RESULTS, 97)
+    readmes["de"].write_text(readme(99, "de"), encoding="utf-8")
+    assert run_main(monkeypatch, "--check", "--from-json", numbers) == 1
 
 
-def test_report_drift_still_fails_below_the_file_floor(tmp_path,
-                                                        monkeypatch):
-    """--report-drift fails when one file is below the per-file floor."""
-    low = {"shared/a/a.c": {"lines": 10, "covered": 8, "percent": 80.0},
-           "shared/b/b.c": {"lines": 1000, "covered": 1000,
-                            "percent": 100.0}}
-    numbers, _, _ = stale_tree(tmp_path, monkeypatch, low)
-    assert run_main(monkeypatch, "--report-drift", "--from-json",
-                    str(numbers)) == 1
+def one_file(covered, lines=10000):
+    """Numbers of one file, with its percent as gcov prints it."""
+    return {"lines": lines, "covered": covered,
+            "percent": round(100.0 * covered / lines, 2)}
 
 
-def test_report_drift_still_fails_on_an_incomplete_measurement(tmp_path,
-                                                                monkeypatch):
-    """--report-drift fails when the numbers hold a file not in TRACKED."""
-    numbers, _, _ = stale_tree(tmp_path, monkeypatch, RESULTS)
+@pytest.mark.parametrize("covered, rc", [(9400, 0), (9399, 1)])
+def test_the_total_floor_has_no_tolerance(tmp_path, monkeypatch, covered,
+                                          rc):
+    """94.00% passes and 93.99% fails, with a figure that is current."""
+    numbers, _ = scratch(tmp_path, monkeypatch,
+                         {"shared/a/a.c": one_file(covered)}, 94)
+    assert run_main(monkeypatch, "--check", "--from-json", numbers) == rc
+
+
+@pytest.mark.parametrize("covered, rc", [(8500, 0), (8499, 1)])
+def test_the_file_floor_has_no_tolerance(tmp_path, monkeypatch, covered, rc):
+    """85.00% passes and 84.99% fails, with a total far above its floor."""
+    results = {"shared/a/a.c": one_file(covered),
+               "shared/b/b.c": one_file(1000000, 1000000)}
+    numbers, _ = scratch(tmp_path, monkeypatch, results, 100)
+    assert run_main(monkeypatch, "--check", "--from-json", numbers) == rc
+
+
+def test_check_fails_on_an_incomplete_measurement(tmp_path, monkeypatch):
+    """--check fails when the numbers hold a file not in TRACKED."""
+    numbers, _ = scratch(tmp_path, monkeypatch, RESULTS, 97)
     monkeypatch.setattr(cov, "TRACKED", list(RESULTS)[:1])
-    assert run_main(monkeypatch, "--report-drift", "--from-json",
-                    str(numbers)) == 1
+    assert run_main(monkeypatch, "--check", "--from-json", numbers) == 1
 
 
-def test_check_and_report_drift_exclude_each_other(monkeypatch):
-    """--check and --report-drift together are refused."""
-    with pytest.raises(SystemExit):
-        run_main(monkeypatch, "--check", "--report-drift")
-
-
-def test_the_table_total_reads_the_total_row():
-    """The total comes from the total row; a missing block is unknown."""
-    text = f"{cov.START}\n| **total** | **5** | **4** | **80.0%** |\n{cov.END}"
-    assert cov.table_total(text) == "80.0%"
-    assert cov.table_total("no markers") == "unknown"
-    assert cov.table_total(f"{cov.START}\n{cov.END}") == "unknown"
+def test_the_table_is_written_when_the_check_fails(tmp_path, monkeypatch):
+    """The artifact and the summary show the numbers of a failed run."""
+    results = {"shared/a/a.c": one_file(5000)}
+    numbers, _ = scratch(tmp_path, monkeypatch, results, 50)
+    table = tmp_path / "coverage.md"
+    assert run_main(monkeypatch, "--check", "--from-json", numbers,
+                    "--table", table) == 1
+    assert "| `shared/a/a.c` | 10000 | 5000 | 50.0% |" in table.read_text()

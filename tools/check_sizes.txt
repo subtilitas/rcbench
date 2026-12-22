@@ -61,7 +61,7 @@ docs/Link-de.md | none | F23: the optional firmware update page is not split now
 docs/Servo.md | none | F23: the optional automatic test page is not split now
 docs/Servo-de.md | none | F23: the optional automatic test page is not split now
 docs/ServoProgrammer.md | none | one page, left whole by the plan
-STATUS.md | none | the project's status page: one row per feature, the host suite's list and the coverage table with one row per tracked file; split, the record would be two pages to read at the start
+STATUS.md | none | the project's status page: one row per feature and the host suite's list; split, the record would be two pages to read at the start
 docs/ServoProgrammer-de.md | none | one page, left whole by the plan
 docs/Safety.md | none | one page: every stop mechanism with its limit, read together; the IOmcu loop watchdog's section took it over 1,000
 docs/Safety-de.md | none | one page, as docs/Safety.md
@@ -72,7 +72,7 @@ docs/Nodes-de.md | none | one page, as docs/Nodes.md: the German text runs longe
 
 # Tests: one suite per module, with no cut that lands both halves under
 # 1,000 (F14).
-test/host/CMakeLists.txt | 1350 +-50 | the host build's one list of modules, libraries under test and suites; a module or suite adds a line
+test/host/CMakeLists.txt | 1400 +-50 | the host build's one list of modules, libraries under test and suites; a module or suite adds a line
 test/host/test_kst_port.c | none | F14: every measured cut leaves a half over 1,000
 test/host/test_kst_session.c | none | F14: the plan cut leaves 1,723 and 1,262
 test/host/test_kst_link.c | none | F14: the plan cut leaves 1,433

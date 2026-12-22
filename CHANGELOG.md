@@ -17,6 +17,24 @@ history is in git.
 - Carrier: the names of the J1 and J2 positions in release 0.24.0 and before `v0.24.1-rc1`
   (link protocol 4.48) are listed beside the current names.
 - MOTOR & ESC > BALANCE step 1 in German says that the person runs the motor.
+- CI: the coverage table per file is in the job summary and the `coverage` artifact of each
+  run and no longer in `STATUS.md`. The READMEs state the total in whole percent, and
+  `tools/coverage.py --check` fails when that is more than 1 percentage point from the
+  measurement, on a pull request as on `main`. The floors are unchanged. ctest runs in
+  parallel, and `tools/frame_cost.py --check` holds every ceiling in one measurement.
+- CI: the check `Web apps` reports on every pull request with the label `ci`. It passes when
+  no web part is touched, and fails when a web job that is needed failed, was cancelled or
+  was skipped.
+- Servo node, safety: a STOP beats every ARM, run, ACCEPT, card hold and ON
+  that reached the node before it. On a node that stood in STOPPED already,
+  an ARM taken from the queue in the same pass as the STOP (1 to 2ms) was
+  taken after it: a bonded central's ARM with APP MODE on started the switch
+  to ARMED, any other one opened the card. A SETMV, SOURCE, TRIP or CMD
+  written before the STOP does not go through the gate an ARM after it opens.
+- Servo node, safety: a SAFE no longer waits in the queue of 16 operations,
+  which dropped it when full while the node stayed ARMED. It is counted beside
+  the queue as a STOP is and drops the ARMs and ONs that came before it
+  ([The panel's link](docs/Nodes-servo.md#the-panels-link)).
 - Receivers read on a beta bench on 2026-12-22 with an image of main ee4484c49: a Graupner
   GR-16 set to SUMD with 10 channels, 10 channels with the transmitter's values, RATE 100Hz,
   BAD CRC 0, which confirms the CRC start value 0 of `protocols/sumd`; RX>PWM on SUMD,

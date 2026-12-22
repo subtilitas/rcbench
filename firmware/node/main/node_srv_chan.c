@@ -176,7 +176,7 @@ static void win_step(uint32_t now)
     }
 }
 
-void node_srv_chan_pump(bool ble_up, uint32_t now)
+void node_srv_chan_pump(bool ble_up, bool stop, uint32_t now)
 {
     const unsigned rep = atomic_exchange(&s_winrep, 0u);
     if (rep != 0u) {
@@ -194,6 +194,14 @@ void node_srv_chan_pump(bool ble_up, uint32_t now)
     nsw_op_t o;
     while (s_q != NULL && xQueueReceive(s_q, &o, 0) == pdTRUE) {
         (void)nsw_push(&s_win, o.op, o.a, o.b);
+    }
+    if (stop) {
+        /* An ARM taken after the STOP opens the gate again: what was
+         * written before the STOP does not go through it. */
+        taskENTER_CRITICAL(&s_cmd_mux);
+        const uint32_t cmd = s_cmd_seq;
+        taskEXIT_CRITICAL(&s_cmd_mux);
+        nsw_stop(&s_win, cmd);
     }
     /* Board 4's default: while no central keeps the node linked (the
      * start, a link's end, PANEL LOST, a STOP) every BENCH channel goes
@@ -235,14 +243,14 @@ static uint8_t write_keep(uint8_t page, uint8_t off, uint8_t n,
 }
 
 /**
- * @brief The oldest SETMV, SOURCE or PEAKS: judged now, then written.
+ * @brief The oldest SETMV, SOURCE or PEAKS: judged by its gate, then
+ *        written.
  * @param o   The operation.
- * @param now The clock.
  */
-static void do_chan(const nsw_op_t *o, uint32_t now)
+static void do_chan(const nsw_op_t *o)
 {
     const node_srv_view_t *v = node_srv_link_own();
-    const node_srv_pw_why_t gate = node_srv_link_gate(now);
+    const node_srv_pw_why_t gate = o->gate;
     uint8_t why = RCNODE_SOY_OK;
     uint8_t res = RCNODE_SOR_TAKEN;
     if (o->op == RCNODE_OP_SRV_SETMV) {
@@ -331,7 +339,8 @@ static void do_cmd(uint32_t now)
     s_cmd_ms = now;
     const node_srv_view_t *v = node_srv_link_own();
     uint16_t mask = 0u;
-    uint8_t why = nsw_judge_cmd(v, node_srv_link_gate(now), cmd, now - at, &mask);
+    const node_srv_pw_why_t gate = nsw_cmd_gate(&s_win, s_cmd_done, node_srv_link_gate(now));
+    uint8_t why = nsw_judge_cmd(v, gate, cmd, now - at, &mask);
     if (why != RCNODE_SOY_OK) {
         nsw_end(&s_win, RCNODE_OP_SRV_CMD, RCNODE_SOR_REFUSED, why);
         return;
@@ -399,15 +408,15 @@ static void lim_send(const node_srv_view_t *v)
 /**
  * @brief A TRIP's write: judged, written, the limits read back and
  *        reported at once.
- * @param o The operation.  @param now The clock.
+ * @param o The operation.
  */
-static void do_trip(const nsw_op_t *o, uint32_t now)
+static void do_trip(const nsw_op_t *o)
 {
     const node_srv_view_t *v = node_srv_link_own();
     nsw_lim_follow(&s_lim, v);
     uint16_t cur = 0u;
     const bool have = nsw_lim_get(&s_lim, o->a, &cur);
-    uint8_t why = nsw_judge_trip(v, node_srv_link_gate(now), have, cur, o->b);
+    uint8_t why = nsw_judge_trip(v, o->gate, have, cur, o->b);
     uint8_t res = RCNODE_SOR_REFUSED;
     if (why == RCNODE_SOY_OK) {
         res = node_srv_link_write(LINK_PAGE_POWER, (uint8_t)LINK_PW_CRIT_MA(o->a),
@@ -488,11 +497,11 @@ bool node_srv_chan_work(uint32_t now)
     if (lim_work(now)) {
         return true;
     }
-    if (!nsw_waits(&s_win, node_srv_link_own()) && nsw_pop(&s_win, &o)) {
+    if (!nsw_waits(&s_win, node_srv_link_own()) && nsw_pop(&s_win, node_srv_link_gate(now), &o)) {
         if (o.op == RCNODE_OP_SRV_TRIP) {
-            do_trip(&o, now);
+            do_trip(&o);
         } else {
-            do_chan(&o, now);
+            do_chan(&o);
         }
         return true;
     }
