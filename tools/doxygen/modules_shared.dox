@@ -1,0 +1,601 @@
+/* One \dir block for each module of the shared layer of the C reference:
+ * what the module does and which modules it uses.  Doxygen reads this file
+ * (Doxyfile, INPUT).
+ *
+ * The first paragraph of a block is the module's summary on its page and
+ * in the table of the main page (mainpage.dox).  The lines that start with
+ * "Uses:", "Used by:" and "Documentation:" are written by
+ * `tools/check_api_modules.py --update` from the `#include` lines and the
+ * module's README.md; edit the text above them.  The groups at the end of
+ * the file are written from the blocks too; they list each module under
+ * "Topics" and in the search.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/**
+ * @dir shared/artwork
+ * @brief Fetching a board's drawing from the IOmcu and keeping it in the panel's flash.
+ *
+ * The panel asks the IOmcu for the drawing once and keeps it, so the link is
+ * not needed to show the board again.
+ *
+ * Uses: \ref shared/link.
+ *
+ * Used by: \ref firmware/panel, \ref firmware/panel/components/art_flash.
+ */
+
+/**
+ * @dir shared/bench
+ * @brief The bench's model and the panel's half of every link page, with the programmers and the run log.
+ *
+ * `bench_state.h` holds the readings in the units a person reads. The
+ * `*_link.h` headers are the panel's side of one link page each (supply,
+ * sense, tone, programming ports, receiver pages). `kst_prog.h`,
+ * `hitec_prog.h`, `esc_prog.h` and `yge_prog.h` are the servo and ESC
+ * programmers; `log_writer.h` writes a run as CSV (comma-separated values).
+ *
+ * Uses: \ref protocols/dshot, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/openyge, \ref protocols/sbus, \ref protocols/witmotion, \ref shared/link, \ref shared/logfile, \ref shared/rxbus.
+ *
+ * Used by: \ref firmware/iomcu, \ref firmware/node, \ref firmware/panel, \ref shared/outputs, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/can
+ * @brief CAN (Controller Area Network) bit timing, the MCP2515 frame arithmetic, a transmit queue and the bus self-test.
+ *
+ * Callers pass the clock and the controller's registers; the module owns no
+ * hardware.
+ *
+ * Uses: \ref shared/link.
+ *
+ * Used by: \ref firmware/iomcu, \ref firmware/panel, \ref firmware/panel/components/can_twai, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/clock
+ * @brief The panel's wall clock: whether it holds a real date, the time zones SETUP offers and the NTP (Network Time Protocol) rules.
+ *
+ * Uses: no other module of this reference.
+ *
+ * Used by: \ref firmware/panel, \ref firmware/panel/components/wifi_access, \ref shared/logfile, \ref shared/ui, \ref shared/webaccess.
+ */
+
+/**
+ * @dir shared/devupd
+ * @brief The update of a wireless device (the Dial, a sensor node) from an image the panel carries, over Bluetooth LE (Low Energy).
+ *
+ * The transfer engine and its row on the UPDATES screen, the panel's
+ * Bluetooth LE client of an update, and the images fetched on demand.
+ *
+ * Uses: \ref protocols/bleota, \ref protocols/bleuart, \ref protocols/rcnode, \ref shared/fwupdate.
+ *
+ * Used by: \ref firmware/panel, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/dial
+ * @brief The faces of the M5Stack Dial and the Guition knob, and the bench's menu style for the touch nodes' small screens.
+ *
+ * A scene of strings, colours and ring ends is built from the panel's model
+ * and drawn into an RGB565 (16-bit red, green, blue) canvas. `nui.h` is the
+ * menu style of the node screens.
+ *
+ * Uses: \ref protocols/dialknob, \ref shared/gfx, \ref shared/ui.
+ *
+ * Used by: \ref firmware/dial, \ref firmware/node, \ref shared/ncore.
+ */
+
+/**
+ * @dir shared/esc
+ * @brief ESC (electronic speed controller) programming through its throttle-stick menu: profiles, the beep detector, a simulated ESC and the run.
+ *
+ * A profile says how to enter an ESC's menu and how it sounds a number. The
+ * profiles are built in or read from JSON (JavaScript Object Notation) on the card.
+ *
+ * Uses: no other module of this reference.
+ *
+ * Used by: \ref firmware/panel, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/files
+ * @brief The file manager's core on the SD (Secure Digital) card: names, rules, operations, a text buffer and a PNG encoder.
+ *
+ * The core reaches the card through a table of functions the caller supplies.
+ * It holds the FILES screen's panes, the rename of a run log, CRC-32
+ * (cyclic redundancy check) for the Wi-Fi page and the screenshot file.
+ *
+ * Uses: \ref shared/logfile.
+ *
+ * Used by: \ref firmware/panel, \ref firmware/panel/components/wifi_access, \ref shared/la_sr, \ref shared/plane, \ref shared/settings, \ref shared/ui, \ref shared/webaccess.
+ */
+
+/**
+ * @dir shared/fwupdate
+ * @brief The panel's firmware update: release numbers, image checks, the release signature, the install and the first start.
+ *
+ * It also holds the C6 radio's update and the IOmcu's two update slots on
+ * the RP2350 boot ROM.
+ *
+ * Uses: \ref shared/link, \ref shared/safety.
+ *
+ * Used by: \ref firmware/iomcu, \ref firmware/panel, \ref firmware/panel/components/c6_link, \ref firmware/panel/components/fw_ota, \ref firmware/panel/components/wifi_access, \ref shared/devupd, \ref shared/prnfiles, \ref shared/ui, \ref shared/webaccess.
+ */
+
+/**
+ * @dir shared/gfx
+ * @brief The RGB565 (16-bit red, green, blue) rasteriser with no dependencies: shapes, text, sprites, rings and damage tracking.
+ *
+ * Nothing in the module touches ESP-IDF, FreeRTOS or hardware, so the host
+ * suite renders every screen.
+ *
+ * Uses: no other module of this reference.
+ *
+ * Used by: \ref firmware/dial, \ref firmware/node, \ref firmware/panel, \ref firmware/panel/components/display, \ref firmware/panel/components/gt911, \ref shared/dial, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/la_sr
+ * @brief A logic analyser (LA) capture fetched over the link and written as a sigrok session file on the card.
+ *
+ * Uses: \ref shared/files, \ref shared/logfile, \ref shared/outputs, \ref shared/webaccess.
+ *
+ * Used by: \ref firmware/panel.
+ */
+
+/**
+ * @dir shared/ledstrip
+ * @brief The display node's LED strip light: colour ramp, brightness, modes and the 0.80A current cap.
+ *
+ * Uses: no other module of this reference.
+ *
+ * Used by: \ref firmware/node.
+ */
+
+/**
+ * @dir shared/link
+ * @brief The link between the panel and the IOmcu: the page map, framing on UART and CAN, the polling host and the answering device.
+ *
+ * A page is a window of up to `LINK_MAX_REGS` 16-bit registers with one
+ * function. `link_pages.h` is the page map; `link_host.h` is the panel's
+ * half and `link_dev.h` the IOmcu's. The module also holds the IOmcu's
+ * update pages and the bring-up diagnosis.
+ *
+ * Uses: \ref shared/mstime.
+ *
+ * Used by: \ref firmware/iomcu, \ref firmware/node, \ref firmware/panel, \ref firmware/panel/components/can_twai, \ref firmware/rpbb, \ref shared/artwork, \ref shared/bench, \ref shared/can, \ref shared/fwupdate, \ref shared/outputs, \ref shared/rsn9, \ref shared/safety, \ref shared/settings, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/logfile
+ * @brief The files the bench writes and reads on the SD (Secure Digital) card: run logs, servo folders, the fault log and LOGS' figures.
+ *
+ * It names the card's folders, numbers the runs, parses and plots CSV
+ * (comma-separated values) files and keeps the active servo.
+ *
+ * Uses: \ref shared/clock.
+ *
+ * Used by: \ref firmware/panel, \ref firmware/panel/components/storage, \ref shared/bench, \ref shared/files, \ref shared/la_sr, \ref shared/plane, \ref shared/ui, \ref shared/webaccess.
+ */
+
+/**
+ * @dir shared/mstime
+ * @brief Wrap-safe comparisons of a 32-bit millisecond counter.
+ *
+ * The counter wraps after 49.7 days.
+ *
+ * Uses: no other module of this reference.
+ *
+ * Used by: \ref firmware/node, \ref shared/link, \ref shared/rsn9, \ref shared/safety, \ref shared/servo, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/ncore
+ * @brief The node core's decisions that need no hardware: roles, power policy, the status LED, the latch and the settings records.
+ *
+ * The sensor nodes and the Dial run these rules; `firmware/nodecore` wires
+ * them to the hardware.
+ *
+ * Uses: \ref shared/dial.
+ *
+ * Used by: \ref firmware/node, \ref firmware/nodecore.
+ */
+
+/**
+ * @dir shared/outputs
+ * @brief The IOmcu's side of the link pages, the output bank and its bindings, and the ports for the programming protocols.
+ *
+ * `outputs.h` is the intermediary every output goes through: arming,
+ * clamping, slew and the silence timeout, with a protocol as a driver behind
+ * it. The `*_page.h` headers are the IOmcu's half of the link pages. The
+ * module runs on the IOmcu and in the host simulator.
+ *
+ * Uses: \ref protocols/dshot, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/la, \ref protocols/openyge, \ref protocols/passthru, \ref protocols/pdmini, \ref protocols/phase_tap, \ref protocols/rxuart, \ref protocols/sbus, \ref shared/bench, \ref shared/link, \ref shared/rxbus, \ref shared/sense, \ref shared/servo.
+ *
+ * Used by: \ref firmware/iomcu, \ref firmware/node, \ref firmware/panel, \ref shared/la_sr, \ref shared/rsn9, \ref shared/settings, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/plane
+ * @brief A plane's set-up: its type and counts, its servo positions, RUDDER AUTO's goals and the plane's file.
+ *
+ * Uses: \ref protocols/bleuart, \ref shared/files, \ref shared/logfile, \ref shared/servo.
+ *
+ * Used by: no other module of this reference.
+ */
+
+/**
+ * @dir shared/prnfiles
+ * @brief The printer files of a release: the signed bundle, read strictly, and the card files it writes.
+ *
+ * Uses: \ref protocols/prnengine, \ref shared/fwupdate.
+ *
+ * Used by: \ref firmware/panel.
+ */
+
+/**
+ * @dir shared/rsn9
+ * @brief The rsn9 carrier's rail controller, POWER page and programming sessions wired together.
+ *
+ * Board 4 of the remote servo node is an RP2354B on the carrier. The module
+ * holds every decision of its IOmcu image that needs no hardware.
+ *
+ * Uses: \ref protocols/tps55285, \ref shared/link, \ref shared/mstime, \ref shared/outputs.
+ *
+ * Used by: \ref firmware/iomcu.
+ */
+
+/**
+ * @dir shared/rxbus
+ * @brief One receiver bus behind one interface: bytes in, frames out, with decoders for S.BUS, CRSF, EX Bus, SUMD and PPM.
+ *
+ * Uses: \ref protocols/crsf, \ref protocols/exbus, \ref protocols/ppmin, \ref protocols/sbus, \ref protocols/sumd.
+ *
+ * Used by: \ref firmware/panel, \ref shared/bench, \ref shared/outputs, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/safety
+ * @brief The safety policy: when the bench may arm, the rule for an error, the heartbeat, the watchdogs and the STOP latch.
+ *
+ * Policy only. The module owns no touch driver, link or task; the control
+ * task and the IOmcu call it.
+ *
+ * Uses: \ref shared/link, \ref shared/mstime.
+ *
+ * Used by: \ref firmware/iomcu, \ref firmware/node, \ref firmware/panel, \ref shared/fwupdate, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/scanner
+ * @brief The QR scanner's command protocol, its serial stream split into code lines and its setup codes.
+ *
+ * Uses: no other module of this reference.
+ *
+ * Used by: \ref firmware/panel, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/sense
+ * @brief The sensor bus: register codecs and drivers of the current monitors, accelerometers and temperature sensors, and the IOmcu's sampling schedule.
+ *
+ * Supported parts include the INA228, INA3221, AS5600, ADXL345, QMI8658, TCA9554 and
+ * TMP1075. The drivers reach the bus through `sense_bus.h`.
+ *
+ * Uses: \ref protocols/i2c_txq, \ref shared/servo.
+ *
+ * Used by: \ref firmware/iomcu, \ref firmware/node, \ref shared/outputs, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/servo
+ * @brief The automatic servo test and the servo runs: limit search, move timing, ramp, sweep, sync and RUDDER AUTO.
+ *
+ * Uses: \ref shared/mstime.
+ *
+ * Used by: \ref firmware/panel, \ref shared/outputs, \ref shared/plane, \ref shared/sense, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/settings
+ * @brief The panel's settings: a typed schema, persistence, the settings file and the backups on the card.
+ *
+ * Uses: \ref shared/files, \ref shared/link, \ref shared/outputs.
+ *
+ * Used by: \ref firmware/panel, \ref firmware/panel/components/settings_nvs, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/touch
+ * @brief Touch input without hardware: coordinate mapping, press and release tracking, and the controllers' point formats.
+ *
+ * The module covers the GT911 with a touch injector merged in, the
+ * CST816 and the FT5x06.
+ *
+ * Uses: no other module of this reference.
+ *
+ * Used by: \ref firmware/nodecore, \ref firmware/panel, \ref firmware/panel/components/gt911, \ref shared/ui.
+ */
+
+/**
+ * @dir shared/ui
+ * @brief The panel's screens and widgets, drawn with `shared/gfx` and driven by touch events.
+ *
+ * `ui_screen.h` is the screen router: it owns the status band with STOP and
+ * gives each screen a sub-canvas. The module is pure C with no ESP-IDF, so
+ * the host suite renders every screen. File names start with the screen's
+ * name (`servo_`, `log_`, `esc_`, `upd_`, `srvn_`, `motor_`, `hitec_`).
+ *
+ * Uses: \ref protocols/bleuart, \ref protocols/dialknob, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/openyge, \ref protocols/pdmini, \ref protocols/prnengine, \ref protocols/rcnode, \ref protocols/sbus, \ref protocols/supvan, \ref protocols/witmotion, \ref shared/bench, \ref shared/can, \ref shared/clock, \ref shared/devupd, \ref shared/esc, \ref shared/files, \ref shared/fwupdate, \ref shared/gfx, \ref shared/link, \ref shared/logfile, \ref shared/mstime, \ref shared/outputs, \ref shared/rxbus, \ref shared/safety, \ref shared/scanner, \ref shared/sense, \ref shared/servo, \ref shared/settings, \ref shared/touch, \ref shared/vibe.
+ *
+ * Used by: \ref firmware/node, \ref firmware/panel, \ref shared/dial.
+ */
+
+/**
+ * @dir shared/vibe
+ * @brief The balance measurement: the balance node's signal processing and the panel's corrections from measured runs.
+ *
+ * Uses: no other module of this reference.
+ *
+ * Used by: \ref firmware/node, \ref shared/ui.
+ *
+ * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/shared/vibe/README.md)
+ */
+
+/**
+ * @dir shared/webaccess
+ * @brief The Wi-Fi page: its file API, request guard, ZIP of the card, mDNS name and the panel's release fetch.
+ *
+ * Uses: \ref shared/clock, \ref shared/files, \ref shared/fwupdate, \ref shared/logfile.
+ *
+ * Used by: \ref firmware/panel, \ref firmware/panel/components/wifi_access, \ref shared/la_sr.
+ */
+
+/* BEGIN GROUPS (written by tools/check_api_modules.py --update) */
+/**
+ * @defgroup grp_shared shared
+ * @brief Logic of the panel and the IOmcu that the host suite runs without hardware.
+ */
+
+/**
+ * @defgroup grp_shared_artwork shared/artwork
+ * @ingroup grp_shared
+ * @brief Fetching a board's drawing from the IOmcu and keeping it in the panel's flash.
+ *
+ * The module's folder: \ref shared/artwork.
+ */
+
+/**
+ * @defgroup grp_shared_bench shared/bench
+ * @ingroup grp_shared
+ * @brief The bench's model and the panel's half of every link page, with the programmers and the run log.
+ *
+ * The module's folder: \ref shared/bench.
+ */
+
+/**
+ * @defgroup grp_shared_can shared/can
+ * @ingroup grp_shared
+ * @brief CAN (Controller Area Network) bit timing, the MCP2515 frame arithmetic, a transmit queue and the bus self-test.
+ *
+ * The module's folder: \ref shared/can.
+ */
+
+/**
+ * @defgroup grp_shared_clock shared/clock
+ * @ingroup grp_shared
+ * @brief The panel's wall clock: whether it holds a real date, the time zones SETUP offers and the NTP (Network Time Protocol) rules.
+ *
+ * The module's folder: \ref shared/clock.
+ */
+
+/**
+ * @defgroup grp_shared_devupd shared/devupd
+ * @ingroup grp_shared
+ * @brief The update of a wireless device (the Dial, a sensor node) from an image the panel carries, over Bluetooth LE (Low Energy).
+ *
+ * The module's folder: \ref shared/devupd.
+ */
+
+/**
+ * @defgroup grp_shared_dial shared/dial
+ * @ingroup grp_shared
+ * @brief The faces of the M5Stack Dial and the Guition knob, and the bench's menu style for the touch nodes' small screens.
+ *
+ * The module's folder: \ref shared/dial.
+ */
+
+/**
+ * @defgroup grp_shared_esc shared/esc
+ * @ingroup grp_shared
+ * @brief ESC (electronic speed controller) programming through its throttle-stick menu: profiles, the beep detector, a simulated ESC and the run.
+ *
+ * The module's folder: \ref shared/esc.
+ */
+
+/**
+ * @defgroup grp_shared_files shared/files
+ * @ingroup grp_shared
+ * @brief The file manager's core on the SD (Secure Digital) card: names, rules, operations, a text buffer and a PNG encoder.
+ *
+ * The module's folder: \ref shared/files.
+ */
+
+/**
+ * @defgroup grp_shared_fwupdate shared/fwupdate
+ * @ingroup grp_shared
+ * @brief The panel's firmware update: release numbers, image checks, the release signature, the install and the first start.
+ *
+ * The module's folder: \ref shared/fwupdate.
+ */
+
+/**
+ * @defgroup grp_shared_gfx shared/gfx
+ * @ingroup grp_shared
+ * @brief The RGB565 (16-bit red, green, blue) rasteriser with no dependencies: shapes, text, sprites, rings and damage tracking.
+ *
+ * The module's folder: \ref shared/gfx.
+ */
+
+/**
+ * @defgroup grp_shared_la_sr shared/la_sr
+ * @ingroup grp_shared
+ * @brief A logic analyser (LA) capture fetched over the link and written as a sigrok session file on the card.
+ *
+ * The module's folder: \ref shared/la_sr.
+ */
+
+/**
+ * @defgroup grp_shared_ledstrip shared/ledstrip
+ * @ingroup grp_shared
+ * @brief The display node's LED strip light: colour ramp, brightness, modes and the 0.80A current cap.
+ *
+ * The module's folder: \ref shared/ledstrip.
+ */
+
+/**
+ * @defgroup grp_shared_link shared/link
+ * @ingroup grp_shared
+ * @brief The link between the panel and the IOmcu: the page map, framing on UART and CAN, the polling host and the answering device.
+ *
+ * The module's folder: \ref shared/link.
+ */
+
+/**
+ * @defgroup grp_shared_logfile shared/logfile
+ * @ingroup grp_shared
+ * @brief The files the bench writes and reads on the SD (Secure Digital) card: run logs, servo folders, the fault log and LOGS' figures.
+ *
+ * The module's folder: \ref shared/logfile.
+ */
+
+/**
+ * @defgroup grp_shared_mstime shared/mstime
+ * @ingroup grp_shared
+ * @brief Wrap-safe comparisons of a 32-bit millisecond counter.
+ *
+ * The module's folder: \ref shared/mstime.
+ */
+
+/**
+ * @defgroup grp_shared_ncore shared/ncore
+ * @ingroup grp_shared
+ * @brief The node core's decisions that need no hardware: roles, power policy, the status LED, the latch and the settings records.
+ *
+ * The module's folder: \ref shared/ncore.
+ */
+
+/**
+ * @defgroup grp_shared_outputs shared/outputs
+ * @ingroup grp_shared
+ * @brief The IOmcu's side of the link pages, the output bank and its bindings, and the ports for the programming protocols.
+ *
+ * The module's folder: \ref shared/outputs.
+ */
+
+/**
+ * @defgroup grp_shared_plane shared/plane
+ * @ingroup grp_shared
+ * @brief A plane's set-up: its type and counts, its servo positions, RUDDER AUTO's goals and the plane's file.
+ *
+ * The module's folder: \ref shared/plane.
+ */
+
+/**
+ * @defgroup grp_shared_prnfiles shared/prnfiles
+ * @ingroup grp_shared
+ * @brief The printer files of a release: the signed bundle, read strictly, and the card files it writes.
+ *
+ * The module's folder: \ref shared/prnfiles.
+ */
+
+/**
+ * @defgroup grp_shared_rsn9 shared/rsn9
+ * @ingroup grp_shared
+ * @brief The rsn9 carrier's rail controller, POWER page and programming sessions wired together.
+ *
+ * The module's folder: \ref shared/rsn9.
+ */
+
+/**
+ * @defgroup grp_shared_rxbus shared/rxbus
+ * @ingroup grp_shared
+ * @brief One receiver bus behind one interface: bytes in, frames out, with decoders for S.BUS, CRSF, EX Bus, SUMD and PPM.
+ *
+ * The module's folder: \ref shared/rxbus.
+ */
+
+/**
+ * @defgroup grp_shared_safety shared/safety
+ * @ingroup grp_shared
+ * @brief The safety policy: when the bench may arm, the rule for an error, the heartbeat, the watchdogs and the STOP latch.
+ *
+ * The module's folder: \ref shared/safety.
+ */
+
+/**
+ * @defgroup grp_shared_scanner shared/scanner
+ * @ingroup grp_shared
+ * @brief The QR scanner's command protocol, its serial stream split into code lines and its setup codes.
+ *
+ * The module's folder: \ref shared/scanner.
+ */
+
+/**
+ * @defgroup grp_shared_sense shared/sense
+ * @ingroup grp_shared
+ * @brief The sensor bus: register codecs and drivers of the current monitors, accelerometers and temperature sensors, and the IOmcu's sampling schedule.
+ *
+ * The module's folder: \ref shared/sense.
+ */
+
+/**
+ * @defgroup grp_shared_servo shared/servo
+ * @ingroup grp_shared
+ * @brief The automatic servo test and the servo runs: limit search, move timing, ramp, sweep, sync and RUDDER AUTO.
+ *
+ * The module's folder: \ref shared/servo.
+ */
+
+/**
+ * @defgroup grp_shared_settings shared/settings
+ * @ingroup grp_shared
+ * @brief The panel's settings: a typed schema, persistence, the settings file and the backups on the card.
+ *
+ * The module's folder: \ref shared/settings.
+ */
+
+/**
+ * @defgroup grp_shared_touch shared/touch
+ * @ingroup grp_shared
+ * @brief Touch input without hardware: coordinate mapping, press and release tracking, and the controllers' point formats.
+ *
+ * The module's folder: \ref shared/touch.
+ */
+
+/**
+ * @defgroup grp_shared_ui shared/ui
+ * @ingroup grp_shared
+ * @brief The panel's screens and widgets, drawn with `shared/gfx` and driven by touch events.
+ *
+ * The module's folder: \ref shared/ui.
+ */
+
+/**
+ * @defgroup grp_shared_vibe shared/vibe
+ * @ingroup grp_shared
+ * @brief The balance measurement: the balance node's signal processing and the panel's corrections from measured runs.
+ *
+ * The module's folder: \ref shared/vibe.
+ */
+
+/**
+ * @defgroup grp_shared_webaccess shared/webaccess
+ * @ingroup grp_shared
+ * @brief The Wi-Fi page: its file API, request guard, ZIP of the card, mDNS name and the panel's release fetch.
+ *
+ * The module's folder: \ref shared/webaccess.
+ */
+
+/* END GROUPS */

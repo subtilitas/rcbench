@@ -36,14 +36,16 @@ def block(module, brief="Does a thing.", extra=""):
     return f"/**\n * @dir {module}\n * @brief {brief}\n{extra} */\n\n"
 
 
-def make_repo(tmp_path, sources, blocks, readmes=()):
+def make_repo(tmp_path, sources, modules, readmes=(), extra=""):
     """Write a scratch repository with its Doxyfile and module pages.
 
     Args:
         tmp_path: The directory to make it in.
         sources: Source paths mapped to their text.
-        blocks: The text of modules.dox after its header.
+        modules: The folders that get a `@dir` block, in the file of their
+            layer.
         readmes: Folders that get a README.md.
+        extra: Text added to the end of the shared layer's blocks.
 
     Returns:
         The repository root; its files are tracked.
@@ -51,9 +53,13 @@ def make_repo(tmp_path, sources, blocks, readmes=()):
     root = tmp_path / "repo"
     files = dict(sources)
     files["Doxyfile"] = DOXYFILE
-    files["tools/doxygen/modules.dox"] = (
-        "/* header */\n\n" + blocks
-        + "/* BEGIN GROUPS (written by the tool) */\n/* END GROUPS */\n")
+    for layer, path in cam.MODULE_FILES.items():
+        mine = "".join(block(m) for m in modules
+                       if cam.layer_of(m) == layer)
+        files[path.as_posix()] = (
+            "/* header */\n\n" + mine + (extra if layer == "shared" else "")
+            + "/* BEGIN GROUPS (written by the tool) */\n"
+            "/* END GROUPS */\n")
     files["tools/doxygen/mainpage.dox"] = MAINPAGE
     for folder in readmes:
         files[f"{folder}/README.md"] = "# x\n"
@@ -66,6 +72,33 @@ def make_repo(tmp_path, sources, blocks, readmes=()):
     return root
 
 
+def module_text(root):
+    """Read the module files of a scratch repository.
+
+    Args:
+        root: The repository root.
+
+    Returns:
+        The text of the three module files, one after the other.
+    """
+    return "".join((root / path).read_text(encoding="utf-8")
+                   for path in cam.MODULE_FILES.values())
+
+
+def block_of(text, module):
+    """Cut one module's `@dir` block out of the module files' text.
+
+    Args:
+        text: The text from module_text().
+        module: The module's folder.
+
+    Returns:
+        The block, from its `@dir` line to its end.
+    """
+    start = text.index(f"@dir {module}\n")
+    return text[start:text.index("*/", start)]
+
+
 SOURCES = {
     "protocols/sbus/include/sbus.h": "int sbus_a(void);\n",
     "shared/rxbus/include/rxbus.h": '#include "sbus.h"\n',
@@ -73,9 +106,8 @@ SOURCES = {
     "firmware/panel/main/panel.c": '#include "rxbus.h"\n#include "sbus.h"\n',
     "firmware/panel/components/gt911/gt911.c": "int x;\n",
 }
-BLOCKS = "".join(block(m) for m in (
-    "protocols/sbus", "shared/rxbus", "firmware/panel",
-    "firmware/panel/components/gt911"))
+MODULES = ("protocols/sbus", "shared/rxbus", "firmware/panel",
+           "firmware/panel/components/gt911")
 
 
 def test_the_module_of_a_file():
@@ -89,28 +121,27 @@ def test_the_module_of_a_file():
     assert cam.module_of(
         "testbench/touch-injector/core/injector.c"
     ) == "testbench/touch-injector/core"
-    assert cam.module_of("tools/doxygen/modules.dox") is None
+    assert cam.module_of("tools/doxygen/modules_shared.dox") is None
 
 
 def test_update_writes_uses_and_used_by(tmp_path):
     """The lines come from the include lines of the files."""
-    root = make_repo(tmp_path, SOURCES, BLOCKS)
+    root = make_repo(tmp_path, SOURCES, MODULES)
     assert cam.main(["--root", str(root), "--check"]) == 1
     assert cam.main(["--root", str(root), "--update"]) == 0
-    text = (root / cam.MODULES_DOX).read_text(encoding="utf-8")
-    sbus = text[text.index("@dir protocols/sbus"):text.index("@dir shared")]
+    text = module_text(root)
+    sbus = block_of(text, "protocols/sbus")
     assert " * Uses: no other module of this reference." in sbus
     assert (" * Used by: \\ref firmware/panel, \\ref shared/rxbus."
             in sbus)
-    panel = text[text.index("@dir firmware/panel\n"):
-                 text.index("@dir firmware/panel/comp")]
+    panel = block_of(text, "firmware/panel")
     assert (" * Uses: \\ref protocols/sbus, \\ref shared/rxbus." in panel)
     assert cam.main(["--root", str(root), "--check"]) == 0
 
 
 def test_update_writes_the_tables_of_the_main_page(tmp_path):
     """The table of a layer holds each module's brief."""
-    root = make_repo(tmp_path, SOURCES, BLOCKS)
+    root = make_repo(tmp_path, SOURCES, MODULES)
     cam.main(["--root", str(root), "--update"])
     main = (root / cam.MAINPAGE_DOX).read_text(encoding="utf-8")
     assert "| \\ref protocols/sbus | Does a thing. |" in main
@@ -120,9 +151,9 @@ def test_update_writes_the_tables_of_the_main_page(tmp_path):
 
 def test_update_writes_a_group_for_each_layer_and_module(tmp_path):
     """The groups are the module list of "Topics" and of the search."""
-    root = make_repo(tmp_path, SOURCES, BLOCKS)
+    root = make_repo(tmp_path, SOURCES, MODULES)
     cam.main(["--root", str(root), "--update"])
-    text = (root / cam.MODULES_DOX).read_text(encoding="utf-8")
+    text = module_text(root)
     groups = text[text.index("/* BEGIN GROUPS"):]
     assert "@defgroup grp_shared shared\n" in groups
     assert ("@defgroup grp_shared_rxbus shared/rxbus\n"
@@ -136,9 +167,9 @@ def test_update_writes_a_group_for_each_layer_and_module(tmp_path):
 
 def test_a_changed_brief_makes_the_table_stale(tmp_path):
     """--check fails when the table is not the blocks'."""
-    root = make_repo(tmp_path, SOURCES, BLOCKS)
+    root = make_repo(tmp_path, SOURCES, MODULES)
     cam.main(["--root", str(root), "--update"])
-    path = root / cam.MODULES_DOX
+    path = root / cam.MODULE_FILES["shared"]
     path.write_text(path.read_text(encoding="utf-8").replace(
         "Does a thing.", "Does another thing.", 1), encoding="utf-8")
     assert cam.main(["--root", str(root), "--check"]) == 1
@@ -146,32 +177,42 @@ def test_a_changed_brief_makes_the_table_stale(tmp_path):
 
 def test_a_module_without_a_block_fails(tmp_path, capsys):
     """A new folder of sources needs its page."""
-    blocks = BLOCKS.replace(block("shared/rxbus"), "")
-    root = make_repo(tmp_path, SOURCES, blocks)
+    root = make_repo(tmp_path, SOURCES,
+                     [m for m in MODULES if m != "shared/rxbus"])
     assert cam.main(["--root", str(root), "--check"]) == 1
     assert "no @dir block for shared/rxbus" in capsys.readouterr().out
 
 
 def test_a_block_for_no_module_fails(tmp_path, capsys):
     """A page for a folder that is gone or reads no source."""
-    root = make_repo(tmp_path, SOURCES, BLOCKS + block("shared/gone"))
+    root = make_repo(tmp_path, SOURCES, MODULES, extra=block("shared/gone"))
     assert cam.main(["--root", str(root), "--check"]) == 1
     assert "@dir shared/gone is no module" in capsys.readouterr().out
 
 
+def test_a_block_in_the_file_of_another_layer_fails(tmp_path, capsys):
+    """Each layer's blocks are in the layer's own file."""
+    root = make_repo(tmp_path, SOURCES, [m for m in MODULES
+                                         if m != "protocols/sbus"],
+                     extra=block("protocols/sbus"))
+    assert cam.main(["--root", str(root), "--check"]) == 1
+    assert ("@dir protocols/sbus is a module of protocols, not of shared"
+            in capsys.readouterr().out)
+
+
 def test_a_block_without_a_brief_fails(tmp_path, capsys):
     """The summary line is the page's purpose."""
-    blocks = BLOCKS.replace("@brief Does a thing.", "Does a thing.", 1)
-    root = make_repo(tmp_path, SOURCES, blocks)
+    bare = "/**\n * @dir shared/rxbus\n * Does a thing.\n */\n"
+    root = make_repo(tmp_path, SOURCES, MODULES, extra=bare)
     assert cam.main(["--root", str(root), "--check"]) == 1
     assert "has no @brief" in capsys.readouterr().out
 
 
 def test_a_readme_is_linked(tmp_path):
     """A module with a README.md gets its Documentation line."""
-    root = make_repo(tmp_path, SOURCES, BLOCKS, readmes=["protocols/sbus"])
+    root = make_repo(tmp_path, SOURCES, MODULES, readmes=["protocols/sbus"])
     cam.main(["--root", str(root), "--update"])
-    text = (root / cam.MODULES_DOX).read_text(encoding="utf-8")
+    text = module_text(root)
     assert (" * Documentation: [README](" + cam.REPO_URL
             + "/protocols/sbus/README.md)") in text
     assert text.count("Documentation:") == 1
@@ -183,7 +224,7 @@ def test_a_lower_layer_that_includes_a_higher_one_fails(tmp_path, capsys):
     sources["protocols/sbus/sbus.c"] = '#include "rxbus.h"\n'
     sources["shared/rxbus/rxbus_x.c"] = '#include "panel.h"\n'
     sources["firmware/panel/main/panel.h"] = "int p;\n"
-    root = make_repo(tmp_path, sources, BLOCKS)
+    root = make_repo(tmp_path, sources, MODULES)
     cam.main(["--root", str(root), "--update"])
     assert cam.main(["--root", str(root), "--check"]) == 1
     out = capsys.readouterr().out
@@ -195,7 +236,7 @@ def test_a_header_two_modules_own_fails_for_a_third(tmp_path, capsys):
     """An include that two modules satisfy has no one answer."""
     sources = dict(SOURCES)
     sources["shared/rxbus/include/sbus.h"] = "int twin;\n"
-    root = make_repo(tmp_path, sources, BLOCKS)
+    root = make_repo(tmp_path, sources, MODULES)
     cam.main(["--root", str(root), "--update"])
     assert cam.main(["--root", str(root), "--check"]) == 1
     assert 'firmware/panel/main/panel.c: #include "sbus.h" is in' \

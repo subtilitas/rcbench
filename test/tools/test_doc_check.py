@@ -419,7 +419,7 @@ def test_the_doxyfile_reader_joins_continued_lines_and_appends(tmp_path):
     ("firmware/iomcu/build-x/a.c", False),
     ("test/host/test_arming.c", False),
     ("shared/safety/README.md", False),
-    ("tools/doxygen/modules.dox", False),
+    ("tools/doxygen/modules_shared.dox", False),
     ("tools/doxygen/mainpage.dox", False),
 ])
 def test_the_doxyfile_reads_the_sources_and_leaves_out_generated_ones(
@@ -442,7 +442,8 @@ def test_the_doxyfile_reads_the_module_pages_as_input():
     settings = dc.read_doxyfile(REPO / "Doxyfile")
     assert "tools/doxygen" in settings["INPUT"]
     assert "*.dox" in settings["FILE_PATTERNS"]
-    for name in ("modules.dox", "mainpage.dox"):
+    for name in ("modules_shared.dox", "modules_protocols.dox",
+                 "modules_firmware.dox", "mainpage.dox"):
         assert (REPO / "tools" / "doxygen" / name).is_file()
         assert not dc.in_scope(f"tools/doxygen/{name}", settings)
 

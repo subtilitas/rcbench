@@ -1,6 +1,7 @@
 /* The main page of the C reference (Doxyfile, INPUT).  The module tables
  * between the BEGIN and END marks are written by
- * `tools/check_api_modules.py --update` from modules.dox.
+ * `tools/check_api_modules.py --update` from the `@dir` blocks of the three
+ * module files.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -494,7 +494,8 @@ Two more checks keep the comments true to the tree. Both run in CI beside
   name the SDK's symbols and files. Name a thing that lives outside the tree with the
   system it belongs to ("ESP-IDF's `app_startup.c`").
 - `tools/check_api_modules.py --check` holds the module pages of the
-  reference. `tools/doxygen/modules.dox` has one `@dir` block for each
+  reference. `tools/doxygen/modules_shared.dox`, `modules_protocols.dox` and
+  `modules_firmware.dox` have one `@dir` block for each
   module folder (`shared/<name>`, `protocols/<name>`, `firmware/<name>`,
   each component of `firmware/panel/components/`): a summary of at most
   25 words and, where the module needs it, a short paragraph. The

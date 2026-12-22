@@ -2,10 +2,11 @@
 """Hold the module pages of the C reference to the tree.
 
 The reference (Doxygen, the Doxyfile at the repository root) has a main page
-and a page for each module.  The text is in tools/doxygen/: modules.dox has
-one `@dir` block for each module folder, mainpage.dox the layers and the
-tables of modules.  This tool keeps what can be read from the code out of
-the hand-written text:
+and a page for each module.  The text is in tools/doxygen/:
+modules_shared.dox, modules_protocols.dox and modules_firmware.dox have one
+`@dir` block for each module folder of their layer, mainpage.dox the layers
+and the tables of modules.  This tool keeps what can be read from the code
+out of the hand-written text:
 
 - the modules are the folders that hold the C sources Doxygen reads:
   `shared/<name>`, `protocols/<name>`, `firmware/<name>`,
@@ -15,8 +16,8 @@ the hand-written text:
 - the lines "Uses:", "Used by:" and "Documentation:" at the end of each
   block come from the `#include "x.h"` lines of the module's files and from
   its README.md; the tables of mainpage.dox and the groups at the end of
-  modules.dox (the "Topics" of the reference, which its search lists) come
-  from the blocks' briefs;
+  each layer's file (the "Topics" of the reference, which its search
+  lists) come from the blocks' briefs;
 - the three layers of the picture on the main page hold: a file in
   `protocols/` includes no header of `shared/` or `firmware/`, and a file
   in `shared/` includes no header of `firmware/`.
@@ -42,8 +43,11 @@ import sys
 import doc_check
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-MODULES_DOX = pathlib.Path("tools") / "doxygen" / "modules.dox"
-MAINPAGE_DOX = pathlib.Path("tools") / "doxygen" / "mainpage.dox"
+DOXYGEN_DIR = pathlib.Path("tools") / "doxygen"
+# One page file for each layer; a module's block is in its layer's file.
+MODULE_FILES = {layer: DOXYGEN_DIR / f"modules_{layer}.dox"
+                for layer in ("shared", "protocols", "firmware")}
+MAINPAGE_DOX = DOXYGEN_DIR / "mainpage.dox"
 REPO_URL = "https://github.com/subtilitas/rcbench/blob/main"
 
 # The layers of mainpage.dox, in the order of its tables, with the title of
@@ -180,7 +184,7 @@ def layer_problems(uses: dict[str, set[str]]) -> list[str]:
 
 
 def read_blocks(text: str) -> dict[str, str]:
-    """Read the `@dir` blocks of modules.dox.
+    """Read the `@dir` blocks of a module file.
 
     Args:
         text: The file's text.
@@ -266,7 +270,7 @@ def table(modules: list[str], blocks: dict[str, str]) -> list[str]:
 
     Args:
         modules: The layer's modules.
-        blocks: The blocks of modules.dox.
+        blocks: The blocks of the module files.
 
     Returns:
         The table's lines, each starting ` * `.
@@ -289,37 +293,37 @@ def group_name(module: str) -> str:
     return "grp_" + re.sub(r"[^A-Za-z0-9]+", "_", module)
 
 
-def groups(blocks: dict[str, str]) -> str:
-    """Write the groups of the layers and the modules.
+def groups(layer: str, blocks: dict[str, str]) -> str:
+    """Write the groups of a layer and its modules.
 
     Args:
-        blocks: The blocks of modules.dox that name a module.
+        layer: "shared", "protocols" or "firmware".
+        blocks: The blocks of the layer's file.
 
     Returns:
-        The text between the group marks: one `@defgroup` for each layer
+        The text between the group marks: one `@defgroup` for the layer
         and one for each module, whose summary is the module's.
     """
-    out = []
-    for layer, _title in LAYERS:
-        out.append(f"/**\n * @defgroup {group_name(layer)} {layer}\n"
-                   f" * @brief {LAYER_BRIEFS[layer]}\n */\n")
-        for module in sorted(m for m in blocks if layer_of(m) == layer):
-            out.append(f"/**\n * @defgroup {group_name(module)} {module}\n"
-                       f" * @ingroup {group_name(layer)}\n"
-                       f" * @brief {brief_of(blocks[module])}\n *\n"
-                       f" * The module's folder: \\ref {module}.\n */\n")
+    out = [f"/**\n * @defgroup {group_name(layer)} {layer}\n"
+           f" * @brief {LAYER_BRIEFS[layer]}\n */\n"]
+    for module in sorted(blocks):
+        out.append(f"/**\n * @defgroup {group_name(module)} {module}\n"
+                   f" * @ingroup {group_name(layer)}\n"
+                   f" * @brief {brief_of(blocks[module])}\n *\n"
+                   f" * The module's folder: \\ref {module}.\n */\n")
     return "\n".join(out)
 
 
-def render(root: pathlib.Path) -> tuple[str, str, list[str]]:
-    """Compute the two files as they should be, and the problems found.
+def render(root: pathlib.Path
+           ) -> tuple[dict[pathlib.Path, str], list[str]]:
+    """Compute the generated files as they should be, and the problems found.
 
     Args:
         root: The repository root.
 
     Returns:
-        The text of modules.dox, the text of mainpage.dox and the problems
-        that no rewrite fixes.
+        The text of each file of tools/doxygen/ that the tool writes, and
+        the problems that no rewrite fixes.
     """
     files = sources(root)
     uses, problems = dependencies(root, files)
@@ -329,41 +333,51 @@ def render(root: pathlib.Path) -> tuple[str, str, list[str]]:
         for name in names:
             used_by[name].add(module)
 
-    old = (root / MODULES_DOX).read_text(encoding="utf-8")
-    blocks = read_blocks(old)
-    for module in sorted(set(files) - set(blocks)):
-        problems.append(f"{MODULES_DOX}: no @dir block for {module}")
-    for module in sorted(set(blocks) - set(files)):
-        problems.append(f"{MODULES_DOX}: @dir {module} is no module "
-                        "Doxygen reads")
-    for module in sorted(set(blocks) & set(files)):
-        if not brief_of(blocks[module]):
-            problems.append(f"{MODULES_DOX}: @dir {module} has no @brief")
+    texts: dict[pathlib.Path, str] = {}
+    found: dict[str, str] = {}
+    for layer, path in MODULE_FILES.items():
+        old = (root / path).read_text(encoding="utf-8")
+        blocks = read_blocks(old)
+        for module in sorted(blocks):
+            if module in files and layer_of(module) != layer:
+                problems.append(f"{path}: @dir {module} is a module of "
+                                f"{layer_of(module)}, not of {layer}")
+            if module not in files:
+                problems.append(f"{path}: @dir {module} is no module "
+                                "Doxygen reads")
+            elif not brief_of(blocks[module]):
+                problems.append(f"{path}: @dir {module} has no @brief")
+        found.update({m: b for m, b in blocks.items()
+                      if m in files and layer_of(m) == layer})
 
-    def regenerate(match: re.Match) -> str:
-        module = match.group(1)
-        if module not in files:
-            return match.group(0)
-        extra = generated_lines(module, uses, used_by, root)
-        cut = match.start(2) - match.start(0)
-        return (match.group(0)[:cut]
-                + rewrite_block(match.group(2), extra) + "*/")
+        def regenerate(match: re.Match, layer=layer) -> str:
+            module = match.group(1)
+            if module not in files or layer_of(module) != layer:
+                return match.group(0)
+            extra = generated_lines(module, uses, used_by, root)
+            cut = match.start(2) - match.start(0)
+            return (match.group(0)[:cut]
+                    + rewrite_block(match.group(2), extra) + "*/")
 
-    new = _BLOCK_RE.sub(regenerate, old)
-    known_blocks = {m: b for m, b in blocks.items() if m in files}
-    new = _GROUPS_RE.sub(lambda m: m.group(1) + groups(known_blocks) + "\n"
-                         + m.group(2), new)
+        new = _BLOCK_RE.sub(regenerate, old)
+        mine = {m: b for m, b in blocks.items()
+                if m in files and layer_of(m) == layer}
+        texts[path] = _GROUPS_RE.sub(
+            lambda m, mine=mine, layer=layer: m.group(1)
+            + groups(layer, mine) + "\n" + m.group(2), new)
+    for module in sorted(set(files) - set(found)):
+        problems.append(f"{DOXYGEN_DIR}: no @dir block for {module}, "
+                        f"in {MODULE_FILES[layer_of(module)].name}")
 
     main = (root / MAINPAGE_DOX).read_text(encoding="utf-8")
-    known = {m: b for m, b in blocks.items() if m in files}
     lines = []
     for layer, title in LAYERS:
-        members = [m for m in known if layer_of(m) == layer]
+        members = [m for m in found if layer_of(m) == layer]
         lines += [f" * @subsection api_{layer} {title}", " *"]
-        lines += table(members, known) + [" *"]
-    main = _MARK_RE.sub(lambda m: m.group(1) + "\n".join(lines) + "\n"
-                        + m.group(2), main)
-    return new, main, problems
+        lines += table(members, found) + [" *"]
+    texts[MAINPAGE_DOX] = _MARK_RE.sub(
+        lambda m: m.group(1) + "\n".join(lines) + "\n" + m.group(2), main)
+    return texts, problems
 
 
 def main(argv: list[str]) -> int:
@@ -383,12 +397,11 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     root = args.root
 
-    modules, mainpage, problems = render(root)
-    files = ((MODULES_DOX, modules), (MAINPAGE_DOX, mainpage))
-    stale = [p for p, text in files
+    texts, problems = render(root)
+    stale = [p for p, text in texts.items()
              if (root / p).read_text(encoding="utf-8") != text]
     if args.update:
-        for p, text in files:
+        for p, text in texts.items():
             (root / p).write_text(text, encoding="utf-8")
         stale = []
     for line in problems:
