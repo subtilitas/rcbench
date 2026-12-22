@@ -6,6 +6,12 @@ history is in git.
 
 ## Unreleased
 
+- `hardware/mechanical/models/`: the Waveshare ESP32-S3-Touch-LCD-1.69 (`pcb/`), its case in
+  two halves for a cell 702030, 47.1 x 39.1 x 20.2mm, with a clip for control surfaces 2 to
+  6mm thick and a plug for the lead's slot, its calibration plate `lcd169_cal_plate`, 142.7 x
+  153.7 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). None is printed.
+- `hardware/mechanical/models/casing/lcd185_cal_plate`: 158.8 x 169.2 x 20.0mm instead of
+  172.8 x 180.2 x 20.0mm, for a bed of 180 x 180mm; the recesses are unchanged.
 - CI: the coverage table per file is in the job summary and the `coverage` artifact of each
   run and no longer in `STATUS.md`. The READMEs state the total in whole percent, and
   `tools/coverage.py --check` fails when that is more than 1 percentage point from the
