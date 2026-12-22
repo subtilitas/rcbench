@@ -298,7 +298,6 @@ static void turn(void)
 {
     static const nsp_ops_t k_ops = { NULL, pw_write, pw_read, pw_gate_now, pw_yield };
     uint16_t power[LINK_PW_COUNT_RSN9] = { 0u };
-    uint16_t supply[LINK_SP_COUNT] = { 0u };
     (void)pump();
     node_srv_pol_answer(&s_pol, s_ms);
     if (s_out.off) {
@@ -310,6 +309,7 @@ static void turn(void)
     } else if (s_out.arm_write) {
         node_srv_pol_arm_done(&s_pol, s_ms, true);
     } else if (s_pw.on_what != 0u) {
+        uint16_t supply[LINK_SP_COUNT] = { 0u };
         nsp_do_on(&s_pw, &k_ops, power, supply, s_ms);
     } else {
         node_srv_pol_status(&s_pol, s_ms, 0u);
