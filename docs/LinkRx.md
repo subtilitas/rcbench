@@ -232,7 +232,9 @@ image. A newer IOmcu decodes these two buses itself
 ([Decoded frames](#decoded-frames-rx_frame-and-rx_fraw-from-459)): every frame
 counts at any rate the line carries, and the panel's reads take under 10.5% of
 the CAN bus with the pass at 18ms or 25ms, or under 12% on SUMD with 32
-channels, at 0.155ms a frame. The host suite holds this for 10s each on CRSF at
+channels, at 0.155ms a frame. Calculated for CRSF at 1000Hz, SUMD with 16 and SUMD
+with 32 channels: 9.5%, 9.7% and 11.0% at a pass of 18ms, and 11.1%, 11.4% and
+12.9% at a pass of 5ms. The host suite holds the bounds for 10s each on CRSF at
 150Hz, 250Hz, 500Hz and 1000Hz and on SUMD with 16 and 32 channels at 10ms
 (`test_rx_link_frames`). The load on the bench's bus is not measured.
 

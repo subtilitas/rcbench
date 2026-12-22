@@ -534,16 +534,16 @@ Quelle: TBS, Crossfire-Protokollspezifikation,
   und die Seite zeigt LIVE, weil diese Frames wie jeder andere aussehen. Schalte
   zum Prüfen des Failsafe eines Empfängers den Sender aus und beobachte, welches
   von beiden geschieht.
-- Rate: Ein Kanal-Frame ist ein Record von 32 Bytes, ein Block je Frame, und das
-  Panel nimmt bis zu 4 Blöcke je Durchlauf seiner Steuer-Task. Ein Strom von 150
-  Frames je Sekunde wird ganz getragen, solange dieser Durchlauf unter 26ms
-  bleibt. Bei 250 und 500 Frames je Sekunde nicht, eine aktuelle Einschränkung:
-  Das Panel müsste bei einem Durchlauf von 16ms und 8ms oder länger mehr als 4
-  Blöcke je Durchlauf nehmen, und die Blöcke belegen 47% und 93% des CAN-Busses.
-  Ganze Bursts werden verworfen und in LINE ERR gezählt, und RATE zeigt weniger
-  als die Rate der Quelle. Das folgt aus dem Blockbudget
-  ([Raten](LinkRx-de.md#raten)); ein Empfänger mit 250 oder 500 Frames je
-  Sekunde ist nicht angeschlossen worden (nicht gemessen).
+- Rate: Ein IOmcu ab Link 4.59 dekodiert die Frames selbst und zählt jeden, auch
+  bei 1000 je Sekunde
+  ([Decodierte Frames](LinkRx-de.md#decodierte-frames-rx_frame-und-rx_fraw-ab-459)).
+  Eine aktuelle Einschränkung eines IOmcu vor 4.59 und des Images `SENSE_TRACE`:
+  Ein Kanal-Frame ist ein Block zum Panel, und das nimmt bis zu 4 Blöcke je
+  Durchlauf seiner Steuer-Task. 150 Frames je Sekunde werden ganz getragen,
+  solange dieser Durchlauf unter 26ms bleibt; bei 250 und 500 Frames je Sekunde
+  werden ganze Bursts verworfen und in LINE ERR gezählt, und RATE zeigt weniger
+  als die Rate der Quelle ([Raten](LinkRx-de.md#raten)). Ein Empfänger mit 250
+  Frames je Sekunde oder mehr ist nicht angeschlossen worden (nicht gemessen).
 
 ## EX Bus
 

@@ -502,15 +502,16 @@ Source: TBS, Crossfire protocol specification,
   screen reads LIVE, because those frames are the same as any other. To check a
   receiver's failsafe, switch the transmitter off and watch which of the two
   happens.
-- Rate: a channel frame is a record of 32 bytes, one block a frame, and the
-  panel takes up to 4 blocks a pass of its control task. A stream of 150 frames
-  a second is carried whole while that pass stays under 26ms. At 250 and 500
-  frames a second it is not, a current limitation: the panel would have to take
-  more than 4 blocks a pass at a pass of 16ms and 8ms or longer, and the blocks
-  take 47% and 93% of the CAN bus. Whole bursts are dropped and counted in LINE
-  ERR, and RATE reads less than the source's rate. This is from the block
-  budget ([Rates](LinkRx.md#rates)); a receiver at 250 or 500 frames a second
-  has not been connected (not measured).
+- Rate: an IOmcu of link 4.59 or later decodes the frames itself and counts
+  every one, at 1000 a second too
+  ([Decoded frames](LinkRx.md#decoded-frames-rx_frame-and-rx_fraw-from-459)).
+  A current limitation of an IOmcu before 4.59 and of the `SENSE_TRACE` image:
+  a channel frame is one block to the panel, which takes up to 4 blocks a pass
+  of its control task. 150 frames a second are carried whole while that pass
+  stays under 26ms; at 250 and 500 frames a second whole bursts are dropped and
+  counted in LINE ERR, and RATE reads less than the source's rate
+  ([Rates](LinkRx.md#rates)). A receiver at 250 frames a second or more has not
+  been connected (not measured).
 
 ## EX Bus
 
