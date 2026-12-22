@@ -117,7 +117,9 @@ ELEMENTS = [
         "de": "Angle-Node, 1,85in",
         "stl": ["casing/lcd185_case.stl", "casing/lcd185_clip.stl"],
         "extra_height": ["pcb/esp32_s3_lcd_185.step"],
-        "includes": ["case with its flexures", "clip under the case",
+        "includes": ["case with its flexures",
+                     "clip under the case (lcd185_clip and lcd185_clip_2_5 "
+                     "have the same outline and height)",
                      "1.85in touch display board lies inside, glass "
                      "flush with the rim"],
     },

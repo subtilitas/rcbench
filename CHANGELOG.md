@@ -8,14 +8,22 @@ history is in git.
 
 - `hardware/mechanical/models/`: the Waveshare ESP32-S3-Touch-LCD-1.69 (`pcb/`), its case in
   two halves for a cell 702030, 47.1 x 39.1 x 20.2mm, with 2 clips for control surfaces 2 to
-  5mm and 5 to 9mm thick and a plug for the lead's slot, its calibration plate `lcd169_cal_plate`, 142.7 x
-  153.4 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). None is printed.
-- `hardware/mechanical/models/casing/lcd185_cal_plate`: 158.4 x 168.9 x 20.0mm instead of
-  172.8 x 180.2 x 20.0mm, for a bed of 180 x 180mm and for the clips below. A plate printed
-  before does not take them.
-- `hardware/mechanical/models/casing/lcd185_clip`: one flat jaw and one round nose, for control
-  surfaces 5 to 9mm thick instead of 2 to 6mm; `lcd185_clip_2_5` takes 2 to 5mm. The case is
-  unchanged, and so are the side of the surface, the hinge axis and the opening's direction.
+  5mm and 5 to 9mm thick and a plug for the lead's slot, its calibration plate `lcd169_cal_plate`,
+  142.7 x 153.4 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). None is printed
+  or measured. The board has no firmware image and is in no node role, in the configurator,
+  the web flasher and the inlay creator. The README of the models states the charger of its
+  schematic V2.1, 2A, and that a cell of 380mAh is not charged on the board.
+- Angle node 1.85, clips: `lcd185_clip` has one flat jaw and one round nose with a felt pad,
+  55.4 x 24.0 x 17.2mm, for control surfaces 5 to 9mm thick instead of 2 to 6mm;
+  `lcd185_clip_2_5` takes 2 to 5mm. The range is engraved on the lead-in. The case is
+  unchanged, and so are the side of the surface, the loop's axis and the opening's direction:
+  the node's zero, sign and CALIBRATE steps stay valid. `lcd185_cal_plate` is 158.4 x 168.9 x
+  20.0mm instead of 172.8 x 180.2 x 20.0mm, for a bed of 170 x 170mm and for either clip; a
+  plate of the older size does not take the clips. Renders of the case and the plate are
+  redrawn. The pages [The angle node on the panel](docs/Nodes-angle.md) and its German twin
+  state the mounting steps with the felt pad and the M3 x 6 screw, the clamping forces
+  (calculated) and the limits of the clips; the configurator lists both clips and the new plate
+  size; the inlay element "Angle node, 1.85in" is 36.9mm high instead of 34.5mm.
 - The node board Waveshare ESP32-C6-Touch-LCD-1.47 (C6-1.47 node) is discontinued because of
   its battery circuit, in the angle role and the power role. The round node on the Waveshare
   ESP32-S3-Touch-LCD-1.85 replaces it in both. A release carries no `rcbench-node-c6147`

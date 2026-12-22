@@ -520,13 +520,13 @@ const parts: Part[] = [
         'STEP and STL in hardware/mechanical/models/casing. 59.6 × 59.5 × 21.3mm, prints bottom down. The material is not stated.',
         'STEP und STL in hardware/mechanical/models/casing. 59,6 × 59,5 × 21,3mm, wird mit dem Boden nach unten gedruckt. Das Material ist nicht angegeben.',
       ), { id: 'case185' }),
-      buy(null, t('Clip lcd185_clip, 3D print', 'Clip lcd185_clip, 3D-Druck'), t(
-        'Clamps the case onto a control surface 2 to 6mm thick. 59.6 × 30.0 × 14.8mm, prints on its side. The material is not stated.',
-        'Klemmt das Gehäuse an ein Ruder von 2 bis 6mm Dicke. 59,6 × 30,0 × 14,8mm, wird auf der Seite liegend gedruckt. Das Material ist nicht angegeben.',
+      buy(null, t('Clips lcd185_clip and lcd185_clip_2_5, 3D print', 'Clips lcd185_clip und lcd185_clip_2_5, 3D-Druck'), t(
+        'Clamp the case onto a control surface: lcd185_clip 5 to 9mm thick, lcd185_clip_2_5 2 to 5mm, under the nose. 55.4 × 24.0 × 17.2mm each, print on the side. Each needs a felt pad 14.0 × 8.0 × 1.0mm, an M3 × 6 countersunk screw and an insert RX-M3Sx4.0. The material is not stated.',
+        'Klemmen das Gehäuse an ein Ruder: lcd185_clip von 5 bis 9mm Dicke, lcd185_clip_2_5 von 2 bis 5mm, unter der Nase. Je 55,4 × 24,0 × 17,2mm, werden auf der Seite liegend gedruckt. Jeder braucht ein Filzpad 14,0 × 8,0 × 1,0mm, eine M3-x-6-Senkkopfschraube und einen Einsatz RX-M3Sx4.0. Das Material ist nicht angegeben.',
       ), { id: 'clip185' }),
       buy(null, t('Calibration plate lcd185_cal_plate, 3D print', 'Kalibrierplatte lcd185_cal_plate, 3D-Druck'), t(
-        'Holds the node in the 6 positions of CALIBRATE. 172.8 × 180.2 × 20.0mm, PETG, underside down, no support. Without a calibration the offset is up to 100mg and the scale up to 6% off.',
-        'Hält das Modul in den 6 Lagen von KALIBRIEREN. 172,8 × 180,2 × 20,0mm, PETG, Unterseite nach unten, ohne Stützen. Ohne Kalibrierung liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben.',
+        'Holds the node with either clip in the 6 positions of CALIBRATE. 158.4 × 168.9 × 20.0mm, PETG, underside down, no support. Without a calibration the offset is up to 100mg and the scale up to 6% off.',
+        'Hält das Modul mit beiden Clips in den 6 Lagen von KALIBRIEREN. 158,4 × 168,9 × 20,0mm, PETG, Unterseite nach unten, ohne Stützen. Ohne Kalibrierung liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben.',
       ), { id: 'plate185' }),
     ],
     src: repo('docs/Nodes-angle.md', 8, 'clamped flat to a control surface'),
@@ -2234,8 +2234,8 @@ const checks: Check[] = [
   {
     id: 'node-angle-mount', kind: 'note',
     text: t(
-      'Mounting: the board sits in the printed case with its cell, and the clip holds the case flat on a control surface 2 to 6mm thick. The angle is wrong while the surface moves and right once it stops; the size of the error is not measured. Under 0.50g of gravity in the plane of an axis (q) the node reads no angle about that axis.',
-      'Montage: Die Platine sitzt mit ihrer Zelle im gedruckten Gehäuse, und der Clip hält das Gehäuse flach auf einem Ruder von 2 bis 6mm Dicke. Der Winkel ist falsch, solange sich das Ruder bewegt, und stimmt, sobald es steht; die Größe des Fehlers ist nicht gemessen. Bei weniger als 0,50g Schwerkraft in der Ebene einer Achse (q) liest das Modul um diese Achse keinen Winkel.',
+      'Mounting: the board sits in the printed case with its cell, and the clip holds the case flat on a control surface 2 to 9mm thick (2 to 5mm: lcd185_clip_2_5, 5 to 9mm: lcd185_clip). The angle is wrong while the surface moves and right once it stops; the size of the error is not measured. Under 0.50g of gravity in the plane of an axis (q) the node reads no angle about that axis.',
+      'Montage: Die Platine sitzt mit ihrer Zelle im gedruckten Gehäuse, und der Clip hält das Gehäuse flach auf einem Ruder von 2 bis 9mm Dicke (2 bis 5mm: lcd185_clip_2_5, 5 bis 9mm: lcd185_clip). Der Winkel ist falsch, solange sich das Ruder bewegt, und stimmt, sobald es steht; die Größe des Fehlers ist nicht gemessen. Bei weniger als 0,50g Schwerkraft in der Ebene einer Achse (q) liest das Modul um diese Achse keinen Winkel.',
     ),
     when: ANODE, src: repo('docs/Nodes-angle.md', 27, 'a surface moving'),
   },

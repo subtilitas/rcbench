@@ -158,7 +158,7 @@ device lies with its bottom face down and its display, if it has one, up.
 | Bench with panel | case body with the scanner mount; XT60 housing and its 2 contacts; M16 emergency stop in its released position, the head standing out of the end wall; panel (inside the case, glass flush with the rim) | 172.2 x 134.0 | 36.8 |
 | Power node, INA228 case | bottom plate, frame and display bezel; INA228 module, buck converter and display board lie inside | 92.4 x 59.4 | 28.0 |
 | INA228 XT90 module case | printed shell with rounded walls, 4 standoffs and 4 M3 screws; INA228 module with its 2 XT90 connectors, standing above the shell | 86.1 x 54.6 | 19.4 |
-| Angle node, 1.85in | case with its flexures; clip under the case; 1.85in touch display board lies inside, glass flush with the rim | 60.6 x 60.5 | 34.5 |
+| Angle node, 1.85in | case with its flexures; clip under the case (`lcd185_clip` and `lcd185_clip_2_5` have the same outline and height); 1.85in touch display board lies inside, glass flush with the rim | 60.6 x 60.5 | 36.9 |
 | Display node box | box and lid (the display board lies inside) | 60.8 x 102.2 | 17.8 |
 | Display node box with XT60 seat | box with the XT60 seat and lid (the display board lies inside) | 60.8 x 106.6 | 24.4 |
 | Balance node box | box and lid (board and cell lie inside) | 50.3 x 50.6 | 9.9 |
@@ -200,7 +200,7 @@ How the outlines are made:
   element's STL files (the display board of the 1.85in node, the Dial with
   its ring nut, the INA228 node's layout).
 - The clip of the angle node is part of the element; it lies under the case
-  and adds 13.2mm of height. Its silhouette lies inside the case's outline:
+  and adds 15.6mm of height. Its silhouette lies inside the case's outline:
   the clip's vertices reach 29.8mm from the node's center, the case's reach
   29.8mm. The light pipe of the case sits in a bore of the case wall; its
   place is not in the models and it adds no outline.
