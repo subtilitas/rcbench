@@ -1,7 +1,7 @@
 /**
  * @file
- * @brief The RX_CTL, RX_DATA and RX_PASS pages and the port's hardware they
- * drive; see iomcu.h for the other files.  rx_port.c and rx_pass.c decide;
+ * @brief The RX_CTL, RX_DATA, RX_PASS, RX_FRAME and RX_FRAW pages and the
+ * port's hardware they drive; see iomcu.h for the other files.  rx_port.c and rx_pass.c decide;
  * these do what they say.
  *
  * The page receives a receiver's bus on a programming port's pin
@@ -25,6 +25,8 @@
 #if IOMCU_RXP
 /** @brief The pass-through of a bus receiver to the PWM outputs. */
 static rx_pass_t s_rx_pass;
+/** @brief The newest frame, for a line whose frames are decoded here. */
+static rx_frame_page_t s_rx_frame;
 /**
  * @brief Whether the receiver line listens: the page holds it and a stop has
  *        not parked it.
@@ -173,6 +175,7 @@ void rx_init(void)
     const rx_port_hw_t hw = {
         .ctx    = NULL,
         .ports  = IOMCU_PROG_PORTS,
+        .frames = IOMCU_RXP,
         .pin    = rx_hw_pin,
         .take   = rx_hw_take,
         .give   = rx_hw_give,
@@ -189,6 +192,7 @@ void rx_init(void)
     rx_pass_init(&s_rx_pass, &s_outputs);
     /* The line's one decoder takes the bytes and hands the pass-through its
      * frames. */
+    rx_frame_page_init(&s_rx_frame, &s_rx_pass.mem);
     rx_port_tap(&s_rx_port, rx_frames_tap, rx_frames_tap_lost, &s_rx_pass.mem);
 #endif
 }
@@ -214,7 +218,7 @@ uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     /* A STOP, ABORT or CLOSE of the line ends the pass-through in this
      * frame, not at the next pass. */
     rx_pass_step(&s_rx_pass, rxp_line_run(), s_now_ms);
-    rx_frames_line(&s_rx_pass.mem, s_rx_port.session, s_rx_port.bus);
+    rx_frame_page_line(&s_rx_frame, &s_rx_port, s_now_ms);
 #else
     const uint8_t nack = rx_port_write(&s_rx_port, off, n, in, s_now_ms);
 #endif
@@ -252,10 +256,22 @@ uint8_t rxp_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     return rx_pass_write(&s_rx_pass, off, n, in, &c, s_now_ms);
 }
 
+void rxf_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
+{
+    (void)ctx;
+    rx_frame_page_read(&s_rx_frame, off, n, out, s_now_ms);
+}
+
+void rxf_raw_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
+{
+    (void)ctx;
+    rx_frame_page_raw_read(&s_rx_frame, off, n, out);
+}
+
 void rxp_pass(uint32_t now_ms)
 {
     rx_pass_step(&s_rx_pass, rxp_line_run(), now_ms);
-    rx_frames_line(&s_rx_pass.mem, s_rx_port.session, s_rx_port.bus);
+    rx_frame_page_line(&s_rx_frame, &s_rx_port, now_ms);
 }
 
 #endif
@@ -296,7 +312,8 @@ void rx_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
 #endif
 
 #if !IOMCU_RXP
-/* No RX_PASS here: boards 3 and 4, and the SENSE_TRACE image. */
+/* No RX_PASS, RX_FRAME or RX_FRAW here: boards 3 and 4, and the SENSE_TRACE
+ * image. */
 
 void rxp_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
 {

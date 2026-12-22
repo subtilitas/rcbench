@@ -111,7 +111,7 @@ static void map_1_to_4_panel(void)
 TEST_CASE(the_constants_name_58_for_the_page_and_the_link_speaks_it)
 {
     CHECK_EQ(LINK_MINOR_RX_PASS_PPM, 58u);
-    CHECK_EQ(LINK_PROTOCOL_MINOR, 58u);
+    CHECK_EQ(LINK_PROTOCOL_MINOR, 59u);
     CHECK(LINK_MINOR_RX_PASS_PPM > LINK_MINOR_RX_PPM);
     CHECK_EQ(RXP_LINK_MINOR_PPM, LINK_MINOR_RX_PASS_PPM);
 }

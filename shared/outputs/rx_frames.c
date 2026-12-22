@@ -12,6 +12,7 @@
 
 _Static_assert((unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS
                && (unsigned)RXBUS_SUMD == (unsigned)RXU_BUS_SUMD
+               && (unsigned)RXBUS_CRSF == (unsigned)RXU_BUS_CRSF
                && (unsigned)RXBUS_PPM == (unsigned)RXU_BUS_PPM
                && (unsigned)RXBUS_COUNT == (unsigned)RXU_BUS_COUNT,
                "RX_CTL's buses are the decoders' ids");
@@ -20,6 +21,20 @@ _Static_assert((unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS
 #define SINCE_ALL 0xFFFFu
 /** @brief rx_frames_t::bus of none. */
 #define NO_BUS 0xFFu
+
+/**
+ * @brief A count that stops at 65535.
+ *
+ * @param n    The count.
+ * @param more What comes on top.
+ * @return     The sum, or 65535 above it.
+ */
+static uint16_t add16(uint16_t n, uint32_t more)
+{
+    const uint32_t room = 0xFFFFu - (uint32_t)n;
+
+    return (uint16_t)(n + (more < room ? more : room));
+}
 
 /**
  * @brief The decoder of @p bus, fresh.
@@ -39,6 +54,9 @@ static bool fresh(rx_frames_t *f, uint8_t bus, uint8_t scale)
     case RXBUS_SUMD:
         f->dec = rxbus_sumd_init(&f->sumd);
         break;
+    case RXBUS_CRSF:
+        f->dec = rxbus_crsf_init(&f->crsf);
+        break;
     case RXBUS_PPM:
         f->dec = rxbus_ppm_init(&f->ppm);
         break;
@@ -46,6 +64,9 @@ static bool fresh(rx_frames_t *f, uint8_t bus, uint8_t scale)
         return false;
     }
     f->dec->ops->stats(f->dec, &f->seen);
+    f->resyncs = 0u;
+    f->bad = 0u;
+    f->cut = 0u;
     f->bus = bus;
     f->scale = bus == (uint8_t)RXBUS_SBUS ? scale : 0u;
     for (unsigned w = 0u; w < RX_FRAMES_TAKERS; ++w) {
@@ -73,7 +94,7 @@ bool rx_frames_on(rx_frames_t *f, rx_frames_who_t who, uint8_t bus,
 {
     const uint8_t bit = (uint8_t)(1u << (unsigned)who);
 
-    if (f->on != 0u && bus == (uint8_t)RXBUS_SUMD && f->bus == bus) {
+    if (f->on != 0u && f->bus == bus && rxbus_on_iomcu((rxbus_id_t)bus)) {
         /* It runs, for the other taker or for this one: its counters go on.
          * The frame in progress began before a taker that joins. */
         if ((f->on & bit) == 0u) {
@@ -103,12 +124,35 @@ void rx_frames_line(rx_frames_t *f, uint16_t session, uint8_t bus)
         return;
     }
     f->session = session;
+    f->lag_ms = 0u;         /* the bytes that waited were the old session's */
     if (f->on != 0u && !fresh(f, bus, f->scale)) {
         f->on = 0u;
         f->dec = NULL;
         f->bus = NO_BUS;
         f->scale = 0u;
     }
+}
+
+void rx_frames_counts(const rx_frames_t *f, rx_frames_counts_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    if (f->dec != NULL) {
+        f->dec->ops->stats(f->dec, &out->dec);
+        out->dec.resyncs = f->resyncs;
+        out->dec.bad_tail = f->bad;
+        out->cut = f->cut;
+    }
+}
+
+unsigned rx_frames_raw(const rx_frames_t *f, uint8_t *out, unsigned max)
+{
+    return f->dec != NULL ? f->dec->ops->raw(f->dec, out, max) : 0u;
+}
+
+bool rx_frames_link(const rx_frames_t *f, rxbus_link_t *out, uint32_t *seq)
+{
+    return f->dec != NULL && f->dec->ops->link != NULL
+           && f->dec->ops->link(f->dec, out, seq);
 }
 
 /**
@@ -126,6 +170,18 @@ static void dropped(const rx_frames_t *f)
 }
 
 /**
+ * @brief Bytes the decoder still holds after the frame it just completed: a
+ *        frame found again after a wrong CRC can have some behind it.
+ *
+ * @param f The decoder, on a bus a second taker can join.
+ * @return  How many.
+ */
+static unsigned held(const rx_frames_t *f)
+{
+    return f->bus == (uint8_t)RXBUS_CRSF ? f->crsf.dec.len : f->sumd.dec.len;
+}
+
+/**
  * @brief Whether the frame just completed is whole for taker @p w: its first
  *        byte came after the taker asked.  A frame found again after a wrong
  *        CRC ends before the byte just taken: the decoder still holds the
@@ -139,23 +195,38 @@ static bool whole(rx_frames_t *f, unsigned w)
 {
     uint8_t raw[RXBUS_RAW_MAX];
 
-    /* since is short of SINCE_ALL on SUMD only: no other bus is joined. */
     if (f->since[w] != SINCE_ALL
         && f->since[w] >= f->dec->ops->raw(f->dec, raw, sizeof(raw))
-                              + f->sumd.dec.len) {
+                              + held(f)) {
         f->since[w] = SINCE_ALL;
     }
     return f->since[w] == SINCE_ALL;
 }
 
-void rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms)
+uint32_t rx_frames_elapsed(const rx_frames_t *f, uint32_t now_ms,
+                           uint32_t since)
+{
+    const uint32_t ms = now_ms - f->lag_ms - since;
+
+    return ms < 0x80000000u ? ms : 0u;
+}
+
+bool rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms,
+                   uint32_t late_ms)
 {
     rx_frames_t *f = (rx_frames_t *)ctx;
     rxbus_frame_t fr;
     rxbus_stats_t st;
 
-    if (f == NULL || ev == NULL || f->dec == NULL) {
-        return;
+    if (f == NULL) {
+        return false;
+    }
+    if (ev == NULL) {
+        f->lag_ms = late_ms;
+        return false;
+    }
+    if (f->dec == NULL) {
+        return false;
     }
     f->last_ms = now_ms;
     for (unsigned w = 0u; w < RX_FRAMES_TAKERS; ++w) {
@@ -166,8 +237,9 @@ void rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms)
     if ((ev->flags & (RXU_EV_PARITY | RXU_EV_FRAMING | RXU_EV_LOST)) != 0u) {
         /* The character is not trusted, and neither is the frame it is in. */
         f->dec->ops->resync(f->dec);
+        f->cut = add16(f->cut, 1u);
         dropped(f);
-        return;
+        return true;
     }
     const bool got = f->dec->ops->byte(f->dec, ev->byte, ev->stamp_us, &fr);
 
@@ -178,18 +250,23 @@ void rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms)
     const bool bad_edge = f->bus == (uint8_t)RXBUS_PPM
                           && st.resyncs != f->seen.resyncs;
 
-    f->seen.resyncs = st.resyncs;
+    if (st.resyncs != f->seen.resyncs) {
+        f->resyncs = add16(f->resyncs, st.resyncs - f->seen.resyncs);
+        f->seen.resyncs = st.resyncs;
+    }
     if (st.bad_tail != f->seen.bad_tail || bad_edge) {
         /* A frame of the right length with a wrong tail or CRC, before the
          * one this byte may have completed. */
+        f->bad = add16(f->bad, st.bad_tail - f->seen.bad_tail);
         f->seen.bad_tail = st.bad_tail;
         dropped(f);
     }
     for (unsigned w = 0u; got && w < RX_FRAMES_TAKERS; ++w) {
         if ((f->on & (1u << w)) != 0u && whole(f, w)) {
-            f->taker[w].frame(f->taker[w].ctx, &fr, now_ms);
+            f->taker[w].frame(f->taker[w].ctx, &fr, now_ms, late_ms);
         }
     }
+    return true;
 }
 
 void rx_frames_tap_lost(void *ctx)
@@ -198,6 +275,7 @@ void rx_frames_tap_lost(void *ctx)
 
     if (f != NULL && f->dec != NULL) {
         f->dec->ops->resync(f->dec);
+        f->cut = add16(f->cut, 1u);
         dropped(f);
     }
 }

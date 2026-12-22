@@ -35,6 +35,12 @@
  * next frame afresh; so does a record that follows lost bytes or dropped
  * records.  None of these switches an output off: they are counted.
  *
+ * SUMD and CRSF are decoded on the IOmcu where it can (link 4.59 and
+ * LINK_CAP_RX_FRAMES): OPEN and REFORMAT carry LINK_RX_BUS_FRAMES, RX_DATA is
+ * not read, and rx_frame_link.h reads the newest frame and the counters from
+ * RX_FRAME and RX_FRAW.  The halt hook is asked between the two.  With an
+ * older IOmcu the bytes come through RX_DATA as on any bus.
+ *
  * Exchanges that go unanswered RX_LINK_RETRIES times in a row take the link
  * as down.  The page parks the line by itself on a stop, an abort, a stop
  * edge and a silent link; rx_link_stop() carries the panel's own stop to it
@@ -52,6 +58,7 @@
 #include <stdint.h>
 
 #include "link_pages.h"
+#include "rx_frame_link.h"
 #include "rxbus.h"
 
 #ifdef __cplusplus
@@ -86,6 +93,9 @@ extern "C" {
 /** @brief A bus's link report (RSSI, link quality) is shown this long after
  *         it arrived, ms; the age is counted on the panel's clock. */
 #define RX_LINK_REPORT_FRESH_MS 3000u
+/** @brief The feed's @c behind holds this long after the last record the
+ *         IOmcu's queue dropped, ms. */
+#define RX_LINK_BEHIND_MS 3000u
 /** @brief A refused OPEN is tried again after this long, ms. */
 #define RX_LINK_REFUSED_MS 1000u
 /** @brief An OPEN or REFORMAT that gets no usable answer is sent again, this
@@ -158,6 +168,10 @@ typedef struct {
     uint32_t      gen;      /**< frames decoded since the module started; it
                                  never goes back, so a new session's first
                                  frame is a new generation to the screen    */
+    uint32_t      read_ms;  /**< when gen was last read from the IOmcu        */
+    bool          behind;   /**< SUMD or CRSF, an IOmcu that does not decode
+                                 them, and its queue dropped a record in the
+                                 last RX_LINK_BEHIND_MS                      */
     rxbus_frame_t frame;    /**< the newest frame                            */
     rxbus_stats_t stats;    /**< the decoder's counters                      */
     bool          link_have; /**< the bus's own link report is fresh        */
@@ -181,6 +195,8 @@ typedef struct {
     bool     has_page;     /**< it has the pages                            */
     bool     has_ppm;      /**< and takes RX_CTL's bus 7, the PPM sum signal
                                 (4.57)                                      */
+    bool     has_frames;   /**< and decodes SUMD and CRSF itself (4.59,
+                                LINK_CAP_RX_FRAMES)                         */
     bool     known;        /**< RX_CTL was read and no exchange has failed
                                 since                                       */
     bool     seen;         /**< RX_CTL was read since the link came up: regs
@@ -222,10 +238,15 @@ typedef struct {
     uint32_t next_us;      /**< the stamp the next byte of the burst gets   */
     bool     have;         /**< a frame was decoded since the OPEN          */
     uint32_t gen;          /**< frames decoded since the module started     */
+    uint32_t read_ms;      /**< when RX_DATA or RX_FRAME last answered      */
+    bool     behind;       /**< a record came after dropped ones, and
+                                RX_LINK_BEHIND_MS have not passed           */
+    uint32_t drop_ms;      /**< when that record came                       */
     uint32_t frame_ms;     /**< when the newest frame came                  */
     uint32_t open_ms;      /**< when the line was last seen to open         */
     uint32_t bursts_cut;   /**< bursts dropped for an error                 */
     rxbus_frame_t frame;   /**< the newest frame                            */
+    rx_frame_link_t fr;    /**< the pages of the frames decoded on the IOmcu */
     uint32_t now_ms;       /**< the time of the last service call           */
     bool   (*halt)(void *ctx); /**< a stop came in: the drain ends; NULL none */
     void    *halt_ctx;     /**< the hook's context                          */
@@ -279,7 +300,9 @@ void rx_link_step(rx_link_t *l, rxbus_t *bus);
  * @param l     The module.
  * @param minor The IOmcu's protocol minor.
  * @param caps  Its IDENTITY capability bitmap; the pages need
- *              LINK_CAP_RECEIVER, which boards 3 and 4 do not report.
+ *              LINK_CAP_RECEIVER, which boards 3 and 4 do not report, and
+ *              the frames decoded on the IOmcu LINK_CAP_RX_FRAMES, which the
+ *              SENSE_TRACE image does not.
  */
 void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps);
 

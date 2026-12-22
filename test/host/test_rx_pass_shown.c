@@ -27,6 +27,7 @@ static rx_pass_link_t pl;
 static uint16_t g_map[LINK_RP_CHANNELS];
 static unsigned g_cfg_reads;      /* reads of CHAN_CFG and CHAN_CFG_HI */
 static uint16_t g_cfg[LINK_RP_CHANNELS][LINK_CC_STRIDE]; /* CHAN_CFG(_HI) as written */
+static bool g_frames_cap;         /* the IOmcu decodes SUMD for the panel, too */
 static bool g_lost_link;          /* the panel's end is told nothing answers */
 
 static uint32_t no_stops(void)
@@ -67,8 +68,11 @@ static int pages(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
         return RX_LINK_ACK;
     }
     if (x->page == LINK_PAGE_RX_CTL && x->write) {
-        return (int)rx_pass_rx_ctl_write(&ps, &g_p, x->off, x->n, x->regs,
-                                         now_ms);
+        const int nack = (int)rx_pass_rx_ctl_write(&ps, &g_p, x->off, x->n,
+                                                   x->regs, now_ms);
+
+        rx_frame_page_line(&g_fpage, &g_p, now_ms);
+        return nack;
     }
     return xchg(ctx, x, regs);
 }
@@ -93,6 +97,7 @@ static void both(unsigned n)
         h.now_us += 1000u;
         rx_port_step(&g_p, g_safe, g_stop, now_ms);
         rx_pass_step(&ps, line_run(), now_ms);
+        rx_frame_page_line(&g_fpage, &g_p, now_ms);
         outputs_step(&bk, now_ms);
         if (now_ms % 5u == 0u && !g_lost_link) {
             const bool armed = outputs_armed_roles(&bk) != 0u;
@@ -127,7 +132,11 @@ static void fresh(rxbus_id_t bus, unsigned scale)
     g_cfg_reads = 0u;
     outputs_init(&bk, now_ms);
     rx_pass_init(&ps, &bk);
+    rx_frame_page_init(&g_fpage, &ps.mem);
     rx_port_tap(&g_p, rx_frames_tap, rx_frames_tap_lost, &ps.mem);
+    if (g_frames_cap) {
+        rig_frames_cap();
+    }
     rxbus_set_sbus_scale(&g_set, scale);
     rx_pass_link_init(&pl);
     rx_pass_link_set_stop_source(&pl, no_stops);
@@ -324,6 +333,30 @@ TEST_CASE(the_list_shows_the_banks_pulse_on_sumd)
     all_equal_the_bank();
 }
 
+/* The panel's frame comes from RX_FRAME, decoded by the decoder that feeds the
+ * bank. */
+TEST_CASE(the_list_shows_the_banks_pulse_on_sumd_decoded_on_the_iomcu)
+{
+    uint16_t word[16];
+
+    g_frames_cap = true;
+    fresh(RXBUS_SUMD, 0u);
+    g_frames_cap = false;
+    on(RXBUS_SUMD);
+    CHECK(g_p.frames);
+    arm();
+    for (unsigned r = 0u; r < 3u; ++r) {
+        for (unsigned i = 0u; i < 16u; ++i) {
+            word[i] = (uint16_t)(7200u + 640u * i + 77u * r);
+        }
+        for (unsigned i = 0u; i < 15u; ++i) {
+            sumd_say(word, 16u);
+        }
+        all_equal_the_bank();
+    }
+    CHECK_EQ(g_p.blocks.sealed, 0u);
+}
+
 TEST_CASE(the_list_shows_the_banks_pulse_on_ppm)
 {
     static const uint16_t us[16] = {
@@ -466,6 +499,7 @@ int main(void)
 {
     RUN(the_list_shows_the_banks_pulse_on_sbus_in_each_scale);
     RUN(the_list_shows_the_banks_pulse_on_sumd);
+    RUN(the_list_shows_the_banks_pulse_on_sumd_decoded_on_the_iomcu);
     RUN(the_list_shows_the_banks_pulse_on_ppm);
     RUN(a_channel_the_frame_lacks_shows_no_pulse);
     RUN(each_state_of_the_iomcu_shows_its_word_and_no_pulse);

@@ -29,7 +29,11 @@
  * a loss.  PARITY, FRAMING and ERR_PPM read 0.  The idle pull is up; a stop
  * parks the line and drains the ring like any bus.
  *
- * Invariant: every byte the line received before a stop is either readable
+ * With LINK_RX_BUS_FRAMES (since 4.59) the line's frames are decoded on the
+ * IOmcu (rx_frame_page.h): no record is stored, RX_DATA reads 0, DROPPED stays
+ * 0, and the other counters count as on any line.
+ *
+ * Invariant, without that bit: every byte the line received before a stop is either readable
  * through RX_DATA until CLOSE, or counted: a byte lost on the line in LOST, a
  * record the queue could not hold in DROPPED; it is never silently gone.
  * A park runs an ordered stop: the line stops starting characters and waits
@@ -56,6 +60,7 @@
 #include <stdint.h>
 
 #include "link_pages.h"
+#include "rxbus.h"
 #include "rxu_block.h"
 #include "rxu_burst.h"
 #include "rxu_cfg.h"
@@ -71,6 +76,11 @@ extern "C" {
 /** @brief Bytes a step takes from the line at most: 256, 6ms of the fastest
  *         bus. */
 #define RX_PORT_PULL_MAX 256u
+/** @brief And while the listener decodes them (rx_port_tap()): 64, 1.5ms of
+ *         the fastest bus (42 bytes a ms at 420000 baud).  A pass of the main
+ *         loop up to that long keeps up with a full line; what waits stays in
+ *         the line's ring of RXU_RING_ENTRIES. */
+#define RX_PORT_DECODE_MAX 64u
 /** @brief Bytes one request of the pump asks the line for: even, so that the
  *         edge bus (RXU_BUS_PPM) returns whole edges, 2 bytes each. */
 #define RX_PORT_PULL_CHUNK 32u
@@ -92,11 +102,22 @@ extern "C" {
  * order they arrived, before the byte joins a burst.  A byte taken while a
  * stop drains the line is not given to it.
  *
- * @param ctx    The listener's.
- * @param ev     The byte, its flags and its 1us stamp.
- * @param now_ms The clock of this pass, ms.
+ * The last call of a step has no byte: it says how far behind the line the
+ * step left the listener.  While bytes wait, the line has been read only up to
+ * the last byte given, so a listener that judges silence does it at that
+ * time, not at the clock's.
+ *
+ * @param ctx     The listener's.
+ * @param ev      The byte, its flags and its 1us stamp; NULL at the end of the
+ *                step.
+ * @param now_ms  The clock of this pass, ms.
+ * @param late_ms Whole ms since the byte arrived; with no byte, 0 when the
+ *                line was read to its end, else the last byte's.
+ * @return true when the listener decodes the bytes: the step then takes
+ *         RX_PORT_DECODE_MAX of them at most.  Not read with no byte.
  */
-typedef void (*rx_port_tap_fn)(void *ctx, const rxu_ev_t *ev, uint32_t now_ms);
+typedef bool (*rx_port_tap_fn)(void *ctx, const rxu_ev_t *ev, uint32_t now_ms,
+                               uint32_t late_ms);
 
 /**
  * @brief Called when the line reports bytes lost where no byte says so (a
@@ -110,6 +131,8 @@ typedef void (*rx_port_lost_fn)(void *ctx);
 typedef struct {
     void *ctx;        /**< the first argument of each hook                  */
     uint8_t ports;    /**< programming ports the build has                  */
+    bool    frames;   /**< the build decodes frames: LINK_RX_BUS_FRAMES is
+                           taken for the buses of rxbus_on_iomcu()          */
     /** @brief The pin of a programming port the IOmcu holds now, else
      *  RX_PORT_NO_PIN. */
     uint8_t (*pin)(void *ctx, uint8_t port);
@@ -169,6 +192,7 @@ typedef struct {
     bool     safe;                    /**< heartbeat trusted, link not silent */
     bool     has_pin;                 /**< the line holds the pin           */
     bool     stopped;                 /**< LINK_RC_F_STOPPED                */
+    bool     frames;                  /**< LINK_RC_F_FRAMES                 */
 } rx_port_t;
 
 /**

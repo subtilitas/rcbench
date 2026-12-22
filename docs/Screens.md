@@ -4063,7 +4063,8 @@ lane's 24px trough in all sixteen at the same sample, with the trace
 broken on both sides.
 
 RATE is the frames of a window of at least 1000ms divided by the window's
-length, rounded to 1Hz. The window starts at the first frame and at the
+length, rounded to 1Hz; the window's ends are the times the panel read the frame
+count from the IOmcu, so RATE does not depend on the screen's own pass. The window starts at the first frame and at the
 first frame after a silence; RATE reads `---` until one window has closed.
 In NO SIGNAL the traces, bars and values of the last frame stay in the
 faint colour (`UI_C_TEXT_FAINT`).
@@ -4098,6 +4099,12 @@ On CRSF the place of CH17 and CH18 holds the receiver's link report: RSSI in
 dBm, LQ (link quality) in % and SNR in dB, `---` while none is fresh.
 
 ![Receiver on CRSF](img/analyser-crsf.png)
+
+With an IOmcu before link 4.59 SUMD and CRSF can lose frames. The line under
+LIVE then reads `Frames are skipped. Update the IOmcu.` until 3000ms after
+the last dropped record ([Rates](Receivers.md#rates)).
+
+![Receiver on CRSF with an IOmcu that drops frames](img/analyser-crsf-old.png)
 
 ![Receiver on EX Bus at 250000 baud](img/analyser-exbus.png)
 

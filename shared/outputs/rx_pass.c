@@ -155,7 +155,8 @@ static void stop(rx_pass_t *p, uint32_t now_ms)
 }
 
 static void dropped(void *ctx, uint32_t now_ms);
-static void frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms);
+static void frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms,
+                  uint32_t late_ms);
 
 void rx_pass_init(rx_pass_t *p, outputs_t *o)
 {
@@ -240,17 +241,22 @@ static void dropped(void *ctx, uint32_t now_ms)
  * @param ctx    The pass-through.
  * @param f      The frame.
  * @param now_ms The clock, ms.
+ * @param late_ms How long before it the frame ended, ms.
  */
-static void frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms)
+static void frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms,
+                  uint32_t late_ms)
 {
     rx_pass_t *p = (rx_pass_t *)ctx;
+    /* The times silence is judged by are the line's: when the frame ended,
+     * not when a pass came to read it. */
+    const uint32_t at_ms = now_ms - late_ms;
 
     /* Frames count as consecutive only within the silence timeout: a gap of
      * that long between two frames ends the run, in every state. */
-    if ((uint32_t)(now_ms - p->last_frame_ms) >= p->silent_ms) {
+    if ((uint32_t)(at_ms - p->last_frame_ms) >= p->silent_ms) {
         p->good_run = 0u;
     }
-    p->last_frame_ms = now_ms;
+    p->last_frame_ms = at_ms;
     if (f->failsafe) {
         p->state = (uint8_t)LINK_RXP_FAILSAFE;
         p->good_run = 0u;
@@ -263,12 +269,13 @@ static void frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms)
     }
     ++p->frames;
     p->have_good = true;
-    p->last_good_ms = now_ms;
+    p->last_good_ms = at_ms;
     p->nch = f->n;
     if (p->state == (uint8_t)LINK_RXP_LIVE
         || p->state == (uint8_t)LINK_RXP_HOLD) {
         p->state = (uint8_t)LINK_RXP_LIVE;
-    } else {
+    } else if (late_ms < p->silent_ms) {
+        /* An older frame says nothing of a line that may have died since. */
         if (p->good_run < 0xFFu) {
             ++p->good_run;
         }
@@ -280,6 +287,24 @@ static void frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms)
         apply(p, f, now_ms);
     }
     publish(p, now_ms);
+}
+
+/**
+ * @brief Whether the last frame is too old by the clock, whatever the ring
+ *        still holds.  WAIT has no such limit: it carries no pulse, and what
+ *        waited at ENABLE is older than the ENABLE.
+ * @param p      The pass-through.
+ * @param since  When the last frame that counts in this state ended, ms.
+ * @param now_ms The clock, ms.
+ * @return true in LIVE, HOLD and FAILSAFE from RX_PASS_CEILING timeouts on.
+ */
+static bool too_old(const rx_pass_t *p, uint32_t since, uint32_t now_ms)
+{
+    const uint32_t ms = now_ms - since;
+
+    /* A frame that ended after the clock was read is not old. */
+    return p->state != (uint8_t)LINK_RXP_WAIT && ms < 0x80000000u
+           && ms >= RX_PASS_CEILING * p->silent_ms;
 }
 
 /* --- the pass --------------------------------------------------------------- */
@@ -341,10 +366,12 @@ void rx_pass_step(rx_pass_t *p, bool line_run, uint32_t now_ms)
             p->flags |= LINK_RP_F_DROPPED;
         }
     }
-    const uint32_t quiet = (uint32_t)(now_ms - (p->state == (uint8_t)LINK_RXP_FAILSAFE
-                                                ? p->last_frame_ms
-                                                : p->last_good_ms));
-    if (quiet >= p->silent_ms) {
+    /* Judged at the time the line has been read to: bytes that wait may hold
+     * the next frame, and once none waits that time is now. */
+    const uint32_t since = p->state == (uint8_t)LINK_RXP_FAILSAFE
+                               ? p->last_frame_ms : p->last_good_ms;
+    if (rx_frames_elapsed(&p->mem, now_ms, since) >= p->silent_ms
+        || too_old(p, since, now_ms)) {
         /* The silence timeout ends a run of good frames in every state. */
         p->good_run = 0u;
         p->state = (uint8_t)LINK_RXP_SILENT;

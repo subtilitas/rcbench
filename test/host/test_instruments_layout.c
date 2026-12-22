@@ -396,7 +396,8 @@ TEST_CASE(balance_draws_nothing_under_the_alert_band)
 TEST_CASE(the_longest_lines_fit_their_cards)
 {
     static const ui_text_id_t k_an[] = { TX_AN_WHY_SILENT, TX_AN_WHY_FAILSAFE,
-                                         TX_AN_WHY_LOST, TX_AN_WHY_LIVE };
+                                         TX_AN_WHY_LOST, TX_AN_WHY_LIVE,
+                                         TX_AN_WHY_SKIPPED };
     static const ui_text_id_t k_bt[] = { TX_BAT_NO_PACK_WHY,
                                          TX_BAT_REPLACE_WHY,
                                          TX_BAT_WATCH_WHY,

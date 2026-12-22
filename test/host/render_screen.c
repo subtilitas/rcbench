@@ -4576,6 +4576,7 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
     }
     memset(&f, 0, sizeof(f));
     f.now_ms = 3000u;
+    f.read_ms = 3000u;
     f.status = (uint8_t)RX_LINK_S_RUN;
     f.have = true;
     f.gen = 1u;

@@ -28,6 +28,10 @@ _Static_assert((RX_PORT_PULL_MAX & 1u) == 0u && (RX_PORT_PULL_CHUNK & 1u) == 0u
                && RX_PORT_PULL_CHUNK <= RX_PORT_PULL_MAX
                && ((RX_PORT_PULL_MAX % RX_PORT_PULL_CHUNK) == 0u),
                "the pump asks for whole edges");
+_Static_assert(RX_PORT_PULL_CHUNK <= RX_PORT_DECODE_MAX
+               && (RX_PORT_DECODE_MAX % RX_PORT_PULL_CHUNK) == 0u
+               && RX_PORT_DECODE_MAX <= RX_PORT_PULL_MAX,
+               "so does a pump whose bytes are decoded");
 
 /* --- states -------------------------------------------------------------- */
 
@@ -54,7 +58,8 @@ static void line_set(rx_port_t *p, bool listen)
 }
 
 /**
- * @brief The bus's burst and the queue empty, the counters 0.
+ * @brief The bus's burst and the queue empty, the counters 0.  Frames decoded
+ *        here store no record: a burst without a queue counts only.
  * @param p   the page
  * @param bus the bus, an rxu_bus_t, or past the table for none
  */
@@ -64,7 +69,8 @@ static void collect_reset(rx_port_t *p, unsigned bus)
 
     ++p->session;
     rxu_block_init(&p->blocks);
-    rxu_burst_init(&p->burst, &p->blocks, cfg != NULL ? rxu_gap_us(cfg) : 1u);
+    rxu_burst_init(&p->burst, p->frames ? NULL : &p->blocks,
+                   cfg != NULL ? rxu_gap_us(cfg) : 1u);
 }
 
 /**
@@ -86,6 +92,7 @@ static bool go_free(rx_port_t *p)
         go(p, LINK_RX_NOT_BACK);
         return false;
     }
+    p->frames = false;
     collect_reset(p, RXU_BUS_COUNT);
     go(p, LINK_RX_FREE);
     p->stopped = false;
@@ -136,6 +143,26 @@ static void park(rx_port_t *p)
 /* --- commands ------------------------------------------------------------ */
 
 /**
+ * @brief The bus a command names, and whether its frames are decoded here.
+ * @param p      the page
+ * @param reg    the command's BUS register
+ * @param frames takes LINK_RX_BUS_FRAMES
+ * @return the bus, or RXU_BUS_COUNT for one that is refused: no such bus, or
+ *         the bit on a bus or a build that does not decode it
+ */
+static uint16_t bus_asked(const rx_port_t *p, uint16_t reg, bool *frames)
+{
+    const uint16_t bus = (uint16_t)(reg & (uint16_t)~LINK_RX_BUS_FRAMES);
+
+    *frames = reg != bus;
+    if (bus >= (uint16_t)RXU_BUS_COUNT
+        || (*frames && !(p->hw.frames && rxbus_on_iomcu((rxbus_id_t)bus)))) {
+        return (uint16_t)RXU_BUS_COUNT;
+    }
+    return bus;
+}
+
+/**
  * @brief OPEN: take the port's pin and listen on it.
  * @param p  the page
  * @param in the frame
@@ -144,7 +171,8 @@ static void park(rx_port_t *p)
 static link_rx_ref_t cmd_open(rx_port_t *p, const uint16_t *in)
 {
     const uint16_t port = in[LINK_RC_W_PORT];
-    const uint16_t bus = in[LINK_RC_W_BUS];
+    bool frames;
+    const uint16_t bus = bus_asked(p, in[LINK_RC_W_BUS], &frames);
     uint8_t pin;
 
     if (p->state != (uint8_t)LINK_RX_FREE) {
@@ -172,6 +200,7 @@ static link_rx_ref_t cmd_open(rx_port_t *p, const uint16_t *in)
     p->pin = pin;
     p->port = (uint8_t)port;
     p->bus = (uint8_t)bus;
+    p->frames = frames;
     p->stopped = false;
     collect_reset(p, bus);
     /* The page holds the pin from here: the port's pulse ends with it. */
@@ -218,7 +247,8 @@ static link_rx_ref_t cmd_close(rx_port_t *p)
 static link_rx_ref_t cmd_reformat(rx_port_t *p, const uint16_t *in)
 {
     const uint16_t port = in[LINK_RC_W_PORT];
-    const uint16_t bus = in[LINK_RC_W_BUS];
+    bool frames;
+    const uint16_t bus = bus_asked(p, in[LINK_RC_W_BUS], &frames);
 
     if (p->state == (uint8_t)LINK_RX_FREE) {
         return LINK_RX_REF_NOT_OPEN;
@@ -237,6 +267,7 @@ static link_rx_ref_t cmd_reformat(rx_port_t *p, const uint16_t *in)
     }
     line_set(p, false);
     p->bus = (uint8_t)bus;
+    p->frames = frames;
     p->stopped = false;
     collect_reset(p, bus);
     if (!p->hw.reformat(p->hw.ctx, p->bus)) {
@@ -369,7 +400,8 @@ void rx_port_read(const rx_port_t *p, uint8_t off, uint8_t n, uint16_t *out)
     all[LINK_RC_RESULT] = (uint16_t)(p->result | ((uint16_t)p->refusal << 8));
     all[LINK_RC_FLAGS] = (uint16_t)((p->stopped ? LINK_RC_F_STOPPED : 0u)
                                     | (p->blocks.count != 0u ? LINK_RC_F_READY
-                                                             : 0u));
+                                                             : 0u)
+                                    | (p->frames ? LINK_RC_F_FRAMES : 0u));
     all[LINK_RC_LINE] = (uint16_t)(p->line
                                    | ((uint16_t)(p->has_pin ? p->pin
                                                             : RX_PORT_NO_PIN)
@@ -411,6 +443,20 @@ void rx_port_data_read(const rx_port_t *p, uint8_t off, uint8_t n,
 /* --- the pass ------------------------------------------------------------ */
 
 /**
+ * @brief How long ago a byte arrived.
+ * @param now_us   the 1us timer
+ * @param stamp_us the byte's stamp from the same timer; one after @p now_us
+ *                 arrived while the step ran
+ * @return whole ms, 0 for a byte of the step's own time
+ */
+static uint32_t late(uint32_t now_us, uint32_t stamp_us)
+{
+    const uint32_t us = now_us - stamp_us;
+
+    return us < 0x80000000u ? us / 1000u : 0u;
+}
+
+/**
  * @brief The bytes the line has received into the records and blocks, and a
  *        burst that went quiet closed.
  * @param p     the page, listening
@@ -420,6 +466,8 @@ void rx_port_data_read(const rx_port_t *p, uint8_t off, uint8_t n,
 static void pump(rx_port_t *p, bool final)
 {
     bool drained = false;
+    const uint32_t now_us = p->hw.now_us(p->hw.ctx);
+    uint32_t late_ms = 0u;
 
     rxu_ev_t ev[RX_PORT_PULL_CHUNK];
     /* An entry of the ring is a byte on a UART bus and an edge, 2 bytes, on
@@ -428,12 +476,14 @@ static void pump(rx_port_t *p, bool final)
     /* The final pass takes everything the ring holds: it is bounded by the
      * ring's RXU_RING_ENTRIES entries, and the cap is twice that, for the
      * entries the line writes meanwhile. */
-    unsigned budget = final ? 2u * RXU_RING_ENTRIES * per_entry
-                            : RX_PORT_PULL_MAX;
+    unsigned limit = final ? 2u * RXU_RING_ENTRIES * per_entry
+                           : RX_PORT_PULL_MAX;
+    unsigned taken = 0u;
 
-    while (budget != 0u) {
-        const size_t want = budget < RX_PORT_PULL_CHUNK ? budget
-                                                        : RX_PORT_PULL_CHUNK;
+    /* Every limit is a whole number of requests, and a step's first request
+     * says whether its bytes are decoded. */
+    while (taken < limit) {
+        const size_t want = RX_PORT_PULL_CHUNK;
         bool lost = false;
         const size_t got = p->hw.pull(p->hw.ctx, ev, want, &lost);
 
@@ -446,15 +496,22 @@ static void pump(rx_port_t *p, bool final)
         for (size_t i = 0u; i < got; ++i) {
             /* Not a byte a stop drains: the stop's frame is not applied. */
             if (!final && p->tap != NULL) {
-                p->tap(p->tap_ctx, &ev[i], p->now_ms);
+                late_ms = late(now_us, ev[i].stamp_us);
+                if (p->tap(p->tap_ctx, &ev[i], p->now_ms, late_ms)) {
+                    limit = RX_PORT_DECODE_MAX;
+                }
             }
             rxu_burst_byte(&p->burst, &ev[i]);
         }
-        budget -= (unsigned)got;
+        taken += (unsigned)got;
         if (got < want) {
             drained = true;
             break;
         }
+    }
+    if (p->tap != NULL) {
+        /* The bytes of a stop are not given: late_ms is 0 then. */
+        (void)p->tap(p->tap_ctx, NULL, p->now_ms, drained ? 0u : late_ms);
     }
     /* A spent budget is no idle line: bytes may still wait, and the next
      * byte's own stamp decides where the burst ends. */

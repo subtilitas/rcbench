@@ -14,7 +14,7 @@ __attribute__((unused)) static void rx_pass_tap(rx_pass_t *p,
                                                 const rxu_ev_t *ev,
                                                 uint32_t ms)
 {
-    rx_frames_tap(p != NULL ? &p->mem : NULL, ev, ms);
+    (void)rx_frames_tap(p != NULL ? &p->mem : NULL, ev, ms, 0u);
 }
 
 __attribute__((unused)) static void rx_pass_tap_lost(rx_pass_t *p)

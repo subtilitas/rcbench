@@ -68,7 +68,8 @@ static bool render_rxbus_is_ppm(const char *view)
 /**
  * @brief Whether @p view is one of these.
  * @param view The view's name.
- * @return true for analyser-sumd, analyser-crsf, analyser-exbus, the PPM
+ * @return true for analyser-sumd, analyser-crsf, analyser-crsf-old (an IOmcu
+ *         before link 4.59 that drops records), analyser-exbus, the PPM
  *         views and the two AUTO views: analyser-auto (a bus on trial, no frame yet) and
  *         analyser-auto-found (a bus found and live).
  */
@@ -76,6 +77,7 @@ static bool render_rxbus_view(const char *view)
 {
     return strcmp(view, "analyser-sumd") == 0
            || strcmp(view, "analyser-crsf") == 0
+           || strcmp(view, "analyser-crsf-old") == 0
            || strcmp(view, "analyser-exbus") == 0
            || render_rxbus_is_ppm(view)
            || strcmp(view, "analyser-auto") == 0
@@ -96,7 +98,7 @@ static rxbus_id_t render_rxbus_id(const char *view)
     if (render_rxbus_is_ppm(view)) {
         return RXBUS_PPM;
     }
-    return strcmp(view, "analyser-crsf") == 0 ? RXBUS_CRSF : RXBUS_SUMD;
+    return strncmp(view, "analyser-crsf", 13) == 0 ? RXBUS_CRSF : RXBUS_SUMD;
 }
 
 /**
@@ -223,6 +225,10 @@ static void render_rxbus_pose(const char *view)
         analyser_screen_feed(&feed);
         return;
     }
+    if (strcmp(view, "analyser-crsf-old") == 0) {
+        feed.behind = true;
+        feed.dropped = 412u;
+    }
     feed.auto_state = search ? (uint8_t)RXBUS_AUTO_FOUND : 0u;
     for (unsigned t = 0u; t < RENDER_RXBUS_FRAMES; ++t) {
         uint8_t w[RXBUS_RAW_MAX];
@@ -259,6 +265,7 @@ static void render_rxbus_pose(const char *view)
                 feed.have = true;
                 feed.gen = ++gen;
                 feed.now_ms = t * 10u;
+                feed.read_ms = feed.now_ms;
                 bus->ops->stats(bus, &feed.stats);
                 feed.raw_len = (uint8_t)bus->ops->raw(bus, feed.raw,
                                                       sizeof(feed.raw));

@@ -16,7 +16,9 @@ Pin eines Programmierports und tragen die empfangenen Bytes zum Panel.
 lehnen beide mit `BAD_PAGE` ab und melden das Bit nicht.
 
 Der IOmcu kennt die Leitung (Baudrate, 8N1 oder 8E2, einen invertierten Eingang,
-einen Ruhe-Pull) und nichts von den Frames darauf. Er sendet Bytes mit der Zeit,
+einen Ruhe-Pull) und nichts von den Frames darauf, außer wo er sie selbst decodiert
+([RX_PASS](#bus-empfänger-auf-den-pwm-ausgängen-rx_pass) und
+[decodierte Frames](#decodierte-frames-rx_frame-und-rx_fraw-ab-459)). Er sendet Bytes mit der Zeit,
 zu der jedes ankam. Die Frames findet das Panel: S.BUS mit `protocols/sbus`. Ein Bus ist kein UART:
 Bus 7, ab 4.57, ist das PPM-Summensignal (Pulse-Position-Modulation), das die
 Leitung als Flanken des Pins trägt ([Der PPM-Bus](#der-ppm-bus-bus-7-ab-457)).
@@ -99,7 +101,7 @@ Decoder liest den Abstand und braucht keinen Stempel.
 | Regel | Wert |
 |---|---|
 | Record | ganze Flanken: eine gerade Länge von 2 bis 56 Bytes, beginnend am ersten Byte einer Flanke. Ein Record nach einem Verlust (Flag 2) oder einem Verwurf (Flag 4) beginnt ebenfalls am ersten Byte einer Flanke |
-| Anfrage an die Leitung | 32 Bytes auf einmal, 256 Bytes je Durchlauf; die Leitung liefert nur ganze Flanken, keine Flanke wird also zwischen zwei Aufrufen oder zwei Records geteilt |
+| Anfrage an die Leitung | 32 Bytes auf einmal, 256 Bytes je Durchlauf, 64, solange `RX_PASS` sie dekodiert; die Leitung liefert nur ganze Flanken, keine Flanke wird also zwischen zwei Aufrufen oder zwei Records geteilt |
 | Burst | endet nach 2400µs ohne Flanke oder bei 56 Bytes; der nächste Record trägt Flag 3 |
 | Stopp | wie bei jedem Bus: die Leitung stoppt, der Ring wird geleert, der laufende Burst wird versiegelt; das Warten auf den Empfangs-FIFO dauert höchstens 20µs |
 | `BYTES` | Bytes, 2 je Flanke |
@@ -152,6 +154,28 @@ zu 2048 Einträgen (16KiB). Die Page liest je Durchlauf der Hauptschleife höchs
 256 Einträge. Ein Durchlauf, der alle 256 liest, schließt keinen Burst: der
 Stempel des nächsten Bytes entscheidet, wo der Burst endet. Bytes mit weniger als 4 Zeichenzeiten
 Abstand sind ein Burst; ein Burst wird als Records von bis zu 56 Bytes abgelegt.
+
+Solange der IOmcu die Leitung dekodiert (der Frame-Modus und `RX_PASS` auf jedem
+Bus), nimmt ein Durchlauf höchstens 64 Bytes, bei PPM 32 Flanken. Die Zeit, die
+ein Durchlauf mit dem Dekodieren verbringt, hat also eine Grenze, gleich welche
+Bytes kommen. Was wartet, bleibt im Ring, und die nächsten Durchläufe lesen es.
+Ein Durchlauf von bis zu 1,5ms hält mit einer vollen Leitung bei 420000 Baud mit.
+Die Host-Suite hält das mit Durchläufen von 0,1ms bis 1,4ms
+(`test_rx_pass_bound`). Ein Stillstand von 6ms, 20ms und 45ms auf dieser Leitung
+ist nach 9, 36 und 84 Durchläufen von 1ms aufgeholt, ohne ein verlorenes Byte.
+Der Ring hält 48,7ms davon; ein längerer Stillstand ist ein `LOST`.
+
+Stille und Alter gehen nach der Zeit auf der Leitung: Ein Frame zählt ab der
+Ankunft seines letzten Bytes, und solange Bytes warten, gilt die Zeit des
+zuletzt gelesenen Bytes. Eine Leitung mit Frames im Ring ist also nicht still,
+und auf einer toten Leitung beendet `RX_PASS` den Puls 100ms nach dem letzten
+guten Frame plus die Zeit, das Wartende zu lesen. Rauschen auf der toten Leitung
+wird wie jedes Byte gelesen und kann diese Zeit verlängern, vor allem solange die
+Hauptschleife stockt. Die Grenze gilt, was auch wartet: 200ms nach dem Ende des
+letzten guten Frames plus ein Durchlauf, nach der Uhr.
+Sie gilt auch auf einer lebenden Leitung: `RX_PASS` geht auf SILENT, wenn die
+Leitung 200ms oder mehr zu spät gelesen wird, und kommt nach 3 guten Frames
+zurück, die weniger als 100ms zu spät gelesen werden.
 
 | Record | Bytes |
 |---|---|
@@ -240,12 +264,27 @@ Die Host-Suite hält die Zeilen S.BUS bei 7ms, 8ms und 10ms, SUMD 16 Kanäle und
 PPM 16 Kanäle, mit dem Durchlauf des Panels bei 18ms und bei 25ms, je 10s lang
 (`test_rx_link_rate`).
 
-Nicht ganz getragen, eine aktuelle Einschränkung: SUMD mit 32 Kanälen bei 10ms
-braucht 200 Blöcke je Sekunde, CRSF bei 250Hz 250 und bei 500Hz 500. Das ist
+Die Zeilen SUMD und CRSF gelten für einen IOmcu vor 4.59 und für das Image
+`SENSE_TRACE`. Ein neuerer IOmcu decodiert diese beiden Busse selbst
+([Decodierte Frames](#decodierte-frames-rx_frame-und-rx_fraw-ab-459)): Jeder
+Frame zählt bei jeder Rate, die die Leitung trägt, und das Lesen des Panels
+nimmt unter 10,5% des CAN-Busses bei einem Durchlauf von 18ms oder 25ms, oder
+unter 12% bei SUMD mit 32 Kanälen, zu 0,155ms je Frame. Berechnet für CRSF mit
+1000Hz, SUMD mit 16 und SUMD mit 32 Kanälen: 9,5%, 9,7% und 11,0% bei einem
+Durchlauf von 18ms und 11,1%, 11,4% und 12,9% bei 5ms. Die Host-Suite hält die
+Grenzen je 10s lang bei CRSF mit 150Hz, 250Hz, 500Hz und 1000Hz und bei SUMD mit 16 und
+32 Kanälen bei 10ms (`test_rx_link_frames`). Die Last auf dem Bus der Bench ist
+nicht gemessen.
+
+Über `RX_DATA` nicht ganz getragen, eine aktuelle Einschränkung: SUMD mit 32
+Kanälen bei 10ms braucht 200 Blöcke je Sekunde, CRSF bei 250Hz 250 und bei 500Hz 500. Das ist
 mehr als die 4 Blöcke je Durchlauf, die das Panel bei einem Durchlauf von 20ms,
 16ms und 8ms oder länger nimmt, und 37%, 47% und 93% der Zeit des CAN-Busses bei
 1,86ms je Block. Die Warteschlange füllt sich, ganze Records werden verworfen
 und in `DROPPED` gezählt, und RATE zeigt weniger als die Rate der Quelle.
+RECEIVER zeigt dann `Frames fehlen. IOmcu aktualisieren.`
+([Raten](Receivers-de.md#raten)): Das Panel nimmt Flag 4 eines Records als
+Zeichen, bei SUMD und CRSF, für 3000ms.
 
 ## Register
 
@@ -257,7 +296,7 @@ und in `DROPPED` gezählt, und RATE zeigt weniger als die Rate der Quelle.
 | 1 | `SEQ` | die zuletzt genommene SEQ |
 | 2 | `OP` | die letzte Operation |
 | 3 | `RESULT` | Low-Byte das Ergebnis, High-Byte die Ablehnung des letzten Kommandos |
-| 4 | `FLAGS` | Bit 0 `STOPPED`, Bit 1 ein Block wartet |
+| 4 | `FLAGS` | Bit 0 `STOPPED`, Bit 1 ein Block wartet, Bit 2 (ab 4.59) der IOmcu decodiert die Frames |
 | 5 | `LINE` | Low-Byte 0 geparkt, 1 hört; High-Byte der GPIO, 0xFF für keinen |
 | 6 | `PORT` | der gehaltene Port, 0xFF wenn frei |
 | 7 | `BUS` | der geöffnete Bus, 0xFF wenn frei |
@@ -266,7 +305,7 @@ und in `DROPPED` gezählt, und RATE zeigt weniger als die Rate der Quelle.
 | 11 | `BLOCKS` | seit OPEN versiegelte Blöcke |
 | 12 | `PARITY` | Bytes mit Paritätsfehler seit OPEN; 0 auf Bus 7 |
 | 13 | `FRAMING` | Bytes mit niedrigem Stoppbit seit OPEN; 0 auf Bus 7 |
-| 14 | `LOST` | Verluste auf der Leitung seit OPEN: der Ring, den die Leitung ohne Lesen ganz umrundet hat (ein Stillstand ab 178ms), ein übergelaufenes FIFO, ein DMA-Fehler; die wartenden Einträge werden aufgegeben, und der nächste Record trägt das Flag LOST |
+| 14 | `LOST` | Verluste auf der Leitung seit OPEN: der Ring, den die Leitung ohne Lesen ganz umrundet hat (2048 Bytes: ein Stillstand ab 178ms bei 115200 Baud, ab 49ms bei den 416666 Baud von CRSF), ein übergelaufenes FIFO, ein DMA-Fehler; die wartenden Einträge werden aufgegeben, und der nächste Record trägt das Flag LOST |
 | 15 | `DROPPED` | wegen voller Warteschlange nicht abgelegte Records |
 | 16 | `STALE_ACKS` | Bestätigungen ohne wartenden Block |
 | 17 | `T_MS` | ms in diesem Zustand |
@@ -282,7 +321,7 @@ frei ist.
 | 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP, 5 REFORMAT (ab 4.54) |
 | 1 | `SEQ` | `SEQ` + 1 modulo 65536 |
 | 2 | `PORT` | OPEN, REFORMAT: der Programmierport, 0 bis 3; REFORMAT: der gehaltene Port |
-| 3 | `BUS` | OPEN, REFORMAT: der Bus, 0 bis 6; ab 4.57 0 bis 7 |
+| 3 | `BUS` | OPEN, REFORMAT: der Bus, 0 bis 6; ab 4.57 0 bis 7; Bit 8 ab 4.59, mit Bus 2 oder 3, fragt nach [decodierten Frames](#decodierte-frames-rx_frame-und-rx_fraw-ab-459) |
 | 4 | `ACK` | die Sequenznummer des gelesenen Blocks; ein Schreiben dieses Registers allein |
 
 Die Register 0 bis 3 sind ein Frame. Eine SEQ ungleich `SEQ` + 1 ist
@@ -296,6 +335,88 @@ startete, oder 0. Ablehnungen: 1 `BUSY`, 2 `TARGET`, 3 `HELD`, 4 `UNSAFE`, 5
 `RX_DATA` ist nur lesbar, 32 Register: Register 0 die Sequenznummer, die
 Register 1 bis 31 die 62 Bytes des Blocks, das niederwertige Byte eines Registers
 zuerst. Wartet kein Block, lesen alle 32 als 0.
+
+## Decodierte Frames (RX_FRAME und RX_FRAW, ab 4.59)
+
+`RX_DATA` trägt Bytes, und ein schneller Bus sendet mehr davon, als das Panel
+holt ([Raten](#raten)). Ab Protokoll 4.59 decodiert der IOmcu SUMD und CRSF
+selbst, wenn OPEN oder REFORMAT danach fragt: Bit 8 von Register 3, `BUS`, mit
+Bus 2 oder 3 im Low-Byte (`LINK_RX_BUS_FRAMES`, 0x0100). `RX_FRAME` (0x4E) hält
+dann den neuesten Frame und die Zähler des Decoders, `RX_FRAW` (0x4F) die Bytes
+des Frames (`shared/outputs/rx_frame_page.c`). Ein IOmcu, der sie bedient, meldet
+`LINK_CAP_RX_FRAMES` (Bit 13). Die Boards 3 und 4 und das Debug-Image
+`SENSE_TRACE` tun das nicht: sie lehnen die Pages mit `BAD_PAGE` ab und das Bit
+mit `BUS`, wie eine Leitung auf jedem anderen Bus.
+
+- `RX_CTL` liest `BUS` ohne das Bit, und `FLAGS` Bit 2 sagt, dass die Frames
+  decodiert werden. `BYTES`, `BURSTS`, `PARITY`, `FRAMING` und `LOST` zählen wie
+  auf jeder Leitung.
+- Es wird kein Record abgelegt: `RX_DATA` liest 0, `BLOCKS` und `DROPPED` bleiben
+  0. Die Bytes, die ein Stopp aus der Leitung holt, zählen in `BYTES` und sind
+  nicht lesbar.
+- Ohne das Bit verhalten sich `RX_CTL` und `RX_DATA` wie vor 4.59.
+- `RX_PASS` läuft auf SUMD daneben, mit demselben Decoder: `ENABLE` 1 lässt die
+  Zähler weiterlaufen, und die Durchleitung wartet weiter auf 3 Frames, die
+  danach begannen. CRSF in `RX_PASS` wird mit `BAD_VALUE` abgelehnt.
+
+`RX_FRAME` liest, 32 Register:
+
+| Reg | Name | Wert |
+|---|---|---|
+| 0, 1 | `FRAMES_LO`, `FRAMES_HI` | seit dem Öffnen der Leitung decodierte Kanal-Frames, 32 Bit; läuft über |
+| 2 | `FLAGS` | Bit 0 `ON` die Leitung hört und wird decodiert, Bit 1 `HAVE` ein Frame kam, Bit 2 `FAILSAFE` und Bit 3 `FRAME_LOST` die Flags dieses Frames, Bit 4 `LINK` ein Funkbericht kam |
+| 3 | `BUS_NCH` | Low-Byte der Bus, 0xFF für keinen; High-Byte die Kanäle, die der Frame trägt, 0 bis 32 |
+| 4 | `RAW_LEN` | Bytes des Frames, 0 bis 72 |
+| 5 | `AGE_MS` | ms vom letzten Byte des Frames bis zu der Zeit, bis zu der die Leitung gelesen ist; 65535 für keinen oder länger |
+| 6 | `RESYNC` | auf der Suche nach einem Frame-Anfang verworfene Bytes |
+| 7 | `BAD` | ganze Frames mit falscher CRC (Cyclic Redundancy Check) |
+| 8 | `CUT` | Bytes mit Paritäts- oder Framing-Fehler und Verluste auf der Leitung; jeder beendet den laufenden Frame |
+| 9 | `RSSI` | die Signalstärke aus dem Funkbericht, dBm, vorzeichenbehaftet |
+| 10 | `LQ_SNR` | Low-Byte seine Verbindungsqualität, %; High-Byte sein Signal-Rausch-Abstand, dB, vorzeichenbehaftet |
+| 11 | `LINK_AGE_MS` | dasselbe für den Funkbericht; 65535 für keinen oder länger |
+| 12 bis 27 | `US` | die Kanäle 1 bis 16, us; 0 für einen Kanal, den der Frame nicht hat |
+| 28 bis 31 | `RAW_TAIL` | die Bytes 64 bis 71 des Frames, Low-Byte zuerst |
+
+`RX_FRAW` liest die Bytes 0 bis 63 des Frames, 32 Register, Low-Byte zuerst. Die
+Zähler in den Registern 6 bis 8 bleiben bei 65535 stehen. Beide Pages sind nur
+lesbar. Solange die Page frei ist oder die Leitung Records trägt, liest `BUS_NCH`
+0x00FF, die beiden Alter 65535 und jedes andere Register 0.
+
+Ein Lesen von `RX_FRAME`, das bei Register 0 beginnt, hält den neuesten Frame,
+seine Bytes, seine Flags, seine Alter und die Zähler fest. Jedes andere Register
+beider Pages liest daraus bis zum nächsten solchen Lesen; ein Frame, der zwischen
+zwei Lesungen fertig wird, mischt sich also nicht hinein. Eine Anfrage, die das
+Panel nach einer verlorenen Antwort wiederholt, wird aus der Kopie des Links
+beantwortet und hält nichts Neues fest.
+
+OPEN und REFORMAT löschen den Frame, die Zähler und das Festgehaltene. Nach einem
+STOP bleiben der Frame und die Zähler lesbar, mit `ON` 0, bis OPEN, REFORMAT oder
+CLOSE.
+
+Ein Byte mit einem Fehler beendet den laufenden Frame, und der Decoder macht mit
+dem nächsten Byte weiter. Der Rest dieses Frames wird dann nach einem Frame-Anfang
+durchsucht: ein schlechtes Byte in einem CRSF-Frame von 26 Bytes erhöht `RESYNC`
+um bis zu 25.
+
+Die SUMD-Kanäle 17 bis 32 haben kein eigenes Register: `BUS_NCH` zählt sie, und
+die Bytes des Frames tragen sie.
+
+Das Panel setzt das Bit bei SUMD und CRSF, wenn der IOmcu Minor 59 oder neuer
+meldet und `LINK_CAP_RX_FRAMES`, und bei keinem anderen Bus. Solange `FLAGS`
+Bit 2 gesetzt ist, liest es die beiden Pages statt `RX_DATA`
+(`rx_frame_link.c`):
+
+- `RX_FRAME` höchstens alle 15ms (`RX_FRAME_POLL_MS`), Register 0 bis 27, oder
+  alle 32, solange die Frames länger als 64 Bytes sind: 9 oder 10 CAN-Frames.
+- `RX_FRAW` höchstens alle 100ms (`RX_FRAME_RAW_MS`), direkt nach einem Lesen von
+  `RX_FRAME`, so viele Register, wie die Bytes des Frames füllen: 5 bis 10
+  CAN-Frames. Ein Stopp, der während des Lesens von `RX_FRAME` ankam, lässt es
+  aus.
+
+Der Bildschirm zeigt den neuesten Frame. Die Frames zwischen zwei Lesevorgängen
+zählt `FRAMES`, sie sind kein Verlust. Ein Lesen ohne Antwort kostet einen
+Durchgang. Eine Leitung, die schon im anderen Modus läuft, etwa nach einer
+Verbindung, die wiederkam, wird neu formatiert.
 
 ## Bus-Empfänger auf den PWM-Ausgängen (RX_PASS)
 
@@ -363,7 +484,7 @@ Wert liefert; `PULSING` zeigt das.
 | `LIVE` | 2 | gute Frames | folgen dem Frame |
 | `HOLD` | 3 | das Frame-lost-Flag oder ein Frame, der wegen falschem Footer oder CRC, Paritäts- oder Framing-Fehler oder Verlust auf der Leitung verworfen wurde (bei PPM: ein Glitch, eine verpasste Flanke, ein Slot außerhalb des Bereichs, eine Kanalzahl, die der Lock nicht hält, oder ein Verlust) | der letzte Wert |
 | `FAILSAFE` | 4 | der Frame trägt das Failsafe-Flag (S.BUS Bit 3, SUMD Status 0x81); nie bei PPM, das kein Flag hat | sofort kein Puls |
-| `SILENT` | 5 | kein guter Frame innerhalb des Timeouts des Busses, 100ms bei S.BUS, SUMD und PPM | kein Puls |
+| `SILENT` | 5 | kein guter Frame innerhalb des Timeouts des Busses, 100ms bei S.BUS, SUMD und PPM, zu der Zeit, bis zu der die Leitung gelesen ist, oder innerhalb des doppelten Timeouts nach der Uhr ([Bytes in Blöcken](#bytes-in-blöcken)) | kein Puls |
 
 Ein Kanal ohne Puls wird nicht getrieben: sein Slot gibt keine Flanke aus. Der
 Zustand läuft, während die Bank SAFE ist, und der Puls kommt mit dem ARM, bei
@@ -375,14 +496,17 @@ einem Kanal ohne Slew innerhalb eines Durchlaufs. Kein Zustand rührt den ARM an
   oder Frame-lost-Flag oder ein verworfener Frame setzt die Zählung zurück.
   Frames zählen nur dann als hintereinander, wenn jeder innerhalb des
   Stille-Timeouts (100ms bei S.BUS, SUMD und PPM) nach dem davor kommt: eine Lücke
-  dieser Länge setzt die Zählung in jedem Zustand zurück.
+  dieser Länge setzt die Zählung in jedem Zustand zurück. Ein Frame, der 100ms
+  oder länger nach seinem Ende gelesen wird, zählt nicht: Die Leitung kann
+  seitdem tot sein.
   `HOLD` kehrt mit einem guten Frame zu `LIVE` zurück.
 - `HOLD` hält die Kanäle am Leben, sodass der Kommando-Timeout der Bank sie
   nicht in die Ruhelage nimmt, bis der Stille-Timeout es beendet.
 - Stille unter dem Timeout lässt Zustand und Wert, wie sie sind. `FAILSAFE`
   zählt seinen Timeout ab dem letzten Frame jeder Art: ein Empfänger, der
   Failsafe-Frames sendet, bleibt in `FAILSAFE`, und einer, der aufhört, ist nach
-  100ms `SILENT`.
+  100ms plus der Zeit, das Wartende zu lesen, `SILENT`, spätestens nach 200ms plus
+  einem Durchlauf.
 - Ein Frame, den der Bus mit weniger Kanälen liefert, als die Zuordnung nennt
   (SUMD mit 6 Kanälen, Zuordnung bis 8): dieser Ausgang trägt keinen Puls, und
   `FLAGS` Bit 0 wird gesetzt; die anderen Ausgänge folgen.
@@ -456,7 +580,7 @@ läuft.
 | `WAIT` | 2 Frames mit derselben Kanalzahl sperren die Zahl, danach folgen 3 gute Frames: 5 vollständige Frames, 90ms bei Frames von 18ms und 200ms bei 40ms, gezählt ab dem Sync-Slot, der den ersten beginnt. Vorher kein Puls. |
 | `HOLD` | ein Frame, den der Decoder verwirft: ein Abstand unter 20us, eine verpasste Flanke, ein Slot unter 700us oder über 2300us (auch ein Slot von 2301us bis 2699us), eine Kanalzahl, die der Lock nicht hält, ein Record, den die Leitung verloren hat. Der letzte Wert bleibt; ein guter Frame beendet es. |
 | `FAILSAFE` | wird nie erreicht: PPM hat kein Failsafe-Flag. |
-| `SILENT` | kein guter Frame seit 100ms: kein Puls; 3 gute Frames hintereinander beenden es. |
+| `SILENT` | kein guter Frame seit 100ms, solange Bytes warten bis zu 200ms plus ein Durchlauf: kein Puls; 3 gute Frames hintereinander beenden es. |
 | Kanal hinter der Zahl | kein Puls, `FLAGS` Bit 0, wie bei SUMD. |
 
 Ein Frame, den der Decoder verwirft, gibt keinen Puls: die Werte eines Frames
@@ -474,7 +598,8 @@ PWM-Periode bei 333Hz, zusammen 22ms bis 44ms (berechnet, nicht gemessen).
 Ein Empfänger, der in seinem Failsafe weiter Positionen sendet, wird verfolgt:
 die Ausgänge nehmen, was er sendet, und vom Empfänger kommt kein Stopp. Stelle
 den Empfänger so ein, dass er im Failsafe keine Pulse sendet; der Zustand ist
-dann 100ms nach dem letzten guten Frame `SILENT`, und der Puls endet.
+dann 100ms nach dem letzten guten Frame `SILENT`, plus die Zeit, das Wartende zu
+lesen, und nie später als 200ms plus ein Durchlauf, und der Puls endet.
 
 Die Decodierung nimmt die Flanken aus dem Ring der Leitung in demselben
 Durchlauf, der sie für das Panel liest, und hängt nicht von den Blöcken des
@@ -649,6 +774,9 @@ einem Bus ohne Failsafe-Flag so durchgereicht, wie er sie sendet.
 | 4.58 oder neuer | 4.57 oder älter | es fragt nichts für PPM; das EIN wird mit dem Grund `RXP_R_PPM_OLD` abgelehnt |
 | 4.55 bis 4.58, ein Build, der nach den Registern 26 bis 41 von `RX_PASS` fragt | beliebig | sein Link-Modul sendet kein Fenster über 32 Register hinaus, die Anfrage verlässt das Panel also nie und die Liste auf ROHDATEN zeigt keinen Puls; Zustand, Zuordnung und `ENABLE` arbeiten |
 | beliebig | 4.55 bis 4.58, ein Build, dessen `RX_PASS` 42 Register hat | die Register 0 bis 25 sind dieselben, und das Panel liest keine anderen |
+| 4.58 oder älter | 4.59 | es setzt Bit 8 von `BUS` nie und liest weder `RX_FRAME` noch `RX_FRAW`; `RX_DATA` trägt jeden Bus, mit demselben Verlust bei den schnellen Raten |
+| 4.59 oder neuer | 4.58 oder älter, oder das Image `SENSE_TRACE` | es setzt Bit 8 nicht und liest SUMD und CRSF über `RX_DATA`, mit demselben Verlust bei den schnellen Raten |
+| beliebig | 4.58 oder älter, oder das Image `SENSE_TRACE` | Bit 8 von `BUS` wird mit `BUS` abgelehnt, `RX_FRAME` und `RX_FRAW` mit `BAD_PAGE`; `LINK_CAP_RX_FRAMES` wird nicht gemeldet |
 | 4.54 oder neuer | 4.51 bis 4.53 | es hält den IOmcu für einen ohne Empfänger-Pages (KEIN SIGNAL, keine Page); nichts wird geöffnet |
 
 ## Was nicht gemessen ist

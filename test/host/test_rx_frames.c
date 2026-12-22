@@ -16,6 +16,7 @@
 #include "greatest.h"
 
 #include "rx_pass_rig.h"
+#include "crsf.h"
 #include "rx_port.h"
 
 /* What a taker was called with. */
@@ -24,18 +25,21 @@ typedef struct {
     unsigned drops;
     uint16_t us0;       /* channel 1 of the newest frame */
     uint32_t ms;        /* the clock it came with        */
+    uint32_t late;      /* and how long before it ended  */
 } got_t;
 
 static rx_frames_t g_f;
 static got_t g_got[RX_FRAMES_TAKERS];
 
-static void on_frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms)
+static void on_frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms,
+                     uint32_t late_ms)
 {
     got_t *g = (got_t *)ctx;
 
     ++g->frames;
     g->us0 = f->us[0];
     g->ms = now_ms;
+    g->late = late_ms;
 }
 
 static void on_drop(void *ctx, uint32_t now_ms)
@@ -83,7 +87,7 @@ static void byte_in(uint8_t b, uint8_t flags)
 {
     const rxu_ev_t ev = { .stamp_us = g_us, .byte = b, .flags = flags };
 
-    rx_frames_tap(&g_f, &ev, g_ms);
+    (void)rx_frames_tap(&g_f, &ev, g_ms, 0u);
     g_us += 87u;
 }
 
@@ -163,8 +167,8 @@ TEST_CASE(a_taker_that_did_not_ask_gets_nothing_and_no_taker_decodes_nothing)
     CHECK(g_f.dec == NULL);
     part(1600u, 0u, LEN8);
     CHECK_EQ(g_got[RX_FRAMES_PAGE].frames, 1u);
-    rx_frames_tap(NULL, &ev, 0u);
-    rx_frames_tap(&g_f, NULL, 0u);
+    (void)rx_frames_tap(NULL, &ev, 0u, 0u);
+    (void)rx_frames_tap(&g_f, NULL, 0u, 0u);
     rx_frames_tap_lost(NULL);
     rx_frames_init(NULL);
 }
@@ -307,7 +311,7 @@ TEST_CASE(sbus_starts_fresh_at_every_ask_in_the_scale_asked)
 TEST_CASE(a_bus_without_a_decoder_here_is_refused_and_changes_nothing)
 {
     static const uint8_t k_bus[] = {
-        (uint8_t)RXBUS_IBUS, (uint8_t)RXBUS_CRSF, (uint8_t)RXBUS_SRXL2,
+        (uint8_t)RXBUS_IBUS, (uint8_t)RXBUS_SRXL2,
         (uint8_t)RXBUS_EXBUS, (uint8_t)RXBUS_EXBUS_FAST, (uint8_t)RXBUS_COUNT,
         0xFFu
     };
@@ -330,18 +334,17 @@ TEST_CASE(an_ask_that_would_restart_the_other_takers_decoder_is_refused)
 {
     static const struct { uint8_t bus, scale; } k_on[] = {
         { (uint8_t)RXBUS_SBUS, 1u }, { (uint8_t)RXBUS_PPM, 0u },
-        { (uint8_t)RXBUS_SUMD, 0u }
+        { (uint8_t)RXBUS_SUMD, 0u }, { (uint8_t)RXBUS_CRSF, 0u }
     };
     static const struct { uint8_t bus, scale; } k_ask[] = {
         { (uint8_t)RXBUS_SBUS, 0u }, { (uint8_t)RXBUS_SBUS, 1u },
         { (uint8_t)RXBUS_SBUS, 2u }, { (uint8_t)RXBUS_PPM, 0u },
-        { (uint8_t)RXBUS_SUMD, 0u }
+        { (uint8_t)RXBUS_SUMD, 0u }, { (uint8_t)RXBUS_CRSF, 0u }
     };
 
-    for (unsigned i = 0u; i < 3u; ++i) {
-        for (unsigned a = 0u; a < 5u; ++a) {
-            const bool joins = k_on[i].bus == (uint8_t)RXBUS_SUMD
-                               && k_ask[a].bus == (uint8_t)RXBUS_SUMD;
+    for (unsigned i = 0u; i < 4u; ++i) {
+        for (unsigned a = 0u; a < 6u; ++a) {
+            const bool joins = i >= 2u && k_on[i].bus == k_ask[a].bus;
             const rxbus_t *was;
 
             fresh_frames();
@@ -408,8 +411,54 @@ TEST_CASE(a_frame_found_again_after_a_wrong_crc_is_whole_only_from_its_first_byt
     }
 }
 
+/* The same on CRSF: a false header of 28 bytes, a whole frame of 26 from byte
+ * 3 and one byte more. */
+TEST_CASE(a_crsf_frame_found_again_is_whole_only_from_its_first_byte)
+{
+    for (unsigned at = 0u; at <= 30u; ++at) {
+        static const uint16_t t[CRSF_CHANNELS] = { 0u };
+        uint8_t p[22];
+        uint8_t b[30] = { 0xC8u, 28u, 0x16u };
+
+        crsf_pack_channels(t, p);
+        CHECK_EQ(crsf_encode(CRSF_TYPE_RC, p, sizeof(p), &b[3], 26u), 26u);
+        b[29] = 0x11u;
+        fresh_frames();
+        CHECK(rx_frames_on(&g_f, RX_FRAMES_PAGE, (uint8_t)RXBUS_CRSF, 0u));
+        for (unsigned i = 0u; i < 30u; ++i) {
+            if (i == at) {
+                CHECK(rx_frames_on(&g_f, RX_FRAMES_PASS, (uint8_t)RXBUS_CRSF,
+                                   0u));
+            }
+            byte_in(b[i], 0u);
+        }
+        CHECK_EQ(g_got[RX_FRAMES_PAGE].frames, 1u);
+        CHECK_EQ(g_got[RX_FRAMES_PASS].frames, at <= 3u ? 1u : 0u);
+    }
+}
+
 /* REFORMAT to the same bus, or CLOSE and OPEN, with a taker that stays on: the
  * new decoder reads in the scale the taker asked for. */
+/* What the page reads while no decoder runs: counters 0, no byte, no report. */
+TEST_CASE(without_a_decoder_there_is_nothing_to_read)
+{
+    rx_frames_counts_t c;
+    rxbus_link_t l;
+    uint32_t seq = 7u;
+    uint8_t raw[RXBUS_RAW_MAX];
+
+    fresh_frames();
+    memset(&c, 0xFF, sizeof(c));
+    rx_frames_counts(&g_f, &c);
+    CHECK_EQ(c.dec.frames + c.dec.resyncs + c.dec.bad_tail + c.cut, 0u);
+    CHECK_EQ(rx_frames_raw(&g_f, raw, sizeof(raw)), 0u);
+    CHECK(!rx_frames_link(&g_f, &l, &seq));
+    CHECK_EQ(seq, 7u);
+    /* SUMD has no link report. */
+    CHECK(sumd_on(RX_FRAMES_PAGE));
+    CHECK(!rx_frames_link(&g_f, &l, &seq));
+}
+
 TEST_CASE(a_new_session_keeps_the_scale_asked)
 {
     uint16_t us[16];
@@ -582,8 +631,8 @@ TEST_CASE(the_pass_through_is_the_same_with_another_taker_on)
                     rx_frames_tap_lost(&g_p.mem);
                     rx_frames_tap_lost(&pp.mem);
                 }
-                rx_frames_tap(&g_p.mem, &ev, g_ms);
-                rx_frames_tap(&pp.mem, &ev, g_ms);
+                (void)rx_frames_tap(&g_p.mem, &ev, g_ms, 0u);
+                (void)rx_frames_tap(&pp.mem, &ev, g_ms, 0u);
                 g_us += 87u;
                 bad += g_p.state != pp.state || g_p.frames != pp.frames
                        || rx_pass_pulsing(&g_p) != rx_pass_pulsing(&pp)
@@ -619,6 +668,8 @@ int main(void)
     RUN(an_ask_that_would_restart_the_other_takers_decoder_is_refused);
     RUN(enable_is_refused_while_the_page_holds_a_decoder_it_cannot_join);
     RUN(a_frame_found_again_after_a_wrong_crc_is_whole_only_from_its_first_byte);
+    RUN(a_crsf_frame_found_again_is_whole_only_from_its_first_byte);
+    RUN(without_a_decoder_there_is_nothing_to_read);
     RUN(a_new_session_keeps_the_scale_asked);
     RUN(a_new_session_of_the_line_starts_the_decoder_afresh);
     RUN(the_page_counts_a_session_for_each_open_reformat_and_close);

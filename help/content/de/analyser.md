@@ -24,6 +24,10 @@ CRSF hat kein Failsafe-Flag. Ein Empfänger im Failsafe sendet entweder keine Ka
 
 ![Die Seite RECEIVER mit CRSF](view:analyser-crsf)
 
+Ein IOmcu ab Link 4.59 zählt jeden SUMD- und CRSF-Frame, bis zu 1000 je Sekunde. Ein älterer kann bei CRSF ab 250Hz und bei SUMD mit 32 Kanälen Frames auslassen: RATE zeigt dann zu wenig, LEITUNG wächst, und die Zeile unter LIVE lautet `Frames fehlen. IOmcu aktualisieren.` bis 3000ms nach dem letzten fehlenden Frame.
+
+![CRSF an einem IOmcu, der Frames auslässt](view:analyser-crsf-old)
+
 Auch EX Bus hat kein Failsafe-Flag: Ein JETI-Empfänger ohne Sender sendet keine Kanalpakete, was nach 200ms KEIN SIGNAL zeigt. Die Bench hört an der EX-Bus-Leitung nur zu.
 
 ![Die Seite RECEIVER mit EX Bus](view:analyser-exbus)
@@ -70,6 +74,7 @@ Ein Störimpuls ist eine Spitze in einer Spur. Ein Aussetzer ist eine Linie übe
 | Zustand | Zeile | Bedeutung |
 |---|---|---|
 | LIVE | `Signal vom Sender empfangen.` | Frames kommen an; die Werte sind gültig |
+| LIVE | `Frames fehlen. IOmcu aktualisieren.` | Die Werte sind gültig, aber ein IOmcu vor Link 4.59 kommt mit diesem SUMD- oder CRSF-Empfänger nicht mit. Aktualisiere den IOmcu. |
 | FRAME LOST | `Ein fehlerhafter Frame wurde empfangen.` | Der Frame kam nicht unversehrt an. Häufige Fehler am Prüfstand deuten auf die Verdrahtung hin. |
 | FAILSAFE | `Dies sind Ersatzwerte.` | Der Empfänger hat die Verbindung zum Sender verloren und sendet seine Failsafe-Werte. |
 | KEIN SIGNAL | `Kein Signal auf der Leitung.` | Kein Frame kommt an. Prüfe die Versorgung des Empfängers, die Verdrahtung und den Pin. |
@@ -94,7 +99,7 @@ Der Zählwert, den eine Spur unter ihrem Puls zeigt, ist der des Empfängers. Ei
 
 ## ROHDATEN
 
-ROHDATEN zeigt den letzten Frame als hexadezimale Bytes, 8 je Zeile, bis zu 72 Bytes. Kopf- und Abschlussbyte erscheinen in der Akzentfarbe. Darunter stehen vier Zeilen:
+ROHDATEN zeigt den neuesten Frame, den das Panel hält, als hexadezimale Bytes, 8 je Zeile, bis zu 72 Bytes. Kopf- und Abschlussbyte erscheinen in der Akzentfarbe. Darunter stehen vier Zeilen:
 
 - Die Bytezahl und die Framelücke, `25 Bytes; der Decoder beendet einen Frame nach 2000us Stille`. Die Lücke ist die Konstante des Protokolls, keine Messung an deinem Empfänger: 2000us bei S.BUS, 1000us bei SUMD.
 - RESYNC und BAD TAIL, die Zähler des Decoders.

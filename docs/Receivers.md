@@ -10,8 +10,8 @@ screen.
 | Bus | Wire | State |
 | --- | --- | --- |
 | S.BUS | inverted 8E2 UART (universal asynchronous receiver-transmitter), 100000 baud, one pin | received on a programming port of boards 1 and 2 and decoded on the panel |
-| SUMD (Graupner HoTT) | UART, 8N1, not inverted, 115200 baud, one pin | received on a programming port of boards 1 and 2 and decoded on the panel |
-| CRSF (TBS Crossfire, ExpressLRS) | UART, 8N1, not inverted, 416666 baud, one pin, receiver to bench only | received on a programming port of boards 1 and 2 and decoded on the panel |
+| SUMD (Graupner HoTT) | UART, 8N1, not inverted, 115200 baud, one pin | received on a programming port of boards 1 and 2; decoded on an IOmcu of link 4.59 or later, on the panel with an older one ([Rates](#rates)) |
+| CRSF (TBS Crossfire, ExpressLRS) | UART, 8N1, not inverted, 416666 baud, one pin, receiver to bench only | received on a programming port of boards 1 and 2; decoded on an IOmcu of link 4.59 or later, on the panel with an older one ([Rates](#rates)) |
 | EX Bus (JETI) at 125000 baud (EX125) and 250000 baud (EX250) | UART, 8N1, not inverted, one pin, receiver to bench only | received on a programming port of boards 1 and 2 and decoded on the panel |
 | PPM (pulse-position modulation) sum signal | all channels on one wire, 4 to 16 channels of 700us to 2300us, one pin | received on a programming port of boards 1 and 2 with an IOmcu of link 4.57 or later and decoded on the panel ([PPM](#ppm)) |
 | iBUS, SRXL2 | UART, 8N1, one pin each | the IOmcu receives their bytes ([Receiver bus on a programming port](LinkRx.md)); the panel has no decoder for them |
@@ -125,14 +125,37 @@ line and the records the IOmcu could not hold, since the line opened. None of
 them switches an output off. The silence timeouts are 100ms for S.BUS, iBUS,
 SUMD, SRXL2 and PPM, 250ms for CRSF and 200ms for EX Bus.
 
+### Rates
+
+RATE is the frames counted between two reads at least 1000ms apart, divided by
+the time between them. The host suite holds it within 2Hz at 100Hz to 1000Hz
+with a screen pass of 20ms, 100ms and 250ms.
+
+An IOmcu of link 4.59 or later decodes SUMD and CRSF itself
+([Decoded frames](LinkRx.md#decoded-frames-rx_frame-and-rx_fraw-from-459)).
+FRAMES and RATE count every frame, at any rate the line carries. The panel
+fetches the newest frame at most every 15ms: the lanes and RAW DATA show that
+one, and the frames between two fetches are counted, not shown and no error.
+
+An IOmcu before link 4.59 and the `SENSE_TRACE` debug image hand the panel the
+bytes of these two buses, as every IOmcu does for S.BUS, EX Bus and PPM. SUMD
+with up to 16 channels at 10ms and CRSF at 150Hz are carried whole. SUMD with 32
+channels and CRSF at 250Hz and above can lose records: it depends on the pass of
+the panel's control task, 20ms and 16ms at the longest for these two
+([Rates](LinkRx.md#rates)). When records are lost, DROPPED
+and LINE ERR grow and RATE reads less than the source's rate. The line
+under LIVE reads `Frames are skipped. Update the IOmcu.` from the first dropped
+record until 3000ms after the last one.
+
 A receiver in failsafe sends sixteen plausible, smoothly moving channel values.
 To check a receiver's failsafe behaviour, switch the transmitter off and watch
 the state block. Most receivers make the failsafe behaviour configurable.
 
 ## RAW DATA
 
-The RAW DATA tab of RECEIVER shows the last frame's bytes, eight to a row,
-and these lines under them:
+The RAW DATA tab of RECEIVER shows the bytes of the newest frame the panel holds,
+eight to a row, and these lines under them. On SUMD and CRSF decoded on the IOmcu
+the bytes change at most every 100ms.
 
 - The byte count of the frame and the frame gap of the bus: the silence at
   which the decoder ends a frame. The gap is the protocol's constant (2000us
@@ -150,8 +173,8 @@ at 65535 except BYTES. A counter reads `---` while the line is not listening.
 | --- | --- | --- |
 | PARITY | bytes whose parity bit is wrong | per byte |
 | FRAMING | bytes whose stop bit is low | per byte |
-| LOST | losses on the line: the receive ring written right round before a read came (a stall of 178ms or more), a stalled FIFO (first in, first out buffer), a DMA (direct memory access) error | per event |
-| DROPPED | records the IOmcu's queue to the panel did not hold | per record |
+| LOST | losses on the line: the receive ring written right round before a read came (a stall of 178ms or more at 115200 baud, of 49ms or more at CRSF's 416666 baud), a stalled FIFO (first in, first out buffer), a DMA (direct memory access) error | per event |
+| DROPPED | records the IOmcu's queue to the panel did not hold; stays 0 on SUMD and CRSF decoded on the IOmcu | per record |
 | BYTES | bytes received | per byte |
 | BURSTS | bursts started: bytes less than 4 character times apart are one burst | per burst |
 
@@ -295,6 +318,8 @@ The decoder (`protocols/sumd`) is written from that document.
   next 0xA8 inside the bytes it held.
 - The channel count is a receiver setting. A receiver set to 2 channels sends
   2-word frames, and the lanes past CH02 stay empty.
+- Rate: 100 frames a second. With an IOmcu before link 4.59 frames of 32 channels
+  are not carried whole ([Rates](#rates)).
 
 ## PPM
 
@@ -436,14 +461,15 @@ characters: `GPIO 13 <- CH16 FAILSAFE`.
 | LIVE | follows the receiver |
 | HOLD | holds the last value: one frame was lost or dropped (PPM: a glitch, a missed edge, a slot outside its range or another channel count than the lock holds) |
 | FAILSAFE | no pulse at once; the receiver's failsafe flag is set (never on PPM: the signal has no flag) |
-| SILENT | no pulse: no good frame in 100ms |
+| SILENT | no pulse: no good frame in 100ms; while received bytes wait to be read, for example with noise on the line, 200ms plus one pass of the IOmcu at the latest |
 
 PPM: no pulse comes before 5 complete frames, 90ms at frames of 18ms and 200ms
 at 40ms. A frame the decoder drops gives no pulse, and none of its slots reaches
 an output. PPM has no failsafe flag, so a receiver that keeps sending positions
 in its failsafe is followed: the outputs take what it sends and no stop comes
 from the receiver. Set the receiver to send no pulses in failsafe; the state is
-then SILENT 100ms after the last good frame and the pulse ends, as on any bus
+then SILENT 100ms after the last good frame, 200ms plus one pass of the IOmcu at
+the latest, and the pulse ends, as on any bus
 whose line goes quiet. To check what a receiver does, switch the transmitter
 off and read the state. The pulse of channel 1 follows its slot by one frame
 (18ms to 40ms) plus up to 4ms, 22ms to 44ms, computed and not measured.
@@ -502,15 +528,11 @@ Source: TBS, Crossfire protocol specification,
   screen reads LIVE, because those frames are the same as any other. To check a
   receiver's failsafe, switch the transmitter off and watch which of the two
   happens.
-- Rate: a channel frame is a record of 32 bytes, one block a frame, and the
-  panel takes up to 4 blocks a pass of its control task. A stream of 150 frames
-  a second is carried whole while that pass stays under 26ms. At 250 and 500
-  frames a second it is not, a current limitation: the panel would have to take
-  more than 4 blocks a pass at a pass of 16ms and 8ms or longer, and the blocks
-  take 47% and 93% of the CAN bus. Whole bursts are dropped and counted in LINE
-  ERR, and RATE reads less than the source's rate. This is from the block
-  budget ([Rates](LinkRx.md#rates)); a receiver at 250 or 500 frames a second
-  has not been connected (not measured).
+- Rate: 150Hz, 250Hz, 500Hz and 1000Hz are counted whole by an IOmcu of link
+  4.59 or later. An older one carries 150Hz whole while the panel's pass stays
+  under 26ms, and can drop records at 250Hz and above ([Rates](#rates)). The host
+  suite holds the four rates; a receiver at any of them has not been connected
+  (not measured).
 
 ## EX Bus
 

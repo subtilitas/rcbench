@@ -51,6 +51,7 @@ static bool exbus_byte(rxbus_t *b, uint8_t byte, uint32_t now_us,
     if (out != NULL) {
         memset(out, 0, sizeof(*out));
         out->n = (uint8_t)(n < RXBUS_CH_MAX ? n : RXBUS_CH_MAX);
+        out->n_sent = (uint8_t)n;
         for (unsigned i = 0u; i < out->n; ++i) {
             out->us[i] = exbus_to_us(counts[i]);
         }

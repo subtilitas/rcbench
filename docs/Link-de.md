@@ -152,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.58. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.59. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -360,6 +360,12 @@ Ab 4.58 decodiert RX_PASS den Bus 7 und treibt die zugeordneten PWM-Ausgänge au
 den Slots des Summensignals ([PPM auf den PWM-Ausgängen](LinkRx-de.md#ppm-auf-den-pwm-ausgängen-ab-458)).
 Ein IOmcu vor 4.58 lehnt `ENABLE` 1 auf Bus 7 mit BAD_VALUE ab, und das Panel
 fragt ihn nicht.
+Ab 4.59 nimmt RX_CTL Bit 8 von `BUS` mit SUMD und CRSF: der IOmcu decodiert die
+Frames der Leitung, und RX_FRAME (0x4E) und RX_FRAW (0x4F) halten den neuesten
+und die Zähler des Decoders. Der IOmcu der Boards 1 und 2 meldet
+`LINK_CAP_RX_FRAMES` (Bit 13). Ein IOmcu vor 4.59 lehnt das Bit mit der
+Ablehnung `BUS` und die Pages mit BAD_PAGE ab
+([Decodierte Frames](LinkRx-de.md#decodierte-frames-rx_frame-und-rx_fraw-ab-459)).
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
@@ -1255,7 +1261,7 @@ Auswirkungen der Ereignisse auf Leitung und Versorgung und die Register.
 
 ### Empfängerbus an einem Programmierport
 
-RX_CTL (0x48), RX_DATA (0x49) und RX_PASS (0x4B) haben [eine eigene
+RX_CTL (0x48), RX_DATA (0x49), RX_PASS (0x4B), RX_FRAME (0x4E) und RX_FRAW (0x4F) haben [eine eigene
 Seite](LinkRx-de.md): der Programmierport, der Bus, was ein gehaltener Port
 blockiert und was er der Bench überlässt, die Stopps, die Blöcke empfangener
 Bytes und ihre Bestätigung, die Zuordnung der Kanäle eines Bus-Empfängers auf
@@ -1521,10 +1527,12 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 | 0x45 | `YGE_DATA` | lesen, schreiben | 32 Werte der gelesenen Kopie, des Entwurfs oder der zuletzt empfangenen Tabelle, der Block, den `YGE_PROG` nennt (seit 4.42) |
 | 0x46 | `LA_CTL` | lesen, schreiben | der Logic Analyser des Prüfstands (seit 4.43): 22 Register mit Zustand, SEQ und Ablehnung des letzten Befehls, Format, Span, Maske, Rate, Anzahl, Trigger, Länge, CRC-32, Blöcke, Nummer und Flags des Captures; ein Befehl in den Registern 0 bis 3 und eine Anfrage, bereitgelegt in 4 bis 19 ([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)) |
 | 0x47 | `LA_DATA` | lesen, schreiben | der gehaltene Capture, 62 Byte je Block: Register 0 der Block, geschrieben, um ihn zu nennen, Register 1 bis 31 seine Bytes (seit 4.43) |
-| 0x48 | `RX_CTL` | lesen, schreiben | der Bus eines Empfängers an einem Programmierport (seit 4.51; Boards 1 und 2): Zustand, Leitung, Port, Bus, Zähler, die Kommandos OPEN, CLOSE, ABORT und STOP und die Bestätigung eines Blocks; Bus 7, das PPM-Summensignal, seit 4.57 ([Empfängerbus an einem Programmierport](LinkRx-de.md)) |
+| 0x48 | `RX_CTL` | lesen, schreiben | der Bus eines Empfängers an einem Programmierport (seit 4.51; Boards 1 und 2): Zustand, Leitung, Port, Bus, Zähler, die Kommandos OPEN, CLOSE, ABORT und STOP und die Bestätigung eines Blocks; Bus 7, das PPM-Summensignal, seit 4.57; Bit 8 von `BUS`, auf dem IOmcu decodierte Frames, seit 4.59 ([Empfängerbus an einem Programmierport](LinkRx-de.md)) |
 | 0x49 | `RX_DATA` | lesen | der älteste noch nicht bestätigte Block empfangener Bytes, 62 Bytes: Register 0 seine Sequenznummer, 0 wenn keiner wartet, Register 1 bis 31 seine Bytes (seit 4.51) |
 | 0x4A | `SBUS_CTL` | lesen, schreiben | der S.BUS-Ausgang (seit 4.52; Boards 1 und 2): Register 0 `FLAGS` (Bit 0 CH17, Bit 1 CH18, seit 4.56 Bit 2 bis 3 die Skala, geschrieben), 1 `FRAMES` und 2 `NOT_SENT` (gelesen, modulo 65536), 3 `SERVO` (der Kanal, den Sweep und Hold ansteuern, geschrieben) ([S.BUS-Ausgang](#sbus-ausgang)) |
 | 0x4B | `RX_PASS` | lesen, schreiben | die Kanäle eines Bus-Empfängers auf den PWM-Ausgängen, auf dem IOmcu decodiert (seit 4.55; Boards 1 und 2): Zustand, Flags, Bus, Zähler, `ENABLE` (Bit 0 EIN, Bit 1 bis 2 die S.BUS-Skala seit 4.56), und die `MAP` der Bank-Kanäle 1 bis 16 ([Bus-Empfänger auf den PWM-Ausgängen](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)) |
+| 0x4E | `RX_FRAME` | lesen | der neueste Frame einer SUMD- oder CRSF-Leitung, auf dem IOmcu decodiert (seit 4.59; Boards 1 und 2): 32 Register, Frame-Zähler, Flags, Bus und Kanalzahl, Länge, Alter, Fehlerzähler, der Funkbericht, die Kanäle 1 bis 16 in us und die Bytes 64 bis 71; ein Lesen ab Register 0 hält den Frame für beide Pages fest ([Decodierte Frames](LinkRx-de.md#decodierte-frames-rx_frame-und-rx_fraw-ab-459)) |
+| 0x4F | `RX_FRAW` | lesen | die Bytes 0 bis 63 des Frames, den `RX_FRAME` festhält, Low-Byte zuerst: 32 Register (seit 4.59) |
 | 0xE0 | `CONSOLE` | lesen, schreiben | nur in Debug-Konsolen-Builds (`IOMCU_CONSOLE`); kein veröffentlichtes Image hat sie: [Die Prüfstandskonsole](BenchConsole-de.md#über-den-link-ohne-usb-am-iomcu) |
 | 0xF0 | UPDATE_CTL | lesen, schreiben | das Firmware-Update des IOmcu selbst (seit 4.22; über Majors eingefroren): 32 Register. Version, Zustand, Fehler, Slot, Sektoren je Slot, nächster Block, Größe des Images, dann das Kommando in Register 8 mit bis zu 3 Argumenten und ein SHA-256-Digest in Register 16 bis 31. Ein Schreiben, das kein Kommando ist, wird mit READ_ONLY abgelehnt. [Firmware-Update über den Link](#firmware-update-über-den-link) hat die Regeln. Nichts wird behalten |
 | 0xF1 | UPDATE_DATA | lesen, schreiben | die 64 Byte des aktuellen Blocks, in jedem Register das niederwertige Byte zuerst (seit 4.22; über Majors eingefroren): 32 Register. FINISH nimmt den erwarteten SHA-256 aus Register 0 bis 15. Nichts wird behalten |
@@ -1554,7 +1562,9 @@ Anfrage ist keine Stille.
 Capabilities-Bitmap: Bit 0 ESC-Ansteuerung, Bit 1 ESC-Telemetrie, Bit 2
 Servo-PWM, Bit 3 Servo-Strommessung, Bit 4 Akkumessung, Bit 5 Empfängerbus,
 Bit 6 Vibrationssensor und Indeximpuls, Bit 7 Zellenmonitor, Bit 8
-Programmierung, Bit 9 Programmierung für YGE-ESCs (seit 4.42). Das Panel leitet daraus die Markierungen im Menü ab. Bits 3
+Programmierung, Bit 9 Programmierung für YGE-ESCs (seit 4.42), Bit 11 der S.BUS-Ausgang
+(seit 4.52), Bit 13 auf dem IOmcu decodierte Empfänger-Frames (seit 4.59). Das
+Panel leitet daraus die Markierungen im Menü ab. Bits 3
 und 4 beschreiben die konfigurierte Messung: Bit 3 den INA3221, Bit 4 den
 INA228, unabhängig davon, ob die konfigurierten Bauteile antworten (seit
 4.7). Schreibzugriffe auf SENSE können diese Fähigkeiten ändern. Gilt

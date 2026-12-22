@@ -6,6 +6,34 @@ history is in git.
 
 ## Unreleased
 
+- Link 4.59: the IOmcu decodes SUMD and CRSF itself when OPEN or REFORMAT sets
+  bit 8 of `BUS`, and serves the newest frame, its bytes and the decoder's
+  counters on two pages, `RX_FRAME` (0x4E) and `RX_FRAW` (0x4F). A read of
+  `RX_FRAME` from register 0 latches one frame for both. No record is stored for
+  `RX_DATA` in this mode, so the rate of the bus does not load the link; a line
+  opened without the bit behaves as with 4.58. The IOmcu of boards 1 and 2
+  reports capability bit 13; the `SENSE_TRACE` image does not carry the pages.
+  Outputs are not driven from CRSF.
+- RECEIVER reads SUMD and CRSF from these pages: the newest frame at most every
+  15ms and its bytes every 100ms, in place of every byte of the line. CRSF at
+  250Hz, 500Hz and 1000Hz and SUMD with 32 channels are counted without a loss,
+  where RATE read low and DROPPED grew; the reads take under 12% of the CAN bus
+  at a pass of 18ms or longer. With an IOmcu before 4.59 or its `SENSE_TRACE`
+  image the bytes come through `RX_DATA` as with 4.58.
+- IOmcu, bus receivers: a pass of the main loop decodes at most 64 bytes of the
+  line, in place of 256, for `RX_PASS` and the frames mode; the CRC of SUMD and of
+  CRSF comes from a table. A stream made of false frame starts took up to 2.9ms a
+  pass on CRSF. The silence of a line is judged by the arrival of its bytes: a
+  stall of the main loop does not make a live line `SILENT`. On a dead line
+  `RX_PASS` ends the pulse 100ms after the last good frame plus the time to read
+  what waits, 200ms plus one pass at the latest. A frame read 100ms or more after
+  it ended does not count toward the 3 that start the outputs.
+- RECEIVER, RATE: it is computed from the frame count and the time the panel
+  read it, and is within 2Hz at 1000Hz for a screen pass of up to 250ms. A pass
+  of over 64ms at 1000Hz made it read low.
+- RECEIVER: with an IOmcu before link 4.59 that drops records of SUMD or CRSF the
+  line under LIVE reads `Frames are skipped. Update the IOmcu.` until 3000ms
+  after the last one.
 - A file's name that does not fit keeps its number (`ui_name_cut()`). A name
   that opens with a prefix of the logger and a number of three digits keeps
   both, `MOTOR042..CSV`; any other name shows its start, `..` and its end, from the

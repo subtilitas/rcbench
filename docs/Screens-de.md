@@ -4393,7 +4393,9 @@ der Spur, in allen sechzehn beim selben Wert, mit unterbrochener Spur auf
 beiden Seiten.
 
 RATE ist die Zahl der Frames eines Fensters von mindestens 1000ms geteilt
-durch die Länge des Fensters, gerundet auf 1Hz. Das Fenster beginnt beim
+durch die Länge des Fensters, gerundet auf 1Hz; die Enden des Fensters sind die
+Zeiten, zu denen das Panel den Frame-Zähler vom IOmcu las, RATE hängt also nicht
+vom Durchlauf des Bildschirms ab. Das Fenster beginnt beim
 ersten Frame und beim ersten Frame nach einer Stille; RATE zeigt `---`,
 bis ein Fenster geschlossen ist. Bei KEIN SIGNAL bleiben Spuren, Balken
 und Werte des letzten Frames in der blassen Farbe (`UI_C_TEXT_FAINT`)
@@ -4432,6 +4434,12 @@ Empfängers: RSSI in dBm, LQ (Linkqualität) in % und SNR in dB, `---`, solange
 keiner frisch ist.
 
 ![Receiver mit CRSF](img/de/analyser-crsf.png)
+
+Mit einem IOmcu vor Link 4.59 können bei SUMD und CRSF Frames verloren gehen. Die
+Zeile unter LIVE lautet dann `Frames fehlen. IOmcu aktualisieren.` bis 3000ms
+nach dem letzten verworfenen Record ([Raten](Receivers-de.md#raten)).
+
+![Receiver mit CRSF und einem IOmcu, der Frames verwirft](img/de/analyser-crsf-old.png)
 
 ![Receiver mit EX Bus bei 250000 Baud](img/de/analyser-exbus.png)
 

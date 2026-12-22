@@ -49,6 +49,7 @@ static bool sbus_byte(rxbus_t *b, uint8_t byte, uint32_t now_us,
         }
         out->has_raw = true;
         out->n = (uint8_t)SBUS_CHANNELS;
+        out->n_sent = out->n;
         out->ch17 = f.ch17;
         out->ch18 = f.ch18;
         out->failsafe = f.failsafe;

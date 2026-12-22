@@ -10,8 +10,8 @@ seiner Daten auf RECEIVER.
 | Bus | Leitung | Stand |
 | --- | --- | --- |
 | S.BUS | invertierter 8E2-UART (UART: Universal Asynchronous Receiver-Transmitter), 100000 Baud, ein Pin | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
-| SUMD (Graupner HoTT) | UART, 8N1, nicht invertiert, 115200 Baud, ein Pin | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
-| CRSF (TBS Crossfire, ExpressLRS) | UART, 8N1, nicht invertiert, 416666 Baud, ein Pin, nur vom Empfänger zur Bench | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
+| SUMD (Graupner HoTT) | UART, 8N1, nicht invertiert, 115200 Baud, ein Pin | an einem Programmierport der Boards 1 und 2 empfangen; auf einem IOmcu ab Link 4.59 dekodiert, bei einem älteren im Panel ([Raten](#raten)) |
+| CRSF (TBS Crossfire, ExpressLRS) | UART, 8N1, nicht invertiert, 416666 Baud, ein Pin, nur vom Empfänger zur Bench | an einem Programmierport der Boards 1 und 2 empfangen; auf einem IOmcu ab Link 4.59 dekodiert, bei einem älteren im Panel ([Raten](#raten)) |
 | EX Bus (JETI) mit 125000 Baud (EX125) und 250000 Baud (EX250) | UART, 8N1, nicht invertiert, ein Pin, nur vom Empfänger zur Bench | an einem Programmierport der Boards 1 und 2 empfangen und im Panel dekodiert |
 | PPM (Pulse-Position Modulation) Summensignal | alle Kanäle auf einer Leitung, 4 bis 16 Kanäle von 700us bis 2300us, ein Pin | an einem Programmierport der Boards 1 und 2 mit einem IOmcu ab Link 4.57 empfangen und im Panel dekodiert ([PPM](#ppm)) |
 | iBUS, SRXL2 | UART, 8N1, je ein Pin | der IOmcu empfängt ihre Bytes ([Empfängerbus an einem Programmierport](LinkRx-de.md)); das Panel hat keinen Decoder dafür |
@@ -134,6 +134,30 @@ nicht halten konnte. Keiner davon schaltet einen Ausgang ab. Die
 Stillezeiten betragen 100ms bei S.BUS, iBUS, SUMD, SRXL2 und PPM, 250ms bei CRSF und
 200ms bei EX Bus.
 
+### Raten
+
+RATE sind die Frames, die zwischen zwei Lesevorgängen mit mindestens 1000ms
+Abstand gezählt wurden, geteilt durch die Zeit dazwischen. Die Host-Suite hält
+sie bei 100Hz bis 1000Hz auf 2Hz genau, mit einem Durchlauf des Bildschirms von
+20ms, 100ms und 250ms.
+
+Ein IOmcu ab Link 4.59 dekodiert SUMD und CRSF selbst
+([Decodierte Frames](LinkRx-de.md#decodierte-frames-rx_frame-und-rx_fraw-ab-459)).
+FRAMES und RATE zählen jeden Frame, bei jeder Rate, die die Leitung trägt. Das
+Panel holt den neuesten Frame höchstens alle 15ms: Die Spuren und ROHDATEN zeigen
+diesen, und die Frames dazwischen werden gezählt, nicht gezeigt und sind kein
+Fehler.
+
+Ein IOmcu vor Link 4.59 und das Debug-Image `SENSE_TRACE` geben dem Panel die
+Bytes dieser beiden Busse, wie jeder IOmcu bei S.BUS, EX Bus und PPM. SUMD mit
+bis zu 16 Kanälen bei 10ms und CRSF mit 150Hz werden ganz getragen. SUMD mit 32
+Kanälen und CRSF ab 250Hz können Records verlieren: Es hängt vom Durchlauf der
+Steuer-Task des Panels ab, für diese beiden höchstens 20ms und 16ms
+([Raten](LinkRx-de.md#raten)). Gehen Records verloren, wachsen DROPPED und
+LEITUNG, und RATE zeigt weniger als die Rate der Quelle. Die Zeile
+unter LIVE lautet `Frames fehlen. IOmcu aktualisieren.` vom ersten verworfenen
+Record bis 3000ms nach dem letzten.
+
 Ein Empfänger im Failsafe sendet sechzehn plausible, gleichmäßig laufende
 Kanalwerte. Schalte zum Prüfen des Failsafe-Verhaltens den Sender aus und beobachte
 das Zustandsfeld. Bei den meisten Empfängern ist
@@ -141,8 +165,9 @@ das Failsafe-Verhalten einstellbar.
 
 ## ROHDATEN
 
-Der Tab ROHDATEN von RECEIVER zeigt die Bytes des letzten Frames, acht je Zeile,
-und darunter diese Zeilen:
+Der Tab ROHDATEN von RECEIVER zeigt die Bytes des neuesten Frames, den das Panel
+hält, acht je Zeile, und darunter diese Zeilen. Bei SUMD und CRSF, auf dem IOmcu
+dekodiert, wechseln die Bytes höchstens alle 100ms.
 
 - Die Bytezahl des Frames und die Framelücke des Busses: die Stille, bei der der
   Decoder einen Frame beendet. Die Lücke ist eine Konstante des Protokolls
@@ -161,8 +186,8 @@ hört.
 | --- | --- | --- |
 | PARITY | Bytes mit falschem Paritätsbit | je Byte |
 | FRAMING | Bytes mit niedrigem Stoppbit | je Byte |
-| LOST | Verluste auf der Leitung: der Empfangsring rundum beschrieben, bevor ein Lesen kam (Stillstand von 178ms oder mehr), ein stehengebliebener FIFO (First-in-first-out-Puffer), ein DMA-Fehler (Direct Memory Access) | je Ereignis |
-| DROPPED | Records, die die Warteschlange des IOmcu zum Panel nicht halten konnte | je Record |
+| LOST | Verluste auf der Leitung: der Empfangsring rundum beschrieben, bevor ein Lesen kam (Stillstand von 178ms oder mehr bei 115200 Baud, von 49ms oder mehr bei den 416666 Baud von CRSF), ein stehengebliebener FIFO (First-in-first-out-Puffer), ein DMA-Fehler (Direct Memory Access) | je Ereignis |
+| DROPPED | Records, die die Warteschlange des IOmcu zum Panel nicht halten konnte; bleibt 0 bei SUMD und CRSF, auf dem IOmcu dekodiert | je Record |
 | BYTES | empfangene Bytes | je Byte |
 | BURSTS | begonnene Bursts: Bytes mit weniger als 4 Zeichenzeiten Abstand sind ein Burst | je Burst |
 
@@ -314,6 +339,8 @@ Der Decoder (`protocols/sumd`) ist aus diesem Dokument geschrieben.
   das nächste 0xA8 in den Bytes, die er hielt.
 - Die Kanalzahl ist eine Einstellung des Empfängers. Ein Empfänger mit 2 Kanälen
   sendet Frames mit 2 Wörtern, und die Spuren hinter CH02 bleiben leer.
+- Rate: 100 Frames je Sekunde. Bei einem IOmcu vor Link 4.59 werden Frames mit 32
+  Kanälen nicht ganz getragen ([Raten](#raten)).
 
 ## PPM
 
@@ -466,7 +493,7 @@ Zeile keinen Platz dafür hat, bei mehr als 27 Zeichen:
 | LIVE | folgt dem Empfänger |
 | HALTEN | hält den letzten Wert: ein Frame ging verloren oder wurde verworfen (PPM: ein Glitch, eine verpasste Flanke, ein Slot außerhalb seines Bereichs oder eine andere Kanalzahl als die des Locks) |
 | FAILSAFE | sofort kein Puls; das Failsafe-Flag des Empfängers ist gesetzt (nie bei PPM: das Signal hat kein Flag) |
-| SILENT | kein Puls: kein guter Frame in 100ms |
+| SILENT | kein Puls: kein guter Frame in 100ms; solange empfangene Bytes auf das Lesen warten, etwa bei Rauschen auf der Leitung, spätestens nach 200ms plus einem Durchlauf des IOmcu |
 
 PPM: vor 5 vollständigen Frames kommt kein Puls, 90ms bei Frames von 18ms und
 200ms bei 40ms. Ein Frame, den der Decoder verwirft, gibt keinen Puls, und keiner
@@ -474,7 +501,8 @@ seiner Slots erreicht einen Ausgang. PPM hat kein Failsafe-Flag, daher wird ein
 Empfänger, der in seinem Failsafe weiter Positionen sendet, verfolgt: die
 Ausgänge nehmen, was er sendet, und vom Empfänger kommt kein Stopp. Stelle den
 Empfänger so ein, dass er im Failsafe keine Pulse sendet; der Zustand ist dann
-100ms nach dem letzten guten Frame SILENT, und der Puls endet, wie an jedem Bus,
+100ms nach dem letzten guten Frame SILENT, spätestens nach 200ms plus einem
+Durchlauf des IOmcu, und der Puls endet, wie an jedem Bus,
 dessen Leitung still wird. Um zu prüfen, was ein Empfänger tut, den Handsender
 ausschalten und den Zustand lesen. Der Puls von Kanal 1 folgt seinem Slot um
 einen Frame (18ms bis 40ms) plus bis zu 4ms, 22ms bis 44ms, berechnet und nicht
@@ -534,16 +562,11 @@ Quelle: TBS, Crossfire-Protokollspezifikation,
   und die Seite zeigt LIVE, weil diese Frames wie jeder andere aussehen. Schalte
   zum Prüfen des Failsafe eines Empfängers den Sender aus und beobachte, welches
   von beiden geschieht.
-- Rate: Ein Kanal-Frame ist ein Record von 32 Bytes, ein Block je Frame, und das
-  Panel nimmt bis zu 4 Blöcke je Durchlauf seiner Steuer-Task. Ein Strom von 150
-  Frames je Sekunde wird ganz getragen, solange dieser Durchlauf unter 26ms
-  bleibt. Bei 250 und 500 Frames je Sekunde nicht, eine aktuelle Einschränkung:
-  Das Panel müsste bei einem Durchlauf von 16ms und 8ms oder länger mehr als 4
-  Blöcke je Durchlauf nehmen, und die Blöcke belegen 47% und 93% des CAN-Busses.
-  Ganze Bursts werden verworfen und in LINE ERR gezählt, und RATE zeigt weniger
-  als die Rate der Quelle. Das folgt aus dem Blockbudget
-  ([Raten](LinkRx-de.md#raten)); ein Empfänger mit 250 oder 500 Frames je
-  Sekunde ist nicht angeschlossen worden (nicht gemessen).
+- Rate: 150Hz, 250Hz, 500Hz und 1000Hz zählt ein IOmcu ab Link 4.59 ganz. Ein
+  älterer trägt 150Hz ganz, solange der Durchlauf des Panels unter 26ms bleibt,
+  und kann ab 250Hz Records verwerfen ([Raten](#raten)). Die Host-Suite hält die vier
+  Raten; ein Empfänger mit einer davon ist nicht angeschlossen worden (nicht
+  gemessen).
 
 ## EX Bus
 
