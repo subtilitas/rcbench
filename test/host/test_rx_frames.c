@@ -349,6 +349,11 @@ TEST_CASE(a_new_session_of_the_line_starts_the_decoder_afresh)
     rx_frames_line(&g_f, 3u, (uint8_t)RXBUS_PPM);
     CHECK_EQ(g_f.bus, (uint8_t)RXBUS_PPM);
     CHECK_EQ(g_f.on, 1u);
+    /* SUMD asked for while PPM is decoded: a decoder of SUMD, fresh. */
+    CHECK(sumd_on(RX_FRAMES_PASS));
+    CHECK_EQ(g_f.bus, (uint8_t)RXBUS_SUMD);
+    CHECK_EQ(g_f.since[RX_FRAMES_PASS], 0xFFFFu);
+    rx_frames_off(&g_f, RX_FRAMES_PASS);
     rx_frames_line(&g_f, 4u, 0xFFu);
     CHECK(g_f.dec == NULL);
     CHECK_EQ(g_f.on, 0u);
