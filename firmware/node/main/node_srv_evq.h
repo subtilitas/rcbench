@@ -4,11 +4,13 @@
  *        (node_srv_link.c): node_srv_post_*() of node_srv.h queue them,
  *        the pump takes them.  Internal to the servo role.
  *
- * A KEEPALIVE, an ARM, an ACCEPT, the card's hold and release, a SAFE and
- * an ON wait in a queue of NODE_SRV_EVQ_LEN (16); one that finds it full
- * is dropped and logged.  A STOP and the screen's OFF never wait in it:
- * each is an atomic flag the next pump takes first, so a full queue never
- * holds them back.
+ * A KEEPALIVE, an ARM, an ACCEPT, the card's hold and release and an ON
+ * wait in a queue of NODE_SRV_EVQ_LEN (16); one that finds it full is
+ * dropped and logged.  A STOP, a SAFE and the screen's OFF never wait in
+ * it: a STOP and a SAFE are atomic counts, an OFF atomic bits, which the
+ * next pump takes first, so a full queue never holds them back.  Each
+ * queued operation carries the counts at its post, so the pump drops an
+ * ARM or ON older than a STOP or SAFE (node_srv_pump.h).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -24,6 +26,12 @@ extern "C" {
 /** @brief The queue's length, operations. */
 #define NODE_SRV_EVQ_LEN 16u
 
+/** @brief The STOPs and the SAFEs posted since the start, modulo 2^32. */
+typedef struct {
+    uint32_t stop; /**< STOPs, the KEEPALIVEs with the STOP flag included */
+    uint32_t safe; /**< SAFEs */
+} node_srv_mark_t;
+
 /** @brief An operation from the panel. */
 typedef struct {
     uint8_t  kind;    /**< EV_* */
@@ -31,10 +39,11 @@ typedef struct {
     uint32_t ms;      /**< when it was posted */
     uint8_t  addr[6]; /**< EV_ARM, EV_ACCEPT, EV_RUN: the central's address */
     bool     bonded;  /**< EV_ARM: the writing link was a bond at the write (nbd_bonded()) */
+    node_srv_mark_t mark; /**< the counts at its post */
 } srv_ev_t;
 
 /** @brief srv_ev_t's kinds. */
-enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_PW_ON, EV_ASK_HOLD,
+enum { EV_KA = 1, EV_ARM, EV_PW_ON, EV_ASK_HOLD,
        EV_ASK_RELEASE, EV_PW_ON_BLE, EV_ACCEPT, EV_RUN, EV_RUN_END, EV_RESTART };
 
 /**
@@ -51,10 +60,10 @@ bool node_srv_evq_init(void);
 bool node_srv_evq_take(srv_ev_t *ev);
 
 /**
- * @brief Take the STOP flag.
- * @return true when a STOP was posted since the last call.
+ * @brief The STOPs and SAFEs posted.
+ * @return The counts now.
  */
-bool node_srv_evq_stop_take(void);
+node_srv_mark_t node_srv_evq_marks(void);
 
 /**
  * @brief Take the screen's OFFs.

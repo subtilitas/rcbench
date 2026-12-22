@@ -24,7 +24,7 @@ nss_rs_t nsx_take(nsx_t *x, const node_srv_view_t *v, bool on_waiting, uint32_t 
 
 bool nsx_refuses(const nsx_t *x, uint8_t kind)
 {
-    return x->taken && kind != EV_KA && kind != EV_SAFE && kind != EV_RESTART
+    return x->taken && kind != EV_KA && kind != EV_RESTART
            && kind != EV_ASK_RELEASE && kind != EV_RUN_END;
 }
 
