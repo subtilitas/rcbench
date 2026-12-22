@@ -41,6 +41,28 @@ ist vom Failsafe unabhängig: STATUS meldet ihn nicht, und ON der Versorgung
 prüft ihn nicht. Die Regeln stehen in
 [Sicherheit](Safety-de.md#arm-latch).
 
+### Der CAN-Controller des IOmcu
+
+Der XL2515 verliert seine Einstellungen, wenn er von selbst neu startet, zum
+Beispiel bei einem Einbruch seiner Versorgung: Er steht dann im
+Configuration Mode und beantwortet nichts. Der IOmcu bringt ihn aus seiner
+Hauptschleife wieder hoch (`shared/can/can_watch.h`):
+
+| | |
+| --- | --- |
+| Geprüft | nach 200ms ohne Frame, ohne angesteuerten Ausgang, einmal je 1000ms: der Modus in CANSTAT und das Bit-Timing in CNF1 bis CNF3 |
+| Neu gestartet | wenn eines davon von dem abweicht, was der IOmcu gesetzt hat: Reset, 10ms, Konfiguration, 1ms, Normal Mode. Die Wartezeiten vergehen zwischen Durchläufen der Hauptschleife |
+| Keine Antwort | auch, wenn der Controller beim Start nicht antwortet: ein neuer Versuch alle 1000ms |
+| Bus-off | kein Neustart: Der Controller behält seine Einstellungen und kehrt von selbst auf den Bus zurück |
+| Ausgänge | unverändert. Die 200ms Stille haben sie abgeschaltet, und Failsafe und Arm-Latch bleiben bis zu einem CLEAR gesetzt |
+
+Verlorene Einstellungen sind nach diesen Grenzen rechnerisch in etwa 1,3s
+gefunden und ersetzt; wie lange es dauert, bis das Band des Panels die
+Verbindung wieder zeigt, ist nicht gemessen. `restarts` im
+[Konsolenbericht](Bringup-de.md#iomcu) zählt, wie oft die Hauptschleife den
+Controller hochgebracht hat. Der UART-Transport hat keine solchen
+Einstellungen zu verlieren.
+
 ### Eine verlorene Antwort
 
 Ab Protokoll 4.37 nummeriert das Panel seine Anfragen und sendet eine

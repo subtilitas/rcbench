@@ -1250,6 +1250,15 @@ int main(void)
                       (unsigned long)out_store_last_erase_us());
         }
 
+        /*
+         * The transport brought up again when it did not start or lost its
+         * set-up.  Only while no output is driven, so no DShot frame and
+         * no pulse of a run shares its pass with it.  Not flash_busy(): a
+         * PD mini or a port session that never reports off would hold the
+         * link down for good.
+         */
+        iomcu_link_recover(now, outputs_driving(&s_outputs));
+
         can_report(now);
 #if SENSE_TRACE
         /* The trace build's console: one character in, and the lines the

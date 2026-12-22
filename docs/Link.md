@@ -38,6 +38,26 @@ request is refused. While it is set a write of ARM is refused with NOT_ARMED. Th
 CLEAR releases it. It is not the failsafe: STATUS does not report it, and the
 supply's ON does not read it. [Safety](Safety.md#arm-latch) has the rules.
 
+### The IOmcu's CAN controller
+
+The XL2515 loses its set-up when it resets by itself, for example on a dip
+of its supply: it then sits in configuration mode and answers nothing. The
+IOmcu brings it up again from its main loop (`shared/can/can_watch.h`):
+
+| | |
+| --- | --- |
+| Looked at | with no frame for 200ms, no output driven, once per 1000ms: the mode in CANSTAT and the bit timing in CNF1 to CNF3 |
+| Restarted | when either differs from what the IOmcu set: reset, 10ms, configuration, 1ms, normal mode. The waits pass between passes of the main loop |
+| No answer | also when the controller does not answer at boot: a new try every 1000ms |
+| Bus-off | no restart: the controller keeps its set-up and rejoins by itself |
+| Outputs | unchanged. The 200ms of silence switched them off, and the failsafe and the arm latch stay set until a CLEAR |
+
+A lost set-up is found and repaired within about 1.3s by calculation from
+these limits; the time until the panel's band shows the link again is not
+measured. `restarts` in the [console report](Bringup.md#iomcu) counts the
+times the main loop brought the controller up. The UART transport has no
+such set-up to lose.
+
 ### A lost answer
 
 From protocol 4.37 the panel numbers its requests and sends a request once

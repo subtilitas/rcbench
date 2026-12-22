@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- The IOmcu brings its CAN controller up again when it did not answer at boot, with a try
+  every 1000ms, and when it lost its set-up while running: the link comes back without a
+  power cycle of the IOmcu. The outputs stay off until the next ARM
+  ([The IOmcu's CAN controller](docs/Link.md#the-iomcus-can-controller)).
 - LIMIT RUN and RUDDER AUTO move the servo by a ramp, the larger half of PULSE
   MIN to MAX in 1.0s and at most 500us in 1.0s (350us on HELI TAIL 760, 100us on
   NARROW 760), on the

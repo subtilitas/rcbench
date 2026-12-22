@@ -1384,9 +1384,20 @@ void heartbeat_init(void);
  * @brief Brings up the CAN controller at IOMCU_CAN_BITRATE.
  *
  * A failure is not fatal: it is reported on the USB serial port, and s_can_up
- * stays false.
+ * stays false until can_recover() has brought the controller up.
  */
 void can_start(void);
+/**
+ * @brief Sets the controller up again after a start on which it did not
+ * answer or a set-up it lost, one step a pass (can_watch.h).
+ *
+ * Waits for nothing.  Switches no output: a lost link has switched them
+ * off, and only a CLEAR and an ARM bring them back.
+ *
+ * @param now     The pass's clock in ms, not earlier than s_last_rx_ms.
+ * @param driven  An output is driven: the controller is left alone.
+ */
+void can_recover(uint32_t now, bool driven);
 /**
  * @brief Empties the CAN receive buffers and answers each frame; its time
  * goes into s_pass as PASS_SEC_CAN.

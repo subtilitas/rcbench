@@ -23,7 +23,7 @@ addressed to a page that the page map does not use.
 Boot output on the IOmcu's USB (Universal Serial Bus) console, repeated
 every 3s:
 
-    rcbench-iomcu: CAN up, 1000000 bit/s, 0 requests served, 0 self-test echoes, tx_err 0 rx_err 0 eflg 0x00 tx_drop 0 txq_max 0
+    rcbench-iomcu: CAN up, 1000000 bit/s, 0 requests served, 0 self-test echoes, tx_err 0 rx_err 0 eflg 0x00 tx_drop 0 txq_max 0 restarts 0
 
 `requests served` counts link page requests sent by the panel and
 answered by the IOmcu. `self-test echoes` counts probe frames and is 0
@@ -38,7 +38,10 @@ dropped as well. A panel restart while a batch is on the bus leaves
 that batch without an acknowledgement: it is aborted after 5000us, and
 its frames and the queued ones count in `tx_drop`. On the station a panel
 restart added 4. `txq_max` is the most frames queued at once
-since the last report. Together, the first two
+since the last report. `restarts` counts the times the main loop brought
+the controller up after a boot on which it did not answer or a set-up it
+lost ([The IOmcu's CAN controller](Link.md#the-iomcus-can-controller)).
+Together, the first two
 counters indicate which end has stopped:
 
 | Requests | Panel says | Reading |
@@ -51,7 +54,8 @@ counters indicate which end has stopped:
 configuration mode after reset. The fault is on the SPI (Serial
 Peripheral Interface) connection: the module is not fitted or its wiring
 on GPIO 8 to GPIO 12 is faulty. This message does not indicate a CAN bus
-fault.
+fault. The IOmcu tries again every 1000ms, and `CAN up` replaces the line
+once the controller answers.
 
 On board 3, whose link runs on the UART (universal asynchronous
 receiver-transmitter, [The UART transport](Link.md#the-uart-transport)),

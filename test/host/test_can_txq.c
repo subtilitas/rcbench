@@ -534,6 +534,29 @@ TEST_CASE(a_latched_sent_flag_or_a_received_frame_holds_nothing_back)
     CHECK(F.txif[0] && F.txif[1] && F.txif[2]);
 }
 
+/* The controller was reset: its buffers are empty, and what waited for them
+ * is counted, not sent as an answer nobody waits for. */
+TEST_CASE(a_cleared_queue_counts_its_frames_and_starts_empty)
+{
+    memset(&F, 0, sizeof(F));
+    can_txq_t q;
+    can_txq_init(&q, &OPS);
+    link_can_frame_t f[5];
+    memset(f, 0, sizeof(f));
+    CHECK(can_txq_put(&q, f, 5u));
+    can_txq_pump(&q, 0u);               /* 3 on the wire, 2 queued */
+    const unsigned calls = F.status_calls;
+    can_txq_clear(&q);
+    CHECK(!can_txq_busy(&q));
+    CHECK_EQ(q.dropped, 5u);
+    CHECK_EQ(F.abort_calls, 0u);
+    CHECK_EQ(F.status_calls, calls);
+    memset(F.txreq, 0, sizeof(F.txreq));
+    CHECK(can_txq_put(&q, f, 1u));
+    can_txq_pump(&q, 1u);
+    CHECK_EQ(F.request_calls, 2u);
+}
+
 int main(void)
 {
     RUN(a_reply_goes_whole_or_not_at_all);
@@ -551,5 +574,6 @@ int main(void)
     RUN(an_abort_counts_the_frames_still_requested_not_the_sent_ones);
     RUN(a_request_the_queue_did_not_make_is_timed_from_its_first_sight);
     RUN(a_latched_sent_flag_or_a_received_frame_holds_nothing_back);
+    RUN(a_cleared_queue_counts_its_frames_and_starts_empty);
     return test_summary("can_txq");
 }

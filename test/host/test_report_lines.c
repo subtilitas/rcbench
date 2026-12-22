@@ -45,6 +45,7 @@ static report_snap_t snap_a(void)
     s.eflg = 0x15u;
     s.tx_drop = 9u;
     s.txq_max = 11u;
+    s.restarts = 5u;
     s.overruns = 2u;
     s.sense_on = true;
     s.sn_flags = 0x0123u;
@@ -146,7 +147,7 @@ TEST_CASE(the_lines_read_as_before)
         "rcbench-iomcu: reset WHY-TEXT\n",
         "rcbench-iomcu: BOOT-TEXT\n",
         "rcbench-iomcu: flash read m0 rcmd 0x000000EB rfmt 0x000492A8 timing 0x40000202, m1 at reset\n",
-        "rcbench-iomcu: CAN up, 1000000 bit/s, 123456 requests served, 7 self-test echoes, tx_err 3 rx_err 4 eflg 0x15 tx_drop 9 txq_max 11\n",
+        "rcbench-iomcu: CAN up, 1000000 bit/s, 123456 requests served, 7 self-test echoes, tx_err 3 rx_err 4 eflg 0x15 tx_drop 9 txq_max 11 restarts 5\n",
         "rcbench-iomcu: CAN receive buffers overran 2 time(s) -- frames arrived with nowhere to put them; not a bus fault\n",
         "rcbench-iomcu: sense flags 0x0123 present 0x0003 ids 0x2260 0x3220 errors 5 resets 1 2 | bench 1234 cV 567 cA 89 mAh 10 dWh flags 0x1F | temp -123 dC\n",
         "rcbench-iomcu: sense window 20 CH1 -45 mA 5012 mV ch_flags 0x03 | capture state 2 seq 17 move 456 arrive 789\n",
@@ -181,7 +182,7 @@ TEST_CASE(the_lines_read_as_before)
         "rcbench-iomcu: reset WHY-TEXT\n",
         "rcbench-iomcu: BOOT-TEXT\n",
         "rcbench-iomcu: flash read m0 rcmd 0x000000EB rfmt 0x000492A8 timing 0x40000202, m1 at reset\n",
-        "rcbench-iomcu: CAN up, 1000000 bit/s, 123456 requests served, 7 self-test echoes, tx_err 3 rx_err 4 eflg 0x15 tx_drop 9 txq_max 11\n",
+        "rcbench-iomcu: CAN up, 1000000 bit/s, 123456 requests served, 7 self-test echoes, tx_err 3 rx_err 4 eflg 0x15 tx_drop 9 txq_max 11 restarts 5\n",
         "rcbench-iomcu: loop max 1530us, over 500us 12, can max 61us, report max 248us\n",
         "rcbench-iomcu: passes 4321, <=250us 4000, <=500us 309, <=1000us 10, <=2000us 1, >2000us 1, xip miss 98765\n",
     };

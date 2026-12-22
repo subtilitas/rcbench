@@ -20,17 +20,62 @@
 #include "link_can.h"
 
 /**
- * @brief Reset, set the bit timing for @p bitrate, and enter normal mode.
+ * @brief Reset, set the bit timing @p cnf, and enter normal mode.
  *
  * False if the part does not answer.  The datasheet guarantees configuration
  * mode after a reset, so a CANSTAT that says otherwise means nothing is
  * listening on the SPI bus: an SPI wiring fault, not a CAN wiring fault.
  *
- * @param bitrate  CAN bit rate in bit/s.
+ * Waits 11ms, so it is called at boot only, before the main loop; the main
+ * loop restarts the controller through can_watch.h.
+ *
+ * @param cnf  The bit timing, xl2515_timing()'s CNF1 to CNF3.
  * @return True when the controller is in normal mode. False when the part
- *         does not answer, or the crystal cannot make @p bitrate.
+ *         does not answer.
  */
-bool xl2515_init(uint32_t bitrate);
+bool xl2515_init(const uint8_t cnf[3]);
+
+/**
+ * @brief The bit timing for @p bitrate from this board's crystal.
+ *
+ * @param bitrate  CAN bit rate in bit/s.
+ * @param cnf      Receives CNF1, CNF2 and CNF3.
+ * @return false when the crystal cannot make @p bitrate.
+ */
+bool xl2515_timing(uint32_t bitrate, uint8_t cnf[3]);
+
+/**
+ * @brief Reads CANSTAT, then CNF1 to CNF3; can_watch_ops_t's look.
+ *
+ * 3 and 5 bytes on the SPI bus, 6.4us of clock at 10MHz.
+ *
+ * @param ctx      Unused.
+ * @param canstat  Receives CANSTAT.
+ * @param cnf      Receives CNF1, CNF2 and CNF3.
+ */
+void xl2515_look(void *ctx, uint8_t *canstat, uint8_t cnf[3]);
+
+/**
+ * @brief Sends the RESET instruction, 1 byte; can_watch_ops_t's reset.
+ *
+ * Does not wait for the oscillator.
+ *
+ * @param ctx  Unused.
+ */
+void xl2515_reset(void *ctx);
+
+/**
+ * @brief Writes the bit timing and the set-up into a controller in
+ *        configuration mode and requests normal mode; can_watch_ops_t's
+ *        configure.
+ *
+ * 8 writes of 3 bytes, 19.2us of clock at 10MHz.  Does not wait for the
+ * mode change.
+ *
+ * @param ctx  Unused.
+ * @param cnf  CNF1, CNF2 and CNF3.
+ */
+void xl2515_configure(void *ctx, const uint8_t cnf[3]);
 
 /**
  * @brief READ STATUS: one command byte, one status byte; can_txq_ops_t's
