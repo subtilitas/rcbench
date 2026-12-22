@@ -10,7 +10,8 @@ Covered: docs/ (the wiki source), README.md and README-de.md, STATUS.md, and
 the pages under hardware/; CONTRIBUTING.md, SECURITY.md and CHANGELOG.md for
 their links and anchors only.  A screenshot the web help (help/content) shows
 by view name counts as shown.  The wiki pages are additionally held to the
-sidebar and to having a German counterpart.  The `Who compiles what` table in
+sidebar, to the Home page of their language and to having a German
+counterpart.  The `Who compiles what` table in
 STATUS.md and docs/Building.md is derived from the three build files, and the
 screenshot count in STATUS.md from docs/img.  The stick pages' table of how
 a run ends is held to esc_stick_reason_is_fault().  A German page that
@@ -268,6 +269,18 @@ def check_sidebar(problems: list[str]) -> None:
             continue
         if page.name not in linked:
             problems.append(f"_Sidebar.md does not link {page.name}")
+
+
+def check_home(problems: list[str]) -> None:
+    """Home.md and Home-de.md each link every page of their language."""
+    for name, german in (("Home.md", False), ("Home-de.md", True)):
+        linked = {t.split("#")[0] for t in LINK_RE.findall(read(DOCS / name))}
+        for page in pages():
+            if (page.name in SIDEBAR_EXEMPT
+                    or page.name.endswith(DE_SUFFIX) != german):
+                continue
+            if page.name not in linked:
+                problems.append(f"{name} does not link {page.name}")
 
 
 def suites() -> list[str]:
@@ -1782,6 +1795,7 @@ def main() -> int:
     check_version(problems)
     check_anchors(problems)
     check_sidebar(problems)
+    check_home(problems)
     check_translations(problems)
     check_suites(problems)
     check_option_lists(problems)

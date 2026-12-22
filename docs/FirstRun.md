@@ -38,6 +38,8 @@ quick start takes for granted, and sections 6 to 8 need an oscilloscope.
    points at the heartbeat wire. [§5](#5-arm-with-nothing-connected) tests
    the interlock in full.
 
+If a step does not give this result: [Problems and solutions](Problems.md).
+
 ---
 
 ## The bring-up protocol
