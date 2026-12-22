@@ -122,10 +122,10 @@ static bool model_byte(model_t *m, uint8_t byte, crsf_frame_t *out)
 {
     m->buf[m->len++] = byte;
     while (m->len != 0u) {
-        unsigned total;
-        uint8_t crc = 0u;
-
         if (m->buf[0] == CRSF_SYNC) {
+            unsigned total;
+            uint8_t crc = 0u;
+
             if (m->len < 2u) {
                 return false;
             }
