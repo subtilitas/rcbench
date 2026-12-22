@@ -5,9 +5,9 @@
 // size.
 
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { attr, num } from './plot.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const LIMIT = `${ROOT}viewer/test/cases/LIMIT003.CSV`;
@@ -29,9 +29,6 @@ const limitVariant = (name: string, d: number, k = 1): { name: string; mimeType:
   }).join('\n'), 'latin1'),
 });
 
-const attr = async (page: Page, name: string): Promise<string> => (await page.locator('#plot').getAttribute(`data-${name}`)) ?? '';
-const num = async (page: Page, name: string): Promise<number> => Number(await attr(page, name));
-
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
 });
@@ -39,9 +36,9 @@ test.beforeEach(async ({ page }) => {
 test('a LIMIT RUN is drawn over its pulse with its markers', async ({ page }, info) => {
   await page.locator('#file').setInputFiles(LIMIT);
   await expect(page.locator('#summary')).toContainText('LIMIT RUN');
-  expect(await num(page, 'x0')).toBe(1140);
-  expect(await num(page, 'x1')).toBe(1860);
-  expect(await attr(page, 'marks')).toBe('CENTER@1500 BOUND@1140 END@1165 BOUND@1860 END@1835');
+  await expect.poll(() => num(page, 'x0')).toBe(1140);
+  await expect.poll(() => num(page, 'x1')).toBe(1860);
+  await expect.poll(() => attr(page, 'marks')).toBe('CENTER@1500 BOUND@1140 END@1165 BOUND@1860 END@1835');
   // Lanes current and angle; the pulse is the x axis.
   await expect(page.locator('#table tbody tr')).toHaveCount(2);
   await expect(page.locator('#table tbody tr').first()).toContainText('current');
@@ -62,12 +59,12 @@ test('RUDDER AUTO: SEARCH over the pulse, STEPS over the step', async ({ page },
   const de = info.project.name === 'phone';
   await expect(page.locator('#views [data-view="RUDDR_SEARCH"]')).toHaveText(de ? 'SUCHE' : 'SEARCH');
   await expect(page.locator('#tabs')).toBeHidden();
-  expect(await num(page, 'x0')).toBe(1000);
-  expect(await num(page, 'x1')).toBe(1180);
-  expect(await attr(page, 'marks')).toBe('CENTER@1180 END@1000 LAST@1160');
+  await expect.poll(() => num(page, 'x0')).toBe(1000);
+  await expect.poll(() => num(page, 'x1')).toBe(1180);
+  await expect.poll(() => attr(page, 'marks')).toBe('CENTER@1180 END@1000 LAST@1160');
   await page.locator('#views [data-view="RUDDR_STEPS"]').click();
-  expect(await num(page, 'x0')).toBe(1);
-  expect(await num(page, 'x1')).toBe(10);
+  await expect.poll(() => num(page, 'x0')).toBe(1);
+  await expect.poll(() => num(page, 'x1')).toBe(10);
   await expect(page.locator('#table tbody tr')).toHaveCount(2);
   await expect(page.locator('#table tbody tr').nth(1)).toContainText('goal');
 });
@@ -85,37 +82,37 @@ test('a sweep that repeats shows its period, over the time and over the pulse', 
   await expect(page.locator('#summary')).toContainText(per);
   await page.locator('#xaxis [data-x="PULSE"]').click();
   await expect(page.locator('#summary')).toContainText(per);
-  expect(await num(page, 'x0')).toBe(1000);
-  expect(await num(page, 'x1')).toBe(2000);
+  await expect.poll(() => num(page, 'x0')).toBe(1000);
+  await expect.poll(() => num(page, 'x1')).toBe(2000);
 });
 
 test('a SERVO run against the pulse, and back to the time', async ({ page }) => {
   await page.locator('#file').setInputFiles(SWEEP);
   await expect(page.locator('#xaxis')).toBeVisible();
-  const t1 = await num(page, 'x1');
-  expect(t1).toBeCloseTo(1.95, 3);
+  await expect.poll(() => num(page, 'x1')).toBeCloseTo(1.95, 3);
   await page.locator('#xaxis [data-x="PULSE"]').click();
-  expect(await num(page, 'x0')).toBe(1500);
-  expect(await num(page, 'x1')).toBe(1550);
+  await expect.poll(() => num(page, 'x0')).toBe(1500);
+  await expect.poll(() => num(page, 'x1')).toBe(1550);
   // The pulse is the x axis, no lane.
   await expect(page.locator('#cols input[data-k="0"]')).toHaveCount(0);
   await page.locator('#xaxis [data-x="TIME"]').click();
-  expect(await num(page, 'x1')).toBeCloseTo(1.95, 3);
+  await expect.poll(() => num(page, 'x1')).toBeCloseTo(1.95, 3);
 });
 
 test('up to 4 files of one kind compare; another kind and a fifth file are refused', async ({ page }, info) => {
   const de = info.project.name === 'phone';
   await page.locator('#file').setInputFiles(LIMIT);
+  await expect(page.locator('#files .chip')).toHaveCount(1);
   await page.locator('#add').setInputFiles([limitVariant('LIMIT004.CSV', 100, 1.5), limitVariant('LIMIT005.CSV', -40)]);
   await expect(page.locator('#files .chip')).toHaveCount(3);
   await expect(page.locator('#summary')).toContainText(de ? '3 DATEIEN' : '3 FILES');
-  expect(await num(page, 'files')).toBe(3);
-  expect(await num(page, 'x0')).toBe(1100);
-  expect(await num(page, 'x1')).toBe(1960);
+  await expect.poll(() => num(page, 'files')).toBe(3);
+  await expect.poll(() => num(page, 'x0')).toBe(1100);
+  await expect.poll(() => num(page, 'x1')).toBe(1960);
   // The figures' matched range (log_fig_matched()): the rows the figures use, the BOUND rows left out.
   await expect.poll(() => attr(page, 'matched')).toBe('1280,1780');
   // On compare no markers are drawn; the legend names the reference.
-  expect(await attr(page, 'marks')).toBe('');
+  await expect.poll(() => attr(page, 'marks')).toBe('');
   await expect(page.locator('#files .chip').first()).toContainText(de ? 'DATEI 1, REFERENZ' : 'FILE 1, REFERENCE');
   // One row a lane and a file.
   await expect(page.locator('#table tbody tr')).toHaveCount(6);
@@ -128,10 +125,10 @@ test('up to 4 files of one kind compare; another kind and a fifth file are refus
   // A file switched off leaves the graph and the scales; on again, it is back.
   await page.locator('#files .chip[data-file="2"] button.toggle').click();
   await expect(page.locator('#files .chip[data-file="2"]')).toHaveClass(/off/);
-  expect(await num(page, 'files')).toBe(3);
-  expect(await num(page, 'x1')).toBe(1870);
+  await expect.poll(() => num(page, 'files')).toBe(3);
+  await expect.poll(() => num(page, 'x1')).toBe(1870);
   await page.locator('#files .chip[data-file="2"] button.toggle').click();
-  expect(await num(page, 'files')).toBe(4);
+  await expect.poll(() => num(page, 'files')).toBe(4);
   // Removed: file 4 goes, and with file 1 removed file 2 is the reference.
   await page.locator('#files .chip[data-file="4"] button.rm').click();
   await expect(page.locator('#files .chip')).toHaveCount(3);
@@ -146,6 +143,7 @@ test('TABLE holds the panel\'s figures and the differences to file 1', async ({ 
   const de = info.project.name === 'phone';
   const two = readFileSync(TWO_SIDES, 'latin1');
   await page.locator('#file').setInputFiles(TWO_SIDES);
+  await expect(page.locator('#files .chip')).toHaveCount(1);
   await page.locator('#add').setInputFiles([{
     name: 'LIMIT009.CSV', mimeType: 'text/csv',
     buffer: Buffer.from(two.replace('note=dry', 'note=greased').replace(/;0\.070;/, ';0.050;'), 'latin1'),
@@ -188,6 +186,7 @@ test('SAVE PNG writes the graph as a PNG file 1280px wide', async ({ page }) => 
 
 test('the legend keeps the keyboard focus when a file is switched or removed', async ({ page }) => {
   await page.locator('#file').setInputFiles(LIMIT);
+  await expect(page.locator('#files .chip')).toHaveCount(1);
   await page.locator('#add').setInputFiles([limitVariant('LIMIT004.CSV', 100), limitVariant('LIMIT005.CSV', -40)]);
   await expect(page.locator('#files .chip')).toHaveCount(3);
   const focused = (): Promise<string> => page.evaluate(() => {
@@ -196,10 +195,10 @@ test('the legend keeps the keyboard focus when a file is switched or removed', a
   });
   await page.locator('#files .chip[data-file="2"] button.toggle').focus();
   await page.keyboard.press('Enter');
-  expect(await num(page, 'files')).toBe(2);
+  await expect.poll(() => num(page, 'files')).toBe(2);
   expect(await focused()).toBe('2 toggle');
   await page.keyboard.press('Space');
-  expect(await num(page, 'files')).toBe(3);
+  await expect.poll(() => num(page, 'files')).toBe(3);
   expect(await focused()).toBe('2 toggle');
   // Removed: the focus goes to the chip that takes its place.
   await page.locator('#files .chip[data-file="2"] button.rm').focus();

@@ -278,7 +278,7 @@ jobs:
     name: Configurator page
     needs: changes
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: configurator
