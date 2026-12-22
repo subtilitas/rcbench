@@ -7871,6 +7871,14 @@ UI_TEXT(ALERT_FW_ROLLED_BACK, 94,
 UI_TEXT(ALERT_FW_UNCONFIRMED, 188,
     "Panel firmware %s was not kept. The next restart restores the previous version.",
     "Panel-Firmware %s wurde nicht übernommen. Beim nächsten Start läuft wieder die vorherige Version.")
+/* The panel's own reset reason at its start (start_reason.h); %s is its
+ * word, PANIC or BROWNOUT for example. */
+UI_TEXT(ALERT_START_FAULT, 94,
+    "The panel restarted after a firmware fault (%s).",
+    "Panel nach einem Firmware-Fehler neu gestartet (%s).")
+UI_TEXT(ALERT_START_SUPPLY, 188,
+    "The panel restarted: its supply voltage dropped (%s). Check cable and supply.",
+    "Panel neu gestartet: Versorgungsspannung eingebrochen (%s). Prüfe Kabel und Netzteil.")
 UI_TEXT(ALERT_POLES, 94,
     "The IOmcu rejected the pole count.",
     "Der IOmcu hat die Polzahl abgelehnt.")

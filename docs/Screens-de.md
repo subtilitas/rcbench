@@ -697,6 +697,14 @@ Bedienelemente zum Anhalten des Prüfstands enden darüber.
 - Die Startmeldung "Touchscreen antwortet nicht. ARMED ist gesperrt."
   bleibt bis zum Neustart und hat kein `x`, da keine Touch-Bedienung möglich
   ist. Spätere Alarme überlagern sie; nach deren Ende erscheint sie wieder.
+- "Panel nach einem Firmware-Fehler neu gestartet (PANIC)." erscheint nach
+  dem Startbildschirm, wenn der letzte Reset des Panels ein Fehler seiner
+  Firmware war: PANIC, INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG oder CPU_LOCKUP.
+  "Panel neu gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe
+  Kabel und Netzteil." erscheint bei BROWNOUT und POWER_GLITCH. Nach einem
+  Update, das zurückging, zeigt das Band an ihrer Stelle die Zeile des
+  Updates. Der Prüfstand startet wie bei jedem Start in SAFE. Der Grund jedes
+  Starts steht im [Fehlerprotokoll](#ein-start-im-fehlerprotokoll).
 
 ## Halte-Tasten
 
@@ -9230,6 +9238,22 @@ beiden Pins führt etwas anderes.
 
 [Den Link in Betrieb nehmen](Link-de.md) erklärt die Testergebnisse und
 ihre Bedeutung.
+
+#### Ein Start im Fehlerprotokoll
+
+Jeder Start des Panels schreibt eine Zeile mit seinem Reset-Grund, sobald die
+erste Karte eingebunden ist:
+
+    t=3s panel start: reset=PANIC firmware=0.25.0
+
+`t` ist die Zeit vom Start bis zur Zeile, `firmware` die Version, die jetzt
+läuft. Die Gründe sind POWER_ON, RESET_PIN, SOFTWARE (ein Neustart, den die
+Firmware selbst auslöst, etwa nach einem Update), PANIC, INT_WATCHDOG,
+TASK_WATCHDOG, WATCHDOG, CPU_LOCKUP, BROWNOUT, POWER_GLITCH, DEEP_SLEEP, USB,
+JTAG, EFUSE und UNKNOWN. Die Zeile enthält nur den Grund, keinen Stack und
+keinen Speicherauszug. Ohne Karte steht der Grund nur auf der Konsole; eine
+später im selben Betrieb eingesetzte Karte bekommt die Zeile dann. Lehnt eine
+Karte die Zeile ab, wird sie 3-mal versucht.
 
 ### Eine Verbindung, die wieder antwortet
 

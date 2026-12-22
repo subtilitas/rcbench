@@ -170,6 +170,7 @@ Eine Störung, die die geöffnete Seite nicht anzeigt, erscheint in einem roten,
 - Tippe auf das Band, um den Alarm vorzeitig zu löschen. Am rechten Rand steht ein `x`. Die Seite darunter erhält weder diesen Tipp noch die Berührung eines zweiten Fingers auf dem Band.
 - DISARM, AUSGANG AUS, ABBRECHEN eines Stick-Laufs, TEST BEENDEN und LAUF BEENDEN liegen oberhalb des Bands. Ein Druck darauf führt die Aktion aus; der Alarm bleibt. Das Band blockiert Berührungen von ARM und AUSGANG EIN, soweit sie darunterliegen.
 - Die beim Start angezeigte Meldung "Touchscreen antwortet nicht. ARMED ist gesperrt." bleibt bis zum Neustart und hat kein `x`.
+- "Panel nach einem Firmware-Fehler neu gestartet (PANIC)." oder "Panel neu gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe Kabel und Netzteil." erscheint nach einem Start, dem ein Fehler vorausging. Der Grund jedes Starts steht in `BENCH/RCBENCH.LOG` auf der Karte.
 
 ## Halte-Tasten
 

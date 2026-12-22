@@ -171,6 +171,7 @@ void publish_throttle_ramp(void)
 #include "panel_console.h"
 #include "panel.h"
 #include "panel_main.h"
+#include "panel_start.h"
 #include "panel_trial.h"
 
 static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */
@@ -1045,6 +1046,7 @@ void app_main(void)
     supply_screen_set_model(true);
 
     const bool healthy = bring_up();
+    panel_start_report();
     /* The settings are loaded now: the supply screen takes its limits and
      * starts its set points from them, and both reach the control task's
      * levels before that task exists. */

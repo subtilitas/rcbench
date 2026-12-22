@@ -122,6 +122,7 @@ TRACKED = [
     "shared/ui/ui_alert_slot.c",
     "shared/ui/ui_value_ask.c",
     "shared/ui/splash_screen.c",
+    "shared/ui/start_reason.c",
     "shared/ui/overview_screen.c",
     "shared/ui/motor_screen.c",
     "shared/ui/motor_events.c",

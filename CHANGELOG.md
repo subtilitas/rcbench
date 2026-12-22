@@ -10,6 +10,10 @@ history is in git.
   every 1000ms, and when it lost its set-up while running: the link comes back without a
   power cycle of the IOmcu. The outputs stay off until the next ARM
   ([The IOmcu's CAN controller](docs/Link.md#the-iomcus-can-controller)).
+- The panel writes the reset reason of every start and its firmware version as one line to
+  `BENCH/RCBENCH.LOG` at the first mounted card. After a panic, a watchdog reset or a drop of
+  its supply voltage the alert band says so
+  ([A start in the fault log](docs/Screens.md#a-start-in-the-fault-log)).
 - LIMIT RUN and RUDDER AUTO move the servo by a ramp, the larger half of PULSE
   MIN to MAX in 1.0s and at most 500us in 1.0s (350us on HELI TAIL 760, 100us on
   NARROW 760), on the

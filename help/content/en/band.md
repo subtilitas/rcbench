@@ -169,6 +169,7 @@ A fault the open screen does not show appears in a red band, 44px high, across t
 - A tap on the band, marked `x` at its right end, clears it earlier. The screen beneath receives neither that tap nor a second finger on the band.
 - DISARM, OUTPUT OFF, a stick run's ABORT, STOP TEST and STOP RUN end above the band: a press on one is its own, and the alert stays. ARM and OUTPUT ON under the band are not pressed.
 - "Touchscreen not responding. ARMED is blocked.", shown at start, stays until restart and has no `x`.
+- "The panel restarted after a firmware fault (PANIC)." or "The panel restarted: its supply voltage dropped (BROWNOUT). Check cable and supply." shows after a start that followed a fault. The reason of every start is in `BENCH/RCBENCH.LOG` on the card.
 
 ## Hold buttons
 

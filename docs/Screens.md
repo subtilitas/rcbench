@@ -649,6 +649,14 @@ end above it.
 - "Touchscreen not responding. ARMED is blocked.", shown at start, stays
   until restart and has no `x`: no touch is there to tap with. A later alert
   shows over it; once that one clears, it shows again.
+- "The panel restarted after a firmware fault (PANIC)." shows after the start
+  screen when the panel's last reset was a fault of its firmware: PANIC,
+  INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG or CPU_LOCKUP. "The panel restarted:
+  its supply voltage dropped (BROWNOUT). Check cable and supply." shows for
+  BROWNOUT and POWER_GLITCH. After an update that went back, the band shows
+  the update's line in their place. The bench starts SAFE as at every start.
+  The reason of every start is in the
+  [fault log](#a-start-in-the-fault-log).
 
 ## Hold buttons
 
@@ -8501,6 +8509,7 @@ timestamp is the one where the controller would not answer.
 
 Recording on the card preserves evidence of a bench fault even when no
 console is attached.
+
 The console is UART0 (universal asynchronous receiver-transmitter 0) with
 USB-Serial-JTAG (the ESP32-P4's built-in USB serial and debug bridge) as
 secondary, and which of the board's two USB-C sockets reaches which is not
@@ -8509,6 +8518,21 @@ on GPIO21 (receive) and GPIO22 (transmit), to a TJA1051T/3 transceiver; neither
 pin carries anything else.
 
 [Bringing up the link](Link.md) has the verdicts and what each one means.
+
+#### A start in the fault log
+
+Every start of the panel writes one line with its reset reason, at the first
+mounted card:
+
+    t=3s panel start: reset=PANIC firmware=0.25.0
+
+`t` is the time from the start to the line. `firmware` is the version running
+now. The reasons are POWER_ON, RESET_PIN, SOFTWARE (a restart the firmware
+asked for, as after an update), PANIC, INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG,
+CPU_LOCKUP, BROWNOUT, POWER_GLITCH, DEEP_SLEEP, USB, JTAG, EFUSE and UNKNOWN.
+The line holds the reason alone, without a stack or a memory dump. Without a
+card the reason is on the console only; a card inserted later in the same
+run gets the line then. A card that refuses the line is tried 3 times.
 
 ### A link that answers again
 
