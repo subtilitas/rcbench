@@ -3283,7 +3283,7 @@ name and the reason on the band and in red on the PORT row, while:
 | no page tunnel to the node | `NODE S3: NO PAGE TUNNEL TO THE SERVO NODE` |
 | the node's IOmcu not read within 2500ms (the node takes reads only on a link accepted by a hold on its card) | `NODE S3: THE NODE'S IOMCU IS NOT READ YET` |
 | the node's IOmcu is not board 4 | `NODE S3: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD 3` |
-| no programming port of the node on the port's pin | `NODE S3: NO PROGRAMMING PORT OF THE NODE ON THIS PIN` |
+| no programming port of the node on the port's pin | `NODE S3: NO PROG PORT ON ITS PIN, TICK PROG PORT ON OUTPUTS` |
 | that programming port is a DShot throttle | `NODE S3: ITS PROGRAMMING PORT IS A DSHOT THROTTLE` |
 | the panel's STOP latched | `NODE S3: STOP LATCHED` |
 | the bench ARMED | `NODE S3: THE BENCH IS ARMED, DISARM FIRST` |
@@ -3328,6 +3328,7 @@ order; the first that fails is the ARM row's line and the band's:
 | the node's channel stream runs, its last packet younger than 300ms | `NODE S3: NO CHANNEL STREAM FROM THE SERVO NODE` |
 | the node IOmcu's OUTPUTS and CHAN_CFG read through the page tunnel within 2500ms | `NODE S3: THE NODE'S OUTPUTS ARE NOT READ YET` |
 | a PWM slot drives the port's GPIO (S1 to S9 = GPIO 20, 16, 18, 24, 22, 26, 28, 30, 32) | `NODE S3: NO SERVO PWM BOUND TO IT, BIND ONE ON OUTPUTS` |
+| no programming port holds the pin in the slot's place | `NODE S3: PROG PORT HOLDS ITS PIN, BIND SERVO PWM ON OUTPUTS` |
 | the slot's first channel is a surface (CHAN_CFG ROLE 1) | `NODE S3: BOUND AS A THROTTLE, NOT AS A SERVO` |
 | its SOURCE is BENCH, where the IOmcu serves PASS | `NODE S3: SOURCE IS NOT BENCH, TAP THE PORT ROW TO SET BENCH` |
 | the node's rail is on | `NODE S3: NODE RAIL OFF, SERVO NODE'S POWER TAB SWITCHES IT ON` |
@@ -3337,7 +3338,7 @@ The READY rows of a node target:
 
 | Row | Shows |
 | --- | --- |
-| PORT | `NODE S3 1500us`: OUT, the pulse the node measures at the pin (board 4 before protocol 4.46: the commanded pulse); `NODE S3 --us` without one; or the first failed check's state (`NO STREAM`, `NOT READ`, `NO SERVO PWM`, `THROTTLE`, `TAP: SET BENCH`) |
+| PORT | `NODE S3 1500us`: OUT, the pulse the node measures at the pin (board 4 before protocol 4.46: the commanded pulse); `NODE S3 --us` without one; or the first failed check's state (`NO STREAM`, `NOT READ`, `NO SERVO PWM`, `HELD BY PROG PORT`, `THROTTLE`, `TAP: SET BENCH`) |
 | NODE RAIL | `ON 6.02V`, `OFF`, `S3 OFF`, `--` without the stream |
 | ARM | `HOLD 2s`, `CONFIRM ON NODE` while the node's card waits, `ARMED` |
 
@@ -3422,30 +3423,67 @@ READY card's PORT row names what SERVO NODE > TEST refuses, in its words
 (`THE RAIL'S SET POINT IS NOT READ YET`); METER reads `NODE S3`, and NODE
 RAIL the rail, which the run switches on and sets itself.
 
+LIMIT RUN and RUDDER AUTO read and program the servo on the wire they
+pulse, and the IOmcu gives a pin to one owner: an OUTPUTS slot or a
+programming port. On a node port both runs use a programming port of the
+node's IOmcu for the pulses and the sessions, as the panel's own PROG PORT
+does for a local servo. To set S3 up for a run:
+
+1. SERVO NODE > CHANNELS, a tap on S3's source tag: BENCH. PASS-THROUGH
+   holds the output's pin until then.
+2. OUTPUTS, segment `SERVO NODE`: with SERVO PWM ticked on S3, pick SERVO
+   PWM and untick S3.
+3. PROTOCOL's list, last row, `PROG PORT`: tap S3. The cell reads
+   `PROG PORT 1`.
+4. SERVO NODE > POWER: the rail at 5.00V and on, S3 on.
+5. SERVO, PORT `NODE S3`, KST or HITEC as its programmer, LIMIT RUN or
+   RUDDER AUTO, `HOLD 2s: ARM + START`; then the RUN card's 2s hold on the
+   node.
+
+The port stays set up: it is kept in the IOmcu's flash. LIVE, SWEEP, RUDDER
+and TEST need SERVO PWM on the pin instead. A servo without a KST or Hitec D
+programmer runs neither LIMIT RUN nor RUDDER AUTO on a node port, as RUDDER
+AUTO on a local one: the run ends after its first CONNECT, with no end
+searched.
+
+START needs, after the channel stream and the node's pages as for LIVE:
+
+| Check | PORT row | Line |
+| --- | --- | --- |
+| nothing holds the port's pin | `NO PROG PORT` | `NODE S3: THE RUN NEEDS PROG PORT ON ITS PIN, TICK IT ON OUTPUTS` |
+| an OUTPUTS slot holds it | `HELD BY AN OUTPUT` | `NODE S3: AN OUTPUT HOLDS ITS PIN, THE RUN NEEDS PROG PORT: CHANGE IT ON OUTPUTS` |
+| the programming port has FUNCTION NONE | `FUNCTION NONE` | `NODE S3: ITS PROG PORT HAS FUNCTION NONE, TAP IT UNDER PROG PORT ON OUTPUTS` |
+| a throttle's slot, or a DShot programming port | `THROTTLE` | `NODE S3: BOUND AS A THROTTLE, NOT AS A SERVO` |
+| SOURCE is not BENCH | `TAP: SET BENCH` | `NODE S3: SOURCE IS NOT BENCH, TAP THE PORT ROW TO SET BENCH` |
+
 LIMIT RUN and RUDDER AUTO run their own steps on a node port:
 
 | Part | On a node port |
 | --- | --- |
 | meter | the port's windows; the meter's silence is the stream's 300ms, not the INA3221's 200ms |
-| pulse rate | the node slot's own OUTPUTS rate, which the report records and RUDDER AUTO's rate check on RANGE reads; the local profile's rate does not reach the node |
+| pulse rate | the programming port's 50Hz, which the report records and RUDDER AUTO's rate check on RANGE reads; the local profile's rate does not reach the node |
+| commands | writes of the port's CMD through the page tunnel, on each change and every 100ms, one tunnel job each (30 to 100ms, computed); a command refused, or none taken for 400ms from when the last one was sent, also when a late one ends the gap, is an error with every output off |
 | supply | the node's rail through the port's switch; no PD mini, PROG 5V or PORT PWM |
 | rail | 4.90 to 5.10V before START (`NODE S3: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB`): the programmer's sessions run at 5.00V, and the run switches neither the rail nor the port |
 | programmer | KST and HITEC D series through the page tunnel ([Programmers on a node port](#programmers-on-a-node-port)); the port's switch cycles the servo for each session |
 | ARM | one 2s hold for the whole run: the run's first switch to ARMED opens the node's RUN card (`ARM FOR ONE RUN`), and its hold grants the run ([The run grant](Nodes-servo.md#the-run-grant)). The switches to ARMED after each programmer session take no card. The sequence and the run wait up to 12000ms for each switch (the card closes at 10000ms, the panel gives up at 11000ms, one more second for the frame that reads it). The grant ends with the run, a STOP, every error, the link, the Dial or the screen left; the next run needs a new hold |
 | stall | the node's stall rule on the port, 1.00A for 400ms: 8 of the node's 50ms sense windows, at either stream rate (20 or 10 packets a second). The run asks the stream at 20 packets a second. The panel judges the windows it receives too, each once, and stops 2 windows after the node's rule; a window the stream did not carry (at 10 packets a second every second one) is never counted, and the panel's row starts again after it. A window without the port's current reading starts both counts again |
 
-The node channel's CHAN_CFG range must hold the run's pulses: PULSE MIN
-to PULSE MAX, for RUDDER AUTO also its margin's range from a 1500.0us
-NEUTRAL (950 to 2050us at 10%), for a Hitec D series LIMIT RUN 850 to
-2150us. A narrower channel refuses START on PORT with both ranges:
-`NODE S3: CHANNEL 1000-2000us, THE RUN NEEDS 950-2050us: SET CHAN_CFG ON
-OUTPUTS`. The node's IOmcu applies the channel's CHAN_CFG SLEW itself,
-so a run would judge a pulse the output has not reached: LIMIT RUN,
-RUDDER AUTO and TEST refuse START on PORT for a SLEW other than 0
+Each switch to ARMED sets the port up first, while the node is SAFE: its
+MIN_US and MAX_US to the run's pulses, its SLEW to 0, its command to the
+middle, its pulse on. The range is PULSE MIN to PULSE MAX; for RUDDER AUTO
+widened to its margin's for every NEUTRAL from 1360us to 1640us and symmetric
+about PULSE CENTER, as its RANGE row judges it (936 to 2064us at 10% on
+STANDARD PWM); for a Hitec D series LIMIT RUN 850 to 2150us. The port's CMD has
+1000 steps across it, 1.1us a step at 10% and 1.6us at 50%. The three values are kept in the
+IOmcu's flash and written only where they differ. A port not set up within
+1000ms, or one that refuses a write, refuses the ARM: no card opens and the
+pin stays quiet. After the run the port's pulse is switched off again. TEST
+drives an OUTPUTS slot, whose CHAN_CFG SLEW the node's IOmcu applies itself:
+it refuses START on PORT for a SLEW other than 0
 (`NODE S3: CHANNEL SLEW 0.1%/s, THE RUN NEEDS 0: SET CHAN_CFG ON
-OUTPUTS`, SLEW in tenths of a percent of the span a second). The run
-does not change the channel's range or SLEW. From its start to
-its end the run holds the channel as START found it: its ARMs after each
+OUTPUTS`, SLEW in tenths of a percent of the span a second). From its start
+to its end a run holds the port as START found it: its ARMs after each
 programmer session and its range check use it, also when the session
 lets the page tunnel's snapshot of the node expire (2500ms), and OUTPUTS
 writes no node binding meanwhile.
@@ -3454,8 +3492,9 @@ An ARM + START sequence that fails before the run starts (its ARM not
 taken within 12000ms, a row refused under it) sends the node SAFE, the
 port OFF and the rail OFF, and switches no local supply.
 
-The READY rows of a node port: PORT names the slot, role and SOURCE
-(`NO SERVO PWM`, `THROTTLE`, `TAP: SET BENCH`) or the channel's range; METER the stream (`NODE
+The READY rows of a node port: PORT names the programming port or
+SOURCE (the table above), and a tap on it asks SOURCE BENCH where that is
+the reason; METER the stream (`NODE
 S3`, or `NO CHANNEL STREAM`); RAIL (LIMIT RUN) and SUPPLY (`NODE RAIL`) the
 rail and the port's switch; PWM reads `--`.
 
@@ -3477,7 +3516,7 @@ and the report's `ABORTED` line naming the reason:
 | a rail trip | `supply tripped` | yes |
 | the run's own protections: a sample at 3.0A, the meter's end, LIMIT RUN's stall rule and a window without the rail; RUDDER AUTO's binds and the angle source | the run's reason (`a sample at 3.0A or more`, ...) | yes |
 | the run's own outcomes: the bench not switched within 12000ms, a programmer step, what the servo holds | the run's reason | no; every output off |
-| a pulse past the node channel's CHAN_CFG range, which the node would hold at the channel's end | `Pulse past node channel range` | yes |
+| a pulse past the port's range, which the node would hold at its end | `Pulse past node channel range` | yes |
 
 Every end marked an error counts as one: the panel latches its STOP and
 the alert band reads `SERVO NODE RUN ENDED: <reason>. SAFE, ALL OUTPUTS

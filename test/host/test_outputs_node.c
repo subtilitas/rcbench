@@ -23,10 +23,16 @@
  * - a_reading_is_taken_only_from_a_pass_after_the_write
  * - a_board_3_node_takes_no_binding_and_says_why
  * - held_and_reserved_cells_name_their_holder
+ * - prog_port_binds_and_frees_a_programming_port
+ * - a_port_write_not_taken_changes_nothing
+ * - the_open_list_marks_prog_port
+ * - an_output_whose_source_is_not_bench_takes_no_pin
  * - the_port_tags_follow_the_nodes_frame
  * - the_node_going_returns_to_the_bench
  * - the_list_picks_a_protocol_and_home_closes_it
  * - the_node_view_draws_and_repaints_on_a_change
+ * - an_entry_asked_for_the_node_opens_on_it_once
+ * - the_endpoints_write_and_a_binding_write_take_turns
  *
  * SPDX-License-Identifier: MIT
  */
@@ -43,6 +49,7 @@
 #include "srv_node.h"
 #include "ui_board.h"
 #include "ui_cats.h"
+#include "srvn_screen.h"
 #include "wireless_srv.h"
 
 #define NODE ((uint16_t)OUTBIND_BOARD_RSN9)
@@ -152,6 +159,7 @@ static void node_up(uint8_t board)
     s_v.f.board = board;
     s_v.f.fitted = 0x01FFu;
     wireless_pane_set_srv(&s_v);
+    srvn_screen_set_view(&s_v, s_now);
 }
 
 /** @brief Hands the node's view, as changed, to WIRELESS. */
@@ -437,7 +445,8 @@ TEST_CASE(a_tap_is_refused_while_armed_in_a_session_and_while_writing)
     outputs_node_set_session(false);
     /* A LIMIT RUN or RUDDER AUTO holds a node port's channel: no binding
      * changes its CHAN_CFG under the run, between its sessions too. */
-    snd_chan_t held = { 0u, 5u, LINK_CC_ROLE_SURFACE, 950u, 2050u, 50u, 0u };
+    const snd_chan_t held = { .ch = 5u, .role = LINK_CC_ROLE_SURFACE, .min_us = 950u,
+                              .max_us = 2050u, .rate_hz = 50u };
     servo_node_drive_hold(3u, &held);
     CHECK(!outputs_node_tap(3u));
     CHECK_STR_EQ(why_line(), "A SERVO RUN HOLDS THE NODE PORT'S CHANNEL");
@@ -729,7 +738,10 @@ TEST_CASE(held_and_reserved_cells_name_their_holder)
     CHECK_EQ(outputs_node_cell(4u, line, sizeof line), OUTPUTS_CELL_RESERVED);
     CHECK_STR_EQ(line, "PROG PORT 1");
     CHECK(!outputs_node_tap(4u));
-    CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_FREE);
+    CHECK_STR_EQ(why_line(), "S4 IS PROG PORT 1'S: PICK PROG PORT TO UNTICK IT");
+    /* A port without a function holds its pin as well. */
+    CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_RESERVED);
+    CHECK_STR_EQ(line, "PROG PORT 2");
     CHECK_EQ(outputs_node_cell(6u, line, sizeof line), OUTPUTS_CELL_FREE);
     CHECK_EQ(outputs_node_cell(1u, NULL, 0u), OUTPUTS_CELL_TICKED);
     CHECK_EQ(s_node_writes, 0);
@@ -740,6 +752,177 @@ TEST_CASE(held_and_reserved_cells_name_their_holder)
     CHECK_STR_EQ(why_line(), "CHOOSE A PROTOCOL, THEN TAP PINS");
     outputs_node_select(OUTBIND_PROTOS);
     CHECK_EQ(outputs_node_binding()->proto, 0u);
+}
+
+/** @brief The node's PROG page read: port @p port on S@p k (0 none), with
+ *         function @p fn, of @p count ports. */
+static void prog_reads(uint16_t count, uint8_t port, unsigned k, uint16_t fn)
+{
+    s_snap.prog[LINK_PG_COUNT] = count;
+    s_snap.prog[LINK_PG_REG(port, LINK_PG_PIN)] =
+        k == 0u ? (uint16_t)LINK_PG_PIN_NONE
+                : outbind_pins(NODE)[outbind_cell_index(NODE, (uint8_t)(k - 1u))]
+                      .gpio;
+    s_snap.prog[LINK_PG_FUNC(port)] = fn;
+}
+
+/** @brief The snapshot read whole again from after the last write. */
+static void read_again(void)
+{
+    s_snap.from_ms = s_now + 10u;
+    s_snap.at_ms = s_now + 900u;
+    s_now = s_snap.at_ms;
+    outputs_node_set_snapshot(&s_snap, s_now);
+}
+
+/** @brief The last job's result @p r. */
+static void answer(outputs_result_t r)
+{
+    const rio_bind_res_t res = { s_job.seq, (uint8_t)r, RIO_BIND_SENT,
+                                 LINK_BW_NONE, SRV_TUN_DONE, s_now };
+    outputs_node_set_result(&res);
+}
+
+/** @brief The node view with two programming ports without a pin. */
+static void on_prog_port(void)
+{
+    on_node_pwm();
+    prog_reads(2u, 0u, 0u, (uint16_t)LINK_PG_FN_SERVO_PWM);
+    prog_reads(2u, 1u, 0u, (uint16_t)LINK_PG_FN_NONE);
+    read_again();
+    press(outputs_node_face_rect());
+    press(outputs_node_row_rect((int)OUTBIND_LIST_ROWS));
+    CHECK(!view()->covered());
+}
+
+/* PROG PORT is the list's last row.  A tap gives an output's pin to the
+ * first programming port without one, a tap on a ticked cell frees it, one
+ * with FUNC NONE gets SERVO PWM; a pin a protocol holds and a third pin on
+ * two ports say why not. */
+TEST_CASE(prog_port_binds_and_frees_a_programming_port)
+{
+    on_prog_port();
+    char line[32];
+    CHECK_EQ(outputs_node_cell(1u, line, sizeof line), OUTPUTS_CELL_HELD);
+    CHECK_STR_EQ(line, "SERVO PWM");
+    CHECK(!outputs_node_tap(1u));
+    CHECK_STR_EQ(why_line(), "S1 IS SERVO PWM'S: PICK SERVO PWM TO UNTICK IT");
+    CHECK_EQ(s_node_writes, 0);
+    CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_FREE);
+    CHECK(outputs_node_tap(5u));
+    CHECK_EQ(s_node_writes, 1);
+    CHECK_EQ(s_job.kind, RIO_BIND_PORT_ON);
+    CHECK_EQ(s_job.port, 0u);
+    CHECK_EQ(s_job.gpio, 22u);
+    CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_TICKED);
+    CHECK_STR_EQ(line, "PROG PORT 1");
+    CHECK(!outputs_node_tap(6u));               /* its result comes first */
+    answer(OUTPUTS_OK);
+    prog_reads(2u, 0u, 5u, (uint16_t)LINK_PG_FN_SERVO_PWM);
+    prog_reads(2u, 1u, 9u, (uint16_t)LINK_PG_FN_NONE);
+    read_again();
+    CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_TICKED);
+    /* Both ports have a pin. */
+    CHECK(!outputs_node_tap(6u));
+    CHECK_STR_EQ(why_line(), "ALL 2 PROG PORTS HAVE A PIN: UNTICK ONE");
+    /* The one without a function gets SERVO PWM on its own pin. */
+    CHECK_EQ(outputs_node_cell(9u, line, sizeof line), OUTPUTS_CELL_HELD);
+    CHECK_STR_EQ(line, "PROG PORT 2");
+    CHECK(outputs_node_tap(9u));
+    CHECK_EQ(s_job.kind, RIO_BIND_PORT_ON);
+    CHECK_EQ(s_job.port, 1u);
+    CHECK_EQ(s_job.gpio, 32u);
+    answer(OUTPUTS_REFUSED);                    /* nothing assumed */
+    CHECK_EQ(outputs_node_result(), OUTPUTS_REFUSED);
+    CHECK_EQ(outputs_node_cell(9u, line, sizeof line), OUTPUTS_CELL_HELD);
+    frame();
+    /* Unticked. */
+    read_again();
+    CHECK(outputs_node_tap(5u));
+    CHECK_EQ(s_job.kind, RIO_BIND_PORT_OFF);
+    CHECK_EQ(s_job.port, 0u);
+    CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_FREE);
+    /* Lost: the port as last read. */
+    answer(OUTPUTS_NO_LINK);
+    CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_TICKED);
+    /* A protocol picked again: the ports' pins are not its. */
+    read_again();
+    outputs_node_select(proto_named("SERVO PWM"));
+    CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_RESERVED);
+    CHECK_EQ(outputs_node_cell(1u, line, sizeof line), OUTPUTS_CELL_TICKED);
+}
+
+/* The panel takes no job: the port's pin is not shown given, nor a slot's
+ * given up.  A held cell's reason goes once its port is free, and a node
+ * whose PROG page was not read shows no port. */
+TEST_CASE(a_port_write_not_taken_changes_nothing)
+{
+    on_prog_port();
+    char line[32];
+    frame();                                    /* cells free to a port */
+    s_take = false;
+    CHECK(!outputs_node_tap(5u));
+    CHECK_STR_EQ(why_line(), "NOT SENT: THE PANEL TOOK NO WRITE");
+    CHECK(!outputs_node_writing());
+    CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_FREE);
+    outputs_node_select(proto_named("SERVO PWM"));
+    CHECK(!outputs_node_tap(1u));               /* an untick, not sent */
+    CHECK_EQ(outputs_node_cell(1u, line, sizeof line), OUTPUTS_CELL_TICKED);
+    s_take = true;
+    CHECK_EQ(s_node_writes, 0);
+    /* Both ports hold a pin: the free cells take none. */
+    prog_reads(2u, 0u, 5u, (uint16_t)LINK_PG_FN_SERVO_PWM);
+    prog_reads(2u, 1u, 9u, (uint16_t)LINK_PG_FN_SERVO_PWM);
+    read_again();
+    CHECK(!outputs_node_tap(5u));
+    CHECK_STR_EQ(why_line(), "S5 IS PROG PORT 1'S: PICK PROG PORT TO UNTICK IT");
+    prog_reads(2u, 0u, 0u, (uint16_t)LINK_PG_FN_SERVO_PWM);
+    read_again();
+    CHECK(strstr(why_line(), "PROG PORT") == NULL);  /* freed since */
+    prog_reads(2u, 0u, 5u, (uint16_t)LINK_PG_FN_SERVO_PWM);
+    read_again();
+    outputs_node_select_port();
+    frame();
+    s_snap.have_prog = false;
+    read_again();
+    CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_FREE);
+    CHECK(!outputs_node_tap(5u));
+    CHECK_EQ(s_node_writes, 0);
+}
+
+/* The open list with PROG PORT picked marks its row and no protocol's. */
+TEST_CASE(the_open_list_marks_prog_port)
+{
+    on_prog_port();
+    press(outputs_node_face_rect());
+    CHECK(view()->covered());
+    frame();
+    press(outputs_node_row_rect(proto_named("SERVO PWM")));
+    CHECK(!view()->covered());
+    CHECK_EQ(outputs_node_cell(1u, NULL, 0u), OUTPUTS_CELL_TICKED);
+}
+
+/* While PASS-THROUGH drives an output its pin is its own: neither a
+ * protocol nor PROG PORT takes it, and the line names SOURCE. */
+TEST_CASE(an_output_whose_source_is_not_bench_takes_no_pin)
+{
+    on_prog_port();
+    s_v.win_st = (uint8_t)SRV_WINS_ON;
+    s_v.win_fresh = true;
+    s_v.w.have_win = true;
+    s_v.w.win.flags = RCNODE_SWF_PASS;
+    s_v.w.win.src = (uint32_t)RCNODE_SSRC_BENCH << (2u * 5u);
+    srvn_screen_set_view(&s_v, s_now);
+    CHECK(!outputs_node_tap(5u));
+    CHECK_STR_EQ(why_line(),
+                 "S5'S SOURCE IS NOT BENCH: SET IT ON SERVO NODE'S CHANNELS");
+    outputs_node_select(proto_named("SERVO PWM"));
+    CHECK(!outputs_node_tap(5u));
+    CHECK_STR_EQ(why_line(),
+                 "S5'S SOURCE IS NOT BENCH: SET IT ON SERVO NODE'S CHANNELS");
+    CHECK_EQ(s_node_writes, 0);
+    CHECK(outputs_node_tap(6u));
+    answer(OUTPUTS_OK);
 }
 
 TEST_CASE(the_port_tags_follow_the_nodes_frame)
@@ -922,6 +1105,10 @@ int main(void)
     RUN(a_reading_is_taken_only_from_a_pass_after_the_write);
     RUN(a_board_3_node_takes_no_binding_and_says_why);
     RUN(held_and_reserved_cells_name_their_holder);
+    RUN(prog_port_binds_and_frees_a_programming_port);
+    RUN(a_port_write_not_taken_changes_nothing);
+    RUN(the_open_list_marks_prog_port);
+    RUN(an_output_whose_source_is_not_bench_takes_no_pin);
     RUN(the_port_tags_follow_the_nodes_frame);
     RUN(the_node_going_returns_to_the_bench);
     RUN(the_list_picks_a_protocol_and_home_closes_it);

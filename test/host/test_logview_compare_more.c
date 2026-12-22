@@ -253,25 +253,33 @@ static bool same_box(int xa, int xb, int y0, int w, int h, gfx_color_t bg)
 #define HEAD_W    140
 
 /* A servo's runs, `limit run_000.csv` to `limit run_002.csv`, differ in the
- * number at the end alone: each chip shows it, on its first line without an
+ * number at the end alone, a bench's renamed runs in the one behind the
+ * prefix: each chip shows it, on its first line without an
  * `info` cell and in the small line under the servo's name with one, and
  * TABLE's head row shows it where no `info` cell names the servo; in English
  * and German. */
 TEST_CASE(names_that_differ_at_the_end_stay_apart)
 {
     static const char *const k_info[] = { "", "dut=KST X10&meter=PD mini" };
-    for (int with = 0; with < 2; ++with) {
+    static const char *const k_names[][3] = {
+        { "limit run_000.csv", "limit run_001.csv", "limit run_002.csv" },
+        { "LIMIT042_right side.CSV", "LIMIT043_right side.CSV",
+          "LIMIT044_right side.CSV" },
+    };
+    for (int k = 0; k < 4; ++k) {
+        const int with = k & 1;
+        const char *const *const names = k_names[k / 2];
         for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
             ui_text_set_language((ui_lang_t)lang);
             make_card();
             limit(g_a, sizeof(g_a), 1000, 2000, 0.050, k_info[with]);
-            card_add("limit run_000.csv", g_a);
-            card_add("limit run_001.csv", g_a);
-            card_add("limit run_002.csv", g_a);
-            open_name("limit run_000.csv");
+            for (int f = 0; f < 3; ++f) {
+                card_add(names[f], g_a);
+            }
+            open_name(names[0]);
             open_panel();
-            REQUIRE(choose(1, "limit run_001.csv"));
-            REQUIRE(choose(2, "limit run_002.csv"));
+            REQUIRE(choose(1, names[1]));
+            REQUIRE(choose(2, names[2]));
             done();
             /* The chips are 256px apart: the first line's name from x 54,
              * the small one from x 10 at y 25. */

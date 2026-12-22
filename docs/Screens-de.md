@@ -4542,9 +4542,11 @@ BENCH (je 110 x 40px), Ordner- und Kartenname sowie VORIGE und NÄCHSTE
 Die 1008px breite Liste zeigt fünf 44px hohe Zeilen bei 48px Abstand.
 Jede reagiert über die vollen 48px. Name, Änderungsdatum und rechtsbündige
 Größe stehen in 10 x 20. Namen verwenden bis zu 60 Zeichen; ein längerer
-zeigt seinen Anfang, `..` und sein Ende. Das Ende ist mindestens die halbe
-Länge, und zwar ab der letzten Zahl des Namens, wo das passt; so bleiben die
-Dateien einer Reihe unterscheidbar. DATEIEN, die Chips des Vergleichs, sein
+zeigt seinen Anfang, `..` und sein Ende. Ein Lauf oder Bericht behält sein
+Präfix und seine Nummer: `MOTOR042_kv1200.CSV` ist in 14 Zeichen
+`MOTOR042..CSV`. Bei jedem anderen Namen ist das Ende mindestens die halbe
+Länge, und zwar ab der letzten Zahl des Namens, wo dem Anfang dann 3 Zeichen
+bleiben; eine Zahl näher am Anfang bleibt bei diesem. So bleiben die Dateien einer Reihe unterscheidbar. DATEIEN, die Chips des Vergleichs, sein
 Feld und seine Liste, die Kopfzeile von TABELLE und die Zeilen des
 KST-Programmierers kürzen einen Dateinamen genauso: `limit run_000.csv` ist
 in 12 Zeichen `lim..000.csv`. Die 160px breite Datumsspalte zeigt die auf der Karte
@@ -10907,15 +10909,27 @@ SERVOMODUL zeigt die Bindung des Moduls:
 ![Das Raster des Moduls: S4 als SERVO PWM geschrieben](img/de/outputs-node.png)
 
 - Die linke Spalte ist die der Rasteransicht: PROTOKOLL und seine Liste
-  ohne PROG-PORT-Einträge, die Zählung, der Grund, der Umschalter und
-  LETZTER SCHREIBVORGANG.
+  mit einem Eintrag `PROG-PORT` am Ende, die Zählung, der Grund, der
+  Umschalter und LETZTER SCHREIBVORGANG.
 - S1 bis S9 stehen in 3 Reihen zu 3 Zellen, je 225 x 156px, 8px Abstand,
   ab x 324. Eine Zelle zeigt das Kästchen, den Namen des Ausgangs in
   20 x 36, seinen GPIO, die Port-Spannung wie auf CHANNELS von SERVO NODE
   (`EIN`, `AUS`, `KEIN SCHALT`, `BEC`, `CRIT 4.0A` mit der kritischen Grenze des Ports, oder `--` ohne Frame
   des Moduls in 500ms) und was ihn hält: den Namen eines anderen
   Protokolls, oder rot `PROG-PORT n` für einen Ausgang, den ein
-  Programmier-Port des Moduls mit einer Funktion außer NONE hält.
+  Programmier-Port des Moduls hält, gleich mit welcher Funktion.
+- Ist `PROG-PORT` gewählt, gibt ein Tipp auf einen Ausgang dessen Pin dem
+  ersten der 4 Programmierports des Modul-IOmcu ohne Pin, mit FUNKTION SERVO
+  PWM: höchstens 2 Austausche. Ein zweiter Tipp gibt ihn frei. Die Zelle eines
+  Ausgangs, den ein Port hält, ist angehakt und nennt ihn, `PROG-PORT 1`; hat
+  der Port FUNKTION KEINE, ist sie es nicht, und ein Tipp setzt SERVO PWM. Die
+  Zählung zeigt `1 VON 4 PINS`. Ein solcher Ausgang nimmt die Programmierer KST
+  und HITEC sowie LIMIT RUN und RUDDER AUTO von SERVO
+  ([Servo](Servo-de.md#test-limit-run-und-rudder-auto-an-einem-modulport));
+  LIVE, SWEEP, RUDDER und TEST brauchen SERVO PWM.
+
+![S4 mit PROG-PORT dem Programmierport 2 gegeben](img/de/outputs-node-port.png)
+
 - Das Bindungsmodell hat 8 Slots: 8 der 9 Ausgänge nehmen gleichzeitig
   einen Pin (`3 VON 8 PINS`).
 - Ein Tipp auf eine Zelle schreibt die Bindung des Moduls sofort: die
@@ -10940,6 +10954,9 @@ solange:
 | ein LIMIT RUN oder RUDDER AUTO den Kanal eines Modulports hält, von seinem Start bis zu seinem Ende | `EIN SERVO-LAUF BELEGT DEN KANAL DES MODULPORTS` |
 | ein Schreiben unterwegs ist | `WARTE: DER LETZTE SCHREIBVORGANG LÄUFT` |
 | ein anderes Protokoll den Ausgang hält | `S3: DSHOT300. WÄHLE DSHOT300 ZUM ABWÄHLEN` |
+| ein Programmierport den Ausgang hält und ein Protokoll gewählt ist | `S4: PROG-PORT 1. WÄHLE PROG-PORT ZUM ABWÄHLEN` |
+| die SOURCE des Ausgangs nicht BENCH ist, PASS-THROUGH also seinen Pin hält | `S5: QUELLE NICHT BENCH, IM SERVOMODUL BEI KANÄLE SETZEN` |
+| `PROG-PORT` gewählt ist und jeder Programmierport einen Pin hat | `ALLE 4 PROG-PORTS HABEN EINEN PIN: EINEN ABWÄHLEN` |
 | der Task `rio` des Panels kein Schreiben nahm | `NICHT GESENDET: DAS PANEL NAHM KEINEN AUFTRAG` |
 | die gelesenen Seiten keine Bindung beschreiben | `KEINE GÜLTIGE ZUORDNUNG IN DEN PAGES` |
 | die Seiten nicht gelesen sind | `ZUORDNUNG NICHT AUSGELESEN. ÄNDERN GESPERRT.` |

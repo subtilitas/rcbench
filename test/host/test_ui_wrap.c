@@ -95,27 +95,76 @@ TEST_CASE(a_files_name_keeps_the_number_at_its_end)
     CHECK_STR_EQ(cut("limit run_000.csv", 12), "lim..000.csv");
     CHECK_STR_EQ(cut("limit run_001.csv", 12), "lim..001.csv");
     CHECK_STR_EQ(cut("limit run_002.csv", 12), "lim..002.csv");
-    /* No room for the start, then none for the number's start. */
-    CHECK_STR_EQ(cut("limit run_002.csv", 9), "..002.csv");
-    CHECK_STR_EQ(cut("limit run_002.csv", 6), "...csv");
-    CHECK_STR_EQ(cut("limit run_002.csv", 3), "..v");
+    /* The start keeps 3 cells: without them the cut is in the middle. */
+    CHECK_STR_EQ(cut("limit run_002.csv", 11), "limit...csv");
 }
 
 /* Half the cells at least are the end, a number that starts before them
- * takes more; one that does not fit gives way to the end; without a number
+ * takes more; one that leaves no start gives way to the middle; without a number
  * the cut is in the middle; an extension's digit is no number. */
 TEST_CASE(a_files_name_is_cut_in_the_middle)
 {
     CHECK_STR_EQ(cut("ABCDEFGHIJKLMNOPQRST7", 12), "ABCDE..QRST7");
-    CHECK_STR_EQ(cut("ATEST042_dry run.CSV", 20), "ATEST042_dry run.CSV");
-    CHECK_STR_EQ(cut("ATEST042_dry run.CSV", 19), "AT..042_dry run.CSV");
-    CHECK_STR_EQ(cut("7_abcdefghijklmnopqrst", 12), "..klmnopqrst");
+    CHECK_STR_EQ(cut("7_abcdefghijklmnopqrst", 12), "7_abc..pqrst");
+    CHECK_STR_EQ(cut("KST001-left aileron.KST", 16), "KST001-..ron.KST");
+    CHECK_STR_EQ(cut("KST002-left aileron.KST", 16), "KST002-..ron.KST");
+    CHECK_STR_EQ(cut("KST002-left aileron.KST", 13), "KST002..n.KST");
+    CHECK_STR_EQ(cut("KST002-left aileron.KST", 12), "KST002...KST");
+    CHECK_STR_EQ(cut("wing 0042-left.csv", 13), "wing 0..t.csv");
     CHECK_STR_EQ(cut("abcdefghijklmnopqrst", 12), "abcde..pqrst");
     CHECK_STR_EQ(cut("abcdefghijklmnopq.mp3", 12), "abcde..q.mp3");
     /* No character is cut: "\xC3\x84" is one cell. */
     CHECK_STR_EQ(cut("\xC3\x84\xC3\x84\xC3\x84\xC3\x84\xC3\x84\xC3\x84"
                      "\xC3\x84\xC3\x84", 6),
                  "\xC3\x84\xC3\x84..\xC3\x84\xC3\x84");
+}
+
+/* A run's log or report under the logger's prefixes keeps its prefix and its
+ * number, the cut behind them: whole, with the end that fits, without one. */
+TEST_CASE(a_runs_name_keeps_its_prefix_and_number)
+{
+    CHECK_STR_EQ(cut("MOTOR042_kv1200.CSV", 19), "MOTOR042_kv1200.CSV");
+    CHECK_STR_EQ(cut("MOTOR042_kv1200.CSV", 16), "MOTOR042..00.CSV");
+    CHECK_STR_EQ(cut("MOTOR042_kv1200.CSV", 14), "MOTOR042..CSV");
+    CHECK_STR_EQ(cut("MOTOR042_kv1200.CSV", 13), "MOTOR042..CSV");
+    CHECK_STR_EQ(cut("MOTOR042_kv1200.CSV", 12), "MOTOR042..");
+    CHECK_STR_EQ(cut("esc007_left motor.txt", 14), "esc007..or.txt");
+    CHECK_STR_EQ(cut("RSRV003_a b c d e.CSV", 12), "RSRV003..CSV");
+    /* Under the prefix, the number and the dots: as any other name. */
+    CHECK_STR_EQ(cut("MOTOR042_kv1200.CSV", 9), "MOTO..CSV");
+}
+
+/* The widths in use: a chip's small line, a chip and TABLE's head, the KST
+ * programmer's lines, the comparison's row with a date and without one, its
+ * list, and the LOGS and FILES lists.  Names that differ in the run's
+ * number, in the start or in the number at the end stay apart at each. */
+TEST_CASE(names_of_a_series_stay_apart_at_every_width)
+{
+    static const int k_cells[] = { 12, 14, 16, 31, 32, 37, 53, 60 };
+    static const char *const k_pair[][2] = {
+        { "MOTOR042_kv1200.CSV", "MOTOR043_kv1200.CSV" },
+        { "ATEST001_right side.CSV", "ATEST002_right side.CSV" },
+        { "ATEST001_right side.TXT", "LIMIT001_right side.TXT" },
+        { "limit run_000.csv", "limit run_001.csv" },
+        { "limit run_000.csv", "servo run_000.csv" },
+        { "KST001-left aileron.KST", "KST002-left aileron.KST" },
+        { "KST-left aileron 1.KST", "KST-left aileron 2.KST" },
+        { "SERVO101_a long label of the run in the left wing, dry gears.CSV",
+          "SERVO102_a long label of the run in the left wing, dry gears.CSV" },
+        { "SERVO101_a long label of the run in the left wing, dry gear 1.CSV",
+          "SERVO111_a long label of the run in the left wing, dry gear 1.CSV" },
+        { "a long name of a run in the left wing with dry gears, take 01.csv",
+          "a long name of a run in the left wing with dry gears, take 02.csv" },
+    };
+    for (size_t w = 0; w < sizeof(k_cells) / sizeof(k_cells[0]); ++w) {
+        for (size_t i = 0; i < sizeof(k_pair) / sizeof(k_pair[0]); ++i) {
+            char a[96];
+            ui_name_cut(k_pair[i][0], k_cells[w], a, sizeof(a));
+            CHECK(gfx_text_cells(a) <= k_cells[w]);
+            const char *b = cut(k_pair[i][1], k_cells[w]);
+            CHECK(strcmp(a, b) != 0);
+        }
+    }
 }
 
 int main(void)
@@ -127,5 +176,7 @@ int main(void)
     RUN(a_row_longer_than_the_buffer_is_cut_to_63_bytes);
     RUN(a_files_name_keeps_the_number_at_its_end);
     RUN(a_files_name_is_cut_in_the_middle);
+    RUN(a_runs_name_keeps_its_prefix_and_number);
+    RUN(names_of_a_series_stay_apart_at_every_width);
     return test_summary("ui_wrap");
 }

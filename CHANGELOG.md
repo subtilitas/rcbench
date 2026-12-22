@@ -6,16 +6,29 @@ history is in git.
 
 ## Unreleased
 
-- A file's name that does not fit shows its start, `..` and its end, from the
-  name's last number on where that fits (`ui_name_cut()`): the chips of LOGS'
+- A file's name that does not fit keeps its number (`ui_name_cut()`). A run's
+  log or report under the logger's prefixes keeps the prefix and the number,
+  `MOTOR042..CSV`; any other name shows its start, `..` and its end, from the
+  name's last number on where that fits: the chips of LOGS'
   COMPARE read `lim..000.csv`, `lim..001.csv` and `lim..002.csv` for a servo's
   limit runs. The COMPARE panel and its list, TABLE's head row, the file
   lists of LOGS and FILES and the KST programmer's lines shorten names the
-  same way. The browser log viewer's chips cut the start of a file's name
-  that does not fit and keep its end.
+  same way. The browser log viewer's chips cut such a name in the same
+  places.
 - Docs and web help: NODE AXIS is set on the panel for the runs and on the
   angle node for its own screen; neither sets the other
   ([The two axis settings](docs/Nodes-angle.md#the-two-axis-settings)).
+- LIMIT RUN and RUDDER AUTO start on servo node ports S1 to S9. The run's
+  pulses come from the programming port of the node's IOmcu that also runs
+  its KST or Hitec D sessions, so the pin has one owner throughout; before,
+  the run asked a SERVO PWM slot and a programming port on one pin, which the
+  IOmcu refuses. The node OUTPUTS view has an entry `PROG PORT` that gives an
+  output's pin to one of the 4 programming ports or frees it, names what holds
+  a pin, and refuses an output whose SOURCE is not BENCH with the reason. The
+  run sets the port's range itself; the CHAN_CFG range check on PORT is gone.
+  A tap on LIMIT RUN's or RUDDER AUTO's PORT row sets SOURCE BENCH where that
+  is the reason. A run's pulses go at 50Hz. The node and its IOmcu need no new
+  image.
 - Receiver line: a pass of the panel's control task reads every `RX_DATA`
   block that waits, up to 4 (`RX_LINK_DRAIN_MAX`), each with its
   acknowledgement, and ends at a read that finds no new block, at an exchange

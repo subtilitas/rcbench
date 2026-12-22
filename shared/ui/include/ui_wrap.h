@@ -45,14 +45,18 @@ int ui_wrap_center(gfx_canvas_t *c, int x, int y, int width, int pitch,
                    gfx_color_t ink);
 
 /**
- * @brief A file's name cut to @p cells cells: whole where it fits, else its
- *        start, `..` and its end, so that the files of a series, which
- *        differ in the number at the end, stay apart:
- *        `limit run_000.csv` in 12 cells is `lim..000.csv`.  The end is half
- *        the cells or more, from the name's last number on where that fits;
- *        no character is cut.
+ * @brief A file's name cut to @p cells cells so that the files of a series
+ *        stay apart; whole where it fits, no character cut.
+ *
+ * A run's log or report under the logger's prefixes (log_name_number()) keeps
+ * its prefix and number, and the end in what is left: `MOTOR042_kv1200.CSV`
+ * in 14 cells is `MOTOR042..CSV`.  Any other name keeps its start, 3 cells or
+ * more, and its end, half the cells or from its last number on, or up to
+ * that number where it stands nearer to the start:
+ * `limit run_000.csv` in 12 cells is `lim..000.csv`.
+ *
  * @param name  The name.
- * @param cells The cells it may take, 3 or more.
+ * @param cells The cells it may take, 8 or more.
  * @param out   Takes the text.
  * @param n     Bytes at @p out.
  */

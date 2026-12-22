@@ -36,6 +36,9 @@ enum {
     ON_WHY_CLASH,    /**< the PWM generator cannot take the pin */
     ON_WHY_NOT_SENT, /**< the apply hook took no write */
     ON_WHY_RUN,      /**< a SERVO run holds the node port's channel */
+    ON_WHY_PORT,     /**< a programming port holds the pin */
+    ON_WHY_SOURCE,   /**< the output's SOURCE is not BENCH: PASS holds it */
+    ON_WHY_PORTS,    /**< every programming port has a pin */
 };
 
 /** @brief The node view's and the switch's state. */
@@ -59,6 +62,12 @@ typedef struct {
     uint32_t   taken_at;   /**< its pass's end */
     uint8_t    ports[LINK_PG_PORTS_MAX]; /**< the node's PROG ports'
                                               pins, OUTBIND_NO_GPIO none */
+    uint8_t    ports_ok[LINK_PG_PORTS_MAX]; /**< the last ones read or
+                                                 written whole */
+    uint8_t    port_n;     /**< the ports the node has */
+    uint8_t    port_none;  /**< bit n: port n holds its pin, FUNC NONE */
+    uint8_t    port_none_ok; /**< the last read or written whole */
+    bool       port_sel;   /**< PROG PORT picked in the list */
     outputs_node_apply_fn apply; /**< writes a binding */
     uint32_t   seq;        /**< the last write's number */
     bool       writing;    /**< it is on its way */
@@ -85,6 +94,14 @@ typedef struct {
 
 /** @brief The state, one for the screen. */
 extern on_state_t on_s;
+
+/** @brief The list's rows: the protocols, then PROG PORT. */
+#define ON_LIST_ROWS ((int)OUTBIND_LIST_ROWS + 1)
+/** @brief PROG PORT's row. */
+#define ON_ROW_PORT  ((int)OUTBIND_LIST_ROWS)
+
+/** @brief Programming ports of the node with a pin.  @return how many */
+unsigned on_ports_used(void);
 
 /** @brief Marks the node view changed. */
 void on_touched(void);

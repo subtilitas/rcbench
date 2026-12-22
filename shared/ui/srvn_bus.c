@@ -55,26 +55,6 @@ static void slot_of(const rio_snap_t *s, uint8_t gpio, snb_row_t *out)
     }
 }
 
-/** @brief No programming port on a pin. */
-#define NO_PPORT 0xFFu
-
-/**
- * @brief The node's programming port whose PIN is @p gpio, as the PROG
- *        page reads it: within COUNT, its pin not refused.
- * @param s The snapshot.  @param gpio The pin.
- * @return The port, from 0; NO_PPORT for none.
- */
-static uint8_t pport_of(const rio_snap_t *s, uint8_t gpio)
-{
-    for (uint8_t p = 0u; s->have_prog && p < LINK_PG_PORTS_MAX; ++p) {
-        if (p < s->prog[LINK_PG_COUNT] && (s->prog[LINK_PG_FLAGS] & LINK_PG_F_REFUSED(p)) == 0u
-            && s->prog[LINK_PG_REG(p, LINK_PG_PIN)] == gpio) {
-            return p;
-        }
-    }
-    return NO_PPORT;
-}
-
 void snb_row(const snb_in_t *in, unsigned k, snb_row_t *out)
 {
     memset(out, 0, sizeof(*out));
@@ -88,8 +68,8 @@ void snb_row(const snb_in_t *in, unsigned k, snb_row_t *out)
         const rio_snap_t *s = in->snap;
         out->wire = (uint8_t)SNB_WIRE_NONE;
         slot_of(s, gpio, out);
-        const uint8_t pp = pport_of(s, gpio);
-        if (pp != NO_PPORT) {
+        const uint8_t pp = rio_snap_pport(s, gpio);
+        if (pp != RIO_NO_PPORT) {
             out->prog = true;
             out->pport = pp;
             const uint16_t fn = s->prog[LINK_PG_FUNC(pp)];

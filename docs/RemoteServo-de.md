@@ -84,7 +84,7 @@ das Modul braucht. Die übrigen Tabs von SERVO NODE fordern keine an.
 | SERVO TEST | sein `2s HALTEN: ARM + START` an einem Modulziel startet SERVO NODE > TEST an diesem Port | [Servo](Servo-de.md#test-limit-run-und-rudder-auto-an-einem-modulport) |
 | SERVO > KST, SERVO > HITEC | Sitzungen an einem Modulport; classic-Hitec ab einem IOmcu des Moduls mit Link-Protokoll 4.47 | [Servo](Servo-de.md#programmierer-an-einem-modulport), [Nodes-servo](Nodes-servo-de.md#programmierer-an-den-ports-des-moduls) |
 | MOTOR & ESC > PROGRAM, ESC wire und YGE | programmieren einen ESC (Electronic Speed Controller) an einem Modulport | [Nodes-servo](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls) |
-| OUTPUTS | Board-Schalter `BENCH-IOMCU`, `SERVOMODUL`; bindet S1 bis S9 | [Bildschirme, Outputs](Screens-de.md#zwei-boards-das-servomodul) |
+| OUTPUTS | Board-Schalter `BENCH-IOMCU`, `SERVOMODUL`; bindet S1 bis S9 an ein Protokoll oder einen Programmierport | [Bildschirme, Outputs](Screens-de.md#zwei-boards-das-servomodul) |
 | Statusband | `ARMED MODUL`, `ARMED MOTOR + MODUL`, `AM MODUL HALTEN`, `MODUL SCHIENE EIN`, `MODUL PORT EIN`, `MODUL WEG` | [Bildschirme, Das Statusband](Screens-de.md#das-statusband) |
 | SETUP > WIRELESS > SERVOMODUL | Verbindung, Modul scharf (jede Rolle, das Durchreichen des Moduls), Modul sicher | [Bildschirme](Screens-de.md#wireless-das-servomodul) |
 
@@ -94,9 +94,9 @@ das Modul braucht. Die übrigen Tabs von SERVO NODE fordern keine an.
 | --- | --- | --- |
 | Einen Modulport binden | OUTPUTS, Segment `SERVOMODUL`, ein Tippen auf S1 bis S9, das Modul SAFE | das Halten der ACCEPT-Karte |
 | LIVE, SWEEP oder RUDDER | Ziel `MODUL S3`; SOURCE BENCH für den Port (Tippen auf die Zeile PORT); Schiene und Port des Moduls ein (SERVO NODE > POWER, 2s Halten); 2s Halten von ARM | das Halten der ACCEPT-Karte, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
-| LIMIT RUN oder RUDDER AUTO | Ziel `MODUL S3`; ein SERVO-PWM-Slot mit CHAN_CFG SLEW 0 und einem Bereich, der die Pulse des Laufs fasst (OUTPUTS); SOURCE BENCH für den Port; die Schiene des Moduls bei 4.90 bis 5.10V (SERVO NODE > POWER); `2s HALTEN: ARM + START` | das Halten der ACCEPT-Karte, wenn die Verbindung keine hält; ein Halten der RUN-Karte für den ganzen Lauf |
+| LIMIT RUN oder RUDDER AUTO | Ziel `MODUL S3`; SOURCE BENCH für den Port (SERVO NODE > CHANNELS); `PROG-PORT` für den Port angehakt statt SERVO PWM (OUTPUTS, Segment `SERVOMODUL`); die Schiene des Moduls bei 4.90 bis 5.10V (SERVO NODE > POWER); `2s HALTEN: ARM + START` | das Halten der ACCEPT-Karte, wenn die Verbindung keine hält; ein Halten der RUN-Karte für den ganzen Lauf |
 | TEST von bis zu 9 Servos | SERVO NODE > TEST, `2s HALTEN: ARM + START` | das Halten der ACCEPT-Karte, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
-| Ein KST- oder Hitec-Servo lesen oder schreiben | Ziel `MODUL S3`, CONNECT | das Halten der ACCEPT-Karte |
+| Ein KST- oder Hitec-Servo lesen oder schreiben | `PROG-PORT` für den Port angehakt (OUTPUTS, Segment `SERVOMODUL`); Ziel `MODUL S3`, CONNECT | das Halten der ACCEPT-Karte |
 | Einen ESC programmieren | Seite ESC wire oder YGE von PROGRAM, PORT `MODUL S3`, 2s Halten von CONNECT | das Halten der ACCEPT-Karte |
 | Alle 9 Servos lesen | SERVO NODE > BUS, `2s HALTEN: ALLE 9 LESEN` | das Halten der ACCEPT-Karte, wenn die Verbindung keine hält |
 | Das Durchreichen des Moduls, Schiene und Ports von Hand | `2s HALTEN: ARM MODUL` auf SERVO NODE, oder Modul scharf in SETUP > WIRELESS > SERVOMODUL; dann die EIN von POWER, 2s Halten | das Halten der ARM-Karte binnen 10s |
@@ -125,6 +125,11 @@ enthält die Regeln und die Tabelle beider IOmcus nebeneinander.
 
 ## Aktuelle Einschränkungen
 
+- LIMIT RUN und RUDDER AUTO brauchen einen Programmierport am Ausgang, LIVE,
+  SWEEP, RUDDER und TEST einen SERVO-PWM-Slot: der IOmcu gibt einen Pin an
+  einen von beiden, OUTPUTS wird also dazwischen geändert. Er hat 4
+  Programmierports, höchstens 4 Ausgänge sind also zugleich für Läufe
+  eingerichtet. Die Pulse eines Laufs gehen mit 50Hz.
 - Motorläufe an Ausgängen des Moduls (die Läufe von MOTOR & ESC, THROTTLE,
   ESC STICK) gibt es noch nicht.
 - An einem Modulport bewertet kein Lauf die Stellzeit: Die 50ms-Messfenster

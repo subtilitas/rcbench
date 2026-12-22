@@ -13,6 +13,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "servo_node_drive.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -55,6 +57,18 @@ bool servo_node_runs_running(void);
  * @return true then.
  */
 bool servo_node_runs_scope(void);
+
+/**
+ * @brief What drives node port @p k for the SERVO screen's function shown:
+ *        the slot and channel (servo_node_drive_chan()), or for LIMIT RUN
+ *        and RUDDER AUTO the programming port
+ *        (servo_node_drive_run_chan()) with the range the run sets it to:
+ *        PULSE MIN to MAX, RUDDER AUTO's margin, a Hitec D's 850 to 2150us.
+ * @param k   1 to 9.
+ * @param out Receives it; NULL is allowed.
+ * @return SND_OK or the reason.
+ */
+snd_why_t servo_node_runs_chan(unsigned k, snd_chan_t *out);
 
 #ifdef __cplusplus
 }

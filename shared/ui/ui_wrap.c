@@ -11,6 +11,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "log_name.h"
+
+/** @brief The cells of an extension without its dot. */
+#define EXT_CELLS   3
+/** @brief The cells a name's start keeps beside its last number. */
+#define START_CELLS 3
+
 size_t ui_wrap_len(const char *at, int cells)
 {
     if (gfx_text_cells(at) <= cells) {
@@ -57,10 +64,26 @@ void ui_name_cut(const char *name, int cells, char *out, size_t n)
         return;
     }
     const int keep = cells - 2;
-    const int number = gfx_text_cells(name + last_number(name));
+    /* No prefix of the logger holds a `_` or a dot. */
+    const size_t run = strcspn(name, "_.");
+    if (log_name_number(name) >= 0 && keep >= (int)run) {
+        const int room = keep - (int)run;
+        const char *end = (room < EXT_CELLS) ? "" :
+                          name + gfx_text_prefix(name, have - room);
+        snprintf(out, n, "%.*s..%s", (int)run, name,
+                 end + (end[0] == '.' ? 1 : 0));
+        return;
+    }
+    /* The cells from the last number on, and those up to its end. */
+    const char *last = name + last_number(name);
+    const int from = gfx_text_cells(last);
+    const int upto = have - gfx_text_cells(last + strspn(last, "0123456789"));
     int tail = keep / 2;
-    if (number > tail) {
-        tail = (number < keep) ? number : keep;
+    if (from > tail && from <= keep - START_CELLS) {
+        tail = from;
+    } else if (from > tail && upto > keep - tail
+               && upto <= keep - EXT_CELLS) {
+        tail = keep - upto;
     }
     const size_t head = gfx_text_prefix(name, keep - tail);
     const size_t skip = gfx_text_prefix(name, have - tail);
