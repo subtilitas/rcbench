@@ -132,6 +132,33 @@ TEST_CASE(servo_left_during_a_connect_ends_with_the_5v_off)
     prog5v_box_reset();
 }
 
+/* CONNECT left at each ms of its OPEN: the port opened after the leave is
+ * closed with no entry step, so the 5V does not come on. */
+TEST_CASE(servo_left_during_the_open_starts_no_entry)
+{
+    for (uint8_t f = 0; f < 2; ++f) {
+        unsigned n = 0u;
+        for (uint32_t t = 0u;; ++t) {
+            at_hitec(f);
+            CHECK_EQ(hitec_prog_connect(model()), HITEC_PROG_MSG_NONE);
+            p5_ms(t);
+            if (hitec_prog_state(model()) != HITEC_PROG_OPENING) {
+                break;
+            }
+            const unsigned rises = g_rises;
+            leave_servo();
+            p5_ms(2000u);
+            CHECK_EQ(g_rises, rises);
+            CHECK_EQ(hitec_port_state(&g_port), LINK_HITEC_FREE);
+            CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_PWM);
+            ++n;
+        }
+        CHECK(n >= 2u);
+    }
+    ui_board_set(OUTBIND_BOARD_PICO_HEADER);
+    prog5v_box_reset();
+}
+
 /* LEAVE left every 100ms: the classic series' power cycle and the D
  * series' restart, the port let go or not. */
 TEST_CASE(servo_left_during_a_leave_ends_with_the_5v_off)
@@ -189,6 +216,7 @@ TEST_CASE(an_open_session_keeps_the_5v_over_the_leave)
 int main(void)
 {
     RUN(servo_left_during_a_connect_ends_with_the_5v_off);
+    RUN(servo_left_during_the_open_starts_no_entry);
     RUN(servo_left_during_a_leave_ends_with_the_5v_off);
     RUN(an_open_session_keeps_the_5v_over_the_leave);
     return test_summary("prog5v_leave_hitec");

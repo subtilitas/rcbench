@@ -266,11 +266,26 @@ TEST_CASE(servo_left_closes_a_connects_port_and_names_a_local_one)
             pms();
         }
         CHECK_EQ(pstate(), st);
+        /* The OPEN handed out to the link's task. */
+        while (st == HITEC_PROG_OPENING && hitec_panel_model()->cmd_ready) {
+            pms();
+        }
+        CHECK_EQ(pstate(), st);
+        const unsigned starts = g_drv.starts;
+        const unsigned sets = g_hw.sets;
         const bool open = st == HITEC_PROG_HELD;
         CHECK_EQ(hitec_panel_servo_left(), !node && !open);
         prun(6000u);
         CHECK_EQ(pstate(), open ? HITEC_PROG_HELD : HITEC_PROG_PWM);
         CHECK_EQ(hitec_port_state(&g_port) == LINK_HITEC_FREE, !open);
+        if (st == HITEC_PROG_OPENING) {
+            CHECK_EQ(g_drv.starts, starts);     /* no entry step */
+            CHECK_EQ(g_hw.sets, sets);
+        }
+        /* The reboot takes a D series servo out of programming mode where
+         * its supply stays on. */
+        CHECK_EQ(g_drv.d_reboots,
+                 node && !classic && st == HITEC_PROG_READING ? 1u : 0u);
         CHECK(!hitec_panel_servo_left());
         if (open) {
             CHECK_EQ(hitec_prog_read(hitec_panel_model()),
