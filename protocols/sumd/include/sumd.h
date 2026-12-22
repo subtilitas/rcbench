@@ -22,9 +22,11 @@
  * The CRC is CRC-16 with the polynomial 0x1021, bytes taken high bit first,
  * over the header and the data.  The document gives the update function and
  * not the value the register starts at.  SUMD_CRC_SEED holds 0, the start of
- * the CRC-16/XMODEM that this update function makes; no frame from a receiver
- * has confirmed it (not measured).  A decoder with a wrong seed accepts no
- * frame: it counts each as a CRC error and reports nothing.
+ * the CRC-16/XMODEM that this update function makes.  A Graupner GR-16 set to
+ * SUMD with 10 channels sends frames that pass with it (read on a bench on
+ * 2026-12-22); a receiver of another make has not been read.  A decoder with a
+ * wrong seed accepts no frame: it counts each as a CRC error and reports
+ * nothing.
  *
  * SPDX-License-Identifier: MIT
  */

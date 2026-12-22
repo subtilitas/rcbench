@@ -335,10 +335,12 @@ Der Decoder (`protocols/sumd`) ist aus diesem Dokument geschrieben.
   geprüft.
 - CRC: Polynom 0x1021, Bit 15 zuerst, über Kopf und Daten. Die Spezifikation
   gibt die Update-Funktion und keinen Startwert für das Register an. Der Decoder
-  startet es mit 0 (der Startwert von CRC-16/XMODEM). Ein Frame eines
-  Empfängers ist gegen diesen Wert nicht geprüft (nicht gemessen). Ist der Wert
-  falsch, wird kein Frame angenommen: BAD CRC zählt jeden Frame, und der
-  Zustand bleibt KEIN SIGNAL.
+  startet es mit 0 (der Startwert von CRC-16/XMODEM). Ein Graupner GR-16, auf
+  SUMD mit 10 Kanälen eingestellt, sendet Frames, die mit diesem Wert bestehen:
+  BAD CRC bleibt 0 ([Empfänger am Prüfstand](#empfänger-am-prüfstand)). Bei
+  einem falschen Wert wird kein Frame angenommen: BAD CRC zählt jeden Frame,
+  und der Zustand bleibt KEIN SIGNAL. Ein Empfänger eines anderen Herstellers
+  ist nicht gelesen.
 - Eine Stille von 1000us innerhalb eines Frames verwirft ihn (ein gewählter
   Wert; das Dokument nennt 50us Byteabstand und 10ms Framezeit). Ein Frame mit
   falschem CRC wird in BAD CRC gezählt und nicht gezeigt; der Decoder sucht dann
@@ -583,6 +585,25 @@ lief ruhig, die Breiten in ROHDATEN stimmten mit dem Knüppel überein, und die
 Laufrichtung war richtig. Bei ausgeschaltetem Sender sendet der GR-16 an PPM
 seine Failsafe-Werte weiter: das Servo folgt ihnen, und der Zustand bleibt LIVE,
 denn PPM hat kein Failsafe-Flag.
+
+Am selben Tag mit einem Image aus main ee4484c49 erneut abgelesen:
+
+| Empfänger | Bus | Abgelesen |
+| --- | --- | --- |
+| Graupner GR-16, auf SUMD mit 10 Kanälen eingestellt | SUMD | 10 Kanäle empfangen, die Werte stimmen mit dem Sender überein; RATE 100Hz; BAD CRC 0 |
+| Graupner GR-16 | S.BUS | DROPPED 0 |
+| RadioLink R8XM | S.BUS | DROPPED 0 |
+
+Die SUMD-Frames bestehen den CRC mit dem Startwert 0 ([SUMD](#sumd)). Mit RX>PWM
+an SUMD, das ein Servo steuert, zeigte RECEIVER beim Ausschalten des Senders
+FAILSAFE, und der Puls endete; mit dem Sender wieder an folgte das Servo wieder
+ohne neues ARM, nach 3 guten Frames ([Zustände und Pulse](#zustände-und-pulse)).
+
+Der Schalter der Servoversorgung auf RECEIVER, mit PROG 5V und dem PD mini auf
+5V: die beiden Ausgänge schalten unabhängig voneinander, und das Verlassen von
+RECEIVER schaltet beide aus. Ein Servo an J2 mit eigenem Kabel lief am Ausgang
+des PD mini. Das Pulstiming am Pin, die Latenz und ein SUMD-Frame mit 32
+Kanälen sind nicht gemessen.
 
 ## CRSF
 

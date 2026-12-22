@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- Receivers read on a beta bench on 2026-12-22 with an image of main ee4484c49: a Graupner
+  GR-16 set to SUMD with 10 channels, 10 channels with the transmitter's values, RATE 100Hz,
+  BAD CRC 0, which confirms the CRC start value 0 of `protocols/sumd`; RX>PWM on SUMD,
+  FAILSAFE and the pulse ending with the transmitter off, the servo following again without a
+  new ARM; the servo supply switch on RECEIVER with PROG 5V and the PD mini at 5V; S.BUS
+  from the GR-16 and a RadioLink R8XM with DROPPED 0
+  ([Receivers on the bench](docs/Receivers.md#receivers-on-the-bench)).
 - RECEIVER switches the servo supply: a box under the lanes, on both tabs, switches the PD
   mini's output on with a 2s hold at SUPPLY's set points, which it names (`6.00V ON`, `SET
   6.00V  LIMIT 2.00A`), shows the measured volts, amps and watts while it is on, and
@@ -419,8 +426,9 @@ history is in git.
   (`rxbus_set`). Lanes past a frame's channel count stay empty, DIGITAL shows
   for S.BUS only, RAW DATA holds up to 72 bytes, and BAD TAIL reads BAD CRC on
   a bus with a CRC. The CRC register's start value is not in the
-  specification; the decoder starts it at 0 and no receiver has confirmed it
-  (not measured). Source: Graupner, "HoTT SUMD Data Protocol", revision 01
+  specification; the decoder starts it at 0, and a Graupner GR-16 set to SUMD
+  with 10 channels sends frames that pass with it (read on a beta bench on
+  2026-12-22, BAD CRC 0). Source: Graupner, "HoTT SUMD Data Protocol", revision 01
   ([Receiver buses](docs/Receivers.md)).
 - RECEIVER shows the bytes of a receiver's S.BUS (panel half of link 4.51):
   the screen asks the IOmcu for the line while it is on top and gives it

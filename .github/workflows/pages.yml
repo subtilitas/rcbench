@@ -11,10 +11,11 @@ name: Configurator
 #   the Doxyfile, tools/install_doxygen.sh) skips core, smoke, matrix and
 #   the checks of build: it builds the configurator page as it stands, the
 #   help and the API reference, and on main deploys them.
-# - core: type check, test suite, static checks on the data file against the
-#   tree at the release tag, the release of package.json against the firmware
-#   header rcbench_version.h, and the coverage figure in
-#   configurator/core/README.md.
+# - core: type check, the test suite run once under the coverage measurement
+#   (a failing test fails the step and its output names the test), static
+#   checks on the data file against the tree at the release tag, the release
+#   of package.json against the firmware header rcbench_version.h, and the
+#   coverage figure in configurator/core/README.md.
 # - build: type check and unit tests of the page, the check of the part
 #   drawings against the data file, the Vite build, the size budget (310kB
 #   initial, 1MB total). The built page is an artifact of every run; a run
@@ -216,8 +217,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.full == 'true'
     runs-on: ubuntu-26.04
-    # The test suite and the coverage run, which repeats it, take 11min to
-    # 20min together, by the speed of the runner (22 runs on 2026-12-22).
+    # The test suite runs once, under the coverage measurement.  It takes
+    # 11min on a 48-thread machine (2026-12-22); the timeout leaves room for a
+    # slower runner.
     timeout-minutes: 35
     defaults:
       run:
@@ -255,8 +257,12 @@ jobs:
           "$RUNNER_TEMP/tsc/node_modules/.bin/tsc" --noEmit -p tsconfig.json
           --typeRoots "$RUNNER_TEMP/tsc/node_modules/@types" --types node
 
-      - name: Test suite
-        run: npm test
+      # The whole suite of `npm test` runs once, under the coverage
+      # measurement.  A failing test ends the step with exit 1 and the
+      # spec reporter's lines on stderr; the step also fails when the figure
+      # in configurator/core/README.md differs.
+      - name: Test suite and coverage figure
+        run: npm run coverage -- --check
 
       # --strict fails when git is absent, or when the release tag is absent
       # and the firmware header at HEAD names another release, so the
@@ -270,9 +276,6 @@ jobs:
       - name: Check the data file
         shell: bash
         run: bash tools/check-annotate.sh
-
-      - name: Check the coverage figure
-        run: npm run coverage -- --check
 
   build:
     name: Configurator page

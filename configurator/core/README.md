@@ -223,13 +223,14 @@ npm run check -- --strict     # as above; fails when git or the tag is absent
 CONFIGURATOR_BEFORE_TAG=1 npm run check -- --strict   # before the tag: reads HEAD when its header names 0.24.1-rc6
 npm run check -- --wires      # prints the wire table as Markdown
 npm test                      # the test suite
-npm run coverage              # runs the suite and writes the figure into this file
-npm run coverage -- --check   # fails when the figure in this file differs; writes nothing
+npm run coverage              # runs the whole suite of npm test and writes the figure into this file
+npm run coverage -- --check   # the same run; fails on a failing test or when the figure in this file differs; writes nothing
 ```
 
 Exit codes of `check`: 0 no error, 1 at least one error, 2 unknown argument.
 A warning does not change the exit code. Exit codes of `coverage`: 0 figure
-current or written, 1 drift or a failing suite, 2 unknown argument.
+current or written, 1 drift or a failing suite (the spec reporter's lines, which
+name the failing test, go to stderr), 2 unknown argument.
 
 `--strict` needs the tag `v0.24.1-rc6` in the clone. A shallow clone without tags
 fails it. With `CONFIGURATOR_BEFORE_TAG=1` and no tag, a `HEAD` whose
