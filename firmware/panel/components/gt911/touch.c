@@ -39,7 +39,7 @@ static const char *TAG = "touch";  /**< ESP-IDF log tag. */
  */
 typedef struct {
     bool initialised;  /**< Whether touch_init() completed. */
-    volatile bool stop;  /**< Set to end the task. */
+    atomic_bool stop;  /**< Set to end the task. */
 
     gt911_handle_t gt911;  /**< The controller. */
     touch_config_t cfg;  /**< The configuration touch_init() took. */
@@ -62,15 +62,15 @@ typedef struct {
     touch_tracker_t tracker;  /**< Turns contacts into events. */
 
     /**
-     * @brief When the controller last answered, in milliseconds.  32 bits
-     *        because an aligned 32-bit load is atomic on the ESP32-P4, so the
-     *        application reads it from its own task without the lock, and
-     *        unsigned subtraction stays correct across the 49-day wrap.
+     * @brief When the controller last answered, in milliseconds.  Atomic:
+     *        the application reads it from its own task without the lock.
+     *        32 bits, so unsigned subtraction stays correct across the
+     *        49-day wrap.
      *
      * "Answered" means the I2C (Inter-Integrated Circuit) read succeeded,
      * not that a finger was down; an untouched panel is healthy.
      */
-    volatile uint32_t last_ok_ms;
+    atomic_uint last_ok_ms;
 
     /**
      * @brief Every event offered to the queue is numbered, from 1, by this
@@ -166,7 +166,7 @@ static void touch_task(void *arg)
     (void)arg;
     const TickType_t wait = pdMS_TO_TICKS(s_touch.cfg.poll_interval_ms ?: 10);
 
-    while (!s_touch.stop) {
+    while (!atomic_load(&s_touch.stop)) {
         /* Polled: the GT911's INT line does not reach the SoC.  The wait
          * is a notification, so touch_deinit() ends it early. */
         (void)ulTaskNotifyTake(pdTRUE, wait);
@@ -180,7 +180,7 @@ static void touch_task(void *arg)
             ESP_LOGW(TAG, "read failed: %s", esp_err_to_name(err));
             continue;
         }
-        s_touch.last_ok_ms = now_ms();
+        atomic_store(&s_touch.last_ok_ms, now_ms());
         /* The glass's report into panel pixels before any merge: the
          * injector's contacts are panel pixels already (touch_inject.c). */
         if (fresh) {
@@ -289,7 +289,7 @@ esp_err_t touch_init(const touch_config_t *cfg)
 #endif
     touch_tracker_reset(&s_touch.tracker);
     s_touch.point_count = 0;
-    s_touch.stop = false;
+    atomic_store(&s_touch.stop, false);
 
     s_touch.lock = xSemaphoreCreateMutex();
     ESP_RETURN_ON_FALSE(s_touch.lock, ESP_ERR_NO_MEM, TAG, "mutex");
@@ -313,7 +313,7 @@ esp_err_t touch_init(const touch_config_t *cfg)
 
     /* Start the health clock here, so a stack that has just come up is not
      * momentarily reported as stale before its first poll. */
-    s_touch.last_ok_ms = now_ms();
+    atomic_store(&s_touch.last_ok_ms, now_ms());
     s_touch.initialised = true;
     /* The map one report of it is read through, unturned. */
 #ifdef RCBENCH_TOUCH_INJECTOR
@@ -336,7 +336,7 @@ esp_err_t touch_deinit(void)
     if (!s_touch.initialised) {
         return ESP_OK;
     }
-    s_touch.stop = true;
+    atomic_store(&s_touch.stop, true);
     if (s_touch.task) {
         xTaskNotifyGive(s_touch.task);
     }
@@ -423,9 +423,10 @@ uint32_t touch_age_ms(void)
     /* An injector that stops answering is touch that stops answering,
      * until it is detached 1000ms after its last answer. */
     const uint32_t now = now_ms();
-    return touch_merge_age(now - s_touch.last_ok_ms, touch_inject_age_ms(now));
+    return touch_merge_age(now - (uint32_t)atomic_load(&s_touch.last_ok_ms),
+                           touch_inject_age_ms(now));
 #else
-    return now_ms() - s_touch.last_ok_ms;
+    return now_ms() - (uint32_t)atomic_load(&s_touch.last_ok_ms);
 #endif
 }
 

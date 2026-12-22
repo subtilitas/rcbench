@@ -145,7 +145,17 @@ extern bool           s_outputs_read_fresh;
  */
 extern bind_read_t    s_bind_read;
 /* The IOmcu's protocol minor, and its board identity. */
-extern uint16_t       s_far_minor;  /**< The IOmcu's protocol minor. */
+/** @brief The IOmcu's protocol minor: control task writes, the render side
+ *         reads. */
+extern atomic_uint    s_far_minor;
+/**
+ * @brief The IOmcu's protocol minor as last read; any task.
+ * @return s_far_minor; 0 before the first read
+ */
+static inline uint16_t far_minor(void)
+{
+    return (uint16_t)atomic_load(&s_far_minor);
+}
 extern uint16_t       s_board;  /**< The IOmcu's board identity. */
 
 extern QueueHandle_t s_kst_q;     /**< app_main -> control task */
@@ -2524,7 +2534,7 @@ void outputs_apply(const outbind_t *b);
 extern const art_flash_t *s_artflash;
 /* A drawing fetch is under way; see art_begin(). */
 /** @brief Whether a drawing fetch is under way. */
-extern bool               s_artbusy;
+extern atomic_bool        s_artbusy;
 /** @brief Whether the kept copy of the drawing is being written. */
 extern atomic_bool        s_keeping;
 /** @brief Guards the published drawing: s_drawpub, its size and its board. */

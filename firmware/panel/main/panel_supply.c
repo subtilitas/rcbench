@@ -239,7 +239,7 @@ static error_bench_t error_bench(void)
                                               s_prog_taken),
         .supply_real = s_supply_is_real,
         .supply_page = s_supply_page,
-        .far_minor   = s_far_minor,
+        .far_minor   = far_minor(),
         /* The page served and the switch fitted, as read or as the board
          * says before the first read. */
         .prog_supply = ports_own_supply(),

@@ -584,7 +584,7 @@ void sense_link_service(bool idle, bench_state_t *bench)
     enc_queue();
     sense_link_meter_t meter;
     sense_link_meter(&s_sense_link, &meter);
-    (void)servo_source_step(&s_servo_source, now_ms(), true, s_far_minor,
+    (void)servo_source_step(&s_servo_source, now_ms(), true, far_minor(),
                             &meter);
     servo_source_alerts();
 

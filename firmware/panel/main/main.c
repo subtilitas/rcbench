@@ -279,7 +279,7 @@ bool           s_outputs_read_fresh;    /* both under s_snap_lock */
  */
 bind_read_t    s_bind_read = BIND_READ_NONE;
 /* The IOmcu serves BIND_CFG, BIND_OUT and BIND (protocol 4.10). */
-uint16_t       s_far_minor;
+atomic_uint    s_far_minor;
 
 /* The IOmcu's board identity, from the identity page at bring-up. */
 uint16_t  s_board;
