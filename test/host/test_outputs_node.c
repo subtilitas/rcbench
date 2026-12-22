@@ -23,10 +23,16 @@
  * - a_reading_is_taken_only_from_a_pass_after_the_write
  * - a_board_3_node_takes_no_binding_and_says_why
  * - held_and_reserved_cells_name_their_holder
+ * - prog_port_binds_and_frees_a_programming_port
+ * - a_port_write_not_taken_changes_nothing
+ * - the_open_list_marks_prog_port
+ * - an_output_whose_source_is_not_bench_takes_no_pin
  * - the_port_tags_follow_the_nodes_frame
  * - the_node_going_returns_to_the_bench
  * - the_list_picks_a_protocol_and_home_closes_it
  * - the_node_view_draws_and_repaints_on_a_change
+ * - an_entry_asked_for_the_node_opens_on_it_once
+ * - the_endpoints_write_and_a_binding_write_take_turns
  *
  * SPDX-License-Identifier: MIT
  */
@@ -846,6 +852,56 @@ TEST_CASE(prog_port_binds_and_frees_a_programming_port)
     CHECK_EQ(outputs_node_cell(1u, line, sizeof line), OUTPUTS_CELL_TICKED);
 }
 
+/* The panel takes no job: the port's pin is not shown given, nor a slot's
+ * given up.  A held cell's reason goes once its port is free, and a node
+ * whose PROG page was not read shows no port. */
+TEST_CASE(a_port_write_not_taken_changes_nothing)
+{
+    on_prog_port();
+    char line[32];
+    frame();                                    /* cells free to a port */
+    s_take = false;
+    CHECK(!outputs_node_tap(5u));
+    CHECK_STR_EQ(why_line(), "NOT SENT: THE PANEL TOOK NO WRITE");
+    CHECK(!outputs_node_writing());
+    CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_FREE);
+    outputs_node_select(proto_named("SERVO PWM"));
+    CHECK(!outputs_node_tap(1u));               /* an untick, not sent */
+    CHECK_EQ(outputs_node_cell(1u, line, sizeof line), OUTPUTS_CELL_TICKED);
+    s_take = true;
+    CHECK_EQ(s_node_writes, 0);
+    /* Both ports hold a pin: the free cells take none. */
+    prog_reads(2u, 0u, 5u, (uint16_t)LINK_PG_FN_SERVO_PWM);
+    prog_reads(2u, 1u, 9u, (uint16_t)LINK_PG_FN_SERVO_PWM);
+    read_again();
+    CHECK(!outputs_node_tap(5u));
+    CHECK_STR_EQ(why_line(), "S5 IS PROG PORT 1'S: PICK PROG PORT TO UNTICK IT");
+    prog_reads(2u, 0u, 0u, (uint16_t)LINK_PG_FN_SERVO_PWM);
+    read_again();
+    CHECK(strstr(why_line(), "PROG PORT") == NULL);  /* freed since */
+    prog_reads(2u, 0u, 5u, (uint16_t)LINK_PG_FN_SERVO_PWM);
+    read_again();
+    outputs_node_select_port();
+    frame();
+    s_snap.have_prog = false;
+    read_again();
+    CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_FREE);
+    CHECK(!outputs_node_tap(5u));
+    CHECK_EQ(s_node_writes, 0);
+}
+
+/* The open list with PROG PORT picked marks its row and no protocol's. */
+TEST_CASE(the_open_list_marks_prog_port)
+{
+    on_prog_port();
+    press(outputs_node_face_rect());
+    CHECK(view()->covered());
+    frame();
+    press(outputs_node_row_rect(proto_named("SERVO PWM")));
+    CHECK(!view()->covered());
+    CHECK_EQ(outputs_node_cell(1u, NULL, 0u), OUTPUTS_CELL_TICKED);
+}
+
 /* While PASS-THROUGH drives an output its pin is its own: neither a
  * protocol nor PROG PORT takes it, and the line names SOURCE. */
 TEST_CASE(an_output_whose_source_is_not_bench_takes_no_pin)
@@ -1050,6 +1106,8 @@ int main(void)
     RUN(a_board_3_node_takes_no_binding_and_says_why);
     RUN(held_and_reserved_cells_name_their_holder);
     RUN(prog_port_binds_and_frees_a_programming_port);
+    RUN(a_port_write_not_taken_changes_nothing);
+    RUN(the_open_list_marks_prog_port);
     RUN(an_output_whose_source_is_not_bench_takes_no_pin);
     RUN(the_port_tags_follow_the_nodes_frame);
     RUN(the_node_going_returns_to_the_bench);

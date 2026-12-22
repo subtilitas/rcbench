@@ -3,7 +3,8 @@
  * @brief The run's pulse on a programming port of the node's IOmcu
  *        (shared/ui/rio_pulse.c) against the IOmcu's own rules
  *        (node_iomcu_rig.h): the set-up, the commands and their period, the
- *        errors at their boundary, and the bit taken off after.
+ *        errors at their boundary, and the bit taken off after; and OUTPUTS'
+ *        port jobs (rio_bind.c), refused, lost and with the bit still on.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -106,7 +107,7 @@ TEST_CASE(a_set_up_waits_for_safe_and_for_the_tunnel)
 
 TEST_CASE(a_port_that_does_not_hold_the_pin_is_refused_unwritten)
 {
-    for (int i = 0; i < 7; ++i) {
+    for (int i = 0; i < 12; ++i) {
         asked_at(1000u);
         const uint16_t none = (uint16_t)LINK_PG_FN_NONE;
         switch (i) {
@@ -118,6 +119,11 @@ TEST_CASE(a_port_that_does_not_hold_the_pin_is_refused_unwritten)
                 break;
         case 4: s_in.stopped = true; break;
         case 5: nio_refuse = LINK_NACK_BAD_VALUE; break;
+        case 6: nio_end = SRV_TUN_DROPPED; break;       /* PROG not read */
+        case 7: nio.prog.count = 1u; break;     /* a port it does not have */
+        case 8: prog_port_bound(&nio.prog, 0u); break;  /* held, not bound */
+        case 9: s_in.ask.k = 10u; break;                /* no such output */
+        case 10: s_in.board = (uint8_t)OUTBIND_BOARD_RSN; break;
         default: rio_link(&nio_rio, false, 1u); break;
         }
         const unsigned was = nio.prog_writes;
@@ -295,6 +301,146 @@ TEST_CASE(a_new_link_ends_the_ask_and_clears_the_bit_left)
     CHECK_EQ(prog_port_pwm(&nio.prog), 0u);
 }
 
+/* The bit owed waits for a STOP's end and for another's hold of the
+ * tunnel. */
+TEST_CASE(the_bit_owed_waits_for_a_stop_and_for_the_tunnel)
+{
+    driving_at(1000u);
+    nio_arm(false);
+    s_in.node_safe = true;
+    memset(&s_in.ask, 0, sizeof s_in.ask);
+    s_in.stopped = true;
+    const unsigned jobs = nio_jobs;
+    pass();
+    CHECK_EQ(nio_jobs, jobs);
+    CHECK_EQ(nio_pulse_us(4u), 0u);         /* the bank SAFE: quiet */
+    s_in.stopped = false;
+    rio_hold(&nio_rio, true);
+    pass();
+    CHECK_EQ(nio_jobs, jobs);
+    CHECK(rio_held(&nio_rio));
+    rio_hold(&nio_rio, false);
+    pass();
+    CHECK_EQ(prog_port_pwm(&nio.prog), 0u);
+}
+
+/* ARMED asked of a port that was not set up for this ask: no command, on
+ * the module's first ask and on a later one. */
+TEST_CASE(an_ask_not_set_up_drives_nothing)
+{
+    asked_at(1000u);
+    s_in.ask.drive = true;
+    CHECK(!rio_pulse_driving(&s_pu, &s_in));
+    s_in.node_safe = false;
+    pass();
+    CHECK_EQ(nio.prog_writes, 0u);
+    driving_at(1000u);
+    s_in.ask.seq = 2u;
+    s_in.ask.cmd = 900u;
+    const unsigned n = nio.prog_writes;
+    CHECK(!rio_pulse_driving(&s_pu, &s_in));
+    pass();
+    CHECK_EQ(nio.prog_writes, n);
+    CHECK(!rio_held(&nio_rio));
+    CHECK_EQ(nio_pulse_us(4u), 1500u);
+}
+
+/* A tunnel without a clock: the pass's own counts. */
+TEST_CASE(a_context_without_a_clock_uses_the_passes)
+{
+    driving_at(1000u);
+    nio_rio.tun.now_ms = NULL;
+    s_in.ask.cmd = 700u;
+    pass();
+    CHECK_EQ(rio_pulse_state(&s_pu, 1u), RIO_PULSE_READY);
+    CHECK_EQ(s_pu.cmd_ms, s_in.now);
+    memset(&s_in.ask, 0, sizeof s_in.ask);
+    pass();
+    CHECK_EQ(s_pu.off_ms, s_in.now);
+    CHECK_EQ(prog_port_pwm(&nio.prog), 0u);
+}
+
+/** @brief A port job on port @p port, its pin S4's.  @return its result. */
+static rio_bind_res_t port_job(uint8_t kind, uint8_t port)
+{
+    rio_bind_job_t j;
+    rio_bind_res_t res;
+    memset(&j, 0, sizeof j);
+    j.seq = 1u;
+    outbind_init(&j.bind);
+    outbind_set_board(&j.bind, nio.board);
+    j.kind = kind;
+    j.port = port;
+    j.gpio = nio_gpio(4u);
+    rio_bind_run(&nio_rio, &j, 1000u, 2000u, nio_now, &res);
+    CHECK(!rio_held(&nio_rio));
+    return res;
+}
+
+/* A job for a port the node does not have, or whose PROG page was not
+ * read, sends nothing. */
+TEST_CASE(a_port_job_that_does_not_fit_sends_nothing)
+{
+    for (int i = 0; i < 3; ++i) {
+        nio_fresh((uint16_t)OUTBIND_BOARD_RSN9, 1000u);
+        uint8_t port = 0u;
+        switch (i) {
+        case 0: nio_rio.snap.have_prog = false; break;
+        case 1: port = LINK_PG_PORTS_MAX; break;
+        default: nio_rio.snap.prog[LINK_PG_COUNT] = 2u; port = 2u; break;
+        }
+        const unsigned jobs = nio_jobs;
+        const rio_bind_res_t r = port_job((uint8_t)RIO_BIND_PORT_ON, port);
+        CHECK_EQ(r.gate, RIO_BIND_FIT);
+        CHECK_EQ(r.result, OUTPUTS_REFUSED);
+        CHECK_EQ(nio_jobs, jobs);
+        CHECK_EQ(nio_owners(4u), 0u);
+    }
+}
+
+/* FUNC is written before PIN: refused or lost, the port gets no pin.  PIN
+ * refused leaves the port without one. */
+TEST_CASE(a_port_whose_function_is_not_taken_gets_no_pin)
+{
+    nio_fresh((uint16_t)OUTBIND_BOARD_RSN9, 1000u);
+    nio_refuse = LINK_NACK_BAD_VALUE;
+    unsigned jobs = nio_jobs;
+    CHECK_EQ(port_job((uint8_t)RIO_BIND_PORT_ON, 1u).result, OUTPUTS_REFUSED);
+    CHECK_EQ(nio_jobs, jobs + 1u);
+    nio_refuse = 0u;
+    nio_end = SRV_TUN_TIMEOUT;
+    jobs = nio_jobs;
+    const rio_bind_res_t r = port_job((uint8_t)RIO_BIND_PORT_ON, 1u);
+    CHECK_EQ(r.result, OUTPUTS_NO_LINK);
+    CHECK_EQ(r.status, SRV_TUN_TIMEOUT);
+    CHECK_EQ(nio_jobs, jobs + 1u);
+    CHECK_EQ(nio_owners(4u), 0u);
+    CHECK_EQ(nio_bind_servo(1u << 3), OUTPUTS_OK);  /* a slot holds S4 */
+    CHECK_EQ(port_job((uint8_t)RIO_BIND_PORT_ON, 1u).result, OUTPUTS_REFUSED);
+    CHECK_EQ(nio_owners(4u), 1u);
+}
+
+/* A port freed with its pulse bit on: the bit off first; that write lost,
+ * the pin stays the port's. */
+TEST_CASE(a_port_freed_takes_its_pulse_bit_off_first)
+{
+    for (int i = 0; i < 2; ++i) {
+        asked_at(1000u);
+        pass();
+        CHECK_EQ(prog_port_pwm(&nio.prog), 2u);
+        nio_read_all();
+        nio.prog_writes = 0u;
+        if (i == 0) {
+            nio_end = SRV_TUN_TIMEOUT;
+        }
+        const rio_bind_res_t r = port_job((uint8_t)RIO_BIND_PORT_OFF, 1u);
+        CHECK_EQ(r.result, i == 0 ? OUTPUTS_NO_LINK : OUTPUTS_OK);
+        CHECK_EQ(nio.prog_writes, i == 0 ? 0u : 2u);
+        CHECK_EQ(prog_port_pwm(&nio.prog), i == 0 ? 2u : 0u);
+        CHECK_EQ(nio_owners(4u), i == 0 ? 1u : 0u);
+    }
+}
+
 TEST_CASE(null_arguments)
 {
     asked_at(1000u);
@@ -323,6 +469,12 @@ int main(void)
     RUN(the_ask_gone_takes_the_bit_off);
     RUN(a_bit_not_taken_off_is_tried_again_after_500ms_without_an_error);
     RUN(a_new_link_ends_the_ask_and_clears_the_bit_left);
+    RUN(the_bit_owed_waits_for_a_stop_and_for_the_tunnel);
+    RUN(an_ask_not_set_up_drives_nothing);
+    RUN(a_context_without_a_clock_uses_the_passes);
+    RUN(a_port_job_that_does_not_fit_sends_nothing);
+    RUN(a_port_whose_function_is_not_taken_gets_no_pin);
+    RUN(a_port_freed_takes_its_pulse_bit_off_first);
     RUN(null_arguments);
     return test_summary("rio_pulse");
 }

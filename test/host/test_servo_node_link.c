@@ -29,6 +29,9 @@
  * - the_arm_goes_through_the_bench_pair
  * - a_sweep_under_1000ms_is_refused_and_one_of_1000ms_runs
  * - speed_slews_the_output_and_another_port_arm_sends_safe_first
+ * - an_armed_read_at_the_card_waits_end_is_given_up
+ * - a_programming_port_is_set_up_before_the_card_and_takes_the_output
+ * - a_programming_port_not_set_up_opens_no_card
  *
  * SPDX-License-Identifier: MIT
  */
@@ -790,6 +793,14 @@ TEST_CASE(a_programming_port_not_set_up_opens_no_card)
     snl_step(&l, &g.c, g.now);
     CHECK_EQ(snl_state(&l), SNL_IDLE);
     CHECK_EQ(l.end, SNL_END_REFUSED);
+    /* READY, but the node's bond gone meanwhile: the ARM is refused. */
+    a = port_asked();
+    snl_pulse_state(&l, a.seq, RIO_PULSE_READY);
+    g.c.bonded = false;
+    snl_step(&l, &g.c, g.now);
+    CHECK_EQ(snl_state(&l), SNL_IDLE);
+    CHECK_EQ(l.end, SNL_END_REFUSED);
+    CHECK(!g.c.arm_due);
     a = port_asked();
     g.stopped = true;
     ++g.stop_seq;
@@ -803,6 +814,12 @@ TEST_CASE(a_programming_port_not_set_up_opens_no_card)
     tick(200u);
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 0u);
     snl_pulse(NULL, &a);
+    CHECK(!a.on);
+    /* A session on a slot asks no port. */
+    up();
+    post(SERVO_CMD_ARM, 0u, 3u);
+    CHECK_EQ(snl_state(&l), SNL_ASKED);
+    snl_pulse(&l, &a);
     CHECK(!a.on);
     snl_pulse(&l, NULL);
     snl_pulse_state(NULL, 0u, 0u);

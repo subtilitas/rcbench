@@ -21,7 +21,22 @@
  * - the_sequence_waits_12000ms_for_the_nodes_card_and_switches_nothing
  * - rudder_autos_gate_names_the_node_port_and_rail
  * - a_node_limit_run_reads_the_ports_windows_and_a_second_late_gap_ends_it
+ * - the_run_lines_name_each_node_port_its_channel_and_shunt
+ * - a_node_rudder_auto_starts_through_its_hold_and_sequence
+ * - an_engine_error_counts_and_stop_run_does_not
+ * - a_clipped_sample_on_the_node_meter_ends_the_run_as_an_error
  * - a_session_cut_ends_a_node_limit_run_every_output_off
+ * - a_node_runs_connect_checks_the_node_rail_not_the_local_input
+ * - a_run_sets_its_programming_port_to_its_own_pulses
+ * - a_port_gone_before_the_run_begins_starts_nothing
+ * - a_tap_on_a_runs_port_row_sets_source_bench
+ * - the_ports_range_holds_every_pulse_a_run_asks
+ * - a_command_past_the_channels_range_ends_the_run
+ * - a_failed_node_sequence_switches_the_node_off_not_the_local_supplies
+ * - the_runs_channel_stands_through_an_expired_snapshot
+ * - a_node_run_records_the_programming_ports_rate
+ * - rudder_autos_rate_check_reads_the_programming_ports_rate
+ * - a_node_channel_that_slews_refuses_test
  * - the_run_off_on_a_node_port_is_safe_port_and_rail
  *
  * SPDX-License-Identifier: MIT
@@ -173,6 +188,13 @@ TEST_CASE(limit_runs_gate_names_the_node_port_stream_and_rail)
     why = lim_hold_blocked(&row);
     CHECK(has(why, "NO CHANNEL STREAM"));
     CHECK_EQ(row, LRR_METER);
+    v.win_age_ms = 20u;
+    push();
+    v.win_age_ms = SRV_WIN_STALE_MS;
+    push();
+    CHECK_STR_EQ(nr_tag(nr_meter_why()), "NO STREAM");
+    CHECK(nr_tag(NULL) == NULL);
+    CHECK(nr_tag("another line") == NULL);
     v.win_age_ms = 20u;
     push();
     /* The programmer's node half refusing: the programmer's row. */
@@ -579,6 +601,52 @@ TEST_CASE(a_run_sets_its_programming_port_to_its_own_pulses)
     CHECK(nr_cmd_ok(3000u));
 }
 
+/* The port gone from the pin between START and the run: no run begins, no
+ * command passes, and the local profile's rate stands. */
+TEST_CASE(a_port_gone_before_the_run_begins_starts_nothing)
+{
+    static const servo_fn_t k_fn[2] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
+    for (int i = 0; i < 2; ++i) {
+        screen_on(k_fn[i], 5000u);
+        CHECK_EQ(servo_node_runs_chan(3u, NULL), SND_OK);
+        CHECK(nr_cmd_ok(1500u));
+        snap.prog[LINK_PG_REG(RIG_PORT, LINK_PG_PIN)] = LINK_PG_PIN_NONE;
+        servo_node_drive_set_snap(&snap, now);
+        CHECK_EQ(servo_node_runs_chan(3u, NULL), SND_NO_PROG);
+        CHECK(!nr_begin());
+        CHECK_EQ(servo_node_drive_held(), 0u);
+        CHECK(!nr_cmd_ok(1500u));
+        CHECK_EQ(nr_rate_hz(333u), 333u);
+    }
+    /* A slot whose rate reads 0. */
+    screen_on(SERVO_FN_LIVE, 5000u);
+    CHECK_EQ(nr_rate_hz(333u), 50u);
+    snap.out[2u * LINK_OS_STRIDE + LINK_OS_RATE_HZ] = 0u;
+    servo_node_drive_set_snap(&snap, now);
+    CHECK_EQ(nr_rate_hz(333u), 333u);
+}
+
+/* SOURCE PASS-THROUGH: a tap on either run's PORT row asks BENCH, once. */
+TEST_CASE(a_tap_on_a_runs_port_row_sets_source_bench)
+{
+    for (int i = 0; i < 2; ++i) {
+        const bool lim = i == 0;
+        screen_on(lim ? SERVO_FN_LIMRUN : SERVO_FN_RAUTO, 5000u);
+        v.w.win.src = (uint32_t)RCNODE_SSRC_PASS << 4;
+        push();
+        rdy_row_t r;
+        CHECK(lim ? lim_ready_row(LRR_PORT, &r) : rauto_ready_row(RAR_PORT, &r));
+        CHECK_STR_EQ(r.value, "TAP: SET BENCH");
+        if (lim) {
+            lim_ready_tap(LRR_PORT);
+        } else {
+            rauto_ready_tap(RAR_PORT);
+        }
+        CHECK_EQ(servo_node_drive_take_source(), 0x0004u);
+        CHECK_EQ(servo_node_drive_take_source(), 0u);
+    }
+}
+
 /* Every profile, every margin 0 to 50% and every NEUTRAL a KST servo may
  * hold, 1360.0 to 1640.0us in the register's 0.8us steps: the range set on
  * the port holds the search's (servo_rauto_pulse_range() of the NEUTRAL
@@ -815,6 +883,8 @@ int main(void)
     RUN(a_session_cut_ends_a_node_limit_run_every_output_off);
     RUN(a_node_runs_connect_checks_the_node_rail_not_the_local_input);
     RUN(a_run_sets_its_programming_port_to_its_own_pulses);
+    RUN(a_port_gone_before_the_run_begins_starts_nothing);
+    RUN(a_tap_on_a_runs_port_row_sets_source_bench);
     RUN(the_ports_range_holds_every_pulse_a_run_asks);
     RUN(a_command_past_the_channels_range_ends_the_run);
     RUN(a_failed_node_sequence_switches_the_node_off_not_the_local_supplies);
