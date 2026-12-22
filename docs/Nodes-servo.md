@@ -388,13 +388,26 @@ sends for SERVO NODE's TEST, SRV_ACCEPT asks for the ACCEPT card
 node port ([The run grant](#the-run-grant)), and SRV_TRIP sets a
 port's critical limit ([Critical limits](#critical-limits)).
 
+A STOP and a SAFE go before every write that came before them
+(`node_srv_pump.c`). They are counts beside the `srv` task's queue of 16
+operations, as the OFFs are bits beside it, so a full queue loses none of
+the three. An ARM, RUN, ACCEPT, card hold or ON that came before the STOP or
+the SAFE is dropped: the ARM, RUN and hold with the ARM failed event and
+arm_why 2 for a STOP, the ACCEPT with the ARM card event (0x40), so its
+central waits for no card, the ON as REFUSED with why STOP 2 or, for a SAFE,
+OFF OWED 4. An ON taken before the SAFE came runs on, and a port or the rail
+that is on stays on: a SAFE switches neither off. A SETMV, SOURCE, TRIP or
+CMD that waits as the STOP is taken is judged as on a stopped link, also
+when an ARM follows the STOP. An ARM that came after the STOP is judged by
+its own rules ([The ARM card](#the-arm-card)).
+
 | Write | Bytes | Node does |
 | --- | --- | --- |
 | SRV_KA (0x13), flags 0 | 2 | a KEEPALIVE: LINKED from STANDALONE; the heartbeat edges while the IOmcu answers and the link is accepted |
 | SRV_KA, `RCNODE_KA_STOP` (0x01) | 2 | a KEEPALIVE that latches STOP: no edge, the all-off writes |
-| SRV_STOP (0x14) | 1 | STOP, latched |
+| SRV_STOP (0x14) | 1 | STOP, latched; drops the ARM, RUN, ACCEPT, hold and ON that came before it |
 | SRV_ARM (0x15) | 3 | opens the ARM card with the 16-bit value; only the card's 2s hold on the node arms, except from a bonded central while APP MODE is on, which arms at once ([The ARM card](#the-arm-card)) |
-| SRV_SAFE (0x16) | 1 | ARM 0 written at once, no latch; closes the ARM card |
+| SRV_SAFE (0x16) | 1 | ARM 0 written at once, no latch; closes the ARM card; drops the ARM, RUN, ACCEPT, hold and ON that came before it |
 | SRV_PWREP (0x17) | 1 | `RCNODE_T_SRV_PW` on STREAM beside every frame until the link ends |
 | SRV_POWER (0x18) | 4 | byte 1: 1 ON, 0 OFF; bytes 2 and 3: 0x8000 the rail or one port's bit (0x0001 S1 to 0x0100 S9). An OFF as the screen's OFF; an ON judged as the screen's ON |
 | SRV_WINREP (0x19) | 2 | byte 1: the stream's period in steps of 50ms, 1 or 2; 0 stops it |
@@ -443,7 +456,7 @@ release sends 0, which a central reads as no reason.
 | --- | --- | --- |
 | 0 | none | no ARM failed since the restart or the last attempt |
 | 1 | NO PANEL | no BLE link, no KEEPALIVE within 300ms, or the ARM card was gone before its hold |
-| 2 | STOP | the last KEEPALIVE carries the STOP flag |
+| 2 | STOP | the last KEEPALIVE carries the STOP flag, or a STOP came after the ARM and before the node took it |
 | 3 | NO IOMCU | the IOmcu is silent, lost, or not board 3 or 4 at link protocol 4.41 or later |
 | 4 | ROLES | the ARM value is neither every role nor a non-empty set of THROTTLE and SURFACE |
 | 5 | OFF OWED | the all-off writes have not all been answered |

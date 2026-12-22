@@ -98,9 +98,11 @@ void node_srv_chan_init(void);
  * @brief From the pump: the posts of the GATT callback taken, the stream
  *        and the operations ended with the link, the packets due sent.
  * @param ble_up The link stands.
+ * @param stop   A STOP was taken in this pump: the operations and the CMD
+ *               waiting are judged as on a stopped link (nsw_stop()).
  * @param now    The clock, ms.
  */
-void node_srv_chan_pump(bool ble_up, uint32_t now);
+void node_srv_chan_pump(bool ble_up, bool stop, uint32_t now);
 
 /**
  * @brief The task's turn: the oldest SETMV, SOURCE or PEAKS, else a new

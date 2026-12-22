@@ -18,7 +18,8 @@
 #include "link_pages.h"
 
 static QueueHandle_t s_evq;        /**< srv_ev_t */
-static atomic_bool   s_stop_req;   /**< a STOP waits for the pump */
+static atomic_uint   s_stops;      /**< STOPs posted */
+static atomic_uint   s_safes;      /**< SAFEs posted */
 static atomic_uint   s_pw_off_req; /**< the screen's OFFs posted: NODE_SRV_PW_RAIL, port bits */
 static atomic_bool   s_pw_rep;     /**< RCNODE_OP_SRV_PWREP on this link: RCNODE_T_SRV_PW goes too */
 
@@ -39,9 +40,10 @@ bool node_srv_evq_take(srv_ev_t *ev)
     return s_evq != NULL && xQueueReceive(s_evq, ev, 0) == pdTRUE;
 }
 
-bool node_srv_evq_stop_take(void)
+node_srv_mark_t node_srv_evq_marks(void)
 {
-    return atomic_exchange(&s_stop_req, false);
+    const node_srv_mark_t m = { atomic_load(&s_stops), atomic_load(&s_safes) };
+    return m;
 }
 
 unsigned node_srv_evq_off_take(void)
@@ -78,6 +80,8 @@ static void post_addr(uint8_t kind, uint16_t value, const uint8_t addr[6],
     ev.value = value;
     ev.ms = now_ms();
     ev.bonded = bonded;
+    /* Before the queue: a STOP between the two makes the operation older. */
+    ev.mark = node_srv_evq_marks();
     if (addr != NULL) {
         memcpy(ev.addr, addr, sizeof ev.addr);
     }
@@ -99,14 +103,14 @@ static void post(uint8_t kind, uint16_t value)
 void node_srv_post_keepalive(bool stop)
 {
     if (stop) {
-        atomic_store(&s_stop_req, true);
+        node_srv_post_stop();
     }
     post(EV_KA, stop ? 1u : 0u);
 }
 
 void node_srv_post_stop(void)
 {
-    atomic_store(&s_stop_req, true);
+    (void)atomic_fetch_add(&s_stops, 1u);
 }
 
 void node_srv_post_arm(uint16_t roles, const uint8_t addr[6])
@@ -146,7 +150,8 @@ void node_srv_post_restart(void)
 
 void node_srv_post_safe(void)
 {
-    post(EV_SAFE, 0u);
+    /* As the STOP: no queue that could be full in between. */
+    (void)atomic_fetch_add(&s_safes, 1u);
 }
 
 void node_srv_post_pwrep(void)

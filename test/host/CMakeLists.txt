@@ -599,6 +599,22 @@ target_sources(test_node_srv_grant PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
 target_include_directories(test_node_srv_grant PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The order in which the servo node's pump takes the panel's operations: a
+# STOP or a SAFE before everything posted before it (node_srv_pump.c), over
+# the real queue (node_srv_evq.c on the FreeRTOS calls of node_stub/), with
+# the policy, the card, the grant and the switch.
+rcbench_suite(node_srv_pump)
+target_sources(test_node_srv_pump PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_pump.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_evq.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_grant.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_pw.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+target_include_directories(test_node_srv_pump PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include")
 # The servo node's channel stream and the central's channel operations
 # (node_srv_win.c, with the bindings and the poll's rules).
 rcbench_suite(node_srv_win)
