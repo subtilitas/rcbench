@@ -405,6 +405,64 @@ TEST_CASE(an_answer_from_before_the_commands_began_does_not_count)
     CHECK_EQ(g.c.cmd_took_ms, from);
 }
 
+/** @brief Holds the next CMD in flight, @p at its position, for 40ms. */
+static void cmd_in_flight(uint16_t at)
+{
+    up();
+    armed_on_s3();
+    post(SERVO_CMD_POSITION, at, 3u);
+    tick(200u);
+    while (!g.c.cmd_due) {
+        tick(1u);
+    }
+    g.wr_delay = 40u;
+    while (!g.wr_held) {
+        tick(1u);
+    }
+    CHECK_EQ(g.wr_act.data[0], RCNODE_OP_SRV_CMD);
+}
+
+/** @brief The write in flight answered. */
+static void answered(void)
+{
+    while (g.wr_held) {
+        run(&g, 1u);
+    }
+}
+
+/* The middle asked while a command off it is in flight: the answer is of
+ * the one off it, so the servo is away until the middle is taken. */
+TEST_CASE(the_middle_asked_behind_a_command_off_it_is_not_there_yet)
+{
+    cmd_in_flight(1800u);
+    uint16_t cmd[RCNODE_SRV_CH];
+    cmds_of(cmd, 500u);
+    CHECK(srv_node_cmd(&g.c, cmd, g.now));
+    g.wr_delay = 0u;
+    answered();
+    CHECK(g.c.cmd_away);
+    run(&g, 60u);
+    CHECK(!g.c.cmd_due);
+    CHECK(!g.c.cmd_away);
+}
+
+/* A command off the middle asked while one of the middle is in flight: the
+ * answer neither ends its count nor sets it back. */
+TEST_CASE(a_command_off_the_middle_counts_on_past_an_older_answer)
+{
+    cmd_in_flight(1500u);
+    CHECK(!g.c.cmd_away);
+    run(&g, 20u);
+    uint16_t cmd[RCNODE_SRV_CH];
+    cmds_of(cmd, 800u);
+    CHECK(srv_node_cmd(&g.c, cmd, g.now));
+    const uint32_t from = g.now;
+    CHECK(g.c.cmd_away);
+    answered();
+    CHECK(g.c.cmd_away);
+    CHECK_EQ(g.c.cmd_took_ms, from);
+}
+
 /* At their rest the servos are let go unmoved: no command taken for 4000ms
  * is the error, not for 3999.  A command off the rest that waits counts
  * from its ask, 450ms. */
@@ -591,6 +649,8 @@ int main(void)
     RUN(a_sweep_without_commands_ends_as_well);
     RUN(no_commands_asked_is_no_gap);
     RUN(an_answer_from_before_the_commands_began_does_not_count);
+    RUN(the_middle_asked_behind_a_command_off_it_is_not_there_yet);
+    RUN(a_command_off_the_middle_counts_on_past_an_older_answer);
     RUN(at_the_rest_the_limit_is_4000ms_until_a_command_leaves_it);
     RUN(a_sender_after_another_without_a_rest_keeps_the_count);
     RUN(a_bond_lost_under_commands_ends_the_run);

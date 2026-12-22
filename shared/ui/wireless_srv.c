@@ -148,12 +148,13 @@ static void bond_value(char *out, size_t n)
     }
 }
 
-/** @brief The bond stays while the node is not SAFE: without it no command
- *         of the panel reaches the node.  @return Why, NULL when SAFE. */
+/** @brief The bond stays while the node is not SAFE, by its last frame
+ *         however old, as the Bluetooth task judges it: without the bond no
+ *         command of the panel reaches the node.
+ *  @return Why, NULL when SAFE. */
 static const char *bond_locked(void)
 {
-    return s_srv.fresh && s_srv.f.arm != RCNODE_SRV_SAFE ? TR(SNODE_LOCK_BOND)
-                                                         : NULL;
+    return s_srv.bond_held ? TR(SNODE_LOCK_BOND) : NULL;
 }
 
 /** @brief PAIR NODE takes no hold without a link, while the node is not
@@ -659,7 +660,8 @@ static bool same(const srv_view_t *a, const srv_view_t *b)
         && a->f.flags == b->f.flags && a->f.board == b->f.board
         && a->f.minor == b->f.minor && a->f.faults == b->f.faults
         && a->f.tripped == b->f.tripped && a->f.port_on == b->f.port_on
-        && a->bond == b->bond && a->bond_num == b->bond_num
+        && a->bond == b->bond && a->bond_held == b->bond_held
+        && a->bond_num == b->bond_num
         && a->bond_secs == b->bond_secs
         && a->f.rail_mv / 10u == b->f.rail_mv / 10u
         && a->f.vin_mv / 10u == b->f.vin_mv / 10u;

@@ -295,6 +295,8 @@ typedef struct {
     uint32_t trips;        /**< rail trips seen on the frames, counted */
     uint32_t cmd_gaps;     /**< commands an ARMED node did not take, counted */
     uint8_t  bond;         /**< srvb_st_t of the panel's bond */
+    bool     bond_held;    /**< srv_node_bond_held(): the last frame, however
+                                old, reads other than SAFE */
     uint32_t bond_num;     /**< the number to compare in SRVB_COMPARE */
     uint8_t  bond_secs;    /**< the comparison's seconds left */
 } srv_view_t;
@@ -714,8 +716,8 @@ bool srv_node_stall(srv_node_t *c, uint16_t mask, uint16_t ma, uint8_t wins);
 void srv_node_cmd_drop(srv_node_t *c);
 
 /**
- * @brief Whether the bond may not go now: the node's frame reads other than
- *        SAFE.  FORGET BOND and PAIR NODE take it away, and with it every
+ * @brief Whether the bond may not go now: the last frame of this link,
+ *        however old, reads other than SAFE.  FORGET BOND and PAIR NODE take it away, and with it every
  *        write of the panel but SAFE, STOP and the OFFs.
  * @param c The controller; NULL is not.
  * @return true while SAFE has to come first.

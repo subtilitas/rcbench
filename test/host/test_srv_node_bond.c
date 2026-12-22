@@ -187,8 +187,18 @@ TEST_CASE(the_bond_is_held_until_the_node_is_safe)
         frame(&g, k_arm[i], 0u, 0u);
         CHECK(srv_node_bond_held(&g.c));
     }
+    /* No frame for 5000ms with the link up: the view says so as well. */
+    run(&g, 5000u);
+    srv_view_t v;
+    srv_node_view(&g.c, g.now, &v);
+    CHECK(g.c.linked);
+    CHECK(!v.fresh);
+    CHECK(srv_node_bond_held(&g.c));
+    CHECK(v.bond_held);
     frame(&g, RCNODE_SRV_SAFE, 0u, 0u);
     CHECK(!srv_node_bond_held(&g.c));
+    srv_node_view(&g.c, g.now, &v);
+    CHECK(!v.bond_held);
     frame(&g, RCNODE_SRV_ARMED, 0u, 0u);
     bleu_evt_t e = ev(BLEU_EV_DISCONNECT, g.tok_conn);
     e.status = 0x208u;

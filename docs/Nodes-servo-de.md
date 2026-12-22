@@ -1434,7 +1434,8 @@ DES SERVOMODULS OHNE BOND: ERST DAS SERVOMODUL KOPPELN`.
 
 `ALLE LÖSCHEN` am Modul (2s halten) löscht jeden Bond und beendet den
 Link. `Bond löschen` am Panel (2s halten) löscht den Schlüssel des Panels
-für das Modul. Solange das Modul nicht SAFE ist, nimmt weder das noch
+für das Modul. Solange der letzte Frame des Moduls, egal wie alt, nicht
+SAFE liest, nimmt weder das noch
 `Modul koppeln` ein Halten; die Zeile liest `MODUL ARMED: ERST MODUL SAFE`,
 denn ohne den Bond erreicht außer STOP, SAFE und den AUS kein Befehl des
 Panels das Modul.

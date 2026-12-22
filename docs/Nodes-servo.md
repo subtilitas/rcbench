@@ -1337,8 +1337,8 @@ NODE FIRST`.
 
 `FORGET ALL` on the node (2s hold) deletes every bond and ends the link.
 `Forget bond` on the panel (2s hold) deletes the panel's key for the node.
-While the node is not SAFE neither it nor `Pair node` takes a hold; the
-line reads `NODE ARMED: SAFE NODE FIRST`, since without the bond no command
+While the last frame of the node, however old, reads other than SAFE,
+neither it nor `Pair node` takes a hold; the line reads `NODE ARMED: SAFE NODE FIRST`, since without the bond no command
 of the panel but STOP, SAFE and the OFFs reaches the node.
 
 ### The panel's motor run

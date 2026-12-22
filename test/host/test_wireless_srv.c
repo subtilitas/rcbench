@@ -383,23 +383,23 @@ TEST_CASE(the_bond_rows_follow_the_pairing)
     CHECK_EQ(c.kind, SRV_CMD_NOT_SAME);
 }
 
-/* With the node ARMED, or its card asking, the bond stays: neither row
- * takes a hold, and both name SAFE NODE. */
+/* While the controller holds the bond neither row takes a hold, and both
+ * name SAFE NODE, with a frame too old to show as well. */
 TEST_CASE(the_bond_stays_while_the_node_is_not_safe)
 {
     fresh_hub();
     srv_view_t v = linked();
     v.bond = SRVB_BONDED;
-    static const uint8_t k_arm[] = { RCNODE_SRV_ARM_ASK, RCNODE_SRV_ARMED };
-    for (size_t i = 0; i < sizeof k_arm; ++i) {
-        v.f.arm = k_arm[i];
+    v.bond_held = true;
+    for (int i = 0; i < 2; ++i) {
+        v.fresh = i == 0;
         wireless_pane_set_srv(&v);
         CHECK_STR_EQ(wireless_srv_forget_row.locked(),
                      "NODE ARMED: SAFE NODE FIRST");
         CHECK_STR_EQ(wireless_srv_pair_row.locked(),
                      "NODE ARMED: SAFE NODE FIRST");
     }
-    v.f.arm = RCNODE_SRV_SAFE;
+    v.bond_held = false;
     wireless_pane_set_srv(&v);
     CHECK(wireless_srv_forget_row.locked() == NULL);
     CHECK(wireless_srv_pair_row.locked() == NULL);

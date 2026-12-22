@@ -343,6 +343,7 @@ static void pose_srv(bool live)
     s.bond = SRVB_BONDED;
     if (live) {
         s.f.arm = RCNODE_SRV_ARMED;
+        s.bond_held = true;
         s.f.flags |= RCNODE_SF_RAIL;
         s.f.rail_mv = 6020u;
         s.f.port_on = 0x0005u;

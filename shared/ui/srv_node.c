@@ -1215,4 +1215,5 @@ void srv_node_view(const srv_node_t *c, uint32_t now_ms, srv_view_t *out)
     }
     out->trips = c->trips;
     out->cmd_gaps = c->cmd_gaps;
+    out->bond_held = srv_node_bond_held(c);
 }
