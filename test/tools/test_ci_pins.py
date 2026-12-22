@@ -3,6 +3,7 @@
 SPDX-License-Identifier: MIT
 """
 
+import os
 import pathlib
 import re
 import subprocess
@@ -132,6 +133,11 @@ REQUIRED = {
     "doc-comments": "Doxygen comments",
     "panel": "Panel (ESP-IDF v6.1, ESP32-P4)",
 }
+# The checks whose jobs depend on the base of the pull request, and what
+# follows their name when it is not main.
+BASE_BOUND = ("iomcu", "panel")
+OTHER_BASE = ("${{ github.event_name == 'pull_request' && github.base_ref != "
+              "'main' && ' (base is not main)' || '' }}")
 # What reports and gates nothing.
 ADVISORY = {"coverage-upload", "mutation"}
 IDS = re.findall(r"^  ([a-z][\w-]*):\n", CI[CI.index("\njobs:\n"):], re.M)
@@ -153,8 +159,58 @@ def condition(name):
 @pytest.mark.parametrize("name, title", REQUIRED.items())
 def test_a_required_check_reports_on_every_run(name, title):
     """A skipped required check counts as passed, so none can be skipped."""
-    assert f"    name: {title}\n" in job(name)
+    suffix = OTHER_BASE if name in BASE_BOUND else ""
+    assert f"    name: {title}{suffix}\n" in job(name)
     assert condition(name) == ("${{ always() }}" if needs_of(name) else "")
+
+
+@pytest.mark.parametrize("event, base, required", [
+    ("push", "", True), ("workflow_dispatch", "", True),
+    ("pull_request", "main", True), ("pull_request", "rework-bundle", False)])
+@pytest.mark.parametrize("name", BASE_BOUND)
+def test_a_run_against_another_base_gives_no_required_check(
+        name, event, base, required):
+    """The checks of a pull request outlive a change of its base.
+
+    The image jobs a run left out were compared with the old base.  GitHub
+    evaluates the name; this evaluates the expression the same way.
+    """
+    title = re.search(r"^    name: (.*)$", job(name), re.M)[1]
+    text, expression = re.fullmatch(r"(.*?)\$\{\{ (.*) \}\}", title).groups()
+    for old, new in (("github.event_name", repr(event)),
+                     ("github.base_ref", repr(base)),
+                     ("&&", "and"), ("||", "or")):
+        expression = expression.replace(old, new)
+    shown = text + eval(expression)  # noqa: S307
+    assert (shown == REQUIRED[name]) is required
+
+
+def test_the_checks_bound_to_the_base_are_those_that_accept_a_skip():
+    """Only a join that asks the path table passes on a skipped job."""
+    joins = {name for name in REQUIRED if "changes" in needs_of(name)}
+    assert joins == set(BASE_BOUND)
+
+
+@pytest.mark.parametrize("release, code", [("true", 0), ("false", 2)])
+def test_only_a_release_of_an_old_tag_goes_without_the_sram_check(
+        tmp_path, release, code):
+    """A commit without tools/check_ram.py."""
+    iomcu = (WORKFLOWS / "iomcu.yml").read_text(encoding="utf-8")
+    step = iomcu.split("- name: Each IOmcu image keeps 4KiB of SRAM\n")[1]
+    script = step.split("        run: |\n")[1].split("\n\n")[0]
+    done = subprocess.run(["bash", "-e", "-c", script], cwd=tmp_path,
+                          env={"RELEASE": release, "PATH": os.environ["PATH"]},
+                          capture_output=True, text=True, check=False)
+    assert done.returncode == code
+    assert ("::notice::" in done.stdout) == (code == 0)
+
+
+def test_a_docs_run_that_publishes_nothing_enters_no_group():
+    """A group on the workflow would drop a waiting publish for it."""
+    docs = (WORKFLOWS / "docs.yml").read_text(encoding="utf-8")
+    assert not re.search(r"^concurrency:", docs, re.M)
+    publish = docs[docs.index("\n  publish:\n"):]
+    assert "\n    concurrency:\n      group: docs\n" in publish
 
 
 def test_every_job_is_behind_a_required_check():

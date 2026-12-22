@@ -7,6 +7,7 @@ tag and a manual run build all of them.
     tools/ci_changes.py --event pull_request --head SHA
     tools/ci_changes.py --join
     tools/ci_changes.py --covers AREA BUILD_DIR
+    tools/ci_changes.py --check
 
 An area is a job of ci.yml that builds images (AREAS).  What an area reads
 comes from three places:
@@ -35,8 +36,11 @@ succeeded and gave its area as ``false``.  A job that failed, was cancelled,
 or was skipped for any other reason fails the check.
 
 ``--covers`` runs after a build and holds the first three places to it: each
-source file and include folder of BUILD_DIR/compile_commands.json that is in
-the repository has to be in what AREA reads.
+source file, include folder and file of an -include option in
+BUILD_DIR/compile_commands.json that is in the repository has to be in what
+AREA reads.  ``--check`` holds what no option shows: no tracked source an image
+can be built from has an #include with ``../``, which would reach past those
+folders.
 
 SPDX-License-Identifier: MIT
 """
@@ -49,6 +53,7 @@ import os
 import pathlib
 import posixpath
 import re
+import shlex
 import subprocess
 import sys
 
@@ -113,6 +118,19 @@ NO_IMAGE = (
     "README-de.md", "README.md", "SECURITY.md", "STATUS.md", "codecov.yml",
     "ruff.toml",
 )
+
+# Where the sources of the images are, and what one can be.
+SOURCE_ROOTS = ("firmware/", "protocols/", "shared/",
+                "testbench/touch-injector/", "third_party/")
+SOURCE_SUFFIXES = (".c", ".cc", ".cpp", ".def", ".h", ".hpp", ".inc", ".pio",
+                   ".S")
+UPWARD_INCLUDE = re.compile(r"^\s*#\s*include\s*[\"<](?:[^\">]*/)?\.\./",
+                            re.M)
+
+# The compiler options that name a folder of headers, longest first where one
+# starts another, and those that name a file.
+FOLDER_OPTIONS = ("-isystem", "-iquote", "-idirafter", "-I")
+FILE_OPTIONS = ("-include", "-imacros")
 
 # A path in a CMake file that leaves the file's folder.
 UPWARD = re.compile(r"(?:\$\{CMAKE_CURRENT_(?:LIST|SOURCE)_DIR\}/)?"
@@ -264,7 +282,7 @@ def decide(event: str, head: str) -> tuple[set[str], str]:
         paths = changed_paths(head)
     except subprocess.CalledProcessError as error:
         return set(AREAS), f"git failed: {error.stderr.strip()}"
-    if not paths:
+    if paths is None:
         return set(AREAS), "HEAD is not the merge of the pull request's head"
     return affected(paths, {area: reads(area) for area in AREAS})
 
@@ -312,6 +330,50 @@ def build_root(area: str, cache: str) -> str:
     return home[1].removesuffix(project)
 
 
+def named_inputs(words: list[str]) -> list[str]:
+    """Collect the header folders and files a compiler command names.
+
+    Args:
+        words: The command, one word an entry.
+
+    Returns:
+        The folders, with a / at the end, and the files, as written.
+    """
+    out = []
+    for i, word in enumerate(words):
+        for option in FOLDER_OPTIONS + FILE_OPTIONS:
+            if not word.startswith(option):
+                continue
+            path = word[len(option):] or "".join(words[i + 1:i + 2])
+            out.append(path + "/" if option in FOLDER_OPTIONS else path)
+            break
+    return out
+
+
+def upward_includes(files: dict[str, str]) -> list[str]:
+    """List the sources with an #include that has ``../``.
+
+    Args:
+        files: The text of each file.
+
+    Returns:
+        The paths, sorted.
+    """
+    return sorted(path for path, text in files.items()
+                  if UPWARD_INCLUDE.search(text))
+
+
+def sources() -> dict[str, str]:
+    """Read the tracked files an image can be compiled from.
+
+    Returns:
+        The text of each file of SOURCE_SUFFIXES under SOURCE_ROOTS.
+    """
+    return {path: (REPO / path).read_text(encoding="utf-8", errors="replace")
+            for path in git("ls-files", "-z", *SOURCE_ROOTS).split("\0")
+            if path.endswith(SOURCE_SUFFIXES)}
+
+
 def uncovered(area: str, commands: list[dict], root: str) -> list[str]:
     """List what a build compiled that the area does not read.
 
@@ -321,17 +383,14 @@ def uncovered(area: str, commands: list[dict], root: str) -> list[str]:
         root: The repository root in the build's files.
 
     Returns:
-        The sources and include folders inside the repository that are in
+        The sources and what named_inputs() gives inside the repository, in
         nothing reads() gives, sorted.
     """
     seen = set()
     for entry in commands:
         folder = entry["directory"]
-        text = entry.get("command") or " ".join(entry["arguments"])
-        named = [entry["file"]] + [
-            path + "/" for path in
-            re.findall(r"-(?:I|isystem)\s*\"?([^\s\"]+)", text)]
-        for path in named:
+        words = entry.get("arguments") or shlex.split(entry["command"])
+        for path in [entry["file"]] + named_inputs(words):
             slash = "/" if path.endswith("/") else ""
             full = posixpath.normpath(posixpath.join(folder, path))
             if full.startswith(f"{root}/"):
@@ -359,18 +418,27 @@ def main(argv: list[str] | None = None) -> int:
         argv: The arguments; sys.argv[1:] when None.
 
     Returns:
-        0, or 1 when --join or --covers finds a fault.
+        0, or 1 when --join, --covers or --check finds a fault.
     """
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--event")
     ap.add_argument("--head", default="")
     ap.add_argument("--join", action="store_true")
+    ap.add_argument("--check", action="store_true")
     ap.add_argument("--covers", nargs=2, metavar=("AREA", "BUILD_DIR"))
     args = ap.parse_args(argv)
     if args.join:
         faults = join(json.loads(os.environ["NEEDS"]))
         for line in faults:
             print(f"::error::{line}")
+        return 1 if faults else 0
+    if args.check:
+        faults = upward_includes(sources())
+        for path in faults:
+            print(f"{path}: #include with ../; name the header by its include "
+                  f"folder")
+        if not faults:
+            print("ci_changes: no source of an image includes with ../")
         return 1 if faults else 0
     if args.covers:
         area, build = args.covers
@@ -389,7 +457,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ci_changes: {area}: {len(commands)} commands covered")
         return 1 if faults else 0
     if args.event is None:
-        ap.error("want --event, --join or --covers")
+        ap.error("want --event, --join, --covers or --check")
     areas, reason = decide(args.event, args.head)
     for area in AREAS:
         print(f"{area}={'true' if area in areas else 'false'}")

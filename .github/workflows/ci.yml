@@ -288,6 +288,11 @@ jobs:
       - name: The checked-in file manager strings match their sources
         run: python3 tools/gen_web_blob.py --check
 
+      # The folders tools/ci_changes.py finds from the CMake files hold what
+      # an image is built from; an #include with ../ would reach past them.
+      - name: No source of an image includes a path out of its folder
+        run: python3 tools/ci_changes.py --check
+
       # clang-tidy and cppcheck run in shards; every C file is in exactly one
       # shard of each.
       - name: The shards of the analysers hold every C file once
@@ -945,6 +950,11 @@ jobs:
   # Which image jobs a pull request can reach (tools/ci_changes.py).  On a
   # pull request HEAD is the merge commit, and its first parent the base:
   # depth 2 holds both.
+  #
+  # The decision holds for the base it was made against.  A change of the base
+  # starts no run, and the checks stay on the head: with another base than
+  # main the two checks that join image jobs carry another name, so the
+  # required ones are missing until a run against main.
   changes:
     name: Which images the change reaches
     if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
@@ -1022,7 +1032,8 @@ jobs:
     # The env context is not available in a job name (only github, needs,
     # strategy, matrix, vars and inputs are), so the pin is spelled out here
     # and lives in env.PICO_SDK_TAG above.
-    name: IOmcu (pico-sdk 2.3.0)
+    # The suffix: see the job `changes`.
+    name: IOmcu (pico-sdk 2.3.0)${{ github.event_name == 'pull_request' && github.base_ref != 'main' && ' (base is not main)' || '' }}
     needs: [changes, iomcu-images]
     # Also when a job above failed, was cancelled or was skipped: a skipped
     # required check counts as passed, so this job runs and decides.
@@ -1045,7 +1056,8 @@ jobs:
   panel:
     # The name is the status check the branch ruleset requires: the two
     # change together (tools/check_docs.py, PANEL_CHECK_NAME).
-    name: Panel (ESP-IDF v6.1, ESP32-P4)
+    # The suffix: see the job `changes`.
+    name: Panel (ESP-IDF v6.1, ESP32-P4)${{ github.event_name == 'pull_request' && github.base_ref != 'main' && ' (base is not main)' || '' }}
     # Every image job, so none is outside the required checks.
     needs: [changes, iomcu-images, panel-images, c6, node, dial, rpbb,
             touch-injector]

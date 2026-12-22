@@ -227,6 +227,14 @@ def test_a_head_that_is_not_the_merge_is_a_full_run(merge):
     assert cc.decide("pull_request", "0" * 40)[0] == ALL
 
 
+def test_no_change_and_no_answer_are_two_things(monkeypatch):
+    """An empty list reaches nothing; None is "not known" and reaches all."""
+    monkeypatch.setattr(cc, "changed_paths", lambda head: [])
+    assert cc.decide("pull_request", "0" * 40)[0] == set()
+    monkeypatch.setattr(cc, "changed_paths", lambda head: None)
+    assert cc.decide("pull_request", "0" * 40)[0] == ALL
+
+
 def test_a_failing_git_is_a_full_run(tmp_path, monkeypatch):
     """No repository."""
     monkeypatch.setattr(cc, "REPO", tmp_path)
@@ -248,6 +256,44 @@ def test_a_source_outside_the_table_is_named():
          "file": "/app/o/r/protocols/kst/k.c", "command": "cc -c k.c"}]
     assert cc.uncovered("dial", commands, root) == [
         "protocols/kst/k.c", "shared/kst/include/"]
+
+
+@pytest.mark.parametrize("option, seen", [
+    ("-I/r/shared/kst", "shared/kst/"),
+    ("-I /r/shared/kst", "shared/kst/"),
+    ("'-I/r/shared/k st'", "shared/k st/"),
+    ("-isystem /r/shared/kst", "shared/kst/"),
+    ("-iquote /r/shared/kst", "shared/kst/"),
+    ("-iquote/r/shared/kst", "shared/kst/"),
+    ("-idirafter /r/shared/kst", "shared/kst/"),
+    ("-include /r/shared/kst/a.h", "shared/kst/a.h"),
+    ("-imacros ../../../shared/kst/a.h", "shared/kst/a.h")])
+def test_every_option_that_names_a_header_is_read(option, seen):
+    """A header reaches a build by a folder or by its own name."""
+    entry = {"directory": "/r/firmware/dial/build",
+             "file": "/r/shared/dial/a.c", "command": f"cc {option} -c a.c"}
+    assert cc.uncovered("dial", [entry], "/r") == [seen]
+    entry["arguments"] = cc.shlex.split(entry.pop("command"))
+    assert cc.uncovered("dial", [entry], "/r") == [seen]
+
+
+def test_no_source_of_an_image_includes_out_of_its_folder():
+    """The tree as it is."""
+    files = cc.sources()
+    assert "firmware/panel/main/main.c" in files
+    assert cc.upward_includes(files) == []
+
+
+@pytest.mark.parametrize("line, found", [
+    ('#include "../../shared/kst/a.h"', True),
+    ("  #  include <x/../a.h>", True),
+    ('#include "a.h"  /* not ../a.h */', False),
+    ('/* #include "../a.h" */', False),
+    ('#include "a../b.h"', False)])
+def test_an_include_that_leaves_the_folder_is_named(line, found):
+    """Anywhere in the file."""
+    files = {"firmware/x.c": f"int a;\n{line}\n"}
+    assert cc.upward_includes(files) == (["firmware/x.c"] if found else [])
 
 
 def test_the_build_of_another_project_is_refused():

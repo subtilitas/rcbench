@@ -1658,7 +1658,8 @@ def check_sdk_tags(problems: list[str]) -> None:
     iomcu.yml, panel.yml, rpbb.yml and the build pages, and the copies agree.
     The pico-sdk tag is env.PICO_SDK_TAG of ci.yml; the ESP-IDF (Espressif
     Internet-of-Things Development Framework) tag is the
-    `esp_idf_version` of the builds in panel.yml.  The panel job's name is
+    `esp_idf_version` of the builds in panel.yml.  The panel job's name, up
+    to the expression that marks a pull request with another base than main, is
     the branch ruleset's required status check and is held to
     PANEL_CHECK_NAME instead of to the tag.
 
@@ -1718,7 +1719,8 @@ def check_sdk_tags(problems: list[str]) -> None:
         return
     idf = idfs[0]
     job = first("'Panel (ESP-IDF vX, ...)' job name in ci.yml",
-                r"(?m)^    name: (Panel \(ESP-IDF v[\d.]+[,)][^\n]*)$", ci)
+                r"(?m)^    name: (Panel \(ESP-IDF v[\d.]+[,)][^\n$]*)"
+                r"(?:\$\{\{.*\}\})?$", ci)
     if job and job != PANEL_CHECK_NAME:
         problems.append(f"SDK tags: the ci.yml panel job is named "
                         f"'{job}'; the ruleset requires "

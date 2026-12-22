@@ -615,7 +615,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/install_arm_toolchain.sh` | installs the Ubuntu packages of the IOmcu build, keeping the `.deb` files in a directory a CI cache saves: `cache-keys` or `install ARCHIVE_DIR` |
 | `tools/jlc_stock.py` | reads the stock of every part in `hardware/docs/Parts.md` from JLCPCB's and Digi-Key's interfaces; `--check N` exits 1 on a failing part for a build of N boards |
 | `tools/ci_gate.py` | waits for the CI run on a commit and fails unless one passed; run by `release.yml` and by a manual run of `docs.yml` before anything is published |
-| `tools/ci_changes.py` | decides which firmware images the CI run of a pull request builds; `--join` is the step of the required checks that accepts a skipped image job only on that decision; `--covers AREA BUILD_DIR` holds a build's compile commands to the folders the decision uses |
+| `tools/ci_changes.py` | decides which firmware images the CI run of a pull request builds; `--join` is the step of the required checks that accepts a skipped image job only on that decision; `--covers AREA BUILD_DIR` holds a build's compile commands to the folders the decision uses; `--check`, which CI runs, fails on a source of an image with an `#include` that has `../` |
 | `tools/ci_shards.py` | the C files clang-tidy and cppcheck read in CI and their shards: `files ANALYSER --shard I/N`, `options` (cppcheck's options), `pack` (the records of a cppcheck shard); `--check`, which CI runs, fails unless every C file is in exactly one shard of each |
 | `tools/release_kind.py` | reads a release tag and prints its kind, `testing` for a release candidate (`-rcN`) or an odd minor number and `stable` for an even one, with the `prerelease` and `latest` flags `release.yml` publishes by; with the tags of the full releases on GitHub after it, `latest` is `false` for a stable tag older than one of them; exits 1 on a tag out of form ([Releases](#releases)) |
 | `tools/doc_check.py`, `Doxyfile` | runs Doxygen 1.18.0 with the `Doxyfile` over the C of `shared/`, `protocols/`, `firmware/panel/`, `firmware/iomcu/`, `firmware/dial/`, `firmware/node/`, `firmware/devota/`, `firmware/nodecore/` and `testbench/touch-injector/core/`, without the generated tables, and compares its warnings, as file, message and the text of the line they name, without the line number, with `tools/doc_check_baseline.txt`; adds a warning for a C file without a `@file` block or without its `@brief`; `--check` fails on a warning not in the baseline and on a baseline line the tree does not produce, and with `--base REF` on any warning in a C file added since the merge base with `REF`, on a changed line or its comment block, for a missing `@file` block in a changed file, and on a comment block without `@brief` that the change adds or edits; a renamed file counts as new; `--update` rewrites the baseline. The HTML in `build/doxygen/html/` is the [C API (application programming interface) reference](https://subtilitas.github.io/rcbench/api/) |
@@ -725,7 +725,10 @@ and the checks run whatever changed. The required checks `IOmcu (pico-sdk
 2.3.0)` and `Panel (ESP-IDF v6.1, ESP32-P4)` join the image jobs. They take a
 skipped job only when the decision succeeded and names that job as not reached;
 a job that failed, was cancelled or was skipped for any other reason fails
-them. Each image job but the C6's also compares the compile commands of its
+them. A pull request whose base is not `main` reports the two with the
+suffix ` (base is not main)`: the decision holds for one base, so after a change
+of the base to `main` the required names are missing until a new run. Each image
+job but the C6's also compares the compile commands of its
 build with the folders the tool found, and fails on one outside them.
 
 Four results depend on the runner image that produces them.

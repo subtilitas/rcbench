@@ -4,9 +4,10 @@ name: rpbb image
 # pico-sdk tag and toolchain as the IOmcu (PICO_SDK_TAG below and in
 # ci.yml agree: tools/check_docs.py).  The build also checks every
 # function of the GPIO map (firmware/rpbb/include/rpbb_pins.h) against the
-# SDK's io_bank0.h.  Not a required check; no release carries the image.
+# SDK's io_bank0.h.  No release carries the image.
 #
-# Called by ci.yml.
+# Called by ci.yml, whose required check `Panel (ESP-IDF v6.1, ESP32-P4)` needs
+# it.
 # Artifact "rpbb": rcbench-rpbb.uf2, .bin and .elf.
 
 on:

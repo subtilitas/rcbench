@@ -373,7 +373,7 @@ def sdk_tree(tree, **change):
     files = {
         ".github/workflows/ci.yml":
             "env:\n  PICO_SDK_TAG: '2.3.0'\n"
-            "    name: Panel (ESP-IDF v6.1, ESP32-P4)\n"
+            "    name: Panel (ESP-IDF v6.1, ESP32-P4)${{ x && ' y' || '' }}\n"
             "    name: IOmcu (pico-sdk 2.3.0)\n",
         ".github/workflows/iomcu.yml":
             "env:\n  PICO_SDK_TAG: '2.3.0'\n",

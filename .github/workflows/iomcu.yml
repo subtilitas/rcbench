@@ -259,7 +259,14 @@ jobs:
       # the SRAM (firmware/iomcu/ld/), keep them after the largest step
       # of .bss's alignment as well (tools/check_ram.py).
       - name: Each IOmcu image keeps 4KiB of SRAM
+        env:
+          RELEASE: ${{ inputs.release }}
         run: |
+          # release.yml started by hand for a tag before the tool.
+          if [ "$RELEASE" = true ] && [ ! -f tools/check_ram.py ]; then
+            echo "::notice::this commit has no tools/check_ram.py; the SRAM margin is not checked"
+            exit 0
+          fi
           python3 tools/check_ram.py --check firmware/iomcu/build*
 
       # The logic analyser image (docs/LogicAnalyser.md#the-la-image): the

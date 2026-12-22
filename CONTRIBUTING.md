@@ -138,9 +138,13 @@ Only a run on `main` saves the directory; a pull request restores it.
 A pull request builds the firmware images its changes can reach
 (`tools/ci_changes.py`). The tool follows the CMake files of each project, so a
 module added there needs no entry. A file no list knows starts every image. The
-panel is built in the configuration of a release on every pull request that
+checks `IOmcu` and `Panel` hold for the base they ran against: a run on a pull
+request whose base is not `main` reports them as `... (base is not main)`, so
+after its base is changed to `main` the pull request needs the label `ci` again.
+The panel is built in the configuration of a release on every pull request that
 reaches it: `release.yml` and `ci.yml` call the same `panel.yml` and
 `iomcu.yml`.
+
 The coverage figures are gcov's counts for the gcc of that runner. The table
 per file is in the summary of the CI run and in its `coverage` artifact. The
 READMEs state the total in whole percent. When the check asks for a new one,

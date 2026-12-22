@@ -27,10 +27,6 @@ on:
     branches: [main]
   workflow_dispatch:
 
-concurrency:
-  group: docs
-  cancel-in-progress: false
-
 permissions:
   contents: write
   # To read the CI run of the commit being published.
@@ -46,6 +42,11 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main')
+    # One publish at a time.  Here and not on the workflow: a run whose `if` is
+    # false would enter the group and take the place of a waiting publish.
+    concurrency:
+      group: docs
+      cancel-in-progress: false
     runs-on: ubuntu-26.04
     # On a manual run ci_gate.py waits up to 5400s (90min) for CI; 100min
     # leaves 10min for the checkout, the clone and the push.
