@@ -1,0 +1,28 @@
+rcbench plane, format 1
+# The goals of a group hold for all its surfaces, left and right.
+# up_left_deg: up, on a rudder to the left; the angle is positive there.
+# at_1000us: the throw a pulse of 1000us gives, up or down.
+# After an edit by hand delete the line checksum.
+type,delta
+target,bench
+rudders,2
+elevons,2
+others,4
+run,none
+batch,none
+group,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,length_mm
+elevons,20.0,10.0,10,0.5,
+rudders,,,,,
+position,name,servo,port,supply_v,axis,sign,at_1000us,state,run
+elevon_l1,,GOLD-00000,P1,,x,+,up,open,
+elevon_l2,,GOLD-00001,P2,4.9,y,+,up,open,
+elevon_r2,,GOLD-00002,P3,5.0,x,-,up,open,
+elevon_r1,,GOLD-00003,P4,,y,-,up,open,
+other_1,own name 4,GOLD-00004,,5.2,,,,open,
+other_2,own name 5,GOLD-00005,,5.3,,,,open,
+other_3,own name 6,GOLD-00006,,,,,,open,
+other_4,own name 7,GOLD-00007,,5.5,,,,open,
+rudder_1,,GOLD-00008,,5.6,x,+,up,open,
+rudder_2,,GOLD-00009,,,y,+,up,open,
+end
+checksum,387963C4

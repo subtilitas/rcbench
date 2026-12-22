@@ -769,6 +769,38 @@ by nothing else (`shared/ui/servo_pick.c`, `test_servo_family_pick`;
 through the screen and the Hitec programmer on the modelled D485HW and HS-5645MG; host suite
 only).
 
+### Plane set-up
+
+`shared/plane`, host-tested (`test_plane`, `test_plane_run`, `test_plane_file`). No screen and no card
+worker calls it yet, and no firmware links it. `plane.h` holds the 6 types (glider,
+aerobatics, motor plane, delta, helicopter, servos in no plane), the counts each one
+asks for and the up to 16 positions that follow, in the order of a batch with the
+rudders last. A position holds the servo's id, the port (PROG PORT 1 to 4 of the bench
+or S1 to S9 of a servo node), the supply, a name of a person's own, and the state in the
+plane's batch with the last run's file. An id and a port are in a plane once; a refusal
+gives the position that has them. RUDDER AUTO's goals and the surface's length belong to
+a group: all ailerons, all flaps, both sides; each servo in no plane is a group of its
+own. No count changes them. A count changed there and back keeps what every position
+held: `test_plane` walks from each combination of counts to each other one of the type
+and back, 67416 pairs.
+A batch is one kind of run (RUDDER AUTO, LIMIT RUN, TEST) with its number;
+`plane_next_open()` gives the position it goes on at. New goals open the RUDDER AUTO
+results of their group.
+The angle after NODE AXIS and NODE SIGN is positive for up, on a rudder to the left. A
+person says once per position which way is up; `plane_learn()` keeps the sign and what
+1000us gives, `plane_rauto_targets()` orders the throws by it, and `plane_move_check()`
+refuses a later first move that does not fit, such as with the node clipped on turned by
+180°.
+`plane_file.h` writes and reads `Planes/<plane>/plane.csv`, format 1, at most 4096
+bytes, closed by `end` and a CRC-32 (cyclic redundancy check) line. `test_plane_file`
+holds the format to a file per type (`test/host/fixtures/plane/`), brings 6000 random
+planes back, flips each bit of a file, cuts it at each byte and changes 60000 files at
+random, 7 of 8 without the checksum: each is refused with a line and leaves the plane as
+it was, or is a plane that obeys the rules.
+`Planes` is no place of the file manager's rules yet: FILES may rename or delete in it,
+and a log folder may be named `PLANES`, which is the same folder on the card. A plane
+whose name has a German letter is read on the Wi-Fi page and not written there.
+
 ### Supply screen
 
 Built and tested on the host; the control task drives the PD mini through the SUPPLY page
@@ -2521,7 +2553,7 @@ rcbench/
   shared/                 pure C: no ESP-IDF, no pico-sdk, no FreeRTOS types
     artwork/ gfx/ touch/ ui/ settings/ logfile/ link/ bench/ outputs/
     safety/ servo/ can/ esc/ sense/ fwupdate/ webaccess/ la_sr/ text/ files/
-    clock/ vibe/ dial/ scanner/ rxbus/
+    clock/ vibe/ dial/ scanner/ rxbus/ plane/
 
   protocols/              one module per external interface: a pure C core,
                           its RP2350 pin driver in rp2350/, a README.md
@@ -2552,7 +2584,7 @@ rcbench/
 | `witmotion` · `la_sr` | yes | | yes |
 | `hc05` · `dial` · `ledstrip` · `mcp4728` | | | yes |
 | `tps55285` · `rsn9` | | yes | yes |
-| `ncore` | | | yes |
+| `ncore` · `plane` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 
 Each module carries one `CMakeLists.txt` that registers an IDF component under
@@ -2588,7 +2620,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1007 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1010 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2651,7 +2683,7 @@ The host suite is 1007 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_prog_choice`, `test_layout_screen`, `test_ports_view`, `test_rbmod_order`, `test_outputs_layout`, `test_outputs_view`,
 `test_picker_screen`, `test_picker_screen_hold`, `test_picker_screen_copy`, `test_picker_screen_table`,
 `test_picker_tags`, `test_pin_take`, `test_pin_take_grid`, `test_picker_layout`, `test_picker_cat`, `test_board_drawing`, `test_busfault_screen`, `test_busfault_reconnect`,
-`test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_upd_layout`, `test_text`, `test_text_formats`,
+`test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_plane`, `test_plane_run`, `test_plane_file`, `test_upd_layout`, `test_text`, `test_text_formats`,
 `test_openyge_frame`, `test_openyge_status`, `test_openyge_params`, `test_openyge_map`,
 `test_openyge_guard`, `test_openyge_session`, `test_openyge_session_write`, `test_openyge_file`,
 `test_analyser_supply`, `test_rxu_cfg`, `test_rxu_ring`, `test_rxu_edge`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_ppm_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_port_ppm`, `test_rx_link`, `test_rx_link_buses`, `test_rx_link_ppm`, `test_rx_link_rate`, `test_rx_link_frames`, `test_rx_rate_shown`, `test_rx_pass_sumd`, `test_rx_pass_bound`, `test_rx_pass_shown`, `test_rx_frames`, `test_rx_frames_page`, `test_rx_link_split`, `test_rx_link_script`, `test_rx_link_auto`, `test_rxbus`, `test_rxbus_ppm`, `test_rxbus_auto`, `test_ui_wrap`, `test_sumd`, `test_crsf`, `test_exbus`, `test_esc_profiles`, `test_esc_profile_family`, `test_rx_pass`, `test_rx_pass_page`, `test_rx_pass_line`, `test_rx_pass_pio`, `test_rx_pass_servo`, `test_rx_pass_scale`, `test_rx_pass_ppm`, `test_rx_pass_ppm_line`, `test_rx_pass_ppm_link`, `test_settings_sbus`, `test_outputs_fed`, `test_rx_pass_link`, `test_rx_pass_link_prop`, `test_rx_pass_link_edges`, `test_rx_pass_map`, `test_rx_pick`, `test_analyser_pass`, `test_analyser_pass_arm`, `test_analyser_pass_gaps`, `test_analyser_lanes`, `test_analyser_raw`, `test_band_rxpwm`, `test_outputs_screen_rx`, `test_servo_fed_gate`, `test_servo_link_bank`,

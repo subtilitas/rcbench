@@ -6,6 +6,17 @@ history is in git.
 
 ## Unreleased
 
+- Configurator safety notes state the rules of [Safety](docs/Safety.md): STOP latches until a
+  2s hold on STOP resets it, and ARM then takes its own 2s hold; the IOmcu watchdog resets the
+  chip 500ms after it hangs, with the PWM and PD mini output behavior until then; ARM drives
+  the outputs of its screen. No hardware monostable backs the heartbeat on the bench boards.
+- Node pages: the servo node takes THROTTLE over Bluetooth LE as SRV_THR from a central whose
+  link took a hold on the node's ARM or ACCEPT card, while the node is ARMED with the throttle
+  among its roles; it takes no firmware update over Bluetooth LE and does not update the
+  Core2350B.
+- Carrier: the names of the J1 and J2 positions in release 0.24.0 and before `v0.24.1-rc1`
+  (link protocol 4.48) are listed beside the current names.
+- MOTOR & ESC > BALANCE step 1 in German says that the person runs the motor.
 - CI: the coverage table per file is in the job summary and the `coverage` artifact of each
   run and no longer in `STATUS.md`. The READMEs state the total in whole percent, and
   `tools/coverage.py --check` fails when that is more than 1 percentage point from the

@@ -15,6 +15,12 @@ Board 2 in Register 5 von IDENTITY
 | --- | --- | --- |
 | PROGP01, PROGP02, PROGP03, PROGP04 | 0, 13, 14, 15 | J1 |
 | PWM01, PWM02, PWM03, PWM04 | 5, 4, 2, 1 | J2 |
+
+Diese Nummern gelten ab Link-Protokoll 4.48 (erster Pre-Release
+`v0.24.1-rc1`). Release 0.24.0 und jedes Tag vor `v0.24.1-rc1` benennen die
+Ports anders: PROGP01 bis PROGP04 sind GPIO 13, 14, 15, 0 und PWM01 bis PWM04
+sind GPIO 2, 4, 5, 1. Die Tabelle unter [Die Stecker J1 und
+J2](#die-stecker-j1-und-j2) nennt die Namen nach Position.
 | SDA01 / SCL01, der Sensorbus (I2C0) | 16 / 17 | J5 |
 | SDA02 / SCL02 (I2C1) | 18 / 19 | J4 |
 | PDMINI TX / RX | 7 / 6 | J6 |
@@ -50,6 +56,21 @@ Serienwiderstand von 120Ω.
 | 2 | PWM02 | 4 | VCC_SERVOPORT_B |
 | 3 | PWM03 | 2 | VCC_SERVOPORT_A |
 | 4 | PWM04 | 1 | VCC_SERVOPORT_A |
+
+Release 0.24.0 und jedes Tag vor `v0.24.1-rc1` (Link-Protokoll 4.47 oder
+älter) geben denselben Positionen andere Namen. Wer eines dieser Releases
+nutzt, steckt an die Position in der ersten Spalte:
+
+| Position | GPIO | J1 in 0.24.0 | J1 ab 4.48 | J2 in 0.24.0 | J2 ab 4.48 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | J1 0, J2 5 | PROGP04 | PROGP01 | PWM03 | PWM01 |
+| 2 | J1 13, J2 4 | PROGP01 | PROGP02 | PWM02 | PWM02 |
+| 3 | J1 14, J2 2 | PROGP02 | PROGP03 | PWM01 | PWM03 |
+| 4 | J1 15, J2 1 | PROGP03 | PROGP04 | PWM04 | PWM04 |
+
+In 0.24.0 ist J1 Position 1 der PROG PORT 4 und J2 Position 1 der Ausgang 3.
+Die Servoschienen folgen in beiden den Positionen: SERVO RAIL B speist J2
+Position 1 und 2, SERVO RAIL A Position 3 und 4.
 
 Die Reihenfolge der Positionen folgt dem Layout. Jeder Name trägt seine
 Position: PROGP0n ist J1 Position n und PWM0n ist J2 Position n, ebenso

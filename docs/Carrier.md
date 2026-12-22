@@ -14,6 +14,12 @@ image, `rcbench-iomcu-rbmod`, and reports board 2 in IDENTITY register 5
 | --- | --- | --- |
 | PROGP01, PROGP02, PROGP03, PROGP04 | 0, 13, 14, 15 | J1 |
 | PWM01, PWM02, PWM03, PWM04 | 5, 4, 2, 1 | J2 |
+
+These numbers hold from link protocol 4.48 (first pre-release `v0.24.1-rc1`).
+Release 0.24.0 and every tag before `v0.24.1-rc1` name the ports otherwise:
+PROGP01 to PROGP04 are GPIO 13, 14, 15, 0 and PWM01 to PWM04 are GPIO 2, 4,
+5, 1. The table under [Connectors J1 and J2](#connectors-j1-and-j2) gives the
+names by position.
 | SDA01 / SCL01, the sensor bus (I2C0) | 16 / 17 | J5 |
 | SDA02 / SCL02 (I2C1) | 18 / 19 | J4 |
 | PDMINI TX / RX | 7 / 6 | J6 |
@@ -48,6 +54,21 @@ wire up. Every signal has a 120Ω series resistor.
 | 2 | PWM02 | 4 | VCC_SERVOPORT_B |
 | 3 | PWM03 | 2 | VCC_SERVOPORT_A |
 | 4 | PWM04 | 1 | VCC_SERVOPORT_A |
+
+Release 0.24.0 and every tag before `v0.24.1-rc1` (link protocol 4.47 or
+earlier) give the same positions other names. A user of one of those
+releases plugs into the position in the first column:
+
+| Position | GPIO | J1 in 0.24.0 | J1 from 4.48 | J2 in 0.24.0 | J2 from 4.48 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | J1 0, J2 5 | PROGP04 | PROGP01 | PWM03 | PWM01 |
+| 2 | J1 13, J2 4 | PROGP01 | PROGP02 | PWM02 | PWM02 |
+| 3 | J1 14, J2 2 | PROGP02 | PROGP03 | PWM01 | PWM03 |
+| 4 | J1 15, J2 1 | PROGP03 | PROGP04 | PWM04 | PWM04 |
+
+In 0.24.0, J1 position 1 is PROG PORT 4 and J2 position 1 is output 3. The
+servo rails follow the positions in both: SERVO RAIL B feeds J2 positions 1
+and 2, SERVO RAIL A positions 3 and 4.
 
 The position order is set for the layout. Each name carries its
 position: PROGP0n is J1 position n and PWM0n is J2 position n, and so are

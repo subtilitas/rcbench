@@ -31,9 +31,11 @@
  *   /Servos/                   a folder per labelled servo, named by its
  *     KST_X10-0000A/           id (servo_id.h); the file names of its runs
  *                              are servo_name.h's
+ *   /Planes/                   a folder per plane, named by the operator
+ *     DISCUS/                  (fm_name.h), with plane.csv (plane_file.h)
  *   /                          run logs of firmware 0.21.0 and older
  *
- * Every folder name but Servos and the folders in it is upper case, 1 to 8
+ * Every folder name but Servos, Planes and the folders in them is upper case, 1 to 8
  * characters of A-Z, 0-9, "_" and "-", without an extension: a FAT (File
  * Allocation Table) 8.3 short name, the same on every computer.  Servos and
  * a servo's folder are long names of up to 23 characters.  A path is
@@ -185,6 +187,12 @@ const char *card_bench_dir(size_t i);
  *        it.
  */
 #define CARD_SERVOS      "Servos"
+
+/**
+ * @brief The planes' folder: a folder per plane, `Planes/<name>`
+ *        (plane_dir()).
+ */
+#define CARD_PLANES      "Planes"
 
 /**
  * @brief Room for the folder a run's file is in and its terminator: a log
