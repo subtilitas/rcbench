@@ -20,7 +20,7 @@ export const ROLE_MAGIC = 0x52626372;
 /** Bytes of the head the page reads: header, esp_app_desc_t, role record. */
 export const HEAD_LEN = 296;
 
-/** One firmware a board of the page runs, from the repository's sources. */
+/** One firmware an rcbench board runs, from the repository's sources. */
 export interface Known {
   board: string;
   chip: Chip;
@@ -41,9 +41,11 @@ export interface Known {
  * firmware/dial (rcbench-dial, DEVOTA_ROLE(BLEOTA_KIND_DIAL)),
  * firmware/node (rcbench-node, the role per build: power 2 on the C6,
  * balance 3, power on the ES3C28P display board 4, the servo role on the
- * ES3C28P 0, the 1.85 round node 6, the C6-1.47 node 7), firmware/dial built for the Guition
+ * ES3C28P 0, the 1.85 round node 6), firmware/dial built for the Guition
  * JC3636K518C (rcbench-dial, 5), the C6 radio from
  * esp_hosted's slave/ folder (network_adapter, tools/c6_image.py).
+ * node-c6147 (kind 7) is a discontinued board: no board of the page and no
+ * image, named here so that a node in use reads as another device.
  */
 export const KNOWN: readonly Known[] = [
   { board: 'panel', chip: 'esp32p4', project: 'rcbench-panel', kind: null },

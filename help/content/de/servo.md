@@ -195,8 +195,9 @@ Der Endlagenlauf sucht mechanische Anschläge an beiden Enden des eingebauten Se
 1. Tippe auf OPTIONEN in der Fußleiste, dann auf MODUS, um NUR SUCHE oder SUCHEN + PROGRAMMIEREN zu wählen.
 2. Tippe bei PORT auf PROG-PORT auf SERVO in der Karte BEREIT und wähle KST/CHASERVO, HITEC D-SERIE oder HITEC KLASSISCH, den Programmierer der Sitzungen des Laufs. Die Wahl gehört dem Endlagenlauf und wird gespeichert; RUDER AUTO hat seine eigene. Bei KST/CHASERVO stelle SERVOPULSE auf BEHALTEN oder 1000-2000; die Vorgabe ist BEHALTEN.
 3. Tippe auf das Home-Feld, um zu LIMIT RUN zurückzukehren.
-4. Halte 2s HALTEN: ARM + START in der Fußleiste. Es stellt ein PD mini auf 5,0V. Bei SAFE schaltet es PORT-PWM ein, dann PROG 5V oder den Ausgang des PD mini, wartet bis zu 1000ms auf deren Rückmeldung EIN, das PD mini auf 5,0V, schaltet ARM, wartet bis zu 500ms auf ARMED und startet den Lauf. Ein Tipp oder kürzeres Halten startet nichts und zeigt `Halte 2s, um Port und Versorgung einzuschalten, ARM und den Endlagenlauf zu starten.` im Alarmband.
-5. Während des Laufs zeigt das Halten LAUF BEENDEN. Die Zustandszeilen zeigen Phase, Seite und Puls. Nach dem letzten Befehl des Laufs ist der Prüfstand wieder SAFE; PROG 5V bleibt an, und ein PD mini bleibt auf 5,0V.
+4. Mit einem Winkelmodul: halte zuerst ARM auf LIVE, das Ruder noch frei. Das Servo fährt mit seiner eigenen Geschwindigkeit auf PULS MITTE. Klemme das Modul an, sobald das Servo dort steht, und öffne dann LIMIT RUN; das Servo bleibt stehen. Nimm das Modul nach STOP, NICHT BESTANDEN oder einem Fehler vor dem nächsten ARM ab und beginne diesen Schritt von vorn.
+5. Halte 2s HALTEN: ARM + START in der Fußleiste. Es stellt ein PD mini auf 5,0V. Bei SAFE schaltet es PORT-PWM ein, dann PROG 5V oder den Ausgang des PD mini, wartet bis zu 1000ms auf deren Rückmeldung EIN, das PD mini auf 5,0V, schaltet ARM, wartet bis zu 500ms auf ARMED und startet den Lauf. Ein Tipp oder kürzeres Halten startet nichts und zeigt `Halte 2s, um Port und Versorgung einzuschalten, ARM und den Endlagenlauf zu starten.` im Alarmband.
+6. Während des Laufs zeigt das Halten LAUF BEENDEN. Die Zustandszeilen zeigen Phase, Seite und Puls. Nach dem letzten Befehl des Laufs ist der Prüfstand wieder SAFE; PROG 5V bleibt an, und ein PD mini bleibt auf 5,0V.
 
 Die linke Karte zeigt den Modus, dann Ausgang und Messgerät: `AUSGANG PROG-PORT 1 GPIO 13, STROM INA3221 0x41 CH2` oder `AUSGANG SERVO PWM GPIO 2, STROM INA3221 0x40 CH1`. UNTERES ENDE und OBERES ENDE zeigen die Enden des letzten Laufs in us, oder `FREI`. Die Zustandszeilen darunter nennen den laufenden Schritt, warum das Halten gesperrt ist, und das letzte Ergebnis mit seiner Datei.
 
@@ -264,7 +265,7 @@ An den normalen Prüfstandsausgängen gilt NUR SUCHE: MODUS ist in der Liste ges
 
 Geschrieben wird in Sitzungen der [Servoprogrammierung](servo-programmer.md):
 
-1. Das Servo kehrt für 1000ms in die Mitte zurück.
+1. Das Servo fährt mit einer Rampe in die Mitte und bleibt dort 1000ms. Die Rampe braucht 1,0s für das Größere von PULS MITTE - PULS MIN und PULS MAX - PULS MITTE, höchstens 500us in 1,0s: 500us bei STANDARD PWM, WIDE und HELI CYCLIC, 350us bei HELI TAIL 760, 100us bei NARROW 760.
 2. Der Lauf schaltet den Prüfstand auf SAFE.
 3. VERBINDEN liest das Servo aus.
 4. Ein Schreibvorgang erfolgt mit allen Grenzprüfungen der Servoprogrammierung.
@@ -302,7 +303,7 @@ Hitec hat keine Pulsregister; SERVOPULSE ist gesperrt. Der Lauf verwendet ein ni
 
 ### Was einen Endlagenlauf beendet
 
-Jeder dieser Gründe beendet den Lauf als ABGEBROCHEN, mit abgeschaltetem Ausgang und freigegebenem Servo:
+Jeder dieser Gründe beendet den Lauf als ABGEBROCHEN, mit abgeschaltetem Ausgang und dem Prüfstand auf SAFE. Der Puls endet, wo er steht; das Servo fährt nicht in die Mitte:
 
 - LAUF BEENDEN, STOP, SAFE, Verbindungsverlust, Verlassen der Seite oder Änderung der Servo-Optionen;
 - Wechsel weg vom INA3221 als Messgerät oder 200ms ohne INA3221-Fenster (`0.2s kein INA3221-Fenster`);
@@ -313,7 +314,7 @@ Jeder dieser Gründe beendet den Lauf als ABGEBROCHEN, mit abgeschaltetem Ausgan
 - außerhalb der Programmiersitzungen eine Änderung von Netzteilsollwerten oder Ausgang, auch durch einen erst nach Laufbeginn antwortenden PD mini, unabhängig von dessen Ausgangszustand. Während der Suche gilt auch eine Abweichung der Schienenspannung um mehr als 1,0V vom ersten Fenster als Abbruchgrund. Bei Carrier-Programmierports wird stattdessen PROG 5V überwacht;
 - bei einer späteren Sitzung ein anderes Servo oder geänderte REVERSION, Pulse oder Wertebereiche (`Servo hat andere Werte`).
 
-Ein Lauf, der endet, während er auf ARMED wartet, schaltet den Prüfstand zudem auf SAFE.
+NICHT BESTANDEN beendet den Puls ebenso. Nach GEFUNDEN, FREI und BESTANDEN fährt das Servo zuerst in die Mitte, `ZUR MITTE` auf der linken Karte. STOP oder LAUF BEENDEN auf diesem Weg schaltet alle Ausgänge sofort aus und behält das Ergebnis: die Karte zeigt `AUF DEM RÜCKWEG BEENDET`. Eine ausgefallene Winkelquelle beendet dort nichts; ein Fehler beendet den Lauf als ABGEBROCHEN. Ein Servo, das an einem Ende stehen blieb, fährt beim nächsten ARM mit seiner eigenen Geschwindigkeit in die Mitte.
 
 ![Ein nach einem Schreiben beendeter Lauf](view:servo-limrun-stopped)
 

@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { CATALOGUE } from '../src/catalogue.ts';
 import { area } from '../src/geom.ts';
-import { type Elem, KINDS, decode, defaultState, depthOf, encode, fileStem, heightOf, newElem, outlineOf, placedOutline, setCount } from '../src/state.ts';
+import { type Elem, KINDS, MAX_ELEMENTS, decode, decodeDesign, defaultState, droppedName, depthOf, encode, fileStem, heightOf, newElem, outlineOf, placedOutline, setCount } from '../src/state.ts';
 
 test('the design survives the hash', () => {
   const s = defaultState();
@@ -28,7 +28,7 @@ test('a hash without a box is no design', () => {
 });
 
 test('values are clamped and unknown elements dropped', () => {
-  const s = decode('#box=5,5000,60&floor=99&wall=0&e=nothing,1,1,0,,,,;rect,10,10,0,,1,9999,0;circle,,,5,,,,;bench,1,')!;
+  const s = decode('#box=5,5000,60&floor=99&wall=0&e=nothing,1,1,0,,,,;c6147,60,60,0,,,,;rect,10,10,0,,1,9999,0;circle,,,5,,,,;bench,1,')!;
   assert.deepEqual([s.w, s.l, s.h, s.floor, s.wall], [50, 1000, 60, 20, 1]);
   assert.deepEqual(s.elems.map((e) => e.kind), ['rect', 'circle', 'bench']);
   assert.equal(s.elems[0]?.w, 5);
@@ -40,12 +40,12 @@ test('values are clamped and unknown elements dropped', () => {
 
 test('an element count change keeps placed elements and removes tray ones first', () => {
   const s = defaultState();
-  setCount(s, 'c6147', 3);
+  setCount(s, 'balance_node', 3);
   s.elems[0]!.x = 50; s.elems[0]!.y = 50;
-  setCount(s, 'c6147', 1);
+  setCount(s, 'balance_node', 1);
   assert.equal(s.elems.length, 1);
   assert.equal(s.elems[0]?.x, 50);
-  setCount(s, 'c6147', 0);
+  setCount(s, 'balance_node', 0);
   assert.equal(s.elems.length, 0);
 });
 
@@ -98,4 +98,33 @@ test('the catalogue: every outline is a counter-clockwise polygon of at most 200
     assert.ok(Math.abs(Math.min(...xs) + Math.max(...xs)) < 0.011 && Math.abs(Math.min(...ys) + Math.max(...ys)) < 0.011, e.id);
     assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - e.size[0]) < 0.011, e.id);
   }
+});
+
+test('an element whose kind left the catalogue is listed, one entry per element', () => {
+  const d = decodeDesign('#box=300,200,60&e=bench,10,10,0,,,,;c6147,60,60,0,,,,;nothing,1,1,0,,,,;c6147,,,0,,,,;rect,10,10,0,,5,9,3')!;
+  assert.deepEqual(d.dropped, ['c6147', 'nothing', 'c6147']);
+  assert.deepEqual(d.state.elems.map((e) => e.kind), ['bench', 'rect']);
+  assert.deepEqual(decode('#box=300,200,60&e=bench,10,10,0,,,,;c6147,60,60,0,,,,'), decodeDesign('#box=300,200,60&e=bench,10,10,0,,,,;c6147,60,60,0,,,,')!.state);
+});
+
+test('a design without a gone kind lists nothing, also with an empty or missing element list', () => {
+  assert.deepEqual(decodeDesign('#box=300,200,60&e=bench,10,10,0,,,,;rect,10,10,0,,5,9,3')!.dropped, []);
+  assert.deepEqual(decodeDesign('#box=300,200,60&e=')!.dropped, []);
+  assert.deepEqual(decodeDesign('#box=300,200,60')!.dropped, []);
+  assert.deepEqual(decodeDesign('#box=300,200,60&e=bench,,,0,,,,;;rect,,,0,,5,9,3;')!.dropped, []);
+  assert.equal(decodeDesign('#floor=3'), null);
+});
+
+test('elements past the limit are not listed as dropped', () => {
+  const many = Array.from({ length: MAX_ELEMENTS }, () => 'rect,,,0,,5,9,3').join(';');
+  const d = decodeDesign(`#box=300,200,60&e=${many};c6147,,,0,,,,`)!;
+  assert.equal(d.state.elems.length, MAX_ELEMENTS);
+  assert.deepEqual(d.dropped, []);
+});
+
+test('a dropped kind is named in both languages, an unknown one by its id', () => {
+  assert.equal(droppedName('c6147', 'en'), 'C6-1.47 node');
+  assert.equal(droppedName('c6147', 'de'), 'C6-1.47-Node');
+  assert.equal(droppedName('nothing', 'en'), 'nothing');
+  assert.equal(droppedName('x'.repeat(100), 'de').length, 40);
 });

@@ -25,7 +25,6 @@ bounding box, x by y by z.
 | `core2350b_usb_adapter.step` | the Core2350B's USB adapter board: USB Type-C socket, 6-way flat cable socket, BOOT and RESET buttons, LED, 5 chip parts, 4 holes of 2.0mm at 14.0mm, the slots of the socket's legs, print BOOT, RESET, PWR; 70 solids | 18.0 x 18.0 x 4.3 |
 | `dcdc_buck_mini.step` | Mini560 buck converter, blue: 4 corner pads with 2 holes each, enable hole, inductor 4R7, 6 capacitors 1206, controller, 10 chip parts, LED; 137 solids, 1.3MB | 30.0 x 18.0 x 5.5 |
 | `es3c28p.step` | LCDWIKI ES3C28P, the display node board: the ES3C28P: board with 4 holes, window and slot of the touch cable; touch panel with its black border, optical glue, display module, 2 strips of tape, both cables' folds round the display's end and the touch cable's run to its socket; on the back the ESP32-S3, flash, codec, amplifier, RGB LED, crystal, microphone, 6 SOT-23 packages, a diode, 103 chip parts, USB Type-C, microSD, 6-way flat cable socket, 5 wire sockets of 1.25mm pitch, BOOT and RESET, the touch controller and 6 chip parts on its cable; print of both sides; 767 solids, 5.8MB | 50.0 x 86.4 x 10.6 |
-| `esp32_c6_lcd_147.step` | Waveshare ESP32-C6-Touch-LCD-1.47: 1.47" display in a black frame, ESP32-C6FH8, microSD slot, USB Type-C, BOOT and RESET, 4 brass M2 standoffs, 2 rows of 11 pin holes, the print of the back; measured from Waveshare's STEP file; 832 solids, 11.6MB | 24.6 x 44.7 x 10.6 |
 | `esp32_c6_zero.step` | Waveshare ESP32-C6-Zero: 18 edge pads with holes and half holes, 7 underside pads, USB Type-C socket, chip (QFN, 40 leads), antenna, 2 buttons, LED, regulator, diode, crystal, 21 chip parts, print; 263 solids, 2.6MB | 18.0 x 24.7 x 4.9 |
 | `esp32_s3_lcd_185.step` | Waveshare ESP32-S3-Touch-LCD-1.85: round 1.85" display, ESP32-S3, sockets; measured from Waveshare's STEP file | 55.0 x 55.0 x 9.7 |
 | `gy291_adxl345.step` | generic GY-291 ADXL345 accelerometer breakout, the ADXL345 balance node's vibration sensor: ADXL345 (LGA 3 x 5, 14 terminals), regulator (SOT-23, 662K), 3 capacitors, 3 resistors, 8 plated holes GND VCC CS INT1 INT2 SDO SDA SCL, 2 plated holes of 3.0mm, X and Y arrows; sizes from sellers' listings, header not fitted; 119 solids, 1.4MB | 20.4 x 15.8 x 2.7 |
@@ -52,10 +51,6 @@ bounding box, x by y by z.
 | `balance_node_lid.step`, `balance_node_lid.stl` | lid of the node box: USB-C notch, holes over BOOT, RESET and the RGB LED, window over the 4 charge LEDs, "BALANCE NODE" engraved; 3.0cm3 | 49.3 x 49.6 x 2.0 |
 | `balance_sensor_case.step`, `balance_sensor_case.stl` | base of the ADXL345 balance node's sensor case: the GY-291 on 4 posts, 2 pegs through its holes, lead entry 5.7mm, 2 screw wings at diagonal corners for 2 screws ST2.2 x 6.5 into the firewall | 50.4 x 18.8 x 7.6 |
 | `balance_sensor_lid.step`, `balance_sensor_lid.stl` | lid of the sensor case, lip 0.8mm deep, press fit, X and an arrow engraved | 36.4 x 18.8 x 1.8 |
-| `c6lcd147_cal_plate.step`, `c6lcd147_cal_plate.stl` | calibration plate of the angle node in the case `c6lcd147_case` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name, floors parallel to the underside, a finger notch at each end; 309cm3 as a solid; prints underside down in PETG, no support | 153.6 x 145.3 x 20.0 |
-| `c6lcd147_case.step`, `c6lcd147_case.stl` | case of the Waveshare ESP32-C6-Touch-LCD-1.47 with the cell 601040, one piece: rim flush with the frame, 4 columns for M2 screws into the board's standoffs, cell space 10.6 x 42.0 x 6.5mm between them with rails, 2 flexures for BOOT and RST with the letters B, R, USB-C window 12.8 x 7.0, slots and bores for 2 L-shaped light pipes, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 7.2cm3; prints bottom down | 30.1 x 50.0 x 18.3 |
-| `c6lcd147_clip.step`, `c6lcd147_clip.stl` | clip for the case on control surfaces 2 to 6mm thick: upper plate with 2 pyramids 4 x 4 x 1.6mm and an ear with an M3 countersink, loop 8.4mm inside, tongue with lead-in; strip 2.4mm, 13mm wide; 3.3cm3; prints on its side | 19.9 x 50.0 x 14.8 |
-| `c6lcd147_light_pipe.step`, `c6lcd147_light_pipe.stl` | light pipe for the LED CHG or PWR of the case `c6lcd147_case`: L-shaped rod 1.0 x 1.0mm with a 45 degree face at the bend; print 2 in clear PETG, lying on a side face | 4.8 x 1.0 x 5.7 |
 | `dial_base_bottom.step`, `dial_base_bottom.stl` | hand-held base for the M5Stack Dial, bottom part: floor with the cell's pocket, centring rim with a notch at each boss, 4 screw columns; 15.4cm3 | 77.9 x 77.9 x 15.5 |
 | `dial_base_top.step`, `dial_base_top.stl` | hand-held base for the M5Stack Dial, top part: the dial's seat: top plate with the 45.2mm hole, wall, 4 bosses for threaded inserts, USB opening with its guide tube; 14.2cm3 | 71.9 x 71.9 x 19.0 |
 | `display_node_box.step`, `display_node_box.stl` | display node case, box | 59.8 x 101.2 x 16.0 |
@@ -139,7 +134,6 @@ a smooth finish):
 | `kst_a20_4515.step` | KST A20-4515 servo: case of 3 shells, ears with 4 open holes, chamfered top with 4 screw pockets, 2 raised steps, spline with 25 teeth, 8 screws, print "KST", "Brushless Motor" and "A20- 4515", 3 wires 60mm long, plug; measured in the maker's STEP file; 98 solids, 1.3MB | 122.3 x 20.0 x 46.0 |
 | `kst_x10.step` | KST X10 servo: the servo: case with red band, 2 ears, tab, shaft, print, 3 wires 15mm long; 25 solids | 51.0 x 45.2 x 10.0 |
 | `lipo_102540_1000mah.step` | lithium polymer cell 1000mAh: cell, print 102540 3.7V 1000mAh: pouch, head under black tape, print, 2 wires, plug; 28 solids | 89.4 x 41.1 x 10.0 |
-| `lipo_601040_200mah.step` | lithium polymer cell 200mAh: RmtcBal cell 601040, print - YK 601040 / + 3.7V 200mAh: pouch, head under yellow tape, print, 2 wires, plug; from the type number and the seller's photo, not measured; 25 solids | 74.4 x 40.6 x 6.0 |
 | `lipo_602030_300mah.step` | lithium polymer cell 300mAh, the ADXL345 balance node's cell: print 602030 3.7V 300mAh: pouch with folded side seams, head under amber tape, print, 2 wires, plug; sizes from the type number, not measured; 26 solids, 0.4MB | 84.4 x 30.6 x 6.0 |
 | `lipo_702030_380mah.step` | lithium polymer cell 380mAh: cell, print 702030 3.7V 380mAh 1.406Wh: pouch with folded side seams, head under amber tape, print, 2 wires, plug; 40 solids | 84.4 x 31.6 x 7.0 |
 | `m5dial.step` | M5Stack Dial: dial without the nut, 37 solids, 4.4MB | 50.1 x 50.1 x 32.7 |
@@ -155,6 +149,10 @@ a smooth finish):
 | `wit_imu.step` | WitMotion BWT901CL inertial sensor: base with 2 slotted ears, body, label with its print; 51 solids | 36.1 x 51.5 x 15.0 |
 | `wurstblinker_kinetic.step` | kinetic Wurstblinker node, a joke model for the video `wurstblinker`, not bench hardware: stand, board, antenna, lamp, tank, valve block, barrel, sausage; 18 solids | 341.0 x 110.0 x 159.0 |
 | `wurstblinker_node.step` | Wurstblinker node, a joke model for the video `wurstblinker`, not bench hardware: stand, node board, antenna, lamp, servo, arm, sausage in 2 clips; 16 solids | 233.0 x 110.0 x 322.0 |
+
+The models of the discontinued Waveshare ESP32-C6-Touch-LCD-1.47 and its parts
+are in [discontinued/](discontinued/README.md).
+
 ## Licence
 
 The models and renders are under CC BY-NC-SA 4.0

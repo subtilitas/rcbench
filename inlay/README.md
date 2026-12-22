@@ -138,6 +138,13 @@ elements, places and depths. The hash holds `box=W,L,H`, `floor`, `wall`,
 tray, `w`, `l` and `h` for the free shapes only) and `a=1` for the arrange
 screen.
 
+An element whose kind the catalogue does not hold is left out of the design.
+The setup screen then shows one line in the page's language that gives the count
+and the names of the left-out elements (`goneOne` and `goneMany` in
+`src/i18n.ts`). The stored design is overwritten with the first change the user
+makes, not before. The kind `c6147` of the discontinued C6-1.47 node has a name
+in both languages; any other kind shows as its id, cut at 40 characters.
+
 ## Elements
 
 `tools/inlay_catalogue.py` writes the elements from the models in
@@ -152,7 +159,6 @@ device lies with its bottom face down and its display, if it has one, up.
 | Power node, INA228 case | bottom plate, frame and display bezel; INA228 module, buck converter and display board lie inside | 92.4 x 59.4 | 28.0 |
 | INA228 XT90 module case | printed shell with rounded walls, 4 standoffs and 4 M3 screws; INA228 module with its 2 XT90 connectors, standing above the shell | 86.1 x 54.6 | 19.4 |
 | Angle node, 1.85in | case with its flexures; clip under the case; 1.85in touch display board lies inside, glass flush with the rim | 60.6 x 60.5 | 34.5 |
-| C6-1.47 node | case; clip under the case; ESP32-C6 touch display board lies inside, its top 0.4mm over the case's rim in the models | 31.0 x 51.0 | 31.9 |
 | Display node box | box and lid (the display board lies inside) | 60.8 x 102.2 | 17.8 |
 | Display node box with XT60 seat | box with the XT60 seat and lid (the display board lies inside) | 60.8 x 106.6 | 24.4 |
 | Balance node box | box and lid (board and cell lie inside) | 50.3 x 50.6 | 9.9 |
@@ -191,14 +197,13 @@ How the outlines are made:
   so the panel adds no height.
 - A part that lies inside the outline adds its height only: the vertex box
   of its STEP file must lie inside the outline's box, in the frame of the
-  element's STL files (the display boards of the 1.85in and C6-1.47 nodes, the Dial with its ring
-  nut, the INA228 node's layout).
-- The clips of the angle node and the C6-1.47 node are part of the
-  element; they lie under the case and add 13.2mm and 13.2mm of height.
-  Their silhouettes lie inside the cases' outlines: the clip's vertices
-  reach 29.8mm from the 1.85in node's center, the case's reach 29.8mm.
-  The light pipes of both cases sit in bores of the case wall; their
-  places are not in the models and they add no outline.
+  element's STL files (the display board of the 1.85in node, the Dial with
+  its ring nut, the INA228 node's layout).
+- The clip of the angle node is part of the element; it lies under the case
+  and adds 13.2mm of height. Its silhouette lies inside the case's outline:
+  the clip's vertices reach 29.8mm from the node's center, the case's reach
+  29.8mm. The light pipe of the case sits in a bore of the case wall; its
+  place is not in the models and it adds no outline.
 - The INA228 XT90 case is `casing/ina228_xt90_case_assembly.stl`, written
   by `tools/inlay_assembly_stl.py`: the 17 solids of
   `casing/ina228_xt90_case.step` and the module `pcb/ina228_xt90.step`

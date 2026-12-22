@@ -105,6 +105,8 @@ TEST_CASE(auto_programs_both_end_points_to_the_goal_and_ends_safe)
      * it; the rig's stops at 700us and 2300us leave both sides free. */
     CHECK_EQ(ra.cmd_lo, 950u);
     CHECK_EQ(ra.cmd_hi, 2050u);
+    /* Every move by the ramp: 25us from one pulse to the next at most. */
+    CHECK(ra.jump <= 25u);
     CHECK(strstr(ra.report, "Low end:        free to 950us") != NULL);
     CHECK(strstr(ra.report, "High end:       free to 2050us") != NULL);
     /* The bench's range widened to the margin's, named on the report. */
@@ -181,7 +183,7 @@ TEST_CASE(auto_on_the_filtered_imu_waits_for_its_settle_and_passes)
     CHECK(strstr(ra.report, "PASS") != NULL);
     CHECK(strstr(ra.report, "IMU X+") != NULL);
     char want[96];
-    snprintf(want, sizeof(want), "within %ums of the command",
+    snprintf(want, sizeof(want), "within %ums after the move",
              (unsigned)(SERVO_RAUTO_MOVE_MS + 78u * 150u
                         + SERVO_RAUTO_CREEP_MS
                         + SERVO_SETTLE_WIN_DEFAULT_MS));
@@ -197,7 +199,7 @@ TEST_CASE(auto_on_the_filtered_imu_waits_for_its_settle_and_passes)
     servo_screen_set_imu_settle(7000u);
     ra_hold_start();
     ra_run_out();
-    CHECK(strstr(ra.report, "within 3000ms of the command") != NULL);
+    CHECK(strstr(ra.report, "within 3000ms after the move") != NULL);
 }
 
 /* A STOP during AUTO (servo_screen_cancel_arm(), the panel's STOP stamp
@@ -463,6 +465,160 @@ TEST_CASE(another_angle_source_drops_the_zero_and_ends_auto)
     CHECK(!servo_screen_rauto_running());
 }
 
+/* servo_screen_core_int.h, whose layout macros this file's rig has too. */
+bool svs_command(float deg);
+uint16_t svs_out_us(void);
+
+/* START on a bench ARMED with the servo held off the center: the run ramps
+ * back from that pulse, no jump. */
+TEST_CASE(a_start_from_a_held_pulse_ramps_from_it)
+{
+    for (int seen = 0; seen < 2; ++seen) {
+        ra_setup(true, true);
+        if (seen) {
+            /* A measured angle on show: the dial follows it, and the pulse
+             * on the output is the one commanded. */
+            servo_screen_feedback(1500u, 0.1f, true);
+        }
+        CHECK(svs_command(45.0f));
+        ra_ms(200u);
+        const uint16_t held = ra.cmd;
+        CHECK(held > 1600u || held < 1400u);
+        CHECK_EQ(svs_out_us(), held);
+        ra.jump = 0u;
+        ra_hold_start();
+        CHECK(servo_screen_rauto_running());
+        CHECK_EQ(ra.arms, 0u);
+        ra_run_out();
+        CHECK(strstr(ra.report, "PASS") != NULL);
+        CHECK(ra.jump > 0u && ra.jump <= 25u);
+        servo_screen_feedback(0u, 0.0f, false);
+    }
+}
+
+/* PULSE CENTER typed on the hub's list as 1504us, RUDDER AUTO after it. */
+static void center_1504(void)
+{
+    enum { ROW_CENTER = 4 };        /* servo_rig.h, HL_CENTER */
+    static const ui_key_t k_key[5] = {
+        UI_KEY_1, UI_KEY_5, UI_KEY_0, UI_KEY_4, UI_KEY_OK,
+    };
+    go(SERVO_FN_HUB);
+    screen_tap(SV_FOOT_SET_X, SV_FOOT_Y);
+    ui_setlist_t *sl = (ui_setlist_t *)servo_screen_list();
+    ui_setlist_scroll_to(sl, ROW_CENTER);
+    const gfx_rect_t r = ui_setlist_row_part(sl, ROW_CENTER,
+                                             UI_SL_PART_VALUE);
+    screen_tap(r.x + r.w / 2, r.y + r.h / 2);
+    ui_keypad_t kp;
+    memset(&kp, 0, sizeof(kp));
+    ui_keypad_open(&kp, SV_OV_AREA, "", "", 0.0f, 0.0f, 1.0f, 2);
+    for (size_t i = 0; i < sizeof(k_key) / sizeof(k_key[0]); ++i) {
+        const gfx_rect_t c = ui_keypad_key_rect(&kp, k_key[i]);
+        screen_tap(c.x + c.w / 2, c.y + c.h / 2);
+    }
+    go(SERVO_FN_RAUTO);
+    ra_ms(100u);
+}
+
+/* A frame that moved the pulse and no line of the box repaints the parts
+ * the angle moves and not the card; and every line that changes in a run, the
+ * pulse in it included, changes the signature the card is repainted on.  At
+ * PULSE CENTER 1504us the search passes the end pulse between two positions
+ * and goes back to the center for the hold: the pulse alone changes then. */
+TEST_CASE(a_ramps_pulse_repaints_no_card_of_auto)
+{
+    for (int k = 0; k < 2; ++k) {
+        ra_setup(true, true);
+        if (k) {
+            ra.armed = false;
+            servo_screen_set_armed(false);
+            ra_ms(40u);
+            center_1504();
+            ra.armed = true;
+            servo_screen_set_armed(true);
+            ra_ms(100u);
+        }
+        ra_hold_start();
+        CHECK(servo_screen_rauto_running());
+        char was[5][128];
+        memset(was, 0, sizeof(was));
+        uint32_t sig = rauto_sig() + 1u;
+        unsigned moved = 0u, changed = 0u;
+        bool to_1504 = false;
+        while (servo_screen_rauto_running()) {
+            const uint16_t cmd = ra.cmd;
+            scr->render(&cv, 0);
+            for (size_t i = 0; i < (size_t)W * H; ++i) {
+                fb[i] = (gfx_color_t)0x0821u;
+            }
+            ra_ms(10u);
+            to_1504 = to_1504 || ra.cmd == 1504u;
+            bool same = true;
+            for (int l = 0; l < 5; ++l) {
+                char b[128];
+                (void)rauto_line(l, b, sizeof(b));
+                same = same && strcmp(b, was[l]) == 0;
+                snprintf(was[l], sizeof(was[l]), "%s", b);
+            }
+            const uint32_t now = rauto_sig();
+            if (!same) {
+                CHECK(now != sig);
+                ++changed;
+            }
+            if (same && now == sig && ra.cmd != cmd
+                && servo_screen_rauto_running()) {
+                scr->render(&cv, 0);
+                /* ZERO's and RESET MAX's row, which only a whole card paints:
+                 * the angle moves the readout and the side view. */
+                for (int x = ZERO_X; x <= RESET_X; ++x) {
+                    CHECK(fb[(size_t)SV_RUD_ZERO_Y * W + (size_t)x]
+                          == (gfx_color_t)0x0821u);
+                }
+                ++moved;
+            }
+            sig = now;
+        }
+        CHECK(moved > 100u);
+        CHECK_EQ(to_1504, k != 0);
+        CHECK(changed > 100u);
+        ra_ms(100u);
+        CHECK(strstr(ra.report, "PASS") != NULL);
+    }
+}
+
+/* STOP RUN on the way back after the verify pass: every output off, SAFE,
+ * PASS and its values on the box, the third line saying how it ended, and
+ * the bench's range widened as after any PASS. */
+TEST_CASE(a_stop_run_on_the_way_back_keeps_autos_pass)
+{
+    for (int de = 0; de < 2; ++de) {
+        ra_setup(true, true);
+        ui_text_set_language(de ? UI_LANG_DE : UI_LANG_EN);
+        ra_hold_start();
+        while (servo_screen_rauto_running()
+               && servo_screen_rauto_phase() != SERVO_RAUTO_PH_RETURN) {
+            ra_ms(1u);
+        }
+        CHECK(servo_screen_rauto_running());
+        const unsigned offs = ra.offs;
+        screen_tap(SV_RA_START_X, SV_RA_START_Y);
+        CHECK(!servo_screen_rauto_running());
+        ra_ms(500u);
+        CHECK_EQ(ra.offs, offs + 1u);
+        CHECK(!ra.armed);
+        CHECK(strstr(ra.report, de ? "BESTANDEN\n" : "PASS\n") != NULL);
+        CHECK(strstr(ra.report, de ? "das Ergebnis gilt"
+                                   : "the result stands") != NULL);
+        char b[128];
+        (void)rauto_line(1, b, sizeof(b));
+        CHECK(strstr(b, ">") != NULL);      /* RA_SET: before > after */
+        CHECK(strstr(rauto_line(2, b, sizeof(b)), TR(SV_LIM_CUT)) != NULL);
+        CHECK(strstr(b, "950-2050us") != NULL);
+        ui_text_set_language(UI_LANG_EN);
+    }
+}
+
 /* The rotary knob turned both ways while AUTO holds an end pulse, on
  * RUDDER with the box shown: no POSITION but AUTO's own, the end pulse
  * stays, and the run passes. */
@@ -473,9 +629,9 @@ TEST_CASE(the_knob_moves_nothing_while_auto_runs)
     bool there = false;
     for (int i = 0; i < 400000 && servo_screen_rauto_running(); ++i) {
         ra_ms(1u);
-        if (servo_screen_rauto_phase() == SERVO_RAUTO_PH_SETTLE
+        if (servo_screen_rauto_phase() == SERVO_RAUTO_PH_MOVE
             && (ra.cmd == 1000u || ra.cmd == 2000u)) {
-            there = true;
+            there = true;           /* the ramp's last pulse is out */
             break;
         }
     }
@@ -919,6 +1075,9 @@ int main(void)
     RUN(a_supply_set_anew_outside_a_session_ends_auto);
     RUN(with_user_logs_off_auto_hands_the_logger_nothing);
     RUN(another_angle_source_drops_the_zero_and_ends_auto);
+    RUN(a_start_from_a_held_pulse_ramps_from_it);
+    RUN(a_ramps_pulse_repaints_no_card_of_auto);
+    RUN(a_stop_run_on_the_way_back_keeps_autos_pass);
     RUN(the_knob_moves_nothing_while_auto_runs);
     RUN(a_stop_during_the_pulse_write_offers_restore_and_names_the_backup);
     RUN(on_the_carrier_auto_off_the_port_names_the_port);

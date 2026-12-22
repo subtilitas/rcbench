@@ -14,16 +14,14 @@
  * SHUNT) go to node_set.c; LANG and LENGTH go there too, LANG to be kept
  * and LENGTH for CONFIG's 32-byte form, and to the role.
  *
- * The unbind (node_unbind(), the latch's key held 10s: PWR on the Waveshare
- * 1.85, BOOT on the Waveshare C6-1.47): the
+ * The unbind (node_unbind(), the Waveshare 1.85's PWR key held 10s): the
  * next turn of the loop sends STATUS with RCNODE_ST_UNBIND at once and
  * ends the link UNBIND_MS later; advertising goes on.
  *
  * A board that is always on (NODE_BOARD_ALWAYS_ON, the display node) runs
  * no sleep policy: it neither sleeps when idle nor switches itself off on
  * its cell, and it refuses SLEEP from CONTROL and the console.  OFF is
- * taken.  The touch-face boards (the Waveshare 1.85 and C6-1.47) are always
- * on as well, and their own power
+ * taken.  The Waveshare 1.85 is always on as well, and its own power
  * (node_ws185_pwr.c) takes the cell's reading each second for its cutoff
  * and AUTO OFF, and takes OFF.
  *
@@ -163,7 +161,7 @@ static void deep_sleep(bool timer)
 /**
  * @brief Leave: the display node's LED strip and the C6-Zero's LED dark,
  *        the link ends, the sensor to its lowest current, then deep
- *        sleep.  Does not return, except on the touch-face boards, whose
+ *        sleep.  Does not return, except on the touch-face board, whose
  *        off is node_ws185_off().
  *
  * @param act NODE_SLEEP or NODE_OFF.

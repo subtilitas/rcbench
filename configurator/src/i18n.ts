@@ -129,10 +129,6 @@ const S = {
   vPnZero: ['ESP32-C6-Zero on its own LiPo cell', 'ESP32-C6-Zero an einer eigenen LiPo-Zelle'],
   vPnDisp: ['Display node: LCDWIKI ES3C28P, powered from the pack', 'Anzeigemodul: LCDWIKI ES3C28P, aus dem Pack versorgt'],
   vPnRound: ['Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundes Modul: Waveshare ESP32-S3-Touch-LCD-1.85'],
-  vPnC6147: ['C6-1.47 node: Waveshare ESP32-C6-Touch-LCD-1.47', 'C6-1.47-Modul: Waveshare ESP32-C6-Touch-LCD-1.47'],
-  vAn: ['Angle node board', 'Platine des Winkelmoduls'],
-  vAnRound: ['Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundes Modul: Waveshare ESP32-S3-Touch-LCD-1.85'],
-  vAnC6147: ['C6-1.47 node: Waveshare ESP32-C6-Touch-LCD-1.47', 'C6-1.47-Modul: Waveshare ESP32-C6-Touch-LCD-1.47'],
   vServo: ['Servo power', 'Servoversorgung'],
   vSExt: [
     'A: an external supply: a 2S LiPo battery or another source suitable for the servo',
@@ -364,7 +360,6 @@ const S = {
   nodeSubZero: ['ESP32-C6-Zero', 'ESP32-C6-Zero'],
   nodeSubDisp: ['LCDWIKI ES3C28P', 'LCDWIKI ES3C28P'],
   nodeSubRound: ['ESP32-S3-Touch-LCD-1.85', 'ESP32-S3-Touch-LCD-1.85'],
-  nodeSubC6147: ['ESP32-C6-Touch-LCD-1.47', 'ESP32-C6-Touch-LCD-1.47'],
   pad: ['pad', 'Pad'],
   term: ['terminal', 'Klemme'],
   between: ['between {a} and {b}', 'zwischen {a} und {b}'],

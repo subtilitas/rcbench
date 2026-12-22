@@ -15,9 +15,9 @@ release, "Keep settings" off and the Core2350B (see "Advanced mode").
 | --- | --- | --- | --- |
 | Install or update the panel | panel | ESP32-P4, Web Serial | Task, Connect, Check, Write, Done |
 | Install the IOmcu | IOmcu on the Waveshare RP2350-CAN, IOmcu on the rbmod carrier, IOmcu on the rsn9 carrier | RP2350, WebUSB | Task, Board, Connect, Check, Write, Done |
-| Set up a wireless device | display node, servo node, 1.85 round node, M5Stack Dial, Dial on the K518, power node, balance node, C6-1.47 node | ESP32-S3, ESP32-C6, Web Serial | Task, Board, Connect, Check, Write, Done |
+| Set up a wireless device | display node, servo node, 1.85 round node, M5Stack Dial, Dial on the K518, power node, balance node | ESP32-S3, ESP32-C6, Web Serial | Task, Board, Connect, Check, Write, Done |
 | Repair the panel's C6 radio | C6 radio over header H4 and a USB-to-UART adapter | ESP32-C6, Web Serial | Task, Prepare, Connect, Check, Write, Done |
-| Write a file of my own (Advanced only) | all 15 boards, the local file preselected | each board's chip and link | Task, Board, Connect, Check, Write, Done |
+| Write a file of my own (Advanced only) | all 14 boards, the local file preselected | each board's chip and link | Task, Board, Connect, Check, Write, Done |
 
 In Advanced the IOmcu task also lists the rsn9 carrier's console image and
 the Core2350B.
@@ -68,7 +68,7 @@ bound panel there (namespace `dial`, key `panel`).
 | M5Stack Dial | the Dial keeps its settings and its binding; a Dial never bound shows NOT BOUND and is bound on the panel, SETUP > WIRELESS > DIAL | the Dial shows NOT BOUND; bind it on the panel, SETUP > WIRELESS > DIAL |
 | Display node, power node | a node bound before stays bound: the panel binds a node by its address, kept in SETUP; a node never bound is bound on the panel, SETUP > WIRELESS > POWER NODE | the same |
 | Balance node | as the power node, SETUP > WIRELESS > BALANCE NODE | the same |
-| 1.85 round node, C6-1.47 node | as the power node, SETUP > WIRELESS > ANGLE NODE in the angle role, POWER NODE in the power role | the same |
+| 1.85 round node | as the power node, SETUP > WIRELESS > ANGLE NODE in the angle role, POWER NODE in the power role | the same |
 | Panel, IOmcu, rbmod carrier, C6 radio | the start of the bench or the C6 radio's version on the console | the same |
 
 The line carries `data-kept="nvs"` when the write left an nvs partition
@@ -77,8 +77,7 @@ on the board and `data-kept="none"` otherwise.
 ## Board check
 
 The boot ROM reports the chip only: a Dial and a display node are both
-ESP32-S3; a power node, a balance node, a C6-1.47 node and the C6 radio are all
-ESP32-C6.
+ESP32-S3; a power node, a balance node and the C6 radio are all ESP32-C6.
 After a connect, Check reads what an ESP32 board runs and holds it to the
 chosen board. The row "Installed" shows one of 3 results:
 
@@ -132,7 +131,7 @@ repository's sources:
 | Dial on the K518 (`dial-k518`) | ESP32-S3 | `rcbench-dial` | 5 | `firmware/dial`, `sdkconfig.k518` |
 | node-pwr | ESP32-C6 | `rcbench-node` | 2 | `firmware/node` |
 | node-bal | ESP32-C6 | `rcbench-node` | 3 | `firmware/node`, `sdkconfig.balance` |
-| C6-1.47 node (`node-c6147`) | ESP32-C6 | `rcbench-node` | 7 | `firmware/node`, `sdkconfig.c6147` |
+| C6-1.47 node (`node-c6147`), discontinued | ESP32-C6 | `rcbench-node` | 7 | older releases only |
 | c6 | ESP32-C6 | `network_adapter` | none | esp_hosted `slave/`, `tools/c6_image.py` |
 
 What each chip tells:
@@ -145,12 +144,13 @@ What each chip tells:
   apart by the record. The display node (4), the servo node (0) and the
   round node (6) are told apart by the record only; a display node of a
   release before v0.23.13 has none.
-- ESP32-C6: C6 radio and sensor node apart by project. The C6-1.47 node
-  carries a role record from its first build, so a head without one is not
-  that node. The power node (2), the balance node (3) and the C6-1.47 node
-  (7) are told apart by the record only: a node firmware without one
-  (releases before v0.23.13) gives "cannot tell" on the power or balance
-  node, and "another device: Power node or Balance node" on the C6 radio.
+- ESP32-C6: C6 radio and sensor node apart by project. The power node (2)
+  and the balance node (3) are told apart by the record only: a node
+  firmware without one (releases before v0.23.13) gives "cannot tell" on
+  the power or balance node, and "another device: Power node or Balance
+  node" on the C6 radio. Kind 7 is the C6-1.47 node (Waveshare
+  ESP32-C6-Touch-LCD-1.47), which is discontinued: the page lists no image
+  for it and names it as another device on every ESP32-C6 board.
 - RP2350: not read. The IOmcu images of the RP2350-CAN module, the rbmod
   carrier, the rsn9 carrier and the Core2350B all carry the program name `rcbench-iomcu`
   (pico-sdk's `bi_program_name` from the CMake target), so the binary info
@@ -168,7 +168,7 @@ open.
 
 | Advanced adds | Where |
 | --- | --- |
-| "Write a file of my own": all 15 boards, the local file preselected | Task, Board |
+| "Write a file of my own": all 14 boards, the local file preselected | Task, Board |
 | The rsn9 carrier's console image, release image or local file: any host on its USB port writes every link page ([Safety](../docs/Safety.md#the-rsn9-console-image)) | Board of the IOmcu task and of "Write a file of my own" |
 | The Core2350B, local file only | Board of the IOmcu task and of "Write a file of my own" |
 | A board no release carries, with the local file preselected | Board |
@@ -240,7 +240,6 @@ same site (see "How releases reach the page").
 | Dial on the Guition JC3636K518C (K518) | ESP32-S3 | Web Serial | `rcbench-dial-k518-merged-<version>.bin` | 0x0 |
 | Power node | ESP32-C6 | Web Serial | `rcbench-node-pwr-merged-<version>.bin` | 0x0 |
 | Balance node | ESP32-C6 | Web Serial | `rcbench-node-bal-merged-<version>.bin` | 0x0 |
-| C6-1.47 node, Waveshare ESP32-C6-Touch-LCD-1.47 | ESP32-C6 | Web Serial | `rcbench-node-c6147-merged-<version>.bin` | 0x0 |
 | C6 radio of the panel, over header H4 and a USB-to-UART adapter ([C6](../docs/C6.md)) | ESP32-C6 | Web Serial | `rcbench-c6-merged-<esp_hosted version>.bin` | 0x0 |
 
 Every ESP image is a merged image: the bootloader, the partition table and
@@ -678,14 +677,8 @@ the system setting.
   release that publishes their merged images; for a release before it the
   boards are disabled in simple mode. A write of these three boards from the
   page has not run on hardware.
-- The C6-1.47 node is listed from the release that publishes its merged
-  image; for a release before it the board is disabled in simple mode. A
-  write of this board from the page has not run on hardware.
-- The C6-1.47 node's ESP32-C6FH8 carries 8MB of flash in the package; the
-  image header names the 8MB (`sdkconfig.c6147`) and the page keeps it. The
-  USB-C socket is the chip's USB Serial/JTAG (USB ID 303A:1001). A board
-  without rcbench firmware needs BOOT (GPIO9) held while the cable goes in;
-  the RST key restarts a running board.
+- The C6-1.47 node is discontinued. A release that still holds
+  `rcbench-node-c6147-merged-<version>.bin` loads without a row for it.
 - On the Guition JC3636K518C (K518) the cable's plug orientation decides
   whether the browser lists the port of the board's ESP32-S3; the other
   orientation reaches an ESP32-U4WDH behind a CH340 bridge, which the page

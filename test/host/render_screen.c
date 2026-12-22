@@ -3217,10 +3217,6 @@ static void pose_upd(const char *view)
             /* The Waveshare 1.85 node bound as the power node. */
             pn->row = DEVUPD_ROW_READY;
             pn->board = UPD_DEV_BOARD_WS185;
-        } else if (strcmp(view, "updates-node-c6147") == 0) {
-            /* The Waveshare C6-1.47 node bound as the power node. */
-            pn->row = DEVUPD_ROW_READY;
-            pn->board = UPD_DEV_BOARD_C6147;
         } else if (strcmp(view, "updates-node-progress") == 0) {
             pn->phase = DEVUPD_SEND;
             pn->percent = 42u;
@@ -4554,6 +4550,89 @@ static void pose_ends(rx_pass_feed_t *p)
 }
 
 /**
+ * @brief RECEIVER's MAPPING tab on the RP2350-CAN board: four servo PWM outputs,
+ *        three of them mapped; -list one output's list open; -full 8 outputs
+ *        with the widest names and channels on an ARMED bench; -none no
+ *        servo PWM output; -unread no binding from the IOmcu;
+ *        -odd pages that describe none; -arming ARM held for 1s.
+ * @param view The golden's name.
+ */
+static void pose_analyser_map(const char *view)
+{
+    const uint16_t brd = OUTBIND_BOARD_PICO_HEADER;
+    const bool full = strcmp(view, "analyser-map-full") == 0;
+    static const uint8_t few[] = { 0u, 1u, 2u, 13u };
+    rx_pass_feed_t p;
+    outbind_t b;
+
+    memset(&p, 0, sizeof(p));
+    p.up = true;
+    p.has_page = true;
+    p.known = true;
+    p.armed = full;
+    outbind_init(&b);
+    outbind_set_board(&b, brd);
+    outbind_set_proto(&b, proto_named("SERVO PWM"));
+    if (full) {
+        unsigned n = 0u;
+
+        for (uint8_t i = outbind_pin_count(brd); i > 0u && n < 8u; --i) {
+            n += outbind_toggle(&b, (uint8_t)(i - 1u)) ? 1u : 0u;
+        }
+    } else if (strcmp(view, "analyser-map-none") != 0) {
+        for (unsigned i = 0u; i < sizeof(few); ++i) {
+            (void)outbind_toggle(&b, outbind_index_of(brd, few[i]));
+        }
+    }
+    outputs_screen_set_binding(&b);
+    const bool odd = strcmp(view, "analyser-map-odd") == 0;
+    if (odd || strcmp(view, "analyser-map-unread") == 0) {
+        static bind_reading_t r;
+
+        r.bind = b;
+        r.state = odd ? BIND_READ_ODD : BIND_READ_NONE;
+        outputs_screen_set_reading(&r);
+    }
+    if (strcmp(view, "analyser-map-arming") == 0) {
+        p.enabled = true;
+        p.want_on = true;
+        p.state = (uint8_t)LINK_RXP_LIVE;
+    }
+    settings_set_armed(NULL);
+    for (unsigned k = 0u; k < 16u; ++k) {
+        settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
+        if (full && k < 8u) {
+            (void)rxp_map_set(k, (uint16_t)(16u | LINK_RP_MAP_REVERSE));
+        }
+    }
+    if (!full) {
+        (void)rxp_map_set(0u, 1u);
+        (void)rxp_map_set(1u, 2u);
+        (void)rxp_map_set(2u, (uint16_t)(3u | LINK_RP_MAP_REVERSE));
+    }
+    settings_set_armed(router_armed);
+    rxp_ui_feed(&p);
+    ui_router_tick(0.02f);
+    tap(AN_TAB_X(2), UI_BAND_H + IN_TAB_Y);
+    if (strcmp(view, "analyser-map-list") == 0) {
+        /* GPIO 1's face, the first row's second. */
+        tap(560, UI_BAND_H + 132);
+    }
+    if (strcmp(view, "analyser-map-arming") == 0) {
+        const gfx_rect_t a = ui_footer_rect(UI_FOOTER_SETTINGS);
+        const touch_event_t d = { TOUCH_EVENT_DOWN,
+                                  { 1, (int16_t)(a.x + 60),
+                                    (int16_t)(UI_BAND_H + a.y + 20), 40 },
+                                  0u };
+
+        ui_router_event(&d);
+        for (int i = 0; i < 50; ++i) {
+            ui_router_tick(0.02f);
+        }
+    }
+}
+
+/**
  * @brief The RECEIVER views that act on the screen once it is on top:
  *        analyser-raw-ppm and -ppm16 open RAW DATA, analyser-rbmod-ports the port list open, -stopped the line parked
  *        after a stop, -held the OPEN refused for a port another page holds.
@@ -4568,11 +4647,15 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         return;
     }
     render_rxsup_pose(view);
+    if (strncmp(view, "analyser-map", 12) == 0) {
+        pose_analyser_map(view);
+        return;
+    }
     if (strncmp(view, "analyser-raw-ppm", 16) == 0) {
         /* RAW DATA of the PPM bus, fed by render_rxbus_pose(): the widths of
          * the last frame. */
         ui_router_tick(0.02f);
-        tap(IN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
+        tap(AN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
         return;
     }
     memset(&f, 0, sizeof(f));
@@ -4631,7 +4714,7 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         ui_router_tick(0.02f);
         if (strncmp(view, "analyser-pass-armed", 19) != 0
             && strstr(view, "-ch") == NULL) {
-            tap(IN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
+            tap(AN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
         }
         return;
     }
@@ -4667,7 +4750,7 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         f.dropped = 7u;
         analyser_screen_feed(&f);
         ui_router_tick(0.02f);
-        tap(IN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
+        tap(AN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
         return;
     }
     if (strcmp(view, "analyser-raw-long-rbmod") == 0) {
@@ -4687,7 +4770,7 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         f.lost = 2u;
         analyser_screen_feed(&f);
         ui_router_tick(0.02f);
-        tap(IN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
+        tap(AN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
         return;
     }
     if (strcmp(view, "analyser-raw-lineerr") == 0) {
@@ -4700,7 +4783,7 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         f.lost = 2u;
         analyser_screen_feed(&f);
         ui_router_tick(0.02f);
-        tap(IN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
+        tap(AN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
         return;
     }
     if (strcmp(view, "analyser-silent") == 0) {

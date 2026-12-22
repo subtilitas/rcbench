@@ -925,8 +925,9 @@ link 4.31 the IOmcu holds the OFF of a supply a programming port holds for the p
 10000ms at most, and refuses the port's ON after it ([Safety, A programming port's
 supply](docs/Safety.md#a-programming-ports-supply); `test_supply_hold`, `test_prog_supply`,
 `test_prog_supply_link`, `test_prog5v_box`, `test_kst_port_cut`, `test_hitec_port_cut`); the
-automatic test's and the limit run's error ends ask SAFE (`servo_test_abort_error()`,
-`servo_limrun_why_error()`; `test_servo_error_safe`, `test_servo_limrun_error`).
+automatic test's error ends and every abort and FAIL of the limit run ask SAFE
+(`servo_test_abort_error()`, `servo_limrun.c`'s `finish()`; `test_servo_error_safe`,
+`test_servo_limrun_error`).
 
 The panel's error sites in `panel_supply.c`, `panel_limit.c`, `panel_sense.c`, `panel_log.c`
 and `panel_services.c` apply the rule through `shared/safety/error_sites.c` and
@@ -1690,7 +1691,7 @@ image the row picks for each board, the check of the board, chip and kind
 before the first byte at every mismatch, the asset's name and card path
 at the widest version, a release without its `SHA256SUMS` line, and the
 version, size and signature checks (`test_devimg_board`); the row's and
-the step's DISPLAY NODE, 1.85 NODE and C6-1.47 NODE names and the band's
+the step's DISPLAY NODE and 1.85 NODE names and the band's
 names in both languages, each in its field (`test_upd_dev`); the
 board kept over the update's hold, a reconnect with INFO unread and a bind
 of the same address, with the owed display update kept, and cleared with
@@ -1823,24 +1824,17 @@ ZERO as a tap, the boot screen's SETUP button as the only way into SETUP,
 the SETUP hub of 4 tiles per role with lists, popup lists,
 the keypad and a 3-page keyboard, UNSAVED CHANGES, CALIBRATE's step
 screens with BACK and NEXT, the update and the latch's messages as popups
-with OFF and KEEP ON taps. `test_nui` holds the parts on every board's
-frame (targets of 7.2mm or more, the safe shape, the gesture: tap on
-release, 10px drag, repeat); `test_node_bui` holds every screen in English
+with OFF and KEEP ON taps. `test_nui` holds the parts on the
+round frame (targets of 7.2mm or more, the safe shape, the gesture: tap on
+release, 10px drag); `test_node_bui` holds every screen in English
 and German inside radius 174, every target 56px or more, no overlap, no
 cut text, BACK as the bottom left target of every screen with a way back,
 the boot screen's content; `test_node_bui_nav` every path through the
 screens, SETUP offered for the 10s and opened from the boot button alone,
 an open SETUP surviving a link, no hidden zone, hold or swipe, the taps on
 ZERO and RESET, the keypad's ranges, the keyboard, SAVE, CALIBRATE's
-steps and the power popup's answers. The Waveshare ESP32-C6-Touch-LCD-1.47
-shows the same screens on its 172 x 320 frame ([docs/Nodes-c6147.md](docs/Nodes-c6147.md)):
-targets of 70px (7.2mm), BACK as the strip's first button, `-` and `+`
-for SHUNT and LENGTH, `<` `>` `-` `+` for NAME; turned to 320 x 172, the
-boot screen, the ANGLE home and the popups. `test_node_bui` holds every
-screen on both of its frames, `test_node_bui_nav` its BACK, steppers, NAME
-and turns. `render_rnode.py --check` holds 52 committed screens of the
-1.85, 49 of the C6-1.47 upright, 25 turned and 5 with USB-C BOTTOM per
-language. The images
+steps and the power popup's answers. `render_rnode.py --check` holds 52
+committed screens per language. The images
 build. One mutex serializes drawing with the boot face drawn
 before it, touches reach the latch as activity, and the strip gets its
 all-off frame before the latch is released.
@@ -1890,8 +1884,7 @@ the stale point; the zero the frame's angles, across the ±180° wrap, its
 generation raised by ZERO, CLEAR ZERO, a bind, an unbind and OFF; no
 angle handed out while the frame flags NODE AXIS too steep, and the first
 level frame after a steep stretch seeding NODE FILTER; NODE
-FILTER held to 1 to 50 and seeded on each link, on the 1.85 and the
-C6-1.47). The servo runs read it as the IMU's (`test_servo_node_source`:
+FILTER held to 1 to 50 and seeded on each link). The servo runs read it as the IMU's (`test_servo_node_source`:
 RUDDER AUTO passes on the node's settle rule, NODE SETTLING TIME 1.0s and
 NODE PRECISION 0.20° in place of the IMU's, the node's filter settle in
 the wait and the IMU's not, the report naming `NODE Y-`; RUDDER's zero
@@ -2146,6 +2139,16 @@ and PULSE MAX; on the programming port after a read session, from the servo's NE
 own PULSE LOWER and PULSE UPPER, refused before any drive when those lie outside PULSE MIN
 to PULSE MAX. SERVO PULSES at 1000-2000 writes PULSE LOWER and PULSE UPPER to 1000.0 and
 2000.0us in that read session.
+
+LIMIT RUN and RUDDER AUTO command every move as a ramp, the larger half of PULSE MIN to MAX
+in 1.0s and at most 500us in 1.0s
+(`shared/servo/servo_ramp.c`, `test_servo_ramp`, `test_servo_limrun_ramp`,
+`test_servo_rauto_ramp`; on the pin of a servo node's port in `test_servo_node_start`, on
+the programming port of the panel in `test_servo_rauto_kst`), with the times that wait for
+the servo counted from the ramp's end; a STOP, a FAIL and every error end the pulse where it
+stands. A STOP on the return after the last measurement keeps the verdict, and a lost angle
+source ends nothing there. The servo's own move to PULSE CENTER at an ARM is not ramped. TEST commands steps
+with every angle source.
 
 It reads the INA3221 and nothing else: with the PD mini or the model as the servo rail's
 meter it is refused before anything is driven, as it is on a rail under 3.0V in the last
@@ -2620,9 +2623,9 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1010 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1012 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
-`test_gfx_ring`, `test_gfx_rrect`,
+`test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
 `test_touch_merge_multi`, `test_inj_line_id`, `test_inj_emu`, `test_inj_multi`, `test_nav`,
 `test_nav_tiles`, `test_menu_openers`, `test_nav_alert`, `test_nav_mark`,
@@ -2686,7 +2689,7 @@ The host suite is 1010 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_plane`, `test_plane_run`, `test_plane_file`, `test_upd_layout`, `test_text`, `test_text_formats`,
 `test_openyge_frame`, `test_openyge_status`, `test_openyge_params`, `test_openyge_map`,
 `test_openyge_guard`, `test_openyge_session`, `test_openyge_session_write`, `test_openyge_file`,
-`test_analyser_supply`, `test_rxu_cfg`, `test_rxu_ring`, `test_rxu_edge`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_ppm_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_port_ppm`, `test_rx_link`, `test_rx_link_buses`, `test_rx_link_ppm`, `test_rx_link_rate`, `test_rx_link_frames`, `test_rx_rate_shown`, `test_rx_pass_sumd`, `test_rx_pass_bound`, `test_rx_pass_shown`, `test_rx_frames`, `test_rx_frames_page`, `test_rx_link_split`, `test_rx_link_script`, `test_rx_link_auto`, `test_rxbus`, `test_rxbus_ppm`, `test_rxbus_auto`, `test_ui_wrap`, `test_sumd`, `test_crsf`, `test_exbus`, `test_esc_profiles`, `test_esc_profile_family`, `test_rx_pass`, `test_rx_pass_page`, `test_rx_pass_line`, `test_rx_pass_pio`, `test_rx_pass_servo`, `test_rx_pass_scale`, `test_rx_pass_ppm`, `test_rx_pass_ppm_line`, `test_rx_pass_ppm_link`, `test_settings_sbus`, `test_outputs_fed`, `test_rx_pass_link`, `test_rx_pass_link_prop`, `test_rx_pass_link_edges`, `test_rx_pass_map`, `test_rx_pick`, `test_analyser_pass`, `test_analyser_pass_arm`, `test_analyser_pass_gaps`, `test_analyser_lanes`, `test_analyser_raw`, `test_band_rxpwm`, `test_outputs_screen_rx`, `test_servo_fed_gate`, `test_servo_link_bank`,
+`test_analyser_supply`, `test_rxu_cfg`, `test_rxu_ring`, `test_rxu_edge`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_ppm_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_port_ppm`, `test_rx_link`, `test_rx_link_buses`, `test_rx_link_ppm`, `test_rx_link_rate`, `test_rx_link_frames`, `test_rx_rate_shown`, `test_rx_pass_sumd`, `test_rx_pass_bound`, `test_rx_pass_shown`, `test_rx_frames`, `test_rx_frames_page`, `test_rx_link_split`, `test_rx_link_script`, `test_rx_link_auto`, `test_rxbus`, `test_rxbus_ppm`, `test_rxbus_auto`, `test_ui_wrap`, `test_sumd`, `test_crsf`, `test_exbus`, `test_esc_profiles`, `test_esc_profile_family`, `test_rx_pass`, `test_rx_pass_page`, `test_rx_pass_line`, `test_rx_pass_pio`, `test_rx_pass_servo`, `test_rx_pass_scale`, `test_rx_pass_ppm`, `test_rx_pass_ppm_line`, `test_rx_pass_ppm_link`, `test_settings_sbus`, `test_outputs_fed`, `test_rx_pass_link`, `test_rx_pass_link_prop`, `test_rx_pass_link_edges`, `test_rx_pass_map`, `test_rx_pick`, `test_analyser_map`, `test_prog_hold`, `test_analyser_pass`, `test_analyser_pass_arm`, `test_analyser_pass_gaps`, `test_analyser_lanes`, `test_analyser_raw`, `test_band_rxpwm`, `test_outputs_screen_rx`, `test_servo_fed_gate`, `test_servo_link_bank`,
 `test_esc_det`, `test_esc_stick_rules`, `test_esc_stick`, `test_esc_stick_hand`,
 `test_esc_stick_entry`, `test_esc_stick_tap`, `test_esc_stick_profile_timing`, `test_esc_stick_marker`, `test_ina228`, `test_ina3221`, `test_as5600`, `test_sense_sched`,
 `test_sense_parts`, `test_sense_map`, `test_sense_limit`, `test_sense_svc`,
@@ -2756,7 +2759,7 @@ The host suite is 1010 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_view_menu`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_grant`, `test_node_srv_pump`, `test_node_srv_bond`, `test_node_srv_bscr`, `test_node_srv_menu`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_pw`, `test_srv_win`, `test_log_node_cols`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_rio_prog`, `test_rio_prog_hitec`, `test_prog_node`, `test_rio_esc`, `test_rio_esc_yge`, `test_esc_wire_node`, `test_yge_panel_node`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_srvn_test`, `test_srvn_test_tab`, `test_srvn_test_ends`, `test_srvn_test_link`, `test_srvn_bus`, `test_srvn_bus_tab`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_srv_accept`, `test_srv_bond`, `test_srv_node_bond`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`, `test_srv_win_page`, `test_srv_thr`, `test_node_motor`, `test_motor_node_target`, `test_bench_pair_halts`, `test_rio_bind`, `test_outputs_node`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_view_menu`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_grant`, `test_node_srv_pump`, `test_node_srv_bond`, `test_node_srv_bscr`, `test_node_srv_menu`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_pw`, `test_srv_win`, `test_log_node_cols`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_rio_prog`, `test_rio_prog_hitec`, `test_prog_node`, `test_rio_esc`, `test_rio_esc_yge`, `test_esc_wire_node`, `test_yge_panel_node`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_srvn_test`, `test_srvn_test_tab`, `test_srvn_test_ends`, `test_srvn_test_link`, `test_srvn_bus`, `test_srvn_bus_tab`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_srv_accept`, `test_srv_bond`, `test_srv_node_bond`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`, `test_srv_win_page`, `test_srv_thr`, `test_node_motor`, `test_motor_node_target`, `test_bench_pair_halts`, `test_rio_bind`, `test_outputs_node`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -3321,7 +3324,7 @@ measurement, and on a C file under `shared/` or a core file under `protocols/` t
 neither of its two lists, is not compiled, or has no counters. CI runs `--check` on every
 event. The table per file is in the summary of each CI run and in its `coverage` artifact.
 `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1706 committed screenshots to the current render, 853 in English and the same 853 in German, and `render_ui.py --fit` fails on a string that
+1552 committed screenshots to the current render, 776 in English and the same 776 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.

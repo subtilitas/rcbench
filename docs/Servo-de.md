@@ -58,10 +58,58 @@ Text im Alarm; ein von RECEIVER gesetztes ARM bleibt. Der IOmcu lehnt außerdem 
 ab.
 
 Der Abstand zu diesem Ende ersetzt die 600µs. Der Strom wird in Fenstern von 50ms am zugeordneten INA3221-Kanal
-gemessen; jede Stellung dauert deshalb 250ms. Vor und nach jeder Suche
-bleibt das Servo 1000ms in der Mitte. Der Rückweg von einem 600µs
-entfernten Ende dauert bei 0,67µs/ms 900ms und muss vor der Messung des
-Grundstroms abgeschlossen sein.
+gemessen; jede Stellung dauert deshalb 250ms. Vor jeder Suche
+und vor jeder Sitzung fährt das Servo mit der Rampe unten in die Mitte und
+wird dort 1000ms gehalten, gezählt ab dem letzten Puls der Rampe: die
+Bewegung muss vor der Messung des Grundstroms abgeschlossen sein.
+
+#### Die Rampe der Fahrten eines Laufs
+
+LIMIT RUN und RUDDER AUTO fordern jede Fahrt als Rampe an: das Größere von
+PULS MITTE - PULS MIN und PULS MAX - PULS MITTE in 1,0s, höchstens 500us in
+1,0s (`shared/servo/servo_ramp.c`), an den Ausgängen des Prüfstands und am Port
+eines Servomoduls, mit jeder Winkelquelle. Ein auf das Ruder geklemmtes
+Winkelmodul wiegt 74g; nach einer Schätzung hält ein voller Ausschlag in
+1,0s oder mehr an einem 2m-Modell mit einer Reibung von 0,2 an der Klemme,
+ein Sprung mit der eigenen Geschwindigkeit des Servos nicht. Beides ist
+nicht gemessen.
+
+| Regel | Wert |
+| --- | --- |
+| Rate | STANDARD PWM, WIDE und HELI CYCLIC 500us in 1,0s, HELI TAIL 760 350us, NARROW 760 100us: ein schmales Profil dreht das Servo mit weniger us gleich weit. RUDDER AUTO braucht 1000 bis 2000us, seine Rate ist daher bei jeder RESERVE 500us in 1,0s |
+| Pulse | höchstens alle 20ms einer, bei 500us in 1,0s 10us weiter |
+| der erste Puls einer Fahrt | 10us sofort, bei jeder Rate; damit verlässt das Servo einen Anschlag |
+| ein später Frame | der nächste Puls holt höchstens 50ms auf, 25us bei 500us in 1,0s; der Rest verlängert die Fahrt |
+| am Port eines Servomoduls | der Seitentunnel trägt je Auftrag einen Puls (30 bis 100ms, berechnet), daher liegt ein Puls bei 40ms je Auftrag bis zu 50us vom vorigen |
+| die Stellungen der Suche | je ein Schritt von 10us sofort, bei jeder Rate |
+| was ab dem letzten Puls der Rampe zählt | die 1000ms in der Mitte, die 40s einer Suche und Ruhezeit, Einschwingfenster und Wartezeit einer Messung von RUDDER AUTO |
+| der Schutz | gilt während einer Rampe wie in jeder Phase; kein Fenster einer Rampe geht in den Freistrom ein |
+| GEFUNDEN, FREI, BESTANDEN | der Lauf endet 200ms nach der Rampe zurück auf PULS MITTE (Phase `ZUR MITTE`). Auf diesem Weg wird nichts gemessen: eine ausgefallene Winkelquelle beendet nichts. STOP, LAUF BEENDEN, DISARM, eine verlorene Verbindung oder eine geschaltete oder neu eingestellte Versorgung schaltet dort alle Ausgänge sofort aus und behält das Ergebnis, ohne ZURÜCKSPIELEN dafür anzubieten: die Karte zeigt `AUF DEM RÜCKWEG BEENDET`, der Bericht `Hinweis:         auf dem Rückweg zu PULS MITTE beendet - STOP; das Ergebnis gilt`. Ein Fehler beendet den Lauf dort als ABGEBROCHEN |
+| STOP, LAUF BEENDEN, DISARM, NICHT BESTANDEN, jeder Fehler | der Puls endet, wo er steht, im selben Schritt, und SAFE wird angefordert; danach geht nichts von der Rampe hinaus |
+
+Was keine Rampe erreicht: die eigene Bewegung des Servos auf PULS MITTE,
+wenn ein ARM den Puls einschaltet. Nach einer Sitzung des Programmierers
+stand das Servo vor dem Wechsel auf SAFE auf PULS MITTE und bewegt sich nur
+um das, was es ohne Strom verloren hat. Beim ARM von ARM + START und beim
+ersten ARM nach einem Lauf, der mit STOP, NICHT BESTANDEN oder einem Fehler
+endete, fährt es von dort, wo es steht, mit seiner eigenen
+Geschwindigkeit.
+
+Klemme ein Winkelmodul für LIMIT RUN und RUDDER AUTO in dieser Reihenfolge an:
+
+1. Halte ARM auf LIVE, das Ruder noch frei. Das Servo fährt mit seiner
+   eigenen Geschwindigkeit auf PULS MITTE.
+2. Klemme das Modul an, sobald das Servo dort steht.
+3. Öffne den Bildschirm des Laufs. Das Verlassen von LIVE schaltet den
+   Prüfstand auf SAFE; das Servo bekommt keinen Puls und bleibt stehen. Setze
+   für RUDDER AUTO NULLPUNKT.
+4. Halte ARM + START.
+
+Nimm das Modul nach STOP, NICHT BESTANDEN oder einem Fehler vor dem nächsten
+ARM ab und beginne wieder bei Schritt 1.
+
+Der automatische Test misst die Geschwindigkeit des Servos und fordert
+Sprünge an, auch mit WINKELQUELLE NODE.
 
 Dauer: der Host-Test begrenzt eine vollständige Suche gegen das modellierte
 Servo auf unter 12s. Ein Lauf am Prüfstand ist nicht gemessen.
@@ -459,7 +507,7 @@ kannst du die Werte vor dem Lauf wiederherstellen.
 
 Der Lauf schreibt in Sitzungen des [Programmierers](ServoProgrammer-de.md):
 
-1. Das Servo geht in die Mitte zurück und wird dort 1000ms gehalten.
+1. Das Servo fährt mit [der Rampe](#die-rampe-der-fahrten-eines-laufs) auf PULS MITTE zurück und wird dort 1000ms gehalten.
 2. Der Lauf schaltet den Prüfstand auf SAFE.
 3. VERBINDEN nimmt den Port und liest alle Register.
 4. Das Schreiben: die Schreibfreigabe offen, die Felder des Laufs, die
@@ -486,7 +534,7 @@ er wieder schreibt.
 | `SERVO_LIMRUN_OVERSET_PCT` | 3% | der Vorhalt über dem Anteil am ersten blockierten Puls |
 | `SERVO_LIMRUN_STD_LOWER_DUS`, `SERVO_LIMRUN_STD_UPPER_DUS` | 1000,0µs, 2000,0µs | was SERVOPULSE auf 1000-2000 schreibt |
 | `SERVO_LIMRUN_MOVED_US` | 20µs | ein Ende, das sich bewegt hat oder blieb; die kleinste Verschiebung des Anschlags, für die ein Vorhalt geschrieben wird |
-| `SERVO_LIMRUN_RETURN_MS` | 1000ms | in der Mitte vor jeder Suche und vor jedem SAFE |
+| `SERVO_LIMRUN_RETURN_MS` | 1000ms | in der Mitte vor jeder Suche und vor jedem SAFE, ab dem letzten Puls der Rampe |
 
 Ein eigener Protokollschritt zum dauerhaften Speichern ist nicht bekannt;
 ebenso wenig ein Schreibbefehl, der nur das RAM ändert. Jeder Schreibvorgang
@@ -496,8 +544,8 @@ Nur-Lese-Speicher) ablegt und wie viele Schreibvorgänge dieser Speicher
 verträgt, ist unbekannt; die Grenze hält einen Lauf bei 8 Werten. Ein Lauf
 mit beiden Enden blockiert und SERVOPULSE auf 1000-2000 schrieb am
 modellierten Servo des Hosts 6 Werte in 4 Schreibvorgängen und 4
-Sitzungen, 85,6s, mit REVERSION AUS, und 8 Werte in 5 Schreibvorgängen
-und 5 Sitzungen, 97,7s, mit REVERSION EIN.
+Sitzungen, 90,5s, mit REVERSION AUS, und 8 Werte in 5 Schreibvorgängen
+und 5 Sitzungen, 103,1s, mit REVERSION EIN.
 
 Die gefundenen Enden werden nicht auf PULS MIN und PULS MAX des
 Prüfstands angewendet.
@@ -554,7 +602,7 @@ Was anders ist:
   Pulsmodell.
 
 Am modellierten D485HW des Hosts, beide Enden blockiert, schrieb ein Lauf
-4 Werte in 3 Schreibvorgängen und 4 Sitzungen, 107,9s. Welche Hornstellung
+4 Werte in 3 Schreibvorgängen und 4 Sitzungen, 114,5s. Welche Hornstellung
 ein Endpoint der D-Serie an einem CCW-Servo ergibt, welche klassische
 Zelle welche Seite begrenzt, die Einheit der klassischen Zelle und ob der
 Weg beider Serien linear von der Pulsweite abhängt, ist nicht gemessen.
@@ -601,11 +649,13 @@ und ein Netzteil, das aufhört zu antworten, auslöst, ausschaltet oder
 dessen Sollwerte sich ändern: die Gründe des automatischen Tests, in
 [Was einen Lauf beendet](#was-einen-lauf-beendet). SAFE und ARM des Laufs
 selbst beenden nichts. Jeder Grund beendet den Lauf als ABGEBROCHEN, mit
-ausgeschaltetem Ausgang und freigegebenem Servo. Ein Fehler während einer
-Suche, einer Probe oder der Prüfung schaltet den Prüfstand zudem auf SAFE:
+ausgeschaltetem Ausgang und dem Prüfstand auf SAFE. Das beendet den Puls,
+wo er steht: das Servo fährt nicht in die Mitte. Auf dem Rückweg nach der
+letzten Messung behält ein Ende, das kein Fehler ist, das Ergebnis
+([Die Rampe](#die-rampe-der-fahrten-eines-laufs)). Fehler darunter sind
 ein Wert an der Grenze von 3,0A, ein abgeschnittener Wert, 1,0A für 400ms,
 ein Fenster ohne Spannung der Schiene und die Fehler des automatischen Tests,
-darunter die beiden des AS5600 ([Sicherheit, Fehler](Safety-de.md#fehler)).
+die beiden des AS5600 eingeschlossen ([Sicherheit, Fehler](Safety-de.md#fehler)).
 In einer Sitzung des Programmierers ist der Prüfstand schon SAFE, und eine
 Lücke des AS5600, die den Lauf dort beendet, fordert kein SAFE an. Ein Lauf, der endet,
 während er auf ARMED wartet, fordert zudem SAFE an: ein ARM, das er
@@ -618,7 +668,8 @@ und die Versorgung des Servos aus: den Ausgang des PD mini und PROG 5V am
 Port des rbmod-Carriers. Ein NICHT BESTANDEN in einer Sitzung des
 Programmierers fordert zuerst LEAVE an, und die Versorgung geht aus,
 sobald der Port zurück ist. Ein Ende als GEFUNDEN, FREI oder BESTANDEN
-schaltet den Prüfstand auf SAFE und lässt die Versorgung an.
+fährt das Servo mit der Rampe auf PULS MITTE zurück, schaltet den Prüfstand
+auf SAFE und lässt die Versorgung an.
 
 Die zuletzt geschriebenen Werte bleiben im Servo. Ein Lauf, der schrieb und
 nicht bestand, zeigt auf der linken Karte `ZURÜCKSPIELEN IN KST`, an
@@ -698,7 +749,7 @@ Gesucht:         von 1500us bis 1000us und 2000us
 Strom:           INA3221 0x40 CH1, Fenster zu 50ms, Shunt 100.0mΩ
 Suchregel:       Schritte zu 10us, 120ms warten, Mittel über 80ms; blockiert über 1.8 x frei und +0.15A
 Schutz:          ein Messwert ab 3.0A, über 1.0A für 400ms, 200ms kein Fenster, 40s je Suche
-Dauer:           85.6s
+Dauer:           90.5s
 AS5600:          nicht eingebaut, keine Winkel
 
 ENDEN (die Suche vor dem Programmieren)
@@ -1428,8 +1479,7 @@ Ein Lauf mit dem Winkelmodul nennt das Modul: `NODE antwortet nicht` und
 #### Das Winkelmodul als Winkelquelle
 
 WINKELQUELLE `NODE` liest das Winkelmodul, ein Waveshare
-ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP32-C6-Touch-LCD-1.47 in der
-Rolle ANGLE, gebunden unter SETUP > WIRELESS > WINKELMODUL
+ESP32-S3-Touch-LCD-1.85 in der Rolle ANGLE, gebunden unter SETUP > WIRELESS > WINKELMODUL
 ([Sensormodul](Nodes-angle-de.md)). Das Modul sendet die
 Winkel um seine X- und Y-Achse alle 20ms; Gieren sendet es nicht. Das
 Panel gibt jeden Frame in ein eigenes IMU-Modell des Moduls
@@ -2236,6 +2286,13 @@ angefragt ist).
 
 ### Verfahren
 
+- Jede Fahrt, die Anfahrt, die Messung, das Nachmessen und der Rückweg auf
+  PULS MITTE, geht mit [der Rampe](#die-rampe-der-fahrten-eines-laufs) des
+  Endlagenlaufs, 500us in 1,0s bei jeder RESERVE. Eine Zeit, die unten ab einem Befehl zählt,
+  zählt ab dem letzten Puls der Rampe. BESTANDEN endet 200ms nach der
+  Rückkehr auf PULS MITTE; ein STOP auf diesem Weg behält BESTANDEN, und eine
+  ausgefallene Winkelquelle beendet dort nichts. Ein Winkelmodul wird nach
+  einem ARM mit freiem Ruder angeklemmt, in den Schritten dort.
 - Die Lesesitzung hält das Servo 1000ms auf PULS MITTE und fordert SAFE
   an. VERBINDEN liest das Servo aus. Nur bei KST/Chaservo werden
   PULSE LOWER und PULSE UPPER auf den Bereich der Reserve ab dem
@@ -2454,14 +2511,17 @@ angefragt ist).
   liegen nach der letzten Änderung. Das Nachmessen fährt innerhalb PULS
   MIN und PULS MAX mit den 5,0V des Laufs; der Schutz unten gilt darin,
   und STOP beendet es wie jede andere Phase.
+- Die Zahlen des Kriechens oben sind nach Sprüngen mit der eigenen
+  Geschwindigkeit des Servos gemessen. Nach einer Rampe ist das Kriechen
+  nicht gemessen; Fenster und Band der Regel sind dieselben.
 - Die Dauer eines Laufs, auf den Kurven oben mit den Vorgaben der IMU und
   einem Servo, das je Seite ein Schreiben braucht
-  (`test_servo_rauto_settle`): 6,8s bis 10,6s vom Befehl einer Messung bis
-  zu ihrem Winkel; eine Anfahrt 3,0s, wo das Servo schon in der Mitte
+  (`test_servo_rauto_settle`): 7,6s bis 11,4s vom Befehl einer Messung bis
+  zu ihrem Winkel, die Rampe eingeschlossen; eine Anfahrt 3,0s, wo das Servo schon in der Mitte
   steht, bis so lang wie eine Messung, wo es von einem Ende kommt; das
-  Nachmessen 34s bis 53s; die Endlagensuche 42s bis 49s bei RESERVE 0%,
-  ihre zwei ersten Messungen eingeschlossen; der ganze Lauf 130s bis
-  187s.
+  Nachmessen 38s bis 57s; die Endlagensuche 43s bis 50s bei RESERVE 0%,
+  ihre zwei ersten Messungen eingeschlossen; der ganze Lauf 141s bis
+  199s.
 - NICHT BESTANDEN endet wie jedes Ende mit losgelassenem Servo, dem
   Prüfstand in SAFE und den Versorgungen aus (siehe Schutz). Nach einem
   Lauf mit NICHT BESTANDEN oder ABGEBROCHEN, der einen Wert geändert hat,
@@ -2525,7 +2585,7 @@ blockiert bei 960us, Endpunkt 995us; frei 0.150A, blockiert 1.500A`,
 für ein Ende innerhalb des Endpulses sein Winkel, `-25.50° am Ende
 1075us; die Seite dort gemessen, ihre Winkel auf 1000us skaliert nach der
 linearen Abbildung (x 1.176)`, dann eine Zeile je beurteilter Stellung), die Regel der Messung (`Messung: Winkel 500ms stabil,
-Spanne höchstens 0.10° über 3.0s, spätestens 16000ms nach dem Befehl` an
+Spanne höchstens 0.10° über 3.0s, spätestens 16000ms nach der Bewegung` an
 der IMU), jede Messung mit Registerwert, Winkel und der Angabe, ob sie
 innerhalb der Toleranz liegt, und das Nachmessen: eine Zeile je Messung,
 `1500us  gemessen 0.05°  Soll 0.00°  innerhalb`, oder `Kein Schreiben:
@@ -3729,9 +3789,11 @@ Schritten:
 Jeder Wechsel nach ARMED richtet zuerst den Port ein, solange das Modul SAFE
 ist: MIN_US und MAX_US auf die Pulse des Laufs, SLEW auf 0, den Befehl auf
 die Mitte, den Puls ein. Der Bereich ist PULSE MIN bis PULSE MAX; für RUDDER
-AUTO erweitert auf den seiner Marge für jeden NEUTRAL von 1360us bis 1640us und
-symmetrisch um PULSE CENTER, wie seine Zeile RANGE ihn prüft (936 bis 2064us bei
-10% mit STANDARD PWM); für einen LIMIT RUN der Hitec-D-Serie 850 bis 2150us. CMD
+AUTO erweitert auf den seiner Marge für jeden NEUTRAL von 1360us bis 1640us,
+wie seine Zeile RANGE ihn prüft (936 bis 2064us bei
+10% mit STANDARD PWM); für einen LIMIT RUN der Hitec-D-Serie 850 bis 2150us. Er
+liegt symmetrisch um PULSE CENTER, daher ist die Mitte, auf der der Puls beim
+ARM des Moduls steht, der Puls, von dem die Rampen des Laufs ausgehen. CMD
 des Ports hat darüber 1000 Schritte, 1.1us je Schritt bei 10% und 1.6us bei 50%. Die
 drei Werte stehen im Flash des IOmcu und werden nur geschrieben, wo sie
 abweichen. Ein Port, der nicht binnen 1000ms eingerichtet ist oder einen

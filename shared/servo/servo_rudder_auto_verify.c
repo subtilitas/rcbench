@@ -58,5 +58,5 @@ void rauto_verify_take(servo_rauto_t *r, float deg, uint32_t now_ms)
             return;
         }
     }
-    rauto_end(r, SERVO_RAUTO_PASS, SERVO_RAUTO_WHY_NONE, now_ms);
+    rauto_pass(r, now_ms);
 }

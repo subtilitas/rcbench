@@ -1,14 +1,12 @@
 /**
  * @file node_ang.c
- * @brief The angle role on the Waveshare ESP32-S3-Touch-LCD-1.85 and the
- *        Waveshare ESP32-C6-Touch-LCD-1.47 (node.h): the QMI8658's accelerometer, one frame every 20ms on
- *        STREAM (RCNODE_T_ANG), the screen zero, and the calibration in
- *        NVS.  The decisions are node_ang_policy.c's.
+ * @brief The angle role on the Waveshare ESP32-S3-Touch-LCD-1.85 (node.h):
+ *        the QMI8658's accelerometer, one frame every 20ms on STREAM
+ *        (RCNODE_T_ANG), the screen zero, and the calibration in NVS.  The
+ *        decisions are node_ang_policy.c's.
  *
- * The `ang` task owns the main I2C bus on the 1.85 (IO11, IO10; the power
- * role is not running); on the C6-1.47 it shares the board's one bus
- * (GPIO18, GPIO19, node_board_i2c()) with the touch controller.  The
- * QMI8658 answers at 0x6B on both.  Set-up: soft reset, 20ms,
+ * The `ang` task owns the main I2C bus (IO11, IO10; the power role is not
+ * running).  The QMI8658 answers at 0x6B.  Set-up: soft reset, 20ms,
  * WHO_AM_I (05h), the writes of qmi8658_setup_acc() (±2g, 250Hz, low-pass
  * mode 01 = 9.1Hz, 16-sample stream FIFO), each read back.  A part that
  * does not answer, answers another ID or refuses a write is tried again
@@ -32,10 +30,9 @@
  * others ("cal drops").
  * `ang raw` prints the next 20 batches as read.  Each sample is
  * turned from the chip's axes into the node frame first (the board
- * header's NC_IMU_AXIS_*, node_ang_policy.h): the identity on the 1.85, a
- * 90° turn about Z on the C6-1.47.  The board's NC_ANG_SIGN then sets the
- * angles' sign for its mount (-1 on the C6-1.47 in its clip) before
- * ZERO, STREAM and the face.  The die temperature
+ * header's NC_IMU_AXIS_*, node_ang_policy.h): the identity on the 1.85.
+ * The board's NC_ANG_SIGN (+1 on the 1.85) then sets the angles' sign for
+ * its mount before ZERO, STREAM and the face.  The die temperature
  * is read once a second and feeds the warm-up (nang_warm_add()): while it
  * blocks, the frames carry RCNODE_ANF_WARMING and the rate, the face shows
  * WARMING UP and both ZEROs are refused.
@@ -168,8 +165,6 @@ static bool        s_have;      /**< s_last holds a frame */
 static uint32_t    s_last_ms;   /**< its time, ms */
 static uint8_t     s_n;         /**< its samples */
 static float       s_temp = NAN; /**< the die temperature, °C */
-static bool        s_halt;      /**< the off asks the `ang` task to stop */
-static bool        s_halted;    /**< the `ang` task stopped off the bus */
 static nang_zero_t s_zero;      /**< the screen zero */
 static nang_warm_t s_warm;      /**< the warm-up after power-up */
 static nrc_t       s_rcal;      /**< the remote CALIBRATE */
@@ -394,12 +389,7 @@ static void ang_task(void *arg)
         vTaskDelayUntil(&last, pdMS_TO_TICKS(RCNODE_ANG_MS));
         taskENTER_CRITICAL(&s_mux);
         const uint8_t st = s_sensor;
-        const bool halt = s_halt;
-        s_halted = halt;
         taskEXIT_CRITICAL(&s_mux);
-        if (halt) {
-            vTaskSuspend(NULL);   /* the off (ang_sleep()); never resumed */
-        }
         const bool up = st == RCNODE_SENSOR_ONLINE
                         || st == RCNODE_SENSOR_OFFLINE;
         if (!up && wait > 0u) {
@@ -680,38 +670,10 @@ static bool ang_busy(void)
     return false;
 }
 
-#if NC_BOARD_LATCH
 /** @brief Nothing to put to sleep: the board switches off by its latch. */
 static void ang_sleep(void)
 {
 }
-#else
-/** @brief How long the off waits for the `ang` task to leave the bus, ms:
- *         a set-up's reset wait (20ms) and its writes with room. */
-#define HALT_WAIT_MS 200u
-
-/**
- * @brief The off of a board that keeps 3V3 in deep sleep (the C6-1.47):
- *        the `ang` task stopped off the bus, so no set-up turns the
- *        accelerometer on again; node_board_sleep() then powers the
- *        QMI8658 down in either role.
- */
-static void ang_sleep(void)
-{
-    taskENTER_CRITICAL(&s_mux);
-    s_halt = true;
-    taskEXIT_CRITICAL(&s_mux);
-    for (uint32_t t = 0u; t < HALT_WAIT_MS; t += 10u) {
-        taskENTER_CRITICAL(&s_mux);
-        const bool halted = s_halted;
-        taskEXIT_CRITICAL(&s_mux);
-        if (halted) {
-            break;
-        }
-        vTaskDelay(pdMS_TO_TICKS(10));
-    }
-}
-#endif
 
 /**
  * @brief No timer wake: the board never sleeps.

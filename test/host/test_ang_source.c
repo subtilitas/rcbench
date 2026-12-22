@@ -37,7 +37,7 @@ static bool near(float a, float b)
 
 /* A frame goes into the model: X as roll, Y as pitch, yaw 0.0; the angle
  * each axis hands to a run is the node's, signed as asked; on the 1.85 and
- * on the C6-1.47 alike. */
+ * on a node in use on the discontinued C6-1.47 alike. */
 TEST_CASE(a_frame_is_the_models_reading_x_as_roll_y_as_pitch)
 {
     static const uint8_t k_boards[] = { RCNODE_BOARD_WS185,

@@ -2,12 +2,12 @@
 
 This folder generates and checks the rcbench configurator's part drawings.
 
-- 30 drawings: 28 of the 22 parts of the data file (`core/catalogue.ts`), 2 of
-  boards outside it. The IOmcu, the INA228 and the angle node have 2 boards
-  each, the power node has 4.
+- 28 drawings: 26 of the 22 parts of the data file (`core/catalogue.ts`), 2 of
+  boards outside it. The IOmcu and the INA228 have 2 boards
+  each, the power node has 3.
 - Each drawing is 1 SVG (Scalable Vector Graphics) file per language: English
   in `public/drawings/<file>.svg`, German in `public/drawings/de/<file>.svg`.
-- `anchors.json` holds the wire point of each of the 198 pins in px of the
+- `anchors.json` holds the wire point of each of the 194 pins in px of the
   viewBox of its drawing.
 - `panel.json` holds the IOmcu board as flat shapes on its real pad
   grid, for the PICK A PIN screen of the panel ([Panel drawing](#panel-drawing)).

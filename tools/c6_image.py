@@ -33,11 +33,9 @@ idf_component.yml) and the release builds the C6's firmware from the
         firmware on the Guition JC3636K518C, rcbench-dial-k518-<version>.bin,
         or ROLE node-ws185, the node on the Waveshare
         ESP32-S3-Touch-LCD-1.85, rcbench-node-ws185-<version>.bin, or ROLE
-        node-c6147, the node on the Waveshare ESP32-C6-Touch-LCD-1.47,
-        rcbench-node-c6147-<version>.bin, or ROLE node-srv, the servo
-        node's, rcbench-node-srv-<version>.bin, whose role record names
-        kind 0 (no update over Bluetooth LE); the panel carries none of the
-        five
+        node-srv, the servo node's, rcbench-node-srv-<version>.bin, whose
+        role record names kind 0 (no update over Bluetooth LE); the panel
+        carries none of the four
 
     tools/c6_image.py version
         print the tree's version text, MAJOR.MINOR.PATCH or
@@ -47,14 +45,14 @@ idf_component.yml) and the release builds the C6's firmware from the
 ``device`` fails when the image is not an application of the role's chip and
 project (ESP32-S3 and rcbench-dial, ESP32-C6 and rcbench-node, ESP32-S3 and
 rcbench-node for node-display and node-ws185, ESP32-S3 and rcbench-dial for
-dial-k518, ESP32-C6 and rcbench-node for node-c6147), when its version is not
-the tree's (shared/link/include/rcbench_version.h), when its SHA-256 is not
-appended, when it is larger than ota_0 of the role's partitions.csv, and when
+dial-k518), when its version is not the tree's
+(shared/link/include/rcbench_version.h), when its SHA-256 is not appended,
+when it is larger than ota_0 of the role's partitions.csv, and when
 the image's role is another one: the role's BLEOTA_KIND_* differs, or the
 balance role's start-up text ``bal: ADC `` is missing from a C6 node image
 (both C6 images carry the power and the balance role) or is in the display
-node's, the 1.85 node's or the C6-1.47 node's image.  It prints the image's
-version, size and SHA-256.
+node's or the 1.85 node's image.  It prints the image's version, size and
+SHA-256.
 
 ``check`` fails when the image is not an ESP32-C6 application of project
 network_adapter whose version is the pinned one, when its SHA-256 is not
@@ -115,8 +113,6 @@ DEVICES = {
                  ROOT / "firmware" / "node" / "partitions.csv", False, 0),
     "node-ws185": (CHIP_ESP32S3, "rcbench-node",
                    ROOT / "firmware" / "node" / "partitions.csv", False, 6),
-    "node-c6147": (CHIP_ESP32C6, "rcbench-node",
-                   ROOT / "firmware" / "node" / "partitions.csv", False, 7),
 }
 # The role an image is built for, right after esp_app_desc_t
 # (BLEOTA_HEAD_ROLE, BLEOTA_ROLE_MAGIC, BLEOTA_PROTO in bleota.h).

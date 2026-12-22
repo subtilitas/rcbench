@@ -4,10 +4,11 @@
  * Under test: a run ended on an error of the bench -- a sample at the 3.0A
  * ceiling, a clipped sample, 1.0A for 400ms, a window without the rail
  * voltage, the supply lost or tripped, the meter gone -- while it searches,
- * probes or checks asks SAFE once, beside the output off and the release;
- * the operator's ends and STOP do not, nor does an error while the
- * programmer holds the port, where the bench is SAFE already.  Every
- * reason is judged by servo_limrun_why_error().
+ * probes or checks asks SAFE once, beside the output off and the release,
+ * and so do the operator's ends and STOP, which end the pulse where it
+ * stands; an error while the programmer holds the port, where the bench is
+ * SAFE already, asks none.  Every reason is judged by
+ * servo_limrun_why_error().
  *
  * The rig is servo_limrun_rig.h.
  *
@@ -46,39 +47,33 @@ static bool at_search(void)
            && !servo_limrun_wrote(&g.run);
 }
 
-/* A caller's reason in a search: SAFE asked for an error only. */
-TEST_CASE(an_error_in_a_search_asks_safe_and_the_operators_end_does_not)
+/* A caller's reason in a search: SAFE asked in the same step, an error or
+ * not, and no pulse after it. */
+TEST_CASE(every_abort_in_a_search_asks_safe_at_once)
 {
-    static const struct {
-        servo_test_abort_t why;
-        bool error;
-    } k[] = {
-        { SERVO_TEST_AB_STOP,        false },
-        { SERVO_TEST_AB_DISARMED,    false },
-        { SERVO_TEST_AB_OPERATOR,    false },
-        { SERVO_TEST_AB_SETTINGS,    false },
-        { SERVO_TEST_AB_SUPPLY_OFF,  false },
-        { SERVO_TEST_AB_TOUCH,       false },
-        { SERVO_TEST_AB_SUPPLY_LOST, true  },
-        { SERVO_TEST_AB_TRIPPED,     true  },
-        { SERVO_TEST_AB_INA_METER,   true  },
-        { SERVO_TEST_AB_WIN_STALE,   true  },
+    static const servo_test_abort_t k[] = {
+        SERVO_TEST_AB_STOP,        SERVO_TEST_AB_DISARMED,
+        SERVO_TEST_AB_OPERATOR,    SERVO_TEST_AB_SETTINGS,
+        SERVO_TEST_AB_SUPPLY_OFF,  SERVO_TEST_AB_TOUCH,
+        SERVO_TEST_AB_SUPPLY_LOST, SERVO_TEST_AB_TRIPPED,
+        SERVO_TEST_AB_INA_METER,   SERVO_TEST_AB_WIN_STALE,
     };
     for (int first = 0; first < 2; ++first) {
         for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
             CHECK(first ? at_search() : at_probe());
             const unsigned disarms = g.disarms;
-            servo_limrun_abort(&g.run, k[i].why, g.now);
+            servo_limrun_abort(&g.run, k[i], g.now);
             servo_limrun_do_t d;
             servo_limrun_in_t in;
             memset(&in, 0, sizeof(in));
             servo_limrun_step(&g.run, g.now, &in, &d);
-            CHECK_EQ(d.disarm, k[i].error);
+            CHECK(d.disarm);
+            CHECK(!d.command);
             CHECK(d.off);
             CHECK(d.release);
             take(&d);
             run_for(100u);
-            CHECK_EQ(g.disarms, disarms + (k[i].error ? 1u : 0u));
+            CHECK_EQ(g.disarms, disarms + 1u);
             CHECK_EQ(g.run.verdict, SERVO_LIMRUN_ABORTED);
         }
     }
@@ -134,7 +129,9 @@ TEST_CASE(under_the_ceiling_nothing_is_asked)
     servo_limrun_do_t d;
     servo_limrun_in_t in;
     memset(&in, 0, sizeof(in));
+    in.live = true;
     servo_limrun_step(&g.run, g.now, &in, &d);
+    CHECK(servo_limrun_running(&g.run));
     CHECK(!d.disarm);
     CHECK_EQ(g.disarms, disarms);
 }
@@ -206,7 +203,7 @@ TEST_CASE(which_reasons_are_errors)
 
 int main(void)
 {
-    RUN(an_error_in_a_search_asks_safe_and_the_operators_end_does_not);
+    RUN(every_abort_in_a_search_asks_safe_at_once);
     RUN(the_runs_own_errors_in_a_search_ask_safe);
     RUN(under_the_ceiling_nothing_is_asked);
     RUN(an_error_in_a_session_asks_no_safe);

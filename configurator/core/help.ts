@@ -34,8 +34,8 @@ export const FUNCTION_HELP: Readonly<Partial<Record<FunctionId, Text>>> = Object
     'Erfasst den Winkel des Ruderhorns mit einem AS5600-Magnetsensor an der Abtriebswelle: 12 Bit Auflösung, 500 Messwerte pro Sekunde.',
   ),
   anglenode: t(
-    'Reads the angle of a control surface from an angle node over Bluetooth LE: a Waveshare ESP32-S3-Touch-LCD-1.85 or ESP32-C6-Touch-LCD-1.47 in the ANGLE role, clamped flat to the surface. It sends the angles about its X and Y axes every 20ms, in 0.01° steps. With ANGLE SOURCE NODE the servo test, the LIMIT RUN, RUDDER, RUDDER AUTO and LIVE read it.',
-    'Liest den Winkel eines Ruders über Bluetooth LE von einem Winkelmodul: ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ESP32-C6-Touch-LCD-1.47 in der Rolle ANGLE, flach an das Ruder geklemmt. Es sendet die Winkel um seine X- und Y-Achse alle 20ms in Schritten von 0,01°. Mit ANGLE SOURCE NODE lesen es der Servotest, der LIMIT RUN, RUDDER, RUDDER AUTO und LIVE.',
+    'Reads the angle of a control surface from an angle node over Bluetooth LE: a Waveshare ESP32-S3-Touch-LCD-1.85 in the ANGLE role, clamped flat to the surface. It sends the angles about its X and Y axes every 20ms, in 0.01° steps. With ANGLE SOURCE NODE the servo test, the LIMIT RUN, RUDDER, RUDDER AUTO and LIVE read it.',
+    'Liest den Winkel eines Ruders über Bluetooth LE von einem Winkelmodul: ein Waveshare ESP32-S3-Touch-LCD-1.85 in der Rolle ANGLE, flach an das Ruder geklemmt. Es sendet die Winkel um seine X- und Y-Achse alle 20ms in Schritten von 0,01°. Mit ANGLE SOURCE NODE lesen es der Servotest, der LIMIT RUN, RUDDER, RUDDER AUTO und LIVE.',
   ),
   servoprog: t(
     'Reads the 32 registers of a KST or Chaservo servo over its signal wire, displays their settings and writes changes back. The setup routes the servo signal to the programming port, GPIO 13.',

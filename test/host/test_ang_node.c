@@ -427,7 +427,7 @@ TEST_CASE(info_of_another_role_protocol_or_board_takes_no_frame)
     }
 }
 
-TEST_CASE(the_c6147_board_carries_the_angle_role_too)
+TEST_CASE(a_node_in_use_on_the_discontinued_c6147_stays_an_angle_node)
 {
     rig_t g;
     rig_init(&g);
@@ -1057,6 +1057,6 @@ int main(void)
     RUN(a_node_built_before_length_refuses_it_once_a_link);
     RUN(a_config_with_length_is_the_nodes_settings_too);
     RUN(the_nodes_unbind_flag_forgets_the_node);
-    RUN(the_c6147_board_carries_the_angle_role_too);
+    RUN(a_node_in_use_on_the_discontinued_c6147_stays_an_angle_node);
     return test_summary("ang_node");
 }

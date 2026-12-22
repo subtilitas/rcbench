@@ -87,7 +87,7 @@ TEST_CASE(auto_on_the_node_keeps_the_nodes_settle_rule_and_passes)
     CHECK(strstr(ra.report, "NODE Y-") != NULL);
     CHECK(strstr(ra.report, "IMU") == NULL);
     char want[96];
-    snprintf(want, sizeof(want), "within %ums of the command",
+    snprintf(want, sizeof(want), "within %ums after the move",
              (unsigned)(SERVO_RAUTO_MOVE_MS + SERVO_RAUTO_CREEP_MS
                         + 1000u));
     CHECK(strstr(ra.report, want) != NULL);
@@ -99,7 +99,7 @@ TEST_CASE(auto_on_the_node_keeps_the_nodes_settle_rule_and_passes)
     ra_hold_start();
     ra_run_out();
     CHECK(strstr(ra.report, "PASS") != NULL);
-    snprintf(want, sizeof(want), "within %ums of the command",
+    snprintf(want, sizeof(want), "within %ums after the move",
              (unsigned)(SERVO_RAUTO_MOVE_MS + 400u + SERVO_RAUTO_CREEP_MS
                         + 500u));
     CHECK(strstr(ra.report, want) != NULL);

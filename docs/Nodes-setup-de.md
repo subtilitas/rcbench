@@ -561,7 +561,7 @@ dieselben Rollen):
 | C6-Zero (1) | 2 `rcbench-node-pwr`, 3 `rcbench-node-bal` | LEISTUNGSMODUL, AUSWUCHTMODUL |
 | ES3C28P (2) | 4 `rcbench-node-display` | nur LEISTUNGSMODUL: keine Liste |
 | 1.85 (3) | 6 `rcbench-node-ws185` | LEISTUNGSMODUL, WINKELMODUL |
-| C6-1.47 (4) | 7 `rcbench-node-c6147` | LEISTUNGSMODUL, WINKELMODUL |
+| C6-1.47 (4), [eingestellt](Nodes-de.md#das-eingestellte-c6-147-modul) | 7, ältere Releases | LEISTUNGSMODUL, WINKELMODUL |
 
 - Tippen ohne Liste nennt den Grund auf dem Band: `MODUL NICHT
   VERBUNDEN: EINSTELLUNGEN NUR ÜBER DIE VERBINDUNG`, `ALTE FIRMWARE` für
@@ -588,9 +588,8 @@ dieselben Rollen):
 - Das Update-Image folgt der Image-Art, nicht der Rolle
   ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)). UPDATES hat keine
   Zeile für ein Modul in der Winkelrolle: Auf LEISTUNG umgestellt,
-  nehmen der 1.85 und der C6-1.47 ihr Image über die Zeile des
-  Leistungsmoduls, die für sie 1.85-MODUL-FIRMWARE und
-  C6-1.47-MODUL-FIRMWARE zeigt.
+  nimmt der 1.85 sein Image über die Zeile des Leistungsmoduls, die für ihn
+  1.85-MODUL-FIRMWARE zeigt.
 
 ### Die Pakete
 

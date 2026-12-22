@@ -42,6 +42,19 @@ PPM carries all channels on one wire and has no failsafe flag: the line under LI
 
 ![The receiver screen with AUTO on the bus it found](view:analyser-auto-found)
 
+## Choose the outputs
+
+![The MAPPING tab with four servo outputs](view:analyser-map)
+
+PASS-THROUGH sends receiver channels to the servo PWM outputs you choose on the tab MAPPING. Each servo PWM output has a face with the channel it follows, `GPIO 0 <- CH1`, or `NONE`.
+
+1. Tap an output.
+2. Tap CH 1 to CH 16 in its list. REVERSE turns the direction round, REMOVE takes the channel away.
+
+![The list of an output](view:analyser-map-list)
+
+The choice is kept after a restart. On an ARMED bench it cannot be changed: switch to SAFE first. If the tab says `No output is set to SERVO PWM.`, tap OPEN OUTPUTS and bind the servo's output there first.
+
 ## Servo supply
 
 ![The servo supply on, the bench ARMED from RECEIVER](view:analyser-sup-on-armed-raw-rbmod)
@@ -125,7 +138,7 @@ RAW DATA shows the newest frame the panel holds as hexadecimal bytes, 8 per row,
 - PARITY, FRAMING, LOST and DROPPED, the parts of LINE ERR: PARITY counts bytes with a wrong parity bit, FRAMING bytes with a low stop bit, LOST losses on the line (an event, not a byte) and DROPPED records the IOmcu could not hold.
 - BYTES and BURSTS, what the line received.
 
-Each count stops at 65535 except BYTES, and reads `---` while the line is not listening. Use CHANNELS and RAW DATA to switch the left pane.
+Each count stops at 65535 except BYTES, and reads `---` while the line is not listening. CHANNELS, RAW DATA and MAPPING switch the left pane.
 
 On PPM, RAW DATA lists widths instead of bytes: the sync slot, the mark and its polarity (positive when the mark is high), then one entry a slot, `CH01 1500us`, 8 to a column. The line under the list reads the channel count and the frame length, `16 channels, frame 30000us`. The decoder line reads RESYNC and BAD SLOT.
 

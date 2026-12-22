@@ -10,8 +10,7 @@ role rules. A board adds a header and a driver to it; a node or the Dial
 adds its protocol and its faces. This page holds what the core contains,
 which board uses what, and how a node picks its role. The nodes' own pages
 are [The sensor nodes](Nodes.md), [The nodes' own settings](Nodes-setup.md),
-[The round node's screens](Nodes-round.md), [The C6-1.47 node](Nodes-c6147.md)
-and [The M5Stack Dial](Dial.md).
+[The round node's screens](Nodes-round.md) and [The M5Stack Dial](Dial.md).
 
 Waveshare, LCDWIKI, M5Stack and Guition are names of their owners.
 rcbench is independent: it is not affiliated with, endorsed by or sponsored
@@ -52,7 +51,6 @@ its pins as `NC_PIN_*`. `firmware/node/main/node_board.h` and
 | Waveshare ESP32-C6-Zero | `nc_board_c6zero.h` | board 1 | ESP32-C6 | none | none | GPIO3, ADC1 (analog-to-digital converter, unit 1) channel 3, divider 2 (200kΩ over 200kΩ) | none: the node sleeps when idle | `rcbench-node-pwr` (2), `rcbench-node-bal` (3) |
 | LCDWIKI ES3C28P | `nc_board_es3c28p.h` | board 2 | ESP32-S3 | ILI9341V, 320 × 240, SPI (serial peripheral interface) | FT6336G at 0x38 | IO9, divider 2 | none: always on | `rcbench-node-display` (4); the servo node (0, USB only) |
 | Waveshare ESP32-S3-Touch-LCD-1.85 | `nc_board_ws185.h` | board 3 | ESP32-S3, 16MB flash | ST77916, 360 × 360, QSPI (quad SPI) | CST816 at 0x15 | IO8, ADC1 channel 7, divider 3 | IO7 | `rcbench-node-ws185` (6) |
-| Waveshare ESP32-C6-Touch-LCD-1.47 | `nc_board_c6147.h` | board 4 | ESP32-C6, 8MB flash | JD9853, 172 × 320, SPI | AXS5106L at 0x63 | IO0, ADC1 channel 0, divider 3 | none: the key on GPIO9 | `rcbench-node-c6147` (7) |
 | M5Stack Dial v1.1 | `nc_board_m5dial.h` | hardware 1 | ESP32-S3 | GC9A01, 240 × 240, SPI | FT3267 at 0x38 | none | GPIO46 | `rcbench-dial` (1) |
 | Guition JC3636K518C | `nc_board_k518.h` | hardware 2 | ESP32-S3, 16MB flash | ST77916, 360 × 360, QSPI | CST816S at 0x15 | GPIO1, divider 2 (10kΩ over 10kΩ); the Dial firmware does not read it | none | `rcbench-dial-k518` (5) |
 
@@ -61,15 +59,16 @@ cell's. The pins, the other devices on each board's buses and the sources of
 each value are in the board header and in the node's own page. Every INFO
 board byte and update kind is a constant of `protocols/rcnode/include/rcnode.h`
 (`RCNODE_BOARD_*`), `protocols/bleota/include/bleota.h` (`BLEOTA_KIND_*`) and
-`protocols/dialknob/include/dialknob.h` (`DK_HW_*`). `test_nc_board_c6147`
-holds the C6-1.47's header to its schematic.
+`protocols/dialknob/include/dialknob.h` (`DK_HW_*`). Board 4 and update
+kind 7 are reserved for the
+[discontinued C6-1.47 node](Nodes.md#the-discontinued-c6-147-node).
 
 ## The subsystems
 
 | Subsystem | Hardware half (`firmware/nodecore`) | Pure C half | Host test |
 | --- | --- | --- | --- |
-| display | `lcd/nc_lcd.c`, `ili9341.c`, `gc9a01.c`, `st77916.c`, `jd9853.c` | none; the faces are drawn by `shared/gfx` and `shared/dial` | the faces' own suites |
-| touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c`, `axs5106.c` | `test_ft5x06`, `test_cst816`, `test_axs5106` |
+| display | `lcd/nc_lcd.c`, `ili9341.c`, `gc9a01.c`, `st77916.c` | none; the faces are drawn by `shared/gfx` and `shared/dial` | the faces' own suites |
+| touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c` | `test_ft5x06`, `test_cst816` |
 | power | `power/nc_power.c` | `shared/ncore/ncore_policy.c`, `ncore_latch.c` | `test_ncore_policy`, `test_ncore_latch`, `test_node_policy` |
 | store and console | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
 | Bluetooth LE | `ble/nc_ble.c` | none | `test_rcnode_golden`, `test_dialknob_golden` hold the bytes it advertises |
@@ -78,7 +77,7 @@ holds the C6-1.47's header to its schematic.
 
 ### Display
 
-`nc_lcd.h` is one interface for the four controllers; the board's
+`nc_lcd.h` is one interface for the three controllers; the board's
 `NC_BOARD_LCD` compiles one driver. The caller draws a whole frame of
 `NC_LCD_W` × `NC_LCD_H` RGB565 pixels and sends rectangles of it. The core
 copies each strip of up to 20 rows (`NC_LCD_STRIP`), bytes swapped, into a
@@ -86,7 +85,7 @@ DMA (direct memory access) bounce buffer in internal RAM and sends it, on
 `SPI2_HOST` on every board. On the GC9A01 and the ST77916 each strip waits
 for the end of its transfer, at most 50ms (`NC_LCD_STRIP_TIMEOUT_MS`); a
 strip that timed out is waited for, at most 200ms (`NC_LCD_LATE_MS`), before
-the buffer is written again. On the ILI9341V and the JD9853 the window
+the buffer is written again. On the ILI9341V the window
 commands before a strip wait for the strip before it to leave. The ST77916's
 set-up table is a parameter (`nc_lcd_cfg_t`); the 1.85 node and the K518
 pass their own. The GC9A01 (`esp_lcd_gc9a01` 2.0.4) and the ST77916
@@ -99,8 +98,7 @@ pass their own. The GC9A01 (`esp_lcd_gc9a01` 2.0.4) and the ST77916
 circuit) bus the caller owns and probes it; `nc_touch_read()` reads the
 first point. The caller resets the part and maps its coordinates to the
 screen. The register decoders are pure C: `ft5x06.c` reads the FT6336G and
-the FT3267 (the same registers), `cst816.c` the CST816S and CST816T,
-`axs5106.c` the AXS5106L.
+the FT3267 (the same registers), `cst816.c` the CST816S and CST816T.
 
 ### Power
 
@@ -123,7 +121,7 @@ The decisions are `shared/ncore`'s, with the values in a configuration
 With a latch and USB present the board cannot switch itself off: the
 latch's release leaves it running from USB (`ncore_off_effect()`).
 `ncore_latch.c` is the power of a board that has a key or a latch: the 1.85
-and the C6-1.47 step it every 20ms. It holds the key's gestures (released
+steps it every 20ms. It holds the key's gestures (released
 before 1,000ms: the backlight toggles; held 5,000ms: the warning; released
 from 5,000ms: the choice OFF or KEEP ON; held 10,000ms: unbind), the
 dimming to 30% (`NCORE_LATCH_DIM_PCT`) after 30s (`NCORE_DIM_S_DEFAULT`),
@@ -177,7 +175,6 @@ A node image offers one or more roles and starts in one. The rules are
 | `rcbench-node-display` | ES3C28P (2) | 4 | POWER | POWER |
 | servo node | ES3C28P (2) | 0 | SERVO | SERVO |
 | `rcbench-node-ws185` | 1.85 (3) | 6 | POWER | POWER, ANGLE |
-| `rcbench-node-c6147` | C6-1.47 (4) | 7 | ANGLE | ANGLE, POWER |
 
 The role numbers are rcnode's: POWER 1, BALANCE 2, SERVO 3, ANGLE 4
 (`RCNODE_ROLE_*`); the core accepts 1 to 7. The servo node is its own image:
@@ -219,7 +216,7 @@ ES3C28P's servo wiring has.
 | the pure C half | `test_ncore_policy`, `test_ncore_latch`, `test_ncore_led`, `test_ncore_store`, `test_ncore_role` (it also builds `node_roles.c`) |
 | the wire bytes of every rcnode packet, INFO and advertising per role and board | `test_rcnode_golden` |
 | the wire bytes of every Dial packet, its INFO and advertising | `test_dialknob_golden` |
-| the facts of each image: project, chip, update kind, partitions, console commands, NVS keys, UUIDs, name pattern | `tools/image_facts.py` against `tools/image_facts.json`; the baseline holds `node-pwr`, `node-bal`, `node-display`, `node-srv`, `dial`, `dial-hooks` and `dial-k518`, and has no entry for the 1.85 and the C6-1.47 node images |
+| the facts of each image: project, chip, update kind, partitions, console commands, NVS keys, UUIDs, name pattern | `tools/image_facts.py` against `tools/image_facts.json`; the baseline holds `node-pwr`, `node-bal`, `node-display`, `node-srv`, `node-ws185`, `dial`, `dial-hooks` and `dial-k518` |
 | the sdkconfig of each node build | `tools/check_sdkconfig.py`, in `node.yml` |
 
 The golden tests fail on a change of any byte a node or panel of an earlier

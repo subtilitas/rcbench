@@ -122,16 +122,6 @@ ELEMENTS = [
                      "flush with the rim"],
     },
     {
-        "id": "c6147",
-        "en": "C6-1.47 node",
-        "de": "C6-1.47-Node",
-        "stl": ["casing/c6lcd147_case.stl", "casing/c6lcd147_clip.stl"],
-        "extra_height": ["pcb/esp32_c6_lcd_147.step"],
-        "includes": ["case", "clip under the case",
-                     "ESP32-C6 touch display board lies inside, its top "
-                     "0.4mm over the case's rim in the models"],
-    },
-    {
         "id": "display_node",
         "en": "Display node box",
         "de": "Display-Node-Box",

@@ -51,6 +51,12 @@
 /** @brief Tab @p i's middle column. */
 #define IN_TAB_X(i)        (IN_TAB_L(i) + 75)
 
+/** @brief RECEIVER's three tabs, 98px wide: tab @p i's left edge. */
+#define AN_TAB_W           98
+#define AN_TAB_L(i)        (11 + (i) * 102)
+/** @brief RECEIVER's tab @p i's middle column. */
+#define AN_TAB_X(i)        (AN_TAB_L(i) + 49)
+
 #define AN_CARD_Y          64            /**< The lanes' card's top. */
 #define AN_LANE_TOP        72            /**< The first lane's top. */
 #define AN_LANE_H          38            /**< A lane's height, px. */

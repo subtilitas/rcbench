@@ -1,7 +1,7 @@
 /**
  * @file node_aface.c
  * @brief The angle role's settings, travel and CALIBRATE's steps for the
- *        touch-face boards' screens (node_aface.h).
+ *        touch-face board's screens (node_aface.h).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -12,16 +12,12 @@
 #include <string.h>
 
 #include "dial_text.h"
-#include "node_store.h"
 #include "rcnode.h"
 #include "ui_theme.h"
 
 _Static_assert(NAF_LEN_MIN == RCNODE_LEN_MIN_MM
                && NAF_LEN_MAX == RCNODE_LEN_MAX_MM,
                "the node's LENGTH takes the panel's rule");
-
-/** @brief LENGTH steps 1mm up to here, 5mm above, mm. */
-#define LEN_FINE_MAX 100u
 
 /** @brief ARC SCALE's choices, °. */
 static const uint8_t k_arc[NAF_ARC_N] = { 10u, 20u, 30u, 45u, 60u, 90u };
@@ -112,39 +108,14 @@ uint8_t naf_arc_deg(unsigned i)
     return i < NAF_ARC_N ? k_arc[i] : (uint8_t)NAF_ARC_DEFAULT;
 }
 
-uint16_t naf_len_turn(uint16_t mm, int32_t n)
-{
-    uint32_t v = mm;
-    for (; n > 0 && v < NAF_LEN_MAX; --n) {
-        v = v < NAF_LEN_MIN ? NAF_LEN_MIN : v < LEN_FINE_MAX ? v + 1u : v + 5u;
-    }
-    for (; n < 0 && v > 0u; ++n) {
-        v = v <= NAF_LEN_MIN ? 0u : v <= LEN_FINE_MAX ? v - 1u
-            : v - 5u < LEN_FINE_MAX ? LEN_FINE_MAX : v - 5u;
-    }
-    return (uint16_t)(v > NAF_LEN_MAX ? NAF_LEN_MAX : v);
-}
-
 int naf_cal_face(unsigned step)
 {
     return step < NAF_CAL_STEPS ? k_cal_face[step] : -1;
 }
 
-dial_text_id_t naf_cal_name(unsigned step, uint8_t turn)
+dial_text_id_t naf_cal_name(unsigned step)
 {
-    if (step >= NAF_CAL_STEPS) {
-        return DIAL_N_RESULT;
-    }
-    const dial_text_id_t t = k_cal_name[step];
-    /* Turned with USB-C at the left, the edge named left with USB-C at
-     * the bottom is the top one; with USB-C at the right, the bottom one. */
-    if ((turn != NST_TURN_LEFT && turn != NST_TURN_RIGHT)
-        || (t != DIAL_N_FACE_LEFT_UP && t != DIAL_N_FACE_RIGHT_UP)) {
-        return t;
-    }
-    const bool left = t == DIAL_N_FACE_LEFT_UP;
-    return left == (turn == NST_TURN_LEFT) ? DIAL_N_FACE_TOP_UP
-                                             : DIAL_N_FACE_BOTTOM_UP;
+    return step < NAF_CAL_STEPS ? k_cal_name[step] : DIAL_N_RESULT;
 }
 
 int32_t naf_edge_mm10(float deg, uint16_t len_mm)
@@ -188,11 +159,6 @@ const char *naf_row_dim(uint8_t lang)
     return nt(lang, DIAL_N_ROW_DIM);
 }
 
-const char *naf_row_turn(uint8_t lang)
-{
-    return nt(lang, DIAL_N_ROW_TURN);
-}
-
 const char *naf_row_cal(uint8_t lang)
 {
     return nt(lang, DIAL_N_CALIBRATE);
@@ -231,12 +197,6 @@ void naf_value(uint8_t lang, char kind, unsigned v, char *buf, size_t n)
         } else {
             snprintf(buf, n, "%us", v);
         }
-        break;
-    case 't':
-        snprintf(buf, n, "%s", nt(lang, v == NST_TURN_LEFT ? DIAL_N_TURN_LEFT
-                                  : v == NST_TURN_RIGHT ? DIAL_N_TURN_RIGHT
-                                  : v == NST_TURN_BOTTOM ? DIAL_N_TURN_BOTTOM
-                                                         : DIAL_N_TURN_NONE));
         break;
     default:
         snprintf(buf, n, "%s", nt(lang, v != 0u ? DIAL_N_CALIBRATED

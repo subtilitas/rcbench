@@ -40,6 +40,20 @@ extern "C" {
 gfx_rect_t analyser_pass_switch_rect(void);
 
 /**
+ * @brief Whether an ARM of this screen is on its way: from the press on ARM
+ *        until the hold is dropped, the ARM is refused or withdrawn, or the
+ *        bench was seen ARMED and then SAFE; 6.5s after the ARM was asked at
+ *        most, so an ARM nobody answers ends it.  The receiver map takes no
+ *        change meanwhile (rxp_map_locked()).
+ * @return true while one is.
+ */
+bool analyser_pass_arming(void);
+
+/** @brief A list opens over the screen: a press on the switch ends without
+ *         an ON, as its lift is the list's. */
+void analyser_pass_drop_press(void);
+
+/**
  * @brief A touch event for the switch.
  * @param evt  The event.
  * @param port The programming port the RECEIVER screen has chosen, 0 to 3.

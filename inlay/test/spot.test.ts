@@ -18,7 +18,7 @@ test('every element placed by the finder passes the export checks', () => {
   const s = defaultState();
   s.w = 420; s.l = 300;
   setCount(s, 'bench', 1);
-  setCount(s, 'c6147', 3);
+  setCount(s, 'balance_sensor', 3);
   setCount(s, 'balance_node', 2);
   setCount(s, 'rect', 2);
   for (const e of s.elems) {
@@ -32,7 +32,7 @@ test('every element placed by the finder passes the export checks', () => {
 test('a turned element is placed by its turned outline', () => {
   const s = defaultState();
   s.w = 100; s.l = 200;
-  setCount(s, 'c6147', 1);
+  setCount(s, 'balance_sensor', 1);
   const e = s.elems[0]!;
   e.rot = 90;
   const p = freeSpot(s, e)!;

@@ -2,8 +2,7 @@
  * The round node's bench-style screens in fixed states
  * (firmware/node/main/node_bui*.c), reached through the taps a user gives
  * where a tap reaches them: the scenes render_bnode.c draws into
- * docs/img/rnode-*.png, c6node-*.png and c6land-*.png and test_node_bui
- * checks on the glass.
+ * docs/img/rnode-*.png and test_node_bui checks on the glass.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -38,14 +37,6 @@ static const nscan_part_t k_bs_parts[] = {
     { 0x20u, "TCA9554" }, { 0x51u, "PCF85063" }, { 0x6Bu, "QMI8658" },
 };
 
-/** @brief The frame the scenes are built for: NUI_GEO_*. */
-static uint8_t g_bs_geo = NUI_GEO_ROUND;
-
-/** @brief ORIENTATION in the scenes' values on a portrait frame:
- *  NST_TURN_NONE or NST_TURN_BOTTOM (render_bnode's "bottom"); landscape
- *  takes NST_TURN_LEFT. */
-static uint8_t g_bs_turn = NST_TURN_NONE;
-
 /**
  * @brief A node started at 0ms in a role: shunt 125µΩ, AUTO, no name.
  * @param b    the scene
@@ -54,22 +45,15 @@ static uint8_t g_bs_turn = NST_TURN_NONE;
  */
 static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
 {
-    if (g_bs_geo == NUI_GEO_LAND) {
-        role = RCNODE_ROLE_ANGLE;   /* the POWER role never turns */
-    }
     nst_vals_t v;
     memset(b, 0, sizeof *b);
     memset(&v, 0, sizeof v);
     v.shunt = 125u;
-    /* Landscape: ORIENTATION USB-C LEFT, which CALIBRATE's names follow. */
-    v.turn = g_bs_geo == NUI_GEO_LAND ? NST_TURN_LEFT
-             : g_bs_geo == NUI_GEO_PORT ? g_bs_turn : NST_TURN_NONE;
     nb_init(&b->s, &v, role,
             (uint8_t)(NCORE_ROLE_BIT(RCNODE_ROLE_POWER)
                       | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)),
             k_bs_parts, sizeof k_bs_parts / sizeof k_bs_parts[0],
-            g_bs_geo, 0u);
-    nb_turns(&b->s, g_bs_geo != NUI_GEO_ROUND);
+            NUI_GEO_ROUND, 0u);
     nb_live_t *l = &b->l;
     l->lang = lang;
     l->linked = true;
@@ -79,8 +63,7 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
     l->ble_name = role == RCNODE_ROLE_ANGLE ? "rcbench-ang-3A10"
                                             : "rcbench-pwr-3A10";
     l->version = "0.24.0";
-    l->board = g_bs_geo == NUI_GEO_ROUND ? "WAVESHARE 1.85"
-                                         : "WAVESHARE C6 1.47";
+    l->board = "WAVESHARE 1.85";
     b->now = 3000u;
 }
 
@@ -162,7 +145,7 @@ static void bs_row(bs_t *b, uint8_t row)
         [NRF_ROW_RANGE] = NB_T_SENSOR, [NRF_ROW_LIGHT] = NB_T_LIGHT,
         [NRF_ROW_AXIS] = NB_T_MOUNT, [NRF_ROW_LEN] = NB_T_MOUNT,
         [NRF_ROW_ARC] = NB_T_MOUNT, [NRF_ROW_DIM] = NB_T_SCREEN,
-        [NRF_ROW_AUTO_OFF] = NB_T_SCREEN, [NRF_ROW_TURN] = NB_T_SCREEN,
+        [NRF_ROW_AUTO_OFF] = NB_T_SCREEN,
     };
     (void)bs_tap(b, (uint16_t)(NB_A_TILE + k_tile_of[row]));
     switch (row) {
@@ -170,7 +153,7 @@ static void bs_row(bs_t *b, uint8_t row)
     case NRF_ROW_AUTO_OFF:
         (void)bs_tap(b, NB_A_ROW + 1u);
         break;
-    case NRF_ROW_RANGE: case NRF_ROW_ARC: case NRF_ROW_TURN:
+    case NRF_ROW_RANGE: case NRF_ROW_ARC:
         (void)bs_tap(b, NB_A_ROW + 2u);
         break;
     default:
@@ -186,17 +169,6 @@ static void bs_row(bs_t *b, uint8_t row)
  */
 static void bs_type(bs_t *b, const char *t)
 {
-    if (b->s.geo != NUI_GEO_ROUND) {
-        /* The C6-1.47 has no keys to type with: the text is set, the
-         * cursor after it, as - + < > leave it. */
-        size_t len = strlen(t);
-        len = len > RCNODE_UNAME_MAX ? RCNODE_UNAME_MAX : len;
-        memcpy(b->s.buf, t, len);
-        b->s.buf[len] = '\0';
-        b->s.cur = (uint8_t)(len < RCNODE_UNAME_MAX ? len
-                                                     : RCNODE_UNAME_MAX - 1u);
-        return;
-    }
     for (; *t != '\0'; ++t) {
         (void)bs_tap(b, (uint16_t)(NB_A_CHAR + (uint8_t)*t));
     }
@@ -232,7 +204,7 @@ static const char *const k_bs_names[] = {
     "setup-angle-hub", "setup-node", "setup-sensor", "setup-light",
     "setup-mount", "setup-screen", "setup-role", "setup-addr",
     "setup-range", "setup-light-pick", "setup-axis", "setup-arc",
-    "setup-dim", "setup-turn", "setup-shunt", "setup-shunt-refused", "setup-length",
+    "setup-dim", "setup-shunt", "setup-shunt-refused", "setup-length",
     "setup-name", "setup-name-digits", "setup-scan", "setup-leave",
     "cal-step", "cal-moved", "cal-warming", "cal-taken",
     "cal-edge", "cal-result",
@@ -243,43 +215,6 @@ static const char *const k_bs_names[] = {
 
 /** @brief The scenes' count. */
 #define BS_N (sizeof k_bs_names / sizeof k_bs_names[0])
-
-/**
- * @brief Whether a scene is drawn on a frame: the round glass (but
- *        ORIENTATION's popup, which it does not offer) and the
- *        C6-1.47 upright draw every scene but the keyboard's pages and a
- *        typed value out of range (the C6-1.47 steps, it does not type),
- *        and ON USB and SWITCHING OFF, which the C6-1.47 sleeps through;
- *        the C6-1.47 turned draws the ANGLE home, the boot screen, the
- *        popups and CALIBRATE only.
- * @param name the scene
- * @param geo  nui_geo_t
- * @return true when it is drawn
- */
-static inline bool bs_on_frame(const char *name, uint8_t geo)
-{
-    static const char *const k_land[] = {
-        "boot", "angle", "zero-", "battery-", "off-", "update-", "cal-",
-    };
-    if (geo == NUI_GEO_ROUND) {
-        /* The round glass does not turn. */
-        return strcmp(name, "setup-turn") != 0;
-    }
-    if (geo == NUI_GEO_PORT) {
-        /* The C6-1.47 sleeps in the latch's OFF step: no ON USB, no
-         * SWITCHING OFF. */
-        return strcmp(name, "setup-name-digits") != 0
-               && strcmp(name, "setup-shunt-refused") != 0
-               && strcmp(name, "on-usb") != 0
-               && strcmp(name, "switching-off") != 0;
-    }
-    for (size_t i = 0u; i < sizeof k_land / sizeof k_land[0]; ++i) {
-        if (strncmp(name, k_land[i], strlen(k_land[i])) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
 
 /**
  * @brief The power popups' scenes.
@@ -330,7 +265,6 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
                      || strcmp(name, "setup-axis") == 0
                      || strcmp(name, "setup-arc") == 0
                      || strcmp(name, "setup-dim") == 0
-                     || strcmp(name, "setup-turn") == 0
                      || strcmp(name, "setup-length") == 0;
     bs_start(b, ang ? RCNODE_ROLE_ANGLE : RCNODE_ROLE_POWER, lang);
     if (ang) {
@@ -482,7 +416,7 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         { "setup-role", NRF_ROW_ROLE }, { "setup-addr", NRF_ROW_ADDR },
         { "setup-range", NRF_ROW_RANGE }, { "setup-light-pick", NRF_ROW_LIGHT },
         { "setup-axis", NRF_ROW_AXIS }, { "setup-arc", NRF_ROW_ARC },
-        { "setup-dim", NRF_ROW_DIM }, { "setup-turn", NRF_ROW_TURN },
+        { "setup-dim", NRF_ROW_DIM },
         { "setup-shunt", NRF_ROW_SHUNT },
         { "setup-shunt-refused", NRF_ROW_SHUNT },
         { "setup-length", NRF_ROW_LEN }, { "setup-name", NRF_ROW_NAME },
@@ -506,8 +440,6 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
             bs_type(b, "55");
         } else if (strcmp(name, "setup-name") == 0) {
             bs_type(b, "F5B-");
-        } else if (strcmp(name, "setup-turn") == 0) {
-            (void)bs_tap(b, NB_A_MORE);   /* the page with USB-C BOTTOM */
         } else if (strcmp(name, "setup-name-digits") == 0) {
             bs_type(b, "F5B-PACK");
             (void)bs_tap(b, NB_A_PAGE);

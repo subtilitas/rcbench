@@ -61,49 +61,19 @@ void nui_band(nui_page_t *p, const char *title, const char *back,
         nui_copy(p->back_word, sizeof p->back_word,
                  back != NULL ? back : "");
     }
-    if (f->back_strip && f->tag_w == 0) {
-        int x0 = 0;
-        int x1 = 0;
-        span_in(p, f->tag_y, f->tag_h, 2, &x0, &x1);
-        if (st != NULL && f->state_y == f->tag_y) {
-            /* The state line shares the row: the title left of it. */
-            const unsigned first = p->n;
-            nui_state(p, f->state_y, st);
-            for (unsigned i = first; i < p->n; ++i) {
-                x1 = p->it[i].r.x - 8 < x1 ? p->it[i].r.x - 8 : x1;
-            }
-            st = NULL;
-        }
-        /* A title wider than the band at 6x12 drops its first words:
-         * "INA228-MESSBEREICH" reads "MESSBEREICH". */
-        const gfx_font_t *small = nui_font(NUI_FONT_6);
-        while (gfx_text_width(small, t, 1) > x1 - x0 - 8) {
-            const char *sp = strpbrk(t, " -");
-            if (sp == NULL || sp[1] == '\0') {
-                break;
-            }
-            t = sp + 1;
-        }
-        nui_item_t *it = nui_add(p, NUI_K_TAG,
-                                 gfx_rect_make(x0, f->tag_y, x1 - x0,
-                                               f->tag_h), 0u);
-        nui_copy(it->text, sizeof it->text, t);
-        it->font = nui_fit(t, x1 - x0 - 8, f->tag_h, NUI_FONT_16);
-    } else {
-        /* The round glass's tag: BACK in the strip leaves it a title. */
-        const bool bk = back != NULL && !f->back_strip;
-        const int room = f->tag_w - 2 * TAG_PAD - (bk ? TAG_CHEV : 0);
-        const uint8_t font = nui_fit(t, room, f->tap - 8, NUI_FONT_16);
-        int w = gfx_text_width(nui_font(font), t, 1) + 2 * TAG_PAD
-                + (bk ? TAG_CHEV : 0);
-        w = w < f->tap ? f->tap : w > f->tag_w ? f->tag_w : w;
-        nui_item_t *it = nui_add(p, NUI_K_TAG,
-                                 gfx_rect_make((f->w - w) / 2, f->tag_y, w,
-                                               f->tap), bk ? act : 0u);
-        nui_copy(it->text, sizeof it->text, t);
-        it->font = NUI_FONT_16;
-        it->flags = bk ? NUI_F_BACK : 0u;
-    }
+    /* The round glass's tag: BACK in the strip leaves it a title. */
+    const bool bk = back != NULL && !f->back_strip;
+    const int room = f->tag_w - 2 * TAG_PAD - (bk ? TAG_CHEV : 0);
+    const uint8_t font = nui_fit(t, room, f->tap - 8, NUI_FONT_16);
+    int w = gfx_text_width(nui_font(font), t, 1) + 2 * TAG_PAD
+            + (bk ? TAG_CHEV : 0);
+    w = w < f->tap ? f->tap : w > f->tag_w ? f->tag_w : w;
+    nui_item_t *it = nui_add(p, NUI_K_TAG,
+                             gfx_rect_make((f->w - w) / 2, f->tag_y, w,
+                                           f->tap), bk ? act : 0u);
+    nui_copy(it->text, sizeof it->text, t);
+    it->font = NUI_FONT_16;
+    it->flags = bk ? NUI_F_BACK : 0u;
     if (st != NULL) {
         nui_state(p, f->state_y, st);
     }
@@ -262,13 +232,6 @@ void nui_state(nui_page_t *p, int y, const nui_state_t *st)
     const int tw = st->batt_pct >= 0 ? 22 + 5 + 4 * 6 : 3 * 8;
     const int total = ww + (bw > 0 ? STATE_GAP + bw : 0) + STATE_GAP + tw;
     int x = (f->w - total) / 2;
-    if (f->state_y == f->tag_y) {
-        /* On the band's row (landscape): at the row's right end. */
-        int x0 = 0;
-        int x1 = 0;
-        span_in(p, y, STATE_H, 4, &x0, &x1);
-        x = x1 - total;
-    }
     nui_item_t *it = nui_add(p, NUI_K_STATE, gfx_rect_make(x, y, ww, STATE_H),
                              0u);
     nui_copy(it->text, sizeof it->text, word);
@@ -312,7 +275,7 @@ static bool on_target(const nui_touch_t *t, const nui_page_t *p)
 }
 
 void nui_touch_step(nui_touch_t *t, const nui_page_t *p, bool down, int x,
-                    int y, uint32_t now, nui_ev_t *ev)
+                    int y, nui_ev_t *ev)
 {
     if (ev == NULL) {
         return;
@@ -328,12 +291,6 @@ void nui_touch_step(nui_touch_t *t, const nui_page_t *p, bool down, int x,
         t->x0 = t->x = (int16_t)x;
         t->y0 = t->y = (int16_t)y;
         t->act = nui_hit(p, x, y, &t->off);
-        const nui_item_t *it = nui_find(p, t->act);
-        t->flags = it != NULL ? it->flags : 0u;
-        if (t->act != 0u && !t->off && (t->flags & NUI_F_REPEAT) != 0u) {
-            ev->tap = t->act;
-            t->t_rep = now + NUI_REPEAT_MS;
-        }
         return;
     }
     if (down) {
@@ -341,24 +298,14 @@ void nui_touch_step(nui_touch_t *t, const nui_page_t *p, bool down, int x,
         t->y = (int16_t)y;
         const int dx = x - t->x0;
         const int dy = y - t->y0;
-        if (!t->drag && (dx * dx + dy * dy > f->drag * f->drag)) {
-            t->drag = (t->flags & NUI_F_REPEAT) == 0u || !on_target(t, p);
-        }
-        if (!t->drag && t->act != 0u && !t->off
-            && (t->flags & NUI_F_REPEAT) != 0u && on_target(t, p)
-            && (int32_t)(now - t->t_rep) >= 0) {
-            ev->tap = t->act;
-            t->t_rep += NUI_REPEAT_EVERY_MS;
-            if ((int32_t)(now - t->t_rep) >= 0) {
-                t->t_rep = now + NUI_REPEAT_EVERY_MS;  /* a late read */
-            }
+        if (dx * dx + dy * dy > f->drag * f->drag) {
+            t->drag = true;
         }
         return;
     }
     if (t->down) {
         t->down = false;
-        if (!t->drag && t->act != 0u && (t->flags & NUI_F_REPEAT) == 0u
-            && on_target(t, p)) {
+        if (!t->drag && t->act != 0u && on_target(t, p)) {
             ev->tap = t->act;
             ev->tap_off = t->off;
         }

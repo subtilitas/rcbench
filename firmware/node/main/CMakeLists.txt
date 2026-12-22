@@ -47,15 +47,11 @@ else()
         list(APPEND SRCS node_bal.c node_b345.c node_led.c)
     endif()
 endif()
-if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_C6147)
-    # The touch-face boards: the bring-up (the 1.85's with its boot face,
-    # the C6-1.47's), the power (the key, dimming, AUTO OFF, cutoff), and
-    # the angle role beside the power role.
-    if(CONFIG_RCNODE_BOARD_WS185)
-        list(APPEND SRCS node_ws185.c)
-    else()
-        list(APPEND SRCS node_c6147.c)
-    endif()
+if(CONFIG_RCNODE_BOARD_WS185)
+    # The touch-face board: the bring-up with its boot face, the power (the
+    # key, dimming, AUTO OFF, cutoff), and the angle role beside the power
+    # role.
+    list(APPEND SRCS node_ws185.c)
     list(APPEND SRCS node_ws185_pwr.c node_ang.c node_ang_bus.c
         node_ang_policy.c node_ang_rcal.c)
     # The screens in the bench's menu style (node_bui.h) with the rows,

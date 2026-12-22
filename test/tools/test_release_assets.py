@@ -67,11 +67,11 @@ def app_name(prefix: str) -> str:
 
 
 def test_prefixes_read():
-    """The table names the eight wireless devices' images."""
+    """The table names the seven wireless devices' images."""
     p = devimg_prefixes(DEVIMG.read_text())
     assert p[:2] == ["rcbench-c6-", "rcbench-dial-"]
     assert "rcbench-node-ws185-" in p and "rcbench-dial-k518-" in p
-    assert len(p) == 8
+    assert len(p) == 7
 
 
 @pytest.mark.parametrize("prefix", devimg_prefixes(DEVIMG.read_text()))

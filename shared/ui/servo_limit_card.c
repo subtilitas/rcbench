@@ -242,6 +242,9 @@ static void result_lines(lc_lines_t *L)
                  (unsigned)r->cur[SERVO_LIMRUN_RIGHT]);
         add(L, UI_C_TEXT, b);
     }
+    if (r->return_cut) {
+        add(L, UI_C_WARN, TR(SV_LIM_CUT));
+    }
     if (servo_limrun_restore(r)) {
         /* The values last written stay in the servo; the programmer puts
          * back the ones before the run: KST's RESTORE, the Hitec
