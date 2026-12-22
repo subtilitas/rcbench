@@ -21,6 +21,12 @@ void rx_frame_link_reset(rx_frame_link_t *f)
     memset(f, 0, sizeof(*f));
 }
 
+void rx_frame_link_lost(rx_frame_link_t *f)
+{
+    rx_frame_link_reset(f);
+    f->rejoin = true;
+}
+
 bool rx_frame_link_due(const rx_frame_link_t *f, uint32_t now_ms)
 {
     return !f->polled || (uint32_t)(now_ms - f->poll_ms) >= RX_FRAME_POLL_MS;
@@ -50,6 +56,10 @@ uint32_t rx_frame_link_take(rx_frame_link_t *f, const uint16_t *regs,
         /* The count went back: a new session whose command was answered into
          * a lost reply. */
         fresh = frames;
+    }
+    if (f->rejoin) {
+        f->rejoin = false;
+        fresh = fresh != 0u ? 1u : 0u;
     }
     f->stats.frames = frames;
     f->stats.resyncs = regs[LINK_RF_RESYNC];

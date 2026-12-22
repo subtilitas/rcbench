@@ -96,6 +96,42 @@ TEST_CASE(line_err_stays_0_over_10s_at_1000hz)
     CHECK(!feed().behind);
 }
 
+/* The link is lost and back between two passes of the screen, the line running
+ * on: the frames of the whole session are not new ones. */
+TEST_CASE(a_link_lost_and_back_does_not_raise_the_rate)
+{
+    static const unsigned k_gone[] = { 0u, 5u, 60u, 900u };
+    const src_t s = { RXBUS_CRSF, 0u, 1000u, 0u };
+
+    for (unsigned i = 0u; i < 4u; ++i) {
+        uint32_t gen;
+
+        screen_fresh();
+        start(&s);
+        CHECK(watch(3300u, 20u, 1000u, 2u) > 80u);
+        gen = feed().gen;
+        rx_link_lost(&g_l);
+        run_ms(k_gone[i]);
+        rig_frames_cap();
+        run_ms(10u);
+        CHECK_EQ(feed().status, RX_LINK_S_RUN);
+        CHECK(feed().gen > gen);
+        CHECK(feed().gen <= gen + 12u);
+        CHECK(feed().stats.frames > 3000u);     /* the IOmcu's own count */
+        for (unsigned t = 0u; t < 3000u; t += 20u) {
+            unsigned hz = 0u;
+
+            show();
+            if (analyser_screen_rate(&hz)) {
+                CHECK(hz <= 1002u);
+            }
+            run_ms(20u);
+        }
+        show();
+        CHECK(watch(1000u, 20u, 1000u, 2u) > 40u);
+    }
+}
+
 /* The state line's rows of the state card. */
 static uint32_t why_picture(void)
 {
@@ -164,12 +200,12 @@ TEST_CASE(an_older_iomcu_that_drops_records_is_named_until_3000ms_after_the_last
 }
 
 /* The flag is of the two buses and the IOmcu's age only, and of one session;
- * FAILSAFE's own line goes before it. */
+ * the lines of FAILSAFE and FRAME LOST go before it. */
 TEST_CASE(no_other_bus_and_no_newer_iomcu_is_named)
 {
     const src_t s = { RXBUS_CRSF, 0u, 2000u, 0u };
     rx_link_feed_t f;
-    uint32_t failsafe;
+    uint32_t failsafe, lost;
 
     start_with(&s, 58u, LINK_CAP_RECEIVER);
     g_panel_ms = 18u;
@@ -199,12 +235,24 @@ TEST_CASE(no_other_bus_and_no_newer_iomcu_is_named)
     f.behind = true;
     analyser_screen_feed(&f);
     CHECK_EQ(why_picture(), failsafe);
+    /* So does FRAME LOST's. */
+    f.frame.failsafe = false;
+    f.frame.frame_lost = true;
+    f.behind = false;
+    ++f.gen;
+    analyser_screen_feed(&f);
+    lost = why_picture();
+    CHECK(lost != failsafe);
+    f.behind = true;
+    analyser_screen_feed(&f);
+    CHECK_EQ(why_picture(), lost);
 }
 
 int main(void)
 {
     RUN(rate_reads_the_rate_sent_at_every_pass_of_the_screen);
     RUN(line_err_stays_0_over_10s_at_1000hz);
+    RUN(a_link_lost_and_back_does_not_raise_the_rate);
     RUN(an_older_iomcu_that_drops_records_is_named_until_3000ms_after_the_last);
     RUN(no_other_bus_and_no_newer_iomcu_is_named);
     return test_summary("rx_rate_shown");

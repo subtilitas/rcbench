@@ -169,7 +169,7 @@ Stille und Alter gehen nach der Zeit auf der Leitung: Ein Frame zählt ab der
 Ankunft seines letzten Bytes, und solange Bytes warten, gilt die Zeit des
 zuletzt gelesenen Bytes. Eine Leitung mit Frames im Ring ist also nicht still,
 und eine tote Leitung ist 100ms nach ihrem letzten Frame still, oder sobald das
-Wartende gelesen ist, höchstens 32 Durchläufe nach einem Stillstand.
+Wartende gelesen ist, höchstens 32 Durchläufe (64 bei PPM) nach einem Stillstand.
 
 | Record | Bytes |
 |---|---|

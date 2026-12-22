@@ -24,7 +24,7 @@ CRSF has no failsafe flag. A receiver in failsafe either stops its channel frame
 
 ![The receiver screen on CRSF](view:analyser-crsf)
 
-An IOmcu of link 4.59 or later counts every SUMD and CRSF frame, up to 1000 a second. An older one skips frames on CRSF at 250Hz and above and on SUMD with 32 channels: RATE reads low, LINE ERR grows, and the line under LIVE reads `Frames are skipped. Update the IOmcu.` until 3000ms after the last skipped frame.
+An IOmcu of link 4.59 or later counts every SUMD and CRSF frame, up to 1000 a second. An older one can skip frames on CRSF at 250Hz and above and on SUMD with 32 channels: RATE then reads low, LINE ERR grows, and the line under LIVE reads `Frames are skipped. Update the IOmcu.` until 3000ms after the last skipped frame.
 
 ![CRSF on an IOmcu that skips frames](view:analyser-crsf-old)
 

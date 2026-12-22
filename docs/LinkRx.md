@@ -161,7 +161,7 @@ Silence and ages go by the time on the line: a frame counts from when its last
 byte arrived, and while bytes wait they are judged at the time of the last byte
 read. So a line with frames in the ring is not silent, and a line that died is
 silent 100ms after its last frame, or once what waited is read, 32 passes at
-most after a stall.
+most (64 on PPM) after a stall.
 
 | Record | Bytes |
 |---|---|

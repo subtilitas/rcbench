@@ -212,6 +212,7 @@ void rx_link_lost(rx_link_t *l)
     l->polled = false;
     memset(l->regs, 0, sizeof(l->regs));
     forget(l);
+    rx_frame_link_lost(&l->fr);
 }
 
 void rx_link_stop(rx_link_t *l)

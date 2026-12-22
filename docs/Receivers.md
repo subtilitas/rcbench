@@ -139,9 +139,11 @@ one, and the frames between two fetches are counted, not shown and no error.
 
 An IOmcu before link 4.59 and the `SENSE_TRACE` debug image hand the panel the
 bytes of these two buses, as every IOmcu does for S.BUS, EX Bus and PPM. SUMD
-with up to 16 channels at 10ms and CRSF at 150Hz are carried whole; SUMD with 32
-channels and CRSF at 250Hz and above are not ([Rates](LinkRx.md#rates)). DROPPED
-and LINE ERR then grow and RATE reads less than the source's rate. The line
+with up to 16 channels at 10ms and CRSF at 150Hz are carried whole. SUMD with 32
+channels and CRSF at 250Hz and above can lose records: it depends on the pass of
+the panel's control task, 20ms and 16ms at the longest for these two
+([Rates](LinkRx.md#rates)). When records are lost, DROPPED
+and LINE ERR grow and RATE reads less than the source's rate. The line
 under LIVE reads `Frames are skipped. Update the IOmcu.` from the first dropped
 record until 3000ms after the last one.
 
@@ -527,7 +529,7 @@ Source: TBS, Crossfire protocol specification,
   happens.
 - Rate: 150Hz, 250Hz, 500Hz and 1000Hz are counted whole by an IOmcu of link
   4.59 or later. An older one carries 150Hz whole while the panel's pass stays
-  under 26ms, and drops records at 250Hz and above ([Rates](#rates)). The host
+  under 26ms, and can drop records at 250Hz and above ([Rates](#rates)). The host
   suite holds the four rates; a receiver at any of them has not been connected
   (not measured).
 

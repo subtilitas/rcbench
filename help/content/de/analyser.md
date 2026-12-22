@@ -24,7 +24,7 @@ CRSF hat kein Failsafe-Flag. Ein Empfänger im Failsafe sendet entweder keine Ka
 
 ![Die Seite RECEIVER mit CRSF](view:analyser-crsf)
 
-Ein IOmcu ab Link 4.59 zählt jeden SUMD- und CRSF-Frame, bis zu 1000 je Sekunde. Ein älterer lässt bei CRSF ab 250Hz und bei SUMD mit 32 Kanälen Frames aus: RATE zeigt zu wenig, LEITUNG wächst, und die Zeile unter LIVE lautet `Frames fehlen. IOmcu aktualisieren.` bis 3000ms nach dem letzten fehlenden Frame.
+Ein IOmcu ab Link 4.59 zählt jeden SUMD- und CRSF-Frame, bis zu 1000 je Sekunde. Ein älterer kann bei CRSF ab 250Hz und bei SUMD mit 32 Kanälen Frames auslassen: RATE zeigt dann zu wenig, LEITUNG wächst, und die Zeile unter LIVE lautet `Frames fehlen. IOmcu aktualisieren.` bis 3000ms nach dem letzten fehlenden Frame.
 
 ![CRSF an einem IOmcu, der Frames auslässt](view:analyser-crsf-old)
 

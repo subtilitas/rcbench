@@ -150,9 +150,11 @@ Fehler.
 
 Ein IOmcu vor Link 4.59 und das Debug-Image `SENSE_TRACE` geben dem Panel die
 Bytes dieser beiden Busse, wie jeder IOmcu bei S.BUS, EX Bus und PPM. SUMD mit
-bis zu 16 Kanälen bei 10ms und CRSF mit 150Hz werden ganz getragen; SUMD mit 32
-Kanälen und CRSF ab 250Hz nicht ([Raten](LinkRx-de.md#raten)). DROPPED und
-LEITUNG wachsen dann, und RATE zeigt weniger als die Rate der Quelle. Die Zeile
+bis zu 16 Kanälen bei 10ms und CRSF mit 150Hz werden ganz getragen. SUMD mit 32
+Kanälen und CRSF ab 250Hz können Records verlieren: Es hängt vom Durchlauf der
+Steuer-Task des Panels ab, für diese beiden höchstens 20ms und 16ms
+([Raten](LinkRx-de.md#raten)). Gehen Records verloren, wachsen DROPPED und
+LEITUNG, und RATE zeigt weniger als die Rate der Quelle. Die Zeile
 unter LIVE lautet `Frames fehlen. IOmcu aktualisieren.` vom ersten verworfenen
 Record bis 3000ms nach dem letzten.
 
@@ -561,7 +563,7 @@ Quelle: TBS, Crossfire-Protokollspezifikation,
   von beiden geschieht.
 - Rate: 150Hz, 250Hz, 500Hz und 1000Hz zählt ein IOmcu ab Link 4.59 ganz. Ein
   älterer trägt 150Hz ganz, solange der Durchlauf des Panels unter 26ms bleibt,
-  und verwirft Records ab 250Hz ([Raten](#raten)). Die Host-Suite hält die vier
+  und kann ab 250Hz Records verwerfen ([Raten](#raten)). Die Host-Suite hält die vier
   Raten; ein Empfänger mit einer davon ist nicht angeschlossen worden (nicht
   gemessen).
 

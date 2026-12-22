@@ -40,6 +40,8 @@ typedef struct {
     bool     raw_polled;    /**< raw_ms means something                      */
     bool     have;          /**< a frame came                                */
     bool     link_have;     /**< a link report came                          */
+    bool     rejoin;        /**< the link was lost and the line may run on:
+                                 the first read counts 1 frame at most       */
     bool     tail;          /**< the last read of RX_FRAME held RAW_TAIL     */
     uint8_t  len;           /**< bytes of the frame last latched             */
     uint8_t  raw_len;       /**< bytes held in raw                           */
@@ -59,6 +61,14 @@ typedef struct {
  * @param f The module.
  */
 void rx_frame_link_reset(rx_frame_link_t *f);
+
+/**
+ * @brief Forgets the session after a lost link.  The IOmcu may have kept the
+ *        line running, and its count then holds the frames of the whole
+ *        session: the next read tells that a frame came, not how many.
+ * @param f The module.
+ */
+void rx_frame_link_lost(rx_frame_link_t *f);
 
 /**
  * @brief Whether RX_FRAME is due.
@@ -85,7 +95,8 @@ uint8_t rx_frame_link_regs(rx_frame_link_t *f, uint32_t now_ms);
  * @param bus    The bus asked, an rxbus_id_t: a page that decodes another
  *               one is left.
  * @param now_ms The time, ms.
- * @return The frames decoded since the last read, 0 for a page that is left.
+ * @return The frames decoded since the last read, 0 for a page that is left,
+ *         and at most 1 at the first read after rx_frame_link_lost().
  */
 uint32_t rx_frame_link_take(rx_frame_link_t *f, const uint16_t *regs,
                             unsigned n, uint8_t bus, uint32_t now_ms);
