@@ -1001,8 +1001,9 @@ Built and tested on the host: `protocols/sumd` decodes a byte stream into
 frames of 2 to 32 channels with a CRC-16 and a failsafe status, and encodes a
 frame into its bytes. It is written from Graupner's "HoTT SUMD Data Protocol",
 revision 01. The specification gives no start value for the CRC register; the
-decoder starts it at 0, and no frame from a receiver has confirmed it (not
-measured). The IOmcu receives the bytes at 115200 baud 8N1
+decoder starts it at 0. A Graupner GR-16 set to SUMD with 10 channels sends frames that
+pass with this value, read on a beta bench on 2026-12-22 ([Receivers on
+hardware](#receivers-on-hardware)); a receiver of another make has not been read. The IOmcu receives the bytes at 115200 baud 8N1
 ([Receiver buses](docs/Receivers.md)).
 
 ### CRSF decoder and encoder
@@ -1038,6 +1039,15 @@ the transmitter off the receiver sends its failsafe values on and the state stay
 PPM has no failsafe flag. On S.BUS the GR-16 at 100Hz and a RadioLink R8XM at 124Hz read
 DROPPED, PARITY and LOST 0, the R8XM FRAMING 1. The pulse timing on a pin and the latency
 are not measured. [Reference](docs/Receivers.md#receivers-on-the-bench).
+
+Read again the same day with images of main ee4484c49: the GR-16 set to SUMD with 10
+channels, 10 channels received with values agreeing with the transmitter, RATE 100Hz, BAD CRC
+0, which confirms the CRC start value 0. With RX>PWM on SUMD driving a servo, the transmitter
+off gave FAILSAFE on RECEIVER and ended the pulse; with it on again the servo followed again
+without a new ARM (3 good frames). The servo supply switch on RECEIVER, with PROG 5V and the
+PD mini at 5V: the two switch independently, leaving RECEIVER switches both off, and a servo
+on J2 with its own cable ran from the PD mini. On S.BUS the GR-16 and the R8XM read DROPPED
+0. The pulse timing on a pin, the latency and a SUMD frame of 32 channels are not measured.
 
 ### RECEIVER's servo supply
 
@@ -4535,7 +4545,7 @@ kept outside the repository; the specification in
 | 3. Measured numbers: ESC telemetry or bidirectional DShot, and the current sensor | extended DShot telemetry fills `bench_state` with the ESC's own voltage, current, power, speed and temperature; on one AM32 2.21 ESC on a tester's bench the voltage read correct and the current read 72A at idle, which looks like an ESC with no current sensor (#172). The bench's own current sensor is selected and not fitted. OpenYGE is pursued in a separate repository |
 | 4. Recording: the logger, and the viewer reads what the bench wrote | done |
 | 5. Outputs: the control page from the panel, then PWM, then the sum-signal protocols | drivers built and host-tested; no timing seen on an instrument. SETUP > OUTPUTS configures a slot |
-| 6. Receiver buses, one decoder at a time | S.BUS, SUMD, CRSF, EX Bus and PPM received and decoded; S.BUS and PPM read from receivers on a bench |
+| 6. Receiver buses, one decoder at a time | S.BUS, SUMD, CRSF, EX Bus and PPM received and decoded; S.BUS, SUMD and PPM read from receivers on a bench |
 | 7. Programming: ESCs with BLHeli_S and AM32 firmware, Hitec D-series servos | ESCs: AM32, Bluejay, BLHeli_S and ESCape32 settings are read and written over the signal wire ([ESC signal wire](docs/EscWire.md)); SimonK is not supported. Hitec servos: read, write, servo files, backups and RESTORE on SERVO > PROGRAM ([Servo programmer for Hitec servos](docs/HitecProgrammer.md)) |
 
 The next step is to measure output signals with an instrument. Host tests

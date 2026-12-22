@@ -313,10 +313,11 @@ The decoder (`protocols/sumd`) is written from that document.
   frame with more channels is decoded whole and its CRC checked over all of it.
 - CRC: polynomial 0x1021, bit 15 first, over the header and the data. The
   specification gives the update function and no start value for the
-  register. The decoder starts it at 0 (the CRC-16/XMODEM start). A frame from
-  a receiver has not been checked against this value (not measured). If the
-  value is wrong, no frame is accepted: BAD CRC counts every frame and the
-  state stays NO SIGNAL.
+  register. The decoder starts it at 0 (the CRC-16/XMODEM start). A Graupner
+  GR-16 set to SUMD with 10 channels sends frames that pass with this value:
+  BAD CRC stays 0 ([Receivers on the bench](#receivers-on-the-bench)). With a
+  wrong value no frame is accepted: BAD CRC counts every frame and the state
+  stays NO SIGNAL. A receiver of another make has not been read.
 - A silence of 1000us inside a frame drops it (a chosen value; the document
   gives the 50us byte spacing and the 10ms frame period). A frame whose CRC is
   wrong is counted in BAD CRC and not shown; the decoder then looks for the
@@ -547,6 +548,24 @@ ran quietly, the widths on RAW DATA agreed with the stick, and the direction of
 travel was right. With the transmitter off the GR-16 goes on sending its
 failsafe values on PPM: the servo follows them and the state stays LIVE, as PPM
 has no failsafe flag.
+
+Read again the same day with an image from main ee4484c49:
+
+| Receiver | Bus | Read |
+| --- | --- | --- |
+| Graupner GR-16, set to SUMD with 10 channels | SUMD | 10 channels received, the values agree with the transmitter; RATE 100Hz; BAD CRC 0 |
+| Graupner GR-16 | S.BUS | DROPPED 0 |
+| RadioLink R8XM | S.BUS | DROPPED 0 |
+
+The SUMD frames pass the CRC with the start value 0 ([SUMD](#sumd)). With
+RX>PWM on SUMD driving a servo, switching the transmitter off gave FAILSAFE on
+RECEIVER and ended the pulse; with the transmitter on again the servo followed
+again without a new ARM, after 3 good frames ([States and pulses](#states-and-pulses)).
+
+The servo supply switch on RECEIVER, with PROG 5V and the PD mini at 5V: the two
+outputs switch independently of each other, and leaving RECEIVER switches both
+off. A servo on J2 with its own cable ran from the PD mini's output. The pulse
+timing on a pin, the latency and a SUMD frame of 32 channels are not measured.
 
 ## CRSF
 

@@ -32,9 +32,11 @@ The decoder is written from that document. No other implementation is read.
 - The CRC is CRC-16 with the polynomial 0x1021, bit 15 first, over the header
   and the data. The document gives the update function and does not give the
   register's start value. The module starts it at 0 (`SUMD_CRC_SEED`), which
-  makes the function CRC-16/XMODEM. No frame from a receiver has confirmed
-  this (not measured). A wrong start value makes the decoder reject every
-  frame and count it in `bad_crc`; `sumd_decoder_seed()` sets another.
+  makes the function CRC-16/XMODEM. A Graupner GR-16 set to SUMD with 10
+  channels sends frames that pass with this value (`bad_crc` stays 0, read on
+  a bench on 2026-12-22); a receiver of another make has not been read. A wrong start
+  value makes the decoder reject every frame and count it in `bad_crc`;
+  `sumd_decoder_seed()` sets another.
 - The receiver sends a frame every 10ms, the bytes less than 50us apart. A
   silence of 1000us or more (`SUMD_GAP_US`, chosen, not from the document)
   drops a half-collected frame.

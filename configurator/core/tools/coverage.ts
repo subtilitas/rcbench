@@ -4,6 +4,11 @@
 //   node tools/coverage.ts --check   runs the suite and fails when the figure
 //                                    in README.md differs; writes nothing
 //
+// The run is the whole suite, the files of `npm test`: test/*.test.ts and
+// test/property/*.test.ts.  A failing test fails the run with exit 1 and the
+// spec reporter's output on stderr, which names the test and its error, so a
+// CI job needs no separate `npm test`.
+//
 // Exit codes: 0 figure current or written, 1 drift or a failing suite,
 // 2 unknown argument.
 
@@ -84,7 +89,16 @@ function main(argv: string[]): number {
 
   const run = spawnSync(
     process.execPath,
-    ['--test', '--experimental-test-coverage', '--test-reporter=lcov', '--test-reporter-destination=stdout', 'test/*.test.ts'],
+    [
+      '--test',
+      '--experimental-test-coverage',
+      '--test-reporter=spec',
+      '--test-reporter-destination=stderr',
+      '--test-reporter=lcov',
+      '--test-reporter-destination=stdout',
+      'test/*.test.ts',
+      'test/property/*.test.ts',
+    ],
     { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   );
   if (run.status !== 0) {
