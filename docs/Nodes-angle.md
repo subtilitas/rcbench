@@ -50,12 +50,15 @@ link is not authenticated (`SECURITY.md`).
 | board | Waveshare ESP32-S3-Touch-LCD-1.85 with the QMI8658, glass 47.0mm across |
 | cell | one lithium polymer cell, type 102540 |
 | case | `lcd185_case`, 59.6 x 59.5 x 21.3mm: 3 columns for M2 screws into the board's inserts, a boss for an M3 insert, 3 flexures for PWR, BOOT and RST, a window for the USB-C socket ([STEP](../hardware/mechanical/models/casing/lcd185_case.step), [STL](../hardware/mechanical/models/casing/lcd185_case.stl)) |
-| clip | `lcd185_clip`, 59.6 x 30.0 x 14.8mm, one M3 countersunk screw into the case: clamps on a surface 2 to 6mm thick ([STEP](../hardware/mechanical/models/casing/lcd185_clip.step), [STL](../hardware/mechanical/models/casing/lcd185_clip.stl)) |
+| clip, 5 to 9mm | `lcd185_clip`, 55.4 x 24.0 x 17.2mm, one M3 x 6 countersunk screw into the case: clamps on a surface 5 to 9mm thick, "5-9" engraved ([STEP](../hardware/mechanical/models/casing/lcd185_clip.step), [STL](../hardware/mechanical/models/casing/lcd185_clip.stl)) |
+| clip, 2 to 5mm | `lcd185_clip_2_5`, the same size and mount: clamps on a surface 2 to 5mm thick, "2-5" engraved ([STEP](../hardware/mechanical/models/casing/lcd185_clip_2_5.step), [STL](../hardware/mechanical/models/casing/lcd185_clip_2_5.stl)) |
+| felt pad | one for each clip, 14.0 x 8.0 x 1.0mm, on the nose ([Mounting the clip](#mounting-the-clip)) |
+| screw and insert | one M3 x 6 countersunk screw (DIN 7991) and one threaded insert ruthex RX-M3Sx4.0 for each clip mount |
 | light pipes | `lcd185_light_pipe`, 2 pieces in clear PETG (polyethylene terephthalate glycol) for the LEDs CHG and PWR ([STEP](../hardware/mechanical/models/casing/lcd185_light_pipe.step), [STL](../hardware/mechanical/models/casing/lcd185_light_pipe.stl)) |
 | calibration plate | `lcd185_cal_plate` ([The calibration plate](#the-calibration-plate)) |
 | firmware | `rcbench-node-ws185-merged-<version>.bin` at 0x0 over USB, from the [web flasher](../flasher/README.md) ([Flashing over USB](Nodes-round.md#flashing-over-usb)) |
 
-The length of the screws is not stated. The image starts in the POWER
+The length of the M2 screws is not stated. The image starts in the POWER
 role: set ROLE to ANGLE in the node's SETUP > NODE, or type `role ang` on
 its console. The node restarts in the new role. Then bind it on the panel in
 SETUP > WIRELESS > ANGLE NODE and run CALIBRATE
@@ -100,6 +103,94 @@ places:
 `-` in the panel's Node sign reverses the runs' angle only; the node's
 screen keeps its sign.
 
+### Mounting the clip
+
+The clip has one flat jaw and one round nose. The flat jaw lies on the
+case's bottom and alone sets the angle. The nose on the sprung tongue is
+the only contact on the other side of the surface. The range is the
+thickness under the nose: `lcd185_clip_2_5` takes 2 to 5mm, `lcd185_clip`
+5 to 9mm.
+
+Parts: one clip, one felt pad of 14.0 x 8.0 x 1.0mm, one M3 x 6 countersunk
+screw (DIN 7991, 2.0mm hex key; an ISO 14581 screw with a T10 drive fits as
+well) and one threaded insert ruthex RX-M3Sx4.0.
+
+1. Melt the insert into the hole of the case's bottom at x 16.5, y 0.0 of
+   the case's STEP file, flush with the bottom.
+2. Glue the felt pad on the nose and let the glue dry. The pad is in the
+   middle of the clip's width, its 14.0mm across the clip and its 8.0mm
+   round the nose, from 30 degrees on the lead-in's side of the nose's top
+   to 36 degrees on the loop's side. The flat jaw stays bare. Use a thin
+   film of flexible contact adhesive on both faces: a thin cyanoacrylate
+   soaks into felt and hardens it. The grip of each glue on felt and PETG
+   is not measured.
+3. Set the clip's two pyramids into the two holes of the case's bottom. The
+   loop lies at the insert's end.
+4. Bring the screw in from the side, between the flat jaw and the tongue,
+   and set it into the bore of the jaw.
+5. Drive it from below through the 4.0mm hole in the tongue, with the hex
+   key, until the head ends 1.2mm above the flat jaw's face. The screw
+   turns 3.6mm into the insert.
+
+The case stands on the flat jaw's side of the control surface. Seen from
+the screen with USB-C at the bottom, the loop lies at the right edge and
+the opening points to the left. The loop's axis lies along the node's X
+axis, the factory setting of both NODE AXIS settings. The board's sign
+(`NC_ANG_SIGN`, +1), ZERO and CALIBRATE hold for this mount with either
+clip.
+
+The range is engraved, "2-5" or "5-9", 5.0mm high and 0.4mm deep on the
+outside of the lead-in, past the nose, and shows from below when the clip
+is on the node. The lead-in carries no clamping force.
+
+The 3D print is PETG, 0.4mm nozzle, no support, 100% infill, the clip on its
+side so that every layer is the clip's profile: the face at y +12 down, the
+points of the round holes up. A clip weighs 9.3g (`lcd185_clip`) or 9.4g
+(`lcd185_clip_2_5`), calculated from the volume (PETG 1.27g/cm3) and not
+weighed; the node with a clip weighs about 73g, estimated. No clip is
+printed.
+
+### What the clip holds
+
+The forces are calculated, none is measured. Force is the clamping force
+on a surface of that thickness and stress the stress in the clip there.
+Hold is the friction of both faces, less the push of the taper, divided by
+the node's mass times the acceleration; under 1.0 the node slides off. The
+first value takes a friction of 0.2, the second 0.3.
+
+| Clip | Surface, mm | Force, N | Stress, MPa | Hold on a flat surface | Hold on a 5 degree taper |
+| --- | --- | --- | --- | --- | --- |
+| `lcd185_clip_2_5` | 2 | 5.2 | 8 | 1.7 / 2.6 | 1.3 / 2.2 |
+| `lcd185_clip_2_5` | 4 | 9.5 | 15 | 3.2 / 4.7 | 2.5 / 4.0 |
+| `lcd185_clip_2_5` | 5 | 11.7 | 18 | 3.9 / 5.8 | 3.0 / 5.0 |
+| `lcd185_clip` | 5 | 5.4 | 8 | 1.8 / 2.7 | 1.4 / 2.3 |
+| `lcd185_clip` | 7.5 | 10.9 | 17 | 3.6 / 5.4 | 2.8 / 4.6 |
+| `lcd185_clip` | 9 | 14.1 | 22 | 4.7 / 7.0 | 3.7 / 6.0 |
+
+Assumptions, none measured: modulus of PETG along the layers 2000MPa, of
+the felt 0.5MPa (the force includes the pad's 1.0mm); friction 0.2 and 0.3;
+acceleration 16.5m/s2, a servo's step at full speed on a model aircraft of
+2m span, gravity included; mass 73g. The nose's contact is 3.8 to 5.5mm
+wide, with a pressure of 0.27MPa at the most.
+
+Limits:
+
+- The range is the thickness under the nose, not at the trailing edge. With
+  the edge at the loop's end of the flat jaw, the nose lies 27 to 29mm in
+  front of it. A surface under 2mm at the nose is outside the range.
+- Curved surfaces: the flat jaw rolls on them under a side load. 1N at the
+  case's edge tilts the node by 0.5 to 1.7 degrees when both faces have a
+  radius of 300mm, and by 1.0 to 3.2 degrees at 150mm. On a flat surface
+  and on a 5 degree taper it is 0.03 degrees at the most. The clamping
+  force brings the node back; friction can keep a part of the tilt.
+- Steep taper: on 12 degrees the hold is 0.8 at a friction of 0.2, on 2mm
+  with `lcd185_clip_2_5` and on 5mm with `lcd185_clip`.
+- 1.4 to 1.6N straight up at the case's side lifts the flat jaw at the thin
+  end of each range, 3.0N at 7.5mm.
+- PETG creeps under load. The loss of force on a surface that stays clamped
+  is not known.
+- Whether the nose marks film over balsa or foam is not measured.
+
 ## Settings and CALIBRATE from a central
 
 A central, the Android app first, sets NODE AXIS, ARC SCALE and the
@@ -125,13 +216,19 @@ The panel does not use these operations yet.
 A printed plate holds the node, case and clip in each of the 6 positions
 of CALIBRATE ([CALIBRATE](Nodes-round.md#calibrate)). It lies on a table,
 underside down. Each recess takes the whole node in the one position its
-step asks for, floor parallel to the underside, engraved with the step's
-number and name as the node's screen shows it. A finger notch at each
-end lifts the node out. It prints underside down in PETG, no support.
+step asks for, with either clip (`lcd185_clip` or `lcd185_clip_2_5`) on it,
+floor parallel to the underside, engraved with the step's number and name
+as the node's screen shows it. A finger notch at the outer end of each
+recess and one finger channel between the 2 recesses of a row lift the node
+out. It prints underside down in PETG, 0.4mm nozzle, no support, 2 walls,
+15% infill, and fits a bed of 170 x 170mm. It weighs about 146g, calculated
+from the volume of 366.2cm3 and the surface, not weighed. An older
+calibration plate of 172.8 x 180.2 x 20.0mm does not take the clips
+`lcd185_clip` and `lcd185_clip_2_5`. No plate is printed.
 
 | Plate | Node | Size (mm) | Files |
 |---|---|---|---|
-| `lcd185_cal_plate` | the 1.85 in `lcd185_case` with its clip | 172.8 x 180.2 x 20.0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
+| `lcd185_cal_plate` | the 1.85 in `lcd185_case` with either clip | 158.4 x 168.9 x 20.0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
 
 | | |
 |---|---|
