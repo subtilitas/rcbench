@@ -55,12 +55,15 @@ abschalten. Die Verbindung des Moduls ist nicht authentifiziert
 | Platine | Waveshare ESP32-S3-Touch-LCD-1.85 mit dem QMI8658, Glas 47,0mm im Durchmesser |
 | Zelle | eine Lithium-Polymer-Zelle, Typ 102540 |
 | Gehäuse | `lcd185_case`, 59,6 x 59,5 x 21,3mm: 3 Säulen für M2-Schrauben in die Einsätze der Platine, ein Dom für einen M3-Einsatz, 3 Biegetasten für PWR, BOOT und RST, ein Fenster für die USB-C-Buchse ([STEP](../hardware/mechanical/models/casing/lcd185_case.step), [STL](../hardware/mechanical/models/casing/lcd185_case.stl)) |
-| Klammer | `lcd185_clip`, 59,6 x 30,0 x 14,8mm, eine M3-Senkkopfschraube in das Gehäuse: klemmt auf ein Ruder von 2 bis 6mm Dicke ([STEP](../hardware/mechanical/models/casing/lcd185_clip.step), [STL](../hardware/mechanical/models/casing/lcd185_clip.stl)) |
+| Klammer, 5 bis 9mm | `lcd185_clip`, 55,4 x 24,0 x 17,2mm, eine M3-x-6-Senkkopfschraube in das Gehäuse: klemmt auf ein Ruder von 5 bis 9mm Dicke, "5-9" eingraviert ([STEP](../hardware/mechanical/models/casing/lcd185_clip.step), [STL](../hardware/mechanical/models/casing/lcd185_clip.stl)) |
+| Klammer, 2 bis 5mm | `lcd185_clip_2_5`, gleiche Größe und gleiche Befestigung: klemmt auf ein Ruder von 2 bis 5mm Dicke, "2-5" eingraviert ([STEP](../hardware/mechanical/models/casing/lcd185_clip_2_5.step), [STL](../hardware/mechanical/models/casing/lcd185_clip_2_5.stl)) |
+| Filzpad | eines je Klammer, 14,0 x 8,0 x 1,0mm, auf der Nase ([Die Klammer montieren](#die-klammer-montieren)) |
+| Schraube und Einsatz | eine M3-x-6-Senkkopfschraube (DIN 7991) und ein Gewindeeinsatz ruthex RX-M3Sx4.0 je Klammer |
 | Lichtleiter | `lcd185_light_pipe`, 2 Stück in klarem PETG (Polyethylenterephthalat-Glykol) für die LEDs CHG und PWR ([STEP](../hardware/mechanical/models/casing/lcd185_light_pipe.step), [STL](../hardware/mechanical/models/casing/lcd185_light_pipe.stl)) |
 | Kalibrierplatte | `lcd185_cal_plate` ([Die Kalibrierplatte](#die-kalibrierplatte)) |
 | Firmware | `rcbench-node-ws185-merged-<version>.bin` nach 0x0 über USB, aus dem [Web-Flasher](../flasher/README.md) ([Flashen über USB](Nodes-round-de.md#flashen-über-usb)) |
 
-Die Länge der Schrauben ist nicht angegeben. Das Image startet in der Rolle
+Die Länge der M2-Schrauben ist nicht angegeben. Das Image startet in der Rolle
 POWER: Stelle ROLLE im SETUP des Moduls unter NODE auf WINKEL, oder gib
 `role ang` an seiner Konsole ein. Das Modul startet in der neuen Rolle neu.
 Binde es dann am Panel unter SETUP > WIRELESS > WINKELMODUL und führe
@@ -106,6 +109,98 @@ an beiden Stellen ein:
 `-` im Modul-Vorzeichen des Panels kehrt nur den Winkel der Läufe um; der
 Bildschirm des Moduls behält sein Vorzeichen.
 
+### Die Klammer montieren
+
+Die Klammer hat eine flache Backe und eine runde Nase. Die flache Backe liegt
+am Boden des Gehäuses und legt allein den Winkel fest. Die Nase auf der
+gefederten Zunge ist der einzige Kontakt auf der anderen Seite des Ruders.
+Der Bereich ist die Dicke unter der Nase: `lcd185_clip_2_5` nimmt 2 bis 5mm,
+`lcd185_clip` 5 bis 9mm.
+
+Teile: eine Klammer, ein Filzpad von 14,0 x 8,0 x 1,0mm, eine
+M3-x-6-Senkkopfschraube (DIN 7991, Sechskantschlüssel 2,0mm; eine Schraube
+nach ISO 14581 mit T10-Antrieb passt ebenfalls) und ein Gewindeeinsatz
+ruthex RX-M3Sx4.0.
+
+1. Schmilz den Einsatz in das Loch im Boden des Gehäuses bei x 16,5, y 0,0
+   der STEP-Datei des Gehäuses ein, bündig mit dem Boden.
+2. Klebe das Filzpad auf die Nase und lass den Kleber trocknen. Das Pad
+   liegt in der Mitte der Klammerbreite, seine 14,0mm quer zur Klammer und
+   seine 8,0mm um die Nase, von 30 Grad auf der Seite des Einlaufs ab dem
+   Scheitel der Nase bis 36 Grad auf der Seite der Schlaufe. Die flache
+   Backe bleibt blank. Nimm einen dünnen Film flexiblen Kontaktklebers auf
+   beiden Flächen: ein dünnflüssiger Cyanacrylat-Kleber saugt sich in den
+   Filz und härtet ihn. Der Halt jedes Klebers auf Filz und PETG ist nicht
+   gemessen.
+3. Setze die zwei Pyramiden der Klammer in die zwei Löcher im Boden des
+   Gehäuses. Die Schlaufe liegt am Ende des Einsatzes.
+4. Führe die Schraube seitlich zwischen der flachen Backe und der Zunge
+   ein und setze sie in die Bohrung der Backe.
+5. Drehe sie von unten durch das 4,0mm-Loch in der Zunge mit dem
+   Sechskantschlüssel ein, bis der Kopf 1,2mm über der Fläche der flachen
+   Backe endet. Die Schraube greift 3,6mm tief in den Einsatz.
+
+Das Gehäuse steht auf der Seite des Ruders, an der die flache Backe liegt.
+Vom Bildschirm aus gesehen, die USB-C-Buchse unten, liegt die Schlaufe am
+rechten Rand und die Öffnung zeigt nach links. Die Achse der Schlaufe liegt
+längs der X-Achse des Moduls, die ab Werk in beiden Einstellungen
+Modul-Achse gewählt ist. Das Vorzeichen des Boards (`NC_ANG_SIGN`, +1), NULLPUNKT und
+KALIBRIEREN gelten für diese Montage mit jeder der beiden Klammern.
+
+Der Bereich, "2-5" oder "5-9", ist 5,0mm hoch und 0,4mm tief außen am
+Einlauf eingraviert, hinter der Nase, und von unten sichtbar, wenn die
+Klammer am Modul sitzt. Der Einlauf trägt keine Klemmkraft.
+
+Der 3D-Druck ist PETG, Düse 0,4mm, ohne Stützen, 100% Füllung, die Klammer
+auf der Seite liegend, sodass jede Schicht das Profil der Klammer ist: die
+Fläche bei y +12 unten, die Spitzen der runden Löcher oben. Eine Klammer
+wiegt 9,3g (`lcd185_clip`) oder 9,4g (`lcd185_clip_2_5`), aus dem Volumen
+berechnet (PETG 1,27g/cm3) und nicht gewogen; das Modul mit einer Klammer
+wiegt etwa 73g, geschätzt. Keine Klammer ist gedruckt.
+
+### Was die Klammer hält
+
+Die Kräfte sind berechnet, keine ist gemessen. Kraft ist die Klemmkraft auf
+einem Ruder dieser Dicke und Spannung die Spannung in der Klammer dort. Halt
+ist die Reibung beider Flächen, abzüglich des Schubs der Verjüngung, geteilt
+durch Masse des Moduls mal Beschleunigung; unter 1,0 rutscht das Modul ab.
+Der erste Wert nimmt eine Reibung von 0,2, der zweite 0,3.
+
+| Klammer | Ruder, mm | Kraft, N | Spannung, MPa | Halt auf ebenem Ruder | Halt auf einer Verjüngung von 5 Grad |
+| --- | --- | --- | --- | --- | --- |
+| `lcd185_clip_2_5` | 2 | 5,2 | 8 | 1,7 / 2,6 | 1,3 / 2,2 |
+| `lcd185_clip_2_5` | 4 | 9,5 | 15 | 3,2 / 4,7 | 2,5 / 4,0 |
+| `lcd185_clip_2_5` | 5 | 11,7 | 18 | 3,9 / 5,8 | 3,0 / 5,0 |
+| `lcd185_clip` | 5 | 5,4 | 8 | 1,8 / 2,7 | 1,4 / 2,3 |
+| `lcd185_clip` | 7,5 | 10,9 | 17 | 3,6 / 5,4 | 2,8 / 4,6 |
+| `lcd185_clip` | 9 | 14,1 | 22 | 4,7 / 7,0 | 3,7 / 6,0 |
+
+Annahmen, keine gemessen: Elastizitätsmodul von PETG längs der Schichten
+2000MPa, des Filzes 0,5MPa (die Kraft enthält die 1,0mm des Pads); Reibung
+0,2 und 0,3; Beschleunigung 16,5m/s2, ein Schritt eines Servos bei voller
+Geschwindigkeit an einem Modellflugzeug von 2m Spannweite, Schwerkraft
+eingeschlossen; Masse 73g. Der Kontakt der Nase ist 3,8 bis 5,5mm breit,
+mit einem Druck von höchstens 0,27MPa.
+
+Grenzen:
+
+- Der Bereich ist die Dicke unter der Nase, nicht an der Hinterkante. Liegt
+  die Kante am Schlaufenende der flachen Backe, liegt die Nase 27 bis 29mm
+  vor ihr. Ein Ruder unter 2mm an der Nase liegt außerhalb des Bereichs.
+- Gewölbte Ruder: die flache Backe rollt bei Seitenlast darauf. 1N am Rand
+  des Gehäuses kippt das Modul um 0,5 bis 1,7 Grad, wenn beide Flächen einen
+  Radius von 300mm haben, und um 1,0 bis 3,2 Grad bei 150mm. Auf einem
+  ebenen Ruder und auf einer Verjüngung von 5 Grad sind es höchstens 0,03
+  Grad. Die Klemmkraft holt das Modul zurück; Reibung kann einen Teil der
+  Neigung halten.
+- Steile Verjüngung: bei 12 Grad ist der Halt 0,8 bei einer Reibung von
+  0,2, auf 2mm mit `lcd185_clip_2_5` und auf 5mm mit `lcd185_clip`.
+- 1,4 bis 1,6N senkrecht nach oben an der Seite des Gehäuses heben die
+  flache Backe am dünnen Ende jedes Bereichs ab, 3,0N bei 7,5mm.
+- PETG kriecht unter Last. Der Kraftverlust auf einem Ruder, das geklemmt
+  bleibt, ist nicht bekannt.
+- Ob die Nase Folie über Balsa oder Schaum markiert, ist nicht gemessen.
+
 ## Einstellungen und KALIBRIEREN von einer Zentrale
 
 Eine Zentrale, zuerst die Android-App, setzt NODE AXIS, ARC SCALE und die
@@ -133,13 +228,19 @@ Lagen von KALIBRIEREN ([KALIBRIEREN](Nodes-round-de.md#kalibrieren)). Sie
 liegt mit der Unterseite auf dem Tisch. Jede Mulde nimmt das ganze Modul
 in der einen Lage auf, die ihr Schritt verlangt, den Boden parallel zur
 Unterseite, mit Nummer und Name des Schritts graviert, wie der
-Bildschirm des Moduls sie zeigt. Eine Griffmulde an jedem Ende hebt das
-Modul heraus. Sie wird mit der Unterseite nach unten in PETG gedruckt, ohne
-Stützen.
+Bildschirm des Moduls sie zeigt, mit jeder der beiden Klammern
+(`lcd185_clip` oder `lcd185_clip_2_5`) am Modul. Eine Griffmulde am äußeren
+Ende jeder Mulde und eine Griffrinne zwischen den 2 Mulden einer Reihe heben
+das Modul heraus. Sie wird mit der Unterseite nach unten in PETG gedruckt,
+Düse 0,4mm, ohne Stützen, 2 Wände, 15% Füllung, und passt auf ein Bett von
+170 x 170mm. Sie wiegt etwa 146g, aus dem Volumen von 366,2cm3 und der
+Oberfläche berechnet und nicht gewogen. Eine ältere Kalibrierplatte von
+172,8 x 180,2 x 20,0mm nimmt die Klammern `lcd185_clip` und
+`lcd185_clip_2_5` nicht auf. Keine Platte ist gedruckt.
 
 | Platte | Modul | Größe (mm) | Dateien |
 |---|---|---|---|
-| `lcd185_cal_plate` | das 1.85 in `lcd185_case` mit seiner Klammer | 172,8 x 180,2 x 20,0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
+| `lcd185_cal_plate` | das 1.85 in `lcd185_case` mit jeder der beiden Klammern | 158,4 x 168,9 x 20,0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
 
 | | |
 |---|---|
