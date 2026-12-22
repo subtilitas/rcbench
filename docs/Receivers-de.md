@@ -493,7 +493,7 @@ Zeile keinen Platz dafür hat, bei mehr als 27 Zeichen:
 | LIVE | folgt dem Empfänger |
 | HALTEN | hält den letzten Wert: ein Frame ging verloren oder wurde verworfen (PPM: ein Glitch, eine verpasste Flanke, ein Slot außerhalb seines Bereichs oder eine andere Kanalzahl als die des Locks) |
 | FAILSAFE | sofort kein Puls; das Failsafe-Flag des Empfängers ist gesetzt (nie bei PPM: das Signal hat kein Flag) |
-| SILENT | kein Puls: kein guter Frame in 100ms |
+| SILENT | kein Puls: kein guter Frame in 100ms; solange empfangene Bytes auf das Lesen warten, etwa bei Rauschen auf der Leitung, spätestens nach 200ms plus einem Durchlauf des IOmcu |
 
 PPM: vor 5 vollständigen Frames kommt kein Puls, 90ms bei Frames von 18ms und
 200ms bei 40ms. Ein Frame, den der Decoder verwirft, gibt keinen Puls, und keiner
@@ -501,7 +501,8 @@ seiner Slots erreicht einen Ausgang. PPM hat kein Failsafe-Flag, daher wird ein
 Empfänger, der in seinem Failsafe weiter Positionen sendet, verfolgt: die
 Ausgänge nehmen, was er sendet, und vom Empfänger kommt kein Stopp. Stelle den
 Empfänger so ein, dass er im Failsafe keine Pulse sendet; der Zustand ist dann
-100ms nach dem letzten guten Frame SILENT, und der Puls endet, wie an jedem Bus,
+100ms nach dem letzten guten Frame SILENT, spätestens nach 200ms plus einem
+Durchlauf des IOmcu, und der Puls endet, wie an jedem Bus,
 dessen Leitung still wird. Um zu prüfen, was ein Empfänger tut, den Handsender
 ausschalten und den Zustand lesen. Der Puls von Kanal 1 folgt seinem Slot um
 einen Frame (18ms bis 40ms) plus bis zu 4ms, 22ms bis 44ms, berechnet und nicht

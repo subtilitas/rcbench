@@ -461,14 +461,15 @@ characters: `GPIO 13 <- CH16 FAILSAFE`.
 | LIVE | follows the receiver |
 | HOLD | holds the last value: one frame was lost or dropped (PPM: a glitch, a missed edge, a slot outside its range or another channel count than the lock holds) |
 | FAILSAFE | no pulse at once; the receiver's failsafe flag is set (never on PPM: the signal has no flag) |
-| SILENT | no pulse: no good frame in 100ms |
+| SILENT | no pulse: no good frame in 100ms; while received bytes wait to be read, for example with noise on the line, 200ms plus one pass of the IOmcu at the latest |
 
 PPM: no pulse comes before 5 complete frames, 90ms at frames of 18ms and 200ms
 at 40ms. A frame the decoder drops gives no pulse, and none of its slots reaches
 an output. PPM has no failsafe flag, so a receiver that keeps sending positions
 in its failsafe is followed: the outputs take what it sends and no stop comes
 from the receiver. Set the receiver to send no pulses in failsafe; the state is
-then SILENT 100ms after the last good frame and the pulse ends, as on any bus
+then SILENT 100ms after the last good frame, 200ms plus one pass of the IOmcu at
+the latest, and the pulse ends, as on any bus
 whose line goes quiet. To check what a receiver does, switch the transmitter
 off and read the state. The pulse of channel 1 follows its slot by one frame
 (18ms to 40ms) plus up to 4ms, 22ms to 44ms, computed and not measured.

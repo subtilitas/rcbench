@@ -274,7 +274,8 @@ static void frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms,
     if (p->state == (uint8_t)LINK_RXP_LIVE
         || p->state == (uint8_t)LINK_RXP_HOLD) {
         p->state = (uint8_t)LINK_RXP_LIVE;
-    } else {
+    } else if (late_ms < p->silent_ms) {
+        /* An older frame says nothing of a line that may have died since. */
         if (p->good_run < 0xFFu) {
             ++p->good_run;
         }
@@ -286,6 +287,24 @@ static void frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms,
         apply(p, f, now_ms);
     }
     publish(p, now_ms);
+}
+
+/**
+ * @brief Whether the last frame is too old by the clock, whatever the ring
+ *        still holds.  WAIT has no such limit: it carries no pulse, and what
+ *        waited at ENABLE is older than the ENABLE.
+ * @param p      The pass-through.
+ * @param since  When the last frame that counts in this state ended, ms.
+ * @param now_ms The clock, ms.
+ * @return true in LIVE, HOLD and FAILSAFE from RX_PASS_CEILING timeouts on.
+ */
+static bool too_old(const rx_pass_t *p, uint32_t since, uint32_t now_ms)
+{
+    const uint32_t ms = now_ms - since;
+
+    /* A frame that ended after the clock was read is not old. */
+    return p->state != (uint8_t)LINK_RXP_WAIT && ms < 0x80000000u
+           && ms >= RX_PASS_CEILING * p->silent_ms;
 }
 
 /* --- the pass --------------------------------------------------------------- */
@@ -349,10 +368,10 @@ void rx_pass_step(rx_pass_t *p, bool line_run, uint32_t now_ms)
     }
     /* Judged at the time the line has been read to: bytes that wait may hold
      * the next frame, and once none waits that time is now. */
-    const uint32_t quiet = rx_frames_elapsed(
-        &p->mem, now_ms, p->state == (uint8_t)LINK_RXP_FAILSAFE
-                             ? p->last_frame_ms : p->last_good_ms);
-    if (quiet >= p->silent_ms) {
+    const uint32_t since = p->state == (uint8_t)LINK_RXP_FAILSAFE
+                               ? p->last_frame_ms : p->last_good_ms;
+    if (rx_frames_elapsed(&p->mem, now_ms, since) >= p->silent_ms
+        || too_old(p, since, now_ms)) {
         /* The silence timeout ends a run of good frames in every state. */
         p->good_run = 0u;
         p->state = (uint8_t)LINK_RXP_SILENT;

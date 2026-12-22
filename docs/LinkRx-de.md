@@ -168,8 +168,11 @@ Der Ring hält 48,7ms davon; ein längerer Stillstand ist ein `LOST`.
 Stille und Alter gehen nach der Zeit auf der Leitung: Ein Frame zählt ab der
 Ankunft seines letzten Bytes, und solange Bytes warten, gilt die Zeit des
 zuletzt gelesenen Bytes. Eine Leitung mit Frames im Ring ist also nicht still,
-und eine tote Leitung ist 100ms nach ihrem letzten Frame still, oder sobald das
-Wartende gelesen ist, höchstens 32 Durchläufe (64 bei PPM) nach einem Stillstand.
+und auf einer toten Leitung beendet `RX_PASS` den Puls 100ms nach dem letzten
+guten Frame plus die Zeit, das Wartende zu lesen. Rauschen auf der toten Leitung
+wird wie jedes Byte gelesen und kann diese Zeit verlängern, vor allem solange die
+Hauptschleife stockt. Die Grenze gilt, was auch wartet: 200ms nach dem Ende des
+letzten guten Frames plus ein Durchlauf, nach der Uhr.
 
 | Record | Bytes |
 |---|---|
@@ -478,7 +481,7 @@ Wert liefert; `PULSING` zeigt das.
 | `LIVE` | 2 | gute Frames | folgen dem Frame |
 | `HOLD` | 3 | das Frame-lost-Flag oder ein Frame, der wegen falschem Footer oder CRC, Paritäts- oder Framing-Fehler oder Verlust auf der Leitung verworfen wurde (bei PPM: ein Glitch, eine verpasste Flanke, ein Slot außerhalb des Bereichs, eine Kanalzahl, die der Lock nicht hält, oder ein Verlust) | der letzte Wert |
 | `FAILSAFE` | 4 | der Frame trägt das Failsafe-Flag (S.BUS Bit 3, SUMD Status 0x81); nie bei PPM, das kein Flag hat | sofort kein Puls |
-| `SILENT` | 5 | kein guter Frame innerhalb des Timeouts des Busses, 100ms bei S.BUS, SUMD und PPM | kein Puls |
+| `SILENT` | 5 | kein guter Frame innerhalb des Timeouts des Busses, 100ms bei S.BUS, SUMD und PPM, zu der Zeit, bis zu der die Leitung gelesen ist, oder innerhalb des doppelten Timeouts nach der Uhr ([Bytes in Blöcken](#bytes-in-blöcken)) | kein Puls |
 
 Ein Kanal ohne Puls wird nicht getrieben: sein Slot gibt keine Flanke aus. Der
 Zustand läuft, während die Bank SAFE ist, und der Puls kommt mit dem ARM, bei
@@ -490,14 +493,17 @@ einem Kanal ohne Slew innerhalb eines Durchlaufs. Kein Zustand rührt den ARM an
   oder Frame-lost-Flag oder ein verworfener Frame setzt die Zählung zurück.
   Frames zählen nur dann als hintereinander, wenn jeder innerhalb des
   Stille-Timeouts (100ms bei S.BUS, SUMD und PPM) nach dem davor kommt: eine Lücke
-  dieser Länge setzt die Zählung in jedem Zustand zurück.
+  dieser Länge setzt die Zählung in jedem Zustand zurück. Ein Frame, der 100ms
+  oder länger nach seinem Ende gelesen wird, zählt nicht: Die Leitung kann
+  seitdem tot sein.
   `HOLD` kehrt mit einem guten Frame zu `LIVE` zurück.
 - `HOLD` hält die Kanäle am Leben, sodass der Kommando-Timeout der Bank sie
   nicht in die Ruhelage nimmt, bis der Stille-Timeout es beendet.
 - Stille unter dem Timeout lässt Zustand und Wert, wie sie sind. `FAILSAFE`
   zählt seinen Timeout ab dem letzten Frame jeder Art: ein Empfänger, der
   Failsafe-Frames sendet, bleibt in `FAILSAFE`, und einer, der aufhört, ist nach
-  100ms `SILENT`.
+  100ms plus der Zeit, das Wartende zu lesen, `SILENT`, spätestens nach 200ms plus
+  einem Durchlauf.
 - Ein Frame, den der Bus mit weniger Kanälen liefert, als die Zuordnung nennt
   (SUMD mit 6 Kanälen, Zuordnung bis 8): dieser Ausgang trägt keinen Puls, und
   `FLAGS` Bit 0 wird gesetzt; die anderen Ausgänge folgen.
@@ -571,7 +577,7 @@ läuft.
 | `WAIT` | 2 Frames mit derselben Kanalzahl sperren die Zahl, danach folgen 3 gute Frames: 5 vollständige Frames, 90ms bei Frames von 18ms und 200ms bei 40ms, gezählt ab dem Sync-Slot, der den ersten beginnt. Vorher kein Puls. |
 | `HOLD` | ein Frame, den der Decoder verwirft: ein Abstand unter 20us, eine verpasste Flanke, ein Slot unter 700us oder über 2300us (auch ein Slot von 2301us bis 2699us), eine Kanalzahl, die der Lock nicht hält, ein Record, den die Leitung verloren hat. Der letzte Wert bleibt; ein guter Frame beendet es. |
 | `FAILSAFE` | wird nie erreicht: PPM hat kein Failsafe-Flag. |
-| `SILENT` | kein guter Frame seit 100ms: kein Puls; 3 gute Frames hintereinander beenden es. |
+| `SILENT` | kein guter Frame seit 100ms, solange Bytes warten bis zu 200ms plus ein Durchlauf: kein Puls; 3 gute Frames hintereinander beenden es. |
 | Kanal hinter der Zahl | kein Puls, `FLAGS` Bit 0, wie bei SUMD. |
 
 Ein Frame, den der Decoder verwirft, gibt keinen Puls: die Werte eines Frames
@@ -589,7 +595,8 @@ PWM-Periode bei 333Hz, zusammen 22ms bis 44ms (berechnet, nicht gemessen).
 Ein Empfänger, der in seinem Failsafe weiter Positionen sendet, wird verfolgt:
 die Ausgänge nehmen, was er sendet, und vom Empfänger kommt kein Stopp. Stelle
 den Empfänger so ein, dass er im Failsafe keine Pulse sendet; der Zustand ist
-dann 100ms nach dem letzten guten Frame `SILENT`, und der Puls endet.
+dann 100ms nach dem letzten guten Frame `SILENT`, plus die Zeit, das Wartende zu
+lesen, und nie später als 200ms plus ein Durchlauf, und der Puls endet.
 
 Die Decodierung nimmt die Flanken aus dem Ring der Leitung in demselben
 Durchlauf, der sie für das Panel liest, und hängt nicht von den Blöcken des

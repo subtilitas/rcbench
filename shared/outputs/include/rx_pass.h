@@ -19,10 +19,11 @@
  * | LIVE | good frames | follow the frame |
  * | HOLD | frame-lost flag, a frame dropped for a CRC, footer, parity or framing error | the last value |
  * | FAILSAFE | the frame carries the failsafe flag | no pulse at once |
- * | SILENT | no good frame for the bus's timeout (rxbus_silent_ms()) | no pulse |
+ * | SILENT | no good frame for the bus's timeout (rxbus_silent_ms()) on the line, or for RX_PASS_CEILING times that by the clock | no pulse |
  *
  * Back to LIVE after 3 good frames in a row without the failsafe flag, from
- * WAIT, FAILSAFE and SILENT, with no new ARM; from HOLD after one.  Silence
+ * WAIT, FAILSAFE and SILENT, with no new ARM; a frame read the timeout or more
+ * after it ended is not one of the 3.  From HOLD after one.  Silence
  * below the timeout leaves the state and the value as they are.  A channel
  * the frame lacks (SUMD with 6 channels, MAP says 8) carries no pulse and sets
  * RX_PASS's MISSING flag.  A bus's failsafe is a state, not a bench error.
@@ -76,6 +77,11 @@ extern "C" {
 
 /** @brief Good frames in a row that end WAIT, FAILSAFE and SILENT. */
 #define RX_PASS_RESUME_FRAMES 3u
+
+/** @brief Silence timeouts by the clock after the last good frame ended (in
+ *         FAILSAFE the last frame) that end LIVE, HOLD and FAILSAFE whatever
+ *         the ring still holds. */
+#define RX_PASS_CEILING 2u
 
 /** @brief What a write of RX_PASS is judged against. */
 typedef struct {

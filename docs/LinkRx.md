@@ -159,9 +159,11 @@ of it; a longer stall is one `LOST`.
 
 Silence and ages go by the time on the line: a frame counts from when its last
 byte arrived, and while bytes wait they are judged at the time of the last byte
-read. So a line with frames in the ring is not silent, and a line that died is
-silent 100ms after its last frame, or once what waited is read, 32 passes at
-most (64 on PPM) after a stall.
+read. So a line with frames in the ring is not silent, and on a line that died
+`RX_PASS` ends the pulse 100ms after the last good frame plus the time to read
+what waits. Noise on the dead line is read like any byte and can make that time
+longer, above all while the main loop stalls. The limit holds whatever waits:
+200ms after the last good frame ended, plus one pass, by the clock.
 
 | Record | Bytes |
 |---|---|
@@ -447,7 +449,7 @@ the next good frame supplies its value, and `PULSING` shows that.
 | `LIVE` | 2 | good frames | follow the frame |
 | `HOLD` | 3 | the frame-lost flag, or a frame dropped for a wrong footer or CRC, a parity or framing error or a loss on the line (on PPM: a glitch, a missed edge, a slot out of range, a channel count the lock does not hold or a loss) | the last value |
 | `FAILSAFE` | 4 | the frame carries the failsafe flag (S.BUS bit 3, SUMD status 0x81); never on PPM, which has no flag | no pulse at once |
-| `SILENT` | 5 | no good frame for the bus's timeout, 100ms for S.BUS, SUMD and PPM | no pulse |
+| `SILENT` | 5 | no good frame for the bus's timeout, 100ms for S.BUS, SUMD and PPM, at the time the line has been read to, or for twice the timeout by the clock ([Bytes in blocks](#bytes-in-blocks)) | no pulse |
 
 A channel without a pulse is not driven: its slot renders no edge. The
 state runs while the bank is SAFE and the pulse comes with the ARM, within one
@@ -458,14 +460,16 @@ pass for a channel with no slew. The ARM is not touched by any state.
   specification), with no new ARM. Frames count as in a row only while each
   comes within the silence timeout (100ms on S.BUS, SUMD and PPM) of the one before:
   a gap of that length restarts the count in every state. A frame with the failsafe or frame-lost flag or
-  a dropped frame restarts the count. `HOLD` returns to `LIVE` with one good
+  a dropped frame restarts the count. A frame read 100ms or more after it ended
+  does not count: the line can have died since. `HOLD` returns to `LIVE` with one good
   frame.
 - `HOLD` keeps the channels alive, so the bank's command timeout does not
   take them to rest, until the silence timeout ends it.
 - Silence shorter than the timeout leaves the state and the value as they
   are. `FAILSAFE` counts its timeout from the last frame of any kind, so a
   receiver that sends failsafe frames stays in `FAILSAFE` and one that stops is
-  `SILENT` after 100ms.
+  `SILENT` after 100ms plus the time to read what waits, 200ms plus one pass at
+  the latest.
 - A frame the bus delivers with fewer channels than the map names (SUMD with 6
   channels, map to 8): that output carries no pulse and `FLAGS` bit 0 is set;
   the other outputs follow.
@@ -534,7 +538,7 @@ command 0 to 1000, clamped. No scale applies: `ENABLE` above 1 is refused with
 | `WAIT` | 2 frames with the same channel count lock the count, then 3 good frames follow: 5 complete frames, 90ms at frames of 18ms and 200ms at 40ms, counted from the sync slot that starts the first. No pulse before. |
 | `HOLD` | a frame the decoder drops: an interval under 20us, a missed edge, a slot under 700us or over 2300us (a slot from 2301us to 2699us included), a channel count the lock does not hold, a record the line lost. The last value stays; one good frame ends it. |
 | `FAILSAFE` | never entered: PPM has no failsafe flag. |
-| `SILENT` | no good frame for 100ms: no pulse; 3 good frames in a row end it. |
+| `SILENT` | no good frame for 100ms, while bytes wait up to 200ms plus one pass: no pulse; 3 good frames in a row end it. |
 | Channel past the count | no pulse, `FLAGS` bit 0, as for SUMD. |
 
 A frame the decoder drops gives no pulse: the values of a frame reach the bank
@@ -551,7 +555,8 @@ slot's mark: its pulse follows the slot by one frame (18ms to 40ms), plus 0 to
 A receiver that keeps sending positions in its failsafe is followed: the
 outputs take what it sends, and no stop comes from the receiver. Set the
 receiver to send no pulses in failsafe; the state is then `SILENT` 100ms after
-the last good frame and the pulse ends.
+the last good frame, plus the time to read what waits and never more than 200ms
+plus one pass, and the pulse ends.
 
 The decoding takes the edges from the line's ring in the same pass that reads
 them for the panel and does not depend on the panel's blocks. A stream that

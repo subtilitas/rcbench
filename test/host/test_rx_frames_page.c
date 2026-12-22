@@ -329,6 +329,32 @@ TEST_CASE(errors_are_counted_and_the_counts_stop_at_65535)
     CHECK_EQ(rf[LINK_RF_AGE_MS], 0xFFFFu);
 }
 
+/* The time the line has been read to can lie a rounded 1ms before the time the
+ * newest frame and report were put at: their ages are 0 then, not 65535. */
+TEST_CASE(ages_are_0_where_the_line_time_is_before_the_frame)
+{
+    static const uint8_t k_link[10] = { 60u, 70u, 98u };
+    uint8_t b[CRSF_FRAME_MAX] = { 0u };
+
+    open_frames(RXBUS_CRSF);
+    dev_say(b, crsf_rc(900u, b), 0u);
+    dev_say(b, crsf_encode(CRSF_TYPE_LINK_STATS, k_link, sizeof(k_link), b,
+                           sizeof(b)), 0u);
+    dev_run(1u, false);
+    CHECK_EQ(g_fp.link_ms, now_ms);
+    CHECK_EQ(g_fp.frame_ms, now_ms);
+    /* 5ms on, bytes wait, and the last one read arrived 6ms ago. */
+    now_ms += 5u;
+    (void)rx_frames_tap(g_fp.f, NULL, now_ms, 6u);
+    both_pages();
+    CHECK_EQ(rf[LINK_RF_AGE_MS], 0u);
+    CHECK_EQ(rf[LINK_RF_LINK_AGE_MS], 0u);
+    (void)rx_frames_tap(g_fp.f, NULL, now_ms, 2u);
+    both_pages();
+    CHECK_EQ(rf[LINK_RF_AGE_MS], 3u);
+    CHECK_EQ(rf[LINK_RF_LINK_AGE_MS], 3u);
+}
+
 /* 50 days without a frame and without a report, the clock past its wrap: both
  * ages stand at 65535. */
 TEST_CASE(the_ages_stay_at_65535_over_the_clocks_wrap)
@@ -699,6 +725,7 @@ int main(void)
     RUN(a_frame_between_the_reads_leaves_channels_and_bytes_of_one_frame);
     RUN(a_repeated_request_does_not_latch_again);
     RUN(errors_are_counted_and_the_counts_stop_at_65535);
+    RUN(ages_are_0_where_the_line_time_is_before_the_frame);
     RUN(the_ages_stay_at_65535_over_the_clocks_wrap);
     RUN(a_raw_sbus_line_after_the_frames_mode_takes_the_pass_through);
     RUN(the_first_link_report_after_a_reformat_shows);
