@@ -101,11 +101,11 @@ def test_pack_takes_the_records_of_the_last_run_only(tmp_path):
     build = tmp_path / "build"
     build.mkdir()
     (build / "files.txt").write_text("a.a1::shared/a.c\nb.a1::shared/b.c\n")
-    for name in ("a.a1", "b.a1", "stale.a1"):
+    for name in ("a.a1", "a.s1", "b.a1", "stale.a1", "stale.s1"):
         (build / name).write_text(name)
     assert ci_shards.pack(build, tmp_path / "out") == 2
     assert sorted(p.name for p in (tmp_path / "out").iterdir()) == [
-        "a.a1", "b.a1"]
+        "a.a1", "a.s1", "b.a1"]
 
 
 def test_a_fault_across_two_shards_is_found_by_the_join(tmp_path):
@@ -137,6 +137,7 @@ def test_a_fault_across_two_shards_is_found_by_the_join(tmp_path):
         ci_shards.pack(build, tmp_path / "join")
     stamps = {path.name: path.stat().st_mtime_ns
               for path in (tmp_path / "join").iterdir()}
+    assert set(stamps) == {"set.a1", "set.s1", "use.a1", "use.s1"}
     done = run(tmp_path / "join", "set.c", "use.c")
     assert done.returncode == 1
     assert "ctunullpointer" in done.stderr

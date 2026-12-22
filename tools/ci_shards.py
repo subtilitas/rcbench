@@ -29,9 +29,10 @@ name.
 these files.
 
 ``pack`` copies the records cppcheck wrote for the files of its last run
-(files.txt in its --cppcheck-build-dir) to OUT.  The records of all shards
-in one directory are the build directory of a run over every file: that run
-reads no file again and does the whole-program checks.
+(files.txt in its --cppcheck-build-dir) to OUT, and beside each record x.aN
+the summary x.sN: a later run reads there which functions return.  The
+records of all shards in one directory are the build directory of a run over
+every file: that run reads no file again and does the whole-program checks.
 
 ``--check`` fails unless the shards of each matrix in ci.yml hold every file
 of the list exactly once, every tracked C file outside firmware/ is either
@@ -214,6 +215,11 @@ def pack(build: pathlib.Path, out: pathlib.Path) -> int:
     out.mkdir(parents=True, exist_ok=True)
     for name in names:
         shutil.copy2(build / name, out / name)
+        stem, _, number = name.rpartition(".a")
+        summary = f"{stem}.s{number}"
+        # A file without a function has none.
+        if (build / summary).is_file():
+            shutil.copy2(build / summary, out / summary)
     return len(names)
 
 
