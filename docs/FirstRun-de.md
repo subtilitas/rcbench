@@ -12,7 +12,9 @@ brauchen ein Oszilloskop.
 1. **Teile.** Wähle die Funktionen im
    [Bench configurator](https://subtilitas.github.io/rcbench/). Seine
    Teileliste, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle gelten für
-   diesen Aufbau.
+   diesen Aufbau. Der rbmod-Carrier fehlt in seinen Daten:
+   [Den Carrier aufbauen](BuildCarrier-de.md) nennt seine Teile, Leitungen und
+   Messwerte.
 2. **Der Link.** Drei Leitungen vom CAN-Stecker H11 des Panels zum
    CAN-Modul des IOmcu: CAN H, CAN L und GND, mit eingeschaltetem
    120Ω-Abschluss an beiden Enden ([Link: Verkabelung](Link-de.md#verkabelung)).

@@ -21,6 +21,7 @@ two.
 | Set up the bench from release files without an instrument | [Quick start](FirstRun.md#quick-start-from-the-release-assets) |
 | Feature list | [What this is for](Manifest.md) |
 | Choose and wire the bench components | [Bench configurator](https://subtilitas.github.io/rcbench/) (web page: parts list, shopping list with manufacturer pages and web search links, wiring diagram and pin-to-pin table for the selected setup) |
+| Solder the rbmod carrier, measure it and power it for the first time | [Build the carrier](BuildCarrier.md) |
 | Build and flash both boards | [Building](Building.md) |
 | Wire the two boards and verify the bus | [Bringing up the link](Bringup.md) |
 | Flash both boards and run the bench for the first time | [First run on hardware](FirstRun.md) |

@@ -162,7 +162,8 @@ Security and safety reports: [SECURITY.md](SECURITY.md).
 rcbench is MIT licensed: [LICENSE](LICENSE).
 
 The hardware is licensed differently. Everything in `hardware/` and the
-carrier board's page ([Carrier](docs/Carrier.md)) is under CC BY-NC-SA 4.0
+carrier board's pages ([Carrier](docs/Carrier.md),
+[Build the carrier](docs/BuildCarrier.md)) are under CC BY-NC-SA 4.0
 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International):
 the board and pin documents, the part lists and sourcing, the component
 research, the STEP and STL models, the KiCad symbols, footprints and 3D

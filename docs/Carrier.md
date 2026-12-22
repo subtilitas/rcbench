@@ -7,6 +7,9 @@ each lead to a fixed GPIO (general-purpose input/output). The panel
 cannot change these pin assignments. The carrier's IOmcu runs its own
 image, `rcbench-iomcu-rbmod`, and reports board 2 in IDENTITY register 5
 ([Link: Boards with soldered pins](Link.md#boards-with-soldered-pins)).
+How to solder, measure and power it: [Build the carrier](BuildCarrier.md).
+Schematic, board and production files:
+[hardware/carrier](../hardware/carrier/README.md).
 
 ## Pins
 
@@ -393,8 +396,8 @@ Current limitations:
 ## The current monitor
 
 An INA3221 (M5) on the sensor bus at address 0x40 watches the three
-supplies. Its VS is +3.3V, and the carrier ties its VPU to VCC. The module's I2C
-pull-ups hang on VPU, so they are bus 1's pull-ups: the firmware runs bus 1
+supplies. Its VS is +3.3V. Its VPU has no net on the carrier. The module's I2C
+pull-ups are bus 1's pull-ups: the firmware runs bus 1
 (GPIO 16 SDA, GPIO 17 SCL) with the RP2350's pad pulls off.
 
 | Channel | From | To |

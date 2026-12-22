@@ -8,6 +8,9 @@ Diese Pin-Zuordnung lässt sich am Panel nicht ändern. Der IOmcu auf dem
 Carrier verwendet das eigene Image `rcbench-iomcu-rbmod` und meldet
 Board 2 in Register 5 von IDENTITY
 ([Link: Boards mit verlöteten Pins](Link-de.md#boards-mit-verlöteten-pins)).
+Löten, Durchmessen und Einschalten: [Den Carrier aufbauen](BuildCarrier-de.md).
+Schaltplan, Platine und Fertigungsdaten:
+[hardware/carrier](../hardware/carrier/README.md).
 
 ## Pins
 
@@ -416,8 +419,8 @@ Aktuelle Einschränkungen:
 ## Der Strommonitor
 
 Ein INA3221 (M5) am Sensorbus auf Adresse 0x40 überwacht die drei
-Versorgungen. Sein VS liegt an +3,3V, und der Carrier verbindet sein VPU mit VCC. Die
-I2C-Pull-ups des Moduls hängen an VPU und sind damit die Pull-ups von Bus 1:
+Versorgungen. Sein VS liegt an +3,3V. Sein VPU hat auf dem Carrier kein Netz. Die
+I2C-Pull-ups des Moduls sind die Pull-ups von Bus 1:
 die Firmware betreibt Bus 1 (GPIO 16 SDA, GPIO 17 SCL) mit abgeschalteten
 Pad-Pulls des RP2350.
 

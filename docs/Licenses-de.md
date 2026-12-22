@@ -20,7 +20,7 @@ Design: Julian Wingert. Implemented by Claude and Julian.
 | Teil | Lizenz | Datei |
 | --- | --- | --- |
 | Firmware und Software | MIT License (`MIT`) | `LICENSE` |
-| Hardware-Entwürfe in `hardware/`, `docs/Carrier.md`, `docs/Carrier-de.md` | Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (`CC-BY-NC-SA-4.0`) | `hardware/LICENSE`, die auch die Dateien unter anderen Bedingungen nennt |
+| Hardware-Entwürfe in `hardware/`, `docs/Carrier.md`, `docs/Carrier-de.md`, `docs/BuildCarrier.md`, `docs/BuildCarrier-de.md` | Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (`CC-BY-NC-SA-4.0`) | `hardware/LICENSE`, die auch die Dateien unter anderen Bedingungen nennt |
 
 Repository: [github.com/subtilitas/rcbench](https://github.com/subtilitas/rcbench).
 
