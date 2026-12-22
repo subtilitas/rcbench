@@ -60,6 +60,14 @@
  *   packet is not fresh, when it is asked for and again when it would go:
  *   an ARM owed whose stream went stale is dropped and counted in
  *   arm_refused (SRV_ARM_NO_NODE).
+ * - While the node's frame reads ARMED and commands are asked
+ *   (srv_node_cmd()), SRV_CMD_GAP_MS (450ms) from when the last CMD the node
+ *   took was sent counts one error (srv_node_view()'s cmd_gaps) and owes
+ *   SAFE, before a CMD answered late is taken: the servo leaves its
+ *   position at 500ms and would jump back with the next command.  No CMD is
+ *   taken until the node's frame left ARMED.  A link whose writes take
+ *   150ms or more has this: each KEEPALIVE is due again at its answer, so
+ *   the node stays ARMED and no CMD goes between them.
  * - The channel writes for the SERVO NODE screens: rail and port
  *   (RCNODE_OP_SRV_POWER), set point, sources, peaks, the stall rule
  *   (RCNODE_OP_SRV_STALL) and the BENCH commands.  Every OFF (rail, port, SOURCE OFF) goes before the
@@ -138,6 +146,11 @@ extern "C" {
                                 300ms, so a write of up to 150ms each way
                                 keeps both moving */
 #define SRV_CMD_MS     50u  /**< a CMD goes at most every this many ms */
+/** @brief While the node is ARMED and commands are asked, none taken by the
+ *         node for this long is an error: 50ms before its IOmcu lets the
+ *         channel go to its rest (OUT_DEFAULT_TIMEOUT_MS, 500ms), and 3
+ *         writes of the 150ms a KEEPALIVE needs to keep a CMD behind it. */
+#define SRV_CMD_GAP_MS 450u
 /** @} */
 
 /** @brief The card the bench's one state owes the node (srv_node_pair_card()). */
@@ -264,6 +277,7 @@ typedef struct {
     bool     lim_fresh;    /**< an RCNODE_T_SRV_LIM within SRV_LIM_STALE_MS */
     rcnode_srv_lim_t lim;  /**< the last one, while fresh; zeros else */
     uint32_t trips;        /**< rail trips seen on the frames, counted */
+    uint32_t cmd_gaps;     /**< SRV_CMD_GAP_MS without a CMD taken while ARMED, counted */
     uint8_t  bond;         /**< srvb_st_t of the panel's bond */
     uint32_t bond_num;     /**< the number to compare in SRVB_COMPARE */
     uint8_t  bond_secs;    /**< the comparison's seconds left */
@@ -329,6 +343,11 @@ typedef struct {
     uint16_t     cmd[RCNODE_SRV_CH]; /**< it */
     uint32_t     cmd_at;     /**< when it was set */
     uint32_t     cmd_sent_ms; /**< when the last went */
+    bool         cmd_on;     /**< commands are asked: the gap is watched */
+    bool         cmd_lost;   /**< a gap ended them: none until the node left ARMED */
+    uint32_t     cmd_took_ms; /**< when the last CMD the node took was sent, or
+                                   the first was asked */
+    uint32_t     cmd_gaps;   /**< the gaps, counted */
     uint16_t     wr_what;    /**< SRV_POWER's target, SOURCE's mask, WINREP's steps, in flight */
     uint8_t      wr_src;     /**< SOURCE's source in flight */
     uint32_t     chan_writes; /**< channel writes handed to the central */
@@ -648,7 +667,8 @@ bool srv_node_peaks(srv_node_t *c, uint8_t what);
  * @param cmd    RCNODE_SRV_CH commands, 0 to RCNODE_CMD_MAX or
  *               RCNODE_CMD_NONE.
  * @param now_ms The clock.
- * @return false for a value out of range, without the stream, or NULL.
+ * @return false for a value out of range, without the stream, after a gap
+ *         of SRV_CMD_GAP_MS until the node left ARMED, or NULL.
  */
 bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms);
 
@@ -668,8 +688,8 @@ bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms);
 bool srv_node_stall(srv_node_t *c, uint16_t mask, uint16_t ma, uint8_t wins);
 
 /**
- * @brief Drop the CMD owed, if one waits for the writer: a run that ended
- *        sends none after its end.
+ * @brief Drop the CMD owed, if one waits for the writer, and end the watch
+ *        on the gap: a run that ended sends none after its end.
  * @param c The controller; NULL does nothing.
  */
 void srv_node_cmd_drop(srv_node_t *c);

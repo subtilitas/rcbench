@@ -87,19 +87,50 @@ void srv_node_cmd_drop(srv_node_t *c)
 {
     if (c != NULL) {
         c->cmd_due = false;
+        c->cmd_on = false;
+    }
+}
+
+void srv_node_cmd_took(srv_node_t *c)
+{
+    /* From when it was sent: the node took it no earlier.  One sent before
+     * the commands began says nothing about them. */
+    if (c->cmd_on && (int32_t)(c->cmd_sent_ms - c->cmd_took_ms) > 0) {
+        c->cmd_took_ms = c->cmd_sent_ms;
+    }
+}
+
+void srv_node_cmd_watch(srv_node_t *c, uint32_t now_ms)
+{
+    if (!c->have_frame || c->frame.arm != RCNODE_SRV_ARMED) {
+        c->cmd_on = false;
+        c->cmd_lost = false;
+        return;
+    }
+    if (c->cmd_on && (uint32_t)(now_ms - c->cmd_took_ms) >= SRV_CMD_GAP_MS) {
+        ++c->errors;
+        ++c->cmd_gaps;
+        c->cmd_lost = true;
+        (void)srv_node_safe(c);     /* drops the command owed as well */
     }
 }
 
 bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms)
 {
     if (c == NULL || cmd == NULL || !srv_node_bonded_up(c)
-        || c->win_st != SRV_WINS_ON) {
+        || c->win_st != SRV_WINS_ON || c->cmd_lost) {
         return false;
     }
+    bool drives = false;
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
         if (cmd[k] > RCNODE_CMD_MAX && cmd[k] != RCNODE_CMD_NONE) {
             return false;
         }
+        drives = drives || cmd[k] != RCNODE_CMD_NONE;
+    }
+    if (drives && !c->cmd_on) {
+        c->cmd_on = true;
+        c->cmd_took_ms = now_ms;
     }
     memcpy(c->cmd, cmd, sizeof(c->cmd));
     c->cmd_at = now_ms;

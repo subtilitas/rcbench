@@ -7792,7 +7792,9 @@ A STOP IS LATCHED: RESET THE STOP FIRST`, or `NO SERVO NODE ARM: NO
 CURRENT STATE FROM THE NODE`. A node lost while it showed an output live
 (ARMED or a switch to it, the rail on or starting, a port on) is an error
 of the panel: SAFE, every output off, and the band reads `SERVO NODE LOST
-WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
+WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`; 450ms without a
+command taken by a node ARMED under a run read `SERVO NODE TOOK NO COMMAND
+FOR 450ms: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
 names it at the site `NODE`. RESET SERVO NODE sets Servo node back to
 OFF; the bound node stays. A node whose INFO names another role or
 protocol reads `ROLE r, PROTOCOL p`, one that names the servo role on

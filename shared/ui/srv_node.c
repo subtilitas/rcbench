@@ -125,7 +125,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
     c->mv_due = false;
     memset(c->src_due, 0, sizeof(c->src_due));
     c->peaks_due = 0u;
-    c->cmd_due = false;
+    srv_node_cmd_drop(c);
     c->stall_due = false;
     c->pw_st = SRV_WINS_OWED;
     c->have_pw = false;
@@ -260,7 +260,7 @@ void srv_node_panel(srv_node_t *c, bool alive, bool stopped,
         c->mv_due = false;
         c->src_due[RCNODE_SSRC_PASS] = 0u;
         c->src_due[RCNODE_SSRC_BENCH] = 0u;
-        c->cmd_due = false;
+        srv_node_cmd_drop(c);
     }
 }
 
@@ -326,7 +326,7 @@ static void trip(srv_node_t *c, const rcnode_srv_t *f)
     c->mv_due = false;
     c->src_due[RCNODE_SSRC_PASS] = 0u;
     c->src_due[RCNODE_SSRC_BENCH] = 0u;
-    c->cmd_due = false;
+    srv_node_cmd_drop(c);
     c->rail_off_due = true;
     const uint16_t want = c->have_pw ? c->pw.want : (uint16_t)RCNODE_SPT_PORTS;
     c->port_off_due |= (uint16_t)((want | f->port_on | c->frame.port_on)
@@ -468,6 +468,8 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
             }
         } else if (c->wr_op == RCNODE_OP_SRV_POWER && c->wr_src == 1u) {
             ++c->on_acks;
+        } else if (c->wr_op == RCNODE_OP_SRV_CMD) {
+            srv_node_cmd_took(c);
         } else if (c->wr_op == RCNODE_OP_SRV_PWREP && c->pw_st == SRV_WINS_SENT) {
             c->pw_st = SRV_WINS_ON;
         } else if (c->wr_op == RCNODE_OP_SRV_TRIP && c->lim_st == SRV_WINS_SENT) {
@@ -957,6 +959,8 @@ bool srv_node_step(srv_node_t *c, uint32_t now_ms, bool armed,
         (void)srv_node_unbind(c, now_ms);
     }
     rnode_follow(&c->core, now_ms);
+    /* The gap first: a command answered late does not excuse it. */
+    srv_node_cmd_watch(c, now_ms);
     follow_write(c, now_ms);
     srv_tun_tick(c->tun, now_ms);
     if (c->live && c->have_frame
@@ -1096,7 +1100,7 @@ bool srv_node_safe(srv_node_t *c)
     drop_cards(c);           /* SAFE closes the card on the node */
     c->rail_on_due = false;  /* and drops every ON owed */
     c->port_on_due = 0u;
-    c->cmd_due = false;      /* and the BENCH command owed */
+    srv_node_cmd_drop(c);    /* and the BENCH command owed */
     if (!rnode_on(&c->core) || !c->linked || !c->info_ok) {
         return false;
     }
@@ -1119,7 +1123,7 @@ static void drop_bonded(srv_node_t *c)
     c->src_due[RCNODE_SSRC_PASS] = 0u;
     c->src_due[RCNODE_SSRC_BENCH] = 0u;
     c->peaks_due = 0u;
-    c->cmd_due = false;
+    srv_node_cmd_drop(c);
     c->stall_due = false;
     c->run_end_due = false;
 }
@@ -1209,4 +1213,5 @@ void srv_node_view(const srv_node_t *c, uint32_t now_ms, srv_view_t *out)
         out->lim = c->lim;
     }
     out->trips = c->trips;
+    out->cmd_gaps = c->cmd_gaps;
 }

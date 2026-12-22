@@ -486,8 +486,10 @@ TEST_CASE(a_view_with_no_window_for_300ms_ends_the_run)
 
 TEST_CASE(stop_link_trip_and_leaving_armed_end_the_run_with_every_off)
 {
+    CHECK_STR_EQ(snt_end_text(SNT_END_CMD), "NO COMMAND TAKEN BY THE NODE FOR 450ms");
     static const snt_end_t k_end[] = {
         SNT_END_STOP, SNT_END_LINK, SNT_END_TRIP, SNT_END_LEFT, SNT_END_USER, SNT_END_SCREEN,
+        SNT_END_CMD,
     };
     for (size_t i = 0; i < sizeof(k_end) / sizeof(k_end[0]); ++i) {
         sim_init();
@@ -499,6 +501,10 @@ TEST_CASE(stop_link_trip_and_leaving_armed_end_the_run_with_every_off)
         case SNT_END_STOP:   g.v.stopped = true; break;
         case SNT_END_LINK:   g.v.fresh = false; break;
         case SNT_END_TRIP:   ++g.v.trips; break;
+        case SNT_END_CMD:    /* named before the STOP it latches */
+            ++g.v.cmd_gaps;
+            g.v.stopped = true;
+            break;
         case SNT_END_LEFT:   g.v.f.arm = RCNODE_SRV_SAFE; g.arm_asked = false; break;
         default:             snt_abort(&run, k_end[i], g.now); break;
         }

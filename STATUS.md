@@ -573,7 +573,10 @@ set up through OUTPUTS' and PROG's own writes, both runs from START to their end
 S9 through the programming port, a pin given to one owner in either order, the pin quiet after
 a STOP, a lost link, a command cut or refused, a port not set up and a servo without a
 programmer (`test_servo_node_start`), the run's pulse on the programming port, its set-up, the
-command every 100ms, 400ms without one an error and 399ms none (`test_rio_pulse`); one
+command every 100ms, 400ms without one an error and 399ms none (`test_rio_pulse`); a run on a
+node slot whose link carries KEEPALIVEs and no command ended at 450ms, before the servo leaves
+its position at 500ms and with no jump back, writes of 149ms and one disturbance within the
+node's 300ms ending nothing (`test_servo_node_gap`); one
 hold per run: a second ARM inside the run taking no card, an ARM after the run's end, a STOP,
 a latch, the link, the IOmcu, another central or other roles needing the card again, 29999ms
 of SAFE keeping the grant and 30000ms ending it (`test_node_srv_grant`), the run's ARMs as
@@ -2544,7 +2547,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 993 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 994 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2569,7 +2572,7 @@ The host suite is 993 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_target`,
 `test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,
 `test_servo_node_drive`, `test_servo_node_steps`, `test_servo_node_limrun`,
-`test_servo_node_runs`, `test_servo_node_start`, `test_rio_pulse`,
+`test_servo_node_runs`, `test_servo_node_start`, `test_servo_node_gap`, `test_rio_pulse`,
 `test_servo_rail`, `test_servo_meter`, `test_servo_settings`, `test_servo_trim_keypad`,
 `test_servo_test_panel`, `test_servo_error_safe`, `test_servo_limit_panel`,
 `test_servo_workbench`, `test_servo_arm`, `test_arm_refused`, `test_safe_press`,

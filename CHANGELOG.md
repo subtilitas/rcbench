@@ -6,6 +6,14 @@ history is in git.
 
 ## Unreleased
 
+- LIVE, SWEEP, RUDDER and SERVO NODE's TEST on a node port end as an error
+  when the node took no command for 450ms while ARMED (`SRV_CMD_GAP_MS`):
+  STOP latches, node and bench SAFE, every output off, with a line of its own
+  on the band and in TEST's report. On a Bluetooth link of 150ms or more a
+  write every write is a KEEPALIVE: the node stays ARMED, its IOmcu lets the
+  channel go to its rest 500ms after the last command, and the servo jumped
+  back with the next one, with nothing on the panel. The node needs no new
+  image.
 - LIMIT RUN and RUDDER AUTO start on servo node ports S1 to S9. The run's
   pulses come from the programming port of the node's IOmcu that also runs
   its KST or Hitec D sessions, so the pin has one owner throughout; before,
