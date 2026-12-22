@@ -33,19 +33,6 @@ static uint16_t sat16(uint32_t v)
     return (uint16_t)(v > 0xFFFFu ? 0xFFFFu : v);
 }
 
-uint16_t rx_pass_command(uint16_t us, bool reverse)
-{
-    uint16_t c = 0u;
-
-    if (us > RX_PASS_US_MIN) {
-        c = (uint16_t)(us - RX_PASS_US_MIN);
-        if (c > OUT_SPAN) {
-            c = (uint16_t)OUT_SPAN;
-        }
-    }
-    return reverse ? (uint16_t)(OUT_SPAN - c) : c;
-}
-
 /**
  * @brief Whether the bank's channel @p k may take a receiver's value: a
  *        surface, and no DShot, bidirectional DShot or PPM slot renders it.

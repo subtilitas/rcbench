@@ -12,7 +12,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "outputs_screen.h"
-#include "rx_pass.h"
+#include "rx_pass_cmd.h"
 #include "settings.h"
 #include "ui_screen.h"
 #include "ui_text.h"
