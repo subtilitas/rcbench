@@ -160,19 +160,16 @@ def test_a_row_that_names_no_constant_is_left_alone(tree):
 
 
 CI = """
-      - name: one
-        run: python3 tools/frame_cost.py frame sim supply --max-lines 15600
-      - name: two
-        run: python3 tools/frame_cost.py servo --max-lines 17000
-             && python3 tools/frame_cost.py servo-grip --max-lines 4000
-      - name: three
-        run: python3 tools/frame_cost.py analyser logs
-             picker --max-lines 1200
-      - name: four
-        run: python3 tools/frame_cost.py a-sim b-sim --max-lines 2800
-      - name: doc
-        run: python3 tools/frame_cost.py --check-doc
+      - name: ceilings and tables
+        run: python3 tools/frame_cost.py --check
 """
+CEILINGS = [
+    (frozenset({"frame", "sim", "supply"}), 15600),
+    (frozenset({"servo"}), 17000),
+    (frozenset({"servo-grip"}), 4000),
+    (frozenset({"analyser", "logs", "picker"}), 1200),
+    (frozenset({"a-sim", "b-sim"}), 2800),
+]
 
 HEADER = "| Modes | Ceiling (fills) | Catches |"
 DOC = HEADER + """
@@ -187,28 +184,18 @@ After the table.
 """
 
 
-def test_ci_ceilings_reads_every_call():
-    """CI ceilings reads every call."""
-    assert cd.ci_ceilings(CI) == [
-        (frozenset({"frame", "sim", "supply"}), 15600),
-        (frozenset({"servo"}), 17000),
-        (frozenset({"servo-grip"}), 4000),
-        (frozenset({"analyser", "logs", "picker"}), 1200),
-        (frozenset({"a-sim", "b-sim"}), 2800),
-    ]
-
-
-def ceilings(tree, doc, ci=CI):
+def ceilings(tree, doc, ci=CI, held=CEILINGS):
     """The problems the ceiling check finds in a Performance page."""
     page = tree / "Performance.md"
     page.write_text(doc, encoding="utf-8")
     problems = []
-    cd.check_ceilings(problems, ci_text=ci, pages=[(page, HEADER)])
+    cd.check_ceilings(problems, ci_text=ci, pages=[(page, HEADER)],
+                      ceilings=held)
     return problems
 
 
-def test_a_ceiling_table_that_matches_ci_passes(tree):
-    """A ceiling table that matches CI passes."""
+def test_a_ceiling_table_that_matches_the_tool_passes(tree):
+    """A ceiling table that matches the tool passes."""
     assert ceilings(tree, DOC) == []
 
 
@@ -216,7 +203,8 @@ def test_a_changed_ceiling_fails(tree):
     """A changed ceiling fails."""
     out = ceilings(tree, DOC.replace("15,600", "15,700"))
     assert out == ["Performance.md: the ceiling table gives '`frame`, "
-                   "`sim`, `supply`' as 15700; ci.yml holds it to 15600"]
+                   "`sim`, `supply`' as 15700; frame_cost.py holds it to "
+                   "15600"]
 
 
 def test_a_changed_count_fails(tree):
@@ -225,11 +213,11 @@ def test_a_changed_count_fails(tree):
     assert len(out) == 2            # the row fits no call; a call has no row
 
 
-def test_a_mode_ci_holds_and_the_table_omits_fails(tree):
-    """A mode CI holds and the table omits fails."""
+def test_a_mode_the_tool_holds_and_the_table_omits_fails(tree):
+    """A mode the tool holds and the table omits fails."""
     out = ceilings(tree, DOC.replace("| `servo-grip` | 4,000 | c |\n", ""))
     assert out == ["Performance.md: the ceiling table has no row for "
-                   "servo-grip, which ci.yml holds to 4000"]
+                   "servo-grip, which frame_cost.py holds to 4000"]
 
 
 def test_a_missing_table_fails(tree):
@@ -238,16 +226,29 @@ def test_a_missing_table_fails(tree):
     assert out == [f"Performance.md: no table headed '{HEADER}'"]
 
 
-def test_a_table_with_no_ceiling_in_ci_fails(tree):
-    """A table with no ceiling in CI fails."""
-    out = ceilings(tree, DOC, ci="      - name: x\n        run: true\n")
-    assert out == ["Performance.md: has the ceiling table, and ci.yml has "
-                   "no frame_cost.py call with --max-lines"]
+@pytest.mark.parametrize("ci", [
+    "      - name: x\n        run: true\n",
+    CI.replace("run: python3", "# run: python3"),
+    CI.replace("--check", "--check-doc"),
+    CI.replace("--check", "servo --max-lines 17000"),
+])
+def test_a_ci_that_holds_no_ceiling_fails(tree, ci):
+    """ci.yml has to run the tool's --check."""
+    assert ceilings(tree, DOC, ci=ci) == [
+        "ci.yml: no step runs tools/frame_cost.py --check, which holds the "
+        "modes to their ceilings"]
 
 
-def test_no_table_and_no_ceiling_in_ci_passes(tree):
-    """No table and no ceiling in CI passes."""
-    assert ceilings(tree, "no table here", ci="run: true\n") == []
+def test_a_table_with_no_ceiling_in_the_tool_fails(tree):
+    """A table with no ceiling in the tool fails."""
+    assert ceilings(tree, DOC, held=[]) == [
+        "Performance.md: has the ceiling table, and frame_cost.py holds no "
+        "ceiling"]
+
+
+def test_no_table_and_no_ceiling_in_the_tool_passes(tree):
+    """No table and no ceiling in the tool passes."""
+    assert ceilings(tree, "no table here", held=[]) == []
 
 
 def test_the_tree_passes_the_new_checks():

@@ -57,5 +57,54 @@ def test_no_required_job_waits_for_codecov():
     assert "coverage-upload" not in names
     for name in names:
         assert "codecov/codecov-action" not in job(name), name
-    assert "coverage.py --check" in job("host-coverage")
+    assert "python3 tools/coverage.py --check " in job("host-coverage")
     assert "codecov/codecov-action" in job("coverage-upload")
+
+
+def test_the_coverage_check_is_the_same_on_every_event():
+    """A pull request that passes the check holds on main."""
+    coverage = job("host-coverage")
+    assert "github.event_name ==" not in coverage
+    assert "$EVENT" not in coverage
+    assert coverage.count("tools/coverage.py --check") == 1
+
+
+def test_the_coverage_table_reaches_the_artifact_and_the_summary():
+    """The table per file is in no page; both also after a failed check."""
+    coverage = job("host-coverage")
+    assert "--json coverage.json" in coverage
+    assert "--table coverage.md" in coverage
+    summary = coverage.split("coverage.md >> \"$GITHUB_STEP_SUMMARY\"")[0]
+    assert "if: always()" in summary[summary.rindex("- name:"):]
+    upload = coverage.split("          name: coverage\n")[0]
+    assert "if: always()" in upload[upload.rindex("- uses:"):]
+    files = coverage.split("          name: coverage\n")[1].split("- ")[0]
+    assert "            coverage.json\n            coverage.md\n" in files
+
+
+@pytest.mark.parametrize("name, build, limit", [
+    ("host-build", "build", ""),
+    ("host-sanitizers", "build-san", "--timeout 240 ")])
+def test_ctest_runs_the_whole_suite_in_parallel(name, build, limit):
+    """Every test, one job a processor."""
+    text = re.sub(r"\s*\\\n\s*", " ", job(name))
+    assert re.findall(r"^ *(ctest .*)$", text, re.M) == [
+        f'ctest --test-dir test/host/{build} -j"$(nproc)" '
+        f'{limit}--output-on-failure']
+
+
+def test_the_frame_cost_job_holds_the_ceilings_in_one_call():
+    """One build of the bench, one measurement a mode."""
+    assert re.findall(r"^        run: (.*frame_cost.*)$", job("host-frames"),
+                      re.M) == ["python3 tools/frame_cost.py --check"]
+
+
+@pytest.mark.parametrize("name", ["cppcheck-shared", "cppcheck-firmware"])
+def test_only_main_saves_the_cppcheck_directory(name):
+    """No other branch can restore what a pull request saves."""
+    text = job(name)
+    assert text.count("actions/cache/restore@") == 1
+    save = text.split("- name: Save the cppcheck build directory\n")[1]
+    assert save.startswith("        if: (success() || failure()) && "
+                           "github.ref == 'refs/heads/main'\n")
+    assert "actions/cache/save@" in save

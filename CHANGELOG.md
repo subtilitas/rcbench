@@ -6,6 +6,14 @@ history is in git.
 
 ## Unreleased
 
+- CI: the coverage table per file is in the job summary and the `coverage` artifact of each
+  run and no longer in `STATUS.md`. The READMEs state the total in whole percent, and
+  `tools/coverage.py --check` fails when that is more than 1 percentage point from the
+  measurement, on a pull request as on `main`. The floors are unchanged. ctest runs in
+  parallel, and `tools/frame_cost.py --check` holds every ceiling in one measurement.
+- CI: the check `Web apps` reports on every pull request with the label `ci`. It passes when
+  no web part is touched, and fails when a web job that is needed failed, was cancelled or
+  was skipped.
 - Servo node, safety: a STOP beats every ARM, run, ACCEPT, card hold and ON
   that reached the node before it. On a node that stood in STOPPED already,
   an ARM taken from the queue in the same pass as the STOP (1 to 2ms) was

@@ -1,6 +1,6 @@
 # Host build of everything in shared/ that the panel and the IOmcu also
 # compile.  Nothing here links a vendor SDK (software development kit), so it
-# runs anywhere gcc does, which is what gives the coverage number in STATUS.md
+# runs anywhere gcc does, which is what gives the coverage number in README.md
 # its meaning and lets the link codec be fed corrupt frames without a wire.
 cmake_minimum_required(VERSION 3.16)
 project(rcbench_host_tests C)
@@ -1332,7 +1332,7 @@ set_tests_properties(wa_write_script PROPERTIES
 # two read differently.  2 fixed seeds of 1500 cases each: 6.2s measured on
 # one x86-64 host, 8.1s in the sanitizer build, stopped after 120s.
 # Not in the coverage build: the cases follow Python's random module, and
-# the figure in STATUS.md is what the C suites reach on any Python.
+# the figure CI measures is what the C suites reach on any Python.
 if(NOT ENABLE_COVERAGE)
     add_executable(esc_parse_dump esc_parse_dump.c)
     target_link_libraries(esc_parse_dump PRIVATE rcbench_esc)

@@ -49,12 +49,13 @@ Run the checks locally with these commands:
 
 ```bash
 cmake -S test/host -B test/host/build -DCMAKE_BUILD_TYPE=Debug
-cmake --build test/host/build && ctest --test-dir test/host/build --output-on-failure
+cmake --build test/host/build -j"$(nproc)" && ctest --test-dir test/host/build -j"$(nproc)" --output-on-failure
 
 cmake -S test/host -B test/host/build-san -DCMAKE_BUILD_TYPE=Debug -DENABLE_SANITIZERS=ON
-cmake --build test/host/build-san && ctest --test-dir test/host/build-san --output-on-failure
+cmake --build test/host/build-san -j"$(nproc)" && ctest --test-dir test/host/build-san -j"$(nproc)" --output-on-failure
 
-python3 tools/coverage.py --check     # coverage floors, the STATUS.md table, the README figure
+python3 tools/coverage.py --check     # coverage floors, the README figure to 1 percentage point
+python3 tools/frame_cost.py --check   # every screen under its ceiling of cache-line fills, the tables in Performance
 python3 tools/check_docs.py           # links, translations, SPDX, the suite list, numbers against constants
 python3 tools/check_mutants.py --check  # the weekly mutation run's figures against the tree
 python3 tools/render_ui.py --check    # the committed screenshots match
@@ -136,10 +137,16 @@ cppcheck runs in two parallel jobs, one over `shared/`, `protocols/` and
 keeps cppcheck's build directory between runs. A pull request that changes
 `shared/text/include/ui_text.def` makes cppcheck read about nine tenths of the
 files again: 25min to 34min on the CI runner for the first job.
-The coverage table and the README figures are gcov's counts for the gcc of
-that runner. A machine with another gcc writes a different table; write the
-committed one from the `coverage` artifact of a CI run:
-`python3 tools/coverage.py --from-json coverage.json`.
+Only a run on `main` saves the directory; a pull request restores it.
+The coverage figures are gcov's counts for the gcc of that runner. The table
+per file is in the summary of the CI run and in its `coverage` artifact. The
+READMEs state the total in whole percent. When the check asks for a new one,
+write it from the artifact: `python3 tools/coverage.py --from-json coverage.json`.
+
+The check `Web apps` of `pages.yml` reports on every pull request that
+carries the label `ci`. It passes when the pull request touches no web part
+(the paths are in `tools/pages_changes.py`), and fails when a web job that is
+needed failed, was cancelled or was skipped.
 
 A change fails if:
 
@@ -147,8 +154,8 @@ A change fails if:
 - a C file under `shared/`, or under `protocols/` outside a module's
   `rp2350/` folder, is in neither `TRACKED` nor `DATA_ONLY` in
   `tools/coverage.py`, is not compiled into the host suite, or is linked by
-  no test, or the coverage figure in `README.md` or `README-de.md` differs
-  from the measurement;
+  no test, or the coverage figure in `README.md` or `README-de.md` is more
+  than 1 percentage point from the measurement;
 - a module under `protocols/` breaks a rule of
   [Where code goes](#where-code-goes): `tools/check_protocols.py` names the
   file and the include, the header that does not compile as C11 or C++17,
