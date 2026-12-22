@@ -242,8 +242,18 @@ Die Host-Suite hält die Zeilen S.BUS bei 7ms, 8ms und 10ms, SUMD 16 Kanäle und
 PPM 16 Kanäle, mit dem Durchlauf des Panels bei 18ms und bei 25ms, je 10s lang
 (`test_rx_link_rate`).
 
-Nicht ganz getragen, eine aktuelle Einschränkung: SUMD mit 32 Kanälen bei 10ms
-braucht 200 Blöcke je Sekunde, CRSF bei 250Hz 250 und bei 500Hz 500. Das ist
+Die Zeilen SUMD und CRSF gelten für einen IOmcu vor 4.59 und für das Image
+`SENSE_TRACE`. Ein neuerer IOmcu decodiert diese beiden Busse selbst
+([Decodierte Frames](#decodierte-frames-rx_frame-und-rx_fraw-ab-459)): Jeder
+Frame zählt bei jeder Rate, die die Leitung trägt, und das Lesen des Panels
+nimmt unter 10,5% des CAN-Busses bei einem Durchlauf von 18ms oder 25ms, oder
+unter 12% bei SUMD mit 32 Kanälen, zu 0,155ms je Frame. Die Host-Suite hält das
+je 10s lang bei CRSF mit 150Hz, 250Hz, 500Hz und 1000Hz und bei SUMD mit 16 und
+32 Kanälen bei 10ms (`test_rx_link_frames`). Die Last auf dem Bus der Bench ist
+nicht gemessen.
+
+Über `RX_DATA` nicht ganz getragen, eine aktuelle Einschränkung: SUMD mit 32
+Kanälen bei 10ms braucht 200 Blöcke je Sekunde, CRSF bei 250Hz 250 und bei 500Hz 500. Das ist
 mehr als die 4 Blöcke je Durchlauf, die das Panel bei einem Durchlauf von 20ms,
 16ms und 8ms oder länger nimmt, und 37%, 47% und 93% der Zeit des CAN-Busses bei
 1,86ms je Block. Die Warteschlange füllt sich, ganze Records werden verworfen
@@ -364,7 +374,22 @@ um bis zu 25.
 Die SUMD-Kanäle 17 bis 32 haben kein eigenes Register: `BUS_NCH` zählt sie, und
 die Bytes des Frames tragen sie.
 
-Das Panel öffnet jeden Bus ohne das Bit.
+Das Panel setzt das Bit bei SUMD und CRSF, wenn der IOmcu Minor 59 oder neuer
+meldet und `LINK_CAP_RX_FRAMES`, und bei keinem anderen Bus. Solange `FLAGS`
+Bit 2 gesetzt ist, liest es die beiden Pages statt `RX_DATA`
+(`rx_frame_link.c`):
+
+- `RX_FRAME` höchstens alle 15ms (`RX_FRAME_POLL_MS`), Register 0 bis 27, oder
+  alle 32, solange die Frames länger als 64 Bytes sind: 9 oder 10 CAN-Frames.
+- `RX_FRAW` höchstens alle 100ms (`RX_FRAME_RAW_MS`), direkt nach einem Lesen von
+  `RX_FRAME`, so viele Register, wie die Bytes des Frames füllen: 5 bis 10
+  CAN-Frames. Ein Stopp, der während des Lesens von `RX_FRAME` ankam, lässt es
+  aus.
+
+Der Bildschirm zeigt den neuesten Frame. Die Frames zwischen zwei Lesevorgängen
+zählt `FRAMES`, sie sind kein Verlust. Ein Lesen ohne Antwort kostet einen
+Durchgang. Eine Leitung, die schon im anderen Modus läuft, etwa nach einer
+Verbindung, die wiederkam, wird neu formatiert.
 
 ## Bus-Empfänger auf den PWM-Ausgängen (RX_PASS)
 
@@ -719,6 +744,7 @@ einem Bus ohne Failsafe-Flag so durchgereicht, wie er sie sendet.
 | 4.55 bis 4.58, ein Build, der nach den Registern 26 bis 41 von `RX_PASS` fragt | beliebig | sein Link-Modul sendet kein Fenster über 32 Register hinaus, die Anfrage verlässt das Panel also nie und die Liste auf ROHDATEN zeigt keinen Puls; Zustand, Zuordnung und `ENABLE` arbeiten |
 | beliebig | 4.55 bis 4.58, ein Build, dessen `RX_PASS` 42 Register hat | die Register 0 bis 25 sind dieselben, und das Panel liest keine anderen |
 | 4.58 oder älter | 4.59 | es setzt Bit 8 von `BUS` nie und liest weder `RX_FRAME` noch `RX_FRAW`; `RX_DATA` trägt jeden Bus, mit demselben Verlust bei den schnellen Raten |
+| 4.59 oder neuer | 4.58 oder älter, oder das Image `SENSE_TRACE` | es setzt Bit 8 nicht und liest SUMD und CRSF über `RX_DATA`, mit demselben Verlust bei den schnellen Raten |
 | beliebig | 4.58 oder älter, oder das Image `SENSE_TRACE` | Bit 8 von `BUS` wird mit `BUS` abgelehnt, `RX_FRAME` und `RX_FRAW` mit `BAD_PAGE`; `LINK_CAP_RX_FRAMES` wird nicht gemeldet |
 | 4.54 oder neuer | 4.51 bis 4.53 | es hält den IOmcu für einen ohne Empfänger-Pages (KEIN SIGNAL, keine Page); nichts wird geöffnet |
 

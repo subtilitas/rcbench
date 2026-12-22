@@ -2,7 +2,8 @@
  * The rig of the receiver bus tests: the IOmcu's page (rx_port.c) behind a
  * fake line, the panel's link module (rx_link.c), a pass of the page every
  * millisecond and a pass of the panel every g_panel_ms (5ms unless a case
- * sets it).  Included by the test_rx_link*.c suites.
+ * sets it).  The page decodes frames too (rx_frame_page.c); the panel asks for
+ * them only after rig_frames_cap().  Included by the test_rx_link*.c suites.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,6 +17,7 @@
 #include "link_window.h"
 #include "analyser_screen.h"
 #include "link_pages_rx.h"
+#include "rx_frame_page.h"
 #include "rx_link.h"
 #include "rx_port.h"
 #include "rxbus_set.h"
@@ -35,6 +37,9 @@ _Static_assert(RX_LINK_F_DROP == RXU_F_DROP, "drop");
 
 static rx_port_t g_p;
 static rx_link_t g_l;
+static rx_frames_t g_dec;
+static rx_frame_page_t g_fpage;
+static unsigned g_can;    /* CAN frames of the exchanges, requests and answers */
 static rxbus_set_t g_set;
 static rxbus_t *g_bus;
 
@@ -140,10 +145,23 @@ static uint32_t hk_ppm(void *c)
 static unsigned g_drop_cmd;    /* REFORMATs to lose before the page sees them */
 static unsigned g_lose_reply;  /* exchanges the IOmcu executes and whose answer is lost */
 
+/* The CAN frames an exchange costs: 4 registers a frame; a read past 16
+ * registers is two exchanges (link_read_split()). */
+static unsigned can_frames(const rx_link_xfer_t *x)
+{
+    const unsigned n = x->n;
+
+    if (x->write || n <= 16u) {
+        return 1u + (n + 3u) / 4u;
+    }
+    return 1u + 4u + 1u + (n - 16u + 3u) / 4u;
+}
+
 static int xchg_exec(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 {
     (void)ctx;
     ++g_exch;
+    g_can += can_frames(x);
     if (!link_window_ok(x->off, x->n)) {
         return RX_LINK_NO_ANSWER;
     }
@@ -173,7 +191,21 @@ static int xchg_exec(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
             --g_no_ack;
             return RX_LINK_NO_ANSWER;
         }
-        return (int)rx_port_write(&g_p, x->off, x->n, x->regs, now_ms);
+        {
+            const int nack = (int)rx_port_write(&g_p, x->off, x->n, x->regs,
+                                                now_ms);
+
+            rx_frame_page_line(&g_fpage, &g_p, now_ms);
+            return nack;
+        }
+    }
+    if (x->page == LINK_PAGE_RX_FRAME) {
+        rx_frame_page_read(&g_fpage, x->off, x->n, regs, now_ms);
+        return RX_LINK_ACK;
+    }
+    if (x->page == LINK_PAGE_RX_FRAW) {
+        rx_frame_page_raw_read(&g_fpage, x->off, x->n, regs);
+        return RX_LINK_ACK;
     }
     if (x->page == LINK_PAGE_RX_DATA) {
         rx_port_data_read(&g_p, x->off, x->n, regs);
@@ -211,7 +243,7 @@ static void rig_fresh(rxbus_id_t id)
     const rx_port_hw_t x = {
         .ports = PORTS, .pin = hk_pin, .take = hk_take, .give = hk_give, .reformat = hk_reformat,
         .listen = hk_listen, .pull = hk_pull, .now_us = hk_now_us,
-        .err_ppm = hk_ppm,
+        .err_ppm = hk_ppm, .frames = true,
     };
 
     memset(&h, 0, sizeof(h));
@@ -233,12 +265,23 @@ static void rig_fresh(rxbus_id_t id)
     g_exch = 0u;
     g_data = 0u;
     g_panel_ms = 5u;
+    g_can = 0u;
     CHECK(rx_port_init(&g_p, &x));
+    rx_frames_init(&g_dec);
+    rx_frame_page_init(&g_fpage, &g_dec);
+    rx_port_tap(&g_p, rx_frames_tap, rx_frames_tap_lost, &g_dec);
     rxbus_set_init(&g_set);
     g_bus = rxbus_set_get(&g_set, id);
     rx_link_init(&g_l, g_bus);
     rx_link_came_up(&g_l, LINK_PROTOCOL_MINOR, LINK_CAP_RECEIVER);
     rx_port_step(&g_p, true, false, now_ms);
+}
+
+/* The IOmcu reports that it decodes SUMD and CRSF itself. */
+__attribute__((unused)) static void rig_frames_cap(void)
+{
+    rx_link_came_up(&g_l, LINK_PROTOCOL_MINOR,
+                    LINK_CAP_RECEIVER | LINK_CAP_RX_FRAMES);
 }
 
 /* One ms of both ends: the IOmcu's pass, and every g_panel_ms-th the
@@ -249,6 +292,7 @@ static void ms(unsigned n)
         ++now_ms;
         h.now_us += 1000u;
         rx_port_step(&g_p, g_safe, g_stop, now_ms);
+        rx_frame_page_line(&g_fpage, &g_p, now_ms);
         rig_pwm_tick();
         if (now_ms % g_panel_ms == 0u) {
             (void)rx_link_service(&g_l, now_ms, xchg, NULL);

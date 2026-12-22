@@ -69,7 +69,9 @@ static uint32_t s_drain_stops;
  * @brief The drain's halt hook: a stop or a disarm applied inside the
  *        drain's exchanges (control_pump() runs between the two reads of a
  *        block) ends it after the block in hand, so the pass reaches the
- *        stop's own exchanges without waiting for more blocks.
+ *        stop's own exchanges without waiting for more blocks.  Asked
+ *        between the reads of RX_FRAME and RX_FRAW too: the second is
+ *        skipped.
  * @param ctx Unused.
  * @return true when the drain ends here.
  */

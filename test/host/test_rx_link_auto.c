@@ -31,6 +31,7 @@ static uint8_t    g_port = 0u;
 static bool       g_inject_stop;     /* rx_link_stop() on the next pass */
 static bool       g_inject_restart;  /* rx_link_restart() on the next pass */
 static bool       g_inject_choice;   /* the user picks g_ask on the next pass */
+static bool       g_cap;             /* the IOmcu decodes SUMD and CRSF itself */
 static bool       g_open = true;            /* the screen holds the line */
 static uint8_t    g_ask = RXBUS_AUTO_ASK;   /* the bus the screen asks */
 
@@ -181,6 +182,7 @@ static void auto_ms(unsigned n)
         h.now_us += 1000u;
         feed_stream();
         rx_port_step(&g_p, g_safe, g_stop, now_ms);
+        rx_frame_page_line(&g_fpage, &g_p, now_ms);
         rig_pwm_tick();
         note_stopped();
         if (now_ms % 5u == 0u) {
@@ -229,6 +231,9 @@ static void auto_ms(unsigned n)
 static void begin(rxbus_id_t stream)
 {
     rig_fresh(RXBUS_SBUS);
+    if (g_cap) {
+        rig_frames_cap();
+    }
     rx_auto_init(&g_a);
     g_stream = stream;
     g_period_us = stream == RXBUS_SBUS ? 14000u : 10000u;
@@ -293,6 +298,53 @@ TEST_CASE(each_bus_is_found_from_its_own_stream_and_none_before_it)
         CHECK(t < (k + 1u) * (RXBUS_AUTO_DWELL_MS + 80u) + 100u);
         CHECK(t >= k * RXBUS_AUTO_DWELL_MS);
     }
+}
+
+/* The search against an IOmcu that decodes SUMD and CRSF itself: the counters
+ * of RX_FRAME stand in for the panel's decoder.  Every bus is found in its
+ * first turn, CRSF at 150Hz and at 1000Hz, and a turn on one bus leaves no
+ * count for the next. */
+TEST_CASE(each_bus_is_found_in_one_turn_when_the_iomcu_decodes_the_frames)
+{
+    static const struct { rxbus_id_t bus; unsigned k; uint32_t us; } k_s[] = {
+        { RXBUS_SBUS, 0u, 14000u },     { RXBUS_SUMD, 1u, 10000u },
+        { RXBUS_CRSF, 2u, 6667u },      { RXBUS_CRSF, 2u, 1000u },
+        { RXBUS_EXBUS_FAST, 3u, 10000u }
+    };
+
+    g_cap = true;
+    for (unsigned c = 0u; c < sizeof(k_s) / sizeof(k_s[0]); ++c) {
+        rx_link_feed_t f;
+        unsigned t = 0u;
+
+        begin(k_s[c].bus);
+        g_period_us = k_s[c].us;
+        while (t < 6000u && rx_auto_state(&g_a) != RXBUS_AUTO_FOUND) {
+            auto_ms(1u);
+            ++t;
+        }
+        CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_FOUND);
+        CHECK(t < (k_s[c].k + 1u) * (RXBUS_AUTO_DWELL_MS + 80u) + 100u);
+        CHECK_EQ(h.n_take, k_s[c].k + 1u);
+        auto_ms(100u);
+        f = feed();
+        CHECK_EQ(f.open_bus, k_s[c].bus);
+        CHECK(f.have && !f.silent);
+        CHECK(f.stats.frames >= RXBUS_AUTO_FRAMES);
+        CHECK_EQ(g_p.frames, rxbus_on_iomcu(k_s[c].bus));
+        CHECK_EQ(f.dropped, 0u);
+        CHECK_EQ(g_ev_bad, 0u);
+    }
+    /* Noise is found on no bus. */
+    begin(RXBUS_COUNT);
+    for (unsigned t = 0u; t < 7000u; ++t) {
+        auto_ms(1u);
+        if (t >= 10u) {
+            CHECK_EQ(rx_auto_state(&g_a), RXBUS_AUTO_TRYING);
+        }
+    }
+    CHECK(h.n_take >= 10u);
+    g_cap = false;
 }
 
 TEST_CASE(noise_with_every_buss_lead_bytes_finds_no_bus_and_the_search_goes_round)
@@ -1108,6 +1160,7 @@ TEST_CASE(a_line_the_iomcu_refuses_waits_and_does_not_count_the_dwell)
 int main(void)
 {
     RUN(each_bus_is_found_from_its_own_stream_and_none_before_it);
+    RUN(each_bus_is_found_in_one_turn_when_the_iomcu_decodes_the_frames);
     RUN(noise_with_every_buss_lead_bytes_finds_no_bus_and_the_search_goes_round);
     RUN(a_stream_of_one_bus_gives_no_frame_on_the_decoder_of_another);
     RUN(a_found_bus_that_goes_quiet_is_dropped_after_its_timeout_plus_2000ms);

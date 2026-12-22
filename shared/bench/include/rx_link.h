@@ -35,6 +35,12 @@
  * next frame afresh; so does a record that follows lost bytes or dropped
  * records.  None of these switches an output off: they are counted.
  *
+ * SUMD and CRSF are decoded on the IOmcu where it can (link 4.59 and
+ * LINK_CAP_RX_FRAMES): OPEN and REFORMAT carry LINK_RX_BUS_FRAMES, RX_DATA is
+ * not read, and rx_frame_link.h reads the newest frame and the counters from
+ * RX_FRAME and RX_FRAW.  The halt hook is asked between the two.  With an
+ * older IOmcu the bytes come through RX_DATA as on any bus.
+ *
  * Exchanges that go unanswered RX_LINK_RETRIES times in a row take the link
  * as down.  The page parks the line by itself on a stop, an abort, a stop
  * edge and a silent link; rx_link_stop() carries the panel's own stop to it
@@ -52,6 +58,7 @@
 #include <stdint.h>
 
 #include "link_pages.h"
+#include "rx_frame_link.h"
 #include "rxbus.h"
 
 #ifdef __cplusplus
@@ -181,6 +188,8 @@ typedef struct {
     bool     has_page;     /**< it has the pages                            */
     bool     has_ppm;      /**< and takes RX_CTL's bus 7, the PPM sum signal
                                 (4.57)                                      */
+    bool     has_frames;   /**< and decodes SUMD and CRSF itself (4.59,
+                                LINK_CAP_RX_FRAMES)                         */
     bool     known;        /**< RX_CTL was read and no exchange has failed
                                 since                                       */
     bool     seen;         /**< RX_CTL was read since the link came up: regs
@@ -226,6 +235,7 @@ typedef struct {
     uint32_t open_ms;      /**< when the line was last seen to open         */
     uint32_t bursts_cut;   /**< bursts dropped for an error                 */
     rxbus_frame_t frame;   /**< the newest frame                            */
+    rx_frame_link_t fr;    /**< the pages of the frames decoded on the IOmcu */
     uint32_t now_ms;       /**< the time of the last service call           */
     bool   (*halt)(void *ctx); /**< a stop came in: the drain ends; NULL none */
     void    *halt_ctx;     /**< the hook's context                          */
@@ -279,7 +289,9 @@ void rx_link_step(rx_link_t *l, rxbus_t *bus);
  * @param l     The module.
  * @param minor The IOmcu's protocol minor.
  * @param caps  Its IDENTITY capability bitmap; the pages need
- *              LINK_CAP_RECEIVER, which boards 3 and 4 do not report.
+ *              LINK_CAP_RECEIVER, which boards 3 and 4 do not report, and
+ *              the frames decoded on the IOmcu LINK_CAP_RX_FRAMES, which the
+ *              SENSE_TRACE image does not.
  */
 void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps);
 

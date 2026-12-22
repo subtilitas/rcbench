@@ -11,6 +11,9 @@
 
 #include "link_pages_rx.h"
 
+_Static_assert(RX_LINK_CTL_MAX + 2u <= RX_LINK_PASS_MAX,
+               "the two frame pages have room after the commands");
+
 /** @brief Past this many ms an unread status is due again at once. */
 #define DUE(now, then, every) ((uint32_t)((now) - (then)) >= (every))
 
@@ -46,6 +49,7 @@ static void forget(rx_link_t *l)
     l->have = false;
     l->frame_ms = 0u;
     l->bursts_cut = 0u;
+    rx_frame_link_reset(&l->fr);
     memset(&l->frame, 0, sizeof(l->frame));
     if (l->bus != NULL) {
         l->bus->ops->reset(l->bus);
@@ -145,6 +149,8 @@ void rx_link_came_up(rx_link_t *l, uint16_t minor, uint16_t caps)
     l->has_page = minor >= RX_LINK_MINOR
                   && (caps & (uint16_t)LINK_CAP_RECEIVER) != 0u;
     l->has_ppm = l->has_page && minor >= LINK_MINOR_RX_PPM;
+    l->has_frames = l->has_page && minor >= LINK_MINOR_RX_FRAMES
+                    && (caps & (uint16_t)LINK_CAP_RX_FRAMES) != 0u;
     l->known = false;
     l->seen = false;
     l->tries = 0u;
@@ -167,6 +173,26 @@ bool rx_link_has_ppm(const rx_link_t *l)
 static bool ppm_refused(const rx_link_t *l)
 {
     return l->want_bus >= LINK_RX_BUS_PPM && !l->has_ppm;
+}
+
+/**
+ * @brief Whether the ask is a bus this IOmcu decodes itself.
+ * @param l The module.
+ * @return true when OPEN and REFORMAT carry LINK_RX_BUS_FRAMES.
+ */
+static bool asks_frames(const rx_link_t *l)
+{
+    return l->has_frames && rxbus_on_iomcu((rxbus_id_t)l->want_bus);
+}
+
+/**
+ * @brief Whether the page, as last read, decodes the line's frames.
+ * @param l The module.
+ * @return LINK_RC_F_FRAMES.
+ */
+static bool gives_frames(const rx_link_t *l)
+{
+    return (l->regs[LINK_RC_FLAGS] & LINK_RC_F_FRAMES) != 0u;
 }
 
 void rx_link_lost(rx_link_t *l)
@@ -470,7 +496,9 @@ static int send_cmd(rx_link_t *l, link_rx_op_t op, rx_link_xchg_fn xchg,
     x.regs[0] = (uint16_t)op;
     x.regs[1] = (uint16_t)(l->regs[LINK_RC_SEQ] + 1u);
     x.regs[2] = opens ? l->want_port : 0u;
-    x.regs[3] = opens ? l->want_bus : 0u;
+    x.regs[3] = opens ? (uint16_t)(l->want_bus
+                                   | (asks_frames(l) ? LINK_RX_BUS_FRAMES : 0u))
+                      : 0u;
     r = exchange(l, &x, none, xchg, ctx);
     l->poll_now = true;
     l->open_sent = opens && r == RX_LINK_ACK;
@@ -514,7 +542,8 @@ static link_rx_op_t wanted_op(rx_link_t *l)
 {
     const uint8_t s = state(l);
     const bool right = (uint8_t)l->regs[LINK_RC_PORT] == l->want_port
-                       && (uint8_t)l->regs[LINK_RC_BUS] == l->want_bus;
+                       && (uint8_t)l->regs[LINK_RC_BUS] == l->want_bus
+                       && gives_frames(l) == asks_frames(l);
 
     if (!l->want_open) {
         return s == LINK_RX_FREE ? LINK_RX_OP_NONE : LINK_RX_OP_CLOSE;
@@ -621,6 +650,46 @@ static unsigned read_data(rx_link_t *l, uint32_t now_ms, unsigned room,
     return n;
 }
 
+/**
+ * @brief Reads the newest frame the IOmcu decoded and, when they are due, its
+ *        bytes.
+ * @param l      The module.
+ * @param now_ms The time, ms.
+ * @param xchg   The carrier.
+ * @param ctx    Its context.
+ * @return The exchanges made: 1 or 2.
+ */
+static unsigned read_frames(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
+                            void *ctx)
+{
+    rx_link_xfer_t x = { false, LINK_PAGE_RX_FRAME, 0u,
+                         rx_frame_link_regs(&l->fr, now_ms), { 0u } };
+    uint16_t regs[LINK_MAX_REGS] = { 0u };
+
+    if (exchange(l, &x, regs, xchg, ctx) != RX_LINK_ACK) {
+        return 1u;
+    }
+    l->gen += rx_frame_link_take(&l->fr, regs, x.n, l->want_bus, now_ms);
+    l->have = l->fr.have;
+    l->frame = l->fr.frame;
+    l->frame_ms = l->fr.frame_ms;
+    l->link = l->fr.link;
+    l->link_ms = l->fr.link_ms;
+    l->link_seq = l->fr.link_have ? 1u : 0u;
+    if (l->halt != NULL && l->halt(l->halt_ctx)) {
+        return 1u;          /* a stop: the pass goes on to it */
+    }
+    x.page = LINK_PAGE_RX_FRAW;
+    x.n = rx_frame_link_raw_regs(&l->fr, now_ms);
+    if (x.n == 0u) {
+        return 1u;
+    }
+    if (exchange(l, &x, regs, xchg, ctx) == RX_LINK_ACK) {
+        rx_frame_link_raw_take(&l->fr, regs);
+    }
+    return 2u;
+}
+
 void rx_link_set_halt(rx_link_t *l, bool (*halt)(void *ctx), void *ctx)
 {
     if (l != NULL) {
@@ -700,6 +769,13 @@ unsigned rx_link_service(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
                 continue;
             }
         }
+        if (state(l) == LINK_RX_RUN && gives_frames(l)) {
+            if (!rx_frame_link_due(&l->fr, now_ms)) {
+                break;
+            }
+            n += read_frames(l, now_ms, xchg, ctx);
+            continue;
+        }
         /* A read and its acknowledgement go together: two slots a block. */
         if (state(l) == LINK_RX_RUN && n + 2u <= RX_LINK_PASS_MAX
             && DUE(now_ms, l->data_ms, RX_LINK_POLL_MS)) {
@@ -768,10 +844,16 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
     out->have = l->have;
     out->gen = l->gen;
     out->frame = l->frame;
-    if (l->bus != NULL) {
+    if (gives_frames(l)) {
+        out->stats = l->fr.stats;
+        out->raw_len = l->fr.raw_len;
+        memcpy(out->raw, l->fr.raw, sizeof(out->raw));
+    } else if (l->bus != NULL) {
         l->bus->ops->stats(l->bus, &out->stats);
         out->raw_len = (uint8_t)l->bus->ops->raw(l->bus, out->raw,
                                                  sizeof(out->raw));
+    }
+    if (l->bus != NULL) {
         out->link_have = l->link_seq != 0u
                          && (uint32_t)(now_ms - l->link_ms)
                                 <= RX_LINK_REPORT_FRESH_MS;

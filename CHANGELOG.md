@@ -13,7 +13,13 @@ history is in git.
   `RX_DATA` in this mode, so the rate of the bus does not load the link; a line
   opened without the bit behaves as with 4.58. The IOmcu of boards 1 and 2
   reports capability bit 13; the `SENSE_TRACE` image does not carry the pages.
-  Outputs are not driven from CRSF. The panel does not use the pages.
+  Outputs are not driven from CRSF.
+- RECEIVER reads SUMD and CRSF from these pages: the newest frame at most every
+  15ms and its bytes every 100ms, in place of every byte of the line. CRSF at
+  250Hz, 500Hz and 1000Hz and SUMD with 32 channels are counted without a loss,
+  where RATE read low and DROPPED grew; the reads take under 12% of the CAN bus
+  at a pass of 18ms or longer. With an IOmcu before 4.59 or its `SENSE_TRACE`
+  image the bytes come through `RX_DATA` as with 4.58.
 - IOmcu, bus receivers: one decoder takes the bytes of the receiver line
   (`shared/outputs/rx_frames.c`), each byte once, and hands its frames and its
   drops to up to two takers. The pass-through (`RX_PASS`) is the one taker. The
