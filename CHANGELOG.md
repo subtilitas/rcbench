@@ -10,8 +10,8 @@ history is in git.
   two halves for a cell 702030, 47.1 x 39.1 x 20.2mm, with 2 clips for control surfaces 2 to
   5mm and 5 to 9mm thick and a plug for the lead's slot, its calibration plate `lcd169_cal_plate`,
   142.7 x 153.4 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). None is printed
-  or measured. The board has no firmware image and is in no node role, in the configurator,
-  the web flasher and the inlay creator. The README of the models states the charger of its
+  or measured. The board has no firmware image and no node role; the configurator, the
+  web flasher and the inlay creator do not list it. The README of the models states the charger of its
   schematic V2.1, 2A, and that a cell of 380mAh is not charged on the board.
 - Angle node 1.85, clips: `lcd185_clip` has one flat jaw and one round nose with a felt pad,
   55.4 x 24.0 x 17.2mm, for control surfaces 5 to 9mm thick instead of 2 to 6mm;

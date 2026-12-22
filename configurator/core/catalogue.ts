@@ -521,8 +521,8 @@ const parts: Part[] = [
         'STEP und STL in hardware/mechanical/models/casing. 59,6 × 59,5 × 21,3mm, wird mit dem Boden nach unten gedruckt. Das Material ist nicht angegeben.',
       ), { id: 'case185' }),
       buy(null, t('Clips lcd185_clip and lcd185_clip_2_5, 3D print', 'Clips lcd185_clip und lcd185_clip_2_5, 3D-Druck'), t(
-        'Clamp the case onto a control surface: lcd185_clip 5 to 9mm thick, lcd185_clip_2_5 2 to 5mm, under the nose. 55.4 × 24.0 × 17.2mm each, print on the side. Each needs a felt pad 14.0 × 8.0 × 1.0mm, an M3 × 6 countersunk screw and an insert RX-M3Sx4.0. The material is not stated.',
-        'Klemmen das Gehäuse an ein Ruder: lcd185_clip von 5 bis 9mm Dicke, lcd185_clip_2_5 von 2 bis 5mm, unter der Nase. Je 55,4 × 24,0 × 17,2mm, werden auf der Seite liegend gedruckt. Jeder braucht ein Filzpad 14,0 × 8,0 × 1,0mm, eine M3-x-6-Senkkopfschraube und einen Einsatz RX-M3Sx4.0. Das Material ist nicht angegeben.',
+        'Clamp the case onto a control surface: lcd185_clip 5 to 9mm thick, lcd185_clip_2_5 2 to 5mm, under the nose. 55.4 × 24.0 × 17.2mm each, PETG, 100% infill, print on the side. Each needs a felt pad 14.0 × 8.0 × 1.0mm, an M3 × 6 countersunk screw and an insert RX-M3Sx4.0.',
+        'Klemmen das Gehäuse an ein Ruder: lcd185_clip von 5 bis 9mm Dicke, lcd185_clip_2_5 von 2 bis 5mm, unter der Nase. Je 55,4 × 24,0 × 17,2mm, PETG, 100% Füllung, werden auf der Seite liegend gedruckt. Jeder braucht ein Filzpad 14,0 × 8,0 × 1,0mm, eine M3-x-6-Senkkopfschraube und einen Einsatz RX-M3Sx4.0.',
       ), { id: 'clip185' }),
       buy(null, t('Calibration plate lcd185_cal_plate, 3D print', 'Kalibrierplatte lcd185_cal_plate, 3D-Druck'), t(
         'Holds the node with either clip in the 6 positions of CALIBRATE. 158.4 × 168.9 × 20.0mm, PETG, underside down, no support. Without a calibration the offset is up to 100mg and the scale up to 6% off.',
