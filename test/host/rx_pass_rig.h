@@ -15,6 +15,7 @@
 #include "link_msg.h"
 #include "outputs.h"
 #include "rx_pass.h"
+#include "rx_pass_tap.h"
 #include "sbus.h"
 #include "sumd.h"
 

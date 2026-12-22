@@ -19,6 +19,7 @@
 
 #include "outputs.h"
 #include "rx_pass.h"
+#include "rx_pass_tap.h"
 #include "rxu_cfg.h"
 #include "rxu_ring.h"
 #include "sbus.h"

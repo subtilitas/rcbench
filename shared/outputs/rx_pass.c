@@ -9,13 +9,7 @@
 #include <string.h>
 
 #include "link_msg.h"
-#include "rxu_cfg.h"
 
-_Static_assert((unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS
-               && (unsigned)RXBUS_SUMD == (unsigned)RXU_BUS_SUMD
-               && (unsigned)RXBUS_PPM == (unsigned)RXU_BUS_PPM
-               && (unsigned)RXBUS_COUNT == (unsigned)RXU_BUS_COUNT,
-               "RX_CTL's UART buses are the decoders' ids");
 _Static_assert(LINK_RP_CHANNELS <= 16u, "the bank's masks are 16 bits");
 _Static_assert(LINK_RP_COUNT <= LINK_MAX_REGS, "the page");
 _Static_assert(RXBUS_CH_MAX >= LINK_RP_CHANNELS, "a frame holds MAP's channels");
@@ -115,7 +109,7 @@ static void publish(rx_pass_t *p, uint32_t now_ms)
 }
 
 /**
- * @brief ENABLE 1: the decoder fresh, the counters 0, WAIT.
+ * @brief ENABLE 1: the frames asked for, the counters 0, WAIT.
  *
  * @param p      The pass-through.
  * @param bus    The bus, an rxu_bus_t the IOmcu decodes.
@@ -126,15 +120,7 @@ static void start(rx_pass_t *p, uint8_t bus, uint8_t scale, uint32_t now_ms)
 {
     p->bus = bus;
     p->scale = scale;
-    if (bus == (uint8_t)RXBUS_SUMD) {
-        p->dec = rxbus_sumd_init(&p->mem.sumd);
-    } else if (bus == (uint8_t)RXBUS_PPM) {
-        p->dec = rxbus_ppm_init(&p->mem.ppm);
-    } else {
-        p->dec = rxbus_sbus_init(&p->mem.sbus);
-        rxbus_sbus_scale(&p->mem.sbus, scale);
-    }
-    p->dec->ops->stats(p->dec, &p->seen);
+    (void)rx_frames_on(&p->mem, RX_FRAMES_PASS, bus, scale);
     p->silent_ms = rxbus_silent_ms((rxbus_id_t)bus);
     p->frames = 0u;
     p->bad = 0u;
@@ -160,7 +146,7 @@ static void stop(rx_pass_t *p, uint32_t now_ms)
 {
     p->enabled = false;
     p->state = (uint8_t)LINK_RXP_OFF;
-    p->dec = NULL;
+    rx_frames_off(&p->mem, RX_FRAMES_PASS);
     p->bus = 0xFFu;
     p->scale = 0u;
     p->missing = 0u;
@@ -169,14 +155,22 @@ static void stop(rx_pass_t *p, uint32_t now_ms)
     publish(p, now_ms);
 }
 
+static void dropped(void *ctx, uint32_t now_ms);
+static void frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms);
+
 void rx_pass_init(rx_pass_t *p, outputs_t *o)
 {
+    const rx_frames_taker_t t = { .frame = frame, .dropped = dropped,
+                                  .ctx = p };
+
     if (p == NULL) {
         return;
     }
     memset(p, 0, sizeof(*p));
     p->o = o;
     p->bus = 0xFFu;
+    rx_frames_init(&p->mem);
+    rx_frames_taker(&p->mem, RX_FRAMES_PASS, &t);
 }
 
 /* --- the frames ------------------------------------------------------------ */
@@ -228,14 +222,30 @@ static void drop(rx_pass_t *p)
 }
 
 /**
- * @brief A complete frame.
+ * @brief rx_frames_taker_t::dropped: the decoder dropped a frame.
  *
- * @param p      The pass-through.
+ * @param ctx    The pass-through.
+ * @param now_ms The clock, ms.
+ */
+static void dropped(void *ctx, uint32_t now_ms)
+{
+    rx_pass_t *p = (rx_pass_t *)ctx;
+
+    drop(p);
+    publish(p, now_ms);
+}
+
+/**
+ * @brief rx_frames_taker_t::frame: a complete frame.
+ *
+ * @param ctx    The pass-through.
  * @param f      The frame.
  * @param now_ms The clock, ms.
  */
-static void frame(rx_pass_t *p, const rxbus_frame_t *f, uint32_t now_ms)
+static void frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms)
 {
+    rx_pass_t *p = (rx_pass_t *)ctx;
+
     /* Frames count as consecutive only within the silence timeout: a gap of
      * that long between two frames ends the run, in every state. */
     if ((uint32_t)(now_ms - p->last_frame_ms) >= p->silent_ms) {
@@ -271,55 +281,6 @@ static void frame(rx_pass_t *p, const rxbus_frame_t *f, uint32_t now_ms)
         apply(p, f, now_ms);
     }
     publish(p, now_ms);
-}
-
-void rx_pass_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms)
-{
-    rx_pass_t *p = (rx_pass_t *)ctx;
-    rxbus_frame_t f;
-    rxbus_stats_t st;
-
-    if (p == NULL || ev == NULL || !p->enabled || p->dec == NULL) {
-        return;
-    }
-    if ((ev->flags & (RXU_EV_PARITY | RXU_EV_FRAMING | RXU_EV_LOST)) != 0u) {
-        /* The character is not trusted, and neither is the frame it is in. */
-        p->dec->ops->resync(p->dec);
-        drop(p);
-        publish(p, now_ms);
-        return;
-    }
-    const bool got = p->dec->ops->byte(p->dec, ev->byte, ev->stamp_us, &f);
-
-    p->dec->ops->stats(p->dec, &st);
-    /* A PPM frame the decoder gives up is counted as a resync (a glitch or a
-     * missed edge) or as bad (a slot out of range, a channel count the lock
-     * does not hold); the frame it was collecting yields no value. */
-    const bool bad_edge = p->bus == (uint8_t)RXBUS_PPM
-                          && st.resyncs != p->seen.resyncs;
-
-    p->seen.resyncs = st.resyncs;
-    if (st.bad_tail != p->seen.bad_tail || bad_edge) {
-        /* A frame of the right length with a wrong tail or CRC, before the
-         * one this byte may have completed. */
-        p->seen.bad_tail = st.bad_tail;
-        drop(p);
-        publish(p, now_ms);
-    }
-    if (got) {
-        frame(p, &f, now_ms);
-    }
-}
-
-void rx_pass_tap_lost(void *ctx)
-{
-    rx_pass_t *p = (rx_pass_t *)ctx;
-
-    if (p != NULL && p->enabled && p->dec != NULL) {
-        p->dec->ops->resync(p->dec);
-        drop(p);
-        publish(p, p->last_frame_ms);
-    }
 }
 
 /* --- the pass --------------------------------------------------------------- */
