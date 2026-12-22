@@ -63,6 +63,7 @@ static struct {
     uint32_t       still;       /**< since when it stands */
     uint32_t       refusals;    /**< refused ARMs told to the screen */
     bool           cut;         /**< the radio is gone */
+    bool           blind;       /**< the angle source gives no reading */
     bool           plain;       /**< the servo answers no programmer */
     bool           power;       /**< the port's switch, which the IOmcu's
                                      page cycles for a session */
@@ -280,6 +281,11 @@ static inline void run_kst(void)
 /** @brief The surface's angle, as the angle source hands it on. */
 static inline void run_angle(void)
 {
+    if (run.blind) {
+        const servo_test_enc_t none = { .valid = false, .taken_ms = nio_now };
+        servo_screen_encoder(&none);
+        return;
+    }
     const float deg = (run.sv.position_us - 1500.0f) * RUN_DEG_PER_US;
     if (fabsf(deg - run.at) > 0.15f) {
         run.at = deg;

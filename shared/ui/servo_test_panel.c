@@ -38,6 +38,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_int.h"
+#include "servo_run_int.h"
 
 static void test_apply(const servo_test_do_t *d);
 
@@ -364,6 +365,7 @@ bool test_launch(const servo_test_cfg_t *c)
         ++s.ctrl_rev;
         return false;
     }
+    svs_run_went();
     /* "No magnet" arrives once, when it begins: a run that starts in it is
      * told so, and its report gives the reason for its missing angles. */
     if (s.enc_no_magnet) {
@@ -576,7 +578,8 @@ bool servo_screen_run_active(void)
            || (s.test.state != SERVO_TEST_IDLE && !servo_test_drained(&s.test))
            || servo_limrun_running(&s.lim)
            || !servo_limrun_drained(&s.lim) || servo_rauto_running(&s.ra.run)
-           || !servo_rauto_drained(&s.ra.run) || s.logger_busy;
+           || !servo_rauto_drained(&s.ra.run) || s.logger_busy
+           || servo_run_own();
 }
 
 void servo_screen_test_logger_busy(bool busy)

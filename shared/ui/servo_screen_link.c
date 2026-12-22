@@ -32,6 +32,7 @@
 /* Last: the layout macros of the headers it includes have short names
  * (W, H, PAD), which no header included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_run_int.h"
 #include "servo_node_ready.h"
 
 /**
@@ -171,6 +172,7 @@ void servo_screen_cancel_arm(void)
     /* Counted: a question about the live output stands only while this
      * count is the one it was asked under (ask_stands()). */
     ++s.stops;
+    svs_run_stopped();
     /* The stop ends the arm on its way too, and an armed bench is on its
      * way down from here.  A run ends, and START TEST's hold with it; the
      * value shown stays where the run last drove the servo, as after any

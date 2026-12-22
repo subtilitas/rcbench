@@ -78,6 +78,12 @@ static const struct {
     [SET_TEXT_SNODE_NAME]   = { "snd_name", "", SET_CAT_COUNT },
 }; /**< the string settings' table */
 
+/** @brief A value lent (settings_lend()). */
+typedef struct {
+    setting_id_t id;      /**< the setting */
+    float        value;   /**< what it reads while lent */
+} lent_t;
+
 /** @brief The values, the copy the medium holds, the store and the hooks. */
 typedef struct {
     float values[SETTING_COUNT];  /**< the values in force */
@@ -110,10 +116,7 @@ typedef struct {
     float fix[SETTING_COUNT];  /**< the fixed values */
     /** @brief The values lent (settings_lend()), over the values in force
      *         and the fixed ones: lent_n of them, few enough to search. */
-    struct {
-        setting_id_t id;      /**< the setting */
-        float        value;   /**< what it reads while lent */
-    } lent[SETTINGS_LEND_MAX];
+    lent_t lent[SETTINGS_LEND_MAX];
     uint8_t lent_n;           /**< how many are lent */
 } settings_state_t;
 

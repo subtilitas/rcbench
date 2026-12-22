@@ -686,7 +686,7 @@ ANGLE SOURCE sets where the servo test, the LIMIT RUN and the run log take the a
 the AS5600, or the IMU or the angle node in AS5600 counts from count 0
 (`shared/servo/servo_angle.c`, `test_servo_angle`, `test_servo_source_angle`,
 `test_servo_source_node`). RUDDER AUTO
-(`shared/servo/servo_rudder_auto.c`, `shared/ui/servo_rudder_auto_panel.c`) programs a KST
+(`shared/servo/servo_rudder_auto.c`, `shared/ui/servo_rudder_auto_run.c`) programs a KST
 or Chaservo servo's LEFT ANGLE and RIGHT ANGLE on the programming port until 1000us and
 2000us reach the target deflection within TOLERANCE on the angle source: the pulse range
 written to MARGIN's in the read session, 1000us - 5us x MARGIN to 2000us + 5us x MARGIN on the
@@ -800,6 +800,36 @@ it was, or is a plane that obeys the rules.
 `Planes` is no place of the file manager's rules yet: FILES may rename or delete in it,
 and a log folder may be named `PLANES`, which is the same folder on the card. A plane
 whose name has a German letter is read on the Wi-Fi page and not written there.
+
+### One interface over the servo runs
+
+`shared/ui/include/servo_run.h` starts, watches and ends RUDDER AUTO, LIMIT RUN and TEST for
+a caller with or without a SERVO screen. The SERVO screens' holds and STOP presses go through
+it; no caller without a SERVO screen exists yet.
+
+- A configuration names the run, the port (PROG PORT 1 to 4, OUTPUTS for LIMIT RUN and TEST,
+  or S1 to S9 of a servo node), the servo's id and programmer, RUDDER AUTO's throws, reserve,
+  tolerance and surface length, LIMIT RUN's mode, the supply, the angle source with its axis
+  and sign, and the pulse profile. It is checked as a whole: one of 17 reasons refuses all of
+  it.
+- RUDDER AUTO and LIMIT RUN run at 5.0V. TEST takes one step of 4.8V, 6.0V, 7.4V or 8.4V
+  without the brown-out walk, or the steps as set. On a servo node port TEST takes no id, no
+  angle source and no profile.
+- `servo_run_blocked()` gives every reason that keeps the start back with its READY row, up
+  to 21, from the same checks as the card and the hold (`shared/ui/servo_run_gate.c`).
+- A start needs a 2s hold begun by `servo_run_press()` on the configuration in force, the
+  finger still on it, once. A step past 6.0V needs it on a control that names HV servos.
+- The run reads the configuration's settings as lent values (`settings_lend()`, up to 16).
+  They take no edit and no save. The person's settings, profile, modes, zero and active servo
+  come back once the bench is SAFE and the files are written; until then every ARM on SERVO
+  is refused.
+- A configuration ends by its release, with a SERVO screen entered, and after 12 frames
+  without the caller's `servo_run_tick()`.
+
+`test_servo_run_api`, `test_servo_run_node`, `test_servo_run_test`, `test_servo_run_node_test`
+and `test_settings_lend` hold it to this on the servo models: STOP, SAFE, an error, a lost
+link, a lost angle, the caller's stop, its release and its silence in every phase of each run,
+on the bench's port and on a servo node's. Host suite only.
 
 ### Supply screen
 
@@ -2623,7 +2653,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1012 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1017 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2645,7 +2675,7 @@ The host suite is 1012 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_servo_knob`, `test_servo_two_drags`, `test_servo_two_drags_sweep`, `test_servo_drag`, `test_servo_repaint`, `test_repaint_parts`,
 `test_frame_work`,
 `test_servo_dial_sweep`, `test_servo_letgo`, `test_servo_curve`, `test_servo_supply`,
-`test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_target`,
+`test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_node`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_target`,
 `test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,
 `test_servo_node_drive`, `test_servo_node_steps`, `test_servo_node_limrun`,
 `test_servo_node_runs`, `test_servo_node_tags`, `test_servo_node_start`, `test_servo_node_gap`,
@@ -2659,7 +2689,7 @@ The host suite is 1012 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_esc_stick_panel_touch`, `test_esc_stick_panel_home`, `test_esc_stick_panel_keypad`, `test_esc_stick_panel_source`,
 `test_esc_stick_layout`, `test_balance`, `test_battery`, `test_instruments_layout`,
 `test_settings`, `test_settings_screen`, `test_settings_gesture`, `test_settings_pins_hub`,
-`test_settings_carrier`, `test_sensors_carrier`, `test_sensors_pane`, `test_settings_leave`,
+`test_settings_carrier`, `test_sensors_carrier`, `test_sensors_pane`, `test_settings_leave`, `test_settings_lend`,
 `test_settings_folders`, `test_settings_file`, `test_settings_backup`, `test_sbk_screen`, `test_settings_sensors`, `test_settings_keypad`,
 `test_settings_rows`, `test_settings_grid`, `test_setting_keypad_eq`, `test_log_numbers`, `test_log_reader`,
 `test_log_csv`, `test_link_crc`, `test_link_pages`, `test_link_watchdog`,

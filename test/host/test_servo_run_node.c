@@ -1,0 +1,317 @@
+/**
+ * @file test_servo_run_node.c
+ * @brief servo_run.h with RUDDER AUTO and LIMIT RUN on a servo node port,
+ *        called without a SERVO screen, judged by the node's IOmcu
+ *        (node_run_rig.h, servo_run_rig.h).
+ *
+ * The failures this is about: a run that ARMs the node without the caller's
+ * hold or the hold on the node's card; a pulse left on the pin by a STOP,
+ * SAFE, an error, a lost link or a lost angle in any phase; a port the node
+ * does not give; the person's settings changed.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "node_run_rig.h"
+#include "servo_run_rig.h"
+
+#include "servo_active.h"
+#include "servo_rudder_auto.h"
+
+/** @brief The person's values before the configuration. */
+static run_probe_t was;
+
+/** @brief S@p k with a servo, the person on another target, the caller in
+ *         front.  @param bound the port's pin is a PROG PORT */
+static void caller_up(unsigned k, bool bound)
+{
+    run_fresh(k);
+    if (bound) {
+        CHECK_EQ(run_bind_port(k), OUTPUTS_OK);
+    }
+    run_up(SERVO_FN_RAUTO);
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    settings_set(SET_ANGLE_SOURCE, (float)SERVO_ANGLE_AS5600);
+    go(SERVO_FN_HUB);
+    run_probe_mark();
+    CHECK(servo_active_set("OWN_ONE-00001", SERVO_ACTIVE_PICK, false));
+    scr->leave();
+    run_for(1000u);
+    hl_fresh();
+    scr = &hl_screen;
+    run_for(200u);
+    run_probe(&was);
+}
+
+/** @brief A configuration of @p kind for S@p k with the angle node. */
+static servo_run_cfg_t cfg_of(servo_run_kind_t kind, unsigned k)
+{
+    servo_run_cfg_t c;
+    memset(&c, 0, sizeof(c));
+    c.kind = kind;
+    c.node = true;
+    c.port = (uint8_t)k;
+    snprintf(c.servo_id, sizeof(c.servo_id), "KST_X10-0000A");
+    if (kind == SERVO_RUN_RAUTO) {
+        c.goal_deg[0] = c.goal_deg[1] = 20.0f;
+        c.reserve_pct = 10u;
+        c.tol_deg = 0.5f;
+    }
+    c.angle = (servo_run_angle_t){ true, (uint8_t)SERVO_ANGLE_NODE, 1u,
+                                   true };
+    c.profile = (servo_run_profile_t){ true, 0u, 1000u, 1500u, 2000u, 50u };
+    return c;
+}
+
+/** @brief @p kind started on S@p k by the caller's hold and the node's
+ *         card; whether it goes. */
+static bool started(servo_run_kind_t kind, unsigned k)
+{
+    caller_up(k, true);
+    const servo_run_cfg_t c = cfg_of(kind, k);
+    CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+    run_for(300u);
+    if (kind == SERVO_RUN_RAUTO) {
+        CHECK(hl_lists(TR(RA_NO_ZERO)));
+        CHECK(servo_run_zero());
+    }
+    CHECK_EQ(hl_refusals(true), 0);
+    hl_press(false);
+    run_for(2300u);
+    hl_lift();
+    CHECK_EQ(hl_got, SERVO_RUN_GO);
+    for (int i = 0; i < 100 && hl_state() == SERVO_RUN_ST_STEPS; ++i) {
+        run_for(100u);
+    }
+    return hl_state() == SERVO_RUN_ST_RUNNING;
+}
+
+/** @brief The bench after a run: SAFE and the pin quiet, no pulse beside a
+ *         frame and none on another port. */
+static void quiet(unsigned k)
+{
+    CHECK_EQ(nio_pulse_us(k), 0u);
+    CHECK(!outputs_driving(&nio.bank));
+    CHECK_EQ(ble_session()->st, SNL_IDLE);
+    CHECK_EQ(run.clash, 0u);
+    CHECK_EQ(run.other, 0u);
+}
+
+/** @brief The configuration released and the person's values back. */
+static void given_back(void)
+{
+    servo_run_release();
+    for (int i = 0; i < 200 && servo_run_own(); ++i) {
+        run_for(100u);
+    }
+    CHECK(!servo_run_own());
+    run_probe_t is;
+    run_probe(&is);
+    CHECK(run_probe_same(&was, &is));
+}
+
+/* Both runs to their end on a node port, one card each; the servo's folder
+ * is the configuration's. */
+TEST_CASE(a_caller_without_a_screen_runs_both_on_a_node_port)
+{
+    for (int i = 0; i < 2; ++i) {
+        CHECK(started((servo_run_kind_t)i, 4u));
+        for (int n = 0; n < 6000 && hl_state() == SERVO_RUN_ST_RUNNING; ++n) {
+            run_for(100u);
+        }
+        run_for(3000u);
+        CHECK_EQ(hl_state(), SERVO_RUN_ST_DONE);
+        servo_run_result_t r;
+        CHECK(servo_run_result(&r));
+        CHECK_EQ(r.verdict, i == 0 ? SERVO_RUN_V_PASS : SERVO_RUN_V_FOUND);
+        CHECK_STR_EQ(r.why, "");
+        CHECK(has(report, "KST_X10-0000A"));
+        CHECK_EQ(ble_cards(), 1u);
+        CHECK_EQ(run.offs, 0u);
+        quiet(4u);
+        given_back();
+        quiet(4u);
+    }
+}
+
+/* A port whose pin is no PROG PORT, and a node without a link: on the list,
+ * and the hold opens no card. */
+TEST_CASE(a_node_that_cannot_run_is_on_the_list_and_gets_no_card)
+{
+    for (int i = 0; i < 2; ++i) {
+        caller_up(3u, i == 1);
+        if (i == 1) {
+            run_link(false);
+            run_for(2000u);
+        }
+        const servo_run_cfg_t c = cfg_of(SERVO_RUN_LIMIT, 3u);
+        CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+        run_for(300u);
+        CHECK(hl_refusals(false) >= 1);
+        hl_press(false);
+        run_for(2300u);
+        hl_lift();
+        CHECK_EQ(hl_got, SERVO_RUN_REFUSED);
+        run_for(3000u);
+        CHECK_EQ(ble_cards(), 0u);
+        CHECK_EQ(nio_pulse_us(3u), 0u);
+        CHECK(!outputs_driving(&nio.bank));
+        given_back();
+        run_stop(false);
+    }
+}
+
+/* No ARM of the node by the configuration alone, nor by a start without
+ * the caller's hold. */
+TEST_CASE(no_node_is_armed_without_the_callers_hold)
+{
+    caller_up(5u, true);
+    const servo_run_cfg_t c = cfg_of(SERVO_RUN_LIMIT, 5u);
+    CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+    run_for(3000u);
+    hl_press(false);
+    run_for(1500u);
+    CHECK_EQ(servo_run_start(&hl_hold), SERVO_RUN_NO_HOLD);
+    hl_lift();
+    run_for(3000u);
+    CHECK_EQ(ble_cards(), 0u);
+    CHECK_EQ(hl_state(), SERVO_RUN_ST_IDLE);
+    quiet(5u);
+    given_back();
+}
+
+/** @brief What goes wrong. */
+typedef enum { F_STOP, F_SAFE, F_ERROR, F_LINK, F_ANGLE, F_TAP, F_RELEASE,
+               F_ASLEEP, F_COUNT } fault_t;
+/** @brief The faults' names. */
+static const char *const k_fault[F_COUNT] = {
+    "STOP", "SAFE", "error", "link", "angle", "stop()", "release()",
+    "no tick" };
+
+/** @brief Fault @p f now. */
+static void strike(fault_t f)
+{
+    switch (f) {
+    case F_STOP:    run_stop(true); break;
+    case F_SAFE:    ble_safe(); break;
+    case F_ERROR:   nio_refuse = LINK_NACK_BAD_VALUE; break;
+    case F_LINK:    run_link(false); break;
+    case F_ANGLE:   run.blind = true; break;
+    case F_TAP:     CHECK(servo_run_stop()); break;
+    case F_RELEASE: servo_run_release(); break;
+    default:        hl_asleep = true; break;
+    }
+}
+
+/** @brief The phases of @p kind's run by name, each once.
+ *  @return how many */
+static int phases_of(servo_run_kind_t kind, char (*ph)[48], int max)
+{
+    int n = 0;
+    CHECK(started(kind, 2u));
+    while (hl_state() == SERVO_RUN_ST_RUNNING) {
+        char b[48];
+        hl_phase(b, sizeof(b));
+        int i = 0;
+        while (i < n && strcmp(ph[i], b) != 0) {
+            ++i;
+        }
+        if (i == n && n < max) {
+            memcpy(ph[n++], b, sizeof(b));
+        }
+        run_for(50u);
+    }
+    run_for(3000u);
+    given_back();
+    return n;
+}
+
+/** @brief Fault @p f in phase @p ph of @p kind's run: it ends with the pin
+ *         quiet, the node SAFE and the person's values back. */
+static void struck_in(servo_run_kind_t kind, const char *ph, fault_t f)
+{
+    CHECK(started(kind, 2u));
+    bool there = false;
+    while (!there && hl_state() == SERVO_RUN_ST_RUNNING) {
+        char b[48];
+        hl_phase(b, sizeof(b));
+        there = strcmp(b, ph) == 0;
+        if (!there) {
+            run_for(50u);
+        }
+    }
+    CHECK(there);
+    const unsigned cards = ble_cards();
+    strike(f);
+    run_for(1000u);
+    if (f != F_ANGLE && f != F_ERROR && f != F_SAFE) {
+        if (nio_pulse_us(2u) != 0u || outputs_driving(&nio.bank)) {
+            T_FAIL("%s in %s: the pin drives after 1000ms", k_fault[f], ph);
+        }
+    }
+    hl_asleep = false;
+    for (int i = 0; i < 3000 && hl_state() == SERVO_RUN_ST_RUNNING; ++i) {
+        run_for(100u);
+    }
+    nio_refuse = 0u;
+    if (f == F_STOP || f == F_LINK || f == F_TAP || f == F_RELEASE
+        || f == F_ASLEEP) {
+        CHECK_EQ(ble_cards(), cards);   /* no second ARM */
+    }
+    servo_run_result_t r;
+    if (f != F_RELEASE && f != F_ASLEEP) {
+        CHECK(servo_run_result(&r));
+        if ((f == F_STOP || f == F_LINK || f == F_TAP
+             || (f == F_ANGLE && kind == SERVO_RUN_RAUTO))
+            && strcmp(ph, ui_servo_str(servo_rauto_phase_str(
+                              SERVO_RAUTO_PH_RETURN))) != 0
+            && r.verdict != SERVO_RUN_V_ABORTED
+            && r.verdict != SERVO_RUN_V_FAIL) {
+            T_FAIL("%s in %s: verdict %d", k_fault[f], ph, (int)r.verdict);
+        }
+    }
+    if (f == F_LINK) {
+        run_link(true);
+    }
+    run.blind = false;
+    run_stop(false);
+    run_for(3000u);
+    if (nio_pulse_us(2u) != 0u || ble_session()->st != SNL_IDLE) {
+        T_FAIL("%s in %s: pulse %u, session %d", k_fault[f], ph,
+               (unsigned)nio_pulse_us(2u), (int)ble_session()->st);
+    }
+    quiet(2u);
+    given_back();
+}
+
+/** @brief Every fault in every phase of @p kind. */
+static void every_fault(servo_run_kind_t kind)
+{
+    static char ph[20][48];
+    const int n = phases_of(kind, ph, 20);
+    CHECK(n >= 4);
+    for (int i = 0; i < n; ++i) {
+        for (int f = 0; f < (int)F_COUNT; ++f) {
+            struck_in(kind, ph[i], (fault_t)f);
+        }
+    }
+}
+
+TEST_CASE(rudder_auto_on_a_node_port_ends_quiet_from_every_phase)
+{
+    every_fault(SERVO_RUN_RAUTO);
+}
+
+TEST_CASE(limit_run_on_a_node_port_ends_quiet_from_every_phase)
+{
+    every_fault(SERVO_RUN_LIMIT);
+}
+
+int main(void)
+{
+    RUN(a_caller_without_a_screen_runs_both_on_a_node_port);
+    RUN(a_node_that_cannot_run_is_on_the_list_and_gets_no_card);
+    RUN(no_node_is_armed_without_the_callers_hold);
+    RUN(rudder_auto_on_a_node_port_ends_quiet_from_every_phase);
+    RUN(limit_run_on_a_node_port_ends_quiet_from_every_phase);
+    return test_summary("servo_run_node");
+}

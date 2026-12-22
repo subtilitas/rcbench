@@ -47,6 +47,7 @@
  * included after it may meet. */
 #include "servo_screen_core_int.h"
 #include "servo_screen_int.h"
+#include "servo_run_int.h"
 
 bool servo_screen_limit_running(void)
 {
@@ -538,6 +539,7 @@ static bool lim_start(void)
         s.lim_note = TR(SV_LIM_REFUSED);
         return false;
     }
+    svs_run_went();
     /* The same output for the card, which words it at each draw. */
     s.lim_out.node   = (uint8_t)servo_node_target();
     s.lim_out.target = s.drive_target;
@@ -596,12 +598,7 @@ bool lim_hold_down(const touch_event_t *evt)
                               evt->point.y)) {
         return false;
     }
-    if (servo_limrun_running(&s.lim)) {
-        lim_end_now(SERVO_TEST_AB_OPERATOR);
-        return true;
-    }
-    if (svs_seq_busy()) {
-        svs_seq_end(SERVO_TEST_AB_OPERATOR);
+    if (servo_run_stop()) {
         return true;
     }
     if (s.ov_have) {
@@ -611,7 +608,7 @@ bool lim_hold_down(const touch_event_t *evt)
     s.lim_note = NULL;
     if (lim_hold_blocked(NULL) == NULL) {
         s.lim_down = true;
-        ui_hold_begin(&s.lim_hold, TX_HOLD_HINT_LIMIT_RUN);
+        servo_run_press(&s.lim_hold, TX_HOLD_HINT_LIMIT_RUN, false);
     }
     ++s.arm_rev;
     return true;

@@ -87,7 +87,10 @@ set(SRCS
     servo_workbench.c
     servo_rudder_panel.c
     servo_rudder_auto_panel.c
+    servo_rudder_auto_run.c
     servo_rudder_auto_ready.c
+    servo_run.c
+    servo_run_gate.c
     servo_ready.c
     servo_power_view.c
     servo_prog_ready.c

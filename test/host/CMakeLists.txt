@@ -1455,3 +1455,27 @@ target_include_directories(test_servo_node_start PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 target_include_directories(test_servo_node_drive PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+# servo_run.h, the one interface over RUDDER AUTO, LIMIT RUN and TEST, from
+# a caller without a SERVO screen.
+rcbench_suite(servo_run_api)
+target_sources(test_servo_run_api PRIVATE servo_run_probe.c)
+target_include_directories(test_servo_run_api PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+rcbench_suite(servo_run_node)
+target_sources(test_servo_run_node PRIVATE
+    servo_run_probe.c
+    node_ble_far.c
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+target_include_directories(test_servo_run_node PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+rcbench_suite(servo_run_test)
+target_sources(test_servo_run_test PRIVATE servo_run_probe.c)
+target_include_directories(test_servo_run_test PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+rcbench_suite(servo_run_node_test)
+target_sources(test_servo_run_node_test PRIVATE servo_run_probe.c)
+target_include_directories(test_servo_run_node_test PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+# settings_lend(): a run's values in front of the person's.
+rcbench_suite(settings_lend)

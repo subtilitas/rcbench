@@ -72,6 +72,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_run_int.h"
 
 /* ------------------------------------------------------------ the checks */
 
@@ -155,12 +156,15 @@ static bool fed_elsewhere(void)
            && s.win.mean_mv >= (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
 }
 
-/**
- * @brief Check @p k: why a run cannot start now on its account.
- * @param k the check
- * @return the text; NULL when the check is met
- */
-static const char *check(int k)
+_Static_assert(CK_COUNT < (int)SERVO_RUN_WHY_MAX,
+               "servo_run_blocked() holds every check and the target's");
+
+int test_checks(void)
+{
+    return CK_COUNT;
+}
+
+const char *test_check(int k)
 {
     if (nr_on() && node_skips(k)) {
         return NULL;
@@ -231,13 +235,7 @@ static const char *check(int k)
 
 const char *test_why(void)
 {
-    for (int k = 0; k < CK_COUNT; ++k) {
-        const char *why = check(k);
-        if (why != NULL) {
-            return why;
-        }
-    }
-    return NULL;
+    return svs_gate_first(SERVO_RUN_TEST);
 }
 
 /* -------------------------------------------------------------- the rows */
@@ -296,20 +294,7 @@ test_row_t test_row_of(const char *why)
     return TRR_COUNT;
 }
 
-/** @brief Whether the bench is SAFE and nothing arms it: the parts the
- *         hold switches are taken only then. */
-static bool safe_now(void)
-{
-    return !s.gate.armed && !s.gate.arm_asked && !bench_arming();
-}
-
-/**
- * @brief Whether the hold fixes @p why itself: NOT ARMED, and on a SAFE
- *        bench a port's PORT PWM off or its pulse waiting for SAFE.
- * @param why a gate text
- * @return true for amber
- */
-static bool seq_fixes(const char *why)
+bool test_seq_fixes(const char *why)
 {
     if (why == NULL) {
         return false;
@@ -317,7 +302,7 @@ static bool seq_fixes(const char *why)
     if (why == ui_servo_str(SERVO_STR_START_NOT_ARMED)) {
         return true;
     }
-    if (!safe_now()) {
+    if (!svs_bench_safe()) {
         return false;
     }
     if (why == TR(SV_LIM_PWM_OFF)) {
@@ -329,25 +314,12 @@ static bool seq_fixes(const char *why)
 
 const char *test_hold_blocked(test_row_t *row)
 {
-    /* A node target: SERVO NODE > TEST's run on the port (CK_NODE), never
-     * a local output instead. */
-    const char *node = nr_on() ? NULL : servo_arm_refusal();
-    if (node != NULL) {
-        if (row != NULL) {
-            *row = TRR_PORT;
-        }
-        return node;
+    int r = (int)TRR_COUNT;
+    const char *why = svs_gate_hold(SERVO_RUN_TEST, &r);
+    if (why != NULL && row != NULL) {
+        *row = (test_row_t)r;
     }
-    for (int k = 0; k < CK_COUNT; ++k) {
-        const char *why = check(k);
-        if (why != NULL && !seq_fixes(why)) {
-            if (row != NULL) {
-                *row = test_row_of(why);
-            }
-            return why;
-        }
-    }
-    return NULL;
+    return why;
 }
 
 /**
@@ -489,32 +461,14 @@ bool test_ready_row(int i, rdy_row_t *r)
         snprintf(r->value, sizeof(r->value), "%s", ui_on_off(on));
         return true;
     }
-    /* The row's first text that refuses the hold, else its first the hold
-     * does: an amber text never hides a red one of the same row. */
-    const char *bad = NULL, *seq = NULL;
-    for (int k = 0; k < CK_COUNT; ++k) {
-        const char *why = check(k);
-        if (why == NULL || test_row_of(why) != (test_row_t)i) {
-            continue;
-        }
-        if (!seq_fixes(why)) {
-            if (bad == NULL) {
-                bad = why;
-            }
-        } else if (seq == NULL) {
-            seq = why;
-        }
-    }
     const bool running = servo_test_running(&s.test);
-    /* A run under way: its rows as it started, the ARM row its own. */
-    const char *mine = running ? NULL : (bad != NULL) ? bad : seq;
-    if (mine != NULL && seq_fixes(mine)) {
+    svs_gate_row_t g;
+    svs_gate_row(SERVO_RUN_TEST, i, &g);
+    const char *mine = g.why;
+    if (g.amber) {
         r->st  = (uint8_t)RDY_SEQ;
         r->why = mine;
-        snprintf(r->value, sizeof(r->value), "%s",
-                 (i == TRR_ARM) ? (s.gate.arm_asked ? TR(RDY_ARMING)
-                                                    : TR(RDY_SEQ_ARM))
-                                : TR(RDY_SEQ_ON));
+        svs_row_amber_value(r->value, sizeof(r->value), i == TRR_ARM, false);
     } else if (mine != NULL) {
         /* The whole text for the band, its tag on the row. */
         r->st = (uint8_t)RDY_BAD;
@@ -687,7 +641,10 @@ void test_hold_fired(void)
             return;
         }
         close_panels();
-        ui_router_goto(SCREEN_SERVO_NODE);
+        svs_run_went();
+        if (!servo_run_own()) {
+            ui_router_goto(SCREEN_SERVO_NODE);
+        }
         return;
     }
     /* The settings as they read now: the run starts on these whatever
@@ -708,12 +665,7 @@ bool test_hold_down(const touch_event_t *evt)
     }
     /* STOP TEST, and a stop of the steps, at once on the press, every
      * output off. */
-    if (servo_test_running(&s.test)) {
-        test_end_now(SERVO_TEST_AB_OPERATOR);
-        return true;
-    }
-    if (svs_seq_busy()) {
-        svs_seq_end(SERVO_TEST_AB_OPERATOR);
+    if (servo_run_stop()) {
         return true;
     }
     if (s.ov_have) {
@@ -725,7 +677,7 @@ bool test_hold_down(const touch_event_t *evt)
     s.test_note = 0;
     if (test_hold_blocked(NULL) == NULL && !test_needs_hv()) {
         s.test_down = true;
-        ui_hold_begin(&s.test_hold, TX_HOLD_HINT_TEST);
+        servo_run_press(&s.test_hold, TX_HOLD_HINT_TEST, false);
     }
     ++s.test_rev;
     ++s.arm_rev;
@@ -743,7 +695,7 @@ void test_frame(float dt_s)
             s.test_down = false;
         } else if (ui_hold_tick(&s.test_hold, dt_s)) {
             ov_let_go();
-            test_hold_fired();
+            (void)servo_run_start(&s.test_hold);
         }
     }
     if (ui_hold_flashing(&s.test_hold)) {

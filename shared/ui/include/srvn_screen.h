@@ -66,6 +66,7 @@
 #include "srv_node.h"
 #include "srvn_graph.h"
 #include "srvn_req.h"
+#include "srvn_test.h"
 #include "ui_screen.h"
 
 #ifdef __cplusplus
@@ -301,6 +302,24 @@ void srvn_screen_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b);
  */
 const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
                                   size_t n);
+
+/** @brief TEST's run for servo_run.h: its state and its figures.
+ *  @return it, never NULL */
+const snt_t *srvn_screen_test_run(void);
+
+/**
+ * @brief TEST's run ended from outside, on the press; nothing without one.
+ * @param why The end.
+ */
+void srvn_screen_test_end(snt_end_t why);
+
+/**
+ * @brief The last run's files as the logger named them.
+ * @param dir  Receives their folder.  @param dn Its size.
+ * @param name Receives the CSV's name.  @param nn Its size.
+ * @return false with nothing received while there are none.
+ */
+bool srvn_screen_test_file(char *dir, size_t dn, char *name, size_t nn);
 
 /**
  * @brief TEST's next line for the card (srvn_test.h's snt_peek()).
