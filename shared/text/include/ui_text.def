@@ -226,8 +226,8 @@ UI_TEXT(BH_SAFE_MOVE, 0,
     "MOVE SERVO on the HITEC page drives the servo on the held programming port while the bench is SAFE. A press on ON, a tab change or the home tag ends it. STOP switches its supply off.",
     "SERVO BEWEGEN auf der HITEC-Seite steuert das Servo am belegten Programmier-Port, während der Prüfstand SAFE ist. Ein Druck auf EIN, ein Tab-Wechsel oder das Home-Feld beendet es. STOP schaltet seine Versorgung ab.")
 UI_TEXT(BH_SAFE_PROG, 0,
-    "A servo programmer, KST or HITEC, holds the programming port on the chip. It stays held after SERVO is left, and ARM is refused while it is. LEAVE on its page frees it.",
-    "Eine Servoprogrammierung, KST oder HITEC, belegt den Programmier-Port auf dem Chip. Er bleibt belegt, wenn SERVO verlassen wird, und ARM ist so lange gesperrt. VERLASSEN auf ihrer Seite gibt ihn frei.")
+    "A programmer, KST, HITEC, ESC or YGE, holds a pin: the programming port on the chip, or without a number an output or a servo node port. It stays held after its screen is left, and ARM is refused while it is. LEAVE on its page frees it.",
+    "Eine Programmierung, KST, HITEC, ESC oder YGE, belegt einen Pin: den Programmier-Port auf dem Chip, ohne Nummer einen Ausgang oder einen Servo-Node-Port. Er bleibt belegt, wenn ihr Bildschirm verlassen wird, und ARM ist so lange gesperrt. VERLASSEN auf ihrer Seite gibt ihn frei.")
 UI_TEXT(BH_STOP, 0,
     "STOP is latched. Motor and servo outputs, the PD mini output and the programming ports' 5V are off. The panel withholds the heartbeat to the IOmcu. ARM and every ON are refused.",
     "STOP ist gesetzt. Motor- und Servoausgänge, der PD-mini-Ausgang und die 5V der Programmierports sind aus. Das Panel hält den Heartbeat zum IOmcu an. ARM und jedes Einschalten sind gesperrt.")
@@ -1697,8 +1697,23 @@ UI_TEXT(RXP_LIST_HEAD, 34,
     "PWM OUTPUTS FROM THE RECEIVER",
     "PWM-AUSGÄNGE VOM EMPFÄNGER")
 UI_TEXT(RXP_LIST_NONE, 50,
-    "None mapped. Map an output on OUTPUTS.",
-    "Keine zugeordnet. Ausgang auf OUTPUTS zuordnen.")
+    "None mapped. Map an output on the MAPPING tab.",
+    "Keine zugeordnet. Kanal unter ZUORDNEN wählen.")
+UI_TEXT(RXP_MAP_NONE, 28,
+    "%s <- NONE",
+    "%s <- KEINER")
+UI_TEXT(RXP_MAP_HINT, 70,
+    "Tap an output to choose its receiver channel.",
+    "Ausgang antippen und seinen Empfängerkanal wählen.")
+UI_TEXT(RXP_MAP_EMPTY, 70,
+    "No output is set to SERVO PWM.",
+    "Kein Ausgang steht auf SERVO PWM.")
+UI_TEXT(RXP_MAP_OPEN, 16,
+    "OPEN OUTPUTS",
+    "OUTPUTS ÖFFNEN")
+UI_TEXT(RXP_MAP_UNREAD, 70,
+    "The outputs are not read from the IOmcu.",
+    "Die Ausgänge sind nicht vom IOmcu gelesen.")
 UI_TEXT(RXP_LIST_ROW, 28,
     "%s <- CH%u %s",
     "%s <- CH%u %s")
@@ -1771,6 +1786,9 @@ UI_TEXT(AN_TAB_CHANNELS, 0,
 UI_TEXT(AN_TAB_RAW, 0,
     "RAW DATA",
     "ROHDATEN")
+UI_TEXT(AN_TAB_MAP, 0,
+    "MAPPING",
+    "ZUORDNEN")
 UI_TEXT(AN_LAST_FRAME, 68,
     "LAST FRAME",
     "LETZTER FRAME")

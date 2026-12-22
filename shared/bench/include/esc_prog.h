@@ -347,6 +347,14 @@ bool esc_prog_idle(const esc_prog_t *p);
  */
 bool esc_prog_port_taken(const esc_link_readout_t *rd);
 
+/**
+ * @brief The programming port the readout says is held, for the band's SAFE
+ *        chip.
+ * @param rd The readout.
+ * @return 0 to 3; -1 when no pin is held, or an output slot's is.
+ */
+int esc_prog_taken_port(const esc_link_readout_t *rd);
+
 /* --- the session's backup and files (esc_prog_file.c) -------------------- */
 
 /**

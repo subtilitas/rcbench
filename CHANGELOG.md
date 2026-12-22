@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER has a third tab, MAPPING: every servo PWM output with the receiver channel it
+  follows. A tap on one opens the list of CH 1 to CH 16, REVERSE and REMOVE, on every board.
+  The list opened only from the OUTPUTS grid, so a bench with the RP2350-CAN board, whose
+  OUTPUTS shows the board view, could not map an output.
+- Safety: the band reads `SAFE PROG` in amber while an ESC wire session holds its pin, with
+  the number of a PROG PORT, and while a session holds a port of the servo node. It read
+  `SAFE` with ARM refused.
 - Configurator safety notes state the rules of [Safety](docs/Safety.md): STOP latches until a
   2s hold on STOP resets it, and ARM then takes its own 2s hold; the IOmcu watchdog resets the
   chip 500ms after it hangs, with the PWM and PD mini output behavior until then; ARM drives

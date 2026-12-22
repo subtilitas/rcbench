@@ -569,8 +569,8 @@ TEST_CASE(the_endpoints_are_asked_only_while_the_list_is_on_screen)
     CHECK(rxp_map_set(0u, 1u));
     scr->tick(0.016f);
     CHECK(!rx_pass_ends_poll());                 /* mapped, but the lanes shown */
-    d = at(TOUCH_EVENT_DOWN, (gfx_rect_t){ IN_TAB_X(1) - 10, IN_TAB_Y - 10, 20, 20 }, 1u);
-    u = at(TOUCH_EVENT_UP, (gfx_rect_t){ IN_TAB_X(1) - 10, IN_TAB_Y - 10, 20, 20 }, 1u);
+    d = at(TOUCH_EVENT_DOWN, (gfx_rect_t){ AN_TAB_X(1) - 10, IN_TAB_Y - 10, 20, 20 }, 1u);
+    u = at(TOUCH_EVENT_UP, (gfx_rect_t){ AN_TAB_X(1) - 10, IN_TAB_Y - 10, 20, 20 }, 1u);
     scr->event(&d);
     scr->event(&u);
     scr->tick(0.016f);

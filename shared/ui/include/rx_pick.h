@@ -1,9 +1,11 @@
 /**
  * @file
- * @brief OUTPUTS' list for an output of the receiver pass-through: which
- *        channel of the receiver it follows, REVERSE, or REMOVE.
+ * @brief The list for an output of the receiver pass-through, on OUTPUTS and
+ *        on RECEIVER's MAPPING tab: which channel of the
+ *        receiver it follows, REVERSE, or REMOVE.
  *
- * It opens on a tap on a PWM output in the overview (protocol OFF).  The
+ * It opens on a tap on a PWM output in OUTPUTS' overview (protocol OFF) and
+ * on a tap on an output of the MAPPING tab, one at a time on either.  The
  * title names the output; CH 1 to CH 16 sit in four rows of four, REVERSE and
  * REMOVE under them.  A press on a channel maps the output to it and keeps
  * its reverse bit; REVERSE flips the bit of a mapped output; REMOVE gives the

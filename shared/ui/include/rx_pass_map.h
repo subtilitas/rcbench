@@ -11,8 +11,8 @@
  * (rx_pass_map_post()) at every change and at the start.  The pass-through
  * itself is not kept: it starts OFF.
  *
- * The OUTPUTS screen edits the map through rx_pick.h; the RECEIVER screen
- * lists it and holds the master switch; the band shows a chip while the
+ * RECEIVER's MAPPING tab and the OUTPUTS grid edit the map through rx_pick.h; the
+ * RECEIVER screen lists it and holds the master switch; the band shows a chip while the
  * pass-through carries pulses.  UI task only.
  *
  * SPDX-License-Identifier: MIT
@@ -32,7 +32,7 @@
 extern "C" {
 #endif
 
-/** @brief Bank channels the OUTPUTS screen maps: the first OUTPUTS page's 8. */
+/** @brief Bank channels the screens map: the first OUTPUTS page's 8. */
 #define RXP_UI_CHANNELS 8u
 
 /**

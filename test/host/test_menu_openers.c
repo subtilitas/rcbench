@@ -6,7 +6,7 @@
  * rows ANGLE and METER, LIMIT RUN's METER and TEST's METER on the PD mini
  * to SENSORS on the part that watches the target, the ANGLE SOURCE list's AS5600 entry from RUDDER,
  * RUDDER AUTO, TEST and LIMIT RUN to SENSORS, PORT's `OUTPUTS: NO PIN`
- * entry to OUTPUTS on SERVO PWM, and the READY row SERVO's refusal on an
+ * entry and RECEIVER's OPEN OUTPUTS to OUTPUTS on SERVO PWM, and the READY row SERVO's refusal on an
  * ARMED bench.  Each one's way back by the home tag, its refusal while the
  * target refuses, a busy target, what a later entry by a tile finds, LOGS' and
  * FILES' SETTINGS to SD CARD, MOTOR & ESC > BALANCE's BALANCE NODE to
@@ -15,7 +15,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "analyser_map_int.h"
 #include "balance_screen.h"
+#include "instruments_spots.h"
 #include "logview_spots.h"
 #include "motor_balance.h"
 #include "motor_spots.h"
@@ -519,6 +521,32 @@ TEST_CASE(port_outputs_with_no_pin_opens_outputs_and_the_tag_returns)
     }
 }
 
+/* RECEIVER's MAPPING tab with no output bound as SERVO PWM: OPEN OUTPUTS
+ * opens OUTPUTS on that protocol, a lift off the button does not, and the
+ * home tag returns to RECEIVER. */
+TEST_CASE(receivers_mapping_with_no_output_opens_outputs_and_the_tag_returns)
+{
+    const outbind_proto_t *p = outbind_protos();
+    outbind_t b;
+
+    start();
+    outbind_init(&b);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    outputs_screen_set_binding(&b);
+    ui_router_goto(SCREEN_ANALYSER);
+    tap(AN_TAB_X(2), UI_BAND_H + IN_TAB_Y);
+    const gfx_rect_t r = analyser_map_open_rect();
+    CHECK(r.w >= UI_TAP_MIN && r.h >= UI_TAP_MIN);
+    CHECK_EQ(analyser_map_count(), 0u);
+    tap(r.x + r.w + 20, UI_BAND_H + r.y + 10);
+    CHECK_EQ(ui_router_current(), SCREEN_ANALYSER);
+    tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);
+    CHECK_EQ(ui_router_current(), SCREEN_OUTPUTS);
+    CHECK_STR_EQ(p[picker_screen_binding()->proto].name, "SERVO PWM");
+    tap_home();
+    CHECK_EQ(ui_router_current(), SCREEN_ANALYSER);
+}
+
 /* LIMIT RUN's and TEST's ANGLE rows open the ANGLE SOURCE list; its AS5600
  * OFF in SETUP opens SENSORS on the AS5600 entry, and the home tag returns
  * to the card's screen. */
@@ -919,6 +947,7 @@ int main(void)
     RUN(the_meter_row_opens_the_part_that_watches_the_target);
     RUN(tests_meter_row_on_the_pd_mini_opens_sensors_and_the_tag_returns);
     RUN(port_outputs_with_no_pin_opens_outputs_and_the_tag_returns);
+    RUN(receivers_mapping_with_no_output_opens_outputs_and_the_tag_returns);
     RUN(a_run_cards_angle_row_reaches_setup_and_the_tag_returns);
     RUN(the_servo_row_refuses_while_armed_and_names_why);
     RUN(the_network_button_opens_wifi_and_the_tag_returns_to_updates);

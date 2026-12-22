@@ -635,6 +635,17 @@ bool esc_prog_port_taken(const esc_link_readout_t *rd)
     return rd != NULL && rd->known && rd->held;
 }
 
+int esc_prog_taken_port(const esc_link_readout_t *rd)
+{
+    if (!esc_prog_port_taken(rd)
+        || (rd->target & (uint16_t)LINK_EW_TARGET_PORT) == 0u) {
+        return -1;
+    }
+    const unsigned port = rd->target & 0xFFu;
+
+    return port < 4u ? (int)port : -1;
+}
+
 bool esc_prog_holds_port(const esc_prog_t *p)
 {
     return p != NULL

@@ -22,7 +22,7 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | Chip | Angesteuerte Ausgänge |
 | --- | --- |
 | SAFE | keine |
-| SAFE PROG 2 (bernsteinfarben) | der Programmierport, den eine KST- oder HITEC-Sitzung belegt, PROG-PORT 1 bis 4; `SAFE PROG`, solange die Nummer eines belegten Ports nicht bekannt ist. Der Port bleibt belegt, wenn SERVO verlassen wird, und ARM ist bis VERLASSEN gesperrt |
+| SAFE PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Leitungssitzung belegt, PROG-PORT 1 bis 4; `SAFE PROG`, solange eine Sitzung den Pin eines Ausgangs, einen Port des Servo-Nodes oder einen Port ohne bekannte Nummer belegt. Der Pin bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und ARM ist bis VERLASSEN gesperrt |
 | SAFE MOVE (bernsteinfarben) | das Servo, das SERVO BEWEGEN auf der HITEC-Seite am belegten Port bewegt, während der Prüfstand SAFE ist ([SERVO BEWEGEN](HitecMove-de.md)) |
 | ARMED MOTOR | die Gas-Ausgänge, durch ARM auf MOTOR & ESC oder einen Stick-Lauf unter PROGRAMMIEREN; kein Ruder und kein Programmierport |
 | ARMED SERVO | die Ruder und ein pulsender PROG-PORT, aktiviert auf SERVO; kein Gas-Ausgang |
@@ -4380,7 +4380,31 @@ Spalte im Abstand von 24px: `PWM02 <- CH1 1,512us`, bei einem umgekehrten mit
 Zeile ohne Puls steht in der blassen Farbe und zeigt den Zustand (`AUS`,
 `WARTEN`, `HALTEN`, `FAILSAFE`, `SILENT`), `SAFE` bei LIVE mit dem Prüfstand auf
 SAFE oder `--` ([Empfänger auf PWM-Ausgängen](Receivers-de.md#empfänger-auf-pwm-ausgängen)). Die
-Zuordnung wird auf [OUTPUTS](#outputs) bearbeitet; die Liste nimmt keinen Tipp.
+Liste nimmt keinen Tipp; die Zuordnung wird auf dem Reiter ZUORDNEN bearbeitet.
+
+![Der Reiter ZUORDNEN am Board RP2350-CAN](img/de/analyser-map.png)
+
+ZUORDNEN zeigt jeden Servo-PWM-Ausgang der ersten 8 Bankkanäle als Feld von
+348 x 48px, 2 je Zeile und in der Reihenfolge der Bankkanäle, auf jedem Board:
+`GPIO 0 <- CH1`, bei einem umgekehrten mit `REV` dahinter, `GPIO 13 <- KEINER`
+bei einem Ausgang, den der Prüfstand treibt. Die Felder kommen aus der Belegung,
+die das Panel vom IOmcu gelesen hat, gleich welche Ansicht OUTPUTS hat. Ein Tipp
+auf ein Feld öffnet die Liste `GPIO 1 VOM EMPFÄNGER`, dieselbe, die das Raster
+von [OUTPUTS](#outputs) an einer Zelle öffnet: K 1 bis K 16, UMKEHREN und
+ENTFERNEN. Eine Zeile schreibt die Zuordnung und schließt die Liste; ein Druck
+daneben schließt sie. Die Liste steht in der Karte über den Versorgungen und
+verdeckt weder deren AUS noch das AUS der Durchleitung und DISARM, die auch bei
+offener Liste beim Drücken wirken. Die Felder, die sie erreicht, werden nicht
+gezeichnet. Sie schließt, wenn RECEIVER verlassen wird
+und wenn ihr Ausgang anders belegt wird.
+
+| Zustand | ZUORDNEN zeigt |
+| --- | --- |
+| der Prüfstand ARMED | `ARMED: NUR IN SAFE ÄNDERN` in Bernsteinfarbe unter den Feldern; die Liste öffnet mit gedimmten Zeilen |
+| kein Ausgang als SERVO PWM belegt | `Kein Ausgang steht auf SERVO PWM.` und die Taste `OUTPUTS ÖFFNEN`, 240 x 48px: ein Tipp öffnet OUTPUTS auf SERVO PWM, und das Home-Feld dort führt zurück zu RECEIVER |
+| keine Belegung gelesen | `Die Ausgänge sind nicht vom IOmcu gelesen.` |
+
+![Die Liste von GPIO 1 offen](img/de/analyser-map-list.png)
 
 RECEIVER zeigt sechzehn Kanäle in zwei Spalten mit je acht 38px hohen
 Spuren. Jede enthält Kanalname in 10 x 20, Verlauf, einen 56px breiten
@@ -4405,8 +4429,8 @@ Das 260px breite Zustandsfeld rechts zeigt den Zustand in 20 x 36 und
 bis zu drei Erklärungszeilen in 12 x 24. BUS, RATE, FRAMES, RESYNC,
 BAD TAIL (BAD CRC bei einem Bus, dessen Frames mit einem CRC enden, BAD SLOT bei PPM) und LEITUNG stehen in 26px hohen Zeilen. Die 36px hohen Leuchten für
 CH17 und CH18 stehen nebeneinander, zeigen gesetzte Digitalkanäle, sind
-nicht antippbar und erscheinen nur bei S.BUS. KANÄLE
-und ROHDATEN sind 150 x 48px große Registerkarten. ROHDATEN zeigt die
+nicht antippbar und erscheinen nur bei S.BUS. KANÄLE,
+ROHDATEN und ZUORDNEN sind 98 x 48px große Registerkarten im Abstand von 4px. ROHDATEN zeigt die
 Bytes des letzten Frames, acht pro Zeile, bis zu 72 Bytes (bei PPM den Sync-Slot, die Mark mit ihrer Polarität und einen Eintrag `CHnn 1500us` je Slot, 8 je Spalte, 4 bis 16 Kanäle), sowie die Decoderzähler und die Leitungszähler (PARITY, FRAMING, LOST, DROPPED, BYTES, BURSTS; [ROHDATEN](Receivers-de.md#rohdaten)) in 8 x 16 und die Liste der Ausgänge, die der Empfänger steuert (unten).
 Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und hat weder Halte-Taste noch OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
 
@@ -4414,7 +4438,7 @@ Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit 
 benannt wie auf der Seite SERVO, `PROGP02  GPIO 13` (`PROG-PORT 2` auf einem
 Board, dessen Pins nicht bekannt sind). Das Port-Feld öffnet eine
 Liste der vier Ports; eine Zeile wählt den Port, ein Tipp daneben schließt die
-Liste. Unter den Spuren stehen auf beiden Reitern die Versorgungen, 48px
+Liste. Unter den Spuren stehen auf jedem Reiter die Versorgungen, 48px
 hoch: am rbmod-Träger das Feld PROG 5V für den Empfänger an J1 und rechts davon
 das Feld der Servoversorgung für die Servos an J2, je 356px; auf einem Board
 ohne PROG 5V das Feld der Servoversorgung allein, 724px breit. Jedes hat zwei
@@ -10864,7 +10888,8 @@ Bankkanäle zugeordnet, die der ersten OUTPUTS-Seite. Die Liste und ROHDATEN nen
 (`PWM02` auf dem Carrier, `GPIO 5` auf einem anderen Board); ein Bankkanal, den
 kein gebundener Pin trägt, heißt `OUT06`. Ein Gas-Pin (MOTOR PWM),
 ein DShot- und ein PPM-Pin öffnen keine Liste. Die Boardansicht hat keine
-Liste. Die Zuordnung steht in den Einstellungen `rxp_map0` bis `rxp_map15`, je Bankkanal eine (0 =
+Liste; dort wird die Zuordnung auf dem Reiter ZUORDNEN von RECEIVER bearbeitet, der auf
+jedem Board dieselbe Liste öffnet ([Receiver](#durchleitung-auf-die-pwm-ausgänge)). Die Zuordnung steht in den Einstellungen `rxp_map0` bis `rxp_map15`, je Bankkanal eine (0 =
 Prüfstand, Bits 0 bis 7 der Empfängerkanal, Bit 8 umgekehrt) und bleibt nach
 einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und jeder Weg, der die Einstellungen ändert, auch LOAD SETTINGS und ein Verwerfen nach einem fehlgeschlagenen Speichern, meldet den Eintrag an den IOmcu; die Zuordnungs-Einstellungen sind bei ARMED gesperrt, LOAD SETTINGS führt sie dann als gesperrt auf und lässt sie); der Schalter auf RECEIVER nicht (beim Start immer AUS).
 

@@ -893,6 +893,12 @@ target_include_directories(test_analyser_raw PRIVATE
 # RECEIVER's supplies: the servo supply box's rectangles and lines
 # (analyser_supply_int.h).
 rcbench_suite(analyser_supply)
+# RECEIVER's MAPPING tab: its faces (analyser_map_int.h).
+rcbench_suite(analyser_map)
+target_include_directories(test_analyser_map PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+# The one table of what the programmers hold (prog_hold.h).
+rcbench_suite(prog_hold)
 target_include_directories(test_analyser_supply PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 # The session's suites read its state through its private seam, esc_wire_int.h.

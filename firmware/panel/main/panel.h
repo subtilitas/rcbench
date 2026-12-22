@@ -1434,12 +1434,13 @@ void prog_ports_to_screens(void);
  *        to 15, pulse in bit 16.
  */
 extern atomic_uint    s_drive;
-/** @brief The programming port a servo programmer holds, for the band's
- *         SAFE chip: prog5v_box_held_port() of the KST and Hitec sessions,
- *         0 to 3, PROG5V_HELD_SOME or PROG5V_HELD_NONE.  Written by
+/** @brief The programming port a programmer holds, for the band's SAFE
+ *         chip: prog_hold_band() of the KST, HITEC, YGE and ESC wire
+ *         sessions and those on a servo node port, 0 to 3,
+ *         PROG5V_HELD_SOME or PROG5V_HELD_NONE.  Written by
  *         kst_port_look() on the control task, read by the frame. */
 extern atomic_uint    s_prog_band;
-/** @brief Whether a servo programmer, KST or Hitec, has a port or an
+/** @brief Whether a KST, HITEC, YGE or ESC wire session has a pin or an
  *         operation under way: the bench takes no arm then, and no PD mini
  *         change on a board whose ports run from it
  *         (supply_link_session_blocks()).  The error rule's hold needs the
@@ -1467,7 +1468,7 @@ extern hitec_rx_link_t s_hitec_rx_link;
 extern atomic_uint     s_hitec_rx_want;
 
 /**
- * @brief Read what the servo programmers hold, for s_prog_band and
+ * @brief Read what the programmers hold, for s_prog_band and
  *        s_prog_taken; control task.
  */
 void kst_port_look(void);
@@ -1615,6 +1616,9 @@ void esc_pass(bool link_up);
 /** @brief Whether the ESC_WIRE page holds a pin.
  *  @return true while it does */
 bool esc_taken(void);
+/** @brief The programming port the ESC_WIRE page holds, as last read.
+ *  @return 0 to 3; -1 while it holds none, or an output slot's pin */
+int esc_taken_port(void);
 /** @brief What the ESC programmer's model is fed; under the snapshot's lock.
  *  @param f receives the feed */
 void esc_publish(esc_prog_feed_t *f);

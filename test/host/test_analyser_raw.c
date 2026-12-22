@@ -91,9 +91,9 @@ static rx_link_feed_t ppm_feed(unsigned n, unsigned neg)
 static void raw_pane(void)
 {
     const touch_event_t down = { .type = TOUCH_EVENT_DOWN,
-        .point = { .id = 1, .x = IN_TAB_X(1), .y = IN_TAB_Y, .strength = 40 } };
+        .point = { .id = 1, .x = AN_TAB_X(1), .y = IN_TAB_Y, .strength = 40 } };
     const touch_event_t up = { .type = TOUCH_EVENT_UP,
-        .point = { .id = 1, .x = IN_TAB_X(1), .y = IN_TAB_Y, .strength = 40 } };
+        .point = { .id = 1, .x = AN_TAB_X(1), .y = IN_TAB_Y, .strength = 40 } };
 
     scr->event(&down);
     scr->event(&up);

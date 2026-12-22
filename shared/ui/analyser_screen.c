@@ -16,12 +16,14 @@
 #include <string.h>
 
 #include "analyser_lanes_int.h"
+#include "analyser_map_int.h"
 #include "analyser_pass.h"
 #include "analyser_raw_int.h"
 #include "analyser_supply_int.h"
 #include "prog_choice.h"
 #include "rx_link.h"
 #include "rx_pass_map.h"
+#include "rx_pick.h"
 #include "rxbus_auto.h"
 #include "settings.h"
 #include "ui_footer.h"
@@ -37,14 +39,14 @@
 #define PAD     UI_MARGIN /**< The screen's outer margin, px. */
 
 /**
- * @brief The pane tabs, CHANNELS | RAW DATA: two tabs of 150 x 48px, 4px
- *        apart, from x 11 and y 8, a finger tall.
+ * @brief The pane tabs, CHANNELS | RAW DATA | MAPPING: three tabs of
+ *        98 x 48px, 4px apart, from x 11 and y 8, a finger tall.
  */
 #define TAB_X   (PAD + 3)
 #define TAB_Y   8                       /**< The tabs' top, px. */
 #define TAB_H   UI_TAP_MIN              /**< A tab's height: 48px. */
-#define TAB_W   150                     /**< A tab's width, px. */
-#define TAB_ROW_W (2 * TAB_W + 4)       /**< The row: 304px. */
+#define TAB_W   98                      /**< A tab's width, px. */
+#define TAB_ROW_W 304                   /**< The row: 3 tabs and 2 gaps. */
 #define LCARD_Y ANL_LCARD_Y             /**< The left card's top, px. */
 
 /**
@@ -79,6 +81,7 @@
 #define RATE_WINDOW_MS 1000u
 
 _Static_assert(TAB_H >= UI_TAP_MIN, "a tab is a finger tall");
+_Static_assert(TAB_W == (TAB_ROW_W - 2 * 4) / 3, "ui_tabs.c divides the row so");
 _Static_assert(TAB_X + TAB_ROW_W + 3 <= RCARD_X, "the tabs end left of the state card");
 _Static_assert(TAB_Y + TAB_H + 3 < LCARD_Y, "the tabs end above the lanes' card");
 
@@ -126,9 +129,12 @@ _Static_assert(ANR_P5_Y + PROG5V_BOX_H <= TEXT_FLOOR,
 _Static_assert(LCARD_W == ANL_LCARD_W, "the lanes know the left card's width");
 _Static_assert(PORT_W >= 240, "the port face holds PROGP01  GPIO 13");
 
-/** @brief The pane tabs' labels, CHANNELS and RAW DATA. */
+/** @brief The pane tabs' labels, CHANNELS, RAW DATA and MAPPING. */
 static const ui_text_id_t k_tab_labels[] = { TX_AN_TAB_CHANNELS,
-                                              TX_AN_TAB_RAW };
+                                              TX_AN_TAB_RAW,
+                                              TX_AN_TAB_MAP };
+_Static_assert(sizeof(k_tab_labels) / sizeof(k_tab_labels[0])
+                   == ANALYSER_PANE_COUNT, "a label for every pane");
 
 static struct {
     ui_tabs_t tabs;  /**< the pane tabs */
@@ -178,7 +184,8 @@ static struct {
 } s; /**< The screen's state. */
 
 /** @brief What a press is on. */
-enum { PR_NONE = 0, PR_TABS, PR_BUS, PR_PORT, PR_LIST, PR_STATE, PR_SUPPLY };
+enum { PR_NONE = 0, PR_TABS, PR_BUS, PR_PORT, PR_LIST, PR_STATE, PR_SUPPLY,
+       PR_MAP };
 
 void analyser_invalidate(void)
 {
@@ -199,6 +206,7 @@ static void reset(void)
     s.silent   = true;
     s.press_row = -1;
     analyser_supply_reset();
+    analyser_map_reset();
     ui_tabs_init_text(&s.tabs, k_tab_labels, ANALYSER_PANE_COUNT,
                       (gfx_rect_t){ TAB_X, TAB_Y, TAB_ROW_W, TAB_H });
 }
@@ -754,10 +762,12 @@ static void event(const touch_event_t *evt)
     const gfx_rect_t box = list_box();
 
     /* The pass-through's contacts: the hold's own, OFF and DISARM (on the
-     * press, whatever else is open), the supplies' OFF the same way, and,
-     * with no list open, the pass-through's switch. */
+     * press, whatever else is open), the supplies' OFF the same way, the
+     * open receiver list of MAPPING, and, with no list open, the
+     * pass-through's switch. */
     if (analyser_pass_hold_event(evt) || analyser_pass_stop_press(evt)
         || analyser_supply_stop_press(evt, s.list_open ? &box : NULL)
+        || analyser_map_list_event(evt)
         || (!s.list_open && s.press == PR_NONE
             && analyser_pass_event(evt, port_id(), (uint8_t)bus_id()))) {
         ++s.rev;
@@ -794,6 +804,10 @@ static void event(const touch_event_t *evt)
             ++s.rev;
         } else if (state_retry() && gfx_rect_contains(state_box(), x, y)) {
             s.press = PR_STATE;
+            ++s.rev;
+        } else if (s.tabs.selected == ANALYSER_PANE_MAP
+                   && analyser_map_press(x, y)) {
+            s.press = PR_MAP;
             ++s.rev;
         } else if (gfx_rect_contains((gfx_rect_t){ TAB_X, TAB_Y, TAB_ROW_W, TAB_H }, x, y)) {
             s.press = PR_TABS;
@@ -849,6 +863,12 @@ static void event(const touch_event_t *evt)
             let_go();
         }
         break;
+    case PR_MAP:
+        if (up) {
+            analyser_map_lift(evt);
+            let_go();
+        }
+        break;
     case PR_STATE:
         if (up) {
             if (gfx_rect_contains(state_box(), x, y)
@@ -885,6 +905,7 @@ static void leave(void)
     analyser_supply_leave();
     analyser_pass_leave();
     analyser_pass_pulses(false);
+    analyser_map_leave();
     s.list_open = false;
     s.press = PR_NONE;
 }
@@ -903,6 +924,7 @@ static void tick(float dt_s)
     analyser_pass_pulses(s.tabs.selected == ANALYSER_PANE_RAW);
     analyser_pass_tick(dt_s);
     s.rev += analyser_pass_changed() ? 1u : 0u;
+    s.rev += analyser_map_tick(dt_s) ? 1u : 0u;
     if (s.press == PR_SUPPLY && !analyser_supply_held()) {
         let_go();
     }
@@ -1302,13 +1324,18 @@ static void render(gfx_canvas_t *c, int buffer_index)
         const gfx_rect_t box = list_box();
 
         analyser_lanes_draw(c, &lanes, s.list_open ? &box : NULL);
-    } else {
+    } else if (s.tabs.selected == ANALYSER_PANE_RAW) {
         draw_raw(c);
+    } else {
+        const gfx_rect_t box = list_box();
+
+        analyser_map_draw(c, s.list_open ? &box : NULL);
     }
     analyser_pass_draw_footer(c);
     analyser_supply_draw(c);
     draw_right(c);
     draw_list(c);
+    analyser_map_draw_list(c);
     const gfx_rect_t box = list_box();
 
     analyser_supply_draw_button(c, s.list_open ? &box : NULL);
@@ -1328,6 +1355,7 @@ static void cancel(void)
     ui_tabs_cancel(&s.tabs);
     analyser_pass_cancel();
     analyser_supply_cancel();
+    analyser_map_cancel();
     s.press = PR_NONE;
     s.press_row = -1;
     /* The tab row may already be drawn pressed in both framebuffers; a
@@ -1338,7 +1366,7 @@ static void cancel(void)
 /** @brief The screen, as the router takes it. */
 static const ui_screen_t k_screen = {
     .title  = "RECEIVER",
-    .covered = ui_screen_not_covered,
+    .covered = rx_pick_is_open,
     .reset  = reset,
     .enter  = enter,
     .leave  = leave,

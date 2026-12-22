@@ -30,7 +30,7 @@ The home tag goes to the [menu](overview.md).
 | Chip | Outputs that get pulses |
 |---|---|
 | SAFE | none |
-| SAFE PROG 2 (amber) | the programming port a KST or HITEC session holds; it stays held after SERVO is left, and ARM is refused until LEAVE. `SAFE PROG` while the port's number is not known |
+| SAFE PROG 2 (amber) | the programming port a KST, HITEC, YGE or ESC session holds; it stays held after the session's screen is left, and ARM is refused until LEAVE. `SAFE PROG` while the session holds an output's pin, a servo node port or a port whose number is not known |
 | SAFE MOVE (amber) | the servo [MOVE SERVO](servo-programmer.md) moves on the held port while the bench is SAFE |
 | ARMED MOTOR | the throttle outputs, from MOTOR & ESC's ARM or a stick run on its PROGRAM |
 | ARMED SERVO | the servo outputs and a pulsing PROG PORT, from SERVO |

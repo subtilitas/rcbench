@@ -20,7 +20,7 @@ The arm chip identifies the outputs enabled by switching to ARMED:
 | Chip | Outputs that drive |
 | --- | --- |
 | SAFE | none |
-| SAFE PROG 2 (amber) | the programming port a KST or HITEC session holds, PROG PORT 1 to 4; `SAFE PROG` while a held port's number is not known. The port stays held after SERVO is left, and ARM is refused until LEAVE |
+| SAFE PROG 2 (amber) | the programming port a KST, HITEC, YGE or ESC wire session holds, PROG PORT 1 to 4; `SAFE PROG` while a session holds an output's pin, a port of the servo node or a port whose number is not known. The pin stays held after the session's screen is left, and ARM is refused until LEAVE |
 | SAFE MOVE (amber) | the servo MOVE SERVO on the HITEC page moves on the held port, while the bench is SAFE ([MOVE SERVO](HitecMove.md)) |
 | ARMED MOTOR | the throttle outputs, from MOTOR & ESC's ARM or a stick run on its PROGRAM; no surface and no programming port |
 | ARMED SERVO | the surfaces and a pulsing PROG PORT, from SERVO; no throttle output |
@@ -4050,8 +4050,31 @@ and 24px apart: `PWM02 <- CH1 1,512us`, followed by `REV` for a reversed
 one. The width is the pulse the IOmcu drives on the output. A row without one
 stands in the faint colour and shows the state (`OFF`, `WAIT`, `HOLD`,
 `FAILSAFE`, `SILENT`), `SAFE` in LIVE with the bench SAFE, or `--`
-([Receiver to PWM outputs](Receivers.md#receiver-to-pwm-outputs)). The map is edited on
-[OUTPUTS](#outputs); the list takes no tap.
+([Receiver to PWM outputs](Receivers.md#receiver-to-pwm-outputs)). The list takes no
+tap; the map is edited on the tab MAPPING.
+
+![The MAPPING tab on the RP2350-CAN board](img/analyser-map.png)
+
+MAPPING shows each servo PWM output of the first 8 bank channels as a face of
+348 x 48px, 2 to a row and in the order of the bank channels, on every board:
+`GPIO 0 <- CH1`, with `REV` behind it for a reversed one, `GPIO 13 <- NONE`
+for an output the bench drives. The faces come from the binding the panel read
+from the IOmcu, whichever view OUTPUTS has. A tap on a face opens the list
+`GPIO 1 FROM THE RECEIVER`, the one the [OUTPUTS](#outputs) grid opens on a
+cell: CH 1 to CH 16, REVERSE and REMOVE. A row writes the map and closes the
+list; a press off it closes it. The list stands inside the card above the
+supplies, so it covers neither their OFF nor the pass-through's OFF and
+DISARM, which act on the press while it is open. The faces it reaches are not
+drawn. It closes when RECEIVER is
+left and when its output is bound as something else.
+
+| State | MAPPING shows |
+| --- | --- |
+| the bench ARMED | `ARMED: MAP CHANGES IN SAFE ONLY` in amber under the faces; the list opens with its rows dim |
+| no output bound as SERVO PWM | `No output is set to SERVO PWM.` and the button `OPEN OUTPUTS`, 240 x 48px: a tap opens OUTPUTS on SERVO PWM, and the home tag there returns to RECEIVER |
+| no binding read | `The outputs are not read from the IOmcu.` |
+
+![The list of GPIO 1 open](img/analyser-map-list.png)
 
 RECEIVER has sixteen channels in two columns of eight 38px lanes. Each
 lane shows its channel name in 10 x 20, history, a 56px bar for the current
@@ -4072,8 +4095,8 @@ faint colour (`UI_C_TEXT_FAINT`).
 The 260px state card on the right shows the state in 20 x 36, followed
 by up to three lines of 12 x 24 explanation. BUS, RATE, FRAMES, RESYNC,
 BAD TAIL (BAD CRC on a bus whose frames end in a CRC, BAD SLOT on PPM) and LINE ERR use 26px rows. CH17 and CH18 are 36px lamps side by
-side that light when the channel is set; they are not interactive and are drawn for S.BUS only. CHANNELS and RAW DATA are
-150 x 48px tabs. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes (on PPM the sync slot, the mark with its polarity and one entry `CHnn 1500us` a slot, 8 to a column, 4 to 16 channels),
+side that light when the channel is set; they are not interactive and are drawn for S.BUS only. CHANNELS, RAW DATA and MAPPING are
+98 x 48px tabs, 4px apart. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes (on PPM the sync slot, the mark with its polarity and one entry `CHnn 1500us` a slot, 8 to a column, 4 to 16 channels),
 the decoder counts and the line counts (PARITY, FRAMING, LOST, DROPPED, BYTES, BURSTS; [RAW DATA](Receivers.md#raw-data)) in 8 x 16, and the list of the outputs the receiver drives
 (below). The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
@@ -4081,7 +4104,7 @@ Right of the tabs are two choice faces, 48px tall: the bus (a list of AUTO, S.BU
 page names it, `PROGP02  GPIO 13` (`PROG PORT 2` on a board whose pins are not
 known). The port face opens a list of the four
 ports; a row chooses the port, a tap outside closes the list. Under the lanes,
-on both tabs, stand the supplies, 48px tall: on the rbmod carrier the PROG 5V
+on every tab, stand the supplies, 48px tall: on the rbmod carrier the PROG 5V
 box for the receiver on J1 and right of it the servo supply box for the servos
 on J2, 356px each; on a board without PROG 5V the servo supply box alone, 724px
 wide. Each has two lines of 8 x 16 and a 136 x 48px button: ON is a 2s hold,
@@ -10049,7 +10072,8 @@ list closes is spent. The first 8 bank channels, those of the first OUTPUTS
 page, are mapped from here. The list and RAW DATA name an output by the pin that carries it (`PWM02` on
 the carrier, `GPIO 5` on another board); a bank channel no bound pin carries
 reads `OUT06`. A throttle (MOTOR PWM), DShot and PPM pin opens no
-list. The board view has no list. The map is kept in the settings
+list. The board view has no list; there the map is edited on RECEIVER's tab MAPPING, which
+opens the same list on every board ([Receiver](#pass-through-to-the-pwm-outputs)). The map is kept in the settings
 `rxp_map0` to `rxp_map15`, one per bank channel (0 = bench, bits 0 to 7 the receiver channel, bit 8
 reverse) and stays after a restart (every change asks for a settings save, and every path that changes the settings, LOAD SETTINGS and a discard after a failed save included, posts the entry to the IOmcu; the map settings are held while the bench is ARMED, so LOAD SETTINGS lists them as held and leaves them); the switch on RECEIVER does not (always OFF
 at start).
