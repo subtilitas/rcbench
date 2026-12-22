@@ -12,7 +12,8 @@
  * |---|---|
  * | the first taker asks (rx_frames_on()) | starts fresh on the bus |
  * | a second one asks on SUMD while it runs | goes on, its counters too; the second gets the frames whose bytes all came after it asked |
- * | a taker asks on S.BUS or PPM | starts fresh: the S.BUS scale is part of the ask, and PPM locks the channel count from its first frame |
+ * | the only taker asks on S.BUS or PPM | starts fresh: the S.BUS scale is part of the ask, and PPM locks the channel count from its first frame |
+ * | a second one asks on S.BUS or PPM, or for another bus than the one decoded | goes on as it was; the ask is refused, since a fresh start would take the frames from the first |
  * | a byte with a parity or framing error, or after a loss | drops the frame in progress, once for each taker |
  * | a frame with a wrong tail or CRC; on PPM also a glitch or a missed edge | dropped, once for each taker |
  * | a taker leaves (rx_frames_off()) | goes on for the other; without one it ends and bytes are ignored |
@@ -104,7 +105,8 @@ void rx_frames_taker(rx_frames_t *f, rx_frames_who_t who,
  * @param bus   The bus, an rxbus_id_t.
  * @param scale The S.BUS scale, an sbus_scale_t; not read for another bus.
  * @return      false for a bus with no decoder here (S.BUS, SUMD and PPM have
- *              one); nothing changes then.
+ *              one), and while the other taker is on, unless both ask for
+ *              SUMD; nothing changes then.
  */
 bool rx_frames_on(rx_frames_t *f, rx_frames_who_t who, uint8_t bus,
                   uint8_t scale);

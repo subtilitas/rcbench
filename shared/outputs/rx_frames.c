@@ -79,7 +79,8 @@ bool rx_frames_on(rx_frames_t *f, rx_frames_who_t who, uint8_t bus,
         if ((f->on & bit) == 0u) {
             f->since[who] = 0u;
         }
-    } else if (!fresh(f, bus, scale)) {
+    } else if ((f->on & (uint8_t)~bit) != 0u || !fresh(f, bus, scale)) {
+        /* A fresh start would take the decoder from the other taker. */
         return false;
     }
     f->on |= bit;
@@ -126,7 +127,9 @@ static void dropped(const rx_frames_t *f)
 
 /**
  * @brief Whether the frame just completed is whole for taker @p w: its first
- *        byte came after the taker asked.
+ *        byte came after the taker asked.  A frame found again after a wrong
+ *        CRC ends before the byte just taken: the decoder still holds the
+ *        bytes that followed it.
  *
  * @param f The decoder.
  * @param w The taker.
@@ -136,8 +139,10 @@ static bool whole(rx_frames_t *f, unsigned w)
 {
     uint8_t raw[RXBUS_RAW_MAX];
 
+    /* since is short of SINCE_ALL on SUMD only: no other bus is joined. */
     if (f->since[w] != SINCE_ALL
-        && f->since[w] >= f->dec->ops->raw(f->dec, raw, sizeof(raw))) {
+        && f->since[w] >= f->dec->ops->raw(f->dec, raw, sizeof(raw))
+                              + f->sumd.dec.len) {
         f->since[w] = SINCE_ALL;
     }
     return f->since[w] == SINCE_ALL;
