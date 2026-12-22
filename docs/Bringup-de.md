@@ -60,8 +60,8 @@ Seite ausfällt:
 `CAN did not answer on SPI` heißt, dass der Controller nach dem Reset nicht
 den Configuration Mode gemeldet hat. Der Fehler liegt an SPI (Serial
 Peripheral Interface; Modul nicht bestückt, Verdrahtung an GPIO 8 bis GPIO 12),
-nicht am CAN-Bus. Der IOmcu versucht es alle 1000ms erneut, und `CAN up`
-ersetzt die Zeile, sobald der Controller antwortet.
+nicht am CAN-Bus. Der IOmcu versucht es alle 1000ms erneut; antwortet
+er, steht dort wieder die Zeile mit den Zählern.
 
 Auf Board 3, dessen Link über den UART läuft (Universal Asynchronous
 Receiver-Transmitter, [Der UART-Transport](Link-de.md#der-uart-transport)),

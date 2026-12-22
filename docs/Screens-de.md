@@ -9246,8 +9246,8 @@ erste Karte eingebunden ist:
 
     t=3s panel start: reset=PANIC firmware=0.25.0
 
-`t` ist die Zeit vom Start bis zur Zeile, `firmware` die Version, die jetzt
-läuft. Die Gründe sind POWER_ON, RESET_PIN, SOFTWARE (ein Neustart, den die
+`t` ist die Zeit vom Start bis zur Zeile, `firmware` die laufende
+Version. Die Gründe sind POWER_ON, RESET_PIN, SOFTWARE (ein Neustart, den die
 Firmware selbst auslöst, etwa nach einem Update), PANIC, INT_WATCHDOG,
 TASK_WATCHDOG, WATCHDOG, CPU_LOCKUP, BROWNOUT, POWER_GLITCH, DEEP_SLEEP, USB,
 JTAG, EFUSE und UNKNOWN. Die Zeile enthält nur den Grund, keinen Stack und

@@ -8526,8 +8526,8 @@ mounted card:
 
     t=3s panel start: reset=PANIC firmware=0.25.0
 
-`t` is the time from the start to the line. `firmware` is the version running
-now. The reasons are POWER_ON, RESET_PIN, SOFTWARE (a restart the firmware
+`t` is the time from the start to the line. `firmware` is the running
+version. The reasons are POWER_ON, RESET_PIN, SOFTWARE (a restart the firmware
 asked for, as after an update), PANIC, INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG,
 CPU_LOCKUP, BROWNOUT, POWER_GLITCH, DEEP_SLEEP, USB, JTAG, EFUSE and UNKNOWN.
 The line holds the reason alone, without a stack or a memory dump. Without a

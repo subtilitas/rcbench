@@ -212,10 +212,10 @@ typedef enum {
      *  written, the save stays asked for, and no window is tried for
      *  OUT_STORE_REFUSED_WAIT_MS. */
     OUT_STORE_REFUSED,
-    /** The erase or the record read back wrong: the save stays asked for
+    /** @brief The erase or the record read back wrong: the save stays asked for
      *  and is tried again on a later pass (out_store_verify.h). */
     OUT_STORE_BAD,
-    /** As OUT_STORE_BAD with no attempt left: the save is given up, the
+    /** @brief As OUT_STORE_BAD with no attempt left: the save is given up, the
      *  record before it stays the live one, and out_store_failed() is true. */
     OUT_STORE_FAILED
 } out_store_step_t;
