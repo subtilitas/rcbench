@@ -4541,8 +4541,13 @@ BENCH (je 110 x 40px), Ordner- und Kartenname sowie VORIGE und NÄCHSTE
 
 Die 1008px breite Liste zeigt fünf 44px hohe Zeilen bei 48px Abstand.
 Jede reagiert über die vollen 48px. Name, Änderungsdatum und rechtsbündige
-Größe stehen in 10 x 20. Namen verwenden bis zu 60 Zeichen, sonst die
-ersten 58 und `..`. Die 160px breite Datumsspalte zeigt die auf der Karte
+Größe stehen in 10 x 20. Namen verwenden bis zu 60 Zeichen; ein längerer
+zeigt seinen Anfang, `..` und sein Ende. Das Ende ist mindestens die halbe
+Länge, und zwar ab der letzten Zahl des Namens, wo das passt; so bleiben die
+Dateien einer Reihe unterscheidbar. DATEIEN, die Chips des Vergleichs, sein
+Feld und seine Liste, die Kopfzeile von TABELLE und die Zeilen des
+KST-Programmierers kürzen einen Dateinamen genauso: `limit run_000.csv` ist
+in 12 Zeichen `lim..000.csv`. Die 160px breite Datumsspalte zeigt die auf der Karte
 gespeicherte Änderungszeit wie INFO in [Files](#files), in der `Zeitzone`
 unter SETUP > PANEL: `2026-10-26 09:41`. Ohne Zeitstempel oder bei 1980,
 dem Datum einer ungestellten Uhr, bleibt sie leer
@@ -4955,7 +4960,8 @@ Mit einer Datei in Zeile 2, 3 oder 4 wird die Grafik zum Vergleich:
 - Die Kopfzeile zählt die Dateien: `LIMIT009.CSV   4 DATEIEN   LIMIT RUN`.
 - Die 4 Chips sind die Legende der Dateien: Nummer, ein Stück der Linie,
   Name des Servos und Notiz (der Dateiname, wo die Datei keins von beiden
-  hat), darunter der Dateiname in 8 x 16, und der Wert am Cursor. Ein
+  hat), darunter der Dateiname in 8 x 16, auf 12 Zeichen gekürzt
+  (`lim..000.csv`), und der Wert am Cursor. Ein
   Schild `!` in der Warnfarbe kennzeichnet eine Datei mit abweichenden
   Bedingungen. Ein Tippen auf einen Chip schaltet die Linie seiner Datei
   aus, der Chip wird blass; ein zweites schaltet sie ein. Die Skalen
@@ -8362,7 +8368,7 @@ Winkel; die Servoläufe lesen sie mit WINKELQUELLE NODE
 | Aufwärmen | `WARTEN +0.4°C/min`, `WARTEN`, `FERTIG`, `--` | | das Aufwärmen des Moduls nach dem Einschalten ([Das Aufwärmen](Nodes-angle-de.md#das-aufwärmen)): `WARTEN` und die Rate der Chiptemperatur, solange das Modul `RCNODE_ANF_WARMING` setzt, `WARTEN` allein, bevor es eine Rate hat, `FERTIG` danach; `--` ohne Frame in den letzten 300ms |
 | Nullpunkt | | | Tippen nimmt die aktuellen Winkel als 0° und schreibt ZERO zum Modul, dessen Bildschirm ab diesem Schreiben 0.00° zeigt; gesperrt mit `NOCH KEIN WINKEL VOM MODUL` ohne Frame in den letzten 300ms und mit `MODUL WÄRMT AUF`, solange sich das Modul aufwärmt. Der Nullpunkt gehört dem Panel und wird nie gespeichert. Ein Schreiben, das der Abbruch der Verbindung unterbrach, geht auf der nächsten Verbindung, eines mit Zeitüberschreitung geht erneut, 3 Schreibvorgänge insgesamt. Ein Modul, gebaut vor ZERO, lehnt es ab (ATT-Fehler 0x13): der Nullpunkt des Panels bleibt, das Band zeigt `NULLPUNKT BRAUCHT NEUERE MODUL-FIRMWARE: NULLPUNKT NUR AM PANEL`, die Zeile `NUR PANEL`, und bis zu seiner nächsten Verbindung wird kein ZERO mehr zu diesem Modul geschrieben |
 | Nullpunkt löschen | | | Tippen vergisst den Nullpunkt des Panels und ein noch ausstehendes ZERO; der Bildschirm des Moduls behält seinen. Gesperrt mit `KEIN NULLPUNKT GESETZT`, solange keiner gesetzt ist |
-| Modul-Achse | X, Y | X | die Achse, die WINKELQUELLE NODE liest: das Scharnier längs der X- oder Y-Achse des Moduls; das Modul hat kein Z |
+| Modul-Achse | X, Y | X | die Achse, die WINKELQUELLE NODE liest: das Scharnier längs der X- oder Y-Achse des Moduls; das Modul hat kein Z. Das Panel sendet sie nicht: der eigene Bildschirm des Moduls zeigt dessen eigene MODULACHSE. Stelle beide auf dieselbe Achse ([Die zwei Einstellungen der Achse](Nodes-angle-de.md#die-zwei-einstellungen-der-achse)) |
 | Modul-Vorzeichen | +, - | + | `-` kehrt das Vorzeichen um, das die Läufe lesen |
 | Modul-Filter | 1 bis 50 | 1 | der Tiefpass des Panels auf den Winkeln des Moduls, Frames bis 63% eines Sprungs; 1 ist aus |
 | Modul-Einschwingzeit | 0,5 bis 10,0s | 0,5s | die Einschwingregel von RUDER AUTO am Modul: das Fenster, über das der Winkel ruhig bleiben muss |

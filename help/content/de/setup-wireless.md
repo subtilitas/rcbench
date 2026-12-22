@@ -223,7 +223,7 @@ Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP
 | Kalibrierung | `KALIBRIERT`, `NICHT KALIBRIERT`, `--` | | die Kalibrierung des Moduls in 6 Lagen, auf seinem eigenen Bildschirm; ohne sie liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben |
 | Nullpunkt | | | Tippen nimmt die aktuellen Winkel als 0° und setzt auch den Bildschirm des Moduls auf 0.00°. Gesperrt ohne Winkel, `NOCH KEIN WINKEL VOM MODUL`. Nicht gespeichert: Binden, Lösen und Winkelmodul AUS vergessen ihn. Ein Modul, gebaut vor ZERO, lehnt es ab: der Nullpunkt bleibt am Panel, die Zeile zeigt `NUR PANEL` und das Band `NULLPUNKT BRAUCHT NEUERE MODUL-FIRMWARE: NULLPUNKT NUR AM PANEL` |
 | Nullpunkt löschen | | | Tippen gibt die Winkel wieder ab dem 0° des Moduls; der Bildschirm des Moduls behält seinen Nullpunkt. Gesperrt, solange keiner gesetzt ist, `KEIN NULLPUNKT GESETZT` |
-| Modul-Achse | X, Y | X | die Achse, die Winkelquelle NODE liest: das Scharnier längs der X- oder Y-Achse des Moduls. Das Modul hat kein Z |
+| Modul-Achse | X, Y | X | die Achse, die Winkelquelle NODE liest: das Scharnier längs der X- oder Y-Achse des Moduls. Das Modul hat kein Z. Der eigene Bildschirm des Moduls folgt seiner eigenen Einstellung: [Die Achse an zwei Stellen einstellen](#die-achse-an-zwei-stellen-einstellen) |
 | Modul-Vorzeichen | +, - | + | `-` kehrt das Vorzeichen um, das die Läufe lesen |
 | Modul-Filter | 1 bis 50 | 1 | der Tiefpass des Panels auf den Winkeln des Moduls, Frames bis 63% eines Sprungs; 1 ist aus |
 | Modul-Einschwingzeit | 0,5 bis 10,0s | 0,5s | RUDER AUTO misst, sobald der Winkel so lange innerhalb der Modul-Genauigkeit lag |
@@ -242,6 +242,16 @@ Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP
 Das Panel hält 8 Bluetooth-LE-Verbindungen, eine je Gerät: IMU, Dial, die vier Module, den Etikettendrucker und ein Geräte-Update. Ein C6-Funk-Image aus einem früheren Release hält 5 oder 6 und lehnt den Verbindungsaufbau darüber hinaus ab: ein Druck endet dann sofort mit `KEINE FREIE FUNKVERBINDUNG`. Das Panel aktualisiert seinen C6 nicht selbst; 2s HALTEN: C6-FUNK NEU INSTALLIEREN auf [Einzelne Updates](updates.md#einzelne-updates) installiert das Image mit 8 Verbindungen.
 
 `AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `SUCHE LÄUFT` und `VERBINDE` lesen sich wie beim Dial.
+
+### Die Achse an zwei Stellen einstellen
+
+Das Modul hat für seinen eigenen Bildschirm eine eigene Achse, ab Werk X. Das Panel sendet seine Modul-Achse nicht zum Modul und liest die des Moduls nicht. Mit Y nur am Panel ist der Lauf richtig, und der Bildschirm des Moduls zeigt einen anderen Winkel.
+
+1. Stelle am Panel Modul-Achse auf die Achse längs des Scharniers.
+2. Stelle am Modul denselben Buchstaben ein: SETUP > MONTAGE > MODULACHSE. Auch die Android-App stellt sie ein.
+3. Tippe auf Nullpunkt, bewege das Ruder und vergleiche den großen Winkel des Moduls mit Winkel X oder Winkel Y am Panel.
+
+Modul-Vorzeichen `-` kehrt nur den Winkel der Läufe um, nicht den Bildschirm des Moduls.
 
 ## Das Servomodul
 

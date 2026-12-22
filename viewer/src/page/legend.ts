@@ -17,6 +17,34 @@ export function legendName(r: Run): string {
   return i.dut !== '' ? shown(i.dut + (i.note !== '' ? ` ${i.note}` : '')) : shown(r.name);
 }
 
+/** The most characters of a name's end that a narrow chip keeps. */
+const END_MAX = 16;
+
+/**
+ * A file's name in two: its start, which a narrow chip cuts, and its end,
+ * which it keeps, from the last number before the extension on, so that
+ * `limit run_000.csv` and `limit run_001.csv` stay apart.  A name without a
+ * number, or with one more than END_MAX characters from its end, keeps its
+ * last 8.
+ */
+export function nameParts(name: string): [string, string] {
+  const at = name.replace(/\.[^.]*$/, '').search(/\d+\D*$/);
+  const cut = at >= 0 && name.length - at <= END_MAX ? at : Math.max(0, name.length - 8);
+  return [name.slice(0, cut), name.slice(cut)];
+}
+
+/** Fill a chip's line with a file's name, its start cut where the chip is narrow, and `after` it. */
+function fillName(line: HTMLElement, name: string, after: string): void {
+  const [start, end] = nameParts(name).map((text) => {
+    const s = document.createElement('span');
+    s.textContent = text;
+    return s;
+  }) as [HTMLElement, HTMLElement];
+  end.append(after);
+  line.classList.add('file');
+  line.append(start, end);
+}
+
 /** A 32 x 12px sample of file k's line. */
 function swatch(color: string, k: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -63,10 +91,11 @@ export function renderLegend(lang: Lang, box: HTMLElement, runs: readonly Run[],
     l1.append(num, swatch(colors[k]!, k));
     const name = document.createElement('span');
     name.className = 'l2 name';
-    name.textContent = legendName(r);
+    if (r.info.dut !== '') name.textContent = legendName(r);
+    else fillName(name, shown(r.name), '');
     const l2 = document.createElement('span');
     l2.className = 'l2';
-    l2.textContent = `${shown(r.name)}   ${r.visible ? values[k] ?? '' : t(lang, 'hidden')}`;
+    fillName(l2, shown(r.name), `   ${r.visible ? values[k] ?? '' : t(lang, 'hidden')}`);
     b.append(l1, name, l2);
     const un = k > 0 ? differs(runs[0]!, r) : [];
     if (un.length > 0) {

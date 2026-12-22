@@ -1,6 +1,7 @@
 /**
  * @file
- * @brief A line of text broken after a space into centered rows.
+ * @brief A line of text broken after a space into centered rows, and a
+ *        file's name cut to its row.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -42,6 +43,20 @@ size_t ui_wrap_len(const char *at, int cells);
 int ui_wrap_center(gfx_canvas_t *c, int x, int y, int width, int pitch,
                    int max_rows, const char *text, const gfx_font_t *font,
                    gfx_color_t ink);
+
+/**
+ * @brief A file's name cut to @p cells cells: whole where it fits, else its
+ *        start, `..` and its end, so that the files of a series, which
+ *        differ in the number at the end, stay apart:
+ *        `limit run_000.csv` in 12 cells is `lim..000.csv`.  The end is half
+ *        the cells or more, from the name's last number on where that fits;
+ *        no character is cut.
+ * @param name  The name.
+ * @param cells The cells it may take, 3 or more.
+ * @param out   Takes the text.
+ * @param n     Bytes at @p out.
+ */
+void ui_name_cut(const char *name, int cells, char *out, size_t n);
 
 #ifdef __cplusplus
 }

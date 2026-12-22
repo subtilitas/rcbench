@@ -68,6 +68,9 @@ details summary { cursor: pointer; min-height: 32px; font-weight: 600; }
 .chip > button.toggle { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: left; font: inherit; font-size: 14px; color: var(--ink); background: none; border: 0; padding: 6px 8px; cursor: pointer; min-height: 44px; }
 .chip .l1 { display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; min-width: 0; }
 .chip .l2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip .l2.file { display: flex; white-space: pre; }
+.chip .l2.file > span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.chip .l2.file > span:last-child { flex: none; }
 .chip .l2.name { color: var(--ink); font-weight: 600; }
 .chip .l2 { color: var(--muted); font-size: 13px; }
 .chip .tag { color: var(--warn); font-size: 12px; font-weight: 700; }

@@ -6,6 +6,16 @@ history is in git.
 
 ## Unreleased
 
+- A file's name that does not fit shows its start, `..` and its end, from the
+  name's last number on where that fits (`ui_name_cut()`): the chips of LOGS'
+  COMPARE read `lim..000.csv`, `lim..001.csv` and `lim..002.csv` for a servo's
+  limit runs. The COMPARE panel and its list, TABLE's head row, the file
+  lists of LOGS and FILES and the KST programmer's lines shorten names the
+  same way. The browser log viewer's chips cut the start of a file's name
+  that does not fit and keep its end.
+- Docs and web help: NODE AXIS is set on the panel for the runs and on the
+  angle node for its own screen; neither sets the other
+  ([The two axis settings](docs/Nodes-angle.md#the-two-axis-settings)).
 - Receiver line: a pass of the panel's control task reads every `RX_DATA`
   block that waits, up to 4 (`RX_LINK_DRAIN_MAX`), each with its
   acknowledgement, and ends at a read that finds no new block, at an exchange

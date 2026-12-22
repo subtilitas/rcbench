@@ -71,7 +71,8 @@ typedef struct {
 } log_viewer_file_t;
 
 /** @brief The cells a row's name takes: a longer name, of up to
- *         LOG_VIEWER_NAME_MAX - 1 (63) bytes, shows its first 58 and "..". */
+ *         LOG_VIEWER_NAME_MAX - 1 (63) bytes, shows its start, ".." and its
+ *         end (ui_name_cut()). */
 #define LOG_VIEWER_NAME_CELLS 60
 
 /** @brief The texts of one row of the file list, as the list draws them. */

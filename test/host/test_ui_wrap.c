@@ -2,7 +2,8 @@
  * ui_wrap.h at its limits: a text that fits one row, a text that is exactly
  * one row wide, a break at the last space, a word wider than the row, runs of
  * spaces between rows, the most rows drawn, a row longer than the 63 bytes of
- * the row buffer, and no text.
+ * the row buffer, and no text; a file's name cut to its cells with its last
+ * number and its end kept.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -77,6 +78,46 @@ TEST_CASE(a_row_longer_than_the_buffer_is_cut_to_63_bytes)
                             0xFFFFu), 1);
 }
 
+/* The name in @p cells cells. */
+static const char *cut(const char *name, int cells)
+{
+    static char out[96];
+    ui_name_cut(name, cells, out, sizeof(out));
+    return out;
+}
+
+/* A name that fits stands whole; one cell more keeps its last number and
+ * what follows it, `..` in front of them, the start in what is left. */
+TEST_CASE(a_files_name_keeps_the_number_at_its_end)
+{
+    CHECK_STR_EQ(cut("limit run_000.csv", 17), "limit run_000.csv");
+    CHECK_STR_EQ(cut("limit run_000.csv", 16), "limit r..000.csv");
+    CHECK_STR_EQ(cut("limit run_000.csv", 12), "lim..000.csv");
+    CHECK_STR_EQ(cut("limit run_001.csv", 12), "lim..001.csv");
+    CHECK_STR_EQ(cut("limit run_002.csv", 12), "lim..002.csv");
+    /* No room for the start, then none for the number's start. */
+    CHECK_STR_EQ(cut("limit run_002.csv", 9), "..002.csv");
+    CHECK_STR_EQ(cut("limit run_002.csv", 6), "...csv");
+    CHECK_STR_EQ(cut("limit run_002.csv", 3), "..v");
+}
+
+/* Half the cells at least are the end, a number that starts before them
+ * takes more; one that does not fit gives way to the end; without a number
+ * the cut is in the middle; an extension's digit is no number. */
+TEST_CASE(a_files_name_is_cut_in_the_middle)
+{
+    CHECK_STR_EQ(cut("ABCDEFGHIJKLMNOPQRST7", 12), "ABCDE..QRST7");
+    CHECK_STR_EQ(cut("ATEST042_dry run.CSV", 20), "ATEST042_dry run.CSV");
+    CHECK_STR_EQ(cut("ATEST042_dry run.CSV", 19), "AT..042_dry run.CSV");
+    CHECK_STR_EQ(cut("7_abcdefghijklmnopqrst", 12), "..klmnopqrst");
+    CHECK_STR_EQ(cut("abcdefghijklmnopqrst", 12), "abcde..pqrst");
+    CHECK_STR_EQ(cut("abcdefghijklmnopq.mp3", 12), "abcde..q.mp3");
+    /* No character is cut: "\xC3\x84" is one cell. */
+    CHECK_STR_EQ(cut("\xC3\x84\xC3\x84\xC3\x84\xC3\x84\xC3\x84\xC3\x84"
+                     "\xC3\x84\xC3\x84", 6),
+                 "\xC3\x84\xC3\x84..\xC3\x84\xC3\x84");
+}
+
 int main(void)
 {
     RUN(a_text_that_fits_is_one_row_and_a_text_one_cell_wider_is_two);
@@ -84,5 +125,7 @@ int main(void)
     RUN(spaces_between_rows_are_not_drawn_and_an_empty_text_has_no_row);
     RUN(rows_past_the_most_are_counted_and_not_drawn);
     RUN(a_row_longer_than_the_buffer_is_cut_to_63_bytes);
+    RUN(a_files_name_keeps_the_number_at_its_end);
+    RUN(a_files_name_is_cut_in_the_middle);
     return test_summary("ui_wrap");
 }

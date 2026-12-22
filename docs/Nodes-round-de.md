@@ -230,7 +230,7 @@ Berührung.
 | POWER | SENSOR | INA228-ADRESSE: AUTO oder 0x40 bis 0x4F; SHUNT: 50 bis 10.000uΩ; INA228-MESSBEREICH: AUTO, FINE oder COARSE |
 | POWER | LICHT | LICHT: AUS, LEISTUNG oder TEMPERATUR, der LED-Streifen an IO44 (Stecker J9 Pin 1), wie beim Anzeigemodul ([Der LED-Streifen](Nodes-setup-de.md#der-led-streifen)) |
 | POWER | I2C-SCAN | die antwortenden Adressen von 0x08 bis 0x77: TCA9554 (0x20), PCF85063 (0x51) und QMI8658 (0x6B) des Boards mit Namen, INA228 und TMP1075 an ihren ID-Registern; ERNEUT scannt noch einmal |
-| ANGLE | MONTAGE | MODULACHSE: X (die Linie von der USB-C-Buchse zum gegenüberliegenden Rand) oder Y (quer dazu); LÄNGE: 0 (keine) oder 10 bis 500mm, die eigene des Moduls, ohne Verbindung benutzt; BOGENSKALA: 10, 20, 30, 45, 60 oder 90°, der Winkel, der den Balken füllt |
+| ANGLE | MONTAGE | MODULACHSE: X (die Linie von der USB-C-Buchse zum gegenüberliegenden Rand) oder Y (quer dazu), für den eigenen Bildschirm des Moduls; das Panel hat seine eigene ([Die zwei Einstellungen der Achse](Nodes-angle-de.md#die-zwei-einstellungen-der-achse)); LÄNGE: 0 (keine) oder 10 bis 500mm, die eigene des Moduls, ohne Verbindung benutzt; BOGENSKALA: 10, 20, 30, 45, 60 oder 90°, der Winkel, der den Balken füllt |
 | ANGLE | ANZEIGE | DIMMEN NACH: AUS, 10, 30 oder 60s ohne Berührung oder Taste, dann 30% Hintergrundlicht; AUTO-AUS: AUS, 5, 10 oder 30min ohne Verbindung, Berührung oder Taste |
 | ANGLE | KALIBRIEREN | die Kalibrierung in 6 Schritten (unten); die Kachel zeigt `KALIBRIERT` in Grün oder `NICHT KALIBRIERT` in Bernstein |
 

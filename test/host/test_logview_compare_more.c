@@ -233,6 +233,75 @@ TEST_CASE(a_press_held_across_graph_and_table_is_cancelled)
     CHECK_EQ(log_compare_quantity(), qty);
 }
 
+/* Whether two boxes of the frame, w x h in one row, hold the same letters
+ * on the ground bg, each in a colour of its own. */
+static bool same_box(int xa, int xb, int y0, int w, int h, gfx_color_t bg)
+{
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            if ((px(xa + x, y0 + y) == bg) != (px(xb + x, y0 + y) == bg)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/* TABLE's head row (log_table_int.h): file f's name, 14 cells after its
+ * swatch and its number, columns 184px apart. */
+#define HEAD_X(f) (272 + (f) * 184 + 16 + 20)
+#define HEAD_W    140
+
+/* A servo's runs, `limit run_000.csv` to `limit run_002.csv`, differ in the
+ * number at the end alone: each chip shows it, on its first line without an
+ * `info` cell and in the small line under the servo's name with one, and
+ * TABLE's head row shows it where no `info` cell names the servo; in English
+ * and German. */
+TEST_CASE(names_that_differ_at_the_end_stay_apart)
+{
+    static const char *const k_info[] = { "", "dut=KST X10&meter=PD mini" };
+    for (int with = 0; with < 2; ++with) {
+        for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+            ui_text_set_language((ui_lang_t)lang);
+            make_card();
+            limit(g_a, sizeof(g_a), 1000, 2000, 0.050, k_info[with]);
+            card_add("limit run_000.csv", g_a);
+            card_add("limit run_001.csv", g_a);
+            card_add("limit run_002.csv", g_a);
+            open_name("limit run_000.csv");
+            open_panel();
+            REQUIRE(choose(1, "limit run_001.csv"));
+            REQUIRE(choose(2, "limit run_002.csv"));
+            done();
+            /* The chips are 256px apart: the first line's name from x 54,
+             * the small one from x 10 at y 25. */
+            const int left = LV_GR_CHIP_CX(0) - 120;
+            const int top = LV_GR_CHIP_CY - 22;
+            const int x = left + (with ? 10 : 54);
+            const int y = top + (with ? 25 : 2);
+            const int w = with ? 96 : 146;
+            const int h = with ? 16 : 20;
+            for (int a = 0; a < 3; ++a) {
+                for (int b = a + 1; b < 3; ++b) {
+                    CHECK(!same_box(x + a * 256, x + b * 256, y, w, h,
+                                    UI_PANEL));
+                }
+            }
+            if (with) {
+                continue;   /* TABLE's head reads the servo's name */
+            }
+            tap(LV_TT_TAB_CX(1), LV_TT_TAB_CY);
+            draw();
+            REQUIRE(log_table_shown());
+            for (int a = 0; a < 3; ++a) {
+                CHECK(!same_box(HEAD_X(a), HEAD_X((a + 1) % 3), top + 4,
+                                HEAD_W, 20, UI_BG));
+            }
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 int main(void)
 {
     RUN(set_voltages_0v1_apart_are_not_marked);
@@ -244,5 +313,6 @@ int main(void)
     RUN(table_shows_the_compared_files_in_their_rows_columns);
     RUN(unreadable_cells_stay_shown_and_name_their_file);
     RUN(a_press_held_across_graph_and_table_is_cancelled);
+    RUN(names_that_differ_at_the_end_stay_apart);
     return test_summary("logview_compare_more");
 }

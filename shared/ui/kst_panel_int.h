@@ -341,7 +341,8 @@ bool kpn_row_shown(const row_t *r);
 bool kpn_field_hidden(unsigned id);
 
 /** @brief A file name as a line shows it: whole up to
- *         KST_PANEL_NAME_TYPED characters, else its start and "..".
+ *         KST_PANEL_NAME_TYPED characters, else its start, ".." and its
+ *         end (ui_name_cut()).
  * @param name the file name
  * @return the text, static
  */

@@ -1331,7 +1331,9 @@ the screens show its angle to 0.01°.
 | Node settling time | `nod_settle_s` | 0.5 to 10.0s | 0.5s | 0.5s |
 | Node precision | `nod_prec` | 0.05 to 1.00° | 0.05° | 0.10° |
 
-They are the last rows of SETUP > WIRELESS > ANGLE NODE. NODE FILTER is the
+They are the last rows of SETUP > WIRELESS > ANGLE NODE. Node axis is the
+panel's alone: the node's own screen follows the NODE AXIS set on the node
+([The two axis settings](Nodes-angle.md#the-two-axis-settings)). NODE FILTER is the
 low-pass of the IMU filter on the node's angles; RUDDER AUTO adds its
 longest settle to a measure's wait as it does the IMU filter's. NODE
 SETTLING TIME and NODE PRECISION are RUDDER AUTO's settle rule on the node

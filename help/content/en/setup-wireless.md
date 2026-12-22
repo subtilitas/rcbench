@@ -223,7 +223,7 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or a Waveshare ESP32-C6-To
 | Calibration | `CALIBRATED`, `NOT CALIBRATED`, `--` | | the node's 6-position calibration, done on its own screen; without it the offset is up to 100mg and the scale off by up to 6% |
 | Zero | | | a tap takes the current angles as 0° and sets the node's screen to 0.00° too. Locked without an angle, `NO ANGLE FROM THE NODE YET`. Not saved: a bind, an unbind and Angle node OFF forget it. A node built before ZERO refuses it: the zero stays on the panel, the row reads `PANEL ONLY` and the band `ZERO NEEDS NEWER NODE FIRMWARE: THE ZERO IS THE PANEL'S ONLY` |
 | Clear zero | | | a tap gives the angles from the node's own 0° again; the node's screen keeps its zero. Locked while no zero is set, `NO ZERO SET` |
-| Node axis | X, Y | X | the axis Angle source NODE reads: the hinge along the node's X or Y axis. The node has no Z |
+| Node axis | X, Y | X | the axis Angle source NODE reads: the hinge along the node's X or Y axis. The node has no Z. The node's own screen follows its own setting: [Set the axis in two places](#set-the-axis-in-two-places) |
 | Node sign | +, - | + | `-` reverses the sign the runs read |
 | Node filter | 1 to 50 | 1 | the panel's low-pass on the node's angles, frames to 63% of a step; 1 is off |
 | Node settling time | 0.5 to 10.0s | 0.5s | RUDDER AUTO measures once the angle held this long within Node precision |
@@ -242,6 +242,16 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or a Waveshare ESP32-C6-To
 The panel holds 8 Bluetooth LE links, one for each device: the IMU, the Dial, the four nodes, the label printer and a device update. A C6 radio image from an earlier release holds 5 or 6 and refuses the connect past that: a print then ends at once with `NO FREE RADIO CONNECTION`. The panel does not update its C6 on its own; HOLD 2s TO REINSTALL THE C6 RADIO on [Single updates](updates.md#single-updates) installs the 8-link image.
 
 `OFF`, `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `SCANNING` and `CONNECTING` read as for the Dial.
+
+### Set the axis in two places
+
+The node keeps an axis of its own for its own screen, X from the factory. The panel does not send its Node axis to the node, and does not read the node's. With Y on the panel alone the run is right and the node's screen shows another angle.
+
+1. On the panel set Node axis to the axis along the hinge.
+2. On the node set the same letter: SETUP > MOUNT > NODE AXIS. The Android app sets it too.
+3. Tap Zero, move the surface and compare the node's large angle with Angle X or Angle Y on the panel.
+
+Node sign `-` reverses the angle of the runs only, not the node's screen.
 
 ## The servo node
 

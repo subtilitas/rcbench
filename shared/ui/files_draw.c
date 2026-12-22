@@ -22,6 +22,7 @@
 #include "ui_textkey.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "ui_wrap.h"
 #include "wall_clock.h"
 
 #include "files_int.h"
@@ -42,24 +43,6 @@ const char *fs_kind_word(int kind)
     case FM_KIND_COUNT:
     default:              return TR(FM_KIND_OTHER);
     }
-}
-
-/**
- * @brief @p src cut to @p cells cells: whole when it fits, else its first
- *        cells and "..", never inside a character.
- * @param src    the text
- * @param cells  the cells it may take, 3 or more
- * @param out    takes the text
- * @param n      bytes at @p out
- */
-static void cut_cells(const char *src, int cells, char *out, size_t n)
-{
-    if (gfx_text_cells(src) <= cells) {
-        snprintf(out, n, "%s", src);
-        return;
-    }
-    const size_t keep = gfx_text_prefix(src, cells - 2);
-    snprintf(out, n, "%.*s..", (int)keep, src);
 }
 
 /**
@@ -231,7 +214,7 @@ static void draw_row(gfx_canvas_t *c, int i, int idx, int y)
     const int tx = row.x + 8 + FS_ICON + 8;
     const int cells = (row.x + row.w - 8 - FS_SIZE_W - 8 - tx) / 10;
     char name[FM_NAME_BUF + 4];
-    cut_cells(e->name, cells, name, sizeof(name));
+    ui_name_cut(e->name, cells, name, sizeof(name));
     gfx_text(c, tx, row.y + 3, name, FS_FONT_LABEL,
              on ? UI_TEXT : UI_TEXT_DIM, 1);
     const char *kind = fs_kind_word(e->kind);

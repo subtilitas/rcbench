@@ -46,6 +46,32 @@ fusion filter, so NODE SETTLING TIME defaults to 0.5s against the IMU's
 gap within 10s; both are errors that switch every output off. The node's
 link is not authenticated (`SECURITY.md`).
 
+### The two axis settings
+
+NODE AXIS exists twice, each X from the factory. Neither sets the other:
+
+| Setting | Where | What reads it |
+| --- | --- | --- |
+| the panel's | SETUP > WIRELESS > ANGLE NODE > Node axis | the servo runs, RUDDER, RUDDER AUTO, LIVE and the reports |
+| the node's | the node's SETUP > MOUNT > NODE AXIS, or the Android app | the large angle, the bar and the travel on the node's own screen |
+
+The node sends both angles in every frame, so a run reads the panel's
+axis whatever the node shows. With Y on the panel and X on the node the run
+is right and the node's screen shows another angle. The panel gives no
+warning: it does not read the node's axis.
+
+To make both show the same angle, set the axis along the hinge in both
+places:
+
+1. On the panel: SETUP > WIRELESS > ANGLE NODE > Node axis.
+2. On the node: SETUP > MOUNT > NODE AXIS, the same letter.
+3. Tap Zero on the panel; it sets both to 0°. Then move the surface and
+   compare the node's large angle with the panel's Angle X or Angle Y of
+   that letter.
+
+`-` in the panel's Node sign reverses the runs' angle only; the node's
+screen keeps its sign.
+
 ## Settings and CALIBRATE from a central
 
 A central, the Android app first, sets NODE AXIS, ARC SCALE and the

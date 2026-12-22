@@ -17,6 +17,7 @@
 #include "log_sweep.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
+#include "ui_wrap.h"
 
 #include "log_compare_int.h"
 
@@ -163,6 +164,10 @@ static void draw_chips(gfx_canvas_t *c)
         gfx_text(c, chip.x + 10, chip.y + 2, num, LV_FONT_LABEL, col, 1);
         swatch(c, chip.x + 24, chip.y + 12, 24, f);
         const bool cell = legend_name(f, line, sizeof(line));
+        if (!cell) {
+            ui_name_cut(sl->name, (chip.w - 60 - LC_CHIP_FREE) / 10, line,
+                        sizeof(line));
+        }
         /* The chip's top right stays free: the "!" tag, or the guide's
          * badge (help_logs.c). */
         cut_to(line, chip.w - 60 - LC_CHIP_FREE, LV_FONT_LABEL);
@@ -174,8 +179,7 @@ static void draw_chips(gfx_canvas_t *c)
             warn_tag(c, chip.x + chip.w - LG_TAG_W - 4, chip.y + 3);
         }
         if (cell) {
-            snprintf(line, sizeof(line), "%s", sl->name);
-            cut_to(line, 96, LV_FONT_FINE);
+            ui_name_cut(sl->name, 96 / 8, line, sizeof(line));
             gfx_text_in(c, gfx_rect_make(chip.x + 10, chip.y + 25, 96, 16),
                         line, LV_FONT_FINE, UI_TEXT_FAINT, 1,
                         GFX_ALIGN_LEFT);
@@ -711,8 +715,10 @@ static void draw_row(gfx_canvas_t *c, int f)
         return;
     }
     char line[96];
-    snprintf(line, sizeof(line), "%s   %s", sl->name, sl->date);
-    cut_to(line, 560, LV_FONT_LABEL);
+    char name[LOG_VIEWER_NAME_MAX + 4];
+    ui_name_cut(sl->name, 560 / 10 - 3 - gfx_text_cells(sl->date), name,
+                sizeof(name));
+    snprintf(line, sizeof(line), "%s   %s", name, sl->date);
     gfx_text_in(c, gfx_rect_make(r.x + 80, r.y + 6, 560, 20), line,
                 LV_FONT_LABEL, UI_TEXT, 1, GFX_ALIGN_LEFT);
     if (f == 0) {
@@ -763,9 +769,12 @@ static void draw_pick_row(gfx_canvas_t *c, int i)
     ui_choice_row(c, box, "", chosen, pressed);
     log_viewer_row_t t;
     log_viewer_row_text(e, &t);
-    gfx_text_in(c, gfx_rect_make(box.x + 12, box.y + (box.h - 28) / 2,
-                                 box.w - 24 - 176, 28),
-                e->name, UI_FONT_HEAD, chosen ? UI_ACCENT : UI_TEXT, 1,
+    const int w = box.w - 24 - 176;
+    char name[LOG_VIEWER_NAME_MAX + 4];
+    ui_name_cut(e->name, w / gfx_text_width(UI_FONT_HEAD, "0", 1), name,
+                sizeof(name));
+    gfx_text_in(c, gfx_rect_make(box.x + 12, box.y + (box.h - 28) / 2, w, 28),
+                name, UI_FONT_HEAD, chosen ? UI_ACCENT : UI_TEXT, 1,
                 GFX_ALIGN_LEFT);
     gfx_text_in(c, gfx_rect_make(box.x + box.w - 12 - 160,
                                  box.y + (box.h - 20) / 2, 160, 20),

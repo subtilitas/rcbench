@@ -223,3 +223,19 @@ test('a file the reader refuses stays named when a later file of the same pick o
   await page.locator('#file').setInputFiles([`${ROOT}viewer/test/cases/header-only.csv`]);
   await expect(page.locator('#error')).toContainText(de ? 'keine Datenzeilen' : 'no data rows');
 });
+
+test('a chip too narrow for a file\'s name cuts its start and shows its number', async ({ page }) => {
+  const long = (n: string): string => `limit run of the left aileron servo with the long horn_${n}.csv`;
+  await page.locator('#file').setInputFiles([limitVariant(long('000'), 0), limitVariant(long('001'), 40)]);
+  await expect(page.locator('#files .chip')).toHaveCount(2);
+  for (const k of [1, 2]) {
+    const line = page.locator(`#files .chip[data-file="${k}"] .l2.file`).last();
+    await expect(line).toContainText(`00${k - 1}.csv`);
+    const [start, end, box] = await line.evaluate((e) => {
+      const [a, b] = [...e.children] as HTMLElement[];
+      return [a!.scrollWidth > a!.clientWidth, b!.getBoundingClientRect().right, e.getBoundingClientRect().right];
+    });
+    expect(start).toBe(true);
+    expect(end).toBeLessThanOrEqual((box as number) + 1);
+  }
+});

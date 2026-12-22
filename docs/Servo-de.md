@@ -1450,6 +1450,9 @@ die Bildschirme zeigen seinen Winkel auf 0,01°.
 | Modul-Genauigkeit | `nod_prec` | 0,05 bis 1,00° | 0,05° | 0,10° |
 
 Sie sind die letzten Zeilen unter SETUP > WIRELESS > WINKELMODUL.
+Modul-Achse gilt nur am Panel: Der eigene Bildschirm des Moduls folgt der
+MODULACHSE, die am Modul eingestellt ist ([Die zwei Einstellungen der
+Achse](Nodes-angle-de.md#die-zwei-einstellungen-der-achse)).
 Modul-Filter ist der Tiefpass des IMU-Filters auf den Winkeln des
 Moduls; RUDER AUTO rechnet sein längstes Einschwingen zur Wartezeit
 einer Messung, wie das des IMU-Filters. Modul-Einschwingzeit und

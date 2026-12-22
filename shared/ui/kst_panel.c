@@ -32,6 +32,7 @@
 #include "ui_text.h"
 #include "ui_textkey.h"
 #include "ui_widgets.h"
+#include "ui_wrap.h"
 
 /* Last: k names the state, which no header included after it may meet. */
 #include "kst_panel_int.h"
@@ -487,15 +488,12 @@ ui_keypad_t *kst_panel_keypad(void)
 }
 
 /* A file name as a line shows it: whole up to KST_PANEL_NAME_TYPED
- * characters, else its start and "..". */
+ * characters, else its start, ".." and its end (ui_name_cut()). */
 const char *kpn_shown(const char *name)
 {
-    static char s[KST_PANEL_NAME_TYPED + 1];
+    static char s[KST_PROG_NAME_MAX + 2u];
 
-    if (strlen(name) <= (size_t)KST_PANEL_NAME_TYPED) {
-        return name;
-    }
-    snprintf(s, sizeof(s), "%.*s..", KST_PANEL_NAME_TYPED - 2, name);
+    ui_name_cut(name, KST_PANEL_NAME_TYPED, s, sizeof(s));
     return s;
 }
 
