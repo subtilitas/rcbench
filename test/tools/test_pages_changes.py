@@ -91,6 +91,7 @@ test/host/test_supply_page.c tools/coverage.py
     ("firmware/panel/main/main.c", False),
     ("Doxyfile", False),
     ("tools/install_doxygen.sh", False),
+    ("tools/doxygen/modules.dox", False),
     ("docs/Building.md", False),
     ("configurator", False),
     ("configurator.md", False),
@@ -191,6 +192,7 @@ def test_a_pull_request_counts_from_the_merge_base(monkeypatch):
 @pytest.mark.parametrize("paths, web, full", [
     (["STATUS.md", "viewer/src/main.ts"], True, True),
     (["Doxyfile"], True, False),
+    (["tools/doxygen/modules.dox"], True, False),
     (["shared/x.c", "tools/install_doxygen.sh"], True, False),
     (["shared/x.c", "docs/Building.md", ".github/workflows/ci.yml"],
      False, False),
