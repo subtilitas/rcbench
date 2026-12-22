@@ -31,32 +31,39 @@ nspm_late_t nspm_late(const srv_ev_t *ev, const node_srv_mark_t *now)
  * @brief Take the STOP and the SAFE posted since the last call.
  * @param seen The counts taken; moved to the counts now.
  * @param ops  Where they go.
+ * @param sev  For the calls.
  * @return true when a STOP was taken.
  */
-static bool follow(node_srv_mark_t *seen, const nspm_ops_t *ops)
+static bool follow(node_srv_mark_t *seen, const nspm_ops_t *ops, uint8_t *sev)
 {
     const node_srv_mark_t now = node_srv_evq_marks();
     const bool stop = now.stop != seen->stop;
     const bool safe = now.safe != seen->safe;
     *seen = now;
     if (stop) {
-        ops->stop(ops->ctx);
+        ops->stop(sev);
     }
     if (safe) {
-        ops->safe(ops->ctx);
+        ops->safe(sev);
     }
     return stop;
 }
 
-bool nspm_run(node_srv_mark_t *seen, const nspm_ops_t *ops)
+bool nspm_run(node_srv_mark_t *seen, const nspm_ops_t *ops, uint8_t *sev)
 {
-    bool stop = follow(seen, ops);
+    bool stop = follow(seen, ops, sev);
     srv_ev_t ev;
     while (node_srv_evq_take(&ev)) {
         /* Read after the operation left the queue: its stamp is never
          * ahead of the counts. */
-        stop = follow(seen, ops) || stop;
-        ops->event(ops->ctx, &ev, nspm_late(&ev, seen));
+        stop = follow(seen, ops, sev) || stop;
+        const nspm_late_t why = nspm_late(&ev, seen);
+        if (why == NSPM_FRESH) {
+            ops->event(sev, &ev);
+        } else {
+            *sev |= nspm_drop(ops->grant, ops->pol, ops->pw, &ev, why);
+            ops->dropped(&ev, why);
+        }
     }
     return stop;
 }
@@ -72,7 +79,10 @@ uint8_t nspm_drop(nsg_t *g, node_srv_pol_t *p, nsp_t *pw, const srv_ev_t *ev,
     if (ev->kind == EV_ARM || ev->kind == EV_ACCEPT) {
         (void)nsg_end(g, NSG_END_OTHER);    /* outside the run: as taken */
     }
-    if (why != NSPM_STOPPED || ev->kind == EV_ACCEPT) {
+    if (ev->kind == EV_ACCEPT) {
+        return RCNODE_SEV_ASK_END;
+    }
+    if (why != NSPM_STOPPED) {
         return 0u;
     }
     node_srv_pol_arm_failed(p, NODE_SRV_ARM_STOP);

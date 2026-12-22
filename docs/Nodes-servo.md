@@ -393,8 +393,9 @@ A STOP and a SAFE go before every write that came before them
 operations, as the OFFs are bits beside it, so a full queue loses none of
 the three. An ARM, RUN, ACCEPT, card hold or ON that came before the STOP or
 the SAFE is dropped: the ARM, RUN and hold with the ARM failed event and
-arm_why 2 for a STOP, the ON as REFUSED with why STOP 2 or, for a SAFE, OFF
-OWED 4. An ON taken before the SAFE came runs on, and a port or the rail
+arm_why 2 for a STOP, the ACCEPT with the ARM card event (0x40), so its
+central waits for no card, the ON as REFUSED with why STOP 2 or, for a SAFE,
+OFF OWED 4. An ON taken before the SAFE came runs on, and a port or the rail
 that is on stays on: a SAFE switches neither off. A SETMV, SOURCE, TRIP or
 CMD that waits as the STOP is taken is judged as on a stopped link, also
 when an ARM follows the STOP. An ARM that came after the STOP is judged by

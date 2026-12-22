@@ -153,30 +153,25 @@ static void post_on(unsigned k)
     node_srv_post_power_ble(true, (uint16_t)(1u << k));
 }
 
-static void take_stop(void *ctx)
+static void take_stop(uint8_t *sev)
 {
-    (void)ctx;
+    (void)sev;
     node_srv_pol_stop(&s_pol, s_ms);
     (void)nsa_close(&s_ask, NSA_END_STOP);
     (void)nsg_end(&s_grant, NSG_END_STOP);
 }
 
-static void take_safe(void *ctx)
+static void take_safe(uint8_t *sev)
 {
-    (void)ctx;
+    (void)sev;
     node_srv_pol_safe(&s_pol);
     (void)nsa_close(&s_ask, NSA_END_SAFE);
 }
 
 /** @brief node_srv_link.c's pump_event() for a bond in APP MODE. */
-static void take_event(void *ctx, const srv_ev_t *ev, nspm_late_t late)
+static void take_event(uint8_t *sev, const srv_ev_t *ev)
 {
-    (void)ctx;
-    if (late != NSPM_FRESH) {
-        ++s_drops;
-        s_sev |= nspm_drop(&s_grant, &s_pol, &s_pw, ev, late);
-        return;
-    }
+    (void)sev;
     const node_srv_arm_t was = s_pol.arm;
     switch (ev->kind) {
     case EV_KA:
@@ -220,12 +215,20 @@ static void take_event(void *ctx, const srv_ev_t *ev, nspm_late_t late)
     }
 }
 
+static void count_drop(const srv_ev_t *ev, nspm_late_t why)
+{
+    CHECK(ev->kind != EV_KA);
+    CHECK(why != NSPM_FRESH);
+    ++s_drops;
+}
+
 /** @brief One pump: node_srv_link.c's order.  @return A STOP was taken. */
 static bool pump(void)
 {
     nsp_post_off(&s_pw, (uint16_t)node_srv_evq_off_take());
-    const nspm_ops_t ops = { take_stop, take_safe, take_event, NULL };
-    const bool stop = nspm_run(&s_seen, &ops);
+    static const nspm_ops_t k_ops = { take_stop, take_safe, take_event, count_drop,
+                                      &s_grant, &s_pol, &s_pw };
+    const bool stop = nspm_run(&s_seen, &k_ops, &s_sev);
     node_srv_pol_ble(&s_pol, s_ms, true);
     node_srv_pol_step(&s_pol, s_ms, &s_out);
     (void)nsa_step(&s_ask, &s_pol, s_ms);
@@ -419,7 +422,7 @@ TEST_CASE(a_card_asked_before_a_stop_does_not_open)
     node_srv_post_accept(k_addr);
     post_stop();
     CHECK(pump());
-    CHECK_EQ(s_sev, 0u);
+    CHECK_EQ(s_sev, RCNODE_SEV_ASK_END);
     check_stopped();
 
     stopped();
@@ -449,6 +452,8 @@ TEST_CASE(a_hold_before_a_stop_arms_nothing)
     node_srv_post_ask_hold(s_ask.seq);
     post_stop();
     CHECK(pump());
+    CHECK_EQ(s_pol.arm_why, NODE_SRV_ARM_STOP);
+    CHECK_EQ(s_sev, RCNODE_SEV_ARM_FAILED);
     check_stopped();
 }
 
@@ -537,6 +542,22 @@ TEST_CASE(a_safe_beats_the_arm_and_the_on_before_it)
     run(400u);
     CHECK_EQ(s_pol.arm, NODE_SRV_SAFE);
     CHECK_EQ(s_ports, 0u);
+    /* The screen's own ON as a central's. */
+    op();
+    node_srv_pol_accept(&s_pol);
+    node_srv_post_power(true, NODE_SRV_PW_RAIL);
+    post_safe();
+    CHECK(!pump());
+    CHECK(!nsp_busy(&s_pw));
+    CHECK_EQ(s_pw.end.what, NODE_SRV_PW_RAIL);
+    CHECK_EQ(s_pw.end.why, NODE_SRV_PW_OFF_OWED);
+    /* An ACCEPT: its central waits for no card. */
+    op();
+    node_srv_post_accept(k_addr);
+    post_safe();
+    CHECK(!pump());
+    CHECK(!s_ask.open);
+    CHECK_EQ(s_sev, RCNODE_SEV_ASK_END);
     /* The ARM after a SAFE arms, with no all-off write between. */
     post_safe();
     post_arm();

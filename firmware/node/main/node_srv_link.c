@@ -253,42 +253,40 @@ static void grant_ended(bool ended, const char *why)
     }
 }
 
-/** @brief A STOP: the latch, the card and the grant.  @param ctx The
- *         pump's RCNODE_SEV_* for the next frame. */
-static void pump_stop(void *ctx)
+/** @brief A STOP: the latch, the card and the grant.  @param ask_end
+ *         Receives RCNODE_SEV_* for the next frame. */
+static void pump_stop(uint8_t *ask_end)
 {
-    uint8_t *ask_end = ctx;
     node_srv_pol_stop(&s_pol, now_ms());
     *ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_STOP), "STOP");
     grant_ended(nsg_end(&s_grant, NSG_END_STOP), "STOP");
 }
 
-/** @brief A SAFE: disarmed, the card closed.  @param ctx The
- *         pump's RCNODE_SEV_* for the next frame. */
-static void pump_safe(void *ctx)
+/** @brief A SAFE: disarmed, the card closed.  @param ask_end
+ *         Receives RCNODE_SEV_* for the next frame. */
+static void pump_safe(uint8_t *ask_end)
 {
-    uint8_t *ask_end = ctx;
     node_srv_pol_safe(&s_pol);
     *ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_SAFE), "SAFE");
 }
 
+/** @brief Log an operation nspm_run() dropped.  @param ev It.
+ *  @param why What came after it. */
+static void pump_dropped(const srv_ev_t *ev, nspm_late_t why)
+{
+    ESP_LOGW(NODE_TAG, "srv: operation %u dropped: a %s came after it",
+             (unsigned)ev->kind, why == NSPM_STOPPED ? "STOP" : "SAFE");
+}
+
 /**
  * @brief An operation of the panel or the screen into the policy, the card
- *        and the switch, or dropped.
- * @param ctx  The pump's RCNODE_SEV_* for the next frame.
- * @param ev   The operation.
- * @param late What came after it (nspm_late()).
+ *        and the switch.
+ * @param ask_end Receives RCNODE_SEV_* for the next frame.
+ * @param ev      The operation.
  */
-static void pump_event(void *ctx, const srv_ev_t *ev, nspm_late_t late)
+static void pump_event(uint8_t *ask_end, const srv_ev_t *ev)
 {
-    uint8_t *ask_end = ctx;
     const uint32_t now = now_ms();
-    if (late != NSPM_FRESH) {
-        ESP_LOGW(NODE_TAG, "srv: operation %u dropped: a %s came after it",
-                 (unsigned)ev->kind, late == NSPM_STOPPED ? "STOP" : "SAFE");
-        *ask_end |= nspm_drop(&s_grant, &s_pol, &s_pw, ev, late);
-        return;
-    }
     if (nsx_refuses(&s_rst, ev->kind)) {
         ESP_LOGW(NODE_TAG, "srv: operation %u refused: the node is restarting",
                  (unsigned)ev->kind);
@@ -417,8 +415,9 @@ static void pump(void)
     uint8_t ask_end = 0u;
     /* An OFF on the press: owed at once, every read gives way. */
     nsp_post_off(&s_pw, (uint16_t)node_srv_evq_off_take());
-    const nspm_ops_t ops = { pump_stop, pump_safe, pump_event, &ask_end };
-    const bool stop = nspm_run(&s_mark, &ops);
+    static const nspm_ops_t k_ops = { pump_stop, pump_safe, pump_event, pump_dropped,
+                                      &s_grant, &s_pol, &s_pw };
+    const bool stop = nspm_run(&s_mark, &k_ops, &ask_end);
     const uint32_t now = now_ms();
     /* The console's source stands in for a connected panel: on, it is a
      * link; off, a disconnect. */

@@ -316,11 +316,11 @@ TEST_CASE(a_source_after_an_untaken_one_waits_for_pass)
     /* Another kind of operation never waits; nor without an IOmcu. */
     nsw_source_failed(&w, v.pass_gen);
     nsw_op_t o;
-    CHECK(nsw_pop(&w, &o));
+    CHECK(nsw_pop(&w, NODE_SRV_PW_OK, &o));
     CHECK(nsw_push(&w, RCNODE_OP_SRV_PEAKS, RCNODE_SPK_PEAKS, 0u));
     CHECK(!nsw_waits(&w, &v));
     CHECK(nsw_push(&w, RCNODE_OP_SRV_SOURCE, RCNODE_SSRC_PASS, 1u));
-    CHECK(nsw_pop(&w, &o));                   /* the PEAKS */
+    CHECK(nsw_pop(&w, NODE_SRV_PW_OK, &o));                   /* the PEAKS */
     CHECK(nsw_waits(&w, &v));
     v.pol.iomcu_lost = true;
     CHECK(!nsw_waits(&w, &v));
@@ -453,12 +453,12 @@ TEST_CASE(the_queue_holds_eight_and_ends_the_ninth)
     CHECK_EQ(w.op_seq, 1u);
     CHECK_EQ(w.op_res, RCNODE_SOR_NO_ANSWER);
     nsw_op_t o;
-    CHECK(nsw_pop(&w, &o));
+    CHECK(nsw_pop(&w, NODE_SRV_PW_OK, &o));
     CHECK_EQ(o.a, 0u);
-    CHECK(nsw_pop(&w, &o));
+    CHECK(nsw_pop(&w, NODE_SRV_PW_OK, &o));
     CHECK_EQ(o.b, 2u);
     nsw_link_end(&w);
-    CHECK(!nsw_pop(&w, &o));
+    CHECK(!nsw_pop(&w, NODE_SRV_PW_OK, &o));
     CHECK_EQ(w.steps, 0u);
     CHECK_EQ(w.op_seq, 1u);               /* the count stays */
     nsw_winrep(&w, 5u);
@@ -469,7 +469,7 @@ TEST_CASE(the_queue_holds_eight_and_ends_the_ninth)
     nsw_kat(NULL, 1u, 0u);
     nsw_end(NULL, 0u, 0u, 0u);
     CHECK(!nsw_push(NULL, 0u, 0u, 0u));
-    CHECK(!nsw_pop(NULL, &o));
+    CHECK(!nsw_pop(NULL, NODE_SRV_PW_OK, &o));
     nsw_sent(NULL, NULL);
 }
 
@@ -674,20 +674,44 @@ TEST_CASE(a_stop_closes_the_gate_for_what_waits)
     nsw_t w;
     nsw_op_t o;
     nsw_init(&w);
-    nsw_stop(NULL);
+    nsw_stop(NULL, 1u);
     CHECK(nsw_push(&w, RCNODE_OP_SRV_SETMV, 0u, 8400u));
     CHECK(nsw_push(&w, RCNODE_OP_SRV_SOURCE, RCNODE_SSRC_BENCH, 1u));
-    nsw_stop(&w);
+    nsw_stop(&w, 0u);
     CHECK(nsw_push(&w, RCNODE_OP_SRV_SETMV, 0u, 8400u));
-    CHECK(nsw_pop(&w, &o));
-    CHECK_EQ(nsw_gate(&o, NODE_SRV_PW_OK), NODE_SRV_PW_STOP);
-    CHECK(nsw_pop(&w, &o));
-    CHECK_EQ(nsw_gate(&o, NODE_SRV_PW_OK), NODE_SRV_PW_STOP);
-    CHECK_EQ(nsw_gate(&o, NODE_SRV_PW_NO_IOMCU), NODE_SRV_PW_STOP);
+    CHECK(nsw_pop(&w, NODE_SRV_PW_OK, &o));
+    CHECK_EQ(o.gate, NODE_SRV_PW_STOP);
+    CHECK(nsw_pop(&w, NODE_SRV_PW_NO_IOMCU, &o));
+    CHECK_EQ(o.gate, NODE_SRV_PW_STOP);
     /* Written after it: the gate as it stands. */
-    CHECK(nsw_pop(&w, &o));
-    CHECK_EQ(nsw_gate(&o, NODE_SRV_PW_OK), NODE_SRV_PW_OK);
-    CHECK_EQ(nsw_gate(&o, NODE_SRV_PW_NO_PANEL), NODE_SRV_PW_NO_PANEL);
+    CHECK(nsw_pop(&w, NODE_SRV_PW_NO_PANEL, &o));
+    CHECK_EQ(o.gate, NODE_SRV_PW_NO_PANEL);
+}
+
+/** @brief A place in the queue a STOP marked is a new operation's again. */
+TEST_CASE(a_stop_marks_no_operation_written_after_it)
+{
+    nsw_t w;
+    nsw_op_t o;
+    nsw_init(&w);
+    CHECK(nsw_push(&w, RCNODE_OP_SRV_SETMV, 0u, 8400u));
+    nsw_stop(&w, 0u);
+    CHECK(nsw_pop(&w, NODE_SRV_PW_OK, &o));
+    CHECK_EQ(o.gate, NODE_SRV_PW_STOP);
+    CHECK(nsw_push(&w, RCNODE_OP_SRV_SETMV, 0u, 8400u));
+    CHECK(nsw_pop(&w, NODE_SRV_PW_OK, &o));
+    CHECK_EQ(o.gate, NODE_SRV_PW_OK);
+}
+
+TEST_CASE(a_stop_closes_the_gate_for_the_cmd_before_it)
+{
+    nsw_t w;
+    nsw_init(&w);
+    CHECK_EQ(nsw_cmd_gate(&w, 1u, NODE_SRV_PW_OK), NODE_SRV_PW_OK);
+    nsw_stop(&w, 7u);
+    CHECK_EQ(nsw_cmd_gate(&w, 7u, NODE_SRV_PW_OK), NODE_SRV_PW_STOP);
+    CHECK_EQ(nsw_cmd_gate(&w, 8u, NODE_SRV_PW_OK), NODE_SRV_PW_OK);
+    CHECK_EQ(nsw_cmd_gate(&w, 8u, NODE_SRV_PW_NO_PANEL), NODE_SRV_PW_NO_PANEL);
 }
 
 int main(void)
@@ -710,5 +734,7 @@ int main(void)
     RUN(only_a_confirmed_limit_lets_a_trip_past_the_gate);
     RUN(an_unanswered_restore_is_tried_again_until_settled);
     RUN(a_stop_closes_the_gate_for_what_waits);
+    RUN(a_stop_marks_no_operation_written_after_it);
+    RUN(a_stop_closes_the_gate_for_the_cmd_before_it);
     return test_summary("node_srv_win");
 }

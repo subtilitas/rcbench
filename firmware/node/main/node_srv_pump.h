@@ -45,26 +45,32 @@ typedef enum {
     NSPM_SAFED,     /**< a SAFE and no STOP */
 } nspm_late_t;
 
-/** @brief Where the operations go. */
+/** @brief Where the operations go.  Each call adds its RCNODE_SEV_* for the
+ *         next frame to @p sev. */
 typedef struct {
     /** @brief Take a STOP. */
-    void (*stop)(void *ctx);
+    void (*stop)(uint8_t *sev);
     /** @brief Take a SAFE. */
-    void (*safe)(void *ctx);
-    /** @brief Take an operation, or drop it (nspm_drop()) unless @p late
-     *         is NSPM_FRESH. */
-    void (*event)(void *ctx, const srv_ev_t *ev, nspm_late_t late);
-    void *ctx; /**< handed to each */
+    void (*safe)(uint8_t *sev);
+    /** @brief Take an operation; never one that is dropped. */
+    void (*event)(uint8_t *sev, const srv_ev_t *ev);
+    /** @brief An operation was dropped (nspm_drop()): for the log. */
+    void (*dropped)(const srv_ev_t *ev, nspm_late_t why);
+    nsg_t          *grant; /**< the run's grant, for nspm_drop() */
+    node_srv_pol_t *pol;   /**< the policy */
+    nsp_t          *pw;    /**< the switch of the rail and the ports */
 } nspm_ops_t;
 
 /**
  * @brief One pass: every STOP, SAFE and operation waiting in
- *        node_srv_evq.c, in the order above.
+ *        node_srv_evq.c, in the order above.  An operation older than a
+ *        STOP or SAFE ends in nspm_drop() here and never reaches event().
  * @param seen The counts already taken; {0, 0} at the start.
  * @param ops  Where they go.
+ * @param sev  Receives RCNODE_SEV_* for the next frame, added to its bits.
  * @return true when a STOP was taken.
  */
-bool nspm_run(node_srv_mark_t *seen, const nspm_ops_t *ops);
+bool nspm_run(node_srv_mark_t *seen, const nspm_ops_t *ops, uint8_t *sev);
 
 /**
  * @brief Whether an operation is dropped for a STOP or SAFE after it.
@@ -78,14 +84,17 @@ nspm_late_t nspm_late(const srv_ev_t *ev, const node_srv_mark_t *now);
  * @brief The end of a dropped operation.  An ON ends REFUSED with STOP
  *        after a STOP and with OFF OWED after a SAFE.  An ARM or
  *        ACCEPT ends the run's grant, as one taken does.  Older than a
- *        STOP, all but the ACCEPT set arm_why to NODE_SRV_ARM_STOP.  The card is not touched: the STOP
- *        or the SAFE closed it.
+ *        STOP, all but the ACCEPT set arm_why to NODE_SRV_ARM_STOP.  An
+ *        ACCEPT ends as a card closed without its hold, so its central
+ *        waits for no card.  The card is not touched: the STOP or the SAFE
+ *        closed it.
  * @param g   The run's grant.
  * @param p   The policy.
  * @param pw  The switch of the rail and the ports.
  * @param ev  The operation.
  * @param why NSPM_STOPPED or NSPM_SAFED.
- * @return RCNODE_SEV_ARM_FAILED for the next frame, or 0.
+ * @return RCNODE_SEV_ARM_FAILED or RCNODE_SEV_ASK_END for the next frame,
+ *         or 0.
  */
 uint8_t nspm_drop(nsg_t *g, node_srv_pol_t *p, nsp_t *pw, const srv_ev_t *ev,
                   nspm_late_t why);

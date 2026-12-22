@@ -56,7 +56,8 @@ typedef struct {
     uint8_t  op;  /**< RCNODE_OP_SRV_SETMV, _SOURCE, _PEAKS or _TRIP */
     uint8_t  a;   /**< SETMV's flags, SOURCE's source, PEAKS's bits, TRIP's channel */
     uint16_t b;   /**< SETMV's mV, SOURCE's mask, TRIP's mA */
-    bool     late; /**< a STOP came after it: judged with the gate closed */
+    bool     late; /**< a STOP came after it */
+    node_srv_pw_why_t gate; /**< from nsw_pop(): the gate it is judged by */
 } nsw_op_t;
 
 /** @brief The stream's and the operations' state, the `srv` task's own. */
@@ -74,6 +75,7 @@ typedef struct {
     uint8_t  op_why;    /**< its RCNODE_SOY_* or NACK code */
     nsw_op_t fifo[NSW_FIFO]; /**< waiting, oldest first */
     uint8_t  n;         /**< in fifo */
+    uint32_t cmd_late;  /**< the last CMD older than a STOP; 0 none */
     bool     src_wait;  /**< a SOURCE ended untaken: the next waits for PASS */
     uint16_t src_gen;   /**< the view's pass_gen when it ended */
 } nsw_t;
@@ -123,25 +125,29 @@ bool nsw_push(nsw_t *w, uint8_t op, uint8_t a, uint16_t b);
  *        pump, and is judged as on a stopped link whatever ARM follows.
  *        What goes without the gate still goes: SOURCE OFF, a lower SETMV
  *        or TRIP, the peaks.
- * @param w The state.
+ * @param w       The state.
+ * @param cmd_seq The number of the last CMD written, 1 the first.
  */
-void nsw_stop(nsw_t *w);
+void nsw_stop(nsw_t *w, uint32_t cmd_seq);
 
 /**
- * @brief The gate an operation taken off the queue is judged by.
- * @param o    The operation.
+ * @brief The gate a CMD is judged by (nsw_judge_cmd()).
+ * @param w    The state.
+ * @param seq  The CMD's number.
  * @param gate The gate now.
  * @return NODE_SRV_PW_STOP when a STOP came after it, else @p gate.
  */
-node_srv_pw_why_t nsw_gate(const nsw_op_t *o, node_srv_pw_why_t gate);
+node_srv_pw_why_t nsw_cmd_gate(const nsw_t *w, uint32_t seq, node_srv_pw_why_t gate);
 
 /**
  * @brief The oldest operation waiting, taken off the queue.
- * @param w   The state.
- * @param out Receives it.
+ * @param w    The state.
+ * @param gate The gate now.
+ * @param out  Receives it, its gate NODE_SRV_PW_STOP when a STOP came
+ *             after it, else @p gate.
  * @return false with none waiting, or a NULL argument.
  */
-bool nsw_pop(nsw_t *w, nsw_op_t *out);
+bool nsw_pop(nsw_t *w, node_srv_pw_why_t gate, nsw_op_t *out);
 
 /**
  * @brief A SOURCE write ended without its ACK (a NACK or no answer).  The

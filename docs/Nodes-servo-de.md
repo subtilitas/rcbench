@@ -423,19 +423,19 @@ einem Modulport ([Die Laufreigabe](#die-laufreigabe)), und SRV_TRIP setzt
 die kritische Grenze eines Ports ([Kritische Grenzen](#kritische-grenzen)).
 
 Ein STOP und ein SAFE gehen vor jedem Write, der vor ihnen kam
-(`node_srv_pump.c`). Sie sind Zähler neben der Warteschlange des Tasks
-`srv` mit 16 Plätzen, so wie die AUS Bits neben ihr sind; eine volle
-Warteschlange verliert keines der drei. Ein ARM, RUN, ACCEPT, Kartenhalten
-oder EIN, das vor dem STOP oder dem SAFE kam, wird verworfen: ARM, RUN und
-Halten bei einem STOP mit dem Ereignis ARM gescheitert und arm_why 2, das
-EIN als REFUSED mit why STOP 2 oder, bei einem SAFE, OFF OWED 4. Ein EIN,
-das vor dem Eintreffen des SAFE angenommen wurde, läuft weiter, und ein
-Port oder die Schiene, die eingeschaltet sind, bleiben es: ein SAFE
+(`node_srv_pump.c`). Sie sind Zähler neben der Warteschlange des Tasks `srv`
+mit 16 Plätzen, so wie die AUS Bits neben ihr sind; eine volle Warteschlange
+verliert keines der drei. Ein ARM, RUN, ACCEPT, Kartenhalten oder EIN, das
+vor dem STOP oder dem SAFE kam, wird verworfen: ARM, RUN und Halten bei
+einem STOP mit dem Ereignis ARM gescheitert und arm_why 2, das ACCEPT mit
+dem Ereignis der ARM-Karte (0x40), damit sein Central auf keine Karte
+wartet, das EIN als REFUSED mit why STOP 2 oder, bei einem SAFE, OFF OWED 4.
+Ein EIN, das vor dem Eintreffen des SAFE angenommen wurde, läuft weiter, und
+ein Port oder die Schiene, die eingeschaltet sind, bleiben es: ein SAFE
 schaltet keines von beiden aus. Ein SETMV, SOURCE, TRIP oder CMD, das beim
 Annehmen des STOP wartet, wird wie auf einer gestoppten Verbindung
-beurteilt, auch wenn dem STOP ein ARM folgt. Ein ARM, das nach dem STOP
-kam, wird nach seinen eigenen Regeln beurteilt
-([Die ARM-Karte](#die-arm-karte)).
+beurteilt, auch wenn dem STOP ein ARM folgt. Ein ARM, das nach dem STOP kam,
+wird nach seinen eigenen Regeln beurteilt ([Die ARM-Karte](#die-arm-karte)).
 
 | Write | Bytes | Das Modul tut |
 | --- | --- | --- |
