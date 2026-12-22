@@ -149,10 +149,11 @@ a smooth finish):
 | `wit_imu.step` | WitMotion BWT901CL inertial sensor: base with 2 slotted ears, body, label with its print; 51 solids | 36.1 x 51.5 x 15.0 |
 | `wurstblinker_kinetic.step` | kinetic Wurstblinker node, a joke model for the video `wurstblinker`, not bench hardware: stand, board, antenna, lamp, tank, valve block, barrel, sausage; 18 solids | 341.0 x 110.0 x 159.0 |
 | `wurstblinker_node.step` | Wurstblinker node, a joke model for the video `wurstblinker`, not bench hardware: stand, node board, antenna, lamp, servo, arm, sausage in 2 clips; 16 solids | 233.0 x 110.0 x 322.0 |
-## Licence
 
 The models of the discontinued Waveshare ESP32-C6-Touch-LCD-1.47 and its parts
 are in [discontinued/](discontinued/README.md).
+
+## Licence
 
 The models and renders are under CC BY-NC-SA 4.0
 ([LICENSE](LICENSE)). M5Stack's Dial mesh and the two Dial STEP files
