@@ -300,6 +300,10 @@ TEST_CASE(null_and_values_out_of_range_are_refused)
     CHECK_EQ(plane_set_goals(NULL, PLANE_G_FLAPS, &k_goals), PLANE_ERR_ARG);
     CHECK_EQ(plane_set_goals(&p, PLANE_G_NONE, &k_goals), PLANE_ERR_GROUP);
     CHECK_EQ(plane_groups(NULL, NULL), 0u);
+    /* A helicopter has positions of no group: still no group. */
+    plane_t heli = fresh(PLANE_HELICOPTER);
+    CHECK_EQ(plane_set_goals(&heli, PLANE_G_NONE, &k_goals), PLANE_ERR_GROUP);
+    CHECK(!plane_goals(&heli, PLANE_G_NONE, NULL));
     CHECK_EQ(plane_set_learned(&p, PLANE_K_FLAP_L2, NULL),
               PLANE_ERR_POSITION);
     CHECK_EQ(plane_set_result(&p, PLANE_K_FLAP_L2, PLANE_OPEN, NULL),
