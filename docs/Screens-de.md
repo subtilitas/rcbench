@@ -4419,7 +4419,9 @@ hoch: am rbmod-Träger das Feld PROG 5V für den Empfänger an J1 und rechts dav
 das Feld der Servoversorgung für die Servos an J2, je 356px; auf einem Board
 ohne PROG 5V das Feld der Servoversorgung allein, 724px breit. Jedes hat zwei
 Zeilen in 8 x 16 und einen Knopf von 136 x 48px: EIN ist ein 2s-Halten, AUS wirkt
-beim Drücken jedes Fingers, auch neben einer offenen Liste. Das Feld der
+beim Drücken jedes Fingers, auch neben einer offenen Liste. Das AUS der
+Servoversorgung steht ganz über der S.BUS-Liste; ihr EIN wird nicht gezeichnet,
+solange diese Liste bis dorthin reicht. Das Feld der
 Servoversorgung zeigt bei ausgeschaltetem Ausgang des PD mini `SOLL 6.00V
 GRENZE 2.00A` und `6.00V EIN`, bei eingeschaltetem die gemessenen `6.01V  0.420A
 2.52W` und `6.00V AUS`, und ohne PD mini keinen Knopf. Beim Verlassen von RECEIVER

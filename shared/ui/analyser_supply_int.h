@@ -77,7 +77,7 @@ bool analyser_supply_tick(float dt_s, bool served);
  *        contact.  A hold on the same box's ON ends with it.
  * @param evt     The event.
  * @param covered A list drawn over PROG 5V, whose part of it takes no press
- *                here, or NULL.  The servo supply's button is drawn over it.
+ *                here, or NULL.  The servo supply's OFF is drawn over it.
  * @return true when the press was an OFF and is spent.
  */
 bool analyser_supply_stop_press(const touch_event_t *evt,
@@ -120,10 +120,15 @@ bool analyser_supply_held(void);
  *  @param c The canvas. */
 void analyser_supply_draw(gfx_canvas_t *c);
 
-/** @brief Draws the servo supply's button: after an open list, whose empty
- *         corner reaches under it, so that OFF is whole and takes a press.
- *  @param c The canvas. */
-void analyser_supply_draw_button(gfx_canvas_t *c);
+/**
+ * @brief Draws the servo supply's button, after an open list.  OFF stands
+ *        whole over the list's empty corner and takes a press there.  ON,
+ *        which takes none while a list is open, is not drawn where the list
+ *        reaches it, as the lanes under a list are not.
+ * @param c       The canvas.
+ * @param covered The open list's box, or NULL.
+ */
+void analyser_supply_draw_button(gfx_canvas_t *c, const gfx_rect_t *covered);
 
 /**
  * @brief The servo supply box: the right half of the row beside PROG 5V, the

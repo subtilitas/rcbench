@@ -760,6 +760,40 @@ TEST_CASE(an_output_lost_under_the_resting_finger_starts_no_new_hold)
     CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
 }
 
+/* The finger that held ON for its 2s moves on the button, which reads OFF by
+ * then, and lifts: neither is a press, and the supply stays on. */
+TEST_CASE(the_resting_fingers_move_and_lift_switch_nothing_off)
+{
+    start(true);
+    hold_on();
+    frames(4u);
+    CHECK(pd.on);
+    at_mid(TOUCH_EVENT_MOVE, analyser_supply_button(), 1u);
+    frames(3u);
+    CHECK(pd.on);
+    at_mid(TOUCH_EVENT_UP, analyser_supply_button(), 1u);
+    frames(3u);
+    CHECK(pd.on);
+    CHECK_EQ(pd.offs, 0u);
+}
+
+/* PROG 5V on and held by a programming port's session: its button is no OFF
+ * and asks nothing. */
+TEST_CASE(prog_5v_held_by_a_port_takes_no_off)
+{
+    start(true);
+    prog5v_box_publish((uint8_t)PROG_SUPPLY_ON, 21u, 0u);
+    frame();
+    (void)prog5v_box_poll_cmd(NULL);
+    CHECK(!analyser_screen()->safe_at(260, ANR_P5_Y + 10));
+    at_mid(TOUCH_EVENT_DOWN, p5_button(), 1u);
+    CHECK(!prog5v_box_poll_cmd(NULL));
+    CHECK(strcmp(ui_router_alert(), TR(P5_LOCKED)) == 0);
+    at_mid(TOUCH_EVENT_UP, p5_button(), 1u);
+    frame();
+    CHECK(!prog5v_box_poll_cmd(NULL));
+}
+
 /* PROG 5V ON on a low input holds nothing and says why. */
 TEST_CASE(prog_5v_on_a_low_input_begins_no_hold)
 {
@@ -805,6 +839,23 @@ TEST_CASE(safe_at_names_each_off_and_no_on)
     touch(TOUCH_EVENT_DOWN, b.x + 4, b.y + 10, 1u);
     frame();
     CHECK(!pd.on);
+    touch(TOUCH_EVENT_UP, b.x + 4, b.y + 10, 1u);
+    /* ON takes no press under the list and is not drawn; the list closed,
+     * or one that does not reach it, it is. */
+    frames(20u);
+    const gfx_color_t *px = &fb[(b.y + UI_BAND_H + 10) * W + b.x + 60];
+
+    ui_router_render(&cv, 0);
+    CHECK_EQ(*px, ui_theme_color(UI_C_PANEL));
+    touch(TOUCH_EVENT_DOWN, b.x + 60, b.y + 10, 1u);    /* closes the list */
+    CHECK(!analyser_supply_held());
+    touch(TOUCH_EVENT_UP, b.x + 60, b.y + 10, 1u);
+    ui_router_render(&cv, 0);
+    CHECK_EQ(*px, ui_action_fill(UI_ACTION_AVAILABLE));
+    touch(TOUCH_EVENT_DOWN, 600, 32, 1u);               /* the port list */
+    touch(TOUCH_EVENT_UP, 600, 32, 1u);
+    ui_router_render(&cv, 0);
+    CHECK_EQ(*px, ui_action_fill(UI_ACTION_AVAILABLE));
 }
 
 /* The entry draws the row, so its first ticks report no change; a new
@@ -822,6 +873,9 @@ TEST_CASE(a_row_that_did_not_change_asks_for_no_repaint)
     st.ok = SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT;
     st.v = 0.02f;
     supply_screen_push(&st);
+    CHECK(!analyser_supply_tick(0.02f, true));
+    prog5v_box_reading(true, 5020u, 12, 7u);    /* PROG 5V's own */
+    CHECK(analyser_supply_tick(0.02f, true));
     CHECK(!analyser_supply_tick(0.02f, true));
     supply_on();
     frames(20u);
@@ -901,6 +955,8 @@ int main(void)
     RUN(a_stop_switches_it_off_and_leaves_nothing_owed);
     RUN(the_lines_fit_beside_the_button_in_both_languages);
     RUN(an_output_lost_under_the_resting_finger_starts_no_new_hold);
+    RUN(the_resting_fingers_move_and_lift_switch_nothing_off);
+    RUN(prog_5v_held_by_a_port_takes_no_off);
     RUN(prog_5v_on_a_low_input_begins_no_hold);
     RUN(safe_at_names_each_off_and_no_on);
     RUN(a_row_that_did_not_change_asks_for_no_repaint);

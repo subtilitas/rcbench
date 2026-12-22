@@ -390,13 +390,16 @@ void analyser_supply_draw(gfx_canvas_t *c)
              UI_FONT_FINE, ui_theme_color(UI_C_TEXT_DIM), 1);
 }
 
-void analyser_supply_draw_button(gfx_canvas_t *c)
+void analyser_supply_draw_button(gfx_canvas_t *c, const gfx_rect_t *covered)
 {
     const gfx_rect_t btn = analyser_supply_button();
     const bool on = live();
     char line[64];
 
     if (btn.w == 0) {
+        return;
+    }
+    if (!on && covered != NULL && gfx_rect_intersect(btn, *covered, NULL)) {
         return;
     }
     /* OUTPUT ON's colours: green when off, fading to the red of on under

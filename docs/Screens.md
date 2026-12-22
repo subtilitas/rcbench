@@ -4086,6 +4086,7 @@ box for the receiver on J1 and right of it the servo supply box for the servos
 on J2, 356px each; on a board without PROG 5V the servo supply box alone, 724px
 wide. Each has two lines of 8 x 16 and a 136 x 48px button: ON is a 2s hold,
 OFF acts on the press of any finger, also beside an open list. The servo
+supply's OFF stands whole over the S.BUS list; its ON is not drawn while that list reaches it. The servo
 supply box shows `SET 6.00V  LIMIT 2.00A` and `6.00V ON` with the PD mini's
 output off, the measured `6.01V  0.420A  2.52W` and `6.00V OFF` with it on,
 and no button with no PD mini. Leaving RECEIVER switches off what it switched on

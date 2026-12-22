@@ -1309,7 +1309,9 @@ static void render(gfx_canvas_t *c, int buffer_index)
     analyser_supply_draw(c);
     draw_right(c);
     draw_list(c);
-    analyser_supply_draw_button(c);
+    const gfx_rect_t box = list_box();
+
+    analyser_supply_draw_button(c, s.list_open ? &box : NULL);
 }
 
 /**
