@@ -102,7 +102,7 @@ typedef enum {
     WIFI_JOIN_LOST,
 } wifi_join_t;
 
-/** The upload, as the receiver has it (fw_upload_state_t). */
+/** The upload, as the receiver has it (fw_up_state_t). */
 typedef enum {
     WIFI_UP_IDLE = 0,
     WIFI_UP_RECEIVING,

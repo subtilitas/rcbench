@@ -2,7 +2,7 @@
  * @file node_srv_uiset.h
  * @brief The servo node's own screen settings on the node: LANGUAGE and
  *        BRIGHTNESS, through a node core store (ncore_store.h).  Pure C,
- *        under the host suite (test_node_srv_uiset).
+ *        under the host suite (test_node_srv_menu).
  *
  * NVS (non-volatile storage): namespace "srvui", keys "lang" (U8,
  * nss_lang_set_t) and "bright" (U8, percent).  A missing or unknown value
