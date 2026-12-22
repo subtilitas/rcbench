@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
-"""Measure host-test line coverage, enforce the floors, and keep the table.
+"""Measure host-test line coverage, enforce the floors, and hold the README.
 
 The pure-C core under shared/ and the protocol cores under protocols/ build
-and run on the host.  This script
-builds the suite with gcov instrumentation, runs it, and renders the result
-into the block between the ``coverage:start`` and ``coverage:end`` markers in
-STATUS.md, and the total into the block between the same markers in
+and run on the host.  This script builds the suite with gcov
+instrumentation, runs it, and holds the result to the floors and to the
+figure between the ``coverage:start`` and ``coverage:end`` markers in
 README.md and README-de.md.  The README badge comes from Codecov, which
 measures the same build in CI (continuous integration).
 
-    python3 tools/coverage.py            # update the table and the figures
-    python3 tools/coverage.py --check    # fail if any of them is out of date
-    python3 tools/coverage.py --report-drift  # warn on drift, fail on floors
-    python3 tools/coverage.py --json coverage.json
+    python3 tools/coverage.py            # measure, write the README figure
+    python3 tools/coverage.py --check    # fail on the floors and the figure
+    python3 tools/coverage.py --json coverage.json --table coverage.md
     python3 tools/coverage.py --from-json coverage.json
 
-``--check`` is what CI runs on main: drift fails the build rather than being
-committed by a bot.  ``--report-drift`` is what CI runs on a pull request:
-drift prints a GitHub ``::warning::`` line and a section in the job summary
-(the file named by ``GITHUB_STEP_SUMMARY``) with the files out of date and
-the old and new totals, and exits 0.  The floors and the completeness rules
-fail under both modes.  gcov counts the lines of a file by the rules of its
-GCC release, so a table written by one release fails ``--check`` under
-another.  The table is the one of CI's runner: ``--from-json`` renders it
-from the ``coverage`` artifact of a CI run, which holds the raw numbers
-(``--json``), without building or measuring anything.
+``--check`` is what CI runs, on a pull request and on main alike.  The
+READMEs state the total in whole percent.  The figure fails when it is more
+than README_TOLERANCE from the measurement or when the text around it is not
+the one this script writes; a smaller difference passes.  The floors and the
+completeness rules have no tolerance: they compare the measured numbers.
+
+The table per file is not in the tree.  ``--table`` writes it as Markdown and
+``--json`` writes the raw numbers; CI puts both into the ``coverage``
+artifact and the table into the job summary.  gcov counts the lines of a file
+by the rules of its GCC release, so another release gives other numbers.
+``--from-json`` takes the numbers of a CI run without building or measuring
+anything.
 
 Every C file under shared/ and protocols/ has to be in the measurement,
 except a module's rp2350/ folder: a pin driver is compiled by the
@@ -41,7 +41,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import pathlib
 import re
 import shutil
@@ -51,21 +50,20 @@ import sys
 REPO = pathlib.Path(__file__).resolve().parent.parent
 TEST_DIR = REPO / "test" / "host"
 BUILD_DIR = TEST_DIR / "build"
-STATUS = REPO / "STATUS.md"
 SHARED = REPO / "shared"
 PROTOCOLS = REPO / "protocols"
 # The folder of a protocol module that holds its pin driver.
 PIN_DRIVER = "rp2350"
 READMES = {"en": REPO / "README.md", "de": REPO / "README-de.md"}
 
-# The table lives in the running record.  This tool is the offline gate (the
+# The README figure stands between these.  This tool is the offline gate (the
 # floors below) and the per-file breakdown; Codecov reports the same
 # measurement in CI.
 START = "<!-- coverage:start -->"
 END = "<!-- coverage:end -->"
 
 # Files the host suite is expected to cover, in the order they appear in the
-# STATUS.md table.
+# table.
 TRACKED = [
     "shared/gfx/gfx.c",
     "shared/gfx/gfx_text.c",
@@ -844,6 +842,15 @@ MIN_TOTAL_COVERAGE = 94.0
 # every file match the best.  Raise it as the suite improves.
 MIN_FILE_COVERAGE = 85.0
 
+# How far the whole percent in the READMEs may be from the measured total, in
+# percentage points.  The figure is rounded to the nearest percent, so a figure
+# just written stays valid for a move of at least half a point either way.
+README_TOLERANCE = 1.0
+
+# Parallel jobs of the build and of ctest.  The test programs add to shared
+# .gcda files; libgcov locks each file while it merges its counts.
+JOBS = "4"
+
 LINES_RE = re.compile(r"Lines executed:([0-9.]+)% of (\d+)")
 
 
@@ -869,8 +876,8 @@ def build_and_run() -> None:
         shutil.rmtree(BUILD_DIR)
     run(["cmake", "-S", str(TEST_DIR), "-B", str(BUILD_DIR),
          "-DENABLE_COVERAGE=ON", "-DCMAKE_BUILD_TYPE=Debug"])
-    run(["cmake", "--build", str(BUILD_DIR), "-j", "4"])
-    run(["ctest", "--output-on-failure"], cwd=BUILD_DIR)
+    run(["cmake", "--build", str(BUILD_DIR), "-j", JOBS])
+    run(["ctest", "-j", JOBS, "--output-on-failure"], cwd=BUILD_DIR)
 
 
 def library_sources() -> list[str]:
@@ -1003,144 +1010,115 @@ def tracked_mismatch(results: dict[str, dict[str, float]]) -> list[str]:
     return out
 
 
-def render(results: dict[str, dict[str, float]]) -> tuple[str, float]:
-    """The Markdown table of @p results and the total percentage."""
-    total_lines = sum(int(r["lines"]) for r in results.values())
-    total_covered = sum(int(r["covered"]) for r in results.values())
-    total_pct = (100.0 * total_covered / total_lines) if total_lines else 0.0
+def total_percent(results: dict[str, dict[str, float]]) -> float:
+    """The covered share of every line in @p results, in percent."""
+    lines = sum(int(r["lines"]) for r in results.values())
+    covered = sum(int(r["covered"]) for r in results.values())
+    return (100.0 * covered / lines) if lines else 0.0
 
-    rows = ["| File | Lines | Covered | Coverage |",
-            "| --- | ---: | ---: | ---: |"]
+
+def render(results: dict[str, dict[str, float]]) -> str:
+    """The Markdown table of @p results, the total first."""
+    rows = ["## Host suite line coverage",
+            "",
+            f"Floors: {MIN_TOTAL_COVERAGE:.0f}% in total, "
+            f"{MIN_FILE_COVERAGE:.0f}% in every file.",
+            "",
+            "| File | Lines | Covered | Coverage |",
+            "| --- | ---: | ---: | ---: |",
+            "| **total** | **%d** | **%d** | **%.1f%%** |"
+            % (sum(int(r["lines"]) for r in results.values()),
+               sum(int(r["covered"]) for r in results.values()),
+               total_percent(results))]
     for rel in TRACKED:
         r = results[rel]
         rows.append("| `%s` | %d | %d | %.1f%% |"
                     % (rel, int(r["lines"]), int(r["covered"]), r["percent"]))
-    rows.append("| **total** | **%d** | **%d** | **%.1f%%** |"
-                % (total_lines, total_covered, total_pct))
-
-    body = "\n".join([
-        "",
-        *rows,
-        "",
-        "_Generated by `tools/coverage.py`; CI fails on drift on `main` and "
-        "warns on a pull request._",
-        "",
-    ])
-    return body, total_pct
+    return "\n".join(rows) + "\n"
 
 
-def thousands(n: int, sep: str) -> str:
-    """@p n with @p sep between groups of three digits."""
-    return f"{n:,}".replace(",", sep)
+def render_readme(percent: int, lang: str) -> str:
+    """The text the README of @p lang carries for @p percent.
 
-
-def render_readme(results: dict[str, dict[str, float]], lang: str) -> str:
-    """The figure the README carries.
-
-    The total, what it is a share of, and the two floors.
+    The figure, the two floors and where the table per file is.
     """
-    lines = sum(int(r["lines"]) for r in results.values())
-    covered = sum(int(r["covered"]) for r in results.values())
-    pct = (100.0 * covered / lines) if lines else 0.0
     if lang == "de":
         text = ("Zeilenabdeckung von `shared/` und `protocols/` durch die "
-                "Host-Suite: "
-                "**%s%%**, %s von %s Zeilen in %d Dateien. CI schlägt unter "
-                "%d%% gesamt oder unter %d%% in einer Datei fehl. "
-                "Die Tabelle je Datei steht in "
-                "[STATUS.md](STATUS.md#tests-and-ci)."
-                % (("%.1f" % pct).replace(".", ","),
-                   thousands(covered, " "), thousands(lines, " "),
-                   len(results), MIN_TOTAL_COVERAGE, MIN_FILE_COVERAGE))
+                "Host-Suite: **%d%%**. CI schlägt unter %d%% gesamt oder "
+                "unter %d%% in einer Datei fehl, und wenn diese Zahl um mehr "
+                "als %d Prozentpunkt von der Messung abweicht. Die Tabelle "
+                "je Datei steht in der Zusammenfassung jedes CI-Laufs und in "
+                "seinem Artefakt `coverage`.")
     else:
         text = ("Host-suite line coverage of `shared/` and `protocols/`: "
-                "**%.1f%%**, %s of %s lines in %d files. "
-                "CI fails below %d%% in total or below "
-                "%d%% in any file. "
-                "[STATUS.md](STATUS.md#tests-and-ci) has the table per file."
-                % (pct, thousands(covered, ","), thousands(lines, ","),
-                   len(results), MIN_TOTAL_COVERAGE, MIN_FILE_COVERAGE))
-    return "\n" + text + "\n"
+                "**%d%%**. CI fails below %d%% in total or below %d%% in any "
+                "file, and when this figure is more than %d percentage point "
+                "from the measurement. The table per file is in the summary "
+                "of each CI run and in its `coverage` artifact.")
+    return "\n" + text % (percent, MIN_TOTAL_COVERAGE, MIN_FILE_COVERAGE,
+                          README_TOLERANCE) + "\n"
 
 
-def splice(text: str, body: str, start: str, end: str, what: str) -> str:
-    """@p text with the part between @p start and @p end set to @p body."""
-    if start not in text or end not in text:
-        sys.exit(f"{what} is missing the {start} / {end} markers")
-    head = text.split(start)[0]
-    tail = text.split(end)[1]
-    return head + start + body + end + tail
-
-
-TOTAL_ROW = re.compile(r"\| \*\*total\*\* \|.*\| \*\*([0-9.]+)%\*\* \|")
-
-
-def table_total(text: str) -> str:
-    """The total percentage the STATUS.md table in @p text carries.
-
-    @param text the text of STATUS.md
-    @return the figure as written, such as "96.4%", or "unknown" when the
-            block or its total row is missing
-    """
+def block(text: str, what: str) -> str:
+    """The part of @p text between the markers; exits when one is missing."""
     if START not in text or END not in text:
-        return "unknown"
-    match = TOTAL_ROW.search(text.split(START)[1].split(END)[0])
-    return f"{match.group(1)}%" if match else "unknown"
+        sys.exit(f"{what} is missing the {START} / {END} markers")
+    return text.split(START)[1].split(END)[0]
 
 
-def drift_report(stale: list[str], old_total: str,
-                 new_total: float) -> tuple[str, str]:
-    """The warning line and the job-summary section for figures out of date.
+def splice(text: str, body: str, what: str) -> str:
+    """@p text with the part between the markers set to @p body."""
+    block(text, what)
+    return text.split(START)[0] + START + body + END + text.split(END)[1]
 
-    @param stale the names of the files whose coverage block differs
-    @param old_total the total the tree's STATUS.md table carries
-    @param new_total the total of this measurement, in percent
-    @return the ``::warning::`` line and the Markdown summary section
+
+STATED_RE = re.compile(r"\*\*(\d+)%\*\*")
+
+
+def readme_problem(text: str, lang: str, total: float, what: str
+                   ) -> str | None:
+    """What is wrong with the figure in a README, or None.
+
+    @param text the text of the README
+    @param lang its language, "en" or "de"
+    @param total the measured total, in percent
+    @param what the README's name, for the message
+    @return one line, or None when the text is the one render_readme()
+            writes and its figure is within README_TOLERANCE of @p total
     """
-    files = ", ".join(stale)
-    message = (f"{files}: total {old_total} in the tree, {new_total:.1f}% "
-               "measured. Run tools/coverage.py --from-json on this run's "
-               "coverage artifact and commit the result; main fails on this "
-               "drift.")
-    # A workflow command reads % as the start of an escape.
-    warning = ("::warning title=Coverage figures out of date::"
-               + message.replace("%", "%25"))
-    summary = "\n".join([
-        "## Coverage figures out of date",
-        "",
-        f"Files: {files}",
-        "",
-        f"Total in the tree: {old_total}. Measured: {new_total:.1f}%.",
-        "",
-        "Download the `coverage` artifact of this run, then run "
-        "`python3 tools/coverage.py --from-json coverage.json` and commit "
-        "README.md, README-de.md and STATUS.md. A push to main fails on "
-        "this drift.",
-        "",
-    ])
-    return warning, summary
+    body = block(text, what)
+    stated = STATED_RE.search(body)
+    if stated is None:
+        return f"{what} states no coverage in whole percent"
+    percent = int(stated.group(1))
+    if body != render_readme(percent, lang):
+        return (f"{what}'s coverage text is not the one tools/coverage.py "
+                "writes")
+    if abs(total - percent) > README_TOLERANCE:
+        return (f"{what} states {percent}% coverage; {total:.2f}% is "
+                f"measured, more than {README_TOLERANCE:.0f} percentage point "
+                "away")
+    return None
 
 
 def main() -> int:
     """Measure or read the coverage, then write or check the figures."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true",
-                    help="fail if the STATUS.md table or a README figure "
-                         "would change")
-    ap.add_argument("--report-drift", action="store_true",
-                    help="like --check, but a figure out of date prints a "
-                         "warning and a job summary and does not fail; the "
-                         "floors still fail")
+                    help="write no README; fail when a README figure is more "
+                         f"than {README_TOLERANCE:.0f} percentage point from "
+                         "the measurement")
     ap.add_argument("--json", type=pathlib.Path,
                     help="also write the measurement data to this file")
+    ap.add_argument("--table", type=pathlib.Path,
+                    help="also write the table per file to this file, as "
+                         "Markdown")
     ap.add_argument("--skip-build", action="store_true",
                     help="reuse an existing instrumented build")
     ap.add_argument("--from-json", type=pathlib.Path,
-                    help="render the table from the --json measurement data "
-                         "(CI coverage artifact) without measuring again")
+                    help="take the --json measurement data (CI coverage "
+                         "artifact) without measuring again")
     args = ap.parse_args()
-    if args.check and args.report_drift:
-        ap.error("--check and --report-drift exclude each other")
 
     if args.from_json:
         results = json.loads(args.from_json.read_text())["files"]
@@ -1155,46 +1133,39 @@ def main() -> int:
              if pathlib.Path(rel).name in notes
              and holds_code(notes[pathlib.Path(rel).name])})
         results = measure()
-    body, total_pct = render(results)
+    total_pct = total_percent(results)
 
     if args.json:
         args.json.write_text(json.dumps(
             {"files": results, "total_percent": round(total_pct, 2)},
             indent=2) + "\n")
-
-    targets = [(STATUS, body, START, END)]
-    targets += [(path, render_readme(results, lang), START, END)
-                for lang, path in READMES.items()]
+    if args.table:
+        args.table.write_text(render(results), encoding="utf-8")
 
     failed = False
-    stale: list[str] = []
-    old_total = table_total(STATUS.read_text())
     for line in incomplete:
         print(line, file=sys.stderr)
         failed = True
-    for path, content, start, end in targets:
-        original = path.read_text()
-        updated = splice(original, content, start, end, path.name)
-        if args.check or args.report_drift:
-            if updated != original:
-                print(f"{path.name} coverage block is out of date; "
-                      "run tools/coverage.py", file=sys.stderr)
-                stale.append(path.name)
-                failed = failed or args.check
-            else:
-                print(f"{path.name} coverage block is up to date")
-        else:
-            if updated != original:
-                path.write_text(updated)
-            print(f"updated {path.relative_to(REPO)}")
 
-    if args.report_drift and stale:
-        warning, summary = drift_report(stale, old_total, total_pct)
-        print(warning)
-        summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
-        if summary_path:
-            with open(summary_path, "a", encoding="utf-8") as out:
-                out.write(summary)
+    stale = False
+    for lang, path in READMES.items():
+        original = path.read_text(encoding="utf-8")
+        if args.check:
+            problem = readme_problem(original, lang, total_pct, path.name)
+            print(problem or f"{path.name} coverage figure is current",
+                  file=sys.stderr if problem else sys.stdout)
+            stale = stale or problem is not None
+        else:
+            updated = splice(original, render_readme(round(total_pct), lang),
+                             path.name)
+            if updated != original:
+                path.write_text(updated, encoding="utf-8")
+            print(f"updated {path.relative_to(REPO)}")
+    if stale:
+        print("run tools/coverage.py --from-json on the coverage.json of this "
+              "CI run's coverage artifact and commit the READMEs",
+              file=sys.stderr)
+        failed = True
 
     print(f"total line coverage: {total_pct:.1f}% "
           f"(floor {MIN_TOTAL_COVERAGE:.1f}%)")
