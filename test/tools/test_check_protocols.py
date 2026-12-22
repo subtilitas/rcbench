@@ -432,6 +432,41 @@ def test_a_drivers_header_is_compiled_with_the_core_on_its_path(tmp_path):
         "wire/rp2350/wire_pin.h does not compile as C11")
 
 
+@needs_compilers
+@pytest.mark.parametrize("body, said", [
+    # POSIX: the C library declares it only outside strict C11.
+    ("#include <string.h>\nsize_t wire_n(const char *s);\n"
+     "size_t wire_n(const char *s) { return strnlen(s, 4u); }\n", "strnlen"),
+    # A GNU extension, which -pedantic names.
+    ("int wire_n(int a);\nint wire_n(int a) { return a ?: 1; }\n", "?:"),
+    # A warning.
+    ("int wire_n(int a);\nint wire_n(int a) { return 1; }\n",
+     "unused-parameter")])
+def test_a_core_file_that_is_not_strict_c11_is_flagged(tmp_path, monkeypatch,
+                                                       capsys, body, said):
+    """A core file that is not strict C11 is named, by --check too."""
+    m = module(tmp_path)
+    cc = cp.compilers()[0]
+    assert cp.core_problems(m, cc) == []
+    (m / "wire_n.c").write_text("#include <stddef.h>\n" + body)
+    found = cp.core_problems(m, cc)
+    assert len(found) == 1
+    assert found[0].startswith(
+        "wire/wire_n.c does not compile as strict C11: ")
+    assert said in found[0]
+    monkeypatch.setattr(cp, "PROTOCOLS", tmp_path / "protocols")
+    assert cp.main(["--check"]) == 1
+    assert found[0] in capsys.readouterr().out
+
+
+@needs_compilers
+def test_a_driver_file_is_not_compiled_without_the_sdk(tmp_path):
+    """A C file under rp2350/ includes the pico-sdk and is left out."""
+    m = module(tmp_path)
+    assert "hardware/pio.h" in (m / cp.DRIVER / "wire_pin.c").read_text()
+    assert cp.core_problems(m, cp.compilers()[0]) == []
+
+
 def test_main_refuses_an_argument_it_does_not_know():
     """Main refuses an argument it does not know."""
     with pytest.raises(SystemExit):

@@ -346,7 +346,9 @@ under `shared/safety` or `shared/outputs` is added or changed.
   the line end, a `;` inside a `/* */` comment ends nothing, a block name
   is trimmed of spaces and tabs and an empty one is c-sdk, a lone CR is a
   character of its line, and a block ends only at `%}` in column 0 with
-  spaces, tabs or CRs after it; that
+  spaces, tabs or CRs after it; that every C file of the core compiles by
+  itself as strict C11, `-std=c11 -pedantic -Wall -Wextra -Werror`, which
+  hides POSIX functions such as `strnlen()`; that
   the `README.md` has a heading with "Interface", a heading with
   "Trademark" in it where it names a brand from the tool's `BRANDS` list,
   and the words "no pin driver" where the module has no `rp2350/` folder,
@@ -359,8 +361,8 @@ under `shared/safety` or `shared/outputs` is added or changed.
   `kst_session_t`, `www.futaba.com` or `2kst`, but not next to a letter:
   not inside a longer word such as `KSTART` and not in a CamelCase
   identifier such as `KstSession`; and that every `_Static_assert` in the C files under
-  `shared/` and `firmware/` on a module constant is listed in the tool's
-  `ASSERTED` table and every listed one exists. Assertions under `test/`
+  `shared/` and `firmware/` on a module constant is listed in the
+  `ASSERTED` table of `tools/protocols_asserted.py` and every listed one exists. Assertions under `test/`
   are not checked. The CMake include directories and link targets of a
   module are not checked: only `REQUIRES` and `rcbench_` library names are
   read. A `__has_include` that a macro pastes together with `##`

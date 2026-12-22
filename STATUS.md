@@ -2597,8 +2597,9 @@ Each module carries one `CMakeLists.txt` that registers an IDF component under
 `add_subdirectory()`. Includes are flat: `#include "gfx.h"`. A module under
 `protocols/` includes nothing from the rest of the tree, and its `rp2350/`
 folder is built by the IOmcu only; `tools/check_protocols.py --check`
-fails on an include that leaves the module and on a public header that does
-not compile as C++17.
+fails on an include that leaves the module, on a public header that does
+not compile as C++17 and on a core C file that does not compile as strict
+C11.
 
 ## Tests and CI
 
