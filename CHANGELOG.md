@@ -6,6 +6,18 @@ history is in git.
 
 ## Unreleased
 
+- Configurator safety notes state the rules of [Safety](docs/Safety.md): STOP latches until a
+  2s hold on STOP resets it and refuses ARM until then; the IOmcu watchdog resets the chip
+  500ms after its main loop stops, and what that leaves on the pins and what it does not
+  cover; ARM names the roles it drives. The monostable is on no bench board and is on the
+  carriers of the remote servo node.
+- Node pages: the servo node takes THROTTLE over Bluetooth LE as SRV_THR from a central whose
+  link took a hold on the node's ARM or ACCEPT card, while the node is ARMED with the throttle
+  among its roles; it takes no firmware update over Bluetooth LE and does not update the
+  Core2350B.
+- Carrier: the names of the J1 and J2 positions in release 0.24.0 and before `v0.24.1-rc1`
+  (link protocol 4.48) are listed beside the current names.
+- MOTOR & ESC > BALANCE step 1 in German says that the person runs the motor.
 - Receivers read on a beta bench on 2026-12-22 with an image of main ee4484c49: a Graupner
   GR-16 set to SUMD with 10 channels, 10 channels with the transmitter's values, RATE 100Hz,
   BAD CRC 0, which confirms the CRC start value 0 of `protocols/sumd`; RX>PWM on SUMD,
