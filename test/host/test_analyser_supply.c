@@ -795,6 +795,13 @@ TEST_CASE(prog_5v_held_by_a_port_takes_no_off)
     CHECK(!prog5v_box_poll_cmd(NULL));
 }
 
+/* The screen drawn, and its pixel at @p dx, @p dy of the rectangle @p b. */
+static gfx_color_t drawn_px(gfx_rect_t b, int dx, int dy)
+{
+    ui_router_render(&cv, 0);
+    return fb[(b.y + UI_BAND_H + dy) * W + b.x + dx];
+}
+
 /* PROG 5V ON on a low input holds nothing and says why. */
 TEST_CASE(prog_5v_on_a_low_input_begins_no_hold)
 {
@@ -834,8 +841,7 @@ TEST_CASE(safe_at_names_each_off_and_no_on)
 
     CHECK(scr->safe_at(b.x + 4, b.y + 10));
     frames(20u);                                /* the flash runs out */
-    ui_router_render(&cv, 0);
-    CHECK_EQ(fb[(b.y + UI_BAND_H + 10) * W + b.x + 4],
+    CHECK_EQ(drawn_px(b, 4, 10),
              ui_action_fill(UI_ACTION_ACTIVE));
     touch(TOUCH_EVENT_DOWN, b.x + 4, b.y + 10, 1u);
     frame();
@@ -844,19 +850,14 @@ TEST_CASE(safe_at_names_each_off_and_no_on)
     /* ON takes no press under the list and is not drawn; the list closed,
      * or one that does not reach it, it is. */
     frames(20u);
-    const gfx_color_t *px = &fb[(b.y + UI_BAND_H + 10) * W + b.x + 60];
-
-    ui_router_render(&cv, 0);
-    CHECK_EQ(*px, ui_theme_color(UI_C_PANEL));
+    CHECK_EQ(drawn_px(b, 60, 10), ui_theme_color(UI_C_PANEL));
     touch(TOUCH_EVENT_DOWN, b.x + 60, b.y + 10, 1u);    /* closes the list */
     CHECK(!analyser_supply_held());
     touch(TOUCH_EVENT_UP, b.x + 60, b.y + 10, 1u);
-    ui_router_render(&cv, 0);
-    CHECK_EQ(*px, ui_action_fill(UI_ACTION_AVAILABLE));
+    CHECK_EQ(drawn_px(b, 60, 10), ui_action_fill(UI_ACTION_AVAILABLE));
     touch(TOUCH_EVENT_DOWN, 600, 32, 1u);               /* the port list */
     touch(TOUCH_EVENT_UP, 600, 32, 1u);
-    ui_router_render(&cv, 0);
-    CHECK_EQ(*px, ui_action_fill(UI_ACTION_AVAILABLE));
+    CHECK_EQ(drawn_px(b, 60, 10), ui_action_fill(UI_ACTION_AVAILABLE));
 }
 
 /* The entry draws the row, so its first ticks report no change; a new
@@ -916,24 +917,21 @@ TEST_CASE(the_carrier_without_a_prog_5v_state_and_a_held_supply_are_drawn)
     supply_screen_set_ports_own(true);
     CHECK(strcmp(text(0), "SERVO SUPPLY J2: OFF") == 0);
     const gfx_rect_t b = analyser_supply_button();
-    const gfx_color_t *px = &fb[(b.y + UI_BAND_H + 6) * W + b.x + 20];
-
-    ui_router_render(&cv, 0);
-    const gfx_color_t green = *px;
+    const gfx_color_t green = drawn_px(b, 20, 6);
 
     supply_screen_set_page_held(true);
     frame();
-    ui_router_render(&cv, 0);
-    const gfx_color_t dim = *px;
+    const gfx_color_t dim = drawn_px(b, 20, 6);
 
     CHECK(dim != green);
     supply_screen_set_page_held(false);
     frame();
     at_mid(TOUCH_EVENT_DOWN, b, 1u);
     frames(50u);
-    ui_router_render(&cv, 0);
-    CHECK(*px != green);
-    CHECK(*px != dim);
+    const gfx_color_t held = drawn_px(b, 20, 6);
+
+    CHECK(held != green);
+    CHECK(held != dim);
 }
 
 int main(void)
