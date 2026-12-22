@@ -109,7 +109,7 @@ static void publish(rx_pass_t *p, uint32_t now_ms)
 }
 
 /**
- * @brief ENABLE 1: the frames asked for, the counters 0, WAIT.
+ * @brief ENABLE 1, the frames asked for: the counters 0, WAIT.
  *
  * @param p      The pass-through.
  * @param bus    The bus, an rxu_bus_t the IOmcu decodes.
@@ -120,7 +120,6 @@ static void start(rx_pass_t *p, uint8_t bus, uint8_t scale, uint32_t now_ms)
 {
     p->bus = bus;
     p->scale = scale;
-    (void)rx_frames_on(&p->mem, RX_FRAMES_PASS, bus, scale);
     p->silent_ms = rxbus_silent_ms((rxbus_id_t)bus);
     p->frames = 0u;
     p->bad = 0u;
@@ -428,7 +427,8 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
                || (c->bus != (uint8_t)RXBUS_SBUS
                    && c->bus != (uint8_t)RXBUS_SUMD
                    && c->bus != (uint8_t)RXBUS_PPM)
-               || (scale != 0u && c->bus != (uint8_t)RXBUS_SBUS))) {
+               || (scale != 0u && c->bus != (uint8_t)RXBUS_SBUS)
+               || !rx_frames_on(&p->mem, RX_FRAMES_PASS, c->bus, scale))) {
         return LINK_NACK_BAD_VALUE;
     }
     for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {

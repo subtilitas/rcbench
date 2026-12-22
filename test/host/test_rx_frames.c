@@ -16,6 +16,7 @@
 #include "greatest.h"
 
 #include "rx_pass_rig.h"
+#include "crsf.h"
 #include "rx_port.h"
 
 /* What a taker was called with. */
@@ -324,6 +325,139 @@ TEST_CASE(a_bus_without_a_decoder_here_is_refused_and_changes_nothing)
     }
 }
 
+/* A live pass-through is not touched by a page that asks for a decoder it does
+ * not run: the ask is refused, and no value changes scale. */
+TEST_CASE(an_ask_that_would_restart_the_other_takers_decoder_is_refused)
+{
+    static const struct { uint8_t bus, scale; } k_on[] = {
+        { (uint8_t)RXBUS_SBUS, 1u }, { (uint8_t)RXBUS_PPM, 0u },
+        { (uint8_t)RXBUS_SUMD, 0u }, { (uint8_t)RXBUS_CRSF, 0u }
+    };
+    static const struct { uint8_t bus, scale; } k_ask[] = {
+        { (uint8_t)RXBUS_SBUS, 0u }, { (uint8_t)RXBUS_SBUS, 1u },
+        { (uint8_t)RXBUS_SBUS, 2u }, { (uint8_t)RXBUS_PPM, 0u },
+        { (uint8_t)RXBUS_SUMD, 0u }, { (uint8_t)RXBUS_CRSF, 0u }
+    };
+
+    for (unsigned i = 0u; i < 4u; ++i) {
+        for (unsigned a = 0u; a < 6u; ++a) {
+            const bool joins = i >= 2u && k_on[i].bus == k_ask[a].bus;
+            const rxbus_t *was;
+
+            fresh_frames();
+            CHECK(rx_frames_on(&g_f, RX_FRAMES_PASS, k_on[i].bus,
+                               k_on[i].scale));
+            was = g_f.dec;
+            g_f.seen.bad_tail = 77u;            /* a fresh start clears it */
+            CHECK_EQ(rx_frames_on(&g_f, RX_FRAMES_PAGE, k_ask[a].bus,
+                                  k_ask[a].scale), joins);
+            CHECK_EQ(g_f.seen.bad_tail, 77u);
+            CHECK(g_f.dec == was);
+            CHECK_EQ(g_f.bus, k_on[i].bus);
+            CHECK_EQ(g_f.scale, k_on[i].scale);
+            CHECK_EQ(g_f.on, joins ? 3u : 2u);
+        }
+    }
+}
+
+/* The other way round: ENABLE 1 is refused, whole, while the page holds a
+ * decoder the pass-through cannot join. */
+TEST_CASE(enable_is_refused_while_the_page_holds_a_decoder_it_cannot_join)
+{
+    const rx_frames_taker_t t = { .frame = on_frame, .dropped = on_drop,
+                                  .ctx = &g_got[RX_FRAMES_PAGE] };
+    const uint16_t map_on[2] = { 1u, 3u };      /* ENABLE, MAP 1 */
+
+    fresh();
+    rx_frames_taker(&g_p.mem, RX_FRAMES_PAGE, &t);
+    CHECK(rx_frames_on(&g_p.mem, RX_FRAMES_PAGE, (uint8_t)RXBUS_SBUS, 1u));
+    CHECK_EQ(wr((uint8_t)LINK_RP_ENABLE, 2u, map_on), LINK_NACK_BAD_VALUE);
+    CHECK_EQ(rx_pass_state(&g_p), LINK_RXP_OFF);
+    CHECK_EQ(reg(LINK_RP_MAP), 0u);
+    CHECK_EQ(g_p.mem.on, 1u);
+    CHECK_EQ(g_p.mem.scale, 1u);
+    rx_frames_off(&g_p.mem, RX_FRAMES_PAGE);
+    CHECK_EQ(wr((uint8_t)LINK_RP_ENABLE, 2u, map_on), 0u);
+    CHECK_EQ(rx_pass_state(&g_p), LINK_RXP_WAIT);
+}
+
+/* A false header of 5 channels, a whole frame of 2 from byte 3, 3 bytes more:
+ * the wrong CRC at byte 14 makes the decoder look through its bytes and find
+ * the frame, which ended 3 bytes earlier.  A taker gets it only when it asked
+ * before the frame's own first byte. */
+TEST_CASE(a_frame_found_again_after_a_wrong_crc_is_whole_only_from_its_first_byte)
+{
+    for (unsigned at = 0u; at <= 15u; ++at) {
+        uint16_t v[16];
+        uint8_t b[15] = { 0xA8u, 0x01u, 0x05u };
+
+        all_us(v, 1600u);
+        CHECK_EQ(sumd_bytes(v, 2u, false, &b[3]), 9u);
+        b[12] = b[13] = b[14] = 0x11u;
+        fresh_frames();
+        CHECK(sumd_on(RX_FRAMES_PAGE));
+        for (unsigned i = 0u; i < 15u; ++i) {
+            if (i == at) {
+                CHECK(sumd_on(RX_FRAMES_PASS));
+            }
+            byte_in(b[i], 0u);
+        }
+        CHECK_EQ(g_got[RX_FRAMES_PAGE].frames, 1u);
+        CHECK_EQ(g_got[RX_FRAMES_PAGE].us0, 1600u);
+        CHECK_EQ(g_got[RX_FRAMES_PASS].frames, at <= 3u ? 1u : 0u);
+    }
+}
+
+/* The same on CRSF: a false header of 28 bytes, a whole frame of 26 from byte
+ * 3 and one byte more. */
+TEST_CASE(a_crsf_frame_found_again_is_whole_only_from_its_first_byte)
+{
+    for (unsigned at = 0u; at <= 30u; ++at) {
+        uint16_t t[CRSF_CHANNELS] = { 0u };
+        uint8_t p[22];
+        uint8_t b[30] = { 0xC8u, 28u, 0x16u };
+
+        crsf_pack_channels(t, p);
+        CHECK_EQ(crsf_encode(CRSF_TYPE_RC, p, sizeof(p), &b[3], 26u), 26u);
+        b[29] = 0x11u;
+        fresh_frames();
+        CHECK(rx_frames_on(&g_f, RX_FRAMES_PAGE, (uint8_t)RXBUS_CRSF, 0u));
+        for (unsigned i = 0u; i < 30u; ++i) {
+            if (i == at) {
+                CHECK(rx_frames_on(&g_f, RX_FRAMES_PASS, (uint8_t)RXBUS_CRSF,
+                                   0u));
+            }
+            byte_in(b[i], 0u);
+        }
+        CHECK_EQ(g_got[RX_FRAMES_PAGE].frames, 1u);
+        CHECK_EQ(g_got[RX_FRAMES_PASS].frames, at <= 3u ? 1u : 0u);
+    }
+}
+
+/* REFORMAT to the same bus, or CLOSE and OPEN, with a taker that stays on: the
+ * new decoder reads in the scale the taker asked for. */
+TEST_CASE(a_new_session_keeps_the_scale_asked)
+{
+    uint16_t us[16];
+    uint8_t b[SBUS_FRAME_BYTES] = { 0u };
+
+    all_us(us, 1900u);
+    (void)sbus_bytes(us, false, false, b);
+    for (uint8_t sc = 0u; sc < (uint8_t)SBUS_SCALE_COUNT; ++sc) {
+        fresh_frames();
+        CHECK(rx_frames_on(&g_f, RX_FRAMES_PASS, (uint8_t)RXBUS_SBUS, sc));
+        rx_frames_line(&g_f, 1u, (uint8_t)RXBUS_SBUS);
+        CHECK_EQ(g_f.scale, sc);
+        for (unsigned i = 0u; i < SBUS_FRAME_BYTES; ++i) {
+            byte_in(b[i], 0u);
+        }
+        CHECK_EQ(g_got[RX_FRAMES_PASS].frames, 1u);
+        CHECK_EQ(g_got[RX_FRAMES_PASS].us0,
+                 sbus_to_us((sbus_scale_t)sc,
+                            sbus_from_us(SBUS_SCALE_FUTABA, 1900u)));
+    }
+}
+
 TEST_CASE(a_new_session_of_the_line_starts_the_decoder_afresh)
 {
     rxbus_stats_t st;
@@ -349,11 +483,12 @@ TEST_CASE(a_new_session_of_the_line_starts_the_decoder_afresh)
     rx_frames_line(&g_f, 3u, (uint8_t)RXBUS_PPM);
     CHECK_EQ(g_f.bus, (uint8_t)RXBUS_PPM);
     CHECK_EQ(g_f.on, 1u);
-    /* SUMD asked for while PPM is decoded: a decoder of SUMD, fresh. */
-    CHECK(sumd_on(RX_FRAMES_PASS));
+    /* SUMD asked for while PPM is decoded, by the one taker that is on: a
+     * decoder of SUMD, fresh. */
+    CHECK(!sumd_on(RX_FRAMES_PASS));
+    CHECK(sumd_on(RX_FRAMES_PAGE));
     CHECK_EQ(g_f.bus, (uint8_t)RXBUS_SUMD);
-    CHECK_EQ(g_f.since[RX_FRAMES_PASS], 0xFFFFu);
-    rx_frames_off(&g_f, RX_FRAMES_PASS);
+    CHECK_EQ(g_f.since[RX_FRAMES_PAGE], 0xFFFFu);
     rx_frames_line(&g_f, 4u, 0xFFu);
     CHECK(g_f.dec == NULL);
     CHECK_EQ(g_f.on, 0u);
@@ -507,6 +642,11 @@ int main(void)
     RUN(a_joining_taker_waits_through_a_long_run_without_a_frame);
     RUN(sbus_starts_fresh_at_every_ask_in_the_scale_asked);
     RUN(a_bus_without_a_decoder_here_is_refused_and_changes_nothing);
+    RUN(an_ask_that_would_restart_the_other_takers_decoder_is_refused);
+    RUN(enable_is_refused_while_the_page_holds_a_decoder_it_cannot_join);
+    RUN(a_frame_found_again_after_a_wrong_crc_is_whole_only_from_its_first_byte);
+    RUN(a_crsf_frame_found_again_is_whole_only_from_its_first_byte);
+    RUN(a_new_session_keeps_the_scale_asked);
     RUN(a_new_session_of_the_line_starts_the_decoder_afresh);
     RUN(the_page_counts_a_session_for_each_open_reformat_and_close);
     RUN(the_pass_through_is_the_same_with_another_taker_on);
