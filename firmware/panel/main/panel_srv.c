@@ -173,29 +173,43 @@ static void post_cfg(void)
 static bool test_touch_ok(void);
 
 /**
+ * @brief `blec` task: claim the key store for a command that writes it.  The
+ *        claim first, then the bench: an ARM or an ON taken after the claim
+ *        is refused, one before it shuts the gate.  bond_poll() lets it go.
+ * @return false on a live bench, nothing claimed; true under a claim that
+ *         stands already.
+ */
+static bool keys_claim(void)
+{
+    if (srvb_holds_keys(&s_bond)) {
+        return true;
+    }
+    panel_ble_sec_hold(true);
+    if (panel_ble_sec_quiet()) {
+        return true;
+    }
+    panel_ble_sec_hold(false);
+    return false;
+}
+
+/**
  * @brief A command of SETUP's bond rows to the bond.
  * @param kind SRV_CMD_PAIR, _SAME, _NOT_SAME or _FORGET.
  * @param now  The clock.
  */
 static void bond_command(uint8_t kind, uint32_t now)
 {
-    bool ok = false;
-    if ((kind == SRV_CMD_FORGET || kind == SRV_CMD_PAIR)
-        && srv_node_bond_held(&s_ctl)) {
-        /* The rows take no hold then; the node left SAFE since. */
-        ESP_LOGW(TAG, "bond command %u refused: the node is not SAFE",
-                 (unsigned)kind);
-        return;
-    }
-    switch (kind) {
-    case SRV_CMD_PAIR:     ok = srvb_pair(&s_bond, now); break;
-    case SRV_CMD_SAME:     ok = srvb_confirm(&s_bond, now); break;
-    case SRV_CMD_NOT_SAME: ok = srvb_refuse(&s_bond, now); break;
-    case SRV_CMD_FORGET:   ok = srvb_forget(&s_bond, now); break;
-    default:               return;
-    }
+    static const char *const k_what[] = {
+        [SRVB_ASK_TAKEN] = "taken",
+        [SRVB_ASK_REFUSED] = "refused",
+        [SRVB_ASK_HELD] = "refused: the node is not SAFE",
+        [SRVB_ASK_LIVE] = "refused: ARMED, or a supply on",
+    };
+    const bool quiet = !srvb_writes_keys(kind) || keys_claim();
+    const srvb_ask_t r = srvb_ask(&s_bond, kind, srv_node_bond_held(&s_ctl),
+                                  quiet, now);
     ESP_LOGI(TAG, "bond command %u %s, bond state %u", (unsigned)kind,
-             ok ? "taken" : "refused", (unsigned)s_bond.st);
+             k_what[r], (unsigned)s_bond.st);
 }
 
 /**
@@ -255,6 +269,9 @@ static void bond_poll(uint32_t now)
         }
     }
     srv_node_bonded(&s_ctl, up && srvb_bonded(&s_bond));
+    /* The host stores a pairing's keys before its ENC_CHANGE, which ended
+     * the pairing above, and the deletions owed are done. */
+    panel_ble_sec_hold(srvb_holds_keys(&s_bond));
 }
 
 /**
@@ -272,6 +289,8 @@ static void run_command(const srv_cmd_t *cmd, uint32_t now)
         const bool ok = srv_node_bind(&s_ctl, cmd->arg, now);
         panel_rnode_log_bind(TAG, &s_ctl.core, cmd->arg, ok, s_ctl.cfg.addr,
                              s_ctl.cfg.name);
+    } else if (cmd->kind == SRV_CMD_UNBIND && !keys_claim()) {
+        ESP_LOGW(TAG, "UNBIND refused: ARMED, or a supply on");
     } else if (cmd->kind == SRV_CMD_UNBIND) {
         char was[sizeof(s_ctl.cfg.addr)];
         memcpy(was, s_ctl.cfg.addr, sizeof(was));
@@ -551,6 +570,10 @@ void panel_srv_frame(bool armed)
     while (wireless_pane_take_srv(&m.cmd)) {
         if (!panel_rnode_pass(&m.cmd, armed, s_seen.v.link,
                               TX_BNODE_SCAN_ARMED, TX_BNODE_SCAN_OFF)) {
+            continue;
+        }
+        if (srvb_writes_keys((uint8_t)m.cmd.kind) && !panel_ble_sec_quiet()) {
+            ui_router_set_alert(TR(SNODE_KEYS_LIVE));
             continue;
         }
         if (xQueueSend(s_q, &m, 0) != pdTRUE) {

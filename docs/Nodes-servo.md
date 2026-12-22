@@ -1250,6 +1250,10 @@ Pairing, once per panel and node:
    press.
 4. The node shows `PAIRED`, the panel `BONDED`.
 
+The panel pairs, forgets the bond and unbinds only on a SAFE bench with every
+supply off, and takes no ARM and no ON while a pairing runs
+([Safety](Safety.md)).
+
 Pairing the phone app, once per phone and node:
 
 1. On the node: restart it, tap `MENU` on the splash, then `BOND >`, and hold `PAIR` for 2s. The

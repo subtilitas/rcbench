@@ -1016,7 +1016,16 @@ Current limitations:
   a screen and not yet taken by the control task counts as a switch to
   ARMED waiting (`flash_gate_arm()`). It holds back the
   settings save and the board drawing's keep. Switching to ARMED and the supply are
-  never refused for a write: the write waits. The keep (2 erases of 4kB and
+  never refused for a write: the write waits. The Bluetooth keys of the servo
+  node's bond are the exception, because the host stores them when the node
+  answers. `Pair node`, `Forget bond` and UNBIND are refused while the bench or
+  the node is ARMED, an ARM waits, or a supply is on, an output that a
+  programming port holds with its OFF owed included. While a pairing runs, 90s at
+  most, switching to ARMED, OUTPUT ON and PROG 5V ON are refused with an
+  alert; STOP, DISARM and OUTPUT OFF act as always. `Not the same number`
+  ends the pairing on the press. The host reaches the store only through this
+  gate (`flash_gate_keys()`, `srvb_holds_keys()`, under `test_flash_gate` and
+  `test_srv_bond`). The keep (2 erases of 4kB and
   2 writes for the RP2350-CAN's 1,560-byte drawing) runs one sector per 5ms
   control pass and stops between two sectors when the bench is ARMED or the
   supply comes on. It resumes from the same sector on the first safe pass.

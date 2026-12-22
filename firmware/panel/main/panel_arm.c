@@ -31,6 +31,7 @@
 #include "outputs_pages.h"
 #include "outputs_screen.h"
 #include "panel.h"
+#include "panel_ble_sec.h"
 #include "panel_devupd.h"
 #include "panel_node_motor.h"
 #include "panel_pair.h"
@@ -908,6 +909,13 @@ void drain_commands(bool link_up, bench_state_t *bench)
             /* A wireless device's update holds the Dial's link and runs
              * only on a SAFE bench. */
             control_alert(TR(ALERT_ARM_DEVUPD));
+            arming_refuse_ask(&s_arm, ask);
+            continue;
+        }
+        if (arms && panel_ble_sec_writing()) {
+            /* A pairing's keys go to the panel's flash when the node
+             * answers, and the write stalls STOP (flash_gate.h). */
+            control_alert(TR(ALERT_ARM_PAIRING));
             arming_refuse_ask(&s_arm, ask);
             continue;
         }

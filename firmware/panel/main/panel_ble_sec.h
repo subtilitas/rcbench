@@ -9,6 +9,13 @@
  * of PANEL_BLE_SEC_QUEUE; the `blec` task takes them
  * (panel_ble_sec_get()) and runs the actions of shared/ui/srv_bond.h.
  *
+ * A key stored or deleted is a write to the panel's flash, which stalls
+ * both cores (flash_gate.h).  A pairing claims the store on a quiet bench
+ * and holds it to its last write (panel_ble_sec_hold()); the control task
+ * takes no ARM and no supply's ON meanwhile (panel_ble_sec_writing()).
+ * Every other write of the host, whoever starts it, is refused while
+ * flash_gate_open() does not hold.
+ *
  * SPDX-License-Identifier: MIT
  */
 #pragma once
@@ -48,10 +55,36 @@ void panel_ble_sec_init(void);
  * @brief A GAP event of the security manager, from the connections' GAP
  *        callback (panel_ble.c), in the host task.
  * @param ev NimBLE's event (struct ble_gap_event *).
- * @return The callback's value: BLE_GAP_REPEAT_PAIRING_RETRY for a repeat,
- *         else 0.
+ * @return The callback's value: for a repeat BLE_GAP_REPEAT_PAIRING_RETRY
+ *         with the old key deleted, BLE_GAP_REPEAT_PAIRING_IGNORE with it
+ *         kept; else 0.
  */
 int panel_ble_sec_gap(void *ev);
+
+/**
+ * @brief Claim the key store, or let it go; `blec` task.  Set first, the
+ *        bench read after it: an ARM or an ON the control task takes sees
+ *        the claim, or the reader sees it coming (flash_gate_arm()).
+ * @param on true to claim it.
+ */
+void panel_ble_sec_hold(bool on);
+
+/**
+ * @brief Whether the bench stands still for a write of the key store:
+ *        flash_gate_open(), no ARM under way or standing on the servo node,
+ *        which can ARM the bench beside it (panel_pair.h), and no supply
+ *        output on behind a port whose OFF is owed (s_supply_port_on).  Any
+ *        task but the control task.
+ * @return true then.
+ */
+bool panel_ble_sec_quiet(void);
+
+/**
+ * @brief Whether the key store is claimed or written now: no ARM and no
+ *        supply's ON is taken.
+ * @return true then.
+ */
+bool panel_ble_sec_writing(void);
 
 /**
  * @brief The next security event.

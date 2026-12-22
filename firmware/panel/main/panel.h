@@ -2066,6 +2066,11 @@ bool panel_upd_refuses(fw_c6_ask_t ask);
  *        it switches.
  */
 extern atomic_bool s_supply_live;
+/** @brief The PD mini's output is on, as its page last read, while a
+ *         programming port holds it: an OFF asked meanwhile is owed and
+ *         s_supply_live is false already.  Control task writes, every
+ *         pass. */
+extern atomic_bool s_supply_port_on;
 /** @brief ONs of the supply the render side has queued. */
 extern atomic_uint s_supply_ons_sent;
 /**
@@ -2422,8 +2427,8 @@ bool supply_live_or_coming(void);
 /**
  * @brief Whether the bench is ARMED, an arm waits for the line to settle,
  *        or an ARM is queued and not yet dealt with (flash_gate_arm()):
- *        flash_gate_open()'s armed, read at the moment it is asked.  Render
- *        side only.
+ *        flash_gate_open()'s armed, read at the moment it is asked, from any
+ *        task but the control task.
  * @return true while armed or an arm is under way
  */
 bool arm_live_or_coming(void);

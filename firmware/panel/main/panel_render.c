@@ -338,7 +338,8 @@ bool arm_live_or_coming(void)
     /* The count taken before the snapshot.  The control task publishes the
      * snapshot before it counts an ARM taken, so read in this order there
      * is no moment at which both say no arm is under way while one is.
-     * s_arms_sent is this task's own. */
+     * s_arms_sent last, so an ARM queued meanwhile shuts the gate for a
+     * reader on another task. */
     const unsigned taken = atomic_load(&s_arms_taken);
     snap_lock();
     const bool armed = s_snap.armed;

@@ -5,13 +5,15 @@
  * authenticated 16-byte key; a stored key never used; a key the node
  * refused left unnoticed; a pairing confirmed without the operator, or a
  * comparison that outlives its 30s; a number answered on a link that asked
- * for none; a pairing that ends and keeps half a key.
+ * for none; a pairing that ends and keeps half a key; keys written to the
+ * panel's flash on a live bench, or an ARM taken before they are stored.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "greatest.h"
 
 #include "srv_bond.h"
+#include "srv_node.h"
 
 /** @brief Every action owed, in srvb_take()'s order, as a bit set. */
 static unsigned drain(srvb_t *b)
@@ -247,6 +249,78 @@ TEST_CASE(a_lost_bond_pairs_again)
     CHECK_EQ(BIT(SRVB_ACT_FORGET) | BIT(SRVB_ACT_SECURE), drain(&b));
 }
 
+TEST_CASE(a_live_bench_or_an_armed_node_keeps_the_keys)
+{
+    static const uint8_t k_writes[] = { SRV_CMD_PAIR, SRV_CMD_FORGET };
+    for (unsigned i = 0; i < 2u; ++i) {
+        srvb_t b;
+        srvb_init(&b);
+        srvb_link(&b, true, true, 0u);
+        srvb_enc(&b, 0, true, 1u);
+        (void)drain(&b);
+        CHECK_EQ(SRVB_ASK_LIVE, srvb_ask(&b, k_writes[i], false, false, 2u));
+        CHECK_EQ(SRVB_ASK_HELD, srvb_ask(&b, k_writes[i], true, true, 2u));
+        CHECK(srvb_bonded(&b));
+        CHECK(!srvb_holds_keys(&b));
+        CHECK_EQ(0u, drain(&b));
+        CHECK_EQ(SRVB_ASK_TAKEN, srvb_ask(&b, k_writes[i], false, true, 2u));
+        CHECK(srvb_holds_keys(&b));
+    }
+    CHECK(srvb_writes_keys(SRV_CMD_PAIR));
+    CHECK(srvb_writes_keys(SRV_CMD_FORGET));
+    CHECK(srvb_writes_keys(SRV_CMD_UNBIND));
+    CHECK(!srvb_writes_keys(SRV_CMD_SAFE));
+    CHECK(!srvb_writes_keys(SRV_CMD_SAME));
+    CHECK(!srvb_writes_keys(SRV_CMD_NOT_SAME));
+    CHECK(!srvb_writes_keys(SRV_CMD_SCAN));
+}
+
+TEST_CASE(a_pairing_holds_the_keys_from_its_start_to_its_last_write)
+{
+    srvb_t b;
+    srvb_init(&b);
+    srvb_link(&b, true, false, 0u);
+    CHECK(!srvb_holds_keys(&b));
+    CHECK_EQ(SRVB_ASK_TAKEN, srvb_ask(&b, SRV_CMD_PAIR, false, true, 1u));
+    (void)drain(&b);
+    CHECK(srvb_holds_keys(&b));             /* PAIRING */
+    srvb_number(&b, 123456u, 2u);
+    CHECK(srvb_holds_keys(&b));             /* COMPARE */
+    /* The pairing's own answers pass whatever was asked of the bench. */
+    CHECK_EQ(SRVB_ASK_TAKEN, srvb_ask(&b, SRV_CMD_SAME, false, false, 3u));
+    CHECK_EQ(BIT(SRVB_ACT_YES), drain(&b));
+    CHECK(srvb_holds_keys(&b));             /* WAIT: the node's answer */
+    srvb_enc(&b, 0, true, 4u);
+    CHECK(srvb_bonded(&b));
+    CHECK(srvb_holds_keys(&b));             /* the others' keys go */
+    CHECK_EQ(BIT(SRVB_ACT_FORGET_OTHERS), drain(&b));
+    CHECK(!srvb_holds_keys(&b));
+
+    /* And one the link's end cuts: until its keys are deleted. */
+    CHECK_EQ(SRVB_ASK_TAKEN, srvb_ask(&b, SRV_CMD_PAIR, false, true, 5u));
+    (void)drain(&b);
+    srvb_link(&b, false, false, 6u);
+    CHECK(srvb_holds_keys(&b));
+    CHECK_EQ(BIT(SRVB_ACT_FORGET), drain(&b));
+    CHECK(!srvb_holds_keys(&b));
+}
+
+TEST_CASE(not_same_ends_the_hold_and_a_wrong_state_is_refused)
+{
+    srvb_t b;
+    srvb_init(&b);
+    CHECK_EQ(SRVB_ASK_REFUSED, srvb_ask(&b, SRV_CMD_PAIR, false, true, 0u));
+    srvb_link(&b, true, false, 0u);
+    CHECK_EQ(SRVB_ASK_REFUSED, srvb_ask(&b, SRV_CMD_SAME, false, true, 0u));
+    CHECK_EQ(SRVB_ASK_REFUSED, srvb_ask(&b, SRV_CMD_SAFE, false, true, 0u));
+    CHECK_EQ(SRVB_ASK_TAKEN, srvb_ask(&b, SRV_CMD_PAIR, false, true, 1u));
+    (void)drain(&b);
+    srvb_number(&b, 1u, 2u);
+    CHECK_EQ(SRVB_ASK_TAKEN, srvb_ask(&b, SRV_CMD_NOT_SAME, true, false, 3u));
+    CHECK_EQ(BIT(SRVB_ACT_NO), drain(&b));
+    CHECK(!srvb_holds_keys(&b));
+}
+
 int main(void)
 {
     RUN(a_link_with_a_key_encrypts_once_and_is_bonded);
@@ -262,5 +336,8 @@ int main(void)
     RUN(the_links_end_ends_the_pairing_and_drops_its_answers);
     RUN(forget_drops_the_bond_and_the_key);
     RUN(a_lost_bond_pairs_again);
+    RUN(a_live_bench_or_an_armed_node_keeps_the_keys);
+    RUN(a_pairing_holds_the_keys_from_its_start_to_its_last_write);
+    RUN(not_same_ends_the_hold_and_a_wrong_state_is_refused);
     return test_summary("srv_bond");
 }

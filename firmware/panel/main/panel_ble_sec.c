@@ -6,6 +6,7 @@
  */
 #include "panel_ble_sec.h"
 
+#include <stdatomic.h>
 #include <string.h>
 
 #include "esp_log.h"
@@ -15,8 +16,19 @@
 #include "host/ble_sm.h"
 #include "host/ble_store.h"
 
+#include "flash_gate.h"
+#include "panel.h"
+#include "panel_pair.h"
+
 /** @brief NimBLE's NVS store (store/config); no header declares it. */
 void ble_store_config_init(void);
+/** @brief NimBLE's own ble_store_config_init(), under the linker's --wrap
+ *         (main/CMakeLists.txt). */
+void __real_ble_store_config_init(void);
+/** @brief What every call of ble_store_config_init() reaches: the host calls
+ *         it once more at each sync (ble_hs_pvcy.c), which sets the store's
+ *         callbacks anew. */
+void __wrap_ble_store_config_init(void);
 
 /** @brief The log's tag. */
 static const char *TAG = "bond";
@@ -29,6 +41,83 @@ static const char *TAG = "bond";
 static QueueHandle_t s_q;                       /**< panel_sec_evt_t */
 static StaticQueue_t s_q_mem;                   /**< its control block */
 static uint8_t s_q_buf[PANEL_BLE_SEC_QUEUE * sizeof(panel_sec_evt_t)]; /**< its items */
+
+static atomic_bool s_held;                      /**< `blec` claims the store */
+static atomic_uint s_writing;                   /**< writes under way */
+static ble_store_write_fn  *s_store_write;      /**< NimBLE's own write */
+static ble_store_delete_fn *s_store_delete;     /**< NimBLE's own deletion */
+
+void panel_ble_sec_hold(bool on)
+{
+    atomic_store(&s_held, on);
+}
+
+bool panel_ble_sec_writing(void)
+{
+    return atomic_load(&s_held) || atomic_load(&s_writing) != 0u;
+}
+
+bool panel_ble_sec_quiet(void)
+{
+    return flash_gate_open(arm_live_or_coming() || panel_pair_node_live(),
+                           supplies_live_or_coming()
+                               || atomic_load(&s_supply_port_on));
+}
+
+/**
+ * @brief Whether the store may write now (flash_gate_keys()).  Called with
+ *        s_writing counted, so an ARM taken after this is refused.
+ * @return true when it may.
+ */
+static bool store_may_write(void)
+{
+    return flash_gate_keys(atomic_load(&s_held), panel_ble_sec_quiet());
+}
+
+/**
+ * @brief The host's store_write_cb: NimBLE's own through the gate.
+ * @param type BLE_STORE_OBJ_TYPE_*.  @param val The record.
+ * @return NimBLE's status; BLE_HS_ESTORE_FAIL when refused.
+ */
+static int store_write(int type, const union ble_store_value *val)
+{
+    int rc = BLE_HS_ESTORE_FAIL;
+    atomic_fetch_add(&s_writing, 1u);
+    if (store_may_write()) {
+        rc = s_store_write(type, val);
+    } else {
+        ESP_LOGW(TAG, "record of type %d not stored: the bench is live", type);
+    }
+    atomic_fetch_sub(&s_writing, 1u);
+    return rc;
+}
+
+/**
+ * @brief The host's store_delete_cb: NimBLE's own through the gate.
+ * @param type BLE_STORE_OBJ_TYPE_*.  @param key The record's key.
+ * @return NimBLE's status; BLE_HS_ESTORE_FAIL when refused.
+ */
+static int store_delete(int type, const union ble_store_key *key)
+{
+    int rc = BLE_HS_ESTORE_FAIL;
+    atomic_fetch_add(&s_writing, 1u);
+    if (store_may_write()) {
+        rc = s_store_delete(type, key);
+    } else {
+        ESP_LOGW(TAG, "record of type %d not deleted: the bench is live", type);
+    }
+    atomic_fetch_sub(&s_writing, 1u);
+    return rc;
+}
+
+void __wrap_ble_store_config_init(void)
+{
+    __real_ble_store_config_init();
+    s_store_write = ble_hs_cfg.store_write_cb;
+    s_store_delete = ble_hs_cfg.store_delete_cb;
+    ble_hs_cfg.store_write_cb = store_write;
+    ble_hs_cfg.store_delete_cb = store_delete;
+}
 
 /**
  * @brief A bleu address as NimBLE's.
@@ -102,10 +191,11 @@ int panel_ble_sec_gap(void *arg)
     case BLE_GAP_EVENT_REPEAT_PAIRING: {
         /* The panel pairs only on PAIR NODE, which deleted the old key. */
         struct ble_gap_conn_desc d;
-        if (ble_gap_conn_find(ev->repeat_pairing.conn_handle, &d) == 0) {
-            (void)ble_store_util_delete_peer(&d.peer_id_addr);
-        }
-        return BLE_GAP_REPEAT_PAIRING_RETRY;
+        /* RETRY with the key still stored would ask again without end. */
+        return ble_gap_conn_find(ev->repeat_pairing.conn_handle, &d) == 0
+                       && ble_store_util_delete_peer(&d.peer_id_addr) == 0
+                   ? BLE_GAP_REPEAT_PAIRING_RETRY
+                   : BLE_GAP_REPEAT_PAIRING_IGNORE;
     }
     default:
         return 0;

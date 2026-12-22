@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- Safety: a servo node's Bluetooth keys are written to the panel's flash only on a bench that
+  stands still. `Pair node`, `Forget bond` and UNBIND are refused with an alert while ARMED or
+  a supply is on, and ARM, OUTPUT ON and PROG 5V ON are refused while a pairing runs. The
+  write stalled STOP, OUTPUT OFF and the supply trips for its length.
 - LIMIT RUN and RUDDER AUTO move the servo by a ramp, the larger half of PULSE
   MIN to MAX in 1.0s and at most 500us in 1.0s (350us on HELI TAIL 760, 100us on
   NARROW 760), on the

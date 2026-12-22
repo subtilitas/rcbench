@@ -1338,6 +1338,10 @@ Koppeln, einmal je Panel und Modul:
    Drücken ab.
 4. Das Modul zeigt `GEKOPPELT`, das Panel `BONDED`.
 
+Das Panel koppelt, löscht den Bond und löst die Bindung nur auf einem
+Prüfstand in SAFE mit ausgeschalteten Netzteilen und nimmt kein ARM und kein
+ON an, solange ein Koppeln läuft ([Sicherheit](Safety-de.md)).
+
 Die Telefon-App koppeln, einmal je Telefon und Modul:
 
 1. Am Modul: neu starten, auf dem Startbildschirm `MENÜ` tippen, dann `BOND >`, und `KOPPELN` 2s halten. Das

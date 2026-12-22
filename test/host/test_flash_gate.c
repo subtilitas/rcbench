@@ -348,6 +348,17 @@ TEST_CASE(the_coprocessor_flash_is_busy_while_any_input_holds)
     }
 }
 
+/* The key store: a pairing's claim, taken on an open gate, carries its
+ * writes; every other write of the host asks the gate. */
+TEST_CASE(the_key_store_writes_under_a_claim_or_through_the_gate)
+{
+    CHECK(flash_gate_keys(false, flash_gate_open(false, false)));
+    CHECK(!flash_gate_keys(false, flash_gate_open(true, false)));
+    CHECK(!flash_gate_keys(false, flash_gate_open(false, true)));
+    CHECK(flash_gate_keys(true, false));
+    CHECK(flash_gate_keys(true, true));
+}
+
 int main(void)
 {
     RUN(a_write_may_start_only_disarmed_with_the_supply_off);
@@ -358,6 +369,7 @@ int main(void)
     RUN(the_supply_coming_on_pauses_the_keep_and_going_off_resumes_it);
     RUN(an_arm_and_the_supply_both_hold_it_until_both_are_gone);
     RUN(the_coprocessor_flash_is_busy_while_any_input_holds);
+    RUN(the_key_store_writes_under_a_claim_or_through_the_gate);
     free(g_flash);
     free(g_payload);
     return test_summary("flash_gate");
