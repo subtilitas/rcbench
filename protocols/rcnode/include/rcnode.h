@@ -361,7 +361,10 @@ typedef struct {
 #define RCNODE_BOARD_C6_ZERO 1u  /**< Waveshare ESP32-C6-Zero */
 #define RCNODE_BOARD_ES3C28P 2u  /**< 2.8" ESP32-S3 display board, LCDWIKI ES3C28P */
 #define RCNODE_BOARD_WS185   3u  /**< Waveshare ESP32-S3-Touch-LCD-1.85, 360 x 360 round */
-#define RCNODE_BOARD_C6147   4u  /**< Waveshare ESP32-C6-Touch-LCD-1.47, 172 x 320 */
+#define RCNODE_BOARD_C6147   4u  /**< reserved: the discontinued Waveshare
+                                      ESP32-C6-Touch-LCD-1.47; nodes in use
+                                      send it, no other board takes the
+                                      number */
 /** @} */
 
 /**

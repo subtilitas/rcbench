@@ -6,6 +6,14 @@ history is in git.
 
 ## Unreleased
 
+- The node board Waveshare ESP32-C6-Touch-LCD-1.47 (C6-1.47 node) is discontinued because of
+  its battery circuit, in the angle role and the power role. The round node on the Waveshare
+  ESP32-S3-Touch-LCD-1.85 replaces it in both. A release carries no `rcbench-node-c6147`
+  image, and the web flasher, the configurator and the inlay creator do not list the board.
+  A node in use keeps both roles on the panel with the firmware it has; as the power node its
+  row of UPDATES reads NO FIRMWARE. The web flasher loads an older release that still holds the
+  image and names the node as another device. Board byte 4 and update kind 7 stay reserved
+  ([The discontinued C6-1.47 node](docs/Nodes.md#the-discontinued-c6-147-node)).
 - Receivers read on a beta bench on 2026-12-22 with an image of main ee4484c49: a Graupner
   GR-16 set to SUMD with 10 channels, 10 channels with the transmitter's values, RATE 100Hz,
   BAD CRC 0, which confirms the CRC start value 0 of `protocols/sumd`; RX>PWM on SUMD,
@@ -1067,7 +1075,7 @@ code 0.24.0 releases:
   offers 3 choices only reads a stored 3 as PORTRAIT. The 0xC0 direction
   is not measured on the board. New renders `docs/img/c6bottom-*.png`
   and `docs/img/c6node-setup-turn.png`
-  ([Orientation](docs/Nodes-c6147.md#orientation)).
+  ([Orientation](https://github.com/subtilitas/rcbench/blob/v0.24.1-rc6/docs/Nodes-c6147.md#orientation)).
 - SERVOnnn.CSV and MOTORnnn.CSV of a run with a servo node target carry the
   node's columns before `source`: `node window` (the node IOmcu's 50ms
   sense window number) and per node port `node s<k> current (A)`,
@@ -1665,7 +1673,7 @@ code 0.24.0 releases:
   USB-C RIGHT; in PORTRAIT they keep LEFT EDGE UP and RIGHT EDGE UP, the
   names with USB-C at the bottom. New renders: `docs/img/c6land-cal-*.png`
   and the `cal-edge` scene on every board
-  ([Orientation](docs/Nodes-c6147.md#orientation)).
+  ([Orientation](https://github.com/subtilitas/rcbench/blob/v0.24.1-rc6/docs/Nodes-c6147.md#orientation)).
 - The QR scanner sits in the bench case's e-stop wall, its window facing
   out, and the servo's label is held to it by hand:
   `hardware/mechanical/models/casing/rcbench_case_body.step` and `.stl`
@@ -2269,7 +2277,7 @@ The entries below cover the 23 pull requests merged since v0.24.0-rc3:
   CALIBRATE draw upright. The value is kept in NVS ("node",
   "turn"); a stored value out of range reads as PORTRAIT. The POWER role
   and the 1.85 stay in portrait. The landscape faces are in
-  `docs/img/c6land-*.png` ([Orientation](docs/Nodes-c6147.md#orientation)).
+  `docs/img/c6land-*.png` ([Orientation](https://github.com/subtilitas/rcbench/blob/v0.24.1-rc6/docs/Nodes-c6147.md#orientation)).
 - SETUP > IOMCU, an eighth tile: a 2s hold installs the logic analyser
   image for the board the IOmcu reports, through the IOmcu update, and a
   2s hold puts the normal image back. The panel carries

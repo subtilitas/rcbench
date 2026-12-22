@@ -36,8 +36,6 @@ typedef enum {
     NRF_ROW_ARC,       /**< ARC SCALE: ANGLE */
     NRF_ROW_AUTO_OFF,  /**< AUTO OFF: ANGLE */
     NRF_ROW_DIM,       /**< DIM AFTER: ANGLE */
-    NRF_ROW_TURN,      /**< ORIENTATION: ANGLE, where the screen turns
-                            (nb_turns()) */
     NRF_ROW_CAL,       /**< CALIBRATE: ANGLE */
     NRF_ROW_SAVE,      /**< SAVE: every role */
     NRF_ROW_N          /**< the count */

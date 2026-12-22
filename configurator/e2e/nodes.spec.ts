@@ -44,14 +44,13 @@ for (const size of SIZES) {
       await open(page, '#v=1&f=escpow');
       await page.locator('#o-inaSource-node').check();
       await expect.poll(() => hashOf(page)).toBe('#v=1&f=escpow&o=inanode');
-      expect(await radios(page, 'pnodeBoard')).toEqual(['c6zero', 'es3c28p', 'ws185', 'c6147']);
+      expect(await radios(page, 'pnodeBoard')).toEqual(['c6zero', 'es3c28p', 'ws185']);
       await expect(page.locator('#o-pnodeBoard-c6zero')).toBeChecked();
       await expect(buyRow(page, 'pnode')).not.toHaveCount(0);
       await expect(buyRow(page, 'pnode').filter({ hasText: 'ESP32-C6-Zero' }).first()).toBeAttached();
       const boards: Array<[string, string, string]> = [
         ['es3c28p', 'pndisplay', 'ES3C28P'],
         ['ws185', 'pnround', 'ESP32-S3-Touch-LCD-1.85'],
-        ['c6147', 'pnc6147', 'ESP32-C6-Touch-LCD-1.47'],
       ];
       for (const [value, token, text] of boards) {
         await page.locator(`#o-pnodeBoard-${value}`).check();
@@ -71,18 +70,14 @@ for (const size of SIZES) {
       expect(seen.errors).toEqual([]);
     });
 
-    test('the angle node is a function with a part and 2 boards', async ({ page }) => {
+    test('the angle node is a function with a part and 1 board', async ({ page }) => {
       const seen = watch(page);
       await open(page, '#v=1');
       await page.locator('#f-anglenode').check();
       await expect.poll(() => hashOf(page)).toBe('#v=1&f=anglenode');
       await expect(buyRow(page, 'anode')).not.toHaveCount(0);
-      expect(await radios(page, 'anodeBoard')).toEqual(['ws185a', 'c6147a']);
-      await page.locator('#o-anodeBoard-c6147a').check();
-      await expect.poll(() => hashOf(page)).toBe('#v=1&f=anglenode&o=anc6147');
-      await expect(buyRow(page, 'anode').filter({ hasText: 'ESP32-C6-Touch-LCD-1.47' }).first()).toBeAttached();
-      await open(page, '#v=1&f=anglenode&o=anc6147');
-      await expect(page.locator('#o-anodeBoard-c6147a')).toBeChecked();
+      await expect(buyRow(page, 'anode').filter({ hasText: 'ESP32-S3-Touch-LCD-1.85' }).first()).toBeAttached();
+      expect(await radios(page, 'pnodeBoard')).toEqual([]);
       expect(seen.errors).toEqual([]);
     });
 

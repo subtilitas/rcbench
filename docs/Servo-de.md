@@ -1428,8 +1428,7 @@ Ein Lauf mit dem Winkelmodul nennt das Modul: `NODE antwortet nicht` und
 #### Das Winkelmodul als Winkelquelle
 
 WINKELQUELLE `NODE` liest das Winkelmodul, ein Waveshare
-ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP32-C6-Touch-LCD-1.47 in der
-Rolle ANGLE, gebunden unter SETUP > WIRELESS > WINKELMODUL
+ESP32-S3-Touch-LCD-1.85 in der Rolle ANGLE, gebunden unter SETUP > WIRELESS > WINKELMODUL
 ([Sensormodul](Nodes-angle-de.md)). Das Modul sendet die
 Winkel um seine X- und Y-Achse alle 20ms; Gieren sendet es nicht. Das
 Panel gibt jeden Frame in ein eigenes IMU-Modell des Moduls

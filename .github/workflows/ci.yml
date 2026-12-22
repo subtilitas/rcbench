@@ -379,8 +379,7 @@ jobs:
       # The touch nodes' screens are built by the code the nodes run
       # (firmware/node/main/node_bui*.c) from the fixed states of
       # test/host/bui_scenes.h and drawn by shared/dial/nui_draw.c, on the
-      # 1.85's round glass and the C6-1.47's frames; every text's fit is
-      # test_node_bui's.
+      # 1.85's round glass; every text's fit is test_node_bui's.
       - name: The committed round node screens match the current render
         run: python3 tools/render_rnode.py --check
 
@@ -1001,8 +1000,6 @@ jobs:
             "$(ls firmware/panel/node/rcbench-node-display-[0-9]*.bin)"
           python3 tools/c6_image.py device node-ws185 \
             "$(ls firmware/panel/node/rcbench-node-ws185-[0-9]*.bin)"
-          python3 tools/c6_image.py device node-c6147 \
-            "$(ls firmware/panel/node/rcbench-node-c6147-[0-9]*.bin)"
 
       # The managed components (firmware/panel/managed_components) come from
       # the ESP component registry at build time; the lock file pins their

@@ -11,7 +11,10 @@
  * | ES3C28P (2)   | 4    | rcbench-node-display | POWER    | POWER           |
  * | ES3C28P (2)   | 0    | servo node (USB)     | SERVO    | SERVO           |
  * | WS185 (3)     | 6    | rcbench-node-ws185   | POWER    | POWER, ANGLE    |
- * | C6147 (4)     | 7    | rcbench-node-c6147   | ANGLE    | ANGLE, POWER    |
+ *
+ * Board 4 (RCNODE_BOARD_C6147) and kind 7 (BLEOTA_KIND_NODE_C6147) stay
+ * reserved for nodes on the discontinued Waveshare
+ * ESP32-C6-Touch-LCD-1.47; no image is built for them.
  *
  * SPDX-License-Identifier: MIT
  */

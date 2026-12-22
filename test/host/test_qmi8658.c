@@ -99,23 +99,6 @@ TEST_CASE(the_angle_set_up_is_2g_250hz_9hz1_stream_with_the_fifo_last)
     CHECK_EQ(qmi8658_setup_acc(&cfg, NULL, 8u), 0u);
 }
 
-TEST_CASE(the_power_down_turns_both_sensors_off_then_the_oscillator)
-{
-    qmi8658_wr_t w[4];
-    CHECK_EQ(qmi8658_power_down(w, 4u), QMI8658_POWER_DOWN_WRITES);
-    CHECK_EQ(QMI8658_POWER_DOWN_WRITES, 2u);
-    /* CTRL7 first: accelerometer and gyroscope off (Table 31). */
-    CHECK_EQ(w[0].reg, 0x08);
-    CHECK_EQ(w[0].val, 0x00);
-    /* Then CTRL1 bit 0, sensorDisable: the 2MHz oscillator off, the
-     * interface's auto increment and little endian kept (Table 26). */
-    CHECK_EQ(w[1].reg, 0x02);
-    CHECK_EQ(w[1].val, 0x41);
-    CHECK_EQ(w[1].val & QMI8658_CTRL1_SENSOR_DISABLE, 0x01);
-    CHECK_EQ(qmi8658_power_down(w, QMI8658_POWER_DOWN_WRITES - 1u), 0u);
-    CHECK_EQ(qmi8658_power_down(NULL, 4u), 0u);
-}
-
 TEST_CASE(fifo_status_takes_four_flags_and_a_10_bit_word_count)
 {
     /* Rev A Section 8.4: bytes = 2 x the 10-bit count. */
@@ -493,7 +476,6 @@ int main(void)
     RUN(ctrl2_ctrl5_and_fifo_ctrl_put_each_field_in_its_bits);
     RUN(sensitivity_halves_with_each_range_step_as_table_7);
     RUN(the_angle_set_up_is_2g_250hz_9hz1_stream_with_the_fifo_last);
-    RUN(the_power_down_turns_both_sensors_off_then_the_oscillator);
     RUN(fifo_status_takes_four_flags_and_a_10_bit_word_count);
     RUN(a_fifo_read_takes_whole_samples_or_none);
     RUN(the_fifo_parse_reads_whole_6_byte_samples_low_byte_first);

@@ -139,8 +139,8 @@ export function findings(l: Layout, setup: Setup): string[] {
   return out;
 }
 
-/** No node in the setup: the options of the power node and the angle node keep their defaults. */
-const NODE_DEFAULT = { inaSource: 'wired', pnodeBoard: 'c6zero', anodeBoard: 'ws185a' } as const;
+/** No node in the setup: the options of the power node keep their defaults. */
+const NODE_DEFAULT = { inaSource: 'wired', pnodeBoard: 'c6zero' } as const;
 const OPTION_SETS: Options[] = [];
 for (const connection of ['pads', 'osoyoo'] as const) {
   for (const ina228Board of ['matek', 'xt90'] as const) {
@@ -153,20 +153,19 @@ for (const connection of ['pads', 'osoyoo'] as const) {
 }
 /**
  * INA228 source NODE: each board of the power node under both INA228 boards and both ESC powers, on the
- * pads with the servo supply of the visitor. The angle node takes the board of the other kind with each:
- * both boards of the angle node are in the sweep.
+ * pads with the servo supply of the visitor.
  */
 const NODE_SETS: Options[] = [];
-(['c6zero', 'es3c28p', 'ws185', 'c6147'] as const).forEach((pnodeBoard, i) => {
+for (const pnodeBoard of ['c6zero', 'es3c28p', 'ws185'] as const) {
   for (const ina228Board of ['matek', 'xt90'] as const) {
     for (const escPower of ['battery', 'pd'] as const) {
       NODE_SETS.push({
         connection: 'pads', ina228Board, escPower, servoPower: 'external', stickBeep: 'tap', servoPort: 'outputs',
-        inaSource: 'node', pnodeBoard, anodeBoard: i % 2 === 0 ? 'ws185a' : 'c6147a',
+        inaSource: 'node', pnodeBoard,
       });
     }
   }
-});
+}
 
 function subsets(ids: string[]): string[][] {
   const out: string[][] = [];
@@ -204,7 +203,7 @@ export function sweep(core: Core, catalogue: Catalogue = core.CATALOGUE): Sample
       setup.wires.map((w) => w.n).join(','),
       // The beep source changes parts, which the key holds: its value adds no drawing.
       // The options of the nodes add a drawing only where they are visible.
-      setup.options.filter((o) => o.key !== 'stickBeep' && (o.visible || !['inaSource', 'pnodeBoard', 'anodeBoard'].includes(o.key))).map((o) => o.value).join(','),
+      setup.options.filter((o) => o.key !== 'stickBeep' && (o.visible || !['inaSource', 'pnodeBoard'].includes(o.key))).map((o) => o.value).join(','),
     ].join('|');
     if (!seen.has(key)) seen.set(key, { selection, setup, key });
   }

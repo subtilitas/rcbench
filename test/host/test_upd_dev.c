@@ -23,6 +23,7 @@
 
 #include "greatest.h"
 
+#include "bleota.h"
 #include "devupd.h"
 #include "rcnode.h"
 #include "settings.h"
@@ -614,10 +615,10 @@ TEST_CASE(the_display_node_names_its_row_and_its_step)
                  "This release has no firmware for this device.");
 }
 
-/* The power node's row names the Waveshare boards the node's INFO names,
- * by the image it sends: the heading, the line, UPDATES' step and the
+/* The power node's row names the Waveshare 1.85 the node's INFO names, by
+ * the image it sends: the heading, the line, UPDATES' step and the
  * band's name, in both languages, each in its field. */
-TEST_CASE(the_ws185_and_c6147_nodes_name_their_row_and_their_step)
+TEST_CASE(the_ws185_node_names_its_row_and_its_step)
 {
     static const struct {
         upd_dev_board_t board;
@@ -628,11 +629,6 @@ TEST_CASE(the_ws185_and_c6147_nodes_name_their_row_and_their_step)
           "1.85 node: 0.24.0. Release: 0.25.0.", "1.85 NODE", "1.85 node",
           "1.85-MODUL-FIRMWARE", "1.85-Modul: 0.24.0. Release: 0.25.0.",
           "1.85-MODUL", "1.85-Modul" },
-        { UPD_DEV_BOARD_C6147, "C6-1.47 NODE FIRMWARE",
-          "C6-1.47 node: 0.24.0. Release: 0.25.0.", "C6-1.47 NODE",
-          "C6-1.47 node", "C6-1.47-MODUL-FIRMWARE",
-          "C6-1.47: 0.24.0. Release: 0.25.0.", "C6-1.47-MODUL",
-          "C6-1.47-Modul" },
     };
     char line[96];
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
@@ -675,7 +671,6 @@ TEST_CASE(the_image_picks_the_board_name)
 {
     CHECK(upd_dev_board_of(DEVIMG_PNODE_S3) == UPD_DEV_BOARD_DISPLAY);
     CHECK(upd_dev_board_of(DEVIMG_NODE_WS185) == UPD_DEV_BOARD_WS185);
-    CHECK(upd_dev_board_of(DEVIMG_NODE_C6147) == UPD_DEV_BOARD_C6147);
     CHECK(upd_dev_board_of(DEVIMG_PNODE) == UPD_DEV_BOARD_ROW);
     CHECK(upd_dev_board_of(DEVIMG_BAL) == UPD_DEV_BOARD_ROW);
     CHECK(upd_dev_board_of(DEVIMG_DIAL) == UPD_DEV_BOARD_ROW);
@@ -686,8 +681,8 @@ TEST_CASE(the_image_picks_the_board_name)
               devimg_pnode_image(RCNODE_BOARD_WS185), 0u))
           == UPD_DEV_BOARD_WS185);
     CHECK(upd_dev_board_of(devimg_node_image(
-              devimg_pnode_image(RCNODE_BOARD_C6147), 0u))
-          == UPD_DEV_BOARD_C6147);
+              devimg_pnode_image(RCNODE_BOARD_C6147), BLEOTA_KIND_NODE_C6147))
+          == UPD_DEV_BOARD_ROW);
     CHECK(upd_dev_board_of(devimg_node_image(
               devimg_pnode_image(RCNODE_BOARD_C6_ZERO), 0u))
           == UPD_DEV_BOARD_ROW);
@@ -702,7 +697,7 @@ TEST_CASE(the_image_picks_the_board_name)
     /* the board names only the power node's row */
     CHECK_STR_EQ(upd_dev_name(UPD_DEV_BAL, UPD_DEV_BOARD_WS185),
                  "Balance node");
-    CHECK_STR_EQ(upd_dev_name(UPD_DEV_DIAL, UPD_DEV_BOARD_C6147), "Dial");
+    CHECK_STR_EQ(upd_dev_name(UPD_DEV_DIAL, UPD_DEV_BOARD_WS185), "Dial");
     CHECK_STR_EQ(upd_dev_name(UPD_DEV_PNODE, 99u), "Power node");
     CHECK_STR_EQ(upd_dev_name(UPD_DEV_COUNT, UPD_DEV_BOARD_ROW), "Dial");
     /* each name fits the band's line with the widest reason */
@@ -723,7 +718,7 @@ TEST_CASE(the_image_picks_the_board_name)
 int main(void)
 {
     RUN(the_entry_opens_the_page_and_back_and_the_home_tag_close_it);
-    RUN(the_ws185_and_c6147_nodes_name_their_row_and_their_step);
+    RUN(the_ws185_node_names_its_row_and_its_step);
     RUN(the_image_picks_the_board_name);
     RUN(each_hold_fires_at_2s_and_not_at_1999ms);
     RUN(a_short_press_shows_each_rows_hint_and_its_reinstall_hint);

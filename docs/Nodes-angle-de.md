@@ -3,18 +3,16 @@
 <sub>[English](Nodes-angle.md) · **Deutsch**</sub>
 
 Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85
-([Die Bildschirme des runden Moduls](Nodes-round-de.md)) oder ein Waveshare
-ESP32-C6-Touch-LCD-1.47 ([Das C6-1.47-Modul](Nodes-c6147-de.md)) in der
-Rolle ANGLE (Rolle 4), flach an ein Ruder geklemmt. Sein
+([Die Bildschirme des runden Moduls](Nodes-round-de.md)) in der Rolle ANGLE
+(Rolle 4), flach an ein Ruder geklemmt. Sein
 Beschleunigungssensor QMI8658 misst die Schwerkraft im Bezugssystem der
 Fläche; das Modul sendet die Winkel um seine X- und Y-Achse in Schritten
 von 0,01° alle 20ms in `RCNODE_T_ANG` (`protocols/rcnode`), mit q, der
 Schwerkraft in der Ebene, in der jeder Winkel gelesen wird, und seinen
 Flags. Gieren sendet es nicht: Eine Drehung um den Schwerkraftvektor
 ändert ihn nicht. Die Winkel kommen mit dem Vorzeichen der Halterung des
-Moduls an: Das Vorzeichen jedes Boards (`NC_ANG_SIGN`, +1 beim 1.85, -1
-beim C6-1.47 in seinem Clip) wirkt im Modul. Das Panel liest beide
-Boards gleich und wendet nur das Modul-Vorzeichen an.
+Moduls an: Das Vorzeichen des Boards (`NC_ANG_SIGN`, +1) wirkt im Modul.
+Das Panel wendet nur das Modul-Vorzeichen an.
 
 | Punkt | Wert |
 | --- | --- |
@@ -49,6 +47,35 @@ Ein Lauf, der das Modul liest, endet nach 300ms ohne Frame mit
 `NODE 2x in 10s ausgefallen`; beides sind Fehler, die jeden Ausgang
 abschalten. Die Verbindung des Moduls ist nicht authentifiziert
 (`SECURITY.md`).
+
+## Teile und Montage
+
+| Teil | Wert |
+| --- | --- |
+| Platine | Waveshare ESP32-S3-Touch-LCD-1.85 mit dem QMI8658, Glas 47,0mm im Durchmesser |
+| Zelle | eine Lithium-Polymer-Zelle, Typ 102540 |
+| Gehäuse | `lcd185_case`, 59,6 x 59,5 x 21,3mm: 3 Säulen für M2-Schrauben in die Einsätze der Platine, ein Dom für einen M3-Einsatz, 3 Biegetasten für PWR, BOOT und RST, ein Fenster für die USB-C-Buchse ([STEP](../hardware/mechanical/models/casing/lcd185_case.step), [STL](../hardware/mechanical/models/casing/lcd185_case.stl)) |
+| Klammer | `lcd185_clip`, 59,6 x 30,0 x 14,8mm, eine M3-Senkkopfschraube in das Gehäuse: klemmt auf ein Ruder von 2 bis 6mm Dicke ([STEP](../hardware/mechanical/models/casing/lcd185_clip.step), [STL](../hardware/mechanical/models/casing/lcd185_clip.stl)) |
+| Lichtleiter | `lcd185_light_pipe`, 2 Stück in klarem PETG (Polyethylenterephthalat-Glykol) für die LEDs CHG und PWR ([STEP](../hardware/mechanical/models/casing/lcd185_light_pipe.step), [STL](../hardware/mechanical/models/casing/lcd185_light_pipe.stl)) |
+| Kalibrierplatte | `lcd185_cal_plate` ([Die Kalibrierplatte](#die-kalibrierplatte)) |
+| Firmware | `rcbench-node-ws185-merged-<version>.bin` nach 0x0 über USB, aus dem [Web-Flasher](../flasher/README.md) ([Flashen über USB](Nodes-round-de.md#flashen-über-usb)) |
+
+Die Länge der Schrauben ist nicht angegeben. Das Image startet in der Rolle
+POWER: Stelle ROLLE im SETUP des Moduls unter NODE auf WINKEL, oder gib
+`role ang` an seiner Konsole ein. Das Modul startet in der neuen Rolle neu.
+Binde es dann am Panel unter SETUP > WIRELESS > WINKELMODUL und führe
+KALIBRIEREN aus ([KALIBRIEREN](Nodes-round-de.md#kalibrieren)).
+
+Die Achsen des Moduls sind in den Boden des Gehäuses graviert:
+
+| Achse des Moduls | Richtung auf der Platine | Liest positiv, wenn |
+| --- | --- | --- |
+| X | von der Mitte der Platine weg von USB-C | die Kante +Y nach unten geht (der Winkel um X) |
+| Y | die rechte Kante, vom Bildschirm aus gesehen mit USB-C unten | das Ende mit USB-C nach unten geht (der Winkel um Y) |
+| Z | aus der Rückseite, weg vom Bildschirm | kein Winkel: Eine Drehung um sie lässt die Schwerkraft, wie sie ist |
+
+Lege das Modul flach auf das Ruder, eine Achse entlang des Scharniers, und
+wähle diese Achse in den beiden Einstellungen unten.
 
 ### Die zwei Einstellungen der Achse
 
@@ -97,7 +124,7 @@ in [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/
 
 Das Panel nutzt diese Operationen noch nicht.
 
-## Die Kalibrierplatten
+## Die Kalibrierplatte
 
 Eine gedruckte Platte hält Modul, Gehäuse und Klammer in jeder der 6
 Lagen von KALIBRIEREN ([KALIBRIEREN](Nodes-round-de.md#kalibrieren)). Sie
@@ -105,18 +132,16 @@ liegt mit der Unterseite auf dem Tisch. Jede Mulde nimmt das ganze Modul
 in der einen Lage auf, die ihr Schritt verlangt, den Boden parallel zur
 Unterseite, mit Nummer und Name des Schritts graviert, wie der
 Bildschirm des Moduls sie zeigt. Eine Griffmulde an jedem Ende hebt das
-Modul heraus. Beide werden mit der Unterseite nach unten in PETG
-(Polyethylenterephthalat-Glykol) gedruckt, ohne Stützen.
+Modul heraus. Sie wird mit der Unterseite nach unten in PETG gedruckt, ohne
+Stützen.
 
 | Platte | Modul | Größe (mm) | Dateien |
 |---|---|---|---|
 | `lcd185_cal_plate` | das 1.85 in `lcd185_case` mit seiner Klammer | 172,8 x 180,2 x 20,0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
-| `c6lcd147_cal_plate` | das C6-1.47 in `c6lcd147_case` mit seiner Klammer | 153,6 x 145,3 x 20,0 | [STEP](../hardware/mechanical/models/casing/c6lcd147_cal_plate.step), [STL](../hardware/mechanical/models/casing/c6lcd147_cal_plate.stl) |
 
 | | |
 |---|---|
 | ![lcd185_cal_plate](../hardware/mechanical/renders/casing/lcd185_cal_plate_top.png) | ![lcd185_cal_plate mit dem Modul](../hardware/mechanical/renders/casing/lcd185_cal_plate_node.png) |
-| ![c6lcd147_cal_plate](../hardware/mechanical/renders/casing/c6lcd147_cal_plate_top.png) | ![c6lcd147_cal_plate mit dem Modul](../hardware/mechanical/renders/casing/c6lcd147_cal_plate_node.png) |
 
 ## Das Aufwärmen
 

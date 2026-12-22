@@ -1,17 +1,13 @@
 /**
  * @file node_ws185_pwr.c
- * @brief The touch-face boards' power in both roles (node.h): the key,
+ * @brief The touch-face board's power in both roles (node.h): the key,
  *        the backlight's dimming, AUTO OFF, the low-cell cutoff and the
  *        off.  The decisions are shared/ncore's (ncore_latch.h); this file
  *        reads the key, applies the backlight, ends the link and releases
- *        the latch, or on a board without one goes into deep sleep.
+ *        the latch.
  *
  * The Waveshare ESP32-S3-Touch-LCD-1.85: the PWR key (IO6), the latch on
- * IO7, as below.  The Waveshare ESP32-C6-Touch-LCD-1.47 has no latch and
- * no power key (nc_board_c6147.h): its BOOT key (GPIO9, low while pressed)
- * is the latch's key, and its off is deep sleep with no wake source: the
- * RST key starts it again, on the cell and on USB alike, so it never shows
- * ON USB.
+ * IO7, as below.
  *
  * The `latch` task steps every NCORE_LATCH_STEP_MS (20ms) with the key
  * (IO6, low while pressed), the link, the console's hold, a running
@@ -51,7 +47,6 @@
 
 #include "driver/gpio.h"
 #include "esp_console.h"
-#include "esp_sleep.h"
 #include "esp_log.h"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
@@ -141,34 +136,8 @@ static void log_off(ncore_lcause_t c)
              : c == NCORE_LC_AUTO ? "AUTO OFF ran out"
              : c == NCORE_LC_KEY ? "the key's choice"
                                  : "OFF from the panel or the console",
-             NC_BOARD_LATCH ? "the latch released, on the cell the board"
-                              " goes dark"
-                            : "deep sleep, the RST key starts the node");
+             "the latch released, on the cell the board goes dark");
 }
-
-#if !NC_BOARD_LATCH
-/** @brief Time for the disconnect to reach the central before the sleep,
- *         ms. */
-#define SLEEP_STOP_MS 200u
-
-/**
- * @brief The off of a board without a latch: the backlight dark, the link
- *        ended, the role's sensor and the board's parts at their lowest
- *        current, deep sleep with no
- *        wake source.  Does not return.
- */
-static void sleep_off(void)
-{
-    nc_lcd_backlight(0u);
-    node_ble_stop();
-    vTaskDelay(pdMS_TO_TICKS(SLEEP_STOP_MS));
-    node_role->sleep();
-#if CONFIG_RCNODE_BOARD_C6147
-    node_board_sleep();
-#endif
-    esp_deep_sleep_start();
-}
-#endif
 
 /**
  * @brief The `latch` task.
@@ -213,11 +182,7 @@ static void latch_task(void *arg)
         if (out.release) {
             log_off(ncore_latch_cause(&l));
             node_strip_off();   /* the all-off frame, sent and waited for */
-#if NC_BOARD_LATCH
             nc_power_release();
-#else
-            sleep_off();        /* does not return */
-#endif
         }
         if (out.msg == NCORE_LM_ON_USB && was != NCORE_LM_ON_USB) {
             ESP_LOGW(TAG, "still running 500ms after the release: on USB,"

@@ -298,7 +298,6 @@ test('every unknown of the data is a check entry of kind unknown', () => {
       ...['ZV5', 'ZV3', 'ZG', 'ZSDA', 'ZSCL'].map((id) => [`pnode.${id}`, { pnodeBoard: 'c6zero' }]),
       ...['DV5', 'DVIN', 'DV3', 'DG', 'DSDA', 'DSCL'].map((id) => [`pnode.${id}`, { pnodeBoard: 'es3c28p' }]),
       ...['RSCL', 'RSDA', 'RV3', 'RG'].map((id) => [`pnode.${id}`, { pnodeBoard: 'ws185' }]),
-      ...['CSCL', 'CSDA', 'CV3', 'CG'].map((id) => [`pnode.${id}`, { pnodeBoard: 'c6147' }]),
     ],
   );
 });

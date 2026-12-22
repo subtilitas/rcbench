@@ -12,10 +12,10 @@ import { OPTION_VALUES } from '../../resolve.ts';
 
 /**
  * The INA228 is read over the sensor bus and no node is in the setup: the
- * options of the power node and the angle node keep their defaults in every
- * walk except the node walks, which set them.
+ * options of the power node keep their defaults in every walk except the node
+ * walks, which set them.
  */
-export const NODE_DEFAULT = { inaSource: 'wired', pnodeBoard: 'c6zero', anodeBoard: 'ws185a' } as const;
+export const NODE_DEFAULT = { inaSource: 'wired', pnodeBoard: 'c6zero' } as const;
 
 /** A space with more cases than this is sampled, not enumerated. */
 export const CASE_LIMIT = 200_000;
@@ -43,14 +43,13 @@ export const INA_OPTION_SETS: ReadonlyArray<Options> = optionSets('ina3221').fil
 
 /**
  * The option combinations with INA228 source NODE: every board of the power
- * node and of the angle node under both INA228 boards and both ESC powers, on
- * the pads, the phase tap as the beep source. 32 of the 1024 combinations of
- * the node options and the others; the sample draws from them.
+ * node under both INA228 boards and both ESC powers, on the pads, the phase
+ * tap as the beep source. 12 of the 192 combinations of the node options and
+ * the others; the sample draws from them.
  */
 export const NODE_SAMPLE_SETS: ReadonlyArray<Options> = OPTION_VALUES.pnodeBoard.flatMap((pnodeBoard) =>
-  OPTION_VALUES.anodeBoard.flatMap((anodeBoard) =>
-    OPTION_SETS.filter((o) => o.connection === 'pads' && o.servoPower === 'external')
-      .map((o) => ({ ...o, inaSource: 'node' as const, pnodeBoard, anodeBoard }))));
+  OPTION_SETS.filter((o) => o.connection === 'pads' && o.servoPower === 'external')
+    .map((o) => ({ ...o, inaSource: 'node' as const, pnodeBoard })));
 
 /** The option combinations the sample draws from: the combinations of the walks, the INA3221 as the beep source and the node sets. */
 export const SAMPLE_OPTION_SETS: ReadonlyArray<Options> = [...OPTION_SETS, ...optionSets('ina3221'), ...NODE_SAMPLE_SETS];

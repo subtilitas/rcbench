@@ -361,12 +361,14 @@ TEST_CASE(the_ws185_and_the_display_node_images_do_not_cross)
                                BLEOTA_KIND_DIAL_K518), BLEOTA_E_KIND);
 }
 
-TEST_CASE(the_c6147_image_is_its_own_kind_on_the_c6)
+TEST_CASE(kind_7_stays_the_discontinued_c6147s)
 {
     uint8_t c6147[BLEOTA_HEAD_LEN];
     uint8_t c6[BLEOTA_HEAD_LEN];
     test_head_write(c6147, TEST_CHIP_C6, BLEOTA_KIND_NODE_C6147);
     test_head_write(c6, TEST_CHIP_C6, BLEOTA_KIND_NODE_POWER);
+    /* The number is reserved: a node in use takes this kind and no other,
+     * and no other board's image has it. */
     CHECK_EQ(BLEOTA_KIND_NODE_C6147, 7u);
     CHECK_EQ(BLEOTA_KIND_MAX, BLEOTA_KIND_NODE_C6147);
     CHECK_EQ(bleota_head_check(c6147, sizeof c6147, TEST_CHIP_C6,
@@ -438,7 +440,7 @@ int main(void)
     RUN(the_chunk_fills_the_mtu_up_to_240_bytes);
     RUN(random_writes_decode_only_to_their_own_bytes);
     RUN(the_ws185_and_the_display_node_images_do_not_cross);
-    RUN(the_c6147_image_is_its_own_kind_on_the_c6);
+    RUN(kind_7_stays_the_discontinued_c6147s);
     RUN(the_head_check_takes_only_this_chip_and_this_role);
     RUN(the_c6_and_s3_power_images_do_not_cross);
     return test_summary("bleota");

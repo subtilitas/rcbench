@@ -5,18 +5,16 @@
  *        (panel_devimg.h), the `blec` task's update client, and the
  *        frame's rows of UPDATES' devices' page.
  *
- * Three rows, six images: the power node's row sends the image of the
+ * Three rows, five images: the power node's row sends the image of the
  * board its INFO names, the ESP32-C6-Zero's (BLEOTA_KIND_NODE_POWER), the
- * ES3C28P display node's (BLEOTA_KIND_NODE_POWER_S3), the 1.85 node's
- * (BLEOTA_KIND_NODE_WS185) or the C6-1.47 node's (BLEOTA_KIND_NODE_C6147),
- * chosen by devimg_pnode_image() and held to that board by devimg_fits()
- * before the first byte goes out.  The row, its step, the band's lines
- * and the console name the board of the image it sends
- * (upd_dev_board_of(), upd_dev_name()).  A node that names its image
- * kind in CONFIG gets that kind's image on either node row
- * (devimg_node_image()): a C6 node switched to the other role
- * (ncore_role.h) keeps the image it was built as, and BLE OTA refuses any
- * other kind.
+ * ES3C28P display node's (BLEOTA_KIND_NODE_POWER_S3) or the 1.85 node's
+ * (BLEOTA_KIND_NODE_WS185), chosen by devimg_pnode_image() and held to that
+ * board by devimg_fits() before the first byte goes out.  The row, its step,
+ * the band's lines and the console name the board of the image it sends
+ * (upd_dev_board_of(), upd_dev_name()).  A node that names its image kind in
+ * CONFIG gets that kind's image on either node row (devimg_node_image()): a C6
+ * node switched to the other role (ncore_role.h) keeps the image it was built
+ * as, and BLE OTA refuses any other kind.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -91,7 +89,6 @@ static carried_t s_img[DEVIMG_COUNT] = {
     [DEVIMG_PNODE_S3] = { .word = "display node" },
     [DEVIMG_DIAL_K518] = { .word = "Dial K518" },
     [DEVIMG_NODE_WS185] = { .word = "1.85 node" },
-    [DEVIMG_NODE_C6147] = { .word = "C6-1.47 node" },
 };
 
 /**

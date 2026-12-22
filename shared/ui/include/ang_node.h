@@ -22,9 +22,9 @@
  *   each drop without a scan, after the central's backoff.
  * - Frames count only from a node whose INFO, read once after each
  *   subscribe, names RCNODE_PROTO, the angle role and the board
- *   RCNODE_BOARD_WS185 (3) or RCNODE_BOARD_C6147 (4), the boards with the
- *   role.  INFO of another
- *   board reads ANG_LINK_BOARD and its frames are dropped.
+ *   RCNODE_BOARD_WS185 (3) or RCNODE_BOARD_C6147 (4, discontinued; its
+ *   nodes in use keep working).  INFO of another board reads ANG_LINK_BOARD
+ *   and its frames are dropped.
  * - The node's battery and firmware come from the STATUS packets it sends
  *   on STREAM beside its frames.
  * - ZERO (ang_node_zero()) takes the last fresh frame's angles as the

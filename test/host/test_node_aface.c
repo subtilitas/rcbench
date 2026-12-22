@@ -4,10 +4,9 @@
  * full scale and I2C SCAN line (node_rface.c): the rules the screens
  * (node_bui*.c) show and step through.
  *
- * The failures this is about: a travel off by a tenth of a mm; a LENGTH
- * step that skips 10mm or runs past 500mm; a stored setting outside its
- * choices that the screens show; a CALIBRATE step named for an edge the
- * board's screen does not show at that place.
+ * The failures this is about: a travel off by a tenth of a mm; a stored
+ * setting outside its choices that the screens show; a CALIBRATE step
+ * named for an edge the board's screen does not show at that place.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -32,23 +31,6 @@ TEST_CASE(the_travel_is_length_times_sine_rounded_to_a_tenth)
     CHECK_EQ(naf_edge_mm10(30.0f, 9u), 0);
     CHECK_EQ(naf_edge_mm10(30.0f, 0u), 0);
     CHECK_EQ(naf_edge_mm10(NAN, 60u), 0);
-}
-
-/** @brief LENGTH is 0 or 10 to 500mm: 1mm steps to 100mm, 5mm above. */
-TEST_CASE(length_is_0_or_10_to_500mm_by_1mm_then_5mm)
-{
-    CHECK_EQ(naf_len_turn(0u, 1), 10u);
-    CHECK_EQ(naf_len_turn(10u, -1), 0u);
-    CHECK_EQ(naf_len_turn(0u, -3), 0u);
-    CHECK_EQ(naf_len_turn(55u, 5), 60u);
-    CHECK_EQ(naf_len_turn(99u, 1), 100u);
-    CHECK_EQ(naf_len_turn(100u, 1), 105u);
-    CHECK_EQ(naf_len_turn(105u, -1), 100u);
-    CHECK_EQ(naf_len_turn(100u, -1), 99u);
-    CHECK_EQ(naf_len_turn(103u, -1), 100u);
-    CHECK_EQ(naf_len_turn(495u, 3), 500u);
-    CHECK_EQ(naf_len_turn(0u, 1000), 500u);
-    CHECK_EQ(naf_len_turn(500u, -1000), 0u);
 }
 
 /** @brief A stored setting outside its choices reads as the default. */
@@ -83,41 +65,21 @@ TEST_CASE(stored_settings_out_of_their_choices_read_as_the_defaults)
 }
 
 /** @brief CALIBRATE's edges are named seen from the screen with USB-C at
- *  the bottom on every board, upright and turned; each step's pose stays. */
+ *  the bottom. */
 TEST_CASE(calibrate_names_the_edges_with_usb_c_down)
 {
     /* Step 5 takes node +Y down (acc_cal face 3), step 6 +Y up (face 2).
-     * USB-C at the bottom, node +Y is the right edge on the 1.85 and on
-     * the C6-1.47: +Y down lifts the left edge. */
+     * USB-C at the bottom, node +Y is the right edge: +Y down lifts the
+     * left edge. */
     CHECK_EQ(naf_cal_face(4u), 3);
     CHECK_EQ(naf_cal_face(5u), 2);
-    CHECK_EQ(naf_cal_name(0u, NST_TURN_NONE), DIAL_N_FACE_SCREEN_UP);
-    CHECK_EQ(naf_cal_name(1u, NST_TURN_NONE), DIAL_N_FACE_SCREEN_DOWN);
-    CHECK_EQ(naf_cal_name(2u, NST_TURN_NONE), DIAL_N_FACE_USB_UP);
-    CHECK_EQ(naf_cal_name(3u, NST_TURN_NONE), DIAL_N_FACE_USB_DOWN);
-    CHECK_EQ(naf_cal_name(4u, NST_TURN_NONE), DIAL_N_FACE_LEFT_UP);
-    CHECK_EQ(naf_cal_name(5u, NST_TURN_NONE), DIAL_N_FACE_RIGHT_UP);
-    CHECK_EQ(naf_cal_name(NAF_CAL_STEPS, NST_TURN_NONE), DIAL_N_RESULT);
-    CHECK_EQ(naf_cal_name(NAF_CAL_STEPS, NST_TURN_LEFT), DIAL_N_RESULT);
-    /* Turned with USB-C at the left, +Y is the bottom edge: step 5 lifts
-     * the top one.  With USB-C at the right, the other way round. */
-    CHECK_EQ(naf_cal_name(4u, NST_TURN_LEFT), DIAL_N_FACE_TOP_UP);
-    CHECK_EQ(naf_cal_name(5u, NST_TURN_LEFT), DIAL_N_FACE_BOTTOM_UP);
-    CHECK_EQ(naf_cal_name(1u, NST_TURN_LEFT), DIAL_N_FACE_SCREEN_DOWN);
-    CHECK_EQ(naf_cal_name(3u, NST_TURN_LEFT), DIAL_N_FACE_USB_DOWN);
-    CHECK_EQ(naf_cal_name(4u, NST_TURN_RIGHT), DIAL_N_FACE_BOTTOM_UP);
-    CHECK_EQ(naf_cal_name(5u, NST_TURN_RIGHT), DIAL_N_FACE_TOP_UP);
-    CHECK_EQ(naf_cal_name(2u, NST_TURN_RIGHT), DIAL_N_FACE_USB_UP);
-    /* USB-C at the bottom names them as PORTRAIT does: the names' own
-     * frame. */
-    for (unsigned k = 0u; k <= NAF_CAL_STEPS; ++k) {
-        CHECK_EQ(naf_cal_name(k, NST_TURN_BOTTOM),
-                 naf_cal_name(k, NST_TURN_NONE));
-    }
-    /* A turn out of range reads as upright. */
-    CHECK_EQ(naf_cal_name(4u, NST_TURN_N), DIAL_N_FACE_LEFT_UP);
-    CHECK_EQ(naf_cal_name(5u, NST_TURN_N), DIAL_N_FACE_RIGHT_UP);
-    CHECK_EQ(naf_cal_name(4u, 0xFFu), DIAL_N_FACE_LEFT_UP);
+    CHECK_EQ(naf_cal_name(0u), DIAL_N_FACE_SCREEN_UP);
+    CHECK_EQ(naf_cal_name(1u), DIAL_N_FACE_SCREEN_DOWN);
+    CHECK_EQ(naf_cal_name(2u), DIAL_N_FACE_USB_UP);
+    CHECK_EQ(naf_cal_name(3u), DIAL_N_FACE_USB_DOWN);
+    CHECK_EQ(naf_cal_name(4u), DIAL_N_FACE_LEFT_UP);
+    CHECK_EQ(naf_cal_name(5u), DIAL_N_FACE_RIGHT_UP);
+    CHECK_EQ(naf_cal_name(NAF_CAL_STEPS), DIAL_N_RESULT);
 }
 
 /** @brief A direction in the plane of the screen as the viewer reads it:
@@ -144,7 +106,7 @@ static vec3_t cross(vec3_t a, vec3_t b)
  *        2k + 0 wants node axis k up (+1g), 2k + 1 down (acc_cal.h).
  * @param step the step
  * @param usb  where USB-C points on the screen as held: { 0, 1, 0 } top,
- *             { 0, -1, 0 } bottom, { -1, 0, 0 } left, { 1, 0, 0 } right
+ *             { 0, -1, 0 } bottom
  * @return the name of the side that points up
  */
 static dial_text_id_t lifted(unsigned step, vec3_t usb)
@@ -166,29 +128,21 @@ static dial_text_id_t lifted(unsigned step, vec3_t usb)
     if (up.x == -usb.x && up.y == -usb.y) {
         return DIAL_N_FACE_USB_DOWN;
     }
-    return up.x < 0 ? DIAL_N_FACE_LEFT_UP : up.x > 0 ? DIAL_N_FACE_RIGHT_UP
-           : up.y > 0 ? DIAL_N_FACE_TOP_UP : DIAL_N_FACE_BOTTOM_UP;
+    return up.x < 0 ? DIAL_N_FACE_LEFT_UP : DIAL_N_FACE_RIGHT_UP;
 }
 
-/** @brief Each step's name is the side the step's gravity check lifts as
- *  the screen reads: turned, the edge on top or at the bottom of the
- *  picture; in portrait, the edge left or right with USB-C at the
- *  bottom: as the picture reads with USB-C at the bottom, mirrored in the
- *  picture with USB-C at the top. */
-TEST_CASE(calibrate_names_follow_the_lifted_side_per_turn)
+/** @brief Each step's name is the side the step's gravity check lifts, the
+ *  edge left or right with USB-C at the bottom: as the picture reads with
+ *  USB-C at the bottom, mirrored in the picture with USB-C at the top. */
+TEST_CASE(calibrate_names_follow_the_lifted_side)
 {
     const vec3_t top = { 0, 1, 0 };
     const vec3_t bottom = { 0, -1, 0 };
-    const vec3_t left = { -1, 0, 0 };
-    const vec3_t right = { 1, 0, 0 };
     for (unsigned k = 0u; k < NAF_CAL_STEPS; ++k) {
-        CHECK_EQ(naf_cal_name(k, NST_TURN_LEFT), lifted(k, left));
-        CHECK_EQ(naf_cal_name(k, NST_TURN_RIGHT), lifted(k, right));
-        CHECK_EQ(naf_cal_name(k, NST_TURN_NONE), lifted(k, bottom));
-        CHECK_EQ(naf_cal_name(k, NST_TURN_BOTTOM), lifted(k, bottom));
+        CHECK_EQ(naf_cal_name(k), lifted(k, bottom));
     }
-    /* Portrait as the picture reads, USB-C at the top: steps 5 and 6 lift
-     * the right and the left edge, the names say LEFT and RIGHT. */
+    /* USB-C at the top: steps 5 and 6 lift the right and the left edge of
+     * the picture, the names say LEFT and RIGHT. */
     CHECK_EQ(lifted(4u, top), DIAL_N_FACE_RIGHT_UP);
     CHECK_EQ(lifted(5u, top), DIAL_N_FACE_LEFT_UP);
     CHECK_EQ(lifted(2u, top), DIAL_N_FACE_USB_UP);
@@ -215,10 +169,9 @@ TEST_CASE(full_scale_and_scan_lines)
 int main(void)
 {
     RUN(the_travel_is_length_times_sine_rounded_to_a_tenth);
-    RUN(length_is_0_or_10_to_500mm_by_1mm_then_5mm);
     RUN(stored_settings_out_of_their_choices_read_as_the_defaults);
     RUN(calibrate_names_the_edges_with_usb_c_down);
-    RUN(calibrate_names_follow_the_lifted_side_per_turn);
+    RUN(calibrate_names_follow_the_lifted_side);
     RUN(full_scale_and_scan_lines);
     return test_summary("node_aface");
 }

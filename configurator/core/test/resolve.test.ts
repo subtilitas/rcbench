@@ -70,7 +70,7 @@ test('the exported tables are frozen: a write by a caller throws and changes no 
   // The arrays of a setup are its own.
   before.wires.length = 0;
   before.options[0]!.value = 'osoyoo';
-  assert.deepEqual(DEFAULT_OPTIONS, { connection: 'pads', ina228Board: 'matek', escPower: 'battery', servoPower: 'external', stickBeep: 'tap', servoPort: 'outputs', inaSource: 'wired', pnodeBoard: 'c6zero', anodeBoard: 'ws185a' });
+  assert.deepEqual(DEFAULT_OPTIONS, { connection: 'pads', ina228Board: 'matek', escPower: 'battery', servoPower: 'external', stickBeep: 'tap', servoPort: 'outputs', inaSource: 'wired', pnodeBoard: 'c6zero' });
   const after = resolve(CATALOGUE, select(['esc']));
   assert.deepEqual(after.wires.map((w) => w.n), [1, 2, 3, 4, 11, 12, 13, 14, 15]);
   assert.equal(after.options[0]!.value, 'pads');
@@ -80,7 +80,7 @@ test('the exported tables are frozen: a write by a caller throws and changes no 
 test('the index exports the catalogue, the resolver and the default options', () => {
   assert.equal(core.CATALOGUE, CATALOGUE);
   assert.equal(core.resolve, resolve);
-  assert.deepEqual(core.DEFAULT_OPTIONS, { connection: 'pads', ina228Board: 'matek', escPower: 'battery', servoPower: 'external', stickBeep: 'tap', servoPort: 'outputs', inaSource: 'wired', pnodeBoard: 'c6zero', anodeBoard: 'ws185a' });
+  assert.deepEqual(core.DEFAULT_OPTIONS, { connection: 'pads', ina228Board: 'matek', escPower: 'battery', servoPower: 'external', stickBeep: 'tap', servoPort: 'outputs', inaSource: 'wired', pnodeBoard: 'c6zero' });
   for (const key of OPTION_KEYS) assert.equal(OPTION_VALUES[key][0], DEFAULT_OPTIONS[key]);
 });
 
@@ -119,7 +119,6 @@ test('empty selection: the locked parts and the wires 1 to 4', () => {
     { key: 'servoPort', value: 'outputs', visible: false, forcedBy: null },
     { key: 'inaSource', value: 'wired', visible: false, forcedBy: null },
     { key: 'pnodeBoard', value: 'c6zero', visible: false, forcedBy: null },
-    { key: 'anodeBoard', value: 'ws185a', visible: false, forcedBy: null },
   ]);
   // The logic has its power source; no test object is connected.
   assert.deepEqual(setup.power.map((p) => [p.source.id, p.used]), [['usb', true]]);
@@ -850,9 +849,9 @@ test('the resolver changes neither the catalogue nor the selection', () => {
   assert.deepEqual(first, second);
   assert.notEqual(first, second);
   assert.notEqual(first.parts, second.parts);
-  assert.deepEqual(selection.options, { connection: 'pads', ina228Board: 'matek', escPower: 'battery', servoPower: 'external', stickBeep: 'tap', servoPort: 'outputs', inaSource: 'wired', pnodeBoard: 'c6zero', anodeBoard: 'ws185a' });
+  assert.deepEqual(selection.options, { connection: 'pads', ina228Board: 'matek', escPower: 'battery', servoPower: 'external', stickBeep: 'tap', servoPort: 'outputs', inaSource: 'wired', pnodeBoard: 'c6zero' });
   // DEFAULT_OPTIONS is not the object the resolver writes forced values into.
-  assert.deepEqual(DEFAULT_OPTIONS, { connection: 'pads', ina228Board: 'matek', escPower: 'battery', servoPower: 'external', stickBeep: 'tap', servoPort: 'outputs', inaSource: 'wired', pnodeBoard: 'c6zero', anodeBoard: 'ws185a' });
+  assert.deepEqual(DEFAULT_OPTIONS, { connection: 'pads', ina228Board: 'matek', escPower: 'battery', servoPower: 'external', stickBeep: 'tap', servoPort: 'outputs', inaSource: 'wired', pnodeBoard: 'c6zero' });
 });
 
 test('output is in catalogue order for any input order', () => {
@@ -881,7 +880,6 @@ test('an empty catalogue resolves to an empty setup', () => {
       { key: 'servoPort', value: 'outputs', visible: false, forcedBy: null },
       { key: 'inaSource', value: 'wired', visible: false, forcedBy: null },
       { key: 'pnodeBoard', value: 'c6zero', visible: false, forcedBy: null },
-      { key: 'anodeBoard', value: 'ws185a', visible: false, forcedBy: null },
     ],
   });
 });

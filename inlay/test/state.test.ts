@@ -28,7 +28,7 @@ test('a hash without a box is no design', () => {
 });
 
 test('values are clamped and unknown elements dropped', () => {
-  const s = decode('#box=5,5000,60&floor=99&wall=0&e=nothing,1,1,0,,,,;rect,10,10,0,,1,9999,0;circle,,,5,,,,;bench,1,')!;
+  const s = decode('#box=5,5000,60&floor=99&wall=0&e=nothing,1,1,0,,,,;c6147,60,60,0,,,,;rect,10,10,0,,1,9999,0;circle,,,5,,,,;bench,1,')!;
   assert.deepEqual([s.w, s.l, s.h, s.floor, s.wall], [50, 1000, 60, 20, 1]);
   assert.deepEqual(s.elems.map((e) => e.kind), ['rect', 'circle', 'bench']);
   assert.equal(s.elems[0]?.w, 5);
@@ -40,12 +40,12 @@ test('values are clamped and unknown elements dropped', () => {
 
 test('an element count change keeps placed elements and removes tray ones first', () => {
   const s = defaultState();
-  setCount(s, 'c6147', 3);
+  setCount(s, 'balance_node', 3);
   s.elems[0]!.x = 50; s.elems[0]!.y = 50;
-  setCount(s, 'c6147', 1);
+  setCount(s, 'balance_node', 1);
   assert.equal(s.elems.length, 1);
   assert.equal(s.elems[0]?.x, 50);
-  setCount(s, 'c6147', 0);
+  setCount(s, 'balance_node', 0);
   assert.equal(s.elems.length, 0);
 });
 

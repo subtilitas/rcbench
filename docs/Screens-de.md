@@ -8385,8 +8385,7 @@ und seine Berichte werden nicht übernommen.
 ![WIRELESS auf dem WINKELMODUL-Eintrag](img/de/setup-wireless-ang.png)
 
 Der WINKELMODUL-Eintrag verbindet das Winkelmodul, ein Waveshare
-ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP32-C6-Touch-LCD-1.47 in
-seiner Rolle ANGLE, das die Winkel eines Ruders um seine X- und Y-Achse aus
+ESP32-S3-Touch-LCD-1.85 in seiner Rolle ANGLE, das die Winkel eines Ruders um seine X- und Y-Achse aus
 seinem Beschleunigungssensor alle 20ms sendet
 ([Sensormodul](Nodes-angle-de.md)). Der Eintrag zeigt die
 Winkel; die Servoläufe lesen sie mit WINKELQUELLE NODE
@@ -8418,7 +8417,7 @@ Einstellungen unter den Live-Zeilen auf ihre Vorgaben zurück; das gebundene
 Modul bleibt. Binden, Lösen und Winkelmodul AUS vergessen den Nullpunkt.
 Ein Modul, dessen INFO eine andere Rolle oder ein anderes Protokoll nennt,
 zeigt `ROLLE r, PROTOKOLL p`, einer, der die Rolle Winkel auf einer anderen
-Platine als der 1.85 (Platine 3) oder der C6-1.47 (Platine 4) nennt,
+Platine als der 1.85 (Platine 3) oder dem eingestellten C6-1.47 (Platine 4) nennt,
 `PLATINE b: KEIN WINKEL`, und die Frames beider werden nicht übernommen.
 
 Das Panel sendet die LÄNGE der RUDER-Aufgabe (10 bis 500mm) an das
@@ -10014,7 +10013,6 @@ anbieten:
 | AUSWUCHTMODUL | `rcbench-node-bal-<Version>.bin` | 1.572.864 |
 | ANZEIGEMODUL, der Schritt LEISTUNGSMODUL, solange das gebundene Leistungsmodul das Anzeigemodul ES3C28P ist | `rcbench-node-display-<Version>.bin` | 1.572.864 |
 | 1.85-MODUL, der Schritt LEISTUNGSMODUL, solange das gebundene Leistungsmodul das Waveshare ESP32-S3-Touch-LCD-1.85 ist (Board 3) | `rcbench-node-ws185-<Version>.bin` | 1.572.864 |
-| C6-1.47-MODUL, der Schritt LEISTUNGSMODUL, solange das gebundene Leistungsmodul das Waveshare ESP32-C6-Touch-LCD-1.47 ist (Board 4) | `rcbench-node-c6147-<Version>.bin` | 1.572.864 |
 
 Das Halten eines Schritts nimmt das Image von einer von drei Stellen, und
 die Karte nennt die Datei und die Stelle:
@@ -10194,8 +10192,7 @@ Beschriftung dieser Zeile.
 
 Die Seite bedeckt EINZELNE UPDATES. Sie hat eine Zeile je Gerät, bei
 y 24, 104 und 184 im Körper: DIAL-FIRMWARE, LEISTUNGSMODUL-FIRMWARE
-(ANZEIGEMODUL-FIRMWARE, 1.85-MODUL-FIRMWARE oder
-C6-1.47-MODUL-FIRMWARE, solange das gebundene Leistungsmodul dieses
+(ANZEIGEMODUL-FIRMWARE oder 1.85-MODUL-FIRMWARE, solange das gebundene Leistungsmodul dieses
 Board ist) und AUSWUCHTMODUL-FIRMWARE, darunter bei y 264 die
 Zeile DRUCKERDATEIEN ([Druckerdateien](Printers-de.md#druckerdateien-eines-release)). Überschrift und
 Zeile nehmen 496px ab x 16 ein, das Halten 480 x 56px ab x 528. Ein Hinweis unter den Zeilen sagt, wie
@@ -10321,17 +10318,14 @@ LE](Nodes-de.md#update-über-bluetooth-le).
 Die Zeile des Leistungsmoduls sendet das Image des Boards, das INFO des
 Moduls nennt (Feld `board`): `rcbench-node-pwr-<Version>.bin` für den
 ESP32-C6-Zero (Board 1), `rcbench-node-display-<Version>.bin` für das
-Anzeigemodul ES3C28P (Board 2), `rcbench-node-ws185-<Version>.bin` für das
-Waveshare ESP32-S3-Touch-LCD-1.85 (Board 3) und
-`rcbench-node-c6147-<Version>.bin` für das Waveshare ESP32-C6-Touch-LCD-1.47
-(Board 4). Die Zeile nennt das Board des Image, das sie sendet:
+Anzeigemodul ES3C28P (Board 2) und `rcbench-node-ws185-<Version>.bin` für
+das Waveshare ESP32-S3-Touch-LCD-1.85 (Board 3). Die Zeile nennt das Board des Image, das sie sendet:
 
 | Image | Überschrift | Zeile | Schritt | Band |
 | --- | --- | --- | --- | --- |
 | `rcbench-node-pwr-<Version>.bin` | `LEISTUNGSMODUL-FIRMWARE` | `Modul: 0.23.18. Release: 0.24.1-rc6.` | `LEISTUNGSMODUL` | `Leistungsmodul` |
 | `rcbench-node-display-<Version>.bin` | `ANZEIGEMODUL-FIRMWARE` | `Anzeigemodul: 0.23.18. Release: 0.24.1-rc6.` | `ANZEIGEMODUL` | `Anzeigemodul` |
 | `rcbench-node-ws185-<Version>.bin` | `1.85-MODUL-FIRMWARE` | `1.85-Modul: 0.23.18. Release: 0.24.1-rc6.` | `1.85-MODUL` | `1.85-Modul` |
-| `rcbench-node-c6147-<Version>.bin` | `C6-1.47-MODUL-FIRMWARE` | `C6-1.47: 0.23.18. Release: 0.24.1-rc6.` | `C6-1.47-MODUL` | `C6-1.47-Modul` |
 
 Die Konsole des Panels nennt dieselben Boards auf Englisch. Das
 Halten, seine Beschriftungen und die BOOT-Frage (IO0 am Anzeigemodul)
@@ -10339,7 +10333,7 @@ sind die des Leistungsmoduls. Vor dem ersten Byte hält das Panel das
 Image gegen Chip und Update-Art dieses Boards; passt es nicht, endet das
 Update mit `Anzeigemodul-Update abgebrochen: Image für eine andere
 Platine. Vorherige Firmware läuft.` Ein Board, für das es kein Image
-gibt, zeigt `KEINE FIRMWARE`, und ein Tippen auf das Halten sagt `Dieses
+gibt, darunter das eingestellte C6-1.47 (Board 4), zeigt `KEINE FIRMWARE`, und ein Tippen auf das Halten sagt `Dieses
 Release enthält keine Firmware für dieses Gerät.`
 
 ![Die Seite, während das Leistungsmodul nach seiner BOOT-Taste fragt](img/de/updates-node.png)

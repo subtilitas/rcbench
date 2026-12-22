@@ -70,7 +70,8 @@ static void link_reset(rnode_ctl_t *r, bool up)
 
 /**
  * @brief INFO taken: accepted when it names the protocol, the angle role
- *        and a board with the role (the 1.85 or the C6-1.47).
+ *        and a board with the role: the 1.85, or the discontinued C6-1.47,
+ *        whose nodes in use send the same frames.
  * @param r      The core.
  * @param i      INFO.
  * @param match  It names RCNODE_PROTO and RCNODE_ROLE_ANGLE.

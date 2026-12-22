@@ -2,19 +2,15 @@
  * @file node_aface.h
  * @brief The angle role's settings, readings and CALIBRATE's steps for the
  *        touch-face boards' screens (node_bui.h), without hardware: NODE
- *        AXIS, LENGTH and its steps, ARC SCALE, AUTO OFF and DIM AFTER, the
- *        trailing edge's travel LENGTH x sin(angle), the 6 faces of
- *        CALIBRATE and their names, turned with the screen, and the rows'
- *        names and values.  Pure C, under the host suite (test_node_bui,
- *        test_node_bui_nav).
+ *        AXIS, LENGTH, ARC SCALE, AUTO OFF and DIM AFTER, the trailing
+ *        edge's travel LENGTH x sin(angle), the 6 faces of CALIBRATE and
+ *        their names, and the rows' names and values.  Pure C, under the host
+ *        suite (test_node_bui, test_node_bui_nav).
  *
  * CALIBRATE.  The 6 faces in the order SCREEN UP, SCREEN DOWN, USB-C UP,
  * USB-C DOWN, LEFT EDGE UP, RIGHT EDGE UP (naf_cal_face()).  The edges
  * are named seen from the screen with USB-C at the bottom, as the node
- * sits in use, on every board: node +Y is the right edge.  TOP EDGE UP and
- * BOTTOM EDGE UP name the two where the screen is turned to landscape
- * (naf_cal_name()'s turn).  Each step takes the same pose of the board in
- * every turn.
+ * sits in use: node +Y is the right edge.
  *
  * Texts: the UI_DIAL_TEXT entries DIAL_N_* of shared/text's table, English
  * or German (RCNODE_LANG_*).
@@ -126,8 +122,6 @@ typedef struct {
     bool     saved;                 /**< the calibration is kept in NVS */
     uint16_t g_mg[NAF_CAL_STEPS];   /**< each face's calibrated |g|, mg,
                                          in the steps' order */
-    uint8_t  turn;                  /**< NST_TURN_* the run draws in, held
-                                         from its start (nb_turn()) */
 } naf_cal_t;
 
 /**
@@ -151,15 +145,6 @@ bool naf_set_mend(naf_set_t *s);
 uint8_t naf_arc_deg(unsigned i);
 
 /**
- * @brief LENGTH moved by detents: 0 and 10 next to each other, 1mm a step
- *        up to 100mm, 5mm a step above, 500mm at most.
- * @param mm the LENGTH
- * @param n  detents, clockwise above 0
- * @return the LENGTH
- */
-uint16_t naf_len_turn(uint16_t mm, int32_t n);
-
-/**
  * @brief The acc_cal face of a CALIBRATE step.
  * @param step 0 to NAF_CAL_STEPS - 1
  * @return acc_cal_face_id_t; -1 for another step
@@ -167,17 +152,12 @@ uint16_t naf_len_turn(uint16_t mm, int32_t n);
 int naf_cal_face(unsigned step);
 
 /**
- * @brief The name of a CALIBRATE step, as the board's edges read on the
- *        screen in a turn.  In portrait the edges of steps 5 and 6 are
- *        named LEFT and RIGHT with USB-C at the bottom, as the picture
- *        reads in NST_TURN_BOTTOM; turned to landscape they
- *        read as the top and the bottom edge (USB-C at the left) or the
- *        bottom and the top edge (USB-C at the right).
+ * @brief The name of a CALIBRATE step.  The edges of steps 5 and 6 are
+ *        named LEFT and RIGHT with USB-C at the bottom.
  * @param step 0 to NAF_CAL_STEPS - 1
- * @param turn NST_TURN_*; another reads as NST_TURN_NONE
  * @return its text; DIAL_N_RESULT for another step
  */
-dial_text_id_t naf_cal_name(unsigned step, uint8_t turn);
+dial_text_id_t naf_cal_name(unsigned step);
 
 /**
  * @brief The trailing edge's travel, LENGTH x sin(angle), in 0.1mm,
@@ -190,7 +170,7 @@ int32_t naf_edge_mm10(float deg, uint16_t len_mm);
 
 /**
  * @brief The words of the ANGLE SETUP rows and values (NODE AXIS, LENGTH,
- *        ARC SCALE, AUTO OFF, DIM AFTER, ORIENTATION, CALIBRATE).
+ *        ARC SCALE, AUTO OFF, DIM AFTER, CALIBRATE).
  * @{ */
 /** @brief NODE AXIS.  @param lang RCNODE_LANG_*  @return the row's name */
 const char *naf_row_axis(uint8_t lang);
@@ -202,9 +182,6 @@ const char *naf_row_arc(uint8_t lang);
 const char *naf_row_auto_off(uint8_t lang);
 /** @brief DIM AFTER.  @param lang RCNODE_LANG_*  @return the row's name */
 const char *naf_row_dim(uint8_t lang);
-/** @brief ORIENTATION.  @param lang RCNODE_LANG_*  @return the row's
- *  name */
-const char *naf_row_turn(uint8_t lang);
 /** @brief CALIBRATE.  @param lang RCNODE_LANG_*  @return the row's name */
 const char *naf_row_cal(uint8_t lang);
 /** @} */
@@ -213,8 +190,7 @@ const char *naf_row_cal(uint8_t lang);
  * @brief A value of the ANGLE SETUP as text.
  * @param lang RCNODE_LANG_*
  * @param kind 'a' NODE AXIS, 'l' LENGTH, 'r' ARC SCALE, 'o' AUTO OFF,
- *             'd' DIM AFTER, 't' ORIENTATION (v: NST_TURN_*), 'c'
- *             CALIBRATE (v: 1 calibrated)
+ *             'd' DIM AFTER, 'c' CALIBRATE (v: 1 calibrated)
  * @param v    the value
  * @param buf  receives the text
  * @param n    its size

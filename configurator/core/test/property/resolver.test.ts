@@ -132,7 +132,6 @@ function assertSetup(catalogue: Catalogue, { selection, where }: Case, random: (
       servoPort: selection.options.servoPort,
       inaSource: selection.options.inaSource,
       pnodeBoard: selection.options.pnodeBoard,
-      anodeBoard: selection.options.anodeBoard,
     },
   };
   assert.deepEqual(resolve(catalogue, mixed), setup, `another input order differs for ${where}`);

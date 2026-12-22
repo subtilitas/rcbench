@@ -241,7 +241,7 @@ def test_every_part_of_every_element_lies_inside_its_outline():
             assert not bad, (f"{spec['id']} {name}: {len(bad)} vertices "
                              f"outside, worst {worst:.2f}mm")
         checked.append(spec["id"])
-    for must in ("angle185", "c6147", "ina228_xt90"):
+    for must in ("angle185", "ina228_xt90"):
         assert must in checked
     assert len(checked) >= len(ic.ELEMENTS) - 1
 

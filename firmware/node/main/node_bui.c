@@ -41,42 +41,6 @@ void nb_init(nb_t *s, const nst_vals_t *vals, uint8_t role, uint8_t offered,
     s->aedit = s->aset;
 }
 
-void nb_turns(nb_t *s, bool on)
-{
-    if (s != NULL) {
-        s->turns = on;
-    }
-}
-
-void nb_frame(nb_t *s, uint8_t geo)
-{
-    if (s != NULL && geo < NUI_GEO_N) {
-        s->geo = geo;
-    }
-}
-
-bool nb_turnable(const nb_t *s)
-{
-    return s != NULL && s->turns
-           && (s->scr == NB_BOOT || s->scr == NB_HOME || s->scr == NB_CAL);
-}
-
-/** @brief ORIENTATION in force where the screen turns.  @param s the state
- *  @return NST_TURN_*; one out of range reads as NST_TURN_NONE */
-static uint8_t turn_set(const nb_t *s)
-{
-    return s->turns && s->vals.turn < NST_TURN_N ? s->vals.turn
-                                                 : (uint8_t)NST_TURN_NONE;
-}
-
-uint8_t nb_turn(const nb_t *s)
-{
-    if (!nb_turnable(s)) {
-        return NST_TURN_NONE;
-    }
-    return s->scr == NB_CAL ? s->cal.turn : turn_set(s);
-}
-
 bool nb_in_setup(const nb_t *s)
 {
     return s != NULL && s->scr >= NB_HUB;
@@ -166,7 +130,6 @@ static nrf_act_t save(nb_t *s, uint32_t now)
 static nrf_act_t cal_start(nb_t *s)
 {
     memset(&s->cal, 0, sizeof s->cal);
-    s->cal.turn = turn_set(s);   /* held until CALIBRATE ends */
     s->scr = NB_CAL;
     return NRF_ACT_CAL;
 }
@@ -245,7 +208,7 @@ static nrf_act_t tap_list(nb_t *s, uint16_t act, uint32_t now)
         return nb_dirty(s) ? save(s, now) : NRF_ACT_NONE;
     }
     uint8_t rows[NB_ROWS];
-    const unsigned n = nb_tile_rows(s, s->tile, rows);
+    const unsigned n = nb_tile_rows(s->tile, rows);
     if (act < NB_A_ROW || act >= NB_A_ROW + n) {
         return NRF_ACT_NONE;
     }
@@ -256,19 +219,9 @@ static nrf_act_t tap_list(nb_t *s, uint16_t act, uint32_t now)
     case NB_RK_KEYS:
         memcpy(s->buf, s->edit.name, sizeof s->buf);
         s->kpage = 0u;
-        s->cur = (uint8_t)strlen(s->buf);
-        s->cur = s->cur >= RCNODE_UNAME_MAX ? (uint8_t)(RCNODE_UNAME_MAX - 1u)
-                                            : s->cur;
         s->scr = NB_KEYS;
         break;
     case NB_RK_PAD:
-        /* The C6-1.47 steps the value in force; the round glass types a
-         * new one. */
-        if (s->geo != NUI_GEO_ROUND) {
-            snprintf(s->buf, sizeof s->buf, "%u",
-                     s->row == NRF_ROW_SHUNT ? (unsigned)s->edit.shunt
-                                             : (unsigned)s->aedit.len_mm);
-        }
         s->scr = NB_PAD;
         break;
     default: {
@@ -301,20 +254,6 @@ static void tap_typing(nb_t *s, uint16_t act)
         }
     } else if (act == NB_A_CLR) {
         s->buf[0] = '\0';
-    } else if (act == NB_A_MINUS || act == NB_A_PLUS) {
-        const int n = act == NB_A_PLUS ? 1 : -1;
-        if (s->scr == NB_PAD) {
-            nb_pad_step(s, n);
-        } else {
-            nb_name_step(s, n);
-        }
-    } else if (act == NB_A_LEFT) {
-        s->cur = s->cur > 0u ? (uint8_t)(s->cur - 1u) : 0u;
-    } else if (act == NB_A_RIGHT) {
-        /* Up to one past the name, where + and - start a character. */
-        if (s->cur < len && s->cur + 1u < RCNODE_UNAME_MAX) {
-            s->cur = (uint8_t)(s->cur + 1u);
-        }
     } else if (act == NB_A_PAGE) {
         s->kpage = (uint8_t)((s->kpage + 1u) % NB_KPAGES);
     } else if (act == NB_A_OK) {
@@ -410,7 +349,7 @@ nrf_act_t nb_tap(nb_t *s, uint16_t act, bool off, uint32_t now_ms)
     case NB_LIST:
         if (act == NB_A_MORE) {
             uint8_t rows[NB_ROWS];
-            more(s, nb_tile_rows(s, s->tile, rows));
+            more(s, nb_tile_rows(s->tile, rows));
             return NRF_ACT_NONE;
         }
         return tap_list(s, act, now_ms);

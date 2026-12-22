@@ -38,8 +38,6 @@ static const devimg_fact_t k_fact[DEVIMG_COUNT] = {
       DEVUPD_PROJECT_DIAL, BLEOTA_KIND_DIAL_K518 },
     { "rcbench-node-ws185-", DEVUPD_SLOT_NODE, DEVUPD_CHIP_ESP32S3,
       DEVUPD_PROJECT_NODE, BLEOTA_KIND_NODE_WS185 },
-    { "rcbench-node-c6147-", DEVUPD_SLOT_NODE, FW_CHIP_ESP32C6,
-      DEVUPD_PROJECT_NODE, BLEOTA_KIND_NODE_C6147 },
 };
 
 _Static_assert(DEVIMG_DIAL == BLEOTA_KIND_DIAL
@@ -48,9 +46,10 @@ _Static_assert(DEVIMG_DIAL == BLEOTA_KIND_DIAL
                    && DEVIMG_PNODE_S3 == BLEOTA_KIND_NODE_POWER_S3
                    && DEVIMG_DIAL_K518 == BLEOTA_KIND_DIAL_K518
                    && DEVIMG_NODE_WS185 == BLEOTA_KIND_NODE_WS185
-                   && DEVIMG_NODE_C6147 == BLEOTA_KIND_NODE_C6147
-                   && DEVIMG_COUNT == BLEOTA_KIND_MAX + 1,
-               "a wireless device's image number is its BLEOTA_KIND_*");
+                   && DEVIMG_COUNT == BLEOTA_KIND_NODE_C6147
+                   && DEVIMG_COUNT == BLEOTA_KIND_MAX,
+               "a wireless device's image number is its BLEOTA_KIND_*; kind"
+               " 7 is reserved and has no image");
 
 devimg_id_t devimg_pnode_image(uint8_t board)
 {
@@ -62,9 +61,7 @@ devimg_id_t devimg_pnode_image(uint8_t board)
         return DEVIMG_PNODE_S3;
     case RCNODE_BOARD_WS185:
         return DEVIMG_NODE_WS185;
-    case RCNODE_BOARD_C6147:
-        return DEVIMG_NODE_C6147;
-    default:
+    default:   /* RCNODE_BOARD_C6147, discontinued, among them */
         return DEVIMG_COUNT;
     }
 }
@@ -79,8 +76,9 @@ devimg_id_t devimg_node_image(devimg_id_t row, uint8_t kind)
     case BLEOTA_KIND_NODE_BAL:
     case BLEOTA_KIND_NODE_POWER_S3:
     case BLEOTA_KIND_NODE_WS185:
-    case BLEOTA_KIND_NODE_C6147:
         return (devimg_id_t)kind;   /* an image's number is its kind */
+    case BLEOTA_KIND_NODE_C6147:
+        return DEVIMG_COUNT;   /* no release image takes this kind */
     default:
         return row;
     }

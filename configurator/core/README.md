@@ -15,7 +15,7 @@ evidence are marked as unknown.
 | --- | --- |
 | `../contract.ts` | The types shared by the core and the page. |
 | `../release.ts` | `VERSION` and `TAG`, read from the `version` field of `../package.json`. The data, the page and the checks import them. |
-| `catalogue.ts` | The data: 22 parts of which 2 are test objects and 1 is modelled, 40 pads, 86 wires, 25 functions of which 12 run on every setup, 8 rules, 73 check entries, 8 power sources, 5 stages, 7 safety notes, 9 pin defaults, 11 pictures on 7 parts. All text is in English and German. |
+| `catalogue.ts` | The data: 22 parts of which 2 are test objects and 1 is modelled, 40 pads, 82 wires, 25 functions of which 12 run on every setup, 8 rules, 73 check entries, 8 power sources, 5 stages, 7 safety notes, 9 pin defaults, 11 pictures on 7 parts. All text is in English and German. |
 | `resolve.ts` | `resolve(catalogue, selection)` returns the setup: parts with the reason for each, functions, options, wires, check entries, power sources. |
 | `cond.ts` | Evaluates the condition of a wire, a rule or a check entry. |
 | `groups.ts` | `groups(catalogue)` groups the functions by the bench hardware they need. `removalEffect` and `deselectEffect` return what leaves a setup with a part or a function. |
@@ -108,19 +108,16 @@ over Bluetooth LE. The page shows it while an INA228 is in the setup; the hash
 holds the token `inanode` for `node`. The rule `ina-node` adds the part `pnode`
 while an INA228 is in the setup and the source is `node`. The part has no tick
 of its own. Its board is the option `pnodeBoard`: `c6zero` (default),
-`es3c28p` (token `pndisplay`), `ws185` (`pnround`) or `c6147` (`pnc6147`),
-shown while the part is in the setup. The INA228 stays in the ESC line (wires
+`es3c28p` (token `pndisplay`) or `ws185` (`pnround`), shown while the part is in the setup. The INA228 stays in the ESC line (wires
 45 to 47 and 56 to 58). Under `node` the rule `bus-pullups` adds no pull-ups,
 because they sit on the node, and the check entries `matek-pullup`,
-`ina228-xt90` and `ina228-xt90-pd` do not apply. The 20 wires 67 to 86 join a
+`ina228-xt90` and `ina228-xt90-pd` do not apply. The 16 wires 67 to 82 join a
 pin of the board to a pin of the INA228; `only` on a pin of the part
 restricts it to its board. The facts of the boards are in the check entries
 `node-*`; where the docs state none, an entry of the level `unknown` says so.
 
 The function `anglenode` needs the part `anode` (selectable, with no pin) and
-drives the servo. Its board is the option `anodeBoard`: `ws185a` (default) or
-`c6147a` (token `anc6147`). The values differ from those of `pnodeBoard`
-because the part drawing is chosen by the value of the variant. The function
+drives the servo. Its board is the Waveshare ESP32-S3-Touch-LCD-1.85. The function
 `angle` keeps the AS5600.
 
 The option `servoPort` is `outputs` (default) or `prog`. It is never shown
@@ -376,7 +373,7 @@ The suite runs 2 full sweeps, the node sweep and 1 seeded sample through the res
 
 - 512 sets of the 9 selectable parts times 32 option combinations: 16384 setups.
 - 8192 sets of the 13 functions with a tick times 32 option combinations: 262144 setups. The option combinations hold `servoPort: outputs`; the function `servoprog` sets `prog`.
-- The node sweep: INA228 source NODE, 64 option combinations (4 boards of the power node, 2 of the angle node, 2 INA228 boards, 2 ESC powers, 2 connections), 64 sets of the functions `servo`, `esc`, `escpow`, `angle`, `anglenode` and `stick`, and 16 sets of the parts `ina228`, `as5600`, `anode` and `ina3221`: 65536 setups. The 2 full sweeps hold the 3 node options at their defaults; the 20 wires 67 to 86 and the part `pnode` appear in the node sweep only.
+- The node sweep: INA228 source NODE, 24 option combinations (3 boards of the power node, 2 INA228 boards, 2 ESC powers, 2 connections), 64 sets of the functions `servo`, `esc`, `escpow`, `angle`, `anglenode` and `stick`, and 16 sets of the parts `ina228`, `as5600`, `anode` and `ina3221`: 24576 setups. The 2 full sweeps hold the 2 node options at their defaults; the 16 wires 67 to 82 and the part `pnode` appear in the node sweep only.
 - 2000 mixed selections from a fixed seed.
 
 Each setup is checked for: the same result on a second call, no exception, no
@@ -461,8 +458,8 @@ reader of the coverage report.
 `node.test.ts` checks the power node and the angle node: the setup of each
 board of the power node under each INA228 board and ESC power (the wires, the
 pins of the node and of the INA228, the supply wire, the absence of the IOmcu
-bus wires and of the pull-ups), the option rules (`inaSource`, `pnodeBoard`,
-`anodeBoard` visible only with their part), the function `anglenode`, the
+bus wires and of the pull-ups), the option rules (`inaSource`, `pnodeBoard`
+visible only with their part), the function `anglenode`, the
 check entries of the unknown facts and the unchanged setup under
 `inaSource: wired`.
 
@@ -510,4 +507,4 @@ Line coverage of the resolver, the groups and the motor simulator, measured by `
 - Phase tap pull-down: erratum RP2350-E9 of the RP2350 datasheet (A2 stepping) states that a Bank 0 input with the internal pull-down on latches at about 2.2V when nothing drives it, and recommends an external pull-down of 8.2kΩ or less. With the 4.7kΩ series resistor the pin sits at 0.636 times the phase voltage: 2.0V, the input threshold, at 3.1V on the phase, so a 1S pack at 4.2V reads high. From about 4.7V on the phase the 3.0V zener diode clamps the pin. These figures are derived from the datasheet, not measured.
 - Phase tap on the rbmod carrier: the carrier fixes the tap pin at GPIO 22 on connector J9 (`shared/outputs/out_board_rbmod.c`). The carrier is not in the data. Whether J9 carries the resistor, the zener diode and the pull-down is not stated in the repository.
 - 9 check entries of kind `unknown` state each open point in the text of a setup.
-- Power node and angle node: the docs give no board outline, so the 6 drawings of the boards are generic and not to scale. The shunt value of the INA228 module with XT90 plugs is not stated; NODE SHUNT (50 to 10,000µΩ) and INA228 ADDRESS (AUTO finds 0x40 to 0x4F) are set on the node. The 5V supply of the MATEK board on the round node and on the C6-1.47 node is not stated: the headers give 3.3V, and the data holds no wire for it. The ground rule is written for the ESP32-C6-Zero and the display node only. The current of the 3V3 pin of each board, the model, input range and current of the buck converter of the display node, the shutdown threshold of the CD42 module at light load, the pull-ups on the I2C bus of the round node, the connector of J7, the cell capacity, the material of the case and the clip and the mean sleep current are not stated. The pin order of the I2C socket of the ES3C28P is unconfirmed. The QMI8658 of the C6-1.47 board is marked NC in the schematic and listed as fitted by the maker.
+- Power node and angle node: the docs give no board outline, so the 4 drawings of the boards are generic and not to scale. The shunt value of the INA228 module with XT90 plugs is not stated; NODE SHUNT (50 to 10,000µΩ) and INA228 ADDRESS (AUTO finds 0x40 to 0x4F) are set on the node. The 5V supply of the MATEK board on the round node is not stated: the header gives 3.3V, and the data holds no wire for it. The ground rule is written for the ESP32-C6-Zero and the display node only. The current of the 3V3 pin of each board, the model, input range and current of the buck converter of the display node, the shutdown threshold of the CD42 module at light load, the pull-ups on the I2C bus of the round node, the connector of J7, the cell capacity, the material of the case and the clip and the mean sleep current are not stated. The pin order of the I2C socket of the ES3C28P is unconfirmed.
