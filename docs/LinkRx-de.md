@@ -173,6 +173,9 @@ guten Frame plus die Zeit, das Wartende zu lesen. Rauschen auf der toten Leitung
 wird wie jedes Byte gelesen und kann diese Zeit verlängern, vor allem solange die
 Hauptschleife stockt. Die Grenze gilt, was auch wartet: 200ms nach dem Ende des
 letzten guten Frames plus ein Durchlauf, nach der Uhr.
+Sie gilt auch auf einer lebenden Leitung: `RX_PASS` geht auf SILENT, wenn die
+Leitung 200ms oder mehr zu spät gelesen wird, und kommt nach 3 guten Frames
+zurück, die weniger als 100ms zu spät gelesen werden.
 
 | Record | Bytes |
 |---|---|

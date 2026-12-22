@@ -164,6 +164,8 @@ read. So a line with frames in the ring is not silent, and on a line that died
 what waits. Noise on the dead line is read like any byte and can make that time
 longer, above all while the main loop stalls. The limit holds whatever waits:
 200ms after the last good frame ended, plus one pass, by the clock.
+It holds on a live line too: `RX_PASS` goes SILENT when the line is read 200ms or
+more late, and comes back after 3 good frames read less than 100ms late.
 
 | Record | Bytes |
 |---|---|
