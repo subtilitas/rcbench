@@ -600,7 +600,6 @@ typedef struct {
                                    CONNECT's READ_ALL             */
     bool letting_go;          /**< kst_prog_give_up(): a port held
                                    once nothing runs is left       */
-    bool let_cut;             /**< its supply goes off with it      */
     bool let_aborted;         /**< it was aborted, not left to end  */
     uint8_t let_tries;        /**< the operations asked for that    */
     uint32_t let_ms;          /**< when it was given up             */

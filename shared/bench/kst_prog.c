@@ -1545,7 +1545,7 @@ static void let_go(kst_prog_t *p)
     }
     if (!flag(p, LINK_KS_F_MUST_READ) || !flag(p, LINK_KS_F_RAIL)) {
         (void)kst_prog_leave(p);
-    } else if (p->let_tries < 2u || p->let_cut) {
+    } else if (p->let_tries < 2u) {
         const kst_link_request_t r = request(p, LINK_KST_OP_READ_ALL);
 
         kst_prog_send(p, &r);
@@ -2928,7 +2928,6 @@ void kst_prog_give_up(kst_prog_t *p, bool cut)
         p->let_aborted = false;
     }
     p->letting_go = true;
-    p->let_cut = cut;
     p->let_tries = 0u;
     p->let_ms = p->f.now_ms;
 }

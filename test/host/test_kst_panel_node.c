@@ -283,18 +283,18 @@ static void until_state(kst_prog_state_t st)
 
 /* A read the IOmcu saw cut, by an ABORT on the wire at the leave, owes one
  * more: the LEAVE comes after it.  A servo that is gone by then answers no
- * read: its supply goes off, for good.  With nothing that helps the
- * tries end. */
+ * read: its supply goes off, for good.  A supply the port does not switch
+ * needs no read.  With nothing that helps the tries end. */
 TEST_CASE(a_read_owed_goes_before_the_leave)
 {
-    for (int k = 0; k < 3; ++k) {
-        connect_bench(true, true, false);
+    for (int k = 0; k < 4; ++k) {
+        connect_bench(true, k != 3, false);
         until_state(KST_PROG_WORKING);
         rig_frames(100u);
         kst_link_abort(&g_rig.link);
         CHECK(!kst_panel_servo_left());
         const unsigned starts = g_rig.starts;
-        if (k != 0) {
+        if (k == 1 || k == 2) {
             g_rig.sim.in_mode = false;
         }
         if (k == 2) {
@@ -304,7 +304,7 @@ TEST_CASE(a_read_owed_goes_before_the_leave)
         rig_frames(12000u);
         CHECK(g_rig.starts - starts <= KST_PROG_LET_GO_TRIES);
         CHECK_EQ(kst_port_state(&g_rig.port) == LINK_KST_PWM, k != 2);
-        CHECK_EQ(g_rig.sup_on, k != 1);     /* the cycle ends off */
+        CHECK_EQ(g_rig.sup_on, (k & 1) == 0);     /* the cycle ends off */
         const unsigned now = g_rig.starts;
         rig_frames(12000u);
         CHECK_EQ(g_rig.starts, now);
