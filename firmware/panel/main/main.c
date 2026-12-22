@@ -500,6 +500,10 @@ atomic_uint        s_tq_published;
 /** @brief s_touch_q's producer: the numbers offered and the last loss
  *         notice's (touch_loss.h); the control task's alone. */
 touch_seq_tx_t     s_tq_tx;
+/** @brief control_pump()'s drains ended, and the last loss notice's number
+ *         then (panel.h). */
+atomic_uint        s_pumps;
+atomic_uint        s_pump_notice;
 
 /*
  * The render loop's side.  s_loss_gen counts the times it dropped the

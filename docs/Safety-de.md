@@ -1310,7 +1310,10 @@ Aktuelle Einschränkungen:
   verworfen hat oder einen Verlust-Eintrag noch nicht genommen hatte. Ein
   Schalten auf ARMED für einen Servomodul-Port trägt dieselben zwei Zahlen
   zum Bluetooth-Task, der es nach derselben Regel ablehnt, bevor das Modul
-  gefragt wird (`snl_touch_ok()`). Ist
+  gefragt wird (`snl_touch_ok()`). Er beurteilt dieses ARM, nachdem die
+  Control-Task die Queue des Treibers seit dem Absetzen einmal geleert hat,
+  5ms bis 10ms später, und lehnt es nach 100ms ohne Leeren oder mit einem
+  DISARM dahinter ab (`arm_pump_judge()`). Ist
   das Schalten auf ARMED ausgeführt, macht jeder Verlust (der Render-Task
   verwirft Gesten, oder im Strom des Treibers fehlt eine Nummer) es
   rückgängig, bis der Render-Task ARMED bestätigt; das tut

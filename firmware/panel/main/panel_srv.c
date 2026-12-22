@@ -85,6 +85,8 @@ typedef struct {
     srv_cfg_t  cfg;  /**< SETUP's values */
     srv_cmd_t  cmd;  /**< SETUP's command */
     srvn_req_t req;  /**< SERVO NODE's request */
+    uint32_t   pumps; /**< of a request: s_pumps at its post */
+    uint32_t   at_ms; /**< of a request: when it was posted */
     uint16_t   ncmd[RCNODE_SRV_CH]; /**< TEST's commands */
 } srv_msg_t;
 
@@ -125,6 +127,9 @@ static atomic_bool   s_nt_watched; /**< a TEST run past PREP, published by
                                         leaves it standing */
 static char          s_nt_alert[128]; /**< the alert's line, under s_mux */
 static uint32_t      s_nr_seen;    /**< servo_node_runs_errors() as last seen; frame task */
+
+static srv_msg_t     s_run_arm;    /**< TEST's ARM until it is judged, `blec`'s own */
+static bool          s_run_arm_on; /**< s_run_arm waits; `blec`'s own */
 
 /** @brief Where s_job stands. */
 enum { JOB_FREE = 0, JOB_POSTED, JOB_RUNNING, JOB_DONE };
@@ -320,6 +325,50 @@ static void run_command(const srv_cmd_t *cmd, uint32_t now)
     }
 }
 
+/**
+ * @brief TEST's ARM that waits is refused, the screen told.
+ * @param why For the console.
+ */
+static void run_arm_drop(const char *why)
+{
+    if (s_run_arm_on) {
+        s_run_arm_on = false;
+        ESP_LOGW(TAG, "TEST's ARM refused: %s", why);
+        atomic_fetch_add(&s_nt_refused, 1u);
+    }
+}
+
+/**
+ * @brief TEST's ARM, once the control task has drained the touch driver's
+ *        queue since its post (arm_pump_judge()): 5ms to 10ms.  A touch lost
+ *        since TEST's START refuses it, as a local ARM (arm_watch_take_ok()).
+ * @param now The clock.
+ */
+static void run_arm_poll(uint32_t now)
+{
+    if (!s_run_arm_on) {
+        return;
+    }
+    const arm_pump_t j = arm_pump_judge(s_run_arm.pumps,
+                                        atomic_load(&s_pumps),
+                                        now_ms() - s_run_arm.at_ms, false);
+    if (j == ARM_PUMP_WAIT) {
+        return;
+    }
+    if (j == ARM_PUMP_OUT) {
+        run_arm_drop("no drain of the touch queue");
+        return;
+    }
+    if (!test_touch_ok()) {
+        run_arm_drop("a touch loss");
+        return;
+    }
+    s_run_arm_on = false;
+    if (!srvn_req_apply(&s_ctl, &s_run_arm.req, now)) {
+        ESP_LOGW(TAG, "TEST's ARM not taken");
+    }
+}
+
 void panel_srv_blec_poll(uint32_t now)
 {
     if (s_q == NULL) {
@@ -340,12 +389,15 @@ void panel_srv_blec_poll(uint32_t now)
              * screen is thereby a call in this task that runs before the
              * bench's pair state takes its asks later in the same poll;
              * a call from the frame task would pass the pair state by. */
-            if (m.req.kind == (uint8_t)SRVN_REQ_ARM_RUN && !test_touch_ok()) {
-                /* A touch lost since TEST's START: no card, as a local
-                 * ARM after a loss is refused (arm_watch_take_ok()). */
-                ESP_LOGW(TAG, "TEST's ARM after a touch loss: refused");
-                atomic_fetch_add(&s_nt_refused, 1u);
-            } else if (!srvn_req_apply(&s_ctl, &m.req, now)) {
+            if (m.req.kind == (uint8_t)SRVN_REQ_ARM_RUN) {
+                s_run_arm = m;          /* run_arm_poll() judges it */
+                s_run_arm_on = true;
+                continue;
+            }
+            if (srvn_req_is_off(&m.req)) {
+                run_arm_drop("an OFF or a SAFE came after it");
+            }
+            if (!srvn_req_apply(&s_ctl, &m.req, now)) {
                 ESP_LOGW(TAG, "SERVO NODE request %u not taken",
                          (unsigned)m.req.kind);
             }
@@ -354,9 +406,13 @@ void panel_srv_blec_poll(uint32_t now)
              * a SAFE, and 150ms old or older (srv_node_cmd()). */
             (void)srv_node_cmd(&s_ctl, m.ncmd, now);
         } else {
+            if (m.cmd.kind == SRV_CMD_SAFE) {
+                run_arm_drop("a SAFE came after it");
+            }
             run_command(&m.cmd, now);
         }
     }
+    run_arm_poll(now);
     /* The bond before every write of this poll: none of the panel's own
      * goes on a link that is not bonded. */
     bond_poll(now);
@@ -585,6 +641,8 @@ void panel_srv_frame(bool armed)
      * blec task applies them (panel_srv_blec_poll()). */
     m.kind = SRV_MSG_REQ;
     while (uxQueueSpacesAvailable(s_q) > 0u && srvn_screen_take(&m.req)) {
+        m.pumps = atomic_load(&s_pumps);
+        m.at_ms = now_ms();
         (void)xQueueSend(s_q, &m, 0);
     }
     m.kind = SRV_MSG_NCMD;
@@ -651,7 +709,8 @@ static bool test_touch_ok(void)
     const uint32_t gen = s_nt_gen;
     const uint32_t consumed = s_nt_consumed;
     taskEXIT_CRITICAL(&s_mux);
-    return arm_watch_take_ok(gen, atomic_load(&s_loss_gen), s_tq_tx.lost_notice, consumed);
+    return arm_watch_take_ok(gen, atomic_load(&s_loss_gen),
+                             atomic_load(&s_pump_notice), consumed);
 }
 
 bool panel_srv_test_watched(void)

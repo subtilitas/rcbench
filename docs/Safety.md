@@ -1179,7 +1179,10 @@ Current limitations:
   drops the ARM when the render task has dropped gestures since, or has a
   loss notice it had not yet taken. An ARM for a servo node port carries the
   same two numbers to the Bluetooth task, which refuses it by the same
-  rule before the node is asked (`snl_touch_ok()`). Once the ARM is applied, any loss (the
+  rule before the node is asked (`snl_touch_ok()`). It judges that ARM after the
+  control task has drained the driver's queue once since the ARM was posted, 5ms
+  to 10ms later, and refuses it after 100ms without a drain or with a DISARM
+  behind it (`arm_pump_judge()`). Once the ARM is applied, any loss (the
   render task dropping gestures, or a gap in the driver's stream) undoes it
   until the render task acknowledges the ARMED bench, which a frame does
   only when it began ARMED and found the stream whole. The control task

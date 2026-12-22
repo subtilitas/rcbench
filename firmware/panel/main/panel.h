@@ -2103,6 +2103,15 @@ extern atomic_uint s_tq_published;
 /** @brief s_touch_q's producer: the numbers offered and the last loss
  *         notice's (touch_loss.h); the control task's alone. */
 extern touch_seq_tx_t s_tq_tx;
+/** @brief The drains of the driver's touch queue that ended, counted: control
+ *         task writes at each control_pump(), the render loop stamps an ARM
+ *         for a servo node with it and `blec` judges that ARM after a whole
+ *         drain (arm_pump_judge()). */
+extern atomic_uint s_pumps;
+/** @brief s_tq_tx.lost_notice at that drain's end, stored before s_pumps
+ *         counts it: what other tasks read, as s_tq_tx is the control
+ *         task's alone. */
+extern atomic_uint s_pump_notice;
 /**
  * @brief Times the render loop dropped the screens' gestures for a touch
  *        loss.

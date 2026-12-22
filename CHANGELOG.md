@@ -10,6 +10,9 @@ history is in git.
   stands still. `Pair node`, `Forget bond` and UNBIND are refused with an alert while ARMED or
   a supply is on, and ARM, OUTPUT ON and PROG 5V ON are refused while a pairing runs. The
   write stalled STOP, OUTPUT OFF and the supply trips for its length.
+- Safety: an ARM for a servo node's port and TEST's ARM are judged after the control task has
+  drained the touch driver's queue, 5ms to 10ms later. A touch loss not found yet refuses them,
+  as it refuses a local ARM.
 - An ARM or an OUTPUTS binding that the panel's full command queue (16 entries) drops is
   answered: the screen returns to SAFE, and LAST WRITE reads NOT WRITTEN with the outputs read
   back from the IOmcu. The screen showed ARMING, or a binding the IOmcu did not hold.
