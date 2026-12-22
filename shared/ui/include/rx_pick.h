@@ -10,7 +10,7 @@
  * REMOVE under them.  A press on a channel maps the output to it and keeps
  * its reverse bit; REVERSE flips the bit of a mapped output; REMOVE gives the
  * output back to the bench.  The rows take presses only while the bench is
- * SAFE (rxp_ui_editable()); armed, the title says why and every press closes
+ * SAFE and no ARM is on its way (rxp_map_locked()); else the title says why and every press closes
  * the list.  A press off the list closes it and is spent, as is a second tap
  * in its former box for RX_PICK_GUARD_MS, so a double tap reaches no cell
  * under it.  Every change is rxp_map_set(): kept in the settings and sent to

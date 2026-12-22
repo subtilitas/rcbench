@@ -22,6 +22,7 @@
  */
 #include "rx_link_rig.h"
 
+#include "instruments_spots.h"
 #include "rxu_edge.h"
 
 /* The decoder of bus 7: it takes bytes, and counts how many came since the
@@ -420,14 +421,22 @@ TEST_CASE(raw_data_on_ppm_names_the_bytes_as_slot_widths_not_a_frame_gap)
         f.raw_len = 21u;
         f.bus = (uint8_t)RXBUS_PPM;
         analyser_screen_feed(&f);
-        tap(250, 30);                       /* the RAW DATA tab */
+        tap(AN_TAB_X(1), IN_TAB_Y);                       /* the RAW DATA tab */
         g_scr->render(&ca, 0);
         screen_fresh();
         f.bus = (uint8_t)RXBUS_CRSF;        /* the same bytes, a bus with a CRC */
         analyser_screen_feed(&f);
-        tap(250, 30);
+        tap(AN_TAB_X(1), IN_TAB_Y);
         g_scr->render(&cb, 0);
-        CHECK(memcmp(fa, fb, sizeof(fa)) != 0);
+        /* On the left card, where RAW DATA is. */
+        unsigned diff = 0u;
+
+        for (int y = AN_CARD_Y; y < IN_CARD_B; ++y) {
+            for (int x = 0; x < AN_RCARD_X - 8; ++x) {
+                diff += fa[y * 1024 + x] != fb[y * 1024 + x] ? 1u : 0u;
+            }
+        }
+        CHECK(diff > 0u);
         CHECK(strstr(ui_tr(TX_AN_PPM_FRAME), "%u") != NULL);
     }
     ui_text_set_language(UI_LANG_EN);

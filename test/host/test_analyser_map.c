@@ -22,8 +22,10 @@
 #include "rx_pass_cmd.h"
 #include "rx_pass_map.h"
 #include "rx_pick.h"
+#include "servo_screen.h"
 #include "settings.h"
 #include "ui_board.h"
+#include "ui_footer.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 
@@ -322,6 +324,208 @@ TEST_CASE(a_change_of_the_map_repaints_the_tab)
     free(was);
 }
 
+/** @brief Feeds the pass-through LIVE, the bench SAFE or ARMED from here. */
+static void feed_live(bool armed)
+{
+    rx_pass_feed_t f;
+
+    memset(&f, 0, sizeof(f));
+    f.up = f.has_page = f.known = f.enabled = f.want_on = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    f.armed = f.armed_own = armed;
+    rxp_ui_feed(&f);
+}
+
+/** @brief Runs the screen for @p s seconds in frames of 0.1s. */
+static void run(float s)
+{
+    for (float t = 0.0f; t < s - 0.001f; t += 0.1f) {
+        scr->tick(0.1f);
+    }
+}
+
+/** @brief Whether the map is locked with the reason @p why. */
+static bool locked_by(const char *why)
+{
+    const char *now = rxp_map_locked();
+
+    return now != NULL && strcmp(now, why) == 0;
+}
+
+/** @brief The map is locked by an ARM on its way: no write, no list. */
+static void check_locked(void)
+{
+    CHECK(!rxp_map_set(0u, 9u));
+    CHECK(locked_by(TR(RXP_PICK_ARMING)));
+    touch(TOUCH_EVENT_DOWN, ANM_X + 20, ANM_Y + 20, 5u);
+    touch(TOUCH_EVENT_UP, ANM_X + 20, ANM_Y + 20, 5u);
+    CHECK(!rx_pick_is_open());
+}
+
+/** @brief A fresh MAPPING tab, LIVE, output 1 mapped to channel 3. */
+static void fresh_live(void)
+{
+    servo_cmd_t c;
+
+    fresh(2);
+    (void)bind_servos(OUTBIND_BOARD_PICO_HEADER, 4u);
+    CHECK(rxp_map_set(0u, 3u));
+    feed_live(false);
+    while (servo_screen_rx_take(&c)) {
+    }
+}
+
+TEST_CASE(an_arm_locks_the_map_from_its_press_until_the_bench_is_safe_again)
+{
+    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const int x = arm.x + arm.w / 2, y = arm.y + arm.h / 2;
+    servo_cmd_t c;
+
+    fresh_live();
+    touch(TOUCH_EVENT_DOWN, x, y, 1u);
+    check_locked();                            /* the hold runs */
+    run(1.0f);
+    check_locked();
+    touch(TOUCH_EVENT_UP, x, y, 1u);           /* dropped at 1s */
+    CHECK(rxp_map_locked() == NULL);
+    touch(TOUCH_EVENT_DOWN, x, y, 1u);
+    run(2.1f);
+    touch(TOUCH_EVENT_UP, x, y, 1u);
+    CHECK(servo_screen_rx_take(&c));           /* collected */
+    CHECK_EQ((int)c.kind, (int)SERVO_CMD_ARM);
+    run(1.0f);
+    check_locked();                            /* posted, no answer yet */
+    feed_live(true);
+    run(0.1f);
+    CHECK(!rxp_map_set(0u, 9u));
+    CHECK(locked_by(TR(RXP_PICK_LOCKED)));
+    feed_live(false);
+    run(0.1f);
+    CHECK(rxp_map_locked() == NULL);
+    CHECK(rxp_map_set(0u, 9u));
+}
+
+TEST_CASE(a_refused_and_an_unanswered_arm_give_the_map_back)
+{
+    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const int x = arm.x + arm.w / 2, y = arm.y + arm.h / 2;
+    servo_cmd_t c;
+
+    for (int refused = 0; refused < 2; ++refused) {
+        fresh_live();
+        touch(TOUCH_EVENT_DOWN, x, y, 1u);
+        run(2.1f);
+        touch(TOUCH_EVENT_UP, x, y, 1u);
+        CHECK(servo_screen_rx_take(&c));
+        check_locked();
+        if (refused != 0) {
+            analyser_pass_arm_refused(c.ask);
+        } else {
+            run(5.0f);                         /* past the 3s wait */
+            check_locked();
+            scr->leave();                      /* and off the screen */
+            for (int i = 0; i < 40; ++i) {
+                analyser_pass_watch_idle(0.1f);
+            }
+        }
+        CHECK(rxp_map_locked() == NULL);
+        CHECK(rxp_map_set(0u, 9u));
+    }
+}
+
+TEST_CASE(an_arm_closes_an_open_list_and_prune_still_drops_an_entry)
+{
+    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_SETTINGS);
+    outbind_t b;
+
+    fresh_live();
+    /* The hold's press comes to the pass-through past the list. */
+    tap_rect(analyser_map_face(0u));
+    CHECK(rx_pick_is_open());
+    const touch_event_t d = { TOUCH_EVENT_DOWN,
+                              { 1u, (int16_t)(arm.x + 20),
+                                (int16_t)(arm.y + 20), 40 }, 0u };
+    CHECK(analyser_pass_event(&d, 0u, 0u));
+    scr->tick(0.016f);
+    CHECK(!rx_pick_is_open());
+    outbind_init(&b);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    CHECK_EQ(rxp_map_prune(&b), 1u);
+    CHECK_EQ(rxp_map_get(0u), 0u);
+    scr->cancel();
+}
+
+TEST_CASE(pages_that_describe_no_binding_say_so_and_offer_outputs)
+{
+    bind_reading_t r;
+
+    fresh(2);
+    (void)bind_servos(OUTBIND_BOARD_PICO_HEADER, 4u);
+    scr->tick(0.016f);
+    CHECK_EQ(analyser_map_open_rect().w, 0);
+    memset(&r, 0, sizeof(r));
+    r.bind = *outputs_screen_binding();
+    r.state = BIND_READ_NONE;
+    outputs_screen_set_reading(&r);
+    CHECK_EQ(analyser_map_open_rect().w, 0);
+    CHECK(analyser_map_tick(0.016f));
+    r.state = BIND_READ_ODD;
+    outputs_screen_set_reading(&r);
+    CHECK(analyser_map_tick(0.016f));          /* another line: a repaint */
+    CHECK_EQ(analyser_map_count(), 0u);
+    CHECK_EQ(analyser_map_open_rect().w, ANM_OPEN_W);
+}
+
+/** @brief The switch's pixels, hashed. */
+static uint32_t switch_px(void)
+{
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    uint32_t h = 2166136261u;
+
+    scr->tick(0.016f);
+    scr->render(&cv, 0);
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            h = (h ^ fb[(size_t)y * UI_PANEL_W + (size_t)x]) * 16777619u;
+        }
+    }
+    return h;
+}
+
+TEST_CASE(a_list_opened_by_a_second_finger_ends_the_press_on_pass_through)
+{
+    const gfx_rect_t sw = analyser_pass_switch_rect();
+
+    for (int k = 0; k < 3; ++k) {
+        fresh(2);
+        (void)bind_servos(OUTBIND_BOARD_PICO_HEADER, 4u);
+        const uint32_t rest = switch_px();
+        const gfx_rect_t a = analyser_map_face(0u);
+        /* The bus list, the port list, the receiver list. */
+        const int x = k == 0 ? 390 : k == 1 ? 600 : a.x + 20;
+        const int y = k == 2 ? a.y + 20 : 32;
+
+        touch(TOUCH_EVENT_DOWN, sw.x + 20, sw.y + 20, 1u);
+        CHECK(switch_px() != rest);
+        touch(TOUCH_EVENT_DOWN, x, y, 2u);
+        touch(TOUCH_EVENT_UP, x, y, 2u);
+        CHECK(k != 2 || rx_pick_is_open());
+        touch(TOUCH_EVENT_UP, sw.x + 20, sw.y + 20, 1u);
+        CHECK_EQ(switch_px(), rest);
+        CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+    }
+    /* A control held by the second finger, no list: the lift is the
+     * switch's. */
+    fresh(2);
+    const uint32_t rest = switch_px();
+
+    touch(TOUCH_EVENT_DOWN, sw.x + 20, sw.y + 20, 1u);
+    touch(TOUCH_EVENT_DOWN, 600, 32, 2u);
+    touch(TOUCH_EVENT_UP, 0, 300, 1u);
+    CHECK_EQ(switch_px(), rest);
+    scr->cancel();
+}
+
 int main(void)
 {
     RUN(every_board_maps_an_output_on_receiver_whichever_view_outputs_has);
@@ -333,5 +537,10 @@ int main(void)
     RUN(the_list_closes_with_the_screen_and_with_its_output);
     RUN(without_an_output_the_tab_has_no_face);
     RUN(a_change_of_the_map_repaints_the_tab);
+    RUN(an_arm_locks_the_map_from_its_press_until_the_bench_is_safe_again);
+    RUN(a_refused_and_an_unanswered_arm_give_the_map_back);
+    RUN(an_arm_closes_an_open_list_and_prune_still_drops_an_entry);
+    RUN(pages_that_describe_no_binding_say_so_and_offer_outputs);
+    RUN(a_list_opened_by_a_second_finger_ends_the_press_on_pass_through);
     return test_summary("analyser_map");
 }

@@ -176,10 +176,20 @@ const rx_pass_feed_t *rxp_ui_state(void);
 bool rxp_ui_active(void);
 
 /**
- * @brief Whether the map and ENABLE 1 can change now: the bench is not ARMED.
+ * @brief Whether ENABLE 1 can be asked now: the bench is not ARMED.
  * @return true while it is not.
  */
 bool rxp_ui_editable(void);
+
+/**
+ * @brief Why the map takes no change from the screens now: the bench is
+ *        ARMED, or an ARM of the RECEIVER screen is on its way
+ *        (analyser_pass_arming()).  An entry whose output stops being a
+ *        servo's PWM still leaves the map on a SAFE bench
+ *        (rxp_map_prune()).
+ * @return The text; NULL while it takes one.
+ */
+const char *rxp_map_locked(void);
 
 /**
  * @brief Why SERVO cannot drive the outputs: a channel of the bench's outputs

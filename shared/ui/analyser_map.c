@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "analyser_pass.h"
 #include "outputs_screen.h"
 #include "rx_pick.h"
 #include "ui_screen.h"
@@ -32,7 +33,7 @@ static struct {
     int      press; /**< the bank channel pressed, ON_OPEN, NO_CH        */
     int      open;  /**< the bank channel of the open list, NO_CH        */
     uint32_t rev;   /**< the list's and the map's changes at the last tick */
-    bool     read;  /**< the binding was read then                       */
+    bind_read_t read; /**< the reading's state then                      */
     outs_t   outs;  /**< the outputs shown then                          */
 } m = { .press = NO_CH, .open = NO_CH }; /**< The tab's state. */
 
@@ -43,6 +44,12 @@ static bool binding_read(void)
 
     return b != NULL && b->board != 0u
            && outputs_screen_read_state() == BIND_READ_OK;
+}
+
+/** @brief Whether the last read gave pages no binding describes. */
+static bool binding_odd(void)
+{
+    return outputs_screen_read_state() == BIND_READ_ODD;
 }
 
 /** @brief The servo PWM outputs of the binding read. */
@@ -152,7 +159,8 @@ bool analyser_map_tick(float dt_s)
     if (rx_pick_is_open()) {
         const int index = rx_pick_index();
 
-        if (!binding_read()
+        /* An ARM on its way fixes the map: the list closes under it. */
+        if (!binding_read() || analyser_pass_arming()
             || rxp_cell_channel(outputs_screen_binding(), (uint8_t)index)
                    != m.open) {
             rx_pick_close();
@@ -160,7 +168,7 @@ bool analyser_map_tick(float dt_s)
     }
     const uint32_t rev = rx_pick_revision() + rxp_map_revision();
     const outs_t o = outs();
-    const bool read = binding_read();
+    const bind_read_t read = outputs_screen_read_state();
     const bool moved = rev != m.rev || read != m.read
                        || !same_outs(&o, &m.outs);
 
@@ -217,12 +225,17 @@ void analyser_map_lift(const touch_event_t *evt)
     if (i < 0 || (int)o.ch[i] != was || !touch_event_is_tap_up(evt)) {
         return;
     }
+    if (analyser_pass_arming()) {
+        ui_action_refused(rxp_map_locked());
+        return;
+    }
     /* The list's shadow, 4px, stays inside the card and off the supplies. */
     if (rx_pick_open(o.ch[i], o.index[i], face((unsigned)i),
                      gfx_rect_make(UI_MARGIN + 4, ANL_LCARD_Y + 4,
                                    ANL_LCARD_W - 12,
                                    ANR_P5_Y - 4 - (ANL_LCARD_Y + 4)))) {
         m.open = was;
+        analyser_pass_drop_press();
     }
 }
 
@@ -238,7 +251,7 @@ gfx_rect_t analyser_map_face(unsigned i)
 
 gfx_rect_t analyser_map_open_rect(void)
 {
-    return binding_read() && outs().n == 0u
+    return binding_odd() || (binding_read() && outs().n == 0u)
                ? gfx_rect_make(ANM_X, ANM_OPEN_Y, ANM_OPEN_W, UI_TAP_MIN)
                : gfx_rect_make(0, 0, 0, 0);
 }
@@ -296,13 +309,15 @@ void analyser_map_draw(gfx_canvas_t *c, const gfx_rect_t *covered)
         }
     }
     if (o.n != 0u) {
-        const bool safe = rxp_ui_editable();
+        const char *locked = rxp_map_locked();
 
-        line_at(c, ANM_HINT_Y, safe ? TR(RXP_MAP_HINT) : TR(RXP_PICK_LOCKED),
-                safe ? UI_C_TEXT_DIM : UI_C_WARN, covered);
+        line_at(c, ANM_HINT_Y, locked == NULL ? TR(RXP_MAP_HINT) : locked,
+                locked == NULL ? UI_C_TEXT_DIM : UI_C_WARN, covered);
         return;
     }
-    line_at(c, ANM_Y, binding_read() ? TR(RXP_MAP_EMPTY) : TR(RXP_MAP_UNREAD),
+    line_at(c, ANM_Y, binding_read()  ? TR(RXP_MAP_EMPTY)
+                        : binding_odd() ? TR(OUT_NOT_MAPPED)
+                                        : TR(RXP_MAP_UNREAD),
             UI_C_TEXT_DIM, covered);
     if (btn.w != 0 && !under_list(btn, covered)) {
         ui_button_font(c, btn, TR(RXP_MAP_OPEN), ui_theme_color(UI_C_PANEL_HI),

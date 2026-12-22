@@ -95,8 +95,8 @@ gfx_rect_t analyser_map_face(unsigned i);
 
 /**
  * @brief The button OPEN OUTPUTS.
- * @return Its rectangle; empty while an output has a face or no binding is
- *         read.
+ * @return Its rectangle; empty while an output has a face, and before the
+ *         first read; there while the pages read describe no binding.
  */
 gfx_rect_t analyser_map_open_rect(void);
 

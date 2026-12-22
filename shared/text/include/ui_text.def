@@ -226,8 +226,8 @@ UI_TEXT(BH_SAFE_MOVE, 0,
     "MOVE SERVO on the HITEC page drives the servo on the held programming port while the bench is SAFE. A press on ON, a tab change or the home tag ends it. STOP switches its supply off.",
     "SERVO BEWEGEN auf der HITEC-Seite steuert das Servo am belegten Programmier-Port, während der Prüfstand SAFE ist. Ein Druck auf EIN, ein Tab-Wechsel oder das Home-Feld beendet es. STOP schaltet seine Versorgung ab.")
 UI_TEXT(BH_SAFE_PROG, 0,
-    "A programmer, KST, HITEC, ESC or YGE, holds a pin: the programming port on the chip, or without a number an output or a servo node port. It stays held after its screen is left, and ARM is refused while it is. LEAVE on its page frees it.",
-    "Eine Programmierung, KST, HITEC, ESC oder YGE, belegt einen Pin: den Programmier-Port auf dem Chip, ohne Nummer einen Ausgang oder einen Servo-Node-Port. Er bleibt belegt, wenn ihr Bildschirm verlassen wird, und ARM ist so lange gesperrt. VERLASSEN auf ihrer Seite gibt ihn frei.")
+    "A programmer, KST, HITEC, ESC or YGE, holds a pin: the programming port on the chip, or without a number an output or a servo node port. It stays held after its screen is left, and ARM is refused while it is. LEAVE or PIN BACK on its page frees it.",
+    "Eine Programmierung, KST, HITEC, ESC oder YGE, belegt einen Pin: den Programmier-Port auf dem Chip, ohne Nummer einen Ausgang oder einen Servo-Node-Port. Er bleibt belegt, wenn ihr Bildschirm verlassen wird, und ARM ist so lange gesperrt. VERLASSEN oder PIN ZURÜCK auf ihrer Seite gibt ihn frei.")
 UI_TEXT(BH_STOP, 0,
     "STOP is latched. Motor and servo outputs, the PD mini output and the programming ports' 5V are off. The panel withholds the heartbeat to the IOmcu. ARM and every ON are refused.",
     "STOP ist gesetzt. Motor- und Servoausgänge, der PD-mini-Ausgang und die 5V der Programmierports sind aus. Das Panel hält den Heartbeat zum IOmcu an. ARM und jedes Einschalten sind gesperrt.")
@@ -1777,6 +1777,9 @@ UI_TEXT(RXP_PICK_REMOVE, 12,
 UI_TEXT(RXP_PICK_LOCKED, 34,
     "ARMED: MAP CHANGES IN SAFE ONLY",
     "ARMED: NUR IN SAFE ÄNDERN")
+UI_TEXT(RXP_PICK_ARMING, 34,
+    "ARMING: MAP CHANGES IN SAFE ONLY",
+    "ARMING: NUR IN SAFE ÄNDERN")
 UI_TEXT(RXP_SERVO_FED, 110,
     "%s is driven by the receiver pass-through. Switch it off first.",
     "%s wird von der Empfängerdurchleitung gesteuert. Erst ausschalten.")

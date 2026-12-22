@@ -1715,10 +1715,13 @@ FIT_ONLY = {
     # The analyser on a frame the receiver flags as lost.
     "analyser-lost":    (None, "analyser", "dark"),
     # The MAPPING tab with 8 outputs at their widest on an ARMED bench, with
-    # none and without a binding from the IOmcu.
+    # none, without a binding from the IOmcu, with pages that describe none,
+    # and with ARM held for 1s.
     "analyser-map-full": (None, "analyser", "dark"),
     "analyser-map-none": (None, "analyser", "dark"),
     "analyser-map-unread": (None, "analyser", "dark"),
+    "analyser-map-odd": (None, "analyser", "dark"),
+    "analyser-map-arming": (None, "analyser", "dark"),
     # RECEIVER's servo supply alone in its row, on.
     "analyser-sup-on-safe-ch": (None, "analyser", "dark"),
     # The SERVO screen's OUTPUT page with the frame rate refused and with an

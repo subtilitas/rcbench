@@ -52,6 +52,16 @@ bool prog_hold_bench(const prog_hold_t h[PROG_HOLD_COUNT]);
  */
 uint8_t prog_hold_band(const prog_hold_t h[PROG_HOLD_COUNT]);
 
+/**
+ * @brief The port that holds the programming ports' 5V, for the PROG 5V box.
+ *        A port of the servo node holds none of it.
+ * @param h    The table.
+ * @param some A pin is held as the panel or the PROG_SUPPLY page has it.
+ * @return As prog_hold_band() of the bench's own IOmcu; PROG5V_HELD_SOME in
+ *         place of PROG5V_HELD_NONE while @p some.
+ */
+uint8_t prog_hold_supply(const prog_hold_t h[PROG_HOLD_COUNT], bool some);
+
 #ifdef __cplusplus
 }
 #endif

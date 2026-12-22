@@ -4557,7 +4557,8 @@ static void pose_ends(rx_pass_feed_t *p)
  * @brief RECEIVER's MAPPING tab on the RP2350-CAN board: four servo PWM outputs,
  *        three of them mapped; -list one output's list open; -full 8 outputs
  *        with the widest names and channels on an ARMED bench; -none no
- *        servo PWM output; -unread no binding from the IOmcu.
+ *        servo PWM output; -unread no binding from the IOmcu;
+ *        -odd pages that describe none; -arming ARM held for 1s.
  * @param view The golden's name.
  */
 static void pose_analyser_map(const char *view)
@@ -4588,12 +4589,18 @@ static void pose_analyser_map(const char *view)
         }
     }
     outputs_screen_set_binding(&b);
-    if (strcmp(view, "analyser-map-unread") == 0) {
+    const bool odd = strcmp(view, "analyser-map-odd") == 0;
+    if (odd || strcmp(view, "analyser-map-unread") == 0) {
         static bind_reading_t r;
 
         r.bind = b;
-        r.state = BIND_READ_NONE;
+        r.state = odd ? BIND_READ_ODD : BIND_READ_NONE;
         outputs_screen_set_reading(&r);
+    }
+    if (strcmp(view, "analyser-map-arming") == 0) {
+        p.enabled = true;
+        p.want_on = true;
+        p.state = (uint8_t)LINK_RXP_LIVE;
     }
     settings_set_armed(NULL);
     for (unsigned k = 0u; k < 16u; ++k) {
@@ -4614,6 +4621,18 @@ static void pose_analyser_map(const char *view)
     if (strcmp(view, "analyser-map-list") == 0) {
         /* GPIO 1's face, the first row's second. */
         tap(560, UI_BAND_H + 132);
+    }
+    if (strcmp(view, "analyser-map-arming") == 0) {
+        const gfx_rect_t a = ui_footer_rect(UI_FOOTER_SETTINGS);
+        const touch_event_t d = { TOUCH_EVENT_DOWN,
+                                  { 1, (int16_t)(a.x + 60),
+                                    (int16_t)(UI_BAND_H + a.y + 20), 40 },
+                                  0u };
+
+        ui_router_event(&d);
+        for (int i = 0; i < 50; ++i) {
+            ui_router_tick(0.02f);
+        }
     }
 }
 

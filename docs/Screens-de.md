@@ -22,7 +22,7 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | Chip | Angesteuerte Ausgänge |
 | --- | --- |
 | SAFE | keine |
-| SAFE PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Leitungssitzung belegt, PROG-PORT 1 bis 4; `SAFE PROG`, solange eine Sitzung den Pin eines Ausgangs, einen Port des Servo-Nodes oder einen Port ohne bekannte Nummer belegt. Der Pin bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und ARM ist bis VERLASSEN gesperrt |
+| SAFE PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Leitungssitzung belegt, PROG-PORT 1 bis 4; `SAFE PROG`, solange eine Sitzung den Pin eines Ausgangs, einen Port des Servo-Nodes oder einen Port ohne bekannte Nummer belegt. Der Pin bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und ARM ist bis VERLASSEN oder PIN ZURÜCK auf der Seite der Sitzung gesperrt; ein von einem anderen Schreiber belegter Pin hat dort PORT FREIGEBEN oder PIN FREIGEBEN |
 | SAFE MOVE (bernsteinfarben) | das Servo, das SERVO BEWEGEN auf der HITEC-Seite am belegten Port bewegt, während der Prüfstand SAFE ist ([SERVO BEWEGEN](HitecMove-de.md)) |
 | ARMED MOTOR | die Gas-Ausgänge, durch ARM auf MOTOR & ESC oder einen Stick-Lauf unter PROGRAMMIEREN; kein Ruder und kein Programmierport |
 | ARMED SERVO | die Ruder und ein pulsender PROG-PORT, aktiviert auf SERVO; kein Gas-Ausgang |
@@ -4401,7 +4401,9 @@ und wenn ihr Ausgang anders belegt wird.
 | Zustand | ZUORDNEN zeigt |
 | --- | --- |
 | der Prüfstand ARMED | `ARMED: NUR IN SAFE ÄNDERN` in Bernsteinfarbe unter den Feldern; die Liste öffnet mit gedimmten Zeilen |
+| vom Druck auf ARM, bis dieses ARM abgelehnt oder verworfen oder der Prüfstand wieder SAFE ist, ohne Antwort höchstens 6,5s nach dem Halten | `ARMING: NUR IN SAFE ÄNDERN` in Bernsteinfarbe; eine offene Liste schließt, ein Tipp auf ein Feld ändert nichts und nennt denselben Grund |
 | kein Ausgang als SERVO PWM belegt | `Kein Ausgang steht auf SERVO PWM.` und die Taste `OUTPUTS ÖFFNEN`, 240 x 48px: ein Tipp öffnet OUTPUTS auf SERVO PWM, und das Home-Feld dort führt zurück zu RECEIVER |
+| gelesene Pages, die keine Belegung beschreiben | `KEINE GÜLTIGE ZUORDNUNG IN DEN PAGES` und `OUTPUTS ÖFFNEN` |
 | keine Belegung gelesen | `Die Ausgänge sind nicht vom IOmcu gelesen.` |
 
 ![Die Liste von GPIO 1 offen](img/de/analyser-map-list.png)

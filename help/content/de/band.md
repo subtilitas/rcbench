@@ -30,7 +30,7 @@ Das Home-Feld führt zum [Menü](overview.md).
 | Chip | Ausgänge mit Pulsen |
 |---|---|
 | SAFE | keine |
-| SAFE PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Sitzung belegt; er bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und ARM ist bis VERLASSEN gesperrt. `SAFE PROG`, solange die Sitzung den Pin eines Ausgangs oder einen Servo-Node-Port belegt, und solange die Nummer des Ports nicht bekannt ist |
+| SAFE PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Sitzung belegt; er bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und ARM ist bis VERLASSEN oder PIN ZURÜCK auf ihrer Seite gesperrt. `SAFE PROG`, solange die Sitzung den Pin eines Ausgangs oder einen Servo-Node-Port belegt, und solange die Nummer des Ports nicht bekannt ist |
 | SAFE MOVE (bernsteinfarben) | das Servo, das [SERVO BEWEGEN](servo-programmer.md) am belegten Port bewegt, während der Prüfstand SAFE ist |
 | ARMED MOTOR | die Gas-Ausgänge, aktiviert durch ARM auf MOTOR & ESC oder durch einen Stick-Lauf unter PROGRAMMIEREN |
 | ARMED SERVO | die Servoausgänge und ein pulsender PROG-PORT, aktiviert auf SERVO |

@@ -66,6 +66,7 @@
 #include "outputs.h"
 #include "prog_link.h"
 #include "prog5v_box.h"
+#include "prog_hold.h"
 #include "prog5v_lost.h"
 #include "prog_supply_link.h"
 #include "safety_gate.h"
@@ -1472,6 +1473,12 @@ extern atomic_uint     s_hitec_rx_want;
  *        s_prog_taken; control task.
  */
 void kst_port_look(void);
+/**
+ * @brief What each programmer holds now, one entry a programmer; control
+ *        task.
+ * @param held Takes the table.
+ */
+void panel_prog_holds(prog_hold_t held[PROG_HOLD_COUNT]);
 /**
  * @brief Tell the operator what the SENSE and SERVO_SENSE pages said, one
  *        event at a time; control task.

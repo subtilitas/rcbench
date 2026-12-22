@@ -20,7 +20,7 @@ The arm chip identifies the outputs enabled by switching to ARMED:
 | Chip | Outputs that drive |
 | --- | --- |
 | SAFE | none |
-| SAFE PROG 2 (amber) | the programming port a KST, HITEC, YGE or ESC wire session holds, PROG PORT 1 to 4; `SAFE PROG` while a session holds an output's pin, a port of the servo node or a port whose number is not known. The pin stays held after the session's screen is left, and ARM is refused until LEAVE |
+| SAFE PROG 2 (amber) | the programming port a KST, HITEC, YGE or ESC wire session holds, PROG PORT 1 to 4; `SAFE PROG` while a session holds an output's pin, a port of the servo node or a port whose number is not known. The pin stays held after the session's screen is left, and ARM is refused until LEAVE or PIN BACK on the session's page; a pin another writer holds has RELEASE PORT or RELEASE PIN there |
 | SAFE MOVE (amber) | the servo MOVE SERVO on the HITEC page moves on the held port, while the bench is SAFE ([MOVE SERVO](HitecMove.md)) |
 | ARMED MOTOR | the throttle outputs, from MOTOR & ESC's ARM or a stick run on its PROGRAM; no surface and no programming port |
 | ARMED SERVO | the surfaces and a pulsing PROG PORT, from SERVO; no throttle output |
@@ -4071,7 +4071,9 @@ left and when its output is bound as something else.
 | State | MAPPING shows |
 | --- | --- |
 | the bench ARMED | `ARMED: MAP CHANGES IN SAFE ONLY` in amber under the faces; the list opens with its rows dim |
+| from the press on ARM until that ARM is refused, dropped or the bench is SAFE again, 6.5s after the hold at most without an answer | `ARMING: MAP CHANGES IN SAFE ONLY` in amber; an open list closes, a tap on a face changes nothing and names the same reason |
 | no output bound as SERVO PWM | `No output is set to SERVO PWM.` and the button `OPEN OUTPUTS`, 240 x 48px: a tap opens OUTPUTS on SERVO PWM, and the home tag there returns to RECEIVER |
+| pages read that describe no binding | `NO VALID ASSIGNMENT IN THE PAGES` and `OPEN OUTPUTS` |
 | no binding read | `The outputs are not read from the IOmcu.` |
 
 ![The list of GPIO 1 open](img/analyser-map-list.png)

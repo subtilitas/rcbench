@@ -506,6 +506,9 @@ static void list_set(bool open, bool port)
     s.list_open = open;
     s.list_port = port;
     s.press_row = -1;
+    if (open) {
+        analyser_pass_drop_press();
+    }
     analyser_invalidate();
     ++s.rev;
 }
@@ -768,7 +771,8 @@ static void event(const touch_event_t *evt)
     if (analyser_pass_hold_event(evt) || analyser_pass_stop_press(evt)
         || analyser_supply_stop_press(evt, s.list_open ? &box : NULL)
         || analyser_map_list_event(evt)
-        || (!s.list_open && s.press == PR_NONE
+        || ((evt->type != TOUCH_EVENT_DOWN
+             || (!s.list_open && s.press == PR_NONE))
             && analyser_pass_event(evt, port_id(), (uint8_t)bus_id()))) {
         ++s.rev;
         return;

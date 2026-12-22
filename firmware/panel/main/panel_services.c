@@ -150,22 +150,28 @@ bool prog_start_refused_upd(void)
     return true;
 }
 
-__attribute__((noinline)) void kst_port_look(void)
+__attribute__((noinline)) void panel_prog_holds(prog_hold_t held[PROG_HOLD_COUNT])
 {
     kst_link_readout_t rd;
     kst_link_readout(&s_kst_link, &rd);
-    /* One entry a programmer: the arm's refusal and the band read the same
-     * table. */
-    const prog_hold_t held[] = {
+    const prog_hold_t now[] = {
         [PROG_HOLD_KST]   = { kst_prog_port_taken(&rd), (int)rd.port_no },
         [PROG_HOLD_HITEC] = { hitec_taken(), hitec_taken_port() },
         [PROG_HOLD_YGE]   = { yge_taken(), yge_taken_port() },
         [PROG_HOLD_ESC]   = { esc_taken(), esc_taken_port() },
         [PROG_HOLD_NODE]  = { panel_rio_prog_held(), -1 },
     };
-    _Static_assert(sizeof(held) / sizeof(held[0]) == PROG_HOLD_COUNT
+    _Static_assert(sizeof(now) / sizeof(now[0]) == PROG_HOLD_COUNT
                        && PROG_HOLD_COUNT == 5,
                    "every programmer has its entry here");
+    memcpy(held, now, sizeof(now));
+}
+
+__attribute__((noinline)) void kst_port_look(void)
+{
+    /* The arm's refusal and the band read the same table. */
+    prog_hold_t held[PROG_HOLD_COUNT];
+    panel_prog_holds(held);
     s_prog_taken = prog_hold_bench(held);
     /* With a start claimed and not yet read back as a held port; a
      * session on a servo node port holds the exclusion as a local one. */

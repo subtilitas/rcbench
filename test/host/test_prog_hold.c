@@ -94,10 +94,26 @@ TEST_CASE(an_esc_wire_session_names_its_port_and_no_number_for_an_output)
     CHECK_EQ(ui_band_prog_port(prog_hold_band(h)), UI_PROG_PORT_SOME);
 }
 
+TEST_CASE(the_prog_5v_box_names_the_esc_wires_port_and_no_node_port)
+{
+    prog_hold_t h[PROG_HOLD_COUNT];
+
+    none(h);
+    CHECK_EQ(prog_hold_supply(h, false), PROG5V_HELD_NONE);
+    CHECK_EQ(prog_hold_supply(h, true), PROG5V_HELD_SOME);
+    h[PROG_HOLD_NODE].held = true;             /* not this bench's 5V */
+    CHECK_EQ(prog_hold_supply(h, false), PROG5V_HELD_NONE);
+    h[PROG_HOLD_ESC] = (prog_hold_t){ true, 1 };
+    CHECK_EQ(prog_hold_supply(h, true), 1u);
+    h[PROG_HOLD_ESC].port = -1;
+    CHECK_EQ(prog_hold_supply(h, false), PROG5V_HELD_SOME);
+}
+
 int main(void)
 {
     RUN(every_programmer_that_holds_a_pin_shows_on_the_band);
     RUN(a_port_with_a_number_is_named_before_a_pin_without_one);
     RUN(an_esc_wire_session_names_its_port_and_no_number_for_an_output);
+    RUN(the_prog_5v_box_names_the_esc_wires_port_and_no_node_port);
     return test_summary("prog_hold");
 }

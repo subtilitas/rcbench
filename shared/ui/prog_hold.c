@@ -33,3 +33,12 @@ uint8_t prog_hold_band(const prog_hold_t h[PROG_HOLD_COUNT])
     }
     return some ? (uint8_t)PROG5V_HELD_SOME : (uint8_t)PROG5V_HELD_NONE;
 }
+
+uint8_t prog_hold_supply(const prog_hold_t h[PROG_HOLD_COUNT], bool some)
+{
+    const uint8_t port = prog_hold_bench(h) ? prog_hold_band(h)
+                                            : (uint8_t)PROG5V_HELD_NONE;
+
+    return port == (uint8_t)PROG5V_HELD_NONE && some
+               ? (uint8_t)PROG5V_HELD_SOME : port;
+}
