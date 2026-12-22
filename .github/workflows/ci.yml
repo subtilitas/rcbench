@@ -1039,7 +1039,8 @@ jobs:
       - name: Every image job succeeded or is not reached
         env:
           NEEDS: ${{ toJSON(needs) }}
-        run: python3 tools/ci_changes.py --join
+        run: |
+          python3 tools/ci_changes.py --join
 
   panel:
     # The name is the status check the branch ruleset requires: the two
@@ -1063,7 +1064,8 @@ jobs:
       - name: Every image job succeeded or is not reached
         env:
           NEEDS: ${{ toJSON(needs) }}
-        run: python3 tools/ci_changes.py --join
+        run: |
+          python3 tools/ci_changes.py --join
 
   touch-injector:
     # A test-bench tool (testbench/touch-injector), built so it keeps
@@ -1124,7 +1126,9 @@ jobs:
       # What the build compiled is in the folders a change of which starts
       # this job.
       - name: The path table of CI covers this build
-        run: python3 tools/ci_changes.py --covers touch-injector testbench/touch-injector/build
+        run: |
+          python3 tools/ci_changes.py --covers touch-injector \
+            testbench/touch-injector/build
 
   web-files:
     # The Wi-Fi page's file manager in Chromium, against test/host/
