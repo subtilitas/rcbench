@@ -147,7 +147,12 @@ TEST_CASE(servo_left_during_the_open_starts_no_entry)
             }
             const unsigned rises = g_rises;
             leave_servo();
-            p5_ms(2000u);
+            bool entry = false;
+            for (uint32_t k = 0; k < 2000u; ++k) {
+                p5_ms(1u);
+                entry |= hitec_prog_state(model()) == HITEC_PROG_ENTERING;
+            }
+            CHECK(!entry);
             CHECK_EQ(g_rises, rises);
             CHECK_EQ(hitec_port_state(&g_port), LINK_HITEC_FREE);
             CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_PWM);

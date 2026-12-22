@@ -16,13 +16,6 @@
 #include "hitec_prog_int.h"
 #include "hitec_rx_link.h"
 
-/** @brief What a command waits for. */
-enum {
-    W_NONE = 0,     /**< no command is out                        */
-    W_ANSWER,       /**< the link's task has not answered it      */
-    W_OUTCOME,      /**< the module took it; its outcome is owed   */
-};
-
 /* ------------------------------------------------------------------ gate */
 
 void hitec_prog_gate_init(hitec_prog_gate_t *g)
@@ -362,14 +355,7 @@ static void send(hitec_prog_t *p, hitec_prog_cmd_t *cmd)
     p->wait_ms = p->f.now_ms;
 }
 
-/**
- * @brief A command of @p kind on the port the model works on.
- *
- * @param p    The programmer.
- * @param kind hitec_prog_cmd_kind_t.
- * @param port The programming port.
- */
-static void send_bare(hitec_prog_t *p, uint8_t kind, uint8_t port)
+void hpg_send_bare(hitec_prog_t *p, uint8_t kind, uint8_t port)
 {
     hitec_prog_cmd_t c;
 
@@ -554,7 +540,7 @@ static void ses_done(hitec_prog_t *p, hitec_ses_t r)
         /* Back to PWM whatever the leave came to: a STOPPED port refuses
          * the leave's frame and takes the CLOSE. */
         p->st = ST_CLOSING;
-        send_bare(p, HITEC_PROG_CMD_CLOSE, p->port);
+        hpg_send_bare(p, HITEC_PROG_CMD_CLOSE, p->port);
         break;
     }
 }
@@ -777,33 +763,6 @@ static void follow(hitec_prog_t *p)
     }
 }
 
-/**
- * @brief The end of a CONNECT given up (hitec_prog_give_up()): the port is
- *        closed once nothing runs, by a LEAVE where the servo keeps its
- *        supply.
- *
- * @param p The programmer.
- */
-static void let_go(hitec_prog_t *p)
-{
-    if (!p->letting_go || p->st != ST_IDLE || p->wait != W_NONE
-        || p->cmd_ready) {
-        return;
-    }
-    p->letting_go = false;
-    if (!p->owned) {
-        return;                 /* the OPEN did not take the port */
-    }
-    if (p->no_exit || !p->ses.in_mode) {
-        p->st = ST_CLOSING;
-        send_bare(p, HITEC_PROG_CMD_CLOSE, p->port);
-        return;
-    }
-    (void)hitec_session_leave(&p->ses);
-    p->st = ST_SES;
-    p->op = OP_LEAVE;
-}
-
 void hpg_pump(hitec_prog_t *p)
 {
     /* An entry that ends well starts the read: its first step goes in the
@@ -856,7 +815,7 @@ void hitec_prog_feed(hitec_prog_t *p, const hitec_prog_feed_t *f)
     hpf_tick(p);
     hpm_tick(p);
     follow(p);
-    let_go(p);
+    hpe_let_go(p);
     hpg_pump(p);
 }
 
@@ -1144,23 +1103,8 @@ hitec_prog_msg_id_t hitec_prog_clear(hitec_prog_t *p)
     p->reenter = !p->ses.in_mode
                  || (hitec_prog_rail(p) && !supply_on);
     p->st = ST_CLEARING;
-    send_bare(p, HITEC_PROG_CMD_CLEAR, p->port);
+    hpg_send_bare(p, HITEC_PROG_CMD_CLEAR, p->port);
     return HITEC_PROG_MSG_NONE;
-}
-
-bool hitec_prog_connecting(const hitec_prog_t *p)
-{
-    const hitec_prog_state_t st = hitec_prog_state(p);
-
-    return st == HITEC_PROG_OPENING || st == HITEC_PROG_ENTERING
-        || (st == HITEC_PROG_READING && p->op == OP_READ && !p->have_servo);
-}
-
-void hitec_prog_give_up(hitec_prog_t *p, bool cut)
-{
-    hitec_prog_abort(p);
-    p->letting_go = true;
-    p->no_exit = cut;
 }
 
 void hitec_prog_abort(hitec_prog_t *p)
@@ -1199,7 +1143,7 @@ hitec_prog_msg_id_t hitec_prog_release(hitec_prog_t *p)
     }
     p->port = p->f.rd.port_no;
     p->st = ST_RELEASING;
-    send_bare(p, HITEC_PROG_CMD_CLOSE, p->port);
+    hpg_send_bare(p, HITEC_PROG_CMD_CLOSE, p->port);
     return HITEC_PROG_MSG_NONE;
 }
 
