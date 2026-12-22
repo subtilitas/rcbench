@@ -305,9 +305,11 @@ bedienen die Page (`shared/outputs/rx_pass.c`, Anbindung in
 `firmware/iomcu/src/iomcu_rx.c`); die Boards 3 und 4, ein IOmcu vor 4.55 und
 das Debug-Image `SENSE_TRACE`, dessen RAM den Trace-Ring hält, lehnen sie mit
 `BAD_PAGE` ab. Der IOmcu decodiert S.BUS, SUMD und ab 4.58 PPM; ein Schreiben
-mit einem anderen Bus wird abgewiesen. Die Leitung muss offen sein (`RX_CTL` in
-`RUN`), bevor `ENABLE` geschrieben wird. Nichts bleibt über einen Neustart
-erhalten.
+mit einem anderen Bus wird abgewiesen. Ein Decoder nimmt die Bytes der Leitung
+(`shared/outputs/rx_frames.c`), jedes Byte einmal, und gibt `RX_PASS` die
+vollständigen und die verworfenen Frames; er läuft, solange `ENABLE` 1 ist. Die
+Leitung muss offen sein (`RX_CTL` in `RUN`), bevor `ENABLE` geschrieben wird.
+Nichts bleibt über einen Neustart erhalten.
 
 Jedes Byte, das die Leitung empfängt, geht im Durchlauf der Hauptschleife, der
 es abholt, an den Decoder, vor dem Schritt der Bank. Ein vollständiger Frame

@@ -3,10 +3,10 @@
  * @brief A bus receiver's channels on the PWM outputs, decoded on the IOmcu:
  *        the RX_PASS page's rules (docs/LinkRx.md).
  *
- * The listener of rx_port.h: each byte the receiver line takes is fed to the
- * decoder of the bus (shared/rxbus: S.BUS, SUMD or, since 4.58, PPM), and a
- * complete frame commands the bank's channels in the pass that took its last
- * byte.  The receiver's 1000us to 2000us is the command 0 to 1000, so the bank's
+ * The line's decoder (rx_frames.h) takes each byte of the receiver line and
+ * hands this module the frames of the bus (shared/rxbus: S.BUS, SUMD or, since
+ * 4.58, PPM) and what it dropped, from ENABLE 1 to ENABLE 0.  A complete
+ * frame commands the bank's channels in the pass that took its last byte.  The receiver's 1000us to 2000us is the command 0 to 1000, so the bank's
  * endpoints, slew and role act on it as on any command: with the default
  * endpoints the pulse equals the receiver's pulse to 1us.  MAP names, for each
  * of the bank's channels 1 to 16, the receiver channel that feeds it and
@@ -66,12 +66,9 @@
 
 #include "link_pages.h"
 #include "outputs.h"
+#include "rx_frames.h"
 #include "rx_pass_cmd.h"
 #include "rx_port.h"
-#include "rxbus_ppm.h"
-#include "rxbus_sbus.h"
-#include "rxbus_sumd.h"
-#include "rxu_ring.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -90,17 +87,11 @@ typedef struct {
 /** @brief The pass-through.  Not to be moved after rx_pass_init(). */
 typedef struct {
     outputs_t   *o;                      /**< the bank                      */
-    union {
-        rxbus_sbus_t sbus;               /**< the S.BUS decoder             */
-        rxbus_sumd_t sumd;               /**< the SUMD decoder              */
-        rxbus_ppm_t  ppm;                /**< the PPM decoder               */
-    } mem;                               /**< the decoder in use: one at a
-                                              time, so the IOmcu keeps the
-                                              size of the larger            */
-    rxbus_t     *dec;                    /**< the one in use, or NULL       */
+    rx_frames_t  mem;                    /**< the line's one decoder
+                                              (rx_frames.h), kept here; its
+                                              functions are rx_port_tap()'s
+                                              listener                      */
     uint16_t     map[LINK_RP_CHANNELS];  /**< MAP as written                */
-    rxbus_stats_t seen;                  /**< the decoder's counters at the
-                                              last byte                     */
     uint32_t     frames;                 /**< good frames since ENABLE      */
     uint32_t     bad;                    /**< frames dropped since ENABLE   */
     uint32_t     last_good_ms;           /**< the last good frame, or ENABLE */
@@ -165,26 +156,6 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
  */
 void rx_pass_read(const rx_pass_t *p, uint8_t off, uint8_t n, uint16_t *out,
                   uint32_t now_ms);
-
-/**
- * @brief The listener of rx_port_tap(): one byte of the line.
- *
- * A byte with a parity or framing error drops the frame it is in and counts
- * it.  Nothing is done while the pass-through is off.
- *
- * @param ctx    The rx_pass_t.
- * @param ev     The byte.
- * @param now_ms The clock of this pass, ms.
- */
-void rx_pass_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms);
-
-/**
- * @brief The listener of a loss on the line: the frame in progress is
- *        dropped and counted.
- *
- * @param ctx The rx_pass_t.
- */
-void rx_pass_tap_lost(void *ctx);
 
 /**
  * @brief One pass of the main loop, before the bank's step: ENABLE cleared when

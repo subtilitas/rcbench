@@ -62,6 +62,7 @@ static void collect_reset(rx_port_t *p, unsigned bus)
 {
     const rxu_cfg_t *cfg = rxu_cfg_get(bus);
 
+    ++p->session;
     rxu_block_init(&p->blocks);
     rxu_burst_init(&p->burst, &p->blocks, cfg != NULL ? rxu_gap_us(cfg) : 1u);
 }

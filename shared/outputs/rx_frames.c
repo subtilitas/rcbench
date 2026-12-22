@@ -1,0 +1,203 @@
+/**
+ * @file
+ * @brief The IOmcu's one decoder of the receiver line; see rx_frames.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "rx_frames.h"
+
+#include <string.h>
+
+#include "rxu_cfg.h"
+
+_Static_assert((unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS
+               && (unsigned)RXBUS_SUMD == (unsigned)RXU_BUS_SUMD
+               && (unsigned)RXBUS_PPM == (unsigned)RXU_BUS_PPM
+               && (unsigned)RXBUS_COUNT == (unsigned)RXU_BUS_COUNT,
+               "RX_CTL's buses are the decoders' ids");
+
+/** @brief rx_frames_t::since of a taker that every frame is whole for. */
+#define SINCE_ALL 0xFFFFu
+/** @brief rx_frames_t::bus of none. */
+#define NO_BUS 0xFFu
+
+/**
+ * @brief The decoder of @p bus, fresh.
+ *
+ * @param f     The decoder.
+ * @param bus   An rxbus_id_t.
+ * @param scale The S.BUS scale.
+ * @return      false for a bus without one, with nothing changed.
+ */
+static bool fresh(rx_frames_t *f, uint8_t bus, uint8_t scale)
+{
+    switch (bus) {
+    case RXBUS_SBUS:
+        f->dec = rxbus_sbus_init(&f->sbus);
+        rxbus_sbus_scale(&f->sbus, scale);
+        break;
+    case RXBUS_SUMD:
+        f->dec = rxbus_sumd_init(&f->sumd);
+        break;
+    case RXBUS_PPM:
+        f->dec = rxbus_ppm_init(&f->ppm);
+        break;
+    default:
+        return false;
+    }
+    f->dec->ops->stats(f->dec, &f->seen);
+    f->bus = bus;
+    f->scale = bus == (uint8_t)RXBUS_SBUS ? scale : 0u;
+    for (unsigned w = 0u; w < RX_FRAMES_TAKERS; ++w) {
+        f->since[w] = SINCE_ALL;
+    }
+    return true;
+}
+
+void rx_frames_init(rx_frames_t *f)
+{
+    if (f != NULL) {
+        memset(f, 0, sizeof(*f));
+        f->bus = NO_BUS;
+    }
+}
+
+void rx_frames_taker(rx_frames_t *f, rx_frames_who_t who,
+                     const rx_frames_taker_t *t)
+{
+    f->taker[who] = *t;
+}
+
+bool rx_frames_on(rx_frames_t *f, rx_frames_who_t who, uint8_t bus,
+                  uint8_t scale)
+{
+    const uint8_t bit = (uint8_t)(1u << (unsigned)who);
+
+    if (f->on != 0u && bus == (uint8_t)RXBUS_SUMD && f->bus == bus) {
+        /* It runs, for the other taker or for this one: its counters go on.
+         * The frame in progress began before a taker that joins. */
+        if ((f->on & bit) == 0u) {
+            f->since[who] = 0u;
+        }
+    } else if ((f->on & (uint8_t)~bit) != 0u || !fresh(f, bus, scale)) {
+        /* A fresh start would take the decoder from the other taker. */
+        return false;
+    }
+    f->on |= bit;
+    return true;
+}
+
+void rx_frames_off(rx_frames_t *f, rx_frames_who_t who)
+{
+    f->on &= (uint8_t)~(1u << (unsigned)who);
+    if (f->on == 0u) {
+        f->dec = NULL;
+        f->bus = NO_BUS;
+        f->scale = 0u;
+    }
+}
+
+void rx_frames_line(rx_frames_t *f, uint16_t session, uint8_t bus)
+{
+    if (f->session == session) {
+        return;
+    }
+    f->session = session;
+    if (f->on != 0u && !fresh(f, bus, f->scale)) {
+        f->on = 0u;
+        f->dec = NULL;
+        f->bus = NO_BUS;
+        f->scale = 0u;
+    }
+}
+
+/**
+ * @brief Tells every taker that asks of a dropped frame.
+ *
+ * @param f The decoder.
+ */
+static void dropped(const rx_frames_t *f)
+{
+    for (unsigned w = 0u; w < RX_FRAMES_TAKERS; ++w) {
+        if ((f->on & (1u << w)) != 0u) {
+            f->taker[w].dropped(f->taker[w].ctx, f->last_ms);
+        }
+    }
+}
+
+/**
+ * @brief Whether the frame just completed is whole for taker @p w: its first
+ *        byte came after the taker asked.  A frame found again after a wrong
+ *        CRC ends before the byte just taken: the decoder still holds the
+ *        bytes that followed it.
+ *
+ * @param f The decoder.
+ * @param w The taker.
+ * @return  true when it is; every later frame is then, too.
+ */
+static bool whole(rx_frames_t *f, unsigned w)
+{
+    uint8_t raw[RXBUS_RAW_MAX];
+
+    /* since is short of SINCE_ALL on SUMD only: no other bus is joined. */
+    if (f->since[w] != SINCE_ALL
+        && f->since[w] >= f->dec->ops->raw(f->dec, raw, sizeof(raw))
+                              + f->sumd.dec.len) {
+        f->since[w] = SINCE_ALL;
+    }
+    return f->since[w] == SINCE_ALL;
+}
+
+void rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms)
+{
+    rx_frames_t *f = (rx_frames_t *)ctx;
+    rxbus_frame_t fr;
+    rxbus_stats_t st;
+
+    if (f == NULL || ev == NULL || f->dec == NULL) {
+        return;
+    }
+    f->last_ms = now_ms;
+    for (unsigned w = 0u; w < RX_FRAMES_TAKERS; ++w) {
+        if (f->since[w] < SINCE_ALL - 1u) {
+            ++f->since[w];
+        }
+    }
+    if ((ev->flags & (RXU_EV_PARITY | RXU_EV_FRAMING | RXU_EV_LOST)) != 0u) {
+        /* The character is not trusted, and neither is the frame it is in. */
+        f->dec->ops->resync(f->dec);
+        dropped(f);
+        return;
+    }
+    const bool got = f->dec->ops->byte(f->dec, ev->byte, ev->stamp_us, &fr);
+
+    f->dec->ops->stats(f->dec, &st);
+    /* A PPM frame the decoder gives up is counted as a resync (a glitch or a
+     * missed edge) or as bad (a slot out of range, a channel count the lock
+     * does not hold); the frame it was collecting yields no value. */
+    const bool bad_edge = f->bus == (uint8_t)RXBUS_PPM
+                          && st.resyncs != f->seen.resyncs;
+
+    f->seen.resyncs = st.resyncs;
+    if (st.bad_tail != f->seen.bad_tail || bad_edge) {
+        /* A frame of the right length with a wrong tail or CRC, before the
+         * one this byte may have completed. */
+        f->seen.bad_tail = st.bad_tail;
+        dropped(f);
+    }
+    for (unsigned w = 0u; got && w < RX_FRAMES_TAKERS; ++w) {
+        if ((f->on & (1u << w)) != 0u && whole(f, w)) {
+            f->taker[w].frame(f->taker[w].ctx, &fr, now_ms);
+        }
+    }
+}
+
+void rx_frames_tap_lost(void *ctx)
+{
+    rx_frames_t *f = (rx_frames_t *)ctx;
+
+    if (f != NULL && f->dec != NULL) {
+        f->dec->ops->resync(f->dec);
+        dropped(f);
+    }
+}

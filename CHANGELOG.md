@@ -56,6 +56,13 @@ history is in git.
   channel go to its rest 500ms after the last command, and the servo jumped
   back with the next one, with nothing on the panel. The node needs no new
   image.
+- IOmcu, bus receivers: one decoder takes the bytes of the receiver line
+  (`shared/outputs/rx_frames.c`), each byte once, and hands its frames and its
+  drops to up to two takers. The pass-through (`RX_PASS`) is the one taker. The
+  decoder starts fresh when `RX_CTL` opens, reformats or closes the line. No
+  register changes, the link protocol stays 4.58, and the pulses of the
+  pass-through start, follow and end in the same pass. `test_rx_frames` runs
+  the pass-through alone and beside a second taker over 16,000 SUMD frames.
 - RECEIVER, RAW DATA: the list of the outputs the receiver feeds shows the
   pulse the IOmcu drives on each: the receiver's value clamped to 1000us to
   2000us, reversed and scaled over the output's pulse endpoints, computed from
