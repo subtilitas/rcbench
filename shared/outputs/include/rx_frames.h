@@ -61,10 +61,11 @@ typedef struct {
 
 /** @brief What was counted since the decoder started. */
 typedef struct {
-    rxbus_stats_t dec;   /**< the decoder's counters                         */
+    rxbus_stats_t dec;   /**< the decoder's counters; resyncs and bad_tail
+                              stop at 65535                                  */
     uint32_t      cut;   /**< bytes with a parity, framing or loss flag, and
                               losses no byte says: each ended the frame in
-                              progress                                       */
+                              progress; stops at 65535                       */
 } rx_frames_counts_t;
 
 /** @brief The decoder.  Not to be moved after rx_frames_on(). */
@@ -82,9 +83,12 @@ typedef struct {
     uint16_t      since[RX_FRAMES_TAKERS]; /**< bytes since the taker joined a
                                   decoder that ran; 0xFFFF for no frame older
                                   than its ask                               */
-    uint32_t      cut;       /**< bytes with an error and losses since the
-                                  decoder started: each ended the frame in
-                                  progress                                   */
+    uint16_t      resyncs;   /**< the decoder's resyncs since it started,
+                                  stopped at 65535; its own counter wraps    */
+    uint16_t      bad;       /**< its bad_tail, the same                     */
+    uint16_t      cut;       /**< bytes with an error and losses since the
+                                  decoder started, stopped at 65535: each
+                                  ended the frame in progress                */
     uint32_t      last_ms;   /**< the clock of the last byte                 */
     uint16_t      session;   /**< rx_port_t::session as last seen            */
     uint8_t       on;        /**< bit w: taker w asks                        */

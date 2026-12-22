@@ -247,8 +247,10 @@ Die Zeilen SUMD und CRSF gelten für einen IOmcu vor 4.59 und für das Image
 ([Decodierte Frames](#decodierte-frames-rx_frame-und-rx_fraw-ab-459)): Jeder
 Frame zählt bei jeder Rate, die die Leitung trägt, und das Lesen des Panels
 nimmt unter 10,5% des CAN-Busses bei einem Durchlauf von 18ms oder 25ms, oder
-unter 12% bei SUMD mit 32 Kanälen, zu 0,155ms je Frame. Die Host-Suite hält das
-je 10s lang bei CRSF mit 150Hz, 250Hz, 500Hz und 1000Hz und bei SUMD mit 16 und
+unter 12% bei SUMD mit 32 Kanälen, zu 0,155ms je Frame. Berechnet für CRSF mit
+1000Hz, SUMD mit 16 und SUMD mit 32 Kanälen: 9,5%, 9,7% und 11,0% bei einem
+Durchlauf von 18ms und 11,1%, 11,4% und 12,9% bei 5ms. Die Host-Suite hält die
+Grenzen je 10s lang bei CRSF mit 150Hz, 250Hz, 500Hz und 1000Hz und bei SUMD mit 16 und
 32 Kanälen bei 10ms (`test_rx_link_frames`). Die Last auf dem Bus der Bench ist
 nicht gemessen.
 

@@ -246,6 +246,73 @@ TEST_CASE(a_service_call_stays_within_its_exchanges)
     CHECK_EQ(most_can, 20u);            /* two pages of 32 registers */
 }
 
+/* RX_FRAME is not answered; everything else is. */
+static int no_frame(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
+{
+    return x->page == LINK_PAGE_RX_FRAME ? RX_LINK_NO_ANSWER : xchg(ctx, x, regs);
+}
+
+/* Another bus is another session: until its first read is answered the feed
+ * holds nothing of the bus before. */
+TEST_CASE(a_new_bus_shows_nothing_of_the_one_before_until_its_first_answer)
+{
+    const src_t s = { RXBUS_SUMD, 32u, 10000u, 0u };
+    rx_link_feed_t f;
+
+    start(&s);
+    run_ms(500u);
+    f = feed();
+    CHECK(f.stats.frames > 40u);
+    CHECK_EQ(f.raw_len, 69u);
+    g_src.period_us = 0u;
+    g_bus = rxbus_set_get(&g_set, RXBUS_CRSF);
+    rx_link_want(&g_l, true, 1u, g_bus);
+    (void)rx_link_service(&g_l, now_ms, no_frame, NULL);
+    f = feed();
+    CHECK_EQ(f.status, RX_LINK_S_RUN);
+    CHECK_EQ(g_p.bus, RXBUS_CRSF);
+    CHECK(g_p.frames);
+    CHECK_EQ(f.stats.frames, 0u);
+    CHECK_EQ(f.raw_len, 0u);
+    CHECK(!f.have);
+}
+
+/* An open line before its first frame: no frame, and silent only after the
+ * bus's time from the OPEN. */
+TEST_CASE(an_open_line_has_no_frame_before_the_first_one)
+{
+    const src_t s = { RXBUS_CRSF, 0u, 0u, 0u };
+
+    start(&s);
+    run_ms(100u);
+    CHECK(g_l.fr.polled);
+    CHECK_EQ(feed().status, RX_LINK_S_RUN);
+    CHECK(!feed().have);
+    CHECK(!feed().silent);
+    CHECK_EQ(feed().gen, 0u);
+    run_ms(250u);
+    CHECK(!feed().have);
+    CHECK(feed().silent);
+}
+
+/* A parked line is not polled: nothing on it moves. */
+TEST_CASE(a_stopped_line_is_not_polled)
+{
+    const src_t s = { RXBUS_CRSF, 0u, 4000u, 0u };
+    uint32_t polled;
+
+    start(&s);
+    run_ms(200u);
+    g_src.period_us = 0u;
+    rx_link_stop(&g_l);
+    run_ms(20u);
+    CHECK_EQ(feed().status, RX_LINK_S_STOPPED);
+    polled = g_l.fr.poll_ms;
+    run_ms(500u);
+    CHECK_EQ(g_l.fr.poll_ms, polled);
+    CHECK(feed().have);
+}
+
 /* A lost answer costs one poll. */
 TEST_CASE(an_unanswered_read_leaves_the_last_frame_and_the_count_catches_up)
 {
@@ -516,6 +583,9 @@ int main(void)
     RUN(a_panel_that_does_not_read_for_200ms_misses_no_count);
     RUN(a_stop_between_the_two_reads_ends_the_call);
     RUN(a_service_call_stays_within_its_exchanges);
+    RUN(a_new_bus_shows_nothing_of_the_one_before_until_its_first_answer);
+    RUN(an_open_line_has_no_frame_before_the_first_one);
+    RUN(a_stopped_line_is_not_polled);
     RUN(an_unanswered_read_leaves_the_last_frame_and_the_count_catches_up);
     RUN(an_unanswered_read_of_the_bytes_leaves_the_ones_held);
     RUN(a_count_that_goes_back_is_a_new_session);
