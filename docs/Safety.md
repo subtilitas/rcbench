@@ -148,7 +148,7 @@ on a screen that drives an output:
 | A command to the control task into a full queue | 5ms per command |
 | The console line every 300 frames | about 11ms at 115200 baud, not measured |
 | Settings save | never on an ARMED bench, with an arm waiting, or with the supply on or an ON queued (`flash_gate_open()`) |
-| The servo programmer's look at the card (SERVO > PROGRAM) | one card status command or a mount, then the read of its record (`KST.TXT`); each card command is bounded by the driver's 1000ms, not measured |
+| The servo programmer's look at the card (SERVO > KST) | one card status command or a mount, then the read of its record (`KST.TXT`); each card command is bounded by the driver's 1000ms, not measured |
 | LOGS: the list, a log's open and its plot | counted as progress per directory entry and per read (`panel_card.c`); one read is bounded by the card driver, not measured |
 
 The bounded part, 50ms + 200ms + the copy + the paint, is about 300ms.

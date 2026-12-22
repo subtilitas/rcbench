@@ -26,9 +26,9 @@ Die ursprüngliche Anforderungsliste:
 
 | Anforderung | Umsetzung |
 | --- | --- |
-| Externe Stromsensoren über I²C (Inter-Integrated Circuit) | An den I²C-Bussen des Mess-IOmcu, dem zweiten der beiden RP2354B der IO-Platine (hardware/docs/IOBoard.md). Am Touch-Bus des Panels (GPIO7, GPIO8) hängt der Touch-Controller. Der Drehknopf hat einen eigenen I²C-Bus. |
-| ESC-Programmierer (ESCs mit AM32- und BLHeli_S-Firmware gefordert) | One-Wire-Bootloader-Protokoll, Half Duplex, 19 200 Baud, auf einer PIO-State-Machine (PIO: Programmable Input/Output) |
-| Auswuchten mit Beschleunigungs- und Indexsensor | Beide Sensoren am IOmcu, auf einer gemeinsamen Zeitbasis abgetastet |
+| Externe Stromsensoren über I²C (Inter-Integrated Circuit) | Am Sensorbus des IOmcu, vorgegeben GPIO 16 und GPIO 17: ein INA228 im Leistungspfad des ESC und bis zu vier INA3221 mit je 3 Kanälen ([Die INA3221-Map und ihre Fenster](LinkSensors-de.md)). Ein kabelloses Leistungsmodul liest ebenfalls einen INA228 ([Die Sensormodule](Nodes-de.md)) |
+| ESC-Programmierer (ESCs mit AM32- und BLHeli_S-Firmware gefordert) | AM32, Bluejay, BLHeli_S und ESCape32 über die Signalleitung auf einer PIO-State-Machine (PIO: Programmable Input/Output) ([ESC-Signalleitung](EscWire-de.md)); YGE-ESCs über das Telemetriekabel ([YGE-ESC-Programmierung](YgeProgramming-de.md)); andere ESCs über ihr Gasknüppel-Menü ([Stick-Programmierung](StickProgramming-de.md)) |
+| Auswuchten mit Beschleunigungs- und Indexsensor | Beide Sensoren am Auswuchtmodul, einem eigenen Board mit ESP32-C6, das alle 250ms einen Bericht über Bluetooth LE sendet ([Das Auswuchtmodul](Nodes-de.md#das-auswuchtmodul), [Auswuchten](Balance-de.md)) |
 | Servotester mit S.BUS und weiteren Protokollen | PWM-Ausgänge (PWM: Pulsweitenmodulation) in Hardware; ein PIO-Programm je serielles Protokoll |
 | Servoprogrammierung | Servos von KST und Chaservo: eine Servoprogrammierung auf der Seite SERVO mit Backup, Grenzprüfungen und 2s Halten vor jedem Schreiben, über den Programmierport des IOmcu ([Servoprogrammierung](ServoProgrammer-de.md)). Servos von Hitec, klassisch HS-5xxx und HS-7xxx und die D-Serie: eine Servoprogrammierung auf der Seite SERVO, die Einstellungen ausliest, sichert und schreibt ([Servoprogrammierung für Hitec-Servos](HitecProgrammer-de.md), [Der Programmierport für Servos von Hitec](LinkHitec-de.md)) |
 | Logviewer für mehrere Formate | `shared/logfile`: ein CSV-Leser (Comma-Separated Values), der Dezimalkomma oder Dezimalpunkt, eine Einheitenzeile und Zeilen unterschiedlicher Länge akzeptiert |

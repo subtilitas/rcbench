@@ -608,3 +608,17 @@ def test_the_changelog_heading_may_name_an_rc():
     assert cd.changelog_version("## 0.23.18 - 2026-11-27\n") == "0.23.18"
     assert cd.changelog_version("## 0.24.0-rc0 - x\n") is None
     assert cd.changelog_version("## Unreleased\n") is None
+
+
+def test_home_links_every_page_of_its_language(tmp_path, monkeypatch):
+    """A page its language's Home does not link is a problem, by name."""
+    monkeypatch.setattr(cd, "DOCS", tmp_path)
+    for name in ("One.md", "One-de.md", "Two.md", "Two-de.md", "_Sidebar.md"):
+        (tmp_path / name).write_text("x\n", encoding="utf-8")
+    (tmp_path / "Home.md").write_text("[a](One.md#part) [b](Two.md)\n",
+                                      encoding="utf-8")
+    (tmp_path / "Home-de.md").write_text("[a](One-de.md) [b](Two.md)\n",
+                                         encoding="utf-8")
+    problems: list[str] = []
+    cd.check_home(problems)
+    assert problems == ["Home-de.md does not link Two-de.md"]

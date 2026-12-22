@@ -16,6 +16,32 @@ history is in git.
 - An ARM or an OUTPUTS binding that the panel's full command queue (16 entries) drops is
   answered: the screen returns to SAFE, and LAST WRITE reads NOT WRITTEN with the outputs read
   back from the IOmcu. The screen showed ARMING, or a binding the IOmcu did not hold.
+- [Problems and solutions](docs/Problems.md): 44 entries in English and German, in the order in
+  which a builder meets them. Each names what the panel shows or what is seen on the bench, the
+  cause and the steps to take.
+- Home, the sidebar and the READMEs lead to Build, Use and Develop and link the web help.
+  `check_docs.py` fails when Home does not link every page of its language.
+- README, Manifest, Building, `STATUS.md`, `SECURITY.md`, the hardware pages and the help name
+  the receiver buses, the balance node, the five node images, the C6 image and the board
+  numbers as they are. The help's menu page says when RECEIVER and BALANCE lose SIMULATED.
+- `hardware/mechanical/models/`: the Waveshare ESP32-S3-Touch-LCD-1.69 (`pcb/`), its case in
+  two halves for a cell 702030, 47.1 x 39.1 x 20.2mm, with 2 clips for control surfaces 2 to
+  5mm and 5 to 9mm thick and a plug for the lead's slot, its calibration plate `lcd169_cal_plate`,
+  142.7 x 153.4 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). None is printed
+  or measured. The board has no firmware image and no node role; the configurator, the
+  web flasher and the inlay creator do not list it. The README of the models states the charger of its
+  schematic V2.1, 2A, and that a cell of 380mAh is not charged on the board.
+- Angle node 1.85, clips: `lcd185_clip` has one flat jaw and one round nose with a felt pad,
+  55.4 x 24.0 x 17.2mm, for control surfaces 5 to 9mm thick instead of 2 to 6mm;
+  `lcd185_clip_2_5` takes 2 to 5mm. The range is engraved on the lead-in. The case is
+  unchanged, and so are the side of the surface, the loop's axis and the opening's direction:
+  the node's zero, sign and CALIBRATE steps stay valid. `lcd185_cal_plate` is 158.4 x 168.9 x
+  20.0mm instead of 172.8 x 180.2 x 20.0mm, for a bed of 170 x 170mm and for either clip; a
+  plate of the older size does not take the clips. Renders of the case and the plate are
+  redrawn. The pages [The angle node on the panel](docs/Nodes-angle.md) and its German twin
+  state the mounting steps with the felt pad and the M3 x 6 screw, the clamping forces
+  (calculated) and the limits of the clips; the configurator lists both clips and the new plate
+  size; the inlay element "Angle node, 1.85in" is 36.9mm high instead of 34.5mm.
 - LIMIT RUN and RUDDER AUTO move the servo by a ramp, the larger half of PULSE
   MIN to MAX in 1.0s and at most 500us in 1.0s (350us on HELI TAIL 760, 100us on
   NARROW 760), on the
