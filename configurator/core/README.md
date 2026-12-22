@@ -15,7 +15,7 @@ evidence are marked as unknown.
 | --- | --- |
 | `../contract.ts` | The types shared by the core and the page. |
 | `../release.ts` | `VERSION` and `TAG`, read from the `version` field of `../package.json`. The data, the page and the checks import them. |
-| `catalogue.ts` | The data: 22 parts of which 2 are test objects and 1 is modelled, 40 pads, 82 wires, 25 functions of which 12 run on every setup, 8 rules, 73 check entries, 8 power sources, 5 stages, 7 safety notes, 9 pin defaults, 11 pictures on 7 parts. All text is in English and German. |
+| `catalogue.ts` | The data: 22 parts of which 2 are test objects and 1 is modelled, 40 pads, 82 wires, 25 functions of which 12 run on every setup, 8 rules, 68 check entries, 8 power sources, 5 stages, 7 safety notes, 9 pin defaults, 11 pictures on 7 parts. All text is in English and German. |
 | `resolve.ts` | `resolve(catalogue, selection)` returns the setup: parts with the reason for each, functions, options, wires, check entries, power sources. |
 | `cond.ts` | Evaluates the condition of a wire, a rule or a check entry. |
 | `groups.ts` | `groups(catalogue)` groups the functions by the bench hardware they need. `removalEffect` and `deselectEffect` return what leaves a setup with a part or a function. |
@@ -181,7 +181,7 @@ also names:
 combinations of the options the setup shows: `reachable(catalogue, fn)` starts
 at the defaults and changes 1 shown option at a time, and an option the setup
 does not show keeps its default. `test/groups.test.ts` compares that walk with
-all 1024 combinations of option values for every function.
+all 384 combinations of option values for every function.
 
 `removalEffect(catalogue, selection, partId)` returns the selection without
 the part and the difference of the 2 setups. It does not change its input.

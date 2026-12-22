@@ -44,7 +44,7 @@ export const INA_OPTION_SETS: ReadonlyArray<Options> = optionSets('ina3221').fil
 /**
  * The option combinations with INA228 source NODE: every board of the power
  * node under both INA228 boards and both ESC powers, on the pads, the phase
- * tap as the beep source. 12 of the 192 combinations of the node options and
+ * tap as the beep source. 12 of the 384 combinations of the node options and
  * the others; the sample draws from them.
  */
 export const NODE_SAMPLE_SETS: ReadonlyArray<Options> = OPTION_VALUES.pnodeBoard.flatMap((pnodeBoard) =>
