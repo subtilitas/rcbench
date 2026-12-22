@@ -285,9 +285,28 @@ TEST_CASE(errors_are_counted_and_the_counts_stop_at_65535)
     CHECK_EQ(rf[LINK_RF_BAD], 1u);
 
     /* The ends: 16 bits stop, FRAMES has 32 and wraps. */
-    g_pass.mem.sumd.dec.resyncs = 0xFFFFu;
-    g_pass.mem.sumd.dec.bad_crc = 0x10000u;
-    g_pass.mem.cut = 0xFFFFFFFFu;
+    g_pass.mem.resyncs = 0xFFFEu;
+    g_pass.mem.bad = 0xFFFEu;
+    g_pass.mem.cut = 0xFFFEu;
+    for (unsigned i = 0u; i < 3u; ++i) {
+        dev_say(b, n, 0u);                              /* the wrong CRC */
+        dev_say(b, 1u, RXU_EV_FRAMING);
+        dev_run(3u, false);
+        both_pages();
+        CHECK_EQ(rf[LINK_RF_RESYNC], 0xFFFFu);
+        CHECK_EQ(rf[LINK_RF_BAD], 0xFFFFu);
+    }
+    h.lost_next = true;
+    dev_run(3u, false);
+    /* The decoder's own counters wrap; the registers stay. */
+    g_pass.mem.sumd.dec.resyncs = 0xFFFFFFFFu;
+    g_pass.mem.sumd.dec.bad_crc = 0xFFFFFFFFu;
+    g_pass.mem.seen.resyncs = 0xFFFFFFFFu;
+    g_pass.mem.seen.bad_tail = 0xFFFFFFFFu;
+    dev_say(b, n, 0u);
+    dev_run(3u, false);
+    CHECK(g_pass.mem.sumd.dec.resyncs < 100u);
+    CHECK_EQ(g_pass.mem.sumd.dec.bad_crc, 0u);
     g_pass.mem.sumd.dec.frames = 0xFFFFFFFFu;
     both_pages();
     CHECK_EQ(rf[LINK_RF_RESYNC], 0xFFFFu);
@@ -308,6 +327,95 @@ TEST_CASE(errors_are_counted_and_the_counts_stop_at_65535)
     now_ms += 2u;
     both_pages();
     CHECK_EQ(rf[LINK_RF_AGE_MS], 0xFFFFu);
+}
+
+/* 50 days without a frame and without a report, the clock past its wrap: both
+ * ages stand at 65535. */
+TEST_CASE(the_ages_stay_at_65535_over_the_clocks_wrap)
+{
+    static const uint8_t k_link[10] = { 60u, 70u, 98u };
+    uint8_t b[CRSF_FRAME_MAX] = { 0u };
+
+    open_frames(RXBUS_CRSF);
+    dev_say(b, crsf_rc(900u, b), 0u);
+    dev_say(b, crsf_encode(CRSF_TYPE_LINK_STATS, k_link, sizeof(k_link), b,
+                           sizeof(b)), 0u);
+    dev_run(2u, false);
+    both_pages();
+    CHECK(rf[LINK_RF_AGE_MS] < 3u);
+    CHECK(rf[LINK_RF_LINK_AGE_MS] < 3u);
+    for (unsigned m = 0u; m < 72000u; ++m) {            /* minutes */
+        now_ms += 60000u;
+        rx_frame_page_line(&g_fp, &g_p, now_ms);
+        if (m > 0u && (m % 64u == 0u || m > 71500u)) {
+            both_pages();
+            CHECK_EQ(rf[LINK_RF_AGE_MS], 0xFFFFu);
+            CHECK_EQ(rf[LINK_RF_LINK_AGE_MS], 0xFFFFu);
+        }
+    }
+    both_pages();
+    CHECK_EQ(rf[LINK_RF_FLAGS], LINK_RF_F_ON | LINK_RF_F_HAVE | LINK_RF_F_LINK);
+    /* The next frame counts from 0 again. */
+    dev_say(b, crsf_rc(900u, b), 0u);
+    dev_run(1u, false);
+    both_pages();
+    CHECK_EQ(rf[LINK_RF_AGE_MS], 0u);
+}
+
+/* The page lets the decoder go when the line leaves the mode: RX_PASS takes
+ * S.BUS on the raw line. */
+TEST_CASE(a_raw_sbus_line_after_the_frames_mode_takes_the_pass_through)
+{
+    const uint16_t one = 1u;
+
+    open_frames(RXBUS_SUMD);
+    CHECK_EQ(dev_cmd(LINK_RX_OP_REFORMAT, RXBUS_SBUS), 0u);
+    CHECK_EQ(dev_ask(LINK_OP_WRITE, LINK_PAGE_RX_PASS, LINK_RP_ENABLE, 1u,
+                     &one, 0u).op, LINK_OP_ACK);
+}
+
+/* The decoder numbers its reports from 1 in every session: the first one of
+ * the new session has the number of the first one of the old. */
+TEST_CASE(the_first_link_report_after_a_reformat_shows)
+{
+    static const uint8_t k_link[10] = { 60u, 70u, 98u };
+    uint8_t b[CRSF_FRAME_MAX] = { 0u };
+    const size_t n = crsf_encode(CRSF_TYPE_LINK_STATS, k_link, sizeof(k_link),
+                                 b, sizeof(b));
+
+    open_frames(RXBUS_CRSF);
+    for (unsigned i = 0u; i < 2u; ++i) {
+        both_pages();
+        CHECK_EQ(rf[LINK_RF_FLAGS], LINK_RF_F_ON);
+        dev_say(b, n, 0u);
+        dev_run(1u, false);
+        both_pages();
+        CHECK_EQ(rf[LINK_RF_FLAGS], LINK_RF_F_ON | LINK_RF_F_LINK);
+        CHECK_EQ((int16_t)rf[LINK_RF_RSSI], -60);
+        CHECK_EQ(dev_cmd(LINK_RX_OP_REFORMAT, FR(RXBUS_CRSF)), 0u);
+    }
+}
+
+TEST_CASE(the_error_counts_start_at_0_after_a_reformat)
+{
+    uint8_t b[SUMD_FRAME_MAX] = { 0u };
+    const size_t n = sumd_ch(1500u, 8u, false, b);
+
+    open_frames(RXBUS_SUMD);
+    dev_say(b, n, RXU_EV_PARITY);
+    dev_run(3u, false);
+    b[n - 1u] ^= 1u;
+    dev_say(b, n, 0u);
+    dev_run(3u, false);
+    both_pages();
+    CHECK(rf[LINK_RF_RESYNC] != 0u);
+    CHECK_EQ(rf[LINK_RF_BAD], 1u);
+    CHECK_EQ(rf[LINK_RF_CUT], 1u);
+    CHECK_EQ(dev_cmd(LINK_RX_OP_REFORMAT, FR(RXBUS_SUMD)), 0u);
+    both_pages();
+    CHECK_EQ(rf[LINK_RF_RESYNC], 0u);
+    CHECK_EQ(rf[LINK_RF_BAD], 0u);
+    CHECK_EQ(rf[LINK_RF_CUT], 0u);
 }
 
 TEST_CASE(open_reformat_stop_and_close)
@@ -591,6 +699,10 @@ int main(void)
     RUN(a_frame_between_the_reads_leaves_channels_and_bytes_of_one_frame);
     RUN(a_repeated_request_does_not_latch_again);
     RUN(errors_are_counted_and_the_counts_stop_at_65535);
+    RUN(the_ages_stay_at_65535_over_the_clocks_wrap);
+    RUN(a_raw_sbus_line_after_the_frames_mode_takes_the_pass_through);
+    RUN(the_first_link_report_after_a_reformat_shows);
+    RUN(the_error_counts_start_at_0_after_a_reformat);
     RUN(open_reformat_stop_and_close);
     RUN(the_bit_is_refused_where_the_frames_are_not_decoded);
     RUN(without_the_bit_every_register_reads_as_in_an_image_without_it);

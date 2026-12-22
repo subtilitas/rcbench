@@ -63,6 +63,157 @@ TEST_CASE(the_crc_is_the_polynomial_0xd5_with_start_0)
     CHECK_EQ(crsf_crc8(0u, 0u), 0u);
 }
 
+/* The polynomial step by step, as the specification writes it. */
+static uint8_t crc_steps(uint8_t crc, uint8_t value)
+{
+    crc = (uint8_t)(crc ^ value);
+    for (unsigned i = 0u; i < 8u; ++i) {
+        crc = (uint8_t)((crc & 0x80u) != 0u
+                            ? (uint8_t)((crc << 1) ^ CRSF_CRC_POLY)
+                            : (uint8_t)(crc << 1));
+    }
+    return crc;
+}
+
+static uint32_t g_rnd = 1u;
+
+static uint8_t rnd8(void)
+{
+    g_rnd = g_rnd * 1103515245u + 12345u;
+    return (uint8_t)(g_rnd >> 16);
+}
+
+/* The table against the steps: every register with every byte, and 20000 random
+ * strings of 0 to 63 bytes. */
+TEST_CASE(the_crc_table_equals_the_polynomial_step_by_step)
+{
+    unsigned wrong = 0u;
+
+    for (unsigned c = 0u; c < 256u; ++c) {
+        for (unsigned v = 0u; v < 256u; ++v) {
+            wrong += crsf_crc8((uint8_t)c, (uint8_t)v)
+                     != crc_steps((uint8_t)c, (uint8_t)v);
+        }
+    }
+    CHECK_EQ(wrong, 0u);
+    for (unsigned t = 0u; t < 20000u; ++t) {
+        uint8_t a = 0u, b = 0u;
+
+        for (unsigned n = rnd8() % 64u; n != 0u; --n) {
+            const uint8_t v = rnd8();
+
+            a = crsf_crc8(a, v);
+            b = crc_steps(b, v);
+        }
+        wrong += a != b;
+    }
+    CHECK_EQ(wrong, 0u);
+}
+
+/* The decoder as its description reads: one buffer whose first byte is dropped
+ * by moving the rest, the CRC step by step. */
+typedef struct {
+    uint8_t  buf[CRSF_FRAME_MAX];
+    unsigned len;
+    uint32_t frames, resyncs, bad_crc;
+} model_t;
+
+static bool model_byte(model_t *m, uint8_t byte, crsf_frame_t *out)
+{
+    m->buf[m->len++] = byte;
+    while (m->len != 0u) {
+        unsigned total;
+        uint8_t crc = 0u;
+
+        if (m->buf[0] == CRSF_SYNC) {
+            if (m->len < 2u) {
+                return false;
+            }
+            total = 2u + m->buf[1];
+            if (m->buf[1] >= CRSF_LEN_MIN && m->buf[1] <= CRSF_LEN_MAX) {
+                if (m->len < total) {
+                    return false;
+                }
+                for (unsigned i = 2u; i + 1u < total; ++i) {
+                    crc = crc_steps(crc, m->buf[i]);
+                }
+                if (crc == m->buf[total - 1u]) {
+                    out->type = m->buf[2];
+                    out->len = (uint8_t)(total - 4u);
+                    memcpy(out->payload, &m->buf[3], out->len);
+                    m->len -= total;
+                    memmove(m->buf, &m->buf[total], m->len);
+                    ++m->frames;
+                    return true;
+                }
+                ++m->bad_crc;
+            }
+        }
+        --m->len;
+        memmove(m->buf, &m->buf[1], m->len);
+        ++m->resyncs;
+    }
+    return false;
+}
+
+/* 2,000,000 bytes of streams that stress the search: noise of few values, the
+ * pair C8 3D, true frames whole and cut, and a decoder told to start afresh:
+ * the same frames, at the same bytes, and the same counters. */
+TEST_CASE(the_decoder_equals_its_description_on_streams_that_look_like_frames)
+{
+    static const uint8_t k_v[] = { 0xC8u, 0xC8u, 0x3Du, 0x02u, 0x03u, 0x18u,
+                                   0x3Eu, 0x16u, 0x00u, 0xD5u };
+    crsf_decoder_t d;
+    model_t m;
+    unsigned wrong = 0u;
+
+    crsf_decoder_reset(&d);
+    memset(&m, 0, sizeof(m));
+    for (unsigned at = 0u; at < 2000000u;) {
+        uint8_t w[CRSF_FRAME_MAX];
+        size_t n = 1u + rnd8() % 64u;
+        const unsigned kind = rnd8() % 5u;
+
+        for (size_t i = 0u; i < n; ++i) {
+            w[i] = kind == 0u ? rnd8()
+                 : kind == 1u ? (i % 2u == 0u ? 0xC8u : 0x3Du)
+                              : k_v[rnd8() % sizeof(k_v)];
+        }
+        if (kind >= 3u) {
+            uint8_t p[CRSF_PAYLOAD_MAX];
+
+            memcpy(p, w, sizeof(p) < n ? sizeof(p) : n);
+            n = crsf_encode(rnd8(), p, n < 60u ? n : 60u, w, sizeof(w));
+            if (kind == 4u) {
+                n = 1u + rnd8() % n;
+            }
+        }
+        if (rnd8() == 0u) {
+            d.len = 0u;             /* rxbus_crsf.c's resync */
+            m.len = 0u;
+        }
+        for (size_t i = 0u; i < n; ++i, ++at) {
+            crsf_frame_t a, b;
+            const bool ga = crsf_decode_byte(&d, w[i], &a);
+            const bool gb = model_byte(&m, w[i], &b);
+
+            wrong += ga != gb || d.len != m.len;
+            if (ga && gb) {
+                wrong += a.type != b.type || a.len != b.len
+                         || memcmp(a.payload, b.payload, a.len) != 0
+                         || d.last_len != a.len + 4u
+                         || memcmp(&d.last[3], a.payload, a.len) != 0;
+            }
+        }
+    }
+    CHECK_EQ(wrong, 0u);
+    CHECK_EQ(d.frames, m.frames);
+    CHECK_EQ(d.resyncs, m.resyncs);
+    CHECK_EQ(d.bad_crc, m.bad_crc);
+    CHECK(m.frames > 5000u);
+    CHECK(m.bad_crc > 5000u);
+}
+
 TEST_CASE(a_literal_rc_frame_decodes_to_its_channels)
 {
     crsf_decoder_t d;
@@ -339,6 +490,8 @@ TEST_CASE(a_stream_of_rc_frames_with_link_statistics_between_is_all_taken)
 int main(void)
 {
     RUN(the_crc_is_the_polynomial_0xd5_with_start_0);
+    RUN(the_crc_table_equals_the_polynomial_step_by_step);
+    RUN(the_decoder_equals_its_description_on_streams_that_look_like_frames);
     RUN(a_literal_rc_frame_decodes_to_its_channels);
     RUN(the_count_to_microseconds_map_has_its_published_points);
     RUN(the_specifications_type_0x32_examples_decode_as_frames);

@@ -19,13 +19,25 @@ _Static_assert(RXBUS_RAW_MAX >= SUMD_FRAME_MAX, "the longest frame is whole");
 #define NO_BUS 0xFFu
 
 /**
- * @brief A count or an age as a register.
+ * @brief An age as a register.
  * @param v The value.
  * @return v, or 65535 above it.
  */
 static uint16_t sat16(uint32_t v)
 {
     return (uint16_t)(v > 0xFFFFu ? 0xFFFFu : v);
+}
+
+/**
+ * @brief A time as an age shows it: held 65535ms back once it is older, so an
+ *        age that has stopped does not start again when the clock wraps.
+ * @param t      The time, ms.
+ * @param now_ms The clock, ms.
+ * @return @p t, or the clock less 65535.
+ */
+static uint32_t held_back(uint32_t t, uint32_t now_ms)
+{
+    return now_ms - t > 0xFFFFu ? now_ms - 0xFFFFu : t;
 }
 
 /**
@@ -123,6 +135,8 @@ void rx_frame_page_line(rx_frame_page_t *g, const rx_port_t *port,
     } else {
         g->flags &= (uint8_t)~LINK_RF_F_ON;
     }
+    g->frame_ms = held_back(g->frame_ms, now_ms);
+    g->link_ms = held_back(g->link_ms, now_ms);
     if (rx_frames_link(g->f, &l, &seq) && seq != g->link_seq) {
         g->link_seq = seq;
         g->link = l;
@@ -152,9 +166,9 @@ static void latch(rx_frame_page_t *g, uint32_t now_ms)
     r[LINK_RF_FRAMES_HI] = (uint16_t)(c.dec.frames >> 16);
     r[LINK_RF_FLAGS] = g->flags;
     r[LINK_RF_BUS_NCH] = (uint16_t)(g->bus | ((uint16_t)g->nch << 8));
-    r[LINK_RF_RESYNC] = sat16(c.dec.resyncs);
-    r[LINK_RF_BAD] = sat16(c.dec.bad_tail);
-    r[LINK_RF_CUT] = sat16(c.cut);
+    r[LINK_RF_RESYNC] = (uint16_t)c.dec.resyncs;     /* stop at 65535 */
+    r[LINK_RF_BAD] = (uint16_t)c.dec.bad_tail;
+    r[LINK_RF_CUT] = (uint16_t)c.cut;
     if ((g->flags & LINK_RF_F_HAVE) != 0u) {
         r[LINK_RF_AGE_MS] = sat16(now_ms - g->frame_ms);
         len = rx_frames_raw(g->f, raw, sizeof(raw));

@@ -74,8 +74,10 @@ typedef struct {
 
 /** @brief Decoder state for one CRSF byte stream. */
 typedef struct {
-    uint8_t  buf[CRSF_FRAME_MAX]; /**< bytes of the frame being collected */
-    uint8_t  len;                 /**< bytes held in buf */
+    uint8_t  buf[2u * CRSF_FRAME_MAX]; /**< bytes of the frame being collected,
+                                       from head on */
+    uint8_t  head;                /**< where in buf the held bytes start */
+    uint8_t  len;                 /**< bytes held */
     uint8_t  last[CRSF_FRAME_MAX]; /**< the newest complete frame */
     uint8_t  last_len;            /**< bytes of it, 0 before the first */
 
