@@ -3689,7 +3689,7 @@ Schritten:
 | --- | --- |
 | Messung | die Fenster des Ports; die Stille der Messung ist die 300ms des Kanalstroms, nicht die 200ms des INA3221 |
 | Pulsrate | die 50Hz des Programmierports, die der Bericht festhält und die Ratenprüfung von RUDDER AUTO auf RANGE liest; die Rate des lokalen Profils erreicht das Modul nicht |
-| Befehle | Writes auf CMD des Ports durch den Seitentunnel, bei jeder Änderung und alle 100ms, je ein Tunnel-Job (30 bis 100ms, berechnet); ein abgelehnter Befehl oder 400ms ohne angenommenen ist ein Fehler mit allen Ausgängen aus |
+| Befehle | Writes auf CMD des Ports durch den Seitentunnel, bei jeder Änderung und alle 100ms, je ein Tunnel-Job (30 bis 100ms, berechnet); ein abgelehnter Befehl oder 400ms ohne angenommenen ab dem Senden des letzten, auch wenn ein später die Lücke beendet, ist ein Fehler mit allen Ausgängen aus |
 | Versorgung | die Schiene des Moduls über den Schalter des Ports; kein PD mini, kein PROG 5V, kein PORT PWM |
 | Schiene | 4.90 bis 5.10V vor START (`MODUL S3: MODULSCHIENE AUF 5.00V STELLEN, POWER-TAB VON SERVOMODUL`): die Sitzungen des Programmierers laufen mit 5.00V, und der Lauf schaltet weder Schiene noch Port |
 | Programmierer | KST und HITEC D-Serie über den Seitentunnel ([Programmierer an einem Modulport](#programmierer-an-einem-modulport)); der Schalter des Ports schaltet das Servo für jede Sitzung aus und ein |
@@ -3698,9 +3698,11 @@ Schritten:
 
 Jeder Wechsel nach ARMED richtet zuerst den Port ein, solange das Modul SAFE
 ist: MIN_US und MAX_US auf die Pulse des Laufs, SLEW auf 0, den Befehl auf
-die Mitte, den Puls ein. Der Bereich ist PULSE MIN bis PULSE MAX, für RUDDER
-AUTO auch der Bereich seiner Marge um einen NEUTRAL von 1500.0us (950 bis
-2050us bei 10%), für einen LIMIT RUN der Hitec-D-Serie 850 bis 2150us. Die
+die Mitte, den Puls ein. Der Bereich ist PULSE MIN bis PULSE MAX; für RUDDER
+AUTO erweitert auf den seiner Marge für jeden NEUTRAL von 1360us bis 1640us und
+symmetrisch um PULSE CENTER, wie seine Zeile RANGE ihn prüft (936 bis 2064us bei
+10% mit STANDARD PWM); für einen LIMIT RUN der Hitec-D-Serie 850 bis 2150us. CMD
+des Ports hat darüber 1000 Schritte, 1.1us je Schritt bei 10% und 1.6us bei 50%. Die
 drei Werte stehen im Flash des IOmcu und werden nur geschrieben, wo sie
 abweichen. Ein Port, der nicht binnen 1000ms eingerichtet ist oder einen
 Write ablehnt, lehnt das ARM ab: keine Karte öffnet, und der Pin bleibt

@@ -113,18 +113,21 @@ static void drive(rio_pulse_t *p, rio_t *r, const rio_pulse_in_t *in)
     }
     const uint16_t cmd = in->ask.cmd;
     const int res = put(r, LINK_PG_REG(in->ask.port, LINK_PG_CMD), 1u, &cmd);
-    const uint32_t now = clock_of(r, in->now);
-    if (res == KST_LINK_ACK) {
+    /* The gap first, whatever the answer: a command taken late finds the
+     * channel at rest already, and the run would read that as its pulse. */
+    const bool late = clock_of(r, in->now) - p->cmd_ms >= RIO_PULSE_STALE_MS;
+    if (res == KST_LINK_ACK && !late) {
         p->sent = true;
         p->cmd = cmd;
-        p->cmd_ms = now;
-        r->snap.at_ms = now;        /* the binding stands while ARMED */
+        /* From when it was sent: the IOmcu took it no earlier. */
+        p->cmd_ms = in->now;
+        r->snap.at_ms = in->now;    /* the binding stands while ARMED */
         return;
     }
-    if (rio_is_error((uint8_t)RIO_SESSION, rio_last(r))) {
+    if (res == KST_LINK_NO_ANSWER
+        && rio_is_error((uint8_t)RIO_SESSION, rio_last(r))) {
         p->st = (uint8_t)RIO_PULSE_REFUSED;     /* counted by the context */
-    } else if (res != KST_LINK_NO_ANSWER
-               || now - p->cmd_ms >= RIO_PULSE_STALE_MS) {
+    } else if (res != KST_LINK_NO_ANSWER || late) {
         p->st = (uint8_t)RIO_PULSE_REFUSED;
         ++p->errors;
     }

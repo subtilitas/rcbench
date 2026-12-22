@@ -3460,7 +3460,7 @@ LIMIT RUN and RUDDER AUTO run their own steps on a node port:
 | --- | --- |
 | meter | the port's windows; the meter's silence is the stream's 300ms, not the INA3221's 200ms |
 | pulse rate | the programming port's 50Hz, which the report records and RUDDER AUTO's rate check on RANGE reads; the local profile's rate does not reach the node |
-| commands | writes of the port's CMD through the page tunnel, on each change and every 100ms, one tunnel job each (30 to 100ms, computed); a command refused, or none taken for 400ms, is an error with every output off |
+| commands | writes of the port's CMD through the page tunnel, on each change and every 100ms, one tunnel job each (30 to 100ms, computed); a command refused, or none taken for 400ms from when the last one was sent, also when a late one ends the gap, is an error with every output off |
 | supply | the node's rail through the port's switch; no PD mini, PROG 5V or PORT PWM |
 | rail | 4.90 to 5.10V before START (`NODE S3: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB`): the programmer's sessions run at 5.00V, and the run switches neither the rail nor the port |
 | programmer | KST and HITEC D series through the page tunnel ([Programmers on a node port](#programmers-on-a-node-port)); the port's switch cycles the servo for each session |
@@ -3469,9 +3469,11 @@ LIMIT RUN and RUDDER AUTO run their own steps on a node port:
 
 Each switch to ARMED sets the port up first, while the node is SAFE: its
 MIN_US and MAX_US to the run's pulses, its SLEW to 0, its command to the
-middle, its pulse on. The range is PULSE MIN to PULSE MAX, for RUDDER AUTO
-also its margin's range from a 1500.0us NEUTRAL (950 to 2050us at 10%), for
-a Hitec D series LIMIT RUN 850 to 2150us. The three values are kept in the
+middle, its pulse on. The range is PULSE MIN to PULSE MAX; for RUDDER AUTO
+widened to its margin's for every NEUTRAL from 1360us to 1640us and symmetric
+about PULSE CENTER, as its RANGE row judges it (936 to 2064us at 10% on
+STANDARD PWM); for a Hitec D series LIMIT RUN 850 to 2150us. The port's CMD has
+1000 steps across it, 1.1us a step at 10% and 1.6us at 50%. The three values are kept in the
 IOmcu's flash and written only where they differ. A port not set up within
 1000ms, or one that refuses a write, refuses the ARM: no card opens and the
 pin stays quiet. After the run the port's pulse is switched off again. TEST

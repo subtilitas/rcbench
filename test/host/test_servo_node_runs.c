@@ -29,6 +29,8 @@
 
 #include "servo_node_runs_rig.h"
 
+#include "servo_rudder_auto.h"
+
 TEST_CASE(test_on_a_node_port_hands_its_hold_to_servo_node_test)
 {
     screen_on(SERVO_FN_TEST, 5000u);
@@ -542,7 +544,7 @@ TEST_CASE(a_node_runs_connect_checks_the_node_rail_not_the_local_input)
 }
 
 /* The run sets its programming port to its own pulses, whatever range the
- * port holds: RUDDER AUTO's 10% margin 950 to 2050us, LIMIT RUN's PULSE MIN
+ * port holds: RUDDER AUTO's 10% margin 936 to 2064us, LIMIT RUN's PULSE MIN
  * and MAX 1000 to 2000us, on that port and at its 50Hz.  LIVE asks a slot
  * and refuses the pin the port holds. */
 TEST_CASE(a_run_sets_its_programming_port_to_its_own_pulses)
@@ -551,8 +553,8 @@ TEST_CASE(a_run_sets_its_programming_port_to_its_own_pulses)
     screen_on(SERVO_FN_RAUTO, 5000u);
     CHECK_EQ(servo_node_runs_chan(3u, &c), SND_OK);
     CHECK_EQ(c.pport, RIG_PORT + 1u);
-    CHECK_EQ(c.min_us, 950u);
-    CHECK_EQ(c.max_us, 2050u);
+    CHECK_EQ(c.min_us, 936u);           /* 10%: NEUTRAL 1360 to 1640us */
+    CHECK_EQ(c.max_us, 2064u);
     screen_on(SERVO_FN_LIMRUN, 5000u);
     CHECK_EQ(servo_node_runs_chan(3u, &c), SND_OK);
     CHECK_EQ(c.pport, RIG_PORT + 1u);
@@ -575,6 +577,60 @@ TEST_CASE(a_run_sets_its_programming_port_to_its_own_pulses)
     /* A local target: no such check. */
     settings_set(SET_SERVO_TARGET, 0.0f);
     CHECK(nr_cmd_ok(3000u));
+}
+
+/* Every profile, every margin 0 to 50% and every NEUTRAL a KST servo may
+ * hold, 1360.0 to 1640.0us in the register's 0.8us steps: the range set on
+ * the port holds the search's (servo_rauto_pulse_range() of the NEUTRAL
+ * read) and PULSE MIN and MAX, and is one the IOmcu takes, wherever START
+ * is not refused on RANGE.  LIMIT RUN's holds PULSE MIN to MAX and, on
+ * Hitec, the model's travel. */
+TEST_CASE(the_ports_range_holds_every_pulse_a_run_asks)
+{
+    unsigned took = 0u;
+    for (int t = 0; t < 5; ++t) {
+        for (unsigned m = 0u; m <= SERVO_RAUTO_MARGIN_MAX; ++m) {
+            screen_on(SERVO_FN_RAUTO, 5000u);
+            apply_profile(t, 50u);
+            settings_set(SET_RUDDER_MARGIN, (float)m);
+            uint16_t lo = 0u, hi = 0u;
+            servo_screen_pulse_ends(&lo, &hi);
+            if (lo > 1000u || hi < 2000u) {
+                continue;               /* START refuses the profile */
+            }
+            ++took;
+            snd_chan_t c;
+            CHECK_EQ(servo_node_runs_chan(3u, &c), SND_OK);
+            CHECK(c.min_us >= LINK_CC_FLOOR_US && c.max_us <= LINK_CC_CEILING_US);
+            CHECK(c.min_us <= lo && c.max_us >= hi);
+            for (unsigned n = SERVO_RAUTO_NEUTRAL_MIN_DUS;
+                 n <= SERVO_RAUTO_NEUTRAL_MAX_DUS; n += 8u) {
+                uint16_t us[2];
+                servo_rauto_pulse_range((uint8_t)m, (uint16_t)n, us);
+                if (us[0] < c.min_us || us[1] > c.max_us) {
+                    T_FAIL("profile %d margin %u NEUTRAL %u: %u-%uus, port "
+                           "%u-%uus", t, m, n, us[0], us[1], c.min_us,
+                           c.max_us);
+                    break;
+                }
+            }
+        }
+        for (int f = 0; f < (int)SERVO_LIMRUN_FAM_COUNT; ++f) {
+            screen_on(SERVO_FN_LIMRUN, 5000u);
+            apply_profile(t, 50u);
+            settings_set(SET_LIMIT_FAMILY, (float)f);
+            uint16_t lo = 0u, hi = 0u, p[3];
+            servo_screen_pulse_ends(&lo, &hi);
+            snd_chan_t c;
+            CHECK_EQ(servo_node_runs_chan(3u, &c), SND_OK);
+            CHECK(c.min_us <= lo && c.max_us >= hi);
+            if (servo_limrun_family_pulses((uint8_t)servo_screen_limit_family(), p)) {
+                CHECK(c.min_us * 10u <= p[SERVO_LIMRUN_P_LOWER]);
+                CHECK(c.max_us * 10u >= p[SERVO_LIMRUN_P_UPPER]);
+            }
+        }
+    }
+    CHECK_EQ(took, 3u * (SERVO_RAUTO_MARGIN_MAX + 1u));
 }
 
 /* A command past the port's range while the run goes ends it: the node
@@ -759,6 +815,7 @@ int main(void)
     RUN(a_session_cut_ends_a_node_limit_run_every_output_off);
     RUN(a_node_runs_connect_checks_the_node_rail_not_the_local_input);
     RUN(a_run_sets_its_programming_port_to_its_own_pulses);
+    RUN(the_ports_range_holds_every_pulse_a_run_asks);
     RUN(a_command_past_the_channels_range_ends_the_run);
     RUN(a_failed_node_sequence_switches_the_node_off_not_the_local_supplies);
     RUN(the_runs_channel_stands_through_an_expired_snapshot);

@@ -14,6 +14,7 @@
  */
 #include "node_run_rig.h"
 
+#include "servo_rudder_auto.h"
 #include "ui_setlist.h"
 
 /** @brief LIMIT RUN's list: the row MODE. */
@@ -207,6 +208,40 @@ TEST_CASE(a_stop_mid_run_leaves_the_pin_quiet)
     }
 }
 
+/* RUDDER AUTO on a KST servo of each NEUTRAL at the ends and the middle of
+ * what a servo may hold, at 0%, 10% and 50% margin, the surface's stops past
+ * the range: the search reaches the margin's end on both sides and the run
+ * never asks a pulse past the port's range.  ZERO stands at the angle of
+ * NEUTRAL 1500.0us, so the verdict of the other two is the center's. */
+TEST_CASE(rudder_auto_reaches_the_margins_ends_on_every_neutral)
+{
+    static const uint16_t k_n[3] = { 13600u, 15000u, 16400u };
+    static const uint8_t k_m[3] = { 0u, 10u, 50u };
+    for (int i = 0; i < 9; ++i) {
+        const uint16_t n = k_n[i / 3];
+        const uint8_t m = k_m[i % 3];
+        run_fresh(8u);
+        run_servo_us(KST_F_NEUTRAL, n);
+        run.sv.cfg.stop_lo_us = 300u;
+        run.sv.cfg.stop_hi_us = 2700u;
+        CHECK_EQ(run_bind_port(8u), OUTPUTS_OK);
+        run_up(SERVO_FN_RAUTO);
+        settings_set(SET_RUDDER_MARGIN, (float)m);
+        CHECK_STR_EQ(why_of(SERVO_FN_RAUTO), "");
+        CHECK(begin(SERVO_FN_RAUTO));
+        to_end(SERVO_FN_RAUTO);
+        quiet(8u);
+        uint16_t us[2];
+        servo_rauto_pulse_range(m, n, us);
+        CHECK(!has(report, "Pulse past node channel range"));
+        CHECK(!has(report, "ABORTED"));
+        CHECK_EQ(run.offs, 0u);
+        /* CMD has 1000 steps across the port's range: within 1us. */
+        CHECK(run.lo + 1u >= us[0] && run.lo <= us[0] + 1u);
+        CHECK(run.hi + 1u >= us[1] && run.hi <= us[1] + 1u);
+    }
+}
+
 /* LIMIT RUN with MODE SEARCH+PROG: the angles written, the check after it
  * drives the port again, PASS, on one card. */
 TEST_CASE(a_limit_run_programs_the_servo_between_its_pulses)
@@ -376,6 +411,7 @@ int main(void)
     RUN(prog_port_ticked_on_outputs_opens_the_runs_on_every_port);
     RUN(limit_run_runs_to_its_end_on_every_node_port);
     RUN(rudder_auto_runs_to_its_end_on_every_node_port);
+    RUN(rudder_auto_reaches_the_margins_ends_on_every_neutral);
     RUN(a_limit_run_programs_the_servo_between_its_pulses);
     RUN(a_stop_mid_run_leaves_the_pin_quiet);
     RUN(a_link_lost_mid_run_leaves_the_pin_quiet);

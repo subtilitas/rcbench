@@ -137,7 +137,8 @@ TEST_CASE(a_command_goes_on_a_change_and_every_100ms)
     CHECK(rio_held(&nio_rio));
     CHECK_EQ(nio_pulse_us(4u), 1500u);
     unsigned n = nio.prog_writes;
-    nio_run(RIO_PULSE_REFRESH_MS - 1u);
+    /* From when the last one was sent, its 40ms job included. */
+    nio_run(RIO_PULSE_REFRESH_MS - 1u - (nio_now - s_pu.cmd_ms));
     pass();
     CHECK_EQ(nio.prog_writes, n);           /* 99ms: not yet */
     nio_run(1u);
@@ -210,6 +211,31 @@ TEST_CASE(no_command_taken_for_400ms_is_an_error)
     pass();
     CHECK_EQ(rio_pulse_errors(&s_pu), 1u);
     CHECK_EQ(rio_pulse_state(&s_pu, 1u), RIO_PULSE_REFUSED);
+}
+
+/* A command taken, but late: 400ms after the last one taken was sent is an
+ * error, 399ms is none.  The IOmcu lets the channel go after 500ms, which
+ * a 600ms exchange passes: the servo left the position the run measures. */
+TEST_CASE(a_command_taken_400ms_late_is_an_error)
+{
+    static const uint32_t k_cost[3] = { RIO_PULSE_STALE_MS - 1u,
+                                        RIO_PULSE_STALE_MS, 600u };
+    for (int i = 0; i < 3; ++i) {
+        driving_at(0xFFFFFF00u);
+        s_in.ask.cmd = 1000u;
+        pass();
+        CHECK_EQ(s_pu.cmd_ms, s_in.now);
+        const uint32_t from = s_pu.cmd_ms;
+        nio_cost = k_cost[i] - (nio_now - from);
+        s_in.ask.cmd = 990u;
+        pass();
+        CHECK_EQ(nio_now - from, k_cost[i]);
+        CHECK_EQ(nio.nack, 0u);
+        CHECK_EQ(rio_pulse_errors(&s_pu), i == 0 ? 0u : 1u);
+        CHECK_EQ(rio_pulse_state(&s_pu, 1u),
+                 i == 0 ? RIO_PULSE_READY : RIO_PULSE_REFUSED);
+        CHECK_EQ(rio_errors(&nio_rio), 0u);
+    }
 }
 
 TEST_CASE(the_ask_gone_takes_the_bit_off)
@@ -293,6 +319,7 @@ int main(void)
     RUN(a_refused_command_is_an_error_and_drives_no_more);
     RUN(a_job_cut_is_the_contexts_error_once);
     RUN(no_command_taken_for_400ms_is_an_error);
+    RUN(a_command_taken_400ms_late_is_an_error);
     RUN(the_ask_gone_takes_the_bit_off);
     RUN(a_bit_not_taken_off_is_tried_again_after_500ms_without_an_error);
     RUN(a_new_link_ends_the_ask_and_clears_the_bit_left);

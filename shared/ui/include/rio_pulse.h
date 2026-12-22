@@ -24,8 +24,11 @@
  *   ARMED, so each command taken renews the paused snapshot's age.
  * - A command refused, or none taken for RIO_PULSE_STALE_MS (400ms, inside
  *   the IOmcu's 500ms command timeout), is an error (rio_pulse_errors()):
- *   the panel's STOP latches, both IOmcus go SAFE and every output off.  An
- *   exchange unanswered is one of the context's (rio_errors()).
+ *   the panel's STOP latches, both IOmcus go SAFE and every output off.  The
+ *   gap counts from when the last command taken was sent, and a command
+ *   taken at its end does not excuse it: the channel may have gone to rest
+ *   meanwhile.  An exchange unanswered is one of the context's
+ *   (rio_errors()).
  * - The ask gone: PWM 0, again every RIO_PULSE_OFF_MS (500ms) until it is
  *   acknowledged; a failure of it is no error, as the bank is SAFE.  A bit
  *   the snapshot shows without an ask is cleared the same way: one left by
@@ -91,7 +94,7 @@ typedef struct {
     uint32_t gen;      /**< the link the port was set up on */
     bool     sent;     /**< cmd was taken in this drive */
     uint16_t cmd;      /**< the command taken last */
-    uint32_t cmd_ms;   /**< when, or the drive's start */
+    uint32_t cmd_ms;   /**< when it was sent, or the drive's start */
     bool     off_any;  /**< off_ms holds a try */
     uint32_t off_ms;   /**< PWM 0 tried last */
     uint32_t errors;   /**< commands refused or none taken, counted */

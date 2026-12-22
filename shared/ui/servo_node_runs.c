@@ -35,6 +35,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages.h"
 #include "port_ref.h"
 #include "prog_node.h"
 #include "rsn9_pins.h"
@@ -241,22 +242,29 @@ void nr_done(bool all_off, bool error, servo_str_t why)
 }
 
 /**
- * @brief The pulses the run on the screen asks at most: PULSE MIN and MAX;
- *        for RUDDER AUTO also its margin's range from a 1500.0us NEUTRAL,
- *        for a Hitec D series LIMIT RUN the series' 850 to 2150us.
+ * @brief The pulses the run on the screen asks at most, for whatever servo
+ *        its first session reads: PULSE MIN and MAX; for RUDDER AUTO the
+ *        range its commands carry on every NEUTRAL a servo may hold
+ *        (servo_rauto_cmd_range()); for a Hitec LIMIT RUN also the model's
+ *        full travel.  Held to what the IOmcu takes as MIN_US and MAX_US.
  * @param us Out: the lower and the upper end, us.
  */
 static void need_us(uint16_t us[2])
 {
-    uint16_t m[2] = { s.min_us, s.max_us };
+    us[0] = s.min_us;
+    us[1] = s.max_us;
+    uint16_t p[3];
     if (s.fn == SERVO_FN_RAUTO) {
-        servo_rauto_pulse_range(rauto_margin_now(), 0u, m);
-    } else if (lim_family_now() == SERVO_LIMRUN_FAM_HITEC_D) {
-        m[0] = (uint16_t)(SERVO_LIMRUN_HITEC_D_LOWER_DUS / 10u);
-        m[1] = (uint16_t)(SERVO_LIMRUN_HITEC_D_UPPER_DUS / 10u);
+        (void)servo_rauto_cmd_range(rauto_margin_now(), s.center_us, s.min_us,
+                                    s.max_us, us);
+    } else if (servo_limrun_family_pulses(lim_family_now(), p)) {
+        const uint16_t lo = (uint16_t)(p[SERVO_LIMRUN_P_LOWER] / 10u);
+        const uint16_t hi = (uint16_t)((p[SERVO_LIMRUN_P_UPPER] + 9u) / 10u);
+        us[0] = lo < us[0] ? lo : us[0];
+        us[1] = hi > us[1] ? hi : us[1];
     }
-    us[0] = m[0] < s.min_us ? m[0] : s.min_us;
-    us[1] = m[1] > s.max_us ? m[1] : s.max_us;
+    us[0] = us[0] < LINK_CC_FLOOR_US ? (uint16_t)LINK_CC_FLOOR_US : us[0];
+    us[1] = us[1] > LINK_CC_CEILING_US ? (uint16_t)LINK_CC_CEILING_US : us[1];
 }
 
 snd_why_t servo_node_runs_chan(unsigned k, snd_chan_t *out)

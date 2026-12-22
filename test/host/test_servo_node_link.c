@@ -670,6 +670,31 @@ TEST_CASE(speed_slews_the_output_and_another_port_arm_sends_safe_first)
     CHECK_EQ(l.end, SNL_END_LINK);
 }
 
+/* The node's ARMED read at 11000ms, not before: refused, and SAFE goes to
+ * the node; at 10999ms it counts. */
+TEST_CASE(an_armed_read_at_the_card_waits_end_is_given_up)
+{
+    for (uint32_t late = 0u; late < 2u; ++late) {
+        up();
+        post(SERVO_CMD_ARM, 0u, 3u);
+        tick(150u);
+        s_arm = RCNODE_SRV_ARM_ASK;
+        tick(300u);
+        const uint32_t t0 = l.ask_ms;
+        while (g.now - t0 < SNL_CARD_MS - 2u) {
+            tick(1u);
+        }
+        CHECK_EQ(snl_state(&l), SNL_ASKED);
+        g.now += 1u + late;
+        s_arm = RCNODE_SRV_ARMED;
+        frame(&g, s_arm, 0u, s_ports);
+        snl_step(&l, &g.c, g.now);
+        CHECK_EQ(snl_state(&l), late != 0u ? SNL_IDLE : SNL_ARMED);
+        CHECK_EQ(l.safes_sent, late);
+        CHECK_EQ(l.refusals, late);
+    }
+}
+
 /** @brief ARM on S3 with the range 950 to 2050us on programming port 2,
  *         its ask read back. */
 static rio_pulse_ask_t port_asked(void)
@@ -756,6 +781,15 @@ TEST_CASE(a_programming_port_not_set_up_opens_no_card)
     tick(1u);
     CHECK_EQ(snl_state(&l), SNL_IDLE);
     CHECK_EQ(l.end, SNL_END_REFUSED);
+    /* READY at 1000ms, the session's steps held up until then: too late. */
+    a = port_asked();
+    g.now += SNL_PREP_MS;
+    snl_pulse_state(&l, a.seq, RIO_PULSE_READY);
+    g.c.frame_ms = g.now;               /* the link and the stream stand */
+    g.c.wm.win_ms = g.now;
+    snl_step(&l, &g.c, g.now);
+    CHECK_EQ(snl_state(&l), SNL_IDLE);
+    CHECK_EQ(l.end, SNL_END_REFUSED);
     a = port_asked();
     g.stopped = true;
     ++g.stop_seq;
@@ -778,6 +812,7 @@ int main(void)
 {
     RUN(a_programming_port_is_set_up_before_the_card_and_takes_the_output);
     RUN(a_programming_port_not_set_up_opens_no_card);
+    RUN(an_armed_read_at_the_card_waits_end_is_given_up);
     RUN(a_node_run_asks_surface_roles_and_sends_no_cmd_before_armed);
     RUN(the_cmd_goes_on_change_and_at_most_every_50ms);
     RUN(a_cmd_150ms_old_is_not_sent_one_149ms_old_is);

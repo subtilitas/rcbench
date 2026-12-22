@@ -390,12 +390,13 @@ void snl_post(snl_t *l, const servo_cmd_t *cmd, unsigned port,
  */
 static void watch_prep(snl_t *l, srv_node_t *c, uint32_t now_ms)
 {
-    if (l->pulse_st == (uint8_t)RIO_PULSE_READY) {
+    /* The deadline first: a READY that comes at it or later arms nothing. */
+    const bool late = now_ms - l->ask_ms >= SNL_PREP_MS;
+    if (l->pulse_st == (uint8_t)RIO_PULSE_READY && !late) {
         if (!arm_go(l, c, now_ms)) {
             end(l, c, SNL_END_REFUSED);
         }
-    } else if (l->pulse_st == (uint8_t)RIO_PULSE_REFUSED
-               || now_ms - l->ask_ms >= SNL_PREP_MS) {
+    } else if (l->pulse_st == (uint8_t)RIO_PULSE_REFUSED || late) {
         end(l, c, SNL_END_REFUSED);
     }
 }
@@ -408,6 +409,13 @@ static void watch_ask(snl_t *l, srv_node_t *c, uint32_t now_ms)
 {
     const uint8_t arm_now = c->frame.arm;
     const uint32_t age = now_ms - l->arm_ms;
+    /* The deadline first: an ARMED that comes at it or later is given up,
+     * and the node with it. */
+    const bool late = now_ms - l->ask_ms >= SNL_CARD_MS;
+    if (late && arm_now == RCNODE_SRV_ARMED) {
+        safe_end(l, c, SNL_END_REFUSED);
+        return;
+    }
     if (arm_now != RCNODE_SRV_ARMED) {
         l->seen_off = true;
     }
@@ -428,7 +436,7 @@ static void watch_ask(snl_t *l, srv_node_t *c, uint32_t now_ms)
         l->seen_ask = true;
     }
     if ((!l->card && age >= SNL_CARD_SENT_MS)
-        || now_ms - l->ask_ms >= SNL_CARD_MS
+        || late
         || (l->seen_ask && arm_now == RCNODE_SRV_SAFE)) {
         end(l, c, SNL_END_REFUSED);
     }
