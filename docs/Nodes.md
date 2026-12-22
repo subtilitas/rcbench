@@ -725,6 +725,9 @@ A C6-1.47 node in use, on the firmware it has:
 Its last images are the files `rcbench-node-c6147-merged-<version>.bin` of
 older releases.
 
+The board's STEP models, case, clip and renders are in
+[hardware/mechanical/discontinued](../hardware/mechanical/discontinued/README.md).
+
 ## The node core
 
 The nodes and the Dial run on one core: `firmware/nodecore` holds the board

@@ -13,6 +13,9 @@ history is in git.
   A saved inlay design that holds the board shows a line naming the left-out element and
   keeps its stored text until the next change. A stored configurator selection with a token
   the page cannot read shows the same notice as a link does.
+- Mechanical models: the STEP, STL and render files of the C6-1.47 node, its case, clip, light
+  pipe, calibration plate and cell are in `hardware/mechanical/discontinued/`, out of the parts
+  tables, the renders of the set and the inlay creator.
   A node in use keeps both roles on the panel with the firmware it has; as the power node its
   row of UPDATES reads NO FIRMWARE. The web flasher loads an older release that still holds the
   image and names the node as another device. Board byte 4 and update kind 7 stay reserved

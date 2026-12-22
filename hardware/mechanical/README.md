@@ -151,6 +151,9 @@ a smooth finish):
 | `wurstblinker_node.step` | Wurstblinker node, a joke model for the video `wurstblinker`, not bench hardware: stand, node board, antenna, lamp, servo, arm, sausage in 2 clips; 16 solids | 233.0 x 110.0 x 322.0 |
 ## Licence
 
+The models of the discontinued Waveshare ESP32-C6-Touch-LCD-1.47 and its parts
+are in [discontinued/](discontinued/README.md).
+
 The models and renders are under CC BY-NC-SA 4.0
 ([LICENSE](LICENSE)). M5Stack's Dial mesh and the two Dial STEP files
 fitted to it keep M5Stack's MIT licence

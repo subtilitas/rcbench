@@ -759,6 +759,9 @@ Ein C6-1.47-Modul im Einsatz, mit der Firmware, die es hat:
 Seine letzten Images sind die Dateien
 `rcbench-node-c6147-merged-<version>.bin` älterer Releases.
 
+Die STEP-Modelle, das Gehäuse, der Clip und die Renderings des Boards liegen in
+[hardware/mechanical/discontinued](../hardware/mechanical/discontinued/README.md).
+
 ## Der Node-Kern
 
 Die Module und das Dial laufen auf einem Kern: `firmware/nodecore` hält die
