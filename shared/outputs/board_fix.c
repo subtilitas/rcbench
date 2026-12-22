@@ -114,7 +114,7 @@ static bool fixed_value(const outbind_roles_t *r, uint8_t page, unsigned reg,
         return false;
     case LINK_PAGE_PROG:
         if (r->prog_on_outs) {
-            return false;   /* any servo output: prog_pin_ok() judges it */
+            return false;   /* any servo output: prog_reg_ok() judges it */
         }
         if (reg >= (unsigned)LINK_PG_PORT0
             && reg < (unsigned)LINK_PG_PORT0

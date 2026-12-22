@@ -197,8 +197,14 @@ typedef struct {
     atomic_uint rate_shown;
 } servo_link_state_t;
 
-/** @brief The one instance.  hz_sent starts not known, as servo_link_init()
- *         sets it. */
+/**
+ * @brief The one instance.  hz_sent starts not known, as servo_link_init()
+ *        sets it.
+ *
+ * The control task owns it.  The atomic fields (release_request,
+ * hold_request, surfaces, sweep_refused, rate_shown) are the ones the
+ * screens' task reaches (servo_link.h).
+ */
 static servo_link_state_t s_link = { .hz_sent = SERVO_HZ_UNKNOWN };
 
 /**

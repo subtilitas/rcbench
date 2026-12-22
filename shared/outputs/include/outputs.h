@@ -27,6 +27,28 @@
  * clamped: commands arrive many times a second from a host that may be
  * mid-drag, and an output that stops at its stop is what a stop is for.
  *
+ * Context.  The module has no task, lock or heap of its own, reads no clock
+ * (a call that needs the time takes `now`) and never blocks.  A caller owns
+ * each state struct it passes in; two tasks that share one serialize their
+ * calls themselves.  Two ends use the module:
+ *
+ * - The IOmcu runs the bank (`s_outputs`), the pages (`*_page.h`,
+ *   `*_port.h`, `outputs_pages.h`, `out_stage.h`, `out_render.h`) and the
+ *   binding on core 0, from its main loop, one pass at a time.
+ *   firmware/iomcu/src/iomcu.h names the owner of each state.  The host
+ *   suite runs the same code in the test's thread.
+ * - The panel runs a bank of its own (`s_out`, firmware/panel/main/panel.h)
+ *   and the panel's halves of the link pages (`bind_link.h`,
+ *   `servo_link.h`, `sbus_link.h`, `la_xfer.h`) on the control task, the
+ *   only task that puts anything on the wire.  The calls from the render
+ *   task are listed in servo_link.h and cross over atomics.  The binding
+ *   (`out_bind.h`) is read by both.
+ *
+ * File-scope state, each held by one caller at a time: `s_trial`
+ * (outputs_pages.c), `s_held`, `s_prev`, `s_next_cfg` and `s_next_slots`
+ * (out_stage.c), `s_learn` and `s_sbus_offered` (out_bind.c) and `s_link`
+ * (servo_link.c).
+ *
  * SPDX-License-Identifier: MIT
  */
 
