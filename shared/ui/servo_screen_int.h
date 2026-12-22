@@ -1358,7 +1358,7 @@ void lim_leave_follow(void);
 /** @brief The rows a node port's gate texts belong to. */
 typedef enum {
     NR_ROW_NONE = 0, /**< not a node text */
-    NR_ROW_PORT,     /**< the port's slot, role, source, the reading */
+    NR_ROW_PORT,     /**< the port's programming port, source, the reading */
     NR_ROW_METER,    /**< the node's channel stream */
     NR_ROW_RAIL,     /**< the node's rail and the port's switch */
     NR_ROW_PROG,     /**< the programmer on the node port */
@@ -1390,24 +1390,24 @@ void nr_frame(void);
  *         as a run error, the panel latches STOP.
  *  @param why The engine's reason, for the alert. */
 void nr_done(bool all_off, bool error, servo_str_t why);
-/** @brief A node port's slot, role, source or reading not ready.
+/** @brief A node port's programming port, source or reading not ready.
  *  @return the line; NULL when ready, or on a local target */
 const char *nr_port_why(void);
-/** @brief The node channel's CHAN_CFG range not holding the pulses the run
- *         asks (PULSE MIN and MAX, RUDDER AUTO's margin, a Hitec D's 850
- *         to 2150us); part of nr_port_why().  @return the line, NULL */
-const char *nr_range_why(void);
+/** @brief The READY row's tag of a line nr_port_why() or nr_meter_why()
+ *         gave.  @param why the line  @return the tag; NULL for another */
+const char *nr_tag(const char *why);
 
 /**
- * @brief Why a run takes no node channel that slews: the node's IOmcu
- *        applies CHAN_CFG SLEW itself, so LIMIT RUN, RUDDER AUTO and TEST
- *        need SLEW 0 on the target's node channel.
+ * @brief Why TEST takes no node channel that slews: the node's IOmcu
+ *        applies CHAN_CFG SLEW itself, so TEST needs SLEW 0 on the
+ *        target's node channel.  LIMIT RUN and RUDDER AUTO set their
+ *        programming port's to 0.
  * @return the refusal in nr's buffer, NODE S3: CHANNEL SLEW 0.1%/s, THE
  *         RUN NEEDS 0: SET CHAN_CFG ON OUTPUTS; NULL for SLEW 0, a local
  *         target or a channel not read
  */
 const char *nr_slew_why(void);
-/** @brief A run's command on a node port within its channel's range; past
+/** @brief A run's command on a node port within its port's range; past
  *         it the run ends (SERVO_TEST_AB_SNODE_RANGE).
  *  @param us the pulse, us  @return true when it goes */
 bool nr_cmd_ok(uint16_t us);
@@ -1441,8 +1441,8 @@ const char *nr_prog_why(void);
 void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
                   uint16_t *shunt);
 /**
- * @brief The pulse rate a run records: on a node port the node slot's
- *        OUTPUTS RATE_HZ, which the node runs whatever the local profile's
+ * @brief The pulse rate a run records: on a node port the programming
+ *        port's 50Hz, which the node runs whatever the local profile's
  *        rate; else @p local_hz.
  * @param local_hz The local profile's rate, Hz.
  * @return The rate, Hz.

@@ -1168,7 +1168,16 @@ Moduls führt die Sitzung an seinem Programmierport, dessen PIN der GPIO
 dieses Ports ist (Platine 4: S1 bis S9 = GPIO 20, 16, 18, 24, 22, 26, 28,
 30, 32), wie die Seite PROG des Abbilds ihn liest. Das Panel schreibt für
 eine Sitzung nie einen PIN: ein PIN steht im Flash des IOmcu und wird auf
-OUTPUTS des Moduls gesetzt. Ein zweites KST-Linkmodul und ein zweites
+OUTPUTS des Moduls gesetzt, Eintrag `PROG-PORT`
+([Bildschirme](Screens-de.md#zwei-boards-das-servomodul)). LIMIT RUN und
+RUDDER AUTO von SERVO nehmen ihre Pulse vom selben Port
+(`shared/ui/rio_pulse.c`): Bereich, CMD und PWM-Bit von PROG, durch den Tunnel
+geschrieben, das PWM-Bit des Ports an vom Einrichten vor dem ARM bis zum Ende
+des Laufs. Solange der Puls läuft, läuft kein Austausch eines Programmierers
+und kein Durchlauf des Abbilds. Ein PWM-Bit, das das Abbild bei SAFE und ohne
+Lauf zeigt, wird abgeschaltet. Für einen solchen Lauf geht kein SRV_CMD, und
+weder das Modul noch sein IOmcu braucht dafür eine Seite oder
+Protokollversion über PROG hinaus. Ein zweites KST-Linkmodul und ein zweites
 HITEC-Linkmodul laufen auf `rio` (`shared/ui/rio_prog.c`,
 `firmware/panel/main/panel_rio_prog.c`); die lokalen Programmierer auf
 dem Control-Task bleiben unberührt. Die Modelle der Bildschirme geben ihre

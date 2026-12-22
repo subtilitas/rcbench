@@ -588,6 +588,8 @@ INCLUDES = [
 EXCLUDED = {
     "shared/ui/rio_prog.c":
         "the node programmers' half, the rio task's; no screen draws it",
+    "shared/ui/rio_pulse.c":
+        "a run's pulse on the node, the rio task's; no screen draws it",
     "shared/ui/label_bitmap.c":
         "the printed label's canvas, the blec task's; no screen draws it",
     "shared/ui/label_layout.c":

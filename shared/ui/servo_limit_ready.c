@@ -49,6 +49,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_node_ready.h"
 
 /* ------------------------------------------------------------ the checks */
 
@@ -613,7 +614,9 @@ void lim_ready_tap(int i)
     }
     switch ((limrun_row_t)i) {
     case LRR_PORT:
-        port_list_open();
+        if (!node_ready_port_tap()) {   /* SOURCE BENCH, where it is not */
+            port_list_open();
+        }
         return;
     case LRR_ANGLE:
         angle_pick_open();

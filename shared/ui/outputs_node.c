@@ -184,9 +184,27 @@ static void reading_of_snap(bind_reading_t *out)
     }
 }
 
+unsigned on_ports_used(void)
+{
+    unsigned used = 0u;
+    for (unsigned n = 0u; n < LINK_PG_PORTS_MAX; ++n) {
+        used += on_s.ports[n] != OUTBIND_NO_GPIO ? 1u : 0u;
+    }
+    return used;
+}
+
+/** @brief The programming ports as shown are what a failed write falls
+ *         back to. */
+static void ports_confirm(void)
+{
+    memcpy(on_s.ports_ok, on_s.ports, sizeof(on_s.ports_ok));
+    on_s.port_none_ok = on_s.port_none;
+}
+
 /**
  * @brief The programming ports' pins of the node, from its PROG page: a
- *        port with a pin, not refused, whose function is not NONE.
+ *        port with a pin, not refused.  The IOmcu gives a pin to one owner,
+ *        whatever the port's function.
  */
 static void ports_of_snap(void)
 {
@@ -194,7 +212,10 @@ static void ports_of_snap(void)
     for (unsigned n = 0u; n < LINK_PG_PORTS_MAX; ++n) {
         on_s.ports[n] = OUTBIND_NO_GPIO;
     }
+    on_s.port_n = 0u;
+    on_s.port_none = 0u;
     if (!sn->have_prog) {
+        ports_confirm();
         return;
     }
     const uint16_t count = sn->prog[LINK_PG_COUNT];
@@ -202,11 +223,15 @@ static void ports_of_snap(void)
     for (unsigned n = 0u; n < LINK_PG_PORTS_MAX && n < count; ++n) {
         const uint16_t pin = sn->prog[LINK_PG_REG(n, LINK_PG_PIN)];
         const uint16_t fn = sn->prog[LINK_PG_FUNC(n)];
-        if (pin < 64u && fn != (uint16_t)LINK_PG_FN_NONE
-            && (flags & LINK_PG_F_REFUSED(n)) == 0u) {
+        ++on_s.port_n;
+        if (pin < 64u && (flags & LINK_PG_F_REFUSED(n)) == 0u) {
             on_s.ports[n] = (uint8_t)pin;
+            if (fn == (uint16_t)LINK_PG_FN_NONE) {
+                on_s.port_none |= (uint8_t)(1u << n);
+            }
         }
     }
+    ports_confirm();
 }
 
 void outputs_node_set_snapshot(const rio_snap_t *snap, uint32_t now_ms)
@@ -304,7 +329,10 @@ void outputs_node_set_result(const rio_bind_res_t *res)
         /* Acknowledged whole: the binding in force, which a later write
          * that fails falls back to until a reading replaces it. */
         on_s.confirmed = on_s.bind;
+        ports_confirm();
     } else {
+        memcpy(on_s.ports, on_s.ports_ok, sizeof(on_s.ports));
+        on_s.port_none = on_s.port_none_ok;
         /* Nothing is assumed bound: the binding read or written last, the
          * selection kept. */
         const uint8_t chosen = on_s.bind.proto;
@@ -325,11 +353,21 @@ outputs_result_t outputs_node_result(void) { return on_s.result; }
 
 bool outputs_node_writing(void) { return on_s.writing; }
 
+void outputs_node_select_port(void)
+{
+    outbind_set_proto(&on_s.bind, 0u);
+    on_s.off_picked = true;
+    on_s.port_sel = true;
+    on_s.tap_why = ON_WHY_NONE;
+    on_touched();
+}
+
 void outputs_node_select(uint8_t proto)
 {
     if (proto >= OUTBIND_PROTOS) {
         return;
     }
+    on_s.port_sel = false;
     outbind_set_proto(&on_s.bind, proto);
     on_s.off_picked = (proto == 0u);
     on_s.tap_why = ON_WHY_NONE;
@@ -405,7 +443,9 @@ outputs_cell_t outputs_node_cell(unsigned k, char *label, size_t cap)
         if (label != NULL) {
             snprintf(label, cap, TR(OUT_PROG_PORT_N), (unsigned)port + 1u);
         }
-        return OUTPUTS_CELL_RESERVED;
+        return !on_s.port_sel ? OUTPUTS_CELL_RESERVED
+               : (on_s.port_none & (1u << (unsigned)port)) != 0u
+                   ? OUTPUTS_CELL_HELD : OUTPUTS_CELL_TICKED;
     }
     if (held != 0u && held != proto) {
         if (label != NULL) {
@@ -415,6 +455,9 @@ outputs_cell_t outputs_node_cell(unsigned k, char *label, size_t cap)
     }
     if (label != NULL) {
         snprintf(label, cap, "GPIO %u", (unsigned)pin->gpio);
+    }
+    if (on_s.port_sel) {
+        return OUTPUTS_CELL_FREE;
     }
     if (clash(i)) {
         return OUTPUTS_CELL_HELD;
@@ -456,6 +499,72 @@ static uint8_t gate_now(void)
     return ON_WHY_NONE;
 }
 
+/**
+ * @brief Post a write built from the one shown; its result is waited for.
+ * @param job the job, its seq set here
+ * @return false when the panel took none
+ */
+static bool send(rio_bind_job_t *job)
+{
+    job->seq = on_s.seq + 1u;
+    if (on_s.apply == NULL || !on_s.apply(job)) {
+        on_s.tap_why = ON_WHY_NOT_SENT;
+        return false;
+    }
+    on_s.seq = job->seq;
+    on_s.writing = true;
+    on_s.write_at = on_s.now_ms;
+    on_s.result = OUTPUTS_IDLE;
+    on_s.why = (uint8_t)LINK_BW_NONE;
+    ++on_s.sw_gen;
+    return true;
+}
+
+/**
+ * @brief A tap with PROG PORT picked: the output's pin given to the first
+ *        programming port without one, its FUNC SERVO PWM set where it is
+ *        NONE, or the port freed.
+ * @param k the output
+ * @param i its catalogue entry, held by no protocol
+ * @return true when it wrote
+ */
+static bool tap_port(unsigned k, int i)
+{
+    const uint8_t gate = gate_now();
+    int port = port_of(i);
+    const bool on = port < 0
+                    || (on_s.port_none & (1u << (unsigned)port)) != 0u;
+    if (gate != ON_WHY_NONE) {
+        on_s.tap_why = gate;
+        return false;
+    }
+    for (int n = 0; port < 0 && n < (int)on_s.port_n; ++n) {
+        if (on_s.ports[n] == OUTBIND_NO_GPIO) {
+            port = n;
+        }
+    }
+    if (port < 0) {
+        on_s.tap_why = ON_WHY_PORTS;
+        return false;
+    }
+    if (on && servo_node_drive_not_bench(k)) {
+        on_s.tap_why = ON_WHY_SOURCE;
+        return false;
+    }
+    rio_bind_job_t job;
+    memset(&job, 0, sizeof(job));
+    job.bind = on_s.bind;
+    job.kind = (uint8_t)(on ? RIO_BIND_PORT_ON : RIO_BIND_PORT_OFF);
+    job.port = (uint8_t)port;
+    job.gpio = outbind_pins(on_s.bind.board)[i].gpio;
+    if (!send(&job)) {
+        return false;
+    }
+    on_s.ports[port] = on ? job.gpio : (uint8_t)OUTBIND_NO_GPIO;
+    on_s.port_none &= (uint8_t)~(1u << (unsigned)port);
+    return true;
+}
+
 bool outputs_node_tap(unsigned k)
 {
     const int i = on_cell_index(k);
@@ -468,14 +577,18 @@ bool outputs_node_tap(unsigned k)
     const uint8_t held = outbind_group_of(&on_s.bind, (uint8_t)i);
     on_s.tap_why = ON_WHY_NONE;
     on_touched();
-    if (port_of(i) >= 0) {
+    on_s.tap_k = (uint8_t)k;
+    if (port_of(i) >= 0 && !on_s.port_sel) {
+        on_s.tap_why = ON_WHY_PORT;
         return false;
     }
     if (held != 0u && held != on_s.bind.proto) {
         on_s.tap_why = ON_WHY_HELD;
-        on_s.tap_k = (uint8_t)k;
         on_s.tap_holder = held;
         return false;
+    }
+    if (on_s.port_sel) {
+        return tap_port(k, i);
     }
     if (p->max_pins == 0u) {
         return false;
@@ -487,7 +600,10 @@ bool outputs_node_tap(unsigned k)
     }
     if (clash(i)) {
         on_s.tap_why = ON_WHY_CLASH;
-        on_s.tap_k = (uint8_t)k;
+        return false;
+    }
+    if (held == 0u && servo_node_drive_not_bench(k)) {
+        on_s.tap_why = ON_WHY_SOURCE;
         return false;
     }
     rio_bind_job_t job;
@@ -496,18 +612,10 @@ bool outputs_node_tap(unsigned k)
     if (!outbind_toggle(&job.bind, (uint8_t)i)) {
         return false;   /* the protocol's rules: the reason line says why */
     }
-    job.seq = on_s.seq + 1u;
-    if (on_s.apply == NULL || !on_s.apply(&job)) {
-        on_s.tap_why = ON_WHY_NOT_SENT;
+    if (!send(&job)) {
         return false;
     }
-    on_s.seq = job.seq;
     on_s.bind = job.bind;
-    on_s.writing = true;
-    on_s.write_at = on_s.now_ms;
-    on_s.result = OUTPUTS_IDLE;
-    on_s.why = (uint8_t)LINK_BW_NONE;
-    ++on_s.sw_gen;
     return true;
 }
 
@@ -541,13 +649,29 @@ bool outputs_node_reason(char *buf, size_t cap)
         snprintf(held, sizeof(held), "%s", outputs_proto_name(on_s.tap_holder));
         snprintf(buf, cap, TR(OUT_NODE_HELD), (unsigned)on_s.tap_k, held, held);
         return true;
+    case ON_WHY_PORT: {
+        const int port = port_of(on_cell_index(on_s.tap_k));
+        if (port < 0) {
+            break;                  /* freed since the tap */
+        }
+        snprintf(held, sizeof(held), TR(OUT_PROG_PORT_N), (unsigned)port + 1u);
+        snprintf(buf, cap, TR(OUT_NODE_HELD), (unsigned)on_s.tap_k, held,
+                 TR(OUT_PROG_PORT));
+        return true;
+    }
+    case ON_WHY_SOURCE:
+        snprintf(buf, cap, TR(OUT_NODE_SOURCE), (unsigned)on_s.tap_k);
+        return true;
+    case ON_WHY_PORTS:
+        snprintf(buf, cap, TR(OUT_NODE_PORTS), (unsigned)on_s.port_n);
+        return true;
     case ON_WHY_CLASH:
         return outputs_clash_reason(&on_s.bind, on_cell_index(on_s.tap_k),
                                     NULL, 0u, buf, cap);
     default:
         break;
     }
-    return outputs_reason_of(&on_s.bind, buf, cap)
+    return (!on_s.port_sel && outputs_reason_of(&on_s.bind, buf, cap))
            || outputs_why_line(on_s.result, on_s.why, buf, cap);
 }
 
@@ -578,6 +702,7 @@ void outputs_node_reset(void)
     on_s.why = (uint8_t)LINK_BW_NONE;
     for (unsigned n = 0u; n < LINK_PG_PORTS_MAX; ++n) {
         on_s.ports[n] = OUTBIND_NO_GPIO;
+        on_s.ports_ok[n] = OUTBIND_NO_GPIO;
     }
     on_touched();
 }

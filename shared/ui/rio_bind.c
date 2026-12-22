@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "bind_link.h"
+#include "link_msg.h"
 #include "link_pages.h"
 #include "outputs_pages.h"
 #include "outputs_screen.h"
@@ -49,6 +50,55 @@ static uint8_t gate_of(const rio_t *r, const rio_bind_job_t *job,
     return RIO_BIND_SENT;
 }
 
+/**
+ * @brief One register of the PROG page written.
+ * @param r   The context.  @param reg The register.  @param v Its value.
+ * @param out Receives the result and the tunnel's status.
+ * @return true when the IOmcu took it.
+ */
+static bool prog_put(rio_t *r, unsigned reg, uint16_t v, rio_bind_res_t *out)
+{
+    link_msg_t m;
+    const bool ans = link_write_acked(rio_host(r), rio_port(r), LINK_PAGE_PROG,
+                                      (uint8_t)reg, 1u, &v, &m);
+    out->status = rio_last(r);
+    out->result = (uint8_t)(!ans ? OUTPUTS_NO_LINK
+                            : m.op == LINK_OP_NACK ? OUTPUTS_REFUSED
+                                                   : OUTPUTS_OK);
+    return out->result == (uint8_t)OUTPUTS_OK;
+}
+
+/**
+ * @brief A port job: the programming port given its pin, or freed.
+ * @param r   The context, held.  @param job The job.
+ * @param out Receives what became of it.
+ */
+static void port_run(rio_t *r, const rio_bind_job_t *job, rio_bind_res_t *out)
+{
+    const rio_snap_t *s = &r->snap;
+    if (!s->have_prog || job->port >= LINK_PG_PORTS_MAX
+        || job->port >= s->prog[LINK_PG_COUNT]) {
+        out->gate = (uint8_t)RIO_BIND_FIT;
+        out->result = (uint8_t)OUTPUTS_REFUSED;
+        return;
+    }
+    const unsigned pin = LINK_PG_REG(job->port, LINK_PG_PIN);
+    if (job->kind == (uint8_t)RIO_BIND_PORT_ON) {
+        if (s->prog[LINK_PG_FUNC(job->port)] == (uint16_t)LINK_PG_FN_SERVO_PWM
+            || prog_put(r, LINK_PG_FUNC(job->port),
+                        (uint16_t)LINK_PG_FN_SERVO_PWM, out)) {
+            (void)prog_put(r, pin, job->gpio, out);
+        }
+        return;
+    }
+    const uint16_t bit = (uint16_t)(1u << job->port);
+    const uint16_t pwm = s->prog[LINK_PG_PWM];
+    if ((pwm & bit) == 0u
+        || prog_put(r, LINK_PG_PWM, (uint16_t)(pwm & ~bit), out)) {
+        (void)prog_put(r, pin, (uint16_t)LINK_PG_PIN_NONE, out);
+    }
+}
+
 void rio_bind_run(rio_t *r, const rio_bind_job_t *job, uint16_t min_us,
                   uint16_t max_us, uint32_t now_ms, rio_bind_res_t *out)
 {
@@ -71,6 +121,13 @@ void rio_bind_run(rio_t *r, const rio_bind_job_t *job, uint16_t min_us,
     }
     if (out->gate != (uint8_t)RIO_BIND_SENT) {
         out->result = (uint8_t)OUTPUTS_REFUSED;
+        return;
+    }
+    if (job->kind != (uint8_t)RIO_BIND_SLOTS) {
+        rio_hold(r, true);
+        port_run(r, job, out);
+        rio_hold(r, false);
+        out->end_ms = clock_of(r, now_ms);
         return;
     }
     /* The model fills slots 1 to 8; slots 9 to 16 go unbound and channels
