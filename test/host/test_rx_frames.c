@@ -436,6 +436,26 @@ TEST_CASE(a_crsf_frame_found_again_is_whole_only_from_its_first_byte)
 
 /* REFORMAT to the same bus, or CLOSE and OPEN, with a taker that stays on: the
  * new decoder reads in the scale the taker asked for. */
+/* What the page reads while no decoder runs: counters 0, no byte, no report. */
+TEST_CASE(without_a_decoder_there_is_nothing_to_read)
+{
+    rx_frames_counts_t c;
+    rxbus_link_t l;
+    uint32_t seq = 7u;
+    uint8_t raw[RXBUS_RAW_MAX];
+
+    fresh_frames();
+    memset(&c, 0xFF, sizeof(c));
+    rx_frames_counts(&g_f, &c);
+    CHECK_EQ(c.dec.frames + c.dec.resyncs + c.dec.bad_tail + c.cut, 0u);
+    CHECK_EQ(rx_frames_raw(&g_f, raw, sizeof(raw)), 0u);
+    CHECK(!rx_frames_link(&g_f, &l, &seq));
+    CHECK_EQ(seq, 7u);
+    /* SUMD has no link report. */
+    CHECK(sumd_on(RX_FRAMES_PAGE));
+    CHECK(!rx_frames_link(&g_f, &l, &seq));
+}
+
 TEST_CASE(a_new_session_keeps_the_scale_asked)
 {
     uint16_t us[16];
@@ -646,6 +666,7 @@ int main(void)
     RUN(enable_is_refused_while_the_page_holds_a_decoder_it_cannot_join);
     RUN(a_frame_found_again_after_a_wrong_crc_is_whole_only_from_its_first_byte);
     RUN(a_crsf_frame_found_again_is_whole_only_from_its_first_byte);
+    RUN(without_a_decoder_there_is_nothing_to_read);
     RUN(a_new_session_keeps_the_scale_asked);
     RUN(a_new_session_of_the_line_starts_the_decoder_afresh);
     RUN(the_page_counts_a_session_for_each_open_reformat_and_close);
