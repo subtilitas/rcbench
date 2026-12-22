@@ -5,12 +5,25 @@ rcbench itself is licensed under the MIT License; see LICENSE.
 
 Exception: the hardware is licensed under CC BY-NC-SA 4.0: everything in
 hardware/ (board and pin documents, part lists, the component research, the 3D
-models, the KiCad module library, their renders and the scripts that draw
-them) and docs/Carrier.md and docs/Carrier-de.md; see hardware/LICENSE. In
+models, the KiCad module library, the carrier's design and production files,
+their renders and the scripts that draw them) and docs/Carrier.md,
+docs/Carrier-de.md, docs/BuildCarrier.md and docs/BuildCarrier-de.md; see
+hardware/LICENSE. In
 hardware/mechanical/, M5Stack's Dial mesh, the two Dial STEP files fitted to
 it and _font.py keep the MIT licence.
 
 This file records the material in this repository that originates elsewhere.
+
+
+KiCad libraries
+---------------
+
+hardware/carrier/kicad/rbmod.kicad_sch and rbmod.kicad_pcb contain symbols and
+footprints of the KiCad libraries (resistors, capacitors, diodes, connectors,
+supply symbols), licensed CC BY-SA 4.0 with an exception: the copyright holder
+waives article 3 of the licence for electronic designs that use them and for
+files generated from them. No library file is in this repository.
+https://gitlab.com/kicad/libraries/kicad-footprints/-/blob/master/LICENSE.md
 
 
 DejaVu Sans Mono (and Liberation Mono as a fallback)

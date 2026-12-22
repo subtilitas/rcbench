@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "rcbench_modules") (type "KiCad") (uri "${KIPRJMOD}/../../kicad/rcbench_modules.kicad_sym") (options "") (descr "Module symbols of rcbench"))
+)

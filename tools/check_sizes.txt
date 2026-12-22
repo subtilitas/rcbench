@@ -21,6 +21,7 @@ exclude hardware/research/* | the component research's run records, written by t
 exclude *.json | data: drawings, anchors, profiles and the configurator's package lock
 exclude test/host/fixtures/* | recorded bench captures the host suite replays as they were taken
 exclude hardware/kicad/rcbench_modules.* | generated: the KiCad library the hardware tools repository writes from its module specs and holds with --check
+exclude hardware/carrier/kicad/rbmod.kicad_* | CAD data: KiCad's board and schematic files are geometry and nets, written by KiCad
 exclude *.step | CAD data: STEP models are geometry, not code, and no line count applies to them
 exclude third_party/notices/* | licence texts copied verbatim from the toolchains by tools/gen_licenses.py --refresh
 

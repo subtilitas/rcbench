@@ -1,11 +1,13 @@
 # rcbench hardware
 
-This directory records the planned boards and the component decisions on which
-the firmware depends. The custom boards do not yet exist; the firmware runs
-on modules and development boards.
+This directory holds the production files of the rbmod carrier, and records
+the planned IO board and the component decisions on which the firmware
+depends. The IO board does not yet exist; the firmware runs on modules and
+development boards.
 
 | Page | Content |
 | --- | --- |
+| [The rbmod carrier](carrier/README.md) | rev 2 of the board under the RP2350-CAN module: schematic, KiCad project, Gerber and drill files, parts list, placement and pictures. The assembly guide is [Build the carrier](../docs/BuildCarrier.md) |
 | [IO (input/output) board](docs/IOBoard.md) | the specification of the IOmcu board: what it does, with the numbers the tree fixes (draft) |
 | [Research](docs/Research.md) | the plan for round 1 of the component research, its sourcing rules, the owner's answers, and the dates and commits of its run (2026-09-28 to 2026-09-30) |
 | [Parts](docs/Parts.md) | one row per part round 1 selected, 49 parts: its function, maker, LCSC number, package, JLCPCB and Digi-Key stock of 2026-09-29, placements, second source, lifecycle and alternate. `tools/jlc_stock.py` reads the stock again |
@@ -39,8 +41,9 @@ it can be separated later with a `git mv`. While it remains here:
 Everything in this folder is licensed CC BY-NC-SA 4.0 (Creative Commons
 Attribution-NonCommercial-ShareAlike 4.0 International): the board and pin
 documents, the part lists and sourcing, the component research, the 3D
-models, the KiCad module library and the scripts that draw them. So is the
-carrier board's page, [Carrier](../docs/Carrier.md). They may be used,
+models, the KiCad module library and the scripts that draw them. So are the
+carrier board's files and its pages, [Carrier](../docs/Carrier.md) and
+[Build the carrier](../docs/BuildCarrier.md). They may be used,
 changed and shared for non-commercial purposes, with credit and under the
 same licence. Commercial use needs a separate licence from the copyright
 holder. Terms: [LICENSE](LICENSE).
