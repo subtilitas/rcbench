@@ -593,6 +593,9 @@ history is in git.
 - Update over Bluetooth LE: a HASH or END that a central sends again while a Dial or a node
   compares, installs or waits for the restart is ignored. The device reported FAIL `E_STATE`
   and did not restart, although the new image was set for the next start.
+- Safety: a local arm refused after the servo node reads ARMED sends the OFF of the node's rail
+  and ports that an ARM before it switched on, with the SRV_SAFE. SRV_SAFE alone leaves them
+  on. No screen asks the ARM to switch the node's rail or ports.
 
 ## 0.24.1-rc6 - 2026-12-17
 

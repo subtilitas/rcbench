@@ -13,69 +13,13 @@
 
 #include "greatest.h"
 
-#include "bench_pair.h"
-#include "link_pages.h"
-
-/** @brief A start a little before the clock wraps, for every case. */
-static uint32_t T0 = 1000u;
-
-static bench_pair_t p;
-static pair_local_t L;
-static pair_node_t N;
-static pair_act_t A;
-
-/* A node up: linked, its stream at 10ms, its IOmcu board 4, SAFE. */
-static void setup(uint32_t t0)
-{
-    T0 = t0;
-    bench_pair_init(&p);
-    memset(&L, 0, sizeof L);
-    memset(&N, 0, sizeof N);
-    N.up = true;
-    N.win_on = true;
-    N.win_steps = 1u;
-    N.win_age_ms = 10u;
-    N.frames = 1u;
-    N.panel = PAIR_NPANEL_LINKED;
-    N.arm = PAIR_NARM_SAFE;
-    N.iomcu = true;
-    N.accepted = true;
-    N.board = 4u;
-    N.pw_state = PAIR_PW_STATE_NONE;
-    N.set_mv = 6000u;
-    bench_pair_step(&p, &L, &N, T0, &A);
-}
-
-/* One pass at T0 + ms. */
-static void step(uint32_t ms)
-{
-    bench_pair_step(&p, &L, &N, T0 + ms, &A);
-}
-
-/* A new frame showing arm, then one pass at T0 + ms. */
-static void frame(uint8_t arm, uint32_t ms)
-{
-    N.arm = arm;
-    ++N.frames;
-    step(ms);
-}
+#include "bench_pair_rig.h"
 
 /* Whether the actions write nothing to either IOmcu. */
 static bool no_writes(const pair_act_t *a)
 {
     return !a->srv_safe && !a->srv_arm && !a->srv_accept && !a->power_on
            && !a->power_off && !a->local_arm && !a->local_disarm;
-}
-
-static const pair_need_t k_node = { .node_roles = LINK_ARM_ALL };
-
-/* ARM NODE through the card, to ARMED at T0 + ms. */
-static void arm_node(uint32_t ms)
-{
-    CHECK_EQ(bench_pair_arm(&p, &k_node, &L, &N, T0 + ms, &A), PAIR_OK);
-    frame(PAIR_NARM_ASK, ms + 100u);
-    frame(PAIR_NARM_ARMED, ms + 2200u);
-    CHECK_EQ(bench_pair_state(&p), PAIR_ARMED);
 }
 
 TEST_CASE(one_srv_arm_a_hold_and_none_while_the_card_waits)

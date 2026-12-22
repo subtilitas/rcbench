@@ -839,7 +839,7 @@ arm is `arming.c`'s; with no node linked it runs alone.
 | Node ARMED, then a local run | the local arm as always; the node stays ARMED |
 | Local ARMED, then a run that needs the node | refused, nothing written: `DISARM FIRST: THE SERVO NODE ARMS BEFORE THE BENCH` |
 | A run that needs other node roles | the node to SAFE, then its card again with the union of the roles |
-| DISARM, a run's end, a leave that switches to SAFE | SRV_SAFE and the local DISARM in the same control-task pass, and an OFF of the rail and ports the ARM switched on. A SAFE asked of the node (SAFE NODE, the SERVO NODE screen) switches the local bench to SAFE too |
+| DISARM, a run's end, a leave that switches to SAFE | SRV_SAFE and the local DISARM in the same control-task pass, and an OFF of the rail and ports the ARM switched on. A local arm refused after the node read ARMED sends the same SRV_SAFE and OFF. A SAFE asked of the node (SAFE NODE, the SERVO NODE screen) switches the local bench to SAFE too |
 | STOP, any error on either side | the panel's STOP latches: SRV_STOP first, the STOP flag on every KEEPALIVE, every local output off |
 | The run's rail and ports | switched on after both IOmcus read ARMED, by the ARM's own 2s hold: only the run's ports, never a set point over 6000mV. The rail must read RUN with the ports on under 3000ms after the node acknowledged the POWER ON write; 3000ms or more, or an ON not acknowledged within 1000ms, is an error |
 
@@ -917,7 +917,7 @@ Current limitations: no screen asks one ARM of both IOmcus, and none
 asks the ARM to switch the node's rail or ports. The order
 node-then-local within one ARM, the run's power by the ARM and the RUN
 deadline are host-tested only (`test_bench_pair`,
-`test_bench_pair_halts`, `test_srv_pair`). Not measured on hardware.
+`test_bench_pair_halts`, `test_bench_pair_acts`, `test_srv_pair`). Not measured on hardware.
 
 ## The rsn9 console image
 

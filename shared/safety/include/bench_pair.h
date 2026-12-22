@@ -40,6 +40,7 @@
  *   the node to SAFE and opens the card again with the union of the roles.
  * - Every switch to SAFE takes both (bench_pair_disarm()): SRV_SAFE, the
  *   local DISARM and an OFF of the power the ARM switched on, in one call.
+ *   A local arm refused after the node's ARMED is SRV_SAFE and that OFF.
  * - The card is given up PAIR_CARD_MS (11000ms) after the SRV_ARM: the node
  *   closes it at 10000ms, checked before an ARMED is taken.  ASK END,
  *   ARM FAILED, a STOP or PANEL LOST on the node, the node going stale or a

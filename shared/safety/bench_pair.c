@@ -73,6 +73,19 @@ static void to_idle(bench_pair_t *p, uint32_t now_ms)
 }
 
 /**
+ * @brief The OFF of the power the ARM switched on, sent once.
+ * @param p The pair.  @param act The actions.
+ */
+static void power_off(bench_pair_t *p, pair_act_t *act)
+{
+    if (p->pw_mask != 0u) {
+        act->power_off = true;
+        act->pw_off = p->pw_mask;
+        p->pw_mask = 0u;
+    }
+}
+
+/**
  * @brief An ARM or ACCEPT not taken, or a wait ended without it.
  * @param p The pair.  @param why Why.  @param act The actions.
  * @return @p why.
@@ -293,11 +306,7 @@ pair_why_t bench_pair_arm(bench_pair_t *p, const pair_need_t *need,
          * the union; what the last ARM switched on goes off. */
         roles = roles_union(p->roles, need->node_roles);
         act->srv_safe = true;
-        if (p->pw_mask != 0u) {
-            act->power_off = true;
-            act->pw_off = p->pw_mask;
-            p->pw_mask = 0u;
-        }
+        power_off(p, act);
     }
     /* The frame the ARM was judged on counts as the card's SAFE: it is
      * within PAIR_SRV_STALE_MS (bench_pair_ready()), and a confirmation
@@ -369,11 +378,7 @@ void bench_pair_disarm(bench_pair_t *p, const pair_local_t *local,
                     || (node->up && (node->arm != PAIR_NARM_SAFE
                                      || node->accept_ask));
     act->local_disarm = local->armed || local->arming;
-    if (p->pw_mask != 0u) {
-        act->power_off = true;
-        act->pw_off = p->pw_mask;
-        p->pw_mask = 0u;
-    }
+    power_off(p, act);
     to_idle(p, now_ms);
 }
 
@@ -656,9 +661,10 @@ void bench_pair_step(bench_pair_t *p, const pair_local_t *local,
             all_armed(p, node, now_ms, act);
         } else if (!local->arming && p->passes > 0u) {
             /* The local arm was refused after the node's ARMED: SRV_SAFE
-             * in this pass, both SAFE. */
+             * in this pass, both SAFE.  SRV_SAFE leaves the node's rail
+             * and ports on: what an ARM before switched on goes off. */
             act->srv_safe = true;
-            p->pw_mask = 0u;
+            power_off(p, act);
             (void)refuse(p, PAIR_LOCAL_REFUSED, act);
             to_idle(p, now_ms);
         }
