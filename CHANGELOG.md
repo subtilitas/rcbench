@@ -45,6 +45,17 @@ history is in git.
   `test_prog5v_leave_hitec`).
 - KST's line for a supply cycle that was stopped names PROG 5V on the
   carrier and the rail on a servo node's port; it named the PD mini on each.
+- LIVE, SWEEP, RUDDER and SERVO NODE's TEST on a node port end as an error
+  when the node took no command for 450ms while ARMED (`SRV_CMD_GAP_MS`), or
+  for 4000ms with every servo at its center (`SRV_CMD_REST_MS`), and when the
+  bond is lost under commands: STOP latches, node and bench SAFE, every output
+  off, with a line of its own on the band and in TEST's report. `Forget bond`
+  and `Pair node` take no hold while the node is not SAFE. Two node errors at
+  once no longer leave the second one's name for a later error. On a Bluetooth link of 150ms or more a
+  write every write is a KEEPALIVE: the node stays ARMED, its IOmcu lets the
+  channel go to its rest 500ms after the last command, and the servo jumped
+  back with the next one, with nothing on the panel. The node needs no new
+  image.
 - RECEIVER, RAW DATA: the list of the outputs the receiver feeds shows the
   pulse the IOmcu drives on each: the receiver's value clamped to 1000us to
   2000us, reversed and scaled over the output's pulse endpoints, computed from

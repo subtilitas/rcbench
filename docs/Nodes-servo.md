@@ -958,7 +958,7 @@ that the panel sends no write and takes no frame.
 | SRV_PWREP | once a link, the first time SERVO NODE is on top, a screen needs the page tunnel ([The panel's ACCEPT](#the-panels-accept)) or SERVO's target is a node port (`srv_pwrep_need()`); the rail packet then comes every 100ms until the link ends | after WINREP |
 | SRV_KAT in place of SRV_KA | from the WINREP the node took on | every 50ms, as SRV_KA |
 | SRV_TUN in place of SRV_KAT | a page tunnel job waits ([The panel's page tunnel](#the-panels-page-tunnel)) | in the KEEPALIVE's slot, with its flags and clock |
-| SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_STALL, SRV_CMD | the SERVO NODE screens; SERVO's PORT row asks SOURCE BENCH; SERVO NODE's TEST and SERVO's LIMIT RUN and RUDDER AUTO on a node port send SRV_STALL; LIVE, SWEEP, RUDDER, LIMIT RUN and RUDDER AUTO send SRV_CMD while their run on a node port is ARMED ([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)): an ON after its 2s hold, a CMD on a change of its value, at most every 50ms, none 150ms old or older | after WINREP, in this order, each once; a stop of the panel drops those owed |
+| SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_STALL, SRV_CMD | the SERVO NODE screens; SERVO's PORT row asks SOURCE BENCH; SERVO NODE's TEST and SERVO's LIMIT RUN and RUDDER AUTO on a node port send SRV_STALL; LIVE, SWEEP and RUDDER and SERVO NODE's TEST send SRV_CMD while their run on a node port is ARMED ([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)): an ON after its 2s hold, a CMD on a change of its value, at most every 50ms, none 150ms old or older | after WINREP, in this order, each once; a stop of the panel drops those owed |
 | SRV_SAFE, SRV_POWER OFF of the rail and of each port wanted or on | a frame whose TRIPPED changes from 0 on this link (a rail trip) | as SAFE and the OFFs above; the ONs owed are dropped |
 | LANG | once a link after INFO, and on each change of the panel's language | last |
 
@@ -1002,7 +1002,14 @@ a slice past offset 0 never starts one: two notifications are never joined
 into one packet. While the node's frame reads ARMED
 or a switch to it, a stream whose last packet is 300ms old or more is an
 error of the panel, once until a packet comes again: REMOTE SERVO NODE
-LOST WHILE ARMED, SAFE and every output off, as the lost frames above. At
+LOST WHILE ARMED, SAFE and every output off, as the lost frames above.
+While it reads ARMED and SRV_CMDs are asked, 450ms (`SRV_CMD_GAP_MS`) since
+the last one the node took was sent are an error as well: SRV_SAFE is owed
+and no SRV_CMD goes until the frame left ARMED. With every channel asked at
+500, its rest, the limit is 4000ms (`SRV_CMD_REST_MS`): a TEST's stall rule,
+rail ON and port ONs go before its first SRV_CMD. A bond lost while
+SRV_CMDs are asked is the same error at once. With writes of 150ms or
+more every write is a KEEPALIVE and no SRV_CMD goes at all. At
 10 packets a second the gap between packets is 100ms and counts as no
 loss. ARM NODE is refused while the stream runs and its last packet is not
 fresh, when it is asked for and again when the ARM would go: an ARM held
@@ -1330,6 +1337,9 @@ NODE FIRST`.
 
 `FORGET ALL` on the node (2s hold) deletes every bond and ends the link.
 `Forget bond` on the panel (2s hold) deletes the panel's key for the node.
+While the last frame of the node, however old, reads other than SAFE,
+neither it nor `Pair node` takes a hold; the line reads `NODE ARMED: SAFE NODE FIRST`, since without the bond no command
+of the panel but STOP, SAFE and the OFFs reaches the node.
 
 ### The panel's motor run
 

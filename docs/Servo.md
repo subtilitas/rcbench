@@ -3047,7 +3047,7 @@ every other write to the node.
 | --- | --- |
 | STOP TEST, on the press, also as a second or third finger | no |
 | the panel's STOP, DISARM, the node leaving ARMED, SERVO NODE left | no |
-| the node lost (no frame for 500ms), its stream lost (no window for 300ms), a rail trip | the node's own error, counted once where it is found |
+| the node lost (no frame for 500ms), its stream lost (no window for 300ms), no command taken by the node for 450ms with a servo off its center (a render loop still that long included) or for 4000ms with every servo at it, the bond lost, a rail trip | the node's own error, counted once where it is found |
 | the node's stall stop: a run channel at Stall threshold for 1000ms: 20 of the node's 50ms sense windows, at 20 or 10 packets a second; the node latches STOP and names the channel | the node's STOP is the panel's error |
 | a channel at Stall threshold 2 windows past the node's rule while the node stays ARMED | yes: `SERVO NODE TEST: STALL: THE NODE DID NOT STOP` |
 | the rail not at the step 3000ms after its ON or a step's set point | yes: `SERVO NODE TEST: RAIL NOT AT THE STEP IN 3000ms` |
@@ -3377,8 +3377,21 @@ that leaves the curve the same, keeps a running sweep at its phase.
 The run ends, and no command goes after it, on DISARM (SAFE to the node
 on the press), every STOP and every error, the node's link without a
 frame for 500ms, its channel stream 300ms old, the node's frame
-leaving ARMED, and the loss of the local IOmcu's link (the screen ends its
-sweep and sends DISARM). CURRENT, the rail line and the plot show the
+leaving ARMED, 450ms without a command the node took, the bond lost while
+the link stands, and the loss of the
+local IOmcu's link (the screen ends its
+sweep and sends DISARM). The 450ms (`SRV_CMD_GAP_MS`) count from when the
+last command the node took was sent, 50ms short of the 500ms after which
+the servo leaves its position for the channel's rest; a command taken later
+does not excuse them. Until a command off the middle is asked, and after
+one of the middle was taken, the servo stands at the rest itself and the
+limit is 4000ms (`SRV_CMD_REST_MS`). A bond lost under commands counts at
+once. Each is an error: STOP latches, the node and the
+bench go SAFE with every output off, and the band reads `SERVO NODE TOOK NO
+COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF`. No command goes after it; one
+already in flight at the 450ms still reaches the node, so a servo that left
+its position can move back to it until SAFE is there. With no command asked
+yet, a lost bond ends the run with SAFE alone. CURRENT, the rail line and the plot show the
 port's mean current and voltage from the node's channel stream, under the
 port's name (`NODE S3`) as their meter; each reads dashes once the
 stream's last packet is 300ms old. The plot takes one point a channel
@@ -3388,6 +3401,14 @@ bound, whatever the local IOmcu's outputs.
 
 Limits on a node port:
 
+- A Bluetooth link whose writes take 150ms or more each carries no
+  command: a KEEPALIVE is due again at each answer and holds the node
+  ARMED, so the run ends at the 450ms above. Writes of up to 149ms carry
+  the run's own commands; with one more write of the panel between two of
+  them, a tap on SERVO NODE for example, up to 85ms. A single disturbance that
+  keeps the node's 300ms on the KEEPALIVE and the stream's 300ms ends no
+  run (`test_servo_node_gap`, writes of 15ms otherwise). The time of a
+  write is not measured on hardware.
 - ARM switches neither the node's rail nor the port on; SERVO NODE's
   POWER tab does, with its own 2s holds.
 - The node arms for surfaces only (`LINK_ARM_SURFACE`) and only on board

@@ -175,6 +175,38 @@ TEST_CASE(a_run_end_on_a_bonded_link_goes_once)
     CHECK(writes_of(&g, RCNODE_OP_SRV_KAT, from) >= 500u / SRV_KA_MS - 2u);
 }
 
+/* The bond may not go while the node is other than SAFE. */
+TEST_CASE(the_bond_is_held_until_the_node_is_safe)
+{
+    static rig_t g;
+    up(&g, true);
+    CHECK(!srv_node_bond_held(&g.c));
+    static const uint8_t k_arm[] = { RCNODE_SRV_ARM_ASK, RCNODE_SRV_ARM_WAIT,
+                                     RCNODE_SRV_ARM_WRITE, RCNODE_SRV_ARMED };
+    for (size_t i = 0; i < sizeof k_arm; ++i) {
+        frame(&g, k_arm[i], 0u, 0u);
+        CHECK(srv_node_bond_held(&g.c));
+    }
+    /* No frame for 5000ms with the link up: the view says so as well. */
+    run(&g, 5000u);
+    srv_view_t v;
+    srv_node_view(&g.c, g.now, &v);
+    CHECK(g.c.linked);
+    CHECK(!v.fresh);
+    CHECK(srv_node_bond_held(&g.c));
+    CHECK(v.bond_held);
+    frame(&g, RCNODE_SRV_SAFE, 0u, 0u);
+    CHECK(!srv_node_bond_held(&g.c));
+    srv_node_view(&g.c, g.now, &v);
+    CHECK(!v.bond_held);
+    frame(&g, RCNODE_SRV_ARMED, 0u, 0u);
+    bleu_evt_t e = ev(BLEU_EV_DISCONNECT, g.tok_conn);
+    e.status = 0x208u;
+    feed(&g, &e);
+    CHECK(!srv_node_bond_held(&g.c));       /* no link: nothing to keep */
+    CHECK(!srv_node_bond_held(NULL));
+}
+
 int main(void)
 {
     RUN(without_a_bond_only_the_writes_of_every_central_go);
@@ -183,5 +215,6 @@ int main(void)
     RUN(a_new_link_starts_without_the_bond);
     RUN(a_run_end_without_a_bond_holds_nothing_back);
     RUN(a_run_end_on_a_bonded_link_goes_once);
+    RUN(the_bond_is_held_until_the_node_is_safe);
     return test_summary("srv_node_bond");
 }

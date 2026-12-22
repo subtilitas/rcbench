@@ -1397,6 +1397,21 @@ target_sources(test_rio_pulse PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
 target_include_directories(test_rio_pulse PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# SERVO NODE's TEST engine through the panel's controller, by the time a
+# write takes.
+rcbench_suite(srvn_test_link)
+target_sources(test_srvn_test_link PRIVATE node_ble_far.c)
+target_include_directories(test_srvn_test_link PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+# The commands of a run on a node slot absent while the node stays ARMED.
+rcbench_suite(servo_node_gap)
+target_sources(test_servo_node_gap PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c")
+target_include_directories(test_servo_node_gap PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # LIMIT RUN and RUDDER AUTO on a node set up through the writes OUTPUTS makes.
 rcbench_suite(servo_node_start)
 target_sources(test_servo_node_start PRIVATE

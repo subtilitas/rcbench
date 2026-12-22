@@ -52,6 +52,11 @@
  *   long) counts as not delivered: the value goes again with a new age.
  *   An unchanged output goes again every SNL_REFRESH_MS (100ms), so the
  *   node's IOmcu never lets a held position go at its 500ms timeout.
+ * - The node taking no CMD for SRV_CMD_GAP_MS (450ms) while ARMED, or the
+ *   bond lost under commands, ends the session as an error the controller
+ *   counts (srv_node.h): SAFE to the node, and the panel's STOP latches.
+ *   A bond lost with no command yet, or under a programming port, ends the
+ *   session with SAFE.
  * - LIMIT RUN and RUDDER AUTO drive the port through the programming port
  *   of the node's IOmcu that holds its pin (snl_range_t's pport): no CMD
  *   goes.  An ARM first asks the port set up (snl_pulse()), with the node
@@ -119,6 +124,8 @@ typedef enum {
                            timed out, or the controller refused it */
     SNL_END_PORT,     /**< another port's ARM: SAFE sent first */
     SNL_END_PULSE,    /**< the programming port took no command: SAFE sent */
+    SNL_END_CMD,      /**< the node took no commands: the controller's error */
+    SNL_END_BOND,     /**< the bond lost before a command: SAFE sent */
 } snl_end_t;
 
 /** @brief What drives the output while ARMED. */
@@ -156,6 +163,7 @@ typedef struct {
     bool        seen_off;   /**< a frame read other than ARMED since the ask */
     uint32_t    safes;      /**< the controller's safes at the ask */
     uint32_t    stop_seq;   /**< the controller's stop_seq at the ask */
+    uint32_t    cmd_gaps;   /**< the controller's cmd_gaps at the ask */
     uint32_t    refused;    /**< the stamp of the last ARM refused */
     uint32_t    refusals;   /**< ARMs refused, counted */
     snl_range_t range;      /**< the node channel's range */

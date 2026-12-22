@@ -87,19 +87,111 @@ void srv_node_cmd_drop(srv_node_t *c)
 {
     if (c != NULL) {
         c->cmd_due = false;
+        c->cmd_on = false;
     }
+}
+
+/**
+ * @brief Whether a command leaves every channel it names at the rest its
+ *        IOmcu lets it go to: a surface's middle (outputs_role_rest()).
+ * @param cmd RCNODE_SRV_CH commands.
+ * @return true then: a gap after it moves no servo.
+ */
+static bool at_rest(const uint16_t *cmd)
+{
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        if (cmd[k] != RCNODE_CMD_NONE && cmd[k] != RCNODE_CMD_MAX / 2u) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void srv_node_cmd_sent(srv_node_t *c, uint32_t now_ms)
+{
+    c->cmd_sent_ms = now_ms;
+    c->cmd_wr_away = !at_rest(c->cmd);
+}
+
+void srv_node_cmd_took(srv_node_t *c)
+{
+    /* From when it was sent: the node took it no earlier.  One sent before
+     * the commands began says nothing about them. */
+    if (c->cmd_on && (int32_t)(c->cmd_sent_ms - c->cmd_took_ms) > 0) {
+        c->cmd_took_ms = c->cmd_sent_ms;
+    }
+    if (!c->cmd_wr_away && at_rest(c->cmd)) {
+        c->cmd_away = false;        /* stands at the rest, and is to */
+    }
+}
+
+/**
+ * @brief The node takes no commands: one error, SAFE owed, no command until
+ *        its frame left ARMED.
+ * @param c The controller.
+ */
+static void cmd_lose(srv_node_t *c)
+{
+    ++c->errors;
+    ++c->cmd_gaps;
+    c->cmd_lost = true;
+    (void)srv_node_safe(c);         /* drops the command owed as well */
+}
+
+void srv_node_cmd_watch(srv_node_t *c, uint32_t now_ms)
+{
+    if (!c->have_frame || c->frame.arm != RCNODE_SRV_ARMED) {
+        c->cmd_on = false;
+        c->cmd_lost = false;
+        c->cmd_away = false;
+        return;
+    }
+    const uint32_t most = c->cmd_away ? SRV_CMD_GAP_MS : SRV_CMD_REST_MS;
+    if (c->cmd_on && (uint32_t)(now_ms - c->cmd_took_ms) >= most) {
+        cmd_lose(c);
+    }
+}
+
+void srv_node_cmd_unbonded(srv_node_t *c)
+{
+    if (c->cmd_on && c->have_frame && c->frame.arm == RCNODE_SRV_ARMED) {
+        cmd_lose(c);
+    }
+}
+
+bool srv_node_bond_held(const srv_node_t *c)
+{
+    return c != NULL && c->linked && c->have_frame
+           && c->frame.arm != RCNODE_SRV_SAFE;
 }
 
 bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms)
 {
     if (c == NULL || cmd == NULL || !srv_node_bonded_up(c)
-        || c->win_st != SRV_WINS_ON) {
+        || c->win_st != SRV_WINS_ON || c->cmd_lost) {
         return false;
     }
+    bool drives = false;
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
         if (cmd[k] > RCNODE_CMD_MAX && cmd[k] != RCNODE_CMD_NONE) {
             return false;
         }
+        drives = drives || cmd[k] != RCNODE_CMD_NONE;
+    }
+    if (drives && !c->cmd_on) {
+        c->cmd_on = true;
+        /* A servo another sender left off its rest less than 1000ms ago,
+         * the node ARMED since, may still stand there: its count goes on. */
+        if (!c->cmd_away
+            || (uint32_t)(now_ms - c->cmd_took_ms) >= SRV_CMD_LEFT_MS) {
+            c->cmd_away = false;
+            c->cmd_took_ms = now_ms;
+        }
+    }
+    if (!at_rest(cmd) && !c->cmd_away) {
+        /* From the ask: one that waits longer would move the servo late. */
+        c->cmd_away = true;
+        c->cmd_took_ms = now_ms;
     }
     memcpy(c->cmd, cmd, sizeof(c->cmd));
     c->cmd_at = now_ms;

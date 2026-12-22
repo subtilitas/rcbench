@@ -8466,7 +8466,9 @@ verloren geht, während es einen Ausgang ein zeigte (ARMED oder das
 Schalten dorthin, die Schiene ein oder im Start, ein Port ein), ist ein
 Fehler des Panels: SAFE, alle Ausgänge aus, und das Band liest
 `SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE
-AUS`; das Log des Laufs nennt es an der Stelle `NODE`. RESET SERVOMODUL
+AUS`; ein Modul, ARMED unter einem Lauf, das 450ms keine Befehle
+annimmt oder dessen Bond verloren geht, liest `SERVOMODUL NAHM KEINE BEFEHLE
+AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`; das Log des Laufs nennt es an der Stelle `NODE`. RESET SERVOMODUL
 setzt Servomodul auf AUS zurück; das gebundene Modul bleibt. Ein Modul,
 dessen INFO eine andere Rolle oder ein anderes Protokoll nennt, liest
 `ROLLE r, PROTOKOLL p`, eines, das die Servorolle auf einer anderen

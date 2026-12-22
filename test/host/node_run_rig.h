@@ -174,6 +174,14 @@ static inline void run_link(bool up)
     rio_link(&nio_rio, up, gen);
 }
 
+/** @brief The bond gone while the link stands: the tunnel ends
+ *         (panel_srv.c's s_tun_up), the frames and the stream go on. */
+static inline void run_bond_lost(void)
+{
+    ble_bond(false);
+    rio_link(&nio_rio, false, nio_rio.gen + 1u);
+}
+
 /** @brief The panel's errors now. */
 static inline uint32_t run_errors(void)
 {

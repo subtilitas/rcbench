@@ -273,6 +273,7 @@ snt_why_t snt_start(snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
     t->bo_done = 0u;
     t->bo_low_mv = 0u;
     t->trips0 = v->trips;
+    t->cmd_gaps0 = v->cmd_gaps;
     /* The node counts its 50ms sense windows whatever rate the stream
      * sends them at (servo_node_run.h): 20 for 1000ms. */
     t->stall_wins = snr_stall_wins(SNT_STALL_MS, RCNODE_SRV_WIN_MS);
@@ -845,6 +846,8 @@ static void watch(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 {
     if (v == NULL || !srvn_up(v)) {
         finish(t, SNT_END_LINK, 0u, false, now_ms);
+    } else if (v->cmd_gaps != t->cmd_gaps0) {
+        finish(t, SNT_END_CMD, 0u, false, now_ms);   /* the controller's error */
     } else if (v->stopped) {
         finish(t, SNT_END_STOP, 0u, false, now_ms);
     } else if (v->trips != t->trips0) {

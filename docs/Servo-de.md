@@ -3238,7 +3238,7 @@ geht vor jedem anderen Schreiben an das Modul.
 | --- | --- |
 | TEST BEENDEN, beim Drücken, auch als zweiter oder dritter Finger | nein |
 | der STOP des Panels, DISARM, das Modul verlässt ARMED, SERVO NODE verlassen | nein |
-| das Modul verloren (500ms kein Frame), sein Strom verloren (300ms kein Fenster), ein Auslösen der Schiene | der eigene Fehler des Moduls, einmal gezählt, wo er gefunden wird |
+| das Modul verloren (500ms kein Frame), sein Strom verloren (300ms kein Fenster), 450ms kein Befehl vom Modul angenommen, wenn ein Servo neben seiner Mitte steht (auch wenn die Render-Schleife so lange steht), oder 4000ms, wenn alle in der Mitte stehen, der Bond verloren, ein Auslösen der Schiene | der eigene Fehler des Moduls, einmal gezählt, wo er gefunden wird |
 | der Blockierstopp des Moduls: ein Kanal des Laufs 1000ms auf der Blockierschwelle: 20 der 50ms-Messfenster des Moduls, bei 20 oder 10 Paketen je Sekunde; das Modul sperrt STOP und nennt den Kanal | der STOP des Moduls ist der Fehler des Panels |
 | ein Kanal auf der Blockierschwelle 2 Fenster über die Regel des Moduls hinaus, während das Modul ARMED bleibt | ja: `SERVOMODUL-TEST: BLOCKIERT: DAS MODUL HAT NICHT GESTOPPT` |
 | die Schiene 3000ms nach ihrem EIN oder dem Sollwert einer Stufe nicht auf der Stufe | ja: `SERVOMODUL-TEST: SCHIENE NICHT IN 3000ms AUF DER STUFE` |
@@ -3600,8 +3600,23 @@ laufenden Sweep in seiner Phase weiterlaufen.
 Der Lauf endet, und kein Befehl geht danach, bei DISARM (SAFE an das Modul
 beim Drücken), jedem STOP und jedem Fehler, der Verbindung des Moduls ohne
 Frame für 500ms, seinem 300ms alten Kanalstrom, dem Frame des Moduls,
-der ARMED verlässt, und dem Verlust der Verbindung zur lokalen IOmcu (der
-Bildschirm beendet seinen Sweep und sendet DISARM). CURRENT, die
+der ARMED verlässt, 450ms ohne einen Befehl, den das Modul annahm, dem
+Verlust des Bonds bei stehender Verbindung und dem
+Verlust der Verbindung zur lokalen IOmcu (der
+Bildschirm beendet seinen Sweep und sendet DISARM). Die 450ms
+(`SRV_CMD_GAP_MS`) zählen ab dem Senden des letzten Befehls, den das Modul
+annahm, 50ms vor den 500ms, nach denen das Servo seine Position für die
+Ruhe des Kanals verlässt; ein später angenommener Befehl entschuldigt sie
+nicht. Bis ein Befehl neben der Mitte verlangt ist, und nachdem einer der
+Mitte angenommen wurde, steht das Servo selbst in der Ruhe, und die Grenze
+ist 4000ms (`SRV_CMD_REST_MS`). Ein unter Befehlen verlorener Bond zählt
+sofort. Beides ist ein Fehler: STOP rastet ein, Modul und Prüfstand gehen
+auf SAFE mit allen Ausgängen aus, und das Band liest `SERVOMODUL NAHM KEINE
+BEFEHLE AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`. Danach geht kein
+Befehl; einer, der bei den 450ms schon unterwegs ist, erreicht das Modul
+noch, also kann ein Servo, das seine Position verließ, dorthin zurückgehen,
+bis SAFE da ist. Ist noch kein Befehl verlangt, beendet ein verlorener Bond
+den Lauf allein mit SAFE. CURRENT, die
 Schienenzeile und der Plot zeigen den mittleren Strom und die Spannung
 des Ports aus dem Kanalstrom des Moduls, mit dem Namen des Ports
 (`MODUL S3`) als Messgerät; jede liest Striche, sobald das letzte Paket
@@ -3613,6 +3628,15 @@ IOmcu auch zeigen.
 
 Grenzen an einem Modulport:
 
+- Eine Bluetooth-Verbindung, deren Writes je 150ms oder länger dauern,
+  trägt keinen Befehl: mit jeder Antwort ist wieder ein KEEPALIVE fällig,
+  das das Modul ARMED hält, also endet der Lauf an den 450ms oben. Writes
+  bis 149ms tragen die Befehle des Laufs; mit einem weiteren Write des Panels
+  zwischen zweien davon, etwa einem Tippen auf SERVOMODUL, bis 85ms. Eine
+  einzelne Störung, die die 300ms des Moduls für das KEEPALIVE und die
+  300ms des Stroms einhält, beendet keinen Lauf (`test_servo_node_gap`,
+  sonst Writes von 15ms). Die Dauer eines Writes ist nicht an Hardware
+  gemessen.
 - ARM schaltet weder Schiene noch Port des Moduls ein; der POWER-Tab von
   SERVOMODUL tut es, mit seinem eigenen 2s-Halten.
 - Das Modul armt nur für Ruder (`LINK_ARM_SURFACE`) und nur auf Board 4:

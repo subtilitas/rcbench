@@ -14,6 +14,7 @@ static uint32_t s_cut_at;    /**< when the radio went */
 static bool     s_cut;       /**< it is gone */
 static bool     s_run;       /**< a run's grant stands (node_srv_grant.h) */
 static unsigned s_cmds, s_cards;
+static void   (*s_on_write)(const rcnode_ctl_t *w); /**< the suite's node */
 
 void ble_fresh(uint32_t t0, uint32_t card_ms)
 {
@@ -34,6 +35,9 @@ void ble_fresh(uint32_t t0, uint32_t card_ms)
 static void node(void)
 {
     for (unsigned i = 0u; i < g.nw; ++i) {
+        if (s_on_write != NULL) {
+            s_on_write(&g.w[i]);
+        }
         switch (g.w[i].op) {
         case RCNODE_OP_SRV_SAFE:
             s_arm = RCNODE_SRV_SAFE;
@@ -114,6 +118,20 @@ void ble_cut(void)
     s_cut = true;
     s_cut_at = g.now;
 }
+
+bool ble_req(const srvn_req_t *r) { return srvn_req_apply(&g.c, r, g.now); }
+
+void ble_cmd(const uint16_t *cmd) { (void)srv_node_cmd(&g.c, cmd, g.now); }
+
+void ble_on_write(void (*fn)(const rcnode_ctl_t *w)) { s_on_write = fn; }
+
+void ble_write_ms(uint32_t ms) { g.wr_delay = ms; }
+
+void ble_bond(bool on) { g.unbonded = !on; }
+
+uint32_t ble_errors(void) { return srv_node_errors(&g.c); }
+
+void ble_view(srv_view_t *out) { srv_node_view(&g.c, g.now, out); }
 
 uint8_t ble_arm(void) { return s_arm; }
 
