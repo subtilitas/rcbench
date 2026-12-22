@@ -296,6 +296,25 @@ TEST_CASE(servo_left_closes_a_connects_port_and_names_a_local_one)
     }
 }
 
+/* A local port on a servo with a supply of its own: nothing to switch off,
+ * so the abort is followed by the reboot. */
+TEST_CASE(servo_left_reboots_a_servo_on_its_own_supply)
+{
+    open_en();
+    rig_at(SUPPLY_NONE, true);
+    settings_set(SET_SERVO_TARGET, 1.0f);
+    press_port();
+    for (unsigned n = 0; n < 9000u && pstate() != HITEC_PROG_READING; ++n) {
+        pms();
+    }
+    CHECK_EQ(pstate(), HITEC_PROG_READING);
+    CHECK(!hitec_prog_rail(hitec_panel_model()));
+    CHECK(hitec_panel_servo_left());
+    prun(6000u);
+    CHECK_EQ(pstate(), HITEC_PROG_PWM);
+    CHECK_EQ(g_drv.d_reboots, 1u);
+}
+
 int main(void)
 {
     RUN(the_port_row_names_the_node_port_and_refuses);
@@ -308,5 +327,6 @@ int main(void)
     RUN(a_node_session_does_not_hold_the_panels_supply);
     RUN(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set);
     RUN(servo_left_closes_a_connects_port_and_names_a_local_one);
+    RUN(servo_left_reboots_a_servo_on_its_own_supply);
     return test_summary("hitec_panel_node");
 }

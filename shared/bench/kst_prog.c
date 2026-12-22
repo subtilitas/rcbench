@@ -1746,8 +1746,7 @@ bool kst_prog_connecting(const kst_prog_t *p)
     const kst_prog_state_t st = kst_prog_state(p);
 
     return st == KST_PROG_ENTERING
-        || (st == KST_PROG_WORKING && p->connect_read
-            && (p->wait != W_NONE || p->cmd_ready));
+        || (st == KST_PROG_WORKING && p->connect_read);
 }
 
 bool kst_prog_writing(const kst_prog_t *p)
