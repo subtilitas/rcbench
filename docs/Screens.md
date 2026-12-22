@@ -688,8 +688,8 @@ changes. An arriving alert replaces a visible hint.
 | --- | --- |
 | ARM on MOTOR & ESC and SERVO | `Hold 2s to switch to ARMED.` |
 | ARM on LIVE, SWEEP and RUDDER while it switches PORT PWM or the supply on | `Hold 2s: the port and its supply go on, then ARM.` |
-| OUTPUT ON on SUPPLY and in SERVO's supply box | `Hold 2s to switch the output on.` |
-| PROG 5V ON in the PROG 5V box on SUPPLY, rbmod carrier | `Hold 2s to switch the programming ports' 5V on.` |
+| OUTPUT ON on SUPPLY and in SERVO's supply box, `6.00V ON` in RECEIVER's servo supply box | `Hold 2s to switch the output on.` |
+| PROG 5V ON in the PROG 5V box on SUPPLY and RECEIVER, rbmod carrier | `Hold 2s to switch the programming ports' 5V on.` |
 | CONNECT on the KST and HITEC programmers, where the session switches the servo's supply | `Hold 2s to connect and switch the port's supply on.` |
 | APPLY on the HV, frame rate and soft limit warnings of SERVO, KST and Chaservo, and on Hitec pages | `Hold 2s to apply.` |
 | HOLD 2s: ARM + START on TEST | `Hold 2s to arm and start the test.` |
@@ -3661,7 +3661,7 @@ an IOmcu that refuses to remain ARMED, an unresponsive supply or a trip.
 The output stays off until explicitly switched on again.
 
 Leaving SUPPLY turns off an output it switched on, including a pending ON.
-SERVO and ESC STICK apply the same rule to their outputs. The exception
+SERVO, ESC STICK and RECEIVER apply the same rule to their outputs. The exception
 is SERVO with a programmer holding its port: the output remains on until
 the port is released (see SERVO). Power a servo from SERVO and an ESC from
 ESC STICK. MOTOR & ESC does not switch a supply; its ESC runs use a
@@ -3992,7 +3992,7 @@ must be answered first; with the output on the list does not open.
 
 The footer's middle slot is the PASS-THROUGH switch, 328 x 48px, reading
 `PASS-THROUGH: OFF` or `PASS-THROUGH: ON` in 12 x 24. It is a tap, not a
-hold: it switches no voltage and no supply, and an output pulses only after
+hold: it switches no voltage and no supply (the servo supply box does), and an output pulses only after
 the ARM of the surface role, which this screen carries (below). ON acts when the finger lifts on the switch, with
 the bench in SAFE, an IOmcu of link 4.55 or later and the bus S.BUS, SUMD or
 PPM (PPM with an IOmcu of link 4.58 or later); else the line under the state
@@ -4080,12 +4080,24 @@ the decoder counts and the line counts (PARITY, FRAMING, LOST, DROPPED, BYTES, B
 Right of the tabs are two choice faces, 48px tall: the bus (a list of AUTO, S.BUS, SUMD, CRSF, EX125, EX250 and PPM) and the programming port, named as the SERVO
 page names it, `PROGP02  GPIO 13` (`PROG PORT 2` on a board whose pins are not
 known). The port face opens a list of the four
-ports; a row chooses the port, a tap outside closes the list. Under the lanes
-the PROG 5V box switches the ports' 5V for the receiver: PROG 5V ON is a 2s
-hold, PROG 5V OFF acts on the press. The screen asks the IOmcu for the line
+ports; a row chooses the port, a tap outside closes the list. Under the lanes,
+on both tabs, stand the supplies, 48px tall: on the rbmod carrier the PROG 5V
+box for the receiver on J1 and right of it the servo supply box for the servos
+on J2, 356px each; on a board without PROG 5V the servo supply box alone, 724px
+wide. Each has two lines of 8 x 16 and a 136 x 48px button: ON is a 2s hold,
+OFF acts on the press of any finger, also beside an open list. The servo
+supply's OFF stands whole over the S.BUS list; its ON is not drawn while that list reaches it. The servo
+supply box shows `SET 6.00V  LIMIT 2.00A` and `6.00V ON` with the PD mini's
+output off, the measured `6.01V  0.420A  2.52W` and `6.00V OFF` with it on,
+and no button with no PD mini. Leaving RECEIVER switches off what it switched on
+([The servo supply](Receivers.md#the-servo-supply)). The screen asks the IOmcu for the line
 when it comes on top and gives it back when it goes ([Receiver buses](Receivers.md)).
 
 ![Receiver on the rbmod carrier](img/analyser-rbmod.png)
+
+![The servo supply alone, on a board without PROG 5V](img/analyser-sup-off-safe-ch.png)
+
+![No PD mini set up](img/analyser-sup-none-safe-ch-rbmod.png)
 
 ![The port list](img/analyser-rbmod-ports.png)
 

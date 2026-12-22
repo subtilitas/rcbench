@@ -868,6 +868,11 @@ endforeach()
 rcbench_suite(analyser_raw)
 target_include_directories(test_analyser_raw PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+# RECEIVER's supplies: the servo supply box's rectangles and lines
+# (analyser_supply_int.h).
+rcbench_suite(analyser_supply)
+target_include_directories(test_analyser_supply PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 # The session's suites read its state through its private seam, esc_wire_int.h.
 foreach(suite esc_wire_panel esc_wire_rows esc_wire_write esc_wire_stages esc_wire_screens
         esc_wire_walk esc_wire_press esc_wire_node)

@@ -183,6 +183,21 @@ Bekannte Einschränkungen:
   Kartenzugriff auf LOGS dann 1000ms oder länger, stoppt der Prüfstand und
   beendet die Sitzung des Ports.
 
+## Eine Versorgung gehört der Seite, die sie eingeschaltet hat
+
+Jedes EIN einer Spannung ist ein Halten von 2s auf einem Bedienelement, das sie
+nennt, und jedes AUS wirkt beim Drücken. Das Verlassen der Seite, die den
+Ausgang des PD mini eingeschaltet hat, schaltet ihn aus: SUPPLY, SERVO, ESC
+STICK und RECEIVER (`supply_by_t`); für die 5V der Programmierports auf dem
+Carrier gilt dasselbe. Das Verlassen zählt auch für ein EIN, das angefordert,
+unterwegs oder noch ohne Antwort ist. Ein Ausgang, den eine andere Seite
+eingeschaltet hat, bleibt, wie er ist. Solange ein Programmierport die
+Versorgung hält, steht das AUS aus und geht, sobald der Port loslässt. Die
+Servoversorgung von RECEIVER speist die Ausgänge, die der Empfänger steuert:
+das Verlassen sendet DISARM und AUS im selben Bild
+([Die Servoversorgung](Receivers-de.md#die-servoversorgung);
+`test_analyser_supply`).
+
 ## Fehler
 
 Ein Fehler schaltet jeden Ausgang aus und den Prüfstand auf SAFE. Als
@@ -426,7 +441,7 @@ Auf dem [rbmod-Carrier](Carrier-de.md#versorgung) laufen die
 Programmierports am 5V-Abwärtswandler M7, geschaltet über GPIO 21 (Link
 4.32, die Page PROG_SUPPLY). Der PD mini speist nur die Servoschienen. Die
 Servoprogrammierungen für KST und Hitec schalten die 5V für eine Sitzung ein und aus,
-und das Feld PROG 5V auf SUPPLY schaltet sie von Hand
+und das Feld PROG 5V auf SUPPLY und auf RECEIVER schaltet sie von Hand
 ([Carrier, Das Feld PROG 5V](Carrier-de.md#das-feld-prog-5v)). ARM auf
 LIVE, SWEEP und RUDER von SERVO schaltet sie ein, bevor der Prüfstand auf
 ARMED schaltet, und DISARM dort schaltet sie aus. Auf dem Carrier lesen die Servoprogrammierungen den PD mini

@@ -86,6 +86,7 @@ TRACKED = [
     "shared/ui/ui_icons.c",
     "shared/ui/ui_band.c",
     "shared/ui/analyser_pass.c",
+    "shared/ui/analyser_supply.c",
     "shared/ui/rx_pass_map.c",
     "shared/ui/rx_pick.c",
     "shared/ui/ui_wrap.c",

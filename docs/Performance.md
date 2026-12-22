@@ -85,7 +85,7 @@ motor-wire-hold                251      31 KiB
 balance-sim                  3,272     409 KiB
 settings-sim                 3,374     422 KiB
 battery-sim                  3,300     412 KiB
-analyser-chrome             53,472    6684 KiB
+analyser-chrome             55,204    6900 KiB
 logs-chrome                 28,260    3532 KiB
 settings-chrome             35,958    4495 KiB
 settings-list-chrome        37,319    4665 KiB

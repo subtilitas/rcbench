@@ -32,12 +32,17 @@ to 4 are the programming ports PROGP01 to PROGP04 (GPIO 0, 13, 14 and 15).
 | ground | ground |
 | supply | the position's supply pin, which the PROG 5V box feeds |
 
+A board whose programming ports have no supply of their own (the generic board
+1) runs them from the PD (Power Delivery) mini, as the servo outputs: the servo
+supply box of RECEIVER then feeds the receiver too, and the voltage set must suit
+both ([The servo supply](#the-servo-supply)).
+
 1. Open RECEIVER from the menu. The IOmcu opens the line on the port chosen
    in the port face right of the tabs and holds it while the screen is on top.
 2. Choose the port in the port face. The face names it as the SERVO page does,
    `PROGP02  GPIO 13`. A change of port closes the line and opens it again.
-3. Switch the receiver's supply on with PROG 5V ON, a 2s hold in the box under
-   the lanes. PROG 5V OFF acts on the press. The box switches the supply of all
+3. Switch the receiver's supply on with PROG 5V ON, a 2s hold in the left box
+   under the lanes. PROG 5V OFF acts on the press. The box switches the supply of all
    four ports together; leaving RECEIVER switches it off if this screen
    switched it on. The current limit of the supply for a receiver is not
    measured.
@@ -425,6 +430,42 @@ the map and the switch; the pulse does not pass through the panel.
    and SERVO NODE do on leaving; the pass-through stays enabled and nothing
    pulses unarmed.
 
+### The servo supply
+
+The PASS-THROUGH switch and ARM switch no supply. The servos on the mapped
+outputs run from the PD mini, switched in the servo supply box under the lanes, or from a BEC
+(battery eliminator circuit) of their own.
+
+| Board | The programming ports, the receiver | The servo outputs |
+| --- | --- | --- |
+| 2, the rbmod carrier | J1: PROG 5V, the left box | J2: the PD mini, the right box `SERVO SUPPLY J2` |
+| 1 | the PD mini | the PD mini, one box `SERVO AND RECEIVER SUPPLY` |
+| 3 and 4 | no receiver page: no box while the output is off | |
+
+- The button names the voltage it switches on, `6.00V ON`, and the line beside it
+  both set points, `SET 6.00V  LIMIT 2.00A`. They are SUPPLY's and are changed
+  there only.
+- ON is a 2s hold, with the bench SAFE or ARMED. A STOP, a lost touch, a
+  programming port that takes the supply, a PD mini that stops answering and a set point
+  that changes end the hold.
+- While the output is on, the line shows the volts, amps and watts the PD mini reads,
+  and the button reads `6.00V OFF`: it acts on the press, for any finger,
+  whoever switched the output on.
+- Leaving RECEIVER switches off an output RECEIVER switched on, an ON still on its
+  way included. An output another screen switched on stays.
+- Every error, a STOP, a lost heartbeat and a silent link switch it off
+  ([Safety](Safety.md#errors)).
+- With no PD mini there is no button: the line reads `NO PD MINI SET UP`
+  or `PD MINI NOT ANSWERING`.
+- With PASS-THROUGH on, an output mapped and the supply off, the box reads
+  `J2: SWITCH ON OR USE A BEC` in amber (board 1: `SERVOS: SWITCH ON OR USE A
+  BEC`; without a PD mini: `SERVOS NEED THEIR OWN BEC`). Nothing is refused for
+  it.
+
+![The servo supply on, the bench ARMED from RECEIVER](img/analyser-sup-on-armed-raw-rbmod.png)
+
+### States and pulses
+
 The band shows the chip RX>PWM while the state is LIVE or HOLD, on every
 screen. A tap on the chip opens its box.
 
@@ -488,8 +529,24 @@ do not offer the page.
 
 Limits: CRSF, EX Bus and the automatic bus choice are not decoded on the IOmcu;
 the list on OUTPUTS reaches bank channels 1 to 8 of the first OUTPUTS page;
-the pulse timing on a pin, the latency figures and the behaviour on a
-receiver and a servo are not measured.
+the pulse timing on a pin and the latency figures are not measured.
+
+### Receivers on the bench
+
+Read on a beta bench on 2026-12-22: the rbmod carrier, panel and IOmcu image
+from main 0e3e9444b.
+
+| Receiver | Bus | Read |
+| --- | --- | --- |
+| Graupner GR-16, SUMO on output 8 | PPM | 8 channels, 50Hz, frame 20,002us, mark 500us, polarity negative; FRAMES DROPPED 0 in 6,176 frames |
+| Graupner GR-16 | S.BUS | 100Hz; DROPPED, PARITY and LOST 0 |
+| RadioLink R8XM | S.BUS | 124Hz; DROPPED, PARITY and LOST 0, FRAMING 1 |
+
+The GR-16 on PPM drove an 1102HB servo on PWM02 (J2) from channel 3: the servo
+ran quietly, the widths on RAW DATA agreed with the stick, and the direction of
+travel was right. With the transmitter off the GR-16 goes on sending its
+failsafe values on PPM: the servo follows them and the state stays LIVE, as PPM
+has no failsafe flag.
 
 ## CRSF
 

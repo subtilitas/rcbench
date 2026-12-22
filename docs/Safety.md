@@ -170,6 +170,19 @@ Current limitations:
   is released. A single card read of 1000ms or more on LOGS then stops the bench and
   ends the port's session.
 
+## A supply belongs to the screen that switched it on
+
+Every ON of a voltage is a 2s hold on a control that names it, and every OFF
+acts on the press. Leaving the screen that switched the PD mini's output on
+switches it off: SUPPLY, SERVO, ESC STICK and RECEIVER (`supply_by_t`), and the
+same holds for the carrier's programming-port 5V. The leave counts for an ON
+that is asked, on its way or without an answer yet. An output another screen
+switched on stays as it is. While a programming port holds the supply the OFF
+is owed and goes when the port lets go. RECEIVER's servo supply feeds the
+outputs the receiver drives: leaving it sends the DISARM and the OFF in the
+same frame ([The servo supply](Receivers.md#the-servo-supply);
+`test_analyser_supply`).
+
 ## Errors
 
 The rule: an error switches every output off and the bench to SAFE. An
@@ -387,8 +400,8 @@ need the write repeated
 On the [rbmod carrier](Carrier.md#power) the programming ports run from
 the 5V buck M7, switched by GPIO 21 (link 4.32, the PROG_SUPPLY page). The
 PD mini feeds the servo rails only. The KST and Hitec programmers switch
-the 5V on and off for a session, and the PROG 5V box on SUPPLY switches
-it by hand ([Carrier, The PROG 5V box](Carrier.md#the-prog-5v-box)).
+the 5V on and off for a session, and the PROG 5V box on SUPPLY and on
+RECEIVER switches it by hand ([Carrier, The PROG 5V box](Carrier.md#the-prog-5v-box)).
 ARM on SERVO's LIVE, SWEEP and RUDDER switches it on before the bench
 arms, and DISARM there switches it off. The
 programmers take no reading of the PD mini on the carrier: its set point

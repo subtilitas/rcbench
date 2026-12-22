@@ -187,7 +187,7 @@ and the length of a daisy chain they accept are not measured.
 | M6, USB-C PD (Power Delivery) trigger | USB-C | the +15V net | its DIP switch sets 5V, 9V, 12V, 15V or 20V |
 | M7, buck | the +15V net | 5V, VCC_PROGPORT_DCDC: the programming ports on J1 | EN on GPIO 21, with a pull-down on EN |
 | M8, buck | the +15V net | +5V: the module's VBUS and J7 | always on |
-| PD mini, on J8 | its own input | VCC_PDMINI: the servo rails A and B on J2 | the SUPPLY page |
+| PD mini, on J8 | its own input | VCC_PDMINI: the servo rails A and B on J2 | the SUPPLY page: OUTPUT ON on SUPPLY, ARM on SERVO, the servo supply box on RECEIVER ([Receivers](Receivers.md#the-servo-supply)) |
 
 M7's fixed 5V supplies the programming ports independently of the PD
 mini. During a KST or Hitec session, the operator retains control of the
@@ -200,7 +200,7 @@ setting.
 
 The KST and Hitec programmers switch GPIO 21 on and off for a session,
 through the PROG_SUPPLY page (link 4.32). The PROG 5V box on SUPPLY's
-LIVE task switches it by hand: PROG 5V ON is a
+LIVE task and on RECEIVER switches it by hand: PROG 5V ON is a
 2s hold, PROG 5V OFF acts on the press, taken with the bench SAFE or
 ARMED, as the PD mini's OUTPUT ON and OUTPUT OFF are. The box names the pin, `PROG PORTS 5V, GPIO 21: OFF`,
 and shows the last 50ms window of 0x40 CH3 with its power,
@@ -263,7 +263,7 @@ covers that case. Rev 1 has no other reading of the input
 
 ### The PROG 5V box
 
-The PROG 5V box on SUPPLY switches the 5V by hand: PROG 5V ON is a 2s
+The PROG 5V box on SUPPLY and on RECEIVER switches the 5V by hand: PROG 5V ON is a 2s
 hold, PROG 5V OFF acts on the press. SERVO has no box: ARM on LIVE, SWEEP and RUDDER
 and ARM + START on LIMIT RUN and RUDDER AUTO switch the 5V on, and on KST
 and HITEC a press on the READY card's supply row switches it off. The panel judges the ON as it judges the PD

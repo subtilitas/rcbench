@@ -967,6 +967,8 @@ void supply_screen_set_ports_own(bool own)
     port_held_apply(port_held_now());
 }
 
+bool supply_screen_ports_own(void) { return s.ports_own; }
+
 void supply_screen_kst_leave_done(void)
 {
     s.left_kst = true;
@@ -1137,6 +1139,8 @@ void supply_screen_set_on_coming(bool coming)
     }
     sup_owner_settle();
 }
+
+uint32_t supply_screen_stops(void) { return s.stops; }
 
 void supply_screen_cancel_on(void)
 {

@@ -198,7 +198,7 @@ gemessen.
 | M6, USB-C-PD-Trigger (Power Delivery) | USB-C | das Netz +15V | sein DIP-Schalter stellt 5V, 9V, 12V, 15V oder 20V |
 | M7, Buck | das Netz +15V | 5V, VCC_PROGPORT_DCDC: die Programmierports an J1 | EN an GPIO 21, mit einem Pull-down an EN |
 | M8, Buck | das Netz +15V | +5V: VBUS des Moduls und J7 | immer an |
-| PD mini, an J8 | sein eigener Eingang | VCC_PDMINI: die Servoschienen A und B an J2 | die SUPPLY-Page |
+| PD mini, an J8 | sein eigener Eingang | VCC_PDMINI: die Servoschienen A und B an J2 | die SUPPLY-Page: AUSGANG EIN auf SUPPLY, ARM auf SERVO, das Feld der Servoversorgung auf RECEIVER ([Empfänger](Receivers-de.md#die-servoversorgung)) |
 
 M7 versorgt die Programmierports mit festen 5V, unabhängig vom PD mini.
 Während einer KST- oder Hitec-Sitzung kannst du den PD mini weiter
@@ -212,7 +212,7 @@ Spannung oder Strom an.
 
 Die Servoprogrammierung für KST und Hitec schaltet GPIO 21 während einer
 Sitzung über die Page PROG_SUPPLY ein und aus (Link 4.32). Manuell
-schaltest du sie im Feld PROG 5V unter LIVE auf SUPPLY: Halte PROG 5V EIN für 2s oder drücke
+schaltest du sie im Feld PROG 5V unter LIVE auf SUPPLY oder auf RECEIVER: Halte PROG 5V EIN für 2s oder drücke
 PROG 5V AUS, das beim Aufsetzen wirkt. Das ist bei SAFE und ARMED möglich, wie AUSGANG EIN
 des PD mini. Das Feld nennt den Pin,
 `PROG-PORTS 5V, GPIO 21: AUS`, und zeigt das letzte Fenster von 50ms an
@@ -277,7 +277,7 @@ hat keinen anderen Messwert des Eingangs ([Nacharbeit Rev 1](#nacharbeit-rev-1))
 
 ### Das Feld PROG 5V
 
-Das Feld PROG 5V auf SUPPLY schaltet die 5V von Hand: PROG 5V EIN ist ein
+Das Feld PROG 5V auf SUPPLY und auf RECEIVER schaltet die 5V von Hand: PROG 5V EIN ist ein
 Halten von 2s, PROG 5V AUS wirkt beim Aufsetzen. SERVO hat kein Feld: ARM auf LIVE,
 SWEEP und RUDER und ARM + START auf LIMIT RUN und RUDER AUTO schalten
 die 5V ein, und auf KST und HITEC schaltet ein Druck auf die Zeile der

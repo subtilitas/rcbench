@@ -12,7 +12,7 @@ RECEIVER zeigt die Daten eines S.BUS-, SUMD-, CRSF- oder JETI-EX-Bus-Empfängers
 
 ![Die Seite RECEIVER am rbmod-Träger](view:analyser-rbmod)
 
-Schließe einen S.BUS-, SUMD-, CRSF- oder EX-Bus-Empfänger an eine Position von J1 an: Signal an den Signalpin, Masse an Masse, seine Versorgung an den Versorgungspin der Position. Wähle die Position im Port-Feld, `PROGP01  GPIO 0` bis `PROGP04  GPIO 15`, und schalte die Versorgung des Empfängers mit PROG 5V EIN ein, einem 2s-Halten im Feld unter den Spuren. Die Seite fordert die Leitung beim IOmcu an, solange sie oben ist. Die Bench darf dabei armen und ihre anderen Ausgänge treiben; nur die PWM des gehaltenen Ports ist blockiert.
+Schließe einen S.BUS-, SUMD-, CRSF- oder EX-Bus-Empfänger an eine Position von J1 an: Signal an den Signalpin, Masse an Masse, seine Versorgung an den Versorgungspin der Position. Wähle die Position im Port-Feld, `PROGP01  GPIO 0` bis `PROGP04  GPIO 15`, und schalte die Versorgung des Empfängers mit PROG 5V EIN ein, einem 2s-Halten im linken Feld unter den Spuren. Auf einem Board ohne PROG 5V speist das Feld der Servoversorgung auch den Empfänger ([Servoversorgung](#servoversorgung)). Die Seite fordert die Leitung beim IOmcu an, solange sie oben ist. Die Bench darf dabei armen und ihre anderen Ausgänge treiben; nur die PWM des gehaltenen Ports ist blockiert.
 
 ![Die Portliste](view:analyser-rbmod-ports)
 
@@ -41,6 +41,25 @@ PPM trägt alle Kanäle auf einer Leitung und hat kein Failsafe-Flag: Die Zeile 
 ![Die Seite RECEIVER mit AUTO beim Prüfen](view:analyser-auto)
 
 ![Die Seite RECEIVER mit AUTO auf dem gefundenen Bus](view:analyser-auto-found)
+
+## Servoversorgung
+
+![Die Servoversorgung an, der Prüfstand ARMED von RECEIVER aus](view:analyser-sup-on-armed-raw-rbmod)
+
+DURCHLEITUNG und ARM schalten keine Versorgung. Die Servos an den zugeordneten Ausgängen laufen am PD mini oder an einem eigenen BEC (battery eliminator circuit). Das Feld rechts von PROG 5V schaltet den PD mini für die Servoausgänge an J2 ein: Halte `6.00V EIN` für 2s. Der Knopf nennt die Spannung, die Zeile daneben beide Sollwerte, `SOLL 6.00V  GRENZE 2.00A`; geändert werden sie auf [SUPPLY](supply.md). Bei eingeschaltetem Ausgang zeigt die Zeile die gemessenen Volt, Ampere und Watt, und `6.00V AUS` wirkt beim Drücken. Beim Verlassen von RECEIVER geht aus, was du hier eingeschaltet hast.
+
+| Zeile | Bedeutung |
+|---|---|
+| `J2: EINSCHALTEN ODER BEC` | DURCHLEITUNG ist an, ein Ausgang ist zugeordnet, und die Servoversorgung ist aus. Schalte sie ein oder speise die Servos aus einem BEC. Abgelehnt wird deswegen nichts |
+| `SERVOS NUR MIT EIGENEM BEC` | dasselbe, ohne dass ein PD mini antwortet |
+| `KEIN PD MINI EINGERICHTET` | der PD mini ist auf SUPPLY nicht eingeschaltet |
+| `PD MINI ANTWORTET NICHT` | er ist eingeschaltet und antwortet nicht: Prüfe seinen Eingang und die Verkabelung |
+
+Auf einem Board, dessen Programmierports keine eigene Versorgung haben, speist ein Feld, `VERSORGUNG SERVO UND EMPFÄNGER`, beide: Die Spannung muss auch für den Empfänger passen.
+
+![Eine Versorgung für Servos und Empfänger](view:analyser-sup-off-safe-ch)
+
+![Kein PD mini eingerichtet](view:analyser-sup-none-safe-ch-rbmod)
 
 ## KEIN SIGNAL
 

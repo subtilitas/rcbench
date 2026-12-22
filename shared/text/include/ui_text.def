@@ -1711,6 +1711,42 @@ UI_TEXT(RXP_CELL_TAG, 9,
 UI_TEXT(RXP_CELL_TAG_REV, 12,
     "RX CH%u R",
     "RX K%u R")
+/* RECEIVER's servo supply box (analyser_supply.c): two lines of 27 cells
+ * beside its button, 73 on a board whose ports have no supply of their own,
+ * and the button's label of 13 cells. */
+UI_TEXT(RXS_TITLE_J2, 27,
+    "SERVO SUPPLY J2: %s",
+    "SERVOVERSORGUNG J2: %s")
+UI_TEXT(RXS_TITLE, 73,
+    "SERVO AND RECEIVER SUPPLY: %s",
+    "VERSORGUNG SERVO UND EMPFÄNGER: %s")
+/* The first line with the pass-through on, an output mapped and the supply
+ * off: a servo runs from it once it is on, or from a BEC of its own; and
+ * with no PD mini answering. */
+UI_TEXT(RXS_OFF_J2, 27,
+    "J2: SWITCH ON OR USE A BEC",
+    "J2: EINSCHALTEN ODER BEC")
+UI_TEXT(RXS_OFF, 73,
+    "SERVOS: SWITCH ON OR USE A BEC",
+    "SERVOS: EINSCHALTEN ODER BEC")
+UI_TEXT(RXS_OWN, 27,
+    "SERVOS NEED THEIR OWN BEC",
+    "SERVOS NUR MIT EIGENEM BEC")
+UI_TEXT(RXS_SET, 27,
+    "SET %.2fV  LIMIT %.2fA",
+    "SOLL %.2fV  GRENZE %.2fA")
+UI_TEXT(RXS_NO_PDMINI, 27,
+    "NO PD MINI SET UP",
+    "KEIN PD MINI EINGERICHTET")
+UI_TEXT(RXS_NO_ANSWER, 27,
+    "PD MINI NOT ANSWERING",
+    "PD MINI ANTWORTET NICHT")
+UI_TEXT(RXS_BTN_ON, 13,
+    "%.2fV ON",
+    "%.2fV EIN")
+UI_TEXT(RXS_BTN_OFF, 13,
+    "%.2fV OFF",
+    "%.2fV AUS")
 UI_TEXT(RXP_PICK_TITLE, 28,
     "%s FROM THE RECEIVER",
     "%s VOM EMPFÄNGER")

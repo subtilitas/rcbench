@@ -25,6 +25,8 @@
 #include "crsf.h"
 #include "exbus.h"
 #include "sumd.h"
+#include "supply_screen.h"
+#include "ui_screen.h"
 
 /** @brief Frames a scene runs: every lane's 200 samples filled. */
 #define RENDER_RXBUS_FRAMES 212u
@@ -277,6 +279,55 @@ static void render_rxbus_pose(const char *view)
         /* A record the IOmcu dropped cut 3 frames during the run. */
         feed.stats.cut = 3u;
         analyser_screen_feed(&feed);
+    }
+}
+
+/**
+ * @brief Whether @p view poses the servo supply box with the pass-through on
+ *        and four outputs mapped: analyser-sup-, then the supply (off, on or
+ *        none: no PD mini), the bench (safe or armed) and the pane (ch or
+ *        raw), then -rbmod for the carrier.
+ * @param view The view's name.
+ * @return true for one.
+ */
+static bool render_rxsup_view(const char *view)
+{
+    return strncmp(view, "analyser-sup-", 13) == 0;
+}
+
+/**
+ * @brief The PD mini as a RECEIVER view has it: 6.00V and 2.00A set,
+ *        answering with its output off; on, switched on by RECEIVER and
+ *        read at 6.01V and 0.420A, on analyser-sup-on; not set up, the
+ *        panel's model, on analyser-sup-none.
+ * @param view The view's name.
+ */
+static void render_rxsup_pose(const char *view)
+{
+    supply_state_t st;
+    const bool on = strncmp(view, "analyser-sup-on", 15) == 0;
+
+    memset(&st, 0, sizeof(st));
+    supply_screen_set_model(strncmp(view, "analyser-sup-none", 17) == 0);
+    supply_screen_put(6.0f, 2.0f);
+    st.online = true;
+    st.ok = SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT;
+    st.set_v = 6.0f;
+    st.set_i = 2.0f;
+    if (on) {
+        st.output = true;
+        st.v = 6.01f;
+        st.i = 0.42f;
+        st.p = st.v * st.i;
+        supply_screen_ask_on(SUPPLY_BY_RECEIVER);
+        supply_screen_set_output(true);
+    }
+    supply_screen_push(&st);
+    if (on) {
+        /* The button's flash as the output comes on runs out: 300ms. */
+        for (int k = 0; k < 10; ++k) {
+            ui_router_tick(0.05f);
+        }
     }
 }
 

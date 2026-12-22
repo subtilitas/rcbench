@@ -6,6 +6,17 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER switches the servo supply: a box under the lanes, on both tabs, switches the PD
+  mini's output on with a 2s hold at SUPPLY's set points, which it names (`6.00V ON`, `SET
+  6.00V  LIMIT 2.00A`), shows the measured volts, amps and watts while it is on, and
+  switches it off on the press. On the rbmod carrier it stands beside PROG 5V and
+  feeds J2; on board 1 it feeds the servos and the receiver. Leaving RECEIVER switches off
+  what RECEIVER switched on. An output SUPPLY or SERVO switched on went off as that
+  screen was left, so the pass-through could not drive a servo on the bench's own rails.
+- RECEIVER says with PASS-THROUGH on, an output mapped and the servo supply off that
+  the servos need it or a BEC (`J2: SWITCH ON OR USE A BEC`).
+- RECEIVER: PROG 5V OFF acts on the press of any finger, also with a list open or another
+  control held.
 - Link 4.59: the IOmcu decodes SUMD and CRSF itself when OPEN or REFORMAT sets
   bit 8 of `BUS`, and serves the newest frame, its bytes and the decoder's
   counters on two pages, `RX_FRAME` (0x4E) and `RX_FRAW` (0x4F). A read of

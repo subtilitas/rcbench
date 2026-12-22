@@ -183,6 +183,13 @@ static const format_args_t k_args[] = {
     { TX_SV_TARGET_PN_PIN,     { "9", "47" } },
     { TX_SV_TARGET_PN_PIN_OFF, { "9", "47" } },
     { TX_SUP_PD_PINS,          { "47", "47" } },
+    /* RECEIVER's servo supply box (analyser_supply.c): ON or OFF, the set
+     * points under the PD mini's caps, 21.00V and 5.00A. */
+    { TX_RXS_TITLE_J2,         { "OFF" } },
+    { TX_RXS_TITLE,            { "OFF" } },
+    { TX_RXS_SET,              { "21.00V", "5.00A" } },
+    { TX_RXS_BTN_ON,           { "21.00V" } },
+    { TX_RXS_BTN_OFF,          { "21.00V" } },
     /* The settings backup: a file of BENCH/SETUP, a key of 15 characters,
      * the longest reason of a refused line. */
     { TX_SBK_RESULT_READING,   { "SETTINGS.TXT" } },
