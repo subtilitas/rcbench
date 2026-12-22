@@ -258,6 +258,9 @@ mehr als die 4 Blöcke je Durchlauf, die das Panel bei einem Durchlauf von 20ms,
 16ms und 8ms oder länger nimmt, und 37%, 47% und 93% der Zeit des CAN-Busses bei
 1,86ms je Block. Die Warteschlange füllt sich, ganze Records werden verworfen
 und in `DROPPED` gezählt, und RATE zeigt weniger als die Rate der Quelle.
+RECEIVER zeigt dann `Frames fehlen. IOmcu aktualisieren.`
+([Raten](Receivers-de.md#raten)): Das Panel nimmt Flag 4 eines Records als
+Zeichen, bei SUMD und CRSF, für 3000ms.
 
 ## Register
 

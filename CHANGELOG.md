@@ -20,6 +20,12 @@ history is in git.
   where RATE read low and DROPPED grew; the reads take under 12% of the CAN bus
   at a pass of 18ms or longer. With an IOmcu before 4.59 or its `SENSE_TRACE`
   image the bytes come through `RX_DATA` as with 4.58.
+- RECEIVER, RATE: it is computed from the frame count and the time the panel
+  read it, and is within 2Hz at 1000Hz for a screen pass of up to 250ms. A pass
+  of over 64ms at 1000Hz made it read low.
+- RECEIVER: with an IOmcu before link 4.59 that drops records of SUMD or CRSF the
+  line under LIVE reads `Frames are skipped. Update the IOmcu.` until 3000ms
+  after the last one.
 - IOmcu, bus receivers: one decoder takes the bytes of the receiver line
   (`shared/outputs/rx_frames.c`), each byte once, and hands its frames and its
   drops to up to two takers. The pass-through (`RX_PASS`) is the one taker. The

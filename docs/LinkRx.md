@@ -241,7 +241,9 @@ at 10ms needs 200 blocks a second, CRSF at 250Hz 250 and at 500Hz 500. That is m
 blocks a pass the panel takes at a pass of 20ms, 16ms and 8ms or longer, and
 37%, 47% and 93% of the CAN bus's time at 1.86ms a block. The queue fills,
 whole records are dropped and counted in `DROPPED`, and RATE reads less than
-the source's rate.
+the source's rate. RECEIVER then shows `Frames are skipped. Update the IOmcu.`
+([Rates](Receivers.md#rates)): the panel takes flag 4 of a record as the sign, on
+SUMD and CRSF, for 3000ms.
 
 ## Registers
 

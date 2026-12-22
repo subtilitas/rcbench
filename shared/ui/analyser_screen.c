@@ -157,6 +157,7 @@ static struct {
     uint8_t  bus;  /**< the bus the feed names, an rxbus_id_t */
     uint8_t       auto_state;  /**< the bus search, an rxbus_auto_state_t */
     bool          ppm;  /**< the IOmcu takes PPM (link 4.57 or later) */
+    bool          behind;  /**< the IOmcu drops frames of SUMD or CRSF */
     bool          link_have;  /**< the bus's link report is fresh */
     rxbus_link_t  link;  /**< that report */
     bool     fed;  /**< a feed was taken since the screen was reset */
@@ -173,7 +174,7 @@ static struct {
 
     uint32_t last_ms;  /**< when the newest frame came, ms */
     uint32_t window_ms;  /**< when the rate window began, ms */
-    unsigned window_frames;  /**< the frames since the window's first */
+    uint32_t window_frames;  /**< the frames since the window's first */
     unsigned rate_hz;  /**< the frames a second, Hz */
     bool     rate_known;  /**< a window closed since the last silence */
 
@@ -216,12 +217,13 @@ static void reset(void)
  * @param stats    The decoder's counters.
  * @param raw      The frame's bytes, or NULL.
  * @param raw_len  How many.
- * @param now_ms   The time, ms.
- * @param frames   Frames this call stands for, 1 or more.
+ * @param now_ms   When the frame count was read, ms.
+ * @param frames   Frames this call stands for, 1 or more: the count now less
+ *                 the count of the call before.
  */
 static void ingest(const rxbus_frame_t *frame, const rxbus_stats_t *stats,
                    const uint8_t *raw, unsigned raw_len, uint32_t now_ms,
-                   unsigned frames)
+                   uint32_t frames)
 {
     const bool first = s.silent;
 
@@ -616,9 +618,11 @@ void analyser_screen_feed(const rx_link_feed_t *feed)
         s.fed = true;
         ++s.rev;
     }
-    if (s.auto_state != feed->auto_state || s.ppm != feed->ppm) {
+    if (s.auto_state != feed->auto_state || s.ppm != feed->ppm
+        || s.behind != feed->behind) {
         s.auto_state = feed->auto_state;
         s.ppm = feed->ppm;
+        s.behind = feed->behind;
         ++s.rev;
     }
     /* The link report arrives beside the frames and changes on its own. */
@@ -645,7 +649,7 @@ void analyser_screen_feed(const rx_link_feed_t *feed)
 
         s.seen_gen = feed->gen;
         ingest(&feed->frame, &feed->stats, feed->raw, feed->raw_len,
-               feed->now_ms, d > 64u ? 64u : (unsigned)d);
+               feed->read_ms, d);
     }
     if (feed->gen == 0u) {
         s.seen_gen = 0u;
@@ -995,6 +999,7 @@ static const char *why_text(void)
     return s.silent        ? TR(AN_WHY_SILENT)
          : s.frame.failsafe   ? TR(AN_WHY_FAILSAFE)
          : s.frame.frame_lost ? TR(AN_WHY_LOST)
+         : s.behind           ? TR(AN_WHY_SKIPPED)
          : shown_bus() == RXBUS_PPM ? TR(AN_WHY_LIVE_PPM)
                               : TR(AN_WHY_LIVE);
 }

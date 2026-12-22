@@ -24,6 +24,10 @@ CRSF has no failsafe flag. A receiver in failsafe either stops its channel frame
 
 ![The receiver screen on CRSF](view:analyser-crsf)
 
+An IOmcu of link 4.59 or later counts every SUMD and CRSF frame, up to 1000 a second. An older one skips frames on CRSF at 250Hz and above and on SUMD with 32 channels: RATE reads low, LINE ERR grows, and the line under LIVE reads `Frames are skipped. Update the IOmcu.` until 3000ms after the last skipped frame.
+
+![CRSF on an IOmcu that skips frames](view:analyser-crsf-old)
+
 EX Bus has no failsafe flag either: a JETI receiver without a transmitter sends no channel packets, which reads NO SIGNAL after 200ms. The bench only listens on the EX Bus line.
 
 ![The receiver screen on EX Bus](view:analyser-exbus)
@@ -70,6 +74,7 @@ A glitch is a spike in one lane. A dropout is a line over the lane's height in a
 | State | Line | Meaning |
 |---|---|---|
 | LIVE | `Signal received from the transmitter.` | frames arrive; the values are valid |
+| LIVE | `Frames are skipped. Update the IOmcu.` | the values are valid, but an IOmcu before link 4.59 does not keep up with this SUMD or CRSF receiver; update the IOmcu |
 | FRAME LOST | `A damaged frame was received.` | this frame did not arrive intact; frequent on the bench points to wiring |
 | FAILSAFE | `These are fallback values.` | the receiver lost the transmitter and sends its failsafe values |
 | NO SIGNAL | `No signal on the wire.` | no frame; check receiver power, wiring and pin |
@@ -94,7 +99,7 @@ The count a lane shows under its pulse is the receiver's own. A transmitter at -
 
 ## RAW DATA
 
-RAW DATA shows the last frame as hexadecimal bytes, 8 per row, up to 72 bytes. The header and footer bytes use the accent colour. Below them are four lines:
+RAW DATA shows the newest frame the panel holds as hexadecimal bytes, 8 per row, up to 72 bytes. The header and footer bytes use the accent colour. Below them are four lines:
 
 - The byte count and the frame gap, `25 bytes; the decoder ends a frame at a 2000us silence`. The gap is the protocol's constant, not a measurement of your receiver: 2000us on S.BUS, 1000us on SUMD.
 - RESYNC and BAD TAIL, the decoder's counts.

@@ -49,6 +49,7 @@ static void forget(rx_link_t *l)
     l->have = false;
     l->frame_ms = 0u;
     l->bursts_cut = 0u;
+    l->behind = false;
     rx_frame_link_reset(&l->fr);
     memset(&l->frame, 0, sizeof(l->frame));
     if (l->bus != NULL) {
@@ -286,6 +287,10 @@ static void feed_record(rx_link_t *l, uint8_t flags, uint32_t stamp,
 {
     const uint32_t ch_us = l->bus != NULL ? rxbus_char_us(l->bus->id) : 0u;
 
+    if ((flags & RX_LINK_F_DROP) != 0u) {
+        l->behind = true;
+        l->drop_ms = now_ms;
+    }
     if ((flags & RX_LINK_F_CONT) == 0u) {
         l->skip = false;
     }
@@ -596,6 +601,7 @@ static unsigned read_block(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
     if (exchange(l, &x, regs, xchg, ctx) != RX_LINK_ACK) {
         return 1u;
     }
+    l->read_ms = now_ms;
     seq = regs[0];
     if (seq == 0u) {
         return 1u;
@@ -669,6 +675,7 @@ static unsigned read_frames(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
     if (exchange(l, &x, regs, xchg, ctx) != RX_LINK_ACK) {
         return 1u;
     }
+    l->read_ms = now_ms;
     l->gen += rx_frame_link_take(&l->fr, regs, x.n, l->want_bus, now_ms);
     l->have = l->fr.have;
     l->frame = l->fr.frame;
@@ -708,6 +715,9 @@ unsigned rx_link_service(rx_link_t *l, uint32_t now_ms, rx_link_xchg_fn xchg,
         return 0u;
     }
     l->now_ms = now_ms;
+    if (l->behind && DUE(now_ms, l->drop_ms, RX_LINK_BEHIND_MS)) {
+        l->behind = false;
+    }
     if (!l->up || !l->has_page) {
         return 0u;
     }
@@ -843,6 +853,9 @@ void rx_link_feed(const rx_link_t *l, uint32_t now_ms, rx_link_feed_t *out)
     out->ppm = l->has_ppm;
     out->have = l->have;
     out->gen = l->gen;
+    out->read_ms = l->read_ms;
+    out->behind = l->behind && !l->has_frames
+                  && rxbus_on_iomcu((rxbus_id_t)l->want_bus);
     out->frame = l->frame;
     if (gives_frames(l)) {
         out->stats = l->fr.stats;

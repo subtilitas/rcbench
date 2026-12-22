@@ -18089,6 +18089,11 @@ UI_TEXT(AN_PPM_NOT_OFFERED, 110,
 UI_TEXT(AN_WHY_LIVE_PPM, 57,
     "No failsafe flag on PPM.",
     "PPM kennt kein Failsafe-Flag.")
+/* CRSF or SUMD through an IOmcu that does not decode them (before link 4.59),
+ * and its queue dropped records in the last 3000ms: the line under LIVE. */
+UI_TEXT(AN_WHY_SKIPPED, 57,
+    "Frames are skipped. Update the IOmcu.",
+    "Frames fehlen. IOmcu aktualisieren.")
 /* PPM chosen and the IOmcu is before link 4.57: bus 7 is never sent. */
 UI_TEXT(AN_WHY_NO_PPM, 57,
     "This IOmcu takes no PPM. Update it.",
