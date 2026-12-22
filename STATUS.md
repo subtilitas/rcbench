@@ -35,7 +35,7 @@ output signals.
 | UI, touch, screens, settings, SD card | yes | |
 | Stop | drives the heartbeat line; sends the STOP command | honours the line; times out the link |
 | Servo outputs, PPM (pulse-position modulation), DShot, bidirectional DShot | | yes |
-| Receiver buses: S.BUS, iBUS, SUMD, CRSF, EX Bus, SRXL2 (S.BUS decoded; the rest not started) | | yes |
+| Receiver buses: S.BUS, iBUS, SUMD, CRSF, EX Bus, SRXL2 (iBUS and SRXL2: bytes only) | | yes |
 | One-wire programming | | yes |
 | Current, voltage, cells, rpm (revolutions per minute), temperature | | yes |
 | Accelerometer and index pulse, one timebase (sensors not fitted) | | yes |
@@ -991,8 +991,9 @@ instrument has been on any output pin.
 
 Built and tested on the host: `protocols/sbus` decodes a byte stream into
 frames and encodes a frame into its 25 bytes, and maps microseconds to raw
-values both ways. The PIO (programmable input/output) receiver and a
-transmitter are not written, and no firmware calls the encoder.
+values both ways. The IOmcu receives the line on a programming port with a PIO
+(programmable input/output) program ([Receiver buses](docs/Receivers.md)) and
+sends one on a servo output ([S.BUS output](docs/Link.md#sbus-output)).
 
 ### SUMD decoder and encoder
 
@@ -1026,6 +1027,26 @@ packets the document prints. The bench only receives at 125000 and at 250000
 baud, and builds no answer for the slave side. No JETI receiver has been
 connected (not measured); a receiver that sends channel packets only after a
 slave answers would read NO SIGNAL.
+
+### Receivers on hardware
+
+Read on a beta bench on 2026-12-22 with images of main 0e3e9444b on the rbmod carrier. A
+Graupner GR-16 on PPM (SUMO on output 8): 8 channels, 50Hz, frame 20,002us, mark 500us,
+negative, FRAMES DROPPED 0 in 6,176 frames. RX>PWM drove an 1102HB servo on PWM02 from its
+channel 3: quiet, the widths on RAW DATA agreeing with the stick, the direction right; with
+the transmitter off the receiver sends its failsafe values on and the state stays LIVE, as
+PPM has no failsafe flag. On S.BUS the GR-16 at 100Hz and a RadioLink R8XM at 124Hz read
+DROPPED, PARITY and LOST 0, the R8XM FRAMING 1. The pulse timing on a pin and the latency
+are not measured. [Reference](docs/Receivers.md#receivers-on-the-bench).
+
+### RECEIVER's servo supply
+
+RECEIVER switches the PD mini's output for the servos the pass-through drives: a 2s hold at
+SUPPLY's set points, OFF on the press, off when RECEIVER is left (`SUPPLY_BY_RECEIVER`).
+`test_analyser_supply` runs the real screen under the router with a PD mini that answers 0
+to 4 frames late or not at all and a leave in each of 9 frames round the ON, and one run
+from the supply over ARM to the driven pulse and the leave.
+[Reference](docs/Receivers.md#the-servo-supply).
 
 ### Motor pole count over the link
 
@@ -2551,7 +2572,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1005 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1006 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2617,7 +2638,7 @@ The host suite is 1005 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_upd_layout`, `test_text`, `test_text_formats`,
 `test_openyge_frame`, `test_openyge_status`, `test_openyge_params`, `test_openyge_map`,
 `test_openyge_guard`, `test_openyge_session`, `test_openyge_session_write`, `test_openyge_file`,
-`test_rxu_cfg`, `test_rxu_ring`, `test_rxu_edge`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_ppm_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_port_ppm`, `test_rx_link`, `test_rx_link_buses`, `test_rx_link_ppm`, `test_rx_link_rate`, `test_rx_link_frames`, `test_rx_rate_shown`, `test_rx_pass_sumd`, `test_rx_pass_bound`, `test_rx_pass_shown`, `test_rx_frames`, `test_rx_frames_page`, `test_rx_link_split`, `test_rx_link_script`, `test_rx_link_auto`, `test_rxbus`, `test_rxbus_ppm`, `test_rxbus_auto`, `test_ui_wrap`, `test_sumd`, `test_crsf`, `test_exbus`, `test_esc_profiles`, `test_esc_profile_family`, `test_rx_pass`, `test_rx_pass_page`, `test_rx_pass_line`, `test_rx_pass_pio`, `test_rx_pass_servo`, `test_rx_pass_scale`, `test_rx_pass_ppm`, `test_rx_pass_ppm_line`, `test_rx_pass_ppm_link`, `test_settings_sbus`, `test_outputs_fed`, `test_rx_pass_link`, `test_rx_pass_link_prop`, `test_rx_pass_link_edges`, `test_rx_pass_map`, `test_rx_pick`, `test_analyser_pass`, `test_analyser_pass_arm`, `test_analyser_pass_gaps`, `test_analyser_lanes`, `test_analyser_raw`, `test_band_rxpwm`, `test_outputs_screen_rx`, `test_servo_fed_gate`, `test_servo_link_bank`,
+`test_analyser_supply`, `test_rxu_cfg`, `test_rxu_ring`, `test_rxu_edge`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_ppm_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_port_ppm`, `test_rx_link`, `test_rx_link_buses`, `test_rx_link_ppm`, `test_rx_link_rate`, `test_rx_link_frames`, `test_rx_rate_shown`, `test_rx_pass_sumd`, `test_rx_pass_bound`, `test_rx_pass_shown`, `test_rx_frames`, `test_rx_frames_page`, `test_rx_link_split`, `test_rx_link_script`, `test_rx_link_auto`, `test_rxbus`, `test_rxbus_ppm`, `test_rxbus_auto`, `test_ui_wrap`, `test_sumd`, `test_crsf`, `test_exbus`, `test_esc_profiles`, `test_esc_profile_family`, `test_rx_pass`, `test_rx_pass_page`, `test_rx_pass_line`, `test_rx_pass_pio`, `test_rx_pass_servo`, `test_rx_pass_scale`, `test_rx_pass_ppm`, `test_rx_pass_ppm_line`, `test_rx_pass_ppm_link`, `test_settings_sbus`, `test_outputs_fed`, `test_rx_pass_link`, `test_rx_pass_link_prop`, `test_rx_pass_link_edges`, `test_rx_pass_map`, `test_rx_pick`, `test_analyser_pass`, `test_analyser_pass_arm`, `test_analyser_pass_gaps`, `test_analyser_lanes`, `test_analyser_raw`, `test_band_rxpwm`, `test_outputs_screen_rx`, `test_servo_fed_gate`, `test_servo_link_bank`,
 `test_esc_det`, `test_esc_stick_rules`, `test_esc_stick`, `test_esc_stick_hand`,
 `test_esc_stick_entry`, `test_esc_stick_tap`, `test_esc_stick_profile_timing`, `test_esc_stick_marker`, `test_ina228`, `test_ina3221`, `test_as5600`, `test_sense_sched`,
 `test_sense_parts`, `test_sense_map`, `test_sense_limit`, `test_sense_svc`,
@@ -3252,7 +3273,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1700 committed screenshots to the current render, 850 in English and the same 850 in German, and `render_ui.py --fit` fails on a string that
+1706 committed screenshots to the current render, 853 in English and the same 853 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -4111,9 +4132,10 @@ reaches which is not traced.
 
 ### S.BUS receiver
 
-Decoder built; the inverted 8E2 receiver at 100 kbaud is a PIO program that is not written.
+Built: the inverted 8E2 line at 100 kbaud is read by a PIO program, and two receivers have
+been read on a bench ([Receivers on hardware](#receivers-on-hardware)).
 
-**Next evidence or work:** PIO program.
+**Next evidence or work:** the latency from the frame to the pulse.
 
 ### Bus servo outputs: S.BUS frames only
 
@@ -4512,7 +4534,7 @@ kept outside the repository; the specification in
 | 3. Measured numbers: ESC telemetry or bidirectional DShot, and the current sensor | extended DShot telemetry fills `bench_state` with the ESC's own voltage, current, power, speed and temperature; on one AM32 2.21 ESC on a tester's bench the voltage read correct and the current read 72A at idle, which looks like an ESC with no current sensor (#172). The bench's own current sensor is selected and not fitted. OpenYGE is pursued in a separate repository |
 | 4. Recording: the logger, and the viewer reads what the bench wrote | done |
 | 5. Outputs: the control page from the panel, then PWM, then the sum-signal protocols | drivers built and host-tested; no timing seen on an instrument. SETUP > OUTPUTS configures a slot |
-| 6. Receiver buses, one decoder at a time | S.BUS decoded; the PIO receiver and the other buses open |
+| 6. Receiver buses, one decoder at a time | S.BUS, SUMD, CRSF, EX Bus and PPM received and decoded; S.BUS and PPM read from receivers on a bench |
 | 7. Programming: ESCs with BLHeli_S and AM32 firmware, Hitec D-series servos | ESCs: AM32, Bluejay, BLHeli_S and ESCape32 settings are read and written over the signal wire ([ESC signal wire](docs/EscWire.md)); SimonK is not supported. Hitec servos: read, write, servo files, backups and RESTORE on SERVO > PROGRAM ([Servo programmer for Hitec servos](docs/HitecProgrammer.md)) |
 
 The next step is to measure output signals with an instrument. Host tests

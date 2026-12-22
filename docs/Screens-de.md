@@ -742,8 +742,8 @@ eintreffender Alarm ersetzt einen sichtbaren Hinweis.
 | --- | --- |
 | ARM auf MOTOR & ESC und SERVO | `Halte 2s, um auf ARMED zu schalten.` |
 | ARM auf LIVE, SWEEP und RUDER, wenn es PORT-PWM oder die Versorgung einschaltet | `Halte 2s: Port und Versorgung gehen an, dann ARM.` |
-| AUSGANG EIN auf SUPPLY und im Versorgungsfeld von SERVO | `Halte 2s, um den Ausgang einzuschalten.` |
-| PROG 5V EIN im Feld PROG 5V auf SUPPLY, rbmod-Carrier | `Halte 2s, um die 5V der Programmierports einzuschalten.` |
+| AUSGANG EIN auf SUPPLY und im Versorgungsfeld von SERVO, `6.00V EIN` im Feld der Servoversorgung von RECEIVER | `Halte 2s, um den Ausgang einzuschalten.` |
+| PROG 5V EIN im Feld PROG 5V auf SUPPLY und RECEIVER, rbmod-Carrier | `Halte 2s, um die 5V der Programmierports einzuschalten.` |
 | VERBINDEN in den Programmierern für KST und HITEC, wo die Sitzung die Servoversorgung schaltet | `Halte 2s, um zu verbinden und die Versorgung des Ports einzuschalten.` |
 | ÜBERNEHMEN in den Warnungen zu HV, Pulsrate und weichen Grenzen von SERVO, KST und Chaservo und auf den Hitec-Seiten | `Halte 2s, um zu übernehmen.` |
 | 2s HALTEN: ARM + START auf TEST | `Halte 2s, um auf ARMED zu schalten und den Test zu starten.` |
@@ -3956,7 +3956,7 @@ eine Abschaltung. Der Ausgang bleibt bis zum erneuten Einschalten aus.
 
 Beim Verlassen schaltet SUPPLY einen von ihm eingeschalteten Ausgang
 aus, einschließlich einer noch ausstehenden Einschaltanforderung.
-SERVO und ESC STICK behandeln ihre Ausgänge ebenso. Ausgenommen ist
+SERVO, ESC STICK und RECEIVER behandeln ihre Ausgänge ebenso. Ausgenommen ist
 SERVO bei gehaltenem Programmierport; dessen Ausgang bleibt bis zur
 Portfreigabe an (siehe SERVO). Versorge ein Servo über SERVO und einen
 ESC über ESC STICK. MOTOR & ESC schaltet keine Versorgung; seine
@@ -4315,7 +4315,7 @@ eingeschaltetem Ausgang öffnet die Liste nicht.
 
 Der mittlere Platz der Fußleiste ist der Schalter DURCHLEITUNG, 328 x 48px,
 mit `DURCHLEITUNG: AUS` oder `DURCHLEITUNG: EIN` in 12 x 24. Er ist ein Tipp,
-kein Halten: er schaltet keine Spannung und keine Versorgung, und ein Ausgang
+kein Halten: er schaltet keine Spannung und keine Versorgung (das tut das Feld der Servoversorgung), und ein Ausgang
 pulst erst nach dem ARM der Oberflächen-Rolle, das dieser Bildschirm trägt
 (unten). EIN wirkt beim Loslassen auf dem
 Schalter, bei SAFE, mit einem IOmcu ab Link 4.55 und dem Bus S.BUS, SUMD oder
@@ -4414,12 +4414,25 @@ Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit 
 benannt wie auf der Seite SERVO, `PROGP02  GPIO 13` (`PROG-PORT 2` auf einem
 Board, dessen Pins nicht bekannt sind). Das Port-Feld öffnet eine
 Liste der vier Ports; eine Zeile wählt den Port, ein Tipp daneben schließt die
-Liste. Unter den Spuren schaltet das Feld PROG 5V die 5V der Ports für den
-Empfänger: PROG 5V EIN ist ein 2s-Halten, PROG 5V AUS wirkt beim Drücken. Die
+Liste. Unter den Spuren stehen auf beiden Reitern die Versorgungen, 48px
+hoch: am rbmod-Träger das Feld PROG 5V für den Empfänger an J1 und rechts davon
+das Feld der Servoversorgung für die Servos an J2, je 356px; auf einem Board
+ohne PROG 5V das Feld der Servoversorgung allein, 724px breit. Jedes hat zwei
+Zeilen in 8 x 16 und einen Knopf von 136 x 48px: EIN ist ein 2s-Halten, AUS wirkt
+beim Drücken jedes Fingers, auch neben einer offenen Liste. Das Feld der
+Servoversorgung zeigt bei ausgeschaltetem Ausgang des PD mini `SOLL 6.00V
+GRENZE 2.00A` und `6.00V EIN`, bei eingeschaltetem die gemessenen `6.01V  0.420A
+2.52W` und `6.00V AUS`, und ohne PD mini keinen Knopf. Beim Verlassen von RECEIVER
+geht aus, was RECEIVER eingeschaltet hat
+([Die Servoversorgung](Receivers-de.md#die-servoversorgung)). Die
 Seite fordert die Leitung beim IOmcu an, wenn sie nach oben kommt, und gibt sie
 zurück, wenn sie geht ([Empfängerbusse](Receivers-de.md)).
 
 ![Receiver am rbmod-Träger](img/de/analyser-rbmod.png)
+
+![Die Servoversorgung allein, auf einem Board ohne PROG 5V](img/de/analyser-sup-off-safe-ch.png)
+
+![Kein PD mini eingerichtet](img/de/analyser-sup-none-safe-ch-rbmod.png)
 
 ![Die Portliste](img/de/analyser-rbmod-ports.png)
 

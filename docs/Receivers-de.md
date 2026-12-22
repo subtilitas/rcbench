@@ -33,12 +33,18 @@ und 15).
 | Masse | Masse |
 | Versorgung | der Versorgungspin der Position, den das Feld PROG 5V speist |
 
+Ein Board, dessen Programmierports keine eigene Versorgung haben (das
+allgemeine Board 1), speist sie wie die Servoausgänge aus dem PD (Power Delivery) mini: das Feld
+der Servoversorgung auf RECEIVER speist dann auch den Empfänger, und die
+eingestellte Spannung muss für beide passen
+([Die Servoversorgung](#die-servoversorgung)).
+
 1. Öffne RECEIVER im Menü. Der IOmcu öffnet die Leitung auf dem Port, der im
    Port-Feld rechts der Reiter gewählt ist, und hält sie, solange die Seite oben ist.
 2. Wähle den Port im Port-Feld. Es nennt ihn wie die Seite SERVO,
    `PROGP02  GPIO 13`. Ein Portwechsel schließt die Leitung und öffnet sie neu.
 3. Schalte die Versorgung des Empfängers mit PROG 5V EIN ein, ein 2s-Halten im
-   Feld unter den Spuren. PROG 5V AUS wirkt beim Drücken. Das Feld schaltet die
+   linken Feld unter den Spuren. PROG 5V AUS wirkt beim Drücken. Das Feld schaltet die
    Versorgung aller vier Ports gemeinsam; beim Verlassen von RECEIVER wird sie
    ausgeschaltet, wenn diese Seite sie eingeschaltet hat. Die Strombegrenzung der
    Versorgung für einen Empfänger ist nicht gemessen.
@@ -454,6 +460,43 @@ hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
    während ein von dort gesendetes ARM steht, geht ein DISARM, wie bei SERVO
    und SERVO NODE; die Durchleitung bleibt freigegeben, ungesetzt pulst nichts.
 
+### Die Servoversorgung
+
+Der Schalter DURCHLEITUNG und ARM schalten keine Versorgung. Die Servos an den
+zugeordneten Ausgängen laufen am PD mini, geschaltet im Feld der
+Servoversorgung unter den Spuren, oder an einem eigenen BEC (battery eliminator circuit).
+
+| Board | Die Programmierports, der Empfänger | Die Servoausgänge |
+| --- | --- | --- |
+| 2, der rbmod-Träger | J1: PROG 5V, das linke Feld | J2: der PD mini, das rechte Feld `SERVOVERSORGUNG J2` |
+| 1 | der PD mini | der PD mini, ein Feld `VERSORGUNG SERVO UND EMPFÄNGER` |
+| 3 und 4 | keine Empfänger-Page: kein Feld, solange der Ausgang aus ist | |
+
+- Der Knopf nennt die Spannung, die er einschaltet, `6.00V EIN`, und die Zeile
+  daneben beide Sollwerte, `SOLL 6.00V  GRENZE 2.00A`. Es sind die von SUPPLY,
+  und nur dort werden sie geändert.
+- EIN ist ein Halten von 2s, bei SAFE oder ARMED. Ein STOP, eine verlorene
+  Berührung, ein Programmierport, der die Versorgung übernimmt, ein PD mini,
+  dessen Antwort ausbleibt, und ein geänderter Sollwert beenden das Halten.
+- Bei eingeschaltetem Ausgang zeigt die Zeile Volt, Ampere und Watt, die der PD mini
+  liest, und der Knopf `6.00V AUS`: er wirkt beim Drücken, für jeden Finger,
+  wer immer den Ausgang eingeschaltet hat.
+- Beim Verlassen von RECEIVER geht ein Ausgang aus, den RECEIVER eingeschaltet
+  hat, auch wenn das EIN noch unterwegs ist. Einer, den eine andere Seite
+  eingeschaltet hat, bleibt an.
+- Jeder Fehler, ein STOP, ein verlorener Heartbeat und ein stummer Link
+  schalten ihn aus ([Safety](Safety-de.md#fehler)).
+- Ohne PD mini gibt es keinen Knopf: die Zeile lautet `KEIN PD MINI
+  EINGERICHTET` oder `PD MINI ANTWORTET NICHT`.
+- Bei eingeschalteter DURCHLEITUNG, einem zugeordneten Ausgang und
+  ausgeschalteter Versorgung zeigt das Feld `J2: EINSCHALTEN ODER BEC` in
+  Bernstein (Board 1: `SERVOS: EINSCHALTEN ODER BEC`; ohne PD mini: `SERVOS NUR
+  MIT EIGENEM BEC`). Abgelehnt wird deswegen nichts.
+
+![Die Servoversorgung an, der Prüfstand ARMED von RECEIVER aus](img/de/analyser-sup-on-armed-raw-rbmod.png)
+
+### Zustände und Pulse
+
 Das Band zeigt auf jedem Bildschirm den Chip RX>PWM, solange der Zustand LIVE
 oder HOLD ist. Ein Tipp auf den Chip öffnet seinen Kasten.
 
@@ -522,8 +565,24 @@ Ruhe an den Prüfstand zurück. Die Boards 3 und 4 und ein IOmcu vor 4.55 bieten
 
 Grenzen: CRSF, EX Bus und die automatische Buswahl werden auf dem IOmcu nicht
 decodiert; die Liste auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten
-OUTPUTS-Page; das Pulstiming am Pin, die Latenzwerte und das Verhalten an
-einem Empfänger und einem Servo sind nicht gemessen.
+OUTPUTS-Page; das Pulstiming am Pin und die Latenzwerte sind nicht gemessen.
+
+### Empfänger am Prüfstand
+
+An einem Beta-Prüfstand am 2026-12-22 abgelesen: rbmod-Träger, Image von Panel
+und IOmcu aus main 0e3e9444b.
+
+| Empfänger | Bus | Abgelesen |
+| --- | --- | --- |
+| Graupner GR-16, SUMO an Ausgang 8 | PPM | 8 Kanäle, 50Hz, Frame 20.002us, Marke 500us, Polarität negativ; FRAMES VERLOREN 0 bei 6.176 Frames |
+| Graupner GR-16 | S.BUS | 100Hz; DROPPED, PARITY und LOST 0 |
+| RadioLink R8XM | S.BUS | 124Hz; DROPPED, PARITY und LOST 0, FRAMING 1 |
+
+Der GR-16 an PPM steuerte aus Kanal 3 ein Servo 1102HB an PWM02 (J2): das Servo
+lief ruhig, die Breiten in ROHDATEN stimmten mit dem Knüppel überein, und die
+Laufrichtung war richtig. Bei ausgeschaltetem Sender sendet der GR-16 an PPM
+seine Failsafe-Werte weiter: das Servo folgt ihnen, und der Zustand bleibt LIVE,
+denn PPM hat kein Failsafe-Flag.
 
 ## CRSF
 
