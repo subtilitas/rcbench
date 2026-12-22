@@ -177,10 +177,11 @@ Bekannte Einschränkungen:
   Statusabfrage oder das Einbinden der Karte 1000ms oder länger, stoppt der
   Prüfstand und beendet die Sitzung. Dies kann etwa geschehen, wenn ein
   anderer Task gerade auf dieselbe Karte schreibt.
-- Beim Verlassen von SERVO bleibt der Ausgang an, wenn ein Programmierport
-  das Netzteil hält. Dauert ein einzelner Kartenzugriff auf LOGS dann
-  1000ms oder länger, stoppt der Prüfstand und beendet die Sitzung des
-  Ports.
+- Beim Verlassen von SERVO bleibt der Ausgang, oder die 5V der
+  Programmierports am Carrier, bis zur Portfreigabe an, wenn eine offene
+  Sitzung eines Programmierports die Versorgung hält. Dauert ein einzelner
+  Kartenzugriff auf LOGS dann 1000ms oder länger, stoppt der Prüfstand und
+  beendet die Sitzung des Ports.
 
 ## Fehler
 

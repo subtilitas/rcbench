@@ -197,6 +197,30 @@ TEST_CASE(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set)
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }
 
+/* SERVO left while a CONNECT is on its way: aborted on a node port as on a
+ * local one, and only a local one's supply is the panel's to switch off. */
+TEST_CASE(servo_left_aborts_a_connect_and_names_a_local_one)
+{
+    for (int node = 0; node < 2; ++node) {
+        fresh();
+        settings_set(SET_SERVO_TARGET, 1.0f);
+        if (node != 0) {
+            on_node(0u, 5000u, RIO_PROG_OK);
+        }
+        link_up();
+        hold_connect();
+        for (unsigned n = 0; n < 200u
+             && kst_prog_state(M) != KST_PROG_ENTERING; ++n) {
+            rig_frame();
+        }
+        CHECK_EQ(kst_prog_state(M), KST_PROG_ENTERING);
+        CHECK_EQ(kst_panel_servo_left(), node == 0);
+        rig_frames(3000u);
+        CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
+        CHECK(!kst_panel_servo_left());
+    }
+}
+
 int main(void)
 {
     RUN(connect_on_a_refused_node_port_sends_nothing);
@@ -207,5 +231,6 @@ int main(void)
     RUN(a_node_port_is_not_held_to_the_panels_supply_limits);
     RUN(a_node_session_does_not_hold_the_panels_supply);
     RUN(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set);
+    RUN(servo_left_aborts_a_connect_and_names_a_local_one);
     return test_summary("kst_panel_node");
 }

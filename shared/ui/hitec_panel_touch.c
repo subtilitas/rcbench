@@ -17,6 +17,7 @@
 
 #include "hitec_live.h"
 #include "hitec_move.h"
+#include "prog5v_box.h"
 #include "prog_node.h"
 #include "supply_screen.h"
 #include "ui_widgets.h"
@@ -238,7 +239,9 @@ void hpn_supply_sync(void)
             supply_screen_hitec_leave_done();
         }
     }
-    supply_screen_set_hitec_held(!node && hitec_prog_holds_port(p));
+    const bool held = !node && hitec_prog_holds_port(p);
+    supply_screen_set_hitec_held(held);
+    prog5v_box_set_session(PROG5V_SES_HITEC, held);
     /* The SUPPLY page's own word that a programming port holds it
      * (LINK_SP_PORT) counts too: it comes before the HITEC page is read,
      * and it says so of a KST port as well. */
@@ -270,6 +273,17 @@ void hitec_panel_leave(void)
     hpn_close_editors();
     hp.open = false;
     hp.f.open = false;
+}
+
+bool hitec_panel_servo_left(void)
+{
+    const hitec_prog_state_t st = hitec_prog_state(&hp.prog);
+    const bool on_way = st == HITEC_PROG_OPENING || st == HITEC_PROG_ENTERING;
+
+    if (on_way) {
+        hitec_prog_abort(&hp.prog);
+    }
+    return on_way && prog_node_k() == 0u;
 }
 
 void hitec_panel_tick(float dt_s)

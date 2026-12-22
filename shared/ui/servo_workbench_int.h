@@ -63,6 +63,9 @@ void prog_init(void);
 void prog_entry(void);
 /** @brief Leaves the programmer's pages. */
 void prog_leave(void);
+/** @brief SERVO is left for another screen: a CONNECT on its way ends.
+ *  @return true when one was */
+bool prog_servo_left(void);
 /** @brief Cancels what the programmer's pages hold. */
 void prog_cancel(void);
 /**

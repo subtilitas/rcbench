@@ -1587,6 +1587,9 @@ void kst_prog_feed(kst_prog_t *p, const kst_prog_feed_t *f)
     }
     if (f->stopped && !was_stopped) {
         p->write_enabled = false;
+        /* A CONNECT's cycle ends with its OFF, the STOP reset by then or
+         * not. */
+        p->cycle_cut = p->cycle_cut || p->cycle == CYCLE_CONNECT;
         if (waits_unsent(p)) {
             kst_prog_not_started(p, KST_PROG_MSG_STOPPED, 0);
         }

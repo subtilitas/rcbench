@@ -234,6 +234,28 @@ TEST_CASE(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set)
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }
 
+/* SERVO left while a CONNECT is on its way: aborted on a node port as on a
+ * local one, and only a local one's supply is the panel's to switch off. */
+TEST_CASE(servo_left_aborts_a_connect_and_names_a_local_one)
+{
+    for (int node = 0; node < 2; ++node) {
+        open_en();
+        settings_set(SET_SERVO_TARGET, 1.0f);
+        if (node != 0) {
+            on_node(0u, 5000u, RIO_PROG_OK);
+        }
+        hold_connect();
+        for (unsigned n = 0; n < 3000u && pstate() == HITEC_PROG_PWM; ++n) {
+            pms();
+        }
+        CHECK(pstate() != HITEC_PROG_PWM);
+        CHECK_EQ(hitec_panel_servo_left(), node == 0);
+        prun(4000u);
+        CHECK_EQ(pstate(), HITEC_PROG_PWM);
+        CHECK(!hitec_panel_servo_left());
+    }
+}
+
 int main(void)
 {
     RUN(the_port_row_names_the_node_port_and_refuses);
@@ -245,5 +267,6 @@ int main(void)
     RUN(classic_connects_on_a_node_port_of_4_47);
     RUN(a_node_session_does_not_hold_the_panels_supply);
     RUN(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set);
+    RUN(servo_left_aborts_a_connect_and_names_a_local_one);
     return test_summary("hitec_panel_node");
 }

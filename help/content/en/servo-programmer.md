@@ -247,7 +247,7 @@ A write is considered interrupted after link loss, a board restart, ABORT or sto
 
 LEAVE or the home tag in programming mode opens LEAVE PROGRAMMING. Returning to servo PWM may move the servo. After a write with a PD mini, the page explains that power will cycle off for 1s first. Without a PD mini, it explains that written values require a manual power cycle. If nothing was written, the supply stays unchanged.
 
-Hold HOLD 2s TO LEAVE for 2s. The port holds its line low for WAIT BEFORE PWM, then returns the pin to the tester. Leaving the KST screen does not perform LEAVE: the session retains the port, and every other SERVO screen opens KST again until LEAVE. Within the programmer, home closes an open keypad, list, warning or keyboard first.
+Hold HOLD 2s TO LEAVE for 2s. The port holds its line low for WAIT BEFORE PWM, then returns the pin to the tester. Leaving SERVO while CONNECT is on its way aborts it and switches the supply it switched on off. Leaving the KST screen does not perform LEAVE: the session retains the port, and every other SERVO screen opens KST again until LEAVE. Within the programmer, home closes an open keypad, list, warning or keyboard first.
 
 ![LEAVE with unwritten edits](view:servo-kst-leave)
 

@@ -35,8 +35,28 @@ typedef struct {
     char         in_why[96]; /**< prog5v_box_input_why()'s text.  app_main only */
     /** @brief What the boxes asked and not yet polled.  app_main only */
     prog5v_cmd_t cmd;
-    /** @brief The screen whose box switched the supply on.  app_main only */
+    /** @brief The screen the supply is: its box, its steps or its
+     *         programmer switched it on.  app_main only */
     prog5v_by_t  owner;
+    /** @brief The screen shown of those that own the supply
+     *         (prog5v_box_entered()).  app_main only */
+    prog5v_by_t  shown;
+    /** @brief The owner's screen was left under a port's hold: its OFF
+     *         goes when the port lets go, or in the gap of a power cycle.
+     *         app_main only */
+    bool         owed;
+    /** @brief The OFF of a gap has gone out under this hold.  app_main
+     *         only */
+    bool         cut;
+    /** @brief The session's CONNECT was given up: the OFF owed waits for
+     *         no gap (prog5v_box_give_up()).  app_main only */
+    bool         gave_up;
+    /** @brief The supply has read ON since the owner was last let go.
+     *         app_main only */
+    bool         was_live;
+    /** @brief A programmer's session of SERVO has a port, by
+     *         prog5v_ses_t.  app_main only */
+    bool         ses[PROG5V_SES_COUNT];
     /** @brief An ON polled and not reported yet
      *         (prog5v_box_set_on_coming()).  app_main only */
     bool         on_coming;
@@ -110,8 +130,6 @@ static unsigned held(void) { return atomic_load(&p5.state) & 0xFFu; }
 bool prog5v_box_shown(void) { return st() != ST_NONE; }
 
 bool prog5v_box_on(void) { return st() == ST_ON; }
-
-void prog5v_box_set_on_coming(bool coming) { p5.on_coming = coming; }
 
 bool prog5v_box_stops(void)
 {
@@ -240,6 +258,7 @@ static void post(bool on, prog5v_by_t by, uint32_t cuts)
             p5.cmd.by   = by;
             p5.cmd.cuts = cuts;
             p5.owner  = by;
+            p5.owed   = false;
         }
         return;
     }
@@ -247,8 +266,75 @@ static void post(bool on, prog5v_by_t by, uint32_t cuts)
     p5.cmd.on  = false;
     p5.cmd.by  = by;
     p5.owner   = PROG5V_BY_NONE;
+    p5.owed    = false;
     /* The ON on its way is taken back with this OFF. */
     p5.on_coming = false;
+}
+
+/** @brief Whether a session of SERVO's programmers has a port. */
+static bool in_session(void)
+{
+    return p5.ses[PROG5V_SES_KST] || p5.ses[PROG5V_SES_HITEC];
+}
+
+/**
+ * @brief The owner kept to the supply.
+ *
+ * A session of SERVO's programmers that switched the supply on makes it
+ * SERVO's.  The owner goes only with an OFF read outside a port's hold: the
+ * OFF of a power cycle is followed by an ON.  An OFF owed goes when the
+ * port lets go; while the port holds a supply that reads OFF it goes at
+ * once, and the IOmcu then refuses the cycle's ON until the port lets go
+ * (prog_supply.h).  So does the OFF of a CONNECT given up, read OFF or not:
+ * nothing but reads has run.
+ */
+static void settle(void)
+{
+    const unsigned now   = atomic_load(&p5.state);
+    const unsigned state = (now >> 16) & 0xFFu;
+    const bool     port  = (now & 0xFFu) != PROG5V_HELD_NONE;
+
+    if (state == ST_ON) {
+        p5.was_live = true;
+        if (p5.owner == PROG5V_BY_NONE && in_session()) {
+            p5.owner = PROG5V_BY_SERVO;
+            p5.owed  = p5.shown != PROG5V_BY_SERVO;
+        }
+    }
+    if (!port) {
+        p5.cut = false;
+    }
+    if (port || in_session()) {
+        if (p5.owed && port && !p5.cut && (state == ST_OFF || p5.gave_up)) {
+            const prog5v_by_t by = p5.owner;
+            post(false, by, 0u);
+            p5.owner = by;
+            p5.owed  = true;
+            p5.cut   = true;
+        }
+        return;
+    }
+    p5.gave_up = false;
+    if (p5.owed) {
+        post(false, p5.owner, 0u);
+    }
+    if (state == ST_OFF && p5.was_live && !p5.cmd.on && !p5.on_coming) {
+        p5.owner    = PROG5V_BY_NONE;      /* off, whoever switched it */
+        p5.was_live = false;
+    }
+}
+
+void prog5v_box_set_on_coming(bool coming)
+{
+    p5.on_coming = coming;
+    settle();
+}
+
+void prog5v_box_set_session(prog5v_ses_t ses, bool held)
+{
+    if (ses < PROG5V_SES_COUNT) {
+        p5.ses[ses] = held;
+    }
 }
 
 bool prog5v_box_press(prog5v_box_t *b)
@@ -359,12 +445,10 @@ void prog5v_box_tick(prog5v_box_t *b, float dt_s)
             if (ui_hold_left(&b->hold)) {
                 b->pressed = false;
             }
-            if (st() == ST_OFF) {
-                p5.owner = PROG5V_BY_NONE;    /* off, whoever switched it */
-            }
         }
         ++b->rev;
     }
+    settle();
     /* A port taking the supply ends a press the box has. */
     if (b->pressed && !prog5v_box_live()) {
         prog5v_box_cancel(b);
@@ -487,9 +571,40 @@ void prog5v_box_render(const prog5v_box_t *b, gfx_canvas_t *c)
                    prog5v_box_live(), &gfx_font_10x20);
 }
 
+void prog5v_box_entered(prog5v_by_t by)
+{
+    p5.shown = by;
+    if (p5.owner == by) {
+        p5.owed = false;
+    }
+    if (by == PROG5V_BY_SERVO) {
+        p5.gave_up = false;   /* the next session's CONNECT is its own */
+    }
+}
+
+void prog5v_box_give_up(void)
+{
+    p5.gave_up = true;
+    settle();
+}
+
 void prog5v_box_left(prog5v_by_t by)
 {
-    if (by == PROG5V_BY_NONE || p5.owner != by || held() != PROG5V_HELD_NONE) {
+    if (p5.shown == by) {
+        p5.shown = PROG5V_BY_NONE;
+    }
+    if (by == PROG5V_BY_SERVO && p5.owner == PROG5V_BY_NONE
+        && in_session()) {
+        /* A CONNECT whose ON is still to come. */
+        p5.owner = by;
+    }
+    if (by == PROG5V_BY_NONE || p5.owner != by) {
+        return;
+    }
+    if (held() != PROG5V_HELD_NONE || in_session()) {
+        /* An OFF of a supply that is on would end the port's session. */
+        p5.owed = true;
+        settle();
         return;
     }
     /* Whether or not the ON has been read back yet: one collected and on
@@ -529,6 +644,9 @@ void prog5v_box_reset(void)
 {
     memset(&p5.cmd, 0, sizeof(p5.cmd));
     p5.owner = PROG5V_BY_NONE;
+    p5.shown = PROG5V_BY_NONE;
+    p5.owed = p5.cut = p5.gave_up = p5.was_live = false;
+    memset(p5.ses, 0, sizeof(p5.ses));
     p5.on_coming = false;
     prog5v_box_publish(0u, 0u, (uint8_t)PROG5V_HELD_NONE);
     prog5v_box_reading(false, 0u, 0, 0u);
