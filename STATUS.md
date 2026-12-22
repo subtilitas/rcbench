@@ -2668,7 +2668,7 @@ The host suite is 1012 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_art_store`, `test_art_fetch`, `test_outputs`, `test_outputs_hw`,
 `test_outputs_hw_ports`, `test_out_render`, `test_outstore`, `test_outstore_range`, `test_can_timing`, `test_can_selftest`,
 `test_mcp2515`, `test_can_txq`, `test_link_reply_order`, `test_heartbeat`, `test_arming`, `test_stop_latch`, `test_stop_hold`,
-`test_safety_gate`, `test_flash_gate`, `test_reset_cause`, `test_boot_diag`, `test_touch_loss`,
+`test_safety_gate`, `test_flash_gate`, `test_cmd_queue`, `test_reset_cause`, `test_boot_diag`, `test_touch_loss`,
 `test_frame_watch`, `test_loop_watch`, `test_error_stop`, `test_error_sites`, `test_error_remote`, `test_error_steps`, `test_servo_limit`,
 `test_servo_limrun`, `test_servo_limrun_gaps`, `test_servo_limrun_abort`,
 `test_servo_limrun_error`, `test_servo_limrun_report`, `test_servo_limrun_rows`, `test_servo_sync`,

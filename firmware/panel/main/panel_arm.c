@@ -18,6 +18,7 @@
 #include "rx_cancel.h"
 #include "bench_state.h"
 #include "bind_link.h"
+#include "cmd_queue.h"
 #include "fw_c6.h"
 #include "heartbeat.h"
 #include "esc_link.h"
@@ -788,6 +789,33 @@ void arms_taken_publish(void)
     }
 }
 
+atomic_uint s_outputs_lost;
+/** @brief The number of the last binding taken off s_cmd_q; control task
+ *         only. */
+static uint32_t s_outputs_taken;
+
+/**
+ * @brief A binding a full queue dropped: LAST WRITE reads NOT WRITTEN, and
+ *        the IOmcu is asked what it holds, because the screens show the tap.
+ *        A newer binding that was taken replaced it.  Control task only,
+ *        with s_cmd_q drained.
+ * @param link_up The link.
+ */
+static void outputs_lost_service(bool link_up)
+{
+    static uint32_t told;
+    if (!cmdq_lost_owed(atomic_load(&s_outputs_lost), s_outputs_taken,
+                        &told)) {
+        return;
+    }
+    atomic_store(&s_outputs_result, (int)OUTPUTS_IDLE);
+    if (link_up) {
+        read_outputs_binding();
+    } else {
+        post_no_reading();
+    }
+}
+
 void drain_commands(bool link_up, bench_state_t *bench)
 {
     panel_cmd_t pc;
@@ -958,6 +986,7 @@ void drain_commands(bool link_up, bench_state_t *bench)
             continue;
         }
         if (pc.kind == PANEL_CMD_OUTPUTS) {
+            s_outputs_taken = pc.outputs_seq;
             if (!link_up) {
                 atomic_store(&s_outputs_result, (int)OUTPUTS_NO_LINK);
                 post_no_reading();
@@ -1031,4 +1060,5 @@ void drain_commands(bool link_up, bench_state_t *bench)
 
         apply_motor_cmd(&pc.motor, link_up, bench);
     }
+    outputs_lost_service(link_up);
 }

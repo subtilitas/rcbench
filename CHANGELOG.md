@@ -10,6 +10,9 @@ history is in git.
   stands still. `Pair node`, `Forget bond` and UNBIND are refused with an alert while ARMED or
   a supply is on, and ARM, OUTPUT ON and PROG 5V ON are refused while a pairing runs. The
   write stalled STOP, OUTPUT OFF and the supply trips for its length.
+- An ARM or an OUTPUTS binding that the panel's full command queue (16 entries) drops is
+  answered: the screen returns to SAFE, and LAST WRITE reads NOT WRITTEN with the outputs read
+  back from the IOmcu. The screen showed ARMING, or a binding the IOmcu did not hold.
 - LIMIT RUN and RUDDER AUTO move the servo by a ramp, the larger half of PULSE
   MIN to MAX in 1.0s and at most 500us in 1.0s (350us on HELI TAIL 760, 100us on
   NARROW 760), on the

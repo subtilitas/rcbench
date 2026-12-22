@@ -1862,6 +1862,8 @@ typedef struct {
     servo_cmd_t      servo;
     outbind_t        bind;   /**< PANEL_CMD_OUTPUTS: the protocols and their pins */
     supply_cmd_t     supply; /**< PANEL_CMD_SUPPLY: set points and the switch */
+    /** @brief PANEL_CMD_OUTPUTS: the binding's number, from 1 (cmd_queue.h). */
+    uint32_t         outputs_seq;
     prog5v_cmd_t     prog5v; /**< PANEL_CMD_PROG5V: the ports' 5V switch    */
     /**
      * How many stops the sender had seen when it queued this.
@@ -1928,6 +1930,10 @@ static inline bool panel_cmd_arms(const panel_cmd_t *pc)
  *         bits 7 to 0 and, for a refusal, its link_bind_why_t in bits 15 to
  *         8 (OUTPUTS_RESULT_PACK()). */
 extern atomic_int s_outputs_result;
+/** @brief The number of the last binding a full s_cmd_q dropped, 0 for none:
+ *         render side writes, control task reads
+ *         (outputs_lost_service()). */
+extern atomic_uint s_outputs_lost;
 /** @brief A result and its cause as s_outputs_result holds them. */
 #define OUTPUTS_RESULT_PACK(res, why) ((int)(res) | ((int)(why) << 8))
 

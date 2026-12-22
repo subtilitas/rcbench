@@ -18,6 +18,8 @@
 #include "board.h"
 #include "esc_wire_panel.h"
 #include "yge_panel.h"
+#include "analyser_pass.h"
+#include "cmd_queue.h"
 #include "flash_gate.h"
 #include "hitec_panel.h"
 #include "knob.h"
@@ -210,6 +212,35 @@ void hitec_ui_service(void)
 void flush_screen_commands(uint32_t stops_now);
 
 /**
+ * @brief Answer for a command a full queue dropped (cmd_queue.h): the control
+ *        task never sees it.  An ARM or an ON counts as dealt with, so no
+ *        flash gate waits on it, and an ARM's stamp is refused, so the screen
+ *        that asked reads SAFE.  A binding's number goes to the control task,
+ *        which reads the outputs back (outputs_lost_service()).  An OFF, a
+ *        DISARM, a RELEASE and a HOLD act through their flags already.
+ *        Render loop only.
+ * @param pc The command.
+ */
+static void cmd_dropped(const panel_cmd_t *pc)
+{
+    ESP_LOGW(TAG, "control queue full: command %d dropped", (int)pc->kind);
+    if (panel_cmd_arms(pc)) {
+        const uint32_t ask = pc->kind == PANEL_CMD_MOTOR ? pc->motor.ask
+                                                         : pc->servo.ask;
+        atomic_fetch_add(&s_arms_taken, 1u);
+        motor_screen_arm_refused(ask);
+        servo_screen_arm_refused(ask);
+        analyser_pass_arm_refused(ask);
+    } else if (pc->kind == PANEL_CMD_SUPPLY && pc->supply.on) {
+        atomic_fetch_add(&s_supply_ons_taken, 1u);
+    } else if (pc->kind == PANEL_CMD_PROG5V && pc->prog5v.on) {
+        atomic_fetch_add(&s_psup_ons_taken, 1u);
+    } else if (pc->kind == PANEL_CMD_OUTPUTS) {
+        atomic_store(&s_outputs_lost, pc->outputs_seq);
+    }
+}
+
+/**
  * @brief Queue a command, and do not lose it.  Every command is already taken
  *        from its screen by the time it gets here, so a refused send is a
  *        discarded disarm or a throttle that never arrives.
@@ -281,32 +312,28 @@ static void send_cmd(const panel_cmd_t *in)
         atomic_fetch_add(&s_arms_sent, 1u);
     }
 
-    if (xQueueSend(s_cmd_q, pc, pdMS_TO_TICKS(5)) == pdTRUE) {
-        return;
-    }
     panel_cmd_t stale;
-    if (xQueueReceive(s_cmd_q, &stale, 0) != pdTRUE) {
-        /* nothing taken out */
-    } else if (panel_cmd_arms(&stale)) {
-        /* An ARM the control task never sees is dealt with here. */
-        atomic_fetch_add(&s_arms_taken, 1u);
-    } else if (stale.kind == PANEL_CMD_SUPPLY && stale.supply.on) {
-        /* An ON the control task will never see is one it will never take
-         * either; counted here, so nothing waits on it for ever. */
-        atomic_fetch_add(&s_supply_ons_taken, 1u);
-    } else if (stale.kind == PANEL_CMD_PROG5V && stale.prog5v.on) {
-        atomic_fetch_add(&s_psup_ons_taken, 1u);
-    }
-    if (xQueueSend(s_cmd_q, pc, 0) != pdTRUE) {
-        ESP_LOGW(TAG, "control queue full; a command was lost");
-        /* A lost ARM or ON is one the control task never takes: counted
-         * here, so no flash gate waits on it until a restart. */
-        if (panel_cmd_arms(pc)) {
-            atomic_fetch_add(&s_arms_taken, 1u);
-        } else if (pc->kind == PANEL_CMD_SUPPLY && pc->supply.on) {
-            atomic_fetch_add(&s_supply_ons_taken, 1u);
-        } else if (pc->kind == PANEL_CMD_PROG5V && pc->prog5v.on) {
-            atomic_fetch_add(&s_psup_ons_taken, 1u);
+    bool ok = false;
+    for (cmdq_op_t op = CMDQ_SEND; op != CMDQ_DONE; op = cmdq_next(op, ok)) {
+        switch (op) {
+        case CMDQ_SEND:
+            ok = xQueueSend(s_cmd_q, pc, pdMS_TO_TICKS(5)) == pdTRUE;
+            break;
+        case CMDQ_EVICT:
+            ok = xQueueReceive(s_cmd_q, &stale, 0) == pdTRUE;
+            break;
+        case CMDQ_TELL_OLD:
+            cmd_dropped(&stale);
+            break;
+        case CMDQ_AGAIN:
+            ok = xQueueSend(s_cmd_q, pc, 0) == pdTRUE;
+            break;
+        case CMDQ_TELL_NEW:
+            cmd_dropped(pc);
+            break;
+        case CMDQ_DONE:
+        default:
+            break;
         }
     }
 }
@@ -885,7 +912,9 @@ void outputs_apply(const outbind_t *b)
     if (b == NULL) {
         return;
     }
-    panel_cmd_t pc = { .kind = PANEL_CMD_OUTPUTS, .bind = *b };
+    static uint32_t seq;            /* the bindings offered, numbered */
+    panel_cmd_t pc = { .kind = PANEL_CMD_OUTPUTS, .bind = *b,
+                       .outputs_seq = ++seq };
     send_cmd(&pc);
 }
 
