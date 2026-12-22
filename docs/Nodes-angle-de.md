@@ -74,6 +74,8 @@ Die Achsen des Moduls sind in den Boden des Gehäuses graviert:
 | Y | die rechte Kante, vom Bildschirm aus gesehen mit USB-C unten | das Ende mit USB-C nach unten geht (der Winkel um Y) |
 | Z | aus der Rückseite, weg vom Bildschirm | kein Winkel: Eine Drehung um sie lässt die Schwerkraft, wie sie ist |
 
+Die letzte Spalte gilt mit dem Bildschirm nach oben.
+
 Lege das Modul flach auf das Ruder, eine Achse entlang des Scharniers, und
 wähle diese Achse in den beiden Einstellungen unten.
 

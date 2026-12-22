@@ -138,6 +138,13 @@ elements, places and depths. The hash holds `box=W,L,H`, `floor`, `wall`,
 tray, `w`, `l` and `h` for the free shapes only) and `a=1` for the arrange
 screen.
 
+An element whose kind the catalogue does not hold is left out of the design.
+The setup screen then shows one line in the page's language that gives the count
+and the names of the left-out elements (`goneOne` and `goneMany` in
+`src/i18n.ts`). The stored design is overwritten with the first change the user
+makes, not before. The kind `c6147` of the discontinued C6-1.47 node has a name
+in both languages; any other kind shows as its id, cut at 40 characters.
+
 ## Elements
 
 `tools/inlay_catalogue.py` writes the elements from the models in

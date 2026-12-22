@@ -1,6 +1,6 @@
 /**
  * @file node_rface.h
- * @brief What the touch-face boards' screens (node_bui.h) and their display
+ * @brief What the touch-face board's screens (node_bui.h) and its display
  *        task (node_rdisp.c) share: SETUP's rows, the actions a tap asks
  *        of the caller, the readings the screens show, the INA228's full
  *        scale and an I2C SCAN line.

@@ -10,6 +10,9 @@ history is in git.
   its battery circuit, in the angle role and the power role. The round node on the Waveshare
   ESP32-S3-Touch-LCD-1.85 replaces it in both. A release carries no `rcbench-node-c6147`
   image, and the web flasher, the configurator and the inlay creator do not list the board.
+  A saved inlay design that holds the board shows a line naming the left-out element and
+  keeps its stored text until the next change. A stored configurator selection with a token
+  the page cannot read shows the same notice as a link does.
   A node in use keeps both roles on the panel with the firmware it has; as the power node its
   row of UPDATES reads NO FIRMWARE. The web flasher loads an older release that still holds the
   image and names the node as another device. Board byte 4 and update kind 7 stay reserved

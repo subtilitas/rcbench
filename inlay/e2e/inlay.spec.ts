@@ -268,3 +268,18 @@ test('every pocket shows its number and whole name, the narrow XT60 display node
     expect(tb.y + tb.height).toBeLessThanOrEqual(pb.y + pb.height + 1);
   }
 });
+
+test('an element that left the catalogue is named once and the stored design stays until a change', async ({ page }) => {
+  const stored = 'box=300,200,60&floor=3&wall=3&e=bench,,,0,,,,;c6147,,,0,,,,';
+  await page.evaluate((v) => localStorage.setItem('rcbench-inlay', v), stored);
+  await page.goto('./#');
+  await page.reload();
+  const note = page.locator('#gone');
+  await expect(note).toHaveText('1 element is no longer in the catalogue and was left out: C6-1.47 node');
+  await page.locator('.lang button[data-lang="de"]').click();
+  await expect(note).toHaveText('1 Element ist nicht mehr im Katalog und wurde weggelassen: C6-1.47-Node');
+  expect(await page.evaluate(() => localStorage.getItem('rcbench-inlay'))).toBe(stored);
+  await page.locator('#catalogue li button[data-d="1"]').first().click();
+  await expect(note).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('rcbench-inlay'))).not.toContain('c6147');
+});

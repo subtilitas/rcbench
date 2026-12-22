@@ -1,7 +1,7 @@
 /**
  * @file node_aface.c
  * @brief The angle role's settings, travel and CALIBRATE's steps for the
- *        touch-face boards' screens (node_aface.h).
+ *        touch-face board's screens (node_aface.h).
  *
  * SPDX-License-Identifier: MIT
  */

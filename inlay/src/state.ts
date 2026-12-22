@@ -142,8 +142,24 @@ const num = (t: string | undefined): number | null => {
   return Number.isFinite(v) ? v : null;
 };
 
+/** The names of kinds that left the catalogue, in English and German. A dropped kind outside this table shows as its id. */
+const RETIRED: Readonly<Record<string, readonly [string, string]>> = { c6147: ['C6-1.47 node', 'C6-1.47-Node'] };
+
+/** The name of a dropped kind in a language, for the notice. */
+export function droppedName(kind: string, lang: 'en' | 'de'): string {
+  return RETIRED[kind]?.[lang === 'de' ? 1 : 0] ?? kind.slice(0, 40);
+}
+
+/** A decoded design and the kinds of the elements the text named that the catalogue no longer holds, one entry per element. */
+export interface Decoded { state: State; dropped: string[] }
+
 /** The design from the hash's text, or null when it holds no box. Values are clamped, unknown elements dropped. */
 export function decode(text: string): State | null {
+  return decodeDesign(text)?.state ?? null;
+}
+
+/** `decode` with the kinds it dropped because the catalogue no longer holds them. Elements past the limit are not listed. */
+export function decodeDesign(text: string): Decoded | null {
   const params = new Map<string, string>();
   for (const part of text.replace(/^#/, '').split('&')) {
     const i = part.indexOf('=');
@@ -162,11 +178,13 @@ export function decode(text: string): State | null {
     arrange: params.get('a') === '1',
   };
   let uid = 1;
+  const dropped: string[] = [];
   for (const item of (params.get('e') ?? '').split(';')) {
     if (s.elems.length >= MAX_ELEMENTS) break;
+    if (item === '') continue;
     const f = item.split(',');
     const kind = f[0] ?? '';
-    if (!isFree(kind) && find(kind) === undefined) continue;
+    if (!isFree(kind) && find(kind) === undefined) { dropped.push(kind); continue; }
     const e = newElem(uid++, kind);
     const x = num(f[1]);
     const y = num(f[2]);
@@ -186,7 +204,7 @@ export function decode(text: string): State | null {
     s.elems.push(e);
   }
   if (s.elems.length === 0) s.arrange = false;
-  return s;
+  return { state: s, dropped };
 }
 
 export const KINDS: readonly string[] = [...CATALOGUE.elements.map((e) => e.id), 'rect', 'circle'];

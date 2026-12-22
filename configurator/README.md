@@ -73,7 +73,7 @@ stays on the part.
 | `e2e/store.spec.ts` | Playwright test of the stored state: reload, visit without a hash, change of language, link against stored state, a store that is blocked, full or of another shape. |
 | `e2e/buy.spec.ts` | Playwright test of the parts list: rows, owned parts, variants, copy buttons, links and no request to Google before a click. |
 | `e2e/sim.spec.ts` | Playwright test of the motor simulator by keyboard alone, in English and German at 360px and 1280px: the 4 inputs, the figures, the warning and the hint, the link, the part name, the row to buy, both copies, a link with a value the page does not offer, "Start over". |
-| `e2e/nodes.spec.ts` | Playwright test of the power node and the angle node: the variant "INA228 read by", the 4 boards of the power node, the 2 boards of the angle node, their rows to buy, the link tokens, the stored state and the help bubble of the function. |
+| `e2e/nodes.spec.ts` | Playwright test of the power node and the angle node: the variant "INA228 read by", the 3 boards of the power node, the 1 board of the angle node, their rows to buy, the link tokens, the stored state and the help bubble of the function. |
 | `e2e/export.spec.ts` | Playwright test of the PDF export against `vite preview`. |
 | `e2e/diagram.spec.ts` | Playwright test of the wiring picture. Writes screenshots of 3 setups to `test-results/diagram-shots/`. |
 | `tools/size.ts` | Size check of the build. |
@@ -263,8 +263,8 @@ states its status in words:
 A part carries one reason line. A part that a rule adds along with a bench part reads "Included with these parts: PD mini." (German: "Mit diesen Teilen enthalten: PD mini."), as the T-plug and the charger do. A part that a rule adds for another cause, such as an option or a test object, reads "Needed by: ESC power B." (German: "Nötig für: ESC-Versorgung B."). A part that a function needs reads "Needed by: <function>."
 
 Variants follow the setup: connection to the IOmcu, INA228 board, INA228
-source, power node board, ESC power, servo power, the beep source of ESC STICK
-programming and angle node board. The last 3 of the node options are described
+source, power node board, ESC power, servo power and the beep source of ESC STICK
+programming. The 2 node options, INA228 source and power node board, are described
 under "Power node and angle node". Servo power is A, the visitor's own supply (default),
 or B, from the bench for a small servo: the 5V pin of the IOmcu (pad
 40), or the V pin of the strip of the Osoyoo breakout board. With B the result
@@ -553,8 +553,8 @@ number in a pill at each module end.
 
 `test/layout.test.ts` draws every distinct setup the resolver gives for every
 subset of the 13 functions with a tick and every subset of the 9 selectable parts, in all 32
-option combinations and both languages. Under INA228 source NODE it draws the 32 setups of
-4 boards of the power node, 2 INA228 boards and 2 ESC powers, on the pads, for every subset of the
+option combinations and both languages. Under INA228 source NODE it draws the 12 setups of
+3 boards of the power node, 2 INA228 boards and 2 ESC powers, on the pads, for every subset of the
 functions that bring an INA228 or an angle node and of the parts that do. It fails when:
 
 - a wire has no path, leaves the canvas or runs outside a lane gutter,

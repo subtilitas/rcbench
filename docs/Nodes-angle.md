@@ -69,6 +69,8 @@ The node's axes are engraved on the bottom of the case:
 | Y | the right edge, seen from the screen with USB-C at the bottom | the USB-C end goes down (the angle about Y) |
 | Z | out of the back, away from the screen | no angle: a rotation about it leaves gravity as it is |
 
+The last column holds with the screen up.
+
 Lay the node flat on the surface with one axis along the hinge, and choose
 that axis in both settings below.
 

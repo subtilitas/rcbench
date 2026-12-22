@@ -29,6 +29,8 @@ const S = {
     'Choose how many of each element the inlay holds. A pocket follows the device\'s outline from above, 0.5mm wider on every side.',
     'Wähle, wie viele von jedem Element die Einlage aufnimmt. Eine Tasche folgt der Umrisslinie des Geräts von oben, an jeder Seite 0,5mm weiter.',
   ],
+  goneOne: ['1 element is no longer in the catalogue and was left out: {names}', '1 Element ist nicht mehr im Katalog und wurde weggelassen: {names}'],
+  goneMany: ['{n} elements are no longer in the catalogue and were left out: {names}', '{n} Elemente sind nicht mehr im Katalog und wurden weggelassen: {names}'],
   less: ['One less {name}', 'Ein {name} weniger'],
   more: ['One more {name}', 'Ein {name} mehr'],
   count: ['Count of {name}', 'Anzahl {name}'],

@@ -1,7 +1,7 @@
 /**
  * @file node_aface.h
  * @brief The angle role's settings, readings and CALIBRATE's steps for the
- *        touch-face boards' screens (node_bui.h), without hardware: NODE
+ *        touch-face board's screens (node_bui.h), without hardware: NODE
  *        AXIS, LENGTH, ARC SCALE, AUTO OFF and DIM AFTER, the trailing
  *        edge's travel LENGTH x sin(angle), the 6 faces of CALIBRATE and
  *        their names, and the rows' names and values.  Pure C, under the host
