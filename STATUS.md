@@ -1,8 +1,8 @@
 # Where rcbench stands
 
 This page records the implementation, remaining work and design decisions.
-`tools/check_docs.py` and `tools/coverage.py` check the suite list, coverage
-table, compile table and links against the source tree. The directory sketch
+`tools/check_docs.py` checks the suite list, the compile table and the links
+against the source tree. The directory sketch
 is an orientation guide; it is not a checked file inventory.
 
 The [subsystem status](#state) separates implementation and host tests from
@@ -768,6 +768,38 @@ by nothing else (`shared/ui/servo_pick.c`, `test_servo_family_pick`;
 `test_servo_limrun_hitec` on the core, `test_servo_limit_hitec` and `test_servo_rauto_hitec`
 through the screen and the Hitec programmer on the modelled D485HW and HS-5645MG; host suite
 only).
+
+### Plane set-up
+
+`shared/plane`, host-tested (`test_plane`, `test_plane_run`, `test_plane_file`). No screen and no card
+worker calls it yet, and no firmware links it. `plane.h` holds the 6 types (glider,
+aerobatics, motor plane, delta, helicopter, servos in no plane), the counts each one
+asks for and the up to 16 positions that follow, in the order of a batch with the
+rudders last. A position holds the servo's id, the port (PROG PORT 1 to 4 of the bench
+or S1 to S9 of a servo node), the supply, a name of a person's own, and the state in the
+plane's batch with the last run's file. An id and a port are in a plane once; a refusal
+gives the position that has them. RUDDER AUTO's goals and the surface's length belong to
+a group: all ailerons, all flaps, both sides; each servo in no plane is a group of its
+own. No count changes them. A count changed there and back keeps what every position
+held: `test_plane` walks from each combination of counts to each other one of the type
+and back, 67416 pairs.
+A batch is one kind of run (RUDDER AUTO, LIMIT RUN, TEST) with its number;
+`plane_next_open()` gives the position it goes on at. New goals open the RUDDER AUTO
+results of their group.
+The angle after NODE AXIS and NODE SIGN is positive for up, on a rudder to the left. A
+person says once per position which way is up; `plane_learn()` keeps the sign and what
+1000us gives, `plane_rauto_targets()` orders the throws by it, and `plane_move_check()`
+refuses a later first move that does not fit, such as with the node clipped on turned by
+180°.
+`plane_file.h` writes and reads `Planes/<plane>/plane.csv`, format 1, at most 4096
+bytes, closed by `end` and a CRC-32 (cyclic redundancy check) line. `test_plane_file`
+holds the format to a file per type (`test/host/fixtures/plane/`), brings 6000 random
+planes back, flips each bit of a file, cuts it at each byte and changes 60000 files at
+random, 7 of 8 without the checksum: each is refused with a line and leaves the plane as
+it was, or is a plane that obeys the rules.
+`Planes` is no place of the file manager's rules yet: FILES may rename or delete in it,
+and a log folder may be named `PLANES`, which is the same folder on the card. A plane
+whose name has a German letter is read on the Wi-Fi page and not written there.
 
 ### Supply screen
 
@@ -2513,7 +2545,7 @@ rcbench/
   shared/                 pure C: no ESP-IDF, no pico-sdk, no FreeRTOS types
     artwork/ gfx/ touch/ ui/ settings/ logfile/ link/ bench/ outputs/
     safety/ servo/ can/ esc/ sense/ fwupdate/ webaccess/ la_sr/ text/ files/
-    clock/ vibe/ dial/ scanner/ rxbus/
+    clock/ vibe/ dial/ scanner/ rxbus/ plane/
 
   protocols/              one module per external interface: a pure C core,
                           its RP2350 pin driver in rp2350/, a README.md
@@ -2544,7 +2576,7 @@ rcbench/
 | `witmotion` · `la_sr` | yes | | yes |
 | `hc05` · `dial` · `ledstrip` · `mcp4728` | | | yes |
 | `tps55285` · `rsn9` | | yes | yes |
-| `ncore` | | | yes |
+| `ncore` · `plane` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 
 Each module carries one `CMakeLists.txt` that registers an IDF component under
@@ -2568,7 +2600,7 @@ CI (continuous integration) runs the workflows below on GitHub Actions.
 | `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds both images, packages them with checksums, creates a release, a pre-release for a release candidate or an odd minor number (`tools/release_kind.py`); beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
 | `dial.yml` | called by `ci.yml` and `release.yml` | the M5Stack Dial's image on ESP-IDF v6.1 for the ESP32-S3 and its test build with `RCBENCH_DIAL_HOOKS=ON`; the generated sdkconfig against `sdkconfig.defaults`, both images against their update slot, no hook in the released image; artifact `dial` |
 | `rpbb.yml` | called by `ci.yml` | the rpbb converter firmware on pico-sdk 2.3.0 for the RP2354B, with every function of its GPIO map checked against the SDK's `io_bank0.h` at compile time; artifact `rpbb` |
-| `pages.yml` | the label `ci` added to a pull request, and a push to `main`, touching `configurator/`, `help/`, `docs/img/`, the help generator, the `Doxyfile` or `tools/install_doxygen.sh` (a push to a pull request starts no run); a push to `main` touching the C sources as well | type check, tests, data check, size budget and Playwright browser tests of the configurator; the web help; the C API (application programming interface) reference built by Doxygen 1.18.0; on a push to `main` it publishes the built page to GitHub Pages, with the help under `help/` and the API reference under `api/`. A run that changes only the C sources, the `Doxyfile` or `tools/install_doxygen.sh` builds the configurator page without its checks and runs no Playwright test |
+| `pages.yml` | the label `ci` added to a pull request, whatever it changes; a push to `main` touching `configurator/`, `help/`, `docs/img/`, the help generator, the `Doxyfile` or `tools/install_doxygen.sh` (a push to a pull request starts no run); a push to `main` touching the C sources as well | type check, tests, data check, size budget and Playwright browser tests of the configurator; the web help; the C API (application programming interface) reference built by Doxygen 1.18.0; on a push to `main` it publishes the built page to GitHub Pages, with the help under `help/` and the API reference under `api/`. A run that changes only the C sources, the `Doxyfile` or `tools/install_doxygen.sh` builds the configurator page without its checks and runs no Playwright test. The check `Web apps` reports on every pull request with the label: it passes when every needed job succeeded or the pull request touches no web part, and fails when a needed job failed, was cancelled or was skipped |
 
 Not in CI: clang-tidy over `firmware/`, which needs the ESP-IDF and pico-sdk headers to
 compile each file, and cppcheck's style class over `firmware/`, which reports 12 findings
@@ -2580,7 +2612,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1004 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1007 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2643,7 +2675,7 @@ The host suite is 1004 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_prog_choice`, `test_layout_screen`, `test_ports_view`, `test_rbmod_order`, `test_outputs_layout`, `test_outputs_view`,
 `test_picker_screen`, `test_picker_screen_hold`, `test_picker_screen_copy`, `test_picker_screen_table`,
 `test_picker_tags`, `test_pin_take`, `test_pin_take_grid`, `test_picker_layout`, `test_picker_cat`, `test_board_drawing`, `test_busfault_screen`, `test_busfault_reconnect`,
-`test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_upd_layout`, `test_text`, `test_text_formats`,
+`test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_plane`, `test_plane_run`, `test_plane_file`, `test_upd_layout`, `test_text`, `test_text_formats`,
 `test_openyge_frame`, `test_openyge_status`, `test_openyge_params`, `test_openyge_map`,
 `test_openyge_guard`, `test_openyge_session`, `test_openyge_session_write`, `test_openyge_file`,
 `test_analyser_supply`, `test_rxu_cfg`, `test_rxu_ring`, `test_rxu_edge`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_ppm_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_port_ppm`, `test_rx_link`, `test_rx_link_buses`, `test_rx_link_ppm`, `test_rx_link_rate`, `test_rx_link_frames`, `test_rx_rate_shown`, `test_rx_pass_sumd`, `test_rx_pass_bound`, `test_rx_pass_shown`, `test_rx_frames`, `test_rx_frames_page`, `test_rx_link_split`, `test_rx_link_script`, `test_rx_link_auto`, `test_rxbus`, `test_rxbus_ppm`, `test_rxbus_auto`, `test_ui_wrap`, `test_sumd`, `test_crsf`, `test_exbus`, `test_esc_profiles`, `test_esc_profile_family`, `test_rx_pass`, `test_rx_pass_page`, `test_rx_pass_line`, `test_rx_pass_pio`, `test_rx_pass_servo`, `test_rx_pass_scale`, `test_rx_pass_ppm`, `test_rx_pass_ppm_line`, `test_rx_pass_ppm_link`, `test_settings_sbus`, `test_outputs_fed`, `test_rx_pass_link`, `test_rx_pass_link_prop`, `test_rx_pass_link_edges`, `test_rx_pass_map`, `test_rx_pick`, `test_analyser_pass`, `test_analyser_pass_arm`, `test_analyser_pass_gaps`, `test_analyser_lanes`, `test_analyser_raw`, `test_band_rxpwm`, `test_outputs_screen_rx`, `test_servo_fed_gate`, `test_servo_link_bank`,
@@ -3275,12 +3307,12 @@ holds `link_dev_apply()` to the watchdog it leaves alone. ctest also runs this c
 the suite executables: `sense_trace_tool`, `tools/sense_trace.py` on a synthetic console log
 (`test/host/test_sense_trace_tool.py`).
 
-Coverage floors: 94% overall, 85% for every file. `tools/coverage.py --check` fails on drift
-of the table below and of the figure in the two READMEs, and on a C file under `shared/` or
-a core file under `protocols/` that is in neither of its two lists, is not compiled, or has
-no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
-request it runs `--report-drift`, which reports drift as a warning and a job summary with
-the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
+Coverage floors: 94% overall, 85% for every file. `tools/coverage.py --check` fails below a
+floor, when the whole percent in the two READMEs is more than 1 percentage point from the
+measurement, and on a C file under `shared/` or a core file under `protocols/` that is in
+neither of its two lists, is not compiled, or has no counters. CI runs `--check` on every
+event. The table per file is in the summary of each CI run and in its `coverage` artifact.
+`render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
 1548 committed screenshots to the current render, 774 in English and the same 774 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
@@ -3289,7 +3321,7 @@ slots.
 `stack_check.py --iomcu` holds each IOmcu core's deepest chain, one interrupt and 256 bytes
 to the core's stack: core 0 reaches 1568 of 4096 with 528 for an interrupt. `stack_check.py`
 holds each panel task's deepest chain on the ESP32-P4, decoded from its RISC-V code, and
-1024 bytes to the task's stack; the main task reaches 5424 of 8192. `frame_cost.py` holds 27
+1024 bytes to the task's stack; the main task reaches 5424 of 8192. `frame_cost.py --check` holds 40
 modes to ceilings of L2 fills under the P4's caches; the bench frame has no ceiling while
 the PSRAM bandwidth is not measured, and `test_frame_cost.py` measures five modes twice,
 from paths of different lengths, and fails on one fill of difference.
@@ -3300,729 +3332,6 @@ heartbeat and CAN pins, the coverage floors, the stack margin, the servo test's 
 and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and `ci.yml`.
 `check_sanitizers.py` holds every compile command of the sanitizer build to
 `-fsanitize=address,undefined -fno-sanitize-recover=all`.
-
-<!-- coverage:start -->
-| File | Lines | Covered | Coverage |
-| --- | ---: | ---: | ---: |
-| `shared/gfx/gfx.c` | 668 | 660 | 98.8% |
-| `shared/gfx/gfx_text.c` | 255 | 243 | 95.3% |
-| `shared/gfx/gfx_seg.c` | 102 | 99 | 97.1% |
-| `shared/gfx/gfx_sprite.c` | 74 | 72 | 97.3% |
-| `shared/gfx/gfx_damage.c` | 116 | 116 | 100.0% |
-| `shared/gfx/gfx_ring.c` | 116 | 113 | 97.4% |
-| `shared/gfx/gfx_turn.c` | 111 | 109 | 98.2% |
-| `shared/gfx/gfx_trapezoid.c` | 23 | 22 | 95.7% |
-| `shared/touch/cst816.c` | 6 | 6 | 100.0% |
-| `shared/touch/ft5x06.c` | 9 | 9 | 100.0% |
-| `shared/touch/touch_map.c` | 128 | 128 | 100.0% |
-| `shared/touch/touch_merge.c` | 165 | 165 | 100.0% |
-| `shared/ui/ui_theme.c` | 47 | 46 | 97.9% |
-| `shared/ui/ui_widgets.c` | 432 | 425 | 98.4% |
-| `shared/ui/ui_icons.c` | 199 | 199 | 100.0% |
-| `shared/ui/ui_band.c` | 477 | 452 | 94.8% |
-| `shared/ui/analyser_pass.c` | 323 | 320 | 99.1% |
-| `shared/ui/analyser_supply.c` | 209 | 209 | 100.0% |
-| `shared/ui/rx_pass_map.c` | 203 | 202 | 99.5% |
-| `shared/ui/rx_pick.c` | 140 | 140 | 100.0% |
-| `shared/ui/ui_wrap.c` | 65 | 65 | 100.0% |
-| `shared/ui/scan_flow.c` | 153 | 150 | 98.0% |
-| `shared/ui/scanner_pane.c` | 176 | 160 | 90.9% |
-| `shared/ui/scanner_code.c` | 148 | 136 | 91.9% |
-| `shared/ui/iomcu_screen.c` | 369 | 337 | 91.3% |
-| `shared/ui/about_screen.c` | 190 | 175 | 92.1% |
-| `shared/ui/about_draw.c` | 137 | 132 | 96.3% |
-| `shared/ui/ui_help.c` | 400 | 389 | 97.2% |
-| `shared/ui/help_outputs.c` | 74 | 72 | 97.3% |
-| `shared/ui/help_setup.c` | 98 | 95 | 96.9% |
-| `shared/ui/help_logs.c` | 108 | 106 | 98.2% |
-| `shared/ui/help_files.c` | 24 | 23 | 95.8% |
-| `shared/ui/help_upd.c` | 83 | 80 | 96.4% |
-| `shared/ui/help_wifi.c` | 59 | 59 | 100.0% |
-| `shared/ui/ui_watermark.c` | 44 | 42 | 95.5% |
-| `shared/ui/ui_plot.c` | 200 | 191 | 95.5% |
-| `shared/ui/ui_slider.c` | 175 | 164 | 93.7% |
-| `shared/ui/ui_tabs.c` | 97 | 89 | 91.8% |
-| `shared/ui/ui_workbench.c` | 65 | 65 | 100.0% |
-| `shared/ui/ui_target_row.c` | 93 | 92 | 98.9% |
-| `shared/ui/port_ref.c` | 134 | 129 | 96.3% |
-| `shared/ui/servo_node_target.c` | 51 | 50 | 98.0% |
-| `shared/ui/servo_node_drive.c` | 201 | 201 | 100.0% |
-| `shared/ui/servo_node_link.c` | 331 | 327 | 98.8% |
-| `shared/ui/servo_node_run.c` | 202 | 202 | 100.0% |
-| `shared/ui/servo_node_runs.c` | 246 | 242 | 98.4% |
-| `shared/ui/servo_node_ready.c` | 68 | 68 | 100.0% |
-| `shared/ui/prog_registry.c` | 440 | 438 | 99.5% |
-| `shared/ui/ui_text.c` | 140 | 139 | 99.3% |
-| `shared/ui/ui_router.c` | 622 | 610 | 98.1% |
-| `shared/ui/ui_router_alert.c` | 36 | 36 | 100.0% |
-| `shared/ui/ui_router_screens.c` | 68 | 68 | 100.0% |
-| `shared/ui/ui_alert_slot.c` | 39 | 39 | 100.0% |
-| `shared/ui/ui_value_ask.c` | 8 | 8 | 100.0% |
-| `shared/ui/splash_screen.c` | 72 | 69 | 95.8% |
-| `shared/ui/overview_screen.c` | 165 | 161 | 97.6% |
-| `shared/ui/motor_screen.c` | 343 | 335 | 97.7% |
-| `shared/ui/motor_events.c` | 244 | 232 | 95.1% |
-| `shared/ui/motor_draw.c` | 417 | 408 | 97.8% |
-| `shared/ui/motor_workbench.c` | 186 | 176 | 94.6% |
-| `shared/ui/motor_settings_page.c` | 88 | 87 | 98.9% |
-| `shared/ui/motor_program_page.c` | 207 | 187 | 90.3% |
-| `shared/ui/motor_logname.c` | 226 | 217 | 96.0% |
-| `shared/ui/motor_guide.c` | 74 | 72 | 97.3% |
-| `shared/ui/supply_screen.c` | 627 | 614 | 97.9% |
-| `shared/ui/supply_events.c` | 344 | 343 | 99.7% |
-| `shared/ui/supply_draw.c` | 418 | 399 | 95.5% |
-| `shared/ui/supply_settings.c` | 154 | 148 | 96.1% |
-| `shared/ui/supply_guide.c` | 81 | 81 | 100.0% |
-| `shared/ui/prog5v_box.c` | 348 | 348 | 100.0% |
-| `shared/ui/prog_choice.c` | 132 | 131 | 99.2% |
-| `shared/ui/ui_keypad.c` | 312 | 307 | 98.4% |
-| `shared/ui/ui_setting_keypad.c` | 138 | 135 | 97.8% |
-| `shared/ui/ui_textkey.c` | 613 | 590 | 96.2% |
-| `shared/ui/ui_textkey_cursor.c` | 111 | 109 | 98.2% |
-| `shared/ui/ui_shot.c` | 245 | 245 | 100.0% |
-| `shared/ui/shot_gate.c` | 65 | 65 | 100.0% |
-| `shared/ui/screen_dim.c` | 115 | 113 | 98.3% |
-| `shared/ui/shot_hold.c` | 67 | 67 | 100.0% |
-| `shared/ui/stop_hold.c` | 51 | 51 | 100.0% |
-| `shared/ui/ui_pinlist.c` | 62 | 62 | 100.0% |
-| `shared/ui/ui_board.c` | 94 | 93 | 98.9% |
-| `shared/ui/servo_screen.c` | 424 | 414 | 97.6% |
-| `shared/ui/servo_screen_sweep.c` | 516 | 493 | 95.5% |
-| `shared/ui/servo_screen_link.c` | 489 | 479 | 98.0% |
-| `shared/ui/servo_screen_touch.c` | 313 | 307 | 98.1% |
-| `shared/ui/servo_screen_draw.c` | 466 | 440 | 94.4% |
-| `shared/ui/servo_settings_panel.c` | 700 | 642 | 91.7% |
-| `shared/ui/servo_settings_draw.c` | 363 | 331 | 91.2% |
-| `shared/ui/servo_test_panel.c` | 527 | 518 | 98.3% |
-| `shared/ui/servo_test_ready.c` | 394 | 384 | 97.5% |
-| `shared/ui/servo_test_list.c` | 53 | 49 | 92.5% |
-| `shared/ui/servo_limit_panel.c` | 355 | 342 | 96.3% |
-| `shared/ui/servo_limit_ready.c` | 331 | 323 | 97.6% |
-| `shared/ui/servo_limit_card.c` | 237 | 214 | 90.3% |
-| `shared/ui/servo_graph_key.c` | 100 | 97 | 97.0% |
-| `shared/ui/servo_limit_seam.c` | 92 | 88 | 95.7% |
-| `shared/ui/servo_workbench.c` | 190 | 188 | 99.0% |
-| `shared/ui/servo_rudder_panel.c` | 483 | 478 | 99.0% |
-| `shared/ui/servo_rudder_auto_panel.c` | 683 | 625 | 91.5% |
-| `shared/ui/servo_rudder_auto_ready.c` | 346 | 340 | 98.3% |
-| `shared/ui/servo_ready.c` | 586 | 566 | 96.6% |
-| `shared/ui/servo_power_view.c` | 103 | 97 | 94.2% |
-| `shared/ui/servo_prog_ready.c` | 273 | 268 | 98.2% |
-| `shared/ui/servo_drive_ready.c` | 539 | 516 | 95.7% |
-| `shared/ui/servo_rudder_flap.c` | 101 | 99 | 98.0% |
-| `shared/ui/servo_guide.c` | 306 | 301 | 98.4% |
-| `shared/ui/servo_fn.c` | 85 | 84 | 98.8% |
-| `shared/ui/servo_hub.c` | 273 | 260 | 95.2% |
-| `shared/ui/servo_footer.c` | 188 | 182 | 96.8% |
-| `shared/ui/servo_lists.c` | 268 | 264 | 98.5% |
-| `shared/ui/run_info.c` | 23 | 23 | 100.0% |
-| `shared/ui/servo_pick.c` | 99 | 99 | 100.0% |
-| `shared/ui/servo_label_rows.c` | 177 | 176 | 99.4% |
-| `shared/ui/servo_run_supply.c` | 82 | 81 | 98.8% |
-| `shared/ui/servo_angle_pick.c` | 277 | 269 | 97.1% |
-| `shared/ui/servo_angle_node.c` | 151 | 142 | 94.0% |
-| `shared/ui/sprog.c` | 547 | 542 | 99.1% |
-| `shared/ui/sprog_draw.c` | 437 | 436 | 99.8% |
-| `shared/ui/sprog_page.c` | 88 | 88 | 100.0% |
-| `shared/ui/kst_panel.c` | 352 | 346 | 98.3% |
-| `shared/ui/kst_panel_text.c` | 199 | 199 | 100.0% |
-| `shared/ui/kst_panel_warn.c` | 276 | 270 | 97.8% |
-| `shared/ui/kst_panel_edit.c` | 411 | 395 | 96.1% |
-| `shared/ui/kst_panel_touch.c` | 149 | 149 | 100.0% |
-| `shared/ui/kst_panel_run.c` | 161 | 155 | 96.3% |
-| `shared/ui/kst_panel_draw.c` | 353 | 348 | 98.6% |
-| `shared/ui/esc_wire_panel.c` | 569 | 540 | 94.9% |
-| `shared/ui/hitec_panel.c` | 228 | 228 | 100.0% |
-| `shared/ui/hitec_panel_text.c` | 512 | 509 | 99.4% |
-| `shared/ui/hitec_panel_edit.c` | 433 | 427 | 98.6% |
-| `shared/ui/hitec_panel_page.c` | 171 | 169 | 98.8% |
-| `shared/ui/hitec_panel_touch.c` | 171 | 168 | 98.2% |
-| `shared/ui/hitec_panel_draw.c` | 240 | 239 | 99.6% |
-| `shared/ui/hitec_panel_file.c` | 237 | 236 | 99.6% |
-| `shared/ui/hitec_panel_run.c` | 107 | 107 | 100.0% |
-| `shared/ui/hitec_panel_move.c` | 172 | 170 | 98.8% |
-| `shared/ui/analyser_screen.c` | 600 | 583 | 97.2% |
-| `shared/ui/analyser_lanes.c` | 96 | 96 | 100.0% |
-| `shared/ui/analyser_raw.c` | 129 | 129 | 100.0% |
-| `shared/ui/balance_screen.c` | 482 | 480 | 99.6% |
-| `shared/ui/battery_screen.c` | 226 | 221 | 97.8% |
-| `shared/ui/esc_stick_pages.c` | 117 | 112 | 95.7% |
-| `shared/ui/esc_stick_panel.c` | 618 | 598 | 96.8% |
-| `shared/ui/esc_stick_list.c` | 299 | 286 | 95.7% |
-| `shared/ui/esc_stick_touch.c` | 301 | 297 | 98.7% |
-| `shared/ui/esc_stick_settings.c` | 71 | 69 | 97.2% |
-| `shared/ui/esc_stick_draw.c` | 446 | 434 | 97.3% |
-| `shared/ui/esc_stick_draw_run.c` | 595 | 551 | 92.6% |
-| `shared/ui/esc_stick_guide.c` | 72 | 71 | 98.6% |
-| `shared/ui/log_viewer_screen.c` | 399 | 389 | 97.5% |
-| `shared/ui/log_viewer_load.c` | 259 | 238 | 91.9% |
-| `shared/ui/log_viewer_draw.c` | 483 | 469 | 97.1% |
-| `shared/ui/log_viewer_events.c` | 525 | 515 | 98.1% |
-| `shared/ui/log_graph.c` | 283 | 273 | 96.5% |
-| `shared/ui/log_graph_xy.c` | 91 | 88 | 96.7% |
-| `shared/ui/log_graph_time.c` | 245 | 235 | 95.9% |
-| `shared/ui/log_graph_draw.c` | 490 | 467 | 95.3% |
-| `shared/ui/log_compare.c` | 416 | 397 | 95.4% |
-| `shared/ui/log_compare_events.c` | 227 | 221 | 97.4% |
-| `shared/ui/log_compare_draw.c` | 424 | 412 | 97.2% |
-| `shared/ui/log_graph_events.c` | 153 | 149 | 97.4% |
-| `shared/ui/log_cursors.c` | 149 | 144 | 96.6% |
-| `shared/ui/graph_key.c` | 98 | 98 | 100.0% |
-| `shared/ui/logs_strip.c` | 40 | 37 | 92.5% |
-| `shared/ui/log_select.c` | 56 | 56 | 100.0% |
-| `shared/ui/log_table.c` | 341 | 321 | 94.1% |
-| `shared/ui/files_screen.c` | 702 | 680 | 96.9% |
-| `shared/ui/layout_screen.c` | 144 | 137 | 95.1% |
-| `shared/ui/layout_wall.c` | 83 | 82 | 98.8% |
-| `shared/ui/ports_view.c` | 329 | 326 | 99.1% |
-| `shared/ui/files_draw.c` | 337 | 325 | 96.4% |
-| `shared/ui/files_events.c` | 228 | 227 | 99.6% |
-| `shared/ui/files_text.c` | 161 | 148 | 91.9% |
-| `shared/ui/text_view.c` | 385 | 378 | 98.2% |
-| `shared/ui/text_view_draw.c` | 270 | 255 | 94.4% |
-| `shared/ui/text_view_keys.c` | 489 | 471 | 96.3% |
-| `shared/ui/label_bitmap.c` | 147 | 147 | 100.0% |
-| `shared/ui/label_layout.c` | 299 | 286 | 95.7% |
-| `shared/ui/print_ctl.c` | 638 | 590 | 92.5% |
-| `shared/ui/print_req.c` | 73 | 70 | 95.9% |
-| `shared/ui/prn_ble.c` | 103 | 103 | 100.0% |
-| `shared/ui/prn_index.c` | 78 | 77 | 98.7% |
-| `shared/ui/prn_index_build.c` | 79 | 77 | 97.5% |
-| `shared/ui/wireless_printer_drv.c` | 191 | 187 | 97.9% |
-| `shared/ui/print_spec.c` | 28 | 28 | 100.0% |
-| `shared/ui/settings_screen.c` | 350 | 341 | 97.4% |
-| `shared/ui/settings_draw.c` | 109 | 105 | 96.3% |
-| `shared/ui/settings_rows.c` | 61 | 60 | 98.4% |
-| `shared/ui/ui_setlist.c` | 694 | 680 | 98.0% |
-| `shared/ui/ui_setlist_draw.c` | 310 | 292 | 94.2% |
-| `shared/ui/ui_setlist_hold.c` | 67 | 66 | 98.5% |
-| `shared/ui/ui_footer.c` | 42 | 41 | 97.6% |
-| `shared/ui/sensors_pane.c` | 107 | 107 | 100.0% |
-| `shared/ui/sensors_rows.c` | 252 | 252 | 100.0% |
-| `shared/ui/outputs_screen.c` | 399 | 396 | 99.2% |
-| `shared/ui/outputs_grid_draw.c` | 330 | 327 | 99.1% |
-| `shared/ui/outputs_node.c` | 410 | 402 | 98.0% |
-| `shared/ui/outputs_node_draw.c` | 261 | 256 | 98.1% |
-| `shared/ui/outputs_view.c` | 95 | 94 | 99.0% |
-| `shared/ui/outputs_port.c` | 210 | 208 | 99.0% |
-| `shared/ui/outputs_port_entry.c` | 428 | 420 | 98.1% |
-| `shared/ui/port_view.c` | 97 | 97 | 100.0% |
-| `shared/ui/port_mail.c` | 103 | 103 | 100.0% |
-| `shared/ui/picker_screen.c` | 460 | 455 | 98.9% |
-| `shared/ui/picker_geometry.c` | 163 | 159 | 97.5% |
-| `shared/ui/picker_draw.c` | 349 | 347 | 99.4% |
-| `shared/ui/picker_cat.c` | 96 | 94 | 97.9% |
-| `shared/ui/ui_cats.c` | 65 | 64 | 98.5% |
-| `shared/ui/picker_port.c` | 122 | 115 | 94.3% |
-| `shared/ui/picker_tag.c` | 60 | 60 | 100.0% |
-| `shared/ui/pin_take.c` | 299 | 284 | 95.0% |
-| `shared/ui/copy_pick.c` | 158 | 158 | 100.0% |
-| `shared/ui/board_drawing.c` | 88 | 85 | 96.6% |
-| `shared/ui/busfault_screen.c` | 453 | 452 | 99.8% |
-| `shared/ui/wifi_screen.c` | 632 | 625 | 98.9% |
-| `shared/ui/wifi_kept.c` | 31 | 31 | 100.0% |
-| `shared/ui/wifi_view.c` | 15 | 15 | 100.0% |
-| `shared/ui/update_screen.c` | 180 | 179 | 99.4% |
-| `shared/ui/coproc_update_screen.c` | 266 | 266 | 100.0% |
-| `shared/ui/upd_screen.c` | 363 | 344 | 94.8% |
-| `shared/ui/upd_remind.c` | 163 | 153 | 93.9% |
-| `shared/ui/upd_single.c` | 182 | 180 | 98.9% |
-| `shared/ui/upd_settings.c` | 57 | 53 | 93.0% |
-| `shared/ui/upd_c6.c` | 171 | 166 | 97.1% |
-| `shared/ui/upd_dev.c` | 334 | 327 | 97.9% |
-| `shared/ui/upd_prn.c` | 111 | 107 | 96.4% |
-| `shared/ui/upd_fetch.c` | 105 | 105 | 100.0% |
-| `shared/ui/upd_wizard.c` | 308 | 308 | 100.0% |
-| `shared/ui/upd_run.c` | 44 | 44 | 100.0% |
-| `shared/ui/upd_wiz_view.c` | 325 | 313 | 96.3% |
-| `shared/ui/upd_wiz_card.c` | 217 | 216 | 99.5% |
-| `shared/ui/imu_ctl.c` | 108 | 108 | 100.0% |
-| `shared/ui/imu_ble.c` | 150 | 149 | 99.3% |
-| `shared/ui/imu_sensor.c` | 234 | 234 | 100.0% |
-| `shared/ui/imu_view.c` | 117 | 113 | 96.6% |
-| `shared/ui/dial_ctl.c` | 266 | 250 | 94.0% |
-| `shared/ui/dial_stream.c` | 242 | 234 | 96.7% |
-| `shared/ui/dial_panel.c` | 231 | 219 | 94.8% |
-| `shared/ui/ui_focus.c` | 430 | 381 | 88.6% |
-| `shared/ui/ui_focus_list.c` | 72 | 68 | 94.4% |
-| `shared/ui/ui_focus_screens.c` | 23 | 22 | 95.7% |
-| `shared/ui/wireless_pane.c` | 287 | 284 | 99.0% |
-| `shared/ui/wireless_pnode.c` | 182 | 175 | 96.2% |
-| `shared/ui/wireless_node.c` | 240 | 233 | 97.1% |
-| `shared/ui/wireless_imu.c` | 173 | 167 | 96.5% |
-| `shared/ui/wl_search.c` | 230 | 215 | 93.5% |
-| `shared/ui/wl_search_draw.c` | 153 | 146 | 95.4% |
-| `shared/ui/rnode_ctl.c` | 306 | 300 | 98.0% |
-| `shared/ui/pnode_ctl.c` | 278 | 273 | 98.2% |
-| `shared/ui/node_cfg_link.c` | 170 | 161 | 94.7% |
-| `shared/ui/pnode_meter.c` | 261 | 257 | 98.5% |
-| `shared/ui/settings_panes.c` | 43 | 43 | 100.0% |
-| `shared/ui/bal_ctl.c` | 221 | 214 | 96.8% |
-| `shared/ui/nb_core.c` | 261 | 252 | 96.5% |
-| `shared/ui/node_balance.c` | 162 | 159 | 98.2% |
-| `shared/ui/wireless_bal.c` | 148 | 136 | 91.9% |
-| `shared/ui/ang_node.c` | 309 | 305 | 98.7% |
-| `shared/ui/wireless_ang.c` | 232 | 210 | 90.5% |
-| `shared/ui/srv_node.c` | 700 | 660 | 94.3% |
-| `shared/ui/srv_node_chan.c` | 128 | 128 | 100.0% |
-| `shared/ui/srv_win.c` | 131 | 129 | 98.5% |
-| `shared/ui/srv_win_log.c` | 33 | 33 | 100.0% |
-| `shared/ui/srv_log.c` | 147 | 145 | 98.6% |
-| `shared/ui/srv_tun.c` | 168 | 164 | 97.6% |
-| `shared/ui/srv_thr.c` | 183 | 172 | 94.0% |
-| `shared/ui/node_motor.c` | 267 | 266 | 99.6% |
-| `shared/ui/rio.c` | 242 | 237 | 97.9% |
-| `shared/ui/rio_bind.c` | 82 | 79 | 96.3% |
-| `shared/ui/rio_prog.c` | 300 | 295 | 98.3% |
-| `shared/ui/rio_pulse.c` | 112 | 112 | 100.0% |
-| `shared/ui/prog_node.c` | 106 | 106 | 100.0% |
-| `shared/ui/rio_esc.c` | 321 | 319 | 99.4% |
-| `shared/ui/esc_wire_node.c` | 119 | 119 | 100.0% |
-| `shared/ui/srvn_req.c` | 33 | 33 | 100.0% |
-| `shared/ui/srvn_model.c` | 310 | 278 | 89.7% |
-| `shared/ui/srvn_screen.c` | 685 | 637 | 93.0% |
-| `shared/ui/srvn_draw.c` | 143 | 140 | 97.9% |
-| `shared/ui/srvn_tabs.c` | 434 | 429 | 98.8% |
-| `shared/ui/srvn_graph.c` | 101 | 101 | 100.0% |
-| `shared/ui/srvn_graph_tab.c` | 160 | 155 | 96.9% |
-| `shared/ui/srvn_log_tab.c` | 143 | 135 | 94.4% |
-| `shared/ui/srvn_test.c` | 615 | 609 | 99.0% |
-| `shared/ui/srvn_test_report.c` | 301 | 292 | 97.0% |
-| `shared/ui/srvn_test_tab.c` | 267 | 239 | 89.5% |
-| `shared/ui/srvn_test_draw.c` | 276 | 250 | 90.6% |
-| `shared/ui/srvn_bus.c` | 226 | 222 | 98.2% |
-| `shared/ui/srvn_bus_tab.c` | 323 | 306 | 94.7% |
-| `shared/ui/srvn_bus_draw.c` | 194 | 171 | 88.1% |
-| `shared/ui/wireless_srv.c` | 307 | 275 | 89.6% |
-| `shared/ui/srv_pair.c` | 183 | 183 | 100.0% |
-| `shared/ui/srv_bond.c` | 110 | 108 | 98.2% |
-| `shared/ui/srv_accept.c` | 41 | 41 | 100.0% |
-| `shared/ui/wireless_printer.c` | 275 | 265 | 96.4% |
-| `shared/ui/motor_balance.c` | 350 | 344 | 98.3% |
-| `shared/ui/mbal_guide.c` | 188 | 185 | 98.4% |
-| `shared/ui/sbk_ctl.c` | 290 | 264 | 91.0% |
-| `shared/ui/sbk_screen.c` | 160 | 146 | 91.2% |
-| `shared/ui/sbk_draw.c` | 155 | 132 | 85.2% |
-| `shared/ui/sbk_rows.c` | 37 | 36 | 97.3% |
-| `shared/settings/settings.c` | 477 | 470 | 98.5% |
-| `shared/settings/settings_sensors.c` | 150 | 149 | 99.3% |
-| `shared/settings/settings_text.c` | 14 | 13 | 92.9% |
-| `shared/settings/settings_file.c` | 372 | 366 | 98.4% |
-| `shared/settings/settings_backup.c` | 164 | 159 | 97.0% |
-| `shared/logfile/log_numbers.c` | 396 | 375 | 94.7% |
-| `shared/logfile/log_csv.c` | 554 | 527 | 95.1% |
-| `shared/logfile/log_reader.c` | 212 | 203 | 95.8% |
-| `shared/logfile/log_fields.c` | 82 | 81 | 98.8% |
-| `shared/logfile/log_preset.c` | 80 | 80 | 100.0% |
-| `shared/logfile/log_marks.c` | 360 | 347 | 96.4% |
-| `shared/logfile/log_fig.c` | 365 | 359 | 98.4% |
-| `shared/logfile/log_fig_read.c` | 239 | 225 | 94.1% |
-| `shared/logfile/log_fig_kinds.c` | 88 | 85 | 96.6% |
-| `shared/logfile/log_span.c` | 63 | 60 | 95.2% |
-| `shared/logfile/log_sweep.c` | 143 | 142 | 99.3% |
-| `shared/logfile/log_name.c` | 178 | 178 | 100.0% |
-| `shared/logfile/log_info.c` | 117 | 116 | 99.2% |
-| `shared/logfile/log_event.c` | 84 | 84 | 100.0% |
-| `shared/logfile/log_take.c` | 107 | 104 | 97.2% |
-| `shared/logfile/card_tree.c` | 81 | 81 | 100.0% |
-| `shared/logfile/servo_id.c` | 144 | 144 | 100.0% |
-| `shared/logfile/servo_name.c` | 65 | 65 | 100.0% |
-| `shared/logfile/servo_active.c` | 70 | 70 | 100.0% |
-| `shared/logfile/servo_take.c` | 77 | 77 | 100.0% |
-| `shared/logfile/servo_trend.c` | 8 | 8 | 100.0% |
-| `shared/logfile/servo_look.c` | 128 | 127 | 99.2% |
-| `shared/logfile/fault_log.c` | 58 | 58 | 100.0% |
-| `shared/files/text_buf.c` | 494 | 493 | 99.8% |
-| `shared/files/text_hl.c` | 340 | 340 | 100.0% |
-| `shared/files/fm_name.c` | 138 | 138 | 100.0% |
-| `shared/files/fm_select.c` | 76 | 76 | 100.0% |
-| `shared/files/fm_rules.c` | 205 | 204 | 99.5% |
-| `shared/files/fm_tree.c` | 229 | 225 | 98.2% |
-| `shared/files/fm_ops.c` | 511 | 505 | 98.8% |
-| `shared/files/fm_logname.c` | 26 | 24 | 92.3% |
-| `shared/files/fm_req.c` | 89 | 88 | 98.9% |
-| `shared/files/fm_crc.c` | 6 | 6 | 100.0% |
-| `shared/files/png_enc.c` | 217 | 217 | 100.0% |
-| `shared/files/shot_file.c` | 133 | 133 | 100.0% |
-| `shared/safety/heartbeat.c` | 69 | 69 | 100.0% |
-| `shared/safety/arming.c` | 288 | 284 | 98.6% |
-| `shared/safety/rx_cancel.c` | 20 | 20 | 100.0% |
-| `shared/safety/safety_gate.c` | 69 | 69 | 100.0% |
-| `shared/safety/flash_gate.c` | 6 | 6 | 100.0% |
-| `shared/safety/reset_cause.c` | 65 | 65 | 100.0% |
-| `shared/safety/boot_diag.c` | 34 | 34 | 100.0% |
-| `shared/safety/touch_loss.c` | 89 | 89 | 100.0% |
-| `shared/safety/frame_watch.c` | 21 | 21 | 100.0% |
-| `shared/safety/loop_watch.c` | 34 | 34 | 100.0% |
-| `shared/safety/bench_pair.c` | 451 | 433 | 96.0% |
-| `shared/safety/error_stop.c` | 14 | 14 | 100.0% |
-| `shared/safety/error_sites.c` | 95 | 95 | 100.0% |
-| `shared/safety/prog5v_lost.c` | 110 | 110 | 100.0% |
-| `shared/safety/stop_latch.c` | 158 | 158 | 100.0% |
-| `shared/servo/servo_limit.c` | 148 | 141 | 95.3% |
-| `shared/servo/servo_sync.c` | 181 | 175 | 96.7% |
-| `shared/servo/servo_sweep.c` | 118 | 114 | 96.6% |
-| `shared/servo/servo_move.c` | 145 | 145 | 100.0% |
-| `shared/servo/servo_test.c` | 811 | 798 | 98.4% |
-| `shared/servo/servo_brownout.c` | 35 | 35 | 100.0% |
-| `shared/servo/servo_rudder.c` | 45 | 45 | 100.0% |
-| `shared/servo/servo_str.c` | 57 | 57 | 100.0% |
-| `shared/servo/servo_report.c` | 549 | 549 | 100.0% |
-| `shared/servo/servo_limrun.c` | 658 | 632 | 96.0% |
-| `shared/servo/servo_limrun_report.c` | 336 | 333 | 99.1% |
-| `shared/servo/servo_gap.c` | 33 | 33 | 100.0% |
-| `shared/servo/servo_angle.c` | 38 | 38 | 100.0% |
-| `shared/servo/servo_rudder_auto.c` | 697 | 681 | 97.7% |
-| `shared/servo/servo_rudder_auto_report.c` | 402 | 401 | 99.8% |
-| `shared/servo/servo_rudder_auto_verify.c` | 31 | 30 | 96.8% |
-| `shared/servo/servo_rudder_auto_search.c` | 198 | 190 | 96.0% |
-| `shared/servo/servo_settle.c` | 63 | 63 | 100.0% |
-| `shared/servo/servo_limrun_family.c` | 29 | 29 | 100.0% |
-| `shared/servo/servo_limrun_rows.c` | 58 | 58 | 100.0% |
-| `shared/servo/servo_start_seq.c` | 205 | 198 | 96.6% |
-| `protocols/openyge/openyge_frame.c` | 173 | 170 | 98.3% |
-| `protocols/openyge/openyge_status.c` | 39 | 39 | 100.0% |
-| `protocols/openyge/openyge_params.c` | 66 | 66 | 100.0% |
-| `protocols/openyge/openyge_map.c` | 29 | 29 | 100.0% |
-| `protocols/openyge/openyge_guard.c` | 110 | 110 | 100.0% |
-| `protocols/openyge/openyge_pio.c` | 86 | 86 | 100.0% |
-| `protocols/openyge/openyge_session.c` | 272 | 269 | 98.9% |
-| `protocols/openyge/openyge_file.c` | 348 | 342 | 98.3% |
-| `shared/esc/esc_json.c` | 625 | 583 | 93.3% |
-| `shared/esc/esc_json_lex.c` | 292 | 285 | 97.6% |
-| `shared/esc/esc_registry.c` | 168 | 166 | 98.8% |
-| `shared/esc/esc_stick.c` | 649 | 637 | 98.2% |
-| `shared/esc/esc_stick_rules.c` | 309 | 288 | 93.2% |
-| `shared/esc/esc_det.c` | 183 | 181 | 98.9% |
-| `shared/esc/esc_stick_read.c` | 75 | 72 | 96.0% |
-| `shared/esc/esc_sim.c` | 388 | 365 | 94.1% |
-| `shared/servo/servo_sim.c` | 126 | 124 | 98.4% |
-| `protocols/sbus/sbus.c` | 112 | 111 | 99.1% |
-| `protocols/sumd/sumd.c` | 98 | 97 | 99.0% |
-| `protocols/crsf/crsf.c` | 124 | 124 | 100.0% |
-| `protocols/exbus/exbus.c` | 120 | 119 | 99.2% |
-| `protocols/rxuart/rxu_cfg.c` | 33 | 33 | 100.0% |
-| `protocols/rxuart/rxu_ring.c` | 72 | 72 | 100.0% |
-| `protocols/rxuart/rxu_burst.c` | 53 | 53 | 100.0% |
-| `protocols/rxuart/rxu_edge.c` | 42 | 42 | 100.0% |
-| `protocols/rxuart/rxu_block.c` | 71 | 71 | 100.0% |
-| `protocols/dshot/dshot_frame.c` | 25 | 25 | 100.0% |
-| `protocols/dshot/dshot_telem.c` | 132 | 128 | 97.0% |
-| `protocols/dshot/dshot_edt.c` | 33 | 33 | 100.0% |
-| `protocols/ppm/ppm.c` | 42 | 42 | 100.0% |
-| `protocols/ppmin/ppmin.c` | 124 | 124 | 100.0% |
-| `protocols/kst/kst_wire.c` | 142 | 142 | 100.0% |
-| `protocols/kst/kst_reg.c` | 180 | 180 | 100.0% |
-| `protocols/kst/kst_limits.c` | 140 | 140 | 100.0% |
-| `protocols/kst/kst_plan.c` | 396 | 396 | 100.0% |
-| `protocols/kst/kst_session.c` | 587 | 586 | 99.8% |
-| `protocols/kst/kst_pio.c` | 83 | 83 | 100.0% |
-| `protocols/kst/kst_file.c` | 593 | 593 | 100.0% |
-| `protocols/hitec/hitec_wire.c` | 269 | 269 | 100.0% |
-| `protocols/hitec/hitec_pio.c` | 159 | 159 | 100.0% |
-| `protocols/hitec/hitec_pre.c` | 215 | 207 | 96.3% |
-| `protocols/hitec/hitec_reg.c` | 497 | 497 | 100.0% |
-| `protocols/hitec/hitec_session.c` | 520 | 520 | 100.0% |
-| `protocols/hitec/hitec_live.c` | 210 | 210 | 100.0% |
-| `protocols/escwire/ew_wire.c` | 28 | 28 | 100.0% |
-| `protocols/escwire/ew_pio.c` | 77 | 77 | 100.0% |
-| `protocols/escwire/ew_a.c` | 84 | 84 | 100.0% |
-| `protocols/escwire/ew_guard.c` | 224 | 224 | 100.0% |
-| `protocols/escwire/ew_id.c` | 121 | 121 | 100.0% |
-| `protocols/escwire/ew_map.c` | 166 | 166 | 100.0% |
-| `protocols/escwire/ew_session.c` | 542 | 542 | 100.0% |
-| `protocols/escwire/ew_session_text.c` | 123 | 123 | 100.0% |
-| `protocols/escwire/ew_text.c` | 210 | 210 | 100.0% |
-| `protocols/escwire/ew_file.c` | 202 | 202 | 100.0% |
-| `protocols/escwire/ew_file_read.c` | 485 | 485 | 100.0% |
-| `protocols/escwire/ew_file_load.c` | 93 | 93 | 100.0% |
-| `protocols/hc05/hc05.c` | 384 | 383 | 99.7% |
-| `protocols/hc05/hc05_line.c` | 125 | 125 | 100.0% |
-| `protocols/bleuart/bleuart.c` | 574 | 570 | 99.3% |
-| `protocols/bleuart/bleuart_adv.c` | 204 | 204 | 100.0% |
-| `protocols/bleuart/bleuart_hub.c` | 319 | 317 | 99.4% |
-| `protocols/i2c_txq/i2c_txq.c` | 379 | 379 | 100.0% |
-| `protocols/witmotion/witmotion.c` | 118 | 118 | 100.0% |
-| `protocols/rcnode/rcnode.c` | 502 | 501 | 99.8% |
-| `protocols/rcnode/rcnode_win.c` | 97 | 96 | 99.0% |
-| `protocols/rcnode/rcnode_adv.c` | 117 | 115 | 98.3% |
-| `protocols/rcnode/rcnode_cfg.c` | 63 | 63 | 100.0% |
-| `protocols/rcnode/rcnode_ang.c` | 102 | 102 | 100.0% |
-| `protocols/rcnode/rcnode_srv.c` | 321 | 321 | 100.0% |
-| `protocols/rcnode/rcnode_tun.c` | 125 | 124 | 99.2% |
-| `protocols/rcnode/rcnode_sub.c` | 130 | 130 | 100.0% |
-| `protocols/bleota/bleota.c` | 115 | 115 | 100.0% |
-| `protocols/bleota/bleota_dev.c` | 313 | 309 | 98.7% |
-| `protocols/dialknob/dialknob.c` | 551 | 541 | 98.2% |
-| `protocols/dialknob/dk_track.c` | 92 | 92 | 100.0% |
-| `protocols/dialknob/dk_face.c` | 111 | 111 | 100.0% |
-| `protocols/supvan/lzlit.c` | 68 | 68 | 100.0% |
-| `protocols/supvan/supvan_frame.c` | 122 | 122 | 100.0% |
-| `protocols/supvan/supvan_page.c` | 65 | 65 | 100.0% |
-| `protocols/supvan/supvan_job.c` | 307 | 304 | 99.0% |
-| `protocols/prnengine/prn_parse.c` | 506 | 500 | 98.8% |
-| `protocols/prnengine/prn_parse_img.c` | 262 | 255 | 97.3% |
-| `protocols/prnengine/prn_parse_ext.c` | 641 | 626 | 97.7% |
-| `protocols/prnengine/prn_check.c` | 195 | 180 | 92.3% |
-| `protocols/prnengine/prn_match.c` | 62 | 60 | 96.8% |
-| `protocols/prnengine/prn_tmpl.c` | 148 | 148 | 100.0% |
-| `protocols/prnengine/prn_image.c` | 110 | 96 | 87.3% |
-| `protocols/prnengine/prn_job.c` | 589 | 566 | 96.1% |
-| `protocols/tps55285/tps55285_codec.c` | 178 | 178 | 100.0% |
-| `protocols/tps55285/tps55285_target.c` | 129 | 129 | 100.0% |
-| `protocols/tps55285/tps55285_i2c.c` | 53 | 53 | 100.0% |
-| `shared/rsn9/rsn9_glue.c` | 316 | 309 | 97.8% |
-| `shared/rsn9/rsn9_kv.c` | 125 | 124 | 99.2% |
-| `shared/rsn9/rsn9_parts.c` | 141 | 136 | 96.5% |
-| `shared/rsn9/rsn9_power.c` | 74 | 74 | 100.0% |
-| `shared/rsn9/rsn9_prog.c` | 196 | 193 | 98.5% |
-| `shared/rsn9/rsn9_rail.c` | 654 | 634 | 96.9% |
-| `protocols/mcp4728/mcp4728.c` | 53 | 53 | 100.0% |
-| `shared/logfile/servo_store.c` | 267 | 265 | 99.2% |
-| `shared/outputs/kst_port.c` | 665 | 664 | 99.8% |
-| `shared/outputs/hitec_port.c` | 558 | 555 | 99.5% |
-| `shared/outputs/esc_port.c` | 590 | 590 | 100.0% |
-| `shared/outputs/console_tunnel.c` | 78 | 78 | 100.0% |
-| `shared/outputs/esc_console.c` | 92 | 92 | 100.0% |
-| `shared/outputs/yge_port.c` | 489 | 484 | 99.0% |
-| `shared/outputs/rx_port.c` | 292 | 292 | 100.0% |
-| `shared/outputs/rx_frames.c` | 132 | 132 | 100.0% |
-| `shared/outputs/rx_frame_page.c` | 100 | 100 | 100.0% |
-| `shared/outputs/rx_pass.c` | 247 | 247 | 100.0% |
-| `shared/outputs/outputs_fed.c` | 30 | 30 | 100.0% |
-| `shared/outputs/sbus_page.c` | 75 | 75 | 100.0% |
-| `shared/outputs/sbus_link.c` | 130 | 130 | 100.0% |
-| `shared/outputs/yge_console.c` | 90 | 90 | 100.0% |
-| `shared/outputs/page_console.c` | 587 | 562 | 95.7% |
-| `shared/outputs/prog_port.c` | 460 | 460 | 100.0% |
-| `shared/bench/kst_link.c` | 450 | 448 | 99.6% |
-| `shared/bench/esc_link.c` | 560 | 540 | 96.4% |
-| `shared/bench/esc_prog.c` | 371 | 346 | 93.3% |
-| `shared/bench/esc_prog_file.c` | 173 | 158 | 91.3% |
-| `shared/bench/esc_card.c` | 121 | 114 | 94.2% |
-| `shared/bench/yge_link.c` | 536 | 509 | 95.0% |
-| `shared/bench/rx_link.c` | 499 | 493 | 98.8% |
-| `shared/bench/rx_pass_link.c` | 389 | 389 | 100.0% |
-| `shared/bench/rx_frame_link.c` | 63 | 63 | 100.0% |
-| `shared/rxbus/rxbus.c` | 26 | 26 | 100.0% |
-| `shared/bench/rxbus_auto.c` | 72 | 72 | 100.0% |
-| `shared/rxbus/rxbus_sbus.c` | 68 | 68 | 100.0% |
-| `shared/rxbus/rxbus_sumd.c` | 48 | 48 | 100.0% |
-| `shared/rxbus/rxbus_crsf.c` | 64 | 64 | 100.0% |
-| `shared/rxbus/rxbus_exbus.c` | 50 | 50 | 100.0% |
-| `shared/rxbus/rxbus_ppm.c` | 73 | 73 | 100.0% |
-| `shared/rxbus/rxbus_set.c` | 24 | 24 | 100.0% |
-| `shared/ui/rx_auto.c` | 42 | 42 | 100.0% |
-| `shared/bench/yge_prog.c` | 403 | 391 | 97.0% |
-| `shared/bench/yge_prog_file.c` | 138 | 129 | 93.5% |
-| `shared/bench/yge_card.c` | 101 | 101 | 100.0% |
-| `shared/ui/yge_panel.c` | 378 | 348 | 92.1% |
-| `shared/ui/yge_panel_edit.c` | 330 | 301 | 91.2% |
-| `shared/ui/yge_panel_touch.c` | 325 | 290 | 89.2% |
-| `shared/ui/yge_panel_draw.c` | 337 | 323 | 95.8% |
-| `shared/ui/yge_panel_text.c` | 193 | 193 | 100.0% |
-| `shared/ui/esc_wire_edit.c` | 422 | 413 | 97.9% |
-| `shared/ui/esc_wire_touch.c` | 357 | 340 | 95.2% |
-| `shared/ui/esc_wire_draw.c` | 450 | 439 | 97.6% |
-| `shared/ui/esc_wire_text.c` | 250 | 245 | 98.0% |
-| `shared/ui/esc_wire_help.c` | 21 | 21 | 100.0% |
-| `shared/bench/hitec_link.c` | 531 | 531 | 100.0% |
-| `shared/bench/hitec_prog.c` | 684 | 684 | 100.0% |
-| `shared/bench/hitec_prog_write.c` | 568 | 567 | 99.8% |
-| `shared/bench/hitec_prog_file.c` | 455 | 452 | 99.3% |
-| `shared/bench/hitec_prog_run.c` | 111 | 104 | 93.7% |
-| `shared/bench/hitec_move.c` | 371 | 363 | 97.8% |
-| `shared/bench/hitec_prog_end.c` | 23 | 23 | 100.0% |
-| `shared/bench/hitec_prog_unit.c` | 27 | 27 | 100.0% |
-| `shared/bench/hitec_card.c` | 278 | 277 | 99.6% |
-| `shared/bench/hitec_card_run.c` | 113 | 113 | 100.0% |
-| `shared/bench/kst_prog.c` | 1443 | 1420 | 98.4% |
-| `shared/bench/kst_prog_card.c` | 313 | 306 | 97.8% |
-| `shared/bench/kst_prog_file.c` | 150 | 146 | 97.3% |
-| `shared/bench/kst_card.c` | 139 | 135 | 97.1% |
-| `shared/bench/prog_link.c` | 297 | 297 | 100.0% |
-| `shared/can/can_timing.c` | 105 | 103 | 98.1% |
-| `shared/can/can_selftest.c` | 147 | 137 | 93.2% |
-| `shared/can/mcp2515.c` | 55 | 54 | 98.2% |
-| `shared/can/can_txq.c` | 67 | 67 | 100.0% |
-| `shared/link/link_bringup.c` | 163 | 163 | 100.0% |
-| `shared/link/link_can.c` | 112 | 111 | 99.1% |
-| `shared/link/link_uart.c` | 113 | 113 | 100.0% |
-| `shared/link/link_uart_dev.c` | 83 | 82 | 98.8% |
-| `shared/link/link_crc.c` | 14 | 14 | 100.0% |
-| `shared/link/link_crc32.c` | 8 | 8 | 100.0% |
-| `shared/link/link_dev.c` | 175 | 171 | 97.7% |
-| `shared/link/link_gate.c` | 51 | 51 | 100.0% |
-| `shared/link/link_host.c` | 169 | 165 | 97.6% |
-| `shared/link/link_artxfer.c` | 94 | 93 | 98.9% |
-| `shared/link/link_drawing.c` | 141 | 141 | 100.0% |
-| `shared/link/link_control.c` | 35 | 35 | 100.0% |
-| `shared/link/console_relay.c` | 262 | 253 | 96.6% |
-| `shared/link/link_port.c` | 113 | 109 | 96.5% |
-| `shared/link/link_pw_names.c` | 24 | 23 | 95.8% |
-| `shared/link/link_sha256.c` | 85 | 85 | 100.0% |
-| `shared/link/link_update_image.c` | 95 | 89 | 93.7% |
-| `shared/link/link_update_dev.c` | 277 | 276 | 99.6% |
-| `shared/link/link_update_host.c` | 444 | 441 | 99.3% |
-| `shared/artwork/art_store.c` | 193 | 187 | 96.9% |
-| `shared/artwork/art_fetch.c` | 81 | 81 | 100.0% |
-| `shared/bench/bench_state.c` | 257 | 253 | 98.4% |
-| `shared/outputs/outputs.c` | 256 | 253 | 98.8% |
-| `shared/outputs/outputs_pages.c` | 367 | 356 | 97.0% |
-| `shared/outputs/out_bind.c` | 617 | 604 | 97.9% |
-| `shared/outputs/out_bind_copy.c` | 83 | 83 | 100.0% |
-| `shared/outputs/out_bind_take.c` | 110 | 109 | 99.1% |
-| `shared/outputs/board_fix.c` | 159 | 159 | 100.0% |
-| `shared/outputs/rbmod_order.c` | 123 | 121 | 98.4% |
-| `shared/outputs/chip_gate.c` | 5 | 5 | 100.0% |
-| `shared/outputs/power_page.c` | 267 | 264 | 98.9% |
-| `shared/outputs/prog_rail.c` | 281 | 271 | 96.4% |
-| `shared/outputs/rail_bind.c` | 35 | 35 | 100.0% |
-| `shared/outputs/rsn_pio.c` | 130 | 127 | 97.7% |
-| `shared/outputs/out_pwm_map.c` | 20 | 20 | 100.0% |
-| `shared/outputs/servo_page.c` | 253 | 251 | 99.2% |
-| `shared/outputs/supply_page.c` | 362 | 359 | 99.2% |
-| `shared/outputs/prog_supply.c` | 131 | 131 | 100.0% |
-| `shared/outputs/out_store_map.c` | 74 | 74 | 100.0% |
-| `shared/outputs/out_store_range.c` | 10 | 10 | 100.0% |
-| `shared/outputs/out_store_rec.c` | 80 | 80 | 100.0% |
-| `shared/outputs/out_stage.c` | 92 | 92 | 100.0% |
-| `shared/outputs/out_render.c` | 332 | 327 | 98.5% |
-| `shared/outputs/bind_link.c` | 121 | 120 | 99.2% |
-| `shared/outputs/servo_cmd.c` | 25 | 25 | 100.0% |
-| `shared/outputs/servo_link.c` | 664 | 631 | 95.0% |
-| `shared/outputs/sense_page.c` | 514 | 513 | 99.8% |
-| `shared/outputs/sense_map.c` | 198 | 197 | 99.5% |
-| `shared/outputs/sense_limit.c` | 36 | 36 | 100.0% |
-| `shared/outputs/tone_page.c` | 257 | 257 | 100.0% |
-| `shared/outputs/pass_page.c` | 208 | 207 | 99.5% |
-| `shared/outputs/la_page.c` | 235 | 233 | 99.2% |
-| `shared/outputs/la_page_run.c` | 74 | 68 | 91.9% |
-| `shared/outputs/la_xfer.c` | 140 | 137 | 97.9% |
-| `shared/bench/telemetry_sim.c` | 49 | 46 | 93.9% |
-| `shared/bench/supply.c` | 170 | 168 | 98.8% |
-| `protocols/pdmini/pdmini.c` | 296 | 292 | 98.7% |
-| `protocols/pdmini/pdmini_codec.c` | 44 | 42 | 95.5% |
-| `protocols/pdmini/pdmini_jobs.c` | 255 | 253 | 99.2% |
-| `shared/bench/supply_link.c` | 388 | 372 | 95.9% |
-| `shared/bench/prog_supply_link.c` | 100 | 100 | 100.0% |
-| `shared/bench/sense_link.c` | 620 | 607 | 97.9% |
-| `shared/bench/sense_link_view.c` | 268 | 264 | 98.5% |
-| `shared/bench/sense_map_link.c` | 343 | 331 | 96.5% |
-| `shared/bench/sense_win_link.c` | 184 | 184 | 100.0% |
-| `shared/bench/sense_limit_link.c` | 201 | 201 | 100.0% |
-| `shared/bench/servo_source.c` | 108 | 108 | 100.0% |
-| `shared/bench/tone_link.c` | 453 | 448 | 98.9% |
-| `shared/bench/status_poll.c` | 9 | 9 | 100.0% |
-| `shared/bench/far_stop.c` | 21 | 21 | 100.0% |
-| `shared/bench/endpoints_link.c` | 80 | 80 | 100.0% |
-| `shared/bench/hitec_rx_link.c` | 57 | 57 | 100.0% |
-| `shared/bench/knob.c` | 47 | 47 | 100.0% |
-| `shared/bench/panel_i2c.c` | 10 | 10 | 100.0% |
-| `shared/bench/log_writer.c` | 391 | 376 | 96.2% |
-| `shared/bench/log_cols.c` | 54 | 54 | 100.0% |
-| `shared/bench/log_node.c` | 56 | 55 | 98.2% |
-| `shared/bench/log_cadence.c` | 55 | 50 | 90.9% |
-| `shared/bench/perf_watch.c` | 68 | 68 | 100.0% |
-| `shared/bench/pass_stats.c` | 28 | 28 | 100.0% |
-| `shared/vibe/vibe_demod.c` | 544 | 532 | 97.8% |
-| `shared/vibe/vibe_edge.c` | 67 | 63 | 94.0% |
-| `shared/vibe/vibe_frame.c` | 93 | 90 | 96.8% |
-| `shared/vibe/vibe_solve.c` | 183 | 168 | 91.8% |
-| `shared/vibe/vibe_three.c` | 58 | 58 | 100.0% |
-| `shared/vibe/vibe_clock.c` | 56 | 56 | 100.0% |
-| `shared/vibe/vibe_peak.c` | 174 | 173 | 99.4% |
-| `shared/vibe/vibe_dig.c` | 134 | 130 | 97.0% |
-| `shared/ledstrip/ledstrip.c` | 50 | 50 | 100.0% |
-| `shared/ledstrip/ledstrip_cap.c` | 48 | 47 | 97.9% |
-| `shared/dial/dial_scene.c` | 379 | 374 | 98.7% |
-| `shared/dial/dial_draw.c` | 512 | 484 | 94.5% |
-| `shared/dial/dial_text.c` | 10 | 9 | 90.0% |
-| `shared/dial/dial_button.c` | 90 | 90 | 100.0% |
-| `shared/dial/dk518_boot.c` | 42 | 42 | 100.0% |
-| `shared/dial/dk518_draw.c` | 412 | 397 | 96.4% |
-| `shared/dial/nui_frame.c` | 169 | 164 | 97.0% |
-| `shared/dial/nui_draw.c` | 451 | 426 | 94.5% |
-| `shared/dial/nui_build.c` | 226 | 215 | 95.1% |
-| `shared/ncore/ncore_latch.c` | 161 | 161 | 100.0% |
-| `shared/ncore/ncore_led.c` | 40 | 40 | 100.0% |
-| `shared/ncore/ncore_policy.c` | 45 | 45 | 100.0% |
-| `shared/ncore/ncore_role.c` | 23 | 23 | 100.0% |
-| `shared/ncore/ncore_store.c` | 47 | 46 | 97.9% |
-| `shared/bench/report_lines.c` | 116 | 114 | 98.3% |
-| `shared/bench/report_steps.c` | 32 | 30 | 93.8% |
-| `shared/bench/imu.c` | 172 | 172 | 100.0% |
-| `shared/bench/hinge.c` | 52 | 52 | 100.0% |
-| `shared/bench/acc_cal.c` | 86 | 86 | 100.0% |
-| `shared/sense/sense_bus.c` | 149 | 148 | 99.3% |
-| `shared/sense/ina228.c` | 200 | 200 | 100.0% |
-| `shared/sense/ina3221.c` | 190 | 187 | 98.4% |
-| `shared/sense/as5600.c` | 78 | 78 | 100.0% |
-| `shared/sense/sense_sched.c` | 402 | 402 | 100.0% |
-| `shared/sense/sense_sched_cap.c` | 129 | 129 | 100.0% |
-| `shared/sense/sense_i3221_cfg.c` | 12 | 12 | 100.0% |
-| `shared/sense/sense_svc.c` | 206 | 206 | 100.0% |
-| `shared/sense/sense_trace_feed.c` | 122 | 122 | 100.0% |
-| `shared/sense/sense_trace.c` | 530 | 530 | 100.0% |
-| `shared/sense/sense_txq.c` | 102 | 102 | 100.0% |
-| `shared/sense/tmp1075.c` | 29 | 29 | 100.0% |
-| `shared/sense/adxl345.c` | 59 | 59 | 100.0% |
-| `shared/sense/qmi8658.c` | 128 | 128 | 100.0% |
-| `shared/sense/tca9554.c` | 25 | 25 | 100.0% |
-| `protocols/phase_tap/tone.c` | 372 | 372 | 100.0% |
-| `protocols/phase_tap/edge_ring.c` | 43 | 43 | 100.0% |
-| `protocols/phase_tap/tone_svc.c` | 109 | 109 | 100.0% |
-| `protocols/passthru/pass_decode.c` | 96 | 96 | 100.0% |
-| `protocols/passthru/pass_ring.c` | 33 | 33 | 100.0% |
-| `protocols/la/la_cfg.c` | 237 | 237 | 100.0% |
-| `protocols/la/la_uart.c` | 48 | 48 | 100.0% |
-| `protocols/la/la_trig.c` | 85 | 84 | 98.8% |
-| `protocols/la/la_run.c` | 399 | 386 | 96.7% |
-| `protocols/la/la_con.c` | 355 | 333 | 93.8% |
-| `shared/fwupdate/fw_sha256.c` | 83 | 83 | 100.0% |
-| `shared/fwupdate/fw_version.c` | 73 | 73 | 100.0% |
-| `shared/fwupdate/fw_image.c` | 105 | 104 | 99.0% |
-| `shared/fwupdate/fw_upload.c` | 74 | 74 | 100.0% |
-| `shared/fwupdate/fw_release.c` | 439 | 439 | 100.0% |
-| `shared/fwupdate/fw_install.c` | 76 | 76 | 100.0% |
-| `shared/fwupdate/fw_carrier.c` | 22 | 22 | 100.0% |
-| `shared/fwupdate/fw_boot.c` | 53 | 53 | 100.0% |
-| `shared/fwupdate/fw_run.c` | 85 | 85 | 100.0% |
-| `shared/fwupdate/fw_trial.c` | 29 | 29 | 100.0% |
-| `shared/fwupdate/fw_c6.c` | 250 | 250 | 100.0% |
-| `shared/fwupdate/fw_slots.c` | 47 | 47 | 100.0% |
-| `shared/fwupdate/fw_sig.c` | 39 | 39 | 100.0% |
-| `shared/fwupdate/fw_sign.c` | 66 | 63 | 95.5% |
-| `shared/devupd/devupd.c` | 283 | 271 | 95.8% |
-| `shared/devupd/devupd_client.c` | 90 | 81 | 90.0% |
-| `shared/devupd/devimg.c` | 149 | 146 | 98.0% |
-| `shared/devupd/devimg_roles.c` | 13 | 13 | 100.0% |
-| `shared/prnfiles/prn_bundle.c` | 193 | 190 | 98.5% |
-| `shared/prnfiles/prn_bundle_apply.c` | 116 | 114 | 98.3% |
-| `shared/webaccess/wa_session.c` | 432 | 430 | 99.5% |
-| `shared/webaccess/wa_fetch.c` | 541 | 526 | 97.2% |
-| `shared/webaccess/wa_text.c` | 343 | 341 | 99.4% |
-| `shared/webaccess/wa_walk.c` | 96 | 91 | 94.8% |
-| `shared/webaccess/wa_send.c` | 102 | 102 | 100.0% |
-| `shared/webaccess/wa_zip.c` | 432 | 420 | 97.2% |
-| `shared/webaccess/wa_page.c` | 120 | 118 | 98.3% |
-| `shared/webaccess/wa_mdns.c` | 119 | 118 | 99.2% |
-| `shared/webaccess/wa_guard.c` | 70 | 70 | 100.0% |
-| `shared/webaccess/wa_api.c` | 445 | 439 | 98.7% |
-| `shared/webaccess/wa_api_write.c` | 232 | 230 | 99.1% |
-| `shared/webaccess/wa_app.c` | 111 | 111 | 100.0% |
-| `shared/la_sr/la_sr.c` | 262 | 259 | 98.8% |
-| `shared/la_sr/la_sr_cap.c` | 143 | 138 | 96.5% |
-| `shared/la_sr/la_save.c` | 172 | 167 | 97.1% |
-| `shared/la_sr/la_get.c` | 96 | 92 | 95.8% |
-| `shared/clock/wall_clock.c` | 101 | 100 | 99.0% |
-| `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
-| `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
-| `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **151817** | **148214** | **97.6%** |
-
-_Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
-<!-- coverage:end -->
 
 ## Open items
 

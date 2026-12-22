@@ -264,9 +264,10 @@ increased drawing work in the model; it does not detect a missed display deadlin
 | the eleven `-chrome` modes | 72,000 | a growing full repaint |
 | `wifi-keys` | 42,000 | a key of the Wi-Fi keyboard that repaints more than the screen |
 
-`tools/check_docs.py` holds this table to the `--max-lines` arguments in
-`.github/workflows/ci.yml`: a ceiling that differs, a mode CI holds that has
-no row here, and a row CI does not run each fail. `test_frame_work` holds
+`tools/check_docs.py` holds this table to `CEILINGS` in
+`tools/frame_cost.py`, which CI runs with `--check`: a ceiling that differs, a
+mode the tool holds that has no row here, and a row the tool does not hold
+each fail. `test_frame_work` holds
 budgets in pixel visits beside it ([Rules](#rules)).
 
 No ceiling holds the bench frame (`frame`, `sim`, `supply`) to one telemetry

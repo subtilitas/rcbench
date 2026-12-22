@@ -397,6 +397,9 @@ ASSERTED = {
         ),
     },
     "bleuart": {
+        "shared/plane/plane.c": (
+            "PLANE_ADDR_SIZE == BLEU_ADDR_TEXT_MAX",
+        ),
         "shared/ui/prn_index_build.c": (
             "PRN_INDEX_MAX < BLEU_MATCH_NONE",
         ),

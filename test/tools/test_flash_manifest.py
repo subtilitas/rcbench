@@ -479,11 +479,12 @@ def test_every_rp2350_row_has_a_flash_size_and_its_table_fits():
     """Each RP2350 board names its table and flash; the tree's tables fit."""
     rows = [r[0] for r in fm.IMAGES if r[1] == "rp2350"]
     assert set(rows) == set(fm.RP2350_FLASH)
-    files = {"iomcu-partitions.json": "partitions.json",
-             "iomcu-rsn9-partitions.json": "partitions-rsn9.json"}
+    files = {"iomcu-partitions.json":
+             ROOT / "firmware/iomcu/partitions.json",
+             "iomcu-rsn9-partitions.json":
+             ROOT / "firmware/iomcu/partitions-rsn9.json"}
     for board, (name, flash, _need) in fm.RP2350_FLASH.items():
-        table = json.loads((ROOT / "firmware/iomcu" / files[name])
-                           .read_text())
+        table = json.loads(files[name].read_text())
         fm.check_flash(table, set(), flash, board)
         ends = [fm.size_bytes(p["start"]) + fm.size_bytes(p["size"])
                 for p in table["partitions"]]

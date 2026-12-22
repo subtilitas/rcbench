@@ -45,13 +45,15 @@ in SERVO's PORT list and its outputs grey on OUTPUTS.
 
 ## Holds on the node's screen
 
-No ARM and no tunnel from a panel takes effect on the node by itself.
-Its cards ask for a 2s hold on its screen
-([The ARM card](Nodes-servo.md#the-arm-card)):
+The node's cards ask for a 2s hold on its screen before an ARM or the
+tunnel of a panel takes effect
+([The ARM card](Nodes-servo.md#the-arm-card)). One exception: with APP
+MODE on at the node, an ARM from a bonded panel or app arms at once,
+without the ARM card.
 
 | Card | Opened by | Its 2s hold |
 | --- | --- | --- |
-| ARM card | every ARM of the node outside a LIMIT RUN or RUDDER AUTO: ARM NODE, LIVE, SWEEP or RUDDER on a node port, a SERVO NODE TEST run | arms the node's IOmcu for the roles asked, within 10s of the card's opening |
+| ARM card | every ARM of the node outside a LIMIT RUN or RUDDER AUTO, but one from a bonded link with APP MODE on: ARM NODE, LIVE, SWEEP or RUDDER on a node port, a SERVO NODE TEST run | arms the node's IOmcu for the roles asked, within 10s of the card's opening |
 | RUN card, `ARM FOR ONE RUN` | the first ARM of a LIMIT RUN or RUDDER AUTO on a node port (SRV_RUN) | arms as the ARM card does and grants the run: the run's later ARMs, after each programmer session, take no card ([The run grant](Nodes-servo.md#the-run-grant)) |
 | ACCEPT card | the panel, once a screen needs the page tunnel ([The panel's ACCEPT](Nodes-servo.md#the-panels-accept)) | accepts the link and arms nothing |
 

@@ -1883,7 +1883,7 @@ Die Schrittzeile, das Erste, was zutrifft, bei einer Testmasse von 0.50g:
 | gebunden, kein frischer Bericht | `KEIN BERICHT VOM MODUL: ZELLE PRÜFEN, IN REICHWEITE HALTEN` | keine |
 | der nächste Lauf brach ab | sein Grund und seine Taste noch einmal, etwa `ANDERE DREHZAHL: GAS WIE BEI REFERENZ, TEST 0° NOCHMAL DRÜCKEN`; `KEIN INDEX: INDEXSENSOR AUF DIE MARKE RICHTEN ODER 4 LÄUFE WÄHLEN` | die Taste des Laufs; 4 LÄUFE bei `KEIN INDEX` |
 | 2 LÄUFE mit Berichten ohne Index | `KEIN INDEX IN DEN BERICHTEN: 2 LÄUFE BRAUCHEN DIE MARKE, 4 LÄUFE WÄHLEN` | 4 LÄUFE |
-| nichts aufgenommen, keine Umdrehung gezählt | `1 BLÄTTER UND PROPELLER ODER EDF WÄHLEN, MOTOR MIT FESTEM GAS STARTEN` | keine |
+| nichts aufgenommen, keine Umdrehung gezählt | `1 BLÄTTER, PROPELLER/EDF WÄHLEN, MOTOR SELBST MIT FESTEM GAS LAUFEN LASSEN` | keine |
 | die Referenz (Schritt 2) | `2 GAS RUHIG HALTEN, REFERENZ DRÜCKEN` (`OHNE` bei 3 LÄUFE) | REFERENZ |
 | der Test bei 0° (Schritt 3) | `3 STOP, 0.50g AUF BLATT 1 KLEBEN, GLEICHES GAS, TEST 0° DRÜCKEN`; EDF: `... AUF DIE NABE BEI BLATT 1 ...`; 3 LÄUFE: `3 STOP, STREIFEN AUF EIN BLATT (= A), GLEICHES GAS, STREIFEN A DRÜCKEN` | TEST 0° |
 | die Tests bei 120° und 240° (Schritte 4 und 5) | `4 STOP, MASSE AUF 120° AB BLATT 1, GLEICHES GAS, TEST 120° DRÜCKEN`; EDF: `4 STOP, NABENMASSE AUF 120° ...`; 3 LÄUFE: `4 STOP, STREIFEN AUF BLATT B, GLEICHES GAS, STREIFEN B DRÜCKEN` | dieser Test |

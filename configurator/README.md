@@ -542,7 +542,7 @@ holds the CSV with LF line ends: a text field stores no CR.
 
 The list names makers in plain text, without logos or pictures of the maker.
 Every maker of the list is named in `NOTICE` and in the trademark list of the
-repository README; `core/test/buy.test.ts` fails when one is missing.
+repository README; `core/test/notice.test.ts` fails when one is missing.
 
 ## Drawing
 

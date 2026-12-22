@@ -2,7 +2,6 @@
 // in both languages, and a page is an https address of the maker.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import type { Catalogue, Options } from '../../contract.ts';
@@ -117,19 +116,6 @@ test('a modelled part gives a spec, not a product', () => {
       assert.equal(row.maker, null, part.id);
       assert.equal(row.page, undefined, part.id);
     }
-  }
-});
-
-test('every maker of the list is named in the trademark notice', () => {
-  const notice = readFileSync(new URL('../../../NOTICE', import.meta.url), 'utf8');
-  const readme = readFileSync(new URL('../../../README.md', import.meta.url), 'utf8');
-  const makers = new Set(CATALOGUE.parts.flatMap((p) => p.buy).map((r) => r.maker).filter((m): m is string => m !== null));
-  assert.ok(makers.size >= 5);
-  for (const maker of makers) {
-    // The notice lists a maker by its first word: "WeAct" for WeAct Studio.
-    const name = maker.split(' ')[0] as string;
-    assert.match(notice, new RegExp(`\\b${name}\\b`), `NOTICE lacks ${name}`);
-    assert.match(readme, new RegExp(`\\b${name}\\b`), `README.md lacks ${name}`);
   }
 });
 

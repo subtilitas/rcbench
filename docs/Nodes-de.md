@@ -1220,8 +1220,12 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
   Anzeigemoduls geänderten Shunt bei seiner nächsten Verbindung
   ([Nodes-setup](Nodes-setup-de.md#aktuelle-einschränkungen)).
 
-- Das Servomodul nimmt kein THROTTLE über Bluetooth LE an und
-  aktualisiert den Core2350B nicht.
+- Das Servomodul nimmt kein Firmware-Update über Bluetooth LE an und
+  aktualisiert den Core2350B nicht: Der Tunnel sperrt die Update-Pages für
+  Schreibzugriffe. Ein THROTTLE nimmt es als SRV_THR von jedem Central an,
+  dessen Verbindung eine Haltung auf der ARM- oder ACCEPT-Karte des Moduls
+  vollzogen hat, solange das Modul ARMED ist und das Throttle zu seinen
+  Rollen gehört ([Gas eines Centrals](Nodes-servo-de.md#gas-eines-centrals)).
 
 - Das Panel verbindet sich mit dem Leistungsmodul und mit dem
   Auswuchtmodul (SETUP > WIRELESS,

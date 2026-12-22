@@ -1154,8 +1154,11 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
   node's SETUP at its next link
   ([Nodes-setup](Nodes-setup.md#current-limitations)).
 
-- The servo node takes no THROTTLE over Bluetooth LE and does not update
-  the Core2350B.
+- The servo node takes no firmware update over Bluetooth LE and does not
+  update the Core2350B: the tunnel closes the update pages to writes. It
+  takes a throttle as SRV_THR from any central whose link took a hold on
+  the node's ARM or ACCEPT card, while the node is ARMED with the throttle
+  among its roles ([A central's throttle](Nodes-servo.md#a-centrals-throttle)).
 
 - The panel connects to the power node and to the balance node (SETUP >
   WIRELESS, [Balancing](Balance.md#measuring-with-the-balance-node)).

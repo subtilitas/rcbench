@@ -15,7 +15,12 @@ nor the PPA's copy of a frame turned by Screen rotation 180° is in it.
 
     python3 tools/frame_cost.py             # measure every mode
     python3 tools/frame_cost.py frame       # just the steady-state frame
-    python3 tools/frame_cost.py --check-doc # and docs/Performance.md agrees
+    python3 tools/frame_cost.py --check     # the ceilings and the docs
+    python3 tools/frame_cost.py --check-doc # docs/Performance.md alone
+
+``--check`` is what CI runs: it builds the bench once, measures every mode
+once, and holds each to its ceiling in CEILINGS and the tables in the docs to
+the same measurement.  It reports every fault before it fails.
 
 Numbers are per frame, taken as the difference between an 11-frame and a
 1-frame run so one-off setup (the initial memset, first-touch of the buffer)
@@ -90,6 +95,79 @@ MODES = ["frame", "frame-idle", "held", "sim", "throttle", "chrome",
          "wifi-idle", "imu", "imu-hold", "balance-node",
          "clear",
          "vlines", "hlines"]
+
+# The regression guard: (modes, fills per frame), one row a group.  --check
+# fails when a mode exceeds its group's ceiling, tools/check_docs.py holds
+# the ceiling table of docs/Performance.md to these rows, and
+# test_frame_cost.py holds every mode to exactly one row here or in
+# NO_CEILING.
+#
+# The guard is cache-line traffic under the ESP32-P4's caches, not wall-clock
+# on a runner that shares nothing with the board; test_frame_work holds the
+# pixel visits beside it.  Each ceiling sits 13 to 29% above its modes in
+# docs/Performance.md, or at 1,000 for a mode under 700 fills, and catches the
+# model drawing more.
+CEILINGS: list[tuple[tuple[str, ...], int]] = [
+    # Every screen caches its chrome and its band, so a steady frame draws
+    # nothing; 1,000 catches one that has started repainting.
+    (("overview", "analyser", "logs", "settings", "settings-list", "battery",
+      "balance", "picker", "wifi", "motor-wire", "motor-wire-hold"), 1000),
+    # ESC STICK's steady frame is 1,560 and is held apart.
+    (("motor-stick",), 2000),
+    # The servo card draws its arm and grip from coverage; 3,000 catches
+    # that growing.  Its fills move with where the linker puts the font
+    # tables: 8KiB more code in the build, with the same instructions and the
+    # same reads and writes under valgrind, gave 2,902 against 2,844.
+    (("servo",), 3000),
+    # A breath repaints a clipped box and nothing else; 1,000 catches one
+    # that repaints more.
+    (("servo-grip",), 1000),
+    # A changed current repaints the CURRENT row's value, the line and the
+    # plot beside the grip, each clipped; 4,000 catches a changed digit that
+    # repaints the card.
+    (("servo-current",), 4000),
+    # A new angle on RUDDER repaints the readout, the state lines and the
+    # side view's flap in the boxes of its old and new place; 4,800 catches
+    # one that repaints the side view or the card whole.  The mode's fills
+    # move by some 350 with where the linker puts data the frame does not
+    # touch: a build of the same frame with the same instructions and the
+    # same reads and writes gave 4,251 and 4,602, every difference a D1 write
+    # miss of gfx_fill_rect.
+    (("servo-rudder",), 4800),
+    # TEST shows neither the arm nor the angle; 1,000 catches a moving arm or
+    # a new reading that repaints the page.
+    (("servo-test",), 1000),
+    # A reading costs at most 700 fills; 1,000 catches a whole page
+    # (16,000+).
+    (("servo-kst", "servo-hitec", "wifi-idle", "imu", "imu-hold",
+      "balance-node"), 1000),
+    # The screen guide caches its dock and draws its badges and corner
+    # brackets every frame, about 370 fills on the menu; 1,000 catches marks
+    # that draw more, such as a full outline (about 4,400).
+    (("overview-guide",), 1000),
+    # The M5Stack Dial's focus ring keeps the pixels under it: a move puts
+    # back one 2px ring and draws another, about 1,060 fills on the menu; a
+    # move that repaints a tile costs several thousand.
+    (("overview-focus",), 1300),
+    # The SIMULATION watermark.
+    (("balance-sim", "settings-sim", "battery-sim"), 3600),
+    # A theme change or a change of the SIMULATED flag invalidates every
+    # screen, which costs one full repaint; 72,000 catches that growing.
+    (("analyser-chrome", "balance-chrome", "battery-chrome",
+      "motor-stick-chrome", "logs-chrome", "settings-chrome",
+      "settings-list-chrome", "picker-chrome", "supply-chrome",
+      "wifi-chrome", "motor-wire-chrome"), 72000),
+    # A key typed on the Wi-Fi keyboard repaints the whole WI-FI screen,
+    # about 37,100 fills; 42,000 catches a key that repaints more.
+    (("wifi-keys",), 42000),
+]
+# The modes no ceiling holds.  The bench frame and the frames beside it
+# (frame, frame-idle, held, sim, throttle, chrome, supply): a frame per 20Hz
+# sample needs the effective PSRAM bandwidth, which is not measured
+# (PROBE_CLEAR_US).  clear, vlines and hlines are the model's own yardsticks.
+# --check holds their fills to the table in the docs, as every mode's.
+NO_CEILING = ("frame", "frame-idle", "held", "sim", "throttle", "chrome",
+              "supply", "clear", "vlines", "hlines")
 
 # The L1 data cache: MAX_L1_DCACHE_SIZE, MAX_L1_DCACHE_WAY and
 # MIN_L1_DCACHE_LINE_SIZE in ESP-IDF's esp32p4/rom/cache.h.
@@ -505,6 +583,30 @@ def check_bench(clear_us: float | None) -> int:
     return rc
 
 
+def ceiling_problems(fills: dict[str, int],
+                     ceilings: list[tuple[tuple[str, ...], int]]
+                     ) -> list[str]:
+    """Hold the measured fills to the ceilings.
+
+    Args:
+        fills: {mode: L2 fills per frame} as measured.
+        ceilings: (modes, ceiling) rows, as CEILINGS.
+
+    Returns:
+        One line per mode over its ceiling, and one per mode of @p ceilings
+        that was not measured.
+    """
+    out = []
+    for modes, ceiling in ceilings:
+        for mode in modes:
+            if mode not in fills:
+                out.append(f"{mode} has a ceiling and was not measured")
+            elif fills[mode] > ceiling:
+                out.append(f"{mode}: {fills[mode]:,} cache-line fills per "
+                           f"frame exceeds the {ceiling:,} ceiling")
+    return out
+
+
 def panel_size() -> tuple[int, int]:
     """Read the panel size the renderer draws.
 
@@ -572,7 +674,11 @@ def main() -> int:
                     help=f"subset of {', '.join(MODES)}")
     ap.add_argument("--max-lines", type=int, metavar="N",
                     help="fail if any measured mode exceeds N cache-line "
-                         "fills per frame (CI regression guard)")
+                         "fills per frame")
+    ap.add_argument("--check", action="store_true",
+                    help="measure every mode once; fail if one exceeds its "
+                         "ceiling in CEILINGS or if --check-doc would fail "
+                         "(CI regression guard)")
     ap.add_argument("--update-doc", action="store_true",
                     help="write the measured table into docs/Performance.md")
     ap.add_argument("--check-doc", action="store_true",
@@ -580,11 +686,12 @@ def main() -> int:
                          "measured table or with the profile")
     args = ap.parse_args()
     modes = args.modes or MODES
+    docs = args.update_doc or args.check_doc or args.check
     # The doc shows every mode, so touching it means measuring every mode.
-    if (args.update_doc or args.check_doc) and args.modes:
-        sys.exit("--update-doc/--check-doc measure every mode; drop the "
-                 "mode arguments")
-    if args.update_doc or args.check_doc:
+    if docs and args.modes:
+        sys.exit("--check/--update-doc/--check-doc measure every mode; drop "
+                 "the mode arguments")
+    if docs:
         size = panel_size()
         if size != CANVAS:
             print(f"the profile models {CANVAS[0]} x {CANVAS[1]} px; the "
@@ -620,11 +727,22 @@ def main() -> int:
           "every 300 frames,\nand the table of the board in "
           "docs/Performance.md.")
 
-    if args.update_doc or args.check_doc:
-        rc = splice_docs(doc_block(printed), write=args.update_doc)
+    rc = 0
+    if args.check:
+        over = ceiling_problems(dict(per_mode), CEILINGS)
+        for p in over:
+            print(f"FAIL: {p}", file=sys.stderr)
+        if over:
+            rc = 1
+        else:
+            held = sum(len(group) for group, _ in CEILINGS)
+            print(f"\nOK: {held} of {len(MODES)} modes held to a ceiling, "
+                  "none exceeds it")
+    if docs:
+        rc = max(rc, splice_docs(doc_block(printed), write=args.update_doc))
         rc = max(rc, check_bench(PROBE_CLEAR_US))
-        if rc:
-            return rc
+    if rc:
+        return rc
 
     if args.max_lines is not None:
         if worst > args.max_lines:

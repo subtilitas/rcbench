@@ -1,0 +1,32 @@
+rcbench plane, format 1
+# The goals of a group hold for all its surfaces, left and right.
+# up_left_deg: up, on a rudder to the left; the angle is positive there.
+# at_1000us: the throw a pulse of 1000us gives, up or down.
+# After an edit by hand delete the line checksum.
+type,aerobatics
+target,bench
+ailerons,2
+elevators,2
+rudders,2
+others,4
+run,limit_run
+batch,012
+group,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,length_mm
+ailerons,20.0,10.0,10,0.5,
+elevators,,,,,
+rudders,20.2,10.2,12,0.7,40
+position,name,servo,port,supply_v,axis,sign,at_1000us,state,run
+aileron_l1,,GOLD-00000,P1,,x,+,up,open,
+aileron_l2,,GOLD-00001,P2,4.9,y,+,up,passed,limit run_001.csv
+aileron_r2,,GOLD-00002,P3,5.0,x,-,up,failed,limit run_002.csv
+aileron_r1,,GOLD-00003,P4,,y,-,up,skipped,limit run_003.csv
+elevator_1,,GOLD-00004,,5.2,x,+,down,open,
+elevator_2,,GOLD-00005,,5.3,y,+,down,passed,limit run_005.csv
+other_1,own name 6,GOLD-00006,,,,,,failed,limit run_006.csv
+other_2,own name 7,GOLD-00007,,5.5,,,,skipped,limit run_007.csv
+other_3,own name 8,GOLD-00008,,5.6,,,,open,
+other_4,own name 9,GOLD-00009,,,,,,passed,limit run_009.csv
+rudder_1,,GOLD-00010,,5.8,x,-,up,failed,limit run_010.csv
+rudder_2,,GOLD-00011,,5.9,y,-,up,skipped,limit run_011.csv
+end
+checksum,70784302

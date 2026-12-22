@@ -2302,19 +2302,25 @@ const safety: Catalogue['safety'] = [
     src: guide('safety'),
   },
   {
-    text: t('<b>STOP</b> switches the bench to SAFE, switches the PD mini output off, and latches until the next ARM. Switching to ARMED takes a 2s hold on ARM; switching to SAFE takes a press; leaving a bench screen switches to SAFE.', '<b>STOP</b> schaltet den Prüfstand auf SAFE, schaltet den Ausgang des PD mini ab und rastet bis zum nächsten ARM ein. Auf ARMED schalten: ARM 2s halten. Auf SAFE schalten: kurz tippen. Auch das Verlassen einer Prüfstandsseite schaltet auf SAFE.'),
-    src: guide('safety'),
+    text: t(
+      '<b>STOP</b> switches the bench to SAFE and every output off, the PD mini output and the carrier\'s 5V for the programming ports included, and latches. A 2s hold on STOP resets it; ARM then takes its own 2s hold. A restart of the panel clears the latch. Leaving MOTOR & ESC or SERVO also switches to SAFE.',
+      '<b>STOP</b> schaltet auf SAFE und jeden Ausgang ab, auch PD mini und Programmier-5V des Carriers, und rastet ein. STOP 2s halten setzt zurück; ARM braucht danach sein eigenes 2s-Halten. Ein Panel-Neustart löst die Verriegelung. Verlassen von MOTOR & ESC oder SERVO schaltet ebenfalls auf SAFE.',
+    ),
+    src: repo('docs/Stop.md', 20, 'OUTPUT ON, PROG 5V ON, a test or a limit run start are refused'),
   },
   {
     text: t(
-      '<b>The heartbeat wire is the interlock.</b> The monostable that should back it in hardware is on no board yet, so the firmware at both ends is the whole interlock. An IOmcu that hangs while ARMED is not stopped by anything.',
-      '<b>Der Heartbeat-Draht ist die Verriegelung.</b> Das Monoflop, das ihn in Hardware absichern soll, sitzt noch auf keiner Platine; die Verriegelung ist allein die Firmware beider Platinen. Hängt der IOmcu in ARMED, stoppt ihn nichts.',
+      '<b>The heartbeat wire is the interlock.</b> Without an edge from the panel for 150ms the IOmcu switches to SAFE. If the IOmcu itself hangs, its watchdog resets it after 500ms. Until then PWM outputs repeat their last pulse, and the PD mini output can stay on for up to 3.5s after the reset when its wiring is saved. No hardware monostable backs this on the bench boards.',
+      '<b>Der Heartbeat-Draht ist die Verriegelung.</b> Bleibt die Flanke vom Panel 150ms aus, schaltet der IOmcu auf SAFE. Hängt der IOmcu, setzt ihn sein Watchdog nach 500ms zurück. Bis dahin wiederholen PWM-Ausgänge ihren letzten Puls; der PD-mini-Ausgang kann danach bis zu 3,5s an bleiben, wenn seine Anschlüsse gespeichert sind. Am Prüfstand sichert das kein Monoflop ab.',
     ),
-    src: guide('safety'),
+    src: repo('docs/Safety.md', 519, 'The monostable is on the carriers of the remote servo node'),
   },
   {
-    text: t('An ARMED bench drives every assigned pin. A pin assigned to SERVO PWM rests at 1500µs, which an ESC can interpret as about half throttle. Assign an ESC only to MOTOR PWM or DShot.', 'Ein Prüfstand in ARMED treibt jeden zugeordneten Pin. Ein Pin mit SERVO PWM ruht bei 1500µs. Ein ESC kann das als etwa Halbgas interpretieren. Ordne einem ESC deshalb nur MOTOR PWM oder DShot zu.'),
-    src: guide('safety'),
+    text: t(
+      '<b>ARM drives the outputs of its screen:</b> MOTOR & ESC the throttle outputs, SERVO the servo outputs. Every pin of an armed role is driven, also without a command. A pin on SERVO PWM rests at 1500µs, which an ESC can take as about half throttle. Assign an ESC only to MOTOR PWM or DShot.',
+      '<b>ARM treibt die Ausgänge seines Bildschirms:</b> MOTOR & ESC die Gas-Ausgänge, SERVO die Servo-Ausgänge. Jeder Pin einer Rolle in ARMED wird getrieben, auch ohne Kommando. Ein Pin mit SERVO PWM ruht bei 1500µs; ein ESC kann das als Halbgas deuten. Ordne einem ESC nur MOTOR PWM oder DShot zu.',
+    ),
+    src: repo('docs/Safety.md', 1296, 'A bench in ARMED drives every bound pin of the roles it armed'),
   },
 ];
 
