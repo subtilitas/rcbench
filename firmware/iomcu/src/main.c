@@ -39,6 +39,7 @@
 #include "dshot.h"
 #include "flash_gate.h"
 #include "loop_watch.h"
+#include "out_store_verify.h"
 #include "out_bind.h"
 #include "rcbench_version.h"
 #include "out_stage.h"
@@ -1229,6 +1230,18 @@ int main(void)
                       "not stop within %u ms; tried again in %u ms\n",
                       (unsigned)OUT_STORE_LOCKOUT_MS,
                       (unsigned)OUT_STORE_REFUSED_WAIT_MS);
+            break;
+        case OUT_STORE_BAD:
+            IOMCU_SAY("rcbench-iomcu: output store read back wrong, the "
+                      "save is tried again\n");
+            break;
+        case OUT_STORE_FAILED:
+            /* STATUS says so (status_gate()).  Supply wiring this save
+             * carried stays unattached and its ON refused: a restart would
+             * not find the module to switch it off. */
+            IOMCU_SAY("rcbench-iomcu: outputs NOT saved, the flash read "
+                      "back wrong %u times; the set-up runs from RAM\n",
+                      (unsigned)OUT_STORE_TRIES);
             break;
         case OUT_STORE_IDLE:
         default:

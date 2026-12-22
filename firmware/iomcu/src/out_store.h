@@ -211,7 +211,13 @@ typedef enum {
     /** Core 1 did not stop within OUT_STORE_LOCKOUT_MS: nothing was
      *  written, the save stays asked for, and no window is tried for
      *  OUT_STORE_REFUSED_WAIT_MS. */
-    OUT_STORE_REFUSED
+    OUT_STORE_REFUSED,
+    /** The erase or the record read back wrong: the save stays asked for
+     *  and is tried again on a later pass (out_store_verify.h). */
+    OUT_STORE_BAD,
+    /** As OUT_STORE_BAD with no attempt left: the save is given up, the
+     *  record before it stays the live one, and out_store_failed() is true. */
+    OUT_STORE_FAILED
 } out_store_step_t;
 
 /**
@@ -257,6 +263,17 @@ bool out_store_reclaim(bool driving, uint32_t quiet_ms);
  * @return True while a save is pending.
  */
 bool out_store_pending(void);
+
+/**
+ * @brief Whether the last save that ended has failed: the flash did not
+ *        hold what was written, OUT_STORE_TRIES times.
+ *
+ * STATUS carries it as LINK_FAULT_STORE_OFF.  The configuration runs on
+ * from RAM.
+ *
+ * @return True until a later save is good or asks for what the flash holds.
+ */
+bool out_store_failed(void);
 
 /**
  * @brief How long the last sector erase held interrupts off, in microseconds.

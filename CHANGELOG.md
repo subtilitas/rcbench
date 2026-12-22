@@ -14,6 +14,10 @@ history is in git.
   `BENCH/RCBENCH.LOG` at the first mounted card. After a panic, a watchdog reset or a drop of
   its supply voltage the alert band says so
   ([A start in the fault log](docs/Screens.md#a-start-in-the-fault-log)).
+- The IOmcu reads back every save of its outputs and set-ups and compares it. A wrong record
+  is written again, 3 attempts in all; then the save has failed, FAULT 40 (`STORE_OFF`) shows
+  with its alert, and the binding in use stays in force. It counted as saved, and a restart
+  brought back the binding before it ([A save that fails](docs/Link.md#a-save-that-fails)).
 - LIMIT RUN and RUDDER AUTO move the servo by a ramp, the larger half of PULSE
   MIN to MAX in 1.0s and at most 500us in 1.0s (350us on HELI TAIL 760, 100us on
   NARROW 760), on the

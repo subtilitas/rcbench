@@ -693,6 +693,27 @@ the binding over both halves, a 4.40 panel against a 4.41 IOmcu and the
 reverse; `test_outstore` reads a version 8 record back and saves it as
 version 9.
 
+### A save that fails
+
+The IOmcu reads back every sector it erases for a save and every record it
+programs, and compares the bytes (`shared/outputs/include/out_store_verify.h`).
+A save has 3 attempts, each on a pass of its own while nothing drives; a
+sector that is not all 0xFF after its erase and a record that differs from
+what was written each use one, and a wrong record is skipped for the next
+slot. After the third:
+
+- the IOmcu sets fault bit 6 (`STORE_OFF`), and the panel's alert band says
+  `IOmcu storage unavailable. Settings will be lost at restart.`
+- the binding in use stays in force from RAM, and the record saved before
+  stays the live one in flash: a restart brings that one back;
+- new PD mini wiring in the failed save stays unattached and its ON is
+  refused with NOT_ARMED, because a restarted IOmcu would not find the
+  module to switch it off.
+
+The next save starts with 3 new attempts. A good one clears the bit, and so
+does a return to the set-up the flash holds. `test_out_store_verify` holds the rule. How
+often a save fails on the module's flash is not measured.
+
 ### Reads of at most 16 registers
 
 A reply arrives as back-to-back frames, and the panel's TWAI controller keeps
@@ -1438,7 +1459,8 @@ Faults bitmap: bit 0 link silent, bit 1 overcurrent, bit 2 over-temperature,
 bit 3 stall, bit 4 heartbeat stopped, bit 5 protocol version mismatch, bit 6
 the IOmcu's flash store is off for this boot (since 4.7): its second
 core did not register for the flash lock-out, so nothing is saved and
-set-ups written over the link run from RAM until a restart, bit 7 the
+set-ups written over the link run from RAM until a restart, or the last
+save failed ([A save that fails](#a-save-that-fails)), bit 7 the
 IOmcu's own watchdog restarted it (since 4.39): core 0 did not pass its
 main loop for 500ms, the restart released every output, and the bit is set
 from the start after it until a CLEAR
@@ -1448,7 +1470,8 @@ is older than the RP2350 A4 stepping and the IOmcu drives nothing
 ([The chip's stepping](#the-chips-stepping)); set from the start until a
 restart. On board 3 bit 1 stands for POWER's `TRIPPED` bits 0 to 9 and 11
 and bit 2 for its bit 10, while they are set. Faults
-are sticky until read and cleared; bit 6 stays set until a restart. Bit 0 needs the link to have carried at
+are sticky until read and cleared; bit 6 stays set until a restart, or after
+a failed save until one is good. Bit 0 needs the link to have carried at
 least one request before it can be set: the IOmcu is awake before the
 panel polls, and the wait for the first one is not silence.
 

@@ -753,6 +753,30 @@ leerem Speicher.
 mit 4.41 und umgekehrt; `test_outstore` liest einen Satz der Version 8
 zurück und speichert ihn als Version 9.
 
+### Ein Speichern, das scheitert
+
+Der IOmcu liest jeden Sektor, den er für ein Speichern löscht, und jeden
+Satz, den er programmiert, zurück und vergleicht die Bytes
+(`shared/outputs/include/out_store_verify.h`). Ein Speichern hat 3 Versuche,
+jeden in einem eigenen Durchlauf, während nichts angesteuert wird. Ein
+Sektor, der nach dem Löschen nicht ganz 0xFF ist, und ein Satz, der vom
+Geschriebenen abweicht, verbrauchen je einen; ein falscher Satz wird
+übersprungen, der nächste Versuch nimmt den nächsten Slot. Nach dem dritten:
+
+- setzt der IOmcu Fault-Bit 6 (`STORE_OFF`), und das Alarmband des Panels
+  zeigt `IOmcu-Speicher nicht verfügbar. Einstellungen gehen beim Neustart
+  verloren.`
+- bleibt die laufende Bindung aus dem RAM in Kraft und der zuvor
+  gespeicherte Satz der gültige im Flash: Ein Neustart bringt diesen zurück;
+- bleibt eine neue Verdrahtung des PD mini aus diesem Speichern unverbunden
+  und ihr ON wird mit NOT_ARMED abgelehnt, weil ein neu gestarteter IOmcu
+  das Modul zum Ausschalten nicht fände.
+
+Das nächste Speichern beginnt mit 3 neuen Versuchen. Ein gutes löscht das
+Bit, ebenso die Rückkehr zu der Konfiguration, die im Flash steht. `test_out_store_verify`
+prüft die Regel. Wie oft ein Speichern auf dem Flash des Moduls scheitert,
+ist nicht gemessen.
+
 ### Lesen von höchstens 16 Registern
 
 Die Frames einer Antwort kommen direkt hintereinander, und der TWAI-Controller
@@ -1564,7 +1588,9 @@ Stall, Bit 4 Heartbeat ausgeblieben, Bit 5 Protokollversion abweichend,
 Bit 6 der Flash-Speicher des IOmcu ist für diesen Start aus (seit
 4.7): sein zweiter Core hat sich nicht für die Flash-Sperre angemeldet,
 also wird nichts gespeichert, und über den Link geschriebene
-Konfigurationen laufen bis zu einem Neustart aus dem RAM, Bit 7 der
+Konfigurationen laufen bis zu einem Neustart aus dem RAM, oder das letzte
+Speichern ist gescheitert
+([Ein Speichern, das scheitert](#ein-speichern-das-scheitert)), Bit 7 der
 eigene Watchdog des IOmcu hat ihn neu gestartet (seit 4.39): Core 0 hat
 seine Hauptschleife 500ms nicht durchlaufen, der Neustart hat jeden Ausgang
 freigegeben, und das Bit ist vom Start danach bis zu einem CLEAR gesetzt
@@ -1576,7 +1602,8 @@ Start bis zu einem Neustart gesetzt. Auf Board 3 steht Bit 1 für die Bits
 0 bis 9 und 11 von TRIPPED der Page POWER und Bit 2 für ihr Bit 10,
 solange sie gesetzt sind.
 Faults bleiben gesetzt, bis sie gelesen und gelöscht werden; Bit 6 bleibt
-bis zu einem Neustart gesetzt. Bit 0 setzt
+bis zu einem Neustart gesetzt, nach einem gescheiterten Speichern bis zu
+einem guten. Bit 0 setzt
 voraus, dass über den Link mindestens eine Anfrage gelaufen ist: der
 IOmcu ist wach, bevor das Panel pollt, und das Warten auf die erste
 Anfrage ist keine Stille.

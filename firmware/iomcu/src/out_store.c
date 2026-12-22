@@ -19,6 +19,7 @@
 
 #include "out_store_map.h"
 #include "out_store_range.h"
+#include "out_store_verify.h"
 
 /**
  * @brief Where it goes: the data partition "store" of partitions.json, two
@@ -137,6 +138,8 @@ static out_store_t s_want; /**< the configuration the pending save writes */
 static bool        s_have_saved;  /**< s_saved holds a configuration */
 static out_store_t s_saved;       /**< the last one written or read */
 static uint8_t     s_last_record; /**< the slot of the live record */
+static out_store_save_t s_save;   /**< the pending save's attempts, and
+                                       whether the last save failed */
 
 /**
  * @brief How long the last erase and the last program each took, with
@@ -535,20 +538,40 @@ void out_store_save(const out_store_t *cfg, uint32_t now_ms)
      * pin. */
     if (s_have_saved && memcmp(&s_saved, cfg, sizeof(*cfg)) == 0) {
         s_pending = false;
+        out_store_save_kept(&s_save);
         return;
     }
     s_want = *cfg;
+    out_store_save_asked(&s_save);
     s_asked_ms = now_ms;
     s_pending = true;
 }
 
 bool out_store_pending(void) { return s_pending; }
 
+bool out_store_failed(void) { return s_save.failed; }
+
 uint32_t out_store_last_erase_us(void) { return s_last_erase_us; }
 
 uint32_t out_store_last_program_us(void) { return s_last_program_us; }
 
 uint8_t out_store_last_record(void) { return s_last_record; }
+
+/**
+ * @brief What a pass whose read-back was not good returns, and the save no
+ *        longer waited for once no attempt is left.
+ *
+ * @param v  The verdict, OUT_STORE_SAVE_AGAIN or OUT_STORE_SAVE_FAILED.
+ * @return OUT_STORE_BAD or OUT_STORE_FAILED.
+ */
+static out_store_step_t attempt_lost(out_store_verdict_t v)
+{
+    if (v != OUT_STORE_SAVE_FAILED) {
+        return OUT_STORE_BAD;
+    }
+    s_pending = false;
+    return OUT_STORE_FAILED;
+}
 
 out_store_step_t out_store_tick(bool driving, uint32_t quiet_ms,
                                 uint32_t now_ms)
@@ -592,14 +615,33 @@ out_store_step_t out_store_tick(bool driving, uint32_t quiet_ms,
      * rather than one window meeting them once.
      */
     if (w.erase_first) {
-        return erase_sector(w.erase_sector, &s_last_erase_us)
-                   ? OUT_STORE_ERASED : OUT_STORE_REFUSED;
+        if (!erase_sector(w.erase_sector, &s_last_erase_us)) {
+            return OUT_STORE_REFUSED;
+        }
+        /* A sector that did not erase uses an attempt: without that the
+         * plan above would ask for the same erase on every pass. */
+        const bool erased =
+            out_store_erased(slot_at((uint8_t)(w.erase_sector * STORE_RECORDS),
+                                     STORE_SLOT_BYTES), FLASH_SECTOR_SIZE);
+        const out_store_verdict_t v = out_store_save_erased(&s_save, erased);
+        return erased ? OUT_STORE_ERASED : attempt_lost(v);
     }
 
     (void)out_store_rec_build(s_page.bytes, sizeof(s_page.bytes),
                               OUT_STORE_VERSION, w.seq, &s_want);
     if (!program_record(w.at, &s_last_program_us)) {
         return OUT_STORE_REFUSED;   /* still pending; nothing changed */
+    }
+    /* Read back after the window, with interrupts on: the flash's program
+     * says nothing about its outcome. */
+    const out_store_verdict_t v = out_store_save_wrote(
+        &s_save, out_store_verify(s_page.bytes, slot_at(w.at, STORE_SLOT_BYTES),
+                                  STORE_SLOT_BYTES));
+    if (v != OUT_STORE_SAVE_DONE) {
+        /* The record before stays the live one.  What this slot holds is
+         * not known, so the next save is written whatever it asks for. */
+        s_have_saved = false;
+        return attempt_lost(v);
     }
     s_last_record = w.at;
     s_keep_sector = -1;        /* the layout before is superseded */

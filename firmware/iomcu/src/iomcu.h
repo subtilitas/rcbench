@@ -1705,7 +1705,7 @@ uint8_t thru_stat_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
  *
  * The state and the link and heartbeat
  * bits are the gate's (safety_gate_status()); the arm latch is on neither.
- * STORE_OFF is the flash store's and WATCHDOG the loop watch's.
+ * STORE_OFF is the flash store's, off for this boot or its last save failed, and WATCHDOG the loop watch's.
  *
  * @param s  The state whose STATUS registers are updated.
  */
@@ -1714,7 +1714,7 @@ static inline void status_gate(iomcu_state_t *s)
     uint16_t faults = 0;
     safety_gate_status(&s_beat, &s_dev, s->control,
                        &s->status[LINK_ST_STATE], &faults);
-    if (out_store_is_off()) {
+    if (out_store_is_off() || out_store_failed()) {
         faults |= (uint16_t)LINK_FAULT_STORE_OFF;
     }
     /* A restart by the loop's watchdog, until a CLEAR (loop_watch.h). */
