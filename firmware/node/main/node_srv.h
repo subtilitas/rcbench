@@ -11,8 +11,12 @@
  * every 2ms while the task runs.
  *
  * The panel's operations reach `srv` through node_srv_post_*(), callable
- * from any task: a queue for KEEPALIVE, THROTTLE, ARM and SAFE, and a flag
- * for STOP that no full queue can drop.
+ * from any task: a queue for KEEPALIVE, ARM, RUN, ACCEPT, the card's hold
+ * and ON; counts for STOP and SAFE and bits for OFF, which no full queue
+ * can drop (node_srv_evq.h).  A STOP or SAFE goes before everything posted
+ * before it (node_srv_pump.h).  THROTTLE has a mailbox of its own that
+ * keeps the newest (node_srv_subq.h), as the channel operations
+ * (node_srv_chan.h) and the page tunnel (node_srv_tunq.h) have theirs.
  *
  * SPDX-License-Identifier: MIT
  */

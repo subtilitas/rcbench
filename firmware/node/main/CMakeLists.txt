@@ -27,14 +27,14 @@ if(CONFIG_RCNODE_ROLE_SERVO)
     # (node_srv_menu.h, node_srv_uiset.h); the splash (node_srv_spl.h) and
     # the screen parts the nodes share (node_ui.h); RESTART's judgement and gate
     # (node_srv_rst.h); the panel's operations on their way to the pump
-    # (node_srv_evq.h).
+    # (node_srv_evq.h) and the order it takes them in (node_srv_pump.h).
     list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
                      node_srv_policy.c node_srv_poll.c node_srv_bind.c
                      node_srv_view.c node_srv_draw.c node_srv_touch.c node_srv_rail.c node_srv_pw.c
                      node_srv_disp.c node_srv_frame.c node_srv_stream.c node_srv_ask.c node_srv_grant.c node_srv_win.c
                      node_srv_chan.c node_srv_tun.c node_srv_tunq.c
                      node_srv_thr.c node_srv_sub.c node_srv_subq.c
-                     node_srv_stall.c node_srv_stallq.c node_srv_evq.c
+                     node_srv_stall.c node_srv_stallq.c node_srv_evq.c node_srv_pump.c
                      node_srv_bond.c node_srv_bsec.c node_srv_bscr.c
                      node_srv_menu.c node_srv_uiset.c node_srv_rst.c node_srv_spl.c
                      node_ui.c)

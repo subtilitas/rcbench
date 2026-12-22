@@ -33,7 +33,9 @@
  * an OFF).  POWER and SUPPLY are read again after each write.
  *
  * The panel's operations (node_srv_post_*()) reach the pump through
- * node_srv_evq.c's queue and flags.
+ * node_srv_evq.c's queue and counts, in node_srv_pump.c's order: a STOP or
+ * a SAFE before every operation posted before it, which is dropped when it
+ * arms or switches on.
  *
  * The central's channel stream and operations are node_srv_chan.c's: the
  * pump hands it the link's state (node_srv_chan_pump()), and the task gives
@@ -59,6 +61,7 @@
 #include "node_srv_frame.h"
 #include "node_srv_grant.h"
 #include "node_srv_poll.h"
+#include "node_srv_pump.h"
 #include "node_srv_pw.h"
 #include "node_srv_stream.h"
 #include "node_srv_rst.h"
@@ -132,6 +135,7 @@ static uint32_t        s_until;      /**< no retry after this ms: a CMD's deadli
 static uint8_t         s_frame_ev;   /**< NODE_SRV_EV_* since the last RCNODE_T_SRV */
 static uint32_t        s_frame_ms;   /**< when the last RCNODE_T_SRV went */
 static node_srv_ka_gap_t s_ka_gap;   /**< the KEEPALIVE gaps, for RCNODE_T_SRV_PW */
+static node_srv_mark_t s_mark;       /**< the STOPs and SAFEs taken (node_srv_pump.h) */
 static nsx_t           s_rst;        /**< RESTART (node_srv_rst.h) */
 /** @brief The pause before IDENTITY is asked again after a refusal, ms. */
 #define SRV_IDENT_RETRY_MS 500u
@@ -249,6 +253,158 @@ static void grant_ended(bool ended, const char *why)
     }
 }
 
+/** @brief A STOP: the latch, the card and the grant.  @param ask_end
+ *         Receives RCNODE_SEV_* for the next frame. */
+static void pump_stop(uint8_t *ask_end)
+{
+    node_srv_pol_stop(&s_pol, now_ms());
+    *ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_STOP), "STOP");
+    grant_ended(nsg_end(&s_grant, NSG_END_STOP), "STOP");
+}
+
+/** @brief A SAFE: disarmed, the card closed.  @param ask_end
+ *         Receives RCNODE_SEV_* for the next frame. */
+static void pump_safe(uint8_t *ask_end)
+{
+    node_srv_pol_safe(&s_pol);
+    *ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_SAFE), "SAFE");
+}
+
+/** @brief Log an operation nspm_run() dropped.  @param ev It.
+ *  @param why What came after it. */
+static void pump_dropped(const srv_ev_t *ev, nspm_late_t why)
+{
+    ESP_LOGW(NODE_TAG, "srv: operation %u dropped: a %s came after it",
+             (unsigned)ev->kind, why == NSPM_STOPPED ? "STOP" : "SAFE");
+}
+
+/**
+ * @brief An operation of the panel or the screen into the policy, the card
+ *        and the switch.
+ * @param ask_end Receives RCNODE_SEV_* for the next frame.
+ * @param ev      The operation.
+ */
+static void pump_event(uint8_t *ask_end, const srv_ev_t *ev)
+{
+    const uint32_t now = now_ms();
+    if (nsx_refuses(&s_rst, ev->kind)) {
+        ESP_LOGW(NODE_TAG, "srv: operation %u refused: the node is restarting",
+                 (unsigned)ev->kind);
+        return;
+    }
+    switch (ev->kind) {
+    case EV_RESTART: {
+        /* The events before this one moved the policy, the card and
+         * the switch: the view takes them before it is judged. */
+        taskENTER_CRITICAL(&s_view_mux);
+        s_view.pol = s_pol;
+        s_view.ask = s_ask;
+        taskEXIT_CRITICAL(&s_view_mux);
+        pw_sync();
+        const nss_rs_t why = nsx_take(&s_rst, &s_view, nsp_busy(&s_pw), now);
+        if (why != NSS_RS_OK) {
+            ESP_LOGW(NODE_TAG, "srv: RESTART refused: %s", nss_restart_why(why));
+            break;
+        }
+        ESP_LOGW(NODE_TAG, "srv: RESTART taken: the rail and every port off first");
+        nsp_post_off(&s_pw, (uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+        break;
+    }
+    case EV_KA:
+        node_srv_pol_keepalive(&s_pol, ev->ms, ev->value != 0u);
+        node_srv_ka_gap_take(&s_ka_gap, ev->ms);
+        break;
+    case EV_ARM: {
+        /* A bond at the write and still at the pump, with APP MODE on,
+         * arms at once; every other ARM waits for the card's 2s hold.
+         * An ARM outside a run never uses the run's grant. */
+        bool bonded_now = false;
+        bool app_mode = false;
+        node_srv_bsec_flags(&bonded_now, &app_mode);
+        const bool was_on = s_grant.on;
+        node_srv_arm_why_t why = NODE_SRV_ARM_OK;
+        const nsg_arm_t r = nsg_arm(&s_grant, &s_ask, &s_pol, ev->value,
+                                    ev->addr, ev->bonded && bonded_now,
+                                    app_mode, now, &why);
+        grant_ended(was_on, "ARM");
+        ESP_LOGI(NODE_TAG, "srv: ARM 0x%04X from %02X:%02X:%02X:%02X:%02X:%02X"
+                 " (%s, APP MODE %s): %s (%d %s), card %u", (unsigned)ev->value,
+                 ev->addr[5], ev->addr[4], ev->addr[3], ev->addr[2], ev->addr[1],
+                 ev->addr[0], ev->bonded && bonded_now ? "bonded" : "not bonded",
+                 app_mode ? "ON" : "OFF",
+                 r == NSG_ARM_CARD ? "the card waits for the hold"
+                 : r == NSG_ARM_TAKEN ? "taken without the card" : "refused",
+                 (int)why, node_srv_arm_why_name((uint8_t)why), (unsigned)s_ask.seq);
+        if (r == NSG_ARM_REFUSED) {
+            *ask_end |= RCNODE_SEV_ARM_FAILED;
+        }
+        break;
+    }
+    case EV_ACCEPT:
+        /* Accepts nothing: the card waits for the 2s hold on the glass. */
+        grant_ended(nsg_end(&s_grant, NSG_END_OTHER), "ACCEPT");
+        nsa_request_accept(&s_ask, ev->addr, now);
+        ESP_LOGI(NODE_TAG, "srv: ACCEPT: card %u waits for the hold", (unsigned)s_ask.seq);
+        break;
+    case EV_RUN: {
+        bool carded = false;
+        const node_srv_arm_why_t why = nsg_run(&s_grant, &s_ask, &s_pol,
+                                               ev->value, ev->addr, now, &carded);
+        if (carded) {
+            ESP_LOGI(NODE_TAG, "srv: RUN ARM 0x%04X: card %u waits for the hold",
+                     (unsigned)ev->value, (unsigned)s_ask.seq);
+        } else {
+            ESP_LOGI(NODE_TAG, "srv: RUN ARM 0x%04X under the grant %s (%d %s)",
+                     (unsigned)ev->value,
+                     why == NODE_SRV_ARM_OK ? "taken" : "refused", (int)why,
+                     node_srv_arm_why_name((uint8_t)why));
+            if (why != NODE_SRV_ARM_OK) {
+                *ask_end |= RCNODE_SEV_ARM_FAILED;
+            }
+        }
+        break;
+    }
+    case EV_RUN_END:
+        grant_ended(nsg_end(&s_grant, NSG_END_RUN), "RUN end");
+        break;
+    case EV_ASK_HOLD: {
+        const node_srv_arm_why_t why =
+            nsg_hold(&s_grant, &s_ask, &s_pol, (uint8_t)ev->value, now);
+        ESP_LOGI(NODE_TAG, "srv: card %u held: ARM 0x%04X %s (%d %s)",
+                 (unsigned)ev->value, (unsigned)s_ask.roles,
+                 why == NODE_SRV_ARM_OK ? "taken" : "refused", (int)why,
+                 node_srv_arm_why_name((uint8_t)why));
+        if (why != NODE_SRV_ARM_OK) {
+            *ask_end |= RCNODE_SEV_ASK_END | RCNODE_SEV_ARM_FAILED;
+        }
+        break;
+    }
+    case EV_ASK_RELEASE:
+        if (s_ask.seq == (uint8_t)ev->value) {
+            *ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_RELEASED), "released");
+        }
+        break;
+    case EV_PW_ON:
+    case EV_PW_ON_BLE: {
+        /* A central's ON (SRV_POWER, after the 2s hold on its own
+         * screen) is judged as the screen's. */
+        node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
+        if (ev->kind == EV_PW_ON_BLE) {
+            /* Only the card accepts a central: the console's source
+             * never does, while it stands or after. */
+            why = node_srv_ble_on_why(why, s_pol.card);
+        }
+        ESP_LOGI(NODE_TAG, "srv: %s ON 0x%04X %s (%d)",
+                 ev->kind == EV_PW_ON ? "screen" : "central", (unsigned)ev->value,
+                 why == NODE_SRV_PW_OK ? "taken" : "refused", (int)why);
+        nsp_post_on(&s_pw, ev->value, why);
+        break;
+    }
+    default:
+        break;
+    }
+}
+
 /**
  * @brief The pump: the panel's operations into the policy, its step, the
  *        heartbeat and the RUN pulse.  Runs at least every 2ms while the
@@ -256,143 +412,13 @@ static void grant_ended(bool ended, const char *why)
  */
 static void pump(void)
 {
-    uint32_t now = now_ms();
     uint8_t ask_end = 0u;
-    const bool stop = node_srv_evq_stop_take();
-    if (stop) {
-        node_srv_pol_stop(&s_pol, now);
-        ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_STOP), "STOP");
-        grant_ended(nsg_end(&s_grant, NSG_END_STOP), "STOP");
-    }
     /* An OFF on the press: owed at once, every read gives way. */
-    const unsigned off = node_srv_evq_off_take();
-    if (off != 0u) {
-        nsp_post_off(&s_pw, (uint16_t)off);
-    }
-    srv_ev_t ev;
-    while (node_srv_evq_take(&ev)) {
-        if (nsx_refuses(&s_rst, ev.kind)) {
-            ESP_LOGW(NODE_TAG, "srv: operation %u refused: the node is restarting",
-                     (unsigned)ev.kind);
-            continue;
-        }
-        switch (ev.kind) {
-        case EV_RESTART: {
-            /* The events before this one moved the policy, the card and
-             * the switch: the view takes them before it is judged. */
-            taskENTER_CRITICAL(&s_view_mux);
-            s_view.pol = s_pol;
-            s_view.ask = s_ask;
-            taskEXIT_CRITICAL(&s_view_mux);
-            pw_sync();
-            const nss_rs_t why = nsx_take(&s_rst, &s_view, nsp_busy(&s_pw), now);
-            if (why != NSS_RS_OK) {
-                ESP_LOGW(NODE_TAG, "srv: RESTART refused: %s", nss_restart_why(why));
-                break;
-            }
-            ESP_LOGW(NODE_TAG, "srv: RESTART taken: the rail and every port off first");
-            nsp_post_off(&s_pw, (uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
-            break;
-        }
-        case EV_KA:
-            node_srv_pol_keepalive(&s_pol, ev.ms, ev.value != 0u);
-            node_srv_ka_gap_take(&s_ka_gap, ev.ms);
-            break;
-        case EV_ARM: {
-            /* A bond at the write and still at the pump, with APP MODE on,
-             * arms at once; every other ARM waits for the card's 2s hold.
-             * An ARM outside a run never uses the run's grant. */
-            bool bonded_now = false;
-            bool app_mode = false;
-            node_srv_bsec_flags(&bonded_now, &app_mode);
-            const bool was_on = s_grant.on;
-            node_srv_arm_why_t why = NODE_SRV_ARM_OK;
-            const nsg_arm_t r = nsg_arm(&s_grant, &s_ask, &s_pol, ev.value,
-                                        ev.addr, ev.bonded && bonded_now,
-                                        app_mode, now, &why);
-            grant_ended(was_on, "ARM");
-            ESP_LOGI(NODE_TAG, "srv: ARM 0x%04X from %02X:%02X:%02X:%02X:%02X:%02X"
-                     " (%s, APP MODE %s): %s (%d %s), card %u", (unsigned)ev.value,
-                     ev.addr[5], ev.addr[4], ev.addr[3], ev.addr[2], ev.addr[1],
-                     ev.addr[0], ev.bonded && bonded_now ? "bonded" : "not bonded",
-                     app_mode ? "ON" : "OFF",
-                     r == NSG_ARM_CARD ? "the card waits for the hold"
-                     : r == NSG_ARM_TAKEN ? "taken without the card" : "refused",
-                     (int)why, node_srv_arm_why_name((uint8_t)why), (unsigned)s_ask.seq);
-            if (r == NSG_ARM_REFUSED) {
-                ask_end |= RCNODE_SEV_ARM_FAILED;
-            }
-            break;
-        }
-        case EV_ACCEPT:
-            /* Accepts nothing: the card waits for the 2s hold on the glass. */
-            grant_ended(nsg_end(&s_grant, NSG_END_OTHER), "ACCEPT");
-            nsa_request_accept(&s_ask, ev.addr, now);
-            ESP_LOGI(NODE_TAG, "srv: ACCEPT: card %u waits for the hold", (unsigned)s_ask.seq);
-            break;
-        case EV_RUN: {
-            bool carded = false;
-            const node_srv_arm_why_t why = nsg_run(&s_grant, &s_ask, &s_pol,
-                                                   ev.value, ev.addr, now, &carded);
-            if (carded) {
-                ESP_LOGI(NODE_TAG, "srv: RUN ARM 0x%04X: card %u waits for the hold",
-                         (unsigned)ev.value, (unsigned)s_ask.seq);
-            } else {
-                ESP_LOGI(NODE_TAG, "srv: RUN ARM 0x%04X under the grant %s (%d %s)",
-                         (unsigned)ev.value,
-                         why == NODE_SRV_ARM_OK ? "taken" : "refused", (int)why,
-                         node_srv_arm_why_name((uint8_t)why));
-                if (why != NODE_SRV_ARM_OK) {
-                    ask_end |= RCNODE_SEV_ARM_FAILED;
-                }
-            }
-            break;
-        }
-        case EV_RUN_END:
-            grant_ended(nsg_end(&s_grant, NSG_END_RUN), "RUN end");
-            break;
-        case EV_ASK_HOLD: {
-            const node_srv_arm_why_t why =
-                nsg_hold(&s_grant, &s_ask, &s_pol, (uint8_t)ev.value, now);
-            ESP_LOGI(NODE_TAG, "srv: card %u held: ARM 0x%04X %s (%d %s)",
-                     (unsigned)ev.value, (unsigned)s_ask.roles,
-                     why == NODE_SRV_ARM_OK ? "taken" : "refused", (int)why,
-                     node_srv_arm_why_name((uint8_t)why));
-            if (why != NODE_SRV_ARM_OK) {
-                ask_end |= RCNODE_SEV_ASK_END | RCNODE_SEV_ARM_FAILED;
-            }
-            break;
-        }
-        case EV_ASK_RELEASE:
-            if (s_ask.seq == (uint8_t)ev.value) {
-                ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_RELEASED), "released");
-            }
-            break;
-        case EV_SAFE:
-            node_srv_pol_safe(&s_pol);
-            ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_SAFE), "SAFE");
-            break;
-        case EV_PW_ON:
-        case EV_PW_ON_BLE: {
-            /* A central's ON (SRV_POWER, after the 2s hold on its own
-             * screen) is judged as the screen's. */
-            node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
-            if (ev.kind == EV_PW_ON_BLE) {
-                /* Only the card accepts a central: the console's source
-                 * never does, while it stands or after. */
-                why = node_srv_ble_on_why(why, s_pol.card);
-            }
-            ESP_LOGI(NODE_TAG, "srv: %s ON 0x%04X %s (%d)",
-                     ev.kind == EV_PW_ON ? "screen" : "central", (unsigned)ev.value,
-                     why == NODE_SRV_PW_OK ? "taken" : "refused", (int)why);
-            nsp_post_on(&s_pw, ev.value, why);
-            break;
-        }
-        default:
-            break;
-        }
-    }
-    now = now_ms();
+    nsp_post_off(&s_pw, (uint16_t)node_srv_evq_off_take());
+    static const nspm_ops_t k_ops = { pump_stop, pump_safe, pump_event, pump_dropped,
+                                      &s_grant, &s_pol, &s_pw };
+    const bool stop = nspm_run(&s_mark, &k_ops, &ask_end);
+    const uint32_t now = now_ms();
     /* The console's source stands in for a connected panel: on, it is a
      * link; off, a disconnect. */
     const bool console_ka = atomic_load(&s_console_ka);
@@ -410,7 +436,7 @@ static void pump(void)
          * acceptance of the central ends with the central's link. */
         node_srv_pol_card_lost(&s_pol);
     }
-    node_srv_chan_pump(ble_up, now);
+    node_srv_chan_pump(ble_up, stop, now);
     node_srv_subq_pump(&s_pol, ble_up, s_pol.ble && s_pol.card, now);
     ask_end |= ask_closed(node_srv_stallq_pump(&s_pol, &s_ask, ble_up,
                                                s_pol.ble && s_pol.card), "stall");

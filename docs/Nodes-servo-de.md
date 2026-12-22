@@ -422,13 +422,28 @@ SERVO NODE sendet, SRV_ACCEPT fragt die ANNEHMEN-Karte an
 einem Modulport ([Die Laufreigabe](#die-laufreigabe)), und SRV_TRIP setzt
 die kritische Grenze eines Ports ([Kritische Grenzen](#kritische-grenzen)).
 
+Ein STOP und ein SAFE gehen vor jedem Write, der vor ihnen kam
+(`node_srv_pump.c`). Sie sind Zähler neben der Warteschlange des Tasks `srv`
+mit 16 Plätzen, so wie die AUS Bits neben ihr sind; eine volle Warteschlange
+verliert keines der drei. Ein ARM, RUN, ACCEPT, Kartenhalten oder EIN, das
+vor dem STOP oder dem SAFE kam, wird verworfen: ARM, RUN und Halten bei
+einem STOP mit dem Ereignis ARM gescheitert und arm_why 2, das ACCEPT mit
+dem Ereignis der ARM-Karte (0x40), damit sein Central auf keine Karte
+wartet, das EIN als REFUSED mit why STOP 2 oder, bei einem SAFE, OFF OWED 4.
+Ein EIN, das vor dem Eintreffen des SAFE angenommen wurde, läuft weiter, und
+ein Port oder die Schiene, die eingeschaltet sind, bleiben es: ein SAFE
+schaltet keines von beiden aus. Ein SETMV, SOURCE, TRIP oder CMD, das beim
+Annehmen des STOP wartet, wird wie auf einer gestoppten Verbindung
+beurteilt, auch wenn dem STOP ein ARM folgt. Ein ARM, das nach dem STOP kam,
+wird nach seinen eigenen Regeln beurteilt ([Die ARM-Karte](#die-arm-karte)).
+
 | Write | Bytes | Das Modul tut |
 | --- | --- | --- |
 | SRV_KA (0x13), Flags 0 | 2 | ein KEEPALIVE: LINKED aus STANDALONE; der Heartbeat läuft, solange der IOmcu antwortet und die Verbindung angenommen ist |
 | SRV_KA, `RCNODE_KA_STOP` (0x01) | 2 | ein KEEPALIVE, das STOP hält: keine Flanke, die Aus-Schreibvorgänge |
-| SRV_STOP (0x14) | 1 | STOP, gehalten |
+| SRV_STOP (0x14) | 1 | STOP, gehalten; verwirft ARM, RUN, ACCEPT, Kartenhalten und EIN, die vor ihm kamen |
 | SRV_ARM (0x15) | 3 | öffnet die ARM-Karte mit dem 16-Bit-Wert; nur ihr 2s-Halten am Modul schaltet scharf, außer von einem gebundenen Central bei APP MODE ein, das sofort scharf schaltet ([Die ARM-Karte](#die-arm-karte)) |
-| SRV_SAFE (0x16) | 1 | ARM 0 sofort geschrieben, kein Halten; schließt die ARM-Karte |
+| SRV_SAFE (0x16) | 1 | ARM 0 sofort geschrieben, kein Halten; schließt die ARM-Karte; verwirft ARM, RUN, ACCEPT, Kartenhalten und EIN, die vor ihm kamen |
 | SRV_PWREP (0x17) | 1 | `RCNODE_T_SRV_PW` auf STREAM neben jedem Frame, bis die Verbindung endet |
 | SRV_POWER (0x18) | 4 | Byte 1: 1 EIN, 0 AUS; Bytes 2 und 3: 0x8000 die Schiene oder das Bit eines Ports (0x0001 S1 bis 0x0100 S9). Ein AUS wie das AUS des Bildschirms; ein EIN nach den Regeln des EIN am Bildschirm |
 | SRV_WINREP (0x19) | 2 | Byte 1: die Periode des Stroms in Schritten von 50ms, 1 oder 2; 0 beendet ihn |
@@ -478,7 +493,7 @@ Central als keinen Grund liest.
 | --- | --- | --- |
 | 0 | none | seit dem Neustart oder dem letzten Versuch kein ARM scheiterte |
 | 1 | NO PANEL | keine BLE-Verbindung, kein KEEPALIVE in den letzten 300ms, oder die ARM-Karte vor dem Halten weg war |
-| 2 | STOP | der letzte KEEPALIVE das STOP-Flag trägt |
+| 2 | STOP | der letzte KEEPALIVE das STOP-Flag trägt oder ein STOP nach dem ARM kam, bevor das Modul es annahm |
 | 3 | NO IOMCU | der IOmcu stumm oder verloren ist oder nicht Platine 3 oder 4 mit Link-Protokoll 4.41 oder höher |
 | 4 | ROLES | der ARM-Wert weder alle Rollen noch eine nicht leere Menge aus THROTTLE und SURFACE ist |
 | 5 | OFF OWED | die Aus-Schreibvorgänge nicht alle beantwortet sind |
