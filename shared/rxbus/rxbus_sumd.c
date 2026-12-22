@@ -43,6 +43,7 @@ static bool sumd_byte(rxbus_t *b, uint8_t byte, uint32_t now_us,
     if (out != NULL) {
         memset(out, 0, sizeof(*out));
         out->n = f.n < RXBUS_CH_MAX ? f.n : (uint8_t)RXBUS_CH_MAX;
+        out->n_sent = f.n;
         for (unsigned i = 0u; i < out->n; ++i) {
             out->us[i] = sumd_to_us(f.value[i]);
         }

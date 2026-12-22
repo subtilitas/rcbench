@@ -47,6 +47,10 @@ TEST_CASE(the_gap_and_the_tail_label_follow_the_bus)
     CHECK(rxbus_digital(RXBUS_SBUS));
     CHECK(!rxbus_digital(RXBUS_SUMD));
     CHECK(!rxbus_digital((rxbus_id_t)RXBUS_COUNT));
+    for (unsigned id = 0u; id <= (unsigned)RXBUS_COUNT; ++id) {
+        CHECK_EQ(rxbus_on_iomcu((rxbus_id_t)id),
+                 id == (unsigned)RXBUS_SUMD || id == (unsigned)RXBUS_CRSF);
+    }
     CHECK(rxbus_has_link(RXBUS_CRSF));
     CHECK(!rxbus_has_link(RXBUS_SBUS));
     CHECK(!rxbus_has_link(RXBUS_SUMD));

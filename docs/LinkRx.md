@@ -15,7 +15,9 @@ programming port and carry the bytes it receives to the panel.
 both with `BAD_PAGE` and do not report the bit.
 
 The IOmcu knows the line (baud, 8N1 or 8E2, an inverted input, an idle pull) and
-nothing of the frames on it. It sends bytes with the time each arrived. The
+nothing of the frames on it, except where it decodes them itself
+([RX_PASS](#bus-receiver-on-the-pwm-outputs-rx_pass) and
+[decoded frames](#decoded-frames-rx_frame-and-rx_fraw-from-459)). It sends bytes with the time each arrived. The
 panel finds the frames: S.BUS with `protocols/sbus`. One bus is not a UART:
 bus 7, from 4.57, is the PPM (pulse-position modulation) sum signal, which the
 line carries as the edges of the pin ([The PPM bus](#the-ppm-bus-bus-7-from-457)).
@@ -242,7 +244,7 @@ the source's rate.
 | 1 | `SEQ` | the last SEQ taken |
 | 2 | `OP` | the last operation |
 | 3 | `RESULT` | low byte the result, high byte the last command's refusal |
-| 4 | `FLAGS` | bit 0 `STOPPED`, bit 1 a block waits |
+| 4 | `FLAGS` | bit 0 `STOPPED`, bit 1 a block waits, bit 2 (from 4.59) the IOmcu decodes the frames |
 | 5 | `LINE` | low byte 0 parked, 1 listening; high byte the GPIO, 0xFF for none |
 | 6 | `PORT` | the port held, 0xFF when free |
 | 7 | `BUS` | the bus opened, 0xFF when free |
@@ -251,7 +253,7 @@ the source's rate.
 | 11 | `BLOCKS` | blocks sealed since OPEN |
 | 12 | `PARITY` | bytes with a parity error since OPEN; 0 on bus 7 |
 | 13 | `FRAMING` | bytes with a low stop bit since OPEN; 0 on bus 7 |
-| 14 | `LOST` | losses on the line since OPEN: the ring written right round while no read came (a stall of 178ms or more), a stalled FIFO, a DMA error; the entries waiting are given up and the next record carries the LOST flag |
+| 14 | `LOST` | losses on the line since OPEN: the ring written right round while no read came (2048 bytes: a stall of 178ms or more at 115200 baud, of 49ms or more at CRSF's 416666 baud), a stalled FIFO, a DMA error; the entries waiting are given up and the next record carries the LOST flag |
 | 15 | `DROPPED` | records not stored for a full queue |
 | 16 | `STALE_ACKS` | acknowledgements of no block waiting |
 | 17 | `T_MS` | ms in this state |
@@ -266,7 +268,7 @@ The counts stop at 65535 except `BYTES`. They are 0 while the page is free.
 | 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP, 5 REFORMAT (from 4.54) |
 | 1 | `SEQ` | `SEQ` + 1 modulo 65536 |
 | 2 | `PORT` | OPEN, REFORMAT: the programming port, 0 to 3; REFORMAT: the port held |
-| 3 | `BUS` | OPEN, REFORMAT: the bus, 0 to 6; 0 to 7 from 4.57 |
+| 3 | `BUS` | OPEN, REFORMAT: the bus, 0 to 6; 0 to 7 from 4.57; bit 8 from 4.59, with bus 2 or 3, asks for [decoded frames](#decoded-frames-rx_frame-and-rx_fraw-from-459) |
 | 4 | `ACK` | the sequence number of the block read; a write of this register alone |
 
 Registers 0 to 3 are one frame. A SEQ other than `SEQ` + 1 is `BAD_VALUE`; the
@@ -279,6 +281,68 @@ byte says why it started nothing, or 0. Refusals: 1 `BUSY`, 2 `TARGET`, 3
 `RX_DATA` is read only, 32 registers: register 0 the sequence number, registers
 1 to 31 the block's 62 bytes, the low byte of a register first. With no block
 waiting all 32 read 0.
+
+## Decoded frames (RX_FRAME and RX_FRAW, from 4.59)
+
+`RX_DATA` carries bytes, and a fast bus sends more of them than the panel
+fetches ([Rates](#rates)). From protocol 4.59 the IOmcu decodes SUMD and CRSF
+itself when the OPEN or REFORMAT asks: bit 8 of register 3, `BUS`, with bus 2 or
+3 in the low byte (`LINK_RX_BUS_FRAMES`, 0x0100). `RX_FRAME` (0x4E) then holds the
+newest frame and the decoder's counters, `RX_FRAW` (0x4F) the frame's bytes
+(`shared/outputs/rx_frame_page.c`). An IOmcu that serves them reports
+`LINK_CAP_RX_FRAMES` (bit 13). Boards 3 and 4 and the `SENSE_TRACE` debug image do
+not: they refuse the pages with `BAD_PAGE`, and the bit with `BUS`, as a line on
+any other bus does.
+
+- `RX_CTL` reads `BUS` without the bit, and `FLAGS` bit 2 says the frames are
+  decoded. `BYTES`, `BURSTS`, `PARITY`, `FRAMING` and `LOST` count as on any line.
+- No record is stored: `RX_DATA` reads 0, and `BLOCKS` and `DROPPED` stay 0. The
+  bytes a stop drains from the line are counted in `BYTES` and not readable.
+- Without the bit, `RX_CTL` and `RX_DATA` behave as before 4.59.
+- `RX_PASS` runs beside it on SUMD, with the same decoder: `ENABLE` 1 leaves the
+  counters going, and the pass-through still waits for 3 frames that began after
+  it. CRSF in `RX_PASS` is refused with `BAD_VALUE`.
+
+`RX_FRAME` reads, 32 registers:
+
+| Reg | Name | Value |
+|---|---|---|
+| 0, 1 | `FRAMES_LO`, `FRAMES_HI` | channel frames decoded since the line opened, 32 bits; wraps |
+| 2 | `FLAGS` | bit 0 `ON` the line listens and is decoded, bit 1 `HAVE` a frame came, bit 2 `FAILSAFE` and bit 3 `FRAME_LOST` that frame's flags, bit 4 `LINK` a link report came |
+| 3 | `BUS_NCH` | low byte the bus, 0xFF for none; high byte the channels the frame carries, 0 to 32 |
+| 4 | `RAW_LEN` | bytes of the frame, 0 to 72 |
+| 5 | `AGE_MS` | ms since the frame; 65535 for none or longer |
+| 6 | `RESYNC` | bytes dropped looking for a frame start |
+| 7 | `BAD` | whole frames with a wrong CRC (cyclic redundancy check) |
+| 8 | `CUT` | bytes with a parity or framing error and losses on the line; each ends the frame in progress |
+| 9 | `RSSI` | the link report's signal strength, dBm, signed |
+| 10 | `LQ_SNR` | low byte its link quality, %; high byte its signal-to-noise ratio, dB, signed |
+| 11 | `LINK_AGE_MS` | ms since the link report; 65535 for none or longer |
+| 12 to 27 | `US` | channels 1 to 16, us; 0 for a channel the frame lacks |
+| 28 to 31 | `RAW_TAIL` | bytes 64 to 71 of the frame, low byte first |
+
+`RX_FRAW` reads bytes 0 to 63 of the frame, 32 registers, low byte first. The
+counts in registers 6 to 8 stop at 65535. Both pages are read only. While the
+page is free or the line carries records, `BUS_NCH` reads 0x00FF, the two ages
+65535 and every other register 0.
+
+A read of `RX_FRAME` that starts at register 0 latches the newest frame, its
+bytes, its flags, its ages and the counters. Every other register of both pages
+reads from that latch until the next such read, so a frame that completes between
+two reads does not mix with it. A request the panel repeats for a lost answer is
+answered from the link's copy and does not latch again.
+
+OPEN and REFORMAT clear the frame, the counters and the latch. After a STOP the
+frame and the counters stay readable, with `ON` 0, until OPEN, REFORMAT or CLOSE.
+
+A byte with an error ends the frame in progress, and the decoder goes on with the
+next byte. The rest of that frame is then looked through for a frame start: one
+bad byte in a 26-byte CRSF frame adds up to 25 to `RESYNC`.
+
+SUMD channels 17 to 32 have no register of their own: `BUS_NCH` counts them, and
+the frame's bytes carry them.
+
+The panel opens every bus without the bit.
 
 ## Bus receiver on the PWM outputs (RX_PASS)
 
@@ -607,6 +671,8 @@ failsafe values is passed as it sends them on a bus without a failsafe flag.
 | 4.58 or newer | 4.57 or older | it asks nothing for PPM; the ON is refused with the reason `RXP_R_PPM_OLD` |
 | 4.55 to 4.58, a build that asks for registers 26 to 41 of `RX_PASS` | any | its link module sends no window past 32 registers, so the request never leaves the panel and RAW DATA's list shows no pulse; the state, the map and `ENABLE` work |
 | any | 4.55 to 4.58, a build whose `RX_PASS` has 42 registers | registers 0 to 25 are the same and the panel reads no others |
+| 4.58 or older | 4.59 | it never sets bit 8 of `BUS` and reads neither `RX_FRAME` nor `RX_FRAW`; `RX_DATA` carries every bus, with the same loss at the fast rates |
+| any | 4.58 or older, or the `SENSE_TRACE` image | bit 8 of `BUS` is refused with `BUS`, `RX_FRAME` and `RX_FRAW` with `BAD_PAGE`; `LINK_CAP_RX_FRAMES` is not reported |
 | 4.54 or newer | 4.51 to 4.53 | it takes the IOmcu for one without the receiver pages (NO SIGNAL, no page); nothing is opened |
 
 ## What is not measured

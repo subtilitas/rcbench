@@ -56,6 +56,7 @@ static bool crsf_byte(rxbus_t *b, uint8_t byte, uint32_t now_us,
     if (out != NULL) {
         memset(out, 0, sizeof(*out));
         out->n = (uint8_t)CRSF_CHANNELS;
+        out->n_sent = out->n;
         for (unsigned i = 0u; i < CRSF_CHANNELS; ++i) {
             out->us[i] = crsf_to_us(ticks[i]);
         }

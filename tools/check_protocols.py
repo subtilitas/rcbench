@@ -592,10 +592,16 @@ ASSERTED = {
             "LINK_PA_CHANNELS == PASS_CHANNELS",
         ),
     },
+    "sumd": {
+        "shared/outputs/rx_frame_page.c": (
+            "RXBUS_RAW_MAX >= SUMD_FRAME_MAX",
+        ),
+    },
     "rxuart": {
         "shared/outputs/rx_frames.c": (
             "(unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS"
             " && (unsigned)RXBUS_SUMD == (unsigned)RXU_BUS_SUMD"
+            " && (unsigned)RXBUS_CRSF == (unsigned)RXU_BUS_CRSF"
             " && (unsigned)RXBUS_PPM == (unsigned)RXU_BUS_PPM"
             " && (unsigned)RXBUS_COUNT == (unsigned)RXU_BUS_COUNT",
         ),

@@ -214,6 +214,9 @@ static const link_page_t k_pages[] = {
 #if IOMCU_RXP
     /* A bus receiver's channels on the PWM outputs, decoded here. */
     { LINK_PAGE_RX_PASS,   LINK_RP_COUNT,  rxp_read,       rxp_write },
+    /* The newest frame of a SUMD or CRSF line, decoded here. */
+    { LINK_PAGE_RX_FRAME,  LINK_RF_COUNT,  rxf_read,       NULL },
+    { LINK_PAGE_RX_FRAW,   LINK_RFW_COUNT, rxf_raw_read,   NULL },
 #endif
 #if IOMCU_SBUS
     /* The S.BUS output's CH17 and CH18 and its frame counts

@@ -61,6 +61,7 @@ static void take_frame(rxbus_ppm_t *p, const ppmin_frame_t *f,
     if (out != NULL) {
         memset(out, 0, sizeof(*out));
         out->n = f->n;
+        out->n_sent = f->n;
         for (unsigned i = 0u; i < f->n; ++i) {
             out->us[i] = f->slot_us[i];
         }

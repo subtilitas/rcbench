@@ -307,7 +307,7 @@ TEST_CASE(sbus_starts_fresh_at_every_ask_in_the_scale_asked)
 TEST_CASE(a_bus_without_a_decoder_here_is_refused_and_changes_nothing)
 {
     static const uint8_t k_bus[] = {
-        (uint8_t)RXBUS_IBUS, (uint8_t)RXBUS_CRSF, (uint8_t)RXBUS_SRXL2,
+        (uint8_t)RXBUS_IBUS, (uint8_t)RXBUS_SRXL2,
         (uint8_t)RXBUS_EXBUS, (uint8_t)RXBUS_EXBUS_FAST, (uint8_t)RXBUS_COUNT,
         0xFFu
     };

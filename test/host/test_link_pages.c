@@ -1763,7 +1763,7 @@ TEST_CASE(the_status_page_counts_refused_frames_after_its_old_registers)
  */
 TEST_CASE(the_frozen_registers_keep_their_numbers)
 {
-    CHECK_EQ(LINK_PROTOCOL_MINOR, 58u);
+    CHECK_EQ(LINK_PROTOCOL_MINOR, 59u);
     CHECK_EQ(LINK_MINOR_RX_PASS_PPM, 58u);
     CHECK_EQ(LINK_MINOR_RX_PPM, 57u);
     CHECK_EQ(LINK_RX_BUS_PPM, 7u);
@@ -1925,7 +1925,9 @@ TEST_CASE(every_page_ends_within_32_registers)
         { "LA_CTL", LINK_LC_COUNT }, { "LA_DATA", LINK_LD_COUNT },
         { "CONSOLE", LINK_CN_PAGE_REGS }, { "RX_CTL", LINK_RC_COUNT },
         { "RX_DATA", LINK_RD_COUNT }, { "SBUS_CTL", LINK_SB_COUNT },
-        { "RX_PASS", LINK_RP_COUNT }, { "UPDATE_CTL", LINK_UPD_COUNT },
+        { "RX_PASS", LINK_RP_COUNT },
+        { "RX_FRAME", LINK_RF_COUNT }, { "RX_FRAW", LINK_RFW_COUNT },
+        { "UPDATE_CTL", LINK_UPD_COUNT },
         { "UPDATE_DATA", LINK_UPD_DATA_COUNT },
     };
 

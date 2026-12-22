@@ -61,6 +61,20 @@
  *         this minor or later only (rx_pass_link.c). */
 #define LINK_MINOR_RX_PASS_PPM 58u
 
+/** @brief The first minor with RX_FRAME, RX_FRAW and LINK_RX_BUS_FRAMES.  An
+ *         older IOmcu refuses the pages with LINK_NACK_BAD_PAGE and the bit
+ *         with LINK_RX_REF_BUS.  An IOmcu that serves them reports
+ *         LINK_CAP_RX_FRAMES: the SENSE_TRACE debug image speaks this minor
+ *         without them. */
+#define LINK_MINOR_RX_FRAMES 59u
+
+/** @brief Bit 8 of RX_CTL's write register BUS (since 4.59), with the bus SUMD
+ *         or CRSF in the low byte: the IOmcu decodes the frames, RX_FRAME and
+ *         RX_FRAW hold the newest, and no block is stored for RX_DATA.  With
+ *         another bus the command is refused with LINK_RX_REF_BUS.  RX_CTL
+ *         reads BUS without the bit and says LINK_RC_F_FRAMES. */
+#define LINK_RX_BUS_FRAMES 0x0100u
+
 /** @brief RX_CTL's bus number of the PPM (pulse-position modulation) sum
  *         signal, the first bus that is not a UART: the line carries the
  *         pin's edges, 2 bytes each, low byte first (rxu_edge.h), and a
@@ -102,7 +116,8 @@ enum {
     LINK_RC_W_SEQ,       /**< LINK_RC_SEQ + 1 modulo 65536                   */
     LINK_RC_W_PORT,      /**< OPEN: the programming port, 0 to 3; else 0     */
     LINK_RC_W_BUS,       /**< OPEN, REFORMAT: the bus, an rxu_bus_t, 0 to 6;
-                              7 (LINK_RX_BUS_PPM) from 4.57; else 0           */
+                              7 (LINK_RX_BUS_PPM) from 4.57; plus
+                              LINK_RX_BUS_FRAMES from 4.59; else 0            */
     LINK_RC_W_ACK,       /**< the sequence number of the block read          */
     LINK_RC_W_COUNT      /**< registers that take a write                    */
 };
@@ -124,6 +139,8 @@ enum {
     LINK_RC_F_STOPPED = 1u << 0, /**< a stop, an ABORT or a lost link parked
                                       the line; CLOSE ends it              */
     LINK_RC_F_READY   = 1u << 1, /**< a block waits for its acknowledgement  */
+    LINK_RC_F_FRAMES  = 1u << 2, /**< the line was opened with
+                                      LINK_RX_BUS_FRAMES (4.59)            */
 };
 
 /** @brief Where the page is. */
@@ -263,5 +280,66 @@ enum {
                                       went to 0, and the decoder of the old
                                       bus is gone; ON asks again          */
 };
+
+/**
+ * @brief The RX_FRAME page (0x4E, since 4.59): the newest frame of a line
+ *        opened with LINK_RX_BUS_FRAMES, and the decoder's counters.
+ *
+ * Read only.  A read that starts at register 0 latches the frame, its bytes,
+ * its flags and the counters; every other register of RX_FRAME and all of
+ * RX_FRAW read from that latch until the next such read.  While the line is
+ * free or carries records, BUS_NCH reads 0x00FF, the two ages 65535 and the
+ * rest 0.  docs/LinkRx.md holds the rules; shared/outputs/rx_frame_page.h is
+ * the code.
+ */
+enum {
+    LINK_RF_FRAMES_LO = 0, /**< channel frames decoded since the line opened,
+                                low word                                     */
+    LINK_RF_FRAMES_HI,     /**< high word; the 32-bit count wraps            */
+    LINK_RF_FLAGS,         /**< LINK_RF_F_*                                  */
+    LINK_RF_BUS_NCH,       /**< low byte the bus, 0xFF none; high byte the
+                                channels the frame carries, 0 to 32          */
+    LINK_RF_RAW_LEN,       /**< bytes of the newest frame, 0 to 72           */
+    LINK_RF_AGE_MS,        /**< ms since the newest frame; 65535 for none or
+                                65535 or more                                */
+    LINK_RF_RESYNC,        /**< bytes dropped looking for a frame start;
+                                stops at 65535                               */
+    LINK_RF_BAD,           /**< whole frames with a wrong CRC; stops at 65535 */
+    LINK_RF_CUT,           /**< bytes with a parity or framing error and
+                                losses, each ends the frame in progress;
+                                stops at 65535                               */
+    LINK_RF_RSSI,          /**< the link report's RSSI, dBm, signed          */
+    LINK_RF_LQ_SNR,        /**< low byte its link quality, %; high byte its
+                                SNR, dB, signed                              */
+    LINK_RF_LINK_AGE_MS,   /**< ms since the link report; 65535 for none or
+                                65535 or more                                */
+    LINK_RF_US,            /**< 16 registers, channels 1 to 16, us; 0 for a
+                                channel the frame lacks                      */
+    LINK_RF_RAW_TAIL = LINK_RF_US + 16, /**< 4 registers, bytes 64 to 71 of
+                                the newest frame, low byte first             */
+    LINK_RF_COUNT = LINK_RF_RAW_TAIL + 4 /**< registers                      */
+};
+
+/** @brief Channels RX_FRAME holds. */
+#define LINK_RF_CHANNELS 16u
+
+/** @brief FLAGS of RX_FRAME. */
+enum {
+    LINK_RF_F_ON         = 1u << 0, /**< the line listens and its frames are
+                                         decoded; a stop clears it          */
+    LINK_RF_F_HAVE       = 1u << 1, /**< a frame came since the line opened */
+    LINK_RF_F_FAILSAFE   = 1u << 2, /**< it carries the failsafe flag       */
+    LINK_RF_F_FRAME_LOST = 1u << 3, /**< it carries the frame-lost flag     */
+    LINK_RF_F_LINK       = 1u << 4, /**< a link report came since the line
+                                         opened                             */
+};
+
+/** @brief Registers of RX_FRAW (0x4F, since 4.59), read only: bytes 0 to 63
+ *         of the frame RX_FRAME latched, low byte first; 0 past its end. */
+#define LINK_RFW_COUNT 32u
+/** @brief Bytes RX_FRAW holds. */
+#define LINK_RFW_BYTES 64u
+/** @brief Bytes of a frame the two pages hold: RX_FRAW's and RAW_TAIL's. */
+#define LINK_RF_RAW_BYTES 72u
 
 #endif /* LINK_PAGES_RX_H */

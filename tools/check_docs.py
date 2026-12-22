@@ -445,6 +445,9 @@ ENGLISH_QUOTES = {
     ("LinkRx-de.md", "OFF"),
     ("LinkRx-de.md", "WAIT"),
     ("LinkRx-de.md", "HOLD"),
+    # The flags of the RX_FRAME page.
+    ("LinkRx-de.md", "ON"),
+    ("LinkRx-de.md", "LINK"),
     ("LinkKST-de.md", "TARGET"),
     ("DShot-de.md", "TARGET"),
     ("Servo-de.md", "STEP"),

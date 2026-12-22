@@ -6,6 +6,14 @@ history is in git.
 
 ## Unreleased
 
+- Link 4.59: the IOmcu decodes SUMD and CRSF itself when OPEN or REFORMAT sets
+  bit 8 of `BUS`, and serves the newest frame, its bytes and the decoder's
+  counters on two pages, `RX_FRAME` (0x4E) and `RX_FRAW` (0x4F). A read of
+  `RX_FRAME` from register 0 latches one frame for both. No record is stored for
+  `RX_DATA` in this mode, so the rate of the bus does not load the link; a line
+  opened without the bit behaves as with 4.58. The IOmcu of boards 1 and 2
+  reports capability bit 13; the `SENSE_TRACE` image does not carry the pages.
+  Outputs are not driven from CRSF. The panel does not use the pages.
 - IOmcu, bus receivers: one decoder takes the bytes of the receiver line
   (`shared/outputs/rx_frames.c`), each byte once, and hands its frames and its
   drops to up to two takers. The pass-through (`RX_PASS`) is the one taker. The

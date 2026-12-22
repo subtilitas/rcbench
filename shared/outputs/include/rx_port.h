@@ -29,7 +29,11 @@
  * a loss.  PARITY, FRAMING and ERR_PPM read 0.  The idle pull is up; a stop
  * parks the line and drains the ring like any bus.
  *
- * Invariant: every byte the line received before a stop is either readable
+ * With LINK_RX_BUS_FRAMES (since 4.59) the line's frames are decoded on the
+ * IOmcu (rx_frame_page.h): no record is stored, RX_DATA reads 0, DROPPED stays
+ * 0, and the other counters count as on any line.
+ *
+ * Invariant, without that bit: every byte the line received before a stop is either readable
  * through RX_DATA until CLOSE, or counted: a byte lost on the line in LOST, a
  * record the queue could not hold in DROPPED; it is never silently gone.
  * A park runs an ordered stop: the line stops starting characters and waits
@@ -56,6 +60,7 @@
 #include <stdint.h>
 
 #include "link_pages.h"
+#include "rxbus.h"
 #include "rxu_block.h"
 #include "rxu_burst.h"
 #include "rxu_cfg.h"
@@ -110,6 +115,8 @@ typedef void (*rx_port_lost_fn)(void *ctx);
 typedef struct {
     void *ctx;        /**< the first argument of each hook                  */
     uint8_t ports;    /**< programming ports the build has                  */
+    bool    frames;   /**< the build decodes frames: LINK_RX_BUS_FRAMES is
+                           taken for the buses of rxbus_on_iomcu()          */
     /** @brief The pin of a programming port the IOmcu holds now, else
      *  RX_PORT_NO_PIN. */
     uint8_t (*pin)(void *ctx, uint8_t port);
@@ -169,6 +176,7 @@ typedef struct {
     bool     safe;                    /**< heartbeat trusted, link not silent */
     bool     has_pin;                 /**< the line holds the pin           */
     bool     stopped;                 /**< LINK_RC_F_STOPPED                */
+    bool     frames;                  /**< LINK_RC_F_FRAMES                 */
 } rx_port_t;
 
 /**

@@ -51,6 +51,7 @@
 #include "esc_port.h"
 #include "yge_port.h"
 #include "oy_line.h"
+#include "rx_frame_page.h"
 #include "rx_pass.h"
 #include "rx_port.h"
 #include "sbus_page.h"
@@ -110,9 +111,11 @@ extern iomcu_state_t s_state;
 #define IOMCU_RX 1
 #endif
 /**
- * @brief The RX_PASS page is in this image: where the receiver pages are,
- *        and not in the SENSE_TRACE debug image, whose RAM holds the trace
- *        ring.  There the page is refused with LINK_NACK_BAD_PAGE.
+ * @brief The line's decoder and its pages RX_PASS, RX_FRAME and RX_FRAW are
+ *        in this image: where the receiver pages are, and not in the
+ *        SENSE_TRACE debug image, whose RAM holds the trace ring.  There the
+ *        pages are refused with LINK_NACK_BAD_PAGE, and IDENTITY does not
+ *        report LINK_CAP_RX_FRAMES.
  */
 #define IOMCU_RXP (IOMCU_RX && !SENSE_TRACE)
 /**
@@ -122,6 +125,7 @@ extern iomcu_state_t s_state;
     ((uint16_t)(LINK_CAP_SERVO_PWM | LINK_CAP_ESC_DRIVE | LINK_CAP_ESC_TELEM \
                 | LINK_CAP_PROGRAM | LINK_CAP_YGE \
                 | (IOMCU_RX ? LINK_CAP_RECEIVER : 0u)                  \
+                | (IOMCU_RXP ? LINK_CAP_RX_FRAMES : 0u)                \
                 | (IOMCU_SBUS ? LINK_CAP_SBUS_OUT : 0u)))
 /**
  * @brief The SERVO page: the PWM target's frame rate and the sweep.
@@ -723,6 +727,24 @@ void rxp_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
  * @return 0, or a link_nack_t.
  */
 uint8_t rxp_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
+#if IOMCU_RXP
+/**
+ * @brief Reads RX_FRAME: the newest frame decoded on the IOmcu.
+ * @param ctx The iomcu_state_t.
+ * @param off First register; 0 latches the frame.
+ * @param n   Registers.
+ * @param out Receives them.
+ */
+void rxf_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
+/**
+ * @brief Reads RX_FRAW: the bytes of the frame RX_FRAME latched.
+ * @param ctx The iomcu_state_t.
+ * @param off First register.
+ * @param n   Registers.
+ * @param out Receives them.
+ */
+void rxf_raw_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
+#endif
 /**
  * @brief One pass of the pass-through of a bus receiver, after the receiver
  *        line's step and before the bank's.  Nothing on boards 3 and 4.

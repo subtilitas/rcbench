@@ -12,6 +12,7 @@
 
 _Static_assert((unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS
                && (unsigned)RXBUS_SUMD == (unsigned)RXU_BUS_SUMD
+               && (unsigned)RXBUS_CRSF == (unsigned)RXU_BUS_CRSF
                && (unsigned)RXBUS_PPM == (unsigned)RXU_BUS_PPM
                && (unsigned)RXBUS_COUNT == (unsigned)RXU_BUS_COUNT,
                "RX_CTL's buses are the decoders' ids");
@@ -39,6 +40,9 @@ static bool fresh(rx_frames_t *f, uint8_t bus, uint8_t scale)
     case RXBUS_SUMD:
         f->dec = rxbus_sumd_init(&f->sumd);
         break;
+    case RXBUS_CRSF:
+        f->dec = rxbus_crsf_init(&f->crsf);
+        break;
     case RXBUS_PPM:
         f->dec = rxbus_ppm_init(&f->ppm);
         break;
@@ -46,6 +50,7 @@ static bool fresh(rx_frames_t *f, uint8_t bus, uint8_t scale)
         return false;
     }
     f->dec->ops->stats(f->dec, &f->seen);
+    f->cut = 0u;
     f->bus = bus;
     f->scale = bus == (uint8_t)RXBUS_SBUS ? scale : 0u;
     for (unsigned w = 0u; w < RX_FRAMES_TAKERS; ++w) {
@@ -73,7 +78,7 @@ bool rx_frames_on(rx_frames_t *f, rx_frames_who_t who, uint8_t bus,
 {
     const uint8_t bit = (uint8_t)(1u << (unsigned)who);
 
-    if (f->on != 0u && bus == (uint8_t)RXBUS_SUMD && f->bus == bus) {
+    if (f->on != 0u && f->bus == bus && rxbus_on_iomcu((rxbus_id_t)bus)) {
         /* It runs, for the other taker or for this one: its counters go on.
          * The frame in progress began before a taker that joins. */
         if ((f->on & bit) == 0u) {
@@ -108,6 +113,26 @@ void rx_frames_line(rx_frames_t *f, uint16_t session, uint8_t bus)
         f->bus = NO_BUS;
         f->scale = 0u;
     }
+}
+
+void rx_frames_counts(const rx_frames_t *f, rx_frames_counts_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    if (f->dec != NULL) {
+        f->dec->ops->stats(f->dec, &out->dec);
+        out->cut = f->cut;
+    }
+}
+
+unsigned rx_frames_raw(const rx_frames_t *f, uint8_t *out, unsigned max)
+{
+    return f->dec != NULL ? f->dec->ops->raw(f->dec, out, max) : 0u;
+}
+
+bool rx_frames_link(const rx_frames_t *f, rxbus_link_t *out, uint32_t *seq)
+{
+    return f->dec != NULL && f->dec->ops->link != NULL
+           && f->dec->ops->link(f->dec, out, seq);
 }
 
 /**
@@ -161,6 +186,7 @@ void rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms)
     if ((ev->flags & (RXU_EV_PARITY | RXU_EV_FRAMING | RXU_EV_LOST)) != 0u) {
         /* The character is not trusted, and neither is the frame it is in. */
         f->dec->ops->resync(f->dec);
+        ++f->cut;
         dropped(f);
         return;
     }
@@ -193,6 +219,7 @@ void rx_frames_tap_lost(void *ctx)
 
     if (f != NULL && f->dec != NULL) {
         f->dec->ops->resync(f->dec);
+        ++f->cut;
         dropped(f);
     }
 }

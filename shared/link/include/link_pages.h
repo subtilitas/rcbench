@@ -87,6 +87,8 @@ typedef enum {
     LINK_PAGE_RX_DATA     = 0x49, /**< those bytes, as blocks (4.51)        */
     LINK_PAGE_SBUS_CTL    = 0x4A, /**< S.BUS out: CH17, CH18, frame counts (4.52) */
     LINK_PAGE_RX_PASS     = 0x4B, /**< a bus receiver's channels on the PWM outputs (4.55) */
+    LINK_PAGE_RX_FRAME    = 0x4E, /**< the newest frame decoded on the IOmcu (4.59) */
+    LINK_PAGE_RX_FRAW     = 0x4F, /**< that frame's bytes (4.59)            */
     /* Frozen: the same numbers, layout and meaning under every major. */
     LINK_PAGE_UPDATE_CTL  = 0xF0, /**< the IOmcu's own firmware update */
     LINK_PAGE_UPDATE_DATA = 0xF1, /**< and the 64 bytes of the block in hand */
@@ -224,6 +226,11 @@ typedef enum {
  * From 4.58 RX_PASS decodes bus 7 as well (LINK_MINOR_RX_PASS_PPM): the PPM
  * slots drive the mapped PWM outputs; an older IOmcu refuses ENABLE 1 on bus 7
  * with LINK_NACK_BAD_VALUE, and the panel does not ask it.
+ * From 4.59 RX_CTL takes LINK_RX_BUS_FRAMES with SUMD and CRSF: the IOmcu
+ * decodes the frames and serves the newest in RX_FRAME and RX_FRAW (0x4E, 0x4F,
+ * LINK_MINOR_RX_FRAMES), and IDENTITY reports LINK_CAP_RX_FRAMES; an older
+ * IOmcu refuses the bit with LINK_RX_REF_BUS and the pages with
+ * LINK_NACK_BAD_PAGE.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
  *
@@ -236,12 +243,13 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 58, with the PPM bus in RX_PASS
- *         (LINK_MINOR_RX_PASS_PPM) after the PPM bus of RX_CTL
+/** @brief The minor this build speaks: 59, with the frames decoded on the IOmcu
+ *         (LINK_MINOR_RX_FRAMES) after the PPM bus in RX_PASS
+ *         (LINK_MINOR_RX_PASS_PPM, 58), the PPM bus of RX_CTL
  *         (LINK_MINOR_RX_PPM, 57), the S.BUS scale (LINK_MINOR_SBUS_SCALE,
  *         56), RX_PASS (LINK_MINOR_RX_PASS, 55) and the RX_CTL operation
  *         REFORMAT (LINK_MINOR_RX_REFORMAT, 54). */
-#define LINK_PROTOCOL_MINOR 58u
+#define LINK_PROTOCOL_MINOR 59u
 
 /**
  * @brief The first minor whose IDENTITY page has register 9,
@@ -1206,6 +1214,7 @@ typedef enum {
      */
     LINK_CAP_LA_IMAGE    = 1u << 10,
     LINK_CAP_SBUS_OUT    = 1u << 11, /**< S.BUS out, SBUS_CTL (4.52)         */
+    LINK_CAP_RX_FRAMES   = 1u << 13, /**< RX_FRAME, RX_FRAW (4.59)           */
 } link_cap_t;
 
 /* ------------------------------------------------------------------ status */

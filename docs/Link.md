@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.58. The
+IOmcu transmits only in answer to a request. Protocol version 4.59. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -332,6 +332,12 @@ From 4.58 RX_PASS decodes bus 7 and drives the mapped PWM outputs from the
 slots of the sum signal ([PPM on the PWM outputs](LinkRx.md#ppm-on-the-pwm-outputs-from-458)).
 An IOmcu before 4.58 refuses `ENABLE` 1 on bus 7 with BAD_VALUE, and the panel
 does not ask it.
+From 4.59 RX_CTL takes bit 8 of `BUS` with SUMD and CRSF: the IOmcu decodes the
+frames of the line, and RX_FRAME (0x4E) and RX_FRAW (0x4F) hold the newest one
+and the decoder's counters. The IOmcu of boards 1 and 2 reports
+`LINK_CAP_RX_FRAMES` (bit 13). An IOmcu before 4.59 refuses the bit with the
+refusal `BUS` and the pages with BAD_PAGE
+([Decoded frames](LinkRx.md#decoded-frames-rx_frame-and-rx_fraw-from-459)).
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -1141,7 +1147,7 @@ affect the line and supply, and the registers.
 
 ### Receiver bus on a programming port
 
-RX_CTL (0x48), RX_DATA (0x49) and RX_PASS (0x4B) are described on [their own
+RX_CTL (0x48), RX_DATA (0x49), RX_PASS (0x4B), RX_FRAME (0x4E) and RX_FRAW (0x4F) are described on [their own
 page](LinkRx.md): the programming port, the bus, what a held port blocks and
 what it leaves to the bench, the stops, the blocks of received bytes and their
 acknowledgement, the map of a bus receiver's channels onto the PWM outputs, and
@@ -1398,10 +1404,12 @@ per 5s offer.
 | 0x45 | `YGE_DATA` | read, write | 32 values of the read copy, the draft or the last table received, the block `YGE_PROG` names (since 4.42) |
 | 0x46 | `LA_CTL` | read, write | the bench logic analyser (since 4.43): 22 registers of state, the last command's SEQ and refusal, the capture's format, span, mask, rate, count, trigger, length, CRC-32, blocks, number and flags; a command in registers 0 to 3 and a request staged in 4 to 19 ([The logic analyser pages](#the-logic-analyser-pages)) |
 | 0x47 | `LA_DATA` | read, write | the capture held, 62 bytes a block: register 0 the block, written to name it, registers 1 to 31 its bytes (since 4.43) |
-| 0x48 | `RX_CTL` | read, write | a receiver's bus on a programming port (since 4.51; boards 1 and 2): state, line, port, bus, counts, the commands OPEN, CLOSE, ABORT and STOP and the acknowledgement of a block; bus 7, the PPM sum signal, since 4.57 ([Receiver bus on a programming port](LinkRx.md)) |
+| 0x48 | `RX_CTL` | read, write | a receiver's bus on a programming port (since 4.51; boards 1 and 2): state, line, port, bus, counts, the commands OPEN, CLOSE, ABORT and STOP and the acknowledgement of a block; bus 7, the PPM sum signal, since 4.57; bit 8 of `BUS`, frames decoded on the IOmcu, since 4.59 ([Receiver bus on a programming port](LinkRx.md)) |
 | 0x49 | `RX_DATA` | read | the oldest block of received bytes not yet acknowledged, 62 bytes: register 0 its sequence number, 0 when none waits, registers 1 to 31 its bytes (since 4.51) |
 | 0x4A | `SBUS_CTL` | read, write | the S.BUS output (since 4.52; boards 1 and 2): register 0 `FLAGS` (bit 0 CH17, bit 1 CH18, bits 2 to 3 the scale since 4.56, written), 1 `FRAMES` and 2 `NOT_SENT` (read, modulo 65536), 3 `SERVO` (the channel the sweep and hold command, written) ([S.BUS output](#sbus-output)) |
 | 0x4B | `RX_PASS` | read, write | a bus receiver's channels on the PWM outputs, decoded on the IOmcu (since 4.55; boards 1 and 2): state, flags, bus, counts, `ENABLE` (bit 0 ON, bits 1 to 2 the S.BUS scale since 4.56), and the `MAP` of bank channels 1 to 16 ([Bus receiver on the PWM outputs](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)) |
+| 0x4E | `RX_FRAME` | read | the newest frame of a SUMD or CRSF line decoded on the IOmcu (since 4.59; boards 1 and 2): 32 registers, the frame count, flags, bus and channel count, length, age, error counts, the link report, channels 1 to 16 in us and bytes 64 to 71; a read from register 0 latches the frame for both pages ([Decoded frames](LinkRx.md#decoded-frames-rx_frame-and-rx_fraw-from-459)) |
+| 0x4F | `RX_FRAW` | read | bytes 0 to 63 of the frame `RX_FRAME` latched, low byte first: 32 registers (since 4.59) |
 | 0xE0 | `CONSOLE` | read, write | exists only in debug console builds (`IOMCU_CONSOLE`); no released image has it: [The bench console](BenchConsole.md#over-the-link-with-no-usb-on-the-iomcu) |
 | 0xF0 | UPDATE_CTL | read, write | the IOmcu's own firmware update (since 4.22; frozen across majors): 32 registers. Version, state, error, slot, slot sectors, next block, image size, then the command in register 8 with up to 3 arguments, and a SHA-256 digest in registers 16 to 31. A write that is not a command is refused with READ_ONLY. [Firmware update over the link](#firmware-update-over-the-link) has the rules. Nothing is kept |
 | 0xF1 | UPDATE_DATA | read, write | the 64 bytes of the block in hand, low byte first in each register (since 4.22; frozen across majors): 32 registers. FINISH takes the expected SHA-256 from registers 0 to 15. Nothing is kept |
@@ -1427,7 +1435,8 @@ panel polls, and the wait for the first one is not silence.
 Capabilities bitmap: bit 0 ESC drive, bit 1 ESC telemetry, bit 2 servo PWM, bit
 3 servo current sense, bit 4 pack sense, bit 5 receiver bus, bit 6 vibration
 sensor and index pulse, bit 7 cell monitor, bit 8 programming, bit 9
-programming for YGE ESCs (since 4.42). The panel
+programming for YGE ESCs (since 4.42), bit 11 the S.BUS output (since 4.52), bit
+13 receiver frames decoded on the IOmcu (since 4.59). The panel
 derives the menu marks from it. Bits 3 and 4 describe configured sensing:
 bit 3 the INA3221, bit 4 the INA228, whether or not the configured parts
 answer (since 4.7). SENSE writes can change these capabilities; when

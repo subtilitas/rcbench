@@ -63,7 +63,9 @@ typedef struct {
     uint16_t raw[RXBUS_CH_MAX]; /**< the channels as the bus carries them
                                      (S.BUS: 0 to 2047); only if has_raw  */
     bool     has_raw;          /**< raw holds the bus's own values: S.BUS  */
-    uint8_t  n;                /**< channels the frame has, 0 to 16        */
+    uint8_t  n;                /**< channels held in us, 0 to 16           */
+    uint8_t  n_sent;           /**< channels the frame carries: more than n
+                                    on a SUMD frame of over 16 channels   */
     bool     ch17;             /**< the digital channel 17                 */
     bool     ch18;             /**< the digital channel 18                 */
     bool     failsafe;         /**< the receiver sends its failsafe values */
@@ -190,6 +192,20 @@ bool rxbus_has_link(rxbus_id_t id);
  *         numbers.  false for the others and for an id past the table.
  */
 bool rxbus_raw_widths(rxbus_id_t id);
+
+/**
+ * @brief Whether an IOmcu of link 4.59 decodes the bus itself when the panel
+ *        asks (LINK_RX_BUS_FRAMES): the buses whose frames can come faster
+ *        than RX_DATA carries them.  Inline, so an image that only refuses
+ *        the ask does not link the buses' table.
+ * @param id The bus.
+ * @return true for SUMD and CRSF; false for the others and for an id past the
+ *         table.
+ */
+static inline bool rxbus_on_iomcu(rxbus_id_t id)
+{
+    return id == RXBUS_SUMD || id == RXBUS_CRSF;
+}
 
 /**
  * @brief The name the screen shows.

@@ -54,7 +54,8 @@ static void line_set(rx_port_t *p, bool listen)
 }
 
 /**
- * @brief The bus's burst and the queue empty, the counters 0.
+ * @brief The bus's burst and the queue empty, the counters 0.  Frames decoded
+ *        here store no record: a burst without a queue counts only.
  * @param p   the page
  * @param bus the bus, an rxu_bus_t, or past the table for none
  */
@@ -64,7 +65,8 @@ static void collect_reset(rx_port_t *p, unsigned bus)
 
     ++p->session;
     rxu_block_init(&p->blocks);
-    rxu_burst_init(&p->burst, &p->blocks, cfg != NULL ? rxu_gap_us(cfg) : 1u);
+    rxu_burst_init(&p->burst, p->frames ? NULL : &p->blocks,
+                   cfg != NULL ? rxu_gap_us(cfg) : 1u);
 }
 
 /**
@@ -86,6 +88,7 @@ static bool go_free(rx_port_t *p)
         go(p, LINK_RX_NOT_BACK);
         return false;
     }
+    p->frames = false;
     collect_reset(p, RXU_BUS_COUNT);
     go(p, LINK_RX_FREE);
     p->stopped = false;
@@ -136,6 +139,26 @@ static void park(rx_port_t *p)
 /* --- commands ------------------------------------------------------------ */
 
 /**
+ * @brief The bus a command names, and whether its frames are decoded here.
+ * @param p      the page
+ * @param reg    the command's BUS register
+ * @param frames takes LINK_RX_BUS_FRAMES
+ * @return the bus, or RXU_BUS_COUNT for one that is refused: no such bus, or
+ *         the bit on a bus or a build that does not decode it
+ */
+static uint16_t bus_asked(const rx_port_t *p, uint16_t reg, bool *frames)
+{
+    const uint16_t bus = (uint16_t)(reg & (uint16_t)~LINK_RX_BUS_FRAMES);
+
+    *frames = reg != bus;
+    if (bus >= (uint16_t)RXU_BUS_COUNT
+        || (*frames && !(p->hw.frames && rxbus_on_iomcu((rxbus_id_t)bus)))) {
+        return (uint16_t)RXU_BUS_COUNT;
+    }
+    return bus;
+}
+
+/**
  * @brief OPEN: take the port's pin and listen on it.
  * @param p  the page
  * @param in the frame
@@ -144,7 +167,8 @@ static void park(rx_port_t *p)
 static link_rx_ref_t cmd_open(rx_port_t *p, const uint16_t *in)
 {
     const uint16_t port = in[LINK_RC_W_PORT];
-    const uint16_t bus = in[LINK_RC_W_BUS];
+    bool frames;
+    const uint16_t bus = bus_asked(p, in[LINK_RC_W_BUS], &frames);
     uint8_t pin;
 
     if (p->state != (uint8_t)LINK_RX_FREE) {
@@ -172,6 +196,7 @@ static link_rx_ref_t cmd_open(rx_port_t *p, const uint16_t *in)
     p->pin = pin;
     p->port = (uint8_t)port;
     p->bus = (uint8_t)bus;
+    p->frames = frames;
     p->stopped = false;
     collect_reset(p, bus);
     /* The page holds the pin from here: the port's pulse ends with it. */
@@ -218,7 +243,8 @@ static link_rx_ref_t cmd_close(rx_port_t *p)
 static link_rx_ref_t cmd_reformat(rx_port_t *p, const uint16_t *in)
 {
     const uint16_t port = in[LINK_RC_W_PORT];
-    const uint16_t bus = in[LINK_RC_W_BUS];
+    bool frames;
+    const uint16_t bus = bus_asked(p, in[LINK_RC_W_BUS], &frames);
 
     if (p->state == (uint8_t)LINK_RX_FREE) {
         return LINK_RX_REF_NOT_OPEN;
@@ -237,6 +263,7 @@ static link_rx_ref_t cmd_reformat(rx_port_t *p, const uint16_t *in)
     }
     line_set(p, false);
     p->bus = (uint8_t)bus;
+    p->frames = frames;
     p->stopped = false;
     collect_reset(p, bus);
     if (!p->hw.reformat(p->hw.ctx, p->bus)) {
@@ -369,7 +396,8 @@ void rx_port_read(const rx_port_t *p, uint8_t off, uint8_t n, uint16_t *out)
     all[LINK_RC_RESULT] = (uint16_t)(p->result | ((uint16_t)p->refusal << 8));
     all[LINK_RC_FLAGS] = (uint16_t)((p->stopped ? LINK_RC_F_STOPPED : 0u)
                                     | (p->blocks.count != 0u ? LINK_RC_F_READY
-                                                             : 0u));
+                                                             : 0u)
+                                    | (p->frames ? LINK_RC_F_FRAMES : 0u));
     all[LINK_RC_LINE] = (uint16_t)(p->line
                                    | ((uint16_t)(p->has_pin ? p->pin
                                                             : RX_PORT_NO_PIN)
