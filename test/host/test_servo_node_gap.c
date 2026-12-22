@@ -539,7 +539,7 @@ TEST_CASE(a_gap_takes_no_command_until_the_node_left_armed)
     }
     g.wr_due = g.now;
     g.wr_delay = 0u;
-    uint16_t cmd[RCNODE_SRV_CH] = { 0u };
+    const uint16_t cmd[RCNODE_SRV_CH] = { 0u };
     for (int i = 0; i < 20; ++i) {
         CHECK(!srv_node_cmd(&g.c, cmd, g.now));
         tick(20u);
