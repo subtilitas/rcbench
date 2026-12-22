@@ -788,7 +788,8 @@ TEST_CASE(prog_5v_held_by_a_port_takes_no_off)
     CHECK(!analyser_screen()->safe_at(260, ANR_P5_Y + 10));
     at_mid(TOUCH_EVENT_DOWN, p5_button(), 1u);
     CHECK(!prog5v_box_poll_cmd(NULL));
-    CHECK(strcmp(ui_router_alert(), TR(P5_LOCKED)) == 0);
+    CHECK(ui_router_alert() != NULL
+          && strcmp(ui_router_alert(), TR(P5_LOCKED)) == 0);
     at_mid(TOUCH_EVENT_UP, p5_button(), 1u);
     frame();
     CHECK(!prog5v_box_poll_cmd(NULL));
