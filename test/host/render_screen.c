@@ -4623,7 +4623,7 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
             f.frame.us[7] = 1500u;
         }
         rxp_ui_feed(&p);
-        rxp_ui_line(&f);
+        rxp_ui_line(&f, f.now_ms);
         analyser_screen_feed(&f);
         ui_router_tick(0.02f);
         if (strncmp(view, "analyser-pass-armed", 19) != 0) {

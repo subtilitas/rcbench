@@ -279,7 +279,7 @@ void rx_ui_service(void)
     snap_unlock();
     analyser_screen_feed(&feed);
     rxp_ui_feed(&pass);
-    rxp_ui_line(&feed);
+    rxp_ui_line(&feed, now_ms());
     {
         /* An ARM of the RECEIVER screen is followed whichever screen is
          * shown. */

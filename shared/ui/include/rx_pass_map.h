@@ -135,7 +135,7 @@ typedef struct {
  * | LIVE, and the output carries no value (PULSING clear) | `--` |
  * | LIVE, and the bench is SAFE | SAFE |
  * | LIVE, and the bench is ARMED for another owner | `--` |
- * | LIVE, ARMED from RECEIVER | the pulse; `--` while the panel has no good frame of the bus the IOmcu decodes, while its map differs from the IOmcu's for that output, or while the output's endpoints are not read |
+ * | LIVE, ARMED from RECEIVER | the pulse; `--` while the panel has no good frame of the bus the IOmcu decodes, while its map differs from the IOmcu's for that output, while the output's endpoints are not read, while the IOmcu decodes another S.BUS scale (scale_old), or once the snapshot is older than the bus's silence timeout |
  *
  * HOLD shows its word and no width: the IOmcu holds the last good frame's
  * value, and the panel's newest frame can be another one.
@@ -153,9 +153,14 @@ void rxp_ui_feed(const rx_pass_feed_t *f);
 /**
  * @brief Takes the receiver line's newest frame, for the pulses of
  *        rxp_rows().  Read in the same snapshot as rxp_ui_feed()'s report.
- * @param f The feed, or NULL for none.
+ *
+ * A snapshot older than the silence timeout of the line's bus gives no pulse:
+ * the control task publishes at the end of a pass, and an exchange a lost link
+ * leaves unanswered holds that pass for up to 1000ms.
+ * @param f      The feed, or NULL for none.
+ * @param now_ms The clock f->now_ms was read from, ms.
  */
-void rxp_ui_line(const rx_link_feed_t *f);
+void rxp_ui_line(const rx_link_feed_t *f, uint32_t now_ms);
 
 /**
  * @brief The report as last taken.

@@ -481,7 +481,8 @@ and the OUTPUTS screen only post what the user taps.
   `ENABLE` reads 1 the panel reads the endpoints from `CHAN_CFG` (outputs 1 to
   8) and `CHAN_CFG_HI` (9 to 16), each page only while one of its outputs is
   fed: at once, at once after the bench arms or disarms (an ARM writes the
-  servo profile's endpoints before it lands), and every 500ms. A page is a read
+  servo profile's endpoints before it lands), and every 500ms. A pair with the
+  higher endpoint first is taken as the IOmcu takes it, lower to higher. A page is a read
   of 32 registers, 10 CAN (Controller Area Network) frames, 1.55ms. A pulse is
   shown only in the state `LIVE` with the bench ARMED from RECEIVER; what the
   list shows otherwise is in
@@ -595,7 +596,7 @@ failsafe values is passed as it sends them on a bus without a failsafe flag.
 | 4.54 or older | 4.55 | it never touches `RX_PASS`; nothing is mapped |
 | any | 4.55 | `RX_PASS` works; `ENABLE` above 1 is refused with `BAD_VALUE`, so the scale is FUTABA |
 | 4.55 or older | 4.56 | it writes `ENABLE` 1: the scale is FUTABA, as before |
-| 4.56 or newer | 4.55 | it writes `ENABLE` 1 and no scale bit; RECEIVER says the IOmcu decodes FUTABA only |
+| 4.56 or newer | 4.55 | it writes `ENABLE` 1 and no scale bit; RECEIVER says the IOmcu decodes FUTABA only; with another `sbus_in_scale` RAW DATA's list shows `--` for an S.BUS output, since the panel's values are not the IOmcu's |
 | any | 4.56 or older | OPEN and REFORMAT with bus 7 are refused with the reason `BUS` |
 | 4.56 or older | 4.57 | it never writes bus 7; the line runs the buses 0 to 6 |
 | 4.57 or newer | 4.56 or older | it sends no OPEN or REFORMAT with bus 7; the ask reads refused with `BUS` |

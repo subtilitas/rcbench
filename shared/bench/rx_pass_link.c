@@ -481,8 +481,13 @@ static void read_ends(rx_pass_link_t *l, unsigned p, uint32_t now_ms,
             const uint16_t *r = &regs[(size_t)i * LINK_CC_STRIDE];
             const size_t k = (size_t)p * LINK_OUT_CHANNELS + i;
 
-            l->min_us[k] = r[LINK_CC_MIN_US];
-            l->max_us[k] = r[LINK_CC_MAX_US];
+            const uint16_t a = r[LINK_CC_MIN_US];
+            const uint16_t b = r[LINK_CC_MAX_US];
+
+            /* The page returns them as written; the bank drives between the
+             * lower and the higher (outputs_set_endpoints()). */
+            l->min_us[k] = a < b ? a : b;
+            l->max_us[k] = a < b ? b : a;
         }
     }
 }

@@ -453,7 +453,10 @@ In LIVE liest ein Ausgang auch dann `--`, solange das Panel keinen guten Frame
 der Leitung hat, solange die Zuordnung des IOmcu für ihn von der des Panels
 abweicht und bis seine Pulsgrenzen gelesen sind. HALTEN zeigt keine Breite: der
 IOmcu hält den Wert des letzten guten Frames. Der Zustand wird alle 100ms
-gelesen, ein Wort folgt dem Ausgang also um bis zu 100ms. REV fehlt, wo eine
+gelesen, ein Wort folgt dem Ausgang also um bis zu 100ms. Fällt der Link aus,
+wartet das Panel bis zu 1000ms auf die Antwort auf seine letzte Anfrage: eine
+Breite verschwindet nach der Stillezeit des Busses (100ms bei S.BUS, SUMD und
+PPM), ein Wort wechselt zu `--`, wenn das Warten endet. REV fehlt, wo eine
 Zeile keinen Platz dafür hat, bei mehr als 27 Zeichen:
 `GPIO 13 <- CH16 FAILSAFE`.
 

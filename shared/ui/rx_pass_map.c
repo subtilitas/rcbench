@@ -215,7 +215,7 @@ void rxp_out_name(unsigned k, char *buf, size_t cap)
 static uint16_t driven_us(unsigned k, unsigned ch)
 {
     if ((s_feed.map_diff & (1u << k)) != 0u || s_feed.max_us[k] == 0u
-        || s_line_bus != s_feed.bus || ch > s_line_n) {
+        || s_line_bus != s_feed.bus || ch > s_line_n || s_feed.scale_old) {
         return 0u;
     }
     return out_pulse_of(rx_pass_command(s_line_us[ch - 1u],
@@ -282,12 +282,14 @@ void rxp_ui_feed(const rx_pass_feed_t *f)
     }
 }
 
-void rxp_ui_line(const rx_link_feed_t *f)
+void rxp_ui_line(const rx_link_feed_t *f, uint32_t now_ms)
 {
     s_line_n = 0u;
     if (f == NULL || f->status != (uint8_t)RX_LINK_S_RUN || !f->have
         || f->silent || f->bus != f->open_bus || f->frame.failsafe
-        || f->frame.frame_lost) {
+        || f->frame.frame_lost
+        || (uint32_t)(now_ms - f->now_ms)
+               >= rxbus_silent_ms((rxbus_id_t)f->open_bus)) {
         return;
     }
     s_line_bus = f->open_bus;
