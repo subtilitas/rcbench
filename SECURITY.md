@@ -590,7 +590,10 @@ bounty and no guaranteed response time.
 
 ## Supported versions
 
-`main` only. There are no maintained release branches.
+`main`. A fix reaches a bench with a later release, stable or testing
+([Releases](docs/Building.md#releases)). There are no maintained branches for
+older releases. 0.22 is the last release line of the ESP32-S3 panel: such a
+panel is offered 0.22.x patch releases only.
 
 ## Out of scope
 

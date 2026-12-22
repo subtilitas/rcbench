@@ -15,10 +15,11 @@ PROGRAMMIEREN ([Programmieren](Screens-de.md#programmieren)).
 
 Was nicht bekannt oder geprüft ist:
 
-- Es liegt keine Aufzeichnung eines ESC vor. Die folgenden Zeitwerte sind
-  Vorgaben anstelle von Messwerten. Sie bleiben einstellbar, damit du sie
+- Es liegt die Aufzeichnung eines ESC vor, eines Flycolor FlyDragon Lite 40A
+  ([Aktuelle Einschränkungen](#aktuelle-einschränkungen)). Für jeden anderen
+  ESC sind die folgenden Zeitwerte Vorgaben anstelle von Messwerten. Sie bleiben einstellbar, damit du sie
   nach einer Messung ohne neues Image ersetzen kannst.
-- Kein Profil ist verifiziert. Nummern der Menüpunkte und Werte sowie die
+- Kein anderes Profil ist verifiziert. Nummern der Menüpunkte und Werte sowie die
   Schritte zum Menüeinstieg stammen aus den Handbüchern.
 - Die Antworttöne des ESC nach einer Auswahl werden nicht ausgewertet.
   FERTIG bestätigt, dass jede Auswahlbewegung auf eine gezählte Gruppe in

@@ -3409,7 +3409,7 @@ ist zur Zeit ein:
    `VERBINDEN ABGELEHNT`.
 3. VERBINDEN von KST mit seinem Lesen. Antwortet kein Servo: VERBINDEN von
    HITEC D mit seinem Lesen. Klassische Hitec-Servos werden nicht
-   versucht; SERVO > PROGRAMM programmiert sie an einem Modulport eines
+   versucht; SERVO > HITEC programmiert sie an einem Modulport eines
    IOmcu ab Link-Protokoll 4.47. Die Zeile liest
    `KST V8 GELESEN`, `HITEC D485HW GELESEN` oder
    `KEIN SERVO ANTWORTETE AUF KST ODER HITEC D`.

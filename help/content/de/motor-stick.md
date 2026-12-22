@@ -8,7 +8,7 @@ order: 12
 
 ESC STICK stellt einen ESC (Electronic Speed Controller) über sein Gasknüppel-Menü ein. Der Prüfstand versorgt ihn aus dem PD mini, fährt die Gaspositionen des Profils an und zählt die Menütöne am Phasenabgriff oder an einem INA3221-Kanal in der Versorgungsleitung des ESC. Öffne `ESCs per Gasknüppel` unter MOTOR & ESC > [PROGRAMMIEREN](motor.md#programmieren). Die Sitzung füllt die Breite unter dem Ausgangsstreifen.
 
-Kein ESC wurde aufgezeichnet, und kein Profil ist geprüft. Alle Pieptonzeiten sind einstellbare Vorgaben. FERTIG bedeutet, dass die Auswahlbewegungen bei den gezählten Gruppen ausgeführt wurden. Es bestätigt nicht, dass der ESC die Änderungen gespeichert hat.
+Ein ESC wurde aufgezeichnet, ein Flycolor FlyDragon Lite 40A. Kein anderes Profil ist geprüft. Die Pieptonzeiten sind einstellbare Vorgaben. FERTIG bedeutet, dass die Auswahlbewegungen bei den gezählten Gruppen ausgeführt wurden. Es bestätigt nicht, dass der ESC die Änderungen gespeichert hat.
 
 ## Vor einem Lauf
 
