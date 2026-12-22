@@ -138,6 +138,7 @@ set(SRCS
     analyser_lanes.c
     analyser_raw.c
     analyser_pass.c
+    analyser_supply.c
     rx_pass_map.c
     rx_pick.c
     rx_auto.c

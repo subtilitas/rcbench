@@ -49,6 +49,7 @@ typedef enum {
     SUPPLY_BY_SUPPLY,       /* OUTPUT ON on SUPPLY                  */
     SUPPLY_BY_SERVO,        /* SERVO: OUTPUT ON, a test, the programmer */
     SUPPLY_BY_STICK,        /* a stick run on ESC STICK             */
+    SUPPLY_BY_RECEIVER,     /* RECEIVER's servo supply box          */
 } supply_by_t;
 
 /** @brief LIVE's views of the readings: the plot or the table. */
@@ -334,6 +335,13 @@ void supply_screen_set_page_held(bool held);
  */
 void supply_screen_set_ports_own(bool own);
 /**
+ * @brief Whether the programming ports run from their own supply
+ *        (supply_screen_set_ports_own()): the PD mini then feeds the servo
+ *        outputs alone.
+ * @return true on the rbmod carrier
+ */
+bool supply_screen_ports_own(void);
+/**
  * @brief The KST programmer's LEAVE has ended with the port back in PWM
  *        (kst_prog_leaves() counted up).  The release of the hold on this
  *        screen arms the restore offer (supply_screen_restore_offer()) when
@@ -529,6 +537,13 @@ bool supply_screen_off_pending(void);
 
 /** A hold under way is abandoned and a pending ON dropped: STOP. */
 void supply_screen_cancel_on(void);
+
+/**
+ * @brief How many times supply_screen_cancel_on() has run: a hold on another
+ *        screen's supply control ends when the count moves.
+ * @return the count, modulo 2^32
+ */
+uint32_t supply_screen_stops(void);
 
 /**
  * @brief Whether an ON this screen asked for can still be on its way: false once

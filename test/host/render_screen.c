@@ -4567,6 +4567,7 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
     if (id != SCREEN_ANALYSER) {
         return;
     }
+    render_rxsup_pose(view);
     if (strncmp(view, "analyser-raw-ppm", 16) == 0) {
         /* RAW DATA of the PPM bus, fed by render_rxbus_pose(): the widths of
          * the last frame. */
@@ -4584,7 +4585,7 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
      * bus list of one that does not. */
     f.ppm = strcmp(view, "analyser-ppm-list") != 0;
     analyser_screen_stats(&f.stats);   /* the counters the pushed frames left */
-    if (strncmp(view, "analyser-pass", 13) == 0) {
+    if (strncmp(view, "analyser-pass", 13) == 0 || render_rxsup_view(view)) {
         /* The pass-through: four outputs mapped, the pulses of channels 1
          * to 4 as the last frame had them. */
         rx_pass_feed_t p;
@@ -4610,7 +4611,8 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         } else {
             p.enabled = true;
             p.want_on = true;
-            p.armed = strncmp(view, "analyser-pass-disarm", 20) == 0;
+            p.armed = strncmp(view, "analyser-pass-disarm", 20) == 0
+                      || strstr(view, "-armed-") != NULL;
             p.armed_own = p.armed;
             p.state = (uint8_t)LINK_RXP_LIVE;
             p.nch = 16u;
@@ -4627,7 +4629,8 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         rxp_ui_line(&f, f.now_ms);
         analyser_screen_feed(&f);
         ui_router_tick(0.02f);
-        if (strncmp(view, "analyser-pass-armed", 19) != 0) {
+        if (strncmp(view, "analyser-pass-armed", 19) != 0
+            && strstr(view, "-ch") == NULL) {
             tap(IN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
         }
         return;
@@ -6259,6 +6262,8 @@ int main(int argc, char **argv)
                    || strcmp(view, "servo-armed") == 0
                    || strncmp(view, "analyser-pass-disarm", 20) == 0
                    || strncmp(view, "analyser-pass-armed", 19) == 0
+                   || (render_rxsup_view(view)
+                       && strstr(view, "-armed-") != NULL)
                    || strcmp(view, "servo-run") == 0
                    || strcmp(view, "servo-result") == 0
                    || strcmp(view, "servo-result-ina") == 0

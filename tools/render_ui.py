@@ -590,6 +590,15 @@ SCREENS = {
     # The same, the bench ARMED from RECEIVER: DISARM in the right slot.
     "analyser-pass-disarm-rbmod": ("analyser-pass-disarm-rbmod.png",
                                    "analyser", "dark"),
+    # The supplies under the lanes with the pass-through on: the servo supply
+    # on, the bench ARMED; the same on a board without PROG 5V, off and on;
+    # and with no PD mini set up.
+    "analyser-sup-on-armed-raw-rbmod": ("analyser-sup-on-armed-raw-rbmod.png",
+                                        "analyser", "dark"),
+    "analyser-sup-off-safe-ch": ("analyser-sup-off-safe-ch.png", "analyser",
+                                 "dark"),
+    "analyser-sup-none-safe-ch-rbmod": ("analyser-sup-none-safe-ch-rbmod.png",
+                                        "analyser", "dark"),
     # RAW DATA with the line counters: parity, framing, lost, dropped, bytes
     # and bursts.
     "analyser-raw-lineerr": ("analyser-raw-lineerr.png", "analyser", "dark"),
@@ -1701,6 +1710,8 @@ FIT_ONLY = {
     "servo-kst-doubt-p2": (None, "servo", "dark"),
     # The analyser on a frame the receiver flags as lost.
     "analyser-lost":    (None, "analyser", "dark"),
+    # RECEIVER's servo supply alone in its row, on.
+    "analyser-sup-on-safe-ch": (None, "analyser", "dark"),
     # The SERVO screen's OUTPUT page with the frame rate refused and with an
     # IOmcu that cannot set it; the HV warning with the output on.
     "servo-rate-refused": (None, "servo", "dark"),

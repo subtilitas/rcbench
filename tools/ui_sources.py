@@ -219,6 +219,7 @@ SOURCES = [
     "shared/ui/analyser_lanes.c",
     "shared/ui/analyser_raw.c",
     "shared/ui/analyser_pass.c",
+    "shared/ui/analyser_supply.c",
     "shared/ui/rx_pass_map.c",
     "shared/ui/rx_pick.c",
     "shared/rxbus/rxbus_sbus.c",

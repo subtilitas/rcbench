@@ -18,7 +18,7 @@
 #include "analyser_lanes_int.h"
 #include "analyser_pass.h"
 #include "analyser_raw_int.h"
-#include "prog5v_box.h"
+#include "analyser_supply_int.h"
 #include "prog_choice.h"
 #include "rx_link.h"
 #include "rx_pass_map.h"
@@ -107,8 +107,8 @@ _Static_assert(CHN_Y + CHN_H <= TEXT_FLOOR,
 
 /*
  * The controls.  The bus and the port are two choice faces right of the
- * tabs, 48px tall like them; a list opens under its face.  The PROG 5V box
- * (prog5v_box.h) is the left card's last row, under the lanes.
+ * tabs, 48px tall like them; a list opens under its face.  The supplies
+ * (analyser_supply_int.h) are the left card's last row, under the lanes.
  */
 #define FACE_Y     TAB_Y                       /**< The faces' top: y 8. */
 #define FACE_H     TAB_H                       /**< 48px. */
@@ -121,12 +121,9 @@ _Static_assert(CHN_Y + CHN_H <= TEXT_FLOOR,
 #define SCALE_COL_W 170                        /**< The scale column of the bus
                                                     list, px: RADIOLINK in
                                                     12 x 24 and its margins. */
-#define P5_Y       (LANE_TOP + ROWS * LANE_H + 4)   /**< The box: y 380. */
-_Static_assert(P5_Y + PROG5V_BOX_H <= TEXT_FLOOR,
-               "the PROG 5V box ends above the cards' foot");
-_Static_assert(P5_Y == ANR_P5_Y, "the box stands where RAW DATA leaves it");
+_Static_assert(ANR_P5_Y + PROG5V_BOX_H <= TEXT_FLOOR,
+               "the supplies end above the cards' foot");
 _Static_assert(LCARD_W == ANL_LCARD_W, "the lanes know the left card's width");
-_Static_assert(LCARD_W >= PROG5V_BOX_MIN_W, "the box fits the left card");
 _Static_assert(PORT_W >= 240, "the port face holds PROGP01  GPIO 13");
 
 /** @brief The pane tabs' labels, CHANNELS and RAW DATA. */
@@ -168,9 +165,6 @@ static struct {
     int      press;  /**< what a press is on, PR_* */
     uint8_t  press_id;  /**< its touch id */
     int      press_row;  /**< the list row under it, or -1 */
-    prog5v_box_t p5;  /**< the PROG 5V box */
-    uint32_t p5_rev;  /**< its rev as last drawn */
-    bool     p5_shown;  /**< it showed as last drawn */
 
     uint32_t last_ms;  /**< when the newest frame came, ms */
     uint32_t window_ms;  /**< when the rate window began, ms */
@@ -184,7 +178,7 @@ static struct {
 } s; /**< The screen's state. */
 
 /** @brief What a press is on. */
-enum { PR_NONE = 0, PR_TABS, PR_BUS, PR_PORT, PR_LIST, PR_STATE, PR_P5 };
+enum { PR_NONE = 0, PR_TABS, PR_BUS, PR_PORT, PR_LIST, PR_STATE, PR_SUPPLY };
 
 void analyser_invalidate(void)
 {
@@ -204,8 +198,7 @@ static void reset(void)
     s.drawn[1] = UINT32_MAX;
     s.silent   = true;
     s.press_row = -1;
-    prog5v_box_init(&s.p5, (gfx_rect_t){ PAD, P5_Y, LCARD_W, PROG5V_BOX_H },
-                    PROG5V_BY_RECEIVER);
+    analyser_supply_reset();
     ui_tabs_init_text(&s.tabs, k_tab_labels, ANALYSER_PANE_COUNT,
                       (gfx_rect_t){ TAB_X, TAB_Y, TAB_ROW_W, TAB_H });
 }
@@ -731,10 +724,26 @@ static int list_hit(int x, int y)
 }
 
 /**
+ * @brief Whether a press at a point is a stop: the pass-through's OFF and
+ *        DISARM, and the supplies' OFF where an open list leaves them
+ *        visible.
+ * @param x The press, px, in the screen's coordinates.
+ * @param y The press, px.
+ * @return true when it is one now.
+ */
+static bool safe_at(int x, int y)
+{
+    const gfx_rect_t box = list_box();
+
+    return analyser_pass_safe_at(x, y)
+           || analyser_supply_safe_at(x, y, s.list_open ? &box : NULL);
+}
+
+/**
  * @brief The screen's controls: the tabs, the two faces and their list,
- *        the state word (a tap asks the line again) and the PROG 5V box.
- *        One finger at a time; every control but the box's OFF and ON hold
- *        acts on the release.
+ *        the state word (a tap asks the line again) and the supplies.
+ *        One finger at a time; every control but the supplies' OFF and ON
+ *        hold acts on the release.
  * @param evt The event.
  */
 static void event(const touch_event_t *evt)
@@ -742,10 +751,13 @@ static void event(const touch_event_t *evt)
     const int x = evt->point.x;
     const int y = evt->point.y;
     const bool up = evt->type == TOUCH_EVENT_UP;
+    const gfx_rect_t box = list_box();
 
     /* The pass-through's contacts: the hold's own, OFF and DISARM (on the
-     * press, whatever else is open) and, with no list open, its switch. */
+     * press, whatever else is open), the supplies' OFF the same way, and,
+     * with no list open, the pass-through's switch. */
     if (analyser_pass_hold_event(evt) || analyser_pass_stop_press(evt)
+        || analyser_supply_stop_press(evt, s.list_open ? &box : NULL)
         || (!s.list_open && s.press == PR_NONE
             && analyser_pass_event(evt, port_id(), (uint8_t)bus_id()))) {
         ++s.rev;
@@ -770,13 +782,8 @@ static void event(const touch_event_t *evt)
             }
             return;
         }
-        if (prog5v_box_shown()
-            && gfx_rect_contains(prog5v_box_button(&s.p5), x, y)) {
-            if (prog5v_box_press(&s.p5)) {
-                s.press = PR_P5;
-            } else {
-                ui_router_set_alert(TR(P5_LOCKED));
-            }
+        if (analyser_supply_press(x, y)) {
+            s.press = analyser_supply_held() ? PR_SUPPLY : PR_NONE;
             ++s.rev;
         } else if (gfx_rect_contains(port_face(), x, y)) {
             s.press = PR_PORT;
@@ -808,15 +815,11 @@ static void event(const touch_event_t *evt)
             s.press = PR_NONE;
         }
         break;
-    case PR_P5:
-        if (!up) {
-            if (prog5v_box_drag(&s.p5, x, y)) {
-                let_go();
-            }
-            break;
+    case PR_SUPPLY:
+        analyser_supply_move(evt);
+        if (!analyser_supply_held()) {
+            let_go();
         }
-        prog5v_box_release(&s.p5, evt);
-        let_go();
         break;
     case PR_LIST: {
         const int row = list_hit(x, y);
@@ -868,18 +871,18 @@ static void event(const touch_event_t *evt)
 static void enter(void)
 {
     want_post(true);
+    analyser_supply_enter();
     analyser_pass_seed();
 }
 
 /**
- * @brief The screen goes: the line is given back, and a PROG 5V this screen
- *        switched on goes off.
+ * @brief The screen goes: the line is given back, and the supplies this
+ *        screen switched on go off.
  */
 static void leave(void)
 {
     rx_want_post(false, port_id(), ask_bus());
-    prog5v_box_left(PROG5V_BY_RECEIVER);
-    prog5v_box_cancel(&s.p5);
+    analyser_supply_leave();
     analyser_pass_leave();
     analyser_pass_pulses(false);
     s.list_open = false;
@@ -887,24 +890,21 @@ static void leave(void)
 }
 
 /**
- * @brief Every frame: the PROG 5V box's hold, and a repaint when the box
- *        changes or comes or goes.
+ * @brief Every frame: the supplies' and the pass-through's holds, and a
+ *        repaint when either changes.
  * @param dt_s Seconds since the last call.
  */
 static void tick(float dt_s)
 {
-    prog5v_box_tick(&s.p5, dt_s);
+    if (analyser_supply_tick(dt_s,
+                             s.status != (uint8_t)RX_LINK_S_NO_PAGE)) {
+        ++s.rev;
+    }
     analyser_pass_pulses(s.tabs.selected == ANALYSER_PANE_RAW);
     analyser_pass_tick(dt_s);
     s.rev += analyser_pass_changed() ? 1u : 0u;
-    if (s.press == PR_P5 && !s.p5.pressed) {
+    if (s.press == PR_SUPPLY && !analyser_supply_held()) {
         let_go();
-    }
-    if (s.p5.rev != s.p5_rev || prog5v_box_shown() != s.p5_shown) {
-        s.p5_rev = s.p5.rev;
-        s.p5_shown = prog5v_box_shown();
-        analyser_invalidate();
-        ++s.rev;
     }
 }
 
@@ -1306,11 +1306,10 @@ static void render(gfx_canvas_t *c, int buffer_index)
         draw_raw(c);
     }
     analyser_pass_draw_footer(c);
-    if (prog5v_box_shown()) {
-        prog5v_box_render(&s.p5, c);
-    }
+    analyser_supply_draw(c);
     draw_right(c);
     draw_list(c);
+    analyser_supply_draw_button(c);
 }
 
 /**
@@ -1326,7 +1325,7 @@ static void cancel(void)
 {
     ui_tabs_cancel(&s.tabs);
     analyser_pass_cancel();
-    prog5v_box_cancel(&s.p5);
+    analyser_supply_cancel();
     s.press = PR_NONE;
     s.press_row = -1;
     /* The tab row may already be drawn pressed in both framebuffers; a
@@ -1344,7 +1343,7 @@ static const ui_screen_t k_screen = {
     .tick   = tick,
     .event  = event,
     .cancel = cancel,
-    .safe_at = analyser_pass_safe_at,
+    .safe_at = safe_at,
     .render = render,
 };
 
