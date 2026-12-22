@@ -406,6 +406,27 @@ TEST_CASE(endpoints_are_refused_and_commands_are_clamped)
     CHECK_EQ(outputs_pulse_us(&o, 0), 2000u);
 }
 
+/* The pulse is rounded to the nearest microsecond, up and down. */
+TEST_CASE(a_pulse_between_its_endpoints_is_rounded_to_the_nearest_us)
+{
+    CHECK_EQ(out_pulse_of(0u, 900u, 2100u), 900u);
+    CHECK_EQ(out_pulse_of(2u, 900u, 2100u), 902u);      /* 902.4 */
+    CHECK_EQ(out_pulse_of(3u, 900u, 2100u), 904u);      /* 903.6 */
+    CHECK_EQ(out_pulse_of(1u, 1000u, 1500u), 1001u);    /* 1000.5 */
+    CHECK_EQ(out_pulse_of(OUT_SPAN, 900u, 2100u), 2100u);
+
+    fresh();
+    CHECK(outputs_set_endpoints(&o, 0, 900u, 2100u));
+    outputs_arm(&o, true, 1000u);
+    CHECK(outputs_set(&o, 0, 3u, 1000u));
+    outputs_step(&o, 1010u);
+    CHECK_EQ(outputs_actual(&o, 0), 3u);
+    CHECK_EQ(outputs_pulse_us(&o, 0), 904u);
+    CHECK(outputs_set(&o, 0, 2u, 1010u));
+    outputs_step(&o, 1020u);
+    CHECK_EQ(outputs_pulse_us(&o, 0), 902u);
+}
+
 /* An inverted pair is a mistake rather than a range, and it would make the
  * clamp unsatisfiable. */
 TEST_CASE(an_inverted_range_is_straightened)
@@ -2109,6 +2130,7 @@ int main(void)
     RUN(the_table_says_what_a_driver_is_shaped_like);
     RUN(a_rate_outside_the_driver_is_refused);
     RUN(endpoints_are_refused_and_commands_are_clamped);
+    RUN(a_pulse_between_its_endpoints_is_rounded_to_the_nearest_us);
     RUN(an_inverted_range_is_straightened);
     RUN(the_pulse_spans_the_endpoints);
     RUN(a_command_while_disarmed_is_remembered_and_not_emitted);

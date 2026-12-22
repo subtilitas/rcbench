@@ -16,6 +16,7 @@
 
 #include "greatest.h"
 
+#include "link_window.h"
 #include "art_fetch.h"
 #include "board_drawing.h"
 #include "drawing_fixture.h"
@@ -123,6 +124,9 @@ static bool dev_read(void *ctx, uint8_t page, uint8_t count, uint16_t *regs)
 {
     const uint16_t *selected = ctx;
     uint16_t full[LINK_MAX_REGS];
+    if (!link_window_ok(0u, count)) {
+        return false;
+    }
     if (page == (uint8_t)LINK_PAGE_ARTWORK) {
         link_artserve_meta(full, (uint16_t)LINK_ART_DRAWING,
                            board_drawing_rp2350_can_width,

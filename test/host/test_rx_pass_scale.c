@@ -24,6 +24,7 @@
 
 #include "greatest.h"
 
+#include "link_window.h"
 #include "rx_pass_link.h"
 #include "rx_pass_rig.h"
 
@@ -98,7 +99,6 @@ TEST_CASE(each_scale_turns_a_transmitters_counts_into_the_pulses_of_its_table)
             live_in(sc, sent[i]);
             CHECK_EQ(rx_pass_state(&g_p), LINK_RXP_LIVE);
             CHECK_EQ(outputs_pulse_us(&g_o, 0u), sent[i]);
-            CHECK_EQ(reg(LINK_RP_US), sent[i]);
         }
     }
 }
@@ -123,7 +123,8 @@ TEST_CASE(a_count_read_in_the_wrong_scale_is_the_error_the_scales_differ_by)
             tap_bytes(b, sizeof(b), 120u);
             tick(7u);
         }
-        CHECK_EQ(reg(LINK_RP_US), sbus_to_us((sbus_scale_t)sc, 992u));
+        CHECK_EQ(outputs_command(&g_o, 0u) + 1000u,
+                 sbus_to_us((sbus_scale_t)sc, 992u));
     }
     CHECK_EQ(sbus_to_us(SBUS_SCALE_FUTABA, 992u), 1480u);
 }
@@ -238,6 +239,9 @@ static uint32_t stops_stub(void)
 static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 {
     (void)ctx;
+    if (!link_window_ok(x->off, x->n)) {
+        return RX_LINK_NO_ANSWER;
+    }
     if (x->page != LINK_PAGE_RX_PASS) {
         return (int)LINK_NACK_BAD_PAGE;
     }

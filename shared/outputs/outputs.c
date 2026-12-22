@@ -573,9 +573,7 @@ uint16_t outputs_pulse_us(const outputs_t *o, uint8_t ch)
         return 0u;
     }
     const out_channel_t *c = &o->channel[ch];
-    const uint32_t span = (uint32_t)(c->max_us - c->min_us);
-    return (uint16_t)(c->min_us
-                      + (span * (uint32_t)c->actual + OUT_SPAN / 2u) / OUT_SPAN);
+    return out_pulse_of(c->actual, c->min_us, c->max_us);
 }
 
 bool outputs_driving(const outputs_t *o)

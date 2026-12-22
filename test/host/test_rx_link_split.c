@@ -18,6 +18,7 @@
 
 #include "greatest.h"
 
+#include "link_window.h"
 #include "link_pages_rx.h"
 #include "rx_link.h"
 #include "rxbus_set.h"
@@ -65,6 +66,9 @@ static void put_record(uint8_t flags, uint32_t stamp, const uint8_t *d,
 static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 {
     (void)ctx;
+    if (!link_window_ok(x->off, x->n)) {
+        return RX_LINK_NO_ANSWER;
+    }
     if (x->write) {
         if (x->page == LINK_PAGE_RX_CTL && x->off == LINK_RC_W_ACK
             && x->regs[0] == g.next + 1u) {

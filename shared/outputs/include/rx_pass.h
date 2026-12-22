@@ -66,6 +66,7 @@
 
 #include "link_pages.h"
 #include "outputs.h"
+#include "rx_pass_cmd.h"
 #include "rx_port.h"
 #include "rxbus_ppm.h"
 #include "rxbus_sbus.h"
@@ -78,10 +79,6 @@ extern "C" {
 
 /** @brief Good frames in a row that end WAIT, FAILSAFE and SILENT. */
 #define RX_PASS_RESUME_FRAMES 3u
-/** @brief The value of a receiver pulse that is the command 0, us. */
-#define RX_PASS_US_MIN 1000u
-/** @brief The value of a receiver pulse that is the command OUT_SPAN, us. */
-#define RX_PASS_US_MAX 2000u
 
 /** @brief What a write of RX_PASS is judged against. */
 typedef struct {
@@ -102,7 +99,6 @@ typedef struct {
                                               size of the larger            */
     rxbus_t     *dec;                    /**< the one in use, or NULL       */
     uint16_t     map[LINK_RP_CHANNELS];  /**< MAP as written                */
-    uint16_t     us[LINK_RP_CHANNELS];   /**< the newest good frame, us     */
     rxbus_stats_t seen;                  /**< the decoder's counters at the
                                               last byte                     */
     uint32_t     frames;                 /**< good frames since ENABLE      */
@@ -245,16 +241,6 @@ uint16_t rx_pass_fed(const rx_pass_t *p);
  * @return Bit k for channel k; 0 outside LIVE and HOLD.
  */
 uint16_t rx_pass_pulsing(const rx_pass_t *p);
-
-/**
- * @brief The command a receiver pulse is: its width over 1000us to 2000us as
- *        0 to OUT_SPAN, clamped, and reversed when asked.
- *
- * @param us      The receiver's pulse, us.
- * @param reverse OUT_SPAN minus the command.
- * @return The command, 0 to OUT_SPAN.
- */
-uint16_t rx_pass_command(uint16_t us, bool reverse);
 
 #ifdef __cplusplus
 }

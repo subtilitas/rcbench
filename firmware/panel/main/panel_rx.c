@@ -164,7 +164,7 @@ __attribute__((noinline)) void rx_urgent(bool link_up)
         rx_pass_link_set_scale(&s_rxp_link,
                                (unsigned)settings_get_int(SET_SBUS_IN_SCALE));
         rx_pass_link_ask(&s_rxp_link, cmd, cport, cbus, map,
-                         rx_pass_us_poll(), now_ms());
+                         rx_pass_ends_poll(), now_ms());
         if (cmd == 1u && rx_pass_link_wants_line(&s_rxp_link)) {
             s_fresh_on = true;
             s_fresh_gen = arming_stop_count(&s_arm);
@@ -279,6 +279,7 @@ void rx_ui_service(void)
     snap_unlock();
     analyser_screen_feed(&feed);
     rxp_ui_feed(&pass);
+    rxp_ui_line(&feed, now_ms());
     {
         /* An ARM of the RECEIVER screen is followed whichever screen is
          * shown. */

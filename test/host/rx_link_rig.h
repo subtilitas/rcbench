@@ -13,6 +13,7 @@
 
 #include "greatest.h"
 
+#include "link_window.h"
 #include "analyser_screen.h"
 #include "link_pages_rx.h"
 #include "rx_link.h"
@@ -143,6 +144,9 @@ static int xchg_exec(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 {
     (void)ctx;
     ++g_exch;
+    if (!link_window_ok(x->off, x->n)) {
+        return RX_LINK_NO_ANSWER;
+    }
     if (x->page == LINK_PAGE_RX_DATA
         || (x->write && x->page == LINK_PAGE_RX_CTL
             && x->off == LINK_RC_W_ACK)) {

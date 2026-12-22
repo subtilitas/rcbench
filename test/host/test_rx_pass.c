@@ -501,8 +501,6 @@ TEST_CASE(a_sumd_frame_with_fewer_channels_than_mapped_leaves_that_output_off)
     CHECK(!outputs_channel_driving(&g_o, 3u));
     CHECK_EQ(outputs_pulse_us(&g_o, 0u), 1200u);
     CHECK_EQ(outputs_pulse_us(&g_o, 1u), 1700u);
-    CHECK_EQ(reg(LINK_RP_US + 5u), 1200u);
-    CHECK_EQ(reg(LINK_RP_US + 6u), 0u);
     /* The next frame has all 8: the flag ends and the output follows. */
     for (unsigned i = 0u; i < 2u; ++i) {
         sumd_frame(us, 8u, false);
@@ -638,7 +636,6 @@ TEST_CASE(enabling_again_starts_the_counts_and_the_decoder_afresh)
     CHECK_EQ(reg(LINK_RP_BAD), 0u);
     CHECK_EQ(reg(LINK_RP_NCH), 0u);
     CHECK_EQ(reg(LINK_RP_AGE_MS), 0xFFFFu);
-    CHECK_EQ(reg(LINK_RP_US), 0u);
     CHECK_EQ(rx_pass_state(&g_p), LINK_RXP_WAIT);
     tap_bytes(half, n, 120u);
     CHECK_EQ(reg(LINK_RP_FRAMES), 1u);
@@ -672,7 +669,7 @@ TEST_CASE(the_pages_counts_stop_at_their_limits)
     CHECK_EQ(g_p.bad, 0xFFFFFFFFu);
 }
 
-TEST_CASE(the_receivers_channels_read_back_in_microseconds)
+TEST_CASE(the_page_reads_back_whole_in_one_window)
 {
     uint16_t us[16];
     uint16_t win[LINK_RP_COUNT];
@@ -685,8 +682,8 @@ TEST_CASE(the_receivers_channels_read_back_in_microseconds)
         sbus_frame(us, false, false);
     }
     rx_pass_read(&g_p, 0u, (uint8_t)LINK_RP_COUNT, win, g_ms);
-    for (unsigned i = 0u; i < 16u; ++i) {
-        CHECK_EQ(win[LINK_RP_US + i], us[i]);
+    for (unsigned k = 0u; k < 4u; ++k) {
+        CHECK_EQ(outputs_command(&g_o, (uint8_t)k), us[k] - 1000u);
     }
     CHECK_EQ(win[LINK_RP_STATE], (uint16_t)LINK_RXP_LIVE);
     CHECK_EQ(win[LINK_RP_BUS], (uint16_t)RXBUS_SBUS);
@@ -821,7 +818,7 @@ int main(void)
     RUN(the_pages_counts_stop_at_their_limits);
     RUN(a_newly_mapped_channel_is_muted_until_a_new_good_frame_supplies_its_value);
     RUN(a_changed_entry_waits_for_a_frame_and_a_cleared_one_goes_back_to_the_bench);
-    RUN(the_receivers_channels_read_back_in_microseconds);
+    RUN(the_page_reads_back_whole_in_one_window);
     RUN(null_arguments_and_a_missing_decoder_change_nothing);
     return test_summary("rx_pass");
 }

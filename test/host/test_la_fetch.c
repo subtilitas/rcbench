@@ -19,6 +19,7 @@
 
 #include "greatest.h"
 
+#include "link_window.h"
 #include "card_tree.h"
 #include "fm_fake.h"
 #include "la_fmt.h"
@@ -180,7 +181,7 @@ static la_link_t t_read(void *ctx, uint8_t page, uint8_t off, uint8_t count,
                         uint16_t *regs)
 {
     (void)ctx;
-    if (lost()) {
+    if (lost() || !link_window_ok(off, count)) {
         return LA_LINK_LOST;
     }
     if (page == LINK_PAGE_LA_CTL) {
@@ -198,7 +199,7 @@ static la_link_t t_write(void *ctx, uint8_t page, uint8_t off, uint8_t count,
                          const uint16_t *regs)
 {
     (void)ctx;
-    if (lost()) {
+    if (lost() || !link_window_ok(off, count)) {
         return LA_LINK_LOST;
     }
     uint8_t nack = 1u;

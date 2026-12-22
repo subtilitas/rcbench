@@ -17,6 +17,7 @@
 
 #include "greatest.h"
 
+#include "link_window.h"
 #include "art_fetch.h"
 #include "drawing_fixture.h"
 #include "link_crc.h"
@@ -74,7 +75,7 @@ static bool dev_read(void *ctx, uint8_t page, uint8_t count, uint16_t *regs)
 {
     (void)ctx;
     ++g_reads;
-    if (spent()) { return false; }
+    if (spent() || !link_window_ok(0u, count)) { return false; }
     if (page == (uint8_t)LINK_PAGE_ARTWORK) {
         for (uint8_t i = 0; i < count; ++i) { regs[i] = g_meta[i]; }
         return true;

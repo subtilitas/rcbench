@@ -16,6 +16,7 @@
  */
 #include "sense_link_fix.h"
 
+#include "link_window.h"
 #include "sense_map_link.h"
 
 static sense_map_link_t ml;
@@ -67,6 +68,9 @@ static bool fm_takes(const uint16_t *m)
 
 static int fm_exchange(const sense_map_link_op_t *op, uint16_t *regs)
 {
+    if (!link_window_ok(op->off, op->n)) {
+        return SENSE_MAP_LINK_NO_ANSWER;
+    }
     if (minor < LINK_MINOR_SENSE_MAP) {
         return LINK_NACK_BAD_PAGE;
     }
