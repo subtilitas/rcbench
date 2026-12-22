@@ -3332,12 +3332,12 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/motor_program_page.c` | 207 | 187 | 90.3% |
 | `shared/ui/motor_logname.c` | 226 | 217 | 96.0% |
 | `shared/ui/motor_guide.c` | 74 | 72 | 97.3% |
-| `shared/ui/supply_screen.c` | 598 | 585 | 97.8% |
+| `shared/ui/supply_screen.c` | 625 | 612 | 97.9% |
 | `shared/ui/supply_events.c` | 344 | 343 | 99.7% |
 | `shared/ui/supply_draw.c` | 418 | 399 | 95.5% |
 | `shared/ui/supply_settings.c` | 154 | 148 | 96.1% |
 | `shared/ui/supply_guide.c` | 81 | 81 | 100.0% |
-| `shared/ui/prog5v_box.c` | 288 | 288 | 100.0% |
+| `shared/ui/prog5v_box.c` | 348 | 348 | 100.0% |
 | `shared/ui/prog_choice.c` | 132 | 131 | 99.2% |
 | `shared/ui/ui_keypad.c` | 312 | 307 | 98.4% |
 | `shared/ui/ui_setting_keypad.c` | 138 | 135 | 97.8% |
@@ -3350,7 +3350,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/stop_hold.c` | 51 | 51 | 100.0% |
 | `shared/ui/ui_pinlist.c` | 62 | 62 | 100.0% |
 | `shared/ui/ui_board.c` | 94 | 93 | 98.9% |
-| `shared/ui/servo_screen.c` | 418 | 408 | 97.6% |
+| `shared/ui/servo_screen.c` | 424 | 414 | 97.6% |
 | `shared/ui/servo_screen_sweep.c` | 516 | 493 | 95.5% |
 | `shared/ui/servo_screen_link.c` | 489 | 479 | 98.0% |
 | `shared/ui/servo_screen_touch.c` | 313 | 307 | 98.1% |
@@ -3365,14 +3365,14 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/servo_limit_card.c` | 234 | 211 | 90.2% |
 | `shared/ui/servo_graph_key.c` | 100 | 97 | 97.0% |
 | `shared/ui/servo_limit_seam.c` | 92 | 88 | 95.7% |
-| `shared/ui/servo_workbench.c` | 183 | 179 | 97.8% |
+| `shared/ui/servo_workbench.c` | 186 | 184 | 98.9% |
 | `shared/ui/servo_rudder_panel.c` | 483 | 478 | 99.0% |
 | `shared/ui/servo_rudder_auto_panel.c` | 683 | 625 | 91.5% |
 | `shared/ui/servo_rudder_auto_ready.c` | 345 | 338 | 98.0% |
 | `shared/ui/servo_ready.c` | 564 | 548 | 97.2% |
 | `shared/ui/servo_power_view.c` | 103 | 97 | 94.2% |
 | `shared/ui/servo_prog_ready.c` | 273 | 268 | 98.2% |
-| `shared/ui/servo_drive_ready.c` | 539 | 514 | 95.4% |
+| `shared/ui/servo_drive_ready.c` | 539 | 516 | 95.7% |
 | `shared/ui/servo_rudder_flap.c` | 101 | 99 | 98.0% |
 | `shared/ui/servo_guide.c` | 306 | 301 | 98.4% |
 | `shared/ui/servo_fn.c` | 85 | 84 | 98.8% |
@@ -3389,10 +3389,10 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/sprog_draw.c` | 437 | 436 | 99.8% |
 | `shared/ui/sprog_page.c` | 88 | 88 | 100.0% |
 | `shared/ui/kst_panel.c` | 354 | 346 | 97.7% |
-| `shared/ui/kst_panel_text.c` | 196 | 196 | 100.0% |
+| `shared/ui/kst_panel_text.c` | 199 | 199 | 100.0% |
 | `shared/ui/kst_panel_warn.c` | 276 | 270 | 97.8% |
 | `shared/ui/kst_panel_edit.c` | 411 | 395 | 96.1% |
-| `shared/ui/kst_panel_touch.c` | 138 | 138 | 100.0% |
+| `shared/ui/kst_panel_touch.c` | 149 | 149 | 100.0% |
 | `shared/ui/kst_panel_run.c` | 161 | 155 | 96.3% |
 | `shared/ui/kst_panel_draw.c` | 353 | 348 | 98.6% |
 | `shared/ui/esc_wire_panel.c` | 569 | 540 | 94.9% |
@@ -3400,7 +3400,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/hitec_panel_text.c` | 512 | 509 | 99.4% |
 | `shared/ui/hitec_panel_edit.c` | 433 | 427 | 98.6% |
 | `shared/ui/hitec_panel_page.c` | 171 | 169 | 98.8% |
-| `shared/ui/hitec_panel_touch.c` | 163 | 160 | 98.2% |
+| `shared/ui/hitec_panel_touch.c` | 171 | 168 | 98.2% |
 | `shared/ui/hitec_panel_draw.c` | 240 | 239 | 99.6% |
 | `shared/ui/hitec_panel_file.c` | 237 | 236 | 99.6% |
 | `shared/ui/hitec_panel_run.c` | 107 | 107 | 100.0% |
@@ -3788,15 +3788,16 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/esc_wire_text.c` | 250 | 245 | 98.0% |
 | `shared/ui/esc_wire_help.c` | 21 | 21 | 100.0% |
 | `shared/bench/hitec_link.c` | 531 | 531 | 100.0% |
-| `shared/bench/hitec_prog.c` | 681 | 681 | 100.0% |
+| `shared/bench/hitec_prog.c` | 684 | 684 | 100.0% |
 | `shared/bench/hitec_prog_write.c` | 568 | 567 | 99.8% |
 | `shared/bench/hitec_prog_file.c` | 455 | 452 | 99.3% |
 | `shared/bench/hitec_prog_run.c` | 111 | 104 | 93.7% |
 | `shared/bench/hitec_move.c` | 371 | 363 | 97.8% |
+| `shared/bench/hitec_prog_end.c` | 23 | 23 | 100.0% |
 | `shared/bench/hitec_prog_unit.c` | 27 | 27 | 100.0% |
 | `shared/bench/hitec_card.c` | 278 | 277 | 99.6% |
 | `shared/bench/hitec_card_run.c` | 113 | 113 | 100.0% |
-| `shared/bench/kst_prog.c` | 1390 | 1367 | 98.3% |
+| `shared/bench/kst_prog.c` | 1443 | 1420 | 98.4% |
 | `shared/bench/kst_prog_card.c` | 313 | 306 | 97.8% |
 | `shared/bench/kst_prog_file.c` | 150 | 146 | 97.3% |
 | `shared/bench/kst_card.c` | 139 | 135 | 97.1% |
@@ -3979,7 +3980,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **151105** | **147471** | **97.6%** |
+| **total** | **151302** | **147672** | **97.6%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->
