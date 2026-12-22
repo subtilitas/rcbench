@@ -440,6 +440,8 @@ TRACKED = [
     "shared/servo/servo_rudder_auto_report.c",
     "shared/servo/servo_rudder_auto_verify.c",
     "shared/servo/servo_rudder_auto_search.c",
+    "shared/servo/servo_ramp.c",
+    "shared/servo/servo_rudder_auto_range.c",
     "shared/servo/servo_settle.c",
     "shared/servo/servo_limrun_family.c",
     "shared/servo/servo_limrun_rows.c",

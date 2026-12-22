@@ -39,6 +39,15 @@
  *
  * In detail:
  *
+ *   - Every move goes by the ramp of servo_ramp.h, 500us in 1.0s: the
+ *     approach, the measure, the verify pass, the way back to PULSE CENTER
+ *     before a session, and the return to it that ends a PASS (phase
+ *     RETURN).  The search's 10us positions are one step of the ramp each.
+ *     `From the command` below means from the ramp's last pulse: the still
+ *     time, the settle window, the wait and the finder's times start there.
+ *     The guards act during a ramp; an end sends nothing of it after.  What
+ *     no ramp reaches is the servo's own move to PULSE CENTER as an ARM
+ *     switches the pulse on, from wherever it stands.
  *   - The read session: the servo held at the bench's PULSE CENTER for
  *     SERVO_LIMRUN_RETURN_MS, SAFE asked, CONNECT with its read (phase
  *     READ), for KST the pulse write when PULSE LOWER and PULSE UPPER are
@@ -229,6 +238,7 @@
 #include "servo_gap.h"
 #include "servo_limit.h"
 #include "servo_limrun.h"
+#include "servo_ramp.h"
 #include "servo_settle.h"
 #include "servo_test.h"
 
@@ -312,6 +322,9 @@ typedef struct {
     uint16_t center_us;       /**< the bench's PULSE CENTER */
     uint16_t min_us,          /**< the bench's PULSE MIN, at most 1000us */
              max_us;          /**< its PULSE MAX, at least 2000us */
+    uint16_t from_us;         /**< the pulse the output stands at as the run
+                                   starts; 0 not known: the first command
+                                   then goes out at once (servo_ramp.h) */
     float    len_mm;          /**< 0 for none: the report in ° only */
     uint16_t settle_win_ms;   /**< IMU SETTLING TIME, ms, at most
                                    SERVO_SETTLE_WIN_MAX_MS; 0 no window:
@@ -368,7 +381,8 @@ typedef struct {
 
 /** @brief What the run wants done. */
 typedef struct {
-    bool     command;         /**< the servo to cmd_us, at once */
+    bool     command;         /**< the servo to cmd_us, at once: a pulse of
+                                   the ramp (servo_ramp.h) */
     uint16_t cmd_us;          /**< the pulse, us */
     bool     release,         /**< the servo let go */
              off,             /**< the supply's output off */
@@ -390,7 +404,7 @@ typedef enum {
     SERVO_RAUTO_PH_SETTLE, SERVO_RAUTO_PH_SAFE, SERVO_RAUTO_PH_CONNECT,
     SERVO_RAUTO_PH_WRITE, SERVO_RAUTO_PH_LEAVE, SERVO_RAUTO_PH_ARM,
     SERVO_RAUTO_PH_CHECK, SERVO_RAUTO_PH_VERIFY, SERVO_RAUTO_PH_APPROACH,
-    SERVO_RAUTO_PH_SEARCH,
+    SERVO_RAUTO_PH_SEARCH, SERVO_RAUTO_PH_RETURN,
 } servo_rauto_phase_t;
 /** @brief How a run ended. */
 typedef enum { SERVO_RAUTO_PASS = 0, SERVO_RAUTO_FAIL, SERVO_RAUTO_ABORTED } servo_rauto_verdict_t;
@@ -515,9 +529,11 @@ typedef struct {
     unsigned total;                   /**< value writes that landed */
     uint16_t pulse_now[3];            /**< KST: NEUTRAL, LOWER, UPPER now */
     uint16_t want[2];                 /**< the write under way */
-    uint16_t cmd_us;                  /**< the command last asked */
-    bool     cmd_due;                 /**< the command still to hand out */
-    uint32_t move_ms;                 /**< the measure's command */
+    uint16_t cmd_us;                  /**< the pulse it drives to */
+    servo_ramp_t ramp;                /**< the way there, and what is to be
+                                           sent */
+    uint32_t move_ms;                 /**< the measure's command, on a ramp
+                                           its last pulse */
     bool     angle_valid;             /**< the last step's angle */
     float    angle_deg;               /**< its deflection, ° */
     int8_t   sign[2];                 /**< each side's direction, 0 unknown */

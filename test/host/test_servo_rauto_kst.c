@@ -105,6 +105,8 @@ TEST_CASE(auto_programs_both_end_points_to_the_goal_and_ends_safe)
      * it; the rig's stops at 700us and 2300us leave both sides free. */
     CHECK_EQ(ra.cmd_lo, 950u);
     CHECK_EQ(ra.cmd_hi, 2050u);
+    /* Every move by the ramp: 25us from one pulse to the next at most. */
+    CHECK(ra.jump <= 25u);
     CHECK(strstr(ra.report, "Low end:        free to 950us") != NULL);
     CHECK(strstr(ra.report, "High end:       free to 2050us") != NULL);
     /* The bench's range widened to the margin's, named on the report. */
@@ -181,7 +183,7 @@ TEST_CASE(auto_on_the_filtered_imu_waits_for_its_settle_and_passes)
     CHECK(strstr(ra.report, "PASS") != NULL);
     CHECK(strstr(ra.report, "IMU X+") != NULL);
     char want[96];
-    snprintf(want, sizeof(want), "within %ums of the command",
+    snprintf(want, sizeof(want), "within %ums after the move",
              (unsigned)(SERVO_RAUTO_MOVE_MS + 78u * 150u
                         + SERVO_RAUTO_CREEP_MS
                         + SERVO_SETTLE_WIN_DEFAULT_MS));
@@ -197,7 +199,7 @@ TEST_CASE(auto_on_the_filtered_imu_waits_for_its_settle_and_passes)
     servo_screen_set_imu_settle(7000u);
     ra_hold_start();
     ra_run_out();
-    CHECK(strstr(ra.report, "within 3000ms of the command") != NULL);
+    CHECK(strstr(ra.report, "within 3000ms after the move") != NULL);
 }
 
 /* A STOP during AUTO (servo_screen_cancel_arm(), the panel's STOP stamp
@@ -463,6 +465,29 @@ TEST_CASE(another_angle_source_drops_the_zero_and_ends_auto)
     CHECK(!servo_screen_rauto_running());
 }
 
+/* servo_screen_core_int.h, whose layout macros this file's rig has too. */
+bool svs_command(float deg);
+uint16_t svs_out_us(void);
+
+/* START on a bench ARMED with the servo held off the center: the run ramps
+ * back from that pulse, no jump. */
+TEST_CASE(a_start_from_a_held_pulse_ramps_from_it)
+{
+    ra_setup(true, true);
+    CHECK(svs_command(45.0f));
+    ra_ms(200u);
+    const uint16_t held = ra.cmd;
+    CHECK(held > 1600u || held < 1400u);
+    CHECK_EQ(svs_out_us(), held);
+    ra.jump = 0u;
+    ra_hold_start();
+    CHECK(servo_screen_rauto_running());
+    CHECK_EQ(ra.arms, 0u);
+    ra_run_out();
+    CHECK(strstr(ra.report, "PASS") != NULL);
+    CHECK(ra.jump > 0u && ra.jump <= 25u);
+}
+
 /* The rotary knob turned both ways while AUTO holds an end pulse, on
  * RUDDER with the box shown: no POSITION but AUTO's own, the end pulse
  * stays, and the run passes. */
@@ -473,9 +498,9 @@ TEST_CASE(the_knob_moves_nothing_while_auto_runs)
     bool there = false;
     for (int i = 0; i < 400000 && servo_screen_rauto_running(); ++i) {
         ra_ms(1u);
-        if (servo_screen_rauto_phase() == SERVO_RAUTO_PH_SETTLE
+        if (servo_screen_rauto_phase() == SERVO_RAUTO_PH_MOVE
             && (ra.cmd == 1000u || ra.cmd == 2000u)) {
-            there = true;
+            there = true;           /* the ramp's last pulse is out */
             break;
         }
     }
@@ -919,6 +944,7 @@ int main(void)
     RUN(a_supply_set_anew_outside_a_session_ends_auto);
     RUN(with_user_logs_off_auto_hands_the_logger_nothing);
     RUN(another_angle_source_drops_the_zero_and_ends_auto);
+    RUN(a_start_from_a_held_pulse_ramps_from_it);
     RUN(the_knob_moves_nothing_while_auto_runs);
     RUN(a_stop_during_the_pulse_write_offers_restore_and_names_the_backup);
     RUN(on_the_carrier_auto_off_the_port_names_the_port);

@@ -28,6 +28,14 @@ void rauto_end(servo_rauto_t *r, servo_rauto_verdict_t v,
                servo_rauto_why_t why, uint32_t now_ms);
 
 /**
+ * @brief The run passed: the servo back to PULSE CENTER by the ramp (phase
+ *        RETURN), then the end as PASS.
+ * @param r      Run state.
+ * @param now_ms Time, ms.
+ */
+void rauto_pass(servo_rauto_t *r, uint32_t now_ms);
+
+/**
  * @brief The tolerance, °.
  * @param r Run state.
  * @return cfg.tol_ddeg / 10.
@@ -99,6 +107,15 @@ void rauto_search_begin(servo_rauto_t *r, uint8_t side, uint32_t now_ms);
  * @param at_ms The window's time, ms.
  */
 void rauto_search_window(servo_rauto_t *r, uint16_t ma, uint32_t at_ms);
+
+/**
+ * @brief A ramp's last pulse went out in phase SEARCH: the time at PULSE
+ *        CENTER starts, or the finder's settle at the position it goes on
+ *        from.
+ * @param r      Run state.
+ * @param now_ms Time, ms.
+ */
+void rauto_search_arrived(servo_rauto_t *r, uint32_t now_ms);
 
 /**
  * @brief Phase SEARCH's own step: the first measure at the end pulse taken

@@ -337,14 +337,14 @@ from the sensor's stop. On every frame after that the still time also
 reads 0 while the filtered angle lies more than 0.05° from the frame's, so
 a drift inside the 0.5° holds it at 0 until the filter catches up. RUDDER
 AUTO, which waits for 500ms of still time, then takes a settled angle,
-within 0.05° of the sensor's. AUTO waits up to 3,000ms after the command
-plus the filter's longest settle (`imu_filter_settle_ms()`): the frames a
+within 0.05° of the sensor's. AUTO waits up to 3,000ms after the last pulse of a
+move's ramp ([Servo](Servo.md#the-ramp-of-a-runs-moves)) plus the filter's longest settle (`imu_filter_settle_ms()`): the frames a
 distance of 180° needs to come within 0.05°, at 1.5 times the frame period
 measured, 300ms a frame at most. That is 0ms for IMU filter 1, 11,700ms
 for IMU filter 10 at 10Hz and 60,900ms for IMU filter 50 at 10Hz. On
 the IMU the wait also holds 10,000ms for the sensor's creep and IMU
-settling time (below). The report names the wait: `within 27700ms of the
-command` for IMU filter 10 at 10Hz and the default settling time.
+settling time (below). The report names the wait: `within 27700ms after
+the move` for IMU filter 10 at 10Hz and the default settling time.
 
 ## The settle rule
 

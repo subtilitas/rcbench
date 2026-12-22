@@ -6,6 +6,20 @@ history is in git.
 
 ## Unreleased
 
+- LIMIT RUN and RUDDER AUTO move the servo by a ramp of 500us in 1.0s, on the
+  bench's outputs and on a servo node's port, with every angle source: an angle
+  node (74g) clipped to the surface is not thrown off by a step. The still
+  time, the settle window and the waits count from the end of the ramp. A STOP
+  and every error end the pulse where it stands, in the middle of a ramp too.
+  A run with one write a side takes about 11s longer on the host model with
+  the IMU's defaults (141s to 199s). The reports read `within 16000ms after the
+  move` ([The ramp of a run's moves](docs/Servo.md#the-ramp-of-a-runs-moves)).
+- LIMIT RUN: STOP RUN, every other abort and a FAIL switch to SAFE in the same
+  step. The release that came first sent the servo from the end it stood at to
+  PULSE CENTER at its own speed. FOUND, FREE and PASS return to PULSE CENTER by
+  the ramp (`TO CENTER`), as RUDDER AUTO's PASS does.
+- LIMIT RUN on a servo node's port sets the port's range symmetric about PULSE
+  CENTER, so the pulse rests at PULSE CENTER as the node arms.
 - Configurator safety notes state the rules of [Safety](docs/Safety.md): STOP latches until a
   2s hold on STOP resets it, and ARM then takes its own 2s hold; the IOmcu watchdog resets the
   chip 500ms after it hangs, with the PWM and PD mini output behavior until then; ARM drives

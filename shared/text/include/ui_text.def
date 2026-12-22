@@ -14084,6 +14084,9 @@ UI_SERVO_TEXT(SERVO_STR_L_PH_PROBE,
 UI_SERVO_TEXT(SERVO_STR_L_PH_CHECK,
     "CHECK",
     "KONTROLLE")
+UI_SERVO_TEXT(SERVO_STR_L_PH_RETURN,
+    "TO CENTER",
+    "ZUR MITTE")
 UI_SERVO_TEXT(SERVO_STR_L_WHY_HARD,
     "a sample at 3.0A or more",
     "ein Messwert ab 3.0A")
@@ -14836,9 +14839,9 @@ UI_SERVO_TEXT(SERVO_STR_RA_R_LENGTH,
     "%.1fmm, 2000us %.1fmm an der Hinterkante")
 UI_SERVO_TEXT(SERVO_STR_RA_R_SETTLE,
     "Measure:        angle stable for %ums, "
-    "within %ums of the command",
+    "within %ums after the move",
     "Messung:         Winkel %ums stabil, "
-    "spätestens %ums nach dem Befehl")
+    "spätestens %ums nach der Bewegung")
 UI_SERVO_TEXT(SERVO_STR_RA_R_GAPS,
     "Angle gaps:     %lu, the longest %lums",
     "Winkellücken:    %lu, die längste %lums")
@@ -14908,10 +14911,10 @@ UI_SERVO_TEXT(SERVO_STR_RA_WHY_NEUTRAL,
 UI_SERVO_TEXT(SERVO_STR_RA_R_SETTLE_IMU,
     "Measure:        angle stable for %ums, its "
     "span at most %.2f° over %.1fs, within %ums "
-    "of the command",
+    "after the move",
     "Messung:         Winkel %ums stabil, Spanne "
     "höchstens %.2f° über %.1fs, spätestens %ums "
-    "nach dem Befehl")
+    "nach der Bewegung")
 UI_SERVO_TEXT(SERVO_STR_RA_R_VERIFY_HEAD,
     "VERIFY (pulse, measured, goal; center from the zero)",
     "NACHMESSEN (Puls, gemessen, Soll; Mitte ab Nullpunkt)")

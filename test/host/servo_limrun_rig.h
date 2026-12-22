@@ -532,6 +532,14 @@ static inline void idle_for(uint32_t ms)
     }
 }
 
+/* Until the last pulse of the ramp under way is out. */
+static inline void to_arrived(void)
+{
+    do {
+        tick();
+    } while (servo_limrun_running(&g.run) && servo_ramp_moving(&g.run.ramp));
+}
+
 /* Until the run is in phase @p ph, at most @p ms. */
 static inline bool run_to(servo_limrun_phase_t ph, uint32_t ms)
 {

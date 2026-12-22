@@ -53,10 +53,39 @@ of SERVO that is asked or held when the receiver starts to feed ends with a
 DISARM and the same text in the alert; a bench RECEIVER armed stays armed. The IOmcu also refuses a HOLD on a fed channel.
 
 The distance to that end replaces the 600µs. Current is measured in 50ms windows from the assigned INA3221 channel,
-so each position takes 250ms. The servo is held at the
-center for 1000ms before each search and after it: returning from an end
-600µs away at 0.67µs/ms takes 900ms, and that movement must finish
-before the baseline is measured.
+so each position takes 250ms. The servo goes to the center by the ramp below and is held there
+for 1000ms, counted from the ramp's last pulse, before each search and before each session: the
+movement must finish before the baseline is measured.
+
+#### The ramp of a run's moves
+
+LIMIT RUN and RUDDER AUTO command every move as a ramp of 500us in 1.0s
+(`shared/servo/servo_ramp.c`), on the bench's outputs and on a servo node's
+port, with every angle source. An angle node clipped to the surface weighs
+74g; by estimate a full throw in 1.0s or more holds on a 2m model with a
+friction of 0.2 at the clip, and a step at the servo's own speed does not.
+Neither is measured.
+
+| Rule | Value |
+| --- | --- |
+| rate | 0.5us/ms: a pulse at most every 20ms, 10us further |
+| a late frame | the next pulse makes up for 50ms at most, 25us; the rest is added to the move |
+| on a servo node's port | the page tunnel carries one pulse a job (30 to 100ms, computed), so a pulse lies up to 50us from the one before at a job of 40ms |
+| the search's positions | one step of 10us each, as without a ramp |
+| what counts from the ramp's last pulse | the 1000ms at the center, the 40s of a search, and a RUDDER AUTO measure's still time, settle window and wait |
+| the guards | act during a ramp as in every phase; no window of a ramp goes into the free current |
+| FOUND, FREE, PASS | the run ends 200ms after the ramp back to PULSE CENTER (phase `TO CENTER`) |
+| STOP, STOP RUN, DISARM, FAIL, every error | the pulse ends where it stands, in the same step, with SAFE asked; nothing of the ramp goes out after |
+
+What no ramp reaches: the servo's own move to PULSE CENTER as an ARM
+switches the pulse on. After a session of the programmer the servo stood at
+PULSE CENTER before the bench went SAFE and moves only by what it lost
+without power. At the ARM of ARM + START, and at the first ARM after a run
+that ended by a STOP or an error with the servo at an end, it moves from
+wherever it stands at its own speed.
+
+The automatic test measures the servo's speed and commands steps, also with
+ANGLE SOURCE NODE.
 
 Duration: the host test holds a full search against the modelled servo to under
 12s. A run on the bench is not measured.
@@ -414,7 +443,7 @@ FAIL; RESTORE gives the values before the run back.
 
 The run writes in sessions of the [programmer](ServoProgrammer.md):
 
-1. The servo goes back to the center and is held there for 1000ms.
+1. The servo goes back to PULSE CENTER by [the ramp](#the-ramp-of-a-runs-moves) and is held there for 1000ms.
 2. The run switches the bench to SAFE.
 3. CONNECT takes the port and reads every register.
 4. The write: the write gate open, the run's fields, the gate shut
@@ -439,7 +468,7 @@ run as ABORTED, `servo holds other values`, before it writes again.
 | `SERVO_LIMRUN_OVERSET_PCT` | 3% | the overset above the share at the first bound pulse |
 | `SERVO_LIMRUN_STD_LOWER_DUS`, `SERVO_LIMRUN_STD_UPPER_DUS` | 1000.0µs, 2000.0µs | what SERVO PULSES at 1000-2000 writes |
 | `SERVO_LIMRUN_MOVED_US` | 20µs | an end that moved, or stayed; the smallest stop move an overset is written for |
-| `SERVO_LIMRUN_RETURN_MS` | 1000ms | at the center before each search and before each SAFE |
+| `SERVO_LIMRUN_RETURN_MS` | 1000ms | at the center before each search and before each SAFE, from the ramp's last pulse |
 
 Writes: no step of the protocol is known to make a value permanent, and no
 write that changes RAM only is known. Every write is the register write the
@@ -447,8 +476,8 @@ programmer reads back. Whether a KST servo keeps the value in EEPROM
 (electrically erasable programmable read-only memory) at every write, and
 how many writes that memory takes, is not known; the cap keeps a run to 8
 values. A run with both ends bound and SERVO PULSES at 1000-2000 on the
-host's modelled servo wrote 6 values in 4 writes and 4 sessions, 85.6s,
-with REVERSION OFF, and 8 values in 5 writes and 5 sessions, 97.7s, with
+host's modelled servo wrote 6 values in 4 writes and 4 sessions, 90.5s,
+with REVERSION OFF, and 8 values in 5 writes and 5 sessions, 103.1s, with
 REVERSION ON.
 
 The ends found are not applied to the bench's own PULSE MIN and PULSE MAX.
@@ -503,7 +532,7 @@ What differs:
   the pulse model.
 
 On the host's modelled D485HW, both ends bound, a run wrote 4 values in 3
-writes and 4 sessions, 107.9s. Which horn position a D series end point
+writes and 4 sessions, 114.5s. Which horn position a D series end point
 gives on a CCW servo, which classic cell limits which side, the classic
 cell's unit, and whether either series' travel is linear in the pulse are
 not measured; the mapping step finds the register of each side as it does
@@ -547,11 +576,11 @@ change to the servo's settings, lost touch events, the INA3221 ceasing to be the
 meter, and a supply that stops answering, trips, switches off or has its set
 points changed: the reasons of the automatic test, in
 [What ends a run](#what-ends-a-run). The run's own SAFE and ARM end
-nothing. Each ends the run as ABORTED with the output off and the servo
-released. An error during a search, a probe or the check switches the bench
-to SAFE as well: a sample at the 3.0A ceiling, a clipped sample, 1.0A for
+nothing. Each ends the run as ABORTED with the output off and the bench
+SAFE, which ends the pulse where it stands: the servo makes no move to the
+center. The errors among them are a sample at the 3.0A ceiling, a clipped sample, 1.0A for
 400ms, a window without the rail voltage and the errors of the automatic
-test, the two of the AS5600 among them ([Safety, Errors](Safety.md#errors)).
+test, the two of the AS5600 included ([Safety, Errors](Safety.md#errors)).
 In a session of the programmer the bench is SAFE already, and an AS5600 gap
 that ends the run there asks no SAFE. A run that ends while it waits
 for ARMED also asks SAFE: an ARM
@@ -562,7 +591,8 @@ A run that ends as FAIL switches the bench to SAFE and the supply that
 feeds the servo off: the PD mini's output, and the PROG 5V on the rbmod
 carrier's port. A FAIL in a session of the programmer asks LEAVE first,
 and the supply goes off once the port is back. An end as FOUND, FREE or
-PASS switches the bench to SAFE and leaves the supply on.
+PASS returns the servo to PULSE CENTER by the ramp, switches the bench to
+SAFE and leaves the supply on.
 
 The values last written stay in the servo. A run that wrote and did not
 pass says `RESTORE IN KST` on the left card, on a Hitec servo `LOAD HITEC001
@@ -635,7 +665,7 @@ Searched:       from 1500us out to 1000us and 2000us
 Current:        INA3221 0x40 CH1, 50ms windows, shunt 100.0mΩ
 Search rule:    10us steps, settle 120ms, mean of 80ms; bound above 1.8 x free and +0.15A
 Protections:    a sample at 3.0A, above 1.0A for 400ms, no window for 200ms, 40s a search
-Duration:       85.6s
+Duration:       90.5s
 AS5600:         not fitted, no angles
 
 ENDS (the search before programming)
@@ -2112,6 +2142,10 @@ ARMED is asked).
 
 ### Method
 
+- Every move, the approach, the measure, the verify pass and the way back to
+  PULSE CENTER, goes by [the ramp](#the-ramp-of-a-runs-moves) of LIMIT RUN,
+  500us in 1.0s. A time counted from a command below counts from the ramp's
+  last pulse. A PASS ends 200ms after the return to PULSE CENTER.
 - The read session: the servo held at PULSE CENTER for 1000ms, SAFE asked,
   CONNECT and the read; for KST/Chaservo only, PULSE LOWER and PULSE UPPER
   are set to the margin's range from the read NEUTRAL if they differ,
@@ -2305,13 +2339,16 @@ ARMED is asked).
   the last change. The pass moves within PULSE MIN and PULSE MAX at the
   run's 5.0V; the guards below hold in it, and STOP ends it as every
   other phase.
+- The creep's figures above were measured after steps at the servo's own
+  speed. After a ramp the creep is not measured; the rule's window and band
+  are the same.
 - The time a run takes, on the curves above with the IMU's defaults and a
-  servo that needs one write a side (`test_servo_rauto_settle`): 6.8s to
-  10.6s from a measure's command to its angle; an approach 3.0s where the
+  servo that needs one write a side (`test_servo_rauto_settle`): 7.6s to
+  11.4s from a measure's command to its angle, the ramp included; an approach 3.0s where the
   servo stands at the center already, up to as long as a measure where it
-  comes from an end; the verify pass 34s to 53s; the limit search 42s to
-  49s at MARGIN 0%, its two first measures included; the whole run 130s
-  to 187s.
+  comes from an end; the verify pass 38s to 57s; the limit search 43s to
+  50s at MARGIN 0%, its two first measures included; the whole run 141s
+  to 199s.
 - A FAIL ends with the servo let go, the bench SAFE and the supplies off,
   as every end (see Protections). After a FAIL or ABORTED run that changed
   a value, the third line of AUTO's box names how the values before the
@@ -2359,8 +2396,8 @@ extended ends by the linear model (`Margin:         10%: servo pulses
 driven in the search only`; with a NEUTRAL other than 1500.0us the line names it, `Margin:
         10% from NEUTRAL 1640.0us: servo pulses 936.0-2036.0us; ...`), the
 measure's rule (`Measure: angle
-stable for 500ms, its span at most 0.10° over 3.0s, within 16000ms of the
-command` on the IMU), the pulse write and the bench's PULSE MIN and MAX
+stable for 500ms, its span at most 0.10° over 3.0s, within 16000ms after
+the move` on the IMU), the pulse write and the bench's PULSE MIN and MAX
 where the run widened them, the end points before and after with the side
 each moves, the writes and sessions, the backup file, the limit search (its
 rule, `Steps:          10us out from 1500us, each 120ms settled and 80ms
@@ -3495,9 +3532,11 @@ LIMIT RUN and RUDDER AUTO run their own steps on a node port:
 Each switch to ARMED sets the port up first, while the node is SAFE: its
 MIN_US and MAX_US to the run's pulses, its SLEW to 0, its command to the
 middle, its pulse on. The range is PULSE MIN to PULSE MAX; for RUDDER AUTO
-widened to its margin's for every NEUTRAL from 1360us to 1640us and symmetric
-about PULSE CENTER, as its RANGE row judges it (936 to 2064us at 10% on
-STANDARD PWM); for a Hitec D series LIMIT RUN 850 to 2150us. The port's CMD has
+widened to its margin's for every NEUTRAL from 1360us to 1640us, as its RANGE
+row judges it (936 to 2064us at 10% on
+STANDARD PWM); for a Hitec D series LIMIT RUN 850 to 2150us. It is symmetric
+about PULSE CENTER, so the middle, where the pulse stands as the node arms, is
+the pulse the run's ramps start from. The port's CMD has
 1000 steps across it, 1.1us a step at 10% and 1.6us at 50%. The three values are kept in the
 IOmcu's flash and written only where they differ. A port not set up within
 1000ms, or one that refuses a write, refuses the ARM: no card opens and the

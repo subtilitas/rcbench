@@ -208,7 +208,7 @@ static void finish(servo_rauto_t *r, servo_rauto_verdict_t v,
     } else {
         r->pend.off = true;
     }
-    r->cmd_due = false;
+    servo_ramp_drop(&r->ramp);
 }
 
 void rauto_end(servo_rauto_t *r, servo_rauto_verdict_t v,
@@ -260,9 +260,15 @@ void servo_rauto_supply_changed(servo_rauto_t *r, uint32_t now_ms)
 
 /* ------------------------------------------------------------ the steps */
 
+void rauto_pass(servo_rauto_t *r, uint32_t now_ms)
+{
+    rauto_command(r, SERVO_RAUTO_PH_RETURN, r->cfg.center_us, now_ms);
+}
+
 /**
- * @brief A session next: the servo to PULSE CENTER, SAFE asked once it had
- *        SERVO_LIMRUN_RETURN_MS to get there (servo_rauto_step()).
+ * @brief A session next: the servo to PULSE CENTER by the ramp, SAFE asked
+ *        once it was held there for SERVO_LIMRUN_RETURN_MS
+ *        (servo_rauto_step()).
  * @param r      Run state.
  * @param now_ms Time, ms.
  */
@@ -272,8 +278,8 @@ static void go_safe(servo_rauto_t *r, uint32_t now_ms)
     r->phase_ms   = now_ms;
     r->safe_asked = false;
     r->cmd_us     = r->cfg.center_us;
-    r->cmd_due    = true;
     r->held_ok    = false;
+    servo_ramp_to(&r->ramp, r->cmd_us, now_ms);
 }
 
 /**
@@ -318,9 +324,10 @@ void rauto_command(servo_rauto_t *r, servo_rauto_phase_t ph, uint16_t us,
     r->phase_ms = now_ms;
     r->move_ms  = now_ms;
     r->cmd_us   = us;
-    r->cmd_due  = true;
     r->held_ok  = false;
-    /* The settle window counts from the command. */
+    servo_ramp_to(&r->ramp, us, now_ms);
+    /* The settle window counts from the command, on a ramp from its end
+     * (command_step()). */
     servo_settle_reset(&r->hold);
 }
 
@@ -354,7 +361,7 @@ static void next_measure(servo_rauto_t *r, uint32_t now_ms)
         rauto_verify_begin(r, 0u, now_ms);
         return;
     }
-    finish(r, SERVO_RAUTO_PASS, SERVO_RAUTO_WHY_NONE, now_ms);
+    rauto_pass(r, now_ms);
 }
 
 /**
@@ -756,7 +763,8 @@ bool rauto_still(const servo_rauto_t *r, uint32_t now_ms,
 static void measure_step(servo_rauto_t *r, uint32_t now_ms,
                          const servo_rauto_in_t *in)
 {
-    if (!due(now_ms, r->move_ms, SERVO_RAUTO_STILL_MS)) {
+    if (servo_ramp_moving(&r->ramp)
+        || !due(now_ms, r->move_ms, SERVO_RAUTO_STILL_MS)) {
         return;
     }
     if (r->phase == SERVO_RAUTO_PH_MOVE) {
@@ -814,73 +822,6 @@ bool servo_rauto_goals_ok(const float target_deg[2], uint16_t tol_ddeg)
     return true;
 }
 
-/**
- * @brief The margin's range from NEUTRAL, exact, ns (0.001us): each side
- *        extends by margin % of its own span from N, with N and the ends
- *        in 0.1us (N - 10000) x p ns below 1000us and (20000 - N) x p ns
- *        above 2000us.
- * @param margin_pct  The margin, %; above SERVO_RAUTO_MARGIN_MAX as that.
- * @param neutral_dus NEUTRAL, 0.1us; 0 as SERVO_RAUTO_NEUTRAL_DUS, else
- *                    held to SERVO_RAUTO_NEUTRAL_MIN_DUS..MAX_DUS.
- * @param ns          Out: the lower and the upper end, ns.
- */
-static void margin_ns(uint8_t margin_pct, uint16_t neutral_dus,
-                      uint32_t ns[2])
-{
-    const uint32_t p = margin_pct > SERVO_RAUTO_MARGIN_MAX
-                           ? SERVO_RAUTO_MARGIN_MAX : margin_pct;
-    uint32_t n = neutral_dus == 0u ? SERVO_RAUTO_NEUTRAL_DUS : neutral_dus;
-    n = n < SERVO_RAUTO_NEUTRAL_MIN_DUS ? SERVO_RAUTO_NEUTRAL_MIN_DUS
-      : n > SERVO_RAUTO_NEUTRAL_MAX_DUS ? SERVO_RAUTO_NEUTRAL_MAX_DUS : n;
-    const uint32_t lo_dus = 10u * k_end_us[0], hi_dus = 10u * k_end_us[1];
-    ns[0] = 1000u * k_end_us[0] - (n - lo_dus) * p;
-    ns[1] = 1000u * k_end_us[1] + (hi_dus - n) * p;
-}
-
-void servo_rauto_kst_pulses(uint8_t margin_pct, uint16_t neutral_dus,
-                            uint16_t dus[2])
-{
-    if (dus == NULL) {
-        return;
-    }
-    uint32_t ns[2];
-    margin_ns(margin_pct, neutral_dus, ns);
-    const uint32_t k = 100u * SERVO_RAUTO_KST_STEP_DUS;  /* ns */
-    /* Toward the center: the servo's range inside the margin's. */
-    dus[0] = (uint16_t)((ns[0] + k - 1u) / k * SERVO_RAUTO_KST_STEP_DUS);
-    dus[1] = (uint16_t)(ns[1] / k * SERVO_RAUTO_KST_STEP_DUS);
-}
-
-void servo_rauto_pulse_range(uint8_t margin_pct, uint16_t neutral_dus,
-                             uint16_t us[2])
-{
-    if (us == NULL) {
-        return;
-    }
-    uint16_t dus[2];
-    servo_rauto_kst_pulses(margin_pct, neutral_dus, dus);
-    /* Outward: the range holds the servo's, by less than 1us an end. */
-    us[0] = (uint16_t)(dus[0] / 10u);
-    us[1] = (uint16_t)((dus[1] + 9u) / 10u);
-}
-
-bool servo_rauto_widen(const servo_rauto_t *r, uint16_t prof_us[2])
-{
-    if (r == NULL || !r->pulses_held) {
-        return false;
-    }
-    uint16_t us[2];
-    servo_rauto_pulse_range(r->cfg.margin_pct, r->servo.pulse_dus[0], us);
-    /* Each side only where the bench's is narrower. */
-    const bool wide_lo = us[0] < r->cfg.min_us;
-    const bool wide_hi = us[1] > r->cfg.max_us;
-    if (prof_us != NULL) {
-        prof_us[0] = wide_lo ? us[0] : r->cfg.min_us;
-        prof_us[1] = wide_hi ? us[1] : r->cfg.max_us;
-    }
-    return wide_lo || wide_hi;
-}
-
 bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg,
                        uint32_t now_ms)
 {
@@ -913,6 +854,9 @@ bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg,
     r->last_win_ms = now_ms;
     r->reg_side[0] = -1;
     r->reg_side[1] = -1;
+    if (cfg->from_us != 0u) {
+        servo_ramp_at(&r->ramp, cfg->from_us, now_ms);
+    }
     /* The goal at 1000us and 2000us is the target: the margin lies in
      * the pulse range (servo_rauto_kst_pulses()). */
     r->goal_deg[0] = cfg->target_deg[0];
@@ -943,7 +887,8 @@ static void stalled(servo_rauto_t *r, uint32_t now_ms)
      * short of. */
     const bool no_goal = (r->phase == SERVO_RAUTO_PH_VERIFY && r->vstep >= 2u)
                          || r->phase == SERVO_RAUTO_PH_APPROACH
-                         || r->phase == SERVO_RAUTO_PH_SEARCH;
+                         || r->phase == SERVO_RAUTO_PH_SEARCH
+                         || r->phase == SERVO_RAUTO_PH_RETURN;
     if (measuring(r->phase) && r->angle_valid && !no_goal) {
         const uint8_t s = r->side;
         const float along = r->sign[s] != 0
@@ -1241,7 +1186,8 @@ static void safe_step(servo_rauto_t *r, uint32_t now_ms,
     if (!r->safe_asked) {
         if (!in->live) {
             servo_rauto_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
-        } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_RETURN_MS)) {
+        } else if (!servo_ramp_moving(&r->ramp)
+                   && due(now_ms, r->phase_ms, SERVO_LIMRUN_RETURN_MS)) {
             r->safe_asked  = true;
             r->phase_ms    = now_ms;
             r->pend.disarm = true;
@@ -1284,6 +1230,14 @@ static void phase_step(servo_rauto_t *r, uint32_t now_ms,
             rauto_search_step(r, now_ms, in);
         }
         break;
+    case SERVO_RAUTO_PH_RETURN:
+        if (!in->live) {
+            servo_rauto_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
+        } else if (!servo_ramp_moving(&r->ramp)
+                   && due(now_ms, r->phase_ms, SERVO_RAMP_HOLD_MS)) {
+            finish(r, SERVO_RAUTO_PASS, SERVO_RAUTO_WHY_NONE, now_ms);
+        }
+        break;
     case SERVO_RAUTO_PH_SAFE:
         safe_step(r, now_ms, in);
         break;
@@ -1297,6 +1251,8 @@ static void phase_step(servo_rauto_t *r, uint32_t now_ms,
         break;
     case SERVO_RAUTO_PH_ARM:
         if (in->live) {
+            /* An ARM puts the pulse at PULSE CENTER. */
+            servo_ramp_at(&r->ramp, r->cfg.center_us, now_ms);
             /* After the read session the first side; after a write the
              * side written. */
             if (r->total == 0u && !r->map_open && !r->searched) {
@@ -1314,6 +1270,30 @@ static void phase_step(servo_rauto_t *r, uint32_t now_ms,
         break;
     default:
         break;
+    }
+}
+
+/**
+ * @brief The pulse to send now, by the ramp.  The times that wait for the
+ *        servo, and the settle window, start as a ramp's last pulse goes
+ *        out.
+ * @param r      Run state, RUNNING.
+ * @param now_ms Time, ms.
+ * @param out    Out: command and cmd_us.
+ */
+static void command_step(servo_rauto_t *r, uint32_t now_ms,
+                         servo_rauto_do_t *out)
+{
+    bool arrived = false;
+    out->command = servo_ramp_step(&r->ramp, now_ms, &out->cmd_us, &arrived);
+    if (!arrived) {
+        return;
+    }
+    r->phase_ms = now_ms;
+    r->move_ms  = now_ms;
+    servo_settle_reset(&r->hold);
+    if (r->phase == SERVO_RAUTO_PH_SEARCH) {
+        rauto_search_arrived(r, now_ms);
     }
 }
 
@@ -1353,9 +1333,7 @@ void servo_rauto_step(servo_rauto_t *r, uint32_t now_ms,
     if (servo_rauto_running(r) && (out->write || out->pulses)) {
         r->in_flight = true;
     }
-    if (servo_rauto_running(r) && r->cmd_due) {
-        out->command = true;
-        out->cmd_us  = r->cmd_us;
-        r->cmd_due   = false;
+    if (servo_rauto_running(r)) {
+        command_step(r, now_ms, out);
     }
 }

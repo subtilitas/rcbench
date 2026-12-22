@@ -589,6 +589,7 @@ static bool ra_start(void)
      * with the port's pulse the steps switched on. */
     servo_rauto_cfg_t c = s.ra.cfg;
     nr_run_lines(c.output, sizeof(c.output), NULL, 0u, NULL);
+    c.from_us = svs_out_us();
     if (!servo_rauto_start(&s.ra.run, &c, test_now())) {
         s.ra.note = TR(RA_REFUSED);
         return false;
@@ -958,9 +959,10 @@ const char *rauto_line(int i, char *buf, size_t n)
             break;
         }
         if (running) {
-            /* An approach and the verify pass name the pulse commanded,
-             * every other phase the side. */
+            /* An approach, the verify pass and the return name the pulse
+             * driven to, every other phase the side. */
             const bool cmd = r->phase == SERVO_RAUTO_PH_APPROACH
+                             || r->phase == SERVO_RAUTO_PH_RETURN
                              || r->phase == SERVO_RAUTO_PH_VERIFY;
             snprintf(buf, n, TR(RA_STEP),
                      ui_servo_str(servo_rauto_phase_str(r->phase)),

@@ -227,6 +227,7 @@ TEST_CASE(an_end_that_does_not_settle_takes_the_last_free_step)
            && (!g.run.s_endhold || g.run.s_via)) {
         tick();
     }
+    to_arrived();
     CHECK_EQ(g.cmd, 1075u);
     g.jitter = true;
     while (servo_rauto_running(&g.run) && g.run.s_endhold) {
@@ -261,6 +262,7 @@ TEST_CASE(a_fallback_angle_is_scaled_from_the_pulse_it_was_taken_at)
            && (!g.run.s_endhold || g.run.s_via)) {
         tick();
     }
+    to_arrived();
     CHECK_EQ(g.cmd, 1475u);
     g.jitter = true;
     while (servo_rauto_running(&g.run) && g.run.s_endhold) {
@@ -446,7 +448,20 @@ TEST_CASE(an_end_pulse_off_the_grid_is_held_only_once_judged_free)
  * as every later measure: 30.0°, outside, so the run writes.  Reached from
  * 995us and 2005us they read 29.67°, within, and the run passed with no
  * write.  A found end after a bind is reached so too: 1075us at 25.5°.
+ * The pulse a move came from is the one held 100ms or longer before it: a
+ * ramp's own pulses lie at most 50ms apart.
  */
+static void move_from(uint16_t *prev, uint32_t *since, uint16_t *from)
+{
+    if (g.cmd != *prev) {
+        if (g.now - *since >= 100u) {
+            *from = *prev;
+        }
+        *prev = g.cmd;
+        *since = g.now;
+    }
+}
+
 TEST_CASE(every_first_measure_comes_from_the_center_side)
 {
     rig_init(0u);
@@ -460,13 +475,16 @@ TEST_CASE(every_first_measure_comes_from_the_center_side)
     g.pulses[2] = 20496u;
     g.back_deg = 0.33f;
     CHECK(start());
-    uint16_t from[2] = { 0u, 0u }, last = g.cmd;
+    uint16_t from[2] = { 0u, 0u }, prev = g.cmd, last = prev, was = prev;
+    uint32_t since = g.now;
     while (servo_rauto_running(&g.run) && !g.run.searched) {
         tick();
-        if (g.cmd != last && (g.cmd == 1000u || g.cmd == 2000u)) {
+        move_from(&prev, &since, &last);
+        if (g.cmd != was && (g.cmd == 1000u || g.cmd == 2000u)
+            && g.run.s_hold && !g.run.s_via) {
             from[g.cmd == 2000u ? 1 : 0] = last;
         }
-        last = g.cmd;
+        was = g.cmd;
     }
     CHECK_EQ(from[0], 1505u);
     CHECK_EQ(from[1], 1505u);
@@ -483,14 +501,16 @@ TEST_CASE(every_first_measure_comes_from_the_center_side)
     g.stop_us[0] = 1050u;
     g.back_deg = 0.33f;
     CHECK(start());
-    last = g.cmd;
+    prev = last = was = g.cmd;
+    since = g.now;
     uint16_t before_end = 0u;
     while (servo_rauto_running(&g.run) && !g.run.ends[0].deg_taken) {
         tick();
-        if (g.cmd != last && g.cmd == 1075u) {
+        move_from(&prev, &since, &last);
+        if (g.cmd != was && g.cmd == 1075u) {
             before_end = last;
         }
-        last = g.cmd;
+        was = g.cmd;
     }
     CHECK_EQ(before_end, RCENTER);
     CHECK_NEAR(g.run.ends[0].deg, -25.5f, 0.01f);
@@ -505,6 +525,7 @@ TEST_CASE(every_first_measure_comes_from_the_center_side)
     while (servo_rauto_running(&g.run) && !g.run.s_via) {
         tick();
     }
+    to_arrived();
     CHECK_EQ(g.cmd, RCENTER);
     g.jitter = true;
     run_for(RAUTO_MS);

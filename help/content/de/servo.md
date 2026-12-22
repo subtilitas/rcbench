@@ -264,7 +264,7 @@ An den normalen Prüfstandsausgängen gilt NUR SUCHE: MODUS ist in der Liste ges
 
 Geschrieben wird in Sitzungen der [Servoprogrammierung](servo-programmer.md):
 
-1. Das Servo kehrt für 1000ms in die Mitte zurück.
+1. Das Servo fährt mit einer Rampe von 500us in 1,0s in die Mitte und bleibt dort 1000ms.
 2. Der Lauf schaltet den Prüfstand auf SAFE.
 3. VERBINDEN liest das Servo aus.
 4. Ein Schreibvorgang erfolgt mit allen Grenzprüfungen der Servoprogrammierung.
@@ -302,7 +302,7 @@ Hitec hat keine Pulsregister; SERVOPULSE ist gesperrt. Der Lauf verwendet ein ni
 
 ### Was einen Endlagenlauf beendet
 
-Jeder dieser Gründe beendet den Lauf als ABGEBROCHEN, mit abgeschaltetem Ausgang und freigegebenem Servo:
+Jeder dieser Gründe beendet den Lauf als ABGEBROCHEN, mit abgeschaltetem Ausgang und dem Prüfstand auf SAFE. Der Puls endet, wo er steht; das Servo fährt nicht in die Mitte:
 
 - LAUF BEENDEN, STOP, SAFE, Verbindungsverlust, Verlassen der Seite oder Änderung der Servo-Optionen;
 - Wechsel weg vom INA3221 als Messgerät oder 200ms ohne INA3221-Fenster (`0.2s kein INA3221-Fenster`);
@@ -313,7 +313,7 @@ Jeder dieser Gründe beendet den Lauf als ABGEBROCHEN, mit abgeschaltetem Ausgan
 - außerhalb der Programmiersitzungen eine Änderung von Netzteilsollwerten oder Ausgang, auch durch einen erst nach Laufbeginn antwortenden PD mini, unabhängig von dessen Ausgangszustand. Während der Suche gilt auch eine Abweichung der Schienenspannung um mehr als 1,0V vom ersten Fenster als Abbruchgrund. Bei Carrier-Programmierports wird stattdessen PROG 5V überwacht;
 - bei einer späteren Sitzung ein anderes Servo oder geänderte REVERSION, Pulse oder Wertebereiche (`Servo hat andere Werte`).
 
-Ein Lauf, der endet, während er auf ARMED wartet, schaltet den Prüfstand zudem auf SAFE.
+NICHT BESTANDEN beendet den Puls ebenso. Nach GEFUNDEN, FREI und BESTANDEN fährt das Servo zuerst in die Mitte, `ZUR MITTE` auf der linken Karte. Ein Servo, das an einem Ende stehen blieb, fährt beim nächsten ARM mit seiner eigenen Geschwindigkeit in die Mitte.
 
 ![Ein nach einem Schreiben beendeter Lauf](view:servo-limrun-stopped)
 

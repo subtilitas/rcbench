@@ -672,6 +672,7 @@ servo_str_t servo_limrun_phase_str(servo_limrun_phase_t ph)
     case SERVO_LIMRUN_PH_ARM:     return SERVO_STR_L_PH_ARM;
     case SERVO_LIMRUN_PH_PROBE:   return SERVO_STR_L_PH_PROBE;
     case SERVO_LIMRUN_PH_CHECK:   return SERVO_STR_L_PH_CHECK;
+    case SERVO_LIMRUN_PH_RETURN:  return SERVO_STR_L_PH_RETURN;
     default:                      return SERVO_STR_PHASE_NONE;
     }
 }

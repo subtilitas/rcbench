@@ -264,7 +264,7 @@ At the bench's standard outputs, LIMIT RUN is SEARCH ONLY: MODE is locked in the
 
 The run writes in sessions of the [servo programmer](servo-programmer.md):
 
-1. The servo goes back to the center for 1000ms.
+1. The servo goes back to the center, a ramp of 500us in 1.0s, and stays there for 1000ms.
 2. The run switches the bench to SAFE.
 3. CONNECT reads the servo.
 4. One write, with every limit check of the programmer.
@@ -302,7 +302,7 @@ Hitec has no pulse registers, so SERVO PULSES is locked. The run uses an unmeasu
 
 ### What ends a limit run
 
-Each of these ends the run as ABORTED, with the output off and the servo released:
+Each of these ends the run as ABORTED, with the output off and the bench SAFE. The pulse ends where it stands; the servo makes no move to the center:
 
 - STOP RUN, STOP, a switch to SAFE, a lost link, leaving the screen, a change to the servo's settings;
 - the INA3221 ceasing to be the meter, or no INA3221 window for 200ms (`no INA3221 window for 0.2s`);
@@ -313,7 +313,7 @@ Each of these ends the run as ABORTED, with the output off and the servo release
 - a change to the supply's set points or output, outside the programmer's sessions, a PD mini first heard after the start among them, its output on or off; during a search, the rail more than 1.0V from the run's first window. A carrier programming-port run monitors PROG 5V instead;
 - at a later session, another servo, or REVERSION, the pulses or the range of values changed (`servo holds other values`).
 
-A run that ends while it waits for ARMED also switches the bench to SAFE.
+A FAIL ends the pulse the same way. After FOUND, FREE and PASS the servo first returns to the center, `TO CENTER` on the left card. At the next ARM a servo left at an end moves to the center at its own speed.
 
 ![A run stopped after a write](view:servo-limrun-stopped)
 

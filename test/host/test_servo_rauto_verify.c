@@ -114,6 +114,7 @@ TEST_CASE(a_reading_that_never_settles_in_verify_ends_not_still)
 {
     rig_init(0u);
     CHECK(to_verify(1u));
+    to_arrived();
     g.jitter = true;
     const uint32_t at = g.run.move_ms;
     while (servo_rauto_running(&g.run) && g.now - at < RAUTO_MS) {
@@ -173,13 +174,15 @@ TEST_CASE(a_run_that_writes_nothing_does_not_verify)
  * servo held still there SERVO_RAUTO_STILL_MS; the verify pass's center is
  * commanded from 2000us, where its measure before took its angle, with no
  * approach.  The search reaches each end from its 10us step before it.
+ * `last` is the pulse a ramp started from: one held 100ms or longer.
  */
 TEST_CASE(every_end_comes_from_the_center_and_the_center_from_2000us)
 {
     rig_init(0u);
     CHECK(start());
     uint16_t last = g.cmd;
-    uint32_t since = g.now;
+    uint32_t since = g.now, held = 0u;
+    uint16_t prev = g.cmd;
     unsigned ends = 0u, approaches = 0u;
     bool center_seen = false;
     servo_rauto_phase_t was = g.run.phase;
@@ -192,26 +195,28 @@ TEST_CASE(every_end_comes_from_the_center_and_the_center_from_2000us)
             CHECK_EQ(g.run.cmd_us, RCENTER);
         }
         was = g.run.phase;
-        if (g.cmd == last) {
+        if (g.cmd == prev) {
             continue;
         }
+        if (g.now - since >= 100u) {
+            last = prev;
+            held = g.now - since;
+        }
+        prev = g.cmd;
+        since = g.now;
         if (g.run.phase == SERVO_RAUTO_PH_SEARCH || !g.run.searched) {
-            last = g.cmd;
-            since = g.now;
             continue;
         }
         if (g.cmd == 1000u || g.cmd == 2000u) {
             ++ends;
             CHECK_EQ(last, RCENTER);
             /* Held at the center its still time and more. */
-            CHECK(g.now - since > SERVO_RAUTO_STILL_MS);
-        } else if (g.run.phase == SERVO_RAUTO_PH_VERIFY
+            CHECK(held > SERVO_RAUTO_STILL_MS);
+        } else if (g.cmd == RCENTER && g.run.phase == SERVO_RAUTO_PH_VERIFY
                    && g.run.vstep == 2u) {
             center_seen = true;
             CHECK_EQ(last, 2000u);
         }
-        last = g.cmd;
-        since = g.now;
     }
     CHECK_EQ(g.run.verdict, SERVO_RAUTO_PASS);
     CHECK(center_seen);

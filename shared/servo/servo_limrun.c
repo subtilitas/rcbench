@@ -149,6 +149,44 @@ uint16_t servo_limrun_scaled(uint16_t v, int32_t d, int32_t span,
                      lo_raw > v ? v : lo_raw, v);
 }
 
+/**
+ * @brief True while a search phase runs.
+ *
+ * @param r Run state.
+ * @return true in the SEARCH, PROBE and CHECK phases.
+ */
+static bool searching(const servo_limrun_t *r)
+{
+    return r->phase == SERVO_LIMRUN_PH_SEARCH
+        || r->phase == SERVO_LIMRUN_PH_PROBE
+        || r->phase == SERVO_LIMRUN_PH_CHECK;
+}
+
+/**
+ * @brief True while the run drives the servo: a search, or the return to
+ *        PULSE CENTER after the last one.
+ *
+ * @param r Run state.
+ * @return true in the SEARCH, PROBE, CHECK and RETURN phases.
+ */
+static bool driving(const servo_limrun_t *r)
+{
+    return searching(r) || r->phase == SERVO_LIMRUN_PH_RETURN;
+}
+
+/**
+ * @brief The servo to a pulse, by the ramp (servo_ramp.h).
+ *
+ * @param r      Run state.
+ * @param us     The pulse, us.
+ * @param now_ms Time, ms.
+ */
+static void go(servo_limrun_t *r, uint16_t us, uint32_t now_ms)
+{
+    r->cmd_us = us;
+    servo_ramp_to(&r->ramp, us, now_ms);
+}
+
 /* ------------------------------------------------------------ the end */
 
 /**
@@ -156,11 +194,11 @@ uint16_t servo_limrun_scaled(uint16_t v, int32_t d, int32_t span,
  *        supply's output off.  A run that ends between CONNECT and LEAVE with
  *        nothing running gives the port back, unless it was aborted: the
  *        programmer then holds the port for RESTORE, and a STOP or the supply
- *        switched off ends its session by itself.  Aborted while it waits for
- *        ARMED, it asks SAFE: the ARM it asked may not be taken yet, and a
- *        release does not replace one (servo_screen.c, post()).  Aborted on an
- *        error while it searches, probes or checks, it asks SAFE as well
- *        (servo_limrun_why_error()).
+ *        switched off ends its session by itself.  Aborted or failed on an
+ *        ARMED bench, or while it waits for ARMED, it asks SAFE, which ends
+ *        the pulse where it stands: a release alone would send the servo to
+ *        PULSE CENTER at its own speed, and does not replace an ARM not
+ *        taken yet (servo_screen.c, post()).
  *
  * @param r      Run state.
  * @param v      Verdict to store.
@@ -189,18 +227,35 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
     r->pend.release = true;
     if (v == SERVO_LIMRUN_ABORTED) {
         r->pend.off = true;
-        /* And SAFE after an error on an ARMED bench: a search, a probe or
-         * the check.  In a session the bench is SAFE already. */
-        const bool searching = r->phase == SERVO_LIMRUN_PH_SEARCH
-                               || r->phase == SERVO_LIMRUN_PH_PROBE
-                               || r->phase == SERVO_LIMRUN_PH_CHECK;
-        r->pend.disarm = r->phase == SERVO_LIMRUN_PH_ARM
-                         || (searching
-                             && servo_limrun_why_error(why, r->test_why));
     } else if (in_session) {
         r->pend.leave = true;
     }
-    r->cmd_due = false;
+    if (v == SERVO_LIMRUN_ABORTED || v == SERVO_LIMRUN_FAIL) {
+        /* The bench is ARMED, or on its way there.  In a session it is
+         * SAFE already. */
+        r->pend.disarm = r->phase == SERVO_LIMRUN_PH_ARM || driving(r)
+                         || (r->phase == SERVO_LIMRUN_PH_SAFE
+                             && !r->safe_asked);
+    }
+    servo_ramp_drop(&r->ramp);
+}
+
+/**
+ * @brief The run found what it was to find: the servo back to PULSE CENTER by
+ *        the ramp first, where the release at the end holds it, then the end
+ *        (servo_limrun_step()).
+ *
+ * @param r      Run state.
+ * @param v      The verdict: FOUND, FREE or PASS.
+ * @param now_ms Time, ms.
+ */
+static void finish_well(servo_limrun_t *r, servo_limrun_verdict_t v,
+                        uint32_t now_ms)
+{
+    r->end_verdict = v;
+    r->phase       = SERVO_LIMRUN_PH_RETURN;
+    r->phase_ms    = now_ms;
+    go(r, r->cfg.center_us, now_ms);
 }
 
 /**
@@ -261,10 +316,9 @@ static void begin_search(servo_limrun_t *r, uint8_t side,
     r->phase     = ph;
     r->phase_ms  = now_ms;
     r->search_ms = now_ms;
-    r->cmd_us    = r->ctr_us;
-    r->cmd_due   = true;
     r->searched  = true;
     r->judged    = 0u;
+    go(r, r->ctr_us, now_ms);
     memset(&r->probe, 0, sizeof(r->probe));
 }
 
@@ -456,8 +510,9 @@ static void plan(const servo_limrun_t *r, uint16_t *want, int8_t *search)
 }
 
 /**
- * @brief A session next: the servo back to the center first, SAFE asked once it
- *        had SERVO_LIMRUN_RETURN_MS to get there (servo_limrun_step()).
+ * @brief A session next: the servo back to PULSE CENTER first, where the next
+ *        ARM puts the pulse, SAFE asked once it was held there for
+ *        SERVO_LIMRUN_RETURN_MS (servo_limrun_step()).
  *
  * @param r      Run state.
  * @param now_ms Time, ms.
@@ -467,8 +522,7 @@ static void go_safe(servo_limrun_t *r, uint32_t now_ms)
     r->phase      = SERVO_LIMRUN_PH_SAFE;
     r->phase_ms   = now_ms;
     r->safe_asked = false;
-    r->cmd_us     = r->ctr_us;
-    r->cmd_due    = true;
+    go(r, r->cfg.center_us, now_ms);
 }
 
 /**
@@ -590,11 +644,11 @@ static void after_first_search(servo_limrun_t *r, uint32_t now_ms)
     r->need[SERVO_LIMRUN_LO] = r->first[SERVO_LIMRUN_LO].bound;
     r->need[SERVO_LIMRUN_HI] = r->first[SERVO_LIMRUN_HI].bound;
     if (!r->need[SERVO_LIMRUN_LO] && !r->need[SERVO_LIMRUN_HI]) {
-        finish(r, SERVO_LIMRUN_FREE, SERVO_LIMRUN_WHY_NONE, now_ms);
+        finish_well(r, SERVO_LIMRUN_FREE, now_ms);
         return;
     }
     if (!r->cfg.program) {
-        finish(r, SERVO_LIMRUN_FOUND, SERVO_LIMRUN_WHY_NONE, now_ms);
+        finish_well(r, SERVO_LIMRUN_FOUND, now_ms);
         return;
     }
     for (uint8_t s = 0; s < 2u; ++s) {
@@ -635,7 +689,7 @@ static void after_first_search(servo_limrun_t *r, uint32_t now_ms)
 static void after_check(servo_limrun_t *r, uint32_t now_ms)
 {
     if (!r->after[0].bound && !r->after[1].bound) {
-        finish(r, SERVO_LIMRUN_PASS, SERVO_LIMRUN_WHY_NONE, now_ms);
+        finish_well(r, SERVO_LIMRUN_PASS, now_ms);
         return;
     }
     for (uint8_t s = 0; s < 2u; ++s) {
@@ -666,8 +720,7 @@ static void search_done(servo_limrun_t *r, uint16_t bind_us, uint32_t now_ms)
     }
     r->probe = side_result(r, bind_us);
     /* Back to the center from the end it reached, whatever comes next. */
-    r->cmd_us  = r->ctr_us;
-    r->cmd_due = true;
+    go(r, r->ctr_us, now_ms);
     switch (r->phase) {
     case SERVO_LIMRUN_PH_SEARCH:
         r->first[r->side] = r->probe;
@@ -693,19 +746,6 @@ static void search_done(servo_limrun_t *r, uint16_t bind_us, uint32_t now_ms)
     }
 }
 
-/**
- * @brief True while a search phase runs.
- *
- * @param r Run state.
- * @return true in the SEARCH, PROBE and CHECK phases.
- */
-static bool searching(const servo_limrun_t *r)
-{
-    return r->phase == SERVO_LIMRUN_PH_SEARCH
-        || r->phase == SERVO_LIMRUN_PH_PROBE
-        || r->phase == SERVO_LIMRUN_PH_CHECK;
-}
-
 /* ------------------------------------------------------------- inputs */
 
 bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
@@ -726,6 +766,9 @@ bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
     r->reg_side[1] = -1;
     r->probe_side  = -1;
     search_span(r);
+    if (cfg->from_us != 0u) {
+        servo_ramp_at(&r->ramp, cfg->from_us, now_ms);
+    }
     if (cfg->read) {
         /* The servo read first: its pulses are the search's ends. */
         go_safe(r, now_ms);
@@ -791,18 +834,18 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
     /* While a search drives the servo every window holds the rail too: the
      * rail band's reference is a window's, and a window without the rail
      * ends the run before it moves the search. */
-    if (searching(r) && !w->voltage) {
+    if (driving(r) && !w->voltage) {
         abort_why(r, SERVO_LIMRUN_WHY_NO_VOLTAGE, at);
         return;
     }
     /* Every search window holds the rail the start was let through on: a
      * rail that went off after START, its first window included, reads
      * free ends on a servo that never moved. */
-    if (searching(r) && w->mean_mv < SERVO_LIMRUN_RAIL_MIN_MV) {
+    if (driving(r) && w->mean_mv < SERVO_LIMRUN_RAIL_MIN_MV) {
         abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, at);
         return;
     }
-    if (searching(r)) {
+    if (driving(r)) {
         if (!r->have_rail) {
             r->have_rail = true;
             r->rail_mv   = w->mean_mv;
@@ -812,7 +855,10 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
             return;
         }
     }
+    /* The free current is not to see the servo travel: no window of the
+     * ramp to the center goes into the search. */
     if (!searching(r) || r->lf.state != SERVO_LIMIT_RUNNING
+        || servo_ramp_moving(&r->ramp)
         || !due(at, r->search_ms, SERVO_LIMRUN_RETURN_MS)) {
         return;
     }
@@ -834,8 +880,7 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
         r->probe.enc_deg = r->enc_deg;
     }
     if (cmd != r->cmd_us) {
-        r->cmd_us  = cmd;
-        r->cmd_due = true;
+        go(r, cmd, at);
     }
     if (r->lf.state != SERVO_LIMIT_RUNNING) {
         search_done(r, before, at);
@@ -1213,6 +1258,29 @@ void servo_limrun_encoder(servo_limrun_t *r, const servo_test_enc_t *e)
     }
 }
 
+/**
+ * @brief The pulse to send now, by the ramp.  The times that count from the
+ *        servo's arrival at a center start as its last pulse goes out.
+ *
+ * @param r      Run state, RUNNING.
+ * @param now_ms Time, ms.
+ * @param out    Out: command and cmd_us.
+ */
+static void command_step(servo_limrun_t *r, uint32_t now_ms,
+                         servo_limrun_do_t *out)
+{
+    bool arrived = false;
+    out->command = servo_ramp_step(&r->ramp, now_ms, &out->cmd_us, &arrived);
+    if (!arrived) {
+        return;
+    }
+    if (searching(r)) {
+        r->search_ms = now_ms;
+    } else {
+        r->phase_ms = now_ms;
+    }
+}
+
 void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
                        const servo_limrun_in_t *in, servo_limrun_do_t *out)
 {
@@ -1250,8 +1318,9 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
             if (!r->safe_asked) {
                 if (!in->live) {
                     servo_limrun_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
-                } else if (due(now_ms, r->phase_ms,
-                               SERVO_LIMRUN_RETURN_MS)) {
+                } else if (!servo_ramp_moving(&r->ramp)
+                           && due(now_ms, r->phase_ms,
+                                  SERVO_LIMRUN_RETURN_MS)) {
                     r->safe_asked  = true;
                     r->phase_ms    = now_ms;
                     r->pend.disarm = true;
@@ -1271,8 +1340,18 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
                 abort_why(r, SERVO_LIMRUN_WHY_PROG, now_ms);
             }
             break;
+        case SERVO_LIMRUN_PH_RETURN:
+            if (!in->live) {
+                servo_limrun_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
+            } else if (!servo_ramp_moving(&r->ramp)
+                       && due(now_ms, r->phase_ms, SERVO_RAMP_HOLD_MS)) {
+                finish(r, r->end_verdict, SERVO_LIMRUN_WHY_NONE, now_ms);
+            }
+            break;
         case SERVO_LIMRUN_PH_ARM:
             if (in->live) {
+                /* An ARM puts the pulse at PULSE CENTER. */
+                servo_ramp_at(&r->ramp, r->cfg.center_us, now_ms);
                 if (!r->searched) {
                     /* The read session is over: the first search. */
                     begin_search(r, SERVO_LIMRUN_LO, SERVO_LIMRUN_PH_SEARCH,
@@ -1299,10 +1378,8 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
     if (servo_limrun_running(r) && (out->write || out->pulses)) {
         r->in_flight = true;
     }
-    if (servo_limrun_running(r) && r->cmd_due) {
-        /* A search's position, or PULSE CENTER after one. */
-        out->command = true;
-        out->cmd_us  = r->cmd_us;
-        r->cmd_due   = false;
+    if (servo_limrun_running(r)) {
+        /* On the way to a search's position, or to PULSE CENTER. */
+        command_step(r, now_ms, out);
     }
 }

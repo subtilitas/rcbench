@@ -93,8 +93,18 @@
  * either binds.  No further write follows a FAIL; RESTORE gives the values
  * before the run back.
  *
+ * Moves.  Every move goes by the ramp of servo_ramp.h, 500us in 1.0s: from
+ * the end a search reached to the center, from there to the next search's
+ * center, and back to PULSE CENTER before a session and, on a run that ends
+ * FOUND, FREE or PASS, before its end (phase RETURN).  A search's own 10us
+ * positions are one step of the ramp each.  The times that wait for the
+ * servo count from the ramp's last pulse.  A FAIL, a STOP and every error
+ * end the pulse where it stands: SAFE is asked in the same step and nothing
+ * of the ramp goes out after.  What no ramp reaches: the servo's own move to
+ * PULSE CENTER as an ARM switches the pulse on, from wherever it stands.
+ *
  * Writes.  A value is written in a session of the programmer: the servo
- * held at the center for SERVO_LIMRUN_RETURN_MS after the search, so a
+ * held at PULSE CENTER for SERVO_LIMRUN_RETURN_MS after the search, so a
  * session never starts with the servo against an end, the bench switched to
  * SAFE, the port taken (CONNECT reads all registers), the write, the port
  * given back (LEAVE), the bench switched to ARMED again.  The read session
@@ -137,8 +147,8 @@
  * touch events, the INA3221 no longer the meter, and a supply that stops
  * answering, trips, switches off or has its set points changed.  An ended
  * run asks the output off and lets the servo go (servo_limrun_do_t.off and
- * release), and asks SAFE where it waited for ARMED; the values last
- * written stay in the servo.
+ * release), and asks SAFE where the bench is ARMED or on its way there; the
+ * values last written stay in the servo.
  *
  * Servo families (cfg.family, servo_limrun_family_t).  KST and Chaservo
  * servos are read and written as above.  A Hitec servo goes through the
@@ -171,6 +181,7 @@
 #include <stdint.h>
 
 #include "servo_limit.h"
+#include "servo_ramp.h"
 #include "servo_test.h"
 
 #ifdef __cplusplus
@@ -193,15 +204,17 @@ extern "C" {
 #define SERVO_LIMRUN_STD_UPPER_DUS 20000u  /**< SERVO PULSES at 1000-2000: the upper pulse, 0.1us */
 /** @brief An endpoint that moves this far out moved; one within it stayed. */
 #define SERVO_LIMRUN_MOVED_US     20u
-/** @brief One search of one side at most: 1000us of travel, PULSE MIN 500us
+/** @brief One search of one side at most, from its arrival at the center:
+ *         1000us of travel, PULSE MIN 500us
  *         to a 1500us center, is 100 positions of 250ms, 25s; the baseline's
  *         three and the slower windows of a busy panel fit in the rest. */
 #define SERVO_LIMRUN_SEARCH_MS    40000u
-/** @brief Each search starts with the servo held at PULSE CENTER this long, and
+/** @brief Each search starts with the servo held at its center this long, and
  *         each session waits this long at PULSE CENTER before the bench is
- *         asked to SAFE: the return from the last end, 600us at 0.67us/ms
- *         (0.3s for 60 degrees) is 900ms, and the search's baseline is not to
- *         see it travel. */
+ *         asked to SAFE, counted from the ramp's last pulse: a servo behind
+ *         the ramp, or one an ARM sent to PULSE CENTER at its own speed
+ *         (600us at 0.67us/ms is 900ms), arrives in it, and the search's
+ *         baseline does not see it travel. */
 #define SERVO_LIMRUN_RETURN_MS    1000u
 /** @brief One step of the programmer -- CONNECT with its read, a write, LEAVE
  *         -- at most: past the programmer's own 120s of an operation. */
@@ -279,6 +292,9 @@ typedef struct {
     uint16_t center_us;                   /**< PULSE CENTER, us         */
     uint16_t min_us;                      /**< PULSE MIN, us            */
     uint16_t max_us;                      /**< PULSE MAX, us            */
+    uint16_t from_us;     /**< the pulse the output stands at as the run
+                               starts, us; 0 not known: the first command
+                               then goes out at once (servo_ramp.h)      */
     /** @brief A KST or Chaservo servo on the programming port: read first, and
      *         searched from its NEUTRAL out to its PULSE LOWER and PULSE
      *         UPPER. */
@@ -352,7 +368,8 @@ typedef struct {
 
 /** @brief What the run wants done. */
 typedef struct {
-    bool     command;     /**< the servo to cmd_us, at once               */
+    bool     command;     /**< the servo to cmd_us, at once: a pulse of the
+                               ramp (servo_ramp.h)                        */
     uint16_t cmd_us;                    /**< the pulse, µs */
     bool     release;     /**< the servo let go                           */
     bool     off;         /**< the supply's output off                    */
@@ -390,6 +407,8 @@ typedef enum {
                                      overset's search, or the first
                                      write's for the side it limits      */
     SERVO_LIMRUN_PH_CHECK,      /**< both sides searched at the end      */
+    SERVO_LIMRUN_PH_RETURN,     /**< the run found what it was to find: the
+                                     servo back to PULSE CENTER          */
 } servo_limrun_phase_t;
 
 /** @brief How a limit run ended. */
@@ -493,6 +512,7 @@ typedef struct {
     servo_limrun_state_t state;  /**< idle, running or done */
     servo_limrun_phase_t phase;  /**< the step the run is at */
     servo_limrun_verdict_t verdict;  /**< how it ended, once done */
+    servo_limrun_verdict_t end_verdict;  /**< PH_RETURN: how it will end */
     servo_limrun_why_t   why;  /**< why it failed or was aborted */
     servo_test_abort_t   test_why;  /**< the servo_test_abort_t when why is SERVO_LIMRUN_WHY_TEST */
     uint32_t start_ms,   /**< when the run started, ms */
@@ -507,8 +527,8 @@ typedef struct {
     uint8_t  side;          /**< the side it searches                    */
     uint32_t search_ms;     /**< the search's start; it walks from
                                  SERVO_LIMRUN_RETURN_MS after it          */
-    uint16_t cmd_us;        /**< the command last asked                   */
-    bool     cmd_due;  /**< a command to the servo is owed to the caller */
+    uint16_t cmd_us;        /**< the pulse it drives to                   */
+    servo_ramp_t ramp;      /**< the way there, and what is to be sent    */
     bool     enc_valid;  /**< enc_deg holds a reading */
     float    enc_deg;  /**< the horn angle as last read, degrees */
     servo_gap_t enc_gap;    /**< the AS5600 not answering, with cfg.enc_on

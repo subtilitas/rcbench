@@ -84,6 +84,11 @@ static void to_end(servo_fn_t fn)
     run_for(3000u);
 }
 
+/** @brief The most a pulse may lie from the one before on a node port, us:
+ *         the ramp's 25us of a frame, twice where one job of the tunnel
+ *         (40ms) spans two frames, and 1us of CMD's 1000 steps. */
+#define JUMP_MAX_US 51u
+
 /** @brief The bench after a run: SAFE, the pin quiet and still the port's,
  *         no pulse beside a frame and none on another port. */
 static void quiet(unsigned k)
@@ -152,6 +157,7 @@ TEST_CASE(limit_run_runs_to_its_end_on_every_node_port)
         CHECK(has(report, "Result:         FOUND"));
         CHECK(run.lo >= 1190u && run.lo <= 1210u);
         CHECK(run.hi >= 1810u && run.hi <= 1830u);
+        CHECK(run.jump <= JUMP_MAX_US);
         CHECK_EQ(run.offs, 0u);
         CHECK_EQ(ble_cards(), 1u);
         CHECK_EQ(ble_cmds(), 0u);
@@ -176,6 +182,7 @@ TEST_CASE(rudder_auto_runs_to_its_end_on_every_node_port)
         quiet(k);
         CHECK(has(report, "Result:         PASS"));
         CHECK_EQ(run.offs, 0u);
+        CHECK(run.jump <= JUMP_MAX_US);
         CHECK_EQ(ble_cards(), 1u);
         CHECK(run.lo >= 950u && run.hi <= 2050u);
         CHECK_EQ(prog_port_pwm(&nio.prog), 0u);

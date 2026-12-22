@@ -262,6 +262,17 @@ static void need_us(uint16_t us[2])
         us[0] = lo < us[0] ? lo : us[0];
         us[1] = hi > us[1] ? hi : us[1];
     }
+    if (s.fn != SERVO_FN_RAUTO) {
+        /* Symmetric about PULSE CENTER, as RUDDER AUTO's is: the port rests
+         * at the middle of its range as the node arms, and the run's ramps
+         * start from PULSE CENTER. */
+        const int c = (int)s.center_us;
+        const int below = c - (int)us[0], above = (int)us[1] - c;
+        const int half = below > above ? below : above;
+        const int lo = c - half;
+        us[0] = (uint16_t)(lo < 0 ? 0 : lo);
+        us[1] = (uint16_t)(c + half);
+    }
     us[0] = us[0] < LINK_CC_FLOOR_US ? (uint16_t)LINK_CC_FLOOR_US : us[0];
     us[1] = us[1] > LINK_CC_CEILING_US ? (uint16_t)LINK_CC_CEILING_US : us[1];
 }

@@ -513,6 +513,14 @@ static inline void run_for(uint32_t ms)
     }
 }
 
+/* Until the last pulse of the ramp under way is out. */
+static inline void to_arrived(void)
+{
+    do {
+        tick();
+    } while (servo_rauto_running(&g.run) && servo_ramp_moving(&g.run.ramp));
+}
+
 static inline void idle_for(uint32_t ms)
 {
     for (uint32_t k = 0; k < ms; ++k) {

@@ -799,6 +799,7 @@ servo_str_t servo_rauto_phase_str(servo_rauto_phase_t ph)
     case SERVO_RAUTO_PH_VERIFY:  return SERVO_STR_RA_PH_VERIFY;
     case SERVO_RAUTO_PH_APPROACH: return SERVO_STR_RA_PH_APPROACH;
     case SERVO_RAUTO_PH_SEARCH:  return SERVO_STR_L_PH_SEARCH;
+    case SERVO_RAUTO_PH_RETURN:  return SERVO_STR_L_PH_RETURN;
     default:                     return SERVO_STR_PHASE_NONE;
     }
 }
