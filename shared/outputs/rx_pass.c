@@ -17,8 +17,7 @@ _Static_assert((unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS
                && (unsigned)RXBUS_COUNT == (unsigned)RXU_BUS_COUNT,
                "RX_CTL's UART buses are the decoders' ids");
 _Static_assert(LINK_RP_CHANNELS <= 16u, "the bank's masks are 16 bits");
-_Static_assert(LINK_RP_US - LINK_RP_ENABLE <= LINK_MAX_REGS,
-               "ENABLE and MAP fit one write");
+_Static_assert(LINK_RP_COUNT <= LINK_MAX_REGS, "the page");
 _Static_assert(RXBUS_CH_MAX >= LINK_RP_CHANNELS, "a frame holds MAP's channels");
 _Static_assert(OUT_SPAN == RX_PASS_US_MAX - RX_PASS_US_MIN,
                "1us of the receiver's pulse is 1 unit of the command");
@@ -32,19 +31,6 @@ _Static_assert(OUT_SPAN == RX_PASS_US_MAX - RX_PASS_US_MIN,
 static uint16_t sat16(uint32_t v)
 {
     return (uint16_t)(v > 0xFFFFu ? 0xFFFFu : v);
-}
-
-uint16_t rx_pass_command(uint16_t us, bool reverse)
-{
-    uint16_t c = 0u;
-
-    if (us > RX_PASS_US_MIN) {
-        c = (uint16_t)(us - RX_PASS_US_MIN);
-        if (c > OUT_SPAN) {
-            c = (uint16_t)OUT_SPAN;
-        }
-    }
-    return reverse ? (uint16_t)(OUT_SPAN - c) : c;
 }
 
 /**
@@ -158,7 +144,6 @@ static void start(rx_pass_t *p, uint8_t bus, uint8_t scale, uint32_t now_ms)
     p->stale = map_mask(p);
     p->flags = 0u;
     p->have_good = false;
-    memset(p->us, 0, sizeof(p->us));
     p->last_good_ms = now_ms;
     p->last_frame_ms = now_ms;
     p->state = (uint8_t)LINK_RXP_WAIT;
@@ -271,9 +256,6 @@ static void frame(rx_pass_t *p, const rxbus_frame_t *f, uint32_t now_ms)
     p->have_good = true;
     p->last_good_ms = now_ms;
     p->nch = f->n;
-    for (unsigned i = 0u; i < LINK_RP_CHANNELS; ++i) {
-        p->us[i] = i < f->n ? f->us[i] : 0u;
-    }
     if (p->state == (uint8_t)LINK_RXP_LIVE
         || p->state == (uint8_t)LINK_RXP_HOLD) {
         p->state = (uint8_t)LINK_RXP_LIVE;
@@ -439,8 +421,7 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
     if (n == 0u) {
         return 0u;
     }
-    if (off < (uint8_t)LINK_RP_ENABLE
-        || (unsigned)off + n > (unsigned)LINK_RP_US) {
+    if (off < (uint8_t)LINK_RP_ENABLE) {
         return LINK_NACK_READ_ONLY;
     }
     memcpy(map, p->map, sizeof(map));
@@ -540,7 +521,6 @@ void rx_pass_read(const rx_pass_t *p, uint8_t off, uint8_t n, uint16_t *out,
         : 0u;
     for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
         all[LINK_RP_MAP + k] = p->map[k];
-        all[LINK_RP_US + k] = p->us[k];
     }
     for (unsigned i = 0u; i < n; ++i) {
         out[i] = all[off + i];

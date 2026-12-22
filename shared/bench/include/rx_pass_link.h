@@ -9,9 +9,12 @@
  * is a level (rx_pass_map_post()).  rx_pass_link_service() runs every pass of
  * the control task and, in at most RXP_LINK_PASS_MAX exchanges:
  *
- *  - reads RX_PASS registers 0 to 25 every 100ms while the pass-through is
- *    asked for or runs, every 500ms otherwise, and registers 26 to 41 (the
- *    receiver's pulses) every 100ms while a screen shows them;
+ *  - reads RX_PASS, 26 registers, every 100ms while the pass-through is
+ *    asked for or runs, every 500ms otherwise;
+ *  - while a screen lists the driven outputs and ENABLE reads 1, reads the
+ *    pulse endpoints of the bank's mapped channels (CHAN_CFG for 1 to 8,
+ *    CHAN_CFG_HI for 9 to 16) at once, at once after the bench armed (an ARM
+ *    writes them before it lands) and then every 500ms;
  *  - writes the map to the IOmcu a frame of 4 registers at a time while the
  *    bank is SAFE, whenever the IOmcu's map differs from the panel's, also with
  *    the pass-through off: an IOmcu that restarted gets it again;
@@ -48,9 +51,9 @@ extern "C" {
 #define RXP_LINK_STATUS_MS 100u
 /** @brief RX_PASS is read this often otherwise, ms. */
 #define RXP_LINK_IDLE_MS 500u
-/** @brief The receiver's pulses are read this often while a screen shows
- *         them, ms. */
-#define RXP_LINK_US_MS 100u
+/** @brief The pulse endpoints are read this often while a screen lists the
+ *         driven outputs, ms. */
+#define RXP_LINK_ENDS_MS 500u
 /** @brief The line has to listen this soon after ON, ms. */
 #define RXP_LINK_OPEN_MS 3000u
 /** @brief A map frame the IOmcu answered BUSY is sent again after this, ms. */
@@ -59,8 +62,8 @@ extern "C" {
 #define RXP_LINK_PASS_MAX 4u
 /** @brief Exchanges without an answer, in a row, that take the link down. */
 #define RXP_LINK_RETRIES 3u
-/** @brief Registers of RX_PASS that are read as the status: 0 to 25. */
-#define RXP_LINK_STATUS_REGS (LINK_RP_MAP + LINK_RP_CHANNELS)
+/** @brief Pages the endpoints come from: CHAN_CFG and CHAN_CFG_HI. */
+#define RXP_LINK_ENDS_PAGES 2u
 
 /** @brief Why the master switch went off by itself, or why it is off. */
 typedef enum {
@@ -104,8 +107,11 @@ typedef struct {
     uint16_t fed;       /**< bit k: bank channel k+1 is mapped (IOmcu)     */
     uint16_t pulsing;   /**< bit k: it carries the receiver's value        */
     uint16_t map[LINK_RP_CHANNELS]; /**< the IOmcu's MAP                   */
-    uint16_t us[LINK_RP_CHANNELS];  /**< receiver channels 1 to 16, us; 0 for
-                                         none or not read                  */
+    uint8_t  bus;       /**< the bus the IOmcu decodes; 0xFF when off      */
+    uint16_t min_us[LINK_RP_CHANNELS]; /**< the pulse output k renders the
+                                            command 0 as, us; 0 while not
+                                            read (rx_pass_ends_post())     */
+    uint16_t max_us[LINK_RP_CHANNELS]; /**< and the command OUT_SPAN       */
     bool     map_refused; /**< the IOmcu refused a map frame               */
     bool     scale_old; /**< the IOmcu has the page but not the scale (before
                              4.56) and the scale the panel holds is not
@@ -140,7 +146,11 @@ typedef struct {
     bool     polled;       /**< status_ms means something                  */
     bool     poll_now;     /**< a status read is owed at once              */
     bool     want_on;      /**< the user asked and nothing cut it          */
-    bool     want_us;      /**< a screen shows the receiver's pulses       */
+    bool     want_ends;    /**< a screen lists the driven outputs          */
+    uint8_t  ends_read;    /**< bit p: endpoint page p was asked since the
+                                list was shown, ENABLE read 1 and the bench
+                                last changed between SAFE and ARMED        */
+    bool     ends_armed;   /**< the bench was ARMED when they were asked   */
     bool     scale_ok;     /**< the IOmcu takes the scale (4.56 or later)  */
     bool     ppm_ok;       /**< its page decodes PPM (4.58 or later)       */
     uint8_t  scale;        /**< the S.BUS scale the panel holds, an
@@ -181,8 +191,12 @@ typedef struct {
     uint8_t  port;         /**< the programming port ON asked for          */
     uint8_t  bus;          /**< the bus it asked for, an rxbus_id_t        */
     uint32_t ask_ms;       /**< when ON was taken                          */
-    uint32_t status_ms;    /**< when registers 0 to 25 were last read      */
-    uint32_t us_ms;        /**< when registers 26 to 41 were last read     */
+    uint32_t status_ms;    /**< when RX_PASS was last read                 */
+    uint32_t ends_ms[RXP_LINK_ENDS_PAGES]; /**< when each endpoint page was
+                                last asked                                 */
+    uint16_t min_us[LINK_RP_CHANNELS]; /**< the endpoints as last read; 0
+                                for none                                   */
+    uint16_t max_us[LINK_RP_CHANNELS]; /**< and the upper ones             */
     uint32_t busy_ms;      /**< when a map frame was answered BUSY         */
     bool     busy;         /**< busy_ms means something                    */
     bool     map_refused;  /**< a map frame was refused for its values     */
@@ -334,11 +348,11 @@ bool rx_pass_link_check_stop(rx_pass_link_t *l);
  * @param bus    The bus of an ON, an rxbus_id_t.
  * @param map    The panel's map, LINK_RP_CHANNELS registers (LINK_RP_MAP_CH
  *               and LINK_RP_MAP_REVERSE); NULL leaves it.
- * @param want_us true while a screen shows the receiver's pulses.
+ * @param want_ends true while a screen lists the driven outputs.
  * @param now_ms The time, ms.
  */
 void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
-                      uint8_t bus, const uint16_t *map, bool want_us,
+                      uint8_t bus, const uint16_t *map, bool want_ends,
                       uint32_t now_ms);
 
 /**
@@ -418,19 +432,19 @@ void rx_pass_cmd_off(void);
 unsigned rx_pass_cmd_poll(uint8_t *port, uint8_t *bus);
 
 /**
- * @brief A screen shows the receiver's pulses (RX_PASS registers 26 to 41):
- *        they are read while it asks, every RXP_LINK_US_MS.
+ * @brief A screen lists the driven outputs: the pulse endpoints of the mapped
+ *        ones are read while it asks, every RXP_LINK_ENDS_MS.
  *
- * @param on true while the screen is shown.
+ * @param on true while the list is shown.
  */
-void rx_pass_us_post(bool on);
+void rx_pass_ends_post(bool on);
 
 /**
- * @brief The control task's read of the ask for the pulses.
+ * @brief The control task's read of the ask for the endpoints.
  *
- * @return true while a screen shows them.
+ * @return true while a screen lists the driven outputs.
  */
-bool rx_pass_us_poll(void);
+bool rx_pass_ends_poll(void);
 
 /**
  * @brief The map, from the screens: one register for each of the bank's

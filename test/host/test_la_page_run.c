@@ -17,6 +17,7 @@
 
 #include "greatest.h"
 
+#include "link_window.h"
 #include "la_cfg.h"
 #include "la_page.h"
 #include "la_page_run.h"
@@ -161,6 +162,9 @@ static la_link_t t_read(void *ctx, uint8_t page, uint8_t off, uint8_t count,
                         uint16_t *regs)
 {
     (void)ctx;
+    if (!link_window_ok(off, count)) {
+        return LA_LINK_LOST;
+    }
     if (page == LINK_PAGE_LA_CTL) {
         la_page_ctl_read(&g_page, off, count, regs);
     } else {
@@ -173,6 +177,9 @@ static la_link_t t_write(void *ctx, uint8_t page, uint8_t off, uint8_t count,
                          const uint16_t *regs)
 {
     (void)ctx;
+    if (!link_window_ok(off, count)) {
+        return LA_LINK_LOST;
+    }
     const uint8_t nack = page == LINK_PAGE_LA_CTL
         ? la_page_ctl_write(&g_page, off, count, regs, &k_safe)
         : la_page_data_write(&g_page, off, count, regs);

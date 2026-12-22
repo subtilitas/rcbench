@@ -22,6 +22,22 @@ static void fresh(void)
         settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
     }
     rxp_ui_feed(NULL);
+    rxp_ui_line(NULL, 0u);
+}
+
+/* The receiver line's newest frame: 16 good channels of @p us on S.BUS. */
+static rx_link_feed_t line_of(uint16_t us)
+{
+    rx_link_feed_t f;
+
+    memset(&f, 0, sizeof(f));
+    f.status = (uint8_t)RX_LINK_S_RUN;
+    f.have = true;
+    f.frame.n = 16u;
+    for (unsigned i = 0u; i < 16u; ++i) {
+        f.frame.us[i] = us;
+    }
+    return f;
 }
 
 static rx_pass_feed_t live(void)
@@ -220,31 +236,161 @@ TEST_CASE(the_revision_moves_with_each_change_of_the_map)
     }
 }
 
-TEST_CASE(the_rows_list_the_mapped_outputs_with_the_receivers_pulse)
+/* A pass-through LIVE and ARMED from RECEIVER on S.BUS that follows the map
+ * the panel holds, with the endpoints 1000us and 2000us. */
+static rx_pass_feed_t driving(void)
+{
+    rx_pass_feed_t f = live();
+
+    f.want_on = true;
+    f.armed = true;
+    f.armed_own = true;
+    f.bus = (uint8_t)RXBUS_SBUS;
+    f.pulsing = 0xFFFFu;
+    for (unsigned k = 0u; k < 16u; ++k) {
+        f.map[k] = rxp_map_get(k);
+        f.min_us[k] = 1000u;
+        f.max_us[k] = 2000u;
+    }
+    return f;
+}
+
+/* driving() with output 1 on receiver channel 8 as the one mapped. */
+static rx_pass_feed_t driving_at_8(void)
+{
+    fresh();
+    CHECK(rxp_map_set(1u, 8u));
+    return driving();
+}
+
+TEST_CASE(the_rows_list_the_mapped_outputs_with_the_pulse_driven)
 {
     rxp_row_t rows[16];
-    rx_pass_feed_t f = live();
+    rx_pass_feed_t f;
+    rx_link_feed_t line = line_of(1500u);
 
     fresh();
     CHECK(rxp_map_set(0u, 3u));
     CHECK(rxp_map_set(2u, (uint16_t)(1u | LINK_RP_MAP_REVERSE)));
-    f.pulsing = 0x0001u;
-    f.us[2] = 1512u;
-    f.us[0] = 1000u;
+    CHECK(rxp_map_set(15u, 16u));
+    line.frame.us[2] = 1512u;
+    line.frame.us[0] = 1200u;
+    line.frame.us[15] = 2300u;
+    f = driving();
+    f.min_us[15] = 500u;
+    f.max_us[15] = 2500u;
     rxp_ui_feed(&f);
-    CHECK_EQ(rxp_rows(rows), 2u);
+    rxp_ui_line(&line, 0u);
+    CHECK_EQ(rxp_rows(rows), 3u);
     CHECK_EQ(rows[0].out, 0u);
     CHECK_EQ(rows[0].rx, 3u);
     CHECK(!rows[0].reverse);
-    CHECK(rows[0].pulsing);
     CHECK_EQ(rows[0].us, 1512u);
     CHECK_EQ(rows[1].out, 2u);
     CHECK(rows[1].reverse);
-    CHECK(!rows[1].pulsing);
-    rxp_ui_feed(NULL);
-    CHECK_EQ(rxp_rows(rows), 2u);
-    CHECK_EQ(rows[0].us, 0u);
+    CHECK_EQ(rows[1].us, 1800u);                /* reversed */
+    CHECK_EQ(rows[2].us, 2500u);                /* clamped, then scaled */
     CHECK_EQ(rxp_rows(NULL), 0u);
+}
+
+/* The control task stands in an exchange a lost link leaves unanswered, and no
+ * newer snapshot comes: the width goes at the bus's silence timeout, also over
+ * the wrap of the clock, and comes back with the next snapshot. */
+TEST_CASE(a_width_goes_once_its_snapshot_is_as_old_as_the_silence_timeout)
+{
+    static const uint32_t k_at[] = { 5000u, 0xFFFFFFF0u };
+
+    for (unsigned i = 0u; i < 2u; ++i) {
+        rxp_row_t rows[16];
+        rx_link_feed_t line = line_of(1500u);
+        const rx_pass_feed_t f = driving_at_8();
+
+        line.now_ms = k_at[i];
+        rxp_ui_feed(&f);
+        rxp_ui_line(&line, k_at[i] + 99u);
+        CHECK_EQ(rxp_rows(rows), 1u);
+        CHECK_EQ(rows[0].us, 1500u);
+        rxp_ui_line(&line, k_at[i] + 100u);
+        CHECK_EQ(rxp_rows(rows), 1u);
+        CHECK_EQ(rows[0].us, 0u);
+        CHECK_STR_EQ(rows[0].word, "--");
+        line.now_ms = k_at[i] + 1000u;
+        rxp_ui_line(&line, k_at[i] + 1000u);
+        CHECK_EQ(rxp_rows(rows), 1u);
+        CHECK_EQ(rows[0].us, 1500u);
+    }
+}
+
+/* Each condition of a driven pulse taken away alone: the row names the
+ * state or reads --, and shows no width. */
+TEST_CASE(a_row_shows_no_width_when_one_condition_of_a_driven_pulse_is_gone)
+{
+    static const char *const k_word[] = {
+        "--", "OFF", "WAIT", "HOLD", "FAILSAFE", "SILENT", "--", "--",
+        "SAFE", "--", "--", "--", "--", "--", "--", "--", "--", "--", "--",
+        "--", "--", "--", "--"
+    };
+
+    for (unsigned c = 0u; c < sizeof(k_word) / sizeof(k_word[0]); ++c) {
+        rxp_row_t rows[16];
+        rx_pass_feed_t f;
+        rx_link_feed_t line = line_of(1500u);
+        const rx_pass_feed_t *pf = &f;
+        const rx_link_feed_t *pl = &line;
+
+        fresh();
+        CHECK(rxp_map_set(1u, 8u));
+        f = driving();
+        rxp_ui_feed(pf);
+        rxp_ui_line(pl, 0u);
+        CHECK_EQ(rxp_rows(rows), 1u);
+        CHECK_EQ(rows[0].us, 1500u);
+        switch (c) {
+        case 0u:  f.known = false; break;
+        case 1u:  f.enabled = false; break;
+        case 2u:  f.state = (uint8_t)LINK_RXP_WAIT; break;
+        case 3u:  f.state = (uint8_t)LINK_RXP_HOLD; break;
+        case 4u:  f.state = (uint8_t)LINK_RXP_FAILSAFE; break;
+        case 5u:  f.state = (uint8_t)LINK_RXP_SILENT; break;
+        case 6u:  f.want_on = false; break;         /* an OFF is owed */
+        case 7u:  f.pulsing = 0xFFFDu; break;
+        case 8u:  f.armed = f.armed_own = false; break;
+        case 9u:  f.armed_own = false; break;
+        case 10u: f.map_diff = 0x0002u; break;
+        case 11u: f.max_us[1] = 0u; break;
+        case 12u: f.bus = (uint8_t)RXBUS_SUMD; break;
+        case 13u: line.frame.n = 7u; break;
+        case 14u: line.status = (uint8_t)RX_LINK_S_STOPPED; break;
+        case 15u: line.have = false; break;
+        case 16u: line.silent = true; break;
+        case 17u: line.bus = (uint8_t)RXBUS_SUMD; break;
+        case 18u: line.frame.failsafe = true; break;
+        case 19u: line.frame.frame_lost = true; break;
+        case 20u: f.scale_old = true; break;    /* it decodes FUTABA */
+        case 21u: pl = NULL; break;
+        default:  pf = NULL; break;
+        }
+        rxp_ui_feed(pf);
+        rxp_ui_line(pl, 0u);
+        CHECK_EQ(rxp_rows(rows), 1u);
+        CHECK_EQ(rows[0].us, 0u);
+        CHECK_STR_EQ(rows[0].word, k_word[c]);
+    }
+    /* A difference of the maps at another output changes nothing here. */
+    {
+        rxp_row_t rows[16];
+        rx_link_feed_t line = line_of(1500u);
+        rx_pass_feed_t f;
+
+        fresh();
+        CHECK(rxp_map_set(1u, 8u));
+        f = driving();
+        f.map_diff = 0x0001u;
+        rxp_ui_feed(&f);
+        rxp_ui_line(&line, 0u);
+        CHECK_EQ(rxp_rows(rows), 1u);
+        CHECK_EQ(rows[0].us, 1500u);
+    }
 }
 
 TEST_CASE(the_chip_is_active_in_live_and_hold_only)
@@ -554,7 +700,9 @@ int main(void)
     RUN(a_setting_that_is_no_map_entry_posts_nothing);
     RUN(publish_posts_the_kept_map_to_the_control_task);
     RUN(the_revision_moves_with_each_change_of_the_map);
-    RUN(the_rows_list_the_mapped_outputs_with_the_receivers_pulse);
+    RUN(the_rows_list_the_mapped_outputs_with_the_pulse_driven);
+    RUN(a_width_goes_once_its_snapshot_is_as_old_as_the_silence_timeout);
+    RUN(a_row_shows_no_width_when_one_condition_of_a_driven_pulse_is_gone);
     RUN(the_chip_is_active_in_live_and_hold_only);
     RUN(the_map_is_editable_while_the_bench_is_not_armed);
     RUN(a_servo_pwm_pin_has_its_bank_channel_and_nothing_else_has);

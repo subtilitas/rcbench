@@ -428,8 +428,37 @@ hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
    und SERVO NODE; die Durchleitung bleibt freigegeben, ungesetzt pulst nichts.
 
 Das Band zeigt auf jedem Bildschirm den Chip RX>PWM, solange der Zustand LIVE
-oder HOLD ist. Ein Tipp auf den Chip öffnet seinen Kasten. ROHDATEN listet
-jeden zugeordneten Ausgang als `PWM02 <- CH1 1,512us`, ein umgekehrter mit REV.
+oder HOLD ist. Ein Tipp auf den Chip öffnet seinen Kasten.
+
+ROHDATEN listet jeden zugeordneten Ausgang als `PWM02 <- CH1 1,512us`, einen
+umgekehrten mit REV. Die Breite ist der Puls, den der IOmcu am Ausgang treibt:
+der Wert des Empfängers, begrenzt auf 1000us bis 2000us, umgekehrt, wo der
+Eintrag es sagt, und über die Pulsgrenzen des Ausgangs skaliert. Ein Ausgang mit
+einer Grenze der Geschwindigkeit fährt mit seiner eigenen Rate auf diese
+Breite. Wo der IOmcu keinen Puls treibt oder das Panel ihn nicht kennt, steht
+ein Wort an der Stelle der Breite:
+
+| Der IOmcu meldet | Die Liste zeigt |
+| --- | --- |
+| aus, oder durch einen STOP oder Fehler ausgeschaltet | AUS |
+| WARTEN, HALTEN, FAILSAFE oder SILENT | das Wort des Zustands |
+| LIVE, der Prüfstand SAFE | SAFE |
+| LIVE, der Prüfstand ARMED von RECEIVER aus | die Breite |
+| LIVE, der Prüfstand ARMED von einem anderen Bildschirm aus | `--` |
+| LIVE, der Kanal des Ausgangs fehlt im Frame | `--` |
+| LIVE, ein AUS unterwegs | `--` |
+| kein Link, keine Page oder noch kein Zustand gelesen | `--` |
+
+In LIVE liest ein Ausgang auch dann `--`, solange das Panel keinen guten Frame
+der Leitung hat, solange die Zuordnung des IOmcu für ihn von der des Panels
+abweicht und bis seine Pulsgrenzen gelesen sind. HALTEN zeigt keine Breite: der
+IOmcu hält den Wert des letzten guten Frames. Der Zustand wird alle 100ms
+gelesen, ein Wort folgt dem Ausgang also um bis zu 100ms. Fällt der Link aus,
+wartet das Panel bis zu 1000ms auf die Antwort auf seine letzte Anfrage: eine
+Breite verschwindet nach der Stillezeit des Busses (100ms bei S.BUS, SUMD und
+PPM), ein Wort wechselt zu `--`, wenn das Warten endet. REV fehlt, wo eine
+Zeile keinen Platz dafür hat, bei mehr als 27 Zeichen:
+`GPIO 13 <- CH16 FAILSAFE`.
 
 | Zustand | Ausgang |
 | --- | --- |

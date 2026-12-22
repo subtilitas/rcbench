@@ -122,7 +122,7 @@ void analyser_pass_arm_refused(uint32_t ask);
 
 /**
  * @brief Tells the panel's link task whether the list of the mapped outputs
- *        is on screen, so it reads the pulses (every 100ms) only then.
+ *        is on screen, so it reads the outputs' pulse endpoints only then.
  * @param shown true while RAW DATA is shown; false when it is not or the
  *              screen goes.
  */

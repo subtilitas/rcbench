@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "greatest.h"
+#include "link_window.h"
 #include "tick_wrap.h"
 
 #include "link_msg.h"
@@ -95,6 +96,9 @@ static bool fake_valid(const uint16_t *c)
 
 static int fake_write(uint8_t off, uint8_t n, const uint16_t *regs)
 {
+    if (!link_window_ok(off, n)) {
+        return TONE_LINK_NO_ANSWER;
+    }
     if (off == LINK_TN_EVT_SEL && n == 1u) {
         fk.sel = regs[0];
         return TONE_LINK_ACK;
@@ -236,6 +240,9 @@ static int far_exchange(const tone_link_op_t *op, uint16_t *regs)
         return r;
     }
     ++reads;
+    if (!link_window_ok(op->off, op->n)) {
+        return TONE_LINK_NO_ANSWER;
+    }
     fake_read(op->off, op->n, regs);
     if (lose_next) {
         lose_next = false;

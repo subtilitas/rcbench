@@ -601,6 +601,25 @@ uint16_t outputs_actual(const outputs_t *o, uint8_t ch);
 uint16_t outputs_command(const outputs_t *o, uint8_t ch);
 
 /**
+ * @brief The pulse a value of 0..OUT_SPAN is between two endpoints, rounded to
+ *        the nearest microsecond: outputs_pulse_us()'s arithmetic, for the
+ *        panel's list of driven outputs as well.
+ *
+ * @param value  The value, 0..OUT_SPAN.
+ * @param min_us The pulse of 0, us.
+ * @param max_us The pulse of OUT_SPAN, us, not below @p min_us.
+ * @return The pulse width, us.
+ */
+static inline uint16_t out_pulse_of(uint16_t value, uint16_t min_us,
+                                    uint16_t max_us)
+{
+    const uint32_t span = (uint32_t)(max_us - min_us);
+
+    return (uint16_t)(min_us
+                      + (span * (uint32_t)value + OUT_SPAN / 2u) / OUT_SPAN);
+}
+
+/**
  * @brief What a pulse driver should emit for @p ch, in microseconds.
  *
  * The actual value mapped onto the channel's min_us..max_us endpoints, rounded

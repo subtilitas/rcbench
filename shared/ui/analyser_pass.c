@@ -24,6 +24,8 @@
 #define ROW_PITCH 24
 /** @brief The list's column pitch, px. */
 #define COL_PITCH 220
+/** @brief Cells of a row at most: `GPIO 13 <- CH16 1,830us REV`. */
+#define ROW_CELLS 27u
 /** @brief Rows to a column: 8, so 16 outputs fill two columns. */
 #define COL_ROWS 8
 
@@ -355,7 +357,7 @@ void analyser_pass_pulses(bool shown)
 {
     rxp_row_t rows[16];
 
-    rx_pass_us_post(shown && rxp_rows(rows) != 0u);
+    rx_pass_ends_post(shown && rxp_rows(rows) != 0u);
 }
 
 void analyser_pass_cancel(void)
@@ -492,8 +494,7 @@ static uint32_t signature(void)
     for (unsigned i = 0u; i < n; ++i) {
         h = (h ^ rows[i].out) * 16777619u;
         h = (h ^ rows[i].rx) * 16777619u;
-        h = (h ^ (rows[i].reverse ? 1u : 0u) ^ (rows[i].pulsing ? 2u : 0u))
-            * 16777619u;
+        h = (h ^ (rows[i].reverse ? 1u : 0u)) * 16777619u;
         h = (h ^ rows[i].us) * 16777619u;
     }
     h = (h ^ (uint32_t)(s_press + 1)) * 16777619u;
@@ -573,15 +574,17 @@ void analyser_pass_draw_footer(gfx_canvas_t *c)
 }
 
 /**
- * @brief @p us as `1,512us`, or `--` for none.
- * @param us  The value, us.
+ * @brief A row's value: the pulse as `1,512us`, or the row's word.
+ * @param r   The row.
  * @param buf Takes it.
  * @param cap Its size.
  */
-static void us_text(unsigned us, char *buf, size_t cap)
+static void us_text(const rxp_row_t *r, char *buf, size_t cap)
 {
+    const unsigned us = r->us;
+
     if (us == 0u) {
-        (void)snprintf(buf, cap, "--");
+        (void)snprintf(buf, cap, "%s", r->word);
     } else if (us >= 1000u) {
         (void)snprintf(buf, cap, "%u,%03uus", us / 1000u, us % 1000u);
     } else {
@@ -591,9 +594,9 @@ static void us_text(unsigned us, char *buf, size_t cap)
 
 gfx_rect_t analyser_pass_list_rect(int x, int y, unsigned n)
 {
-    /* The widest row, `GPIO 13 <- CH16 1,830us REV`, is 27 cells of 8 x 16;
+    /* A row is ROW_CELLS cells of 8 x 16 at most;
      * the head is 10 x 20 and the empty line 8 x 16. */
-    const int row_w = 27 * 8;
+    const int row_w = (int)ROW_CELLS * 8;
     int w = gfx_text_width(&gfx_font_10x20, TR(RXP_LIST_HEAD), 1);
     int h = 28 + 16;
 
@@ -630,17 +633,19 @@ void analyser_pass_draw_list(gfx_canvas_t *c, int x, int y)
         char line[48];
 
         rxp_out_name(rows[i].out, name, sizeof(name));
-        us_text(rows[i].pulsing ? rows[i].us : 0u, val, sizeof(val));
+        us_text(&rows[i], val, sizeof(val));
         (void)snprintf(line, sizeof(line), TR(RXP_LIST_ROW), name,
                        (unsigned)rows[i].rx, val);
-        if (rows[i].reverse) {
+        if (rows[i].reverse
+            && strlen(line) + 1u + strlen(TR(RXP_LIST_REV)) <= ROW_CELLS) {
+            /* `GPIO 13 <- CH16 FAILSAFE` has no room for it. */
             (void)snprintf(line + strlen(line), sizeof(line) - strlen(line),
                            " %s", TR(RXP_LIST_REV));
         }
         gfx_text(c, x + (int)(i / COL_ROWS) * COL_PITCH,
                  y + 28 + (int)(i % COL_ROWS) * ROW_PITCH, line,
                  UI_FONT_FINE,
-                 ui_theme_color(rows[i].pulsing ? UI_C_TEXT : UI_C_TEXT_FAINT),
+                 ui_theme_color(rows[i].us != 0u ? UI_C_TEXT : UI_C_TEXT_FAINT),
                  1);
     }
 }
