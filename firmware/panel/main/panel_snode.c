@@ -19,10 +19,12 @@
 
 #include "panel.h"
 #include "panel_rio.h"
+#include "panel_rio_prog.h"
 #include "panel_srv.h"
 #include "rcnode.h"
 #include "servo_node_drive.h"
 #include "servo_node_link.h"
+#include "servo_node_runs.h"
 #include "servo_node_target.h"
 #include "servo_screen.h"
 #include "ui_screen.h"
@@ -98,11 +100,13 @@ bool panel_snode_route(const servo_cmd_t *sv, uint32_t loss_gen,
     it.port = (uint8_t)k;
     it.loss_gen = loss_gen;
     it.consumed = consumed;
+    /* The slot's range; a run's programming port and its pulses. */
     snd_chan_t ch;
-    if (servo_node_drive_chan(k, &ch) == SND_OK) {
+    if (servo_node_runs_chan(k, &ch) == SND_OK) {
         it.range.ok = true;
         it.range.min_us = ch.min_us;
         it.range.max_us = ch.max_us;
+        it.range.pport = ch.pport;
     }
     bool queued = false;
     taskENTER_CRITICAL(&s_mux);
@@ -231,7 +235,13 @@ void panel_snode_blec(srv_node_t *c, uint32_t now)
     if (src != 0u && !srv_node_source(c, src, RCNODE_SSRC_BENCH)) {
         ESP_LOGW(TAG, "SOURCE BENCH 0x%03X not taken", (unsigned)src);
     }
+    uint32_t seq = 0u;
+    const uint8_t pst = panel_rio_prog_pulse_state(&seq);
+    snl_pulse_state(&s_l, seq, pst);
     snl_step(&s_l, c, now);
+    rio_pulse_ask_t ask;
+    snl_pulse(&s_l, &ask);
+    panel_rio_prog_pulse(&ask);
     log_state();
     const snode_pub_t p = {
         .st = s_l.st, .port = s_l.port, .refused = s_l.refused,

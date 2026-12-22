@@ -52,6 +52,14 @@
  *   long) counts as not delivered: the value goes again with a new age.
  *   An unchanged output goes again every SNL_REFRESH_MS (100ms), so the
  *   node's IOmcu never lets a held position go at its 500ms timeout.
+ * - LIMIT RUN and RUDDER AUTO drive the port through the programming port
+ *   of the node's IOmcu that holds its pin (snl_range_t's pport): no CMD
+ *   goes.  An ARM first asks the port set up (snl_pulse()), with the node
+ *   SAFE, and goes to the bench's one state once it is READY; a port
+ *   REFUSED, or none within SNL_PREP_MS (1000ms), refuses the ARM.  While
+ *   ARMED the output is the port's command, which the panel's `rio` task
+ *   writes (rio_pulse.h); a port REFUSED then ends the session, SAFE to
+ *   the node.
  * - At 50ms steps a sweep is 20 commands a second, so a sweep whose curve
  *   is shorter than SNL_SWEEP_PERIOD_MIN_MS (1000ms) is refused.  A
  *   refused sweep stops a running one, held where it is.  The running
@@ -68,6 +76,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "rio_pulse.h"
 #include "servo_cmd.h"
 #include "servo_sweep.h"
 #include "srv_node.h"
@@ -79,6 +88,7 @@ extern "C" {
 /** @brief Times and limits. @{ */
 #define SNL_CARD_SENT_MS        1000u  /**< the pair's card handed out within this of the ask */
 #define SNL_CARD_MS            11000u  /**< the card's whole wait: PAIR_CARD_MS */
+#define SNL_PREP_MS             1000u  /**< a programming port is set up within this of the ask */
 #define SNL_WIN_STALE_MS         300u  /**< a channel stream this old ends the session */
 #define SNL_SETTLE_MS           1000u  /**< a node ARMED at the ask counts after this: PAIR_SAFE_SETTLE_MS */
 #define SNL_SWEEP_PERIOD_MIN_MS 1000u  /**< the shortest sweep curve on a node port */
@@ -108,6 +118,7 @@ typedef enum {
     SNL_END_REFUSED,  /**< the ARM was not taken: no card, card closed,
                            timed out, or the controller refused it */
     SNL_END_PORT,     /**< another port's ARM: SAFE sent first */
+    SNL_END_PULSE,    /**< the programming port took no command: SAFE sent */
 } snl_end_t;
 
 /** @brief What drives the output while ARMED. */
@@ -123,6 +134,8 @@ typedef struct {
     bool     ok;     /**< read */
     uint16_t min_us; /**< a command of 0 */
     uint16_t max_us; /**< a command of RCNODE_CMD_MAX */
+    uint8_t  pport;  /**< 1 + the programming port that drives the pin; 0 a
+                          slot, by SRV_CMD */
 } snl_range_t;
 
 /** @brief The session.  Its members are private but for the tests. */
@@ -132,6 +145,11 @@ typedef struct {
     uint8_t     end;        /**< snl_end_t of the last end */
     uint32_t    ask;        /**< the ARM's stamp (servo_cmd_t ask) */
     uint32_t    ask_ms;     /**< when it was asked */
+    uint8_t     pport;      /**< snl_range_t's, as the ARM found it */
+    bool        prep;       /**< ASKED: the port is being set up */
+    uint32_t    pulse_seq;  /**< the port's asks, counted */
+    uint8_t     pulse_st;   /**< rio_pulse_st_t of the last */
+    uint32_t    arm_ms;     /**< when the bench's one state was asked */
     uint32_t    arms;       /**< the controller's arms at the ask */
     bool        card;       /**< a card went since the ask */
     bool        seen_ask;   /**< a frame read ARM ASK since the ask */
@@ -266,7 +284,9 @@ void snl_refuse(snl_t *l, uint32_t ask);
 bool snl_full_ring_disarms(const servo_cmd_t *cmd, bool refused);
 
 /**
- * @brief The node channel's range for the port; a later one replaces it.
+ * @brief The node channel's range for the port; a later one replaces it,
+ *        except while a session drives a programming port, which keeps the
+ *        range it was set up with.
  * @param l The session; NULL does nothing.
  * @param r The range; NULL is unread.
  */
@@ -299,6 +319,21 @@ void snl_post(snl_t *l, const servo_cmd_t *cmd, unsigned port,
  * @param now_ms The clock.
  */
 void snl_step(snl_t *l, srv_node_t *c, uint32_t now_ms);
+
+/**
+ * @brief What the session asks of its programming port now.
+ * @param l   The session.
+ * @param out Receives it: off without a session, and for a slot's.
+ */
+void snl_pulse(const snl_t *l, rio_pulse_ask_t *out);
+
+/**
+ * @brief Where the port stands (rio_pulse_state()), before snl_step().
+ * @param l   The session; NULL does nothing.
+ * @param seq The ask it is of; another than the last is passed by.
+ * @param st  rio_pulse_st_t.
+ */
+void snl_pulse_state(snl_t *l, uint32_t seq, uint8_t st);
 
 /**
  * @brief The session's state.

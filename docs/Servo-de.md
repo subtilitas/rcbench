@@ -3492,7 +3492,7 @@ im Band und rot in der Zeile PORT, solange:
 | kein Seitentunnel zum Modul | `MODUL S3: KEIN SEITENTUNNEL ZUM SERVOMODUL` |
 | der IOmcu des Moduls nicht binnen 2500ms gelesen (das Modul nimmt Reads nur auf einer Verbindung, die ein Halten auf seiner Karte angenommen hat) | `MODUL S3: DER IOMCU DES MODULS IST NOCH NICHT GELESEN` |
 | der IOmcu des Moduls ist nicht Platine 4 | `MODUL S3: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT PLATINE 3` |
-| kein Programmierport des Moduls auf dem Pin des Ports | `MODUL S3: KEIN PROGRAMMIERPORT DES MODULS AUF DIESEM PIN` |
+| kein Programmierport des Moduls auf dem Pin des Ports | `MODUL S3: KEIN PROG-PORT AUF DEM PIN, AUF OUTPUTS ZUWEISEN` |
 | dieser Programmierport ist ein DShot-Gas | `MODUL S3: SEIN PROGRAMMIERPORT IST EIN DSHOT-GAS` |
 | der STOP des Panels gesetzt | `MODUL S3: STOP GESETZT` |
 | die Bank ARMED | `MODUL S3: DIE BANK IST ARMED, ERST DISARM` |
@@ -3541,6 +3541,7 @@ des Bands:
 | der Kanalstrom des Moduls läuft, sein letztes Paket jünger als 300ms | `MODUL S3: KEIN KANALSTROM VOM SERVOMODUL` |
 | OUTPUTS und CHAN_CFG der IOmcu des Moduls über den Seitentunnel binnen 2500ms gelesen | `MODUL S3: AUSGÄNGE DES MODULS NOCH NICHT GELESEN` |
 | ein PWM-Slot treibt den GPIO des Ports (S1 bis S9 = GPIO 20, 16, 18, 24, 22, 26, 28, 30, 32) | `MODUL S3: KEIN SERVO PWM ZUGEWIESEN, AUF OUTPUTS ZUWEISEN` |
+| kein Programmierport hält den Pin anstelle des Slots | `MODUL S3: PROG-PORT BELEGT DEN PIN, AUF OUTPUTS SERVO PWM ZUWEISEN` |
 | der erste Kanal des Slots ist eine Fläche (CHAN_CFG ROLE 1) | `MODUL S3: ALS GAS ZUGEWIESEN, NICHT ALS SERVO` |
 | seine SOURCE ist BENCH, wo die IOmcu PASS bedient | `MODUL S3: QUELLE IST NICHT BENCH, TIPPE DIE PORT-ZEILE FÜR BENCH` |
 | die Schiene des Moduls ist an | `MODUL S3: MODULSCHIENE AUS, DER POWER-TAB VON SERVOMODUL SCHALTET SIE EIN` |
@@ -3550,7 +3551,7 @@ Die READY-Zeilen eines Modulziels:
 
 | Zeile | Zeigt |
 | --- | --- |
-| PORT | `MODUL S3 1500us`: OUT, den Puls, den das Modul am Pin misst (Platine 4 vor Protokoll 4.46: den befohlenen Puls); `MODUL S3 --us` ohne einen; oder den Zustand der ersten fehlenden Prüfung (`KEIN KANALSTROM`, `NICHT GELESEN`, `KEIN SERVO PWM`, `GAS`, `TIPPEN: BENCH`) |
+| PORT | `MODUL S3 1500us`: OUT, den Puls, den das Modul am Pin misst (Platine 4 vor Protokoll 4.46: den befohlenen Puls); `MODUL S3 --us` ohne einen; oder den Zustand der ersten fehlenden Prüfung (`KEIN KANALSTROM`, `NICHT GELESEN`, `KEIN SERVO PWM`, `PROG-PORT BELEGT IHN`, `GAS`, `TIPPEN: BENCH`) |
 | SCHIENE | `EIN 6.02V`, `AUS`, `S3 AUS`, `--` ohne den Strom |
 | ARM | `2s HALTEN`, `AM MODUL HALTEN`, solange die Karte des Moduls wartet, `ARMED` |
 
@@ -3647,34 +3648,72 @@ Dateien NTESTnnn werden geschrieben. Die Zeile PORT der READY-Karte
 nennt, was SERVO NODE > TEST ablehnt; METER liest `MODUL S3`, SCHIENE
 die Schiene, die der Lauf selbst einschaltet und einstellt.
 
+LIMIT RUN und RUDDER AUTO lesen und programmieren das Servo auf der
+Leitung, auf der sie pulsen, und der IOmcu gibt einen Pin an einen
+Besitzer: einen OUTPUTS-Slot oder einen Programmierport. An einem Modulport
+nutzen beide Läufe einen Programmierport des Modul-IOmcu für die Pulse und
+die Sitzungen, wie der PROG-PORT des Panels bei einem lokalen Servo. S3 für
+einen Lauf einrichten:
+
+1. SERVOMODUL > KANÄLE, ein Tippen auf das Quellen-Tag von S3: BENCH. Bis
+   dahin hält PASS-THROUGH den Pin des Ausgangs.
+2. OUTPUTS, Segment `SERVOMODUL`: ist SERVO PWM auf S3 angehakt, SERVO PWM
+   wählen und S3 abwählen.
+3. Die Liste PROTOKOLL, letzte Zeile, `PROG-PORT`: S3 antippen. Die Zelle
+   zeigt `PROG-PORT 1`.
+4. SERVOMODUL > POWER: die Schiene auf 5.00V und ein, S3 ein.
+5. SERVO, PORT `MODUL S3`, KST oder HITEC als Programmierer, LIMIT RUN oder
+   RUDDER AUTO, `2s HALTEN: ARM + START`; dann das 2s-Halten der RUN-Karte
+   am Modul.
+
+Der Port bleibt eingerichtet: er steht im Flash des IOmcu. LIVE, SWEEP,
+RUDDER und TEST brauchen stattdessen SERVO PWM auf dem Pin. Ein Servo ohne
+Programmierer für KST oder Hitec D läuft an einem Modulport weder mit LIMIT
+RUN noch mit RUDDER AUTO, wie RUDDER AUTO an einem lokalen Port: der Lauf
+endet nach seinem ersten CONNECT, ohne ein Ende zu suchen.
+
+START braucht, nach Kanalstrom und Seiten des Moduls wie bei LIVE:
+
+| Prüfung | Zeile PORT | Zeile im Band |
+| --- | --- | --- |
+| nichts hält den Pin des Ports | `KEIN PROG-PORT` | `MODUL S3: DER LAUF BRAUCHT PROG-PORT AUF DEM PIN, AUF OUTPUTS ZUWEISEN` |
+| ein OUTPUTS-Slot hält ihn | `AUSGANG BELEGT IHN` | `MODUL S3: EIN AUSGANG BELEGT DEN PIN, DER LAUF BRAUCHT PROG-PORT: AUF OUTPUTS ÄNDERN` |
+| der Programmierport hat FUNKTION KEINE | `FUNKTION KEINE` | `MODUL S3: SEIN PROG-PORT HAT FUNKTION KEINE, AUF OUTPUTS UNTER PROG-PORT ANTIPPEN` |
+| der Slot eines Gases oder ein DShot-Programmierport | `GAS` | `MODUL S3: ALS GAS ZUGEWIESEN, NICHT ALS SERVO` |
+| SOURCE ist nicht BENCH | `TIPPEN: BENCH` | `MODUL S3: QUELLE IST NICHT BENCH, TIPPE DIE PORT-ZEILE FÜR BENCH` |
+
 LIMIT RUN und RUDDER AUTO laufen an einem Modulport mit ihren eigenen
 Schritten:
 
 | Teil | An einem Modulport |
 | --- | --- |
 | Messung | die Fenster des Ports; die Stille der Messung ist die 300ms des Kanalstroms, nicht die 200ms des INA3221 |
-| Pulsrate | die eigene OUTPUTS-Rate des Modulslots, die der Bericht festhält und die Ratenprüfung von RUDDER AUTO auf RANGE liest; die Rate des lokalen Profils erreicht das Modul nicht |
+| Pulsrate | die 50Hz des Programmierports, die der Bericht festhält und die Ratenprüfung von RUDDER AUTO auf RANGE liest; die Rate des lokalen Profils erreicht das Modul nicht |
+| Befehle | Writes auf CMD des Ports durch den Seitentunnel, bei jeder Änderung und alle 100ms, je ein Tunnel-Job (30 bis 100ms, berechnet); ein abgelehnter Befehl oder 400ms ohne angenommenen ab dem Senden des letzten, auch wenn ein später die Lücke beendet, ist ein Fehler mit allen Ausgängen aus |
 | Versorgung | die Schiene des Moduls über den Schalter des Ports; kein PD mini, kein PROG 5V, kein PORT PWM |
 | Schiene | 4.90 bis 5.10V vor START (`MODUL S3: MODULSCHIENE AUF 5.00V STELLEN, POWER-TAB VON SERVOMODUL`): die Sitzungen des Programmierers laufen mit 5.00V, und der Lauf schaltet weder Schiene noch Port |
 | Programmierer | KST und HITEC D-Serie über den Seitentunnel ([Programmierer an einem Modulport](#programmierer-an-einem-modulport)); der Schalter des Ports schaltet das Servo für jede Sitzung aus und ein |
 | ARM | einmal 2s Halten für den ganzen Lauf: der erste Wechsel nach ARMED öffnet die RUN-Karte des Moduls (`ARM FÜR EINEN LAUF`), und ihr Halten gibt die Freigabe für den Lauf ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)). Die Wechsel nach ARMED nach jeder Sitzung des Programmierers brauchen keine Karte. Ablauf und Lauf warten für jeden Wechsel bis zu 12000ms (die Karte schließt nach 10000ms, das Panel gibt nach 11000ms auf, eine Sekunde mehr für den Frame, der es liest). Die Freigabe endet mit dem Lauf, einem STOP, jedem Fehler, der Verbindung, dem Dial oder dem Verlassen des Bildschirms; der nächste Lauf braucht ein neues Halten |
 | Blockieren | die Blockierregel des Moduls am Port, 1.00A für 400ms: 8 der 50ms-Messfenster des Moduls, bei jeder Rate des Kanalstroms (20 oder 10 Pakete je Sekunde). Der Lauf fordert den Strom mit 20 Paketen je Sekunde an. Das Panel bewertet die empfangenen Fenster auch, jedes einmal, und stoppt 2 Fenster nach der Regel des Moduls; ein Fenster, das der Strom nicht trug (bei 10 Paketen je Sekunde jedes zweite), zählt nie, und die Zählung des Panels beginnt danach neu. Ein Fenster ohne Strommessung des Ports beginnt beide Zählungen neu |
 
-Der CHAN_CFG-Bereich des Modulkanals muss die Pulse des Laufs fassen:
-PULSE MIN bis PULSE MAX, für RUDDER AUTO auch den Bereich seiner Marge um
-einen NEUTRAL von 1500.0us (950 bis 2050us bei 10%), für einen LIMIT RUN
-der Hitec-D-Serie 850 bis 2150us. Ein engerer Kanal lehnt START auf PORT
-mit beiden Bereichen ab: `MODUL S3: KANAL 1000-2000us, DER LAUF BRAUCHT
-950-2050us: CHAN_CFG IN OUTPUTS`. Der IOmcu des Moduls wendet den
-CHAN_CFG-SLEW des Kanals selbst an, ein Lauf bewertete also einen Puls,
-den der Ausgang noch nicht erreicht hat: LIMIT RUN, RUDDER AUTO und TEST
-lehnen START auf PORT bei einem SLEW ungleich 0 ab (`MODUL S3: KANAL-SLEW
+Jeder Wechsel nach ARMED richtet zuerst den Port ein, solange das Modul SAFE
+ist: MIN_US und MAX_US auf die Pulse des Laufs, SLEW auf 0, den Befehl auf
+die Mitte, den Puls ein. Der Bereich ist PULSE MIN bis PULSE MAX; für RUDDER
+AUTO erweitert auf den seiner Marge für jeden NEUTRAL von 1360us bis 1640us und
+symmetrisch um PULSE CENTER, wie seine Zeile RANGE ihn prüft (936 bis 2064us bei
+10% mit STANDARD PWM); für einen LIMIT RUN der Hitec-D-Serie 850 bis 2150us. CMD
+des Ports hat darüber 1000 Schritte, 1.1us je Schritt bei 10% und 1.6us bei 50%. Die
+drei Werte stehen im Flash des IOmcu und werden nur geschrieben, wo sie
+abweichen. Ein Port, der nicht binnen 1000ms eingerichtet ist oder einen
+Write ablehnt, lehnt das ARM ab: keine Karte öffnet, und der Pin bleibt
+ruhig. Nach dem Lauf geht der Puls des Ports wieder aus. TEST treibt einen
+OUTPUTS-Slot, dessen CHAN_CFG-SLEW der IOmcu des Moduls selbst anwendet: es
+lehnt START auf PORT bei einem SLEW ungleich 0 ab (`MODUL S3: KANAL-SLEW
 0.1%/s, DER LAUF BRAUCHT 0: CHAN_CFG IN OUTPUTS`, SLEW in Zehnteln eines
-Prozents der Spanne je Sekunde). Der Lauf ändert weder den Bereich noch
-den SLEW des Kanals. Vom Start bis zum Ende hält der Lauf den Kanal, wie START ihn
-fand: seine ARMs nach jeder Sitzung des Programmierers und seine
-Bereichsprüfung nehmen ihn, auch wenn die Sitzung das Abbild des Moduls
-im Seitentunnel veralten lässt (2500ms), und OUTPUTS schreibt solange
+Prozents der Spanne je Sekunde). Vom Start bis zum Ende hält ein Lauf den
+Port, wie START ihn fand: seine ARMs nach jeder Sitzung des Programmierers
+und seine Bereichsprüfung nehmen ihn, auch wenn die Sitzung das Abbild des
+Moduls im Seitentunnel veralten lässt (2500ms), und OUTPUTS schreibt solange
 keine Bindung des Moduls.
 
 Ein Ablauf ARM + START, der vor dem Lauf scheitert (sein ARM nicht in
@@ -3700,7 +3739,7 @@ Grund:
 | Auslösen der Schiene | `Netzteil abgeschaltet` | ja |
 | die eigenen Schutzregeln des Laufs: ein Messwert bei 3.0A, das Ende der Messung, die Blockierregel des LIMIT RUN und ein Fenster ohne Schiene; bei RUDDER AUTO das Festlaufen und die Winkelquelle | der Grund des Laufs | ja |
 | die eigenen Ergebnisse des Laufs: der Wechsel der Bank nicht in 12000ms, ein Schritt des Programmierers, was das Servo hält | der Grund des Laufs | nein; jeder Ausgang aus |
-| ein Puls jenseits des CHAN_CFG-Bereichs des Modulkanals, den das Modul am Ende des Kanals halten würde | `Puls über Modulkanalbereich` | ja |
+| ein Puls jenseits des Bereichs des Ports, den das Modul an dessen Ende halten würde | `Puls über Modulkanalbereich` | ja |
 
 Jedes als Fehler markierte Ende zählt als einer: das Panel hält seinen
 STOP, und das Alarmband liest `SERVOMODUL-LAUF BEENDET: <Grund>. SAFE,

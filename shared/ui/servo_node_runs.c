@@ -11,6 +11,10 @@
  * the page tunnel (rio_prog.h, the KST and HITEC models route there while
  * the target is a node port).  What a node port changes:
  *
+ * - the programming port of the node's IOmcu that holds the port's pin
+ *   renders the run's pulses as well as its sessions (rio_pulse.h): the
+ *   pin has one owner throughout.  The run sets the port's range to its
+ *   own pulses before each switch to ARMED;
  * - no PD mini, no PROG 5V and no PORT PWM: the node's rail feeds the
  *   port, and the port's switch cycles the servo for a session;
  * - the rail must read 5.00V (SNR_RAIL_MV, within SNR_RAIL_TOL_MV) and the
@@ -31,6 +35,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages.h"
 #include "port_ref.h"
 #include "prog_node.h"
 #include "rsn9_pins.h"
@@ -59,6 +64,7 @@ static struct nr_state {
     uint32_t sessions;   /**< programmer sessions the tunnel cut, counted */
     char     port[128];  /**< nr_port_why()'s line */
     char     meter[128]; /**< nr_meter_why()'s line */
+    const char *tag;     /**< the last of both's tag on the row */
     char     rail[128];  /**< nr_rail_why()'s line */
     const char *prog;    /**< nr_prog_why()'s last line */
     servo_str_t engine_why; /**< the engine's reason of the last ENGINE end */
@@ -180,7 +186,7 @@ bool nr_begin(void)
     }
     const snr_in_t in = in_now();
     snd_chan_t c;
-    if (servo_node_drive_chan(k, &c) != SND_OK
+    if (servo_node_runs_chan(k, &c) != SND_OK
         || !snr_start(guard(), k, (uint16_t)SERVO_LIMRUN_STALL_MA,
                       SERVO_LIMRUN_STALL_MS, &in, test_now())) {
         return false;
@@ -236,22 +242,46 @@ void nr_done(bool all_off, bool error, servo_str_t why)
 }
 
 /**
- * @brief The pulses the run on the screen asks at most: PULSE MIN and MAX;
- *        for RUDDER AUTO also its margin's range from a 1500.0us NEUTRAL,
- *        for a Hitec D series LIMIT RUN the series' 850 to 2150us.
+ * @brief The pulses the run on the screen asks at most, for whatever servo
+ *        its first session reads: PULSE MIN and MAX; for RUDDER AUTO the
+ *        range its commands carry on every NEUTRAL a servo may hold
+ *        (servo_rauto_cmd_range()); for a Hitec LIMIT RUN also the model's
+ *        full travel.  Held to what the IOmcu takes as MIN_US and MAX_US.
  * @param us Out: the lower and the upper end, us.
  */
 static void need_us(uint16_t us[2])
 {
-    uint16_t m[2] = { s.min_us, s.max_us };
+    us[0] = s.min_us;
+    us[1] = s.max_us;
+    uint16_t p[3];
     if (s.fn == SERVO_FN_RAUTO) {
-        servo_rauto_pulse_range(rauto_margin_now(), 0u, m);
-    } else if (lim_family_now() == SERVO_LIMRUN_FAM_HITEC_D) {
-        m[0] = (uint16_t)(SERVO_LIMRUN_HITEC_D_LOWER_DUS / 10u);
-        m[1] = (uint16_t)(SERVO_LIMRUN_HITEC_D_UPPER_DUS / 10u);
+        (void)servo_rauto_cmd_range(rauto_margin_now(), s.center_us, s.min_us,
+                                    s.max_us, us);
+    } else if (servo_limrun_family_pulses(lim_family_now(), p)) {
+        const uint16_t lo = (uint16_t)(p[SERVO_LIMRUN_P_LOWER] / 10u);
+        const uint16_t hi = (uint16_t)((p[SERVO_LIMRUN_P_UPPER] + 9u) / 10u);
+        us[0] = lo < us[0] ? lo : us[0];
+        us[1] = hi > us[1] ? hi : us[1];
     }
-    us[0] = m[0] < s.min_us ? m[0] : s.min_us;
-    us[1] = m[1] > s.max_us ? m[1] : s.max_us;
+    us[0] = us[0] < LINK_CC_FLOOR_US ? (uint16_t)LINK_CC_FLOOR_US : us[0];
+    us[1] = us[1] > LINK_CC_CEILING_US ? (uint16_t)LINK_CC_CEILING_US : us[1];
+}
+
+snd_why_t servo_node_runs_chan(unsigned k, snd_chan_t *out)
+{
+    const servo_fn_t fn = servo_screen_fn();
+    if (fn != SERVO_FN_LIMRUN && fn != SERVO_FN_RAUTO) {
+        return servo_node_drive_chan(k, out);
+    }
+    const snd_why_t why = servo_node_drive_run_chan(k, out);
+    if (why == SND_OK && out != NULL && servo_node_drive_held() != k) {
+        /* The run sets its programming port to its own pulses. */
+        uint16_t us[2];
+        need_us(us);
+        out->min_us = us[0];
+        out->max_us = us[1];
+    }
+    return why;
 }
 
 const char *nr_slew_why(void)
@@ -270,29 +300,7 @@ const char *nr_slew_why(void)
     }
     snprintf(nr.port, sizeof(nr.port), TR(SNR_CHAN_SLEW), name,
              (unsigned)(c.slew / 10u), (unsigned)(c.slew % 10u));
-    return nr.port;
-}
-
-const char *nr_range_why(void)
-{
-    const unsigned k = servo_node_target();
-    snd_chan_t c;
-    if (k == 0u || servo_node_drive_chan(k, &c) != SND_OK) {
-        return NULL;
-    }
-    uint16_t us[2];
-    need_us(us);
-    if (c.min_us <= us[0] && c.max_us >= us[1]) {
-        return nr_slew_why();
-    }
-    port_ref_t r;
-    char name[16] = "";
-    if (port_ref_node(k, &r)) {
-        (void)port_ref_compact(&r, name, sizeof(name));
-    }
-    snprintf(nr.port, sizeof(nr.port), TR(SNR_CHAN_RANGE), name,
-             (unsigned)c.min_us, (unsigned)c.max_us, (unsigned)us[0],
-             (unsigned)us[1]);
+    nr.tag = NULL;
     return nr.port;
 }
 
@@ -300,11 +308,11 @@ bool nr_cmd_ok(uint16_t us)
 {
     snd_chan_t c;
     const unsigned k = servo_node_target();
-    if (k == 0u || (servo_node_drive_chan(k, &c) == SND_OK
+    if (k == 0u || (servo_node_runs_chan(k, &c) == SND_OK
                     && us >= c.min_us && us <= c.max_us)) {
         return true;
     }
-    /* The node would hold the pulse at its channel's end: the run ends
+    /* The port would hold the pulse at its range's end: the run ends
      * rather than take an end it never reached. */
     if (servo_limrun_running(&s.lim)) {
         lim_end_now(SERVO_TEST_AB_SNODE_RANGE);
@@ -317,29 +325,31 @@ bool nr_cmd_ok(uint16_t us)
 const char *nr_port_why(void)
 {
     const unsigned k = servo_node_target();
-    const snd_why_t why = servo_node_drive_check(k);
-    if (why != SND_NOT_READ && why != SND_NO_SLOT && why != SND_THROTTLE
-        && why != SND_SOURCE) {
-        return nr_range_why();
+    const snd_why_t why = servo_node_drive_run_check(k);
+    if (why == SND_OK || why == SND_NO_STREAM || why == SND_RAIL_OFF
+        || why == SND_PORT_OFF) {
+        return NULL;                /* the METER and RAIL rows' */
     }
-    return servo_node_drive_refusal(k, nr.port, sizeof(nr.port));
+    nr.tag = servo_node_drive_tag(why);
+    return servo_node_drive_run_refusal(k, nr.port, sizeof(nr.port));
 }
 
 const char *nr_meter_why(void)
 {
     const unsigned k = servo_node_target();
-    if (servo_node_drive_check(k) != SND_NO_STREAM) {
+    if (servo_node_drive_run_check(k) != SND_NO_STREAM) {
         return NULL;
     }
-    return servo_node_drive_refusal(k, nr.meter, sizeof(nr.meter));
+    nr.tag = servo_node_drive_tag(SND_NO_STREAM);
+    return servo_node_drive_run_refusal(k, nr.meter, sizeof(nr.meter));
 }
 
 const char *nr_rail_why(void)
 {
     const unsigned k = servo_node_target();
-    const snd_why_t why = servo_node_drive_check(k);
+    const snd_why_t why = servo_node_drive_run_check(k);
     if (why == SND_RAIL_OFF || why == SND_PORT_OFF) {
-        return servo_node_drive_refusal(k, nr.rail, sizeof(nr.rail));
+        return servo_node_drive_run_refusal(k, nr.rail, sizeof(nr.rail));
     }
     return why == SND_OK ? nr_rail_5v_why() : NULL;
 }
@@ -360,6 +370,11 @@ const char *nr_rail_5v_why(void)
     }
     snprintf(nr.rail, sizeof(nr.rail), TR(SNR_RAIL_5V), name);
     return nr.rail;
+}
+
+const char *nr_tag(const char *why)
+{
+    return why != NULL && (why == nr.port || why == nr.meter) ? nr.tag : NULL;
 }
 
 nr_row_t nr_row(const char *why)
@@ -436,10 +451,10 @@ uint16_t nr_rate_hz(uint16_t local_hz)
 {
     snd_chan_t c;
     const unsigned k = servo_node_target();
-    if (k == 0u || servo_node_drive_chan(k, &c) != SND_OK || c.rate_hz == 0u) {
+    if (k == 0u || servo_node_runs_chan(k, &c) != SND_OK || c.rate_hz == 0u) {
         return local_hz;
     }
-    return c.rate_hz;               /* the node's slot runs its own rate */
+    return c.rate_hz;               /* the programming port runs its own */
 }
 
 bool nr_value(nr_row_t row, char *b, size_t n)

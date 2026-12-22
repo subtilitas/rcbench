@@ -117,7 +117,8 @@ static void prog_node_frame(void)
     panel_rio_prog_pub(&pub);
     prog_node_set(pub.why, pub.held);
     /* LIMIT RUN and RUDDER AUTO on a node port end on a session cut. */
-    servo_node_runs_sessions(panel_rio_errors());
+    servo_node_runs_sessions(panel_rio_errors()
+                             + panel_rio_prog_pulse_errors());
     /* The ESC wire and YGE pages' node ports, the same way. */
     static rio_esc_pub_t epub;   /* frame task only: off its stack */
     panel_rio_prog_esc_node((uint8_t)esc_wire_node_k(false),

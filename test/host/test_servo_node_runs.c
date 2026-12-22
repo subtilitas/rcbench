@@ -21,325 +21,30 @@
  * - the_sequence_waits_12000ms_for_the_nodes_card_and_switches_nothing
  * - rudder_autos_gate_names_the_node_port_and_rail
  * - a_node_limit_run_reads_the_ports_windows_and_a_second_late_gap_ends_it
+ * - the_run_lines_name_each_node_port_its_channel_and_shunt
+ * - a_node_rudder_auto_starts_through_its_hold_and_sequence
+ * - an_engine_error_counts_and_stop_run_does_not
+ * - a_clipped_sample_on_the_node_meter_ends_the_run_as_an_error
  * - a_session_cut_ends_a_node_limit_run_every_output_off
+ * - a_node_runs_connect_checks_the_node_rail_not_the_local_input
+ * - a_run_sets_its_programming_port_to_its_own_pulses
+ * - a_port_gone_before_the_run_begins_starts_nothing
+ * - a_tap_on_a_runs_port_row_sets_source_bench
+ * - the_ports_range_holds_every_pulse_a_run_asks
+ * - a_command_past_the_channels_range_ends_the_run
+ * - a_failed_node_sequence_switches_the_node_off_not_the_local_supplies
+ * - the_runs_channel_stands_through_an_expired_snapshot
+ * - a_node_run_records_the_programming_ports_rate
+ * - rudder_autos_rate_check_reads_the_programming_ports_rate
+ * - a_node_channel_that_slews_refuses_test
  * - the_run_off_on_a_node_port_is_safe_port_and_rail
  *
  * SPDX-License-Identifier: MIT
  */
 
-#include "servo_screen_rig.h"
-#include "servo_spots.h"
+#include "servo_node_runs_rig.h"
 
-#include "link_pages.h"
-#include "kst_panel.h"
-#include "link_pages_power.h"
-#include "out_bind.h"
-#include "prog5v_box.h"
-#include "prog_node.h"
-#include "rio_prog.h"
-#include "rcnode.h"
-#include "servo_limrun.h"
-#include "servo_node_drive.h"
-#include "servo_node_run.h"
-#include "servo_node_runs.h"
-#include "servo_node_target.h"
-#include "srv_win.h"
-#include "wireless_ang.h"
-#include "servo_angle.h"
-#include "srvn_push.h"
-#include "srvn_screen.h"
-#include "srvn_test.h"
-#include "wireless_srv.h"
-
-#include "servo_ready_int.h"
-
-/* servo_screen_int.h's, which this suite does not include. */
-void lim_begin(void);
-bool nr_on(void);
-void nr_times(uint32_t *bench_ms, uint32_t *stale_ms);
-void svs_run_off(void);
-void nr_run_lines(char *out, size_t on, char *mbuf, size_t mn,
-                  uint16_t *shunt);
-bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
-const char *nr_range_why(void);
-bool nr_cmd_ok(uint16_t us);
-void lim_end_now(servo_test_abort_t why);
-void apply_profile(int t, uint16_t hz);
-uint16_t nr_rate_hz(uint16_t local_hz);
-void rauto_end_now(servo_test_abort_t why);
-const snt_t *sn_test_state(uint16_t *chans, uint8_t *move, uint16_t *sag_mv,
-                           bool *hv, uint8_t *list, int *steps_of);
-const char *lim_seam_supply_why(void);
-
-/** @brief The local profile a LIMIT RUN starts on, when prof_hz is not 0. */
-static int prof_type;
-static uint16_t prof_hz;
-
-/** @brief A window's highest current, mA, when not 0: else mean + 20mA. */
-static int16_t pkt_max;
-
-/** @brief S3's window holds a clipped current sample (clip bit 2). */
-static bool pkt_clip;
-
-/** @brief S3's window holds no current sample that is not clipped. */
-static bool pkt_no_i;
-
-/** @brief No snapshot read: a programmer session holds the tunnel. */
-static bool snap_frozen;
-
-/** @brief Readings of the angle source come with each packet. */
-static bool angle_feed;
-
-/** @brief The run's report as the card takes it. */
-static char report[16384];
-static size_t report_len;
-
-/** @brief The run's items for the card, taken: its report lines kept. */
-static void drain(void)
-{
-    const char *text = NULL;
-    servo_test_out_t o;
-    while ((o = servo_screen_test_peek(&text)) != SERVO_TEST_OUT_NONE) {
-        if (o == SERVO_TEST_OUT_TXT) {
-            const size_t n = strlen(text);
-            if (report_len + n + 2u < sizeof(report)) {
-                memcpy(report + report_len, text, n);
-                report_len += n;
-                report[report_len++] = '\n';
-                report[report_len] = '\0';
-            }
-        }
-        servo_screen_test_pop();
-    }
-}
-
-/** @brief The node's view and the tunnel's snapshot the cases edit. */
-static srv_view_t v;
-static rio_snap_t snap;
-/** @brief The clock of the screen and the node's packets. */
-static uint32_t now;
-static uint16_t pkt_num, pkt_swin;
-
-/** @brief The view as the frame task hands it over. */
-static void push(void)
-{
-    v.win_fresh = v.win_age_ms < SRV_WIN_STALE_MS;   /* as srv_node_view() */
-    wireless_pane_set_srv(&v);
-    srvn_screen_set_view(&v, now);
-}
-
-/** @brief S3's GPIO on board 4. */
-#define S3_GPIO 18u
-
-/** @brief A node ready to drive S3 at @p rail_mv: streaming, the rail and
- *         S3 on, SOURCE BENCH with PASS, slot 2 PWM on GPIO 18 with channel
- *         5 a surface of 1000 to 2000us, its set point read. */
-static void ready_node(uint16_t rail_mv)
-{
-    settings_set(SET_SNODE_EN, 1.0f);
-    memset(&v, 0, sizeof(v));
-    now = 50000u;
-    pkt_num = 1u;
-    pkt_swin = 400u;
-    v.link = (uint8_t)SRV_LINK_UP;
-    v.fresh = true;
-    v.f.board = OUTBIND_BOARD_RSN9;
-    v.f.arm = RCNODE_SRV_SAFE;
-    v.f.flags = RCNODE_SF_RAIL | RCNODE_SF_IOMCU | RCNODE_SF_ACCEPTED;
-    v.f.fitted = 0x01FFu;
-    v.f.port_on = 0x0004u;
-    v.f.rail_mv = rail_mv;
-    v.win_st = SRV_WINS_ON;
-    v.win_steps = 1u;
-    v.win_age_ms = 20u;
-    v.pw_fresh = true;
-    v.pw.set_mv = rail_mv;
-    v.pw.state = LINK_PW_STATE_RUN;
-    v.w.have_win = true;
-    v.w.since_ms = 900u;
-    v.w.win.flags = RCNODE_SWF_PASS | RCNODE_SWF_IOMCU | RCNODE_SWF_SENSE;
-    v.w.win.src = (uint32_t)RCNODE_SSRC_BENCH << 4;   /* S3 */
-    v.w.win.have_i = 0x0004u;
-    v.w.win.have_v = 0x0004u;
-    v.w.win.ch[2].mean_ma = 60;
-    v.w.win.ch[2].mean_mv = rail_mv;
-    v.w.win.ch[2].out_us = 1500u;
-    push();
-    memset(&snap, 0, sizeof(snap));
-    snap.complete = true;
-    snap.have_out = true;
-    snap.have_cfg = true;
-    snap.at_ms = now - 100u;
-    uint16_t *o = &snap.out[2u * LINK_OS_STRIDE];
-    o[LINK_OS_DRIVER] = LINK_DRIVER_PWM;
-    o[LINK_OS_PIN] = S3_GPIO;
-    o[LINK_OS_RANGE] = LINK_OS_RANGE_OF(5u, 1u);
-    o[LINK_OS_RATE_HZ] = 50u;
-    uint16_t *c = &snap.cfg[5u * LINK_CC_STRIDE];
-    c[LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
-    c[LINK_CC_MIN_US] = 950u;      /* RUDDER AUTO's 10% margin */
-    c[LINK_CC_MAX_US] = 2050u;
-    servo_node_drive_set_snap(&snap, now);
-    (void)servo_node_drive_take_source();
-    /* The node half of the programmers takes a session on S3. */
-    prog_node_set(0u, false);
-}
-
-/** @brief A fresh SERVO screen on @p fn with NODE S3 the target. */
-static void screen_on(servo_fn_t fn, uint16_t rail_mv)
-{
-    fresh();
-    ui_router_init();
-    ready_node(rail_mv);
-    settings_set(SET_SERVO_TARGET, 7.0f);
-    go(fn);
-    servo_screen_clock(now);
-    srvn_req_t q;
-    while (srvn_screen_take(&q)) { }
-}
-
-/** @brief Whether @p hay holds @p needle. */
-static bool has(const char *hay, const char *needle)
-{
-    return hay != NULL && strstr(hay, needle) != NULL;
-}
-
-/** @brief The node's next packet at @p t with S3 at @p ma, the screen
- *         ticked at it. */
-static void packet_at(uint32_t t, int16_t ma)
-{
-    now = t;
-    rcnode_srv_win_t w = v.w.win;
-    w.num = pkt_num++;
-    w.swin = pkt_swin++;
-    w.state = v.f.arm;
-    w.ch[2].mean_ma = ma;
-    w.ch[2].max_ma = pkt_max != 0 ? pkt_max : (int16_t)(ma + 20);
-    w.ch[2].mean_mv = v.f.rail_mv;
-    if (pkt_clip) {
-        w.clip = 0x0004u;
-    }
-    if (pkt_no_i) {
-        w.have_i = (uint16_t)(w.have_i & ~0x0004u);
-        w.ch[2].mean_ma = 0;
-        w.ch[2].max_ma = 0;
-    }
-    srvn_push(&v, &w, t);
-    v.win_age_ms = 0u;
-    push();
-    if (!snap_frozen) {
-        snap.at_ms = t - 100u;  /* the tunnel reads it again */
-    }
-    servo_node_drive_set_snap(&snap, t);
-    servo_screen_clock(t);
-    if (angle_feed) {
-        /* The surface still at 0.0 degrees, from the angle source. */
-        const servo_angle_in_t in = { .valid = true, .deg = 0.0f,
-                                      .still_ms = 5000u, .taken_ms = t };
-        servo_test_enc_t e;
-        (void)servo_angle_enc(&in, &e);
-        servo_screen_encoder(&e);
-    }
-    scr->tick(0.05f);
-    drain();
-}
-
-/** @brief The requests SERVO NODE's queue holds, taken: whether it held
- *         SAFE, S3's OFF and the rail's OFF. */
-static bool all_off_queued(void)
-{
-    bool safe = false, port = false, rail = false;
-    srvn_req_t q;
-    while (srvn_screen_take(&q)) {
-        safe = safe || q.kind == SRVN_REQ_SAFE;
-        port = port || (q.kind == SRVN_REQ_PORT && q.on == 0u
-                        && (q.a & 0x0004u) != 0u);
-        rail = rail || (q.kind == SRVN_REQ_RAIL && q.on == 0u);
-    }
-    return safe && port && rail;
-}
-
-/** @brief The screen's commands, taken: whether one was @p kind. */
-static bool posted(servo_cmd_kind_t kind)
-{
-    bool seen = false;
-    servo_cmd_t c;
-    while (servo_screen_take(&c)) {
-        seen = seen || c.kind == kind;
-    }
-    return seen;
-}
-
-/** @brief A LIMIT RUN on S3 started through its hold's sequence: the ARM
- *         the sequence posts taken by the node (the screen reads ARMED).
- *  @return whether the run goes. */
-/** @brief The KST model's port in PWM, as the node half publishes it. */
-static void kst_in_pwm(void)
-{
-    kst_prog_feed_t f;
-    memset(&f, 0, sizeof(f));
-    f.rd.phase = KST_LINK_READY;
-    f.rd.known = true;
-    f.rd.port = LINK_KST_PWM;
-    kst_panel_feed(&f);
-}
-
-/** @brief The sequence's ARM as the panel and the node take it, for up to
- *         @p ms: the node's card held 3000ms after the ARM (the
- *         programmer's node half reads the node arming meanwhile, as
- *         panel_frame.c publishes it), then the node ARMED and the bench.
- *  @param running Whether the run goes.  @param ms The span.
- *  @return Whether the run goes. */
-static bool arm_through(bool (*running)(void), uint32_t ms)
-{
-    bool asked = false;
-    uint32_t at = 0u;
-    for (uint32_t t = 0u; t < ms && !running(); t += 50u) {
-        packet_at(now + 50u, 60);
-        if (posted(SERVO_CMD_ARM) && !asked) {
-            asked = true;
-            at = t;
-        }
-        if (!asked) {
-            continue;
-        }
-        CHECK(servo_node_runs_scope());     /* every ARM asks RUN */
-        if (t - at < 3000u) {
-            v.f.arm = RCNODE_SRV_ARM_ASK;
-            push();
-            prog_node_set(RIO_PROG_NODE_ARMED, false);
-        } else {
-            v.f.arm = RCNODE_SRV_ARMED;
-            push();
-            prog_node_set(RIO_PROG_LOCAL_ARMED, false);
-            servo_screen_set_armed(true);
-        }
-    }
-    return running();
-}
-
-/** @brief A LIMIT RUN on S3 started through its hold's sequence, end to
- *         end.  @return whether the run goes. */
-static bool limit_run_started(void)
-{
-    screen_on(SERVO_FN_LIMRUN, 5000u);
-    if (prof_hz != 0u) {
-        apply_profile(prof_type, prof_hz);  /* the local profile's rate */
-        /* A node channel wide enough for the profile's range. */
-        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MIN_US] = 800u;
-        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MAX_US] = 2250u;
-        servo_node_drive_set_snap(&snap, now);
-    }
-    kst_in_pwm();
-    (void)posted(SERVO_CMD_NONE);
-    settings_set(SET_LOG_USER, 1.0f);
-    report_len = 0u;
-    report[0] = '\0';
-    CHECK(!servo_node_runs_scope());
-    lim_begin();
-    CHECK(servo_node_runs_scope());     /* the first ARM asks the RUN card */
-    return arm_through(servo_screen_limit_running, 10000u);
-}
+#include "servo_rudder_auto.h"
 
 TEST_CASE(test_on_a_node_port_hands_its_hold_to_servo_node_test)
 {
@@ -448,13 +153,34 @@ TEST_CASE(limit_runs_gate_names_the_node_port_stream_and_rail)
     CHECK_EQ(row, LRR_RAIL);
     v.f.port_on = 0x0004u;
     push();
-    /* No SERVO PWM on S3: the port's row. */
-    snap.out[2u * LINK_OS_STRIDE + LINK_OS_DRIVER] = LINK_DRIVER_NONE;
+    /* No programming port on S3: the port's row, its tag. */
+    uint16_t *pin = &snap.prog[LINK_PG_REG(RIG_PORT, LINK_PG_PIN)];
+    const uint16_t s3 = *pin;
+    *pin = LINK_PG_PIN_NONE;
     servo_node_drive_set_snap(&snap, now);
     why = lim_hold_blocked(&row);
-    CHECK(has(why, "NO SERVO PWM"));
+    CHECK_STR_EQ(why, "NODE S3: THE RUN NEEDS PROG PORT ON ITS PIN, TICK IT ON OUTPUTS");
     CHECK_EQ(row, LRR_PORT);
+    CHECK(lim_ready_row(LRR_PORT, &r));
+    CHECK_STR_EQ(r.value, "NO PROG PORT");
+    /* An OUTPUTS slot on it instead. */
     snap.out[2u * LINK_OS_STRIDE + LINK_OS_DRIVER] = LINK_DRIVER_PWM;
+    servo_node_drive_set_snap(&snap, now);
+    CHECK_STR_EQ(lim_hold_blocked(&row),
+                 "NODE S3: AN OUTPUT HOLDS ITS PIN, THE RUN NEEDS PROG PORT: "
+                 "CHANGE IT ON OUTPUTS");
+    CHECK(lim_ready_row(LRR_PORT, &r));
+    CHECK_STR_EQ(r.value, "HELD BY AN OUTPUT");
+    snap.out[2u * LINK_OS_STRIDE + LINK_OS_DRIVER] = LINK_DRIVER_NONE;
+    /* The port without its function. */
+    *pin = s3;
+    snap.prog[LINK_PG_FUNC(RIG_PORT)] = (uint16_t)LINK_PG_FN_NONE;
+    servo_node_drive_set_snap(&snap, now);
+    CHECK_STR_EQ(lim_hold_blocked(&row),
+                 "NODE S3: ITS PROG PORT HAS FUNCTION NONE, TAP IT UNDER PROG "
+                 "PORT ON OUTPUTS");
+    CHECK_EQ(row, LRR_PORT);
+    snap.prog[LINK_PG_FUNC(RIG_PORT)] = (uint16_t)LINK_PG_FN_SERVO_PWM;
     servo_node_drive_set_snap(&snap, now);
     /* No stream: the meter's row. */
     v.win_age_ms = SRV_WIN_STALE_MS;
@@ -462,6 +188,13 @@ TEST_CASE(limit_runs_gate_names_the_node_port_stream_and_rail)
     why = lim_hold_blocked(&row);
     CHECK(has(why, "NO CHANNEL STREAM"));
     CHECK_EQ(row, LRR_METER);
+    v.win_age_ms = 20u;
+    push();
+    v.win_age_ms = SRV_WIN_STALE_MS;
+    push();
+    CHECK_STR_EQ(nr_tag(nr_meter_why()), "NO STREAM");
+    CHECK(nr_tag(NULL) == NULL);
+    CHECK(nr_tag("another line") == NULL);
     v.win_age_ms = 20u;
     push();
     /* The programmer's node half refusing: the programmer's row. */
@@ -531,12 +264,12 @@ TEST_CASE(rudder_autos_gate_names_the_node_port_and_rail)
     v.win_age_ms = 20u;
     push();
     CHECK_EQ(rauto_row_of(why), RAR_METER);
-    snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_THROTTLE;
+    snap.prog[LINK_PG_FUNC(RIG_PORT)] = (uint16_t)LINK_PG_FN_DSHOT300;
     servo_node_drive_set_snap(&snap, now);
     why = rauto_hold_blocked(&row);
     CHECK(has(why, "THROTTLE"));
     CHECK_EQ(row, RAR_PORT);
-    snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
+    snap.prog[LINK_PG_FUNC(RIG_PORT)] = (uint16_t)LINK_PG_FN_SERVO_PWM;
     servo_node_drive_set_snap(&snap, now);
     rdy_row_t r;
     CHECK(rauto_ready_row(RAR_SUPPLY, &r));
@@ -627,58 +360,6 @@ TEST_CASE(the_run_lines_name_each_node_port_its_channel_and_shunt)
 /* RUDDER AUTO on S3 with ANGLE SOURCE NODE, end to end: START's 2s hold,
  * the sequence, the node's card 3000ms, ARMED, the run; its report names
  * the node's port and channel; STOP RUN ends it with every output off. */
-/** @brief RUDDER AUTO on S3 with ANGLE SOURCE NODE up to its START: the
- *         angle source, ZERO at the surface's neutral, the packets. */
-static void rauto_ready_up(void)
-{
-    screen_on(SERVO_FN_RAUTO, 5000u);
-    if (prof_hz != 0u) {
-        apply_profile(prof_type, prof_hz);  /* the local profile's rate */
-        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MIN_US] = 800u;
-        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MAX_US] = 2250u;
-        servo_node_drive_set_snap(&snap, now);
-    }
-    kst_in_pwm();
-    settings_set(SET_ANODE_EN, 1.0f);
-    ang_view_t av;
-    memset(&av, 0, sizeof av);
-    av.link = ANG_LINK_UP;
-    av.fresh = true;
-    av.qx = 10000u;
-    av.qy = 10000u;
-    av.flags = RCNODE_ANF_NO_YAW;
-    av.bat_known = true;
-    av.bat_mv = 4000u;
-    wireless_pane_set_ang(&av);
-    settings_set(SET_ANGLE_SOURCE, (float)SERVO_ANGLE_NODE);
-    servo_screen_set_node_axis(1u, true);
-    angle_feed = true;
-    settings_set(SET_LOG_USER, 1.0f);
-    report_len = 0u;
-    report[0] = '\0';
-    packet_at(now + 50u, 60);
-    packet_at(now + 50u, 60);
-    tap(98, SV_RUD_ZERO_Y);             /* ZERO at the surface's neutral */
-    packet_at(now + 50u, 60);
-}
-
-/** @brief RUDDER AUTO on S3 with ANGLE SOURCE NODE started end to end:
- *         ZERO, START's 2s hold, the sequence, the node's card.
- *  @return whether the run goes. */
-static bool rauto_run_started(void)
-{
-    rauto_ready_up();
-    CHECK(rauto_hold_blocked(NULL) == NULL);
-    (void)posted(SERVO_CMD_NONE);
-    ev(SV_RA_START_X, SV_RA_START_Y, TOUCH_EVENT_DOWN, 1);
-    for (int i = 0; i < 46; ++i) {
-        packet_at(now + 50u, 60);
-    }
-    ev(SV_RA_START_X, SV_RA_START_Y, TOUCH_EVENT_UP, 1);
-    CHECK(servo_node_runs_scope());
-    return arm_through(servo_screen_rauto_running, 10000u);
-}
-
 TEST_CASE(a_node_rudder_auto_starts_through_its_hold_and_sequence)
 {
     if (!rauto_run_started()) {
@@ -884,52 +565,144 @@ TEST_CASE(a_node_runs_connect_checks_the_node_rail_not_the_local_input)
     CHECK(lim_seam_supply_why() == NULL);
 }
 
-/* The node channel's CHAN_CFG range must hold the run's pulses: RUDDER
- * AUTO's 10% margin 950 to 2050us takes a channel of 950 to 2050us and is
- * refused on 951 or 2049, with both ranges on PORT; LIMIT RUN's PULSE MIN
- * and MAX 1000 to 2000us take 1000 to 2000us. */
-TEST_CASE(the_channels_range_must_hold_the_runs_pulses)
+/* The run sets its programming port to its own pulses, whatever range the
+ * port holds: RUDDER AUTO's 10% margin 936 to 2064us, LIMIT RUN's PULSE MIN
+ * and MAX 1000 to 2000us, on that port and at its 50Hz.  LIVE asks a slot
+ * and refuses the pin the port holds. */
+TEST_CASE(a_run_sets_its_programming_port_to_its_own_pulses)
 {
-    static const struct { uint16_t lo, hi; bool ok; } k_ra[] = {
-        { 950u, 2050u, true }, { 951u, 2050u, false },
-        { 950u, 2049u, false }, { 900u, 2100u, true },
-    };
-    for (size_t i = 0; i < sizeof(k_ra) / sizeof(k_ra[0]); ++i) {
-        screen_on(SERVO_FN_RAUTO, 5000u);
-        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MIN_US] = k_ra[i].lo;
-        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MAX_US] = k_ra[i].hi;
-        servo_node_drive_set_snap(&snap, now);
-        const char *why = nr_range_why();
-        CHECK_EQ(why == NULL, k_ra[i].ok);
-        if (!k_ra[i].ok) {
-            char want[96];
-            snprintf(want, sizeof(want),
-                     "NODE S3: CHANNEL %u-%uus, THE RUN NEEDS 950-2050us",
-                     (unsigned)k_ra[i].lo, (unsigned)k_ra[i].hi);
-            CHECK(has(why, want));
-            rauto_row_t row = RAR_COUNT;
-            CHECK(has(rauto_hold_blocked(&row), "THE RUN NEEDS"));
-            CHECK_EQ(row, RAR_PORT);
-        }
-    }
+    snd_chan_t c;
+    screen_on(SERVO_FN_RAUTO, 5000u);
+    CHECK_EQ(servo_node_runs_chan(3u, &c), SND_OK);
+    CHECK_EQ(c.pport, RIG_PORT + 1u);
+    CHECK_EQ(c.min_us, 936u);           /* 10%: NEUTRAL 1360 to 1640us */
+    CHECK_EQ(c.max_us, 2064u);
     screen_on(SERVO_FN_LIMRUN, 5000u);
-    snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MIN_US] = 1000u;
-    snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MAX_US] = 2000u;
+    CHECK_EQ(servo_node_runs_chan(3u, &c), SND_OK);
+    CHECK_EQ(c.pport, RIG_PORT + 1u);
+    CHECK_EQ(c.min_us, 1000u);
+    CHECK_EQ(c.max_us, 2000u);
+    CHECK_EQ(c.rate_hz, 50u);
+    CHECK(!has(lim_hold_blocked(NULL), "S3"));
+    screen_on(SERVO_FN_LIVE, 5000u);
+    CHECK_EQ(servo_node_runs_chan(3u, &c), SND_OK);
+    CHECK_EQ(c.pport, 0u);
+    CHECK_EQ(c.min_us, 950u);
+    snap.out[2u * LINK_OS_STRIDE + LINK_OS_DRIVER] = LINK_DRIVER_NONE;
+    snap.prog[LINK_PG_REG(RIG_PORT, LINK_PG_PIN)] =
+        port_ref_node_gpio((uint8_t)OUTBIND_BOARD_RSN9, 3u);
     servo_node_drive_set_snap(&snap, now);
-    CHECK(nr_range_why() == NULL);
-    snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_MIN_US] = 1001u;
-    servo_node_drive_set_snap(&snap, now);
-    limrun_row_t lrow = LRR_COUNT;
-    CHECK(has(lim_hold_blocked(&lrow), "CHANNEL 1001-2000us, THE RUN NEEDS 1000-2000us"));
-    CHECK_EQ(lrow, LRR_PORT);
+    CHECK_EQ(servo_node_runs_chan(3u, &c), SND_PROG);
+    char b[128];
+    CHECK_STR_EQ(servo_node_drive_refusal(3u, b, sizeof b),
+                 "NODE S3: PROG PORT HOLDS ITS PIN, BIND SERVO PWM ON OUTPUTS");
     /* A local target: no such check. */
     settings_set(SET_SERVO_TARGET, 0.0f);
-    CHECK(nr_range_why() == NULL);
     CHECK(nr_cmd_ok(3000u));
 }
 
-/* A command past the channel's range while the run goes ends it: the node
- * would hold the pulse at the channel's end and the run take an end it
+/* The port gone from the pin between START and the run: no run begins, no
+ * command passes, and the local profile's rate stands. */
+TEST_CASE(a_port_gone_before_the_run_begins_starts_nothing)
+{
+    static const servo_fn_t k_fn[2] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
+    for (int i = 0; i < 2; ++i) {
+        screen_on(k_fn[i], 5000u);
+        CHECK_EQ(servo_node_runs_chan(3u, NULL), SND_OK);
+        CHECK(nr_cmd_ok(1500u));
+        snap.prog[LINK_PG_REG(RIG_PORT, LINK_PG_PIN)] = LINK_PG_PIN_NONE;
+        servo_node_drive_set_snap(&snap, now);
+        CHECK_EQ(servo_node_runs_chan(3u, NULL), SND_NO_PROG);
+        CHECK(!nr_begin());
+        CHECK_EQ(servo_node_drive_held(), 0u);
+        CHECK(!nr_cmd_ok(1500u));
+        CHECK_EQ(nr_rate_hz(333u), 333u);
+    }
+    /* A slot whose rate reads 0. */
+    screen_on(SERVO_FN_LIVE, 5000u);
+    CHECK_EQ(nr_rate_hz(333u), 50u);
+    snap.out[2u * LINK_OS_STRIDE + LINK_OS_RATE_HZ] = 0u;
+    servo_node_drive_set_snap(&snap, now);
+    CHECK_EQ(nr_rate_hz(333u), 333u);
+}
+
+/* SOURCE PASS-THROUGH: a tap on either run's PORT row asks BENCH, once. */
+TEST_CASE(a_tap_on_a_runs_port_row_sets_source_bench)
+{
+    for (int i = 0; i < 2; ++i) {
+        const bool lim = i == 0;
+        screen_on(lim ? SERVO_FN_LIMRUN : SERVO_FN_RAUTO, 5000u);
+        v.w.win.src = (uint32_t)RCNODE_SSRC_PASS << 4;
+        push();
+        rdy_row_t r;
+        CHECK(lim ? lim_ready_row(LRR_PORT, &r) : rauto_ready_row(RAR_PORT, &r));
+        CHECK_STR_EQ(r.value, "TAP: SET BENCH");
+        if (lim) {
+            lim_ready_tap(LRR_PORT);
+        } else {
+            rauto_ready_tap(RAR_PORT);
+        }
+        CHECK_EQ(servo_node_drive_take_source(), 0x0004u);
+        CHECK_EQ(servo_node_drive_take_source(), 0u);
+    }
+}
+
+/* Every profile, every margin 0 to 50% and every NEUTRAL a KST servo may
+ * hold, 1360.0 to 1640.0us in the register's 0.8us steps: the range set on
+ * the port holds the search's (servo_rauto_pulse_range() of the NEUTRAL
+ * read) and PULSE MIN and MAX, and is one the IOmcu takes, wherever START
+ * is not refused on RANGE.  LIMIT RUN's holds PULSE MIN to MAX and, on
+ * Hitec, the model's travel. */
+TEST_CASE(the_ports_range_holds_every_pulse_a_run_asks)
+{
+    unsigned took = 0u;
+    for (int t = 0; t < 5; ++t) {
+        for (unsigned m = 0u; m <= SERVO_RAUTO_MARGIN_MAX; ++m) {
+            screen_on(SERVO_FN_RAUTO, 5000u);
+            apply_profile(t, 50u);
+            settings_set(SET_RUDDER_MARGIN, (float)m);
+            uint16_t lo = 0u, hi = 0u;
+            servo_screen_pulse_ends(&lo, &hi);
+            if (lo > 1000u || hi < 2000u) {
+                continue;               /* START refuses the profile */
+            }
+            ++took;
+            snd_chan_t c;
+            CHECK_EQ(servo_node_runs_chan(3u, &c), SND_OK);
+            CHECK(c.min_us >= LINK_CC_FLOOR_US && c.max_us <= LINK_CC_CEILING_US);
+            CHECK(c.min_us <= lo && c.max_us >= hi);
+            for (unsigned n = SERVO_RAUTO_NEUTRAL_MIN_DUS;
+                 n <= SERVO_RAUTO_NEUTRAL_MAX_DUS; n += 8u) {
+                uint16_t us[2];
+                servo_rauto_pulse_range((uint8_t)m, (uint16_t)n, us);
+                if (us[0] < c.min_us || us[1] > c.max_us) {
+                    T_FAIL("profile %d margin %u NEUTRAL %u: %u-%uus, port "
+                           "%u-%uus", t, m, n, us[0], us[1], c.min_us,
+                           c.max_us);
+                    break;
+                }
+            }
+        }
+        for (int f = 0; f < (int)SERVO_LIMRUN_FAM_COUNT; ++f) {
+            screen_on(SERVO_FN_LIMRUN, 5000u);
+            apply_profile(t, 50u);
+            settings_set(SET_LIMIT_FAMILY, (float)f);
+            uint16_t lo = 0u, hi = 0u, p[3];
+            servo_screen_pulse_ends(&lo, &hi);
+            snd_chan_t c;
+            CHECK_EQ(servo_node_runs_chan(3u, &c), SND_OK);
+            CHECK(c.min_us <= lo && c.max_us >= hi);
+            if (servo_limrun_family_pulses((uint8_t)servo_screen_limit_family(), p)) {
+                CHECK(c.min_us * 10u <= p[SERVO_LIMRUN_P_LOWER]);
+                CHECK(c.max_us * 10u >= p[SERVO_LIMRUN_P_UPPER]);
+            }
+        }
+    }
+    CHECK_EQ(took, 3u * (SERVO_RAUTO_MARGIN_MAX + 1u));
+}
+
+/* A command past the port's range while the run goes ends it: the node
+ * would hold the pulse at the range's end and the run take an end it
  * never reached. */
 TEST_CASE(a_command_past_the_channels_range_ends_the_run)
 {
@@ -939,10 +712,10 @@ TEST_CASE(a_command_past_the_channels_range_ends_the_run)
     }
     srvn_req_t q;
     while (srvn_screen_take(&q)) { }
-    CHECK(nr_cmd_ok(950u));
-    CHECK(nr_cmd_ok(2050u));
+    CHECK(nr_cmd_ok(1000u));
+    CHECK(nr_cmd_ok(2000u));
     CHECK(servo_screen_limit_running());
-    CHECK(!nr_cmd_ok(949u));
+    CHECK(!nr_cmd_ok(999u));
     for (int i = 0; i < 20; ++i) {
         packet_at(now + 50u, 60);
     }
@@ -1012,12 +785,13 @@ TEST_CASE(the_runs_channel_stands_through_an_expired_snapshot)
     CHECK(now - from >= 3000u);
     CHECK(servo_screen_limit_running());
     snd_chan_t c;
-    CHECK_EQ(servo_node_drive_chan(3u, &c), SND_OK);
-    CHECK_EQ(c.min_us, 950u);
-    CHECK_EQ(c.max_us, 2050u);
-    CHECK(nr_cmd_ok(2050u));
+    CHECK_EQ(servo_node_runs_chan(3u, &c), SND_OK);
+    CHECK_EQ(c.pport, RIG_PORT + 1u);
+    CHECK_EQ(c.min_us, 1000u);
+    CHECK_EQ(c.max_us, 2000u);
+    CHECK(nr_cmd_ok(2000u));
     /* Another port is not held: the expired snapshot reads nothing. */
-    CHECK_EQ(servo_node_drive_chan(4u, &c), SND_NOT_READ);
+    CHECK_EQ(servo_node_runs_chan(4u, &c), SND_NOT_READ);
     /* The run's end releases it. */
     lim_end_now(SERVO_TEST_AB_OPERATOR);
     for (int i = 0; i < 4; ++i) {
@@ -1025,14 +799,14 @@ TEST_CASE(the_runs_channel_stands_through_an_expired_snapshot)
     }
     CHECK(!servo_screen_limit_running());
     CHECK_EQ(servo_node_drive_held(), 0u);
-    CHECK_EQ(servo_node_drive_chan(3u, &c), SND_NOT_READ);
+    CHECK_EQ(servo_node_runs_chan(3u, &c), SND_NOT_READ);
     snap_frozen = false;
 }
 
-/* The node's slot runs its own OUTPUTS rate whatever the local profile's:
- * a LIMIT RUN on a 50Hz node slot with HELI CYCLIC's 333Hz locally
+/* The node's programming port runs at 50Hz whatever the local profile's
+ * rate: a LIMIT RUN on it with HELI CYCLIC's 333Hz locally
  * records and reports 50Hz; a local target keeps the profile's. */
-TEST_CASE(a_node_run_records_the_node_slots_rate)
+TEST_CASE(a_node_run_records_the_programming_ports_rate)
 {
     prof_type = 3;                      /* HELI CYCLIC, 333Hz */
     prof_hz = 333u;
@@ -1055,11 +829,11 @@ TEST_CASE(a_node_run_records_the_node_slots_rate)
     CHECK_EQ(nr_rate_hz(333u), 333u);
 }
 
-/* RUDDER AUTO's frame-rate check on a node port reads the node slot's
- * OUTPUTS rate, not the local profile's: STANDARD PWM at 333Hz leaves no
- * 1000us pause after the margin's pulses past 2000us, yet a 50Hz slot
- * under it is READY; the slot at that 333Hz is refused on the RANGE row. */
-TEST_CASE(rudder_autos_rate_check_reads_the_node_slots_rate)
+/* RUDDER AUTO's frame-rate check on a node port reads the programming
+ * port's 50Hz, not the local profile's: STANDARD PWM at 333Hz leaves no
+ * 1000us pause after the margin's pulses past 2000us, yet the port under it
+ * is READY. */
+TEST_CASE(rudder_autos_rate_check_reads_the_programming_ports_rate)
 {
     prof_type = 0;                      /* STANDARD PWM, 333Hz */
     prof_hz = 333u;
@@ -1068,55 +842,23 @@ TEST_CASE(rudder_autos_rate_check_reads_the_node_slots_rate)
     prof_hz = 0u;
     CHECK_EQ(servo_screen_frame_hz(), 333u);
     CHECK_EQ(nr_rate_hz(333u), 50u);
-    const char *why = rauto_hold_blocked(NULL);
-    CHECK(why == NULL);
-    snap.out[2u * LINK_OS_STRIDE + LINK_OS_RATE_HZ] = 333u;
-    servo_node_drive_set_snap(&snap, now);
-    rauto_row_t row = RAR_COUNT;
-    why = rauto_hold_blocked(&row);
-    CHECK(has(why, "MARGIN NEEDS"));
-    CHECK_EQ(row, RAR_RANGE);
-    snap.out[2u * LINK_OS_STRIDE + LINK_OS_RATE_HZ] = 50u;
-    servo_node_drive_set_snap(&snap, now);
+    CHECK(rauto_hold_blocked(NULL) == NULL);
     angle_feed = false;
 }
 
-/* The node's IOmcu slews a channel itself (CHAN_CFG SLEW): LIMIT RUN,
- * RUDDER AUTO and TEST refuse a node channel with SLEW 1, naming it on
- * PORT, and take it at SLEW 0. */
-TEST_CASE(a_node_channel_that_slews_refuses_the_runs)
+/* The node's IOmcu slews a channel itself (CHAN_CFG SLEW): TEST refuses a
+ * node channel with SLEW 1, naming it on PORT, and takes it at SLEW 0. */
+TEST_CASE(a_node_channel_that_slews_refuses_test)
 {
     static const char k_why[] =
         "NODE S3: CHANNEL SLEW 0.1%/s, THE RUN NEEDS 0: SET CHAN_CFG ON OUTPUTS";
-    for (int fn = 0; fn < 3; ++fn) {
-        if (fn == 1) {
-            rauto_ready_up();
-            angle_feed = false;
-        } else {
-            screen_on(fn == 0 ? SERVO_FN_LIMRUN : SERVO_FN_TEST, 5000u);
-        }
-        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_SLEW] = 1u;
-        servo_node_drive_set_snap(&snap, now);
-        const char *why = fn == 0   ? lim_hold_blocked(NULL)
-                          : fn == 1 ? rauto_hold_blocked(NULL)
-                                    : test_hold_blocked(NULL);
-        CHECK(has(why, k_why));
-        snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_SLEW] = 0u;
-        servo_node_drive_set_snap(&snap, now);
-        why = fn == 0   ? lim_hold_blocked(NULL)
-              : fn == 1 ? rauto_hold_blocked(NULL)
-                        : test_hold_blocked(NULL);
-        CHECK(!has(why, "SLEW"));
-    }
-    /* SLEW 0: the run goes. */
-    if (!limit_run_started()) {
-        T_FAIL("the limit run did not start: %s", lim_hold_blocked(NULL));
-        return;
-    }
-    lim_end_now(SERVO_TEST_AB_OPERATOR);
-    for (int i = 0; i < 20; ++i) {
-        packet_at(now + 50u, 60);
-    }
+    screen_on(SERVO_FN_TEST, 5000u);
+    snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_SLEW] = 1u;
+    servo_node_drive_set_snap(&snap, now);
+    CHECK(has(test_hold_blocked(NULL), k_why));
+    snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_SLEW] = 0u;
+    servo_node_drive_set_snap(&snap, now);
+    CHECK(!has(test_hold_blocked(NULL), "SLEW"));
 }
 
 TEST_CASE(the_run_off_on_a_node_port_is_safe_port_and_rail)
@@ -1140,13 +882,16 @@ int main(void)
     RUN(a_clipped_sample_on_the_node_meter_ends_the_run_as_an_error);
     RUN(a_session_cut_ends_a_node_limit_run_every_output_off);
     RUN(a_node_runs_connect_checks_the_node_rail_not_the_local_input);
-    RUN(the_channels_range_must_hold_the_runs_pulses);
+    RUN(a_run_sets_its_programming_port_to_its_own_pulses);
+    RUN(a_port_gone_before_the_run_begins_starts_nothing);
+    RUN(a_tap_on_a_runs_port_row_sets_source_bench);
+    RUN(the_ports_range_holds_every_pulse_a_run_asks);
     RUN(a_command_past_the_channels_range_ends_the_run);
     RUN(a_failed_node_sequence_switches_the_node_off_not_the_local_supplies);
     RUN(the_runs_channel_stands_through_an_expired_snapshot);
-    RUN(a_node_run_records_the_node_slots_rate);
-    RUN(rudder_autos_rate_check_reads_the_node_slots_rate);
-    RUN(a_node_channel_that_slews_refuses_the_runs);
+    RUN(a_node_run_records_the_programming_ports_rate);
+    RUN(rudder_autos_rate_check_reads_the_programming_ports_rate);
+    RUN(a_node_channel_that_slews_refuses_test);
     RUN(the_run_off_on_a_node_port_is_safe_port_and_rail);
     RUN(the_run_lines_name_each_node_port_its_channel_and_shunt);
     return test_summary("servo_node_runs");

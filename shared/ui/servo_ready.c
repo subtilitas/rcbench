@@ -217,7 +217,9 @@ const char *ready_tag(const char *why, char *buf, size_t n)
             return buf;
         }
     }
-    snprintf(buf, n, "%s", why);
+    /* A node port's lines carry their own (servo_node_drive_tag()). */
+    const char *node = nr_tag(why);
+    snprintf(buf, n, "%s", node != NULL ? node : why);
     return buf;
 }
 

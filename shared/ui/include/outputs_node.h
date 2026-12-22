@@ -11,12 +11,18 @@
  * board (`3 OF 9 PINS`), the bench's first.  Without the node the switch
  * is not drawn and OUTPUTS is as it was.
  *
- * SERVO NODE shows the node's binding: a protocol list as the grid view's,
- * without PROG PORT entries, and its outputs S1 to S9 as a 3 x 3 grid,
+ * SERVO NODE shows the node's binding: a protocol list as the grid view's
+ * with one PROG PORT entry, and its outputs S1 to S9 as a 3 x 3 grid,
  * each with its GPIO and its port's power tag (ON, PWR OFF, NO SWITCH,
  * BEC, CRIT and the port's critical limit, CRIT 4.0A by default).  Only board 4 (the rsn9 carrier) takes a binding here;
  * a board 3 node's cells are grey and the reason line says so.  The
  * binding model holds 8 slots, so 8 of the 9 outputs take a pin at once.
+ *
+ * With PROG PORT picked a tap gives an output's pin to one of the node
+ * IOmcu's programming ports, with FUNC SERVO PWM, or frees it: the port
+ * runs a servo programmer's sessions and LIMIT RUN's and RUDDER AUTO's
+ * pulses.  The IOmcu gives a pin to one owner, so an output a protocol
+ * holds is unticked there first, and the reverse.
  *
  * A tap on a cell writes the node's binding at once, as the bench's grid
  * does, through the apply hook (outputs_node_set_apply()); never to the
@@ -185,6 +191,9 @@ bool outputs_node_writing(void);
  */
 void outputs_node_select(uint8_t proto);
 
+/** @brief Select PROG PORT in the node view, as a pick of its last row. */
+void outputs_node_select_port(void);
+
 /**
  * @brief A tap on S @p k's cell, as the screen takes it.
  * @param k 1 to 9
@@ -235,7 +244,8 @@ void outputs_node_counts(bool node, unsigned *bound, unsigned *pins);
 gfx_rect_t outputs_node_face_rect(void);
 
 /**
- * @brief Row @p i of the node view's open list: protocol @p i.
+ * @brief Row @p i of the node view's open list: protocol @p i, or PROG
+ *        PORT at OUTBIND_LIST_ROWS.
  * @param i the row
  * @return its rect
  */

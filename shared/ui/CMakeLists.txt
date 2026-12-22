@@ -258,6 +258,7 @@ set(SRCS
     rio.c
     rio_bind.c
     rio_prog.c
+    rio_pulse.c
     prog_node.c
     rio_esc.c
     esc_wire_node.c

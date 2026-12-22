@@ -1,0 +1,424 @@
+/**
+ * @file test_servo_node_start.c
+ * @brief LIMIT RUN and RUDDER AUTO on a servo node port with the node set
+ *        up through the writes OUTPUTS makes, judged by its IOmcu's own
+ *        rules, from the screen's START to the servo (node_run_rig.h).
+ *
+ * The failures this is about: a run that asks two owners of one pin, which
+ * the IOmcu refuses (prog_port.h, pin_ok()), and so starts on no port; a
+ * pulse beside a programming frame; a pulse left on the pin by a STOP, a
+ * lost link, an error or a refusal; a command that ends the run for a
+ * hiccup of the tunnel shorter than the IOmcu's command timeout.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "node_run_rig.h"
+
+#include "servo_rudder_auto.h"
+#include "ui_setlist.h"
+
+/** @brief LIMIT RUN's list: the row MODE. */
+#define LR_MODE 0
+
+/** @brief Whether the run on the screen goes. */
+static bool going(servo_fn_t fn)
+{
+    return fn == SERVO_FN_RAUTO ? servo_screen_rauto_running()
+                                : servo_screen_limit_running();
+}
+
+/** @brief The reason a hold is refused with, "" for none. */
+static const char *why_of(servo_fn_t fn)
+{
+    const char *w = fn == SERVO_FN_RAUTO ? rauto_hold_blocked(NULL)
+                                         : lim_hold_blocked(NULL);
+    return w != NULL ? w : "";
+}
+
+/** @brief START of @p fn, held through its sequence and the node's card. */
+static bool begin(servo_fn_t fn)
+{
+    if (fn == SERVO_FN_RAUTO) {
+        ev(SV_RA_START_X, SV_RA_START_Y, TOUCH_EVENT_DOWN, 1);
+        run_for(2300u);
+        ev(SV_RA_START_X, SV_RA_START_Y, TOUCH_EVENT_UP, 1);
+    } else {
+        lim_begin();
+    }
+    for (int i = 0; i < 100 && !going(fn); ++i) {
+        run_for(100u);
+    }
+    return going(fn);
+}
+
+/** @brief Port @p k set up and @p fn's run started on it. */
+static bool started(servo_fn_t fn, unsigned k)
+{
+    run_fresh(k);
+    CHECK_EQ(run_bind_port(k), OUTPUTS_OK);
+    run_up(fn);
+    CHECK_STR_EQ(why_of(fn), "");
+    return begin(fn);
+}
+
+/** @brief Passes until the pulse leaves the middle; 30s at most. */
+static bool searching(servo_fn_t fn)
+{
+    for (int i = 0; i < 3000 && going(fn); ++i) {
+        run_for(10u);
+        const uint16_t us = nio_pulse_us(node_k);
+        if (us != 0u && us != 1500u) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** @brief The run to its end; 300s at most. */
+static void to_end(servo_fn_t fn)
+{
+    for (int i = 0; i < 600 && going(fn); ++i) {
+        run_for(500u);
+    }
+    CHECK(!going(fn));
+    run_for(3000u);
+}
+
+/** @brief The bench after a run: SAFE, the pin quiet and still the port's,
+ *         no pulse beside a frame and none on another port. */
+static void quiet(unsigned k)
+{
+    CHECK_EQ(nio_pulse_us(k), 0u);
+    CHECK(!outputs_driving(&nio.bank));
+    CHECK_EQ(ble_session()->st, SNL_IDLE);
+    CHECK_EQ(nio_owners(k), 1u);
+    CHECK_EQ(run.clash, 0u);
+    CHECK_EQ(run.other, 0u);
+}
+
+/* The set-up an operator makes on OUTPUTS, on every port: PROG PORT ticked
+ * opens both runs; SERVO PWM ticked in its place refuses them naming the
+ * change; the second owner of a pin is refused in either order and the
+ * first keeps it; unticked, the pin is free. */
+TEST_CASE(prog_port_ticked_on_outputs_opens_the_runs_on_every_port)
+{
+    static const servo_fn_t k_fn[2] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
+    for (unsigned k = 1u; k <= PORT_REF_NODE_PORTS; ++k) {
+        for (int i = 0; i < 2; ++i) {
+            char want[128];
+            run_fresh(k);
+            run_up(k_fn[i]);
+            snprintf(want, sizeof want, "NODE S%u: THE RUN NEEDS PROG PORT ON "
+                     "ITS PIN, TICK IT ON OUTPUTS", k);
+            CHECK_STR_EQ(why_of(k_fn[i]), want);
+
+            run_fresh(k);
+            CHECK_EQ(nio_bind_servo(K_BIT), OUTPUTS_OK);
+            nio_read_all();
+            run_up(k_fn[i]);
+            snprintf(want, sizeof want, "NODE S%u: AN OUTPUT HOLDS ITS PIN, "
+                     "THE RUN NEEDS PROG PORT: CHANGE IT ON OUTPUTS", k);
+            CHECK_STR_EQ(why_of(k_fn[i]), want);
+            CHECK_EQ(run_bind_port(k), OUTPUTS_REFUSED);
+            CHECK_EQ(nio_owners(k), 1u);
+
+            run_fresh(k);
+            CHECK_EQ(run_bind_port(k), OUTPUTS_OK);
+            CHECK_EQ(nio_bind_servo(K_BIT), OUTPUTS_REFUSED);
+            CHECK_EQ(nio_owners(k), 1u);
+            run_up(k_fn[i]);
+            CHECK_STR_EQ(why_of(k_fn[i]), "");
+            CHECK_EQ(nio_pulse_us(k), 0u);
+        }
+        CHECK_EQ(run_free_port(k), OUTPUTS_OK);
+        CHECK_EQ(nio_owners(k), 0u);
+        CHECK_EQ(nio_bind_servo(K_BIT), OUTPUTS_OK);
+        CHECK_EQ(nio_owners(k), 1u);
+    }
+}
+
+/* LIMIT RUN on S1 to S9: the servo read, both stops at 1150 and 1880us
+ * found through a horn of 1.2us a us (pulses 1208 and 1817us, 10us steps),
+ * one card, no SRV_CMD, everything off at the end. */
+TEST_CASE(limit_run_runs_to_its_end_on_every_node_port)
+{
+    for (unsigned k = 1u; k <= PORT_REF_NODE_PORTS; ++k) {
+        if (!started(SERVO_FN_LIMRUN, k)) {
+            T_FAIL("S%u: LIMIT RUN did not start", k);
+            continue;
+        }
+        to_end(SERVO_FN_LIMRUN);
+        quiet(k);
+        CHECK(has(report, "Result:         FOUND"));
+        CHECK(run.lo >= 1190u && run.lo <= 1210u);
+        CHECK(run.hi >= 1810u && run.hi <= 1830u);
+        CHECK_EQ(run.offs, 0u);
+        CHECK_EQ(ble_cards(), 1u);
+        CHECK_EQ(ble_cmds(), 0u);
+        /* The port's range is the run's, written to the flash once. */
+        CHECK(nio.kept <= 3u);
+        CHECK_EQ(prog_port_pwm(&nio.prog), 0u);
+    }
+}
+
+/* RUDDER AUTO on S1 to S9 with ANGLE SOURCE NODE: the range set to its
+ * margin's 950 to 2050us, the servo's end points written between two
+ * switches to ARMED, PASS. */
+TEST_CASE(rudder_auto_runs_to_its_end_on_every_node_port)
+{
+    for (unsigned k = 1u; k <= PORT_REF_NODE_PORTS; ++k) {
+        if (!started(SERVO_FN_RAUTO, k)) {
+            T_FAIL("S%u: RUDDER AUTO did not start: %s", k,
+                   why_of(SERVO_FN_RAUTO));
+            continue;
+        }
+        to_end(SERVO_FN_RAUTO);
+        quiet(k);
+        CHECK(has(report, "Result:         PASS"));
+        CHECK_EQ(run.offs, 0u);
+        CHECK_EQ(ble_cards(), 1u);
+        CHECK(run.lo >= 950u && run.hi <= 2050u);
+        CHECK_EQ(prog_port_pwm(&nio.prog), 0u);
+    }
+}
+
+/* STOP while the pulse is out: the session gone at once, the pin quiet
+ * once the node took it, and nothing sent on the port after it. */
+TEST_CASE(a_stop_mid_run_leaves_the_pin_quiet)
+{
+    static const servo_fn_t k_fn[2] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
+    for (int i = 0; i < 2; ++i) {
+        CHECK(started(k_fn[i], 4u));
+        CHECK(searching(k_fn[i]));
+        const unsigned writes = nio.prog_writes;
+        run_stop(true);
+        run_for(20u);
+        CHECK_EQ(ble_session()->st, SNL_IDLE);
+        run_for(200u);
+        CHECK_EQ(nio_pulse_us(4u), 0u);
+        CHECK(nio.prog_writes <= writes + 1u);  /* one on its way */
+        run_for(2000u);
+        CHECK(!going(k_fn[i]));
+        quiet(4u);
+        /* Released: the bit is taken off, and no pulse comes back. */
+        run_stop(false);
+        run_for(2000u);
+        quiet(4u);
+        CHECK_EQ(prog_port_pwm(&nio.prog), 0u);
+    }
+}
+
+/* RUDDER AUTO on a KST servo of each NEUTRAL at the ends and the middle of
+ * what a servo may hold, at 0%, 10% and 50% margin, the surface's stops past
+ * the range: the search reaches the margin's end on both sides and the run
+ * never asks a pulse past the port's range.  ZERO stands at the angle of
+ * NEUTRAL 1500.0us, so the verdict of the other two is the center's. */
+TEST_CASE(rudder_auto_reaches_the_margins_ends_on_every_neutral)
+{
+    static const uint16_t k_n[3] = { 13600u, 15000u, 16400u };
+    static const uint8_t k_m[3] = { 0u, 10u, 50u };
+    for (int i = 0; i < 9; ++i) {
+        const uint16_t n = k_n[i / 3];
+        const uint8_t m = k_m[i % 3];
+        run_fresh(8u);
+        run_servo_us(KST_F_NEUTRAL, n);
+        run.sv.cfg.stop_lo_us = 300u;
+        run.sv.cfg.stop_hi_us = 2700u;
+        CHECK_EQ(run_bind_port(8u), OUTPUTS_OK);
+        run_up(SERVO_FN_RAUTO);
+        settings_set(SET_RUDDER_MARGIN, (float)m);
+        CHECK_STR_EQ(why_of(SERVO_FN_RAUTO), "");
+        CHECK(begin(SERVO_FN_RAUTO));
+        to_end(SERVO_FN_RAUTO);
+        quiet(8u);
+        uint16_t us[2];
+        servo_rauto_pulse_range(m, n, us);
+        CHECK(!has(report, "Pulse past node channel range"));
+        CHECK(!has(report, "ABORTED"));
+        CHECK_EQ(run.offs, 0u);
+        /* CMD has 1000 steps across the port's range: within 1us. */
+        CHECK(run.lo + 1u >= us[0] && run.lo <= us[0] + 1u);
+        CHECK(run.hi + 1u >= us[1] && run.hi <= us[1] + 1u);
+    }
+}
+
+/* LIMIT RUN with MODE SEARCH+PROG: the angles written, the check after it
+ * drives the port again, PASS, on one card. */
+TEST_CASE(a_limit_run_programs_the_servo_between_its_pulses)
+{
+    run_fresh(3u);
+    CHECK_EQ(run_bind_port(3u), OUTPUTS_OK);
+    run_up(SERVO_FN_LIMRUN);
+    settings_request_save();
+    tap(SV_FOOT_SET_X, SV_FOOT_Y);
+    ui_setlist_t *sl = (ui_setlist_t *)servo_screen_list();
+    CHECK(sl->open);
+    ui_setlist_scroll_to(sl, LR_MODE);
+    const gfx_rect_t r = ui_setlist_row_part(sl, LR_MODE, UI_SL_PART_VALUE);
+    tap(r.x + r.w / 2, r.y + r.h / 2);
+    CHECK(scr->back());
+    CHECK_STR_EQ(why_of(SERVO_FN_LIMRUN), "");
+    CHECK(begin(SERVO_FN_LIMRUN));
+    to_end(SERVO_FN_LIMRUN);
+    quiet(3u);
+    CHECK(has(report, "Result:         PASS"));
+    CHECK(run.kst.n_writes > 0u);
+    CHECK_EQ(run.offs, 0u);
+    CHECK_EQ(ble_cards(), 1u);
+}
+
+/* The radio gone mid-run: the run aborted, the node SAFE by itself 300ms after
+ * the last KEEPALIVE, the pin quiet.  The next link finds the port's bit
+ * still on and takes it off, before any ARM. */
+TEST_CASE(a_link_lost_mid_run_leaves_the_pin_quiet)
+{
+    static const servo_fn_t k_fn[2] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
+    for (int i = 0; i < 2; ++i) {
+        CHECK(started(k_fn[i], 7u));
+        CHECK(searching(k_fn[i]));
+        run_link(false);
+        run_for(400u);
+        CHECK_EQ(nio_pulse_us(7u), 0u);
+        CHECK(!outputs_driving(&nio.bank));
+        run_for(2000u);
+        CHECK(!going(k_fn[i]));
+        CHECK(has(report, "Result:         ABORTED"));
+        CHECK_EQ(prog_port_pwm(&nio.prog), 1u << run_port(7u));
+        run_stop(false);
+        run_link(true);
+        run_for(3000u);
+        CHECK_EQ(prog_port_pwm(&nio.prog), 0u);
+        quiet(7u);
+    }
+}
+
+/* A command the tunnel does not carry, and one the IOmcu refuses: an error
+ * each, every output off, the run over and the pin quiet. */
+TEST_CASE(a_command_not_taken_mid_run_is_an_error)
+{
+    for (int i = 0; i < 2; ++i) {
+        CHECK(started(SERVO_FN_LIMRUN, 9u));
+        CHECK(searching(SERVO_FN_LIMRUN));
+        CHECK_EQ(run.offs, 0u);
+        if (i == 0) {
+            nio_end = SRV_TUN_TIMEOUT;
+        } else {
+            nio_refuse = LINK_NACK_BAD_VALUE;
+        }
+        run_for(400u);
+        nio_refuse = 0u;
+        CHECK_EQ(ble_session()->st, SNL_IDLE);
+        CHECK_EQ(nio_pulse_us(9u), 0u);
+        CHECK(run.offs >= 1u);
+        run_for(2000u);
+        CHECK(!going(SERVO_FN_LIMRUN));
+        CHECK(run.stopped);
+        run_stop(false);
+        run_for(2000u);
+        quiet(9u);
+        CHECK_EQ(prog_port_pwm(&nio.prog), 0u);
+    }
+}
+
+/* The port not to be set up, its pin gone since the snapshot or a write
+ * refused: no card opens, nothing is ARMED, the pin stays quiet. */
+TEST_CASE(a_port_that_cannot_be_set_up_refuses_the_arm)
+{
+    for (int i = 0; i < 2; ++i) {
+        run_fresh(2u);
+        CHECK_EQ(run_bind_port(2u), OUTPUTS_OK);
+        run_up(SERVO_FN_LIMRUN);
+        CHECK_STR_EQ(why_of(SERVO_FN_LIMRUN), "");
+        lim_begin();
+        if (i == 0) {
+            nio.prog.regs[LINK_PG_REG(run_port(2u), LINK_PG_PIN)] = nio_gpio(5u);
+        } else {
+            nio_refuse = LINK_NACK_BAD_VALUE;
+        }
+        for (int n = 0; n < 150 && !going(SERVO_FN_LIMRUN); ++n) {
+            run_for(100u);
+            CHECK(!outputs_driving(&nio.bank));
+            CHECK_EQ(nio_pulse_us(2u), 0u);
+        }
+        nio_refuse = 0u;
+        CHECK(!going(SERVO_FN_LIMRUN));
+        CHECK(!svs_seq_busy());
+        CHECK_EQ(ble_cards(), 0u);
+        CHECK(ble_session()->refusals >= 1u);
+        CHECK_EQ(prog_port_pwm(&nio.prog), 0u);
+    }
+}
+
+/* A servo that answers no programmer: the run ends after its CONNECT, no
+ * end searched, the pin quiet. */
+TEST_CASE(a_servo_without_a_programmer_ends_the_run_quiet)
+{
+    static const servo_fn_t k_fn[2] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
+    for (int i = 0; i < 2; ++i) {
+        run_fresh(6u);
+        CHECK_EQ(run_bind_port(6u), OUTPUTS_OK);
+        run_up(k_fn[i]);
+        run.plain = true;
+        CHECK(begin(k_fn[i]));
+        to_end(k_fn[i]);
+        CHECK(has(report, "Result:         FAIL"));
+        CHECK_EQ(run.lo, 1500u);
+        CHECK_EQ(run.hi, 1500u);
+        run_stop(false);
+        run_for(2000u);
+        quiet(6u);
+    }
+}
+
+/* A job of 100ms, the slowest the tunnel takes: both runs still end as
+ * they do at 40ms, no command timeout between two commands. */
+TEST_CASE(a_slow_tunnel_carries_a_run)
+{
+    static const servo_fn_t k_fn[2] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
+    for (int i = 0; i < 2; ++i) {
+        run_fresh(5u);
+        CHECK_EQ(run_bind_port(5u), OUTPUTS_OK);
+        run_up(k_fn[i]);
+        nio_cost = 100u;
+        CHECK(begin(k_fn[i]));
+        to_end(k_fn[i]);
+        quiet(5u);
+        CHECK_EQ(run.offs, 0u);
+        CHECK(has(report, i == 0 ? "Result:         FOUND"
+                                 : "Result:         PASS"));
+    }
+}
+
+/* Board 3 has no IOmcu programming port the panel uses: each node port is
+ * refused as a target and names the board. */
+TEST_CASE(a_board_3_node_is_refused_as_a_target)
+{
+    run_fresh(3u);
+    run_up(SERVO_FN_LIMRUN);
+    node_feed = NULL;
+    nio_ms = NULL;
+    v.f.board = 3u;
+    push();
+    for (unsigned k = 1u; k <= PORT_REF_NODE_PORTS; ++k) {
+        char line[96];
+        CHECK(servo_node_target_refusal(k, line, sizeof line));
+        CHECK(has(line, "BOARD 3"));
+    }
+}
+
+int main(void)
+{
+    RUN(prog_port_ticked_on_outputs_opens_the_runs_on_every_port);
+    RUN(limit_run_runs_to_its_end_on_every_node_port);
+    RUN(rudder_auto_runs_to_its_end_on_every_node_port);
+    RUN(rudder_auto_reaches_the_margins_ends_on_every_neutral);
+    RUN(a_limit_run_programs_the_servo_between_its_pulses);
+    RUN(a_stop_mid_run_leaves_the_pin_quiet);
+    RUN(a_link_lost_mid_run_leaves_the_pin_quiet);
+    RUN(a_command_not_taken_mid_run_is_an_error);
+    RUN(a_port_that_cannot_be_set_up_refuses_the_arm);
+    RUN(a_servo_without_a_programmer_ends_the_run_quiet);
+    RUN(a_slow_tunnel_carries_a_run);
+    RUN(a_board_3_node_is_refused_as_a_target);
+    return test_summary("servo_node_start");
+}

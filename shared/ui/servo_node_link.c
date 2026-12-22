@@ -47,7 +47,8 @@ bool snl_sweep_too_fast(uint16_t mhz)
 
 void snl_set_range(snl_t *l, const snl_range_t *r)
 {
-    if (l == NULL) {
+    /* A programming port keeps the range it was set up with. */
+    if (l == NULL || (l->pport != 0u && l->st != (uint8_t)SNL_IDLE)) {
         return;
     }
     if (r == NULL || !r->ok || r->max_us <= r->min_us) {
@@ -118,6 +119,7 @@ static void end(snl_t *l, srv_node_t *c, snl_end_t why)
         ++l->refusals;
     }
     l->st = (uint8_t)SNL_IDLE;
+    l->prep = false;
     l->end = (uint8_t)why;
     l->drv = (uint8_t)SNL_DRV_REST;
     l->at_set = false;
@@ -156,7 +158,26 @@ static int32_t mu_of_us(const snl_t *l, uint16_t us)
 }
 
 /**
- * @brief The ARM: SAFE first for another port's session, then the ask.
+ * @brief The ARM to the bench's one state.
+ * @param l The session, its ask stamped.  @param c The controller.
+ * @param now_ms The clock.
+ * @return false when the controller refused it.
+ */
+static bool arm_go(snl_t *l, srv_node_t *c, uint32_t now_ms)
+{
+    if (srv_node_arm_run(c, LINK_ARM_SURFACE, true, now_ms) != SRV_ARM_OK) {
+        return false;
+    }
+    l->prep = false;
+    l->arm_ms = now_ms;
+    l->arms = c->arms;
+    l->safes = c->safes;
+    return true;
+}
+
+/**
+ * @brief The ARM: SAFE first for another port's session, then the ask.  A
+ *        programming port is set up first, the node SAFE.
  * @param l The session.  @param cmd The command.  @param port The port.
  * @param c The controller.  @param now_ms The clock.
  */
@@ -172,19 +193,22 @@ static void arm(snl_t *l, const servo_cmd_t *cmd, unsigned port,
     l->ask = cmd->ask;
     l->port = (uint8_t)port;
     const bool stream = c != NULL && c->win_st == SRV_WINS_ON;
+    l->st = (uint8_t)SNL_ASKED;     /* a refusal is counted by end() */
+    l->ask_ms = now_ms;
+    l->pport = l->range.pport;
+    l->prep = l->pport != 0u;
+    l->pulse_st = (uint8_t)RIO_PULSE_IDLE;
+    if (l->prep) {
+        ++l->pulse_seq;
+    }
     if (port < 1u || port > RCNODE_SRV_CH || !stream || !l->range.ok
-        || srv_node_arm_run(c, LINK_ARM_SURFACE, true, now_ms) != SRV_ARM_OK) {
-        l->st = (uint8_t)SNL_ASKED;     /* counted as refused by end() */
+        || (!l->prep && !arm_go(l, c, now_ms))) {
         end(l, c, SNL_END_REFUSED);
         return;
     }
-    l->st = (uint8_t)SNL_ASKED;
-    l->ask_ms = now_ms;
-    l->arms = c->arms;
     l->card = false;
     l->seen_ask = false;
     l->seen_off = false;
-    l->safes = c->safes;
     l->stop_seq = c->stop_seq;
     l->drv = (uint8_t)SNL_DRV_REST;
     l->at_set = false;
@@ -360,13 +384,38 @@ void snl_post(snl_t *l, const servo_cmd_t *cmd, unsigned port,
 }
 
 /**
+ * @brief The watch while the programming port is set up: the ARM once it
+ *        is READY.
+ * @param l The session.  @param c The controller.  @param now_ms The clock.
+ */
+static void watch_prep(snl_t *l, srv_node_t *c, uint32_t now_ms)
+{
+    /* The deadline first: a READY that comes at it or later arms nothing. */
+    const bool late = now_ms - l->ask_ms >= SNL_PREP_MS;
+    if (l->pulse_st == (uint8_t)RIO_PULSE_READY && !late) {
+        if (!arm_go(l, c, now_ms)) {
+            end(l, c, SNL_END_REFUSED);
+        }
+    } else if (l->pulse_st == (uint8_t)RIO_PULSE_REFUSED || late) {
+        end(l, c, SNL_END_REFUSED);
+    }
+}
+
+/**
  * @brief The watch while ASKED: the card's ends and the node's ARMED.
  * @param l The session.  @param c The controller.  @param now_ms The clock.
  */
 static void watch_ask(snl_t *l, srv_node_t *c, uint32_t now_ms)
 {
     const uint8_t arm_now = c->frame.arm;
-    const uint32_t age = now_ms - l->ask_ms;
+    const uint32_t age = now_ms - l->arm_ms;
+    /* The deadline first: an ARMED that comes at it or later is given up,
+     * and the node with it. */
+    const bool late = now_ms - l->ask_ms >= SNL_CARD_MS;
+    if (late && arm_now == RCNODE_SRV_ARMED) {
+        safe_end(l, c, SNL_END_REFUSED);
+        return;
+    }
     if (arm_now != RCNODE_SRV_ARMED) {
         l->seen_off = true;
     }
@@ -386,7 +435,8 @@ static void watch_ask(snl_t *l, srv_node_t *c, uint32_t now_ms)
     if (arm_now == RCNODE_SRV_ARM_ASK) {
         l->seen_ask = true;
     }
-    if ((!l->card && age >= SNL_CARD_SENT_MS) || age >= SNL_CARD_MS
+    if ((!l->card && age >= SNL_CARD_SENT_MS)
+        || late
         || (l->seen_ask && arm_now == RCNODE_SRV_SAFE)) {
         end(l, c, SNL_END_REFUSED);
     }
@@ -454,10 +504,21 @@ void snl_step(snl_t *l, srv_node_t *c, uint32_t now_ms)
         return;
     }
     if (l->st == (uint8_t)SNL_ASKED) {
-        watch_ask(l, c, now_ms);
+        if (l->prep) {
+            watch_prep(l, c, now_ms);
+        } else {
+            watch_ask(l, c, now_ms);
+        }
+        return;
+    }
+    if (l->pport != 0u && l->pulse_st == (uint8_t)RIO_PULSE_REFUSED) {
+        safe_end(l, c, SNL_END_PULSE);
         return;
     }
     move(l, now_ms);
+    if (l->pport != 0u) {
+        return;                     /* the port's: snl_pulse() */
+    }
     /* A CMD the controller dropped unsent (150ms old behind a write in
      * flight: its last send is older than the hand-over) is not delivered:
      * the value goes again, with a new age. */
@@ -485,5 +546,35 @@ void snl_step(snl_t *l, srv_node_t *c, uint32_t now_ms)
         l->sent = v;
         l->sent_ms = now_ms;
         ++l->cmds;
+    }
+}
+
+void snl_pulse(const snl_t *l, rio_pulse_ask_t *out)
+{
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    if (l == NULL || l->st == (uint8_t)SNL_IDLE || l->pport == 0u) {
+        return;
+    }
+    out->on = true;
+    out->k = l->port;
+    out->port = (uint8_t)(l->pport - 1u);
+    out->min_us = l->range.min_us;
+    out->max_us = l->range.max_us;
+    out->seq = l->pulse_seq;
+    /* Before the first command the output is the port's rest, the middle
+     * it was set up at. */
+    const uint16_t v = snl_output(l);
+    out->drive = l->st == (uint8_t)SNL_ARMED;
+    out->cmd = v != (uint16_t)RCNODE_CMD_NONE ? v
+                                              : (uint16_t)(RCNODE_CMD_MAX / 2u);
+}
+
+void snl_pulse_state(snl_t *l, uint32_t seq, uint8_t st)
+{
+    if (l != NULL && seq == l->pulse_seq) {
+        l->pulse_st = st;
     }
 }

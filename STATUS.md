@@ -568,7 +568,12 @@ one not taken ending the run at 12000ms, the meter's silence at 300ms on a node 
 the gates' rows for the port, the stream and a rail outside 4.90 to 5.10V, the sequence's
 12000ms wait for the node's card, and a node LIMIT RUN ended by a second late gap, a session
 cut or the node leaving ARMED, each run started end to end through its hold, sequence and the
-node's card, the report's node port, INA3221 channel and shunt (`test_servo_node_runs`); one
+node's card, the report's node port, INA3221 channel and shunt (`test_servo_node_runs`); on a node
+set up through OUTPUTS' and PROG's own writes, both runs from START to their end on S1 to
+S9 through the programming port, a pin given to one owner in either order, the pin quiet after
+a STOP, a lost link, a command cut or refused, a port not set up and a servo without a
+programmer (`test_servo_node_start`), the run's pulse on the programming port, its set-up, the
+command every 100ms, 400ms without one an error and 399ms none (`test_rio_pulse`); one
 hold per run: a second ARM inside the run taking no card, an ARM after the run's end, a STOP,
 a latch, the link, the IOmcu, another central or other roles needing the card again, 29999ms
 of SAFE keeping the grant and 30000ms ending it (`test_node_srv_grant`), the run's ARMs as
@@ -2539,7 +2544,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 991 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 993 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2564,7 +2569,7 @@ The host suite is 991 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_target`,
 `test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,
 `test_servo_node_drive`, `test_servo_node_steps`, `test_servo_node_limrun`,
-`test_servo_node_runs`,
+`test_servo_node_runs`, `test_servo_node_start`, `test_rio_pulse`,
 `test_servo_rail`, `test_servo_meter`, `test_servo_settings`, `test_servo_trim_keypad`,
 `test_servo_test_panel`, `test_servo_error_safe`, `test_servo_limit_panel`,
 `test_servo_workbench`, `test_servo_arm`, `test_arm_refused`, `test_safe_press`,
@@ -3239,7 +3244,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1696 committed screenshots to the current render, 848 in English and the same 848 in German, and `render_ui.py --fit` fails on a string that
+1698 committed screenshots to the current render, 849 in English and the same 849 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -3305,11 +3310,11 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_target_row.c` | 93 | 92 | 98.9% |
 | `shared/ui/port_ref.c` | 134 | 129 | 96.3% |
 | `shared/ui/servo_node_target.c` | 51 | 50 | 98.0% |
-| `shared/ui/servo_node_drive.c` | 139 | 138 | 99.3% |
-| `shared/ui/servo_node_link.c` | 273 | 269 | 98.5% |
+| `shared/ui/servo_node_drive.c` | 201 | 201 | 100.0% |
+| `shared/ui/servo_node_link.c` | 323 | 319 | 98.8% |
 | `shared/ui/servo_node_run.c` | 202 | 202 | 100.0% |
-| `shared/ui/servo_node_runs.c` | 237 | 229 | 96.6% |
-| `shared/ui/servo_node_ready.c` | 67 | 67 | 100.0% |
+| `shared/ui/servo_node_runs.c` | 242 | 238 | 98.3% |
+| `shared/ui/servo_node_ready.c` | 68 | 68 | 100.0% |
 | `shared/ui/prog_registry.c` | 440 | 438 | 99.5% |
 | `shared/ui/ui_text.c` | 140 | 139 | 99.3% |
 | `shared/ui/ui_router.c` | 622 | 610 | 98.1% |
@@ -3356,15 +3361,15 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/servo_test_ready.c` | 394 | 384 | 97.5% |
 | `shared/ui/servo_test_list.c` | 53 | 49 | 92.5% |
 | `shared/ui/servo_limit_panel.c` | 354 | 341 | 96.3% |
-| `shared/ui/servo_limit_ready.c` | 329 | 320 | 97.3% |
+| `shared/ui/servo_limit_ready.c` | 330 | 321 | 97.3% |
 | `shared/ui/servo_limit_card.c` | 234 | 211 | 90.2% |
 | `shared/ui/servo_graph_key.c` | 100 | 97 | 97.0% |
 | `shared/ui/servo_limit_seam.c` | 92 | 88 | 95.7% |
 | `shared/ui/servo_workbench.c` | 183 | 179 | 97.8% |
 | `shared/ui/servo_rudder_panel.c` | 483 | 478 | 99.0% |
 | `shared/ui/servo_rudder_auto_panel.c` | 683 | 625 | 91.5% |
-| `shared/ui/servo_rudder_auto_ready.c` | 344 | 337 | 98.0% |
-| `shared/ui/servo_ready.c` | 563 | 547 | 97.2% |
+| `shared/ui/servo_rudder_auto_ready.c` | 345 | 338 | 98.0% |
+| `shared/ui/servo_ready.c` | 564 | 548 | 97.2% |
 | `shared/ui/servo_power_view.c` | 103 | 97 | 94.2% |
 | `shared/ui/servo_prog_ready.c` | 273 | 268 | 98.2% |
 | `shared/ui/servo_drive_ready.c` | 539 | 514 | 95.4% |
@@ -3460,8 +3465,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/sensors_rows.c` | 252 | 252 | 100.0% |
 | `shared/ui/outputs_screen.c` | 399 | 396 | 99.2% |
 | `shared/ui/outputs_grid_draw.c` | 330 | 327 | 99.1% |
-| `shared/ui/outputs_node.c` | 331 | 321 | 97.0% |
-| `shared/ui/outputs_node_draw.c` | 248 | 243 | 98.0% |
+| `shared/ui/outputs_node.c` | 410 | 402 | 98.0% |
+| `shared/ui/outputs_node_draw.c` | 261 | 256 | 98.1% |
 | `shared/ui/outputs_view.c` | 95 | 94 | 99.0% |
 | `shared/ui/outputs_port.c` | 210 | 208 | 99.0% |
 | `shared/ui/outputs_port_entry.c` | 428 | 420 | 98.1% |
@@ -3530,9 +3535,10 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/srv_tun.c` | 168 | 164 | 97.6% |
 | `shared/ui/srv_thr.c` | 183 | 172 | 94.0% |
 | `shared/ui/node_motor.c` | 267 | 266 | 99.6% |
-| `shared/ui/rio.c` | 234 | 229 | 97.9% |
-| `shared/ui/rio_bind.c` | 51 | 48 | 94.1% |
-| `shared/ui/rio_prog.c` | 303 | 298 | 98.3% |
+| `shared/ui/rio.c` | 242 | 237 | 97.9% |
+| `shared/ui/rio_bind.c` | 82 | 79 | 96.3% |
+| `shared/ui/rio_prog.c` | 300 | 295 | 98.3% |
+| `shared/ui/rio_pulse.c` | 112 | 112 | 100.0% |
 | `shared/ui/prog_node.c` | 106 | 106 | 100.0% |
 | `shared/ui/rio_esc.c` | 321 | 319 | 99.4% |
 | `shared/ui/esc_wire_node.c` | 119 | 119 | 100.0% |
@@ -3548,7 +3554,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/srvn_test_report.c` | 300 | 291 | 97.0% |
 | `shared/ui/srvn_test_tab.c` | 267 | 239 | 89.5% |
 | `shared/ui/srvn_test_draw.c` | 276 | 250 | 90.6% |
-| `shared/ui/srvn_bus.c` | 232 | 228 | 98.3% |
+| `shared/ui/srvn_bus.c` | 226 | 222 | 98.2% |
 | `shared/ui/srvn_bus_tab.c` | 323 | 306 | 94.7% |
 | `shared/ui/srvn_bus_draw.c` | 194 | 171 | 88.1% |
 | `shared/ui/wireless_srv.c` | 302 | 270 | 89.4% |
@@ -3973,7 +3979,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **150704** | **147063** | **97.6%** |
+| **total** | **151059** | **147425** | **97.6%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

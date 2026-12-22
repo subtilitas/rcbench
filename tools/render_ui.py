@@ -990,11 +990,12 @@ SCREENS = {
     "outputs-rbmod-port": ("outputs-rbmod-port.png", "outputs", "dark"),
     # With a servo node on board 4 linked (render_outputs.c): the board
     # switch at the IN USE column's foot and in the grid's left column; the
-    # node's grid with S4 written; a refusal for want of a PIO block; a
-    # board 3 node.
+    # node's grid with S4 written; PROG PORT with S4 given to port 2; a
+    # refusal for want of a PIO block; a board 3 node.
     "outputs-node-board": ("outputs-node-board.png", "outputs", "dark"),
     "outputs-node-grid": ("outputs-node-grid.png", "outputs", "dark"),
     "outputs-node": ("outputs-node.png", "outputs", "dark"),
+    "outputs-node-port": ("outputs-node-port.png", "outputs", "dark"),
     "outputs-node-refused": ("outputs-node-refused.png", "outputs", "dark"),
     "outputs-node-b3": ("outputs-node-b3.png", "outputs", "dark"),
     # The question card: GPIO 7 of DSHOT600 tapped under SERVO PWM over the

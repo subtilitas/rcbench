@@ -53,8 +53,11 @@ gfx_rect_t outputs_node_face_rect(void)
 static gfx_rect_t pop(void)
 {
     return gfx_rect_make(POP_X, POP_Y, POP_W,
-                         (int)OUTBIND_LIST_ROWS * POP_ROW + 8);
+                         ON_LIST_ROWS * POP_ROW + 8);
 }
+
+_Static_assert(POP_Y + ON_LIST_ROWS * POP_ROW + 8 + 4 <= OU_FOOT,
+               "the node view's open list ends above the alert strip");
 
 gfx_rect_t outputs_node_row_rect(int i)
 {
@@ -203,7 +206,7 @@ static void event(const touch_event_t *evt)
     if (evt->type == TOUCH_EVENT_DOWN) {
         on_touched();
         if (on_s.open) {
-            for (int i = 0; i < (int)OUTBIND_LIST_ROWS; ++i) {
+            for (int i = 0; i < ON_LIST_ROWS; ++i) {
                 if (inside(outputs_node_row_rect(i), x, y)) {
                     on_s.hit = ON_HIT_POP;
                     on_s.hit_index = i;
@@ -241,7 +244,11 @@ static void event(const touch_event_t *evt)
         on_s.open = true;
     } else if (kind == ON_HIT_POP && inside(outputs_node_row_rect(index), x, y)) {
         on_s.open = false;
-        outputs_node_select((uint8_t)index);
+        if (index == ON_ROW_PORT) {
+            outputs_node_select_port();
+        } else {
+            outputs_node_select((uint8_t)index);
+        }
     } else if (kind == ON_HIT_CELL && inside(outputs_node_cell_rect((unsigned)index), x, y)) {
         (void)outputs_node_tap((unsigned)index);
     }
@@ -255,10 +262,16 @@ static void draw_left(gfx_canvas_t *c)
     const outbind_proto_t *p = chosen();
     gfx_text(c, COL_X, COL_Y, TR(OUT_PROTOCOL), OU_FONT_LABEL, UI_TEXT_FAINT,
              1);
-    ui_choice_face(c, outputs_node_face_rect(), outputs_proto_name((uint8_t)(p - outbind_protos())),
+    ui_choice_face(c, outputs_node_face_rect(),
+                   on_s.port_sel ? TR(OUT_PROG_PORT)
+                                 : outputs_proto_name((uint8_t)(p - outbind_protos())),
                    on_s.hit == ON_HIT_DD, on_s.open);
     char buf[96];
-    if (p->max_pins != 0u) {
+    if (on_s.port_sel) {
+        snprintf(buf, sizeof(buf), TR(OUT_PINS_OF), on_ports_used(),
+                 (unsigned)on_s.port_n);
+        gfx_text(c, COL_X, COUNT_Y, buf, OU_FONT_LABEL, UI_TEXT_DIM, 1);
+    } else if (p->max_pins != 0u) {
         const uint8_t cap = (p->max_pins < LINK_OUT_SLOTS) ? p->max_pins
                                                            : (uint8_t)LINK_OUT_SLOTS;
         snprintf(buf, sizeof(buf), TR(OUT_PINS_OF),
@@ -305,8 +318,10 @@ static void draw_cell(gfx_canvas_t *c, unsigned k)
                              lit ? UI_ACCENT : UI_EDGE);
     const int bx = r.x + N_PAD, by = r.y + N_PAD + 2;
     const bool can = live && st == OUTPUTS_CELL_FREE
-                     && outbind_can_add(&on_s.bind,
-                                        (uint8_t)on_cell_index(k));
+                     && (on_s.port_sel
+                             ? on_ports_used() < on_s.port_n
+                             : outbind_can_add(&on_s.bind,
+                                               (uint8_t)on_cell_index(k)));
     const bool reserved = st == OUTPUTS_CELL_RESERVED;
     gfx_draw_chamfer_rect_ex(c, bx, by, N_BOX, N_BOX, 4, 0, 4, 0,
                              reserved ? UI_DANGER
@@ -336,7 +351,7 @@ static void draw_cell(gfx_canvas_t *c, unsigned k)
     gfx_color_t ink;
     const char *tag = outputs_node_port_tag(k, &ink);
     gfx_text(c, r.x + N_PAD, r.y + N_TAG_Y, tag, OU_FONT_LABEL, ink, 1);
-    if (st == OUTPUTS_CELL_HELD || reserved) {
+    if (st == OUTPUTS_CELL_HELD || reserved || (on && on_s.port_sel)) {
         gfx_text(c, r.x + N_PAD, r.y + N_HOLD_Y, line, OU_FONT_LABEL,
                  reserved ? UI_DANGER : UI_TEXT, 1);
     }
@@ -346,9 +361,12 @@ static void draw_cell(gfx_canvas_t *c, unsigned k)
 static void draw_popup(gfx_canvas_t *c)
 {
     ui_choice_list(c, pop());
-    for (int i = 0; i < (int)OUTBIND_LIST_ROWS; ++i) {
-        ui_choice_row(c, outputs_node_row_rect(i), outputs_proto_name((uint8_t)i),
-                      &outbind_protos()[i] == chosen(),
+    for (int i = 0; i < ON_LIST_ROWS; ++i) {
+        const bool port = i == ON_ROW_PORT;
+        ui_choice_row(c, outputs_node_row_rect(i),
+                      port ? TR(OUT_PROG_PORT) : outputs_proto_name((uint8_t)i),
+                      port ? on_s.port_sel
+                           : !on_s.port_sel && &outbind_protos()[i] == chosen(),
                       on_s.hit == ON_HIT_POP && on_s.hit_index == i);
     }
 }

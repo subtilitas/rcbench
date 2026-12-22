@@ -13,6 +13,9 @@
  *
  * Cases:
  * - the_checks_refuse_in_their_order_and_name_the_port
+ * - a_run_needs_a_programming_port_and_live_a_slot
+ * - what_holds_the_pin_is_found_past_other_slots
+ * - each_reason_of_the_port_has_its_tag
  * - a_port_without_a_switch_needs_the_rail_alone
  * - the_readings_are_dashes_at_300ms_not_at_299
  * - the_sweep_floor_and_sync_across_boards
@@ -225,6 +228,147 @@ TEST_CASE(the_checks_refuse_in_their_order_and_name_the_port)
     ui_text_set_language(UI_LANG_DE);
     CHECK(has(servo_node_drive_refusal(3u, b, sizeof(b)), "MODUL S3"));
     ui_text_set_language(UI_LANG_EN);
+}
+
+/* A run's own check asks a programming port in place of the slot, and
+ * names what holds the pin instead; LIVE's names the programming port. */
+TEST_CASE(a_run_needs_a_programming_port_and_live_a_slot)
+{
+    char b[128];
+    screen_on(SERVO_FN_LIVE);
+    snap.have_prog = true;
+    snap.prog[LINK_PG_COUNT] = LINK_PG_PORTS_MAX;
+    for (uint8_t p = 0u; p < LINK_PG_PORTS_MAX; ++p) {
+        snap.prog[LINK_PG_REG(p, LINK_PG_PIN)] = LINK_PG_PIN_NONE;
+    }
+    servo_node_drive_set_snap(&snap, NOW);
+    CHECK_EQ(servo_node_drive_run_check(3u), SND_SLOT);
+    snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_THROTTLE;
+    servo_node_drive_set_snap(&snap, NOW);
+    CHECK_EQ(servo_node_drive_run_check(3u), SND_THROTTLE);
+    snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
+    snap.out[2u * LINK_OS_STRIDE + LINK_OS_DRIVER] = LINK_DRIVER_NONE;
+    servo_node_drive_set_snap(&snap, NOW);
+    CHECK_EQ(servo_node_drive_run_check(3u), SND_NO_PROG);
+    CHECK_EQ(servo_node_drive_check(3u), SND_NO_SLOT);
+    CHECK(!servo_node_drive_surfaces(true));
+    uint16_t *fn = &snap.prog[LINK_PG_FUNC(3u)];
+    snap.prog[LINK_PG_REG(3u, LINK_PG_PIN)] =
+        port_ref_node_gpio((uint8_t)OUTBIND_BOARD_RSN9, 3u);
+    snap.prog[LINK_PG_REG(3u, LINK_PG_MIN_US)] = 900u;
+    snap.prog[LINK_PG_REG(3u, LINK_PG_MAX_US)] = 2100u;
+    *fn = (uint16_t)LINK_PG_FN_NONE;
+    servo_node_drive_set_snap(&snap, NOW);
+    CHECK_EQ(servo_node_drive_run_check(3u), SND_PROG_NONE);
+    *fn = (uint16_t)LINK_PG_FN_DSHOT300;
+    servo_node_drive_set_snap(&snap, NOW);
+    CHECK_EQ(servo_node_drive_run_check(3u), SND_THROTTLE);
+    *fn = (uint16_t)LINK_PG_FN_SERVO_PWM;
+    servo_node_drive_set_snap(&snap, NOW);
+    CHECK_EQ(servo_node_drive_run_check(3u), SND_OK);
+    CHECK(servo_node_drive_run_refusal(3u, b, sizeof(b)) == NULL);
+    CHECK(servo_node_drive_surfaces(false));
+    snd_chan_t ch;
+    CHECK_EQ(servo_node_drive_run_chan(3u, &ch), SND_OK);
+    CHECK_EQ(ch.pport, 4u);
+    CHECK_EQ(ch.min_us, 900u);
+    CHECK_EQ(ch.max_us, 2100u);
+    CHECK_EQ(ch.rate_hz, 50u);
+    CHECK_EQ(servo_node_drive_check(3u), SND_PROG);
+    CHECK_STR_EQ(servo_node_target_arm_refusal(),
+                 "NODE S3: PROG PORT HOLDS ITS PIN, BIND SERVO PWM ON OUTPUTS");
+    /* A pin the IOmcu refused the port is not its. */
+    snap.prog[LINK_PG_FLAGS] = LINK_PG_F_REFUSED(3u);
+    servo_node_drive_set_snap(&snap, NOW);
+    CHECK_EQ(servo_node_drive_run_check(3u), SND_NO_PROG);
+    snap.prog[LINK_PG_FLAGS] = 0u;
+    /* The checks round the port are LIVE's. */
+    v.f.port_on = 0u;
+    push();
+    servo_node_drive_set_snap(&snap, NOW);
+    CHECK_EQ(servo_node_drive_run_check(3u), SND_PORT_OFF);
+    v.w.win.src = (uint32_t)RCNODE_SSRC_PASS << 4;
+    push();
+    CHECK_EQ(servo_node_drive_run_check(3u), SND_SOURCE);
+    CHECK(servo_node_drive_not_bench(3u));
+    CHECK(!servo_node_drive_not_bench(0u));
+    CHECK(!servo_node_drive_not_bench(10u));
+    /* The tap on PORT asks BENCH for the run, though LIVE's own reason is
+     * the port on the pin. */
+    CHECK_EQ(servo_node_drive_check(3u), SND_PROG);
+    CHECK(servo_node_drive_source(3u));
+    CHECK_EQ(servo_node_drive_take_source(), 0x0004u);
+    v.win_age_ms = SRV_WIN_STALE_MS;
+    push();
+    CHECK(!servo_node_drive_not_bench(3u));     /* no stream says so */
+    CHECK_EQ(servo_node_drive_run_check(3u), SND_NO_STREAM);
+    v.win_age_ms = 20u;
+    push();
+    snap.have_prog = false;
+    servo_node_drive_set_snap(&snap, NOW);
+    CHECK_EQ(servo_node_drive_run_check(3u), SND_NOT_READ);
+    CHECK_EQ(servo_node_drive_run_check(0u), SND_NO_PROG);
+    CHECK_EQ(servo_node_drive_run_check(10u), SND_NO_PROG);
+    /* Asked past the check: no output, no channel. */
+    snap.have_prog = true;
+    servo_node_drive_set_snap(&snap, NOW);
+    CHECK_EQ(servo_node_drive_run_chan(0u, &ch), SND_NO_PROG);
+    CHECK_EQ(servo_node_drive_run_chan(10u, &ch), SND_NO_PROG);
+    CHECK_EQ(ch.pport, 0u);
+    CHECK_EQ(servo_node_drive_chan(0u, &ch), SND_NO_SLOT);
+}
+
+/* The slot that holds the pin is found past others, and one whose channel
+ * is out of the bank's 16 still holds it.  A run's hold answers for its
+ * port on either question. */
+TEST_CASE(what_holds_the_pin_is_found_past_other_slots)
+{
+    screen_on(SERVO_FN_LIVE);
+    snap.have_prog = true;
+    snap.prog[LINK_PG_COUNT] = LINK_PG_PORTS_MAX;
+    for (uint8_t p = 0u; p < LINK_PG_PORTS_MAX; ++p) {
+        snap.prog[LINK_PG_REG(p, LINK_PG_PIN)] = LINK_PG_PIN_NONE;
+    }
+    snap.out[LINK_OS_DRIVER] = LINK_DRIVER_PWM;     /* slot 0 on S4 */
+    snap.out[LINK_OS_PIN] = port_ref_node_gpio((uint8_t)OUTBIND_BOARD_RSN9, 4u);
+    servo_node_drive_set_snap(&snap, NOW);
+    CHECK_EQ(servo_node_drive_run_check(3u), SND_SLOT);
+    snap.out[2u * LINK_OS_STRIDE + LINK_OS_RANGE] =
+        LINK_OS_RANGE_OF(LINK_OUT_CHANNELS_ALL, 1u);
+    servo_node_drive_set_snap(&snap, NOW);
+    CHECK_EQ(servo_node_drive_run_check(3u), SND_SLOT);
+    const snd_chan_t held = { .role = LINK_CC_ROLE_SURFACE, .min_us = 936u,
+                              .max_us = 2064u, .rate_hz = 50u, .pport = 2u };
+    servo_node_drive_hold(3u, &held);
+    snd_chan_t ch;
+    CHECK_EQ(servo_node_drive_chan(3u, &ch), SND_OK);
+    CHECK_EQ(ch.max_us, 2064u);
+    CHECK_EQ(servo_node_drive_run_chan(3u, NULL), SND_OK);
+    CHECK_EQ(servo_node_drive_run_chan(4u, NULL), SND_THROTTLE);   /* channel 0 */
+    servo_node_drive_hold(0u, NULL);
+}
+
+/* Every refusal of the port has its tag for the READY row; the rail's and
+ * the port switch's have none. */
+TEST_CASE(each_reason_of_the_port_has_its_tag)
+{
+    static const struct { snd_why_t why; const char *en, *de; } k[] = {
+        { SND_NO_SLOT, "NO SERVO PWM", "KEIN SERVO PWM" },
+        { SND_PROG, "HELD BY PROG PORT", "PROG-PORT BELEGT IHN" },
+        { SND_NO_PROG, "NO PROG PORT", "KEIN PROG-PORT" },
+        { SND_SLOT, "HELD BY AN OUTPUT", "AUSGANG BELEGT IHN" },
+        { SND_PROG_NONE, "FUNCTION NONE", "FUNKTION KEINE" },
+    };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        ui_text_set_language(UI_LANG_EN);
+        CHECK_STR_EQ(servo_node_drive_tag(k[i].why), k[i].en);
+        ui_text_set_language(UI_LANG_DE);
+        CHECK_STR_EQ(servo_node_drive_tag(k[i].why), k[i].de);
+    }
+    ui_text_set_language(UI_LANG_EN);
+    CHECK(servo_node_drive_tag(SND_OK) == NULL);
+    CHECK(servo_node_drive_tag(SND_RAIL_OFF) == NULL);
+    CHECK(servo_node_drive_tag(SND_PORT_OFF) == NULL);
 }
 
 TEST_CASE(a_port_without_a_switch_needs_the_rail_alone)
@@ -583,6 +727,9 @@ TEST_CASE(the_node_plot_time_base_is_the_stream_period)
 int main(void)
 {
     RUN(the_checks_refuse_in_their_order_and_name_the_port);
+    RUN(a_run_needs_a_programming_port_and_live_a_slot);
+    RUN(what_holds_the_pin_is_found_past_other_slots);
+    RUN(each_reason_of_the_port_has_its_tag);
     RUN(a_port_without_a_switch_needs_the_rail_alone);
     RUN(the_readings_are_dashes_at_300ms_not_at_299);
     RUN(the_sweep_floor_and_sync_across_boards);
