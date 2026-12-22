@@ -196,7 +196,7 @@ static void sbus_say(const uint16_t *raw, bool failsafe, bool lost, bool cut)
 static void sumd_say(const uint16_t *word, unsigned n)
 {
     sumd_frame_t f;
-    uint8_t b[SUMD_FRAME_MAX];
+    uint8_t b[SUMD_FRAME_MAX] = { 0u };
 
     memset(&f, 0, sizeof(f));
     f.n = (uint8_t)n;
@@ -438,7 +438,7 @@ TEST_CASE(each_state_of_the_iomcu_shows_its_word_and_no_pulse)
 
 TEST_CASE(the_endpoints_are_read_while_the_list_is_shown_and_enable_reads_1)
 {
-    uint16_t raw[SBUS_CHANNELS] = { 0u };
+    static const uint16_t raw[SBUS_CHANNELS] = { 0u };
 
     fresh(RXBUS_SBUS, 0u);
     both(700u);
