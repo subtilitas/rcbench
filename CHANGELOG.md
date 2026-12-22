@@ -6,6 +6,14 @@ history is in git.
 
 ## Unreleased
 
+- [Problems and solutions](docs/Problems.md): 44 entries in English and German, in the order in
+  which a builder meets them. Each names what the panel shows or what is seen on the bench, the
+  cause and the steps to take.
+- Home, the sidebar and the READMEs lead to Build, Use and Develop and link the web help.
+  `check_docs.py` fails when Home does not link every page of its language.
+- README, Manifest, Building, `STATUS.md`, `SECURITY.md`, the hardware pages and the help name
+  the receiver buses, the balance node, the five node images, the C6 image and the board
+  numbers as they are. The help's menu page says when RECEIVER and BALANCE lose SIMULATED.
 - LIMIT RUN and RUDDER AUTO move the servo by a ramp, the larger half of PULSE
   MIN to MAX in 1.0s and at most 500us in 1.0s (350us on HELI TAIL 760, 100us on
   NARROW 760), on the

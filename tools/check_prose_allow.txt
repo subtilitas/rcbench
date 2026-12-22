@@ -21,6 +21,7 @@ README.md: stale-esp32s3: release is 0.22.1. An ESP32-S3 panel is offered
 README.md: stale-esp32s3: Releases up to 0.22.1 run on the ESP32-S3 panel
 README-de.md: stale-esp32s3: Bis 0.22 verwendet es die 7-Zoll-Displayplatine mit ESP32-S3
 README-de.md: stale-esp32s3: (ESP32-S3-Touch-LCD-7, 800 x 480 Pixel).
+SECURITY.md: stale-esp32s3: 0.22 is the last release line of the ESP32-S3 panel
 README-de.md: stale-esp32s3: 0.22 ist die letzte Release-Linie für das ESP32-S3-Panel
 README-de.md: stale-esp32s3: Release ist 0.22.1. Einem ESP32-S3-Panel
 README-de.md: stale-esp32s3: Releases bis 0.22.1 laufen auf dem ESP32-S3-Panel
