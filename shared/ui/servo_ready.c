@@ -290,6 +290,14 @@ const char *ready_tag(const char *why, char *buf, size_t n)
                                : ui_tr((ui_text_id_t)t->full);
         if (t->src == (uint8_t)RDY_TXT_LINE ? line_of(full, why)
                                             : why == full) {
+            if (t->tag == TX_RDY_TAG_RX_FED) {
+                /* The output the receiver drives opens the line. */
+                char out[8];
+                snprintf(out, sizeof(out), "%.*s",
+                         (int)strcspn(why, " "), why);
+                snprintf(buf, n, TR(RDY_TAG_RX_FED), out);
+                return buf;
+            }
             snprintf(buf, n, "%s", ui_tr(t->tag));
             return buf;
         }

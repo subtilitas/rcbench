@@ -20,8 +20,8 @@ static bool fits(const char *t)
     return gfx_text_cells(t) <= READY_VALUE_CELLS;
 }
 
-/** @brief Format @p fmt filled in: `NODE S9` or `MODUL S9`, 65535. */
-static void fill(const char *fmt, char *b, size_t n)
+/** @brief Format @p fmt filled in: @p who, 65535. */
+static void fill(const char *fmt, const char *who, char *b, size_t n)
 {
     size_t at = 0u;
     for (; *fmt != '\0' && at + 12u < n; ++fmt) {
@@ -32,10 +32,7 @@ static void fill(const char *fmt, char *b, size_t n)
         ++fmt;
         at += (size_t)snprintf(b + at, n - at, "%s",
                                *fmt == '%' ? "%"
-                               : *fmt == 's'
-                                   ? (ui_text_language() == UI_LANG_DE
-                                          ? "MODUL S9" : "NODE S9")
-                                   : "65535");
+                               : *fmt == 's' ? who : "65535");
     }
     b[at] = '\0';
 }
@@ -80,16 +77,19 @@ TEST_CASE(every_node_and_receiver_line_has_a_tag_that_fits)
             if (!refuses(name)) {
                 continue;
             }
-            char line[160], tag[64];
-            const char *want = NULL;
-            fill(ui_tr((ui_text_id_t)id), line, sizeof(line));
+            char line[160], tag[64], want[64] = "";
+            /* A pass-through's output, else the node port. */
+            const char *who = id == (int)TX_RXP_SERVO_FED ? "OUT03"
+                              : lang == (int)UI_LANG_DE   ? "MODUL S9"
+                                                          : "NODE S9";
+            fill(ui_tr((ui_text_id_t)id), who, line, sizeof(line));
             for (size_t i = 0; i < n; ++i) {
                 if (k[i].src == (uint8_t)RDY_TXT_LINE && k[i].full == id) {
-                    want = ui_tr(k[i].tag);
+                    fill(ui_tr(k[i].tag), who, want, sizeof(want));
                 }
             }
             (void)ready_tag(line, tag, sizeof(tag));
-            if (want == NULL || strcmp(tag, want) != 0 || !fits(tag)) {
+            if (want[0] == '\0' || strcmp(tag, want) != 0 || !fits(tag)) {
                 T_FAIL("%s: \"%s\" shows \"%s\"", name, line, tag);
             }
             ++seen;
