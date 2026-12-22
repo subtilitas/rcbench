@@ -62,7 +62,7 @@ def test_no_required_job_waits_for_codecov():
 
 
 def test_the_coverage_check_is_the_same_on_every_event():
-    """A pull request that passes the check leaves main green."""
+    """A pull request that passes the check holds on main."""
     coverage = job("host-coverage")
     assert "github.event_name ==" not in coverage
     assert "$EVENT" not in coverage
@@ -82,14 +82,15 @@ def test_the_coverage_table_reaches_the_artifact_and_the_summary():
     assert "            coverage.json\n            coverage.md\n" in files
 
 
-@pytest.mark.parametrize("name, build", [("host-build", "build"),
-                                         ("host-sanitizers", "build-san")])
-def test_ctest_runs_the_whole_suite_in_parallel(name, build):
+@pytest.mark.parametrize("name, build, limit", [
+    ("host-build", "build", ""),
+    ("host-sanitizers", "build-san", "--timeout 240 ")])
+def test_ctest_runs_the_whole_suite_in_parallel(name, build, limit):
     """Every test, one job a processor."""
     text = re.sub(r"\s*\\\n\s*", " ", job(name))
     assert re.findall(r"^ *(ctest .*)$", text, re.M) == [
         f'ctest --test-dir test/host/{build} -j"$(nproc)" '
-        '--output-on-failure']
+        f'{limit}--output-on-failure']
 
 
 def test_the_frame_cost_job_holds_the_ceilings_in_one_call():

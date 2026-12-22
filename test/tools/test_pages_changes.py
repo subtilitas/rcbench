@@ -194,6 +194,12 @@ def test_a_pull_request_counts_from_the_merge_base(monkeypatch):
     (["shared/x.c", "tools/install_doxygen.sh"], True, False),
     (["shared/x.c", "docs/Building.md", ".github/workflows/ci.yml"],
      False, False),
+    (["flasher/x.ts", "test/host/fixtures/en.csv"], True, True),
+    (["test/host/fixtures/en.csv"], True, False),
+    (["firmware/iomcu/partitions.json"], True, False),
+    (["hardware/mechanical/models/pcb/x.step"], True, False),
+    (["shared/outputs/out_bind.c"], True, True),
+    (["README.md", "NOTICE"], False, False),
     (["Doxyfile.md"], False, False),
     ([], False, False),
 ])
@@ -239,19 +245,75 @@ def test_a_pull_request_has_no_path_filter():
 
 
 def test_the_path_lists_are_the_triggers_of_a_push():
-    """FULL_PATHS, API_PATHS and the C sources are what starts a push run.
+    """The three lists and the C sources are what starts a push run.
 
-    Every trigger path that is no source of the API reference starts the
-    configurator tests and the Playwright matrix; a path missing from
-    FULL_PATHS would skip them.
+    A trigger that is in no list and no source of the API reference would
+    skip the tests it stands for.  A list's entry that starts no push would
+    be tested on the pull request and not on main.
     """
     push = PAGES.split("  push:\n", 1)[1].split("  workflow_dispatch:", 1)[0]
     paths = [p.replace("/**", "/") for p in re.findall(r"- '([^']+)'", push)]
     sources = {"shared/", "protocols/", "firmware/panel/", "firmware/iomcu/",
                "firmware/dial/", "firmware/node/", "firmware/devota/",
                "testbench/touch-injector/core/"}
-    assert set(paths) == set(pc.FULL_PATHS) | set(pc.API_PATHS) | sources
-    assert len(paths) == len(set(paths))
+    lists = pc.FULL_PATHS + pc.PART_PATHS + pc.API_PATHS
+    assert set(paths) - set(lists) == sources
+    assert [entry for entry in lists if entry not in paths
+            and not pc.matches(entry, sources)] == []
+    assert len(paths) == len(set(paths)) and len(lists) == len(set(lists))
+
+
+def git_at(folder, *args):
+    """Run git in a folder with a fixed author."""
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t",
+                    "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false",
+                    *args], cwd=folder, check=True, capture_output=True)
+
+
+@pytest.fixture
+def clone(tmp_path, monkeypatch):
+    """A repository with a tagged release, as the current directory."""
+    (tmp_path / "configurator").mkdir()
+    (tmp_path / "configurator" / "package.json").write_text(
+        '{"version": "1.2.3"}')
+    (tmp_path / "a.txt").write_text("a\n")
+    git_at(tmp_path, "init", "-q")
+    git_at(tmp_path, "add", "-A")
+    git_at(tmp_path, "commit", "-qm", "a")
+    git_at(tmp_path, "tag", "v1.2.3")
+    git_at(tmp_path, "tag", "base")
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+@pytest.mark.parametrize("name, out", [
+    ("docs/img/B\u00fcgel \u6f22.png", "web=true\nfull=true\n"),
+    ("viewer/test/\u00e9 \"x\".csv", "web=true\nfull=true\n"),
+    ("test/host/fixtures/\u00fc.csv", "web=true\nfull=false\n"),
+    ("docs/\u00fc.md", "web=false\nfull=false\n"),
+])
+def test_a_name_outside_ascii_matches_its_folder(clone, capsys, name, out):
+    """Git quotes such a name unless it is asked for the bare one."""
+    path = clone / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("x\n", encoding="utf-8")
+    git_at(clone, "add", "-A")
+    git_at(clone, "commit", "-qm", "b")
+    assert pc.changed_paths("base", True) == [name]
+    assert pc.main(["--event", "pull_request", "--base", "base"]) == 0
+    assert capsys.readouterr().out == out
+
+
+@pytest.mark.parametrize("version", ['{"version": "1.2.4"}', "{}", "{"])
+def test_a_run_before_the_release_tag_is_full(clone, capsys, version):
+    """The data check reads the sources at HEAD until the tag exists."""
+    (clone / "a.txt").write_text("b\n")
+    git_at(clone, "commit", "-qam", "b")
+    assert pc.main(["--event", "pull_request", "--base", "base"]) == 0
+    assert capsys.readouterr().out == "web=false\nfull=false\n"
+    (clone / "configurator" / "package.json").write_text(version)
+    assert pc.main(["--event", "pull_request", "--base", "base"]) == 0
+    assert capsys.readouterr().out == "web=true\nfull=true\n"
 
 
 # --- the check "Web apps" ---------------------------------------------------

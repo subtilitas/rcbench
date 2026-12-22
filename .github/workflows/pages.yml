@@ -8,7 +8,9 @@ name: Configurator
 #   work and whether it is a full one.  A pull request that changes no path
 #   of a web part skips every other job but web-apps.  A pull request or push
 #   that changes a path of FULL_PATHS (the configurator, the help and their
-#   inputs, this file) runs every job.
+#   inputs, this file) runs every job.  One that changes a file another web
+#   part reads (PART_PATHS) runs every job but core, smoke, matrix and the
+#   checks of build.
 #   One that changes only the sources of the API reference (the C sources,
 #   the Doxyfile, tools/install_doxygen.sh) skips core, smoke, matrix and
 #   the checks of build: it builds the configurator page as it stands, the
@@ -128,6 +130,15 @@ on:
       - 'test/tools/test_inlay_catalogue.py'
       - 'test/tools/test_inlay_assembly_stl.py'
       - 'privacy/**'
+      # What the web tests and checks read or run outside those folders.
+      # Entries under a folder of the list below are not repeated here.
+      - 'test/host/fixtures/**'
+      - 'hardware/mechanical/models/**'
+      - 'tools/check_privacy_page.py'
+      - 'tools/gen_log_presets.py'
+      - 'tools/release_kind.py'
+      - 'tools/pages_changes.py'
+      - 'test/tools/conftest.py'
       # The sources of the API reference.  A pull request that changes them
       # runs Doxygen in ci.yml; main publishes the reference again.
       - 'Doxyfile'
