@@ -456,3 +456,16 @@ bool rio_snap_fresh(const rio_snap_t *s, uint32_t now_ms)
     return s != NULL && s->complete
            && (uint32_t)(now_ms - s->at_ms) < RIO_SNAP_STALE_MS;
 }
+
+uint8_t rio_snap_pport(const rio_snap_t *s, uint8_t gpio)
+{
+    for (uint8_t p = 0u; s != NULL && s->have_prog && p < LINK_PG_PORTS_MAX;
+         ++p) {
+        if (p < s->prog[LINK_PG_COUNT]
+            && (s->prog[LINK_PG_FLAGS] & LINK_PG_F_REFUSED(p)) == 0u
+            && s->prog[LINK_PG_REG(p, LINK_PG_PIN)] == gpio) {
+            return p;
+        }
+    }
+    return RIO_NO_PPORT;
+}

@@ -12,6 +12,8 @@
 #include "out_bind.h"
 #include "port_ref.h"
 
+_Static_assert(RIO_PROG_NO_PORT == RIO_NO_PPORT, "one value for no port");
+
 void rio_prog_init(rio_prog_t *p)
 {
     if (p == NULL) {
@@ -57,12 +59,7 @@ uint8_t rio_prog_port_of(const rio_snap_t *s, uint8_t board, unsigned k)
     if (gpio == PORT_REF_NO_GPIO) {
         return RIO_PROG_NO_PORT;
     }
-    for (uint8_t port = 0u; port < LINK_PG_PORTS_MAX; ++port) {
-        if (snap_pin(s, port) == gpio) {
-            return port;
-        }
-    }
-    return RIO_PROG_NO_PORT;
+    return rio_snap_pport(s, gpio);
 }
 
 /**

@@ -1090,7 +1090,15 @@ when SERVO's target is a node port. The node's IOmcu runs the session on
 its programming port whose PIN is that port's GPIO (board 4: S1 to S9 =
 GPIO 20, 16, 18, 24, 22, 26, 28, 30, 32), as the snapshot's PROG page
 reads it. The panel never writes a PIN for a session: a PIN is kept in
-the IOmcu's flash, and it is set on the node's OUTPUTS. A second KST
+the IOmcu's flash, and it is set on the node's OUTPUTS, entry `PROG PORT`
+([Screens](Screens.md#two-boards-the-servo-node)). SERVO's LIMIT RUN and
+RUDDER AUTO take their pulses from the same port
+(`shared/ui/rio_pulse.c`): PROG's range, CMD and PWM bit, written through the
+tunnel, the port's PWM bit on from the set-up before the ARM to the run's
+end. While the pulse is driven no programmer exchange and no snapshot pass
+runs. A PWM bit the snapshot shows with the node SAFE and no run is
+switched off. No SRV_CMD goes for such a run, and neither the node nor its
+IOmcu needs a page or a protocol version for it past PROG itself. A second KST
 link module and a second HITEC link module run on `rio`
 (`shared/ui/rio_prog.c`, `firmware/panel/main/panel_rio_prog.c`); the
 local programmers on the control task are not touched. The screens' own
@@ -1189,7 +1197,7 @@ through the bench's one state when a screen comes to need the tunnel
 | Screen | Needs the tunnel |
 | --- | --- |
 | OUTPUTS | with the servo node on and linked: the board switch and the node's bindings |
-| SERVO's LIVE, SWEEP, RUDDER, TEST, LIMIT RUN, RUDDER AUTO, KST and HITEC | with SERVO's target on a node port: ARM and START check the node's OUTPUTS and CHAN_CFG |
+| SERVO's LIVE, SWEEP, RUDDER, TEST, LIMIT RUN, RUDDER AUTO, KST and HITEC | with SERVO's target on a node port: ARM and START check the node's OUTPUTS and CHAN_CFG, for LIMIT RUN and RUDDER AUTO its PROG |
 | SERVO NODE | on its TEST and BUS tabs: START and READ ALL 9 check the node's pages |
 | MOTOR's ESC wire and YGE programmers | while open with the node on: the node ports they offer are read through the tunnel, so no port needs to be picked first |
 

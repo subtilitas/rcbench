@@ -5,7 +5,9 @@
  *
  * The service runs every pass of the `rio` task (10ms): the commands the
  * control task queued, one pass of each node half (rio_prog_pass(), then
- * rio_esc_pass()), and the publications under a lock.  Its exchanges
+ * rio_esc_pass()), the run's pulse on a programming port
+ * (rio_pulse_pass()), and the publications under a lock.  While that pulse
+ * drives, the halves exchange nothing and no session starts.  Its exchanges
  * block the task for a tunnel job each, 30 to 100ms over the radio.
  *
  * SPDX-License-Identifier: MIT
@@ -51,9 +53,13 @@ static rio_prog_t     s_rp;      /**< the servo node half, `rio`'s own */
 static rio_esc_t      s_re;      /**< the ESC node half, `rio`'s own */
 static rio_esc_pub_t  s_epub;    /**< its publication */
 static rio_esc_pub_t  s_enext;   /**< `rio`'s before it goes */
+static rio_pulse_t    s_ru;      /**< the run's pulse, `rio`'s own */
 static QueueHandle_t  s_q;       /**< control task -> `rio` */
 static portMUX_TYPE   s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards s_pub */
 static rio_prog_pub_t s_pub;     /**< the publication */
+static rio_pulse_ask_t s_ask;    /**< the node session's ask, `blec`'s */
+static uint32_t       s_ask_seq; /**< the ask s_ask_st is of */
+static uint8_t        s_ask_st;  /**< rio_pulse_st_t of it */
 static rio_prog_pub_t s_next;    /**< `rio`'s publication before it goes */
 static rprog_msg_t    s_msg;     /**< `rio`'s command taken, off its stack */
 static atomic_uint    s_k;       /**< the target's node port */
@@ -67,7 +73,9 @@ static atomic_bool    s_armed;   /**< its own outputs ARMED */
 static atomic_bool    s_held;    /**< a session of any programmer holds a
                                       node port */
 static atomic_bool    s_servo_held; /**< a KST or HITEC session holds one */
-static atomic_uint    s_errors;  /**< rio_prog_errors() + rio_esc_errors() */
+static atomic_uint    s_errors;  /**< rio_prog_errors() + rio_esc_errors()
+                                      + rio_pulse_errors() */
+static atomic_uint    s_run_errors; /**< rio_pulse_errors() */
 static atomic_uint    s_esc_k;   /**< ESC wire's node port */
 static atomic_uint    s_yge_k;   /**< YGE's node port */
 static atomic_uint    s_bec;     /**< node ports a BEC feeds */
@@ -97,6 +105,22 @@ static void bench_now(uint32_t now, rio_prog_in_t *out)
 }
 
 /**
+ * @brief What the node session asks of its programming port, now.
+ * @param in The servo half's.  @param out Receives it.
+ */
+static void pulse_now(const rio_prog_in_t *in, rio_pulse_in_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    taskENTER_CRITICAL(&s_mux);
+    out->ask = s_ask;
+    taskEXIT_CRITICAL(&s_mux);
+    out->board = in->board;
+    out->node_safe = !in->node_armed;
+    out->stopped = in->stopped;
+    out->now = in->now;
+}
+
+/**
  * @brief What the other tasks say to the ESC node half, now.
  * @param in  The servo half's.  @param out Receives it.
  */
@@ -121,11 +145,12 @@ static void esc_now(const rio_prog_in_t *in, rio_esc_in_t *out)
  * @param r   The context.
  * @param in  What the other tasks say to the servo half.
  * @param ein And to the ESC half.
+ * @param run A run's pulse drives a node port: no session starts.
  */
-static void command(rio_t *r, rio_prog_in_t *in, rio_esc_in_t *ein)
+static void command(rio_t *r, rio_prog_in_t *in, rio_esc_in_t *ein, bool run)
 {
-    in->ext_held = rio_esc_held(&s_re);
-    ein->ext_held = rio_prog_held(&s_rp);
+    in->ext_held = rio_esc_held(&s_re) || run;
+    ein->ext_held = rio_prog_held(&s_rp) || run;
     switch (s_msg.kind) {
     case RPROG_HITEC:
         if (s_msg.busy) {
@@ -169,23 +194,44 @@ static void service(void *ctx, rio_t *r, uint32_t now)
     (void)ctx;
     static rio_prog_in_t in;    /* `rio` only: off its stack */
     static rio_esc_in_t  ein;
+    static rio_pulse_in_t pin;
     bench_now(now, &in);
     esc_now(&in, &ein);
+    pulse_now(&in, &pin);
+    const bool run = rio_pulse_driving(&s_ru, &pin);
     /* One session on the node at a time, whichever programmer. */
     while (xQueueReceive(s_q, &s_msg, 0) == pdTRUE) {
-        command(r, &in, &ein);
+        command(r, &in, &ein, run);
     }
-    const uint32_t errs = rio_prog_errors(&s_rp) + rio_esc_errors(&s_re);
-    in.ext_held = rio_esc_held(&s_re);
+    const uint32_t errs = rio_prog_errors(&s_rp) + rio_esc_errors(&s_re)
+                          + rio_pulse_errors(&s_ru);
+    in.ext_held = rio_esc_held(&s_re) || run;
+    ein.ext_held = rio_prog_held(&s_rp) || run;
+    const uint8_t k = in.k, esc_k = ein.esc_k, yge_k = ein.yge_k;
+    if (run) {
+        /* No target, no traffic: the port's commands have the tunnel. */
+        in.k = 0u;
+        ein.esc_k = 0u;
+        ein.yge_k = 0u;
+    }
     rio_prog_pass(&s_rp, r, &in);
-    ein.ext_held = rio_prog_held(&s_rp);
+    ein.ext_held = rio_prog_held(&s_rp) || run;
     rio_esc_pass(&s_re, r, &ein);
-    const uint32_t now_errs = rio_prog_errors(&s_rp) + rio_esc_errors(&s_re);
+    in.k = k;
+    ein.esc_k = esc_k;
+    ein.yge_k = yge_k;
+    /* The ask and the clock again: the halves' exchanges took their time. */
+    bench_now(r->tun.now_ms(r->tun.ctx), &in);
+    pulse_now(&in, &pin);
+    rio_pulse_pass(&s_ru, r, &pin);
+    const uint32_t now_errs = rio_prog_errors(&s_rp) + rio_esc_errors(&s_re)
+                              + rio_pulse_errors(&s_ru);
     if (now_errs != errs) {
         ESP_LOGW(TAG, "node session ended: %u errors", (unsigned)now_errs);
     }
-    in.ext_held = rio_esc_held(&s_re);
-    ein.ext_held = rio_prog_held(&s_rp);
+    const bool drives = rio_pulse_driving(&s_ru, &pin);
+    in.ext_held = rio_esc_held(&s_re) || drives;
+    ein.ext_held = rio_prog_held(&s_rp) || drives;
     rio_prog_publish(&s_rp, r, &in, &s_next);
     rio_esc_publish(&s_re, r, &ein, &s_enext);
     atomic_store(&s_servo_held, s_next.held);
@@ -197,8 +243,11 @@ static void service(void *ctx, rio_t *r, uint32_t now)
     atomic_store(&s_esc_nb, s_enext.esc_not_back);
     atomic_store(&s_yge_nb_k, (unsigned)s_enext.yge_nb_k);
     atomic_store(&s_yge_nb, s_enext.yge_not_back);
-    atomic_store(&s_errors, s_next.errors + s_enext.errors);
+    atomic_store(&s_errors, now_errs);
+    atomic_store(&s_run_errors, rio_pulse_errors(&s_ru));
     taskENTER_CRITICAL(&s_mux);
+    s_ask_seq = pin.ask.seq;
+    s_ask_st = rio_pulse_state(&s_ru, pin.ask.seq);
     s_pub = s_next;
     s_epub = s_enext;
     taskEXIT_CRITICAL(&s_mux);
@@ -222,6 +271,7 @@ void panel_rio_prog_start(void)
 {
     rio_prog_init(&s_rp);
     rio_esc_init(&s_re);
+    rio_pulse_init(&s_ru);
     rio_prog_on_claim(&s_rp, claim, NULL);
     rio_esc_on_claim(&s_re, claim, NULL);
     s_pub.pport = RIO_PROG_NO_PORT;
@@ -241,6 +291,27 @@ void panel_rio_prog_node(uint8_t k, uint8_t board, bool node_armed,
     atomic_store(&s_k, (unsigned)k);
     atomic_store(&s_board, (unsigned)board);
     atomic_store(&s_node_armed, node_armed);
+}
+
+void panel_rio_prog_pulse(const rio_pulse_ask_t *ask)
+{
+    taskENTER_CRITICAL(&s_mux);
+    s_ask = *ask;
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+uint8_t panel_rio_prog_pulse_state(uint32_t *seq)
+{
+    taskENTER_CRITICAL(&s_mux);
+    const uint8_t st = s_ask_st;
+    *seq = s_ask_seq;
+    taskEXIT_CRITICAL(&s_mux);
+    return st;
+}
+
+uint32_t panel_rio_prog_pulse_errors(void)
+{
+    return (uint32_t)atomic_load(&s_run_errors);
 }
 
 void panel_rio_prog_bench(uint32_t stops, bool stopped, bool armed)

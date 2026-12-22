@@ -1387,5 +1387,19 @@ rcbench_suite(servo_node_limrun)
 rcbench_suite(servo_node_runs)
 target_include_directories(test_servo_node_runs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+# The run's pulse on the node's programming port.
+rcbench_suite(rio_pulse)
+target_sources(test_rio_pulse PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+target_include_directories(test_rio_pulse PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# LIMIT RUN and RUDDER AUTO on a node set up through the writes OUTPUTS makes.
+rcbench_suite(servo_node_start)
+target_sources(test_servo_node_start PRIVATE
+    node_ble_far.c
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+target_include_directories(test_servo_node_start PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 target_include_directories(test_servo_node_drive PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")

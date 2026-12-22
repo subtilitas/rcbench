@@ -339,6 +339,7 @@ TRACKED = [
     "shared/ui/rio.c",
     "shared/ui/rio_bind.c",
     "shared/ui/rio_prog.c",
+    "shared/ui/rio_pulse.c",
     "shared/ui/prog_node.c",
     "shared/ui/rio_esc.c",
     "shared/ui/esc_wire_node.c",

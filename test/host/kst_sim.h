@@ -340,12 +340,12 @@ static inline unsigned sim_read_frame(const kst_frame_t *frame, uint8_t *bits,
 static inline unsigned sim_bits(const uint8_t *bits, unsigned from,
                                 unsigned count)
 {
-    unsigned v = 0;
+    unsigned value = 0;
 
     for (unsigned i = 0; i < count; ++i) {
-        v = (v << 1) | bits[from + i];
+        value = (value << 1) | bits[from + i];
     }
-    return v;
+    return value;
 }
 
 static inline void sim_store(sim_t *sim, unsigned reg, unsigned value)
