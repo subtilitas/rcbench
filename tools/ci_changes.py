@@ -279,14 +279,13 @@ def join(needs: dict) -> list[str]:
         One line per job that did not end as it has to.
     """
     changes = needs.get("changes", {})
-    known = changes.get("result") == "success"
     out = []
     for name, job in sorted(needs.items()):
         result = job.get("result")
         if result == "success":
             continue
         unchanged = (changes.get("outputs") or {}).get(name) == "false"
-        if (result == "skipped" and name in AREAS and known and unchanged):
+        if result == "skipped" and name in AREAS and unchanged:
             continue
         out.append(f"{name} ended as {result}")
     if "changes" not in needs:
