@@ -717,7 +717,7 @@ A C6-1.47 node in use, on the firmware it has:
 
 | Part | Behavior |
 | --- | --- |
-| the power role and the angle role | bound and read as before; NODE ROLE switches between the two |
+| the power role and the angle role | bound and read; NODE ROLE switches between the two |
 | UPDATES, POWER NODE's row | `NO FIRMWARE`; a tap reads `This release has no firmware for this device.` |
 | an update file of another board | refused by the panel before the first byte and by the node |
 | the web flasher's board check | `another device: C6-1.47 node (discontinued)` |

@@ -94,7 +94,7 @@ test('on a phone: setup, chips, tap and drag, zoom, sheet, checks, export', asyn
   await page.locator('#in-l').fill('220');
   await page.locator('#in-h').fill('70');
   expect(await noSideScroll()).toBe(true);
-  for (const [kind, n] of [['bench', 1], ['balance_node', 2], ['rect', 1]] as const) {
+  for (const [kind, n] of [['bench', 1], ['balance_sensor', 2], ['rect', 1]] as const) {
     const plus = page.locator(`#catalogue li[data-kind="${kind}"] button[data-d="1"]`);
     for (let i = 0; i < n; i++) await plus.tap();
   }

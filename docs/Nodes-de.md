@@ -751,7 +751,7 @@ Ein C6-1.47-Modul im Einsatz, mit der Firmware, die es hat:
 
 | Teil | Verhalten |
 | --- | --- |
-| die Rollen POWER und ANGLE | gebunden und gelesen wie zuvor; MODULROLLE wechselt zwischen den beiden |
+| die Rollen POWER und ANGLE | gebunden und gelesen; MODULROLLE wechselt zwischen den beiden |
 | UPDATES, die Zeile des Leistungsmoduls | `KEINE FIRMWARE`; ein Tippen zeigt `Dieses Release enthält keine Firmware für dieses Gerät.` |
 | eine Update-Datei eines anderen Boards | vom Panel vor dem ersten Byte und vom Modul abgelehnt |
 | die Board-Prüfung des Web-Flashers | `die Firmware eines anderen Geräts: C6-1.47-Modul (eingestellt)` |
