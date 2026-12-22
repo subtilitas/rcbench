@@ -186,7 +186,8 @@ def test_a_join_of_image_jobs_asks_the_path_table(name):
     text = job(name)
     assert "changes" in needs_of(name)
     assert "NEEDS: ${{ toJSON(needs) }}" in text
-    assert "        run: |\n          python3 tools/ci_changes.py --join\n" in text
+    assert ("        run: |\n"
+            "          python3 tools/ci_changes.py --join\n") in text
 
 
 def test_the_image_jobs_are_the_areas_of_the_path_table():
