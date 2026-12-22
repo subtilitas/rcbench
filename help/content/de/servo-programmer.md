@@ -101,7 +101,7 @@ KST- und Chaservo-Servos öffnen den Programmiermodus nach dem Einschalten. Gesc
 | VERLASSEN nach einem Schreibvorgang | Ausgang 1s aus, dann ein; Leitung 1s Low, danach PWM. | PWM; die geschriebenen Werte gelten nach Aus- und Einschalten der Servoversorgung. |
 | VERLASSEN ohne Schreibvorgang | PWM nach WARTEZEIT VOR PWM; Versorgung unverändert. | ebenso |
 
-Bei ausgeschaltetem Ausgang schaltet VERBINDEN ihn ein und öffnet den Programmiermodus. ABBRECHEN oder STOP während der 1s langen Aus-Phase lässt ihn ausgeschaltet: `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.`
+Bei ausgeschaltetem Ausgang schaltet VERBINDEN ihn ein und öffnet den Programmiermodus. ABBRECHEN oder STOP während der 1s langen Aus-Phase lässt ihn ausgeschaltet: `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.` Die Zeile nennt PROG 5V oder die Schiene des Servomoduls, wo der Port daran hängt.
 
 ![VERBINDEN mit eingeschaltetem Ausgang](view:servo-kst-supply-on)
 ![Die 1s aus](view:servo-kst-cycling)
@@ -248,7 +248,7 @@ Bei Verbindungsverlust, Platinenneustart, ABBRECHEN, Stopp oder ausbleibendem Er
 
 VERLASSEN oder das Home-Feld im Programmiermodus öffnet PROGRAMMIERMODUS VERLASSEN. Bei Rückkehr zu Servo-PWM kann sich das Servo bewegen. Nach einem Schreibvorgang mit PD mini kündigt die Seite zuerst einen Versorgungszyklus mit 1s Aus-Zeit an. Ohne PD mini nennt sie den nötigen manuellen Versorgungszyklus. Ohne Schreibvorgang bleibt die Versorgung unverändert.
 
-Halte 2s HALTEN ZUM VERLASSEN für 2s. Der Port hält die Leitung für WARTEZEIT VOR PWM auf Low und gibt den Pin dann an den Tester zurück. Das Verlassen der Seite KST führt diesen Vorgang nicht aus: Die Sitzung behält den Port, und jede andere SERVO-Seite öffnet bis VERLASSEN wieder KST. Innerhalb der Servoprogrammierung schließt Home zuerst offene Tastenfelder, Listen, Warnungen oder Tastaturen.
+Halte 2s HALTEN ZUM VERLASSEN für 2s. Der Port hält die Leitung für WARTEZEIT VOR PWM auf Low und gibt den Pin dann an den Tester zurück. Das Verlassen von SERVO bricht ein laufendes VERBINDEN mit seinem Lesen ab, gibt den Port frei und schaltet die davon eingeschaltete Versorgung aus. Das Verlassen der Seite KST führt diesen Vorgang nicht aus: Die Sitzung behält den Port, und jede andere SERVO-Seite öffnet bis VERLASSEN wieder KST. Innerhalb der Servoprogrammierung schließt Home zuerst offene Tastenfelder, Listen, Warnungen oder Tastaturen.
 
 ![VERLASSEN mit ungeschriebenen Änderungen](view:servo-kst-leave)
 

@@ -573,7 +573,12 @@ set up through OUTPUTS' and PROG's own writes, both runs from START to their end
 S9 through the programming port, a pin given to one owner in either order, the pin quiet after
 a STOP, a lost link, a command cut or refused, a port not set up and a servo without a
 programmer (`test_servo_node_start`), the run's pulse on the programming port, its set-up, the
-command every 100ms, 400ms without one an error and 399ms none (`test_rio_pulse`); one
+command every 100ms, 400ms without one an error and 399ms none (`test_rio_pulse`); a run on a
+node slot whose link carries KEEPALIVEs and no command, or lost its bond, ended as an error at
+450ms, before the servo leaves its position at 500ms, at 4000ms with the servo at its rest, no
+command sent after it; writes of 149ms, of 85ms with another write between, and one disturbance
+within the node's 300ms ending nothing (`test_servo_node_gap`); SERVO NODE's TEST through the
+controller with 1 to 9 ports on links of 5 to 145ms a write (`test_srvn_test_link`); one
 hold per run: a second ARM inside the run taking no card, an ARM after the run's end, a STOP,
 a latch, the link, the IOmcu, another central or other roles needing the card again, 29999ms
 of SAFE keeping the grant and 30000ms ending it (`test_node_srv_grant`), the run's ARMs as
@@ -2546,7 +2551,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 998 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1003 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2562,7 +2567,7 @@ The host suite is 998 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_keypad_rows_kst`, `test_pinlist`, `test_bench`, `test_supply`, `test_supply_screen`, `test_supply_stop_fingers`,
 `test_supply_screen_tasks`, `test_supply_pdmini`, `test_supply_screen_home`,
 `test_supply_screen_draw`, `test_supply_layout`, `test_prog5v_box`, `test_prog5v_lost`,
-`test_prog5v_wire`, `test_prog5v_servo`, `test_prog5v_supply`, `test_prog5v_input`, `test_prog5v_input_hitec`, `test_pdmini`, `test_motor`,
+`test_prog5v_wire`, `test_prog5v_servo`, `test_prog5v_supply`, `test_prog5v_input`, `test_prog5v_input_hitec`, `test_prog5v_leave`, `test_prog5v_leave_hitec`, `test_pdmini`, `test_motor`,
 `test_motor_draw`, `test_motor_throttle`, `test_motor_arm`, `test_motor_workbench`,
 `test_motor_program`, `test_motor_layout`, `test_motor_logname`, `test_value_state`, `test_servo`,
 `test_servo_knob`, `test_servo_two_drags`, `test_servo_two_drags_sweep`, `test_servo_drag`, `test_servo_repaint`, `test_repaint_parts`,
@@ -2571,7 +2576,8 @@ The host suite is 998 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_target`,
 `test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,
 `test_servo_node_drive`, `test_servo_node_steps`, `test_servo_node_limrun`,
-`test_servo_node_runs`, `test_servo_node_start`, `test_rio_pulse`,
+`test_servo_node_runs`, `test_servo_node_tags`, `test_servo_node_start`, `test_servo_node_gap`,
+`test_rio_pulse`,
 `test_servo_rail`, `test_servo_meter`, `test_servo_settings`, `test_servo_trim_keypad`,
 `test_servo_test_panel`, `test_servo_error_safe`, `test_servo_limit_panel`,
 `test_servo_workbench`, `test_servo_arm`, `test_arm_refused`, `test_safe_press`,
@@ -2681,7 +2687,7 @@ The host suite is 998 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_view_menu`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_grant`, `test_node_srv_bond`, `test_node_srv_bscr`, `test_node_srv_menu`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_pw`, `test_srv_win`, `test_log_node_cols`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_rio_prog`, `test_rio_prog_hitec`, `test_prog_node`, `test_rio_esc`, `test_rio_esc_yge`, `test_esc_wire_node`, `test_yge_panel_node`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_srvn_test`, `test_srvn_test_tab`, `test_srvn_test_ends`, `test_srvn_bus`, `test_srvn_bus_tab`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_srv_accept`, `test_srv_bond`, `test_srv_node_bond`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`, `test_srv_win_page`, `test_srv_thr`, `test_node_motor`, `test_motor_node_target`, `test_bench_pair_halts`, `test_rio_bind`, `test_outputs_node`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_view_menu`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_grant`, `test_node_srv_bond`, `test_node_srv_bscr`, `test_node_srv_menu`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_pw`, `test_srv_win`, `test_log_node_cols`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_rio_prog`, `test_rio_prog_hitec`, `test_prog_node`, `test_rio_esc`, `test_rio_esc_yge`, `test_esc_wire_node`, `test_yge_panel_node`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_srvn_test`, `test_srvn_test_tab`, `test_srvn_test_ends`, `test_srvn_test_link`, `test_srvn_bus`, `test_srvn_bus_tab`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_srv_accept`, `test_srv_bond`, `test_srv_node_bond`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`, `test_srv_win_page`, `test_srv_thr`, `test_node_motor`, `test_motor_node_target`, `test_bench_pair_halts`, `test_rio_bind`, `test_outputs_node`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -3334,12 +3340,12 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/motor_program_page.c` | 207 | 187 | 90.3% |
 | `shared/ui/motor_logname.c` | 226 | 217 | 96.0% |
 | `shared/ui/motor_guide.c` | 74 | 72 | 97.3% |
-| `shared/ui/supply_screen.c` | 598 | 585 | 97.8% |
+| `shared/ui/supply_screen.c` | 625 | 612 | 97.9% |
 | `shared/ui/supply_events.c` | 344 | 343 | 99.7% |
 | `shared/ui/supply_draw.c` | 418 | 399 | 95.5% |
 | `shared/ui/supply_settings.c` | 154 | 148 | 96.1% |
 | `shared/ui/supply_guide.c` | 81 | 81 | 100.0% |
-| `shared/ui/prog5v_box.c` | 288 | 288 | 100.0% |
+| `shared/ui/prog5v_box.c` | 348 | 348 | 100.0% |
 | `shared/ui/prog_choice.c` | 132 | 131 | 99.2% |
 | `shared/ui/ui_keypad.c` | 312 | 307 | 98.4% |
 | `shared/ui/ui_setting_keypad.c` | 138 | 135 | 97.8% |
@@ -3352,7 +3358,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/stop_hold.c` | 51 | 51 | 100.0% |
 | `shared/ui/ui_pinlist.c` | 62 | 62 | 100.0% |
 | `shared/ui/ui_board.c` | 94 | 93 | 98.9% |
-| `shared/ui/servo_screen.c` | 418 | 408 | 97.6% |
+| `shared/ui/servo_screen.c` | 424 | 414 | 97.6% |
 | `shared/ui/servo_screen_sweep.c` | 516 | 493 | 95.5% |
 | `shared/ui/servo_screen_link.c` | 489 | 479 | 98.0% |
 | `shared/ui/servo_screen_touch.c` | 313 | 307 | 98.1% |
@@ -3367,14 +3373,14 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/servo_limit_card.c` | 234 | 211 | 90.2% |
 | `shared/ui/servo_graph_key.c` | 100 | 97 | 97.0% |
 | `shared/ui/servo_limit_seam.c` | 92 | 88 | 95.7% |
-| `shared/ui/servo_workbench.c` | 183 | 179 | 97.8% |
+| `shared/ui/servo_workbench.c` | 186 | 184 | 98.9% |
 | `shared/ui/servo_rudder_panel.c` | 483 | 478 | 99.0% |
 | `shared/ui/servo_rudder_auto_panel.c` | 683 | 625 | 91.5% |
 | `shared/ui/servo_rudder_auto_ready.c` | 345 | 338 | 98.0% |
 | `shared/ui/servo_ready.c` | 564 | 548 | 97.2% |
 | `shared/ui/servo_power_view.c` | 103 | 97 | 94.2% |
 | `shared/ui/servo_prog_ready.c` | 273 | 268 | 98.2% |
-| `shared/ui/servo_drive_ready.c` | 539 | 514 | 95.4% |
+| `shared/ui/servo_drive_ready.c` | 539 | 516 | 95.7% |
 | `shared/ui/servo_rudder_flap.c` | 101 | 99 | 98.0% |
 | `shared/ui/servo_guide.c` | 306 | 301 | 98.4% |
 | `shared/ui/servo_fn.c` | 85 | 84 | 98.8% |
@@ -3391,10 +3397,10 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/sprog_draw.c` | 437 | 436 | 99.8% |
 | `shared/ui/sprog_page.c` | 88 | 88 | 100.0% |
 | `shared/ui/kst_panel.c` | 354 | 346 | 97.7% |
-| `shared/ui/kst_panel_text.c` | 196 | 196 | 100.0% |
+| `shared/ui/kst_panel_text.c` | 199 | 199 | 100.0% |
 | `shared/ui/kst_panel_warn.c` | 276 | 270 | 97.8% |
 | `shared/ui/kst_panel_edit.c` | 411 | 395 | 96.1% |
-| `shared/ui/kst_panel_touch.c` | 138 | 138 | 100.0% |
+| `shared/ui/kst_panel_touch.c` | 149 | 149 | 100.0% |
 | `shared/ui/kst_panel_run.c` | 161 | 155 | 96.3% |
 | `shared/ui/kst_panel_draw.c` | 353 | 348 | 98.6% |
 | `shared/ui/esc_wire_panel.c` | 569 | 540 | 94.9% |
@@ -3402,7 +3408,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/hitec_panel_text.c` | 512 | 509 | 99.4% |
 | `shared/ui/hitec_panel_edit.c` | 433 | 427 | 98.6% |
 | `shared/ui/hitec_panel_page.c` | 171 | 169 | 98.8% |
-| `shared/ui/hitec_panel_touch.c` | 163 | 160 | 98.2% |
+| `shared/ui/hitec_panel_touch.c` | 171 | 168 | 98.2% |
 | `shared/ui/hitec_panel_draw.c` | 240 | 239 | 99.6% |
 | `shared/ui/hitec_panel_file.c` | 237 | 236 | 99.6% |
 | `shared/ui/hitec_panel_run.c` | 107 | 107 | 100.0% |
@@ -3790,15 +3796,16 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/esc_wire_text.c` | 250 | 245 | 98.0% |
 | `shared/ui/esc_wire_help.c` | 21 | 21 | 100.0% |
 | `shared/bench/hitec_link.c` | 531 | 531 | 100.0% |
-| `shared/bench/hitec_prog.c` | 681 | 681 | 100.0% |
+| `shared/bench/hitec_prog.c` | 684 | 684 | 100.0% |
 | `shared/bench/hitec_prog_write.c` | 568 | 567 | 99.8% |
 | `shared/bench/hitec_prog_file.c` | 455 | 452 | 99.3% |
 | `shared/bench/hitec_prog_run.c` | 111 | 104 | 93.7% |
 | `shared/bench/hitec_move.c` | 371 | 363 | 97.8% |
+| `shared/bench/hitec_prog_end.c` | 23 | 23 | 100.0% |
 | `shared/bench/hitec_prog_unit.c` | 27 | 27 | 100.0% |
 | `shared/bench/hitec_card.c` | 278 | 277 | 99.6% |
 | `shared/bench/hitec_card_run.c` | 113 | 113 | 100.0% |
-| `shared/bench/kst_prog.c` | 1390 | 1367 | 98.3% |
+| `shared/bench/kst_prog.c` | 1443 | 1420 | 98.4% |
 | `shared/bench/kst_prog_card.c` | 313 | 306 | 97.8% |
 | `shared/bench/kst_prog_file.c` | 150 | 146 | 97.3% |
 | `shared/bench/kst_card.c` | 139 | 135 | 97.1% |
@@ -3981,7 +3988,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **151105** | **147471** | **97.6%** |
+| **total** | **151302** | **147672** | **97.6%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

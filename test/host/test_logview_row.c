@@ -6,7 +6,7 @@
  * The date is the FAT (File Allocation Table) stamp in the zone in force,
  * "2026-10-26 09:41"; a stamp of 1980, which FatFs writes for a clock that
  * was not set, and no stamp at all leave the date out.  A name of more than
- * LOG_VIEWER_NAME_CELLS (60) cells is cut to 58 and "..".  On screen the
+ * LOG_VIEWER_NAME_CELLS (60) cells keeps its start, ".." and its end.  On screen the
  * name ends before the date's box, the date stays in its 160px box and the
  * size in its 100px box at the row's end.
  *
@@ -187,8 +187,8 @@ TEST_CASE(a_1980_stamp_and_no_stamp_show_no_date)
 }
 
 /*
- * 60 cells of name stand whole beside the date; 61 and more are cut to 58
- * and "..", the cut never inside a character.
+ * 60 cells of name stand whole beside the date; 61 and more keep 29 cells
+ * of the start, ".." and 29 of the end, the cut never inside a character.
  */
 TEST_CASE(a_long_name_with_a_date_is_cut_to_60_cells)
 {
@@ -203,14 +203,17 @@ TEST_CASE(a_long_name_with_a_date_is_cut_to_60_cells)
     log_viewer_row_text(&f, &t);
     CHECK_STR_EQ(t.name, name);
     CHECK_STR_EQ(t.date, "2026-10-26 09:41");
-    /* 63 cells, the longest name the card's listing keeps: 58 and "..". */
+    /* 63 cells, the longest name the card's listing keeps. */
     memset(name, 'B', 59);
+    name[28] = 'S';
+    name[34] = 'E';
     memcpy(name + 59, ".CSV", 5);
     f = entry(name, 12u, T_0941);
     log_viewer_row_text(&f, &t);
     CHECK_EQ(gfx_text_cells(t.name), LOG_VIEWER_NAME_CELLS);
-    CHECK_EQ(strncmp(t.name, name, 58), 0);
-    CHECK_STR_EQ(t.name + 58, "..");
+    CHECK_EQ(strncmp(t.name, name, 29), 0);
+    CHECK_EQ(strncmp(t.name + 29, "..", 2), 0);
+    CHECK_STR_EQ(t.name + 31, name + 34);
     CHECK_STR_EQ(t.date, "2026-10-26 09:41");
     /* Two-byte characters count one cell each.  58 of ASCII and two "Ä",
      * 62 bytes: 60 cells, whole. */
@@ -219,15 +222,18 @@ TEST_CASE(a_long_name_with_a_date_is_cut_to_60_cells)
     f = entry(name, 12u, T_0941);
     log_viewer_row_text(&f, &t);
     CHECK_STR_EQ(t.name, name);
-    /* 56 of ASCII, two "Ä" and "DDD", 63 bytes and 61 cells: cut after
-     * the second "Ä", the 58th cell, and not inside it. */
-    memset(name, 'C', 56);
-    memcpy(name + 56, "\xC3\x84\xC3\x84" "DDD", 8);
+    /* 27 of ASCII, two "Ä" and 32 "D", 63 bytes and 61 cells: the start
+     * ends with the second "Ä", the 29th cell, and not inside it. */
+    memset(name, 'C', 27);
+    memcpy(name + 27, "\xC3\x84\xC3\x84", 4);
+    memset(name + 31, 'D', 32);
+    name[63] = '\0';
     f = entry(name, 12u, T_0941);
     log_viewer_row_text(&f, &t);
     CHECK_EQ(gfx_text_cells(t.name), LOG_VIEWER_NAME_CELLS);
-    CHECK_EQ(strncmp(t.name, name, 60), 0);
-    CHECK_STR_EQ(t.name + 60, "..");
+    CHECK_EQ(strncmp(t.name, name, 31), 0);
+    CHECK_EQ(strncmp(t.name + 31, "..", 2), 0);
+    CHECK_STR_EQ(t.name + 33, name + 34);
 }
 
 /* A folder: its date as any entry's, and FOLDER where a size stands. */

@@ -930,6 +930,13 @@ Dann CLOSE: der Port ist wieder in PWM, und die Meldung sagt
 gestoppten Port, bei ARMED und mit gesetztem STOP angenommen: den Neustart
 lehnt ein gestoppter Port ab, das CLOSE wird immer angenommen.
 
+Wird SERVO verlassen, während ein VERBINDEN läuft, das erste Lesen
+eingeschlossen, wird es abgebrochen und der Port geschlossen; der Ausgang
+des PD mini oder PROG 5V des Carriers geht sofort aus. Am Port eines
+Servomoduls und ohne schaltbare Versorgung folgt auf den Abbruch das
+VERLASSEN wie oben, und die Versorgung bleibt an. Eine offene Sitzung behält
+Port und Versorgung bis VERLASSEN.
+
 ![PROGRAMMIERMODUS VERLASSEN, D-Serie](img/de/servo-hitec-leave.png)
 ![PROGRAMMIERMODUS VERLASSEN, klassisch](img/de/servo-hitec-classic-leave.png)
 

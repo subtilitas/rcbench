@@ -6,6 +6,7 @@
 
 import { type Lang, t } from '../i18n.ts';
 import { shown } from '../reader/bytes.ts';
+import { nameHead } from '../reader/presets.ts';
 import { PATTERNS, fileWidth } from '../plot/draw.ts';
 import { type Run, differs } from '../runs.ts';
 
@@ -15,6 +16,39 @@ export interface LegendHooks { toggle: (k: number) => void; remove: (k: number) 
 export function legendName(r: Run): string {
   const i = r.info;
   return i.dut !== '' ? shown(i.dut + (i.note !== '' ? ` ${i.note}` : '')) : shown(r.name);
+}
+
+/** The most characters of a name's end that a narrow chip keeps. */
+const END_MAX = 12;
+
+/**
+ * A file's name in three: what a narrow chip keeps of its start, what it
+ * cuts, and the end it keeps, so that the files of a series stay apart.  A
+ * name that opens with a prefix of the logger and a run's number keeps
+ * `MOTOR042` and its last 4, the extension.  Any other name keeps its end from the last number before the
+ * extension on, `000.csv` of `limit run_000.csv`; without a number, or with
+ * one more than END_MAX characters from the end, its last 8.
+ */
+export function nameParts(name: string): [string, string, string] {
+  const run = nameHead(name);
+  if (run > 0) {
+    const end = Math.max(run, name.length - 4);
+    return [name.slice(0, run), name.slice(run, end), name.slice(end)];
+  }
+  const at = name.replace(/\.[^.]*$/, '').search(/\d+\D*$/);
+  const cut = at >= 0 && name.length - at <= END_MAX ? at : Math.max(0, name.length - 8);
+  return ['', name.slice(0, cut), name.slice(cut)];
+}
+
+/** Fill a chip's line with a file's name, cut in its middle where the chip is narrow, and `after` it. */
+function fillName(line: HTMLElement, name: string, after: string): void {
+  const [start, cut, end] = nameParts(name);
+  line.classList.add('file');
+  line.append(...[start, cut, end + after].map((text) => {
+    const s = document.createElement('span');
+    s.textContent = text;
+    return s;
+  }));
 }
 
 /** A 32 x 12px sample of file k's line. */
@@ -63,10 +97,11 @@ export function renderLegend(lang: Lang, box: HTMLElement, runs: readonly Run[],
     l1.append(num, swatch(colors[k]!, k));
     const name = document.createElement('span');
     name.className = 'l2 name';
-    name.textContent = legendName(r);
+    if (r.info.dut !== '') name.textContent = legendName(r);
+    else fillName(name, shown(r.name), '');
     const l2 = document.createElement('span');
     l2.className = 'l2';
-    l2.textContent = `${shown(r.name)}   ${r.visible ? values[k] ?? '' : t(lang, 'hidden')}`;
+    fillName(l2, shown(r.name), `   ${r.visible ? values[k] ?? '' : t(lang, 'hidden')}`);
     b.append(l1, name, l2);
     const un = k > 0 ? differs(runs[0]!, r) : [];
     if (un.length > 0) {

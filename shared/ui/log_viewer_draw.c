@@ -22,6 +22,7 @@
 #include "ui_tabs.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
+#include "ui_wrap.h"
 #include "wall_clock.h"
 
 #include "log_compare_int.h"
@@ -52,15 +53,7 @@ void log_viewer_row_text(const log_viewer_file_t *f, log_viewer_row_t *out)
     if (f == NULL) {
         return;
     }
-    /* Cut as FILES cuts a name: whole when it fits, else its first cells
-     * and "..", never inside a character. */
-    if (gfx_text_cells(f->name) <= LOG_VIEWER_NAME_CELLS) {
-        snprintf(out->name, sizeof(out->name), "%s", f->name);
-    } else {
-        const size_t keep = gfx_text_prefix(f->name,
-                                            LOG_VIEWER_NAME_CELLS - 2);
-        snprintf(out->name, sizeof(out->name), "%.*s..", (int)keep, f->name);
-    }
+    ui_name_cut(f->name, LOG_VIEWER_NAME_CELLS, out->name, sizeof(out->name));
     /* No stamp, or one FatFs made from an unset clock (any time in 1980,
      * wall_clock.h): no date, as the panel claims no date it lacks.  Else
      * the stamp in the zone SETUP holds, as FILES INFO writes it. */

@@ -117,7 +117,9 @@ figures read it. As on the panel (3.11.2 of the plan):
 - **Legend.** A chip a file: its number, a sample of its line, the servo's
   name and the run's note from the `info` cell (`MG90S greased`) or the
   file's name, then the file's name and the first lane's value at the
-  cursor. A tap switches the file off and on; a file that is off is dim
+  cursor. A chip too narrow for a file's name keeps the prefix, the number
+  and the extension of a run (`MOTOR042` and `.CSV`), and of any other name
+  the end from the last number on. A tap switches the file off and on; a file that is off is dim
   and leaves the scales. × removes it; with file 1 removed, file 2 is the
   reference. A chip names the conditions unlike file 1's: another meter,
   another angle source, a first `set` more than 0.1V apart (`mV` and `kV`

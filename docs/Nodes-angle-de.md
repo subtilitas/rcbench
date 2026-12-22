@@ -50,6 +50,33 @@ Ein Lauf, der das Modul liest, endet nach 300ms ohne Frame mit
 abschalten. Die Verbindung des Moduls ist nicht authentifiziert
 (`SECURITY.md`).
 
+### Die zwei Einstellungen der Achse
+
+Die Achse des Moduls gibt es zweimal, ab Werk jeweils X. Keine
+Einstellung setzt die andere:
+
+| Einstellung | Wo | Was sie liest |
+| --- | --- | --- |
+| die des Panels | SETUP > WIRELESS > WINKELMODUL > Modul-Achse | die Servoläufe, RUDER, RUDER AUTO, LIVE und die Berichte |
+| die des Moduls | SETUP > MONTAGE > MODULACHSE am Modul oder die Android-App | der große Winkel, der Balken und der Weg auf dem eigenen Bildschirm des Moduls |
+
+Das Modul sendet in jedem Frame beide Winkel. Ein Lauf liest also die
+Achse des Panels, egal was das Modul zeigt. Mit Y am Panel und X am Modul
+ist der Lauf richtig, und der Bildschirm des Moduls zeigt einen anderen
+Winkel. Das Panel warnt nicht davor: Es liest die Achse des Moduls nicht.
+
+Damit beide denselben Winkel zeigen, stelle die Achse längs des Scharniers
+an beiden Stellen ein:
+
+1. Am Panel: SETUP > WIRELESS > WINKELMODUL > Modul-Achse.
+2. Am Modul: SETUP > MONTAGE > MODULACHSE, derselbe Buchstabe.
+3. Tippe am Panel auf Nullpunkt; das setzt beide auf 0°. Bewege dann das
+   Ruder und vergleiche den großen Winkel des Moduls mit Winkel X oder
+   Winkel Y des Panels, je nach diesem Buchstaben.
+
+`-` im Modul-Vorzeichen des Panels kehrt nur den Winkel der Läufe um; der
+Bildschirm des Moduls behält sein Vorzeichen.
+
 ## Einstellungen und KALIBRIEREN von einer Zentrale
 
 Eine Zentrale, zuerst die Android-App, setzt NODE AXIS, ARC SCALE und die

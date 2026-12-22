@@ -26,6 +26,59 @@ history is in git.
 - RECEIVER: with an IOmcu before link 4.59 that drops records of SUMD or CRSF the
   line under LIVE reads `Frames are skipped. Update the IOmcu.` until 3000ms
   after the last one.
+- A file's name that does not fit keeps its number (`ui_name_cut()`). A name
+  that opens with a prefix of the logger and a number of three digits keeps
+  both, `MOTOR042..CSV`; any other name shows its start, `..` and its end, from the
+  name's last number on where that fits: the chips of LOGS'
+  COMPARE read `lim..000.csv`, `lim..001.csv` and `lim..002.csv` for a servo's
+  limit runs. The COMPARE panel and its list, TABLE's head row, the file
+  lists of LOGS and FILES and the KST programmer's lines shorten names the
+  same way. The browser log viewer's chips cut such a name in the same
+  places.
+- LIMIT RUN's result card names the servo node port the run used
+  (`NODE S1 GPIO 20`), also with another PORT chosen since; it named the
+  bench's own port. With a node port chosen, SERVO's line on the frame rate
+  names that port and its rate.
+- SERVO's READY rows show a tag of at most 20 cells for every reason on a
+  servo node port, of its programmer, its drive, its rail and SERVO NODE's
+  TEST, and of the receiver's pass-through: `NODE NOT SAFE`, `NEEDS 5.00V`.
+  They were cut after a word: `MODUL S1: DAS`. The PORT row with the pulse
+  off reads `PROG PORT 1 PWM OFF` in place of `PORT 1 GPIO 13 PWM`.
+  On a node port the PORT row names the port also with the panel's own pins
+  not read, and the node rail's row has the live dot only with the rail on;
+  in German it is named `MODULSCH.`, apart from the row SCHIENE.
+- LIMIT RUN, RUDDER AUTO and TEST read `WRITING REPORT` while the run's file
+  goes to the card, in place of `WRITING`, which stood under a search that
+  writes nothing to the servo.
+- Docs and web help: NODE AXIS is set on the panel for the runs and on the
+  angle node for its own screen; neither sets the other
+  ([The two axis settings](docs/Nodes-angle.md#the-two-axis-settings)).
+- Leaving SERVO switches off the rbmod carrier's PROG 5V and the PD mini's
+  output after a programmer's power cycle too: LIMIT RUN and RUDDER AUTO with
+  a KST/Chaservo or Hitec session, a session's CONNECT and LEAVE. An OFF read
+  while a port holds the supply no longer ends SERVO's ownership of it, and
+  a CONNECT that switches PROG 5V on makes it SERVO's. Left while an open
+  session holds the port, the OFF goes with the port's release; left in the
+  off time of a cycle, it goes at once and the cycle's ON is refused; a
+  CONNECT on its way, its read included, is aborted, its port let go and its
+  supply switched off. On a servo node's port a KST read runs to its end
+  before the port is let go. PROG 5V switched on from SUPPLY and left under a
+  port's hold goes off with the release as well. A STOP pressed and reset within a KST CONNECT's off time ends the
+  CONNECT: the 5V does not come on again (`test_prog5v_leave`,
+  `test_prog5v_leave_hitec`).
+- KST's line for a supply cycle that was stopped names PROG 5V on the
+  carrier and the rail on a servo node's port; it named the PD mini on each.
+- LIVE, SWEEP, RUDDER and SERVO NODE's TEST on a node port end as an error
+  when the node took no command for 450ms while ARMED (`SRV_CMD_GAP_MS`), or
+  for 4000ms with every servo at its center (`SRV_CMD_REST_MS`), and when the
+  bond is lost under commands: STOP latches, node and bench SAFE, every output
+  off, with a line of its own on the band and in TEST's report. `Forget bond`
+  and `Pair node` take no hold while the node is not SAFE. Two node errors at
+  once no longer leave the second one's name for a later error. On a Bluetooth link of 150ms or more a
+  write every write is a KEEPALIVE: the node stays ARMED, its IOmcu lets the
+  channel go to its rest 500ms after the last command, and the servo jumped
+  back with the next one, with nothing on the panel. The node needs no new
+  image.
 - IOmcu, bus receivers: one decoder takes the bytes of the receiver line
   (`shared/outputs/rx_frames.c`), each byte once, and hands its frames and its
   drops to up to two takers. The pass-through (`RX_PASS`) is the one taker. The

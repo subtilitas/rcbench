@@ -120,6 +120,12 @@ bool hitec_panel_safe_at(int x, int y);
 extern const prog_page_set_t hitec_panel_pages;
 /** @brief The screen is left: presses and editors go; the port stays. */
 void hitec_panel_leave(void);
+/** @brief SERVO is left for another screen: a CONNECT on its way, its
+ *         read included, is aborted and its port closed, so that no supply
+ *         stays on behind the screen.  An open session, a write and a LEAVE
+ *         run on.
+ *  @return true when a CONNECT on this bench's port was on its way */
+bool hitec_panel_servo_left(void);
 /** @brief Touch events were lost: the press and its hold are dropped. */
 void hitec_panel_cancel(void);
 /**

@@ -1022,7 +1022,7 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_PWREP | einmal je Verbindung, beim ersten Öffnen von SERVO NODE, wenn ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](#das-accept-des-panels)) oder das Ziel von SERVO ein Modulport ist (`srv_pwrep_need()`); das Schienenpaket kommt dann alle 100ms bis zum Ende der Verbindung | nach WINREP |
 | SRV_KAT statt SRV_KA | ab dem WINREP, das das Servomodul annahm | alle 50ms, wie SRV_KA |
 | SRV_TUN statt SRV_KAT | ein Auftrag des Seitentunnels wartet ([Der Seitentunnel des Panels](#der-seitentunnel-des-panels)) | im Platz des KEEPALIVE, mit dessen Flags und Uhr |
-| SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_STALL, SRV_CMD | die SERVO-NODE-Bildschirme; die PORT-Zeile von SERVO fragt SOURCE BENCH an; TEST von SERVO NODE sowie LIMIT RUN und RUDDER AUTO von SERVO an einem Modulport senden SRV_STALL; LIVE, SWEEP, RUDDER, LIMIT RUN und RUDDER AUTO senden SRV_CMD, solange ihr Lauf an einem Modulport ARMED ist ([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)): ein EIN nach seinem 2s-Halten, ein CMD bei einer Änderung seines Werts, höchstens alle 50ms, keiner 150ms alt oder älter | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
+| SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_STALL, SRV_CMD | die SERVO-NODE-Bildschirme; die PORT-Zeile von SERVO fragt SOURCE BENCH an; TEST von SERVO NODE sowie LIMIT RUN und RUDDER AUTO von SERVO an einem Modulport senden SRV_STALL; LIVE, SWEEP und RUDDER sowie TEST von SERVO NODE senden SRV_CMD, solange ihr Lauf an einem Modulport ARMED ist ([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)): ein EIN nach seinem 2s-Halten, ein CMD bei einer Änderung seines Werts, höchstens alle 50ms, keiner 150ms alt oder älter | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
 | SRV_SAFE, SRV_POWER AUS der Schiene und jedes gewünschten oder eingeschalteten Ports | ein Frame, dessen TRIPPED auf dieser Verbindung von 0 wechselt (die Schiene hat ausgelöst) | wie SAFE und die AUS oben; offene EIN entfallen |
 | LANG | einmal je Verbindung nach INFO und bei jedem Wechsel der Sprache des Panels | zuletzt |
 
@@ -1074,6 +1074,15 @@ Solange der Frame des Moduls ARMED oder das Schalten dorthin liest, ist
 ein Strom, dessen letztes Paket 300ms oder älter ist, ein Fehler des
 Panels, einmal bis wieder ein Paket kommt: REMOTE SERVO NODE LOST WHILE
 ARMED, SAFE und alle Ausgänge aus, wie bei den ausbleibenden Frames oben.
+Solange er ARMED liest und SRV_CMDs verlangt sind, sind auch 450ms
+(`SRV_CMD_GAP_MS`) seit dem Senden des letzten, den das Modul annahm, ein
+Fehler: SRV_SAFE steht aus, und kein SRV_CMD geht, bis der Frame ARMED
+verlassen hat. Sind alle Kanäle auf 500 verlangt, ihre Ruhe, ist die Grenze
+4000ms (`SRV_CMD_REST_MS`): Blockierregel, SCHIENE EIN und die EIN der Ports
+eines TESTs gehen vor seinem ersten SRV_CMD. Ein Bond, der bei verlangten
+SRV_CMDs verloren geht, ist sofort derselbe Fehler. Bei Writes von 150ms
+oder mehr ist jeder Write ein KEEPALIVE,
+und es geht gar kein SRV_CMD.
 Bei 10 Paketen je Sekunde liegen 100ms zwischen den Paketen, das zählt
 nicht als Verlust. MODUL SCHARF wird abgelehnt, solange der Strom läuft
 und sein letztes Paket nicht frisch ist, beim Anfordern und noch einmal,
@@ -1425,7 +1434,11 @@ DES SERVOMODULS OHNE BOND: ERST DAS SERVOMODUL KOPPELN`.
 
 `ALLE LÖSCHEN` am Modul (2s halten) löscht jeden Bond und beendet den
 Link. `Bond löschen` am Panel (2s halten) löscht den Schlüssel des Panels
-für das Modul.
+für das Modul. Solange der letzte Frame des Moduls, egal wie alt, nicht
+SAFE liest, nimmt weder das noch
+`Modul koppeln` ein Halten; die Zeile liest `MODUL ARMED: ERST MODUL SAFE`,
+denn ohne den Bond erreicht außer STOP, SAFE und den AUS kein Befehl des
+Panels das Modul.
 
 ### Der Motorlauf des Panels
 

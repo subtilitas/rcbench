@@ -210,6 +210,7 @@ static void arm(snl_t *l, const servo_cmd_t *cmd, unsigned port,
     l->seen_ask = false;
     l->seen_off = false;
     l->stop_seq = c->stop_seq;
+    l->cmd_gaps = c->cmd_gaps;
     l->drv = (uint8_t)SNL_DRV_REST;
     l->at_set = false;
     l->sent_any = false;
@@ -452,6 +453,9 @@ static snl_end_t must_end(const snl_t *l, const srv_node_t *c, uint32_t now_ms)
     if (c == NULL || srv_node_link(c, now_ms) != SRV_LINK_UP) {
         return SNL_END_LINK;
     }
+    if (c->cmd_gaps != l->cmd_gaps) {
+        return SNL_END_CMD;         /* the controller owes SAFE */
+    }
     if (c->stopped || c->stop_due || c->stop_seq != l->stop_seq) {
         return SNL_END_STOP;
     }
@@ -460,6 +464,9 @@ static snl_end_t must_end(const snl_t *l, const srv_node_t *c, uint32_t now_ms)
     }
     if (l->st == (uint8_t)SNL_ARMED && c->frame.arm != RCNODE_SRV_ARMED) {
         return SNL_END_LEFT;
+    }
+    if (l->st == (uint8_t)SNL_ARMED && !c->bonded) {
+        return SNL_END_BOND;
     }
     return SNL_END_NONE;
 }
@@ -499,6 +506,10 @@ void snl_step(snl_t *l, srv_node_t *c, uint32_t now_ms)
         return;
     }
     const snl_end_t why = must_end(l, c, now_ms);
+    if (why == SNL_END_BOND) {
+        safe_end(l, c, why);        /* the node goes on without it */
+        return;
+    }
     if (why != SNL_END_NONE) {
         end(l, c, why);
         return;

@@ -538,7 +538,7 @@ TEST_CASE(live_rows_name_the_node_rail_and_port_and_arm_posts_without_steps)
     CHECK_STR_EQ(drow(LV_PORT).value, "NO STREAM");
     /* German. */
     ui_text_set_language(UI_LANG_DE);
-    CHECK_STR_EQ(drow(LV_SUPPLY).label, "SCHIENE");
+    CHECK_STR_EQ(drow(LV_SUPPLY).label, "MODULSCH.");
     CHECK_STR_EQ(drow(LV_PORT).value, "KEIN KANALSTROM");
     ui_text_set_language(UI_LANG_EN);
     /* A local target keeps its own rows. */

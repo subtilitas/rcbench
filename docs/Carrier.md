@@ -134,7 +134,7 @@ PORT PWM is on OUTPUTS. The PROG 5V box is on SUPPLY; SERVO switches
 the 5V through ARM and ARM + START ([The PROG 5V box](#the-prog-5v-box)).
 A PROG 5V switched on from SERVO stays on
 from one SERVO screen to another, the hub included. Leaving SERVO switches
-it off.
+it off, also after a programmer's session that switched it off and on.
 
 On LIVE, SWEEP and RUDDER the READY card's PORT and SUPPLY rows read
 `ARM SWITCHES IT ON` in amber while SAFE with PORT PWM or PROG 5V off.
@@ -284,6 +284,15 @@ mini's OUTPUT ON:
   write OFF, the last also while the ON is still on its way. An error
   drops an ON not yet written. The OFF is a flag beside its queue entry,
   as the PD mini's OUTPUT OFF is, so a full queue does not drop it.
+- The 5V stays SERVO's or SUPPLY's over a programmer's power cycle, and a
+  CONNECT that switches it on makes it SERVO's. The owner goes with an OFF
+  asked, or read while no port holds the 5V.
+- While a port holds the 5V, leaving the screen owes the OFF: it is written
+  when the port is released. In the off time of a power cycle, and for a
+  CONNECT on its way, which is aborted, it is written at once, and the IOmcu
+  then refuses the port's ON until the release. The panel reads the page
+  every 200ms and the off time is 1000ms for KST and 500ms for Hitec's
+  classic series. The screen opened again takes an OFF not yet written back.
 - While a port holds the 5V the box takes no press.
 - A firmware install, an IOmcu update, a flash write and the Wi-Fi count
   the ON from the moment it is queued (`supplies_live_or_coming()`).

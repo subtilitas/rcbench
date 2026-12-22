@@ -64,7 +64,6 @@ static struct nr_state {
     uint32_t sessions;   /**< programmer sessions the tunnel cut, counted */
     char     port[128];  /**< nr_port_why()'s line */
     char     meter[128]; /**< nr_meter_why()'s line */
-    const char *tag;     /**< the last of both's tag on the row */
     char     rail[128];  /**< nr_rail_why()'s line */
     const char *prog;    /**< nr_prog_why()'s last line */
     servo_str_t engine_why; /**< the engine's reason of the last ENGINE end */
@@ -300,7 +299,6 @@ const char *nr_slew_why(void)
     }
     snprintf(nr.port, sizeof(nr.port), TR(SNR_CHAN_SLEW), name,
              (unsigned)(c.slew / 10u), (unsigned)(c.slew % 10u));
-    nr.tag = NULL;
     return nr.port;
 }
 
@@ -330,7 +328,6 @@ const char *nr_port_why(void)
         || why == SND_PORT_OFF) {
         return NULL;                /* the METER and RAIL rows' */
     }
-    nr.tag = servo_node_drive_tag(why);
     return servo_node_drive_run_refusal(k, nr.port, sizeof(nr.port));
 }
 
@@ -340,7 +337,6 @@ const char *nr_meter_why(void)
     if (servo_node_drive_run_check(k) != SND_NO_STREAM) {
         return NULL;
     }
-    nr.tag = servo_node_drive_tag(SND_NO_STREAM);
     return servo_node_drive_run_refusal(k, nr.meter, sizeof(nr.meter));
 }
 
@@ -370,11 +366,6 @@ const char *nr_rail_5v_why(void)
     }
     snprintf(nr.rail, sizeof(nr.rail), TR(SNR_RAIL_5V), name);
     return nr.rail;
-}
-
-const char *nr_tag(const char *why)
-{
-    return why != NULL && (why == nr.port || why == nr.meter) ? nr.tag : NULL;
 }
 
 nr_row_t nr_row(const char *why)
@@ -414,6 +405,18 @@ const char *nr_prog_why(void)
     return why;
 }
 
+void nr_port_line(unsigned k, char *out, size_t on)
+{
+    /* Board 4: S<k> on its GPIO (rsn9_pins.h). */
+    static const uint8_t k_gpio[RSN9_OUT_COUNT] = RSN9_OUT_PINS_INIT;
+    port_ref_t r;
+    char name[16] = "";
+    if (port_ref_node(k, &r)) {
+        (void)port_ref_compact(&r, name, sizeof(name));
+    }
+    snprintf(out, on, "%s GPIO %u", name, (unsigned)k_gpio[k - 1u]);
+}
+
 void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
                   uint16_t *shunt)
 {
@@ -429,15 +432,14 @@ void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
         }
         return;
     }
-    /* Board 4: S<k> on its GPIO, its INA3221 0x40 to 0x42 by threes, CH1
-     * to CH3, a 20mOhm shunt each (rsn9_pins.h). */
-    static const uint8_t k_gpio[RSN9_OUT_COUNT] = RSN9_OUT_PINS_INIT;
+    /* Its INA3221 0x40 to 0x42 by threes, CH1 to CH3, a 20mOhm shunt each
+     * (rsn9_pins.h). */
+    nr_port_line(k, out, on);
     port_ref_t r;
     char name[16] = "";
     if (port_ref_node(k, &r)) {
         (void)port_ref_compact(&r, name, sizeof(name));
     }
-    snprintf(out, on, "%s GPIO %u", name, (unsigned)k_gpio[k - 1u]);
     if (meter != NULL) {
         snprintf(meter, mn, "%s 0x%02X CH%u", name,
                  (unsigned)(0x40u + (k - 1u) / 3u), (k - 1u) % 3u + 1u);
@@ -455,6 +457,12 @@ uint16_t nr_rate_hz(uint16_t local_hz)
         return local_hz;
     }
     return c.rate_hz;               /* the programming port runs its own */
+}
+
+rdy_state_t nr_rail_dot(void)
+{
+    return (srvn_screen_view()->f.flags & RCNODE_SF_RAIL) != 0u ? RDY_LIVE
+                                                                : RDY_IDLE;
 }
 
 bool nr_value(nr_row_t row, char *b, size_t n)

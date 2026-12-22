@@ -113,7 +113,12 @@ static const char *entry_text(const rdy_tag_t *t, bool tag, char *b,
                               size_t n)
 {
     const unsigned v[2] = { t->max[0], t->max[1] };
-    if (t->src == (uint8_t)RDY_TXT_FMT && tag) {
+    if (t->src == (uint8_t)RDY_TXT_LINE && !tag) {
+        /* `%s: ` is a node port's name; test_servo_node_tags fills them. */
+        const char *f = ui_tr((ui_text_id_t)t->full);
+        snprintf(b, n, "%s%s", strncmp(f, "%s", 2u) == 0 ? "NODE S9" : "",
+                 strncmp(f, "%s", 2u) == 0 ? f + 2 : f);
+    } else if (t->src == (uint8_t)RDY_TXT_FMT && tag) {
         t->fmt(b, n, v);
     } else if (t->src == (uint8_t)RDY_TXT_FMT) {
         snprintf(b, n, ui_tr((ui_text_id_t)t->full), v[0], v[1]);
@@ -149,7 +154,9 @@ TEST_CASE(every_tag_fits_and_every_tagged_text_needs_one)
             CHECK(fits(tag));
             CHECK(tag[0] != '\0');
             longer |= !fits(entry_text(&k[i], false, a, sizeof(a)));
-            if (k[i].src != (uint8_t)RDY_TXT_FMT) {
+            if (k[i].src == (uint8_t)RDY_TXT_LINE) {
+                CHECK(k[i].nums == NULL && k[i].fmt == NULL);
+            } else if (k[i].src != (uint8_t)RDY_TXT_FMT) {
                 const char *full = k[i].src == (uint8_t)RDY_TXT_SERVO
                                        ? ui_servo_str((servo_str_t)k[i].full)
                                        : ui_tr((ui_text_id_t)k[i].full);
@@ -259,23 +266,16 @@ TEST_CASE(a_red_row_shows_its_tag_and_keeps_the_whole_text)
 
 /**
  * @brief Whether every row of the card shown fits its cells, and every
- *        red row shows its text's state (ready_tag()).  The port line is
- *        the PORT button's line of up to 25 cells and no gate text: a PORT row
- *        that shows it whole is left to the button's own checks.
+ *        red row shows its text's state (ready_tag()).
  * @return false on one that does not; it is named on stdout
  */
 static bool rows_fit(void)
 {
     bool ok = true;
-    char line[64];
-    (void)servo_screen_port_line(line, sizeof(line));
     for (int i = 0; i < ready_count(); ++i) {
         rdy_row_t r;
         if (!ready_row(i, &r)) {
             return false;
-        }
-        if (strcmp(r.value, line) == 0) {
-            continue;
         }
         char v[64];
         if (r.st == (uint8_t)RDY_BAD && r.why != NULL
@@ -331,6 +331,30 @@ TEST_CASE(every_row_of_every_card_fits_its_cells)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/* The PORT row names the port and its state where the PORT button's line
+ * is longer than the row, and of the outputs the pins that fit. */
+TEST_CASE(the_port_row_keeps_the_state_and_the_count)
+{
+    static const char *const k_off[UI_LANG_COUNT] = { "PROG PORT 1 PWM OFF",
+                                                      "PROG-PORT 1 PWM AUS" };
+    for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        ui_text_set_language((ui_lang_t)lang);
+        to_fn(SERVO_FN_LIVE, false);
+        settings_set(SET_SERVO_TARGET, 1.0f);
+        servo_screen_set_drive(1u, 13u, false);
+        rdy_row_t r;
+        CHECK(ready_row(0, &r));
+        CHECK_STR_EQ(r.value, k_off[lang]);
+        settings_set(SET_SERVO_TARGET, 0.0f);
+        servo_screen_set_drive(0u, SERVO_SCREEN_NO_PIN, true);
+        servo_screen_set_pins(0x3FC00u, true);      /* GPIO 10 to 17 */
+        CHECK(ready_row(0, &r));
+        CHECK(fits(r.value));
+        CHECK(strchr(r.value, '+') != NULL);
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 int main(void)
 {
     RUN(every_text_a_row_shows_fits_after_its_tag);
@@ -338,5 +362,6 @@ int main(void)
     RUN(a_text_that_fits_shows_itself);
     RUN(a_red_row_shows_its_tag_and_keeps_the_whole_text);
     RUN(every_row_of_every_card_fits_its_cells);
+    RUN(the_port_row_keeps_the_state_and_the_count);
     return test_summary("servo_ready_tags");
 }

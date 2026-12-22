@@ -95,13 +95,23 @@ extern "C" {
 /** @brief A port holds it, and the panel does not know which. */
 #define PROG5V_HELD_SOME 0xFEu
 
-/** @brief The screen a box is on, and the one that switched the supply on. */
+/** @brief The screen a box is on, and the one the supply is: its box, its
+ *         steps or its programmer switched it on.  The owner stays over a
+ *         programmer's power cycle and goes with an OFF asked, or read
+ *         while no port holds the supply. */
 typedef enum {
     PROG5V_BY_NONE = 0,
     PROG5V_BY_SERVO,   /**< SERVO's output card, the programmers' too */
     PROG5V_BY_SUPPLY,  /**< SUPPLY's LIVE task                        */
     PROG5V_BY_RECEIVER, /**< RECEIVER's receiver supply              */
 } prog5v_by_t;
+
+/** @brief SERVO's programmers whose session holds the ports' 5V. */
+typedef enum {
+    PROG5V_SES_KST = 0, /**< KST and Chaservo                          */
+    PROG5V_SES_HITEC,   /**< Hitec, both series                        */
+    PROG5V_SES_COUNT,
+} prog5v_ses_t;
 
 /** @brief What a box asked for, once (prog5v_box_poll_cmd()). */
 typedef struct {
@@ -237,6 +247,8 @@ bool prog5v_box_on(void);
  * @brief The application's word on an ON the box's poll gave it: on its
  *        way to the port and not reported yet, or no longer (reported,
  *        refused or dropped).  Each frame, after the poll.
+ *        The owner is kept to the published state here, whichever screen
+ *        is shown (prog5v_by_t).
  * @param coming true while an ON is on its way or the supply is live
  */
 void prog5v_box_set_on_coming(bool coming);
@@ -374,11 +386,37 @@ const char *prog5v_box_text(int line, char *buf, size_t n);
 void prog5v_box_render(const prog5v_box_t *b, gfx_canvas_t *c);
 
 /**
- * @brief The screen @p by was left: an OFF when its box switched the
- *        supply on, read ON yet or still on its way, and no port holds it.
+ * @brief A programmer of SERVO has a port, from CONNECT to the end of its
+ *        LEAVE, or no longer.  A supply that reads ON under a session and
+ *        is nobody's is SERVO's: CONNECT switched it on.
+ * @param ses  the programmer
+ * @param held whether its session has a port of this bench
+ */
+void prog5v_box_set_session(prog5v_ses_t ses, bool held);
+
+/**
+ * @brief The screen @p by is shown: an OFF owed for leaving it is taken
+ *        back.
+ * @param by the screen
+ */
+void prog5v_box_entered(prog5v_by_t by);
+
+/**
+ * @brief The screen @p by was left: an OFF when the supply is its, read ON
+ *        yet or still on its way.  While a port holds the supply the OFF is
+ *        owed: it goes when the port lets go, or as soon as the supply
+ *        reads OFF under the hold, in a power cycle, so that the cycle's ON
+ *        is refused; prog5v_box_entered() takes it back.
  * @param by the screen
  */
 void prog5v_box_left(prog5v_by_t by);
+
+/**
+ * @brief SERVO was left with a CONNECT on its way, which is aborted: the
+ *        OFF owed (prog5v_box_left(), before this) goes as soon as the port
+ *        holds the supply, read ON or not.
+ */
+void prog5v_box_give_up(void);
 
 /**
  * @brief An OFF asked by the bench, not by a box: a limit run on the rbmod

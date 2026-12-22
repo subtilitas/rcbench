@@ -61,6 +61,8 @@ SOURCES = [
     *ui_sources.SOURCES,
     "shared/bench/kst_link.c",
     "shared/outputs/kst_port.c",
+    # kst_rig.h can run the port on the PROG_SUPPLY page.
+    "shared/outputs/prog_supply.c",
     "shared/link/link_dev.c",
     "shared/link/link_gate.c",
     "protocols/kst/kst_session.c",

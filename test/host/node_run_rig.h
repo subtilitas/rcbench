@@ -85,10 +85,13 @@ static inline void run_hw_supply(void *ctx, supply_port_view_t *out)
 {
     (void)ctx;
     memset(out, 0, sizeof *out);
+    /* The port's switch and the rail, which the panel's OFF takes too. */
+    const bool on = run.power && (v.f.port_on & K_BIT) != 0u
+                    && (v.f.flags & RCNODE_SF_RAIL) != 0u;
     out->online = true;
-    out->asked_on = run.power;
-    out->on = run.power;
-    out->off = !run.power;
+    out->asked_on = on;
+    out->on = on;
+    out->off = !on;
     out->set_mv = 5000u;
     out->set_ma = 3000u;
 }
@@ -169,6 +172,14 @@ static inline void run_link(bool up)
         ble_cut();
     }
     rio_link(&nio_rio, up, gen);
+}
+
+/** @brief The bond gone while the link stands: the tunnel ends
+ *         (panel_srv.c's s_tun_up), the frames and the stream go on. */
+static inline void run_bond_lost(void)
+{
+    ble_bond(false);
+    rio_link(&nio_rio, false, nio_rio.gen + 1u);
 }
 
 /** @brief The panel's errors now. */

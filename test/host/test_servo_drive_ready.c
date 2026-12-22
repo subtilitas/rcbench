@@ -714,7 +714,7 @@ TEST_CASE(arm_is_refused_while_the_receiver_feeds_an_output_of_the_target)
     CHECK(drive_hold_blocked(NULL) != NULL);
     CHECK_STR_EQ(rxp_servo_refusal(),
                  "OUT03 is driven by the receiver pass-through. Switch it off first.");
-    CHECK(strncmp(drow(LV_ARM).value, "OUT03", 5) == 0);
+    CHECK_STR_EQ(drow(LV_ARM).value, "OUT03: RECEIVER");
     /* Off, or nothing fed: ARM as before. */
     f.fed = 0u;
     rxp_ui_feed(&f);

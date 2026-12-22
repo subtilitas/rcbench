@@ -287,3 +287,17 @@ ui_text_id_t srv_pair_why_text_arm(pair_why_t why, uint8_t arm_why)
     const ui_text_id_t t = why == PAIR_CARD_END ? arm_why_text(arm_why) : TX_COUNT;
     return t != TX_COUNT ? t : srv_pair_why_text(why);
 }
+
+srv_err_t srv_err_pick(srv_errs_t *seen, const srv_errs_t *is)
+{
+    if (seen == NULL || is == NULL) {
+        return SRV_ERR_LOST;
+    }
+    const srv_errs_t was = *seen;
+    *seen = *is;
+    return is->tunnel != was.tunnel       ? SRV_ERR_TUNNEL
+           : is->cmd_gaps != was.cmd_gaps ? SRV_ERR_CMD
+           : is->motor != was.motor       ? SRV_ERR_MOTOR
+           : is->runs != was.runs         ? SRV_ERR_RUN
+                                          : SRV_ERR_LOST;
+}

@@ -468,15 +468,44 @@ static void reset(void)
 
 /* ---------------------------------------------------------------- commands */
 
+/** @brief Whether a session of SERVO's programmers holds the output, and
+ *         not only the page's word, which an ESC session sets too. */
+static bool servo_session(void)
+{
+    return !s.ports_own && (s.held_kst || s.held_hitec);
+}
+
+/** @brief Nobody owns an output that is off with no ON on its way, and no
+ *         OFF is owed.  One that read off as a port let go may be on: a
+ *         session's ON comes before its end, and the reading after it. */
+static void owner_drop(void)
+{
+    if (!s.on && !s.on_asked && !s.pending.on && !s.unsure) {
+        s.owner    = SUPPLY_BY_NONE;
+        s.off_owed = false;
+    }
+}
+
 /*
- * The output's owner goes with the output: once it is off and no ON is on
- * its way, nobody owns it and no OFF is owed.
+ * The output's owner goes with the output (owner_drop()), but not while a
+ * servo programmer's session holds it: the OFF of its power cycle is
+ * followed by an ON.  An OFF owed then goes at once, and the IOmcu refuses
+ * the cycle's ON until the port lets go (supply_page.h); under a CONNECT
+ * given up it goes with the output on too: nothing but reads has run.
  */
 void sup_owner_settle(void)
 {
-    if (!s.on && !s.on_asked && !s.pending.on) {
-        s.owner    = SUPPLY_BY_NONE;
-        s.off_owed = false;
+    if (!servo_session()) {
+        owner_drop();
+        return;
+    }
+    if (s.off_owed && !s.off_cut
+        && ((!s.on && !s.on_asked) || s.gave_up)) {
+        const supply_by_t by = s.owner;
+        sup_post_off();
+        s.owner    = by;
+        s.off_owed = true;
+        s.off_cut  = true;
     }
 }
 
@@ -500,6 +529,7 @@ void sup_post_off(void)
     ++s.off_asks;
     s.on_asked    = false;
     s.off_owed    = false;
+    s.unsure      = false;
     /* Nor is it the live output a port left: no set points are offered
      * back onto it (supply_screen_restore_offer()). */
     s.offer       = false;
@@ -573,6 +603,7 @@ void supply_screen_set_output(bool on)
     }
     if (on) {
         s.on_asked = false;   /* seen applied */
+        s.unsure   = false;
     }
     if (s.on != on) {
         s.on = on;
@@ -811,7 +842,12 @@ static void port_held_apply(bool held)
         return;
     }
     s.port_held = held;
+    s.off_cut   = false;
+    if (!held) {
+        s.gave_up = false;
+    }
     if (held) {
+        s.unsure = false;
         /* What was under way and would change the supply ends here: a
          * hold on OUTPUT ON, an ON not collected, a drag, a set point
          * being typed, a question about one.  An ON already collected is
@@ -843,11 +879,13 @@ static void port_held_apply(bool held)
         s.offer = false;
         ui_slider_set(&s.v_slider, s.cv);
         ui_slider_set(&s.i_slider, s.ci);
-        sup_owner_settle();
+        owner_drop();
     } else if (s.off_owed) {
         /* The screen that switched the output on was left while the port
          * held it: the OFF it owed goes now. */
         sup_post_off();
+    } else {
+        s.unsure = s.owner != SUPPLY_BY_NONE && !s.on;
     }
     /* Let go, the set points come under the caps again. */
     apply_caps();
@@ -1044,22 +1082,34 @@ void supply_screen_entered(supply_by_t by)
     if (s.owner == by) {
         s.off_owed = false;
     }
+    if (by == SUPPLY_BY_SERVO) {
+        s.gave_up = false;   /* the next session's CONNECT is its own */
+    }
 }
+
+void supply_screen_give_up(void) { s.gave_up = true; }
 
 void supply_screen_left(supply_by_t by)
 {
+    if (by == SUPPLY_BY_SERVO && s.owner == SUPPLY_BY_NONE
+        && servo_session()) {
+        /* A CONNECT whose ON is still to come, or not yet claimed. */
+        s.owner = by;
+    }
     if (by == SUPPLY_BY_NONE || s.owner != by) {
         return;
     }
     if (s.port_held) {
         /* An OFF now would end the port's session and cut a write on the
-         * wire: owed until the port lets go, for an output on and for an
+         * wire: owed until the port lets go, for an output on, for an
          * ON collected before the port held the supply, which may land
-         * after this leave. */
-        s.off_owed = s.on || s.on_asked || s.pending.on;
+         * after this leave, and for a servo session's power cycle, whose
+         * ON the next frame's settling cuts: a screen of the same owner
+         * entered in this one takes the OFF back. */
+        s.off_owed = s.on || s.on_asked || s.pending.on || servo_session();
         return;
     }
-    if (s.on || s.on_asked || s.pending.on) {
+    if (s.on || s.on_asked || s.pending.on || s.unsure) {
         sup_post_off();
     }
 }
@@ -1177,6 +1227,7 @@ static void enter(void)
 {
     supply_invalidate();
     supply_screen_entered(SUPPLY_BY_SUPPLY);
+    prog5v_box_entered(PROG5V_BY_SUPPLY);
 }
 
 int supply_screen_task(void)

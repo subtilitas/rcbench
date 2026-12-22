@@ -712,6 +712,27 @@ TEST_CASE(the_pair_s_own_writes_go_in_their_order_and_the_frame_maps_whole)
     CHECK(!n.iomcu && n.accept_ask && n.ka_stop && !n.accepted);
 }
 
+/* Two counts that move together name the first, and the other is seen by
+ * it: the next error of another kind keeps its own name. */
+TEST_CASE(an_error_seen_beside_another_is_not_named_later)
+{
+    srv_errs_t seen = { 0u, 0u, 0u, 0u };
+    srv_errs_t is = { 1u, 1u, 0u, 1u };
+    CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_TUNNEL);
+    CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_LOST);
+    ++is.motor;
+    CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_MOTOR);
+    ++is.runs;
+    CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_RUN);
+    ++is.cmd_gaps;
+    ++is.motor;
+    ++is.runs;
+    CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_CMD);
+    CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_LOST);
+    CHECK_EQ(srv_err_pick(NULL, &is), SRV_ERR_LOST);
+    CHECK_EQ(srv_err_pick(&seen, NULL), SRV_ERR_LOST);
+}
+
 int main(void)
 {
     RUN(the_pair_s_own_writes_go_in_their_order_and_the_frame_maps_whole);
@@ -729,5 +750,6 @@ int main(void)
     RUN(safe_node_ends_an_arm_hold_of_another_contact);
     RUN(the_pair_s_card_survives_another_caller_s_ask);
     RUN(a_safe_asked_in_the_same_poll_drops_the_batch_s_arm_and_on);
+    RUN(an_error_seen_beside_another_is_not_named_later);
     return test_summary("srv_pair");
 }

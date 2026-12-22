@@ -234,6 +234,87 @@ TEST_CASE(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set)
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }
 
+/* SERVO left while a CONNECT is on its way, in its OPEN, its entry or its
+ * first read: the port is closed, on a node port after a LEAVE that takes
+ * the servo out of programming mode; the return names a local one, whose
+ * supply is the panel's to switch off.  An open session stays, and a second
+ * read of it. */
+TEST_CASE(servo_left_closes_a_connects_port_and_names_a_local_one)
+{
+    static const hitec_prog_state_t k_st[] = {
+        HITEC_PROG_OPENING, HITEC_PROG_ENTERING, HITEC_PROG_READING,
+        HITEC_PROG_HELD,
+    };
+    for (int k = 0; k < 16; ++k) {
+        const bool node = (k & 1) != 0;
+        const bool old = (k & 2) != 0;
+        const hitec_prog_state_t st = k_st[k / 4];
+        open_en();
+        if (old) {
+            servo_hs5645();
+        }
+        settings_set(SET_SERVO_TARGET, 1.0f);
+        if (node) {
+            on_node(0u, 5000u, RIO_PROG_OK);
+        }
+        CHECK(hitec_prog_series_set(hitec_panel_model(),
+                                    (uint8_t)(old ? HITEC_CLASSIC
+                                                      : HITEC_D)));
+        CHECK(!hitec_panel_servo_left());
+        hold_connect();
+        for (unsigned n = 0; n < 9000u && pstate() != st; ++n) {
+            pms();
+        }
+        CHECK_EQ(pstate(), st);
+        /* The OPEN handed out to the link's task. */
+        while (st == HITEC_PROG_OPENING && hitec_panel_model()->cmd_ready) {
+            pms();
+        }
+        CHECK_EQ(pstate(), st);
+        const unsigned starts = g_drv.starts;
+        const unsigned sets = g_hw.sets;
+        const bool open = st == HITEC_PROG_HELD;
+        CHECK_EQ(hitec_panel_servo_left(), !node && !open);
+        prun(6000u);
+        CHECK_EQ(pstate(), open ? HITEC_PROG_HELD : HITEC_PROG_PWM);
+        CHECK_EQ(hitec_port_state(&g_port) == LINK_HITEC_FREE, !open);
+        if (st == HITEC_PROG_OPENING) {
+            CHECK_EQ(g_drv.starts, starts);     /* no entry step */
+            CHECK_EQ(g_hw.sets, sets);
+        }
+        /* The reboot takes a D series servo out of programming mode where
+         * its supply stays on. */
+        CHECK_EQ(g_drv.d_reboots,
+                 node && !old && st == HITEC_PROG_READING ? 1u : 0u);
+        CHECK(!hitec_panel_servo_left());
+        if (open) {
+            CHECK_EQ(hitec_prog_read(hitec_panel_model()),
+                     HITEC_PROG_MSG_NONE);
+            CHECK_EQ(pstate(), HITEC_PROG_READING);
+            CHECK(!hitec_panel_servo_left());
+        }
+    }
+}
+
+/* A local port on a servo with a supply of its own: nothing to switch off,
+ * so the abort is followed by the reboot. */
+TEST_CASE(servo_left_reboots_a_servo_on_its_own_supply)
+{
+    open_en();
+    rig_at(SUPPLY_NONE, true);
+    settings_set(SET_SERVO_TARGET, 1.0f);
+    press_port();
+    for (unsigned n = 0; n < 9000u && pstate() != HITEC_PROG_READING; ++n) {
+        pms();
+    }
+    CHECK_EQ(pstate(), HITEC_PROG_READING);
+    CHECK(!hitec_prog_rail(hitec_panel_model()));
+    CHECK(hitec_panel_servo_left());
+    prun(6000u);
+    CHECK_EQ(pstate(), HITEC_PROG_PWM);
+    CHECK_EQ(g_drv.d_reboots, 1u);
+}
+
 int main(void)
 {
     RUN(the_port_row_names_the_node_port_and_refuses);
@@ -245,5 +326,7 @@ int main(void)
     RUN(classic_connects_on_a_node_port_of_4_47);
     RUN(a_node_session_does_not_hold_the_panels_supply);
     RUN(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set);
+    RUN(servo_left_closes_a_connects_port_and_names_a_local_one);
+    RUN(servo_left_reboots_a_servo_on_its_own_supply);
     return test_summary("hitec_panel_node");
 }

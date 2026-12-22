@@ -281,7 +281,7 @@ Leerzeichen an beiden Enden.
 | ![Der Hub](img/de/c6node-setup-hub.png) | der Hub der Rolle POWER |
 | ![Der ANGLE-Hub](img/de/c6node-setup-angle-hub.png) | der Hub der Rolle ANGLE |
 | ![SENSOR](img/de/c6node-setup-sensor.png) | INA228-ADRESSE; SHUNT und INA228-MESSBEREICH auf den Seiten, die SEITE 2 und SEITE 3 zeigen |
-| ![MONTAGE](img/de/c6node-setup-mount.png) | MODULACHSE; LÄNGE und BOGENSKALA auf den nächsten Seiten |
+| ![MONTAGE](img/de/c6node-setup-mount.png) | MODULACHSE, für den eigenen Bildschirm des Moduls; das Panel hat seine eigene ([Die zwei Einstellungen der Achse](Nodes-angle-de.md#die-zwei-einstellungen-der-achse)); LÄNGE und BOGENSKALA auf den nächsten Seiten |
 | ![ANZEIGE](img/de/c6node-setup-screen.png) | DIMMEN NACH; AUTO-AUS und AUSRICHTUNG auf den nächsten Seiten |
 | ![ROLLE](img/de/c6node-setup-role.png) | die Popup-Liste der ROLLE |
 | ![INA228-ADRESSE](img/de/c6node-setup-addr.png) | die Popup-Liste der INA228-ADRESSE auf 0x45 |
