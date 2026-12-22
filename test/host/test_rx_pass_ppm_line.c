@@ -51,7 +51,7 @@ static void line_fresh(void)
         CHECK(outputs_configure(&bk, (uint8_t)k, &s));
     }
     rx_pass_init(&ps, &bk);
-    rx_port_tap(&g_p, rx_pass_tap, rx_pass_tap_lost, &ps);
+    rx_port_tap(&g_p, rx_frames_tap, rx_frames_tap_lost, &ps.mem);
     CHECK_EQ(cmd(LINK_RX_OP_OPEN, 0u, RXU_BUS_PPM), 0u);
 }
 

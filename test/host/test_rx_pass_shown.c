@@ -16,7 +16,6 @@
 #include "rx_link_rig.h"
 
 #include "rx_pass.h"
-#include "rx_pass_tap.h"
 #include "rx_pass_link.h"
 #include "rx_pass_map.h"
 #include "sbus.h"
