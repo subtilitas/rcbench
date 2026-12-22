@@ -13,11 +13,25 @@ history is in git.
   a CONNECT that switches PROG 5V on makes it SERVO's. Left while an open
   session holds the port, the OFF goes with the port's release; left in the
   off time of a cycle, it goes at once and the cycle's ON is refused; a
-  CONNECT on its way is aborted and its supply switched off. PROG 5V switched
+  CONNECT on its way, its read included, is aborted, its port let go and its
+  supply switched off. PROG 5V switched
   on from SUPPLY and left under a port's hold goes off with the release as
   well. A STOP pressed and reset within a KST CONNECT's off time ends the
   CONNECT: the 5V does not come on again (`test_prog5v_leave`,
   `test_prog5v_leave_hitec`).
+- KST's line for a supply cycle that was stopped names PROG 5V on the
+  carrier and the rail on a servo node's port; it named the PD mini on each.
+- LIMIT RUN and RUDDER AUTO start on servo node ports S1 to S9. The run's
+  pulses come from the programming port of the node's IOmcu that also runs
+  its KST or Hitec D sessions, so the pin has one owner throughout; before,
+  the run asked a SERVO PWM slot and a programming port on one pin, which the
+  IOmcu refuses. The node OUTPUTS view has an entry `PROG PORT` that gives an
+  output's pin to one of the 4 programming ports or frees it, names what holds
+  a pin, and refuses an output whose SOURCE is not BENCH with the reason. The
+  run sets the port's range itself; the CHAN_CFG range check on PORT is gone.
+  A tap on LIMIT RUN's or RUDDER AUTO's PORT row sets SOURCE BENCH where that
+  is the reason. A run's pulses go at 50Hz. The node and its IOmcu need no new
+  image.
 - Receiver line: a pass of the panel's control task reads every `RX_DATA`
   block that waits, up to 4 (`RX_LINK_DRAIN_MAX`), each with its
   acknowledgement, and ends at a read that finds no new block, at an exchange

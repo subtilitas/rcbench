@@ -64,10 +64,21 @@ typedef enum {
     RIO_BIND_FIT,      /**< the binding does not fit the IOmcu's minor */
 } rio_bind_gate_t;
 
+/** @brief What a job writes. */
+typedef enum {
+    RIO_BIND_SLOTS = 0, /**< the binding: OUTPUTS and CHAN_CFG */
+    RIO_BIND_PORT_ON,   /**< a programming port on a pin, FUNC SERVO PWM */
+    RIO_BIND_PORT_OFF,  /**< a programming port without a pin */
+} rio_bind_kind_t;
+
 /** @brief One binding to write. */
 typedef struct {
     uint32_t  seq;  /**< the screen's write number, 1 and up */
-    outbind_t bind; /**< the binding, of board 4 */
+    outbind_t bind; /**< the binding, of board 4; a port job reads its board
+                         alone */
+    uint8_t   kind; /**< rio_bind_kind_t */
+    uint8_t   port; /**< a port job's programming port, from 0 */
+    uint8_t   gpio; /**< RIO_BIND_PORT_ON's pin */
 } rio_bind_job_t;
 
 /** @brief What became of a job. */
@@ -83,6 +94,11 @@ typedef struct {
 /**
  * @brief Write @p job's binding to the node's IOmcu on @p r, the checks of
  *        the table above first.
+ *
+ * A port job writes the PROG page instead: FUNC SERVO PWM, then PIN, so
+ * the IOmcu judges the pin under the function it keeps; or its pulse bit
+ * off where the snapshot shows it, then PIN none.  Both registers are kept
+ * in the IOmcu's flash.
  * @param r      The context, on its own task.
  * @param job    The job.
  * @param min_us The throttle channels' low endpoint, µs

@@ -80,7 +80,7 @@ other tabs ask none.
 | SERVO TEST | its `HOLD 2s: ARM + START` on a node target starts SERVO NODE > TEST on that port | [Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port) |
 | SERVO > KST, SERVO > HITEC | sessions on a node port; classic Hitec from a node IOmcu of link protocol 4.47 on | [Servo](Servo.md#programmers-on-a-node-port), [Nodes-servo](Nodes-servo.md#programmers-on-the-nodes-ports) |
 | MOTOR & ESC > PROGRAM, ESC wire and YGE | program an ESC (electronic speed controller) on a node port | [Nodes-servo](Nodes-servo.md#esc-programming-on-the-nodes-ports) |
-| OUTPUTS | board switch `BENCH IOMCU`, `SERVO NODE`; binds S1 to S9 | [Screens, Outputs](Screens.md#two-boards-the-servo-node) |
+| OUTPUTS | board switch `BENCH IOMCU`, `SERVO NODE`; binds S1 to S9 to a protocol or a programming port | [Screens, Outputs](Screens.md#two-boards-the-servo-node) |
 | Status band | `ARMED NODE`, `ARMED MOTOR + NODE`, `CONFIRM ON NODE`, `NODE RAIL ON`, `NODE PORT ON`, `NODE LOST` | [Screens, The status band](Screens.md#the-status-band) |
 | SETUP > WIRELESS > SERVO NODE | link, ARM NODE (every role, the node's pass-through), SAFE NODE | [Screens](Screens.md#wireless-the-servo-node) |
 
@@ -90,9 +90,9 @@ other tabs ask none.
 | --- | --- | --- |
 | Bind a node port | OUTPUTS, segment `SERVO NODE`, a tap on S1 to S9, the node SAFE | the ACCEPT card's hold |
 | LIVE, SWEEP or RUDDER | target `NODE S3`; the port's SOURCE BENCH (a tap on the PORT row); the node's rail and the port on (SERVO NODE > POWER, 2s holds); ARM's 2s hold | the ACCEPT card's hold, unless the link holds one; the ARM card's hold within 10s |
-| LIMIT RUN or RUDDER AUTO | target `NODE S3`; a SERVO PWM slot with CHAN_CFG SLEW 0 and a range that holds the run's pulses (OUTPUTS); the port's SOURCE BENCH; the node's rail at 4.90 to 5.10V (SERVO NODE > POWER); `HOLD 2s: ARM + START` | the ACCEPT card's hold, unless the link holds one; one RUN card hold for the whole run |
+| LIMIT RUN or RUDDER AUTO | target `NODE S3`; the port's SOURCE BENCH (SERVO NODE > CHANNELS); `PROG PORT` ticked for the port in place of SERVO PWM (OUTPUTS, segment `SERVO NODE`); the node's rail at 4.90 to 5.10V (SERVO NODE > POWER); `HOLD 2s: ARM + START` | the ACCEPT card's hold, unless the link holds one; one RUN card hold for the whole run |
 | TEST of up to 9 servos | SERVO NODE > TEST, `HOLD 2s: ARM + START` | the ACCEPT card's hold, unless the link holds one; the ARM card's hold within 10s |
-| Read or write a KST or Hitec servo | target `NODE S3`, CONNECT | the ACCEPT card's hold |
+| Read or write a KST or Hitec servo | `PROG PORT` ticked for the port (OUTPUTS, segment `SERVO NODE`); target `NODE S3`, CONNECT | the ACCEPT card's hold |
 | Program an ESC | PROGRAM's ESC wire or YGE page, PORT `NODE S3`, CONNECT's 2s hold | the ACCEPT card's hold |
 | Read all 9 servos | SERVO NODE > BUS, `HOLD 2s: READ ALL 9` | the ACCEPT card's hold, unless the link holds one |
 | The node's pass-through, the rail and ports by hand | SERVO NODE's `HOLD 2s: ARM NODE`, or Arm node on SETUP > WIRELESS > SERVO NODE; then POWER's ONs, 2s holds | the ARM card's hold within 10s |
@@ -119,6 +119,10 @@ has the rules and the table of both IOmcus side by side.
 
 ## Current limitations
 
+- LIMIT RUN and RUDDER AUTO need a programming port on the output, LIVE,
+  SWEEP, RUDDER and TEST a SERVO PWM slot: the IOmcu gives a pin to one of
+  them, so OUTPUTS is changed between the two. It has 4 programming ports, so
+  4 outputs at most are set up for runs at once. A run's pulses go at 50Hz.
 - Motor runs on node outputs (MOTOR & ESC's runs, THROTTLE, ESC STICK) are
   not available yet.
 - On a node port no run judges travel time: the node's 50ms sense windows

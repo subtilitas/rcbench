@@ -227,10 +227,10 @@ void kst_panel_leave(void)
 
 bool kst_panel_servo_left(void)
 {
-    const bool on_way = kst_prog_state(&k.prog) == KST_PROG_ENTERING;
+    const bool on_way = kst_prog_connecting(&k.prog);
 
     if (on_way) {
-        kst_prog_abort(&k.prog);
+        kst_prog_give_up(&k.prog);
     }
     return on_way && prog_node_k() == 0u;
 }

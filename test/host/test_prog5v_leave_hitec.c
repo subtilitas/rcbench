@@ -100,28 +100,33 @@ static void left_ends_off(void)
         on_ms += g_hw.v.asked_on ? 1u : 0u;
     }
     CHECK(!g_hw.v.asked_on);
+    CHECK_EQ(hitec_port_state(&g_port), LINK_HITEC_FREE);
+    CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_PWM);
     CHECK(g_rises - rises <= 1u);
     CHECK(was || on_ms < 100u);
 }
 
 /* CONNECT left every 100ms of its way: OPEN, the off time, the ON, the
- * entry. */
+ * entry, the read; the port is let go. */
 TEST_CASE(servo_left_during_a_connect_ends_with_the_5v_off)
 {
     for (uint8_t f = 0; f < 2; ++f) {
         unsigned n = 0u;
+        unsigned reads = 0u;
         for (uint32_t t = 0u;; t += 100u) {
             at_hitec(f);
             CHECK_EQ(hitec_prog_connect(model()), HITEC_PROG_MSG_NONE);
             p5_ms(t);
             const hitec_prog_state_t st = hitec_prog_state(model());
-            if (st != HITEC_PROG_OPENING && st != HITEC_PROG_ENTERING) {
+            if (st == HITEC_PROG_HELD) {
                 break;
             }
+            reads += st == HITEC_PROG_READING;
             left_ends_off();
             ++n;
         }
         CHECK(n >= 8u);
+        CHECK(reads >= 3u);
     }
     ui_board_set(OUTBIND_BOARD_PICO_HEADER);
     prog5v_box_reset();

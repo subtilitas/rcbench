@@ -1,0 +1,124 @@
+/**
+ * @file node_ble_far.c
+ * @brief See node_ble_far.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "node_ble_far.h"
+
+#include "snl_rig.h"
+
+static uint32_t s_card_ms;   /**< the 2s hold on the node's card */
+static uint32_t s_ask_at;    /**< when the card opened */
+static uint32_t s_cut_at;    /**< when the radio went */
+static bool     s_cut;       /**< it is gone */
+static bool     s_run;       /**< a run's grant stands (node_srv_grant.h) */
+static unsigned s_cmds, s_cards;
+
+void ble_fresh(uint32_t t0, uint32_t card_ms)
+{
+    /* The suite's main() is the other file's: greatest.h's parts here. */
+    (void)t_case_failed;
+    (void)test_summary;
+    (void)t_install_crash_handler;
+    up_at(t0 - 300u);
+    s_card_ms = card_ms;
+    s_cut = false;
+    s_run = false;
+    s_cmds = 0u;
+    s_cards = 0u;
+    clear_writes(&g);
+}
+
+/** @brief The node acts on what it took. */
+static void node(void)
+{
+    for (unsigned i = 0u; i < g.nw; ++i) {
+        switch (g.w[i].op) {
+        case RCNODE_OP_SRV_SAFE:
+            s_arm = RCNODE_SRV_SAFE;
+            break;
+        case RCNODE_OP_SRV_STOP:        /* latched: the grant ends */
+            s_arm = RCNODE_SRV_SAFE;
+            s_run = false;
+            break;
+        case RCNODE_OP_SRV_RUN:
+            if (g.w[i].run_on == 0u) {
+                s_run = false;
+                break;
+            }
+            if (s_run) {                /* the grant: no second card */
+                s_arm = RCNODE_SRV_ARMED;
+                break;
+            }
+            s_run = true;
+            s_arm = RCNODE_SRV_ARM_ASK;
+            s_ask_at = g.now;
+            ++s_cards;
+            break;
+        case RCNODE_OP_SRV_ARM:
+            s_arm = RCNODE_SRV_ARM_ASK;
+            s_ask_at = g.now;
+            ++s_cards;
+            break;
+        case RCNODE_OP_SRV_CMD:
+            ++s_cmds;
+            break;
+        default:
+            break;
+        }
+    }
+    clear_writes(&g);
+    if (s_arm == RCNODE_SRV_ARM_ASK && g.now - s_ask_at >= s_card_ms) {
+        s_arm = RCNODE_SRV_ARMED;
+    }
+}
+
+void ble_ms(uint32_t seq, uint8_t st, rio_pulse_ask_t *ask)
+{
+    if (s_cut) {
+        ++g.now;
+        if (g.now - s_cut_at >= 300u) {
+            s_arm = RCNODE_SRV_SAFE;
+        }
+    } else {
+        if (g.now % 100u == 0u) {
+            frame(&g, s_arm, 0u, s_ports);
+        }
+        run(&g, 1u);
+        node();
+    }
+    snl_pulse_state(&l, seq, st);
+    snl_step(&l, &g.c, g.now);
+    snl_pulse(&l, ask);
+}
+
+void ble_post(const servo_cmd_t *c, unsigned k, const snl_range_t *range)
+{
+    snl_set_range(&l, range);
+    snl_post(&l, c, k, &g.c, g.now);
+}
+
+void ble_scope(bool on) { srv_node_run_scope(&g.c, on); }
+
+void ble_safe(void) { (void)srv_node_safe(&g.c); }
+
+void ble_stop(bool on)
+{
+    g.stopped = on;
+    g.stop_seq += on ? 1u : 0u;
+}
+
+void ble_cut(void)
+{
+    s_cut = true;
+    s_cut_at = g.now;
+}
+
+uint8_t ble_arm(void) { return s_arm; }
+
+const snl_t *ble_session(void) { return &l; }
+
+unsigned ble_cmds(void) { return s_cmds; }
+
+unsigned ble_cards(void) { return s_cards; }

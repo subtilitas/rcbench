@@ -166,6 +166,44 @@ TEST_CASE(servo_left_at_each_step_of_a_cycle_ends_with_the_5v_off)
     }
 }
 
+/* CONNECT left every 50ms of its way, its read included, from 5V off and
+ * from 5V on, for a KST servo and for a Chaservo, which enters programming
+ * mode on the first sync after a power-up only: the port is let go and the
+ * 5V ends off. */
+TEST_CASE(servo_left_at_any_time_of_a_connect_lets_the_port_go)
+{
+    for (int k = 0; k < 4; ++k) {
+        unsigned reads = 0u;
+        for (uint32_t t = 0u;; t += 50u) {
+            p5_bench(SCREEN_SERVO_KST);
+            g_rig.sim.needs_power_up = (k & 1) != 0;
+            if ((k & 2) != 0) {
+                connect();
+                press_leave();
+                CHECK(until_port(LINK_KST_PWM));
+                p5_ms(500u);
+            }
+            hold_connect();
+            p5_ms(t);
+            if (kst_prog_state(M) == KST_PROG_PROGRAMMING) {
+                p5_done();
+                break;
+            }
+            reads += kst_prog_state(M) == KST_PROG_WORKING;
+            const unsigned rises = g_p5_rises;
+            p5_goto(SCREEN_OVERVIEW);
+            p5_ms(5000u);
+            CHECK(!g_p5_page.drive);
+            CHECK(g_p5_rises - rises <= 1u);
+            CHECK_EQ(kst_port_state(&g_rig.port), LINK_KST_PWM);
+            CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
+            CHECK(prog5v_box_live());           /* free for SUPPLY's box */
+            p5_done();
+        }
+        CHECK(reads >= 3u);
+    }
+}
+
 /* A STOP at each step: off, off after its reset, and nobody's: SERVO left
  * asks nothing more. */
 TEST_CASE(a_stop_at_each_step_of_a_cycle_ends_with_the_5v_off)
@@ -374,6 +412,7 @@ int main(void)
     RUN(a_limit_run_with_a_read_session_leaves_no_5v_behind_servo);
     RUN(a_kst_session_leaves_no_5v_behind_servo);
     RUN(servo_left_at_each_step_of_a_cycle_ends_with_the_5v_off);
+    RUN(servo_left_at_any_time_of_a_connect_lets_the_port_go);
     RUN(a_stop_at_each_step_of_a_cycle_ends_with_the_5v_off);
     RUN(two_tools_in_sequence_keep_the_5v_servos);
     RUN(a_held_session_keeps_its_5v_until_servo_is_left_for_good);

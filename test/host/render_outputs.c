@@ -22,6 +22,7 @@
  * outputs-node-board: outputs as posed, the switch at the IN USE column's
  * foot.  outputs-node-grid: outputs-grid with the switch in its left
  * column.  outputs-node: SERVO NODE, SERVO PWM picked and S4 tapped,
+ * written.  outputs-node-port: PROG PORT picked, S7 its port 1's, S4 tapped,
  * written.  outputs-node-refused: DSHOT600 picked and S5 tapped, refused
  * for want of a PIO block.  outputs-node-b3: a board 3 node, its cells grey
  * and the reason.
@@ -260,7 +261,7 @@ static void node_up(uint16_t board)
 /**
  * @brief SERVO NODE picked on the switch, protocol @p picked selected and
  *        S @p k tapped, its write ended @p result for cause @p why.
- * @param picked the protocol
+ * @param picked the protocol; NULL PROG PORT
  * @param k      the cell, 0 for none
  * @param result the write's result
  * @param why    its cause
@@ -269,7 +270,11 @@ static void node_view(const char *picked, unsigned k, outputs_result_t result,
                       uint8_t why)
 {
     outputs_node_show(true);
-    outputs_node_select(proto(picked));
+    if (picked != NULL) {
+        outputs_node_select(proto(picked));
+    } else {
+        outputs_node_select_port();
+    }
     ui_router_tick(0.0f);
     if (k == 0u) {
         return;
@@ -298,6 +303,16 @@ static bool node_views(const char *view)
     } else if (strcmp(view, "outputs-node") == 0) {
         node_up(OUTBIND_BOARD_RSN9);
         node_view("SERVO PWM", 4u, OUTPUTS_OK, (uint8_t)LINK_BW_NONE);
+    } else if (strcmp(view, "outputs-node-port") == 0) {
+        node_up(OUTBIND_BOARD_RSN9);
+        s_snap.prog[LINK_PG_COUNT] = LINK_PG_PORTS_MAX;
+        for (uint8_t p = 1u; p < LINK_PG_PORTS_MAX; ++p) {
+            s_snap.prog[LINK_PG_REG(p, LINK_PG_PIN)] = LINK_PG_PIN_NONE;
+        }
+        s_snap.from_ms = 1600u;         /* a later reading */
+        s_snap.at_ms = 1650u;
+        outputs_node_set_snapshot(&s_snap, 1650u);
+        node_view(NULL, 4u, OUTPUTS_OK, (uint8_t)LINK_BW_NONE);
     } else if (strcmp(view, "outputs-node-refused") == 0) {
         node_up(OUTBIND_BOARD_RSN9);
         node_view("DSHOT600", 5u, OUTPUTS_REFUSED, (uint8_t)LINK_BW_SILICON);

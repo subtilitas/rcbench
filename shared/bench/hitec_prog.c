@@ -623,7 +623,9 @@ static void on_outcome(hitec_prog_t *p, const hitec_link_outcome_t *o)
         if (done && o->result == LINK_HITEC_RESULT_DONE) {
             p->owned = true;
             (void)hitec_session_init(&p->ses, p->series, HITEC_SES_CLOCK_MS);
-            enter(p);
+            if (!p->letting_go) {
+                enter(p);
+            }
         } else if (done && o->result == LINK_HITEC_RESULT_CUT) {
             /* Held and stopped: CLEAR or LEAVE. */
             p->owned = true;
@@ -775,6 +777,33 @@ static void follow(hitec_prog_t *p)
     }
 }
 
+/**
+ * @brief The end of a CONNECT given up (hitec_prog_give_up()): the port is
+ *        closed once nothing runs, by a LEAVE where the servo keeps its
+ *        supply.
+ *
+ * @param p The programmer.
+ */
+static void let_go(hitec_prog_t *p)
+{
+    if (!p->letting_go || p->st != ST_IDLE || p->wait != W_NONE
+        || p->cmd_ready) {
+        return;
+    }
+    p->letting_go = false;
+    if (!p->owned) {
+        return;                 /* the OPEN did not take the port */
+    }
+    if (p->no_exit || !p->ses.in_mode) {
+        p->st = ST_CLOSING;
+        send_bare(p, HITEC_PROG_CMD_CLOSE, p->port);
+        return;
+    }
+    (void)hitec_session_leave(&p->ses);
+    p->st = ST_SES;
+    p->op = OP_LEAVE;
+}
+
 void hpg_pump(hitec_prog_t *p)
 {
     /* An entry that ends well starts the read: its first step goes in the
@@ -827,6 +856,7 @@ void hitec_prog_feed(hitec_prog_t *p, const hitec_prog_feed_t *f)
     hpf_tick(p);
     hpm_tick(p);
     follow(p);
+    let_go(p);
     hpg_pump(p);
 }
 
@@ -1044,6 +1074,7 @@ hitec_prog_msg_id_t hitec_prog_connect(hitec_prog_t *p)
     p->have_servo = false;
     p->have_last = false;
     p->reenter = false;
+    p->letting_go = false;
     p->mv_open = hitec_prog_mv(p);
     p->ma_open = hitec_prog_ma(p);
     p->msg.id = HITEC_PROG_MSG_NONE;
@@ -1115,6 +1146,21 @@ hitec_prog_msg_id_t hitec_prog_clear(hitec_prog_t *p)
     p->st = ST_CLEARING;
     send_bare(p, HITEC_PROG_CMD_CLEAR, p->port);
     return HITEC_PROG_MSG_NONE;
+}
+
+bool hitec_prog_connecting(const hitec_prog_t *p)
+{
+    const hitec_prog_state_t st = hitec_prog_state(p);
+
+    return st == HITEC_PROG_OPENING || st == HITEC_PROG_ENTERING
+        || (st == HITEC_PROG_READING && p->op == OP_READ && !p->have_servo);
+}
+
+void hitec_prog_give_up(hitec_prog_t *p, bool cut)
+{
+    hitec_prog_abort(p);
+    p->letting_go = true;
+    p->no_exit = cut;
 }
 
 void hitec_prog_abort(hitec_prog_t *p)

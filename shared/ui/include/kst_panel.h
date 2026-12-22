@@ -138,9 +138,9 @@ extern const prog_page_set_t kst_panel_pages;
 void kst_panel_leave(void);
 
 /**
- * @brief SERVO is left for another screen: a CONNECT on its way is aborted,
- *        so that it switches no supply on behind the screen.  An open
- *        session, a write and a LEAVE run on.
+ * @brief SERVO is left for another screen: a CONNECT on its way, its read
+ *        included, is aborted and its port let go, so that no supply stays
+ *        on behind the screen.  An open session, a write and a LEAVE run on.
  * @return true when a CONNECT on this bench's port was on its way
  */
 bool kst_panel_servo_left(void);

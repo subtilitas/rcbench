@@ -234,25 +234,50 @@ TEST_CASE(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set)
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }
 
-/* SERVO left while a CONNECT is on its way: aborted on a node port as on a
- * local one, and only a local one's supply is the panel's to switch off. */
-TEST_CASE(servo_left_aborts_a_connect_and_names_a_local_one)
+/* SERVO left while a CONNECT is on its way, in its OPEN, its entry or its
+ * first read: the port is closed, on a node port after a LEAVE that takes
+ * the servo out of programming mode; the return names a local one, whose
+ * supply is the panel's to switch off.  An open session stays, and a second
+ * read of it. */
+TEST_CASE(servo_left_closes_a_connects_port_and_names_a_local_one)
 {
-    for (int node = 0; node < 2; ++node) {
+    static const hitec_prog_state_t k_st[] = {
+        HITEC_PROG_OPENING, HITEC_PROG_ENTERING, HITEC_PROG_READING,
+        HITEC_PROG_HELD,
+    };
+    for (int k = 0; k < 16; ++k) {
+        const bool node = (k & 1) != 0;
+        const bool classic = (k & 2) != 0;
+        const hitec_prog_state_t st = k_st[k / 4];
         open_en();
+        if (classic) {
+            servo_hs5645();
+        }
         settings_set(SET_SERVO_TARGET, 1.0f);
-        if (node != 0) {
+        if (node) {
             on_node(0u, 5000u, RIO_PROG_OK);
         }
+        CHECK(hitec_prog_series_set(hitec_panel_model(),
+                                    (uint8_t)(classic ? HITEC_CLASSIC
+                                                      : HITEC_D)));
+        CHECK(!hitec_panel_servo_left());
         hold_connect();
-        for (unsigned n = 0; n < 3000u && pstate() == HITEC_PROG_PWM; ++n) {
+        for (unsigned n = 0; n < 9000u && pstate() != st; ++n) {
             pms();
         }
-        CHECK(pstate() != HITEC_PROG_PWM);
-        CHECK_EQ(hitec_panel_servo_left(), node == 0);
-        prun(4000u);
-        CHECK_EQ(pstate(), HITEC_PROG_PWM);
+        CHECK_EQ(pstate(), st);
+        const bool open = st == HITEC_PROG_HELD;
+        CHECK_EQ(hitec_panel_servo_left(), !node && !open);
+        prun(6000u);
+        CHECK_EQ(pstate(), open ? HITEC_PROG_HELD : HITEC_PROG_PWM);
+        CHECK_EQ(hitec_port_state(&g_port) == LINK_HITEC_FREE, !open);
         CHECK(!hitec_panel_servo_left());
+        if (open) {
+            CHECK_EQ(hitec_prog_read(hitec_panel_model()),
+                     HITEC_PROG_MSG_NONE);
+            CHECK_EQ(pstate(), HITEC_PROG_READING);
+            CHECK(!hitec_panel_servo_left());
+        }
     }
 }
 
@@ -267,6 +292,6 @@ int main(void)
     RUN(classic_connects_on_a_node_port_of_4_47);
     RUN(a_node_session_does_not_hold_the_panels_supply);
     RUN(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set);
-    RUN(servo_left_aborts_a_connect_and_names_a_local_one);
+    RUN(servo_left_closes_a_connects_port_and_names_a_local_one);
     return test_summary("hitec_panel_node");
 }

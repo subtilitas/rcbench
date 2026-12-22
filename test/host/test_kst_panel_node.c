@@ -197,28 +197,63 @@ TEST_CASE(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set)
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }
 
-/* SERVO left while a CONNECT is on its way: aborted on a node port as on a
- * local one, and only a local one's supply is the panel's to switch off. */
-TEST_CASE(servo_left_aborts_a_connect_and_names_a_local_one)
+/* SERVO left while a CONNECT is on its way, in its entry or in the read
+ * after it: aborted and the port let go, on a node port and on a local one
+ * without a switched supply; the return names a local one, whose supply is
+ * the panel's to switch off.  A session open for longer stays. */
+TEST_CASE(servo_left_lets_a_connects_port_go_and_names_a_local_one)
 {
-    for (int node = 0; node < 2; ++node) {
+    for (int k = 0; k < 6; ++k) {
+        const bool node = (k & 1) != 0;
+        static const kst_prog_state_t k_st[] = {
+            KST_PROG_ENTERING, KST_PROG_WORKING, KST_PROG_PROGRAMMING,
+        };
+        const kst_prog_state_t st = k_st[k / 2];
         fresh();
         settings_set(SET_SERVO_TARGET, 1.0f);
-        if (node != 0) {
+        if (node) {
             on_node(0u, 5000u, RIO_PROG_OK);
         }
         link_up();
+        CHECK(!kst_panel_servo_left());
         hold_connect();
-        for (unsigned n = 0; n < 200u
-             && kst_prog_state(M) != KST_PROG_ENTERING; ++n) {
+        for (unsigned n = 0; n < 20000u && kst_prog_state(M) != st; ++n) {
             rig_frame();
         }
-        CHECK_EQ(kst_prog_state(M), KST_PROG_ENTERING);
-        CHECK_EQ(kst_panel_servo_left(), node == 0);
-        rig_frames(3000u);
-        CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
+        CHECK_EQ(kst_prog_state(M), st);
+        const bool open = st == KST_PROG_PROGRAMMING;
+        CHECK_EQ(kst_panel_servo_left(), !node && !open);
+        rig_frames(5000u);
+        CHECK_EQ(kst_prog_state(M), open ? KST_PROG_PROGRAMMING
+                                         : KST_PROG_PWM);
+        CHECK_EQ(kst_port_state(&g_rig.port), open ? LINK_KST_PROGRAMMING
+                                                   : LINK_KST_PWM);
         CHECK(!kst_panel_servo_left());
+        if (open) {
+            /* READ ALL in the open session is no CONNECT. */
+            CHECK_EQ(kst_prog_read(M), KST_PROG_MSG_NONE);
+            CHECK(!kst_panel_servo_left());
+        }
     }
+}
+
+/* A stopped supply cycle names the supply that was cycled. */
+TEST_CASE(a_stopped_cycle_names_its_supply)
+{
+    char t[KST_PANEL_MSG_LINES][KST_PANEL_LINE];
+    const kst_prog_msg_t m = { .id = KST_PROG_MSG_CYCLE_CUT };
+
+    fresh();
+    settings_set(SET_SERVO_TARGET, 1.0f);
+    CHECK_EQ(kst_panel_message_lines(&m, t), 1);
+    CHECK_STR_EQ(t[0], TR(KP_M_CYCLE_CUT));
+    ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+    CHECK_EQ(kst_panel_message_lines(&m, t), 1);
+    CHECK_STR_EQ(t[0], TR(KP_M_CYCLE_CUT_5V));
+    on_node(0u, 5000u, RIO_PROG_OK);
+    CHECK_EQ(kst_panel_message_lines(&m, t), 1);
+    CHECK_STR_EQ(t[0], TR(KP_M_CYCLE_CUT_NODE));
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }
 
 int main(void)
@@ -231,6 +266,7 @@ int main(void)
     RUN(a_node_port_is_not_held_to_the_panels_supply_limits);
     RUN(a_node_session_does_not_hold_the_panels_supply);
     RUN(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set);
-    RUN(servo_left_aborts_a_connect_and_names_a_local_one);
+    RUN(servo_left_lets_a_connects_port_go_and_names_a_local_one);
+    RUN(a_stopped_cycle_names_its_supply);
     return test_summary("kst_panel_node");
 }

@@ -10090,15 +10090,26 @@ SERVO NODE shows the node's binding:
 
 ![The node's grid: S4 written as SERVO PWM](img/outputs-node.png)
 
-- The left column is the grid view's: PROTOCOL and its list without PROG
-  PORT entries, the count, the reason, the switch and LAST WRITE.
+- The left column is the grid view's: PROTOCOL and its list with one entry
+  `PROG PORT` at its end, the count, the reason, the switch and LAST WRITE.
 - S1 to S9 stand in 3 rows of 3 cells, 225 x 156px each, 8px apart, from
   x 324. A cell holds the tick box, the output's name in 20 x 36, its
   GPIO, its port's power tag as on SERVO NODE's CHANNELS (`ON`, `PWR OFF`,
   `NO SWITCH`, `BEC`, `CRIT 4.0A` with the port's critical limit, or `--` without a frame from the node
   within 500ms) and what holds it: another protocol's name, or
-  `PROG PORT n` in red for an output a programming port of the node holds
-  with a function other than NONE.
+  `PROG PORT n` in red for an output a programming port of the node holds,
+  whatever its function.
+- With `PROG PORT` picked a tap on an output gives its pin to the first of the
+  node IOmcu's 4 programming ports without one, with FUNCTION SERVO PWM: 2
+  exchanges at most. A second tap frees it. The cell of an output a port holds
+  is ticked and names it, `PROG PORT 1`; one whose port has FUNCTION NONE is
+  not, and a tap sets SERVO PWM. The count reads `1 OF 4 PINS`. Such an output
+  takes the KST and HITEC programmers and SERVO's LIMIT RUN and RUDDER AUTO
+  ([Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port)); LIVE,
+  SWEEP, RUDDER and TEST need SERVO PWM.
+
+![S4 given to programming port 2 with PROG PORT](img/outputs-node-port.png)
+
 - The binding model holds 8 slots: 8 of the 9 outputs take a pin at once
   (`3 OF 8 PINS`).
 - A tap on a cell writes the node's binding at once: the staged pages and
@@ -10121,6 +10132,9 @@ A tap writes nothing, and the line under the protocol says why, while:
 | a LIMIT RUN or RUDDER AUTO holds a node port's channel, from its start to its end | `A SERVO RUN HOLDS THE NODE PORT'S CHANNEL` |
 | a write is on its way | `WAIT: THE LAST WRITE IS ON ITS WAY` |
 | another protocol holds the output | `S3 IS DSHOT300'S: PICK DSHOT300 TO UNTICK IT` |
+| a programming port holds the output, a protocol picked | `S4 IS PROG PORT 1'S: PICK PROG PORT TO UNTICK IT` |
+| the output's SOURCE is not BENCH, so PASS-THROUGH holds its pin | `S5'S SOURCE IS NOT BENCH: SET IT ON SERVO NODE'S CHANNELS` |
+| `PROG PORT` picked, every programming port with a pin | `ALL 4 PROG PORTS HAVE A PIN: UNTICK ONE` |
 | the panel's `rio` task took no write | `NOT SENT: THE PANEL TOOK NO WRITE` |
 | the pages read describe no binding | `NO VALID ASSIGNMENT IN THE PAGES` |
 | the pages are not read | `ASSIGNMENT NOT READ. EDITING LOCKED.` |

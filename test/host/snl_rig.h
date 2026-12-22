@@ -43,7 +43,7 @@ static inline void up_at(uint32_t t0)
     s_arm = RCNODE_SRV_SAFE;
     s_ports = 0u;
     snl_init(&l);
-    const snl_range_t r = { true, 1000u, 2000u };
+    const snl_range_t r = { true, 1000u, 2000u, 0u };
     snl_set_range(&l, &r);
     for (unsigned t = 0; t < 300u; ++t) {
         if (g.now % 100u == 0u) {

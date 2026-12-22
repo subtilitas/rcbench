@@ -741,6 +741,54 @@ TEST_CASE(a_connect_given_up_does_not_cut_the_next_session)
     CHECK(c.off && !c.on);
 }
 
+/* A CONNECT given up under its hold goes off at once with the output on;
+ * each hold's gap takes one OFF. */
+TEST_CASE(an_off_owed_goes_once_in_each_hold)
+{
+    supply_cmd_t c;
+
+    for (int given_up = 0; given_up < 2; ++given_up) {
+        fresh();
+        supply_screen_ask_on(SUPPLY_BY_SERVO);
+        drain();
+        for (int k = 0; k < 2; ++k) {
+            supply_screen_set_output(true);
+            supply_screen_set_port_held(true);
+            supply_screen_left(SUPPLY_BY_SERVO);
+            if (given_up != 0) {
+                supply_screen_give_up();
+            }
+            supply_screen_set_output(given_up != 0);
+            CHECK(supply_screen_poll_cmd(&c));
+            CHECK(c.off && !c.on);
+            supply_screen_set_output(given_up != 0);
+            CHECK(!supply_screen_poll_cmd(&c));
+            supply_screen_entered(SUPPLY_BY_SERVO);
+            supply_screen_set_output(true);
+            supply_screen_set_port_held(false);
+            CHECK(!supply_screen_poll_cmd(&c));
+        }
+    }
+}
+
+/* Off as the port let go: the owner stays for the reading that may still
+ * say ON, and goes when another port's hold finds the output off. */
+TEST_CASE(a_new_hold_ends_the_wait_for_a_late_on)
+{
+    fresh();
+    supply_screen_ask_on(SUPPLY_BY_SERVO);
+    drain();
+    supply_screen_set_output(true);
+    supply_screen_set_port_held(true);
+    supply_screen_set_output(false);
+    supply_screen_set_port_held(false);
+    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_SERVO);
+    supply_screen_set_page_held(true);
+    supply_screen_set_output(false);
+    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
+    supply_screen_set_page_held(false);
+}
+
 /* An output being switched off is nobody's to claim. */
 TEST_CASE(an_output_being_switched_off_is_not_claimed)
 {
@@ -893,6 +941,8 @@ int main(void)
     RUN(the_owner_stands_over_a_sessions_power_cycle);
     RUN(an_on_on_its_way_keeps_the_off_owed_until_the_release);
     RUN(a_connect_given_up_does_not_cut_the_next_session);
+    RUN(an_off_owed_goes_once_in_each_hold);
+    RUN(a_new_hold_ends_the_wait_for_a_late_on);
     RUN(an_output_being_switched_off_is_not_claimed);
     RUN(reset_peaks_posts_its_own_command);
     RUN(the_fine_steps_move_a_set_point_by_a_tenth);

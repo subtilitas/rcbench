@@ -687,6 +687,57 @@ TEST_CASE(a_sessions_5v_is_servos)
     CHECK(one_off());
 }
 
+/* An ON written and not read back yet: the page's OFF is the one from
+ * before it, and the owner stays. */
+TEST_CASE(an_off_read_before_the_first_on_leaves_the_owner)
+{
+    fresh(ST_OFF);
+    prog5v_box_entered(PROG5V_BY_SERVO);
+    prog5v_box_ask_on(PROG5V_BY_SERVO);
+    CHECK(asked_on());
+    frame(ST_OFF, false);
+    frame(ST_ON, false);
+    prog5v_box_left(PROG5V_BY_SERVO);
+    CHECK(one_off());
+}
+
+/* Each hold has its own gap: SERVO entered again after an OFF in the first
+ * one's, a second hold's gap takes the OFF owed too. */
+TEST_CASE(a_second_holds_gap_takes_its_off_too)
+{
+    fresh(ST_OFF);
+    prog5v_box_entered(PROG5V_BY_SERVO);
+    prog5v_box_set_session(PROG5V_SES_KST, true);
+    for (int k = 0; k < 2; ++k) {
+        frame(ST_ON, true);
+        prog5v_box_left(PROG5V_BY_SERVO);
+        frame(ST_OFF, true);
+        CHECK(one_off());
+        prog5v_box_entered(PROG5V_BY_SERVO);
+        frame(ST_ON, false);
+        CHECK(!prog5v_box_poll_cmd(NULL));
+    }
+}
+
+/* A CONNECT given up with nothing owed is forgotten as SERVO is shown: the
+ * next leave waits for the port. */
+TEST_CASE(a_connect_given_up_does_not_cut_the_next_leave)
+{
+    fresh(ST_OFF);
+    prog5v_box_entered(PROG5V_BY_SERVO);
+    prog5v_box_set_session(PROG5V_SES_KST, true);
+    frame(ST_ON, true);
+    prog5v_box_give_up();
+    CHECK(!prog5v_box_poll_cmd(NULL));
+    prog5v_box_entered(PROG5V_BY_SERVO);
+    prog5v_box_left(PROG5V_BY_SERVO);
+    frame(ST_ON, true);
+    CHECK(!prog5v_box_poll_cmd(NULL));
+    prog5v_box_set_session(PROG5V_SES_KST, false);
+    frame(ST_ON, false);
+    CHECK(one_off());
+}
+
 TEST_CASE(a_hold_let_go_at_1999ms_shows_its_hint)
 {
     router_on_supply();
@@ -731,6 +782,9 @@ int main(void)
     RUN(the_owner_stands_over_a_power_cycle);
     RUN(an_off_owed_goes_as_the_port_lets_go_or_in_a_cycles_gap);
     RUN(a_sessions_5v_is_servos);
+    RUN(an_off_read_before_the_first_on_leaves_the_owner);
+    RUN(a_second_holds_gap_takes_its_off_too);
+    RUN(a_connect_given_up_does_not_cut_the_next_leave);
     RUN(a_hold_let_go_at_1999ms_shows_its_hint);
     return test_summary("prog5v_box");
 }

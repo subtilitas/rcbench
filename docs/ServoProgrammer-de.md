@@ -352,7 +352,11 @@ ohne PD mini noch einmal den Hinweis.
 **ABBRECHEN**, **STOP**, ein ARM oder ein Wechsel von **SERVO-TESTER** in
 den 1000ms aus beendet **VERBINDEN** dort: kein Einstieg folgt, und der
 Ausgang bleibt aus. **ABBRECHEN** sagt
-`Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.`;
+`Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.`,
+an den Ports des Carriers
+`Der Versorgungszyklus wurde abgebrochen. PROG 5V bleibt aus.`, am Port eines
+Servomoduls
+`Der Versorgungszyklus wurde abgebrochen. Die Schiene des Servomoduls bleibt aus.`;
 **STOP** sagt seine eigene Zeile. Ein Link, der in den 1000ms aus
 verloren geht, sendet danach nichts, und der Ausgang bleibt aus.
 **ABBRECHEN** oder **STOP** im Zyklus von **VERLASSEN** beendet die Sitzung
@@ -1488,17 +1492,25 @@ Stromgrenze an, und das Signal des Testers folgt auf demselben Port. Ob ein Serv
 ohne vorheriges Ausschalten seiner Versorgung auf PWM reagiert, ist
 nicht gemessen.
 
-Beim Wechsel von SERVO zu einer anderen Seite wird kein VERLASSEN
-gesendet. Die Sitzung läuft weiter und belegt den Port. Ein Ausgang des PD mini, den SERVO eingeschaltet hat (mit
-AUSGANG EIN, mit einem Test oder mit **VERBINDEN**), gehört dem
+Wird SERVO verlassen, während ein **VERBINDEN** läuft, also sein
+Versorgungszyklus, sein Einstieg oder das folgende Lesen, wird es
+abgebrochen: Der Port geht zurück in Servo-PWM, und der Ausgang des PD mini
+oder PROG 5V des Carriers geht sofort aus. Am Port eines Servomoduls wird
+das **VERBINDEN** ebenfalls abgebrochen, und die Schiene des Moduls bleibt,
+wie sie ist.
+
+Wird SERVO mit einer offenen Sitzung verlassen, wird kein VERLASSEN
+gesendet. Die Sitzung läuft weiter und belegt den Port. Eine Versorgung, die
+SERVO eingeschaltet hat, der Ausgang des PD mini oder PROG 5V des Carriers
+(mit AUSGANG EIN, mit ARM, mit einem Test oder mit **VERBINDEN**), gehört dem
 Bildschirm SERVO, und solange der Port ihn hält, bleibt der Ausgang nach
 dem Verlassen von SERVO an: ein OFF würde die Sitzung beenden und ein
 Schreiben auf der Leitung abschneiden. Ein ON, das SERVO verlangt hat und
 das auf dem Weg ist, wenn der Port das Netzteil übernimmt, zählt als
 eingeschaltet, auch wenn es erst nach dem Verlassen als an gemeldet wird.
-Der Ausgang geht aus, wenn der Port loslässt (ein **VERBINDEN**, das nach
-dem Verlassen von SERVO ohne Sitzung endet, ein STOP, der das Netzteil
-ausschaltet), außer SERVO wird vorher wieder gezeigt. Nach
+Der Ausgang geht aus, wenn der Port loslässt, oder sofort in der Auszeit
+eines Versorgungszyklus, der ihn dann nicht wieder einschaltet, außer SERVO
+wird vorher wieder gezeigt. Nach
 **VERLASSEN** auf SERVO bleibt der Ausgang an, bis SERVO verlassen wird.
 
 PROGRAMMIERMODUS VERLASSEN öffnet mit
@@ -1575,7 +1587,7 @@ gelaufen: die geschriebenen Werte wirken ab diesem Einschalten.
 | --- | --- |
 | **ABBRECHEN** | der Port bleibt im Programmiermodus, die Leitung auf Low und der Ausgang an; `Verlassen wurde vor dem Ende der Wartezeit unterbrochen.` Das Servo ist außerhalb des Programmiermodus, und die Sitzung hält kein Servo; **VERLASSEN** wird sofort wieder angenommen und verlässt ohne zweiten Zyklus, nach **WARTEZEIT VOR PWM** |
 | **STOP** | der Port gibt den Pin frei und ist in PWM; der Ausgang ist aus; die Zeile von STOP |
-| Die Servoversorgung meldet ihren Ausgang als aus oder wird ausgeschaltet | der Port ist sofort in PWM; `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.` |
+| Die Servoversorgung meldet ihren Ausgang als aus oder wird ausgeschaltet | der Port ist sofort in PWM; `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.`, mit PROG 5V oder der Schiene des Servomoduls, wo der Port daran hängt |
 | Der Link fällt aus | der Port ist in PWM, der Ausgang aus |
 
 ### Ein Port, der nicht verlassen wird

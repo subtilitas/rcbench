@@ -596,6 +596,10 @@ typedef struct {
     uint8_t writes;           /**< fields the write on its way changes */
     uint8_t restoring;        /**< kst_prog_from_t of that write  */
     bool chain_read;          /**< READ_ALL follows the ENTER     */
+    bool connect_read;        /**< the operation on its way is the
+                                   CONNECT's READ_ALL             */
+    bool letting_go;          /**< kst_prog_give_up(): a port held
+                                   once nothing runs is left       */
     bool armed;               /**< kst_prog_bench_armed()         */
     kst_field_set_t wrote;    /**< fields the session's writes set
                                    out to change: of the writes
@@ -1519,6 +1523,21 @@ uint16_t kst_prog_wait_ms(const kst_prog_t *p);
  * @param p The programmer state.
  */
 void kst_prog_abort(kst_prog_t *p);
+/**
+ * @brief Whether a CONNECT is on its way: its supply cycle, its ENTER or the
+ *        read that follows.  Nothing of it writes to the servo.
+ *
+ * @param p The programmer state.
+ * @return true until the read has ended.
+ */
+bool kst_prog_connecting(const kst_prog_t *p);
+/**
+ * @brief The operator's cancel of a CONNECT nobody waits for: aborted, and a
+ *        port it still holds then is left (LEAVE).
+ *
+ * @param p The programmer state.
+ */
+void kst_prog_give_up(kst_prog_t *p);
 
 /* --- servo files ------------------------------------------------------------- */
 

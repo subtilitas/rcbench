@@ -476,6 +476,7 @@ void kst_prog_send(kst_prog_t *p, const kst_link_request_t *req)
     p->wait_id = p->next_id;
     p->wait_ms = p->f.now_ms;
     p->op = (uint8_t)req->op;
+    p->connect_read = false;
 }
 
 /**
@@ -957,6 +958,7 @@ static void done_ok(kst_prog_t *p, unsigned op)
 
             p->chain_read = false;
             kst_prog_send(p, &r);
+            p->connect_read = true;
         }
         break;
     case LINK_KST_OP_READ_ALL:
@@ -1682,6 +1684,15 @@ void kst_prog_feed(kst_prog_t *p, const kst_prog_feed_t *f)
         p->fetch_ms = f->now_ms;
         p->cmd_fetch = true;
     }
+    if (p->letting_go && p->wait == W_NONE && !p->cmd_ready
+        && kst_prog_state(p) != KST_PROG_SYNC) {
+        /* The CONNECT given up has ended.  The port is in PWM, or in
+         * programming mode with nothing written: left as it is. */
+        p->letting_go = false;
+        if (kst_prog_state(p) == KST_PROG_PROGRAMMING) {
+            (void)kst_prog_leave(p);
+        }
+    }
 }
 
 bool kst_prog_take(kst_prog_t *p, kst_prog_cmd_t *out)
@@ -1728,6 +1739,15 @@ kst_prog_state_t kst_prog_state(const kst_prog_t *p)
     return p->op == LINK_KST_OP_LEAVE || p->op == LINK_KST_OP_POWER_CYCLED
                    || p->cycle == CYCLE_LEAVE
                ? KST_PROG_LEAVING : KST_PROG_WORKING;
+}
+
+bool kst_prog_connecting(const kst_prog_t *p)
+{
+    const kst_prog_state_t st = kst_prog_state(p);
+
+    return st == KST_PROG_ENTERING
+        || (st == KST_PROG_WORKING && p->connect_read
+            && (p->wait != W_NONE || p->cmd_ready));
 }
 
 bool kst_prog_writing(const kst_prog_t *p)
@@ -2122,6 +2142,7 @@ kst_prog_msg_id_t kst_prog_connect(kst_prog_t *p, uint8_t port)
     if (m != KST_PROG_MSG_NONE) {
         return kst_prog_say(p, m, 0);
     }
+    p->letting_go = false;
     session_gone(p);
     /* The session begins under this model: every write of it is seen. */
     p->wrote_known = true;
@@ -2850,6 +2871,12 @@ bool kst_prog_wait_set(kst_prog_t *p, uint32_t ms)
 uint16_t kst_prog_wait_ms(const kst_prog_t *p)
 {
     return p->pwm_wait_ms;
+}
+
+void kst_prog_give_up(kst_prog_t *p)
+{
+    kst_prog_abort(p);
+    p->letting_go = true;
 }
 
 void kst_prog_abort(kst_prog_t *p)

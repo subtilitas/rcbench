@@ -277,13 +277,13 @@ void hitec_panel_leave(void)
 
 bool hitec_panel_servo_left(void)
 {
-    const hitec_prog_state_t st = hitec_prog_state(&hp.prog);
-    const bool on_way = st == HITEC_PROG_OPENING || st == HITEC_PROG_ENTERING;
+    const bool on_way = hitec_prog_connecting(&hp.prog);
+    const bool here = prog_node_k() == 0u;
 
     if (on_way) {
-        hitec_prog_abort(&hp.prog);
+        hitec_prog_give_up(&hp.prog, here && hitec_prog_rail(&hp.prog));
     }
-    return on_way && prog_node_k() == 0u;
+    return on_way && here;
 }
 
 void hitec_panel_tick(float dt_s)

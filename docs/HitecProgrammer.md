@@ -864,6 +864,12 @@ Then CLOSE: the port is back in PWM and the message says
 ARMED bench and with STOP latched: the reboot is refused by a stopped port,
 and the CLOSE is always taken.
 
+Leaving SERVO while a CONNECT is on its way, its first read included, aborts
+it and closes the port; the PD mini's output or the carrier's PROG 5V goes
+off at once. On a servo node's port, and without a switched supply, the
+abort is followed by the LEAVE above, and the supply stays on. An open
+session keeps the port and the supply until LEAVE.
+
 ![LEAVE PROGRAMMING, D series](img/servo-hitec-leave.png)
 ![LEAVE PROGRAMMING, classic](img/servo-hitec-classic-leave.png)
 
