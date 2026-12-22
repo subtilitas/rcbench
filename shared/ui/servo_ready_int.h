@@ -144,6 +144,8 @@ typedef struct {
 typedef enum {
     RDY_TXT_UI = 0, /**< a UI_TEXT entry, as TR() gives it            */
     RDY_TXT_SERVO,  /**< a servo text, as ui_servo_str() gives it     */
+    RDY_TXT_LINE,   /**< a UI_TEXT format of %s and %u, known by its
+                         words in whatever buffer holds the line      */
     RDY_TXT_FMT,    /**< a UI_TEXT format of two numbers, in a buffer
                          its owner keeps                               */
 } rdy_txt_t;

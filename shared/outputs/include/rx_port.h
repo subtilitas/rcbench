@@ -150,6 +150,9 @@ typedef struct {
     uint32_t t0_ms;                   /**< when this state began            */
     uint32_t now_ms;                  /**< the clock at the last call       */
     uint16_t seq;                     /**< LINK_RC_SEQ                      */
+    uint16_t session;                 /**< counts the starts afresh of the
+                                           line's records: OPEN, REFORMAT
+                                           and the way back to free; wraps  */
     uint16_t last_cmd[LINK_RC_W_CMD_FRAME]; /**< the frame last taken       */
     uint8_t  state;                   /**< a link_rx_state_t                */
     uint8_t  op;                      /**< a link_rx_op_t                   */

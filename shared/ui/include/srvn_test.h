@@ -132,6 +132,7 @@ typedef enum {
     SNT_END_PREP,      /**< sources or set point not read back */
     SNT_END_CARD,      /**< the node's card closed or timed out */
     SNT_END_TOUCH,     /**< the ARM refused: a touch lost since START */
+    SNT_END_CMD,       /**< the node took no commands: srv_node.h's error */
     SNT_ENDS
 } snt_end_t;
 
@@ -259,6 +260,7 @@ typedef struct {
     uint8_t    src_of[RCNODE_SRV_CH]; /**< their sources before, RCNODE_SSRC_* */
     bool       restore;      /**< the sources wait for SAFE */
     uint32_t   trips0;       /**< the view's trips at the start */
+    uint32_t   cmd_gaps0;    /**< the view's cmd_gaps at the start */
     bool       stall_seq_ok; /**< stall_seq holds the op_seq the rule went at */
     uint8_t    stall_seq;    /**< the window's op_seq when the rule went */
     uint8_t    stall_rule;   /**< 0 not sent, 1 sent, 2 taken, 3 refused */

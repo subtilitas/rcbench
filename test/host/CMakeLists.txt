@@ -271,6 +271,7 @@ rcbench_suite(rx_port_ppm)
 rcbench_suite(rx_link_ppm)
 # The pulses of RAW DATA's list against the bank the IOmcu drives.
 rcbench_suite(rx_pass_shown)
+rcbench_suite(rx_frames)
 # The rates the receiver line carries whole, and the panel's drain.
 rcbench_suite(rx_link_rate)
 # The node unification's suites, one line each so that slices add a line
@@ -1387,11 +1388,30 @@ rcbench_suite(servo_node_limrun)
 rcbench_suite(servo_node_runs)
 target_include_directories(test_servo_node_runs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+# The READY rows' tags of a node port's and the receiver's lines.
+rcbench_suite(servo_node_tags)
+target_include_directories(test_servo_node_tags PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 # The run's pulse on the node's programming port.
 rcbench_suite(rio_pulse)
 target_sources(test_rio_pulse PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
 target_include_directories(test_rio_pulse PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# SERVO NODE's TEST engine through the panel's controller, by the time a
+# write takes.
+rcbench_suite(srvn_test_link)
+target_sources(test_srvn_test_link PRIVATE node_ble_far.c)
+target_include_directories(test_srvn_test_link PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+# The commands of a run on a node slot absent while the node stays ARMED.
+rcbench_suite(servo_node_gap)
+target_sources(test_servo_node_gap PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c")
+target_include_directories(test_servo_node_gap PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # LIMIT RUN and RUDDER AUTO on a node set up through the writes OUTPUTS makes.
 rcbench_suite(servo_node_start)

@@ -2,7 +2,7 @@
 # Each bus is a decoder of protocols/ (S.BUS, SUMD, CRSF, EX Bus, PPM) with its character time and
 # silence timeout; rxbus_set.h holds them and picks one by its id.  Pure C with
 # no pin: the panel feeds the decoders the bytes RX_DATA carries, and the
-# IOmcu feeds them the bytes of its receiver line (shared/outputs/rx_pass.c).
+# IOmcu feeds them the bytes of its receiver line (shared/outputs/rx_frames.c).
 set(SRCS rxbus.c rxbus_sbus.c rxbus_sumd.c rxbus_crsf.c rxbus_exbus.c rxbus_ppm.c rxbus_set.c)
 
 if(ESP_PLATFORM)

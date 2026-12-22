@@ -18,6 +18,7 @@
 #include "rio_pulse.h"
 #include "servo_cmd.h"
 #include "servo_node_link.h"
+#include "srvn_screen.h"
 
 /** @brief The node linked and SAFE at @p t0; its card taken @p card_ms
  *         after it opened, UINT32_MAX never. */
@@ -35,6 +36,28 @@ void ble_scope(bool on);
 
 /** @brief SAFE asked by the screen. */
 void ble_safe(void);
+
+/** @brief A request of SERVO NODE's queue, as panel_srv.c hands it on.
+ *  @return whether the controller took it. */
+bool ble_req(const srvn_req_t *r);
+
+/** @brief TEST's commands, as panel_srv.c hands them on. */
+void ble_cmd(const uint16_t *cmd);
+
+/** @brief Each write the node took goes to @p fn; NULL none. */
+void ble_on_write(void (*fn)(const rcnode_ctl_t *w));
+
+/** @brief A write is answered this many ms after it went, 0 at once. */
+void ble_write_ms(uint32_t ms);
+
+/** @brief The bond of the link, which stays up without it. */
+void ble_bond(bool on);
+
+/** @brief The controller's errors. */
+uint32_t ble_errors(void);
+
+/** @brief The controller's view of the node now. */
+void ble_view(srv_view_t *out);
 
 /** @brief The panel's STOP latched, or lifted. */
 void ble_stop(bool on);

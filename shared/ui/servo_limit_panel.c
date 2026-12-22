@@ -34,6 +34,7 @@
 #include "run_info.h"
 #include "sensors_rows.h"
 #include "servo_limrun.h"
+#include "servo_node_target.h"
 #include "settings.h"
 #include "settings_sensors.h"
 #include "supply_screen.h"
@@ -537,6 +538,7 @@ static bool lim_start(void)
         return false;
     }
     /* The same output for the card, which words it at each draw. */
+    s.lim_out.node   = (uint8_t)servo_node_target();
     s.lim_out.target = s.drive_target;
     s.lim_out.gpio   = s.drive_pin;
     s.lim_out.pwm    = s.drive_pwm;

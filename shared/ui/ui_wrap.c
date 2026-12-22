@@ -1,12 +1,22 @@
 /**
  * @file
- * @brief A line of text broken after a space into centered rows.
+ * @brief A line of text broken after a space into centered rows, and a
+ *        file's name cut to its row.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "ui_wrap.h"
 
+#include <stdbool.h>
+#include <stdio.h>
 #include <string.h>
+
+#include "log_name.h"
+
+/** @brief The cells of an extension without its dot. */
+#define EXT_CELLS   3
+/** @brief The cells a name's start keeps beside its last number. */
+#define START_CELLS 3
 
 size_t ui_wrap_len(const char *at, int cells)
 {
@@ -19,6 +29,64 @@ size_t ui_wrap_len(const char *at, int cells)
         --cut;
     }
     return (cut > 0u) ? cut : len;
+}
+
+/** @brief Whether @p c is a decimal digit. */
+static bool digit(char c) { return c >= '0' && c <= '9'; }
+
+/**
+ * @brief Where the last number of a file's name starts, its extension
+ *        apart: `limit run_000.csv`'s 000.
+ * @param name The name.
+ * @return the byte; the name's length without a number.
+ */
+static size_t last_number(const char *name)
+{
+    const char *dot = strrchr(name, '.');
+    size_t at = (dot != NULL) ? (size_t)(dot - name) : strlen(name);
+    while (at > 0u && !digit(name[at - 1u])) {
+        --at;
+    }
+    if (at == 0u) {
+        return strlen(name);
+    }
+    while (at > 0u && digit(name[at - 1u])) {
+        --at;
+    }
+    return at;
+}
+
+void ui_name_cut(const char *name, int cells, char *out, size_t n)
+{
+    const int have = gfx_text_cells(name);
+    if (have <= cells) {
+        snprintf(out, n, "%s", name);
+        return;
+    }
+    const int keep = cells - 2;
+    const size_t run = log_name_head(name);
+    if (run != 0u && keep >= (int)run) {
+        const int room = keep - (int)run;
+        const char *end = (room < EXT_CELLS) ? "" :
+                          name + gfx_text_prefix(name, have - room);
+        snprintf(out, n, "%.*s..%s", (int)run, name,
+                 end + (end[0] == '.' ? 1 : 0));
+        return;
+    }
+    /* The cells from the last number on, and those up to its end. */
+    const char *last = name + last_number(name);
+    const int from = gfx_text_cells(last);
+    const int upto = have - gfx_text_cells(last + strspn(last, "0123456789"));
+    int tail = keep / 2;
+    if (from > tail && from <= keep - START_CELLS) {
+        tail = from;
+    } else if (from > tail && upto > keep - tail
+               && upto <= keep - EXT_CELLS) {
+        tail = keep - upto;
+    }
+    const size_t head = gfx_text_prefix(name, keep - tail);
+    const size_t skip = gfx_text_prefix(name, have - tail);
+    snprintf(out, n, "%.*s..%s", (int)head, name, name + skip);
 }
 
 int ui_wrap_center(gfx_canvas_t *c, int x, int y, int width, int pitch,

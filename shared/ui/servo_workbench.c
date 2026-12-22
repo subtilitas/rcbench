@@ -363,6 +363,14 @@ _Static_assert(SERVO_PROTO_MIXED == OUTBIND_PROTO_MIXED,
 bool servo_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
                        bool pwm, uint64_t pins, uint8_t proto, bool known)
 {
+    return svs_target_line(out, size, target, gpio, pwm, pins, proto, known,
+                           TARGET_CELLS);
+}
+
+bool svs_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
+                     bool pwm, uint64_t pins, uint8_t proto, bool known,
+                     unsigned cells)
+{
     if (out == NULL || size == 0u) {
         return false;
     }
@@ -388,6 +396,10 @@ bool servo_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
             snprintf(out, size,
                      pwm ? TR(SV_TARGET_PN_PIN) : TR(SV_TARGET_PN_PIN_OFF),
                      (unsigned)target, (unsigned)gpio);
+            if (gfx_text_cells(out) > (int)cells) {
+                /* The port and its state stay, the pin goes. */
+                snprintf(out, size, TR(SV_TARGET_PN_OFF), (unsigned)target);
+            }
         }
         return true;
     }
@@ -408,7 +420,7 @@ bool servo_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
     } else if (proto > 0u && proto < OUTBIND_PROTOS) {
         name = outbind_protos()[proto].name;
     }
-    (void)ui_target_text(out, size, name, pins, TARGET_CELLS);
+    (void)ui_target_text(out, size, name, pins, cells);
     return false;
 }
 

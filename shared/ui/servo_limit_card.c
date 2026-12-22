@@ -266,9 +266,14 @@ static void result_lines(lc_lines_t *L)
          * start: not the target now, which may have changed since.  Worded
          * now, so that it follows a change of language as the other lines
          * do. */
-        (void)servo_target_line(b, sizeof(b), s.lim_out.target,
-                                s.lim_out.gpio, s.lim_out.pwm, s.lim_out.pins,
-                                s.lim_out.proto, s.lim_out.known);
+        if (s.lim_out.node != 0u) {
+            nr_port_line(s.lim_out.node, b, sizeof(b));
+        } else {
+            (void)servo_target_line(b, sizeof(b), s.lim_out.target,
+                                    s.lim_out.gpio, s.lim_out.pwm,
+                                    s.lim_out.pins, s.lim_out.proto,
+                                    s.lim_out.known);
+        }
         add(L, UI_C_TEXT_DIM, b);
     }
     lim_file_name(b, sizeof(b));

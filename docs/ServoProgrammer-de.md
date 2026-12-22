@@ -1049,7 +1049,7 @@ nimmt bis zu 16 Zeichen: A bis Z, 0 bis 9, `-`, `_` und den Punkt. **OK** speich
 vorhandene Datei. Beim Namensvergleich wird Groß- und Kleinschreibung
 nicht unterschieden. Eine
 Datei mit einem längeren Namen, bis zu 32 Zeichen, wird gelistet und
-geladen; eine Zeile, die sie nennt, zeigt ihre ersten 14 Zeichen und `..`.
+geladen; eine Zeile, die sie nennt, zeigt ihren Anfang, `..` und ihr Ende, 16 Zeichen.
 
 ![Der Name einer neuen Datei](img/de/servo-kst-name.png)
 

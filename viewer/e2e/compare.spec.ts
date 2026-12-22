@@ -223,3 +223,26 @@ test('a file the reader refuses stays named when a later file of the same pick o
   await page.locator('#file').setInputFiles([`${ROOT}viewer/test/cases/header-only.csv`]);
   await expect(page.locator('#error')).toContainText(de ? 'keine Datenzeilen' : 'no data rows');
 });
+
+test('a chip too narrow for a file\'s name cuts its middle and shows its number', async ({ page }) => {
+  const long = (n: string): string => `limit run of the left aileron servo with the long horn_${n}.csv`;
+  const run = (n: string): string => `LIMIT${n}_the left aileron servo with the long horn, dry.CSV`;
+  const names = [long('000'), long('001'), run('002'), run('003')];
+  await page.locator('#file').setInputFiles(names.map((n, k) => limitVariant(n, 40 * k)));
+  await expect(page.locator('#files .chip')).toHaveCount(4);
+  const kept = [['', '000.csv'], ['', '001.csv'], ['LIMIT002', '.CSV'], ['LIMIT003', '.CSV']];
+  for (const [k, [start, end]] of kept.entries()) {
+    const line = page.locator(`#files .chip[data-file="${k + 1}"] .l2.file`).last();
+    const got = await line.evaluate((e) => {
+      const s = [...e.children] as HTMLElement[];
+      return {
+        start: s[0]!.textContent, end: s[2]!.textContent, cut: s[1]!.scrollWidth > s[1]!.clientWidth,
+        over: s[2]!.getBoundingClientRect().right - e.getBoundingClientRect().right,
+      };
+    });
+    expect(got.start).toBe(start);
+    expect(got.end?.startsWith(end!)).toBe(true);
+    expect(got.cut).toBe(true);
+    expect(got.over).toBeLessThanOrEqual(1);
+  }
+});

@@ -20,6 +20,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "ui_wrap.h"
 
 /** @brief The conditions a line can show, from the files' `info` cells. */
 typedef enum {
@@ -641,7 +642,10 @@ static void draw_head(gfx_canvas_t *c)
             snprintf(line, sizeof(line), "%d %s%s%s", f + 1, in->dut,
                      in->note[0] != '\0' ? " " : "", in->note);
         } else {
-            snprintf(line, sizeof(line), "%d %s", f + 1, lt.name[f]);
+            char name[LOG_VIEWER_NAME_MAX + 4];
+            ui_name_cut(lt.name[f], (LT_COL_W - 20) / 10 - 2, name,
+                        sizeof(name));
+            snprintf(line, sizeof(line), "%d %s", f + 1, name);
         }
         gfx_text_in(c, gfx_rect_make(x + 16, LT_HEAD_Y + 4, LT_COL_W - 20, 20),
                     line, LV_FONT_LABEL, file_color(f), 1, GFX_ALIGN_LEFT);

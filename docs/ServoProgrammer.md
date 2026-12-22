@@ -955,7 +955,7 @@ line.
 next free preset name, `KST001` to `KST999`. The keyboard takes up to 16
 characters: A to Z, 0 to 9, `-`, `_` and the full stop. **OK** saves. The card handler checks the name and never replaces an
 existing file. Names are compared without regard to case. A file with a longer name, up to 32 characters, is listed and
-loaded; a line that names it shows its first 14 characters and `..`.
+loaded; a line that names it shows its start, `..` and its end, 16 characters.
 
 ![The name of a new file](img/servo-kst-name.png)
 

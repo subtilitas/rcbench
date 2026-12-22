@@ -288,7 +288,9 @@ it (`shared/outputs/rx_pass.c`, glue in `firmware/iomcu/src/iomcu_rx.c`);
 boards 3 and 4, an IOmcu before 4.55 and the `SENSE_TRACE` debug image, whose
 RAM holds the trace ring, refuse it with `BAD_PAGE`. The IOmcu
 decodes S.BUS, SUMD and, from 4.58, PPM; a page that asks for another bus is
-refused. The line
+refused. One decoder takes the line's bytes (`shared/outputs/rx_frames.c`), each
+byte once, and hands `RX_PASS` the complete frames and the dropped ones; it runs
+while `ENABLE` is 1. The line
 has to be open (`RX_CTL` in `RUN`) before `ENABLE` is written. Nothing is kept
 across a restart.
 

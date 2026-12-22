@@ -593,7 +593,7 @@ ASSERTED = {
         ),
     },
     "rxuart": {
-        "shared/outputs/rx_pass.c": (
+        "shared/outputs/rx_frames.c": (
             "(unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS"
             " && (unsigned)RXBUS_SUMD == (unsigned)RXU_BUS_SUMD"
             " && (unsigned)RXBUS_PPM == (unsigned)RXU_BUS_PPM"

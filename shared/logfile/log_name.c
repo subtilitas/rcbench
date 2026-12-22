@@ -195,6 +195,18 @@ int log_name_number(const char *name)
     return (n >= 0) ? n : log_report_number(name);
 }
 
+size_t log_name_head(const char *name)
+{
+    for (int k = 0; name != NULL && k < (int)LOG_PREFIX_COUNT; ++k) {
+        const size_t pre = strlen(k_prefix[k]);
+        if (prefix_matches(name, k_prefix[k], pre)) {
+            const size_t digits = strspn(name + pre, "0123456789");
+            return (digits >= RUN_DIGITS) ? pre + digits : 0u;
+        }
+    }
+    return 0u;
+}
+
 /* Read a run log's or a report's name apart (log_name.h). */
 int log_name_parse(const char *name, log_prefix_t *prefix, bool *report)
 {

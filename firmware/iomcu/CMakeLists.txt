@@ -72,8 +72,8 @@ add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/rxuart" rxuart)
 # checked below.
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/sbus" sbus)
 # The receiver buses the line's bytes are decoded as, for the pass-through
-# of a bus receiver to the PWM outputs (shared/outputs/rx_pass.c, boards 1
-# and 2).
+# of a bus receiver to the PWM outputs (shared/outputs/rx_frames.c and
+# rx_pass.c, boards 1 and 2).
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/sumd"   sumd)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/crsf"   crsf)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/exbus"  exbus)

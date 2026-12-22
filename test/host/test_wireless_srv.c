@@ -383,6 +383,28 @@ TEST_CASE(the_bond_rows_follow_the_pairing)
     CHECK_EQ(c.kind, SRV_CMD_NOT_SAME);
 }
 
+/* While the controller holds the bond neither row takes a hold, and both
+ * name SAFE NODE, with a frame too old to show as well. */
+TEST_CASE(the_bond_stays_while_the_node_is_not_safe)
+{
+    fresh_hub();
+    srv_view_t v = linked();
+    v.bond = SRVB_BONDED;
+    v.bond_held = true;
+    for (int i = 0; i < 2; ++i) {
+        v.fresh = i == 0;
+        wireless_pane_set_srv(&v);
+        CHECK_STR_EQ(wireless_srv_forget_row.locked(),
+                     "NODE ARMED: SAFE NODE FIRST");
+        CHECK_STR_EQ(wireless_srv_pair_row.locked(),
+                     "NODE ARMED: SAFE NODE FIRST");
+    }
+    v.bond_held = false;
+    wireless_pane_set_srv(&v);
+    CHECK(wireless_srv_forget_row.locked() == NULL);
+    CHECK(wireless_srv_pair_row.locked() == NULL);
+}
+
 TEST_CASE(an_arm_refused_unbonded_names_the_pairing)
 {
     fresh_hub();
@@ -399,6 +421,7 @@ TEST_CASE(an_arm_refused_unbonded_names_the_pairing)
 int main(void)
 {
     RUN(the_bond_rows_follow_the_pairing);
+    RUN(the_bond_stays_while_the_node_is_not_safe);
     RUN(an_arm_refused_unbonded_names_the_pairing);
     RUN(the_entry_shows_its_rows_under_on);
     RUN(the_live_rows_read_the_frame);

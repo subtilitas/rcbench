@@ -3514,7 +3514,7 @@ OUTPUT reports the result:
 
 | Note | Meaning |
 | --- | --- |
-| In force | the rate runs on the target the IOmcu holds, named from its PROG page: `Active: OUTPUTS run at 330Hz.` or `Active: PROG PORT 1 GPIO 13 runs at 330Hz.`, the port numbered as TARGET names it: PORT 1, PORT 2, PORT 3 or PORT 4. The note is in the warning colour while that target differs from the TARGET chosen (second line `The PORT chosen is not active.`; PROG PORT with no pin bound to the port leaves OUTPUTS the target), while the port target has no pin, while PORT PWM is OFF (`PORT PWM is OFF. The port sends no pulses.`; on the rbmod carrier with PORT PWM ON and PROG 5V off `PROG 5V OFF: ARM SWITCHES IT ON`, as OUTPUT's heading) and while the target is not known. Against an IOmcu before protocol 4.19 the note reads "every PWM surface runs at": such an IOmcu runs every PWM surface at the rate, whatever the TARGET. With no link both read `No link. The active frame rate is unknown.` in the warning colour: an IOmcu restarted while the link is down runs every pin at its own rate again |
+| In force | the rate runs on the target the IOmcu holds, named from its PROG page: `Active: OUTPUTS run at 330Hz.` or `Active: PROG PORT 1 GPIO 13 runs at 330Hz.`, the port numbered as TARGET names it: PORT 1, PORT 2, PORT 3 or PORT 4. The note is in the warning colour while that target differs from the TARGET chosen (second line `The PORT chosen is not active.`; PROG PORT with no pin bound to the port leaves OUTPUTS the target), while the port target has no pin, while PORT PWM is OFF (`PORT PWM is OFF. The port sends no pulses.`; on the rbmod carrier with PORT PWM ON and PROG 5V off `PROG 5V OFF: ARM SWITCHES IT ON`, as OUTPUT's heading) and while the target is not known. Against an IOmcu before protocol 4.19 the note reads "every PWM surface runs at": such an IOmcu runs every PWM surface at the rate, whatever the TARGET. With no link both read `No link. The active frame rate is unknown.` in the warning colour: an IOmcu restarted while the link is down runs every pin at its own rate again. With a servo node port chosen it reads `Active: NODE S1 runs at 50Hz.` and `The node sets the rate, not FRAME RATE.`, or `NODE S1: its rate is not known.` while the node's pages hold no output on the port's pin |
 | The rate goes with the next position | not written yet |
 | REFUSED | a pulse of the target (a surface, or the programming port while its pulse is on) is longer than the frame at that rate, or a target pin shares a PWM slice with an output at another rate; the pins keep the rate they had |
 | This IOmcu takes no frame rate | protocol 4.0: every PWM output runs at its binding's 50Hz |
@@ -4211,7 +4211,14 @@ when the folder spans pages.
 
 The 1008px list shows five 44px rows at 48px pitch. Each row responds across
 its full 48px height. It shows name, modification date and right-aligned
-size in 10 x 20. Names use up to 60 characters, or the first 58 plus `..`.
+size in 10 x 20. Names use up to 60 characters; a longer one shows its
+start, `..` and its end. A run's prefix and number stay, whatever follows:
+`MOTOR042_kv1200.CSV` in 14 characters is `MOTOR042..CSV`. In any other name
+the end is half the characters or more, from the name's last number on where
+that leaves 3 for the start; a number nearer to the start stays with it. The files of a series stay apart.
+FILES, the comparison's chips, its panel and lists, TABLE's head row and the
+KST programmer's lines shorten a file's name the same way:
+`limit run_000.csv` in 12 characters is `lim..000.csv`.
 The 160px date column uses the card's modification time, as INFO in
 [Files](#files) does, in SETUP > PANEL's Time zone: `2026-10-26 09:41`.
 Missing timestamps and dates in 1980, from an unset clock, leave it empty
@@ -4583,7 +4590,8 @@ With a file in row 2, 3 or 4 the graph is a comparison:
 - The summary line counts the files: `LIMIT009.CSV   4 FILES   LIMIT RUN`.
 - The 4 chips are the files' legend: the number, a sample of the line, the
   servo's name and the note (the file's name where the file has neither),
-  the file's name in 8 x 16 under them, and the value at the cursor. A `!`
+  the file's name in 8 x 16 under them, shortened to 12 characters
+  (`lim..000.csv`), and the value at the cursor. A `!`
   tag in the warning colour marks a file whose conditions differ. A tap on a
   chip switches its file's line off, the chip dim; a second tap switches it
   on. The scales stay.
@@ -7725,7 +7733,7 @@ the servo runs read them with ANGLE SOURCE NODE
 | Warm-up | `WAIT +0.4°C/min`, `WAIT`, `DONE`, `--` | | the node's warm-up after power-up ([The warm-up](Nodes-angle.md#the-warm-up)): `WAIT` and the die temperature's rate while the node flags `RCNODE_ANF_WARMING`, `WAIT` alone before it has a rate, `DONE` after; `--` without a frame in the last 300ms |
 | Zero | | | a tap takes the current angles as 0° and writes ZERO to the node, whose screen reads 0.00° from that write on; locked with `NO ANGLE FROM THE NODE YET` without a frame in the last 300ms, and with `NODE WARMING UP` while the node warms up. The zero is the panel's, never saved. A write the link's drop cut goes on the next link, one that times out goes again, 3 writes in all. A node built before ZERO refuses it (ATT error 0x13): the panel's zero stays, the band reads `ZERO NEEDS NEWER NODE FIRMWARE: THE ZERO IS THE PANEL'S ONLY`, the row reads `PANEL ONLY`, and no ZERO is written to that node again until its next link |
 | Clear zero | | | a tap forgets the panel's zero and a ZERO write still owed; the node's screen keeps its own. Locked with `NO ZERO SET` while none is set |
-| Node axis | X, Y | X | the axis ANGLE SOURCE NODE reads: the hinge along the node's X or Y axis; the node has no Z |
+| Node axis | X, Y | X | the axis ANGLE SOURCE NODE reads: the hinge along the node's X or Y axis; the node has no Z. The panel does not send it: the node's own screen shows the node's own NODE AXIS. Set both to the same axis ([The two axis settings](Nodes-angle.md#the-two-axis-settings)) |
 | Node sign | +, - | + | `-` reverses the sign the runs read |
 | Node filter | 1 to 50 | 1 | the panel's low-pass on the node's angles, frames to 63% of a step; 1 is off |
 | Node settling time | 0.5 to 10.0s | 0.5s | RUDDER AUTO's settle rule on the node: the window the angle must hold still over |
@@ -7802,7 +7810,9 @@ A STOP IS LATCHED: RESET THE STOP FIRST`, or `NO SERVO NODE ARM: NO
 CURRENT STATE FROM THE NODE`. A node lost while it showed an output live
 (ARMED or a switch to it, the rail on or starting, a port on) is an error
 of the panel: SAFE, every output off, and the band reads `SERVO NODE LOST
-WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
+WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node
+ARMED under a run that takes no commands for 450ms, or whose bond is lost,
+reads `SERVO NODE TOOK NO COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
 names it at the site `NODE`. RESET SERVO NODE sets Servo node back to
 OFF; the bound node stays. A node whose INFO names another role or
 protocol reads `ROLE r, PROTOCOL p`, one that names the servo role on

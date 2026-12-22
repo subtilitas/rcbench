@@ -187,7 +187,9 @@ void rx_init(void)
     (void)rx_port_init(&s_rx_port, &hw);
 #if IOMCU_RXP
     rx_pass_init(&s_rx_pass, &s_outputs);
-    rx_port_tap(&s_rx_port, rx_pass_tap, rx_pass_tap_lost, &s_rx_pass);
+    /* The line's one decoder takes the bytes and hands the pass-through its
+     * frames. */
+    rx_port_tap(&s_rx_port, rx_frames_tap, rx_frames_tap_lost, &s_rx_pass.mem);
 #endif
 }
 
@@ -212,6 +214,7 @@ uint8_t rx_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     /* A STOP, ABORT or CLOSE of the line ends the pass-through in this
      * frame, not at the next pass. */
     rx_pass_step(&s_rx_pass, rxp_line_run(), s_now_ms);
+    rx_frames_line(&s_rx_pass.mem, s_rx_port.session, s_rx_port.bus);
 #else
     const uint8_t nack = rx_port_write(&s_rx_port, off, n, in, s_now_ms);
 #endif
@@ -252,6 +255,7 @@ uint8_t rxp_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
 void rxp_pass(uint32_t now_ms)
 {
     rx_pass_step(&s_rx_pass, rxp_line_run(), now_ms);
+    rx_frames_line(&s_rx_pass.mem, s_rx_port.session, s_rx_port.bus);
 }
 
 #endif

@@ -127,7 +127,7 @@ static void fresh(rxbus_id_t bus, unsigned scale)
     g_cfg_reads = 0u;
     outputs_init(&bk, now_ms);
     rx_pass_init(&ps, &bk);
-    rx_port_tap(&g_p, rx_pass_tap, rx_pass_tap_lost, &ps);
+    rx_port_tap(&g_p, rx_frames_tap, rx_frames_tap_lost, &ps.mem);
     rxbus_set_sbus_scale(&g_set, scale);
     rx_pass_link_init(&pl);
     rx_pass_link_set_stop_source(&pl, no_stops);

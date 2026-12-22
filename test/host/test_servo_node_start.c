@@ -292,6 +292,31 @@ TEST_CASE(a_link_lost_mid_run_leaves_the_pin_quiet)
     }
 }
 
+/* The bond gone mid-run while the link stands: no page write reaches the
+ * port any more, SAFE does.  The run ends as an error with the pin quiet,
+ * and the port takes no command until the next run. */
+TEST_CASE(a_bond_lost_mid_run_is_an_error_and_leaves_the_pin_quiet)
+{
+    static const servo_fn_t k_fn[2] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
+    for (int i = 0; i < 2; ++i) {
+        CHECK(started(k_fn[i], 7u));
+        CHECK(searching(k_fn[i]));
+        const uint32_t errors = run_errors();
+        run_bond_lost();
+        run_for(400u);
+        CHECK_EQ(nio_pulse_us(7u), 0u);
+        CHECK(!outputs_driving(&nio.bank));
+        run_for(2000u);
+        CHECK(!going(k_fn[i]));
+        CHECK(run_errors() > errors);
+        CHECK(has(report, "Result:         ABORTED"));
+        ble_bond(true);
+        rio_link(&nio_rio, true, nio_rio.gen);
+        run_for(500u);
+        CHECK_EQ(nio_pulse_us(7u), 0u);
+    }
+}
+
 /* A command the tunnel does not carry, and one the IOmcu refuses: an error
  * each, every output off, the run over and the pin quiet. */
 TEST_CASE(a_command_not_taken_mid_run_is_an_error)
@@ -406,6 +431,62 @@ TEST_CASE(a_board_3_node_is_refused_as_a_target)
     }
 }
 
+/* The state line of LIMIT RUN's card that names the output it ran on. */
+static bool card_names(const char *port)
+{
+    char b[96];
+    bool found = false;
+    for (int i = 0; servo_screen_limit_line(i, b, sizeof(b))[0] != '\0'; ++i) {
+        CHECK(strstr(b, "PWM OFF") == NULL);
+        found |= strcmp(b, port) == 0;
+    }
+    return found;
+}
+
+/* The result names the node port the run used, in the language of the
+ * moment, also with another node port or a local port chosen since. */
+TEST_CASE(limit_runs_card_names_the_node_port_it_ran_on)
+{
+    CHECK(started(SERVO_FN_LIMRUN, 1u));
+    for (int i = 0; i < 6000 && going(SERVO_FN_LIMRUN); ++i) {
+        run_for(100u);
+    }
+    CHECK(!going(SERVO_FN_LIMRUN));
+    CHECK(card_names("NODE S1 GPIO 20"));
+    /* The search wrote nothing to the servo; its report still goes to the
+     * card, and the line says which of the two it is. */
+    CHECK(card_names("WRITING REPORT"));
+    ui_text_set_language(UI_LANG_DE);
+    CHECK(card_names("MODUL S1 GPIO 20"));
+    CHECK(card_names("BERICHT WIRD GESCHRIEBEN"));
+    ui_text_set_language(UI_LANG_EN);
+    servo_screen_test_files(7, true);
+    CHECK(card_names("LIMIT007.TXT"));
+    settings_set(SET_SERVO_TARGET, (float)PORT_REF_TARGET_NODE_FIRST + 4.0f);
+    CHECK(card_names("NODE S1 GPIO 20"));
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    CHECK(card_names("NODE S1 GPIO 20"));
+}
+
+/* SETTINGS' line on the servo rate with a node port chosen: the node's port
+ * and its rate, not the bench's own output; without the node's page the
+ * port alone. */
+TEST_CASE(the_rate_note_names_the_node_port)
+{
+    char l1[96], l2[96];
+    run_fresh(1u);
+    CHECK_EQ(run_bind_port(1u), OUTPUTS_OK);
+    run_up(SERVO_FN_LIMRUN);
+    CHECK(!servo_screen_rate_note(l1, l2, sizeof(l1)));
+    CHECK_STR_EQ(l1, "Active: NODE S1 runs at 50Hz.");
+    CHECK_STR_EQ(l2, "The node sets the rate, not FRAME RATE.");
+    /* No programming port on the pin: the port, its rate not known. */
+    run_fresh(5u);
+    run_up(SERVO_FN_LIMRUN);
+    CHECK(!servo_screen_rate_note(l1, l2, sizeof(l1)));
+    CHECK_STR_EQ(l1, "NODE S5: its rate is not known.");
+}
+
 /* SERVO left at every 250ms of the runs' first 6s, their session's CONNECT
  * and its read with the port's supply read on: the port is given back each
  * time and the pin stays quiet. */
@@ -446,11 +527,14 @@ int main(void)
     RUN(a_limit_run_programs_the_servo_between_its_pulses);
     RUN(a_stop_mid_run_leaves_the_pin_quiet);
     RUN(a_link_lost_mid_run_leaves_the_pin_quiet);
+    RUN(a_bond_lost_mid_run_is_an_error_and_leaves_the_pin_quiet);
     RUN(a_command_not_taken_mid_run_is_an_error);
     RUN(a_port_that_cannot_be_set_up_refuses_the_arm);
     RUN(a_servo_without_a_programmer_ends_the_run_quiet);
     RUN(a_slow_tunnel_carries_a_run);
     RUN(a_board_3_node_is_refused_as_a_target);
+    RUN(limit_runs_card_names_the_node_port_it_ran_on);
+    RUN(the_rate_note_names_the_node_port);
     RUN(servo_left_in_a_run_gives_the_port_back);
     return test_summary("servo_node_start");
 }

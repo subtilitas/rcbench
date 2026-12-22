@@ -848,9 +848,11 @@ typedef struct {
     uint32_t  lim_changes;   /**< the meter's change count at the start */
     uint32_t  lim_sig;       /**< lim_signature() as last drawn         */
     /* What the run drives, as lim_start() read it: the card words it in
-     * the language of the moment (servo_target_line()), the report in the
+     * the language of the moment (servo_target_line(), nr_port_line()),
+     * the report in the
      * run's (servo_limrun_cfg_t's output). */
     struct {
+        uint8_t  node;       /**< k on node port S<k>, else 0             */
         uint8_t  target;     /**< 0 the outputs, 1 + n programming port n */
         uint8_t  gpio;       /**< that port's GPIO, or SERVO_SCREEN_NO_PIN */
         bool     pwm;        /**< that port renders its pulse             */
@@ -1393,9 +1395,6 @@ void nr_done(bool all_off, bool error, servo_str_t why);
 /** @brief A node port's programming port, source or reading not ready.
  *  @return the line; NULL when ready, or on a local target */
 const char *nr_port_why(void);
-/** @brief The READY row's tag of a line nr_port_why() or nr_meter_why()
- *         gave.  @param why the line  @return the tag; NULL for another */
-const char *nr_tag(const char *why);
 
 /**
  * @brief Why TEST takes no node channel that slews: the node's IOmcu
@@ -1431,6 +1430,12 @@ nr_row_t nr_row(const char *why);
  *  @return the line, NULL */
 const char *nr_prog_why(void);
 /**
+ * @brief Node port S@p k as a run names it: `NODE S3 GPIO 18`, `MODUL S3
+ *        GPIO 18`.
+ * @param k The port, 1 to 9.  @param out The line.  @param on Its size.
+ */
+void nr_port_line(unsigned k, char *out, size_t on);
+/**
  * @brief The run's OUTPUT and meter lines and its shunt: the local ones
  *        (servo_target_line(), sensors_rows_meter()), or on a node port
  *        `NODE S3 GPIO 18`, `NODE S3 0x40 CH3` and the port's 20mOhm.
@@ -1456,6 +1461,12 @@ uint16_t nr_rate_hz(uint16_t local_hz);
  * @return false on a local target.
  */
 bool nr_value(nr_row_t row, char *b, size_t n);
+/**
+ * @brief The dot of the node's rail on a node port's supply row: live only
+ *        while the node reports its rail on.
+ * @return RDY_LIVE, else RDY_IDLE
+ */
+rdy_state_t nr_rail_dot(void);
 /**
  * @brief Ends the run when the meter it reads changed under it.
  *
@@ -2369,6 +2380,20 @@ void draw_footer(gfx_canvas_t *c);
 bool svs_hub_p5_on(void);
 /** @brief The PORT button: PORT and the port line. @param c the canvas */
 void draw_port(gfx_canvas_t *c);
+/**
+ * @brief servo_target_line() in @p cells cells: outputs name as many pins
+ *        as fit and `+N`, a port whose pulse is off drops its pin.
+ * @param out    takes the text  @param size its bytes
+ * @param target the drive's target  @param gpio the port's pin
+ * @param pwm    whether the port renders its pulse
+ * @param pins   the surface pins  @param proto their protocol
+ * @param known  whether the binding is read
+ * @param cells  the cells of the field, 20 or more
+ * @return whether the line takes the warning colour
+ */
+bool svs_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
+                     bool pwm, uint64_t pins, uint8_t proto, bool known,
+                     unsigned cells);
 /** @brief The port line: what the tester drives, servo_target_line()'s
  *         words, `SERVO PWM GPIO 2`, `PPM GPIO 20` or `PROG PORT 1 GPIO 13`, `NO SERVO
  *         PWM PIN` with none.

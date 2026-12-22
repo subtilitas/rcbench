@@ -268,7 +268,7 @@ drops the spaces at either end.
 | ![The hub](img/c6node-setup-hub.png) | the POWER role's hub |
 | ![The ANGLE hub](img/c6node-setup-angle-hub.png) | the ANGLE role's hub |
 | ![SENSOR](img/c6node-setup-sensor.png) | INA228 ADDRESS; SHUNT and INA228 RANGE on the pages PAGE 2 and PAGE 3 show |
-| ![MOUNT](img/c6node-setup-mount.png) | NODE AXIS; LENGTH and ARC SCALE on the next pages |
+| ![MOUNT](img/c6node-setup-mount.png) | NODE AXIS, for the node's own screen; the panel has its own ([The two axis settings](Nodes-angle.md#the-two-axis-settings)); LENGTH and ARC SCALE on the next pages |
 | ![SCREEN](img/c6node-setup-screen.png) | DIM AFTER; AUTO OFF and ORIENTATION on the next pages |
 | ![ROLE](img/c6node-setup-role.png) | ROLE's popup list |
 | ![INA228 ADDRESS](img/c6node-setup-addr.png) | INA228 ADDRESS's popup list on 0x45 |

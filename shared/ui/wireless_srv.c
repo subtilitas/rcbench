@@ -148,15 +148,26 @@ static void bond_value(char *out, size_t n)
     }
 }
 
-/** @brief PAIR NODE takes no hold without a link or while the answer
- *         waits.  @return Why, NULL while it takes one. */
+/** @brief The bond stays while the node is not SAFE, by its last frame
+ *         however old, as the Bluetooth task judges it: without the bond no
+ *         command of the panel reaches the node.
+ *  @return Why, NULL when SAFE. */
+static const char *bond_locked(void)
+{
+    return s_srv.bond_held ? TR(SNODE_LOCK_BOND) : NULL;
+}
+
+/** @brief PAIR NODE takes no hold without a link, while the node is not
+ *         SAFE or while the answer waits.  @return Why, NULL while it takes
+ *         one. */
 static const char *pair_locked(void)
 {
     if (s_srv.bond == SRVB_NONE || s_srv.bond == SRVB_FAILED) {
         return TR(SNODE_LOCK_NO_LINK);
     }
     return s_srv.bond == SRVB_PAIRING || s_srv.bond == SRVB_WAIT
-           ? TR(SNODE_LOCK_PAIRING) : NULL;
+           ? TR(SNODE_LOCK_PAIRING)
+           : comparing() ? NULL : bond_locked();
 }
 
 /** @brief PAIR NODE's name: SAME NUMBER in a comparison.  @return It. */
@@ -177,11 +188,13 @@ static void pair_held(void)
     (void)wln_push(&s_f, comparing() ? SRV_CMD_SAME : SRV_CMD_PAIR, 0u);
 }
 
-/** @brief FORGET BOND takes no hold while a pairing runs.
+/** @brief FORGET BOND takes no hold while a pairing runs or the node is not
+ *         SAFE.
  *  @return Why, NULL while it takes one. */
 static const char *forget_locked(void)
 {
-    return comparing() || s_srv.bond == SRVB_WAIT ? TR(SNODE_LOCK_PAIRING) : NULL;
+    return comparing() || s_srv.bond == SRVB_WAIT ? TR(SNODE_LOCK_PAIRING)
+                                                  : bond_locked();
 }
 
 /** @brief FORGET BOND's button.  @param out The text. @param n Its size. */
@@ -647,7 +660,8 @@ static bool same(const srv_view_t *a, const srv_view_t *b)
         && a->f.flags == b->f.flags && a->f.board == b->f.board
         && a->f.minor == b->f.minor && a->f.faults == b->f.faults
         && a->f.tripped == b->f.tripped && a->f.port_on == b->f.port_on
-        && a->bond == b->bond && a->bond_num == b->bond_num
+        && a->bond == b->bond && a->bond_held == b->bond_held
+        && a->bond_num == b->bond_num
         && a->bond_secs == b->bond_secs
         && a->f.rail_mv / 10u == b->f.rail_mv / 10u
         && a->f.vin_mv / 10u == b->f.vin_mv / 10u;

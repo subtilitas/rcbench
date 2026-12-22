@@ -147,6 +147,33 @@ ui_text_id_t srv_pair_err_text_why(pair_err_t err, uint8_t why);
  */
 ui_text_id_t srv_pair_why_text_arm(pair_why_t why, uint8_t arm_why);
 
+/** @brief The node errors the panel counts, by their source. */
+typedef struct {
+    uint32_t tunnel;   /**< the page tunnel's (rio_errors()) */
+    uint32_t cmd_gaps; /**< commands an ARMED node did not take */
+    uint32_t motor;    /**< a motor run's on the node */
+    uint32_t runs;     /**< SERVO NODE's TEST and the SERVO runs' */
+} srv_errs_t;
+
+/** @brief Which one the band names. */
+typedef enum {
+    SRV_ERR_LOST = 0, /**< none of the four: the node lost */
+    SRV_ERR_TUNNEL,   /**< srv_errs_t tunnel */
+    SRV_ERR_CMD,      /**< srv_errs_t cmd_gaps */
+    SRV_ERR_MOTOR,    /**< srv_errs_t motor */
+    SRV_ERR_RUN,      /**< srv_errs_t runs */
+} srv_err_t;
+
+/**
+ * @brief The source of a new error, the first of srv_errs_t's order that
+ *        moved.  Every count is seen by it, so one that moved together
+ *        with another is not named at a later error.
+ * @param seen The counts as last seen, updated.
+ * @param is   The counts now.
+ * @return It; SRV_ERR_LOST for none, or NULL.
+ */
+srv_err_t srv_err_pick(srv_errs_t *seen, const srv_errs_t *is);
+
 #ifdef __cplusplus
 }
 #endif

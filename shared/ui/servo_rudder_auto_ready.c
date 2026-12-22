@@ -442,7 +442,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         (void)nr_value(i == RAR_METER ? NR_ROW_METER
                        : i == RAR_PWM ? NR_ROW_NONE : NR_ROW_RAIL, b, n);
         *st = (uint8_t)(i == RAR_PWM ? RDY_IDLE
-                        : i == RAR_SUPPLY ? RDY_LIVE : RDY_OK);
+                        : i == RAR_SUPPLY ? nr_rail_dot() : RDY_OK);
         return;
     }
     switch ((rauto_row_t)i) {

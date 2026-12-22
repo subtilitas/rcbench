@@ -211,7 +211,7 @@ names the screen and takes no touch.
 | POWER | SENSOR | INA228 ADDRESS: AUTO or 0x40 to 0x4F; SHUNT: 50 to 10,000uΩ; INA228 RANGE: AUTO, FINE or COARSE |
 | POWER | LIGHT | LIGHT: OFF, POWER or TEMPERATURE, the LED strip on IO44 (header J9 pin 1), as the display node's ([The LED strip](Nodes-setup.md#the-led-strip)) |
 | POWER | I2C SCAN | the answering addresses of 0x08 to 0x77: the board's own TCA9554 (0x20), PCF85063 (0x51) and QMI8658 (0x6B) by name, INA228s and TMP1075s by their ID registers; AGAIN scans again |
-| ANGLE | MOUNT | NODE AXIS: X (the line from the USB-C socket to the opposite rim) or Y (across it); LENGTH: 0 (none) or 10 to 500mm, the node's own, used without a link; ARC SCALE: 10, 20, 30, 45, 60 or 90°, the angle that fills the bar |
+| ANGLE | MOUNT | NODE AXIS: X (the line from the USB-C socket to the opposite rim) or Y (across it), for the node's own screen; the panel has its own ([The two axis settings](Nodes-angle.md#the-two-axis-settings)); LENGTH: 0 (none) or 10 to 500mm, the node's own, used without a link; ARC SCALE: 10, 20, 30, 45, 60 or 90°, the angle that fills the bar |
 | ANGLE | SCREEN | DIM AFTER: OFF, 10, 30 or 60s without touch or key, then 30% backlight; AUTO OFF: OFF, 5, 10 or 30min without link, touch or key |
 | ANGLE | CALIBRATE | the 6-step calibration (below); the tile reads `CALIBRATED` in green or `NOT CALIBRATED` in amber |
 
