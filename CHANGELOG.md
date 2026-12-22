@@ -7,10 +7,9 @@ history is in git.
 ## Unreleased
 
 - Configurator safety notes state the rules of [Safety](docs/Safety.md): STOP latches until a
-  2s hold on STOP resets it and refuses ARM until then; the IOmcu watchdog resets the chip
-  500ms after its main loop stops, and what that leaves on the pins and what it does not
-  cover; ARM names the roles it drives. The monostable is on no bench board and is on the
-  carriers of the remote servo node.
+  2s hold on STOP resets it, and ARM then takes its own 2s hold; the IOmcu watchdog resets the
+  chip 500ms after it hangs, with the PWM and PD mini output behavior until then; ARM drives
+  the outputs of its screen. No hardware monostable backs the heartbeat on the bench boards.
 - Node pages: the servo node takes THROTTLE over Bluetooth LE as SRV_THR from a central whose
   link took a hold on the node's ARM or ACCEPT card, while the node is ARMED with the throttle
   among its roles; it takes no firmware update over Bluetooth LE and does not update the
