@@ -389,10 +389,10 @@ The drawing of each board is a generic picture: the docs give no outline of the 
 
 **Angle node.** The function "Angle of a control surface from an angle node" (`anglenode`) needs the part
 `angle node`, a part under "Parts you own". The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 (round node)
-in the role ANGLE, clamped flat to a control surface in a printed case with a clip (surface 2 to 6mm thick).
+in the role ANGLE, clamped flat to a control surface in a printed case with a clip (surface 2 to 5mm or 5 to 9mm thick, one clip for each range).
 The part has no pin and no wire. The function drives the servo, so the servo and its wires are in the setup;
 the AS5600 function stays as it is. The parts list names the board, the cell (type 102540), the printed case,
-clip and calibration plate with their sizes. Check entries state the binding (SETUP > WIRELESS > ANGLE NODE,
+clips and calibration plate with their sizes. Check entries state the binding (SETUP > WIRELESS > ANGLE NODE,
 ANGLE SOURCE NODE), the 6 positions of CALIBRATE, the warm-up and the role: the round node starts in POWER.
 
 The option tokens `pnc6147` and `anc6147` of older links are reserved. They named the Waveshare
