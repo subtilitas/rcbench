@@ -247,10 +247,10 @@ TEST_CASE(servo_left_closes_a_connects_port_and_names_a_local_one)
     };
     for (int k = 0; k < 16; ++k) {
         const bool node = (k & 1) != 0;
-        const bool classic = (k & 2) != 0;
+        const bool old = (k & 2) != 0;
         const hitec_prog_state_t st = k_st[k / 4];
         open_en();
-        if (classic) {
+        if (old) {
             servo_hs5645();
         }
         settings_set(SET_SERVO_TARGET, 1.0f);
@@ -258,7 +258,7 @@ TEST_CASE(servo_left_closes_a_connects_port_and_names_a_local_one)
             on_node(0u, 5000u, RIO_PROG_OK);
         }
         CHECK(hitec_prog_series_set(hitec_panel_model(),
-                                    (uint8_t)(classic ? HITEC_CLASSIC
+                                    (uint8_t)(old ? HITEC_CLASSIC
                                                       : HITEC_D)));
         CHECK(!hitec_panel_servo_left());
         hold_connect();
@@ -285,7 +285,7 @@ TEST_CASE(servo_left_closes_a_connects_port_and_names_a_local_one)
         /* The reboot takes a D series servo out of programming mode where
          * its supply stays on. */
         CHECK_EQ(g_drv.d_reboots,
-                 node && !classic && st == HITEC_PROG_READING ? 1u : 0u);
+                 node && !old && st == HITEC_PROG_READING ? 1u : 0u);
         CHECK(!hitec_panel_servo_left());
         if (open) {
             CHECK_EQ(hitec_prog_read(hitec_panel_model()),
