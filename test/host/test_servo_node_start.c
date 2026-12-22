@@ -292,6 +292,31 @@ TEST_CASE(a_link_lost_mid_run_leaves_the_pin_quiet)
     }
 }
 
+/* The bond gone mid-run while the link stands: no page write reaches the
+ * port any more, SAFE does.  The run ends as an error with the pin quiet,
+ * and the port takes no command until the next run. */
+TEST_CASE(a_bond_lost_mid_run_is_an_error_and_leaves_the_pin_quiet)
+{
+    static const servo_fn_t k_fn[2] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
+    for (int i = 0; i < 2; ++i) {
+        CHECK(started(k_fn[i], 7u));
+        CHECK(searching(k_fn[i]));
+        const uint32_t errors = run_errors();
+        run_bond_lost();
+        run_for(400u);
+        CHECK_EQ(nio_pulse_us(7u), 0u);
+        CHECK(!outputs_driving(&nio.bank));
+        run_for(2000u);
+        CHECK(!going(k_fn[i]));
+        CHECK(run_errors() > errors);
+        CHECK(has(report, "Result:         ABORTED"));
+        ble_bond(true);
+        rio_link(&nio_rio, true, nio_rio.gen);
+        run_for(500u);
+        CHECK_EQ(nio_pulse_us(7u), 0u);
+    }
+}
+
 /* A command the tunnel does not carry, and one the IOmcu refuses: an error
  * each, every output off, the run over and the pin quiet. */
 TEST_CASE(a_command_not_taken_mid_run_is_an_error)
@@ -415,6 +440,7 @@ int main(void)
     RUN(a_limit_run_programs_the_servo_between_its_pulses);
     RUN(a_stop_mid_run_leaves_the_pin_quiet);
     RUN(a_link_lost_mid_run_leaves_the_pin_quiet);
+    RUN(a_bond_lost_mid_run_is_an_error_and_leaves_the_pin_quiet);
     RUN(a_command_not_taken_mid_run_is_an_error);
     RUN(a_port_that_cannot_be_set_up_refuses_the_arm);
     RUN(a_servo_without_a_programmer_ends_the_run_quiet);

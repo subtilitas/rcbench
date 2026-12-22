@@ -759,7 +759,7 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
             c->cmd_due = true;
             return false;
         }
-        c->cmd_sent_ms = now_ms;
+        srv_node_cmd_sent(c, now_ms);
     } else {
         return false;
     }
@@ -1134,6 +1134,7 @@ void srv_node_bonded(srv_node_t *c, bool on)
         return;
     }
     if (c->bonded && !on) {
+        srv_node_cmd_unbonded(c);   /* before the drop ends its watch */
         drop_bonded(c);
     }
     if (c->bonded != on) {

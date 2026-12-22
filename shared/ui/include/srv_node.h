@@ -67,7 +67,12 @@
  *   position at 500ms and would jump back with the next command.  No CMD is
  *   taken until the node's frame left ARMED.  A link whose writes take
  *   150ms or more has this: each KEEPALIVE is due again at its answer, so
- *   the node stays ARMED and no CMD goes between them.
+ *   the node stays ARMED and no CMD goes between them.  Until a CMD off
+ *   the middle is asked, and after one of the middle was taken, every
+ *   servo is at its rest and the limit is SRV_CMD_REST_MS (4000ms).  A CMD
+ *   in flight at the limit is not recalled.
+ * - A bond lost while the link stands is the same error at once when
+ *   commands are asked and the node is ARMED; SAFE needs no bond.
  * - The channel writes for the SERVO NODE screens: rail and port
  *   (RCNODE_OP_SRV_POWER), set point, sources, peaks, the stall rule
  *   (RCNODE_OP_SRV_STALL) and the BENCH commands.  Every OFF (rail, port, SOURCE OFF) goes before the
@@ -146,11 +151,22 @@ extern "C" {
                                 300ms, so a write of up to 150ms each way
                                 keeps both moving */
 #define SRV_CMD_MS     50u  /**< a CMD goes at most every this many ms */
-/** @brief While the node is ARMED and commands are asked, none taken by the
- *         node for this long is an error: 50ms before its IOmcu lets the
- *         channel go to its rest (OUT_DEFAULT_TIMEOUT_MS, 500ms), and 3
- *         writes of the 150ms a KEEPALIVE needs to keep a CMD behind it. */
+/** @brief While the node is ARMED and a command asked takes a servo off its
+ *         rest, none taken by the node for this long is an error: 50ms
+ *         before its IOmcu lets the channel go to that rest
+ *         (OUT_DEFAULT_TIMEOUT_MS, 500ms), and 3 writes of the 150ms a
+ *         KEEPALIVE needs to keep a CMD behind it. */
 #define SRV_CMD_GAP_MS 450u
+/** @brief The same with every servo at its rest, before the first command
+ *         or after one of the middle: letting the channel go moves nothing.
+ *         TEST's stall rule and ONs go before its commands, up to 11 writes
+ *         with a KEEPALIVE each: its rail limit (SNT_RAIL_MS, 3000ms) and
+ *         1000ms for the rule and the command. */
+#define SRV_CMD_REST_MS 4000u
+/** @brief A new sender on a node ARMED all along takes the servos to stand
+ *         at their rest this long after the last command: the IOmcu's 500ms
+ *         and as much again for the servo. */
+#define SRV_CMD_LEFT_MS 1000u
 /** @} */
 
 /** @brief The card the bench's one state owes the node (srv_node_pair_card()). */
@@ -277,7 +293,7 @@ typedef struct {
     bool     lim_fresh;    /**< an RCNODE_T_SRV_LIM within SRV_LIM_STALE_MS */
     rcnode_srv_lim_t lim;  /**< the last one, while fresh; zeros else */
     uint32_t trips;        /**< rail trips seen on the frames, counted */
-    uint32_t cmd_gaps;     /**< SRV_CMD_GAP_MS without a CMD taken while ARMED, counted */
+    uint32_t cmd_gaps;     /**< commands an ARMED node did not take, counted */
     uint8_t  bond;         /**< srvb_st_t of the panel's bond */
     uint32_t bond_num;     /**< the number to compare in SRVB_COMPARE */
     uint8_t  bond_secs;    /**< the comparison's seconds left */
@@ -344,6 +360,9 @@ typedef struct {
     uint32_t     cmd_at;     /**< when it was set */
     uint32_t     cmd_sent_ms; /**< when the last went */
     bool         cmd_on;     /**< commands are asked: the gap is watched */
+    bool         cmd_away;   /**< a CMD off the middle was asked since the last
+                                   of the middle was taken */
+    bool         cmd_wr_away; /**< the CMD sent last is off the middle */
     bool         cmd_lost;   /**< a gap ended them: none until the node left ARMED */
     uint32_t     cmd_took_ms; /**< when the last CMD the node took was sent, or
                                    the first was asked */
@@ -667,8 +686,8 @@ bool srv_node_peaks(srv_node_t *c, uint8_t what);
  * @param cmd    RCNODE_SRV_CH commands, 0 to RCNODE_CMD_MAX or
  *               RCNODE_CMD_NONE.
  * @param now_ms The clock.
- * @return false for a value out of range, without the stream, after a gap
- *         of SRV_CMD_GAP_MS until the node left ARMED, or NULL.
+ * @return false for a value out of range, without the stream, after the
+ *         node took none (cmd_gaps) until it left ARMED, or NULL.
  */
 bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms);
 
@@ -693,6 +712,15 @@ bool srv_node_stall(srv_node_t *c, uint16_t mask, uint16_t ma, uint8_t wins);
  * @param c The controller; NULL does nothing.
  */
 void srv_node_cmd_drop(srv_node_t *c);
+
+/**
+ * @brief Whether the bond may not go now: the node's frame reads other than
+ *        SAFE.  FORGET BOND and PAIR NODE take it away, and with it every
+ *        write of the panel but SAFE, STOP and the OFFs.
+ * @param c The controller; NULL is not.
+ * @return true while SAFE has to come first.
+ */
+bool srv_node_bond_held(const srv_node_t *c);
 
 /**
  * @brief The stream's rate: 1 step (20 packets a second) or 2 (10, the

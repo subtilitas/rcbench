@@ -90,6 +90,14 @@ static void go(uint32_t ms)
     }
 }
 
+/** @brief Every channel of @p cmd at @p v. */
+static void cmds_of(uint16_t *cmd, uint16_t v)
+{
+    for (unsigned k = 0u; k < RCNODE_SRV_CH; ++k) {
+        cmd[k] = v;
+    }
+}
+
 /** @brief A LIVE run on S3 ARMED, holding 1800us. */
 static void live_run(void)
 {
@@ -205,6 +213,22 @@ TEST_CASE(a_link_of_149ms_a_write_keeps_the_run)
         CHECK_EQ(snl_state(&l), SNL_ARMED);
         CHECK_EQ(srv_node_errors(&g.c), 0u);
         CHECK_EQ(s_pol.arm, NODE_SRV_ARMED);
+    }
+}
+
+/* A write of the screens' between two commands, beside the KEEPALIVE: on a
+ * link of up to 85ms a write the run goes on, whenever it is asked. */
+TEST_CASE(another_write_between_two_commands_keeps_the_run_to_85ms)
+{
+    for (uint32_t w = 5u; w <= 85u; w += 10u) {
+        for (uint32_t phase = 0u; phase < 300u; phase += 11u) {
+            live_run();
+            g.wr_delay = w;
+            go(300u + phase);
+            CHECK(srv_node_peaks(&g.c, RCNODE_SPK_PEAKS));
+            CHECK_EQ(held_for(1500u), 1500u);
+            CHECK_EQ(srv_node_errors(&g.c), 0u);
+        }
     }
 }
 
@@ -358,7 +382,7 @@ TEST_CASE(an_answer_from_before_the_commands_began_does_not_count)
 {
     up();
     armed_on_s3();
-    post(SERVO_CMD_POSITION, 1800u, 3u);
+    post(SERVO_CMD_POSITION, 1500u, 3u);
     tick(200u);
     while (!g.c.cmd_due) {
         tick(1u);
@@ -370,7 +394,8 @@ TEST_CASE(an_answer_from_before_the_commands_began_does_not_count)
     CHECK_EQ(g.wr_act.data[0], RCNODE_OP_SRV_CMD);
     srv_node_cmd_drop(&g.c);
     run(&g, 20u);
-    uint16_t cmd[RCNODE_SRV_CH] = { 0u };
+    uint16_t cmd[RCNODE_SRV_CH];
+    cmds_of(cmd, 500u);
     CHECK(srv_node_cmd(&g.c, cmd, g.now));
     const uint32_t from = g.now;
     g.wr_delay = 0u;
@@ -378,6 +403,130 @@ TEST_CASE(an_answer_from_before_the_commands_began_does_not_count)
         run(&g, 1u);
     }
     CHECK_EQ(g.c.cmd_took_ms, from);
+}
+
+/* At their rest the servos are let go unmoved: no command taken for 4000ms
+ * is the error, not for 3999.  A command off the rest that waits counts
+ * from its ask, 450ms. */
+TEST_CASE(at_the_rest_the_limit_is_4000ms_until_a_command_leaves_it)
+{
+    for (uint32_t late = 0u; late < 2u; ++late) {
+        up();
+        armed_on_s3();
+        g.wr_delay = 160u;            /* KEEPALIVEs alone */
+        while (!g.wr_held) {
+            tick(1u);
+        }
+        post(SERVO_CMD_POSITION, 1500u, 3u);
+        tick(1u);
+        const uint32_t from = g.c.cmd_took_ms;
+        while (g.now - from < SRV_CMD_REST_MS - 1u + late) {
+            tick(1u);
+        }
+        CHECK_EQ(srv_node_errors(&g.c), late);
+    }
+    up();
+    armed_on_s3();
+    g.wr_delay = 160u;            /* KEEPALIVEs alone */
+    while (!g.wr_held) {
+        tick(1u);
+    }
+    post(SERVO_CMD_POSITION, 1500u, 3u);
+    tick(1000u);
+    post(SERVO_CMD_POSITION, 1800u, 3u);
+    tick(1u);
+    const uint32_t from = g.c.cmd_took_ms;
+    CHECK(g.now - from <= 1u);
+    tick(SRV_CMD_GAP_MS - 2u);
+    CHECK_EQ(srv_node_errors(&g.c), 0u);
+    tick(2u);
+    CHECK_EQ(srv_node_errors(&g.c), 1u);
+}
+
+/* A run right after another on a node ARMED all along, the servo still off
+ * its rest: the count goes on from the last command taken; 1000ms after it
+ * the servo has gone and the count begins anew. */
+TEST_CASE(a_sender_after_another_without_a_rest_keeps_the_count)
+{
+    live_run();
+    srv_node_cmd_drop(&g.c);
+    const uint32_t from = g.c.cmd_took_ms;
+    uint16_t cmd[RCNODE_SRV_CH];
+    cmds_of(cmd, 500u);
+    run(&g, 200u);
+    CHECK(srv_node_cmd(&g.c, cmd, g.now));
+    CHECK(g.c.cmd_away);
+    CHECK_EQ(g.c.cmd_took_ms, from);
+    run(&g, 60u);                       /* taken: at the rest now */
+    CHECK(!g.c.cmd_away);
+    live_run();
+    srv_node_cmd_drop(&g.c);
+    const uint32_t old = g.c.cmd_took_ms;
+    while (g.now - old < SRV_CMD_LEFT_MS) {
+        run(&g, 1u);
+    }
+    g.wr_delay = 10000u;
+    CHECK(srv_node_cmd(&g.c, cmd, g.now));
+    CHECK(!g.c.cmd_away);
+    CHECK_EQ(g.c.cmd_took_ms, g.now);
+}
+
+/* The bond gone while the link stands, under a position and under a sweep:
+ * the run ends at once as one error, SAFE goes without a bond, and with the
+ * bond back the servo does not jump. */
+TEST_CASE(a_bond_lost_under_commands_ends_the_run)
+{
+    for (int i = 0; i < 2; ++i) {
+        live_run();
+        if (i == 1) {
+            const servo_cmd_t c = sine_cmd(500u, 9u);
+            snl_post(&l, &c, 3u, &g.c, g.now);
+            go(300u);
+        }
+        const unsigned cmds = s_cmds;
+        g.unbonded = true;
+        go(2u);
+        CHECK_EQ(snl_state(&l), SNL_IDLE);
+        CHECK_EQ(l.end, SNL_END_CMD);
+        CHECK_EQ(srv_node_errors(&g.c), 1u);
+        go(100u);
+        CHECK_EQ(s_pol.arm, NODE_SRV_SAFE);
+        CHECK_EQ(pulse(), 1500u);
+        g.unbonded = false;
+        go(1000u);
+        CHECK_EQ(pulse(), 1500u);
+        CHECK_EQ(s_cmds, cmds);
+        CHECK_EQ(srv_node_errors(&g.c), 1u);
+    }
+    /* No command yet: SAFE, no error; none is taken for later. */
+    up();
+    armed_on_s3();
+    g.unbonded = true;
+    tick(2u);
+    CHECK_EQ(snl_state(&l), SNL_IDLE);
+    CHECK_EQ(l.end, SNL_END_BOND);
+    CHECK_EQ(l.safes_sent, 1u);
+    CHECK_EQ(srv_node_errors(&g.c), 0u);
+}
+
+/* A STOP of the panel ends the watch for a sender that is no session too,
+ * though the node's frame reads ARMED for another 1000ms. */
+TEST_CASE(a_stop_ends_the_watch_of_any_sender)
+{
+    live_run();
+    post(SERVO_CMD_DISARM, 0u, 3u);
+    g.c.safe_due = false;
+    uint16_t cmd[RCNODE_SRV_CH];
+    cmds_of(cmd, 800u);
+    CHECK(srv_node_cmd(&g.c, cmd, g.now));
+    tick(20u);
+    CHECK(g.c.cmd_on);
+    g.stopped = true;
+    ++g.stop_seq;
+    s_arm = RCNODE_SRV_ARMED;
+    tick(1000u);
+    CHECK(!g.c.cmd_on);
+    CHECK_EQ(srv_node_errors(&g.c), 0u);
 }
 
 /* After a gap a driver that goes on asking gets nothing until the node
@@ -436,11 +585,16 @@ int main(void)
 {
     RUN(no_command_between_keepalives_ends_the_run_and_no_jump_follows);
     RUN(a_link_of_149ms_a_write_keeps_the_run);
+    RUN(another_write_between_two_commands_keeps_the_run_to_85ms);
     RUN(one_disturbance_within_the_nodes_300ms_ends_nothing);
     RUN(the_gap_is_judged_at_450ms_before_the_answer);
     RUN(a_sweep_without_commands_ends_as_well);
     RUN(no_commands_asked_is_no_gap);
     RUN(an_answer_from_before_the_commands_began_does_not_count);
+    RUN(at_the_rest_the_limit_is_4000ms_until_a_command_leaves_it);
+    RUN(a_sender_after_another_without_a_rest_keeps_the_count);
+    RUN(a_bond_lost_under_commands_ends_the_run);
+    RUN(a_stop_ends_the_watch_of_any_sender);
     RUN(a_gap_takes_no_command_until_the_node_left_armed);
     RUN(any_sender_of_commands_is_watched);
     return test_summary("servo_node_gap");

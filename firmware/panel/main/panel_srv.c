@@ -48,6 +48,7 @@
 #include "srv_accept.h"
 #include "srvn_model.h"
 #include "srv_bond.h"
+#include "srv_pair.h"
 #include "srv_node.h"
 #include "srv_tun.h"
 #include "srv_win_log.h"
@@ -122,7 +123,6 @@ static uint32_t      s_nt_consumed; /**< the last touch event taken then, s_mux 
 static atomic_bool   s_nt_watched; /**< a TEST run past PREP, published by
                                         the frame task; a stalled frame task
                                         leaves it standing */
-static unsigned      s_nt_seen;  /**< of them the alert named, control task's */
 static char          s_nt_alert[128]; /**< the alert's line, under s_mux */
 static uint32_t      s_nr_seen;    /**< servo_node_runs_errors() as last seen; frame task */
 
@@ -137,7 +137,6 @@ static TaskHandle_t  s_waiter;   /**< the task waiting for s_job */
 static atomic_bool   s_tun_up;   /**< the tunnel stands, published */
 static atomic_uint   s_tun_gen;  /**< its generation, published */
 static atomic_uint   s_mtu;      /**< the link's ATT MTU, published */
-static uint32_t      s_rio_seen; /**< rio's errors the alert named */
 static srvb_t        s_bond;     /**< the bond with the node, `blec`'s own */
 static bool          s_bond_up;  /**< the link srvb_link() last saw */
 
@@ -181,6 +180,13 @@ static bool test_touch_ok(void);
 static void bond_command(uint8_t kind, uint32_t now)
 {
     bool ok = false;
+    if ((kind == SRV_CMD_FORGET || kind == SRV_CMD_PAIR)
+        && srv_node_bond_held(&s_ctl)) {
+        /* The rows take no hold then; the node left SAFE since. */
+        ESP_LOGW(TAG, "bond command %u refused: the node is not SAFE",
+                 (unsigned)kind);
+        return;
+    }
     switch (kind) {
     case SRV_CMD_PAIR:     ok = srvb_pair(&s_bond, now); break;
     case SRV_CMD_SAME:     ok = srvb_confirm(&s_bond, now); break;
@@ -639,27 +645,25 @@ uint32_t panel_srv_errors(void)
 
 const char *panel_srv_alert(void)
 {
-    const uint32_t rio = panel_rio_errors();
-    if (rio != s_rio_seen) {
-        s_rio_seen = rio;
+    static srv_errs_t seen;      /* the control task's only */
+    const srv_errs_t is = {
+        .tunnel = panel_rio_errors(),
+        .cmd_gaps = (uint32_t)atomic_load(&s_cmd_gaps),
+        .motor = panel_node_motor_errors(),
+        .runs = (uint32_t)atomic_load(&s_nt_errors),
+    };
+    const srv_err_t which = srv_err_pick(&seen, &is);
+    if (which == SRV_ERR_TUNNEL) {
         return TR(ALERT_SRV_TUN_CUT);
     }
-    static unsigned gaps_seen;   /* the control task's only */
-    const unsigned gaps = atomic_load(&s_cmd_gaps);
-    if (gaps != gaps_seen) {
-        gaps_seen = gaps;
+    if (which == SRV_ERR_CMD) {
         return TR(ALERT_SRV_CMD_GAP);
     }
-    static uint32_t nmot_seen;   /* the control task's only */
-    const uint32_t nmot = panel_node_motor_errors();
-    if (nmot != nmot_seen) {
-        nmot_seen = nmot;
+    if (which == SRV_ERR_MOTOR) {
         return panel_node_motor_alert();
     }
-    const unsigned nt = atomic_load(&s_nt_errors);
-    if (nt != s_nt_seen) {
+    if (which == SRV_ERR_RUN) {
         static char line[sizeof(s_nt_alert)];
-        s_nt_seen = nt;
         taskENTER_CRITICAL(&s_mux);
         memcpy(line, s_nt_alert, sizeof(line));
         taskEXIT_CRITICAL(&s_mux);

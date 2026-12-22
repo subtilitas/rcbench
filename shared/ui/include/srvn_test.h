@@ -132,7 +132,7 @@ typedef enum {
     SNT_END_PREP,      /**< sources or set point not read back */
     SNT_END_CARD,      /**< the node's card closed or timed out */
     SNT_END_TOUCH,     /**< the ARM refused: a touch lost since START */
-    SNT_END_CMD,       /**< the node took no command for SRV_CMD_GAP_MS */
+    SNT_END_CMD,       /**< the node took no commands: srv_node.h's error */
     SNT_ENDS
 } snt_end_t;
 

@@ -1005,7 +1005,10 @@ error of the panel, once until a packet comes again: REMOTE SERVO NODE
 LOST WHILE ARMED, SAFE and every output off, as the lost frames above.
 While it reads ARMED and SRV_CMDs are asked, 450ms (`SRV_CMD_GAP_MS`) since
 the last one the node took was sent are an error as well: SRV_SAFE is owed
-and no SRV_CMD goes until the frame left ARMED. With writes of 150ms or
+and no SRV_CMD goes until the frame left ARMED. With every channel asked at
+500, its rest, the limit is 4000ms (`SRV_CMD_REST_MS`): a TEST's stall rule,
+rail ON and port ONs go before its first SRV_CMD. A bond lost while
+SRV_CMDs are asked is the same error at once. With writes of 150ms or
 more every write is a KEEPALIVE and no SRV_CMD goes at all. At
 10 packets a second the gap between packets is 100ms and counts as no
 loss. ARM NODE is refused while the stream runs and its last packet is not
@@ -1334,6 +1337,9 @@ NODE FIRST`.
 
 `FORGET ALL` on the node (2s hold) deletes every bond and ends the link.
 `Forget bond` on the panel (2s hold) deletes the panel's key for the node.
+While the node is not SAFE neither it nor `Pair node` takes a hold; the
+line reads `NODE ARMED: SAFE NODE FIRST`, since without the bond no command
+of the panel but STOP, SAFE and the OFFs reaches the node.
 
 ### The panel's motor run
 

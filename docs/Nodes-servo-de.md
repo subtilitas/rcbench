@@ -1077,7 +1077,11 @@ ARMED, SAFE und alle Ausgänge aus, wie bei den ausbleibenden Frames oben.
 Solange er ARMED liest und SRV_CMDs verlangt sind, sind auch 450ms
 (`SRV_CMD_GAP_MS`) seit dem Senden des letzten, den das Modul annahm, ein
 Fehler: SRV_SAFE steht aus, und kein SRV_CMD geht, bis der Frame ARMED
-verlassen hat. Bei Writes von 150ms oder mehr ist jeder Write ein KEEPALIVE,
+verlassen hat. Sind alle Kanäle auf 500 verlangt, ihre Ruhe, ist die Grenze
+4000ms (`SRV_CMD_REST_MS`): Blockierregel, SCHIENE EIN und die EIN der Ports
+eines TESTs gehen vor seinem ersten SRV_CMD. Ein Bond, der bei verlangten
+SRV_CMDs verloren geht, ist sofort derselbe Fehler. Bei Writes von 150ms
+oder mehr ist jeder Write ein KEEPALIVE,
 und es geht gar kein SRV_CMD.
 Bei 10 Paketen je Sekunde liegen 100ms zwischen den Paketen, das zählt
 nicht als Verlust. MODUL SCHARF wird abgelehnt, solange der Strom läuft
@@ -1430,7 +1434,10 @@ DES SERVOMODULS OHNE BOND: ERST DAS SERVOMODUL KOPPELN`.
 
 `ALLE LÖSCHEN` am Modul (2s halten) löscht jeden Bond und beendet den
 Link. `Bond löschen` am Panel (2s halten) löscht den Schlüssel des Panels
-für das Modul.
+für das Modul. Solange das Modul nicht SAFE ist, nimmt weder das noch
+`Modul koppeln` ein Halten; die Zeile liest `MODUL ARMED: ERST MODUL SAFE`,
+denn ohne den Bond erreicht außer STOP, SAFE und den AUS kein Befehl des
+Panels das Modul.
 
 ### Der Motorlauf des Panels
 

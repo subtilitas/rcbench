@@ -383,6 +383,28 @@ TEST_CASE(the_bond_rows_follow_the_pairing)
     CHECK_EQ(c.kind, SRV_CMD_NOT_SAME);
 }
 
+/* With the node ARMED, or its card asking, the bond stays: neither row
+ * takes a hold, and both name SAFE NODE. */
+TEST_CASE(the_bond_stays_while_the_node_is_not_safe)
+{
+    fresh_hub();
+    srv_view_t v = linked();
+    v.bond = SRVB_BONDED;
+    static const uint8_t k_arm[] = { RCNODE_SRV_ARM_ASK, RCNODE_SRV_ARMED };
+    for (size_t i = 0; i < sizeof k_arm; ++i) {
+        v.f.arm = k_arm[i];
+        wireless_pane_set_srv(&v);
+        CHECK_STR_EQ(wireless_srv_forget_row.locked(),
+                     "NODE ARMED: SAFE NODE FIRST");
+        CHECK_STR_EQ(wireless_srv_pair_row.locked(),
+                     "NODE ARMED: SAFE NODE FIRST");
+    }
+    v.f.arm = RCNODE_SRV_SAFE;
+    wireless_pane_set_srv(&v);
+    CHECK(wireless_srv_forget_row.locked() == NULL);
+    CHECK(wireless_srv_pair_row.locked() == NULL);
+}
+
 TEST_CASE(an_arm_refused_unbonded_names_the_pairing)
 {
     fresh_hub();
@@ -399,6 +421,7 @@ TEST_CASE(an_arm_refused_unbonded_names_the_pairing)
 int main(void)
 {
     RUN(the_bond_rows_follow_the_pairing);
+    RUN(the_bond_stays_while_the_node_is_not_safe);
     RUN(an_arm_refused_unbonded_names_the_pairing);
     RUN(the_entry_shows_its_rows_under_on);
     RUN(the_live_rows_read_the_frame);
