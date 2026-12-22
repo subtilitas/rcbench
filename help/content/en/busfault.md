@@ -78,4 +78,4 @@ A press released before 2s shows what the hold does in place of the red bar, amb
 
 - [Menu](overview.md): the splash and the self-test.
 - [Status band and STOP](band.md): LINK and NO LINK.
-- [Bringing up the link](https://github.com/subtilitas/rcbench/blob/main/docs/Link.md): the verdicts in detail.
+- [Bringing up the link](https://github.com/subtilitas/rcbench/blob/main/docs/Bringup.md): the verdicts in detail.

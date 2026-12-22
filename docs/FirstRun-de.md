@@ -40,6 +40,8 @@ brauchen ein Oszilloskop.
    deutet das auf die Heartbeat-Leitung.
    [§5](#5-armen-ohne-angeschlossene-last) prüft die Verriegelung vollständig.
 
+Liefert ein Schritt dieses Ergebnis nicht: [Probleme und Lösungen](Problems-de.md).
+
 ---
 
 ## Das Inbetriebnahmeprotokoll

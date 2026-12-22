@@ -364,7 +364,7 @@ ARMED.
 
 | Screen, state | Pages | Marked |
 | --- | --- | --- |
-| SETUP, tiles | 2 | PANEL, SENSORS, SD CARD, WI-FI, IMU; OUTPUTS, UPDATES, WIRELESS, LAYOUT on the carrier, SAVE |
+| SETUP, tiles | 2 | PANEL, SENSORS, SD CARD, WI-FI, UPDATES; OUTPUTS, WIRELESS, IOMCU, LAYOUT on the carrier, SAVE |
 | SETUP, a list | 2 | the first whole row, the list's name, RESET; of the rows whole in view the first whose value opens the keypad, else the first with keys: its `-` or `<`, the value, `+` or `>`; SAVE |
 | SETUP, SENSORS and WIRELESS | 2 | as a list, with the selected entry first |
 | OUTPUTS, board view | 2 | the protocol list's face, LAST WRITE, PINS, the leftmost key; IN USE, UNBIND ALL PINS when offered, the rightmost key |
@@ -803,7 +803,7 @@ BALANCE the balance node counts as the vibration sensor. The screen still
 opens and uses its model.
 
 The mark describes the screen as a whole, not each displayed value.
-RECEIVER and BATTERY carry the mark and show no values. SERVO can appear
+BATTERY carries the mark and shows no values. SERVO can appear
 without the mark while using the panel's supply model as its rail meter,
 if neither a PD mini nor an INA3221 is enabled. Each screen identifies the
 source of its readings.
@@ -814,10 +814,11 @@ source of its readings.
 | SERVO | the IOmcu drives servo PWM outputs |
 | SUPPLY | the PD mini is enabled in SUPPLY's PD mini settings whatever the IOmcu reports; otherwise the panel runs its own model of a supply |
 | BALANCE | the IOmcu reports vibration sensing, or Balance node is ON and a node is bound (SETUP > WIRELESS, [Balance](Balance.md)), whether its link is up or dropped: the tile carries the mark exactly when the BALANCE screen shows SIMULATED |
-| RECEIVER, BATTERY | never in this release: no IOmcu reports these capabilities |
+| RECEIVER | the IOmcu serves the receiver pages: boards 1 and 2 from link protocol 4.51 |
+| BATTERY | never in this release: no IOmcu reports this capability |
 
 The capability bits come from the IOmcu at bring-up. With no IOmcu
-answering, MOTOR & ESC and SERVO carry the mark too.
+answering, MOTOR & ESC, SERVO and RECEIVER carry the mark too.
 
 Both sources of pack sensing count as configured, whether they answer or
 not. An enabled INA228 that does not answer, or a bound node that is not

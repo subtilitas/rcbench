@@ -26,6 +26,7 @@ bounding box, x by y by z.
 | `dcdc_buck_mini.step` | Mini560 buck converter, blue: 4 corner pads with 2 holes each, enable hole, inductor 4R7, 6 capacitors 1206, controller, 10 chip parts, LED; 137 solids, 1.3MB | 30.0 x 18.0 x 5.5 |
 | `es3c28p.step` | LCDWIKI ES3C28P, the display node board: the ES3C28P: board with 4 holes, window and slot of the touch cable; touch panel with its black border, optical glue, display module, 2 strips of tape, both cables' folds round the display's end and the touch cable's run to its socket; on the back the ESP32-S3, flash, codec, amplifier, RGB LED, crystal, microphone, 6 SOT-23 packages, a diode, 103 chip parts, USB Type-C, microSD, 6-way flat cable socket, 5 wire sockets of 1.25mm pitch, BOOT and RESET, the touch controller and 6 chip parts on its cable; print of both sides; 767 solids, 5.8MB | 50.0 x 86.4 x 10.6 |
 | `esp32_c6_zero.step` | Waveshare ESP32-C6-Zero: 18 edge pads with holes and half holes, 7 underside pads, USB Type-C socket, chip (QFN, 40 leads), antenna, 2 buttons, LED, regulator, diode, crystal, 21 chip parts, print; 263 solids, 2.6MB | 18.0 x 24.7 x 4.9 |
+| `esp32_s3_lcd_169.step` | Waveshare ESP32-S3-Touch-LCD-1.69: 1.69" display behind a cover glass with bowed edges, ESP32-S3, inertial sensor QMI8658, sockets BAT and RTC, 3 side buttons, 11 solder pads, 4 corner notches; measured from Waveshare's STEP file and owner photos; 686 solids | 41.1 x 33.4 x 10.7 |
 | `esp32_s3_lcd_185.step` | Waveshare ESP32-S3-Touch-LCD-1.85: round 1.85" display, ESP32-S3, sockets; measured from Waveshare's STEP file | 55.0 x 55.0 x 9.7 |
 | `gy291_adxl345.step` | generic GY-291 ADXL345 accelerometer breakout, the ADXL345 balance node's vibration sensor: ADXL345 (LGA 3 x 5, 14 terminals), regulator (SOT-23, 662K), 3 capacitors, 3 resistors, 8 plated holes GND VCC CS INT1 INT2 SDO SDA SCL, 2 plated holes of 3.0mm, X and Y arrows; sizes from sellers' listings, header not fitted; 119 solids, 1.4MB | 20.4 x 15.8 x 2.7 |
 | `ina219_cjmcu219.step` | INA219 board, print CJMCU: 12 plated holes, shunt R100 (2512), INA219 (SOT-23-8), 5 chip parts (0805), 4 bridge pads, print of both sides; 225 solids, 3.5MB | 24.2 x 21.9 x 2.7 |
@@ -68,9 +69,16 @@ bounding box, x by y by z.
 | `knob_clamp.step`, `knob_clamp.stl` | rotary knob, clamp sleeve: sleeve 21.6 / 20, 8.0 long, from the upper bearing to the carrier; 0.4cm3 | 21.6 x 21.6 x 8.0 |
 | `knob_rotor.step`, `knob_rotor.stl` | rotary knob, rotor: hub 38 / 27 with a shoulder of 24 between the bearings' outer rings and 22 magnet pockets; a web over the sensor; a skirt 64 / 60 up to the bezel; 25.0cm3 | 64.0 x 64.0 x 37.0 |
 | `knob_spacer.step`, `knob_spacer.stl` | rotary knob, spacer sleeve: sleeve 21.6 / 20, 6.0 long, between the bearings' inner rings; 0.3cm3 | 21.6 x 21.6 x 6.0 |
-| `lcd185_cal_plate.step`, `lcd185_cal_plate.stl` | calibration plate of the angle node in the case `lcd185_case` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name, floors parallel to the underside, a finger notch at each end; 431cm3 as a solid; prints underside down in PETG, no support | 172.8 x 180.2 x 20.0 |
+| `lcd169_cal_plate.step`, `lcd169_cal_plate.stl` | calibration plate of the angle node in the case `lcd169_case_back` and `lcd169_case_front` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name, floors parallel to the underside, a finger notch at the outer end of each recess and one finger channel between the 2 recesses of a row; 280cm3 as a solid; prints underside down in PETG, no support | 142.7 x 153.4 x 20.0 |
+| `lcd169_case_back.step`, `lcd169_case_back.stl` | back half of the case of the Waveshare ESP32-S3-Touch-LCD-1.69 with a cell 702030: 4 posts, 2 hooks and 2 fingers that hold the board by its long edges, cell pocket, 3 flexures for RST, BOOT and PWR, USB-C window 12.8 x 7.0, slot for a sensor lead, 4 counterbores for thread-forming screws 2.0 x 10, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 6.9cm3; prints bottom down | 47.1 x 39.1 x 15.7 |
+| `lcd169_case_front.step`, `lcd169_case_front.stl` | front half of that case: rim round the glass, 4 screw holes, the letters R, B, P; 1.9cm3; prints split face down | 47.1 x 39.1 x 6.7 |
+| `lcd169_clip.step`, `lcd169_clip.stl` | clip for that case on control surfaces 5 to 9mm thick: flat jaw 39.9 x 18.0, centered on the case, 3.6mm thick, with 2 blunt pyramids 4 x 4 x 1.0mm and an ear with an M3 countersink, loop 9.4mm inside, tongue with one round nose for a felt of 1.0mm and a lead-in with "5-9" engraved; 5.0cm3; prints on its side | 47.1 x 25.6 x 16.5 |
+| `lcd169_clip_2_5.step`, `lcd169_clip_2_5.stl` | the same clip for control surfaces 2 to 5mm thick, "2-5" engraved; 5.0cm3; prints on its side | 47.1 x 25.6 x 16.5 |
+| `lcd169_plug.step`, `lcd169_plug.stl` | closes the lead's slot of that case in a node without a lead; prints on its flange | 2.8 x 5.2 x 3.9 |
+| `lcd185_cal_plate.step`, `lcd185_cal_plate.stl` | calibration plate of the angle node in the case `lcd185_case` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name, floors parallel to the underside, a finger notch at the outer end of each recess and one finger channel between the 2 recesses of a row; 366cm3 as a solid; prints underside down in PETG, no support | 158.4 x 168.9 x 20.0 |
 | `lcd185_case.step`, `lcd185_case.stl` | case of the Waveshare ESP32-S3-Touch-LCD-1.85 with the cell 102540, one piece: glass seat flush with the rim, 3 columns for M2 screws into the board's inserts, cell rails and stops, wire channel, 3 flexures for PWR, BOOT and RST with the letters P, B, R, USB-C window 12.8 x 7.0, 2 bores for the LEDs' light pipes, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 11.2cm3; prints bottom down | 59.6 x 59.5 x 21.3 |
-| `lcd185_clip.step`, `lcd185_clip.stl` | clip for the case on control surfaces 2 to 6mm thick: upper plate with 2 pyramids 4 x 4 x 1.6mm and an M3 countersink, loop 8.4mm inside, tongue with lead-in; strip 2.4mm, 30mm wide; 7.9cm3; prints on its side | 59.6 x 30.0 x 14.8 |
+| `lcd185_clip.step`, `lcd185_clip.stl` | clip for the case on control surfaces 5 to 9mm thick: flat jaw 48.1 x 24.0, 3.6mm thick, with 2 pyramids 4 x 4 x 1.6mm and a sunk seat for an M3 countersunk screw, loop 9.4mm inside, tongue with one round nose for a felt of 1.0mm and a lead-in with "5-9" engraved; 7.3cm3; prints on its side | 55.4 x 24.0 x 17.2 |
+| `lcd185_clip_2_5.step`, `lcd185_clip_2_5.stl` | the same clip for control surfaces 2 to 5mm thick, "2-5" engraved; 7.4cm3; prints on its side | 55.4 x 24.0 x 17.2 |
 | `lcd185_light_pipe.step`, `lcd185_light_pipe.stl` | light pipe for the LED CHG or PWR of the case `lcd185_case`: shank 1.8mm, collar 2.6 x 0.6mm; print 2 in clear PETG, standing on the collar | 2.6 x 2.6 x 1.7 |
 | `rcbench_case.step` | bench enclosure, the owner's Onshape export: assembly `rcbench_case` of 4 solids in 2 levels, 989610 bytes; each solid is valid by OpenCASCADE's check | 172.0 x 109.8 x 37.0 |
 | `rcbench_case_body.step`, `rcbench_case_body.stl` | bench enclosure body without the XT60 connector and its 2 contacts, from `rcbench_case.step`, with the GM861S scanner's mount in the e-stop wall (a hole 19.2 across, round in the wall's outer 0.8 and a teardrop behind it, its window 1.2 behind the wall's outer face, and 2 snap clips on the floor; prints without support): one valid solid of 121.33cm3 in the export's frame. The STEP is plain AP214 with no assembly levels and the export's grey (sRGB 165, 165, 165), 2224197 bytes, and opens in Fusion 360 and other CAD. The STL is binary for printing, 405194 triangles, 20.3MB, meshed with a chordal deviation of 0.005mm and an angular deflection of 0.1rad (absolute) | 171.3 x 109.2 x 36.8 |
@@ -80,6 +88,127 @@ bounding box, x by y by z.
 | `rpn_case_back.step`, `rpn_case_back.stl` | case of the rpn power meter under its ES3C28P display, back: tub from the outer face to the wires' axis, floor 2.0mm, 4 columns with holes of 4.0 x 6.0mm for M3 inserts under the board's standoffs, the lower halves of 8 wire openings of 8.6mm, 2 closed tunnels with ramps for a WS2812B strip in the long walls (outer skin 0.8mm), 4 wedges; 34.7cm3; prints outer face down in white translucent PLA, no support | 60.4 x 122.4 x 18.6 |
 | `rpn_case_bezel.step`, `rpn_case_bezel.stl` | case of the rpn power meter, bezel: rim round the display, plate 1.2mm with a window of 44.6 x 59.05mm and a microphone hole of 1.6mm, 4 posts with holes of 3.4mm for M3 x 8 screws, 5 wedges; 14.6cm3; prints front down, no support | 60.4 x 122.4 x 8.5 |
 | `rpn_case_frame.step`, `rpn_case_frame.stl` | case of the rpn power meter, frame: wall from the wires' axis to the display's back, the upper halves of the 8 wire openings, USB-C opening 12.4 x 6.6mm and a slot of 26.6 x 2.6mm for RESET and BOOT at +y, 2 cable rebates 2.5 x 5.0mm; 12.8cm3; prints lower edge down, no support | 60.4 x 122.4 x 10.9 |
+
+### The angle nodes' clips and calibration plates
+
+Each angle node has 2 clips with the same mount, one for control surfaces
+2 to 5mm thick and one for 5 to 9mm, and one calibration plate that takes
+the node with either clip. A clip has one flat jaw and one round nose. The
+flat jaw lies on the case and alone sets the angle. The nose on the sprung
+tongue is the only contact on the other side of the surface.
+
+| Part | Box, mm | Volume, cm3 | Weight, g | Basis of the weight |
+| --- | --- | --- | --- | --- |
+| `lcd169_clip` | 47.1 x 25.6 x 16.5 | 4.96 | 6.3 | solid, PETG 1.27g/cm3 |
+| `lcd169_clip_2_5` | 47.1 x 25.6 x 16.5 | 4.99 | 6.3 | solid, PETG 1.27g/cm3 |
+| `lcd185_clip` | 55.4 x 24.0 x 17.2 | 7.32 | 9.3 | solid, PETG 1.27g/cm3 |
+| `lcd185_clip_2_5` | 55.4 x 24.0 x 17.2 | 7.36 | 9.4 | solid, PETG 1.27g/cm3 |
+| `lcd169_cal_plate` | 142.7 x 153.4 x 20.0 | 280.2 | 120 | 2 walls of 0.42mm, 15% infill, from volume and surface |
+| `lcd185_cal_plate` | 158.4 x 168.9 x 20.0 | 366.2 | 146 | 2 walls of 0.42mm, 15% infill, from volume and surface |
+
+The weights are calculated, not weighed, and no slicer is used. The boxes
+of the clips hold their pyramids, 1.0mm high on the 1.69 and 1.6mm on the
+1.85, which stand inside the case.
+
+| Node with a clip, no surface in it | Box, mm | Weight, g |
+| --- | --- | --- |
+| 1.69 | 47.1 x 39.1 x 35.7 | about 41, estimated |
+| 1.85 | 59.6 x 59.5 x 36.9 | about 73, estimated |
+
+Print, all parts: PETG, 0.4mm nozzle, no support.
+
+| Part | Position | Infill |
+| --- | --- | --- |
+| clips | on their side, so that every layer is the clip's profile; 1.69: the face without the ear down, the ear up; 1.85: the face at y +12 down, the points of the round holes up | 100%; the force table takes a solid section |
+| plates | underside down, 2 walls | 15%; both fit 170 x 170mm |
+
+The range, "2-5" or "5-9", is engraved 5.0mm high and 0.4mm deep on the
+outside of the lead-in, past the nose, where 1.4mm of wall is left. The
+lead-in carries no clamping force. The mark is visible from below when the
+clip is on the node.
+
+Felt pad, one for each clip, on the nose. The flat jaw stays bare.
+
+| Item | Value |
+| --- | --- |
+| size | 14.0 x 8.0 x 1.0mm; the 14.0mm run across the clip, the 8.0mm round the nose |
+| position | in the middle of the clip's width; along the nose from 30 degrees on the lead-in's side of the top to 36 degrees on the loop's side |
+| glue | a thin film of flexible contact adhesive on both faces; a thin cyanoacrylate soaks into felt and hardens it |
+| not measured | the grip of each glue on felt and PETG |
+
+The force table includes the pad's 1.0mm.
+
+Mounting, both nodes: one M3 x 6 countersunk screw (DIN 7991, 2.0mm hex
+key) and one threaded insert ruthex RX-M3Sx4.0. A countersunk M3 x 6 with a
+T10 drive (ISO 14581) fits as well. The screw turns 3.6mm into the insert
+and its head ends 1.2mm above the flat jaw's face. The steps for the 1.85
+are in [the angle node](../../docs/Nodes-angle.md#mounting-the-clip). The
+1.69, in the same order:
+
+1. Melt the insert into the hole of the case's bottom beside the clip, at
+   x 0.0, y -13.0, flush with the bottom.
+2. Glue the felt pad on the nose and let the glue dry.
+3. Set the clip's two pyramids into the two holes of the bottom. The ear
+   lies over the insert, the opening points to -x.
+4. Drive the screw through the ear. The tool passes beside the tongue.
+
+Forces of the 1.69's clips, calculated; the table of the 1.85's clips is
+in [the angle node](../../docs/Nodes-angle.md#what-the-clip-holds).
+
+| Clip | Surface, mm | Force, N | Stress, MPa | Hold on a flat surface | Hold on a 5 degree taper |
+| --- | --- | --- | --- | --- | --- |
+| `lcd169_clip_2_5` | 2 | 4.5 | 9 | 2.7 / 4.0 | 2.1 / 3.4 |
+| `lcd169_clip_2_5` | 4 | 8.3 | 17 | 4.9 / 7.3 | 3.8 / 6.3 |
+| `lcd169_clip_2_5` | 5 | 10.2 | 20 | 6.0 / 9.0 | 4.7 / 7.7 |
+| `lcd169_clip` | 5 | 4.7 | 10 | 2.8 / 4.2 | 2.2 / 3.6 |
+| `lcd169_clip` | 7.5 | 9.5 | 19 | 5.6 / 8.4 | 4.4 / 7.2 |
+| `lcd169_clip` | 9 | 12.3 | 25 | 7.3 / 10.9 | 5.7 / 9.3 |
+
+Hold is the friction of both faces, less the push of the taper, divided by
+the node's mass times the acceleration. Under 1.0 the node slides off. The
+first value takes a friction of 0.2, the second 0.3. Assumptions, none
+measured: modulus of PETG along the layers 2000MPa, of felt 0.5MPa;
+acceleration 16.5m/s2, a servo's step at full speed on a model aircraft
+of 2m span, gravity included; mass 41g. The nose's contact is 3.8 to 5.5mm
+wide, with a pressure of 0.27MPa at the most.
+
+Limits of the clips, both nodes:
+
+- No clip and no plate is printed. No force, fit or weight is measured.
+- Curved surfaces: the flat jaw rolls on them under a side load. 1N at the
+  case's edge tilts the node by 0.5 to 1.7 degrees when both faces have a
+  radius of 300mm, and by 1.0 to 3.2 degrees at 150mm. On a flat surface
+  and on a 5 degree taper it is 0.03 degrees at the most. The clamping
+  force brings the node back; friction can keep a part of the tilt.
+- Steep taper: on 12 degrees the 1.85 holds with 0.8 at a friction of 0.2,
+  on 2mm with `lcd185_clip_2_5` and on 5mm with `lcd185_clip`. The 1.69
+  holds with 1.3 there.
+- Thin edges: the range is the thickness under the nose, not at the
+  trailing edge. With the edge at the loop's end of the flat jaw the nose
+  lies 24 to 26mm in front of it on the 1.69 and 27 to 29mm on the 1.85. A
+  surface under 2mm at the nose is outside the range.
+- 1.4 to 1.6N straight up at the case's side lifts the flat jaw at the thin
+  end of each range, 3.0N at 7.5mm.
+- PETG creeps under load. The loss of force on a surface that stays
+  clamped is not known.
+- Whether the nose marks film over balsa or foam is not measured.
+- A plate takes the node only with these clips and, on the 1.69, only the
+  case for the cell 702030. The node of the 1.69 stands in recess 5 without
+  its lead.
+
+### The Waveshare ESP32-S3-Touch-LCD-1.69
+
+The board has no firmware image in this repository and no node role. The
+configurator, the web flasher and the inlay creator do not list it. Its
+case (`lcd169_case_back`, `lcd169_case_front`, `lcd169_plug`), its clips and
+its calibration plate are models that are not printed and not measured. The
+cell space takes a cell 702030.
+
+Safety: the board's schematic V2.1 sets the charger ETA6098 with
+R25 = 82kΩ to a charge current of 2A. The board's charge current is not
+measured. A cell of 380mAh is not charged on the board: USB and the cell are
+not connected together until the charge current of the board is measured
+and lies within the cell's limit.
 
 ### The bench enclosure's display
 
@@ -134,6 +263,7 @@ a smooth finish):
 | `kst_a20_4515.step` | KST A20-4515 servo: case of 3 shells, ears with 4 open holes, chamfered top with 4 screw pockets, 2 raised steps, spline with 25 teeth, 8 screws, print "KST", "Brushless Motor" and "A20- 4515", 3 wires 60mm long, plug; measured in the maker's STEP file; 98 solids, 1.3MB | 122.3 x 20.0 x 46.0 |
 | `kst_x10.step` | KST X10 servo: the servo: case with red band, 2 ears, tab, shaft, print, 3 wires 15mm long; 25 solids | 51.0 x 45.2 x 10.0 |
 | `lipo_102540_1000mah.step` | lithium polymer cell 1000mAh: cell, print 102540 3.7V 1000mAh: pouch, head under black tape, print, 2 wires, plug; 28 solids | 89.4 x 41.1 x 10.0 |
+| `lipo_502030_250mah.step` | lithium polymer cell 250mAh: Eastcell 502030, measured from owner photos: pouch, folded side seams, head under amber tape, print, 2 wires, plug; the pouch is 20.2 x 33.3 x 5.0; 65 solids, 1.2MB | 84.6 x 33.9 x 5.0 |
 | `lipo_602030_300mah.step` | lithium polymer cell 300mAh, the ADXL345 balance node's cell: print 602030 3.7V 300mAh: pouch with folded side seams, head under amber tape, print, 2 wires, plug; sizes from the type number, not measured; 26 solids, 0.4MB | 84.4 x 30.6 x 6.0 |
 | `lipo_702030_380mah.step` | lithium polymer cell 380mAh: cell, print 702030 3.7V 380mAh 1.406Wh: pouch with folded side seams, head under amber tape, print, 2 wires, plug; 40 solids | 84.4 x 31.6 x 7.0 |
 | `m5dial.step` | M5Stack Dial: dial without the nut, 37 solids, 4.4MB | 50.1 x 50.1 x 32.7 |

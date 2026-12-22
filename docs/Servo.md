@@ -3204,7 +3204,7 @@ a time:
    3500ms from the port's turn (and again from HITEC D's), and only one
    still standing then reads `CONNECT REFUSED`.
 3. KST CONNECT with its read. No servo answering: HITEC D CONNECT with its
-   read. Classic Hitec servos are not tried; SERVO > PROGRAM programs them
+   read. Classic Hitec servos are not tried; SERVO > HITEC programs them
    on a node port of an IOmcu at link protocol 4.47 or later. The row reads `KST V8 READ`, `HITEC D485HW READ` or
    `NO SERVO ANSWERED KST OR HITEC D`.
 4. LEAVE, then the port's OFF. The next port starts once this one reads
