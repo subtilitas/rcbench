@@ -4047,7 +4047,10 @@ mapped outputs back to the bench at rest.
 
 RAW DATA lists each mapped output right of the raw bytes, 8 rows to a column
 and 24px apart: `PWM02 <- CH1 1,512us`, followed by `REV` for a reversed
-one. An output without a pulse shows `--` in the faint colour. The panel reads the pulses (every 100ms) only while RAW DATA shows a mapped output. The map is edited on
+one. The width is the pulse the IOmcu drives on the output. A row without one
+stands in the faint colour and shows the state (`OFF`, `WAIT`, `HOLD`,
+`FAILSAFE`, `SILENT`), `SAFE` in LIVE with the bench SAFE, or `--`
+([Receiver to PWM outputs](Receivers.md#receiver-to-pwm-outputs)). The map is edited on
 [OUTPUTS](#outputs); the list takes no tap.
 
 RECEIVER has sixteen channels in two columns of eight 38px lanes. Each

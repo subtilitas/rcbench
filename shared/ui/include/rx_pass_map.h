@@ -108,15 +108,37 @@ void rxp_out_name(unsigned k, char *buf, size_t cap);
 
 /** @brief A line of the list on the RECEIVER screen. */
 typedef struct {
-    uint8_t  out;      /**< the bank channel, 0 to 15                    */
-    uint8_t  rx;       /**< the receiver channel, 1 to 16                */
-    bool     reverse;  /**< the entry reverses it                        */
-    bool     pulsing;  /**< the output carries the receiver's pulse now  */
-    uint16_t us;       /**< the receiver's value, us; 0 for none        */
+    uint8_t     out;     /**< the bank channel, 0 to 15                    */
+    uint8_t     rx;      /**< the receiver channel, 1 to 16                */
+    bool        reverse; /**< the entry reverses it                        */
+    uint16_t    us;      /**< the pulse the IOmcu drives on the output, us;
+                              0 while it drives none or the panel cannot
+                              tell which                                   */
+    const char *word;    /**< what the list shows for us 0                 */
 } rxp_row_t;
 
 /**
- * @brief The mapped outputs, in channel order.
+ * @brief The mapped outputs, in channel order, each with the pulse the IOmcu
+ *        drives on it or the word that says why there is none.
+ *
+ * The state is the IOmcu's, from its last status read; the value is computed
+ * as the IOmcu computes it, from the newest frame the panel decoded of the same
+ * line: rx_pass_command() clamps and reverses, out_pulse_of() scales over the
+ * output's endpoints.
+ *
+ * | The IOmcu reports | Shown |
+ * |---|---|
+ * | nothing: the link is down, no page, or no status read yet | `--` |
+ * | ENABLE 0 (off, asked and not on yet, stopped, cut) | OFF |
+ * | WAIT, HOLD, FAILSAFE, SILENT | the state's word |
+ * | LIVE, and an OFF is owed | `--` |
+ * | LIVE, and the output carries no value (PULSING clear) | `--` |
+ * | LIVE, and the bench is SAFE | SAFE |
+ * | LIVE, and the bench is ARMED for another owner | `--` |
+ * | LIVE, ARMED from RECEIVER | the pulse; `--` while the panel has no good frame of the bus the IOmcu decodes, while its map differs from the IOmcu's for that output, while the output's endpoints are not read, while the IOmcu decodes another S.BUS scale (scale_old), or once the snapshot is older than the bus's silence timeout |
+ *
+ * HOLD shows its word and no width: the IOmcu holds the last good frame's
+ * value, and the panel's newest frame can be another one.
  * @param rows Takes up to 16.
  * @return How many.
  */
@@ -127,6 +149,18 @@ unsigned rxp_rows(rxp_row_t rows[16]);
  * @param f The feed, or NULL for none: the link is down.
  */
 void rxp_ui_feed(const rx_pass_feed_t *f);
+
+/**
+ * @brief Takes the receiver line's newest frame, for the pulses of
+ *        rxp_rows().  Read in the same snapshot as rxp_ui_feed()'s report.
+ *
+ * A snapshot older than the silence timeout of the line's bus gives no pulse:
+ * the control task publishes at the end of a pass, and an exchange a lost link
+ * leaves unanswered holds that pass for up to 1000ms.
+ * @param f      The feed, or NULL for none.
+ * @param now_ms The clock f->now_ms was read from, ms.
+ */
+void rxp_ui_line(const rx_link_feed_t *f, uint32_t now_ms);
 
 /**
  * @brief The report as last taken.

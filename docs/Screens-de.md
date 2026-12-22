@@ -4376,7 +4376,10 @@ den Prüfstand zurück.
 
 ROHDATEN listet jeden zugeordneten Ausgang rechts der Rohbytes, 8 Zeilen je
 Spalte im Abstand von 24px: `PWM02 <- CH1 1,512us`, bei einem umgekehrten mit
-`REV` dahinter. Ein Ausgang ohne Puls zeigt `--` in der blassen Farbe. Das Panel liest die Pulse (alle 100ms) nur, solange ROHDATEN einen zugeordneten Ausgang zeigt. Die
+`REV` dahinter. Die Breite ist der Puls, den der IOmcu am Ausgang treibt. Eine
+Zeile ohne Puls steht in der blassen Farbe und zeigt den Zustand (`AUS`,
+`WARTEN`, `HALTEN`, `FAILSAFE`, `SILENT`), `SAFE` bei LIVE mit dem Prüfstand auf
+SAFE oder `--` ([Empfänger auf PWM-Ausgängen](Receivers-de.md#empfänger-auf-pwm-ausgängen)). Die
 Zuordnung wird auf [OUTPUTS](#outputs) bearbeitet; die Liste nimmt keinen Tipp.
 
 RECEIVER zeigt sechzehn Kanäle in zwei Spalten mit je acht 38px hohen

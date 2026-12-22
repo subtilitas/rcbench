@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "yge_link.h"
+#include "link_window.h"
 #include "yge_port_rig.h"
 
 static yge_link_t g_l;
@@ -31,6 +32,9 @@ static RIG_MAY_GO_UNUSED int link_xchg(void *ctx, const yge_link_xfer_t *x,
 {
     (void)ctx;
     ++g_exchanges;
+    if (!link_window_ok(x->off, x->n)) {
+        return YGE_LINK_NO_ANSWER;
+    }
     if (g_drop > 0) {
         --g_drop;
         return YGE_LINK_NO_ANSWER;

@@ -17,6 +17,7 @@
 
 #include "greatest.h"
 
+#include "link_window.h"
 #include "link_msg.h"
 #include "sense_limit.h"
 #include "sense_limit_link.h"
@@ -32,6 +33,9 @@ static bool     drop;             /* the next reply is lost */
 
 static int far_exchange(const sense_limit_link_op_t *op, uint16_t *regs)
 {
+    if (!link_window_ok(op->off, op->n)) {
+        return SENSE_LIMIT_LINK_NO_ANSWER;
+    }
     if (minor < LINK_MINOR_SENSE_LIMIT) {
         return LINK_NACK_BAD_PAGE;
     }

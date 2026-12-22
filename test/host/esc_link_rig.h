@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "esc_link.h"
+#include "link_window.h"
 #include "esc_port_rig.h"
 
 static esc_link_t g_l;
@@ -24,6 +25,9 @@ static int link_xchg(void *ctx, const esc_link_xfer_t *x, uint16_t *regs)
 {
     (void)ctx;
     ++g_exchanges;
+    if (!link_window_ok(x->off, x->n)) {
+        return ESC_LINK_NO_ANSWER;
+    }
     if (g_drop > 0) {
         --g_drop;
         return ESC_LINK_NO_ANSWER;

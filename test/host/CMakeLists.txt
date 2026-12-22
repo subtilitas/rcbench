@@ -269,6 +269,8 @@ rcbench_suite(rxu_edge)
 rcbench_suite(rxu_ppm_pio)
 rcbench_suite(rx_port_ppm)
 rcbench_suite(rx_link_ppm)
+# The pulses of RAW DATA's list against the bank the IOmcu drives.
+rcbench_suite(rx_pass_shown)
 # The rates the receiver line carries whole, and the panel's drain.
 rcbench_suite(rx_link_rate)
 # The node unification's suites, one line each so that slices add a line

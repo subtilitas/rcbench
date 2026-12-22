@@ -502,10 +502,22 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   Frame mit der Antwort `BAD_VALUE` wird nicht erneut gesendet, bis sich die
   Zuordnung ändert, und ein EIN auf dieser Zuordnung endet sofort.
 - Die `RX_PASS`-Register 0 bis 25 werden alle 100ms gelesen, solange die Anfrage
-  steht oder `ENABLE` 1 liest, sonst alle 500ms. Die Register 26 bis 41 (die
-  Pulse des Empfängers) werden alle 100ms gelesen, solange ein Bildschirm sie
-  zeigt. Nach 3 Austauschen ohne Antwort in Folge gilt die Seite als unbekannt
-  und wird alle 100ms versucht.
+  steht oder `ENABLE` 1 liest, sonst alle 500ms. Nach 3 Austauschen ohne
+  Antwort in Folge gilt die Seite als unbekannt und wird alle 100ms versucht.
+- Die Pulse in der Liste der gesteuerten Ausgänge auf ROHDATEN kommen vom
+  Decoder des Panels, der dieselbe Leitung über `RX_DATA` liest. Das Panel
+  berechnet jeden wie der IOmcu und mit demselben Code: der Empfängerkanal, den
+  die `MAP` des IOmcu nennt, `rx_pass_command()` für Begrenzung und Umkehrung
+  und `out_pulse_of()` für die Grenzen des Ausgangs. Solange die Liste gezeigt
+  wird und `ENABLE` 1 liest, liest das Panel die Grenzen aus `CHAN_CFG`
+  (Ausgänge 1 bis 8) und `CHAN_CFG_HI` (9 bis 16), jede Page nur, solange einer
+  ihrer Ausgänge gespeist wird: sofort, sofort nach einem Wechsel zwischen SAFE
+  und ARMED (ein ARM schreibt die Grenzen des Servoprofils, bevor es wirkt),
+  und alle 500ms. Steht in einem Paar die höhere Grenze zuerst, nimmt das Panel
+  es wie der IOmcu, von der niedrigeren zur höheren. Eine Page ist eine Lesung
+  von 32 Registern, 10 CAN-Frames (Controller Area Network), 1.55ms. Ein Puls steht nur im Zustand `LIVE` bei
+  ARMED von RECEIVER aus; was die Liste sonst zeigt, steht in
+  [Empfänger auf PWM-Ausgängen](Receivers-de.md#empfänger-auf-pwm-ausgängen).
 - AUS schreibt `ENABLE` 0 als erste Übertragung des nächsten 5ms-Durchlaufs des
   Control-Tasks, gleich nach dem Arming-Dienst und vor den Statuslesungen der
   Leitung und jeder Übertragung einer anderen Page, in jedem
@@ -575,7 +587,8 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
 
 ### Register
 
-`RX_PASS` hat 42 Register.
+`RX_PASS` hat 26 Register, gelesen in einem Fenster. Die Pulse des Empfängers
+stehen nicht darauf: das Panel decodiert dieselbe Leitung.
 
 | Reg | Name | Wert |
 |---|---|---|
@@ -590,14 +603,13 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
 | 8 | `PULSING` | Bit k: Bank-Kanal k+1 ist zugeordnet und trägt den Wert des Empfängers |
 | 9 | `ENABLE` | Bit 0 EIN, solange es läuft, Bit 1 bis 2 die S.BUS-Skala (ab 4.56); liest sich, wie geschrieben; beschreibbar |
 | 10 bis 25 | `MAP` | Bank-Kanäle 1 bis 16; beschreibbar |
-| 26 bis 41 | `US` | Empfängerkanäle 1 bis 16 im neuesten guten Frame, us; 0 für einen Kanal, der im Frame fehlt |
 
 Ein Schreiben muss in den Registern 9 bis 25 liegen. Ein Link-Frame trägt 4
 Register ([Frames](Link-de.md#frames)), das Panel schreibt `MAP` also in 4
 Frames und `ENABLE` in einem; jeder Frame wird ganz oder gar nicht angenommen,
 und die Einträge eines angenommenen Frames gelten zusammen. Ein Schreiben, das
-Register 0 bis 8 oder 26 bis 41 berührt, wird mit `READ_ONLY` abgewiesen, eines
-hinter Register 41 mit `BAD_RANGE`.
+Register 0 bis 8 berührt, wird mit `READ_ONLY` abgewiesen, eines hinter
+Register 25 mit `BAD_RANGE`.
 `BAD_VALUE`: `ENABLE` über Bit 2 (0x0007), eine Skala von 3, eine Skala bei
 gelöschtem EIN, eine andere Skala als 0 bei SUMD, ein `MAP`-Register mit einem Bit außerhalb von
 0x01FF, ein Empfängerkanal über 16, Umkehren ohne Kanal, ein Bank-Kanal, der
@@ -626,13 +638,15 @@ einem Bus ohne Failsafe-Flag so durchgereicht, wie er sie sendet.
 | 4.54 oder älter | 4.55 | es fasst `RX_PASS` nie an; nichts wird zugeordnet |
 | beliebig | 4.55 | `RX_PASS` arbeitet; `ENABLE` über 1 wird mit `BAD_VALUE` abgewiesen, die Skala ist also FUTABA |
 | 4.55 oder älter | 4.56 | es schreibt `ENABLE` 1: die Skala ist FUTABA, wie zuvor |
-| 4.56 oder neuer | 4.55 | es schreibt `ENABLE` 1 und kein Skalabit; RECEIVER sagt, der IOmcu decodiert nur FUTABA |
+| 4.56 oder neuer | 4.55 | es schreibt `ENABLE` 1 und kein Skalabit; RECEIVER sagt, der IOmcu decodiert nur FUTABA; bei einer anderen `sbus_in_scale` zeigt die Liste in ROHDATEN `--` für einen S.BUS-Ausgang, weil die Werte des Panels nicht die des IOmcu sind |
 | beliebig | 4.56 oder älter | OPEN und REFORMAT mit Bus 7 werden mit dem Grund `BUS` abgelehnt |
 | 4.56 oder älter | 4.57 | es schreibt Bus 7 nie; die Leitung läuft auf den Bussen 0 bis 6 |
 | 4.57 oder neuer | 4.56 oder älter | es sendet kein OPEN und kein REFORMAT mit Bus 7; die Anfrage zeigt abgelehnt mit `BUS` |
 | beliebig | 4.57 oder älter | `ENABLE` 1 mit der Leitung auf Bus 7 wird mit `BAD_VALUE` abgewiesen |
 | 4.57 oder älter | 4.58 | es fragt in `RX_PASS` nie nach Bus 7; die Durchleitung läuft nur mit S.BUS und SUMD |
 | 4.58 oder neuer | 4.57 oder älter | es fragt nichts für PPM; das EIN wird mit dem Grund `RXP_R_PPM_OLD` abgelehnt |
+| 4.55 bis 4.58, ein Build, der nach den Registern 26 bis 41 von `RX_PASS` fragt | beliebig | sein Link-Modul sendet kein Fenster über 32 Register hinaus, die Anfrage verlässt das Panel also nie und die Liste auf ROHDATEN zeigt keinen Puls; Zustand, Zuordnung und `ENABLE` arbeiten |
+| beliebig | 4.55 bis 4.58, ein Build, dessen `RX_PASS` 42 Register hat | die Register 0 bis 25 sind dieselben, und das Panel liest keine anderen |
 | 4.54 oder neuer | 4.51 bis 4.53 | es hält den IOmcu für einen ohne Empfänger-Pages (KEIN SIGNAL, keine Page); nichts wird geöffnet |
 
 ## Was nicht gemessen ist

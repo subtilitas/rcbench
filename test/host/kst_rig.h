@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "card_state.h"
+#include "link_window.h"
 #include "kst_fake_card.h"
 #include "kst_link.h"
 #include "kst_panel.h"
@@ -223,7 +224,7 @@ static inline void rig_exchange(void)
     if (!kst_link_next(&g_rig.link, g_rig.ms, &x)) {
         return;
     }
-    if (g_rig.cut) {
+    if (g_rig.cut || !link_window_ok(x.off, x.n)) {
         kst_link_done(&g_rig.link, KST_LINK_NO_ANSWER, NULL);
         return;
     }

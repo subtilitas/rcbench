@@ -10,6 +10,7 @@
 
 #include "greatest.h"
 
+#include "link_window.h"
 #include "rx_pass_link.h"
 #include "rx_pass_rig.h"
 
@@ -17,7 +18,7 @@ static rx_pass_link_t g_l;
 static unsigned g_exch;       /* exchanges made */
 static unsigned g_writes;     /* writes among them */
 static unsigned g_reads;      /* reads among them */
-static unsigned g_us_reads;   /* reads of the pulses */
+static unsigned g_cfg_reads;  /* reads of the endpoints */
 static unsigned g_deaf;       /* the IOmcu answers nothing */
 static bool g_deaf_reads;     /* reads go unanswered; writes are taken */
 static unsigned g_log_n;      /* exchanges logged */
@@ -32,7 +33,7 @@ static uint32_t stops_stub(void)
 {
     return 0u;
 }
-static bool g_want_us;
+static bool g_want_ends;
 static unsigned g_lose_ack; /* ENABLE 1 writes still applied and not answered */
 static unsigned g_en1;    /* ENABLE 1 writes that reached the page */
 
@@ -41,6 +42,9 @@ static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 {
     (void)ctx;
     ++g_exch;
+    if (!link_window_ok(x->off, x->n)) {
+        return RX_LINK_NO_ANSWER;
+    }
     if (g_log_n < sizeof(g_log) / sizeof(g_log[0])) {
         g_log[g_log_n].write = x->write;
         g_log[g_log_n].off = x->off;
@@ -51,6 +55,16 @@ static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
     }
     if (g_bad_page != 0) {
         return (int)LINK_NACK_BAD_PAGE;
+    }
+    if (x->page == LINK_PAGE_CHAN_CFG && !x->write) {
+        ++g_cfg_reads;
+        for (unsigned i = 0u; i < x->n; ++i) {
+            const out_channel_t *c = &g_o.channel[i / LINK_CC_STRIDE];
+
+            regs[i] = i % LINK_CC_STRIDE == LINK_CC_MIN_US ? c->min_us
+                    : i % LINK_CC_STRIDE == LINK_CC_MAX_US ? c->max_us : 0u;
+        }
+        return RX_LINK_ACK;
     }
     if (x->page != LINK_PAGE_RX_PASS) {
         return (int)LINK_NACK_BAD_PAGE;
@@ -70,9 +84,6 @@ static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
         return (int)wr(x->off, x->n, x->regs);
     }
     ++g_reads;
-    if (x->off >= (uint8_t)LINK_RP_US) {
-        ++g_us_reads;
-    }
     rx_pass_read(&g_p, x->off, x->n, regs, g_ms);
     return RX_LINK_ACK;
 }
@@ -81,14 +92,14 @@ static void fresh_link_at(uint32_t ms)
 {
     fresh_at(ms);
     memset(g_map, 0, sizeof(g_map));
-    g_exch = g_writes = g_reads = g_us_reads = 0u;
+    g_exch = g_writes = g_reads = g_cfg_reads = 0u;
     g_deaf = 0u;
     g_deaf_reads = false;
     g_log_n = 0u;
     g_bad_page = 0;
     g_safe = true;
     g_hw_line = true;
-    g_want_us = false;
+    g_want_ends = false;
     g_lose_ack = 0u;
     g_en1 = 0u;
     rx_pass_link_init(&g_l);
@@ -117,7 +128,7 @@ static void run(unsigned n)
 
 static void ask(unsigned cmd)
 {
-    rx_pass_link_ask(&g_l, cmd, 1u, (uint8_t)RXBUS_SBUS, g_map, g_want_us,
+    rx_pass_link_ask(&g_l, cmd, 1u, (uint8_t)RXBUS_SBUS, g_map, g_want_ends,
                      g_ms);
 }
 
@@ -638,21 +649,6 @@ TEST_CASE(the_status_is_read_every_500ms_idle_and_every_100ms_while_on)
     }
 }
 
-TEST_CASE(the_pulses_are_read_only_while_a_screen_asks_every_100ms)
-{
-    fresh_link();
-    run(200u);
-    CHECK_EQ(g_us_reads, 0u);
-    g_want_us = true;
-    ask(0u);
-    run(1000u);
-    CHECK_EQ(g_us_reads, 10u);
-    g_want_us = false;
-    ask(0u);
-    run(500u);
-    CHECK_EQ(g_us_reads, 10u);
-}
-
 TEST_CASE(three_unanswered_exchanges_take_the_page_unknown_and_polling_slows)
 {
     fresh_link();
@@ -683,7 +679,7 @@ TEST_CASE(frames_of_the_receiver_reach_the_feed_with_state_pulses_and_counts)
 
     fresh_link();
     map_1_to_4_panel();
-    g_want_us = true;
+    g_want_ends = true;
     ask(1u);
     run(100u);
     arm();
@@ -702,7 +698,9 @@ TEST_CASE(frames_of_the_receiver_reach_the_feed_with_state_pulses_and_counts)
         CHECK_EQ(f.pulsing, 0xFFFFu);
         CHECK_EQ(f.nch, 16u);
         CHECK(f.frames >= 6u);
-        CHECK(f.us[0] >= 1690u && f.us[0] <= 1710u);
+        CHECK_EQ(f.bus, (unsigned)RXBUS_SBUS);
+        CHECK_EQ(f.min_us[0], 1000u);
+        CHECK_EQ(f.max_us[0], 2000u);
         CHECK_EQ(f.map[0], 1u);
     }
 }
@@ -764,10 +762,10 @@ TEST_CASE(the_map_posted_by_the_screens_is_read_back_entry_by_entry)
     CHECK_EQ(back[15], 16u);
     rx_pass_map_post(NULL);
     rx_pass_map_poll(NULL);
-    rx_pass_us_post(true);
-    CHECK(rx_pass_us_poll());
-    rx_pass_us_post(false);
-    CHECK(!rx_pass_us_poll());
+    rx_pass_ends_post(true);
+    CHECK(rx_pass_ends_poll());
+    rx_pass_ends_post(false);
+    CHECK(!rx_pass_ends_poll());
 }
 
 TEST_CASE(null_arguments_are_taken_as_nothing)
@@ -987,7 +985,6 @@ int main(void)
     RUN(a_minor_of_4_53_exactly_has_the_page);
     RUN(a_board_that_refuses_the_page_ends_the_ask_and_is_left_alone);
     RUN(the_status_is_read_every_500ms_idle_and_every_100ms_while_on);
-    RUN(the_pulses_are_read_only_while_a_screen_asks_every_100ms);
     RUN(three_unanswered_exchanges_take_the_page_unknown_and_polling_slows);
     RUN(frames_of_the_receiver_reach_the_feed_with_state_pulses_and_counts);
     RUN(the_failsafe_state_is_fed_and_off_reads_off_whatever_the_iomcu_kept);

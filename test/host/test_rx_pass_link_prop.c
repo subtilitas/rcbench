@@ -23,6 +23,7 @@
 
 #include "greatest.h"
 
+#include "link_window.h"
 #include "rx_pass_link.h"
 #include "rx_pass_rig.h"
 
@@ -48,6 +49,9 @@ static uint32_t stops_now(void)
 static int xchg(void *ctx_, const rx_link_xfer_t *x, uint16_t *regs)
 {
     (void)ctx_;
+    if (!link_window_ok(x->off, x->n)) {
+        return RX_LINK_NO_ANSWER;
+    }
     if (x->write) {
         const bool en1 = x->off == (uint8_t)LINK_RP_ENABLE && x->regs[0] == 1u;
 

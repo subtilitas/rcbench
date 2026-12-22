@@ -14,6 +14,7 @@
 
 #include "greatest.h"
 
+#include "link_window.h"
 #include "kst_link.h"
 #include "kst_port.h"
 #include "kst_reg.h"
@@ -196,6 +197,10 @@ static bool exchange(void)
     CHECK_EQ(x.page, LINK_PAGE_KST);
     CHECK(x.n >= 1u);
     CHECK(!x.write || x.n <= 4u);
+    if (!link_window_ok(x.off, x.n)) {
+        kst_link_done(&g_k, KST_LINK_NO_ANSWER, NULL);
+        return true;
+    }
     if (g_lose_any > 0u) {
         g_lose_any--;
         kst_link_done(&g_k, KST_LINK_NO_ANSWER, NULL);

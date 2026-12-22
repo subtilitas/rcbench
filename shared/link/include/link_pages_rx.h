@@ -191,7 +191,7 @@ typedef enum {
  * The IOmcu decodes the bytes of the line RX_CTL holds (S.BUS, SUMD, and PPM
  * since 4.58) and
  * commands the bank's channels from the receiver's channels, in the pass that
- * takes the bytes.  Registers 0 to 8 and 26 to 41 are read only
+ * takes the bytes.  Registers 0 to 8 are read only
  * (LINK_NACK_READ_ONLY).  A write window lies inside registers 9 to 25: ENABLE
  * and MAP, alone or together; it is taken whole or not at all.  docs/LinkRx.md
  * holds the rules; shared/outputs/rx_pass.h is the code.
@@ -218,11 +218,7 @@ enum {
     LINK_RP_MAP,         /**< 16 registers, one per bank channel 1 to 16:
                               LINK_RP_MAP_CH, plus LINK_RP_MAP_REVERSE;
                               written                                        */
-    LINK_RP_US = LINK_RP_MAP + 16,
-                         /**< 16 registers: receiver channel 1 to 16 in the
-                              newest good frame, us; 0 when the frame lacks
-                              it                                             */
-    LINK_RP_COUNT = LINK_RP_US + 16 /**< registers                          */
+    LINK_RP_COUNT = LINK_RP_MAP + 16 /**< registers                         */
 };
 
 /** @brief ENABLE bit 0: the pass-through runs. */

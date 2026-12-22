@@ -17,6 +17,7 @@
 #include "link_control.h"
 #include "link_dev.h"
 #include "link_pages.h"
+#include "link_pages_console.h"
 #include "outputs.h"
 #include "outputs_pages.h"
 #include "rcbench_version.h"
@@ -1789,8 +1790,7 @@ TEST_CASE(the_frozen_registers_keep_their_numbers)
     CHECK_EQ(LINK_PAGE_RX_PASS, 0x4Bu);
     CHECK_EQ(LINK_RP_ENABLE, 9);
     CHECK_EQ(LINK_RP_MAP, 10);
-    CHECK_EQ(LINK_RP_US, 26);
-    CHECK_EQ(LINK_RP_COUNT, 42);
+    CHECK_EQ(LINK_RP_COUNT, 26);
     CHECK_EQ(LINK_RP_MAP_CH, 0xFFu);
     CHECK_EQ(LINK_RP_MAP_REVERSE, 0x100u);
     CHECK_EQ(LINK_RXP_STATE_COUNT, 6);
@@ -1899,6 +1899,45 @@ TEST_CASE(the_frozen_registers_keep_their_numbers)
     CHECK_EQ(LINK_UPD_SLOT_NONE, 0x000Fu);
 }
 
+/* Pins: no page has a register past 31.  The CAN identifier has 5 bits for
+ * the register, so link_host.c sends no window that ends past 32 and such a
+ * register could not be read (docs/Link.md, Protocol). */
+TEST_CASE(every_page_ends_within_32_registers)
+{
+    static const struct { const char *name; unsigned count; } k[] = {
+        { "IDENTITY", LINK_ID_ALL }, { "STATUS", LINK_ST_COUNT },
+        { "CONTROL", LINK_CT_COUNT }, { "CHANNELS", LINK_CH_COUNT },
+        { "BENCH", LINK_BN_COUNT }, { "OUTPUTS", LINK_OS_COUNT },
+        { "CHAN_CFG", LINK_CC_COUNT }, { "CATALOGUE", LINK_CAT_COUNT },
+        { "SHAPE", LINK_SH_COUNT }, { "ARTWORK", LINK_AW_COUNT },
+        { "ART_DATA", LINK_AD_COUNT }, { "PADS", LINK_PAD_COUNT },
+        { "SERVO", LINK_SV_COUNT }, { "SUPPLY", LINK_SP_COUNT },
+        { "SENSE", LINK_SN_COUNT }, { "SERVO_SENSE", LINK_SS_COUNT },
+        { "TONE", LINK_TN_COUNT }, { "BIND", LINK_BD_COUNT },
+        { "SERVO_WIN", LINK_SW_COUNT }, { "KST", LINK_KS_COUNT },
+        { "PROG", LINK_PG_REGS }, { "HITEC", LINK_HT_COUNT },
+        { "SENSE_MAP", LINK_SM_COUNT }, { "SENSE_LIMIT", LINK_SL_COUNT },
+        { "SENSE_WIN_A and _B", LINK_SX_COUNT },
+        { "PROG_SUPPLY", LINK_PS_COUNT }, { "ESC_WIRE", LINK_EW_COUNT },
+        { "ESC_DATA", LINK_ED_COUNT }, { "YGE_PROG", LINK_YP_COUNT },
+        { "YGE_DATA", LINK_YD_COUNT }, { "PASS", LINK_PA_COUNT },
+        { "PASS_STAT", LINK_PT_COUNT }, { "POWER", LINK_PW_COUNT_CRIT },
+        { "LA_CTL", LINK_LC_COUNT }, { "LA_DATA", LINK_LD_COUNT },
+        { "CONSOLE", LINK_CN_PAGE_REGS }, { "RX_CTL", LINK_RC_COUNT },
+        { "RX_DATA", LINK_RD_COUNT }, { "SBUS_CTL", LINK_SB_COUNT },
+        { "RX_PASS", LINK_RP_COUNT }, { "UPDATE_CTL", LINK_UPD_COUNT },
+        { "UPDATE_DATA", LINK_UPD_DATA_COUNT },
+    };
+
+    for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        if (k[i].count == 0u || k[i].count > LINK_MAX_REGS) {
+            printf("  %s: %u registers\n", k[i].name, k[i].count);
+        }
+        CHECK(k[i].count >= 1u);
+        CHECK(k[i].count <= LINK_MAX_REGS);
+    }
+}
+
 int main(void)
 {
     RUN(a_read_returns_the_registers);
@@ -1958,5 +1997,6 @@ int main(void)
     RUN(the_artwork_page_serves_a_drawing_with_its_hash);
     RUN(the_status_page_counts_refused_frames_after_its_old_registers);
     RUN(the_frozen_registers_keep_their_numbers);
+    RUN(every_page_ends_within_32_registers);
     return test_summary("link_pages");
 }
