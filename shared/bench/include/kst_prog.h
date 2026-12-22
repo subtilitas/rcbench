@@ -596,6 +596,13 @@ typedef struct {
     uint8_t writes;           /**< fields the write on its way changes */
     uint8_t restoring;        /**< kst_prog_from_t of that write  */
     bool chain_read;          /**< READ_ALL follows the ENTER     */
+    bool connect_read;        /**< the operation on its way is the
+                                   CONNECT's READ_ALL             */
+    bool letting_go;          /**< kst_prog_give_up(): a port held
+                                   once nothing runs is left       */
+    bool let_aborted;         /**< it was aborted, not left to end  */
+    uint8_t let_tries;        /**< the operations asked for that    */
+    uint32_t let_ms;          /**< when it was given up             */
     bool armed;               /**< kst_prog_bench_armed()         */
     kst_field_set_t wrote;    /**< fields the session's writes set
                                    out to change: of the writes
@@ -1519,6 +1526,42 @@ uint16_t kst_prog_wait_ms(const kst_prog_t *p);
  * @param p The programmer state.
  */
 void kst_prog_abort(kst_prog_t *p);
+/**
+ * @brief Whether a CONNECT is on its way: its supply cycle, its ENTER or the
+ *        read that follows.  Nothing of it writes to the servo.
+ *
+ * @param p The programmer state.
+ * @return true until the read has ended.
+ */
+bool kst_prog_connecting(const kst_prog_t *p);
+/**
+ * @brief A CONNECT nobody waits for ends, and a port it still holds then is
+ *        left (LEAVE).
+ *
+ * It is aborted, but once the port is in programming mode the entry and the
+ * read of a servo that keeps its supply run to their end: the IOmcu takes no
+ * LEAVE after a read that was cut.  Where it owes a read all the same, a
+ * READ_ALL goes first, and after one that failed the supply goes off and
+ * stays off.  With STOP latched nothing is asked for.
+ * It ends after KST_PROG_LET_GO_TRIES operations or KST_PROG_LET_GO_MS, and
+ * with any operation asked for since.
+ *
+ * @param p   The programmer state.
+ * @param cut Whether the caller switches the servo's supply off, which ends
+ *            the session at the IOmcu.
+ */
+void kst_prog_give_up(kst_prog_t *p, bool cut);
+/** @brief The operations a CONNECT given up asks for, at most. */
+#define KST_PROG_LET_GO_TRIES 4u
+/** @brief How long a CONNECT given up tries to let its port go, ms. */
+#define KST_PROG_LET_GO_MS    10000u
+/**
+ * @brief The operator is back at a CONNECT given up: one that was not
+ *        aborted goes on, and its session stays.
+ *
+ * @param p The programmer state.
+ */
+void kst_prog_take_up(kst_prog_t *p);
 
 /* --- servo files ------------------------------------------------------------- */
 

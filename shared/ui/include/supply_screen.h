@@ -477,12 +477,21 @@ void supply_screen_claim(supply_by_t by);
  * is switched off.  While a servo programming port holds the supply
  * (supply_screen_set_port_held()) an OFF would end the port's session and
  * cut a write on the wire: the OFF is owed instead, and sent when the port
- * lets go, unless supply_screen_entered() came first.  An output another
+ * lets go, or as soon as the output reads off in the power cycle of a servo
+ * programmer's session, so that the cycle's ON is refused, unless
+ * supply_screen_entered() came first.  Left by SERVO under such a session,
+ * an output nobody owns is SERVO's: a CONNECT's ON may still come.  An output another
  * screen owns, or none, stays as it is.
  *
  * @param by the screen left
  */
 void supply_screen_left(supply_by_t by);
+
+/**
+ * @brief SERVO is left with a CONNECT on its way, which is aborted: the OFF
+ *        owed for the leave goes in the next frame, the output on or off.
+ */
+void supply_screen_give_up(void);
 
 /**
  * @brief Screen @p by is shown again: an OFF owed for leaving it is dropped.

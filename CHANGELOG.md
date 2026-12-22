@@ -6,6 +6,21 @@ history is in git.
 
 ## Unreleased
 
+- Leaving SERVO switches off the rbmod carrier's PROG 5V and the PD mini's
+  output after a programmer's power cycle too: LIMIT RUN and RUDDER AUTO with
+  a KST/Chaservo or Hitec session, a session's CONNECT and LEAVE. An OFF read
+  while a port holds the supply no longer ends SERVO's ownership of it, and
+  a CONNECT that switches PROG 5V on makes it SERVO's. Left while an open
+  session holds the port, the OFF goes with the port's release; left in the
+  off time of a cycle, it goes at once and the cycle's ON is refused; a
+  CONNECT on its way, its read included, is aborted, its port let go and its
+  supply switched off. On a servo node's port a KST read runs to its end
+  before the port is let go. PROG 5V switched on from SUPPLY and left under a
+  port's hold goes off with the release as well. A STOP pressed and reset within a KST CONNECT's off time ends the
+  CONNECT: the 5V does not come on again (`test_prog5v_leave`,
+  `test_prog5v_leave_hitec`).
+- KST's line for a supply cycle that was stopped names PROG 5V on the
+  carrier and the rail on a servo node's port; it named the PD mini on each.
 - RECEIVER, RAW DATA: the list of the outputs the receiver feeds shows the
   pulse the IOmcu drives on each: the receiver's value clamped to 1000us to
   2000us, reversed and scaled over the output's pulse endpoints, computed from

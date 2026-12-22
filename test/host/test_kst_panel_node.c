@@ -197,6 +197,264 @@ TEST_CASE(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set)
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }
 
+/* A bench for a CONNECT on node port S3 or on a local port, with the rail
+ * switched by the IOmcu's port or with a supply it does not switch, and
+ * the servo a KST one or a Chaservo, which enters programming mode on the
+ * first sync after a power-up only. */
+static void connect_bench(bool node, bool rail, bool chaservo)
+{
+    fresh();
+    settings_set(SET_SERVO_TARGET, 1.0f);
+    if (node) {
+        on_node(0u, 5000u, RIO_PROG_OK);
+    }
+    g_rig.rail = rail;
+    g_rig.on_rail = rail;
+    g_rig.sup_on = node && rail;    /* a node rail is on: CONNECT cycles it */
+    link_up();
+    g_rig.sim.needs_power_up = chaservo && rail;
+    hold_connect();
+}
+
+/* What a leave ends with: the port in PWM, or the session open. */
+static void ends(bool open)
+{
+    rig_frames(12000u);
+    CHECK_EQ(kst_prog_state(M), open ? KST_PROG_PROGRAMMING : KST_PROG_PWM);
+    CHECK_EQ(kst_port_state(&g_rig.port), open ? LINK_KST_PROGRAMMING
+                                               : LINK_KST_PWM);
+}
+
+/* SERVO left at every 20ms of a CONNECT on a node port, its read included,
+ * with the rail the port's to switch and without: the port is let go each
+ * time, and only a local port's supply is the panel's to switch off.  A
+ * session that is open stays, and a supply off at the leave stays off. */
+TEST_CASE(servo_left_lets_a_node_connects_port_go)
+{
+    for (int k = 0; k < 4; ++k) {
+        unsigned reads = 0u;
+        for (unsigned t = 0u;; t += 20u) {
+            connect_bench(true, (k & 1) != 0, (k & 2) != 0);
+            rig_frames(t);
+            const kst_prog_state_t st = kst_prog_state(M);
+            const bool open = st == KST_PROG_PROGRAMMING;
+            const bool on = g_rig.sup_on;
+            reads += st == KST_PROG_WORKING;
+            CHECK(!kst_panel_servo_left());
+            for (unsigned n = 0; n < 1000u; ++n) {
+                rig_frame();
+                CHECK(on || !g_rig.sup_on);     /* nothing on any more */
+            }
+            ends(open);
+            if (open) {
+                break;
+            }
+        }
+        CHECK(reads >= 5u);
+    }
+}
+
+/* The return names a local CONNECT, in its entry and in its read. */
+TEST_CASE(servo_left_names_a_local_connect)
+{
+    static const kst_prog_state_t k_st[] = { KST_PROG_ENTERING,
+                                             KST_PROG_WORKING };
+    for (int k = 0; k < 2; ++k) {
+        connect_bench(false, false, false);
+        for (unsigned n = 0; n < 20000u && kst_prog_state(M) != k_st[k];
+             ++n) {
+            rig_frame();
+        }
+        CHECK_EQ(kst_prog_state(M), k_st[k]);
+        CHECK(kst_panel_servo_left());
+        ends(false);
+        CHECK(!kst_panel_servo_left());
+    }
+}
+
+/* Run on until the model is in state @p st, 20s at most. */
+static void until_state(kst_prog_state_t st)
+{
+    for (unsigned n = 0; n < 20000u && kst_prog_state(M) != st; ++n) {
+        rig_frame();
+    }
+    CHECK_EQ(kst_prog_state(M), st);
+}
+
+/* A read the IOmcu saw cut, by an ABORT on the wire at the leave, owes one
+ * more: the LEAVE comes after it.  A servo that is gone by then answers no
+ * read: its supply goes off, for good.  A supply the port does not switch
+ * needs no read.  With nothing that helps the tries end. */
+TEST_CASE(a_read_owed_goes_before_the_leave)
+{
+    for (int k = 0; k < 4; ++k) {
+        connect_bench(true, k != 3, false);
+        until_state(KST_PROG_WORKING);
+        rig_frames(100u);
+        kst_link_abort(&g_rig.link);
+        CHECK(!kst_panel_servo_left());
+        const unsigned starts = g_rig.starts;
+        if (k == 1 || k == 2) {
+            g_rig.sim.in_mode = false;
+        }
+        if (k == 2) {
+            rig_frames(40u);
+            g_rig.rail_deaf = true;
+        }
+        rig_frames(12000u);
+        CHECK(g_rig.starts - starts <= KST_PROG_LET_GO_TRIES);
+        CHECK_EQ(kst_port_state(&g_rig.port) == LINK_KST_PWM, k != 2);
+        CHECK_EQ(g_rig.sup_on, (k & 1) == 0);     /* the cycle ends off */
+        const unsigned now = g_rig.starts;
+        rig_frames(12000u);
+        CHECK_EQ(g_rig.starts, now);
+        g_rig.rail_deaf = false;
+    }
+}
+
+/* SERVO shown again while the CONNECT it was left in still reads: the
+ * CONNECT goes on and its session stays, also after an operation of the
+ * operator's.  A second leave gives it up again. */
+TEST_CASE(servo_shown_again_takes_a_running_connect_up)
+{
+    for (int k = 0; k < 2; ++k) {
+        connect_bench(true, true, false);
+        until_state(KST_PROG_WORKING);
+        CHECK(!kst_panel_servo_left());
+        rig_frames(20u);
+        kst_panel_servo_entered();
+        if (k != 0) {
+            CHECK(!kst_panel_servo_left());
+        }
+        ends(k == 0);
+    }
+    /* A local one was aborted: its port goes all the same. */
+    connect_bench(false, true, false);
+    until_state(KST_PROG_WORKING);
+    rig_frames(100u);
+    CHECK(kst_panel_servo_left());
+    kst_panel_servo_entered();
+    ends(false);
+    /* An operation asked for ends a give-up, a write the card fails too. */
+    for (int k = 0; k < 2; ++k) {
+        connect_bench(true, true, false);
+        until_state(KST_PROG_PROGRAMMING);
+        rig_frames(500u);
+        g_rig.card_silent = k != 0;
+        edits();
+        kst_prog_give_up(M, false);
+        CHECK_EQ(kst_prog_enable(M, k != 0), KST_PROG_MSG_NONE);
+        CHECK_EQ(k != 0 ? kst_prog_write(M) : kst_prog_read(M),
+                 KST_PROG_MSG_NONE);
+        ends(true);
+        g_rig.card_silent = false;
+    }
+}
+
+/* A file on its way to the card holds the letting go back: the port goes
+ * once the card answered, with one operation. */
+TEST_CASE(a_file_being_saved_ends_before_the_port_goes)
+{
+    connect_bench(true, true, false);
+    until_state(KST_PROG_PROGRAMMING);
+    rig_frames(500u);
+    CHECK_EQ(kst_prog_save(M, "a.kst"), KST_PROG_MSG_NONE);
+    kst_prog_give_up(M, false);
+    rig_frame();
+    CHECK_EQ(M->let_tries, 0u);
+    ends(false);
+    CHECK_EQ(M->let_tries, 1u);
+}
+
+/* A STOP while a port is let go: nothing is asked for under it.  Reset
+ * within KST_PROG_LET_GO_MS the port goes, later it stays as it is. */
+TEST_CASE(a_stop_holds_the_letting_go_back)
+{
+    for (int k = 0; k < 2; ++k) {
+        connect_bench(true, true, false);
+        until_state(KST_PROG_WORKING);
+        CHECK(!kst_panel_servo_left());
+        g_rig.stopped = true;
+        kst_link_abort(&g_rig.link);
+        rig_frames(500u);
+        const unsigned starts = g_rig.starts;
+        rig_frames(k == 0 ? 3000u : KST_PROG_LET_GO_MS);
+        CHECK_EQ(g_rig.starts, starts);
+        CHECK_EQ(kst_port_state(&g_rig.port), LINK_KST_PROGRAMMING);
+        g_rig.stopped = false;
+        ends(k != 0);
+    }
+}
+
+/* The first WRITE of a session waits for the backup and the journal on the
+ * card.  SERVO left there leaves the write alone: it goes out, and the
+ * session stays.  With a card that does not answer it ends as on SERVO. */
+TEST_CASE(servo_left_during_a_writes_card_work_keeps_the_write)
+{
+    for (int node = 0; node < 2; ++node) {
+        for (int k = 0; k < 3; ++k) {
+            connect_bench(node != 0, true, false);
+            until_state(KST_PROG_PROGRAMMING);
+            rig_frames(500u);
+            g_rig.card_silent = true;
+            edits();
+            hold_write();
+            for (unsigned n = 0; n < 500u && kst_prog_state(M)
+                                                 != KST_PROG_WORKING; ++n) {
+                rig_frame();
+            }
+            CHECK_EQ(kst_prog_state(M), KST_PROG_WORKING);
+            const unsigned saves = g_rig.starts;
+            if (k == 1) {
+                /* The backup done, the journal waited for. */
+                kst_prog_card_done_t d;
+                memset(&d, 0, sizeof(d));
+                d.id = M->card_id;
+                d.result = KST_PROG_CARD_OK;
+                kst_panel_card_done(&d);
+                rig_frame();
+            }
+            CHECK_EQ(g_rig.starts, saves);
+            CHECK(!kst_panel_servo_left());
+            CHECK_EQ(kst_prog_state(M), KST_PROG_WORKING);
+            if (k != 2) {
+                g_rig.card_silent = false;
+                kst_prog_card_done_t d;
+                memset(&d, 0, sizeof(d));
+                d.id = M->card_id;
+                d.result = KST_PROG_CARD_OK;
+                kst_panel_card_done(&d);
+                rig_frame();
+                kst_panel_file_done(true);
+            }
+            rig_frames(15000u);
+            CHECK_EQ(kst_port_state(&g_rig.port), LINK_KST_PROGRAMMING);
+            CHECK_EQ(kst_prog_state(M), KST_PROG_PROGRAMMING);
+            CHECK_EQ(msg() == KST_PROG_MSG_WRITTEN, k != 2);
+            g_rig.card_silent = false;
+        }
+    }
+}
+
+/* A stopped supply cycle names the supply that was cycled. */
+TEST_CASE(a_stopped_cycle_names_its_supply)
+{
+    char t[KST_PANEL_MSG_LINES][KST_PANEL_LINE];
+    const kst_prog_msg_t m = { .id = KST_PROG_MSG_CYCLE_CUT };
+
+    fresh();
+    settings_set(SET_SERVO_TARGET, 1.0f);
+    CHECK_EQ(kst_panel_message_lines(&m, t), 1);
+    CHECK_STR_EQ(t[0], TR(KP_M_CYCLE_CUT));
+    ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+    CHECK_EQ(kst_panel_message_lines(&m, t), 1);
+    CHECK_STR_EQ(t[0], TR(KP_M_CYCLE_CUT_5V));
+    on_node(0u, 5000u, RIO_PROG_OK);
+    CHECK_EQ(kst_panel_message_lines(&m, t), 1);
+    CHECK_STR_EQ(t[0], TR(KP_M_CYCLE_CUT_NODE));
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
+}
+
 int main(void)
 {
     RUN(connect_on_a_refused_node_port_sends_nothing);
@@ -207,5 +465,13 @@ int main(void)
     RUN(a_node_port_is_not_held_to_the_panels_supply_limits);
     RUN(a_node_session_does_not_hold_the_panels_supply);
     RUN(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set);
+    RUN(servo_left_lets_a_node_connects_port_go);
+    RUN(servo_left_names_a_local_connect);
+    RUN(a_read_owed_goes_before_the_leave);
+    RUN(servo_shown_again_takes_a_running_connect_up);
+    RUN(a_file_being_saved_ends_before_the_port_goes);
+    RUN(a_stop_holds_the_letting_go_back);
+    RUN(servo_left_during_a_writes_card_work_keeps_the_write);
+    RUN(a_stopped_cycle_names_its_supply);
     return test_summary("kst_panel_node");
 }

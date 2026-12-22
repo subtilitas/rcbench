@@ -9,9 +9,10 @@
  *
  * The functions one file calls of another are prefixed hpg_ (in
  * hitec_prog.c), hpw_ (in hitec_prog_write.c), hpf_ (in
- * hitec_prog_file.c) and hpm_ (in hitec_move.c, MOVE SERVO's loop).
+ * hitec_prog_file.c), hpe_ (in hitec_prog_end.c, a CONNECT given up) and
+ * hpm_ (in hitec_move.c, MOVE SERVO's loop).
  * hitec_prog_run.c, a run's writes, says its messages through hpg_say2()
- * and defines none of these.  Nothing outside the five files includes this
+ * and defines none of these.  Nothing outside the six files includes this
  * header; the interface is hitec_prog.h, hitec_prog_run.h and
  * hitec_move.h.
  *
@@ -33,6 +34,13 @@ enum {
     ST_RELEASING,   /**< CLOSE of another session's port          */
     ST_RECORD,      /**< a write waits for the card's record      */
     ST_BACKUP,      /**< a write waits for the card's backup file */
+};
+
+/** @brief What a command waits for. */
+enum {
+    W_NONE = 0,     /**< no command is out                        */
+    W_ANSWER,       /**< the link's task has not answered it      */
+    W_OUTCOME,      /**< the module took it; its outcome is owed   */
 };
 
 /** @brief The session operations. */
@@ -77,6 +85,26 @@ void hpg_ses_say(hitec_prog_t *p, hitec_ses_t r);
  * @param p The programmer.
  */
 void hpg_pump(hitec_prog_t *p);
+
+/**
+ * @brief A command of @p kind on its way to the link's task.
+ *
+ * @param p    The programmer.
+ * @param kind hitec_prog_cmd_kind_t.
+ * @param port The programming port.
+ */
+void hpg_send_bare(hitec_prog_t *p, uint8_t kind, uint8_t port);
+
+/* --- hitec_prog_end.c ----------------------------------------------------- */
+
+/**
+ * @brief The end of a CONNECT given up (hitec_prog_give_up()): the port is
+ *        closed once nothing runs, by a LEAVE where the servo keeps its
+ *        supply.
+ *
+ * @param p The programmer.
+ */
+void hpe_let_go(hitec_prog_t *p);
 
 /* --- hitec_prog_write.c --------------------------------------------------- */
 

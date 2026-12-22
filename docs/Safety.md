@@ -165,8 +165,9 @@ Current limitations:
   supply output on during a session. A status command or a mount that takes
   1000ms or more, for example behind another task's write on the same card,
   stops the bench and ends the session.
-- Leaving SERVO while a programming port holds the supply keeps the output
-  on. A single card read of 1000ms or more on LOGS then stops the bench and
+- Leaving SERVO while an open session of a programming port holds the supply
+  keeps the output, or the carrier's programming-port 5V, on until the port
+  is released. A single card read of 1000ms or more on LOGS then stops the bench and
   ends the port's session.
 
 ## Errors

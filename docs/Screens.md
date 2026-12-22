@@ -2553,8 +2553,12 @@ switches it on; on LIMIT RUN and RUDDER AUTO ARM + START does. On KST and
 HITEC the supply row reads ON while the 5V is on, and a tap switches it
 off. While a programming port holds the 5V the tap switches nothing and
 the alert band reads `PROG ports 5V: held by a programming port, or not
-read.` Leaving SERVO turns off 5V switched on by ARM or ARM + START
-unless a port holds it.
+read.` Leaving SERVO turns off 5V switched on by ARM, by ARM + START or
+by the programmer's CONNECT, also after a session that switched it off and
+on. While a session holds the port the 5V stays on and turns off when the
+port is released, unless SERVO has been reopened; left in the off time of
+the session's power cycle, the 5V does not come on again. A CONNECT on its
+way is aborted and its 5V turned off.
 
 SUPPLY has the PROG 5V box ([Supply](#supply)); see
 [Carrier, The PROG 5V box](Carrier.md#the-prog-5v-box) for its rules.
@@ -2663,6 +2667,8 @@ screens use the same values; changing either screen updates the other.
   ON, a test or the programmer's CONNECT. If a programmer holds the port,
   the output stays on to avoid interrupting the session or a write. It
   turns off when the port is released, unless SERVO has been reopened.
+  Left in the off time of the session's power cycle, the output does not
+  come on again. A CONNECT on its way is aborted and its output turned off.
   An ON requested by SERVO and still pending when the port takes the supply
   also counts as switched on by SERVO. An output switched on elsewhere is
   left unchanged. The programmer, keypads and dialogs belong to SERVO;
@@ -3764,7 +3770,8 @@ programming ports' separate 5V: `PROG PORTS 5V, GPIO 21: ON`, `OFF` or
 uses the accent colour. KST and Hitec programmers switch this supply. The
 PROG 5V box to the right of PLOT and TABLE allows manual switching and
 shows its INA3221 reading, as on [SERVO](#servo).
-Leaving SUPPLY turns off 5V switched on by its box unless a port holds it.
+Leaving SUPPLY turns off 5V switched on by its box; while a port holds it,
+when the port is released.
 Boards without the switch show neither control.
 
 ![SUPPLY on the carrier](img/supply-rbmod.png)

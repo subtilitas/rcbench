@@ -140,7 +140,8 @@ PORT-PWM liegt auf OUTPUTS. Das Feld PROG 5V liegt auf SUPPLY; SERVO
 schaltet die 5V über ARM und ARM + START
 ([Das Feld PROG 5V](#das-feld-prog-5v)). Ein von SERVO eingeschaltetes
 PROG 5V bleibt von einer SERVO-Seite zur nächsten an, den Hub
-eingeschlossen. Das Verlassen von SERVO schaltet es aus.
+eingeschlossen. Das Verlassen von SERVO schaltet es aus, auch nach einer
+Sitzung der Servoprogrammierung, die es aus- und eingeschaltet hat.
 
 Auf LIVE, SWEEP und RUDER zeigen die Zeilen PORT und VERSORGUNG der
 Karte BEREIT bei SAFE mit PORT-PWM oder PROG 5V aus `ARM SCHALTET EIN` in
@@ -299,6 +300,17 @@ wie es AUSGANG EIN des PD mini beurteilt:
   einschaltete, schreiben OFF, Letzteres auch bei einem ON unterwegs. Ein
   Fehler verwirft ein ungeschriebenes ON. Das OFF ist auch ein Flag, wie
   AUSGANG AUS: eine volle Warteschlange verliert es nicht.
+- Die 5V bleiben über den Versorgungszyklus einer Servoprogrammierung die
+  von SERVO oder SUPPLY, und ein VERBINDEN, das sie einschaltet, macht sie zu
+  denen von SERVO. Die Zuordnung endet mit einem angeforderten AUS oder einem
+  AUS, das ohne haltenden Port gelesen wird.
+- Hält ein Port die 5V, steht beim Verlassen der Ansicht das OFF aus: es wird
+  mit der Portfreigabe geschrieben. In der Auszeit eines Versorgungszyklus
+  und bei einem laufenden VERBINDEN, das abgebrochen wird, wird es sofort
+  geschrieben, und der IOmcu lehnt das ON des Ports dann bis zur Freigabe ab.
+  Das Panel liest die Page alle 200ms; die Auszeit beträgt 1000ms bei KST und
+  500ms bei der klassischen Hitec-Serie. Die wieder geöffnete Ansicht nimmt
+  ein noch nicht geschriebenes OFF zurück.
 - Solange ein Port die 5V hält, nimmt das Feld keinen Druck an.
 - Firmware-Installation, IOmcu-Update, Flash-Schreiben und WLAN zählen das
   ON ab dem Einreihen in die Warteschlange (`supplies_live_or_coming()`).

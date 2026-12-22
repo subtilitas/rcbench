@@ -16,6 +16,7 @@
 
 #include "kst_port.h"
 #include "link_pages.h"
+#include "prog5v_box.h"
 #include "prog_node.h"
 #include "supply_screen.h"
 
@@ -96,7 +97,9 @@ void kpn_supply_sync(void)
             supply_screen_kst_leave_done();
         }
     }
-    supply_screen_set_port_held(!node && kst_prog_holds_port(&k.prog));
+    const bool held = !node && kst_prog_holds_port(&k.prog);
+    supply_screen_set_port_held(held);
+    prog5v_box_set_session(PROG5V_SES_KST, held);
 }
 
 /**
@@ -220,6 +223,22 @@ void kst_panel_leave(void)
     kpn_close_editors();
     k.f.open = false;
     k.f.note_page = 0;
+}
+
+bool kst_panel_servo_left(void)
+{
+    const bool on_way = kst_prog_connecting(&k.prog);
+    const bool here = prog_node_k() == 0u;
+
+    if (on_way) {
+        kst_prog_give_up(&k.prog, here && kpn_flag(LINK_KS_F_RAIL));
+    }
+    return on_way && here;
+}
+
+void kst_panel_servo_entered(void)
+{
+    kst_prog_take_up(&k.prog);
 }
 
 void kst_panel_tick(float dt_s)

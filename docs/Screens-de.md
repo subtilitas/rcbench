@@ -2762,8 +2762,13 @@ RUDER AUTO tut es ARM + START. Auf KST und HITEC zeigt die Zeile der
 Versorgung EIN, solange die 5V an sind, und ein Tippen schaltet sie aus.
 Hält ein Programmierport die 5V, schaltet das Tippen nichts, und das
 Alarmband meldet `PROG-Ports 5V: von einem Programmierport belegt oder
-nicht ausgelesen.` Beim Verlassen von SERVO werden die von ARM oder ARM +
-START eingeschalteten 5V abgeschaltet, außer ein Port hält sie.
+nicht ausgelesen.` Beim Verlassen von SERVO werden die von ARM, von ARM +
+START oder von VERBINDEN der Servoprogrammierung eingeschalteten 5V
+abgeschaltet, auch nach einer Sitzung, die sie aus- und eingeschaltet hat.
+Solange eine Sitzung den Port hält, bleiben die 5V an und gehen mit der
+Portfreigabe aus, außer SERVO wurde zuvor wieder geöffnet; wird SERVO in der
+Auszeit des Versorgungszyklus der Sitzung verlassen, kommen die 5V nicht
+wieder. Ein laufendes VERBINDEN wird abgebrochen, und seine 5V gehen aus.
 
 SUPPLY zeigt das Feld PROG 5V ([Netzteil](#netzteil)); die Regeln stehen
 unter [Carrier, Das Feld PROG 5V](Carrier-de.md#das-feld-prog-5v). Nach
@@ -2882,7 +2887,10 @@ sofort auf beiden.
   EIN, einen Test oder VERBINDEN eingeschaltet hat. Hält eine
   Servoprogrammierung den Port, bleibt der Ausgang an, damit Sitzung und
   Schreibvorgang nicht unterbrochen werden. Er schaltet bei der
-  Portfreigabe aus, außer SERVO wurde zuvor wieder geöffnet. Auch eine
+  Portfreigabe aus, außer SERVO wurde zuvor wieder geöffnet. In der Auszeit
+  des Versorgungszyklus der Sitzung verlassen, kommt der Ausgang nicht
+  wieder. Ein laufendes VERBINDEN wird abgebrochen, und sein Ausgang geht
+  aus. Auch eine
   noch ausstehende Einschaltanforderung von SERVO zählt dazu, wenn der
   Port das Netzteil übernimmt. Ein anderswo eingeschalteter Ausgang bleibt
   unverändert. Servoprogrammierung, Tastenfelder und Dialoge gehören zu
@@ -4067,7 +4075,8 @@ schalten diese Versorgung. PROG 5V rechts von GRAFIK und TABELLE
 ermöglicht das manuelle Schalten und zeigt den INA3221-Messwert wie auf
 [SERVO](#servo).
 Beim Verlassen schaltet SUPPLY die von seinem Feld eingeschalteten 5V
-aus, außer ein Port hält sie. Platinen ohne Schalter zeigen beides nicht.
+aus; solange ein Port sie hält, mit der Portfreigabe. Platinen ohne Schalter
+zeigen beides nicht.
 
 ![SUPPLY auf dem Carrier](img/de/supply-rbmod.png)
 

@@ -9382,6 +9382,12 @@ UI_TEXT(KP_M_NEED_TYPE, 116,
 UI_TEXT(KP_M_CYCLE_CUT, 116,
     "The supply cycle was stopped. The PD mini output stays off.",
     "Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.")
+UI_TEXT(KP_M_CYCLE_CUT_5V, 116,
+    "The supply cycle was stopped. PROG 5V stays off.",
+    "Der Versorgungszyklus wurde abgebrochen. PROG 5V bleibt aus.")
+UI_TEXT(KP_M_CYCLE_CUT_NODE, 116,
+    "The supply cycle was stopped. The servo node's rail stays off.",
+    "Der Versorgungszyklus wurde abgebrochen. Die Schiene des Servomoduls bleibt aus.")
 UI_TEXT(KP_M_LEFT_CYCLED, 116,
     "Supply switched off for 1s, then on. The written values take effect.",
     "Versorgung 1s aus- und eingeschaltet. Die geschriebenen Werte sind wirksam.")
