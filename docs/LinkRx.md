@@ -98,7 +98,7 @@ needs no stamp.
 | Rule | Value |
 |---|---|
 | Record | whole edges: an even length of 2 to 56 bytes, starting at the first byte of an edge. A record after a loss (flag 2) or a drop (flag 4) starts at the first byte of an edge as well |
-| Request to the line | 32 bytes at a time, 256 bytes a pass; the line returns whole edges only, so no edge is ever split between two calls or two records |
+| Request to the line | 32 bytes at a time, 256 bytes a pass, 64 while `RX_PASS` decodes them; the line returns whole edges only, so no edge is ever split between two calls or two records |
 | Burst | ends after 2400us without an edge, or at 56 bytes; the next record carries flag 3 |
 | Stop | as for every bus: the line stops, the ring is drained, the burst under way is sealed; the wait for the receive FIFO is at most 20us |
 | `BYTES` | bytes, 2 an edge |
@@ -147,6 +147,21 @@ The line writes each received character and the 1us timer into two rings of
 loop. A pass that reads all 256 does not close a burst: the next byte's stamp
 decides where the burst ends. Bytes less than 4 character times apart are one
 burst; a burst is stored as records of up to 56 bytes.
+
+While the IOmcu decodes the line (the frames mode, and `RX_PASS` on any bus) a
+pass takes at most 64 bytes, on PPM 32 edges, so the time a pass spends on
+decoding has a bound whatever the bytes are. What waits stays in the ring and is
+read by the next passes. A pass of up to 1.5ms keeps up with a full line at
+420000 baud. The host suite holds this with passes of 0.1ms to 1.4ms
+(`test_rx_pass_bound`). A stall of 6ms, 20ms and 45ms on that line is caught up
+with after 9, 36 and 84 passes of 1ms, with no byte lost. The ring holds 48.7ms
+of it; a longer stall is one `LOST`.
+
+Silence and ages go by the time on the line: a frame counts from when its last
+byte arrived, and while bytes wait they are judged at the time of the last byte
+read. So a line with frames in the ring is not silent, and a line that died is
+silent 100ms after its last frame, or once what waited is read, 32 passes at
+most after a stall.
 
 | Record | Bytes |
 |---|---|
@@ -324,13 +339,13 @@ any other bus does.
 | 2 | `FLAGS` | bit 0 `ON` the line listens and is decoded, bit 1 `HAVE` a frame came, bit 2 `FAILSAFE` and bit 3 `FRAME_LOST` that frame's flags, bit 4 `LINK` a link report came |
 | 3 | `BUS_NCH` | low byte the bus, 0xFF for none; high byte the channels the frame carries, 0 to 32 |
 | 4 | `RAW_LEN` | bytes of the frame, 0 to 72 |
-| 5 | `AGE_MS` | ms since the frame; 65535 for none or longer |
+| 5 | `AGE_MS` | ms from the frame's last byte to the time the line has been read to; 65535 for none or longer |
 | 6 | `RESYNC` | bytes dropped looking for a frame start |
 | 7 | `BAD` | whole frames with a wrong CRC (cyclic redundancy check) |
 | 8 | `CUT` | bytes with a parity or framing error and losses on the line; each ends the frame in progress |
 | 9 | `RSSI` | the link report's signal strength, dBm, signed |
 | 10 | `LQ_SNR` | low byte its link quality, %; high byte its signal-to-noise ratio, dB, signed |
-| 11 | `LINK_AGE_MS` | ms since the link report; 65535 for none or longer |
+| 11 | `LINK_AGE_MS` | the same for the link report; 65535 for none or longer |
 | 12 to 27 | `US` | channels 1 to 16, us; 0 for a channel the frame lacks |
 | 28 to 31 | `RAW_TAIL` | bytes 64 to 71 of the frame, low byte first |
 

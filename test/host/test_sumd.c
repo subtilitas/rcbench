@@ -13,6 +13,7 @@
 #include "greatest.h"
 
 #include "sumd.h"
+#include "sumd_model.h"
 
 /* 8 channels: 1500, 1100, 1900, 900, 2100 and three of 1500us; status 0x01;
  * CRC 0x17C9 computed with seed 0. */
@@ -50,6 +51,60 @@ TEST_CASE(the_crc_update_gives_the_xmodem_check_value)
     CHECK_EQ(crc, 0x31C3u);
     CHECK_EQ(sumd_crc16(0u, 0x00u), 0u);
     CHECK_EQ(sumd_crc16(0xFFFFu, 0x00u), 0xE1F0u);
+}
+
+/* The table against the steps: every register with every high byte's index, and
+ * 65536 registers with a byte of their own. */
+TEST_CASE(the_crc_table_equals_the_polynomial_step_by_step)
+{
+    unsigned wrong = 0u;
+
+    for (unsigned c = 0u; c < 65536u; ++c) {
+        const uint8_t v = (uint8_t)(c * 167u + (c >> 7));
+
+        wrong += sumd_crc16((uint16_t)c, v) != sumd_model_crc((uint16_t)c, v);
+        wrong += sumd_crc16((uint16_t)(c & 0xFFu), (uint8_t)(c >> 8))
+                 != sumd_model_crc((uint16_t)(c & 0xFFu), (uint8_t)(c >> 8));
+    }
+    CHECK_EQ(wrong, 0u);
+}
+
+/* 2,000,000 bytes of streams that stress the search: the same frames at the
+ * same bytes, and the same counters. */
+TEST_CASE(the_decoder_equals_its_description_on_streams_that_look_like_frames)
+{
+    static sumd_decoder_t d;
+    static sumd_model_t m;
+    sumd_noise_t s = { .rnd = 7u };
+    unsigned wrong = 0u;
+
+    sumd_decoder_reset(&d);
+    memset(&m, 0, sizeof(m));
+    for (unsigned i = 0u; i < 2000000u; ++i) {
+        const uint8_t b = sumd_noise_next(&s);
+        sumd_frame_t x, y;
+        bool gx, gy;
+
+        if (sumd_noise_roll(&s, 5000u) == 0u) {
+            d.len = 0u;                 /* rxbus_sumd.c's resync */
+            m.len = 0u;
+        }
+        gx = sumd_decode_byte(&d, b, s.us, &x);
+        gy = sumd_model_byte(&m, b, s.us, &y);
+        wrong += gx != gy || d.len != m.len;
+        if (gx && gy) {
+            wrong += x.n != y.n || x.failsafe != y.failsafe
+                     || memcmp(x.value, y.value, sizeof(x.value)) != 0
+                     || d.last_len != m.last_len
+                     || memcmp(d.last, m.last, m.last_len) != 0;
+        }
+    }
+    CHECK_EQ(wrong, 0u);
+    CHECK_EQ(d.frames, m.frames);
+    CHECK_EQ(d.resyncs, m.resyncs);
+    CHECK_EQ(d.bad_crc, m.bad_crc);
+    CHECK(m.frames > 10000u);
+    CHECK(m.bad_crc > 10000u);
 }
 
 TEST_CASE(a_published_frame_decodes_to_its_channels)
@@ -376,6 +431,8 @@ TEST_CASE(a_stream_of_frames_at_10ms_is_a_stream_of_frames)
 int main(void)
 {
     RUN(the_crc_update_gives_the_xmodem_check_value);
+    RUN(the_crc_table_equals_the_polynomial_step_by_step);
+    RUN(the_decoder_equals_its_description_on_streams_that_look_like_frames);
     RUN(a_published_frame_decodes_to_its_channels);
     RUN(status_81_is_the_failsafe_flag_and_other_statuses_are_refused);
     RUN(the_channel_count_is_held_to_2_to_32);

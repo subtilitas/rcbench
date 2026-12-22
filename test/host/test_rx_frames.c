@@ -25,18 +25,21 @@ typedef struct {
     unsigned drops;
     uint16_t us0;       /* channel 1 of the newest frame */
     uint32_t ms;        /* the clock it came with        */
+    uint32_t late;      /* and how long before it ended  */
 } got_t;
 
 static rx_frames_t g_f;
 static got_t g_got[RX_FRAMES_TAKERS];
 
-static void on_frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms)
+static void on_frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms,
+                     uint32_t late_ms)
 {
     got_t *g = (got_t *)ctx;
 
     ++g->frames;
     g->us0 = f->us[0];
     g->ms = now_ms;
+    g->late = late_ms;
 }
 
 static void on_drop(void *ctx, uint32_t now_ms)
@@ -84,7 +87,7 @@ static void byte_in(uint8_t b, uint8_t flags)
 {
     const rxu_ev_t ev = { .stamp_us = g_us, .byte = b, .flags = flags };
 
-    rx_frames_tap(&g_f, &ev, g_ms);
+    (void)rx_frames_tap(&g_f, &ev, g_ms, 0u);
     g_us += 87u;
 }
 
@@ -164,8 +167,8 @@ TEST_CASE(a_taker_that_did_not_ask_gets_nothing_and_no_taker_decodes_nothing)
     CHECK(g_f.dec == NULL);
     part(1600u, 0u, LEN8);
     CHECK_EQ(g_got[RX_FRAMES_PAGE].frames, 1u);
-    rx_frames_tap(NULL, &ev, 0u);
-    rx_frames_tap(&g_f, NULL, 0u);
+    (void)rx_frames_tap(NULL, &ev, 0u, 0u);
+    (void)rx_frames_tap(&g_f, NULL, 0u, 0u);
     rx_frames_tap_lost(NULL);
     rx_frames_init(NULL);
 }
@@ -628,8 +631,8 @@ TEST_CASE(the_pass_through_is_the_same_with_another_taker_on)
                     rx_frames_tap_lost(&g_p.mem);
                     rx_frames_tap_lost(&pp.mem);
                 }
-                rx_frames_tap(&g_p.mem, &ev, g_ms);
-                rx_frames_tap(&pp.mem, &ev, g_ms);
+                (void)rx_frames_tap(&g_p.mem, &ev, g_ms, 0u);
+                (void)rx_frames_tap(&pp.mem, &ev, g_ms, 0u);
                 g_us += 87u;
                 bad += g_p.state != pp.state || g_p.frames != pp.frames
                        || rx_pass_pulsing(&g_p) != rx_pass_pulsing(&pp)

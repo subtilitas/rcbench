@@ -28,6 +28,10 @@ _Static_assert((RX_PORT_PULL_MAX & 1u) == 0u && (RX_PORT_PULL_CHUNK & 1u) == 0u
                && RX_PORT_PULL_CHUNK <= RX_PORT_PULL_MAX
                && ((RX_PORT_PULL_MAX % RX_PORT_PULL_CHUNK) == 0u),
                "the pump asks for whole edges");
+_Static_assert(RX_PORT_PULL_CHUNK <= RX_PORT_DECODE_MAX
+               && (RX_PORT_DECODE_MAX % RX_PORT_PULL_CHUNK) == 0u
+               && RX_PORT_DECODE_MAX <= RX_PORT_PULL_MAX,
+               "so does a pump whose bytes are decoded");
 
 /* --- states -------------------------------------------------------------- */
 
@@ -439,6 +443,20 @@ void rx_port_data_read(const rx_port_t *p, uint8_t off, uint8_t n,
 /* --- the pass ------------------------------------------------------------ */
 
 /**
+ * @brief How long ago a byte arrived.
+ * @param now_us   the 1us timer
+ * @param stamp_us the byte's stamp from the same timer; one after @p now_us
+ *                 arrived while the step ran
+ * @return whole ms, 0 for a byte of the step's own time
+ */
+static uint32_t late(uint32_t now_us, uint32_t stamp_us)
+{
+    const uint32_t us = now_us - stamp_us;
+
+    return us < 0x80000000u ? us / 1000u : 0u;
+}
+
+/**
  * @brief The bytes the line has received into the records and blocks, and a
  *        burst that went quiet closed.
  * @param p     the page, listening
@@ -448,6 +466,8 @@ void rx_port_data_read(const rx_port_t *p, uint8_t off, uint8_t n,
 static void pump(rx_port_t *p, bool final)
 {
     bool drained = false;
+    const uint32_t now_us = p->hw.now_us(p->hw.ctx);
+    uint32_t late_ms = 0u;
 
     rxu_ev_t ev[RX_PORT_PULL_CHUNK];
     /* An entry of the ring is a byte on a UART bus and an edge, 2 bytes, on
@@ -456,12 +476,14 @@ static void pump(rx_port_t *p, bool final)
     /* The final pass takes everything the ring holds: it is bounded by the
      * ring's RXU_RING_ENTRIES entries, and the cap is twice that, for the
      * entries the line writes meanwhile. */
-    unsigned budget = final ? 2u * RXU_RING_ENTRIES * per_entry
-                            : RX_PORT_PULL_MAX;
+    unsigned limit = final ? 2u * RXU_RING_ENTRIES * per_entry
+                           : RX_PORT_PULL_MAX;
+    unsigned taken = 0u;
 
-    while (budget != 0u) {
-        const size_t want = budget < RX_PORT_PULL_CHUNK ? budget
-                                                        : RX_PORT_PULL_CHUNK;
+    /* Every limit is a whole number of requests, and a step's first request
+     * says whether its bytes are decoded. */
+    while (taken < limit) {
+        const size_t want = RX_PORT_PULL_CHUNK;
         bool lost = false;
         const size_t got = p->hw.pull(p->hw.ctx, ev, want, &lost);
 
@@ -474,15 +496,22 @@ static void pump(rx_port_t *p, bool final)
         for (size_t i = 0u; i < got; ++i) {
             /* Not a byte a stop drains: the stop's frame is not applied. */
             if (!final && p->tap != NULL) {
-                p->tap(p->tap_ctx, &ev[i], p->now_ms);
+                late_ms = late(now_us, ev[i].stamp_us);
+                if (p->tap(p->tap_ctx, &ev[i], p->now_ms, late_ms)) {
+                    limit = RX_PORT_DECODE_MAX;
+                }
             }
             rxu_burst_byte(&p->burst, &ev[i]);
         }
-        budget -= (unsigned)got;
+        taken += (unsigned)got;
         if (got < want) {
             drained = true;
             break;
         }
+    }
+    if (p->tap != NULL) {
+        /* The bytes of a stop are not given: late_ms is 0 then. */
+        (void)p->tap(p->tap_ctx, NULL, p->now_ms, drained ? 0u : late_ms);
     }
     /* A spent budget is no idle line: bytes may still wait, and the next
      * byte's own stamp decides where the burst ends. */

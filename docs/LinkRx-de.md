@@ -101,7 +101,7 @@ Decoder liest den Abstand und braucht keinen Stempel.
 | Regel | Wert |
 |---|---|
 | Record | ganze Flanken: eine gerade Länge von 2 bis 56 Bytes, beginnend am ersten Byte einer Flanke. Ein Record nach einem Verlust (Flag 2) oder einem Verwurf (Flag 4) beginnt ebenfalls am ersten Byte einer Flanke |
-| Anfrage an die Leitung | 32 Bytes auf einmal, 256 Bytes je Durchlauf; die Leitung liefert nur ganze Flanken, keine Flanke wird also zwischen zwei Aufrufen oder zwei Records geteilt |
+| Anfrage an die Leitung | 32 Bytes auf einmal, 256 Bytes je Durchlauf, 64, solange `RX_PASS` sie dekodiert; die Leitung liefert nur ganze Flanken, keine Flanke wird also zwischen zwei Aufrufen oder zwei Records geteilt |
 | Burst | endet nach 2400µs ohne Flanke oder bei 56 Bytes; der nächste Record trägt Flag 3 |
 | Stopp | wie bei jedem Bus: die Leitung stoppt, der Ring wird geleert, der laufende Burst wird versiegelt; das Warten auf den Empfangs-FIFO dauert höchstens 20µs |
 | `BYTES` | Bytes, 2 je Flanke |
@@ -154,6 +154,22 @@ zu 2048 Einträgen (16KiB). Die Page liest je Durchlauf der Hauptschleife höchs
 256 Einträge. Ein Durchlauf, der alle 256 liest, schließt keinen Burst: der
 Stempel des nächsten Bytes entscheidet, wo der Burst endet. Bytes mit weniger als 4 Zeichenzeiten
 Abstand sind ein Burst; ein Burst wird als Records von bis zu 56 Bytes abgelegt.
+
+Solange der IOmcu die Leitung dekodiert (der Frame-Modus und `RX_PASS` auf jedem
+Bus), nimmt ein Durchlauf höchstens 64 Bytes, bei PPM 32 Flanken. Die Zeit, die
+ein Durchlauf mit dem Dekodieren verbringt, hat also eine Grenze, gleich welche
+Bytes kommen. Was wartet, bleibt im Ring, und die nächsten Durchläufe lesen es.
+Ein Durchlauf von bis zu 1,5ms hält mit einer vollen Leitung bei 420000 Baud mit.
+Die Host-Suite hält das mit Durchläufen von 0,1ms bis 1,4ms
+(`test_rx_pass_bound`). Ein Stillstand von 6ms, 20ms und 45ms auf dieser Leitung
+ist nach 9, 36 und 84 Durchläufen von 1ms aufgeholt, ohne ein verlorenes Byte.
+Der Ring hält 48,7ms davon; ein längerer Stillstand ist ein `LOST`.
+
+Stille und Alter gehen nach der Zeit auf der Leitung: Ein Frame zählt ab der
+Ankunft seines letzten Bytes, und solange Bytes warten, gilt die Zeit des
+zuletzt gelesenen Bytes. Eine Leitung mit Frames im Ring ist also nicht still,
+und eine tote Leitung ist 100ms nach ihrem letzten Frame still, oder sobald das
+Wartende gelesen ist, höchstens 32 Durchläufe nach einem Stillstand.
 
 | Record | Bytes |
 |---|---|
@@ -345,13 +361,13 @@ mit `BUS`, wie eine Leitung auf jedem anderen Bus.
 | 2 | `FLAGS` | Bit 0 `ON` die Leitung hört und wird decodiert, Bit 1 `HAVE` ein Frame kam, Bit 2 `FAILSAFE` und Bit 3 `FRAME_LOST` die Flags dieses Frames, Bit 4 `LINK` ein Funkbericht kam |
 | 3 | `BUS_NCH` | Low-Byte der Bus, 0xFF für keinen; High-Byte die Kanäle, die der Frame trägt, 0 bis 32 |
 | 4 | `RAW_LEN` | Bytes des Frames, 0 bis 72 |
-| 5 | `AGE_MS` | ms seit dem Frame; 65535 für keinen oder länger |
+| 5 | `AGE_MS` | ms vom letzten Byte des Frames bis zu der Zeit, bis zu der die Leitung gelesen ist; 65535 für keinen oder länger |
 | 6 | `RESYNC` | auf der Suche nach einem Frame-Anfang verworfene Bytes |
 | 7 | `BAD` | ganze Frames mit falscher CRC (Cyclic Redundancy Check) |
 | 8 | `CUT` | Bytes mit Paritäts- oder Framing-Fehler und Verluste auf der Leitung; jeder beendet den laufenden Frame |
 | 9 | `RSSI` | die Signalstärke aus dem Funkbericht, dBm, vorzeichenbehaftet |
 | 10 | `LQ_SNR` | Low-Byte seine Verbindungsqualität, %; High-Byte sein Signal-Rausch-Abstand, dB, vorzeichenbehaftet |
-| 11 | `LINK_AGE_MS` | ms seit dem Funkbericht; 65535 für keinen oder länger |
+| 11 | `LINK_AGE_MS` | dasselbe für den Funkbericht; 65535 für keinen oder länger |
 | 12 bis 27 | `US` | die Kanäle 1 bis 16, us; 0 für einen Kanal, den der Frame nicht hat |
 | 28 bis 31 | `RAW_TAIL` | die Bytes 64 bis 71 des Frames, Low-Byte zuerst |
 

@@ -20,6 +20,11 @@ history is in git.
   where RATE read low and DROPPED grew; the reads take under 12% of the CAN bus
   at a pass of 18ms or longer. With an IOmcu before 4.59 or its `SENSE_TRACE`
   image the bytes come through `RX_DATA` as with 4.58.
+- IOmcu, bus receivers: a pass of the main loop decodes at most 64 bytes of the
+  line, in place of 256, for `RX_PASS` and the frames mode; the CRC of SUMD and of
+  CRSF comes from a table. A stream made of false frame starts took up to 2.9ms a
+  pass on CRSF. The silence of a line is judged by the arrival of its bytes: a
+  stall of the main loop neither makes a live line `SILENT` nor holds a dead one.
 - RECEIVER, RATE: it is computed from the frame count and the time the panel
   read it, and is within 2Hz at 1000Hz for a screen pass of up to 250ms. A pass
   of over 64ms at 1000Hz made it read low.

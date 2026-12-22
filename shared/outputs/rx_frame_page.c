@@ -71,15 +71,17 @@ static void clear(rx_frame_page_t *g)
  * @param ctx    The pages.
  * @param f      The frame.
  * @param now_ms The clock, ms.
+ * @param late_ms How long before it the frame ended, ms.
  */
-static void frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms)
+static void frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms,
+                  uint32_t late_ms)
 {
     rx_frame_page_t *g = (rx_frame_page_t *)ctx;
 
     /* The decoder leaves 0 in the channels the frame lacks. */
     memcpy(g->us, f->us, sizeof(g->us));
     g->nch = f->n_sent;
-    g->frame_ms = now_ms;
+    g->frame_ms = now_ms - late_ms;
     g->flags = (uint8_t)((g->flags & (LINK_RF_F_ON | LINK_RF_F_LINK))
                          | LINK_RF_F_HAVE
                          | (f->failsafe ? LINK_RF_F_FAILSAFE : 0u)
@@ -140,7 +142,7 @@ void rx_frame_page_line(rx_frame_page_t *g, const rx_port_t *port,
     if (rx_frames_link(g->f, &l, &seq) && seq != g->link_seq) {
         g->link_seq = seq;
         g->link = l;
-        g->link_ms = now_ms;
+        g->link_ms = now_ms - g->f->lag_ms;
         g->flags |= LINK_RF_F_LINK;
     }
 }
@@ -170,7 +172,7 @@ static void latch(rx_frame_page_t *g, uint32_t now_ms)
     r[LINK_RF_BAD] = (uint16_t)c.dec.bad_tail;
     r[LINK_RF_CUT] = (uint16_t)c.cut;
     if ((g->flags & LINK_RF_F_HAVE) != 0u) {
-        r[LINK_RF_AGE_MS] = sat16(now_ms - g->frame_ms);
+        r[LINK_RF_AGE_MS] = sat16(rx_frames_elapsed(g->f, now_ms, g->frame_ms));
         len = rx_frames_raw(g->f, raw, sizeof(raw));
     }
     r[LINK_RF_RAW_LEN] = (uint16_t)len;
@@ -178,7 +180,7 @@ static void latch(rx_frame_page_t *g, uint32_t now_ms)
         r[LINK_RF_RSSI] = (uint16_t)g->link.rssi_dbm;
         r[LINK_RF_LQ_SNR] = (uint16_t)(g->link.lq
                                        | ((uint16_t)(uint8_t)g->link.snr << 8));
-        r[LINK_RF_LINK_AGE_MS] = sat16(now_ms - g->link_ms);
+        r[LINK_RF_LINK_AGE_MS] = sat16(rx_frames_elapsed(g->f, now_ms, g->link_ms));
     }
     memcpy(&r[LINK_RF_US], g->us, sizeof(g->us));
     for (unsigned i = 0u; i < LINK_RF_RAW_BYTES; i += 2u) {

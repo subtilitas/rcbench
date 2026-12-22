@@ -195,7 +195,7 @@ TEST_CASE(a_frame_with_the_frame_lost_flag_says_so)
     memset(&f, 0, sizeof(f));
     f.n = f.n_sent = 2u;
     f.frame_lost = true;
-    g_pass.mem.taker[RX_FRAMES_PAGE].frame(&g_fp, &f, now_ms);
+    g_pass.mem.taker[RX_FRAMES_PAGE].frame(&g_fp, &f, now_ms, 0u);
     both_pages();
     CHECK_EQ(rf[LINK_RF_FLAGS],
              LINK_RF_F_ON | LINK_RF_F_HAVE | LINK_RF_F_FRAME_LOST);

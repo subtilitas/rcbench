@@ -124,6 +124,7 @@ void rx_frames_line(rx_frames_t *f, uint16_t session, uint8_t bus)
         return;
     }
     f->session = session;
+    f->lag_ms = 0u;         /* the bytes that waited were the old session's */
     if (f->on != 0u && !fresh(f, bus, f->scale)) {
         f->on = 0u;
         f->dec = NULL;
@@ -202,14 +203,30 @@ static bool whole(rx_frames_t *f, unsigned w)
     return f->since[w] == SINCE_ALL;
 }
 
-void rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms)
+uint32_t rx_frames_elapsed(const rx_frames_t *f, uint32_t now_ms,
+                           uint32_t since)
+{
+    const uint32_t ms = now_ms - f->lag_ms - since;
+
+    return ms < 0x80000000u ? ms : 0u;
+}
+
+bool rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms,
+                   uint32_t late_ms)
 {
     rx_frames_t *f = (rx_frames_t *)ctx;
     rxbus_frame_t fr;
     rxbus_stats_t st;
 
-    if (f == NULL || ev == NULL || f->dec == NULL) {
-        return;
+    if (f == NULL) {
+        return false;
+    }
+    if (ev == NULL) {
+        f->lag_ms = late_ms;
+        return false;
+    }
+    if (f->dec == NULL) {
+        return false;
     }
     f->last_ms = now_ms;
     for (unsigned w = 0u; w < RX_FRAMES_TAKERS; ++w) {
@@ -222,7 +239,7 @@ void rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms)
         f->dec->ops->resync(f->dec);
         f->cut = add16(f->cut, 1u);
         dropped(f);
-        return;
+        return true;
     }
     const bool got = f->dec->ops->byte(f->dec, ev->byte, ev->stamp_us, &fr);
 
@@ -246,9 +263,10 @@ void rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms)
     }
     for (unsigned w = 0u; got && w < RX_FRAMES_TAKERS; ++w) {
         if ((f->on & (1u << w)) != 0u && whole(f, w)) {
-            f->taker[w].frame(f->taker[w].ctx, &fr, now_ms);
+            f->taker[w].frame(f->taker[w].ctx, &fr, now_ms, late_ms);
         }
     }
+    return true;
 }
 
 void rx_frames_tap_lost(void *ctx)

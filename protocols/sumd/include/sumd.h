@@ -69,8 +69,10 @@ typedef struct {
 
 /** @brief Decoder state for one SUMD byte stream. */
 typedef struct {
-    uint8_t  buf[SUMD_FRAME_MAX]; /**< bytes of the frame being collected */
-    uint8_t  len;                 /**< bytes held in buf */
+    uint8_t  buf[2u * SUMD_FRAME_MAX]; /**< bytes of the frame being collected,
+                                       from head on */
+    uint8_t  head;                /**< where in buf the held bytes start */
+    uint8_t  len;                 /**< bytes held */
     uint8_t  last[SUMD_FRAME_MAX]; /**< the newest complete frame */
     uint8_t  last_len;            /**< bytes of it, 0 before the first */
     uint32_t last_byte_us;        /**< arrival time of the last byte, us */

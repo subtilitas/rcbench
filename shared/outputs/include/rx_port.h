@@ -76,6 +76,11 @@ extern "C" {
 /** @brief Bytes a step takes from the line at most: 256, 6ms of the fastest
  *         bus. */
 #define RX_PORT_PULL_MAX 256u
+/** @brief And while the listener decodes them (rx_port_tap()): 64, 1.5ms of
+ *         the fastest bus (42 bytes a ms at 420000 baud).  A pass of the main
+ *         loop up to that long keeps up with a full line; what waits stays in
+ *         the line's ring of RXU_RING_ENTRIES. */
+#define RX_PORT_DECODE_MAX 64u
 /** @brief Bytes one request of the pump asks the line for: even, so that the
  *         edge bus (RXU_BUS_PPM) returns whole edges, 2 bytes each. */
 #define RX_PORT_PULL_CHUNK 32u
@@ -97,11 +102,22 @@ extern "C" {
  * order they arrived, before the byte joins a burst.  A byte taken while a
  * stop drains the line is not given to it.
  *
- * @param ctx    The listener's.
- * @param ev     The byte, its flags and its 1us stamp.
- * @param now_ms The clock of this pass, ms.
+ * The last call of a step has no byte: it says how far behind the line the
+ * step left the listener.  While bytes wait, the line has been read only up to
+ * the last byte given, so a listener that judges silence does it at that
+ * time, not at the clock's.
+ *
+ * @param ctx     The listener's.
+ * @param ev      The byte, its flags and its 1us stamp; NULL at the end of the
+ *                step.
+ * @param now_ms  The clock of this pass, ms.
+ * @param late_ms Whole ms since the byte arrived; with no byte, 0 when the
+ *                line was read to its end, else the last byte's.
+ * @return true when the listener decodes the bytes: the step then takes
+ *         RX_PORT_DECODE_MAX of them at most.  Not read with no byte.
  */
-typedef void (*rx_port_tap_fn)(void *ctx, const rxu_ev_t *ev, uint32_t now_ms);
+typedef bool (*rx_port_tap_fn)(void *ctx, const rxu_ev_t *ev, uint32_t now_ms,
+                               uint32_t late_ms);
 
 /**
  * @brief Called when the line reports bytes lost where no byte says so (a

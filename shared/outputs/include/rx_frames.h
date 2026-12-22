@@ -50,8 +50,10 @@ typedef enum {
 
 /** @brief What a taker is called with. */
 typedef struct {
-    /** @brief A complete frame, in the pass that took its last byte. */
-    void (*frame)(void *ctx, const rxbus_frame_t *f, uint32_t now_ms);
+    /** @brief A complete frame, in the pass that took its last byte, which
+     *         arrived @p late_ms before @p now_ms. */
+    void (*frame)(void *ctx, const rxbus_frame_t *f, uint32_t now_ms,
+                  uint32_t late_ms);
     /** @brief A frame the decoder dropped, or a byte or a loss that spoilt
      *         the one in progress.  @p now_ms is the clock of the last byte
      *         taken: a loss without a byte has none of its own. */
@@ -90,6 +92,10 @@ typedef struct {
                                   decoder started, stopped at 65535: each
                                   ended the frame in progress                */
     uint32_t      last_ms;   /**< the clock of the last byte                 */
+    uint32_t      lag_ms;    /**< how far behind the line the last step left
+                                  the decoder, ms; 0 with no byte waiting.
+                                  Silence and ages are judged at the clock
+                                  less this                                  */
     uint16_t      session;   /**< rx_port_t::session as last seen            */
     uint8_t       on;        /**< bit w: taker w asks                        */
     uint8_t       bus;       /**< the bus decoded, an rxbus_id_t; 0xFF none  */
@@ -180,11 +186,26 @@ bool rx_frames_link(const rx_frames_t *f, rxbus_link_t *out, uint32_t *seq);
 /**
  * @brief The listener of rx_port_tap(): one byte of the line.
  *
- * @param ctx    The rx_frames_t.
- * @param ev     The byte.
- * @param now_ms The clock of this pass, ms.
+ * @param ctx     The rx_frames_t.
+ * @param ev      The byte; NULL at the end of a step, which sets lag_ms.
+ * @param now_ms  The clock of this pass, ms.
+ * @param late_ms Whole ms since the byte arrived; with no byte, the lag.
+ * @return true while a taker asks: the byte was decoded.
  */
-void rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms);
+bool rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms,
+                   uint32_t late_ms);
+
+/**
+ * @brief The ms from @p since to the time the line has been read to.
+ *
+ * @param f      The decoder.
+ * @param now_ms The clock, ms.
+ * @param since  An earlier time, ms, up to 2^31ms back.
+ * @return       0 when @p since is after that time: bytes that arrived before
+ *               it still wait.
+ */
+uint32_t rx_frames_elapsed(const rx_frames_t *f, uint32_t now_ms,
+                           uint32_t since);
 
 /**
  * @brief The listener of a loss on the line: the frame in progress is dropped.
