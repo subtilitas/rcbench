@@ -1495,9 +1495,16 @@ nicht gemessen.
 Wird SERVO verlassen, während ein **VERBINDEN** läuft, also sein
 Versorgungszyklus, sein Einstieg oder das folgende Lesen, wird es
 abgebrochen: Der Port geht zurück in Servo-PWM, und der Ausgang des PD mini
-oder PROG 5V des Carriers geht sofort aus. Am Port eines Servomoduls wird
-das **VERBINDEN** ebenfalls abgebrochen, und die Schiene des Moduls bleibt,
-wie sie ist.
+oder PROG 5V des Carriers geht sofort aus. Am Port eines Servomoduls,
+dessen Versorgung das Verlassen nicht schaltet, laufen ein begonnener
+Einstieg und ein begonnenes Lesen zu Ende, und der Port geht danach zurück in
+Servo-PWM: Nach einem abgebrochenen Lesen nimmt der IOmcu kein VERLASSEN an.
+Ein **VERBINDEN** vor seinem Einstieg wird abgebrochen, und sein Zyklus
+schaltet nichts mehr ein. Ein Servo, das kein Lesen beantwortet, verliert
+seine Versorgung, und sie bleibt aus. Bei verriegeltem STOP behält der Port
+seine Sitzung; er wird freigegeben, wenn STOP innerhalb von 10s nach dem
+Verlassen zurückgesetzt wird. Wird SERVO vor dem Ende des Lesens wieder
+angezeigt, bleibt die Sitzung.
 
 Wird SERVO mit einer offenen Sitzung verlassen, wird kein VERLASSEN
 gesendet. Die Sitzung läuft weiter und belegt den Port. Eine Versorgung, die

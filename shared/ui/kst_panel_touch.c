@@ -228,11 +228,17 @@ void kst_panel_leave(void)
 bool kst_panel_servo_left(void)
 {
     const bool on_way = kst_prog_connecting(&k.prog);
+    const bool here = prog_node_k() == 0u;
 
     if (on_way) {
-        kst_prog_give_up(&k.prog);
+        kst_prog_give_up(&k.prog, here && kpn_flag(LINK_KS_F_RAIL));
     }
-    return on_way && prog_node_k() == 0u;
+    return on_way && here;
+}
+
+void kst_panel_servo_entered(void)
+{
+    kst_prog_take_up(&k.prog);
 }
 
 void kst_panel_tick(float dt_s)

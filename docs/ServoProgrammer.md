@@ -1353,8 +1353,13 @@ before its supply was off is not measured.
 Leaving SERVO while a **CONNECT** is on its way, its supply cycle, its
 entry or the read that follows, aborts it: the port goes back to servo PWM
 and the PD mini's output or the carrier's PROG 5V goes off at once. On a
-servo node's port the **CONNECT** is aborted too, and the node's rail stays
-as it is.
+servo node's port, whose supply the leave does not switch, an entry or a read
+that has begun runs to its end, and the port then goes back to servo PWM:
+the IOmcu takes no LEAVE after a read that was cut. A **CONNECT** before its
+entry is aborted, and its cycle switches nothing on any more. A servo that
+answers no read loses its supply, which stays off. With STOP latched the
+port keeps its session; it is let go when STOP is reset within 10s of the
+leave. SERVO shown again before the read ends keeps the session.
 
 Leaving SERVO with an open session does not send LEAVE. The session
 continues and retains the port. A supply SERVO switched on, the PD mini's

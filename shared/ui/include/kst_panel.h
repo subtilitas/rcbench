@@ -145,6 +145,12 @@ void kst_panel_leave(void);
  */
 bool kst_panel_servo_left(void);
 
+/**
+ * @brief SERVO is shown again: a CONNECT it was left in that still runs
+ *        goes on.
+ */
+void kst_panel_servo_entered(void);
+
 /** Touch events were lost: the press and its hold are dropped. */
 void kst_panel_cancel(void);
 

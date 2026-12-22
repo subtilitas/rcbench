@@ -477,6 +477,8 @@ void kst_prog_send(kst_prog_t *p, const kst_link_request_t *req)
     p->wait_ms = p->f.now_ms;
     p->op = (uint8_t)req->op;
     p->connect_read = false;
+    /* An operation asked for ends a give-up; let_go() sets it again. */
+    p->letting_go = false;
 }
 
 /**
@@ -611,6 +613,8 @@ static void send_write(kst_prog_t *p, const kst_link_request_t *req,
      * taken: a write the card keeps from starting changes no field. */
     p->held_wrote = p->have_servo ? kst_prog_differ(&p->servo, target)
                                   : ~(kst_field_set_t)0;
+    p->letting_go = false;
+    p->connect_read = false;
     p->held = *req;
     p->held_target = *target;
     p->held_journal = false;
@@ -953,7 +957,7 @@ static void done_ok(kst_prog_t *p, unsigned op)
         p->held_wrote = 0;
         p->wrote_before = 0;
         p->wrote_known = true;
-        if (p->chain_read) {
+        if (p->chain_read && !p->letting_go) {
             const kst_link_request_t r = request(p, LINK_KST_OP_READ_ALL);
 
             p->chain_read = false;
@@ -1267,6 +1271,7 @@ static void outcome(kst_prog_t *p, const kst_link_outcome_t *o)
     bool said = false;
 
     p->wait = W_NONE;
+    p->connect_read = false;
     p->cmd_ready = false;
     if (cycle_end(p, o)) {
         return;
@@ -1511,6 +1516,55 @@ void kst_prog_screen_entry(kst_prog_t *p)
     p->write_enabled = false;
 }
 
+/**
+ * @brief A CONNECT given up lets its port go once nothing runs: LEAVE, or a
+ *        READ_ALL first where the IOmcu owes one (kst_prog_give_up()).
+ *
+ * @param p The programmer state.
+ */
+static void let_go(kst_prog_t *p)
+{
+    const kst_prog_state_t st = kst_prog_state(p);
+
+    if (!p->letting_go) {
+        return;
+    }
+    if ((uint32_t)(p->f.now_ms - p->let_ms) >= KST_PROG_LET_GO_MS) {
+        p->letting_go = false;
+        return;
+    }
+    if (p->wait != W_NONE || p->cmd_ready || p->card_op != KST_PROG_CARD_IDLE
+        || st == KST_PROG_SYNC || st == KST_PROG_WORKING
+        || st == KST_PROG_ENTERING || st == KST_PROG_LEAVING
+        || p->f.stopped) {
+        return;                         /* something runs yet, or a STOP */
+    }
+    if (st != KST_PROG_PROGRAMMING || p->let_tries >= KST_PROG_LET_GO_TRIES) {
+        p->letting_go = false;          /* in PWM, gone, or not to be had */
+        return;
+    }
+    if (!flag(p, LINK_KS_F_MUST_READ) || !flag(p, LINK_KS_F_RAIL)) {
+        (void)kst_prog_leave(p);
+    } else if (p->let_tries < 2u || p->let_cut) {
+        const kst_link_request_t r = request(p, LINK_KST_OP_READ_ALL);
+
+        kst_prog_send(p, &r);
+    } else {
+        /* The servo answers no read: out of programming mode by its
+         * supply, which stays off. */
+        kst_link_request_t r;
+
+        p->cycle = CYCLE_LEAVE;
+        p->cycle_cut = false;
+        p->cycle_old = false;
+        p->cycle_off = false;
+        r = request(p, LINK_KST_OP_REBOOT);
+        kst_prog_send(p, &r);
+    }
+    ++p->let_tries;
+    p->letting_go = true;
+}
+
 void kst_prog_feed(kst_prog_t *p, const kst_prog_feed_t *f)
 {
     const bool was_fed = p->fed;
@@ -1597,11 +1651,12 @@ void kst_prog_feed(kst_prog_t *p, const kst_prog_feed_t *f)
         }
     }
 
-    if (p->wait == W_OUTCOME && p->cycle == CYCLE_CONNECT && !p->cycle_off
-        && !p->cmd_ready && up && f->rd.known
+    if (p->wait == W_OUTCOME && !p->cycle_off && !p->cmd_ready
+        && (p->cycle == CYCLE_CONNECT || p->letting_go) && up && f->rd.known
         && f->rd.port == LINK_KST_RAIL_OFF) {
         /* The REBOOT has the output off.  An ABORT in RAIL_OFF keeps it
-         * off after the off time, and the ENTER powers the servo up. */
+         * off after the off time: the ENTER powers the servo up, and a
+         * CONNECT given up switches nothing on. */
         p->cycle_off = true;
         p->cmd.kind = KST_PROG_CMD_ABORT;
         p->cmd.id = 0;
@@ -1684,15 +1739,7 @@ void kst_prog_feed(kst_prog_t *p, const kst_prog_feed_t *f)
         p->fetch_ms = f->now_ms;
         p->cmd_fetch = true;
     }
-    if (p->letting_go && p->wait == W_NONE && !p->cmd_ready
-        && kst_prog_state(p) != KST_PROG_SYNC) {
-        /* The CONNECT given up has ended.  The port is in PWM, or in
-         * programming mode with nothing written: left as it is. */
-        p->letting_go = false;
-        if (kst_prog_state(p) == KST_PROG_PROGRAMMING) {
-            (void)kst_prog_leave(p);
-        }
-    }
+    let_go(p);
 }
 
 bool kst_prog_take(kst_prog_t *p, kst_prog_cmd_t *out)
@@ -2872,10 +2919,25 @@ uint16_t kst_prog_wait_ms(const kst_prog_t *p)
     return p->pwm_wait_ms;
 }
 
-void kst_prog_give_up(kst_prog_t *p)
+void kst_prog_give_up(kst_prog_t *p, bool cut)
 {
-    kst_prog_abort(p);
+    if (cut || p->f.rd.port != LINK_KST_PROGRAMMING) {
+        kst_prog_abort(p);
+        p->let_aborted = true;
+    } else {
+        p->let_aborted = false;
+    }
     p->letting_go = true;
+    p->let_cut = cut;
+    p->let_tries = 0u;
+    p->let_ms = p->f.now_ms;
+}
+
+void kst_prog_take_up(kst_prog_t *p)
+{
+    if (kst_prog_connecting(p) && !p->let_aborted) {
+        p->letting_go = false;
+    }
 }
 
 void kst_prog_abort(kst_prog_t *p)

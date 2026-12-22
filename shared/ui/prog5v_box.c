@@ -333,6 +333,9 @@ void prog5v_box_set_on_coming(bool coming)
 void prog5v_box_set_session(prog5v_ses_t ses, bool held)
 {
     if (ses < PROG5V_SES_COUNT) {
+        if (held && !in_session()) {
+            p5.cut = false;     /* a hold of its own, read as one or not */
+        }
         p5.ses[ses] = held;
     }
 }

@@ -719,6 +719,30 @@ TEST_CASE(a_second_holds_gap_takes_its_off_too)
     }
 }
 
+/* A new CONNECT before the port of the one given up reads free: its own
+ * give-up asks the OFF again. */
+TEST_CASE(a_connect_before_the_port_reads_free_has_its_own_off)
+{
+    fresh(ST_OFF);
+    prog5v_box_entered(PROG5V_BY_SERVO);
+    for (int i = 0; i < 2; ++i) {
+        prog5v_box_set_session(PROG5V_SES_KST, true);
+        frame(ST_ON, true);
+        CHECK(!prog5v_box_poll_cmd(NULL));
+        prog5v_box_left(PROG5V_BY_SERVO);
+        prog5v_box_give_up();
+        frame(ST_ON, true);
+        CHECK(one_off());
+        frame(ST_ON, true);
+        CHECK(!prog5v_box_poll_cmd(NULL));
+        /* The model lets go; the page read last still names the port. */
+        prog5v_box_set_session(PROG5V_SES_KST, false);
+        frame(ST_ON, true);
+        CHECK(!prog5v_box_poll_cmd(NULL));
+        prog5v_box_entered(PROG5V_BY_SERVO);
+    }
+}
+
 /* A CONNECT given up with nothing owed is forgotten as SERVO is shown: the
  * next leave waits for the port. */
 TEST_CASE(a_connect_given_up_does_not_cut_the_next_leave)
@@ -785,6 +809,7 @@ int main(void)
     RUN(an_off_read_before_the_first_on_leaves_the_owner);
     RUN(a_second_holds_gap_takes_its_off_too);
     RUN(a_connect_given_up_does_not_cut_the_next_leave);
+    RUN(a_connect_before_the_port_reads_free_has_its_own_off);
     RUN(a_hold_let_go_at_1999ms_shows_its_hint);
     return test_summary("prog5v_box");
 }
