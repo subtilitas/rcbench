@@ -413,7 +413,7 @@ TEST_CASE(a_frame_found_again_after_a_wrong_crc_is_whole_only_from_its_first_byt
 TEST_CASE(a_crsf_frame_found_again_is_whole_only_from_its_first_byte)
 {
     for (unsigned at = 0u; at <= 30u; ++at) {
-        uint16_t t[CRSF_CHANNELS] = { 0u };
+        static const uint16_t t[CRSF_CHANNELS] = { 0u };
         uint8_t p[22];
         uint8_t b[30] = { 0xC8u, 28u, 0x16u };
 

@@ -75,8 +75,8 @@ TEST_CASE(crsf_every_register)
     /* Antennas -60 and -70dBm, quality 98%, SNR -5dB. */
     static const uint8_t k_link[10] = { 60u, 70u, 98u, 0xFBu, 0u, 2u, 3u,
                                         55u, 97u, 9u };
-    uint8_t b[CRSF_FRAME_MAX];
-    uint8_t l[CRSF_FRAME_MAX];
+    uint8_t b[CRSF_FRAME_MAX] = { 0u };
+    uint8_t l[CRSF_FRAME_MAX] = { 0u };
     const size_t n = crsf_rc(900u, b);
 
     open_frames(RXBUS_CRSF);
@@ -240,7 +240,7 @@ TEST_CASE(a_frame_between_the_reads_leaves_channels_and_bytes_of_one_frame)
  * one, and the latch stays with it. */
 TEST_CASE(a_repeated_request_does_not_latch_again)
 {
-    uint8_t b[CRSF_FRAME_MAX];
+    uint8_t b[CRSF_FRAME_MAX] = { 0u };
     link_msg_t a;
 
     open_frames(RXBUS_CRSF);
@@ -312,7 +312,7 @@ TEST_CASE(errors_are_counted_and_the_counts_stop_at_65535)
 
 TEST_CASE(open_reformat_stop_and_close)
 {
-    uint8_t b[CRSF_FRAME_MAX];
+    uint8_t b[CRSF_FRAME_MAX] = { 0u };
     uint8_t s[SUMD_FRAME_MAX] = { 0u };
 
     dev_fresh(true);
@@ -475,7 +475,7 @@ TEST_CASE(without_the_bit_every_register_reads_as_in_an_image_without_it)
  * queue. */
 TEST_CASE(ten_seconds_at_1000hz_with_nobody_reading_drop_nothing)
 {
-    uint8_t b[CRSF_FRAME_MAX];
+    uint8_t b[CRSF_FRAME_MAX] = { 0u };
     uint16_t d[LINK_RD_COUNT];
 
     for (unsigned mode = 0u; mode < 2u; ++mode) {
@@ -535,7 +535,7 @@ TEST_CASE(the_pass_through_runs_beside_the_page)
     static const uint16_t on = 1u;
     static const uint16_t off = 0u;
     uint8_t b[SUMD_FRAME_MAX] = { 0u };
-    uint8_t c[CRSF_FRAME_MAX];
+    uint8_t c[CRSF_FRAME_MAX] = { 0u };
     const size_t n = sumd_ch(1500u, 8u, false, b);
     link_msg_t a;
 
