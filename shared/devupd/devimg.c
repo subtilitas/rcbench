@@ -46,10 +46,11 @@ _Static_assert(DEVIMG_DIAL == BLEOTA_KIND_DIAL
                    && DEVIMG_PNODE_S3 == BLEOTA_KIND_NODE_POWER_S3
                    && DEVIMG_DIAL_K518 == BLEOTA_KIND_DIAL_K518
                    && DEVIMG_NODE_WS185 == BLEOTA_KIND_NODE_WS185
-                   && DEVIMG_COUNT == BLEOTA_KIND_NODE_C6147
-                   && DEVIMG_COUNT == BLEOTA_KIND_MAX,
+                   && DEVIMG_COUNT == BLEOTA_KIND_NODE_C6147,
                "a wireless device's image number is its BLEOTA_KIND_*; kind"
                " 7 is reserved and has no image");
+_Static_assert(DEVIMG_COUNT == BLEOTA_KIND_MAX,
+               "the reserved kind is the last one");
 
 devimg_id_t devimg_pnode_image(uint8_t board)
 {
