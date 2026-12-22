@@ -23,6 +23,20 @@ _Static_assert((unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS
 #define NO_BUS 0xFFu
 
 /**
+ * @brief A count that stops at 65535.
+ *
+ * @param n    The count.
+ * @param more What comes on top.
+ * @return     The sum, or 65535 above it.
+ */
+static uint16_t add16(uint16_t n, uint32_t more)
+{
+    const uint32_t room = 0xFFFFu - (uint32_t)n;
+
+    return (uint16_t)(n + (more < room ? more : room));
+}
+
+/**
  * @brief The decoder of @p bus, fresh.
  *
  * @param f     The decoder.
@@ -50,6 +64,8 @@ static bool fresh(rx_frames_t *f, uint8_t bus, uint8_t scale)
         return false;
     }
     f->dec->ops->stats(f->dec, &f->seen);
+    f->resyncs = 0u;
+    f->bad = 0u;
     f->cut = 0u;
     f->bus = bus;
     f->scale = bus == (uint8_t)RXBUS_SBUS ? scale : 0u;
@@ -121,6 +137,8 @@ void rx_frames_counts(const rx_frames_t *f, rx_frames_counts_t *out)
     memset(out, 0, sizeof(*out));
     if (f->dec != NULL) {
         f->dec->ops->stats(f->dec, &out->dec);
+        out->dec.resyncs = f->resyncs;
+        out->dec.bad_tail = f->bad;
         out->cut = f->cut;
     }
 }
@@ -202,7 +220,7 @@ void rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms)
     if ((ev->flags & (RXU_EV_PARITY | RXU_EV_FRAMING | RXU_EV_LOST)) != 0u) {
         /* The character is not trusted, and neither is the frame it is in. */
         f->dec->ops->resync(f->dec);
-        ++f->cut;
+        f->cut = add16(f->cut, 1u);
         dropped(f);
         return;
     }
@@ -215,10 +233,14 @@ void rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms)
     const bool bad_edge = f->bus == (uint8_t)RXBUS_PPM
                           && st.resyncs != f->seen.resyncs;
 
-    f->seen.resyncs = st.resyncs;
+    if (st.resyncs != f->seen.resyncs) {
+        f->resyncs = add16(f->resyncs, st.resyncs - f->seen.resyncs);
+        f->seen.resyncs = st.resyncs;
+    }
     if (st.bad_tail != f->seen.bad_tail || bad_edge) {
         /* A frame of the right length with a wrong tail or CRC, before the
          * one this byte may have completed. */
+        f->bad = add16(f->bad, st.bad_tail - f->seen.bad_tail);
         f->seen.bad_tail = st.bad_tail;
         dropped(f);
     }
@@ -235,7 +257,7 @@ void rx_frames_tap_lost(void *ctx)
 
     if (f != NULL && f->dec != NULL) {
         f->dec->ops->resync(f->dec);
-        ++f->cut;
+        f->cut = add16(f->cut, 1u);
         dropped(f);
     }
 }

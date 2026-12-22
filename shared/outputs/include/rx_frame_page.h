@@ -14,7 +14,7 @@
  *
  * | Event | The pages |
  * |---|---|
- * | OPEN, REFORMAT with the bit | nothing decoded, the counters 0, BUS the bus |
+ * | OPEN, REFORMAT with the bit | nothing decoded; the latch reads as after CLOSE until the next read from register 0, which reads BUS the bus and the counters 0 |
  * | OPEN, REFORMAT without it, CLOSE | BUS 0xFF, both ages 65535, the rest 0 |
  * | STOP, ABORT, a lost link, a stop edge | ON clears; the last frame and the counters stay |
  *
