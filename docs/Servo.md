@@ -1357,8 +1357,7 @@ with the angle node names the node: `NODE not answering` and
 #### The angle node as the angle source
 
 ANGLE SOURCE `NODE` reads the angle node, the Waveshare
-ESP32-S3-Touch-LCD-1.85 or the Waveshare ESP32-C6-Touch-LCD-1.47 in the
-ANGLE role, bound in SETUP > WIRELESS > ANGLE NODE
+ESP32-S3-Touch-LCD-1.85 in the ANGLE role, bound in SETUP > WIRELESS > ANGLE NODE
 ([Nodes](Nodes-angle.md)). The node sends the angles about its X
 and Y axes every 20ms; it sends no yaw. The panel feeds every frame to an
 IMU model of the node's own (`shared/bench/imu.c` through

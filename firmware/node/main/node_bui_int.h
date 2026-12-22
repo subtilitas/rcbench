@@ -23,8 +23,6 @@ typedef enum {
     NB_RK_KEYS,     /**< the keyboard */
 } nb_rowkind_t;
 
-/** @brief The keys of a keyboard page: 4, 5 and 5 in its rows. */
-#define NB_KPAGE_KEYS 14u
 /** @brief A text line of I2C SCAN's list, px: the answers are results, not
  *  buttons. */
 #define NB_SCAN_LINE_P 22
@@ -54,23 +52,21 @@ unsigned nb_tiles(const nb_t *s, uint8_t *out);
 
 /**
  * @brief A tile's rows.
- * @param s    the state
  * @param tile nb_tile_t
  * @param out  receives nrf_row_t values, NB_ROWS at most
  * @return their count; 0 for a tool's tile
  */
-unsigned nb_tile_rows(const nb_t *s, uint8_t tile, uint8_t *out);
+unsigned nb_tile_rows(uint8_t tile, uint8_t *out);
 
 /**
  * @brief A tile's name and line.
- * @param s    the state
  * @param lang RCNODE_LANG_*
  * @param tile nb_tile_t
  * @param name receives the name
  * @param line receives the line
  */
-void nb_tile_text(const nb_t *s, uint8_t lang, uint8_t tile,
-                  const char **name, const char **line);
+void nb_tile_text(uint8_t lang, uint8_t tile, const char **name,
+                  const char **line);
 
 /**
  * @brief A row's name.
@@ -186,27 +182,9 @@ bool nb_pad_take(nb_t *s);
 bool nb_name_take(nb_t *s);
 
 /**
- * @brief The C6-1.47's - and + on the stepper: SHUNT by the step of the
- *        value (5, 10, 50, 100µΩ), LENGTH by naf_len_turn(), inside the
- *        range; the number in s->buf.
- * @param s the state
- * @param n -1 or +1
- */
-void nb_pad_step(nb_t *s, int n);
-
-/**
- * @brief The C6-1.47's - and + on NAME: the character at the cursor
- *        through the keyboard's characters (nb_kpage()'s pages in order),
- *        wrapping; at the end of the name a new character.
- * @param s the state
- * @param n -1 or +1
- */
-void nb_name_step(nb_t *s, int n);
-
-/**
  * @brief The keyboard's characters on a page, in its rows' order.
  * @param page 0 to NB_KPAGES - 1
- * @return NB_KPAGE_KEYS characters or fewer, NUL ended
+ * @return 14 characters or fewer, 4, 5 and 5 in the rows, NUL ended
  */
 const char *nb_kpage(unsigned page);
 

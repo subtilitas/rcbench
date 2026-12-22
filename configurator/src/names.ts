@@ -9,7 +9,7 @@ export type NameCtx = { lang: Lang; catalogue: Catalogue; options: Options };
 
 const FALLBACK: Options = {
   connection: 'pads', ina228Board: 'matek', escPower: 'battery', servoPower: 'external', stickBeep: 'tap', servoPort: 'outputs',
-  inaSource: 'wired', pnodeBoard: 'c6zero', anodeBoard: 'ws185a',
+  inaSource: 'wired', pnodeBoard: 'c6zero',
 };
 
 /** The bench hardware of a setup: its parts without the test objects. */

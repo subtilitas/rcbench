@@ -168,7 +168,7 @@ gfx_rect_t rx_pick_row(unsigned row)
  */
 static bool row_free(unsigned row)
 {
-    if (!rxp_ui_editable()) {
+    if (rxp_map_locked() != NULL) {
         return false;
     }
     if (row == RX_PICK_REVERSE) {
@@ -217,8 +217,8 @@ rx_pick_act_t rx_pick_event(const touch_event_t *evt)
     }
     /* ARMED since the press: the row no longer takes it. */
     if (!row_free((unsigned)was)) {
-        if (!rxp_ui_editable()) {
-            ui_action_refused(TR(RXP_PICK_LOCKED));
+        if (rxp_map_locked() != NULL) {
+            ui_action_refused(rxp_map_locked());
         }
         return RX_PICK_TAKEN;
     }
@@ -245,18 +245,18 @@ void rx_pick_draw(gfx_canvas_t *c)
     char text[40];
     char name[8];
     const uint16_t now = rxp_map_get(t.k);
-    const bool editable = rxp_ui_editable();
+    const char *locked = rxp_map_locked();
 
     ui_choice_list(c, t.rect);
     rxp_out_name(t.k, name, sizeof(name));
-    if (editable) {
+    if (locked == NULL) {
         snprintf(text, sizeof(text), TR(RXP_PICK_TITLE), name);
     } else {
-        snprintf(text, sizeof(text), "%s", TR(RXP_PICK_LOCKED));
+        snprintf(text, sizeof(text), "%s", locked);
     }
     gfx_text(c, t.rect.x + PAD + 8, t.rect.y + PAD + 4, text,
              &gfx_font_10x20,
-             editable ? UI_TEXT_DIM : UI_WARN, 1);
+             locked == NULL ? UI_TEXT_DIM : UI_WARN, 1);
     for (unsigned k = 0; k < RX_PICK_ROWS; ++k) {
         const gfx_rect_t r = rx_pick_row(k);
         bool chosen = false;

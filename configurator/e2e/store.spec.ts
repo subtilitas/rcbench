@@ -10,6 +10,7 @@ import type { Page } from '@playwright/test';
 import type { Lang, Selection } from '../contract.ts';
 import { CATALOGUE, removalEffect } from '../src/core.ts';
 import { formatHash } from '../src/hash.ts';
+import { t } from '../src/i18n.ts';
 import { STORE_KEY, STORE_VERSION } from '../src/store.ts';
 import { SEL, expectSetup, hashOf, openHash, readSetup, selectionOf, stateOf } from './lib/setup.ts';
 import { expectQuiet, watchPage } from './lib/watch.ts';
@@ -236,12 +237,13 @@ for (const lang of ['en', 'de'] as Lang[]) {
       const seen = watchPage(page);
       await visit(page);
       // An id of another catalogue, a function every setup runs, a part with no tick, an unknown variant.
+      // The unknown variant token is one the parser rejects: the page names it like a link does.
       const base = CATALOGUE.functions.find((f) => f.needs.length === 0 && f.drives === undefined)!.id;
       await put(page, JSON.stringify({ v: 1, lang: other(lang), setup: `v=1&f=servo,gone,${base},supply&p=nopart,ina228&o=osoyoo,notoken` }));
       await visit(page);
       const want = selectionOf({ functions: ['servo', 'supply'], owned: ['ina228'], options: { connection: 'osoyoo' } });
       const shown = await expectSetup(page, want);
-      expect({ lang: shown.lang, hash: shown.hash, notices: shown.notices }).toEqual({ lang: other(lang), hash: hashOf(want, other(lang)), notices: [] });
+      expect({ lang: shown.lang, hash: shown.hash, notices: shown.notices }).toEqual({ lang: other(lang), hash: hashOf(want, other(lang)), notices: [{ kind: 'note', text: t(other(lang), 'badId', { x: 'notoken' }) }] });
 
       // No id of the catalogue at all: the base setup, in the stored language.
       await put(page, JSON.stringify({ v: 1, lang: other(lang), setup: 'v=1&f=gone&p=nopart' }));

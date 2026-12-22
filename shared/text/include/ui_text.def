@@ -226,8 +226,8 @@ UI_TEXT(BH_SAFE_MOVE, 0,
     "MOVE SERVO on the HITEC page drives the servo on the held programming port while the bench is SAFE. A press on ON, a tab change or the home tag ends it. STOP switches its supply off.",
     "SERVO BEWEGEN auf der HITEC-Seite steuert das Servo am belegten Programmier-Port, während der Prüfstand SAFE ist. Ein Druck auf EIN, ein Tab-Wechsel oder das Home-Feld beendet es. STOP schaltet seine Versorgung ab.")
 UI_TEXT(BH_SAFE_PROG, 0,
-    "A servo programmer, KST or HITEC, holds the programming port on the chip. It stays held after SERVO is left, and ARM is refused while it is. LEAVE on its page frees it.",
-    "Eine Servoprogrammierung, KST oder HITEC, belegt den Programmier-Port auf dem Chip. Er bleibt belegt, wenn SERVO verlassen wird, und ARM ist so lange gesperrt. VERLASSEN auf ihrer Seite gibt ihn frei.")
+    "A programmer, KST, HITEC, ESC or YGE, holds a pin: the programming port on the chip, or without a number an output or a servo node port. It stays held after its screen is left, and ARM is refused while it is. LEAVE or PIN BACK on its page frees it.",
+    "Eine Programmierung, KST, HITEC, ESC oder YGE, belegt einen Pin: den Programmier-Port auf dem Chip, ohne Nummer einen Ausgang oder einen Servo-Node-Port. Er bleibt belegt, wenn ihr Bildschirm verlassen wird, und ARM ist so lange gesperrt. VERLASSEN oder PIN ZURÜCK auf ihrer Seite gibt ihn frei.")
 UI_TEXT(BH_STOP, 0,
     "STOP is latched. Motor and servo outputs, the PD mini output and the programming ports' 5V are off. The panel withholds the heartbeat to the IOmcu. ARM and every ON are refused.",
     "STOP ist gesetzt. Motor- und Servoausgänge, der PD-mini-Ausgang und die 5V der Programmierports sind aus. Das Panel hält den Heartbeat zum IOmcu an. ARM und jedes Einschalten sind gesperrt.")
@@ -1697,8 +1697,23 @@ UI_TEXT(RXP_LIST_HEAD, 34,
     "PWM OUTPUTS FROM THE RECEIVER",
     "PWM-AUSGÄNGE VOM EMPFÄNGER")
 UI_TEXT(RXP_LIST_NONE, 50,
-    "None mapped. Map an output on OUTPUTS.",
-    "Keine zugeordnet. Ausgang auf OUTPUTS zuordnen.")
+    "None mapped. Map an output on the MAPPING tab.",
+    "Keine zugeordnet. Kanal unter ZUORDNEN wählen.")
+UI_TEXT(RXP_MAP_NONE, 28,
+    "%s <- NONE",
+    "%s <- KEINER")
+UI_TEXT(RXP_MAP_HINT, 70,
+    "Tap an output to choose its receiver channel.",
+    "Ausgang antippen und seinen Empfängerkanal wählen.")
+UI_TEXT(RXP_MAP_EMPTY, 70,
+    "No output is set to SERVO PWM.",
+    "Kein Ausgang steht auf SERVO PWM.")
+UI_TEXT(RXP_MAP_OPEN, 16,
+    "OPEN OUTPUTS",
+    "OUTPUTS ÖFFNEN")
+UI_TEXT(RXP_MAP_UNREAD, 70,
+    "The outputs are not read from the IOmcu.",
+    "Die Ausgänge sind nicht vom IOmcu gelesen.")
 UI_TEXT(RXP_LIST_ROW, 28,
     "%s <- CH%u %s",
     "%s <- CH%u %s")
@@ -1762,6 +1777,9 @@ UI_TEXT(RXP_PICK_REMOVE, 12,
 UI_TEXT(RXP_PICK_LOCKED, 34,
     "ARMED: MAP CHANGES IN SAFE ONLY",
     "ARMED: NUR IN SAFE ÄNDERN")
+UI_TEXT(RXP_PICK_ARMING, 34,
+    "ARMING: MAP CHANGES IN SAFE ONLY",
+    "ARMING: NUR IN SAFE ÄNDERN")
 UI_TEXT(RXP_SERVO_FED, 110,
     "%s is driven by the receiver pass-through. Switch it off first.",
     "%s wird von der Empfängerdurchleitung gesteuert. Erst ausschalten.")
@@ -1771,6 +1789,9 @@ UI_TEXT(AN_TAB_CHANNELS, 0,
 UI_TEXT(AN_TAB_RAW, 0,
     "RAW DATA",
     "ROHDATEN")
+UI_TEXT(AN_TAB_MAP, 0,
+    "MAPPING",
+    "ZUORDNEN")
 UI_TEXT(AN_LAST_FRAME, 68,
     "LAST FRAME",
     "LETZTER FRAME")
@@ -8387,9 +8408,6 @@ UI_TEXT(DEV_NAME_DNODE, 36,
 UI_TEXT(DEV_NAME_WS185, 36,
     "1.85 node",
     "1.85-Modul")
-UI_TEXT(DEV_NAME_C6147, 36,
-    "C6-1.47 node",
-    "C6-1.47-Modul")
 UI_TEXT(DEV_NAME_BAL, 36,
     "Balance node",
     "Auswuchtmodul")
@@ -11171,9 +11189,6 @@ UI_TEXT(UPD_DNODE_LINE, 0,
 UI_TEXT(UPD_WS185_LINE, 0,
     "1.85 node: %s. Release: %s.",
     "1.85-Modul: %s. Release: %s.")
-UI_TEXT(UPD_C6147_LINE, 0,
-    "C6-1.47 node: %s. Release: %s.",
-    "C6-1.47: %s. Release: %s.")
 UI_TEXT(UPD_NODE_PRESS, 0,
     "HOLD BOOT 1s ON THE NODE: %us",
     "BOOT AM MODUL 1s HALTEN: %us")
@@ -11186,9 +11201,6 @@ UI_TEXT(UPD_DNODE_HEAD, 0,
 UI_TEXT(UPD_WS185_HEAD, 0,
     "1.85 NODE FIRMWARE",
     "1.85-MODUL-FIRMWARE")
-UI_TEXT(UPD_C6147_HEAD, 0,
-    "C6-1.47 NODE FIRMWARE",
-    "C6-1.47-MODUL-FIRMWARE")
 UI_TEXT(UPD_PNODE_HOLD, 0,
     "HOLD 2s TO UPDATE THE POWER NODE",
     "2s HALTEN ZUM LEISTUNGSMODUL-UPDATE")
@@ -11388,9 +11400,6 @@ UI_TEXT(UPD_WIZ_N_DNODE, 0,
 UI_TEXT(UPD_WIZ_N_WS185, 0,
     "1.85 NODE",
     "1.85-MODUL")
-UI_TEXT(UPD_WIZ_N_C6147, 0,
-    "C6-1.47 NODE",
-    "C6-1.47-MODUL")
 UI_TEXT(UPD_WIZ_N_BAL, 0,
     "BALANCE NODE",
     "AUSWUCHTMODUL")
@@ -18450,10 +18459,10 @@ UI_DIAL_TEXT(DIAL_L_PULSE,
     "PULS")
 
 /* The touch nodes' screens (firmware/node/main/node_bui*.c, node_aface.c)
- * on the Waveshare ESP32-S3-Touch-LCD-1.85 and ESP32-C6-Touch-LCD-1.47:
- * the ANGLE home, its ZERO, the 6-step CALIBRATE, the SETUP rows, and the
- * cell and switch-off popups of either role.  test_node_bui holds every
- * string inside the glass where it is drawn, in both languages. */
+ * on the Waveshare ESP32-S3-Touch-LCD-1.85: the ANGLE home, its ZERO, the
+ * 6-step CALIBRATE, the SETUP rows, and the cell and switch-off popups of
+ * either role.  test_node_bui holds every string inside the glass where it is
+ * drawn, in both languages. */
 UI_DIAL_TEXT(DIAL_N_DEFLECTION,
     "DEFLECTION",
     "AUSSCHLAG")
@@ -18553,12 +18562,6 @@ UI_DIAL_TEXT(DIAL_N_FACE_LEFT_UP,
 UI_DIAL_TEXT(DIAL_N_FACE_RIGHT_UP,
     "RIGHT EDGE UP",
     "RECHTE KANTE OBEN")
-UI_DIAL_TEXT(DIAL_N_FACE_TOP_UP,
-    "TOP EDGE UP",
-    "OBERE KANTE OBEN")
-UI_DIAL_TEXT(DIAL_N_FACE_BOTTOM_UP,
-    "BOTTOM EDGE UP",
-    "UNTERE KANTE OBEN")
 UI_DIAL_TEXT(DIAL_N_HOLD_STILL,
     "HOLD STILL 2s",
     "2s STILL HALTEN")
@@ -18619,21 +18622,6 @@ UI_DIAL_TEXT(DIAL_N_ROW_AUTO_OFF,
 UI_DIAL_TEXT(DIAL_N_ROW_DIM,
     "DIM AFTER",
     "DIMMEN NACH")
-UI_DIAL_TEXT(DIAL_N_ROW_TURN,
-    "ORIENTATION",
-    "AUSRICHTUNG")
-UI_DIAL_TEXT(DIAL_N_TURN_NONE,
-    "PORTRAIT",
-    "HOCHFORMAT")
-UI_DIAL_TEXT(DIAL_N_TURN_LEFT,
-    "USB-C LEFT",
-    "USB-C LINKS")
-UI_DIAL_TEXT(DIAL_N_TURN_RIGHT,
-    "USB-C RIGHT",
-    "USB-C RECHTS")
-UI_DIAL_TEXT(DIAL_N_TURN_BOTTOM,
-    "USB-C BOTTOM",
-    "USB-C UNTEN")
 UI_DIAL_TEXT(DIAL_N_NONE,
     "NONE",
     "KEINE")
@@ -18719,9 +18707,6 @@ UI_DIAL_TEXT(DIAL_N_TILE_SCREEN,
 UI_DIAL_TEXT(DIAL_N_TILE_SCREEN_SUB,
     "DIM, AUTO OFF",
     "DIMMEN, AUTO-AUS")
-UI_DIAL_TEXT(DIAL_N_TILE_SCREEN_TURN,
-    "DIM, AUTO OFF, TURN",
-    "DIMMEN, AUTO-AUS, DREHEN")
 UI_DIAL_TEXT(DIAL_N_BOARD,
     "BOARD",
     "BOARD")

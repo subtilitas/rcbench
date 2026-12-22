@@ -55,17 +55,14 @@ test('the K518 hint names its BOOT key, the cable and the plug orientation; the 
   assert.match(strings('cn_node-srv')[0], /XT60.*BOOT \(IO0\)/s);
 });
 
-test('the C6-1.47 hint names its socket, its BOOT key (GPIO9) and its RST key; Done names both roles, the 1.85 node too', () => {
-  assert.match(strings('cn_node-c6147')[0], /USB-C.*BOOT \(GPIO9\).*RST/s);
-  assert.match(strings('cn_node-c6147')[1], /USB-C.*BOOT \(GPIO9\).*RST/s);
-  assert.equal(nextKey('node-c6147', true), 'nx_node-c6147');
-  assert.equal(nextKey('node-c6147', false), 'nx_node-c6147');
-  assert.match(strings('nx_node-c6147')[0], /stays bound.*never bound: bind it.*ANGLE NODE.*POWER NODE/s);
-  assert.match(strings('nx_node-c6147')[1], /bleibt gebunden.*ANGLE NODE.*POWER NODE/s);
+test('Done names both roles of the 1.85 node', () => {
   assert.match(strings('nx_node-ws185')[0], /stays bound.*never bound: bind it.*ANGLE NODE.*POWER NODE/s);
   assert.match(strings('nx_node-ws185')[1], /bleibt gebunden.*ANGLE NODE.*POWER NODE/s);
-  assert.equal(t('en', 'b_node-c6147'), 'C6-1.47 node: Waveshare ESP32-C6-Touch-LCD-1.47');
-  assert.equal(t('de', 'b_node-c6147'), 'C6-1.47-Modul: Waveshare ESP32-C6-Touch-LCD-1.47');
+});
+
+test('the discontinued C6-1.47 node has a name for the board check and no other text', () => {
+  assert.deepEqual(instStrings('n_node-c6147'), ['C6-1.47 node (discontinued)', 'C6-1.47-Modul (eingestellt)']);
+  for (const k of ['b_', 'cn_', 'nx_']) assert.equal(hasKey(`${k}node-c6147`), false, k);
 });
 
 test('the start language follows the browser', () => {

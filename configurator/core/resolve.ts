@@ -23,15 +23,14 @@ export const OPTION_VALUES: { readonly [K in OptionKey]: ReadonlyArray<Options[K
   stickBeep: Object.freeze(['tap', 'ina3221'] as const),
   servoPort: Object.freeze(['outputs', 'prog'] as const),
   inaSource: Object.freeze(['wired', 'node'] as const),
-  pnodeBoard: Object.freeze(['c6zero', 'es3c28p', 'ws185', 'c6147'] as const),
-  anodeBoard: Object.freeze(['ws185a', 'c6147a'] as const),
+  pnodeBoard: Object.freeze(['c6zero', 'es3c28p', 'ws185'] as const),
 });
 
 /** Pictures of one part that one set of options shows, at most. */
 export const PICTURES_MAX = 2;
 
 export const OPTION_KEYS: ReadonlyArray<OptionKey> = Object.freeze(
-  ['connection', 'ina228Board', 'escPower', 'servoPower', 'stickBeep', 'servoPort', 'inaSource', 'pnodeBoard', 'anodeBoard'] as const,
+  ['connection', 'ina228Board', 'escPower', 'servoPower', 'stickBeep', 'servoPort', 'inaSource', 'pnodeBoard'] as const,
 );
 
 export const DEFAULT_OPTIONS: Options = Object.freeze({
@@ -43,7 +42,6 @@ export const DEFAULT_OPTIONS: Options = Object.freeze({
   servoPort: 'outputs',
   inaSource: 'wired',
   pnodeBoard: 'c6zero',
-  anodeBoard: 'ws185a',
 });
 
 /**
@@ -53,7 +51,7 @@ export const DEFAULT_OPTIONS: Options = Object.freeze({
  * PD mini feeds an ESC: ESC STICK programming reads it. The pin of the servo
  * signal follows the function that programs a servo. The INA228 source is a
  * choice while an INA228 is in the setup; the board of the power node while a
- * power node is, and the board of the angle node while an angle node is.
+ * power node is.
  */
 const OPTION_WHEN: { readonly [K in OptionKey]: Cond | null | false } = {
   connection: null,
@@ -64,7 +62,6 @@ const OPTION_WHEN: { readonly [K in OptionKey]: Cond | null | false } = {
   servoPort: false,
   inaSource: { has: 'ina228' },
   pnodeBoard: { has: 'pnode' },
-  anodeBoard: { has: 'anode' },
 };
 
 /** A printable form of a selection entry that is not a known id. */
@@ -139,7 +136,6 @@ export function resolve(catalogue: Catalogue, selection: Selection): Setup {
     servoPort: null,
     inaSource: null,
     pnodeBoard: null,
-    anodeBoard: null,
   };
   for (const fn of catalogue.functions) {
     if (!chosen.has(fn.id) || !fn.forces) continue;

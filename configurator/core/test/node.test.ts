@@ -1,5 +1,5 @@
-// The power node and the angle node: the INA228 source, the 4 boards of the
-// power node, the 2 boards of the angle node, their wires, checks and rows.
+// The power node and the angle node: the INA228 source, the 3 boards of the
+// power node, the board of the angle node, their wires, checks and rows.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -10,7 +10,7 @@ import { CATALOGUE, DEFAULT_OPTIONS, resolve } from '../index.ts';
 import { groups, removalEffect } from '../groups.ts';
 import { FUNCTION_HELP } from '../help.ts';
 
-const BOARDS = ['c6zero', 'es3c28p', 'ws185', 'c6147'] as const;
+const BOARDS = ['c6zero', 'es3c28p', 'ws185'] as const;
 
 function select(functions: string[] = [], owned: string[] = [], options: Partial<Options> = {}): Selection {
   return { functions, owned, options: { ...DEFAULT_OPTIONS, ...options } };
@@ -59,7 +59,6 @@ test('the wires of each board of the power node, with the MATEK board and with t
     c6zero: { matek: [67, 68, 69, 70], xt90: [67, 68, 69, 71] },
     es3c28p: { matek: [72, 73, 74, 75, 77], xt90: [72, 73, 74, 76, 77] },
     ws185: { matek: [79, 80, 81], xt90: [79, 80, 81, 82] },
-    c6147: { matek: [83, 84, 85], xt90: [83, 84, 85, 86] },
   };
   for (const board of BOARDS) {
     for (const ina228Board of ['matek', 'xt90'] as const) {
@@ -101,16 +100,14 @@ test('the display node takes the input of its buck converter from the pack befor
   assert.ok(checks(bare).includes('node-display-power'));
 });
 
-test('the round node and the C6-1.47 node: no 5V wire for the MATEK board, an unknown instead', () => {
-  for (const board of ['ws185', 'c6147'] as const) {
-    const matek = resolve(CATALOGUE, select(['escpow'], [], { inaSource: 'node', pnodeBoard: board }));
-    assert.ok(matek.unknown.some((u) => u.id === 'node-matek-supply'), board);
-    assert.ok(!matek.wires.some((w) => w.b === 'ina228.V5'));
-    const xt90 = resolve(CATALOGUE, select(['escpow'], [], { inaSource: 'node', pnodeBoard: board, ina228Board: 'xt90' }));
-    assert.ok(!xt90.unknown.some((u) => u.id === 'node-matek-supply'), board);
-    assert.ok(xt90.wires.some((w) => w.b === 'ina228.V3' && w.a.startsWith('pnode.')));
-    assert.ok(xt90.unknown.some((u) => u.id === 'node-xt90-shunt'));
-  }
+test('the round node: no 5V wire for the MATEK board, an unknown instead', () => {
+  const round = resolve(CATALOGUE, select(['escpow'], [], { inaSource: 'node', pnodeBoard: 'ws185' }));
+  assert.ok(round.unknown.some((u) => u.id === 'node-matek-supply'));
+  assert.ok(!round.wires.some((w) => w.b === 'ina228.V5'));
+  const xt90 = resolve(CATALOGUE, select(['escpow'], [], { inaSource: 'node', pnodeBoard: 'ws185', ina228Board: 'xt90' }));
+  assert.ok(!xt90.unknown.some((u) => u.id === 'node-matek-supply'));
+  assert.ok(xt90.wires.some((w) => w.b === 'ina228.V3' && w.a.startsWith('pnode.')));
+  assert.ok(xt90.unknown.some((u) => u.id === 'node-xt90-shunt'));
   for (const board of ['c6zero', 'es3c28p'] as const) {
     const matek = resolve(CATALOGUE, select(['escpow'], [], { inaSource: 'node', pnodeBoard: board }));
     assert.ok(matek.wires.some((w) => w.b === 'ina228.V5' && w.net === 'node_5v'), board);
@@ -123,7 +120,6 @@ test('each board states its image, its bus and, where the docs do, its ground ru
     c6zero: ['node-image-c6zero', 'node-c6zero-bus', 'node-c6zero-power', 'node-ground', 'node-cd42'],
     es3c28p: ['node-image-display', 'node-display-bus', 'node-display-socket', 'node-ground', 'node-display-power'],
     ws185: ['node-image-round', 'node-round-bus', 'node-ground-round'],
-    c6147: ['node-image-c6147', 'node-c6147-bus', 'node-ground-round', 'node-role-c6147'],
   };
   for (const board of BOARDS) {
     const got = checks(resolve(CATALOGUE, select(['escpow'], [], { inaSource: 'node', pnodeBoard: board })));
@@ -133,7 +129,7 @@ test('each board states its image, its bus and, where the docs do, its ground ru
     for (const id of others) assert.ok(!got.includes(id), `${board} has ${id}`);
   }
   for (const [id, name] of [['node-image-c6zero', 'rcbench-node-pwr'], ['node-image-display', 'rcbench-node-display'],
-    ['node-image-round', 'rcbench-node-ws185'], ['node-image-c6147', 'rcbench-node-c6147']] as const) {
+    ['node-image-round', 'rcbench-node-ws185']] as const) {
     const text = CATALOGUE.checks.find((c) => c.id === id)!.text;
     for (const lang of ['en', 'de'] as const) {
       assert.match(text[lang], new RegExp(`${name}-merged-`));
@@ -175,18 +171,15 @@ test('the power node has a row to buy for every board, with maker and name from 
   assert.deepEqual(rows('c6zero').map((r) => r.qty ?? 1), [1, 1, 1, 2, 1, 2]);
   assert.deepEqual(rows('es3c28p').map((r) => [r.maker, r.order.en]), [['LCDWIKI', 'ES3C28P'], [null, '5V buck converter'], [null, 'USB-C pigtail']]);
   assert.deepEqual(rows('ws185').map((r) => [r.maker, r.order.en]), [['Waveshare', 'ESP32-S3-Touch-LCD-1.85'], [null, 'LiPo cell, 1S, type 102540']]);
-  assert.deepEqual(rows('c6147').map((r) => [r.maker, r.order.en]), [['Waveshare', 'ESP32-C6-Touch-LCD-1.47'], [null, 'LiPo cell, 1S, type 601040']]);
   assert.match(rows('es3c28p')[0]!.check.en, /Hosyond/);
-  assert.ok(rows('c6147')[0]!.page?.startsWith('https://github.com/waveshareteam/'));
 });
 
-test('the angle node: a function with its own group, a selectable part, no wire to the bench, 2 boards', () => {
+test('the angle node: a function with its own group, a selectable part, no wire to the bench, 1 board', () => {
   const fn = CATALOGUE.functions.find((f) => f.id === 'anglenode')!;
   assert.deepEqual([fn.group, fn.needs, fn.drives, fn.forces], ['servo', ['anode'], 'servo', undefined]);
   assert.ok(FUNCTION_HELP['anglenode']);
   const group = groups(CATALOGUE).find((g) => g.functions.includes('anglenode'))!;
-  assert.deepEqual([group.parts, group.functions, group.variants.map((v) => [v.part, v.option, v.values])],
-    [['anode'], ['anglenode'], [['anode', 'anodeBoard', ['ws185a', 'c6147a']]]]);
+  assert.deepEqual([group.parts, group.functions, group.variants], [['anode'], ['anglenode'], []]);
 
   const setup = resolve(CATALOGUE, select(['anglenode']));
   assert.deepEqual(ids(setup).filter((id) => ['anode', 'as5600', 'servo'].includes(id)), ['servo', 'anode']);
@@ -194,31 +187,22 @@ test('the angle node: a function with its own group, a selectable part, no wire 
   assert.equal(setup.functions.find((f) => f.fn.id === 'angle')!.enabled, false);
   assert.ok(!setup.wires.some((w) => w.a.startsWith('anode.') || w.b?.startsWith('anode.')));
   assert.ok(!ids(setup).includes('pull'));
-  assert.equal(option(setup, 'anodeBoard').visible, true);
   assert.deepEqual(wires(setup), wires(resolve(CATALOGUE, select(['servo']))));
   // The AS5600 function is unchanged.
   assert.deepEqual(wires(resolve(CATALOGUE, select(['angle']))).filter((n) => n >= 33 && n <= 40), [33, 34, 35, 36, 37, 38, 39, 40]);
 
   const node = CATALOGUE.parts.find((p) => p.id === 'anode')!;
-  const rows = (board: Options['anodeBoard']) => buyRows(node, { ...DEFAULT_OPTIONS, anodeBoard: board }).map((r) => r.order.en);
-  assert.deepEqual(rows('ws185a'), ['ESP32-S3-Touch-LCD-1.85', 'LiPo cell, 1S, type 102540', 'Case lcd185_case, 3D print', 'Clip lcd185_clip, 3D print', 'Calibration plate lcd185_cal_plate, 3D print']);
-  assert.deepEqual(rows('c6147a'), ['ESP32-C6-Touch-LCD-1.47', 'LiPo cell, 1S, type 601040', 'Case c6lcd147_case, 3D print', 'Clip c6lcd147_clip, 3D print', 'Calibration plate c6lcd147_cal_plate, 3D print']);
-  for (const board of ['ws185a', 'c6147a'] as const) {
-    const got = checks(resolve(CATALOGUE, select(['anglenode'], [], { anodeBoard: board })));
-    for (const id of ['node-angle-bind', 'node-angle-mount', 'node-angle-calibrate']) assert.ok(got.includes(id), id);
-  }
-  assert.ok(checks(resolve(CATALOGUE, select(['anglenode'], [], { anodeBoard: 'ws185a' }))).includes('node-angle-role'));
-  assert.ok(checks(resolve(CATALOGUE, select(['anglenode'], [], { anodeBoard: 'c6147a' }))).includes('node-angle-c6147'));
-  assert.ok(resolve(CATALOGUE, select(['anglenode'], [], { anodeBoard: 'c6147a' })).unknown.some((u) => u.id === 'node-angle-qmi'));
+  assert.deepEqual(buyRows(node, DEFAULT_OPTIONS).map((r) => r.order.en), ['ESP32-S3-Touch-LCD-1.85', 'LiPo cell, 1S, type 102540', 'Case lcd185_case, 3D print', 'Clip lcd185_clip, 3D print', 'Calibration plate lcd185_cal_plate, 3D print']);
+  for (const id of ['node-angle-bind', 'node-angle-mount', 'node-angle-calibrate', 'node-angle-role']) assert.ok(checks(setup).includes(id), id);
 });
 
 test('the power node and the angle node are 2 parts: both boards can stand in one setup', () => {
-  const setup = resolve(CATALOGUE, select(['escpow', 'anglenode'], [], { inaSource: 'node', pnodeBoard: 'ws185', anodeBoard: 'ws185a' }));
+  const setup = resolve(CATALOGUE, select(['escpow', 'anglenode'], [], { inaSource: 'node', pnodeBoard: 'ws185' }));
   assert.ok(ids(setup).includes('pnode') && ids(setup).includes('anode'));
 });
 
 test('values of the node options outside the type fall back to the default', () => {
-  const setup = resolve(CATALOGUE, { functions: ['escpow'], owned: [], options: { inaSource: 'bus', pnodeBoard: 'esp32', anodeBoard: 'c6zero' } } as unknown as Selection);
-  assert.deepEqual(setup.options.slice(-3).map((o) => o.value), ['wired', 'c6zero', 'ws185a']);
-  assert.deepEqual(setup.ignored, ['bus', 'c6zero', 'esp32']);
+  const setup = resolve(CATALOGUE, { functions: ['escpow'], owned: [], options: { inaSource: 'bus', pnodeBoard: 'c6147' } } as unknown as Selection);
+  assert.deepEqual(setup.options.slice(-2).map((o) => o.value), ['wired', 'c6zero']);
+  assert.deepEqual(setup.ignored, ['bus', 'c6147']);
 });

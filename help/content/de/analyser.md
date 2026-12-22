@@ -42,6 +42,19 @@ PPM trägt alle Kanäle auf einer Leitung und hat kein Failsafe-Flag: Die Zeile 
 
 ![Die Seite RECEIVER mit AUTO auf dem gefundenen Bus](view:analyser-auto-found)
 
+## Ausgänge wählen
+
+![Der Reiter ZUORDNEN mit vier Servoausgängen](view:analyser-map)
+
+DURCHLEITUNG gibt Empfängerkanäle an die Servo-PWM-Ausgänge, die du auf dem Reiter ZUORDNEN wählst. Jeder Servo-PWM-Ausgang hat ein Feld mit dem Kanal, dem er folgt, `GPIO 0 <- CH1`, oder `KEINER`.
+
+1. Tippe einen Ausgang an.
+2. Tippe in seiner Liste K 1 bis K 16 an. UMKEHREN dreht die Richtung um, ENTFERNEN nimmt den Kanal weg.
+
+![Die Liste eines Ausgangs](view:analyser-map-list)
+
+Die Wahl bleibt nach einem Neustart erhalten. Bei ARMED lässt sie sich nicht ändern: Schalte erst auf SAFE. Zeigt der Reiter `Kein Ausgang steht auf SERVO PWM.`, tippe OUTPUTS ÖFFNEN an und belege dort zuerst den Ausgang des Servos.
+
 ## Servoversorgung
 
 ![Die Servoversorgung an, der Prüfstand ARMED von RECEIVER aus](view:analyser-sup-on-armed-raw-rbmod)
@@ -125,7 +138,7 @@ ROHDATEN zeigt den neuesten Frame, den das Panel hält, als hexadezimale Bytes, 
 - PARITY, FRAMING, LOST und DROPPED, die Teile von LEITUNG: PARITY zählt Bytes mit falschem Paritätsbit, FRAMING Bytes mit niedrigem Stoppbit, LOST Verluste auf der Leitung (ein Ereignis, kein Byte) und DROPPED Records, die der IOmcu nicht halten konnte.
 - BYTES und BURSTS, was die Leitung empfangen hat.
 
-Jeder Zähler hält bei 65535 an, außer BYTES, und zeigt `---`, solange die Leitung nicht hört. Mit KANÄLE und ROHDATEN wechselst du die linke Ansicht.
+Jeder Zähler hält bei 65535 an, außer BYTES, und zeigt `---`, solange die Leitung nicht hört. Mit KANÄLE, ROHDATEN und ZUORDNEN wechselst du die linke Ansicht.
 
 Bei PPM listet ROHDATEN Breiten statt Bytes: den Sync-Slot, die Mark und ihre Polarität (positiv, wenn die Mark hoch ist), danach einen Eintrag je Slot, `CH01 1500us`, 8 je Spalte. Die Zeile unter der Liste nennt die Kanalzahl und die Framelänge, `16 Kanäle, Frame 30000us`. Die Decoderzeile zeigt RESYNC und BAD SLOT.
 

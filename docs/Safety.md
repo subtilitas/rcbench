@@ -1381,7 +1381,9 @@ The rule:
   current limit is the hard ceiling. The rbmod carrier's fixed 5V has no
   current reading: MOVE SERVO is refused there.
 - The band's arm chip reads `SAFE MOVE` in amber on every screen while MOVE
-  SERVO is on, `SAFE PROG n` while the port is held (`ui_band_safe_drives()`).
+  SERVO is on, `SAFE PROG n` while a KST, HITEC, YGE or ESC wire session holds
+  a programming port, `SAFE PROG` while it holds another pin or a port of the
+  servo node (`ui_band_safe_drives()`, `prog_hold.h`).
 - The knob moves nothing while MOVE SERVO is on: the `-`/`+` keys and the
   keypad edit the position, the knob rule of a SAFE bench stays.
 - FIND STOP runs inside MOVE SERVO's loop and its consent: it drives the

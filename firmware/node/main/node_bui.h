@@ -15,12 +15,11 @@
  * for the next rows.
  *
  * Every screen with a way back has BACK as the first button of the strip,
- * the bottom left (96px of the display node's foot row on the C6-1.47's
- * 172px, 78px on the round 1.85), and its words and colours are the display
- * node's: BACK, PAGE n, SAVE, AGAIN, OK; a grey key face, SAVE and OK on
- * the blue of the choice in force, amber for a refusal (nui_color()).
- * Every target is 56px (the round 1.85) or 70px (the C6-1.47) high or
- * more, over the 48px of the display node and the servo node.
+ * the bottom left (78px on the round 1.85), and its words and colours are
+ * the display node's: BACK, PAGE n, SAVE, AGAIN, OK; a grey key face, SAVE and
+ * OK on the blue of the choice in force, amber for a refusal (nui_color()).
+ * Every target is 56px high or more on the round 1.85, over the 48px of the
+ * display node and the servo node.
  *
  * The boot screen.  After every power-on and restart it shows for
  * NB_BOOT_MS (10s): `rcbench`, the role (`POWER NODE`, `ANGLE NODE`), the
@@ -39,23 +38,21 @@
  *
  * SETUP.  The hub's tiles: NODE (ROLE, NAME), SENSOR (INA228 ADDRESS,
  * SHUNT, INA228 RANGE), LIGHT and I2C SCAN in the POWER role; NODE, MOUNT
- * (NODE AXIS, LENGTH, ARC SCALE), SCREEN (DIM AFTER, AUTO OFF, and
- * ORIENTATION where the screen turns, nb_turns()) and CALIBRATE in the
- * ANGLE role; NODE in another.  A category's list has a row per setting,
- * the value at the right; a tap opens the row's popup list (ROLE, INA228
- * ADDRESS AUTO or 0x40 to 0x4F, INA228 RANGE, LIGHT, NODE AXIS, ARC SCALE,
- * DIM AFTER, AUTO OFF, ORIENTATION), its keypad (SHUNT 50 to 10,000µΩ,
- * LENGTH 0 or 10 to 500mm; OK refuses a value outside and shows the range
- * in amber) or its keyboard (NAME: A to Z, 0 to 9, "-", "_", "." and
- * SPACE, 16 characters, spaces at either end dropped).  SAVE on the hub and
- * on every list stores what differs (NRF_ACT_SAVE), SAVED when nothing
- * does.  BACK goes back one screen: a popup, a keypad or a keyboard to its
- * list, a list to the hub, I2C SCAN and CALIBRATE to the hub; from the hub
- * with changes UNSAVED CHANGES asks STAY, DISCARD (NRF_ACT_LEAVE) or SAVE,
- * without changes the hub leaves SETUP (NRF_ACT_LEAVE).  NB_IDLE_MS (60s)
- * without a tap, CALIBRATE aside, leaves SETUP without saving
- * (NRF_ACT_LEAVE); a link that comes or goes does not.  I2C SCAN runs the
- * scan (NRF_ACT_SCAN) on opening and on AGAIN.
+ * (NODE AXIS, LENGTH, ARC SCALE), SCREEN (DIM AFTER, AUTO OFF)
+ * and CALIBRATE in the ANGLE role; NODE in another.  A category's list has a
+ * row per setting, the value at the right; a tap opens the row's popup list
+ * (ROLE, INA228 ADDRESS AUTO or 0x40 to 0x4F, INA228 RANGE, LIGHT, NODE AXIS,
+ * ARC SCALE, DIM AFTER, AUTO OFF), its keypad (SHUNT 50 to 10,000µΩ, LENGTH 0
+ * or 10 to 500mm; OK refuses a value outside and shows the range in amber) or
+ * its keyboard (NAME: A to Z, 0 to 9, "-", "_", "." and SPACE, 16 characters,
+ * spaces at either end dropped).  SAVE on the hub and on every list stores
+ * what differs (NRF_ACT_SAVE), SAVED when nothing does.  BACK goes back one
+ * screen: a popup, a keypad or a keyboard to its list, a list to the hub, I2C
+ * SCAN and CALIBRATE to the hub; from the hub with changes UNSAVED CHANGES
+ * asks STAY, DISCARD (NRF_ACT_LEAVE) or SAVE, without changes the hub leaves
+ * SETUP (NRF_ACT_LEAVE).  NB_IDLE_MS (60s) without a tap, CALIBRATE aside,
+ * leaves SETUP without saving (NRF_ACT_LEAVE); a link that comes or goes does
+ * not.  I2C SCAN runs the scan (NRF_ACT_SCAN) on opening and on AGAIN.
  *
  * CALIBRATE.  Six step screens: STEP n / 6, the face to put up, a bar of
  * the 2s held still, the spread; a face taken shows its |g| and NEXT
@@ -114,7 +111,7 @@ typedef enum {
     NB_T_LIGHT,    /**< LIGHT */
     NB_T_SCAN,     /**< I2C SCAN */
     NB_T_MOUNT,    /**< NODE AXIS, LENGTH, ARC SCALE */
-    NB_T_SCREEN,   /**< DIM AFTER, AUTO OFF, ORIENTATION */
+    NB_T_SCREEN,   /**< DIM AFTER, AUTO OFF */
     NB_T_CAL,      /**< CALIBRATE */
     NB_T_N
 } nb_tile_t;
@@ -140,10 +137,6 @@ typedef enum {
 #define NB_A_DISCARD  17u /**< UNSAVED CHANGES: DISCARD */
 #define NB_A_OFF      18u /**< the power popup's OFF */
 #define NB_A_KEEP     19u /**< the power popup's KEEP ON */
-#define NB_A_MINUS    20u /**< the C6-1.47's -: value or character down */
-#define NB_A_PLUS     21u /**< the C6-1.47's +: value or character up */
-#define NB_A_LEFT     22u /**< the C6-1.47's <: NAME's cursor left */
-#define NB_A_RIGHT    23u /**< the C6-1.47's >: NAME's cursor right */
 #define NB_A_TILE     0x100u /**< + nb_tile_t */
 #define NB_A_ROW      0x200u /**< + the row's index */
 #define NB_A_OPT      0x300u /**< + the choice's index */
@@ -178,7 +171,6 @@ typedef struct {
     uint8_t    role_edit;  /**< ROLE's value in SETUP */
     uint8_t    roles[NRF_ROLES]; /**< the roles ROLE offers */
     uint8_t    n_roles;    /**< their count */
-    bool       turns;      /**< the screen turns: SCREEN has ORIENTATION */
     uint32_t   t_start;    /**< the boot screen's start, ms */
     uint32_t   t_input;    /**< SETUP's last tap, ms */
     nst_vals_t vals;       /**< the values in force */
@@ -191,8 +183,6 @@ typedef struct {
     uint8_t    ptop;       /**< the popup's first choice shown: a page's start */
     char       buf[RCNODE_UNAME_MAX + 1u]; /**< keypad's or keyboard's text */
     uint8_t    kpage;      /**< the keyboard's page */
-    uint8_t    cur;        /**< the C6-1.47's NAME cursor, 0 to
-                                RCNODE_UNAME_MAX - 1 */
     bool       bad;        /**< the keypad's OK was refused */
     nscan_t    scan;       /**< the last scan */
     uint8_t    stop;       /**< I2C SCAN's first row shown: a page's start */
@@ -221,13 +211,6 @@ void nb_init(nb_t *s, const nst_vals_t *vals, uint8_t role, uint8_t offered,
              uint32_t now_ms);
 
 /**
- * @brief Whether the board's screen turns: SCREEN offers ORIENTATION.
- * @param s  the state; NULL does nothing
- * @param on the screen turns
- */
-void nb_turns(nb_t *s, bool on);
-
-/**
  * @brief Keep the hinge's band the ANGLE home shows: a band changes only
  *        when the quality q passes its threshold by NB_HINGE_HYST, so a
  *        q that wanders across 0.87g or 0.50g holds the band.  Call it
@@ -236,34 +219,6 @@ void nb_turns(nb_t *s, bool on);
  * @param l the readings; no sensor keeps the band
  */
 void nb_hinge(nb_t *s, const nb_live_t *l);
-
-/**
- * @brief The frame the screens are built for, where the board's screen
- *        turns (the C6-1.47: NUI_GEO_PORT or NUI_GEO_LAND).
- * @param s   the state; NULL does nothing
- * @param geo nui_geo_t
- */
-void nb_frame(nb_t *s, uint8_t geo);
-
-/**
- * @brief Whether the screen on show is drawn turned when ORIENTATION
- *        turns the screen: the boot screen, the home and CALIBRATE.
- *        SETUP's hub, its lists, popups and keys draw unturned.
- * @param s the state
- * @return true when it turns
- */
-bool nb_turnable(const nb_t *s);
-
-/**
- * @brief The turn the screen on show draws in: ORIENTATION in force on
- *        the boot screen and the home; on CALIBRATE the turn held at its
- *        start (naf_cal_t's turn), so its steps' names, its frame and its
- *        targets stay for the whole run; NST_TURN_NONE elsewhere and
- *        where the screen does not turn (nb_turns()).
- * @param s the state; NULL reads as NST_TURN_NONE
- * @return NST_TURN_*
- */
-uint8_t nb_turn(const nb_t *s);
 
 /**
  * @brief The values in force as the store holds them now; while SETUP is

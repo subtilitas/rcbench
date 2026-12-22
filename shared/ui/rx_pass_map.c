@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "analyser_pass.h"
 #include "link_pages.h"
 #include "outputs.h"
 #include "outputs_screen.h"
@@ -80,7 +81,13 @@ static void post_all(void)
     rx_pass_map_post(m);
 }
 
-bool rxp_map_set(unsigned k, uint16_t entry)
+/**
+ * @brief Keeps and posts an entry on a SAFE bench.
+ * @param k     The channel.
+ * @param entry The entry.
+ * @return true when it is the channel's now.
+ */
+static bool store(unsigned k, uint16_t entry)
 {
     if (k >= ENTRIES || !entry_ok(entry) || !rxp_ui_editable()) {
         return false;
@@ -95,6 +102,11 @@ bool rxp_map_set(unsigned k, uint16_t entry)
     rx_pass_map_set(k, entry);
     ++s_map_rev;
     return true;
+}
+
+bool rxp_map_set(unsigned k, uint16_t entry)
+{
+    return rxp_map_locked() == NULL && store(k, entry);
 }
 
 void rxp_map_settings_changed(setting_id_t id)
@@ -161,7 +173,7 @@ unsigned rxp_map_prune(const outbind_t *b)
         }
     }
     for (unsigned k = 0u; k < ENTRIES; ++k) {
-        if (!takes[k] && rxp_map_get(k) != 0u && rxp_map_set(k, 0u)) {
+        if (!takes[k] && rxp_map_get(k) != 0u && store(k, 0u)) {
             if (dropped == 0u) {
                 (void)snprintf(first, sizeof(first), "OUT%02u", (k + 1u) % 100u);
             }
@@ -312,6 +324,14 @@ bool rxp_ui_active(void)
 bool rxp_ui_editable(void)
 {
     return !s_feed.armed;
+}
+
+const char *rxp_map_locked(void)
+{
+    if (!rxp_ui_editable()) {
+        return TR(RXP_PICK_LOCKED);
+    }
+    return analyser_pass_arming() ? TR(RXP_PICK_ARMING) : NULL;
 }
 
 const char *rxp_servo_refusal(void)

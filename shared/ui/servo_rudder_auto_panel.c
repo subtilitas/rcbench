@@ -1027,8 +1027,7 @@ const char *rauto_line(int i, char *buf, size_t n)
                 file_name(t, sizeof(t));
             }
             if (r->return_cut) {
-                const size_t k = strlen(t);
-                snprintf(t + k, sizeof(t) - k, ", %s", TR(SV_LIM_CUT));
+                snprintf(t + strlen(t), sizeof(t) - strlen(t), ", %s", TR(SV_LIM_CUT));
             }
             uint16_t prof[2];
             if (servo_rauto_widen(r, prof)) {

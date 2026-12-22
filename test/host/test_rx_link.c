@@ -15,6 +15,7 @@
 
 #include "rx_link_rig.h"
 
+#include "instruments_spots.h"
 #include "rxbus_auto.h"
 
 #define fresh() rig_fresh(RXBUS_SBUS)
@@ -1006,7 +1007,7 @@ TEST_CASE(a_frame_of_any_length_and_any_bus_leaves_the_screen_drawing)
      * view's 72, on the CHANNELS pane and on RAW DATA, for every bus. */
     for (unsigned pane = 0; pane < 2u; ++pane) {
         if (pane == 1u) {
-            tap(250, 30);   /* the RAW DATA tab */
+            tap(AN_TAB_X(1), IN_TAB_Y);   /* the RAW DATA tab */
         }
         for (unsigned bus = 0; bus < (unsigned)RXBUS_COUNT; ++bus) {
             for (unsigned n = 0; n <= 16u; n += 4u) {
@@ -1030,6 +1031,36 @@ TEST_CASE(a_frame_of_any_length_and_any_bus_leaves_the_screen_drawing)
         }
     }
     CHECK_EQ(RXBUS_RAW_MAX, 72u);
+    {
+        /* RAW DATA is the pane drawn: other bytes, the same channels, change
+         * the left card. */
+        static gfx_color_t was[1024 * 600];
+        rx_link_feed_t f;
+        unsigned diff = 0u;
+
+        memset(&f, 0, sizeof(f));
+        f.status = RX_LINK_S_RUN;
+        f.bus = (uint8_t)RXBUS_SBUS;
+        f.have = true;
+        f.frame.n = 16u;
+        f.raw_len = 25u;
+        f.gen = ++gen;
+        f.now_ms = 1000u + gen;
+        analyser_screen_feed(&f);
+        g_scr->render(&cv, 0);
+        memcpy(was, fbuf, sizeof(was));
+        memset(f.raw, 0x5A, sizeof(f.raw));
+        f.gen = ++gen;
+        f.now_ms = 1000u + gen;
+        analyser_screen_feed(&f);
+        g_scr->render(&cv, 0);
+        for (int y = AN_CARD_Y; y < IN_CARD_B; ++y) {
+            for (int x = 0; x < AN_RCARD_X - 8; ++x) {
+                diff += was[y * 1024 + x] != fbuf[y * 1024 + x] ? 1u : 0u;
+            }
+        }
+        CHECK(diff > 0u);
+    }
 }
 
 TEST_CASE(an_on_after_a_stop_on_the_same_port_and_bus_reopens_the_line)

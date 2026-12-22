@@ -21,9 +21,9 @@
  *   1.85 node     rcbench-node-ws185-VERSION.bin, the node on the
  *                 Waveshare ESP32-S3-Touch-LCD-1.85 in either of its
  *                 roles, power or angle
- *   C6-1.47 node  rcbench-node-c6147-VERSION.bin, the node on the
- *                 Waveshare ESP32-C6-Touch-LCD-1.47 in either of its
- *                 roles, angle or power
+ *
+ * No image is for the discontinued Waveshare ESP32-C6-Touch-LCD-1.47: a node
+ * on it (RCNODE_BOARD_C6147, BLEOTA_KIND_NODE_C6147) is offered none.
  *
  * The power node's row sends the image of the board the node's INFO names
  * (devimg_pnode_image()), and only after devimg_fits() holds the image's
@@ -78,9 +78,9 @@ typedef enum {
                            over Bluetooth LE */
     DEVIMG_NODE_WS185, /**< the node on the Waveshare
                             ESP32-S3-Touch-LCD-1.85, over Bluetooth LE */
-    DEVIMG_NODE_C6147, /**< the node on the Waveshare
-                            ESP32-C6-Touch-LCD-1.47, over Bluetooth LE */
-    DEVIMG_COUNT,  /**< the count */
+    DEVIMG_COUNT,  /**< the count: 7, BLEOTA_KIND_NODE_C6147, a reserved
+                        kind.  The next image takes BLEOTA_KIND_MAX + 1, so
+                        7 stays without one */
 } devimg_id_t;
 
 /** @brief The SD card's folder for the images, from the card's root. */
@@ -132,9 +132,8 @@ uint32_t devimg_slot(devimg_id_t id);
  * @param board the board; 0 before any INFO
  * @return DEVIMG_PNODE for the ESP32-C6-Zero and for 0, DEVIMG_PNODE_S3
  *         for the ES3C28P, DEVIMG_NODE_WS185 for the Waveshare
- *         ESP32-S3-Touch-LCD-1.85, DEVIMG_NODE_C6147 for the Waveshare
- *         ESP32-C6-Touch-LCD-1.47, DEVIMG_COUNT for a board no release
- *         image is for
+ *         ESP32-S3-Touch-LCD-1.85, DEVIMG_COUNT for a board no release
+ *         image is for (RCNODE_BOARD_C6147 among them)
  */
 devimg_id_t devimg_pnode_image(uint8_t board);
 
@@ -149,10 +148,11 @@ devimg_id_t devimg_pnode_image(uint8_t board);
  *             row, devimg_pnode_image() for the power node's row
  * @param kind the kind the node names; 0 from a node built before the kind
  * @return the image of a node kind (BLEOTA_KIND_NODE_POWER, _NODE_BAL,
- *         _NODE_POWER_S3, _NODE_WS185, _NODE_C6147); @p row for 0 or any
- *         other kind, and DEVIMG_COUNT when @p row is DEVIMG_COUNT (a
- *         board no image is for).  devimg_fits() holds the image to the
- *         node's board before the first byte goes out.
+ *         _NODE_POWER_S3, _NODE_WS185); DEVIMG_COUNT for
+ *         BLEOTA_KIND_NODE_C6147, which no release image takes; @p row for
+ *         0 or any other kind, and DEVIMG_COUNT when @p row is
+ *         DEVIMG_COUNT (a board no image is for).  devimg_fits() holds the
+ *         image to the node's board before the first byte goes out.
  */
 devimg_id_t devimg_node_image(devimg_id_t row, uint8_t kind);
 
@@ -164,8 +164,9 @@ devimg_id_t devimg_node_image(devimg_id_t row, uint8_t kind);
  * @brief The roles a node image runs, by the board the node's INFO names
  *        and the image kind its CONFIG names: the roles SETUP > WIRELESS'
  *        NODE ROLE offers (RCNODE_OP_ROLE).  The node's own table
- *        (firmware/node/main/node_roles.c) holds the same masks;
- *        test_devimg_board compares the two.
+ *        (firmware/node/main/node_roles.c) holds the same masks for the
+ *        images it builds; test_devimg_board compares the two.  C6147 is
+ *        the discontinued board: its nodes in use keep their role choice.
  *
  * | Board         | Kind | Roles           |
  * |---------------|------|-----------------|

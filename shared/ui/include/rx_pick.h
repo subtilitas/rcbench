@@ -1,14 +1,16 @@
 /**
  * @file
- * @brief OUTPUTS' list for an output of the receiver pass-through: which
- *        channel of the receiver it follows, REVERSE, or REMOVE.
+ * @brief The list for an output of the receiver pass-through, on OUTPUTS and
+ *        on RECEIVER's MAPPING tab: which channel of the
+ *        receiver it follows, REVERSE, or REMOVE.
  *
- * It opens on a tap on a PWM output in the overview (protocol OFF).  The
+ * It opens on a tap on a PWM output in OUTPUTS' overview (protocol OFF) and
+ * on a tap on an output of the MAPPING tab, one at a time on either.  The
  * title names the output; CH 1 to CH 16 sit in four rows of four, REVERSE and
  * REMOVE under them.  A press on a channel maps the output to it and keeps
  * its reverse bit; REVERSE flips the bit of a mapped output; REMOVE gives the
  * output back to the bench.  The rows take presses only while the bench is
- * SAFE (rxp_ui_editable()); armed, the title says why and every press closes
+ * SAFE and no ARM is on its way (rxp_map_locked()); else the title says why and every press closes
  * the list.  A press off the list closes it and is spent, as is a second tap
  * in its former box for RX_PICK_GUARD_MS, so a double tap reaches no cell
  * under it.  Every change is rxp_map_set(): kept in the settings and sent to

@@ -137,7 +137,7 @@ The power node is an ESP32-C6 with its own cell that reads an INA228 board in th
 | Scan for node | `SCAN` | | a tap opens [Search](#search) and scans 10s for the power nodes in range; a switch to ARMED stops the scan, `STOPPED BY ARM`; refused while ARMED, with `NO NODE SCAN WHILE ARMED: SWITCH TO SAFE FIRST` in the band |
 | Bound node | `NONE` or the node's name | `NONE` | a tap opens [Search](#search) on the last scan's list. RESET keeps the bound node |
 | Node name | the node's name, `OLD FIRMWARE`, `NOT LINKED` | | the name kept on the node, up to 16 characters A to Z, 0 to 9, space, `-`, `_`, `.`. A tap opens the keyboard; OK writes it to the node, an empty name clears it. Bound node and Search show it. Only while SAFE and linked |
-| Node role | `POWER NODE`, `BALANCE NODE`, `ANGLE NODE`, `OLD FIRMWARE`, `NOT LINKED` | | the role the node runs. A tap lists the roles its firmware runs: POWER and BALANCE on the C6-Zero, POWER and ANGLE on the 1.85 and the C6-1.47. A pick restarts the node in that role, and the node moves to that role's entry. Only while SAFE and linked |
+| Node role | `POWER NODE`, `BALANCE NODE`, `ANGLE NODE`, `OLD FIRMWARE`, `NOT LINKED` | | the role the node runs. A tap lists the roles its firmware runs: POWER and BALANCE on the C6-Zero, POWER and ANGLE on the 1.85. A pick restarts the node in that role, and the node moves to that role's entry. Only while SAFE and linked |
 | Node battery | `3.92V`, `LOW 3.41V`, `NO CELL`, `READ FAILED`, `NOT LINKED` | | the node's cell, from its status every 1s; `LOW` under 3.5V |
 | Node INA228 | `0x40, 500uΩ 327A`, `NOT FOUND`, `NOT LINKED` | | the address the node found its INA228 at, the shunt the node holds and the full scale in A of the INA228 range it runs at over that shunt (a current past it clips), from its INFO after each connect and each shunt change |
 | INA228 address | AUTO, 0x40 to 0x4F | AUTO | AUTO: the node searches 0x40 to 0x4F; a fixed address: the node asks that one only. Each step of `<` or `>` writes it to the node. Only while SAFE and linked |
@@ -189,7 +189,7 @@ The balance node measures the vibration and the index of a rotor for [Balance](b
 | Scan for node | `SCAN` | | a tap opens [Search](#search) and scans 10s for the balance nodes in range, `rcbench-bal-XXXX`; a switch to ARMED stops the scan; refused while ARMED, with `NO NODE SCAN WHILE ARMED: SWITCH TO SAFE FIRST` in the band |
 | Bound node | `NONE` or the node's name | `NONE` | a tap opens [Search](#search) on the last scan's list. RESET keeps the bound node |
 | Node name | the node's name, `OLD FIRMWARE`, `NOT LINKED` | | the name kept on the node, up to 16 characters A to Z, 0 to 9, space, `-`, `_`, `.`. A tap opens the keyboard; OK writes it to the node, an empty name clears it. Bound node and Search show it. Only while SAFE and linked |
-| Node role | `POWER NODE`, `BALANCE NODE`, `ANGLE NODE`, `OLD FIRMWARE`, `NOT LINKED` | | the role the node runs. A tap lists the roles its firmware runs: POWER and BALANCE on the C6-Zero, POWER and ANGLE on the 1.85 and the C6-1.47. A pick restarts the node in that role, and the node moves to that role's entry. Only while SAFE and linked |
+| Node role | `POWER NODE`, `BALANCE NODE`, `ANGLE NODE`, `OLD FIRMWARE`, `NOT LINKED` | | the role the node runs. A tap lists the roles its firmware runs: POWER and BALANCE on the C6-Zero, POWER and ANGLE on the 1.85. A pick restarts the node in that role, and the node moves to that role's entry. Only while SAFE and linked |
 | Node battery | `3.91V`, `3.40V LOW`, `NO READING`, `--` | | the node's cell, from the STATUS the node sends beside its reports; LOW under 3.50V |
 | Trial mass | 0.01g to 20.00g | 0.50g | the mass taped on for the trial runs on [MOTOR & ESC](motor.md#balance) |
 
@@ -209,7 +209,7 @@ The balance node measures the vibration and the index of a rotor for [Balance](b
 ![WIRELESS on the ANGLE NODE entry, sending angles](view:setup-wireless-ang)
 ![The same, at Zero and Clear zero](view:setup-wireless-ang-zero)
 
-The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or a Waveshare ESP32-C6-Touch-LCD-1.47 in its ANGLE role, clamped to a control surface. It sends the surface's angles about its X and Y axes from its accelerometer every 20ms. This entry shows them; with Angle source NODE the servo runs read them as they read the IMU's. It drives nothing, so its loss alone is no error; a run that reads it ends with `NODE not answering` after a gap over 300ms, and with `NODE dropped out twice in 10s` on a second gap within 10s.
+The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 in its ANGLE role, clamped to a control surface. It sends the surface's angles about its X and Y axes from its accelerometer every 20ms. This entry shows them; with Angle source NODE the servo runs read them as they read the IMU's. It drives nothing, so its loss alone is no error; a run that reads it ends with `NODE not answering` after a gap over 300ms, and with `NODE dropped out twice in 10s` on a second gap within 10s.
 
 | Setting | Range | Default | What it does |
 |---|---|---|---|
@@ -217,7 +217,7 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or a Waveshare ESP32-C6-To
 | Scan for node | `SCAN` | | a tap opens [Search](#search) and scans 10s for the angle nodes in range, `rcbench-ang-XXXX`; a switch to ARMED stops the scan; refused while ARMED, with `NO NODE SCAN WHILE ARMED: SWITCH TO SAFE FIRST` in the band |
 | Bound node | `NONE` or the node's name | `NONE` | a tap opens [Search](#search) on the last scan's list. RESET keeps the bound node |
 | Node name | the node's name, `OLD FIRMWARE`, `NOT LINKED` | | the name kept on the node, as for the balance node |
-| Node role | `POWER NODE`, `BALANCE NODE`, `ANGLE NODE`, `OLD FIRMWARE`, `NOT LINKED` | | the role the node runs. A tap lists the roles its firmware runs: POWER and BALANCE on the C6-Zero, POWER and ANGLE on the 1.85 and the C6-1.47. A pick restarts the node in that role, and the node moves to that role's entry. Only while SAFE and linked |
+| Node role | `POWER NODE`, `BALANCE NODE`, `ANGLE NODE`, `OLD FIRMWARE`, `NOT LINKED` | | the role the node runs. A tap lists the roles its firmware runs: POWER and BALANCE on the C6-Zero, POWER and ANGLE on the 1.85. A pick restarts the node in that role, and the node moves to that role's entry. Only while SAFE and linked |
 | Angle X, Angle Y | `+12.34° q 0.98g`, `q 0.42g STEEP`, `--` | | the angle from the zero, 0.01°, and q, the gravity in the plane the angle is read in, 1.00g with the axis level. `STEEP`: q under 0.50g, the node reads no angle about that axis; lay the model so the hinge is level. `--`: no frame for 300ms |
 | Node battery | `3.87V`, `3.40V LOW`, `NO READING`, `--` | | the node's cell, from the STATUS the node sends beside its frames; LOW under 3.50V |
 | Calibration | `CALIBRATED`, `NOT CALIBRATED`, `--` | | the node's 6-position calibration, done on its own screen; without it the offset is up to 100mg and the scale off by up to 6% |
@@ -235,7 +235,7 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or a Waveshare ESP32-C6-To
 | `BOUND: NOT A NODE` | the bound device serves no node service |
 | `CONNECTED, READING INFO` | the link stands; INFO is read |
 | `ROLE 2, PROTOCOL 1` | the node is no angle node, or speaks another protocol; nothing it sends is taken |
-| `BOARD 1: NO ANGLE NODE` | the node names the angle role on a board other than the 1.85 and the C6-1.47; nothing it sends is taken |
+| `BOARD 1: NO ANGLE NODE` | the node names the angle role on a board other than the 1.85 and the discontinued C6-1.47; nothing it sends is taken |
 | `CONNECTED, NO ANGLE` | no angle frame for 300ms |
 | `SENDING ANGLES` | an angle frame within the last 300ms |
 

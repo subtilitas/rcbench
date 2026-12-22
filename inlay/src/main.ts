@@ -13,7 +13,7 @@ import { FINGER } from './fingers.ts';
 import { planLabel } from './label.ts';
 import { freeSpot } from './spot.ts';
 import {
-  type Elem, KINDS, LIMITS, MAX_ELEMENTS, type State, clamp, decode, defaultState, depthOf, encode, fileStem, heightOf, inBox, maxDepth, newElem, fingerAngles, outlineOf, setCount,
+  type Elem, KINDS, LIMITS, MAX_ELEMENTS, type State, clamp, decodeDesign, droppedName, defaultState, depthOf, encode, fileStem, heightOf, inBox, maxDepth, newElem, fingerAngles, outlineOf, setCount,
 } from './state.ts';
 import { type Cam, camBox, clampedCam, fitCam, hit, panned, pinched, revealShift, TOUCH_REACH, zoomRange, zoomedAt } from './view.ts';
 
@@ -32,12 +32,15 @@ function storedLang(): Lang {
   return browserLang(navigator.languages ?? [navigator.language]);
 }
 
+/** The kinds the start design or the last link dropped. The notice shows until the next save replaces the stored design. */
+let gone: string[] = [];
+
 function startState(): State {
-  const fromHash = decode(location.hash);
-  if (fromHash !== null) return fromHash;
+  const fromHash = decodeDesign(location.hash);
+  if (fromHash !== null) { gone = fromHash.dropped; return fromHash.state; }
   try {
-    const fromStore = decode(localStorage.getItem(STORE) ?? '');
-    if (fromStore !== null) return fromStore;
+    const fromStore = decodeDesign(localStorage.getItem(STORE) ?? '');
+    if (fromStore !== null) { gone = fromStore.dropped; return fromStore.state; }
   } catch { /* storage may be off */ }
   return defaultState();
 }
@@ -76,7 +79,18 @@ function kindName(kind: string): string {
 const elemName = (e: Elem): string => `${state.elems.indexOf(e) + 1} ${kindName(e.kind)}`;
 const colorOf = (kind: string): string => `var(--s${(KINDS.indexOf(kind) % 8) + 1})`;
 
+/** The line about elements that left the catalogue; hidden when there are none. */
+function showGone(): void {
+  const el = $('gone');
+  el.hidden = gone.length === 0;
+  if (gone.length === 0) return;
+  const names = [...new Set(gone.map((k) => droppedName(k, lang)))].join(', ');
+  el.textContent = t(lang, gone.length === 1 ? 'goneOne' : 'goneMany', { n: gone.length, names });
+}
+
 function save(): void {
+  gone = [];
+  showGone();
   const text = encode(state);
   try { localStorage.setItem(STORE, text); } catch { /* storage may be off */ }
   history.replaceState(null, '', `#${text}`);
@@ -90,7 +104,7 @@ function texts(): void {
   document.title = t(lang, 'title');
   const set = (id: string, key: Key, vars: Record<string, string | number> = {}): void => { $(id).textContent = t(lang, key, vars); };
   set('title', 'title'); set('sub', 'sub'); set('h-box', 'boxHead'); set('l-w', 'width'); set('l-l', 'length'); set('l-h', 'height');
-  set('l-floor', 'floor'); set('l-wall', 'wall'); set('box-hint', 'boxHint'); set('h-els', 'elsHead'); set('els-hint', 'elsHint');
+  set('l-floor', 'floor'); set('l-wall', 'wall'); set('box-hint', 'boxHint'); set('h-els', 'elsHead'); set('els-hint', 'elsHint'); showGone();
   set('go', 'arrange'); set('back-t', 'back'); set('export-step', 'exportStep'); set('export-stl', 'exportStl'); set('h-tray', 'trayHead');
   set('h-prop', 'propHead'); set('prop-none', 'none'); set('l-x', 'x'); set('l-y', 'y'); set('l-rot', 'rot'); set('l-depth', 'depth');
   set('l-finger', 'fingerHead'); set('l-fc', 'fingerCount'); set('l-fdia', 'fingerDia'); set('l-fa1', 'fingerAngle1'); set('l-fa2', 'fingerAngle2'); set('finger-reset', 'fingerReset'); set('finger-hint', 'fingerHint');
@@ -814,9 +828,10 @@ function wireSetup(): void {
     });
   }
   window.addEventListener('hashchange', () => {
-    const next = decode(location.hash);
-    if (next === null || encode(next) === encode(state)) return;
-    state = next;
+    const next = decodeDesign(location.hash);
+    if (next === null || (encode(next.state) === encode(state) && next.dropped.length === 0)) return;
+    state = next.state;
+    gone = next.dropped;
     selected = null;
     cam = null;
     texts();

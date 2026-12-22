@@ -3,17 +3,14 @@
 <sub>**English** · [Deutsch](Nodes-angle-de.md)</sub>
 
 The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85
-([The round node's screens](Nodes-round.md)) or a Waveshare
-ESP32-C6-Touch-LCD-1.47 ([The C6-1.47 node](Nodes-c6147.md)) in the ANGLE
-role (role 4), clamped flat to a control surface. Its QMI8658
-accelerometer measures gravity in the surface's frame; the node sends the
+([The round node's screens](Nodes-round.md)) in the ANGLE role (role 4),
+clamped flat to a control surface. Its QMI8658 accelerometer measures gravity in the surface's frame; the node sends the
 angles about its X and Y axes in 0.01° steps every 20ms in
 `RCNODE_T_ANG` (`protocols/rcnode`), with q, the gravity in the plane each
 angle is read in, and its flags. It sends no yaw: a rotation about the
 gravity vector does not change it. The angles arrive signed for the
-node's mount: each board's sign (`NC_ANG_SIGN`, +1 on the 1.85, -1 on the
-C6-1.47 in its clip) is applied on the node. The panel reads both boards
-alike and applies only NODE SIGN.
+node's mount: the board's sign (`NC_ANG_SIGN`, +1) is applied on the node.
+The panel applies only NODE SIGN.
 
 | Item | Value |
 | --- | --- |
@@ -45,6 +42,37 @@ fusion filter, so NODE SETTLING TIME defaults to 0.5s against the IMU's
 300ms without a frame and with `NODE dropped out twice in 10s` on a second
 gap within 10s; both are errors that switch every output off. The node's
 link is not authenticated (`SECURITY.md`).
+
+## Parts and mounting
+
+| Part | Value |
+| --- | --- |
+| board | Waveshare ESP32-S3-Touch-LCD-1.85 with the QMI8658, glass 47.0mm across |
+| cell | one lithium polymer cell, type 102540 |
+| case | `lcd185_case`, 59.6 x 59.5 x 21.3mm: 3 columns for M2 screws into the board's inserts, a boss for an M3 insert, 3 flexures for PWR, BOOT and RST, a window for the USB-C socket ([STEP](../hardware/mechanical/models/casing/lcd185_case.step), [STL](../hardware/mechanical/models/casing/lcd185_case.stl)) |
+| clip | `lcd185_clip`, 59.6 x 30.0 x 14.8mm, one M3 countersunk screw into the case: clamps on a surface 2 to 6mm thick ([STEP](../hardware/mechanical/models/casing/lcd185_clip.step), [STL](../hardware/mechanical/models/casing/lcd185_clip.stl)) |
+| light pipes | `lcd185_light_pipe`, 2 pieces in clear PETG (polyethylene terephthalate glycol) for the LEDs CHG and PWR ([STEP](../hardware/mechanical/models/casing/lcd185_light_pipe.step), [STL](../hardware/mechanical/models/casing/lcd185_light_pipe.stl)) |
+| calibration plate | `lcd185_cal_plate` ([The calibration plate](#the-calibration-plate)) |
+| firmware | `rcbench-node-ws185-merged-<version>.bin` at 0x0 over USB, from the [web flasher](../flasher/README.md) ([Flashing over USB](Nodes-round.md#flashing-over-usb)) |
+
+The length of the screws is not stated. The image starts in the POWER
+role: set ROLE to ANGLE in the node's SETUP > NODE, or type `role ang` on
+its console. The node restarts in the new role. Then bind it on the panel in
+SETUP > WIRELESS > ANGLE NODE and run CALIBRATE
+([CALIBRATE](Nodes-round.md#calibrate)).
+
+The node's axes are engraved on the bottom of the case:
+
+| Node axis | Direction on the board | Reads positive when |
+| --- | --- | --- |
+| X | from the board's middle away from USB-C | the +Y edge goes down (the angle about X) |
+| Y | the right edge, seen from the screen with USB-C at the bottom | the USB-C end goes down (the angle about Y) |
+| Z | out of the back, away from the screen | no angle: a rotation about it leaves gravity as it is |
+
+The last column holds with the screen up.
+
+Lay the node flat on the surface with one axis along the hinge, and choose
+that axis in both settings below.
 
 ### The two axis settings
 
@@ -92,25 +120,22 @@ layouts and the session's steps are in
 
 The panel does not use these operations yet.
 
-## The calibration plates
+## The calibration plate
 
 A printed plate holds the node, case and clip in each of the 6 positions
 of CALIBRATE ([CALIBRATE](Nodes-round.md#calibrate)). It lies on a table,
 underside down. Each recess takes the whole node in the one position its
 step asks for, floor parallel to the underside, engraved with the step's
 number and name as the node's screen shows it. A finger notch at each
-end lifts the node out. Both print underside down in PETG
-(polyethylene terephthalate glycol), no support.
+end lifts the node out. It prints underside down in PETG, no support.
 
 | Plate | Node | Size (mm) | Files |
 |---|---|---|---|
 | `lcd185_cal_plate` | the 1.85 in `lcd185_case` with its clip | 172.8 x 180.2 x 20.0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
-| `c6lcd147_cal_plate` | the C6-1.47 in `c6lcd147_case` with its clip | 153.6 x 145.3 x 20.0 | [STEP](../hardware/mechanical/models/casing/c6lcd147_cal_plate.step), [STL](../hardware/mechanical/models/casing/c6lcd147_cal_plate.stl) |
 
 | | |
 |---|---|
 | ![lcd185_cal_plate](../hardware/mechanical/renders/casing/lcd185_cal_plate_top.png) | ![lcd185_cal_plate with the node](../hardware/mechanical/renders/casing/lcd185_cal_plate_node.png) |
-| ![c6lcd147_cal_plate](../hardware/mechanical/renders/casing/c6lcd147_cal_plate_top.png) | ![c6lcd147_cal_plate with the node](../hardware/mechanical/renders/casing/c6lcd147_cal_plate_node.png) |
 
 ## The warm-up
 

@@ -35,7 +35,7 @@ Usage:
     image_facts.py --update NAME=BUILD [NAME=BUILD ...]
 
 NAME is a key of the baseline: node-pwr, node-bal, node-display, node-srv,
-node-ws185, node-c6147, dial, dial-hooks, dial-k518.  --check exits 1 on
+node-ws185, dial, dial-hooks, dial-k518.  --check exits 1 on
 the first image whose facts differ and prints each difference; --update
 rewrites the entries of the images named and keeps the others.
 

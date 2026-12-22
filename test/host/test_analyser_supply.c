@@ -18,7 +18,12 @@
 
 #include "rx_pass_rig.h"
 
+#include "analyser_map_int.h"
+#include "analyser_pass.h"
 #include "analyser_screen.h"
+#include "instruments_spots.h"
+#include "outputs_screen.h"
+#include "rx_pick.h"
 #include "analyser_supply_int.h"
 #include "prog5v_box.h"
 #include "prog_supply_link.h"
@@ -777,6 +782,77 @@ TEST_CASE(the_resting_fingers_move_and_lift_switch_nothing_off)
     CHECK_EQ(pd.offs, 0u);
 }
 
+/* MAPPING with servo PWM outputs bound, the receiver list of the first open. */
+static void map_list_open(void)
+{
+    bind_reading_t r;
+    uint8_t servo = 0u;
+
+    while (strcmp(outbind_protos()[servo].name, "SERVO PWM") != 0) {
+        ++servo;
+    }
+    memset(&r, 0, sizeof(r));
+    outbind_init(&r.bind);
+    outbind_set_board(&r.bind, OUTBIND_BOARD_PICO_HEADER);
+    outbind_set_proto(&r.bind, servo);
+    CHECK(outbind_toggle(&r.bind, 0u));
+    r.state = BIND_READ_OK;
+    outputs_screen_set_reading(&r);
+    touch(TOUCH_EVENT_DOWN, AN_TAB_X(2), IN_TAB_Y, 1u);
+    touch(TOUCH_EVENT_UP, AN_TAB_X(2), IN_TAB_Y, 1u);
+    CHECK_EQ(analyser_map_count(), 1u);
+    at_mid(TOUCH_EVENT_DOWN, analyser_map_face(0u), 1u);
+    at_mid(TOUCH_EVENT_UP, analyser_map_face(0u), 1u);
+    CHECK(rx_pick_is_open());
+}
+
+/* OFF of both supplies under the receiver list of MAPPING acts on the press,
+ * on a board with PROG 5V and on one without. */
+TEST_CASE(off_acts_on_the_press_while_the_receiver_list_is_open)
+{
+    for (int carrier = 0; carrier < 2; ++carrier) {
+        start(carrier != 0);
+        supply_on();
+        map_list_open();
+        at_mid(TOUCH_EVENT_DOWN, analyser_supply_button(), 2u);
+        frame();
+        CHECK(!pd.on);
+        CHECK_EQ(pd.offs, 1u);
+        at_mid(TOUCH_EVENT_UP, analyser_supply_button(), 2u);
+        if (carrier != 0) {
+            prog5v_cmd_t p5;
+
+            prog5v_box_publish((uint8_t)PROG_SUPPLY_ON, 21u,
+                               (uint8_t)PROG5V_HELD_NONE);
+            frame();
+            (void)prog5v_box_poll_cmd(NULL);
+            CHECK(rx_pick_is_open());
+            at_mid(TOUCH_EVENT_DOWN, p5_button(), 2u);
+            CHECK(prog5v_box_poll_cmd(&p5));
+            CHECK(p5.off);
+            at_mid(TOUCH_EVENT_UP, p5_button(), 2u);
+        }
+    }
+}
+
+/* DISARM under the open receiver list acts on the press. */
+TEST_CASE(disarm_acts_on_the_press_while_the_receiver_list_is_open)
+{
+    const gfx_rect_t arm_r = ui_footer_rect(UI_FOOTER_SETTINGS);
+
+    start(false);
+    pass_on();
+    at_mid(TOUCH_EVENT_DOWN, arm_r, 1u);
+    frames(105u);
+    at_mid(TOUCH_EVENT_UP, arm_r, 1u);
+    CHECK(outputs_armed_roles(&g_o) != 0u);
+    map_list_open();
+    at_mid(TOUCH_EVENT_DOWN, arm_r, 2u);
+    frame();
+    CHECK_EQ(outputs_armed_roles(&g_o), 0u);
+    at_mid(TOUCH_EVENT_UP, arm_r, 2u);
+}
+
 /* PROG 5V on and held by a programming port's session: its button is no OFF
  * and asks nothing. */
 TEST_CASE(prog_5v_held_by_a_port_takes_no_off)
@@ -956,6 +1032,8 @@ int main(void)
     RUN(an_output_lost_under_the_resting_finger_starts_no_new_hold);
     RUN(the_resting_fingers_move_and_lift_switch_nothing_off);
     RUN(prog_5v_held_by_a_port_takes_no_off);
+    RUN(off_acts_on_the_press_while_the_receiver_list_is_open);
+    RUN(disarm_acts_on_the_press_while_the_receiver_list_is_open);
     RUN(prog_5v_on_a_low_input_begins_no_hold);
     RUN(safe_at_names_each_off_and_no_on);
     RUN(a_row_that_did_not_change_asks_for_no_repaint);

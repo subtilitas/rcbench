@@ -41,7 +41,7 @@ element at once.
 
 A pocket follows the outline, seen from above, of the complete device as it
 is packed, with every part that stands out (the bench's emergency stop button,
-the clips of the 1.85in and C6-1.47 nodes, the Dial on its base), and is
+the clip of the 1.85in node, the Dial on its base), and is
 0.5mm wider on every side. The page marks and names an element that reaches outside the
 box, two pockets that overlap, and a wall between two pockets, or between a
 pocket and the box's edge, thinner than the least wall. The export is off
