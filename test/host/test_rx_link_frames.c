@@ -419,6 +419,15 @@ TEST_CASE(a_count_that_goes_back_is_a_new_session)
         CHECK_EQ(rx_frame_link_take(&fl, r, 28u, RXBUS_SUMD, 5u), 0u);
         CHECK_EQ(fl.stats.frames, 3u);
         CHECK_EQ(rx_frame_link_raw_regs(&fl, 5u), 0u);  /* no frame came */
+        /* After a lost link the first read tells of 1 frame at most. */
+        rx_frame_link_lost(&fl);
+        r[LINK_RF_FRAMES_LO] = 0u;
+        CHECK_EQ(rx_frame_link_take(&fl, r, 28u, RXBUS_CRSF, 5u), 0u);
+        r[LINK_RF_FRAMES_LO] = 4u;
+        CHECK_EQ(rx_frame_link_take(&fl, r, 28u, RXBUS_CRSF, 5u), 4u);
+        rx_frame_link_lost(&fl);
+        CHECK_EQ(rx_frame_link_take(&fl, r, 28u, RXBUS_CRSF, 5u), 1u);
+        CHECK_EQ(fl.stats.frames, 4u);
     }
 }
 

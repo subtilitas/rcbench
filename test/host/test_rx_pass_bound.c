@@ -585,11 +585,11 @@ TEST_CASE(the_ages_are_from_the_time_on_the_line)
 }
 
 /* The buses of the pass-through, a frame every... */
-static const struct { rxbus_id_t bus; uint64_t period; unsigned lock; } k_bus[] = {
-    { RXBUS_SBUS, 7000000u, 0u },
-    { RXBUS_SBUS, 14000000u, 0u },
-    { RXBUS_SUMD, 10000000u, 0u },
-    { RXBUS_PPM, 22500000u, 3u },
+static const struct { rxbus_id_t bus; uint64_t period; } k_bus[] = {
+    { RXBUS_SBUS, 7000000u },
+    { RXBUS_SBUS, 14000000u },
+    { RXBUS_SUMD, 10000000u },
+    { RXBUS_PPM, 22500000u },
 };
 
 /* The pass-through LIVE on bus @p b, the bank armed. */
