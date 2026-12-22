@@ -30,7 +30,7 @@ does not lapse with an edit.
 
 Prints one line per problem and exits 1 if there were any.  Frame-cost numbers
 are checked separately by `tools/frame_cost.py --check-doc`, and the coverage
-table by `tools/coverage.py --check`, because both of those have to run a
+figure by `tools/coverage.py --check`, because both of those have to run a
 measurement first.
 
 SPDX-License-Identifier: MIT
@@ -41,6 +41,8 @@ from __future__ import annotations
 import pathlib
 import re
 import sys
+
+import frame_cost
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 DOCS = REPO / "docs"
@@ -1489,18 +1491,15 @@ CEILING_PAGES = (
 )
 
 
-def ci_ceilings(text: str) -> list[tuple[frozenset[str], int]]:
-    """(modes, ceiling) for every frame_cost.py call with --max-lines.
+# The step of ci.yml that holds the modes to the ceilings.
+CI_CEILING_RUN = re.compile(
+    r"^\s+run: python3 tools/frame_cost\.py --check$", re.M)
 
-    The calls are those in the CI workflow.
-    """
-    folded = re.sub(r"\n\s+(?=&&|--|[a-z])", " ", text)
-    out = []
-    for m in re.finditer(
-            r"tools/frame_cost\.py ([a-z0-9 -]*?)\s*--max-lines (\d+)",
-            folded):
-        out.append((frozenset(m.group(1).split()), int(m.group(2))))
-    return out
+
+def tool_ceilings() -> list[tuple[frozenset[str], int]]:
+    """(modes, ceiling) for every row of CEILINGS in tools/frame_cost.py."""
+    return [(frozenset(modes), ceiling)
+            for modes, ceiling in frame_cost.CEILINGS]
 
 
 def doc_ceilings(text: str, header: str, german: bool):
@@ -1532,27 +1531,32 @@ def doc_ceilings(text: str, header: str, german: bool):
 
 
 def check_ceilings(problems: list[str], ci_text: str | None = None,
-                   pages=None) -> None:
-    """Hold the ceiling table of the Performance pages to ci.yml.
+                   pages=None, ceilings=None) -> None:
+    """Hold the ceiling table of the Performance pages to the tool.
 
-    The table gives, for every mode CI holds, the ceiling CI holds it to,
-    and has no row CI does not run.  While CI holds no ceiling, the pages
-    carry no such table.
+    The table gives, for every group of modes in CEILINGS of
+    tools/frame_cost.py, its ceiling, and has no other row.  While the tool
+    holds no ceiling, the pages carry no such table.  ci.yml has to run the
+    tool's --check, which is what holds the modes to the ceilings.
 
     Args:
         problems: Receives one line per disagreement.
         ci_text: The text of ci.yml; the file in the tree when None.
         pages: (page, table header) pairs; the two Performance pages when
             None.
+        ceilings: (modes, ceiling) pairs; the tool's when None.
     """
-    calls = ci_ceilings(read(CI_YML) if ci_text is None else ci_text)
+    calls = tool_ceilings() if ceilings is None else ceilings
     if not calls:
         for page, header in (CEILING_PAGES if pages is None else pages):
             if header in read(page):
                 problems.append(f"{page.name}: has the ceiling table, and "
-                                "ci.yml has no frame_cost.py call with "
-                                "--max-lines")
+                                "frame_cost.py holds no ceiling")
         return
+    if not CI_CEILING_RUN.search(read(CI_YML) if ci_text is None
+                                 else ci_text):
+        problems.append("ci.yml: no step runs tools/frame_cost.py --check, "
+                        "which holds the modes to their ceilings")
     for page, header in (CEILING_PAGES if pages is None else pages):
         german = page.name.endswith(DE_SUFFIX)
         rows = doc_ceilings(read(page), header, german)
@@ -1575,18 +1579,18 @@ def check_ceilings(problems: list[str], ci_text: str | None = None,
                     break
             if hit is None:
                 problems.append(f"{page.name}: the ceiling table's row "
-                                f"'{label}' is no frame_cost.py call in "
-                                "ci.yml")
+                                f"'{label}' is no row of CEILINGS in "
+                                "frame_cost.py")
                 continue
             left.remove(hit)
             if ceiling != hit[1]:
                 problems.append(f"{page.name}: the ceiling table gives "
-                                f"'{label}' as {ceiling}; ci.yml holds it "
-                                f"to {hit[1]}")
+                                f"'{label}' as {ceiling}; frame_cost.py "
+                                f"holds it to {hit[1]}")
         for modes, limit in left:
             problems.append(f"{page.name}: the ceiling table has no row "
-                            f"for {', '.join(sorted(modes))}, which ci.yml "
-                            f"holds to {limit}")
+                            f"for {', '.join(sorted(modes))}, which "
+                            f"frame_cost.py holds to {limit}")
 
 
 # --- the IO board's pin count ------------------------------------------------

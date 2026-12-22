@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decide whether a run of pages.yml is a full one or an API-only one.
+"""Decide what a run of pages.yml does: everything, the API only, nothing.
 
 A full run tests the configurator (core, page checks, smoke, the
 Playwright matrix) and builds the help and the API reference.  An API-only
@@ -8,6 +8,12 @@ reference.  A run is a full one when a changed path is one of FULL_PATHS:
 the configurator, the help, their inputs and the workflow itself.  An
 entry ending in / is a folder and matches every path under it; any other
 entry matches itself only.
+
+A pull request that changes neither one of FULL_PATHS nor one of API_PATHS
+touches no web part: its run does nothing, and the check "Web apps" passes.
+The workflow has no path filter on a pull request, because a check of a
+workflow that does not start never reports.  On a push the workflow's own
+path filter decides, so a push that started a run has web work.
 
     tools/pages_changes.py --event push --runs RUNS_JSON
     tools/pages_changes.py --event pull_request --base SHA
@@ -20,8 +26,9 @@ against what was last published.  On a pull request they are counted from
 the merge base with the base commit.  A run with no such commit, or one
 that is not an ancestor of HEAD, is a full one, as is any other event.
 
-Prints `full=true` or `full=false` for $GITHUB_OUTPUT, and the reason on
-standard error.
+Prints `web=true` or `web=false` and `full=true` or `full=false` for
+$GITHUB_OUTPUT, and the reason on standard error.  A case the tool cannot
+decide is `true` for both.
 
 SPDX-License-Identifier: MIT
 """
@@ -33,7 +40,8 @@ import subprocess
 import sys
 from collections.abc import Callable, Iterable
 
-# The trigger paths of pages.yml less the sources of the API reference.
+# The trigger paths of a push in pages.yml less the sources of the API
+# reference.
 # test/tools/test_pages_changes.py holds the two lists equal.
 FULL_PATHS = (
     "configurator/",
@@ -57,6 +65,29 @@ FULL_PATHS = (
     "privacy/",
 )
 
+# What a pull request builds the API reference and the pages for, without
+# the configurator's tests.  The C sources are not here: ci.yml runs Doxygen
+# on a pull request that changes them, and a push to main publishes them.
+API_PATHS = (
+    "Doxyfile",
+    "tools/install_doxygen.sh",
+)
+
+
+def matches(path: str, entries: Iterable[str]) -> bool:
+    """Tell whether a path is one of a list's.
+
+    Args:
+        path: A path relative to the repository root.
+        entries: FULL_PATHS or API_PATHS.
+
+    Returns:
+        True when a folder entry is a prefix of it or a file entry equals
+        it.
+    """
+    return any(path.startswith(entry) if entry.endswith("/")
+               else path == entry for entry in entries)
+
 
 def is_full_path(path: str) -> bool:
     """Tell whether a changed path starts a full run.
@@ -65,11 +96,9 @@ def is_full_path(path: str) -> bool:
         path: A path relative to the repository root.
 
     Returns:
-        True when a folder entry of FULL_PATHS is a prefix of it or a file
-        entry equals it.
+        True when it matches FULL_PATHS.
     """
-    return any(path.startswith(entry) if entry.endswith("/")
-               else path == entry for entry in FULL_PATHS)
+    return matches(path, FULL_PATHS)
 
 
 def needs_full(paths: Iterable[str]) -> bool:
@@ -147,7 +176,8 @@ def changed_paths(since: str, merge_base: bool) -> list[str]:
 
 def decide(event: str, base: str, runs: dict,
            reachable: Callable[[str], bool],
-           paths_since: Callable[[str, bool], list[str]]) -> tuple[bool, str]:
+           paths_since: Callable[[str, bool], list[str]]
+           ) -> tuple[bool, bool, str]:
     """Decide a run.
 
     Args:
@@ -158,24 +188,28 @@ def decide(event: str, base: str, runs: dict,
         paths_since: Lists the changed paths since a commit (changed_paths).
 
     Returns:
-        Whether the run is a full one, and why.
+        Whether the run has web work, whether it is a full one, and why.
     """
     if event == "push":
         since = pick_base(runs, reachable)
         if since is None:
-            return True, "no reachable successful push run of pages.yml"
+            return (True, True,
+                    "no reachable successful push run of pages.yml")
         paths = paths_since(since, False)
     elif event == "pull_request":
         if not base or not _exists(base):
-            return True, "the base commit is not in the clone"
+            return True, True, "the base commit is not in the clone"
         paths = paths_since(base, True)
     else:
-        return True, f"event {event or '?'}"
+        return True, True, f"event {event or '?'}"
     hits = [path for path in paths if is_full_path(path)]
     if hits:
-        return True, f"{len(hits)} path(s) of FULL_PATHS changed, " \
-            f"first {hits[0]}"
-    return False, f"{len(paths)} path(s) changed, none of FULL_PATHS"
+        return (True, True, f"{len(hits)} path(s) of FULL_PATHS changed, "
+                f"first {hits[0]}")
+    if event == "push" or any(matches(path, API_PATHS) for path in paths):
+        return (True, False,
+                f"{len(paths)} path(s) changed, none of FULL_PATHS")
+    return (False, False, f"{len(paths)} path(s) changed, none of a web part")
 
 
 def _exists(sha: str) -> bool:
@@ -211,10 +245,11 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, ValueError):
             runs = {}
     try:
-        full, reason = decide(args.event, args.base, runs, is_ancestor,
-                              changed_paths)
+        web, full, reason = decide(args.event, args.base, runs, is_ancestor,
+                                   changed_paths)
     except RuntimeError as error:
-        full, reason = True, f"git diff failed: {error}"
+        web, full, reason = True, True, f"git diff failed: {error}"
+    print(f"web={'true' if web else 'false'}")
     print(f"full={'true' if full else 'false'}")
     print(f"pages_changes: {reason}", file=sys.stderr)
     return 0

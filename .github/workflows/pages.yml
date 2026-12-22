@@ -4,9 +4,11 @@ name: Configurator
 # the panel's web help under help/ and the C API (application programming
 # interface) reference under api/ of the same site.
 #
-# - changes: decides with tools/pages_changes.py whether the run is a full
-#   one.  A pull request or push that changes a path of its FULL_PATHS (the
-#   configurator, the help and their inputs, this file) runs every job.
+# - changes: decides with tools/pages_changes.py whether the run has web
+#   work and whether it is a full one.  A pull request that changes no path
+#   of a web part skips every other job but web-apps.  A pull request or push
+#   that changes a path of FULL_PATHS (the configurator, the help and their
+#   inputs, this file) runs every job.
 #   One that changes only the sources of the API reference (the C sources,
 #   the Doxyfile, tools/install_doxygen.sh) skips core, smoke, matrix and
 #   the checks of build: it builds the configurator page as it stands, the
@@ -73,6 +75,10 @@ name: Configurator
 #   release download sends no CORS (cross-origin resource sharing) header,
 #   so the page reads copies from its own site. The downloads are cached
 #   per list of tags. fw/ is about 64MB for 7 releases (2026-11-21).
+# - web-apps: the check "Web apps". It reports on every run: passed when each
+#   job that is needed succeeded or no web part is changed, failed when a
+#   needed job failed, was cancelled or was skipped. A branch ruleset can
+#   require it.
 # - deploy: publishes the built page to GitHub Pages, with the help in its
 #   help/ folder, the API reference in its api/ folder, the flasher in
 #   flash/, its images in flash/fw/, the log viewer in logs/, the inlay
@@ -84,8 +90,10 @@ name: Configurator
 #   configurator's files alone.
 #
 # A pull request runs when the label `ci` is added, as ci.yml does: a push
-# to a pull request starts no run.  Another label starts a run in which
-# every job is skipped; no check of this workflow is a required one.
+# to a pull request starts no run.  It has no path filter: a required check
+# of a workflow that does not start stays pending and blocks the merge.
+# Another label starts a run in which every job is skipped but web-apps,
+# which fails, as the required checks of ci.yml do.
 #
 # The repository setting "Pages source: GitHub Actions" is a precondition of
 # the deploy job.
@@ -98,28 +106,6 @@ name: Configurator
 on:
   pull_request:
     types: [labeled]
-    paths:
-      - 'configurator/**'
-      - 'shared/link/include/rcbench_version.h'
-      - '.github/workflows/pages.yml'
-      - 'help/**'
-      - 'docs/img/**'
-      - 'tools/help_site.py'
-      - 'tools/render_ui.py'
-      - 'shared/ui/include/ui_screen.h'
-      - 'Doxyfile'
-      - 'tools/install_doxygen.sh'
-      - 'flasher/**'
-      - 'tools/flash_manifest.py'
-      - 'test/tools/test_flash_manifest.py'
-      - 'viewer/**'
-      - 'inlay/**'
-      - 'tools/inlay_catalogue.py'
-      - 'tools/inlay_step_check.py'
-      - 'tools/inlay_assembly_stl.py'
-      - 'test/tools/test_inlay_catalogue.py'
-      - 'test/tools/test_inlay_assembly_stl.py'
-      - 'privacy/**'
   push:
     branches: [main]
     paths:
@@ -176,7 +162,7 @@ env:
 
 jobs:
   changes:
-    name: Full run or API only
+    name: Which web parts are affected
     if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -185,6 +171,7 @@ jobs:
       contents: read
       actions: read
     outputs:
+      web: ${{ steps.diff.outputs.web }}
       full: ${{ steps.diff.outputs.full }}
     steps:
       - uses: actions/checkout@v6
@@ -280,6 +267,7 @@ jobs:
   build:
     name: Configurator page
     needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     defaults:
@@ -455,7 +443,8 @@ jobs:
 
   help:
     name: Web help
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -484,7 +473,8 @@ jobs:
 
   api:
     name: API reference
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -521,7 +511,8 @@ jobs:
 
   flasher:
     name: Flasher page
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     defaults:
@@ -604,7 +595,8 @@ jobs:
 
   viewer:
     name: Log viewer page
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     defaults:
@@ -692,7 +684,8 @@ jobs:
 
   inlay:
     name: Inlay creator page
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     defaults:
@@ -798,7 +791,8 @@ jobs:
   # download; the job is not one the deploy waits for.
   inlay-step:
     name: Inlay STEP files read by Open CASCADE
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -828,7 +822,8 @@ jobs:
 
   privacy:
     name: Privacy policy page
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
@@ -852,7 +847,8 @@ jobs:
 
   flash-fw:
     name: Firmware images for the flasher
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -929,6 +925,38 @@ jobs:
           path: flash-fw
           if-no-files-found: error
           retention-days: 3
+
+  web-apps:
+    name: Web apps
+    needs: [changes, core, build, smoke, matrix, help, api, flasher,
+            flasher-e2e, viewer, viewer-e2e, inlay, inlay-e2e, inlay-step,
+            privacy, flash-fw]
+    # Also when a job above failed, was cancelled or was skipped: a skipped
+    # required check counts as passed, so this job runs and decides.
+    if: ${{ always() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      # A job may be skipped only where the job `changes` says it is not
+      # needed: all of them without web work, core, smoke and matrix in a
+      # run that is not a full one.  `changes` itself has to succeed; a
+      # label other than `ci` skips it, and the check fails.
+      - name: Every web job that is needed succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          bad="$(jq -r '
+            .changes.outputs.web as $web | .changes.outputs.full as $full
+            | to_entries[] | .key as $job | .value.result as $result
+            | (if $job == "changes" then "success"
+               elif $web == "false" then "skipped"
+               elif $full == "false"
+                 and ($job | IN("core", "smoke", "matrix")) then "skipped"
+               else "success" end) as $want
+            | select($result != $want)
+            | "\($job) ended as \($result), not \($want)"' <<< "$NEEDS")"
+          [ -z "$bad" ] || { echo "$bad"; exit 1; }
 
   deploy:
     name: Publish to GitHub Pages

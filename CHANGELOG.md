@@ -6,6 +6,14 @@ history is in git.
 
 ## Unreleased
 
+- CI: the coverage table per file is in the job summary and the `coverage` artifact of each
+  run and no longer in `STATUS.md`. The READMEs state the total in whole percent, and
+  `tools/coverage.py --check` fails when that is more than 1 percentage point from the
+  measurement, on a pull request as on `main`. The floors are unchanged. ctest runs in
+  parallel, and `tools/frame_cost.py --check` holds every ceiling in one measurement.
+- CI: the check `Web apps` reports on every pull request with the label `ci`. It passes when
+  no web part is touched, and fails when a web job that is needed failed, was cancelled or
+  was skipped.
 - Receivers read on a beta bench on 2026-12-22 with an image of main ee4484c49: a Graupner
   GR-16 set to SUMD with 10 channels, 10 channels with the transmitter's values, RATE 100Hz,
   BAD CRC 0, which confirms the CRC start value 0 of `protocols/sumd`; RX>PWM on SUMD,

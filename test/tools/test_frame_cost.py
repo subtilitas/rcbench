@@ -8,6 +8,7 @@ SPDX-License-Identifier: MIT
 """
 
 import shutil
+import sys
 
 import pytest
 
@@ -281,6 +282,103 @@ def test_every_cache_of_the_model_is_given_and_none_is_the_hosts(
     # 16KiB, 4-way and 64KiB, 2-way, 64-byte lines: esp32p4/rom/cache.h.
     assert given == ["--I1=16384,4,64", "--D1=65536,2,64",
                      "--LL=131072,8,64"]
+
+
+# --- the ceilings -----------------------------------------------------------
+
+
+def test_every_mode_has_one_ceiling_or_is_listed_without():
+    """A new mode is held, or stands in NO_CEILING by decision."""
+    held = [mode for modes, _ in fc.CEILINGS for mode in modes]
+    assert sorted(held + list(fc.NO_CEILING)) == sorted(fc.MODES)
+
+
+def test_a_mode_at_its_ceiling_passes_and_one_above_fails():
+    """The ceiling is the last value that passes, for each mode by itself."""
+    ceilings = [(("a", "b"), 1000), (("c",), 4800)]
+    assert fc.ceiling_problems({"a": 1000, "b": 0, "c": 4800},
+                               ceilings) == []
+    assert fc.ceiling_problems({"a": 1001, "b": 5000, "c": 4801},
+                               ceilings) == [
+        "a: 1,001 cache-line fills per frame exceeds the 1,000 ceiling",
+        "b: 5,000 cache-line fills per frame exceeds the 1,000 ceiling",
+        "c: 4,801 cache-line fills per frame exceeds the 4,800 ceiling"]
+
+
+def test_a_ceiling_of_a_mode_not_measured_fails():
+    """A mode that is dropped from the run does not pass its ceiling."""
+    assert fc.ceiling_problems({"a": 1}, [(("a", "gone"), 1000)]) == [
+        "gone has a ceiling and was not measured"]
+
+
+def documented():
+    """The fills of every mode as docs/Performance.md gives them."""
+    text = fc.DOCS[0].read_text(encoding="utf-8")
+    return fc.doc_rows(text[text.index(fc.DOC_START):text.index(fc.DOC_END)])
+
+
+def check(monkeypatch, fills):
+    """main() with --check, every mode measuring what @p fills gives.
+
+    Returns:
+        The exit code and the modes measured, in order.
+    """
+    seen = []
+
+    def fake_misses(exe, frames, mode, ll):
+        seen.append(mode)
+        return 500 + (frames - 1) * fills[mode]
+
+    builds = []
+    monkeypatch.setattr(fc, "build", lambda tmp: builds.append(tmp))
+    monkeypatch.setattr(fc, "misses", fake_misses)
+    monkeypatch.setattr(fc.shutil, "which", lambda tool: tool)
+    monkeypatch.setattr(sys, "argv", ["frame_cost.py", "--check"])
+    code = fc.main()
+    assert len(builds) == 1
+    return code, seen
+
+
+def test_check_builds_once_and_measures_every_mode_once(monkeypatch):
+    """The documented figures pass; a mode is one pair of runs."""
+    code, seen = check(monkeypatch, documented())
+    assert code == 0
+    assert seen == [mode for mode in fc.MODES for _ in range(2)]
+
+
+@pytest.mark.parametrize("mode, ceiling",
+                         [(m, c) for modes, c in fc.CEILINGS for m in modes])
+def test_check_fails_on_each_mode_over_its_ceiling(monkeypatch, capsys, mode,
+                                                   ceiling):
+    """One fill over the ceiling fails, for each mode that has one."""
+    assert check(monkeypatch, {**documented(), mode: ceiling + 1})[0] == 1
+    assert (f"FAIL: {mode}: {ceiling + 1:,} cache-line fills per frame "
+            f"exceeds the {ceiling:,} ceiling") in capsys.readouterr().err
+
+
+def test_check_reports_the_ceiling_and_the_docs_together(monkeypatch,
+                                                         capsys):
+    """A mode over its ceiling does not hide a stale table."""
+    fills = {**documented(), "servo-grip": 1001, "supply": 90000}
+    assert check(monkeypatch, fills)[0] == 1
+    err = capsys.readouterr().err
+    assert "FAIL: servo-grip: 1,001" in err
+    assert "Performance.md says supply costs" in err
+
+
+@pytest.mark.parametrize("mode", fc.NO_CEILING)
+def test_check_holds_a_mode_without_a_ceiling_to_the_docs(monkeypatch, mode):
+    """The table in the docs is checked for every mode."""
+    fills = documented()
+    fills[mode] = fills[mode] * 2 + 600
+    assert check(monkeypatch, fills)[0] == 1
+
+
+def test_check_takes_no_modes(monkeypatch):
+    """--check with a subset is refused."""
+    monkeypatch.setattr(sys, "argv", ["frame_cost.py", "servo", "--check"])
+    with pytest.raises(SystemExit):
+        fc.main()
 
 
 # The modes the repeatability cases measure: the servo card's three, the

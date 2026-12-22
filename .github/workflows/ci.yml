@@ -61,10 +61,9 @@ env:
 # them.  The branch ruleset requires that name, so it exists on every run
 # and fails when any of the five does not succeed.
 #
-# Coverage figures out of date fail a push to main or a tag and a manual
-# run, and do not fail a pull request: there the job "Host suite coverage"
-# passes with a warning and a job summary naming the files and the old and
-# new totals.  The coverage floors fail on every event.
+# The coverage check is the same on every event: the floors are exact, and
+# the whole percent in the READMEs may be 1 percentage point off.  A pull
+# request that passes it leaves main green.
 jobs:
   host-build:
     name: Host suite, build and ctest
@@ -86,7 +85,7 @@ jobs:
         run: |
           cmake -S test/host -B test/host/build -DCMAKE_BUILD_TYPE=Debug
           cmake --build test/host/build -j"$(nproc)"
-          ctest --test-dir test/host/build --output-on-failure
+          ctest --test-dir test/host/build -j"$(nproc)" --output-on-failure
 
   host-sanitizers:
     name: Host suite under sanitizers
@@ -117,7 +116,8 @@ jobs:
           cmake -S test/host -B test/host/build-san -DCMAKE_BUILD_TYPE=Debug \
             -DENABLE_SANITIZERS=ON
           cmake --build test/host/build-san -j"$(nproc)"
-          ctest --test-dir test/host/build-san --output-on-failure
+          ctest --test-dir test/host/build-san -j"$(nproc)" \
+            --output-on-failure
 
   host-coverage:
     name: Host suite coverage
@@ -129,25 +129,22 @@ jobs:
 
       - uses: ./.github/actions/host-deps
 
-      # Fails below the floors (94% in total, 85% in any file) and when a
-      # source under shared/ or a core file under protocols/ is not in the
-      # measurement, on every event.  The table in STATUS.md and the figure
-      # in README.md and README-de.md are checked against the measurement:
-      # - push (main, tags) and workflow_dispatch: --check, drift fails.
-      # - pull_request: --report-drift, drift is a ::warning:: annotation
-      #   and a job summary with the files and the old and new totals; the
-      #   job passes.  The figures come from this run's `coverage` artifact
-      #   (tools/coverage.py --from-json); a branch that merges with figures
-      #   out of date fails the next run on main.
-      # No step commits a fixup.
-      - name: Coverage is current
-        env:
-          EVENT: ${{ github.event_name }}
+      # Fails on every event below the floors (94% in total, 85% in any
+      # file), when a source under shared/ or a core file under protocols/
+      # is not in the measurement, and when the whole percent in README.md
+      # or README-de.md is more than 1 percentage point from it.  The table
+      # per file goes into the `coverage` artifact and the job summary, also
+      # when the check fails.  No step commits a fixup.
+      - name: Coverage holds its floors and the README figure
+        run: >-
+          python3 tools/coverage.py --check --json coverage.json
+          --table coverage.md
+
+      - name: The table per file in the job summary
+        if: always()
         run: |
-          if [ "$EVENT" = pull_request ]; then
-            python3 tools/coverage.py --report-drift --json coverage.json
-          else
-            python3 tools/coverage.py --check --json coverage.json
+          if [ -f coverage.md ]; then
+            cat coverage.md >> "$GITHUB_STEP_SUMMARY"
           fi
 
       # The floors above are the gate and run offline; this is the report.
@@ -169,7 +166,9 @@ jobs:
         if: always()
         with:
           name: coverage
-          path: coverage.json
+          path: |
+            coverage.json
+            coverage.md
           if-no-files-found: warn
 
       # The report for the job below, which uploads it.
@@ -395,95 +394,18 @@ jobs:
     name: Frame cost of every screen
     if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
     runs-on: ubuntu-26.04
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
 
       - uses: ./.github/actions/host-deps
 
-      # The regression guard is cache-line traffic per frame under the
-      # ESP32-P4's caches, not wall-clock on a runner that shares nothing
-      # with the board; test_frame_work holds the pixel visits beside it.
-      # Each ceiling sits 13 to 29% above its modes in docs/Performance.md,
-      # or at 1,000 for a mode under 700 fills, and catches the model
-      # drawing more.  The bench frame (frame, sim, supply) has no ceiling:
-      # a frame per 20Hz sample needs the effective PSRAM bandwidth, which
-      # is not measured (PROBE_CLEAR_US).
-      #
-      # Every screen caches its chrome and its band, so a steady frame
-      # draws nothing; 1,000 catches one that has started repainting.
-      # ESC STICK's steady frame is 1,560 and is held apart at 2,000.
-      - name: Every screen still idles on a cached frame
-        run: python3 tools/frame_cost.py overview analyser logs settings
-             settings-list battery balance picker wifi motor-wire
-             motor-wire-hold
-             --max-lines 1000
-             && python3 tools/frame_cost.py motor-stick --max-lines 2000
-
-      # The servo card draws its arm and grip from coverage; 3,000 catches
-      # that growing.  Its fills move with where the linker puts the font
-      # tables: 8KiB more code in the build, with the same instructions
-      # and the same reads and writes under valgrind, gave 2,902 against
-      # 2,844.  A breath repaints a clipped box and nothing else, and
-      # 1,000 catches one that repaints more.  A changed current repaints
-      # the CURRENT row's value, the line and the plot beside the grip, each
-      # clipped; 4,000 catches a changed digit that repaints the card.
-      # A new angle on RUDDER repaints the readout, the state lines and the
-      # side view's flap in the boxes of its old and new place; 4,800
-      # catches one that repaints the side view or the card whole.  The
-      # mode's fills move by some 350 with where the linker puts data the
-      # frame does not touch: a build of the same frame with the same
-      # instructions and the same reads and writes gave 4,251 and 4,602,
-      # every difference a D1 write miss of gfx_fill_rect.
-      # TEST shows neither the arm nor the angle; 1,000 catches a moving
-      # arm or a new reading that repaints the page.
-      - name: The servo card is drawn, and its grip is only breathed on
-        run: python3 tools/frame_cost.py servo --max-lines 3000
-             && python3 tools/frame_cost.py servo-grip --max-lines 1000
-             && python3 tools/frame_cost.py servo-current --max-lines 4000
-             && python3 tools/frame_cost.py servo-rudder --max-lines 4800
-             && python3 tools/frame_cost.py servo-test --max-lines 1000
-
-      # A reading costs at most 700 fills; 1,000 catches a whole page (16,000+).
-      - name: A reading repaints only what the page shows of it
-        run: python3 tools/frame_cost.py servo-kst servo-hitec wifi-idle imu imu-hold
-             balance-node --max-lines 1000
-
-      # The screen guide caches its dock and draws its badges and corner
-      # brackets every frame, about 370 fills on the menu; 1,000 catches
-      # marks that draw more, such as a full outline (about 4,400).
-      - name: The screen guide's marks stay cheap
-        run: python3 tools/frame_cost.py overview-guide --max-lines 1000
-
-      # The M5Stack Dial's focus ring keeps the pixels under it: a move
-      # puts back one 2px ring and draws another, about 1,060 fills on the
-      # menu; a move that repaints a tile costs several thousand.
-      - name: A focus move costs its ring, not a repaint
-        run: python3 tools/frame_cost.py overview-focus --max-lines 1300
-
-      - name: The SIMULATION watermark has not grown
-        run: python3 tools/frame_cost.py balance-sim settings-sim battery-sim
-             --max-lines 3600
-
-      # A theme change or a change of the SIMULATED flag invalidates every
-      # screen, which costs one full repaint.  72,000 catches that growing.
-      - name: A full repaint of every screen stays bounded
-        run: python3 tools/frame_cost.py analyser-chrome balance-chrome
-             battery-chrome motor-stick-chrome logs-chrome settings-chrome
-             settings-list-chrome picker-chrome supply-chrome wifi-chrome
-             motor-wire-chrome
-             --max-lines 72000
-
-      # A key typed on the Wi-Fi keyboard repaints the whole WI-FI
-      # screen, about 37,100 fills; 42,000 catches a key that repaints more.
-      - name: A key of the Wi-Fi keyboard costs one repaint
-        run: python3 tools/frame_cost.py wifi-keys --max-lines 42000
-
-      # The fills of every mode against the block in docs/Performance.md,
-      # the profile's line, and the table of the board against
-      # PROBE_CLEAR_US.
-      - name: The frame-cost tables in the docs are current
-        run: python3 tools/frame_cost.py --check-doc
+      # One build and one measurement of every mode.  The ceilings and the
+      # reason of each are CEILINGS in the tool; the fills of every mode are
+      # held to the block in docs/Performance.md, the block to the profile,
+      # and the table of the board to PROBE_CLEAR_US.
+      - name: No screen exceeds its ceiling, and the tables in the docs are current
+        run: python3 tools/frame_cost.py --check
 
   host-tests:
     name: Host suite, coverage and the checks that hold prose to the tree
@@ -678,8 +600,10 @@ jobs:
           } > "$RUNNER_TEMP/cppcheck-options"
 
       # A run restores the newest directory its branch can see for this
-      # version and saves its own, also when a file fails.  A run that was
-      # cancelled at the timeout saves nothing.
+      # version.  Only a run on main saves its own, also when a file fails:
+      # every branch can restore main's, and no other branch can restore a
+      # pull request's.  A run that was cancelled at the timeout saves
+      # nothing.
       - name: Restore the cppcheck build directory
         uses: actions/cache/restore@v6
         with:
@@ -702,7 +626,7 @@ jobs:
             $(git ls-files 'test/host/*.c')
 
       - name: Save the cppcheck build directory
-        if: success() || failure()
+        if: (success() || failure()) && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/cppcheck
@@ -769,7 +693,7 @@ jobs:
             firmware/panel/main/main.c
 
       - name: Save the cppcheck build directory
-        if: success() || failure()
+        if: (success() || failure()) && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/cppcheck
