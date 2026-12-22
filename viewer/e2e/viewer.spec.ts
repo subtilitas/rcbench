@@ -184,6 +184,7 @@ test('a cursor move computes no window figures again', async ({ page }, info) =>
   const box = (await page.locator('#plot').boundingBox())!;
   await page.mouse.move(box.x + box.width / 3, box.y + 40);
   await expect.poll(() => cursor(page)).toBeGreaterThan(100);
+  await expect.poll(() => num(page, 'computed')).toBeGreaterThan(0);
   const before = await num(page, 'computed');
   for (let i = 0; i < 10; i++) await page.mouse.move(box.x + box.width / 3 + i * 20, box.y + 40);
   await expect.poll(() => cursor(page)).toBeGreaterThan(300);
