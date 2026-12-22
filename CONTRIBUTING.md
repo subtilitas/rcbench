@@ -489,9 +489,9 @@ Two more checks keep the comments true to the tree. Both run in CI beside
   a file (`node_srv_subq.c`, `shared/outputs/prog_port.h`) that is not in
   the tree. The tool's docstring lists what it judges: a call or type
   only when its prefix is one the tree defines in at least 3 places, a
-  path only when its first folder is a folder of the tree. A comment that
-  names an SDK (ESP-IDF, NimBLE, FatFs, the pico-sdk) may name the SDK's
-  symbols and files. Name a thing that lives outside the tree with the
+  path only when its first folder is a folder of the tree. A paragraph
+  of a comment that names an SDK (ESP-IDF, NimBLE, FatFs, the pico-sdk) may
+  name the SDK's symbols and files. Name a thing that lives outside the tree with the
   system it belongs to ("ESP-IDF's `app_startup.c`").
 - `tools/check_api_modules.py --check` holds the module pages of the
   reference. `tools/doxygen/modules.dox` has one `@dir` block for each

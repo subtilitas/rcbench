@@ -11,10 +11,11 @@ TypeScript, JavaScript) and resolves four kinds of reference:
 - a call, `name()`, and a type, `name_t`, in snake case with an underscore:
   an identifier in code (a function, type, macro or variable of the tree,
   or anything else the code of the tree spells);
-- a file with a path, `shared/ui/foo.c` or `include/foo.h`: a tracked path
-  that ends with it;
-- a file without a path, `foo.c`, `foo.h`, `foo.py`, `foo.md`: a tracked
-  file of that name, or a header some file includes.
+- a file with a path, `shared/ui/ui_screen.h` or `rp2350/out_sbus.c`: a
+  tracked path that ends with it, with or without the module's `include/`
+  folder;
+- a file without a path, `sbus.c`, `sbus.h`, `doc_check.py`, `STATUS.md`: a
+  tracked file of that name, or a header some file includes.
 
 What the tool leaves alone, by rule and not by list:
 
@@ -27,11 +28,12 @@ What the tool leaves alone, by rule and not by list:
   and is a code or build file, or is a Markdown file named in capitals
   (`DESIGN.md`); a path is judged when its first folder is a folder of
   the tree.  Names without a path in `test/tools/` are the fixtures the
-  tests write into a scratch tree, and are not read.  A name with a single
-  letter for its stem or a segment (`x.h`, `r.h`, `hitec_x.c`) or with
+  tests write into a scratch tree, and are not read.  A name whose stem is a
+  single letter or has the segment `x` (`r.h`, `hitec_x.c`) or has
   capitals and lower case in its stem (`BRAND_panel.c`) is a placeholder.
-- A comment that names an SDK (ESP-IDF, esp_hosted, NimBLE, FreeRTOS, FatFs,
-  the pico-sdk, a datasheet) may name the SDK's functions, types and files.
+- A paragraph of a comment (the lines between two blank comment lines) that
+  names an SDK (ESP-IDF, esp_hosted, NimBLE, FreeRTOS, FatFs, the pico-sdk,
+  a datasheet) may name the SDK's functions, types and files.
 - A path under `build/`, `~`, `$` or `/`, and a path with `*`, `<` or `{`,
   is generated, outside the tree or a pattern.
 - A name inside a Markdown or text file is not read: only code comments.
@@ -93,6 +95,7 @@ _TEST = re.compile(r"(?<![\w./-])(test_[a-z0-9]+(?:_[a-z0-9]+)*)\b(?![._*<{])")
 _PATH = re.compile(
     r"(?<![\w./~$*<{-])((?:[\w-]+/)*[\w-]+\.(?:c|h|cpp|py|md|def|json|ts|js"
     r"|cmake|sh|yml|pio))\b(?![\w/*]|\.\w)")
+_PARAGRAPH_END = re.compile(r"\n[ \t]*(?:\*|//|#|;)?[ \t]*(?=\n)")
 _NOT_NEWLINE = re.compile(r"[^\n]")
 _INCLUDE = re.compile(r'^\s*#\s*include\s+[<"]([^>"]+)[>"]', re.M)
 
@@ -289,7 +292,7 @@ def judged_file(ref: str, owned: set[str], folders: set[str]) -> bool:
     parts = ref.split("/")
     stem = re.sub(r"\.[a-z]+$", "", parts[-1])
     segments = re.split(r"[_-]", stem)
-    if any(len(s) == 1 for s in segments):
+    if len(stem) == 1 or "x" in segments:
         return False
     if re.search(r"[A-Z]", stem) and re.search(r"[a-z]", stem):
         return False
@@ -347,6 +350,27 @@ class Index(NamedTuple):
     ends: dict[str, list[str]]
 
 
+def sdk_paragraphs(block: str) -> list[tuple[int, int]]:
+    """Find the paragraphs of a comment that name an SDK.
+
+    Args:
+        block: The comment's text.
+
+    Returns:
+        The (start, end) offsets of each paragraph, which a blank comment
+        line ends, that holds one of SDK_WORDS.
+    """
+    found = []
+    start = 0
+    for m in list(_PARAGRAPH_END.finditer(block)) + [None]:
+        end = len(block) if m is None else m.start()
+        if SDK_WORDS.search(block, start, end):
+            found.append((start, end))
+        if m is not None:
+            start = m.end()
+    return found
+
+
 def block_refs(block: str, index: Index, judged_names: bool,
                fixture: bool) -> list[tuple[int, str, str]]:
     """Find the references of one comment that do not resolve.
@@ -379,9 +403,11 @@ def block_refs(block: str, index: Index, judged_names: bool,
             continue
         if not resolves(ref, index.ends, index.included, index.paths):
             maybe.append((m.start(), ref, "file"))
-    # A comment that names an SDK may name the SDK's symbols and files.
-    if maybe and not SDK_WORDS.search(block):
-        dead += maybe
+    # A paragraph that names an SDK may name the SDK's symbols and files.
+    if maybe:
+        covered = sdk_paragraphs(block)
+        dead += [m for m in maybe
+                 if not any(a <= m[0] < b for a, b in covered)]
     return dead
 
 

@@ -96,6 +96,26 @@ def test_a_comment_that_names_an_sdk_may_name_its_symbols(tmp_path):
     assert dead(tmp_path, files) == []
 
 
+def test_an_sdk_in_another_paragraph_covers_nothing(tmp_path):
+    """The review's `kst_store.h`: "no ESP-IDF" a paragraph above is no cover."""
+    files = {"shared/kst/kst.h": "int kst_a(void);\nint kst_b(void);\n"
+             "int kst_c(void);\n",
+             "shared/kst/store.h":
+             "/*\n * Pure C, no ESP-IDF.\n *\n * It is kst_store.h's layer.\n"
+             " */\n"}
+    assert dead(tmp_path, files) == [("shared/kst/store.h", "kst_store.h",
+                                      "file")]
+
+
+def test_a_type_suffix_is_no_placeholder(tmp_path):
+    """The review's `injector_t.c`: `_t` ends a type's name, `_x` a blank."""
+    files = {"testbench/inj/injector.h": "int injector_a(void);\n"
+             "int injector_b(void);\nint injector_c(void);\n",
+             "testbench/inj/injector.c": "/* The size of injector_t.c. */\n"}
+    assert dead(tmp_path, files) == [
+        ("testbench/inj/injector.c", "injector_t.c", "file")]
+
+
 def test_calls_are_judged_in_c_and_not_in_python(tmp_path):
     """A name in a Python comment is not read as a C symbol."""
     files = {"shared/sbus/sbus.h": SBUS,
