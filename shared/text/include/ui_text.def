@@ -4788,7 +4788,7 @@ UI_TEXT(PL_NEW, 0,
 UI_TEXT(PL_NEW_WHY, 0,
     "Choose a type, then give every servo in the drawing its id and its port.",
     "Wähle einen Typ, dann bekommt jedes Servo in der Zeichnung seine ID und seinen Port.")
-UI_TEXT(PL_READING, 0,
+UI_TEXT(PL_READING, 42,
     "READING THE CARD",
     "KARTE WIRD GELESEN")
 UI_TEXT(PL_NONE, 0,
@@ -4803,7 +4803,7 @@ UI_TEXT(PL_NO_CARD_WHY, 0,
 UI_TEXT(PL_SERVOS_SET, 0,
     "%u OF %u SERVOS SET",
     "%u VON %u SERVOS GESETZT")
-UI_TEXT(PL_MORE, 0,
+UI_TEXT(PL_MORE, 32,
     "The first %u of %u.",
     "Die ersten %u von %u.")
 UI_TEXT(PL_BENCH, 0,
@@ -4914,7 +4914,7 @@ UI_TEXT(PL_SURFACES, 0,
 UI_TEXT(PL_COUNT_LINE, 0,
     "%u SERVOS",
     "%u SERVOS")
-UI_TEXT(PL_NAME_FIRST, 0,
+UI_TEXT(PL_NAME_FIRST, 94,
     "NAME THE PLANE FIRST",
     "GIB DEM MODELL ZUERST EINEN NAMEN")
 UI_TEXT(PL_LEFT, 0,
@@ -4953,7 +4953,7 @@ UI_TEXT(PL_K_RUDDER, 0,
 UI_TEXT(PL_K_SWASH, 0,
     "SWASH PLATE",
     "TAUMELSCHEIBE")
-UI_TEXT(PL_K_TAIL_ROTOR, 0,
+UI_TEXT(PL_K_TAIL_ROTOR, 25,
     "TAIL ROTOR",
     "HECKROTOR")
 UI_TEXT(PL_K_OTHER, 0,
@@ -4995,7 +4995,7 @@ UI_TEXT(PL_G_AILERONS, 0,
 UI_TEXT(PL_G_FLAPS, 0,
     "FLAPS",
     "KLAPPEN")
-UI_TEXT(PL_G_AIRBRAKES, 0,
+UI_TEXT(PL_G_AIRBRAKES, 12,
     "AIRBRAKES",
     "STÖRKLAPPEN")
 UI_TEXT(PL_G_ELEVONS, 0,
@@ -5049,7 +5049,7 @@ UI_TEXT(PL_OWN_NONE, 0,
 UI_TEXT(PL_NEXT_OPEN, 0,
     "NEXT: %s",
     "WEITER: %s")
-UI_TEXT(PL_NEXT_WORD, 0,
+UI_TEXT(PL_NEXT_WORD, 14,
     "NEXT",
     "WEITER")
 UI_TEXT(PL_ALL_SET, 0,
@@ -5061,7 +5061,7 @@ UI_TEXT(PL_SCAN_NOW, 0,
 UI_TEXT(PL_SCAN_HOW, 0,
     "Each label goes to the servo shown, then the next one without a servo is up.",
     "Jedes Etikett gilt für das gezeigte Servo, dann kommt das nächste ohne Servo dran.")
-UI_TEXT(PL_SCAN_LAST, 0,
+UI_TEXT(PL_SCAN_LAST, 60,
     "LAST: %s",
     "ZULETZT: %s")
 UI_TEXT(PL_SCANNER, 0,
@@ -5070,7 +5070,7 @@ UI_TEXT(PL_SCANNER, 0,
 UI_TEXT(PL_SCAN_END, 0,
     "END SCAN",
     "SCAN BEENDEN")
-UI_TEXT(PL_SCAN_ALL, 0,
+UI_TEXT(PL_SCAN_ALL, 94,
     "Every position has a servo.",
     "Jede Position hat ein Servo.")
 UI_TEXT(PL_ANGLES_TITLE, 0,
@@ -5106,7 +5106,7 @@ UI_TEXT(PL_SERVOS_TITLE, 0,
 UI_TEXT(PL_ID_TITLE, 0,
     "SERVO ID",
     "SERVO-ID")
-UI_TEXT(PL_NO_IDS, 0,
+UI_TEXT(PL_NO_IDS, 84,
     "No servo folder on this card: SCAN or TYPE the id.",
     "Kein Servo-Ordner auf dieser Karte: ID SCANNEN oder EINGEBEN.")
 UI_TEXT(PL_LEAVE_WHY, 0,
@@ -5121,115 +5121,115 @@ UI_TEXT(PL_CHANGED_WHY, 0,
 UI_TEXT(PL_HOLD_OVERWRITE, 0,
     "HOLD 2s: OVERWRITE",
     "2s HALTEN: ÜBERSCHREIBEN")
-UI_TEXT(PL_HINT_OVERWRITE, 0,
+UI_TEXT(PL_HINT_OVERWRITE, 94,
     "HOLD OVERWRITE FOR 2s",
     "ÜBERSCHREIBEN 2s HALTEN")
-UI_TEXT(PL_ID_TAKEN, 0,
+UI_TEXT(PL_ID_TAKEN, 94,
     "%s IS AT %s ALREADY",
     "%s IST SCHON BEI %s")
-UI_TEXT(PL_PORT_TAKEN, 0,
+UI_TEXT(PL_PORT_TAKEN, 94,
     "%s IS TAKEN BY %s",
     "%s IST BELEGT: %s")
-UI_TEXT(PL_BAD_LABEL, 0,
+UI_TEXT(PL_BAD_LABEL, 94,
     "NO SERVO ID: %s",
     "KEINE SERVO-ID: %s")
-UI_TEXT(PL_LONG_LABEL, 0,
+UI_TEXT(PL_LONG_LABEL, 94,
     "THE LABEL IS TOO LONG FOR A SERVO ID",
     "DAS ETIKETT IST ZU LANG FÜR EINE SERVO-ID")
 UI_TEXT(PL_BIND_ROW, 0,
     "BIND A SERVO NODE",
     "SERVOMODUL BINDEN")
-UI_TEXT(PL_BIND_ARMED, 0,
+UI_TEXT(PL_BIND_ARMED, 94,
     "SWITCH TO SAFE FIRST: BINDING OPENS SETUP ONLY ON A SAFE BENCH",
     "ERST AUF SAFE SCHALTEN: BINDEN ÖFFNET SETUP NUR BEI SAFE")
-UI_TEXT(PL_PORTS_OFF, 0,
+UI_TEXT(PL_PORTS_OFF, 94,
     "THE TARGET CHANGED: THE PORTS ARE OFF, SET THEM ANEW",
     "ANDERES ZIEL: DIE PORTS SIND LEER, SETZE SIE NEU")
-UI_TEXT(PL_SAVED, 0,
+UI_TEXT(PL_SAVED, 94,
     "%s SAVED",
     "%s GESPEICHERT")
-UI_TEXT(PL_E_NO_CARD, 0,
+UI_TEXT(PL_E_NO_CARD, 94,
     "NO SD CARD: THE PLANE STAYS HERE UNTIL IT IS SAVED",
     "KEINE SD-KARTE: DAS MODELL BLEIBT HIER, BIS ES GESPEICHERT IST")
-UI_TEXT(PL_E_MISSING, 0,
+UI_TEXT(PL_E_MISSING, 94,
     "THE PLANE IS NOT ON THIS CARD",
     "DAS MODELL IST NICHT AUF DIESER KARTE")
-UI_TEXT(PL_E_READ, 0,
+UI_TEXT(PL_E_READ, 94,
     "THE CARD DOES NOT READ",
     "DIE KARTE LÄSST SICH NICHT LESEN")
-UI_TEXT(PL_E_FULL, 0,
+UI_TEXT(PL_E_FULL, 94,
     "THE CARD IS FULL: NOT SAVED",
     "DIE KARTE IST VOLL: NICHT GESPEICHERT")
-UI_TEXT(PL_E_DENIED, 0,
+UI_TEXT(PL_E_DENIED, 94,
     "THE CARD IS WRITE-PROTECTED: NOT SAVED",
     "DIE KARTE IST SCHREIBGESCHÜTZT: NICHT GESPEICHERT")
-UI_TEXT(PL_E_WRITE, 0,
+UI_TEXT(PL_E_WRITE, 94,
     "THE CARD DOES NOT WRITE: NOT SAVED",
     "DIE KARTE SCHREIBT NICHT: NICHT GESPEICHERT")
-UI_TEXT(PL_E_EXISTS, 0,
+UI_TEXT(PL_E_EXISTS, 94,
     "A PLANE OF THIS NAME IS ON THE CARD",
     "EIN MODELL MIT DIESEM NAMEN IST AUF DER KARTE")
-UI_TEXT(PL_F_LINE, 0,
+UI_TEXT(PL_F_LINE, 62,
     "plane.csv, line %u: %s",
     "plane.csv, Zeile %u: %s")
-UI_TEXT(PL_F_FILE, 0,
+UI_TEXT(PL_F_FILE, 62,
     "plane.csv: %s",
     "plane.csv: %s")
-UI_TEXT(PL_F_READ, 0,
+UI_TEXT(PL_F_READ, 40,
     "does not read",
     "lässt sich nicht lesen")
-UI_TEXT(PL_F_LARGE, 0,
+UI_TEXT(PL_F_LARGE, 40,
     "too large",
     "zu groß")
-UI_TEXT(PL_F_NOT, 0,
+UI_TEXT(PL_F_NOT, 40,
     "not a plane's file",
     "keine Modelldatei")
-UI_TEXT(PL_F_NEWER, 0,
+UI_TEXT(PL_F_NEWER, 40,
     "from a newer firmware",
     "von neuerer Firmware")
-UI_TEXT(PL_F_CUT, 0,
+UI_TEXT(PL_F_CUT, 40,
     "cut short",
     "unvollständig")
-UI_TEXT(PL_F_SUM, 0,
+UI_TEXT(PL_F_SUM, 40,
     "the checksum does not fit",
     "Prüfsumme passt nicht")
-UI_TEXT(PL_F_CELLS, 0,
+UI_TEXT(PL_F_CELLS, 40,
     "wrong number of cells",
     "falsche Zahl von Zellen")
-UI_TEXT(PL_F_KEY, 0,
+UI_TEXT(PL_F_KEY, 40,
     "unknown word",
     "unbekanntes Wort")
-UI_TEXT(PL_F_TWICE, 0,
+UI_TEXT(PL_F_TWICE, 40,
     "given twice",
     "doppelt vorhanden")
-UI_TEXT(PL_F_VALUE, 0,
+UI_TEXT(PL_F_VALUE, 40,
     "no valid value",
     "kein gültiger Wert")
-UI_TEXT(PL_F_MISSING, 0,
+UI_TEXT(PL_F_MISSING, 40,
     "a line is missing before it",
     "davor fehlt eine Zeile")
-UI_TEXT(PL_F_REFUSED, 0,
+UI_TEXT(PL_F_REFUSED, 94,
     "DAMAGED: REPAIR OR DELETE plane.csv IN FILES",
     "BESCHÄDIGT: plane.csv IN FILES REPARIEREN ODER LÖSCHEN")
-UI_TEXT(PL_THROW_FIRST, 0,
+UI_TEXT(PL_THROW_FIRST, 94,
     "SET UP AND DOWN FIRST",
     "SETZE ZUERST OBEN UND UNTEN")
-UI_TEXT(PL_R_THROW, 0,
+UI_TEXT(PL_R_THROW, 46,
     "0.1° to 90.0°",
     "0.1° bis 90.0°")
-UI_TEXT(PL_R_SMALL, 0,
+UI_TEXT(PL_R_SMALL, 46,
     "More than twice the tolerance",
     "Mehr als die doppelte Toleranz")
-UI_TEXT(PL_R_NAME, 0,
+UI_TEXT(PL_R_NAME, 46,
     "No comma, 23 characters at most",
     "Kein Komma, höchstens 23 Zeichen")
-UI_TEXT(PL_R_ELSE, 0,
+UI_TEXT(PL_R_ELSE, 46,
     "This value is refused",
     "Dieser Wert geht nicht")
-UI_TEXT(PL_N_CHAR, 0,
+UI_TEXT(PL_N_CHAR, 94,
     "THIS CHARACTER IS NOT ALLOWED IN A PLANE'S NAME",
     "DIESES ZEICHEN GEHT NICHT IN EINEM MODELLNAMEN")
-UI_TEXT(PL_N_ELSE, 0,
+UI_TEXT(PL_N_ELSE, 94,
     "NO NAME FOR A FOLDER ON THE CARD",
     "KEIN NAME FÜR EINEN ORDNER AUF DER KARTE")
 UI_TEXT(HG_SVH_PLANE, 0,
