@@ -880,13 +880,26 @@ README_TOLERANCE = 1.0
 # .gcda files; libgcov locks each file while it merges its counts.
 JOBS = "4"
 
+# The lines shown of a failed command's output: ctest names the failed tests
+# in its last ones.
+FAIL_LINES = 60
+
 LINES_RE = re.compile(r"Lines executed:([0-9.]+)% of (\d+)")
 
 
 def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
-    """Run @p cmd, capture its output and raise when it fails."""
-    return subprocess.run(cmd, check=True, cwd=kw.pop("cwd", REPO),
+    """Run @p cmd, capture its output and raise when it fails.
+
+    The end of a failed command's output goes to stderr first: without it
+    the log of the CI job names no failed test.
+    """
+    done = subprocess.run(cmd, check=False, cwd=kw.pop("cwd", REPO),
                           capture_output=True, text=True, **kw)
+    if done.returncode != 0:
+        text = (done.stdout or "") + (done.stderr or "")
+        print("\n".join(text.splitlines()[-FAIL_LINES:]), file=sys.stderr)
+        done.check_returncode()
+    return done
 
 
 def require(tool: str) -> str:

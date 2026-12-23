@@ -497,21 +497,24 @@ def test_a_bad_header_fails(tree, header, pattern):
 
 
 def test_a_very_long_line_renders_in_linear_time(tree):
-    """A very long line renders in linear time."""
+    """A very long line renders in linear time.
+
+    Processor time, not the clock: a busy machine stretches the clock.
+    """
     # 200,000 characters of every mark that starts a scan: brackets that
     # never close, underscores, escapes, unclosed backticks last.
     chunk = "word [x _y_z \\* **b** `c` [l](#t) "
     line = chunk * (200_000 // len(chunk))
-    start = time.monotonic()
+    start = time.process_time()
     page, problems = render(tree, "## T\n\n" + line + "\n")
-    assert time.monotonic() - start < 5
+    assert time.process_time() - start < 5
     assert list(problems) == []
     assert len(page.body) > 200_000
     for hostile in ("[" * 100_000, "_a " * 50_000, "`" + "x" * 100_000,
                     "| a " * 50_000, "*" * 100_001, "![" * 50_000):
-        start = time.monotonic()
+        start = time.process_time()
         render(tree, hostile + "\n")
-        assert time.monotonic() - start < 5, hostile[:10]
+        assert time.process_time() - start < 5, hostile[:10]
 
 
 def test_bytes_that_are_not_utf8_fail(tree):

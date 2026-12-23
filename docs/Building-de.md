@@ -845,7 +845,7 @@ und Hash gecacht). Das cppcheck der Distribution ist älter (2.13 unter Ubuntu
 24.04) und meldet anders; lokal 2.17.1 mit `tools/install_cppcheck.sh 2.17.1
 <SHA-256 aus ci.yml> ~/cppcheck-2.17.1` oder aus einem Distributionspaket von
 2.17.1 installieren. Jeder Job hat ein `timeout-minutes`-Limit: 100min für die Jobs, die mit `tools/ci_gate.py` auf CI warten (bis zu 5400s, 90min), 360min für den wöchentlichen Mutationslauf von `mutation.yml`, 5 bis 75min für die übrigen. ctest
-bricht einen Test nach 120s ab, im Sanitizer-Job der CI nach 240s. Ist die Umgebungsvariable `CI` gesetzt,
+bricht einen Test nach 300s ab. Ist die Umgebungsvariable `CI` gesetzt,
 lässt ein fehlender C++-Compiler den CMake-Configure-Schritt der Host-Suite
 fehlschlagen, und ein fehlendes `git`, `cmake` oder `cc` lässt die
 End-to-End-Fälle von `tools/mutate.py` fehlschlagen. `tools/check_docs.py`
