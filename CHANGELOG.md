@@ -8,7 +8,9 @@ history is in git.
 
 - German: the servo node's ARM card, its ACCEPT card, SETUP > WIRELESS and the docs write the
   states SAFE and ARMED and no longer scharf: `ALLE AUSGÄNGE ARMED`, `SCHALTET NICHTS AUF ARMED`,
-  ARM Modul, SAFE Modul. `tools/check_texts.py --check` holds it in CI.
+  ARM Modul, SAFE Modul. A latched STOP is `STOP GESETZT` and is reset with `STOP LÖSEN` everywhere;
+  it had five German names. Every refusal while a STOP is latched reads `STOP is latched: hold STOP
+  2s to reset it.` `tools/check_texts.py --check` holds it in CI.
 - SERVO > PLANE > BATCH runs RUDDER AUTO, LIMIT RUN or AUTOMATIC TEST over every servo of a
   saved plane on PROG PORT 1 to 4, one after the other: one 2s hold brings all servos to
   PULSE CENTER, one 2s hold starts each run. The first run of a surface asks which way it

@@ -117,7 +117,11 @@ One German word per English concept, on every screen and in the report.
 | cancel, abort | abbrechen |
 | hold to … | … halten |
 | HOLD 2s TO … (a hold button's label) | `2s HALTEN ZUM` and one verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN:` before a phrase of more than one word (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) |
-| reset (a latched STOP) | lösen: `2s HALTEN ZUM LÖSEN` fills the 19 cells of the STOP button |
+| STOP latched (the state) | STOP GESETZT, "STOP ist gesetzt"; never "gehalten", "gesperrt", "aktiv" or "eingerastet" |
+| stop (the event) | Stopp ("durch einen Stopp beendet"); the control and its command are STOP |
+| STOP is latched: hold STOP 2s to reset it. | STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen. The one sentence for a refusal while a STOP is latched |
+| CLEAR STOP, CLEAR (the stop of a programming port) | STOP LÖSEN, LÖSEN |
+| reset (a latched STOP) | lösen, never "löschen", "aufheben" or "zurücksetzen": `2s HALTEN ZUM LÖSEN` fills the 19 cells of the STOP button |
 | NOT READ | NICHT AUSGELESEN |
 | SCAN AGAIN | AKTUALISIEREN |
 | node (power, balance, angle, servo, display node) | Modul (das): Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul, Anzeigemodul |

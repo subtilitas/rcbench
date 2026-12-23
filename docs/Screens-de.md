@@ -30,11 +30,11 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | ARMED MOTOR + MODUL | die lokalen Ausgänge wie oben und die des Servomoduls: sein Rahmen meldet ARMED oder den Wechsel dorthin |
 | ARMED MODUL | nur die Ausgänge des Servomoduls: ARM MODUL, der lokale Prüfstand SAFE |
 | AM MODUL HALTEN (gelb) | noch keine: die Karte des Servomoduls wartet auf ihr 2s Halten |
-| MODUL WEG | statt STOP, wenn der eingerastete STOP ein Fehler des Servomoduls ist |
+| MODUL WEG | statt STOP, wenn der gesetzte STOP ein Fehler des Servomoduls ist |
 | MODUL SCHIENE EIN, MODUL PORT EIN (gelb) | der Prüfstand SAFE und Schiene oder nur ein Port des Servomoduls eingeschaltet |
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und
-rastet wie ein Not-Aus-Taster ein. STOP zeigt dann `GESTOPPT` über
+bleibt gesetzt wie ein Not-Aus-Taster. STOP zeigt dann `GESTOPPT` über
 `2s HALTEN ZUM LÖSEN` in einem gelben Rahmen, der Arm-Chip zeigt STOP.
 ARM und jedes Einschalten werden abgelehnt.
 
@@ -145,14 +145,14 @@ Das Hilfefeld von FEHLER nennt jedes Bit, seinen Code und seine Bedeutung:
 
 | Code | Bit | Von diesem Release gesetzt |
 | --- | --- | --- |
-| 01 | LINK_SILENT | der IOmcu hat 200ms keine Anfrage empfangen; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM oder ARM + START auf SERVO, bis zum 2s-Halten von EIN einer Versorgung auf SUPPLY oder RECEIVER, bis zum Zurücksetzen von STOP oder bis zum nächsten Start des IOmcu |
+| 01 | LINK_SILENT | der IOmcu hat 200ms keine Anfrage empfangen; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM oder ARM + START auf SERVO, bis zum 2s-Halten von EIN einer Versorgung auf SUPPLY oder RECEIVER, bis zum Lösen von STOP oder bis zum nächsten Start des IOmcu |
 | 02 | OVERCURRENT | nie |
 | 04 | OVERTEMP | nie |
 | 08 | STALL | nie |
-| 10 | HEARTBEAT | die Sicherheitsleitung vom Panel steht, obwohl das Panel sie treibt: bei gedrücktem Not-Aus oder offener Heartbeat-Leitung; ein eingerastetes STOP zeigt stattdessen STOP |
+| 10 | HEARTBEAT | die Sicherheitsleitung vom Panel steht, obwohl das Panel sie treibt: bei gedrücktem Not-Aus oder offener Heartbeat-Leitung; ein gesetzter STOP zeigt stattdessen STOP |
 | 20 | VERSION | nie |
 | 40 | STORE_OFF | der IOmcu kann bis zu seinem nächsten Start nicht in seinen Flash schreiben, oder sein letztes Speichern las sich 3-mal falsch zurück; Einstellungen laufen aus dem RAM |
-| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; seine Ausgänge sind aus; das Alarmband zeigt `IOMCU NEU GESTARTET (WATCHDOG)`; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM + START oder bis zum Zurücksetzen von STOP |
+| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; seine Ausgänge sind aus; das Alarmband zeigt `IOMCU NEU GESTARTET (WATCHDOG)`; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM + START oder bis zum Lösen von STOP |
 
 Bei einem Bit, das dieses Release nicht setzt oder das dem Panel unbekannt
 ist, fordert das Hilfefeld dazu auf, beide Platinen mit demselben Release
@@ -185,13 +185,13 @@ standardmäßig AUS, und mit AUS zeigt das Band FEHLER 10.
   breiter: HWSTOP hat 6 Zeichen, `FEHLER 7F` 9. Weitere gleichzeitig
   gesetzte Bits stehen im Kasten von HWSTOP nach dessen zwei Absätzen und
   erscheinen wieder als FEHLER-Code, sobald HWSTOP verschwindet.
-- Der Chip hat das Rot des Badges eines eingerasteten STOP, seine Schrift
+- Der Chip hat das Rot des Badges eines gesetzten STOP, seine Schrift
   die dunkle Farbe der hellen Flächen.
 - Solange er steht, liest das Panel STATUS bei jeder 50ms-Abfrage statt
   alle 500ms. Er verschwindet mit dem ersten Band, das aus einem STATUS ohne
   das Bit gezeichnet wird, 80 bis etwa 180ms nachdem die Leitung schließt,
   ohne ARM.
-- Solange der eigene STOP des Panels eingerastet ist, während sein Lösen
+- Solange der eigene STOP des Panels gesetzt ist, während sein Lösen
   läuft und 1000ms danach lässt das Band Bit 10 weg, als HWSTOP und als
   FEHLER 10.
 
@@ -826,7 +826,7 @@ wartet.
   Danach wird die Seite darunter neu gezeichnet.
 - Ein Zustand, der ohne Druck eintrifft, etwa ARMED von einer anderen
   Seite, lässt die Taste einmal aufblitzen.
-- Das Halten zum Zurücksetzen von STOP blitzt ebenso, im gelben Rahmen von
+- Das Halten zum Lösen von STOP blitzt ebenso, im gelben Rahmen von
   STOP.
 - Die Bildrate auf dem Panel während des Aufblitzens ist nicht gemessen.
 
@@ -1293,7 +1293,7 @@ den Lauf mit allen Ausgängen aus, auch denen des Moduls.
 Gas und BENCH-Page gehen nur über einen Link mit Bond; das Modul lehnt
 SRV_THR, SRV_SUB und SRV_STALL von einem Link ohne Bond ab. Endet der
 Bond, während der Lauf ARMED ist, ist das ein Fehler: ab diesem Durchlauf
-geht kein THROTTLE mehr, der STOP des Panels rastet ein, SRV_STOP geht
+geht kein THROTTLE mehr, der STOP des Panels wird gesetzt, SRV_STOP geht
 und alle Ausgänge werden ausgeschaltet; das Band zeigt `BOND ZUM
 SERVOMODUL IM MOTORLAUF VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`.
 Die eigene Regel des Moduls schreibt 150ms nach dem letzten THROTTLE 0,
@@ -1356,7 +1356,7 @@ ausläuft. SAFE fordert 0% Gas an. Das Auslaufen der Luftschraube ist in
 den laufenden Messwertanzeigen sichtbar, nicht in der Grafik oder der
 CSV-Datei; diese schließt ebenfalls beim Wechsel auf SAFE.
 
-Der Wechsel auf ARMED löscht die Grafik. Das Lösen eines eingerasteten
+Der Wechsel auf ARMED löscht die Grafik. Das Lösen eines gesetzten
 STOP lässt den Prüfstand SAFE; die Kurve des gestoppten Laufs bleibt daher
 bis zum nächsten ARM erhalten. Jeder Wechsel auf ARMED beginnt eine
 CSV-Datei, die LOGS darstellen kann.
@@ -7541,7 +7541,7 @@ Panel berührt und der Prüfstand ruht.
   eingeschalteter Ausgang steht nie hinter einem gedimmten Bild.
 - FAULT 01, LINK_SILENT, allein zählt nicht. Der IOmcu meldet es nach
   einem Neustart des Panels, und es steht bis zum nächsten ARM, bis zum
-  2s-Halten von EIN einer Versorgung oder bis zum Zurücksetzen von STOP. Jedes
+  2s-Halten von EIN einer Versorgung oder bis zum Lösen von STOP. Jedes
   andere FAULT-Bit hält das Bild hell, mit oder ohne Bit 01. Der Chip
   FAULT im Band zeigt Bit 01 weiter, und das Popup des Screenshots wartet
   weiter darauf.
@@ -8551,7 +8551,7 @@ Port-EIN ab
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist: Board 4 VIN, Board 3 der Eingang des PD mini |
 | Ports ein | `S1 S3`, `KEINE` | | die Ports, die POWER als ein liest, S1 bis S9 |
 | Fehler | `KEINE`, `0x0004` | | STATUS FAULTS des IOmcu |
-| ARM Modul | `2s HALTEN: ARM`, `AM MODUL HALTEN` | | 2s Halten schreibt ARM an das Modul, das seine ARM-Karte öffnet ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu nach den Regeln des Moduls auf ARMED und beendet damit ein gehaltenes STOP oder PANEL LOST. Das Band liest `AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `ARM AM SERVOMODUL NICHT BESTÄTIGT: ES BLEIBT SAFE`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH KEIN ZUSTAND VOM MODUL` ohne Frame in den letzten 500ms und mit `STOPP AM PANEL GEHALTEN`, solange der STOP des Panels steht |
+| ARM Modul | `2s HALTEN: ARM`, `AM MODUL HALTEN` | | 2s Halten schreibt ARM an das Modul, das seine ARM-Karte öffnet ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu nach den Regeln des Moduls auf ARMED und beendet damit einen gesetzten STOP oder PANEL LOST. Das Band liest `AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `ARM AM SERVOMODUL NICHT BESTÄTIGT: ES BLEIBT SAFE`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH KEIN ZUSTAND VOM MODUL` ohne Frame in den letzten 500ms und mit `STOP AM PANEL GESETZT`, solange der STOP des Panels gesetzt ist |
 | SAFE Modul | | | Tippen schreibt SAFE: ARM 0 sofort, kein Halten |
 
 Jede Live-Zeile liest `--` ohne Frame in den letzten 500ms. Das Wort des
@@ -8564,7 +8564,7 @@ Moduls bleiben englisch, wie auf seinem Bildschirm.
 ![Dasselbe Modul bei SAFE, gezogen bis ARM MODUL und SAFE MODUL](img/de/setup-wireless-srv-arm.png)
 
 Ein am Panel abgelehntes ARM sagt im Band warum: `KEIN ARM DES
-SERVOMODULS BEI GEHALTENEM STOPP: ERST DEN STOPP LÖSEN` oder `KEIN ARM
+SERVOMODULS BEI GESETZTEM STOP: ERST STOP LÖSEN` oder `KEIN ARM
 DES SERVOMODULS: KEIN AKTUELLER ZUSTAND VOM MODUL`. Ein Modul, das
 verloren geht, während es einen Ausgang ein zeigte (ARMED oder das
 Schalten dorthin, die Schiene ein oder im Start, ein Port ein), ist ein
@@ -9343,11 +9343,11 @@ LINK des Bands), bietet der Bildschirm NEUVERBINDEN an:
   Finger und halte erneut.
 - Die Seite des Starttests bietet NEUVERBINDEN unter derselben Bedingung an.
   Ihre rechte Spalte behält die Zähler des Tests.
-- NEUVERBINDEN löscht nichts. Ein bestehender STOP bleibt, ebenso der
+- NEUVERBINDEN löscht nichts. Ein gesetzter STOP bleibt, ebenso der
   FEHLER-Chip. FEHLER 01 (`LINK_SILENT`: Der IOmcu hat 200ms keine Daten
   empfangen und selbst auf SAFE geschaltet) erlischt beim nächsten ARM,
   bei FAILSAFE LÖSEN, dem ersten der Schritte von ARM auf SERVO, beim
-  2s-Halten von EIN einer Versorgung oder beim Zurücksetzen von STOP. Nach
+  2s-Halten von EIN einer Versorgung oder beim Lösen von STOP. Nach
   NEUVERBINDEN zeigt das Band SAFE, LINK und BENCH, dazu STOP oder FEHLER 01,
   wo eines davon besteht.
 - Eine Bestätigung bei schweigender Verbindung beendet den Bildschirm für
@@ -9379,7 +9379,7 @@ Bei einem IOmcu mit dem generischen Image enthält die linke Spalte auch
 RBMOD-CARRIER: die Antwort auf `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?` und
 ERNEUT FRAGEN, 408 x 56px, das die Frage über IOMCU öffnet
 ([Carrier: Die Frage](Carrier-de.md#die-frage)). ERNEUT FRAGEN ist grau,
-solange der Prüfstand nicht SAFE und untätig ist, ein STOP verriegelt ist oder
+solange der Prüfstand nicht SAFE und untätig ist, ein STOP gesetzt ist oder
 ein Alarm ansteht, mit dem Grund darunter, und solange das Panel die Teile
 des Carriers von selbst erkennt.
 
@@ -11131,7 +11131,7 @@ Ablehnung mit Ursache nennt diese unter dem Protokoll, wie an der Bench:
 
 Endet ein Tunnel-Austausch des Schreibens unbeantwortet, nach 1000ms, mit
 dem Ende der Verbindung oder BUSY, ist das ein Fehler des Panels: sein
-STOP rastet ein, beide IOmcus gehen auf SAFE und jeder Ausgang schaltet ab
+STOP wird gesetzt, beide IOmcus gehen auf SAFE und jeder Ausgang schaltet ab
 ([Nodes-servo: Der Seitentunnel des Panels](Nodes-servo-de.md#der-seitentunnel-des-panels)).
 Ein Schreiben ohne Ergebnis nach 69000ms zeigt KEINE VERBINDUNG: 34
 Austausche (die 33 des Schreibens und das Lesen der Ursache) mit ihrer

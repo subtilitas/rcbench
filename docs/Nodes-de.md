@@ -671,7 +671,7 @@ nächsten Pumpe hinaus.
 | ein KEEPALIVE ohne STOP-Flag auf einer angenommenen Verbindung, der Core2350B antwortet als Board 3 | alle 20ms eine Flanke auf IO21 |
 | 300ms kein KEEPALIVE | PANEL LOST: die Flanken enden, die Aus-Schreibvorgänge; gehalten, bis ein ARM angenommen wird |
 | eine Bluetooth-LE-Trennung | dasselbe sofort |
-| STOP oder ein KEEPALIVE mit STOP-Flag | dasselbe sofort, gehalten als STOP |
+| STOP oder ein KEEPALIVE mit STOP-Flag | dasselbe sofort, gesetzt als STOP |
 | 150ms kein THROTTLE im Zustand ARMED | THROTTLE 0 wird geschrieben; ARMED bleibt bis zu den 300ms |
 | 1000ms keine Antwort des Core2350B | IOMCU LOST: SAFE, die Flanken enden, die Aus-Schreibvorgänge für seine Rückkehr fällig, IDENTITY wird neu gelesen |
 | 3000ms keine Antwort | IO14 für 10ms high, einmal je Stille: der Core2350B startet neu, mit gesetztem Arm-Latch |

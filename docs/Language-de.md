@@ -119,7 +119,11 @@ Ein deutsches Wort je englischem Begriff, auf jeder Seite und im Bericht.
 | cancel, abort | abbrechen |
 | hold to … | … halten |
 | HOLD 2s TO … (die Beschriftung einer Halte-Taste) | `2s HALTEN ZUM` und ein Verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN:` vor einer Wendung aus mehreren Wörtern (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) |
-| reset (ein eingerasteter STOP) | lösen: `2s HALTEN ZUM LÖSEN` füllt die 19 Zellen der STOP-Taste |
+| STOP latched (der Zustand) | STOP GESETZT, „STOP ist gesetzt“; nie „gehalten“, „gesperrt“, „aktiv“ oder „eingerastet“ |
+| stop (das Ereignis) | Stopp („durch einen Stopp beendet“); die Taste und ihr Kommando heißen STOP |
+| STOP is latched: hold STOP 2s to reset it. | STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen. Der eine Satz für eine Ablehnung, solange STOP gesetzt ist |
+| CLEAR STOP, CLEAR (der Stopp eines Programmierports) | STOP LÖSEN, LÖSEN |
+| reset (ein gesetzter STOP) | lösen, nie „löschen“, „aufheben“ oder „zurücksetzen“: `2s HALTEN ZUM LÖSEN` füllt die 19 Zellen der STOP-Taste |
 | NOT READ | NICHT AUSGELESEN |
 | SCAN AGAIN | AKTUALISIEREN |
 | node (power, balance, angle, servo, display node) | Modul (das): Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul, Anzeigemodul |

@@ -7,6 +7,11 @@ the output:
 - state-word      The states of the bench and of a node are SAFE and ARMED in
                   both languages, and the act is "schaltet auf ARMED".
                   scharf, schärfen, armen and "Modul sicher" fail.
+- stop-word       A latched STOP is "gesetzt" and is reset with "lösen":
+                  gehalten, gesperrt, aktiv, verriegelt and eingerastet fail
+                  beside STOP or Stopp, and so do "STOP LÖSCHEN" and a STOP
+                  that is aufgehoben or zurückgesetzt.  "STOP 2s gehalten"
+                  and "STOP gehalten wird", the press, pass.
 
 Read line by line are the interface's table (shared/text), the nodes' own
 texts (firmware/node, shared/ncore), the German pages of docs/ and
@@ -48,6 +53,15 @@ WORDS = (
     ("state-word",
      re.compile(r"scharf|schärf|\b(?:dis)?arm(?:en|t)\b|\bModul sicher\b",
                 re.I)),
+    ("stop-word",
+     re.compile(r"\bSTOPP?\b(?! 2s)[^.:;,()`\"|]{0,40}?"
+                r"\b(?:eingerastet|rastet|verriegelt|gehalten(?! wird)"
+                r"|gesperrt|aufheb\w*|aufgehoben|zurückgesetzt)\b"
+                r"|\b(?:eingerastet|verriegelt|gehalten|gesperrt|aktiv)e[mnrs]? "
+                r"STOPP?\b"
+                r"|\bSTOPP? (?:ist |ist nicht )?aktiv\b"
+                r"|\bSTOPP? LÖSCHEN\b|\bSTOPP?-Sperre\b"
+                r"|\bZurücksetzen (?:von|des) STOPP?\b", re.I)),
 )
 #: The exceptions: file, a part of the line, the reason.
 ALLOW = (

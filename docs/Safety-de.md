@@ -95,7 +95,7 @@ einem CLEAR. Das Panel behandelt das Bit beim ersten Lesen, das es zeigt,
 als Fehler: Der Prüfstand geht auf SAFE und der Ausgang des Netzteils aus,
 die Leiste zeigt `FEHLER 80` und das Alarmband
 `IOMCU NEU GESTARTET (WATCHDOG)`. Das Bit geht mit dem nächsten ARM, mit
-FAILSAFE LÖSEN von ARM + START oder mit dem Zurücksetzen von STOP. Der
+FAILSAFE LÖSEN von ARM + START oder mit dem Lösen von STOP. Der
 16,7s-Timer des Boot-ROM bei einem nicht gekauften Update und ein über USB
 angeforderter Neustart setzen es nicht.
 
@@ -132,9 +132,9 @@ Stopp des Prüfstands selbst, auf dem Weg, den STOP nimmt:
   Ausgang aus.` erscheint, sobald die Render-Schleife wieder zeichnet. Eine
   Schleife, die nie wieder zeichnet, zeigt nichts Neues.
 
-Der Stopp rastet ein wie STOP. Eine Schleife, die wieder läuft, schaltet
-nichts auf ARMED und nichts ein; erst ARM oder das Lösen von STOP hebt die
-Sperre auf. Ein Stillstand ergibt einen Stopp, und der nächste Stillstand
+Der Stopp bleibt gesetzt wie STOP. Eine Schleife, die wieder läuft, schaltet
+nichts auf ARMED und nichts ein; erst ARM oder das Lösen von STOP löst
+ihn. Ein Stillstand ergibt einen Stopp, und der nächste Stillstand
 beginnt mit der nächsten Bewegung des Zählers.
 
 Die Zeit läuft ab der letzten Bewegung des Zählers, nicht ab dem Schalten
@@ -217,7 +217,7 @@ wenn einer der beiden ausfällt.
 
 | Störung | Servo-PWM und DShot, an der Bank und an den Ports | KST- und Hitec-Sitzungen | Ausgang des PD mini | Wer handelt |
 | --- | --- | --- | --- | --- |
-| Link 200ms still, der IOmcu läuft | kein Puls ab demselben Durchlauf | abgebrochen, Leitung freigegeben | im selben Durchlauf aus angefordert, auch ein für ein Schreiben zurückgehaltenes OFF | der IOmcu (`safety_gate_step()`); das Panel rastet in ARMED einen Stopp ein |
+| Link 200ms still, der IOmcu läuft | kein Puls ab demselben Durchlauf | abgebrochen, Leitung freigegeben | im selben Durchlauf aus angefordert, auch ein für ein Schreiben zurückgehaltenes OFF | der IOmcu (`safety_gate_step()`); das Panel setzt in ARMED einen Stopp |
 | Der IOmcu im Reset oder in BOOTSEL gehalten | Pins sind Eingänge | Pins sind Eingänge | bleibt, wie er war | niemand: [Grenzen der Hardware](#grenzen-der-hardware) |
 | Der IOmcu neu gestartet | SAFE mit Latch bis CLEAR und ARM | keine offen | gelesen und ausgeschaltet vor dem Rest des Starts | der IOmcu (`supply_boot_off()`) |
 | Heartbeat am IOmcu verloren | kein Puls binnen 150ms | abgebrochen | aus angefordert, auch ein für ein Schreiben zurückgehaltenes OFF | der IOmcu |
@@ -647,7 +647,7 @@ kann beides nicht unterscheiden: In beiden Fällen kommen keine Flanken.
 | --- | --- |
 | Die Leitung öffnet | 150ms keine Flanke (`HEARTBEAT_MAX_GAP_MS`): Der IOmcu misstraut der Leitung, schaltet seine Ausgänge auf SAFE, setzt seinen Arm-Latch und setzt STATUS-Bit 10, LINK_FAULT_HEARTBEAT. Der PD-mini-Ausgang geht aus |
 | Das Band | FEHLER 10; mit SETUP > PANEL > Hardware-STOP auf EIN ein roter Chip HWSTOP an der Stelle von FEHLER. Die Einstellung ändert das Band und das Endwort eines Laufs, sonst nichts |
-| Gedrückt bei ARMED | der IOmcu lehnt das nächste Schreiben von ARM durch das Panel mit NOT_ARMED ab, 50 bis 55ms nachdem er der Leitung misstraut. Das Panel rastet einen Stopp vom IOmcu ein: seine Bank SAFE, das Kommando auf 0, ein Lauf beendet, alle Ausgänge aus, der Arm-Chip SAFE. Es hält seinen eigenen Heartbeat 300ms an (`ARMING_STOP_WITHHOLD_MS`) und lässt die Leitung dann wieder flanken; der Stopp bleibt eingerastet, also schaltet nichts ohne neues Halten auf ARMED. Die Zelle `event` des Laufs: Mit EIN liest das Panel STATUS, nachdem die Ausgänge aus sind, und Bit 10 ohne Bit 01 schreibt `STOP`; jede andere Antwort, keine Antwort oder die Einstellung AUS schreibt `ERROR LINK` ([Ereignisse in einer Laufdatei](Screens-de.md#ereignisse-in-einer-laufdatei)) |
+| Gedrückt bei ARMED | der IOmcu lehnt das nächste Schreiben von ARM durch das Panel mit NOT_ARMED ab, 50 bis 55ms nachdem er der Leitung misstraut. Das Panel setzt einen Stopp vom IOmcu: seine Bank SAFE, das Kommando auf 0, ein Lauf beendet, alle Ausgänge aus, der Arm-Chip SAFE. Es hält seinen eigenen Heartbeat 300ms an (`ARMING_STOP_WITHHOLD_MS`) und lässt die Leitung dann wieder flanken; der Stopp bleibt gesetzt, also schaltet nichts ohne neues Halten auf ARMED. Die Zelle `event` des Laufs: Mit EIN liest das Panel STATUS, nachdem die Ausgänge aus sind, und Bit 10 ohne Bit 01 schreibt `STOP`; jede andere Antwort, keine Antwort oder die Einstellung AUS schreibt `ERROR LINK` ([Ereignisse in einer Laufdatei](Screens-de.md#ereignisse-in-einer-laufdatei)) |
 | Die Leitung schließt | die erste Flanke beendet eine Lücke über 150ms und zählt als schlechter Abstand; 4 gute Abstände von 20ms später vertraut der IOmcu der Leitung und löscht Bit 10, 80 bis 100ms nachdem die Leitung schließt. Das Bit rastet nicht ein |
 | Das Band wieder | das Panel liest STATUS alle 500ms, bei der ersten 50ms-Abfrage nach 500ms, also im Abstand von 500 bis 555ms. Solange das Band HWSTOP zeigt, liest es STATUS stattdessen bei jeder 50ms-Abfrage, im Abstand von 50 bis 55ms, und das erste Lesen ohne Bit 10 beendet das (`status_poll.h`). Das Bild nach dem Lesen zeichnet das Band ohne das Bit, mit etwa 60Hz. HWSTOP verschwindet 80 bis etwa 180ms nachdem die Leitung schließt; FEHLER 10, mit AUS, 80 bis etwa 680ms |
 | ARM | gesperrt, bis jemand ARM 2s hält: Der Arm-Latch des IOmcu bleibt bis CLEAR gesetzt, und das Panel schreibt CLEAR, sobald STATUS Bit 10 als gelöscht liest ([Das erste Schalten auf ARMED nach einem Stopp](#das-erste-schalten-auf-armed-nach-einem-stopp)) |
@@ -672,7 +672,7 @@ stehen. Diese Zeiten sind berechnet, nicht gemessen. Ein Druck kürzer als
 IOmcu sieht, und nichts stoppt. Auf dem Host getestet in `test_safety_gate`,
 der Druck 200ms bis 2s gehalten in 55 Phasen der Abfrage.
 
-Solange der eigene STOP des Panels eingerastet ist, während sein Lösen läuft
+Solange der eigene STOP des Panels gesetzt ist, während sein Lösen läuft
 und 1000ms danach (`STOP_LATCH_GRACE_MS`), hält das Panel die Leitung selbst
 an, und das Band lässt Bit 10 in beiden Formen weg ([STOP als
 Not-Aus](Stop-de.md)). Ein in dieser Zeit gedrückter Taster erscheint, sobald
@@ -702,7 +702,7 @@ wieder Flanken zeigt. Das Panel schreibt CLEAR an vier Stellen, jede ein
 | Schreibt | Bedingung |
 | --- | --- |
 | Das Schalten auf ARMED | ARM 2s gehalten; CLEAR, sobald der IOmcu dem Heartbeat vertraut, dann der Frame, der auf ARMED schaltet |
-| Das Zurücksetzen von STOP | der STOP-Latch gelöst und der IOmcu meldet alle Ausgänge aus ([STOP als Not-Aus](Stop-de.md)) |
+| Das Lösen von STOP | der STOP-Latch gelöst und der IOmcu meldet alle Ausgänge aus ([STOP als Not-Aus](Stop-de.md)) |
 | FAILSAFE LÖSEN, der erste der Schritte von ARM auf SERVO | ARM oder ARM + START 2s gehalten bei SAFE, während STATUS FEHLER 01 und nicht FEHLER 10 zeigt; nicht bei gedrücktem STOP, bei einem Programmierer, der einen Port hält, und ohne Link. FEHLER 01 muss innerhalb von 500ms erlöschen (`SERVO_SEQ_CLEAR_MS`), sonst enden die Schritte mit allen Ausgängen aus |
 
 | FAILSAFE LÖSEN vor dem eigenen ON einer Versorgung: AUSGANG EIN und PROG 5V EIN auf SUPPLY, die Servoversorgung und PROG 5V EIN auf RECEIVER | EIN 2s gehalten bei SAFE, während STATUS FEHLER 01 und keinen anderen Fehler zeigt; nicht bei gesetztem STOP, bei einem Programmierer, der einen Port hält, und ohne Link. FEHLER 01 muss innerhalb von 500ms erlöschen, sonst wird das ON nicht gesendet |
@@ -745,7 +745,7 @@ Panel als `IOmcu hat auf SAFE geschaltet. Halte ARM erneut.` meldet.
 
 Das Panel hat für dieselben Ereignisse eine eigene Regel. Antwortet der
 IOmcu nicht, während der Prüfstand ARMED ist oder ein Schalten auf ARMED
-auf die Leitung wartet, rastet am Panel bei diesem Poll ein Stopp ein: die
+auf die Leitung wartet, setzt das Panel bei diesem Poll einen Stopp: die
 eigene Bank wird auf SAFE geschaltet, das Gas geht auf null, eine gehaltene
 Servo-Position wird losgelassen, und der Heartbeat stoppt. Eine ausbleibende
 Antwort wird nach dem Timeout von 1000ms bemerkt, oder sofort, wenn der
@@ -755,7 +755,7 @@ von ARM und THROTTLE, das darauf folgt, ein Page-Dienst, ein Servo-Refresh,
 das Lesen von STATUS. Endet einer ohne Antwort, gilt der Link beim nächsten
 Durchlauf der Control-Task als ausgefallen, und bis dahin sendet das Panel
 nichts mehr darauf. Solange der Prüfstand ARMED ist oder ein Schalten auf ARMED
-wartet, rastet der Stopp ein, sobald dieser Austausch endet, ohne auf den
+wartet, wird der Stopp gesetzt, sobald dieser Austausch endet, ohne auf den
 Durchlauf zu warten. Eine Bank,
 die ohne angeschlossenen IOmcu ARMED ist, der simulierte Prüfstand,
 wird auf dieselbe Weise bei dem Poll gestoppt, bei dem ein IOmcu zum
@@ -767,12 +767,12 @@ Der IOmcu stellt seine Ausgangszuordnung aus dem Flash wieder her und
 startet mit gesetztem Latch und ohne Kommando. Die Bank des Panels ist noch
 bis zu 1000ms ARMED. Zwei Fälle:
 
-- Das Panel bemerkt den Ausfall. Bei ihm rastet ein Stopp ein, und es
+- Das Panel bemerkt den Ausfall. Es setzt einen Stopp und
   schreibt von da an ARM = 0.
 - Das Panel bemerkt ihn nicht, weil die Anfrage wiederholt wurde, bis der neu
   gestartete IOmcu antwortete. Sein nächstes Schreiben von ARM wird
-  mit NOT_ARMED abgewiesen, und bei dieser Antwort rastet am Panel ein Stopp
-  ein.
+  mit NOT_ARMED abgewiesen, und bei dieser Antwort setzt das Panel einen
+  Stopp.
 
 In beiden Fällen bleiben die Ausgänge aus, bis du ARM hältst. Auf dem Host
 getestet in `test_safety_gate` für Ausfälle von 5, 30, 50, 60, 300, 1000 und
@@ -794,10 +794,10 @@ nach Beginn des Wartens aus, und bei jeder AUTO-Rate binnen 3500ms.
 
 ### Das erste Schalten auf ARMED nach einem Stopp
 
-Der Heartbeat wird zurückgehalten, solange ein Stopp eingerastet ist. Ein
+Der Heartbeat wird zurückgehalten, solange ein Stopp gesetzt ist. Ein
 Stopp allein aus der Ablehnung von ARM durch den IOmcu hält ihn 300ms an
 (`ARMING_STOP_WITHHOLD_MS`), das Doppelte der 150ms-Grenze des IOmcu; dann
-flankt die Leitung wieder, und der Stopp bleibt eingerastet
+flankt die Leitung wieder, und der Stopp bleibt gesetzt
 ([STOP-Taster am Prüfstand](#stop-taster-am-prüfstand)). Ein
 Schalten auf ARMED löst den Stopp am Panel, der Heartbeat läuft wieder, und der Monitor
 des IOmcu braucht fünf Flanken, bevor er der Leitung vertraut: 100 bis
@@ -817,8 +817,8 @@ fragt die Frist vor dem CLEAR und vor dem Frame, der auf ARMED schaltet, erneut 
 weil das Freigeben des Servos davor und das CLEAR selbst spät beantwortet
 werden können. Ist die Frist vor dem CLEAR abgelaufen, wird das Schalten auf ARMED wie
 oben aufgegeben, und nichts wird geschrieben. Ist sie nach einem quittierten
-CLEAR abgelaufen, wird kein Frame geschrieben, und am Panel rastet ein Stopp
-ein: das CLEAR hat den Latch des IOmcu gelöst, und kein Register
+CLEAR abgelaufen, wird kein Frame geschrieben, und das Panel setzt einen Stopp:
+das CLEAR hat den Latch des IOmcu gelöst, und kein Register
 setzt ihn wieder, also hält der Stopp den Heartbeat zurück, und der
 IOmcu setzt seinen Latch, sobald er der Leitung nicht vertraut,
 innerhalb von 150ms. Die Grenze der Frist ist der Frame, der auf ARMED schaltet,
@@ -829,7 +829,7 @@ für MOTOR & ESC und dessen Stick-Läufe, Ruderflächen zentriert für SERVO. Da
 unbeantwortet (das Lesen von STATUS, das Freigeben des Servos, CLEAR oder
 der Frame, der auf ARMED schaltet), hat er den Timeout von 1000ms abgewartet
 oder die Leitung nicht erreicht: das ist der Link, der unter einem Schalten auf ARMED
-ausfällt, und am Panel rastet ein Stopp ein wie oben. Eine Ablehnung ist
+ausfällt, und das Panel setzt einen Stopp wie oben. Eine Ablehnung ist
 eine Antwort und lässt das Panel SAFE und ohne Stopp. Ohne
 angeschlossenen IOmcu schaltet das Panel seine eigene Bank nach den
 100ms auf ARMED.
@@ -935,7 +935,7 @@ Bluetooth LE (NODE). Beide teilen einen Zustand des Prüfstands
 | Lokal ARMED, dann ein Lauf, der das Modul braucht | abgelehnt, nichts geschrieben: `ERST DISARM: DAS SERVOMODUL WIRD VOR DEM PRÜFSTAND ARMED` |
 | Ein Lauf mit anderen Rollen des Moduls | das Modul auf SAFE, dann erneut seine Karte mit der Vereinigung der Rollen |
 | DISARM, Ende eines Laufs, Verlassen mit Wechsel auf SAFE | SRV_SAFE und das lokale DISARM im selben Durchlauf des Control-Tasks, dazu AUS für Schiene und Ports, die das ARM eingeschaltet hat. Ein lokales ARM, das nach dem ARMED des Moduls abgelehnt wird, sendet dasselbe SRV_SAFE und AUS. Ein SAFE an das Modul (SAFE MODUL, die Seite SERVOMODUL) schaltet auch den lokalen Prüfstand auf SAFE |
-| STOP, jeder Fehler auf einer der Seiten | der STOP des Panels rastet ein: zuerst SRV_STOP, das STOP-Flag in jedem KEEPALIVE, alle lokalen Ausgänge aus |
+| STOP, jeder Fehler auf einer der Seiten | der STOP des Panels wird gesetzt: zuerst SRV_STOP, das STOP-Flag in jedem KEEPALIVE, alle lokalen Ausgänge aus |
 | Schiene und Ports des Laufs | erst eingeschaltet, wenn beide IOmcus ARMED melden, durch das 2s Halten des ARM selbst: nur die Ports des Laufs, nie ein Sollwert über 6000mV. Die Schiene muss unter 3000ms nach der vom Modul bestätigten POWER-EIN-Schreibung RUN mit eingeschalteten Ports melden; 3000ms oder mehr, oder ein EIN ohne Bestätigung binnen 1000ms, ist ein Fehler |
 
 Ein nur mit ARM MODUL eingeschaltetes Modul bleibt ARMED, solange der
@@ -968,7 +968,7 @@ Nachziehen und kein Fehler. Der Arm-Chip des Bands liest das Modul aus
 dessen eigenem Rahmen: `ARMED MOTOR + MODUL`, `ARMED MODUL`,
 `AM MODUL HALTEN` (gelb), `MODUL SCHIENE EIN` und `MODUL PORT EIN` (gelb,
 der Prüfstand SAFE mit eingeschalteter Leistung am Modul) und `MODUL WEG`
-beim eingerasteten STOP eines Fehlers des Moduls ([Das Statusband](Screens-de.md#das-statusband)).
+beim gesetzten STOP eines Fehlers des Moduls ([Das Statusband](Screens-de.md#das-statusband)).
 
 Ein messender Lauf darf ein Fenster der Kanalpakete verlieren: Eine Lücke
 von 2 Perioden plus 50ms (150ms bei Paketen alle 50ms, 250ms bei 100ms)
@@ -995,7 +995,7 @@ nennt die Bildschirme, die das Modul treiben.
 | Thema | Der IOmcu des Prüfstands (LOCAL) | Der IOmcu des Moduls (NODE) |
 | --- | --- | --- |
 | Erreicht über | das Panel über CAN; ein Austausch wird nach 50ms wiederholt und nach 1000ms aufgegeben (`LINK_HOST_TIMEOUT_MS`) | den ES3C28P über einen UART mit 1.000.000 Baud, mit derselben Wiederholung und Aufgabe; der ES3C28P hört das Panel über Bluetooth LE, alle 50ms ein KEEPALIVE |
-| Heartbeat-Draht | der des Panels, alle 20ms eine Flanke; keine, solange der STOP des Panels eingerastet ist | IO21 des ES3C28P, alle 20ms eine Flanke, solange KEEPALIVEs ohne STOP-Flag auf einer Verbindung ankommen, auf der die Karte des Moduls gehalten wurde |
+| Heartbeat-Draht | der des Panels, alle 20ms eine Flanke; keine, solange der STOP des Panels gesetzt ist | IO21 des ES3C28P, alle 20ms eine Flanke, solange KEEPALIVEs ohne STOP-Flag auf einer Verbindung ankommen, auf der die Karte des Moduls gehalten wurde |
 | Geht von selbst sicher | Link 200ms still; 150ms keine Heartbeat-Flanke | dieselben Regeln an seinem UART und an IO21 |
 | Das Panel steht (hängt, startet neu, sein Control-Task 100ms still) | sein Heartbeat endet: der IOmcu geht binnen 150ms sicher | kein KEEPALIVE: 300ms nach dem letzten, oder sofort bei einer Trennung, rastet der ES3C28P PANEL LOST ein, IO21 endet und die Aus-Schreibungen gehen (ARM 0, THROTTLE 0, RAIL 0, PORT_WANT 0, OUTPUT 0) |
 | Der ES3C28P verliert seinen IOmcu | | 1000ms keine Antwort: IOMCU LOST, SAFE; 3000ms: ein RUN-Puls startet den IOmcu mit gesetztem Arm-Latch neu |
@@ -1004,9 +1004,9 @@ nennt die Bildschirme, die das Modul treiben.
 | Reihenfolge | als zweiter: ein lokales ARM kommt zu einem vorher ARMED Modul hinzu; ein Lauf, der das Modul braucht, während der lokale Prüfstand ARMED ist, wird abgelehnt | als erster |
 | Halten pro Lauf | das Halten von ARM am Panel | das Halten am Panel und 2s Halten auf einer Karte des Moduls: für LIMIT RUN und RUDDER AUTO ein Halten auf der RUN-Karte für den ganzen Lauf (SRV_RUN, [Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)); für jeden anderen Lauf das Halten der ARM-Karte für jedes ARM des Moduls. Die Freigabe endet mit dem Lauf, einem STOP, jedem Fehler, einem Latch, PANEL LOST, dem Ende der Verbindung, dem IOmcu 1000ms still, einem ARM oder ACCEPT außerhalb des Laufs und nach 30000ms SAFE |
 | ACCEPT-Karte | keine | SRV_ACCEPT: 2s Halten am Modul nimmt die Verbindung an und beendet einen STOP- oder PANEL-LOST-Latch, schaltet nichts ARMED. OUTPUTS, jeder Funktionsbildschirm von SERVO an einem Modulport, die Tabs TEST und BUS von SERVO NODE, ESC wire und YGE fordern sie an ([Das ACCEPT des Panels](Nodes-servo-de.md#das-accept-des-panels)) |
-| STOP | der STOP des Panels, der STOP-Taster am Prüfstand: der Heartbeat endet im selben Durchlauf des Control-Tasks | der STOP des Panels erreicht ihn als SRV_STOP, die erste Schreibung, die geht, und als STOP-Flag in jedem KEEPALIVE bis zum Zurücksetzen des STOP; das Modul verwirft jedes ARM und EIN, das vor dem STOP kam ([Die Verbindung zum Panel](Nodes-servo-de.md#die-verbindung-zum-panel)); auf dem eigenen Bildschirm des Moduls wirken RAIL OFF und PORT OFF beim Drücken; die Blockierregel (SRV_STALL) eines Laufs stoppt ihn am Modul: TEST von SERVO NODE bei seiner Blockierschwelle für 20 Fenster von 50ms, LIMIT RUN und RUDDER AUTO bei 1.00A für 8 Fenster (400ms), und das Panel beendet den Lauf 2 Fenster nach der Regel des Moduls |
+| STOP | der STOP des Panels, der STOP-Taster am Prüfstand: der Heartbeat endet im selben Durchlauf des Control-Tasks | der STOP des Panels erreicht ihn als SRV_STOP, die erste Schreibung, die geht, und als STOP-Flag in jedem KEEPALIVE bis zum Lösen des STOP; das Modul verwirft jedes ARM und EIN, das vor dem STOP kam ([Die Verbindung zum Panel](Nodes-servo-de.md#die-verbindung-zum-panel)); auf dem eigenen Bildschirm des Moduls wirken RAIL OFF und PORT OFF beim Drücken; die Blockierregel (SRV_STALL) eines Laufs stoppt ihn am Modul: TEST von SERVO NODE bei seiner Blockierschwelle für 20 Fenster von 50ms, LIMIT RUN und RUDDER AUTO bei 1.00A für 8 Fenster (400ms), und das Panel beendet den Lauf 2 Fenster nach der Regel des Moduls |
 | DISARM, SAFE | ARM 0 auf der Control-Seite | SRV_SAFE im selben Durchlauf des Control-Tasks wie das lokale DISARM, nach den Regeln oben |
-| Fehler, die einen Lauf beenden | jede Zeile von [Fehler](#fehler) | das Modul verloren bei aktivem Ausgang (Ende der Verbindung, Rahmen 500ms alt); ein AUS der Schiene, eines Ports oder einer Quelle, das das Modul 1000ms nicht annimmt, wonach bis zur Annahme kein ARM angenommen wird ([Ein AUS, das das Modul nicht annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt)); sein Kanalstrom 300ms alt bei ARMED; 450ms kein vom Modul angenommener Kanalbefehl bei ARMED unter Befehlen neben der Mitte, oder 4000ms in ihr, und der unter Befehlen verlorene Bond (LIVE, SWEEP, RUDDER, TEST von SERVO NODE); ein Auftrag einer Sitzung im Seitentunnel ohne Antwort für 1000ms; STOP, PANEL LOST, Verlust des IOmcu, Auslösung oder Fehler am Modul, solange es beteiligt ist; das Modul ARMED ohne ARM des Panels; bei TEST, LIMIT RUN oder RUDDER AUTO an Modulports zudem ein zweites spätes Fenster binnen 10000ms und die eigene Blockierbewertung des Panels, bei LIMIT RUN und RUDDER AUTO ein abgeschnittener Stromwert (das Clip-Bit des Fensters) und ein Puls jenseits des CHAN_CFG-Bereichs des Modulkanals. Jeder rastet den STOP des Panels ein: beide SAFE, alle Ausgänge aus |
+| Fehler, die einen Lauf beenden | jede Zeile von [Fehler](#fehler) | das Modul verloren bei aktivem Ausgang (Ende der Verbindung, Rahmen 500ms alt); ein AUS der Schiene, eines Ports oder einer Quelle, das das Modul 1000ms nicht annimmt, wonach bis zur Annahme kein ARM angenommen wird ([Ein AUS, das das Modul nicht annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt)); sein Kanalstrom 300ms alt bei ARMED; 450ms kein vom Modul angenommener Kanalbefehl bei ARMED unter Befehlen neben der Mitte, oder 4000ms in ihr, und der unter Befehlen verlorene Bond (LIVE, SWEEP, RUDDER, TEST von SERVO NODE); ein Auftrag einer Sitzung im Seitentunnel ohne Antwort für 1000ms; STOP, PANEL LOST, Verlust des IOmcu, Auslösung oder Fehler am Modul, solange es beteiligt ist; das Modul ARMED ohne ARM des Panels; bei TEST, LIMIT RUN oder RUDDER AUTO an Modulports zudem ein zweites spätes Fenster binnen 10000ms und die eigene Blockierbewertung des Panels, bei LIMIT RUN und RUDDER AUTO ein abgeschnittener Stromwert (das Clip-Bit des Fensters) und ein Puls jenseits des CHAN_CFG-Bereichs des Modulkanals. Jeder setzt den STOP des Panels: beide SAFE, alle Ausgänge aus |
 | Render-Loop-Watchdog, 1000ms | bei ARMED, eingeschaltetem Netzteilausgang, aktiven 5V der Programmierports des Carriers | solange ein Lauf von SERVO an einem Modulport anfragt oder läuft, bei einem TEST-Lauf von seinem ARM, bis das Modul SAFE meldet, und solange das Modul ARMED, ARM ASK oder einen Wechsel meldet oder seine ARM-Karte wartet, egal was es begann, ein nur mit ARM MODUL ARMED Modul bei SAFE Prüfstand eingeschlossen (`srv_pair_node_live()`) |
 | M5Stack Dial verloren (1000ms ohne EVENT, oder die Trennung) | ein Fehler bei ARMED oder wartendem ARM | ein Fehler, solange ein Lauf von SERVO an einem Modulport anfragt oder läuft, ein TEST-Lauf nach PREP ist oder das Modul ARMED, ARM ASK oder einen Wechsel meldet oder seine ARM-Karte wartet, egal was es begann, ein nur mit ARM MODUL ARMED Modul eingeschlossen |
 | Alter eines Befehls | ARM und THROTTLE alle 50ms geschrieben | ein Kanalbefehl (SRV_CMD), 150ms alt, wird weder vom Panel gesendet noch vom Modul geschrieben; der IOmcu des Moduls lässt einen Kanal 500ms nach dem letzten Schreiben los, und das Panel beendet den Lauf als Fehler 450ms nach dem Senden des letzten, den das Modul annahm, 4000ms, solange alle Servos in die Mitte befohlen sind |
@@ -1092,7 +1092,7 @@ Aktuelle Einschränkungen:
 
 ## Verhaltensweisen, die Absicht sind
 
-- STOP rastet ein wie ein Not-Aus: der Prüfstand bleibt SAFE, bis STOP 2s
+- STOP bleibt gesetzt wie ein Not-Aus: der Prüfstand bleibt SAFE, bis STOP 2s
   gehalten ist und der IOmcu alles aus meldet ([STOP als Not-Aus](Stop-de.md)).
 - STOP schließt die Rückfrage AUSGANG IST EINGESCHALTET auf SUPPLY und SERVO. Jeder
   Bildschirm zählt die Stopps, die ihm gemeldet werden, und eine Rückfrage
@@ -1159,7 +1159,7 @@ Aktuelle Einschränkungen:
   einen fest montierten Motor ohne Propeller. Das ARM
   des Haltens wartet einen Frame im Bildschirm; ein STOP oder ein verlorenes
   Touch-Ereignis in diesem Frame nimmt es zurück und beendet den Lauf, damit
-  es den Stopp nicht aufheben kann. STOP, ein Schalten auf SAFE, ein verlorener
+  es den Stopp nicht lösen kann. STOP, ein Schalten auf SAFE, ein verlorener
   Link, ABBRECHEN und das Verlassen des Bildschirms beenden den Lauf mit dem Gas
   auf Minimum, dem Netzteil aus und dem Prüfstand auf SAFE, in einem
   Schritt. Ein Lauf, der wie geplant endet, schaltet zuerst das Netzteil aus
@@ -1463,7 +1463,7 @@ Aktuelle Einschränkungen:
   Start des IOmcu und nach einem Heartbeat, dem nicht vertraut
   wurde: siehe [Arm-Latch](#arm-latch).
 - Ein Link, der bei einem Prüfstand in ARMED ausfällt, ist am Panel ein Stopp. Er
-  rastet ein und wird von ARM oder vom Lösen von STOP aufgehoben.
+  bleibt gesetzt, bis ARM oder das Lösen von STOP ihn löst.
 - Solange der Prüfstand ARMED ist, weist der IOmcu mit BAD_VALUE ein
   Schreiben auf OUTPUTS ab, das einen Slot ändert, und ein Schreiben auf
   CHAN_CFG, das die Rolle eines Kanals oder irgendetwas an einem

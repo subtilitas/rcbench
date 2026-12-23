@@ -314,7 +314,7 @@ weiter.
 
 Jedes EIN geht einmal hinaus und wird nicht wiederholt. Ein EIN lehnt das
 Modul ab, solange das Panel nicht VERBUNDEN ist (STANDALONE, PANEL WEG,
-300ms kein KEEPALIVE), ein STOP gilt, der IOmcu verloren oder als anderes
+300ms kein KEEPALIVE), ein STOP gesetzt ist, der IOmcu verloren oder als anderes
 Board angenommen ist oder die Alles-aus-Schreibvorgänge ausstehen; ohne
 verbundenes Panel sind die EIN-Tasten grau. Ein EIN, das auf das Senden
 oder auf den PD mini wartet, fällt beim nächsten Pumpen (1ms) weg, sobald
@@ -332,7 +332,7 @@ die Ablehnung zeigt. Eine Ablehnung ersetzt 3s lang den Titel im Band:
 | Ablehnung | Band |
 | --- | --- |
 | kein verbundenes Panel | `ABGELEHNT: KEIN PANEL` |
-| STOP gilt | `ABGELEHNT: STOP AKTIV` |
+| STOP gesetzt | `ABGELEHNT: STOP GESETZT` |
 | IOmcu verloren oder anderes Board | `ABGELEHNT: KEIN IOMCU` |
 | Alles-aus-Schreibvorgänge oder das AUS des Bildschirms ausstehend | `ABGELEHNT: AUSGÄNGE GEHEN AUS` |
 | Board 3: SUPPLY nicht aktiv oder der PD mini schweigt | `ABGELEHNT: KEIN PD MINI` |
@@ -441,7 +441,7 @@ wird nach seinen eigenen Regeln beurteilt ([Die ARM-Karte](#die-arm-karte)).
 | --- | --- | --- |
 | SRV_KA (0x13), Flags 0 | 2 | ein KEEPALIVE: LINKED aus STANDALONE; der Heartbeat läuft, solange der IOmcu antwortet und die Verbindung angenommen ist |
 | SRV_KA, `RCNODE_KA_STOP` (0x01) | 2 | ein KEEPALIVE, das STOP hält: keine Flanke, die Aus-Schreibvorgänge |
-| SRV_STOP (0x14) | 1 | STOP, gehalten; verwirft ARM, RUN, ACCEPT, Kartenhalten und EIN, die vor ihm kamen |
+| SRV_STOP (0x14) | 1 | STOP, gesetzt; verwirft ARM, RUN, ACCEPT, Kartenhalten und EIN, die vor ihm kamen |
 | SRV_ARM (0x15) | 3 | öffnet die ARM-Karte mit dem 16-Bit-Wert; nur ihr 2s-Halten am Modul schaltet auf ARMED, außer von einem gebundenen Central bei APP MODE ein, das sofort auf ARMED schaltet ([Die ARM-Karte](#die-arm-karte)) |
 | SRV_SAFE (0x16) | 1 | ARM 0 sofort geschrieben, kein Halten; schließt die ARM-Karte; verwirft ARM, RUN, ACCEPT, Kartenhalten und EIN, die vor ihm kamen |
 | SRV_PWREP (0x17) | 1 | `RCNODE_T_SRV_PW` auf STREAM neben jedem Frame, bis die Verbindung endet |
@@ -518,7 +518,7 @@ den Regeln des Bildschirms. Ein Central sendet ein EIN erst nach 2s
 Halten auf seinem eigenen Bildschirm; das Modul lehnt es ab auf einer
 Verbindung ohne ein auf der ARM-Karte gehaltenes ARM oder ein ARM eines
 gebundenen Centrals bei APP MODE ein ([Die ARM-Karte](#die-arm-karte)), ohne KEEPALIVE in
-den letzten 300ms, mit gehaltenem STOP, ohne IOmcu oder solange die
+den letzten 300ms, mit gesetztem STOP, ohne IOmcu oder solange die
 Aus-Schreibvorgänge ausstehen. Das Ende des EIN eines Centrals zeigt das
 Band des Moduls wie das des Bildschirms (`REFUSED: NO PANEL` und die
 anderen). SRV_POWER schaltet nicht auf ARMED: auf Board 4 braucht RAIL 1
@@ -789,7 +789,7 @@ Fenster geht vor der Prüfung über Funk.
 | ein SRV_STALL mit Kanälen 0 | die Regel endet, auch auf einer Verbindung ohne das Halten |
 | ein neues Fenster auf der eigenen Seite des Kanals (S1 bis S6 SENSE_WIN_A, S7 bis S9 SENSE_WIN_B, jede Seite mit eigener Fensternummer): ein Kanal der Regel mit Strommessungen und einem Mittel auf oder über der Schwelle | sein Zähler steigt um 1 |
 | ein neues Fenster auf seiner Seite: unter der Schwelle oder ohne Strommessungen | sein Zähler beginnt wieder bei 0 |
-| ein Zähler erreicht die verlangten Fenster | ein Blockierstopp: STOP gehalten, jeder Ausgang aus (die Aus-Schreibvorgänge, auf einer schon gestoppten Verbindung erneut fällig), Ereignis 0x80, op-Felder op 0x22, TAKEN, why der Kanal 1 (S1) bis 9 (S9); eine offene ARM- oder ANNEHMEN-Karte schließt wie bei jedem STOP; die Regel endet |
+| ein Zähler erreicht die verlangten Fenster | ein Blockierstopp: STOP gesetzt, jeder Ausgang aus (die Aus-Schreibvorgänge, auf einer schon gestoppten Verbindung erneut fällig), Ereignis 0x80, op-Felder op 0x22, TAKEN, why der Kanal 1 (S1) bis 9 (S9); eine offene ARM- oder ANNEHMEN-Karte schließt wie bei jedem STOP; die Regel endet |
 | Fenster, die die Abfrage zwischen zwei gelesenen nicht las, eine Seite erneut mit derselben Nummer gelesen | zählen nicht und brechen keinen Zähler |
 | eine neue IDENTITY | jeder Zähler bei 0 |
 | das Ende der Verbindung | die Regel endet |
@@ -929,7 +929,7 @@ Halten sendet das Ereignis der ARM-Karte.
 SRV_ACCEPT öffnet dieselbe Karte als ANNEHMEN-Karte: `PANEL ANNEHMEN`,
 die Adresse des Centrals, `SCHALTET NICHTS AUF ARMED` und `2s HALTEN:
 ANNEHMEN`. Sie schließt wie die ARM-Karte. Ihr 2s-Halten nimmt die
-Verbindung an und beendet das Halten STOP oder PANEL LOST; es wird
+Verbindung an und beendet STOP oder PANEL LOST; es wird
 abgelehnt, solange das letzte KEEPALIVE STOP trägt, solange
 Aus-Schreibvorgänge offen sind, ohne IOmcu oder ohne KEEPALIVE in den
 letzten 300ms. Es schreibt kein ARM: das Modul bleibt SAFE, und der
@@ -959,7 +959,7 @@ beantwortet. Ein abgelehntes ARM öffnet keine Karte: der nächste Frame
 trägt das Ereignis ARM gescheitert (0x10) mit dem Grund in arm_why, und
 arm bleibt `SAFE`. Ein
 angenommenes ARM zählt überall auf dieser Seite wie ein auf der Karte
-gehaltenes ARM: es nimmt die Verbindung an, beendet das Halten STOP oder
+gehaltenes ARM: es nimmt die Verbindung an, beendet STOP oder
 PANEL LOST und lässt EIN, Lesen, Abos und die Blockierregel des Centrals
 durch. Ein KEEPALIVE beendet nie ein Halten: nach jedem STOP schaltet das
 gebundene Central mit seinem eigenen SRV_ARM wieder auf ARMED, das die App
@@ -1024,11 +1024,11 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 
 | Was | Wann | Zeit |
 | --- | --- | --- |
-| SRV_KA, Flags 0 | der Control-Task lief in den letzten 100ms und kein STOP ist gehalten | alle 50ms |
-| SRV_KA mit `RCNODE_KA_STOP` | der Control-Task lief in den letzten 100ms und der STOP des Panels ist gehalten oder die Berührung tot | alle 50ms |
+| SRV_KA, Flags 0 | der Control-Task lief in den letzten 100ms und kein STOP ist gesetzt | alle 50ms |
+| SRV_KA mit `RCNODE_KA_STOP` | der Control-Task lief in den letzten 100ms und der STOP des Panels ist gesetzt oder die Berührung tot | alle 50ms |
 | kein SRV_KA | der Control-Task lief 100ms nicht, das Panel startet neu, Servomodul AUS, die Verbindung getrennt | das Modul hält PANEL LOST 300ms nach dem letzten KEEPALIVE |
 | SRV_STOP | jeder neue Stopp des Panels (`arming_stop_count()`) und jeder Fehler, auf den es reagiert | der erste Write; er wartet nur auf einen laufenden Write und geht erneut, wenn dieser scheitert |
-| SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) für ARM MODUL, sonst die Rollen eines Laufs; an seiner Stelle SRV_RUN-Beginn (0x24) vom ARM + START eines LIMIT RUN oder RUDDER AUTO an einem Modulport bis zum Ende des Laufs (`srv_node_run_scope()`) | der eine Zustand des Prüfstands nahm das ARM an ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)): 2s Halten von ARM MODUL, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gehaltenen oder offenen STOP; öffnet die ARM-Karte des Moduls (auf einer gebundenen Verbindung bei APP MODE ein schaltet es sofort auf ARMED) oder die RUN-Karte ([Die Laufreigabe](#die-laufreigabe)) | nach STOP, SAFE und dem fälligen KEEPALIVE |
+| SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) für ARM MODUL, sonst die Rollen eines Laufs; an seiner Stelle SRV_RUN-Beginn (0x24) vom ARM + START eines LIMIT RUN oder RUDDER AUTO an einem Modulport bis zum Ende des Laufs (`srv_node_run_scope()`) | der eine Zustand des Prüfstands nahm das ARM an ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)): 2s Halten von ARM MODUL, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gesetzten oder offenen STOP; öffnet die ARM-Karte des Moduls (auf einer gebundenen Verbindung bei APP MODE ein schaltet es sofort auf ARMED) oder die RUN-Karte ([Die Laufreigabe](#die-laufreigabe)) | nach STOP, SAFE und dem fälligen KEEPALIVE |
 | SRV_RUN-Ende | der Rahmen eines solchen Laufs endet, solange die Verbindung steht (das Ende des Laufs, die Seite verlassen) | nach SAFE, einmal |
 | SRV_ACCEPT (0x23, 1 Byte) | der eine Zustand des Prüfstands fordert die Annahme-Karte des Moduls an; ein Stopp und SAFE verwerfen es | wie SRV_ARM |
 | SRV_SAFE | Drücken von SAFE MODUL, jeder Kontakt; DISARM von SERVO während eines Laufs an einem Modulport; jeder Wechsel des Prüfstands auf SAFE, der das Modul mitnimmt | nach einem offenen STOP, vor dem KEEPALIVE; verwirft offenes ARM, ACCEPT, EIN und CMD |
@@ -1115,7 +1115,7 @@ mit einem vorübergehenden Status antwortet: ein voller Puffer (Status 6) oder
 der ATT-Fehler 0x09, 0x0E oder 0x11. Der Ausgang am Modul bleibt dann ein.
 
 - 1000ms nach der Anforderung ist es ein Fehler des Panels: SAFE, alle
-  Ausgänge aus, der STOP des Panels gehalten. Das Band nennt den Ausgang und
+  Ausgänge aus, der STOP des Panels gesetzt. Das Band nennt den Ausgang und
   was zu tun ist: `SERVOMODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS
   MACHEN. PRÜFSTAND-AUSGÄNGE AUS`, oder die Ports, `SERVOMODUL: S1-S3 EVTL.
   NOCH EIN. ...`.
@@ -1162,7 +1162,7 @@ der ATT-Fehler 0x09, 0x0E oder 0x11. Der Ausgang am Modul bleibt dann ein.
   Ports, der START eines TEST, ALLE 9 LESEN und jede Programmiersitzung an
   einem Modulport werden abgelehnt, ebenso eine andere Quelle für einen Kanal,
   dessen SOURCE OFF überfällig ist. SUPPLY am Prüfstand bleibt erlaubt. Das Lösen eines STOP ändert daran nichts.
-- Nimmt das Modul das AUS an, enden die Ablehnungen. Der STOP bleibt gehalten,
+- Nimmt das Modul das AUS an, enden die Ablehnungen. Der STOP bleibt gesetzt,
   bis er gelöst wird, wie nach jedem Fehler. Das nächste AUS hat seine eigenen
   1000ms.
 - Ein zweites AUS, das 1000ms alt wird, während eines überfällig ist, ist kein
@@ -1193,7 +1193,7 @@ Der Task `blec` sendet die Writes (`shared/ui/srv_tun.c`):
 | BUSY 4 | derselbe Write beim nächsten KEEPALIVE noch einmal, solange sein erstes BUSY jünger als 1000ms ist; bei 1000ms BUSY, und danach geht kein weiterer Versuch |
 | DONE mit weniger Antworten als Frames | die letzte Antwort ist ein NACK: der Auftrag endet DONE |
 | REFUSED, NO ANSWER, DROPPED, CLOSED | der Auftrag endet mit den Antworten davor; nichts wird erneut gesendet, ein Write mit DROPPED also nie wiederholt (er kann angekommen sein) |
-| ein STOP des Panels (gehalten, Berührung tot, ein offener STOP) | ein noch nicht gesendeter Write geht nicht: NOT SENT, oder DROPPED, wenn ein Teil des Auftrags ging; ein Auftrag während des Stopps endet NOT SENT; ein laufender Write wartet auf die Antwort des Moduls |
+| ein STOP des Panels (gesetzt, Berührung tot, ein offener STOP) | ein noch nicht gesendeter Write geht nicht: NOT SENT, oder DROPPED, wenn ein Teil des Auftrags ging; ein Auftrag während des Stopps endet NOT SENT; ein laufender Write wartet auf die Antwort des Moduls |
 | Ende der Verbindung | LINK END, wenn ein Write des Auftrags ging, sonst NOT SENT |
 | das Modul lehnt die Op SRV_TUN ab (ein ATT-Fehler, 0x101 bis 0x1FF) | NONE; auf dieser Verbindung geht kein SRV_TUN mehr |
 | der eigene Bluetooth-Stack des Panels sendet einen Write nicht (kein Puffer, belegt) | der Write geht beim nächsten KEEPALIVE noch einmal, binnen der 1000ms, die er fällig ist |
@@ -1206,7 +1206,7 @@ kein einziger Stand der Seite. Jeder Austausch hat einen Modus:
 
 | Modus | Genutzt von | TIMEOUT, NO ANSWER, LINK END, BUSY | DROPPED, CLOSED, REFUSED, NOT SENT |
 | --- | --- | --- | --- |
-| Sitzung | eine Programmiersitzung, ein Bind-Write, ein Power-Write | ein Fehler des Panels: `SERVOMODUL-SITZUNG ABGEBROCHEN: KEINE ANTWORT IN 1000ms. AUF SAFE, ALLE AUSGÄNGE AUS`, der STOP des Panels gehalten, beide IOmcus SAFE und alle Ausgänge aus (`error_sites_remote()`); der IOmcu im Modul beendet einen laufenden Schreibvorgang nach seiner eigenen Regel | kein Fehler |
+| Sitzung | eine Programmiersitzung, ein Bind-Write, ein Power-Write | ein Fehler des Panels: `SERVOMODUL-SITZUNG ABGEBROCHEN: KEINE ANTWORT IN 1000ms. AUF SAFE, ALLE AUSGÄNGE AUS`, der STOP des Panels gesetzt, beide IOmcus SAFE und alle Ausgänge aus (`error_sites_remote()`); der IOmcu im Modul beendet einen laufenden Schreibvorgang nach seiner eigenen Regel | kein Fehler |
 | Abbild | die Reads des Abbilds | kein Fehler; das Abbild veraltet | kein Fehler |
 
 Das Abbild: alle 1000ms, solange der Tunnel steht und keine Sitzung ihn
@@ -1379,7 +1379,7 @@ beginnt. Das Band zeigt AM MODUL HALTEN, solange die Karte wartet, wie
 bei der Karte von ARM. Keins geht, solange die Verbindung schon eine Karte
 hält, solange das Paar eine Karte hält oder auf eine wartet, solange das
 Modul nicht SAFE liest, solange der lokale Prüfstand ARMED ist oder
-auf ARMED schaltet, oder solange der STOP des Panels steht; ein Bedarf, der eins davon
+auf ARMED schaltet, oder solange der STOP des Panels gesetzt ist; ein Bedarf, der eins davon
 findet, fragt, sobald es endet. Solange der Bedarf steht, geht kein
 zweites SRV_ACCEPT, ob die Karte gehalten, ohne Halten geschlossen oder
 nach 11000ms aufgegeben wurde; den Bildschirm zu verlassen und wieder zu
@@ -1541,7 +1541,7 @@ schreibt über den Client des Panels (`srv_thr.c`):
 | SRV_SUB Slot 0, BENCH-Register 0 bis 12, Periode 1 (50ms) | solange die Motoren des Laufs am Modul liegen; erneut 250ms nach einer Ablehnung (noch keine Karte auf der Verbindung gehalten), sofort nach einer Zeitüberschreitung und auf jeder neuen Verbindung |
 | SRV_SUB Slot 1, SENSE-Register FLAGS (12), Periode 1 (50ms) | mit Slot 0, nach ihm, nach denselben Regeln: das Clip-Bit des INA228 neben seinen Messwerten |
 | SRV_SUB Slot 0, Periode 0 | einmal, wenn die Motoren das Modul verlassen |
-| kein SRV_THR, kein SRV_SUB | auf einem Link ohne Bond; jeder Wechsel des Bonds beginnt beide neu (seq 0, SUB geschuldet); das Ende des Bonds in einem ARMED-Lauf ist ein Fehler: STOP eingerastet, sofort SRV_STOP, THROTTLE des Moduls 0 bei 150ms |
+| kein SRV_THR, kein SRV_SUB | auf einem Link ohne Bond; jeder Wechsel des Bonds beginnt beide neu (seq 0, SUB geschuldet); das Ende des Bonds in einem ARMED-Lauf ist ein Fehler: STOP gesetzt, sofort SRV_STOP, THROTTLE des Moduls 0 bei 150ms |
 
 SRV_THR und SRV_SUB gehen nach STOP, SAFE und den Aus-Writes und vor
 einem fälligen KEEPALIVE, solange der letzte jünger als 150ms ist. Im Lauf geht höchstens

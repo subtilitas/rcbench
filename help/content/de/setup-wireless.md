@@ -260,7 +260,7 @@ Modul-Vorzeichen `-` kehrt nur den Winkel der Läufe um, nicht den Bildschirm de
 ![WIRELESS beim Eintrag SERVOMODUL: Board 4, ARMED, die Schiene ein](view:setup-wireless-srv)
 ![Dasselbe Modul bei SAFE, bei ARM Modul und SAFE Modul](view:setup-wireless-srv-arm)
 
-Das Servomodul ist die Anzeigeplatine des abgesetzten Servomoduls, ein ES3C28P neben seinem IOmcu (Board 3, der Core2350B, oder Board 4, der rsn9-Träger). Das Panel sendet ihm alle 50ms ein Keep-alive, solange das Panel läuft und kein STOP gehalten ist; dieses Keep-alive ist die Heartbeat-Leitung des Moduls. Ohne es lehnt der IOmcu des Moduls ARM, die Schiene und jeden Port ab. Das Modul beendet seinen Heartbeat 300ms nach dem letzten Keep-alive, und ein STOP am Panel erreicht es sofort: das Modul hält STOP und schaltet alle Ausgänge aus.
+Das Servomodul ist die Anzeigeplatine des abgesetzten Servomoduls, ein ES3C28P neben seinem IOmcu (Board 3, der Core2350B, oder Board 4, der rsn9-Träger). Das Panel sendet ihm alle 50ms ein Keep-alive, solange das Panel läuft und kein STOP gesetzt ist; dieses Keep-alive ist die Heartbeat-Leitung des Moduls. Ohne es lehnt der IOmcu des Moduls ARM, die Schiene und jeden Port ab. Das Modul beendet seinen Heartbeat 300ms nach dem letzten Keep-alive, und ein STOP am Panel erreicht es sofort: das Modul hält STOP und schaltet alle Ausgänge aus.
 
 | Einstellung | Bereich | Vorgabe | Wirkung |
 |---|---|---|---|
@@ -274,7 +274,7 @@ Das Servomodul ist die Anzeigeplatine des abgesetzten Servomoduls, ein ES3C28P n
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist |
 | Ports ein | `S1 S3`, `KEINE` | | die eingeschalteten Ports |
 | Fehler | `KEINE`, `0x0004` | | die Fehler des IOmcu |
-| ARM Modul | | | 2s halten: das Modul zeigt seine ARM-Karte; 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu auf ARMED, das beendet STOP oder PANEL LOST am Modul. Das Band liest `AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`. Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet das Modul sofort auf ARMED, ohne seine Karte. Gesperrt ohne Zustand vom Modul und solange am Panel ein STOP gehalten ist |
+| ARM Modul | | | 2s halten: das Modul zeigt seine ARM-Karte; 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu auf ARMED, das beendet STOP oder PANEL LOST am Modul. Das Band liest `AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`. Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet das Modul sofort auf ARMED, ohne seine Karte. Gesperrt ohne Zustand vom Modul und solange am Panel ein STOP gesetzt ist |
 | SAFE Modul | | | Tippen: das Modul auf SAFE |
 
 `--`: 500ms kein Zustand vom Modul. Das Wort des Eintrags nennt zuerst, was ein ist: `ARMED` in Rot, `AM SERVOMODUL BESTÄTIGEN`, `SCHIENE EIN` und `PORTS EIN` in Gelb, dann `LINKED`, `STANDALONE`, `PANEL LOST` oder `STOP`. Ein Modul, das verloren geht, während ein Ausgang ein war, ist ein Fehler: der Prüfstand geht auf SAFE, alle Ausgänge aus, `SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS`. Das Modul nimmt die Verbindung des Panels erst mit einem auf seinem eigenen Bildschirm gehaltenen ARM an; nach einem STOP läuft der Heartbeat des Moduls erst nach dem Halten von ARM Modul und dem Halten am Modul wieder; SAFE Modul lässt es danach bei SAFE.

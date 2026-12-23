@@ -404,7 +404,7 @@ UI_TEXT(PAIR_ERR_ARM_NO_PANEL, 94,
     "ARM DES SERVOMODULS FEHLGESCHLAGEN, KEIN PANEL ODER KEEPALIVE: SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_ARM_STOP, 94,
     "SERVO NODE ARM FAILED, A STOP IS LATCHED: SAFE, ALL OUTPUTS OFF",
-    "ARM DES SERVOMODULS FEHLGESCHLAGEN, STOPP GEHALTEN: SAFE, ALLE AUSGÄNGE AUS")
+    "ARM DES SERVOMODULS FEHLGESCHLAGEN, STOP GESETZT: SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_ARM_NO_IOMCU, 94,
     "SERVO NODE ARM FAILED, ITS IOMCU DOES NOT ANSWER: SAFE, ALL OUTPUTS OFF",
     "ARM DES SERVOMODULS FEHLGESCHLAGEN, IOMCU ANTWORTET NICHT: SAFE, ALLE AUSGÄNGE AUS")
@@ -907,7 +907,7 @@ UI_TEXT(BF_BACK_MEANS, 0,
     "Der IOmcu beantwortet seit 1s oder länger jede Anfrage.")
 UI_TEXT(BF_BACK_1, 0,
     "A STOP that stands and the FAULT chip stay as they are.",
-    "Ein bestehender STOP und der FEHLER-Chip bleiben, wie sie sind.")
+    "Ein gesetzter STOP und der FEHLER-Chip bleiben, wie sie sind.")
 UI_TEXT(BF_BACK_2, 0,
     "A FAULT 01, the IOmcu's failsafe, clears at the next ARM.",
     "Ein FEHLER 01, der Failsafe des IOmcu, erlischt beim nächsten ARM.")
@@ -5998,7 +5998,7 @@ UI_TEXT(PBC_STAY, 84,
     "Bleib auf dieser Seite, solange es läuft, dann wiederhole.")
 UI_TEXT(PBC_FAILSAFE, 84,
     "Reset STOP on the panel, then repeat.",
-    "Setze STOP am Panel zurück, dann wiederhole.")
+    "Löse STOP am Panel, dann wiederhole.")
 UI_TEXT(PBC_REPORT, 84,
     "Its report in FILES names the limit.",
     "Der Bericht in DATEIEN nennt ihn.")
@@ -6283,7 +6283,7 @@ UI_TEXT(EW_WRITE_N, 0,
     "%u WERTE SCHREIBEN")
 UI_TEXT(EW_CLEAR, 0,
     "CLEAR STOP",
-    "STOP LÖSCHEN")
+    "STOP LÖSEN")
 UI_TEXT(EW_CLOSE_PIN, 0,
     "PIN BACK",
     "PIN ZURÜCK")
@@ -6438,8 +6438,8 @@ UI_TEXT(EW_HELD_AFTER_STOP, 100,
     "A stop or a fault ended this session: PIN BACK, then CONNECT.",
     "Ein Stopp oder Fehler beendete die Sitzung: PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(EW_STOP_PIN_BACK, 100,
-    "The bench STOP is latched: hold STOP 2s to reset it.",
-    "STOP ist eingerastet: Halte STOP 2s, um ihn zu lösen.")
+    "STOP is latched: hold STOP 2s to reset it.",
+    "STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.")
 UI_TEXT(EW_HINT_RELEASE, 94,
     "Hold 2s to release the pin.",
     "Halte 2s, um den Pin freizugeben.")
@@ -6745,7 +6745,7 @@ UI_TEXT(EW_MSG_ARMED, 100,
     "Der Prüfstand ist ARMED: zuerst DISARM.")
 UI_TEXT(EW_MSG_STOPPED, 100,
     "STOP is latched: hold STOP 2s to reset it.",
-    "STOP ist eingerastet: Halte STOP 2s, um ihn zu lösen.")
+    "STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.")
 UI_TEXT(EW_MSG_NO_LINK, 100,
     "No response from the IOmcu.",
     "Kein IOmcu antwortet.")
@@ -6943,7 +6943,7 @@ UI_TEXT(EW_REF_NOT_OPEN, 100,
     "Kein ESC hat geantwortet.")
 UI_TEXT(EW_REF_STOPPED, 100,
     "A stop or fault is latched: use CLEAR STOP first.",
-    "Ein Stopp oder Fehler ist eingerastet: zuerst STOP LÖSCHEN.")
+    "Ein Stopp oder Fehler ist gesetzt: zuerst STOP LÖSEN.")
 UI_TEXT(EW_REF_NO_PIN, 100,
     "No throttle slot or DShot port there.",
     "Kein Gas-Slot oder DShot-Port dort.")
@@ -9414,8 +9414,8 @@ UI_TEXT(ALERT_TOUCH_STOPPED, 94,
 /* An ARM or an ON refused while a STOP an operator pressed stands, in place
  * of the action's own reason (panel_arm.c, panel_supply.c). */
 UI_TEXT(ALERT_STOP_HELD, 94,
-    "STOP pressed: hold STOP 2s to reset.",
-    "STOP gedrückt: Halte STOP 2s, um ihn zu lösen.")
+    "STOP is latched: hold STOP 2s to reset it.",
+    "STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.")
 /* The reset's hold completed and the IOmcu did not confirm within
  * STOP_LATCH_CONFIRM_MS (stop_latch.h): the latch stands. */
 UI_TEXT(ALERT_STOP_NO_CONFIRM, 94,
@@ -10648,7 +10648,7 @@ UI_TEXT(HG_HT_RELEASE, 0,
     "Eine andere Sitzung hält den Port. 2s Halten auf seiner Seite gibt ihn an den Tester; Versorgung bleibt.")
 UI_TEXT(HG_HT_CLEAR, 0,
     "CLEAR goes on with the read after a switch to SAFE stopped it.",
-    "AUFHEBEN setzt das Lesen fort, nachdem ein Wechsel zu SAFE es gestoppt hat.")
+    "LÖSEN setzt das Lesen fort, nachdem ein Wechsel zu SAFE es gestoppt hat.")
 UI_TEXT(HG_HT_RESTORE, 0,
     "Writes the session's backup back while it differs from the servo, or the values before an interrupted write.",
     "Spielt die Sicherung der Sitzung zurück, solange sie abweicht, oder den Stand vor einem Abbruch.")
@@ -11178,8 +11178,8 @@ UI_TEXT(KP_M_STOPPED, 116,
     "STOP: the operation was aborted.",
     "STOP: Der Vorgang wurde abgebrochen.")
 UI_TEXT(KP_M_STOP_LATCHED, 116,
-    "A STOP is latched. Hold STOP 2s to reset it.",
-    "Ein STOP ist gesetzt. Halte STOP 2s, um ihn zu lösen.")
+    "STOP is latched: hold STOP 2s to reset it.",
+    "STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.")
 UI_TEXT(KP_M_TIMEOUT, 116,
     "No result from the IOmcu. Tap READ ALL.",
     "Kein Ergebnis vom IOmcu. Tippe auf ALLES AUSLESEN.")
@@ -11536,7 +11536,7 @@ UI_TEXT(HP_STOP_ROW, 14,
     "NACH STOP")
 UI_TEXT(HP_CLEAR, 11,
     "CLEAR",
-    "AUFHEBEN")
+    "LÖSEN")
 UI_TEXT(HP_RELEASE, 14,
     "RELEASE PORT",
     "PORT FREIGEBEN")
@@ -11652,7 +11652,7 @@ UI_TEXT(HP_ST_READ, 116,
     "Auslesen: %u von %u.")
 UI_TEXT(HP_ST_CLEARING, 116,
     "Clearing the stop on the IOmcu.",
-    "Stopp wird im IOmcu aufgehoben.")
+    "Stopp wird im IOmcu gelöst.")
 UI_TEXT(HP_ST_LEAVE_D, 116,
     "Restarting the servo. PWM follows.",
     "Servo startet neu. Danach PWM.")
@@ -11664,7 +11664,7 @@ UI_TEXT(HP_ST_RELEASING, 116,
     "Port wird freigegeben. Der Tester übernimmt ihn wieder.")
 UI_TEXT(HP_ST_STOPPED, 116,
     "Stopped. The pin is released. Tap CLEAR to go on, or LEAVE.",
-    "Gestoppt. Der Pin ist frei. Tippe auf AUFHEBEN zum Fortsetzen oder auf VERLASSEN.")
+    "Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.")
 UI_TEXT(HP_ST_STOP_LATCHED, 116,
     "Stopped. The pin is released. Hold STOP 2s to reset the STOP.",
     "Gestoppt. Der Pin ist frei. Halte STOP 2s, um den STOP zu lösen.")
@@ -11693,8 +11693,8 @@ UI_TEXT(HP_V_CAPPED, 116,
     "Hitec programming runs at 6.0V or less.",
     "Hitec-Programmierung läuft mit höchstens 6.0V.")
 UI_TEXT(HP_STOP_LATCHED, 116,
-    "A STOP is latched. Hold STOP 2s to reset it.",
-    "Ein STOP ist gesetzt. Halte STOP 2s, um ihn zu lösen.")
+    "STOP is latched: hold STOP 2s to reset it.",
+    "STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.")
 UI_TEXT(HP_NOT_IN_MODE, 116,
     "The servo is not in programming mode. LEAVE and CONNECT again.",
     "Servo nicht im Programmiermodus. VERLASSEN und erneut VERBINDEN.")
@@ -11727,7 +11727,7 @@ UI_TEXT(HP_ABORTED, 116,
     "Der Vorgang wurde abgebrochen.")
 UI_TEXT(HP_CLEARED, 116,
     "Stop cleared on the IOmcu.",
-    "Stopp im IOmcu aufgehoben.")
+    "Stopp im IOmcu gelöst.")
 UI_TEXT(HP_UNSAFE, 116,
     "The IOmcu refused: its failsafe is latched.",
     "Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst.")
@@ -18406,7 +18406,7 @@ UI_TEXT(SNODE_LOCK_NO_STATE, 43,
     "NOCH KEIN ZUSTAND VOM MODUL")
 UI_TEXT(SNODE_LOCK_STOPPED, 43,
     "STOP LATCHED ON THE PANEL",
-    "STOPP AM PANEL GEHALTEN")
+    "STOP AM PANEL GESETZT")
 UI_TEXT(SNODE_LOCK_OFF_LATE, 43,
     "OFF NOT TAKEN: PULL THE NODE'S SUPPLY",
     "AUS NICHT ANGENOMMEN: MODUL STROMLOS MACHEN")
@@ -18427,7 +18427,7 @@ UI_TEXT(SNODE_ASK_ENDED, 94,
     "ARM AM SERVOMODUL NICHT BESTÄTIGT: ES BLEIBT SAFE")
 UI_TEXT(SNODE_ARM_STOPPED, 94,
     "NO SERVO NODE ARM WHILE A STOP IS LATCHED: RESET THE STOP FIRST",
-    "KEIN ARM DES SERVOMODULS BEI GEHALTENEM STOPP: ERST DEN STOPP LÖSEN")
+    "KEIN ARM DES SERVOMODULS BEI GESETZTEM STOP: ERST STOP LÖSEN")
 UI_TEXT(SNODE_ARM_NO_NODE, 94,
     "NO SERVO NODE ARM: NO CURRENT STATE OR CHANNEL STREAM FROM THE NODE",
     "KEIN ARM DES SERVOMODULS: KEIN AKTUELLER ZUSTAND ODER KANALSTROM VOM MODUL")
@@ -18803,7 +18803,7 @@ UI_TEXT(SVN_R_NO_PANEL, 40,
     "KEIN ARM AM MODUL GEHALTEN")
 UI_TEXT(SVN_R_STOP, 40,
     "STOP LATCHED",
-    "STOP GEHALTEN")
+    "STOP GESETZT")
 UI_TEXT(SVN_R_NO_IOMCU, 40,
     "NO IOMCU",
     "KEIN IOMCU")
@@ -19018,7 +19018,7 @@ UI_TEXT(SNT_WHY_NO_STREAM, 94,
     "KEIN KANALSTROM VOM MODUL")
 UI_TEXT(SNT_WHY_STOPPED, 94,
     "STOP LATCHED ON THE PANEL",
-    "STOP AM PANEL GESPERRT")
+    "STOP AM PANEL GESETZT")
 UI_TEXT(SNT_WHY_NOT_SAFE, 94,
     "THE NODE IS NOT SAFE: DISARM FIRST",
     "DAS MODUL IST NICHT SAFE: ERST DISARM")

@@ -633,7 +633,7 @@ blockierenden Servos stärker negativ; die Blockierung wird trotzdem
 wie bei richtig eingebautem Shunt erkannt. Ein Messwert von -32768mA zählt als
 32768mA, über der Grenze von 3,0A. Der Lauf folgt den Regeln für ARMED des
 SERVO-Bildschirms und des Programmierports: sein ARM wird abgelehnt,
-solange der Port gehalten wird, eine STOP-Sperre oder verlorene
+solange der Port gehalten wird, ein gesetzter STOP oder verlorene
 Touch-Ereignisse halten den Prüfstand SAFE, und ein ARM, das nicht ankommt,
 beendet den Lauf.
 
@@ -3009,8 +3009,8 @@ Das Modul nimmt ein EIN erst nach einem ARM, das auf dieser Verbindung an
 seinem eigenen Bildschirm gehalten wurde. Bis dahin sind SCHIENE EIN, das
 EIN eines Ports, AKTIVE PORTS EIN und das Erhöhen des Sollwerts grau, und
 ein Tippen zeigt
-`ERST DAS MODUL AUF ARMED: 2s AUF ARM MODUL, DANN 2s AM MODUL`. Mit gehaltenem
-STOP des Panels zeigen sie `STOPP AM PANEL GEHALTEN`, ohne Frame der
+`ERST DAS MODUL AUF ARMED: 2s AUF ARM MODUL, DANN 2s AM MODUL`. Mit gesetztem
+STOP des Panels zeigen sie `STOP AM PANEL GESETZT`, ohne Frame der
 letzten 500ms `NOCH KEIN ZUSTAND VOM MODUL`.
 
 ### KANÄLE
@@ -3675,7 +3675,7 @@ Ruhe des Kanals verlässt; ein später angenommener Befehl entschuldigt sie
 nicht. Bis ein Befehl neben der Mitte verlangt ist, und nachdem einer der
 Mitte angenommen wurde, steht das Servo selbst in der Ruhe, und die Grenze
 ist 4000ms (`SRV_CMD_REST_MS`). Ein unter Befehlen verlorener Bond zählt
-sofort. Beides ist ein Fehler: STOP rastet ein, Modul und Prüfstand gehen
+sofort. Beides ist ein Fehler: STOP wird gesetzt, Modul und Prüfstand gehen
 auf SAFE mit allen Ausgängen aus, und das Band liest `SERVOMODUL NAHM KEINE
 BEFEHLE AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`. Danach geht kein
 Befehl; einer, der bei den 450ms schon unterwegs ist, erreicht das Modul
@@ -3825,7 +3825,7 @@ Grund:
 | Ende | Grund im Bericht | Fehler |
 | --- | --- | --- |
 | STOP RUN, beim Drücken | `vom Bediener gestoppt` | nein |
-| STOP des Panels, jeder Fehler, Verlust des Dial | `STOP` | nein: der STOP steht schon |
+| STOP des Panels, jeder Fehler, Verlust des Dial | `STOP` | nein: der STOP ist schon gesetzt |
 | Verbindung des Moduls ohne Frame für 500ms | `Servomodul weg` | ja |
 | kein Fenster für 300ms | `Servomodul weg` | ja |
 | ein Fenster zweimal in 10s verspätet: 2 Perioden plus 50ms oder mehr (150ms bei 20 Paketen je Sekunde, 250ms bei 10); eine Verspätung wird überbrückt | `Modulfenster 2x spät in 10s` | ja |

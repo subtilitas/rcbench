@@ -338,7 +338,8 @@ jobs:
         run: python3 tools/check_holds.py --check
 
       # One word for each thing of safety in the German texts: SAFE and
-      # ARMED are the states in the table, on the nodes and in the docs.
+      # ARMED are the states and a latched STOP is "gesetzt", in the table, on
+      # the nodes and in the docs.
       - name: German texts keep the words of safety
         run: python3 tools/check_texts.py --check
 

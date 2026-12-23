@@ -45,6 +45,29 @@ def test_the_words_of_the_glossary_pass(text):
     assert rules(text) == []
 
 
+@pytest.mark.parametrize("text", [
+    "STOPP AM PANEL GEHALTEN", "STOP AM PANEL GESPERRT", "STOP GEHALTEN",
+    "STOP ist eingerastet: Halte STOP 2s", "ABGELEHNT: STOP AKTIV",
+    "STOP LÖSCHEN", "der STOP des Panels rastet ein",
+    "BEI GEHALTENEM STOPP", "bei eingerastetem\nStopp",
+    "es kann den Stopp nicht aufheben", "das Zurücksetzen von STOP",
+    "die STOP-Sperre",
+])
+def test_another_word_for_a_latched_stop_fails(text):
+    """A STOP is gesetzt and is reset with lösen."""
+    assert rules(text) == ["stop-word"]
+
+
+@pytest.mark.parametrize("text", [
+    "STOP GESETZT", "STOP AM PANEL GESETZT", "STOP LÖSEN",
+    "bis STOP 2s gehalten ist", "während STOP gehalten wird",
+    "STOP und die Chips bleiben aktiv", "Durch einen Stopp beendet",
+])
+def test_the_words_of_a_stop_pass(text):
+    """The state, the reset, the press and the event pass."""
+    assert rules(text) == []
+
+
 def test_the_owners_manifest_is_not_read():
     """The Manifest is the owner's own text, word for word."""
     assert rules("mit allem und scharf", "docs/Manifest-de.md") == []
