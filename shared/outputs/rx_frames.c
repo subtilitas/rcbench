@@ -10,11 +10,13 @@
 
 #include "rxu_cfg.h"
 
-_Static_assert(RX_FRAMES_TIMES >= CRSF_FRAME_MAX
-               && RX_FRAMES_TIMES >= SUMD_FRAME_MAX
-               && RX_FRAMES_TIMES <= 256u
+_Static_assert(RX_FRAMES_TIMES >= CRSF_FRAME_MAX,
+               "the arrival of every byte the CRSF decoder holds is kept");
+_Static_assert(RX_FRAMES_TIMES >= SUMD_FRAME_MAX,
+               "the arrival of every byte the SUMD decoder holds is kept");
+_Static_assert(RX_FRAMES_TIMES <= 256u
                && (RX_FRAMES_TIMES & (RX_FRAMES_TIMES - 1u)) == 0u,
-               "the arrival of every byte a decoder holds is kept");
+               "n_at runs round with the array");
 _Static_assert((unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS
                && (unsigned)RXBUS_SUMD == (unsigned)RXU_BUS_SUMD
                && (unsigned)RXBUS_CRSF == (unsigned)RXU_BUS_CRSF

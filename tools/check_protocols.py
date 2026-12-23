@@ -489,6 +489,11 @@ ASSERTED = {
             "PRINT_NAME_SIZE >= BLEU_ADDR_TEXT_MAX",
         ),
     },
+    "crsf": {
+        "shared/outputs/rx_frames.c": (
+            "RX_FRAMES_TIMES >= CRSF_FRAME_MAX",
+        ),
+    },
     "dialknob": {
         "shared/ui/dial_ctl.c": (
             "DK_LEN_INFO <= BLEU_PARAM_MAX",
@@ -598,6 +603,9 @@ ASSERTED = {
     "sumd": {
         "shared/outputs/rx_frame_page.c": (
             "RXBUS_RAW_MAX >= SUMD_FRAME_MAX",
+        ),
+        "shared/outputs/rx_frames.c": (
+            "RX_FRAMES_TIMES >= SUMD_FRAME_MAX",
         ),
     },
     "rxuart": {
