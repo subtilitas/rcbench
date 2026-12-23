@@ -854,6 +854,112 @@ TEST_CASE(a_sources_axis_goes_back_with_the_settings)
     }
 }
 
+/* Released, the values stay the run's until the bench is SAFE, the port in
+ * PWM and the logger done; the active servo cannot change before. */
+TEST_CASE(the_values_go_back_only_once_nothing_needs_them)
+{
+    CHECK(!servo_run_own());
+    in_force(SERVO_RUN_LIMIT);
+    CHECK(servo_screen_run_active());
+    /* The logger. */
+    servo_screen_test_logger_busy(true);
+    servo_run_release();
+    ra_ms(1000u);
+    CHECK(servo_run_own());
+    CHECK(servo_arm_refusal() != NULL);
+    servo_screen_test_logger_busy(false);
+    ra_ms(40u);
+    CHECK(!servo_run_own());
+    CHECK(servo_arm_refusal() == NULL);
+    /* A bench that stays ARMED. */
+    in_force(SERVO_RUN_LIMIT);
+    ra.armed = true;
+    ra_ms(40u);
+    servo_run_release();
+    servo_cmd_t cmd;
+    while (servo_screen_take(&cmd)) {
+    }
+    for (int i = 0; i < 20; ++i) {
+        servo_screen_set_armed(true);   /* the DISARM is not answered */
+        servo_screen_service();
+        CHECK(servo_run_own());
+    }
+    ra.armed = false;
+    ra_ms(60u);
+    CHECK(!servo_run_own());
+    /* The programmer's session. */
+    CHECK(started(SERVO_RUN_RAUTO));
+    ra_ms(1500u);
+    servo_run_release();
+    bool held_seen = false;
+    for (int i = 0; i < 1000 && servo_run_own(); ++i) {
+        ra_ms(10u);
+        const bool busy = kst_panel_holds_port();
+        held_seen = held_seen || busy;
+        CHECK(!busy || servo_run_own());
+    }
+    CHECK(held_seen);
+    CHECK(!servo_run_own());
+}
+
+/* A reset of SERVO ends a configuration with nothing lent. */
+TEST_CASE(a_reset_lends_nothing)
+{
+    in_force(SERVO_RUN_RAUTO);
+    CHECK(settings_lent(SET_SERVO_TARGET));
+    servo_fn_screen(SERVO_FN_LIVE)->reset();
+    CHECK(!servo_run_own());
+    CHECK(!settings_lent(SET_SERVO_TARGET));
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 0);
+}
+
+/* A profile past SERVO's warning: refused, unless it is the one the person
+ * took through the warning. */
+TEST_CASE(a_dangerous_profile_is_taken_only_when_it_is_in_force)
+{
+    caller_up();
+    servo_run_cfg_t c = cfg_of(SERVO_RUN_LIMIT);
+    c.profile = (servo_run_profile_t){ true, 3u, 820u, 1520u, 2220u, 333u };
+    refused(c, SERVO_RUN_CFG_WARNING, __LINE__);
+    run_probe_profile(3, 333u);
+    run_probe(&person);
+    CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+    given_back_from(true);
+}
+
+/* LIMIT RUN that is to program, with nothing the bench could cycle the
+ * servo's supply by: on the list, not searched instead. */
+TEST_CASE(a_limit_run_that_cannot_program_is_refused)
+{
+    ra_setup(false, true);
+    settings_set(SET_INA_W(0), (float)SENS_W_PORT_1);
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    ra.armed = false;
+    servo_screen_set_armed(false);
+    scr->leave();
+    ra_ms(200u);
+    hl_fresh();
+    scr = &hl_screen;
+    servo_run_cfg_t c = cfg_of(SERVO_RUN_LIMIT);
+    CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+    ra_ms(200u);
+    CHECK_EQ(hl_refusals(true), 0);
+    servo_run_release();
+    ra_ms(200u);
+    c.program = true;
+    CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+    ra_ms(200u);
+    CHECK_EQ(hl_refusals(false), 1);
+    CHECK(hl_lists(TR(SV_LIM_PROG_NO_PD)));
+    hl_press(false);
+    ra_ms(2100u);
+    hl_lift();
+    CHECK_EQ(hl_got, SERVO_RUN_REFUSED);
+    servo_run_release();
+    ra_ms(500u);
+    CHECK(!servo_run_own());
+}
+
 /* The caller gone before any start: its configuration is released after
  * SERVO_RUN_IDLE_FRAMES frames without a tick, and not before. */
 TEST_CASE(a_configuration_nobody_steps_is_released)
@@ -894,6 +1000,10 @@ int main(void)
     RUN(a_servo_screen_entered_in_a_run_leaves_the_pd_mini_off);
     RUN(an_edit_while_the_values_go_back_is_not_lost);
     RUN(a_sources_axis_goes_back_with_the_settings);
+    RUN(the_values_go_back_only_once_nothing_needs_them);
+    RUN(a_reset_lends_nothing);
+    RUN(a_dangerous_profile_is_taken_only_when_it_is_in_force);
+    RUN(a_limit_run_that_cannot_program_is_refused);
     RUN(a_configuration_nobody_steps_is_released);
     return test_summary("servo_run_api");
 }

@@ -234,6 +234,38 @@ TEST_CASE(a_release_after_a_finished_run_switches_the_5v_off)
     }
 }
 
+/* STOP while the start's steps wait for the 5V's read-back: the steps are
+ * over on the press, no ARM and no run follow, the 5V is off, and PORT PWM,
+ * which the steps switched on, is as the person has it. */
+TEST_CASE(a_stop_in_the_steps_ends_them_on_the_press)
+{
+    for (int kind = 0; kind < 2; ++kind) {
+        in_force((servo_run_kind_t)kind);
+        hl_press(false);
+        for (int i = 0; i < 300 && hl_state() != SERVO_RUN_ST_STEPS; ++i) {
+            p5_ms(10u);
+        }
+        hl_lift();
+        CHECK_EQ(hl_state(), SERVO_RUN_ST_STEPS);
+        CHECK(settings_get_bool(SET_SERVO_PORT_PWM));
+        CHECK(servo_run_stop());
+        CHECK(hl_state() != SERVO_RUN_ST_STEPS);
+        servo_run_result_t r;
+        CHECK(servo_run_result(&r));
+        CHECK_EQ(r.verdict, SERVO_RUN_V_NOT_STARTED);
+        p5_ms(3000u);
+        CHECK_EQ(ra.arms, 0u);
+        CHECK(!g_p5_page.drive);
+        servo_run_release();
+        p5_ms(500u);
+        CHECK(!settings_get_bool(SET_SERVO_PORT_PWM));
+        run_probe_t is;
+        run_probe(&is);
+        CHECK(run_probe_same(&person, &is));
+        p5_done();
+    }
+}
+
 int main(void)
 {
     RUN(a_stop_anywhere_in_the_session_switches_the_5v_off_for_good);
@@ -241,5 +273,6 @@ int main(void)
     RUN(a_servo_screen_entered_after_stop_run_keeps_the_5v_off);
     RUN(a_servo_screen_entered_in_a_run_leaves_the_5v_off);
     RUN(a_release_after_a_finished_run_switches_the_5v_off);
+    RUN(a_stop_in_the_steps_ends_them_on_the_press);
     return test_summary("servo_run_carrier");
 }
