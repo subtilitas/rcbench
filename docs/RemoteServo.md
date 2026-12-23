@@ -72,7 +72,7 @@ other tabs ask none.
 
 | Screen | On a node port | Rules |
 | --- | --- | --- |
-| SERVO hub, ninth tile | opens SERVO NODE; grey with `NO SERVO NODE BOUND` | [Servo, SERVO NODE](Servo.md#servo-node-the-servo-nodes-channels) |
+| SERVO hub, last tile | opens SERVO NODE; grey with `NO SERVO NODE BOUND` | [Servo, SERVO NODE](Servo.md#servo-node-the-servo-nodes-channels) |
 | SERVO NODE | 7 tabs: CHANNELS, PASS, POWER, GRAPH, LOG, TEST, BUS. The rail, the ports, each channel's source, the channel stream, the `RSRVnnn.CSV` log | [Servo, SERVO NODE](Servo.md#servo-node-the-servo-nodes-channels) |
 | SERVO NODE > TEST | the automatic test of up to 9 servos in one run on the node's rail; `NTESTnnn.CSV` and `.TXT` | [Servo, SERVO NODE](Servo.md#servo-node-the-servo-nodes-channels) |
 | SERVO NODE > BUS | what each of the 9 wires carries; opens the programmers on a port; `HOLD 2s: READ ALL 9` | [Servo, SERVO NODE](Servo.md#servo-node-the-servo-nodes-channels) |

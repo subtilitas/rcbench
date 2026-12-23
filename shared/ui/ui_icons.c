@@ -340,3 +340,17 @@ void ui_icon_file(gfx_canvas_t *c, int x, int y, int size,
                   w - 6, color);
     }
 }
+
+/* A plane from above, nose up: fuselage, wing and tail. */
+void ui_icon_plane(gfx_canvas_t *c, int x, int y, int size,
+                   gfx_color_t color)
+{
+    const int half = size / 2;
+    gfx_capsule_aa(c, x, y - half + 2, x, y + half - 4, size / 8, color);
+    gfx_capsule_aa(c, x, y - size / 10, x - half + 1, y + size / 10, size / 8,
+                   color);
+    gfx_capsule_aa(c, x, y - size / 10, x + half - 1, y + size / 10, size / 8,
+                   color);
+    gfx_capsule_aa(c, x - size / 5, y + half - 4, x + size / 5, y + half - 4,
+                   size / 10, color);
+}

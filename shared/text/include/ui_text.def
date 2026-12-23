@@ -4783,6 +4783,580 @@ UI_TEXT(ED_OVERWRITE, 0,
     "OVERWRITE",
     "ÜBERSCHREIBEN")
 
+/* ------------------------------------------------------------------ PLANE */
+/* The PLANE screen (shared/ui/plane): its words and messages. */
+UI_TEXT(PLANE_NAME, 0,
+    "PLANE",
+    "MODELL")
+UI_TEXT(SVH_PLANE_LINE, 0,
+    "SERVOS, PORTS AND ANGLES OF A WHOLE PLANE",
+    "SERVOS, PORTS UND AUSSCHLÄGE EINES GANZEN MODELLS")
+UI_TEXT(PL_ON_CARD, 0,
+    "PLANES ON THE CARD",
+    "MODELLE AUF DER KARTE")
+UI_TEXT(PL_NEW, 0,
+    "NEW PLANE",
+    "NEUES MODELL")
+UI_TEXT(PL_NEW_WHY, 0,
+    "Choose a type, then give every servo in the drawing its id and its port.",
+    "Wähle einen Typ, dann bekommt jedes Servo in der Zeichnung seine ID und seinen Port.")
+UI_TEXT(PL_READING, 42,
+    "READING THE CARD",
+    "KARTE WIRD GELESEN")
+UI_TEXT(PL_NONE, 0,
+    "No plane on this card.",
+    "Kein Modell auf dieser Karte.")
+UI_TEXT(PL_NO_CARD, 0,
+    "No SD card.",
+    "Keine SD-Karte.")
+UI_TEXT(PL_NO_CARD_WHY, 0,
+    "Insert a card: a plane is a folder on it.",
+    "Setze eine Karte ein: ein Modell ist ein Ordner darauf.")
+UI_TEXT(PL_SERVOS_SET, 0,
+    "%u OF %u SERVOS SET",
+    "%u VON %u SERVOS GESETZT")
+UI_TEXT(PL_ODD, 128,
+    "%u more folders have a name no plane can have. Rename them in FILES.",
+    "%u weitere Ordner haben einen Namen, den kein Modell haben kann. In FILES umbenennen.")
+UI_TEXT(PL_NEWEST, 26,
+    "THE HIGHEST %u OF %u",
+    "DIE HÖCHSTEN %u VON %u")
+UI_TEXT(PL_BENCH, 0,
+    "ON THE BENCH",
+    "AM PRÜFSTAND")
+UI_TEXT(PL_NODE, 0,
+    "SERVO NODE",
+    "SERVOMODUL")
+UI_TEXT(PL_BENCH_ROW, 0,
+    "BENCH, PROG PORT 1 TO 4",
+    "PRÜFSTAND, PROG-PORT 1 BIS 4")
+UI_TEXT(PL_T_GLIDER, 0,
+    "GLIDER",
+    "SEGLER")
+UI_TEXT(PL_T_AERO, 0,
+    "AEROBATICS",
+    "KUNSTFLUG")
+UI_TEXT(PL_T_MOTOR, 0,
+    "MOTOR PLANE",
+    "MOTORMODELL")
+UI_TEXT(PL_T_DELTA, 0,
+    "DELTA",
+    "DELTA")
+UI_TEXT(PL_T_HELI, 0,
+    "HELICOPTER",
+    "HELIKOPTER")
+UI_TEXT(PL_T_SERVOS, 0,
+    "SERVOS, NO PLANE",
+    "SERVOS OHNE MODELL")
+UI_TEXT(PL_TL_GLIDER, 0,
+    "AILERONS, FLAPS, AIRBRAKES",
+    "QUERRUDER, STÖRKLAPPEN, KLAPPEN")
+UI_TEXT(PL_TL_AERO, 0,
+    "AILERONS, ELEVATOR, RUDDER",
+    "QUER-, HÖHEN-, SEITENRUDER")
+UI_TEXT(PL_TL_MOTOR, 0,
+    "AILERONS, FLAPS, TAIL",
+    "QUERRUDER, KLAPPEN, LEITWERK")
+UI_TEXT(PL_TL_DELTA, 0,
+    "ELEVONS, RUDDERS",
+    "ELEVONS, SEITENRUDER")
+UI_TEXT(PL_TL_HELI, 0,
+    "SWASH PLATE AND TAIL",
+    "TAUMELSCHEIBE UND HECK")
+UI_TEXT(PL_TL_SERVOS, 0,
+    "1 TO 4 ON THE TABLE",
+    "1 BIS 4 AUF DEM TISCH")
+UI_TEXT(PL_CHOOSE_TYPE, 0,
+    "CHOOSE THE TYPE",
+    "WÄHLE DEN TYP")
+UI_TEXT(PL_NAME, 0,
+    "NAME",
+    "NAME")
+UI_TEXT(PL_NAME_TAP, 24,
+    "TAP TO NAME IT",
+    "TIPPEN: BENENNEN")
+UI_TEXT(PL_NAME_TITLE, 0,
+    "PLANE NAME, 23 CHARACTERS, Ä Ö Ü COUNT 2",
+    "MODELLNAME, 23 ZEICHEN, Ä Ö Ü ZÄHLEN 2")
+UI_TEXT(PL_TARGET, 0,
+    "SERVOS PLUG INTO",
+    "SERVOS STECKEN AN")
+UI_TEXT(PL_A_AILERONS, 0,
+    "AILERONS PER WING",
+    "QUERRUDER JE FLÄCHE")
+UI_TEXT(PL_A_FLAPS, 0,
+    "FLAPS PER WING",
+    "KLAPPEN JE FLÄCHE")
+UI_TEXT(PL_A_AIRBRAKES, 0,
+    "AIRBRAKES PER WING",
+    "STÖRKLAPPEN JE FLÄCHE")
+UI_TEXT(PL_A_TAIL, 0,
+    "TAIL",
+    "LEITWERK")
+UI_TEXT(PL_A_ELEVATORS, 0,
+    "ELEVATOR SERVOS",
+    "HÖHENRUDERSERVOS")
+UI_TEXT(PL_A_RUDDERS, 0,
+    "RUDDER SERVOS",
+    "SEITENRUDERSERVOS")
+UI_TEXT(PL_A_ELEVONS, 0,
+    "ELEVONS PER SIDE",
+    "ELEVONS JE SEITE")
+UI_TEXT(PL_A_SWASH, 0,
+    "SWASH PLATE SERVOS",
+    "TAUMELSCHEIBENSERVOS")
+UI_TEXT(PL_A_SERVOS, 0,
+    "SERVOS",
+    "SERVOS")
+UI_TEXT(PL_A_OTHERS, 0,
+    "OTHER SERVOS",
+    "EXTRA-SERVOS")
+UI_TEXT(PL_TAIL_CROSS, 0,
+    "CROSS",
+    "KREUZ")
+UI_TEXT(PL_CREATE, 0,
+    "CREATE",
+    "ANLEGEN")
+UI_TEXT(PL_CREATING, 26,
+    "SAVING",
+    "SPEICHERT")
+UI_TEXT(PL_DONE, 0,
+    "DONE",
+    "FERTIG")
+UI_TEXT(PL_SURFACES, 0,
+    "EDIT PLANE",
+    "BEARBEITEN")
+UI_TEXT(PL_COUNT_LINE, 0,
+    "%u SERVOS",
+    "%u SERVOS")
+UI_TEXT(PL_NAME_FIRST, 94,
+    "NAME THE PLANE FIRST",
+    "GIB DEM MODELL ZUERST EINEN NAMEN")
+UI_TEXT(PL_LEFT, 0,
+    "LEFT",
+    "LINKS")
+UI_TEXT(PL_RIGHT, 0,
+    "RIGHT",
+    "RECHTS")
+UI_TEXT(PL_OUTER, 0,
+    "OUTER",
+    "AUSSEN")
+UI_TEXT(PL_INNER, 0,
+    "INNER",
+    "INNEN")
+UI_TEXT(PL_K_AILERON, 0,
+    "AILERON",
+    "QUERRUDER")
+UI_TEXT(PL_K_FLAP, 0,
+    "FLAP",
+    "KLAPPE")
+UI_TEXT(PL_K_AIRBRAKE, 0,
+    "AIRBRAKE",
+    "STÖRKLAPPE")
+UI_TEXT(PL_K_ELEVON, 0,
+    "ELEVON",
+    "ELEVON")
+UI_TEXT(PL_K_VTAIL, 0,
+    "V TAIL",
+    "V-LEITWERK")
+UI_TEXT(PL_K_ELEVATOR, 0,
+    "ELEVATOR",
+    "HÖHENRUDER")
+UI_TEXT(PL_K_RUDDER, 0,
+    "RUDDER",
+    "SEITENRUDER")
+UI_TEXT(PL_K_SWASH, 0,
+    "SWASH PLATE",
+    "TAUMELSCHEIBE")
+UI_TEXT(PL_K_TAIL_ROTOR, 25,
+    "TAIL ROTOR",
+    "HECKROTOR")
+UI_TEXT(PL_K_OTHER, 0,
+    "OTHER SERVO",
+    "EXTRA-SERVO")
+UI_TEXT(PL_K_SERVO, 0,
+    "SERVO",
+    "SERVO")
+UI_TEXT(PL_D_AIL_OUT, 0,
+    "OUT AILERON",
+    "QUER AUSSEN")
+UI_TEXT(PL_D_AIL_IN, 0,
+    "IN AILERON",
+    "QUER INNEN")
+UI_TEXT(PL_D_FLAP_OUT, 0,
+    "OUT FLAP",
+    "KLAPPE AUSSEN")
+UI_TEXT(PL_D_FLAP_IN, 0,
+    "IN FLAP",
+    "KLAPPE INNEN")
+UI_TEXT(PL_D_ELEVON_OUT, 0,
+    "OUT ELEVON",
+    "ELEVON AUSSEN")
+UI_TEXT(PL_D_ELEVON_IN, 0,
+    "IN ELEVON",
+    "ELEVON INNEN")
+UI_TEXT(PL_D_SWASH, 0,
+    "SWASH",
+    "TAUMEL")
+UI_TEXT(PL_D_TAIL, 0,
+    "TAIL",
+    "HECK")
+UI_TEXT(PL_D_OTHER, 0,
+    "OTHER",
+    "EXTRA")
+UI_TEXT(PL_G_AILERONS, 0,
+    "AILERONS",
+    "QUERRUDER")
+UI_TEXT(PL_G_FLAPS, 0,
+    "FLAPS",
+    "KLAPPEN")
+UI_TEXT(PL_G_AIRBRAKES, 12,
+    "AIRBRAKES",
+    "STÖRKLAPPEN")
+UI_TEXT(PL_G_ELEVONS, 0,
+    "ELEVONS",
+    "ELEVONS")
+UI_TEXT(PL_G_ELEVATORS, 0,
+    "ELEVATORS",
+    "HÖHENRUDER")
+UI_TEXT(PL_G_RUDDERS, 0,
+    "RUDDERS",
+    "SEITENRUDER")
+UI_TEXT(PL_NO_SERVO, 0,
+    "NO SERVO",
+    "KEIN SERVO")
+UI_TEXT(PL_NO_PORT, 0,
+    "NO PORT",
+    "KEIN PORT")
+UI_TEXT(PL_SCAN, 0,
+    "SCAN",
+    "SCANNEN")
+UI_TEXT(PL_SELECT, 0,
+    "SELECT",
+    "AUSWÄHLEN")
+UI_TEXT(PL_TYPE_ID, 0,
+    "TYPE",
+    "EINGEBEN")
+UI_TEXT(PL_PORT, 0,
+    "PORT",
+    "PORT")
+UI_TEXT(PL_ANGLES_OF, 0,
+    "ANGLES: ALL %s",
+    "AUSSCHLAG: ALLE %s")
+UI_TEXT(PL_ANGLES_ONE, 0,
+    "ANGLES",
+    "AUSSCHLAG")
+UI_TEXT(PL_NO_ANGLES, 0,
+    "SET THE ANGLES",
+    "AUSSCHLAG SETZEN")
+UI_TEXT(PL_NO_HINGE, 0,
+    "No surface, so no angle: LIMIT RUN and TEST only.",
+    "Kein Ruder, kein Winkel: nur LIMIT RUN und TEST.")
+UI_TEXT(PL_ON_SIDE, 0,
+    "For the angle the plane lies on its side.",
+    "Für den Winkel liegt das Modell auf der Seite.")
+UI_TEXT(PL_OWN_NAME, 0,
+    "NAME",
+    "NAME")
+UI_TEXT(PL_OWN_NONE, 0,
+    "TAP TO NAME IT",
+    "TIPPEN: BENENNEN")
+UI_TEXT(PL_NEXT_OPEN, 0,
+    "NEXT: %s",
+    "WEITER: %s")
+UI_TEXT(PL_NEXT_WORD, 14,
+    "NEXT",
+    "WEITER")
+UI_TEXT(PL_ALL_SET, 29,
+    "EVERY SERVO HAS A PORT",
+    "JEDES SERVO HAT EINEN PORT")
+UI_TEXT(PL_SCAN_NOW, 0,
+    "SCAN THE LABEL OF",
+    "SCANNE DAS ETIKETT VON")
+UI_TEXT(PL_SCAN_HOW, 0,
+    "Each label goes to the servo shown, then the next one without a servo is up.",
+    "Jedes Etikett gilt für das gezeigte Servo, dann kommt das nächste ohne Servo dran.")
+UI_TEXT(PL_SCAN_LAST, 60,
+    "LAST: %s",
+    "ZULETZT: %s")
+UI_TEXT(PL_SCANNER, 0,
+    "SCANNER: %s",
+    "SCANNER: %s")
+UI_TEXT(PL_SCAN_END, 0,
+    "END SCAN",
+    "SCAN BEENDEN")
+UI_TEXT(PL_SCAN_ALL, 94,
+    "Every position has a servo.",
+    "Jede Position hat ein Servo.")
+UI_TEXT(PL_ANGLES_TITLE, 0,
+    "ANGLES PER GROUP: LEFT AND RIGHT ARE THE SAME",
+    "AUSSCHLAG JE GRUPPE: LINKS UND RECHTS GLEICH")
+UI_TEXT(PL_UP, 0,
+    "UP",
+    "OBEN")
+UI_TEXT(PL_DOWN, 0,
+    "DOWN",
+    "UNTEN")
+UI_TEXT(PL_H_TOL, 0,
+    "TOLERANCE",
+    "TOLERANZ")
+UI_TEXT(PL_H_RESERVE, 0,
+    "RESERVE",
+    "RESERVE")
+UI_TEXT(PL_H_LENGTH, 0,
+    "LENGTH",
+    "LÄNGE")
+UI_TEXT(PL_H_THROW, 0,
+    "THROW",
+    "AUSSCHLAG")
+UI_TEXT(PL_ANGLES_NOTE, 0,
+    "LENGTH from the hinge to the trailing edge is for the mm in the report.",
+    "LÄNGE vom Scharnier bis zur Hinterkante ist für die mm im Bericht.")
+UI_TEXT(PL_PORTS_TITLE, 0,
+    "PORT OF %s",
+    "PORT VON %s")
+UI_TEXT(PL_SERVOS_TITLE, 0,
+    "SERVO OF %s",
+    "SERVO VON %s")
+UI_TEXT(PL_ID_TITLE, 0,
+    "SERVO ID",
+    "SERVO-ID")
+UI_TEXT(PL_NO_IDS, 84,
+    "No servo folder on this card: SCAN or TYPE the id.",
+    "Kein Servo-Ordner auf dieser Karte: ID SCANNEN oder EINGEBEN.")
+UI_TEXT(PL_LEAVE_WHY, 0,
+    "%s has changes the card does not have yet.",
+    "%s hat Änderungen, die noch nicht auf der Karte sind.")
+UI_TEXT(PL_CHANGED_TITLE, 0,
+    "CHANGED ON THE CARD",
+    "AUF DER KARTE GEÄNDERT")
+UI_TEXT(PL_CHANGED_WHY, 0,
+    "plane.csv of %s was changed since it was read. READ AGAIN drops the changes made here.",
+    "plane.csv von %s wurde seit dem Lesen geändert. NEU LESEN verwirft die Änderungen von hier.")
+UI_TEXT(PL_HOLD_OVERWRITE, 0,
+    "HOLD 2s: OVERWRITE",
+    "2s HALTEN: ÜBERSCHREIBEN")
+UI_TEXT(PL_HINT_OVERWRITE, 94,
+    "HOLD OVERWRITE FOR 2s",
+    "ÜBERSCHREIBEN 2s HALTEN")
+UI_TEXT(PL_ID_TAKEN, 94,
+    "%s IS AT %s ALREADY",
+    "%s IST SCHON BEI %s")
+UI_TEXT(PL_PORT_TAKEN, 94,
+    "%s IS TAKEN BY %s",
+    "%s IST BELEGT: %s")
+UI_TEXT(PL_BAD_LABEL, 94,
+    "NO SERVO ID: %s",
+    "KEINE SERVO-ID: %s")
+UI_TEXT(PL_LONG_LABEL, 94,
+    "THE LABEL IS TOO LONG FOR A SERVO ID",
+    "DAS ETIKETT IST ZU LANG FÜR EINE SERVO-ID")
+UI_TEXT(PL_BIND_ROW, 40,
+    "BIND A SERVO NODE",
+    "SERVOMODUL BINDEN")
+UI_TEXT(PL_BIND_ARMED, 94,
+    "SWITCH TO SAFE FIRST: BINDING OPENS SETUP ONLY ON A SAFE BENCH",
+    "ERST AUF SAFE SCHALTEN: BINDEN ÖFFNET SETUP NUR BEI SAFE")
+UI_TEXT(SVH_PLANE_OPEN, 0,
+    "NOT SAVED: A PLANE HAS CHANGES",
+    "NICHT GESPEICHERT: EIN MODELL HAT ÄNDERUNGEN")
+UI_TEXT(PL_NOT_BOUND, 28,
+    "THIS NODE IS NOT BOUND",
+    "MODUL NICHT GEBUNDEN")
+UI_TEXT(PL_PORT_GONE, 29,
+    "PORT %u: THE BENCH HAS %u",
+    "PORT %u: PRÜFSTAND HAT %u")
+UI_TEXT(PL_SCAN_OFF, 94,
+    "THE SCANNER IS OFF: SENSORS IN SETUP SWITCHES IT ON",
+    "DER SCANNER IST AUS: UNTER SENSORS IM SETUP EINSCHALTEN")
+UI_TEXT(PL_OWN_TITLE, 0,
+    "NAME, 23 CHARACTERS, Ä Ö Ü COUNT 2",
+    "NAME, 23 ZEICHEN, Ä Ö Ü ZÄHLEN 2")
+UI_TEXT(PL_BACK, 0,
+    "BACK",
+    "ZURÜCK")
+UI_TEXT(PL_LOSE_TITLE, 0,
+    "SURFACES TAKEN AWAY",
+    "RUDER ENTFERNT")
+UI_TEXT(PL_LOSE_WHY, 0,
+    "The file has no place for what the surfaces taken away hold, so this save drops it. Positions with a servo, port or name: %u. Groups with angles: %u.",
+    "Die Datei hat keinen Platz für das, was die entfernten Ruder enthalten. Beim Speichern geht es verloren. Positionen mit Servo, Port oder Namen: %u. Gruppen mit Ausschlägen: %u.")
+UI_TEXT(PL_LOSE_KEEP, 0,
+    "SAVE WITHOUT THEM",
+    "OHNE SIE SPEICHERN")
+UI_TEXT(PL_UNPLUG_TITLE, 0,
+    "THE PORTS GO",
+    "DIE PORTS GEHEN VERLOREN")
+UI_TEXT(PL_UNPLUG_WHY, 0,
+    "New target: %s. Its ports are others, so every port of this plane is cleared. The servos stay.",
+    "Neues Ziel: %s. Dort gelten andere Ports, deshalb werden alle Ports dieses Modells geleert. Die Servos bleiben.")
+UI_TEXT(PL_UNPLUG_KEEP, 0,
+    "CLEAR THE PORTS",
+    "PORTS LEEREN")
+UI_TEXT(PL_SAVED, 94,
+    "%s SAVED",
+    "%s GESPEICHERT")
+UI_TEXT(PL_E_NO_CARD, 94,
+    "NO SD CARD: THE PLANE STAYS HERE UNTIL IT IS SAVED",
+    "KEINE SD-KARTE: DAS MODELL BLEIBT HIER, BIS ES GESPEICHERT IST")
+UI_TEXT(PL_E_MISSING, 94,
+    "THE PLANE IS NOT ON THIS CARD",
+    "DAS MODELL IST NICHT AUF DIESER KARTE")
+UI_TEXT(PL_E_READ, 94,
+    "THE CARD DOES NOT READ",
+    "DIE KARTE LÄSST SICH NICHT LESEN")
+UI_TEXT(PL_E_FULL, 94,
+    "THE CARD IS FULL: NOT SAVED",
+    "DIE KARTE IST VOLL: NICHT GESPEICHERT")
+UI_TEXT(PL_E_DENIED, 94,
+    "THE CARD IS WRITE-PROTECTED: NOT SAVED",
+    "DIE KARTE IST SCHREIBGESCHÜTZT: NICHT GESPEICHERT")
+UI_TEXT(PL_E_WRITE, 94,
+    "THE CARD DOES NOT WRITE: NOT SAVED",
+    "DIE KARTE SCHREIBT NICHT: NICHT GESPEICHERT")
+UI_TEXT(PL_E_EXISTS, 94,
+    "A PLANE OF THIS NAME IS ON THE CARD",
+    "EIN MODELL MIT DIESEM NAMEN IST AUF DER KARTE")
+UI_TEXT(PL_F_LINE, 62,
+    "plane.csv, line %u: %s",
+    "plane.csv, Zeile %u: %s")
+UI_TEXT(PL_F_FILE, 62,
+    "plane.csv: %s",
+    "plane.csv: %s")
+UI_TEXT(PL_F_READ, 40,
+    "does not read",
+    "lässt sich nicht lesen")
+UI_TEXT(PL_F_LARGE, 40,
+    "too large",
+    "zu groß")
+UI_TEXT(PL_F_NOT, 40,
+    "not a plane's file",
+    "keine Modelldatei")
+UI_TEXT(PL_F_NEWER, 40,
+    "from a newer firmware",
+    "von neuerer Firmware")
+UI_TEXT(PL_F_CUT, 40,
+    "cut short",
+    "unvollständig")
+UI_TEXT(PL_F_SUM, 40,
+    "the checksum does not fit",
+    "Prüfsumme passt nicht")
+UI_TEXT(PL_F_CELLS, 40,
+    "wrong number of cells",
+    "falsche Zahl von Zellen")
+UI_TEXT(PL_F_KEY, 40,
+    "unknown word",
+    "unbekanntes Wort")
+UI_TEXT(PL_F_TWICE, 40,
+    "given twice",
+    "doppelt vorhanden")
+UI_TEXT(PL_F_VALUE, 40,
+    "no valid value",
+    "kein gültiger Wert")
+UI_TEXT(PL_F_MISSING, 40,
+    "a line is missing before it",
+    "davor fehlt eine Zeile")
+UI_TEXT(PL_F_UPDATE, 94,
+    "THIS PLANE IS FROM A NEWER FIRMWARE: UPDATE THE PANEL TO OPEN IT",
+    "DIESES MODELL IST VON NEUERER FIRMWARE: PANEL AKTUALISIEREN, DANN ÖFFNEN")
+UI_TEXT(PL_F_AGAIN, 94,
+    "THE CARD DOES NOT READ plane.csv: TAKE IT OUT AND PUT IT IN AGAIN",
+    "plane.csv LÄSST SICH NICHT LESEN: KARTE HERAUSNEHMEN UND NEU EINSTECKEN")
+UI_TEXT(PL_F_REFUSED, 94,
+    "DAMAGED: REPAIR OR DELETE plane.csv IN FILES",
+    "BESCHÄDIGT: plane.csv IN FILES REPARIEREN ODER LÖSCHEN")
+UI_TEXT(PL_THROW_FIRST, 94,
+    "SET UP AND DOWN FIRST",
+    "SETZE ZUERST OBEN UND UNTEN")
+UI_TEXT(PL_R_THROW, 46,
+    "0.1° to 90.0°",
+    "0.1° bis 90.0°")
+UI_TEXT(PL_R_SMALL, 46,
+    "More than twice the tolerance",
+    "Mehr als die doppelte Toleranz")
+UI_TEXT(PL_R_LENGTH, 46,
+    "0 for none, or 10mm to 500mm",
+    "0 für keine, oder 10mm bis 500mm")
+UI_TEXT(PL_R_NAME, 46,
+    "No comma, 23 characters at most",
+    "Kein Komma, höchstens 23 Zeichen")
+UI_TEXT(PL_R_ELSE, 46,
+    "This value is refused",
+    "Dieser Wert geht nicht")
+UI_TEXT(PL_N_CHAR, 94,
+    "THIS CHARACTER IS NOT ALLOWED IN A PLANE'S NAME",
+    "DIESES ZEICHEN GEHT NICHT IN EINEM MODELLNAMEN")
+UI_TEXT(PL_N_ELSE, 94,
+    "NO NAME FOR A FOLDER ON THE CARD",
+    "KEIN NAME FÜR EINEN ORDNER AUF DER KARTE")
+UI_TEXT(HG_SVH_PLANE, 0,
+    "A plane's surfaces, the servo at each and the port it plugs into.",
+    "Die Ruder eines Modells, das Servo an jedem und der Port, an dem es steckt.")
+UI_TEXT(HG_PL_T_LIST, 0,
+    "PLANE: THE PLANES ON THE CARD",
+    "MODELL: DIE MODELLE AUF DER KARTE")
+UI_TEXT(HG_PL_ROW, 0,
+    "A tap opens the plane. A red line names what is wrong with its file.",
+    "Tippen öffnet das Modell. Eine rote Zeile nennt den Fehler in seiner Datei.")
+UI_TEXT(HG_PL_NEW, 0,
+    "Asks for the type, a name, the number of surfaces and where the servos plug in.",
+    "Fragt nach Typ, Name, Zahl der Ruder und wo die Servos stecken.")
+UI_TEXT(HG_PL_T_SETUP, 0,
+    "PLANE: NAME AND SURFACES",
+    "MODELL: NAME UND RUDER")
+UI_TEXT(HG_PL_NAME, 0,
+    "The name is the plane's folder on the card. FILES renames it.",
+    "Der Name ist der Ordner auf der Karte. FILES benennt ihn um.")
+UI_TEXT(HG_PL_COUNT, 0,
+    "A surface taken away keeps its servo until SAVE, which asks before it goes.",
+    "Ein entferntes Ruder behält sein Servo bis zum Speichern. Vorher wird gefragt.")
+UI_TEXT(HG_PL_TARGET, 0,
+    "The bench's PROG PORTs or a servo node. A change between the two clears the ports.",
+    "Die PROG-PORTs des Prüfstands oder ein Servomodul. Ein Wechsel dazwischen leert die Ports.")
+UI_TEXT(HG_PL_CREATE, 0,
+    "Writes plane.csv into the plane's folder and opens the drawing.",
+    "Schreibt plane.csv in den Ordner des Modells und öffnet die Zeichnung.")
+UI_TEXT(HG_PL_T_ART, 0,
+    "PLANE: THE DRAWING",
+    "MODELL: DIE ZEICHNUNG")
+UI_TEXT(HG_PL_DOT, 0,
+    "A tap chooses the servo. + has none, -- has no port, a filled dot shows its port.",
+    "Tippen wählt das Servo. + hat keins, -- hat keinen Port, ein voller Punkt zeigt den Port.")
+UI_TEXT(HG_PL_DOT_NAME, 0,
+    "DOT",
+    "PUNKT")
+UI_TEXT(HG_PL_FOOT_NAME, 0,
+    "PLANE",
+    "MODELL")
+UI_TEXT(HG_PL_FOOT, 0,
+    "The plane and how many of its positions have a servo.",
+    "Das Modell und wie viele Positionen ein Servo haben.")
+UI_TEXT(HG_PL_T_SERVO, 0,
+    "PLANE: THE CHOSEN SERVO",
+    "MODELL: DAS GEWÄHLTE SERVO")
+UI_TEXT(HG_PL_ID, 0,
+    "SCAN reads labels one after another, SELECT lists the card's servos, TYPE opens the keyboard.",
+    "SCANNEN liest Etiketten nacheinander, AUSWÄHLEN listet die Servos der Karte, EINGEBEN öffnet die Tastatur.")
+UI_TEXT(HG_PL_PORT, 0,
+    "Where the servo is plugged in. A port stands at one position at a time.",
+    "Wo das Servo steckt. Ein Port gehört immer nur zu einer Position.")
+UI_TEXT(HG_PL_ANGLES, 0,
+    "The throws RUDDER AUTO aims for, one set per group.",
+    "Die Ausschläge für RUDER AUTO, einmal je Gruppe.")
+UI_TEXT(HG_PL_NEXT, 0,
+    "Goes to the next position without a servo or a port.",
+    "Springt zur nächsten Position ohne Servo oder Port.")
+UI_TEXT(HG_PL_SAVE, 0,
+    "Writes the changes to the card. Until then they are in the panel only.",
+    "Schreibt die Änderungen auf die Karte. Bis dahin sind sie nur im Panel.")
+UI_TEXT(HG_PL_T_ANGLES, 0,
+    "PLANE: ANGLES PER GROUP",
+    "MODELL: AUSSCHLAG JE GRUPPE")
+UI_TEXT(HG_PL_UP, 0,
+    "The throws from the center, each way. The first one typed is taken for both.",
+    "Die Ausschläge aus der Mitte, je Richtung. Der erste Wert gilt zuerst für beide.")
+/* --------------------------------------------------------------- PLANE, end */
+
 /* ------------------------------------------------- the ESC signal wire */
 UI_TEXT(ALERT_ARM_ESC, 94,
     "Cannot switch to ARMED: a pin is in use by the ESC programmer.",

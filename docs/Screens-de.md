@@ -442,7 +442,8 @@ Die Aufgabe auf der linken Karte bestimmt die ersten Hilfeseiten:
 
 | Seite und Aufgabe | Hilfeseiten, Einträge |
 | --- | --- |
-| SERVO Hub | die Kacheln LIVE, LIMIT RUN, RUDER und KST und die Portzeile (5); eine Kachel und OPTIONEN (2) |
+| SERVO Hub | die Kacheln LIVE, LIMIT RUN, RUDER und KST und die Portzeile (5); MODELL, eine Kachel und OPTIONEN (3) |
+| MODELL | die Liste (1 oder 2), die Typen (1), die Einrichtung eines Modells (3) mit ANLEGEN (1), die Karte des gewählten Servos (5), die Zeichnung (2), die Ausschläge (1) |
 | SERVO LIVE und SWEEP | der Winkel des Ruderhorns, die Skala und die Messwerte (3) |
 | SERVO TEST | das Feld AUTOMATISCHER TEST, die Grenzen, der Verlauf und GRAFIK im Feld des Laufs (3 oder 4); PORT, BEREIT, die Schienenzeile, ARM + START und OPTIONEN (5) |
 | SERVO LIMIT RUN | UNTERES ENDE mit OBERES ENDE, die Zustandszeilen und GRAFIK nach einem Lauf (2 oder 3); PORT, BEREIT, die Schienenzeile, ARM + START und OPTIONEN (5) |
@@ -2308,12 +2309,14 @@ ESC-Werten und öffnen kein Tastenfeld.
 ![Der SERVO-Hub](img/de/servo-hub.png)
 ![LIVE](img/de/servo.png)
 
-SERVO öffnet auf seinem Hub: acht Kacheln von 328 x 130px im Raster von
-SETUP, bei x 10, 348 und 686 und y 10, 150 und 290 des Bildschirms, in
-der Reihenfolge der Nutzung.
+SERVO öffnet auf seinem Hub: oben über die ganze Breite die Kachel MODELL,
+1004 x 96px bei x 10 und y 10 des Bildschirms, darunter neun Kacheln von
+328 x 96px bei x 10, 348 und 686 und y 116, 222 und 328, in der
+Reihenfolge der Nutzung.
 
 | Kachel | Bildschirm | Zeigt |
 | --- | --- | --- |
+| MODELL | MODELL | die Modelle auf der Karte, jedes mit Servos, Ports und Ausschlägen ([Modelle](Planes-de.md)) |
 | LIVE | LIVE | das Zifferblatt, den Drehknopf, die Anzeigen SOLL-PULSBREITE, GEMESSEN und STROM; OPTIONEN öffnet das Servoprofil |
 | SWEEP | SWEEP | das Zifferblatt mit dem Sweep; OPTIONEN öffnet KURVE, TEMPO, BEREICH und HALTEZEIT |
 | TEST | TEST | das Feld AUTOMATISCHER TEST, die Grenzen von SUPPLY, der Verlauf und das Feld des Laufs, die Karte BEREIT an der Stelle des Ausgangsfelds, 2s HALTEN: ARM + START in der Fußleiste; OPTIONEN öffnet die Liste des automatischen Tests |
@@ -2330,7 +2333,8 @@ SERVO aus, `4.8-8.4V, BROWN-OUT` mit HV SERVO an, `KEINE STUFE GEWÄHLT`
 ohne Stufe und ohne BROWN-OUT. Die Kacheln KST und HITEC sind grau, solange der IOmcu die
 Fähigkeit ihres Ports nicht meldet oder eine andere Sitzung den Port hält;
 ein Tippen auf eine graue Kachel nennt den Grund im Alarmband und öffnet
-nichts. Der neunte Platz bleibt frei.
+nichts. Die letzte Kachel ist SERVO NODE
+([Servo](Servo-de.md#servo-node-die-kanäle-des-servomoduls)).
 
 Mit den Ruder-Pins als S.BUS belegt enden die Listen von LIVE und SWEEP im
 S.BUS-Block, und ein Kommando trägt das S.BUS-Servo, für das es gilt
