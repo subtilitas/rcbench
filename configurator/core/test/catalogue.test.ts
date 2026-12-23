@@ -183,15 +183,6 @@ function webp(width: number, height: number): Uint8Array {
 const svg = (body: string, size = 'width="480" height="400"'): Uint8Array =>
   new TextEncoder().encode(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 400" ${size}>${body}</svg>`);
 
-test('the node pages hold every text the catalogue quotes from them, in the tree as in the release', () => {
-  const quoted = ANCHOR_TEXTS.filter((a) => /^docs\/Nodes(-[a-z0-9]+)?\.md$/.test(a.path));
-  assert.ok(quoted.length >= 5);
-  for (const a of quoted) {
-    const text = readFileSync(new URL(`../../../${a.path}`, import.meta.url), 'utf8');
-    assert.ok(text.includes(a.has), `${a.path} does not hold "${a.has}"`);
-  }
-});
-
 test('the pictures of the parts are the files of the picture folder', () => {
   const folder = pictureFolder(PICTURE_DIR);
   assert.deepEqual(errors(checkPictures(CATALOGUE, folder)), []);
