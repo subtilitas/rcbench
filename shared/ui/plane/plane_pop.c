@@ -29,10 +29,7 @@ static const char *title(char *buf, size_t n)
     return buf;
 }
 
-/** @brief A row's text and whether it is the choice in force or another
- *         position's. */
-static const char *row_text(int i, char *buf, size_t n, bool *chosen,
-                            bool *taken)
+const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken)
 {
     const plane_t *p = plane_ctl_plane();
     const plane_pos_t *pos = plane_pos(p, pl_v.chosen);
@@ -104,7 +101,7 @@ static void draw_list(gfx_canvas_t *c)
             break;
         }
         bool chosen = false, taken = false;
-        const char *t = row_text(at, buf, sizeof(buf), &chosen, &taken);
+        const char *t = pl_row_text(at, buf, sizeof(buf), &chosen, &taken);
         const gfx_rect_t r = pl_rect(PLANE_C_POP_ROW, i);
         ui_choice_row(c, r, "", chosen, pl_pressed(PLANE_C_POP_ROW, i));
         gfx_text_in(c, gfx_rect_make(r.x + 12, r.y, r.w - 18, r.h), t,

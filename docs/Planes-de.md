@@ -13,15 +13,17 @@ Servo.
 ![Die Modelle auf der Karte](img/de/plane.png)
 
 Die Kachel MODELL oben im [SERVO-Hub](Screens-de.md#servo) öffnet die Liste der
-Modelle auf der Karte, nach Namen, 5 je Seite und höchstens 48. Eine Zeile zeigt
-den Namen, den Typ, wie viele Positionen ein Servo haben, und das Ziel. Tippen
-öffnet das Modell. NEUES MODELL beginnt ein neues.
+Modelle auf der Karte, nach Namen, 5 je Seite. Eine Zeile zeigt den Namen, den
+Typ, wie viele Positionen ein Servo haben, und das Ziel. Tippen öffnet das
+Modell. NEUES MODELL beginnt ein neues.
 
 Eine Datei, die sich nicht lesen lässt, zeigt den Namen ihres Ordners, die Zeile
 und den Grund in Rot. Sie öffnet nicht: Repariere oder lösche `plane.csv` in
 FILES. Der Bildschirm benennt kein Modell um und löscht keins; FILES tut beides
-am Ordner des Modells. Ohne Karte sagt die Liste das, und eine eingesteckte
-Karte wird sofort gelesen.
+am Ordner des Modells. Eine Datei von neuerer Firmware öffnet nach einem Update
+des Panels. Ordner in `Planes` mit einem Namen, den kein Modell haben kann,
+zählt eine Zeile unter NEUES MODELL. Ohne Karte sagt die Liste das, und eine
+eingesteckte Karte wird sofort gelesen.
 
 ## Ein neues Modell
 
@@ -29,11 +31,11 @@ Karte wird sofort gelesen.
 
 ![Die Fragen eines neuen Modells](img/de/plane-new.png)
 
-1. Wähle den Typ: SEGLER, KUNSTFLUG, MOTORMODELL, DELTA, HELIKOPTER oder
-   SERVOS OHNE MODELL für bis zu 4 Servos auf dem Tisch.
+1. Wähle den Typ: SEGLER, KUNSTFLUG, MOTORMODELL, DELTA, HELIKOPTER oder SERVOS
+   OHNE MODELL für bis zu 4 Servos auf dem Tisch.
 2. Tippe auf NAME und gib ihn ein. Der Name ist der Ordner des Modells auf der
-   Karte: höchstens 23 Zeichen, ohne die Zeichen, die ein Dateiname auf der Karte
-   nicht annimmt.
+   Karte: höchstens 23 Zeichen, ohne die Zeichen, die ein Dateiname auf der
+   Karte nicht annimmt. Ä, Ö, Ü und ß zählen 2.
 3. Wähle die Anzahlen. Die Zeichnung daneben folgt jedem Tippen.
 
    | Typ | Fragen |
@@ -51,12 +53,15 @@ Karte wird sofort gelesen.
    Home-Feld führt zurück. Ein Modell hat ein Ziel.
 5. ANLEGEN schreibt die Datei und öffnet die Zeichnung. Die Taste ist grau,
    solange der Name fehlt. Ein Name, den es auf der Karte schon gibt, wird
-   abgelehnt, auch in anderer Groß- und Kleinschreibung.
+   abgelehnt, auch in anderer Groß- und Kleinschreibung. Solange die Datei
+   geschrieben wird, lässt sich die Seite nicht ändern.
 
 BEARBEITEN auf der Zeichnung öffnet dieselbe Seite für ein Modell auf der Karte.
-Ein entferntes Ruder behält sein Servo und hat es wieder, wenn es zurückkommt.
-Ein Wechsel zwischen Prüfstand und Servomodul leert die Ports, und das Meldeband
-sagt es.
+Ein entferntes Ruder behält sein Servo bis zum Speichern und hat es wieder, wenn
+es vorher zurückkommt. Die Datei hat dafür keinen Platz, deshalb fragt SPEICHERN
+zuerst und nennt, wie viele Positionen und Gruppen mit Ausschlägen verloren
+gehen: ZURÜCK oder OHNE SIE SPEICHERN. Ein Wechsel zwischen Prüfstand und
+Servomodul leert die Ports; sind Ports gesetzt, fragt das Panel vorher.
 
 ## Servos und Ports
 
@@ -79,19 +84,23 @@ Die Karte rechts gehört zur gewählten Position:
   Etikett geht an die gezeigte Position, danach ist die nächste ohne Servo
   gewählt, bis SCAN BEENDEN oder zur letzten Position. Dasselbe Etikett zählt
   innerhalb von 3s einmal. Solange SCANNEN an ist, ändert ein Etikett das aktive
-  Servo nicht.
+  Servo nicht. SCANNEN braucht den Scanner, eingeschaltet in SETUP > SENSORS.
 - AUSWÄHLEN listet die Servos, für die die Karte einen Ordner hat,
-  `Servos/<id>`, die höchste Seriennummer zuerst, höchstens 96. Die erste Zeile
-  nimmt das Servo weg.
+  `Servos/<id>`, die höchste Seriennummer zuerst, höchstens 96; hat die Karte
+  mehr, sagt es die Liste. Die erste Zeile nimmt das Servo weg.
 - EINGEBEN öffnet die Tastatur. Sie beginnt mit dem zuletzt getippten Präfix.
 - PORT listet die Ports des Ziels mit der Position, die jeden hat.
-- AUSSCHLAG öffnet die Ausschläge der Gruppe. Ein Servo, das kein Ruder bewegt, hat
-  dort stattdessen einen Namen von bis zu 23 Bytes.
+- AUSSCHLAG öffnet die Ausschläge der Gruppe. Ein Servo, das kein Ruder bewegt,
+  hat dort stattdessen einen Namen von bis zu 23 Zeichen; Ä, Ö, Ü und ß zählen
+  2.
 - WEITER springt zur nächsten Position ohne Servo oder ohne Port.
 
 ![SCANNEN wartet auf ein Etikett](img/de/plane-edit-scan.png)
 
 ![Die Ports des Servomoduls](img/de/plane-edit-port.png)
+
+Eine Zeile unter dem Ziel nennt, was fehlt: ein Servomodul, das nicht das
+gebundene ist, oder ein Port, den der Prüfstand nicht hat.
 
 Eine ID und ein Port gehören immer nur zu einer Position. Ist sie oder er
 vergeben, wird die Eingabe abgelehnt, und das Meldeband nennt die Position.
@@ -101,9 +110,9 @@ vergeben, wird die Eingabe abgelehnt, und das Meldeband nennt die Position.
 ![Die Ausschläge jeder Gruppe](img/de/plane-edit-angles.png)
 
 Eine Gruppe sind alle Querruder, alle Klappen, alle Störklappen, alle Elevons,
-das V-Leitwerk, die Höhenruder oder die Seitenruder; links und rechts haben dieselben Werte.
-Servos ohne Modell haben je einen eigenen Satz. Die Werte sind die der
-[AUTO-Endpoints](Servo-de.md#auto-endpoints):
+das V-Leitwerk, die Höhenruder oder die Seitenruder; links und rechts haben
+dieselben Werte. Servos ohne Modell haben je einen eigenen Satz. Die Werte sind
+die der [AUTO-Endpoints](Servo-de.md#auto-endpoints):
 
 | Spalte | Bereich |
 | --- | --- |
@@ -118,9 +127,10 @@ beginnen mit den Einstellungen von RUDER AUTO.
 ## Speichern
 
 SPEICHERN in der Fußleiste schreibt die Änderungen; bis dahin sind sie nur im
-Panel. Das Home-Feld fragt bei ungespeicherten Änderungen: BLEIBEN, VERWERFEN
-oder SPEICHERN. Ein anderer Weg vom Bildschirm lässt das Modell und seine
-Änderungen bis zum nächsten Besuch im Panel; ein Neustart verliert sie.
+Panel, und die Kachel MODELL im Hub zeigt NICHT GESPEICHERT. Das Home-Feld fragt
+bei ungespeicherten Änderungen: BLEIBEN, VERWERFEN oder SPEICHERN. Ein anderer
+Weg vom Bildschirm lässt das Modell und seine Änderungen bis zum nächsten Besuch
+im Panel; ein Neustart verliert sie.
 
 ![Die Frage bei ungespeicherten Änderungen](img/de/plane-edit-leave.png)
 
@@ -128,11 +138,13 @@ oder SPEICHERN. Ein anderer Weg vom Bildschirm lässt das Modell und seine
   eine Karte steckt.
 - Eine volle oder schreibgeschützte Karte nennt das Meldeband. Die Datei auf der
   Karte bleibt, wie sie war.
-- Eine Datei, die seit dem Lesen auf der Karte geändert wurde, wird nicht
-  sofort überschrieben: BLEIBEN, NEU LESEN oder 2s Halten auf ÜBERSCHREIBEN.
+- Eine Datei, die seit dem Lesen auf der Karte geändert wurde, wird nicht sofort
+  überschrieben: BLEIBEN, NEU LESEN oder 2s Halten auf ÜBERSCHREIBEN. Scheitert
+  NEU LESEN, bleiben das Modell und seine Änderungen.
 
 Die Datei ist `Planes/<Modell>/plane.csv`, höchstens 4.096 Bytes, mit einer
-Prüfsumme in der letzten Zeile. Das Speichern schreibt `plane.new` daneben,
-entfernt `plane.csv` und benennt die neue Datei um. Verliert die Karte zwischen
-den letzten beiden Schritten den Strom, liegt das Modell in `plane.new`, und das
-Panel liest es von dort.
+Prüfsumme in der letzten Zeile. Das Speichern schreibt die ganze Datei neu:
+Kommentare, die jemand von Hand eingefügt hat, gehen verloren. Das Speichern
+schreibt `plane.new` daneben, entfernt `plane.csv` und benennt die neue Datei
+um. Verliert die Karte zwischen den letzten beiden Schritten den Strom, liegt
+das Modell in `plane.new`, und das Panel liest es von dort.

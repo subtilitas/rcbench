@@ -20,6 +20,7 @@
 #include "plane_rig.h"
 
 #include "plane_screen.h"
+#include "port_view.h"
 #include "settings.h"
 #include "touch_types.h"
 #include "ui_layout.h"
@@ -52,8 +53,12 @@ static inline void on_plane(void)
     }
     gfx_canvas_init(&g_cv, g_fb, UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
     settings_init();
+    settings_set(SET_SCANNER_ENABLE, 1.0f);
     ui_text_set_language(UI_LANG_EN);
     ui_theme_set(UI_THEME_DARK);
+    port_view_t none;
+    port_view_unknown(&none);
+    port_view_set(&none);
     ui_router_init();
     ui_router_goto(SCREEN_SERVO);
     ui_router_goto(SCREEN_PLANE);

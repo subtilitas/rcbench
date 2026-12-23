@@ -353,6 +353,7 @@ static uint32_t signature(void)
         * 16777619u;
     h = (h ^ scanner_pane_view()->state) * 16777619u;
     h = mix(h, settings_text(SET_TEXT_SNODE_NAME));
+    h = mix(h, pl_node_bound() ? settings_text(SET_TEXT_SNODE_ADDR) : "");
     return (h != 0u) ? h : 1u;
 }
 

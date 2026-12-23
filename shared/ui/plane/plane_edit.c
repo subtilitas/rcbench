@@ -22,8 +22,20 @@
 /** @brief The keypad, in the middle over the table. */
 #define PAD_AREA gfx_rect_make(202, 8, 620, UI_KEYS_FOOT - 4)
 
+/** @brief The plane is changed when what was chosen is another than before:
+ *         the same servo, port, name or target again changes nothing.
+ *  @param other Whether it is another. */
+static void edited_if(bool other)
+{
+    if (other) {
+        plane_ctl_edited();
+    }
+}
+
 bool pl_set_servo(const char *id)
 {
+    const plane_pos_t *pos = plane_pos(plane_ctl_plane(), pl_v.chosen);
+    const bool other = pos == NULL || strcmp(pos->servo, id) != 0;
     plane_key_t who = PLANE_K_NONE;
     const plane_err_t e = plane_set_servo(plane_ctl_edit(), pl_v.chosen, id,
                                           &who);
@@ -41,12 +53,14 @@ bool pl_set_servo(const char *id)
         ui_action_refused(buf);
         return false;
     }
-    plane_ctl_edited();
+    edited_if(other);
     return true;
 }
 
 void pl_set_port(unsigned port)
 {
+    const plane_pos_t *pos = plane_pos(plane_ctl_plane(), pl_v.chosen);
+    const bool other = pos == NULL || pos->port != port;
     plane_key_t who = PLANE_K_NONE;
     const plane_err_t e = plane_set_port(plane_ctl_edit(), pl_v.chosen, port,
                                          &who);
@@ -60,9 +74,7 @@ void pl_set_port(unsigned port)
         ui_action_refused(buf);
         return;
     }
-    if (e == PLANE_OK) {
-        plane_ctl_edited();
-    }
+    edited_if(e == PLANE_OK && other);
 }
 
 plane_key_t pl_next_open(bool servo_only)
@@ -87,6 +99,10 @@ plane_key_t pl_next_open(bool servo_only)
 
 void pl_scan(bool on)
 {
+    if (on && !settings_get_bool(SET_SCANNER_ENABLE)) {
+        ui_action_refused(TR(PL_SCAN_OFF));
+        return;
+    }
     pl_v.scan = on;
     pl_v.scan_have = false;
     ++pl_v.rev;
@@ -224,7 +240,7 @@ void pl_keys_open(plane_keys_t what)
     }
     const bool plane = what == PL_KEYS_PLANE;
     ui_textkey_open_file(&pl_v.tk, KEYS_AREA,
-                         plane ? TR(PL_NAME_TITLE) : TR(PL_OWN_NAME),
+                         plane ? TR(PL_NAME_TITLE) : TR(PL_OWN_TITLE),
                          plane ? plane_ctl_name()
                                : (pos != NULL) ? pos->name : "");
     pl_v.tk.max_len = (int)PLANE_POS_NAME_SIZE - 1;
@@ -243,13 +259,15 @@ void pl_keys_take(const char *text)
         return;
     }
     if (what == PL_KEYS_POS) {
+        const plane_pos_t *pos = plane_pos(plane_ctl_plane(), pl_v.chosen);
+        const bool other = pos == NULL || strcmp(pos->name, text) != 0;
         const plane_err_t e = plane_set_name(plane_ctl_edit(), pl_v.chosen,
                                              text);
         if (e != PLANE_OK) {
             ui_action_refused(pl_rule_text(e));
             return;
         }
-        plane_ctl_edited();
+        edited_if(other);
         return;
     }
     char dir[PLANE_DIR_SIZE];
@@ -315,6 +333,10 @@ void pl_target_pick(int i)
 {
     plane_t *p = plane_ctl_edit();
     plane_err_t e = PLANE_OK;
+    char addr[PLANE_ADDR_SIZE], name[PLANE_NODE_NAME_SIZE];
+    memcpy(addr, p->node_addr, sizeof(addr));
+    memcpy(name, p->node_name, sizeof(name));
+    const uint8_t target = p->target;
     if (i == 0) {
         e = plane_set_bench(p);
     } else if (i == 1 && pl_node_bound()) {
@@ -326,5 +348,6 @@ void pl_target_pick(int i)
         ui_action_refused(pl_rule_text(e));
         return;
     }
-    plane_ctl_edited();
+    edited_if(target != p->target || strcmp(addr, p->node_addr) != 0
+              || strcmp(name, p->node_name) != 0);
 }

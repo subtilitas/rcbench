@@ -39,8 +39,8 @@ static void frames(int n)
     }
 }
 
-/** @brief A tap on the middle of a control. */
-static void tap_part(plane_ctl_id_t id, int arg)
+/** @brief A tap on the middle of a control, no frame after it. */
+static void press_part(plane_ctl_id_t id, int arg)
 {
     const gfx_rect_t r = plane_screen_part(id, arg);
     if (gfx_rect_empty(r)) {
@@ -55,6 +55,12 @@ static void tap_part(plane_ctl_id_t id, int arg)
     ui_router_event(&e);
     e.type = TOUCH_EVENT_UP;
     ui_router_event(&e);
+}
+
+/** @brief A tap and what the card answers. */
+static void tap_part(plane_ctl_id_t id, int arg)
+{
+    press_part(id, arg);
     frames(3);
 }
 
@@ -125,6 +131,7 @@ static void fill_card(void)
         (void)snprintf(path, sizeof(path), "Servos/%s", k_id[i]);
         pcard_dir(path);
     }
+    settings_set(SET_SCANNER_ENABLE, 1.0f);
     settings_set(SET_SNODE_EN, 1.0f);
     settings_set_text(SET_TEXT_SNODE_ADDR, NODE_ADDR);
     settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 DISCUS");
@@ -204,9 +211,23 @@ void render_plane_pose(const char *view)
     } else if (strcmp(what, "none") == 0) {
         pcard_fresh();
     }
+    if (strcmp(what, "odd") == 0) {
+        static const char k_new[] = "rcbench plane, format 2\nend\n";
+        pcard_put("Planes/Freestyler 5/plane.csv", k_new, sizeof(k_new) - 1u);
+        pcard_dir("Planes/a~1");
+        pcard_dir("Planes/b~1");
+    } else if (strcmp(what, "edit-select") == 0) {
+        for (unsigned i = 0u; i < 96u; ++i) {
+            char path[48];
+            (void)snprintf(path, sizeof(path), "Servos/KST_X12-%05u", i);
+            pcard_dir(path);
+        }
+    } else if (strcmp(what, "edit-unbound") == 0) {
+        settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
+    }
     ui_router_goto(SCREEN_SERVO);
     ui_router_goto(SCREEN_PLANE);
-    frames(4);
+    frames(8);
     if (pose_type(what)) {
         plane_screen_invalidate();
         return;
@@ -215,6 +236,11 @@ void render_plane_pose(const char *view)
         tap_part(PLANE_C_NEW, 0);
     } else if (strcmp(what, "new") == 0) {
         new_plane(PLANE_GLIDER, "ASW 28");
+    } else if (strcmp(what, "new-saving") == 0) {
+        new_plane(PLANE_GLIDER, "ASW 28");
+        press_part(PLANE_C_CREATE, 0);
+        plane_screen_invalidate();
+        return;
     } else if (strcmp(what, "new-target") == 0) {
         new_plane(PLANE_MOTOR, "ASW 28");
         tap_part(PLANE_C_TARGET, 0);
@@ -245,6 +271,15 @@ void render_plane_pose(const char *view)
         tap_part(PLANE_C_PORT, 0);
     } else if (strcmp(what, "edit-angles") == 0) {
         tap_part(PLANE_C_ANGLES, 0);
+    } else if (strcmp(what, "edit-lose") == 0) {
+        tap_part(PLANE_C_SURFACES, 0);
+        tap_part(PLANE_C_COUNT, plane_count_arg(PLANE_ASK_FLAPS, 0u));
+        tap_part(PLANE_C_CREATE, 0);
+        tap_part(PLANE_C_SAVE, 0);
+    } else if (strcmp(what, "edit-unplug") == 0) {
+        tap_part(PLANE_C_SURFACES, 0);
+        tap_part(PLANE_C_TARGET, 0);
+        tap_part(PLANE_C_POP_ROW, 0);
     } else if (strcmp(what, "edit-keypad") == 0) {
         tap_part(PLANE_C_ANGLES, 0);
         tap_part(PLANE_C_GOAL,

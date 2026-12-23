@@ -224,6 +224,9 @@ TEST_CASE(a_cut_first_write_leaves_the_name_free)
     q.fresh = true;
     CHECK_EQ(run(&q), PLANE_ST_EXISTS);
     CHECK_EQ(type_on_card("Wing"), PLANE_GLIDER);
+    static const char k_newer[] = "rcbench plane, format 2\nend\n";
+    pcard_put("Planes/Wing/plane.new", k_newer, sizeof(k_newer) - 1u);
+    CHECK_EQ(run(&q), PLANE_ST_EXISTS);
     /* A damaged plane.csv is not a cut write. */
     pcard_fresh();
     pcard_dir("Planes/Wing");

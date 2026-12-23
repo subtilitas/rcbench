@@ -239,6 +239,14 @@ void pl_draw_plane(gfx_canvas_t *c);
 /** @brief What covers the page (plane_pop.c).
  *  @param c The canvas of the body. */
 void pl_draw_pop(gfx_canvas_t *c);
+/** @brief A row of the open list.
+ *  @param i The row, from 0 over all pages.
+ *  @param buf Room for the text.
+ *  @param n The size of @p buf.
+ *  @param chosen Receives whether it is the choice in force.
+ *  @param taken Receives whether another position has it.
+ *  @return The text. */
+const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken);
 /** @brief A button of the screen: @p id's, grey when @p on is false, the
  *         primary colour when @p go.
  *  @param c The canvas of the body.
@@ -338,6 +346,13 @@ const char *pl_cell_text(plane_group_t g, plane_cell_t cell, char *buf,
  *  @param st How the request ended.
  *  @return The text. */
 const char *pl_store_text(plane_st_t st);
+/** @brief What stands against the plane's target now: its servo node is not
+ *         the one bound, or a position has a port the bench does not have.
+ *  @param p The plane.
+ *  @param buf Room for the text.
+ *  @param n The size of @p buf.
+ *  @return The text, or NULL for nothing. */
+const char *pl_target_warn(const plane_t *p, char *buf, size_t n);
 /** @brief What to do about a file that does not open: update the panel for
  *         a newer one, try the card again for one that does not read, repair
  *         or delete a damaged one.

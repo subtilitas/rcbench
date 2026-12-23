@@ -344,7 +344,7 @@ The run writes `LIMITnnn.CSV` and its report `LIMITnnn.TXT` in `USER/LOGS` regar
 
 ![SERVO NODE: CHANNELS](view:snode)
 
-SERVO NODE opens from the ninth tile; its line names the bound node and its link. The tile is grey with `NO SERVO NODE BOUND` while Servo node is OFF in SETUP's WIRELESS or no node is bound. The screen has six tabs: CHANNELS, PASS, POWER, GRAPH, LOG and TEST. The rail strip under them holds the RAIL button and the rail's state, set point, VIN, total current, ports on and the stream's packets a second with its gaps. The footer names the node's live outputs and holds ARM or DISARM.
+SERVO NODE opens from the last tile; its line names the bound node and its link. The tile is grey with `NO SERVO NODE BOUND` while Servo node is OFF in SETUP's WIRELESS or no node is bound. The screen has six tabs: CHANNELS, PASS, POWER, GRAPH, LOG and TEST. The rail strip under them holds the RAIL button and the rail's state, set point, VIN, total current, ports on and the stream's packets a second with its gaps. The footer names the node's live outputs and holds ARM or DISARM.
 
 - A figure older than 300ms reads `--`.
 - RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail is on, and ARM are 2s holds. ARM opens the node's card: hold 2s on the node within 10s. On a bonded link with the node's APP MODE on, ARM arms the node without its card.

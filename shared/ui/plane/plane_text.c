@@ -237,6 +237,24 @@ const char *pl_target_text(const plane_t *p, char *buf, size_t n)
     return buf;
 }
 
+const char *pl_target_warn(const plane_t *p, char *buf, size_t n)
+{
+    if (p->target == (uint8_t)PLANE_ON_NODE) {
+        return pl_other_node() ? TR(PL_NOT_BOUND) : NULL;
+    }
+    const unsigned have = pl_bench_ports();
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t k = plane_list(p, keys);
+    for (size_t i = 0u; i < k; ++i) {
+        const unsigned port = plane_pos(p, keys[i])->port;
+        if (port > have) {
+            (void)snprintf(buf, n, TR(PL_PORT_GONE), port, have);
+            return buf;
+        }
+    }
+    return NULL;
+}
+
 const char *pl_target_row(int i, char *buf, size_t n)
 {
     if (i == 0) {

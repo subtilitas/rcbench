@@ -11,6 +11,7 @@
  */
 #include "plane_screen_rig.h"
 
+#include "../../shared/ui/plane/plane_art.h"
 #include "../../shared/ui/plane/plane_int.h"
 
 #include "port_view.h"
@@ -55,6 +56,25 @@ static const char *row_name(int row)
     uint8_t n = 0u;
     const plane_entry_t *e = plane_ctl_planes(&n);
     return (row < (int)n) ? e[row].name : "";
+}
+
+/* Pixels of one colour in a rectangle of the body. */
+static unsigned ink_in(gfx_rect_t r, int dy, gfx_color_t ink)
+{
+    unsigned n = 0u;
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            n += (g_fb[(y + dy) * UI_PANEL_W + x] == ink) ? 1u : 0u;
+        }
+    }
+    return n;
+}
+
+/* The amber ring beside a dot whose target is @r. */
+static bool ring_at(gfx_rect_t r)
+{
+    const int x = r.x + r.w / 2 + PLANE_ART_DOT + 3, y = r.y + r.h / 2;
+    return ink_in(gfx_rect_make(x, y, 1, 1), UI_BAND_H, UI_WARN) == 1u;
 }
 
 static void type_text(const char *text)
@@ -930,6 +950,172 @@ TEST_CASE(each_file_that_does_not_open_has_its_own_advice)
                               "PANEL TO OPEN IT");
 }
 
+/* What is set already, chosen again, changes nothing: no question on the way
+ * out and no SAVE. */
+TEST_CASE(the_same_choice_again_changes_nothing)
+{
+    with_glider();
+    bind_node();
+    tap(PLANE_C_ROW, 0);
+    pl_set_port(2u);
+    CHECK(pl_set_servo("KST_X10-00001"));
+    tap(PLANE_C_SAVE, 0);
+    CHECK(!plane_ctl_dirty());
+    const unsigned writes = g_card.writes;
+    tap(PLANE_C_PORT, 0);
+    tap(PLANE_C_POP_ROW, 2);
+    CHECK(!plane_ctl_dirty());
+    CHECK(pl_set_servo("KST_X10-00001"));
+    CHECK(!plane_ctl_dirty());
+    tap(PLANE_C_SURFACES, 0);
+    tap(PLANE_C_TARGET, 0);
+    tap(PLANE_C_POP_ROW, 0);                    /* the bench again */
+    CHECK_EQ(plane_screen_pop(), PLANE_POP_NONE);
+    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 2);
+    CHECK(!plane_ctl_dirty());
+    tap(PLANE_C_CREATE, 0);
+    tap(PLANE_C_SAVE, 0);                       /* SAVED: writes nothing */
+    CHECK_EQ(g_card.writes, writes);
+    pl_set_port(3u);
+    CHECK(plane_ctl_dirty());
+}
+
+/* The hub's tile says that a plane is not saved. */
+TEST_CASE(the_hub_shows_a_plane_that_is_not_saved)
+{
+    with_glider();
+    ui_router_goto(SCREEN_SERVO);
+    frames(2);
+    draw();
+    const gfx_rect_t r = servo_hub_tile_rect(SERVO_HUB_PLANE_TILE);
+    CHECK_EQ(ink_in(r, UI_BAND_H, UI_WARN), 0);
+    ui_router_goto(SCREEN_PLANE);
+    frames(3);
+    tap(PLANE_C_ROW, 0);
+    pl_set_port(2u);
+    ui_router_goto(SCREEN_SERVO);
+    frames(2);
+    draw();
+    CHECK(ink_in(r, UI_BAND_H, UI_WARN) > 50);
+}
+
+/* The chosen dot has its amber ring, the others none; the hint that the plane
+ * lies on its side is a rudder's, on the servo's card. */
+TEST_CASE(the_chosen_dot_and_a_vertical_hinge_show)
+{
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    static const plane_key_t k_two[] = { PLANE_K_ELEVATOR_1, PLANE_K_RUDDER_1 };
+    const gfx_rect_t hint = gfx_rect_make(PL_RX + 10, PL_Y + 324, PL_RW - 20,
+                                          40);
+    for (size_t i = 0u; i < 2u; ++i) {
+        const gfx_rect_t mine = plane_screen_part(PLANE_C_DOT, k_two[i]);
+        const gfx_rect_t other = plane_screen_part(PLANE_C_DOT, k_two[1u - i]);
+        tap(PLANE_C_DOT, k_two[i]);
+        draw();
+        CHECK(ring_at(mine) && !ring_at(other));
+        CHECK_EQ(ink_in(hint, UI_BAND_H, UI_TEXT_DIM) > 20, i == 1u);
+    }
+}
+
+/* A plane for a node that is not bound here, and a port the bench does not
+ * have: the drawing's card says so. */
+TEST_CASE(a_target_that_is_not_there_is_named)
+{
+    char buf[48];
+    with_glider();
+    bind_node();
+    tap(PLANE_C_ROW, 0);
+    pl_set_port(4u);
+    CHECK(pl_target_warn(plane_ctl_plane(), buf, sizeof(buf)) == NULL);
+    port_view_t two;
+    memset(&two, 0, sizeof(two));
+    two.count = 2u;
+    port_view_set(&two);
+    const char *w = pl_target_warn(plane_ctl_plane(), buf, sizeof(buf));
+    CHECK(w != NULL);
+    CHECK_STR_EQ((w != NULL) ? w : "", "PORT 4: THE BENCH HAS 2");
+    draw();
+    pl_target_pick(1);
+    CHECK(pl_target_warn(plane_ctl_plane(), buf, sizeof(buf)) == NULL);
+    settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
+    w = pl_target_warn(plane_ctl_plane(), buf, sizeof(buf));
+    CHECK_STR_EQ((w != NULL) ? w : "", "THIS NODE IS NOT BOUND");
+}
+
+/* SCAN with the scanner off says where to switch it on. */
+TEST_CASE(scan_needs_the_scanner_on)
+{
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    settings_set(SET_SCANNER_ENABLE, 0.0f);
+    tap(PLANE_C_SCAN, 0);
+    CHECK(!plane_screen_scanning());
+    CHECK_STR_EQ(band_text(),
+                 "THE SCANNER IS OFF: SWITCH IT ON IN SETUP > SENSORS");
+}
+
+/* Every change of what the page draws paints it again, and a still page is
+ * not painted twice. */
+TEST_CASE(what_the_page_shows_paints_it_again)
+{
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    tap(PLANE_C_PORT, 0);
+    draw();
+    draw();
+    const ui_screen_t *s = plane_screen();
+    g_fb[UI_PANEL_W * 300 + 500] = 0x1234u;
+    s->render(&g_cv, 0);
+    s->render(&g_cv, 1);
+    s->render(&g_cv, 2);
+    g_fb[UI_PANEL_W * 300 + 500] = 0x1234u;
+    s->render(&g_cv, 0);
+    CHECK_EQ(g_fb[UI_PANEL_W * 300 + 500], 0x1234u);
+    port_view_t two;
+    memset(&two, 0, sizeof(two));
+    two.count = 2u;
+    port_view_set(&two);
+    s->render(&g_cv, 0);
+    CHECK(g_fb[UI_PANEL_W * 300 + 500] != 0x1234u);
+}
+
+/* A row of the lists: which is marked, and which is another position's. */
+TEST_CASE(a_lists_rows_say_what_is_taken_and_what_is_chosen)
+{
+    bool chosen = false, taken = false;
+    char buf[96];
+    with_glider();
+    bind_node();
+    tap(PLANE_C_ROW, 0);
+    pl_set_port(2u);
+    tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+    pl_set_port(3u);
+    tap(PLANE_C_PORT, 0);
+    draw();
+    const gfx_rect_t mine = plane_screen_part(PLANE_C_POP_ROW, 1);
+    const gfx_rect_t held = plane_screen_part(PLANE_C_POP_ROW, 2);
+    CHECK(ink_in(mine, UI_BAND_H, UI_TEXT) > 20);
+    CHECK_EQ(ink_in(held, UI_BAND_H, UI_TEXT), 0);
+    CHECK(ink_in(held, UI_BAND_H, UI_TEXT_FAINT) > 20);
+    (void)pl_row_text(2, buf, sizeof(buf), &chosen, &taken);
+    CHECK(taken && !chosen);
+    (void)pl_row_text(3, buf, sizeof(buf), &chosen, &taken);
+    CHECK(chosen && !taken);
+    (void)pl_row_text(1, buf, sizeof(buf), &chosen, &taken);
+    CHECK(!chosen && !taken);
+    tap(PLANE_C_POP_CLOSE, 0);
+    pl_target_pick(1);
+    pl_pop_open(PLANE_POP_TARGET);
+    (void)pl_row_text(1, buf, sizeof(buf), &chosen, &taken);
+    CHECK(chosen);
+    settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
+    (void)pl_row_text(1, buf, sizeof(buf), &chosen, &taken);
+    CHECK(!chosen);                             /* the bound one is another */
+    (void)pl_row_text(2, buf, sizeof(buf), &chosen, &taken);
+    CHECK(chosen);
+}
+
 TEST_CASE(a_list_past_a_page_turns_round)
 {
     pcard_fresh();
@@ -973,6 +1159,10 @@ TEST_CASE(a_list_past_a_page_turns_round)
     CHECK_STR_EQ(row_name(0), "P05");
     CHECK_STR_EQ(row_name(4), "P09");
     tap(PLANE_C_NEXT, 0);                       /* round to the top */
+    CHECK_STR_EQ(row_name(0), "P00");
+    tap(PLANE_C_NEXT, 0);
+    ++g_card.mount;                             /* another card: the top */
+    frames(6);
     CHECK_STR_EQ(row_name(0), "P00");
     tap(PLANE_C_NEXT, 0);
     tap(PLANE_C_ROW, 0);
@@ -1301,6 +1491,13 @@ int main(void)
     RUN(a_read_answered_late_takes_no_other_planes_place);
     RUN(a_question_ends_the_scan);
     RUN(each_file_that_does_not_open_has_its_own_advice);
+    RUN(the_same_choice_again_changes_nothing);
+    RUN(the_hub_shows_a_plane_that_is_not_saved);
+    RUN(the_chosen_dot_and_a_vertical_hinge_show);
+    RUN(a_target_that_is_not_there_is_named);
+    RUN(scan_needs_the_scanner_on);
+    RUN(what_the_page_shows_paints_it_again);
+    RUN(a_lists_rows_say_what_is_taken_and_what_is_chosen);
     RUN(a_list_past_a_page_turns_round);
     RUN(empty_folders_hide_no_plane);
     RUN(a_press_on_a_row_takes_no_row_of_the_next_list);

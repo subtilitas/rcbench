@@ -12,9 +12,9 @@ SERVO > PLANE holds the set-up of a plane: its type, how many surfaces it has, w
 
 ![The planes on the card](view:plane)
 
-The PLANE tile at the top of the [SERVO hub](servo.md#the-hub) opens the list of the planes on the card, by name, 5 a page and at most 48. A row shows the name, the type, how many positions have a servo, and the target. A tap opens the plane. NEW PLANE starts a new one.
+The PLANE tile at the top of the [SERVO hub](servo.md#the-hub) opens the list of the planes on the card, by name, 5 a page. A row shows the name, the type, how many positions have a servo, and the target. A tap opens the plane. NEW PLANE starts a new one.
 
-A file that does not read shows its folder's name, the line and the reason in red. It does not open: repair or delete `plane.csv` in FILES. The screen renames and deletes no plane; FILES does both on the plane's folder. Without a card the list says so, and a card put in is read at once.
+A file that does not read shows its folder's name, the line and the reason in red. It does not open: repair or delete `plane.csv` in FILES. The screen renames and deletes no plane; FILES does both on the plane's folder. A file of a newer firmware opens after an update of the panel. Folders in `Planes` with a name no plane can have are counted in a line under NEW PLANE. Without a card the list says so, and a card put in is read at once.
 
 ## A new plane
 
@@ -23,10 +23,10 @@ A file that does not read shows its folder's name, the line and the reason in re
 ![The questions of a new plane](view:plane-new)
 
 1. Choose the type: GLIDER, AEROBATICS, MOTOR PLANE, DELTA, HELICOPTER, or SERVOS, NO PLANE for up to 4 servos on the table.
-2. Tap NAME and type it. The name is the plane's folder on the card: at most 23 characters, without those a card's file name refuses.
+2. Tap NAME and type it. The name is the plane's folder on the card: at most 23 characters, without those a card's file name refuses. Ä, Ö, Ü and ß count 2.
 3. Choose the counts. The drawing beside them follows each tap.
 4. Tap SERVOS PLUG INTO and choose the bench, for PROG PORT 1 to 4, or the bound [servo node](servo.md#servo-node), for S1 to S9. With no node bound, BIND A SERVO NODE opens its entry in WIRELESS; the home tag comes back. One plane has one target.
-5. CREATE writes the file and opens the drawing. It is grey until the plane has a name. A name that is on the card already is refused, in any case of its letters.
+5. CREATE writes the file and opens the drawing. It is grey until the plane has a name. A name that is on the card already is refused, in any case of its letters. While the file is written, the page stands still.
 
 | Type | Questions |
 | --- | --- |
@@ -37,7 +37,7 @@ A file that does not read shows its folder's name, the line and the reason in re
 | HELICOPTER | swash plate servos 3 or 4, other servos 0 to 4; the tail rotor has one servo |
 | SERVOS, NO PLANE | how many, 1 to 4 |
 
-EDIT PLANE on the drawing opens the same page for a plane on the card. A surface taken away keeps its servo and has it again when it comes back. A change between the bench and a node clears the ports, and the band says so.
+EDIT PLANE on the drawing opens the same page for a plane on the card. A surface taken away keeps its servo until SAVE and has it again when it comes back before that. The file has no place for it, so SAVE asks first and names how many positions and groups of angles go: BACK or SAVE WITHOUT THEM. A change between the bench and a node clears the ports; with ports set, the panel asks before that.
 
 ## Servos and ports
 
@@ -54,16 +54,18 @@ Each position is a dot on the drawing. A tap chooses it; an amber ring and its a
 
 The card on the right belongs to the chosen position:
 
-- SCAN waits for the QR code on the servo's [label](setup-sensors.md). Each label read goes to the position shown, and the next one without a servo is chosen, until END SCAN or the last position. The same label again within 3s counts once. While SCAN is on, a label does not change the active servo.
-- SELECT lists the servos the card has a folder for, `Servos/<id>`, the highest serial first, at most 96. The first row takes the servo off.
+- SCAN waits for the QR code on the servo's [label](setup-sensors.md). Each label read goes to the position shown, and the next one without a servo is chosen, until END SCAN or the last position. The same label again within 3s counts once. While SCAN is on, a label does not change the active servo. SCAN needs the scanner switched on in SETUP > SENSORS.
+- SELECT lists the servos the card has a folder for, `Servos/<id>`, the highest serial first, at most 96; with more on the card the list says so. The first row takes the servo off.
 - TYPE opens the keyboard. It starts with the prefix typed last.
 - PORT lists the target's ports with the position that has each.
-- ANGLES opens the throws of the position's group. A servo that moves no surface has a name of up to 23 bytes there instead.
+- ANGLES opens the throws of the position's group. A servo that moves no surface has a name of up to 23 characters there instead; Ä, Ö, Ü and ß count 2.
 - NEXT goes to the next position without a servo or without a port.
 
 ![SCAN waits for a label](view:plane-edit-scan)
 
 ![The ports of the servo node](view:plane-edit-port)
+
+A line under the target names what is not there: a servo node that is not the bound one, or a port the bench does not have.
 
 An id and a port stand at one position at a time. One that is taken is refused, and the band names the position that has it.
 
@@ -84,12 +86,12 @@ The first throw typed is taken for both directions. TOLERANCE and RESERVE start 
 
 ## Saving
 
-SAVE in the footer writes the changes; until then they are in the panel only. The home tag asks with unsaved changes: STAY, DISCARD or SAVE. Another way off the screen keeps the plane and its changes in the panel until the next visit; a restart loses them.
+SAVE in the footer writes the changes; until then they are in the panel only, and the PLANE tile on the hub shows NOT SAVED. The home tag asks with unsaved changes: STAY, DISCARD or SAVE. Another way off the screen keeps the plane and its changes in the panel until the next visit; a restart loses them.
 
 ![The question on unsaved changes](view:plane-edit-leave)
 
 - A card pulled out leaves the plane in the panel. SAVE writes it once a card is in.
 - A full or a write-protected card is named in the band. The file on the card stays as it was.
-- A file that another hand changed on the card since it was read is not written over at once: STAY, READ AGAIN, or a 2s hold on OVERWRITE.
+- A file that another hand changed on the card since it was read is not written over at once: STAY, READ AGAIN, or a 2s hold on OVERWRITE. When READ AGAIN fails, the plane and its changes stay.
 
-The file is `Planes/<plane>/plane.csv`, at most 4,096 bytes, with a checksum in its last line. A save writes `plane.new` beside it, removes `plane.csv` and renames the new file. A card that loses power between the last two steps holds the plane in `plane.new`, and the panel reads it from there.
+The file is `Planes/<plane>/plane.csv`, at most 4,096 bytes, with a checksum in its last line. A save writes the whole file anew: comments a person added to it go. A save writes `plane.new` beside it, removes `plane.csv` and renames the new file. A card that loses power between the last two steps holds the plane in `plane.new`, and the panel reads it from there.

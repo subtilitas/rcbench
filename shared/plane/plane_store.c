@@ -233,7 +233,7 @@ static void seek_plane(void *ctx, const char *name, bool is_dir)
 /**
  * @brief Whether a folder of the name holds no plane: it is empty, or a save
  *        cut short left a piece of plane.new and nothing else.  A whole
- *        plane.new is the plane.
+ *        plane.new is the plane, one of a newer format too.
  * @param io   The card.
  * @param name The folder.
  * @param buf  Room for a file.
@@ -247,9 +247,12 @@ static bool free_folder(const plane_io_t *io, const char *name, char *buf)
         return false;
     }
     const int32_t n = io->read(io->ctx, tmp, buf, PLANE_FILE_MAX + 1u);
-    return n == -1
-           || (n >= 0 && plane_file_parse(buf, (size_t)n, &s_plane, &s_work)
-                             .err != PLANE_FILE_OK);
+    if (n < 0) {
+        return n == -1;
+    }
+    const plane_file_err_t e = plane_file_parse(buf, (size_t)n, &s_plane,
+                                                &s_work).err;
+    return e != PLANE_FILE_OK && e != PLANE_FILE_ERR_NEWER;
 }
 
 /**

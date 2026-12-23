@@ -7,7 +7,7 @@
  * | --- | --- |
  * | the overview | its tiles, row by row |
  * | SETUP | the hub's tiles and SAVE; a list's rows and strip; a split pane's entries first (settings_screen_focus()) |
- * | SERVO's hub | its eight tiles and SETTINGS, or the SETTINGS list (servo_hub_focus()) |
+ * | SERVO's hub | its ten tiles and SETTINGS, or the SETTINGS list (servo_hub_focus()) |
  * | OUTPUTS, board view | the protocol list's face, CLEAR ALL and the pins, or the open list (picker_screen_focus()) |
  * | PLANE | the controls of the page or of the list over it (plane_screen_focus()) |
  * | SEARCH | the found devices and SCAN AGAIN, or the bind question's CANCEL and BIND (wl_search_focus()) |

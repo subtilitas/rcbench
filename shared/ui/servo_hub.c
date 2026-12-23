@@ -32,6 +32,7 @@
 
 #include "hitec_panel.h"
 #include "kst_panel.h"
+#include "plane_ctl.h"
 #include "plane_screen.h"
 #include "prog_registry.h"
 #include "settings.h"
@@ -228,13 +229,17 @@ static void draw_tile(gfx_canvas_t *c, int i)
     draw_face(c, i, &t);
 }
 
-/** @brief PLANE's tile (plane_screen.h).  @param c The canvas. */
+/** @brief PLANE's tile (plane_screen.h), NOT SAVED on it while the plane held
+ *         has changes the card does not have.  @param c The canvas. */
 static void draw_plane_tile(gfx_canvas_t *c)
 {
+    const bool open = plane_ctl_dirty();
     const tile_face_t t = {
         .icon = ui_icon_plane, .name = plane_screen_name(),
-        .line = TR(SVH_PLANE_LINE),
-        .line_ink = ui_theme_color(UI_C_TEXT_DIM), .grey = false,
+        .line = open ? TR(SVH_PLANE_OPEN) : TR(SVH_PLANE_LINE),
+        .line_ink = open ? ui_theme_color(UI_C_WARN)
+                         : ui_theme_color(UI_C_TEXT_DIM),
+        .grey = false,
     };
     draw_face(c, SERVO_HUB_PLANE_TILE, &t);
 }
@@ -294,6 +299,7 @@ static uint32_t hub_sig(void)
     sig = sig * 31u + ui_router_status()->capabilities;
     sig = sig * 31u + (prog_reg_servo_holds() ? 1u : 0u);
     sig = sig * 31u + (s.pins_known ? 1u : 0u);
+    sig = sig * 31u + (plane_ctl_dirty() ? 1u : 0u);
     sig = sig * 31u + foot_sig();
     char node[64];
     bool grey = true;
