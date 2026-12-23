@@ -83,7 +83,13 @@
  *   more: when the next frame shows its rail or port still on, or the node
  *   ARMED after a SOURCE OFF, that is one error (offs_no).
  * - An OFF the node has not taken SRV_OFF_LATE_MS (1000ms) after it was
- *   asked, whatever kept it, is late: one error (offs_late), SAFE owed, and
+ *   asked is late.  One not sent yet has its 1000ms anew each time the node
+ *   takes another OFF, a STOP or a SAFE: 12 writes can be ahead of it at
+ *   most, 10 OFFs (the rail, 9 ports and the sources in one write, less its
+ *   own) and SRV_OFF_STOPS STOPs and SAFEs.  One sent keeps its time.  The
+ *   rail's OFF goes first, and again at every second write while it fails;
+ *   of the others one never sent goes before one that failed, those in turn.
+ *   Late is one error (offs_late), SAFE owed, and
  *   every ON and card owed dropped.  It goes on, also when the node now
  *   refuses it, until the node takes it or the link ends.  While one is late
  *   ARM and ACCEPT are refused (SRV_ARM_OFF_LATE), and the rail's and the
@@ -160,7 +166,8 @@ extern "C" {
 #define SRV_LIM_STALE_MS 1500u
 #define SRV_STALE_MS 500u  /**< a frame older than this is stale: 5 of
                                 RCNODE_SRV_MS */
-#define SRV_OFF_RETRY_MS 20u /**< an OFF that failed goes again after this */
+#define SRV_OFF_RETRY_MS 20u /**< an OFF, a STOP or a SAFE that failed goes
+                                again after this */
 #define SRV_OFF_LATE_MS 1000u /**< an OFF the node has not taken this long
                                 after it was asked is an error */
 #define SRV_KA_SLACK_MS 150u /**< an ARM or LANG owed goes before a
@@ -314,6 +321,8 @@ typedef struct {
     uint32_t trips;        /**< rail trips seen on the frames, counted */
     uint32_t cmd_gaps;     /**< commands an ARMED node did not take, counted */
     uint16_t off_late;     /**< srv_node_off_late(), 0 none */
+    uint16_t src_late;     /**< of them, the channels whose SOURCE OFF is late:
+                                they take no other source */
     uint8_t  bond;         /**< srvb_st_t of the panel's bond */
     bool     bond_held;    /**< srv_node_bond_held(): the last frame, however
                                 old, reads other than SAFE and off */
@@ -321,6 +330,9 @@ typedef struct {
     uint8_t  bond_secs;    /**< the comparison's seconds left */
 } srv_view_t;
 
+/** @brief STOPs and SAFEs the node takes that renew the time of the OFFs
+ *         not sent yet, while any OFF is open. */
+#define SRV_OFF_STOPS 2u
 /** @brief What an OFF goes to: a port's power or source each, and the rail. */
 #define SRV_OFF_TARGETS (2u * RCNODE_SRV_CH + 1u)
 
@@ -389,7 +401,15 @@ typedef struct {
     uint32_t     off_seen;   /**< the OFFs the node has not taken, a bit each:
                                   0 to 8 the ports, 9 to 17 the sources, 18 the rail */
     uint32_t     off_late;   /**< of them, those late: SRV_OFF_LATE_MS old */
-    uint32_t     off_at[SRV_OFF_TARGETS]; /**< when each was asked */
+    uint32_t     off_tried;  /**< of them, those sent once or more */
+    uint32_t     off_at[SRV_OFF_TARGETS]; /**< when each one's time began */
+    uint8_t      off_turn;   /**< the port or the sources whose turn it is */
+    bool         off_rail;   /**< the last OFF sent was the rail's */
+    uint8_t      off_stops;  /**< STOPs and SAFEs counted to SRV_OFF_STOPS */
+    bool         stop_wait;  /**< a STOP that failed waits since stop_ms */
+    uint32_t     stop_ms;    /**< when it failed */
+    bool         safe_wait;  /**< a SAFE that failed waits since safe_ms */
+    uint32_t     safe_ms;    /**< when it failed */
     uint32_t     offs_late;  /**< errors of late OFFs, counted */
     uint16_t     off_err;    /**< the outputs the last one names: RCNODE_SPT_* */
     uint16_t     src_due[3]; /**< SOURCE owed: the channels for each RCNODE_SSRC_* */

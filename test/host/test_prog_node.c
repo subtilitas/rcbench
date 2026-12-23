@@ -104,6 +104,7 @@ TEST_CASE(every_reason_names_the_port)
         { RIO_PROG_NODE_ARMED, TX_PNP_WHY_NODE_ARMED },
         { RIO_PROG_STOPPED, TX_PNP_WHY_STOPPED },
         { RIO_PROG_OTHER_HELD, TX_PNP_WHY_OTHER },
+        { RIO_PROG_OFF_LATE, TX_PNP_WHY_OFF_LATE },
     };
     char want[96];
     for (size_t i = 0u; i < sizeof(k_why) / sizeof(k_why[0]); ++i) {

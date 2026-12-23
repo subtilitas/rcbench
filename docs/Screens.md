@@ -7875,7 +7875,7 @@ reads `SERVO NODE TOOK NO COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node
 that refuses an OFF and still shows its output on reads `SERVO NODE REFUSED AN
 OFF: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node that has not taken an OFF
 within 1000ms reads `SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S
-SUPPLY. ALL OTHER OUTPUTS OFF`, or names its ports, and Arm node shows `OFF NOT
+SUPPLY. BENCH OUTPUTS OFF`, or names its ports, and Arm node shows `OFF NOT
 TAKEN: PULL THE NODE'S SUPPLY` until it takes the OFF ([An OFF the node does
 not take](Nodes-servo.md#an-off-the-node-does-not-take)); the run's log
 names it at the site `NODE`. RESET SERVO NODE sets Servo node back to

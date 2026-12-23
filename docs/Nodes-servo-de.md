@@ -1116,17 +1116,33 @@ der ATT-Fehler 0x09, 0x0E oder 0x11. Der Ausgang am Modul bleibt dann ein.
 
 - 1000ms nach der Anforderung ist es ein Fehler des Panels: SAFE, alle
   Ausgänge aus, der STOP des Panels gehalten. Das Band nennt den Ausgang und
-  was zu tun ist: `SERVOMODUL: SCHIENE EVTL. NOCH EIN. VERSORGUNG DES MODULS
-  TRENNEN. ALLES ANDERE IST AUS`, oder die Ports, `SERVOMODUL: S1-S3 EVTL.
-  NOCH EIN. ...`. Die Zeit läuft, was immer das AUS aufhält: ein Write ohne
-  Antwort oder ein STOP, der zuerst geht.
+  was zu tun ist: `SERVOMODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS
+  MACHEN. PRÜFSTAND-AUSGÄNGE AUS`, oder die Ports, `SERVOMODUL: S1-S3 EVTL.
+  NOCH EIN. ...`.
+- Das Panel sendet einen Write nach dem anderen. Für ein AUS, das noch nicht
+  gesendet ist, beginnen die 1000ms neu, wenn das Modul ein anderes AUS, einen
+  STOP oder ein SAFE annimmt. Höchstens 12 Writes gehen ihm voraus: 10 AUS (die
+  Schiene, 9 Ports, die Quellen in einem Write, ohne das eigene) und 2 STOP
+  oder SAFE. Bei 100ms je Write und
+  ohne Fehlschlag geht das letzte AUS 1200ms nach der
+  Anforderung, sein Fehler kommt spätestens bei 2200ms. KEEPALIVEs und andere
+  Writes erneuern nichts. Ein gesendetes AUS behält seine Zeit.
+- Das AUS der Schiene geht zuerst, und solange es scheitert bei jedem zweiten
+  Write erneut. Von den anderen geht ein nie gesendetes vor einem
+  gescheiterten, und die gescheiterten wechseln sich ab: Ein Ausgang, dessen AUS scheitert, hält kein anderes AUS
+  auf, und der Alarm nennt nur diesen Ausgang.
+- Ein STOP oder SAFE, das scheitert, geht 20ms später erneut, nach einem Ablauf
+  ohne Antwort sofort; dazwischen gehen die AUS. Ein KEEPALIVE trägt dann das
+  STOP-Flag. Bei einem gescheiterten SAFE ohne STOP geht keiner, und das Modul
+  stoppt 300ms nach dem letzten.
 - Das AUS geht alle 20ms erneut, bis das Modul es annimmt oder die Verbindung
   endet, auch wenn das Modul es von da an ablehnt.
 - Bis dahin wird jedes ARM des Prüfstands, das des Moduls wie ein lokales, und
   jedes ACCEPT abgelehnt: `KEIN ARM: DAS SERVOMODUL HAT EIN AUS NICHT
-  ANGENOMMEN. VERSORGUNG DES MODULS TRENNEN`. Auch SCHIENE EIN und das EIN der
-  Ports werden abgelehnt, ebenso eine andere Quelle für einen Kanal, dessen
-  SOURCE OFF überfällig ist. Das Lösen eines STOP ändert daran nichts.
+  ANGENOMMEN. VERSORGUNG DES MODULS TRENNEN`. Auch SCHIENE EIN, das EIN der
+  Ports, der START eines TEST, ALLE 9 LESEN und jede Programmiersitzung an
+  einem Modulport werden abgelehnt, ebenso eine andere Quelle für einen Kanal,
+  dessen SOURCE OFF überfällig ist. SUPPLY am Prüfstand bleibt erlaubt. Das Lösen eines STOP ändert daran nichts.
 - Nimmt das Modul das AUS an, enden die Ablehnungen. Der STOP bleibt gehalten,
   bis er gelöst wird, wie nach jedem Fehler. Das nächste AUS hat seine eigenen
   1000ms.

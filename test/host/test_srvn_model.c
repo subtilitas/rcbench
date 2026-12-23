@@ -146,7 +146,15 @@ TEST_CASE(the_gates_name_their_first_reason)
     CHECK_EQ(srvn_src_why(&v), SRVN_WHY_OK);
     char late[128];
     CHECK_STR_EQ(srvn_why_text(SRVN_WHY_OFF_LATE, 0u, &v, late, sizeof(late)),
-                 ui_tr(TX_SNODE_ARM_OFF_LATE));
+                 ui_tr(TX_SNODE_LOCK_OFF_LATE));
+    /* Another source: only the channels whose SOURCE OFF is late. */
+    CHECK_EQ(srvn_src_on_why(&v, RCNODE_SPT_PORTS), SRVN_WHY_OK);
+    v.src_late = 0x0004u;
+    CHECK_EQ(srvn_src_on_why(&v, 0x0004u), SRVN_WHY_OFF_LATE);
+    CHECK_EQ(srvn_src_on_why(&v, 0x0008u), SRVN_WHY_OK);
+    CHECK_EQ(srvn_src_on_why(&v, RCNODE_SPT_PORTS), SRVN_WHY_OFF_LATE);
+    v.stopped = true;
+    CHECK_EQ(srvn_src_on_why(&v, 0x0004u), SRVN_WHY_STOPPED);
     v.fresh = false;
     CHECK_EQ(srvn_on_why(&v), SRVN_WHY_NO_STATE);
     linked(&v);

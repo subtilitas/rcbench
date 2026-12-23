@@ -6,7 +6,10 @@
  * says that the node's output is still on; an error before its 1000ms, a
  * second one for the same OFF, or none for the next; the OFF given up once
  * it is an error; an ARM or an ON that passes the late OFF, or stays owed
- * and goes minutes later; a late OFF that outlives its link.
+ * and goes minutes later; a late OFF that outlives its link; an error for
+ * OFFs that wait their turn on a slow link whose every write the node takes,
+ * or for the outputs behind one that fails; a STOP or a SAFE that fails for
+ * ever and lets no OFF go.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -343,6 +346,231 @@ TEST_CASE(nothing_drives_while_an_off_is_late)
     CHECK(srv_node_rail(&g.c, true));
 }
 
+/* Every OFF taken, one write each @p ms: no error, and none open. */
+static void all_taken(rig_t *g, unsigned powers)
+{
+    rail_on(g, 9000u);
+    CHECK_EQ(srv_node_errors(&g->c), 0u);
+    CHECK_EQ(writes_of(g, RCNODE_OP_SRV_POWER, 0u), powers);
+    CHECK_EQ(g->c.off_seen, 0u);
+    CHECK_EQ(srv_node_off_late(&g->c), 0u);
+}
+
+/* The rail's OFF and every port's, asked at once. */
+static void all_off(rig_t *g)
+{
+    CHECK(srv_node_rail(&g->c, false));
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        CHECK(srv_node_port(&g->c, k, false));
+    }
+}
+
+/* Writes of 100ms: the last of 10 OFFs goes 1000ms and more after it was
+ * asked, and the node takes each of them. */
+TEST_CASE(offs_in_turn_on_a_slow_link_are_no_error)
+{
+    static rig_t g;
+    for (uint32_t ms = 90u; ms <= 100u; ms += 10u) {
+        for (unsigned way = 0; way < 3u; ++way) {
+            up(&g);
+            clear_writes(&g);
+            g.wr_delay = ms;
+            if (way == 2u) {                /* the rail trips */
+                g.c.frame.tripped = 0u;
+                rcnode_srv_t p = g.c.frame;
+                p.hdr.seq = g.seq++;
+                p.tripped = RCNODE_SPT_RAIL;
+                p.port_on = RCNODE_SPT_PORTS;
+                bleu_evt_t e = ev(BLEU_EV_NOTIFY, 0u);
+                e.h1 = AR_STREAM_VAL;
+                e.len = (uint8_t)rcnode_enc_srv(&p, e.data, sizeof e.data);
+                feed(&g, &e);
+                CHECK_EQ(g.c.trips, 1u);
+            } else {
+                if (way == 1u) {
+                    panel_stops(&g);
+                }
+                CHECK(srv_node_safe(&g.c)); /* a TEST's end */
+                all_off(&g);
+            }
+            all_taken(&g, 10u);
+        }
+    }
+}
+
+/* The most writes that can go before an OFF, each as slow as one may be:
+ * STOP, SAFE and 10 OFFs of 900ms. */
+TEST_CASE(the_last_of_the_most_offs_waits_for_its_turn)
+{
+    static rig_t g;
+    up(&g);
+    clear_writes(&g);
+    g.wr_delay = 900u;
+    panel_stops(&g);
+    CHECK(srv_node_safe(&g.c));
+    all_off(&g);
+    CHECK(srv_node_source(&g.c, RCNODE_SPT_PORTS, RCNODE_SSRC_OFF));
+    rail_on(&g, 12u * 900u + 50u);
+    CHECK_EQ(g.c.offs_late, 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 10u);
+    rail_on(&g, 900u);
+    CHECK_EQ(g.c.offs_late, 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SOURCE, 0u), 1u);
+    CHECK_EQ(g.c.off_seen, 0u);
+}
+
+/* SAFE after SAFE renews no OFF for ever: two count. */
+TEST_CASE(stops_and_safes_renew_the_time_twice)
+{
+    static rig_t g;
+    up(&g);
+    g.wr_delay = 400u;
+    CHECK(srv_node_safe(&g.c));
+    CHECK(srv_node_rail(&g.c, false));
+    for (unsigned i = 0; i < 1799u; ++i) {
+        g.c.safe_due = true;                /* the next, always first */
+        rail_on(&g, 1u);
+    }
+    CHECK_EQ(g.c.offs_late, 0u);
+    for (unsigned i = 0; i < 10u; ++i) {
+        g.c.safe_due = true;
+        rail_on(&g, 1u);
+    }
+    CHECK_EQ(g.c.offs_late, 1u);
+}
+
+/* One output fails for ever among those that pass: its own error alone, at
+ * 1000ms after its first write went, and the others all go off. */
+TEST_CASE(one_off_that_fails_holds_no_other_back_and_is_named_alone)
+{
+    static const uint16_t k_bad[] = { 0x0010u, 0x0001u, RCNODE_SPT_RAIL };
+    /* The writes that go before it: SAFE, then the rail and the ports. */
+    static const uint32_t k_before[] = { 6u, 2u, 1u };
+    for (size_t i = 0; i < sizeof k_bad / sizeof k_bad[0]; ++i) {
+        static rig_t g;
+        up(&g);
+        run(&g, 60u);
+        clear_writes(&g);
+        g.off_st = 0x10Eu;
+        g.off_only = k_bad[i];
+        g.wr_delay = 100u;
+        CHECK(srv_node_safe(&g.c));
+        all_off(&g);
+        const uint32_t t0 = g.now;
+        while (srv_node_errors(&g.c) == 0u && g.now - t0 < 5000u) {
+            rail_on(&g, 1u);
+        }
+        CHECK_EQ(srv_node_errors(&g.c), 1u);
+        const uint32_t due = t0 + 1u + k_before[i] * 100u + 1000u;
+        CHECK_EQ(g.now, due);
+        CHECK_EQ(g.c.off_err, k_bad[i]);
+        CHECK_EQ(srv_node_off_late(&g.c), k_bad[i]);
+        rail_on(&g, 3000u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 9u);
+        CHECK_EQ(srv_node_off_late(&g.c), k_bad[i]);
+        CHECK_EQ(srv_node_errors(&g.c), 1u);
+    }
+}
+
+/* STOP and SAFE themselves get the passing answer: each goes again every
+ * 20ms, STOP first, the OFF in between, and the KEEPALIVE with the flag. */
+TEST_CASE(a_stop_that_fails_lets_the_off_and_the_stop_flag_go)
+{
+    static rig_t g;
+    up(&g);
+    g.stop_st = 0x10Eu;
+    g.safe_st = 0x10Eu;
+    rail_off(&g, 0x10Eu);
+    panel_stops(&g);
+    CHECK(srv_node_safe(&g.c));
+    clear_writes(&g);
+    g.off_tries = 0u;
+    rail_on(&g, 1000u);
+    CHECK_EQ(g.c.offs_late, 1u);
+    CHECK(g.stop_tries >= 45u && g.stop_tries <= 51u);
+    CHECK(g.off_tries >= 40u);
+    CHECK_EQ(g.safe_tries, 0u);             /* the STOP holds it */
+    CHECK(writes_of(&g, RCNODE_OP_SRV_KAT, 0u) >= 15u);
+    for (unsigned i = 0; i < g.nw; ++i) {
+        CHECK(g.w[i].op != RCNODE_OP_SRV_KAT
+              || (g.w[i].ka & RCNODE_KA_STOP) != 0u);
+    }
+    /* On a slow link too: every second write is the OFF's. */
+    g.wr_delay = 100u;
+    g.off_tries = 0u;
+    g.stop_tries = 0u;
+    rail_on(&g, 2000u);
+    CHECK(g.off_tries >= 6u && g.stop_tries >= 6u);
+    /* The STOP is taken: the SAFE owed goes. */
+    g.wr_delay = 0u;
+    g.stop_st = 0u;
+    rail_on(&g, 130u);
+    CHECK(!g.c.stop_due);
+    CHECK(g.safe_tries >= 1u);
+}
+
+/* A SAFE that fails: no KEEPALIVE keeps the node ARMED behind it, no ARM
+ * and no ON passes it, the OFF does; a new SAFE goes at once. */
+TEST_CASE(a_safe_that_fails_holds_the_keepalive_and_not_the_off)
+{
+    static rig_t g;
+    up(&g);
+    run(&g, 60u);
+    g.safe_st = 6u;
+    clear_writes(&g);
+    CHECK(srv_node_safe(&g.c));
+    CHECK(srv_node_port(&g.c, 1u, true));
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_OK);
+    CHECK(srv_node_rail(&g.c, false));
+    rail_on(&g, 200u);
+    CHECK(g.safe_tries >= 9u && g.safe_tries <= 11u);
+    CHECK_EQ(g.nw, 1u);
+    CHECK_EQ(g.w[0].op, RCNODE_OP_SRV_POWER);
+    CHECK_EQ(g.w[0].pw_what, RCNODE_SPT_RAIL);
+    while (!g.c.safe_wait) {
+        rail_on(&g, 1u);
+    }
+    const unsigned tries = g.safe_tries;
+    CHECK(srv_node_safe(&g.c));
+    step(&g);
+    CHECK_EQ(g.safe_tries, tries + 1u);
+    g.safe_st = 0u;
+    rail_on(&g, 100u);
+    CHECK(writes_of(&g, RCNODE_OP_SRV_KAT, 0u) >= 1u);
+}
+
+/* The node's answer in the very step the 1000ms end in counts. */
+TEST_CASE(an_off_taken_in_the_last_step_is_no_error)
+{
+    static rig_t g;
+    up(&g);
+    rail_off(&g, 0x10Eu);
+    rail_on(&g, 19u);
+    g.off_st = 0u;
+    g.wr_delay = 980u;
+    rail_on(&g, 1u);
+    CHECK_EQ(g.c.wr_op, RCNODE_OP_SRV_POWER);
+    rail_on(&g, 979u);
+    CHECK(g.wr_held);
+    rail_on(&g, 1u);
+    CHECK_EQ(g.c.off_seen, 0u);
+    CHECK_EQ(srv_node_errors(&g.c), 0u);
+}
+
+/* The late OFF is the reason also while the node's frames are stale. */
+TEST_CASE(a_late_off_is_named_before_a_quiet_node)
+{
+    static rig_t g;
+    up(&g);
+    frame(&g, RCNODE_SRV_SAFE, 0u, 0u);
+    rail_off(&g, 0x10Eu);
+    run(&g, 1100u);                         /* no frame meanwhile */
+    pair_node_t n;
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK(!n.up && n.off_late);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_OFF_LATE);
+}
+
 /* A source tap drops the OFF owed to its channel: not a late one. */
 TEST_CASE(a_late_source_off_is_not_replaced)
 {
@@ -358,6 +586,9 @@ TEST_CASE(a_late_source_off_is_not_replaced)
     CHECK(srv_node_source(&g.c, 0x0004u, RCNODE_SSRC_BENCH));
     CHECK(srv_node_source(&g.c, 0x0002u, RCNODE_SSRC_OFF));
     CHECK_EQ(srv_node_off_late(&g.c), 0x0003u);
+    srv_view_t v;
+    srv_node_view(&g.c, g.now, &v);
+    CHECK_EQ(v.src_late, 0x0003u);
 }
 
 /* The link's end in the 1000ms: the lost node's own error, not this one, and
@@ -428,7 +659,7 @@ TEST_CASE(the_alert_names_the_output_and_what_to_do)
     char line[SRV_OFF_LATE_LINE];
     for (int de = 0; de < 2; ++de) {
         ui_text_set_language(de != 0 ? UI_LANG_DE : UI_LANG_EN);
-        const char *pull = de != 0 ? "VERSORGUNG DES MODULS TRENNEN"
+        const char *pull = de != 0 ? "MODUL STROMLOS MACHEN"
                                    : "PULL THE NODE'S SUPPLY";
         for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
             srv_off_late_line(line, sizeof line, k[i].what);
@@ -464,6 +695,14 @@ int main(void)
     RUN(each_off_has_its_own_1000ms_and_late_ones_share_an_error);
     RUN(an_off_asked_again_in_flight_counts_from_the_answer);
     RUN(nothing_drives_while_an_off_is_late);
+    RUN(offs_in_turn_on_a_slow_link_are_no_error);
+    RUN(the_last_of_the_most_offs_waits_for_its_turn);
+    RUN(stops_and_safes_renew_the_time_twice);
+    RUN(one_off_that_fails_holds_no_other_back_and_is_named_alone);
+    RUN(a_stop_that_fails_lets_the_off_and_the_stop_flag_go);
+    RUN(a_safe_that_fails_holds_the_keepalive_and_not_the_off);
+    RUN(an_off_taken_in_the_last_step_is_no_error);
+    RUN(a_late_off_is_named_before_a_quiet_node);
     RUN(a_late_source_off_is_not_replaced);
     RUN(a_link_lost_meanwhile_is_the_lost_nodes_error_alone);
     RUN(the_bench_refuses_every_arm_and_names_the_off);

@@ -110,18 +110,98 @@ uint16_t srv_node_off_late(const srv_node_t *c)
     return c != NULL ? off_outputs(c->off_late) : 0u;
 }
 
-void srv_node_off_took(srv_node_t *c)
+uint16_t srv_node_src_late(const srv_node_t *c)
+{
+    return (uint16_t)(c->off_late >> RCNODE_SRV_CH & RCNODE_SPT_PORTS);
+}
+
+/**
+ * @brief The OFFs owed, those in flight left out.
+ * @param c The controller.  @return Their off_seen bits.
+ */
+static uint32_t off_owed(const srv_node_t *c)
+{
+    return power_bits(c->port_off_due) | (c->rail_off_due ? OFF_RAIL : 0u)
+           | OFF_SRC(c->src_due[RCNODE_SSRC_OFF]);
+}
+
+/** @brief The writes an OFF but the rail's can be: a port's, and the
+ *         sources' in one. */
+#define OFF_WRITES (RCNODE_SRV_CH + 1u)
+
+/**
+ * @brief The off_seen bits of one such write.
+ * @param i The write, 0 to 8 the ports, 9 the sources.  @return Its bits.
+ */
+static uint32_t off_write(unsigned i)
+{
+    return i < RCNODE_SRV_CH ? (uint32_t)1u << i : OFF_SRC(RCNODE_SPT_PORTS);
+}
+
+uint32_t srv_node_off_next(const srv_node_t *c)
+{
+    const uint32_t owed = off_owed(c);
+    const uint32_t others = owed & ~OFF_RAIL;
+    /* The rail switches every port off: first, and one that fails again at
+     * every second write. */
+    if ((owed & OFF_RAIL) != 0u && (!c->off_rail || others == 0u)) {
+        return OFF_RAIL;
+    }
+    /* One never sent goes before one that failed, and each write has its
+     * turn: an output whose OFF fails for ever holds no other's back. */
+    const uint32_t first = others & ~c->off_tried;
+    const uint32_t from = first != 0u ? first : others;
+    for (unsigned n = 0; n < OFF_WRITES; ++n) {
+        const uint32_t w = off_write((c->off_turn + n) % OFF_WRITES);
+        if ((from & w) != 0u) {
+            return owed & w;
+        }
+    }
+    return 0u;
+}
+
+void srv_node_off_sent(srv_node_t *c, uint32_t bits)
+{
+    c->off_tried |= bits;
+    c->off_rail = (bits & OFF_RAIL) != 0u;
+    if (c->off_rail) {
+        c->rail_off_due = false;
+    }
+    for (unsigned i = 0; i < OFF_WRITES; ++i) {
+        if ((bits & off_write(i)) != 0u) {
+            c->off_turn = (uint8_t)((i + 1u) % OFF_WRITES);
+        }
+    }
+    c->port_off_due &= (uint16_t)~(bits & RCNODE_SPT_PORTS);
+    c->src_due[RCNODE_SSRC_OFF] &=
+        (uint16_t)~(bits >> RCNODE_SRV_CH & RCNODE_SPT_PORTS);
+}
+
+void srv_node_off_took(srv_node_t *c, uint32_t now_ms)
 {
     const uint32_t took = off_in_flight(c);
-    c->off_seen &= ~took;
-    c->off_late &= ~took;
+    if (took != 0u) {
+        c->off_seen &= ~took;
+        c->off_late &= ~took;
+        c->off_tried &= ~took;
+    } else if ((c->wr_op == RCNODE_OP_SRV_STOP || c->wr_op == RCNODE_OP_SRV_SAFE)
+               && c->off_stops < SRV_OFF_STOPS) {
+        ++c->off_stops;
+    } else {
+        return;
+    }
+    /* The node takes what is sent: the OFFs behind this one have not had
+     * their turn yet, so their time begins anew. */
+    for (unsigned i = 0; i < SRV_OFF_TARGETS; ++i) {
+        if ((c->off_seen & ~c->off_tried & (uint32_t)1u << i) != 0u) {
+            c->off_at[i] = now_ms;
+        }
+    }
 }
 
 void srv_node_off_watch(srv_node_t *c, uint32_t now_ms)
 {
-    const uint32_t open = off_in_flight(c) | power_bits(c->port_off_due)
-                          | (c->rail_off_due ? OFF_RAIL : 0u)
-                          | OFF_SRC(c->src_due[RCNODE_SSRC_OFF]);
+    const uint32_t open = off_in_flight(c) | off_owed(c);
     uint32_t late = 0u;
     for (unsigned i = 0; i < SRV_OFF_TARGETS; ++i) {
         const uint32_t bit = (uint32_t)1u << i;
@@ -134,6 +214,12 @@ void srv_node_off_watch(srv_node_t *c, uint32_t now_ms)
     }
     const bool first = c->off_late == 0u && late != 0u;
     c->off_seen = open;
+    c->off_tried &= open;
+    if (open == 0u) {
+        c->off_turn = 0u;
+        c->off_rail = false;    /* the next ones begin with the rail */
+        c->off_stops = 0u;
+    }
     c->off_late = (c->off_late & open) | late;
     if (first) {
         ++c->errors;

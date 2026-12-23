@@ -50,11 +50,36 @@ void srv_node_off_failed(srv_node_t *c, uint32_t now_ms);
 bool srv_node_off_waits(srv_node_t *c, uint32_t now_ms);
 
 /**
- * @brief The node took the OFF in flight: it is no more late.  One asked for
- *        the same output meanwhile counts from now.
- * @param c The controller, wr_op and wr_what those of the write.
+ * @brief The channels whose SOURCE OFF is late.
+ * @param c The controller.  @return Bit k channel k.
  */
-void srv_node_off_took(srv_node_t *c);
+uint16_t srv_node_src_late(const srv_node_t *c);
+
+/**
+ * @brief The OFF to send next: the rail's, when the last was another's;
+ *        else one never sent before one that failed, the ports and the
+ *        sources (in one write) in turn.
+ * @param c The controller.
+ * @return Its off_seen bits; 0 for none owed.
+ */
+uint32_t srv_node_off_next(const srv_node_t *c);
+
+/**
+ * @brief That OFF went to the central: owed no more, unless it fails.
+ * @param c    The controller.
+ * @param bits What srv_node_off_next() gave.
+ */
+void srv_node_off_sent(srv_node_t *c, uint32_t bits);
+
+/**
+ * @brief The node took the write in flight.  An OFF is no more late; one
+ *        asked for the same output meanwhile counts from now.  After an OFF,
+ *        a STOP or a SAFE the 1000ms of every OFF not sent yet begin anew;
+ *        STOP and SAFE count SRV_OFF_STOPS times while any OFF is open.
+ * @param c The controller, wr_op and wr_what those of the write.
+ * @param now_ms The clock.
+ */
+void srv_node_off_took(srv_node_t *c, uint32_t now_ms);
 
 /**
  * @brief Every step, after the write's end is followed: an OFF the node has

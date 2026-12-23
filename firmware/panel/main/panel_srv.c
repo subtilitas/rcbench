@@ -110,12 +110,19 @@ static atomic_bool   s_stopped;  /**< a STOP latched or touch dead */
 static atomic_uint   s_stop_seq; /**< stops and errors, counted */
 static atomic_uint   s_pass_ms;  /**< the control task's last pass */
 static atomic_bool   s_passed;   /**< a pass came since the start */
-static atomic_uint   s_errors;   /**< the controller's errors, published */
-static atomic_uint   s_cmd_gaps; /**< of them, no command taken while ARMED */
-static atomic_uint   s_offs_late; /**< of them, an OFF not taken in 1000ms */
-static atomic_uint   s_off_err;  /**< the outputs the last of those names */
+/** @brief The controller's errors and their causes, handed over as one. */
+typedef struct {
+    uint32_t errors;     /**< every error (srv_node_errors()) */
+    uint32_t cmd_gaps;   /**< of them, no command taken while ARMED */
+    uint32_t offs_no;    /**< of them, a refused OFF with its output on */
+    uint32_t offs_late;  /**< of them, an OFF not taken in 1000ms */
+    uint16_t off_err;    /**< the outputs the last of those names */
+} srv_err_pub_t;
+static srv_err_pub_t s_err_pub;  /**< written by `blec`, under s_mux */
+static srv_err_pub_t s_err_seen; /**< the control task's copy */
+static srv_errs_t    s_errs_seen; /**< the counts panel_srv_errors() gave
+                                       last, by cause; control task */
 static atomic_bool   s_off_late; /**< an OFF of the node is late now */
-static atomic_uint   s_offs_no;  /**< of them, a refused OFF with its output on */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
 static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
 static atomic_bool   s_win_fast;  /**< a run on a node port goes: the 50ms stream, frame task's */
@@ -377,6 +384,7 @@ static void run_arm_poll(uint32_t now)
     s_run_arm_on = false;
     if (!srvn_req_apply(&s_ctl, &s_run_arm.req, now)) {
         ESP_LOGW(TAG, "TEST's ARM not taken");
+        atomic_fetch_add(&s_nt_refused, 1u);
     }
 }
 
@@ -568,13 +576,19 @@ void panel_srv_blec_publish(uint32_t now)
     }
     log_counters(now);
     s_pub_next.bind_seq = s_ctl.bind_seq;
-    /* The cause before the count that shows it. */
-    atomic_store(&s_cmd_gaps, s_ctl.cmd_gaps);
-    atomic_store(&s_offs_no, s_ctl.offs_no);
+    /* The refusal before the error; the count and its causes at once, so
+     * no error is told by another one's cause. */
     atomic_store(&s_off_late, srv_node_off_late(&s_ctl) != 0u);
-    atomic_store(&s_off_err, s_ctl.off_err);
-    atomic_store(&s_offs_late, s_ctl.offs_late);
-    atomic_store(&s_errors, srv_node_errors(&s_ctl));
+    const srv_err_pub_t errs = {
+        .errors = srv_node_errors(&s_ctl),
+        .cmd_gaps = s_ctl.cmd_gaps,
+        .offs_no = s_ctl.offs_no,
+        .offs_late = s_ctl.offs_late,
+        .off_err = s_ctl.off_err,
+    };
+    taskENTER_CRITICAL(&s_mux);
+    s_err_pub = errs;
+    taskEXIT_CRITICAL(&s_mux);
     if (srv_tun_take(&s_tun) != NULL) {
         atomic_store(&s_job_st, JOB_DONE);
         if (s_waiter != NULL) {
@@ -788,9 +802,20 @@ bool panel_srv_test_watched(void)
 
 uint32_t panel_srv_errors(void)
 {
-    return (uint32_t)atomic_load(&s_errors) + panel_rio_errors()
-           + (uint32_t)atomic_load(&s_nt_errors)
-           + panel_node_motor_errors();
+    /* The counts and the causes panel_srv_alert() tells are one reading. */
+    taskENTER_CRITICAL(&s_mux);
+    s_err_seen = s_err_pub;
+    taskEXIT_CRITICAL(&s_mux);
+    s_errs_seen = (srv_errs_t){
+        .tunnel = panel_rio_errors(),
+        .cmd_gaps = s_err_seen.cmd_gaps,
+        .motor = panel_node_motor_errors(),
+        .runs = (uint32_t)atomic_load(&s_nt_errors),
+        .offs = s_err_seen.offs_no,
+        .offs_late = s_err_seen.offs_late,
+    };
+    return s_err_seen.errors + s_errs_seen.tunnel + s_errs_seen.runs
+           + s_errs_seen.motor;
 }
 
 bool panel_srv_off_late(void)
@@ -801,19 +826,10 @@ bool panel_srv_off_late(void)
 const char *panel_srv_alert(void)
 {
     static srv_errs_t seen;      /* the control task's only */
-    const srv_errs_t is = {
-        .tunnel = panel_rio_errors(),
-        .cmd_gaps = (uint32_t)atomic_load(&s_cmd_gaps),
-        .motor = panel_node_motor_errors(),
-        .runs = (uint32_t)atomic_load(&s_nt_errors),
-        .offs = (uint32_t)atomic_load(&s_offs_no),
-        .offs_late = (uint32_t)atomic_load(&s_offs_late),
-    };
-    const srv_err_t which = srv_err_pick(&seen, &is);
+    const srv_err_t which = srv_err_pick(&seen, &s_errs_seen);
     if (which == SRV_ERR_OFF_LATE) {
         static char late[SRV_OFF_LATE_LINE];
-        srv_off_late_line(late, sizeof(late),
-                          (uint16_t)atomic_load(&s_off_err));
+        srv_off_late_line(late, sizeof(late), s_err_seen.off_err);
         return late;
     }
     if (which == SRV_ERR_TUNNEL) {

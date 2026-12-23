@@ -129,6 +129,9 @@ static void link_reset(rnode_ctl_t *r, bool up)
     c->src_off_no = false;
     c->off_seen = 0u;
     c->off_late = 0u;
+    c->off_tried = 0u;
+    c->stop_wait = false;
+    c->safe_wait = false;
     c->peaks_due = 0u;
     srv_node_cmd_drop(c);
     c->stall_due = false;
@@ -251,6 +254,7 @@ void srv_node_panel(srv_node_t *c, bool alive, bool stopped,
     c->stopped = stopped;
     if (c->seq_known && stop_seq != c->stop_seq) {
         c->stop_due = true;
+        c->stop_wait = false;   /* a new one goes at once */
         drop_cards(c);          /* a stop wins over an ARM owed */
     }
     c->stop_seq = stop_seq;
@@ -444,8 +448,8 @@ void srv_node_event(srv_node_t *c, const bleu_evt_t *e, uint32_t now_ms)
 /**
  * @brief The write in flight ended.  A STOP, a SAFE or an ARM that did
  *        not reach the node (timed out, the link's drop) stays as the
- *        node's rules leave it: a STOP is owed again, a SAFE as well, an
- *        ARM is not.  An OFF (SRV_POWER OFF, SOURCE OFF) is owed again
+ *        node's rules leave it: a STOP is owed again, a SAFE as well, each
+ *        after SRV_OFF_RETRY_MS unless it timed out; an ARM is not.  An OFF (SRV_POWER OFF, SOURCE OFF) is owed again
  *        unless the node refused it (srv_node_off_failed()); an ON, SETMV,
  *        PEAKS or CMD is not.  A refused LANG gets no more on
  *        this link; a refused WINREP is a node without the stream, a
@@ -462,7 +466,7 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
     }
     const bool pw_off = c->wr_op == RCNODE_OP_SRV_POWER && c->wr_src == 0u;
     if (c->b.wr == BLEU_WR_OK) {
-        srv_node_off_took(c);
+        srv_node_off_took(c, now_ms);
         if (c->wr_op == RCNODE_OP_LANG) {
             c->lang_sent = true;
             c->lang_was = c->lang_wr;
@@ -496,8 +500,12 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
         c->wr_failed += probe ? 0u : 1u;
         if (c->wr_op == RCNODE_OP_SRV_STOP) {
             c->stop_due = true;
+            c->stop_wait = c->b.wr_status != BLEU_STATUS_TIMEOUT;
+            c->stop_ms = now_ms;
         } else if (c->wr_op == RCNODE_OP_SRV_SAFE) {
             c->safe_due = true;
+            c->safe_wait = c->b.wr_status != BLEU_STATUS_TIMEOUT;
+            c->safe_ms = now_ms;
         } else if (pw_off || (c->wr_op == RCNODE_OP_SRV_SOURCE
                               && c->wr_src == 0xFFu)) {
             srv_node_off_failed(c, now_ms);
@@ -597,38 +605,31 @@ static void drop_bonded(srv_node_t *c);
  */
 static bool off_due(srv_node_t *c, uint32_t now_ms)
 {
+    const uint32_t bits = srv_node_off_next(c);
+    if (bits == 0u) {
+        return false;
+    }
+    const bool rail = (bits & ~((1u << (2u * RCNODE_SRV_CH)) - 1u)) != 0u;
+    const uint16_t ports = (uint16_t)(bits & RCNODE_SPT_PORTS);
     rcnode_ctl_t w;
     memset(&w, 0, sizeof(w));
-    if (c->rail_off_due || c->port_off_due != 0u) {
+    if (rail || ports != 0u) {
         w.op = RCNODE_OP_SRV_POWER;
-        w.pw_on = 0u;
-        w.pw_what = c->rail_off_due ? (uint16_t)RCNODE_SPT_RAIL : low_bit(c->port_off_due);
-        if (!send(c, &w, now_ms)) {
-            return false;
-        }
-        c->wr_what = w.pw_what;
-        if (c->rail_off_due) {
-            c->rail_off_due = false;
-        } else {
-            c->port_off_due &= (uint16_t)~w.pw_what;
-        }
-        ++c->chan_writes;
-        return true;
-    }
-    if (c->win_st == SRV_WINS_ON && c->src_due[RCNODE_SSRC_OFF] != 0u) {
+        w.pw_what = rail ? (uint16_t)RCNODE_SPT_RAIL : ports;
+    } else {
         w.op = RCNODE_OP_SRV_SOURCE;
         w.src = RCNODE_SSRC_OFF;
         w.src_mask = c->src_due[RCNODE_SSRC_OFF];
-        if (!send(c, &w, now_ms)) {
-            return false;
-        }
-        c->wr_what = w.src_mask;
-        c->wr_src = 0xFFu;   /* an OFF: owed again on a failure */
-        c->src_due[RCNODE_SSRC_OFF] = 0u;
-        ++c->chan_writes;
-        return true;
     }
-    return false;
+    if (!send(c, &w, now_ms)) {
+        return false;
+    }
+    const bool power = w.op == RCNODE_OP_SRV_POWER;
+    c->wr_what = power ? w.pw_what : w.src_mask;
+    c->wr_src = power ? 0u : 0xFFu;   /* an OFF: owed again on a failure */
+    srv_node_off_sent(c, bits);
+    ++c->chan_writes;
+    return true;
 }
 
 /**
@@ -783,6 +784,21 @@ static bool thr_send(srv_node_t *c, rcnode_ctl_t *w, uint32_t now_ms)
 }
 
 /**
+ * @brief Whether a STOP or a SAFE that failed waits for its next try.
+ * @param wait   Its flag, cleared once SRV_OFF_RETRY_MS are over.
+ * @param at_ms  When it failed.
+ * @param now_ms The clock.
+ * @return true while it does.
+ */
+static bool retry_waits(bool *wait, uint32_t at_ms, uint32_t now_ms)
+{
+    if (*wait && (uint32_t)(now_ms - at_ms) >= SRV_OFF_RETRY_MS) {
+        *wait = false;
+    }
+    return *wait;
+}
+
+/**
  * @brief The write due now, in its order: STOP, SAFE, an OFF (rail,
  *        port, SOURCE OFF), the run's THROTTLE due after another write
  *        (srv_thr_first()), a KEEPALIVE (KAT with the stream), a run's end,
@@ -809,7 +825,7 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     }
     rcnode_ctl_t w;
     memset(&w, 0, sizeof(w));
-    if (c->stop_due) {
+    if (c->stop_due && !retry_waits(&c->stop_wait, c->stop_ms, now_ms)) {
         w.op = RCNODE_OP_SRV_STOP;
         if (send(c, &w, now_ms)) {
             c->stop_due = false;
@@ -818,7 +834,10 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         }
         return false;
     }
-    if (c->safe_due) {
+    /* While a STOP waits for its retry the OFFs have their turn, no SAFE:
+     * a STOP holds it. */
+    if (c->safe_due && !c->stop_due
+        && !retry_waits(&c->safe_wait, c->safe_ms, now_ms)) {
         w.op = RCNODE_OP_SRV_SAFE;
         if (send(c, &w, now_ms)) {
             c->safe_due = false;
@@ -827,6 +846,11 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         }
         return false;
     }
+    /* A STOP or a SAFE that waits lets the OFFs pass, and a KEEPALIVE with
+     * the STOP flag.  One without it would keep a node ARMED that is to be
+     * SAFE: it stays back, and the node stops by itself at 300ms. */
+    const bool owed = c->stop_due || c->safe_due;
+    const bool ka_stop = c->stopped || c->stop_due;
     /* An OFF that waits for its retry lets the KEEPALIVE and THROTTLE pass,
      * no ARM, ACCEPT or channel write: the OFF came first. */
     const bool off_waits = srv_node_off_waits(c, now_ms);
@@ -836,7 +860,7 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     /* A THROTTLE due after another write goes now: one write at most
      * between two, on a link of 60ms writes 120ms, under the node's
      * 150ms (srv_thr_first()). */
-    if (c->alive && c->bonded && srv_thr_first(c->thr, now_ms)) {
+    if (c->alive && c->bonded && !owed && srv_thr_first(c->thr, now_ms)) {
         return thr_send(c, &w, now_ms);
     }
     if ((c->arm_due || c->pair_due == SRV_PAIR_ARM) && !stream_lets_arm(c, now_ms)) {
@@ -849,41 +873,41 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     const bool arm_ready = (c->arm_due || c->accept_due
                             || c->pair_due != SRV_PAIR_NONE)
                            && c->alive && !c->stopped && c->bonded
-                           && !off_waits && fresh(c, now_ms);
+                           && !off_waits && !owed && fresh(c, now_ms);
     /* One card a write: the pair's first, the latest ask in each. */
     const bool accept = c->pair_due == SRV_PAIR_ACCEPT
                         || (c->pair_due == SRV_PAIR_NONE && c->accept_due);
-    const bool lang_ready = !c->lang_none
+    const bool lang_ready = !owed && !c->lang_none
                             && (!c->lang_sent || c->lang_was != c->cfg.lang);
-    const bool chan = c->alive && !off_waits && chan_ready(c, now_ms);
+    const bool chan = c->alive && !off_waits && !owed && chan_ready(c, now_ms);
     /* SRV_THR and SRV_SUB are a bonded link's own (RCNODE_BOND_PANEL). */
-    const bool thr = c->alive && c->bonded && srv_thr_due(c->thr, now_ms);
+    const bool thr = c->alive && c->bonded && !owed && srv_thr_due(c->thr, now_ms);
     const uint32_t ka_age = (uint32_t)(now_ms - c->t_ka);
     /* A slow link answers each write in 50ms or more, so a KEEPALIVE is
      * due at every completion; an ARM or LANG owed goes between them
      * while the last one is young and said what the panel now says. */
     const bool ka_young = c->ka_any && ka_age < SRV_KA_SLACK_MS
-                          && c->ka_stop_last == c->stopped;
+                          && c->ka_stop_last == ka_stop;
     const bool ka_due = !c->ka_any || ka_age >= SRV_KA_MS;
-    if (c->alive && ka_due
+    if (c->alive && ka_due && (!c->safe_due || ka_stop)
         && !((arm_ready || lang_ready || chan || thr) && ka_young)) {
         /* With the stream the KEEPALIVE carries the clock (KAT); 0 is no
          * echo on the node, so the clock skips it. */
         const uint16_t clock = (uint16_t)now_ms;
         w.op = c->win_st == SRV_WINS_ON ? RCNODE_OP_SRV_KAT : RCNODE_OP_SRV_KA;
-        w.ka = c->stopped ? RCNODE_KA_STOP : 0u;
+        w.ka = ka_stop ? RCNODE_KA_STOP : 0u;
         w.ka_ms = clock != 0u ? clock : 1u;
         if (tun_send(c, &w, now_ms) || send(c, &w, now_ms)) {
             c->ka_any = true;
             c->t_ka = now_ms;
-            c->ka_stop_last = c->stopped;
+            c->ka_stop_last = ka_stop;
             ++c->kas;
-            c->ka_stops += c->stopped ? 1u : 0u;
+            c->ka_stops += ka_stop ? 1u : 0u;
             return true;
         }
         return false;
     }
-    if (c->run_end_due) {
+    if (c->run_end_due && !owed) {
         /* A bonded link's own write: after STOP, SAFE, the OFFs and the
          * KEEPALIVE, never in their way. */
         w.op = RCNODE_OP_SRV_RUN;
@@ -1109,6 +1133,7 @@ bool srv_node_safe(srv_node_t *c)
         return false;
     }
     c->safe_due = true;
+    c->safe_wait = false;    /* a new one goes at once */
     return true;
 }
 
@@ -1220,5 +1245,6 @@ void srv_node_view(const srv_node_t *c, uint32_t now_ms, srv_view_t *out)
     out->trips = c->trips;
     out->cmd_gaps = c->cmd_gaps;
     out->off_late = srv_node_off_late(c);
+    out->src_late = srv_node_src_late(c);
     out->bond_held = srv_node_bond_held(c);
 }

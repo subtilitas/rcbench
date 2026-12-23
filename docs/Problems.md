@@ -564,7 +564,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 ### `SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S SUPPLY.`
 
-- **What you see:** the line ends with `ALL OTHER OUTPUTS OFF`. It can name
+- **What you see:** the line ends with `BENCH OUTPUTS OFF`. It can name
   ports in place of the rail, for example `S3` or `S1-S3`. Every ARM is refused
   with `NO ARM: THE SERVO NODE HAS NOT TAKEN AN OFF.`
 - **Why:** the panel sent an OFF, and the servo node did not take it within

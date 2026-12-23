@@ -190,6 +190,7 @@ static const rdy_tag_t k_tags[] = {
     TAG_LINE(PNP_WHY_NODE_ARMED, RDY_TAG_NODE_ARMED),
     TAG_LINE(PNP_WHY_BEC, RDY_TAG_BEC),
     TAG_LINE(PNP_WHY_STOPPED, RDY_TAG_STOP),
+    TAG_LINE(PNP_WHY_OFF_LATE, RDY_TAG_OFF_LATE),
     TAG_LINE(PNP_WHY_OTHER, RDY_TAG_OTHER_PROG),
     TAG_LINE(PNP_WHY_CLASSIC, RDY_TAG_D_SERIES),
     TAG_LINE(PREF_NO_NODE, RDY_TAG_NODE_UNLINKED),
@@ -221,6 +222,7 @@ static const rdy_tag_t k_tags[] = {
     TAG_LINE(SNT_WHY_NO_STEPS, RDY_TAG_NO_STEPS),
     TAG_LINE(SNT_WHY_NO_SET, RDY_TAG_NO_SET),
     TAG_LINE(SNT_WHY_LOG, SVN_LOG_RUNNING),
+    TAG_LINE(SNODE_LOCK_OFF_LATE, RDY_TAG_OFF_LATE),
     /* The formatted ones: PULSE MIN and MAX short of a Hitec model's
      * travel, pulses up to 6553us (65535 tenths); the carrier's input
      * under PROG5V_INPUT_MIN_MV. */

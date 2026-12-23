@@ -8537,8 +8537,8 @@ annimmt oder dessen Bond verloren geht, liest `SERVOMODUL NAHM KEINE BEFEHLE
 AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`; ein Modul, das ein AUS ablehnt
 und den Ausgang weiter ein zeigt, liest `SERVOMODUL LEHNTE EIN AUS AB: AUF SAFE
 GESCHALTET, ALLE AUSGÄNGE AUS`; ein Modul, das ein AUS 1000ms nicht annimmt,
-liest `SERVOMODUL: SCHIENE EVTL. NOCH EIN. VERSORGUNG DES MODULS TRENNEN. ALLES
-ANDERE IST AUS` oder nennt seine Ports, und Modul scharf zeigt `AUS NICHT
+liest `SERVOMODUL: SCHIENE EVTL. NOCH EIN. MODUL
+STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS` oder nennt seine Ports, und Modul scharf zeigt `AUS NICHT
 ANGENOMMEN: MODUL STROMLOS MACHEN`, bis es das AUS annimmt ([Ein AUS, das das
 Modul nicht annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt));
 das Log des Laufs nennt es an der Stelle `NODE`. RESET SERVOMODUL

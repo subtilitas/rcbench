@@ -165,6 +165,9 @@ static uint8_t why_node(const rio_t *r, const rio_prog_in_t *in,
     if (snap_dshot(&r->snap, port)) {
         return RIO_PROG_PORT_DSHOT;
     }
+    if (in->off_late) {
+        return RIO_PROG_OFF_LATE;
+    }
     if (in->stopped) {
         return RIO_PROG_STOPPED;
     }
@@ -275,6 +278,9 @@ void rio_prog_hitec_cmd(rio_prog_t *p, const rio_t *r,
     if (c->kind == HITEC_PROG_CMD_OPEN
         && (rio_prog_why(p, r, in) != RIO_PROG_OK || rx_owed(p, in))) {
         a = HITEC_LINK_START_BUSY;
+    } else if (c->kind == HITEC_PROG_CMD_STEP && in->off_late
+               && c->step.kind == HITEC_SES_STEP_POWER) {
+        a = HITEC_LINK_START_BUSY;      /* it ends with the supply on */
     } else if (!other && !classic) {
         switch (c->kind) {
         case HITEC_PROG_CMD_OPEN:

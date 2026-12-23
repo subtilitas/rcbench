@@ -588,9 +588,9 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Mehr:** [Das Leistungsmodul auf
   WIRELESS](Screens-de.md#wireless-das-leistungsmodul)
 
-### `SERVOMODUL: SCHIENE EVTL. NOCH EIN. VERSORGUNG DES MODULS TRENNEN.`
+### `SERVOMODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN.`
 
-- **Was du siehst:** Die Zeile endet mit `ALLES ANDERE IST AUS`. Statt der
+- **Was du siehst:** Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der
   Schiene kann sie Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes ARM wird
   abgelehnt mit `KEIN ARM: DAS SERVOMODUL HAT EIN AUS NICHT ANGENOMMEN.`
 - **Warum:** Das Panel hat ein AUS gesendet, und das Servomodul hat es 1000ms

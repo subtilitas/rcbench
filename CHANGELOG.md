@@ -11,7 +11,12 @@ history is in git.
   names the output and asks to pull the node's supply (`SERVO NODE: ITS RAIL MAY STILL BE ON`).
   The panel repeated such an OFF without a word while the node answered with a passing status.
   It goes on until the node takes it or the link ends. Until then every ARM of the bench,
-  ACCEPT, RAIL ON and the ports' ONs are refused, ARM with the reason.
+  ACCEPT, RAIL ON, the ports' ONs, TEST and the programming sessions on the node's ports are
+  refused with the reason. The time of an OFF that waits its turn behind others begins anew
+  with each OFF the node takes.
+- Safety: an OFF of the servo node that fails holds the OFFs of the other outputs back no more:
+  those not sent yet go first. A STOP or a SAFE that fails goes again after 20ms, and the OFFs
+  go in between.
 - RX>PWM drives servo outputs from CRSF receivers (ExpressLRS, TBS Crossfire), link
   4.60: `RX_PASS` takes `ENABLE` 1 with the line on CRSF, bus 3, where it answered
   `BAD_VALUE`. The rules are those of the other buses: 3 good channels frames before a

@@ -68,6 +68,7 @@ const char *snt_why_text(snt_why_t why, unsigned k, char *buf, size_t n)
     case SNT_WHY_NO_STEPS:  snprintf(buf, n, "%s", TR(SNT_WHY_NO_STEPS)); break;
     case SNT_WHY_NO_SET:    snprintf(buf, n, "%s", TR(SNT_WHY_NO_SET)); break;
     case SNT_WHY_LOG:       snprintf(buf, n, "%s", TR(SNT_WHY_LOG)); break;
+    case SNT_WHY_OFF_LATE:  snprintf(buf, n, "%s", TR(SNODE_LOCK_OFF_LATE)); break;
     default:                snprintf(buf, n, "%s", ""); break;
     }
     return buf;

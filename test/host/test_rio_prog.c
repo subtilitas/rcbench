@@ -265,7 +265,11 @@ TEST_CASE(a_start_is_judged_reason_by_reason)
     g_in.k = 3u;
     g_in.stopped = true;
     CHECK_EQ(rio_prog_why(&g_rp, &g_r, &g_in), RIO_PROG_STOPPED);
+    g_in.off_late = true;
+    CHECK_EQ(rio_prog_why(&g_rp, &g_r, &g_in), RIO_PROG_OFF_LATE);
     g_in.stopped = false;
+    CHECK_EQ(rio_prog_why(&g_rp, &g_r, &g_in), RIO_PROG_OFF_LATE);
+    g_in.off_late = false;
     g_in.local_armed = true;
     CHECK_EQ(rio_prog_why(&g_rp, &g_r, &g_in), RIO_PROG_LOCAL_ARMED);
     g_in.local_armed = false;

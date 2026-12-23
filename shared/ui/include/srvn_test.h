@@ -150,6 +150,7 @@ typedef enum {
     SNT_WHY_NO_STEPS,   /**< no step: the steps are off, or 7.4V and 8.4V need HV SERVO */
     SNT_WHY_NO_SET,     /**< the set point is not read yet */
     SNT_WHY_LOG,        /**< LOG's manual log runs: STOP LOG first */
+    SNT_WHY_OFF_LATE,   /**< the node has not taken an OFF (srv_node_off_late()) */
 } snt_why_t;
 
 /** @brief A verdict. */
