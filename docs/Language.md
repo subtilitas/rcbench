@@ -91,101 +91,130 @@ manual beside the bench.
 
 One German word per English concept, on every screen and in the report.
 
-| English | German |
-| --- | --- |
-| bench | Prüfstand |
-| supply | Netzteil |
-| output | Ausgang |
-| set point | Sollwert |
-| commanded pulse (SERVO, COMMANDED) | SOLL-PULSBREITE, like PULS MIN, PULS MITTE and PULS MAX; the supply's SET line is SOLL |
-| input (of a supply), wiring (the PD mini's connections) | Eingang, Anschlüsse |
-| current limit | Strombegrenzung |
-| cap | Grenze (Obergrenze only for the upper end of a pair) |
-| trip (the supply's own cut-off), current trip, voltage trip | Abschaltung (ABGESCHALTET on the MODE card), Überstrom, Überspannung |
-| card | Karte |
-| run | Lauf |
-| step (of the supply) | Stufe |
-| report | Bericht |
-| reading | Messwert |
-| EFF (the drivetrain estimate on MOTOR & ESC, LIVE) | WIRK. |
-| setting (a SETUP entry) | Einstellung |
-| OPTIONS (a screen's own settings) | OPTIONEN |
-| save, reset, apply, close | speichern, zurücksetzen, übernehmen, schließen |
-| cancel, abort | abbrechen |
-| hold to … | … halten |
-| HOLD 2s TO … (a hold button's label) | `2s HALTEN ZUM` and one verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN:` before a phrase of more than one word (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) |
-| reset (a latched STOP) | lösen: `2s HALTEN ZUM LÖSEN` fills the 19 cells of the STOP button |
-| NOT READ | NICHT AUSGELESEN |
-| SCAN AGAIN | AKTUALISIEREN |
-| node (power, balance, angle, servo, display node) | Modul (das): Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul, Anzeigemodul |
-| node scan | Modulsuche |
-| press, hold (the Dial's screen button: `PRESS: OPEN`, `HOLD: BACK`) | DRÜCKEN, HALTEN (`DRÜCKEN: ÖFFNEN`, `HALTEN: ZURÜCK`) |
-| refused | abgelehnt |
-| screen (a page of the interface) | Seite |
-| screen (the display) | Anzeige |
-| IOmcu | IOmcu |
-| emergency stop | Not-Aus |
-| board | Platine |
-| pack, cell, spread (between cells) | Akku, Zelle, Unterschied |
-| peak | Spitze (max on a card) |
-| idle current, holding current | Ruhestrom, Haltestrom |
-| travel, travel time | Weg, Stellzeit |
-| stall | blockieren |
-| movement, dwell, settle | Bewegung, Haltezeit, Einschwingzeit |
-| paused (the sweep button) | PAUSIERT |
-| speed (of the servo test), range | Tempo, Bereich |
-| device under test | Prüfling |
-| pass, fail, aborted (a verdict) | bestanden, nicht bestanden, abgebrochen |
-| FAULT (a state) | FEHLER |
-| ON, OFF | EIN, AUS |
-| beep | Piepton |
-| item, value (of an ESC menu) | Punkt, Wert |
-| entry (into an ESC menu), power-up | Einstieg, Einschalten |
-| manual step (at the ESC), MANUAL INTERVENTION REQUIRED, the MANUAL tag | Handgriff, MANUELLER EINGRIFF NÖTIG, MANUELL |
-| DONE (a manual step confirmed) | ERLEDIGT |
-| threshold | Schwelle |
-| defaults | Vorgaben |
-| channel | Kanal |
-| probe (of the CAN self-test) | Testframe |
-| terminator, branch (of a bus) | Abschluss, Stichleitung |
-| separator, row, column | Trennzeichen, Zeile, Spalte |
-| Wi-Fi | WLAN |
-| network, home network, network name, hidden network | Netzwerk, Heimnetz, Netzwerkname, verstecktes Netzwerk |
-| forget (a saved network), unbind | löschen |
-| access code | Zugangscode |
-| upload, download | hochladen, herunterladen |
-| firmware (a file), install, download (the panel update's hold) | Firmware, installieren, laden |
-| plot, table | Grafik, Tabelle |
-| simulated, modelled (computed by the panel) | simuliert |
-| model (an aircraft, an ESC product) | Modell |
-| protocol page (of the link) | Page |
-| floor (of the current, stick programmer) | Grund |
-| horn (of a servo) | Ruderhorn |
-| start (a run) | starten, START on a button |
-| surface (an output's role) | Ruder |
-| connect, disconnect, read (a device), write | verbinden, trennen, auslesen, schreiben |
-| refresh (a list), rescan | aktualisieren |
-| restore (a backup to a servo) | zurückspielen |
-| enable (the write to a servo) | freigeben |
-| release (a held programming port) | freigeben (PORT FREIGEBEN) |
-| series (of servos), classic | Serie, klassisch |
-| record (of an interrupted write) | Vermerk |
-| store (a backup), stored | speichern, gespeichert |
-| verify (a servo against what was read) | prüfen |
-| locked (a value shown and not written) | gesperrt |
-| speed, speed limit (of a programmed servo) | Tempo, Tempogrenze |
-| link (to the IOmcu), NO LINK | Verbindung, KEINE VERBINDUNG |
-| binding (a pin's role), bind | Zuordnung, zuordnen |
-| frame rate (of a servo) | Pulsrate |
-| throttle | Gas |
-| access point (the panel's own Wi-Fi) | WLAN-Hotspot |
-| servo programmer | Servoprogrammierung |
-| log (a recording), log run | Aufzeichnung, Aufzeichnungslauf |
-| IP address | IP-Adresse |
-| acknowledge, confirm | bestätigen |
-| SILENT (the RECEIVER's verdict) | KEIN SIGNAL |
-| deflection (of a surface), trailing edge, hinge line | Ausschlag, Hinterkante, Scharnierlinie |
-| zero (the neutral taken), RESET MAX | Nullpunkt, MAX LÖSCHEN |
+The table is written from `shared/text/glossary.tsv` by
+`tools/gen_glossary.py`. "Not" holds the words that are not to be used for
+the concept; "…" stands for more letters. `tools/check_texts.py --check`
+finds them in the text table, in the texts of the nodes, the ESC profiles
+and the web pages, and in the prose of the Markdown pages. A word in
+capitals on a page names a label or a register and is not counted. The uses
+that stand in the tree are counted per file in
+`tools/check_texts_baseline.txt`: one more use than the count fails.
+After a change that removes some, `tools/check_texts.py --update` lowers
+the counts.
+
+<!-- glossary -->
+| English | German | Meaning or use | Not |
+| --- | --- | --- | --- |
+| SAFE | SAFE | the bench state in which no output can move or drive | disarmed, entschärf… |
+| ARMED | ARMED | the bench state in which the outputs follow their set points | scharf… |
+| ARM, DISARM | ARM, DISARM | the two buttons and the commands on the wire | |
+| STOP | STOP | the control and its command | STOPP |
+| stop | Stopp | the event: a run or the outputs were stopped | |
+| STOP latched | STOP GESETZT | STOP acted and holds until it is reset | STOP held, STOP is held, STOP active, STOP is active, STOP gehalten, STOP ist gehalten, STOPP gehalten, STOPP am Panel gehalten, STOP am Panel gehalten, STOP gesperrt, STOP am Panel gesperrt, STOP aktiv, STOP ist aktiv, STOP eingerastet, STOP ist eingerastet, eingerastete… STOP, gehaltene… STOP |
+| reset a STOP | STOP LÖSEN | a 2s hold: `2s HALTEN ZUM LÖSEN` fills the 19 cells of the STOP button | clear… STOP, clear… the STOP, clear… a STOP, clear… the latched STOP, clear… a latched STOP, STOP löschen, STOP gelöscht, löscht den STOP, löscht einen STOP, löscht STOP, STOP aufheben, STOP aufgehoben, hebt den STOP auf |
+| emergency stop | Not-Aus | the hardware button in the heartbeat wire | E-STOP, ESTOP, kill switch, Notstopp, Not-Stopp, Notaus |
+| hold, hold to … | halten, … halten | the 2s press; never a state | gedrückt halten, gedrückt gehalten |
+| HOLD 2s TO … | 2s HALTEN ZUM … | a hold button's label, with one verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN:` stands before a phrase of more than one word (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) | |
+| trip, current trip, voltage trip | Abschaltung, Überstrom, Überspannung | the supply or a port cut itself off: ABGESCHALTET as a state | TRIPPED |
+| lost | VERLOREN | a link or a device stopped answering | LINK GONE, NODE GONE, IOMCU GONE, PANEL GONE, RX GONE, LINK WEG, MODUL WEG, IOMCU WEG, PANEL WEG, RX WEG |
+| bench | Prüfstand | the panel, the IOmcu and what is wired to them | test stand, Bench, Teststand, Messplatz |
+| BENCH | BENCH | a source: the bench drives this channel, not the receiver | |
+| Bank | Bank | an RP2350 GPIO bank or a group of 8 channels, never the bench | |
+| IOmcu | IOmcu (der) | the RP2350 board | coprocessor…, co-processor…, Koprozessor…, Coprozessor… |
+| panel | Panel | the touch display with the ESP32-P4 | Bedienteil… |
+| supply | Netzteil | the bench's PD mini, set by the panel | PSU, PSUs, power supply, power supplies, Speisung, Speisungen |
+| power, feed | Versorgung | what feeds a servo, an ESC or a board, whatever its source | Stromversorgung, Stromversorgungen |
+| rail | Schiene | the switched servo voltage of the IOmcu board or of a node | Rail, Rails, Rail-…, …-Rail |
+| port | Port | one connector of a servo or an ESC | |
+| PROG PORT, programming port | PROG-PORT, Programmierport | one of the 2 programming connectors: capitals on a screen, the word in prose | programmer port, Programmieranschluss, Programmieranschlüsse |
+| node | Modul (das) | a device of the bench with a radio link: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servomodul (servo), Anzeigemodul (display) | Node, Nodes, Node-…, …-Node, …-Nodes |
+| servo node | Servomodul | the node that drives servos and ports | remote servo, remote servo node, Servo-Modul…, Servo-Fernmodul…, Servo-Node… |
+| round node | rundes Modul | the Waveshare 1.85 board as a node | Rundmodul… |
+| node scan | Modulsuche | | |
+| Dial | Dial (das) | the wireless knob, as its maker names it | |
+| link, NO LINK | Verbindung, KEINE VERBINDUNG | the CAN link to the IOmcu and the radio link to a node; LINK stays on the pill, and the protocol's Link-Page keeps its name | Link, Links |
+| protocol page | Page | a page of the link's registers | |
+| output | Ausgang | | |
+| channel | Kanal | | |
+| input, wiring | Eingang, Anschlüsse | the input of a supply; the connections of the PD mini | |
+| pack, cell, spread | Akku, Zelle, Unterschied | the spread is the one between the cells | |
+| device under test | Prüfling | | |
+| model | Modell | an aircraft, an ESC product | |
+| terminator, branch | Abschluss, Stichleitung | of a bus | |
+| probe | Testframe | of the CAN self-test | |
+| firmware, install, download | Firmware, installieren, laden | download is the panel update's hold | |
+| screen | Seite | one page of the interface | |
+| screen, display | Bildschirm | the glass of a device | |
+| board | Board | a printed circuit board | |
+| card | Karte | | |
+| setting | Einstellung | a SETUP entry | |
+| OPTIONS | OPTIONEN | a screen's own settings | |
+| defaults | Vorgaben | | |
+| GRAPH, plot, table | GRAFIK, Grafik, Tabelle | tabs and columns | GRAPH |
+| POWER, SOURCE | LEISTUNG, QUELLE | tabs and columns | POWER, SOURCE |
+| separator, row, column | Trennzeichen, Zeile, Spalte | | |
+| ON, OFF | EIN, AUS | | |
+| FAULT | FEHLER | a state | |
+| refused | abgelehnt | | |
+| SILENT | KEIN SIGNAL | the RECEIVER's verdict | |
+| press, hold | DRÜCKEN, HALTEN | the Dial's screen button (`DRÜCKEN: ÖFFNEN`, `HALTEN: ZURÜCK`) | |
+| save, reset, apply, close | speichern, zurücksetzen, übernehmen, schließen | | |
+| cancel, abort | abbrechen | | |
+| start | starten | START on a button | |
+| acknowledge, confirm | bestätigen | | |
+| refresh, rescan, SCAN AGAIN | aktualisieren, AKTUALISIEREN | a list | |
+| set point | Sollwert | | |
+| commanded pulse | SOLL-PULSBREITE | SERVO, COMMANDED: like PULS MIN, PULS MITTE and PULS MAX; the supply's SET line is SOLL | |
+| current limit | Strombegrenzung | | |
+| cap | Grenze | Obergrenze only for the upper end of a pair | |
+| step | Stufe | of the supply | |
+| threshold | Schwelle | | |
+| reading | Messwert | | |
+| EFF | WIRK. | the drivetrain estimate on MOTOR & ESC, LIVE | |
+| peak | Spitze | max on a card | |
+| zero, RESET MAX | Nullpunkt, MAX LÖSCHEN | the neutral taken | |
+| simulated, modelled | simuliert | computed by the panel | |
+| throttle | Gas | | |
+| run | Lauf | | |
+| report | Bericht | | |
+| pass, fail, aborted | bestanden, nicht bestanden, abgebrochen | a verdict | |
+| idle current, holding current | Ruhestrom, Haltestrom | | |
+| travel, travel time | Weg, Stellzeit | | |
+| stall | blockieren | | |
+| movement, dwell, settle | Bewegung, Haltezeit, Einschwingzeit | | |
+| PAUSED | PAUSIERT | the sweep button of a paused sweep | |
+| speed, speed limit, range | Tempo, Tempogrenze, Bereich | of the servo test and of a programmed servo | |
+| horn | Ruderhorn | of a servo | |
+| surface | Ruder | an output's role | |
+| deflection, trailing edge, hinge line | Ausschlag, Hinterkante, Scharnierlinie | of a surface | |
+| frame rate | Pulsrate | of a servo | |
+| log, log run | Aufzeichnung, Aufzeichnungslauf | a recording | |
+| servo programmer | Servoprogrammierung | | |
+| NOT READ | NICHT AUSGELESEN | the device has not been asked yet | NICHT GELESEN, noch nicht gelesen |
+| connect, disconnect, read, write | verbinden, trennen, auslesen, schreiben | a device | |
+| restore | zurückspielen | a backup to a servo | |
+| enable | freigeben | the write to a servo | |
+| release | freigeben | a held programming port (PORT FREIGEBEN) | |
+| series, classic | Serie, klassisch | of servos | |
+| record | Vermerk | of an interrupted write | |
+| store, stored | speichern, gespeichert | a backup | |
+| verify | prüfen | a servo against what was read | |
+| locked | gesperrt | a value shown and not written | |
+| binding, bind | Zuordnung, zuordnen | a pin's role | |
+| beep | Piepton | | |
+| item, value | Punkt, Wert | of an ESC menu | |
+| entry, power-up | Einstieg, Einschalten | into an ESC menu | |
+| manual step, MANUAL INTERVENTION REQUIRED, MANUAL | Handgriff, MANUELLER EINGRIFF NÖTIG, MANUELL | at the ESC; MANUAL is a tag | |
+| DONE | ERLEDIGT | a manual step confirmed | |
+| floor | Grund | of the current, stick programmer | |
+| Wi-Fi | WLAN | | |
+| network, home network, network name, hidden network | Netzwerk, Heimnetz, Netzwerkname, verstecktes Netzwerk | | |
+| access point | WLAN-Hotspot | the panel's own Wi-Fi | |
+| access code | Zugangscode | | |
+| IP address | IP-Adresse | | |
+| forget, unbind | löschen | a saved network, a bound device | |
+| upload, download | hochladen, herunterladen | | |
+<!-- /glossary -->
 
 A label is a noun where a noun will do. An instruction speaks to the
 operator in the du-imperative (Prüfe, Tippe, Halte); no "Sie". An uppercase label
@@ -284,30 +313,43 @@ UTF-8. The Wi-Fi page is drawn by the browser and is not held to it; a
 
 ## Adding a text
 
-1. Add an entry in the section of the screen that draws it, English first:
-   `UI_TEXT(ID, cells, "English", "Deutsch")`. `cells` is the field's width
-   in cells of its face where no screenshot shows the string, and 0 where a
-   rendered view does. A format string with a declared width is held to it
-   as formatted: `test_text_formats` fills each conversion with its widest
-   argument, 8 cells for `%s` and 4 digits for `%u`, or with the arguments
-   its `k_args` table lists for the entry. A string drawn by a wrap declares
-   the cells of all its rows.
-2. Draw it with `TR(ID)`. A setting's label and help line are a
-   `UI_SETTING_LABEL` and a `UI_SETTING_HELP` entry for its `SET_` ID; an
-   option list is a `UI_OPTIONS` block, bound to its setting by
-   `ENUM_OPTS(name)` in `shared/settings/settings.c`.
-3. Write a number and its unit with no space, in both languages: `40s`,
-   `6.00V`, `%ums`, `%.2fV`, `100%`, `180°`. A word after a number keeps its
-   space: `3 servos`.
-4. Run the host suite, `python3 tools/render_ui.py --fit`,
-   `python3 tools/check_formats.py`, `python3 tools/check_units.py --check`
-   and `python3 tools/check_docs.py`.
-   `test_text` fails on an entry without German, on a German format that
-   converts other arguments than its English, on a string wider than its
-   declared cells, on a letter the fonts lack, on a byte that is not valid
-   UTF-8 and on a `SERVO_STR_` ID whose English is empty where it is not
-   meant to be. `servo_str.c` does not build when the count of
-   `UI_SERVO_TEXT` entries differs from `SERVO_STR_COUNT`.
+```bash
+python3 tools/texts.py find stop latched      # every text like the words, in both languages, and the pages that hold them
+python3 tools/texts.py show RDY_TAG_STOP      # one text: cells, who uses it, the glossary's words in it
+python3 tools/texts.py preview SVN_TAB_GRAPH  # the views that draw it, EN and DE, into build/texts/SVN_TAB_GRAPH/
+python3 tools/texts.py check                  # the checks that apply to the texts changed against origin/main
+```
+
+`find` lists the nearest texts first: use an entry that is there instead of a
+second one. It reads the text table, the nodes' own texts, the ESC profiles
+and the web pages; a text outside the table has the name `path:key`.
+`preview` needs a C compiler and Pillow and renders the panel, the Dial and
+the nodes; for a web page it names the command that shows it. `check`
+takes another branch with `--base` and prints its commands with `--list`.
+It ends with 0 when every check passed, 1 when one failed and 2 when a
+program is missing. On Windows the commands run in Git Bash with `python`.
+
+- An entry stands in the section of the screen that draws it, English first:
+  `UI_TEXT(ID, cells, "English", "Deutsch")`. `cells` is the field's width
+  in cells of its face where no screenshot shows the string, and 0 where a
+  rendered view does. A format string with a declared width is held to it
+  as formatted: `test_text_formats` fills each conversion with its widest
+  argument, 8 cells for `%s` and 4 digits for `%u`, or with the arguments
+  its `k_args` table lists for the entry. A string drawn by a wrap declares
+  the cells of all its rows.
+- `TR(ID)` draws it. A setting's label and help line are a
+  `UI_SETTING_LABEL` and a `UI_SETTING_HELP` entry for its `SET_` ID; an
+  option list is a `UI_OPTIONS` block, bound to its setting by
+  `ENUM_OPTS(name)` in `shared/settings/settings.c`.
+- A number and its unit stand together, in both languages: `40s`,
+  `6.00V`, `%ums`, `%.2fV`, `100%`, `180°`. A word after a number keeps its
+  space: `3 servos`.
+- `test_text` fails on an entry without German, on a German format that
+  converts other arguments than its English, on a string wider than its
+  declared cells, on a letter the fonts lack, on a byte that is not valid
+  UTF-8 and on a `SERVO_STR_` ID whose English is empty where it is not
+  meant to be. `servo_str.c` does not build when the count of
+  `UI_SERVO_TEXT` entries differs from `SERVO_STR_COUNT`.
 
 A branch that still holds the per-file form of the texts (English in
 `shared/ui/include/ui_text.def` and in the settings schema, German in
@@ -404,11 +446,12 @@ with an ID and 141 options, 10 of them with an empty English.
    `test/host/render_screen.c` takes, and run
    `python3 tools/render_ui.py --fit` and `python3 tools/render_ui.py`.
 6. Extend `german_has_every_string` in `test/host/test_text.c` to the new
-   table, write its glossary here, and translate this page.
+   table, add its columns to `shared/text/glossary.tsv`, and translate this
+   page.
 
-Two readers take the German column by position: `TABLE_ENTRY` in
-`tools/check_docs.py` and the servo controls' check in
-`configurator/core/test/help.test.ts`. The Wi-Fi page chooses its language
+The Python tools read the table through `tools/textdb.py`, which takes the
+English and the German column by position, and so does the servo controls'
+check in `configurator/core/test/help.test.ts`. The Wi-Fi page chooses its language
 by a flag, `wifi_access_set_german()`, an ESC profile carries its family
 and manual steps in English and in German (`family`, `family_de`, `action`,
 `action_de`), and the M5Stack Dial takes its language from the SCREEN
