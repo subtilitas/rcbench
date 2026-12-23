@@ -47,6 +47,7 @@ bool render_upd_wiz_view(const char *view)
            || starts(view, "updates-run-")
            || strcmp(view, "updates-offer") == 0
            || strcmp(view, "updates-rbmod") == 0
+           || strcmp(view, "updates-rbmod-newer") == 0
            || strcmp(view, "updates-held") == 0
            || strcmp(view, "updates-done") == 0;
 }
@@ -181,6 +182,13 @@ static bool shot_views(const char *view, wiz_pose_t *w)
         w->cu.running = w->cu.carried;
         w->cu.rbmod = true;
         dial_behind(w);
+    } else if (strcmp(view, "updates-rbmod-newer") == 0) {
+        /* The same with a newer release found: PANEL's card names step 2. */
+        w->cu.sec = CU_SEC_READY;
+        w->cu.running = w->cu.carried;
+        w->cu.rbmod = true;
+        w->p.got = UPD_GOT_NEWER;
+        strcpy(w->p.found, ex_version(EX_VER_NEWER).text);
     } else if (strcmp(view, "updates-held") == 0) {
         cu_behind(w, CU_SEC_UNSAFE);
         dial_behind(w);

@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- The panel asks `IS THE MODULE ON THE RBMOD CARRIER?` at the first link to an IOmcu on the
+  generic image. YES opens UPDATES with the carrier's image, which only the 2s hold there
+  installs; YES stays until the carrier's image runs, NO is stored, and SETUP > IOMCU asks again. The panel offered the carrier's image
+  only with 0x40 fitted and the PD mini on GPIO 7 / 6 in the settings, and the default settings
+  name neither ([The question](docs/Carrier.md#the-question)).
+- The screenshot's popup and Dim after wait while anything on the servo node is live: ARMED, a
+  card waiting, its rail or a port on, a run or a programmer. They read this bench's outputs only.
 - An ON of a supply that the IOmcu refuses in its failsafe (FAULT 01, after every restart of the
   panel) names a way out that SUPPLY and RECEIVER have: press STOP, then hold it 2s. It named
   ARM. With FAULT 10, which STOP does not clear, it names the stop button and the heartbeat

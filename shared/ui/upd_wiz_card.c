@@ -205,7 +205,7 @@ static void home_lines(const upd_view_t *v)
 
 /**
  * @brief PANEL's card: the running version, the check's result, the home
- *        network, what the install does, why it waits.
+ *        network, that the carrier's image follows, what the install does.
  * @param w the steps
  */
 static void panel_card(const upd_wiz_t *w)
@@ -216,6 +216,11 @@ static void panel_card(const upd_wiz_t *w)
     add(s_line, UI_TEXT, 8, true);
     panel_result(v);
     home_lines(v);
+    /* YES to the question about the rbmod carrier leads here, and PANEL
+     * stands before the step that has its image. */
+    if (upd_screen_coproc()->rbmod) {
+        add(TR(UPD_WIZ_THEN_RBMOD), UI_WARN, 12, true);
+    }
     if (st->state == UPD_WIZ_OPEN || st->state == UPD_WIZ_HELD) {
         (void)snprintf(s_line, sizeof(s_line), TR(UPD_WIZ_DO_PANEL),
                        st->next);

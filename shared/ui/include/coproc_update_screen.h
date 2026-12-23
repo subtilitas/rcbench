@@ -219,9 +219,9 @@ typedef struct {
     bool         radio_up;      /**< the panel's radio is not wholly off    */
     bool         installing;    /**< an install of a panel image under way  */
     bool         run_waits;     /**< an update run waits to open UPDATES
-                                     (upd_run.h): the band line is the
-                                     run's, and the offer neither speaks
-                                     nor opens                              */
+                                     (upd_run.h) or the question about the
+                                     rbmod carrier does (board_ask.h): the
+                                     offer neither speaks nor opens         */
 } cu_feed_t;
 
 /** @brief What keeps an offer from opening UPDATES, in the order of

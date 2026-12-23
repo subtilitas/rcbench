@@ -9,6 +9,8 @@
  * trigger and why it ended, then where SAVE TO CARD stands.
  *
  * The right column holds the controls.  Under the normal image:
+ * RBMOD CARRIER with the answer to the question of board_ask.h and ASK
+ * AGAIN, for an IOmcu the question is put about, and
  * HOLD 2s: INSTALL LOGIC ANALYSER, which takes a press while the link is
  * up, the bench is SAFE, no IOmcu update runs and the panel carries the LA
  * image of the board.  Under the LA image:
@@ -73,6 +75,8 @@ typedef struct {
     bool     la_carried;     /**< the panel carries the board's LA image */
     bool     normal_carried; /**< and its normal image                  */
     bool     switching;      /**< an IOmcu update runs                  */
+    uint8_t  carrier;        /**< RBMOD CARRIER, a board_ask_row_t      */
+    bool     carrier_ready;  /**< ASK AGAIN takes a press               */
     uint8_t  state;          /**< LA_CTL STATE, a link_la_state_t       */
     uint8_t  format;         /**< LA_CTL FORMAT, a link_la_format_t     */
     uint8_t  end;            /**< LA_CTL END, a link_la_end_t           */
@@ -97,6 +101,7 @@ typedef enum {
     IOMCU_CMD_ARM,       /**< ARM on @c pin in @c raw or edge mode      */
     IOMCU_CMD_STOP,      /**< STOP                                      */
     IOMCU_CMD_SAVE,      /**< SAVE TO CARD                              */
+    IOMCU_CMD_CARRIER,   /**< ASK AGAIN                                 */
 } iomcu_cmd_op_t;
 
 /** @brief One command. */
@@ -116,6 +121,7 @@ typedef enum {
     IOMCU_PART_ARM,         /**< ARM                             */
     IOMCU_PART_STOP,        /**< STOP                            */
     IOMCU_PART_SAVE,        /**< SAVE TO CARD                    */
+    IOMCU_PART_CARRIER,     /**< RBMOD CARRIER's ASK AGAIN       */
     IOMCU_PART_NORMAL,      /**< HOLD 2s: BACK TO NORMAL IMAGE   */
 } iomcu_part_t;
 
