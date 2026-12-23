@@ -391,6 +391,7 @@ TEST_CASE(the_bond_stays_while_the_node_is_not_safe)
     srv_view_t v = linked();
     v.bond = SRVB_BONDED;
     v.bond_held = true;
+    v.f.arm = RCNODE_SRV_ARMED;
     for (int i = 0; i < 2; ++i) {
         v.fresh = i == 0;
         wireless_pane_set_srv(&v);
