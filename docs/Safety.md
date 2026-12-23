@@ -1008,7 +1008,9 @@ Current limitations:
 - Switching to ARMED is a two-second hold on ARM, and the command goes when the hold
   completes rather than when the finger lifts. Switching to SAFE (DISARM) is a press.
 - The panel writes its own flash only while the bench is SAFE, with no
-  switch to ARMED waiting, and with the supply output off and no ON queued. Flash
+  switch to ARMED waiting, and with the supply output off and no ON queued. An
+  output that a programming port keeps on after its OFF was asked counts as on;
+  a settings save waits and is made up for when the port lets go. Flash
   auto-suspend is off, so each erase or write stalls both of the panel's
   cores, the control task with its heartbeat, STOP, OUTPUT OFF and the
   supply trips included. The rule is `flash_gate_open()` in

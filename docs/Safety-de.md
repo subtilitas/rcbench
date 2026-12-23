@@ -1098,7 +1098,9 @@ Aktuelle Einschränkungen:
   abhebt. Das Schalten auf SAFE ist ein Druck.
 - Das Panel schreibt seinen eigenen Flash nur bei einem Prüfstand in SAFE,
   ohne wartendes Schalten auf ARMED, mit ausgeschaltetem
-  Netzteil-Ausgang und ohne eingereihtes ON. Flash-Auto-Suspend ist aus,
+  Netzteil-Ausgang und ohne eingereihtes ON. Ein Ausgang, den ein
+  Programmier-Port nach dem OFF noch anhält, zählt als an; das Speichern der
+  Einstellungen wartet und folgt, wenn der Port loslässt. Flash-Auto-Suspend ist aus,
   also hält jedes Löschen und Schreiben beide Kerne des Panels an, die
   Control-Task mit Heartbeat, STOP, OUTPUT OFF und den Abschaltungen des
   Netzteils eingeschlossen. Die Regel ist `flash_gate_open()` in

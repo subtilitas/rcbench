@@ -425,7 +425,8 @@ bool prog5v_live_or_coming(void)
 
 bool supplies_live_or_coming(void)
 {
-    return supply_live_or_coming() || prog5v_live_or_coming();
+    return supply_live_or_coming() || prog5v_live_or_coming()
+           || atomic_load(&s_supply_port_on);
 }
 
 /*

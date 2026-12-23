@@ -2465,9 +2465,10 @@ bool arm_live_or_coming(void);
  *         as an ON on its way (prog5v_box_set_on_coming()).
  *  @return true while the ports' 5V is on, owed or coming */
 bool prog5v_live_or_coming(void);
-/** @brief supply_live_or_coming(), or the programming ports' own supply
- *         live (s_psup_live): what the install, update and flash gates
- *         wait on.
+/** @brief supply_live_or_coming(), the programming ports' own supply live
+ *         (s_psup_live), or the PD mini's output on behind a port with its
+ *         OFF owed (s_supply_port_on): what the install, update and flash
+ *         gates wait on.
  *  @return true while either supply is on or coming */
 bool supplies_live_or_coming(void);
 /**

@@ -13,6 +13,10 @@ history is in git.
 - Safety: an ARM for a servo node's port and TEST's ARM are judged after the control task has
   drained the touch driver's queue, 5ms to 10ms later. A touch loss not found yet refuses them,
   as it refuses a local ARM.
+- Safety: the settings save, the board drawing's keep and the updates wait while a programming
+  port keeps the PD mini's output on after its OFF was asked. They read the output as off.
+- `SAFE NODE` in SETUP goes past the Bluetooth task's command queue, so a full queue does not
+  drop it, and an ARM posted before it is dropped.
 - An ARM or an OUTPUTS binding that the panel's full command queue (16 entries) drops is
   answered: the screen returns to SAFE, and LAST WRITE reads NOT WRITTEN with the outputs read
   back from the IOmcu. The screen showed ARMING, or a binding the IOmcu did not hold. A dropped
