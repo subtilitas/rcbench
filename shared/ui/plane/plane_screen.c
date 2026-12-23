@@ -214,13 +214,13 @@ bool plane_screen_scan(const char *line, bool too_long, uint32_t now_ms)
     if (!v.scan || line == NULL || ui_router_current() != SCREEN_PLANE) {
         return false;
     }
-    char notice[UI_ALERT_MAX];
     servo_id_t id;
     if (too_long) {
         ui_router_set_notice(TR(PL_LONG_LABEL));
         return true;
     }
     if (!servo_id_parse(line, &id)) {
+        char notice[UI_ALERT_MAX];
         (void)snprintf(notice, sizeof(notice), TR(PL_BAD_LABEL), line);
         ui_router_set_notice(notice);
         return true;
