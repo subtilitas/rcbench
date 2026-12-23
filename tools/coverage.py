@@ -416,6 +416,7 @@ TRACKED = [
     "shared/safety/rx_cancel.c",
     "shared/safety/safety_gate.c",
     "shared/safety/flash_gate.c",
+    "shared/safety/cmd_queue.c",
     "shared/safety/reset_cause.c",
     "shared/safety/boot_diag.c",
     "shared/safety/touch_loss.c",

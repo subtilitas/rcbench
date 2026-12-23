@@ -15,7 +15,9 @@
  * off.  Every writer of the panel's flash asks this one rule: the settings
  * save before it commits a page of NVS (non-volatile storage), and the board
  * drawing's keeper before each sector.  A write that is not allowed waits;
- * arming and the supply are never refused for one.
+ * arming and the supply are never refused for one.  The Bluetooth key
+ * store cannot wait: it refuses (flash_gate_keys()), and a pairing holds
+ * back arming and the supplies' ON until its keys are stored.
  *
  * The IOmcu's rule is flash_gate_busy(), for its output store and its
  * firmware update alike.
@@ -72,6 +74,22 @@ bool flash_gate_open(bool armed, bool supply);
  */
 bool flash_gate_arm(bool armed, bool arm_waits, unsigned arms_sent,
                     unsigned arms_taken);
+
+/**
+ * @brief Whether the Bluetooth key store may write now.
+ *
+ * The host stores a pairing's keys when the node answers, not when the
+ * operator asked.  So a pairing claims the store from its start, on a bench
+ * where flash_gate_open() holds, to its last write, and an ARM or a
+ * supply's ON is refused meanwhile.  Under a claim the store writes: an ARM
+ * still queued then is one the control task refuses.  Without a claim it
+ * asks the gate as every writer does.
+ *
+ * @param claimed a claim on the store stands.
+ * @param open    flash_gate_open() now.
+ * @return true when the store may write.
+ */
+bool flash_gate_keys(bool claimed, bool open);
 
 /**
  * @brief Whether the IOmcu's flash may not be written now, for the store and

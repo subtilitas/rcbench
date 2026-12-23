@@ -154,6 +154,48 @@ void srvb_step(srvb_t *b, uint32_t now_ms);
  */
 srvb_act_t srvb_take(srvb_t *b);
 
+/** @brief What became of a command of SETUP's bond rows. */
+typedef enum {
+    SRVB_ASK_TAKEN = 0, /**< taken */
+    SRVB_ASK_REFUSED,   /**< the bond's state takes it not */
+    SRVB_ASK_HELD,      /**< the node is not SAFE and off: its bond stays */
+    SRVB_ASK_LIVE,      /**< the panel's flash may not be written now */
+} srvb_ask_t;
+
+/**
+ * @brief Whether a command of SETUP writes the panel's key store, a write
+ *        to its flash that stalls STOP and the supplies' trips
+ *        (flash_gate.h): PAIR, FORGET and UNBIND.
+ * @param kind srv_cmd_kind_t.
+ * @return true for those three.
+ */
+bool srvb_writes_keys(uint8_t kind);
+
+/**
+ * @brief A command of SETUP's bond rows, or UNBIND, which is judged here and
+ *        done by the caller.  SAME and NOT SAME belong to a
+ *        pairing that holds the key store already (srvb_holds_keys()), so
+ *        neither @p held nor @p quiet refuses them.
+ * @param b      The bond.
+ * @param kind   SRV_CMD_PAIR, _SAME, _NOT_SAME, _FORGET or _UNBIND.
+ * @param held   The node is not SAFE and off (srv_node_bond_held()).
+ * @param quiet  The key store may be written: the bench SAFE, no supply on
+ *               and none of them coming.
+ * @param now_ms The clock.
+ * @return What became of it; SRVB_ASK_REFUSED for another command.
+ */
+srvb_ask_t srvb_ask(srvb_t *b, uint8_t kind, bool held, bool quiet,
+                    uint32_t now_ms);
+
+/**
+ * @brief Whether the bond holds the key store: a pairing runs, whose keys
+ *        the host stores when the node answers, or a deletion is owed.  No
+ *        ARM and no supply's ON is taken meanwhile.
+ * @param b The bond.
+ * @return true then.
+ */
+bool srvb_holds_keys(const srvb_t *b);
+
 /**
  * @brief Whether the link is bonded: the panel's own writes may go.
  * @param b The bond.
