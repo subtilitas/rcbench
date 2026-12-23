@@ -206,6 +206,34 @@ TEST_CASE(a_stop_anywhere_in_the_session_gives_the_node_port_back)
     }
 }
 
+/* A SERVO screen entered in the caller's place, on a 100ms grid over the
+ * read session and in the run after it: 10s later the node's rail off, the port in
+ * PWM and the person's values back. */
+TEST_CASE(a_servo_screen_entered_in_a_run_gives_the_node_port_back)
+{
+    for (int kind = 0; kind < 2; ++kind) {
+        for (uint32_t at = 0u; at <= 9000u; at += at < 4000u ? 100u : 500u) {
+            CHECK(started((servo_run_kind_t)kind, 6u));
+            run_for(at + 10u);
+            scr = servo_fn_screen(SERVO_FN_LIVE);
+            scr->enter();
+            run_for(10000u);
+            if ((v.f.flags & RCNODE_SF_RAIL) != 0u
+                || kst_port_state(&run.page) != LINK_KST_PWM
+                || servo_run_own()) {
+                T_FAIL("kind %d entered at %ums: supply %d, port %d, own %d",
+                       kind, (unsigned)at, (v.f.flags & RCNODE_SF_RAIL) != 0u,
+                       (int)kst_prog_state(kst_panel_model()), servo_run_own());
+            }
+            run_probe_t is;
+            run_probe(&is);
+            is.fn = person.fn;
+            CHECK(run_probe_same(&person, &is));
+            quiet(6u);
+        }
+    }
+}
+
 /** @brief What goes wrong. */
 typedef enum { F_STOP, F_SAFE, F_ERROR, F_LINK, F_ANGLE, F_TAP, F_RELEASE,
                F_ASLEEP, F_COUNT } fault_t;
@@ -339,6 +367,7 @@ int main(void)
     RUN(a_node_that_cannot_run_is_on_the_list_and_gets_no_card);
     RUN(no_node_is_armed_without_the_callers_hold);
     RUN(a_stop_anywhere_in_the_session_gives_the_node_port_back);
+    RUN(a_servo_screen_entered_in_a_run_gives_the_node_port_back);
     RUN(rudder_auto_on_a_node_port_ends_quiet_from_every_phase);
     RUN(limit_run_on_a_node_port_ends_quiet_from_every_phase);
     return test_summary("servo_run_node");

@@ -183,10 +183,63 @@ TEST_CASE(a_servo_screen_entered_after_stop_run_keeps_the_5v_off)
     }
 }
 
+/* A SERVO screen entered in the caller's place, on a 100ms grid over the
+ * read session and in the run after it: 10s later the ports' 5V off, the port in
+ * PWM and the person's values back. */
+TEST_CASE(a_servo_screen_entered_in_a_run_leaves_the_5v_off)
+{
+    for (int kind = 0; kind < 2; ++kind) {
+        for (uint32_t at = 0u; at <= 9000u; at += at < 4000u ? 100u : 500u) {
+            CHECK(started((servo_run_kind_t)kind));
+            p5_ms(at + 1u);
+            p5_goto(SCREEN_SERVO_LIVE);
+            p5_ms(10000u);
+            if (g_p5_page.drive || kst_prog_state(M) != KST_PROG_PWM
+                || servo_run_own()) {
+                T_FAIL("kind %d entered at %ums: supply %d, port %d, own %d",
+                       kind, (unsigned)at, g_p5_page.drive,
+                       (int)kst_prog_state(M), servo_run_own());
+            }
+            run_probe_t is;
+            run_probe(&is);
+            is.fn = person.fn;
+            CHECK(run_probe_same(&person, &is));
+            p5_done();
+        }
+    }
+}
+
+/* After a run that ended by itself, whose supply stays on for the next one:
+ * the release switches the 5V off, by a SERVO screen entered too. */
+TEST_CASE(a_release_after_a_finished_run_switches_the_5v_off)
+{
+    for (int i = 0; i < 2; ++i) {
+        CHECK(started(SERVO_RUN_LIMIT));
+        for (int k = 0; k < 6000 && hl_state() != SERVO_RUN_ST_DONE; ++k) {
+            p5_ms(100u);
+        }
+        servo_run_result_t r;
+        CHECK(servo_run_result(&r));
+        CHECK(r.verdict == SERVO_RUN_V_FOUND || r.verdict == SERVO_RUN_V_FREE);
+        CHECK(g_p5_page.drive);
+        if (i == 0) {
+            servo_run_release();
+        } else {
+            p5_goto(SCREEN_SERVO_LIVE);
+        }
+        p5_ms(1000u);
+        CHECK(!servo_run_own());
+        CHECK(!g_p5_page.drive);
+        p5_done();
+    }
+}
+
 int main(void)
 {
     RUN(a_stop_anywhere_in_the_session_switches_the_5v_off_for_good);
     RUN(a_stop_anywhere_in_a_run_that_writes_switches_the_5v_off_for_good);
     RUN(a_servo_screen_entered_after_stop_run_keeps_the_5v_off);
+    RUN(a_servo_screen_entered_in_a_run_leaves_the_5v_off);
+    RUN(a_release_after_a_finished_run_switches_the_5v_off);
     return test_summary("servo_run_carrier");
 }

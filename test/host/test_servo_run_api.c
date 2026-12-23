@@ -775,6 +775,32 @@ TEST_CASE(a_servo_screen_entered_ends_the_callers_run)
     all_off();
 }
 
+/* A SERVO screen entered in the caller's place, on a 100ms grid over the
+ * read session and in the run after it: 10s later the PD mini off, the port in
+ * PWM and the person's values back. */
+TEST_CASE(a_servo_screen_entered_in_a_run_leaves_the_pd_mini_off)
+{
+    for (int kind = 0; kind < 2; ++kind) {
+        for (uint32_t at = 0u; at <= 9000u; at += at < 4000u ? 100u : 500u) {
+            CHECK(started((servo_run_kind_t)kind));
+            ra_ms(at + 1u);
+            scr = servo_fn_screen(SERVO_FN_LIVE);
+            scr->enter();
+            ra_ms(10000u);
+            if (g_rig.sup_on || kst_prog_state(M) != KST_PROG_PWM
+                || servo_run_own()) {
+                T_FAIL("kind %d entered at %ums: supply %d, port %d, own %d",
+                       kind, (unsigned)at, g_rig.sup_on,
+                       (int)kst_prog_state(M), servo_run_own());
+            }
+            run_probe_t is;
+            run_probe(&is);
+            is.fn = person.fn;
+            CHECK(run_probe_same(&person, &is));
+        }
+    }
+}
+
 /* The caller gone before any start: its configuration is released after
  * SERVO_RUN_IDLE_FRAMES frames without a tick, and not before. */
 TEST_CASE(a_configuration_nobody_steps_is_released)
@@ -812,6 +838,7 @@ int main(void)
     RUN(a_stop_anywhere_in_the_session_switches_the_pd_mini_off_for_good);
     RUN(a_second_start_while_one_runs_is_refused);
     RUN(a_servo_screen_entered_ends_the_callers_run);
+    RUN(a_servo_screen_entered_in_a_run_leaves_the_pd_mini_off);
     RUN(a_configuration_nobody_steps_is_released);
     return test_summary("servo_run_api");
 }
